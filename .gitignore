@@ -5,24 +5,11 @@
 # --- Ядро Битрикс ---
 # Сначала разрешаем Git заходить в папки (важно: /* вместо /*)
 /bitrix/*
-!/bitrix/templates/
-!/bitrix/components/
-!/bitrix/gadgets/
 !/bitrix/php_interface/
-!/bitrix/modules/
+
 
 # Теперь исключаем стандартные модули/компоненты/гаджеты
-/bitrix/modules/*
-!/bitrix/modules/.*.php   # не нужно, просто пример структуры
-/bitrix/components/bitrix/
-/bitrix/gadgets/bitrix/
 
-# Исключаем содержимое templates, но оставляем меню-файлы
-/bitrix/templates/*/
-!/bitrix/templates/*/.left.menu.php
-!/bitrix/templates/*/.right.menu.php
-!/bitrix/templates/*/.top.menu.php
-!/bitrix/templates/*/.bottom.menu.php
 
 # --- Конфигурационные файлы с паролями ---
 /bitrix/php_interface/dbconn.php
