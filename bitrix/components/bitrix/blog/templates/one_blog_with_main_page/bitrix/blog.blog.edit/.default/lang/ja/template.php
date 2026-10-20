@@ -1,0 +1,30 @@
+<?
+$MESS["BLOG_ALL_USERS"] = "すべてのユーザー";
+$MESS["BLOG_APPLY"] = "適用";
+$MESS["BLOG_AUTO_MSG"] = "自動メッセージ:";
+$MESS["BLOG_AUTO_MSG_TITLE"] = "自動メッセージ提出保護を使用する";
+$MESS["BLOG_CANCEL"] = "キャンセル";
+$MESS["BLOG_CAPTHA"] = "許可されていないユーザーがコメントを追加した場合は、特別なコードを入力する必要があります";
+$MESS["BLOG_COMMENTS"] = "コメント";
+$MESS["BLOG_CREATE"] = "ブログを作成";
+$MESS["BLOG_DEF_PERMS"] = "デフォルトのアクセス:";
+$MESS["BLOG_DESCR"] = "ブログの説明:";
+$MESS["BLOG_DESCR_TITLE"] = "あなたのブログの任意の説明";
+$MESS["BLOG_EMAIL_NOTIFY"] = "通知";
+$MESS["BLOG_EMAIL_NOTIFY_HELP"] = "このオプションをオンにすると、ブログのコメントや新しい投稿に関する通知を受け取ることになります";
+$MESS["BLOG_EMAIL_NOTIFY_TITLE"] = "電子メールで通知を送信する";
+$MESS["BLOG_GROUPS"] = "グループ";
+$MESS["BLOG_GRP"] = "ブロググループ:";
+$MESS["BLOG_GRP_TITLE"] = "あなたのブログが関係するブロググループ";
+$MESS["BLOG_MESSAGES"] = "メッセージ";
+$MESS["BLOG_OPENED_GRPS"] = "オープングループ:";
+$MESS["BLOG_OPENED_TITLE"] = "あなたの承認なしに誰かを追加できるグループを指定する";
+$MESS["BLOG_PERMS_TITLE"] = "ブログのユーザーグループにアクセス許可を割り当てます  必要に応じて、各メッセージごとに個別にアクセス許可を指定できます";
+$MESS["BLOG_REGISTERED"] = "登録ユーザー";
+$MESS["BLOG_SAVE"] = "保存";
+$MESS["BLOG_TITLE"] = "ブログ名:";
+$MESS["BLOG_TITLE_DESCR"] = "あなたのブログを記述する一意の名前を指定してください";
+$MESS["BLOG_URL"] = "擬似名(ラテン文字):";
+$MESS["BLOG_URL_TITLE"] = "ブログの擬似名を指定します(ラテン文字で)  擬似名は、<nobr> http://this-site.com/blog/[blog name] </nobr>の形式でブログへのURLを構築するために使用されます";
+$MESS["STOF_REQUIED_FIELDS_NOTE"] = "必須フィールドにはアスタリスク(<font color=\"#FF0000\"> * </font>)が付いています";
+?>

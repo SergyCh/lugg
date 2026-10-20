@@ -1,0 +1,9 @@
+<?
+$MESS["BLOG_BLOG_CLNDR_D_1"] = "Sen";
+$MESS["BLOG_BLOG_CLNDR_D_2"] = "Sel";
+$MESS["BLOG_BLOG_CLNDR_D_3"] = "Rab";
+$MESS["BLOG_BLOG_CLNDR_D_4"] = "Kam";
+$MESS["BLOG_BLOG_CLNDR_D_5"] = "Jum";
+$MESS["BLOG_BLOG_CLNDR_D_6"] = "Sab";
+$MESS["BLOG_BLOG_CLNDR_D_7"] = "Min";
+?>

@@ -1,0 +1,31 @@
+<?
+$MESS["BC_NAME_TEMPLATE"] = "İsim Biçimi";
+$MESS["BC_NAME_TEMPLATE_DEFAULT"] = "#NOBR##NAME# #LAST_NAME##/NOBR#";
+$MESS["BC_PATH_TO_CONPANY_DEPARTMENT"] = "Departman Sayfa Yolu Şablonu";
+$MESS["BC_PATH_TO_MESSAGES_CHAT"] = "Kullanıcı Messenger Yolu Şablonu";
+$MESS["BC_PATH_TO_SONET_USER_PROFILE"] = "Sosyal Ağ Kullanıcı Profili Yol Şablonu";
+$MESS["BC_PATH_TO_VIDEO_CALL"] = "Video Araması Sayfası";
+$MESS["BC_SHARE_HIDE"] = "Sosyal Ağ Yerimleri Çubuğunu Varsayılan Olarak Gizle";
+$MESS["BC_SHARE_SHORTEN_URL_KEY"] = "bit.ly Anahtarı";
+$MESS["BC_SHARE_SHORTEN_URL_LOGIN"] = "bit.ly Kullanıcı Girişi";
+$MESS["BC_SHARE_SYSTEM"] = "Sosyal Ağları Ve Yerimleri'ni kullan";
+$MESS["BC_SHARE_TEMPLATE"] = "Sosyal Ağ Yerimleri Şablonu";
+$MESS["BC_SHOW_LOGIN"] = "Başka zorunlu kullanıcı adı alanı yoksa Oturum Açma Adını Göster";
+$MESS["BC_USE_SHARE"] = "Sosyal Ağ Yerimleri Çubuğunu Göster";
+$MESS["BLG_THEME"] = "Şablon teması";
+$MESS["BLG_THEME_BLUE"] = "Mavi";
+$MESS["BLG_THEME_GREEN"] = "Yeşil";
+$MESS["BLG_THEME_ORANGE"] = "Turuncu";
+$MESS["BLG_THEME_RED"] = "Kırmızı";
+$MESS["BLG_THEME_RED2"] = "Kırmızı numune";
+$MESS["B_SEO_USER"] = "Arama örümceklerinin ve botlarının sonraki bağlantıdan kullanıcı profiline erişimini engelle";
+$MESS["GENERAL_PAGE_GROUP_ID"] = "Bloglar grubu";
+$MESS["GENERAL_PAGE_PATH_TO_BLOG"] = "Kullanıcı Blogu Yolu";
+$MESS["GENERAL_PAGE_PATH_TO_BLOG_CATEGORY"] = "Etiket Filtreli Kullanıcı Blogu Yolu";
+$MESS["GENERAL_PAGE_PATH_TO_GROUP_BLOG"] = "Grup blog yolu";
+$MESS["GENERAL_PAGE_PATH_TO_GROUP_BLOG_CATEGORY"] = "Etiket Filtreli Grup Blog Sayfası Yolu";
+$MESS["GENERAL_PAGE_PATH_TO_GROUP_BLOG_POST"] = "Grup blog gönderisi yolu";
+$MESS["GENERAL_PAGE_PATH_TO_POST"] = "Kullanıcı blog gönderisi yolu";
+$MESS["GENERAL_PAGE_PATH_TO_USER"] = "Kullanıcı profili yolu";
+$MESS["GENERAL_PAGE_USE_SOCNET"] = "Sosyal ağ içeriğinde kullan";
+?>

@@ -1,0 +1,7 @@
+<?php
+$MESS["BIZPROC_STORAGE_LIST_ACTION_PANEL_DELETE"] = "Видалити";
+$MESS["BIZPROC_STORAGE_LIST_ACTION_PANEL_PLACEHOLDER"] = "Виберіть дію";
+$MESS["BIZPROC_STORAGE_LIST_DELETE_CONFIRM"] = "Видалити вибрані сховища?";
+$MESS["BIZPROC_STORAGE_LIST_DELETE_CONFIRM_OK"] = "Так, видалити";
+$MESS["BIZPROC_STORAGE_LIST_MODULE_NOT_INSTALLED"] = "Модуль «Бізнес-процеси» не встановлено.";
+$MESS["BIZPROC_STORAGE_LIST_TITLE"] = "Сховища";

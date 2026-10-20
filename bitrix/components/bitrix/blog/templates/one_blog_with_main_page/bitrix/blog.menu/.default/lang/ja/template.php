@@ -1,0 +1,32 @@
+<?
+$MESS["BLOG_MENU_ADD_MESSAGE"] = "新しいメッセージ";
+$MESS["BLOG_MENU_ADD_MESSAGE_TITLE"] = "新しいメッセージを追加";
+$MESS["BLOG_MENU_BLOGS_LIST"] = "ブログのホームページ";
+$MESS["BLOG_MENU_BLOGS_LIST_TITLE"] = "ブログのホームページ";
+$MESS["BLOG_MENU_BLOG_EDIT"] = "ブログの設定";
+$MESS["BLOG_MENU_BLOG_EDIT_TITLE"] = "私のブログの設定";
+$MESS["BLOG_MENU_CATEGORY_EDIT"] = "タグの設定";
+$MESS["BLOG_MENU_CATEGORY_EDIT_TITLE"] = "私のブログタグの設定";
+$MESS["BLOG_MENU_CURRENT_BLOG"] = "ブログ";
+$MESS["BLOG_MENU_CURRENT_BLOG_TITLE"] = "ブログ \"#NAME#\"";
+$MESS["BLOG_MENU_DRAFT_MESSAGES"] = "下書き";
+$MESS["BLOG_MENU_DRAFT_MESSAGES_TITLE"] = "ドラフト投稿を表示";
+$MESS["BLOG_MENU_FRIENDS"] = "友達のページ";
+$MESS["BLOG_MENU_FRIENDS_TITLE"] = "友達のページ";
+$MESS["BLOG_MENU_FR_A_F"] = "友達に追加";
+$MESS["BLOG_MENU_FR_B_F"] = "友人になる";
+$MESS["BLOG_MENU_GROUP_EDIT"] = "グループ設定";
+$MESS["BLOG_MENU_GROUP_EDIT_TITLE"] = "私のブロググループの設定";
+$MESS["BLOG_MENU_LOGIN"] = "ログイン";
+$MESS["BLOG_MENU_LOGIN_TITLE"] = "ログイン";
+$MESS["BLOG_MENU_LOGOUT"] = "ログアウト";
+$MESS["BLOG_MENU_LOGOUT_TITLE"] = "ログアウト";
+$MESS["BLOG_MENU_MY_BLOG"] = "私のブログ";
+$MESS["BLOG_MENU_MY_BLOG_TITLE"] = "自分のブログを表示";
+$MESS["BLOG_MENU_PROFILE"] = "プロフィール";
+$MESS["BLOG_MENU_PROFILE_TITLE"] = "自分のプロフィールを表示";
+$MESS["BLOG_MENU_REGISTER"] = "登録";
+$MESS["BLOG_MENU_REGISTER_TITLE"] = "登録";
+$MESS["BLOG_MENU_USER_SETTINGS"] = "ユーザー設定";
+$MESS["BLOG_MENU_USER_SETTINGS_TITLE"] = "私のブログのユーザー設定";
+?>

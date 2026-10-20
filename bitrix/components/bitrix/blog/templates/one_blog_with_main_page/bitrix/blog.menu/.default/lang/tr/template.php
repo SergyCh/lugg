@@ -1,0 +1,32 @@
+<?
+$MESS["BLOG_MENU_ADD_MESSAGE"] = "Yeni Mesaj";
+$MESS["BLOG_MENU_ADD_MESSAGE_TITLE"] = "Yeni bir mesaj ekle";
+$MESS["BLOG_MENU_BLOGS_LIST"] = "Blogun anasayfası";
+$MESS["BLOG_MENU_BLOGS_LIST_TITLE"] = "Blogun anasayfası";
+$MESS["BLOG_MENU_BLOG_EDIT"] = "Blog Ayarları";
+$MESS["BLOG_MENU_BLOG_EDIT_TITLE"] = "Blog Ayarlarım";
+$MESS["BLOG_MENU_CATEGORY_EDIT"] = "Etiketler ayarları";
+$MESS["BLOG_MENU_CATEGORY_EDIT_TITLE"] = "Blog etiketleri ayarlarım";
+$MESS["BLOG_MENU_CURRENT_BLOG"] = "Blog";
+$MESS["BLOG_MENU_CURRENT_BLOG_TITLE"] = "Blog &quot;#NAME#&quot;";
+$MESS["BLOG_MENU_DRAFT_MESSAGES"] = "Taslak mesajlar";
+$MESS["BLOG_MENU_DRAFT_MESSAGES_TITLE"] = "Taslak mesajlar";
+$MESS["BLOG_MENU_FRIENDS"] = "Arkadaşlarım Sayfası";
+$MESS["BLOG_MENU_FRIENDS_TITLE"] = "Arkadaşlarım Sayfası";
+$MESS["BLOG_MENU_FR_A_F"] = "Arkadaşlara Ekle";
+$MESS["BLOG_MENU_FR_B_F"] = "Arkadaş ol";
+$MESS["BLOG_MENU_GROUP_EDIT"] = "Grup ayarları";
+$MESS["BLOG_MENU_GROUP_EDIT_TITLE"] = "Blog grupları ayarlarım";
+$MESS["BLOG_MENU_LOGIN"] = "Giriş yap";
+$MESS["BLOG_MENU_LOGIN_TITLE"] = "Giriş yap";
+$MESS["BLOG_MENU_LOGOUT"] = "Oturum kapatma";
+$MESS["BLOG_MENU_LOGOUT_TITLE"] = "Oturum kapatma";
+$MESS["BLOG_MENU_MY_BLOG"] = "Blogum";
+$MESS["BLOG_MENU_MY_BLOG_TITLE"] = "Blogum";
+$MESS["BLOG_MENU_PROFILE"] = "Profilim";
+$MESS["BLOG_MENU_PROFILE_TITLE"] = "Profilim";
+$MESS["BLOG_MENU_REGISTER"] = "Kayıt";
+$MESS["BLOG_MENU_REGISTER_TITLE"] = "Kayıt";
+$MESS["BLOG_MENU_USER_SETTINGS"] = "Kullanıcı ayarları";
+$MESS["BLOG_MENU_USER_SETTINGS_TITLE"] = "Blog kullanıcı ayarlarım";
+?>

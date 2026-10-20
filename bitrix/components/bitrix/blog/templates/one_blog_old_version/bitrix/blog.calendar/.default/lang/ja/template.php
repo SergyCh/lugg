@@ -1,0 +1,9 @@
+<?
+$MESS["BLOG_BLOG_CLNDR_D_1"] = "月";
+$MESS["BLOG_BLOG_CLNDR_D_2"] = "火";
+$MESS["BLOG_BLOG_CLNDR_D_3"] = "水";
+$MESS["BLOG_BLOG_CLNDR_D_4"] = "木";
+$MESS["BLOG_BLOG_CLNDR_D_5"] = "金";
+$MESS["BLOG_BLOG_CLNDR_D_6"] = "土";
+$MESS["BLOG_BLOG_CLNDR_D_7"] = "日";
+?>

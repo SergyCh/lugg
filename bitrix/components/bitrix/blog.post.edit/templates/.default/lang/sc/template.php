@@ -1,0 +1,6 @@
+<?php
+$MESS["BLOG_CANCEL"] = "取消";
+$MESS["BLOG_POST_GROUP_CHOOSE"] = "选择";
+$MESS["BLOG_P_CANCEL"] = "取消";
+$MESS["BPC_VIDEO_BUTTON_CANCEL"] = "取消";
+$MESS["FPF_QUOTE"] = "引语";
