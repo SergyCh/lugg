@@ -1,0 +1,4 @@
+<?
+$MESS["RPA_BP_MA_DESCR_LAST_REVIEWER"] = "移动人";
+$MESS["RPA_BP_MA_DESCR_NAME"] = "移至阶段";
+?>

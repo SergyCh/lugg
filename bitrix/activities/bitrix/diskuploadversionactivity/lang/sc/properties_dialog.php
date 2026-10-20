@@ -1,0 +1,7 @@
+<?
+$MESS["BPDUV_PD_CREATED_BY"] = "上传为";
+$MESS["BPDUV_PD_LABEL_DISK_CHOOSE_FILE"] = "选择文件";
+$MESS["BPDUV_PD_LABEL_DISK_EMPTY"] = "无选择";
+$MESS["BPDUV_PD_SOURCE_FILE"] = "要上传的文件";
+$MESS["BPDUV_PD_SOURCE_ID"] = "云盘文件";
+?>

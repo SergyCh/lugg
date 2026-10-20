@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_SSMSA_EMPTY_PHONE_NUMBER"] = "ไม่ได้ระบุหมายเลขโทรศัพท์";
+$MESS["CRM_SSMSA_EMPTY_PROVIDER"] = "ไม่ได้เลือกผู้ให้บริการ";
+$MESS["CRM_SSMSA_EMPTY_TEXT"] = "ข้อความว่างเปล่า";
+$MESS["CRM_SSMSA_MESSAGE_FROM"] = "จาก";
+$MESS["CRM_SSMSA_MESSAGE_TEXT"] = "ข้อความ";
+$MESS["CRM_SSMSA_NO_MESSAGESERVICE"] = "ไม่ได้ติดตั้งโมดูล \"บริการส่งข้อความ\"";
+$MESS["CRM_SSMSA_NO_PROVIDER"] = "ผู้ให้บริการ SMS ไม่ได้ลงทะเบียน หรือถูกลบไปแล้ว";
+$MESS["CRM_SSMSA_PAYMENT_REQUIRED"] = "แอปไม่ได้ชำระเงิน";
+$MESS["CRM_SSMSA_PHONE_TYPE"] = "ประเภทหมายเลขโทรศัพท์ของลูกค้า";
+$MESS["CRM_SSMSA_PHONE_TYPE_EMPTY_OPTION"] = "เลือกอัตโนมัติ";
+$MESS["CRM_SSMSA_PROVIDER"] = "ผู้ให้บริการ";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE"] = "ประเภทผู้รับ";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_ENTITY"] = "ลูกค้า";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_USER"] = "พนักงาน";
+$MESS["CRM_SSMSA_RECIPIENT_USER"] = "พนักงาน";
+$MESS["CRM_SSMSA_SEND_ACTIVITY_SUBJECT"] = "ข้อความ SMS ขาออก";
+$MESS["CRM_SSMSA_SEND_RESULT_TRUE"] = "ส่งข้อความ SMS ถึง #PHONE#";
+$MESS["CRM_SSMSA_TIMELINE_ERROR"] = "ข้อความไม่ถูกส่งไป #ERROR_TEXT#";

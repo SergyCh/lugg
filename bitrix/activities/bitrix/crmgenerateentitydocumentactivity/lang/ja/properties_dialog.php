@@ -1,0 +1,5 @@
+<?
+$MESS["BPGEDA_PROP_DIALOG_ADD"] = "新しいユーザーを追加する";
+$MESS["BPGEDA_PROP_DIALOG_ADD_FIELD"] = "フィールドを追加";
+$MESS["BPGEDA_PROP_DIALOG_TEMPLATE_FIELDS"] = "ドキュメントフィールド";
+?>

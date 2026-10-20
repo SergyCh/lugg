@@ -1,0 +1,7 @@
+<?
+$MESS["BPDD_PD_LABEL_DISK_CHOOSE_FILE"] = "選取檔案";
+$MESS["BPDD_PD_LABEL_DISK_CHOOSE_FOLDER"] = "選取資料夾";
+$MESS["BPDD_PD_LABEL_DISK_EMPTY"] = "無選擇";
+$MESS["BPDD_PD_SOURCE_ID"] = "來源物件";
+$MESS["BPDD_PD_SOURCE_ID_DESCR"] = "雲碟檔案或資料夾";
+?>

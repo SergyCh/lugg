@@ -1,0 +1,5 @@
+<?php
+$MESS["IMOL_BOT_END_SESSION_ACTIVITY_ERROR_CANNOT_END_SESSION"] = "Не вдалося завершити сесію з чат-ботом.";
+$MESS["IMOL_BOT_END_SESSION_ACTIVITY_ERROR_CHAT_NOT_EXISTS"] = "Не вдалося знайти чат.";
+$MESS["IMOL_BOT_END_SESSION_ACTIVITY_ERROR_MODULE_NOT_INCLUDED"] = "Установіть модуль «#MODULE#».";
+$MESS["IMOL_BOT_END_SESSION_ACTIVITY_PARAM_CHAT_ID_NAME"] = "Ідентифікатор чату";

@@ -1,0 +1,21 @@
+<?php
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_0"] = "gün";
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_1"] = "gün";
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_2"] = "gün";
+$MESS["CRM_WAIT_ACTIVITY_DESCRIPTION_TYPE_AFTER"] = "#DURATION# veya müşteriden gelecek herhangi bir girişe kadar bekle";
+$MESS["CRM_WAIT_ACTIVITY_DESCRIPTION_TYPE_BEFORE"] = "\"#TARGET_DATE#\" tarihine kadar #DURATION# veya müşteriden gelecek herhangi bir girişe kadar bekle";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_DURATION"] = "Zaman aşımı belirtilmemiş";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_TARGET"] = "Bekleme tarihi belirtilmedi";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_TYPE"] = "Bekleme türü belirtilmedi";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_BEFORE"] = "Bekleme bitiş tarihi mevcut tarihten sonra olmalıdır. Girdiğiniz tarih, geçmiş veya çok ileri bir tarih.";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_TARGET_1"] = "Hedef öğe alanı bulunamadı";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_TARGET_TIME_1"] = "Tarih değeri, öğe alanından alınamıyor";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_AFTER"] = "Belirtilen gün sayısı süresince bekle";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_BEFORE"] = "Seçilen güne kadar belirtilen gün sayısı süresince bekle";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_DESCRIPTION"] = "Yorum veya talimatlar";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_DURATION"] = "Zaman aşımı aralığı, gün";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_TARGET"] = "Belirtilen tarihe kadar";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_TYPE"] = "Bekleme türü";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_0"] = "hafta";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_1"] = "hafta";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_2"] = "hafta";

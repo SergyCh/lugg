@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_CREATE_ADS_ACCOUNT_ID"] = "選取廣告帳戶";
+$MESS["CRM_CREATE_ADS_AUDIENCE_ID"] = "新增到目標對象";
+$MESS["CRM_CREATE_ADS_CLIENT_ID"] = "設定目標對象";
+$MESS["CRM_CREATE_ADS_EMPTY_PROP"] = "必要欄位遺失";
+$MESS["CRM_CREATE_ADS_WRONG_ARM"] = "本數值必須是數字";

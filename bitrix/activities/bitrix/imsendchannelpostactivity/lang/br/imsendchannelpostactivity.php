@@ -1,0 +1,22 @@
+<?php
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_AUTOMATION_MARK"] = "Enviado por ferramentas de automação";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_AUTHOR_NOT_ALLOWED"] = "Somente um colaborador ativo da empresa pode publicar.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_AUTHOR_NOT_FOUND"] = "O autor da publicação não foi encontrado.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_CHANNEL_NOT_FOUND"] = "O canal não foi encontrado ou o bate-papo selecionado não é um canal.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_EMPTY_CONTENT"] = "Escreva o texto da publicação ou anexe arquivos.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_EMPTY_PROPERTY"] = "Preencha o campo \"#PROPERTY#\".";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_FILES_PARTIALLY_ATTACHED"] = "Não foi possível anexar todos os arquivos à publicação.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_FILE_UPLOAD_FAILED"] = "Não foi possível carregar os arquivos no canal.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_HR_UNAVAILABLE"] = "Não foi possível verificar o autor da publicação: o módulo de estrutura da empresa não está disponível no portal.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_NO_SEND_RIGHT"] = "O autor da publicação não tem permissão para publicar neste canal.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_RESULT_ENCODE_FAILED"] = "A publicação foi feita, mas não foi possível passar o resultado para as próximas etapas do fluxo de trabalho.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_SEND_FAILED"] = "Não foi possível publicar no canal.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_TEXT_TOO_LONG"] = "O texto da publicação não pode exceder #LIMIT# caracteres.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_TOO_MANY_FILES"] = "Você pode anexar até #LIMIT# arquivos à publicação.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_TOO_MANY_PARTS"] = "O texto da publicação não pode ser dividido em mais de #LIMIT# partes.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_AUTHOR"] = "Autor da publicação";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_CHANNEL"] = "Canal";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_FILES"] = "Arquivos";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_TEXT"] = "Texto da publicação";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_STATUS_PARTIAL"] = "A publicação foi feita parcialmente. Partes publicadas: #COUNT#.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_STATUS_SUCCESS"] = "A publicação foi feita no canal. Partes: #COUNT#.";

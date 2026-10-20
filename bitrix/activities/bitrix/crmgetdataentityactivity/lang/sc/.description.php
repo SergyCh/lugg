@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ACTIVITY_GET_DATA_ENTITY_DESC"] = "根据实体类型，获取指定的 CRM 实体字段的值。";
+$MESS["CRM_ACTIVITY_GET_DATA_ENTITY_NAME"] = "获取 CRM 数据";
+?>

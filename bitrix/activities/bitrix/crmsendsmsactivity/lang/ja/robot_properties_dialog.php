@@ -1,0 +1,9 @@
+<?
+$MESS["CRM_SSMSA_RPD_CHOOSE_PROVIDER"] = "SMSプロバイダを選択...";
+$MESS["CRM_SSMSA_RPD_MARKETPLACE"] = "別のプロバイダを選択する";
+$MESS["CRM_SSMSA_RPD_PROVIDER_CANT_USE"] = "プロバイダーは構成されていないため利用できません";
+$MESS["CRM_SSMSA_RPD_PROVIDER_IS_DEMO"] = "プロバイダはデモモードです";
+$MESS["CRM_SSMSA_RPD_PROVIDER_MANAGE_URL"] = "プロバイダの設定";
+$MESS["CRM_SSMSA_SMS_SYMBOLS"] = "文字";
+$MESS["CRM_SSMSA_SMS_SYMBOLS_FROM"] = "/";
+?>

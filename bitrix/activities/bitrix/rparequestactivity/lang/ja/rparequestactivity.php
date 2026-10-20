@@ -1,0 +1,6 @@
+<?
+$MESS["RPA_BP_RA_FIELD_APPROVE_BTN_TEXT"] = "保存";
+$MESS["RPA_BP_RA_FIELD_ERROR_FIELDS"] = "全て必須フィールドです。";
+$MESS["RPA_BP_RA_FIELD_FIELDS_TO_SET"] = "入力するフィールド";
+$MESS["RPA_BP_RA_VALIDATION_ERROR_FIELDS_TO_SET"] = "1つ以上のフィールドが必須です。";
+?>

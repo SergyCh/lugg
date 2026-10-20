@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_SEMA_PD_CHOOSE_FILE"] = "選択";
+$MESS["CRM_SEMA_PD_FROM_ADD"] = "追加";
+$MESS["CRM_SEMA_PD_FROM_AUTO"] = "自動選択";
+?>

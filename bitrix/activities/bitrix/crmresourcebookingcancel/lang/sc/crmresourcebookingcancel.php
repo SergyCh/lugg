@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_RBC_ERROR_FIELD"] = "未指定字段";
+$MESS["CRM_RBC_RESOURCE_FIELD"] = "字段";
+?>

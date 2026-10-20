@@ -1,0 +1,8 @@
+<?
+$MESS["BPDRMV_PD_DELETED_BY"] = "別名で削除";
+$MESS["BPDRMV_PD_LABEL_DISK_CHOOSE_FILE"] = "ファイルを選択";
+$MESS["BPDRMV_PD_LABEL_DISK_CHOOSE_FOLDER"] = "フォルダ選択";
+$MESS["BPDRMV_PD_LABEL_DISK_EMPTY"] = "選択なし";
+$MESS["BPDRMV_PD_SOURCE_ID"] = "コピー/移動元オブジェクト";
+$MESS["BPDRMV_PD_SOURCE_ID_DESCR"] = "Driveのファイル/フォルダ";
+?>

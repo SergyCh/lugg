@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_APR_ADD_ERROR"] = "无法添加产品";
+$MESS["CRM_APR_DOCUMENT_ERROR_1"] = "该动作无法用于当前实体";
+$MESS["CRM_APR_GET_PRODUCT_ERROR"] = "无法获取产品信息";
+$MESS["CRM_APR_PRODUCT_ID"] = "产品 ID";
+$MESS["CRM_APR_ROW_DISCOUNT_RATE"] = "折扣, %";
+$MESS["CRM_APR_ROW_PRICE_ACCOUNT"] = "价格";
+$MESS["CRM_APR_ROW_QUANTITY"] = "数量";

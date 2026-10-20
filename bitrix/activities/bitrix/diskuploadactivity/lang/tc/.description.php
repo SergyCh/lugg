@@ -1,0 +1,8 @@
+<?
+$MESS["BPDUA_DESCR_CATEGORY"] = "雲碟";
+$MESS["BPDUA_DESCR_DESCR2"] = "將檔案上傳至雲碟儲存空間";
+$MESS["BPDUA_DESCR_DETAIL_URL"] = "檢視 URL";
+$MESS["BPDUA_DESCR_DOWNLOAD_URL"] = "下載 URL";
+$MESS["BPDUA_DESCR_NAME2"] = "上傳至雲碟";
+$MESS["BPDUA_DESCR_OBJECT_ID"] = "雲碟檔案 ID's";
+?>

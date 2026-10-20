@@ -1,0 +1,13 @@
+<?
+$MESS["BPGLDA_DOC_TYPE"] = "实体类型";
+$MESS["BPGLDA_DT_LISTS"] = "列表";
+$MESS["BPGLDA_DT_LISTS_SOCNET"] = "工作组和项目列表";
+$MESS["BPGLDA_DT_PROCESSES"] = "流程";
+$MESS["BPGLDA_ELEMENT_ID"] = "项目 ID";
+$MESS["BPGLDA_ERROR_DT"] = "实体类型不正确。";
+$MESS["BPGLDA_ERROR_ELEMENT_ID"] = "缺少项目 ID";
+$MESS["BPGLDA_ERROR_EMPTY_DOCUMENT"] = "无法获取实体信息";
+$MESS["BPGLDA_ERROR_FIELDS"] = "未选择任何实体字段";
+$MESS["BPGLDA_FIELDS_LABEL"] = "选择字段";
+$MESS["BPGLDA_WRONG_TYPE"] = "未定义“#PARAM#”参数类型。";
+?>

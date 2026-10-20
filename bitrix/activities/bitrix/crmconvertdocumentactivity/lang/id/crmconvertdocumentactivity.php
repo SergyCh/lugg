@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_CVTDA_ALREADY_CONVERTED_1"] = "Elemen sudah dikonversi. Operasi telah dihentikan.";
+$MESS["CRM_CVTDA_COMPANY"] = "Perusahaan";
+$MESS["CRM_CVTDA_CONTACT"] = "Kontak";
+$MESS["CRM_CVTDA_DEAL"] = "Transaksi";
+$MESS["CRM_CVTDA_DEAL_CATEGORY_ID"] = "Rantai elemen transaksi";
+$MESS["CRM_CVTDA_DEFAULT_CONTACT_NAME"] = "Tanpa nama";
+$MESS["CRM_CVTDA_DISABLE_ACTIVITY_COMPLETION"] = "Jangan menutup aktivitas setelah konversi";
+$MESS["CRM_CVTDA_EMPTY_PROP"] = "Entitas untuk membuat tidak ditentukan";
+$MESS["CRM_CVTDA_INCORRECT_DOCUMENT"] = "Tidak dapat mengonversi elemen tipe ini";
+$MESS["CRM_CVTDA_INVOICE"] = "Invois";
+$MESS["CRM_CVTDA_ITEMS"] = "Buat menggunakan sumber";
+$MESS["CRM_CVTDA_QUOTE"] = "Penawaran";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_DEAL"] = "Entitas berikut ini harus dibuat menggunakan Transaksi: #ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_LEAD"] = "Entitas berikut ini harus dibuat menggunakan Prospek: #ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_DEAL"] = "Transaksi harus dikonversi";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_LEAD"] = "Prospek harus dikonversi";
+$MESS["CRM_CVTDA_RESPONSIBLE"] = "Penanggung jawab";
+$MESS["CRM_CVTDA_WIZARD_NOT_FOUND"] = "Tidak dapat menginisialisasi Penuntun Konversi.";

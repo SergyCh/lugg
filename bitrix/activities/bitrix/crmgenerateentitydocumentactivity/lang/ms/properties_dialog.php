@@ -1,0 +1,5 @@
+<?
+$MESS["BPGEDA_PROP_DIALOG_ADD"] = "Tambah";
+$MESS["BPGEDA_PROP_DIALOG_ADD_FIELD"] = "Tambah medan";
+$MESS["BPGEDA_PROP_DIALOG_TEMPLATE_FIELDS"] = "Medan dokumen";
+?>

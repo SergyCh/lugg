@@ -1,0 +1,5 @@
+<?
+$MESS["BPDRMV_DESCR_CATEGORY"] = "云盘";
+$MESS["BPDRMV_DESCR_DESCR2"] = "删除云盘对象";
+$MESS["BPDRMV_DESCR_NAME2"] = "删除云盘对象";
+?>

@@ -1,0 +1,22 @@
+<?php
+$MESS["CRM_SEMA_ACTIVITY_LINK_LABEL"] = "Mở tin nhắn";
+$MESS["CRM_SEMA_ATTACHMENT"] = "Tệp đính kèm";
+$MESS["CRM_SEMA_ATTACHMENT_DISK"] = "Ổ lưu trữ";
+$MESS["CRM_SEMA_ATTACHMENT_FILE_1"] = "Tập tin phần tử";
+$MESS["CRM_SEMA_ATTACHMENT_TYPE"] = "Loại tệp đính kèm";
+$MESS["CRM_SEMA_DEFAULT_BODY"] = "[không có nội dung]";
+$MESS["CRM_SEMA_DEFAULT_SUBJECT"] = "E-mail mới (#DATE#)";
+$MESS["CRM_SEMA_EMAIL_CREATION_CANCELED"] = "Email đã bị hủy bỏ";
+$MESS["CRM_SEMA_EMAIL_FROM"] = "Từ";
+$MESS["CRM_SEMA_EMAIL_SUBJECT"] = "Chủ đề";
+$MESS["CRM_SEMA_EMAIL_TO"] = "Đến";
+$MESS["CRM_SEMA_EMAIL_TYPE"] = "Loại địa chỉ khách hàng";
+$MESS["CRM_SEMA_EMAIL_TYPE_EMPTY_OPTION"] = "Tự động lựa chọn";
+$MESS["CRM_SEMA_EMPTY_PROP"] = "Nội dung tin nhắn là bắt buộc";
+$MESS["CRM_SEMA_MESSAGE_TEXT"] = "Nội dung thư";
+$MESS["CRM_SEMA_MESSAGE_TEXT_TYPE"] = "Loại văn bản";
+$MESS["CRM_SEMA_NO_ADDRESSER"] = "Email khách hàng không được quy định";
+$MESS["CRM_SEMA_NO_FROM"] = "Người gửi tin nhắn không đúng hoặc không được quy định";
+$MESS["CRM_SEMA_NO_RESPONSIBLE"] = "Không tìm thấy người chịu trách nhiệm";
+$MESS["CRM_SEMA_TIMELINE_ERROR"] = "Tin nhắn chưa được gửi đi. #ERROR_TEXT#";
+$MESS["CRM_SEMA_USE_LINK_TRACKER"] = "Bật theo dõi nhấp chuột";

@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_CREATE_REQUEST_AUTO_COMPLETE_ON_ENTITY_ST_CHG"] = "Durum güncellendiğinde etkinliği otomatik tamamla";
+$MESS["CRM_CREATE_REQUEST_DESCRIPTION"] = "Açıklama";
+$MESS["CRM_CREATE_REQUEST_EMPTY_PROP"] = "Gerekli parametre boş: #PROPERTY#";
+$MESS["CRM_CREATE_REQUEST_IS_IMPORTANT"] = "Önemli";
+$MESS["CRM_CREATE_REQUEST_RESPONSIBLE_ID"] = "Sorumlu kişi";
+$MESS["CRM_CREATE_REQUEST_SUBJECT"] = "Konu";
+?>

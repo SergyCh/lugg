@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_CRA_RBP_ADD_CONDITION"] = "Koşul ekle";
+$MESS["CRM_CRA_RBP_DELETE_CONDITION"] = "Sil";

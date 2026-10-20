@@ -1,0 +1,12 @@
+<?php
+$MESS["CRM_ACTIVITY_ERROR_DT_1"] = "Jenis unsur salah.";
+$MESS["CRM_ACTIVITY_ERROR_ENTITY_ID"] = "ID Entiti";
+$MESS["CRM_ACTIVITY_ERROR_ENTITY_LIST_FIELDS"] = "Pilih medan entiti.";
+$MESS["CRM_ACTIVITY_ERROR_ENTITY_TYPE"] = "Jenis entiti";
+$MESS["CRM_ACTIVITY_ERROR_FIELD_REQUIED"] = "Medan '#FIELD#' adalah wajib.";
+$MESS["CRM_ACTIVITY_ERROR_FIELD_TYPE"] = "Medan '#FIELD#' menentukan jenis yang salah.";
+$MESS["CRM_ACTIVITY_FIELD_MAIN_NO"] = "Tidak";
+$MESS["CRM_ACTIVITY_FIELD_MAIN_YES"] = "Ya";
+$MESS["CRM_ACTIVITY_FIELD_USER_TITLE"] = "(Pengguna)";
+$MESS["CRM_ACTIVITY_LABLE_PRINTABLE_VERSION"] = "Versi cetak:";
+$MESS["CRM_ACTIVITY_LABLE_SELECT_FIELDS"] = "Pilih medan:";

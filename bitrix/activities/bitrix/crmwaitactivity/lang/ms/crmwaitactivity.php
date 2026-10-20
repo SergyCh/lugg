@@ -1,0 +1,21 @@
+<?php
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_0"] = "hari";
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_1"] = "hari";
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_2"] = "hari";
+$MESS["CRM_WAIT_ACTIVITY_DESCRIPTION_TYPE_AFTER"] = "Tunggu #DURATION# atau sebarang input dari pelanggan";
+$MESS["CRM_WAIT_ACTIVITY_DESCRIPTION_TYPE_BEFORE"] = "Tunggu selama #DURATION# sehingga \"#TARGET_DATE#\" atau sebarang input dari pelanggan";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_DURATION"] = "Masa rehat tidak dinyatakan";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_TARGET"] = "Tarikh sehingga tunggu tidak dinyatakan";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_TYPE"] = "Jenis tunggu tidak dinyatakan";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_BEFORE"] = "Tarikh akhir menunggu perlu selepas tarikh semasa. Tarikh yang anda masukkan mungkin pada masa lalu atau terlalu jauh pada masa akan datang.";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_TARGET_1"] = "Medan unsur sasaran tidak ditemui";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_TARGET_TIME_1"] = "Tidak dapat peroleh nilai tarikh daripada medan unsur";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_AFTER"] = "Tunggu bilangan hari tertentu";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_BEFORE"] = "Tunggu bilangan hari tertentu sehingga hari terpilih";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_DESCRIPTION"] = "Komen atau arahan";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_DURATION"] = "Selang masa rehat, hari";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_TARGET"] = "Sehingga tarikh ditetapkan";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_TYPE"] = "Jenis tunggu";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_0"] = "minggu";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_1"] = "minggu";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_2"] = "minggu";

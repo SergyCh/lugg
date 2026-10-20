@@ -1,0 +1,3 @@
+<?php
+$MESS["BP_CRM_ENTITY_EDIT_TRIGGER_RETURN_EVENT_DATE_TIME"] = "Өзгертілген күні мен уақыты";
+$MESS["BP_CRM_ENTITY_EDIT_TRIGGER_RETURN_INITIATOR"] = "Өзгерткен";

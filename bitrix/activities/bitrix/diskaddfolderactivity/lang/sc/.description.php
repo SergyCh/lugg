@@ -1,0 +1,7 @@
+<?
+$MESS["BPDAF_DESCR_CATEGORY"] = "云盘";
+$MESS["BPDAF_DESCR_DESCR2"] = "创建文件夹在云盘";
+$MESS["BPDAF_DESCR_DETAIL_URL"] = "文件夹 URL";
+$MESS["BPDAF_DESCR_NAME2"] = "创建文件夹在云盘";
+$MESS["BPDAF_DESCR_OBJECT_ID"] = "云盘文件夹 ID";
+?>

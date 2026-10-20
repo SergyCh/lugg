@@ -1,0 +1,11 @@
+<?php
+$MESS["CRM_CDA_CHANGE_RESPONSIBLE"] = "负责人";
+$MESS["CRM_CDA_CHANGE_STAGE"] = "初始阶段";
+$MESS["CRM_CDA_CYCLING_ERROR"] = "无法复制“智能流程自动化”，因为在操作中可能存在无限循环";
+$MESS["CRM_CDA_EMPTY_PROP"] = "必要参数为空：#PROPERTY#";
+$MESS["CRM_CDA_ITEM_TITLE"] = "SPA 名称";
+$MESS["CRM_CDA_MOVE_TO_CATEGORY"] = "移到管道";
+$MESS["CRM_CDA_NEW_ITEM_TITLE"] = "#SOURCE_TITLE# (复制)";
+$MESS["CRM_CDA_NO_SOURCE_FIELDS"] = "无法获取来源 SPA 的数据";
+$MESS["CRM_CDA_STAGE_EXISTENCE_ERROR"] = "所选阶段不存在";
+$MESS["CRM_CDA_STAGE_SELECTION_ERROR"] = "所选的初始阶段属于其他管道";

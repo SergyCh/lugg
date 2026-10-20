@@ -1,0 +1,5 @@
+<?php
+$MESS["TASKS_CHANGE_STAGE_CATEGORY"] = "任务";
+$MESS["TASKS_CHANGE_STAGE_DESC"] = "更改任务阶段";
+$MESS["TASKS_CHANGE_STAGE_DESC_1"] = "将项目移动至指定的阶段。";
+$MESS["TASKS_CHANGE_STAGE_NAME"] = "更改阶段";

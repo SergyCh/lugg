@@ -1,0 +1,3 @@
+<?php
+$MESS["BP_CRM_ENTITY_CREATE_TRIGGER_RETURN_EVENT_DATE_TIME"] = "Erstellungsdatum und -uhrzeit";
+$MESS["BP_CRM_ENTITY_CREATE_TRIGGER_RETURN_INITIATOR"] = "Erstellt von";

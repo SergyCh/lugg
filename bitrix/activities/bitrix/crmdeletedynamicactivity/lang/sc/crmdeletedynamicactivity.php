@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_DDA_DELETE_ERROR"] = "删除项目时出错";
+$MESS["CRM_DDA_DYNAMIC_ID"] = "SPA ID";
+$MESS["CRM_DDA_DYNAMIC_TYPE"] = "SPA 类型";
+$MESS["CRM_DDA_ELEMENT_ID"] = "CRM 项目 ID";
+$MESS["CRM_DDA_ELEMENT_TYPE"] = "CRM 项目类型";
+$MESS["CRM_DDA_ENTITY_ERROR"] = "不存在具有此 ID 的实体";
+$MESS["CRM_DDA_TYPE_ID_ERROR"] = "无效的实体类型";

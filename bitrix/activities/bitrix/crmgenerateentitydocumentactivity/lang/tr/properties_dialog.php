@@ -1,0 +1,5 @@
+<?
+$MESS["BPGEDA_PROP_DIALOG_ADD"] = "Ekle";
+$MESS["BPGEDA_PROP_DIALOG_ADD_FIELD"] = "Alan ekle";
+$MESS["BPGEDA_PROP_DIALOG_TEMPLATE_FIELDS"] = "Belge alanları";
+?>

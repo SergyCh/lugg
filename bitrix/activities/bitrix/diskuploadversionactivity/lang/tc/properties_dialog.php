@@ -1,0 +1,7 @@
+<?
+$MESS["BPDUV_PD_CREATED_BY"] = "上傳形式";
+$MESS["BPDUV_PD_LABEL_DISK_CHOOSE_FILE"] = "選取檔案";
+$MESS["BPDUV_PD_LABEL_DISK_EMPTY"] = "無選擇";
+$MESS["BPDUV_PD_SOURCE_FILE"] = "欲上傳的檔案";
+$MESS["BPDUV_PD_SOURCE_ID"] = "雲碟檔案";
+?>

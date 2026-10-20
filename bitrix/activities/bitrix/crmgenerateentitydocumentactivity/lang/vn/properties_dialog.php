@@ -1,0 +1,5 @@
+<?
+$MESS["BPGEDA_PROP_DIALOG_ADD"] = "Thêm";
+$MESS["BPGEDA_PROP_DIALOG_ADD_FIELD"] = "Thêm trường";
+$MESS["BPGEDA_PROP_DIALOG_TEMPLATE_FIELDS"] = "Trường tài liệu";
+?>

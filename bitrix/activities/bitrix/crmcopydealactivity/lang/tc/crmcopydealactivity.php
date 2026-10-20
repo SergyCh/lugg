@@ -1,0 +1,11 @@
+<?php
+$MESS["CRM_CDA_CHANGE_RESPONSIBLE"] = "負責人";
+$MESS["CRM_CDA_CHANGE_STAGE"] = "初始階段";
+$MESS["CRM_CDA_COPY_PRODUCTS_ERROR"] = "無法從來源交易複製產品項目";
+$MESS["CRM_CDA_CYCLING_ERROR"] = "由於可能發生無限循環，交易無法複製";
+$MESS["CRM_CDA_CYCLING_EXCEPTION_MESSAGE"] = "未啟用自動化規則";
+$MESS["CRM_CDA_DEAL_TITLE"] = "交易名稱";
+$MESS["CRM_CDA_MOVE_TO_CATEGORY"] = "移到管道";
+$MESS["CRM_CDA_NEW_DEAL_TITLE"] = "#SOURCE_TITLE#（複製）";
+$MESS["CRM_CDA_NO_SOURCE_FIELDS"] = "無法取得來源交易資料";
+$MESS["CRM_CDA_STAGE_SELECTION_ERROR"] = "所選初始階段屬於一些其他管道";

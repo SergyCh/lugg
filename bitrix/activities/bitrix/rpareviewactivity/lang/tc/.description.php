@@ -1,0 +1,4 @@
+<?
+$MESS["RPA_BP_REV_DESCR_LAST_REVIEWER"] = "最後閱讀者";
+$MESS["RPA_BP_REV_DESCR_NAME"] = "檢閱資訊";
+?>

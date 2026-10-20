@@ -1,0 +1,16 @@
+<?
+$MESS["BPDUA_PD_CREATED_BY"] = "次のようにアップロード";
+$MESS["BPDUA_PD_ENTITY"] = "宛先";
+$MESS["BPDUA_PD_ENTITY_ID_COMMON"] = "ドライブ";
+$MESS["BPDUA_PD_ENTITY_ID_FOLDER"] = "フォルダ";
+$MESS["BPDUA_PD_ENTITY_ID_SG"] = "グループ";
+$MESS["BPDUA_PD_ENTITY_ID_USER"] = "ユーザー";
+$MESS["BPDUA_PD_ENTITY_TYPE_COMMON"] = "共有のDrive";
+$MESS["BPDUA_PD_ENTITY_TYPE_FOLDER_1"] = "Driveのフォルダ";
+$MESS["BPDUA_PD_ENTITY_TYPE_SG"] = "ソーシャルネットワークグループのDrive";
+$MESS["BPDUA_PD_ENTITY_TYPE_USER"] = "ユーザーのDrive";
+$MESS["BPDUA_PD_LABEL_CHOOSE"] = "選択:";
+$MESS["BPDUA_PD_LABEL_DISK_CHOOSE"] = "フォルダ選択";
+$MESS["BPDUA_PD_LABEL_DISK_EMPTY"] = "選択なし";
+$MESS["BPDUA_PD_SOURCE_FILE"] = "アップロードするファイル";
+?>

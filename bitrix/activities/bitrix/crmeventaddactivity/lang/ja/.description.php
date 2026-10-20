@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_ACTIVITY_EVENT_ADD_DESC"] = "CRMイベント追加";
+$MESS["CRM_ACTIVITY_EVENT_ADD_DESC_1"] = "責任者が参照するための項目の履歴にエントリを追加します。";
+$MESS["CRM_ACTIVITY_EVENT_ADD_NAME"] = "CRMイベント追加";
+$MESS["CRM_ACTIVITY_EVENT_ADD_ROBOT_TITLE"] = "ログを記録";
+$MESS["CRM_ACTIVITY_EVENT_ADD_ROBOT_TITLE_1"] = "履歴エントリを追加";

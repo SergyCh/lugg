@@ -1,0 +1,9 @@
+<?php
+$MESS["CRM_CRA_ACTION_ADD"] = "追加";
+$MESS["CRM_CRA_ACTION_REMOVE"] = "削除";
+$MESS["CRM_CRA_ACTION_REPLACE"] = "置換";
+$MESS["CRM_CRA_ACTION_TYPE"] = "アクションタイプ";
+$MESS["CRM_CRA_ELEMENT_EXISTENCE_ERROR"] = "選択したアイテムは存在しません";
+$MESS["CRM_CRA_ELEMENT_NOT_CHOSEN_ERROR"] = "関連アイテムが選択されていません";
+$MESS["CRM_CRA_PARENT_ID"] = "アイテム ID";
+$MESS["CRM_CRA_PARENT_TYPE"] = "次と関連:";

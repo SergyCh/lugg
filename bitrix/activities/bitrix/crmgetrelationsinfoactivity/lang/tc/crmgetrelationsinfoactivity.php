@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_GRI_BINDING"] = "已連結至";
+$MESS["CRM_GRI_ENTITY_EXISTENCE_ERROR"] = "沒有 #ELEMENT_TYPE# 實體連結至此項目";
+$MESS["CRM_GRI_PARENT_TYPE_ERROR"] = "所選實體類型不正確";
+$MESS["CRM_GRI_PARENT_TYPE_EXISTENCE_ERROR"] = "您選擇的類型在工作流程中沒有視圖";
+$MESS["CRM_GRI_RELATION_EXISTENCE_ERROR"] = "您選擇的連結不存在";

@@ -1,0 +1,8 @@
+<?
+$MESS["BPDCM_DESCR_CATEGORY"] = "ドライブ";
+$MESS["BPDCM_DESCR_DESCR2"] = "Driveへコピー/移動";
+$MESS["BPDCM_DESCR_DETAIL_URL"] = "URLを見る";
+$MESS["BPDCM_DESCR_DOWNLOAD_URL"] = "ダウンロードURL";
+$MESS["BPDCM_DESCR_NAME2"] = "Driveへコピー/移動";
+$MESS["BPDCM_DESCR_OBJECT_ID"] = "Drive オブジェクトIDの";
+?>

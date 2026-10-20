@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ACTIVITY_CREATE_LEAD_DESC"] = "建立新的潛在客戶";
+$MESS["CRM_ACTIVITY_CREATE_LEAD_ID"] = "建立的潛在客戶 ID";
+$MESS["CRM_ACTIVITY_CREATE_LEAD_NAME"] = "建立新的潛在客戶";
+?>

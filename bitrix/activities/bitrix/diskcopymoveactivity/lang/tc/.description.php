@@ -1,0 +1,8 @@
+<?
+$MESS["BPDCM_DESCR_CATEGORY"] = "雲碟";
+$MESS["BPDCM_DESCR_DESCR2"] = "在雲碟上複製/移動";
+$MESS["BPDCM_DESCR_DETAIL_URL"] = "檢視 URL";
+$MESS["BPDCM_DESCR_DOWNLOAD_URL"] = "下載 URL";
+$MESS["BPDCM_DESCR_NAME2"] = "在雲碟上複製/移動";
+$MESS["BPDCM_DESCR_OBJECT_ID"] = "雲碟物件 ID's";
+?>

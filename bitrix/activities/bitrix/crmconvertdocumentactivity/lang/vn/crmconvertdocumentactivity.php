@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_CVTDA_ALREADY_CONVERTED_1"] = "Phần tử này đã được chuyển đổi rồi. Hoạt động đã bị hủy bỏ.";
+$MESS["CRM_CVTDA_COMPANY"] = "Công ty";
+$MESS["CRM_CVTDA_CONTACT"] = "Liên lạc";
+$MESS["CRM_CVTDA_DEAL"] = "Thoả thuận";
+$MESS["CRM_CVTDA_DEAL_CATEGORY_ID"] = "Đường ống giao dịch";
+$MESS["CRM_CVTDA_DEFAULT_CONTACT_NAME"] = "Không có tên";
+$MESS["CRM_CVTDA_DISABLE_ACTIVITY_COMPLETION"] = "Không đóng giao dịch sau khi chuyển đổi";
+$MESS["CRM_CVTDA_EMPTY_PROP"] = "Chưa quy định các thực thể sẽ tạo";
+$MESS["CRM_CVTDA_INCORRECT_DOCUMENT"] = "Không thể chuyển đổi các thành phần thuộc loại này";
+$MESS["CRM_CVTDA_INVOICE"] = "Hoá đơn";
+$MESS["CRM_CVTDA_ITEMS"] = "Tạo sử dụng nguồn";
+$MESS["CRM_CVTDA_QUOTE"] = "Báo giá";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_DEAL"] = "Cần tạo các thực thể sau sử dụng Giao dịch: #ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_LEAD"] = "Cần tạo các thực thể sau sử dụng Mối: #ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_DEAL"] = "Giao dịch cần được chuyển đổi";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_LEAD"] = "Mối cần được chuyển đổi";
+$MESS["CRM_CVTDA_RESPONSIBLE"] = "Người chịu trách nhiệm";
+$MESS["CRM_CVTDA_WIZARD_NOT_FOUND"] = "Không thể bắt đầu Trình Hướng dẫn Chuyển đổi.";

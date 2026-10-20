@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_ACTIVITY_SET_CONTACT_ERROR"] = "未找到連絡人";
+?>

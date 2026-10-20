@@ -1,0 +1,5 @@
+<?
+$MESS["BPGEDA_PROP_DIALOG_ADD"] = "เพิ่ม";
+$MESS["BPGEDA_PROP_DIALOG_ADD_FIELD"] = "เพิ่มฟิลด์";
+$MESS["BPGEDA_PROP_DIALOG_TEMPLATE_FIELDS"] = "ฟิลด์เอกสาร";
+?>

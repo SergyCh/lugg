@@ -1,0 +1,5 @@
+<?php
+$MESS["TASKS_BP_RPD_ADDITIONAL"] = "更多";
+$MESS["TASKS_BP_RPD_AS_CHILD_TASK"] = "创建此任务的子任务";
+$MESS["TASKS_BP_RPD_HOLD_TO_CLOSE"] = "运行任务期间暂停流程";
+$MESS["TASKS_BP_RPD_PRIORITY"] = "高优先级";

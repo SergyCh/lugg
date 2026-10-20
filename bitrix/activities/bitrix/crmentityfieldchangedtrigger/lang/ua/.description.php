@@ -1,0 +1,27 @@
+<?php
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_DESCR"] = "Тригер спрацьовує під час зміни поля в цифровому робочому місці.";
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_NAME"] = "Змінено поле цифрового робочого місця";
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_NAME_MSGVER_1"] = "Змінено цифрове робоче місце";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_DESCR"] = "Тригер спрацьовує під час зміни поля в компанії.";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_NAME"] = "Змінено поле компанії";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_NAME_MSGVER_1"] = "Змінено компанію";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_DESCR"] = "Тригер спрацьовує під час зміни поля в контакті.";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_NAME"] = "Змінено поле контакту";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_NAME_MSGVER_1"] = "Змінено контакт";
+$MESS["BP_CRM_DEAL_FCT_DESCR_DESCR"] = "Тригер спрацьовує під час зміни поля в угоді.";
+$MESS["BP_CRM_DEAL_FCT_DESCR_NAME"] = "Змінено поле угоди";
+$MESS["BP_CRM_DEAL_FCT_DESCR_NAME_MSGVER_1"] = "Змінено угоду";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_DESCR"] = "Тригер спрацьовує під час зміни поля в смартпроцесі.";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_NAME"] = "Змінено поле смартпроцесу";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_NAME_MSGVER_1"] = "Змінено смартпроцес";
+$MESS["BP_CRM_LEAD_FCT_DESCR_DESCR"] = "Тригер спрацьовує під час зміни поля в ліді.";
+$MESS["BP_CRM_LEAD_FCT_DESCR_NAME"] = "Змінено поле ліда";
+$MESS["BP_CRM_LEAD_FCT_DESCR_NAME_MSGVER_1"] = "Змінено лід";
+$MESS["BP_CRM_ORDER_FCT_DESCR_NAME"] = "Змінено поле замовлення";
+$MESS["BP_CRM_ORDER_FCT_DESCR_NAME_MSGVER_1"] = "Змінено замовлення";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_DESCR"] = "Тригер спрацьовує під час зміни поля в пропозиції.";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_NAME"] = "Змінено поле пропозиції";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_NAME_MSGVER_1"] = "Змінено пропозицію";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_DESCR"] = "Тригер спрацьовує під час зміни поля в рахунку.";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME"] = "Змінено поле рахунку";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME_MSGVER_1"] = "Змінено рахунок";

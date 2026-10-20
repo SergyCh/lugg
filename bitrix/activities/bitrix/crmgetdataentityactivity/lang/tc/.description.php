@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ACTIVITY_GET_DATA_ENTITY_DESC"] = "視實體類型而定，獲取指定 CRM 實體欄位的值。";
+$MESS["CRM_ACTIVITY_GET_DATA_ENTITY_NAME"] = "取得 CRM 資料";
+?>

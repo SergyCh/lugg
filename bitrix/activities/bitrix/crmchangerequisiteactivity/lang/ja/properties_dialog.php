@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_CRA_ADD_CONDITION"] = "条件追加";
+$MESS["CRM_CRA_DELETE_CONDITION"] = "削除";

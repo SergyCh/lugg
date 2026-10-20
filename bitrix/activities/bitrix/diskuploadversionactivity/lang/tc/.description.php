@@ -1,0 +1,8 @@
+<?
+$MESS["BPDUV_DESCR_CATEGORY"] = "雲碟";
+$MESS["BPDUV_DESCR_DESCR2"] = "將新版本上傳至雲碟";
+$MESS["BPDUV_DESCR_DETAIL_URL"] = "檢視 URL";
+$MESS["BPDUV_DESCR_DOWNLOAD_URL"] = "下載 URL";
+$MESS["BPDUV_DESCR_NAME2"] = "將新版本上傳至雲碟";
+$MESS["BPDUV_DESCR_OBJECT_ID"] = "新版本 ID";
+?>

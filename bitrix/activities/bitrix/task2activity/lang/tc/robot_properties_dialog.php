@@ -1,0 +1,5 @@
+<?php
+$MESS["TASKS_BP_RPD_ADDITIONAL"] = "更多";
+$MESS["TASKS_BP_RPD_AS_CHILD_TASK"] = "建立此任務的子任務";
+$MESS["TASKS_BP_RPD_HOLD_TO_CLOSE"] = "執行任務期間暫停程序";
+$MESS["TASKS_BP_RPD_PRIORITY"] = "高優先權";

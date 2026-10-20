@@ -1,0 +1,7 @@
+<?
+$MESS["BPDAF_DESCR_CATEGORY"] = "雲碟";
+$MESS["BPDAF_DESCR_DESCR2"] = "建立雲碟上的資料夾";
+$MESS["BPDAF_DESCR_DETAIL_URL"] = "資料夾 URL";
+$MESS["BPDAF_DESCR_NAME2"] = "建立雲碟上的資料夾";
+$MESS["BPDAF_DESCR_OBJECT_ID"] = "雲碟資料夾 ID";
+?>

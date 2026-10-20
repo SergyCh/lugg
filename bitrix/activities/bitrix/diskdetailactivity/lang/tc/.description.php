@@ -1,0 +1,11 @@
+<?
+$MESS["BPDD_DESCR_CATEGORY"] = "雲碟";
+$MESS["BPDD_DESCR_DESCR2"] = "取得雲碟物件詳細資料";
+$MESS["BPDD_DESCR_DETAIL_URL"] = "檢視 URL";
+$MESS["BPDD_DESCR_DOWNLOAD_URL"] = "下載 URL";
+$MESS["BPDD_DESCR_NAME"] = "名稱";
+$MESS["BPDD_DESCR_NAME2"] = "雲碟物件詳細資料";
+$MESS["BPDD_DESCR_SIZE_BYTES"] = "大小，位元組";
+$MESS["BPDD_DESCR_SIZE_FORMATTED"] = "大小（已格式化）";
+$MESS["BPDD_DESCR_TYPE"] = "物件類型";
+?>

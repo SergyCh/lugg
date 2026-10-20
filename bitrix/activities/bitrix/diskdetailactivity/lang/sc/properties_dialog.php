@@ -1,0 +1,7 @@
+<?
+$MESS["BPDD_PD_LABEL_DISK_CHOOSE_FILE"] = "选择文件";
+$MESS["BPDD_PD_LABEL_DISK_CHOOSE_FOLDER"] = "选择文件夹";
+$MESS["BPDD_PD_LABEL_DISK_EMPTY"] = "无选择";
+$MESS["BPDD_PD_SOURCE_ID"] = "源对象";
+$MESS["BPDD_PD_SOURCE_ID_DESCR"] = "云盘文件或文件夹";
+?>

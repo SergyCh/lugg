@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_SSMSA_EMPTY_PHONE_NUMBER"] = "Nomor telepon tidak ditentukan";
+$MESS["CRM_SSMSA_EMPTY_PROVIDER"] = "Tidak ada penyedia yang dipilih.";
+$MESS["CRM_SSMSA_EMPTY_TEXT"] = "Teks pesan kosong.";
+$MESS["CRM_SSMSA_MESSAGE_FROM"] = "Dari";
+$MESS["CRM_SSMSA_MESSAGE_TEXT"] = "Teks pesan";
+$MESS["CRM_SSMSA_NO_MESSAGESERVICE"] = "Modul \"Layanan Mengirim Pesan\" belum diinstal.";
+$MESS["CRM_SSMSA_NO_PROVIDER"] = "Penyedia SMS tidak terdaftar atau dihapus.";
+$MESS["CRM_SSMSA_PAYMENT_REQUIRED"] = "Aplikasi tidak dibayar";
+$MESS["CRM_SSMSA_PHONE_TYPE"] = "Tipe nomor telepon klien";
+$MESS["CRM_SSMSA_PHONE_TYPE_EMPTY_OPTION"] = "Pilih otomatis";
+$MESS["CRM_SSMSA_PROVIDER"] = "Penyedia";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE"] = "Tipe penerima";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_ENTITY"] = "Klien";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_USER"] = "Karyawan";
+$MESS["CRM_SSMSA_RECIPIENT_USER"] = "Karyawan";
+$MESS["CRM_SSMSA_SEND_ACTIVITY_SUBJECT"] = "Pesan SMS outbound";
+$MESS["CRM_SSMSA_SEND_RESULT_TRUE"] = "Pesan SMS dikirim ke #PHONE#";
+$MESS["CRM_SSMSA_TIMELINE_ERROR"] = "Pesan tidak terkirim. #ERROR_TEXT#";

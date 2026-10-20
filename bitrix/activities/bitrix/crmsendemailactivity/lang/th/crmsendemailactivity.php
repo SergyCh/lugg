@@ -1,0 +1,22 @@
+<?php
+$MESS["CRM_SEMA_ACTIVITY_LINK_LABEL"] = "เปิดข้อความ";
+$MESS["CRM_SEMA_ATTACHMENT"] = "สิ่งที่แนบมา";
+$MESS["CRM_SEMA_ATTACHMENT_DISK"] = "ไดรฟ์";
+$MESS["CRM_SEMA_ATTACHMENT_FILE_1"] = "ไฟล์องค์ประกอบ";
+$MESS["CRM_SEMA_ATTACHMENT_TYPE"] = "ประเภทของสิ่งที่แนบมา";
+$MESS["CRM_SEMA_DEFAULT_BODY"] = "[ไม่มีข้อความ]";
+$MESS["CRM_SEMA_DEFAULT_SUBJECT"] = "อีเมลใหม่ (#DATE#)";
+$MESS["CRM_SEMA_EMAIL_CREATION_CANCELED"] = "ข้อความอีเมลถูกยกเลิกแล้ว";
+$MESS["CRM_SEMA_EMAIL_FROM"] = "จาก";
+$MESS["CRM_SEMA_EMAIL_SUBJECT"] = "หัวข้อ";
+$MESS["CRM_SEMA_EMAIL_TO"] = "ถึง";
+$MESS["CRM_SEMA_EMAIL_TYPE"] = "ประเภทที่อยู่ลูกค้า";
+$MESS["CRM_SEMA_EMAIL_TYPE_EMPTY_OPTION"] = "เลือกอัตโนมัติ";
+$MESS["CRM_SEMA_EMPTY_PROP"] = "จำเป็นต้องมีข้อความ";
+$MESS["CRM_SEMA_MESSAGE_TEXT"] = "ข้อความ";
+$MESS["CRM_SEMA_MESSAGE_TEXT_TYPE"] = "ประเภทข้อความ";
+$MESS["CRM_SEMA_NO_ADDRESSER"] = "ไม่ได้ระบุอีเมลของลูกค้า";
+$MESS["CRM_SEMA_NO_FROM"] = "ผู้ส่งข้อความไม่ถูกต้อง หรือไม่ได้ระบุ";
+$MESS["CRM_SEMA_NO_RESPONSIBLE"] = "ไม่พบผู้รับผิดชอบ";
+$MESS["CRM_SEMA_TIMELINE_ERROR"] = "ข้อความไม่ถูกส่งไป #ERROR_TEXT#";
+$MESS["CRM_SEMA_USE_LINK_TRACKER"] = "เปิดใช้งานการติดตามการคลิก";

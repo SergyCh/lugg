@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_CVTDA_ALREADY_CONVERTED_1"] = "Unsur sudah ditukarkan. Operasi telah dihenti paksa.";
+$MESS["CRM_CVTDA_COMPANY"] = "Syarikat";
+$MESS["CRM_CVTDA_CONTACT"] = "Kenalan";
+$MESS["CRM_CVTDA_DEAL"] = "Urusan";
+$MESS["CRM_CVTDA_DEAL_CATEGORY_ID"] = "Uruskan talian paip";
+$MESS["CRM_CVTDA_DEFAULT_CONTACT_NAME"] = "Tiada nama";
+$MESS["CRM_CVTDA_DISABLE_ACTIVITY_COMPLETION"] = "Jangan tutup aktiviti selepas pertukaran";
+$MESS["CRM_CVTDA_EMPTY_PROP"] = "Entiti untuk mencipta tidak dinyatakan";
+$MESS["CRM_CVTDA_INCORRECT_DOCUMENT"] = "Tidak boleh menukar unsur jenis ini";
+$MESS["CRM_CVTDA_INVOICE"] = "Invois";
+$MESS["CRM_CVTDA_ITEMS"] = "Cipta menggunakan sumber";
+$MESS["CRM_CVTDA_QUOTE"] = "Sebut harga";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_DEAL"] = "Entiti berikut perlu dicipta menggunakan Urusan: #ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_LEAD"] = "Entiti berikut perlu dicipta menggunakan Pendahulu: #ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_DEAL"] = "Urusan perlu ditukar";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_LEAD"] = "Pendahulu perlu ditukar";
+$MESS["CRM_CVTDA_RESPONSIBLE"] = "Orang yang bertanggungjawab";
+$MESS["CRM_CVTDA_WIZARD_NOT_FOUND"] = "Tidak dapat memulakan Penukaran Bestari.";

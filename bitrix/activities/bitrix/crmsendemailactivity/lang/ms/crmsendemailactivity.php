@@ -1,0 +1,22 @@
+<?php
+$MESS["CRM_SEMA_ACTIVITY_LINK_LABEL"] = "Buka mesej";
+$MESS["CRM_SEMA_ATTACHMENT"] = "Lampiran";
+$MESS["CRM_SEMA_ATTACHMENT_DISK"] = "Pemacu";
+$MESS["CRM_SEMA_ATTACHMENT_FILE_1"] = "Fail unsur";
+$MESS["CRM_SEMA_ATTACHMENT_TYPE"] = "Jenis lampiran";
+$MESS["CRM_SEMA_DEFAULT_BODY"] = "[tiada teks]";
+$MESS["CRM_SEMA_DEFAULT_SUBJECT"] = "E-mel baru (#DATE#)";
+$MESS["CRM_SEMA_EMAIL_CREATION_CANCELED"] = "Mesej e-mel telah dibatalkan";
+$MESS["CRM_SEMA_EMAIL_FROM"] = "Dari";
+$MESS["CRM_SEMA_EMAIL_SUBJECT"] = "Subjek";
+$MESS["CRM_SEMA_EMAIL_TO"] = "Kepada";
+$MESS["CRM_SEMA_EMAIL_TYPE"] = "Jenis alamat pelanggan";
+$MESS["CRM_SEMA_EMAIL_TYPE_EMPTY_OPTION"] = "Pilih automatik";
+$MESS["CRM_SEMA_EMPTY_PROP"] = "Teks mesej diperlukan";
+$MESS["CRM_SEMA_MESSAGE_TEXT"] = "Teks mesej";
+$MESS["CRM_SEMA_MESSAGE_TEXT_TYPE"] = "Jenis teks";
+$MESS["CRM_SEMA_NO_ADDRESSER"] = "E-mel pelanggan tidak ditentukan";
+$MESS["CRM_SEMA_NO_FROM"] = "Pengirim mesej adalah salah atau tidak ditentukan";
+$MESS["CRM_SEMA_NO_RESPONSIBLE"] = "Orang yang bertanggungjawab tidak ditemui";
+$MESS["CRM_SEMA_TIMELINE_ERROR"] = "Mesej tidak dihantar. #ERROR_TEXT#";
+$MESS["CRM_SEMA_USE_LINK_TRACKER"] = "Membolehkan penjejakan klik";
