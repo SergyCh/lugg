@@ -1,0 +1,30 @@
+<?
+$MESS["ECLF_DESTINATION"] = "メンバー";
+$MESS["ECLF_EVENT_ALL_DAY"] = "終日";
+$MESS["ECLF_EVENT_DESCRIPTION"] = "説明";
+$MESS["ECLF_EVENT_FROM"] = "開始日";
+$MESS["ECLF_EVENT_FROM_DATE_TIME"] = "イベント開始日時";
+$MESS["ECLF_EVENT_LOCATION"] = "イベントの位置";
+$MESS["ECLF_EVENT_NAME"] = "イベント名";
+$MESS["ECLF_EVENT_REMIND"] = "イベントをリマインドする";
+$MESS["ECLF_EVENT_REMIND_FOR"] = "イベントをリマインドする";
+$MESS["ECLF_EVENT_TO"] = "終了日";
+$MESS["ECLF_EVENT_TO_DATE_TIME"] = "イベント終了日時";
+$MESS["ECLF_HIDE_ADD_SECT"] = "追加設定を非表示にする";
+$MESS["ECLF_LHE_CREATE_LINK"] = "リンク";
+$MESS["ECLF_LHE_SHOW_PANEL"] = "ビジュアルエディタ";
+$MESS["ECLF_LHE_UPLOAD_FILE"] = "ファイルをアップロードする";
+$MESS["ECLF_LHE_VIDEO"] = "ビデオ追加";
+$MESS["ECLF_PLANNER_FULL_FORM"] = "詳細";
+$MESS["ECLF_PLANNER_PROPOSE_TIME"] = "時間を選択";
+$MESS["ECLF_PLANNER_TITLE"] = "スケジューラ";
+$MESS["ECLF_REM_DAY"] = "日";
+$MESS["ECLF_REM_HOUR"] = "時間";
+$MESS["ECLF_REM_MIN"] = "分";
+$MESS["ECLF_SHOW_ADD_SECT"] = "もっと見る";
+$MESS["ECLF_TIME_FROM"] = "開始日時を選択する";
+$MESS["ECLF_TIME_TO"] = "終了日時を選択する";
+$MESS["ECL_T_ACCESS_DENIED"] = "アクセス拒否されました";
+$MESS["ECL_T_INACTIVE_FEATURE"] = "ユーザーのイベントカレンダーは使用できません";
+$MESS["ECL_T_NO_ITEMS"] = "最も近いイベントは存在しない";
+?>

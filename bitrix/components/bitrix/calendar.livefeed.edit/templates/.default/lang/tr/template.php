@@ -1,0 +1,30 @@
+<?
+$MESS["ECLF_DESTINATION"] = "Üyeler";
+$MESS["ECLF_EVENT_ALL_DAY"] = "Tüm gün";
+$MESS["ECLF_EVENT_DESCRIPTION"] = "Açıklama";
+$MESS["ECLF_EVENT_FROM"] = "Başlangıç tarihi";
+$MESS["ECLF_EVENT_FROM_DATE_TIME"] = "Etkinlik şu tarihte başlayacak:";
+$MESS["ECLF_EVENT_LOCATION"] = "Etkinlik Lokasyonu";
+$MESS["ECLF_EVENT_NAME"] = "Etkinlik adı";
+$MESS["ECLF_EVENT_REMIND"] = "Hatırlatıcıyı ayarla";
+$MESS["ECLF_EVENT_REMIND_FOR"] = "Hatırlatıcıyı ayarla";
+$MESS["ECLF_EVENT_TO"] = "Bitiş tarihi";
+$MESS["ECLF_EVENT_TO_DATE_TIME"] = "Etkinlik şu tarihte sona erecek:";
+$MESS["ECLF_HIDE_ADD_SECT"] = "Ekstra parametreleri gizle";
+$MESS["ECLF_LHE_CREATE_LINK"] = "Bağlantı";
+$MESS["ECLF_LHE_SHOW_PANEL"] = "Görsel Düzenleyici";
+$MESS["ECLF_LHE_UPLOAD_FILE"] = "Dosya Yükle";
+$MESS["ECLF_LHE_VIDEO"] = "Video ekle";
+$MESS["ECLF_PLANNER_FULL_FORM"] = "Ayrıntılar";
+$MESS["ECLF_PLANNER_PROPOSE_TIME"] = "Zaman seç";
+$MESS["ECLF_PLANNER_TITLE"] = "Planlayıcı";
+$MESS["ECLF_REM_DAY"] = "gün";
+$MESS["ECLF_REM_HOUR"] = "saat";
+$MESS["ECLF_REM_MIN"] = "dakika";
+$MESS["ECLF_SHOW_ADD_SECT"] = "Daha fazla";
+$MESS["ECLF_TIME_FROM"] = "Başlangıç tarihini ve saatini seç";
+$MESS["ECLF_TIME_TO"] = "Bitiş tarihi ve zamanı seç";
+$MESS["ECL_T_ACCESS_DENIED"] = "Erişim Reddedildi";
+$MESS["ECL_T_INACTIVE_FEATURE"] = "Kullanıcının etkinlik takvimi uygun değil.";
+$MESS["ECL_T_NO_ITEMS"] = "Yakınlarda etkinlik yok.";
+?>

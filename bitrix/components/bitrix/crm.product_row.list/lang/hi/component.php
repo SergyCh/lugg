@@ -1,0 +1,31 @@
+<?
+$MESS["CRM_BUTTON_CANCEL_TITLE"] = "रद्द करें";
+$MESS["CRM_BUTTON_CREATE_TITLE"] = "बनाएँ";
+$MESS["CRM_CURRENCY_IS_NOT_FOUND"] = "#CURRENCY_ID# आईडी वाली करेंसी नहीं मिली।";
+$MESS["CRM_FIELD_ACTIVE"] = "सक्रिय";
+$MESS["CRM_FIELD_CURRENCY"] = "मुद्रा";
+$MESS["CRM_FIELD_DESCRIPTION"] = "विवरण";
+$MESS["CRM_FIELD_MEASURE"] = "माप की इकाई";
+$MESS["CRM_FIELD_PRICE"] = "कीमत";
+$MESS["CRM_FIELD_PRODUCT_NAME"] = "नाम";
+$MESS["CRM_FIELD_SECTION"] = "सेक्शन";
+$MESS["CRM_FIELD_SORT"] = "सॉर्टिंग";
+$MESS["CRM_FIELD_VAT_ID"] = "VAT दर";
+$MESS["CRM_FIELD_VAT_INCLUDED"] = "VAT शामिल";
+$MESS["CRM_MEASURE_NOT_SELECTED"] = "[चयनित नहीं]";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM मॉड्यूल इन्स्टॉल नहीं है।";
+$MESS["CRM_PERMISSION_DENIED"] = "पहुँच नामंजूर।";
+$MESS["CRM_PRODUCT_CREATE"] = "नया उत्पाद बनाएँ";
+$MESS["CRM_PRODUCT_CREATE_AJAX_ERR"] = "नया उत्पाद अनुरोध प्रोसेस करने में त्रुटि<br>";
+$MESS["CRM_PRODUCT_CREATE_WAIT"] = "उत्पाद बना रहा है...";
+$MESS["CRM_PRODUCT_FIELD_DETAIL_PICTURE"] = "पूरी तस्वीर";
+$MESS["CRM_PRODUCT_FIELD_PREVIEW_PICTURE"] = "तस्वीर पूर्वावलोकन";
+$MESS["CRM_PRODUCT_FILE_DOWNLOAD"] = "डाउनलोड करें";
+$MESS["CRM_PRODUCT_FILE_ENLARGE"] = "बड़ा करें";
+$MESS["CRM_PRODUCT_PROP_ADD_BUTTON"] = "जोड़ें";
+$MESS["CRM_PRODUCT_PROP_CHOOSE_ELEMENT"] = "सूची से चुनें";
+$MESS["CRM_PRODUCT_PROP_NO_SEARCH_RESULT_TEXT"] = "खोज के कोई नतीजे नहीं निकले";
+$MESS["CRM_PRODUCT_PROP_NO_VALUE"] = "(सेट नहीं)";
+$MESS["CRM_PRODUCT_PROP_START_TEXT"] = "(नाम दर्ज करें)";
+$MESS["CRM_UNSUPPORTED_OWNER_TYPE"] = "स्वामी का प्रकार सपोर्ट प्राप्त नहीं है: \"#OWNER_TYPE#\".";
+?>

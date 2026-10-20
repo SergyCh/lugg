@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_LEAD_CONVERSION_ACCESS_DENIED"] = "アクセス拒否されました";
+$MESS["CRM_LEAD_CONVERSION_ID_NOT_DEFINED"] = "リードIDが見つかりませんでした";
+$MESS["CRM_LEAD_CONVERSION_NOT_FOUND"] = "リードが見つかりませんでした";
+?>

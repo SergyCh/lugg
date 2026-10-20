@@ -1,0 +1,15 @@
+<?
+$MESS["CATALOG_SB_BASE_DESCRIPTION"] = "共有投稿テキスト";
+$MESS["CATALOG_SB_BASE_IMAGE"] = "画像のURL";
+$MESS["CATALOG_SB_BASE_TITLE"] = "共有投稿のタイトル";
+$MESS["CATALOG_SB_BASE_URL_TO_LIKE"] = "共有ページのURL";
+$MESS["CATALOG_SB_FB_SECTION_TITLE"] = "Facebookの設定";
+$MESS["CATALOG_SB_FB_USE"] = "Facebookを有効にする";
+$MESS["CATALOG_SB_TW_HASHTAGS"] = "ハッシュタグ";
+$MESS["CATALOG_SB_TW_RELATED"] = "関連する";
+$MESS["CATALOG_SB_TW_SECTION_TITLE"] = "Twitterの設定";
+$MESS["CATALOG_SB_TW_USE"] = "Twitterを有効にする";
+$MESS["CATALOG_SB_TW_VIA"] = "経由";
+$MESS["CATALOG_SB_VK_SECTION_TITLE"] = " ";
+$MESS["CATALOG_SB_VK_USE"] = " ";
+?>

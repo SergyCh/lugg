@@ -1,0 +1,5 @@
+<?
+$MESS["CP_CONTENT_SOCIAL_PARENT_TITLE"] = "社会サービス";
+$MESS["IBLOCK_ELEMENT_TEMPLATE_DESCRIPTION"] = "カタログ要素の詳細情報を表示します";
+$MESS["IBLOCK_ELEMENT_TEMPLATE_NAME"] = "カタログ要素の詳細";
+?>

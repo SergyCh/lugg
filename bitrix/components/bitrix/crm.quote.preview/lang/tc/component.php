@@ -1,0 +1,11 @@
+<?
+$MESS["CRM_FIELD_ASSIGNED_BY"] = "負責人";
+$MESS["CRM_FIELD_BEGINDATE"] = "日期";
+$MESS["CRM_FIELD_CLOSEDATE"] = "期限";
+$MESS["CRM_FIELD_DEAL"] = "交易";
+$MESS["CRM_FIELD_LEAD"] = "潛在客戶";
+$MESS["CRM_FIELD_OPPORTUNITY"] = "金額";
+$MESS["CRM_FIELD_STATUS"] = "狀態";
+$MESS["CRM_NO_DATE"] = "無";
+$MESS["CRM_TITLE_QUOTE"] = "報價";
+?>

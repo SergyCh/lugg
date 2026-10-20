@@ -1,0 +1,30 @@
+<?
+$MESS["ECLF_DESTINATION"] = "सदस्य";
+$MESS["ECLF_EVENT_ALL_DAY"] = "पूरे दिन";
+$MESS["ECLF_EVENT_DESCRIPTION"] = "विवरण";
+$MESS["ECLF_EVENT_FROM"] = "आरंभ तिथि";
+$MESS["ECLF_EVENT_FROM_DATE_TIME"] = "इवेंट शुरू होने का समय";
+$MESS["ECLF_EVENT_LOCATION"] = "इवेंट स्थल";
+$MESS["ECLF_EVENT_NAME"] = "इवेंट का नाम";
+$MESS["ECLF_EVENT_REMIND"] = "रिमाइंडर सेट करें";
+$MESS["ECLF_EVENT_REMIND_FOR"] = "रिमाइंडर सेट करें";
+$MESS["ECLF_EVENT_TO"] = "समापन तिथि";
+$MESS["ECLF_EVENT_TO_DATE_TIME"] = "इवेंट समाप्ति समय";
+$MESS["ECLF_HIDE_ADD_SECT"] = "अतिरिक्त पैरामीटर छुपाएँ";
+$MESS["ECLF_LHE_CREATE_LINK"] = "लिंक";
+$MESS["ECLF_LHE_SHOW_PANEL"] = "विजुअल एडिटर";
+$MESS["ECLF_LHE_UPLOAD_FILE"] = "फ़ाइल अपलोड करें";
+$MESS["ECLF_LHE_VIDEO"] = "वीडियो जोड़ें";
+$MESS["ECLF_PLANNER_FULL_FORM"] = "विवरण";
+$MESS["ECLF_PLANNER_PROPOSE_TIME"] = "समय चुनें";
+$MESS["ECLF_PLANNER_TITLE"] = "शेड्यूलर";
+$MESS["ECLF_REM_DAY"] = "दिन";
+$MESS["ECLF_REM_HOUR"] = "घंटे";
+$MESS["ECLF_REM_MIN"] = "मिनट";
+$MESS["ECLF_SHOW_ADD_SECT"] = "अधिक";
+$MESS["ECLF_TIME_FROM"] = "आरंभ दिनांक और समय चुनें";
+$MESS["ECLF_TIME_TO"] = "समापन दिनांक और समय चुनें";
+$MESS["ECL_T_ACCESS_DENIED"] = "पहुँच नामंजूर";
+$MESS["ECL_T_INACTIVE_FEATURE"] = "उपयोगकर्ता का इवेंट कैलेंडर उपलब्ध नहीं है।";
+$MESS["ECL_T_NO_ITEMS"] = "कोई निकटतम इवेंट मौजूद नहीं है।";
+?>

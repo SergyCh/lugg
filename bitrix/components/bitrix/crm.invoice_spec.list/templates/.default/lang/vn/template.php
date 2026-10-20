@@ -1,0 +1,32 @@
+<?
+$MESS["CRM_DEL_BTN_TTL"] = "Nhấp chuột để xoá";
+$MESS["CRM_EDIT_BTN_TTL"] = "Nhấp chuột để chỉnh sửa";
+$MESS["CRM_FF_ADD"] = "Thêm các sản phẩm";
+$MESS["CRM_FF_CANCEL"] = "Hủy bỏ";
+$MESS["CRM_FF_CHANGE"] = "Chỉnh sửa";
+$MESS["CRM_FF_CHOISE"] = "Chọn sản phẩm";
+$MESS["CRM_FF_CHOOSE"] = "Chọn";
+$MESS["CRM_FF_CLOSE"] = "Đóng";
+$MESS["CRM_FF_CREATE"] = "Sản phẩm mới";
+$MESS["CRM_FF_LAST"] = "Họ";
+$MESS["CRM_FF_NO_RESULT"] = "Thật không may, yêu cầu tìm kiếm của bạn trả lại không có kết quả";
+$MESS["CRM_FF_OK"] = "Chọn";
+$MESS["CRM_FF_SEARCH"] = "Tìm kiếm";
+$MESS["CRM_INVALID_REQUEST_ERROR"] = "Dữ liệu yêu cầu không hợp lệ hoặc bị hỏng. Vui lòng thử lại.";
+$MESS["CRM_PERMISSION_DENIED_ERROR"] = "Truy cập bị từ chối";
+$MESS["CRM_PRODUCT_ROW_COL_SUBTTL_PRICE"] = "Tổng số";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_DISCOUNT"] = "Chiết khấu";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_NAME"] = "Tên";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_PRICE"] = "Giá thành";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_QUANTITY"] = "Số lượng";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_VAT_RATE"] = "Mức thuế VAT";
+$MESS["CRM_PRODUCT_ROW_DELETION_CONFIRM"] = "Bạn có chắc là muốn xoá sản phẩm này";
+$MESS["CRM_PRODUCT_ROW_DELIVERY"] = "Vận chuyển";
+$MESS["CRM_PRODUCT_ROW_DISCOUNT"] = "Chiết khấu";
+$MESS["CRM_PRODUCT_SUM_TOTAL"] = "Tổng số tiền";
+$MESS["CRM_PRODUCT_SUM_TOTAL_WT"] = "Tổng trước thuế";
+$MESS["CRM_PRODUCT_SUM_TOTAL_WV"] = "Tổng trước thuế VAT";
+$MESS["CRM_PRODUCT_TAX_INCLUDING"] = "bao gồm";
+$MESS["CRM_PRODUCT_TAX_VALUE"] = "Thuế";
+$MESS["CRM_PRODUCT_VAT_VALUE"] = "Mức thuế VAT";
+?>

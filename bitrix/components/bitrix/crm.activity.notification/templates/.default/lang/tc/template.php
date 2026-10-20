@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_ACTIVITY_NOTIFICATION_TEMPLATE_TEXT_2"] = "將使用範本建立訊息文字";

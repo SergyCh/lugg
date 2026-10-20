@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_ANALYTICS_CHANNEL_SITE_TITLE"] = "连接站点";
+?>

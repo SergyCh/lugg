@@ -1,0 +1,20 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安裝 CRM 模組。";
+$MESS["CRM_PERMISSION_DENIED"] = "已拒絕存取";
+$MESS["CRM_SALE_MODULE_NOT_INSTALLED"] = "未安裝 e-Store 模組。";
+$MESS["CRM_TAX_ADD"] = "新增稅項";
+$MESS["CRM_TAX_ADD_TITLE"] = "建立新稅項";
+$MESS["CRM_TAX_DELETE"] = "刪除稅項";
+$MESS["CRM_TAX_DELETE_DLG_BTNTITLE"] = "刪除稅項";
+$MESS["CRM_TAX_DELETE_DLG_MESSAGE"] = "您是否確定要刪除本稅項？";
+$MESS["CRM_TAX_DELETE_DLG_TITLE"] = "刪除稅項";
+$MESS["CRM_TAX_DELETE_TITLE"] = "刪除稅項";
+$MESS["CRM_TAX_EDIT"] = "編輯";
+$MESS["CRM_TAX_EDIT_TITLE"] = "編輯稅項";
+$MESS["CRM_TAX_LIST"] = "稅項";
+$MESS["CRM_TAX_LIST_TITLE"] = "檢視所有稅項";
+$MESS["CRM_TAX_SETTINGS"] = "設定";
+$MESS["CRM_TAX_SETTINGS_TITLE"] = "設定稅項系統";
+$MESS["CRM_TAX_SHOW"] = "檢視";
+$MESS["CRM_TAX_SHOW_TITLE"] = "檢視稅項";
+?>

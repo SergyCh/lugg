@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_REPORT_FIN_RATING_COLUMN_CLIENT"] = "क्लाइंट";

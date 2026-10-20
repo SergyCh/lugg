@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ORDER_SHIPMENT_LIST_DESCRIPTION"] = "भुगतान की सूची";
+$MESS["CRM_ORDER_SHIPMENT_LIST_NAME"] = "भुगतान की सूची";
+$MESS["CRM_ORDER_SHIPMENT_NAME"] = "भुगतान";
+?>

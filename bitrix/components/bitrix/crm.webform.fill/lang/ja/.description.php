@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_NAME"] = "CRM";
+$MESS["CRM_WEBFORM"] = "CRMフォーム";
+$MESS["CRM_WEBFORM_FILL_DESCRIPTION"] = "完全なCRMフォーム";
+$MESS["CRM_WEBFORM_FILL_NAME"] = "完全なCRMフォーム";
+?>

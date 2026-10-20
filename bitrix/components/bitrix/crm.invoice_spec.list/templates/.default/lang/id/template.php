@@ -1,0 +1,32 @@
+<?
+$MESS["CRM_DEL_BTN_TTL"] = "Klik untuk menghapus";
+$MESS["CRM_EDIT_BTN_TTL"] = "Klik untuk mengedit";
+$MESS["CRM_FF_ADD"] = "Tambahkan produk";
+$MESS["CRM_FF_CANCEL"] = "Batal";
+$MESS["CRM_FF_CHANGE"] = "Edit";
+$MESS["CRM_FF_CHOISE"] = "Pilih produk";
+$MESS["CRM_FF_CHOOSE"] = "Pilih";
+$MESS["CRM_FF_CLOSE"] = "Tutup";
+$MESS["CRM_FF_CREATE"] = "Produk baru";
+$MESS["CRM_FF_LAST"] = "Terakhir";
+$MESS["CRM_FF_NO_RESULT"] = "Sayangnya, permintaan pencarian Anda tidak memberikan hasil.";
+$MESS["CRM_FF_OK"] = "Pilih";
+$MESS["CRM_FF_SEARCH"] = "Cari";
+$MESS["CRM_INVALID_REQUEST_ERROR"] = "Data permintaan tidak valid atau terkorupsi. Harap coba lagi.";
+$MESS["CRM_PERMISSION_DENIED_ERROR"] = "Akses ditolak";
+$MESS["CRM_PRODUCT_ROW_COL_SUBTTL_PRICE"] = "Subtotal";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_DISCOUNT"] = "Diskon";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_NAME"] = "Nama";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_PRICE"] = "Harga";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_QUANTITY"] = "Kuantitas";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_VAT_RATE"] = "Nilai VAT";
+$MESS["CRM_PRODUCT_ROW_DELETION_CONFIRM"] = "Anda yakin ingin menghapus produk ini?";
+$MESS["CRM_PRODUCT_ROW_DELIVERY"] = "Pengiriman";
+$MESS["CRM_PRODUCT_ROW_DISCOUNT"] = "Diskon";
+$MESS["CRM_PRODUCT_SUM_TOTAL"] = "Total jumlah";
+$MESS["CRM_PRODUCT_SUM_TOTAL_WT"] = "Total sebelum pajak";
+$MESS["CRM_PRODUCT_SUM_TOTAL_WV"] = "Total sebelum VAT";
+$MESS["CRM_PRODUCT_TAX_INCLUDING"] = "termasuk";
+$MESS["CRM_PRODUCT_TAX_VALUE"] = "Pajak";
+$MESS["CRM_PRODUCT_VAT_VALUE"] = "Nilai VAT";
+?>

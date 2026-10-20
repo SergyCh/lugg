@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_TRACKING_COMMON_MENU_ARCHIVE"] = "แหล่งที่เก็บถาวร";
+$MESS["CRM_TRACKING_COMMON_MENU_MAIN"] = "แหล่งที่มาและช่อง";
+$MESS["CRM_TRACKING_COMMON_MENU_PERMISSIONS"] = "สิทธิ์การเข้าถึง";
+$MESS["CRM_TRACKING_COMMON_MENU_REPORTS"] = "รายงาน";
+$MESS["CRM_TRACKING_COMMON_MENU_SETTINGS"] = "การตั้งค่า";
+?>

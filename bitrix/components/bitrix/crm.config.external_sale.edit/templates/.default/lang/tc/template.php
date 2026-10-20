@@ -1,0 +1,32 @@
+<?
+$MESS["BPWC_WLC_NEED_FIRST_SYNC1"] = "第一次，需要手動執行匯入。";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC1_DO"] = "開始匯入";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC2"] = "進行中";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC3"] = "匯入錯誤： ";
+$MESS["BPWC_WNCT_2LIST"] = "商店";
+$MESS["BPWC_WNCT_2SYNC"] = "匯入";
+$MESS["BPWC_WNCT_ACTIVE"] = "使用中";
+$MESS["BPWC_WNCT_DATA_SYNC_PERIOD"] = "同步處理期間（分鐘，將 0 設定為停用）";
+$MESS["BPWC_WNCT_DATE_CREATE"] = "建立日期";
+$MESS["BPWC_WNCT_DATE_UPDATE"] = "最後修改日期";
+$MESS["BPWC_WNCT_DO_SELECT"] = "選取";
+$MESS["BPWC_WNCT_IMPORT_GROUP_ID"] = "通知群組";
+$MESS["BPWC_WNCT_IMPORT_PERIOD"] = "上傳期間（天數）";
+$MESS["BPWC_WNCT_IMPORT_PREFIX"] = "交易名稱前置詞";
+$MESS["BPWC_WNCT_IMPORT_PROBABILITY"] = "預設交易機率，%";
+$MESS["BPWC_WNCT_IMPORT_PUBLIC"] = "交易預設為公開";
+$MESS["BPWC_WNCT_IMPORT_RESPONSIBLE"] = "預設負責人";
+$MESS["BPWC_WNCT_LABEL"] = "修改標記";
+$MESS["BPWC_WNCT_LAST_STATUS_DATE"] = "最後同步日期";
+$MESS["BPWC_WNCT_LOGIN"] = "登入";
+$MESS["BPWC_WNCT_NAME"] = "名稱";
+$MESS["BPWC_WNCT_NOTE_HINT"] = "對擁有在所有狀態中編輯訂單和匯入及匯出的權限的商店使用者，指定他們的登入名稱和密碼。";
+$MESS["BPWC_WNCT_PASSWORD"] = "密碼";
+$MESS["BPWC_WNCT_SIZE"] = "最大訂單/每次上傳";
+$MESS["BPWC_WNCT_STATUS"] = "最後同步處理狀態";
+$MESS["BPWC_WNCT_TAB1"] = "商店";
+$MESS["BPWC_WNCT_TAB1T"] = "編輯參數";
+$MESS["BPWC_WNCT_TAB2"] = "設定";
+$MESS["BPWC_WNCT_TAB2T"] = "額外設定";
+$MESS["BPWC_WNCT_URL"] = "URL";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_PRODUCT_FILE_CATALOG_ID"] = "Danh mục";
+$MESS["CRM_PRODUCT_FILE_FIELD_ID"] = "Trường";
+$MESS["CRM_PRODUCT_FILE_FILE_ID"] = "Tập tin";
+$MESS["CRM_PRODUCT_FILE_PRODUCT_ID"] = "Sản phẩm";
+?>

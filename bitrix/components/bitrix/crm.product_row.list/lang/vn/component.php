@@ -1,0 +1,31 @@
+<?
+$MESS["CRM_BUTTON_CANCEL_TITLE"] = "Hủy bỏ";
+$MESS["CRM_BUTTON_CREATE_TITLE"] = "Tạo";
+$MESS["CRM_CURRENCY_IS_NOT_FOUND"] = "Tiền tệ với ID #CURRENCY_ID# không được tìm thấy.";
+$MESS["CRM_FIELD_ACTIVE"] = "Có hiệu lực";
+$MESS["CRM_FIELD_CURRENCY"] = "Tiền tệ";
+$MESS["CRM_FIELD_DESCRIPTION"] = "Miêu tả";
+$MESS["CRM_FIELD_MEASURE"] = "Đơn vị đo lường";
+$MESS["CRM_FIELD_PRICE"] = "Giá thành";
+$MESS["CRM_FIELD_PRODUCT_NAME"] = "Tên";
+$MESS["CRM_FIELD_SECTION"] = "Phần";
+$MESS["CRM_FIELD_SORT"] = "Phân loại";
+$MESS["CRM_FIELD_VAT_ID"] = "Mức thuế VAT";
+$MESS["CRM_FIELD_VAT_INCLUDED"] = "Đã bao gồm VAT";
+$MESS["CRM_MEASURE_NOT_SELECTED"] = "[chưa được chọn]";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Mô-đun CRM chưa được cài đặt.";
+$MESS["CRM_PERMISSION_DENIED"] = "Truy cập bị từ chối.";
+$MESS["CRM_PRODUCT_CREATE"] = "Tạo sản phẩm mới";
+$MESS["CRM_PRODUCT_CREATE_AJAX_ERR"] = "Lỗi xử lý yêu cầu sản phẩm mới<br>";
+$MESS["CRM_PRODUCT_CREATE_WAIT"] = "Đang tạo sản phẩm mới....";
+$MESS["CRM_PRODUCT_FIELD_DETAIL_PICTURE"] = "Hình ảnh đầy đủ";
+$MESS["CRM_PRODUCT_FIELD_PREVIEW_PICTURE"] = "Hình ảnh xem trước";
+$MESS["CRM_PRODUCT_FILE_DOWNLOAD"] = "Tải về";
+$MESS["CRM_PRODUCT_FILE_ENLARGE"] = "Phóng to";
+$MESS["CRM_PRODUCT_PROP_ADD_BUTTON"] = "Thêm";
+$MESS["CRM_PRODUCT_PROP_CHOOSE_ELEMENT"] = "Chọn từ danh sách";
+$MESS["CRM_PRODUCT_PROP_NO_SEARCH_RESULT_TEXT"] = "tim kiếm trả về không có kết quả";
+$MESS["CRM_PRODUCT_PROP_NO_VALUE"] = "(chưa cài đặt)";
+$MESS["CRM_PRODUCT_PROP_START_TEXT"] = "(nhập tên)";
+$MESS["CRM_UNSUPPORTED_OWNER_TYPE"] = "Loại người sở hữu không được hỗ trợ: \"#OWNER_TYPE#\".";
+?>

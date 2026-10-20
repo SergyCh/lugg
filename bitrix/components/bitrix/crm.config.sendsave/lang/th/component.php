@@ -1,0 +1,62 @@
+<?
+$MESS["CRM_EMAIL_MAILBOX_NEW"] = "[บัญชี POP3 ใหม่]";
+$MESS["CRM_EMAIL_MAILBOX_SEL"] = "(เลือกกล่องจดหมาย)";
+$MESS["CRM_ERROR_CHECK_SERVER_CONNECTION"] = "ไม่สามารถเชื่อมต่อกับ \"#SERVER#\" #ERROR#";
+$MESS["CRM_ERROR_CONNECT"] = "ข้อผิดพลาดในการเชื่อมต่อ";
+$MESS["CRM_ERROR_EMAIL"] = "ฟิลด์อีเมลไม่ถูกต้อง";
+$MESS["CRM_ERROR_LOGIN"] = "ฟิลด์ \"เข้าสู่ระบบ\" จำเป็นต้องกรอก";
+$MESS["CRM_ERROR_MAILBOX_NOT_SELECTED"] = "กรุณาเลือกกล่องจดหมาย";
+$MESS["CRM_ERROR_MAIL_BOX_NOT_FOUND"] = "ไม่พบกล่องจดหมาย [#ID#]";
+$MESS["CRM_ERROR_POP3_MAIL_NOT_DEFINED"] = "อีเมลภายในจำเป็นต้องมี";
+$MESS["CRM_ERROR_SERVER"] = "ฟิลด์ \"เซิร์ฟเวอร์\" จำเป็นต้องมี";
+$MESS["CRM_ERROR_SMTP_DOMAIN_NOT_DEFINED"] = "โดเมนสำหรับอีเมลภายในไม่ได้ระบุ";
+$MESS["CRM_ERROR_SMTP_MAIL_NOT_DEFINED"] = "อีเมลภายนอกจำเป็นต้องมี";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE"] = "ผู้จัดการของผู้ติดต่อ";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE_HINT"] = "บุคคลนี้จะรับผิดชอบสำหรับความสัมพันธ์กับรายชื่อติดต่อที่สร้างขึ้นในสิ่งแนบของอีเมล vCard";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER"] = "สร้างลีดสำหรับผู้ส่งที่ไม่รู้จัก";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER_HINT"] = "หากไม่มีรายการ CRM ที่มีอยู่สามารถเชื่อมโยงกับอีเมลขาเข้าได้ ลีดใหม่จะได้รับการสร้างขึ้นมา";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE"] = "รับผิดชอบลีดใหม่";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE_HINT"] = "ผู้ใช้งานที่เลือกจะตั้งเป็นผู้รับผิดชอบสำหรับลีดใหม่ที่สร้างขึ้นกับอีเมลขาเข้า";
+$MESS["CRM_FIELD_LEAD_SOURCE_ID"] = "แหล่งที่มาของลีด";
+$MESS["CRM_FIELD_MAILBOX"] = "กล่องจดหมาย";
+$MESS["CRM_FIELD_MAILBOX_ACTIVE"] = "ใช้งานอยู่";
+$MESS["CRM_FIELD_MAILBOX_DELETE"] = "ลบข้อความจากเซิร์ฟเวอร์เมื่อจัดส่งแล้ว";
+$MESS["CRM_FIELD_MAILBOX_DELETE_CONFIRM"] = "โปรดทราบ!
+นี่จะเป็นการลบอีเมลทั้งหมด รวมถึงสิ่งที่ไม่เกี่ยวข้องกับ CRM ด้วย
+คุณอาจสูญเสียจดหมายโต้ตอบของคุณทั้งหมดไปได้
+คุณแน่ใจหรือไม่ ว่าต้องการเปิดใช้งานตัวเลือกนี้?";
+$MESS["CRM_FIELD_MAILBOX_DELETE_HINT"] = "โปรดทราบ! ตัวเลือกนี้จะลบอีเมลทั้งหมด รวมถึงสิ่งที่ไม่เกี่ยวข้องกับ CRM ด้วย ใช้ตัวเลือกนี้เท่านั้นหากใช้กล่องอีเมลสำหรับวัตถุประสงค์ CRM โดยเฉพาะ หรือไม่เคยเก็บอีเมลไว้บนเซิร์ฟเวอร์สำหรับประวัติเลย";
+$MESS["CRM_FIELD_MAILBOX_DOMAIN"] = "โดเมน";
+$MESS["CRM_FIELD_MAILBOX_LOGIN"] = "เข้าสู่ระบบ";
+$MESS["CRM_FIELD_MAILBOX_MAIL"] = "อีเมล CRM";
+$MESS["CRM_FIELD_MAILBOX_NAME"] = "ชื่อ";
+$MESS["CRM_FIELD_MAILBOX_PASSWORD"] = "รหัสผ่าน";
+$MESS["CRM_FIELD_MAILBOX_PERIOD_CHECK"] = "ตรวจสอบข้อความใหม่ทุก (นาที)";
+$MESS["CRM_FIELD_MAILBOX_PORT"] = "พอร์ต";
+$MESS["CRM_FIELD_MAILBOX_SERVER"] = "เซิร์ฟเวอร์";
+$MESS["CRM_FIELD_MAILBOX_SSL"] = "SSL";
+$MESS["CRM_FIELD_POP3_EMAL"] = "อีเมลภายนอกไม่ถูกต้อง";
+$MESS["CRM_FIELD_POP3_SERVER"] = "เซิร์ฟเวอร์ POP3";
+$MESS["CRM_FIELD_REGEXP_COMPANY"] = "บริษัท";
+$MESS["CRM_FIELD_REGEXP_CONTACT"] = "รายชื่อติดต่อ";
+$MESS["CRM_FIELD_REGEXP_DEAL"] = "ดีล";
+$MESS["CRM_FIELD_REGEXP_LEAD"] = "ลีด";
+$MESS["CRM_FIELD_SELF_CERT"] = "ใบรับรองที่ลงนามด้วยตนเอง";
+$MESS["CRM_FIELD_SERVICE_CODE_ALLOCATION"] = "รหัสบริการ";
+$MESS["CRM_FIELD_SKIP_CERT"] = "ไม่ต้องตรวจสอบใบรับรอง";
+$MESS["CRM_FIELD_SMTP_EMAL"] = "อีเมลภายในไม่ถูกต้อง";
+$MESS["CRM_FIELD_USE_SSL"] = "ใช้ SSL";
+$MESS["CRM_FIELD_USE_SSL2"] = "ใช้ SSL";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "ไม่ได้ติดตั้งโมดูล CRM";
+$MESS["CRM_PERMISSION_DENIED"] = "ปฏิเสธการเข้าใช้";
+$MESS["CRM_SAVE_CONFIG"] = "บันทึกการตั้งค่าแล้ว";
+$MESS["CRM_SECTION_MAIL_CONFIG"] = "แก้ไขเอนทิตี้โดยใช้เอ็กซ์เพรสชัน";
+$MESS["CRM_SECTION_MAIL_CONFIG2"] = "(เร็กกูลาร์เอ็กซ์เพรสชัน กลุ่มวงเล็บแรกต้องมีไอดีเอนทิตี้)";
+$MESS["CRM_SECTION_MAIL_INFO"] = "กล่องจดหมาย";
+$MESS["CRM_SECTION_MAIL_PROCESSING"] = "กำลังประมวลผลเมลขาเข้า";
+$MESS["CRM_SECTION_MAIL_RULES"] = "กรองข้อความขาเข้าตามหัวเรื่อง (สำหรับผู้ใช้ขั้นสูง)";
+$MESS["CRM_SECTION_OUTGOING_MAIL_PROCESSING"] = "กำลังประมวลผลเมลขาออก";
+$MESS["CRM_SS_LIST"] = "การผสานรวมอีเมล";
+$MESS["CRM_SS_RULE"] = "เพิ่มเหตุการณ์ลงใน CRM";
+$MESS["MAIL_MODULE_NOT_INSTALLED"] = "ไม่ได้ติดตั้งโมดูลเมล";
+?>

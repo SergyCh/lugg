@@ -1,0 +1,12 @@
+<?
+$MESS["CRM_ALL"] = "總計";
+$MESS["CRM_CURRENCY_DELETE"] = "刪除貨幣";
+$MESS["CRM_CURRENCY_DELETE_CONFIRM"] = "您是否確定要刪除 '%s'？";
+$MESS["CRM_CURRENCY_DELETE_TITLE"] = "刪除本貨幣";
+$MESS["CRM_CURRENCY_EDIT"] = "編輯貨幣";
+$MESS["CRM_CURRENCY_EDIT_TITLE"] = "編輯本貨幣";
+$MESS["CRM_CURRENCY_SET_AS_BASE"] = "制定基本貨幣";
+$MESS["CRM_CURRENCY_SET_AS_BASE_TITLE"] = "制定基本貨幣";
+$MESS["CRM_CURRENCY_SHOW"] = "檢視貨幣";
+$MESS["CRM_CURRENCY_SHOW_TITLE"] = "檢視本貨幣";
+?>

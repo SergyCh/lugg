@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_ACTIVITY_TODO_CLOSE"] = "Kapat";
+$MESS["CRM_ACTIVITY_TODO_CONTACT"] = "İle";
+$MESS["CRM_ACTIVITY_TODO_DEADLINE"] = "Son tarih";
+$MESS["CRM_ACTIVITY_TODO_HOT"] = "(Yüksek Öncelik)";
+$MESS["CRM_ACTIVITY_TODO_VIEW_TITLE"] = "Etkinlik görünümü";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ORDER_MENU_DESCRIPTION"] = "工具栏";
+$MESS["CRM_ORDER_MENU_NAME"] = "工具栏";
+$MESS["CRM_ORDER_NAME"] = "订单";
+?>

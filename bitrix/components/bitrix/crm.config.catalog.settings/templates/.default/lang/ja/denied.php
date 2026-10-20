@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_CONFIG_CATALOG_SETTINGS_ACCESS_DENIED_DESCRIPTION"] = "権限がないため、設定ページを開けません。責任者か Bitrix24 管理者に連絡してください。";
+$MESS["CRM_CONFIG_CATALOG_SETTINGS_ACCESS_DENIED_TITLE"] = "表示権限がありません。";

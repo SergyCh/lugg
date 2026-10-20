@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_AUTOMATION_QR_DEFAULT_DESCRIPTION"] = "歡迎，[b]#CONTACT_NAME#[/b]
+很高興見到您。請點按按鈕，以確認您的造訪。";
+$MESS["CRM_AUTOMATION_QR_NOT_FOUND"] = "QR代碼缺失或已刪除";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安裝 CRM 模組。";

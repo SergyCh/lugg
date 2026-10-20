@@ -1,0 +1,25 @@
+<?
+$MESS["CRM_ADD_PRESET_DIALOG_ACTIVE_TITLE"] = "ใช้งานอยู่";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_ADD_TEXT"] = "เพิ่ม";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_CANCEL_TEXT"] = "ยกเลิก";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_EDIT_TEXT"] = "นำไปใช้";
+$MESS["CRM_ADD_PRESET_DIALOG_CREATE_NEW_TITLE"] = "สร้างใหม่";
+$MESS["CRM_ADD_PRESET_DIALOG_CREATE_SELECTED_TITLE"] = "เลือกจากรายการ";
+$MESS["CRM_ADD_PRESET_DIALOG_ERR_EMPTY_NAME"] = "กรุณาใส่ชื่อเทมเพลต";
+$MESS["CRM_ADD_PRESET_DIALOG_ERR_LONG_NAME"] = "ชื่อเทมเพลตยาวเกินไป";
+$MESS["CRM_ADD_PRESET_DIALOG_FIXED_PRESET_TITLE"] = "เลือกตัวอย่าง";
+$MESS["CRM_ADD_PRESET_DIALOG_NAME_TITLE"] = "ชื่อ";
+$MESS["CRM_ADD_PRESET_DIALOG_SORT_TITLE"] = "เรียงลำดับ";
+$MESS["CRM_ALL"] = "ทั้งหมด";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_DELETE"] = "ลบ";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_DELETE_CONF"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบเทมเพลตนี้?";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_EDIT"] = "แก้ไข";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_FIELD_LIST"] = "ฟิลด์";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_SET_DEF_FOR_COMPANY"] = "ทำให้เป็นหลักสำหรับบริษัท";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_SET_DEF_FOR_CONTACT"] = "ทำให้เป็นหลักสำหรับรายชื่อติดต่อ";
+$MESS["CRM_PRESET_TOOLBAR_ADD"] = "เพิ่มเทมเพลต";
+$MESS["CRM_PRESET_TOOLBAR_ADD_TITLE"] = "เพิ่มเทมเพลตใหม่";
+$MESS["CRM_PRESET_TOOLBAR_EDIT"] = "แก้ไขเทมเพลต";
+$MESS["CRM_PRESET_TOOLBAR_UFIELDS"] = "ฟิลด์ที่กำหนดเองที่ไม่ได้ใช้";
+$MESS["CRM_PRESET_TOOLBAR_UFIELDS_TITLE"] = "ดูฟิลด์ที่กำหนดเองที่ไม่ได้ใช้";
+?>

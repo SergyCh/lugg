@@ -1,0 +1,22 @@
+<?php
+$MESS["DEAL_ORDER_SCENARIO"] = "Mode penanganan pesanan";
+$MESS["ORDER_ADD"] = "Pesanan baru";
+$MESS["ORDER_ADD_TITLE"] = "Pesanan baru";
+$MESS["ORDER_CANCEL"] = "Batalkan order";
+$MESS["ORDER_CANCEL_TITLE"] = "Batalkan order";
+$MESS["ORDER_COPY"] = "Salin";
+$MESS["ORDER_COPY_TITLE"] = "Salin order";
+$MESS["ORDER_DELETE"] = "Hapus order";
+$MESS["ORDER_DELETE_TITLE"] = "Hapus order";
+$MESS["ORDER_DOCUMENT_BUTTON_TEXT"] = "Dokumen";
+$MESS["ORDER_DOCUMENT_BUTTON_TITLE"] = "Buat dokumen sesuai order";
+$MESS["ORDER_EDIT_ORDER_FORM"] = "Konfigurasikan formulir checkout";
+$MESS["ORDER_EDIT_ORDER_FORM_TITLE"] = "Konfigurasikan Formulir Checkout";
+$MESS["ORDER_EXPORT_CSV"] = "Ekspor order ke CSV";
+$MESS["ORDER_EXPORT_CSV_TITLE"] = "Ekspor order ke CSV";
+$MESS["ORDER_EXPORT_EXCEL"] = "Ekspor order ke Microsoft Excel";
+$MESS["ORDER_EXPORT_EXCEL_TITLE"] = "Ekspor order ke Microsoft Excel";
+$MESS["ORDER_RESTORE"] = "Pulihkan order";
+$MESS["ORDER_RESTORE_TITLE"] = "Pulihkan order";
+$MESS["ORDER_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "Ekspor semua bidang order";
+$MESS["ORDER_STEXPORT_SUMMARY"] = "Ini akan membuat file ekspor order. Mengekspor sejumlah besar data mungkin memerlukan waktu.";

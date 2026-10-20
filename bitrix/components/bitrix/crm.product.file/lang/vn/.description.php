@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_PRODUCT_FILE_CRM"] = "CRM";
+$MESS["CRM_PRODUCT_FILE_DESCRIPTION"] = "Tải tập tin";
+$MESS["CRM_PRODUCT_FILE_NAME"] = "Tải tập tin";
+?>

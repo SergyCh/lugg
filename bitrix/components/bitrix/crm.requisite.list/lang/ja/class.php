@@ -1,0 +1,12 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM はインストールされていません.";
+$MESS["CRM_REQUISITE_LIST_ERR_COMPANY_NOT_FOUND"] = "会社の詳細リストは見つかりませんでした";
+$MESS["CRM_REQUISITE_LIST_ERR_COMPANY_READ_DENIED"] = "会社へのアクセスは拒否されました";
+$MESS["CRM_REQUISITE_LIST_ERR_CONTACT_NOT_FOUND"] = "連絡先の詳細リストが見つかりませんでした";
+$MESS["CRM_REQUISITE_LIST_ERR_CONTACT_READ_DENIED"] = "連絡先へのアクセスが拒否されました";
+$MESS["CRM_REQUISITE_LIST_ERR_ENTITY_TYPE_ID"] = "連絡先または会社詳細リストのエンティティタイプが正しくありません";
+$MESS["CRM_REQUISITE_LIST_NO"] = "いいえ";
+$MESS["CRM_REQUISITE_LIST_PRESET_NAME_FIELD"] = "テンプレート名";
+$MESS["CRM_REQUISITE_LIST_YES"] = "はい";
+$MESS["CRM_REQUISITE_PRESET_NAME_EMPTY"] = "無題テンプレート";
+?>

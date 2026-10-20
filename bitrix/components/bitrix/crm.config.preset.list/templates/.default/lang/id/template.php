@@ -1,0 +1,25 @@
+<?
+$MESS["CRM_ADD_PRESET_DIALOG_ACTIVE_TITLE"] = "Aktif";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_ADD_TEXT"] = "Tambahkan";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_CANCEL_TEXT"] = "Batal";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_EDIT_TEXT"] = "Terapkan";
+$MESS["CRM_ADD_PRESET_DIALOG_CREATE_NEW_TITLE"] = "Buat baru";
+$MESS["CRM_ADD_PRESET_DIALOG_CREATE_SELECTED_TITLE"] = "Pilih dari daftar";
+$MESS["CRM_ADD_PRESET_DIALOG_ERR_EMPTY_NAME"] = "Silakan masukkan nama template";
+$MESS["CRM_ADD_PRESET_DIALOG_ERR_LONG_NAME"] = "Nama template terlalu panjang.";
+$MESS["CRM_ADD_PRESET_DIALOG_FIXED_PRESET_TITLE"] = "Pilih sampel";
+$MESS["CRM_ADD_PRESET_DIALOG_NAME_TITLE"] = "Nama";
+$MESS["CRM_ADD_PRESET_DIALOG_SORT_TITLE"] = "Sortir";
+$MESS["CRM_ALL"] = "Total";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_DELETE"] = "Hapus";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_DELETE_CONF"] = "Anda yakin ingin menghapus template ini?";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_EDIT"] = "Edit";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_FIELD_LIST"] = "Bidang";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_SET_DEF_FOR_COMPANY"] = "Buat utama untuk perusahaan";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_SET_DEF_FOR_CONTACT"] = "Buat utama untuk kontak";
+$MESS["CRM_PRESET_TOOLBAR_ADD"] = "Tambahkan template";
+$MESS["CRM_PRESET_TOOLBAR_ADD_TITLE"] = "Tambahkan template baru";
+$MESS["CRM_PRESET_TOOLBAR_EDIT"] = "Edit template";
+$MESS["CRM_PRESET_TOOLBAR_UFIELDS"] = "Bidang khusus tidak digunakan";
+$MESS["CRM_PRESET_TOOLBAR_UFIELDS_TITLE"] = "Tampilkan bidang khusus tidak digunakan";
+?>

@@ -1,0 +1,21 @@
+<?php
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "ไม่ได้ติดตั้งโมดูล CRM";
+$MESS["CRM_MODULE_NOT_INSTALLED_CATALOG"] = "โมดูลแค็ตตาล็อกเชิงพาณิชย์ไม่ได้ติดตั้ง";
+$MESS["CRM_MODULE_NOT_INSTALLED_CURRENCY"] = "ไม่ได้ติดตั้งโมดูลสกุลเงิน";
+$MESS["CRM_MODULE_NOT_INSTALLED_SALE"] = "ไม่ได้ติดตั้งโมดูล e-Store";
+$MESS["CRM_ORDER_SPLC_AMOUNT"] = "ที่จะส่งมอบ";
+$MESS["CRM_ORDER_SPLC_DIMENSIONS"] = "ขนาด";
+$MESS["CRM_ORDER_SPLC_ERR_URL_BUILDER_ABSENT"] = "ไม่พบตัวสร้างลิงก์";
+$MESS["CRM_ORDER_SPLC_FAILED_TO_CREATE_OBJECT"] = "ไม่สามารถสร้างวัตถุการจัดส่งได้";
+$MESS["CRM_ORDER_SPLC_FAILED_TO_CREATE_OBJECT_B"] = "ไม่สามารถสร้างวัตถุรถเข็นสินค้าได้";
+$MESS["CRM_ORDER_SPLC_NAME"] = "ชื่อ";
+$MESS["CRM_ORDER_SPLC_PICTURE"] = "ภาพ";
+$MESS["CRM_ORDER_SPLC_PROPERTIES"] = "คุณสมบัติ";
+$MESS["CRM_ORDER_SPLC_QUANTITY"] = "ปริมาณ";
+$MESS["CRM_ORDER_SPLC_SORTING"] = "เรียงลำดับ";
+$MESS["CRM_ORDER_SPLC_STORE_BARCODE"] = "บาร์โค้ด";
+$MESS["CRM_ORDER_SPLC_STORE_ID"] = "คลังสินค้า";
+$MESS["CRM_ORDER_SPLC_STORE_QUANTITY"] = "การจัดส่ง";
+$MESS["CRM_ORDER_SPLC_STORE_REMAINING_QUANTITY"] = "ในสต็อก";
+$MESS["CRM_ORDER_SPLC_WEIGHT"] = "น้ำหนัก";
+$MESS["CRM_PERMISSION_DENIED"] = "ปฏิเสธการเข้าถึง";

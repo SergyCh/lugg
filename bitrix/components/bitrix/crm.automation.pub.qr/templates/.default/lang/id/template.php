@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_QR_DEFAULT_ACTION_LABEL"] = "Konfirmasikan";
+$MESS["CRM_AUTOMATION_QR_LOGO"] = "Didukung oleh";
+$MESS["CRM_AUTOMATION_QR_SUCCESS"] = "Berhasil";

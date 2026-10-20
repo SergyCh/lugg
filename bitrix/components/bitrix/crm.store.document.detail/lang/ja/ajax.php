@@ -1,0 +1,7 @@
+<?php
+$MESS["CRM_STORE_DOCUMENT_SD_CART_NOT_FOUND"] = "注文カートが見つかりませんでした";
+$MESS["CRM_STORE_DOCUMENT_SD_FORM_DATA_MISSING"] = "一部のフォームデータが不足しています";
+$MESS["CRM_STORE_DOCUMENT_SD_INSUFFICIENT_RIGHTS"] = "権限がありません。";
+$MESS["CRM_STORE_DOCUMENT_SD_ORDER_ID_NEGATIVE"] = "有効な注文 ID が必要です。または、データを入力して新しい注文を作成してください。";
+$MESS["CRM_STORE_DOCUMENT_SD_PRODUCT_NOT_FOUND"] = "1 つ以上の商品を入力してください";
+$MESS["CRM_STORE_DOCUMENT_SD_SHIPMENT_NOT_FOUND"] = "出荷が見つかりませんでした";

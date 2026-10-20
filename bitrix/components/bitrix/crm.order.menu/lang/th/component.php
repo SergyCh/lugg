@@ -1,0 +1,22 @@
+<?php
+$MESS["DEAL_ORDER_SCENARIO"] = "โหมดการจัดการคำสั่ง";
+$MESS["ORDER_ADD"] = "คำสั่งซื้อใหม่";
+$MESS["ORDER_ADD_TITLE"] = "คำสั่งซื้อใหม่";
+$MESS["ORDER_CANCEL"] = "ยกเลิกคำสั่งซื้อ";
+$MESS["ORDER_CANCEL_TITLE"] = "ยกเลิกคำสั่งซื้อ";
+$MESS["ORDER_COPY"] = "คัดลอก";
+$MESS["ORDER_COPY_TITLE"] = "คัดลอกคำสั่งซื้อ";
+$MESS["ORDER_DELETE"] = "ลบคำสั่งซื้อ";
+$MESS["ORDER_DELETE_TITLE"] = "ลบคำสั่งซื้อ";
+$MESS["ORDER_DOCUMENT_BUTTON_TEXT"] = "เอกสาร";
+$MESS["ORDER_DOCUMENT_BUTTON_TITLE"] = "สร้างเอกสารของคำสั่งซื้อ";
+$MESS["ORDER_EDIT_ORDER_FORM"] = "กำหนดค่าแบบฟอร์มเช็คเอาท์";
+$MESS["ORDER_EDIT_ORDER_FORM_TITLE"] = "กำหนดค่าแบบฟอร์มเช็คเอาท์";
+$MESS["ORDER_EXPORT_CSV"] = "ส่งออกคำสั่งซื้อเป็น CSV";
+$MESS["ORDER_EXPORT_CSV_TITLE"] = "ส่งออกคำสั่งซื้อเป็น CSV";
+$MESS["ORDER_EXPORT_EXCEL"] = "ส่งออกคำสั่งซื้อเป็น Microsoft Excel";
+$MESS["ORDER_EXPORT_EXCEL_TITLE"] = "ส่งออกคำสั่งซื้อเป็น Microsoft Excel";
+$MESS["ORDER_RESTORE"] = "กู้คืนคำสั่งซื้อ";
+$MESS["ORDER_RESTORE_TITLE"] = "กู้คืนคำสั่งซื้อ";
+$MESS["ORDER_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "ส่งออกทุกฟิลด์ของคำสั่งซื้อ";
+$MESS["ORDER_STEXPORT_SUMMARY"] = "นี่จะเป็นการสร้างไฟล์ส่งออกคำสั่งซื้อ การส่งออกข้อมูลจำนวนมากอาจใช้เวลาสักระยะหนึ่ง";

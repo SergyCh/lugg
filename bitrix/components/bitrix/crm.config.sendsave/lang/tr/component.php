@@ -1,0 +1,62 @@
+<?
+$MESS["CRM_EMAIL_MAILBOX_NEW"] = "[yeni POP3 hesabı]";
+$MESS["CRM_EMAIL_MAILBOX_SEL"] = "(bir posta kutusu seç)";
+$MESS["CRM_ERROR_CHECK_SERVER_CONNECTION"] = "\"#SERVER#\" ile bağlantı kurulamıyor. #ERROR#";
+$MESS["CRM_ERROR_CONNECT"] = "Bağlantı hatası.";
+$MESS["CRM_ERROR_EMAIL"] = "E-Posta alanı yanlış";
+$MESS["CRM_ERROR_LOGIN"] = "\"Kullanıcı Girişi\" alanı gerekli.";
+$MESS["CRM_ERROR_MAILBOX_NOT_SELECTED"] = "Lütfen bir posta kutusu seç.";
+$MESS["CRM_ERROR_MAIL_BOX_NOT_FOUND"] = "[#ID#] posta kutusu bulunamıyor.";
+$MESS["CRM_ERROR_POP3_MAIL_NOT_DEFINED"] = "Dahili e-posta adresi gereklidir.";
+$MESS["CRM_ERROR_SERVER"] = "\"Sunucu\" alanı gerekli.";
+$MESS["CRM_ERROR_SMTP_DOMAIN_NOT_DEFINED"] = "Dahili e-posta adresi için etki alanı belirtilmemiş.";
+$MESS["CRM_ERROR_SMTP_MAIL_NOT_DEFINED"] = "Harici e-posta adresi gereklidir.";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE"] = "Kişinin yöneticisi";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE_HINT"] = "vCard e-posta ekinden oluşturulan kişi bağlantısı ile ilişkilerden bu kişi sorumlu olacak.";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER"] = "Tanınmayan gönderici için müşteri adayı oluştur";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER_HINT"] = "Eğer gelen e-posta ile var olan hiçbir CRM ögesi eşleştirilemiyorsa CRM'de yeni bir müşteri adayı oluşturulacak.";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE"] = "Yeni müşteri adayından sorumlu";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE_HINT"] = "Seçili kullanıcı, gelen e-postalarda oluşturulmuş yeni müşteri adayları için sorumlu kişi olarak ayarlanacak.";
+$MESS["CRM_FIELD_LEAD_SOURCE_ID"] = "Müşteri adayı kaynağı";
+$MESS["CRM_FIELD_MAILBOX"] = "Posta Kutusu";
+$MESS["CRM_FIELD_MAILBOX_ACTIVE"] = "Aktif";
+$MESS["CRM_FIELD_MAILBOX_DELETE"] = "Mesajları Teslim Ettikten Sonra Sunucudan Sil";
+$MESS["CRM_FIELD_MAILBOX_DELETE_CONFIRM"] = "Dikkat!
+Bu, CRM ile ilgili olmayanlar dahil tüm e-postaları silecek.
+Tüm yazışmalarını kaybedebilirsin.
+Bu seçeneği etkinleştirmek istediğine emin misin?";
+$MESS["CRM_FIELD_MAILBOX_DELETE_HINT"] = "Dikkat! Bu seçenek CRM ile ilgisi olmayanlar da dahil olmak üzere tüm e-postaları silecek. Bu seçeneği sadece, posta kutusu özel olarak CRM amaçlı kullanılıyorsa ya da e-postaları arşiv için asla sunucuda tutulmuyorsa kullan.";
+$MESS["CRM_FIELD_MAILBOX_DOMAIN"] = "Etki Alanı";
+$MESS["CRM_FIELD_MAILBOX_LOGIN"] = "Giriş";
+$MESS["CRM_FIELD_MAILBOX_MAIL"] = "CRM E-Posta Adresi";
+$MESS["CRM_FIELD_MAILBOX_NAME"] = "Ad";
+$MESS["CRM_FIELD_MAILBOX_PASSWORD"] = "Şifre";
+$MESS["CRM_FIELD_MAILBOX_PERIOD_CHECK"] = "Yeni mesaj kontrol aralığı (dakika)";
+$MESS["CRM_FIELD_MAILBOX_PORT"] = "Port";
+$MESS["CRM_FIELD_MAILBOX_SERVER"] = "Sunucu";
+$MESS["CRM_FIELD_MAILBOX_SSL"] = "SSL";
+$MESS["CRM_FIELD_POP3_EMAL"] = "Harici e-posta adresi";
+$MESS["CRM_FIELD_POP3_SERVER"] = "POP-3 sunucu";
+$MESS["CRM_FIELD_REGEXP_COMPANY"] = "Şirket";
+$MESS["CRM_FIELD_REGEXP_CONTACT"] = "İletişim";
+$MESS["CRM_FIELD_REGEXP_DEAL"] = "Anlaşma";
+$MESS["CRM_FIELD_REGEXP_LEAD"] = "Müşteri adayı";
+$MESS["CRM_FIELD_SELF_CERT"] = "Kendinden imzalı sertifika";
+$MESS["CRM_FIELD_SERVICE_CODE_ALLOCATION"] = "Servis kodu";
+$MESS["CRM_FIELD_SKIP_CERT"] = "Sertifika kontrolü yapma";
+$MESS["CRM_FIELD_SMTP_EMAL"] = "Dahili e-posta adresi";
+$MESS["CRM_FIELD_USE_SSL"] = "SSL kullan";
+$MESS["CRM_FIELD_USE_SSL2"] = "SSL kullan";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM modülü kurulu değil.";
+$MESS["CRM_PERMISSION_DENIED"] = "Erişim Reddedildi";
+$MESS["CRM_SAVE_CONFIG"] = "Ayarlar kaydedildi.";
+$MESS["CRM_SECTION_MAIL_CONFIG"] = "İfadeyi Kullanarak Entiti Çözümle";
+$MESS["CRM_SECTION_MAIL_CONFIG2"] = "(düzenli ifade, birinci parantez grubu varlık kimliğini içermelidir)";
+$MESS["CRM_SECTION_MAIL_INFO"] = "Posta Kutusu";
+$MESS["CRM_SECTION_MAIL_PROCESSING"] = "Gelen e-posta işleniyor";
+$MESS["CRM_SECTION_MAIL_RULES"] = "Gelen mesajları konuya göre filtrele (deneyimli kullanıcılar için)";
+$MESS["CRM_SECTION_OUTGOING_MAIL_PROCESSING"] = "Giden posta işlemi";
+$MESS["CRM_SS_LIST"] = "E-Posta Entegrasyonu";
+$MESS["CRM_SS_RULE"] = "CRM'e Etkinlik Ekle";
+$MESS["MAIL_MODULE_NOT_INSTALLED"] = "Posta modülü yüklü değil.";
+?>

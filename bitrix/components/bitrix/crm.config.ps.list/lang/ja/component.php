@@ -1,0 +1,17 @@
+<?php
+$MESS["CRM_COLUMN_ACTIVE"] = "アクティブ";
+$MESS["CRM_COLUMN_NAME"] = "名前";
+$MESS["CRM_COLUMN_PERSON_TYPE_NAME"] = "顧客タイプ";
+$MESS["CRM_COLUMN_SORT"] = "並べ替え";
+$MESS["CRM_COMPANY_PT"] = "企業";
+$MESS["CRM_CONTACT_PT"] = "連絡先";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM はインストールされていません.";
+$MESS["CRM_PERMISSION_DENIED"] = "アクセス拒否されました";
+$MESS["CRM_PS_DELETION_GENERAL_ERROR"] = "支払いシステムの削除中にエラーが発生しました";
+$MESS["CRM_PS_DESCRIPTION_COMMISSION_DEFAULT_2"] = "オンライン決済に使用";
+$MESS["CRM_PS_DESCRIPTION_COMMISSION_DEFAULT_2_BILL"] = "請求書印刷フォームに使用";
+$MESS["CRM_PS_DESCRIPTION_COMMISSION_DEFAULT_2_QUOTE"] = "見積もり印刷フォームに使用";
+$MESS["CRM_PS_DESCRIPTION_RESTRICTION_DEFAULT"] = "支払額の制限なし";
+$MESS["CRM_PS_DESCRIPTION_RETURN_DEFAULT"] = "返品の制限はお支払い方法によって異なります";
+$MESS["CRM_PS_UPDATE_GENERAL_ERROR"] = "支払いシステムの更新中にエラーが発生しました";
+$MESS["CRM_SALE_MODULE_NOT_INSTALLED"] = "e-Store はインストールされていません.";

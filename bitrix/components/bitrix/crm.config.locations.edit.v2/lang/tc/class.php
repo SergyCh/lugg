@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_CLE2_LOC_NOT_FOUND"] = "未找到地點。";
+$MESS["CRM_CLE2_PERMISSION_DENIED"] = "已拒絕存取";
+?>

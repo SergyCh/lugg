@@ -1,0 +1,15 @@
+<?
+$MESS["CRM_COLUMN_ACCOUNTING"] = "報告通貨";
+$MESS["CRM_COLUMN_AMOUNT_CNT"] = "額面価格";
+$MESS["CRM_COLUMN_CURRENCY_LIST_BASE"] = "ベース";
+$MESS["CRM_COLUMN_EXCH_RATE"] = "為替レート";
+$MESS["CRM_COLUMN_ID"] = "ID";
+$MESS["CRM_COLUMN_INVOICE_DEF"] = "デフォルトの請求書上の通貨";
+$MESS["CRM_COLUMN_NAME"] = "名前";
+$MESS["CRM_COLUMN_SORT"] = "並べ替え";
+$MESS["CRM_CURRENCY_DELETION_GENERAL_ERROR"] = "通貨の削除中にエラーが発生しました";
+$MESS["CRM_CURRENCY_MARK_AS_BASE_GENERAL_ERROR"] = "基本通貨の設定中にエラーが発生しました";
+$MESS["CRM_CURRENCY_UPDATE_GENERAL_ERROR"] = "通貨の更新中にエラーが発生しました";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM はインストールされていません.";
+$MESS["CRM_PERMISSION_DENIED"] = "アクセス拒否されました";
+?>

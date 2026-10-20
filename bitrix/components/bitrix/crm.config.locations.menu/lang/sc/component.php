@@ -1,0 +1,20 @@
+<?
+$MESS["CRM_LOCATIONS_IMPORT"] = "导入";
+$MESS["CRM_LOCATIONS_IMPORT_TITLE"] = "导入地点";
+$MESS["CRM_LOC_ADD"] = "添加";
+$MESS["CRM_LOC_ADD_TITLE"] = "创建新地点";
+$MESS["CRM_LOC_DELETE"] = "删除";
+$MESS["CRM_LOC_DELETE_DLG_BTNTITLE"] = "删除地点";
+$MESS["CRM_LOC_DELETE_DLG_MESSAGE"] = "您确定要删除此地点吗？";
+$MESS["CRM_LOC_DELETE_DLG_TITLE"] = "删除地点";
+$MESS["CRM_LOC_DELETE_TITLE"] = "删除地点";
+$MESS["CRM_LOC_EDIT"] = "编辑";
+$MESS["CRM_LOC_EDIT_TITLE"] = "打开地点进行编辑";
+$MESS["CRM_LOC_LIST"] = "地点";
+$MESS["CRM_LOC_LIST_TITLE"] = "查看所有地点";
+$MESS["CRM_LOC_STEP_UP"] = "向上";
+$MESS["CRM_LOC_STEP_UP_TITLE"] = "上一级";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安装 CRM 模块。";
+$MESS["CRM_PERMISSION_DENIED"] = "访问被拒绝";
+$MESS["CRM_SALE_MODULE_NOT_INSTALLED"] = "未安装电子商店模块。";
+?>

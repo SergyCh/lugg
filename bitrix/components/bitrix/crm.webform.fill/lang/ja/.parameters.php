@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_WEBFORM_FILL_FORM_CODE"] = "シンボリックフォームコード";
+$MESS["CRM_WEBFORM_FILL_FORM_ID"] = "フォームID";
+$MESS["CRM_WEBFORM_FILL_PATH_TO_INVOICE_PAY"] = "請求書支払いページ";
+$MESS["CRM_WEBFORM_FILL_SECURITY_CODE"] = "セキュリティコード";
+?>

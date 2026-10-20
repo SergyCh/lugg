@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_QR_DEFAULT_ACTION_LABEL"] = "ยืนยัน";
+$MESS["CRM_AUTOMATION_QR_LOGO"] = "ขับเคลื่อนโดย";
+$MESS["CRM_AUTOMATION_QR_SUCCESS"] = "สำเร็จ";

@@ -1,0 +1,9 @@
+<?
+$MESS["CRM_FIELDS_ENTITY_LIST"] = "Tipe";
+$MESS["CRM_FIELDS_LIST_ACTION_MENU_DELETE"] = "Hapus";
+$MESS["CRM_FIELDS_LIST_ACTION_MENU_DELETE_CONF"] = "Anda yakin ingin menghapus bidang ini?";
+$MESS["CRM_FIELDS_LIST_ACTION_MENU_EDIT"] = "Edit";
+$MESS["CRM_FIELDS_LIST_TITLE_EDIT"] = "Bidang: #NAME#";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Modul CRM belum diinstal.";
+$MESS["CRM_PERMISSION_DENIED"] = "Akses Ditolak";
+?>

@@ -1,0 +1,11 @@
+<?
+$MESS["CRM_FIELD_ASSIGNED_BY"] = "负责人";
+$MESS["CRM_FIELD_BEGINDATE"] = "日期";
+$MESS["CRM_FIELD_CLOSEDATE"] = "截止日期";
+$MESS["CRM_FIELD_DEAL"] = "交易";
+$MESS["CRM_FIELD_LEAD"] = "线索";
+$MESS["CRM_FIELD_OPPORTUNITY"] = "金额";
+$MESS["CRM_FIELD_STATUS"] = "状态";
+$MESS["CRM_NO_DATE"] = "无";
+$MESS["CRM_TITLE_QUOTE"] = "报价";
+?>

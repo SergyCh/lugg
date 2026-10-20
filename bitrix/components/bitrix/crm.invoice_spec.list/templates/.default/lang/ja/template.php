@@ -1,0 +1,32 @@
+<?
+$MESS["CRM_DEL_BTN_TTL"] = "クリックして削除する";
+$MESS["CRM_EDIT_BTN_TTL"] = "クリックして編集する";
+$MESS["CRM_FF_ADD"] = "製品の追加";
+$MESS["CRM_FF_CANCEL"] = "キャンセル";
+$MESS["CRM_FF_CHANGE"] = "編集";
+$MESS["CRM_FF_CHOISE"] = "選択";
+$MESS["CRM_FF_CHOOSE"] = "選択";
+$MESS["CRM_FF_CLOSE"] = "閉じる";
+$MESS["CRM_FF_CREATE"] = "新規製品";
+$MESS["CRM_FF_LAST"] = "最終";
+$MESS["CRM_FF_NO_RESULT"] = "残念ながら、あなたの検索要求は結果を返しませんでした";
+$MESS["CRM_FF_OK"] = "選択";
+$MESS["CRM_FF_SEARCH"] = "検索";
+$MESS["CRM_INVALID_REQUEST_ERROR"] = "リクエストデータが無効または破損しています  もう一度お試しください";
+$MESS["CRM_PERMISSION_DENIED_ERROR"] = "アクセス拒否されました";
+$MESS["CRM_PRODUCT_ROW_COL_SUBTTL_PRICE"] = "小計";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_DISCOUNT"] = "割引";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_NAME"] = "名前";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_PRICE"] = "価格";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_QUANTITY"] = "数量";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_VAT_RATE"] = "付加価値税率";
+$MESS["CRM_PRODUCT_ROW_DELETION_CONFIRM"] = "この商品を削除してもよろしいですか?";
+$MESS["CRM_PRODUCT_ROW_DELIVERY"] = "配達";
+$MESS["CRM_PRODUCT_ROW_DISCOUNT"] = "割引";
+$MESS["CRM_PRODUCT_SUM_TOTAL"] = "合計";
+$MESS["CRM_PRODUCT_SUM_TOTAL_WT"] = "税引前合計";
+$MESS["CRM_PRODUCT_SUM_TOTAL_WV"] = "付加価値税前の合計";
+$MESS["CRM_PRODUCT_TAX_INCLUDING"] = "incl";
+$MESS["CRM_PRODUCT_TAX_VALUE"] = "税金";
+$MESS["CRM_PRODUCT_VAT_VALUE"] = "付加価値税率";
+?>

@@ -1,0 +1,32 @@
+<?
+$MESS["BPWC_WLC_NEED_FIRST_SYNC1"] = "Nhập cần được làm thủ công cho lần đầu tiên";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC1_DO"] = "Bắt đầu nhập";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC2"] = "Trong tiến độ";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC3"] = "Lỗi nhập:";
+$MESS["BPWC_WNCT_2LIST"] = "Các cửa hàng";
+$MESS["BPWC_WNCT_2SYNC"] = "Nhập";
+$MESS["BPWC_WNCT_ACTIVE"] = "Có hiệu lực";
+$MESS["BPWC_WNCT_DATA_SYNC_PERIOD"] = "Thời gian đồng bộ hoá (phút, thiết lập 0 để vô hiệu hoá)";
+$MESS["BPWC_WNCT_DATE_CREATE"] = "Đã tạo vào";
+$MESS["BPWC_WNCT_DATE_UPDATE"] = "Lần cuối chỉnh sửa vào";
+$MESS["BPWC_WNCT_DO_SELECT"] = "Chọn";
+$MESS["BPWC_WNCT_IMPORT_GROUP_ID"] = "Thông báo cho nhóm";
+$MESS["BPWC_WNCT_IMPORT_PERIOD"] = "Thời gian tải lên (ngày)";
+$MESS["BPWC_WNCT_IMPORT_PREFIX"] = "Tên tiền tố của deal";
+$MESS["BPWC_WNCT_IMPORT_PROBABILITY"] = "Xác suất deal mặc định, %";
+$MESS["BPWC_WNCT_IMPORT_PUBLIC"] = "Deal được công khai theo mặc định";
+$MESS["BPWC_WNCT_IMPORT_RESPONSIBLE"] = "Người chịu trách nhiệm mặc định";
+$MESS["BPWC_WNCT_LABEL"] = "Đánh dấu thay đổi";
+$MESS["BPWC_WNCT_LAST_STATUS_DATE"] = "Lần cuối đồng bộ hoá vào";
+$MESS["BPWC_WNCT_LOGIN"] = "Đăng nhập";
+$MESS["BPWC_WNCT_NAME"] = "Tên";
+$MESS["BPWC_WNCT_NOTE_HINT"] = "Xác nhận tên đăng nhập và mật khẩu của người sử dụng cửa hàng với quyền chỉnh sửa đơn hàng trong mọi trạng thái và xuất nhập.";
+$MESS["BPWC_WNCT_PASSWORD"] = "Mật khẩu";
+$MESS["BPWC_WNCT_SIZE"] = "Số đơn hàng tối đa cho một tải lên";
+$MESS["BPWC_WNCT_STATUS"] = "Trạng thái sự đồng bộ hoá cuối";
+$MESS["BPWC_WNCT_TAB1"] = "Cửa hàng";
+$MESS["BPWC_WNCT_TAB1T"] = "Chỉnh sửa các thông số";
+$MESS["BPWC_WNCT_TAB2"] = "Các cài đặt";
+$MESS["BPWC_WNCT_TAB2T"] = "Các cài đặt thêm";
+$MESS["BPWC_WNCT_URL"] = "URL";
+?>

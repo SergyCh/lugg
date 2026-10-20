@@ -1,0 +1,15 @@
+<?
+$MESS["CIPC_TPL_BANK_PROPS"] = "支払詳細";
+$MESS["CIPC_TPL_BITRIX_SIGN"] = "Powered by #LOGO#、無料のCRM";
+$MESS["CIPC_TPL_BUTTON_LOAD"] = "ダウンロード";
+$MESS["CIPC_TPL_BUTTON_PRINT"] = "印刷する";
+$MESS["CIPC_TPL_PAID"] = "支払い済み";
+$MESS["CIPC_TPL_PAID_DATE"] = "支払日";
+$MESS["CIPC_TPL_PAID_SUM"] = "払込金額";
+$MESS["CIPC_TPL_PAID_SYSTEM"] = "支払われた";
+$MESS["CIPC_TPL_PAID_TITLE"] = "請求書##INVOICE_ID#of#DATE_BILL#";
+$MESS["CIPC_TPL_PAY_FOR"] = "支払い方法";
+$MESS["CIPC_TPL_PAY_SYSTEM_BLOCK_HEADER"] = "支払いシステムを表示する";
+$MESS["CIPC_TPL_RETURN_LIST"] = "支払いオプションに戻る";
+$MESS["CIPC_TPL_SUM_PAYMENT"] = "合計";
+?>

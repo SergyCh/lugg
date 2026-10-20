@@ -1,0 +1,4 @@
+<?php
+$MESS["CPVD_FEEDBACK_BUTTON"] = "フィードバック";
+$MESS["CPVD_TAB_BALANCE_TITLE"] = "在庫";
+$MESS["CPVD_TAB_GENERAL_TITLE"] = "一般";

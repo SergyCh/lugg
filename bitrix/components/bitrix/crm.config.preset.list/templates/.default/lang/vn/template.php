@@ -1,0 +1,25 @@
+<?
+$MESS["CRM_ADD_PRESET_DIALOG_ACTIVE_TITLE"] = "Có hiệu lực";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_ADD_TEXT"] = "Thêm";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_CANCEL_TEXT"] = "Hủy bỏ";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_EDIT_TEXT"] = "Áp dụng";
+$MESS["CRM_ADD_PRESET_DIALOG_CREATE_NEW_TITLE"] = "Tạo mới";
+$MESS["CRM_ADD_PRESET_DIALOG_CREATE_SELECTED_TITLE"] = "Chọn từ danh sách";
+$MESS["CRM_ADD_PRESET_DIALOG_ERR_EMPTY_NAME"] = "Vui lòng nhập tên khuôn mẫu";
+$MESS["CRM_ADD_PRESET_DIALOG_ERR_LONG_NAME"] = "Tên khuôn mẫu quá dài.";
+$MESS["CRM_ADD_PRESET_DIALOG_FIXED_PRESET_TITLE"] = "Chọn mẫu";
+$MESS["CRM_ADD_PRESET_DIALOG_NAME_TITLE"] = "Tên";
+$MESS["CRM_ADD_PRESET_DIALOG_SORT_TITLE"] = "Phân loại";
+$MESS["CRM_ALL"] = "Tổng";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_DELETE"] = "Xoá";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_DELETE_CONF"] = "Bạn có chắc bạn muốn xóa khuôn mẫu này không?";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_EDIT"] = "Chỉnh sửa";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_FIELD_LIST"] = "Trường";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_SET_DEF_FOR_COMPANY"] = "Đặt làm chính cho các công ty";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_SET_DEF_FOR_CONTACT"] = "Đặt làm chính cho các liên hệ";
+$MESS["CRM_PRESET_TOOLBAR_ADD"] = "Thêm khuôn mẫu";
+$MESS["CRM_PRESET_TOOLBAR_ADD_TITLE"] = "Thêm khuôn mẫu mới";
+$MESS["CRM_PRESET_TOOLBAR_EDIT"] = "Chỉnh sửa khuôn mẫu";
+$MESS["CRM_PRESET_TOOLBAR_UFIELDS"] = "Các trường tùy chỉnh không sử dụng";
+$MESS["CRM_PRESET_TOOLBAR_UFIELDS_TITLE"] = "Xem các trường tùy chỉnh không sử dụng";
+?>

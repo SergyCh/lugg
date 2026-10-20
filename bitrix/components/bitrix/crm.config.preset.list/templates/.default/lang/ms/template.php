@@ -1,0 +1,25 @@
+<?
+$MESS["CRM_ADD_PRESET_DIALOG_ACTIVE_TITLE"] = "Aktif";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_ADD_TEXT"] = "Tambah";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_CANCEL_TEXT"] = "Batal";
+$MESS["CRM_ADD_PRESET_DIALOG_BTN_EDIT_TEXT"] = "Mohon";
+$MESS["CRM_ADD_PRESET_DIALOG_CREATE_NEW_TITLE"] = "Cipta baru";
+$MESS["CRM_ADD_PRESET_DIALOG_CREATE_SELECTED_TITLE"] = "Pilih dari senarai";
+$MESS["CRM_ADD_PRESET_DIALOG_ERR_EMPTY_NAME"] = "Sila masukkan nama templat";
+$MESS["CRM_ADD_PRESET_DIALOG_ERR_LONG_NAME"] = "Nama templat terlalu panjang.";
+$MESS["CRM_ADD_PRESET_DIALOG_FIXED_PRESET_TITLE"] = "Pilih sampel";
+$MESS["CRM_ADD_PRESET_DIALOG_NAME_TITLE"] = "Nama";
+$MESS["CRM_ADD_PRESET_DIALOG_SORT_TITLE"] = "Isih";
+$MESS["CRM_ALL"] = "Jumlah";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_DELETE"] = "Hapus";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_DELETE_CONF"] = "Adakah anda pasti anda mahu menghapuskan templat ini?";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_EDIT"] = "Sunting";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_FIELD_LIST"] = "Medan";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_SET_DEF_FOR_COMPANY"] = "Buat utama untuk syarikat";
+$MESS["CRM_PRESET_LIST_ACTION_MENU_SET_DEF_FOR_CONTACT"] = "Buat utama untuk syarikat";
+$MESS["CRM_PRESET_TOOLBAR_ADD"] = "Tambah templat";
+$MESS["CRM_PRESET_TOOLBAR_ADD_TITLE"] = "Tambah templat baru";
+$MESS["CRM_PRESET_TOOLBAR_EDIT"] = "Sunting templat";
+$MESS["CRM_PRESET_TOOLBAR_UFIELDS"] = "Medan tersuai yang tidak digunakan";
+$MESS["CRM_PRESET_TOOLBAR_UFIELDS_TITLE"] = "Lihat medan tersuai yang tidak digunakan";
+?>

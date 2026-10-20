@@ -1,0 +1,30 @@
+<?
+$MESS["ECLF_DESTINATION"] = "Các thành viên";
+$MESS["ECLF_EVENT_ALL_DAY"] = "Tất cả các ngày";
+$MESS["ECLF_EVENT_DESCRIPTION"] = "Mô tả";
+$MESS["ECLF_EVENT_FROM"] = "Ngày bắt đầu";
+$MESS["ECLF_EVENT_FROM_DATE_TIME"] = "Sự kiện sẽ bắt đầu vào";
+$MESS["ECLF_EVENT_LOCATION"] = "Địa điểm sự kiện";
+$MESS["ECLF_EVENT_NAME"] = "Tên sự kiện";
+$MESS["ECLF_EVENT_REMIND"] = "Thiết lập nhắc nhở";
+$MESS["ECLF_EVENT_REMIND_FOR"] = "Thiết lập nhắc nhở";
+$MESS["ECLF_EVENT_TO"] = "Ngày kết thúc";
+$MESS["ECLF_EVENT_TO_DATE_TIME"] = "Sự kiện này sẽ kết thúc vào ";
+$MESS["ECLF_HIDE_ADD_SECT"] = "Ẩn các tham số thêm(extra)";
+$MESS["ECLF_LHE_CREATE_LINK"] = "Liên kết";
+$MESS["ECLF_LHE_SHOW_PANEL"] = "Biên soạn trực quan";
+$MESS["ECLF_LHE_UPLOAD_FILE"] = "Tải lên tập tin";
+$MESS["ECLF_LHE_VIDEO"] = "Thêm video";
+$MESS["ECLF_PLANNER_FULL_FORM"] = "Chi tiết";
+$MESS["ECLF_PLANNER_PROPOSE_TIME"] = "Chọn thời gian";
+$MESS["ECLF_PLANNER_TITLE"] = "Lịch trình";
+$MESS["ECLF_REM_DAY"] = "ngày";
+$MESS["ECLF_REM_HOUR"] = "giờ";
+$MESS["ECLF_REM_MIN"] = "phút";
+$MESS["ECLF_SHOW_ADD_SECT"] = "Thêm";
+$MESS["ECLF_TIME_FROM"] = "Chọn ngày giờ bắt đầu";
+$MESS["ECLF_TIME_TO"] = "Chọn ngày giờ kết thúc";
+$MESS["ECL_T_ACCESS_DENIED"] = "Truy cập bị từ chối";
+$MESS["ECL_T_INACTIVE_FEATURE"] = "Lịch sự kiện của người dùng không tồn tại.";
+$MESS["ECL_T_NO_ITEMS"] = "Gần đây không có sự kiện nào tồn tại.";
+?>

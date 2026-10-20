@@ -1,0 +1,15 @@
+<?
+$MESS["CRM_DEDUPE_LIST_COL_EMAIL"] = "メールアドレス";
+$MESS["CRM_DEDUPE_LIST_COL_ORGANIZATION"] = "企業名";
+$MESS["CRM_DEDUPE_LIST_COL_PERSON"] = "氏名";
+$MESS["CRM_DEDUPE_LIST_COL_PHONE"] = "電話番号";
+$MESS["CRM_DEDUPE_LIST_COL_RESPONSIBLE"] = "担当者";
+$MESS["CRM_DEDUPE_LIST_COL_TITLE"] = "名前";
+$MESS["CRM_DEDUPE_LIST_DEFAUL_SCOPE_TITLE"] = "未選択";
+$MESS["CRM_DEDUPE_LIST_INVALID_ENTITY_TYPE"] = "タイプ '#TYPE_NAME#'はこのコンテキストではサポートされていません";
+$MESS["CRM_DEDUPE_LIST_NOT_FOUND"] = "フィールド '#NAME#'で重複のリストを取得できません。リストを再構築してください";
+$MESS["CRM_DEDUPE_LIST_NOT_FOUND_MSG"] = "「#NAME#」の重複は見つかりませんでした";
+$MESS["CRM_DEDUPE_LIST_NOT_FOUND_MSG_PLURAL"] = "フィールドの重複は見つかりません#NAMES#";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM はインストールされていません.";
+$MESS["CRM_PERMISSION_DENIED"] = "アクセス拒否されました";
+?>

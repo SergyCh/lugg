@@ -1,0 +1,62 @@
+<?
+$MESS["CRM_EMAIL_MAILBOX_NEW"] = "[नया POP3 अकाउंट]";
+$MESS["CRM_EMAIL_MAILBOX_SEL"] = "(एक मेल बॉक्स चुनें)";
+$MESS["CRM_ERROR_CHECK_SERVER_CONNECTION"] = "\"#SERVER#\" से कनेक्ट नहीं हो पा रहा। #ERROR#";
+$MESS["CRM_ERROR_CONNECT"] = "कनेक्शन त्रुटि।";
+$MESS["CRM_ERROR_EMAIL"] = "ईमेल फ़ील्ड गलत है";
+$MESS["CRM_ERROR_LOGIN"] = "\"लॉगिन\" फ़ील्ड आवश्यक है।";
+$MESS["CRM_ERROR_MAILBOX_NOT_SELECTED"] = "कृपया मेलबॉक्स चुनें।";
+$MESS["CRM_ERROR_MAIL_BOX_NOT_FOUND"] = "मेलबॉक्स नहीं मिल रहा [#ID#].";
+$MESS["CRM_ERROR_POP3_MAIL_NOT_DEFINED"] = "आंतरिक ईमेल पता आवश्यक है।";
+$MESS["CRM_ERROR_SERVER"] = "\"सर्वर\" फ़ील्ड आवश्यक है।";
+$MESS["CRM_ERROR_SMTP_DOMAIN_NOT_DEFINED"] = "आंतरिक ई-मेल पते हेतु डोमेन निर्दिष्ट नहीं है।";
+$MESS["CRM_ERROR_SMTP_MAIL_NOT_DEFINED"] = "बाहरी ईमेल पता आवश्यक है।";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE"] = "संपर्क प्रबंधक";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE_HINT"] = "यह व्यक्ति vCard ई-मेल अटैचमेंट पर बनाए गए संपर्क के साथ संबंधों के लिए ज़िम्मेदार होगा।";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER"] = "अज्ञात प्रेषक के लिए लीड बनाएँ";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER_HINT"] = "यदि किसी मौजूदा CRM आइटम को किसी इनकमिंग ई-मेल से न जोड़ा जा सकता हो, तो उस पर एक नई लीड बना दी जाएगी।";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE"] = "नई लीड के लिए जिम्मेदार";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE_HINT"] = "चयनित उपयोगकर्ता को इनकमिंग ई-मेलों पर बनी नई लीड्स के लिए जिम्मेदार व्यक्ति के रूप में सेट किया जाएगा।";
+$MESS["CRM_FIELD_LEAD_SOURCE_ID"] = "लीड सोर्स";
+$MESS["CRM_FIELD_MAILBOX"] = "मेलबॉक्स";
+$MESS["CRM_FIELD_MAILBOX_ACTIVE"] = "सक्रिय";
+$MESS["CRM_FIELD_MAILBOX_DELETE"] = "डिलीवर हो जाने के बाद सर्वर से संदेश डिलीट करें";
+$MESS["CRM_FIELD_MAILBOX_DELETE_CONFIRM"] = "ध्यान रहे!
+इससे सभी ईमेल डिलीट हो जाएंगे, वे भी जो CRM से संबंधित हैं।
+आप अपने सभी पत्राचार खो सकते हैं।
+क्या आप वाकई यह विकल्प चालू करना चाहते हैं?";
+$MESS["CRM_FIELD_MAILBOX_DELETE_HINT"] = "ध्यान रहे! यह विकल्प उन सभी ई-मेल को हटा देगा जो CRM से संबंधित नहीं है। इस विकल्प का उपयोग केवल तभी करें जब ई-मेल बॉक्स को खासतौर पर CRM उद्देश्य के लिए इस्तेमाल किया जाता हो या जब हिस्ट्री हेतु सर्वर पर ई-मेल न रखा जाता हो।";
+$MESS["CRM_FIELD_MAILBOX_DOMAIN"] = "डोमेन";
+$MESS["CRM_FIELD_MAILBOX_LOGIN"] = "लॉगिन करें";
+$MESS["CRM_FIELD_MAILBOX_MAIL"] = "CRM ईमेल पता";
+$MESS["CRM_FIELD_MAILBOX_NAME"] = "नाम";
+$MESS["CRM_FIELD_MAILBOX_PASSWORD"] = "पासवर्ड";
+$MESS["CRM_FIELD_MAILBOX_PERIOD_CHECK"] = "नए संदेश के लिए जाँचें प्रति (मिनट)";
+$MESS["CRM_FIELD_MAILBOX_PORT"] = "पोर्ट";
+$MESS["CRM_FIELD_MAILBOX_SERVER"] = "सर्वर";
+$MESS["CRM_FIELD_MAILBOX_SSL"] = "SSL";
+$MESS["CRM_FIELD_POP3_EMAL"] = "बाहरी ईमेल पता";
+$MESS["CRM_FIELD_POP3_SERVER"] = "POP-3 सर्वर";
+$MESS["CRM_FIELD_REGEXP_COMPANY"] = "कंपनी";
+$MESS["CRM_FIELD_REGEXP_CONTACT"] = "संपर्क";
+$MESS["CRM_FIELD_REGEXP_DEAL"] = "डील";
+$MESS["CRM_FIELD_REGEXP_LEAD"] = "लीड";
+$MESS["CRM_FIELD_SELF_CERT"] = "स्व-हस्ताक्षरित सर्टिफिकेट";
+$MESS["CRM_FIELD_SERVICE_CODE_ALLOCATION"] = "सेवा कोड";
+$MESS["CRM_FIELD_SKIP_CERT"] = "सर्टिफिकेट की जाँच न करें";
+$MESS["CRM_FIELD_SMTP_EMAL"] = "आंतरिक ईमेल पता";
+$MESS["CRM_FIELD_USE_SSL"] = "SSL इस्तेमाल करें";
+$MESS["CRM_FIELD_USE_SSL2"] = "SSL इस्तेमाल करें";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM मॉड्यूल इन्स्टॉल नहीं है।";
+$MESS["CRM_PERMISSION_DENIED"] = "पहुँच नामंजूर";
+$MESS["CRM_SAVE_CONFIG"] = "सेटिंग सेव कर ली गई हैं।";
+$MESS["CRM_SECTION_MAIL_CONFIG"] = "एक्सप्रेशन का उपयोग कर एंटिटी को रिजॉल्व करें";
+$MESS["CRM_SECTION_MAIL_CONFIG2"] = "(रेगुलर एक्सप्रेशन; पहले कोष्ठक ग्रुप में एंटिटी आईडी शामिल होनी चाहिए)";
+$MESS["CRM_SECTION_MAIL_INFO"] = "मेलबॉक्स";
+$MESS["CRM_SECTION_MAIL_PROCESSING"] = "इनकमिंग मेल प्रोसेसिंग";
+$MESS["CRM_SECTION_MAIL_RULES"] = "विषय के आधार पर इनकमिंग संदेश फिल्टर करें (एडवांस्ड उपयोगकर्ताओं के लिए)";
+$MESS["CRM_SECTION_OUTGOING_MAIL_PROCESSING"] = "आउटगोइंग मेल प्रोसेसिंग";
+$MESS["CRM_SS_LIST"] = "ई-मेल एकीकरण";
+$MESS["CRM_SS_RULE"] = "CRM में इवेंट्स जोड़ें";
+$MESS["MAIL_MODULE_NOT_INSTALLED"] = "मेल मॉड्यूल इन्स्टॉल नहीं है।";
+?>

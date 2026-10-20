@@ -1,0 +1,20 @@
+<?
+$MESS["CRM_LOCATIONS_IMPORT"] = "匯入";
+$MESS["CRM_LOCATIONS_IMPORT_TITLE"] = "匯入地點";
+$MESS["CRM_LOC_ADD"] = "新增";
+$MESS["CRM_LOC_ADD_TITLE"] = "建立新地點";
+$MESS["CRM_LOC_DELETE"] = "刪除";
+$MESS["CRM_LOC_DELETE_DLG_BTNTITLE"] = "刪除地點";
+$MESS["CRM_LOC_DELETE_DLG_MESSAGE"] = "您是否確定要刪除本地點？";
+$MESS["CRM_LOC_DELETE_DLG_TITLE"] = "刪除地點";
+$MESS["CRM_LOC_DELETE_TITLE"] = "刪除地點";
+$MESS["CRM_LOC_EDIT"] = "編輯";
+$MESS["CRM_LOC_EDIT_TITLE"] = "開啟地點進行編輯";
+$MESS["CRM_LOC_LIST"] = "地點";
+$MESS["CRM_LOC_LIST_TITLE"] = "檢視所有地點";
+$MESS["CRM_LOC_STEP_UP"] = "向上";
+$MESS["CRM_LOC_STEP_UP_TITLE"] = "提升一個層級";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安裝 CRM 模組。";
+$MESS["CRM_PERMISSION_DENIED"] = "已拒絕存取";
+$MESS["CRM_SALE_MODULE_NOT_INSTALLED"] = "未安裝 e-Store 模組。";
+?>

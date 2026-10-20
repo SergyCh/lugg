@@ -1,0 +1,15 @@
+<?
+$MESS["CIPC_TPL_BANK_PROPS"] = "付款详情";
+$MESS["CIPC_TPL_BITRIX_SIGN"] = "由免费 CRM #LOGO# 驱动";
+$MESS["CIPC_TPL_BUTTON_LOAD"] = "下载";
+$MESS["CIPC_TPL_BUTTON_PRINT"] = "打印";
+$MESS["CIPC_TPL_PAID"] = "已付款";
+$MESS["CIPC_TPL_PAID_DATE"] = "付款日期";
+$MESS["CIPC_TPL_PAID_SUM"] = "已付款金额";
+$MESS["CIPC_TPL_PAID_SYSTEM"] = "已付款方式";
+$MESS["CIPC_TPL_PAID_TITLE"] = "发票 ##INVOICE_ID#，日期 #DATE_BILL#";
+$MESS["CIPC_TPL_PAY_FOR"] = "付款方式";
+$MESS["CIPC_TPL_PAY_SYSTEM_BLOCK_HEADER"] = "显示付款系统";
+$MESS["CIPC_TPL_RETURN_LIST"] = "返回付款选项";
+$MESS["CIPC_TPL_SUM_PAYMENT"] = "应付金额";
+?>

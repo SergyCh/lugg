@@ -1,0 +1,62 @@
+<?
+$MESS["CRM_EMAIL_MAILBOX_NEW"] = "[新 POP3 帐户]";
+$MESS["CRM_EMAIL_MAILBOX_SEL"] = "（选择邮箱）";
+$MESS["CRM_ERROR_CHECK_SERVER_CONNECTION"] = "无法连接到\"#SERVER#\"。#ERROR#";
+$MESS["CRM_ERROR_CONNECT"] = "连接错误。";
+$MESS["CRM_ERROR_EMAIL"] = "电子邮件字段不正确";
+$MESS["CRM_ERROR_LOGIN"] = "\"登录名\"字段为必填。";
+$MESS["CRM_ERROR_MAILBOX_NOT_SELECTED"] = "请选择邮箱。";
+$MESS["CRM_ERROR_MAIL_BOX_NOT_FOUND"] = "找不到邮箱 [#ID#]。";
+$MESS["CRM_ERROR_POP3_MAIL_NOT_DEFINED"] = "内部电子邮件地址为必填。";
+$MESS["CRM_ERROR_SERVER"] = "\"服务器\"字段为必填。";
+$MESS["CRM_ERROR_SMTP_DOMAIN_NOT_DEFINED"] = "未指定内部电子邮件地址的域。";
+$MESS["CRM_ERROR_SMTP_MAIL_NOT_DEFINED"] = "外部电子邮件地址为必填。";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE"] = "联系人的经理";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE_HINT"] = "此人将负责与通过 vCard 电子邮件附件创建的联系人的关系。";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER"] = "将未知发件人创建为线索";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER_HINT"] = "如果没有现有的 CRM 项目可以与来邮相关联，将对此创建新线索。";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE"] = "负责新线索";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE_HINT"] = "选定的用户将设置为在来邮上创建的新线索的负责人。";
+$MESS["CRM_FIELD_LEAD_SOURCE_ID"] = "线索来源";
+$MESS["CRM_FIELD_MAILBOX"] = "邮箱";
+$MESS["CRM_FIELD_MAILBOX_ACTIVE"] = "活动";
+$MESS["CRM_FIELD_MAILBOX_DELETE"] = "在送达时从服务器中删除消息";
+$MESS["CRM_FIELD_MAILBOX_DELETE_CONFIRM"] = "注意！
+这样将删除所有电子邮件，包括未关联到 CRM 的电子邮件。
+您可能会丢失所有信件。
+您确定要启用此选项吗？";
+$MESS["CRM_FIELD_MAILBOX_DELETE_HINT"] = "注意！此选项将删除所有电子邮件，包括未关联到 CRM 的电子邮件。只有当邮箱专用于 CRM 或不需要在服务器上保留电子邮件历史时，才使用此选项。";
+$MESS["CRM_FIELD_MAILBOX_DOMAIN"] = "域";
+$MESS["CRM_FIELD_MAILBOX_LOGIN"] = "登录名";
+$MESS["CRM_FIELD_MAILBOX_MAIL"] = "CRM 电子邮件地址";
+$MESS["CRM_FIELD_MAILBOX_NAME"] = "名称";
+$MESS["CRM_FIELD_MAILBOX_PASSWORD"] = "密码";
+$MESS["CRM_FIELD_MAILBOX_PERIOD_CHECK"] = "检查新消息每（分钟）";
+$MESS["CRM_FIELD_MAILBOX_PORT"] = "端口";
+$MESS["CRM_FIELD_MAILBOX_SERVER"] = "服务器";
+$MESS["CRM_FIELD_MAILBOX_SSL"] = "SSL";
+$MESS["CRM_FIELD_POP3_EMAL"] = "外部电子邮件地址";
+$MESS["CRM_FIELD_POP3_SERVER"] = "POP3 服务器";
+$MESS["CRM_FIELD_REGEXP_COMPANY"] = "公司";
+$MESS["CRM_FIELD_REGEXP_CONTACT"] = "联系人";
+$MESS["CRM_FIELD_REGEXP_DEAL"] = "交易";
+$MESS["CRM_FIELD_REGEXP_LEAD"] = "线索";
+$MESS["CRM_FIELD_SELF_CERT"] = "自签名证书";
+$MESS["CRM_FIELD_SERVICE_CODE_ALLOCATION"] = "服务代码";
+$MESS["CRM_FIELD_SKIP_CERT"] = "不检查证书";
+$MESS["CRM_FIELD_SMTP_EMAL"] = "内部电子邮件地址";
+$MESS["CRM_FIELD_USE_SSL"] = "使用 SSL";
+$MESS["CRM_FIELD_USE_SSL2"] = "使用 SSL";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安装 CRM 模块。";
+$MESS["CRM_PERMISSION_DENIED"] = "访问被拒绝";
+$MESS["CRM_SAVE_CONFIG"] = "设置已保存。";
+$MESS["CRM_SECTION_MAIL_CONFIG"] = "使用的表达式解析实体";
+$MESS["CRM_SECTION_MAIL_CONFIG2"] = "（正则表达式；首个括号组必须包含实体 ID）";
+$MESS["CRM_SECTION_MAIL_INFO"] = "邮箱";
+$MESS["CRM_SECTION_MAIL_PROCESSING"] = "来邮处理";
+$MESS["CRM_SECTION_MAIL_RULES"] = "按主题筛选接收的消息（高级用户）";
+$MESS["CRM_SECTION_OUTGOING_MAIL_PROCESSING"] = "去邮处理";
+$MESS["CRM_SS_LIST"] = "电子邮件整合";
+$MESS["CRM_SS_RULE"] = "将事件添加到 CRM";
+$MESS["MAIL_MODULE_NOT_INSTALLED"] = "未安装 MAIL 模块。";
+?>

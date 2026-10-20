@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_TRACKING_LIST_BTN_ADD_SITE"] = "サイトを追加";
+$MESS["CRM_TRACKING_LIST_BTN_ADD_SOURCE"] = "ソースを追加";
+$MESS["CRM_TRACKING_LIST_TITLE"] = "セールスインテリジェンスの設定";
+?>

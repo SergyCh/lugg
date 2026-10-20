@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_QUOTE_COMPLEX_DESCRIPTION"] = "报价";
+$MESS["CRM_QUOTE_COMPLEX_NAME"] = "报价";
+$MESS["CRM_QUOTE_NAME"] = "报价";
+?>

@@ -1,0 +1,21 @@
+<?php
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM modülü kurulu değil.";
+$MESS["CRM_MODULE_NOT_INSTALLED_CATALOG"] = "Katalog modülü kurulu değil.";
+$MESS["CRM_MODULE_NOT_INSTALLED_CURRENCY"] = "Para Birimi Modülü yüklenmemiş.";
+$MESS["CRM_MODULE_NOT_INSTALLED_SALE"] = "E-Mağaza modülü kurulu değil.";
+$MESS["CRM_ORDER_SPLC_AMOUNT"] = "Teslimat";
+$MESS["CRM_ORDER_SPLC_DIMENSIONS"] = "Boyutlar";
+$MESS["CRM_ORDER_SPLC_ERR_URL_BUILDER_ABSENT"] = "Bağlantı oluşturucu bulunamadı.";
+$MESS["CRM_ORDER_SPLC_FAILED_TO_CREATE_OBJECT"] = "Gönderi nesnesi oluşturulamadı.";
+$MESS["CRM_ORDER_SPLC_FAILED_TO_CREATE_OBJECT_B"] = "Alışveriş sepeti nesnesi oluşturulamadı.";
+$MESS["CRM_ORDER_SPLC_NAME"] = "Ad";
+$MESS["CRM_ORDER_SPLC_PICTURE"] = "Görüntü";
+$MESS["CRM_ORDER_SPLC_PROPERTIES"] = "Özellikler";
+$MESS["CRM_ORDER_SPLC_QUANTITY"] = "Miktar";
+$MESS["CRM_ORDER_SPLC_SORTING"] = "Sırala";
+$MESS["CRM_ORDER_SPLC_STORE_BARCODE"] = "Barkod";
+$MESS["CRM_ORDER_SPLC_STORE_ID"] = "Depo";
+$MESS["CRM_ORDER_SPLC_STORE_QUANTITY"] = "Gönderi";
+$MESS["CRM_ORDER_SPLC_STORE_REMAINING_QUANTITY"] = "Stokta";
+$MESS["CRM_ORDER_SPLC_WEIGHT"] = "Ağırlık";
+$MESS["CRM_PERMISSION_DENIED"] = "Erişim reddedildi.";

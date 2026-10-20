@@ -1,0 +1,30 @@
+<?
+$MESS["ECLF_DESTINATION"] = "成員";
+$MESS["ECLF_EVENT_ALL_DAY"] = "整天";
+$MESS["ECLF_EVENT_DESCRIPTION"] = "描述";
+$MESS["ECLF_EVENT_FROM"] = "開始日期";
+$MESS["ECLF_EVENT_FROM_DATE_TIME"] = "活動開始日期";
+$MESS["ECLF_EVENT_LOCATION"] = "活動地點";
+$MESS["ECLF_EVENT_NAME"] = "活動名稱";
+$MESS["ECLF_EVENT_REMIND"] = "設定提醒";
+$MESS["ECLF_EVENT_REMIND_FOR"] = "設定提醒";
+$MESS["ECLF_EVENT_TO"] = "結束日期";
+$MESS["ECLF_EVENT_TO_DATE_TIME"] = "活動結束日期";
+$MESS["ECLF_HIDE_ADD_SECT"] = "隱藏額外參數";
+$MESS["ECLF_LHE_CREATE_LINK"] = "連結";
+$MESS["ECLF_LHE_SHOW_PANEL"] = "視覺編輯器";
+$MESS["ECLF_LHE_UPLOAD_FILE"] = "上傳檔案";
+$MESS["ECLF_LHE_VIDEO"] = "新增影片";
+$MESS["ECLF_PLANNER_FULL_FORM"] = "詳細資料";
+$MESS["ECLF_PLANNER_PROPOSE_TIME"] = "選取時間";
+$MESS["ECLF_PLANNER_TITLE"] = "排程";
+$MESS["ECLF_REM_DAY"] = "天";
+$MESS["ECLF_REM_HOUR"] = "小時";
+$MESS["ECLF_REM_MIN"] = "分鐘";
+$MESS["ECLF_SHOW_ADD_SECT"] = "其他";
+$MESS["ECLF_TIME_FROM"] = "選取開始日期和時間";
+$MESS["ECLF_TIME_TO"] = "選取結束日期和時間";
+$MESS["ECL_T_ACCESS_DENIED"] = "已拒絕存取";
+$MESS["ECL_T_INACTIVE_FEATURE"] = "使用者的活動行事曆無法使用。";
+$MESS["ECL_T_NO_ITEMS"] = "不存在任何最近活動。";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_FIELDS_ADD_FIELD"] = "添加模板";
+$MESS["CRM_FIELDS_ADD_FIELD_TITLE"] = "添加新模板";
+$MESS["CRM_FIELDS_LIST_FIELD"] = "模板";
+$MESS["CRM_FIELDS_LIST_FIELD_TITLE"] = "显示模板";
+?>

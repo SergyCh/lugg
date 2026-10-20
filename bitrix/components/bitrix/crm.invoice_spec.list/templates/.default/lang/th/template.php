@@ -1,0 +1,32 @@
+<?
+$MESS["CRM_DEL_BTN_TTL"] = "คลิกเพื่อลบ";
+$MESS["CRM_EDIT_BTN_TTL"] = "คลิกเพื่อแก้ไข";
+$MESS["CRM_FF_ADD"] = "เพิ่มผลิตภัณฑ์";
+$MESS["CRM_FF_CANCEL"] = "ยกเลิก";
+$MESS["CRM_FF_CHANGE"] = "แก้ไข";
+$MESS["CRM_FF_CHOISE"] = "เลือกผลิตภัณฑ์";
+$MESS["CRM_FF_CHOOSE"] = "เลือก";
+$MESS["CRM_FF_CLOSE"] = "ปิด";
+$MESS["CRM_FF_CREATE"] = "ผลิตภัณฑ์ใหม่";
+$MESS["CRM_FF_LAST"] = "สุดท้าย";
+$MESS["CRM_FF_NO_RESULT"] = "น่าเสียดายที่คำร้องขอการค้นหาของคุณไม่ส่งผลลัพธ์ใด ๆ กลับมาเลย";
+$MESS["CRM_FF_OK"] = "เลือก";
+$MESS["CRM_FF_SEARCH"] = "ค้นหา";
+$MESS["CRM_INVALID_REQUEST_ERROR"] = "ข้อมูลคำร้องขอไม่ถูกต้อง หรือได้รับความเสียหาย กรุณาลองอีกครั้ง";
+$MESS["CRM_PERMISSION_DENIED_ERROR"] = "ปฏิเสธการเข้าใช้";
+$MESS["CRM_PRODUCT_ROW_COL_SUBTTL_PRICE"] = "ยอดรวมย่อย";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_DISCOUNT"] = "ส่วนลด";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_NAME"] = "ชื่อ";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_PRICE"] = "ราคา";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_QUANTITY"] = "ปริมาณ";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_VAT_RATE"] = "อัตรา VAT";
+$MESS["CRM_PRODUCT_ROW_DELETION_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบผลิตภัณฑ์นี้?";
+$MESS["CRM_PRODUCT_ROW_DELIVERY"] = "การจัดส่ง";
+$MESS["CRM_PRODUCT_ROW_DISCOUNT"] = "ส่วนลด";
+$MESS["CRM_PRODUCT_SUM_TOTAL"] = "ยอดรวม";
+$MESS["CRM_PRODUCT_SUM_TOTAL_WT"] = "ยอดรวมก่อนคิดภาษี";
+$MESS["CRM_PRODUCT_SUM_TOTAL_WV"] = "ยอดรวมก่อนคิด VAT";
+$MESS["CRM_PRODUCT_TAX_INCLUDING"] = "รวม";
+$MESS["CRM_PRODUCT_TAX_VALUE"] = "ภาษี";
+$MESS["CRM_PRODUCT_VAT_VALUE"] = "อัตรา VAT";
+?>

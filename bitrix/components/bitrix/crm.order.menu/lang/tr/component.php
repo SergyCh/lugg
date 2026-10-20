@@ -1,0 +1,22 @@
+<?php
+$MESS["DEAL_ORDER_SCENARIO"] = "Sipariş işleme modu";
+$MESS["ORDER_ADD"] = "Yeni sipariş";
+$MESS["ORDER_ADD_TITLE"] = "Yeni sipariş";
+$MESS["ORDER_CANCEL"] = "Siparişi iptal et";
+$MESS["ORDER_CANCEL_TITLE"] = "Siparişi iptal et";
+$MESS["ORDER_COPY"] = "Kopyala";
+$MESS["ORDER_COPY_TITLE"] = "Siparişi kopyala";
+$MESS["ORDER_DELETE"] = "Siparişi sil";
+$MESS["ORDER_DELETE_TITLE"] = "Siparişi sil";
+$MESS["ORDER_DOCUMENT_BUTTON_TEXT"] = "Belge";
+$MESS["ORDER_DOCUMENT_BUTTON_TITLE"] = "Siparişe göre bir belge oluştur";
+$MESS["ORDER_EDIT_ORDER_FORM"] = "Ödeme formunu yapılandır";
+$MESS["ORDER_EDIT_ORDER_FORM_TITLE"] = "Ödeme Formunu Yapılandır";
+$MESS["ORDER_EXPORT_CSV"] = "Siparişleri CSV formatında dışa aktarır";
+$MESS["ORDER_EXPORT_CSV_TITLE"] = "Siparişleri CSV formatında dışa aktarır";
+$MESS["ORDER_EXPORT_EXCEL"] = "Siparişleri Microsoft Excel formatında dışa aktarır";
+$MESS["ORDER_EXPORT_EXCEL_TITLE"] = "Siparişleri Microsoft Excel formatında dışa aktarır";
+$MESS["ORDER_RESTORE"] = "Siparişi yenile";
+$MESS["ORDER_RESTORE_TITLE"] = "Siparişi yenile";
+$MESS["ORDER_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "Tüm sipariş alanlarını dışa aktar";
+$MESS["ORDER_STEXPORT_SUMMARY"] = "Bu işlem, bir sipariş dışa aktarma dosyası oluşturacaktır. Önemli miktarda veriyi dışa aktarmak biraz zaman alabilir.";

@@ -1,0 +1,31 @@
+<?
+$MESS["CRM_BUTTON_CANCEL_TITLE"] = "Batal";
+$MESS["CRM_BUTTON_CREATE_TITLE"] = "Buat";
+$MESS["CRM_CURRENCY_IS_NOT_FOUND"] = "Mata uang dengan ID #CURRENCY_ID# tidak ditemukan.";
+$MESS["CRM_FIELD_ACTIVE"] = "Aktif";
+$MESS["CRM_FIELD_CURRENCY"] = "Mata Uang";
+$MESS["CRM_FIELD_DESCRIPTION"] = "Deskripsi";
+$MESS["CRM_FIELD_MEASURE"] = "Unit pengukuran";
+$MESS["CRM_FIELD_PRICE"] = "Harga";
+$MESS["CRM_FIELD_PRODUCT_NAME"] = "Nama";
+$MESS["CRM_FIELD_SECTION"] = "Bagian";
+$MESS["CRM_FIELD_SORT"] = "Sortir";
+$MESS["CRM_FIELD_VAT_ID"] = "Nilai VAT";
+$MESS["CRM_FIELD_VAT_INCLUDED"] = "Termasuk VAT";
+$MESS["CRM_MEASURE_NOT_SELECTED"] = "[tidak dipilih]";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Modul CRM belum diinstal.";
+$MESS["CRM_PERMISSION_DENIED"] = "Akses ditolak.";
+$MESS["CRM_PRODUCT_CREATE"] = "Buat produk baru";
+$MESS["CRM_PRODUCT_CREATE_AJAX_ERR"] = "Kesalahan memproses permintaan produk baru<br>";
+$MESS["CRM_PRODUCT_CREATE_WAIT"] = "Membuat produk...";
+$MESS["CRM_PRODUCT_FIELD_DETAIL_PICTURE"] = "Gambar lengkap";
+$MESS["CRM_PRODUCT_FIELD_PREVIEW_PICTURE"] = "Pratinjau gambar";
+$MESS["CRM_PRODUCT_FILE_DOWNLOAD"] = "Unduh";
+$MESS["CRM_PRODUCT_FILE_ENLARGE"] = "Perbesar";
+$MESS["CRM_PRODUCT_PROP_ADD_BUTTON"] = "Tambahkan";
+$MESS["CRM_PRODUCT_PROP_CHOOSE_ELEMENT"] = "Pilih dari daftar";
+$MESS["CRM_PRODUCT_PROP_NO_SEARCH_RESULT_TEXT"] = "pencarian tidak mendapatkan hasil";
+$MESS["CRM_PRODUCT_PROP_NO_VALUE"] = "(tidak diatur)";
+$MESS["CRM_PRODUCT_PROP_START_TEXT"] = "(masukkan nama)";
+$MESS["CRM_UNSUPPORTED_OWNER_TYPE"] = "Tipe pemilik tidak didukung: \"#OWNER_TYPE#\".";
+?>

@@ -1,0 +1,32 @@
+<?
+$MESS["CRM_DEL_BTN_TTL"] = "Silmek için tıkla";
+$MESS["CRM_EDIT_BTN_TTL"] = "Düzenlemek için tıkla";
+$MESS["CRM_FF_ADD"] = "Ürünler ekle";
+$MESS["CRM_FF_CANCEL"] = "İptal";
+$MESS["CRM_FF_CHANGE"] = "Düzenle";
+$MESS["CRM_FF_CHOISE"] = "Ürünleri seç";
+$MESS["CRM_FF_CHOOSE"] = "Seç";
+$MESS["CRM_FF_CLOSE"] = "Kapat";
+$MESS["CRM_FF_CREATE"] = "Yeni ürün";
+$MESS["CRM_FF_LAST"] = "Son";
+$MESS["CRM_FF_NO_RESULT"] = "Maalesef, araman hiçbir sonuç geri getirmedi.";
+$MESS["CRM_FF_OK"] = "Seç";
+$MESS["CRM_FF_SEARCH"] = "Ara";
+$MESS["CRM_INVALID_REQUEST_ERROR"] = "İstek verisi geçersiz ya da kopukluğa uğramış. Lütfen tekrar dene.";
+$MESS["CRM_PERMISSION_DENIED_ERROR"] = "Erişim reddedildi";
+$MESS["CRM_PRODUCT_ROW_COL_SUBTTL_PRICE"] = "Ara Toplam";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_DISCOUNT"] = "İndirim";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_NAME"] = "Ad";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_PRICE"] = "Fiyat";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_QUANTITY"] = "Miktar";
+$MESS["CRM_PRODUCT_ROW_COL_TTL_VAT_RATE"] = "KDV oranı";
+$MESS["CRM_PRODUCT_ROW_DELETION_CONFIRM"] = "Bu ürünü silmek istediğinden emin misin?";
+$MESS["CRM_PRODUCT_ROW_DELIVERY"] = "Teslimat";
+$MESS["CRM_PRODUCT_ROW_DISCOUNT"] = "İndirim";
+$MESS["CRM_PRODUCT_SUM_TOTAL"] = "Toplam Tutar";
+$MESS["CRM_PRODUCT_SUM_TOTAL_WT"] = "Vergi öncesi toplam";
+$MESS["CRM_PRODUCT_SUM_TOTAL_WV"] = "KDV öncesi toplam";
+$MESS["CRM_PRODUCT_TAX_INCLUDING"] = "içeren";
+$MESS["CRM_PRODUCT_TAX_VALUE"] = "Vergi";
+$MESS["CRM_PRODUCT_VAT_VALUE"] = "KDV oranı";
+?>

@@ -1,0 +1,9 @@
+<?
+$MESS["CIPC_EMPTY_PAY_SYSTEM"] = "未選擇任何付款系統";
+$MESS["CIPC_ERROR_PAYMENT_EXECUTION"] = "執行付款時，發生錯誤";
+$MESS["CIPC_TITLE_COMPONENT"] = "發票付款";
+$MESS["CIPC_WRONG_ACCOUNT_NUMBER"] = "找不到指定編號的發票";
+$MESS["CIPC_WRONG_LINK"] = "未找到任何項目。";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安裝 CRM 模組。";
+$MESS["CRM_MODULE_NOT_INSTALLED_SALE"] = "未安裝 e-Store 模組。";
+?>

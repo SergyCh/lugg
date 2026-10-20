@@ -1,0 +1,2 @@
+<?php
+$MESS["STORE_STOCK_REPORT_PRODUCT_GRID_TITLE"] = "倉庫 \"#STORE_TITLE#\" の現在在庫";
