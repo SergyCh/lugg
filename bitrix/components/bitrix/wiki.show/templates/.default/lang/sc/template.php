@@ -1,0 +1,8 @@
+<?
+$MESS["WIKI_CURR_VERSION"] = "当前版本";
+$MESS["WIKI_NEXT_VERSION"] = "下一个";
+$MESS["WIKI_PREV_VERSION"] = "上一个";
+$MESS["WIKI_RESTORE_TO_CURRENT"] = "还原到当前";
+$MESS["WIKI_TAGS"] = "标签";
+$MESS["WIKI_VERSION_FROM"] = "版本";
+?>

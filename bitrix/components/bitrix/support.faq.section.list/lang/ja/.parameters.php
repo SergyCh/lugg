@@ -1,0 +1,9 @@
+<?
+$MESS["CP_BSFSL_CACHE_GROUPS"] = "アクセス権を考慮";
+$MESS["SUPPORT_FAQ_SL_GROUP_SETTINGS"] = "コンポーネント設定";
+$MESS["SUPPORT_FAQ_SL_SETTING_EXPAND_LIST"] = "サブセクションを表示する";
+$MESS["SUPPORT_FAQ_SL_SETTING_IBLIST"] = "情報ブロック";
+$MESS["SUPPORT_FAQ_SL_SETTING_IBTYPES"] = "情報ブロックタイプ";
+$MESS["SUPPORT_FAQ_SL_SETTING_LINK_SECTION_URL"] = "セクションURL(デフォルトで情報ブロック設定から)";
+$MESS["SUPPORT_FAQ_SL_SETTING_SECTIONS_LIST"] = "セクションリスト(デフォルトではルートセクション)";
+?>

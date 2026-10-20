@@ -1,0 +1,6 @@
+<?
+$MESS["SPP_ALLOW_PAYMENT_REDIRECT"] = "選取付款系統後，重新導向至付款頁面";
+$MESS["SPP_TEMPLATE_MODE"] = "顯示模式";
+$MESS["SPP_TEMPLATE_MODE_DARK_VALUE"] = "深色";
+$MESS["SPP_TEMPLATE_MODE_LIGHT_VALUE"] = "淺色";
+?>

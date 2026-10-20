@@ -1,0 +1,46 @@
+<?
+$MESS["VOX_IVR_EDIT_CANCEL"] = "Hủy bỏ";
+$MESS["VOX_IVR_EDIT_CHANGE"] = "Thay đổi";
+$MESS["VOX_IVR_EDIT_ENCLOSED_MENU"] = "Menu con cho nút #DIGIT#";
+$MESS["VOX_IVR_EDIT_FOLD"] = "Thu hẹp";
+$MESS["VOX_IVR_EDIT_MENU_ACTIONS"] = "Nút hành động";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_DIRECTCODE"] = "Nhập số máy lẻ của nhân viên";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_EXIT"] = "Thoát IVR";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_ITEM"] = "Menu con";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_MESSAGE"] = "Phát tin nhắn thư thoại";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_NEW_ITEM"] = "Menu mới";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_PHONE"] = "Chuyển tiếp đến số bên ngoài";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_QUEUE"] = "Chuyển tiếp đến nhóm hàng đợi";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_REPEAT"] = "Lặp lại bản ghi của menu hiện tại";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_RETURN"] = "Quay lại cấp độ trước";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_USER"] = "Chuyển tiếp đến nhân viên";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_VOICEMAIL"] = "Để lại tin nhắn thư thoại";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SETTINGS"] = "thay đổi ngôn ngữ, giọng nói và phát âm";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SPEED"] = "Tốc độ";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOICE"] = "Ngôn ngữ và giọng nói";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOLUME"] = "Âm lượng";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_FILE"] = "Người gọi sẽ nghe thấy bản ghi âm này mỗi khi họ gọi vào điện thoại của bạn.";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_TEXT"] = "Văn bản này sẽ được đọc cho người gọi mỗi khi họ gọi vào điện thoại của bạn.";
+$MESS["VOX_IVR_EDIT_MENU_LISTEN_TO_RESULT"] = "phát kết quả";
+$MESS["VOX_IVR_EDIT_MENU_LOAD_FILE"] = "tải lên tập tin âm thanh";
+$MESS["VOX_IVR_EDIT_MENU_SETUP"] = "Cấu hình menu";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE"] = "Nguồn menu IVR";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_FILE"] = "Tập tin âm thanh";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_MESSAGE"] = "Văn bản";
+$MESS["VOX_IVR_EDIT_MENU_TEXT_TO_PRONOUNCE"] = "Văn bản sang giọng nói";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT"] = "Hết thời gian chờ nhấn nút (giây)";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT_ACTION"] = "Thực hiện hành động nếu không có nút nào được nhấn";
+$MESS["VOX_IVR_EDIT_MENU_TITLE"] = "Tên";
+$MESS["VOX_IVR_EDIT_RETURN"] = "Quay lại danh sách";
+$MESS["VOX_IVR_EDIT_SAVE"] = "Lưu";
+$MESS["VOX_IVR_EDIT_SELECT"] = "Chọn";
+$MESS["VOX_IVR_EDIT_UNFOLD"] = "Mở rộng";
+$MESS["VOX_IVR_EDIT_VOICEMAIL_RECEIVER"] = "Người nhận tin nhắn";
+$MESS["VOX_IVR_EXIT_HINT"] = "Thoát menu thoại. Việc xử lý cuộc gọi bổ sung được tiến hành sử dụng tùy chọn số thông dụng.";
+$MESS["VOX_IVR_GROUP_SETTINGS"] = "Cài đặt nhóm hàng đợi";
+$MESS["VOX_IVR_HIDE_GROUP_CREATE"] = "Tạo nhóm hàng đợi mới";
+$MESS["VOX_IVR_HIDE_GROUP_SETTINGS"] = "Ẩn cài đặt nhóm hàng đợi";
+$MESS["VOX_IVR_LIMIT_REACHED_TEXT"] = "<p>Bạn chỉ có thể sử dụng menu thoại hai cấp trong kế hoạch hiện tại của mình.</p> 
+<p>Để sử dụng menu với cấp lồng không giới hạn, vui lòng nâng cấp lên các gói kế hoạch thương mại chọn lọc.</p>";
+$MESS["VOX_IVR_LIMIT_REACHED_TITLE"] = "Menu thoại mở rộng";
+?>

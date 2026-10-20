@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_COMP_TEMPLATE_EDIT_TITLE_ADD"] = "Cipta Templat E-mel";
+$MESS["SENDER_COMP_TEMPLATE_EDIT_TITLE_EDIT"] = "Sunting Templat E-mel";
+?>

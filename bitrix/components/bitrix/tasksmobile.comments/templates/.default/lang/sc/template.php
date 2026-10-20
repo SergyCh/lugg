@@ -1,0 +1,2 @@
+<?php
+$MESS["TASKSMOBILE_COMMENTS_STUB_TEXT"] = "添加您的第一条评论";

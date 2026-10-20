@@ -1,0 +1,24 @@
+<?php
+$MESS["SONET_C3_GROUP_SETTINGS"] = "Grup Ayarları";
+$MESS["SONET_C3_GROUP_SETTINGS_PROJECT"] = "Proje ayarları";
+$MESS["SONET_C3_NO_GROUP"] = "Grup bulunamadı.";
+$MESS["SONET_C3_NO_GROUP_ID"] = "Grup kimliği belirtilmedi.";
+$MESS["SONET_C3_NO_USER_ID"] = "Kullanıcı kimliği belirlenmedi.";
+$MESS["SONET_C3_PERMS"] = "Bu işlemi gerçekleştirmek için iznin yok.";
+$MESS["SONET_C3_PVG_ALL"] = "Tüm Ziyaretçiler";
+$MESS["SONET_C3_PVG_AUTHORIZED"] = "Yetki Onaylanmış Kullanıcılar";
+$MESS["SONET_C3_PVG_MOD"] = "Grup Sahibi Ve Moderatörler";
+$MESS["SONET_C3_PVG_OWNER"] = "Sadece Grup Sahibi";
+$MESS["SONET_C3_PVG_USER"] = "Tüm Grup Üyeleri";
+$MESS["SONET_C3_PVU_ALL"] = "Tüm Ziyaretçiler";
+$MESS["SONET_C3_PVU_AUTHORIZED"] = "Yetki Onaylanmış Kullanıcılar";
+$MESS["SONET_C3_PVU_FR"] = "Sadece Arkadaşlar";
+$MESS["SONET_C3_PVU_FR2"] = "Sadece Arkadaşlar ve Onların Arkadaşları";
+$MESS["SONET_C3_PVU_NONE"] = "Sadece Ben";
+$MESS["SONET_C3_USER_SETTINGS"] = "Kullanıcı Ayarları";
+$MESS["SONET_CALENDAR_ACCESS_NOTE"] = "Takvim için erişim izinleri doğrudan etkinlik takvimi sayfasında ayarlanır: Ayarlar --> Erişim izinleri.";
+$MESS["SONET_MODULE_NOT_INSTALL"] = "Sosyal Ağ modülü kurulu değil.";
+$MESS["SONET_P_USER_NO_USER"] = "Kullanıcı bulunamadı.";
+$MESS["SONET_TASKS_SCRUM_ACCESS_NOTE"] = "Görev erişim izinleri, scrum ekipleri için otomatik olarak atanır. Ekip üyeleri, görevlerini görüp yönetebilir.";
+$MESS["SONET_WEBDAV_RIGHS_NOTE"] = "Bir çalışma grubu belge kitaplığındaki dosyalar için erişim izinlerini ayarlayabilirsin";
+$MESS["SONET_WEBDAV_RIGHS_NOTE2"] = "Bu çalışma grubunun Sürücü erişim izinlerini düzenlemek için Sürücü bölmesi çalışma grubu menüsüne gidip dişli simgesine tıklayın.";

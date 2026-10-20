@@ -1,0 +1,9 @@
+<?
+$MESS["SALESCENTER_CONTROL_PANEL_ITEM_LABEL_RECOMMENDATION"] = "Được khuyến nghị";
+$MESS["SPP_SALESCENTER_JS_POPUP_CLOSE"] = "Đóng";
+$MESS["SPP_SALESCENTER_PAYSYSTEM_OTHER_SUB_TITLE"] = "Các hệ thống thanh toán khác";
+$MESS["SPP_SALESCENTER_PAYSYSTEM_RECOMMENDATION_SUB_TITLE"] = "Các hệ thống thanh toán được khuyến nghị";
+$MESS["SPP_SALESCENTER_PAYSYSTEM_SUB_APP_TITLE"] = "Ứng dụng đối tác";
+$MESS["SPP_SALESCENTER_PAYSYSTEM_SUB_TITLE"] = "Hệ thống thanh toán";
+$MESS["SPP_SALESCENTER_TITLE"] = "Chọn hệ thống thanh toán";
+?>

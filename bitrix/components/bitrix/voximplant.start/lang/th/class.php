@@ -1,0 +1,21 @@
+<?php
+$MESS["VOX_START_5_NUMBER_RENT"] = "ชุด 5 หมายเลข";
+$MESS["VOX_START_10_NUMBER_RENT"] = "ชุด 10 หมายเลข";
+$MESS["VOX_START_ACCESS_CONTROL"] = "สิทธิ์การเข้าถึง";
+$MESS["VOX_START_CALLER_ID"] = "เชื่อมต่อหมายเลขของตัวเอง";
+$MESS["VOX_START_COMMON_SETTINGS"] = "การตั้งค่าระบบโทรศัพท์";
+$MESS["VOX_START_CONFIGURE_BLACK_LIST"] = "บัญชีดำ";
+$MESS["VOX_START_CONFIGURE_GROUPS"] = "กลุ่มคิว";
+$MESS["VOX_START_CONFIGURE_IVR"] = "เมนูเสียง";
+$MESS["VOX_START_CONFIGURE_NUMBERS"] = "กำหนดค่าหมายเลข";
+$MESS["VOX_START_CONFIGURE_TELEPHONY"] = "กำหนดค่าระบบโทรศัพท์";
+$MESS["VOX_START_CONFIGURE_USERS"] = "ผู้ใช้งานระบบโทรศัพท์";
+$MESS["VOX_START_CONTRACTOR_DOCUMENTS"] = "ใบแจ้งหนี้ระบบโทรศัพท์";
+$MESS["VOX_START_INTEGRATION_REQUIRED"] = "ต้องการการผสานรวมหรือไม่?";
+$MESS["VOX_START_NUMBER_RENT"] = "เช่าหมายเลข";
+$MESS["VOX_START_SEE_ALL"] = "ดูทั้งหมด";
+$MESS["VOX_START_SIP_PBX_CLOUD"] = "PBX คลาวด์";
+$MESS["VOX_START_SIP_PBX_OFFICE"] = "PBX สำนักงาน";
+$MESS["VOX_START_SIP_PHONES"] = "เชื่อมต่อโทรศัพท์";
+$MESS["VOX_START_TOTAL_APPLICATIONS"] = "แอปทั้งหมด";
+$MESS["VOX_START_UPLOAD_DOCUMENTS"] = "อัปโหลดเอกสาร";

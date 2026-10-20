@@ -1,0 +1,7 @@
+<?
+$MESS["SALE_SLS_CLEAR_SELECTION"] = "清除选择";
+$MESS["SALE_SLS_EDIT"] = "编辑";
+$MESS["SALE_SLS_ERROR_OCCURED"] = "发生出错";
+$MESS["SALE_SLS_INPUT_SOME"] = "输入名称";
+$MESS["SALE_SLS_NOTHING_FOUND"] = "抱歉，搜索没有结果";
+?>

@@ -1,0 +1,28 @@
+<?
+$MESS["TASKS_COLUMN_CREATED_DATE"] = "İtiraz tarihi";
+$MESS["TASKS_COLUMN_DINAMIC"] = "Dinamik";
+$MESS["TASKS_COLUMN_EFFECTIVE"] = "Verimlilik";
+$MESS["TASKS_COLUMN_ID"] = "ID";
+$MESS["TASKS_COLUMN_MORE"] = "Daha fazla";
+$MESS["TASKS_COLUMN_USER"] = "Çalışan";
+$MESS["TASKS_EFFECTIVE_DATE_FORMAT"] = "#DAY# #MONTH_NAME# #YEAR_IF_DIFF#";
+$MESS["TASKS_FILTER_COLUMN_DATE"] = "Dönem";
+$MESS["TASKS_FILTER_COLUMN_GROUP_ID"] = "Proje/Grup";
+$MESS["TASKS_FILTER_COLUMN_KPI"] = "Verimlilik";
+$MESS["TASKS_MONTH_1"] = "Ocak";
+$MESS["TASKS_MONTH_10"] = "Ekim";
+$MESS["TASKS_MONTH_11"] = "Kasım";
+$MESS["TASKS_MONTH_12"] = "Aralık";
+$MESS["TASKS_MONTH_2"] = "Şubat";
+$MESS["TASKS_MONTH_3"] = "Mart";
+$MESS["TASKS_MONTH_4"] = "Nisan";
+$MESS["TASKS_MONTH_5"] = "Mayıs";
+$MESS["TASKS_MONTH_6"] = "Haziran";
+$MESS["TASKS_MONTH_7"] = "Temmuz";
+$MESS["TASKS_MONTH_8"] = "Ağustos";
+$MESS["TASKS_MONTH_9"] = "Eylül";
+$MESS["TASKS_PRESET_CURRENT_DAY"] = "Bugün";
+$MESS["TASKS_PRESET_CURRENT_MONTH"] = "Bu ay";
+$MESS["TASKS_PRESET_CURRENT_QUARTER"] = "Mevcut üç aylık dönem";
+$MESS["TASKS_PRESET_CURRENT_YEAR"] = "Geçerli yıl";
+?>

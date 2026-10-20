@@ -1,0 +1,4 @@
+<?
+$MESS["VI_CONFIG_SIP_CLOUD_TITLE"] = "雲端託管式 PBX (#ID#)";
+$MESS["VI_CONFIG_SIP_OFFICE_TITLE"] = "辦公室 PBX (#ID#)";
+?>

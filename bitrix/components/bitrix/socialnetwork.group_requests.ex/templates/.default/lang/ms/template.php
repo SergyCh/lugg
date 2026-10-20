@@ -1,0 +1,34 @@
+<?
+$MESS["SONET_GRE_T_BUTTON_ACCEPT"] = "Terima";
+$MESS["SONET_GRE_T_BUTTON_DECLINE"] = "Tolak";
+$MESS["SONET_GRE_T_CHECK_ALL"] = "Tanda Semua / Nyahtanda Semua";
+$MESS["SONET_GRE_T_DATE_REQUEST_IN"] = "Tarikh permintaan";
+$MESS["SONET_GRE_T_DATE_REQUEST_OUT"] = "Tarikh jemputan";
+$MESS["SONET_GRE_T_DO_SAVE"] = "Meluluskan keahlian";
+$MESS["SONET_GRE_T_ERROR"] = "Ralat memproses permintaan.";
+$MESS["SONET_GRE_T_INVITE"] = "Jemput ke kumpulan";
+$MESS["SONET_GRE_T_INVITE_PROJECT"] = "Jemput ke projek";
+$MESS["SONET_GRE_T_MESSAGE2_IN"] = "Teks permintaan";
+$MESS["SONET_GRE_T_MESSAGE2_OUT"] = "Teks jemputan";
+$MESS["SONET_GRE_T_MESSAGE_IN"] = "Mesej dari pengguna";
+$MESS["SONET_GRE_T_MESSAGE_OUT"] = "Mesej kepada pengguna";
+$MESS["SONET_GRE_T_NO_REQUESTS"] = "Tiada permintaan.";
+$MESS["SONET_GRE_T_NO_REQUESTS2"] = "Tiada permintaan keahlian kumpulan kerja sekarang.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT"] = "Tidak ada jemputan kumpulan kerja sekarang.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT_PROJECT"] = "Tidak ada jemputan projek sekarang.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_PROJECT"] = "Tiada permintaan keahlian projek sekarang.";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR"] = "Menunjukkan permintaan pengguna untuk keahlian kumpulan.";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR_PROJECT"] = "Menunjukkan permintaan pengguna untuk keahlian projek.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT"] = "Tiada jemputan.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR"] = "Menunjukkan jemputan keahlian kumpulan kerja.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR_PROJECT"] = "Menunjukkan jemputan keahlian projek.";
+$MESS["SONET_GRE_T_RECIPIENT"] = "Penerima";
+$MESS["SONET_GRE_T_REJECT"] = "Tolak";
+$MESS["SONET_GRE_T_REJECT_OUT"] = "Batalkan jemputan";
+$MESS["SONET_GRE_T_SENDER"] = "Pengirim";
+$MESS["SONET_GRE_T_SUBTITLE_IN"] = "Permintaan keahlian kumpulan kerja";
+$MESS["SONET_GRE_T_SUBTITLE_IN_PROJECT"] = "Permintaan keahlian projek";
+$MESS["SONET_GRE_T_SUBTITLE_OUT"] = "Jemputan keahlian kumpulan kerja";
+$MESS["SONET_GRE_T_SUBTITLE_OUT_PROJECT"] = "Jemputan keahlian projek";
+$MESS["SONET_GRE_T_USER"] = "Pengguna";
+?>

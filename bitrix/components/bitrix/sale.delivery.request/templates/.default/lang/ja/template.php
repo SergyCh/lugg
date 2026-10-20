@@ -1,0 +1,14 @@
+<?
+$MESS["SALE_CSDRPJ_KILO"] = "KG";
+$MESS["SALE_CSDRPJ_PIECE"] = "個";
+$MESS["SALE_CSDRTJ_DIALOG_CLOSE"] = "閉じる";
+$MESS["SALE_CSDRTJ_DIALOG_NEXT"] = "次へ";
+$MESS["SALE_CSDRTJ_ERROR"] = "エラー";
+$MESS["SALE_CSDRTJ_RESPONSE_ERROR"] = "サーバーの応答を取得中にエラー";
+$MESS["SALE_CSDRTJ_RESPONSE_PROCESSING_ERROR"] = "サーバー応答の処理中にエラー";
+$MESS["SALE_CSDRT_ADD_SHIPMENT_TO_REQUEST"] = "既存の輸送オーダーに追加";
+$MESS["SALE_CSDRT_COMPATIBLE_DELIVERIES_NOT_FOUND"] = "選択された出荷に割り当てられた出荷サービスは、輸送オーダーをサポートしていません";
+$MESS["SALE_CSDRT_CREATE_REQUEST"] = "新しい輸送オーダーを作成する";
+$MESS["SALE_CSDRT_SHIPMENTS_AMOUNT"] = "出荷数";
+$MESS["SALE_CSDRT_WEIGHT"] = "総出荷重量";
+?>

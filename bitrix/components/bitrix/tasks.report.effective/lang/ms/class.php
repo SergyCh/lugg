@@ -1,0 +1,28 @@
+<?
+$MESS["TASKS_COLUMN_CREATED_DATE"] = "Tarikh bantahan";
+$MESS["TASKS_COLUMN_DINAMIC"] = "Dinamik";
+$MESS["TASKS_COLUMN_EFFECTIVE"] = "Kecekapan";
+$MESS["TASKS_COLUMN_ID"] = "ID";
+$MESS["TASKS_COLUMN_MORE"] = "Lebih lagi";
+$MESS["TASKS_COLUMN_USER"] = "Pekerja";
+$MESS["TASKS_EFFECTIVE_DATE_FORMAT"] = "#DAY# #MONTH_NAME# #YEAR_IF_DIFF#";
+$MESS["TASKS_FILTER_COLUMN_DATE"] = "Tempoh";
+$MESS["TASKS_FILTER_COLUMN_GROUP_ID"] = "Projek/Kumpulan";
+$MESS["TASKS_FILTER_COLUMN_KPI"] = "Kecekapan";
+$MESS["TASKS_MONTH_1"] = "Januari";
+$MESS["TASKS_MONTH_10"] = "Oktober";
+$MESS["TASKS_MONTH_11"] = "November";
+$MESS["TASKS_MONTH_12"] = "Disember";
+$MESS["TASKS_MONTH_2"] = "Februari";
+$MESS["TASKS_MONTH_3"] = "Mac";
+$MESS["TASKS_MONTH_4"] = "April";
+$MESS["TASKS_MONTH_5"] = "Mei";
+$MESS["TASKS_MONTH_6"] = "Jun";
+$MESS["TASKS_MONTH_7"] = "Julai";
+$MESS["TASKS_MONTH_8"] = "Ogos";
+$MESS["TASKS_MONTH_9"] = "September";
+$MESS["TASKS_PRESET_CURRENT_DAY"] = "Hari semasa";
+$MESS["TASKS_PRESET_CURRENT_MONTH"] = "Bulan semasa";
+$MESS["TASKS_PRESET_CURRENT_QUARTER"] = "Suku semasa";
+$MESS["TASKS_PRESET_CURRENT_YEAR"] = "Tahun semasa";
+?>

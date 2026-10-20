@@ -1,0 +1,26 @@
+<?php
+$MESS["SAPS_CAT_CONTRACTOR_LIST"] = "Tedarikçi sayfası artık Bitrix24'te mevcut";
+$MESS["SAPS_CAT_EXTRA"] = "Ek ücret türleri sayfası artık Bitrix24'te mevcut";
+$MESS["SAPS_CAT_GROUP_ADMIN"] = "Fiyat türleri sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_CAT_MEASURE_LIST"] = "Ölçüm birimleri sayfasını, Bitrix24'e taşıdık";
+$MESS["SAPS_CAT_ROUND_LIST"] = "Fiyat yuvarlama kuralları sayfası artık Bitrix24'te mevcut";
+$MESS["SAPS_CAT_STORE_DOCUMENT_LIST"] = "Belgeler sayfası artık Bitrix24'te mevcut";
+$MESS["SAPS_CAT_STORE_LIST"] = "Depolar sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_CAT_SUBSCRIPTION_LIST"] = "Abonelikler sayfası artık Bitrix24'te mevcut";
+$MESS["SAPS_CAT_VAT_ADMIN"] = "Vergi oranları sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_ACCOUNT_ADMIN"] = "Dâhili müşteri hesapları sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_BASKET"] = "Bırakılmış alışveriş sepetleri sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_BUYERS"] = "Müşteriler sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_DELIVERY_SERVICE_LIST"] = "Teslimat hizmetleri sayfası artık Bitrix24'te mevcut";
+$MESS["SAPS_SALE_DISCOUNT"] = "Alışveriş sepeti kuralları sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_DISCOUNT_COUPONS"] = "Kuponlar sayfası artık Bitrix24'te mevcut";
+$MESS["SAPS_SALE_LOCATION_GROUP_LIST"] = "Konum grupları sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_LOCATION_NODE_LIST"] = "Konumlar sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_LOCATION_TYPE_LIST"] = "Konum türleri sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_ORDER"] = "Tüm siparişler artık Bitrix24'te işleniyor";
+$MESS["SAPS_SALE_PAY_SYSTEM"] = "Ödeme sistemleri artık Bitrix24'te yapılandırılıyor";
+$MESS["SAPS_SALE_PERSON_TYPE"] = "Ödeyen türleri sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_TAX"] = "Vergiler sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_TAX_EXEMPT"] = "Vergi muafiyetleri sayfasını Bitrix24'e taşıdık";
+$MESS["SAPS_SALE_TAX_RATE"] = "Vergi oranları sayfası artık Bitrix24'te mevcut";
+$MESS["SAPS_SALE_TRANSACT_ADMIN"] = "İşlemler sayfası artık Bitrix24'te mevcut";

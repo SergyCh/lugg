@@ -1,0 +1,28 @@
+<?
+$MESS["SENDER_LETTER_LIST_ACT_COPY"] = "Kopyala";
+$MESS["SENDER_LETTER_LIST_ACT_EDIT"] = "Düzenle";
+$MESS["SENDER_LETTER_LIST_ACT_REMOVE"] = "Sil";
+$MESS["SENDER_LETTER_LIST_ACT_VIEW"] = "Görünüm";
+$MESS["SENDER_LETTER_LIST_BTN_ADD"] = "Reklam oluştur";
+$MESS["SENDER_LETTER_LIST_BUTTON_RECIPIENT"] = "Alıcılar";
+$MESS["SENDER_LETTER_LIST_DURATION"] = "Şimdi başlatıldığında, reklam mesajlarının gönderilmesi için gereken süre.";
+$MESS["SENDER_LETTER_LIST_DUR_DATE_CREATE"] = "Oluşturulma tarihi";
+$MESS["SENDER_LETTER_LIST_DUR_DATE_FINISH"] = "Bitene kadar ";
+$MESS["SENDER_LETTER_LIST_RECIPIENTS_ALL"] = "Toplam kitle.";
+$MESS["SENDER_LETTER_LIST_RECIPIENTS_SENT"] = "Reklamı gönderilen alıcıların sayısı.";
+$MESS["SENDER_LETTER_LIST_ROW_FROM"] = "Gönderen";
+$MESS["SENDER_LETTER_LIST_ROW_RECIPIENT"] = "alıcılar";
+$MESS["SENDER_LETTER_LIST_SPEED_TITLE"] = "Günlük mesaj sınırına ulaşıldı. Gönderim işlemi yarın devam edecek.";
+$MESS["SENDER_LETTER_LIST_STATE_IS_PAUSED"] = "Durduruldu";
+$MESS["SENDER_LETTER_LIST_STATE_IS_SENT"] = "Tamamlandı";
+$MESS["SENDER_LETTER_LIST_STATE_IS_STOPPED"] = "Durduruldu";
+$MESS["SENDER_LETTER_LIST_STATE_PAUSE"] = "Duraklat";
+$MESS["SENDER_LETTER_LIST_STATE_PAUSE_TITLE"] = "Reklamı Askıya Al";
+$MESS["SENDER_LETTER_LIST_STATE_PUBLISH"] = "Yayınla";
+$MESS["SENDER_LETTER_LIST_STATE_PUBLISH_TITLE"] = "Reklam Yayınla";
+$MESS["SENDER_LETTER_LIST_STATE_RESUME"] = "Devam et";
+$MESS["SENDER_LETTER_LIST_STATE_RESUME_TITLE"] = "Reklama Devam Et";
+$MESS["SENDER_LETTER_LIST_STATE_STOP"] = "İptal";
+$MESS["SENDER_LETTER_LIST_STATE_STOP_TITLE"] = "Reklamı durdur ve kampanyayı sonlandır";
+$MESS["SENDER_LETTER_LIST_STATE_WILL_SEND"] = "Başlayacak";
+?>

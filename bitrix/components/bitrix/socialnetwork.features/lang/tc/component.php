@@ -1,0 +1,24 @@
+<?php
+$MESS["SONET_C3_GROUP_SETTINGS"] = "群組設定";
+$MESS["SONET_C3_GROUP_SETTINGS_PROJECT"] = "專案設定";
+$MESS["SONET_C3_NO_GROUP"] = "未找到群組。";
+$MESS["SONET_C3_NO_GROUP_ID"] = "未指定群組 ID。";
+$MESS["SONET_C3_NO_USER_ID"] = "未指定使用者 ID。";
+$MESS["SONET_C3_PERMS"] = "您沒有執行本項作業的權限。";
+$MESS["SONET_C3_PVG_ALL"] = "所有訪客";
+$MESS["SONET_C3_PVG_AUTHORIZED"] = "授權使用者";
+$MESS["SONET_C3_PVG_MOD"] = "群組擁有者和審核者";
+$MESS["SONET_C3_PVG_OWNER"] = "僅限群組擁有者";
+$MESS["SONET_C3_PVG_USER"] = "所有群組成員";
+$MESS["SONET_C3_PVU_ALL"] = "所有訪客";
+$MESS["SONET_C3_PVU_AUTHORIZED"] = "授權使用者";
+$MESS["SONET_C3_PVU_FR"] = "僅限朋友";
+$MESS["SONET_C3_PVU_FR2"] = "僅限朋友及他們的朋友";
+$MESS["SONET_C3_PVU_NONE"] = "只有我";
+$MESS["SONET_C3_USER_SETTINGS"] = "使用者設定";
+$MESS["SONET_CALENDAR_ACCESS_NOTE"] = "在活動行事曆頁面中，可以直接設定行事曆的存取權限：設定 --> 存取權限。";
+$MESS["SONET_MODULE_NOT_INSTALL"] = "未安裝社交網路模組。";
+$MESS["SONET_P_USER_NO_USER"] = "未找到使用者。";
+$MESS["SONET_TASKS_SCRUM_ACCESS_NOTE"] = "任務存取權限會自動指派給 Scrum 團隊。團隊成員可以查看和管理他們的任務。";
+$MESS["SONET_WEBDAV_RIGHS_NOTE"] = "在工作群組的文件庫中，可以設定檔案的存取權限";
+$MESS["SONET_WEBDAV_RIGHS_NOTE2"] = "若要編輯此工作群組的 Drive 硬碟存取權限，請前往 Drive 面板工作群組選單，並按一下齒輪圖標。";

@@ -1,0 +1,7 @@
+<?
+$MESS["SOD_HEADER_TITLE"] = "注文のヘッダーを表示する";
+$MESS["SOD_SHOW_HEADER"] = "ヘッダーを表示";
+$MESS["SOD_TEMPLATE_MODE"] = "表示モード";
+$MESS["SOD_TEMPLATE_MODE_DARK_VALUE"] = "暗い";
+$MESS["SOD_TEMPLATE_MODE_LIGHT_VALUE"] = "明るい";
+?>

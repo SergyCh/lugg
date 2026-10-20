@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_CONTACT_IMPORT_BLACKLIST_TITLE"] = "导入黑名单";
+$MESS["SENDER_CONTACT_IMPORT_TITLE"] = "导入电子邮件和电话号码";
+?>

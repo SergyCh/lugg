@@ -1,0 +1,35 @@
+<?
+$MESS["VI_CONFIG_NOTICE_2"] = "Select the default outgoing call number here:#LINK#";
+$MESS["VI_CONFIG_PAGE_CONFIGS"] = "テレフォニーの設定";
+$MESS["VI_NUMBERS_APPLY"] = "適用";
+$MESS["VI_NUMBERS_CANCEL"] = "キャンセル";
+$MESS["VI_NUMBERS_CONFIG"] = "設定";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE"] = "着信用のデフォルト電話番号";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE_TITLE"] = "Bitrix24を使用して電話をすると、相手にこの番号が表示されます";
+$MESS["VI_NUMBERS_COUNT_TOTAL"] = "総レコード数";
+$MESS["VI_NUMBERS_CREATE_TITLE"] = "設定を変更する";
+$MESS["VI_NUMBERS_DEFAULT"] = "デフォルトの番号";
+$MESS["VI_NUMBERS_EDIT"] = "編集";
+$MESS["VI_NUMBERS_ERROR"] = "エラー";
+$MESS["VI_NUMBERS_ERR_AJAX"] = "エラー  もう一度お試しください";
+$MESS["VI_NUMBERS_ERR_CODE"] = "この内線番号は既に使用されています 別の内線番号を入力してください";
+$MESS["VI_NUMBERS_GRID_ACTION"] = "アクション";
+$MESS["VI_NUMBERS_GRID_CODE"] = "内線番号";
+$MESS["VI_NUMBERS_GRID_NAME"] = "ユーザー";
+$MESS["VI_NUMBERS_GRID_PHONE"] = "発信通話の番号";
+$MESS["VI_NUMBERS_GRID_PHONE_DEVICE"] = "SIP電話";
+$MESS["VI_NUMBERS_PHONE_CONNECT"] = "SIP電話を接続する";
+$MESS["VI_NUMBERS_PHONE_CONNECT_INFO"] = "電話機の設定にこれらのデータを使用する";
+$MESS["VI_NUMBERS_PHONE_CONNECT_LOGIN"] = "ユーザー名";
+$MESS["VI_NUMBERS_PHONE_CONNECT_OFF"] = "オフ";
+$MESS["VI_NUMBERS_PHONE_CONNECT_ON"] = "オン";
+$MESS["VI_NUMBERS_PHONE_CONNECT_PASSWORD"] = "パスワード";
+$MESS["VI_NUMBERS_PHONE_CONNECT_SERVER"] = "サーバ";
+$MESS["VI_NUMBERS_PHONE_DEVICE_DISABLE"] = "接続されていません";
+$MESS["VI_NUMBERS_PHONE_DEVICE_ENABLE"] = "接続済み";
+$MESS["VI_NUMBERS_SAVE"] = "保存";
+$MESS["VI_NUMBERS_SEARCH"] = "社員の検索";
+$MESS["VI_NUMBERS_SEARCH_BTN"] = "検索";
+$MESS["VI_NUMBERS_SEARCH_CANCEL"] = "キャンセル";
+$MESS["VI_NUMBERS_TITLE"] = "電話番号を設定する";
+?>

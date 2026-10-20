@@ -1,0 +1,5 @@
+<?
+$MESS["ISL_ID"] = "ID";
+$MESS["SOCNET_SUPE_TPL_CANCEL"] = "Batal";
+$MESS["SOCNET_SUPE_TPL_SUBMIT"] = "Simpan";
+?>

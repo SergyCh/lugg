@@ -1,0 +1,17 @@
+<?php
+$MESS["SPP_CHECK_PRINT_TITLE"] = "即將建立 #DATE_CREATE# 日期的收據 ##ID#";
+$MESS["SPP_CHECK_TITLE"] = "檢視 #DATE_CREATE# 日期的收據 ##CHECK_ID#";
+$MESS["SPP_EMPTY_TEMPLATE_FOOTER"] = "請選擇其他付款系統進行線上支付";
+$MESS["SPP_EMPTY_TEMPLATE_PAY_SYSTEM_NAME_FIELD"] = "付款方式：";
+$MESS["SPP_EMPTY_TEMPLATE_SUM_WITH_CURRENCY_FIELD"] = "訂單總計：";
+$MESS["SPP_EMPTY_TEMPLATE_TITLE"] = "感謝您的下單！";
+$MESS["SPP_INFO_BUTTON"] = "資訊";
+$MESS["SPP_INITIATE_PAY_ERROR_TEXT"] = "很抱歉，我們碰到了錯誤。請選擇其他付款方式，或是聯繫銷售代表。";
+$MESS["SPP_INITIATE_PAY_ERROR_TEXT_FOOTER"] = "請選取其他付款方式，或是聯繫銷售代表。";
+$MESS["SPP_INITIATE_PAY_ERROR_TEXT_HEADER"] = "很遺憾，我們遇到了一個錯誤。";
+$MESS["SPP_PAID"] = "已支付";
+$MESS["SPP_PAID_TITLE"] = "付款 ##ACCOUNT_NUMBER# 在 #DATE_INSERT#";
+$MESS["SPP_PAY_BUTTON"] = "支付";
+$MESS["SPP_PAY_RELOAD_BUTTON_NEW"] = "選取另一種方式";
+$MESS["SPP_SELECT_PAYMENT_TITLE_NEW_NEW"] = "選擇付款方式";
+$MESS["SPP_SUM"] = "金額：#SUM#";

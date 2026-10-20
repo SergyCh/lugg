@@ -1,0 +1,7 @@
+<?
+$MESS["TASKS_EMPLOYEEPLAN_BY_DEPARTMENT"] = "Departmana göre";
+$MESS["TASKS_EMPLOYEEPLAN_BY_PERIOD"] = "Şunun için:";
+$MESS["TASKS_EMPLOYEEPLAN_OF_EMPLOYEE"] = "Çalışan";
+$MESS["TASKS_EMPLOYEEPLAN_SHOW_MORE"] = "Daha fazla göster";
+$MESS["TASKS_EMPLOYEEPLAN_TEMPLATE_TITLE"] = "Görevlerdeki katılım";
+?>

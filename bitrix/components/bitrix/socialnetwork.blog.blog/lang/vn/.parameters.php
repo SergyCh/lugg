@@ -1,0 +1,35 @@
+<?
+$MESS["BB_BLOG_VAR"] = "Biến nhận dạng Blog";
+$MESS["BB_CACHE_TIME_LONG"] = "Page caching duration";
+$MESS["BB_CATEGORY_ID"] = "Lọc theo nhiệm vụ";
+$MESS["BB_DAY"] = "Lọc theo ngày";
+$MESS["BB_FILTER_NAME_IN"] = "Tên các các chuỗi với giá trị đã được lọc để đăng tải";
+$MESS["BB_MESSAGE_COUNT"] = "Số tin nhắn trên một trang";
+$MESS["BB_MONTH"] = "Lọc theo tháng";
+$MESS["BB_NAV_TEMPLATE"] = "Tên biểu mẫu Paging";
+$MESS["BB_PAGE_VAR"] = "Biến trang";
+$MESS["BB_PATH_TO_BLOG"] = "Mẫu đường dẫn vào blog";
+$MESS["BB_PATH_TO_BLOG_CATEGORY"] = "Mẫu đường dẫn vào nhóm với bộ lọc nhiệm vụ";
+$MESS["BB_PATH_TO_GROUP"] = "mẫu đường dẫn vào blog của nhóm";
+$MESS["BB_PATH_TO_POST"] = "Mẫu tin nhắn cho trang blog";
+$MESS["BB_PATH_TO_POST_EDIT"] = "Mẫu cho việc sửa đổi trang tin nhắn của blog";
+$MESS["BB_PATH_TO_SMILE"] = "Đường dẫn vào thư mục có các biểu tượng mặc cười, liên quan đến gốc của trang";
+$MESS["BB_PATH_TO_USER"] = "Mẫu đường dẫn vào blog của người dùng";
+$MESS["BB_POST_VAR"] = "Biến nhận dạng tin nhắn Blog";
+$MESS["BB_SET_NAV_CHAIN"] = "Thêm thư mục vào chuỗi lướt web";
+$MESS["BB_USER_VAR"] = "Biến nhận dạng người dùng Blog";
+$MESS["BB_YEAR"] = "Lọc theo năm";
+$MESS["BC_DATE_TIME_FORMAT"] = "Định dạng ngày và giờ";
+$MESS["BPC_IMAGE_MAX_HEIGHT"] = "Chiều cao tối đa của hình";
+$MESS["BPC_IMAGE_MAX_WIDTH"] = "Chiều rộng tối đa của hình";
+$MESS["B_VARIABLE_ALIASES"] = "Biến chung";
+$MESS["POST_PROPERTY_LIST"] = "Hiển thị các đặc tính bài bổ sung trong Blog";
+$MESS["RATING_TYPE"] = "Thiết kế của các nút đánh giá";
+$MESS["RATING_TYPE_CONFIG"] = "mặc định";
+$MESS["RATING_TYPE_LIKE_GRAPHIC"] = "Thích (hình)";
+$MESS["RATING_TYPE_LIKE_TEXT"] = "Thích (chữ)";
+$MESS["RATING_TYPE_STANDART_GRAPHIC"] = "Thích/Không thích (hình)";
+$MESS["RATING_TYPE_STANDART_TEXT"] = "Thích/Không thích (chữ)";
+$MESS["SHOW_RATING"] = "Kích hoạt đánh giá";
+$MESS["SHOW_RATING_CONFIG"] = "mặc định";
+?>

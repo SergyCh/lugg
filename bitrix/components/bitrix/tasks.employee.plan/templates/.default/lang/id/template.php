@@ -1,0 +1,7 @@
+<?
+$MESS["TASKS_EMPLOYEEPLAN_BY_DEPARTMENT"] = "Menurut departemen";
+$MESS["TASKS_EMPLOYEEPLAN_BY_PERIOD"] = "Untuk";
+$MESS["TASKS_EMPLOYEEPLAN_OF_EMPLOYEE"] = "Karyawan";
+$MESS["TASKS_EMPLOYEEPLAN_SHOW_MORE"] = "Tunjukkan selengkapnya";
+$MESS["TASKS_EMPLOYEEPLAN_TEMPLATE_TITLE"] = "Keterlibatan dalam tugas";
+?>

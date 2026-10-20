@@ -1,0 +1,6 @@
+<?
+$MESS["CP_CATALOG_SERVICES_MAIN_SECTION"] = "オンラインショップ";
+$MESS["CP_CATALOG_SERVICES_PARENT_SECTION"] = "商品情報";
+$MESS["SALE_NOTICE_DESCRIPTION"] = "製品通知を購読するためのフォーム";
+$MESS["SALE_NOTICE_NAME"] = "製品の定期販売";
+?>

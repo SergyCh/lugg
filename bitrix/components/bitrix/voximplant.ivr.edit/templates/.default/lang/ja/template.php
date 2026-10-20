@@ -1,0 +1,46 @@
+<?
+$MESS["VOX_IVR_EDIT_CANCEL"] = "キャンセル";
+$MESS["VOX_IVR_EDIT_CHANGE"] = "変更する";
+$MESS["VOX_IVR_EDIT_ENCLOSED_MENU"] = "ボタンのネストされたメニュー#DIGIT#";
+$MESS["VOX_IVR_EDIT_FOLD"] = "折り畳む";
+$MESS["VOX_IVR_EDIT_MENU_ACTIONS"] = "アクションボタン";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_DIRECTCODE"] = "従業員の内線番号を入力";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_EXIT"] = "IVRを終了";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_ITEM"] = "ネストされたメニュー";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_MESSAGE"] = "ボイスメールメッセージを再生する";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_NEW_ITEM"] = "新しいメニュー";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_PHONE"] = "外部番号へ転送";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_QUEUE"] = "キューグループに転送";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_REPEAT"] = "現在メニューの記録を続行";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_RETURN"] = "前のレベルに戻る";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_USER"] = "従業員に転送する";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_VOICEMAIL"] = "ボイスメールメッセージを残す";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SETTINGS"] = "言語、音声、発音を変更する";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SPEED"] = "速度";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOICE"] = "言語と声";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOLUME"] = "音量";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_FILE"] = "この音声録音は、発信者が電話であなたに連絡するたびに聞こえます";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_TEXT"] = "このテキストは、発信者があなたに連絡する都度再生されます。";
+$MESS["VOX_IVR_EDIT_MENU_LISTEN_TO_RESULT"] = "試合結果";
+$MESS["VOX_IVR_EDIT_MENU_LOAD_FILE"] = "オーディオファイルをアップロードする";
+$MESS["VOX_IVR_EDIT_MENU_SETUP"] = "メニュー設定";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE"] = "IVRメニューソース";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_FILE"] = "オーディオファイル";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_MESSAGE"] = "テキスト";
+$MESS["VOX_IVR_EDIT_MENU_TEXT_TO_PRONOUNCE"] = "話すテキスト";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT"] = "ボタンを押してからタイムアウトまでの時間（秒）";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT_ACTION"] = "ボタンが押されていない時にアクションを実行";
+$MESS["VOX_IVR_EDIT_MENU_TITLE"] = "名前を入力してください";
+$MESS["VOX_IVR_EDIT_RETURN"] = "戻る";
+$MESS["VOX_IVR_EDIT_SAVE"] = "保存";
+$MESS["VOX_IVR_EDIT_SELECT"] = "選択する";
+$MESS["VOX_IVR_EDIT_UNFOLD"] = "更に表示";
+$MESS["VOX_IVR_EDIT_VOICEMAIL_RECEIVER"] = "メッセージ受信者";
+$MESS["VOX_IVR_EXIT_HINT"] = "音声メニューを終了します。 更なる呼処理は共通回線で行われます。";
+$MESS["VOX_IVR_GROUP_SETTINGS"] = "グループ設定";
+$MESS["VOX_IVR_HIDE_GROUP_CREATE"] = "新しいグループを作成する";
+$MESS["VOX_IVR_HIDE_GROUP_SETTINGS"] = "グループ設定を非表示";
+$MESS["VOX_IVR_LIMIT_REACHED_TEXT"] = "<p>現在のプランでは、2レベルの音声メニューしか使用できません。</p>
+<p>無制限のネストレベルを持つメニューを使用するには、選択した商用プランにアップグレードしてください。</p>";
+$MESS["VOX_IVR_LIMIT_REACHED_TITLE"] = "拡張音声メニュー";
+?>

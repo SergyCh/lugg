@@ -1,0 +1,35 @@
+<?
+$MESS["VI_CONFIG_NOTICE_2"] = "เลือกหมายเลขโทรออกเริ่มต้นได้ที่นี่: #LINK#";
+$MESS["VI_CONFIG_PAGE_CONFIGS"] = "การตั้งค่าระบบโทรศัพท์";
+$MESS["VI_NUMBERS_APPLY"] = "นำไปใช้";
+$MESS["VI_NUMBERS_CANCEL"] = "ยกเลิก";
+$MESS["VI_NUMBERS_CONFIG"] = "กำหนดค่า";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE"] = "หมายเลขเริ่มต้นสำหรับการโทรออก";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE_TITLE"] = "ผู้ที่คุณโทรหาจะเห็นหมายเลขนี้ เวลาที่คุณโทรจาก Bitrix24";
+$MESS["VI_NUMBERS_COUNT_TOTAL"] = "เรคคอร์ดทั้งหมด";
+$MESS["VI_NUMBERS_CREATE_TITLE"] = "เปลี่ยนการตั้งค่า";
+$MESS["VI_NUMBERS_DEFAULT"] = "หมายเลขเริ่มต้น";
+$MESS["VI_NUMBERS_EDIT"] = "แก้ไข";
+$MESS["VI_NUMBERS_ERROR"] = "ข้อผิดพลาด";
+$MESS["VI_NUMBERS_ERR_AJAX"] = "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง ";
+$MESS["VI_NUMBERS_ERR_CODE"] = "หมายเลขต่อหมายเลขนี้ใช้ไปแล้ว กรุณาใส่หมายเลขอื่น ";
+$MESS["VI_NUMBERS_GRID_ACTION"] = "การกระทำ";
+$MESS["VI_NUMBERS_GRID_CODE"] = "หมายเลขต่อ";
+$MESS["VI_NUMBERS_GRID_NAME"] = "ผู้ใช้งาน";
+$MESS["VI_NUMBERS_GRID_PHONE"] = "จำนวนสายโทรออก";
+$MESS["VI_NUMBERS_GRID_PHONE_DEVICE"] = "โทรศัพท์ SIP";
+$MESS["VI_NUMBERS_PHONE_CONNECT"] = "เชื่อมต่อโทรศัพท์ SIP";
+$MESS["VI_NUMBERS_PHONE_CONNECT_INFO"] = "ใช้ข้อมูลเหล่านี้สำหรับการกำหนดค่าโทรศัพท์";
+$MESS["VI_NUMBERS_PHONE_CONNECT_LOGIN"] = "เข้าสู่ระบบ";
+$MESS["VI_NUMBERS_PHONE_CONNECT_OFF"] = "ปิด";
+$MESS["VI_NUMBERS_PHONE_CONNECT_ON"] = "เปิด";
+$MESS["VI_NUMBERS_PHONE_CONNECT_PASSWORD"] = "รหัสผ่าน";
+$MESS["VI_NUMBERS_PHONE_CONNECT_SERVER"] = "เซิร์ฟเวอร์";
+$MESS["VI_NUMBERS_PHONE_DEVICE_DISABLE"] = "ไม่ได้เชื่อมต่อ";
+$MESS["VI_NUMBERS_PHONE_DEVICE_ENABLE"] = "เชื่อมต่อแล้ว";
+$MESS["VI_NUMBERS_SAVE"] = "บันทึก";
+$MESS["VI_NUMBERS_SEARCH"] = "ค้นหาพนักงาน";
+$MESS["VI_NUMBERS_SEARCH_BTN"] = "ค้นหา";
+$MESS["VI_NUMBERS_SEARCH_CANCEL"] = "ยกเลิก";
+$MESS["VI_NUMBERS_TITLE"] = "กำหนดค่าหมายเลขโทรศัพท์";
+?>

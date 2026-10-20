@@ -1,0 +1,10 @@
+<?
+$MESS["TASKS_CSL_T_COL_DATE"] = "Ngày";
+$MESS["TASKS_CSL_T_COL_ERRORS"] = "Lỗi";
+$MESS["TASKS_CSL_T_COL_MESSAGE"] = "Tin nhắn";
+$MESS["TASKS_CSL_T_COL_TYPE"] = "Loại";
+$MESS["TASKS_CSL_T_MESSAGE_TYPE_1"] = "Thông báo";
+$MESS["TASKS_CSL_T_MESSAGE_TYPE_2"] = "Cảnh báo";
+$MESS["TASKS_CSL_T_MESSAGE_TYPE_3"] = "Lỗi";
+$MESS["TASKS_CSL_T_NO_ERROR"] = "Không";
+?>

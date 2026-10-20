@@ -1,0 +1,9 @@
+<?
+$MESS["VOX_QUEUE_CLOSE"] = "关闭";
+$MESS["VOX_QUEUE_DELETE_ERROR"] = "删除组时出错。";
+$MESS["VOX_QUEUE_IS_USED"] = "这组正用于：";
+$MESS["VOX_QUEUE_IVR"] = "IVR";
+$MESS["VOX_QUEUE_LIST_ADD"] = "添加组";
+$MESS["VOX_QUEUE_LIST_SELECTED"] = "总队列";
+$MESS["VOX_QUEUE_NUMBER"] = "号码";
+?>

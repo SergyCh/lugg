@@ -1,0 +1,27 @@
+<?php
+$MESS["ADD_TO_BASKET_OK"] = "Alışveriş sepetinize eklendi";
+$MESS["CT_SPGB_CATALOG_BASKET_UNKNOWN_ERROR"] = "Bir ürün alışveriş sepetine eklenirken bilinmeyen bir hata oluştu";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_BASKET_REDIRECT"] = "Alışveriş sepetini görüntüleyin";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_CLOSE"] = "Kapat";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_CLOSE_POPUP"] = "Alışverişe devam edin";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_COMPARE_REDIRECT"] = "Ürünleri karşılaştırın";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_LAZY_LOAD_WAITER"] = "Yükleniyor";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_SEND_PROPS"] = "Seçin";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_OK"] = "Ürün, karşılaştırma tablosuna eklendi";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_TITLE"] = "Ürün karşılaştırma";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_UNKNOWN_ERROR"] = "Ürün, karşılaştırma tablosuna eklenirken hata oluştu";
+$MESS["CT_SPGB_CATALOG_PRICE_TOTAL_PREFIX"] = "toplam";
+$MESS["CT_SPGB_CATALOG_RELATIVE_QUANTITY_FEW"] = "sadece birkaç tane kaldı";
+$MESS["CT_SPGB_CATALOG_RELATIVE_QUANTITY_MANY"] = "stokta";
+$MESS["CT_SPGB_CATALOG_SHOW_MAX_QUANTITY"] = "Stok";
+$MESS["CT_SPGB_CATALOG_TITLE_BASKET_PROPS"] = "Alışveriş sepetine iletilecek öğe özellikleri";
+$MESS["CT_SPGB_CATALOG_TITLE_ERROR"] = "Hata";
+$MESS["CT_SPGB_TPL_ELEMENT_DELETE_CONFIRM"] = "Bu işlem bu kayıtla ilgili tüm bilgileri silecek! Devam edilsin mi?";
+$MESS["CT_SPGB_TPL_MESS_BTN_ADD_TO_BASKET"] = "Sepete ekleyin";
+$MESS["CT_SPGB_TPL_MESS_BTN_BUY"] = "Satın Alın";
+$MESS["CT_SPGB_TPL_MESS_BTN_CHOOSE"] = "Seçin";
+$MESS["CT_SPGB_TPL_MESS_BTN_COMPARE"] = "Karşılaştırın";
+$MESS["CT_SPGB_TPL_MESS_BTN_DETAIL"] = "Detaylar";
+$MESS["CT_SPGB_TPL_MESS_BTN_SUBSCRIBE"] = "Üye Ol";
+$MESS["CT_SPGB_TPL_MESS_PRODUCT_NOT_AVAILABLE"] = "Stok dışı";
+$MESS["CT_SPGB_TPL_TEXT_LABEL_GIFT_DEFAULT"] = "Hediye";

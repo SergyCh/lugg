@@ -1,0 +1,25 @@
+<?
+$MESS["TASKS_COLUMN_ALL"] = "कुल";
+$MESS["TASKS_COLUMN_COMPLETE"] = "पूर्ण";
+$MESS["TASKS_COLUMN_EFFECTIVE"] = "परफॉर्मेंस";
+$MESS["TASKS_COLUMN_IN_WORK"] = "चालू टास्क";
+$MESS["TASKS_COLUMN_PROJECT"] = "मेरी भागीदारी वाले प्रोजेक्ट";
+$MESS["TASKS_COLUMN_PROJECT_DATE_FINISH"] = "समाप्ति तिथि";
+$MESS["TASKS_COLUMN_PROJECT_DATE_START"] = "प्रारंभ तिथि";
+$MESS["TASKS_FILTER_COLUMN_ACTIVE"] = "सक्रिय स्टेटस";
+$MESS["TASKS_FILTER_COLUMN_ACTIVE_N"] = "संग्रहीत प्रोजेक्ट";
+$MESS["TASKS_FILTER_COLUMN_ACTIVE_Y"] = "सक्रिय प्रोजेक्ट";
+$MESS["TASKS_FILTER_COLUMN_CLOSED"] = "संग्रहीत किया गया";
+$MESS["TASKS_FILTER_COLUMN_CLOSED_N"] = "नहीं";
+$MESS["TASKS_FILTER_COLUMN_CLOSED_Y"] = "हाँ";
+$MESS["TASKS_FILTER_COLUMN_EFFECTIVE"] = "परफॉर्मेंस (%)";
+$MESS["TASKS_FILTER_COLUMN_ID"] = "आईडी";
+$MESS["TASKS_FILTER_COLUMN_MEMBERS"] = "सुपरवाइजर";
+$MESS["TASKS_FILTER_COLUMN_NAME"] = "नाम";
+$MESS["TASKS_FILTER_COLUMN_PROJECT_DATE"] = "प्रोजेक्ट तिथियाँ";
+$MESS["TASKS_FILTER_COLUMN_TAG"] = "टैग";
+$MESS["TASKS_FILTER_COLUMN_TYPE"] = "प्रोजेक्ट का प्रकार";
+$MESS["TASKS_PRESET_ACTIVE_PROJECT"] = "प्रगति में";
+$MESS["TASKS_PRESET_EXPIRED_PROJECT"] = "ओवरड्यू";
+$MESS["TASKS_PRESET_INACTIVE_PROJECT"] = "संग्रहीत किया गया";
+?>

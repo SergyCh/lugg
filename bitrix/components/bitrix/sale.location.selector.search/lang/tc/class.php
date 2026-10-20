@@ -1,0 +1,7 @@
+<?
+$MESS["SALE_SLS_BAD_QUERY"] = "搜尋查詢無效";
+$MESS["SALE_SLS_LOCATION"] = "地點";
+$MESS["SALE_SLS_SALE_MODULE_NOT_INSTALL"] = "未安裝 e-Store 模組。";
+$MESS["SALE_SLS_SELECTED_NODE_NOT_FOUND"] = "未找到指定地點";
+$MESS["SALE_SLS_SELECTED_NODE_UNCHOOSABLE"] = "指定的地點不屬於所選取的網站";
+?>

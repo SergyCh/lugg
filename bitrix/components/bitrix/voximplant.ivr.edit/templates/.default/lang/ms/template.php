@@ -1,0 +1,46 @@
+<?
+$MESS["VOX_IVR_EDIT_CANCEL"] = "Batal";
+$MESS["VOX_IVR_EDIT_CHANGE"] = "Ubah";
+$MESS["VOX_IVR_EDIT_ENCLOSED_MENU"] = "Menu bersarang untuk butang #DIGIT#";
+$MESS["VOX_IVR_EDIT_FOLD"] = "Runtuh";
+$MESS["VOX_IVR_EDIT_MENU_ACTIONS"] = "Butang tindakan";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_DIRECTCODE"] = "Masukkan nombor sambungan pekerja";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_EXIT"] = "Keluar IVR";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_ITEM"] = "Menu bersarang";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_MESSAGE"] = "Mainkan mesej mel suara";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_NEW_ITEM"] = "Menu baru";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_PHONE"] = "Hantar ke nombor luaran";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_QUEUE"] = "Hantar ke kumpulan giliran";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_REPEAT"] = "Ulangi rakaman menu semasa";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_RETURN"] = "Kembali ke peringkat sebelumnya";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_USER"] = "Hantar kepada pekerja";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_VOICEMAIL"] = "Tinggalkan mesej mel suara";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SETTINGS"] = "tukar bahasa, suara dan sebutan";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SPEED"] = "Kelajuan";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOICE"] = "Bahasa dan suara";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOLUME"] = "Kelantangan";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_FILE"] = "Rakaman audio ini akan didengar oleh pemanggil setiap kali mereka menghubungi anda melalui telefon.";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_TEXT"] = "Teks ini akan disebut kepada pemanggil bila-bila saja mereka menghubungi anda melalui telefon.";
+$MESS["VOX_IVR_EDIT_MENU_LISTEN_TO_RESULT"] = "main hasil";
+$MESS["VOX_IVR_EDIT_MENU_LOAD_FILE"] = "muat naik fail audio";
+$MESS["VOX_IVR_EDIT_MENU_SETUP"] = "Tetapkan menu";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE"] = "Sumber menu IVR";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_FILE"] = "Fail audio";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_MESSAGE"] = "Teks";
+$MESS["VOX_IVR_EDIT_MENU_TEXT_TO_PRONOUNCE"] = "Teks untuk bercakap";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT"] = "Masa rehat tekan butang (saat)";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT_ACTION"] = "Lakukan tindakan jika tiada butang ditekan";
+$MESS["VOX_IVR_EDIT_MENU_TITLE"] = "Nama";
+$MESS["VOX_IVR_EDIT_RETURN"] = "Kembali ke senarai";
+$MESS["VOX_IVR_EDIT_SAVE"] = "Simpan";
+$MESS["VOX_IVR_EDIT_SELECT"] = "Pilih";
+$MESS["VOX_IVR_EDIT_UNFOLD"] = "Memperluas";
+$MESS["VOX_IVR_EDIT_VOICEMAIL_RECEIVER"] = "Penerima mesej";
+$MESS["VOX_IVR_EXIT_HINT"] = "Keluar menu suara. Pemprosesan panggilan lanjut dilakukan menggunakan keutamaan nombor biasa.";
+$MESS["VOX_IVR_GROUP_SETTINGS"] = "Tetapan kumpulan giliran";
+$MESS["VOX_IVR_HIDE_GROUP_CREATE"] = "Cipta kumpulan giliran baru";
+$MESS["VOX_IVR_HIDE_GROUP_SETTINGS"] = "Sembunyikan tetapan kumpulan giliran";
+$MESS["VOX_IVR_LIMIT_REACHED_TEXT"] = "<p>Anda hanya boleh menggunakan dua tahap menu suara pada pelan semasa anda.</p> 
+<p>Untuk menggunakan menu dengan tahap bersarang tanpa had, sila tingkatkan kepada pelan komersial terpilih.</p>";
+$MESS["VOX_IVR_LIMIT_REACHED_TITLE"] = "Menu suara lanjut";
+?>

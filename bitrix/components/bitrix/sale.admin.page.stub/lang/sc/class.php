@@ -1,0 +1,26 @@
+<?php
+$MESS["SAPS_CAT_CONTRACTOR_LIST"] = "现在，供应商页面已在 Bitrix24 中可用";
+$MESS["SAPS_CAT_EXTRA"] = "现在，附加费类型页面已在 Bitrix24 中可用";
+$MESS["SAPS_CAT_GROUP_ADMIN"] = "我们已将价格类型页面移至 Bitrix24";
+$MESS["SAPS_CAT_MEASURE_LIST"] = "我们已将度量单位页面移至 Bitrix24";
+$MESS["SAPS_CAT_ROUND_LIST"] = "现在，价格舍入规则页面已在 Bitrix24 中可用";
+$MESS["SAPS_CAT_STORE_DOCUMENT_LIST"] = "现在，文档页面已在 Bitrix24 中可用";
+$MESS["SAPS_CAT_STORE_LIST"] = "我们已将仓库页面移至 Bitrix24";
+$MESS["SAPS_CAT_SUBSCRIPTION_LIST"] = "现在，订阅页面已在 Bitrix24 中可用";
+$MESS["SAPS_CAT_VAT_ADMIN"] = "我们已将税率页面移至 Bitrix24";
+$MESS["SAPS_SALE_ACCOUNT_ADMIN"] = "我们已将内部客户帐户页面移至 Bitrix24";
+$MESS["SAPS_SALE_BASKET"] = "我们已将放弃的购物车页面移至 Bitrix24";
+$MESS["SAPS_SALE_BUYERS"] = "我们已将客户页面移至 Bitrix24";
+$MESS["SAPS_SALE_DELIVERY_SERVICE_LIST"] = "现在，送货服务页面已在 Bitrix24 中可用";
+$MESS["SAPS_SALE_DISCOUNT"] = "我们已将购物车规则页面移至 Bitrix24";
+$MESS["SAPS_SALE_DISCOUNT_COUPONS"] = "现在，优惠券页面已在 Bitrix24 中可用";
+$MESS["SAPS_SALE_LOCATION_GROUP_LIST"] = "我们已将位置组页面移至 Bitrix24";
+$MESS["SAPS_SALE_LOCATION_NODE_LIST"] = "我们已将位置页面移至 Bitrix24";
+$MESS["SAPS_SALE_LOCATION_TYPE_LIST"] = "我们已将位置类型页面移至 Bitrix24";
+$MESS["SAPS_SALE_ORDER"] = "现在，所有订单都在 Bitrix24 中处理";
+$MESS["SAPS_SALE_PAY_SYSTEM"] = "现在，付款系统在 Bitrix24 中配置";
+$MESS["SAPS_SALE_PERSON_TYPE"] = "我们已将付款人类型页面移至 Bitrix24";
+$MESS["SAPS_SALE_TAX"] = "我们已将税务页面移至 Bitrix24";
+$MESS["SAPS_SALE_TAX_EXEMPT"] = "我们已将免税页面移至 Bitrix24";
+$MESS["SAPS_SALE_TAX_RATE"] = "现在，税率页面已在 Bitrix24 中可用";
+$MESS["SAPS_SALE_TRANSACT_ADMIN"] = "现在，交易页面已在 Bitrix24 中可用";

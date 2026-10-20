@@ -1,0 +1,24 @@
+<?php
+$MESS["SONET_C3_GROUP_SETTINGS"] = "Cài đặt nhóm";
+$MESS["SONET_C3_GROUP_SETTINGS_PROJECT"] = "Cài đặt dự án";
+$MESS["SONET_C3_NO_GROUP"] = "Nhóm không tìm thấy";
+$MESS["SONET_C3_NO_GROUP_ID"] = "ID của nhóm không cụ thể";
+$MESS["SONET_C3_NO_USER_ID"] = "ID của người dùng không cụ thể";
+$MESS["SONET_C3_PERMS"] = "Bạn không có quyền thực hiện thao tác này";
+$MESS["SONET_C3_PVG_ALL"] = "Tất cả những khách";
+$MESS["SONET_C3_PVG_AUTHORIZED"] = "Cho phép người dùng";
+$MESS["SONET_C3_PVG_MOD"] = "Những người quản lý và chỉnh sửa cho nhóm";
+$MESS["SONET_C3_PVG_OWNER"] = "Chỉ dành cho người quản lý nhóm";
+$MESS["SONET_C3_PVG_USER"] = "Những thành viên trong nhóm";
+$MESS["SONET_C3_PVU_ALL"] = "Tất cả khách viếng thăm";
+$MESS["SONET_C3_PVU_AUTHORIZED"] = "Cho phép người dùng";
+$MESS["SONET_C3_PVU_FR"] = "Chỉ những người bạn";
+$MESS["SONET_C3_PVU_FR2"] = "Chỉ những người bạn và bạn của họ";
+$MESS["SONET_C3_PVU_NONE"] = "Chỉ một mình tôi";
+$MESS["SONET_C3_USER_SETTINGS"] = "Cài đặt cho người dùng";
+$MESS["SONET_CALENDAR_ACCESS_NOTE"] = "Được phép đăng nhập vào lịch đã được chỉnh sửa trực tiếp trong trang sự kiện: Settings --> Access permissions.";
+$MESS["SONET_MODULE_NOT_INSTALL"] = "Mô-đun Social Network không được cài đặt";
+$MESS["SONET_P_USER_NO_USER"] = "Người dùng không tìm thấy";
+$MESS["SONET_TASKS_SCRUM_ACCESS_NOTE"] = "Quyền truy cập tác vụ được phân công tự động cho các nhóm scrum. Các thành viên nhóm có thể thấy và quản lý tác vụ của họ.";
+$MESS["SONET_WEBDAV_RIGHS_NOTE"] = "Được phép đăng nhập cho những thư mục được tạo trong thư viện tài liệu của nhóm";
+$MESS["SONET_WEBDAV_RIGHS_NOTE2"] = "Để chỉnh sửa quyền truy cập Drive cho nhóm làm việc này, hãy vào menu nhóm làm việc bảng Drive và nhấn vào biểu tượng bánh răng.";

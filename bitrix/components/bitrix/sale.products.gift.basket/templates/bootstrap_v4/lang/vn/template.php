@@ -1,0 +1,27 @@
+<?php
+$MESS["ADD_TO_BASKET_OK"] = "Đã thêm vào giỏ hàng của bạn";
+$MESS["CT_SPGB_CATALOG_BASKET_UNKNOWN_ERROR"] = "Lỗi không xác định khi thêm một mục vào giỏ hàng";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_BASKET_REDIRECT"] = "Xem giỏ hàng";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_CLOSE"] = "Đóng";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_CLOSE_POPUP"] = "Tiếp tục mua sắm";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_COMPARE_REDIRECT"] = "So sánh sản phẩm";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_LAZY_LOAD_WAITER"] = "Đang tải";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_SEND_PROPS"] = "Chọn";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_OK"] = "Sản phẩm đã được thêm vào bảng so sánh";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_TITLE"] = "So sánh sản phẩm";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_UNKNOWN_ERROR"] = "Lỗi thêm sản phẩm vào bảng so sánh";
+$MESS["CT_SPGB_CATALOG_PRICE_TOTAL_PREFIX"] = "tổng";
+$MESS["CT_SPGB_CATALOG_RELATIVE_QUANTITY_FEW"] = "chỉ còn một vài sản phẩm";
+$MESS["CT_SPGB_CATALOG_RELATIVE_QUANTITY_MANY"] = "có hàng";
+$MESS["CT_SPGB_CATALOG_SHOW_MAX_QUANTITY"] = "Tồn kho";
+$MESS["CT_SPGB_CATALOG_TITLE_BASKET_PROPS"] = "Các thuộc tính của mục cần chuyển sang giỏ hàng";
+$MESS["CT_SPGB_CATALOG_TITLE_ERROR"] = "Lỗi";
+$MESS["CT_SPGB_TPL_ELEMENT_DELETE_CONFIRM"] = "Điều này sẽ xóa tất cả các thông tin liên quan đến bản ghi này! Vẫn tiếp tục?";
+$MESS["CT_SPGB_TPL_MESS_BTN_ADD_TO_BASKET"] = "Thêm vào giỏ hàng";
+$MESS["CT_SPGB_TPL_MESS_BTN_BUY"] = "Mua";
+$MESS["CT_SPGB_TPL_MESS_BTN_CHOOSE"] = "Chọn";
+$MESS["CT_SPGB_TPL_MESS_BTN_COMPARE"] = "So sánh";
+$MESS["CT_SPGB_TPL_MESS_BTN_DETAIL"] = "Chi tiết";
+$MESS["CT_SPGB_TPL_MESS_BTN_SUBSCRIBE"] = "Theo dõi";
+$MESS["CT_SPGB_TPL_MESS_PRODUCT_NOT_AVAILABLE"] = "Hết hàng";
+$MESS["CT_SPGB_TPL_TEXT_LABEL_GIFT_DEFAULT"] = "Quà tặng";

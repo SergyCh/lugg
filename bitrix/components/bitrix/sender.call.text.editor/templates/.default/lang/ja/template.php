@@ -1,0 +1,3 @@
+<?
+$MESS["SENDER_CALL_TEXT_EDITOR_DURATION"] = "通話時間の概算";
+?>

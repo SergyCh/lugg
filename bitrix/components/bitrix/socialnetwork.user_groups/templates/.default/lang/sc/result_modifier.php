@@ -1,0 +1,10 @@
+<?
+$MESS["SONET_C33_T_F_ARCHIVE"] = "存档";
+$MESS["SONET_C33_T_F_EXTRANET"] = "外部网络";
+$MESS["SONET_C33_T_F_MY"] = "我的组";
+$MESS["SONET_C33_T_F_MY_PROJECT"] = "我的项目";
+$MESS["SONET_C33_T_F_TAGS"] = "按标签";
+$MESS["SONET_C36_T_F_ALL"] = "所有组";
+$MESS["SONET_C36_T_F_ALL_PROJECT"] = "全部项目";
+$MESS["SONET_C36_T_F_FAVORITES"] = "收藏夹";
+?>

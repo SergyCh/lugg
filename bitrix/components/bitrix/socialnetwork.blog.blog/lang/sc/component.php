@@ -1,0 +1,16 @@
+<?
+$MESS["BLOG_BLOG_BLOG_FRIENDS_ONLY"] = "您没有权限查看此消息。";
+$MESS["BLOG_BLOG_BLOG_MES_DELED"] = "已成功删除消息";
+$MESS["BLOG_BLOG_BLOG_MES_DEL_ERROR"] = "删除消息时出错";
+$MESS["BLOG_BLOG_BLOG_MES_DEL_NO_RIGHTS"] = "您没有权限删除此消息。";
+$MESS["BLOG_BLOG_BLOG_MES_HIDED"] = "帖子处于隐藏状态";
+$MESS["BLOG_BLOG_BLOG_MES_HIDE_ERROR"] = "隐藏帖子时出错";
+$MESS["BLOG_BLOG_BLOG_MES_HIDE_NO_RIGHTS"] = "您没有权限隐藏此帖子。";
+$MESS["BLOG_BLOG_BLOG_NO_BLOG"] = "找不到博客";
+$MESS["BLOG_BLOG_GROUP"] = "组:";
+$MESS["BLOG_BLOG_SESSID_WRONG"] = "您的会话已过期。请重试。";
+$MESS["BLOG_BLOG_USER"] = "用户：";
+$MESS["BLOG_MODULE_NOT_INSTALL"] = "未安装博客模块。";
+$MESS["BLOG_SONET_MODULE_NOT_AVAIBLE"] = "博客对此用户不可用。";
+$MESS["MESSAGE_COUNT"] = "帖子";
+?>

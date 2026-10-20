@@ -1,0 +1,28 @@
+<?
+$MESS["SENDER_LETTER_LIST_ACT_COPY"] = "Salin";
+$MESS["SENDER_LETTER_LIST_ACT_EDIT"] = "Sunting";
+$MESS["SENDER_LETTER_LIST_ACT_REMOVE"] = "Hapus";
+$MESS["SENDER_LETTER_LIST_ACT_VIEW"] = "Paparan";
+$MESS["SENDER_LETTER_LIST_BTN_ADD"] = "Cipta Iklan";
+$MESS["SENDER_LETTER_LIST_BUTTON_RECIPIENT"] = "Penerima";
+$MESS["SENDER_LETTER_LIST_DURATION"] = "Masa yang diperlukan untuk mesej iklan dihantar jika dimulakan sekarang.";
+$MESS["SENDER_LETTER_LIST_DUR_DATE_CREATE"] = "Dicipta pada";
+$MESS["SENDER_LETTER_LIST_DUR_DATE_FINISH"] = "Sehingga selesai ";
+$MESS["SENDER_LETTER_LIST_RECIPIENTS_ALL"] = "Jumlah penonton.";
+$MESS["SENDER_LETTER_LIST_RECIPIENTS_SENT"] = "Bilangan penerima yang menerima iklan.";
+$MESS["SENDER_LETTER_LIST_ROW_FROM"] = "dari";
+$MESS["SENDER_LETTER_LIST_ROW_RECIPIENT"] = "penerima";
+$MESS["SENDER_LETTER_LIST_SPEED_TITLE"] = "Had mesej harian dicapai. Penghantaran akan diteruskan esok.";
+$MESS["SENDER_LETTER_LIST_STATE_IS_PAUSED"] = "Berhenti";
+$MESS["SENDER_LETTER_LIST_STATE_IS_SENT"] = "Lengkap";
+$MESS["SENDER_LETTER_LIST_STATE_IS_STOPPED"] = "Berhenti";
+$MESS["SENDER_LETTER_LIST_STATE_PAUSE"] = "Jeda";
+$MESS["SENDER_LETTER_LIST_STATE_PAUSE_TITLE"] = "Iklan Tergantung";
+$MESS["SENDER_LETTER_LIST_STATE_PUBLISH"] = "Terbit";
+$MESS["SENDER_LETTER_LIST_STATE_PUBLISH_TITLE"] = "Terbitkan Iklan";
+$MESS["SENDER_LETTER_LIST_STATE_RESUME"] = "Diteruskan";
+$MESS["SENDER_LETTER_LIST_STATE_RESUME_TITLE"] = "Teruskan Iklan";
+$MESS["SENDER_LETTER_LIST_STATE_STOP"] = "Batal";
+$MESS["SENDER_LETTER_LIST_STATE_STOP_TITLE"] = "Hentikan iklan dan selesaikan kempen";
+$MESS["SENDER_LETTER_LIST_STATE_WILL_SEND"] = "Akan dilancarkan";
+?>

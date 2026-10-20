@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_CONTACT_IMPORT_LIST_FROM"] = "次のリスト：";
+$MESS["SENDER_CONTACT_IMPORT_LIST_FROM1"] = "%date% の受信者リスト";
+?>

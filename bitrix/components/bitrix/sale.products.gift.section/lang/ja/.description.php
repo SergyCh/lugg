@@ -1,0 +1,6 @@
+<?
+$MESS["CP_CATALOG_SERVICES_MAIN_SECTION"] = "オンラインショップ";
+$MESS["CP_CATALOG_SERVICES_PARENT_SECTION"] = "商品情報";
+$MESS["SPGS_SECTION_TEMPLATE_DESCRIPTION"] = "指定されたセクションの商品のギフトを表示します";
+$MESS["SPGS_SECTION_TEMPLATE_NAME"] = "セクションでの製品のギフト";
+?>

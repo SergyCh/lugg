@@ -1,0 +1,24 @@
+<?php
+$MESS["SONET_C3_GROUP_SETTINGS"] = "Tetapan Kumpulan";
+$MESS["SONET_C3_GROUP_SETTINGS_PROJECT"] = "Tetapan projek";
+$MESS["SONET_C3_NO_GROUP"] = "Kumpulan tidak ditemui.";
+$MESS["SONET_C3_NO_GROUP_ID"] = "ID kumpulan tidak dinyatakan.";
+$MESS["SONET_C3_NO_USER_ID"] = "ID pengguna tidak dinyatakan.";
+$MESS["SONET_C3_PERMS"] = "Anda tidak mempunyai kebenaran untuk menjalankan operasi ini.";
+$MESS["SONET_C3_PVG_ALL"] = "Semua Pelawat";
+$MESS["SONET_C3_PVG_AUTHORIZED"] = "Pengguna yang Dibenarkan";
+$MESS["SONET_C3_PVG_MOD"] = "Pemilik Kumpulan Dan Penyederhana";
+$MESS["SONET_C3_PVG_OWNER"] = "Hanya Pemilik Kumpulan";
+$MESS["SONET_C3_PVG_USER"] = "Semua Ahli Kumpulan";
+$MESS["SONET_C3_PVU_ALL"] = "Semua Pelawat";
+$MESS["SONET_C3_PVU_AUTHORIZED"] = "Pengguna yang Dibenarkan";
+$MESS["SONET_C3_PVU_FR"] = "Hanya Kawan";
+$MESS["SONET_C3_PVU_FR2"] = "Hanya Kawan dan Kawan mereka";
+$MESS["SONET_C3_PVU_NONE"] = "Hanya Saya";
+$MESS["SONET_C3_USER_SETTINGS"] = "Tetapan Pengguna";
+$MESS["SONET_CALENDAR_ACCESS_NOTE"] = "Kebenaran akses untuk kalendar ditetapkan terus pada halaman kalendar acara: Tetapan -> Kebenaran akses.";
+$MESS["SONET_MODULE_NOT_INSTALL"] = "Modul Rangkaian Sosial tidak dipasang.";
+$MESS["SONET_P_USER_NO_USER"] = "Pengguna tidak ditemui.";
+$MESS["SONET_TASKS_SCRUM_ACCESS_NOTE"] = "Kebenaran akses tugas ditugaskan secara automatik untuk pasukan skrum. Ahli pasukan dapat melihat dan menguruskan tugas mereka.";
+$MESS["SONET_WEBDAV_RIGHS_NOTE"] = "Kebenaran akses kepada fail boleh ditetapkan dalam perpustakaan dokumen kumpulan kerja";
+$MESS["SONET_WEBDAV_RIGHS_NOTE2"] = "Untuk menyunting keizinan capaian Pemacu bagi kumpulan kerja ini, pergi ke menu kumpulan kerja anak tetingkap Pemacu dan klik ikon gear.";

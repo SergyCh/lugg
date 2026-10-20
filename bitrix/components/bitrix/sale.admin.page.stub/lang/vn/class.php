@@ -1,0 +1,26 @@
+<?php
+$MESS["SAPS_CAT_CONTRACTOR_LIST"] = "Trang Nhà cung ứng hiện có thể được truy cập trong Bitrix24";
+$MESS["SAPS_CAT_EXTRA"] = "Trang Loại phụ phí hiện có thể được truy cập trong Bitrix24";
+$MESS["SAPS_CAT_GROUP_ADMIN"] = "Chúng tôi đã chuyển trang Loại giá cả sang Bitrix24";
+$MESS["SAPS_CAT_MEASURE_LIST"] = "Chúng tôi đã chuyển trang Đơn vị đo sang Bitrix24";
+$MESS["SAPS_CAT_ROUND_LIST"] = "Trang Quy tắc làm tròn giá hiện có thể được truy cập trong Bitrix24";
+$MESS["SAPS_CAT_STORE_DOCUMENT_LIST"] = "Trang Tài liệu hiện có thể được truy cập trong Bitrix24";
+$MESS["SAPS_CAT_STORE_LIST"] = "Chúng tôi đã chuyển trang Nhà kho sang Bitrix24";
+$MESS["SAPS_CAT_SUBSCRIPTION_LIST"] = "Trang Gói đăng ký hiện có thể được truy cập trong Bitrix24";
+$MESS["SAPS_CAT_VAT_ADMIN"] = "Chúng tôi đã chuyển trang Mức thuế sang Bitrix24";
+$MESS["SAPS_SALE_ACCOUNT_ADMIN"] = "Chúng tôi đã chuyển trang Tài khoản khách hàng nội bộ sang Bitrix24";
+$MESS["SAPS_SALE_BASKET"] = "Chúng tôi đã chuyển trang Giỏ hàng chưa thanh toán sang Bitrix24";
+$MESS["SAPS_SALE_BUYERS"] = "Chúng tôi đã chuyển trang Khách hàng sang Bitrix24";
+$MESS["SAPS_SALE_DELIVERY_SERVICE_LIST"] = "Trang Dịch vụ giao hàng hiện có thể được truy cập trong Bitrix24";
+$MESS["SAPS_SALE_DISCOUNT"] = "Chúng tôi đã chuyển trang Quy định giỏ hàng sang Bitrix24";
+$MESS["SAPS_SALE_DISCOUNT_COUPONS"] = "Trang Mã giảm giá hiện có thể được truy cập trong Bitrix24";
+$MESS["SAPS_SALE_LOCATION_GROUP_LIST"] = "Chúng tôi đã chuyển trang Các nhóm địa điểm sang Bitrix24";
+$MESS["SAPS_SALE_LOCATION_NODE_LIST"] = "Chúng tôi đã chuyển trang Địa điểm sang Bitrix24";
+$MESS["SAPS_SALE_LOCATION_TYPE_LIST"] = "Chúng tôi đã chuyển trang Loại địa điểm sang Bitrix24";
+$MESS["SAPS_SALE_ORDER"] = "Tất cả đơn hàng hiện có thể được xử lý trong Bitrix24";
+$MESS["SAPS_SALE_PAY_SYSTEM"] = "Hệ thống thanh toán hiện có thể được cấu hình trong Bitrix24";
+$MESS["SAPS_SALE_PERSON_TYPE"] = "Chúng tôi đã chuyển trang Loại đơn vị trả tiền sang Bitrix24";
+$MESS["SAPS_SALE_TAX"] = "Chúng tôi đã chuyển trang Thuế sang Bitrix24";
+$MESS["SAPS_SALE_TAX_EXEMPT"] = "Chúng tôi đã chuyển trang Miễn thuế sang Bitrix24";
+$MESS["SAPS_SALE_TAX_RATE"] = "Trang Mức thuế hiện có thể được truy cập trong Bitrix24";
+$MESS["SAPS_SALE_TRANSACT_ADMIN"] = "Trang Giao dịch hiện có thể được truy cập trong Bitrix24";

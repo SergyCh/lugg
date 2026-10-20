@@ -1,0 +1,3 @@
+<?
+$MESS["SENDER_COMP_TRIGGER_CHAIN_TITLE"] = "触发的新闻电子邮件";
+?>

@@ -1,0 +1,20 @@
+<?php
+$MESS["SONET_UFE_T_ACTIONS_TITLE"] = "Những thao tác";
+$MESS["SONET_UFE_T_ACTION_ADDTOFRIENDS"] = "Thêm những người bạn";
+$MESS["SONET_UFE_T_ACTION_BAN"] = "Cấm";
+$MESS["SONET_UFE_T_ACTION_EXCLUDEFROMFRIENDS"] = "Xóa bạn";
+$MESS["SONET_UFE_T_ACTION_EXCLUDEFROMFRIENDS_CONFIRM"] = "Bạn có chắc là muốn xóa những người dùng khỏi danh sách bạn không?";
+$MESS["SONET_UFE_T_ACTION_FAILED"] = "Thao tác cho kết quả sai:  #ERROR#";
+$MESS["SONET_UFE_T_ACTION_UNBAN"] = "Không cấm";
+$MESS["SONET_UFE_T_BAN_SUBTITLE"] = "Khóa người dùng";
+$MESS["SONET_UFE_T_FRIENDS_SUBTITLE"] = "Bạn";
+$MESS["SONET_UFE_T_FRIEND_ID_INCORRECT"] = "Hãy chọn một người dùng";
+$MESS["SONET_UFE_T_FRIEND_ID_INCORRECT_2"] = "Thao tác này không áp dụng cho những người dùng được chọn";
+$MESS["SONET_UFE_T_FRIEND_ID_NOT_DEFINED"] = "Không có người dùng nào được lựa chọn";
+$MESS["SONET_UFE_T_MODULE_NOT_INSTALLED"] = "Mô-đun Social Network không được cài đặt";
+$MESS["SONET_UFE_T_NOT_ATHORIZED"] = "Bạn không đăng nhập";
+$MESS["SONET_UFE_T_NO_FRIENDS"] = "Không có người bạn nào cả";
+$MESS["SONET_UFE_T_NO_PERMS"] = "Bạn không quyền quản lý những người bạn của người dùng này";
+$MESS["SONET_UFE_T_SESSION_WRONG"] = "Thời lượng đăng nhập của bạn đã hết. Xin vui lòng thử lại";
+$MESS["SONET_UFE_T_USER_ID_NOT_DEFINED"] = "Không tìm thấy người dùng";
+$MESS["SONET_UFE_T_WAIT"] = "Hãy chờ …";

@@ -1,0 +1,6 @@
+<?
+$MESS["SONET_GROUP_BUTTON_CLOSE"] = "閉じる";
+$MESS["SONET_GROUP_TABS_LAST"] = "最終";
+$MESS["SONET_GROUP_TABS_MY"] = "所属グループ";
+$MESS["SONET_GROUP_TABS_SEARCH"] = "検索";
+?>

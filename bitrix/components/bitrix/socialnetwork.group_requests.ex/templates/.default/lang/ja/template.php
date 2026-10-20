@@ -1,0 +1,34 @@
+<?
+$MESS["SONET_GRE_T_BUTTON_ACCEPT"] = "受諾";
+$MESS["SONET_GRE_T_BUTTON_DECLINE"] = "辞退";
+$MESS["SONET_GRE_T_CHECK_ALL"] = "すべてをチェックする/すべてをオフにする";
+$MESS["SONET_GRE_T_DATE_REQUEST_IN"] = "リクエスト日";
+$MESS["SONET_GRE_T_DATE_REQUEST_OUT"] = "招待日";
+$MESS["SONET_GRE_T_DO_SAVE"] = "会員資格を承認する";
+$MESS["SONET_GRE_T_ERROR"] = "リクエストを処理中にエラーが発生しました。";
+$MESS["SONET_GRE_T_INVITE"] = "グループに招待";
+$MESS["SONET_GRE_T_INVITE_PROJECT"] = "プロジェクトに招待する";
+$MESS["SONET_GRE_T_MESSAGE2_IN"] = "リクエストの本文";
+$MESS["SONET_GRE_T_MESSAGE2_OUT"] = "招待状の本文";
+$MESS["SONET_GRE_T_MESSAGE_IN"] = "ユーザーからのメッセージ";
+$MESS["SONET_GRE_T_MESSAGE_OUT"] = "ユーザーへのメッセージ";
+$MESS["SONET_GRE_T_NO_REQUESTS"] = "リクエストはありません";
+$MESS["SONET_GRE_T_NO_REQUESTS2"] = "現在、プロジェクトの会員資格リクエストはありません。";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT"] = "現在、ワークグループの招待状はありません。";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT_PROJECT"] = "現在、プロジェクトの招待状はありません。";
+$MESS["SONET_GRE_T_NO_REQUESTS2_PROJECT"] = "現在、プロジェクトメンバーシップリクエストはありません。";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR"] = "グループメンバーシップのユーザー要求を表示します。";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR_PROJECT"] = "プロジェクトメンバーシップのユーザー要求を表示します。";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT"] = "招待状はありません";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR"] = "Shows ワークグループメンバーシップの招待状.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR_PROJECT"] = "プロジェクトのメンバーシップの招待状を表示します。";
+$MESS["SONET_GRE_T_RECIPIENT"] = "受信者";
+$MESS["SONET_GRE_T_REJECT"] = "辞退";
+$MESS["SONET_GRE_T_REJECT_OUT"] = "招待状をキャンセルする";
+$MESS["SONET_GRE_T_SENDER"] = "送信者";
+$MESS["SONET_GRE_T_SUBTITLE_IN"] = "Workグループメンバーシップリクエスト";
+$MESS["SONET_GRE_T_SUBTITLE_IN_PROJECT"] = "プロジェクトメンバーシップリクエスト";
+$MESS["SONET_GRE_T_SUBTITLE_OUT"] = "ワークグループメンバーシップの招待状";
+$MESS["SONET_GRE_T_SUBTITLE_OUT_PROJECT"] = "プロジェクトメンバーシップの招待状";
+$MESS["SONET_GRE_T_USER"] = "ユーザー";
+?>

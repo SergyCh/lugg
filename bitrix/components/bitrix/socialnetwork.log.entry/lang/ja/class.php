@@ -1,0 +1,4 @@
+<?php
+$MESS["SONET_LOG_ENTRY_COMMENT_ADD_ERROR"] = "コメントを追加できません。";
+$MESS["SONET_LOG_ENTRY_COMMENT_DELETE_ERROR"] = "コメントを削除できません。";
+$MESS["SONET_LOG_ENTRY_COMMENT_EDIT_ERROR"] = "コメントを編集できません。";

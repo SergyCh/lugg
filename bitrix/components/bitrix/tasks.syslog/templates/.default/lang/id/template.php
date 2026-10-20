@@ -1,0 +1,10 @@
+<?
+$MESS["TASKS_CSL_T_COL_DATE"] = "Tanggal";
+$MESS["TASKS_CSL_T_COL_ERRORS"] = "Kesalahan";
+$MESS["TASKS_CSL_T_COL_MESSAGE"] = "Pesan";
+$MESS["TASKS_CSL_T_COL_TYPE"] = "Tipe";
+$MESS["TASKS_CSL_T_MESSAGE_TYPE_1"] = "Notifikasi";
+$MESS["TASKS_CSL_T_MESSAGE_TYPE_2"] = "Peringatan";
+$MESS["TASKS_CSL_T_MESSAGE_TYPE_3"] = "Kesalahan";
+$MESS["TASKS_CSL_T_NO_ERROR"] = "Tidak";
+?>

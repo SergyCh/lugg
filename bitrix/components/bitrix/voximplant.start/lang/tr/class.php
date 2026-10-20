@@ -1,0 +1,21 @@
+<?php
+$MESS["VOX_START_5_NUMBER_RENT"] = "5 numara paketi";
+$MESS["VOX_START_10_NUMBER_RENT"] = "10 numara paketi";
+$MESS["VOX_START_ACCESS_CONTROL"] = "Erişim izinleri";
+$MESS["VOX_START_CALLER_ID"] = "Kendi numaranızı bağlayın";
+$MESS["VOX_START_COMMON_SETTINGS"] = "Telefon ayarları";
+$MESS["VOX_START_CONFIGURE_BLACK_LIST"] = "Kara liste";
+$MESS["VOX_START_CONFIGURE_GROUPS"] = "Kuyruk grupları";
+$MESS["VOX_START_CONFIGURE_IVR"] = "Ses menüsü";
+$MESS["VOX_START_CONFIGURE_NUMBERS"] = "Numaraları yapılandır";
+$MESS["VOX_START_CONFIGURE_TELEPHONY"] = "Telefonu yapılandır";
+$MESS["VOX_START_CONFIGURE_USERS"] = "Telefon kullanıcıları";
+$MESS["VOX_START_CONTRACTOR_DOCUMENTS"] = "Telefon faturaları";
+$MESS["VOX_START_INTEGRATION_REQUIRED"] = "Entegrasyona ihtiyacınız mı var?";
+$MESS["VOX_START_NUMBER_RENT"] = "Numara kirala";
+$MESS["VOX_START_SEE_ALL"] = "Tümünü göster";
+$MESS["VOX_START_SIP_PBX_CLOUD"] = "Bulut PBX";
+$MESS["VOX_START_SIP_PBX_OFFICE"] = "Ofis PBX";
+$MESS["VOX_START_SIP_PHONES"] = "Telefonu bağla";
+$MESS["VOX_START_TOTAL_APPLICATIONS"] = "Toplam uygulamalar";
+$MESS["VOX_START_UPLOAD_DOCUMENTS"] = "Belge yükle";

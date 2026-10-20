@@ -1,0 +1,7 @@
+<?php
+$MESS["SALE_SLS_EDIT"] = "編輯";
+$MESS["SALE_SLS_ERROR_OCCURED"] = "有發生錯誤";
+$MESS["SALE_SLS_NOTHING_FOUND"] = "未找到位置";
+$MESS["SALE_SLS_OPEN_CLOSE_POPUP"] = "開啟 / 關閉";
+$MESS["SALE_SLS_OTHER_CANCEL_SELECTION"] = "取消選取";
+$MESS["SALE_SLS_SELECTOR_PROMPT"] = "選擇位置...";

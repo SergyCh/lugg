@@ -1,0 +1,13 @@
+<?
+$MESS["SENDER_CONTACT_LIST_BTN_ADD"] = "Thêm vào danh sách";
+$MESS["SENDER_CONTACT_LIST_BTN_ADD_TO_BL"] = "Thêm vào danh sách đen";
+$MESS["SENDER_CONTACT_LIST_BTN_ADD_TO_BL_TITLE"] = "Thêm vào danh sách đen";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE"] = "Xóa";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_BL"] = "Xóa khỏi danh sách đen";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_BL_TITLE"] = "Xóa khỏi danh sách đen";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_L"] = "Xóa khỏi danh sách";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_LIST"] = "Xóa";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_LIST_TITLE"] = "Xóa khỏi danh sách hiện tại";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_L_TITLE"] = "Xóa khỏi danh sách";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_TITLE"] = "Xóa khỏi danh sách hiện tại";
+?>

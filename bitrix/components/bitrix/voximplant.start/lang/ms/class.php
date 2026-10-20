@@ -1,0 +1,21 @@
+<?php
+$MESS["VOX_START_5_NUMBER_RENT"] = "Pek nombor 5";
+$MESS["VOX_START_10_NUMBER_RENT"] = "Pek nombor 10";
+$MESS["VOX_START_ACCESS_CONTROL"] = "Kebenaran akses";
+$MESS["VOX_START_CALLER_ID"] = "Sambung nombor sendiri";
+$MESS["VOX_START_COMMON_SETTINGS"] = "Tetapan telefoni";
+$MESS["VOX_START_CONFIGURE_BLACK_LIST"] = "Senarai hitam";
+$MESS["VOX_START_CONFIGURE_GROUPS"] = "Kumpulan giliran";
+$MESS["VOX_START_CONFIGURE_IVR"] = "Menu suara";
+$MESS["VOX_START_CONFIGURE_NUMBERS"] = "Tetapkan nombor";
+$MESS["VOX_START_CONFIGURE_TELEPHONY"] = "Tetapkan telefoni";
+$MESS["VOX_START_CONFIGURE_USERS"] = "Pengguna telefoni";
+$MESS["VOX_START_CONTRACTOR_DOCUMENTS"] = "Invois telefoni";
+$MESS["VOX_START_INTEGRATION_REQUIRED"] = "Perlu integrasi?";
+$MESS["VOX_START_NUMBER_RENT"] = "Sewa nombor";
+$MESS["VOX_START_SEE_ALL"] = "Lihat semua";
+$MESS["VOX_START_SIP_PBX_CLOUD"] = "PBX awan";
+$MESS["VOX_START_SIP_PBX_OFFICE"] = "Office PBX";
+$MESS["VOX_START_SIP_PHONES"] = "Sambung telefon";
+$MESS["VOX_START_TOTAL_APPLICATIONS"] = "Jumlah aplikasi";
+$MESS["VOX_START_UPLOAD_DOCUMENTS"] = "Muat naik dokumentasi";

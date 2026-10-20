@@ -1,0 +1,3 @@
+<?php
+$MESS["SALESCENTER_FEEDBACK_INTEGRATION_REQUEST_TITLE"] = "Pembangunan pesanan";
+$MESS["SALESCENTER_FEEDBACK_TITLE"] = "Maklum balas";
