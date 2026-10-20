@@ -1,0 +1,13 @@
+<?
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_DESC"] = "dönüştürme hatası";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TITLE"] = "Bir şeyler ters gitti...";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM"] = "Tekrar dönüştür";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM_NOT_ALLOWED"] = "Yetersiz izinler";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM_NOT_INSTALLED"] = "\"Dosya Dönüştürücü\" modülü yüklü değil.";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM_TRANSFORMED"] = "Bu video zaten dönüştürülmüş.";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_IN_PROCESS_DESC"] = "bu işlem biraz zaman alacak...";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_IN_PROCESS_TITLE"] = "Video dönüştürüldükten sonra kullanılabilir";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_DESC"] = "Şimdi dönüştürebilirsiniz";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_TITLE"] = "Bu video henüz dönüştürülmedi";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_TRANSFORM"] = "Videoyu Dönüştür";
+?>

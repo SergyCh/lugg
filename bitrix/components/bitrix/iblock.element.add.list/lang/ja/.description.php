@@ -1,0 +1,4 @@
+<?
+$MESS["IBLOCK_ELEMENT_ADD_LIST_DESCRIPTION"] = "個人の要素リスト";
+$MESS["IBLOCK_ELEMENT_ADD_LIST_NAME"] = "個人の要素リスト";
+?>

@@ -1,0 +1,4 @@
+<?php
+$MESS["CONTACT_CENTER_APP_BANNER_TITLE"] = "從市集安裝";
+$MESS["CONTACT_CENTER_NEW_LABEL"] = "新";
+$MESS["CONTACT_CENTER_RULES"] = "Bitrix24 聯絡中心規則";

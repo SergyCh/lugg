@@ -1,0 +1,30 @@
+<?
+$MESS["F_DATE_FORMAT"] = "Tarih biçimi";
+$MESS["F_DATE_TIME_FORMAT"] = "Tarih ve saat biçimi";
+$MESS["F_DEFAULT_UID"] = "Kullanıcı kimliği";
+$MESS["F_FID_RANGE"] = "Forum Kimliği";
+$MESS["F_MESSAGE_SEND_TEMPLATE"] = "Mesaj Gönderi sayfası";
+$MESS["F_MESSAGE_TEMPLATE"] = "Mesaj görüntüleme sayfası";
+$MESS["F_PM_EDIT_TEMPLATE"] = "Kişisel Mesaj Oluşturma (Düzenleme) sayfası";
+$MESS["F_PM_LIST_TEMPLATE"] = "Kişisel Mesajlar sayfası";
+$MESS["F_PROFILE_TEMPLATE"] = "Profil Düzenleme sayfası";
+$MESS["F_RATING_ID"] = "Puanlama";
+$MESS["F_RATING_SETTINGS"] = "Puanlama Parametreleri";
+$MESS["F_READ_TEMPLATE"] = "Başlık Okuma sayfası";
+$MESS["F_SEND_ICQ"] = "ICQ Numarasını Şuna Göster:";
+$MESS["F_SEND_MAIL"] = "Profilden e-posta gönderebilir";
+$MESS["F_SET_NAVIGATION"] = "Kırıntı Gezintisini Göster";
+$MESS["F_SUBSCR_LIST_TEMPLATE"] = "Üyelik Sayfası";
+$MESS["F_URL_TEMPLATES"] = "URL işleme kuralları";
+$MESS["F_USER_LIST_TEMPLATE"] = "Kayıtlı Forum Kullanıcıları Listesi sayfası";
+$MESS["F_USER_POST_TEMPLATE"] = "Kullanıcının Mesajlar Sayfası";
+$MESS["RATING_TYPE"] = "Puanlama düğmeleri tasarımı";
+$MESS["RATING_TYPE_CONFIG"] = "Varsayılan";
+$MESS["RATING_TYPE_LIKE_GRAPHIC"] = "Beğen (görsel)";
+$MESS["RATING_TYPE_LIKE_TEXT"] = "Beğen (metin)";
+$MESS["RATING_TYPE_STANDART_GRAPHIC"] = "Beğen / Beğenmekten Vazgeç (görsel)";
+$MESS["RATING_TYPE_STANDART_TEXT"] = "Beğen / Beğenmekten Vazgeç (metin)";
+$MESS["SHOW_RATING"] = "Puanlamayı Etkinleştir";
+$MESS["SHOW_RATING_CONFIG"] = "Varsayılan";
+$MESS["USER_PROPERTY"] = "Ek Özellikleri Göster";
+?>

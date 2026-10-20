@@ -1,0 +1,20 @@
+<?php
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRMATION_RECONNECTION"] = "Bu kanala zaten bir işletme sohbeti bağlı. Yeniden bağlamak ister misiniz?";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_CANCEL"] = "İptal";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_OK"] = "Tamam";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW"] = "Apple İşletme Sohbeti’ni Bitrix24'e bağlamak için bir Apple hesabı kullanmanız veya oluşturmanız ve Bitrix24'ü Sağlayıcı Hizmeti olarak belirtmeniz gerekir.<br /><br />Yardım bölümünde <a onclick=\"top.BX.Helper.show('#ID#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">daha fazlasını görüntüleyin.</a>.<br /><br />Lütfen bağlantıyı oluşturmadan önce tüm Apple yönergelerine uyduğunuzdan emin olun. <a onclick=\"top.BX.Helper.show('#ID_LIMIT#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">Daha fazla bilgi edinin.</a><br /><br />Bağlantı oluşturmak için Apple web sitesine devam etmek istiyor musunuz (bu pencerede açılacak)?";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW_2"] = "Apple Messages for Business'ı Bitrix24'e bağlamak için mevcut bir Apple Kimliği kullanmanız (veya bir tane oluşturmanız) ve Bitrix24'ü Sağlayıcı Hizmeti olarak belirtmeniz gerekir.<br /><br /><a onclick=\"top.BX.Helper.show(\'#ID#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">Yardım Merkezinden</a> daha fazla bilgi edinin<br /><br />Bağlanmadan önce Apple yönergelerini uyguladığınızdan emin olun.<a onclick=\"top.BX.Helper.show(\'#ID_LIMIT#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">Belgeleri okuyun</a>.<br /><br />Bağlantı oluşturmak için Apple web sitesine gitmek istiyor musunuz? Yeni sayfa bu pencerede açılacaktır.";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_TITLE"] = "Apple Business Register'a devam etmek için onaylayın";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_CONNECTION_INFORMATION"] = "Bağlantı bilgileri";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_MANUALLY"] = "manuel olarak yapılandırın";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_OR"] = "veya";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_MODULE_NOT_INSTALLED"] = "\"Harici IM Konektörler\" modülü kurulu değil.";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_ACTIVE_CONNECTOR"] = "Bu konektör etkin değil.";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_CONNECT"] = "Sağlanan parametrelerle test bağlantısı kurulamıyor.";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_DATA_SAVE"] = "Kaydedilecek veri yok.";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_REGISTER"] = "Kayıt hatası";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_SAVE"] = "Veriler kaydedilirken bir hata oluştu. Lütfen girdiğiniz bilgileri kontrol ederek tekrar deneyin";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_CONNECT"] = "Test bağlantısı başarıyla kuruldu";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_REGISTER"] = "Kayıt işlemi başarılı";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_SAVE"] = "Bilgiler başarıyla kaydedildi.";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_SESSION_HAS_EXPIRED"] = "Oturumunuz sona erdi. Lütfen formu tekrar gönderin.";

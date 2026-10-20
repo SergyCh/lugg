@@ -1,0 +1,3 @@
+<?php
+$MESS["DISK_FILE_EDITOR_TEMPLATES_SUBTITLE"] = "Các khuôn mẫu sẵn";
+$MESS["DISK_FILE_EDITOR_TEMPLATES_TITLE"] = "Chọn khuôn mẫu";

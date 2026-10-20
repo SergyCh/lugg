@@ -1,0 +1,29 @@
+<?
+$MESS["LHE_GROUP_ADDITIONAL_SETTINGS"] = "その他の設定";
+$MESS["LHE_GROUP_BASE_SETTINGS"] = "メイン設定";
+$MESS["LHE_GROUP_VIDEO_SETTINGS"] = "ビデオ設定";
+$MESS["LHE_PAR_ADVANCED_MODE"] = "詳細設定を有効にする";
+$MESS["LHE_PAR_AUTO_RESIZE"] = "編集領域をテキストに合わせるための自動サイズ変更(拡大)";
+$MESS["LHE_PAR_CONTENT"] = "HTMLテキスト";
+$MESS["LHE_PAR_HEIGHT"] = "エディタの高さ";
+$MESS["LHE_PAR_ID"] = "コントロールID";
+$MESS["LHE_PAR_INPUT_ID"] = "コントロールID";
+$MESS["LHE_PAR_INPUT_NAME"] = "コントロール名";
+$MESS["LHE_PAR_JS_OBJ_NAME"] = "Javascriptオブジェクト名";
+$MESS["LHE_PAR_RESIZABLE"] = "サイズ変更可能なエディタ領域";
+$MESS["LHE_PAR_USE_FILE_DIALOGS"] = "ファイルダイアログを有効にする";
+$MESS["LHE_PAR_VIDEO_ALLOW_VIDEO"] = "ビデオ埋め込みを許可する";
+$MESS["LHE_PAR_VIDEO_BUFFER"] = "プレーヤーのバッファー長(秒)";
+$MESS["LHE_PAR_VIDEO_LOGO"] = "ロゴイメージファイルのパス";
+$MESS["LHE_PAR_VIDEO_MAX_HEIGHT"] = "最大 ビデオの高さ";
+$MESS["LHE_PAR_VIDEO_MAX_WIDTH"] = "最大 ビデオ幅";
+$MESS["LHE_PAR_VIDEO_ONLY_FLV"] = "(Flash Playerのみ)";
+$MESS["LHE_PAR_VIDEO_ONLY_WMV"] = "(Silverlightプレーヤーのみ)";
+$MESS["LHE_PAR_VIDEO_SKIN"] = "ビデオスキンパス";
+$MESS["LHE_PAR_VIDEO_WINDOWLESS"] = "ウィンドウモード(ウィンドウレス)";
+$MESS["LHE_PAR_VIDEO_WMODE"] = "ウィンドウモード(WMode)";
+$MESS["LHE_PAR_WIDTH"] = "エディタの幅";
+$MESS["LHE_PAR_WMODE_OPAQUE"] = "不透明な";
+$MESS["LHE_PAR_WMODE_TRANSPARENT"] = "トランスペアレント";
+$MESS["LHE_PAR_WMODE_WINDOW"] = "普通";
+?>

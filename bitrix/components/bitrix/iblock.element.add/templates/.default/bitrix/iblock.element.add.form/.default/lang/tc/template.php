@@ -1,0 +1,4 @@
+<?
+$MESS["IBLOCK_FORM_CANCEL"] = "取消";
+$MESS["IBLOCK_FORM_SUBMIT"] = "儲存";
+?>

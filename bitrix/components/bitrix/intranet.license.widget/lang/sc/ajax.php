@@ -1,0 +1,2 @@
+<?php
+$MESS["INTRANET_LICENSE_TILL"] = "有效期至 #LICENSETILL#";

@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_FORM_STATUS_ACTIVE"] = "Aktif";
+$MESS["IBLOCK_FORM_STATUS_INACTIVE"] = "aktif olmayan ";
+$MESS["IBLOCK_LIST_PAGES_TITLE"] = "Sayfalar";
+?>

@@ -1,0 +1,21 @@
+<?php
+$MESS["INTRANET_INVITATION_COLLAB_FOOTER_TITLE"] = "Bitrix24. Siła napędowa Twojego biznesu.";
+$MESS["INTRANET_INVITATION_COLLAB_INVITE_YOU"] = "zaprasza do dołączenia do collaba";
+$MESS["INTRANET_INVITATION_COLLAB_JOIN_BTN"] = "Dołącz";
+$MESS["INTRANET_INVITATION_COLLAB_JOIN_US"] = "Dołącz do collaba \"#COLLAB_NAME#\" w przestrzeni roboczej online Bitrix24, aby komunikować się i współpracować przy różnych zadaniach.";
+$MESS["INTRANET_INVITATION_COLLAB_JOIN_US_WITHOUT_NAME"] = "Dołącz do collaba w ramach naszego Bitrix24. Komunikujemy się na czacie, wykonujemy połączenia i przypisujemy zadania.";
+$MESS["INTRANET_INVITATION_COLLAB_LINK_COLLAB_NAME"] = "Współpraca";
+$MESS["INTRANET_INVITATION_COLLAB_LINK_COPILOT_NAME"] = "CoPilot";
+$MESS["INTRANET_INVITATION_COLLAB_LINK_CRM_NAME"] = "CRM";
+$MESS["INTRANET_INVITATION_COLLAB_LINK_IM_NAME"] = "Komunikator";
+$MESS["INTRANET_INVITATION_COLLAB_LINK_TASKS_NAME"] = "Zadania i projekty";
+$MESS["INTRANET_INVITATION_COLLAB_LINK_WF_NAME"] = "Automatyzacja";
+$MESS["INTRANET_INVITATION_COLLAB_SECTION_FEATURES"] = "Szybka i wygodna współpraca. Nasza aplikacja mobilna ma wszystko, czego potrzeba: czat, pliki, wideorozmowy i zadania.";
+$MESS["INTRANET_INVITATION_COLLAB_SECTION_IM"] = "Więcej niż tylko czat. Collab to miejsce, w którym pomysł lub wiadomość może łatwo stać się zadaniem.";
+$MESS["INTRANET_INVITATION_COLLAB_SECTION_PEOPLE"] = "Szybka i skuteczna komunikacja. Bądź w kontakcie z resztą zespołu i otrzymuj aktualizacje projektu.";
+$MESS["INTRANET_INVITATION_COLLAB_TITLE"] = "Zaproszono Cię do collaba";
+$MESS["INTRANET_INVITATION_PROJECT_INVITE_YOU"] = "zaprasza do dołączenia do projektu";
+$MESS["INTRANET_INVITATION_PROJECT_JOIN_US"] = "Dołącz do projektu „#COLLAB_NAME#” w ramach naszego Bitrix24. Komunikujemy się na czacie, wykonujemy połączenia i przypisujemy zadania.";
+$MESS["INTRANET_INVITATION_PROJECT_JOIN_US_WITHOUT_NAME"] = "Dołącz do projektu w ramach naszego Bitrix24. Komunikujemy się na czacie, wykonujemy połączenia i przypisujemy zadania.";
+$MESS["INTRANET_INVITATION_PROJECT_SECTION_IM"] = "Projekt to znacznie więcej niż czat.";
+$MESS["INTRANET_INVITATION_PROJECT_TITLE"] = "Zaproszono Cię do dołączenia do projektu";

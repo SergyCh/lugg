@@ -1,0 +1,29 @@
+<?
+$MESS["CP_BIEAL_IBLOCK_STATUS"] = "編集可能なステータス";
+$MESS["IBLOCK_ACCESS"] = "アクセスパラメータ";
+$MESS["IBLOCK_ADD_DETAIL_PICTURE"] = "*詳細画像*";
+$MESS["IBLOCK_ADD_DETAIL_TEXT"] = "*詳細テキスト*";
+$MESS["IBLOCK_ADD_EDIT_URL"] = "要素編集ページ";
+$MESS["IBLOCK_ADD_IBLOCK_SECTION"] = "* inf  ブロック部*";
+$MESS["IBLOCK_ADD_NAME"] = "*名前*";
+$MESS["IBLOCK_ADD_PREVIEW_PICTURE"] = "*プレビュー画像*";
+$MESS["IBLOCK_ADD_PREVIEW_TEXT"] = "*プレビューテキスト*";
+$MESS["IBLOCK_ADD_TAGS"] = "*タグ*";
+$MESS["IBLOCK_ALLOW_DELETE"] = "削除を許可する";
+$MESS["IBLOCK_ALLOW_EDIT"] = "編集を許可する";
+$MESS["IBLOCK_ALLOW_N"] = "いいえ";
+$MESS["IBLOCK_CREATED_BY"] = "作成者";
+$MESS["IBLOCK_ELEMENT_ASSOC"] = "ユーザーにバインドする";
+$MESS["IBLOCK_ELEMENT_ASSOC_PROPERTY"] = "infによって。ブロックプロパティ - >";
+$MESS["IBLOCK_GROUPS"] = "作成および編集が可能なユーザーグループ";
+$MESS["IBLOCK_IBLOCK"] = "情報ブロック";
+$MESS["IBLOCK_MAX_USER_ENTRIES"] = "ユーザーごとに作成される要素の数を制限する";
+$MESS["IBLOCK_NAV_ON_PAGE"] = "ページあたりの要素数";
+$MESS["IBLOCK_PARAMS"] = "コンポーネントパラメータ";
+$MESS["IBLOCK_PROPERTY_ID"] = "infによって。ブロックプロパティ - >";
+$MESS["IBLOCK_SEF_EDIT"] = "編集";
+$MESS["IBLOCK_STATUS_ANY"] = "任意の要素";
+$MESS["IBLOCK_STATUS_INCATIVE"] = "非アクティブな要素";
+$MESS["IBLOCK_S_ACTIVE"] = "許可された編集";
+$MESS["IBLOCK_TYPE"] = "情報ブロックのタイプ";
+?>

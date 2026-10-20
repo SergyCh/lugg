@@ -1,0 +1,3 @@
+<?php
+$MESS["DISK_FILE_EDITOR_TEMPLATES_SUBTITLE"] = "Stok şablonları";
+$MESS["DISK_FILE_EDITOR_TEMPLATES_TITLE"] = "Şablon seçin";

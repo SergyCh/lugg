@@ -1,0 +1,3 @@
+<?php
+$MESS["INTRANET_LICENSE_WIDGET_DIALOG_LABEL"] = "Details zum Tarif";
+$MESS['INTRANET_LICENSE_WIDGET_TRIGGER_LABEL'] = 'Details zum Tarif #TARIFF# öffnen';

@@ -1,0 +1,30 @@
+<?
+$MESS["CUSTOM_TITLE_DATE_ACTIVE_FROM_TIP"] = "Kullanıcılara gösterilecek alan başlığını belirtir.";
+$MESS["CUSTOM_TITLE_DATE_ACTIVE_TO_TIP"] = "Kullanıcılara gösterilecek alan başlığını belirtir.";
+$MESS["CUSTOM_TITLE_DETAIL_PICTURE_TIP"] = "Kullanıcılara gösterilecek alan başlığını belirtir.";
+$MESS["CUSTOM_TITLE_DETAIL_TEXT_TIP"] = "Kullanıcılara gösterilecek alan başlığını belirtir.";
+$MESS["CUSTOM_TITLE_IBLOCK_SECTION_TIP"] = "Kullanıcılara gösterilecek alan başlığını belirtir.";
+$MESS["CUSTOM_TITLE_NAME_TIP"] = "Kullanıcılara gösterilecek alan başlığını belirtir.";
+$MESS["CUSTOM_TITLE_PREVIEW_PICTURE_TIP"] = "Kullanıcılara gösterilecek alan başlığını belirtir.";
+$MESS["CUSTOM_TITLE_PREVIEW_TEXT_TIP"] = "Kullanıcılara gösterilecek alan başlığını belirtir.";
+$MESS["CUSTOM_TITLE_TAGS_TIP"] = "Kullanıcılara gösterilecek alan başlığını belirtir.";
+$MESS["DEFAULT_INPUT_SIZE_TIP"] = "Giriş alanlarının boyutu";
+$MESS["ELEMENT_ASSOC_TIP"] = "<i>oluşturana göre</i> - sadece kullanıcıya özel ögeler kullanıcıya gösterilir;<br /><i>özelliğe göre</i> - kullanıcıya gösterilecek ögelerin seçimine göre bir bilgi bloğu özelliği seç.";
+$MESS["GROUPS_TIP"] = "Üyeleri öge oluşturup düzenleyebilen grupları burada belirt.";
+$MESS["IBLOCK_ID_TIP"] = "Mevcut bilgi bloklarından birini buradan seç. <b><i>(diğer)</i></b> seçeneğini seçersen, yandaki alana bilgi bloğu türü kimliğini belirtmen gerekecek.";
+$MESS["IBLOCK_TYPE_TIP"] = "Mevcut bilgi bloklarından birini buradan seç. Seçilen türdeki bilgi bloklarını yüklemek için <b><i>TAMAM</i></b> butonuna tıkla. <b><i>(diğer)</i></b> seçeneğini seçersen, yandaki alana bilgi bloğu türü kimliğini belirtmen gerekecek.";
+$MESS["LEVEL_LAST_TIP"] = "İşaretliyse, kullanıcılar bilgi bloğu bölüm ağacındaki düşük seviyelere öge ekleyebilecek.";
+$MESS["LIST_URL_TIP"] = "Kullanıcı özel öge listesinin olduğu sayfaya giden yolu belirler. Bu sayfa <i>Private Elements</i> bileşeni kullanılarak oluşturulabilir.";
+$MESS["MAX_FILE_SIZE_TIP"] = "Yüklenen her dosya için geçerli maksimum dosya boyutunu belirler.";
+$MESS["MAX_LEVELS_TIP"] = "Kullanıcının aynı ögeyi ekleyebileceği maksimum bilgi bloğu bölüm sayısını belirler.";
+$MESS["MAX_USER_ENTRIES_TIP"] = "Bir kullanıcının oluşturabileceği en fazla öge sayısı.";
+$MESS["PROPERTY_CODES_REQUIRED_TIP"] = "Zorunlu alanları ve özellikleri burada belirt.";
+$MESS["PROPERTY_CODES_TIP"] = "Burada, öge oluşturma formu içinde göstermek istediğin bilgi bloğu alanlarını ve alan özelliklerini seç.";
+$MESS["SEF_FOLDER_TIP"] = "Bileşen çalışma klasörünü belirler. Klasör gerçek dosya sistem yolu ile temsil edilebilir veya sanal bir yol olabilir.";
+$MESS["SEF_MODE_TIP"] = "Bu seçeneği işaretlemek SEF modunu ve URL konfigürasyon alanlarını etkinleştirir.";
+$MESS["STATUS_NEW_TIP"] = "Eğer İş Akışı modülü kurulu <b>değilse</b>, yeni ya da değiştirilen belgeler için (aktif ya da ektif değil) durumlarını belirleyebilirsin. <br /><br />Eğer İş Akışı modülü kuruluysa, yeni ya da değiştirilen elemanlara uygulanacak durumları seçebilirsin.";
+$MESS["STATUS_TIP"] = "Eğer İş Akışı modülü kurulu <b>değilse</b>, kullanıcıların sadece etkin olmayan elemanları ya da tümünü düzenlemelerine izin verebilirsin. <br /><br />Eğer İş Akışı modülü kuruluysa, hangi elemanın kullanıcılara gösterileceği durumları belirleyebilirsin.";
+$MESS["USER_MESSAGE_ADD_TIP"] = "Bir ögenin oluşturulmasından sonra kullanıcıya gönderilecek mesajı belirler.";
+$MESS["USER_MESSAGE_EDIT_TIP"] = "Değiştirilen bir ögenin kaydedilmesinden sonra kullanıcıya gösterilecek mesajı belirler.";
+$MESS["USE_CAPTCHA_TIP"] = "Yeni bir yorum eklenirken CAPTCHA kullanılacağını ve gösterileceğini belirtir.";
+?>

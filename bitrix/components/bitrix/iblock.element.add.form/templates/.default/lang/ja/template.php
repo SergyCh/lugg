@@ -1,0 +1,15 @@
+<?
+$MESS["CT_BIEAF_PROPERTY_VALUE_NA"] = "(設定されていません)";
+$MESS["IBLOCK_FORM_APPLY"] = "適用";
+$MESS["IBLOCK_FORM_BACK"] = "リスト";
+$MESS["IBLOCK_FORM_CANCEL"] = "キャンセル";
+$MESS["IBLOCK_FORM_CAPTCHA_PROMPT"] = "画像に表示されている記号を入力してください";
+$MESS["IBLOCK_FORM_CAPTCHA_TITLE"] = "アンチボット保護";
+$MESS["IBLOCK_FORM_DATE_FORMAT"] = "フォーマット:";
+$MESS["IBLOCK_FORM_FILE_DELETE"] = "ファイルを削除する";
+$MESS["IBLOCK_FORM_FILE_DOWNLOAD"] = "ダウンロード";
+$MESS["IBLOCK_FORM_FILE_NAME"] = "ファイル";
+$MESS["IBLOCK_FORM_FILE_SIZE"] = "サイズ";
+$MESS["IBLOCK_FORM_RESET"] = "リセット";
+$MESS["IBLOCK_FORM_SUBMIT"] = "保存";
+?>

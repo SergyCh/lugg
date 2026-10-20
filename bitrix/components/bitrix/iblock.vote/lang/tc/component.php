@@ -1,0 +1,7 @@
+<?
+$MESS["CC_BIV_VOTE_COUNT"] = "投票數";
+$MESS["CC_BIV_VOTE_RATING"] = "評等";
+$MESS["CC_BIV_VOTE_SUM"] = "總分";
+$MESS["IBLOCK_MODULE_NOT_INSTALLED"] = "未安裝資訊區塊模組";
+$MESS["PHOTO_ELEMENT_NOT_FOUND"] = "未找到相片。";
+?>

@@ -1,0 +1,13 @@
+<?
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_DESC"] = "kesalahan konversi";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TITLE"] = "Ada yang salah...";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM"] = "Konversikan lagi";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM_NOT_ALLOWED"] = "Izin tidak mencukupi";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM_NOT_INSTALLED"] = "Modul \"Pengonversi File\" belum diinstal.";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM_TRANSFORMED"] = "Video ini telah dikonversi.";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_IN_PROCESS_DESC"] = "ini akan memerlukan waktu...";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_IN_PROCESS_TITLE"] = "Video akan tersedia setelah dikonversi";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_DESC"] = "Anda dapat mengonversinya sekarang";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_TITLE"] = "Video ini belum dikonversi";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_TRANSFORM"] = "Konversikan Video";
+?>

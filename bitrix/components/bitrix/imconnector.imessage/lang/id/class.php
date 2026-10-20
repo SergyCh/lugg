@@ -1,0 +1,20 @@
+<?php
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRMATION_RECONNECTION"] = "Obrolan bisnis sudah tersambung ke saluran ini. Anda ingin tersambung kembali?";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_CANCEL"] = "Batal";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_OK"] = "OKE";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW"] = "Untuk menghubungkan Apple Business Chat ke Bitrix24, Anda harus menggunakan atau membuat akun Apple dan menentukan Bitrix24 sebagai Layanan Penyedia.<br /><br />Lihat lengkap di<a onclick=\"top.BX.Helper.show('#ID#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">bagian bantuan</a>.<br /><br />Pastikan Anda mengikuti semua panduan Apple sebelum menciptakan koneksi. <a onclick=\"top.BX.Helper.show('#ID_LIMIT#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">Lihat lengkap</a><br /><br />Anda ingin lanjut ke situs web Apple untuk menciptakan koneksi (akan membuka di jendela ini)?";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW_2"] = "Untuk menghubungkan Apple Messages for Business ke Bitrix24, Anda harus menggunakan Apple ID yang sudah ada (atau membuat baru), dan tentukan Bitrix24 sebagai Layanan Penyedia.<br /><br />Lihat lengkap<a onclick=\"top.BX.Helper.show(\'#ID#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">di bagian Bantuan</a>.<br /><br />Pastikan Anda mengikuti panduan Apple sebelum menghubungkan. <a onclick=\"top.BX.Helper.show(\'#ID_LIMIT#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">Baca dokumentasi</a>.<br /><br />Apakah Anda ingin melanjutkan ke situs web Apple untuk menciptakan koneksi? Halaman baru akan terbuka di jendela ini.";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_TITLE"] = "Konfirmasikan untuk lanjut ke Apple Business Register";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_CONNECTION_INFORMATION"] = "Informasi koneksi";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_MANUALLY"] = "konfigurasikan secara manual";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_OR"] = " atau ";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_MODULE_NOT_INSTALLED"] = "Modul \"Konektor IM Eksternal\" belum diinstal.";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_ACTIVE_CONNECTOR"] = "Konektor ini tidak aktif.";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_CONNECT"] = "Tidak dapat menetapkan koneksi tes menggunakan parameter yang diberikan";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_DATA_SAVE"] = "Tidak ada data untuk disimpan";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_REGISTER"] = "Kesalahan pendaftaran";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_SAVE"] = "Kesalahan menyimpan data. Silakan periksa input Anda dan coba lagi";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_CONNECT"] = "Koneksi tes sudah berhasil ditetapkan";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_REGISTER"] = "Pendaftaran berhasil";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_SAVE"] = "Informasi telah berhasil disimpan.";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_SESSION_HAS_EXPIRED"] = "Waktu sesi Anda telah habis. Silakan kirim formulir kembali.";

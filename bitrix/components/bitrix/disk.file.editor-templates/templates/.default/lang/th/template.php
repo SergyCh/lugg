@@ -1,0 +1,3 @@
+<?php
+$MESS["DISK_FILE_EDITOR_TEMPLATES_SUBTITLE"] = "เทมเพลตสต็อก";
+$MESS["DISK_FILE_EDITOR_TEMPLATES_TITLE"] = "เลือกเทมเพลต";

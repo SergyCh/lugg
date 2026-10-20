@@ -1,0 +1,29 @@
+<?
+$MESS["LHE_GROUP_ADDITIONAL_SETTINGS"] = "Thiết cộng thêm";
+$MESS["LHE_GROUP_BASE_SETTINGS"] = "Thiết lập chính";
+$MESS["LHE_GROUP_VIDEO_SETTINGS"] = "Thiết lập video";
+$MESS["LHE_PAR_ADVANCED_MODE"] = "Kích hoạt thiết lập nâng cao";
+$MESS["LHE_PAR_AUTO_RESIZE"] = "Tự động thay đổi kích cỡ (phóng lớn) khu vực soạn thảo để vừa chữ";
+$MESS["LHE_PAR_CONTENT"] = "Văn bản HTML";
+$MESS["LHE_PAR_HEIGHT"] = "Chiều cao công cụ soạn thảo";
+$MESS["LHE_PAR_ID"] = "ID điều khiển";
+$MESS["LHE_PAR_INPUT_ID"] = "ID điều khiển";
+$MESS["LHE_PAR_INPUT_NAME"] = "Tên điều khiển";
+$MESS["LHE_PAR_JS_OBJ_NAME"] = "Tên đối tượng Javascript";
+$MESS["LHE_PAR_RESIZABLE"] = "Khu vực thay đổi kích thước công cụ soạn thảo";
+$MESS["LHE_PAR_USE_FILE_DIALOGS"] = "Kích hoạt hộp thoại tập tin";
+$MESS["LHE_PAR_VIDEO_ALLOW_VIDEO"] = "Cho phép nhúng video";
+$MESS["LHE_PAR_VIDEO_BUFFER"] = "Chiều dài bộ đệm trình chơi nhạc (giây.)";
+$MESS["LHE_PAR_VIDEO_LOGO"] = "Đường dẫn logo tập tin hình ảnh";
+$MESS["LHE_PAR_VIDEO_MAX_HEIGHT"] = "Độ cao tối đa của video";
+$MESS["LHE_PAR_VIDEO_MAX_WIDTH"] = "Độ rộng tối đa của video";
+$MESS["LHE_PAR_VIDEO_ONLY_FLV"] = "(chỉ để Flash player)";
+$MESS["LHE_PAR_VIDEO_ONLY_WMV"] = "(chỉ để Silverlight player)";
+$MESS["LHE_PAR_VIDEO_SKIN"] = "Đường dẫn giao diện video";
+$MESS["LHE_PAR_VIDEO_WINDOWLESS"] = "Chế độ cửa sổ (windowless)";
+$MESS["LHE_PAR_VIDEO_WMODE"] = "Chế độ cửa sổ (WMode)";
+$MESS["LHE_PAR_WIDTH"] = "Độ rộng công cụ soạn thảo";
+$MESS["LHE_PAR_WMODE_OPAQUE"] = "Mờ";
+$MESS["LHE_PAR_WMODE_TRANSPARENT"] = "Trong suốt";
+$MESS["LHE_PAR_WMODE_WINDOW"] = "Bình thường";
+?>

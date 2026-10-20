@@ -1,0 +1,14 @@
+/* region Board */
+
+.disk-fe-flipchart-editor-box {
+	/* keeps the board under the header of the viewer, whose height the header itself declares and
+	   whose shadow falls over the board */
+	height: calc(100vh - var(--disk-document-header-height, 58px));
+}
+
+/* the mobile variant renders no header, so the board takes the whole viewport */
+.disk-fe-flipchart-editor-box.--without-header {
+	height: 100dvh;
+}
+
+/* endregion */

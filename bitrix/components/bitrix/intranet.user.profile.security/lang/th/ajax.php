@@ -1,0 +1,10 @@
+<?php
+$MESS["INTRANET_USER_PROFILE_AUTH_TITLE"] = "รหัสผ่าน Bitrix24";
+$MESS["INTRANET_USER_PROFILE_AUTH_TITLE_2"] = "การพิสูจน์ตัวตน";
+$MESS["INTRANET_USER_PROFILE_MAILING_TITLE"] = "การสมัครสมาชิกรับจดหมายข่าวจาก Bitrix24";
+$MESS["INTRANET_USER_PROFILE_PASSWORD_TITLE"] = "เปลี่ยนรหัสผ่าน";
+$MESS["INTRANET_USER_PROFILE_RECOVERY_CODES_TITLE"] = "รหัสการกู้คืน";
+$MESS["INTRANET_USER_PROFILE_SECURITY_OTP_TITLE"] = "ตัวเลือกการรักษาความปลอดภัยเพิ่มเติม";
+$MESS["INTRANET_USER_PROFILE_SECURITY_PASSWORDS_TITLE"] = "รหัสผ่านแอปพลิเคชัน";
+$MESS["INTRANET_USER_PROFILE_SOCNET_EMAIL_TITLE"] = "ที่อยู่การส่งต่ออีเมล";
+$MESS["INTRANET_USER_PROFILE_SYNCHRONIZE_TITLE"] = "ซิงโครไนซ์";

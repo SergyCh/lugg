@@ -1,0 +1,18 @@
+<?
+$MESS["CACHE_TIME_TIP"] = "キャッシュタイム (秒)";
+$MESS["CACHE_TYPE_TIP"] = "キャッシュタイプ";
+$MESS["DATE_FORMAT_TIP"] = "日付形式";
+$MESS["DATE_TIME_FORMAT_TIP"] = "日付と時刻の形式";
+$MESS["FID_TIP"] = "選択したフォーラムのみを表示";
+$MESS["IMAGE_SIZE_TIP"] = "ポスト(px)の画像のサイズ";
+$MESS["MID_TIP"] = "投稿ID";
+$MESS["SET_NAVIGATION_TIP"] = "ブレッドクラムを表示する";
+$MESS["SET_TITLE_TIP"] = "このオプションがアクティブな場合、その内容に従ってページタイトルが設定されます";
+$MESS["TID_TIP"] = "トピックID";
+$MESS["URL_TEMPLATES_INDEX_TIP"] = "フォーラムページ";
+$MESS["URL_TEMPLATES_LIST_TIP"] = "トピックページ";
+$MESS["URL_TEMPLATES_PROFILE_VIEW_TIP"] = "ユーザープロフィールページ";
+$MESS["URL_TEMPLATES_READ_TIP"] = "フォーラムスレッドページのパス(例:<b>/communication/forum/index.php?PAGE_NAME=read&FID=#FORUM_ID#&TID=#TOPIC_ID#</b>)空の場合、パステンプレートはフォーラム設定から取得されます";
+$MESS["URL_TEMPLATES_TOPIC_SEARCH_TIP"] = "フォーラムトピック検索ページ";
+$MESS["WORD_LENGTH_TIP"] = "ワード長";
+?>

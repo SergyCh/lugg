@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_FORM_STATUS_ACTIVE"] = "hoạt động";
+$MESS["IBLOCK_FORM_STATUS_INACTIVE"] = "không hoạt động";
+$MESS["IBLOCK_LIST_PAGES_TITLE"] = "Trang";
+?>

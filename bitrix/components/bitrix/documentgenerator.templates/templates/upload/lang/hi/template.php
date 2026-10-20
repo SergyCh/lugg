@@ -1,0 +1,32 @@
+<?
+$MESS["DOCGEN_TEMPLATE_ADD_ACTIVE"] = "सक्रिय";
+$MESS["DOCGEN_TEMPLATE_ADD_ADD_USER_LINK"] = "और जोड़ें";
+$MESS["DOCGEN_TEMPLATE_ADD_CANCEL"] = "रद्द करें";
+$MESS["DOCGEN_TEMPLATE_ADD_COMPLETE"] = "फाइल अपलोड हो गई";
+$MESS["DOCGEN_TEMPLATE_ADD_DOWNLOAD"] = "टेम्पलेट डाउनलोड करें";
+$MESS["DOCGEN_TEMPLATE_ADD_DRAG_HERE"] = "कोई फाइल यहाँ खींचें या <span class=\"docs-template-load-drag-line\" id=\"upload-template-text\">अपने कंप्यूटर से कोई एक चुनें</span>";
+$MESS["DOCGEN_TEMPLATE_ADD_ERROR_FILE"] = "कृपया टेम्पलेट्स के लिए केवल DOCX फाइलें प्रयोग करें";
+$MESS["DOCGEN_TEMPLATE_ADD_ERROR_NAME"] = "कृपया टेम्पलेट नाम दर्ज करें";
+$MESS["DOCGEN_TEMPLATE_ADD_ERROR_PROVIDER"] = "कृपया कम से कम एक सेक्शन चुनें";
+$MESS["DOCGEN_TEMPLATE_ADD_FEEDBACK"] = "फीडबैक";
+$MESS["DOCGEN_TEMPLATE_ADD_FILE"] = "टेम्प्लेट फाइल अपलोड करें";
+$MESS["DOCGEN_TEMPLATE_ADD_FORMATS"] = "डॉक्यूमेंट टेम्पलेट्स को DOCX फॉर्मेट में होना चाहिए।";
+$MESS["DOCGEN_TEMPLATE_ADD_INSTALL"] = "इंस्टॉल करें";
+$MESS["DOCGEN_TEMPLATE_ADD_MAIN_PROVIDER"] = "CRM सेक्शन पर बाइंड करें";
+$MESS["DOCGEN_TEMPLATE_ADD_NAME"] = "नाम";
+$MESS["DOCGEN_TEMPLATE_ADD_PROGRESS"] = "अब अपलोड हो रहा है...";
+$MESS["DOCGEN_TEMPLATE_ADD_REINSTALL"] = "डिफ़ॉल्ट टेम्पलेट वर्जन को रिस्टोर करें";
+$MESS["DOCGEN_TEMPLATE_ADD_REINSTALL_CONFIRM"] = "क्या आप वाकई फाइल को डिफ़ॉल्ट टेम्पलेट के साथ बदलना चाहते हैं?";
+$MESS["DOCGEN_TEMPLATE_ADD_REINSTALL_CONFIRM_TITLE"] = "टेम्पलेट रिस्टोर करें";
+$MESS["DOCGEN_TEMPLATE_ADD_REINSTALL_SUCCESS"] = "टेम्प्लेट फाइल अपडेट कर दी गई है।";
+$MESS["DOCGEN_TEMPLATE_ADD_SAVE"] = "सेव करें";
+$MESS["DOCGEN_TEMPLATE_ADD_SORT"] = "सॉर्टिंग";
+$MESS["DOCGEN_TEMPLATE_ADD_SUCCESS"] = "टेम्प्लेट अपलोड कर दिया है";
+$MESS["DOCGEN_TEMPLATE_ADD_TEMPLATE_NUMERATOR"] = "ऑटो नंबरिंग टेम्प्लेट इस्तेमाल करें";
+$MESS["DOCGEN_TEMPLATE_ADD_TEMPLATE_NUMERATOR_CREATE"] = "बनाएँ";
+$MESS["DOCGEN_TEMPLATE_ADD_TEMPLATE_NUMERATOR_EDIT"] = "कॉन्फ़िगर करें";
+$MESS["DOCGEN_TEMPLATE_ADD_TEMPLATE_REGION"] = "देश पर बाइंड करें";
+$MESS["DOCGEN_TEMPLATE_ADD_UPLOAD_NEW"] = "नया अपलोड करें";
+$MESS["DOCGEN_TEMPLATE_ADD_USERS"] = "टेम्पलेट उपयोगकर्ता";
+$MESS["DOCGEN_TEMPLATE_ADD_WITH_STAMPS"] = "हस्ताक्षर और मुहर के साथ";
+?>
