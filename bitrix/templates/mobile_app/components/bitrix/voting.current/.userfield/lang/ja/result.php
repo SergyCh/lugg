@@ -1,0 +1,5 @@
+<?
+$MESS["VOTE_RESUBMIT_BUTTON"] = "再び投票する";
+$MESS["VOTE_SUBMIT_BUTTON"] = "投票";
+$MESS["VOTE_SUBMIT_RESULTS"] = "結果";
+?>

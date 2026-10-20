@@ -1,0 +1,25 @@
+<?php
+$MESS["BPATL_BEGIN"] = "開始";
+$MESS["BPATL_CURRENT_TASKS"] = "現在の割り当て";
+$MESS["BPATL_DESCRIPTION"] = "説明";
+$MESS["BPATL_DOCUMENT"] = "資料";
+$MESS["BPATL_DOCUMENT_TITLE"] = "ドキュメントを表示する";
+$MESS["BPATL_EMPTY"] = "割り当てリストは空です";
+$MESS["BPATL_FINISHED_TASKS"] = "課題アーカイブ";
+$MESS["BPATL_MODIFIED"] = "変更済み";
+$MESS["BPATL_NAME"] = "名前";
+$MESS["BPATL_TASK_LINK_TITLE"] = "詳細";
+$MESS["BPATL_TASK_TITLE"] = "業務";
+$MESS["BPATL_USER_STATUS_NO"] = "あなたはその文書を拒否した";
+$MESS["BPATL_USER_STATUS_OK"] = "あなたはその文書を読む";
+$MESS["BPATL_USER_STATUS_YES"] = "あなたはその文書を承認しました";
+$MESS["BPWC_WLCT_TOTAL"] = "合計";
+$MESS["MB_BP_DETAIL_ALERT"] = "エラー";
+$MESS["MB_BP_LIST_IS_EMPTY"] = "業務プロセスなし";
+$MESS["MB_BP_LIST_PULLDOWN_DOWN"] = "離すと更新されます";
+$MESS["MB_BP_LIST_PULLDOWN_LOADING"] = "データの更新中...";
+$MESS["MB_BP_LIST_PULLDOWN_PULL"] = "下に引っ張ると更新されます";
+$MESS["MB_BP_LIST_REQUEST_ERROR"] = "タスクの実行中に要求を送信中にエラーが発生しました";
+$MESS["MB_BP_LIST_WORKFLOW_STARTED"] = "開始日時";
+$MESS["MB_BP_LIST_WORKFLOW_STARTED_BY"] = "始めた";
+$MESS["MB_BP_TITLE"] = "業務プロセス";

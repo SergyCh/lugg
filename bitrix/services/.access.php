@@ -1,0 +1,9 @@
+<?
+$PERM["mobileapp"]["25"]="T_15";
+$PERM["mobileapp"]["13"]="T_15";
+$PERM["mobileapp"]["16"]="T_15";
+$PERM["mobile"]["25"]="T_15";
+$PERM["mobile"]["13"]="T_15";
+$PERM["mobile"]["16"]="T_15";
+$PERM["disk"]["*"]="R";
+?>

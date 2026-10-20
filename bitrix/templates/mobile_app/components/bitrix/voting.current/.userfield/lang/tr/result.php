@@ -1,0 +1,5 @@
+<?
+$MESS["VOTE_SUBMIT_BUTTON"] = "Oy";
+$MESS["VOTE_SUBMIT_RESULTS"] = "Sonuç";
+$MESS["VOTE_RESUBMIT_BUTTON"] = "Tekrar oyla";
+?>
