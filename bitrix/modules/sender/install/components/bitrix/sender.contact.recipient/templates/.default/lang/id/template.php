@@ -1,0 +1,13 @@
+<?
+$MESS["SENDER_CONTACT_LIST_BTN_ADD"] = "Tambahkan ke daftar";
+$MESS["SENDER_CONTACT_LIST_BTN_ADD_TO_BL"] = "Tambahkan ke daftar hitam";
+$MESS["SENDER_CONTACT_LIST_BTN_ADD_TO_BL_TITLE"] = "Tambahkan ke daftar hitam";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE"] = "Hapus";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_BL"] = "Hapus dari daftar hitam";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_BL_TITLE"] = "Hapus dari daftar hitam";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_L"] = "Hapus dari daftar";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_LIST"] = "Hapus";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_LIST_TITLE"] = "Hapus dari daftar saat ini";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_FROM_L_TITLE"] = "Hapus dari daftar";
+$MESS["SENDER_CONTACT_LIST_BTN_REMOVE_TITLE"] = "Hapus dari daftar saat ini";
+?>

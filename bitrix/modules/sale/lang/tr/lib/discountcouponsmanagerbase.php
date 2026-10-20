@@ -1,0 +1,27 @@
+<?php
+$MESS["BX_SALE_DCM_COUPONS_VERIFY_ERR"] = "Kupon doğrulama hatası";
+$MESS["BX_SALE_DCM_COUPON_CHECK_ALREADY_MAX_USED"] = "maksimum kullanıma ulaşıldı";
+$MESS["BX_SALE_DCM_COUPON_CHECK_BAD_USER_ID"] = "yanlış kupon sahibi";
+$MESS["BX_SALE_DCM_COUPON_CHECK_CORRUPT_DATA"] = "geçersiz kupon verileri";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NOT_APPLIED"] = "kullanılmamış kupon";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NOT_FOUND"] = "Bulunamadı";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NO_ACTIVE"] = "aktif değil";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NO_ACTIVE_DISCOUNT"] = "kural aktif değil";
+$MESS["BX_SALE_DCM_COUPON_CHECK_OK"] = "aktif ve geçerli";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_FROM"] = "kupon etkinleştirme başlangıç tarihi, şu andan ileriki bir zamanda";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_FROM_DISCOUNT"] = "kural etkinleştirme başlangıç tarihi, şu andan ileriki bir zamanda";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_TO"] = "kupon etkinleştirme bitiş tarihi, şu andan önceki bir zamanda";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_TO_DISCOUNT"] = "kural etkinleştirme bitiş tarihi, şu andan önceki bir zamanda";
+$MESS["BX_SALE_DCM_COUPON_CHECK_UNKNOWN_TYPE"] = "bilinmeyen kupon türü";
+$MESS["BX_SALE_DCM_ERR_BAD_FUSER_ID"] = "Müşteri kimliği başlatılamıyor";
+$MESS["BX_SALE_DCM_ERR_BAD_MODE"] = "Bozuk yönetici modu";
+$MESS["BX_SALE_DCM_ERR_BAD_USER_ID"] = "Müşteri kimliği eksik";
+$MESS["BX_SALE_DCM_ERR_ORDER_ID_ABSENT"] = "Düzenleme modunda sipariş kimliği belirtilmedi";
+$MESS["BX_SALE_DCM_ERR_ORDER_ID_EXIST"] = "Yeni sipariş oluşturma modunda belirtilen sipariş kimliği";
+$MESS["BX_SALE_DCM_ERR_SAVE_APPLIED"] = "Kullanılmış kuponlar kaydedilemiyor";
+$MESS["BX_SALE_DCM_ERR_SESSION_NOT_ACCESSIBLE"] = "Oturum kullanılamıyor.";
+$MESS["BX_SALE_DCM_STATUS_APPLYED"] = "kullanılmış";
+$MESS["BX_SALE_DCM_STATUS_ENTERED"] = "eklendi";
+$MESS["BX_SALE_DCM_STATUS_FREEZE"] = "kullanılamaz";
+$MESS["BX_SALE_DCM_STATUS_NOT_APPLYED"] = "hiç kullanılmamış";
+$MESS["BX_SALE_DCM_STATUS_NOT_FOUND"] = "Bulunamadı";

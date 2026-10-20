@@ -1,0 +1,35 @@
+<?
+$MESS["VI_CONFIG_NOTICE_2"] = "Pilih nombor panggilan keluar lalai di sini: #LINK#";
+$MESS["VI_CONFIG_PAGE_CONFIGS"] = "Tetapan telefoni";
+$MESS["VI_NUMBERS_APPLY"] = "Guna";
+$MESS["VI_NUMBERS_CANCEL"] = "Batal";
+$MESS["VI_NUMBERS_CONFIG"] = "Tetapkan";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE"] = "Nombor lalai untuk panggilan keluar";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE_TITLE"] = "Orang yang anda panggil akan melihat nombor ini apabila anda membuat panggilan dari Bitrix24";
+$MESS["VI_NUMBERS_COUNT_TOTAL"] = "Jumlah rekod";
+$MESS["VI_NUMBERS_CREATE_TITLE"] = "Tukar tetapan";
+$MESS["VI_NUMBERS_DEFAULT"] = "Nombor lalai";
+$MESS["VI_NUMBERS_EDIT"] = "Sunting";
+$MESS["VI_NUMBERS_ERROR"] = "Ralat";
+$MESS["VI_NUMBERS_ERR_AJAX"] = "Ralat. Sila cuba lagi.";
+$MESS["VI_NUMBERS_ERR_CODE"] = "Nombor sambungan ini sudah diambil, sila masukkan yang lain.";
+$MESS["VI_NUMBERS_GRID_ACTION"] = "Tindakan";
+$MESS["VI_NUMBERS_GRID_CODE"] = "Nombor sambungan";
+$MESS["VI_NUMBERS_GRID_NAME"] = "Pengguna";
+$MESS["VI_NUMBERS_GRID_PHONE"] = "Nombor untuk panggilan keluar";
+$MESS["VI_NUMBERS_GRID_PHONE_DEVICE"] = "Telefon SIP";
+$MESS["VI_NUMBERS_PHONE_CONNECT"] = "Sambungkan telefon SIP";
+$MESS["VI_NUMBERS_PHONE_CONNECT_INFO"] = "Gunakan data ini untuk konfigurasi telefon";
+$MESS["VI_NUMBERS_PHONE_CONNECT_LOGIN"] = "Log masuk";
+$MESS["VI_NUMBERS_PHONE_CONNECT_OFF"] = "Padam";
+$MESS["VI_NUMBERS_PHONE_CONNECT_ON"] = "Hidupkan";
+$MESS["VI_NUMBERS_PHONE_CONNECT_PASSWORD"] = "Kata laluan";
+$MESS["VI_NUMBERS_PHONE_CONNECT_SERVER"] = "Pelayan";
+$MESS["VI_NUMBERS_PHONE_DEVICE_DISABLE"] = "Tidak disambungkan";
+$MESS["VI_NUMBERS_PHONE_DEVICE_ENABLE"] = "Disambung";
+$MESS["VI_NUMBERS_SAVE"] = "Simpan";
+$MESS["VI_NUMBERS_SEARCH"] = "Carian pekerja";
+$MESS["VI_NUMBERS_SEARCH_BTN"] = "Cari";
+$MESS["VI_NUMBERS_SEARCH_CANCEL"] = "Batal";
+$MESS["VI_NUMBERS_TITLE"] = "Tetapkan nombor telefon";
+?>

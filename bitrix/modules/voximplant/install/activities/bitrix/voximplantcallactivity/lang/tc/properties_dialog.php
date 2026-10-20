@@ -1,0 +1,17 @@
+<?
+$MESS["BPVICA_PD_AUDIO_FILE"] = "音訊檔案 URL (mp3)";
+$MESS["BPVICA_PD_CALL_TYPE"] = "撥號時使用";
+$MESS["BPVICA_PD_CALL_TYPE_AUDIO"] = "音訊檔案";
+$MESS["BPVICA_PD_CALL_TYPE_TEXT"] = "文字";
+$MESS["BPVICA_PD_NO"] = "否";
+$MESS["BPVICA_PD_NO_OUTPUT_NUMBER"] = "為使用此選項，請租用一組電話號碼或連線 SIP 電話。";
+$MESS["BPVICA_PD_NUMBER"] = "目標號碼";
+$MESS["BPVICA_PD_OUTPUT_NUMBER"] = "發起號碼";
+$MESS["BPVICA_PD_TEXT"] = "文字轉語音";
+$MESS["BPVICA_PD_USE_DOCUMENT_PHONE_NUMBER"] = "使用目前 CRM 實體的電話號碼";
+$MESS["BPVICA_PD_VOICE_LANGUAGE"] = "語言和語音";
+$MESS["BPVICA_PD_VOICE_SPEED"] = "語音速度";
+$MESS["BPVICA_PD_VOICE_VOLUME"] = "語音音量";
+$MESS["BPVICA_PD_WAIT_FOR_RESULT"] = "等候結果";
+$MESS["BPVICA_PD_YES"] = "是";
+?>

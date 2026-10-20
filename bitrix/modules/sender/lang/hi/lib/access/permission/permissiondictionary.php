@@ -1,0 +1,34 @@
+<?
+$MESS["ADS_CLIENT_VIEW"] = "विज्ञापन प्राप्तकर्ता देखें";
+$MESS["ADS_CONNECT_CABINET"] = "विज्ञापन अकाउंट्स कनेक्ट करें";
+$MESS["ADS_FB_INSTAGRAM_EDIT"] = "Facebook+Instagram विज्ञापन मैनेज करें";
+$MESS["ADS_GOOGLE_EDIT"] = "Google AdWords मैनेज करें";
+$MESS["ADS_LOOK_ALIKE_FB_EDIT"] = "Facebook+Instagram के एक-जैसे दिखने वाले विज्ञापन मैनेज करें";
+$MESS["ADS_PAUSE_START_STOP"] = "विज्ञापन चलाएँ, बंद करें और पॉज करें";
+$MESS["ADS_VIEW"] = "विज्ञापन कैंपेन देखें";
+$MESS["BLACKLIST_EDIT"] = "ब्लैकलिस्ट संपादित करें";
+$MESS["BLACKLIST_VIEW"] = "ब्लैकलिस्ट देखें";
+$MESS["MAILING_AUDIO_CALL_EDIT"] = "ऑडियो कॉल बनाएँ";
+$MESS["MAILING_CLIENT_VIEW"] = "कैंपेन के प्राप्तकर्ता देखें";
+$MESS["MAILING_EMAIL_EDIT"] = "ईमेल कैंपेन बनाएँ";
+$MESS["MAILING_INFO_CALL_EDIT"] = "वॉइस ब्रॉडकास्ट बनाएँ";
+$MESS["MAILING_MESSENGER_EDIT"] = "मैसेंजर कैंपेन बनाएँ";
+$MESS["MAILING_PAUSE_START_STOP"] = "कैंपेन चलाएँ, बंद करें और पॉज करें";
+$MESS["MAILING_SMS_EDIT"] = "SMS कैंपेन बनाएँ";
+$MESS["MAILING_VIEW"] = "कैंपेन देखें";
+$MESS["RC_EDIT"] = "सेल्स बूस्ट के नियम बनाएँ";
+$MESS["RC_PAUSE_START_STOP"] = "सेल्स बूस्ट चलाएँ, बंद करें और पॉज करें";
+$MESS["RC_VIEW"] = "सेल्स बूस्ट के नियम देखें";
+$MESS["SEGMENT_CLIENT_EDIT"] = "क्लाइंट संपादित करें";
+$MESS["SEGMENT_CLIENT_OWN_CATEGORY"] = "पाइपलाइन के मौजूदा क्लाइंट देखें";
+$MESS["SEGMENT_CLIENT_PERSONAL_EDIT"] = "कस्टम पते अपलोड करें";
+$MESS["SEGMENT_CLIENT_VIEW"] = "सेगमेंट क्लाइंट देखें";
+$MESS["SEGMENT_EDIT"] = "सेगमेंट बनाएँ और संपादित करें";
+$MESS["SEGMENT_LEAD_EDIT"] = "लीड संपादित करें";
+$MESS["SEGMENT_VIEW"] = "मौजूदा सेगमेंट देखें";
+$MESS["SETTINGS_EDIT"] = "सेटिंग संपादित करें";
+$MESS["SETTINGS_VIEW"] = "सेटिंग देखें";
+$MESS["START_VIEW"] = "आरंभ पेज देखें";
+$MESS["TEMPLATE_EDIT"] = "टेम्पलेट संपादित करें";
+$MESS["TEMPLATE_VIEW"] = "टेम्पलेट देखें";
+?>

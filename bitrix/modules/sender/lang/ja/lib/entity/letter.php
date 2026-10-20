@@ -1,0 +1,5 @@
+<?
+$MESS["SENDER_ENTITY_LETTER_COPY_PREFIX"] = "コピー";
+$MESS["SENDER_ENTITY_LETTER_ERROR_NOT_AVAILABLE"] = "このオプションは、商用プランでのみご利用いただけます。";
+$MESS["SENDER_ENTITY_LETTER_ERROR_NO_SEGMENTS"] = "受信者セグメントはありません。";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["REPORT_TASK_CATEGORY_LABEL"] = "Görevler";
+$MESS["REPORT_TASK_FIRST_SUB_CATEGORY_LABEL"] = "İlk alt kategori";
+$MESS["REPORT_TASK_SECOND_SUB_CATEGORY_LABEL"] = "İkinci alt kategori";
+?>

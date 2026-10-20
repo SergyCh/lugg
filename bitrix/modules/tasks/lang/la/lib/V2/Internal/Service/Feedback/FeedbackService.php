@@ -1,0 +1,3 @@
+<?php
+$MESS["TASKS_V2_FEEDBACK_SLIDER_TITLE"] = "Asistencia";
+$MESS["TASKS_V2_FEEDBACK_TITLE"] = "Asistencia";

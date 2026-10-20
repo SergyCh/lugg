@@ -1,0 +1,6 @@
+<?
+$MESS["TASKS_PRESET_CURRENT_DAY"] = "Bugün";
+$MESS["TASKS_PRESET_CURRENT_MONTH"] = "Bu ay";
+$MESS["TASKS_PRESET_CURRENT_QUARTER"] = "Mevcut üç aylık dönem";
+$MESS["TASKS_PRESET_CURRENT_YEAR"] = "Geçerli yıl";
+?>

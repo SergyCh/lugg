@@ -1,0 +1,24 @@
+<?php
+$MESS["SONET_C3_GROUP_SETTINGS"] = "组设置";
+$MESS["SONET_C3_GROUP_SETTINGS_PROJECT"] = "项目设置";
+$MESS["SONET_C3_NO_GROUP"] = "未找到组。";
+$MESS["SONET_C3_NO_GROUP_ID"] = "未指定组 ID。";
+$MESS["SONET_C3_NO_USER_ID"] = "未指定用户 ID。";
+$MESS["SONET_C3_PERMS"] = "您没有权限执行此操作。";
+$MESS["SONET_C3_PVG_ALL"] = "所有访客";
+$MESS["SONET_C3_PVG_AUTHORIZED"] = "经授权用户";
+$MESS["SONET_C3_PVG_MOD"] = "组所有者和版主";
+$MESS["SONET_C3_PVG_OWNER"] = "仅组所有者";
+$MESS["SONET_C3_PVG_USER"] = "所有组成员";
+$MESS["SONET_C3_PVU_ALL"] = "所有访客";
+$MESS["SONET_C3_PVU_AUTHORIZED"] = "经授权用户";
+$MESS["SONET_C3_PVU_FR"] = "只有好友";
+$MESS["SONET_C3_PVU_FR2"] = "只有好友及好友的好友";
+$MESS["SONET_C3_PVU_NONE"] = "只有我";
+$MESS["SONET_C3_USER_SETTINGS"] = "用户设置";
+$MESS["SONET_CALENDAR_ACCESS_NOTE"] = "直接在事件日历页上配置对日历的访问权限：设置 --> 访问权限。";
+$MESS["SONET_MODULE_NOT_INSTALL"] = "未安装社交网络模块。";
+$MESS["SONET_P_USER_NO_USER"] = "未找到该用户。";
+$MESS["SONET_TASKS_SCRUM_ACCESS_NOTE"] = "任务访问权限会自动分配给 Scrum 团队。团队成员可以查看和管理他们的任务。";
+$MESS["SONET_WEBDAV_RIGHS_NOTE"] = "可以在工作组的文档库中设置对文件的访问权限";
+$MESS["SONET_WEBDAV_RIGHS_NOTE2"] = "要编辑此工作组的 Drive 云盘访问权限，请前往 Drive 面板工作组菜单并点击齿轮图标。";

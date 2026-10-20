@@ -1,0 +1,19 @@
+<?php
+$MESS["ERROR_TASKS_GUID_NON_UNIQUE"] = "GUID-Wert muss einmalig sein";
+$MESS["TASKS_BAD_ASSIGNEE_EX"] = "Der als verantwortliche Person angegebene Nutzer wurde nicht gefunden.";
+$MESS["TASKS_BAD_ASSIGNEE_ID"] = "Verantwortliche Person nicht angegeben.";
+$MESS["TASKS_BAD_ASSIGNEE_IN_COLLAB"] = "Die für Aufgabe verantwortliche Person ist kein Teilnehmer des ausgewählten Collabs.";
+$MESS["TASKS_BAD_ASSIGNEE_IN_GROUP"] = "Die verantwortliche Person ist kein Teilnehmer des ausgewählten Projekts.";
+$MESS["TASKS_BAD_CREATED_BY"] = "Der Ersteller der Aufgabe ist nicht angegeben.";
+$MESS["TASKS_BAD_DURATION"] = "Die geplante Zeitdauer für die Aufgabe ist zu lang";
+$MESS["TASKS_BAD_GROUP"] = "Mit dieser Aufgabe ist kein Projekt verknüpft.";
+$MESS["TASKS_BAD_PARENT_ID"] = "Die im Feld &quot;Subtask&quot; angegebene Aufgabe wurde nicht gefunden.";
+$MESS["TASKS_BAD_PLAN_DATES"] = "Das geplante Abschlussdatum ist früher als das Anfangsdatum.";
+$MESS["TASKS_BAD_TITLE"] = "Der Aufgabenname wurde nicht angegeben.";
+$MESS["TASKS_DEADLINE_OUT_OF_PROJECT_RANGE"] = "Die Frist der Aufgabe liegt außerhalb des Projektzeitrahmens.";
+$MESS["TASKS_DEPENDS_ON_SELF"] = "Eine Aufgabe kann nicht von sich selbst abhängen.";
+$MESS["TASKS_INCORRECT_STATUS"] = "Status ist nicht korrekt";
+$MESS["TASKS_IS_LINKED_END_DATE_PLAN_REMOVE"] = "Die Zeit des Aufgabenabschlusses kann nicht gelöscht werden, weil die Aufgabe Abhängigkeiten hat";
+$MESS["TASKS_IS_LINKED_SET_PARENT"] = "Eine übergeordnete Aufgabe kann nicht zugewiesen werden, weil die Aufgabe von der aktuellen Aufgabe abhängt";
+$MESS["TASKS_PLAN_DATE_END_OUT_OF_PROJECT_RANGE"] = "Das geplante Abschlussdatum der Aufgabe liegt außerhalb des Projektzeitrahmens.";
+$MESS["TASKS_PLAN_DATE_START_OUT_OF_PROJECT_RANGE"] = "Das geplante Anfangsdatum der Aufgabe liegt außerhalb des Projektzeitrahmens.";

@@ -1,0 +1,3 @@
+<?php
+$MESS["SALE_LOCATION_ADMIN_SEARCH_HELPER_ENTITY_INVALID_DBINDEX"] = "Một hoặc nhiều chỉ mục đang bị thiếu trong các bảng cơ sở dữ liệu liên quan đến vị trí. Việc này có thể làm giảm hiệu năng của các vị trí. Bạn nên #ANCHOR_INDEX_RESTORE#khôi phục các chỉ mục của cơ sở dữ liệu một cách thủ công#ANCHOR_END#.";
+$MESS["SALE_LOCATION_ADMIN_SEARCH_HELPER_ENTITY_INVALID_SINDEX"] = "Chỉ mục tìm kiếm địa điểm đã lỗi thời. Nếu bạn sử dụng tìm kiếm tăng dần trong hộp nhập liệu, nó có thể sẽ chậm và cho kết quả không liên quan. Bạn nên #ANCHOR_INDEX_RESTORE#khôi phục thủ công chỉ mục#ANCHOR_END#.";

@@ -1,0 +1,26 @@
+<?php
+$MESS["SAPS_CAT_CONTRACTOR_LIST"] = "ขณะนี้หน้า ผู้ผลิต ใช้ใน Bitrix24 ได้แล้ว";
+$MESS["SAPS_CAT_EXTRA"] = "ขณะนี้หน้า ประเภทการคิดเงินเพิ่ม ใช้ใน Bitrix24 ได้แล้ว";
+$MESS["SAPS_CAT_GROUP_ADMIN"] = "เราได้ย้ายหน้า ประเภทราคา ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_CAT_MEASURE_LIST"] = "เราได้ย้ายหน้า หน่วยวัด ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_CAT_ROUND_LIST"] = "ขณะนี้หน้า กฎการปัดเศษราคา ใช้ใน Bitrix24 ได้แล้ว";
+$MESS["SAPS_CAT_STORE_DOCUMENT_LIST"] = "ขณะนี้หน้า เอกสาร ใช้ใน Bitrix24 ได้แล้ว";
+$MESS["SAPS_CAT_STORE_LIST"] = "เราได้ย้ายหน้า โกดัง ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_CAT_SUBSCRIPTION_LIST"] = "ขณะนี้หน้า การสมัครสมาชิก ใช้ใน Bitrix24 ได้แล้ว";
+$MESS["SAPS_CAT_VAT_ADMIN"] = "เราได้ย้ายหน้า อัตราภาษี ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_ACCOUNT_ADMIN"] = "เราได้ย้ายหน้าบัญชีลูกค้า ภายใน ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_BASKET"] = "เราได้ย้ายหน้ารถเข็นสินค้า ที่ถูกละทิ้ง ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_BUYERS"] = "เราได้ย้ายหน้า ลูกค้า ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_DELIVERY_SERVICE_LIST"] = "ขณะนี้หน้า บริการจัดส่ง ใช้ใน Bitrix24 ได้แล้ว";
+$MESS["SAPS_SALE_DISCOUNT"] = "เราได้ย้ายหน้า กฎรถเข็นสินค้า ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_DISCOUNT_COUPONS"] = "ขณะนี้หน้า คูปอง ใช้ใน Bitrix24 ได้แล้ว";
+$MESS["SAPS_SALE_LOCATION_GROUP_LIST"] = "เราได้ย้ายหน้า กลุ่มสถานที่ ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_LOCATION_NODE_LIST"] = "เราได้ย้ายหน้า สถานที่ ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_LOCATION_TYPE_LIST"] = "เราได้ย้ายหน้า ประเภทสถานที่ ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_ORDER"] = "ขณะนี้คำสั่งซื้อทั้งหมดได้รับการประมวลผลใน Bitrix24 แล้ว";
+$MESS["SAPS_SALE_PAY_SYSTEM"] = "ขณะนี้ระบบการชำระเงินได้รับการกำหนดค่าใน Bitrix24 แล้ว";
+$MESS["SAPS_SALE_PERSON_TYPE"] = "เราได้ย้ายหน้า ประเภทผู้ชำระเงิน ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_TAX"] = "เราได้ย้ายหน้า ภาษี ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_TAX_EXEMPT"] = "เราได้ย้ายหน้า การยกเว้นภาษี ไปยัง Bitrix24 แล้ว";
+$MESS["SAPS_SALE_TAX_RATE"] = "ขณะนี้หน้า อัตราภาษี ใช้ใน Bitrix24 ได้แล้ว";
+$MESS["SAPS_SALE_TRANSACT_ADMIN"] = "ขณะนี้หน้า ธุรกรรม ใช้ใน Bitrix24 ได้แล้ว";

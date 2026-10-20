@@ -1,0 +1,35 @@
+<?
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET"] = "无法设置订单 ID";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET_AS_ID"] = "不能将 ID 设置为订单号";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_WRONG_ID"] = "无效的订单 ID。";
+$MESS["SKGO_CALC_PARAM_ERROR"] = "调用 DoCalculateOrder 错误：未指定网站 ID。";
+$MESS["SKGO_CANCEL_ERROR"] = "取消订单时出错。#MESSAGE#";
+$MESS["SKGO_DELETE_ERROR"] = "删除订单时出错。#MESSAGE#";
+$MESS["SKGO_DUB_CANCEL"] = "订单 ##ID# 已分配一个取消标志";
+$MESS["SKGO_DUB_DEDUCTION"] = "订单 ##ID# 已经具有所需的\"发货\"值。";
+$MESS["SKGO_DUB_DELIVERY"] = "订单 ##ID# 已分配一个发货标志";
+$MESS["SKGO_DUB_PAY"] = "订单 ##ID# 已分配一个付款标志";
+$MESS["SKGO_DUB_RESERVATION"] = "订单 ##ID# 已经具有所需的\"预留\"值。";
+$MESS["SKGO_DUB_STATUS"] = "订单 ##ID# 已具有所需状态";
+$MESS["SKGO_EMPTY_ACCOUNT_NUMBER"] = "订单号不能为空";
+$MESS["SKGO_EMPTY_CURRENCY"] = "未指定货币";
+$MESS["SKGO_EMPTY_PERS_TYPE"] = "未指定付款人类型";
+$MESS["SKGO_EMPTY_SITE"] = "未指定订单站点。";
+$MESS["SKGO_EMPTY_USER_ID"] = "未指定客户 ID";
+$MESS["SKGO_ERROR_ORDERS"] = "用户 ##USER_ID# 已经有一些电子商店订单，且无法删除。";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE"] = "用户 ##USER_ID# 已在电子商店模块中存档了订单，因此不能删除。";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE_CURRENCY"] = "在系统中有已存档的使用货币 \"#CURRENCY#\" 的订单。";
+$MESS["SKGO_ERROR_ORDERS_CURRENCY"] = "系统包含 #CURRENCY# 订单。";
+$MESS["SKGO_EXISTING_ACCOUNT_NUMBER"] = "输入订单号已用于另一个订单";
+$MESS["SKGO_NO_ORDER"] = "找不到订单 ##ID#";
+$MESS["SKGO_NO_ORDER_ID"] = "未指定订单 ID";
+$MESS["SKGO_NO_ORDER_ID1"] = "未指定订单 ID";
+$MESS["SKGO_SHOPPING_CART_EMPTY"] = "购物车是空的";
+$MESS["SKGO_WRONG_CURRENCY"] = "找不到货币 ##ID";
+$MESS["SKGO_WRONG_DELIVERY"] = "找不到送货服务 ##ID#";
+$MESS["SKGO_WRONG_PERSON_TYPE"] = "找不到付款人类型 ##ID#";
+$MESS["SKGO_WRONG_PS"] = "找不到付款系统 ##ID#";
+$MESS["SKGO_WRONG_SITE"] = "找不到站点 ##ID#";
+$MESS["SKGO_WRONG_STATUS"] = "找不到状态 ##ID#";
+$MESS["SKGO_WRONG_USER"] = "找不到用户 ##ID#";
+?>

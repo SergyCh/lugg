@@ -1,0 +1,4 @@
+<?php
+$MESS["SALE_GOPE_WRONG_EMAIL"] = "不正确的电子邮件地址";
+$MESS["SALE_PROPERTY_ERROR"] = "订单属性 \"#PROPERTY_NAME#\" - #ERROR_MESSAGE#";
+$MESS["SOP_UNKNOWN_GROUP"] = "未知的属性组";

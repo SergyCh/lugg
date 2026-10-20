@@ -1,0 +1,12 @@
+<?
+$MESS["SONET_GB_EMPTY_DATE_CREATE"] = "記錄建立日期不正確。";
+$MESS["SONET_GB_EMPTY_DATE_UPDATE"] = "更新的日期不正確。";
+$MESS["SONET_GF_EMPTY_ENTITY_ID"] = "未指定實體 ID。";
+$MESS["SONET_GF_EMPTY_ENTITY_TYPE"] = "未指定實體類型。";
+$MESS["SONET_GF_EMPTY_FEATURE_ID"] = "未指定功能。";
+$MESS["SONET_GF_ERROR_CALC_ENTITY_TYPE"] = "無法判斷實體類型。";
+$MESS["SONET_GF_ERROR_NO_ENTITY_ID"] = "實體不正確。";
+$MESS["SONET_GF_ERROR_NO_ENTITY_TYPE"] = "實體類型不正確。";
+$MESS["SONET_GF_ERROR_NO_FEATURE_ID"] = "功能不正確。";
+$MESS["SONET_GF_ERROR_SET"] = "無法儲存記錄。";
+?>

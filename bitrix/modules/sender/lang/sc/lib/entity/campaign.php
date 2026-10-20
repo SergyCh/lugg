@@ -1,0 +1,3 @@
+<?
+$MESS["SENDER_ENTITY_CAMPAIGN_NAME_DEFAULT"] = "我的第一个活动";
+?>

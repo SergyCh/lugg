@@ -1,0 +1,24 @@
+<?php
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_COMMON"] = "Өзгерістерді сақтау мүмкін болмады. Кейінірек қайталап көріңіз";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_CONTROL"] = "Сипаттамада жарамсыз таңбалар бар";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_ENCODING"] = "Сипаттамада жарамсыз таңбалар бар";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_LENGTH_PLURAL_0"] = "Сипаттама #MAX# таңбадан аспауы керек";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_LENGTH_PLURAL_1"] = "Сипаттама #MAX# таңбадан аспауы керек";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_LENGTH_PLURAL_2"] = "Сипаттама #MAX# таңбадан аспауы керек";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_FORMAT"] = "Файл кескінге ұқсамайды. PNG, JPEG, GIF, WEBP немесе BMP пішімдері қолайлы";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_PIXELS"] = "Кескін тым үлкен. 4 мегапиксельден аспайтын кескін қолайлы";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_REQUIRED"] = "Белгіше файлын таңдаңыз";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_SAVE"] = "Белгішені сақтау мүмкін болмады. Кейінірек қайталап көріңіз";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_SIZE"] = "Белгіше 5 МБ-тан аспауы керек";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_UPLOAD"] = "Файл жүктелмеді. Қайталап көріңіз";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_SYNC"] = "Өзгерістерді сақтау мүмкін болмады. Кейінірек қайталап көріңіз";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_CONTROL"] = "Атауында жарамсыз таңбалар бар";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_ENCODING"] = "Атауында жарамсыз таңбалар бар";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MAX_PLURAL_0"] = "Атауы #MAX# таңбадан аспауы керек";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MAX_PLURAL_1"] = "Атауы #MAX# таңбадан аспауы керек";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MAX_PLURAL_2"] = "Атауы #MAX# таңбадан аспауы керек";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MIN_PLURAL_0"] = "Атауы кемінде #MIN# таңбадан тұруы керек";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MIN_PLURAL_1"] = "Атауы кемінде #MIN# таңбадан тұруы керек";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MIN_PLURAL_2"] = "Атауы кемінде #MIN# таңбадан тұруы керек";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TOO_LARGE"] = "Файл тым үлкен. 5 МБ-тан кіші белгішені таңдаңыз";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TYPE"] = "Тек қосымшаның атауын өзгертуге болады";

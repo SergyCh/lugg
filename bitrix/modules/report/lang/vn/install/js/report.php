@@ -1,0 +1,6 @@
+<?
+$MESS["REPORT_JS_SHARING_RIGHT_EDIT"] = "Chỉnh sửa";
+$MESS["REPORT_JS_SHARING_RIGHT_READ"] = "Đọc";
+$MESS["REPORT_JS_STATUS_ACTION_ERROR"] = "Đó là một lỗi.";
+$MESS["REPORT_JS_STATUS_ACTION_SUCCESS"] = "Sự thành công";
+?>

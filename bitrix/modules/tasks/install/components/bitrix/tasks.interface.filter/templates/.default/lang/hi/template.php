@@ -1,0 +1,35 @@
+<?
+$MESS["TASKS_ADD_QUICK_TASK"] = "त्वरित टास्क बनाएँ";
+$MESS["TASKS_AJAX_EMPTY_TEMPLATES"] = "कोई टास्क टेम्पलेट्स नहीं हैं";
+$MESS["TASKS_AJAX_ERROR_LOAD_TEMPLATES"] = "टेम्पलेट सूची लोड करने में त्रुटि";
+$MESS["TASKS_AJAX_LOAD_TEMPLATES"] = "सूची लोड हो रही है...";
+$MESS["TASKS_BTN_ADD_TASK"] = "नया टास्क";
+$MESS["TASKS_BTN_ADD_TASK_BY_TEMPLATE"] = "टेम्पलेट का उपयोग कर नया टास्क";
+$MESS["TASKS_BTN_EXPORT"] = "एक्सपोर्ट सूची";
+$MESS["TASKS_BTN_EXPORT_EXCEL"] = "Microsoft Excel को";
+$MESS["TASKS_BTN_GROUP_BY_SUBTASKS"] = "उपटास्क द्वारा ग्रुप करें";
+$MESS["TASKS_BTN_GROUP_SELECT"] = "चयन करें...";
+$MESS["TASKS_BTN_GROUP_WO"] = "कोई प्रोजेक्ट नहीं";
+$MESS["TASKS_BTN_IMPORT"] = "सूची इम्पोर्ट करें";
+$MESS["TASKS_BTN_IMPORT_CSV"] = "CSV से";
+$MESS["TASKS_BTN_LIST_TASK_TEMPLATE"] = "सभी टेम्पलेट्स";
+$MESS["TASKS_BTN_SORT_ALLOW_TIME_TRACKING"] = "बिताया गया ट्रैक समय";
+$MESS["TASKS_BTN_SORT_CHANGED_DATE"] = "संशोधन की तिथि";
+$MESS["TASKS_BTN_SORT_CLOSED_DATE"] = "इस तारीख को बंद";
+$MESS["TASKS_BTN_SORT_CREATED_DATE"] = "बनाने की तिथि";
+$MESS["TASKS_BTN_SORT_DEADLINE"] = "डेडलाइन";
+$MESS["TASKS_BTN_SORT_DIR_ASC"] = "चढ़ते क्रम में";
+$MESS["TASKS_BTN_SORT_DIR_DESC"] = "गिरते क्रम में";
+$MESS["TASKS_BTN_SORT_ID"] = "आईडी";
+$MESS["TASKS_BTN_SORT_MARK"] = "स्कोर";
+$MESS["TASKS_BTN_SORT_ORIGINATOR_NAME"] = "इनके द्वारा सृजित";
+$MESS["TASKS_BTN_SORT_PRIORITY"] = "प्राथमिकता";
+$MESS["TASKS_BTN_SORT_RESPONSIBLE_NAME"] = "जिम्मेदार व्यक्ति";
+$MESS["TASKS_BTN_SORT_SORTING"] = "मेरी सॉर्टिंग";
+$MESS["TASKS_BTN_SORT_TIME_ESTIMATE"] = "अनुमानित समय आवश्यक है";
+$MESS["TASKS_BTN_SORT_TITLE"] = "नाम";
+$MESS["TASKS_BTN_SYNC"] = "सूची सिंक्रनाइज़ करें";
+$MESS["TASKS_BTN_SYNC_OUTLOOK"] = "Microsoft Outlook के साथ";
+$MESS["TASKS_SPOTLIGHT_ADD_TASK"] = "टास्क बनाने हेतु इस बटन का प्रयोग करें";
+$MESS["TASKS_USER_SORT"] = "सॉर्टिंग";
+?>

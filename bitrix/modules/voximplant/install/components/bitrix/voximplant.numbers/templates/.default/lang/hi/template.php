@@ -1,0 +1,35 @@
+<?
+$MESS["VI_CONFIG_NOTICE_2"] = "यहां डिफॉल्ट आउटगोइंग कॉल नंबर का चयन करें: #LINK#";
+$MESS["VI_CONFIG_PAGE_CONFIGS"] = "टेलीफोनी सेटिंग";
+$MESS["VI_NUMBERS_APPLY"] = "लागू करें";
+$MESS["VI_NUMBERS_CANCEL"] = "रद्द करें";
+$MESS["VI_NUMBERS_CONFIG"] = "कॉन्फ़िगर करें";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE"] = "आउटगोइंग कॉल के लिए डिफॉल्ट नंबर";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE_TITLE"] = "Bitrix24 से कॉल करने पर कॉल किए जाने वाले व्यक्ति को यह नंबर दिखाई देगा।";
+$MESS["VI_NUMBERS_COUNT_TOTAL"] = "कुल रिकॉर्ड्स";
+$MESS["VI_NUMBERS_CREATE_TITLE"] = "सेटिंग बदलें";
+$MESS["VI_NUMBERS_DEFAULT"] = "डिफॉल्ट नंबर";
+$MESS["VI_NUMBERS_EDIT"] = "संपादित करें";
+$MESS["VI_NUMBERS_ERROR"] = "त्रुटि";
+$MESS["VI_NUMBERS_ERR_AJAX"] = "त्रुटि। कृपया फिर कोशिश करें। ";
+$MESS["VI_NUMBERS_ERR_CODE"] = "यह एक्सटेंशन नंबर पहले ही लिया जा चुका है, कृपया कोई दूसरा नंबर दर्ज करें। ";
+$MESS["VI_NUMBERS_GRID_ACTION"] = "एक्शन";
+$MESS["VI_NUMBERS_GRID_CODE"] = "एक्सटेंशन नंबर";
+$MESS["VI_NUMBERS_GRID_NAME"] = "उपयोगकर्ता";
+$MESS["VI_NUMBERS_GRID_PHONE"] = "आउटगोइंग कॉल के लिए नंबर";
+$MESS["VI_NUMBERS_GRID_PHONE_DEVICE"] = "SIP फोन";
+$MESS["VI_NUMBERS_PHONE_CONNECT"] = "SIP फोन कनेक्ट करें";
+$MESS["VI_NUMBERS_PHONE_CONNECT_INFO"] = "फोन कॉन्फ़िगरेशन के लिए इन डेटा का उपयोग करें";
+$MESS["VI_NUMBERS_PHONE_CONNECT_LOGIN"] = "लॉगिन";
+$MESS["VI_NUMBERS_PHONE_CONNECT_OFF"] = "ऑफ";
+$MESS["VI_NUMBERS_PHONE_CONNECT_ON"] = "ऑन";
+$MESS["VI_NUMBERS_PHONE_CONNECT_PASSWORD"] = "पासवर्ड";
+$MESS["VI_NUMBERS_PHONE_CONNECT_SERVER"] = "सर्वर";
+$MESS["VI_NUMBERS_PHONE_DEVICE_DISABLE"] = "कनेक्ट नहीं है";
+$MESS["VI_NUMBERS_PHONE_DEVICE_ENABLE"] = "कनेक्ट है";
+$MESS["VI_NUMBERS_SAVE"] = "सेव करें";
+$MESS["VI_NUMBERS_SEARCH"] = "कर्मचारी खोज";
+$MESS["VI_NUMBERS_SEARCH_BTN"] = "खोजें";
+$MESS["VI_NUMBERS_SEARCH_CANCEL"] = "रद्द करें";
+$MESS["VI_NUMBERS_TITLE"] = "फोन नंबर कॉन्फिगर करें";
+?>

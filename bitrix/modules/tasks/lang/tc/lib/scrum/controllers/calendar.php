@@ -1,0 +1,4 @@
+<?php
+$MESS["TASKS_CC_ERROR_ACCESS_DENIED"] = "已拒絕存取。";
+$MESS["TASKS_CC_ERROR_INCLUDE_MODULE_ERROR"] = "無法連結所需的模組。";
+$MESS["TSC_CHAT_MESSAGE"] = "\"#EVENT_TITLE#\"聊天";

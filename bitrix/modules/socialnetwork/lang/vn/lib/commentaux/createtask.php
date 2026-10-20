@@ -1,0 +1,27 @@
+<?php
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_BLOG_COMMENT"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#bình luận trong bài đăng Bản tin#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_CALENDAR"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#bình luận cho sự kiện lịch#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_FORUM_TOPIC"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#bình luận trong bài đăng diễn đàn#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_LISTS_NEW_ELEMENT"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#bình luận về mục dòng công việc#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_PHOTO_PHOTO"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#bình luận trong ảnh album#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_TASK"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#bình luận tác vụ#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_TIMEMAN_ENTRY"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#bình luận về cập nhật giờ làm việc#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_TIMEMAN_REPORT"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#bình luận trong báo cáo công việc#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_WIKI"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#bình luận trên trang Wiki#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_LOG_COMMENT"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#bình luận trong bài đăng Bản tin#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_LOG_COMMENT_BITRIX24_NEW_USER"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#nhận xét cho mục thêm người dùng mới#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_LOG_COMMENT_INTRANET_NEW_USER"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một #A_BEGIN#nhận xét cho mục thêm người dùng mới#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_NOT_FOUND"] = "&lt;không tìm thấy tác vụ.&gt;";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_BITRIX24_NEW_USER"] = "Tác vụ \"#TASK_NAME#\" đã được tạo bởi một người dùng mới đã được thêm.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_BLOG_POST"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một bài đăng trong Bản tin.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_CALENDAR_EVENT"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một sự kiện lịch.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_FORUM_TOPIC"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một bài đăng diễn đàn.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_INTRANET_NEW_USER"] = "Tác vụ \"#TASK_NAME#\" đã được tạo bởi một người dùng mới đã được thêm.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_LISTS_NEW_ELEMENT"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một mục dòng công việc.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_LOG_ENTRY"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một bài đăng trong Bản tin có được từ một nguồn bên ngoài.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_PHOTO_ALBUM"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên album Thư viện Ảnh.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_PHOTO_PHOTO"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên ảnh album.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_TASK"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một tác vụ khác.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_TIMEMAN_ENTRY"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một bản cập nhật giờ làm việc.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_TIMEMAN_REPORT"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên báo cáo công việc.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_WIKI"] = "Tác vụ \"#TASK_NAME#\" đã được tạo dựa trên một trang Wiki.";

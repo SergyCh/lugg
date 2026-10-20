@@ -1,0 +1,35 @@
+<?
+$MESS["LM_CREATE_SONETGROUP_BUTTON_CANCEL"] = "Batal";
+$MESS["LM_CREATE_SONETGROUP_BUTTON_CREATE"] = "Cipta";
+$MESS["LM_CREATE_SONETGROUP_TITLE"] = "Tiada kumpulan dengan nama itu wujud. Adakah anda mahu mencipta kumpulan \"#TITLE#\"?";
+$MESS["LM_EMPTY_LIST"] = "Tiada item";
+$MESS["LM_INVITE_EMAIL_CRM_CREATE_CONTACT"] = "Cipta kenalan CRM";
+$MESS["LM_INVITE_EMAIL_USER_BUTTON_OK"] = "OK";
+$MESS["LM_INVITE_EMAIL_USER_PLACEHOLDER_LAST_NAME"] = "Nama Akhir";
+$MESS["LM_INVITE_EMAIL_USER_PLACEHOLDER_NAME"] = "Nama";
+$MESS["LM_INVITE_EMAIL_USER_TITLE"] = "Mesej ini akan dikongsi melalui e-mel dengan";
+$MESS["LM_PLEASE_WAIT"] = "Memuat... Sila tunggu";
+$MESS["LM_POPUP_CHECK_STRUCTURE"] = "Semua pekerja jabatan dan subjabatan";
+$MESS["LM_POPUP_SEARCH_NETWORK"] = "Cari Bitrix24.Network";
+$MESS["LM_POPUP_TAB_CRMEMAIL"] = "Pengguna e-mel CRM";
+$MESS["LM_POPUP_TAB_EMAIL"] = "Pengguna e-mel";
+$MESS["LM_POPUP_TAB_LAST"] = "Baru-Baru ini";
+$MESS["LM_POPUP_TAB_LAST_COMPANIES"] = "Syarikat";
+$MESS["LM_POPUP_TAB_LAST_CONTACTS"] = "Kenalan";
+$MESS["LM_POPUP_TAB_LAST_CRMEMAILS"] = "Pengguna e-mel CRM";
+$MESS["LM_POPUP_TAB_LAST_DEALS"] = "Urusan";
+$MESS["LM_POPUP_TAB_LAST_LEADS"] = "Pendahulu";
+$MESS["LM_POPUP_TAB_LAST_NETWORK"] = "Bitrix24.Network";
+$MESS["LM_POPUP_TAB_LAST_SG"] = "Kumpulan";
+$MESS["LM_POPUP_TAB_LAST_SG_PROJECT"] = "Projek";
+$MESS["LM_POPUP_TAB_LAST_STRUCTURE"] = "Jabatan";
+$MESS["LM_POPUP_TAB_LAST_USERS"] = "Orang";
+$MESS["LM_POPUP_TAB_SEARCH"] = "Carian";
+$MESS["LM_POPUP_TAB_SG"] = "Kumpulan Saya";
+$MESS["LM_POPUP_TAB_SG_PROJECT"] = "Projek Saya";
+$MESS["LM_POPUP_TAB_STRUCTURE"] = "Pekerja dan jabatan";
+$MESS["LM_POPUP_TAB_STRUCTURE_EXTRANET"] = "Pengguna luaran";
+$MESS["LM_POPUP_TITLE"] = "Tajuk";
+$MESS["LM_POPUP_WAITER_TEXT"] = "Mencari keputusan tambahan...";
+$MESS["LM_SEARCH_PLEASE_WAIT"] = "Mencari... Sila tunggu";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["JS_CORE_SS_EVENT_CANCEL"] = "取消";
+$MESS["JS_CORE_SS_EVENT_SEND"] = "儲存";
+?>

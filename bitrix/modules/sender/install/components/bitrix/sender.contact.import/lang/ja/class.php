@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_CONTACT_IMPORT_BLACKLIST_TITLE"] = "ブラックリストに追加";
+$MESS["SENDER_CONTACT_IMPORT_TITLE"] = "メールと電話番号を追加";
+?>

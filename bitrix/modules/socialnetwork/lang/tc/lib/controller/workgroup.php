@@ -1,0 +1,2 @@
+<?php
+$MESS["SONET_CONTROLLER_WORKGROUP_ACTION_FAILED"] = "發生錯誤，請再試一次。";

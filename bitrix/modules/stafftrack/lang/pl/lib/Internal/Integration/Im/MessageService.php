@@ -1,0 +1,3 @@
+<?php
+$MESS["STAFFTRACK_INTEGRATION_IM_CHAT_FEATURE_BANNER_MESSAGE"] = "Aktywuj check-in dla pracowników.";
+$MESS["STAFFTRACK_INTEGRATION_IM_CHAT_FEATURE_TITLE"] = "Włącz check-in";

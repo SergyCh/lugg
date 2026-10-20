@@ -1,0 +1,53 @@
+<?php
+$MESS["SONET_EXT_COMMON_AJAX_ERROR"] = "İstek yerine getirilirken bir hata oluştu.";
+$MESS["SONET_EXT_COMMON_B24_SONET_GROUP_FEATURES_TEXT"] = "<p>Erişim izinleri, çalışma grubundaki iş akışının kolaylaştırılması için
+kolay ve uygun bir yol sunar. Bu sayede çalışanlarınızın erişebileceği veya
+erişemeyeceği araçları seçebilirsiniz.<p>Erişim izinleri sadece
+üst düzey planlarda kullanılabilir.";
+$MESS["SONET_EXT_COMMON_B24_SONET_GROUP_FEATURES_TITLE"] = "Bitrix24'ünüz için daha fazla seçenek alın";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_COPY"] = "Çalışma grubunu kopyala";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_COPY_PROJECT"] = "Projeyi kopyala";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_COPY_SCRUM"] = "Scrum'ı kopyala";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_DELETE"] = "Çalışma Grubunu Sil";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_DELETE_PROJECT"] = "Projeyi Sil";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_DELETE_REQUEST"] = "Talebi iptal edin";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_DELETE_SCRUM"] = "Scrum'ı sil";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_EDIT"] = "Çalışma Grubunu Düzenle";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_EDIT_PROJECT"] = "Projeyi Düzenle";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_EDIT_SCRUM"] = "Scrum'ı düzenle";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_EXIT"] = "Çalışma Grubundan Ayrıl";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_EXIT_PROJECT"] = "Projeden Ayrıl";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_EXIT_SCRUM"] = "Ekipten ayrıl";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_FAVORITES_ADD"] = "Favorilere ekle";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_FAVORITES_REMOVE"] = "Favorilerden kaldır";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_FEAT"] = "Erişim İzinleri";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_JOIN"] = "Çalışma Grubuna Katıl";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_JOIN_PROJECT"] = "Projeye Katıl";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_JOIN_SCRUM"] = "Scrum ekibine katılın";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_MEMBERS_EDIT"] = "Üyeleri Düzenle";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_MEMBERS_VIEW"] = "Üyeler";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQU"] = "Çalışma Grubuna Davet Et";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQU_PROJECT"] = "Projeye Davet Et";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQU_SCRUM"] = "Scrum ekibine davet et";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQ_IN"] = "Üyelik Talepleri";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQ_OUT"] = "Çalışma Grubu Davetleri";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQ_OUT_PROJECT"] = "Proje Davetleri";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQ_OUT_SCRUM"] = "Scrum ekibi davetleri";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_CANCEL_BUTTON"] = "Talebi iptal edin";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_CLOSE_BUTTON"] = "Kapat";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_TEXT2"] = "İsteğiniz onaylandıktan sonra çalışma grubu, \"Çalışma grupları ve projeler\" görünümünüzde belirir.";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_TEXT2_PROJECT"] = "İsteğiniz onaylandıktan sonra proje, \"Çalışma grupları ve projeler\" görünümünüzde belirir.";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_TEXT2_SCRUM"] = "İsteğiniz onaylandıktan sonra ekip, \"Çalışma grupları ve projeler\" görünümünüzde belirir.";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_TITLE2"] = "İsteğiniz, çalışma grubu sahibine gönderildi";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_TITLE2_PROJECT"] = "İsteğiniz, proje sahibine gönderildi";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_TITLE2_SCRUM"] = "İsteğiniz, scrum ekibi sahibine gönderildi";
+$MESS["SONET_EXT_COMMON_WAIT"] = "Lütfen bekleyin&hellip;";
+$MESS["SONET_EXT_COMMON_WORKGROUP_WIDGET_ABOUT_DESCRIPTION_GROUP"] = "Çalışma grubu profilinize erişmek için buraya tıklayın";
+$MESS["SONET_EXT_COMMON_WORKGROUP_WIDGET_ABOUT_DESCRIPTION_PROJECT"] = "Proje profilinize erişmek için buraya tıklayın";
+$MESS["SONET_EXT_COMMON_WORKGROUP_WIDGET_ABOUT_DESCRIPTION_SCRUM"] = "SCRUM profilinize erişmek için buraya tıklayın";
+$MESS["SONET_EXT_COMMON_WORKGROUP_WIDGET_ABOUT_TITLE_GROUP"] = "Çalışma grubu hakkında";
+$MESS["SONET_EXT_COMMON_WORKGROUP_WIDGET_ABOUT_TITLE_PROJECT"] = "Proje hakkında";
+$MESS["SONET_EXT_COMMON_WORKGROUP_WIDGET_ABOUT_TITLE_SCRUM"] = "Scrum hakkında";
+$MESS["SONET_EXT_COMMON_WORKGROUP_WIDGET_MEMBERS_TITLE"] = "Üyeler";
+$MESS["SONET_EXT_COMMON_WORKGROUP_WIDGET_ROLES_TITLE"] = "Roller ve izinler";
+$MESS["SONET_EXT_COMMON_WORKGROUP_WIDGET_ROLES_TITLE_NO_PERMISSIONS"] = "Yetersiz izin.";

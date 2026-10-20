@@ -1,0 +1,9 @@
+<?php
+$MESS["TASKS_IMPORT_DONE"] = "インポートが完了しました";
+$MESS["TASKS_IMPORT_ERROR"] = "インポートエラー";
+$MESS["TASKS_IMPORT_ERROR_FILE_NOT_SELECTED"] = "ファイルが未選択です";
+$MESS["TASKS_IMPORT_ERROR_FILE_WRONG_EXTENSION"] = "無効なファイル形式";
+$MESS["TASKS_IMPORT_FILE_NOT_SELECTED"] = "ファイルが未選択です";
+$MESS["TASKS_IMPORT_LINE"] = "行 ";
+$MESS["TASKS_IMPORT_POPUP_WINDOW_TITLE"] = "正しいエンコーディングを選択してください";
+$MESS["TASKS_IMPORT_STOPPED"] = "インポートが中止されました";

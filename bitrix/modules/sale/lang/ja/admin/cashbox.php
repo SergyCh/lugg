@@ -1,0 +1,30 @@
+<?
+$MESS["SALE_CASHBOX_COMPLIES_FZ"] = "Bitrixソリューションを使用してFZ-54に準拠";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION"] = "現金やクレジットカードを使用して支払いを受け取るには、現金帳簿を使用する必要があります";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_2_TITLE"] = "アプリケーションの設定";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_APP_STEP_1"] = "アプリの設定でこのURLを指定します:";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_APP_STEP_2"] = "キャッシュレジスターのデスクトップアプリケーションを起動する";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_APP_STEP_3"] = "キャッシュレジスタを設定して有効にするには、<a href=\"/bitrix/admin/sale_cashbox_list.php?lang=ru\">リストフォーム</a>に進んでください。";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_1"] = "OFDデータ送信請負業者になる";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_2"] = "財政運転を含む現金帳簿を購入する";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_3"] = "税務署に現金登録を登録する";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_4"] = "レジに接続する";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_5"] = "レジスタードライバーをローカルコンピューターにインストールする";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_5_HELP_DRIVER_1"] = "領収書印刷用のキャッシュレジスタドライバ";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_5_HELP_DRIVER_1_DESC"] = "このドライバは、仮想COMポートを有効にするために必要です  ドライバパッケージには、ポートのテストと表示に必要なドライバテストアプリケーション(nt-x86-mingwディレクトリのfptr_t.exe)が含まれています";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_5_HELP_DRIVER_2"] = "OFDにデータを送信するキャッシュレジスタドライバ";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_5_HELP_DRIVER_2_DESC"] = "このドライバは、\"Ethernet over USB\"サービスで必要です  \"\\Program Files(x86)\\ATOL\\Drivers8\\Bin\\\"にあるDTOintegrator.exeアプリケーションを使用して構成します  アプリケーションには管理者権限が必要です";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_6"] = "BSMをバージョン17.xxにアップデート";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_7"] = "BSMをバージョン17.xxにアップデート";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_STEP_8"] = "「領収書印刷を有効にする」オプションにチェックを入れてください。支払いシステムオプションで<a class=\"adm-cashbox-list-load-link\" href=\"/bitrix/admin/sale_pay_system.php?lang=ja\" target=\"_blank\"></a>領収書が必要な場合は</a>";
+$MESS["SALE_CASHBOX_CONNECT_INSTRUCTION_TITLE"] = "キャッシュレジスタの接続方法";
+$MESS["SALE_CASHBOX_CONNECT_TO_ESHOP"] = "キャッシュレジスターをウェブストアに接続する";
+$MESS["SALE_CASHBOX_LOAD"] = "ダウンロード";
+$MESS["SALE_CASHBOX_LOAD_HERE"] = "ここからダウンロード";
+$MESS["SALE_CASHBOX_PAGE_TITLE"] = "キャッシュレジスターを接続する";
+$MESS["SALE_CASHBOX_SOLUTION_ITEM_1"] = "簡単な接続";
+$MESS["SALE_CASHBOX_SOLUTION_ITEM_2"] = "便利なOFDを使う";
+$MESS["SALE_CASHBOX_SOLUTION_ITEM_3"] = "FZ-54コンプライアンス";
+$MESS["SALE_CASHBOX_TITLE"] = "Bitrixキャッシュレジスター";
+$MESS["SALE_CASHBOX_TITLE_FZ"] = "FZ-54コンプライアンス";
+?>

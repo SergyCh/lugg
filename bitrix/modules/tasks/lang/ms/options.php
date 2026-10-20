@@ -1,0 +1,30 @@
+<?
+$MESS["LEARNING_SITE_PATH_SITE"] = "Templat Laluan Untuk Laman Web &quot;#SITE#&quot;";
+$MESS["MAIN_OPT_APPLY"] = "Guna";
+$MESS["MAIN_OPT_APPLY_TITLE"] = "Simpan perubahan dan tinggal di sini";
+$MESS["MAIN_OPT_CANCEL"] = "Batal";
+$MESS["MAIN_OPT_CANCEL_TITLE"] = "Jangan simpan dan kembali";
+$MESS["MAIN_OPT_SAVE_TITLE"] = "Simpan Perubahan Dan Kembali";
+$MESS["TASKS_COMMENTS_ALLOW_EDIT_REMOVE"] = "Pengguna boleh menyunting dan memadamkan komen";
+$MESS["TASKS_COMMENTS_FORUM"] = "Forum komen tugas";
+$MESS["TASKS_HTML_SANITIZE_LEVEL"] = "Pensanitasian HTML dalam huraian tugas";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_HIGH"] = "Tinggi";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_LOW"] = "Rendah";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_MIDDLE"] = "Purata";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_NONE"] = "Jangan menggunakan pensanitasian";
+$MESS["TASKS_LIST_ALLOW_SORT_FILTER_UF"] = "Bolehkan pengisihan dan menapis mengikut medan tersuai dalam senarai tugas";
+$MESS["TASKS_OPTION_PATHS"] = "Pautan";
+$MESS["TASKS_PATHS_TASK_GROUP"] = "Templat URL Laman Tugas Kumpulan";
+$MESS["TASKS_PATHS_TASK_GROUP_ACTION"] = "Templat pautan tindakan tugas kumpulan kerja";
+$MESS["TASKS_PATHS_TASK_GROUP_EDIT"] = "Templat Ciri Tugas Kumpulan";
+$MESS["TASKS_PATHS_TASK_GROUP_ENTRY"] = "Templat pautan lihat tugas kumpulan kerja";
+$MESS["TASKS_PATHS_TASK_USER"] = "Template URL Laman Tugas Pengguna";
+$MESS["TASKS_PATHS_TASK_USER_ACTION"] = "Templat pautan halaman tugas pengguna";
+$MESS["TASKS_PATHS_TASK_USER_EDIT"] = "Templat Ciri Tugas Pengguna";
+$MESS["TASKS_PATHS_TASK_USER_ENTRY"] = "Templat pautan lihat tugas";
+$MESS["TASKS_PATHS_USER"] = "Template URL Laman Profil Pengguna";
+$MESS["TASKS_RESTORE_DEFAULTS"] = "Lalai";
+$MESS["TASKS_SETTINGS"] = "Tetapan Modul Tugas";
+$MESS["TASKS_SETTINGS_TITLE"] = "Tetapan Global Modul Tugas";
+$MESS["TASKS_SUBTAB_TITLE_SITE"] = "Tetapan Untuk Laman Web";
+?>

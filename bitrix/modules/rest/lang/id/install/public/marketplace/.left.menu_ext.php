@@ -1,0 +1,6 @@
+<?php
+$MESS["MENU_MARKETPLACE_ALL"] = "Pasar";
+$MESS["MENU_MARKETPLACE_HOOK"] = "Kait web";
+$MESS["MENU_MARKETPLACE_INSTALLED"] = "Diinstal";
+$MESS["MENU_MARKETPLACE_LOCAL"] = "Aplikasi Saya";
+$MESS["REST_MENU_MARKETPLACE_DEVOPS"] = "Sumber daya pengembang";

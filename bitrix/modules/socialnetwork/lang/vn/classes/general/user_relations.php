@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_UR_AGREE_FRIEND_MESSAGE"] = "Một người dùng đã xác nhận yêu cầu kết bạn của bạn.";
+$MESS["SONET_UR_ALREADY_BAN"] = "Thành viên này đã có trong danh sách đen.";
+$MESS["SONET_UR_BANUSER_MESSAGE"] = "Bạn đã có trong danh sách đen.";
+$MESS["SONET_UR_EMPTY_DATE_CREATE"] = "Ngày tạo ra là không chính xác.";
+$MESS["SONET_UR_EMPTY_DATE_UPDATE"] = "Ngày cập nhật là không chính xác.";
+$MESS["SONET_UR_EMPTY_FIRST_USER_ID"] = "Người dùng đầu tiên không được xác định.";
+$MESS["SONET_UR_EMPTY_RELATION"] = "Mối quan hệ không được xác định.";
+$MESS["SONET_UR_EMPTY_RELATION_ID"] = "ID mối quan hệ không xác định.";
+$MESS["SONET_UR_EMPTY_SECOND_USER_ID"] = "Người dùng thứ hai là không xác định.";
+$MESS["SONET_UR_EMPTY_SENDER_USER_ID"] = "Những yêu cầu người gửi không được xác định.";
+$MESS["SONET_UR_EMPTY_TARGET_USER_ID"] = "Yêu cầu người nhận không được xác định.";
+$MESS["SONET_UR_ERROR_CREATE_RELATION"] = "Lỗi tạo ra mối quan hệ của người dùng.";
+$MESS["SONET_UR_ERROR_NO_FIRST_USER_ID"] = "Người dùng đầu tiên là không chính xác.";
+$MESS["SONET_UR_ERROR_NO_RELATION"] = "Những mối quan hệ được quy định là không chính xác.";
+$MESS["SONET_UR_ERROR_NO_SECOND_USER_ID"] = "Người dùng thứ hai là không chính xác.";
+$MESS["SONET_UR_ERROR_RELATION_FRIENDS2"] = "quan hệ tình bạn không còn được hỗ trợ";
+$MESS["SONET_UR_ERROR_UPDATE_RELATION"] = "Lỗi khi cập nhật các mối quan hệ của người dùng.";
+$MESS["SONET_UR_IM_UNFRIEND"] = "Không còn là bạn bè của bạn ";
+$MESS["SONET_UR_IM_UNFRIEND_F"] = "Không còn là bạn bè của bạn ";
+$MESS["SONET_UR_IM_UNFRIEND_M"] = "Không còn là bạn bè của bạn ";
+$MESS["SONET_UR_INVALID_TARGET_USER_ID"] = "Không có người dùng với ID người gửi như vậy được tìm thấy.";
+$MESS["SONET_UR_NO_FRIEND_REQUEST"] = "Một yêu cầu kết bạn đã không được tìm thấy.";
+$MESS["SONET_UR_REJECT_FRIEND_MESSAGE"] = "Một người dùng đã từ chối yêu cầu kết bạn của bạn.";
+$MESS["SONET_UR_RELATION_DELETE_ERROR"] = "Không thể xóa các mối quan hệ của người dùng.";
+$MESS["SONET_UR_RELATION_NOT_FOUND"] = "Những mối quan hệ người dùng đã không được tìm thấy.";
+$MESS["SONET_UR_UNBANUSER_MESSAGE"] = "Bạn đã được loại bỏ khỏi danh sách đen.";
+$MESS["SONET_UR_UNBAN_ERROR"] = "Bạn không có quyền để loại bỏ người dùng này khỏi danh sách đen.";
+$MESS["SONET_U_INVITE_CONFIRM"] = "Chấp nhận ";
+$MESS["SONET_U_INVITE_CONFIRM_TEXT"] = "Yêu cầu kết bạn: \"#TEXT#\"";
+$MESS["SONET_U_INVITE_CONFIRM_TITLE"] = "Yêu cầu kết bạn từ #USER#  ";
+$MESS["SONET_U_INVITE_REJECT"] = "Hủy bỏ";
+?>

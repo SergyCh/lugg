@@ -1,0 +1,3 @@
+<?
+$MESS["SALE_REFUND_HANDLERS_TITLE"] = "返品の設定";
+?>

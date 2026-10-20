@@ -1,0 +1,9 @@
+<?
+$MESS["ORDER_PROPS_ENTITY_CODE_FIELD"] = "รหัสนีโมนิก";
+$MESS["ORDER_PROPS_ENTITY_DEFAULT_VALUE_FIELD"] = "ค่าเริ่มต้น";
+$MESS["ORDER_PROPS_ENTITY_DESCRIPTION_FIELD"] = "รายละเอียดคุณสมบัติ";
+$MESS["ORDER_PROPS_ENTITY_NAME_FIELD"] = "ชื่อ";
+$MESS["ORDER_PROPS_ENTITY_SORT_FIELD"] = "เรียงลำดับ";
+$MESS["SALE_ORDER_PROPS_DEFAULT_ERROR"] = "ความยาวค่า #LENGTH# เกิน #MAXLENGTH#";
+$MESS["SALE_ORDER_PROPS_SETTINGS_ERROR"] = "ความยาวพารามิเตอร์ประเภทข้อมูล #LENGTH# เกิน #MAXLENGTH#";
+?>

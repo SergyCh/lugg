@@ -1,0 +1,6 @@
+<?php
+$MESS["MENU_MARKETPLACE_ALL"] = "Pazar";
+$MESS["MENU_MARKETPLACE_HOOK"] = "Web hooks";
+$MESS["MENU_MARKETPLACE_INSTALLED"] = "Yüklü";
+$MESS["MENU_MARKETPLACE_LOCAL"] = "Uygulamalarım";
+$MESS["REST_MENU_MARKETPLACE_DEVOPS"] = "Geliştirici kaynakları";

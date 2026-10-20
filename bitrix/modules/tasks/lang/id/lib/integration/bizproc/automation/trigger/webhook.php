@@ -1,0 +1,5 @@
+<?
+$MESS["TASKS_AUTOMATION_TRIGGER_PASSWORD_COMMENT"] = "Dibuat oleh pemicu";
+$MESS["TASKS_AUTOMATION_TRIGGER_PASSWORD_TITLE"] = "Akses eksternal untuk automasi tugas";
+$MESS["TASKS_AUTOMATION_TRIGGER_WEBHOOK_NAME"] = "Webhook";
+?>

@@ -1,0 +1,6 @@
+<?php
+$MESS["SENDER_MESSAGE_TESTER_ERROR_LIMIT_EXCEEDED"] = "已達每日傳送限制。";
+$MESS["SENDER_MESSAGE_TESTER_ERROR_LIMIT_PORTAL_VERIFY_FAILED"] = "在開始傳送新聞通訊之前，您必須驗證您的 Bitrix24。";
+$MESS["SENDER_MESSAGE_TESTER_ERROR_MAX_COUNT"] = "該訊息已經傳送給 %count% 名收件者。您可以一次傳送的訊息數量有限制。";
+$MESS["SENDER_MESSAGE_TESTER_ERROR_SENT"] = "無法傳送到 \"%name%\"";
+$MESS["SENDER_MESSAGE_TESTER_ERROR_WRONG_RECIPIENT"] = "不正確的收件者：\"%name%\"";

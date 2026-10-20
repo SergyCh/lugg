@@ -1,0 +1,21 @@
+<?php
+$MESS["STEN_2FLIST"] = "Senarai urus niaga";
+$MESS["STEN_2FLIST_TITLE"] = "Lihat senarai urus niaga";
+$MESS["STEN_TAB_TRANSACT"] = "Urus niaga";
+$MESS["STEN_TAB_TRANSACT_DESCR"] = "Urus niaga";
+$MESS["STE_CURRENCY"] = "Mata wang:";
+$MESS["STE_DEBET"] = "akaun pengguna kredit";
+$MESS["STE_DESCR"] = "Penerangan:";
+$MESS["STE_EMPTY_CURRENCY"] = "Medan \"Mata Wang\" adalah kosong";
+$MESS["STE_EMPTY_DATE"] = "Medan \"Tarikh urus niaga\" adalah kosong";
+$MESS["STE_EMPTY_SUM"] = "Medan \"Jumlah\" adalah kosong";
+$MESS["STE_EMPTY_USER"] = "Medan \"Pengguna\" adalah kosong";
+$MESS["STE_ERROR_SAVE_ACCOUNT"] = "Ralat menyimpan akaun";
+$MESS["STE_KREDIT"] = "caj akaun pengguna";
+$MESS["STE_NOTES"] = "Nota:";
+$MESS["STE_ORDER_ID"] = "ID Pesanan (untuk urus niaga berkaitan pesanan):";
+$MESS["STE_SUM"] = "Jumlah";
+$MESS["STE_TITLE"] = "Urus niaga baharu";
+$MESS["STE_TO_LIST"] = "Urus niaga";
+$MESS["STE_TYPE"] = "Jenis rekod:";
+$MESS["STE_USER"] = "Pengguna:";

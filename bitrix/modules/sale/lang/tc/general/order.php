@@ -1,0 +1,35 @@
+<?
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET"] = "無法設定訂單 ID";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET_AS_ID"] = "無法將 ID 設為訂單號";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_WRONG_ID"] = "訂單 ID　無效";
+$MESS["SKGO_CALC_PARAM_ERROR"] = "呼叫 DoCalculateOrder　時，發生錯誤：未指定網站 ID。";
+$MESS["SKGO_CANCEL_ERROR"] = "取消訂單時，發生錯誤。#MESSAGE#";
+$MESS["SKGO_DELETE_ERROR"] = "刪除訂單時，發生錯誤。#MESSAGE#";
+$MESS["SKGO_DUB_CANCEL"] = "訂單 ##ID# 已經指派取消的旗標";
+$MESS["SKGO_DUB_DEDUCTION"] = "訂單 ##ID# 已經具有所需的「已出貨」值。";
+$MESS["SKGO_DUB_DELIVERY"] = "訂單 ##ID# 已經指派交貨的旗標";
+$MESS["SKGO_DUB_PAY"] = "訂單 ##ID# 已經指派已付款的旗標";
+$MESS["SKGO_DUB_RESERVATION"] = "訂單 ##ID# 已經具有所需的「已保留」值。";
+$MESS["SKGO_DUB_STATUS"] = "訂單 ##ID# 已具有所需狀態";
+$MESS["SKGO_EMPTY_ACCOUNT_NUMBER"] = "訂單號不得為空";
+$MESS["SKGO_EMPTY_CURRENCY"] = "未指定貨幣";
+$MESS["SKGO_EMPTY_PERS_TYPE"] = "未指定付款人類型";
+$MESS["SKGO_EMPTY_SITE"] = "未指定訂購網站";
+$MESS["SKGO_EMPTY_USER_ID"] = "未指定客戶 ID";
+$MESS["SKGO_ERROR_ORDERS"] = "使用者 ##USER_ID# 在 e-Store 中已經有一些訂單，無法予以刪除。";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE"] = "使用者 ##USER_ID# 已在 e-Store 模組封存了訂單，因此無法予以刪除。";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE_CURRENCY"] = "在系統中有些使用了 \"#CURRENCY#\" 貨幣的訂單已經封存。";
+$MESS["SKGO_ERROR_ORDERS_CURRENCY"] = "系統包含 #CURRENCY#　中的訂單。";
+$MESS["SKGO_EXISTING_ACCOUNT_NUMBER"] = "輸入的訂單號已經用於其他訂單";
+$MESS["SKGO_NO_ORDER"] = "無法找到訂單 ##ID#";
+$MESS["SKGO_NO_ORDER_ID"] = "未指定訂單 ID";
+$MESS["SKGO_NO_ORDER_ID1"] = "未指定訂單 ID";
+$MESS["SKGO_SHOPPING_CART_EMPTY"] = "購物車為空";
+$MESS["SKGO_WRONG_CURRENCY"] = "無法找到貨幣 ##ID";
+$MESS["SKGO_WRONG_DELIVERY"] = "無法找到交貨服務 ##ID#";
+$MESS["SKGO_WRONG_PERSON_TYPE"] = "無法找到付款人類型 ##ID#";
+$MESS["SKGO_WRONG_PS"] = "無法找到支付系統 ##ID#";
+$MESS["SKGO_WRONG_SITE"] = "無法找到網站 ##ID#";
+$MESS["SKGO_WRONG_STATUS"] = "無法找到狀態 ##ID#";
+$MESS["SKGO_WRONG_USER"] = "無法找到使用者 ##ID#";
+?>

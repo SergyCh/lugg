@@ -1,0 +1,24 @@
+<?php
+$MESS["SONET_C3_GROUP_SETTINGS"] = "グループ設定";
+$MESS["SONET_C3_GROUP_SETTINGS_PROJECT"] = "プロジェクト設定";
+$MESS["SONET_C3_NO_GROUP"] = "グループは見つかりませんでした";
+$MESS["SONET_C3_NO_GROUP_ID"] = "グループIDは指定されていません";
+$MESS["SONET_C3_NO_USER_ID"] = "ユーザーIDは指定されていません";
+$MESS["SONET_C3_PERMS"] = "この操作を実行する権限がありません";
+$MESS["SONET_C3_PVG_ALL"] = "すべての訪問者";
+$MESS["SONET_C3_PVG_AUTHORIZED"] = "認定ユーザー";
+$MESS["SONET_C3_PVG_MOD"] = "グループオーナーとモデレーター";
+$MESS["SONET_C3_PVG_OWNER"] = "グループオーナーのみ";
+$MESS["SONET_C3_PVG_USER"] = "すべてのグループメンバー";
+$MESS["SONET_C3_PVU_ALL"] = "すべての訪問者";
+$MESS["SONET_C3_PVU_AUTHORIZED"] = "認定ユーザー";
+$MESS["SONET_C3_PVU_FR"] = "唯一の友人";
+$MESS["SONET_C3_PVU_FR2"] = "友人とその友人だけ";
+$MESS["SONET_C3_PVU_NONE"] = "私だけ";
+$MESS["SONET_C3_USER_SETTINGS"] = "ユーザー設定";
+$MESS["SONET_CALENDAR_ACCESS_NOTE"] = "カレンダーのアクセス権は、イベントカレンダーページの[設定] - [アクセス権]で直接設定できます。";
+$MESS["SONET_MODULE_NOT_INSTALL"] = "ソーシャルネットワークモジュールはインストールされていません";
+$MESS["SONET_P_USER_NO_USER"] = "ユーザーが見つかりませんでした";
+$MESS["SONET_TASKS_SCRUM_ACCESS_NOTE"] = "スクラムチームの場合、タスクのアクセス権限は自動的に割り当てられます。チームメンバーはタスクを表示および管理できます。";
+$MESS["SONET_WEBDAV_RIGHS_NOTE"] = "ファイルへのアクセス許可は、ワークグループのドキュメントライブラリで設定できます";
+$MESS["SONET_WEBDAV_RIGHS_NOTE2"] = "このワークグループのドライブへのアクセス権限を編集するには、\"ドライブ\" ペインのワークグループメニューを開き、歯車アイコンをクリックしてください。";

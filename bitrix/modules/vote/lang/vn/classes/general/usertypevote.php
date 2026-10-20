@@ -1,0 +1,29 @@
+<?
+$MESS["VOTE_ACTIVE_RED_LAMP"] = "Cuộc thăm dò đã hết hạn.";
+$MESS["VOTE_EDIT_TITLE"] = "Sửa đổi cài đặt cuộc bình chọn";
+$MESS["VOTE_NOTIFY"] = "Thông báo cho tác giả trên mỗi phiếu bầu:";
+$MESS["VOTE_NOTIFY_EMAIL"] = "Có, bằng e-mail";
+$MESS["VOTE_NOTIFY_IM"] = "Có, bằng tin nhắn tức thời (Instant Messenger Module (im))";
+$MESS["VOTE_NOTIFY_N"] = "Không thông báo";
+$MESS["VOTE_NOT_ACTIVE"] = "Các cuộc bình chọn là không hoạt động.";
+$MESS["VOTE_VOTES"] = "Lá phiếu: ";
+$MESS["VT_UNKNOWN_ERROR_ADD_VOTE"] = "Lỗi không xác định (bầu chọn).";
+$MESS["V_CHANNEL_ID_COLON"] = "Nhóm bầu chọn:";
+$MESS["V_CHANNEL_ID_EDIT"] = "chỉnh sửa";
+$MESS["V_CHANNEL_ID_SYMBOLIC_NAME"] = "ID biểu tượng:";
+$MESS["V_CHANNEL_ID_TITLE"] = "Tiêu đề:";
+$MESS["V_CHANNEL_ID_USE_CAPTCHA"] = "Sử dụng CAPTCHA";
+$MESS["V_DAYS"] = "ngày";
+$MESS["V_HOURS"] = "giờ";
+$MESS["V_MINUTES"] = "phút";
+$MESS["V_NEW_CHANNEL"] = "Nhóm bầu chọn mới";
+$MESS["V_SECONDS"] = "giây";
+$MESS["V_UNIQUE"] = "Từ chối phiếu lặp đi lặp lại:";
+$MESS["V_UNIQUE_COOKIE_ONLY"] = "với cùng một cookie";
+$MESS["V_UNIQUE_IP_DELAY"] = "Từ chối phiếu lặp đi lặp lại từ cùng một IP đối với:";
+$MESS["V_UNIQUE_IP_ONLY"] = "trên mỗi IP cơ sở";
+$MESS["V_UNIQUE_SESSION"] = "trong cùng một session";
+$MESS["V_UNIQUE_USER_ID_NEW"] = "Từ chối lá phiếu từ những người dùng đăng ký sau khi một cuộc thăm dò đã bắt đầu";
+$MESS["V_UNIQUE_USER_ID_ONLY"] = "trên mỗi ID người dùng cơ sở";
+$MESS["V_USER_TYPE_DESCRIPTION"] = "Bầu chọn";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["TELEPHONY_REPORT_MISSED_REACTION_CALLS"] = "สายที่ไม่ได้รับ";
+$MESS["TELEPHONY_REPORT_MISSED_REACTION_TIME"] = "เวลาตอบสนองเฉลี่ย";

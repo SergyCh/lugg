@@ -1,0 +1,5 @@
+<?
+$MESS["SPOD_DEFAULT_TEMPLATE_DESCRIPTION"] = "在销售中心显示订单详情";
+$MESS["SPOD_DEFAULT_TEMPLATE_NAME"] = "销售中心的订单详情";
+$MESS["SPOD_NAME"] = "个人区域";
+?>

@@ -1,0 +1,37 @@
+<?
+$MESS["ERROR_ADD_REC"] = "Bir kayıt eklenirken hata oluştu ";
+$MESS["ERROR_LID_REC"] = "\"Site\" alanı kayıtta ayarlanmamış";
+$MESS["ERROR_NAME_REC"] = "\"İsim\" alanı kayıtta ayarlanmaış";
+$MESS["ERROR_UPDATE_REC"] = "Kayıt güncelleştirilirken hata oluştu #";
+$MESS["LANG_ALL"] = "Tüm Siteler";
+$MESS["LANG_FILTER_BTN"] = "Filtreyi Ayarla";
+$MESS["LANG_FILTER_NAME"] = "Site";
+$MESS["PERSON_TYPE_TITLE"] = "Ödeyen Türü";
+$MESS["PERS_ACTIVE"] = "Aktif";
+$MESS["PERS_PROPS"] = "Özellikler";
+$MESS["PERS_TYPE_DEL"] = "Sil";
+$MESS["PERS_TYPE_DEL_CONF"] = "Ödeyen türünü silmek, onun tüm özelliklerini ve ayarlarını silmeye neden olacaktır. Eğer bu ödeyen türü siparişler içeriyorsa, silinmeyecek.";
+$MESS["PERS_TYPE_ID"] = "ID";
+$MESS["PERS_TYPE_LID"] = "Site";
+$MESS["PERS_TYPE_NAME"] = "Ad";
+$MESS["PERS_TYPE_NAV"] = "Ödeyen türleri";
+$MESS["PERS_TYPE_RESET"] = "Sıfırla";
+$MESS["PERS_TYPE_SORT"] = "Sıralama";
+$MESS["PERS_TYPE_UPD"] = "Kaydet";
+$MESS["SALE_ALL"] = "Tüm";
+$MESS["SALE_FIELD_ACTIVE"] = "Aktif";
+$MESS["SALE_F_DEL"] = "Filtreyi Kaldır";
+$MESS["SALE_F_FILTER"] = "Filtre";
+$MESS["SALE_NO"] = "Hayır";
+$MESS["SALE_PROPS"] = "Özellikler";
+$MESS["SALE_YES"] = "Evet";
+$MESS["SPTAN_ADD_NEW"] = "Yeni ödeyen türü";
+$MESS["SPTAN_ADD_NEW_ALT"] = "Yeni bir ödeyen türü eklemek için tıkla";
+$MESS["SPTAN_DELETE_ALT1"] = "Ödeyici türünü sil";
+$MESS["SPTAN_ERROR_DELETE"] = "Kayıt silme hatası";
+$MESS["SPTAN_ERROR_UPDATE"] = "Kaydı değiştirme hatası";
+$MESS["SPTAN_UPDATE_ALT"] = "Ödeyici türünü düzenle";
+$MESS["SPTAN_VIEW_PROPS"] = "Özellikler listesine git";
+$MESS["SPT_ALL"] = "(Tümü)";
+$MESS["SPT_UNSET"] = "Sıfırla";
+?>

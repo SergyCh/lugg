@@ -1,0 +1,74 @@
+.tasks-field-responsible-auto {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px;
+	line-height: 22px;
+	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
+}
+
+.tasks-field-responsible-many-aha {
+	display: grid;
+}
+
+/* aha stop button reset */
+.tasks-field-responsible-many-aha-stop {
+	appearance: none;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background-color: transparent;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+/* aha stop button reset end */
+
+.tasks-field-responsible-many-aha-stop {
+	margin-top: 12px;
+	max-width: max-content;
+	border-bottom: 1px dashed;
+	opacity: 0.8;
+}
+
+.tasks-field-responsible-many-aha-stop:hover,
+.tasks-field-responsible-many-aha-stop:focus-visible {
+	opacity: 1;
+}
+
+.tasks-field-responsible-many-aha-stop:focus-visible {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+}
+
+.tasks-field-responsible-new-user {
+	--text-color: var(--ui-color-base-3);
+	display: flex;
+	gap: var(--ui-space-inline-xs);
+	align-items: center;
+	max-width: max-content;
+	margin-top: 8px;
+	padding: 0 2px;
+	cursor: pointer;
+}
+
+.tasks-field-responsible-new-user.--disabled {
+	--text-color: var(--ui-color-base-5);
+	cursor: default;
+}
+
+.tasks-field-responsible-new-user-switcher {
+	display: flex;
+	gap: var(--ui-space-inline-xs);
+	align-items: center;
+}
+
+.tasks-field-responsible-new-user-switcher:focus-visible {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+.tasks-field-responsible-new-user-text {
+	color: var(--text-color);
+}

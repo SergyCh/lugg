@@ -1,0 +1,5 @@
+<?php
+$MESS["TASKS_TOUR_GUIDE_FIRST_TIMELINE_TASK_CREATION_POPUP_0_TEXT"] = "締め切りは自動で設定されます。後でいつでも変更できます。";
+$MESS["TASKS_TOUR_GUIDE_FIRST_TIMELINE_TASK_CREATION_POPUP_0_TITLE"] = "クリックするとタスクを作成します";
+$MESS["TASKS_TOUR_GUIDE_FIRST_TIMELINE_TASK_CREATION_POPUP_1_TEXT"] = "タスクを列にドロップすると、締め切りが自動的に割り当てられます。デフォルトの締め切りは週末です。";
+$MESS["TASKS_TOUR_GUIDE_FIRST_TIMELINE_TASK_CREATION_POPUP_1_TITLE"] = "締め切りを変更するにはタスクを移動してください";

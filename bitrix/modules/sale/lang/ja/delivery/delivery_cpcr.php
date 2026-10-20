@@ -1,0 +1,36 @@
+<?
+$MESS["SALE_DH_CPCR_BIZON_DESCRIPTION"] = "最大150ポンドのパッケージを提供します";
+$MESS["SALE_DH_CPCR_BIZON_TITLE"] = "リスカーゴ";
+$MESS["SALE_DH_CPCR_COLIBRI_DESCRIPTION"] = "軽量出荷のドアからドアへの配送";
+$MESS["SALE_DH_CPCR_COLIBRI_TITLE"] = "スズメクーリエ";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY"] = "貨物のカテゴリ";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_1"] = "ドキュメント";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_2"] = "携帯電話";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_3"] = "家庭およびオフィス機器";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_4"] = "証券";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_5"] = "宝石";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_6"] = "化粧品";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_7"] = "服";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_8"] = "その他";
+$MESS["SALE_DH_CPCR_CONFIG_TITLE"] = "パラメータ";
+$MESS["SALE_DH_CPCR_DAYS"] = "日";
+$MESS["SALE_DH_CPCR_DESCRIPTION"] = "速達郵便サービス";
+$MESS["SALE_DH_CPCR_DESCRIPTION_INNER"] = "CPCRサービス。 <a href=\"http://www.cpcr.ru/calculator.html\" target=\"_blank\">CPCR関税計算書</a>に基づいています。 e-Storeアドレスは、<a href=\"/bitrix/admin/settings.php?mid=sale&lang=en\">モジュール設定</a>で指定する必要があります。 <br/>ロシアの目的地のみ。";
+$MESS["SALE_DH_CPCR_ECONOM_DESCRIPTION"] = "ロシア内の重い荷物と積荷の配送のための最も経済的なソリューション";
+$MESS["SALE_DH_CPCR_ECONOM_TITLE"] = "CPCR-Economy";
+$MESS["SALE_DH_CPCR_ERROR_CONNECT"] = "配送コストを計算できません:接続エラー";
+$MESS["SALE_DH_CPCR_ERROR_RESPONSE"] = "配送コストを計算できません:サーバーの応答が悪い";
+$MESS["SALE_DH_CPCR_FRAXT_DESCRIPTION"] = "大型または大型アイテム用のカスタム貨物サービス";
+$MESS["SALE_DH_CPCR_FRAXT_TITLE"] = "砕氷船の貨物";
+$MESS["SALE_DH_CPCR_NAME"] = "CPCR";
+$MESS["SALE_DH_CPCR_NEXT_STEP"] = "場所を編集する";
+$MESS["SALE_DH_CPCR_PELICAN_DESCRIPTION"] = "70ポンドまでのパッケージのための地上または航空輸送";
+$MESS["SALE_DH_CPCR_PELICAN_TITLE"] = "ペリカンエクスプレス";
+$MESS["SALE_DH_CPCR_SIMPLE13_DESCRIPTION"] = "翌営業日の午後1時までに宅配便をご利用いただけます";
+$MESS["SALE_DH_CPCR_SIMPLE13_TITLE"] = "エクスプレス1:00 PM";
+$MESS["SALE_DH_CPCR_SIMPLE18_DESCRIPTION"] = "翌営業日の午後6時までに宅配便をご利用いただけます";
+$MESS["SALE_DH_CPCR_SIMPLE18_TITLE"] = "エクスプレス6:00 PM";
+$MESS["SALE_DH_CPCR_SIMPLE_DESCRIPTION"] = "最大限に緊密なスケジュール(最大35 kg)での貨物配送";
+$MESS["SALE_DH_CPCR_SIMPLE_TITLE"] = "CPCR-Express";
+$MESS["SALE_DH_DEPRECATED_MESSAGE"] = "この配送サービスハンドラは古くなり、サポートされなくなりました #A1#新しいSPSRハンドラ#A2#";
+?>

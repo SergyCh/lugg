@@ -1,0 +1,35 @@
+<?
+$MESS["SCAN_ADD_NEW"] = "新しいクレジットカードを追加";
+$MESS["SCAN_ADD_NEW_ALT"] = "クリックして新しいクレジットカードを追加する";
+$MESS["SCA_ACT"] = "アクティブ";
+$MESS["SCA_ACTIONS"] = "アクション";
+$MESS["SCA_ACTIVE"] = "アクティブ";
+$MESS["SCA_ADD_NEW"] = "追加&gt;&gt;";
+$MESS["SCA_ALL"] = "全て";
+$MESS["SCA_ATTENTION"] = "注意!";
+$MESS["SCA_AVTIVE_ALL_ALT"] = "カードの有効化/無効化のマーク";
+$MESS["SCA_CURRENCY"] = "通貨";
+$MESS["SCA_DELETE"] = "削除";
+$MESS["SCA_DELETE_ALL_ALT"] = "カードに削除をマークする";
+$MESS["SCA_DELETE_ALL_ALT1"] = "すべてのカードに削除マークを付ける";
+$MESS["SCA_DELETE_ALT"] = "アカウントを削除する";
+$MESS["SCA_DELETE_ALT1"] = "支払いカードを削除する";
+$MESS["SCA_DELETE_CONF"] = "このカードを削除してもよろしいですか?";
+$MESS["SCA_ERROR_DELETE"] = "カードの削除エラー##ID#";
+$MESS["SCA_ERROR_UPDATE"] = "カードのパラメータを更新中にエラーが発生しました##ID#";
+$MESS["SCA_NAV"] = "カード";
+$MESS["SCA_NO"] = "いいえ";
+$MESS["SCA_NO_VALID_PASSWORD"] = "グローバル設定ページでクレジットカード番号の暗号化に使用するパスワードを入力してください";
+$MESS["SCA_SAVE"] = "保存";
+$MESS["SCA_SET"] = "設定";
+$MESS["SCA_SORT"] = "並べ替え";
+$MESS["SCA_TITLE"] = "支払いカード";
+$MESS["SCA_TYPE"] = "タイプ";
+$MESS["SCA_UNSET"] = "リセット";
+$MESS["SCA_UPDATE"] = "編集";
+$MESS["SCA_UPDATE_ALT"] = "支払いカードのパラメータを編集する";
+$MESS["SCA_USER"] = "ユーザー";
+$MESS["SCA_USER_ID"] = "ユーザーID";
+$MESS["SCA_USER_LOGIN"] = "ユーザー名";
+$MESS["SCA_YES"] = "はい";
+?>

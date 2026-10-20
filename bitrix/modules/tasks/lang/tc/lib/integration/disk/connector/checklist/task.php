@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_UF_CHECKLIST_TASK_CONNECTOR_TITLE"] = "任務 ##ID# 的檢查清單";
+?>

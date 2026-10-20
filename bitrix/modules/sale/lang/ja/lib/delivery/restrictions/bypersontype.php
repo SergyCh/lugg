@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_DLVR_RSTR_BY_PERSON_TYPE"] = "支払人タイプ";
+$MESS["SALE_DLVR_RSTR_BY_PERSON_TYPE_DESC"] = "配達サービスを支払人タイプに制限する";
+$MESS["SALE_DLVR_RSTR_BY_PERSON_TYPE_NAME"] = "支払人の種類";
+?>

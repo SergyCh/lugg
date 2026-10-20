@@ -1,0 +1,3 @@
+<?php
+$MESS["TELEPHONY_REPORT_LOST_CALLS"] = "Cuộc gọi nhỡ";
+$MESS["TELEPHONY_REPORT_LOST_CALLS_BUBBLE"] = "Cuộc gọi bị nhỡ";

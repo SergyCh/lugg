@@ -1,0 +1,3 @@
+<?
+$MESS["REPORT_DONUT_DIAGRAM_VIEW_LABEL"] = "甜甜圈圖";
+?>

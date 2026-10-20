@@ -1,0 +1,14 @@
+<?
+$MESS["VOX_CALLER_ID_BUTTON_CONFIRM"] = "确认";
+$MESS["VOX_CALLER_ID_BUTTON_LINK"] = "连接";
+$MESS["VOX_CALLER_ID_BUTTON_PROLONG"] = "扩展连接";
+$MESS["VOX_CALLER_ID_BUTTON_REPEAT_CALL"] = "重新呼叫";
+$MESS["VOX_CALLER_ID_ENTER_CODE"] = "输入验证码";
+$MESS["VOX_CALLER_ID_HINT_P1"] = "将向此号码发起自动呼叫，并将通过语音提供验证码。";
+$MESS["VOX_CALLER_ID_HINT_P2"] = "此自动呼叫不是免费的。您将被收取相应的费用。";
+$MESS["VOX_CALLER_ID_HINT_P3"] = "您有10次尝试正确输入验证码，之后将断开指定的号码。";
+$MESS["VOX_CALLER_ID_PROVIDE_INTERNATIONAL_NUMBER"] = "以国际格式输入号码";
+$MESS["VOX_CALLER_ID_TITLE"] = "连接一个号码";
+$MESS["VOX_CALLER_ID_UNVERIFIED"] = "连接的号码未确认";
+$MESS["VOX_CALLER_ID_VERIFIED_UNTIL"] = "号码已连接，直至#DATE#";
+?>

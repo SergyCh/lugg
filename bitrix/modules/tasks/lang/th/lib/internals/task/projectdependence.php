@@ -1,0 +1,9 @@
+<?
+$MESS["DEPENDENCE_ENTITY_CANT_ADD_LINK_CREATED_DATE_NOT_SET"] = "งานที่จะเชื่อมโยงไม่มีวันที่สร้าง";
+$MESS["DEPENDENCE_ENTITY_CANT_ADD_LINK_CREATED_DATE_NOT_SET_PARENT_TASK"] = "งานแม่ไม่มีวันที่สร้าง";
+$MESS["DEPENDENCE_ENTITY_CANT_ADD_LINK_END_DATE_PLAN_NOT_SET"] = "งานที่จะเชื่อมโยงไม่มีวันสิ้นสุดที่วางแผนไว้";
+$MESS["DEPENDENCE_ENTITY_CANT_ADD_LINK_END_DATE_PLAN_NOT_SET_PARENT_TASK"] = "งานแม่ไม่มีวันสิ้นสุดที่วางแผนไว้";
+$MESS["DEPENDENCE_ENTITY_DEPENDS_ON_ID_FIELD"] = "งานแม่";
+$MESS["DEPENDENCE_ENTITY_TASK_ID_FIELD"] = "งาน";
+$MESS["DEPENDENCE_ENTITY_TYPE_FIELD"] = "ประเภทลิงก์";
+?>

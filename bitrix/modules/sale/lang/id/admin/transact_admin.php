@@ -1,0 +1,22 @@
+<?php
+$MESS["STAN_ADD_NEW"] = "Tambahkan transaksi baru";
+$MESS["STA_ALL"] = "(semua)";
+$MESS["STA_CURRENCY"] = "Mata uang";
+$MESS["STA_DESCR"] = "Deskripsi";
+$MESS["STA_FROM_ACCOUNT"] = "(dari akun)";
+$MESS["STA_MAILTO"] = "Kirim pesan";
+$MESS["STA_NAV"] = "Transaksi";
+$MESS["STA_ORDER"] = "Order";
+$MESS["STA_ORDER_ID"] = "Pesanan #";
+$MESS["STA_SUM"] = "Jumlah";
+$MESS["STA_TITLE"] = "Transaksi";
+$MESS["STA_TO_ACCOUNT"] = "(ke akun)";
+$MESS["STA_TPAY"] = "Pembayaran order";
+$MESS["STA_TRANS_DATE"] = "Tanggal transaksi";
+$MESS["STA_TRANS_DATE1"] = "Tanggal transaksi";
+$MESS["STA_TYPE"] = "Tipe";
+$MESS["STA_USER"] = "Pengguna";
+$MESS["STA_USER1"] = "Pengguna";
+$MESS["STA_USER_ID"] = "ID Pengguna";
+$MESS["STA_USER_INFO"] = "Profil Pengguna";
+$MESS["STA_USER_LOGIN"] = "Login pengguna";

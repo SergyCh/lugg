@@ -1,0 +1,32 @@
+/* normalize */
+.tasks-full-card-header__control-panel-opener {
+	border: none;
+	background-color: transparent;
+	text-align: inherit;
+}
+/* normalize end */
+
+.tasks-full-card-header__control-panel-opener {
+	flex-shrink: 0;
+	margin: var(--margin-button);
+	padding: var(--padding-button);
+	line-height: 0;
+	cursor: pointer;
+}
+
+.tasks-full-card-header__control-panel-opener:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline-offset: -2px;
+	border-radius: var(--ui-border-radius-xs);
+}
+
+.tasks-full-card-header__control-panel-opener-icon {
+	--ui-icon-set__icon-color: var(--color-icon);
+	--ui-icon-set__icon-size: var(--size-icon);
+}
+
+.tasks-full-card-header__control-panel-popup {
+	padding: 0;
+	background-color: transparent;
+	backdrop-filter: blur(3px);
+}

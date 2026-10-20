@@ -1,0 +1,3 @@
+<?
+$MESS["SONET_LIVEFEED_BITRIX24_NEW_USER_TITLE"] = "ユーザー #USER_NAME# が追加されました";
+?>

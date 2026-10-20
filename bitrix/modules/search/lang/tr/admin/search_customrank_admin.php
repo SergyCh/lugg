@@ -1,0 +1,33 @@
+<?
+$MESS["customrank_add"] = "Ekle";
+$MESS["customrank_add_title"] = "Yeni bir sıralama kuralı eklemek için tıkla";
+$MESS["customrank_all"] = "(Tümü)";
+$MESS["customrank_applied"] = "İşlenmişler";
+$MESS["customrank_continue"] = "Devam et";
+$MESS["customrank_delete"] = "Sil";
+$MESS["customrank_delete_confirm"] = "Bu kuralı silmek istediğinden emin misin?";
+$MESS["customrank_edit"] = "Değiştir";
+$MESS["customrank_edit_error"] = "Bir kaydı değiştirme hatası:";
+$MESS["customrank_error_delete"] = "Kural silme hatası.";
+$MESS["customrank_find"] = "Bul";
+$MESS["customrank_find_title"] = "Bir arama sorgusu gir";
+$MESS["customrank_id"] = "ID";
+$MESS["customrank_module"] = "Modül";
+$MESS["customrank_no"] = "(No)";
+$MESS["customrank_no_rule"] = "kural bulunamadı";
+$MESS["customrank_of"] = "/";
+$MESS["customrank_param1"] = "Parametre 1";
+$MESS["customrank_param2"] = "Parametre 2";
+$MESS["customrank_param3"] = "Parametre 3";
+$MESS["customrank_progress"] = "Arama indeksini yenile.";
+$MESS["customrank_rules"] = "Kurallar";
+$MESS["customrank_save_note"] = "Kuralları sildikten ya da değiştirdikten sonra, değişikliklerin etkili olması için \"Güncelle\" butonuna tıkla.";
+$MESS["customrank_saved"] = "Kurallar kaydedildi.";
+$MESS["customrank_site"] = "Site";
+$MESS["customrank_sort"] = "Sıralama";
+$MESS["customrank_step1"] = "Adım 1. Sıralama Kuralları Yönetimi.";
+$MESS["customrank_step2"] = "Adım 2: Arama indeksi güncellemesi.";
+$MESS["customrank_stop"] = "Dur";
+$MESS["customrank_title"] = "Sıralama kuralları listesi";
+$MESS["customrank_update"] = "Güncelleme";
+?>

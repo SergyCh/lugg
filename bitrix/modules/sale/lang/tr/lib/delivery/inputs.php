@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_DELIVERY_INP_ADD"] = "Ekle";
+$MESS["SALE_DELIVERY_INP_DELETE"] = "Sil";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["JS_CORE_TC_CONFIRM_CLOSE"] = "Kapat";
+$MESS["JS_CORE_TC_DIALOG_CLOSE"] = "kapat";
+$MESS["JS_CORE_TC_SEND_FORM"] = "Kaydet";
+?>

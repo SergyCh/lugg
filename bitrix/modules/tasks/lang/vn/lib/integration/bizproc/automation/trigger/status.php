@@ -1,0 +1,10 @@
+<?php
+$MESS["TASKS_AUTOMATION_TRIGGER_STATUS_COMPLETED"] = "Đã hoàn tất";
+$MESS["TASKS_AUTOMATION_TRIGGER_STATUS_DEFERRED"] = "Đã hoãn lại";
+$MESS["TASKS_AUTOMATION_TRIGGER_STATUS_DESCRIPTION"] = "Thay đổi giai đoạn tác vụ nếu trạng thái tác vụ đã thay đổi.";
+$MESS["TASKS_AUTOMATION_TRIGGER_STATUS_IN_PROGRESS"] = "Đang diễn ra";
+$MESS["TASKS_AUTOMATION_TRIGGER_STATUS_LABEL"] = "Chọn trạng thái";
+$MESS["TASKS_AUTOMATION_TRIGGER_STATUS_NAME"] = "Trạng thái được thay đổi";
+$MESS["TASKS_AUTOMATION_TRIGGER_STATUS_NAME_1"] = "Theo dõi thay đổi đến trạng thái tác vụ";
+$MESS["TASKS_AUTOMATION_TRIGGER_STATUS_PENDING_1"] = "Đang chờ duyệt";
+$MESS["TASKS_AUTOMATION_TRIGGER_STATUS_SUPPOSEDLY_COMPLETED"] = "Đã hoàn tất, đang được xem lại";

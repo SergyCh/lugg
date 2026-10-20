@@ -1,0 +1,6 @@
+<?php
+$MESS["SIGN_MOBILE_DIALOG_RESPONSE_REVIEW_MOBILE_BUTTON_CLOSE"] = "Más tarde";
+$MESS["SIGN_MOBILE_DIALOG_RESPONSE_REVIEW_MOBILE_BUTTON_CONFIRM"] = "Aprobar documento";
+$MESS["SIGN_MOBILE_DIALOG_RESPONSE_REVIEW_MOBILE_DESCRIPTION"] = "Después de su aprobación, el documento [COLOR=\"#COLOR_OF_HIGHLIGHTED_TEXT#\"]#DOCUMENT_TITLE#[/COLOR] se enviará a las otras partes firmantes. ";
+$MESS["SIGN_MOBILE_DIALOG_RESPONSE_REVIEW_MOBILE_DOCUMENT_UNKNOWN_ERROR_TEXT"] = "No se puede completar la acción. Reinicie la aplicación e intente de nuevo.";
+$MESS["SIGN_MOBILE_DIALOG_RESPONSE_REVIEW_MOBILE_TITLE"] = "Aprobar documento";

@@ -1,0 +1,24 @@
+<?
+$MESS["DISCOUNT_ENTITY_ACTIONS_LIST_FIELD"] = "Eylemler";
+$MESS["DISCOUNT_ENTITY_ACTIVE_FIELD"] = "Aktif";
+$MESS["DISCOUNT_ENTITY_ACTIVE_FROM_FIELD"] = "Şu Tarihten İtibaren Aktif";
+$MESS["DISCOUNT_ENTITY_ACTIVE_TO_FIELD"] = "Şu Tarihe Kadar Aktif";
+$MESS["DISCOUNT_ENTITY_CONDITIONS_LIST_FIELD"] = "Ek koşullar";
+$MESS["DISCOUNT_ENTITY_CREATED_BY_FIELD"] = "Oluşturan";
+$MESS["DISCOUNT_ENTITY_CURRENCY_FIELD"] = "Para birimi";
+$MESS["DISCOUNT_ENTITY_DATE_CREATE_FIELD"] = "Oluşturulma Tarihi";
+$MESS["DISCOUNT_ENTITY_EXECUTE_MODULE_FIELD"] = "Executing module";
+$MESS["DISCOUNT_ENTITY_ID_FIELD"] = "Alışveriş sepeti kuralı kimliği";
+$MESS["DISCOUNT_ENTITY_LAST_DISCOUNT_FIELD"] = "Başka kuralların uygulanmasını durdur";
+$MESS["DISCOUNT_ENTITY_LID_FIELD"] = "Web sitesi kimliği";
+$MESS["DISCOUNT_ENTITY_MODIFIED_BY_FIELD"] = "Değiştiren";
+$MESS["DISCOUNT_ENTITY_NAME_FIELD"] = "Ad";
+$MESS["DISCOUNT_ENTITY_PRESET_ID_FIELD"] = "Rule preset";
+$MESS["DISCOUNT_ENTITY_PRIORITY_FIELD"] = "Uygulamanın önceliği";
+$MESS["DISCOUNT_ENTITY_SITE_ID_FIELD"] = "Web sitesi kimliği";
+$MESS["DISCOUNT_ENTITY_SORT_FIELD"] = "indeksi sırala";
+$MESS["DISCOUNT_ENTITY_TIMESTAMP_X_FIELD"] = "Değiştirme Tarihi";
+$MESS["DISCOUNT_ENTITY_USE_COUPONS_FIELD"] = "Kuponlar";
+$MESS["DISCOUNT_ENTITY_VERSION_FIELD"] = "Format version";
+$MESS["DISCOUNT_ENTITY_XML_ID_FIELD"] = "Alışveriş sepeti kuralı harici kimliği";
+?>

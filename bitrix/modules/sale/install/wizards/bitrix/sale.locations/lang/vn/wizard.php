@@ -1,0 +1,35 @@
+<?
+$MESS["NO_LOC_FILE"] = "Vị trí tập tin không được tải lên.";
+$MESS["WSL_CANCELSTEP_BUTTONTITLE"] = "Đóng";
+$MESS["WSL_CANCELSTEP_CONTENT"] = "Trình hướng dẫn đã bị gián đoạn. Không có dữ liệu đã được nhập khẩu.";
+$MESS["WSL_CANCELSTEP_TITLE"] = "Trình hướng dẫn đã bị gián đoạn";
+$MESS["WSL_FINALSTEP_BUTTONTITLE"] = "Hoàn tất";
+$MESS["WSL_FINALSTEP_CONTENT"] = "Xin chúc mừng! Hướng dẫn Nhập khẩu Địa điểm đã hoàn tất thành công.";
+$MESS["WSL_FINALSTEP_TITLE"] = "Trình hướng dẫn đã hoàn tất";
+$MESS["WSL_STEP1_CONTENT"] = "Chào mừng đến Hướng dẫn Nhập khẩu Địa điểm! Hướng dẫn này sẽ giúp bạn nhập khẩu địa điểm để <br /><b>Quản lý Site Bitrix</b><br /><br />Nhấn \"Next\" để chọn các tùy chọn nhập khẩu.";
+$MESS["WSL_STEP1_TITLE"] = "Hướng dẫn Nhập khẩu Địa điểm";
+$MESS["WSL_STEP2_GFILE_CNTR"] = "Worls (quốc gia)";
+$MESS["WSL_STEP2_GFILE_ERROR"] = "Các tập tin nguồn không được xác định";
+$MESS["WSL_STEP2_GFILE_FILE"] = "tập tin tải lên";
+$MESS["WSL_STEP2_GFILE_KZ"] = " ";
+$MESS["WSL_STEP2_GFILE_NONE"] = "không";
+$MESS["WSL_STEP2_GFILE_TITLE"] = "Tập tin nguồn:";
+$MESS["WSL_STEP2_GFILE_UA"] = " ";
+$MESS["WSL_STEP2_GFILE_USA"] = "USA (thành phố)";
+$MESS["WSL_STEP2_GFILE_USSR"] = "Russia và CIS (quốc gia và thành phố)";
+$MESS["WSL_STEP2_GFILE_ZIP"] = "Tải cơ sở mã bưu điện (duy nhất Nga)";
+$MESS["WSL_STEP2_GSYNC_HINT"] = "Cơ sở dữ liệu mã bưu điện không thể được đồng bộ hóa";
+$MESS["WSL_STEP2_GSYNC_N"] = "gỡ bỏ dữ liệu hiện có";
+$MESS["WSL_STEP2_GSYNC_TITLE"] = "Đồng bộ hóa:";
+$MESS["WSL_STEP2_GSYNC_Y"] = "đồng bộ dữ liệu mới và hiện có";
+$MESS["WSL_STEP2_TITLE"] = "Tập tin Nguồn";
+$MESS["WSL_STEP3_ERROR_TRY"] = "Thử lại";
+$MESS["WSL_STEP3_LOADING"] = "Đang tải";
+$MESS["WSL_STEP3_TITLE"] = "Nhập khẩu tập tin nguồn.";
+$MESS["WSL_STEP4_LOADING"] = "Đang xử lý ...";
+$MESS["WSL_STEP4_TITLE"] = "Xử lý dữ liệu";
+$MESS["WSL_STEP5_STEP_LENGTH_ERROR"] = "Thời gian bước phải không được là vô giá trị.";
+$MESS["WSL_STEP5_STEP_LENGTH_HINT"] = "Chỉ định ở đây trong thời gian mong muốn của một bước thủ tục. Thay đổi tham số này nếu chỉ có bạn là hoàn toàn chắc chắn rằng trang này sẽ thực hiện trong khoảng thời gian quy định.";
+$MESS["WSL_STEP5_STEP_LENGTH_TITLE"] = "Bước thời gian (giây)";
+$MESS["WSL_STEP5_TITLE"] = "Các tham số";
+?>

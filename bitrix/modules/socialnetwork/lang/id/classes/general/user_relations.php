@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_UR_AGREE_FRIEND_MESSAGE"] = "Pengguna sudah mengonfirmasi permintaan pertemanan.";
+$MESS["SONET_UR_ALREADY_BAN"] = "Pengguna ini sudah berada dalam daftar hitam.";
+$MESS["SONET_UR_BANUSER_MESSAGE"] = "Anda sudah dimasukkan daftar hitam.";
+$MESS["SONET_UR_EMPTY_DATE_CREATE"] = "Tanggal pembuatan salah.";
+$MESS["SONET_UR_EMPTY_DATE_UPDATE"] = "Tanggal pembaruan salah.";
+$MESS["SONET_UR_EMPTY_FIRST_USER_ID"] = "Pengguna pertama tidak ditentukan.";
+$MESS["SONET_UR_EMPTY_RELATION"] = "Hubungan tidak ditentukan.";
+$MESS["SONET_UR_EMPTY_RELATION_ID"] = "ID hubungan tidak ditentukan.";
+$MESS["SONET_UR_EMPTY_SECOND_USER_ID"] = "Pengguna kedua tidak ditentukan.";
+$MESS["SONET_UR_EMPTY_SENDER_USER_ID"] = "Pengirim permintaan tidak ditentukan.";
+$MESS["SONET_UR_EMPTY_TARGET_USER_ID"] = "Penerima permintaan tidak ditentukan.";
+$MESS["SONET_UR_ERROR_CREATE_RELATION"] = "Kesalahan membuat hubungan pengguna.";
+$MESS["SONET_UR_ERROR_NO_FIRST_USER_ID"] = "Pengguna pertama salah.";
+$MESS["SONET_UR_ERROR_NO_RELATION"] = "Hubungan yang ditentukan salah.";
+$MESS["SONET_UR_ERROR_NO_SECOND_USER_ID"] = "Pengguna kedua salah.";
+$MESS["SONET_UR_ERROR_RELATION_FRIENDS2"] = "Hubungan pertemanan tidak lagi didukung";
+$MESS["SONET_UR_ERROR_UPDATE_RELATION"] = "Kesalahan memperbarui hubungan pengguna.";
+$MESS["SONET_UR_IM_UNFRIEND"] = "tidak lagi menjadi teman Anda";
+$MESS["SONET_UR_IM_UNFRIEND_F"] = "tidak lagi menjadi teman Anda";
+$MESS["SONET_UR_IM_UNFRIEND_M"] = "tidak lagi menjadi teman Anda";
+$MESS["SONET_UR_INVALID_TARGET_USER_ID"] = "Tidak ada pengguna dengan ID pengirim seperti itu yang ditemukan.";
+$MESS["SONET_UR_NO_FRIEND_REQUEST"] = "Permintaan pertemanan tidak ditemukan.";
+$MESS["SONET_UR_REJECT_FRIEND_MESSAGE"] = "Pengguna sudah menolak permintaan pertemanan Anda.";
+$MESS["SONET_UR_RELATION_DELETE_ERROR"] = "Tidak dapat menghapus hubungan pengguna.";
+$MESS["SONET_UR_RELATION_NOT_FOUND"] = "Hubungan pengguna tidak ditemukan.";
+$MESS["SONET_UR_UNBANUSER_MESSAGE"] = "Anda sudah dihapus dari daftar hitam.";
+$MESS["SONET_UR_UNBAN_ERROR"] = "Anda tidak memilizi izin untuk menghapus pengguna ini dari daftar hitam.";
+$MESS["SONET_U_INVITE_CONFIRM"] = "Terima";
+$MESS["SONET_U_INVITE_CONFIRM_TEXT"] = "Permintaan pertemanan: \"#TEXT#\"";
+$MESS["SONET_U_INVITE_CONFIRM_TITLE"] = "Permintaan pertemanan dari #USER#";
+$MESS["SONET_U_INVITE_REJECT"] = "Batal";
+?>

@@ -1,0 +1,28 @@
+<?
+$MESS["REPORT_TASKS_COLUMN_TREE_STATUS_SUB"] = "ステータス";
+$MESS["REPORT_TASKS_DURATION_FOR_PERIOD"] = "経過時間(報告期間)";
+$MESS["REPORT_TASKS_Member:TASK_COWORKED.USER"] = "参加者";
+$MESS["REPORT_TASKS_TAGS"] = "タグ";
+$MESS["TASKS_REPORT_DEFAULT_2"] = "プロジェクト内の関連性";
+$MESS["TASKS_REPORT_DEFAULT_3"] = "今月のタスク";
+$MESS["TASKS_REPORT_DEFAULT_4"] = "生産性レポート";
+$MESS["TASKS_REPORT_DEFAULT_5"] = "先月のタスク";
+$MESS["TASKS_REPORT_DEFAULT_6"] = "タスクリソースの追跡";
+$MESS["TASKS_REPORT_DEFAULT_6_DESCR"] = "このレポートには、指定されたプロジェクト、部門、または会社全体で実行された、報告期間および費やされた時間のタスクが表示されます";
+$MESS["TASKS_REPORT_DEFAULT_7"] = "従業員リソースの追跡";
+$MESS["TASKS_REPORT_DEFAULT_7_ALIAS_10"] = "計画された人件費";
+$MESS["TASKS_REPORT_DEFAULT_7_ALIAS_4"] = "タスクの数";
+$MESS["TASKS_REPORT_DEFAULT_7_ALIAS_6"] = "総消費額";
+$MESS["TASKS_REPORT_DEFAULT_7_ALIAS_8"] = "報告期間に費やした費用";
+$MESS["TASKS_REPORT_DEFAULT_7_DESCR"] = "各従業員がリソース追跡可能なタスクを完了するのにかかった時間を示します  レポートはプロジェクト別に分類できます";
+$MESS["TASKS_REPORT_DURATION_DAYS"] = "d";
+$MESS["TASKS_REPORT_DURATION_HOURS"] = "時";
+$MESS["TASKS_REPORT_EFF_CLOSED"] = "終了";
+$MESS["TASKS_REPORT_EFF_EFFICIENCY"] = "生産性";
+$MESS["TASKS_REPORT_EFF_EMPLOYEE"] = "従業員";
+$MESS["TASKS_REPORT_EFF_MARKED"] = "評価";
+$MESS["TASKS_REPORT_EFF_NEW"] = "新規";
+$MESS["TASKS_REPORT_EFF_OPEN"] = "開く";
+$MESS["TASKS_REPORT_EFF_OVERDUE"] = "期限切れ";
+$MESS["TASKS_REPORT_UF_TASK_WEBDAV_FILES"] = "ドキュメント";
+?>

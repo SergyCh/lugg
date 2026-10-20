@@ -1,0 +1,2 @@
+<?php
+$MESS["SALE_LOCATION_REINDEX_TITLE"] = "重新索引位置";

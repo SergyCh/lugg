@@ -1,0 +1,26 @@
+<?php
+$MESS["SOC_OPT_B24NET_CLIENT_ID"] = "Portal Kimliği";
+$MESS["SOC_OPT_B24NET_CLIENT_SECRET"] = "Portal gizil kodu";
+$MESS["SOC_OPT_B24NET_GET"] = "Al";
+$MESS["SOC_OPT_B24NET_PUT"] = "Yapıştır";
+$MESS["SOC_OPT_B24NET_SITE"] = "Site için doğrulama parametreleri edin";
+$MESS["SOC_OPT_B24NET_TITLE"] = "Bitrix24.Network'te Siteni Kaydet";
+$MESS["SOC_OPT_MAIN_DENY_AUTH"] = "Sosyal Hizmetler'i kullanırken oturum açamıyan kullanıcı grupları";
+$MESS["SOC_OPT_MAIN_DENY_SPLIT"] = "Sosyal Hizmetlere eklenemeyen kullanıcı grupları";
+$MESS["SOC_OPT_MAIN_REG"] = "Yeni Kullanıcı Kaydı";
+$MESS["SOC_OPT_MAIN_REG_N"] = "İzin verilmeyen";
+$MESS["SOC_OPT_MAIN_REG_Y"] = "İzin verildi";
+$MESS["SOC_OPT_SOC_REG"] = "Yeni kullanıcılar sosyal ağlar ile kayıt olabilirler (sosyal oturum açma)";
+$MESS["soc_serv_opt_allow"] = "Harici Hizmetleri Kullanarak Giriş Onayına izin ver";
+$MESS["soc_serv_opt_down"] = "İndir";
+$MESS["soc_serv_opt_list"] = "Kullanılabilir hizmetler:";
+$MESS["soc_serv_opt_list_title"] = "Harici Hizmetleri";
+$MESS["soc_serv_opt_settings_of"] = "#SERVICE# adlı Servis İçin Ayarlar";
+$MESS["soc_serv_opt_up"] = "Üst";
+$MESS["soc_serv_send_activity"] = "Kullanıcı aktivitelerini sosyal ağlara gönder";
+$MESS["socserv_sett_common"] = "Ortak";
+$MESS["socserv_sett_common_title"] = "Tüm Web Sitelerinde Genel Olan Parametreler";
+$MESS["socserv_sett_site"] = "Site İçin Ayarlar";
+$MESS["socserv_sett_site_apply"] = "Bireysel parametreleri bu web sitesine uygula";
+$MESS["socserv_twit_to_buzz"] = "Kullanıcı tvitlerini #hash# sağlaması ile Haber Akışı'na aktar";
+$MESS["socserv_twit_to_buzz2"] = "Kullanıcı tweet'lerini #hash# etiketiyle Beslemeye aktarın";

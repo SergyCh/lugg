@@ -1,0 +1,3 @@
+<?php
+$MESS["SALE_JS_ADMIN_ORDER_CONF_BARCODE"] = "Kod palang";
+$MESS["SALE_JS_ADMIN_ORDER_CONF_CLOSE"] = "Tutup";

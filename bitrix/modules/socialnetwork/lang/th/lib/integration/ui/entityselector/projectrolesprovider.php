@@ -1,0 +1,8 @@
+<?php
+$MESS["SES_PROJECT_EMPLOYER_ROLE"] = "สมาชิก";
+$MESS["SES_PROJECT_MODERATOR_ROLE"] = "ผู้กลั่นกรอง";
+$MESS["SES_PROJECT_OWNER_ROLE"] = "เจ้าของโครงการ";
+$MESS["SES_PROJECT_ROLES_TAB_TITLE"] = "บทบาท";
+$MESS["SES_PROJECT_SCRUM_MASTER_ROLE"] = "สครัมมาสเตอร์";
+$MESS["SES_PROJECT_SCRUM_MODERATOR_ROLE"] = "ทีมพัฒนา";
+$MESS["SES_PROJECT_SCRUM_OWNER_ROLE"] = "เจ้าของผลิตภัณฑ์";

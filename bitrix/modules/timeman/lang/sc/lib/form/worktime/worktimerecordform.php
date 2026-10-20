@@ -1,0 +1,3 @@
+<?
+$MESS["TM_WORKTIME_RECORD_FORM_ERROR_BREAK_DURATION"] = "休息时间不能超过24小时";
+?>

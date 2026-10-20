@@ -1,0 +1,3 @@
+<?
+$MESS["REPORT_FUNNEL_VIEW_LABEL"] = "漏斗圖";
+?>

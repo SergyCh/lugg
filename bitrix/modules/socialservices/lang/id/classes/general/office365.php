@@ -1,0 +1,6 @@
+<?php
+$MESS["MAIN_OPTION_COMMENT"] = "Gunakan akun Office365 untuk log in.";
+$MESS["socserv_office365_client_id"] = "ID Klien:";
+$MESS["socserv_office365_client_secret"] = "Kunci:";
+$MESS["socserv_office365_form_note"] = "Anda harus mendaftarkan aplikasi dalam Azure AD menggunakan <a href=\"https://msdn.microsoft.com/en-us/office/office365/howto/add-common-consent-manually\">manual</a>. <br>Berikan alamat ini dalam kolom \"URL Balasan\": <a href=\"#URL#\">#URL#</a><br />Untuk mengaktifkan autentikasi dan akun pengguna, pilih <b>Masuk dan baca izin profil pengguna</b> untuk <b>Microsoft Graph</b>.<br />Untuk mengaktifkan integrasi Bitrix24.Drive, pilih <b>Baca dan tulis izin file pengguna</b> untuk <b>Office365 SharePoint Online</b>.<br /><br />Jika Anda menambahkan nama domain perusahaan (penyewa), hanya akun Office365 dari domain itu yang akan diizinkan untuk mengautentikasi.<br /><br />Untuk mengaktifkan autentikasi dengan <b>\"Office365\"</b>, <b>\"Outlook\"</b>, dan kotak pesan <b>\"Percakapan Online\"</b>: <br />masukkan alamat berikut ini di dalam kolom \"Arahkan URIs\" di halaman \"Autentikasi\": <a href=\"#MAIL_URL#\">#MAIL_URL#</a><br /><br />Tambahkan izin-izin ini di halaman \"izin API\":<li>\"IMAP.AccessAsUser.All\"</li><li>\"offline_access\"</li>";
+$MESS["socserv_office365_tenant"] = "Penyewa:";

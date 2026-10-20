@@ -1,0 +1,31 @@
+<?
+$MESS["NEWO_CONFIRM_DEL_MESSAGE"] = "Bu siparişi silmek istediğinden emin misin? Bu eylem geri alınamaz.";
+$MESS["NEWO_ORDER_DELETE"] = "Siparişi sil";
+$MESS["NEWO_ORDER_DELETE_TITLE"] = "Siparişi sil";
+$MESS["NEWO_TITLE_EDIT"] = "Sipariş ID (#ID#) düzenle, # #NUM#, oluşturma tarihi: #DATE#";
+$MESS["NEWO_TO_PRINT"] = "Siparişi yazdır";
+$MESS["NEWO_TO_PRINT_TITLE"] = "Siparişi yazdır";
+$MESS["SALE_ACCESS_DENIED"] = "Erişim Reddedildi";
+$MESS["SALE_BLOCK_TITLE_ADDITIONAL"] = "Ek bilgi";
+$MESS["SALE_BLOCK_TITLE_BASKET"] = "Sipariş";
+$MESS["SALE_BLOCK_TITLE_BIGDATA"] = "Müşteri bilgisi [BIG DATA]";
+$MESS["SALE_BLOCK_TITLE_BUYER"] = "Müşteri";
+$MESS["SALE_BLOCK_TITLE_DELIVERY"] = "Tamamlama";
+$MESS["SALE_BLOCK_TITLE_PAYMENT"] = "Ödeme";
+$MESS["SALE_BLOCK_TITLE_STATUSORDER"] = "Sipariş durumu";
+$MESS["SALE_TAB_ANALYSIS"] = "Sipariş analizi";
+$MESS["SALE_TAB_HISTORY"] = "Revizyon Geçmişi";
+$MESS["SALE_TAB_ORDER"] = "Sipariş";
+$MESS["SALE_TAB_ORDER_NEW_TITLE"] = "Yeni sipariş";
+$MESS["SALE_TAB_ORDER_TITLE"] = "Siparişi Düzenle";
+$MESS["SOE_ORDER_LOCKED2"] = "Sipariş geçici olarak #ID# (#DATE#) kimlikli müşteri tarafından üstlendi";
+$MESS["SOE_ORDER_REFRESH"] = "Siparişi yeniden hesapla";
+$MESS["SOE_ORDER_REFRESH_CONFIRM"] = "Sipariş baştan hesaplanacak ve kaydedilecek. Devam etmek istiyor musun?";
+$MESS["SOE_ORDER_REFRESH_TITLE"] = "Bu işlem en son ürün, indirim ve diğer verileri alır ve siparişi yeniden hesaplayıp kaydeder.";
+$MESS["SOE_ORDER_VIEW"] = "Siparişi görüntüle";
+$MESS["SOE_ORDER_VIEW_TITLE"] = "Sipariş detaylarını görüntüle";
+$MESS["SOE_STATUS"] = "Sipariş durumu";
+$MESS["SOE_TO_LIST"] = "Siparişler";
+$MESS["SOE_TO_LIST_TITLE"] = "Sipariş listesine git";
+$MESS["SOE_TO_UNLOCK"] = "Siparişin kilidini aç";
+?>

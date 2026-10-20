@@ -1,0 +1,23 @@
+<?
+$MESS["TIMEMAN_MODULE_NOT_INSTALLED"] = "ไม่ได้ติดตั้งโมดูล <strong>การจัดการเวลาทำงาน</strong>";
+$MESS["TM_SCHEDULE_DELETE_CONFIRM"] = "คุณต้องการที่จะลบ \"#SCHEDULE_NAME#\" จริง ๆ หรือไม่?";
+$MESS["TM_SCHEDULE_DELETE_CONFIRM_NO"] = "ยกเลิก";
+$MESS["TM_SCHEDULE_DELETE_CONFIRM_TITLE"] = "ยืนยันการกระทำ";
+$MESS["TM_SCHEDULE_DELETE_CONFIRM_YES"] = "ลบ";
+$MESS["TM_SCHEDULE_LIST_ACCESS_DENIED"] = "สิทธิ์ไม่เพียงพอ";
+$MESS["TM_SCHEDULE_LIST_ACTION_DELETE"] = "ลบ";
+$MESS["TM_SCHEDULE_LIST_ACTION_EDIT"] = "แก้ไข";
+$MESS["TM_SCHEDULE_LIST_ACTION_PLAN"] = "ตารางเวลา";
+$MESS["TM_SCHEDULE_LIST_ACTION_READ"] = "ดู";
+$MESS["TM_SCHEDULE_LIST_ACTION_SELECT"] = "เลือกการกระทำ";
+$MESS["TM_SCHEDULE_LIST_ACTION_WORKTIME_STATS"] = "การเข้าร่วม";
+$MESS["TM_SCHEDULE_LIST_ADD"] = "เพิ่มตารางเวลา";
+$MESS["TM_SCHEDULE_LIST_COLUMN_ID"] = "ไอดี";
+$MESS["TM_SCHEDULE_LIST_COLUMN_NAME"] = "ชื่อ";
+$MESS["TM_SCHEDULE_LIST_COLUMN_PERIOD"] = "ระยะเวลาการออกรายงาน";
+$MESS["TM_SCHEDULE_LIST_COLUMN_SHIFT_COUNT"] = "# กะ";
+$MESS["TM_SCHEDULE_LIST_COLUMN_TYPE"] = "ประเภท";
+$MESS["TM_SCHEDULE_LIST_COLUMN_USER_COUNT"] = "# พนักงาน";
+$MESS["TM_SCHEDULE_LIST_DELETE_CONFIRM"] = "คุณต้องการที่จะลบ #SCHEDULE_NAMES# จริง ๆ หรือไม่?";
+$MESS["TM_SCHEDULE_LIST_TITLE"] = "ตารางเวลาการทำงาน";
+?>

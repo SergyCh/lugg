@@ -1,0 +1,3 @@
+<?php
+$MESS["SENDER_INTEGRATION_MAIL_CONSENT_SUBJECT"] = "#SITE_NAME#: ยืนยันการสมัครสมาชิก";
+$MESS["SENDER_INTEGRATION_MAIL_TRANSPORT_NAME"] = "ผู้ส่งอีเมล";

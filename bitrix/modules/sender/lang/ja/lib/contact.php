@@ -1,0 +1,8 @@
+<?
+$MESS["CONTACT_PULL_LIST_PREFIX"] = "ソース: ";
+$MESS["SENDER_ENTITY_CONTACT_VALID_CODE"] = "「受信者」フィールドタイプが一致しません。";
+$MESS["SENDER_ENTITY_CONTACT_VALID_EMAIL"] = "\"電子メール\"フィールドの値は、電子メールアドレスではありません";
+$MESS["SENDER_ENTITY_LIST_FIELD_TITLE_CODE"] = "シンボリックコード";
+$MESS["SENDER_ENTITY_LIST_FIELD_TITLE_NAME"] = "名前";
+$MESS["SENDER_ENTITY_LIST_FIELD_TITLE_SORT"] = "並べ替え";
+?>

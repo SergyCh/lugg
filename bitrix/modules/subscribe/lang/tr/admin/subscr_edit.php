@@ -1,0 +1,30 @@
+<?
+$MESS["subs_save_error"] = "Abonelik adresi kaydedilirken hata oluştu.";
+$MESS["subs_saved"] = "Üyelik adresi başarıyla kaydedildi.";
+$MESS["subscr_active"] = "Üyelik etkin:";
+$MESS["subscr_add_text"] = "Ekle";
+$MESS["subscr_anonym"] = "Anonim abone:";
+$MESS["subscr_conf"] = "Üyelik onaylandı:";
+$MESS["subscr_conf_code"] = "Üyelik onay kodu:";
+$MESS["subscr_date_add"] = "Oluşturulma Tarihi:";
+$MESS["subscr_date_conf"] = "Onay kodu oluşturma tarihi:";
+$MESS["subscr_date_upd"] = "Değiştirilme:";
+$MESS["subscr_del_text"] = "Sil";
+$MESS["subscr_fmt"] = "Biçim:";
+$MESS["subscr_fmt_text"] = "Metin ";
+$MESS["subscr_list"] = "Adres listesi";
+$MESS["subscr_list_text"] = "Liste";
+$MESS["subscr_mnu_add"] = "Yeni bir abone ekle";
+$MESS["subscr_mnu_del"] = "Bu aboneyi sil";
+$MESS["subscr_mnu_del_conf"] = "Başvuranın adresini kaldır ?";
+$MESS["subscr_rub"] = "Bülten kategorileri:";
+$MESS["subscr_send_conf"] = "Adres değişirse ya da yeni bir adres eklenirse, başvurana onay kodunu gönder:";
+$MESS["subscr_tab_subscriber"] = "Üye";
+$MESS["subscr_tab_subscriber_title"] = "Üyelik parametreleri";
+$MESS["subscr_tab_subscription"] = "Üyelikler";
+$MESS["subscr_tab_subscription_title"] = "Üyelik konuları";
+$MESS["subscr_templ"] = "Siteden bir şablon kullanarak mesaj gönder:";
+$MESS["subscr_title_add"] = "Adres ekle";
+$MESS["subscr_title_edit"] = "Adres # Düzenle";
+$MESS["subscr_user"] = "Kullanıcı (kimliği):";
+?>

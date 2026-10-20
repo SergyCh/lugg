@@ -1,0 +1,36 @@
+<?
+$MESS["SEC_MENU_ACTIVITY_ITEM"] = "Aktivite Kontrolü";
+$MESS["SEC_MENU_ACTIVITY_TITLE"] = "Web Analytics modülü kullanarak etkinlik limitlerini yapılandır";
+$MESS["SEC_MENU_ADMINIP_ITEM"] = "Kontrol Panel Koruma";
+$MESS["SEC_MENU_ADMINIP_TITLE"] = "Kontrol Paneline erişimi IP adresi ile filtrele";
+$MESS["SEC_MENU_ANTIVIRUS_ITEM"] = "Web antivirüs programı";
+$MESS["SEC_MENU_ANTIVIRUS_TITLE"] = "Antivirüs yönetimi ve yapılandırması";
+$MESS["SEC_MENU_DDOS_ITEM"] = " ";
+$MESS["SEC_MENU_DDOS_TITLE"] = " ";
+$MESS["SEC_MENU_FILE_ITEM"] = "Bütünlük Kontrolü";
+$MESS["SEC_MENU_FILE_TITLE"] = "Dosya bütünlüğünü doğrula";
+$MESS["SEC_MENU_FILTER_ITEM"] = "Proaktif Filtre";
+$MESS["SEC_MENU_FILTER_LOG_ITEM"] = "İzinsiz giriş günlüğü";
+$MESS["SEC_MENU_FILTER_LOG_TITLE"] = "Güvenliği kırma kayıt günlüğünü görüntüle";
+$MESS["SEC_MENU_FILTER_TITLE"] = "Proaktif filtreleri yönet";
+$MESS["SEC_MENU_FRAME_ITEM"] = "Anti-frame koruması";
+$MESS["SEC_MENU_FRAME_TITLE"] = "Anti-frame korumasını etkinleştirir.";
+$MESS["SEC_MENU_HOSTS_ITEM"] = "Ana bilgisayar/etki alanları";
+$MESS["SEC_MENU_HOSTS_TITLE"] = "Ana sistem kısıtlama tercihleri";
+$MESS["SEC_MENU_IP_ITEM"] = "Listeyi Durdur";
+$MESS["SEC_MENU_IP_TITLE"] = "IP engelleme kuralları";
+$MESS["SEC_MENU_ITEM"] = "Proaktif Koruma";
+$MESS["SEC_MENU_OTP_NEW_ITEM"] = "İki aşamalı doğrulama";
+$MESS["SEC_MENU_OTP_NEW_ITEM_TITLE"] = "İki aşamalı kimlik doğrulamasını etkinleştir ve yapılandı";
+$MESS["SEC_MENU_PANEL_ITEM"] = "Güvenlik Paneli";
+$MESS["SEC_MENU_PANEL_TITLE"] = "Güvenlik Paneli ayarları özeti";
+$MESS["SEC_MENU_PHP_ITEM"] = "PHP Yapılandırma önerileri";
+$MESS["SEC_MENU_PHP_TITLE"] = "PHP Yapılandırma önerileri";
+$MESS["SEC_MENU_REDIRECT_ITEM"] = "Yönlendirme koruması";
+$MESS["SEC_MENU_REDIRECT_TITLE"] = "Kimlik avı saldırılarına karşı yönlendirme korumasını etkinleştirme";
+$MESS["SEC_MENU_SCANNER_ITEM"] = "Güvenlik tarayıcı";
+$MESS["SEC_MENU_SCANNER_TITLE"] = "Güvenlik tarayıcısını çalıştır";
+$MESS["SEC_MENU_SESSION_ITEM"] = "Oturum Koruması";
+$MESS["SEC_MENU_SESSION_TITLE"] = "Oturum koruması parametreleri";
+$MESS["SEC_MENU_TITLE"] = "Önetkin korumayı yapılandır";
+?>

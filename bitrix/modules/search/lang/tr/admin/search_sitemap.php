@@ -1,0 +1,30 @@
+<?
+$MESS["SEARCH_SITEMAP_BLOG_NO_COMMENTS"] = "Google Site Haritasında sadece blog gönderilerini içer, yorumları değil";
+$MESS["SEARCH_SITEMAP_CONTINUE"] = "Site haritası oluşturmaya devam et";
+$MESS["SEARCH_SITEMAP_CREATE"] = "Site Haritası Oluştur";
+$MESS["SEARCH_SITEMAP_CREATED"] = "Google Sitemap indeks dosyası oluşturuldu ve şuradan edinebilirsin: ";
+$MESS["SEARCH_SITEMAP_DOC_COUNT"] = "İşlenen belge sayısı";
+$MESS["SEARCH_SITEMAP_ERR"] = "Site Haritası oluşturulurken bir hata oluştu.";
+$MESS["SEARCH_SITEMAP_ERR_COUNT"] = "Hatalarla";
+$MESS["SEARCH_SITEMAP_FORUM_TOPICS_ONLY"] = "Google Site Haritası, günlüğü gönderileri sadece forum konular";
+$MESS["SEARCH_SITEMAP_INSTR1"] = "Bu adımlar Site Haritasını, Google Site Haritası servisine nasıl gönderileceğini anlatır";
+$MESS["SEARCH_SITEMAP_INSTR2"] = "Şuraya giriş yap: ";
+$MESS["SEARCH_SITEMAP_INSTR3"] = "senin vesilenle";
+$MESS["SEARCH_SITEMAP_INSTR4"] = "Bağlantıyı izleyin";
+$MESS["SEARCH_SITEMAP_INSTR5"] = "Sağlanan alana Siteharitası konumuna giden URL'yi yaz ve URL'yi Gir düğmesine tıkla.";
+$MESS["SEARCH_SITEMAP_INSTR6"] = "Bir bir Sitemap indeks dosyasını zaten yolladıysan Google Sitemap Servisini kullanarak yeniden gönderebilirsin.";
+$MESS["SEARCH_SITEMAP_INSTR7"] = "Google Hesabı";
+$MESS["SEARCH_SITEMAP_INSTR8"] = "Bir Site Haritası Ekle";
+$MESS["SEARCH_SITEMAP_NOTE"] = "Dikkat! Google Sitemap oluşturma işlemi sırasında, seçili sitenin kök dizininde \"sitemap_*.xml\" ile eşleşen tüm dosyaların üzerine yazılacaktır.";
+$MESS["SEARCH_SITEMAP_RECORD_LIMIT"] = "Tek bir adımda işlenecek en fazla belge sayısı:";
+$MESS["SEARCH_SITEMAP_SESSION_ERR"] = "Sitemap oluşturma sürecinde bir oturum doğrulama hatası meydana geldi. Oturumun süresi geçmiş olabilir. Lütfen Sitemap'i tekrar oluştur.";
+$MESS["SEARCH_SITEMAP_SITE"] = "Siteyi seç:";
+$MESS["SEARCH_SITEMAP_STEP"] = "Adım Süresi:";
+$MESS["SEARCH_SITEMAP_STEP_sec"] = "saniye";
+$MESS["SEARCH_SITEMAP_STOP"] = "Dur";
+$MESS["SEARCH_SITEMAP_TAB_TITLE"] = "Ayarlar";
+$MESS["SEARCH_SITEMAP_TITLE"] = "Google Site Haritası Oluşturma";
+$MESS["SEARCH_SITEMAP_USE_HTTPS"] = "HTTPS kullan";
+$MESS["SEARCH_SITEMAP_WARN"] = "Dikkat! Site Haritası oluşturulurken uyumsuz URL'ler bulundu. Ayrı bir dosyada depolandılar.";
+$MESS["SEARCH_SITEMAP_WARN1"] = "Not, uyumsuz URLler 2048 karakter sınırını aşarlar ya da uzatılmış ASCII karakterler içerir.";
+?>

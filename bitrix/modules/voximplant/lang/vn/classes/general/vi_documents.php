@@ -1,0 +1,27 @@
+<?php
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY"] = "Tài liệu cần thiết để thuê số điện thoại đã được xác minh.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_BODY_REQUIRED"] = "Lý do: #REJECT_REASON#. Vui lòng nhấn \"Quản lý Số\" để gửi lại tài liệu.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_BODY_VERIFIED"] = "Bây giờ bạn có thể thuê một số điện thoại và xử lý các cuộc gọi trong Bitrix24!";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_HEAD_REQUIRED"] = "Rất tiếc, tài liệu của bạn đã bị từ chối.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_HEAD_VERIFIED"] = "Tài liệu của bạn đã được xác minh.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_LINK_REQUIRED"] = "Quản lý Số";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_LINK_VERIFIED"] = "Quản lý Số";
+$MESS["VI_DOCS_COUNTRY_RU"] = "Nga";
+$MESS["VI_DOCS_DOCUMENT_STATUS_ACCEPTED"] = "Đã xác minh";
+$MESS["VI_DOCS_DOCUMENT_STATUS_AWAITING_AGREEMENT_UPLOADING"] = "Vui lòng chờ trong khi bản scan hợp đồng được tải lên";
+$MESS["VI_DOCS_DOCUMENT_STATUS_AWAITING_VERIFICATION"] = "Đang chờ xác minh tài liệu";
+$MESS["VI_DOCS_DOCUMENT_STATUS_INCOMPLETE_SET"] = "Tài liệu không đầy đủ";
+$MESS["VI_DOCS_DOCUMENT_STATUS_IN_PROGRESS"] = "Đang xác minh";
+$MESS["VI_DOCS_DOCUMENT_STATUS_REJECTED"] = "Đã từ chối";
+$MESS["VI_DOCS_DOCUMENT_STATUS_VERIFIED"] = "Tài liệu đã được xác minh thành công";
+$MESS["VI_DOCS_DOCUMENT_STATUS_WAITING_CONFIRMATION_DOCS"] = "Đang chờ tài liệu gốc";
+$MESS["VI_DOCS_DOCUMENT_STATUS_WAITING_PERIOD_EXPIRED"] = "Tài liệu bị từ chối bởi không còn bản sao gốc";
+$MESS["VI_DOCS_IS_INDIVIDUAL_N"] = "Nhân cách pháp lý";
+$MESS["VI_DOCS_IS_INDIVIDUAL_Y"] = "Thể nhân";
+$MESS["VI_DOCS_STATUS_DECLINED"] = "Tài liệu bị từ chối";
+$MESS["VI_DOCS_STATUS_IN_PROGRESS"] = "Đang xác minh tài liệu";
+$MESS["VI_DOCS_STATUS_NOT_REQUIRED"] = "Không cần tài liệu nào (không có số điện thoại thuê)";
+$MESS["VI_DOCS_STATUS_PENDING"] = "Cần thêm tài liệu bổ sung";
+$MESS["VI_DOCS_STATUS_REJECTED"] = "Tài liệu bị từ chối";
+$MESS["VI_DOCS_STATUS_REQUIRED"] = "Tài liệu đang chờ duyệt";
+$MESS["VI_DOCS_STATUS_VERIFIED"] = "Tài liệu được xác minh";

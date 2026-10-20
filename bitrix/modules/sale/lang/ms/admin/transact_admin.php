@@ -1,0 +1,22 @@
+<?php
+$MESS["STAN_ADD_NEW"] = "Tambah urus niaga baru";
+$MESS["STA_ALL"] = "(semua)";
+$MESS["STA_CURRENCY"] = "Mata wang";
+$MESS["STA_DESCR"] = "Penerangan";
+$MESS["STA_FROM_ACCOUNT"] = "(dari akaun)";
+$MESS["STA_MAILTO"] = "Hantar mesej";
+$MESS["STA_NAV"] = "Urus niaga";
+$MESS["STA_ORDER"] = "Pesanan";
+$MESS["STA_ORDER_ID"] = "Pesanan #";
+$MESS["STA_SUM"] = "Jumlah";
+$MESS["STA_TITLE"] = "Urus niaga";
+$MESS["STA_TO_ACCOUNT"] = "(ke akaun)";
+$MESS["STA_TPAY"] = "Pembayaran pesanan";
+$MESS["STA_TRANS_DATE"] = "Tarikh urus niaga";
+$MESS["STA_TRANS_DATE1"] = "Tarikh urus niaga";
+$MESS["STA_TYPE"] = "Jenis";
+$MESS["STA_USER"] = "Pengguna";
+$MESS["STA_USER1"] = "Pengguna";
+$MESS["STA_USER_ID"] = "ID Pengguna";
+$MESS["STA_USER_INFO"] = "Profil Pengguna";
+$MESS["STA_USER_LOGIN"] = "Log masuk pengguna";

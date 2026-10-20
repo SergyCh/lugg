@@ -1,0 +1,6 @@
+<?
+$MESS["CITY_MOSCOW"] = "莫斯科";
+$MESS["CITY_STPETERSBURG"] = "聖彼得堡";
+$MESS["REGION_MOSCOW"] = "俄羅斯地區";
+$MESS["REGION_STPETERSBURG"] = "SPB 地區";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["TM_SCHEDULE_FORM_ERROR_DUPLICATE_WORK_DAYS"] = "無法在同一天指定多個工作時間";
+?>

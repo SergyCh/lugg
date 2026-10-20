@@ -1,0 +1,7 @@
+<?
+$MESS["BASE_REPORT_HANDLER_GROUPING"] = "ऐसे ग्रुप करें:";
+$MESS["BASE_REPORT_HANDLER_WHAT_WILL_CALCULATE"] = "गणना करें:";
+$MESS["SELECT_DATA_PROVIDER"] = "स्रोत:";
+$MESS["SELECT_REPORT_HANDLER_CATEGORY"] = "श्रेणी:";
+$MESS["WITHOUT_DATA"] = "बगैर डेटा के";
+?>

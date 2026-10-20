@@ -1,0 +1,10 @@
+<?
+$MESS["SALE_CONFIGURATION_ON_FULL_PAY"] = "Penuh";
+$MESS["SALE_CONFIGURATION_ON_PAY"] = "Separa";
+$MESS["SALE_CONFIGURATION_RESERVE_ON_ALLOW_DELIVERY"] = "Atas pelepasan penghantaran";
+$MESS["SALE_CONFIGURATION_RESERVE_ON_CREATE"] = "Semasa membuat pesanan";
+$MESS["SALE_CONFIGURATION_RESERVE_ON_FULL_PAY"] = "Pada pembayaran penuh";
+$MESS["SALE_CONFIGURATION_RESERVE_ON_FULL_PAY_OLD"] = "Atas pembayaran";
+$MESS["SALE_CONFIGURATION_RESERVE_ON_PAY"] = "Pada pembayaran separa";
+$MESS["SALE_CONFIGURATION_RESERVE_ON_SHIP"] = "Atas penghantaran sebenar";
+?>

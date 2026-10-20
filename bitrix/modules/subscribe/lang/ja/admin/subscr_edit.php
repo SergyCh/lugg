@@ -1,0 +1,30 @@
+<?
+$MESS["subs_save_error"] = "登録アドレスの保存中にエラーが発生しました";
+$MESS["subs_saved"] = "サブスクリプションアドレスが正常に保存されました";
+$MESS["subscr_active"] = "サブスクリプションアクティブ:";
+$MESS["subscr_add_text"] = "追加";
+$MESS["subscr_anonym"] = "匿名の加入者:";
+$MESS["subscr_conf"] = "サブスクリプションの確認:";
+$MESS["subscr_conf_code"] = "購読確認コードを入力してください";
+$MESS["subscr_date_add"] = "作成日:";
+$MESS["subscr_date_conf"] = "生成コードの生成日:";
+$MESS["subscr_date_upd"] = "変更日:";
+$MESS["subscr_del_text"] = "削除";
+$MESS["subscr_fmt"] = "好ましいフォーマット";
+$MESS["subscr_fmt_text"] = "テキスト";
+$MESS["subscr_list"] = "アドレス一覧";
+$MESS["subscr_list_text"] = "リスト";
+$MESS["subscr_mnu_add"] = "新しい加入者を追加する";
+$MESS["subscr_mnu_del"] = "このサブスクライバを削除する";
+$MESS["subscr_mnu_del_conf"] = "加入者のアドレスを削除しますか?";
+$MESS["subscr_rub"] = "ニュースレターのカテゴリ";
+$MESS["subscr_send_conf"] = "アドレスが変更された場合、または新しいアドレスが追加された場合は、確認コードをサブスクライバに送信します";
+$MESS["subscr_tab_subscriber"] = "加入者";
+$MESS["subscr_tab_subscriber_title"] = "サブスクリプションパラメータ";
+$MESS["subscr_tab_subscription"] = "定期購入";
+$MESS["subscr_tab_subscription_title"] = "サブスクリプションのトピック";
+$MESS["subscr_templ"] = "サイトからテンプレートを使用してメッセージを送信する:";
+$MESS["subscr_title_add"] = "サブスクリプションアドレスを追加";
+$MESS["subscr_title_edit"] = "サブスクリプションパラメータの編集";
+$MESS["subscr_user"] = "加入者";
+?>

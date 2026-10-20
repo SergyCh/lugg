@@ -1,0 +1,36 @@
+<?
+$MESS["VOTE_ACT"] = "Lưu trữ";
+$MESS["VOTE_ACTIVE"] = "Hoạt động:";
+$MESS["VOTE_ANSWERS"] = "Các câu trả lời";
+$MESS["VOTE_ANSWER_LIST"] = "Danh sách câu trả lời";
+$MESS["VOTE_COLOR"] = "Màu";
+$MESS["VOTE_CONF"] = "Sửa đổi thuộc tính cuộc thăm dò";
+$MESS["VOTE_COUNTER_QUESTION"] = "Đã bao nhiêu lần câu hỏi này đã được trả lời:";
+$MESS["VOTE_CREATE"] = "Tạo";
+$MESS["VOTE_CREATE_NEW_RECORD"] = "Tạo câu hỏi mới";
+$MESS["VOTE_C_SORT"] = "Sắp xếp:";
+$MESS["VOTE_DEL"] = "Xóa";
+$MESS["VOTE_DELETE"] = "Xoá";
+$MESS["VOTE_DELETE_RECORD"] = "Xóa câu hỏi";
+$MESS["VOTE_DELETE_RECORD_CONFIRM"] = "Bạn có chắc là muốn xoá câu hỏi?";
+$MESS["VOTE_DIAGRAM"] = "Bao gồm trong biểu đồ kết quả:";
+$MESS["VOTE_DIAGRAM_TYPE"] = "Loại đồ thị";
+$MESS["VOTE_EDIT_RECORD"] = "Câu hỏi # #ID#";
+$MESS["VOTE_FIELD_HEIGHT"] = "Chiêu cao";
+$MESS["VOTE_FIELD_PARAM"] = "Các tham số";
+$MESS["VOTE_FIELD_TYPE"] = "Loại trường";
+$MESS["VOTE_FIELD_WIDTH"] = "Chiều rộng";
+$MESS["VOTE_GOT_ERROR"] = "Lỗi khi lưu câu hỏi";
+$MESS["VOTE_IMAGE"] = "Hình ảnh:";
+$MESS["VOTE_MESSAGE"] = "Tin nhắn";
+$MESS["VOTE_MESSAGE_SPACE"] = "chèn một khoảng trắng nếu bạn không cung cấp \"Message\"";
+$MESS["VOTE_NEW_RECORD"] = "Câu hỏi mới";
+$MESS["VOTE_QUESTION"] = "Câu hỏi";
+$MESS["VOTE_QUESTIONS_LIST"] = "Danh sách các câu hỏi";
+$MESS["VOTE_QUESTION_TEXT"] = "Nội dung câu hỏi";
+$MESS["VOTE_REQUIRED"] = "Câu hỏi bắt buộc";
+$MESS["VOTE_SORT"] = "Sắp xếp:";
+$MESS["VOTE_TEMPLATE"] = "Biểu mẫu hiển thị kết quả (theo mặc định):";
+$MESS["VOTE_TIMESTAMP"] = "Sửa đổi:";
+$MESS["VOTE_VOTE"] = "Cuộc thăm dò:";
+?>

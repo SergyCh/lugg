@@ -1,0 +1,7 @@
+<?
+$MESS["BASE_REPORT_HANDLER_GROUPING"] = "Dikelompokkan mengikut:";
+$MESS["BASE_REPORT_HANDLER_WHAT_WILL_CALCULATE"] = "Kira:";
+$MESS["SELECT_DATA_PROVIDER"] = "Sumber:";
+$MESS["SELECT_REPORT_HANDLER_CATEGORY"] = "Kategori:";
+$MESS["WITHOUT_DATA"] = "Tanpa data";
+?>

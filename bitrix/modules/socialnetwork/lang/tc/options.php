@@ -1,0 +1,9 @@
+<?
+$MESS["SONET_FEATURE_PHOTO"] = "影像中心";
+$MESS["SONET_FIELD_WORK_DEPARTMENT"] = "部門";
+$MESS["SONET_LOG_EMAIL_USERS_ALL"] = "顯示所有電子郵件使用者";
+$MESS["SONET_TASKS_OPERATION_SORT_GROUP"] = "允許使用者對任務進行排序及移動";
+$MESS["SONET_USE_LF_FULLTEXT_INDEX"] = "使用活動動態中的全文檢索索引";
+$MESS["SONET_USE_LF_FULLTEXT_INDEX_ERROR"] = "全文檢索搜尋啟用錯誤";
+$MESS["SONET_USE_WORKGROUP_CHAT"] = "啟用工作群組聊天";
+?>

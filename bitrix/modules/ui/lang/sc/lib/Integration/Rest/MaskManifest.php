@@ -1,0 +1,10 @@
+<?php
+$MESS["UI_REST_EXPORT_ACTION_DESCRIPTION"] = "点击“导出”将效果框保存到文件。";
+$MESS["UI_REST_EXPORT_TITLE_BLOCK"] = "导出您的自定义效果框";
+$MESS["UI_REST_EXPORT_TITLE_PAGE"] = "导出效果框";
+$MESS["UI_REST_IMPORT_ACTION_DESCRIPTION"] = "点击“下载”并选择一个包含要导入的效果框的文件。";
+$MESS["UI_REST_IMPORT_DESCRIPTION_START"] = "如果要从归档文件中添加效果框，请点击“继续”。";
+$MESS["UI_REST_IMPORT_TITLE_BLOCK"] = "导入效果框";
+$MESS["UI_REST_IMPORT_TITLE_PAGE"] = "导入效果框";
+$MESS["UI_REST_MAIN_DESCRIPTION_PAGE"] = "用户图像效果框";
+$MESS["UI_REST_MAIN_TITLE_PAGE"] = "效果框";

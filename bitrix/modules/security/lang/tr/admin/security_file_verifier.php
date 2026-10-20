@@ -1,0 +1,100 @@
+<?
+$MESS["MFC1_ACT_DODELETE"] = "Sil";
+$MESS["MFC1_B_FIRST"] = "İlk";
+$MESS["MFC1_B_NEXT"] = "Sonraki";
+$MESS["MFC1_CANT_CREATE_ERRORFILE"] = "Hata dosyası oluşturulamıyor.";
+$MESS["MFC1_CANT_LOAD_DATAFILE"] = "Veri dosyası yüklenemiyor.";
+$MESS["MFC1_CANT_OPEN_ERRORFILE"] = "Hata dosyası açılamıyor.";
+$MESS["MFC1_CRC_DIF"] = "kontrol toplamı farklı";
+$MESS["MFC1_CRC_NOT_CORRECT"] = "Sağlama hatalı.";
+$MESS["MFC1_DEL_DIF"] = "Silindi";
+$MESS["MFC1_EMPTY_FILE"] = "Dosya boş.";
+$MESS["MFC1_ERR_C_ERR"] = "İmza doğrulama sırasında hatalar oluştu:";
+$MESS["MFC1_ERR_C_ERR_RIGHT"] = "Bütünlük kontrolü script'ini imzalama iznin yok.";
+$MESS["MFC1_ERR_C_KEY"] = "Dosya bütünlüğü kontrol script'ini imzalamak için gerekli olan anahtar kelimesi belirlenmedi.";
+$MESS["MFC1_ERR_C_NO_PWD1"] = "Sonuç şifreleme şifresi belirlenmedi.";
+$MESS["MFC1_ERR_C_NO_REG"] = "En az bir bölge seçmen gerekmektedir.";
+$MESS["MFC1_ERR_C_PWD"] = "Dosya bütünlüğü kontrol script'ini doğrulamak için şifre belirtilmedi.";
+$MESS["MFC1_ERR_C_PWD_CHECK"] = "Şifre onayı şifre ile eşleşmiyor. Lütfen tekrar gir.";
+$MESS["MFC1_ERR_C_PWD_KEY"] = "Anahtar kelime şifreden farklı olmalıdır.";
+$MESS["MFC1_ERR_C_SUCCESS"] = "Bütünlük kontrolü script'i başarıyla imzalandı.";
+$MESS["MFC1_ERR_NO_ACT"] = "Bir eylem seçmelisin.";
+$MESS["MFC1_ERR_NO_PWD"] = "Dosya bütünlüğü kontrol script½ini imzalamak için şifre belirtilmedi.";
+$MESS["MFC1_ERR_VERIFY"] = "Bütünlük denetimi sırasında hatalar oluştu:";
+$MESS["MFC1_ERR_V_FILE"] = "Doğrulama verisi dosyası seçili değil.";
+$MESS["MFC1_ERR_V_PWD1"] = "Sonuç şifresini çözme şifresi belirlenmedi.";
+$MESS["MFC1_EXISTS_OTHER_DIF"] = "Başka farklılıklar var";
+$MESS["MFC1_FILE_NOT_SET"] = "Dosya belirtilmemiş.";
+$MESS["MFC1_FT_ACTS"] = "Eylemler";
+$MESS["MFC1_FT_DATE"] = "Tarih";
+$MESS["MFC1_FT_EXTS"] = "Uzantılar";
+$MESS["MFC1_FT_REGION"] = "Bölge";
+$MESS["MFC1_F_ACT"] = "Eylem";
+$MESS["MFC1_F_ACT_COLLECT"] = "Dosya Bilgisi Topla";
+$MESS["MFC1_F_ACT_VERIFY"] = "Dosyaları Kontrol Et";
+$MESS["MFC1_F_COLLECT_REGION"] = "Veri Toplama Alanı";
+$MESS["MFC1_F_CRY_PWD"] = "Şifreleme Şifresi";
+$MESS["MFC1_F_C_STEP"] = "Adım Süresi (saniye)";
+$MESS["MFC1_F_DEC_PWD"] = "Kod Açma Şifresi";
+$MESS["MFC1_F_DELETE_CONFIRM"] = "Bu dosyayı silmek istediğinden emin misin?";
+$MESS["MFC1_F_EXTS"] = "Dosya Uzantıları";
+$MESS["MFC1_F_FILE_SUBTITLE1"] = "Doğrulama Verisi Dosyası Seç";
+$MESS["MFC1_F_FILE_SUBTITLE2"] = "Doğrulama Veri Dosyasını Yükle";
+$MESS["MFC1_F_KEY"] = "Anahtar kelime";
+$MESS["MFC1_F_LOAD_FILE"] = "Doğrulama Verisi Dosyası";
+$MESS["MFC1_F_NO_FILES"] = "Dosyalar bulunamadı.";
+$MESS["MFC1_F_PWD"] = "Şifre";
+$MESS["MFC1_F_PWD_CONF"] = "Şifreyi Onayla";
+$MESS["MFC1_F_V_STEP"] = "Adım Süresi (saniye)";
+$MESS["MFC1_J_DWL_PROMT1"] = "Sonuç dosyasını indirmek için,";
+$MESS["MFC1_J_DWL_PROMT2"] = "buraya tıkla";
+$MESS["MFC1_J_FINISH"] = "Dosyaları işlendi.";
+$MESS["MFC1_J_NUM_FILES"] = "Başarıyla işlenen dosyalar";
+$MESS["MFC1_J_PROCESS_ERR"] = "Dosyalar işlenirken hata oluştu:";
+$MESS["MFC1_KEY_NOT_SET"] = "Anahtar belirlenmedi.";
+$MESS["MFC1_NEW_DIF"] = "Yeni";
+$MESS["MFC1_NO_CRC"] = "Sağlama bulunamadı.";
+$MESS["MFC1_NO_CRC_NOT_SET"] = "Kontrol toplamı doğrulaması script dosyası imzalı değil.";
+$MESS["MFC1_NO_DIF"] = "Fark bulunamadı.";
+$MESS["MFC1_OK_VERIFY"] = "Geçerli anahtar kelime '#KEY#'. Bu kelime daha önce girdiğinden farklı ise, denetim scripti güvensizdir.";
+$MESS["MFC1_PWD_KEY_EQ"] = "Şifre ve anahtar farklı olmalıdır.";
+$MESS["MFC1_PWD_NOT_SET"] = "Şifre belirtilmedi.";
+$MESS["MFC1_R_KERNEL"] = "Çekirdek";
+$MESS["MFC1_R_PSYSTEM"] = "Kişisel sistem alanı";
+$MESS["MFC1_R_PUBLIC"] = "Genele açık bölüm";
+$MESS["MFC1_R_SYSTEM"] = "Sistem Alanı";
+$MESS["MFC1_SIZE_DIF"] = "ebat farklı";
+$MESS["MFC1_SLEEP_A_MINUTE"] = "Lütfen işlemin tamamlanmasını bekle...";
+$MESS["MFC1_TAB_COLLECT"] = "Veri Toplama";
+$MESS["MFC1_TAB_COLLECT_DESCR"] = "Veri Toplama";
+$MESS["MFC1_TAB_COLLECT_REP"] = "Rapor";
+$MESS["MFC1_TAB_COLLECT_REP_DESCR"] = "Rapor";
+$MESS["MFC1_TAB_FILE"] = "Dosya";
+$MESS["MFC1_TAB_FILE_DESCR"] = "Dosya seçimi";
+$MESS["MFC1_TAB_SELECT"] = "Eylemler";
+$MESS["MFC1_TAB_SELECT_DESCR"] = "Eylem seçimi";
+$MESS["MFC1_TAB_SIGN"] = "Yazı Bütünlüğü Denetimi";
+$MESS["MFC1_TAB_SIGN_DESCR"] = "Doğrulama Script'i Bütünlüğü";
+$MESS["MFC1_TAB_VERIFY"] = "Veri Kontrolü";
+$MESS["MFC1_TAB_VERIFY_DESCR"] = "Veri Kontrolü";
+$MESS["MFC1_TAB_VERIFY_REP"] = "Rapor";
+$MESS["MFC1_TAB_VERIFY_REP_DESCR"] = "Rapor";
+$MESS["MFC1_TITLE"] = "Dosya Doğrulama Kontrolü";
+$MESS["MFC1_ZEND_FILE"] = "Zend ile kodlanmış dosyanın bütünlüğü kontrol edilemiyor";
+$MESS["MFCW_INT_KEY_HINT_NOT_SUBSCR"] = "Bu hatırlaman gereken rasgele bir kelimedir. Bu kelimenin şifre ile aynı olmaması gerekir. Anahtar sözcük bir dahaki sefere farklı ise, dosya onay komut dosyası değiştirilmiş olabilir.";
+$MESS["MFCW_INT_PASS_NOTSUBSCR"] = "Şifreni oluştur ve hatırla. Güvenli bir şifre, harfler ve sayılar içeren en az 10 karakterden oluşmalıdır.";
+$MESS["MFCW_INT_PASS_SUBSCR"] = "Dosya bütünlüğünü kontrol ederken, anahtarı ayarlamak için kullandığın şifreyi gir.";
+$MESS["MFCW_LEGEND_2"] = "Doğrulama scriptini daha önceden işaretlediysen, anahtar kelimeyi kontrol et. Eğer daha önceden işaretlemek için kullandığınla aynı değilse, script değiştirilmiştir ve doğrulama için ona güvenemezsin. <br />Bir eylem seç: Dosyaları kontrol et ya da yeni dosya bilgileri topla.  ";
+$MESS["MFCW_LEGEND_3_collect"] = "Kayıt günlüğü dosyasını şifrelemede kullanılacak olan şifreyi yaz ve hatırla. <br /> Adım adım dosya kontrolü için adım süresini (saniye) gir.";
+$MESS["MFCW_LEGEND_3_verify"] = "Bir günlük seç veya bilgisayarından bir dosya yükle.";
+$MESS["MFCW_LEGEND_4_verify"] = "Bir kayıt günlüğü dosyası oluşturmak için kullandığın şifreyi yaz.<br />Adım adım dosya kontrolü için adım süresini belirle.";
+$MESS["MFCW_LEGEND_NOTSUBSCR_1"] = "<p>Dosya bütünlüğü kontrolü, sistem dosyalarında yapılan değişiklikleri belirlemeniz için kullanışlıdır. İstediğiniz anda sistem çekirdeğinin, sistem dosyalarının ve herkese açık dosyaların bütünlüğünü doğrulayabilirsiniz.</p>
+<p>Doğrulamayı başlatmadan önce, doğrulama scriptini yetkisiz değiştirmelere karşı kontrol etmelisiniz.</p>
+<p>Scripti ilk kez çalıştırdığınızda, en az 10 karakter (harfler ve sayılar) içeren istediğiniz bir şifreyi ve anahtar kelimeyi (şifreden farklı olmalı) buraya girin ve &quot;Yeni Anahtar Ayarla&quot; seçeneğine tıklayın.</p>
+<p><i>Yüksek düzey güvenlik için önerilir.</i></p>";
+$MESS["MFCW_LEGEND_SUBSCR_1"] = "<p>Dosya bütünlüğü kontrolü, sistem dosyalarında yapılan değişiklikleri belirlemeniz için kullanışlıdır. İstediğiniz anda sistem çekirdeğinin, sistem dosyalarının ve herkese açık dosyaların bütünlüğünü doğrulayabilirsiniz.</p>
+<p>Doğrulamayı başlatmadan önce, doğrulama scriptini yetkisiz değiştirmelere karşı kontrol etmelisiniz.</p>
+<p>Doğrulama scriptine erişmek için kullandığınız şifreyi buraya girin. Doğrulama sonuçlarında, script size girdiğiniz anahtar kelimeyi gösterecektir. </p>
+<p>Çıkışta anahtar kelimeniz yoksa bu durum scriptin bozulduğunu gösterir (yani değiştirilmiş ve güvenilmez).</p>
+<p>Güncelleme sistemi bütünlük doğrulama scriptini düzelttiğinde anahtar kelimeyi tekrar ayarlamalısınız.</p>";
+?>

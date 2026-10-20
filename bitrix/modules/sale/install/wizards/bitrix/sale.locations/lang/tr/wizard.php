@@ -1,0 +1,35 @@
+<?
+$MESS["NO_LOC_FILE"] = "Konum dosyası yüklenemedi.";
+$MESS["WSL_CANCELSTEP_BUTTONTITLE"] = "Kapat";
+$MESS["WSL_CANCELSTEP_CONTENT"] = "Sihirbaz yarıda kaldı. İçe veri aktarılmadı.";
+$MESS["WSL_CANCELSTEP_TITLE"] = "Sihirbaz yarıda kaldı";
+$MESS["WSL_FINALSTEP_BUTTONTITLE"] = "Sonlandır";
+$MESS["WSL_FINALSTEP_CONTENT"] = "Tebrikler! Konum İçe Aktarma Sihirbazı başarıyla tamamlandı.";
+$MESS["WSL_FINALSTEP_TITLE"] = "Sihirbaz sona erdi";
+$MESS["WSL_STEP1_CONTENT"] = "Konum Aktarma Sihirbazına Hoşgeldin! Bu sihirbaz, sana, konumları <br /><b>Bitrix Site Yöneticisi</b><br />ne aktarman konusunda yardımcı olacak. İçe aktarma seçeneklerini seçmek için \"Sonraki\" butonuna tıkla.";
+$MESS["WSL_STEP1_TITLE"] = "Konum İçe Aktarma Sihirbazı";
+$MESS["WSL_STEP2_GFILE_CNTR"] = "Dünya (ülkeler)";
+$MESS["WSL_STEP2_GFILE_ERROR"] = "Kaynak dosyası belirsiz";
+$MESS["WSL_STEP2_GFILE_FILE"] = "Dosya Yükle";
+$MESS["WSL_STEP2_GFILE_KZ"] = " ";
+$MESS["WSL_STEP2_GFILE_NONE"] = "Hiçbiri";
+$MESS["WSL_STEP2_GFILE_TITLE"] = "Kaynak dosyası:";
+$MESS["WSL_STEP2_GFILE_UA"] = " ";
+$MESS["WSL_STEP2_GFILE_USA"] = "ABD (şehirler)";
+$MESS["WSL_STEP2_GFILE_USSR"] = "Rusya ve BDT (ülkeler ve şehirler)";
+$MESS["WSL_STEP2_GFILE_ZIP"] = "ZIP kod tabanı yükle (sadece Rusya)";
+$MESS["WSL_STEP2_GSYNC_HINT"] = "Posta kodu veritabanı senkronize edilemiyor";
+$MESS["WSL_STEP2_GSYNC_N"] = "var olan veriyi kaldır";
+$MESS["WSL_STEP2_GSYNC_TITLE"] = "Senkronizasyon:";
+$MESS["WSL_STEP2_GSYNC_Y"] = "yeni ve geçerli veriyi senkronize et";
+$MESS["WSL_STEP2_TITLE"] = "Kaynak Dosyaları";
+$MESS["WSL_STEP3_ERROR_TRY"] = "Yeniden Dene";
+$MESS["WSL_STEP3_LOADING"] = "Yükleme";
+$MESS["WSL_STEP3_TITLE"] = "Kaynak dosyaları içe aktarılıyor";
+$MESS["WSL_STEP4_LOADING"] = "İşleniyor...";
+$MESS["WSL_STEP4_TITLE"] = "Veri işleniyor";
+$MESS["WSL_STEP5_STEP_LENGTH_ERROR"] = "Adım süresi sıfır olamaz.";
+$MESS["WSL_STEP5_STEP_LENGTH_HINT"] = "Bir işlem adımının ne kadar sürmesini istediğini burada belirt. Eğer sayfanın belirtilen süre içinde çalışacağına kesinlikle eminsen bu parametreyi değiştir.";
+$MESS["WSL_STEP5_STEP_LENGTH_TITLE"] = "Adım süresi (saniye)";
+$MESS["WSL_STEP5_TITLE"] = "Parametreler";
+?>

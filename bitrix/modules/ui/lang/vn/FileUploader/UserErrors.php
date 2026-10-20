@@ -1,0 +1,19 @@
+<?php
+$MESS["UPLOADER_FILE_TYPE_NOT_ALLOWED"] = "Loại tập tin không hợp lệ.";
+$MESS["UPLOADER_IMAGE_IS_TOO_BIG"] = "Ảnh quá lớn.";
+$MESS["UPLOADER_IMAGE_IS_TOO_BIG_DESC"] = "Kích thước tối đa là #maxWidth#x#maxHeight#.";
+$MESS["UPLOADER_IMAGE_IS_TOO_SMALL"] = "Ảnh quá nhỏ.";
+$MESS["UPLOADER_IMAGE_IS_TOO_SMALL_DESC"] = "Kích thước tối thiểu là #minWidth#x#minHeight#.";
+$MESS["UPLOADER_IMAGE_MAX_FILE_SIZE_EXCEEDED"] = "Kích cỡ tập tin ảnh quá lớn.";
+$MESS["UPLOADER_IMAGE_MAX_FILE_SIZE_EXCEEDED_DESC"] = "Kích cỡ tập tin ảnh tối đa là #imageMaxFileSize#.";
+$MESS["UPLOADER_IMAGE_MIN_FILE_SIZE_EXCEEDED"] = "Kích cỡ tập tin ảnh quá nhỏ.";
+$MESS["UPLOADER_IMAGE_MIN_FILE_SIZE_EXCEEDED_DESC"] = "Kích cỡ tập tin ảnh tối thiểu là #imageMinFileSize#.";
+$MESS["UPLOADER_IMAGE_TYPE_NOT_SUPPORTED"] = "Loại ảnh không được hỗ trợ.";
+$MESS["UPLOADER_MAX_FILE_COUNT_EXCEEDED"] = "Đã vượt quá số tập tin tối đa.";
+$MESS["UPLOADER_MAX_FILE_COUNT_EXCEEDED_DESC"] = "Số tập tin tối đa là #maxFileCount#.";
+$MESS["UPLOADER_MAX_FILE_SIZE_EXCEEDED"] = "Tập tin quá lớn.";
+$MESS["UPLOADER_MAX_FILE_SIZE_EXCEEDED_DESC"] = "Kích cỡ tập tin tối đa là #maxFileSize#.";
+$MESS["UPLOADER_MAX_TOTAL_FILE_SIZE_EXCEEDED"] = "Đã vượt quá tổng kích cỡ tối đa.";
+$MESS["UPLOADER_MAX_TOTAL_FILE_SIZE_EXCEEDED_DESC"] = "Tổng kích cỡ tập tin tối đa là #minFileSize#.";
+$MESS["UPLOADER_MIN_FILE_SIZE_EXCEEDED"] = "Tập tin quá nhỏ.";
+$MESS["UPLOADER_MIN_FILE_SIZE_EXCEEDED_DESC"] = "Kích cỡ tập tin tối thiểu là #minFileSize#.";

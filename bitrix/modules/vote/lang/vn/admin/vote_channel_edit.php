@@ -1,0 +1,31 @@
+<?
+$MESS["VOTE_ACCESS"] = "Truy cập";
+$MESS["VOTE_ACTIVE"] = "Hoạt động:";
+$MESS["VOTE_CHANNEL_IS_NOT_EXISTS"] = "Nhóm thăm dò ý kiến ##ID# không được tìm thấy.";
+$MESS["VOTE_CREATE"] = "Tạo";
+$MESS["VOTE_CREATE_NEW_RECORD"] = "Tạo kênh mới";
+$MESS["VOTE_CREATE_VOTE"] = "Tạo một cuộc thăm dò";
+$MESS["VOTE_DELETE"] = "Xoá";
+$MESS["VOTE_DELETE_RECORD"] = "Xóa kênh";
+$MESS["VOTE_DELETE_RECORD_CONFIRM"] = "Bạn có chắc chắn muốn xóa cả hai kênh thăm dò ý kiến ​​và bao gồm cuộc thăm dò?";
+$MESS["VOTE_EDIT_RECORD"] = "Thiết lập kênh thăm dò ý kiến # #ID#";
+$MESS["VOTE_GOT_ERROR"] = "Lỗi lưu một kênh";
+$MESS["VOTE_GRP_PROP"] = "Thuộc tính kênh";
+$MESS["VOTE_HIDDEN"] = "Ẩn:";
+$MESS["VOTE_LIST"] = "Danh sách";
+$MESS["VOTE_NEW_RECORD"] = "Kênh thăm dò ý kiến ​​mới";
+$MESS["VOTE_PROP"] = "Các thuộc tính";
+$MESS["VOTE_RECORDS_LIST"] = "Danh sách kênh";
+$MESS["VOTE_RIGHTS"] = "Quyền của các nhóm người dùng";
+$MESS["VOTE_SITE"] = "Site:";
+$MESS["VOTE_SITE_EDIT"] = "Chỉnh sửa trang";
+$MESS["VOTE_SORTING"] = "Sắp xếp chỉ mục:";
+$MESS["VOTE_SYMBOLIC_NAME"] = "Mã ghi nhớ:";
+$MESS["VOTE_TIMESTAMP"] = "Sửa đổi:";
+$MESS["VOTE_TITLE"] = "Tiêu đề:";
+$MESS["VOTE_USE_CAPTCHA"] = "Sử dụng CAPTCHA";
+$MESS["VOTE_VOTES"] = "Cuộc thăm dò ý kiến:";
+$MESS["VOTE_VOTES_TITLE"] = "Danh sách các cuộc thăm dò cho các kênh hiện tại";
+$MESS["VOTE_VOTE_ADD"] = "Thêm cuộc thăm dò ý kiến";
+$MESS["VOTE_VOTE_SINGLE"] = "Cho phép Chỉ Một Cuộc thăm dò ý kiến Hiện tại trong Nhóm:";
+?>

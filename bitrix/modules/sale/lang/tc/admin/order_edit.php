@@ -1,0 +1,5 @@
+<?php
+$MESS["SALE_BLOCK_TITLE_BASKET"] = "訂單";
+$MESS["SALE_TAB_ORDER"] = "訂單";
+$MESS["SALE_TAB_ORDER_NEW_TITLE"] = "新訂單";
+$MESS["SOE_TO_LIST"] = "訂單";

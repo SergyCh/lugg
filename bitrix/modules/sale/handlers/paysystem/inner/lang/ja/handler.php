@@ -1,0 +1,4 @@
+<?
+$MESS["ORDER_PSH_INNER_ERROR_INSUFFICIENT_MONEY"] = "内部アカウントの残高不足";
+$MESS["ORDER_PSH_INNER_ERROR_USER_BUDGET_LOCK"] = "内部アカウントの一時停止";
+?>

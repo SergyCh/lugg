@@ -1,0 +1,20 @@
+<?php
+$MESS["STEN_2FLIST"] = "Daftar transaksi";
+$MESS["STEN_2FLIST_TITLE"] = "Lihat daftar transaksi";
+$MESS["STEN_TAB_TRANSACT"] = "Transaksi";
+$MESS["STEN_TAB_TRANSACT_DESCR"] = "Transaksi";
+$MESS["STE_CURRENCY"] = "Mata uang:";
+$MESS["STE_DEBET"] = "kreditkan akun pengguna";
+$MESS["STE_DESCR"] = "Deskripsi:";
+$MESS["STE_EMPTY_CURRENCY"] = "Kolom \"Mata Uang\" kosong";
+$MESS["STE_EMPTY_DATE"] = "Kolom \"Tanggal transaksi\" kosong";
+$MESS["STE_EMPTY_SUM"] = "Kolom \"Jumlah\" kosong";
+$MESS["STE_EMPTY_USER"] = "Kolom \"Pengguna\" kosong";
+$MESS["STE_ERROR_SAVE_ACCOUNT"] = "Kesalahan saat menyimpan akun";
+$MESS["STE_KREDIT"] = "tagih akun pengguna";
+$MESS["STE_NOTES"] = "Catatan:";
+$MESS["STE_ORDER_ID"] = "ID Pesanan (untuk transaksi terkait pesanan):";
+$MESS["STE_SUM"] = "Jumlah";
+$MESS["STE_TITLE"] = "Transaksi baru";
+$MESS["STE_TYPE"] = "Tipe rekaman:";
+$MESS["STE_USER"] = "Pengguna:";

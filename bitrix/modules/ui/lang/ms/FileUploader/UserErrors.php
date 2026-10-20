@@ -1,0 +1,19 @@
+<?php
+$MESS["UPLOADER_FILE_TYPE_NOT_ALLOWED"] = "Jenis fail tidak sah.";
+$MESS["UPLOADER_IMAGE_IS_TOO_BIG"] = "Imej terlalu besar.";
+$MESS["UPLOADER_IMAGE_IS_TOO_BIG_DESC"] = "Saiz maksimum ialah #maxWidth#x#maxHeight#.";
+$MESS["UPLOADER_IMAGE_IS_TOO_SMALL"] = "Imej terlalu kecil.";
+$MESS["UPLOADER_IMAGE_IS_TOO_SMALL_DESC"] = "Saiz minimum ialah #minWidth#x#minHeight#.";
+$MESS["UPLOADER_IMAGE_MAX_FILE_SIZE_EXCEEDED"] = "Saiz fail imej terlalu besar.";
+$MESS["UPLOADER_IMAGE_MAX_FILE_SIZE_EXCEEDED_DESC"] = "Saiz fail imej maksimum ialah #imageMaxFileSize#.";
+$MESS["UPLOADER_IMAGE_MIN_FILE_SIZE_EXCEEDED"] = "Saiz fail imej terlalu kecil.";
+$MESS["UPLOADER_IMAGE_MIN_FILE_SIZE_EXCEEDED_DESC"] = "Saiz fail imej minimum ialah #imageMinFileSize#.";
+$MESS["UPLOADER_IMAGE_TYPE_NOT_SUPPORTED"] = "Jenis imej tidak disokong.";
+$MESS["UPLOADER_MAX_FILE_COUNT_EXCEEDED"] = "Telah melebihi jumlah fail maksimum.";
+$MESS["UPLOADER_MAX_FILE_COUNT_EXCEEDED_DESC"] = "Jumlah maksimum fail ialah #maxFileCount#.";
+$MESS["UPLOADER_MAX_FILE_SIZE_EXCEEDED"] = "Fail terlalu besar.";
+$MESS["UPLOADER_MAX_FILE_SIZE_EXCEEDED_DESC"] = "Saiz fail maksimum ialah #maxFileSize#.";
+$MESS["UPLOADER_MAX_TOTAL_FILE_SIZE_EXCEEDED"] = "Telah melebihi saiz jumlah maksimum.";
+$MESS["UPLOADER_MAX_TOTAL_FILE_SIZE_EXCEEDED_DESC"] = "Saiz fail jumlah maksimum ialah #maxTotalFileSize#.";
+$MESS["UPLOADER_MIN_FILE_SIZE_EXCEEDED"] = "Fail terlalu kecil.";
+$MESS["UPLOADER_MIN_FILE_SIZE_EXCEEDED_DESC"] = "Saiz fail minimum ialah #minFileSize#.";

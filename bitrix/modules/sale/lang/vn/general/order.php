@@ -1,0 +1,33 @@
+<?
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET"] = "Không thể thiết lập ID mua hàng";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET_AS_ID"] = "Không thể thiết lập ID là số thứ tự";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_WRONG_ID"] = "ID mua hàng không hợp lệ";
+$MESS["SKGO_CALC_PARAM_ERROR"] = "Lỗi gọi DoCalculateOrder: ID trang web không được xác định.";
+$MESS["SKGO_CANCEL_ERROR"] = "Lỗi khi hủy bỏ đơn đặt hàng. #MESSAGE#";
+$MESS["SKGO_DELETE_ERROR"] = "Lỗi xóa đơn đặt hàng. #MESSAGE#";
+$MESS["SKGO_DUB_CANCEL"] = "Đơn hàng ##ID# đã được gán một lá cờ hủy";
+$MESS["SKGO_DUB_DEDUCTION"] = "Đơn hàng ##ID# đã có yêu cầu giá trị \"Vận chuyển\".";
+$MESS["SKGO_DUB_DELIVERY"] = "Đơn hàng ##ID# đã được gán một lá cờ giao hàng";
+$MESS["SKGO_DUB_PAY"] = "Đơn hàng ##ID# đã được gán một lá cờ thanh toán";
+$MESS["SKGO_DUB_RESERVATION"] = "Đơn hàng ##ID# đã có yêu cầu giá trị \"dự trữ\".";
+$MESS["SKGO_DUB_STATUS"] = "Đơn hàng ##ID# được yêu cầu phải có trạng thái";
+$MESS["SKGO_EMPTY_ACCOUNT_NUMBER"] = "Số Đơn hàng không thể để trống";
+$MESS["SKGO_EMPTY_CURRENCY"] = "Đồng tiền không được xác định";
+$MESS["SKGO_EMPTY_PERS_TYPE"] = "Loại người thanh toán không được xác định";
+$MESS["SKGO_EMPTY_SITE"] = "Site đặt hàng không được xác định";
+$MESS["SKGO_EMPTY_USER_ID"] = "ID khách hàng không được xác định";
+$MESS["SKGO_ERROR_ORDERS"] = "Người dùng ##USER_ID# đã có một số đơn đặt hàng trong e-Store và không thể bị xóa.";
+$MESS["SKGO_ERROR_ORDERS_CURRENCY"] = "Hệ thống này bao gồm các đơn đặt hàng trong #CURRENCY#.";
+$MESS["SKGO_EXISTING_ACCOUNT_NUMBER"] = "Số đơn đặt hàng đã nhập đang được sử dụng cho một đơn đặt hàng khác";
+$MESS["SKGO_NO_ORDER"] = "Đơn hàng ##ID# không được tìm thấy";
+$MESS["SKGO_NO_ORDER_ID"] = "ID đơn hàng không xác định";
+$MESS["SKGO_NO_ORDER_ID1"] = "ID đơn hàng không được xác định";
+$MESS["SKGO_SHOPPING_CART_EMPTY"] = "Giỏ hàng trống rỗng";
+$MESS["SKGO_WRONG_CURRENCY"] = "Không thể tìm thấy đồng tiền ##ID";
+$MESS["SKGO_WRONG_DELIVERY"] = "Không thể tìm thấy dịch vụ giao hàng ##ID#";
+$MESS["SKGO_WRONG_PERSON_TYPE"] = "Không thể tìm thấy loại người thanh toán ##ID#";
+$MESS["SKGO_WRONG_PS"] = "Không thể tìm thấy hệ thống thanh toán ##ID#";
+$MESS["SKGO_WRONG_SITE"] = "Không thể tìm thấy site ##ID#";
+$MESS["SKGO_WRONG_STATUS"] = "Không thể tìm thấy tình trạng ##ID#";
+$MESS["SKGO_WRONG_USER"] = "Không thể tìm thấy người dùng ##ID#";
+?>

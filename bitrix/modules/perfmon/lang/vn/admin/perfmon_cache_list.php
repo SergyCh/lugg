@@ -1,0 +1,36 @@
+<?
+$MESS["PERFMON_CACHE_AVG_CACHE_SIZE"] = "Bộ nhớ cache (trung bình";
+$MESS["PERFMON_CACHE_BASE_DIR"] = "Kiểu";
+$MESS["PERFMON_CACHE_CACHE_PATH"] = "Đường dẫn tập tin bộ nhớ cache";
+$MESS["PERFMON_CACHE_CACHE_SIZE"] = "Kích thước";
+$MESS["PERFMON_CACHE_COMPONENT_ID"] = "Ví dụ thành phần";
+$MESS["PERFMON_CACHE_COMPONENT_NAME"] = "Thành phần";
+$MESS["PERFMON_CACHE_COUNT"] = "Lần hoạt động bộ nhớ cache";
+$MESS["PERFMON_CACHE_COUNT_C"] = "Lần thiết lập lại bộ nhớ cache";
+$MESS["PERFMON_CACHE_COUNT_R"] = "Lần đọc bộ nhớ cache";
+$MESS["PERFMON_CACHE_COUNT_W"] = "Lần viết bộ nhớ cache";
+$MESS["PERFMON_CACHE_FILE_NAME"] = "Tập tin";
+$MESS["PERFMON_CACHE_FIND"] = "Tìm kiếm";
+$MESS["PERFMON_CACHE_GROUP_BASE_DIR"] = "Nhóm theo loại";
+$MESS["PERFMON_CACHE_GROUP_COMP"] = "Nhóm theo các thành phần";
+$MESS["PERFMON_CACHE_GROUP_FILE_NAME"] = "Nhóm theo tập tin";
+$MESS["PERFMON_CACHE_GROUP_INIT_DIR"] = "Nhóm theo thư mục";
+$MESS["PERFMON_CACHE_GROUP_NONE"] = "Rã nhóm";
+$MESS["PERFMON_CACHE_HIT_ID"] = "Nhấn";
+$MESS["PERFMON_CACHE_HIT_RATIO"] = "Tỷ lệ trúng";
+$MESS["PERFMON_CACHE_ID"] = "ID";
+$MESS["PERFMON_CACHE_INIT_DIR"] = "Thư mục";
+$MESS["PERFMON_CACHE_MANAGED"] = "được quản lý";
+$MESS["PERFMON_CACHE_MAX_CACHE_SIZE"] = "Bộ nhớ cache (lớn nhất)";
+$MESS["PERFMON_CACHE_MIN_CACHE_SIZE"] = "Bộ nhớ cache (nhỏ nhất)";
+$MESS["PERFMON_CACHE_MODULE_NAME"] = "Mô-đun";
+$MESS["PERFMON_CACHE_NN"] = "Số";
+$MESS["PERFMON_CACHE_OP_MODE"] = "Hoạt động";
+$MESS["PERFMON_CACHE_OP_MODE_C"] = "Thiết lập lại";
+$MESS["PERFMON_CACHE_OP_MODE_R"] = "Đọc";
+$MESS["PERFMON_CACHE_OP_MODE_W"] = "Viết";
+$MESS["PERFMON_CACHE_PAGE"] = "bộ nhớ cache";
+$MESS["PERFMON_CACHE_SUM_CACHE_SIZE"] = "Bộ nhớ cache (tổng cộng)";
+$MESS["PERFMON_CACHE_TITLE"] = "Theo dõi hiệu suất: Cache";
+$MESS["PERFMON_CACHE_UNMANAGED"] = "không được quản lý";
+?>

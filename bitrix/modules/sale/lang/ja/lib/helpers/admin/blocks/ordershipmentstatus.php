@@ -1,0 +1,3 @@
+<?
+$MESS["SALE_ORDER_SHIPMENT_STATUS"] = "出荷状況";
+?>

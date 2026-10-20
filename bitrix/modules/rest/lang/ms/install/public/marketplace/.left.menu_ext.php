@@ -1,0 +1,6 @@
+<?php
+$MESS["MENU_MARKETPLACE_ALL"] = "Pasaran";
+$MESS["MENU_MARKETPLACE_HOOK"] = "Cangkuk web";
+$MESS["MENU_MARKETPLACE_INSTALLED"] = "Dipasang";
+$MESS["MENU_MARKETPLACE_LOCAL"] = "Aplikasi Saya";
+$MESS["REST_MENU_MARKETPLACE_DEVOPS"] = "Sumber pembangun";

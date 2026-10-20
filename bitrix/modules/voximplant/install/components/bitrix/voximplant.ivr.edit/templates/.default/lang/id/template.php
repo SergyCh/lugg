@@ -1,0 +1,46 @@
+<?
+$MESS["VOX_IVR_EDIT_CANCEL"] = "Batal";
+$MESS["VOX_IVR_EDIT_CHANGE"] = "Ubah";
+$MESS["VOX_IVR_EDIT_ENCLOSED_MENU"] = "Menu bersarang untuk tombol #DIGIT#";
+$MESS["VOX_IVR_EDIT_FOLD"] = "Ciutkan";
+$MESS["VOX_IVR_EDIT_MENU_ACTIONS"] = "Tombol tindakan";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_DIRECTCODE"] = "Masukkan nomor ekstensi karyawan";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_EXIT"] = "Keluar IVR";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_ITEM"] = "Menu bersarang";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_MESSAGE"] = "Mainkan pesan voicemail";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_NEW_ITEM"] = "Menu baru";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_PHONE"] = "Teruskan ke nomor eksternal";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_QUEUE"] = "Teruskan ke grup antrean";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_REPEAT"] = "Ulangi rekaman menu saat ini";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_RETURN"] = "Kembali ke level sebelumnya";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_USER"] = "Teruskan ke karyawan";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_VOICEMAIL"] = "Tinggalkan pesan voicemail";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SETTINGS"] = "ubah bahasa, suara, dan pengucapan";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SPEED"] = "Kecepatan";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOICE"] = "Bahasa dan suara";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOLUME"] = "Volume";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_FILE"] = "Rekaman audio ini akan didengarkan oleh penelepon setiap kali mereka menghubungi Anda melalui telepon.";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_TEXT"] = "Teks ini akan diucapkan kepada penelepon kapan pun mereka menghubungi Anda melalui telepon.";
+$MESS["VOX_IVR_EDIT_MENU_LISTEN_TO_RESULT"] = "mainkan hasil";
+$MESS["VOX_IVR_EDIT_MENU_LOAD_FILE"] = "unggah file audio";
+$MESS["VOX_IVR_EDIT_MENU_SETUP"] = "Konfigurasi menu";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE"] = "Sumber menu IVR";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_FILE"] = "File audio";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_MESSAGE"] = "Teks";
+$MESS["VOX_IVR_EDIT_MENU_TEXT_TO_PRONOUNCE"] = "Teks untuk berbicara";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT"] = "Tekan tombol waktu habis (dtk.)";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT_ACTION"] = "Lakukan tindakan jika tidak ada tombol ditekan";
+$MESS["VOX_IVR_EDIT_MENU_TITLE"] = "Nama";
+$MESS["VOX_IVR_EDIT_RETURN"] = "Kembali ke daftar";
+$MESS["VOX_IVR_EDIT_SAVE"] = "Simpan";
+$MESS["VOX_IVR_EDIT_SELECT"] = "Pilih";
+$MESS["VOX_IVR_EDIT_UNFOLD"] = "Bentangkan";
+$MESS["VOX_IVR_EDIT_VOICEMAIL_RECEIVER"] = "Penerima pesan";
+$MESS["VOX_IVR_EXIT_HINT"] = "Keluar menu suara. Pemrosesan panggilan lebih lanjut dilakukan menggunakan preferensi nomor umum.";
+$MESS["VOX_IVR_GROUP_SETTINGS"] = "Pengaturan grup antrean";
+$MESS["VOX_IVR_HIDE_GROUP_CREATE"] = "Buat grup antrean baru";
+$MESS["VOX_IVR_HIDE_GROUP_SETTINGS"] = "Sembunyikan pengaturan grup antrean";
+$MESS["VOX_IVR_LIMIT_REACHED_TEXT"] = "<p>Anda dapat menggunakan hanya dua level menu suara pada paket Anda saat ini.</p> 
+<p>Untuk menggunakan menu dengan level bersarang tidak terbatas, silakan meningkatkan ke paket komersial pilihan.</p>";
+$MESS["VOX_IVR_LIMIT_REACHED_TITLE"] = "Menu suara diperluas";
+?>

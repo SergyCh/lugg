@@ -1,0 +1,32 @@
+<?
+$MESS["DISCOUNT_COUPON_ENTITY_ACTIVE_FIELD"] = "Kích hoạt";
+$MESS["DISCOUNT_COUPON_ENTITY_ACTIVE_FROM_FIELD"] = "Kích hoạt từ";
+$MESS["DISCOUNT_COUPON_ENTITY_ACTIVE_TO_FIELD"] = "Kích hoạt cho đến";
+$MESS["DISCOUNT_COUPON_ENTITY_COUPON_FIELD"] = "Phiếu giảm giá";
+$MESS["DISCOUNT_COUPON_ENTITY_CREATED_BY_FIELD"] = "Tạo ra bởi";
+$MESS["DISCOUNT_COUPON_ENTITY_DATE_APPLY_FIELD"] = "Cuối cùng được sử dụng vào";
+$MESS["DISCOUNT_COUPON_ENTITY_DATE_CREATE_FIELD"] = "Tạo ra vào";
+$MESS["DISCOUNT_COUPON_ENTITY_DESCRIPTION_FIELD"] = "Bình luận";
+$MESS["DISCOUNT_COUPON_ENTITY_DISCOUNT_ID_FIELD"] = "Quy tắc phiếu giảm giá hàng ";
+$MESS["DISCOUNT_COUPON_ENTITY_ID_FIELD"] = "ID phiếu giảm giá";
+$MESS["DISCOUNT_COUPON_ENTITY_MAX_USE_FIELD"] = "Sử dụng tối đa";
+$MESS["DISCOUNT_COUPON_ENTITY_MODIFIED_BY_FIELD"] = "Sửa đổi bởi";
+$MESS["DISCOUNT_COUPON_ENTITY_TIMESTAMP_X_FIELD"] = "Sửa đổi vào";
+$MESS["DISCOUNT_COUPON_ENTITY_TYPE_FIELD"] = "Loại phiếu giảm giá";
+$MESS["DISCOUNT_COUPON_ENTITY_USER_ID_FIELD"] = "chủ sở hữu phiếu giảm giá";
+$MESS["DISCOUNT_COUPON_ENTITY_USE_COUNT_FIELD"] = "Thời gian được sử dụng";
+$MESS["DISCOUNT_COUPON_PACKET_COUNT_ERR"] = "Số phiếu giảm giá không được xác định.";
+$MESS["DISCOUNT_COUPON_PACKET_DISCOUNT_ERR"] = "Các quy tắc mà các phiếu giảm giá mới sẽ được liên quan đã không được tìm thấy.";
+$MESS["DISCOUNT_COUPON_PACKET_EMPTY"] = "Không có thông số cho các phiếu giảm giá mới quy định.";
+$MESS["DISCOUNT_COUPON_PACKET_GENERATE_COUPON_COUNT_ERR"] = "Tạo #RESULT# phiếu giảm giá của #COUNT# địa trong #ALL# chạy (s).";
+$MESS["DISCOUNT_COUPON_PACKET_GENERATE_COUPON_ZERO_ERR"] = "Không thể tạo phiếu giảm giá";
+$MESS["DISCOUNT_COUPON_PACKET_NEW_GENERATE_COUPON_ZERO_ERR"] = "Không thể tạo phiếu giảm giá. Chúng tôi đề nghị bạn tắt các quy tắc và thử lại.";
+$MESS["DISCOUNT_COUPON_TABLE_TYPE_BASKET_ROW"] = "Đối với mục đơn đặt hàng duy nhất";
+$MESS["DISCOUNT_COUPON_TABLE_TYPE_MULTI_ORDER"] = "Đa dụng";
+$MESS["DISCOUNT_COUPON_TABLE_TYPE_ONE_ORDER"] = "Dùng một lần";
+$MESS["DISCOUNT_COUPON_VALIDATOR_COUPON_EMPTY"] = "Phiếu giảm giá không quy định";
+$MESS["DISCOUNT_COUPON_VALIDATOR_COUPON_EXIST"] = "phiếu giảm giá này đã tồn tại";
+$MESS["DISCOUNT_COUPON_VALIDATOR_DISCOUNT_ID"] = "Mua sắm không đúng quy tắc ID giỏ (nhỏ hơn hoặc bằng không)";
+$MESS["DISCOUNT_COUPON_VALIDATOR_PERIOD"] = "Khoảng thời gian hoạt động là không chính xác.";
+$MESS["DISCOUNT_COUPON_VALIDATOR_TYPE"] = "loại phiếu giảm giá không hợp lệ";
+?>

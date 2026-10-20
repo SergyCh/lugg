@@ -1,0 +1,27 @@
+<?php
+$MESS["ADD_TO_BASKET_OK"] = "Ditambah ke troli membeli-belah anda";
+$MESS["CT_SPGB_CATALOG_BASKET_UNKNOWN_ERROR"] = "Ralat yang tidak diketahui menambah item ke troli membeli-belah";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_BASKET_REDIRECT"] = "Lihat troli membeli-belah";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_CLOSE"] = "Tutup";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_CLOSE_POPUP"] = "Terus membeli-belah";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_COMPARE_REDIRECT"] = "Bandingkan produk";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_LAZY_LOAD_WAITER"] = "Memuat";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_SEND_PROPS"] = "Pilih";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_OK"] = "Produk telah ditambah ke carta perbandingan";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_TITLE"] = "Perbandingan produk";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_UNKNOWN_ERROR"] = "Ralat menambah produk ke carta perbandingan";
+$MESS["CT_SPGB_CATALOG_PRICE_TOTAL_PREFIX"] = "jumlah";
+$MESS["CT_SPGB_CATALOG_RELATIVE_QUANTITY_FEW"] = "hanya tinggal beberapa sahaja";
+$MESS["CT_SPGB_CATALOG_RELATIVE_QUANTITY_MANY"] = "ada dalam stok";
+$MESS["CT_SPGB_CATALOG_SHOW_MAX_QUANTITY"] = "Stok";
+$MESS["CT_SPGB_CATALOG_TITLE_BASKET_PROPS"] = "Sifat item untuk dihantar kepada troli membeli-belah";
+$MESS["CT_SPGB_CATALOG_TITLE_ERROR"] = "Ralat";
+$MESS["CT_SPGB_TPL_ELEMENT_DELETE_CONFIRM"] = "Ini akan memadamkan semua maklumat yang berkaitan dengan rekod ini! Teruskan?";
+$MESS["CT_SPGB_TPL_MESS_BTN_ADD_TO_BASKET"] = "Tambah ke kart";
+$MESS["CT_SPGB_TPL_MESS_BTN_BUY"] = "Beli";
+$MESS["CT_SPGB_TPL_MESS_BTN_CHOOSE"] = "Pilih";
+$MESS["CT_SPGB_TPL_MESS_BTN_COMPARE"] = "Bandingkan";
+$MESS["CT_SPGB_TPL_MESS_BTN_DETAIL"] = "Butiran";
+$MESS["CT_SPGB_TPL_MESS_BTN_SUBSCRIBE"] = "Melanggan";
+$MESS["CT_SPGB_TPL_MESS_PRODUCT_NOT_AVAILABLE"] = "Kehabisan stok";
+$MESS["CT_SPGB_TPL_TEXT_LABEL_GIFT_DEFAULT"] = "Hadiah";

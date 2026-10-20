@@ -1,0 +1,8 @@
+<?
+$MESS["SALE_DLVRS_ADDP_DESCRIPTION"] = "提供额外的送货服务配置文件";
+$MESS["SALE_DLVRS_ADDP_MAIN_DESC"] = "服务描述";
+$MESS["SALE_DLVRS_ADDP_MAIN_DESCRIPTION"] = "额外送货服务配置文件的首选项";
+$MESS["SALE_DLVRS_ADDP_MAIN_TITLE"] = "设置";
+$MESS["SALE_DLVRS_ADDP_MAIN_TYPE"] = "服务类型";
+$MESS["SALE_DLVRS_ADDP_NAME"] = "额外的送货服务配置文件";
+?>

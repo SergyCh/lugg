@@ -1,0 +1,7 @@
+<?
+$MESS["TASKS_CHANGE_STAGE_EMPTY_PROP"] = "未指定最后阶段";
+$MESS["TASKS_CHANGE_STAGE_RECURSION"] = "执行错误：状态更改中可能存在无限递归";
+$MESS["TASKS_CHANGE_STAGE_STAGE"] = "新阶段";
+$MESS["TASKS_CHANGE_STAGE_STAGE_ERROR"] = "目标阶段不正确";
+$MESS["TASKS_CHANGE_STAGE_TERMINATED"] = "由于阶段变更而变为完成";
+?>

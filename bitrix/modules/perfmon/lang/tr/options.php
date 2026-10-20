@@ -1,0 +1,33 @@
+<?
+$MESS["PERFMON_OPTIONS_CACHE_LOG"] = "Önbellek işlemleri kayıt günlüğü tut";
+$MESS["PERFMON_OPTIONS_LARGE_CACHE_LOG"] = "Yalnızca büyük önbellek dosyası işlemlerinin kayıt günlüğü tut";
+$MESS["PERFMON_OPTIONS_LARGE_CACHE_NOTE"] = "Bu, büyük önbellek dosyaları kullanmayan sayfalar için istatistiklerin kayıt günlüğünü tutmayacak. Her zamanki gibi, PHP uyarılarının da kayıt günlüğü tutulmayacak.";
+$MESS["PERFMON_OPTIONS_LARGE_CACHE_SIZE"] = "Önbellek dosyası şunu aşarsa büyüktür:";
+$MESS["PERFMON_OPTIONS_LARGE_CACHE_SIZE_KB"] = "(KB)";
+$MESS["PERFMON_OPTIONS_MAX_DISPLAY_URL"] = "URL içerisindeki en fazla karakter sayısı";
+$MESS["PERFMON_OPTIONS_SLOW_SQL_LOG"] = "Yalnızca yavaş SQL sorguları kayıt günlüğü tut";
+$MESS["PERFMON_OPTIONS_SLOW_SQL_NOTE"] = "Bu seçeneğin işaretlenmesiyle, istatistikler ve \"fast\" sayfaları PHP uyarıları günlüğe kaydedilmez.";
+$MESS["PERFMON_OPTIONS_SLOW_SQL_TIME"] = "Yavaş sorgu eşiği";
+$MESS["PERFMON_OPTIONS_SLOW_SQL_TIME_SEC"] = "sn.";
+$MESS["PERFMON_OPTIONS_SQL_BACKTRACE"] = "SQL sorgu çağrı yığını kayıt günlüğü tut";
+$MESS["PERFMON_OPTIONS_SQL_LOG"] = "SQL sorguları kayıt günlüğü tut";
+$MESS["PERFMON_OPTIONS_WARNING_LOG"] = "PHP uyarı kayıt günlüğü tut";
+$MESS["PERFMON_OPT_ACTIVE"] = "Geçerli monitör durumu";
+$MESS["PERFMON_OPT_ACTIVE_N"] = "devredışı bırakıldı";
+$MESS["PERFMON_OPT_ACTIVE_TO"] = "Süresince etkin:";
+$MESS["PERFMON_OPT_ACTIVE_Y"] = "Etkin";
+$MESS["PERFMON_OPT_CLEAR_DATA"] = "Varolan izleyici istatistiklerini temizle (bu formu kaydederken)";
+$MESS["PERFMON_OPT_INTERVAL_1800_SEC"] = "30 dakika için";
+$MESS["PERFMON_OPT_INTERVAL_24_HOURS"] = "24 saat";
+$MESS["PERFMON_OPT_INTERVAL_300_SEC"] = "5 dakika için";
+$MESS["PERFMON_OPT_INTERVAL_3600_SEC"] = "1 saat için";
+$MESS["PERFMON_OPT_INTERVAL_4_HOURS"] = "4 saat";
+$MESS["PERFMON_OPT_INTERVAL_600_SEC"] = "10 dakika için";
+$MESS["PERFMON_OPT_INTERVAL_60_SEC"] = "1 dakika için";
+$MESS["PERFMON_OPT_INTERVAL_7_DAYS"] = "Hafta";
+$MESS["PERFMON_OPT_INTERVAL_8_HOURS"] = "8 saat";
+$MESS["PERFMON_OPT_INTERVAL_NO"] = "Hayır";
+$MESS["PERFMON_OPT_MINUTES"] = "#HOURS#:#MINUTES#:#SECONDS# (sa:dk:sn)";
+$MESS["PERFMON_OPT_SET_ACTIVE"] = "İzleyiciyi etkinleştir";
+$MESS["PERFMON_OPT_SET_IN_ACTIVE"] = "Ekranı devredışı bırak";
+?>

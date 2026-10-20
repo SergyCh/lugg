@@ -1,0 +1,27 @@
+<?php
+$MESS["TASKS_SCRUM_BUTTON_TEXT_REMOVE"] = "Xoá";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE"] = "Bạn có chắc bạn muốn xóa loại này?";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE_NEW"] = "Bạn có chắc bạn muốn xóa danh sách kiểm tra <b>#name#<b>?";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE_TITLE"] = "Xóa danh sách kiểm tra";
+$MESS["TASKS_SCRUM_CREATE_TYPE"] = "Tạo loại";
+$MESS["TASKS_SCRUM_CREATE_TYPE_PROMPT"] = "Tạo loại tác vụ mới";
+$MESS["TASKS_SCRUM_DOD_BTN_CREATE_TYPE"] = "Thêm";
+$MESS["TASKS_SCRUM_DOD_BTN_EDIT_TYPE"] = "Đổi tên";
+$MESS["TASKS_SCRUM_DOD_BTN_REMOVE_TYPE"] = "Xóa";
+$MESS["TASKS_SCRUM_DOD_BTN_SAVE"] = "Lưu";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_COMPLETE_BUTTON_TEXT"] = "Đóng tác vụ";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_SAVE_BUTTON_TEXT"] = "Lưu";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_TEXT_COMPLETE"] = "Bạn có muốn đóng tác vụ này là đã hoàn thành hoặc lưu Định nghĩa Hoàn tất?";
+$MESS["TASKS_SCRUM_DOD_INFO_TEXT"] = "Mọi mục trong Định nghĩa Hoàn tất đều phải được hoàn tất để hoàn thành tác vụ";
+$MESS["TASKS_SCRUM_DOD_LABEL_EMPTY"] = "Định nghĩa Hoàn tất cần được <span>cấu hình</span> ";
+$MESS["TASKS_SCRUM_DOD_LABEL_TYPES"] = "Loại tác vụ";
+$MESS["TASKS_SCRUM_DOD_LABEL_USER_SELECTOR"] = "Yêu cầu cho DoD:";
+$MESS["TASKS_SCRUM_DOD_OPTIONS_REQUIRED_LABEL"] = "Các mục này là cần thiết để hoàn tất";
+$MESS["TASKS_SCRUM_DOD_POPUP_EMPTY_NAME"] = "Nhập tên";
+$MESS["TASKS_SCRUM_DOD_POPUP_INPUT_PLACEHOLDER"] = "Tên";
+$MESS["TASKS_SCRUM_DOD_POPUP_TITLE_CREATE"] = "Tạo danh sách kiểm tra";
+$MESS["TASKS_SCRUM_DOD_POPUP_TITLE_EDIT"] = "Đổi tên danh sách kiểm tra";
+$MESS["TASKS_SCRUM_DOD_SAVE_SETTINGS_NOTIFY"] = "Cài đặt đã được lưu.";
+$MESS["TASKS_SCRUM_DOD_TITLE"] = "Định nghĩa Hoàn tất";
+$MESS["TASKS_SCRUM_DOD_TOOLBAR_SETTINGS"] = "Cấu hình";
+$MESS["TSD_ERROR_POPUP_TITLE"] = "Có lỗi.";

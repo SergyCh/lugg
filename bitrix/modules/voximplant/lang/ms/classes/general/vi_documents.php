@@ -1,0 +1,27 @@
+<?php
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY"] = "Dokumentasi diperlukan untuk menyewa nombor telefon telah disahkan.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_BODY_REQUIRED"] = "Sebab: #REJECT_REASON#. Sila klik \"Urus Nombor\" untuk menyerahkan dokumentasi lagi.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_BODY_VERIFIED"] = "Anda kini boleh menyewa nombor telefon dan mengendalikan panggilan dalam Bitrix24 anda!";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_HEAD_REQUIRED"] = "Malangnya, dokumentasi anda telah ditolak.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_HEAD_VERIFIED"] = "Dokumentasi anda telah disahkan.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_LINK_REQUIRED"] = "Urus Nombor";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_LINK_VERIFIED"] = "Urus Nombor";
+$MESS["VI_DOCS_COUNTRY_RU"] = "Rusia";
+$MESS["VI_DOCS_DOCUMENT_STATUS_ACCEPTED"] = "Disahkan";
+$MESS["VI_DOCS_DOCUMENT_STATUS_AWAITING_AGREEMENT_UPLOADING"] = "Sila tunggu sambil kontrak diimbas dimuat naik";
+$MESS["VI_DOCS_DOCUMENT_STATUS_AWAITING_VERIFICATION"] = "Menunggu pengesahan dokumen";
+$MESS["VI_DOCS_DOCUMENT_STATUS_INCOMPLETE_SET"] = "Dokumen tidak lengkap";
+$MESS["VI_DOCS_DOCUMENT_STATUS_IN_PROGRESS"] = "Pengesahan sedang dijalankan";
+$MESS["VI_DOCS_DOCUMENT_STATUS_REJECTED"] = "Ditolak";
+$MESS["VI_DOCS_DOCUMENT_STATUS_VERIFIED"] = "Dokumen berjaya disahkan";
+$MESS["VI_DOCS_DOCUMENT_STATUS_WAITING_CONFIRMATION_DOCS"] = "Menunggu dokumen asal";
+$MESS["VI_DOCS_DOCUMENT_STATUS_WAITING_PERIOD_EXPIRED"] = "Dokumen ditolak kerana salinan asal tidak tersedia";
+$MESS["VI_DOCS_IS_INDIVIDUAL_N"] = "Orang sah";
+$MESS["VI_DOCS_IS_INDIVIDUAL_Y"] = "Orang asli";
+$MESS["VI_DOCS_STATUS_DECLINED"] = "Dokumen ditolak";
+$MESS["VI_DOCS_STATUS_IN_PROGRESS"] = "Mengesahkan dokumen";
+$MESS["VI_DOCS_STATUS_NOT_REQUIRED"] = "Dokumentasi tidak diperlukan (tiada nombor telefon disewa)";
+$MESS["VI_DOCS_STATUS_PENDING"] = "Dokumen tambahan diperlukan";
+$MESS["VI_DOCS_STATUS_REJECTED"] = "Dokumen ditolak";
+$MESS["VI_DOCS_STATUS_REQUIRED"] = "Dokumen yang belum selesai";
+$MESS["VI_DOCS_STATUS_VERIFIED"] = "Dokumen disahkan";

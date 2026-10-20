@@ -1,0 +1,20 @@
+<?php
+$MESS["SALE_LOCATION_E_CANNOT_SAVE_ITEM"] = "Ralat menyimpan lokasi";
+$MESS["SALE_LOCATION_E_CANNOT_UPDATE_ITEM"] = "Ralat mengemas kini lokasi";
+$MESS["SALE_LOCATION_E_EXTERNAL_TAB"] = "Data luaran";
+$MESS["SALE_LOCATION_E_EXTERNAL_TAB_TITLE"] = "Jadual data luaran";
+$MESS["SALE_LOCATION_E_GEODATA"] = "Data lokasi geo";
+$MESS["SALE_LOCATION_E_GO_BACK"] = "Undur";
+$MESS["SALE_LOCATION_E_HEADER_EXT_MORE"] = "Lebih lagi...";
+$MESS["SALE_LOCATION_E_HEADER_EXT_REMOVE"] = "Pad.";
+$MESS["SALE_LOCATION_E_HEADING_EXTERNAL"] = "Data luaran";
+$MESS["SALE_LOCATION_E_HEADING_NAME"] = "Tajuk bergantung bahasa (#LANGUAGE_ID#)";
+$MESS["SALE_LOCATION_E_HEADING_NAME_ALL"] = "Tajuk bergantung bahasa";
+$MESS["SALE_LOCATION_E_ITEM_EDIT"] = "Sunting lokasi: #ITEM_NAME#";
+$MESS["SALE_LOCATION_E_ITEM_NEW"] = "Lokasi baru";
+$MESS["SALE_LOCATION_E_ITEM_NOT_FOUND"] = "Lokasi tidak ditemui";
+$MESS["SALE_LOCATION_E_MAIN_TAB"] = "Lokasi";
+$MESS["SALE_LOCATION_E_MAIN_TAB_TITLE"] = "Parameter lokasi";
+$MESS["SALE_LOCATION_E_NO_SERVICES"] = "Tiada perkhidmatan luaran. Anda boleh mencipta satu di";
+$MESS["SALE_LOCATION_E_NO_SERVICES_LIST_PAGE"] = "halaman perkhidmatan luaran";
+$MESS["SALE_MODULE_ACCES_DENIED"] = "Akses ke modul ditolak";

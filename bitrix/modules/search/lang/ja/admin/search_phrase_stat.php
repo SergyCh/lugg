@@ -1,0 +1,13 @@
+<?
+$MESS["SEARCH_PHS_404"] = "(404エラー)";
+$MESS["SEARCH_PHS_COUNT"] = "数量";
+$MESS["SEARCH_PHS_DATE"] = "日付";
+$MESS["SEARCH_PHS_ID"] = "ID";
+$MESS["SEARCH_PHS_PHRASE"] = "検索フレーズ";
+$MESS["SEARCH_PHS_PHRASES"] = "フレーズ";
+$MESS["SEARCH_PHS_SITE"] = "(サイト)";
+$MESS["SEARCH_PHS_SITE_ID"] = "サイト";
+$MESS["SEARCH_PHS_STAT_SESS_ID"] = "セッションID";
+$MESS["SEARCH_PHS_TITLE"] = "検索フレーズ統計";
+$MESS["SEARCH_PHS_URL_TO"] = "To";
+?>

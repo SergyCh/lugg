@@ -1,0 +1,18 @@
+<?
+$MESS["PERFMON_SQL_COMPONENT_ID"] = "Bileşen";
+$MESS["PERFMON_SQL_COMPONENT_NAME"] = "Bileşen";
+$MESS["PERFMON_SQL_EXPLAIN"] = "Yürütme planı";
+$MESS["PERFMON_SQL_FILE"] = "Dosya";
+$MESS["PERFMON_SQL_FIND"] = "Bul";
+$MESS["PERFMON_SQL_FUNCTION"] = "İşlev";
+$MESS["PERFMON_SQL_HIT_ID"] = "Tıklama";
+$MESS["PERFMON_SQL_ID"] = "ID";
+$MESS["PERFMON_SQL_LINE_NUMBER"] = "Metin";
+$MESS["PERFMON_SQL_MODULE_NAME"] = "Modül";
+$MESS["PERFMON_SQL_NN"] = "#";
+$MESS["PERFMON_SQL_NODE_ID"] = "Küme veritabanı";
+$MESS["PERFMON_SQL_PAGE"] = "Sorgular";
+$MESS["PERFMON_SQL_QUERY_TIME"] = "Saat";
+$MESS["PERFMON_SQL_SQL_TEXT"] = "Sorgu";
+$MESS["PERFMON_SQL_TITLE"] = "Performans ekranı: Sorgular";
+?>

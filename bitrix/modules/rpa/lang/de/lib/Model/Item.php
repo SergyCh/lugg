@@ -1,0 +1,3 @@
+<?
+$MESS["RPA_MODEL_ITEM_NEW_NAME"] = "Neuer #TYPE_NAME#";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["TASKS_TOUR_GUIDE_FIRST_GRID_TASK_CREATION_POPUP_0_TEXT"] = "新しいタスクに締め切りは設定されません。後でいつでも変更できます。";
+$MESS["TASKS_TOUR_GUIDE_FIRST_GRID_TASK_CREATION_POPUP_0_TITLE"] = "クリックするとタスクを作成します";

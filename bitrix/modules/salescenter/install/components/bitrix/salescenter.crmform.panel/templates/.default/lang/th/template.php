@@ -1,0 +1,2 @@
+<?php
+$MESS["SALESCENTER_CRM_FORM_PANEL_MORE_INFO"] = "รายละเอียด";

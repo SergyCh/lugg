@@ -1,0 +1,3 @@
+<?
+$MESS["COPY_CHECKLIST_SYSTEM_ERROR"] = "系統錯誤";
+?>

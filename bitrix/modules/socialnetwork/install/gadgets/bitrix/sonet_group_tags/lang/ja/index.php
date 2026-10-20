@@ -1,0 +1,4 @@
+<?
+$MESS["GD_SONET_GROUP_TAGS_FEATURE_INACTIVE"] = "この機能は無効です";
+$MESS["GD_SONET_GROUP_TAGS_TITLE"] = "タグ";
+?>

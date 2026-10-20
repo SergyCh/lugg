@@ -1,0 +1,9 @@
+<?
+$MESS["SEO_PAGE_STAT_META_DESCRIPTION"] = "説明METAタグ";
+$MESS["SEO_PAGE_STAT_META_KEYWORDS"] = "キーワードMETAタグ";
+$MESS["SEO_PAGE_STAT_TOTAL_LENGTH"] = "長さ(バイト)";
+$MESS["SEO_PAGE_STAT_TOTAL_WORDS_COUNT"] = "ワード数";
+$MESS["SEO_PAGE_STAT_UNIQUE_WORDS_COUNT"] = "ユニークワード";
+$MESS["SEO_TOOL_TAB_local"] = "ページの言葉";
+$MESS["SEO_TOOL_TAB_section"] = "セクションワード";
+?>

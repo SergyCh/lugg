@@ -1,0 +1,10 @@
+<?
+$MESS["JS_CORE_PL_TASKS"] = "今日任務";
+$MESS["JS_CORE_PL_TASKS_ADD"] = "輸入新任務";
+$MESS["JS_CORE_PL_TASKS_CHOOSE"] = "從清單中選取";
+$MESS["JS_CORE_PL_TASKS_CREATE"] = "新任務";
+$MESS["JS_CORE_PL_TASKS_FINISH"] = "完成任務並停止時間追蹤器";
+$MESS["JS_CORE_PL_TASKS_MENU_REMOVE_FROM_PLAN"] = "從每日計劃移除";
+$MESS["JS_CORE_PL_TASKS_START_TIMER"] = "開始時間追蹤器";
+$MESS["JS_CORE_PL_TASKS_STOP_TIMER"] = "暫停我的計時器";
+?>

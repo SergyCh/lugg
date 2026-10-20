@@ -1,0 +1,19 @@
+<?php
+$MESS["TSF_DOD_CREATE_BUTTON"] = "作成";
+$MESS["TSF_DOD_HINT"] = "完了ステータスを判断する条件を含むチェックリスト";
+$MESS["TSF_DOD_HINT_NEW"] = "プロジェクトまたはユーザーストーリーの完了を宣言するのに必要なアクティビティのリストを含むチェックリスト。";
+$MESS["TSF_DOD_OPEN_BUTTON"] = "開く";
+$MESS["TSF_DOD_TITLE"] = "DOD";
+$MESS["TSF_DOD_TITLE_NEW"] = "DoD";
+$MESS["TSF_EPIC_CREATE_BUTTON"] = "作成";
+$MESS["TSF_EPIC_HINT"] = "バックログのタスクに割り当てる重要な目標と全体計画";
+$MESS["TSF_EPIC_OPEN_BUTTON"] = "開く";
+$MESS["TSF_EPIC_TITLE"] = "エピック";
+$MESS["TSF_MIGRATION_LABEL"] = "移行";
+$MESS["TSF_MIGRATION_TITLE"] = "他のシステムからのデータ移行";
+$MESS["TSF_TEAM_SPEED_BUTTON"] = "チーム速度";
+$MESS["TSF_TEAM_SPEED_DIAGRAM"] = "タスクのバーンダウンチャート";
+$MESS["TSF_TEAM_SPEED_LABEL"] = "近日公開";
+$MESS["TSF_TUTORIAL_TEXT"] = "無料チュートリアル";
+$MESS["TSF_TUTORIAL_TITLE"] = "スクラムの使用方法";
+$MESS["TSM_ERROR_POPUP_TITLE"] = "エラーが発生しました。";

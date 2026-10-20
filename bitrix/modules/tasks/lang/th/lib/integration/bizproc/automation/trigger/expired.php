@@ -1,0 +1,4 @@
+<?php
+$MESS["TASKS_AUTOMATION_TRIGGER_EXPIRED_DESCRIPTION"] = "เปลี่ยนสถานะงาน หากงานเกินกำหนด";
+$MESS["TASKS_AUTOMATION_TRIGGER_EXPIRED_NAME"] = "เกินกำหนด";
+$MESS["TASKS_AUTOMATION_TRIGGER_EXPIRED_NAME_1"] = "ติดตามงานที่เกินกำหนด";

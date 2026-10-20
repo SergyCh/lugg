@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_CONTACT_IMPORT_LIST_FROM"] = "List from";
+$MESS["SENDER_CONTACT_IMPORT_LIST_FROM1"] = "%date% 的收件者清單";
+?>

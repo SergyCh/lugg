@@ -1,0 +1,3 @@
+<?php
+$MESS["SONET_COUNTER_TYPE_LIVEFEED"] = "गतिविधि स्ट्रीम";
+$MESS["SONET_COUNTER_TYPE_LIVEFEED2"] = "फीड";

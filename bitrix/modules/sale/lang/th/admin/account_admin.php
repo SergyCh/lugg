@@ -1,0 +1,27 @@
+<?php
+$MESS["SAAN_ADD_NEW"] = "เพิ่มบัญชีใหม่";
+$MESS["SAAN_ADD_NEW_ALT"] = "คลิกเพื่อเพิ่มบัญชีใหม่";
+$MESS["SAAN_LOCK_ACCT"] = "ถูกแช่แข็ง";
+$MESS["SAAN_TRANSACT"] = "ธุรกรรม";
+$MESS["SAAN_UNLOCK_DO"] = "เลิกแช่แข็ง";
+$MESS["SAA_CURRENCY"] = "สกุลเงิน";
+$MESS["SAA_DELETE_ALT"] = "ลบบัญชี";
+$MESS["SAA_DELETE_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบบัญชีนี้?";
+$MESS["SAA_ERROR_DELETE"] = "เกิดข้อผิดพลาดในการลบบัญชี ##ID#";
+$MESS["SAA_ERROR_GET"] = "เกิดข้อผิดพลาดในการรับพารามิเตอร์ของบัญชี ##ID#";
+$MESS["SAA_ERROR_MONEY"] = "เกิดข้อผิดพลาดในการเรียกเก็บเงินจากบัญชี ##ID#";
+$MESS["SAA_ERROR_UNLOCK"] = "เกิดข้อผิดพลาดในการปลดล็อกบัญชี ##ID#";
+$MESS["SAA_ITOG"] = "ยอดรวม";
+$MESS["SAA_LOCKED"] = "ถูกแช่แข็ง";
+$MESS["SAA_MAILTO"] = "ส่งข้อความ";
+$MESS["SAA_NO"] = "ไม่";
+$MESS["SAA_SUM"] = "จำนวนเงินในบัญชี";
+$MESS["SAA_TITLE"] = "บัญชีผู้ใช้งานภายใน";
+$MESS["SAA_TRANS_TITLE"] = "ดูรายการธุรกรรม";
+$MESS["SAA_UPDATE_ALT"] = "แก้ไขบัญชี";
+$MESS["SAA_USER"] = "ผู้ใช้งาน";
+$MESS["SAA_USER1"] = "ผู้ใช้งาน";
+$MESS["SAA_USER_ID"] = "ไอดีผู้ใช้งาน";
+$MESS["SAA_USER_INFO"] = "โปรไฟล์ผู้ใช้งาน";
+$MESS["SAA_USER_LOGIN"] = "ชื่อเข้าสู่ระบบของผู้ใช้งาน";
+$MESS["SAA_YES"] = "ใช่";

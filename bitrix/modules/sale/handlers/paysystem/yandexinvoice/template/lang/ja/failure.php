@@ -1,0 +1,3 @@
+<?
+$MESS["SALE_HPS_YANDEX_INVOICE_FAILURE"] = "請求書作成エラー##PAYMENT_ID#";
+?>

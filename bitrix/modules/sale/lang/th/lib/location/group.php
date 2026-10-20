@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_LOCATION_GROUP_ENTITY_CODE_FIELD"] = "รหัสสัญลักษณ์";
+$MESS["SALE_LOCATION_GROUP_ENTITY_SORT_FIELD"] = "เรียงลำดับ";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["SGMA_NO_USER"] = "Không thể tìm thấy người dùng ##ID#";
+?>

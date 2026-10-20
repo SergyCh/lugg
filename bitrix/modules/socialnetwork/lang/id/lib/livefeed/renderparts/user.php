@@ -1,0 +1,4 @@
+<?
+$MESS["SONET_LIVEFEED_RENDERPARTS_USER_ALL"] = "Semua karyawan";
+$MESS["SONET_LIVEFEED_RENDERPARTS_USER_ALL_BUS"] = "Semua pengguna";
+?>

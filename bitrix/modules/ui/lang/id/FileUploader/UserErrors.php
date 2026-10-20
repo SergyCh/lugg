@@ -1,0 +1,19 @@
+<?php
+$MESS["UPLOADER_FILE_TYPE_NOT_ALLOWED"] = "File jenis tidak valid.";
+$MESS["UPLOADER_IMAGE_IS_TOO_BIG"] = "Gambar terlalu besar.";
+$MESS["UPLOADER_IMAGE_IS_TOO_BIG_DESC"] = "Ukuran maksimum adalah #maxWidth#x#maxHeight#.";
+$MESS["UPLOADER_IMAGE_IS_TOO_SMALL"] = "Gambar terlalu kecil.";
+$MESS["UPLOADER_IMAGE_IS_TOO_SMALL_DESC"] = "Ukuran minimum adalah #minWidth#x#minHeight#.";
+$MESS["UPLOADER_IMAGE_MAX_FILE_SIZE_EXCEEDED"] = "Ukuran file gambar terlalu besar.";
+$MESS["UPLOADER_IMAGE_MAX_FILE_SIZE_EXCEEDED_DESC"] = "Ukuran file gambar maksimum adalah #imageMaxFileSize#.";
+$MESS["UPLOADER_IMAGE_MIN_FILE_SIZE_EXCEEDED"] = "Ukuran file gambar terlalu kecil.";
+$MESS["UPLOADER_IMAGE_MIN_FILE_SIZE_EXCEEDED_DESC"] = "Ukuran file gambar minimum adalah #imageMinFileSize#.";
+$MESS["UPLOADER_IMAGE_TYPE_NOT_SUPPORTED"] = "Jenis gambar tidak didukung.";
+$MESS["UPLOADER_MAX_FILE_COUNT_EXCEEDED"] = "Jumlah file maksimum terlampaui.";
+$MESS["UPLOADER_MAX_FILE_COUNT_EXCEEDED_DESC"] = "Jumlah file maksimum adalah #maxFileCount#.";
+$MESS["UPLOADER_MAX_FILE_SIZE_EXCEEDED"] = "File terlalu besar.";
+$MESS["UPLOADER_MAX_FILE_SIZE_EXCEEDED_DESC"] = "Ukuran file maksimum adalah #maxFileSize#.";
+$MESS["UPLOADER_MAX_TOTAL_FILE_SIZE_EXCEEDED"] = "Total ukuran maksimum terlampaui.";
+$MESS["UPLOADER_MAX_TOTAL_FILE_SIZE_EXCEEDED_DESC"] = "Total ukuran file maksimum adalah #maxTotalFileSize#.";
+$MESS["UPLOADER_MIN_FILE_SIZE_EXCEEDED"] = "File terlalu kecil.";
+$MESS["UPLOADER_MIN_FILE_SIZE_EXCEEDED_DESC"] = "Ukuran file minimum adalah #maxFileSize#.";

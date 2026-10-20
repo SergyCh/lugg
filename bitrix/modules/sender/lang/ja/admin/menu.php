@@ -1,0 +1,36 @@
+<?
+$MESS["mnu_sender_contact_admin"] = "受信者";
+$MESS["mnu_sender_contact_admin_alt"] = "受信者の表示とインポート";
+$MESS["mnu_sender_group"] = "受信者グループ";
+$MESS["mnu_sender_group_alt"] = "受信者グループを管理する";
+$MESS["mnu_sender_mailing_admin"] = "ニュースレターウィザード";
+$MESS["mnu_sender_mailing_admin_alt"] = "ニュースレターウィザード";
+$MESS["mnu_sender_mailing_admin_trig_alt"] = "トリガーされた電子メールを管理する";
+$MESS["mnu_sender_mailing_trig"] = "トリガされた電子メール";
+$MESS["mnu_sender_mailing_trig_admin"] = "リスト";
+$MESS["mnu_sender_mailing_trig_alt"] = "トリガされた電子メールの表示と管理";
+$MESS["mnu_sender_report"] = "統計";
+$MESS["mnu_sender_report_alt"] = "統計";
+$MESS["mnu_sender_sect"] = "メールマーケティング";
+$MESS["mnu_sender_sect_title"] = "メールマーケティング";
+$MESS["mnu_sender_site_mailing"] = "ニュースレター";
+$MESS["mnu_sender_site_mailing_addr"] = "受信者";
+$MESS["mnu_sender_site_mailing_addr_alt"] = "受信者";
+$MESS["mnu_sender_site_mailing_alt"] = "ニュースレター";
+$MESS["mnu_sender_site_mailing_chain"] = "メッセージ";
+$MESS["mnu_sender_site_mailing_chain_alt"] = "メッセージ";
+$MESS["mnu_sender_site_mailing_one_alt"] = "ニュースレター";
+$MESS["mnu_sender_site_mailing_stat"] = "メッセージの統計";
+$MESS["mnu_sender_site_mailing_stat_alt"] = "メッセージの統計";
+$MESS["mnu_sender_site_mailing_trig"] = "ニュースレター";
+$MESS["mnu_sender_site_mailing_trig_alt"] = "ニュースレター";
+$MESS["mnu_sender_site_mailing_trig_chain"] = "メッセージ";
+$MESS["mnu_sender_site_mailing_trig_chain_alt"] = "編集とテキストメッセージ";
+$MESS["mnu_sender_site_mailing_trig_one_alt"] = "トリガされた電子メール";
+$MESS["mnu_sender_site_mailing_trig_stat"] = "統計";
+$MESS["mnu_sender_site_mailing_trig_stat_alt"] = "統計";
+$MESS["mnu_sender_stat"] = "開始";
+$MESS["mnu_sender_stat_alt"] = "すべてのニュースレターの統計";
+$MESS["mnu_sender_template_admin"] = "自分のテンプレート";
+$MESS["mnu_sender_template_admin_alt"] = "保存されたテンプレートを編集する";
+?>

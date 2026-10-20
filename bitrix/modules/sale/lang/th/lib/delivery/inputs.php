@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_DELIVERY_INP_ADD"] = "เพิ่ม";
+$MESS["SALE_DELIVERY_INP_DELETE"] = "ลบ";
+?>

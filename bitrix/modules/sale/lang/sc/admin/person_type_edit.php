@@ -1,0 +1,24 @@
+<?php
+$MESS["F_ACTIVE"] = "活动";
+$MESS["SPTEN_2FLIST"] = "付款人类型";
+$MESS["SPTEN_ACTIVE"] = "使用中";
+$MESS["SPTEN_ADDING"] = "添加新的付款人类型";
+$MESS["SPTEN_CODE"] = "代码";
+$MESS["SPTEN_DELETE_PERSON_TYPE_CONFIRM"] = "您确定要删除此付款人类型吗？";
+$MESS["SPTEN_DOMAIN_P_TYPE"] = "业务实体类型";
+$MESS["SPTEN_DOMAIN_P_TYPE_E"] = "公司";
+$MESS["SPTEN_DOMAIN_P_TYPE_I"] = "个人";
+$MESS["SPTEN_DOMAIN_P_TYPE_NONE"] = "未指定";
+$MESS["SPTEN_ERROR_PERSON_TYPE_EXISTS"] = "具有此代码的付款人类型已存在";
+$MESS["SPTEN_ERROR_SAVING_PERSON_TYPE"] = "保存付款人类型时出错";
+$MESS["SPTEN_NAME"] = "姓名";
+$MESS["SPTEN_NEW_PERSON_TYPE"] = "创建新的付款人类型";
+$MESS["SPTEN_NO_PERMS2ADD"] = "您没有足够的权限来添加新的付款人类型";
+$MESS["SPTEN_NO_PERSON_TYPE"] = "找不到付款人类型 ##ID#";
+$MESS["SPTEN_SITE"] = "网站";
+$MESS["SPTEN_SORT"] = "排序索引";
+$MESS["SPTEN_TAB_PERSON_TYPE"] = "付款人类型";
+$MESS["SPTEN_TAB_PERSON_TYPE_DESCR"] = "付款人类型参数";
+$MESS["SPTEN_TO_LIST"] = "付款人类型";
+$MESS["SPTEN_UPDATING"] = "编辑付款人类型参数";
+$MESS["SPTEN_XML_ID"] = "外部 ID";

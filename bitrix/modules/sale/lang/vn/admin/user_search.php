@@ -1,0 +1,34 @@
+<?
+$MESS["SALE_ACTION"] = "Hành động";
+$MESS["SALE_ACTIVE"] = "Lưu trữ";
+$MESS["SALE_ALL"] = "(tất cả)";
+$MESS["SALE_CLOSE"] = "Đóng";
+$MESS["SALE_EMAIL"] = "E-Mail";
+$MESS["SALE_FROM_TILL_LAST_LOGIN"] = "Cho phép cuối cùng \"cho đến khi\" ngày phải lớn hơn \"từ\" ngày";
+$MESS["SALE_FROM_TILL_TIMESTAMP"] = "Ngày sửa đổi \"cho đến khi\" phải lớn hơn \"từ\" trong bộ lọc";
+$MESS["SALE_F_ACTIVE"] = "Hoạt động:";
+$MESS["SALE_F_DEL_FILTER"] = "Xóa bộ lọc";
+$MESS["SALE_F_EMAIL"] = "E-mail:";
+$MESS["SALE_F_GROUP"] = "Nhóm:";
+$MESS["SALE_F_ID"] = "ID:";
+$MESS["SALE_F_KEYWORDS"] = "Các trường hồ sơ:";
+$MESS["SALE_F_LAST_LOGIN"] = "Lần cuối cho phép";
+$MESS["SALE_F_LOGIN"] = "Login";
+$MESS["SALE_F_NAME"] = "Tên:";
+$MESS["SALE_F_SET_FILTER"] = "Thiết lập bộ lọc";
+$MESS["SALE_F_TIMESTAMP"] = "Đã chỉnh sửa";
+$MESS["SALE_LAST_NAME"] = "Họ";
+$MESS["SALE_LOGIN"] = "Tên đăng nhập";
+$MESS["SALE_NAME"] = "Tên";
+$MESS["SALE_NO"] = "Không";
+$MESS["SALE_PAGES"] = "Các người dùng";
+$MESS["SALE_PAGE_TITLE"] = "Tìm kiếm người dùng";
+$MESS["SALE_SELECT"] = "Chọn";
+$MESS["SALE_TIMESTAMP"] = "Đã chỉnh sửa";
+$MESS["SALE_TOTAL"] = "Tổng cộng";
+$MESS["SALE_WRONG_LAST_LOGIN_FROM"] = "Nhập đúng ngày cho phép cuối cùng \"từ\"";
+$MESS["SALE_WRONG_LAST_LOGIN_TILL"] = "Nhập đúng ngày cho phép cuối cùng \"cho đến khi\"";
+$MESS["SALE_WRONG_TIMESTAMP_FROM"] = "Nhập ngày sửa đổi chính xác \"từ\" trong bộ lọc";
+$MESS["SALE_WRONG_TIMESTAMP_TILL"] = "Nhập ngày sửa đổi chính xác \"cho đến khi\" trong bộ lọc";
+$MESS["SALE_YES"] = "Có";
+?>

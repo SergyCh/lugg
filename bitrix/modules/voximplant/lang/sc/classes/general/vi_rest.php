@@ -1,0 +1,3 @@
+<?
+$MESS["VI_REST_GET_USERS_CONFIRM"] = "应用程序 #APPLICATION_NAME# 请求访问用户数据。";
+?>

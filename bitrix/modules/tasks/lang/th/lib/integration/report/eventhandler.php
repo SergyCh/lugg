@@ -1,0 +1,5 @@
+<?
+$MESS["REPORT_TASK_CATEGORY_LABEL"] = "งาน";
+$MESS["REPORT_TASK_FIRST_SUB_CATEGORY_LABEL"] = "หมวดหมู่ย่อยแรก";
+$MESS["REPORT_TASK_SECOND_SUB_CATEGORY_LABEL"] = "หมวดหมู่ย่อยที่สอง";
+?>

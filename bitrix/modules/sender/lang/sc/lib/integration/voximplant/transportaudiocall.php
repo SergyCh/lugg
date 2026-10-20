@@ -1,0 +1,3 @@
+<?
+$MESS["SENDER_INTEGRATION_AUDIOCALL_TRANSPORT_NAME"] = "自动语音呼叫（音频文件）";
+?>

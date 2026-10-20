@@ -1,0 +1,29 @@
+<?
+$MESS["VOTE_ACTIVE_RED_LAMP"] = "民意調查已到期。 ";
+$MESS["VOTE_EDIT_TITLE"] = "修改民意調查設定";
+$MESS["VOTE_NOTIFY"] = "通知每次投票的創始者：";
+$MESS["VOTE_NOTIFY_EMAIL"] = "是，利用電子郵件";
+$MESS["VOTE_NOTIFY_IM"] = "是，利用即時訊息（即時訊息模組 (im)）";
+$MESS["VOTE_NOTIFY_N"] = "不通知";
+$MESS["VOTE_NOT_ACTIVE"] = "民意調查已停用。";
+$MESS["VOTE_VOTES"] = "投票： ";
+$MESS["VT_UNKNOWN_ERROR_ADD_VOTE"] = "未知錯誤（民意調查）。";
+$MESS["V_CHANNEL_ID_COLON"] = "民意調查群組：";
+$MESS["V_CHANNEL_ID_EDIT"] = "編輯";
+$MESS["V_CHANNEL_ID_SYMBOLIC_NAME"] = "符號 ID：";
+$MESS["V_CHANNEL_ID_TITLE"] = "標題：";
+$MESS["V_CHANNEL_ID_USE_CAPTCHA"] = "使用 CAPTCHA";
+$MESS["V_DAYS"] = "天";
+$MESS["V_HOURS"] = "小時";
+$MESS["V_MINUTES"] = "分鐘";
+$MESS["V_NEW_CHANNEL"] = "新民意調查群組";
+$MESS["V_SECONDS"] = "秒";
+$MESS["V_UNIQUE"] = "拒絕重複的投票：";
+$MESS["V_UNIQUE_COOKIE_ONLY"] = "使用相同 cookie";
+$MESS["V_UNIQUE_IP_DELAY"] = "拒絕相同 IP 的重複投票：";
+$MESS["V_UNIQUE_IP_ONLY"] = "在每個 IP 基準上";
+$MESS["V_UNIQUE_SESSION"] = "在相同工作階段內";
+$MESS["V_UNIQUE_USER_ID_NEW"] = "民意調查已經開始後，即拒絕登錄的使用者進行投票";
+$MESS["V_UNIQUE_USER_ID_ONLY"] = "在每個使用者 ID 基準上";
+$MESS["V_USER_TYPE_DESCRIPTION"] = "民意調查";
+?>

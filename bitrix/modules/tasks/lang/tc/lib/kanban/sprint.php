@@ -1,0 +1,9 @@
+<?php
+$MESS["TASKS_SPRINT_ERROR_CANT_ADD_TO_SPRINT"] = "無法將任務新增至衝刺。";
+$MESS["TASKS_SPRINT_ERROR_CANT_CREATE"] = "您無法開始新的衝刺。";
+$MESS["TASKS_SPRINT_ERROR_END_DATE_WRONG"] = "衝刺結束日期必須晚於今天。";
+$MESS["TASKS_STAGE_TL1"] = "今日";
+$MESS["TASKS_STAGE_TL2"] = "明天";
+$MESS["TASKS_STAGE_TL3"] = "本週";
+$MESS["TASKS_STAGE_TL4"] = "本月";
+$MESS["TASKS_STAGE_TL5"] = "無期限";

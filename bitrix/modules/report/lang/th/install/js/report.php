@@ -1,0 +1,6 @@
+<?
+$MESS["REPORT_JS_SHARING_RIGHT_EDIT"] = "แก้ไข";
+$MESS["REPORT_JS_SHARING_RIGHT_READ"] = "อ่าน";
+$MESS["REPORT_JS_STATUS_ACTION_ERROR"] = "นั่นคือข้อผิดพลาด";
+$MESS["REPORT_JS_STATUS_ACTION_SUCCESS"] = "สำเร็จ";
+?>

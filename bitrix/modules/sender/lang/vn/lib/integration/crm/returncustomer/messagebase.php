@@ -1,0 +1,20 @@
+<?php
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ALWAYS_ADD_DEAL"] = "Luôn tạo một giao dịch mới kể cả khi tồn tại một mối hoặc giao dịch đang hoạt động";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ALWAYS_ADD_HINT"] = "Nếu ô này không được tích, hệ thống sẽ kiểm tra liệu một liên hệ hoặc công ty <br> có một mối hoặc giao dịch đang hoạt động hay không.";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ALWAYS_ADD_LEAD"] = "Luôn tạo một mối mới kể cả khi tồn tại một mối hoặc giao dịch đang hoạt động";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ASSIGNED_BY"] = "Gán cho";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ASSIGNED_BY_HINT"] = "Chọn nhân viên <br>để xử lý các mối được tạo.";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_CHECK_WORK_TIME"] = "Chỉ sử dụng các nhân viên đã điểm danh và không nghỉ giải lao.";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_CHECK_WORK_TIME_HINT"] = "Nếu hàng đợi chỉ bao gồm những người dùng chưa bắt đầu ngày làm việc hoặc đang nghỉ giải lao, người đầu tiên trong hàng đợi sẽ được sử dụng.";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_COMMENT"] = "Mô tả";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_COMMENT_HINT"] = "Nhập một mô tả về công việc mà <br>một người chịu trách nhiệm phải hoàn thành <br>trong khi xử lý các giao dịch và mối lặp lại.";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_CREATE_FROM_PREVIOUS"] = "Tạo đơn hàng từ giao dịch trước";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_DEAL_CATEGORY_ID"] = "Đường ống giao dịch";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_DEAL_CATEGORY_ID_LAST"] = "Sử dụng đường ống của giao dịch gần nhất";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_DEAL_DAYS_AGO"] = "Tuổi, ngày đơn hàng";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_DEAL"] = "Tên Giao dịch Mới";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_DEAL_DEF"] = "Giao dịch của %date%";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_LEAD"] = "Tên Mối Mới";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_LEAD_DEF"] = "Mối lặp lại của %date%";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_NAME_DEAL"] = "Giao dịch lặp lại";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_NAME_LEAD"] = "Mối lặp lại";

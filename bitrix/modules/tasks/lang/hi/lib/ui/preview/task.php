@@ -1,0 +1,8 @@
+<?
+$MESS["TASK_PREVIEW_FIELD_ASSIGNER"] = "इनके द्वारा सृजित";
+$MESS["TASK_PREVIEW_FIELD_DEADLINE"] = "डेडलाइन";
+$MESS["TASK_PREVIEW_FIELD_DESCRIPTION"] = "विवरण";
+$MESS["TASK_PREVIEW_FIELD_GROUP"] = "प्रोजेक्ट";
+$MESS["TASK_PREVIEW_FIELD_RESPONSIBLE"] = "जिम्मेदार व्यक्ति";
+$MESS["TASK_PREVIEW_FIELD_STATUS"] = "स्टेटस";
+?>

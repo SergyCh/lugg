@@ -1,0 +1,13 @@
+<?
+$MESS["SALE_ORDER_ENTITY_DATE_INS"] = "Ngày đặt hàng";
+$MESS["SALE_ORDER_ENTITY_DATE_INSERT"] = "Ngày đặt hàng";
+$MESS["SALE_ORDER_ENTITY_DISCOUNT_ALL"] = "Chiết khấu";
+$MESS["SALE_ORDER_ENTITY_ID"] = "ID";
+$MESS["SALE_ORDER_ENTITY_LID"] = "Cửa hàng web";
+$MESS["SALE_ORDER_ENTITY_PAYED"] = "Đơn hàng đã thanh toán";
+$MESS["SALE_ORDER_ENTITY_PRICE"] = "Tổng cộng";
+$MESS["SALE_ORDER_ENTITY_PRICE_DELIVERY"] = "Giao hàng";
+$MESS["SALE_ORDER_ENTITY_PRODUCTS_QUANT"] = "Số lượng";
+$MESS["SALE_ORDER_ENTITY_SUM_PAID_FORREP"] = "Đã thanh toán";
+$MESS["SALE_ORDER_ENTITY_TAX_VALUE"] = "Thuế";
+?>

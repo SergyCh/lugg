@@ -1,0 +1,27 @@
+<?php
+$MESS["SAAN_ADD_NEW"] = "Tambah akaun baharu";
+$MESS["SAAN_ADD_NEW_ALT"] = "Klik untuk menambah akaun baru";
+$MESS["SAAN_LOCK_ACCT"] = "Beku";
+$MESS["SAAN_TRANSACT"] = "Urus niaga";
+$MESS["SAAN_UNLOCK_DO"] = "cairbekukan";
+$MESS["SAA_CURRENCY"] = "Mata wang";
+$MESS["SAA_DELETE_ALT"] = "Hapuskan akaun";
+$MESS["SAA_DELETE_CONFIRM"] = "Adakah anda pasti anda mahu menghapuskan akaun ini?";
+$MESS["SAA_ERROR_DELETE"] = "Ralat menghapuskan akaun ##ID#";
+$MESS["SAA_ERROR_GET"] = "Ralat mendapatkan parameter daripada akaun ##ID#";
+$MESS["SAA_ERROR_MONEY"] = "Ralat mengenakan caj akaun ##ID#";
+$MESS["SAA_ERROR_UNLOCK"] = "Ralat membuka kunci akaun ##ID#";
+$MESS["SAA_ITOG"] = "Jumlah";
+$MESS["SAA_LOCKED"] = "Beku";
+$MESS["SAA_MAILTO"] = "Hantar mesej";
+$MESS["SAA_NO"] = "Tidak";
+$MESS["SAA_SUM"] = "Amaun akaun";
+$MESS["SAA_TITLE"] = "Akaun pengguna dalaman";
+$MESS["SAA_TRANS_TITLE"] = "Lihat senarai urus niaga";
+$MESS["SAA_UPDATE_ALT"] = "Sunting akaun";
+$MESS["SAA_USER"] = "Pengguna";
+$MESS["SAA_USER1"] = "Pengguna";
+$MESS["SAA_USER_ID"] = "ID Pengguna";
+$MESS["SAA_USER_INFO"] = "Profil Pengguna";
+$MESS["SAA_USER_LOGIN"] = "Log masuk pengguna";
+$MESS["SAA_YES"] = "Ya";

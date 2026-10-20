@@ -1,0 +1,7 @@
+<?
+$MESS["VI_TTS_SPEED_FAST"] = "快";
+$MESS["VI_TTS_SPEED_MEDIUM"] = "正常";
+$MESS["VI_TTS_SPEED_SLOW"] = "慢";
+$MESS["VI_TTS_SPEED_X_FAST"] = "非常快";
+$MESS["VI_TTS_SPEED_X_SLOW"] = "非常慢";
+?>

@@ -1,0 +1,4 @@
+<?php
+$MESS["TASKS_SCRUM_SPRINT_NAME"] = "衝刺 %s";
+$MESS["TASKS_SCRUM_SPRINT_START_ALREADY_ERROR"] = "您已經有一個正在執行的衝刺項。";
+$MESS["TASKS_SCRUM_SPRINT_START_NOT_TASKS_ERROR"] = "沒有任務就無法執行衝刺項。";

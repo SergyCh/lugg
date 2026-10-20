@@ -1,0 +1,4 @@
+<?
+$MESS["DELIVERY_SERVICE_MANAGER_ES_DESCRIPTION"] = "顧客が注文を収集できる倉庫";
+$MESS["DELIVERY_SERVICE_MANAGER_ES_NAME"] = "ピックアップポイント";
+?>

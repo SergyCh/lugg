@@ -1,0 +1,6 @@
+<?
+$MESS["SALE_DLVRS_ADDL_LOC_TAB_B_COMP"] = "地図";
+$MESS["SALE_DLVRS_ADDL_LOC_TAB_COUNT"] = "e-Storeのロケーション";
+$MESS["SALE_DLVRS_ADDL_LOC_TAB_COUNT_COMP"] = "マップされた";
+$MESS["SALE_DLVRS_ADDL_LOC_TAB_COUNT_H"] = "ハンドラがサポートする場所";
+?>

@@ -1,0 +1,4 @@
+<?php
+$MESS["REST_INFRASTRUCTURE_REST_CONTROLLER_APPLICATION_EMBEDDING_ADDACTION_TITLE"] = "Fügt einen neuen eingebetteten Bereich der Anwendung hinzu";
+$MESS["REST_INFRASTRUCTURE_REST_CONTROLLER_APPLICATION_EMBEDDING_DELETEACTION_TITLE"] = "Löscht einen bestehenden eingebetteten Bereich";
+$MESS["REST_INFRASTRUCTURE_REST_CONTROLLER_APPLICATION_EMBEDDING_LISTACTION_TITLE"] = "Sendet eine Liste der eingebetteten Bereiche der Anwendung";

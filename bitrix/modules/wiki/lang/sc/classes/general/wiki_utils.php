@@ -1,0 +1,25 @@
+<?
+$MESS["CATEGORY_NAME"] = "类别";
+$MESS["FILE_NAME"] = "文件";
+$MESS["PAGE_ACCESS"] = "保护";
+$MESS["PAGE_ACCESS_TITLE"] = "保护";
+$MESS["PAGE_ADD"] = "创建";
+$MESS["PAGE_ADD_TITLE"] = "创建";
+$MESS["PAGE_ARTICLE"] = "文章";
+$MESS["PAGE_ARTICLE_TITLE"] = "文章";
+$MESS["PAGE_DELETE"] = "删除";
+$MESS["PAGE_DELETE_TITLE"] = "删除";
+$MESS["PAGE_DISCUSSION"] = "讨论";
+$MESS["PAGE_DISCUSSION_TITLE"] = "讨论";
+$MESS["PAGE_EDIT"] = "编辑";
+$MESS["PAGE_EDIT_TITLE"] = "编辑";
+$MESS["PAGE_HISTORY"] = "历史";
+$MESS["PAGE_HISTORY_TITLE"] = "历史";
+$MESS["PAGE_SERVICE"] = "服务页面";
+$MESS["PAGE_SERVICE_TITLE"] = "服务页面";
+$MESS["WIKI_CATEGORY_ALL"] = "所有页面";
+$MESS["WIKI_CATEGORY_NOCAT"] = "未分类页面";
+$MESS["WIKI_NEW_PAGE_TITLE"] = "新页面";
+$MESS["WIKI_PAGE_RENAME"] = "重命名";
+$MESS["WIKI_PAGE_RENAME_TITLE"] = "重命名和更新所有到此页面的链接";
+?>

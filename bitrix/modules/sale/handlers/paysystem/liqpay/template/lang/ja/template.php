@@ -1,0 +1,5 @@
+<?
+$MESS["PAYMENT_DESCRIPTION_PS"] = "有料経由";
+$MESS["PAYMENT_DESCRIPTION_SUM"] = "御請求金額";
+$MESS["PAYMENT_PAY"] = "支払い";
+?>

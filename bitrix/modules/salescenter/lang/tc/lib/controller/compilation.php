@@ -1,0 +1,2 @@
+<?php
+$MESS["SALESCENTER_CONTROLLER_COMPILATION_SEND_SMS_ERROR"] = "傳送訊息時，發生錯誤。訊息未傳送";

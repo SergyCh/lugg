@@ -1,0 +1,9 @@
+<?
+$MESS["STAT_WEEKDAY_0"] = "Aha";
+$MESS["STAT_WEEKDAY_1"] = "Isn";
+$MESS["STAT_WEEKDAY_2"] = "Sel";
+$MESS["STAT_WEEKDAY_3"] = "Rab";
+$MESS["STAT_WEEKDAY_4"] = "Kha";
+$MESS["STAT_WEEKDAY_5"] = "Jum";
+$MESS["STAT_WEEKDAY_6"] = "Sab";
+?>

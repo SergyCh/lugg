@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_COMP_TEMPLATE_EDIT_TITLE_ADD"] = "Buat Template Email";
+$MESS["SENDER_COMP_TEMPLATE_EDIT_TITLE_EDIT"] = "Edit Template Email";
+?>

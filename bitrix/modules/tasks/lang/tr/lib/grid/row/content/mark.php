@@ -1,0 +1,6 @@
+<?
+$MESS["TASKS_GRID_ROW_CONTENT_MARK"] = "Derecelendirildi";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_N"] = "Olumsuz";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_NONE"] = "Değerlendirme yok";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_P"] = "Olumlu";
+?>

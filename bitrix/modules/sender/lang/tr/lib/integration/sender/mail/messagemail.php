@@ -1,0 +1,26 @@
+<?php
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_APPROVE_CONFIRMATION"] = "Bülten onayı isteyin";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_APPROVE_CONFIRMATION_HINT"] = "Müşterilerinize vakit ayırdıkları için teşekkür edin ve gizliliklerine saygı duyduğunuzu gösterin. Bültenleri sadece bunları almak için onay veren müşterilere gönderin. Müşteriler, bültenlerinizi almak için onay vermelerini isteyen bir e-posta alacaktır. Hazır onay metinlerinden birini veya kendi onay metninizi kullanabilirsiniz. CRM Pazarlama aracılığıyla gönderilen bültenler, sadece onay veren müşterilere gönderilecektir.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_ATTACHMENT"] = "Ekler";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_EMAIL_FROM"] = "Gönderen";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_LINK_PARAMS"] = "Bağlantı parametreleri";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_MESSAGE"] = "Mesaj gövdesi";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_OTHER"] = "Diğer";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_OTHER_HINT"] = "Diğer";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY"] = "Öncelikli";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_HIGHEST"] = "Yüksek";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_HINT"] = "Yüksek öncelikli e-postalar, müşterinin posta kutusunda öncelikli olarak gösterilir. Yüksek öncelik seçeneğini, sadece gerçekten önemli olan mesajlar için işaretlemeniz önerilir. Yüksek önem derecesine sahip çok fazla mesaj olamayacağı için lütfen bu özelliği kötüye kullanmayın.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_LOWEST"] = "Düşük";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_NORMAL"] = "Normal";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_SENDING_START"] = "Bu seçeneği boş bir şablonla kullanırsanız aşağıdaki blokta gördüğünüz metni, mesaj gövdesine eklediğinizden emin olun. \"Alt Bilgi\" blokunu var olan şablonlara ekleyin, gerekli tüm parametreleri içerir.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_SUBJECT"] = "Konu";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_TRACK_MAIL"] = "E-posta okumalarını takip edin";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_TRACK_MAIL_HINT"] = "Bir anlaşmayı sonlandırmak üzere daha fazla adım gerçekleştirmek için hangi müşterilerin bülten mesajınızı açtığını görün. Bu özellik, \"gizli piksel\" teknolojisini kullanır.\r\nÖnemli! Yerel yasalarınız gereğince bu teknolojiyi kullanan e-postalar göndermeye başlamak için alıcının onayını almanız gerekmektedir. Müşteriler, gizli piksel içeren bültenler almak için onay vermelerini isteyen bir e-posta alacaktır. Takip, sadece onay veren müşteriler için etkinleştirilir. Hazır onay metinlerinden birini veya kendi onay metninizi kullanabilirsiniz.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONSENT_WARNING"] = "Bu seçeneği boş bir şablonla kullanırsanız aşağıdaki blokta gördüğünüz metni, mesaj gövdesine eklediğinizden emin olun. \"Alt Bilgi\" blokunu var olan şablonlara ekleyin, gerekli tüm parametreleri içerir.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_COPY"] = "Kopyala";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_ERR_NO_APPROVE_CONFIRMATION_CONSENT"] = "\"Bülten onayı isteyin\" seçeneğiyle kullanılacak hiçbir onay seçilmedi";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_ERR_NO_TRACK_MAIL_CONSENT"] = "\"E-posta okumalarını takip edin\" seçeneğiyle kullanılacak hiçbir onay seçilmedi.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_ERR_NO_TRACK_MAIL_CONSENT_IN_BODY"] = "Takip edilebilir bir bülten oluşturulamıyor. Mesaj gövdesine, \"Daha fazla e-posta seçeneği\" alanından bir blok ekleyin.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_ERR_NO_UNSUB_LINK"] = "Abonelikten ayrılma bağlantısı olmayan bültenler oluşturamazsınız. Mesaj gövdesine gerekli öğeleri içeren bir altbilgi bloğu ekleyin.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_NAME"] = "E-Posta Kampanyası";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_NO"] = "hiçbiri";

@@ -1,0 +1,26 @@
+<?php
+$MESS["ERROR_NO_NAME"] = "スマイリーの名前はで指定されていません";
+$MESS["SALE_CODE_LEN"] = "文字";
+$MESS["SALE_EDIT_RECORD"] = "配送サービス#ID#を編集する";
+$MESS["SALE_NEW_RECORD"] = "新しい配送サービス";
+$MESS["SALE_STATUS_TYPE_ORDER_EXISTS"] = "<a href=\"/bitrix/admin/sale_order.php?set_filter=Y&filter_status[]=#CURRENT_STATUS_ID#\" target=\"_blank\">注文があるため、\"#STATUS_ID#\"のステータスを\"#STATUS_TYPE#\"タイプに変更することはできません</a>を入力します。";
+$MESS["SALE_STATUS_TYPE_SHIPMENT_EXISTS"] = "<a href=\"/bitrix/admin/sale_order_shipment.php?&set_filter=Y&&filter_status[]=#CURRENT_STATUS_ID#\" target=\"_blank\">出荷があるため、\"#STATUS_ID#\"のステータスを\"#STATUS_TYPE#\"タイプに変更することはできません</a>を入力します。";
+$MESS["SALE_STATUS_WRONG_TYPE"] = "ステータス \"#STATUS_ID#\"を \"#STATUS_TYPE#\"タイプに設定することはできません。";
+$MESS["SSEN_2FLIST"] = "ステータスリスト";
+$MESS["SSEN_ACCESS_PERMS"] = "アクセス許可";
+$MESS["SSEN_COLOR"] = "状態の色";
+$MESS["SSEN_DELETE_STATUS"] = "ステータスを削除する";
+$MESS["SSEN_DELETE_STATUS_CONFIRM"] = "このステータスを削除してもよろしいですか? このステータスの注文がある場合、ステータスは削除されません";
+$MESS["SSEN_GROUPS_LINK"] = "ユーザーグループ";
+$MESS["SSEN_INVALID_TASK_ID_FOR"] = "の不正アクセスアクセス権";
+$MESS["SSEN_NEW_STATUS"] = "新しいステータスを追加";
+$MESS["SSEN_NOTIFY_ASK"] = "注文がこのステータスに移行すると、電子メールでユーザーに通知する";
+$MESS["SSEN_NOTIFY_LINK"] = "ステータスのメールテンプレート";
+$MESS["SSEN_NOTIFY_W_CONTENT"] = "状態が保存されると、テンプレートが使用可能になります";
+$MESS["SSEN_NOTIFY_W_TITLE"] = "ステータスが保存されませんでした";
+$MESS["SSEN_PERM_GROUPS_ABSENT"] = "アクセス権限[U]の注文処理を持つユーザーグループはありません";
+$MESS["SSEN_TAB_STATUS"] = "注文ステータス";
+$MESS["SSEN_TAB_STATUS_DESCR"] = "注文ステータス";
+$MESS["SSEN_TASKS_LINK"] = "アクセス許可";
+$MESS["SSEN_TYPE_D"] = "配達";
+$MESS["SSEN_TYPE_O"] = "注文品";

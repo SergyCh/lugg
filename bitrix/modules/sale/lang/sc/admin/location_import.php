@@ -1,0 +1,2 @@
+<?php
+$MESS["SALE_LOCATION_IMPORT_TITLE"] = "导入位置";

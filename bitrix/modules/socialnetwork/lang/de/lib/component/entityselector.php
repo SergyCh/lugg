@@ -1,0 +1,6 @@
+<?
+$MESS["SONET_ENTITY_SELECTOR_ERR_INTRANET_MODULE_NOT_INSTALLED"] = "Das Modul Intranet ist nicht installiert";
+$MESS["SONET_ENTITY_SELECTOR_ERR_SONET_MODULE_NOT_INSTALLED"] = "Das Modul Soziales Netzwerk ist nicht installiert";
+$MESS["SONET_ENTITY_SELECTOR_FILTER_FIELD_AUTHOR_TITLE"] = "Erstellt von";
+$MESS["SONET_ENTITY_SELECTOR_FILTER_FIELD_GROUP_TITLE"] = "Gruppe oder Projekt";
+?>

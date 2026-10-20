@@ -1,0 +1,11 @@
+<?
+$MESS["BIZVAL_DOMAIN_COMMON"] = "デフォルト";
+$MESS["BIZVAL_DOMAIN_COMMON_DSC"] = "すべての支払者タイプのデフォルト";
+$MESS["BIZVAL_DOMAIN_ENTITY"] = "法人";
+$MESS["BIZVAL_DOMAIN_INDIVIDUAL"] = "個人";
+$MESS["BIZVAL_ERROR_NO_PROVIDER_VALUE"] = "値が指定されていない";
+$MESS["BIZVAL_PAGE_ALL"] = "(すべて)";
+$MESS["BIZVAL_PAGE_DELETE_MAPPING"] = "デフォルト";
+$MESS["BIZVAL_PAGE_HIDE_ROWS"] = "完了していない";
+$MESS["BIZVAL_PAGE_SHOW_ROWS"] = "すべて表示";
+?>

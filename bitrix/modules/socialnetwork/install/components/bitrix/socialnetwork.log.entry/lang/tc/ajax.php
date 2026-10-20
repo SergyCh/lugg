@@ -1,0 +1,3 @@
+<?php
+$MESS["SONET_C73_CREATED_BY_ANONYMOUS"] = "未經授權的訪客";
+$MESS["SONET_LOG_COMMENT_DELETED"] = "已刪除意見";

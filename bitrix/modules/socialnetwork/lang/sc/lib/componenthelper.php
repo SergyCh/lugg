@@ -1,0 +1,18 @@
+<?php
+$MESS["BLG_NAME"] = "发起人";
+$MESS["BLG_SHARE"] = "共享对象：";
+$MESS["BLG_SHARE_1"] = "共享对象：";
+$MESS["BLG_SHARE_ALL"] = "全体员工";
+$MESS["BLG_SHARE_ALL_BUS"] = "所有用户";
+$MESS["BLG_SHARE_HIDDEN_1"] = "隐藏的收件人";
+$MESS["BLOG_BPE_DESTINATION_EMPTY"] = "请指定至少一人。";
+$MESS["BLOG_BPE_EXTRANET_ERROR"] = "对话对象不能为所有人，请指定至少一个收件人。";
+$MESS["SBPE_EXISTING_POST_PREMODERATION"] = "无法发布，因为已选定一个预先审查的用户组作为收件人。";
+$MESS["SBPE_MULTIPLE_PREMODERATION"] = "无法发布帖子，因为选定组中有一些是预审查的。";
+$MESS["SBPE_MULTIPLE_PREMODERATION2"] = "无法发布项目，因为这些工作组中启用了预审核：#GROUPS_LIST#";
+$MESS["SONET_HELPER_CREATED_BY_ANONYMOUS"] = "未经授权的访问";
+$MESS["SONET_HELPER_NO_PERMISSIONS"] = "访问一个或多个消息收件人被拒绝";
+$MESS["SONET_HELPER_PAGE_TITLE_WORKGROUP_TEMPLATE"] = "#WORKGROUP#：#TITLE#";
+$MESS["SONET_HELPER_STEPPER_LIVEFEED"] = "事项动态重新索引";
+$MESS["SONET_HELPER_STEPPER_LIVEFEED2"] = "重新索引动态源的帖子";
+$MESS["SONET_HELPER_VIDEO_CONVERSION_COMPLETED"] = "附加到您的消息 \"#POST_TITLE#\" 的视频文件已转换，可供收件人使用。";

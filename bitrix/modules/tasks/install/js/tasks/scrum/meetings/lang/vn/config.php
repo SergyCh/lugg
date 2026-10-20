@@ -1,0 +1,27 @@
+<?php
+$MESS["TSM_CHATS_CREATE_BUTTON"] = "Tạo";
+$MESS["TSM_CHATS_EMPTY_TEXT"] = "tạo các cuộc họp nhóm; trò chuyện cuộc họp sẽ tự động được tạo";
+$MESS["TSM_CHATS_EMPTY_TITLE"] = "Không có cuộc trò chuyện nào cho dự án này";
+$MESS["TSM_CHATS_HEADER_TITLE"] = "Trò chuyện";
+$MESS["TSM_MEETINGS_CREATE_BUTTON"] = "Tạo";
+$MESS["TSM_MEETINGS_CREATE_ONE_CLICK"] = "Tạo ngay";
+$MESS["TSM_MEETINGS_EMPTY_TEXT"] = "tạo các cuộc họp nhóm thường xuyên";
+$MESS["TSM_MEETINGS_EMPTY_TITLE"] = "Không có cuộc họp nào cho dự án này";
+$MESS["TSM_MEETINGS_ERROR_POPUP_TITLE"] = "Có lỗi.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATES_INFO"] = "Tạo các cuộc họp thường xuyên cho nhóm của bạn chỉ với một nhấp chuột. Trò chuyện cuộc họp sẽ được tạo cho mỗi cuộc họp để những người tham gia có thể giao tiếp.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_BLANK"] = "KHUÔN MẪU HỌP SCRUM";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_DAILY"] = "<b>Scrum hằng ngày</b> là một sự kiện 15 phút cho các thành viên của nhóm Scrum để kiểm tra tiến độ cho Mục tiêu Sprint và thích ứng Tồn đọng Sprint nếu cần, điều chỉnh kế hoạch công việc sắp tới.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_PLANNING"] = "Cuộc họp <b>Lập kế hoạch Sprint</b> là một sự kiện trong khung Scrum, ở đó nhóm xác định các mục tồn đọng sản phẩm mà họ sẽ thực hiện trong sprint đó. Lập kế hoạch Sprint có thể kéo dài vài giờ.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_RETROSPECTIVE"] = "<b>Suy ngẫm Sprint</b> là một cuộc họp lặp lại được tổ chức vào cuối một sprint để thảo luận về những điều thuận lợi trong chu kỳ sprint trước đó và những gì có thể được cải thiện trong sprint tiếp theo.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_REVIEW"] = "<b>Xem lại Sprint</b> là một sự kiện ở đó nhóm scrum trình bày kết quả công việc của họ và thảo luận về tiến độ cho Mục tiêu Sản phẩm.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_DAILY"] = "SCRUM hàng ngày";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_PLANNING"] = "Lập kế hoạch sprint";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_RETROSPECTIVE"] = "Nhìn lại sprint";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_REVIEW"] = "Xem lại sprint";
+$MESS["TSM_MEETINGS_HEADER_TITLE"] = "Cuộc họp nhóm";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON"] = "Cuộc họp được lập kế hoạch";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON_HIDE"] = "Ẩn";
+$MESS["TSM_PLANNING_EVENTS_TITLE"] = "Cuộc họp được lập kế hoạch";
+$MESS["TSM_REPETITION_TITLE"] = "sự kiện lặp lại";
+$MESS["TSM_TODAY_EVENT_TITLE"] = "Cho hôm nay";
+$MESS["TSM_VIDEO_CALL_BUTTON"] = "Cuộc gọi video HD";

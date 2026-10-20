@@ -1,0 +1,46 @@
+<?
+$MESS["VOX_IVR_EDIT_CANCEL"] = "रद्द करें";
+$MESS["VOX_IVR_EDIT_CHANGE"] = "परिवर्तन";
+$MESS["VOX_IVR_EDIT_ENCLOSED_MENU"] = "बटन #DIGIT# के लिए नेस्टेड मेन्यू";
+$MESS["VOX_IVR_EDIT_FOLD"] = "सिकोड़ें";
+$MESS["VOX_IVR_EDIT_MENU_ACTIONS"] = "एक्शन बटन";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_DIRECTCODE"] = "कर्मचारी का एक्सटेंशन नंबर एंटर करें";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_EXIT"] = "IVR से बाहर निकलें";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_ITEM"] = "नेस्टेड मेन्यू";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_MESSAGE"] = "वॉइसमेल संदेश चलाएँ";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_NEW_ITEM"] = "नया मेन्यू";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_PHONE"] = "बाहरी नंबर पर अग्रेषित करें";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_QUEUE"] = "कतार समूह में फॉर्वर्ड करें";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_REPEAT"] = "वर्तमान मेन्यू की रिकॉर्डिंग दुहराएँ";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_RETURN"] = "पिछले स्तर पर वापस जाएँ";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_USER"] = "कर्मचारी को फॉर्वर्ड करें";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_VOICEMAIL"] = "वॉइसमेल संदेश छोड़ें";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SETTINGS"] = "भाषा, आवाज और उच्चारण बदलें";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SPEED"] = "गति";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOICE"] = "भाषा और आवाज";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOLUME"] = "वॉल्यूम";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_FILE"] = "यह रिकॉर्डिंग कॉलरों द्वारा आपको कॉल किए जाने के दौरान उन्हें सुनाई देगी।";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_TEXT"] = "यह संदेश उनके द्वारा आपको कॉल किए जाने पर उन्हें सुनाई देगा।";
+$MESS["VOX_IVR_EDIT_MENU_LISTEN_TO_RESULT"] = "परिणाम प्ले करें";
+$MESS["VOX_IVR_EDIT_MENU_LOAD_FILE"] = "ऑडियो फ़ाइल अपलोड करें";
+$MESS["VOX_IVR_EDIT_MENU_SETUP"] = "मेन्यू कॉन्फ़िगर करें";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE"] = "IVR मेन्यू स्रोत";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_FILE"] = "ऑडियो फ़ाइल";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_MESSAGE"] = "टेक्स्ट";
+$MESS["VOX_IVR_EDIT_MENU_TEXT_TO_PRONOUNCE"] = "बोलने के लिए पाठ";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT"] = "बटन प्रेस समय-सीमा (सेकंड)";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT_ACTION"] = "कार्य करें यदि कोई बटन न दबाया गया हो";
+$MESS["VOX_IVR_EDIT_MENU_TITLE"] = "नाम";
+$MESS["VOX_IVR_EDIT_RETURN"] = "वापस सूची की ओर";
+$MESS["VOX_IVR_EDIT_SAVE"] = "सेव करें";
+$MESS["VOX_IVR_EDIT_SELECT"] = "चुनें";
+$MESS["VOX_IVR_EDIT_UNFOLD"] = "फैलाएँ";
+$MESS["VOX_IVR_EDIT_VOICEMAIL_RECEIVER"] = "संदेश प्राप्तकर्ता";
+$MESS["VOX_IVR_EXIT_HINT"] = "वॉइस मेन्यू से बाहर निकलें। सामान्य नंबर प्राथमिकताओं का उपयोग करके आगे कॉल प्रोसेसिंग की जाती है।";
+$MESS["VOX_IVR_GROUP_SETTINGS"] = "कतार समूह सेटिंग";
+$MESS["VOX_IVR_HIDE_GROUP_CREATE"] = "नया कतार समूह बनाएँ";
+$MESS["VOX_IVR_HIDE_GROUP_SETTINGS"] = "कतार समूह सेटिंग छुपाएँ";
+$MESS["VOX_IVR_LIMIT_REACHED_TEXT"] = "<p>आप अपने मौजूदा प्लान में केवल दो स्तर के वॉयस मेन्यू का ही उपयोग कर सकते हैं।</p> 
+<p>असीमित नेस्टिंग स्तरों वाले मेन्यू का उपयोग करने के लिए, कृपया चयनित कमर्शियल प्लान्स में अपग्रेड करें।</p>";
+$MESS["VOX_IVR_LIMIT_REACHED_TITLE"] = "विस्तारित वॉइस मेन्यू";
+?>

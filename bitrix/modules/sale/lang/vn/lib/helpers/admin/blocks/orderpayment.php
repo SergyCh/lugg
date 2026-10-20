@@ -1,0 +1,3 @@
+<?php
+$MESS["SALE_ORDER_PAYMENT_TOGGLE_DOWN"] = "Mở rộng";
+$MESS["SALE_ORDER_PAYMENT_TOGGLE_UP"] = "Thu hẹp";

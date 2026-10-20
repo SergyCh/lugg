@@ -1,0 +1,2 @@
+<?php
+$MESS["VOX_GROUP_PROVIDER_TELEPHONY_GROUPS"] = "電話語音群組";

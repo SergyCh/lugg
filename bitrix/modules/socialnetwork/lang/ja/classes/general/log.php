@@ -1,0 +1,29 @@
+<?
+$MESS["SONET_GL_EMPTY_DATE_CREATE"] = "作成日が間違っています";
+$MESS["SONET_GL_EMPTY_ENTITY_ID"] = "エンティティIDは指定されていません";
+$MESS["SONET_GL_EMPTY_ENTITY_TYPE"] = "エンティティタイプは指定されていません";
+$MESS["SONET_GL_EMPTY_EVENT_ID"] = "イベントが指定されていません";
+$MESS["SONET_GL_EMPTY_TITLE"] = "タイトルは指定されていません";
+$MESS["SONET_GL_ERROR_CALC_ENTITY_TYPE"] = "エンティティタイプの定義中にエラーが発生しました";
+$MESS["SONET_GL_ERROR_NO_ENTITY_ID"] = "エンティティIDが間違っています";
+$MESS["SONET_GL_ERROR_NO_ENTITY_TYPE"] = "エンティティタイプが正しくありません";
+$MESS["SONET_GL_ERROR_NO_FEATURE_ID"] = "指定されたイベントが正しくありません";
+$MESS["SONET_GL_ERROR_NO_USER_ID"] = "ユーザーIDが間違っています";
+$MESS["SONET_GL_SEND_EVENT_LINK"] = "移動先:";
+$MESS["SONET_GL_TITLE_EXCLUDE_GROUP1"] = "ユーザー#TITLE#はグループから削除されました。";
+$MESS["SONET_GL_TITLE_EXCLUDE_USER1"] = "ユーザーは#TITLE#グループから削除されました。";
+$MESS["SONET_GL_TITLE_FRIEND1"] = "#TITLE#が友だちリストに追加されました。";
+$MESS["SONET_GL_TITLE_GROUP1"] = "ユーザーが#TITLE#グループに参加しました。";
+$MESS["SONET_GL_TITLE_JOIN1"] = "新しいメンバー#TITLE#がグループに参加しました。";
+$MESS["SONET_GL_TITLE_JOIN2"] = "新しいメンバー#TITLE#がグループに参加しました。";
+$MESS["SONET_GL_TITLE_MODERATE1"] = "グループの司会者#TITLE#が任命されました。";
+$MESS["SONET_GL_TITLE_MODERATE2"] = "グループの司会者#TITLE#が任命されました。";
+$MESS["SONET_GL_TITLE_OWNER1"] = "#TITLE#はもはやこのグループの司会者ではありません。";
+$MESS["SONET_GL_TITLE_UNFRIEND1"] = "#TITLE#は未公開です。";
+$MESS["SONET_GL_TITLE_UNGROUP1"] = "ユーザーは#TITLE#を退会しました。";
+$MESS["SONET_GL_TITLE_UNJOIN1"] = " #TITLE#が退会しました。";
+$MESS["SONET_GL_TITLE_UNJOIN2"] = " #TITLE#が退会しました。";
+$MESS["SONET_GL_TITLE_UNMODERATE1"] = "#TITLE#はもはやこのグループの司会者ではありません。";
+$MESS["SONET_GL_TITLE_UNMODERATE2"] = "新しいオーナーがグループ#TITLE#に割り当てられました。";
+$MESS["SONET_GL_WRONG_PARAMETER_ID"] = "IDが間違っています";
+?>

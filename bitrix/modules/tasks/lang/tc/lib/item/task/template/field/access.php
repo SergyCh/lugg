@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_ITEM_TASK_TEMPLATE_FIELD_SE_ACCESS_ILLEGAL_OWNER"] = "至少一名使用者必須擁有完整存取權限";
+?>

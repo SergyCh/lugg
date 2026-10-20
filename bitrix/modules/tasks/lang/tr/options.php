@@ -1,0 +1,30 @@
+<?
+$MESS["LEARNING_SITE_PATH_SITE"] = "&quot;#SITE#&quot; Web Sitesi için Yol Şablonu";
+$MESS["MAIN_OPT_APPLY"] = "Uygula";
+$MESS["MAIN_OPT_APPLY_TITLE"] = "Değişiklikleri kaydet ve burada kal";
+$MESS["MAIN_OPT_CANCEL"] = "İptal";
+$MESS["MAIN_OPT_CANCEL_TITLE"] = "Değişiklikleri kaydetme ve geri dön";
+$MESS["MAIN_OPT_SAVE_TITLE"] = "Değişiklikleri Kaydet ve Geri Dön";
+$MESS["TASKS_COMMENTS_ALLOW_EDIT_REMOVE"] = "Kullanıcı yorumları düzenleyebilir ve silebilir";
+$MESS["TASKS_COMMENTS_FORUM"] = "Görev Yorumları Forumu";
+$MESS["TASKS_HTML_SANITIZE_LEVEL"] = "Görev açıklamasında HTML sanitasyon";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_HIGH"] = "Yüksek";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_LOW"] = "Düşük";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_MIDDLE"] = "Ortalama";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_NONE"] = "Temizleme kullanma";
+$MESS["TASKS_LIST_ALLOW_SORT_FILTER_UF"] = "Görev listesindeki özel alanlara göre sıralama ve filtrelemeyi etkinleştir";
+$MESS["TASKS_OPTION_PATHS"] = "Bağlantılar";
+$MESS["TASKS_PATHS_TASK_GROUP"] = "Grup Görevleri Sayfa URL Şablonu";
+$MESS["TASKS_PATHS_TASK_GROUP_ACTION"] = "Çalışma grubu görev eylemi bağlantı şablonu";
+$MESS["TASKS_PATHS_TASK_GROUP_EDIT"] = "Grup Görev Özellikleri Şablonu";
+$MESS["TASKS_PATHS_TASK_GROUP_ENTRY"] = "Çalışma grubu görev görüntüleme bağlantı şablonu";
+$MESS["TASKS_PATHS_TASK_USER"] = "Kullanıcı Görevleri Sayfa Url Şablonu";
+$MESS["TASKS_PATHS_TASK_USER_ACTION"] = "Kullanıcı görev sayfası bağlantı şablonu";
+$MESS["TASKS_PATHS_TASK_USER_EDIT"] = "Kullanıcı Görev Özellikleri Şablonu";
+$MESS["TASKS_PATHS_TASK_USER_ENTRY"] = "Görev görünümü bağlantı şablonu";
+$MESS["TASKS_PATHS_USER"] = "Kullanıcı Profili Sayfası Url Şablonu";
+$MESS["TASKS_RESTORE_DEFAULTS"] = "Varsayılan";
+$MESS["TASKS_SETTINGS"] = "Görevler Modülü Ayarları";
+$MESS["TASKS_SETTINGS_TITLE"] = "Görevler Modülü Evrensel Ayarları";
+$MESS["TASKS_SUBTAB_TITLE_SITE"] = "Websitesi İçin Ayarlar";
+?>

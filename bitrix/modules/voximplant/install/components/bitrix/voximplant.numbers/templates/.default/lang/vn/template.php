@@ -1,0 +1,35 @@
+<?
+$MESS["VI_CONFIG_NOTICE_2"] = "Chọn số gọi đi mặc định ở đây: #LINK#";
+$MESS["VI_CONFIG_PAGE_CONFIGS"] = "Cài đặt Telephony";
+$MESS["VI_NUMBERS_APPLY"] = "Áp dụng";
+$MESS["VI_NUMBERS_CANCEL"] = "Hủy bỏ";
+$MESS["VI_NUMBERS_CONFIG"] = "Cấu hình";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE"] = "Số mặc định cho các cuộc gọi đi";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE_TITLE"] = "Người mà bạn gọi sẽ thấy số này khi bạn thực hiện cuộc gọi từ Bitrix24";
+$MESS["VI_NUMBERS_COUNT_TOTAL"] = "Tổng số bản ghi âm";
+$MESS["VI_NUMBERS_CREATE_TITLE"] = "Thay đổi cài đặt";
+$MESS["VI_NUMBERS_DEFAULT"] = "Số mặc định";
+$MESS["VI_NUMBERS_EDIT"] = "Chỉnh sửa";
+$MESS["VI_NUMBERS_ERROR"] = "Lỗi";
+$MESS["VI_NUMBERS_ERR_AJAX"] = "Lỗi. Vui lòng thử lại.";
+$MESS["VI_NUMBERS_ERR_CODE"] = "Số nội bộ đã được sử dụng, xin vui lòng nhập số khác.";
+$MESS["VI_NUMBERS_GRID_ACTION"] = "Hành động";
+$MESS["VI_NUMBERS_GRID_CODE"] = "Số nội bộ";
+$MESS["VI_NUMBERS_GRID_NAME"] = "Người dùng";
+$MESS["VI_NUMBERS_GRID_PHONE"] = "Số cho các cuộc gọi đi";
+$MESS["VI_NUMBERS_GRID_PHONE_DEVICE"] = "Điện thoại SIP";
+$MESS["VI_NUMBERS_PHONE_CONNECT"] = "Kết nối điện thoại SIP";
+$MESS["VI_NUMBERS_PHONE_CONNECT_INFO"] = "Sử dụng dữ liệu này để cấu hình điện thoại";
+$MESS["VI_NUMBERS_PHONE_CONNECT_LOGIN"] = "Đăng nhập";
+$MESS["VI_NUMBERS_PHONE_CONNECT_OFF"] = "Tắt";
+$MESS["VI_NUMBERS_PHONE_CONNECT_ON"] = "Bật";
+$MESS["VI_NUMBERS_PHONE_CONNECT_PASSWORD"] = "Mật khẩu";
+$MESS["VI_NUMBERS_PHONE_CONNECT_SERVER"] = "Máy chủ";
+$MESS["VI_NUMBERS_PHONE_DEVICE_DISABLE"] = "Không kết nối";
+$MESS["VI_NUMBERS_PHONE_DEVICE_ENABLE"] = "Đã kết nối";
+$MESS["VI_NUMBERS_SAVE"] = "Lưu";
+$MESS["VI_NUMBERS_SEARCH"] = "Tìm kiếm nhân viên";
+$MESS["VI_NUMBERS_SEARCH_BTN"] = "Tìm";
+$MESS["VI_NUMBERS_SEARCH_CANCEL"] = "Hủy bỏ";
+$MESS["VI_NUMBERS_TITLE"] = "Cấu hình số điện thoại";
+?>

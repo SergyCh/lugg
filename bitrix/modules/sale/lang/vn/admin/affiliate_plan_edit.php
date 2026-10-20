@@ -1,0 +1,34 @@
+<?
+$MESS["SAPE1_ACTIVE"] = "Hoạt động:";
+$MESS["SAPE1_ADD"] = "Kế hoạch mới";
+$MESS["SAPE1_ADD1"] = "Thêm";
+$MESS["SAPE1_DELETE"] = "Xóa kế hoạch";
+$MESS["SAPE1_DELETE1"] = "Xoá";
+$MESS["SAPE1_DELETE1_CONF"] = "Bạn có chắc chắn là muốn xoá bản ghi chép này không?";
+$MESS["SAPE1_DELETE_CONF"] = "Bạn có chắc chắn muốn xóa kế hoạch này?";
+$MESS["SAPE1_DESCR"] = "Mô tả kế hoạch:";
+$MESS["SAPE1_ERROR_SAVE"] = "Lỗi lưu kế hoạch";
+$MESS["SAPE1_ERROR_SAVE_SECTION"] = "Lỗi lưu các nhóm sản phẩm kế hoạch";
+$MESS["SAPE1_LIMIT"] = "Kế hoạch này là hoạt động bán hàng trên (chiếc).";
+$MESS["SAPE1_LIMIT_HINT"] = "Kế hoạch này là hoạt động bán hàng với số tiền trên<br><small>bằng đồng tiền cơ sở site</small>";
+$MESS["SAPE1_LIST"] = "Các kế hoạch";
+$MESS["SAPE1_MODULE"] = "Mô-đun";
+$MESS["SAPE1_NAME"] = "Tên của chương trình:";
+$MESS["SAPE1_NO"] = "(Không)";
+$MESS["SAPE1_NO_MODULE"] = "Các mô-đun nhóm sản phẩm không được xác định";
+$MESS["SAPE1_NO_NAME"] = "Tên chương trình không được xác định";
+$MESS["SAPE1_NO_RATE_CURRENCY"] = "Đồng tiền tỷ lệ kế hoạch không được xác định";
+$MESS["SAPE1_NO_SECTION"] = "Không có nhóm sản phẩm được quy định";
+$MESS["SAPE1_NO_SITE"] = "Site kế hoạch không được xác định";
+$MESS["SAPE1_PLAN"] = "Kế hoạch";
+$MESS["SAPE1_PLAN_PARAM"] = "Các tham số kế hoạch";
+$MESS["SAPE1_RATE"] = "Biểu thuế:";
+$MESS["SAPE1_RATE1"] = "Thuế quan";
+$MESS["SAPE1_SECTION"] = "Nhóm";
+$MESS["SAPE1_SECTIONS"] = "Nhóm sản phẩm";
+$MESS["SAPE1_SECTIONS_ALT"] = "Đặc biệt nhóm sản phẩm tỷ lệ";
+$MESS["SAPE1_SITE"] = "Site:";
+$MESS["SAPE1_TIMESTAMP_X"] = "Ngày thay đổi cuối cùng:";
+$MESS["SAPE1_TITLE_ADD"] = "Kế hoạch mới";
+$MESS["SAPE1_TITLE_UPDATE"] = "Chỉnh sửa kế hoạch #ID#";
+?>

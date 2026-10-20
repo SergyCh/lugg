@@ -1,0 +1,34 @@
+<?
+$MESS["SAPE1_ACTIVE"] = "アクティブ:";
+$MESS["SAPE1_ADD"] = "新しい計画";
+$MESS["SAPE1_ADD1"] = "追加";
+$MESS["SAPE1_DELETE"] = "計画を削除する";
+$MESS["SAPE1_DELETE1"] = "削除";
+$MESS["SAPE1_DELETE1_CONF"] = "このレコードを削除してもよろしいですか?";
+$MESS["SAPE1_DELETE_CONF"] = "このプランを削除してもよろしいですか?";
+$MESS["SAPE1_DESCR"] = "計画の説明:";
+$MESS["SAPE1_ERROR_SAVE"] = "計画の保存中にエラーが発生しました";
+$MESS["SAPE1_ERROR_SAVE_SECTION"] = "計画商品グループの保存中にエラーが発生しました";
+$MESS["SAPE1_LIMIT"] = "未指定";
+$MESS["SAPE1_LIMIT_HINT"] = "未指定";
+$MESS["SAPE1_LIST"] = "予定";
+$MESS["SAPE1_MODULE"] = "モジュール";
+$MESS["SAPE1_NAME"] = "プラン名:";
+$MESS["SAPE1_NO"] = "(いいえ)";
+$MESS["SAPE1_NO_MODULE"] = "商品グループモジュールが指定されていません";
+$MESS["SAPE1_NO_NAME"] = "計画名が指定されていません";
+$MESS["SAPE1_NO_RATE_CURRENCY"] = "計画レート通貨が指定されていない";
+$MESS["SAPE1_NO_SECTION"] = "商品グループが指定されていません";
+$MESS["SAPE1_NO_SITE"] = "計画サイトは指定されていません";
+$MESS["SAPE1_PLAN"] = "計画";
+$MESS["SAPE1_PLAN_PARAM"] = "パラメータの計画";
+$MESS["SAPE1_RATE"] = "関税:";
+$MESS["SAPE1_RATE1"] = "関税";
+$MESS["SAPE1_SECTION"] = "グループ";
+$MESS["SAPE1_SECTIONS"] = "製品グループ";
+$MESS["SAPE1_SECTIONS_ALT"] = "特別料金商品グループ";
+$MESS["SAPE1_SITE"] = "サイト:";
+$MESS["SAPE1_TIMESTAMP_X"] = "最終更新日:";
+$MESS["SAPE1_TITLE_ADD"] = "新しい計画";
+$MESS["SAPE1_TITLE_UPDATE"] = "プラン#ID#を編集";
+?>

@@ -1,0 +1,29 @@
+<?
+$MESS["SEC_SCANNER_ADDITIONAL_INFO_BUTTON_ON"] = "Ẩn";
+$MESS["SEC_SCANNER_ADDITIONAL_INFO_TITLE"] = "Chi tiết";
+$MESS["SEC_SCANNER_CRITICAL_ERROR"] = "Quan trọng!";
+$MESS["SEC_SCANNER_CRITICAL_ERRORS_TITLE"] = "Các lỗi máy quét:";
+$MESS["SEC_SCANNER_CRITICAL_FIRST_START"] = "Bạn chưa quét hệ thống của bạn trong hơn một tháng.<br>Chúng tôi khuyên bạn quét hệ thống ngay bây giờ.";
+$MESS["SEC_SCANNER_CRITICAL_HIGHT"] = "Cao";
+$MESS["SEC_SCANNER_CRITICAL_LOW"] = "Thấp";
+$MESS["SEC_SCANNER_CRITICAL_MIDDLE"] = "Trung bình";
+$MESS["SEC_SCANNER_CRITICAL_PROBLEMS_COUNT"] = ", nghiêm trọng:";
+$MESS["SEC_SCANNER_CURRENT_TEST"] = "Quét hiện tại:";
+$MESS["SEC_SCANNER_FAST_LOCAL_TESTS"] = "Chạy quét nội bộ nhanh";
+$MESS["SEC_SCANNER_INIT"] = "Đang khởi tạo...";
+$MESS["SEC_SCANNER_MAIN_TAB"] = "Quét";
+$MESS["SEC_SCANNER_NO_PROBLEMS"] = "Không có các mối đe dọa được phát hiện.";
+$MESS["SEC_SCANNER_PROBLEMS_COUNT"] = "Các mối đe dọa được tìm thấy:";
+$MESS["SEC_SCANNER_REMOTE_TESTS"] = "Chạy quét ngoại vi";
+$MESS["SEC_SCANNER_SETTINGS_TAB"] = "Các cài đặt";
+$MESS["SEC_SCANNER_SETTINGS_TITLE"] = "Các thiết lập máy quét";
+$MESS["SEC_SCANNER_SLOW_LOCAL_TESTS"] = "Chạy quét nội bộ phức tạp";
+$MESS["SEC_SCANNER_START_BUTTON"] = "Bắt đầu";
+$MESS["SEC_SCANNER_STOP_BUTTON"] = "Dừng";
+$MESS["SEC_SCANNER_TESTING_FAILURE"] = "Máy quét Bảo mật gặp lỗi không thể khắc phục và không thể tiếp tục. Vui lòng liên hệ hỗ trợ kỹ thuật.";
+$MESS["SEC_SCANNER_TESTING_FAILURE_CODE"] = "(mã lỗi: #CODE#)";
+$MESS["SEC_SCANNER_TEST_DATE"] = "Đã quét lần cuối lúc: #DATE#";
+$MESS["SEC_SCANNER_TIP_BUTTON_ON"] = "Ẩn";
+$MESS["SEC_SCANNER_TIP_TITLE"] = "Khuyến nghị";
+$MESS["SEC_SCANNER_TITLE"] = "Máy quét bảo mật";
+?>

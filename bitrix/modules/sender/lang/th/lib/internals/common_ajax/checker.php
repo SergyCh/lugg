@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_COMMON_AJAX_CHECKER_ERROR_NO_READ_ACCESS"] = "คุณไม่มีสิทธิ์ในการดู";
+$MESS["SENDER_COMMON_AJAX_CHECKER_ERROR_NO_WRITE_ACCESS"] = "คุณไม่มีสิทธิ์ในการแก้ไข";
+?>

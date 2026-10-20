@@ -1,0 +1,36 @@
+<?
+$MESS["SEARCH_OPTIONS_AGENT_DURATION"] = "Thời gian tối đa agent chạy (giây):";
+$MESS["SEARCH_OPTIONS_AGENT_STEMMING"] = "Đặt lại phát sinh đến agent:";
+$MESS["SEARCH_OPTIONS_FULL_TEXT_ENGINE"] = "Sử dụng công cụ tìm kiếm văn bản đầy đủ:";
+$MESS["SEARCH_OPTIONS_FULL_TEXT_ENGINE_BITRIX"] = "Bitrix";
+$MESS["SEARCH_OPTIONS_FULL_TEXT_ENGINE_SPHINX"] = "Sphinx";
+$MESS["SEARCH_OPTIONS_LETTERS"] = "Hãy xem như các ký tự này là chữ cái (ký tự không phân định):";
+$MESS["SEARCH_OPTIONS_MASK_EXC"] = "Loại trừ các tập tin và thư mục:";
+$MESS["SEARCH_OPTIONS_MASK_INC"] = "Bao gồm các loại tập tin:";
+$MESS["SEARCH_OPTIONS_MAX_RESULT_SIZE"] = "Số lượng tối đa của tài liệu trong kết quả tìm kiếm:";
+$MESS["SEARCH_OPTIONS_PAGE_PROPERTY"] = "Mã thuộc tính trang có chứa thẻ tìm kiếm:";
+$MESS["SEARCH_OPTIONS_REINDEX"] = "Tái chỉ mục trang web bây giờ";
+$MESS["SEARCH_OPTIONS_REINDEX_MAX_SIZE"] = "Tối đa kích thước tập tin lập chỉ mục (KBytes):";
+$MESS["SEARCH_OPTIONS_REINDEX_TITLE"] = "Nhấn vào đây để tái chỉ mục trang web bằng tay";
+$MESS["SEARCH_OPTIONS_REINSTALL_MODULE"] = "Bật tùy chọn này yêu cầu bạn phải cài đặt lại các mô-đun hoàn toàn (xóa các bảng cơ sở dữ liệu) và sau đó thực hiện đầy đủ tái lập chỉ mục.";
+$MESS["SEARCH_OPTIONS_SITEMAP"] = "Tạo Google Sitemap";
+$MESS["SEARCH_OPTIONS_SITEMAP_TITLE"] = "Nhấn vào đây để đi đến mẫu sáng tạo Google Sitemap";
+$MESS["SEARCH_OPTIONS_SPHINX_CONNECTION"] = "Kết nối chuỗi để kiểm soát chỉ mục (giao thức MySql):";
+$MESS["SEARCH_OPTIONS_SPHINX_ERROR"] = "Lỗi kết nối với máy chủ Sphinx:";
+$MESS["SEARCH_OPTIONS_SPHINX_INDEX_NAME"] = "ID Chỉ mục:";
+$MESS["SEARCH_OPTIONS_STAT_PHRASE"] = "Thu thập số liệu thống kê tìm kiếm";
+$MESS["SEARCH_OPTIONS_STAT_PHRASE_SAVE_DAYS"] = "Số ngày để giữ số liệu thống kê tìm kiếm:";
+$MESS["SEARCH_OPTIONS_SUGGEST_SAVE_DAYS"] = "Số ngày để giữ cho truy vấn tìm kiếm cho các đề xuất ngay lập tức:";
+$MESS["SEARCH_OPTIONS_TAB_INDEX"] = "Lập chỉ mục";
+$MESS["SEARCH_OPTIONS_TAB_SEARCH"] = "Tìm kiếm";
+$MESS["SEARCH_OPTIONS_TAB_STATISTIC"] = "Thống kê";
+$MESS["SEARCH_OPTIONS_TAB_STEMMING"] = "Hình thái học";
+$MESS["SEARCH_OPTIONS_TAB_TITLE_INDEX_2"] = "Thông số Lập chỉ mục Nội dung Tĩnh";
+$MESS["SEARCH_OPTIONS_TAB_TITLE_SEARCH"] = "Các thông số Tìm kiếm";
+$MESS["SEARCH_OPTIONS_TAB_TITLE_STATISTIC"] = "Thông số Thống kê";
+$MESS["SEARCH_OPTIONS_TAB_TITLE_STEMMING"] = "Các thông số Hình thái học";
+$MESS["SEARCH_OPTIONS_USE_SOCIAL_RATING"] = "Xếp hạng ưu tiên khi xếp hạng kết quả tìm kiếm";
+$MESS["SEARCH_OPTIONS_USE_STEMMING"] = "Kích hoạt tính năng hình thái học";
+$MESS["SEARCH_OPTIONS_USE_TF_CACHE"] = "Sử dụng tìm kiếm nhanh (bảng xếp hạng đơn giản)";
+$MESS["SEARCH_OPTIONS_USE_WORD_DISTANCE"] = "Khoảng cách từ ngữ ưu tiên khi xếp hạng kết quả tìm kiếm";
+?>

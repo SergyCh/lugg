@@ -1,0 +1,5 @@
+<?php
+$MESS["TASKS_MOBILE_EFFICIENCY_COMPLETED"] = "タスクが完了しました";
+$MESS["TASKS_MOBILE_EFFICIENCY_IN_PROGRESS"] = "合計タスク数";
+$MESS["TASKS_MOBILE_EFFICIENCY_LIMIT_EXCEEDED"] = "Bitrix24 のタスク数が 100 件に達しました！今後、\"生産性\" ページは上位プランでのみアクセスできます。";
+$MESS["TASKS_MOBILE_EFFICIENCY_VIOLATIONS"] = "タスクへのコメント";

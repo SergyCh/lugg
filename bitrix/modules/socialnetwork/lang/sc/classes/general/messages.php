@@ -1,0 +1,16 @@
+<?
+$MESS["SONET_GB_EMPTY_DATE_CREATE"] = "创建日期不正确。";
+$MESS["SONET_MM_EMPTY_DATE_VIEW"] = "查看日期不正确。";
+$MESS["SONET_M_EMPTY_FROM_USER_ID"] = "未指定发送者。";
+$MESS["SONET_M_EMPTY_TO_USER_ID"] = "未指定收件人。";
+$MESS["SONET_M_ERROR_DELETE_MESSAGE"] = "不能删除消息。";
+$MESS["SONET_M_ERROR_NO_FROM_USER_ID"] = "指定的发送者不正确。";
+$MESS["SONET_M_ERROR_NO_TO_USER_ID"] = "指定的收件人不正确。";
+$MESS["SONET_UR_EMPTY_MESSAGE"] = "未指定消息。";
+$MESS["SONET_UR_EMPTY_MESSAGE_ID"] = "未指定消息 ID。";
+$MESS["SONET_UR_EMPTY_SENDER_USER_ID"] = "未指定消息发件人。";
+$MESS["SONET_UR_EMPTY_TARGET_USER_ID"] = "未指定消息收件人。";
+$MESS["SONET_UR_ERROR_CREATE_MESSAGE"] = "创建消息时出错。";
+$MESS["SONET_UR_ERROR_UPDATE_MESSAGE"] = "不能更新消息。";
+$MESS["SONET_UR_NO_MESSAGE"] = "找不到消息。";
+?>

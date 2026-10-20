@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_UR_AGREE_FRIEND_MESSAGE"] = "ユーザーがあなたの友人の要求を確認しました";
+$MESS["SONET_UR_ALREADY_BAN"] = "このユーザーはすでにブラックリストに登録されています";
+$MESS["SONET_UR_BANUSER_MESSAGE"] = "あなたはブラックリストに載っています";
+$MESS["SONET_UR_EMPTY_DATE_CREATE"] = "作成日が間違っています";
+$MESS["SONET_UR_EMPTY_DATE_UPDATE"] = "更新日が間違っています";
+$MESS["SONET_UR_EMPTY_FIRST_USER_ID"] = "最初のユーザーは指定されていません";
+$MESS["SONET_UR_EMPTY_RELATION"] = "関係は指定されていません";
+$MESS["SONET_UR_EMPTY_RELATION_ID"] = "関係IDは指定されていません";
+$MESS["SONET_UR_EMPTY_SECOND_USER_ID"] = "2番目のユーザーは指定されていません";
+$MESS["SONET_UR_EMPTY_SENDER_USER_ID"] = "メッセージ送信者は指定されていません";
+$MESS["SONET_UR_EMPTY_TARGET_USER_ID"] = "メッセージ受信者が指定されていません。";
+$MESS["SONET_UR_ERROR_CREATE_RELATION"] = "ユーザー関係の作成中にエラーが発生しました";
+$MESS["SONET_UR_ERROR_NO_FIRST_USER_ID"] = "最初のユーザーが間違っています";
+$MESS["SONET_UR_ERROR_NO_RELATION"] = "指定された関係が正しくありません";
+$MESS["SONET_UR_ERROR_NO_SECOND_USER_ID"] = "2番目のユーザーが間違っています";
+$MESS["SONET_UR_ERROR_RELATION_FRIENDS2"] = "友情関係はもはやサポートされていません";
+$MESS["SONET_UR_ERROR_UPDATE_RELATION"] = "ユーザー関係の更新中にエラーが発生しました";
+$MESS["SONET_UR_IM_UNFRIEND"] = "もはやあなたの友人ではありません";
+$MESS["SONET_UR_IM_UNFRIEND_F"] = "もはやあなたの友人ではありません";
+$MESS["SONET_UR_IM_UNFRIEND_M"] = "もはやあなたの友人ではありません";
+$MESS["SONET_UR_INVALID_TARGET_USER_ID"] = "このような送信者IDを持つユーザーは見つかりませんでした";
+$MESS["SONET_UR_NO_FRIEND_REQUEST"] = "友人のリクエストが見つかりませんでした";
+$MESS["SONET_UR_REJECT_FRIEND_MESSAGE"] = "ユーザーがあなたの友人のリクエストを拒否しました";
+$MESS["SONET_UR_RELATION_DELETE_ERROR"] = "ユーザー関係を削除できません";
+$MESS["SONET_UR_RELATION_NOT_FOUND"] = "ユーザー関係が見つかりませんでした";
+$MESS["SONET_UR_UNBANUSER_MESSAGE"] = "あなたはブラックリストから削除されました";
+$MESS["SONET_UR_UNBAN_ERROR"] = "このユーザーをブラックリストから削除する権限がありません";
+$MESS["SONET_U_INVITE_CONFIRM"] = "受諾";
+$MESS["SONET_U_INVITE_CONFIRM_TEXT"] = "友だちリクエスト: \"#TEXT#\"";
+$MESS["SONET_U_INVITE_CONFIRM_TITLE"] = "#USER#さんからの友だちリクエスト";
+$MESS["SONET_U_INVITE_REJECT"] = "キャンセル";
+?>

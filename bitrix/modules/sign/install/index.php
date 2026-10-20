@@ -1,0 +1,217 @@
+<?php
+use Bitrix\Main\Localization\Loc;
+use Bitrix\Main;
+use Bitrix\Crm;
+use Bitrix\UI\Form\EntityEditorConfigScope;
+use Bitrix\UI\Form\EntityEditorConfiguration;
+
+Loc::loadMessages(__FILE__);
+
+if (class_exists('sign'))
+{
+	return;
+}
+
+class sign extends CModule
+{
+	public $MODULE_ID = 'sign';
+	public $MODULE_GROUP_RIGHTS = 'N';
+	public $MODULE_VERSION;
+	public $MODULE_VERSION_DATE;
+	public $MODULE_NAME;
+	public $MODULE_DESCRIPTION;
+
+	public $installDirs = [
+		'components' => 'bitrix',
+		'js' => 'sign',
+	];
+
+	/**
+	 * Constructor.
+	 */
+	public function __construct()
+	{
+		$arModuleVersion = [];
+
+		include(__DIR__ . '/version.php');
+
+		if (is_array($arModuleVersion) && array_key_exists('VERSION', $arModuleVersion))
+		{
+			$this->MODULE_VERSION = $arModuleVersion['VERSION'];
+			$this->MODULE_VERSION_DATE = $arModuleVersion['VERSION_DATE'];
+		}
+
+		$this->MODULE_NAME = Loc::getMessage('SIGN_CORE_MODULE_NAME');
+		$this->MODULE_DESCRIPTION = Loc::getMessage('SIGN_CORE_MODULE_DESCRIPTION');
+	}
+
+	private function getDocumentRoot(): string
+	{
+		$context =
+			\Bitrix\Main\Application::getInstance()
+				->getContext()
+		;
+
+		return $context ? $context->getServer()
+			->getDocumentRoot() : $_SERVER['DOCUMENT_ROOT'];
+	}
+
+	/**
+	 * Calls all install methods.
+	 * @returm void
+	 */
+	public function doInstall()
+	{
+		global $DB, $APPLICATION;
+
+		$this->installFiles();
+		$this->installDB();
+
+		$APPLICATION->includeAdminFile(
+			Loc::getMessage('SIGN_CORE_INSTALL_TITLE'),
+			$this->getDocumentRoot() . '/bitrix/modules/sign/install/step1.php'
+		);
+	}
+
+	/**
+	 * Calls all uninstall methods, include several steps.
+	 * @returm void
+	 */
+	public function doUninstall()
+	{
+		global $APPLICATION;
+
+		$step = isset($_GET['step']) ? intval($_GET['step']) : 1;
+
+		if (Main\ModuleManager::isModuleInstalled('signmobile'))
+		{
+			$APPLICATION->throwException(Loc::getMessage('SIGN_MODULE_UNINSTALL_ERROR_SIGNMOBILE'));
+		}
+
+		if ($step < 2)
+		{
+			$APPLICATION->includeAdminFile(
+				Loc::getMessage('SIGN_CORE_UNINSTALL_TITLE'),
+				$this->getDocumentRoot() . '/bitrix/modules/sign/install/unstep1.php'
+			);
+		}
+		elseif ($step === 2)
+		{
+			$params = [];
+			if (isset($_GET['savedata']))
+			{
+				$params['savedata'] = $_GET['savedata'] == 'Y';
+			}
+			$this->uninstallDB($params);
+			$this->uninstallFiles();
+			$APPLICATION->includeAdminFile(
+				Loc::getMessage('SIGN_CORE_UNINSTALL_TITLE'),
+				$this->getDocumentRoot() . '/bitrix/modules/sign/install/unstep2.php'
+			);
+		}
+	}
+
+	/**
+	 * Installs DB, events, etc.
+	 * @return bool
+	 */
+	public function installDB()
+	{
+		global $APPLICATION;
+
+		$migrationResult = $this->installMigrations();
+		if (!$migrationResult->isSuccess())
+		{
+			$APPLICATION->throwException(implode('', $migrationResult->getErrorMessages()));
+			return false;
+		}
+
+		// module
+		registerModule($this->MODULE_ID);
+
+		return true;
+	}
+
+	/**
+	 * Installs files.
+	 * @return bool
+	 */
+	public function installFiles()
+	{
+		// needed to read in bxlink
+		CopyDirFiles($_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/sign/install/js", $_SERVER["DOCUMENT_ROOT"]."/bitrix/js", true, true);
+		CopyDirFiles($_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/sign/install/components", $_SERVER["DOCUMENT_ROOT"]."/bitrix/components", true, true);
+		CopyDirFiles($_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/sign/install/activities", $_SERVER["DOCUMENT_ROOT"]."/bitrix/activities", true, true);
+
+		return true;
+	}
+
+	/**
+	 * Uninstalls DB, events, etc.
+	 * @param array $arParams Some params.
+	 * @return bool
+	 */
+	public function uninstallDB(array $arParams = [])
+	{
+		global $APPLICATION;
+
+		$dropTables = isset($arParams['savedata']) && !$arParams['savedata'];
+
+		$migrationResult = $this->uninstallMigrations($dropTables);
+		if (!$migrationResult->isSuccess())
+		{
+			$APPLICATION->throwException(implode('', $migrationResult->getErrorMessages()));
+			return false;
+		}
+
+		if (empty($arParams['savedata']))
+		{
+			$this->uninstallUserLegalFields();
+		}
+
+		// module
+		unregisterModule($this->MODULE_ID);
+
+		return true;
+	}
+
+	/**
+	 * Uninstalls files.
+	 * @return bool
+	 */
+	public function uninstallFiles()
+	{
+		foreach ($this->installDirs as $dir => $subdir)
+		{
+			if ($dir != 'components' && $dir != 'activities')
+			{
+				deleteDirFilesEx('/bitrix/' . $dir . '/' . $subdir);
+			}
+		}
+
+		return true;
+	}
+
+	private function uninstallUserLegalFields(): void
+	{
+		global $USER_FIELD_MANAGER;
+		$userTypeEntity = new \CUserTypeEntity();
+		foreach ($USER_FIELD_MANAGER->getUserFields('USER_LEGAL') as $property)
+		{
+			$res = \CUserTypeEntity::GetList(
+				[],
+				[
+					'ENTITY_ID' => 'USER_LEGAL',
+					'FIELD_NAME' => $property['FIELD_NAME']
+				]
+			);
+
+			$fieldData = $res->Fetch();
+			if (isset($fieldData['ID']))
+			{
+				$userTypeEntity->Delete($fieldData['ID']);
+			}
+		}
+	}
+
+}

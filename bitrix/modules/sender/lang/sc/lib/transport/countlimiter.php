@@ -1,0 +1,5 @@
+<?
+$MESS["SENDER_TRANSPORT_COUNT_LIMIT_EXCEEDED"] = "已达到每日发送限制：%limit% %unit%。";
+$MESS["SENDER_TRANSPORT_COUNT_LIMIT_TEXT_MONTHLY"] = "本月限值%limit%中还剩余%current%消息可发送";
+$MESS["SENDER_TRANSPORT_COUNT_LIMIT_UNIT_DATE_AT"] = "在";
+?>

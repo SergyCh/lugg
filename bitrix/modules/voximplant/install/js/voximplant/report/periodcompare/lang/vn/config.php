@@ -1,0 +1,3 @@
+<?php
+$MESS["TELEPHONY_REPORT_GRAPH_PERIOD_COMPARE_CURRENT"] = "Khoảng thời gian hiện tại";
+$MESS["TELEPHONY_REPORT_GRAPH_PERIOD_COMPARE_PREVIOUS"] = "Giai đoạn trước đó";

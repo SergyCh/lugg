@@ -1,0 +1,31 @@
+<?
+$MESS["PERFMON_MNU_CACHE_LIST"] = "Önbellekleme";
+$MESS["PERFMON_MNU_CACHE_LIST_ALT"] = "Önbellek raporu";
+$MESS["PERFMON_MNU_COMP_LIST"] = "Bileşenler";
+$MESS["PERFMON_MNU_COMP_LIST_ALT"] = "Bileşen Raporu";
+$MESS["PERFMON_MNU_DB_SERVER"] = "DB Sunucu";
+$MESS["PERFMON_MNU_DB_SERVER_ALT"] = "Veritabanı sunucusu performans özeti.";
+$MESS["PERFMON_MNU_ERROR_LIST"] = "PHP Hataları";
+$MESS["PERFMON_MNU_ERROR_LIST_ALT"] = "PHP hata kayıt günlüğü";
+$MESS["PERFMON_MNU_HISTORY"] = "Geçmiş";
+$MESS["PERFMON_MNU_HISTORY_ALT"] = "Performans Monitörü tarafından ölçülen tüm skorları görüntüle";
+$MESS["PERFMON_MNU_HIT_LIST"] = "Tıklamalar";
+$MESS["PERFMON_MNU_HIT_LIST_ALT"] = "Tıklama raporu";
+$MESS["PERFMON_MNU_INDEXES"] = "Veritabanı indeksleri";
+$MESS["PERFMON_MNU_INDEX_COMPLETE"] = "Varolan indeksler";
+$MESS["PERFMON_MNU_INDEX_COMPLETE_ALT"] = "Varolan indeksleri görüntüle";
+$MESS["PERFMON_MNU_INDEX_SUGGEST"] = "İndeksleri analiz et";
+$MESS["PERFMON_MNU_INDEX_SUGGEST_ALT"] = "Birikmiş SQL sorguları için indeksler oluşturmada öneriler gösterir";
+$MESS["PERFMON_MNU_PAGES"] = "Sayfalar";
+$MESS["PERFMON_MNU_PAGES_ALT"] = "Özet raporları gösteren sayfalar";
+$MESS["PERFMON_MNU_PANEL"] = "Performans Paneli";
+$MESS["PERFMON_MNU_PANEL_ALT"] = "Ana performansı bağlayan parametreleri görüntüle";
+$MESS["PERFMON_MNU_PHP"] = "PHP";
+$MESS["PERFMON_MNU_PHP_ALT"] = "PHP Ayarları";
+$MESS["PERFMON_MNU_SECT"] = "Performans";
+$MESS["PERFMON_MNU_SECT_TITLE"] = "Performans Ekranı";
+$MESS["PERFMON_MNU_SQL_LIST2"] = "SQL Sorguları";
+$MESS["PERFMON_MNU_SQL_LIST_ALT"] = "SQL sorgu raporu";
+$MESS["PERFMON_MNU_TABLES"] = "Tablolar";
+$MESS["PERFMON_MNU_TABLES_ALT"] = "Tabloların içeriğini göster";
+?>

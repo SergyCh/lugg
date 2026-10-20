@@ -1,0 +1,7 @@
+<?
+$MESS["SALE_ORDER_FINANCEINFO_BALANCE_INNER_BUDGET"] = "Dahili hesap bakiyesi";
+$MESS["SALE_ORDER_FINANCEINFO_FOR_PAYMENT"] = "Ödenebilir miktar";
+$MESS["SALE_ORDER_FINANCEINFO_PAYABLE"] = "Ödenebilir miktar";
+$MESS["SALE_ORDER_FINANCEINFO_SUM_PAID"] = "Ödendi";
+$MESS["SALE_ORDER_FINANCEINFO_USE_INNER_BUDGET"] = "Dahili hesap kullan";
+?>

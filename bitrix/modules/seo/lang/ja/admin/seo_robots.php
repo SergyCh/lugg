@@ -1,0 +1,30 @@
+<?
+$MESS["SEO_ROBOTS_CHOOSE_SITE"] = "ウェブサイトを選択:";
+$MESS["SEO_ROBOTS_COMMON"] = "共通のルール";
+$MESS["SEO_ROBOTS_EDIT"] = "編集";
+$MESS["SEO_ROBOTS_EDIT_TITLE"] = "robots.txtを管理する";
+$MESS["SEO_ROBOTS_ERROR_NO_ROBOTS"] = "ファイル#PATH#が見つかりませんでした!";
+$MESS["SEO_ROBOTS_ERROR_NO_ROBOTS_MESSAGE"] = "このファイルはできるだけ早く作成してください";
+$MESS["SEO_ROBOTS_GOOGLEBOT"] = "ウェブボット";
+$MESS["SEO_ROBOTS_GOOGLEBOT_IMAGE"] = "<a href=\"http://images.google.com/\" target=\"_blank\">Google Image</a> bot";
+$MESS["SEO_ROBOTS_GOOGLEBOT_MOBILE"] = "モバイルボット";
+$MESS["SEO_ROBOTS_GOOGLEBOT_NEWS"] = "<a href=\"http://news.google.com/\" target=\"_blank\">Google News</a> bot";
+$MESS["SEO_ROBOTS_GOOGLEBOT_VIDEO"] = "<a href=\"http://video.google.com/\" target=\"_blank\">Google Video</a> bot";
+$MESS["SEO_ROBOTS_HINT"] = "<a href=\"https://support.google.com/webmasters/answer/156449?hl=ja\" target=\"_blank\">Googleのrobots.txtについて読む</a>";
+$MESS["SEO_ROBOTS_HINT_1C"] = "<a href=\"http://help.yandex.ru/webmaster/controlling-robot/robots-txt.xml\" target=\"_blank\">Yandexのrobots.txtについて読む</a> <br/> <a href=\"https://support.google.com/webmasters/answer/156449?hl=ja\" target=\"_blank\">Googleのrobots.txtについて読む</a>";
+$MESS["SEO_ROBOTS_TITLE_EDIT"] = "robots.txtを編集する";
+$MESS["SEO_ROBOTS_TITLE_common"] = "すべての検索エンジンに共通のルール";
+$MESS["SEO_ROBOTS_TITLE_google"] = "Googleボットのルール";
+$MESS["SEO_ROBOTS_TITLE_yandex"] = "Yandexボットのルール";
+$MESS["SEO_ROBOTS_YANDEX"] = "ヤンデックス";
+$MESS["SEO_ROBOTS_YANDEXBLOGS"] = "<a href=\"http://blogs.yandex.ru/\" target=\"_blank\">Blog posts and comments</a> bot";
+$MESS["SEO_ROBOTS_YANDEXBOT"] = "メインボット";
+$MESS["SEO_ROBOTS_YANDEXIMAGES"] = "<a href=\"http://images.yandex.ru/\" target=\"_blank\">Yandex.Image</a> bot";
+$MESS["SEO_ROBOTS_YANDEXMARKET"] = "<a href=\"http://market.yandex.ru/\" target=\"_blank\">Yandex.Market</a> bot";
+$MESS["SEO_ROBOTS_YANDEXMEDIA"] = "マルチメディアボット";
+$MESS["SEO_ROBOTS_YANDEXMETRIKA"] = "<a href=\"http://metrika.yandex.ru/\" target=\"_blank\">Yandex.Metrix</a> bot";
+$MESS["SEO_ROBOTS_YANDEXNEWS"] = "<a href=\"http://news.yandex.ru/\" target=\"_blank\">Yandex.News</a> bot";
+$MESS["SEO_ROBOTS_common"] = "共通のルール";
+$MESS["SEO_ROBOTS_google"] = "Google";
+$MESS["SEO_ROBOTS_yandex"] = "ヤンデックス";
+?>

@@ -1,0 +1,30 @@
+<?
+$MESS["imp_add"] = "Thêm người theo dõi";
+$MESS["imp_add_anonym"] = "người dùng ẩn danh";
+$MESS["imp_add_gr"] = "Thêm người dùng vào nhóm:";
+$MESS["imp_add_users"] = "người dùng đã đăng ký (tạo tài khoản)";
+$MESS["imp_butt"] = "Nhập địa chỉ";
+$MESS["imp_conf"] = "Đánh dấu theo dõi bản tin đã được xác nhận:";
+$MESS["imp_delim"] = "Địa chỉ trong danh sách phải được tách biệt với một <b>dấu phẩy</b> hoặc bắt đầu trong một <b>dòng mới</b>.";
+$MESS["imp_error"] = "Lỗi nhập địa chỉ.";
+$MESS["imp_file"] = "Nhập từ tập tin:";
+$MESS["imp_fmt"] = "Định dạng:";
+$MESS["imp_fmt_text"] = "Văn bản";
+$MESS["imp_import_tab"] = "Nhập";
+$MESS["imp_import_tab_title"] = "Nhập các tham số";
+$MESS["imp_list"] = "Nhập từ danh sách:";
+$MESS["imp_results"] = "Nhập kết quả:";
+$MESS["imp_results_added"] = "Địa chỉ đã thêm:";
+$MESS["imp_results_err"] = "Địa chỉ xấu:";
+$MESS["imp_results_total"] = "Tổng số địa chỉ nhập:";
+$MESS["imp_send_code"] = "Gửi mã xác nhận theo dõi bản tin:";
+$MESS["imp_send_reg"] = "Gửi thông tin đăng ký cho người dùng:";
+$MESS["imp_site"] = "Gửi Email sửa dụng mẫu từ trang web:";
+$MESS["imp_subscr"] = "Theo dõi danh mục:";
+$MESS["imp_title"] = "Nhập email";
+$MESS["imp_user"] = "Người theo dõi bản tin có thể thêm người dùng ẩn danh hoặc người dùng đã đăng ký.";
+$MESS["imp_user_anonym"] = "Người theo dõi ẩn danh không có tài khoản cá nhân trên trang web. Đăng ký thành viên có tài khoản cá nhân và có thể thuộc một hoặc nhiều nhóm người dùng.";
+$MESS["subscr_imp_err1"] = "Lỗi tải tập tin.";
+$MESS["subscr_imp_err2"] = "mã lỗi";
+$MESS["subscr_send_info"] = "Bạn đã đăng ký.";
+?>

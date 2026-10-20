@@ -1,0 +1,27 @@
+<?php
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY"] = "Telefon numarası kiralamak için talep edilen dokümanlar onaylandı.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_BODY_REQUIRED"] = "Sebep: #REJECT_REASON#. Lütfen dokümanları yeniden göndermek için \"Numaraları Yönete\" tıklayın.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_BODY_VERIFIED"] = "Artık bir numara kiralayabilir ve çağrıları Bitrix24'ünüzle karşılayabilirsiniz!";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_HEAD_REQUIRED"] = "Maalesef, dokümanlarınız reddedildi.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_HEAD_VERIFIED"] = "Dokümanlarınız onaylandı.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_LINK_REQUIRED"] = "Numaraları Yönet";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_LINK_VERIFIED"] = "Numaraları Yönet";
+$MESS["VI_DOCS_COUNTRY_RU"] = "Rusya";
+$MESS["VI_DOCS_DOCUMENT_STATUS_ACCEPTED"] = "doğrulandı";
+$MESS["VI_DOCS_DOCUMENT_STATUS_AWAITING_AGREEMENT_UPLOADING"] = "Lütfen taranan sözleşme yüklenirken bekleyin";
+$MESS["VI_DOCS_DOCUMENT_STATUS_AWAITING_VERIFICATION"] = "Belge doğrulaması bekleniyor";
+$MESS["VI_DOCS_DOCUMENT_STATUS_INCOMPLETE_SET"] = "Dokümantasyon tamamlanmadı";
+$MESS["VI_DOCS_DOCUMENT_STATUS_IN_PROGRESS"] = "Doğrulama devam ediyor";
+$MESS["VI_DOCS_DOCUMENT_STATUS_REJECTED"] = "Reddedilen";
+$MESS["VI_DOCS_DOCUMENT_STATUS_VERIFIED"] = "Belgeler başarıyla doğrulandı";
+$MESS["VI_DOCS_DOCUMENT_STATUS_WAITING_CONFIRMATION_DOCS"] = "Orijinal belgeler bekleniyor";
+$MESS["VI_DOCS_DOCUMENT_STATUS_WAITING_PERIOD_EXPIRED"] = "Orijinal kopyalar olmadığı için belgeler reddedildi";
+$MESS["VI_DOCS_IS_INDIVIDUAL_N"] = "Yasal kişi";
+$MESS["VI_DOCS_IS_INDIVIDUAL_Y"] = "Gerçek kişi";
+$MESS["VI_DOCS_STATUS_DECLINED"] = "Belgeler reddedildi";
+$MESS["VI_DOCS_STATUS_IN_PROGRESS"] = "Doğrulama dokümantasyonu";
+$MESS["VI_DOCS_STATUS_NOT_REQUIRED"] = "Belge gerekmiyor (kiralanmış bir telefon numarası yok)";
+$MESS["VI_DOCS_STATUS_PENDING"] = "Ek belgeler gereklidir";
+$MESS["VI_DOCS_STATUS_REJECTED"] = "Belgeler reddedildi";
+$MESS["VI_DOCS_STATUS_REQUIRED"] = "Dokümantasyon bekleniyor";
+$MESS["VI_DOCS_STATUS_VERIFIED"] = "Dokümantasyon doğrulandı";

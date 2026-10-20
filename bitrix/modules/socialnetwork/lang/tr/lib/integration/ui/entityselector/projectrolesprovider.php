@@ -1,0 +1,8 @@
+<?php
+$MESS["SES_PROJECT_EMPLOYER_ROLE"] = "Üyeler";
+$MESS["SES_PROJECT_MODERATOR_ROLE"] = "Moderatörler";
+$MESS["SES_PROJECT_OWNER_ROLE"] = "Proje sahibi";
+$MESS["SES_PROJECT_ROLES_TAB_TITLE"] = "Roller";
+$MESS["SES_PROJECT_SCRUM_MASTER_ROLE"] = "Scrum sorumlusu";
+$MESS["SES_PROJECT_SCRUM_MODERATOR_ROLE"] = "Geliştirme ekibi";
+$MESS["SES_PROJECT_SCRUM_OWNER_ROLE"] = "Ürün sahibi";

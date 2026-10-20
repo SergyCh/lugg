@@ -1,0 +1,2 @@
+<?php
+$MESS["TELEPHONY_REPORT_GRAPH_AVG_CALL_TIME"] = "平均通话时长";

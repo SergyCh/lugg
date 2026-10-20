@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_ITEM_TASK_TEMPLATE_FIELD_SE_ACCESS_ILLEGAL_OWNER"] = "必须至少一个用户具有完全访问权限";
+?>

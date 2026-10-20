@@ -1,0 +1,24 @@
+<?php
+$MESS["MP_ERROR_INCORRECT_URL_INSTALL"] = "不正确的安装 URL。";
+$MESS["PAYMENT_MESSAGE_D_N_Y"] = "应用程序的一些功能不可用。请联系您的管理员，安装完整版本。";
+$MESS["PAYMENT_MESSAGE_D_N_Y_A"] = "应用程序的一些功能不可用。请购买完整版本。";
+$MESS["PAYMENT_MESSAGE_D_Y_Y"] = "您的应用程序订阅已过期。应用程序的一些功能不可用。请联系您的管理员，安装完整版本。";
+$MESS["PAYMENT_MESSAGE_D_Y_Y_A"] = "您的应用程序订阅已过期。应用程序的一些功能不可用。";
+$MESS["PAYMENT_MESSAGE_HOLD_OVERLOAD"] = "由于负载过大，此应用程序已被阻止。请联系 Bitrix24 管理员。";
+$MESS["PAYMENT_MESSAGE_HOLD_OVERLOAD_A"] = "由于负载过大，此应用程序已被阻止。请联系帮助台以解决此问题。";
+$MESS["PAYMENT_MESSAGE_P_N_Y"] = "您的应用程序订阅将在 <b>#DAYS#</b> 天后到期。请联系您的管理员，续订此订阅。";
+$MESS["PAYMENT_MESSAGE_P_N_Y_A"] = "您的应用程序订阅将在 <b>#DAYS#</b> 天后到期。";
+$MESS["PAYMENT_MESSAGE_P_Y_N"] = "应用程序不再可用，因为您的订阅已过期。请联系您的管理员，续订此订阅。";
+$MESS["PAYMENT_MESSAGE_P_Y_N_A"] = "应用程序不再可用，因为您的订阅已过期。";
+$MESS["PAYMENT_MESSAGE_P_Y_Y"] = "您的应用程序订阅已过期。请联系您的管理员，安装完整版本。";
+$MESS["PAYMENT_MESSAGE_P_Y_Y_A"] = "您的应用程序订阅已过期。";
+$MESS["PAYMENT_MESSAGE_S_N_Y"] = "还有 <b>#DAYS#</b> 天，您的应用程序订阅就到期了。请与管理员联系续订。";
+$MESS["PAYMENT_MESSAGE_S_N_Y_A"] = "还有 <b>#DAYS#</b> 天，您的应用程序订阅就到期了。";
+$MESS["PAYMENT_MESSAGE_S_Y_N"] = "由于您的订阅已过期，因此应用程序被阻止。请与管理员联系续订。";
+$MESS["PAYMENT_MESSAGE_S_Y_N_A"] = "由于您的订阅已过期，因此应用程序被阻止。";
+$MESS["PAYMENT_MESSAGE_S_Y_Y"] = "您的应用程序订阅已过期。请与管理员联系续订。";
+$MESS["PAYMENT_MESSAGE_S_Y_Y_A"] = "您的应用程序订阅已过期。";
+$MESS["PAYMENT_MESSAGE_T_N_Y"] = "试用期将在 <b>#DAYS#</b> 天后到期。请联系您的管理员，安装完整版本。";
+$MESS["PAYMENT_MESSAGE_T_N_Y_A"] = "试用期将在 <b>#DAYS#</b> 天后到期。";
+$MESS["PAYMENT_MESSAGE_T_Y_N"] = "试用期已过期。请联系您的管理员，安装完整版本。";
+$MESS["PAYMENT_MESSAGE_T_Y_N_A"] = "试用期已过期。请购买完整版本。";

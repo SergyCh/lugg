@@ -1,0 +1,6 @@
+<?php
+$MESS["MENU_MARKETPLACE_ALL"] = "マーケットプレイス";
+$MESS["MENU_MARKETPLACE_HOOK"] = "Webhook";
+$MESS["MENU_MARKETPLACE_INSTALLED"] = "インストール済み";
+$MESS["MENU_MARKETPLACE_LOCAL"] = "私のアプリケーション";
+$MESS["REST_MENU_MARKETPLACE_DEVOPS"] = "開発者向けリソース";

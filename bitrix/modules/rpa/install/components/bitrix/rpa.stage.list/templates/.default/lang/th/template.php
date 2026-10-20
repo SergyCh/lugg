@@ -1,0 +1,14 @@
+<?
+$MESS["RPA_STAGES_COMMON_STAGES_LABEL"] = "ขั้นเพิ่มเติม";
+$MESS["RPA_STAGES_FAIL_STAGE_LABEL"] = "ขั้นที่ไม่สำเร็จ";
+$MESS["RPA_STAGES_FAIL_STAGE_TITLE"] = "ล้มเหลว";
+$MESS["RPA_STAGES_FINAL_STAGES_TITLE"] = "ขั้นสุดท้าย";
+$MESS["RPA_STAGES_FIRST_STAGE_LABEL"] = "ขั้นเริ่มต้น";
+$MESS["RPA_STAGES_NEW_STAGE_NAME"] = "ขั้นใหม่";
+$MESS["RPA_STAGES_STAGE_ADD"] = "เพิ่มขั้น";
+$MESS["RPA_STAGES_STAGE_CHANGE_TITLE"] = "แก้ไขชื่อ";
+$MESS["RPA_STAGES_STAGE_PANEL_COLOR"] = "เปลี่ยนสี";
+$MESS["RPA_STAGES_STAGE_PANEL_RELOAD"] = "รีเซ็ตการดู";
+$MESS["RPA_STAGES_SUCCESS_STAGE_LABEL"] = "ขั้นที่สำเร็จ";
+$MESS["RPA_STAGES_SUCCESS_STAGE_TITLE"] = "สำเร็จ";
+?>

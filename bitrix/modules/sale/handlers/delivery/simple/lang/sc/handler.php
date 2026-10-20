@@ -1,0 +1,8 @@
+<?
+$MESS["SALE_DLVR_HANDL_SMPL_CURRENCY"] = "货币";
+$MESS["SALE_DLVR_HANDL_SMPL_DEFAULT"] = "默认";
+$MESS["SALE_DLVR_HANDL_SMPL_DESCRIPTION"] = "此送货服务提供基于与客户位置相匹配的地点的货运费率。";
+$MESS["SALE_DLVR_HANDL_SMPL_TAB_MAIN"] = "费率设置";
+$MESS["SALE_DLVR_HANDL_SMPL_TAB_MAIN_DESCR"] = "设置送货服务费率";
+$MESS["SALE_DLVR_HANDL_SMPL_TITLE"] = "\"简单\" - 送货服务样例";
+?>

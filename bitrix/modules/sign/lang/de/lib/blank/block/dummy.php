@@ -1,0 +1,23 @@
+<?php
+$MESS["SIGN_CORE_BLOCK_DATE_HINT"] = "Nutzen Sie dieses Feld zur Eingabe von Datumswerten (bspw. ein Vertragsdatum usw.)";
+$MESS["SIGN_CORE_BLOCK_DATE_TITLE"] = "Datum";
+$MESS["SIGN_CORE_BLOCK_MYREQUISITES_HINT"] = "Dieses Feld enthält detaillierte Informationen zu Ihrem Unternehmen.";
+$MESS["SIGN_CORE_BLOCK_MYREQUISITES_TITLE"] = "Detaillierte Informationen";
+$MESS["SIGN_CORE_BLOCK_MYSIGN_BLOCK_HINT"] = "Feld mit Ihrer Unterschrift";
+$MESS["SIGN_CORE_BLOCK_MYSIGN_TITLE"] = "Unterschrift";
+$MESS["SIGN_CORE_BLOCK_MYSTAMP_ERROR_EMPTY"] = "Der Block des Unternehmensstempels wurde hinzugefügt, aber es gibt kein Stempelbild in den detaillierten Informationen des Unternehmens. ";
+$MESS["SIGN_CORE_BLOCK_MYSTAMP_HINT"] = "Stempel Ihres Unternehmens";
+$MESS["SIGN_CORE_BLOCK_MYSTAMP_TITLE"] = "Stempel";
+$MESS["SIGN_CORE_BLOCK_NUMBER_HINT"] = "Nutzen Sie dieses Feld zur Eingabe der Dokumentnummer. Sie können die Nummer als einen statischen Wert eingeben, oder die Funktion der automatischen Nummerierung nutzen.";
+$MESS["SIGN_CORE_BLOCK_NUMBER_TITLE"] = "Nummer";
+$MESS["SIGN_CORE_BLOCK_REFERENCE_BLOCK_HINT"] = "Dieses Feld wird automatisch mit den Daten aus Ihrem CRM ausgefüllt. Wenn Ihr CRM keine relevanten Informationen enthält und das Feld leer bleibt, kann beliebige der Vertragsparteien diese Informationen angeben. In diesem Fall werden neue Informationen im CRM gespeichert. ";
+$MESS["SIGN_CORE_BLOCK_REFERENCE_TITLE"] = "CRM Feld";
+$MESS["SIGN_CORE_BLOCK_REQUISITES_ERROR_EMPTY"] = "Der Block \"CRM Feld\" ist nicht konfiguriert.";
+$MESS["SIGN_CORE_BLOCK_REQUISITES_HINT"] = "Dieses Feld enthält detaillierte Informationen des Empfängers.";
+$MESS["SIGN_CORE_BLOCK_REQUISITES_TITLE"] = "Detaillierte Informationen";
+$MESS["SIGN_CORE_BLOCK_SIGN_BLOCK_HINT"] = "Feld mit der Unterschrift anderer Vertragspartei";
+$MESS["SIGN_CORE_BLOCK_SIGN_TITLE"] = "Unterschrift";
+$MESS["SIGN_CORE_BLOCK_STAMP_HINT"] = "Dieses Feld enthält den Stempel des Empfängers.";
+$MESS["SIGN_CORE_BLOCK_STAMP_TITLE"] = "Stempel";
+$MESS["SIGN_CORE_BLOCK_TEXT_HINT"] = "Dieses Feld kann beliebige Textinformation enthalten.";
+$MESS["SIGN_CORE_BLOCK_TEXT_TITLE"] = "Text";

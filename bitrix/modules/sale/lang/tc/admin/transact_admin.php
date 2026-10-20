@@ -1,0 +1,22 @@
+<?php
+$MESS["STAN_ADD_NEW"] = "加入新的交易";
+$MESS["STA_ALL"] = "（所有）";
+$MESS["STA_CURRENCY"] = "貨幣";
+$MESS["STA_DESCR"] = "描述";
+$MESS["STA_FROM_ACCOUNT"] = "(來自帳戶)";
+$MESS["STA_MAILTO"] = "傳送郵件";
+$MESS["STA_NAV"] = "交易";
+$MESS["STA_ORDER"] = "訂單";
+$MESS["STA_ORDER_ID"] = "訂單 #";
+$MESS["STA_SUM"] = "金額";
+$MESS["STA_TITLE"] = "交易";
+$MESS["STA_TO_ACCOUNT"] = "(到帳戶)";
+$MESS["STA_TPAY"] = "訂單付款";
+$MESS["STA_TPAY_PART"] = "部份訂單付款";
+$MESS["STA_TRANS_DATE1"] = "交易日期";
+$MESS["STA_TYPE"] = "類型";
+$MESS["STA_USER"] = "使用者";
+$MESS["STA_USER1"] = "使用者";
+$MESS["STA_USER_ID"] = "使用者 ID";
+$MESS["STA_USER_INFO"] = "使用者設定檔";
+$MESS["STA_USER_LOGIN"] = "用戶登入";

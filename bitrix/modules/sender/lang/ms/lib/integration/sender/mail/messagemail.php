@@ -1,0 +1,26 @@
+<?php
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_APPROVE_CONFIRMATION"] = "Memerlukan persetujuan surat berita";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_APPROVE_CONFIRMATION_HINT"] = "Tunjukkan kepada pelanggan bahawa anda menghargai perhatian mereka dan menghormati privasi mereka. Hantar surat berita hanya kepada pelanggan yang memberikan persetujuan mereka untuk menerimanya. Pelanggan akan menerima e-mel yang meminta mereka untuk memberikan persetujuan untuk menerima surat berita anda. Anda boleh menggunakan salah satu teks persetujuan siaga, atau menggunakan persetujuan anda sendiri. Surat berita yang anda hantar melalui Pemasaran CRM akan dihantar hanya kepada pelanggan yang telah memberikan persetujuan mereka.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_ATTACHMENT"] = "Lampiran";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_EMAIL_FROM"] = "Pengirim";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_LINK_PARAMS"] = "Sambungkan parameter";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_MESSAGE"] = "Badan mesej";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_OTHER"] = "Lain-lain";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_OTHER_HINT"] = "Lain-lain";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY"] = "Keutamaan";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_HIGHEST"] = "Tinggi";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_HINT"] = "E-mel keutamaan tinggi diserlahkan dalam peti mel pelanggan. Disarankan bahawa anda menandakan sebagai keutamaan tinggi hanya mesej yang benar-benar penting. Jangan menyalahgunakan status ini kerana tidak boleh terlalu banyak mesej yang sangat penting.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_LOWEST"] = "Rendah";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_NORMAL"] = "Normal";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_SENDING_START"] = "Sekiranya anda menggunakan pilihan ini dengan templat kosong, pastikan untuk menambah ke badan mesej teks yang anda lihat dalam blok bawah. Tambah blok \"Kekaki\" ke templat yang ada - ia mengandungi semua parameter yang diperlukan.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_SUBJECT"] = "Subjek";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_TRACK_MAIL"] = "Jejak baca e-mel";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_TRACK_MAIL_HINT"] = "Ketahui pelanggan mana yang benar-benar membuka mesej surat berita anda untuk memulakan langkah selanjutnya untuk mengikat urusan. Ciri ini menggunakan teknologi \"piksel tersembunyi\".\r\nPenting! Undang-undang tempatan anda memerlukan persetujuan penerima sebelum anda boleh mula menghantar e-mel yang menggunakan teknologi ini. Pelanggan akan menerima e-mel yang meminta mereka untuk memberikan persetujuan mereka untuk menerima surat berita yang mengandungi piksel tersembunyi. Penjejakan akan diaktifkan hanya untuk pelanggan yang telah memberikan persetujuan mereka. Anda boleh menggunakan salah satu teks persetujuan siaga, atau menggunakan persetujuan anda sendiri.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONSENT_WARNING"] = "Sekiranya anda menggunakan pilihan ini dengan templat kosong, pastikan untuk menambah ke badan mesej yang anda lihat dalam blok bawah. Tambah blok \"Kekaki\" ke templat yang ada - ini mengandungi semua parameter yang diperlukan.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_COPY"] = "Salin";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_ERR_NO_APPROVE_CONFIRMATION_CONSENT"] = "Tiada persetujuan dipilih untuk digunakan dengan pilihan \"Memerlukan persetujuan surat berita\"";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_ERR_NO_TRACK_MAIL_CONSENT"] = "Tiada persetujuan dipilih untuk digunakan dengan pilihan \"E-mel jejak baca\".";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_ERR_NO_TRACK_MAIL_CONSENT_IN_BODY"] = "Tidak dapat membuat surat berita yang boleh dijejak. Tambah kepada badan mesej satu blok daripada kawasan \"Lebih banyak pilihan e-mel\".";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_ERR_NO_UNSUB_LINK"] = "Anda tidak boleh mencipta surat berita yang tidak termasuk pautan berjenti langganan. Tambah blok kekaki ke badan mesej - ia mengandungi item yang diperlukan.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_NAME"] = "Kempen E-mel";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_NO"] = "tiada";

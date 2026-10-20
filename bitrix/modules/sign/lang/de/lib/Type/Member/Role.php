@@ -1,0 +1,5 @@
+<?php
+$MESS["SIGN_ROLE_CAPTION_ASSIGNEE"] = "Vertreter";
+$MESS["SIGN_ROLE_CAPTION_EDITOR"] = "Feld-Editor";
+$MESS["SIGN_ROLE_CAPTION_REVIEWER"] = "Genehmigender";
+$MESS["SIGN_ROLE_CAPTION_SIGNER"] = "Mitarbeiter";

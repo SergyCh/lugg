@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_UR_AGREE_FRIEND_MESSAGE"] = "एक उपयोगकर्ता ने आपका मित्रता अनुरोध स्वीकार कर लिया है।";
+$MESS["SONET_UR_ALREADY_BAN"] = "यह उपयोगकर्ता पहले से ही ब्लैकलिस्ट में है।";
+$MESS["SONET_UR_BANUSER_MESSAGE"] = "आपको ब्लैकलिस्ट किया गया है।";
+$MESS["SONET_UR_EMPTY_DATE_CREATE"] = "सृजन की तिथि गलत है।";
+$MESS["SONET_UR_EMPTY_DATE_UPDATE"] = "अपडेट की तिथि गलत है।";
+$MESS["SONET_UR_EMPTY_FIRST_USER_ID"] = "पहले उपयोगकर्ता का उल्लेख नहीं किया गया है।";
+$MESS["SONET_UR_EMPTY_RELATION"] = "संबंध निर्दिष्ट नहीं है।";
+$MESS["SONET_UR_EMPTY_RELATION_ID"] = "रिलेशनशिप आईडी उल्लिखित नहीं है।";
+$MESS["SONET_UR_EMPTY_SECOND_USER_ID"] = "दूसरे उपयोगकर्ता का उल्लेख नहीं किया गया है।";
+$MESS["SONET_UR_EMPTY_SENDER_USER_ID"] = "अनुरोध करने वाला प्रेषक उल्लिखित नहीं है।";
+$MESS["SONET_UR_EMPTY_TARGET_USER_ID"] = "अनुरोध प्राप्तकर्ता उल्लिखित नहीं है।";
+$MESS["SONET_UR_ERROR_CREATE_RELATION"] = "उपयोगकर्ता संबंध बनाने में त्रुटि।";
+$MESS["SONET_UR_ERROR_NO_FIRST_USER_ID"] = "पहला उपयोगकर्ता गलत है।";
+$MESS["SONET_UR_ERROR_NO_RELATION"] = "निर्दिष्ट संबंध गलत है।";
+$MESS["SONET_UR_ERROR_NO_SECOND_USER_ID"] = "दूसरा उपयोगकर्ता गलत है।";
+$MESS["SONET_UR_ERROR_RELATION_FRIENDS2"] = "मित्रता रिलेशनशिप को अब सपोर्ट प्राप्त नहीं है";
+$MESS["SONET_UR_ERROR_UPDATE_RELATION"] = "उपयोगकर्ता रिलेशनशिप अपडेट करने में त्रुटि।";
+$MESS["SONET_UR_IM_UNFRIEND"] = "अब आपके मित्र नहीं हैं";
+$MESS["SONET_UR_IM_UNFRIEND_F"] = "अब आपके मित्र नहीं हैं";
+$MESS["SONET_UR_IM_UNFRIEND_M"] = "अब आपके मित्र नहीं हैं";
+$MESS["SONET_UR_INVALID_TARGET_USER_ID"] = "ऐसी प्रेषक आईडी वाला कोई उपयोगकर्ता नहीं मिला।";
+$MESS["SONET_UR_NO_FRIEND_REQUEST"] = "मित्रता अनुरोध नहीं मिला।";
+$MESS["SONET_UR_REJECT_FRIEND_MESSAGE"] = "एक उपयोगकर्ता ने आपका मित्रता अनुरोध अस्वीकार कर दिया है।";
+$MESS["SONET_UR_RELATION_DELETE_ERROR"] = "उपयोगकर्ता रिलेशनशिप डिलीट नहीं की जा सकती।";
+$MESS["SONET_UR_RELATION_NOT_FOUND"] = "उपयोगकर्ता रिलेशनशिप नहीं मिली।";
+$MESS["SONET_UR_UNBANUSER_MESSAGE"] = "आपको ब्लैकलिस्ट से हटा दिया गया है।";
+$MESS["SONET_UR_UNBAN_ERROR"] = "आपको इस उपयोगकर्ता को ब्लैकलिस्ट से हटाने की अनुमति नहीं है।";
+$MESS["SONET_U_INVITE_CONFIRM"] = "स्वीकारें";
+$MESS["SONET_U_INVITE_CONFIRM_TEXT"] = "मित्रता अनुरोध: \"#TEXT#\"";
+$MESS["SONET_U_INVITE_CONFIRM_TITLE"] = "#USER# की ओर से मित्रता अनुरोध";
+$MESS["SONET_U_INVITE_REJECT"] = "रद्द करें";
+?>

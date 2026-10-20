@@ -1,0 +1,4 @@
+<?
+$MESS["TASKS_ITEM_TASK_LOG_NOT_CREATED"] = "无法写入日志条目";
+$MESS["TASKS_ITEM_TASK_PULL_NOT_SENT"] = "拉取消息未发送";
+?>

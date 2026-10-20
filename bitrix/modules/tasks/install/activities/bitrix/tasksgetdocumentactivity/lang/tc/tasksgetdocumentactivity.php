@@ -1,0 +1,7 @@
+<?php
+$MESS["TASKS_GLDA_ACCESS_DENIED_1"] = "只有Bitrix24管理員可以存取活動屬性。";
+$MESS["TASKS_GLDA_ELEMENT_ID"] = "任務 ID";
+$MESS["TASKS_GLDA_ERROR_ELEMENT_ID"] = "任務 ID 為必填項";
+$MESS["TASKS_GLDA_ERROR_EMPTY_DOCUMENT_1"] = "無法取得元素資訊";
+$MESS["TASKS_GLDA_ERROR_FIELDS_1"] = "未選擇任何元素欄位";
+$MESS["TASKS_GLDA_FIELDS_LABEL"] = "選取欄位";

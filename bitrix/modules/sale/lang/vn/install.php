@@ -1,0 +1,36 @@
+<?
+$MESS["SALE_INSTALL_BACK"] = "Quay lại quản lý mô-đun";
+$MESS["SALE_INSTALL_BASKET"] = "Giỏ hàng";
+$MESS["SALE_INSTALL_COMPLETE_ERROR"] = "Cài đặt hoàn thành với các lỗi";
+$MESS["SALE_INSTALL_COMPLETE_OK"] = "Cài đặt đã hoàn thành. Vui lòng tham khảo phần Trợ giúp để biết thêm thông tin.";
+$MESS["SALE_INSTALL_CURRENCY"] = "e-Store mô-đun đòi hỏi các mô-đun Currency phải được cài đặt.<br/>Hãy cài đặt các mô-đun Currency đầu tiên.";
+$MESS["SALE_INSTALL_DEFAULT"] = "Vui lòng chọn các tập tin ví dụ mô-đun e-Store để cài đặt";
+$MESS["SALE_INSTALL_DESCRIPTION"] = "Cung cấp các chức năng e-Store để bán sản phẩm cho khách truy cập trang.";
+$MESS["SALE_INSTALL_ERROR"] = "Lỗi cài đặt";
+$MESS["SALE_INSTALL_NAME"] = "e-Store";
+$MESS["SALE_INSTALL_PERSON"] = "Phần cá nhân";
+$MESS["SALE_INSTALL_PUBLIC"] = "Cài đặt thư mục công cộng";
+$MESS["SALE_INSTALL_PUBLIC_DIR"] = "Thư mục công cộng";
+$MESS["SALE_INSTALL_PUBLIC_REW"] = "Ghi đè lên tập tin công cộng";
+$MESS["SALE_INSTALL_PUBLIC_SETUP"] = "Cài đặt";
+$MESS["SALE_INSTALL_SETUP"] = "Cài đặt";
+$MESS["SALE_INSTALL_TITLE"] = "Cài đặt mô-đun e-Store";
+$MESS["SALE_INST_PUB_VAR"] = "Phiên bản thư mục công cộng";
+$MESS["SALE_UNINSTALL_COMPLETE"] = "Hủy cài đặt thành công.";
+$MESS["SALE_UNINSTALL_DEL"] = "Hủy cài đặt";
+$MESS["SALE_UNINSTALL_ERROR"] = "Lỗi hủy cài đặt:";
+$MESS["SALE_UNINSTALL_SAVECURRENCY"] = "Lưu bảng tiền tệ (được sử dụng bởi cả hai mô-đun Catalog Commercal và e-Store)";
+$MESS["SALE_UNINSTALL_SAVEDATA"] = "Để lưu dữ liệu được lưu trữ trong các bảng cơ sở dữ liệu, kiểm tra &quot;Lưu Bảng&quot; checkbox";
+$MESS["SALE_UNINSTALL_SAVETABLE"] = "Lưu bảng";
+$MESS["SALE_UNINSTALL_WARNING"] = "Cảnh báo! Các mô-đun sẽ được gỡ bỏ khỏi hệ thống.";
+$MESS["SALE_VARIANT1_DESCR"] = "Đề xuất. Tập lệnh phổ biến.";
+$MESS["SALE_VARIANT2_DESCR"] = "Hai bước đặt hàng. Nó là cần thiết để bổ sung điều chỉnh hướng dẫn của tập lệnh này trước khi sử dụng (xem chi tiết trong kịch bản order.php).";
+$MESS["SALE_VARIANT_NUM"] = "Phiên bản";
+$MESS["SIM_COPY_FOLDER"] = "Thư mục đích đến (có liên quan đến site gốc):";
+$MESS["SIM_COPY_PUBLIC_FILES"] = "Sao chép tập tin công cộng";
+$MESS["SIM_REWRITE_ADD"] = "Ghi đè lên tập tin phụ";
+$MESS["SINS_PERM_D"] = "Từ chối";
+$MESS["SINS_PERM_R"] = "Chỉ đọc";
+$MESS["SINS_PERM_U"] = "Quản lý đơn hàng";
+$MESS["SINS_PERM_W"] = "Đầy đủ quyền";
+?>

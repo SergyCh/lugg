@@ -1,0 +1,2 @@
+<?php
+$MESS["SALE_PROVIDER_RESERVE_WRONG_AVAILABLE_QUANTITY"] = "予約用の在庫が不足しています";

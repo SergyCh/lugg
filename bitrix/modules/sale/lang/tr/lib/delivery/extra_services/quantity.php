@@ -1,0 +1,4 @@
+<?
+$MESS["DELIVERY_EXTRA_SERVICE_QUANTITY_PRICE"] = "Ürün fiyatı";
+$MESS["DELIVERY_EXTRA_SERVICE_QUANTITY_TITLE"] = "Adede dayalı seçenek";
+?>

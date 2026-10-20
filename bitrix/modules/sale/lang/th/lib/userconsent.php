@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_USER_CONSENT_DATA_PROVIDER_NAME"] = "รายละเอียดบริษัท";
+$MESS["SALE_USER_CONSENT_PROVIDER_ITEM_NAME"] = "คำสั่งซื้อ #%id%";
+$MESS["SALE_USER_CONSENT_PROVIDER_NAME"] = "คำสั่งซื้อ";
+?>

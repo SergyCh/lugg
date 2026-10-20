@@ -1,0 +1,3 @@
+<?
+$MESS["SALE_CASHBOX_SELL_RETURN_NAME"] = "非現金払い戻し";
+?>

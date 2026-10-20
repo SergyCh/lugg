@@ -1,0 +1,4 @@
+<?
+$MESS["SALESCENTER_APP_DESCRIPTION"] = "打開聊天中的銷售";
+$MESS["SALESCENTER_APP_TITLE"] = "聊天中的銷售";
+?>

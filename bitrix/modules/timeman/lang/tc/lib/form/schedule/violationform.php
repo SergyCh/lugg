@@ -1,0 +1,3 @@
+<?
+$MESS["TM_VIOLATION_FORM_ERROR_PERIOD_TIME_LACK_ERROR"] = "報告期的減班時間必須為正數";
+?>

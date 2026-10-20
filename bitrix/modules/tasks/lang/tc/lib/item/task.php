@@ -1,0 +1,4 @@
+<?
+$MESS["TASKS_ITEM_TASK_LOG_NOT_CREATED"] = "無法寫入記錄項目";
+$MESS["TASKS_ITEM_TASK_PULL_NOT_SENT"] = "提取訊息未傳送";
+?>

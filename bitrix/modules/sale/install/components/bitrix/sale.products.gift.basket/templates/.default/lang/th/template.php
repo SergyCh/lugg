@@ -1,0 +1,27 @@
+<?php
+$MESS["ADD_TO_BASKET_OK"] = "เพิ่มลงในรถเข็นสินค้าของคุณแล้ว";
+$MESS["CT_SPGB_CATALOG_BASKET_UNKNOWN_ERROR"] = "เกิดข้อผิดพลาดที่ไม่รู้จักในการเพิ่มของลงในรถเข็นสินค้า";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_BASKET_REDIRECT"] = "ดูรถเข็นสินค้า";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_CLOSE"] = "ปิด";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_CLOSE_POPUP"] = "ช้อปปิ้งต่อ";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_COMPARE_REDIRECT"] = "เปรียบเทียบผลิตภัณฑ์";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_LAZY_LOAD_WAITER"] = "กำลังโหลด";
+$MESS["CT_SPGB_CATALOG_BTN_MESSAGE_SEND_PROPS"] = "เลือก";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_OK"] = "เพิ่มผลิตภัณฑ์ลงในแผนภูมิเปรียบเทียบแล้ว";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_TITLE"] = "เปรียบเทียบผลิตภัณฑ์";
+$MESS["CT_SPGB_CATALOG_MESS_COMPARE_UNKNOWN_ERROR"] = "เกิดข้อผิดพลาดในการเพิ่มผลิตภัณฑ์ลงในแผนภูมิเปรียบเทียบ";
+$MESS["CT_SPGB_CATALOG_PRICE_TOTAL_PREFIX"] = "ทั้งหมด";
+$MESS["CT_SPGB_CATALOG_RELATIVE_QUANTITY_FEW"] = "เหลือเพียงจำนวนไม่มาก";
+$MESS["CT_SPGB_CATALOG_RELATIVE_QUANTITY_MANY"] = "ในสต็อก";
+$MESS["CT_SPGB_CATALOG_SHOW_MAX_QUANTITY"] = "สต็อก";
+$MESS["CT_SPGB_CATALOG_TITLE_BASKET_PROPS"] = "คุณสมบัติรายการที่จะส่งไปยังรถเข็นสินค้า";
+$MESS["CT_SPGB_CATALOG_TITLE_ERROR"] = "ข้อผิดพลาด";
+$MESS["CT_SPGB_TPL_ELEMENT_DELETE_CONFIRM"] = "นี่จะเป็นการลบข้อมูลทั้งหมดที่เกี่ยวข้องกับเรคคอร์ดนี้! ดำเนินการต่อหรือไม่?";
+$MESS["CT_SPGB_TPL_MESS_BTN_ADD_TO_BASKET"] = "เพิ่มลงในรถเข็น";
+$MESS["CT_SPGB_TPL_MESS_BTN_BUY"] = "ซื้อ";
+$MESS["CT_SPGB_TPL_MESS_BTN_CHOOSE"] = "เลือก";
+$MESS["CT_SPGB_TPL_MESS_BTN_COMPARE"] = "เปรียบเทียบ";
+$MESS["CT_SPGB_TPL_MESS_BTN_DETAIL"] = "รายละเอียด";
+$MESS["CT_SPGB_TPL_MESS_BTN_SUBSCRIBE"] = "สมัครสมาชิก";
+$MESS["CT_SPGB_TPL_MESS_PRODUCT_NOT_AVAILABLE"] = "หมดสต็อก";
+$MESS["CT_SPGB_TPL_TEXT_LABEL_GIFT_DEFAULT"] = "ของขวัญ";

@@ -1,0 +1,3 @@
+<?php
+$MESS["SONET_LIVEFEED_LOG_DATA_PINNED_TITLE"] = "外部ソースからのメッセージ";
+$MESS["SONET_LIVEFEED_LOG_DATA_PINNED_TITLE2"] = "外部ソースからのメッセージ: #TITLE#";

@@ -1,0 +1,12 @@
+<?
+$MESS["SEARCH_TAGSTAT_404"] = "(404 hatası)";
+$MESS["SEARCH_TAGSTAT_COUNT"] = "Miktar";
+$MESS["SEARCH_TAGSTAT_DATE"] = "Tarih";
+$MESS["SEARCH_TAGSTAT_ID"] = "ID";
+$MESS["SEARCH_TAGSTAT_SITE"] = "(Site)";
+$MESS["SEARCH_TAGSTAT_SITE_ID"] = "Site";
+$MESS["SEARCH_TAGSTAT_STAT_SESS_ID"] = "Oturum Kimliği";
+$MESS["SEARCH_TAGSTAT_TAGS"] = "Etiketler";
+$MESS["SEARCH_TAGSTAT_TITLE"] = "Arama metni istatistikleri";
+$MESS["SEARCH_TAGSTAT_URL_TO"] = "Şuna";
+?>

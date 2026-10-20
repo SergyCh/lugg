@@ -1,0 +1,31 @@
+<?
+$MESS["PERFMON_MNU_CACHE_LIST"] = "कैशिंग";
+$MESS["PERFMON_MNU_CACHE_LIST_ALT"] = "कैशे रिपोर्ट";
+$MESS["PERFMON_MNU_COMP_LIST"] = "कंपोनेंट";
+$MESS["PERFMON_MNU_COMP_LIST_ALT"] = "कंपोनेंट रिपोर्ट";
+$MESS["PERFMON_MNU_DB_SERVER"] = "DB सर्वर";
+$MESS["PERFMON_MNU_DB_SERVER_ALT"] = "डेटाबेस सर्वर परफॉर्मेंस सारांश।";
+$MESS["PERFMON_MNU_ERROR_LIST"] = "PHP त्रुटियाँ";
+$MESS["PERFMON_MNU_ERROR_LIST_ALT"] = "PHP त्रुटि लॉग";
+$MESS["PERFMON_MNU_HISTORY"] = "हिस्ट्री";
+$MESS["PERFMON_MNU_HISTORY_ALT"] = "सभी स्कोर देखें जो कभी भी परफॉर्मेंस मॉनीटर द्वारा मापे गए हों";
+$MESS["PERFMON_MNU_HIT_LIST"] = "हिट्स";
+$MESS["PERFMON_MNU_HIT_LIST_ALT"] = "हिट रिपोर्ट";
+$MESS["PERFMON_MNU_INDEXES"] = "डेटाबेस इंडेक्स";
+$MESS["PERFMON_MNU_INDEX_COMPLETE"] = "मौजूदा इंडेक्स";
+$MESS["PERFMON_MNU_INDEX_COMPLETE_ALT"] = "मौजूदा इंडेक्स देखें";
+$MESS["PERFMON_MNU_INDEX_SUGGEST"] = "इंडेक्स का विश्लेषण करें";
+$MESS["PERFMON_MNU_INDEX_SUGGEST_ALT"] = "संचित SQL क्वेरीज के लिए इंडेक्स बनाने संबंधी सिफारिशें दिखाता है";
+$MESS["PERFMON_MNU_PAGES"] = "पेज";
+$MESS["PERFMON_MNU_PAGES_ALT"] = "पेज जो सारांश रिपोर्ट दिखाते हैं";
+$MESS["PERFMON_MNU_PANEL"] = "परफॉर्मेंस पैनल";
+$MESS["PERFMON_MNU_PANEL_ALT"] = "मुख्य परफॉर्मेंस संबंधित पैरामीटर देखें";
+$MESS["PERFMON_MNU_PHP"] = "PHP";
+$MESS["PERFMON_MNU_PHP_ALT"] = "PHP सेटिंग";
+$MESS["PERFMON_MNU_SECT"] = "परफॉर्मेंस";
+$MESS["PERFMON_MNU_SECT_TITLE"] = "परफॉर्मेंस मॉनीटर";
+$MESS["PERFMON_MNU_SQL_LIST2"] = "SQL क्वेरी";
+$MESS["PERFMON_MNU_SQL_LIST_ALT"] = "SQL क्वेरी रिपोर्ट";
+$MESS["PERFMON_MNU_TABLES"] = "टेबल";
+$MESS["PERFMON_MNU_TABLES_ALT"] = "टेबल की सामग्री दिखाएँ";
+?>

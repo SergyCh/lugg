@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_REST_TEMPLATE_CHECKLIST_ACCESS_DENIED"] = "已拒絕對任務範本的存取";
+?>

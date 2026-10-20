@@ -1,0 +1,23 @@
+<?php
+$MESS["authprov_sg_a"] = "Gruppenbesitzer";
+$MESS["authprov_sg_a_v2"] = "Projektleiter";
+$MESS["authprov_sg_current"] = "Aktuelle Gruppe";
+$MESS["authprov_sg_current_v2"] = "Aktuelles Projekt";
+$MESS["authprov_sg_e"] = "Gruppenmoderatoren";
+$MESS["authprov_sg_e_v2"] = "Projektmoderatoren";
+$MESS["authprov_sg_k"] = "Alle Gruppenmitglieder";
+$MESS["authprov_sg_k_v2"] = "Alle Projektteilnehmer";
+$MESS["authprov_sg_name"] = "Soziales Netzwerk: Gruppen";
+$MESS["authprov_sg_name_out"] = "Gruppe des Sozialen Netzwerks";
+$MESS["authprov_sg_name_out_v2"] = "Projekt";
+$MESS["authprov_sg_name_v2"] = "Projekte";
+$MESS["authprov_sg_panel_last"] = "Letzte";
+$MESS["authprov_sg_panel_last_v2"] = "Letzte";
+$MESS["authprov_sg_panel_my_group"] = "Meine Gruppen ";
+$MESS["authprov_sg_panel_my_group_v2"] = "Meine Projekte";
+$MESS["authprov_sg_panel_search"] = "Suchen";
+$MESS["authprov_sg_panel_search_text"] = "Geben Sie den Namen der Gruppe ein.";
+$MESS["authprov_sg_panel_search_text_v2"] = "Geben Sie den Projektnamen ein.";
+$MESS["authprov_sg_panel_search_v2"] = "Suchen";
+$MESS["authprov_sg_socnet_group"] = "Gruppe des Sozialen Netzwerks";
+$MESS["authprov_sg_socnet_group_v2"] = "Projekt";

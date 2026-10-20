@@ -1,0 +1,8 @@
+<?
+$MESS["SALE_DLVRS_ADDP_DESCRIPTION"] = "提供超級交貨服務的設定檔";
+$MESS["SALE_DLVRS_ADDP_MAIN_DESC"] = "服務描述";
+$MESS["SALE_DLVRS_ADDP_MAIN_DESCRIPTION"] = "超級交貨服務設定檔的喜好設定";
+$MESS["SALE_DLVRS_ADDP_MAIN_TITLE"] = "設定";
+$MESS["SALE_DLVRS_ADDP_MAIN_TYPE"] = "服務類型";
+$MESS["SALE_DLVRS_ADDP_NAME"] = "超級交貨服務的設定檔";
+?>

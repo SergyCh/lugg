@@ -1,0 +1,3 @@
+<?
+$MESS["SALE_CSDRTJ_DIALOG_CLOSE"] = "关闭";
+?>

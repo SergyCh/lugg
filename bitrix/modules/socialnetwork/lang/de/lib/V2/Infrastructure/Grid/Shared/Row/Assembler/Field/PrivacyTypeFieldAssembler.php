@@ -1,0 +1,4 @@
+<?php
+$MESS["SONET_V2_GRID_PRIVACY_TYPE_CLOSED"] = "Geschlossen";
+$MESS["SONET_V2_GRID_PRIVACY_TYPE_OPEN"] = "Öffentlich";
+$MESS["SONET_V2_GRID_PRIVACY_TYPE_SECRET"] = "Ausgeblendet";

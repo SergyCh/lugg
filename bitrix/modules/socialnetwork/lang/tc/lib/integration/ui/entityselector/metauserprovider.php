@@ -1,0 +1,2 @@
+<?php
+$MESS["SOCNET_ENTITY_SELECTOR_ALL_EMPLOYEES"] = "所有員工";

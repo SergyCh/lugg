@@ -1,0 +1,32 @@
+<?
+$MESS["SAE_ACTIVE"] = "Aktif:";
+$MESS["SAE_AFFILIATE_ALREADY_EXISTS"] = "#USER_ID# isimli kulanıcı için iş ortağı #SITE_ID# sitesinde zaten var";
+$MESS["SAE_AFFILIATE_REG"] = "İş Ortağı aracılığıyla kaydedildi:";
+$MESS["SAE_AFF_ADD"] = "Ortaklık ekle";
+$MESS["SAE_AFF_DELETE"] = "İş ortağını sil";
+$MESS["SAE_AFF_DELETE_CONF"] = "Bu iş ortağını silmek istediğinden emin misin?";
+$MESS["SAE_AFF_DESCRIPTION"] = "İş ortağı tanımı";
+$MESS["SAE_AFF_LIST"] = "İş ortakları";
+$MESS["SAE_AFF_SITE"] = "İş ortağı sitesi";
+$MESS["SAE_AFF_TAB"] = "İş ortağı";
+$MESS["SAE_AFF_TAB_TITLE"] = "İş ortağı parametreleri";
+$MESS["SAE_DATE_REG"] = "Kayıt tarihi";
+$MESS["SAE_DATE_UPDATE"] = "Son değiştirme tarihi:";
+$MESS["SAE_ERROR_SAVE_AFF"] = "İş ortağı kaydedilirken bir hata oluştu";
+$MESS["SAE_FIX_PLAN"] = "Düzeltme planı";
+$MESS["SAE_LAST_CALC"] = "Son hesaplama tarihi";
+$MESS["SAE_NO_AFFILIATE"] = "İş ortağı bulunamadı";
+$MESS["SAE_NO_DATE_CREATE"] = "Oluşturma tarihi belirlenmedi";
+$MESS["SAE_NO_PLAN"] = "Plan belirtilmemiş";
+$MESS["SAE_NO_SITE_PLAN"] = "Plan sitesi belirlenmedi";
+$MESS["SAE_NO_USER"] = "Kullanıcı belirtilmedi";
+$MESS["SAE_PAYED_SUM"] = "Ödenen miktar";
+$MESS["SAE_PENDING_SUM"] = "Bekleyen miktar:";
+$MESS["SAE_PLAN"] = "Plan:";
+$MESS["SAE_PROFILE"] = "Kullanıcı Profili";
+$MESS["SAE_SITE"] = "Site:";
+$MESS["SAE_TITLE_ADD_AFF"] = "Yeni ortak";
+$MESS["SAE_TITLE_UPDATE_AFF"] = "#ID# şubesini düzenle";
+$MESS["SAE_USER"] = "Kullanıcı:";
+$MESS["SAE_WAIT"] = "bekle";
+?>

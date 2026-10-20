@@ -1,0 +1,3 @@
+<?php
+$MESS["SOCIALNETWORK_CHAT_CALLRECORD_FILE_NOT_FOUND"] = "Không tìm thấy tập tin";
+$MESS["SOCIALNETWORK_CHAT_CALLRECORD_TEXT"] = "Tập tin ghi âm cuộc gọi #FILE_NAME#\n[DISK FILE ID=n#DISK_FILE_ID#]";

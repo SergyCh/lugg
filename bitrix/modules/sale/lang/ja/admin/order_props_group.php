@@ -1,0 +1,29 @@
+<?
+$MESS["ERROR_ADD_REC"] = "新しいレコードを追加する際のエラー";
+$MESS["ERROR_NAME_REC"] = "\"名前\"フィールドは必須です";
+$MESS["ERROR_PERSON_TYPE_ID_REC"] = "支払人の種類が指定されていません";
+$MESS["ERROR_UPDATE_REC"] = "レコードの更新時のエラー";
+$MESS["LANG_FILTER_BTN"] = "フィルター設定";
+$MESS["PERS_TYPE_DEL"] = "削除";
+$MESS["PERS_TYPE_DEL_CONF"] = "このグループのすべてのプロパティが削除されます  続行してもよろしいですか?";
+$MESS["PERS_TYPE_ID"] = "ID";
+$MESS["PERS_TYPE_NAME"] = "名前";
+$MESS["PERS_TYPE_NAV"] = "プロパティのグループ";
+$MESS["PERS_TYPE_RESET"] = "リセット";
+$MESS["PERS_TYPE_SORT"] = "並べ替え";
+$MESS["PERS_TYPE_TYPE"] = "支払人の種類";
+$MESS["PERS_TYPE_UPD"] = "保存";
+$MESS["PROPS_TYPE_TITLE"] = "プロパティのグループ";
+$MESS["PT_FILTER_NAME"] = "支払人の種類";
+$MESS["SALE_ALL"] = "すべて";
+$MESS["SALE_F_DEL"] = "フィルターを削除";
+$MESS["SALE_F_FILTER"] = "フィルター";
+$MESS["SALE_PROPS"] = "プロパティ";
+$MESS["SOPGAN_ADD_NEW"] = "新しいグループ";
+$MESS["SOPGAN_ADD_NEW_ALT"] = "クリックして新しいプロパティグループを追加する";
+$MESS["SOPGAN_DELETE_ERROR"] = "レコードの削除中にエラーが発生しました";
+$MESS["SOPGAN_DELETE_PROMT"] = "グループを削除する";
+$MESS["SOPGAN_DELETE_PROMT_CONF"] = "このプロパティグループを削除してもよろしいですか?";
+$MESS["SOPGAN_EDIT_PROMT"] = "グループを変更する";
+$MESS["SOPGAN_PROPS"] = "プロパティ";
+?>

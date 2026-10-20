@@ -1,0 +1,14 @@
+<?
+$MESS["PERFMON_ICOMPLETE_COLUMN_NAMES"] = "Cột";
+$MESS["PERFMON_ICOMPLETE_DELETE_BAN"] = "Phân tích lại";
+$MESS["PERFMON_ICOMPLETE_DELETE_INDEX"] = "Xóa chỉ mục";
+$MESS["PERFMON_ICOMPLETE_GREEN_ALT"] = "Chỉ mục đã tạo";
+$MESS["PERFMON_ICOMPLETE_INDEX_NAME"] = "Chỉ mục";
+$MESS["PERFMON_ICOMPLETE_NO_INDEX"] = "Không yêu cầu để tạo";
+$MESS["PERFMON_ICOMPLETE_PAGE"] = "Các chỉ mục Cơ sở dữ liệu";
+$MESS["PERFMON_ICOMPLETE_RED_ALT"] = "Chỉ mục không bắt buộc";
+$MESS["PERFMON_ICOMPLETE_STATUS"] = "Trạng thái";
+$MESS["PERFMON_ICOMPLETE_TABLE_NAME"] = "Bảng";
+$MESS["PERFMON_ICOMPLETE_TITLE"] = "Các chỉ mục đã tồn tại";
+$MESS["PERFMON_ICOMPLETE_YELLOW_ALT"] = "Tình trạng không xác định";
+?>

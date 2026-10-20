@@ -1,0 +1,6 @@
+<?php
+$MESS["TILE_UPLOADER_DROP_FILES_HERE"] = "วางไฟล์ของคุณที่นี่";
+$MESS["TILE_UPLOADER_ERROR_STATUS"] = "ข้อผิดพลาด";
+$MESS["TILE_UPLOADER_MENU_DOWNLOAD"] = "ดาวน์โหลด";
+$MESS["TILE_UPLOADER_MENU_REMOVE"] = "ลบ";
+$MESS["TILE_UPLOADER_WAITING_STATUS"] = "กำลังรอ";

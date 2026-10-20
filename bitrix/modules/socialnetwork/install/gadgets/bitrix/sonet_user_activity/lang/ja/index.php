@@ -1,0 +1,13 @@
+<?
+$MESS["GD_ACTIVITY_BLOG"] = "ブログ/レポート";
+$MESS["GD_ACTIVITY_CALENDAR"] = "カレンダー";
+$MESS["GD_ACTIVITY_FILES"] = "ファイル";
+$MESS["GD_ACTIVITY_FORUM"] = "フォーラム/ディスカッション";
+$MESS["GD_ACTIVITY_MORE"] = "作成者の社内掲示板";
+$MESS["GD_ACTIVITY_PHOTO"] = "写真";
+$MESS["GD_ACTIVITY_SYSTEM"] = "システム";
+$MESS["GD_ACTIVITY_SYSTEM_FRIENDS"] = "友達";
+$MESS["GD_ACTIVITY_SYSTEM_GROUPS"] = "グループ";
+$MESS["GD_ACTIVITY_TASKS"] = "タスク";
+$MESS["GD_ACTIVITY_TITLE"] = "活動記録";
+?>

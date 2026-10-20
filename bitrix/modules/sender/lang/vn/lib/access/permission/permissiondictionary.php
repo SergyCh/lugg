@@ -1,0 +1,34 @@
+<?
+$MESS["ADS_CLIENT_VIEW"] = "Xem người nhận quảng cáo";
+$MESS["ADS_CONNECT_CABINET"] = "Kết nối các tài khoản quảng cáo";
+$MESS["ADS_FB_INSTAGRAM_EDIT"] = "Quản lý Quảng cáo Facebook+Instagram";
+$MESS["ADS_GOOGLE_EDIT"] = "Quản lý Google AdWords";
+$MESS["ADS_LOOK_ALIKE_FB_EDIT"] = "Quản lý Quảng cáo Tương tự trên Facebook+Instagram";
+$MESS["ADS_PAUSE_START_STOP"] = "Chạy, dừng và tạm dừng các quảng cáo";
+$MESS["ADS_VIEW"] = "Xem chiến dịch quảng cáo";
+$MESS["BLACKLIST_EDIT"] = "Chỉnh sửa danh sách đen";
+$MESS["BLACKLIST_VIEW"] = "Xem danh sách đen";
+$MESS["MAILING_AUDIO_CALL_EDIT"] = "Tạo cuộc gọi thoại";
+$MESS["MAILING_CLIENT_VIEW"] = "Xem người nhận chiến dịch";
+$MESS["MAILING_EMAIL_EDIT"] = "Tạo chiến dịch email";
+$MESS["MAILING_INFO_CALL_EDIT"] = "Tạo bản phát sóng thoại";
+$MESS["MAILING_MESSENGER_EDIT"] = "Tạo chiến dịch trên trình nhắn tin";
+$MESS["MAILING_PAUSE_START_STOP"] = "Chạy, dừng và tạm dừng các chiến dịch";
+$MESS["MAILING_SMS_EDIT"] = "Tạo chiến dịch SMS";
+$MESS["MAILING_VIEW"] = "Xem các chiến dịch";
+$MESS["RC_EDIT"] = "Tạo các quy tắc Tăng cường Doanh số";
+$MESS["RC_PAUSE_START_STOP"] = "Chạy, dừng và tạm dừng Tăng cường Doanh số";
+$MESS["RC_VIEW"] = "Xem các quy tắc Tăng cường Doanh số";
+$MESS["SEGMENT_CLIENT_EDIT"] = "Chỉnh sửa khách hàng";
+$MESS["SEGMENT_CLIENT_OWN_CATEGORY"] = "Xem các khách hàng trong đường ống hiện tại";
+$MESS["SEGMENT_CLIENT_PERSONAL_EDIT"] = "Tải lên các địa chỉ tùy chỉnh";
+$MESS["SEGMENT_CLIENT_VIEW"] = "Xem các khách hàng trong phân khúc";
+$MESS["SEGMENT_EDIT"] = "Tạo và chỉnh sửa các phân khúc";
+$MESS["SEGMENT_LEAD_EDIT"] = "Chỉnh sửa các đầu mối";
+$MESS["SEGMENT_VIEW"] = "Xem các phân khúc hiện có";
+$MESS["SETTINGS_EDIT"] = "Chỉnh sửa cài đặt";
+$MESS["SETTINGS_VIEW"] = "Xem cài đặt";
+$MESS["START_VIEW"] = "Xem trang bắt đầu";
+$MESS["TEMPLATE_EDIT"] = "Chỉnh sửa các khuôn mẫu";
+$MESS["TEMPLATE_VIEW"] = "Xem các khuôn mẫu";
+?>

@@ -1,0 +1,5 @@
+<?php
+$MESS["M_TIMEMAN_WORK_DAYS_HOUR_SHORT"] = "h";
+$MESS["M_TIMEMAN_WORK_DAYS_IN_PROGRESS"] = "não finalizado";
+$MESS["M_TIMEMAN_WORK_DAYS_MIN_SHORT"] = "m";
+$MESS["M_TIMEMAN_WORK_DAYS_REPORT"] = "Visualizar relatório";

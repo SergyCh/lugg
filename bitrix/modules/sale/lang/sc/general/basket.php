@@ -1,0 +1,23 @@
+<?
+$MESS["BT_MOD_SALE_BASKET_ERR_CURRENCY_ABSENT"] = "未指定价格货币。";
+$MESS["BT_MOD_SALE_BASKET_ERR_FUSER_ID_ABSENT"] = "未指定购物车用户 ID。";
+$MESS["BT_MOD_SALE_BASKET_ERR_ID_ABSENT"] = "未指定购物车项目 ID。";
+$MESS["BT_MOD_SALE_BASKET_ERR_NAME_ABSENT"] = "产品名称为空。";
+$MESS["BT_MOD_SALE_BASKET_ERR_PRODUCT_ID_ABSENT"] = "未指定产品 ID。";
+$MESS["BT_MOD_SALE_BASKET_ERR_SITE_ID_ABSENT"] = "未指定网站。";
+$MESS["BT_STORE_WRONG_BARCODE"] = "为仓库 ##STORE_ID# 的\"#PRODUCT_NAME#\"指定的是坏条码\"#BARCODE#\"。";
+$MESS["BT_SUBSCRIBE_DEDUCTION_ERROR"] = "销售订阅之前，请先禁用仓库库存控制。";
+$MESS["DDCT_AUTO_DEDUCT_BARCODE_MULTI"] = "不能执行自动发货。产品 ##PRODUCT_ID# 必须手动发货。";
+$MESS["DDCT_AUTO_DEDUCT_WRONG_STORES_QUANTITY"] = "不能执行自动发货，因为仓库数量不是 1。";
+$MESS["SKGB_DEDUCT_ERROR"] = "装运错误：#MESSAGE#";
+$MESS["SKGB_NO_CURRENCY"] = "找不到货币 ##ID#";
+$MESS["SKGB_NO_ORDER"] = "找不到订单 ##ID#";
+$MESS["SKGB_NO_SITE"] = "找不到站点 ##ID#";
+$MESS["SKGB_PARAM_SITE_ERROR"] = "调用 DoCalculateOrder 错误：未指定网站 ID。";
+$MESS["SKGB_PARAM_SK_ERROR"] = "调用 DoCalculateOrder 错误：无效购物车 ID。";
+$MESS["SKGB_RESERVE_ERROR"] = "产品预留错误。#MESSAGE#";
+$MESS["SKGB_SHOPPING_CART_EMPTY"] = "购物车是空的";
+$MESS["STOF_ERROR_REG"] = "注册新用户时出错。";
+$MESS["SU_ANONYMOUS_USER_CREATE"] = "创建匿名用户时出错：#ERROR#";
+$MESS["SU_ANONYMOUS_USER_NAME"] = "匿名用户";
+?>

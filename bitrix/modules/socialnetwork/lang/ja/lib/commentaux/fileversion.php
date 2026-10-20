@@ -1,0 +1,8 @@
+<?
+$MESS["SONET_COMMENTAUX_FILEVERSION_TEXT"] = "新しいファイルバージョンをアップロードしました";
+$MESS["SONET_COMMENTAUX_FILEVERSION_TEXT_F"] = "新しいファイルバージョンをアップロードしました";
+$MESS["SONET_COMMENTAUX_FILEVERSION_TEXT_M"] = "新しいファイルバージョンをアップロードしました";
+$MESS["SONET_COMMENTAUX_HEAD_FILEVERSION_TEXT"] = "ファイルを編集しました";
+$MESS["SONET_COMMENTAUX_HEAD_FILEVERSION_TEXT_F"] = "ファイルを編集しました";
+$MESS["SONET_COMMENTAUX_HEAD_FILEVERSION_TEXT_M"] = "ファイルを編集しました";
+?>

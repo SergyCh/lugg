@@ -1,0 +1,31 @@
+<?
+$MESS["SEC_SCANNER_ADDITIONAL_INFO_BUTTON_ON"] = "Gizle";
+$MESS["SEC_SCANNER_ADDITIONAL_INFO_TITLE"] = "Detaylar";
+$MESS["SEC_SCANNER_CRITICAL_ERROR"] = "Önemli!";
+$MESS["SEC_SCANNER_CRITICAL_ERRORS_TITLE"] = "Tarayıcı hataları:";
+$MESS["SEC_SCANNER_CRITICAL_FIRST_START"] = "Bir aydan fazla bir süredir sistemini taramadın.<br>Sistemini şimdi taraman önerilir.";
+$MESS["SEC_SCANNER_CRITICAL_HIGHT"] = "Yüksek";
+$MESS["SEC_SCANNER_CRITICAL_LOW"] = "Düşük";
+$MESS["SEC_SCANNER_CRITICAL_MIDDLE"] = "Ortalama";
+$MESS["SEC_SCANNER_CRITICAL_PROBLEMS_COUNT"] = ", kritik: ";
+$MESS["SEC_SCANNER_CURRENT_TEST"] = "Geçerli tarama: ";
+$MESS["SEC_SCANNER_EXECUTION_TIME_DESCRIPTION"] = "Yapılandırma ayarlarında, bir PHP scriptinin sonlandırılmadan önce izin verilen çalışma süresi, çok küçük bir değer olarak belirlenmiş (max_execution_time parametresi). Önerilen değer #MIN# saniye ve üzeridir.";
+$MESS["SEC_SCANNER_EXECUTION_TIME_TITLE"] = "Güvenlik tarayıcı başlatılamıyor.";
+$MESS["SEC_SCANNER_FAST_LOCAL_TESTS"] = "Hızlı dahili taramayı çalıştır";
+$MESS["SEC_SCANNER_INIT"] = "Başlatılıyor...";
+$MESS["SEC_SCANNER_MAIN_TAB"] = "Tara";
+$MESS["SEC_SCANNER_NO_PROBLEMS"] = "Tehlike tespit edilmedi.";
+$MESS["SEC_SCANNER_PROBLEMS_COUNT"] = "Bulunan tehditler: ";
+$MESS["SEC_SCANNER_REMOTE_TESTS"] = "Harici taramayı çalıştır";
+$MESS["SEC_SCANNER_SETTINGS_TAB"] = "Ayarlar";
+$MESS["SEC_SCANNER_SETTINGS_TITLE"] = "Tarayıcı ayarları";
+$MESS["SEC_SCANNER_SLOW_LOCAL_TESTS"] = "Karmaşık dahili taramayı çalıştır";
+$MESS["SEC_SCANNER_START_BUTTON"] = "Başlat";
+$MESS["SEC_SCANNER_STOP_BUTTON"] = "Dur";
+$MESS["SEC_SCANNER_TESTING_FAILURE"] = "Güvenlik tarayıcısı onarılamaz bir hatayla karşılaştı ve devam edemiyor. Lütfen teknik destekle bağlantı kur.";
+$MESS["SEC_SCANNER_TESTING_FAILURE_CODE"] = "(hata kodu: #CODE#)";
+$MESS["SEC_SCANNER_TEST_DATE"] = "Son tarama tarihi: #DATE#";
+$MESS["SEC_SCANNER_TIP_BUTTON_ON"] = "Gizle";
+$MESS["SEC_SCANNER_TIP_TITLE"] = "Öneriler";
+$MESS["SEC_SCANNER_TITLE"] = "Güvenlik tarayıcı";
+?>

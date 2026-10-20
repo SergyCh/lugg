@@ -1,0 +1,14 @@
+<?php
+$MESS["TASKS_DEADLINE_OUT_OF_PROJECT_RANGE"] = "タスクの期日がプロジェクトの日付範囲外です";
+$MESS["TASKS_MESSAGE_ACCOMPLICES"] = "参加者";
+$MESS["TASKS_MESSAGE_AUDITORS"] = "オブザーバー";
+$MESS["TASKS_MESSAGE_DEADLINE"] = "締め切り";
+$MESS["TASKS_MESSAGE_DESCRIPTION"] = "説明";
+$MESS["TASKS_MESSAGE_NO"] = "なし";
+$MESS["TASKS_MESSAGE_PRIORITY"] = "優先度";
+$MESS["TASKS_MESSAGE_RESPONSIBLE"] = "担当者";
+$MESS["TASKS_MESSAGE_TITLE"] = "名前";
+$MESS["TASKS_NEW_TASK"] = "新規タスク";
+$MESS["TASKS_NEW_TASK_MESSAGE"] = "新しいタスクが追加されました";
+$MESS["TASKS_PLAN_DATE_END_OUT_OF_PROJECT_RANGE"] = "予定されたタスクの終了日がプロジェクトの日付範囲外です";
+$MESS["TASKS_PLAN_DATE_START_OUT_OF_PROJECT_RANGE"] = "予定されたタスクの開始日がプロジェクトの日付範囲外です";

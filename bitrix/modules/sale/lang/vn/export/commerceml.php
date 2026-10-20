@@ -1,0 +1,35 @@
+<?
+$MESS["Address"] = "Địa chỉ";
+$MESS["Amount"] = "Số lượng";
+$MESS["Article"] = "Điều khoản";
+$MESS["Catalog"] = "Danh mục";
+$MESS["Comment"] = "Bình luận";
+$MESS["CommerceInfo"] = "Thông tin thương mại";
+$MESS["Company"] = "Công ty";
+$MESS["CompanyInDocument"] = "CompanyInDocument";
+$MESS["Contact"] = "Liên hệ";
+$MESS["ContactMan"] = "Người liên hệ";
+$MESS["Currency"] = "Tiền tệ";
+$MESS["DateDoc"] = "DateDoc";
+$MESS["Description"] = "Mô tả";
+$MESS["DisplayName"] = "Hiển thị tên";
+$MESS["Document"] = "Tài liệu";
+$MESS["E-mail"] = "Email";
+$MESS["ID"] = "ID";
+$MESS["IncludedInSum"] = "Đã bao gồm trong tổng";
+$MESS["JuridicAddress"] = "Địa chỉ pháp lý";
+$MESS["Name"] = "Tên";
+$MESS["NumberDoc"] = "NumberDoc";
+$MESS["Operation"] = "Vận hành";
+$MESS["PaymentDate"] = "Ngày thanh toán";
+$MESS["Price"] = "Giá";
+$MESS["Product"] = "Sản phẩm";
+$MESS["Role"] = "Quy định";
+$MESS["Sum"] = "Tổng";
+$MESS["Tax"] = "Thuế";
+$MESS["TaxRate"] = "Thuế xuất";
+$MESS["TaxSum"] = "Tổng thuế";
+$MESS["TimeDoc"] = "TimeDoc";
+$MESS["Unit"] = "Đơn vị";
+$MESS["WWW"] = "WWW";
+?>

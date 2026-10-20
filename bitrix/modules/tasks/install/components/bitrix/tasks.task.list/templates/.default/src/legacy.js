@@ -1,0 +1,4191 @@
+/* eslint-disable */
+BX.namespace('BX.Tasks.Grid');
+
+BX.Tasks.GridActions = {
+	gridId: null,
+	groupSelector: null,
+	registeredTimerNodes: {},
+	expandedDeadlineTrigger: null,
+	deadlineCalendarCloseBound: false,
+	defaultPresetId: '',
+	getTotalCountProceed: false,
+	currentGroupAction: null,
+	restrictions: {
+		project: {
+			limitExceeded: false,
+			limitFeatureId: '',
+		}
+	},
+
+	checkCanMove: function()
+	{
+		return !BX.Tasks.GridInstance || BX.Tasks.GridInstance.checkCanMove();
+	},
+
+	initPopupBalloon: function(mode, searchField, groupIdField)
+	{
+		this.groupSelector = null;
+		this.flowSelectorDialog = null;
+		this.crmSelectorDialog = null;
+
+		BX.bind(BX(searchField + '_control'), 'click', BX.delegate(function() {
+				if (mode === 'crm')
+				{
+					if (!this.crmSelectorDialog)
+					{
+						this.crmSelectorDialog = new BX.UI.EntitySelector.Dialog({
+							targetNode: BX(searchField + '_control'),
+							width: 350,
+							height: 400,
+							multiple: false,
+							dropdownMode: true,
+							enableSearch: true,
+							context: 'tasks-list-crm-bind',
+							entities: this.getCrmSelectorEntities(),
+							events: {
+								'Item:onBeforeSelect': (baseEvent) => {
+									const item = baseEvent.getData().item;
+									// getTitle() returns '' safely; item.title is null for a title-less
+									// CRM element, so reading item.title.text would throw.
+									BX(searchField + '_control').value =
+										BX.util.htmlspecialcharsback(item.getTitle()) || '';
+									BX(groupIdField + '_control').value =
+										BX.Tasks.GridActions.mapCrmItemId(item.getEntityId(), item.getId());
+								},
+							},
+						});
+					}
+
+					this.crmSelectorDialog.show();
+				}
+				else if (mode === 'flow')
+				{
+					if (!this.flowSelectorDialog)
+					{
+						this.flowSelectorDialog = new BX.UI.EntitySelector.Dialog({
+							targetNode: BX(searchField + '_control'),
+							width: 350,
+							height: 400,
+							multiple: false,
+							dropdownMode: true,
+							enableSearch: true,
+							cacheable: true,
+							entities: [
+								{
+									id: 'flow',
+									options: {
+										onlyActive: true,
+									},
+									dynamicLoad: true,
+									dynamicSearch: true,
+								},
+							],
+							events: {
+								'Item:onBeforeSelect': (baseEvent) => {
+									const data = baseEvent.getData();
+									BX(searchField + '_control').value = BX.util.htmlspecialcharsback(data.item.title.text) || '';
+									BX(groupIdField + '_control').value = data.item.id || '';
+								},
+								'onHide': (baseEvent) => {
+									const dialog = baseEvent.getTarget();
+									const targetNode = dialog.getTargetNode();
+									const activeNode = document.activeElement;
+									if (
+										targetNode
+										&& (
+											activeNode === document.body
+											|| dialog.getContainer().contains(activeNode)
+										)
+									)
+									{
+										targetNode.focus();
+									}
+								},
+							},
+							recentTabOptions: {
+								stub: 'BX.Tasks.Flow.EmptyStub',
+								stubOptions: {
+									showArrow: true,
+								},
+							},
+						});
+
+						const footer = (new BX.Tasks.Flow.Footer(this.flowSelectorDialog));
+						this.flowSelectorDialog.setFooter(footer.render());
+
+					}
+
+					this.flowSelectorDialog.show();
+				}
+				else
+				{
+					if (!this.groupSelector)
+					{
+						const targetNodeId = searchField + '_control';
+						const targetControlNodeId = groupIdField + '_control';
+
+						this.groupSelector = new BX.Tasks.GroupSelector({
+							mode: mode,
+							targetNodeId: targetNodeId,
+							showAvatars: true,
+							enableSearch: true,
+							multiple: false,
+							context: 'TASKS',
+						});
+
+						this.groupSelector.subscribe('itemSelected', (event) => {
+							const { item } = event.getData();
+
+							document.getElementById(targetNodeId).value = BX.util.htmlspecialcharsback(item.getTitle()) || '';
+							document.getElementById(targetControlNodeId).value = item.getId() || '';
+						});
+					}
+
+					this.groupSelector.show();
+				}
+		}, this));
+	},
+
+	setTriggerExpandedIfPresent: function(triggerNode, expanded)
+	{
+		if (
+			triggerNode
+			&& typeof triggerNode.hasAttribute === 'function'
+			&& triggerNode.hasAttribute('aria-expanded')
+		)
+		{
+			triggerNode.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+		}
+	},
+
+	expandDeadlineTrigger: function(triggerNode)
+	{
+		this.collapseDeadlineTrigger();
+		this.expandedDeadlineTrigger = triggerNode;
+		this.setTriggerExpandedIfPresent(triggerNode, true);
+	},
+
+	collapseDeadlineTrigger: function()
+	{
+		this.setTriggerExpandedIfPresent(this.expandedDeadlineTrigger, false);
+		this.expandedDeadlineTrigger = null;
+	},
+
+	bindDeadlineCalendarClose: function(calendar)
+	{
+		if (this.deadlineCalendarCloseBound || !calendar || !calendar.popup)
+		{
+			return;
+		}
+
+		this.deadlineCalendarCloseBound = true;
+		BX.addCustomEvent(calendar.popup, 'onPopupClose', function() {
+			var triggerNode = BX.Tasks.GridActions.expandedDeadlineTrigger;
+			var popupContainer = (typeof calendar.popup.getPopupContainer === 'function')
+				? calendar.popup.getPopupContainer()
+				: null;
+			var isTriggerFocusable = (
+				triggerNode
+				&& document.body.contains(triggerNode)
+				&& (triggerNode.offsetParent !== null || triggerNode.getClientRects().length > 0)
+			);
+			var activeNode = document.activeElement;
+			var shouldRestoreFocus = (
+				isTriggerFocusable
+				&& (
+					activeNode === document.body
+					|| (popupContainer && popupContainer.contains(activeNode))
+				)
+			);
+
+			BX.Tasks.GridActions.collapseDeadlineTrigger();
+
+			if (shouldRestoreFocus)
+			{
+				triggerNode.focus();
+			}
+		});
+	},
+
+	onTagUpdateClick: function(taskId, groupId, event)
+	{
+		const onRowUpdate = (baseEvent) => {
+			const id = baseEvent.getData().id;
+			if (Number(id) === Number(taskId))
+			{
+				const row = BX.Main.gridManager.getById(this.gridId).instance.getRows().getById(id);
+				dialog.setTargetNode(row.getCellById('TAG'));
+			}
+		};
+		const onRowRemove = (baseEvent) => {
+			const id = baseEvent.getData().id;
+			if (Number(id) === Number(taskId))
+			{
+				dialog.hide();
+			}
+		};
+
+		var statusSuccess = false;
+
+		var onTagsChange = function(event) {
+			const dialog = event.getTarget();
+			const selectedItem = event.getData().item;
+			selectedItem.setSort(1);
+			dialog.getTab('all').getRootNode().addItem(selectedItem);
+
+			if (statusSuccess)
+			{
+				dialog.clearSearch();
+				BX.Tasks.GridActions.reloadRow(taskId);
+				statusSuccess = false;
+				hideAddButton();
+				return;
+			}
+			var tags = dialog.getSelectedItems().map(function(item) {
+				return item.getTitle();
+			});
+			hideAddButton();
+			BX.Tasks.GridActions.action('setTags', taskId, { tags: tags });
+		};
+		var onSearch = function(event) {
+			var dialog = event.getTarget();
+			var query = event.getData().query;
+			if (query.trim() !== '')
+			{
+				showAddButton();
+			}
+			else
+			{
+				hideAddButton();
+			}
+		};
+
+		var showAddButton = function()
+		{
+			dialog.getFooterContainer().querySelector('#tags-widget-custom-footer-add-new').hidden = false;
+			dialog.getFooterContainer().querySelector('#tags-widget-custom-footer-conjunction').hidden = false;
+		}
+
+		var hideAddButton = function()
+		{
+			dialog.getFooterContainer().querySelector('#tags-widget-custom-footer-add-new').hidden = true;
+			dialog.getFooterContainer().querySelector('#tags-widget-custom-footer-conjunction').hidden = true;
+		}
+
+		var showAlert = function(className, error)
+		{
+			if (dialog.getContainer().querySelector(`div.${className}`))
+			{
+				return;
+			}
+			var alert = document.createElement('div');
+			alert.className = className;
+
+			var alertInner = document.createElement('div');
+			alertInner.className = 'ui-alert ui-alert-xs ui-alert-danger';
+
+			var alertMessage = document.createElement('span');
+			alertMessage.className = 'ui-alert-message';
+			alertMessage.textContent = error;
+
+			alertInner.appendChild(alertMessage);
+			alert.appendChild(alertInner);
+			dialog.getFooterContainer().before(alert);
+
+			if (BX.UI.Accessibility && BX.UI.Accessibility.LiveAnnouncer)
+			{
+				BX.UI.Accessibility.LiveAnnouncer.announce(error, 'assertive');
+			}
+		};
+
+		var onTagsLoad = function()
+		{
+			var events = ['click', 'keydown'];
+
+			var handler = function(event) {
+				if (event.type === 'keydown')
+				{
+					if (!((event.ctrlKey || event.metaKey) && event.keyCode === 13))
+					{
+						return;
+					}
+				}
+
+				var tags = dialog.getSelectedItems().map(function(item) {
+					return item.getTitle();
+				});
+
+				var newTag = dialog.getTagSelectorQuery();
+				if (newTag.trim() === '')
+				{
+					return;
+				}
+				BX.ajax.runComponentAction('bitrix:tasks.task', 'setTags', {
+					mode: 'class',
+					data: {
+						taskId: taskId,
+						tags: tags,
+						newTag: newTag,
+					},
+				}).then(function(response) {
+					if (response.data.success)
+					{
+						statusSuccess = true;
+						const item = dialog.addItem({
+							id: newTag,
+							entityId: 'task-tag',
+							title: newTag,
+							sort: 1,
+							badges: [
+								{
+									title: response.data.owner,
+								},
+							],
+						});
+
+						dialog.getTab('all').getRootNode().addItem(item);
+						item.select();
+					}
+					else
+					{
+						const alertClass = 'tasks-list-tag-already-exists-alert';
+						showAlert(alertClass, response.data.error);
+						const removeAlert = function() {
+							const notification = dialog.getContainer().querySelector(`div.${alertClass}`);
+							notification && notification.remove();
+						};
+						setTimeout(removeAlert, 2000);
+					}
+				});
+			};
+
+			events.forEach(function(ev) {
+				if (ev === 'click')
+				{
+					dialog.getFooterContainer().querySelector('#tags-widget-custom-footer-add-new')
+					.addEventListener(ev, handler);
+				}
+				else
+				{
+					dialog.getContainer().addEventListener(ev, handler);
+				}
+			});
+		};
+
+		var eventData = event.getData();
+
+		if (BX.Tasks.GridActions.tagsAreConverting)
+		{
+			var message = new top.BX.UI.Dialogs.MessageBox({
+				title: BX.message('TASKS_TASK_LIST_TAGS_ARE_CONVERTING_TITLE'),
+				message: BX.message('TASKS_TASK_LIST_TAGS_ARE_CONVERTING_TEXT'),
+				buttons: top.BX.UI.Dialogs.MessageBoxButtons.OK,
+				okCaption: BX.message('TASKS_TASK_LIST_TAGS_ARE_CONVERTING_COME_BACK_LATER'),
+				onOk: function(){
+					message.close();
+				}
+			});
+			message.show();
+			return;
+		};
+
+		var getTargetContainer = function()
+		{
+			var fields = document.querySelectorAll('td.main-grid-cell.main-grid-cell-left');
+			var target = eventData.button;
+			fields.forEach(function(field){
+				if (field.contains(target))
+				{
+					target = field;
+				}
+			});
+
+			return target;
+		};
+
+		//widget in tasks list
+		var dialog = new BX.UI.EntitySelector.Dialog({
+			id: 'tasks-task-list-tag-widget',
+			targetNode: getTargetContainer(),
+			enableSearch: true,
+			width: 350,
+			height: 400,
+			multiple: true,
+			dropdownMode: true,
+			compactView: true,
+			entities: [
+				{
+					id: 'task-tag',
+					options: {
+						taskId: taskId,
+						groupId: groupId,
+					},
+				},
+			],
+			searchOptions: {
+				allowCreateItem: false,
+			},
+			footer: BX.Tasks.EntitySelector.Footer,
+			footerOptions: {
+				userId: BX.Tasks.GridInstance.userId,
+				taskId: taskId,
+				groupId: groupId,
+			},
+			clearUnavailableItems: true,
+			events: {
+				'onLoad': function() {
+					dialog.getFooterContainer().style.zIndex = 1;
+					BX.addCustomEvent('Tasks.Tasks.Grid:RowRemove', onRowRemove);
+					onTagsLoad();
+				}.bind(this),
+				'onShow': function() {
+					BX.addCustomEvent('Tasks.Tasks.Grid:RowUpdate', onRowUpdate);
+					BX.Tasks.GridActions.setTriggerExpandedIfPresent(eventData.button, true);
+				}.bind(this),
+				'onHide': function() {
+					BX.removeCustomEvent('Tasks.Tasks.Grid:RowUpdate', onRowUpdate);
+					BX.removeCustomEvent('Tasks.Tasks.Grid:RowRemove', onRowRemove);
+					BX.Tasks.GridActions.setTriggerExpandedIfPresent(eventData.button, false);
+				}.bind(this),
+				'onSearch': function(event){
+					onSearch(event)
+				}.bind(this),
+				'Item:onSelect': function(event){
+					onTagsChange(event)
+				}.bind(this),
+				'Item:onDeselect': function(event){
+					onTagsChange(event)
+				}.bind(this),
+			},
+		});
+		dialog.show();
+	},
+
+	onProjectAddClick: function(taskId, target) {
+		var dialog = new BX.UI.EntitySelector.Dialog({
+			targetNode: target,
+			enableSearch: true,
+			context: 'TASKS_PROJECT',
+			entities: [
+				{
+					id: 'project',
+					options: {
+						lockProjectLink: this.restrictions.project.limitExceeded,
+						lockProjectLinkFeatureId: this.restrictions.project.limitFeatureId,
+					},
+				},
+			],
+			events: {
+				'Item:onSelect': function(event) {
+					var item = event.getData().item;
+					BX.Tasks.GridActions.action('setGroup', taskId, { groupId: item.getId() });
+					event.getTarget().hide();
+				},
+				'onShow': function() {
+					BX.Tasks.GridActions.setTriggerExpandedIfPresent(target, true);
+				},
+				'onHide': function() {
+					BX.Tasks.GridActions.setTriggerExpandedIfPresent(target, false);
+				},
+			},
+		});
+		dialog.show();
+	},
+
+	// Same CRM entity set as the task card CRM field (see tasks.v2 crm-dialog).
+	// dynamicTypeIds mirrors the portal CRM UF settings when the card field
+	// extension is on the page; otherwise the selector shows all SPA types.
+	getCrmSelectorEntities: function() {
+		var crmSettings = (BX.Extension && BX.Extension.getSettings)
+			? BX.Extension.getSettings('tasks.v2.component.fields.crm')
+			: null;
+		var taskCrmSettings = (crmSettings && crmSettings.crmIntegration)
+			? crmSettings.crmIntegration.task
+			: null;
+
+		// null (not []) when the card field extension is absent: the dynamic-multiple provider auto-loads
+		// all smart processes only when dynamicTypeIds is missing/not an array; an empty array would be a
+		// valid filter that loads nothing, hiding smart processes from the picker.
+		var dynamicTypeIds = taskCrmSettings === null
+			? null
+			: Object.entries(taskCrmSettings)
+				.filter(function([entityId, enabled]) {
+					return enabled === 'Y' && entityId.indexOf('DYNAMIC_') === 0;
+				})
+				.map(function([entityId]) {
+					return Number(entityId.slice('DYNAMIC_'.length));
+				});
+
+		return ['deal', 'contact', 'company', 'lead', 'smart_invoice', 'dynamic_multiple']
+			.map(function(entityId) {
+				return {
+					id: entityId,
+					dynamicLoad: true,
+					dynamicSearch: true,
+					options: {
+						dynamicTypeIds: dynamicTypeIds,
+						showTab: true,
+						allowAllCategories: true,
+					},
+					dynamicSearchMatchMode: 'all',
+				};
+			});
+	},
+
+	// Encodes a selected entity-selector item as the DTO-01 crmItemId
+	// ({ABBR}_{id}; SPA => T{hex(typeId)}_{itemId}). Mirrors tasks.v2 CrmMappers.mapId.
+	mapCrmItemId: function(entityId, id) {
+		var prefixMap = {
+			deal: 'D',
+			contact: 'C',
+			company: 'CO',
+			lead: 'L',
+			smart_invoice: 'SI',
+		};
+
+		if (!prefixMap[entityId])
+		{
+			var parts = String(id).split(':');
+
+			return 'T' + Number(parts[0]).toString(16) + '_' + parts[1];
+		}
+
+		return prefixMap[entityId] + '_' + id;
+	},
+
+	getCrmSelectedItemsFromCell: function(target) {
+		var container = target.closest('.tasks-list-crm');
+		if (!container)
+		{
+			return [];
+		}
+
+		return [].slice.call(container.querySelectorAll('[data-crm-filter-value]'))
+			.map(function(chip) {
+				try
+				{
+					var item = JSON.parse(chip.getAttribute('data-crm-filter-value') || '');
+
+					return BX.Type.isArray(item) && item.length === 2 ? item : null;
+				}
+				catch (error)
+				{
+					return null;
+				}
+			})
+			.filter(function(item) {
+				return item !== null;
+			});
+	},
+
+	onCrmBindAddClick: function(taskId, target) {
+		var selectedItems = this.getCrmSelectedItemsFromCell(target);
+
+		// cacheable:false so the dialog is destroyed on close instead of piling up in the selector's
+		// instance registry; a new dialog is created for every "+" click.
+		var dialog = new BX.UI.EntitySelector.Dialog({
+			targetNode: target,
+			enableSearch: true,
+			multiple: true,
+			compactView: true,
+			tagSelectorOptions: {
+				maxHeight: 68,
+				textBoxWidth: '50%',
+			},
+			cacheable: false,
+			context: 'tasks-list-crm-bind',
+			entities: this.getCrmSelectorEntities(),
+			preselectedItems: selectedItems,
+			undeselectedItems: selectedItems,
+			events: {
+				'Item:onSelect': function(event) {
+					var item = event.getData().item;
+					var crmItemId = BX.Tasks.GridActions.mapCrmItemId(item.getEntityId(), item.getId());
+
+					BX.Tasks.GridActions.bindCrmItem(taskId, crmItemId);
+					event.getTarget().hide();
+				},
+			},
+		});
+		dialog.show();
+	},
+
+	bindCrmItem: function(taskId, crmItemId) {
+		return BX.ajax.runAction('tasks.task.bindCrmItem', {
+			data: {
+				taskId: Number(taskId),
+				crmItemId: crmItemId,
+			},
+		}).then(function() {
+			BX.Tasks.GridActions.reloadRow(taskId);
+		}).catch(function(response) {
+			BX.UI.Notification.Center.notify({
+				content: BX.message('TASKS_LIST_CRM_BIND_ERROR'),
+				actions: [{
+					title: BX.message('TASKS_LIST_CRM_BIND_RETRY'),
+					events: {
+						click: function(event, balloon) {
+							balloon.close();
+							BX.Tasks.GridActions.bindCrmItem(taskId, crmItemId);
+						},
+					},
+				}],
+			});
+
+			return Promise.reject(response);
+		});
+	},
+
+	toggleFilter: function(options, selected, extendable) {
+		var filterManager = BX.Main.filterManager.getById(this.gridId);
+		if (!filterManager)
+		{
+			console.log('BX.Main.filterManager not initialised');
+			return;
+		}
+
+		if (selected)
+		{
+			this.reduceFilter(filterManager, options, extendable);
+		}
+		else
+		{
+			this.extendFilter(filterManager, options, extendable);
+		}
+	},
+
+	extendFilter: function(filterManager, options, extendable) {
+		if (extendable)
+		{
+			options = this.extendCurrentFieldsValues(filterManager, options);
+		}
+		filterManager.getApi().extendFilter(options);
+	},
+
+	reduceFilter: function(filterManager, options, extendable) {
+		var clearFilterFields = !extendable;
+
+		if (extendable)
+		{
+			options = this.reduceCurrentFieldsValues(filterManager, options);
+
+			Object.values(options).forEach(function(values) {
+				if (BX.Type.isArray(values) && values.length <= 0)
+				{
+					clearFilterFields = true;
+				}
+			});
+		}
+
+		if (!clearFilterFields)
+		{
+			filterManager.getApi().extendFilter(options);
+			return;
+		}
+
+		var filterFields = filterManager.getFilterFields();
+
+		Object.keys(options).forEach(function(optionKey) {
+			filterFields.forEach(function(field) {
+				if (field.getAttribute('data-name') === optionKey)
+				{
+					filterManager.getFields().deleteField(field);
+				}
+			});
+		});
+
+		filterManager.getSearch().apply();
+	},
+
+	extendCurrentFieldsValues: function(filterManager, options) {
+		var extendedOptions = options;
+		var filterFieldsValues = filterManager.getFilterFieldsValues();
+
+		Object.entries(options).forEach(function([key, values]) {
+			var currentValues = filterFieldsValues[key];
+
+			if (BX.Type.isArray(currentValues) && BX.Type.isArray(values))
+			{
+				values.forEach(function(value) {
+					if (!currentValues.includes(value))
+					{
+						currentValues.push(value);
+						extendedOptions[key] = currentValues;
+					}
+				});
+			}
+		});
+
+		return extendedOptions;
+	},
+
+	reduceCurrentFieldsValues: function(filterManager, options) {
+		var reducedOptions = options;
+		var filterFieldsValues = filterManager.getFilterFieldsValues();
+
+		Object.entries(options).forEach(function([key, values]) {
+			var currentValues = filterFieldsValues[key];
+
+			if (BX.Type.isArray(currentValues) && BX.Type.isArray(values))
+			{
+				values.forEach(function(value) {
+					if (currentValues.includes(value))
+					{
+						currentValues.splice(currentValues.indexOf(value), 1);
+						reducedOptions[key] = currentValues;
+					}
+				});
+			}
+		});
+
+		return reducedOptions;
+	},
+
+	filter: function(options) {
+		var filterManager = BX.Main.filterManager.getById(this.gridId);
+		if (!filterManager)
+		{
+			console.log('BX.Main.filterManager not initialised');
+			return;
+		}
+		var fields = filterManager.getFilterFieldsValues();
+		var filterApi = filterManager.getApi();
+
+		Object.keys(options).forEach(function(key) {
+			fields[key] = options[key];
+		});
+
+		filterApi.setFields(fields);
+		filterApi.apply();
+	},
+
+	// Toggles the chip's element in the CRM_ITEM filter: an active chip is removed, an inactive one added.
+	toggleCrmItemFilter: function(chip) {
+		var value = chip.getAttribute('data-crm-filter-value');
+		var label = chip.getAttribute('data-crm-filter-label');
+
+		if (chip.classList.contains('tasks-grid-filter-active'))
+		{
+			this.unfilterByCrmItem(value, label);
+		}
+		else
+		{
+			this.filterByCrmItem(value, label);
+		}
+	},
+
+	// crmItemId is the entity-selector filter value (e.g. '["deal","15"]'), matching what the CRM_ITEM
+	// filter field stores when the element is picked in the dialog, so add/remove are symmetric.
+	filterByCrmItem: function(crmItemId, crmItemLabel) {
+		if (!crmItemId)
+		{
+			return;
+		}
+
+		var filterManager = BX.Main.filterManager.getById(this.gridId);
+		if (!filterManager)
+		{
+			console.log('BX.Main.filterManager not initialised');
+			return;
+		}
+
+		// entity_selector filter field needs the value and its label in parallel
+		// arrays; without the label the chip is not rendered.
+		this.extendFilter(
+			filterManager,
+			{
+				CRM_ITEM: [crmItemId],
+				CRM_ITEM_label: [crmItemLabel || crmItemId],
+			},
+			true,
+		);
+	},
+
+	unfilterByCrmItem: function(crmItemId, crmItemLabel) {
+		if (!crmItemId)
+		{
+			return;
+		}
+
+		var filterManager = BX.Main.filterManager.getById(this.gridId);
+		if (!filterManager)
+		{
+			console.log('BX.Main.filterManager not initialised');
+			return;
+		}
+
+		// Mirror of filterByCrmItem: drop this element's value/label from the CRM_ITEM
+		// filter set. reduceFilter clears the field entirely when the last value is removed.
+		this.reduceFilter(
+			filterManager,
+			{
+				CRM_ITEM: [crmItemId],
+				CRM_ITEM_label: [crmItemLabel || crmItemId],
+			},
+			true,
+		);
+	},
+
+	// Binds a hover CRM mini-card (crm.mini-card) to each accessible CRM chip. The chip title is plain
+	// text now, so the card is reachable only by hovering the chip. Chips are re-created on every grid
+	// reload, so this runs on init and on Grid::updated; chips are marked to avoid double-binding.
+	initCrmMiniCards: function() {
+		var chips = [].slice.call(
+			document.querySelectorAll('.tasks-list-crm [data-crm-mini-card-id]:not([data-crm-mini-card-bound])'),
+		);
+		if (!chips.length)
+		{
+			return;
+		}
+
+		// Mark synchronously so a concurrent init (rapid Grid::updated) never binds the same chip twice.
+		chips.forEach(function(chip) {
+			chip.setAttribute('data-crm-mini-card-bound', '1');
+		});
+
+		BX.Runtime.loadExtension('crm.mini-card').then(function(exports) {
+			var EntityMiniCard = exports.EntityMiniCard;
+			if (!EntityMiniCard)
+			{
+				return;
+			}
+
+			chips.forEach(function(chip) {
+				var entityTypeId = parseInt(chip.getAttribute('data-crm-mini-card-type-id'), 10);
+				var entityId = parseInt(chip.getAttribute('data-crm-mini-card-id'), 10);
+				if (!entityTypeId || !entityId)
+				{
+					return;
+				}
+
+				new EntityMiniCard({
+					bindElement: chip,
+					entityTypeId: entityTypeId,
+					entityId: entityId,
+				});
+			});
+		});
+	},
+
+	changePin: function(taskId, groupId, event) {
+		var eventData = event.getData();
+		var button = eventData.button;
+
+		if (BX.Dom.hasClass(button, BX.Grid.CellActionState.ACTIVE))
+		{
+			BX.Tasks.GridActions.action('unpin', taskId, { groupId: groupId });
+
+			BX.Dom.removeClass(button, BX.Grid.CellActionState.ACTIVE);
+			BX.Dom.addClass(button, BX.Grid.CellActionState.SHOW_BY_HOVER);
+		}
+		else
+		{
+			BX.Tasks.GridActions.action('pin', taskId, { groupId: groupId });
+
+			BX.Dom.addClass(button, BX.Grid.CellActionState.ACTIVE);
+			BX.Dom.removeClass(button, BX.Grid.CellActionState.SHOW_BY_HOVER);
+		}
+	},
+
+	changeMute: function(taskId, event) {
+		var eventData = event.getData();
+		var button = eventData.button;
+
+		if (BX.Dom.hasClass(button, BX.Grid.CellActionState.ACTIVE))
+		{
+			BX.Tasks.GridActions.action('unmute', taskId);
+
+			BX.Dom.removeClass(button, BX.Grid.CellActionState.ACTIVE);
+			BX.Dom.addClass(button, BX.Grid.CellActionState.SHOW_BY_HOVER);
+		}
+		else
+		{
+			BX.Tasks.GridActions.action('mute', taskId);
+
+			BX.Dom.addClass(button, BX.Grid.CellActionState.ACTIVE);
+			BX.Dom.removeClass(button, BX.Grid.CellActionState.SHOW_BY_HOVER);
+		}
+	},
+
+	action: function(code, taskId, args)
+	{
+		switch (code)
+		{
+			case 'add2Timeman':
+			{
+				if (BX.addTaskToPlanner)
+				{
+					BX.addTaskToPlanner(taskId);
+				}
+				else if (window.top.BX.addTaskToPlanner)
+				{
+					window.top.BX.addTaskToPlanner(taskId);
+				}
+
+				break;
+			}
+
+			case 'copyLink':
+			{
+				if (BX.clipboard.copy(args.copyLink))
+				{
+					BX.UI.Notification.Center.notify({ content: BX.message('TASKS_LIST_ACTION_COPY_LINK_NOTIFICATION') });
+				}
+
+				break;
+			}
+
+			case 'complete':
+			{
+				const completion = this.prepareCompletion();
+
+				BX.ajax.runAction(
+					'bitrix:tasks.scrum.task.isScrumTask',
+					{
+						mode: 'class',
+						data: { taskId: taskId },
+					},
+				).then(function(response) {
+					if (response.data === true)
+					{
+						this.doScrumAction(code, taskId, args, completion);
+					}
+					else
+					{
+						this.doCompleteAction(taskId, undefined, completion);
+					}
+				}.bind(this)).catch(function(error) {
+					this.notifyActionError(error);
+				}.bind(this));
+
+				break;
+			}
+
+			case 'renew':
+			{
+				BX.ajax.runAction(
+					'bitrix:tasks.scrum.task.isScrumTask',
+					{
+						mode: 'class',
+						data: { taskId: taskId },
+					},
+				).then(function(response) {
+					if (response.data === true)
+					{
+						this.doScrumAction(code, taskId, args);
+					}
+					else
+					{
+						this.doAction(code, taskId, args);
+					}
+				}.bind(this)).catch(function(error) {
+					this.notifyActionError(error);
+				}.bind(this));
+
+				break;
+			}
+
+			case 'unlinkSubTask':
+				this.unlinkTask(taskId, args.parentId, 'subTasksService');
+
+				break;
+
+			case 'unlinkRelatedTask':
+				this.unlinkTask(taskId, args.relatedToTaskId, 'relatedTasksService');
+
+				break;
+
+			case 'unlinkRelatedTemplateTask':
+				this.unlinkTask(taskId, `template${args.relatedToTaskId}`, 'relatedTasksService');
+
+				break;
+
+			case 'unlinkGantt':
+				this.unlinkTask(taskId, args.ganttParentId, 'ganttService');
+
+				break;
+
+			case 'take':
+			{
+				this.doTakeAction(taskId, args);
+
+				break;
+			}
+
+			default:
+			{
+				this.doAction(code, taskId, args);
+
+				break;
+			}
+		}
+	},
+
+	unlinkTask: function(taskId, relationToId, serviceName)
+	{
+		top.BX.Runtime.loadExtension('tasks.v2.provider.service.relation-service').then((exports) => {
+			exports[serviceName].delete(relationToId, [taskId]).then(() => {
+				if (!this.checkCanMove())
+				{
+					this.reloadRow(taskId);
+				}
+			}).catch((error) => {
+				console.error(error);
+				if (error.errors)
+				{
+					const content = error.errors[0].message || error.errors[0].MESSAGE;
+					BX.UI.Notification.Center.notify({ content });
+				}
+			});
+		});
+	},
+
+	doAction: function(action, taskId, args) {
+		args = args || {};
+		args['taskId'] = taskId;
+
+		let component = 'bitrix:tasks.task';
+		if (action === 'pin' || action === 'unpin')
+		{
+			component = 'bitrix:tasks.task.list';
+		}
+
+		if (action === 'ping')
+		{
+			BX.UI.Notification.Center.notify({ content: BX.message('TASKS_LIST_ACTION_PING_NOTIFICATION') });
+		}
+
+		return BX.ajax.runComponentAction(component, action, {
+			mode: 'class',
+			data: args,
+		}).then(
+			function(response) {
+				if (action === 'complete')
+				{
+					this.sendAnalytics(taskId, 'task_complete');
+				}
+
+				if (action === 'delete')
+				{
+					BX.Tasks.Util.fireGlobalTaskEvent('DELETE', { ID: taskId });
+
+					BX.UI.Notification.Center.notify({ content: BX.message('TASKS_DELETE_SUCCESS') });
+
+					this.sendAnalytics(taskId, 'task_delete');
+				}
+				if (!this.gridId)
+				{
+					window.location.href = window.location.href;
+
+					return false;
+				}
+				if (!this.checkCanMove())
+				{
+					this.reloadRow(taskId);
+				}
+
+				return true;
+			}.bind(this),
+		).catch(
+			function(response) {
+				if (response.errors)
+				{
+					const content = response.errors[0].message || response.errors[0].MESSAGE;
+					BX.UI.Notification.Center.notify({ content: content });
+				}
+			}.bind(this),
+		);
+	},
+
+	prepareCompletion: function()
+	{
+		return {
+			apiClient: this.loadCompletionExtension('tasks.v2.lib.api-client'),
+			prompt: this.loadCompletionExtension('tasks.v2.lib.check-list-completion-prompt'),
+		};
+	},
+
+	loadCompletionExtension: function(extension)
+	{
+		const loading = top.BX.Runtime.loadExtension(extension);
+		// the action may end before the extension is awaited, so a failure must not stay unhandled
+		loading.catch(function() {
+			return null;
+		});
+
+		return loading;
+	},
+
+	completeWithPrompt: function(prompt, taskId, complete, beforeComplete)
+	{
+		return prompt.then(function(extension) {
+			return extension.checkListCompletionPromptRunner.runForTask(taskId, {
+				complete: () => complete(true),
+				completeWithChecklist: () => complete(true),
+			}, {
+				beforeComplete: beforeComplete,
+			}).then(function(result) {
+				return {
+					success: result.state === extension.CompletionStates.Success,
+					error: result.state === extension.CompletionStates.Failed ? result.error : null,
+				};
+			});
+		});
+	},
+
+	completeWithoutPrompt: function(complete, beforeComplete)
+	{
+		return Promise.resolve(beforeComplete ? beforeComplete() : true).then(function(confirmed) {
+			if (!confirmed)
+			{
+				return { success: false, error: null };
+			}
+
+			return complete(true).then(function(error) {
+				return { success: !error, error: error };
+			});
+		});
+	},
+
+	doCompleteAction: function(taskId, beforeComplete, completion)
+	{
+		const context = completion || this.prepareCompletion();
+		const complete = function(completeWithChecklist) {
+			return context.apiClient.then(function(extension) {
+				return extension.apiClient.post('Task.Status.complete', {
+					task: { id: taskId },
+					completeWithChecklist: completeWithChecklist,
+				});
+			}).then(
+				function(response) {
+					if (response?.errors?.length > 0)
+					{
+						return this.normalizeActionError(response);
+					}
+
+					return null;
+				}.bind(this),
+				function(error) {
+					return this.normalizeActionError(error);
+				}.bind(this),
+			);
+		}.bind(this);
+
+		const completed = context.prompt
+			? this.completeWithPrompt(context.prompt, taskId, complete, beforeComplete)
+			: this.completeWithoutPrompt(complete, beforeComplete)
+		;
+
+		return completed.then(function(result) {
+			if (!result.success)
+			{
+				if (result.error)
+				{
+					this.notifyActionError(result.error);
+				}
+
+				return false;
+			}
+
+			this.sendAnalytics(taskId, 'task_complete');
+			if (!this.gridId)
+			{
+				window.location.reload();
+
+				return false;
+			}
+			if (!this.checkCanMove())
+			{
+				this.reloadRow(taskId);
+			}
+
+			return true;
+		}.bind(this)).catch(function(error) {
+			this.notifyActionError(error);
+
+			return false;
+		}.bind(this));
+	},
+
+	normalizeActionError: function(error)
+	{
+		if (error instanceof Error)
+		{
+			return error;
+		}
+
+		const message = error?.errors?.[0]?.message || error?.errors?.[0]?.MESSAGE || String(error);
+
+		return new Error(message);
+	},
+
+	notifyActionError: function(error)
+	{
+		const normalizedError = this.normalizeActionError(error);
+		BX.UI.Notification.Center.notify({ content: normalizedError.message });
+	},
+
+	doTakeAction: function(taskId, args)
+	{
+		if (!args.allowTimeTracking)
+		{
+			this.doAction('TAKE', taskId, args);
+
+			return;
+		}
+
+		BX.ajax.runComponentAction('bitrix:tasks.task', 'getTaskFromTimer', {
+			mode: 'class',
+			data: {},
+		}).then(
+			(response) => {
+				const data = response.data;
+
+				if (!data.id)
+				{
+					this.doAction('TAKE', taskId, args);
+
+					return;
+				}
+
+				let body = BX.Loc.getMessage('TASKS_TASK_CONFIRM_START_TIMER');
+				body = body.replace('{{TITLE}}', BX.type.isNotEmptyString(data.title)
+					? BX.util.htmlspecialchars(data.title)
+					: BX.Loc.getMessage('TASKS_UNKNOWN'));
+
+				BX.Tasks.confirm(body, BX.delegate(function(result) {
+					if (result)
+					{
+						this.doAction('TAKE', taskId, args);
+					}
+				}, this), { title: BX.Loc.getMessage('TASKS_TASK_CONFIRM_START_TIMER_TITLE') });
+			},
+		);
+	},
+
+	doScrumAction(action, taskId, args, completion)
+	{
+		let taskStatus = null;
+		let isParentScrumTask = false;
+
+		return Promise.resolve(top.BX.loadExt('tasks.scrum.task-status'))
+		.then(function() {
+			if (
+				!BX.type.isUndefined(top.BX.Tasks.Scrum)
+				&& !BX.type.isUndefined(top.BX.Tasks.Scrum.TaskStatus)
+			)
+			{
+				taskStatus = new top.BX.Tasks.Scrum.TaskStatus({
+					taskId: taskId,
+					action: action,
+					performActionOnParentTask: true,
+				});
+				return taskStatus.updateState()
+				.then(function() {
+					return taskStatus.isParentScrumTask()
+					.then(function(result) {
+						isParentScrumTask = result;
+					}.bind(this))
+					;
+				}.bind(this))
+				;
+			}
+
+			return null;
+		}.bind(this))
+		.then(function() {
+			const beforeComplete = (
+				action === 'complete'
+				&& taskStatus
+				&& !isParentScrumTask
+			)
+				? () => taskStatus.showDodConfirmation(taskId)
+				: undefined
+			;
+			const actionPromise = action === 'complete'
+				? this.doCompleteAction(taskId, beforeComplete, completion)
+				: this.doAction(action, taskId, args)
+			;
+
+			return actionPromise.then(function(success) {
+				if (success !== false && taskStatus && isParentScrumTask)
+				{
+					taskStatus.update();
+				}
+
+				return success;
+			}.bind(this))
+			;
+		}.bind(this))
+		.catch(function(error) {
+			this.notifyActionError(error);
+
+			return false;
+		}.bind(this));
+	},
+
+	getTotalCount: function(prefix, userId, groupId, parameters)
+	{
+		if (this.getTotalCountProceed)
+		{
+			return;
+		}
+		this.getTotalCountProceed = true;
+
+		var container = document.getElementById(prefix + '_row_count_wrapper');
+		var countButton = container.querySelector('.tasks-list-row-count-link');
+		var restoreFocus = !!(countButton && document.activeElement === countButton);
+
+		this.showCountLoader(container);
+
+		if (restoreFocus)
+		{
+			this.focusCountWrapper(container);
+		}
+
+		BX.ajax.runComponentAction('bitrix:tasks.task.list', 'getTotalCount', {
+			mode: 'class',
+			data: {
+				userId: userId,
+				groupId: groupId,
+				parameters: JSON.stringify(parameters),
+			},
+		}).then(
+			function(response) {
+				this.hideCountLoader(container);
+				if (response.data)
+				{
+					response.data = (typeof response.data == 'number') ? response.data : 0;
+					var button = container.querySelector('.tasks-list-row-count-link');
+					if (button)
+					{
+						button.remove();
+					}
+					container.append(response.data);
+
+					if (restoreFocus)
+					{
+						var activeNode = document.activeElement;
+						if (activeNode === container || activeNode === document.body)
+						{
+							this.focusCountWrapper(container);
+						}
+						this.announceTotalCount(container);
+					}
+				}
+				this.getTotalCountProceed = false;
+			}.bind(this),
+		).catch(
+			function(response) {
+				if (response.errors)
+				{
+					BX.Tasks.alert(response.errors);
+				}
+				this.getTotalCountProceed = false;
+			}.bind(this),
+		);
+	},
+
+	showCountLoader: function(container) {
+		var button = container.querySelector('.tasks-list-row-count-link');
+		if (button)
+		{
+			button.style.display = 'none';
+		}
+
+		var loader = container.querySelector('.tasks-circle-loader-circular');
+		if (loader)
+		{
+			loader.style.display = 'inline';
+		}
+	},
+
+	hideCountLoader: function(container) {
+		var loader = container.querySelector('.tasks-circle-loader-circular');
+		if (loader)
+		{
+			loader.style.display = 'none';
+		}
+	},
+
+	focusCountWrapper: function(container) {
+		if (!container)
+		{
+			return;
+		}
+		if (!container.hasAttribute('tabindex'))
+		{
+			container.setAttribute('tabindex', '-1');
+		}
+		container.focus();
+	},
+
+	announceTotalCount: function(container) {
+		if (!container || !(BX.UI.Accessibility && BX.UI.Accessibility.LiveAnnouncer))
+		{
+			return;
+		}
+
+		var text = container.textContent.replace(/\s+/g, ' ').trim();
+		if (text !== '')
+		{
+			BX.UI.Accessibility.LiveAnnouncer.announce(text);
+		}
+	},
+
+	reloadRow: function(taskId) {
+		var grid = BX.Main.gridManager.getById(this.gridId);
+		if (grid && grid.hasOwnProperty('instance'))
+		{
+			grid.instance.updateRow(taskId.toString(), null, null, ({ id }) => {
+				BX.onCustomEvent('Tasks.Tasks.Grid:RowUpdate', { id });
+			});
+		}
+	},
+
+	reloadGrid: function() {
+		if (
+			BX.SidePanel
+			&& BX.SidePanel.Instance
+			&& BX.SidePanel.Instance.getLastOpenSlider()
+		)
+		{
+			BX.SidePanel.Instance.destroy(BX.SidePanel.Instance.getLastOpenSlider().getUrl());
+		}
+
+		var filterManager = BX.Main.filterManager.getById(this.gridId);
+		if (!filterManager)
+		{
+			console.log('BX.Main.filterManager not initialised');
+			return;
+		}
+		filterManager.getSearch().apply();
+	},
+
+	setCurrentGroupAction: function(groupAction) {
+		this.currentGroupAction = groupAction;
+	},
+
+	processBeforeGroupActionSent: function() {
+		if (this.currentGroupAction === 'ping')
+		{
+			BX.UI.Notification.Center.notify({ content: BX.message('TASKS_LIST_GROUP_ACTION_PING_NOTIFICATION') });
+		}
+		this.currentGroupAction = null;
+	},
+
+	confirmGroupAction: function(gridId) {
+		const gridActions = BX.Main.gridManager.getById(gridId).instance.getActionsPanel().getValues();
+		const actionKey = BX.Main.gridManager.getById(gridId).instance.getActionKey();
+		const action = gridActions[actionKey];
+
+		const data = this.preparationDataGroupAction(gridId, action);
+
+		if (!action.includes("none") && (data.forAll !== 'N' || data.selectedIds.length))
+		{
+			data.ownerId = this.ownerId;
+			const groupActions = new BX.Tasks.GroupActionsStepper({
+				action,
+				data,
+				requestStopFunction() {
+					BX.Tasks.GridActions.processBeforeGroupActionSent();
+					BX.Tasks.GridActions.reloadGrid();
+				},
+			});
+			groupActions.showDialog();
+		}
+	},
+
+	preparationDataGroupAction(gridId, action) {
+		const selectedIds = BX.Main.gridManager.getById(gridId).instance.getRows().getSelectedIds();
+		const gridActions = BX.Main.gridManager.getById(gridId).instance.getActionsPanel().getValues();
+		const data = {
+			forAll: gridActions[`action_all_rows_${gridId}`] ? 'Y' : 'N',
+			selectedIds,
+			groupId: Number(this.groupId),
+		};
+
+		if (action === 'setdeadline')
+		{
+			data.setDeadline = gridActions.ACTION_SET_DEADLINE_from;
+		}
+
+		if (action === 'adjustdeadline' || action === 'substractdeadline')
+		{
+			data.num = Number(gridActions.num);
+			data.type = gridActions.type;
+		}
+
+		if (action === 'settaskcontrol')
+		{
+			data.taskControlState = gridActions.value;
+		}
+
+		if (action === 'setresponsible')
+		{
+			data.responsibleId = Number(gridActions.responsibleId);
+		}
+
+		if (action === 'setoriginator')
+		{
+			data.originatorId = Number(gridActions.originatorId);
+		}
+
+		if (action === 'addauditor')
+		{
+			data.auditorId = Number(gridActions.auditorId);
+		}
+
+		if (action === 'addaccomplice')
+		{
+			data.accompliceId = Number(gridActions.accompliceId);
+		}
+
+		if (action === 'setgroup' || action === 'setcollab')
+		{
+			data.specifyGroupId = Number(gridActions.groupId);
+		}
+
+		if (action === 'setflow')
+		{
+			data.flowId = Number(gridActions.flowId);
+		}
+
+		if (action === 'bindcrm')
+		{
+			data.crmItemId = gridActions.crmItemId;
+		}
+
+		return data;
+	},
+
+	onDeadlineChangeClick: function(taskId, node, curDeadline, event) {
+		curDeadline = curDeadline || (new Date).getDate();
+		node = node || event.getData().button;
+
+		this.expandDeadlineTrigger(node);
+
+		var wasTriggerFocused = (document.activeElement === node);
+
+		var calendar = BX.calendar({
+			node: node,
+			value: curDeadline,
+			form: '',
+			bTime: true,
+			currentTime: Math.round((new Date()) / 1000) - (new Date()).getTimezoneOffset() * 60,
+			bHideTimebar: true,
+			bCompatibility: true,
+			bCategoryTimeVisibilityOption: 'tasks.bx.calendar.deadline',
+			bTimeVisibility: (BX.Tasks.GridInstance ?
+				(BX.Tasks.GridInstance.calendarSettings.deadlineTimeVisibility === 'Y') : false),
+			callback_after: (function(node, taskId) {
+				return function(value) {
+					var currentTime = new Date();
+					if (value.getTime() > currentTime.getTime())
+					{
+						BX.onCustomEvent('Tasks.Tour.ExpiredTasksDeadlineChange:saveDeadline', []);
+					}
+
+					var path = BX.CJSTask.ajaxUrl;
+					BX.CJSTask.ajaxUrl = BX.CJSTask.ajaxUrl + '&_CODE=CHANGE_DEADLINE&viewType=VIEW_MODE_LIST';
+					BX.CJSTask.batchOperations(
+						[
+							{
+								operation: 'CTaskItem::update()',
+								taskData: {
+									ID: taskId,
+									DEADLINE: BX.calendar.ValueToString(value, true),
+								},
+							},
+						],
+						{
+							callbackOnSuccess: (function(taskId) {
+								return function(reply) {
+									if (!BX.Tasks.GridActions.checkCanMove())
+									{
+										BX.Tasks.GridActions.reloadRow(taskId);
+									}
+								};
+							})(taskId),
+							callbackOnFailure: (response) => {
+								const data = response.rawReply;
+								if (data.message)
+								{
+									BX.loadExt('ui.notification').then(() => {
+										BX.UI.Notification.Center.notify({ content: data.message });
+									});
+								}
+							},
+						},
+					);
+					BX.CJSTask.ajaxUrl = path;
+				};
+			})(node, taskId),
+		});
+
+		if (wasTriggerFocused)
+		{
+			node.focus();
+		}
+
+		this.bindDeadlineCalendarClose(calendar);
+
+		var guide = BX.Tasks.TourGuideController.getGuide();
+		if (guide && guide.setCalendarPopup && guide.isCorrectRow(taskId) && !guide.getIsStopped())
+		{
+			guide.setCalendarPopup(calendar.popup);
+		}
+	},
+
+	onMarkChangeClick: function(taskId, bindElement, currentValues) {
+		BX.TaskGradePopup.show(
+			taskId,
+			bindElement,
+			currentValues,
+			{
+				events: {
+					onPopupClose: this.__onGradePopupClose,
+					onPopupChange: this.__onGradePopupChange,
+				},
+			},
+		);
+		BX.addClass(bindElement, 'task-grade-and-report-selected');
+		this.setTriggerExpandedIfPresent(bindElement, true);
+
+		return false;
+	},
+
+	__onGradePopupClose: function() {
+		BX.removeClass(this.bindElement, 'task-grade-and-report-selected');
+		BX.Tasks.GridActions.setTriggerExpandedIfPresent(this.bindElement, false);
+	},
+
+	__onGradePopupChange: function() {
+		this.bindElement.className = 'task-grade-and-report'
+			+ (this.listValue !== 'NULL' ? ' task-grade-' + this.listItem.className : '')
+			+ (this.report ? ' task-in-report' : '');
+		this.bindElement.title = BX.message('TASKS_MARK') + ': ' + this.listItem.name;
+
+		BX.Tasks.GridActions.action('legacyUpdate', this.id, {
+			data: {
+				MARK: (this.listValue === 'NULL' ? '' : this.listValue),
+			},
+		});
+	},
+
+	__getTimerState: function(timeSpentInLogs, timeEstimate, isRunning, taskTimersTotalValue, canStartTimeTracking) {
+		var className = 'task-timer-inner';
+		var timeSpent = timeSpentInLogs + taskTimersTotalValue;
+		var ariaLabel;
+
+		if (isRunning)
+		{
+			className = className + ' task-timer-play';
+			ariaLabel = BX.message('TASKS_TIMER_STOP');
+		}
+		else if (canStartTimeTracking)
+		{
+			className = className + ' task-timer-pause';
+			ariaLabel = BX.message('TASKS_TIMER_START');
+		}
+		else
+		{
+			className = className + ' task-timer-clock';
+			ariaLabel = BX.message('TASKS_TIMER_TRACKING');
+		}
+
+		if (timeEstimate > 0 && timeSpent > timeEstimate)
+		{
+			className = className + ' task-timer-overdue';
+		}
+
+		return {
+			className: className,
+			ariaLabel: ariaLabel,
+			text: BX.Tasks.GridActions.renderTimerTimes(timeSpent, timeEstimate, isRunning),
+		};
+	},
+
+	__updateTimerNode: function(taskId, timerState) {
+		var innerTimerBlock = BX('task-timer-block-inner-' + taskId);
+		if (innerTimerBlock)
+		{
+			innerTimerBlock.className = timerState.className;
+		}
+
+		var outerTimerBlock = BX('task-timer-block-' + taskId);
+		if (outerTimerBlock)
+		{
+			outerTimerBlock.setAttribute('aria-label', timerState.ariaLabel);
+		}
+
+		var valueBlock = BX('task-timer-block-value-' + taskId);
+		if (valueBlock)
+		{
+			valueBlock.textContent = timerState.text;
+		}
+	},
+
+	renderTimerItem: function(taskId, timeSpentInLogs, timeEstimate, isRunning, taskTimersTotalValue, canStartTimeTracking) {
+		canStartTimeTracking = canStartTimeTracking || false;
+
+		var timerState = BX.Tasks.GridActions.__getTimerState(
+			timeSpentInLogs,
+			timeEstimate,
+			isRunning,
+			taskTimersTotalValue,
+			canStartTimeTracking,
+		);
+
+		return (
+			BX.create('button', {
+				props: {
+					id: 'task-timer-block-' + taskId,
+					className: 'task-timer-block',
+				},
+				attrs: {
+					type: 'button',
+					'aria-label': timerState.ariaLabel,
+				},
+				events: {
+					click: function() {
+						var innerTimerBlock = BX('task-timer-block-inner-' + taskId);
+						if (BX.hasClass(innerTimerBlock, 'task-timer-play'))
+						{
+							BX.Tasks.GridInstance.stopTimerPull();
+							BX.TasksTimerManager.stop(taskId);
+						}
+						else if (BX.hasClass(innerTimerBlock, 'task-timer-pause'))
+						{
+							BX.Tasks.GridInstance.stopTimerPull();
+							BX.TasksTimerManager.start(taskId);
+						}
+					},
+				},
+				children: [
+					BX.create('span', {
+						props: {
+							id: 'task-timer-block-inner-' + taskId,
+							className: timerState.className,
+						},
+						children: [
+							BX.create('span', {
+								props: {
+									className: 'task-timer-icon',
+								},
+							}),
+							BX.create('span', {
+								props: {
+									id: 'task-timer-block-value-' + taskId,
+									className: 'task-timer-time',
+								},
+								text: timerState.text,
+							}),
+						],
+					}),
+				],
+			})
+		);
+	},
+
+	renderTimerTimes: function(timeSpent, timeEstimate, isRunning) {
+		var str = '';
+		var showSeconds = !!isRunning;
+
+		str = BX.Tasks.GridActions.renderSecondsToHHMMSS(timeSpent, showSeconds);
+
+		if (timeEstimate > 0)
+		{
+			str = str + ' / ' + BX.Tasks.GridActions.renderSecondsToHHMMSS(timeEstimate, false);
+		}
+
+		return str;
+	},
+
+	renderSecondsToHHMMSS: function(totalSeconds, showSeconds) {
+		var pad = '00';
+		var hours = '';
+		var minutes = '';
+		var seconds = 0;
+
+		if (totalSeconds > 0)
+		{
+			hours += Math.floor(totalSeconds / 3600);
+			minutes += Math.floor(totalSeconds / 60) % 60;
+		}
+		else
+		{
+			hours += Math.ceil(totalSeconds / 3600);
+			minutes += Math.ceil(totalSeconds / 60) % 60;
+		}
+
+		var result = pad.substring(0, 2 - hours.length) + hours + ':' + pad.substring(0, 2 - minutes.length) + minutes;
+
+		if (showSeconds)
+		{
+			seconds = '' + totalSeconds % 60;
+			result = result + ':' + pad.substring(0, 2 - seconds.length) + seconds;
+		}
+
+		return result;
+	},
+
+	redrawTimerNode: function(taskId, timeSpentInLogs, timeEstimate, isRunning, taskTimersTotalValue, canStartTimeTracking) {
+		var taskTimerBlock = BX('task-timer-block-' + taskId);
+
+		if (taskTimerBlock)
+		{
+			BX.Tasks.GridActions.__updateTimerNode(
+				taskId,
+				BX.Tasks.GridActions.__getTimerState(
+					timeSpentInLogs,
+					timeEstimate,
+					isRunning,
+					taskTimersTotalValue,
+					canStartTimeTracking,
+				),
+			);
+		}
+		else
+		{
+			var container = BX('task-timer-block-container-' + taskId);
+			if (container)
+			{
+				var newTaskTimerBlock = BX.Tasks.GridActions.renderTimerItem(
+					taskId,
+					timeSpentInLogs,
+					timeEstimate,
+					isRunning,
+					taskTimersTotalValue,
+					canStartTimeTracking,
+				);
+
+				// Unregister callback function for this item (if it exists)
+				if (this.registeredTimerNodes[taskId])
+				{
+					BX.removeCustomEvent(window, 'onTaskTimerChange', this.registeredTimerNodes[taskId]);
+				}
+
+				container.appendChild(newTaskTimerBlock);
+
+				// If row inserted into DOM -> register callback function
+				if (BX('task-timer-block-' + taskId))
+				{
+					this.registeredTimerNodes[taskId] = this.__getTimerChangeCallback(taskId);
+					BX.addCustomEvent(window, 'onTaskTimerChange', this.registeredTimerNodes[taskId]);
+				}
+			}
+		}
+	},
+
+	removeTimerNode: function(taskId) {
+		if (this.registeredTimerNodes[taskId])
+		{
+			BX.removeCustomEvent(window, 'onTaskTimerChange', this.registeredTimerNodes[taskId]);
+		}
+
+		var taskTimerBlock = BX('task-timer-block-' + taskId);
+		if (taskTimerBlock)
+		{
+			taskTimerBlock.parentNode.removeChild(taskTimerBlock);
+		}
+	},
+
+	__getTimerChangeCallback: function(selfTaskId) {
+		var state = null;
+
+		return function(params) {
+			var switchStateTo = null;
+			var innerTimerBlock = null;
+
+			if (params.action === 'refresh_daemon_event')
+			{
+				if (Number(params.taskId) !== Number(selfTaskId))
+				{
+					if (state === 'paused')
+					{
+						return;
+					}
+					switchStateTo = 'paused';
+				}
+				else
+				{
+					if (state !== 'playing')
+					{
+						switchStateTo = 'playing';
+					}
+
+					BX.Tasks.GridActions.redrawTimerNode(
+						params.taskId,
+						params.data.TASK.TIME_SPENT_IN_LOGS,
+						params.data.TASK.TIME_ESTIMATE,
+						true,	// IS_TASK_TRACKING_NOW
+						params.data.TIMER.RUN_TIME,
+						true,
+					);
+				}
+			}
+			else if (params.action === 'start_timer')
+			{
+				if (
+					Number(selfTaskId) === Number(params.taskId)
+					&& params.timerData
+					&& Number(selfTaskId) === Number(params.timerData.TASK_ID)
+				)
+				{
+					switchStateTo = 'playing';
+				}
+				else
+				{
+					switchStateTo = 'paused'; // other task timer started, so we need to be paused
+				}
+			}
+			else if (params.action === 'stop_timer')
+			{
+				if (Number(selfTaskId) == Number(params.taskId))
+				{
+					switchStateTo = 'paused';
+				}
+			}
+			else if (params.action === 'init_timer_data')
+			{
+				if (params.data.TIMER)
+				{
+					if (Number(params.data.TIMER.TASK_ID) === Number(selfTaskId))
+					{
+						switchStateTo = (params.data.TIMER.TIMER_STARTED_AT > 0 ? 'playing' : 'paused');
+					}
+					else if (params.data.TIMER.TASK_ID > 0)
+					{
+						// our task is not playing now
+						switchStateTo = 'paused';
+					}
+				}
+			}
+
+			if (switchStateTo !== null)
+			{
+				innerTimerBlock = BX('task-timer-block-inner-' + selfTaskId);
+				if (innerTimerBlock && !BX.hasClass(innerTimerBlock, 'task-timer-clock'))
+				{
+					var outerTimerBlock = BX('task-timer-block-' + selfTaskId);
+
+					if (switchStateTo === 'paused')
+					{
+						BX.removeClass(innerTimerBlock, 'task-timer-play');
+						BX.addClass(innerTimerBlock, 'task-timer-pause');
+						if (outerTimerBlock)
+						{
+							outerTimerBlock.setAttribute('aria-label', BX.message('TASKS_TIMER_START'));
+						}
+						const valueBlock = BX('task-timer-block-value-' + selfTaskId);
+						if (valueBlock && valueBlock.textContent)
+						{
+							const parts = valueBlock.textContent.trim().split(' / ');
+							parts[0] = parts[0].replace(/^(\d+:\d+):\d+$/, '$1');
+							valueBlock.textContent = parts.join(' / ');
+						}
+					}
+					else if (switchStateTo === 'playing')
+					{
+						BX.removeClass(innerTimerBlock, 'task-timer-pause');
+						BX.addClass(innerTimerBlock, 'task-timer-play');
+						if (outerTimerBlock)
+						{
+							outerTimerBlock.setAttribute('aria-label', BX.message('TASKS_TIMER_STOP'));
+						}
+					}
+				}
+
+				state = switchStateTo;
+			}
+		};
+	},
+
+	sendAnalytics: function (taskId, event)
+	{
+		let section = 'tasks';
+
+		if (BX.Tasks.GridInstance)
+		{
+			const isCollab = BX.Tasks.GridInstance.arParams['CONTEXT'] === 'collab';
+
+			if (isCollab)
+			{
+				section = 'collab';
+			}
+			else if (BX.Tasks.GridInstance.groupId)
+			{
+				section = 'project';
+			}
+		}
+
+		const analyticsData = {
+			tool: 'tasks',
+			category: 'task_operations',
+			type: 'task',
+			c_section: section,
+			c_element: 'context_menu',
+			c_sub_section: 'list',
+			p1: `taskId_${taskId}`,
+			event,
+		};
+
+		if (BX.UI.Analytics)
+		{
+			BX.UI.Analytics.sendData(analyticsData);
+
+			return;
+		}
+
+		BX.Runtime.loadExtension('ui.analytics').then(() => {
+			BX.UI.Analytics.sendData(analyticsData);
+		});
+	},
+
+	onStageSwitch: function(taskId, stageId, color)
+	{
+		const row = BX.Main.gridManager.getById(this.gridId).instance.getRows().getById(taskId);
+		const stageIdCell = row.getCellById('STAGE_ID');
+
+		if (!stageIdCell)
+		{
+			return;
+		}
+
+		const stagesContainer = stageIdCell.querySelector('.tasks-grid-stage-container');
+		if (!stagesContainer)
+		{
+			return;
+		}
+
+		if (this.isCurrentStageSelected(stagesContainer, stageId))
+		{
+			return;
+		}
+
+		let applyCurrent = true;
+		let title = '';
+		for (const stageElement of stagesContainer.children)
+		{
+			const stageElementId = parseInt(stageElement.dataset.stageId);
+
+			if (applyCurrent)
+			{
+				stageElement.style.backgroundColor = color;
+			}
+			else
+			{
+				stageElement.style.backgroundColor = '';
+			}
+
+			stageElement.dataset.selected = 'N';
+
+			if (stageElementId === parseInt(stageId))
+			{
+				applyCurrent = false;
+				title = stageElement.title;
+				stageElement.dataset.selected = 'Y';
+			}
+		}
+
+		if (title !== '')
+		{
+			const titleElement = stageIdCell.querySelector('.tasks-grid-stage-title');
+
+			if (titleElement)
+			{
+				titleElement.innerHTML = title;
+			}
+		}
+
+		this.saveStage(taskId, stageId);
+	},
+
+	isCurrentStageSelected: function(stagesContainer, stageId)
+	{
+		for (const stageElement of stagesContainer.children)
+		{
+			const selected = stageElement.dataset.selected;
+			const currentStageId = parseInt(stageElement.dataset.stageId);
+
+			if (currentStageId === stageId && selected === 'Y')
+			{
+				return true;
+			}
+		}
+
+		return false;
+	},
+
+	saveStage: function(taskId, stageId)
+	{
+		return BX.ajax.runComponentAction('bitrix:tasks.task', 'moveStage', {
+			mode: 'class',
+			data: {
+				taskId,
+				stageId
+			}
+		}).then((response) => {
+			if (response && response.errors && response.errors.length === 0)
+			{
+				BX.Tasks.Util.fireGlobalTaskEvent(
+					"UPDATE_STAGE",
+					{ID: taskId, STAGE_ID: stageId},
+					{STAY_AT_PAGE: true},
+					{id: taskId}
+				);
+			}
+		})
+	}
+};
+
+BX(function() {
+	'use strict';
+
+	BX.Tasks.Grid = function(options) {
+		this.grid = BX.Main.gridManager.getInstanceById(options.gridId);
+
+		this.userId = Number(options.userId);
+		this.ownerId = Number(options.ownerId);
+		this.groupId = Number(options.groupId);
+		this.lastGroupId = Number(options.lastGroupId);
+
+		this.sorting = options.sorting;
+		this.groupByGroups = (options.groupByGroups === 'true');
+		this.groupBySubTasks = (options.groupBySubTasks === 'true');
+		this.arParams = options.arParams;
+		this.migrationBarOptions = options.migrationBarOptions;
+
+		this.isV2Form = (options.isV2Form === 'true');
+
+		this.calendarSettings = (options.calendarSettings ? options.calendarSettings : {});
+
+		this.taskList = new Map();
+		this.comments = new Map();
+
+		this.actions = {
+			taskAdd: 'taskAdd',
+			taskUpdate: 'taskUpdate',
+			taskRemove: 'taskRemove',
+			commentAdd: 'commentAdd',
+			pinChanged: 'pinChanged',
+		};
+		this.classes = {
+			highlighted: 'task-list-item-highlighted',
+			pinned: 'tasks-list-item-pinned',
+		};
+
+		this.isMyList = this.userId === this.ownerId;
+		this.canPin = this.isMyList;
+		this.skipTimerPush = false;
+
+		this.updateCanMove();
+		this.init(options);
+	};
+
+	BX.Tasks.Grid.prototype = {
+		init: function(options) {
+			this.subscribeToPull();
+			this.bindEvents();
+			this.fillTaskListItems(options.taskList);
+			this.colorPinnedRows();
+			this.showStub();
+			this.clearAnalyticsParams();
+			BX.Tasks.GridActions.initCrmMiniCards();
+
+			if (options.arParams && options.arParams['LAZY_LOAD'])
+			{
+				this.grid.reload();
+			}
+		},
+
+		clearAnalyticsParams()
+		{
+			const uri = new BX.Uri(window.location.href);
+
+			uri.removeQueryParam('ta_cat', 'ta_sec', 'ta_sub', 'ta_el', 'p1', 'p2', 'p3', 'p4', 'p5');
+
+			window.history.replaceState(null, null, uri.toString());
+		},
+
+		subscribeToPull()
+		{
+			new BX.Pull.QueueManager({
+				moduleId: 'tasks',
+				userId: this.ownerId,
+				config: {
+					loadItemsDelay: 1000,
+				},
+				additionalData: {},
+				events: {
+					onBeforePull: (event) => {
+						const { pullData: { command, params } } = event.data;
+
+						const pullHandlers = {
+							comment_read_all: this.onPullCommentReadAll,
+							project_read_all: this.onPullProjectReadAll,
+							tag_changed: this.onPullTagChanged,
+						};
+						if (pullHandlers[command])
+						{
+							pullHandlers[command].apply(this, [params]);
+						}
+					},
+					onPull: (event) => {
+						const { pullData: { command, params }, promises } = event.data;
+
+						const taskId = (new BX.Tasks.ControllerTaskEvent()).resolveIdByParam(command, params);
+						if (taskId > 0)
+						{
+							promises.push(
+								Promise.resolve({
+									data: {
+										id: taskId,
+										action: command,
+										actionParams: params,
+									},
+								}),
+							);
+						}
+					},
+				},
+				callbacks: {
+					onBeforeQueueExecute: (items) => {
+						return Promise.resolve();
+					},
+					onQueueExecute: (items) => {
+						return new Promise((resolve, reject) => {
+							BX.Tasks.ControllerTask
+								.getRepository(items, this)
+								.then((repository) => {
+									// eslint-disable-next-line promise/catch-or-return
+									this.executePullQueue(this.getPullItems(items, repository))
+										.then(() => {
+											resolve();
+										})
+									;
+								})
+							;
+						});
+					},
+					onReload: () => {},
+				},
+			});
+		},
+
+		stopTimerPull()
+		{
+			this.skipTimerPush = true;
+		},
+
+		getPullItems(items, repository)
+		{
+			const pullItems = [];
+
+			items.forEach((item) => {
+				pullItems.push({
+					...item,
+					...{
+						repository,
+					},
+				});
+			});
+
+			return pullItems;
+		},
+
+		executePullQueue(pullItems)
+		{
+			const pullHandlers = {
+				comment_add: this.onPullCommentAdd,
+				task_add: this.onPullTaskAdd,
+				task_update: this.onPullTaskUpdate,
+				task_view: this.onPullTaskView,
+				task_remove: this.onPullTaskRemove,
+				user_option_changed: this.onUserOptionChanged,
+				task_timer_start: this.onTimerStart,
+				task_timer_stop: this.onTimerStop,
+			};
+
+			return new Promise((resolve, reject) => {
+				pullItems.forEach((pullItem) => {
+					const { data: { action, actionParams }, repository } = pullItem;
+
+					if (pullHandlers[action])
+					{
+						pullHandlers[action].apply(
+							this,
+							[actionParams, repository],
+						);
+					}
+				});
+
+				resolve();
+			});
+		},
+
+		bindEvents: function() {
+			BX.addCustomEvent('BX.Main.grid:sort', function(column, grid) {
+				if (grid === this.grid)
+				{
+					this.sorting.sort = {};
+					this.sorting.sort[column.sort_by] = column.sort_order;
+				}
+			}.bind(this));
+
+			BX.addCustomEvent('BX.Main.grid:paramsUpdated', function() {
+				this.updateCanMove();
+				this.colorPinnedRows();
+				this.clearTaskListItems();
+				this.clearLastGroupId();
+				this.getRows()
+				.map(function(row) {
+					return row.getId();
+				})
+				.filter(function(id) {
+					return id !== 'template_0';
+				})
+				.forEach(function(id) {
+					this.addTaskListItem(id);
+					this.updateLastGroupId(id);
+				}.bind(this))
+				;
+				this.showStub();
+			}.bind(this));
+
+			BX.addCustomEvent('BX.Tasks.Filter.group', function(grid, groupType, value) {
+				if (this.getGrid() === grid)
+				{
+					this[groupType] = value;
+				}
+			}.bind(this));
+
+			const clearParam = new BX.Uri(location.toString())
+				.removeQueryParam('relationToId')
+				.removeQueryParam('relationType')
+				.toString()
+			;
+			history.replaceState(null, '', clearParam);
+
+			const relationToId = Number(this.arParams.relationToId);
+			const relationType = this.arParams.relationType;
+			if (relationToId)
+			{
+				const buttonRelationAdd = document.getElementById('tasks-buttonRelationAdd');
+				const reload = () => this.getGrid().reload();
+				const meta = {
+					subTasks: {
+						relationToField: 'parentId',
+						relationDialog: 'subTasksDialog',
+						relationToId,
+					},
+					relatedTasks: {
+						relationToField: 'relatedToTaskId',
+						relationDialog: 'relatedTasksDialog',
+						relationToId,
+					},
+					relatedTemplateTasks: {
+						relationToField: 'relatedToTaskId',
+						relationDialog: 'relatedTasksDialog',
+						relationToId: `template${relationToId}`,
+					},
+					gantt: {
+						relationToField: 'ganttParentId',
+						relationDialog: 'ganttDialog',
+						relationToId,
+					},
+				}[relationType];
+
+				top.BX.Runtime.loadExtension('tasks.v2.lib.relation-tasks-dialog').then((exports) => {
+					/** @type RelationTasksDialog */
+					const dialog = exports[meta.relationDialog];
+					BX.Event.EventEmitter.subscribe('SidePanel.Slider:onClose', () => {
+						const popup = dialog.dialog.getPopup();
+						popup.setTargetContainer(top.document.body); // avoid destroying by SliderIntegration
+						popup.close();
+					});
+				});
+
+				if (relationType === 'gantt')
+				{
+					top.BX.Runtime.loadExtension('tasks.v2.application.gantt-popup').then(({ GanttPopupApi }) => {
+						/** @type GanttPopupApi */
+						const ganttPopup = new GanttPopupApi({ taskId: meta.relationToId });
+						ganttPopup.onUpdate(reload);
+
+						BX.Event.bind(buttonRelationAdd, 'click', () => {
+							void ganttPopup.showTo(buttonRelationAdd, document.body);
+						});
+
+						BX.Event.EventEmitter.subscribe('SidePanel.Slider:onClose', () => {
+							ganttPopup.destroy();
+						});
+					});
+				}
+				else
+				{
+					top.BX.Runtime.loadExtension('tasks.v2.lib.relation-tasks-dialog').then((exports) => {
+						/** @type RelationTasksDialog */
+						const dialog = exports[meta.relationDialog];
+
+						BX.Event.bind(buttonRelationAdd, 'click', () => dialog.show({
+							targetNode: buttonRelationAdd,
+							targetContainer: document.body,
+							taskId: meta.relationToId,
+							onUpdate: reload,
+						}));
+					});
+				}
+
+				BX.Event.EventEmitter.subscribe('Grid::beforeRequest', (event) => {
+					const [, eventArgs] = event.getCompatData();
+
+					eventArgs.url = new BX.Uri(eventArgs.url)
+						.setQueryParam('relationToId', relationToId)
+						.setQueryParam('relationType', relationType)
+						.toString()
+					;
+				});
+
+				top.BX.Event.EventEmitter.subscribe('tasks:card:taskAdded', (event) => {
+					if (event.getData()?.initialTask[meta.relationToField] === meta.relationToId)
+					{
+						reload();
+					}
+				});
+			}
+		},
+
+		updateCanMove: function() {
+			this.canMove = (
+				this.isMyList
+				&& this.sorting.sort.ACTIVITY_DATE
+				&& this.sorting.sort.ACTIVITY_DATE === 'desc'
+				&& !this.groupByGroups
+				&& !this.groupBySubTasks
+			);
+		},
+
+		checkCanMove: function() {
+			return this.canMove;
+		},
+
+		colorPinnedRows: function() {
+			this.getRows().forEach(function(row) {
+				var node = row.getNode();
+				this.getIsPinned(row.getId())
+					? BX.addClass(node, this.classes.pinned)
+					: BX.removeClass(node, this.classes.pinned)
+				;
+			}.bind(this));
+		},
+
+		getIsPinned: function(rowId) {
+			return this.isRowExist(rowId)
+				&& this.getRowNodeById(rowId).querySelector('.main-grid-cell-content-action-pin.main-grid-cell-content-action-active') instanceof HTMLElement;
+		},
+
+		onPullTaskView: function(data, repository) {
+			if (this.userId !== Number(data.USER_ID) || !this.isRowExist(data.TASK_ID.toString()))
+			{
+				return;
+			}
+			this.updateActivityDateCellForTask(data.TASK_ID, {}, {}, repository);
+		},
+
+		onPullCommentReadAll: function(data) {
+			this.onReadAll(data);
+		},
+
+		onPullProjectReadAll: function(data) {
+			this.onReadAll(data);
+		},
+
+		onReadAll: function(data) {
+			if (this.userId !== Number(data.USER_ID))
+			{
+				return;
+			}
+			this.updateActivityDateCellForTasksFromLocalStorage();
+		},
+
+		updateActivityDateCellForTasksHandler: function(response, rowData, parameters)
+		{
+			Object.keys(response.data).forEach(function(taskId) {
+				if (this.isRowExist(taskId))
+				{
+					var row = this.getRowById(taskId);
+					var rowData = response.data[taskId];
+
+					if (row.getCellById('ACTIVITY_DATE'))
+					{
+						row.setCellsContent({ ACTIVITY_DATE: rowData.content.ACTIVITY_DATE });
+					}
+					row.setActions(rowData.actions);
+					row.setCellActions(rowData.cellActions);
+					row.setCounters(rowData.counters);
+
+					if (parameters.highlightRow === true)
+					{
+						this.highlightGridRow(taskId);
+					}
+				}
+			}.bind(this))
+		},
+
+		updateActivityDateCellForTasksFromLocalStorage: function()
+		{
+			var parameters = {};
+			var taskIds = this.getTaskListItems();
+
+			var params = {
+				taskIds: taskIds,
+				arParams: this.arParams,
+			};
+
+			BX.ajax.runComponentAction('bitrix:tasks.task.list', 'getGridRows', {
+				mode: 'class',
+				data: params,
+			}).then(
+				function(response) {
+					this.updateActivityDateCellForTasksHandler(response, {},{});
+				}.bind(this),
+			).catch(
+				function(response) {
+					if (response.errors)
+					{
+						BX.Tasks.alert(response.errors);
+					}
+				}.bind(this),
+			);
+		},
+
+		updateActivityDateCellForTask: function(taskId, rowData, parameters, repository)
+		{
+			parameters = parameters || {};
+
+			var item = repository.collectionGrid.get(BX.Text.toNumber(taskId));
+
+			if (item && item[taskId])
+			{
+				this.updateActivityDateCellForTasksHandler({data: item}, rowData, parameters);
+			}
+		},
+
+		onPullCommentAdd: function(data, repository) {
+			if (this.checkComment(data))
+			{
+				var xmlId = data.entityXmlId.split('_');
+				if (xmlId)
+				{
+					this.checkTask(xmlId[1], {
+						action: this.actions.commentAdd,
+						userId: Number(data.ownerId),
+						isCompleteComment: data.isCompleteComment,
+					}, repository);
+				}
+			}
+		},
+
+		onPullTagChanged: function(params)
+		{
+			if (this.groupId === 0)
+			{
+				this.getGrid().reload();
+			}
+			if (this.groupId !== 0 && params.groupId === this.groupId)
+			{
+				this.getGrid().reload();
+			}
+			var dialog = BX.UI.EntitySelector.Dialog.getById('tasks-task-list-tag-widget');
+			dialog && dialog.hide();
+		},
+
+		onPullTaskAdd: function(data, repository) {
+			if (data.params.addCommentExists === false)
+			{
+				this.checkTask(data.TASK_ID.toString(), {
+					action: this.actions.taskAdd,
+					userId: this.ownerId,
+				}, repository);
+			}
+		},
+
+		onPullTaskUpdate: function(data, repository) {
+			var dialog = BX.UI.EntitySelector.Dialog.getById('tasks-task-list-tag-widget');
+			if (dialog)
+			{
+				if ('GROUP_ID' in data.AFTER && data.AFTER.GROUP_ID !== data.BEFORE.GROUP_ID)
+				{
+					dialog.hide()
+				}
+			}
+			if (data.params.updateCommentExists === false)
+			{
+				this.checkTask(data.TASK_ID.toString(), {
+					action: this.actions.taskUpdate,
+					userId: this.ownerId,
+				}, repository);
+			}
+			else if (
+				data.params.removedParticipants.includes(this.ownerId.toString())
+				&& (!this.groupId || this.groupId !== Number(data.AFTER.GROUP_ID))
+			)
+			{
+				this.removeItem(data.TASK_ID.toString());
+			}
+		},
+
+		onPullTaskRemove: function(data, repository) {
+			if (this.checkCanMove())
+			{
+				this.removeItem(data.TASK_ID.toString());
+			}
+		},
+
+		onUserOptionChanged: function(data, repository) {
+			if (!this.checkCanMove() || this.userId !== Number(data.USER_ID))
+			{
+				return;
+			}
+
+			var taskId = data.TASK_ID.toString();
+
+			switch (Number(data.OPTION))
+			{
+				case 1:
+					this.updateActivityDateCellForTask(taskId, {}, {}, repository);
+					break;
+
+				case 2:
+				case 3:
+					if (this.canPin)
+					{
+						this.placeToNearTasks(taskId, null, { action: this.actions.pinChanged }, repository);
+					}
+					break;
+
+				default:
+					break;
+			}
+		},
+
+		onTimerStart: function(data, repository)
+		{
+			const taskId = data.taskId;
+			if (!this.isRowExist(Number(taskId)))
+			{
+				return;
+			}
+
+			if (this.skipTimerPush)
+			{
+				this.skipTimerPush = false;
+
+				return;
+			}
+
+			const onRowUpdate = (eventData) => {
+				const rowId = eventData.data?.id ?? eventData.id;
+				if (Number(rowId) !== Number(taskId))
+				{
+					return;
+				}
+
+				BX.removeCustomEvent('Tasks.Tasks.Grid:RowUpdate', onRowUpdate);
+
+				BX.TasksTimerManager.startTimer(taskId, {
+					timerStartedAtTs: data.timerStartedAtTs,
+					timeElapsed: data.timeElapsed,
+					timeSpentInLogs: data.timeSpentInLogs,
+					timeEstimate: data.timeEstimate,
+					userId: this.ownerId,
+				});
+			};
+			BX.addCustomEvent('Tasks.Tasks.Grid:RowUpdate', onRowUpdate);
+
+			this.checkTask(taskId, {
+				action: this.actions.taskUpdate,
+				userId: this.ownerId,
+			}, repository);
+		},
+
+		onTimerStop: function(data, repository)
+		{
+			const taskId = data.taskId;
+			if (!this.isRowExist(Number(taskId)))
+			{
+				return;
+			}
+
+			if (this.skipTimerPush)
+			{
+				this.skipTimerPush = false;
+
+				return;
+			}
+
+			const onRowUpdate = (eventData) => {
+				const rowId = eventData.data?.id ?? eventData.id;
+				if (Number(rowId) !== Number(taskId))
+				{
+					return;
+				}
+
+				BX.removeCustomEvent('Tasks.Tasks.Grid:RowUpdate', onRowUpdate);
+
+				BX.TasksTimerManager.stopTimer(taskId);
+			};
+			BX.addCustomEvent('Tasks.Tasks.Grid:RowUpdate', onRowUpdate);
+
+			this.checkTask(taskId, {
+				action: this.actions.taskUpdate,
+				userId: this.ownerId,
+			}, repository);
+		},
+
+		placeToNearTasks: function(taskId, taskData, parameters, repository)
+		{
+			var item = repository.collectionNear.get(BX.Text.toNumber(taskId));
+
+			if (item[taskId])
+			{
+				var rowData = item[taskId];
+				var before = rowData.before;
+				var after = rowData.after;
+
+				if ((before && this.isRowExist(before)) || (after && this.isRowExist(after)))
+				{
+					var params = {
+						before: before,
+						after: after,
+					};
+					Object.keys(parameters).forEach(function(key) {
+						params[key] = parameters[key];
+					});
+					this.updateItem(taskId, taskData, params, repository);
+				}
+				else
+				{
+					this.removeItem(taskId);
+				}
+			}
+		},
+
+		checkComment: function(data) {
+			var xmlId = data.entityXmlId.split('_');
+			if (!xmlId)
+			{
+				return false;
+			}
+
+			var entityType = xmlId[0];
+			var taskId = xmlId[1];
+
+			if (entityType !== 'TASK')
+			{
+				return false;
+			}
+
+			if (!this.comments.has(taskId))
+			{
+				this.comments.set(taskId, new Set());
+			}
+
+			var taskComments = this.comments.get(taskId);
+			var messageId = data.messageId;
+			var participants = data.participants.map(function(id) {
+				return id.toString();
+			});
+
+			if (taskComments.has(messageId))
+			{
+				return false;
+			}
+
+			taskComments.add(messageId);
+
+			return (participants.includes(this.userId.toString()) || this.groupId === data.groupId);
+		},
+
+		checkTask: function(taskId, parameters, repository) {
+			parameters = parameters || {};
+
+			var task = null;
+			var collection = repository.collection;
+			var collectionSiftThroughFilter = repository.collectionSiftThroughFilter;
+
+			if (parameters.isCompleteComment === false || parameters.userId === this.userId)
+			{
+				task = collectionSiftThroughFilter.getById(taskId);
+			}
+			else
+			{
+				task = collection.getById(taskId);
+			}
+
+			this.onCheckTaskSuccess(task, taskId, parameters, repository);
+		},
+
+		onCheckTaskSuccess: function(model, taskId, parameters, repository)
+		{
+			if (BX.Type.isNil(model))
+			{
+				this.removeItem(taskId);
+				return;
+			}
+
+			var taskData = model.getFields();
+
+			if (this.isRowExist(taskId))
+			{
+				if (this.checkCanMove())
+				{
+					parameters.canMoveRow = (parameters.action !== this.actions.taskUpdate);
+					this.updateGridRow(taskId, taskData, parameters, repository);
+				}
+				else
+				{
+					if (parameters.action === this.actions.commentAdd)
+					{
+						if (parameters.isCompleteComment === true)
+						{
+							this.getGrid().updateRow(taskId, null, null, ({ id }) => {
+								BX.onCustomEvent('Tasks.Tasks.Grid:RowUpdate', { id });
+							});
+						}
+						else
+						{
+							var rowData = {};
+							rowData[taskId] = taskData;
+
+							this.updateActivityDateCellForTask(
+								taskId,
+								rowData,
+								{ highlightRow: true },
+								repository
+							);
+						}
+					}
+					else if (parameters.action === this.actions.taskUpdate)
+					{
+						this.getGrid().updateRow(taskId, null, null, ({ id }) => {
+							BX.onCustomEvent('Tasks.Tasks.Grid:RowUpdate', { id });
+						});
+					}
+				}
+			}
+			else if (this.checkCanMove())
+			{
+				if (parameters.action === this.actions.taskUpdate)
+				{
+					this.placeToNearTasks(taskId, taskData, parameters, repository);
+				}
+				else
+				{
+					this.updateItem(taskId, taskData, parameters, repository);
+				}
+			}
+		},
+
+		updateItem: function(taskId, rowData, parameters, repository) {
+			rowData = rowData || null;
+			parameters = parameters || {};
+
+			if (!this.hasTaskListItem(taskId))
+			{
+				this.addTaskListItem(taskId);
+				this.addGridRow(taskId, rowData, parameters, repository);
+			}
+			else
+			{
+				this.updateGridRow(taskId, rowData, parameters, repository);
+			}
+		},
+
+		addGridRow: function(rowId, rowData, parameters, repository)
+		{
+			var item = repository.collectionGrid.get(BX.Text.toNumber(rowId));
+
+			if (item[rowId])
+			{
+				var rowData = item[rowId];
+				var options = {
+					id: rowId,
+					columns: rowData.content,
+					actions: rowData.actions,
+					cellActions: rowData.cellActions,
+					counters: rowData.counters,
+				};
+				var moveRows = this.getGridMoveRows(rowId, parameters);
+
+				if (moveRows.rowAfter)
+				{
+					options.insertAfter = moveRows.rowAfter;
+				}
+				else if (moveRows.rowBefore)
+				{
+					options.insertBefore = moveRows.rowBefore;
+				}
+				else
+				{
+					options.append = true;
+				}
+
+				if (this.taskList.size > this.getPageNumber() * this.getPageSize())
+				{
+					var lastRowId = this.getLastRowId();
+
+					this.removeTaskListItem(lastRowId);
+					BX.remove(this.getRowNodeById(lastRowId));
+					this.showMoreButton();
+				}
+
+				this.hideStub();
+				this.getRealtime().addRow(options);
+				this.colorPinnedRows();
+			}
+			else
+			{
+				BX.Tasks.alert('grid.id is empty' + rowId);
+			}
+
+			const gridId = this.getGrid().containerId;
+			const checkBoxNode = document.getElementById(gridId + '_check_all');
+			if (checkBoxNode && checkBoxNode.disabled === true)
+			{
+				checkBoxNode.disabled = false;
+			}
+		},
+
+		updateGridRow: function(rowId, rowData, parameters, repository)
+		{
+			if (!this.isRowExist(rowId))
+			{
+				return;
+			}
+
+			var item = repository.collectionGrid.get(BX.Text.toNumber(rowId));
+
+			if (item[rowId])
+			{
+				var rowData = item[rowId];
+				var row = this.getRowById(rowId);
+				var focusDescriptor = this.captureRowFocus(row.getNode());
+				row.setCellsContent(rowData.content);
+				row.setActions(rowData.actions);
+				row.setCellActions(rowData.cellActions);
+				row.setCounters(rowData.counters);
+
+				if (parameters.canMoveRow !== false)
+				{
+					this.getGrid().getRows().reset();
+
+					var moveRows = this.getGridMoveRows(rowId, parameters);
+					this.moveRow(rowId, moveRows.rowAfter);
+				}
+				this.highlightGridRow(rowId).then(function() {
+					this.colorPinnedRows();
+				}.bind(this));
+
+				this.getGrid().bindOnRowEvents();
+
+				this.restoreRowFocus(rowId, focusDescriptor);
+
+				BX.onCustomEvent('Tasks.Tasks.Grid:RowUpdate', { id: rowId });
+			}
+			else
+			{
+				BX.Tasks.alert('grid.id is empty' + rowId);
+			}
+		},
+
+		removeItem: function(id)
+		{
+			if (!this.isRowExist(id))
+			{
+				return;
+			}
+
+			var neighbourFocus = this.moveFocusFromRow(id);
+
+			this.removeTaskListItem(id);
+			this.getGrid().removeRow(id, undefined, undefined, function() {
+				if (
+					neighbourFocus
+					&& neighbourFocus.id
+					&& document.activeElement === document.body
+				)
+				{
+					this.restoreRowFocus(neighbourFocus.id, neighbourFocus.descriptor);
+				}
+			}.bind(this));
+
+			BX.onCustomEvent('Tasks.Tasks.Grid:RowRemove', { id: id });
+		},
+
+		getGridMoveRows: function(rowId, parameters) {
+			var rowBefore;
+			var rowAfter;
+
+			switch (parameters.action)
+			{
+				case this.actions.pinChanged:
+				case this.actions.taskUpdate:
+					rowBefore = parameters.before;
+					rowAfter = parameters.after;
+					break;
+
+				default:
+					rowBefore = this.getFirstRowId();
+					rowAfter = (this.getIsPinned(rowId) ? 0 : this.getLastPinnedRowId());
+					break;
+			}
+
+			return {
+				rowBefore: rowBefore,
+				rowAfter: rowAfter,
+			};
+		},
+
+		moveRow: function(rowId, after) {
+			if (after)
+			{
+				this.getGrid().getRows().insertAfter(rowId, after);
+			}
+			else
+			{
+				const firstRow = this.getGrid().getRows().getBodyFirstChild();
+				this.getGrid().getRows().insertBefore(rowId, firstRow.getId());
+			}
+		},
+
+		moveFocusFromRow: function(rowId) {
+			var row = this.getRowById(rowId);
+			if (!row)
+			{
+				return null;
+			}
+
+			var rowNode = row.getNode();
+			if (!rowNode || !rowNode.contains(document.activeElement))
+			{
+				return null;
+			}
+
+			return this.focusNeighbourRow(rowId);
+		},
+
+		focusNeighbourRow: function(rowId) {
+			var row = this.getRowById(rowId);
+			if (!row)
+			{
+				return null;
+			}
+
+			var rows = this.getRows();
+			var currentId = row.getId();
+			var currentIndex = -1;
+			for (var i = 0; i < rows.length; i++)
+			{
+				if (rows[i].getId() === currentId)
+				{
+					currentIndex = i;
+					break;
+				}
+			}
+
+			if (currentIndex === -1)
+			{
+				return null;
+			}
+
+			var neighbours = [];
+			for (var offset = 1; offset < rows.length; offset++)
+			{
+				if (rows[currentIndex + offset])
+				{
+					neighbours.push(rows[currentIndex + offset]);
+				}
+				if (rows[currentIndex - offset])
+				{
+					neighbours.push(rows[currentIndex - offset]);
+				}
+			}
+
+			for (var j = 0; j < neighbours.length; j++)
+			{
+				if (this.focusNode(this.getFocusableNode(neighbours[j].getNode())))
+				{
+					return {
+						id: neighbours[j].getId(),
+						descriptor: this.captureRowFocus(neighbours[j].getNode()),
+					};
+				}
+			}
+
+			this.focusGridFallback();
+
+			return null;
+		},
+
+		captureRowFocus: function(rowNode) {
+			if (!rowNode || !rowNode.contains(document.activeElement))
+			{
+				return null;
+			}
+
+			var active = document.activeElement;
+			var candidates = this.getRowFocusables(rowNode);
+			var index = -1;
+			for (var i = 0; i < candidates.length; i++)
+			{
+				if (candidates[i] === active)
+				{
+					index = i;
+					break;
+				}
+			}
+
+			return {
+				id: (active.id || null),
+				index: index,
+			};
+		},
+
+		restoreRowFocus: function(rowId, descriptor) {
+			if (!descriptor)
+			{
+				return;
+			}
+
+			var row = this.getRowById(rowId);
+			var rowNode = (row ? row.getNode() : null);
+			if (!rowNode)
+			{
+				this.focusNeighbourRow(rowId);
+				return;
+			}
+
+			if (descriptor.id)
+			{
+				var byId = document.getElementById(descriptor.id);
+				if (byId && rowNode.contains(byId) && this.focusNode(byId))
+				{
+					return;
+				}
+			}
+
+			var candidates = this.getRowFocusables(rowNode);
+			if (
+				descriptor.index >= 0
+				&& descriptor.index < candidates.length
+				&& this.focusNode(candidates[descriptor.index])
+			)
+			{
+				return;
+			}
+
+			if (this.focusNode(this.getFocusableNode(rowNode)))
+			{
+				return;
+			}
+
+			this.focusNeighbourRow(rowId);
+		},
+
+		getRowFocusables: function(container) {
+			if (!container)
+			{
+				return [];
+			}
+
+			return container.querySelectorAll(
+				'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+			);
+		},
+
+		getFocusableNode: function(container) {
+			var candidates = this.getRowFocusables(container);
+
+			for (var i = 0; i < candidates.length; i++)
+			{
+				if (this.isNodeVisible(candidates[i]))
+				{
+					return candidates[i];
+				}
+			}
+
+			return null;
+		},
+
+		isNodeVisible: function(node) {
+			return !!node && (node.offsetParent !== null || node.getClientRects().length > 0);
+		},
+
+		focusNode: function(node) {
+			if (!this.isNodeVisible(node))
+			{
+				return false;
+			}
+
+			node.focus();
+
+			return document.activeElement === node;
+		},
+
+		focusGridFallback: function() {
+			var gridId = this.getGrid().containerId;
+			if (this.focusNode(document.getElementById(gridId + '_check_all')))
+			{
+				return;
+			}
+
+			var container = this.getGrid().getContainer();
+			if (container && !container.hasAttribute('tabindex'))
+			{
+				container.setAttribute('tabindex', '-1');
+			}
+
+			this.focusNode(container);
+		},
+
+		getLastPinnedRowId: function() {
+			var pinnedRows = Object.values(this.getRows()).filter(function(row) {
+				return this.getIsPinned(row.getId());
+			}.bind(this));
+			var keys = Object.keys(pinnedRows);
+
+			if (keys.length > 0)
+			{
+				return pinnedRows[keys[keys.length - 1]].getId();
+			}
+
+			return 0;
+		},
+
+		getFirstRowId: function() {
+			var rows = this.getRows();
+			return (rows.length ? this.getRowProp(rows[0], 'id') : 0);
+		},
+
+		getLastRowId: function() {
+			var lastRow = this.getGrid().getRows().getBodyLastChild();
+			return (lastRow ? this.getRowProp(lastRow, 'id') : 0);
+		},
+
+		highlightGridRow: function(rowId) {
+			var promise = new BX.Promise();
+
+			if (!this.isRowExist(rowId))
+			{
+				promise.reject();
+				return promise;
+			}
+
+			var node = this.getRowNodeById(rowId);
+			var isPinned = BX.hasClass(node, this.classes.pinned);
+
+			if (isPinned)
+			{
+				BX.removeClass(node, this.classes.pinned);
+			}
+
+			BX.addClass(node, this.classes.highlighted);
+			setTimeout(function() {
+				BX.removeClass(node, this.classes.highlighted);
+				if (isPinned)
+				{
+					BX.addClass(node, this.classes.pinned);
+				}
+				promise.fulfill();
+			}.bind(this), 900);
+
+			return promise;
+		},
+
+		getGrid: function() {
+			return this.grid;
+		},
+
+		getRows: function() {
+			return this.getGrid().getRows().getBodyChild();
+		},
+
+		isRowExist: function(id) {
+			return this.getRowById(id) !== null;
+		},
+
+		getRowById: function(id) {
+			return this.getGrid().getRows().getById(id);
+		},
+
+		getRowNodeById: function(id) {
+			return this.getRowById(id).getNode();
+		},
+
+		getRowProp: function(row, propName) {
+			return BX.data(row.getNode(), propName);
+		},
+
+		setRowProp: function(row, propName, propValue) {
+			row.getNode().setAttribute('data-' + propName, propValue);
+		},
+
+		getPageNumber: function() {
+			var pageNumber = 1;
+			var navPanel = this.getGrid().getContainer().querySelector('.main-grid-nav-panel');
+			if (navPanel)
+			{
+				var pagination = navPanel.querySelector('.main-ui-pagination');
+				if (pagination)
+				{
+					var activePagination = pagination.querySelector('.main-ui-pagination-active');
+					if (activePagination)
+					{
+						pageNumber = activePagination.innerText;
+					}
+				}
+			}
+
+			return pageNumber;
+		},
+
+		getPageSize: function() {
+			var pageSize = 50;
+			var selector = BX(this.getGrid().getContainerId() + '_' + this.getGrid().settings.get('pageSizeId'));
+
+			if (selector)
+			{
+				pageSize = BX.data(selector, 'value');
+			}
+
+			return pageSize;
+		},
+
+		getRealtime: function() {
+			return this.getGrid().getRealtime();
+		},
+
+		showStub: function() {
+
+		},
+
+		hideStub: function() {
+			this.getGrid().hideEmptyStub();
+		},
+
+		showMoreButton: function() {
+			this.getGrid().getMoreButton().getNode().style.display = 'inline-block';
+		},
+
+		hideMoreButton: function() {
+			this.getGrid().getMoreButton().getNode().style.display = 'none';
+		},
+
+		getTaskListItems: function() {
+			return Array.from(this.taskList.keys());
+		},
+
+		hasTaskListItem: function(id) {
+			return this.taskList.has(parseInt(id, 10));
+		},
+
+		addTaskListItem: function(id) {
+			this.taskList.set(parseInt(id, 10));
+		},
+
+		removeTaskListItem: function(id) {
+			this.taskList.delete(parseInt(id, 10));
+		},
+
+		fillTaskListItems: function(items) {
+			Object.keys(items).forEach(function(id) {
+				this.addTaskListItem(id);
+			}.bind(this));
+		},
+
+		clearTaskListItems: function() {
+			this.taskList.clear();
+		},
+
+		updateLastGroupId: function(id) {
+			if (id.indexOf('group_') === 0)
+			{
+				this.lastGroupId = Number(id.replace('group_', ''));
+			}
+		},
+
+		clearLastGroupId: function() {
+			this.lastGroupId = 0;
+		},
+	};
+
+	BX.addCustomEvent('tasksTaskEvent', BX.delegate(function(type, data) {
+		if (!BX.Tasks.GridActions.checkCanMove())
+		{
+			BX.Tasks.GridActions.reloadGrid();
+		}
+	}, this));
+
+	// Delegated click inside the CRM cell. The chip body adds its element to the CRM_ITEM filter; the
+	// remove button (shown by CSS only while the chip is active) removes it; the card link opens the CRM
+	// card and must not filter. Capture phase + stopPropagation: the click must not bubble to the grid's
+	// row-select handler, so filtering by a chip does not tick the row checkbox. The handler is a no-op
+	// when the feature is off (no matching nodes in the DOM), so it registers unconditionally.
+	document.addEventListener('click', function(event) {
+		var removeButton = event.target.closest('[data-crm-filter-remove]');
+		if (removeButton)
+		{
+			var activeChip = removeButton.closest('[data-crm-filter-value]');
+			if (activeChip)
+			{
+				event.stopPropagation();
+				BX.PreventDefault(event);
+				BX.Tasks.GridActions.unfilterByCrmItem(
+					activeChip.getAttribute('data-crm-filter-value'),
+					activeChip.getAttribute('data-crm-filter-label'),
+				);
+			}
+
+			return;
+		}
+
+		var chip = event.target.closest('.tasks-list-crm [data-crm-filter-value]');
+		if (chip)
+		{
+			event.stopPropagation();
+			BX.PreventDefault(event);
+			BX.Tasks.GridActions.toggleCrmItemFilter(chip);
+
+			return;
+		}
+
+		// Delegated click on the empty CRM cell "+" button: opens the CRM selector and binds the chosen
+		// element to the task. Backend renders the button only when allowed.
+		var addButton = event.target.closest('[data-crm-bind-add]');
+		if (addButton)
+		{
+			event.stopPropagation();
+			BX.PreventDefault(event);
+			BX.Tasks.GridActions.onCrmBindAddClick(addButton.getAttribute('data-task-id'), addButton);
+		}
+	}, true);
+
+	// Keyboard path for the focusable chip (role="button", tabindex=0): Enter/Space toggles the filter.
+	// The remove button is a native <button>, so it keeps its own Enter/Space handling via the click above.
+	document.addEventListener('keydown', function(event) {
+		if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar')
+		{
+			return;
+		}
+
+		if (event.target.closest('[data-crm-filter-remove]'))
+		{
+			return;
+		}
+
+		var chip = event.target.closest('.tasks-list-crm [data-crm-filter-value]');
+		if (chip)
+		{
+			event.stopPropagation();
+			BX.PreventDefault(event);
+			BX.Tasks.GridActions.toggleCrmItemFilter(chip);
+		}
+	}, true);
+
+	// CRM chips are re-rendered on every grid reload; re-bind their hover mini-cards each time.
+	BX.addCustomEvent('Grid::updated', function() {
+		BX.Tasks.GridActions.initCrmMiniCards();
+	});
+
+	BX.addCustomEvent('BX.Main.Filter:apply', function(filterId, data, ctx) {
+		var stringUrl = window.location.href;
+		var url = new URL(stringUrl);
+		var state = url.searchParams.get('F_STATE');
+		var newUrl = (state === 'sR' ? stringUrl.replace('&F_STATE=sR', '') : stringUrl);
+
+		window.history.replaceState(null, null, newUrl);
+	}.bind(this));
+
+	BX.addCustomEvent('Tasks.TopMenu:onItem', function(roleId, url) {
+		var filterManager = BX.Main.filterManager.getById(BX.Tasks.GridActions.gridId);
+		if (!filterManager)
+		{
+			console.log('BX.Main.filterManager not initialised');
+			return;
+		}
+
+		var fields = {
+			preset_id: BX.Tasks.GridActions.defaultPresetId,
+			additional: { ROLEID: (roleId === 'view_all' ? 0 : roleId) },
+		};
+		var filterApi = filterManager.getApi();
+		filterApi.setFilter(fields, { ROLE_TYPE: 'TASKS_ROLE_TYPE_' + (roleId === '' ? 'view_all' : roleId) });
+
+		window.history.pushState(null, null, url);
+	});
+
+	BX.addCustomEvent('Tasks.Toolbar:onItem', function(event) {
+		var data = event.getData();
+		if (data.counter && data.counter.filter)
+		{
+			data.counter.filter.toggleByField({ PROBLEM: data.counter.filterValue });
+		}
+	});
+
+	BX.Tasks.Grid.Sorting = function(options) {
+		this.grid = BX.Main.gridManager.getInstanceById(options.gridId);
+		this.currentGroupId = options.currentGroupId;
+		this.treeMode = options.treeMode;
+
+		BX.message(options.messages);
+
+		this.init();
+
+		BX.addCustomEvent('BX.Main.grid:rowDragStart', this.handleRowDragStart.bind(this));
+		BX.addCustomEvent('BX.Main.grid:rowDragMove', this.handleRowDragMove.bind(this));
+		BX.addCustomEvent('BX.Main.grid:rowDragEnd', this.handleRowDragEnd.bind(this));
+	};
+
+	BX.Tasks.Grid.Sorting.prototype = {
+
+		init: function() {
+			this.dragRow = null;
+			this.targetRow = null;
+			this.error = false;
+
+			this.targetTask = null;
+			this.before = true;
+			this.newGroup = null;
+			this.newParentId = null;
+		},
+
+		/**
+		 *
+		 * @returns {BX.Main.grid}
+		 */
+		getGrid: function() {
+			return this.grid;
+		},
+
+		/**
+		 *
+		 * @param {Element} node
+		 * @return {BX.Grid.Row}
+		 */
+		getRow: function(node) {
+			return this.getGrid().getRows().get(node);
+		},
+
+		/**
+		 *
+		 * @param id
+		 * @return {BX.Grid.Row}
+		 */
+		getRowById: function(id) {
+			return this.getGrid().getRows().getById(id);
+		},
+
+		/**
+		 *
+		 * @returns {BX.Grid.Row[]}
+		 */
+		getRows: function() {
+			return this.getGrid().getRows().getBodyChild();
+		},
+
+		/**
+		 *
+		 * @param {BX.Grid.Row} row
+		 * @param {string} propName
+		 * @return {string}
+		 */
+		getRowProp: function(row, propName) {
+			return row.getNode().dataset[propName];
+		},
+
+		/**
+		 *
+		 * @param {BX.Grid.Row} row
+		 * @returns {string}
+		 */
+		getRowType: function(row) {
+			return this.getRowProp(row, 'type');
+		},
+
+		/**
+		 *
+		 * @param {BX.Grid.Row} row
+		 * @returns {string}
+		 */
+		getRowGroupId: function(row) {
+			return this.getRowProp(row, 'groupId');
+		},
+
+		/**
+		 *
+		 * @param {BX.Grid.RowDragEvent} dragEvent
+		 * @param {BX.Main.grid} grid
+		 */
+		handleRowDragStart: function(dragEvent, grid) {
+			this.dragRow = this.getRow(dragEvent.getDragItem());
+		},
+
+		/**
+		 *
+		 * @param {BX.Grid.RowDragEvent} dragEvent
+		 * @param {BX.Main.grid} grid
+		 */
+		handleRowDragMove: function(dragEvent, grid) {
+			this.targetRow = this.getRow(dragEvent.getTargetItem());
+			var targetType = this.targetRow ? this.getRowType(this.targetRow) : null;
+
+			this.newParentId = null;
+			this.error = false;
+			var newGroup = null;
+
+			if (targetType === 'task')
+			{
+				var targetParentId = this.targetRow.getParentId();
+				if (targetParentId !== this.dragRow.getParentId())
+				{
+					this.newParentId = targetParentId;
+				}
+
+				newGroup = this.getGroupByRow(this.targetRow);
+
+				this.targetTask = this.targetRow;
+				this.before = true;
+			}
+			else
+			{
+				if (targetType === 'group')
+				{
+					newGroup = this.getPreviousGroup(this.targetRow);
+				}
+				else
+				{
+					newGroup = this.getLastGroup();
+				}
+
+				var target = this.getClosestTask(this.targetRow);
+				this.targetTask = target.task;
+				this.before = target.before;
+			}
+
+			this.newGroup = newGroup.id !== this.getGroupByRow(this.dragRow).id ? newGroup : null;
+
+			if (targetType === 'task' && this.isChildOf(this.targetTask, this.dragRow))
+			{
+				this.error = true;
+			}
+			else if (
+				this.newGroup
+				&& this.newGroup.id > 0
+				&& (
+					this.getRowProp(this.dragRow, 'canEdit') === 'false' ||
+					!this.newGroup.canCreateTasks
+				)
+			)
+			{
+				this.error = true;
+			}
+			else if (
+				this.newParentId !== null &&
+				this.getRowProp(this.dragRow, 'canEdit') === 'false'
+			)
+			{
+				this.error = true;
+			}
+
+			this.error ? dragEvent.disallowMove(BX.message('TASKS_ACCESS_DENIED')) : dragEvent.allowMove();
+		},
+
+		handleRowDragEnd: function(dragEvent, grid) {
+			if (!this.error)
+			{
+				this.save();
+			}
+
+			this.init();
+		},
+
+		save: function() {
+			var sourceId = this.dragRow.getId();
+			var targetId = this.targetTask ? this.targetTask.getId() : null;
+
+			if (sourceId === targetId)
+			{
+				return;
+			}
+
+			var data = {
+				sourceId: sourceId,
+				targetId: targetId,
+				before: this.before ? 1 : 0,
+				currentGroupId: this.currentGroupId,
+			};
+
+			if (this.newGroup !== null)
+			{
+				data.newGroupId = this.newGroup.id;
+				this.setGroupId(this.dragRow, data.newGroupId);
+			}
+
+			if (this.newParentId !== null && this.treeMode)
+			{
+				data.newParentId = this.newParentId;
+			}
+
+			BX.ajax.runComponentAction('bitrix:tasks.task.list', 'sortTask', {
+				mode: 'class',
+				data: {
+					data: data,
+				},
+			}).then(
+				function(response) {
+
+				}.bind(this),
+			).catch(
+				function(response) {
+					if (response.errors)
+					{
+						BX.Tasks.alert(response.errors);
+						BX.Tasks.GridActions.reloadGrid();
+					}
+				}.bind(this),
+			);
+		},
+
+		getParentRow: function(row) {
+			return this.getRowById(row.getParentId());
+		},
+
+		/**
+		 *
+		 * @param {BX.Grid.Row} child
+		 * @param {BX.Grid.Row} parent
+		 * @return {Boolean}
+		 */
+		isChildOf: function(child, parent) {
+			var parentTask = this.getParentRow(child);
+			while (parentTask !== null)
+			{
+				if (parentTask === parent)
+				{
+					return true;
+				}
+
+				parentTask = this.getParentRow(parentTask);
+			}
+
+			return false;
+		},
+
+		getGroupById: function(groupId) {
+			var rows = this.getRows();
+
+			for (var i = 0; i < rows.length; i++)
+			{
+				var row = rows[i];
+				if (this.getRowType(row) === 'group' && this.getRowGroupId(row) === String(groupId))
+				{
+					return this.getGroupByRow(row);
+				}
+			}
+
+			return this.getDefaultProject();
+		},
+
+		setGroupId: function(row, groupId) {
+			row.getDataset().groupId = groupId;
+
+			var children = row.getChildren();
+			for (var i = 0; i < children.length; i++)
+			{
+				this.setGroupId(children[i], groupId);
+
+			}
+		},
+
+		getDefaultProject: function() {
+			return {
+				id: '0',
+				canCreateTasks: true,
+			};
+		},
+
+		/**
+		 *
+		 * @param {BX.Grid.Row} row
+		 */
+		getGroupByRow: function(row) {
+			if (this.getRowType(row) === 'group')
+			{
+				return {
+					id: this.getRowGroupId(row),
+					canCreateTasks: this.getRowProp(row, 'canCreateTasks') === 'true',
+				};
+			}
+			else
+			{
+				return this.getGroupById(this.getRowGroupId(row));
+			}
+		},
+
+		getLastGroup: function() {
+			var group = null;
+			var rows = this.getRows();
+
+			for (var i = rows.length - 1; i >= 0; i--)
+			{
+				var row = rows[i];
+				if (this.getRowType(row) === 'group')
+				{
+					return this.getGroupByRow(row);
+				}
+			}
+
+			return this.getDefaultProject();
+		},
+
+		getPreviousGroup: function(currentGroup) {
+			var group = null;
+			var rows = this.getRows();
+			var found = false;
+
+			for (var i = rows.length - 1; i >= 0; i--)
+			{
+				var row = rows[i];
+				if (currentGroup === row)
+				{
+					found = true;
+					continue;
+				}
+
+				if (found && this.getRowType(row) === 'group')
+				{
+					return this.getGroupByRow(row);
+				}
+			}
+
+			return this.getDefaultProject();
+		},
+
+		getClosestTask: function(currentRow) {
+			var rows = this.getRows();
+			var index = currentRow ? currentRow.getIndex() - 1 : rows.length;
+
+			for (var i = index - 1; i >= 0; i--)
+			{
+				if (this.getRowType(rows[i]) === 'task' && rows[i].getDepth() === '0')
+				{
+					return {
+						task: rows[i],
+						before: false,
+					};
+				}
+			}
+
+			for (i = index + 1; i < rows.length; i++)
+			{
+				if (this.getRowType(rows[i]) === 'task' && rows[i].getDepth() === '0')
+				{
+					return {
+						task: rows[i],
+						before: true,
+					};
+				}
+			}
+
+			return {
+				task: null,
+				before: true,
+			};
+		},
+	};
+
+	BX.Tasks.TourGuideController = function(options) {
+		this.tours = options.tours;
+		this.guide = null;
+
+		this.isV2Form = options.isV2Form;
+
+		this.initGuides(options);
+	};
+
+	BX.Tasks.TourGuideController.prototype = {
+		initGuides: function(options) {
+			var firstGridTaskCreation = this.tours.firstGridTaskCreation;
+			var expiredTasksDeadlineChange = this.tours.expiredTasksDeadlineChange;
+
+			if (firstGridTaskCreation.show)
+			{
+				this.guide = new BX.Tasks.TourGuideController.FirstGridTaskCreationTourGuide(options);
+			}
+			else if (expiredTasksDeadlineChange.show || expiredTasksDeadlineChange.backgroundCheck)
+			{
+				this.guide = new BX.Tasks.TourGuideController.ExpiredTasksDeadlineChangeTourGuide(options);
+			}
+		},
+
+		getGuide: function() {
+			return this.guide;
+		},
+	};
+
+	BX.Tasks.TourGuideController.FirstGridTaskCreationTourGuide = function(options) {
+		this.tour = options.tours.firstGridTaskCreation;
+		this.popupData = this.tour.popupData;
+
+		this.start();
+	};
+
+	BX.Tasks.TourGuideController.FirstGridTaskCreationTourGuide.prototype = {
+		start: function() {
+			const addButton = BX('tasks-buttonAdd');
+			if (!addButton)
+			{
+				return;
+			}
+
+			if (this.isV2Form === false)
+			{
+				addButton.href = BX.Uri.addParam(
+					addButton.href,
+					{ FIRST_GRID_TASK_CREATION_TOUR_GUIDE: 'Y' },
+				);
+			}
+
+			this.guide = new BX.UI.Tour.Guide({
+				steps: [
+					{
+						target: addButton,
+						title: this.popupData[0].title,
+						text: this.popupData[0].text,
+					},
+				],
+				onEvents: true,
+			});
+
+			if (this.isV2Form === false)
+			{
+				BX.addCustomEvent('UI.Tour.Guide:onFinish', function(event) {
+					if (event.getData().guide === this.guide)
+					{
+						addButton.href = BX.Uri.removeParam(addButton.href, ['FIRST_GRID_TASK_CREATION_TOUR_GUIDE']);
+					}
+				}.bind(this));
+			}
+
+			this.showNextStep();
+		},
+
+		showNextStep: function() {
+			setTimeout(function() {
+				this.guide.showNextStep();
+			}.bind(this), 500);
+		},
+	};
+
+	BX.Tasks.TourGuideController.ExpiredTasksDeadlineChangeTourGuide = function(options) {
+		this.userId = options.userId;
+		this.tour = options.tours.expiredTasksDeadlineChange;
+		this.popupData = this.tour.popupData;
+		this.counterToCheck = this.tour.counterToCheck;
+
+		this.rowId = 0;
+		this.calendarPopup = 0;
+		this.isStopped = false;
+		this.viewMode = 'grid';
+		this.ajaxActionPrefix = 'tasks.tourguide.expiredtasksdeadlinechange.';
+
+		this.grid = BX.Main.gridManager.getInstanceById(options.gridId);
+
+		if (this.tour.show)
+		{
+			this.start();
+		}
+		else if (this.tour.backgroundCheck)
+		{
+			this.isPullListening = true;
+		}
+
+		this.bindEvents();
+	};
+
+	BX.Tasks.TourGuideController.ExpiredTasksDeadlineChangeTourGuide.prototype = {
+		bindEvents: function() {
+			var eventHandlers = {
+				user_counter: this.onUserCounter.bind(this),
+			};
+			BX.addCustomEvent('onPullEvent-tasks', function(command, params) {
+				if (eventHandlers[command])
+				{
+					eventHandlers[command].apply(this, [params]);
+				}
+			}.bind(this));
+
+			BX.addCustomEvent('UI.Tour.Guide:onPopupClose', function() {
+				this.stop();
+			}.bind(this));
+
+			BX.addCustomEvent('UI.Tour.Guide:onFinish', function(event) {
+				if (event.getData().guide === this.guide && this.getCurrentStepIndex() === 0)
+				{
+					BX.addCustomEvent('BX.Main.grid:paramsUpdated', BX.proxy(this.onExpiredCounterGridReloaded, this));
+				}
+			}.bind(this));
+		},
+
+		onUserCounter: function(data) {
+			if (!this.isPullListening || this.userId !== Number(data.userId))
+			{
+				return;
+			}
+
+			var newCounter = Number(data[0].view_role_originator.expired) + Number(data[0].view_role_responsible.expired);
+			if (newCounter >= Number(this.counterToCheck))
+			{
+				this.isPullListening = false;
+
+				BX.ajax.runAction(this.ajaxActionPrefix + 'proceed', {
+					analyticsLabel: {
+						viewMode: this.viewMode,
+					},
+				}).then(function(result) {
+					if (result.data)
+					{
+						this.start();
+					}
+				}.bind(this));
+			}
+		},
+
+		start: function() {
+			this.guide = new BX.UI.Tour.Guide({
+				steps: [
+					{
+						target: document.querySelector('.tasks-counters--item-counter'),
+						title: this.popupData[0].title,
+						text: this.popupData[0].text,
+					},
+				],
+				onEvents: true,
+			});
+
+			this.showNextStep();
+		},
+
+		markShowedStep: function(step) {
+			BX.ajax.runAction(this.ajaxActionPrefix + 'markShowedStep', {
+				analyticsLabel: {
+					viewMode: this.viewMode,
+					step: step,
+				},
+			});
+		},
+
+		onExpiredCounterGridReloaded: function() {
+			BX.removeCustomEvent('BX.Main.grid:paramsUpdated', BX.proxy(this.onExpiredCounterGridReloaded, this));
+
+			var target = null;
+			Object.values(this.grid.getRows().getBodyChild()).forEach(function(row) {
+				if (!this.rowId && row.getNode().querySelector('.ui-label.ui-label-danger.ui-label-fill.ui-label-link'))
+				{
+					this.rowId = row.getId();
+					target = row.getNode().querySelector('.ui-label.ui-label-danger.ui-label-fill.ui-label-link');
+				}
+			}.bind(this));
+
+			if (this.rowId > 0 && target)
+			{
+				this.guide.steps.push(
+					new BX.UI.Tour.Step({
+						target: target,
+						title: this.popupData[1].title,
+						text: this.popupData[1].text,
+					}),
+				);
+				this.showNextStep();
+			}
+		},
+
+		setCalendarPopup: function(popup) {
+			if (!this.calendarPopup && this.getCurrentStepIndex() === 1)
+			{
+				this.calendarPopup = popup;
+
+				BX.addCustomEvent(this.calendarPopup, 'onPopupAfterClose', BX.proxy(this.onCalendarPopupClose, this));
+			}
+		},
+
+		onCalendarPopupClose: function() {
+			BX.removeCustomEvent(this.calendarPopup, 'onPopupAfterClose', BX.proxy(this.onCalendarPopupClose, this));
+
+			setTimeout(function() {
+				BX.removeCustomEvent('Tasks.Tour.ExpiredTasksDeadlineChange:saveDeadline', BX.proxy(this.onDeadlineSave, this));
+			}.bind(this), 500);
+
+			BX.addCustomEvent('Tasks.Tour.ExpiredTasksDeadlineChange:saveDeadline', BX.proxy(this.onDeadlineSave, this));
+		},
+
+		onDeadlineSave: function() {
+			BX.addCustomEvent('BX.Main.grid:paramsUpdated', BX.proxy(this.onGridReloaded, this));
+		},
+
+		onGridReloaded: function() {
+			BX.removeCustomEvent('BX.Main.grid:paramsUpdated', BX.proxy(this.onGridReloaded, this));
+
+			if (this.grid.getRows().getById(this.rowId) === null)
+			{
+				this.guide.steps.push(
+					new BX.UI.Tour.Step({
+						title: this.popupData[2].title,
+						text: this.popupData[2].text,
+						buttons: [
+							{
+								text: this.popupData[2].buttons[0],
+								event: function() {
+									this.stop();
+								}.bind(this),
+							},
+						],
+					}),
+				);
+				this.showNextStep();
+			}
+		},
+
+		showNextStep: function() {
+			if (this.isStopped)
+			{
+				return;
+			}
+
+			setTimeout(function() {
+				this.guide.showNextStep();
+				this.markShowedStep(this.getCurrentStepIndex());
+			}.bind(this), 500);
+		},
+
+		getCurrentStepIndex: function() {
+			return this.guide.currentStepIndex;
+		},
+
+		isCorrectRow: function(rowId) {
+			return Number(this.rowId) === Number(rowId);
+		},
+
+		getIsStopped: function() {
+			return this.isStopped;
+		},
+
+		stop: function() {
+			this.isStopped = true;
+			this.guide.close();
+		},
+	};
+});

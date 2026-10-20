@@ -1,0 +1,27 @@
+<?php
+$MESS["SAAN_ADD_NEW"] = "添加新帐户";
+$MESS["SAAN_ADD_NEW_ALT"] = "点击添加新帐户";
+$MESS["SAAN_LOCK_ACCT"] = "冻结";
+$MESS["SAAN_TRANSACT"] = "交易";
+$MESS["SAAN_UNLOCK_DO"] = "解冻";
+$MESS["SAA_CURRENCY"] = "货币";
+$MESS["SAA_DELETE_ALT"] = "删除帐户";
+$MESS["SAA_DELETE_CONFIRM"] = "您确定要删除此帐户吗？";
+$MESS["SAA_ERROR_DELETE"] = "删除帐户 ##ID# 时出错";
+$MESS["SAA_ERROR_GET"] = "获取帐号 ##ID# 的参数时出错";
+$MESS["SAA_ERROR_MONEY"] = "向帐户 ##ID# 扣款时出错";
+$MESS["SAA_ERROR_UNLOCK"] = "解锁帐户 ##ID# 时出错";
+$MESS["SAA_ITOG"] = "总计";
+$MESS["SAA_LOCKED"] = "冻结";
+$MESS["SAA_MAILTO"] = "发送消息";
+$MESS["SAA_NO"] = "否";
+$MESS["SAA_SUM"] = "帐户金额";
+$MESS["SAA_TITLE"] = "内部用户账户";
+$MESS["SAA_TRANS_TITLE"] = "查看交易列表";
+$MESS["SAA_UPDATE_ALT"] = "编辑帐户";
+$MESS["SAA_USER"] = "用户";
+$MESS["SAA_USER1"] = "用户";
+$MESS["SAA_USER_ID"] = "用户 ID";
+$MESS["SAA_USER_INFO"] = "用户配置文件";
+$MESS["SAA_USER_LOGIN"] = "用户登录";
+$MESS["SAA_YES"] = "是";

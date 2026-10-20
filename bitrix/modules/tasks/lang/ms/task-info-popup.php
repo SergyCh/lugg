@@ -1,0 +1,23 @@
+<?php
+$MESS["TASKS_DATE_COMPLETED"] = "Lengkap pada";
+$MESS["TASKS_DATE_CREATED"] = "Dicipta pada";
+$MESS["TASKS_DATE_DEADLINE"] = "Tarikh akhir";
+$MESS["TASKS_DATE_END"] = "Tarikh tamat";
+$MESS["TASKS_DATE_START"] = "Tarikh mula";
+$MESS["TASKS_DATE_STARTED"] = "Dimulakan pada";
+$MESS["TASKS_DIRECTOR"] = "Pencipta";
+$MESS["TASKS_FILES"] = "Fail";
+$MESS["TASKS_PRIORITY_V2"] = "Tugas penting";
+$MESS["TASKS_QUICK_INFO_DETAILS"] = "Butiran";
+$MESS["TASKS_QUICK_INFO_EMPTY_DATE"] = "tidak";
+$MESS["TASKS_RESPONSIBLE"] = "Bertanggungjawab";
+$MESS["TASKS_STATUS"] = "Status";
+$MESS["TASKS_STATUS_ACCEPTED"] = "Belum selesai";
+$MESS["TASKS_STATUS_COMPLETED"] = "Selesai";
+$MESS["TASKS_STATUS_DECLINED"] = "Ditolak";
+$MESS["TASKS_STATUS_DELAYED"] = "Tertunda";
+$MESS["TASKS_STATUS_IN_PROGRESS"] = "Sedang dijalankan";
+$MESS["TASKS_STATUS_NEW"] = "Baru";
+$MESS["TASKS_STATUS_OVERDUE"] = "Terlewat";
+$MESS["TASKS_STATUS_WAITING"] = "Menunggu semakan";
+$MESS["TASKS_TASK_TITLE_LABEL"] = "No. Tugas ";

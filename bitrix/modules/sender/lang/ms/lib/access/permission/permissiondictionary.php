@@ -1,0 +1,34 @@
+<?
+$MESS["ADS_CLIENT_VIEW"] = "Lihat penerima iklan";
+$MESS["ADS_CONNECT_CABINET"] = "Sambungkan akaun iklan";
+$MESS["ADS_FB_INSTAGRAM_EDIT"] = "Uruskan Iklan Facebook+Instagram";
+$MESS["ADS_GOOGLE_EDIT"] = "Uruskan Google AdWords";
+$MESS["ADS_LOOK_ALIKE_FB_EDIT"] = "Uruskan Iklan Mirip Dengan Facebook+Instagram";
+$MESS["ADS_PAUSE_START_STOP"] = "Jalankan, hentikan dan jeda iklan";
+$MESS["ADS_VIEW"] = "Lihat kempen iklan";
+$MESS["BLACKLIST_EDIT"] = "Sunting senarai hitam";
+$MESS["BLACKLIST_VIEW"] = "Lihat senarai hitam";
+$MESS["MAILING_AUDIO_CALL_EDIT"] = "Cipta panggilan audio";
+$MESS["MAILING_CLIENT_VIEW"] = "Lihat penerima kempen";
+$MESS["MAILING_EMAIL_EDIT"] = "Cipta kempen e-mel";
+$MESS["MAILING_INFO_CALL_EDIT"] = "Cipta siaran suara";
+$MESS["MAILING_MESSENGER_EDIT"] = "Cipta kempen utusan";
+$MESS["MAILING_PAUSE_START_STOP"] = "Jalankan, hentikan dan jeda kempen";
+$MESS["MAILING_SMS_EDIT"] = "Cipta kempen SMS";
+$MESS["MAILING_VIEW"] = "Lihat kempen";
+$MESS["RC_EDIT"] = "Cipta peraturan Peningkatan Jualan";
+$MESS["RC_PAUSE_START_STOP"] = "Jalankan, hentikan dan jeda Peningkatan Jualan";
+$MESS["RC_VIEW"] = "Lihat peraturan Peningkatan Jualan";
+$MESS["SEGMENT_CLIENT_EDIT"] = "Sunting pelanggan";
+$MESS["SEGMENT_CLIENT_OWN_CATEGORY"] = "Lihat pelanggan talian paip semasa";
+$MESS["SEGMENT_CLIENT_PERSONAL_EDIT"] = "Muat naik alamat tersuai";
+$MESS["SEGMENT_CLIENT_VIEW"] = "Lihat pelanggan segmen";
+$MESS["SEGMENT_EDIT"] = "Cipta dan sunting segmen";
+$MESS["SEGMENT_LEAD_EDIT"] = "Sunting petunjuk";
+$MESS["SEGMENT_VIEW"] = "Lihat segmen yang ada";
+$MESS["SETTINGS_EDIT"] = "Sunting tetapan";
+$MESS["SETTINGS_VIEW"] = "Lihat tetapan";
+$MESS["START_VIEW"] = "Lihat halaman permulaan";
+$MESS["TEMPLATE_EDIT"] = "Sunting templat";
+$MESS["TEMPLATE_VIEW"] = "Lihat templat";
+?>

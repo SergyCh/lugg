@@ -1,0 +1,21 @@
+<?php
+$MESS["STEN_2FLIST"] = "交易列表";
+$MESS["STEN_2FLIST_TITLE"] = "查看交易列表";
+$MESS["STEN_TAB_TRANSACT"] = "交易";
+$MESS["STEN_TAB_TRANSACT_DESCR"] = "交易";
+$MESS["STE_CURRENCY"] = "货币：";
+$MESS["STE_DEBET"] = "存入用户帐户";
+$MESS["STE_DESCR"] = "描述：";
+$MESS["STE_EMPTY_CURRENCY"] = "\"货币\"字段为空";
+$MESS["STE_EMPTY_DATE"] = "\"交易日期\"字段为空";
+$MESS["STE_EMPTY_SUM"] = "\"金额\"字段为空";
+$MESS["STE_EMPTY_USER"] = "\"用户\"字段为空";
+$MESS["STE_ERROR_SAVE_ACCOUNT"] = "保存帐户时出错";
+$MESS["STE_KREDIT"] = "向用户帐户收费";
+$MESS["STE_NOTES"] = "备注：";
+$MESS["STE_ORDER_ID"] = "订单 ID（用于订单相关交易）：";
+$MESS["STE_SUM"] = "金额：";
+$MESS["STE_TITLE"] = "新交易";
+$MESS["STE_TO_LIST"] = "交易";
+$MESS["STE_TYPE"] = "记录类型：";
+$MESS["STE_USER"] = "用户：";

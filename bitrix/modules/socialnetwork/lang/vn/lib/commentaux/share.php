@@ -1,0 +1,5 @@
+<?
+$MESS["SONET_COMMENTAUX_SHARE_HIDDEN"] = "Người nhận bị ẩn";
+$MESS["SONET_COMMENTAUX_SHARE_TEXT"] = "Đã chia sẻ với: #SHARE_LIST#";
+$MESS["SONET_COMMENTAUX_SHARE_TEXT_1"] = "Đã chia sẻ với: #SHARE_LIST#";
+?>

@@ -1,0 +1,6 @@
+<?php
+$MESS["MAIN_OPTION_COMMENT"] = "Gunakan akaun Office365 untuk log masuk.";
+$MESS["socserv_office365_client_id"] = "ID Pelanggan:";
+$MESS["socserv_office365_client_secret"] = "Kunci:";
+$MESS["socserv_office365_form_note"] = "Anda perlu mendaftarkan aplikasi dalam Azure AD menggunakan manual <a href=\"https://msdn.microsoft.com/en-us/office/office365/howto/add-common-consent-manually\"></a>. <br>Berikan alamat ini dalam medan \"Jawab URL\": <a href=\"#URL#\">#URL#</a><br />Untuk membolehkan pengesahan dan akaun pengguna, pilih <b>Daftar masuk dan baca profil pengguna</b> kebenaran untuk <b>Microsoft Graph</b>.<br />Untuk membolehkan integrasi Bitrix24.Drive, pilih <b>Baca dan tulis fail pengguna</b> kebenaran untuk <b>Office365 SharePoint Online</b>.<br /><br />Jika anda menambah nama domain syarikat (penyewa), hanya akaun Office365 domain itu akan dibenarkan untuk disahkan.<br /><br />Untuk membolehkan pengesahan dengan peti surat <b>\"Office365\"</b>, <b>\"Outlook\"</b> dan <b>\"Exchange Online\"</b>:<br /> masukkan alamat yang berikut dalam medan \"Ubah Hala URI\" pada halaman \"Authentication\": <a href=\"#MAIL_URL#\">#MAIL_URL#</a><br /><br />Tambah keizinan ini pada halaman \"API permissions\":<li>\"IMAP.AccessAsUser.All\"</li><li>\"offline_access\"</li>";
+$MESS["socserv_office365_tenant"] = "Penyewa:";

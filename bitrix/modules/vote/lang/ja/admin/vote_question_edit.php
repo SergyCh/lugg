@@ -1,0 +1,37 @@
+<?
+$MESS["VOTE_ACT"] = "アクティブ";
+$MESS["VOTE_ACTIVE"] = "アクティブ:";
+$MESS["VOTE_ANSWERS"] = "回答";
+$MESS["VOTE_ANSWER_LIST"] = "回答リスト";
+$MESS["VOTE_COLOR"] = "色";
+$MESS["VOTE_CONF"] = "ポーリングのプロパティを変更する";
+$MESS["VOTE_COUNTER_QUESTION"] = "この質問が何回答えられたか:";
+$MESS["VOTE_CREATE"] = "作成";
+$MESS["VOTE_CREATE_NEW_RECORD"] = "新しいチャンネルを作成する";
+$MESS["VOTE_C_SORT"] = "並べ替え:";
+$MESS["VOTE_DEL"] = "Del";
+$MESS["VOTE_DELETE"] = "削除";
+$MESS["VOTE_DELETE_RECORD"] = "チャンネルを削除";
+$MESS["VOTE_DELETE_RECORD_CONFIRM"] = "投票チャンネルと含まれている投票の両方を削除してもよろしいですか?";
+$MESS["VOTE_DIAGRAM"] = "結果チャートに含める:";
+$MESS["VOTE_DIAGRAM_TYPE"] = "図タイプ";
+$MESS["VOTE_EDIT_RECORD"] = "投票チャンネルの設定##ID#";
+$MESS["VOTE_FIELD_HEIGHT"] = "高さ";
+$MESS["VOTE_FIELD_PARAM"] = "パラメータ";
+$MESS["VOTE_FIELD_TYPE"] = "フィールドタイプ";
+$MESS["VOTE_FIELD_WIDTH"] = "幅";
+$MESS["VOTE_GOT_ERROR"] = "チャネルの保存中にエラー";
+$MESS["VOTE_IMAGE"] = "画像:";
+$MESS["VOTE_MESSAGE"] = "メッセージ";
+$MESS["VOTE_MESSAGE_SPACE"] = "\"メッセージ\"を入力しない場合はスペースを挿入してください";
+$MESS["VOTE_NEW_RECORD"] = "新しい投票チャンネル";
+$MESS["VOTE_QUESTION"] = "質問";
+$MESS["VOTE_QUESTIONS"] = "質問";
+$MESS["VOTE_QUESTIONS_LIST"] = "質問のリスト";
+$MESS["VOTE_QUESTION_TEXT"] = "質問テキスト";
+$MESS["VOTE_REQUIRED"] = "必要な質問";
+$MESS["VOTE_SORT"] = "並べ替え";
+$MESS["VOTE_TEMPLATE"] = "投票フォームテンプレート:";
+$MESS["VOTE_TIMESTAMP"] = "変更日:";
+$MESS["VOTE_VOTE"] = "投票:";
+?>

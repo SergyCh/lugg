@@ -1,0 +1,14 @@
+<?php
+$MESS["UI_TIMELINE_ACTION_DELETE"] = "Xoá";
+$MESS["UI_TIMELINE_ACTION_MODIFY"] = "Sửa";
+$MESS["UI_TIMELINE_COLLAPSE_SM"] = "thu hẹp";
+$MESS["UI_TIMELINE_COMMENT_DELETE_CONFIRM"] = "Bạn có chắc bạn muốn xóa bình luận này?";
+$MESS["UI_TIMELINE_EDITOR_COMMENT"] = "Bình luận";
+$MESS["UI_TIMELINE_EDITOR_COMMENT_CANCEL"] = "Hủy bỏ";
+$MESS["UI_TIMELINE_EDITOR_COMMENT_SEND"] = "Gửi";
+$MESS["UI_TIMELINE_EDITOR_COMMENT_TEXTAREA"] = "Để lại một bình luận";
+$MESS["UI_TIMELINE_EMPTY_COMMENT_NOTIFICATION"] = "Nội dung tin nhắn rỗng.";
+$MESS["UI_TIMELINE_EXPAND_SM"] = "mở rộng";
+$MESS["UI_TIMELINE_FIELDS_CHANGE_SUBTITLE"] = "Các trường đã được hoàn tất";
+$MESS["UI_TIMELINE_STAGE_CHANGE_SUBTITLE"] = "Giai đoạn được thay đổi";
+$MESS["UI_TIMELINE_TASKS_TITLE"] = "Đã lên kết hoạch";

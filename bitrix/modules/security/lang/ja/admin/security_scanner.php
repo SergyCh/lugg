@@ -1,0 +1,31 @@
+<?
+$MESS["SEC_SCANNER_ADDITIONAL_INFO_BUTTON_ON"] = "折りたたむ";
+$MESS["SEC_SCANNER_ADDITIONAL_INFO_TITLE"] = "詳細";
+$MESS["SEC_SCANNER_CRITICAL_ERROR"] = "重要!";
+$MESS["SEC_SCANNER_CRITICAL_ERRORS_TITLE"] = "スキャナのエラー:";
+$MESS["SEC_SCANNER_CRITICAL_FIRST_START"] = "1か月以上システムをスキャンしていません <br>今すぐシステムをスキャンすることをお勧めします";
+$MESS["SEC_SCANNER_CRITICAL_HIGHT"] = "高い";
+$MESS["SEC_SCANNER_CRITICAL_LOW"] = "低い";
+$MESS["SEC_SCANNER_CRITICAL_MIDDLE"] = "平均";
+$MESS["SEC_SCANNER_CRITICAL_PROBLEMS_COUNT"] = "、クリティカル:";
+$MESS["SEC_SCANNER_CURRENT_TEST"] = "現在のスキャン:";
+$MESS["SEC_SCANNER_EXECUTION_TIME_DESCRIPTION"] = "あなたの設定では、PHPスクリプトが終了する前に実行することが許されている時間があまりにも短い(max_execution_timeパラメータ)ように指定されています。推奨値は#MIN#秒以上です。";
+$MESS["SEC_SCANNER_EXECUTION_TIME_TITLE"] = "セキュリティスキャナを起動できません";
+$MESS["SEC_SCANNER_FAST_LOCAL_TESTS"] = "高速内部スキャンを実行する";
+$MESS["SEC_SCANNER_INIT"] = "初期化中...";
+$MESS["SEC_SCANNER_MAIN_TAB"] = "スキャン";
+$MESS["SEC_SCANNER_NO_PROBLEMS"] = "脅威は検出されませんでした";
+$MESS["SEC_SCANNER_PROBLEMS_COUNT"] = "見つかった脅威:";
+$MESS["SEC_SCANNER_REMOTE_TESTS"] = "外部スキャンを実行する";
+$MESS["SEC_SCANNER_SETTINGS_TAB"] = "設定";
+$MESS["SEC_SCANNER_SETTINGS_TITLE"] = "スキャナの設定";
+$MESS["SEC_SCANNER_SLOW_LOCAL_TESTS"] = "複雑な内部スキャンを実行する";
+$MESS["SEC_SCANNER_START_BUTTON"] = "開始";
+$MESS["SEC_SCANNER_STOP_BUTTON"] = "中止";
+$MESS["SEC_SCANNER_TESTING_FAILURE"] = "セキュリティスキャナに修復不可能なエラーが発生し、続行できません  テクニカルサポートに連絡してください";
+$MESS["SEC_SCANNER_TESTING_FAILURE_CODE"] = "(エラーコード:#CODE#)";
+$MESS["SEC_SCANNER_TEST_DATE"] = "最後にスキャンされた日付:#DATE#";
+$MESS["SEC_SCANNER_TIP_BUTTON_ON"] = "折りたたむ";
+$MESS["SEC_SCANNER_TIP_TITLE"] = "推奨事項";
+$MESS["SEC_SCANNER_TITLE"] = "セキュリティスキャナ";
+?>

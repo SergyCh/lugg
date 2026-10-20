@@ -1,0 +1,7 @@
+<?
+$MESS["SALE_SHIPMENT_DELIVERY_SERVICE_EMPTY"] = "配送サービスが指定されていません";
+$MESS["SALE_SHIPMENT_EXIST_SHIPPED"] = "部分出荷はすでに出荷されていました  出荷をキャンセルする";
+$MESS["SALE_SHIPMENT_QUANTITY_MISMATCH"] = " '#NAME#'の数量が一致しません:送料#QUANTITY#";
+$MESS["SALE_SHIPMENT_SYSTEM_QUANTITY_ERROR"] = "貨物中の\"#NAME#\"の数量は#QUANTITY#であり、数量は#DELTA_QUANTITY#";
+$MESS["SALE_SHIPMENT_WRONG_DELIVERY_SERVICE"] = "間違った配送サービスが指定されています";
+?>

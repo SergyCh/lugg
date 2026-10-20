@@ -1,0 +1,16 @@
+<?
+$MESS["SALE_SDL_ACTIVE"] = "有效";
+$MESS["SALE_SDL_ADD_NEW"] = "添加";
+$MESS["SALE_SDL_ALLOW_EDIT_SHIPMENT"] = "允许可编辑的分批出货";
+$MESS["SALE_SDL_CLASS_NAME"] = "类型";
+$MESS["SALE_SDL_DESCRIPTION"] = "描述";
+$MESS["SALE_SDL_FILTER_NAME"] = "名称";
+$MESS["SALE_SDL_GROUP_NAME"] = "组";
+$MESS["SALE_SDL_LOGOTIP"] = "徽标";
+$MESS["SALE_SDL_NAME"] = "名称";
+$MESS["SALE_SDL_NO_VAT"] = "排除的税";
+$MESS["SALE_SDL_SITES"] = "网站";
+$MESS["SALE_SDL_SORT"] = "排序";
+$MESS["SALE_SDL_TITLE"] = "送货服务";
+$MESS["SALE_SDL_VAT_ID"] = "税率";
+?>

@@ -1,0 +1,14 @@
+<?php
+$MESS["UI_SELECTOR_CREATE_ITEM_LABEL"] = "สร้าง:";
+$MESS["UI_SELECTOR_ITEM_LINK_TITLE"] = "รายละเอียด";
+$MESS["UI_SELECTOR_RECENT_TAB_TITLE"] = "รายการล่าสุด";
+$MESS["UI_SELECTOR_SEARCH_LOADER_TEXT"] = "กำลังค้นหาผลลัพธ์เพิ่มเติม...";
+$MESS["UI_SELECTOR_SEARCH_STUB_SUBTITLE"] = "พยายามผ่อนคลายเกณฑ์การค้นหาของคุณ";
+$MESS["UI_SELECTOR_SEARCH_STUB_TITLE"] = "ไม่มีรายการที่ตรงกัน";
+$MESS["UI_SELECTOR_SEARCH_TAB_TITLE"] = "ค้นหา";
+$MESS["UI_SELECTOR_TAB_STUB_TITLE"] = "ไม่พบรายการใดเลยในหมวดหมู่ \"#TAB_TITLE#\"";
+$MESS["UI_TAG_SELECTOR_ADD_BUTTON_CAPTION"] = "เพิ่ม";
+$MESS["UI_TAG_SELECTOR_ADD_BUTTON_CAPTION_MORE"] = "เพิ่มอีก";
+$MESS["UI_TAG_SELECTOR_ADD_BUTTON_CAPTION_SINGLE"] = "แก้ไข";
+$MESS["UI_TAG_SELECTOR_CREATE_BUTTON_CAPTION"] = "สร้าง";
+$MESS["UI_TAG_SELECTOR_SEARCH_PLACEHOLDER"] = "ค้นหา";

@@ -1,0 +1,6 @@
+<?
+$MESS["ADD_REPORT_BUTTON"] = "tambah data";
+$MESS["SAVE_WIDGET_AS_PATTERN"] = "Simpan sebagai Praset";
+$MESS["SAVE_WIDGET_CONFIG_CANCEL_BUTTON"] = "Batal";
+$MESS["SAVE_WIDGET_CONFIG_SAVE_BUTTON"] = "Simpan";
+?>

@@ -1,0 +1,35 @@
+<?
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET"] = "Sipariş ID ayarlanamıyor";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET_AS_ID"] = "ID sipariş numarası olarak ayarlanamıyor";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_WRONG_ID"] = "Geçersiz sipariş ID";
+$MESS["SKGO_CALC_PARAM_ERROR"] = "DoCalculateOrder çağrılırken hata: Web sitesi kimliği belirtilmedi.";
+$MESS["SKGO_CANCEL_ERROR"] = "Sipariş iptal edilirken hata. #MESSAGE#";
+$MESS["SKGO_DELETE_ERROR"] = "Sipariş silinirken hata. #MESSAGE#";
+$MESS["SKGO_DUB_CANCEL"] = "##ID# kimlikli siparişe zaten bir iptal işareti atandı";
+$MESS["SKGO_DUB_DEDUCTION"] = "##ID# kimlikli sipariş zaten gerekli olan \"Kargolandı\" değerine sahip.";
+$MESS["SKGO_DUB_DELIVERY"] = "##ID# kimlikli siparişe zaten bir teslimat işareti atandı";
+$MESS["SKGO_DUB_PAY"] = "##ID# kimlikli siparişe zaten bir ödendi işareti atandı";
+$MESS["SKGO_DUB_RESERVATION"] = "##ID# kimlikli sipariş zaten gerekli olan \"Rezerve edilmiş\" değerine sahip.";
+$MESS["SKGO_DUB_STATUS"] = "Sipariş ##ID# zaten gereken durumda";
+$MESS["SKGO_EMPTY_ACCOUNT_NUMBER"] = "Sipariş Numarası boş olamaz";
+$MESS["SKGO_EMPTY_CURRENCY"] = "Para birimi belirtilmedi";
+$MESS["SKGO_EMPTY_PERS_TYPE"] = "Ödeyici türü belirsiz";
+$MESS["SKGO_EMPTY_SITE"] = "Sipariş verme sitesi belirlenmedi";
+$MESS["SKGO_EMPTY_USER_ID"] = "Müşteri kimliği belirlenmedi";
+$MESS["SKGO_ERROR_ORDERS"] = "##USER_ID# kullanıcının e-Mağazada zaten siparişleri var ve silinemez";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE"] = "##USER_ID# kullanıcısı e-Store modülünde siparişleri arşivledi ve silinemedi.";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE_CURRENCY"] = "Sistemde \"#CURRENCY#\" para birimi kullanan arşivlenmiş siparişler var.";
+$MESS["SKGO_ERROR_ORDERS_CURRENCY"] = "Sistem #CURRENCY# para biriminde siparişler içeriyor.";
+$MESS["SKGO_EXISTING_ACCOUNT_NUMBER"] = "Girilen sipariş numarası zaten farklı bir sipariş için kullanılıyor";
+$MESS["SKGO_NO_ORDER"] = "##ID# kimlikli sipariş bulunamıyor";
+$MESS["SKGO_NO_ORDER_ID"] = "Sipariş kimliği belirlenmedi";
+$MESS["SKGO_NO_ORDER_ID1"] = "Sipariş kimliği belirlenmedi";
+$MESS["SKGO_SHOPPING_CART_EMPTY"] = "Alışveriş sepeti boş";
+$MESS["SKGO_WRONG_CURRENCY"] = "##ID para birimi bulunamıyor";
+$MESS["SKGO_WRONG_DELIVERY"] = "##ID# teslimat servisi bulunamıyor";
+$MESS["SKGO_WRONG_PERSON_TYPE"] = "##ID# ödeyen türü bulunamıyor";
+$MESS["SKGO_WRONG_PS"] = "##ID# ödeme sistemi bulunamıyor";
+$MESS["SKGO_WRONG_SITE"] = "##ID# sitesi bulunamıyor";
+$MESS["SKGO_WRONG_STATUS"] = "##ID# durumu bulunamıyor";
+$MESS["SKGO_WRONG_USER"] = "##ID# kullanıcısı bulunamıyor";
+?>

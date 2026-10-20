@@ -1,0 +1,3 @@
+<?php
+$MESS["TASKS_STC_ERROR_ACCESS_DENIED"] = "已拒絕存取。";
+$MESS["TASKS_STC_ERROR_INCLUDE_MODULE_ERROR"] = "無法連結所需的模組。";

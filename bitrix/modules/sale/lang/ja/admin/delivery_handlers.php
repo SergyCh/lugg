@@ -1,0 +1,32 @@
+<?
+$MESS["SALE_DH_ACTIVATE_DESCR"] = "有効にする";
+$MESS["SALE_DH_CONFIRM_UNINSTALL"] = "この配送サービスをアンインストールしてもよろしいですか? これにより、すべてのサービス設定が削除されます";
+$MESS["SALE_DH_DEACTIVATE_DESCR"] = "無効にする";
+$MESS["SALE_DH_DELETE_DESCR"] = "削除する";
+$MESS["SALE_DH_EDIT_DESCR"] = "編集";
+$MESS["SALE_DH_HINT_ADD"] = "カスタム配送サービススクリプトを追加するには、このディレクトリを使用します";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS"] = "オンラインショップの住所";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS_ERROR"] = "未指定";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS_ZIP"] = "郵便番号";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS_ZIP_ERROR"] = "未指定";
+$MESS["SALE_DH_INSTALL_DESCR"] = "インストール";
+$MESS["SALE_DH_LOCATIONS_CITY_STATS"] = "都市";
+$MESS["SALE_DH_LOCATIONS_COUNTRY_STATS"] = "国";
+$MESS["SALE_DH_LOCATIONS_GROUP_STATS"] = "位置グループの合計";
+$MESS["SALE_DH_LOCATIONS_IMPORT_LINK"] = "ロケーションのインポート";
+$MESS["SALE_DH_LOCATIONS_LINK"] = "場所を編集する";
+$MESS["SALE_DH_LOCATIONS_LOC_STATS"] = "総拠点";
+$MESS["SALE_DH_LOCATIONS_STATS"] = "位置データベースの統計";
+$MESS["SALE_DH_NAV_TITLE"] = "配送サービス";
+$MESS["SALE_DH_ORDINARY"] = "設定可能なサービス";
+$MESS["SALE_DH_ORDINARY_ALT"] = "編集用に構成可能な配送サービスを開く";
+$MESS["SALE_DH_RESET_DESCR"] = "設定をクリアする";
+$MESS["SALE_DH_SHOP_ADDRESS_CHANGE"] = "変更";
+$MESS["SALE_DH_TABLE_ACTIVE"] = "アクティブ";
+$MESS["SALE_DH_TABLE_ISCONFIG"] = "インストール済み";
+$MESS["SALE_DH_TABLE_NAME"] = "名前";
+$MESS["SALE_DH_TABLE_PATH"] = "ハンドラ";
+$MESS["SALE_DH_TABLE_SORT"] = "並べ替え";
+$MESS["SALE_DH_TITLE"] = "自動配送サービス";
+$MESS["SALE_EDIT_DESCR"] = "配送サービスの設定を編集する";
+?>

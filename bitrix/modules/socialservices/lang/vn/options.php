@@ -1,0 +1,25 @@
+<?php
+$MESS["SOC_OPT_B24NET_CLIENT_ID"] = "ID Portal";
+$MESS["SOC_OPT_B24NET_CLIENT_SECRET"] = "Mã bí mật Portal";
+$MESS["SOC_OPT_B24NET_GET"] = "Nhận";
+$MESS["SOC_OPT_B24NET_PUT"] = "Dán";
+$MESS["SOC_OPT_B24NET_SITE"] = "Nhận thông số xác thực cho trang web";
+$MESS["SOC_OPT_B24NET_TITLE"] = "Đăng ký Site trong Bitrix24.Network";
+$MESS["SOC_OPT_MAIN_DENY_AUTH"] = "Nhóm người sử dụng không thể đăng nhập sử dụng các dịch vụ xã hội";
+$MESS["SOC_OPT_MAIN_DENY_SPLIT"] = "Nhóm người sử dụng mà không thể đính kèm các dịch vụ xã hội";
+$MESS["SOC_OPT_MAIN_REG"] = "Đăng ký người dùng mới";
+$MESS["SOC_OPT_MAIN_REG_N"] = "Không được cho phép";
+$MESS["SOC_OPT_MAIN_REG_Y"] = "Được cho phép";
+$MESS["soc_serv_opt_allow"] = "Cho phép dịch vụ ủy quyền sử dụng bên ngoài";
+$MESS["soc_serv_opt_down"] = "Xuống";
+$MESS["soc_serv_opt_list"] = "Dịch vụ sẵn có:";
+$MESS["soc_serv_opt_list_title"] = "Dịch vụ bên ngoài";
+$MESS["soc_serv_opt_settings_of"] = "Thiết lập cho #SERVICE#";
+$MESS["soc_serv_opt_up"] = "Lên";
+$MESS["soc_serv_send_activity"] = "Các hoạt động bài viết người dùng lên mạng xã hội";
+$MESS["socserv_sett_common"] = "Thông thường";
+$MESS["socserv_sett_common_title"] = "Các tham số chung cho tất cả trang web";
+$MESS["socserv_sett_site"] = "Thiết lập cho trang web";
+$MESS["socserv_sett_site_apply"] = "Áp dụng các tham số cá nhân để trang web này:";
+$MESS["socserv_twit_to_buzz"] = "Nối tiếp bài đăng người dùng với mã băm #hash# vào Bản tin";
+$MESS["socserv_twit_to_buzz2"] = "Chuyển các tweet với hash #hash# của người dùng đến Bảng tin";

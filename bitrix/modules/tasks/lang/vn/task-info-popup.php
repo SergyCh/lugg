@@ -1,0 +1,23 @@
+<?php
+$MESS["TASKS_DATE_COMPLETED"] = "hoàn thành trên";
+$MESS["TASKS_DATE_CREATED"] = "Được tạo ra";
+$MESS["TASKS_DATE_DEADLINE"] = "Hạn chót";
+$MESS["TASKS_DATE_END"] = "Ngày kết thúc";
+$MESS["TASKS_DATE_START"] = "ngày bắt đầu";
+$MESS["TASKS_DATE_STARTED"] = "bắt đầu vào";
+$MESS["TASKS_DIRECTOR"] = "Người sáng tạo";
+$MESS["TASKS_FILES"] = "Các tập tin";
+$MESS["TASKS_PRIORITY_V2"] = "Tác vụ quan trọng";
+$MESS["TASKS_QUICK_INFO_DETAILS"] = "Chi tiết";
+$MESS["TASKS_QUICK_INFO_EMPTY_DATE"] = "Không";
+$MESS["TASKS_RESPONSIBLE"] = "Chịu trách nhiệm";
+$MESS["TASKS_STATUS"] = "Trạng thái";
+$MESS["TASKS_STATUS_ACCEPTED"] = "chưa giải quyết";
+$MESS["TASKS_STATUS_COMPLETED"] = "Đã hoàn thành";
+$MESS["TASKS_STATUS_DECLINED"] = "Bị từ chối";
+$MESS["TASKS_STATUS_DELAYED"] = "Hoãn lại";
+$MESS["TASKS_STATUS_IN_PROGRESS"] = "Trong tiến trình";
+$MESS["TASKS_STATUS_NEW"] = "Mới";
+$MESS["TASKS_STATUS_OVERDUE"] = "Quá hạn";
+$MESS["TASKS_STATUS_WAITING"] = "Đang chờ xem xét";
+$MESS["TASKS_TASK_TITLE_LABEL"] = "Tác vụ số ";

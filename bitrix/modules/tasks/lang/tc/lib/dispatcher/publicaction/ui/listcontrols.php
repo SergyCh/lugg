@@ -1,0 +1,3 @@
+<?php
+$MESS["TASKS_LISTCONTROLS_ACCESS_DENIED"] = "您沒有建立任務的權限。";
+$MESS["TASKS_LISTCONTROLS_AUTH_REQUIRED"] = "您必須登入才能執行此項動作。";

@@ -1,0 +1,2 @@
+<?php
+$MESS["SALE_DELIVERY_REST_PROFILE_PRICE_CALCULATION_ERROR"] = "Lỗi tính phí giao hàng";

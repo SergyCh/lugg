@@ -1,0 +1,19 @@
+<?
+$MESS["COPY_PUBLIC_FILES"] = "复制公用文件和站点模板";
+$MESS["TASKS_CONVERT_AND_USE_NEW"] = "转换任务并开始使用任务2.0";
+$MESS["TASKS_INSTALL_BACK"] = "返回模块管理";
+$MESS["TASKS_INSTALL_COMPLETE_ERROR"] = "安装已完成，但出现错误。";
+$MESS["TASKS_INSTALL_COMPLETE_OK"] = "安装已完成。";
+$MESS["TASKS_INSTALL_COPY_PUBLIC"] = "复制公共节脚本";
+$MESS["TASKS_INSTALL_PUBLIC_SETUP"] = "安装";
+$MESS["TASKS_INSTALL_TITLE"] = "安装任务管理模块";
+$MESS["TASKS_MODULE_DESC"] = "任务管理模块";
+$MESS["TASKS_MODULE_NAME"] = "任务";
+$MESS["TASKS_UNINSTALL_COMPLETE"] = "卸载已完成。";
+$MESS["TASKS_UNINSTALL_DEL"] = "删除";
+$MESS["TASKS_UNINSTALL_ERROR"] = "卸载错误：";
+$MESS["TASKS_UNINSTALL_SAVEDATA"] = "为保存数据库表中存储的数据，请勾选\"保存表格\"复选框。";
+$MESS["TASKS_UNINSTALL_SAVETABLE"] = "保存表格";
+$MESS["TASKS_UNINSTALL_TITLE"] = "卸载任务管理模块";
+$MESS["TASKS_UNINSTALL_WARNING"] = "警告！该模块将从系统中卸载。";
+?>

@@ -1,0 +1,33 @@
+<?
+$MESS["NO_LOC_FILE"] = "ロケーションファイルがアップロードされませんでした";
+$MESS["WSL_CANCELSTEP_BUTTONTITLE"] = "閉じる";
+$MESS["WSL_CANCELSTEP_CONTENT"] = "ウィザードが中断されました  インポートされたデータはありません";
+$MESS["WSL_CANCELSTEP_TITLE"] = "ウィザードが中断されました";
+$MESS["WSL_FINALSTEP_BUTTONTITLE"] = "完了";
+$MESS["WSL_FINALSTEP_CONTENT"] = "おめでとう! 場所のインポートウィザードが正常に完了しました";
+$MESS["WSL_FINALSTEP_TITLE"] = "ウィザードが終了しました";
+$MESS["WSL_STEP1_CONTENT"] = "ロケーションインポートウィザードへようこそ! このウィザードは、<b>Bitrix Site Manager</b>に場所をインポートするのに役立ちます <br/><br/>\"次へ\"をクリックしてインポートオプションを選択します";
+$MESS["WSL_STEP1_TITLE"] = "ロケーションインポートウィザード";
+$MESS["WSL_STEP2_GFILE_CNTR"] = "世界(国)";
+$MESS["WSL_STEP2_GFILE_ERROR"] = "ソースファイルが指定されていません";
+$MESS["WSL_STEP2_GFILE_FILE"] = "ファイルをアップロードする";
+$MESS["WSL_STEP2_GFILE_NONE"] = "なし";
+$MESS["WSL_STEP2_GFILE_TITLE"] = "ソースファイル:";
+$MESS["WSL_STEP2_GFILE_USA"] = "アメリカ(都市)";
+$MESS["WSL_STEP2_GFILE_USSR"] = "ロシアと旧ソ連(都市)";
+$MESS["WSL_STEP2_GFILE_ZIP"] = "ロード郵便番号ベース(ロシアのみ)";
+$MESS["WSL_STEP2_GSYNC_HINT"] = "郵便番号データベースは同期できません";
+$MESS["WSL_STEP2_GSYNC_N"] = "既存のデータを削除する";
+$MESS["WSL_STEP2_GSYNC_TITLE"] = "同期:";
+$MESS["WSL_STEP2_GSYNC_Y"] = "新しいデータと既存のデータを同期させる";
+$MESS["WSL_STEP2_TITLE"] = "ソースファイル";
+$MESS["WSL_STEP3_ERROR_TRY"] = "再試行する";
+$MESS["WSL_STEP3_LOADING"] = "読み込み中";
+$MESS["WSL_STEP3_TITLE"] = "ソースファイルのインポート";
+$MESS["WSL_STEP4_LOADING"] = "処理...";
+$MESS["WSL_STEP4_TITLE"] = "データの処理";
+$MESS["WSL_STEP5_STEP_LENGTH_ERROR"] = "ステップの所要時間をnullにすることはできません";
+$MESS["WSL_STEP5_STEP_LENGTH_HINT"] = "ここで1つの処理ステップの所要時間を指定します  指定した期間内にページが実行されることを完全に確実に確認している場合にのみ、このパラメータを変更します";
+$MESS["WSL_STEP5_STEP_LENGTH_TITLE"] = "ステップの所要時間(秒)";
+$MESS["WSL_STEP5_TITLE"] = "パラメータ";
+?>

@@ -1,0 +1,11 @@
+<?php
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_AUTO_ITEM_1"] = "Автоматично збирають маршрути переміщень.";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_AUTO_ITEM_2"] = "Фіксуються лише в робочі години.";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_AUTO_ITEM_3"] = "Працюють, коли відкрито застосунок.";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_AUTO_TITLE"] = "У вашому відділі авточекіни увімкнено";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_BUTTON"] = "Дозволити доступ до геопозиції";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_BUTTON_UNDERSTOOD"] = "Добре, продовжити";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_TIMEMAN_ITEM_1"] = "Допомагають швидко почати робочий день.";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_TIMEMAN_ITEM_2"] = "Показують, звідки починається робота.";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_TIMEMAN_ITEM_3"] = "Використовують актуальну геопозицію.";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_TIMEMAN_TITLE"] = "У вашому відділі чекіни на початку дня увімкнено";

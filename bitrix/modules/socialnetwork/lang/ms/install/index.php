@@ -1,0 +1,6 @@
+<?php
+$MESS["SONET_INSTALL_NAME"] = "Rangkaian Sosial";
+$MESS["SONET_INSTALL_UF_BLOG_POST_VOTE"] = "Undian rangkaian sosial";
+$MESS["SONET_UF_SG_DEPT_EDIT_FORM_LABEL"] = "Jabatan";
+$MESS["SONET_UF_SG_DEPT_LIST_COLUMN_LABEL"] = "Jabatan";
+$MESS["SONET_UF_SG_DEPT_LIST_FILTER_LABEL"] = "Jabatan";

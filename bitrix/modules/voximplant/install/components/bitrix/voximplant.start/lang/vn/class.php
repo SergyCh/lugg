@@ -1,0 +1,21 @@
+<?php
+$MESS["VOX_START_5_NUMBER_RENT"] = "Gói 5 số";
+$MESS["VOX_START_10_NUMBER_RENT"] = "Gói 10 số";
+$MESS["VOX_START_ACCESS_CONTROL"] = "Quyền truy cập";
+$MESS["VOX_START_CALLER_ID"] = "Kết nối số cá nhân";
+$MESS["VOX_START_COMMON_SETTINGS"] = "Cài đặt Telephony";
+$MESS["VOX_START_CONFIGURE_BLACK_LIST"] = "Danh sách đen";
+$MESS["VOX_START_CONFIGURE_GROUPS"] = "Nhóm hàng đợi";
+$MESS["VOX_START_CONFIGURE_IVR"] = "Menu thoại";
+$MESS["VOX_START_CONFIGURE_NUMBERS"] = "Cấu hình số";
+$MESS["VOX_START_CONFIGURE_TELEPHONY"] = "Cấu hình telephony";
+$MESS["VOX_START_CONFIGURE_USERS"] = "Người dùng Telephony";
+$MESS["VOX_START_CONTRACTOR_DOCUMENTS"] = "Hóa đơn hệ thống điện thoại";
+$MESS["VOX_START_INTEGRATION_REQUIRED"] = "Cần tích hợp?";
+$MESS["VOX_START_NUMBER_RENT"] = "Thuê số";
+$MESS["VOX_START_SEE_ALL"] = "Xem tất cả";
+$MESS["VOX_START_SIP_PBX_CLOUD"] = "PBX Đám mây";
+$MESS["VOX_START_SIP_PBX_OFFICE"] = "PBX Văn phòng";
+$MESS["VOX_START_SIP_PHONES"] = "Kết nối điện thoại";
+$MESS["VOX_START_TOTAL_APPLICATIONS"] = "Tổng số ứng dụng";
+$MESS["VOX_START_UPLOAD_DOCUMENTS"] = "Tải lên tài liệu";

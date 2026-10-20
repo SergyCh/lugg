@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_INTERNALS_CHECKLIST_CHECKLIST_TABLE_ADD_FAILED"] = "アイテムを追加中にエラーが発生しました";
+?>

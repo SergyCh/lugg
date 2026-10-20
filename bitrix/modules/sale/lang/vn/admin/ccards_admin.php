@@ -1,0 +1,35 @@
+<?
+$MESS["SCAN_ADD_NEW"] = "Thêm một thẻ tín dụng mới";
+$MESS["SCAN_ADD_NEW_ALT"] = "Nhấn vào đây để thêm một thẻ tín dụng mới";
+$MESS["SCA_ACT"] = "Lưu trữ";
+$MESS["SCA_ACTIONS"] = "Hành động";
+$MESS["SCA_ACTIVE"] = "Lưu trữ";
+$MESS["SCA_ADD_NEW"] = "Thêm &gt;&gt;";
+$MESS["SCA_ALL"] = "tất cả";
+$MESS["SCA_ATTENTION"] = "Chú ý!";
+$MESS["SCA_AVTIVE_ALL_ALT"] = "Đánh dấu thẻ để kích hoạt / vô hiệu hóa";
+$MESS["SCA_CURRENCY"] = "Loại tiền tệ";
+$MESS["SCA_DELETE"] = "Xoá";
+$MESS["SCA_DELETE_ALL_ALT"] = "Đánh dấu thẻ để xóa";
+$MESS["SCA_DELETE_ALL_ALT1"] = "Đánh dấu tất cả các thẻ để xóa";
+$MESS["SCA_DELETE_ALT"] = "Xóa tài khoản";
+$MESS["SCA_DELETE_ALT1"] = "Xóa thẻ thanh toán";
+$MESS["SCA_DELETE_CONF"] = "Bạn có chắc chắn muốn xóa thẻ này?";
+$MESS["SCA_ERROR_DELETE"] = "Lỗi xóa thẻ ##ID#";
+$MESS["SCA_ERROR_UPDATE"] = "Lỗi cập nhật các tham số của thẻ ##ID#";
+$MESS["SCA_NAV"] = "Thẻ";
+$MESS["SCA_NO"] = "Không";
+$MESS["SCA_NO_VALID_PASSWORD"] = "Vui lòng cung cấp mật khẩu để được sử dụng để mã hóa số thẻ tín dụng trên trang cài đặt toàn cầu.";
+$MESS["SCA_SAVE"] = "Lưu";
+$MESS["SCA_SET"] = "Thiết lập";
+$MESS["SCA_SORT"] = "Phân loại";
+$MESS["SCA_TITLE"] = "Thẻ thanh toán";
+$MESS["SCA_TYPE"] = "Kiểu";
+$MESS["SCA_UNSET"] = "Thiết lập lại";
+$MESS["SCA_UPDATE"] = "Sửa";
+$MESS["SCA_UPDATE_ALT"] = "Chỉnh sửa các tham số thẻ thanh toán";
+$MESS["SCA_USER"] = "Người dùng";
+$MESS["SCA_USER_ID"] = "ID Người dùng";
+$MESS["SCA_USER_LOGIN"] = "Người dùng đăng nhập";
+$MESS["SCA_YES"] = "Có";
+?>

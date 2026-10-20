@@ -1,0 +1,30 @@
+<?
+$MESS["LEARNING_SITE_PATH_SITE"] = "เทมเพลตพาธสำหรับเว็บไซต์ &quot;#SITE#&quot;";
+$MESS["MAIN_OPT_APPLY"] = "นำไปใช้";
+$MESS["MAIN_OPT_APPLY_TITLE"] = "บันทึกการเปลี่ยนแปลงแล้วอยู่ที่นี่";
+$MESS["MAIN_OPT_CANCEL"] = "ยกเลิก";
+$MESS["MAIN_OPT_CANCEL_TITLE"] = "ไม่ต้องบันทึกการเปลี่ยนแปลงและย้อนกลับ";
+$MESS["MAIN_OPT_SAVE_TITLE"] = "บันทึกการเปลี่ยนแปลงแล้วย้อนกลับ";
+$MESS["TASKS_COMMENTS_ALLOW_EDIT_REMOVE"] = "ผู้ใช้งานสามารถแก้ไขและลบความคิดเห็นได้";
+$MESS["TASKS_COMMENTS_FORUM"] = "ฟอรัมความคิดเห็นงาน";
+$MESS["TASKS_HTML_SANITIZE_LEVEL"] = "การล้างข้อมูล HTML ในรายละเอียดงาน";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_HIGH"] = "สูง";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_LOW"] = "ต่ำ";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_MIDDLE"] = "เฉลี่ย";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_NONE"] = "ไม่ใช้การล้างข้อมูล";
+$MESS["TASKS_LIST_ALLOW_SORT_FILTER_UF"] = "เปิดใช้งานการเรียงลำดับและการกรองตามฟิลด์ที่กำหนดเองในรายการงาน";
+$MESS["TASKS_OPTION_PATHS"] = "ลิงก์";
+$MESS["TASKS_PATHS_TASK_GROUP"] = "เทมเพลตหน้า URL ของงานกลุ่ม";
+$MESS["TASKS_PATHS_TASK_GROUP_ACTION"] = "เทมเพลตลิงก์การกระทำงานเวิร์กกรุ๊ป";
+$MESS["TASKS_PATHS_TASK_GROUP_EDIT"] = "เทมเพลตคุณสมบัติงานกลุ่ม";
+$MESS["TASKS_PATHS_TASK_GROUP_ENTRY"] = "เทมเพลตลิงก์มุมมองงานเวิร์กกรุ๊ป";
+$MESS["TASKS_PATHS_TASK_USER"] = "เทมเพลตหน้า URL ของงานผู้ใช้งาน";
+$MESS["TASKS_PATHS_TASK_USER_ACTION"] = "เทมเพลตลิงก์หน้างานผู้ใช้งาน";
+$MESS["TASKS_PATHS_TASK_USER_EDIT"] = "เทมเพลตคุณสมบัติงานผู้ใช้งาน";
+$MESS["TASKS_PATHS_TASK_USER_ENTRY"] = "เทมเพลตลิงก์มุมมองงาน";
+$MESS["TASKS_PATHS_USER"] = "เทมเพลตหน้า URL ของโปรไฟล์ผู้ใช้งาน";
+$MESS["TASKS_RESTORE_DEFAULTS"] = "ค่าเริ่มต้น";
+$MESS["TASKS_SETTINGS"] = "การตั้งค่าโมดูลงาน";
+$MESS["TASKS_SETTINGS_TITLE"] = "การตั้งค่ากลางของโมดูลงาน";
+$MESS["TASKS_SUBTAB_TITLE_SITE"] = "การตั้งค่าสำหรับเว็บไซต์";
+?>

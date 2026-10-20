@@ -1,0 +1,29 @@
+<?
+$MESS["SONET_GL_EMPTY_DATE_CREATE"] = "Ngày tạo không chính xác.";
+$MESS["SONET_GL_EMPTY_ENTITY_ID"] = "ID thực thể không được xác định.";
+$MESS["SONET_GL_EMPTY_ENTITY_TYPE"] = "Các loại thực thể không được xác định.";
+$MESS["SONET_GL_EMPTY_EVENT_ID"] = "Sự kiện không được xác định.";
+$MESS["SONET_GL_EMPTY_TITLE"] = "Tiêu đề không được quy định.";
+$MESS["SONET_GL_ERROR_CALC_ENTITY_TYPE"] = "Lỗi xác định các loại thực thể.";
+$MESS["SONET_GL_ERROR_NO_ENTITY_ID"] = "ID thực thể là không chính xác.";
+$MESS["SONET_GL_ERROR_NO_ENTITY_TYPE"] = "Các loại thực thể là không chính xác.";
+$MESS["SONET_GL_ERROR_NO_FEATURE_ID"] = "Các sự kiện quy định là không chính xác.";
+$MESS["SONET_GL_ERROR_NO_USER_ID"] = "ID người dùng là không chính xác.";
+$MESS["SONET_GL_SEND_EVENT_LINK"] = "Đi đến: ";
+$MESS["SONET_GL_TITLE_EXCLUDE_GROUP1"] = "Người sử dụng  #TITLE# đã được gỡ bỏ khỏi nhóm";
+$MESS["SONET_GL_TITLE_EXCLUDE_USER1"] = "Người dùng đã bị xoá khỏi nhóm #TITLE#.";
+$MESS["SONET_GL_TITLE_FRIEND1"] = "#TITLE# đã được thêm vào danh sách bạn bè.";
+$MESS["SONET_GL_TITLE_GROUP1"] = "Một người dùng đã tham gia vào nhóm #TITLE#.";
+$MESS["SONET_GL_TITLE_JOIN1"] = "Thành viên mới #TITLE# đã tham gia nhóm.";
+$MESS["SONET_GL_TITLE_JOIN2"] = "Thành viên mới #TITLE# đã tham gia nhóm.";
+$MESS["SONET_GL_TITLE_MODERATE1"] = "Người điều hành #TITLE# đã được bổ nhiệm trong nhóm.";
+$MESS["SONET_GL_TITLE_MODERATE2"] = "Người điều hành #TITLE# được chỉ định trong nhóm.";
+$MESS["SONET_GL_TITLE_OWNER1"] = "Chủ sở hữu mới đã được gán cho nhóm #TITLE#.";
+$MESS["SONET_GL_TITLE_UNFRIEND1"] = "#TITLE# đã bỏ bạn bè.";
+$MESS["SONET_GL_TITLE_UNGROUP1"] = "Một người dùng đã rời nhóm #TITLE#.";
+$MESS["SONET_GL_TITLE_UNJOIN1"] = "Thành viên #TITLE# đã rời khỏi nhóm.";
+$MESS["SONET_GL_TITLE_UNJOIN2"] = "Thành viên #TITLE# đã rời khỏi nhóm.  ";
+$MESS["SONET_GL_TITLE_UNMODERATE1"] = "#TITLE# không còn là một điều phối viên của nhóm này.";
+$MESS["SONET_GL_TITLE_UNMODERATE2"] = "#TITLE#  là người điều hành không còn là của nhóm này.";
+$MESS["SONET_GL_WRONG_PARAMETER_ID"] = "ID không chính xác.";
+?>

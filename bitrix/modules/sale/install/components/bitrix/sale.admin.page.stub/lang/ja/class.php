@@ -1,0 +1,26 @@
+<?php
+$MESS["SAPS_CAT_CONTRACTOR_LIST"] = "Bitrix24 でサプライヤーページを使用できるようになりました";
+$MESS["SAPS_CAT_EXTRA"] = "Bitrix24 で割増料金タイプページを使用できるようになりました";
+$MESS["SAPS_CAT_GROUP_ADMIN"] = "価格タイプページを Bitrix24 に移動しました";
+$MESS["SAPS_CAT_MEASURE_LIST"] = "測定単位ページを Bitrix24 に移動しました";
+$MESS["SAPS_CAT_ROUND_LIST"] = "Bitrix24 で価格の丸めルールページを使用できるようになりました";
+$MESS["SAPS_CAT_STORE_DOCUMENT_LIST"] = "Bitrix24 でドキュメントページを使用できるようになりました";
+$MESS["SAPS_CAT_STORE_LIST"] = "倉庫ページを Bitrix24 に移動しました";
+$MESS["SAPS_CAT_SUBSCRIPTION_LIST"] = "Bitrix24 でサブスクリプションページを使用できるようになりました";
+$MESS["SAPS_CAT_VAT_ADMIN"] = "税率ページを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_ACCOUNT_ADMIN"] = "内部顧客アカウントページを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_BASKET"] = "放棄されたショッピングカートのページを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_BUYERS"] = "顧客ページを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_DELIVERY_SERVICE_LIST"] = "Bitrix24 で配送サービスページを使用できるようになりました";
+$MESS["SAPS_SALE_DISCOUNT"] = "ショッピングカートのルールを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_DISCOUNT_COUPONS"] = "Bitrix24 でクーポンページを使用できるようになりました";
+$MESS["SAPS_SALE_LOCATION_GROUP_LIST"] = "場所グループページを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_LOCATION_NODE_LIST"] = "場所ページを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_LOCATION_TYPE_LIST"] = "場所タイプページを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_ORDER"] = "Bitrix24 ですべての注文を処理できるようになりました";
+$MESS["SAPS_SALE_PAY_SYSTEM"] = "Bitrix24 で支払いシステムを構成できるようになりました";
+$MESS["SAPS_SALE_PERSON_TYPE"] = "支払人タイプページを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_TAX"] = "税金ページを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_TAX_EXEMPT"] = "非課税ページを Bitrix24 に移動しました";
+$MESS["SAPS_SALE_TAX_RATE"] = "Bitrix24 で税率ページを使用できるようになりました";
+$MESS["SAPS_SALE_TRANSACT_ADMIN"] = "Bitrix24 で取引ページを使用できるようになりました";

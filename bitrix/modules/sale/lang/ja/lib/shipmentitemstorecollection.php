@@ -1,0 +1,3 @@
+<?
+$MESS["SALE_SHIPMENT_ITEM_STORE_QUANTITY_LARGER_ALLOWED"] = "指定された数の\"#PRODUCT_NAME#\"が可能な値を超えています。";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["TASKS_GRID_ROW_CONTENT_MARK"] = "ให้คะแนนแล้ว";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_N"] = "เชิงลบ";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_NONE"] = "ไม่มีคะแนน";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_P"] = "เชิงบวก";
+?>

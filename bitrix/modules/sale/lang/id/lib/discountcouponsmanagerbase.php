@@ -1,0 +1,27 @@
+<?php
+$MESS["BX_SALE_DCM_COUPONS_VERIFY_ERR"] = "Kesalahan verifikasi kupon";
+$MESS["BX_SALE_DCM_COUPON_CHECK_ALREADY_MAX_USED"] = "penggunaan maksimum telah dicapai";
+$MESS["BX_SALE_DCM_COUPON_CHECK_BAD_USER_ID"] = "pemilih kupon salah";
+$MESS["BX_SALE_DCM_COUPON_CHECK_CORRUPT_DATA"] = "data kupon tidak valid";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NOT_APPLIED"] = "kupon tidak terpakai";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NOT_FOUND"] = "tidak ditemukan";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NO_ACTIVE"] = "tidak aktif";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NO_ACTIVE_DISCOUNT"] = "aturan tidak aktif";
+$MESS["BX_SALE_DCM_COUPON_CHECK_OK"] = "aktif dan valid";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_FROM"] = "tanggal mulai mengaktifkan kupon lebih lambat daripada sekarang";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_FROM_DISCOUNT"] = "tanggal mulai mengaktifkan aturan lebih lambat daripada sekarang";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_TO"] = "tanggal selesai mengaktifkan kupon lebih cepat daripada sekarang";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_TO_DISCOUNT"] = "tanggal selesai mengaktifkan aturan lebih cepat daripada sekarang";
+$MESS["BX_SALE_DCM_COUPON_CHECK_UNKNOWN_TYPE"] = "jenis kupon tidak dikenal";
+$MESS["BX_SALE_DCM_ERR_BAD_FUSER_ID"] = "Tidak dapat menginisialisasi ID pelanggan";
+$MESS["BX_SALE_DCM_ERR_BAD_MODE"] = "Mode manajer buruk";
+$MESS["BX_SALE_DCM_ERR_BAD_USER_ID"] = "ID pelanggan tidak ada";
+$MESS["BX_SALE_DCM_ERR_ORDER_ID_ABSENT"] = "Tidak ada ID pesanan yang ditentukan dalam mode edit";
+$MESS["BX_SALE_DCM_ERR_ORDER_ID_EXIST"] = "ID pesanan ditentukan dalam mode pembuatan pesanan baru";
+$MESS["BX_SALE_DCM_ERR_SAVE_APPLIED"] = "Tidak dapat menyimpan kupon yang terpakai";
+$MESS["BX_SALE_DCM_ERR_SESSION_NOT_ACCESSIBLE"] = "Sesi tidak tersedia.";
+$MESS["BX_SALE_DCM_STATUS_APPLYED"] = "dipakai";
+$MESS["BX_SALE_DCM_STATUS_ENTERED"] = "ditambahkan";
+$MESS["BX_SALE_DCM_STATUS_FREEZE"] = "tidak dapat dipakai";
+$MESS["BX_SALE_DCM_STATUS_NOT_APPLYED"] = "tidak pernah dipakai";
+$MESS["BX_SALE_DCM_STATUS_NOT_FOUND"] = "tidak ditemukan";

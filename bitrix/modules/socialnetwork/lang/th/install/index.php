@@ -1,0 +1,6 @@
+<?php
+$MESS["SONET_INSTALL_NAME"] = "โซเชียลเน็ตเวิร์ก";
+$MESS["SONET_INSTALL_UF_BLOG_POST_VOTE"] = "โพลโซเชียลเน็ตเวิร์ก";
+$MESS["SONET_UF_SG_DEPT_EDIT_FORM_LABEL"] = "แผนก";
+$MESS["SONET_UF_SG_DEPT_LIST_COLUMN_LABEL"] = "แผนก";
+$MESS["SONET_UF_SG_DEPT_LIST_FILTER_LABEL"] = "แผนก";

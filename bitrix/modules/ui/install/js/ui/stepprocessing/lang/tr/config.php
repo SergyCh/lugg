@@ -1,0 +1,11 @@
+<?php
+$MESS["UI_STEP_PROCESSING_AUTH_ERROR"] = "Oturumunun süresi doldu. Lütfen tekrar giriş yap.";
+$MESS["UI_STEP_PROCESSING_BTN_CLOSE"] = "Kapat";
+$MESS["UI_STEP_PROCESSING_BTN_START"] = "Çalıştır";
+$MESS["UI_STEP_PROCESSING_BTN_STOP"] = "Dur";
+$MESS["UI_STEP_PROCESSING_CANCELED"] = "İptal edildi";
+$MESS["UI_STEP_PROCESSING_COMPLETED"] = "Tamamlanan";
+$MESS["UI_STEP_PROCESSING_EMPTY_ERROR"] = "Boş";
+$MESS["UI_STEP_PROCESSING_FILE_DELETE"] = "Dosyayı Sil";
+$MESS["UI_STEP_PROCESSING_FILE_DOWNLOAD"] = "Dosyayı İndir";
+$MESS["UI_STEP_PROCESSING_WAITING"] = "Lütfen bekle...";

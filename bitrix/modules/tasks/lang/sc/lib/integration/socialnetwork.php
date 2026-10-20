@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_INTEGRATION_EXTRANET_ROOT"] = "外部网络";
+?>

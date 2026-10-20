@@ -1,0 +1,4 @@
+<?php
+$MESS["SENDER_INTEGRATION_MESSAGE_CONFIG_SENDING_END"] = "Bitiş zamanı";
+$MESS["SENDER_INTEGRATION_MESSAGE_CONFIG_SENDING_START"] = "Başlama zamanı";
+$MESS["SENDER_INTEGRATION_MESSAGE_CONFIG_SENDING_TIME"] = "Yalnızca belirtilen süre içinde bültenler gönderin";

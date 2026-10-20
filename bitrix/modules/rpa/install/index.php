@@ -1,0 +1,210 @@
+<?php
+
+if(class_exists("rpa"))
+{
+	return;
+}
+
+IncludeModuleLangFile(__FILE__);
+
+class rpa extends CModule
+{
+	public $MODULE_ID = "rpa";
+	public $MODULE_VERSION;
+	public $MODULE_VERSION_DATE;
+	public $MODULE_NAME;
+	public $MODULE_DESCRIPTION;
+	public $MODULE_GROUP_RIGHTS = "Y";
+
+	public function __construct()
+	{
+		$arModuleVersion = [];
+
+		include(__DIR__.'/version.php');
+
+		if (is_array($arModuleVersion) && array_key_exists("VERSION", $arModuleVersion))
+		{
+			$this->MODULE_VERSION = $arModuleVersion["VERSION"];
+			$this->MODULE_VERSION_DATE = $arModuleVersion["VERSION_DATE"];
+		}
+
+		$this->MODULE_NAME = GetMessage("RPA_MODULE_NAME");
+		$this->MODULE_DESCRIPTION = GetMessage("RPA_MODULE_DESCRIPTION");
+	}
+
+	function DoInstall()
+	{
+		global $APPLICATION, $step;
+		$step = intval($step);
+		if($step < 2)
+		{
+			$APPLICATION->IncludeAdminFile(GetMessage("RPA_INSTALL_TITLE"), $_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/".$this->MODULE_ID."/install/step1.php");
+		}
+		elseif($step == 2)
+		{
+			$this->InstallDB();
+			$this->InstallFiles();
+
+			$APPLICATION->IncludeAdminFile(GetMessage("RPA_INSTALL_TITLE"), $_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/".$this->MODULE_ID."/install/step2.php");
+		}
+		return true;
+	}
+
+	function InstallDB($params = [])
+	{
+		global $APPLICATION;
+
+		$migrationResult = $this->installMigrations();
+		if (!$migrationResult->isSuccess())
+		{
+			$APPLICATION->ThrowException(implode("", $migrationResult->getErrorMessages()));
+			return false;
+		}
+
+		static::installUserFields();
+
+		RegisterModule($this->MODULE_ID);
+
+		return true;
+	}
+
+	function InstallFiles()
+	{
+		CopyDirFiles(
+			$_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/".$this->MODULE_ID."/install/activities",
+			$_SERVER["DOCUMENT_ROOT"]."/bitrix/activities",
+			true, true
+		);
+
+		CopyDirFiles(
+			$_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/".$this->MODULE_ID."/install/components",
+			$_SERVER["DOCUMENT_ROOT"]."/bitrix/components",
+			true, true
+		);
+
+		CopyDirFiles(
+			$_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/".$this->MODULE_ID."/install/js",
+			$_SERVER["DOCUMENT_ROOT"]."/bitrix/js",
+			true, true
+		);
+
+		CopyDirFiles(
+			$_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/".$this->MODULE_ID."/install/admin",
+			$_SERVER["DOCUMENT_ROOT"]."/bitrix/admin",
+			true, true
+		);
+
+		return true;
+	}
+
+	function DoUninstall()
+	{
+		global $APPLICATION, $step;
+
+		$step = intval($step);
+		if($step<2)
+		{
+			$APPLICATION->IncludeAdminFile(GetMessage("RPA_UNINSTALL_TITLE"), $_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/".$this->MODULE_ID."/install/unstep1.php");
+		}
+		elseif($step==2)
+		{
+			$this->UnInstallDB(["savedata" => $_REQUEST["savedata"] ?? null]);
+
+			$APPLICATION->IncludeAdminFile(GetMessage("RPA_UNINSTALL_TITLE"), $_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/".$this->MODULE_ID."/install/unstep2.php");
+		}
+
+		return true;
+	}
+
+	function UnInstallDB($params = [])
+	{
+		global $APPLICATION;
+
+		$needDropTables = !isset($params['savedata']) || $params['savedata'] !== "Y";
+
+		if ($needDropTables && \Bitrix\Main\Loader::includeModule($this->MODULE_ID))
+		{
+			$result = \Bitrix\Rpa\Driver::getInstance()->deleteAllData();
+			if(!$result->isSuccess())
+			{
+				$APPLICATION->ThrowException(implode("", $result->getErrorMessages()));
+				return false;
+			}
+		}
+
+		$migrationResult = $this->uninstallMigrations($needDropTables);
+		if (!$migrationResult->isSuccess())
+		{
+			$APPLICATION->ThrowException(implode("", $migrationResult->getErrorMessages()));
+			return false;
+		}
+
+		UnRegisterModule($this->MODULE_ID);
+		return true;
+	}
+
+	public static function installUserFields($moduleId = null): ?array
+	{
+		$errors = [];
+
+		if(!$moduleId || $moduleId === 'disk')
+		{
+			$installCommentUserFieldResult = static::installCommentDiskUserField();
+			if (!$installCommentUserFieldResult->isSuccess())
+			{
+				$errors = array_merge($errors, $installCommentUserFieldResult->getErrorMessages());
+			}
+		}
+
+		return (empty($errors) ? null : $errors);
+	}
+
+	public static function installCommentDiskUserField(): \Bitrix\Main\Result
+	{
+		$result = new \Bitrix\Main\Result();
+
+		$rsUserType = CUserTypeEntity::GetList([], [
+				'ENTITY_ID' => 'RPA_COMMENT',
+				'FIELD_NAME' => 'UF_RPA_COMMENT_FILES',
+			]
+		);
+
+		if (!$rsUserType->fetch())
+		{
+			$CAllUserTypeEntity = new CUserTypeEntity();
+			$userFieldId = $CAllUserTypeEntity->Add([
+				'ENTITY_ID' => 'RPA_COMMENT',
+				'FIELD_NAME' => 'UF_RPA_COMMENT_FILES',
+				'USER_TYPE_ID' => 'disk_file',
+				'XML_ID' => 'RPA_COMMENT_FILES',
+				'MULTIPLE' => 'Y',
+				'MANDATORY' => null,
+				'SHOW_FILTER' => 'N',
+				'SHOW_IN_LIST' => null,
+				'EDIT_IN_LIST' => null,
+				'IS_SEARCHABLE' => null,
+				'SETTINGS' => [
+					'IBLOCK_TYPE_ID' => '0',
+					'IBLOCK_ID' => '',
+					'UF_TO_SAVE_ALLOW_EDIT' => ''
+				],
+				'EDIT_FORM_LABEL' => [
+					'en' => 'Load files',
+					'ru' => 'Load files',
+					'de' => 'Load files'
+				]
+			]);
+
+			if(!$userFieldId)
+			{
+				global $APPLICATION;
+				if($strEx = $APPLICATION->GetException())
+				{
+					$result->addError(new \Bitrix\Main\Error($strEx->GetString()));
+				}
+			}
+		}
+
+		return $result;
+	}
+}

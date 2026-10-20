@@ -1,0 +1,21 @@
+<?php
+$MESS["TASKS_ALL_TASKS"] = "Tất cả";
+$MESS["TASKS_EMPTY_LIST"] = "Danh sách tác vụ đang trống";
+$MESS["TASKS_EMPTY_LIST1"] = "Tạo tác vụ";
+$MESS["TASKS_EMPTY_LIST2"] = "Không tìm thấy tác vụ nào";
+$MESS["TASKS_PRIORITY_2"] = "Ưu tiên Cao";
+$MESS["TASKS_STATUS_METASTATE_EXPIRED"] = "Quá hạn";
+$MESS["TASKS_STATUS_STATE_COMPLETED"] = "Đã hoàn thành";
+$MESS["TASKS_STATUS_STATE_DECLINED"] = "Đã từ chối";
+$MESS["TASKS_STATUS_STATE_DEFERRED"] = "Đã hoãn lại";
+$MESS["TASKS_STATUS_STATE_IN_PROGRESS"] = "Đang diễn ra";
+$MESS["TASKS_STATUS_STATE_NEW"] = "Mới";
+$MESS["TASKS_STATUS_STATE_PENDING"] = "Đang chờ xử lý";
+$MESS["TASKS_STATUS_STATE_SUPPOSEDLY_COMPLETED"] = "Đang chờ phê duyệt";
+$MESS["TASKS_STATUS_STATE_UNKNOWN"] = "Không xác định";
+$MESS["TASK_COLUMN_CREATED_BY"] = "người tạo";
+$MESS["TASK_COLUMN_DEADLINE"] = "hạn chót";
+$MESS["TASK_COLUMN_PRIORITY"] = "Độ ưu tiên";
+$MESS["TASK_COLUMN_RESPONSIBLE_ID"] = "Người chịu trách nhiệm";
+$MESS["TASK_COLUMN_STATUS"] = "Trạng thái";
+$MESS["TASK_EXPIRED"] = "Quá hạn";

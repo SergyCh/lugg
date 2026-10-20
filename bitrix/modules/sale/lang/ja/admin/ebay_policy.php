@@ -1,0 +1,20 @@
+<?
+$MESS["SALE_ACCESS_DENIED"] = "ユーザーアカウントを表示するには、ログインしてください";
+$MESS["SALE_EBAY_DEFAULT"] = "デフォルトのポリシー";
+$MESS["SALE_EBAY_NOT_MAPPED"] = "マッピング設定なし";
+$MESS["SALE_EBAY_SETTINGS_SAVED"] = "パラメータが正常に保存されました";
+$MESS["SALE_EBAY_SITE"] = "サイト";
+$MESS["SALE_EBAY_TAB_DEFAULT"] = "設定";
+$MESS["SALE_EBAY_TAB_DEFAULT_TITLE"] = "共通パラメータ";
+$MESS["SALE_EBAY_TAB_PAYMENT"] = "支払い";
+$MESS["SALE_EBAY_TAB_PAYMENT_TITLE"] = "支払いポリシーのマッピング";
+$MESS["SALE_EBAY_TAB_POLICY_PAYMENT"] = "支払い";
+$MESS["SALE_EBAY_TAB_POLICY_RETURN"] = "戻る";
+$MESS["SALE_EBAY_TAB_POLICY_SHIPPING"] = "配達";
+$MESS["SALE_EBAY_TAB_POLICY_URL"] = "URL";
+$MESS["SALE_EBAY_TAB_RETURN"] = "戻る";
+$MESS["SALE_EBAY_TAB_SHIPPING"] = "配達";
+$MESS["SALE_EBAY_TAB_SHIPPING_TITLE"] = "配信ポリシーのマッピング";
+$MESS["SALE_EBAY_TITLE"] = "eBayインテグレーション";
+$MESS["SALE_MODULE_NOT_INSTALLED"] = "e-Store はインストールされていません";
+?>

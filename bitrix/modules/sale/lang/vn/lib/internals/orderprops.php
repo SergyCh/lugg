@@ -1,0 +1,9 @@
+<?
+$MESS["ORDER_PROPS_ENTITY_CODE_FIELD"] = "mã mnemonic";
+$MESS["ORDER_PROPS_ENTITY_DEFAULT_VALUE_FIELD"] = "Giá trị mặc định";
+$MESS["ORDER_PROPS_ENTITY_DESCRIPTION_FIELD"] = "Mô tả thuộc tính";
+$MESS["ORDER_PROPS_ENTITY_NAME_FIELD"] = "Tên";
+$MESS["ORDER_PROPS_ENTITY_SORT_FIELD"] = "Sắp xếp";
+$MESS["SALE_ORDER_PROPS_DEFAULT_ERROR"] = "Độ dài giá trị  #LENGTH# vượt quá #MAXLENGTH#";
+$MESS["SALE_ORDER_PROPS_SETTINGS_ERROR"] = "các tham số kiểu dữ liệu chiều dài  #LENGTH# vượt quá #MAXLENGTH#";
+?>

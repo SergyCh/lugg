@@ -1,0 +1,5 @@
+<?
+$MESS["TASKS_IM_MESSAGE_OVERDUE_F"] = "我的任務已逾期";
+$MESS["TASKS_IM_MESSAGE_OVERDUE_M"] = "我的任務已逾期";
+$MESS["TASKS_IM_MESSAGE_OVERDUE_N"] = "我的任務已逾期";
+?>

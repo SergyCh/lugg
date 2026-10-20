@@ -1,0 +1,33 @@
+<?
+$MESS["VOTE_ACTIVE_RED_LAMP"] = "Anket süresi bitti.";
+$MESS["VOTE_EDIT_ACCESS_IS_DENIED"] = "Anketi düzenlemek için izin yok.";
+$MESS["VOTE_EDIT_TITLE"] = "Anket ayarlarını değiştir";
+$MESS["VOTE_IS_NOT_EXPECTED"] = "Anket sonucu kaydedilen sonuçla eşleşmiyor.";
+$MESS["VOTE_IS_NOT_FOUND"] = "Anket bulunamadı.";
+$MESS["VOTE_NOTIFY"] = "Yazarı hep oyda haberdar et:";
+$MESS["VOTE_NOTIFY_EMAIL"] = "Evet, e-posta ile";
+$MESS["VOTE_NOTIFY_IM"] = "Evet, anlık mesaj ile (Anlık Mesajlaşma Modülü (im))";
+$MESS["VOTE_NOTIFY_N"] = "Bildirme";
+$MESS["VOTE_NOT_ACTIVE"] = "Anket aktif değil.";
+$MESS["VOTE_READ_ACCESS_IS_DENIED"] = "Anketi görüntülemek için izin yok.";
+$MESS["VOTE_VOTES"] = "Oylar: ";
+$MESS["VT_UNKNOWN_ERROR_ADD_VOTE"] = "Bilinmeyen hata (anket)";
+$MESS["V_CHANNEL_ID_COLON"] = "Anket Grubu:";
+$MESS["V_CHANNEL_ID_EDIT"] = "Düzenle";
+$MESS["V_CHANNEL_ID_SYMBOLIC_NAME"] = "Simgesel Kimlik:";
+$MESS["V_CHANNEL_ID_TITLE"] = "Başlık:";
+$MESS["V_CHANNEL_ID_USE_CAPTCHA"] = "CAPTCHA kullan";
+$MESS["V_DAYS"] = "gün";
+$MESS["V_HOURS"] = "saat";
+$MESS["V_MINUTES"] = "dakika";
+$MESS["V_NEW_CHANNEL"] = "Yeni anket grubu";
+$MESS["V_SECONDS"] = "saniye";
+$MESS["V_UNIQUE"] = "Tekrarlanan oyları reddet:";
+$MESS["V_UNIQUE_COOKIE_ONLY"] = "aynı çerez ile";
+$MESS["V_UNIQUE_IP_DELAY"] = "Aynı IP'den şunun için gelen oyları reddet:";
+$MESS["V_UNIQUE_IP_ONLY"] = "IP başına bazında";
+$MESS["V_UNIQUE_SESSION"] = "aynı oturum içerisinde";
+$MESS["V_UNIQUE_USER_ID_NEW"] = "Bir anket başladıktan sonra kayıt olmuş olan kullanıcılardan gelen oyları geri çevir";
+$MESS["V_UNIQUE_USER_ID_ONLY"] = "kullanıcı kimliği başına bazında";
+$MESS["V_USER_TYPE_DESCRIPTION"] = "Anket";
+?>

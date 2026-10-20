@@ -1,0 +1,52 @@
+<?
+$MESS["SIM_ACCEPTED"] = "已收到";
+$MESS["SIM_ACCEPTED_DESCR"] = "订单已被受理但还未处理（例如：订单可能刚创建，或等待付款）";
+$MESS["SIM_FINISHED"] = "已完成";
+$MESS["SIM_FINISHED_DESCR"] = "订单已交付和付款";
+$MESS["SKGS_CHANGING_SHIPMENT_STATUS_TO"] = "货运状态更改为 ";
+$MESS["SKGS_CHANGING_STATUS_TO"] = "更改订单状态为";
+$MESS["SKGS_ERROR_ARCHIVED_DELETE"] = "无法删除状态，因为有归档订单处于此状态。";
+$MESS["SKGS_ERROR_DELETE"] = "无法删除状态，因为有订单处于此状态。";
+$MESS["SKGS_ID_NOT_SYMBOL"] = "状态代码应为字母";
+$MESS["SKGS_ORDER_ALLOW_PAY_STATUS"] = "订单已通过支付条件审核";
+$MESS["SKGS_ORDER_ALLOW_PAY_STATUS_MAIL_BODY1"] = "此消息来自 #SITE_NAME#";
+$MESS["SKGS_ORDER_ALLOW_PAY_STATUS_MAIL_BODY2"] = "现在可以支付订单 ##ORDER_ID#。";
+$MESS["SKGS_ORDER_ALLOW_PAY_STATUS_MAIL_BODY3"] = "点击此链接以支付：#SERVER_NAME#/personal/orders/#ORDER_ID#";
+$MESS["SKGS_ORDER_ALLOW_PAY_STATUS_MAIL_BODY4"] = "要查看订单详细信息，请点击此链接：#SERVER_NAME#/ 个人/订单 /#ORDER_ID##SERVER_NAME#/personal/orders/#ORDER_ID#
+
+谢谢！";
+$MESS["SKGS_ORDER_ALLOW_PAY_STATUS_MAIL_SUBJ"] = "#SERVER_NAME#：订单 ##ORDER_ID# 已通过支付条件审核";
+$MESS["SKGS_ORDER_DATE"] = "订单日期";
+$MESS["SKGS_ORDER_EMAIL"] = "客户电子邮件";
+$MESS["SKGS_ORDER_ID"] = "订单 ID";
+$MESS["SKGS_ORDER_PUBLIC_LINK"] = "未经授权的用户的订单视图链接 (需要在电子商店模块设置中进行配置)";
+$MESS["SKGS_ORDER_STATUS"] = "订单状态";
+$MESS["SKGS_SALE_EMAIL"] = "销售部电子邮件";
+$MESS["SKGS_SALE_STATUS_ALREADY_EXISTS"] = "此状态 ID 已存在。";
+$MESS["SKGS_SHIPMENT_DATE"] = "货运创建日期";
+$MESS["SKGS_SHIPMENT_ID"] = "装运 ID";
+$MESS["SKGS_SHIPMENT_STATUS"] = "货运状态";
+$MESS["SKGS_SHIPMENT_STATUS_MAIL_BODY1"] = "此消息来自 #SITE_NAME#
+";
+$MESS["SKGS_SHIPMENT_STATUS_MAIL_BODY2"] = "货运 ##SHIPMENT_ID# 的状态已更改。
+";
+$MESS["SKGS_SHIPMENT_STATUS_MAIL_BODY3"] = "新货运状态：
+";
+$MESS["SKGS_SHIPMENT_STATUS_MAIL_BODY4"] = "请单击此处查看订单详情：#SERVER_NAME#/personal/order/#ORDER_ID#/
+
+感谢您的惠顾！";
+$MESS["SKGS_SHIPMENT_STATUS_MAIL_SUBJ"] = "#SERVER_NAME#：更改货运 ##SHIPMENT_ID# 的状态";
+$MESS["SKGS_STATUS_DESCR"] = "订单状态描述";
+$MESS["SKGS_STATUS_MAIL_BODY1"] = "来自 #SITE_NAME# 的消息
+";
+$MESS["SKGS_STATUS_MAIL_BODY2"] = "#ORDER_DATE# 订单号 #ORDER_ID# 的状态已变更。
+
+";
+$MESS["SKGS_STATUS_MAIL_BODY3"] = "新订单状态：
+";
+$MESS["SKGS_STATUS_MAIL_BODY4"] = "请单击此处查看订单详情：#SERVER_NAME#/personal/order/#ORDER_ID#/
+
+感谢您的惠顾！";
+$MESS["SKGS_STATUS_MAIL_SUBJ"] = "#SERVER_NAME#：更改订单号 #ORDER_ID# 的状态";
+$MESS["SKGS_STATUS_TEXT"] = "文本";
+?>

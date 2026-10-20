@@ -1,0 +1,8 @@
+<?
+$MESS["TASK_PREVIEW_FIELD_ASSIGNER"] = "Dicipta oleh";
+$MESS["TASK_PREVIEW_FIELD_DEADLINE"] = "Tarikh akhir";
+$MESS["TASK_PREVIEW_FIELD_DESCRIPTION"] = "Penerangan";
+$MESS["TASK_PREVIEW_FIELD_GROUP"] = "Projek";
+$MESS["TASK_PREVIEW_FIELD_RESPONSIBLE"] = "Orang yang bertanggungjawab";
+$MESS["TASK_PREVIEW_FIELD_STATUS"] = "Status";
+?>

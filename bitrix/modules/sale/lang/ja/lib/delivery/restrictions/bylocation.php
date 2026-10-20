@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_DLVR_RSTR_BY_LOCATION_DESCRIPT"] = "特定の場所に配送サービスを制限する";
+$MESS["SALE_DLVR_RSTR_BY_LOCATION_LOC"] = "位置";
+$MESS["SALE_DLVR_RSTR_BY_LOCATION_NAME"] = "場所によって";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_DESCRIPTION_IN_BBCODE_NO_NOT_ALLOWED"] = "不允許有 HTML 描述的新任務";
+?>

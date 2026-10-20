@@ -1,0 +1,34 @@
+<?
+$MESS["SALE_ACTION"] = "アクション";
+$MESS["SALE_ACTIVE"] = "アクティブ";
+$MESS["SALE_ALL"] = "すべて";
+$MESS["SALE_CLOSE"] = "閉じる";
+$MESS["SALE_EMAIL"] = "メールアドレス";
+$MESS["SALE_FROM_TILL_LAST_LOGIN"] = "最後の認可\"まで\"日付は\"開始日\"よりも大きくなければなりません";
+$MESS["SALE_FROM_TILL_TIMESTAMP"] = "変更日\"まで\"はフィルタの\"元\"より大きくなければならない";
+$MESS["SALE_F_ACTIVE"] = "アクティブ";
+$MESS["SALE_F_DEL_FILTER"] = "フィルターを削除";
+$MESS["SALE_F_EMAIL"] = "Eメール:";
+$MESS["SALE_F_GROUP"] = "プロパティのグループ";
+$MESS["SALE_F_ID"] = "注文ID";
+$MESS["SALE_F_KEYWORDS"] = "プロフィールフィールド:";
+$MESS["SALE_F_LAST_LOGIN"] = "最終承認";
+$MESS["SALE_F_LOGIN"] = "ユーザー名:";
+$MESS["SALE_F_NAME"] = "項目";
+$MESS["SALE_F_SET_FILTER"] = "フィルター設定";
+$MESS["SALE_F_TIMESTAMP"] = "変更日";
+$MESS["SALE_LAST_NAME"] = "姓";
+$MESS["SALE_LOGIN"] = "ユーザー名";
+$MESS["SALE_NAME"] = "名前";
+$MESS["SALE_NO"] = "いいえ";
+$MESS["SALE_PAGES"] = "ユーザー";
+$MESS["SALE_PAGE_TITLE"] = "ユーザー検索";
+$MESS["SALE_SELECT"] = "選択";
+$MESS["SALE_TIMESTAMP"] = "変更日";
+$MESS["SALE_TOTAL"] = "合計:";
+$MESS["SALE_WRONG_LAST_LOGIN_FROM"] = "正しい最終承認日を入力してください \"";
+$MESS["SALE_WRONG_LAST_LOGIN_TILL"] = "最後のログインの「終了日」を入力してください";
+$MESS["SALE_WRONG_TIMESTAMP_FROM"] = "フィルタに正しい修正日を入力してください";
+$MESS["SALE_WRONG_TIMESTAMP_TILL"] = "フィルタに正しい修正日を入力するまで";
+$MESS["SALE_YES"] = "はい";
+?>

@@ -1,0 +1,29 @@
+<?
+$MESS["SALE_1C_ALL_SITES"] = "Tüm Siteler";
+$MESS["SALE_1C_CHANGE_STATUS_FROM_1C"] = "Use 1C data to set order status ";
+$MESS["SALE_1C_EXPORT_ALLOW_DELIVERY_ORDERS"] = "Sadece teslim edilebilir siparişleri dışa aktar";
+$MESS["SALE_1C_EXPORT_FINAL_ORDERS"] = "Durumdan siparişleri dışa aktar";
+$MESS["SALE_1C_EXPORT_PAYED_ORDERS"] = "Sadece ödenmiş siparişleri dışa aktar";
+$MESS["SALE_1C_FILE_SIZE_LIMIT"] = "En büyük dosya yığını içe alma boyutu (bayt)";
+$MESS["SALE_1C_FINAL_STATUS_ON_DELIVERY"] = "1C'den teslimat edinimi üzerine sipariş durumu";
+$MESS["SALE_1C_GROUP_PERMISSIONS"] = "Dışa aktarmak için izin verilen kullanıcı grupları";
+$MESS["SALE_1C_IMPORT_DEFAULT_PS"] = "Yeni siparişler için ödeme sistemi";
+$MESS["SALE_1C_IMPORT_DEFAULT_PS_A"] = "Kart ile ödeme. Yeni siparişler için ödeme yöntemi";
+$MESS["SALE_1C_IMPORT_DEFAULT_PS_B"] = "Elektronik ödeme: yeni siparişler için ödeme sistemi";
+$MESS["SALE_1C_IMPORT_DEFAULT_PS_C"] = "Nakit anlaşma: yeni siparişler için ödeme sistemi";
+$MESS["SALE_1C_IMPORT_DEFAULT_PS_ORDER_PAID"] = "1C siparişi ödeme durumu değiştiğinde siparişleri ödemek için ödeme sistemi";
+$MESS["SALE_1C_IMPORT_DEFAULT_SHIPMENT_SERVICE"] = "Yeni siparişler için teslimat servisi";
+$MESS["SALE_1C_IMPORT_NEW_ORDERS"] = "1C'den sözleşmeliler ve yeni siparişler oluştur";
+$MESS["SALE_1C_IMPORT_NEW_ORDER_NEW_SHIPMENT"] = "1C'den yeni bir teslimat aldığında yeni sipariş oluştur (eğer yoksa) ";
+$MESS["SALE_1C_IMPORT_NEW_PAYMENT"] = "1C'de yeni ödeme dokümanları oluştur";
+$MESS["SALE_1C_IMPORT_NEW_SHIPMENT"] = "1C'de yeni teslimat dokümanları oluştur";
+$MESS["SALE_1C_IMPORT_UPDATE_BASKET_QUANTITY"] = "1C'nin teslimatındakin az ise sepetteki ürün adedini arttır";
+$MESS["SALE_1C_INTERVAL"] = "İçe Aktarma Adım Süresi, sn (0 - tek seferde hepsini içe aktar)";
+$MESS["SALE_1C_NO"] = "<Seçilmemiş>";
+$MESS["SALE_1C_REPLACE_CURRENCY"] = "1C'ye aktarırken, para birimini şuna aktar";
+$MESS["SALE_1C_RUB"] = "rub.";
+$MESS["SALE_1C_SALE_ACCOUNT_NUMBER_SHOP_PREFIX"] = "Sipariş numarası ön eki (dışarı aktarma için)";
+$MESS["SALE_1C_SITE_LIST"] = "Bu sitenin siparişlerini 1C'ye aktar";
+$MESS["SALE_1C_SITE_NEW_ORDERS"] = "Yeni siparişlerin ve yüklenicilerin içe aktarılacağı site";
+$MESS["SALE_1C_USE_ZIP"] = "Uygunsa ZIP sıkıştırmayı kullan";
+?>

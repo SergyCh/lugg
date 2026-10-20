@@ -1,0 +1,35 @@
+<?
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET"] = "注文IDを設定できません";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET_AS_ID"] = "注文番号としてIDを設定できません";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_WRONG_ID"] = "注文IDが無効です";
+$MESS["SKGO_CALC_PARAM_ERROR"] = "DoCalculateOrderを呼び出すエラー:WebサイトIDが指定されていません";
+$MESS["SKGO_CANCEL_ERROR"] = "注文のキャンセル中にエラーが発生しました。#MESSAGE#";
+$MESS["SKGO_DELETE_ERROR"] = "注文の削除中にエラーが発生しました。#MESSAGE#";
+$MESS["SKGO_DUB_CANCEL"] = "注文##ID#にはすでにキャンセルフラグが割り当てられています";
+$MESS["SKGO_DUB_DEDUCTION"] = "注文##ID#には既に必要な\"出荷\"値があります。";
+$MESS["SKGO_DUB_DELIVERY"] = "注文##ID#にはすでに配送フラグが割り当てられています";
+$MESS["SKGO_DUB_PAY"] = "注文##ID#にはすでに支払い済みのフラグが割り当てられています";
+$MESS["SKGO_DUB_RESERVATION"] = "注文##ID#にはすでに必要な \"予約済み\"の値があります。";
+$MESS["SKGO_DUB_STATUS"] = "注文##ID#には既にステータスがあります";
+$MESS["SKGO_EMPTY_ACCOUNT_NUMBER"] = "注文番号は空白にできません";
+$MESS["SKGO_EMPTY_CURRENCY"] = "通貨は指定されていません";
+$MESS["SKGO_EMPTY_PERS_TYPE"] = "支払人の種類が指定されていません";
+$MESS["SKGO_EMPTY_SITE"] = "注文サイトが指定されていません";
+$MESS["SKGO_EMPTY_USER_ID"] = "顧客IDが指定されていません";
+$MESS["SKGO_ERROR_ORDERS"] = "ユーザー##USER_ID#はすでにe-Storeにいくつかの注文があり、削除できませんでした。";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE"] = "ユーザー##USER_ID#は、e-Storeモジュールにオーダーをアーカイブしており、削除することはできません";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE_CURRENCY"] = "\"#CURRENCY#\"通貨を使用するアーカイブされた注文がシステムにあります";
+$MESS["SKGO_ERROR_ORDERS_CURRENCY"] = "システムに#CURRENCY#の注文が含まれています。";
+$MESS["SKGO_EXISTING_ACCOUNT_NUMBER"] = "入力された注文番号は既に別の注文に使用されています";
+$MESS["SKGO_NO_ORDER"] = "注文##ID#が見つかりません";
+$MESS["SKGO_NO_ORDER_ID"] = "注文IDが指定されていません";
+$MESS["SKGO_NO_ORDER_ID1"] = "注文IDが指定されていません";
+$MESS["SKGO_SHOPPING_CART_EMPTY"] = "ショッピングカートが空です";
+$MESS["SKGO_WRONG_CURRENCY"] = "通貨##ID#を見つけることができません";
+$MESS["SKGO_WRONG_DELIVERY"] = "配送サービスが見つかりません##ID#";
+$MESS["SKGO_WRONG_PERSON_TYPE"] = " ##ID# 支払人の種類が見つかりませんでした";
+$MESS["SKGO_WRONG_PS"] = "支払いシステムが見つかりません##ID#";
+$MESS["SKGO_WRONG_SITE"] = "サイトを見つけることができません##ID#";
+$MESS["SKGO_WRONG_STATUS"] = "ステータスを見つけることができません##ID#";
+$MESS["SKGO_WRONG_USER"] = "ユーザーが見つかりません##ID#";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["ADD_REPORT_BUTTON"] = "veri ekle";
+$MESS["SAVE_WIDGET_AS_PATTERN"] = "Ön Ayar Olarak Kaydet";
+$MESS["SAVE_WIDGET_CONFIG_CANCEL_BUTTON"] = "İptal";
+$MESS["SAVE_WIDGET_CONFIG_SAVE_BUTTON"] = "Kaydet";
+?>

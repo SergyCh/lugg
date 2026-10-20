@@ -1,0 +1,8 @@
+<?
+$MESS["GD_SONET_USER_GROUPS_SEARCH_GROUP"] = "Arama Grupları";
+$MESS["GD_SONET_USER_GROUPS_CREATE_GROUP"] = "Grup Oluştur";
+$MESS["GD_SONET_USER_GROUPS_NO_GROUPS"] = "Grup yok.";
+$MESS["GD_SONET_USER_GROUPS_GR_UNAVAIL"] = "Gruplar listesi uygun değil.";
+$MESS["GD_SONET_USER_GROUPS_LOG"] = "Güncellemeler";
+$MESS["GD_SONET_USER_GROUPS_ALL_GROUPS"] = "Tüm Gruplar";
+?>

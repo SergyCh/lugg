@@ -1,0 +1,3 @@
+<?php
+$MESS["SONET_COUNTER_TYPE_LIVEFEED"] = "社内掲示板";
+$MESS["SONET_COUNTER_TYPE_LIVEFEED2"] = "社内掲示板";

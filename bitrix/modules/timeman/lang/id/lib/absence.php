@@ -1,0 +1,11 @@
+<?
+$MESS["TIMEMAN_ABSENCE_CALENDAR_ENTRY_TITLE"] = "Acara kalender";
+$MESS["TIMEMAN_ABSENCE_EMPTY_INFO"] = "tanpa data";
+$MESS["TIMEMAN_ABSENCE_FORMAT_HOUR"] = "j";
+$MESS["TIMEMAN_ABSENCE_FORMAT_LESS_MINUTE"] = "kurang dari satu menit";
+$MESS["TIMEMAN_ABSENCE_FORMAT_MINUTE"] = "m";
+$MESS["TIMEMAN_ABSENCE_REPORT_FROM_CALENDAR"] = "Laporan otomatis. Acara kalender: \"#TITLE#\"";
+$MESS["TIMEMAN_ABSENCE_TEXT_DESKTOP_LAST_DATE"] = "Terakhir diperbarui: #TIME#";
+$MESS["TIMEMAN_ABSENCE_TEXT_DESKTOP_ONLINE_FIRST_TIME"] = "Aplikasi telah dimulai untuk pertama kalinya.";
+$MESS["TIMEMAN_ABSENCE_TEXT_DESKTOP_ONLINE_REPORT"] = "Dinonaktifkan pada: #OFFLINE_DATE# #BR# Diaktifkan pada: #ONLINE_DATE# #BR# Durasi: #DURATION#";
+?>

@@ -1,0 +1,29 @@
+<?
+$MESS["ERROR_ADD_REC"] = "Lỗi thêm bản ghi";
+$MESS["ERROR_NAME_REC"] = "Trường \"Tên\" được yêu cầu";
+$MESS["ERROR_PERSON_TYPE_ID_REC"] = "Trường \"Loại người thanh toán\" được yêu cầu";
+$MESS["ERROR_UPDATE_REC"] = "Lỗi cập nhật bản ghi ";
+$MESS["LANG_FILTER_BTN"] = "Thiết lập bộ lọc";
+$MESS["PERS_TYPE_DEL"] = "Xoá";
+$MESS["PERS_TYPE_DEL_CONF"] = "Tất cả các thuộc tính trong nhóm này sẽ bị xóa. Bạn có chắc muốn tiếp tục?";
+$MESS["PERS_TYPE_ID"] = "ID";
+$MESS["PERS_TYPE_NAME"] = "Tên";
+$MESS["PERS_TYPE_NAV"] = "Nhóm thuộc tính";
+$MESS["PERS_TYPE_RESET"] = "Thiết lập lại";
+$MESS["PERS_TYPE_SORT"] = "Sắp xếp";
+$MESS["PERS_TYPE_TYPE"] = "Loại người thanh toán";
+$MESS["PERS_TYPE_UPD"] = "Lưu";
+$MESS["PROPS_TYPE_TITLE"] = "Nhóm thuộc tính";
+$MESS["PT_FILTER_NAME"] = "Loại người thanh toán";
+$MESS["SALE_ALL"] = "tất cả";
+$MESS["SALE_F_DEL"] = "Xóa bộ lọc";
+$MESS["SALE_F_FILTER"] = "Thiết lập bộ lọc";
+$MESS["SALE_PROPS"] = "Các thuộc tính";
+$MESS["SOPGAN_ADD_NEW"] = "Nhóm mới";
+$MESS["SOPGAN_ADD_NEW_ALT"] = "Nhấn vào đây để thêm một nhóm thuộc tính mới";
+$MESS["SOPGAN_DELETE_ERROR"] = "Lỗi xóa bản ghi";
+$MESS["SOPGAN_DELETE_PROMT"] = "Xóa nhóm";
+$MESS["SOPGAN_DELETE_PROMT_CONF"] = "Bạn có chắc chắn muốn xóa nhóm thuộc tính này?";
+$MESS["SOPGAN_EDIT_PROMT"] = "Thay đổi nhóm";
+$MESS["SOPGAN_PROPS"] = "Các thuộc tính";
+?>

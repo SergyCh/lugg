@@ -1,0 +1,34 @@
+<?
+$MESS["SONET_GRE_T_BUTTON_ACCEPT"] = "स्वीकारें";
+$MESS["SONET_GRE_T_BUTTON_DECLINE"] = "अस्वीकारें";
+$MESS["SONET_GRE_T_CHECK_ALL"] = "सभी को चेक करें / अनचेक करें";
+$MESS["SONET_GRE_T_DATE_REQUEST_IN"] = "अनुरोध की तारीख";
+$MESS["SONET_GRE_T_DATE_REQUEST_OUT"] = "आमंत्रण की तारीख";
+$MESS["SONET_GRE_T_DO_SAVE"] = "सदस्यता स्वीकृत करें";
+$MESS["SONET_GRE_T_ERROR"] = "अनुरोध प्रोसेस करने में त्रुटि।";
+$MESS["SONET_GRE_T_INVITE"] = "ग्रुप में आमंत्रित करें";
+$MESS["SONET_GRE_T_INVITE_PROJECT"] = "प्रोजेक्ट में आमंत्रित करें";
+$MESS["SONET_GRE_T_MESSAGE2_IN"] = "अनुरोध टेक्स्ट";
+$MESS["SONET_GRE_T_MESSAGE2_OUT"] = "आमंत्रण टेक्स्ट";
+$MESS["SONET_GRE_T_MESSAGE_IN"] = "उपयोगकर्ताओं द्वारा संदेश";
+$MESS["SONET_GRE_T_MESSAGE_OUT"] = "उपयोगकर्ताओं को संदेश";
+$MESS["SONET_GRE_T_NO_REQUESTS"] = "कोई अनुरोध नहीं।";
+$MESS["SONET_GRE_T_NO_REQUESTS2"] = "वर्तमान में कोई वर्कग्रुप सदस्यता अनुरोध नहीं हैं।";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT"] = "वर्तमान में कोई वर्कग्रुप निमंत्रण नहीं हैं।";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT_PROJECT"] = "वर्तमान में कोई प्रोजेक्ट निमंत्रण नहीं हैं।";
+$MESS["SONET_GRE_T_NO_REQUESTS2_PROJECT"] = "वर्तमान में कोई प्रोजेक्ट सदस्यता अनुरोध नहीं हैं।";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR"] = "ग्रुप सदस्यता के लिए उपयोगकर्ता अनुरोध दिखाता है।";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR_PROJECT"] = "प्रोजेक्ट सदस्यता के लिए उपयोगकर्ता अनुरोध दिखाता है।";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT"] = "कोई आमंत्रण नहीं।";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR"] = "वर्कग्रुप सदस्यता निमंत्रण दिखाता है।";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR_PROJECT"] = "प्रोजेक्ट सदस्यता आमंत्रण दिखाता है।";
+$MESS["SONET_GRE_T_RECIPIENT"] = "प्राप्तकर्ता";
+$MESS["SONET_GRE_T_REJECT"] = "अस्वीकारें";
+$MESS["SONET_GRE_T_REJECT_OUT"] = "निमंत्रण रद्द करें";
+$MESS["SONET_GRE_T_SENDER"] = "प्रेषक";
+$MESS["SONET_GRE_T_SUBTITLE_IN"] = "वर्कग्रुप सदस्यता अनुरोध";
+$MESS["SONET_GRE_T_SUBTITLE_IN_PROJECT"] = "प्रोजेक्ट सदस्यता अनुरोध";
+$MESS["SONET_GRE_T_SUBTITLE_OUT"] = "वर्कग्रुप सदस्यता निमंत्रण";
+$MESS["SONET_GRE_T_SUBTITLE_OUT_PROJECT"] = "प्रोजेक्ट सदस्यता निमंत्रण";
+$MESS["SONET_GRE_T_USER"] = "उपयोगकर्ता";
+?>

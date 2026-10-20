@@ -1,0 +1,6 @@
+<?php
+$MESS["TASKS_ACTIVITY_OBJECT_TASK"] = "Завдання";
+$MESS["TASKS_ADD_RESULT_ACTIVITY_CATEGORY"] = "Завдання";
+$MESS["TASKS_ADD_RESULT_ACTIVITY_DESCRIPTION"] = "Додає результат до завдання.";
+$MESS["TASKS_ADD_RESULT_ACTIVITY_ERROR_MESSAGE"] = "Текст помилки";
+$MESS["TASKS_ADD_RESULT_ACTIVITY_NAME"] = "Додати результат";

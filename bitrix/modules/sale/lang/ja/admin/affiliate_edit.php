@@ -1,0 +1,32 @@
+<?
+$MESS["SAE_ACTIVE"] = "アクティブ:";
+$MESS["SAE_AFFILIATE_ALREADY_EXISTS"] = "ユーザー#USER_ID#のアフィリエイトがサイト#SITE_ID#に既に存在しています";
+$MESS["SAE_AFFILIATE_REG"] = "アフィリエイトから登録:";
+$MESS["SAE_AFF_ADD"] = "アフィリエイトを追加";
+$MESS["SAE_AFF_DELETE"] = "アフィリエイトを削除";
+$MESS["SAE_AFF_DELETE_CONF"] = "このアフィリエイトを削除してもよろしいですか?";
+$MESS["SAE_AFF_DESCRIPTION"] = "アフィリエイトの説明";
+$MESS["SAE_AFF_LIST"] = "アフィリエイト";
+$MESS["SAE_AFF_SITE"] = "アフィリエイトサイト";
+$MESS["SAE_AFF_TAB"] = "アフィリエイト";
+$MESS["SAE_AFF_TAB_TITLE"] = "アフィリエイトパラメータ";
+$MESS["SAE_DATE_REG"] = "登録日";
+$MESS["SAE_DATE_UPDATE"] = "最終更新日:";
+$MESS["SAE_ERROR_SAVE_AFF"] = "アフィリエイトの保存中にエラーが発生しました";
+$MESS["SAE_FIX_PLAN"] = "計画を修正";
+$MESS["SAE_LAST_CALC"] = "最終計算日";
+$MESS["SAE_NO_AFFILIATE"] = "アフィリエイトが見つかりませんでした";
+$MESS["SAE_NO_DATE_CREATE"] = "作成日は指定されていません";
+$MESS["SAE_NO_PLAN"] = "計画が指定されていません";
+$MESS["SAE_NO_SITE_PLAN"] = "計画サイトは指定されていません";
+$MESS["SAE_NO_USER"] = "ユーザーは指定されていません";
+$MESS["SAE_PAYED_SUM"] = "支払金額:";
+$MESS["SAE_PENDING_SUM"] = "保留中の金額:";
+$MESS["SAE_PLAN"] = "計画:";
+$MESS["SAE_PROFILE"] = "ユーザープロフィール";
+$MESS["SAE_SITE"] = "サイト:";
+$MESS["SAE_TITLE_ADD_AFF"] = "新しいアフィリエイト";
+$MESS["SAE_TITLE_UPDATE_AFF"] = "アフィリエイト編集#ID#";
+$MESS["SAE_USER"] = "ユーザー:";
+$MESS["SAE_WAIT"] = "待機";
+?>

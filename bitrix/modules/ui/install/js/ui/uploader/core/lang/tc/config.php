@@ -1,0 +1,5 @@
+<?php
+$MESS["UPLOADER_FILE_SIZE_POSTFIXES"] = "位元組| kB| MB| GB| TB";
+$MESS["UPLOADER_NETWORK_ERROR"] = "伺服器連線錯誤。";
+$MESS["UPLOADER_SERVER_ERROR"] = "伺服器錯誤。";
+$MESS["UPLOADER_WRONG_FILE_SOURCE"] = "錯誤的檔案來源。";

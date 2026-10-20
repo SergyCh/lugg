@@ -1,0 +1,26 @@
+<?php
+$MESS["SAPS_CAT_CONTRACTOR_LIST"] = "Kini halaman Pemasok tersedia di Bitrix24";
+$MESS["SAPS_CAT_EXTRA"] = "Kini halaman jenis Biaya Tambahan tersedia di Bitrix24";
+$MESS["SAPS_CAT_GROUP_ADMIN"] = "Kami telah memindahkan halaman jenis Harga ke Bitrix24";
+$MESS["SAPS_CAT_MEASURE_LIST"] = "Kami telah memindahkan halaman Satuan ukur ke Bitrix24";
+$MESS["SAPS_CAT_ROUND_LIST"] = "Kini halaman aturan pembulatan Harga tersedia di Bitrix24";
+$MESS["SAPS_CAT_STORE_DOCUMENT_LIST"] = "Kini halaman Dokumen tersedia di Bitrix24";
+$MESS["SAPS_CAT_STORE_LIST"] = "Kami telah memindahkan halaman Gudang ke Bitrix24";
+$MESS["SAPS_CAT_SUBSCRIPTION_LIST"] = "Kini halaman Langganan tersedia di Bitrix24";
+$MESS["SAPS_CAT_VAT_ADMIN"] = "Kami telah memindahkan halaman tarif Pajak ke Bitrix24";
+$MESS["SAPS_SALE_ACCOUNT_ADMIN"] = "Kami telah memindahkan halaman akun pelanggan Internal ke Bitrix24";
+$MESS["SAPS_SALE_BASKET"] = "Kami telah memindahkan halaman troli belanja Telantar ke Bitrix24";
+$MESS["SAPS_SALE_BUYERS"] = "Kami telah memindahkan halaman Pelanggan ke Bitrix24";
+$MESS["SAPS_SALE_DELIVERY_SERVICE_LIST"] = "Kini halaman layanan Pengiriman tersedia di Bitrix24";
+$MESS["SAPS_SALE_DISCOUNT"] = "Kami telah memindahkan halaman aturan troli Belanja ke Bitrix24";
+$MESS["SAPS_SALE_DISCOUNT_COUPONS"] = "Kini halaman Kupon tersedia di Bitrix24";
+$MESS["SAPS_SALE_LOCATION_GROUP_LIST"] = "Kami telah memindahkan halaman grup Lokasi ke Bitrix24";
+$MESS["SAPS_SALE_LOCATION_NODE_LIST"] = "Kami telah memindahkan halaman Lokasi ke Bitrix24";
+$MESS["SAPS_SALE_LOCATION_TYPE_LIST"] = "Kami telah memindahkan halaman jenis Lokasi ke Bitrix24";
+$MESS["SAPS_SALE_ORDER"] = "Kini semua pesanan diproses di Bitrix24";
+$MESS["SAPS_SALE_PAY_SYSTEM"] = "Kini sistem pembayaran dikonfigurasi di Bitrix24";
+$MESS["SAPS_SALE_PERSON_TYPE"] = "Kami telah memindahkan halaman jenis Pembayar ke Bitrix24";
+$MESS["SAPS_SALE_TAX"] = "Kami telah memindahkan halaman Pajak ke Bitrix24";
+$MESS["SAPS_SALE_TAX_EXEMPT"] = "Kami telah memindahkan halaman pembebasan Pajak ke Bitrix24";
+$MESS["SAPS_SALE_TAX_RATE"] = "Kini halaman tarif Pajak tersedia di Bitrix24";
+$MESS["SAPS_SALE_TRANSACT_ADMIN"] = "Kini halaman Transaksi tersedia di Bitrix24";

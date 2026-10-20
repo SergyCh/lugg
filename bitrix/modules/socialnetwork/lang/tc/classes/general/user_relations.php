@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_UR_AGREE_FRIEND_MESSAGE"] = "使用者已經確認您的朋友要求。";
+$MESS["SONET_UR_ALREADY_BAN"] = "本使用者已經位於黑名單中。";
+$MESS["SONET_UR_BANUSER_MESSAGE"] = "您已經被列入黑名單。";
+$MESS["SONET_UR_EMPTY_DATE_CREATE"] = "建立的日期不正確。";
+$MESS["SONET_UR_EMPTY_DATE_UPDATE"] = "更新的日期不正確。";
+$MESS["SONET_UR_EMPTY_FIRST_USER_ID"] = "未指定第一位使用者。";
+$MESS["SONET_UR_EMPTY_RELATION"] = "未指定關係。";
+$MESS["SONET_UR_EMPTY_RELATION_ID"] = "未指定關係 ID。";
+$MESS["SONET_UR_EMPTY_SECOND_USER_ID"] = "未指定第二位使用者。";
+$MESS["SONET_UR_EMPTY_SENDER_USER_ID"] = "未指定要求寄件者。";
+$MESS["SONET_UR_EMPTY_TARGET_USER_ID"] = "未指定要求收件者。";
+$MESS["SONET_UR_ERROR_CREATE_RELATION"] = "建立使用者關係時，發生錯誤。";
+$MESS["SONET_UR_ERROR_NO_FIRST_USER_ID"] = "第一位使用者不正確。";
+$MESS["SONET_UR_ERROR_NO_RELATION"] = "指定的關係不正確。";
+$MESS["SONET_UR_ERROR_NO_SECOND_USER_ID"] = "第二位使用者不正確。";
+$MESS["SONET_UR_ERROR_RELATION_FRIENDS2"] = "不再支援友誼關係";
+$MESS["SONET_UR_ERROR_UPDATE_RELATION"] = "更新使用者關係時，發生錯誤。";
+$MESS["SONET_UR_IM_UNFRIEND"] = "不再是您的朋友";
+$MESS["SONET_UR_IM_UNFRIEND_F"] = "不再是您的朋友";
+$MESS["SONET_UR_IM_UNFRIEND_M"] = "不再是您的朋友";
+$MESS["SONET_UR_INVALID_TARGET_USER_ID"] = "未找到具有此等寄件者 ID 的使用者。";
+$MESS["SONET_UR_NO_FRIEND_REQUEST"] = "未找到朋友要求。";
+$MESS["SONET_UR_REJECT_FRIEND_MESSAGE"] = "使用者已經拒絕您的朋友要求。";
+$MESS["SONET_UR_RELATION_DELETE_ERROR"] = "無法刪除使用者關係。";
+$MESS["SONET_UR_RELATION_NOT_FOUND"] = "未找到使用者關係。";
+$MESS["SONET_UR_UNBANUSER_MESSAGE"] = "您已經從黑名單移出。";
+$MESS["SONET_UR_UNBAN_ERROR"] = "您沒有將本使用者移出黑名單的權限。";
+$MESS["SONET_U_INVITE_CONFIRM"] = "接受";
+$MESS["SONET_U_INVITE_CONFIRM_TEXT"] = "友誼要求：\"#TEXT#\"";
+$MESS["SONET_U_INVITE_CONFIRM_TITLE"] = "來自 #USER# 的友誼要求";
+$MESS["SONET_U_INVITE_REJECT"] = "取消";
+?>

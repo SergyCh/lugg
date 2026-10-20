@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_GROUP_DESCRIPTION_0"] = "車の欠陥、フィールド条件での検出と排除のシンプルで簡単な方法";
+$MESS["SONET_GROUP_DESCRIPTION_1"] = "マーケティング&PRグループ";
+$MESS["SONET_GROUP_DESCRIPTION_2"] = "セールス&マーケティンググループ";
+$MESS["SONET_GROUP_DESCRIPTION_3"] = "スポーツとレクリエーション活動";
+$MESS["SONET_GROUP_DESCRIPTION_4"] = "生産技術ワークグループ";
+$MESS["SONET_GROUP_KEYWORDS_0"] = "修理、サービス、車、オート";
+$MESS["SONET_GROUP_KEYWORDS_1"] = "フォルクスワーゲン、ゴルフ";
+$MESS["SONET_GROUP_KEYWORDS_2"] = "販売、製品、マーケティング、市場";
+$MESS["SONET_GROUP_KEYWORDS_3"] = "スポーツ、週末、サッカー、試合";
+$MESS["SONET_GROUP_KEYWORDS_4"] = "生産、製品、技術";
+$MESS["SONET_GROUP_NAME_0"] = "セールスとマーケティング";
+$MESS["SONET_GROUP_NAME_1"] = "マーケティングと広告";
+$MESS["SONET_GROUP_NAME_2"] = "販売";
+$MESS["SONET_GROUP_NAME_3"] = "R&R";
+$MESS["SONET_GROUP_NAME_4"] = "4x4";
+$MESS["SONET_GROUP_SUBJECT_0"] = "エクストラネットプロジェクト";
+$MESS["SONET_GROUP_SUBJECT_1"] = "製品";
+$MESS["SONET_GROUP_SUBJECT_2"] = "セールス";
+$MESS["SONET_I_BLOG_NAME"] = "ソーシャルネットワークブログ";
+$MESS["SONET_I_FEATURE_BLOG"] = "ブログ";
+$MESS["SONET_I_FEATURE_FORUM"] = "フォーラム";
+$MESS["SONET_I_FORUM_NAME"] = "ソーシャルネットワークフォーラム";
+$MESS["SONET_I_IBLOCK_NAME"] = "自動カタログ";
+$MESS["SONET_I_IBLOCK_PHOTO_GROUP_NAME"] = "ソーシャルネットワークグループギャラリー";
+$MESS["SONET_I_IBLOCK_PHOTO_USER_NAME"] = "ソーシャルネットワークユーザーのギャラリー";
+$MESS["SONET_I_IBLOCK_TYPE_NAME"] = "自動カタログ";
+$MESS["SONET_I_PHOTO_IBLOCK_TYPE_NAME"] = "ギャラリー";
+$MESS["SONET_I_USER_PROP_EFL"] = "車のモデル";
+$MESS["SONET_I_USER_PROP_LCL"] = "車のモデル";
+$MESS["SONET_I_USER_PROP_LFL"] = "車のモデル";
+$MESS["SONET_I_VOTE_NAME"] = "ソーシャルネットワークフォーラムの投票";
+?>

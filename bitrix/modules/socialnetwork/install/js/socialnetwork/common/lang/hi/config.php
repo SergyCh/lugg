@@ -1,0 +1,31 @@
+<?
+$MESS["SONET_EXT_COMMON_AJAX_ERROR"] = "अनुरोध प्रोसेस करने में त्रुटि।";
+$MESS["SONET_EXT_COMMON_B24_SONET_GROUP_FEATURES_TEXT"] = "<p>पहुँच अनुमतियाँ किसी वर्कग्रुप में वर्कफ़्लो को व्यवस्थित करने का एक आसान और सुविधाजनक तरीका देती हैं। आप उन उपकरणों को चुनने में सक्षम होंगे जिन तक आपके कर्मचारी पहुँच बना या नहीं बना सकते हैं।<p>पहुँच अनुमतियाँ सिर्फ प्रमुख योजनाओं पर ही उपलब्ध हैं।";
+$MESS["SONET_EXT_COMMON_B24_SONET_GROUP_FEATURES_TITLE"] = "अपने Bitrix24 के लिए अधिक विकल्प पाएँ";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_COPY"] = "वर्कग्रुप कॉपी करें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_COPY_PROJECT"] = "प्रोजेक्ट कॉपी करें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_DELETE"] = "वर्कग्रुप डिलीट करें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_DELETE_PROJECT"] = "प्रोजेक्ट डिलीट करें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_EDIT"] = "वर्कग्रुप संपादित करें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_EDIT_PROJECT"] = "प्रोजेक्ट संपादित करें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_EXIT"] = "वर्कग्रुप छोड़ें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_EXIT_PROJECT"] = "प्रोजेक्ट छोड़ें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_FAVORITES_ADD"] = "पसंदीदा में जोड़ें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_FAVORITES_REMOVE"] = "पसंदीदा से निकालें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_FEAT"] = "पहुँच अनुमतियाँ";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_JOIN"] = "वर्कग्रुप में शामिल हों";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_JOIN_PROJECT"] = "प्रोजेक्ट में शामिल हों";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_MEMBERS_EDIT"] = "सदस्यों को संपादित करें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_MEMBERS_VIEW"] = "सदस्य";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQU"] = "वर्कग्रुप में आमंत्रित करें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQU_PROJECT"] = "प्रोजेक्ट में आमंत्रित करें";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQ_IN"] = "सदस्यता अनुरोध";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQ_OUT"] = "वर्कग्रुप निमंत्रण";
+$MESS["SONET_EXT_COMMON_GROUP_MENU_REQ_OUT_PROJECT"] = "प्रोजेक्ट आमंत्रण";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_BUTTON"] = "वर्कग्रुप सदस्यता अनुरोध वापस लें";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_BUTTON_PROJECT"] = "प्रोजेक्ट सदस्यता अनुरोध वापस लें";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_TEXT"] = "आपका वर्कग्रुप सदस्यता अनुरोध सबमिट कर दिया गया है। एडमिनिस्ट्रेशन द्वारा आपका अनुरोध स्वीकृत होते ही आपको वर्कग्रुप अपने प्रोजेक्ट व वर्कग्रुप की सूची में दिखाई देने लगेगा।";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_TEXT_PROJECT"] = "आपका प्रोजेक्ट सदस्यता अनुरोध सबमिट कर दिया गया है। एडमिनिस्ट्रेशन द्वारा आपका अनुरोध स्वीकृत होते ही आपको प्रोजेक्ट अपने प्रोजेक्ट व वर्कग्रुप की सूची में दिखाई देने लगेगा।";
+$MESS["SONET_EXT_COMMON_RECALL_JOIN_POPUP_TITLE"] = "चेतावनी";
+$MESS["SONET_EXT_COMMON_WAIT"] = "कृपया प्रतीक्षा करें&hellip;";
+?>

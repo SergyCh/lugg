@@ -1,0 +1,10 @@
+<?
+$MESS["SALE_EBAY_HLP_CATEGORY_PROPS"] = "カテゴリのプロパティ";
+$MESS["SALE_EBAY_HLP_FLAG_CANCELED"] = "キャンセルされたフラグ";
+$MESS["SALE_EBAY_HLP_FLAG_DEDUCTED"] = "出荷フラグ";
+$MESS["SALE_EBAY_HLP_FLAG_DELIVERY"] = "納入された旗";
+$MESS["SALE_EBAY_HLP_FLAG_PAYED"] = "有料の旗";
+$MESS["SALE_EBAY_HLP_NOT_USE"] = "使用しないでください";
+$MESS["SALE_EBAY_HLP_OFFERS_PROPS"] = "SKUのプロパティ";
+$MESS["SALE_EBAY_HLP_STATUS"] = "ステータス";
+?>

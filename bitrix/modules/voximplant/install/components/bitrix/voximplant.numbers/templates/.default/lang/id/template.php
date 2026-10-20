@@ -1,0 +1,35 @@
+<?
+$MESS["VI_CONFIG_NOTICE_2"] = "Pilih nomor panggilan keluar default di sini: #LINK#";
+$MESS["VI_CONFIG_PAGE_CONFIGS"] = "Pengaturan telefoni";
+$MESS["VI_NUMBERS_APPLY"] = "Terapkan";
+$MESS["VI_NUMBERS_CANCEL"] = "Batal";
+$MESS["VI_NUMBERS_CONFIG"] = "Konfigurasi";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE"] = "Nomor default untuk panggilan keluar";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE_TITLE"] = "Orang yang Anda hubungi akan melihat nomor ini ketika Anda melakukan panggilan dari Bitrix24";
+$MESS["VI_NUMBERS_COUNT_TOTAL"] = "Total rekaman";
+$MESS["VI_NUMBERS_CREATE_TITLE"] = "Ubah pengaturan";
+$MESS["VI_NUMBERS_DEFAULT"] = "Nomor default";
+$MESS["VI_NUMBERS_EDIT"] = "Edit";
+$MESS["VI_NUMBERS_ERROR"] = "Kesalahan";
+$MESS["VI_NUMBERS_ERR_AJAX"] = "Kesalahan. Silakan coba lagi.";
+$MESS["VI_NUMBERS_ERR_CODE"] = "Nomor ekstensi ini sudah digunakan, silakan masukkan nomor berbeda.";
+$MESS["VI_NUMBERS_GRID_ACTION"] = "Tindakan";
+$MESS["VI_NUMBERS_GRID_CODE"] = "Nomor ekstensi";
+$MESS["VI_NUMBERS_GRID_NAME"] = "Pengguna";
+$MESS["VI_NUMBERS_GRID_PHONE"] = "Nomor untuk panggilan keluar";
+$MESS["VI_NUMBERS_GRID_PHONE_DEVICE"] = "Telepon SIP";
+$MESS["VI_NUMBERS_PHONE_CONNECT"] = "Hubungkan telepon SIP";
+$MESS["VI_NUMBERS_PHONE_CONNECT_INFO"] = "Gunakan data ini untuk konfigurasi telepon";
+$MESS["VI_NUMBERS_PHONE_CONNECT_LOGIN"] = "Login";
+$MESS["VI_NUMBERS_PHONE_CONNECT_OFF"] = "Off";
+$MESS["VI_NUMBERS_PHONE_CONNECT_ON"] = "On";
+$MESS["VI_NUMBERS_PHONE_CONNECT_PASSWORD"] = "Kata sandi";
+$MESS["VI_NUMBERS_PHONE_CONNECT_SERVER"] = "Server";
+$MESS["VI_NUMBERS_PHONE_DEVICE_DISABLE"] = "Tidak terhubung";
+$MESS["VI_NUMBERS_PHONE_DEVICE_ENABLE"] = "Dihubungkan";
+$MESS["VI_NUMBERS_SAVE"] = "Simpan";
+$MESS["VI_NUMBERS_SEARCH"] = "Pencarian karyawan";
+$MESS["VI_NUMBERS_SEARCH_BTN"] = "Temukan";
+$MESS["VI_NUMBERS_SEARCH_CANCEL"] = "Batal";
+$MESS["VI_NUMBERS_TITLE"] = "Konfigurasi nomor telepon";
+?>

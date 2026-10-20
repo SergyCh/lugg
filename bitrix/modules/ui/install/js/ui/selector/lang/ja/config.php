@@ -1,0 +1,10 @@
+<?
+$MESS["MAIN_UI_SELECTOR_HIDDEN_TITLE"] = "非表示";
+$MESS["MAIN_UI_SELECTOR_PLEASE_WAIT"] = "読み込み中…。お待ちください";
+$MESS["MAIN_UI_SELECTOR_SEARCH_TAB_TITLE"] = "検索";
+$MESS["MAIN_UI_SELECTOR_SELECT_FLAT_TEXT"] = "グループ内のすべてのアイテム";
+$MESS["MAIN_UI_SELECTOR_SELECT_TEXT"] = "グループおよびサブグループ内のすべてのアイテム";
+$MESS["MAIN_UI_SELECTOR_STUB_EMPTY_LIST"] = "アイテムはありません";
+$MESS["MAIN_UI_SELECTOR_STUB_PLEASE_WAIT"] = "検索中…。しばらくお待ちください";
+$MESS["MAIN_UI_SELECTOR_WAITER_TEXT"] = "追加の検索結果を検索中...";
+?>

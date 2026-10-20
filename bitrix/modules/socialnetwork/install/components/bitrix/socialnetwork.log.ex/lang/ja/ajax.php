@@ -1,0 +1,11 @@
+<?
+$MESS["SONET_LOG_EXTRANET_SUFFIX"] = "(エクストラネット)";
+$MESS["SUBSCRIBE_CB_ALL"] = "すべてのユーザーのイベント";
+$MESS["SUBSCRIBE_CB_ALL_1"] = "#TITLE#のすべてのアイテム";
+$MESS["SUBSCRIBE_CB_ALL_2"] = "すべての#TITLE#さんのイベント";
+$MESS["SUBSCRIBE_TRANSPORT_DIGEST"] = "毎日ダイジェスト";
+$MESS["SUBSCRIBE_TRANSPORT_DIGEST_WEEK"] = "ウィークリーダイジェスト";
+$MESS["SUBSCRIBE_TRANSPORT_MAIL"] = "メール通知";
+$MESS["SUBSCRIBE_TRANSPORT_NONE"] = "通知しない";
+$MESS["SUBSCRIBE_TRANSPORT_XMPP"] = "インスタント・メッセージ";
+?>

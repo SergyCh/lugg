@@ -1,0 +1,3 @@
+<?php
+$MESS["SONET_LIVEFEED_WIKI_DELETED_PINNED_TITLE"] = "Wikiページ: \"#TITLE#\" が削除されました";
+$MESS["SONET_LIVEFEED_WIKI_PINNED_TITLE"] = "Wikiページ: #TITLE#";

@@ -1,0 +1,32 @@
+<?
+$MESS["SALE_DH_ACTIVATE_DESCR"] = "kích hoạt";
+$MESS["SALE_DH_CONFIRM_UNINSTALL"] = "Bạn có chắc chắn muốn gỡ bỏ cài đặt xử lý dịch vụ chuyển phát này? Điều này sẽ xóa tất cả các thiết lập xử lý.";
+$MESS["SALE_DH_DEACTIVATE_DESCR"] = "hủy kích hoạt";
+$MESS["SALE_DH_DELETE_DESCR"] = "Gỡ bỏ";
+$MESS["SALE_DH_EDIT_DESCR"] = "Sửa";
+$MESS["SALE_DH_HINT_ADD"] = "Để thêm dịch vụ giao hàng tùy chỉnh tập lệnh sử dụng thư mục này";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS"] = "Địa chỉ cửa hàng";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS_ERROR"] = "Không quy định.";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS_ZIP"] = "Địa chỉ cửa hàng bưu chính";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS_ZIP_ERROR"] = "Không quy định.";
+$MESS["SALE_DH_INSTALL_DESCR"] = "Cài đặt";
+$MESS["SALE_DH_LOCATIONS_CITY_STATS"] = "thành phố";
+$MESS["SALE_DH_LOCATIONS_COUNTRY_STATS"] = "quốc gia";
+$MESS["SALE_DH_LOCATIONS_GROUP_STATS"] = "nhóm địa điểm";
+$MESS["SALE_DH_LOCATIONS_IMPORT_LINK"] = "địa điểm nhập khẩu";
+$MESS["SALE_DH_LOCATIONS_LINK"] = "chỉnh sửa địa điểm";
+$MESS["SALE_DH_LOCATIONS_LOC_STATS"] = "tổng số địa điểm";
+$MESS["SALE_DH_LOCATIONS_STATS"] = "Thống kê vị trí";
+$MESS["SALE_DH_NAV_TITLE"] = "Dịch vụ chuyển phát";
+$MESS["SALE_DH_ORDINARY"] = "Cấu hình dịch vụ";
+$MESS["SALE_DH_ORDINARY_ALT"] = "Mở dịch vụ chuyển phát cấu hình để chỉnh sửa";
+$MESS["SALE_DH_RESET_DESCR"] = "thiết lập sạch";
+$MESS["SALE_DH_SHOP_ADDRESS_CHANGE"] = "Chỉnh sửa";
+$MESS["SALE_DH_TABLE_ACTIVE"] = "Lưu trữ";
+$MESS["SALE_DH_TABLE_ISCONFIG"] = "Đã cài đặt";
+$MESS["SALE_DH_TABLE_NAME"] = "Tên";
+$MESS["SALE_DH_TABLE_PATH"] = "Xử lý";
+$MESS["SALE_DH_TABLE_SORT"] = "Sắp xếp";
+$MESS["SALE_DH_TITLE"] = "Dịch vụ chuyển phát tự động";
+$MESS["SALE_EDIT_DESCR"] = "Chỉnh sửa các ưu đãi dịch vụ chuyển phát";
+?>

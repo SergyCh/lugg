@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_DLVR_RSTR_BY_STORE_DESCRIPT"] = "選択した倉庫に配送サービスを制限する";
+$MESS["SALE_DLVR_RSTR_BY_STORE_NAME"] = "倉庫で";
+$MESS["SALE_DLVR_RSTR_BY_STORE_STORE_ID"] = "倉庫";
+?>

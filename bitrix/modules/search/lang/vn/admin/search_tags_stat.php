@@ -1,0 +1,12 @@
+<?
+$MESS["SEARCH_TAGSTAT_404"] = "(lỗi 404)";
+$MESS["SEARCH_TAGSTAT_COUNT"] = "Số lượng";
+$MESS["SEARCH_TAGSTAT_DATE"] = "Ngày";
+$MESS["SEARCH_TAGSTAT_ID"] = "ID";
+$MESS["SEARCH_TAGSTAT_SITE"] = "(trang)";
+$MESS["SEARCH_TAGSTAT_SITE_ID"] = "Trang";
+$MESS["SEARCH_TAGSTAT_STAT_SESS_ID"] = "ID Phiên làm việc";
+$MESS["SEARCH_TAGSTAT_TAGS"] = "Tags";
+$MESS["SEARCH_TAGSTAT_TITLE"] = "Thống kê cụm từ tìm kiếm";
+$MESS["SEARCH_TAGSTAT_URL_TO"] = "Tới";
+?>

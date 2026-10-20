@@ -1,0 +1,19 @@
+<?php
+$MESS["SALE_A_NEWORDER"] = "Pesanan baru";
+$MESS["SALE_F_IS_SYNC_B24"] = "Penyegerakan Bitrix24";
+$MESS["SALE_ORDE_QUERIED2"] = "Pesanan";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_REGISTRY_CLOSE"] = "Tutup";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_REGISTRY_CREATE"] = "Buka";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_REGISTRY_SENDED"] = "Tidak dapat memilih pesanan kerana ia sudah dieksport.\n\r ID Pesanan";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_REGISTRY_SEND_YES"] = "Ya";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_REGISTRY_TEXT_CREATE"] = "Buka borang pesanan baharu?";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_SELECTION_MORE_ONE"] = "Pesanan yang anda pilih akan dihubungkan ke urus janji, itulah sebabnya hanya satu pesanan boleh dipilih";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_SELECTION_MORE_THREE"] = "Anda tidak boleh mengeksport lebih daripada tiga pesanan";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_SELECTION_NEEDED"] = "Sila pilih pesanan";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_TITLE"] = "Mesej";
+$MESS["SALE_PRLIST"] = "Pesanan";
+$MESS["SALE_SECTION_TITLE"] = "Pesanan";
+$MESS["SOAN_UPLOAD_FROM_REGISTRY_LINK"] = "Segerakkan dengan Bitrix24";
+$MESS["SOAN_UPLOAD_FROM_REGISTRY_TITLE"] = "Import ke Bitrix24 daripada senarai pesanan";
+$MESS["SOA_BASKET_VAT_RATE"] = "Kadar cukai";
+$MESS["SOA_SHOW_SET"] = "Memperluas";

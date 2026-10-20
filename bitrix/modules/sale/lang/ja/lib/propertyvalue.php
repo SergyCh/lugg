@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_PROPERTY_ERROR"] = "注文額\"#PROPERTY_NAME#\" -#ERROR_MESSAGE#";
+$MESS["SOP_UNKNOWN_GROUP"] = "その他";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["SALE_PS_BASE_SERVICE_TEMPLATE_ERROR"] = "套用範本時，發生錯誤。";
+?>

@@ -1,0 +1,36 @@
+<?
+$MESS["SEC_MENU_ACTIVITY_ITEM"] = "アクティビティの管理";
+$MESS["SEC_MENU_ACTIVITY_TITLE"] = "Web Analyticsモジュールを使用してアクティビティ制限を設定する";
+$MESS["SEC_MENU_ADMINIP_ITEM"] = "コントロールパネルの保護";
+$MESS["SEC_MENU_ADMINIP_TITLE"] = "IPアドレスによるコントロールパネルへのアクセスのフィルタリング";
+$MESS["SEC_MENU_ANTIVIRUS_ITEM"] = "ウェブアンチウィルス";
+$MESS["SEC_MENU_ANTIVIRUS_TITLE"] = "ウイルス対策の管理と設定";
+$MESS["SEC_MENU_DDOS_ITEM"] = " ";
+$MESS["SEC_MENU_DDOS_TITLE"] = " ";
+$MESS["SEC_MENU_FILE_ITEM"] = "整合性コントロール";
+$MESS["SEC_MENU_FILE_TITLE"] = "ファイルの整合性を確認する";
+$MESS["SEC_MENU_FILTER_ITEM"] = "プロアクティブフィルタ";
+$MESS["SEC_MENU_FILTER_LOG_ITEM"] = "侵入ログ";
+$MESS["SEC_MENU_FILTER_LOG_TITLE"] = "侵入ログを表示する";
+$MESS["SEC_MENU_FILTER_TITLE"] = "プロアクティブなフィルタを管理する";
+$MESS["SEC_MENU_FRAME_ITEM"] = "アンチフレーム保護";
+$MESS["SEC_MENU_FRAME_TITLE"] = "アンチフレーム保護を有効にする";
+$MESS["SEC_MENU_HOSTS_ITEM"] = "ホスト/ドメイン";
+$MESS["SEC_MENU_HOSTS_TITLE"] = "ホスト制限の設定";
+$MESS["SEC_MENU_IP_ITEM"] = "停止リスト";
+$MESS["SEC_MENU_IP_TITLE"] = "IPブロックルール";
+$MESS["SEC_MENU_ITEM"] = "プロアクティブな保護";
+$MESS["SEC_MENU_OTP_NEW_ITEM"] = "2段階認証";
+$MESS["SEC_MENU_OTP_NEW_ITEM_TITLE"] = "2段階認証を有効にして設定する";
+$MESS["SEC_MENU_PANEL_ITEM"] = "セキュリティパネル";
+$MESS["SEC_MENU_PANEL_TITLE"] = "セキュリティパネルの設定の概要";
+$MESS["SEC_MENU_PHP_ITEM"] = "PHP設定に関する推奨事項";
+$MESS["SEC_MENU_PHP_TITLE"] = "PHP設定に関する推奨事項";
+$MESS["SEC_MENU_REDIRECT_ITEM"] = "リダイレクト保護";
+$MESS["SEC_MENU_REDIRECT_TITLE"] = "フィッシング攻撃に対するリダイレクト保護を有効にする";
+$MESS["SEC_MENU_SCANNER_ITEM"] = "セキュリティスキャナ";
+$MESS["SEC_MENU_SCANNER_TITLE"] = "セキュリティスキャナを実行する";
+$MESS["SEC_MENU_SESSION_ITEM"] = "セッション保護";
+$MESS["SEC_MENU_SESSION_TITLE"] = "セッション保護パラメータ";
+$MESS["SEC_MENU_TITLE"] = "プロアクティブな保護を設定する";
+?>

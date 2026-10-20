@@ -1,0 +1,6 @@
+<?
+$MESS["PHONE_ENTITY_ID_FIELD"] = "आईडी";
+$MESS["PHONE_ENTITY_PHONE_MNEMONIC_FIELD"] = "फोन याद करने लायक नाम";
+$MESS["PHONE_ENTITY_PHONE_NUMBER_FIELD"] = "फोन";
+$MESS["PHONE_ENTITY_USER_ID_FIELD"] = "उपयोगकर्ता आईडी";
+?>

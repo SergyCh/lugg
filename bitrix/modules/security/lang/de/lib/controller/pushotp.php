@@ -1,0 +1,19 @@
+<?php
+$MESS["push_otp_controller_attempts_count"] = "Sie haben die maximale Anzahl der Versuche zur Eingabe des Codes überschritten.";
+$MESS["push_otp_controller_email_disabled"] = "Der Administrator hat das Senden der Einmalpasswörter per E-Mail untersagt.";
+$MESS["push_otp_controller_email_error"] = "Fehler beim Senden der E-Mail-Nachricht.";
+$MESS["push_otp_controller_email_not_found"] = "Die Backup-E-Mail-Adresse wurde nicht gefunden.";
+$MESS["push_otp_controller_incorrect_code"] = "Verifizierungscode ist nicht korrekt.";
+$MESS["push_otp_controller_incorrect_email"] = "E-Mail-Adresse ist nicht korrekt.";
+$MESS["push_otp_controller_incorrect_request"] = "Ungültige Anfrage.";
+$MESS["push_otp_controller_incorrect_unique_id"] = "Ungültiges Profil für Authentifizierung ausgewählt.";
+$MESS["push_otp_controller_otp_not_active"] = "Wiederherstellungscodes sind nicht aktiviert.";
+$MESS["push_otp_controller_otp_not_available"] = "Mobiler Push ist nicht verfügbar.";
+$MESS["push_otp_controller_otp_params"] = "OTP-Parameter fehlen.";
+$MESS["push_otp_controller_phone_not_found"] = "Die Telefonnummer wurde nicht gefunden, oder die Nummer wurde nicht bestätigt.";
+$MESS["push_otp_controller_pull_err"] = "Pull-Anfrage konnte nicht gesendet werden.";
+$MESS["push_otp_controller_push_message_msgver_1"] = "Jemand will sich in Ihren Account von einem anderen Gerät aus einloggen.";
+$MESS["push_otp_controller_push_title"] = "Login bestätigen";
+$MESS["push_otp_controller_sms_disabled"] = "Der Administrator hat das Senden der Einmalpasswörter per SMS untersagt.";
+$MESS["push_otp_controller_sms_timeout"] = "Das Timeout ist noch nicht abgelaufen.";
+$MESS["push_otp_controller_wrong_code"] = "Verifizierungscode ist nicht korrekt. Überprüfen Sie die E-Mail-Nachricht und versuchen Sie es erneut.";

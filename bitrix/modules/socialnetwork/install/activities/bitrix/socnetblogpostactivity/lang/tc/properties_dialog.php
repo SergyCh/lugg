@@ -1,0 +1,8 @@
+<?
+$MESS["SNBPA_PD_OWNER_ID"] = "寄件者";
+$MESS["SNBPA_PD_POST_MESSAGE"] = "訊息文字";
+$MESS["SNBPA_PD_POST_SITE"] = "目標網站";
+$MESS["SNBPA_PD_POST_SITE_OTHER"] = "其他";
+$MESS["SNBPA_PD_POST_TITLE"] = "訊息標題";
+$MESS["SNBPA_PD_USERS_TO"] = "收件者";
+?>

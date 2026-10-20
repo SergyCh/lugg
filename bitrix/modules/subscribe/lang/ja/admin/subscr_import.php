@@ -1,0 +1,30 @@
+<?
+$MESS["imp_add"] = "登録者を追加する:";
+$MESS["imp_add_anonym"] = "匿名ユーザーとして";
+$MESS["imp_add_gr"] = "グループにユーザーを追加する:";
+$MESS["imp_add_users"] = "登録ユーザー(アカウントの作成)として、";
+$MESS["imp_butt"] = "アドレスのインポート";
+$MESS["imp_conf"] = "購読を確認済みとしてマークする:";
+$MESS["imp_delim"] = "リスト内のアドレスは、<b>カンマ</b>で区切られているか、<b>改行</b>で開始されている必要があります";
+$MESS["imp_error"] = "アドレスのインポート中にエラーが発生しました";
+$MESS["imp_file"] = "ファイルからインポート:";
+$MESS["imp_fmt"] = "フォーマット:";
+$MESS["imp_fmt_text"] = "テキスト";
+$MESS["imp_import_tab"] = "インポート";
+$MESS["imp_import_tab_title"] = "インポートのパラメータ";
+$MESS["imp_list"] = "リストからインポート:";
+$MESS["imp_results"] = "結果をインポートする:";
+$MESS["imp_results_added"] = "追加されたアドレス:";
+$MESS["imp_results_err"] = "不正な住所:";
+$MESS["imp_results_total"] = "インポートするユニークなアドレスの総数:";
+$MESS["imp_send_code"] = "購読確認コードを送信する:";
+$MESS["imp_send_reg"] = "ユーザーに登録情報を送信する:";
+$MESS["imp_site"] = "サイトのテンプレートを使用してメールを送信する:";
+$MESS["imp_subscr"] = "カテゴリを購読する:";
+$MESS["imp_title"] = "電子メールをインポートする";
+$MESS["imp_user"] = "購読者は、匿名ユーザーまたは登録ユーザーとして追加できます";
+$MESS["imp_user_anonym"] = "匿名の加入者にはサイト上に個人アカウントはありません  登録ユーザは個人アカウントを持ち、1つまたは複数のユーザグループに所属することができます";
+$MESS["subscr_imp_err1"] = "ファイルのロード中にエラーが発生しました";
+$MESS["subscr_imp_err2"] = "エラーコード";
+$MESS["subscr_send_info"] = "あなたは登録されています";
+?>

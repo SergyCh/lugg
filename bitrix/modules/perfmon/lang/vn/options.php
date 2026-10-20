@@ -1,0 +1,33 @@
+<?
+$MESS["PERFMON_OPTIONS_CACHE_LOG"] = "Nhật ký các hoạt động bộ nhớ cache";
+$MESS["PERFMON_OPTIONS_LARGE_CACHE_LOG"] = "Đăng nhập chỉ hoạt động tập tin cache lớn";
+$MESS["PERFMON_OPTIONS_LARGE_CACHE_NOTE"] = "Điều này sẽ không đăng nhập thống kê các trang mà không sử dụng các tập tin cache lớn. Cảnh báo PHP sẽ không được đăng nhập là tốt.";
+$MESS["PERFMON_OPTIONS_LARGE_CACHE_SIZE"] = "Tập tin cache là lớn nếu nó vượt quá";
+$MESS["PERFMON_OPTIONS_LARGE_CACHE_SIZE_KB"] = "(KB)";
+$MESS["PERFMON_OPTIONS_MAX_DISPLAY_URL"] = "Số lượng tối đa các ký tự trong URL của";
+$MESS["PERFMON_OPTIONS_SLOW_SQL_LOG"] = "Nhật ký chỉ truy vấn SQL làm chậm";
+$MESS["PERFMON_OPTIONS_SLOW_SQL_NOTE"] = "Với đã chọn tùy chọn này, thống kê và cảnh báo PHP của trang \"nhanh\" sẽ không được đăng nhập.";
+$MESS["PERFMON_OPTIONS_SLOW_SQL_TIME"] = "Ngưỡng truy vấn chậm";
+$MESS["PERFMON_OPTIONS_SLOW_SQL_TIME_SEC"] = "giây";
+$MESS["PERFMON_OPTIONS_SQL_BACKTRACE"] = "Nhật ký gọi truy vấn chồng SQL";
+$MESS["PERFMON_OPTIONS_SQL_LOG"] = "Nhật ký truy vấn SQL";
+$MESS["PERFMON_OPTIONS_WARNING_LOG"] = "Nhật ký cảnh báo PHP";
+$MESS["PERFMON_OPT_ACTIVE"] = "Tình trạng màn hình hiện tại";
+$MESS["PERFMON_OPT_ACTIVE_N"] = "Đã vô hiệu hóa";
+$MESS["PERFMON_OPT_ACTIVE_TO"] = "Hoạt động thông qua";
+$MESS["PERFMON_OPT_ACTIVE_Y"] = "Đã kích hoạt";
+$MESS["PERFMON_OPT_CLEAR_DATA"] = "Xóa thống kê theo dõi hiện tại (khi lưu mẫu này)";
+$MESS["PERFMON_OPT_INTERVAL_1800_SEC"] = "trong 30 phút";
+$MESS["PERFMON_OPT_INTERVAL_24_HOURS"] = "24 giờ";
+$MESS["PERFMON_OPT_INTERVAL_300_SEC"] = "trong 5 phút";
+$MESS["PERFMON_OPT_INTERVAL_3600_SEC"] = "trong 1 giờ";
+$MESS["PERFMON_OPT_INTERVAL_4_HOURS"] = "4 giờ";
+$MESS["PERFMON_OPT_INTERVAL_600_SEC"] = "trong 10 phút";
+$MESS["PERFMON_OPT_INTERVAL_60_SEC"] = "trong 1 phút";
+$MESS["PERFMON_OPT_INTERVAL_7_DAYS"] = "tuần";
+$MESS["PERFMON_OPT_INTERVAL_8_HOURS"] = "8 giờ";
+$MESS["PERFMON_OPT_INTERVAL_NO"] = "không";
+$MESS["PERFMON_OPT_MINUTES"] = "#HOURS#:#MINUTES#:#SECONDS# (giờ:phút:giây)";
+$MESS["PERFMON_OPT_SET_ACTIVE"] = "Kích hoạt theo dõi";
+$MESS["PERFMON_OPT_SET_IN_ACTIVE"] = "Vô hiệu hóa theo dõi";
+?>

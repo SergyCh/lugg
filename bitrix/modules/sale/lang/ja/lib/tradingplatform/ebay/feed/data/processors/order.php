@@ -1,0 +1,12 @@
+<?
+$MESS["SALE_TP_EBAY_FDPO_NOT_MAPPED_SHIPPING"] = "出荷タイプ \"#EBAY_SHIPPING#\"のマッピングが存在しないため、注文##ORDER_ID#の出荷を登録することはできません。";
+$MESS["SALE_TP_EBAY_FDPO_ORDER_ALLOW_DELIVERY_ERROR"] = "注文をクリアできませんでした##ORDER_ID#配送";
+$MESS["SALE_TP_EBAY_FDPO_ORDER_CANCEL_ERROR"] = "注文をキャンセルできませんでした##ORDER_ID#";
+$MESS["SALE_TP_EBAY_FDPO_ORDER_DEDUCT_ERROR"] = "出荷時の注文に##ORDER_ID#を記入できませんでした";
+$MESS["SALE_TP_EBAY_FDPO_ORDER_ERROR"] = "注文処理エラー##ORDER_ID#";
+$MESS["SALE_TP_EBAY_FDPO_ORDER_PROCESSED"] = "注文##ORDER_ID#が正常に処理されました";
+$MESS["SALE_TP_EBAY_FDPO_ORDER_SAVED"] = "注文##ORDER_ID#が正常に保存されました。";
+$MESS["SALE_TP_EBAY_FDPO_ORDER_SET_STATUS_ERROR"] = "##ORDER_ID#のステータスを \"#STATUS\"に変更できませんでした。";
+$MESS["SALE_TP_EBAY_FDPO_ORDER_SKIPPED"] = "注文##ORDER_ID#は未払いで処理されませんでした";
+$MESS["SALE_TP_EBAY_FDPO_ORDER_SKIPPED_EXIST"] = "注文ID##ORDER_ID#は、同じIDの注文が既に存在するため処理されませんでした";
+?>

@@ -1,0 +1,37 @@
+<?
+$MESS["ERROR_ADD_SMILE"] = "Lỗi trong việc tạo mặt cười";
+$MESS["ERROR_COPY_IMAGE"] = "Việc úp hình bị lỗi (không đủ quyền tải?)";
+$MESS["ERROR_EDIT_SMILE"] = "Có lỗi trong việc sửa mặt cười";
+$MESS["ERROR_EXISTS_IMAGE"] = "Hình ảnh trùng tên ảnh đã có sẵn";
+$MESS["ERROR_NO_IMAGE"] = "Hình ảnh mặt cười này không cụ thể";
+$MESS["ERROR_NO_MIN_NUM_POSTS"] = "Số lượng tối đa cho bài đăng trong khoảng này là không cụ thể";
+$MESS["ERROR_NO_NAME"] = "Tên mặt cười này không cụ thể";
+$MESS["ERROR_NO_TYPE"] = "Loại mặt cười này không cụ thể";
+$MESS["FSE_ERROR_EXT"] = "Việc mở rộng tập tin hình ảnh là vô hiệu";
+$MESS["FSE_ICON"] = "Biểu tượng";
+$MESS["FSE_SMILE"] = "Mặt cười";
+$MESS["FSN_2FLIST"] = "Mặt cười";
+$MESS["FSN_DELETE_SMILE"] = "Xóa mặt cười";
+$MESS["FSN_DELETE_SMILE_CONFIRM"] = "Bạn có chắc là xóa mặt cười này?";
+$MESS["FSN_NEW_SMILE"] = "Mặt cười mới";
+$MESS["FSN_TAB_SMILE"] = "Mặt cười trong mạng xã hội";
+$MESS["FSN_TAB_SMILE_DESCR"] = "Mặt cười trong mạng xã hội";
+$MESS["SONET_ADD"] = "Thêm";
+$MESS["SONET_APPLY"] = "Áp dụng";
+$MESS["SONET_CODE"] = "Mã";
+$MESS["SONET_CODE_LEN"] = "Bức thư";
+$MESS["SONET_DESCR"] = "Mô tả";
+$MESS["SONET_EDIT_RECORD"] = "Sửa mặt cười N#ID#";
+$MESS["SONET_IMAGE"] = "Hình ảnh mặt cười";
+$MESS["SONET_IMAGE_NOTE"] = "(kích cỡ mẫu của mặt cười: 16x16, biểu tượng: 15x15)";
+$MESS["SONET_NAME"] = "Tiêu đề";
+$MESS["SONET_NEW_RECORD"] = "Mặt cười mới";
+$MESS["SONET_PT_PROPS"] = "Phạm vi";
+$MESS["SONET_RECORDS_LIST"] = "Những mặt cười";
+$MESS["SONET_RESET"] = "Huỷ";
+$MESS["SONET_SAVE"] = "Lưu";
+$MESS["SONET_SORT"] = "Phân loại";
+$MESS["SONET_TYPE"] = "Kiểu mặt cười";
+$MESS["SONET_TYPING"] = "Tạo mặt cười";
+$MESS["SONET_TYPING_NOTE"] = "(phân loại những loại đánh khác nhau với khoảng trống)";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["REPORT_COLUMN_VIEW_LABEL_HISTOGRAM_LOGARITHMIC"] = "बार चार्ट (लॉग स्केल)";
+?>

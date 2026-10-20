@@ -1,0 +1,7 @@
+<?
+$MESS["SENDER_TEMPLATES_CATEGORY_ADDITIONAL"] = "เพิ่มเติม";
+$MESS["SENDER_TEMPLATES_CATEGORY_BASE"] = "มาตรฐาน";
+$MESS["SENDER_TEMPLATES_CATEGORY_CASES"] = "เทมเพลตแคมเปญการตลาดที่ทดสอบตามเวลา";
+$MESS["SENDER_TEMPLATES_CATEGORY_RECENT"] = "ใช้ล่าสุด";
+$MESS["SENDER_TEMPLATES_CATEGORY_USER"] = "เทมเพลตของฉัน";
+?>

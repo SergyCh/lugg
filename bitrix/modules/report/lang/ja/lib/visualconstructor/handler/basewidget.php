@@ -1,0 +1,5 @@
+<?
+$MESS["BACKGROUND_COLOR_OF_WIDGET"] = "ウィジェットの背景色:";
+$MESS["REPORT_CALCULATION_PERIOD"] = "レポート期間:";
+$MESS["REPORT_WIDGET_DEFAULT_TITLE"] = "無題";
+?>

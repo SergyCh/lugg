@@ -1,0 +1,8 @@
+<?
+$MESS["SALE_DLV_SRV_SPSR_ERROR_CONFIG_SRV_TYPE"] = "Yapılandırma hatası: servis türü seçilmedi";
+$MESS["SALE_DLV_SRV_SPSR_INNER_DESCR"] = "Dahli açıklama";
+$MESS["SALE_DLV_SRV_SPSR_PROFILE_MAIN_DSCR"] = "Servis ayarları";
+$MESS["SALE_DLV_SRV_SPSR_PROFILE_MAIN_TITLE"] = "Ayarlar";
+$MESS["SALE_DLV_SRV_SPSR_PROFILE_ST"] = "Servis türü";
+$MESS["SALE_DLV_SRV_SPSR_PROFILE_TITLE"] = "SPSR EXPRESS Servis";
+?>

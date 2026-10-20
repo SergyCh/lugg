@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_UF_TASK_TEMPLATE_CONNECTOR_TITLE"] = "任务##ID#的模板";
+?>

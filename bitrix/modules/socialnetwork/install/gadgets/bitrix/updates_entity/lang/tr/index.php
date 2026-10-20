@@ -1,0 +1,11 @@
+<?
+$MESS["GD_LOG_ENTITY_TITLE"] = "Haber Akışı";
+$MESS["GD_UPDATES_ENTITY_FORUM"] = "Tartışmalar";
+$MESS["GD_UPDATES_ENTITY_BLOG"] = "Raporlar";
+$MESS["GD_UPDATES_ENTITY_PHOTO"] = "Fotoğraf";
+$MESS["GD_UPDATES_ENTITY_FILES"] = "Dosyalar";
+$MESS["GD_UPDATES_ENTITY_CALENDAR"] = "Takvimler";
+$MESS["GD_UPDATES_ENTITY_TASKS"] = "Görevler";
+$MESS["GD_UPDATES_ENTITY_SYSTEM"] = "SİSTEM";
+$MESS["GD_LOG_ENTITY_MORE"] = "Grubun Haber Akışı";
+?>

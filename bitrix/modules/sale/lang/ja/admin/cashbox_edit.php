@@ -1,0 +1,33 @@
+<?
+$MESS["ERROR_NO_HANDLER"] = "キャッシュレジスターハンドラーが指定されていません";
+$MESS["ERROR_NO_NAME"] = "企業名が指定されていません。";
+$MESS["ERROR_NO_OFD"] = "OFDが指定されていません";
+$MESS["SALE_ACCESS_DENIED"] = "ユーザーアカウントを表示するには、ログインしてください";
+$MESS["SALE_CASHBOX_2FLIST"] = "リストに戻る";
+$MESS["SALE_CASHBOX_ACTIVE"] = "アクティブ";
+$MESS["SALE_CASHBOX_EDIT_RECORD"] = "キャッシュレジスタの編集";
+$MESS["SALE_CASHBOX_ERROR"] = "オブジェクトの削除中にエラーが発生しました";
+$MESS["SALE_CASHBOX_EXTERNAL_UUID"] = "外部キャッシュレジスタID";
+$MESS["SALE_CASHBOX_HANDLER"] = "ハンドラ";
+$MESS["SALE_CASHBOX_KKM_ID"] = "現金登録銘柄";
+$MESS["SALE_CASHBOX_KKM_NO_CHOOSE"] = "未選択";
+$MESS["SALE_CASHBOX_NAME"] = "名前";
+$MESS["SALE_CASHBOX_NEW_RECORD"] = "現金登録を作成する";
+$MESS["SALE_CASHBOX_NO_HANDLER"] = "ハンドラを選択";
+$MESS["SALE_CASHBOX_OFD"] = "OFD";
+$MESS["SALE_CASHBOX_OTHER_HANDLER"] = "その他";
+$MESS["SALE_CASHBOX_RDL_RESTRICTION"] = "制限";
+$MESS["SALE_CASHBOX_RDL_SAVE"] = "保存";
+$MESS["SALE_CASHBOX_RDL_SORT"] = "並べ替え";
+$MESS["SALE_CASHBOX_RESTRICTION"] = "制限事項";
+$MESS["SALE_CASHBOX_RESTRICTION_DESC"] = "キャッシュレジスタの制限";
+$MESS["SALE_CASHBOX_SORT"] = "並べ替え";
+$MESS["SALE_CASHBOX_TAB_TITLE_SETTINGS"] = "設定";
+$MESS["SALE_CASHBOX_TAB_TITLE_SETTINGS_DESC"] = "キャッシュレジスタのパラメータ";
+$MESS["SALE_CASHBOX_USE_OFFLINE"] = "オフラインモード";
+$MESS["SALE_DELETE_CASHBOX"] = "キャッシュレジスタの削除";
+$MESS["SALE_NEW_CASHBOX"] = "現金登録を追加する";
+$MESS["SALE_TAB_CASHBOX"] = "レジ";
+$MESS["SALE_TAB_CASHBOX_DESCR"] = "キャッシュレジスタのパラメータ";
+$MESS["SPSN_DELETE_CASHBOX_CONFIRM"] = "キャッシュレジスターを削除してもよろしいですか?";
+?>

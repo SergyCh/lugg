@@ -1,0 +1,37 @@
+<?
+$MESS["SALE_INSTALL_BACK"] = "モジュール管理に戻る";
+$MESS["SALE_INSTALL_BASKET"] = "ショッピングカート";
+$MESS["SALE_INSTALL_COMPLETE_ERROR"] = "エラーでインストールが完了しました";
+$MESS["SALE_INSTALL_COMPLETE_OK"] = "インストールが完了しました  詳細については、ヘルプセクションを参照してください";
+$MESS["SALE_INSTALL_CURRENCY"] = "e-Storeモジュールをインストールするには通貨モジュールが必要です。<br/>通貨モジュールを先にインストールしてください。";
+$MESS["SALE_INSTALL_DEFAULT"] = "インストールするe-Storeモジュールサンプルファイルを選択してください";
+$MESS["SALE_INSTALL_DESCRIPTION"] = "サイト訪問者に製品を販売するためのe-Store機能を提供します";
+$MESS["SALE_INSTALL_ERROR"] = "インストールエラー";
+$MESS["SALE_INSTALL_NAME"] = "オンラインショップ";
+$MESS["SALE_INSTALL_PERSON"] = "パーソナルセクション";
+$MESS["SALE_INSTALL_PUBLIC"] = "パブリックフォルダのインストール";
+$MESS["SALE_INSTALL_PUBLIC_DIR"] = "パブリックフォルダ";
+$MESS["SALE_INSTALL_PUBLIC_REW"] = "パブリックファイルを上書きする";
+$MESS["SALE_INSTALL_PUBLIC_SETUP"] = "インストール";
+$MESS["SALE_INSTALL_SETUP"] = "インストール";
+$MESS["SALE_INSTALL_TITLE"] = "オンラインショップモジュールのインストール";
+$MESS["SALE_INST_PUB_VAR"] = "パブリックファイルのバージョン";
+$MESS["SALE_UNINSTALL_COMPLETE"] = "アンインストールが完了しました";
+$MESS["SALE_UNINSTALL_DEL"] = "アンインストール";
+$MESS["SALE_UNINSTALL_ERROR"] = "アンインストールエラー:";
+$MESS["SALE_UNINSTALL_SAVECURRENCY"] = "通貨テーブルを保存します(商用カタログとe-Storeモジュールの両方で使用されます)";
+$MESS["SALE_UNINSTALL_SAVEDATA"] = "データベーステーブルに保存されたデータを保存するには、[テーブルを保存]チェックボックスをオンにします  チェックボックス";
+$MESS["SALE_UNINSTALL_SAVETABLE"] = "テーブルを保存する";
+$MESS["SALE_UNINSTALL_WARNING"] = "警告! モジュールがシステムから取り外されます";
+$MESS["SALE_UPDATER_16036_MIGRATE_NOTIFY"] = "商業カタログの割引は、<a href=\"#LINK#\">をeストアの割引に変換することができます。";
+$MESS["SALE_VARIANT1_DESCR"] = "推奨されます  ユニバーサルスクリプト";
+$MESS["SALE_VARIANT2_DESCR"] = "2ステップオーダー  このスクリプトを手動で調整する必要があります(詳細はorder.phpスクリプトを参照してください)";
+$MESS["SALE_VARIANT_NUM"] = "バージョン";
+$MESS["SIM_COPY_FOLDER"] = "コピー先フォルダ(サイトルートからの相対パス):";
+$MESS["SIM_COPY_PUBLIC_FILES"] = "パブリックファイルをコピーする";
+$MESS["SIM_REWRITE_ADD"] = "補助ファイルを上書きする";
+$MESS["SINS_PERM_D"] = "拒否されました";
+$MESS["SINS_PERM_R"] = "読み取り専用";
+$MESS["SINS_PERM_U"] = "注文を管理する";
+$MESS["SINS_PERM_W"] = "フルアクセス";
+?>

@@ -1,0 +1,35 @@
+<?
+$MESS["DELETE_ERROR"] = "Đã xảy ra lỗi khi xóa một đối tượng.";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Đã chọn:";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Đã chọn:";
+$MESS["SAVE_ERROR"] = "Đã xảy ra lỗi khi lưu một đối tượng.";
+$MESS["VOTE_DATE"] = "Ngày";
+$MESS["VOTE_DELETE"] = "xoá";
+$MESS["VOTE_DELETE_CONFIRMATION"] = "Bạn có chắc chắn muốn xóa lá phiếu chọn?";
+$MESS["VOTE_DELETE_U"] = "Xoá";
+$MESS["VOTE_DEVALIDATE"] = "làm cho không hợp lệ";
+$MESS["VOTE_EDIT_TITLE"] = "Sửa đổi các tham số cuộc bình chọn";
+$MESS["VOTE_EXACT_MATCH"] = "Sử dụng kết hợp chính xác";
+$MESS["VOTE_FL_DATE"] = "Ngày";
+$MESS["VOTE_FL_IP"] = "Địa chỉ IP";
+$MESS["VOTE_FL_SESS_ID"] = "ID Session";
+$MESS["VOTE_FL_USER_ID"] = "ID Khách truy cập";
+$MESS["VOTE_FL_VALID"] = "Hiệu lực";
+$MESS["VOTE_F_DATE"] = "Ngày:";
+$MESS["VOTE_F_SESSION"] = "ID session:";
+$MESS["VOTE_F_USER"] = "ID khách truy cập:";
+$MESS["VOTE_F_VALID"] = "hợp lệ";
+$MESS["VOTE_F_VALID_TITLE"] = "Hợp lệ:";
+$MESS["VOTE_PAGES"] = "Kết quả";
+$MESS["VOTE_PAGE_TITLE"] = "Cuộc bầu chọn cho khách truy cập";
+$MESS["VOTE_RESULT"] = "xem";
+$MESS["VOTE_SAVE_ERROR"] = "Lỗi lưu cơ sở dữ liệu";
+$MESS["VOTE_SESSION"] = "Session";
+$MESS["VOTE_SESSIONU_LIST_TITLE"] = "Hiển thị danh sách session";
+$MESS["VOTE_USER"] = "Khách truy cập";
+$MESS["VOTE_VALID"] = "Hợp lệ";
+$MESS["VOTE_VALIDATE"] = "làm cho hợp lệ";
+$MESS["VOTE_WRONG_DATE_FROM"] = "Vui lòng nhập chính xác \"từ\" ngày trong các bộ lọc cho các trường \"Ngày\"";
+$MESS["VOTE_WRONG_DATE_TILL"] = "Vui lòng nhập chính xác \"cho đến\" ngày trong các bộ lọc cho các trường \"Ngày\"";
+$MESS["VOTE_WRONG_FROM_TILL"] = "Các \"cho đến\" ngày phải lớn hơn \"từ\" ngày trong các bộ lọc";
+?>

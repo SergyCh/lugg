@@ -1,0 +1,3 @@
+<?
+$MESS["SUBSCRIBE_CONFIRM_NAME"] = "确认订阅";
+?>

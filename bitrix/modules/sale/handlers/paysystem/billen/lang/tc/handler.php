@@ -1,0 +1,3 @@
+<?php
+$MESS["SALE_HPS_BILL_EN_COMMENT"] = "發票備註";
+$MESS["SALE_HPS_BILL_EN_COMMENT_ADD"] = "附加備註";

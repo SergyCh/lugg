@@ -1,0 +1,3 @@
+<?
+$MESS["VOX_TRANSCRIPT_POPUP_TITLE"] = "通话转录文字";
+?>

@@ -1,0 +1,6 @@
+<?php
+$MESS["MAIN_OPTION_COMMENT"] = "ใช้บัญชี Office365 เพื่อเข้าสู่ระบบ";
+$MESS["socserv_office365_client_id"] = "ไอดีลูกค้า:";
+$MESS["socserv_office365_client_secret"] = "คีย์:";
+$MESS["socserv_office365_form_note"] = "คุณต้องลงทะเบียนแอปพลิเคชันใน Azure AD โดยใช้ <a href=\"https://msdn.microsoft.com/en-us/office/office365/howto/add-common-consent-manually\">คู่มือ</a> <br>ใส่ที่อยู่นี้ในฟิลด์ \"ตอบกลับ URL\" field: <a href=\"#URL#\">#URL#</a><br />ในการเปิดใช้งานการตรวจสอบสิทธิ์และบัญชีผู้ใช้งาน ให้เลือกสิทธิ์ <b>ลงชื่อเข้าใช้และอ่านโปรไฟล์ผู้ใช้งาน</b> สำหรับ <b>Microsoft Graph</b><br />ในการเปิดใช้งานการผสานรวม Bitrix24.Drive ให้เลือกสิทธิ์ <b>อ่านและเขียนไฟล์ผู้ใช้งาน</b> สำหรับ <b>Office365 SharePoint Online</b><br /><br />หากคุณเพิ่มชื่อโดเมนบริษัท (ผู้เช่า) จะมีเพียงบัญชี Office365 ของโดเมนนั้นเท่านั้น จึงจะได้รับอนุญาตให้ตรวจสอบสิทธิ์ได้<br /><br />ในการเปิดใช้งานการตรวจสอบสิทธิ์กับ <b>\"Office365\"</b> กล่องจดหมาย <b>\"Outlook\"</b> และ <b>\"Exchange Online\"</b>:<br /> ใส่ที่อยู่ดังต่อไปนี้ในฟิลด์ \"เปลี่ยนเส้นทาง URI\" ในหน้า \"การตรวจสอบสิทธิ์\": <a href=\"#MAIL_URL#\">#MAIL_URL#</a><br /><br />เพิ่มสิทธิ์เหล่านี้ลงในหน้า \"สิทธิ์ API\":<li>\"IMAP.AccessAsUser.All\"</li><li>\"offline_access\"</li>";
+$MESS["socserv_office365_tenant"] = "ผู้เช่า:";

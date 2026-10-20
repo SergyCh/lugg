@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_COMPANY_RULES_BY_PS"] = "支払いシステム";
+$MESS["SALE_COMPANY_RULES_BY_PS_DESC"] = "支払いシステムによる";
+$MESS["SALE_COMPANY_RULES_BY_PS_TITLE"] = "支払いシステム別";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["GROUP_FEATURE_SECTION_NAME_PREFIX"] = "Grup:";
+$MESS["GROUP_STEPPER_PROGRESS_TITLE"] = "Albümleri kopyala";
+?>

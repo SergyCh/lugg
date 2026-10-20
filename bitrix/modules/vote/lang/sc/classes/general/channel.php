@@ -1,0 +1,9 @@
+<?
+$MESS["VOTE_DIAGRAM_TYPE_CIRCLE"] = "饼图";
+$MESS["VOTE_DIAGRAM_TYPE_HISTOGRAM"] = "条形图";
+$MESS["VOTE_FORGOT_SITE"] = "网站为必填。";
+$MESS["VOTE_FORGOT_SYMBOLIC_NAME"] = "符号 ID 为必填。";
+$MESS["VOTE_FORGOT_TITLE"] = "调查标题为必填。";
+$MESS["VOTE_INCORRECT_SYMBOLIC_NAME"] = "无效的调查组符号 ID（只允许拉丁字母、数字和下划线）。";
+$MESS["VOTE_SYMBOLIC_NAME_ALREADY_IN_USE"] = "指定的符号 ID 已由调查组 ##ID# 使用。";
+?>

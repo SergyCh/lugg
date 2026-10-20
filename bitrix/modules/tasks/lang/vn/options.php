@@ -1,0 +1,30 @@
+<?
+$MESS["LEARNING_SITE_PATH_SITE"] = "Các mẫu Đường dẫn cho Trang Web &quot;#SITE#&quot;";
+$MESS["MAIN_OPT_APPLY"] = "Áp dụng";
+$MESS["MAIN_OPT_APPLY_TITLE"] = "Lưu thay đổi và ở lại đây";
+$MESS["MAIN_OPT_CANCEL"] = "Hủy bỏ";
+$MESS["MAIN_OPT_CANCEL_TITLE"] = "Không lưu thay đổi và trở lại";
+$MESS["MAIN_OPT_SAVE_TITLE"] = "Lưu Thay đổi Và Trở về";
+$MESS["TASKS_COMMENTS_ALLOW_EDIT_REMOVE"] = "Người dùng có thể chỉnh sửa và xóa các bình luận";
+$MESS["TASKS_COMMENTS_FORUM"] = "Diễn dàn nhận xét tác vụ";
+$MESS["TASKS_HTML_SANITIZE_LEVEL"] = "thanh lọc HTML trong mô tả tác vụ";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_HIGH"] = "Cao";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_LOW"] = "Thấp";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_MIDDLE"] = "Trung bình";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_NONE"] = "Không sử dụng thanh lọc";
+$MESS["TASKS_LIST_ALLOW_SORT_FILTER_UF"] = "Cho phép sắp xếp và lọc theo các trường tùy chỉnh trong danh sách tác vụ";
+$MESS["TASKS_OPTION_PATHS"] = "Liên kết";
+$MESS["TASKS_PATHS_TASK_GROUP"] = "Mẫu URL Trang Tác vụ Nhóm";
+$MESS["TASKS_PATHS_TASK_GROUP_ACTION"] = "Mẫu liên kết thao tác tác vụ nhóm làm việc";
+$MESS["TASKS_PATHS_TASK_GROUP_EDIT"] = "Mẫu Các thuộc tính Tác vụ Nhóm";
+$MESS["TASKS_PATHS_TASK_GROUP_ENTRY"] = "Mẫu liên kết trang xem tác vụ nhóm làm việc";
+$MESS["TASKS_PATHS_TASK_USER"] = "Mẫu URL Trang Tác vụ Người dùng";
+$MESS["TASKS_PATHS_TASK_USER_ACTION"] = "Mẫu liên kết trang tác vụ người dùng";
+$MESS["TASKS_PATHS_TASK_USER_EDIT"] = "Mẫu Các thuộc tính Tác vụ Người dùng";
+$MESS["TASKS_PATHS_TASK_USER_ENTRY"] = "Mẫu liên kết xem tác vụ";
+$MESS["TASKS_PATHS_USER"] = "Mẫu URL Trang Hồ sơ Người dùng";
+$MESS["TASKS_RESTORE_DEFAULTS"] = "Mặc định";
+$MESS["TASKS_SETTINGS"] = "Thiết đặt Tính năng Tác vụ";
+$MESS["TASKS_SETTINGS_TITLE"] = "Các thiết lập Toàn cầu Tính năng Tác vụ";
+$MESS["TASKS_SUBTAB_TITLE_SITE"] = "Thiết lập cho Trang Web";
+?>

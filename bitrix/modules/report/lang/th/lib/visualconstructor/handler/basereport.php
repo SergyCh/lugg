@@ -1,0 +1,7 @@
+<?
+$MESS["BASE_REPORT_HANDLER_GROUPING"] = "จัดกลุ่มตาม:";
+$MESS["BASE_REPORT_HANDLER_WHAT_WILL_CALCULATE"] = "คำนวณ:";
+$MESS["SELECT_DATA_PROVIDER"] = "แหล่งที่มา:";
+$MESS["SELECT_REPORT_HANDLER_CATEGORY"] = "หมวดหมู่:";
+$MESS["WITHOUT_DATA"] = "ไม่มีข้อมูล";
+?>

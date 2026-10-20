@@ -1,0 +1,3 @@
+<?php
+$MESS["SONET_C73_CREATED_BY_ANONYMOUS"] = "未经授权的访问";
+$MESS["SONET_LOG_COMMENT_DELETED"] = "评论已被删除";

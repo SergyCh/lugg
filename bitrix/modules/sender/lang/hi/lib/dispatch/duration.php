@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_DISPATCH_DURATION_LESS_HOUR"] = "एक घंटे से कम";
+$MESS["SENDER_DISPATCH_DURATION_MORE_3_DAYS"] = "3 दिन से ज्यादा";
+?>

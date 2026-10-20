@@ -1,0 +1,12 @@
+<?
+$MESS["SONET_LE_EMPTY_ENTITY_ID"] = "未指定實體 ID。";
+$MESS["SONET_LE_EMPTY_ENTITY_TYPE"] = "未指定實體類型。";
+$MESS["SONET_LE_EMPTY_EVENT_ID"] = "未指定事項。";
+$MESS["SONET_LE_EMPTY_SITE_ID"] = "未指定網站。";
+$MESS["SONET_LE_ERROR_CALC_ENTITY_TYPE"] = "定義實體類型時，發生錯誤。";
+$MESS["SONET_LE_ERROR_NO_ENTITY_ID"] = "實體 ID 不正確。";
+$MESS["SONET_LE_ERROR_NO_ENTITY_TYPE"] = "實體類型不正確。";
+$MESS["SONET_LE_ERROR_NO_FEATURE_ID"] = "指定的事項不正確。";
+$MESS["SONET_LE_ERROR_NO_SITE"] = "指定的網站不正確。";
+$MESS["SONET_LE_WRONG_PARAMETER_ID"] = "ID 不正確。";
+?>

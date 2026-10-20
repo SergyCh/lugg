@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_INTEGRATION_CALL_LIMITER_UNIT_NAME"] = "สายโทรพร้อมกัน";
+$MESS["SENDER_INTEGRATION_WEBHOOK_MESSAGE_CONFIG_URI"] = "ที่อยู่เซิร์ฟเวอร์";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["TELEPHONY_REPORT_MISSED_REACTION_CALLS"] = "Cevapsız aramalar";
+$MESS["TELEPHONY_REPORT_MISSED_REACTION_TIME"] = "Ortalama yanıt süresi";

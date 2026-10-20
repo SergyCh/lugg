@@ -1,0 +1,20 @@
+<?php
+$MESS["MAIN_RESTORE_DEFAULTS"] = "Varsayılan";
+$MESS["mail_max_consent_requests"] = "E-posta bülteni onayı için maksimum talep sayısı";
+$MESS["mail_need_consent"] = "E-posta bülteni onayı isteyin";
+$MESS["opt_address_from"] = "Addresses for use in From field:";
+$MESS["opt_address_send_to_me"] = "Addresses to send test messages to:";
+$MESS["opt_auto_agent_interval"] = "Delay between subsequent sending jobs (sec., 0 - don't wait):";
+$MESS["opt_def_from"] = "Default sender address:";
+$MESS["opt_interval"] = "Seconds to wait between sending attempts (0 - send all at once):";
+$MESS["opt_link_protocol"] = "Mesaj URL log:";
+$MESS["opt_max_per_cron"] = "Cron kullanılarak bir seferde gönderilecek e-posta sayısısı:";
+$MESS["opt_max_per_hit"] = "Max. e-mails to send during single run:";
+$MESS["opt_method"] = "Auto sending method:";
+$MESS["opt_method_agent"] = "Aracı";
+$MESS["opt_method_cron"] = "cron";
+$MESS["opt_reiterate_interval"] = "Check for recurring newsletters every (seconds):";
+$MESS["opt_reiterate_method"] = "Check for recurring newsletters using:";
+$MESS["opt_sender_cron_support"] = "Cron cannot be currently used. It is supported since Kernel version 15.0.9. Your Kernel version is";
+$MESS["opt_sub_link"] = "Custom subscription page:";
+$MESS["opt_unsub_link"] = "Custom unsubscription page:";

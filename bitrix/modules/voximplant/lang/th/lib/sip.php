@@ -1,0 +1,15 @@
+<?
+$MESS["SIP_CONFIG_ENTITY_APP_ID_FIELD"] = "ไอดีแอปพลิเคชัน";
+$MESS["SIP_CONFIG_ENTITY_AUTH_USER_FIELD"] = "เข้าสู่ระบบเป็นผู้ใช้งาน";
+$MESS["SIP_CONFIG_ENTITY_CONFIG_ID_FIELD"] = "ไอดีการกำหนดค่า";
+$MESS["SIP_CONFIG_ENTITY_ID_FIELD"] = "ไอดี";
+$MESS["SIP_CONFIG_ENTITY_INCOMING_LOGIN_FIELD"] = "เข้าสู่ระบบ (ขาเข้า)";
+$MESS["SIP_CONFIG_ENTITY_INCOMING_PASSWORD_FIELD"] = "รหัสผ่าน (ขาเข้า)";
+$MESS["SIP_CONFIG_ENTITY_INCOMING_SERVER_FIELD"] = "ที่อยู่เซิร์ฟเวอร์ (ขาเข้า)";
+$MESS["SIP_CONFIG_ENTITY_LOGIN_FIELD"] = "เข้าสู่ระบบ";
+$MESS["SIP_CONFIG_ENTITY_OUTBOUND_PROXY_FIELD"] = "พร็อกซีเซิร์ฟเวอร์";
+$MESS["SIP_CONFIG_ENTITY_PASSWORD_FIELD"] = "รหัสผ่าน";
+$MESS["SIP_CONFIG_ENTITY_REG_ID_FIELD"] = "ไอดีลงทะเบียน";
+$MESS["SIP_CONFIG_ENTITY_SERVER_FIELD"] = "ที่อยู่เซิร์ฟเวอร์";
+$MESS["SIP_CONFIG_ENTITY_TYPE_FIELD"] = "ประเภท";
+?>

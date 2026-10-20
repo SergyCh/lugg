@@ -1,0 +1,5 @@
+<?
+$MESS["TM_WORKSHIFT_FORM_WORKDAYS_OPTION_CUSTOM"] = "อื่น ๆ";
+$MESS["TM_WORKSHIFT_FORM_WORKDAYS_OPTION_MON_FRI"] = "วันจันทร์ถึงวันศุกร์";
+$MESS["TM_WORKSHIFT_FORM_WORKDAYS_OPTION_MON_SAT"] = "วันจันทร์ถึงวันเสาร์";
+?>

@@ -1,0 +1,27 @@
+<?php
+$MESS["BX_SALE_DCM_COUPONS_VERIFY_ERR"] = "เกิดข้อผิดพลาดในการตรวจสอบยืนยันคูปอง";
+$MESS["BX_SALE_DCM_COUPON_CHECK_ALREADY_MAX_USED"] = "ถึงการใช้งานสูงสุดแล้ว";
+$MESS["BX_SALE_DCM_COUPON_CHECK_BAD_USER_ID"] = "เจ้าของคูปองไม่ถูกต้อง";
+$MESS["BX_SALE_DCM_COUPON_CHECK_CORRUPT_DATA"] = "ข้อมูลคูปองไม่ถูกต้อง";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NOT_APPLIED"] = "ไม่ได้ใช้คูปอง";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NOT_FOUND"] = "ไม่พบ";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NO_ACTIVE"] = "ไม่ใช้งาน";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NO_ACTIVE_DISCOUNT"] = "กฎไม่ได้ใช้งาน";
+$MESS["BX_SALE_DCM_COUPON_CHECK_OK"] = "ใช้งานและถูกต้อง";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_FROM"] = "วันที่เริ่มเปิดใช้งานคูปอง เป็นวันที่หลังจากวันนี้";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_FROM_DISCOUNT"] = "วันที่เริ่มเปิดใช้งานกฎ เป็นวันที่หลังจากวันนี้";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_TO"] = "วันที่สิ้นสุดการเปิดใช้งานคูปอง เป็นวันที่ก่อนวันนี้";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_TO_DISCOUNT"] = "วันที่สิ้นสุดการเปิดใช้งานกฎ เป็นวันที่ก่อนวันนี้";
+$MESS["BX_SALE_DCM_COUPON_CHECK_UNKNOWN_TYPE"] = "ประเภทคูปองที่ไม่รู้จัก";
+$MESS["BX_SALE_DCM_ERR_BAD_FUSER_ID"] = "ไม่สามารถเริ่มต้นไอดีลูกค้าได้";
+$MESS["BX_SALE_DCM_ERR_BAD_MODE"] = "โหมดตัวจัดการไม่ดี";
+$MESS["BX_SALE_DCM_ERR_BAD_USER_ID"] = "ไอดีลูกค้าขาดหายไป";
+$MESS["BX_SALE_DCM_ERR_ORDER_ID_ABSENT"] = "ไม่ได้ระบุไอดีคำสั่งซื้อในโหมดแก้ไข";
+$MESS["BX_SALE_DCM_ERR_ORDER_ID_EXIST"] = "ระบุไอดีคำสั่งซื้อในโหมดสร้างคำสั่งซื้อใหม่";
+$MESS["BX_SALE_DCM_ERR_SAVE_APPLIED"] = "บันทึกคูปองที่ใช้แล้วไม่ได้";
+$MESS["BX_SALE_DCM_ERR_SESSION_NOT_ACCESSIBLE"] = "ไม่มีเซสชัน";
+$MESS["BX_SALE_DCM_STATUS_APPLYED"] = "ใช้แล้ว";
+$MESS["BX_SALE_DCM_STATUS_ENTERED"] = "เพิ่มแล้ว";
+$MESS["BX_SALE_DCM_STATUS_FREEZE"] = "ใช้ไม่ได้";
+$MESS["BX_SALE_DCM_STATUS_NOT_APPLYED"] = "ไม่เคยใช้";
+$MESS["BX_SALE_DCM_STATUS_NOT_FOUND"] = "ไม่พบ";

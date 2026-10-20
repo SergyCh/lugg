@@ -1,0 +1,14 @@
+<?
+$MESS["RPA_STAGES_COMMON_STAGES_LABEL"] = "अतिरिक्त स्टेज";
+$MESS["RPA_STAGES_FAIL_STAGE_LABEL"] = "असफल स्टेज";
+$MESS["RPA_STAGES_FAIL_STAGE_TITLE"] = "विफल";
+$MESS["RPA_STAGES_FINAL_STAGES_TITLE"] = "अंतिम स्टेज";
+$MESS["RPA_STAGES_FIRST_STAGE_LABEL"] = "आरंभिक स्टेज";
+$MESS["RPA_STAGES_NEW_STAGE_NAME"] = "नई स्टेज";
+$MESS["RPA_STAGES_STAGE_ADD"] = "स्टेज जोड़ें";
+$MESS["RPA_STAGES_STAGE_CHANGE_TITLE"] = "नाम संपादित करें";
+$MESS["RPA_STAGES_STAGE_PANEL_COLOR"] = "रंग बदलें";
+$MESS["RPA_STAGES_STAGE_PANEL_RELOAD"] = "व्यू रीसेट करें";
+$MESS["RPA_STAGES_SUCCESS_STAGE_LABEL"] = "सफल स्टेज";
+$MESS["RPA_STAGES_SUCCESS_STAGE_TITLE"] = "सफल";
+?>

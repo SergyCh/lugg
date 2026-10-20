@@ -1,0 +1,37 @@
+<?
+$MESS["SONET_EDIT_RECORD"] = "#ID# No.lu Gülenyüzü Düzenle";
+$MESS["SONET_TYPING_NOTE"] = "(çoklu yazıyı boşlukla ayır)";
+$MESS["SONET_IMAGE_NOTE"] = "(tavsiye edilen ifade ebadı: 16x16; ikonlar:15x15)";
+$MESS["SONET_DESCR"] = "Açıklama";
+$MESS["SONET_NAME"] = "Başlık";
+$MESS["ERROR_ADD_SMILE"] = "Bir surat oluşturulurken hata oluştu.";
+$MESS["FSN_DELETE_SMILE_CONFIRM"] = "Bu ifadeyi silmek istediğinden emin misin?";
+$MESS["ERROR_EXISTS_IMAGE"] = "Bu isme sahip bir görsel zaten var.";
+$MESS["ERROR_NO_MIN_NUM_POSTS"] = "Bu kademe için en az gönderi sayısı belirlenmedi.";
+$MESS["SONET_ADD"] = "Ekle";
+$MESS["FSE_ERROR_EXT"] = "Görsel dosyası uzantısı geçersiz.";
+$MESS["ERROR_COPY_IMAGE"] = "Görsel karşıya yükleme hatası (yetersiz yazma izni?)";
+$MESS["FSE_SMILE"] = "İfade";
+$MESS["ERROR_NO_NAME"] = "İfade başlığı belirlenmedi";
+$MESS["ERROR_EDIT_SMILE"] = "İfade değiştirme hatası.";
+$MESS["SONET_TYPING"] = "İfade Girişi";
+$MESS["SONET_IMAGE"] = "İfade Görseli";
+$MESS["ERROR_NO_IMAGE"] = "İfade görseli belirlenmedi.";
+$MESS["SONET_TYPE"] = "İfade Türü";
+$MESS["ERROR_NO_TYPE"] = "İfade türü belirlenmedi.";
+$MESS["SONET_RECORDS_LIST"] = "İfadeler";
+$MESS["FSN_2FLIST"] = "İfadeler";
+$MESS["FSN_DELETE_SMILE"] = "İfadeyi Sil";
+$MESS["SONET_RESET"] = "İptal et";
+$MESS["SONET_SAVE"] = "Kaydet";
+$MESS["SONET_CODE"] = "Kod";
+$MESS["SONET_CODE_LEN"] = "Harf";
+$MESS["SONET_PT_PROPS"] = "Parametreler";
+$MESS["SONET_SORT"] = "Sıralama";
+$MESS["FSE_ICON"] = "Simge";
+$MESS["FSN_TAB_SMILE"] = "Sosyal Ağ İfadesi";
+$MESS["FSN_TAB_SMILE_DESCR"] = "Sosyal Ağ İfadesi";
+$MESS["SONET_APPLY"] = "Uygula";
+$MESS["SONET_NEW_RECORD"] = "Yeni Surat";
+$MESS["FSN_NEW_SMILE"] = "Yeni Surat";
+?>

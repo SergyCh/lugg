@@ -1,0 +1,6 @@
+<?
+$MESS["SOCIALNETWORK_WORKGROUP_CHAT_TITLE"] = "वर्कग्रुप: \"#GROUP_NAME#\"";
+$MESS["SOCIALNETWORK_WORKGROUP_CHAT_TITLE_PROJECT"] = "प्रोजेक्ट: \"#GROUP_NAME#\"";
+$MESS["SOCIALNETWORK_WORKGROUP_CHAT_UNLINKED"] = "वर्कग्रुप \"#GROUP_NAME#\" अब इस चैट से जुड़ा नहीं है।";
+$MESS["SOCIALNETWORK_WORKGROUP_CHAT_UNLINKED_PROJECT"] = "प्रोजेक्ट \"#GROUP_NAME#\" अब इस चैट से जुड़ा नहीं है।";
+?>

@@ -1,0 +1,30 @@
+<?
+$MESS["SEARCH_SITEMAP_BLOG_NO_COMMENTS"] = "コメントではなく、Googleサイトマップにのみブログ投稿を含める";
+$MESS["SEARCH_SITEMAP_CONTINUE"] = "サイトマップの作成を続行する";
+$MESS["SEARCH_SITEMAP_CREATE"] = "サイトマップを作成する";
+$MESS["SEARCH_SITEMAP_CREATED"] = "Google Sitemapのインデックスファイルは、";
+$MESS["SEARCH_SITEMAP_DOC_COUNT"] = "処理された文書";
+$MESS["SEARCH_SITEMAP_ERR"] = "サイトマップの作成中にエラーが発生しました";
+$MESS["SEARCH_SITEMAP_ERR_COUNT"] = "エラーがある";
+$MESS["SEARCH_SITEMAP_FORUM_TOPICS_ONLY"] = "Googleのサイトマップにフォーラムのトピックのみを含める ブログの記事は含める";
+$MESS["SEARCH_SITEMAP_INSTR1"] = "ここでは、Googleサイトマップサービスにサイトマップを送信する方法について説明します";
+$MESS["SEARCH_SITEMAP_INSTR2"] = "サインイン";
+$MESS["SEARCH_SITEMAP_INSTR3"] = "あなたのを通して";
+$MESS["SEARCH_SITEMAP_INSTR4"] = "フォロー the link";
+$MESS["SEARCH_SITEMAP_INSTR5"] = "表示されたフィールドにサイトマップのURLを入力し、[URLを送信]ボタンをクリックします";
+$MESS["SEARCH_SITEMAP_INSTR6"] = "既にサイトマップインデックスファイルを提出している場合は、Googleサイトマップサービスを使用して再提出することができます";
+$MESS["SEARCH_SITEMAP_INSTR7"] = "Googleアカウント";
+$MESS["SEARCH_SITEMAP_INSTR8"] = "サイトマップを追加する";
+$MESS["SEARCH_SITEMAP_NOTE"] = "警告! Googleサイトマップを作成する過程で、選択したサイトのルートフォルダにある \"sitemap _ * xml\"に一致するすべてのファイルが上書きされます";
+$MESS["SEARCH_SITEMAP_RECORD_LIMIT"] = "1ステップで処理される文書の最大数:";
+$MESS["SEARCH_SITEMAP_SESSION_ERR"] = "サイトマップ作成中にセッション検証エラーが発生しました。セッションが終了した可能性があります。もう一度サイトマップを作成してください。";
+$MESS["SEARCH_SITEMAP_SITE"] = "サイトを選択:";
+$MESS["SEARCH_SITEMAP_STEP"] = "ステップの所要時間:";
+$MESS["SEARCH_SITEMAP_STEP_sec"] = "秒";
+$MESS["SEARCH_SITEMAP_STOP"] = "中止";
+$MESS["SEARCH_SITEMAP_TAB_TITLE"] = "設定";
+$MESS["SEARCH_SITEMAP_TITLE"] = "Googleサイトマップの作成";
+$MESS["SEARCH_SITEMAP_USE_HTTPS"] = "HTTPSを使用する";
+$MESS["SEARCH_SITEMAP_WARN"] = "注意! サイトマップの作成時に互換性のないURLが見つかりました  それらは別々のファイルに格納されています";
+$MESS["SEARCH_SITEMAP_WARN1"] = "互換性のないURLは、2048文字の長さを超えるか、拡張ASCII文字を含むことに注意してください";
+?>

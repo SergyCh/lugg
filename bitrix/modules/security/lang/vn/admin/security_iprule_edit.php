@@ -1,0 +1,31 @@
+<?
+$MESS["SEC_IP_EDIT_ACTIVE"] = "Lưu trữ";
+$MESS["SEC_IP_EDIT_ACTIVE_FROM"] = "Kích hoạt từ";
+$MESS["SEC_IP_EDIT_ACTIVE_TO"] = "Kích hoạt Cho đến";
+$MESS["SEC_IP_EDIT_ADD_TITLE"] = "Quy tắc mới";
+$MESS["SEC_IP_EDIT_ADMIN_SECTION"] = "Đối với Bảng Điều Khiển Trang";
+$MESS["SEC_IP_EDIT_EDIT_TITLE"] = "Chỉnh sửa Quy tắc";
+$MESS["SEC_IP_EDIT_EXCL_IPS"] = "Ngoại trừ IP của";
+$MESS["SEC_IP_EDIT_EXCL_MASKS"] = "Ngoại trừ Đường dẫn (mask)";
+$MESS["SEC_IP_EDIT_ID"] = "ID";
+$MESS["SEC_IP_EDIT_INCL_IPS"] = "Khối Địa chỉ IP Và Dãy";
+$MESS["SEC_IP_EDIT_INCL_IPS_SAMPLE"] = "Các ví dụ: 192.168.0.7; 192.168.0.1-192.168.0.100";
+$MESS["SEC_IP_EDIT_INCL_MASKS"] = "Chặn truy cập vào đường dẫn (mask)";
+$MESS["SEC_IP_EDIT_INCL_MASKS_SAMPLE"] = "Ví dụ: /* hoặc /bitrix/admin/*";
+$MESS["SEC_IP_EDIT_MENU_ADD"] = "Thêm";
+$MESS["SEC_IP_EDIT_MENU_ADD_TITLE"] = "Thêm một quy tắc mới";
+$MESS["SEC_IP_EDIT_MENU_DELETE"] = "Xoá";
+$MESS["SEC_IP_EDIT_MENU_DELETE_CONF"] = "Bạn có chắc chắn muốn xóa quy tắc?";
+$MESS["SEC_IP_EDIT_MENU_DELETE_TITLE"] = "Xóa quy tắc";
+$MESS["SEC_IP_EDIT_MENU_LIST"] = "Các quy tắc";
+$MESS["SEC_IP_EDIT_MENU_LIST_TITLE"] = "Chặn Các Quy Tắc";
+$MESS["SEC_IP_EDIT_NAME"] = "Tiêu đề";
+$MESS["SEC_IP_EDIT_ROW_ADD"] = "Thêm";
+$MESS["SEC_IP_EDIT_SAVE_ERROR"] = "Lỗi lưu quy tắc.";
+$MESS["SEC_IP_EDIT_SAVE_ERROR_EMPTY_INCL_IPS"] = "Địa chỉ IP để chặn được yêu cầu.";
+$MESS["SEC_IP_EDIT_SAVE_ERROR_EMPTY_INCL_MASKS"] = "Các ký tự đại diện địa chỉ bị chặn được yêu cầu.";
+$MESS["SEC_IP_EDIT_SITE_ID"] = "Đối với Mục Trang Công Khai";
+$MESS["SEC_IP_EDIT_SORT"] = "Sắp xếp";
+$MESS["SEC_IP_EDIT_TAB"] = "Quy tắc";
+$MESS["SEC_IP_EDIT_TAB_TITLE"] = "Chỉnh sửa quy tắc khối IP";
+?>

@@ -1,0 +1,10 @@
+<?php
+$MESS["CHECKOUT_VIEW_SUCCESSFUL_CALL_MANAGER"] = "Yöneticimiz sizi arayacak";
+$MESS["CHECKOUT_VIEW_SUCCESSFUL_ELEMENT_BUTTON_SHIPPING_BUY"] = "Bizimle alışveriş yaptığınız için teşekkür ederiz!";
+$MESS["CHECKOUT_VIEW_SUCCESSFUL_ELEMENT_BUTTON_SHIPPING_TO_ORDER"] = "Siparişe dönün";
+$MESS["CHECKOUT_VIEW_SUCCESSFUL_ELEMENT_BUTTON_SHIPPING_TO_SHOP"] = "Alışverişe devam edin";
+$MESS["CHECKOUT_VIEW_SUCCESSFUL_STATUS_ORDER_CREATED"] = "Siparişiniz alındı! Daha fazla bilgi gerekirse sizinle iletişime geçeceğiz";
+$MESS["CHECKOUT_VIEW_SUCCESSFUL_STATUS_ORDER_PAYED"] = "Sipariş oluşturuldu ve ödendi";
+$MESS["CHECKOUT_VIEW_SUCCESSFUL_STATUS_ORDER_PAYED_1"] = "#AMOUNT# ödendi";
+$MESS["CHECKOUT_VIEW_SUCCESSFUL_STATUS_ORDER_SUCCESSFUL_CREATED"] = "Sipariş oluşturuldu ve ödendi";
+$MESS["CHECKOUT_VIEW_SUCCESSFUL_STATUS_ORDER_TITLE"] = "##ORDER_NUMBER# sayılı sipariş";

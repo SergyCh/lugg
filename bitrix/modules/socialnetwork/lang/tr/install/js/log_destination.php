@@ -1,0 +1,35 @@
+<?
+$MESS["LM_INVITE_EMAIL_CRM_CREATE_CONTACT"] = "CRM kişisi oluştur";
+$MESS["LM_POPUP_SEARCH_NETWORK"] = "Search Bitrix24.Network";
+$MESS["LM_POPUP_TAB_SG_PROJECT"] = "Projelerim";
+$MESS["LM_POPUP_TAB_LAST_SG_PROJECT"] = "Projeler";
+$MESS["LM_POPUP_TAB_LAST_NETWORK"] = "Bitrix24.Network";
+$MESS["LM_POPUP_TITLE"] = "Başlık";
+$MESS["LM_POPUP_TAB_LAST"] = "Son";
+$MESS["LM_POPUP_TAB_SG"] = "Gruplarım";
+$MESS["LM_POPUP_TAB_STRUCTURE"] = "Çalışanlar ve Departmanlar";
+$MESS["LM_POPUP_TAB_STRUCTURE_EXTRANET"] = "Harici kullanıcılar";
+$MESS["LM_POPUP_TAB_LAST_USERS"] = "Kişiler";
+$MESS["LM_POPUP_TAB_LAST_CONTACTS"] = "Kişiler";
+$MESS["LM_POPUP_TAB_LAST_COMPANIES"] = "Şirketler";
+$MESS["LM_POPUP_TAB_LAST_LEADS"] = "Müşteri Adayları";
+$MESS["LM_POPUP_TAB_LAST_DEALS"] = "Anlaşmalar";
+$MESS["LM_POPUP_TAB_LAST_SG"] = "Grup";
+$MESS["LM_POPUP_TAB_LAST_STRUCTURE"] = "Departmanlar";
+$MESS["LM_POPUP_CHECK_STRUCTURE"] = "Tüm departman ve alt departman çalışanları";
+$MESS["LM_SEARCH_PLEASE_WAIT"] = "Arıyor... Lütfen bekle";
+$MESS["LM_EMPTY_LIST"] = "Öge yok";
+$MESS["LM_PLEASE_WAIT"] = "Yüklüyor... Lütfen bekle";
+$MESS["LM_CREATE_SONETGROUP_TITLE"] = "Bu isimde bir grup yok. \"#TITLE#\" başlıklı bir grup oluşturmak ister misin?";
+$MESS["LM_CREATE_SONETGROUP_BUTTON_CREATE"] = "Oluştur";
+$MESS["LM_CREATE_SONETGROUP_BUTTON_CANCEL"] = "İptal";
+$MESS["LM_INVITE_EMAIL_USER_BUTTON_OK"] = "TAMAM";
+$MESS["LM_INVITE_EMAIL_USER_TITLE"] = "Bu mesaj e-posta ile paylaşılacak";
+$MESS["LM_INVITE_EMAIL_USER_PLACEHOLDER_NAME"] = "Ad";
+$MESS["LM_INVITE_EMAIL_USER_PLACEHOLDER_LAST_NAME"] = "Soyadı";
+$MESS["LM_POPUP_WAITER_TEXT"] = "Searching for additional results...";
+$MESS["LM_POPUP_TAB_SEARCH"] = "Ara";
+$MESS["LM_POPUP_TAB_EMAIL"] = "Eposta kullanıcıları";
+$MESS["LM_POPUP_TAB_CRMEMAIL"] = "CRM eposta kullanıcıları";
+$MESS["LM_POPUP_TAB_LAST_CRMEMAILS"] = "CRM eposta kullanıcıları";
+?>

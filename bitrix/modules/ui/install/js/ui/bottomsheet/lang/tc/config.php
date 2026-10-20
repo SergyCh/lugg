@@ -1,0 +1,3 @@
+<?php
+$MESS["UI_BOTTOMSHEET_CLOSE"] = "關閉";
+$MESS["UI_BOTTOMSHEET_HELP"] = "說明";

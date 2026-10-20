@@ -1,0 +1,7 @@
+<?
+$MESS["VI_TTS_VOLUME_LOUD"] = "大声";
+$MESS["VI_TTS_VOLUME_MEDIUM"] = "正常";
+$MESS["VI_TTS_VOLUME_SOFT"] = "安静";
+$MESS["VI_TTS_VOLUME_X_LOUD"] = "非常大声";
+$MESS["VI_TTS_VOLUME_X_SOFT"] = "非常安静";
+?>

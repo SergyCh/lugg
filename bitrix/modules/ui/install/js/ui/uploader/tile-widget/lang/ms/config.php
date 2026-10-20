@@ -1,0 +1,6 @@
+<?php
+$MESS["TILE_UPLOADER_DROP_FILES_HERE"] = "Letakkan fail anda di sini";
+$MESS["TILE_UPLOADER_ERROR_STATUS"] = "Ralat";
+$MESS["TILE_UPLOADER_MENU_DOWNLOAD"] = "Muat turun";
+$MESS["TILE_UPLOADER_MENU_REMOVE"] = "Hapus";
+$MESS["TILE_UPLOADER_WAITING_STATUS"] = "Menunggu";

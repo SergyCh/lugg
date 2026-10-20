@@ -1,0 +1,37 @@
+<?
+$MESS["ERROR_ADD_SMILE"] = "絵文字の追加中にエラーが発生しました";
+$MESS["ERROR_COPY_IMAGE"] = "画像の読み込み中にエラーが発生しました  おそらく、書き込み権限では不十分です";
+$MESS["ERROR_EDIT_SMILE"] = "絵文字の編集中にエラーが発生しました";
+$MESS["ERROR_EXISTS_IMAGE"] = "この名前の画像は既に存在します";
+$MESS["ERROR_NO_IMAGE"] = "スマイリーイメージを指定してください";
+$MESS["ERROR_NO_MIN_NUM_POSTS"] = "このランクの最小投稿数は指定されていません。";
+$MESS["ERROR_NO_NAME"] = "スマイリーの名前はで指定されていません";
+$MESS["ERROR_NO_TYPE"] = "スマイリータイプを指定してください";
+$MESS["FSE_ERROR_EXT"] = "画像ファイルの拡張子が無効です";
+$MESS["FSE_ICON"] = "アイコン";
+$MESS["FSE_SMILE"] = "絵文字";
+$MESS["FSN_2FLIST"] = "絵文字";
+$MESS["FSN_DELETE_SMILE"] = "絵文字を削除";
+$MESS["FSN_DELETE_SMILE_CONFIRM"] = "絵文字を削除してもよろしいですか?";
+$MESS["FSN_NEW_SMILE"] = "新しい絵文字";
+$MESS["FSN_TAB_SMILE"] = "SNSの絵文字";
+$MESS["FSN_TAB_SMILE_DESCR"] = "SNSの絵文字";
+$MESS["SONET_ADD"] = "追加";
+$MESS["SONET_APPLY"] = "適用";
+$MESS["SONET_CODE"] = "コード";
+$MESS["SONET_CODE_LEN"] = "文字";
+$MESS["SONET_DESCR"] = "説明";
+$MESS["SONET_EDIT_RECORD"] = "N#ID#の絵文字の編集";
+$MESS["SONET_IMAGE"] = "絵文字の画像";
+$MESS["SONET_IMAGE_NOTE"] = "(推奨スマイリーサイズ:16x16、アイコン:15x15)";
+$MESS["SONET_NAME"] = "名前";
+$MESS["SONET_NEW_RECORD"] = "新しい絵文字";
+$MESS["SONET_PT_PROPS"] = "パラメータ";
+$MESS["SONET_RECORDS_LIST"] = "絵文字";
+$MESS["SONET_RESET"] = "キャンセル";
+$MESS["SONET_SAVE"] = "保存";
+$MESS["SONET_SORT"] = "並べ替え";
+$MESS["SONET_TYPE"] = "絵文字タイプ";
+$MESS["SONET_TYPING"] = "絵文字の書き方";
+$MESS["SONET_TYPING_NOTE"] = "(スペースで複数のタイピングを区切ります)";
+?>

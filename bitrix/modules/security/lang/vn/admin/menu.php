@@ -1,0 +1,32 @@
+<?
+$MESS["SEC_MENU_ACTIVITY_ITEM"] = "Kiểm soát Hoạt động";
+$MESS["SEC_MENU_ACTIVITY_TITLE"] = "Cấu hình giới hạn hoạt động bằng cách sử dụng mô-đun Phân tích Web";
+$MESS["SEC_MENU_ADMINIP_ITEM"] = "Bảng Điều Khiển Bảo Vệ";
+$MESS["SEC_MENU_ADMINIP_TITLE"] = "Bộ lọc truy cập vào Bảng Điều Khiển bằng địa chỉ IP";
+$MESS["SEC_MENU_ANTIVIRUS_ITEM"] = "Chống virus web";
+$MESS["SEC_MENU_ANTIVIRUS_TITLE"] = "Quản lý và cấu hình chống virus";
+$MESS["SEC_MENU_FILE_ITEM"] = "Kiểm soát Tính toàn vẹn";
+$MESS["SEC_MENU_FILE_TITLE"] = "Xác minh tính toàn vẹn tập tin";
+$MESS["SEC_MENU_FILTER_ITEM"] = "Bộ lọc chủ động";
+$MESS["SEC_MENU_FILTER_LOG_ITEM"] = "Nhật ký xâm nhập";
+$MESS["SEC_MENU_FILTER_LOG_TITLE"] = "Xem nhật ký xâm nhập";
+$MESS["SEC_MENU_FILTER_TITLE"] = "Quản lý bộ lọc chủ động";
+$MESS["SEC_MENU_FRAME_ITEM"] = "Bảo vệ Anti-frame";
+$MESS["SEC_MENU_FRAME_TITLE"] = "Kích hoạt bảo vệ anti-frame";
+$MESS["SEC_MENU_HOSTS_ITEM"] = "Máy chủ/tên miền";
+$MESS["SEC_MENU_HOSTS_TITLE"] = "Máy chủ giới hạn ưu tiên";
+$MESS["SEC_MENU_IP_ITEM"] = "Dừng danh sách";
+$MESS["SEC_MENU_IP_TITLE"] = "Quy tắc chặn IP";
+$MESS["SEC_MENU_ITEM"] = "Bảo vệ Chủ động";
+$MESS["SEC_MENU_PANEL_ITEM"] = "Bảng điều chỉnh Bảo mật";
+$MESS["SEC_MENU_PANEL_TITLE"] = "Tóm tắt các thiết lập Bảng điều khiển Bảo mật";
+$MESS["SEC_MENU_PHP_ITEM"] = "Khuyến nghị về cấu hình PHP";
+$MESS["SEC_MENU_PHP_TITLE"] = "Khuyến nghị về cấu hình PHP";
+$MESS["SEC_MENU_REDIRECT_ITEM"] = "Chuyển hướng bảo vệ";
+$MESS["SEC_MENU_REDIRECT_TITLE"] = "Kích hoạt chuyển hướng bảo vệ chống lại các cuộc tấn công giả mạo.";
+$MESS["SEC_MENU_SCANNER_ITEM"] = "Bảo mật máy quét";
+$MESS["SEC_MENU_SCANNER_TITLE"] = "Chạy bảo mật máy quét";
+$MESS["SEC_MENU_SESSION_ITEM"] = "Bảo vệ Phiên làm việc";
+$MESS["SEC_MENU_SESSION_TITLE"] = "Các thông số bảo vệ Phiên làm việc";
+$MESS["SEC_MENU_TITLE"] = "Cấu hình bảo vệ chủ động";
+?>

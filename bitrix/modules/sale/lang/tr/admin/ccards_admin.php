@@ -1,0 +1,35 @@
+<?
+$MESS["SCAN_ADD_NEW"] = "Yeni bir kredi kartı ekle";
+$MESS["SCAN_ADD_NEW_ALT"] = "Yeni bir kredi kartı eklemek için tıkla";
+$MESS["SCA_ACT"] = "Aktif";
+$MESS["SCA_ACTIONS"] = "Eylemler";
+$MESS["SCA_ACTIVE"] = "Aktif";
+$MESS["SCA_ADD_NEW"] = "Ekle &gt;&gt;";
+$MESS["SCA_ALL"] = "Tüm";
+$MESS["SCA_ATTENTION"] = "Dikkat!";
+$MESS["SCA_AVTIVE_ALL_ALT"] = "Kartları aktifleştirme/pasifleştirme için işaretle";
+$MESS["SCA_CURRENCY"] = "Para birimi";
+$MESS["SCA_DELETE"] = "Sil";
+$MESS["SCA_DELETE_ALL_ALT"] = "Kartı silme işlemi için işaretle";
+$MESS["SCA_DELETE_ALL_ALT1"] = "Tüm kartları silme işlemi için işaretle";
+$MESS["SCA_DELETE_ALT"] = "Hesabı sil";
+$MESS["SCA_DELETE_ALT1"] = "Ödeme kartını sil";
+$MESS["SCA_DELETE_CONF"] = "Bu kartı silmek istediğinden emin misin?";
+$MESS["SCA_ERROR_DELETE"] = "##ID# kartı silme hatası";
+$MESS["SCA_ERROR_UPDATE"] = "#ID# kimlikli sepetin parametreleri güncellenirken hata oluştu";
+$MESS["SCA_NAV"] = "Kartlar";
+$MESS["SCA_NO"] = "Hayır";
+$MESS["SCA_NO_VALID_PASSWORD"] = "Lütfen global ayarlar sayfasında kredi kartı numaralarını şifrelemede kullanmak için bir şifre belirt.";
+$MESS["SCA_SAVE"] = "Kaydet";
+$MESS["SCA_SET"] = "Ayarla";
+$MESS["SCA_SORT"] = "Sıralama";
+$MESS["SCA_TITLE"] = "Ödeme kartları";
+$MESS["SCA_TYPE"] = "Tür";
+$MESS["SCA_UNSET"] = "Sıfırla";
+$MESS["SCA_UPDATE"] = "Düzenle";
+$MESS["SCA_UPDATE_ALT"] = "Ödeme kartı parametrelerini düzenle";
+$MESS["SCA_USER"] = "Kullanıcı";
+$MESS["SCA_USER_ID"] = "Kullanıcı kimliği";
+$MESS["SCA_USER_LOGIN"] = "Kullanıcı Girişi";
+$MESS["SCA_YES"] = "Evet";
+?>

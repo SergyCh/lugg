@@ -1,0 +1,24 @@
+<?php
+$MESS["F_ACTIVE"] = "ใช้งานอยู่";
+$MESS["SPTEN_2FLIST"] = "ประเภทผู้ชำระเงิน";
+$MESS["SPTEN_ACTIVE"] = "ใช้งานอยู่";
+$MESS["SPTEN_ADDING"] = "เพิ่มประเภทผู้ชำระเงินใหม่";
+$MESS["SPTEN_CODE"] = "รหัส";
+$MESS["SPTEN_DELETE_PERSON_TYPE_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบประเภทผู้ชำระเงินนี้?";
+$MESS["SPTEN_DOMAIN_P_TYPE"] = "ประเภทหน่วยงานธุรกิจ";
+$MESS["SPTEN_DOMAIN_P_TYPE_E"] = "บริษัท";
+$MESS["SPTEN_DOMAIN_P_TYPE_I"] = "รายบุคคล";
+$MESS["SPTEN_DOMAIN_P_TYPE_NONE"] = "ไม่ระบุ";
+$MESS["SPTEN_ERROR_PERSON_TYPE_EXISTS"] = "มีประเภทผู้ชำระเงินที่มีรหัสนี้อยู่แล้ว";
+$MESS["SPTEN_ERROR_SAVING_PERSON_TYPE"] = "เกิดข้อผิดพลาดในการบันทึกประเภทผู้ชำระเงิน";
+$MESS["SPTEN_NAME"] = "ชื่อ";
+$MESS["SPTEN_NEW_PERSON_TYPE"] = "สร้างประเภทผู้ชำระเงินใหม่";
+$MESS["SPTEN_NO_PERMS2ADD"] = "คุณไม่มีสิทธิ์เพียงพอในการเพิ่มประเภทผู้ชำระเงินใหม่";
+$MESS["SPTEN_NO_PERSON_TYPE"] = "ไม่พบประเภทผู้ชำระเงิน ##ID#";
+$MESS["SPTEN_SITE"] = "เว็บไซต์";
+$MESS["SPTEN_SORT"] = "เรียงลำดับดัชนี";
+$MESS["SPTEN_TAB_PERSON_TYPE"] = "ประเภทผู้ชำระเงิน";
+$MESS["SPTEN_TAB_PERSON_TYPE_DESCR"] = "พารามิเตอร์ประเภทผู้ชำระเงิน";
+$MESS["SPTEN_TO_LIST"] = "ประเภทผู้ชำระเงิน";
+$MESS["SPTEN_UPDATING"] = "แก้ไขพารามิเตอร์ประเภทผู้ชำระเงิน";
+$MESS["SPTEN_XML_ID"] = "ไอดีภายนอก";

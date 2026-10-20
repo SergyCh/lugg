@@ -1,0 +1,35 @@
+<?
+$MESS["Address"] = "住所";
+$MESS["Amount"] = "数量";
+$MESS["Article"] = "記事";
+$MESS["Catalog"] = "カタログ";
+$MESS["Comment"] = "コメント";
+$MESS["CommerceInfo"] = "CommerceInfo";
+$MESS["Company"] = "従業員";
+$MESS["CompanyInDocument"] = "CompanyInDocument";
+$MESS["Contact"] = "連絡先";
+$MESS["ContactMan"] = "コンタクトマン";
+$MESS["Currency"] = "通貨";
+$MESS["DateDoc"] = "日付";
+$MESS["Description"] = "説明";
+$MESS["DisplayName"] = "表示名";
+$MESS["Document"] = "資料";
+$MESS["E-mail"] = "メールアドレス";
+$MESS["ID"] = "ID";
+$MESS["IncludedInSum"] = "IncludedInSum";
+$MESS["JuridicAddress"] = "法的所在地";
+$MESS["Name"] = "名前:";
+$MESS["NumberDoc"] = "NumberDoc";
+$MESS["Operation"] = "操作";
+$MESS["PaymentDate"] = "支払期日";
+$MESS["Price"] = "価格";
+$MESS["Product"] = "製品";
+$MESS["Role"] = "ロール";
+$MESS["Sum"] = "金額";
+$MESS["Tax"] = "税金";
+$MESS["TaxRate"] = "税率";
+$MESS["TaxSum"] = "税額";
+$MESS["TimeDoc"] = "時刻";
+$MESS["Unit"] = "単位";
+$MESS["WWW"] = "WWW";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["TASKS_ITEM_SUBITEM_SAVE_ERROR"] = "エンティティ \"#ENTITY_NAME#\"を保存";
+$MESS["TASKS_ITEM_UNKNOWN_FIELD"] = "不明なフィールド\"FIELD_NAME\"";
+?>

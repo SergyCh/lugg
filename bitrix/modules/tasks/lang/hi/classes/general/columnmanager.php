@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_COLUMN_MANAGER_DEFAULT_PRESET_NAME"] = "डिफ़ॉल्ट व्यू";
+?>

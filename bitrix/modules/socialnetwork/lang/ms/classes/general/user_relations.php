@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_UR_AGREE_FRIEND_MESSAGE"] = "Pengguna telah mengesahkan permintaan kawan anda.";
+$MESS["SONET_UR_ALREADY_BAN"] = "Pengguna ini sudah berada dalam senarai hitam.";
+$MESS["SONET_UR_BANUSER_MESSAGE"] = "Anda telah disenaraihitamkan.";
+$MESS["SONET_UR_EMPTY_DATE_CREATE"] = "Tarikh penciptaan adalah salah.";
+$MESS["SONET_UR_EMPTY_DATE_UPDATE"] = "Tarikh kemas kini adalah salah.";
+$MESS["SONET_UR_EMPTY_FIRST_USER_ID"] = "Pengguna pertama tidak dinyatakan.";
+$MESS["SONET_UR_EMPTY_RELATION"] = "Hubungan tidak dinyatakan.";
+$MESS["SONET_UR_EMPTY_RELATION_ID"] = "ID hubungan tidak dinyatakan.";
+$MESS["SONET_UR_EMPTY_SECOND_USER_ID"] = "Pengguna kedua tidak dinyatakan.";
+$MESS["SONET_UR_EMPTY_SENDER_USER_ID"] = "Pengirim permintaan tidak ditentukan.";
+$MESS["SONET_UR_EMPTY_TARGET_USER_ID"] = "Penerima permintaan tidak ditentukan.";
+$MESS["SONET_UR_ERROR_CREATE_RELATION"] = "Ralat mencipta hubungan pengguna.";
+$MESS["SONET_UR_ERROR_NO_FIRST_USER_ID"] = "Pengguna pertama adalah salah.";
+$MESS["SONET_UR_ERROR_NO_RELATION"] = "Hubungan yang dinyatakan adalah tidak betul.";
+$MESS["SONET_UR_ERROR_NO_SECOND_USER_ID"] = "Pengguna kedua adalah salah.";
+$MESS["SONET_UR_ERROR_RELATION_FRIENDS2"] = "Hubungan persahabatan tidak lagi disokong";
+$MESS["SONET_UR_ERROR_UPDATE_RELATION"] = "Ralat mengemas kini hubungan pengguna.";
+$MESS["SONET_UR_IM_UNFRIEND"] = "bukan lagi kawan anda";
+$MESS["SONET_UR_IM_UNFRIEND_F"] = "bukan lagi kawan anda";
+$MESS["SONET_UR_IM_UNFRIEND_M"] = "bukan lagi kawan anda";
+$MESS["SONET_UR_INVALID_TARGET_USER_ID"] = "Tiada pengguna dengan ID pengirim tersebut ditemui.";
+$MESS["SONET_UR_NO_FRIEND_REQUEST"] = "Permintaan kawan tidak ditemui.";
+$MESS["SONET_UR_REJECT_FRIEND_MESSAGE"] = "Pengguna telah menolak permintaan kawan anda.";
+$MESS["SONET_UR_RELATION_DELETE_ERROR"] = "Tidak dapat memadam hubungan pengguna.";
+$MESS["SONET_UR_RELATION_NOT_FOUND"] = "Hubungan pengguna tidak ditemui.";
+$MESS["SONET_UR_UNBANUSER_MESSAGE"] = "Anda telah dikeluarkan dari senarai hitam.";
+$MESS["SONET_UR_UNBAN_ERROR"] = "Anda tidak mempunyai kebenaran untuk mengeluarkan pengguna ini dari senarai hitam itu.";
+$MESS["SONET_U_INVITE_CONFIRM"] = "Terima";
+$MESS["SONET_U_INVITE_CONFIRM_TEXT"] = "Permintaan persahabatan: \"#TEXT#\"";
+$MESS["SONET_U_INVITE_CONFIRM_TITLE"] = "Permintaan persahabatan dari #USER#";
+$MESS["SONET_U_INVITE_REJECT"] = "Batal";
+?>

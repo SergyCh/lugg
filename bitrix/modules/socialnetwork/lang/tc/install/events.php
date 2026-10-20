@@ -1,0 +1,5 @@
+<?
+$MESS["SONET_LOG_NEW_COMMENT_NAME"] = "已加入新的意見";
+$MESS["SONET_LOG_NEW_ENTRY_NAME"] = "已加入新的訊息";
+$MESS["SONET_NEW_EVENT_NAME"] = "新活動";
+?>

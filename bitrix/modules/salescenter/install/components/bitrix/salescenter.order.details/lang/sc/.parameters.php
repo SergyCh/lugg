@@ -1,0 +1,7 @@
+<?
+$MESS["SOD_HEADER_TITLE"] = "显示订单标题";
+$MESS["SOD_SHOW_HEADER"] = "显示标题";
+$MESS["SOD_TEMPLATE_MODE"] = "显示模式";
+$MESS["SOD_TEMPLATE_MODE_DARK_VALUE"] = "深色";
+$MESS["SOD_TEMPLATE_MODE_LIGHT_VALUE"] = "淡色";
+?>

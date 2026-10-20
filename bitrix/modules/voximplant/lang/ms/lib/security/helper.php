@@ -1,0 +1,6 @@
+<?
+$MESS["VOXIMPLANT_ROLE_ADMIN"] = "Pentadbir";
+$MESS["VOXIMPLANT_ROLE_CHIEF"] = "Ketua eksekutif";
+$MESS["VOXIMPLANT_ROLE_DEPARTMENT_HEAD"] = "Ketua jabatan";
+$MESS["VOXIMPLANT_ROLE_MANAGER"] = "Pengurus";
+?>

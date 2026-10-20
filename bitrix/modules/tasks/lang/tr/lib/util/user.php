@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_WARNING_RESPONSIBLE_IS_ABSENCE"] = "#FORMATTED_USER_NAME# #DATE_FROM# tarihinden #DATE_TO# tarihine kadar olmayacak (#ABSCENCE_REASON#)";
+?>

@@ -1,0 +1,30 @@
+<?
+$MESS["LEARNING_SITE_PATH_SITE"] = "Template Jalur untuk Situs Web &quot;#SITE#&quot;";
+$MESS["MAIN_OPT_APPLY"] = "Terapkan";
+$MESS["MAIN_OPT_APPLY_TITLE"] = "Simpan perubahan dan tetap di sini";
+$MESS["MAIN_OPT_CANCEL"] = "Batal";
+$MESS["MAIN_OPT_CANCEL_TITLE"] = "Jangan simpan perubahan dan kembali";
+$MESS["MAIN_OPT_SAVE_TITLE"] = "Simpan Perubahan dan Kembali";
+$MESS["TASKS_COMMENTS_ALLOW_EDIT_REMOVE"] = "Pengguna dapat mengedit dan menghapus komentar";
+$MESS["TASKS_COMMENTS_FORUM"] = "Forum komentar tugas";
+$MESS["TASKS_HTML_SANITIZE_LEVEL"] = "Sanitisasi HTML dalam deskripsi tugas";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_HIGH"] = "Tinggi";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_LOW"] = "Rendah";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_MIDDLE"] = "Rata-rata";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_NONE"] = "Jangan gunakan sanitisasi";
+$MESS["TASKS_LIST_ALLOW_SORT_FILTER_UF"] = "Aktifkan penyortiran dan pemfilteran menurut bidang khusus dalam daftar tugas";
+$MESS["TASKS_OPTION_PATHS"] = "Tautan";
+$MESS["TASKS_PATHS_TASK_GROUP"] = "Template URL Halaman Tugas Grup";
+$MESS["TASKS_PATHS_TASK_GROUP_ACTION"] = "Template tautan tindakan tugas grup kerja";
+$MESS["TASKS_PATHS_TASK_GROUP_EDIT"] = "Template Karakteristik Tugas Grup";
+$MESS["TASKS_PATHS_TASK_GROUP_ENTRY"] = "Template tautan tampilan tugas grup kerja";
+$MESS["TASKS_PATHS_TASK_USER"] = "Template URL Halaman Tugas Pengguna";
+$MESS["TASKS_PATHS_TASK_USER_ACTION"] = "Template tautan halaman tugas pengguna";
+$MESS["TASKS_PATHS_TASK_USER_EDIT"] = "Template Karakteristik Tugas Pengguna";
+$MESS["TASKS_PATHS_TASK_USER_ENTRY"] = "Template tautan tampilan tugas";
+$MESS["TASKS_PATHS_USER"] = "Template URL Halaman Profil Pengguna";
+$MESS["TASKS_RESTORE_DEFAULTS"] = "Default";
+$MESS["TASKS_SETTINGS"] = "Pengaturan Modul Tugas";
+$MESS["TASKS_SETTINGS_TITLE"] = "Pengaturan Global Modul Tugas";
+$MESS["TASKS_SUBTAB_TITLE_SITE"] = "Pengaturan untuk Situs Web";
+?>

@@ -1,0 +1,7 @@
+<?php
+$MESS["VOX_JS_COMMON_AGREE"] = "同意する";
+$MESS["VOX_JS_COMMON_CANCEL"] = "キャンセル";
+$MESS["VOX_JS_COMMON_CLOSE"] = "閉じる";
+$MESS["VOX_JS_COMMON_ERROR"] = "エラー";
+$MESS["VOX_JS_COMMON_OK"] = "[OK]";
+$MESS["VOX_JS_COMMON_TERMS_OF_SERVICE"] = "利用規約";

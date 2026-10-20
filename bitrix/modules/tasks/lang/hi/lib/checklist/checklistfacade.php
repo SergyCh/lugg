@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_ADD"] = "आइटम जोड़ें";
+?>

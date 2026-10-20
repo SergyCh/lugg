@@ -1,0 +1,18 @@
+<?
+$MESS["SEARCH_CP_ALL"] = "（全部）";
+$MESS["SEARCH_CP_BLOG"] = "博客";
+$MESS["SEARCH_CP_CRM"] = "CRM";
+$MESS["SEARCH_CP_DISK"] = "云盘文件";
+$MESS["SEARCH_CP_FORUM"] = "论坛";
+$MESS["SEARCH_CP_IBLOCK_TYPE"] = "搜索信息块类型 \"#TYPE_ID#\"";
+$MESS["SEARCH_CP_INTRANET_USERS"] = "用户";
+$MESS["SEARCH_CP_MICROBLOG"] = "微博";
+$MESS["SEARCH_CP_NO_LIMIT"] = "搜索全部区域";
+$MESS["SEARCH_CP_SOCIALNETWORK_GROUPS"] = "社交网络组";
+$MESS["SEARCH_CP_SOCIALNETWORK_USER"] = "社交网络用户";
+$MESS["SEARCH_CP_SOCNET"] = "社交网络（组）";
+$MESS["SEARCH_CP_SOCNET_USER"] = "社交网络（用户）";
+$MESS["SEARCH_CP_STATIC"] = "静态文件";
+$MESS["SEARCH_CP_URL"] = "URL 开头为以下任一路径";
+$MESS["SEARCH_CP_WHERE_FILTER"] = "限制搜索区域为";
+?>

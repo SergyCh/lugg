@@ -1,0 +1,25 @@
+<?php
+$MESS["SONETP_COPY_FOLDER"] = "宛先フォルダ(サイトルートに相対)";
+$MESS["SONETP_COPY_PUBLIC_FILES"] = "パブリックセクションとデモデータをインストールする";
+$MESS["SONETP_DELETE_EMAIL"] = "電子メールテンプレートの削除";
+$MESS["SONETP_EDIT_FORM_LABEL"] = "重要";
+$MESS["SONETP_INSTALL_404"] = "SEFモードで公開セクションをインストールする";
+$MESS["SONETP_INSTALL_EMAIL"] = "電子メールテンプレートの作成";
+$MESS["SONETP_INSTALL_SMILES"] = "絵文字をインストールする";
+$MESS["SONETP_LIST_COLUMN_LABEL"] = "重要";
+$MESS["SONETP_LIST_FILTER_LABEL"] = "重要";
+$MESS["SONETP_NOT_INSTALL_P"] = "インストールしない";
+$MESS["SONETP_PERM_D"] = "パブリックセクションを表示できます グループを作成できません";
+$MESS["SONETP_PERM_K"] = "公開セクションを表示することができます、グループを作成することができます";
+$MESS["SONETP_PERM_R"] = "コントロールパネルへの読み取りアクセス";
+$MESS["SONETP_PERM_W"] = "フルアクセス";
+$MESS["SONETP_REWRITE_ADD"] = "システムファイルを上書きする";
+$MESS["SONETP_RW_DEF_IMAGES"] = "テンプレート内の画像を置き換える&quot;デフォルト&quot;";
+$MESS["SONET_INSTALL_DESCRIPTION"] = "サイトにソーシャルネットワーク機能を追加します";
+$MESS["SONET_INSTALL_NAME"] = "ソーシャルネットワーク";
+$MESS["SONET_INSTALL_PUBLIC_REW"] = "既存のファイルを上書きする";
+$MESS["SONET_INSTALL_TITLE"] = "ソーシャルネットワークをインストールする";
+$MESS["SONET_INSTALL_UF_BLOG_POST_VOTE"] = "ソーシャルネットワークの投票";
+$MESS["SONET_UF_SG_DEPT_EDIT_FORM_LABEL"] = "部署";
+$MESS["SONET_UF_SG_DEPT_LIST_COLUMN_LABEL"] = "部署";
+$MESS["SONET_UF_SG_DEPT_LIST_FILTER_LABEL"] = "部署";

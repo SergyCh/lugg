@@ -1,0 +1,10 @@
+<?
+$MESS["FRIDAY"] = "T6";
+$MESS["MONDAY"] = "T2";
+$MESS["REPORT_ACTIVITY_VIEW_LABEL"] = "Hoạt động";
+$MESS["SATURDAY"] = "T7";
+$MESS["SUNDAY"] = "CN";
+$MESS["THURSDAY"] = "T5";
+$MESS["TUESDAY"] = "T3";
+$MESS["WEDNESDAY"] = "T4";
+?>

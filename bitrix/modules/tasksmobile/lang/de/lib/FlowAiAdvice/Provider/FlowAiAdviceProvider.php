@@ -1,0 +1,6 @@
+<?php
+$MESS["TASKSMOBILE_FLOW_AI_ADVICE_1_ADVICE"] = "Optimieren Sie den Prozess der manuellen Aufgabengenehmigung, weisen Sie eine andere verantwortliche Person zu oder verwenden Sie die automatische Warteschlange. Wenn Aufgaben schneller zugewiesen werden, verkürzen sich die Zykluszeiten für Aufgaben im Ablauf.";
+$MESS["TASKSMOBILE_FLOW_AI_ADVICE_1_FACTOR"] = "In 68 % aller Fälle war die Ursache für die Verlängerung der Aufgabenerledigungszeit eine verspätete Genehmigung durch den Flow-Besitzer. In 30% aller Fälle dauerte die manuelle Aufgabenfreigabe 5 Tage oder sogar länger.";
+$MESS["TASKSMOBILE_FLOW_AI_ADVICE_2_ADVICE"] = "Identifizieren Sie Informationen, die erforderlich sind, um Aufgaben schneller zu erledigen; verbessern Sie die Aufgabenvorlage(n). Die aktuelle Aufgabenvorlage enthält wahrscheinlich nicht alle Informationen, die verantwortliche Person möglicherweise benötigt.";
+$MESS["TASKSMOBILE_FLOW_AI_ADVICE_2_FACTOR"] = "In 78% aller Fälle wurden Aufgaben mit abgelaufener Frist mit 4 oder mehr Kommentaren versehen. Aufgaben, die pünktlich erledigt wurden, wurden nur in 13 % aller Fälle kommentiert.";
+$MESS["TASKSMOBILE_FLOW_AI_ADVICE_USER_NAME_UNKNOWN"] = "Unbekannter Nutzer";

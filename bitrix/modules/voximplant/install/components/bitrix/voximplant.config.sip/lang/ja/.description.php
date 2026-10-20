@@ -1,0 +1,4 @@
+<?
+$MESS["COMP_VI_CONFIG_SIP_DESCR"] = "SIP PBXの接続設定コンポーネント";
+$MESS["COMP_VI_CONFIG_SIP_TITLE"] = "SIP PBX接続の設定";
+?>

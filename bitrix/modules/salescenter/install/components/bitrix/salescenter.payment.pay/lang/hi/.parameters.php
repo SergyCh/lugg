@@ -1,0 +1,5 @@
+<?
+$MESS["SPP_TEMPLATE_MODE"] = "डिस्प्ले मोड";
+$MESS["SPP_TEMPLATE_MODE_DARK_VALUE"] = "डार्क";
+$MESS["SPP_TEMPLATE_MODE_LIGHT_VALUE"] = "लाइट";
+?>

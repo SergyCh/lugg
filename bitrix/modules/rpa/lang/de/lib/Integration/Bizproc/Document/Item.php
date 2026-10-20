@@ -1,0 +1,14 @@
+<?
+$MESS["RPA_BP_DOCUMENT_ITEM_CREATED_BY"] = "Erstellt von";
+$MESS["RPA_BP_DOCUMENT_ITEM_CREATED_TIME"] = "Erstellt am";
+$MESS["RPA_BP_DOCUMENT_ITEM_MOVED_BY"] = "Verschoben von";
+$MESS["RPA_BP_DOCUMENT_ITEM_MOVED_TIME"] = "Verschoben am";
+$MESS["RPA_BP_DOCUMENT_ITEM_NAME"] = "Name";
+$MESS["RPA_BP_DOCUMENT_ITEM_PREVIOUS_STAGE_ID"] = "Vorherige Phase";
+$MESS["RPA_BP_DOCUMENT_ITEM_STAGE_ID"] = "Phase";
+$MESS["RPA_BP_DOCUMENT_ITEM_UPDATED_BY"] = "Geändert von";
+$MESS["RPA_BP_DOCUMENT_ITEM_UPDATED_TIME"] = "Zuletzt aktualisiert am";
+$MESS["RPA_BP_DOCUMENT_ITEM_USER_GROUP_HEAD"] = "Vorgesetzte(r) des Workflow-Erstellers";
+$MESS["RPA_BP_DOCUMENT_ITEM_XML_ID"] = "Externe ID";
+$MESS["RPA_BP_ITEM_ENTITY_NAME"] = "Workflows";
+?>

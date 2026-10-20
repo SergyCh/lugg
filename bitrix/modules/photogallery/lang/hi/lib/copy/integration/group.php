@@ -1,0 +1,4 @@
+<?
+$MESS["GROUP_FEATURE_SECTION_NAME_PREFIX"] = "ग्रुप:";
+$MESS["GROUP_STEPPER_PROGRESS_TITLE"] = "एल्बम कॉपी करें";
+?>

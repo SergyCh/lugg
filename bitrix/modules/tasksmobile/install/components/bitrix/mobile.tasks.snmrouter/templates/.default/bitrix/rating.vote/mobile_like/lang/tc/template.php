@@ -1,0 +1,3 @@
+<?php
+$MESS["RATING_COMMENT_LIKE"] = "說讚";
+$MESS["RATING_COMMENT_LIST_BACK"] = "上一步";

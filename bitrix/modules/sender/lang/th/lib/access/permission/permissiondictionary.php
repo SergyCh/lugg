@@ -1,0 +1,34 @@
+<?
+$MESS["ADS_CLIENT_VIEW"] = "ดูผู้รับโฆษณา";
+$MESS["ADS_CONNECT_CABINET"] = "เชื่อมต่อบัญชีโฆษณา";
+$MESS["ADS_FB_INSTAGRAM_EDIT"] = "จัดการโฆษณาเฟซบุ๊ก+อินสตาแกรม";
+$MESS["ADS_GOOGLE_EDIT"] = "จัดการ Google AdWords";
+$MESS["ADS_LOOK_ALIKE_FB_EDIT"] = "จัดการโฆษณาที่คล้ายคลึงกับเฟซบุ๊ก+อินสตาแกรม";
+$MESS["ADS_PAUSE_START_STOP"] = "เรียกใช้ หยุด และหยุดชั่วคราวกับโฆษณา";
+$MESS["ADS_VIEW"] = "ดูแคมเปญโฆษณา";
+$MESS["BLACKLIST_EDIT"] = "แก้ไขบัญชีดำ";
+$MESS["BLACKLIST_VIEW"] = "ดูบัญชีดำ";
+$MESS["MAILING_AUDIO_CALL_EDIT"] = "สร้างการโทรด้วยเสียง";
+$MESS["MAILING_CLIENT_VIEW"] = "ดูผู้รับแคมเปญ";
+$MESS["MAILING_EMAIL_EDIT"] = "สร้างแคมเปญอีเมล";
+$MESS["MAILING_INFO_CALL_EDIT"] = "สร้างการออกอากาศด้วยเสียง";
+$MESS["MAILING_MESSENGER_EDIT"] = "สร้างแคมเปญระบบส่งข้อความ";
+$MESS["MAILING_PAUSE_START_STOP"] = "เรียกใช้ หยุด และหยุดชั่วคราวกับแคมเปญ";
+$MESS["MAILING_SMS_EDIT"] = "สร้างแคมเปญ SMS";
+$MESS["MAILING_VIEW"] = "ดูแคมเปญ";
+$MESS["RC_EDIT"] = "สร้างกฎการกระตุ้นการขาย";
+$MESS["RC_PAUSE_START_STOP"] = "เรียกใช้ หยุด และหยุดชั่วคราวกับการกระตุ้นการขาย";
+$MESS["RC_VIEW"] = "ดูกฎการกระตุ้นการขาย";
+$MESS["SEGMENT_CLIENT_EDIT"] = "แก้ไขลูกค้า";
+$MESS["SEGMENT_CLIENT_OWN_CATEGORY"] = "ดูลูกค้าไปป์ไลน์ปัจจุบัน";
+$MESS["SEGMENT_CLIENT_PERSONAL_EDIT"] = "อัปโหลดที่อยู่ที่กำหนดเอง";
+$MESS["SEGMENT_CLIENT_VIEW"] = "ดูลูกค้ากลุ่ม";
+$MESS["SEGMENT_EDIT"] = "สร้างและแก้ไขกลุ่ม";
+$MESS["SEGMENT_LEAD_EDIT"] = "แก้ไขลีด";
+$MESS["SEGMENT_VIEW"] = "ดูกลุ่มที่มีอยู่";
+$MESS["SETTINGS_EDIT"] = "แก้ไขการตั้งค่า";
+$MESS["SETTINGS_VIEW"] = "ดูการตั้งค่า";
+$MESS["START_VIEW"] = "ดูหน้าเริ่มต้น";
+$MESS["TEMPLATE_EDIT"] = "แก้ไขเทมเพลต";
+$MESS["TEMPLATE_VIEW"] = "ดูเทมเพลต";
+?>

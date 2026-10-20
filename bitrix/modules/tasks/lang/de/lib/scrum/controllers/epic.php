@@ -1,0 +1,19 @@
+<?php
+$MESS["TASKS_EC_ERROR_ACCESS_DENIED"] = "Zugriff verweigert.";
+$MESS["TASKS_EC_ERROR_COULD_NOT_DELETE_EPIC"] = "Epic kann nicht gelöscht werden.";
+$MESS["TASKS_EC_ERROR_COULD_NOT_READ_EPIC"] = "Epic kann nicht gefunden werden.";
+$MESS["TASKS_EC_ERROR_INCLUDE_MODULE_ERROR"] = "Erforderliche Module können nicht verbunden werden.";
+$MESS["TASKS_SCRUM_EPIC_GRID_ACTION_EDIT"] = "Bearbeiten";
+$MESS["TASKS_SCRUM_EPIC_GRID_ACTION_REMOVE"] = "Löschen";
+$MESS["TASKS_SCRUM_EPIC_GRID_ACTION_VIEW"] = "Anzeigen";
+$MESS["TASKS_SCRUM_EPIC_GRID_NAME"] = "Epicname";
+$MESS["TASKS_SCRUM_EPIC_GRID_NAME_ERROR"] = "Epicname ist nicht angegeben";
+$MESS["TASKS_SCRUM_EPIC_GRID_NAME_SHORT"] = "Name";
+$MESS["TASKS_SCRUM_EPIC_GRID_TAGS"] = "Tags";
+$MESS["TASKS_SCRUM_EPIC_GRID_TASKS_COMPLETED"] = "Aufgaben erledigt";
+$MESS["TASKS_SCRUM_EPIC_GRID_TASKS_TOTAL"] = "Aufgaben gesamt";
+$MESS["TASKS_SCRUM_EPIC_GRID_USER"] = "Erstellt von";
+$MESS["TASKS_SCRUM_EPIC_GRID_USER_SHORT"] = "Erstellt";
+$MESS["TASKS_SCRUM_TASKS_GRID_ASSIGNEE"] = "Verantwortliche Person";
+$MESS["TASKS_SCRUM_TASKS_GRID_NAME"] = "Name";
+$MESS["TASKS_SCRUM_TASKS_GRID_STORY_POINTS"] = "Story points";

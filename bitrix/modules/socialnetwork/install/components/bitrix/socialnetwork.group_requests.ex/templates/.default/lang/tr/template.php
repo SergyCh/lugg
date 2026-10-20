@@ -1,0 +1,34 @@
+<?
+$MESS["SONET_GRE_T_BUTTON_ACCEPT"] = "Kabul et";
+$MESS["SONET_GRE_T_BUTTON_DECLINE"] = "Reddet";
+$MESS["SONET_GRE_T_CHECK_ALL"] = "Tümünü İşaretle / Tümünden Kaldır";
+$MESS["SONET_GRE_T_DATE_REQUEST_IN"] = "İstek tarihi";
+$MESS["SONET_GRE_T_DATE_REQUEST_OUT"] = "Davet tarihi";
+$MESS["SONET_GRE_T_DO_SAVE"] = "Üyeliği Onayla";
+$MESS["SONET_GRE_T_ERROR"] = "İstek yerine getirilirken bir hata oluştu.";
+$MESS["SONET_GRE_T_INVITE"] = "Gruba Davet Et";
+$MESS["SONET_GRE_T_INVITE_PROJECT"] = "Projeye davet et";
+$MESS["SONET_GRE_T_MESSAGE2_IN"] = "İstek metni";
+$MESS["SONET_GRE_T_MESSAGE2_OUT"] = "Davet metni";
+$MESS["SONET_GRE_T_MESSAGE_IN"] = "Kullanıcılardan mesajlar";
+$MESS["SONET_GRE_T_MESSAGE_OUT"] = "Kullanıcılara mesajlar";
+$MESS["SONET_GRE_T_NO_REQUESTS"] = "İstek yok.";
+$MESS["SONET_GRE_T_NO_REQUESTS2"] = "Şu anda çalışma grubu üyeliği için istek yok.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT"] = "Şu anda çalışma grubu için hiç davet yok.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT_PROJECT"] = "Şu anda proje davetiyesi yok.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_PROJECT"] = "Şu anda proje üyelik talebi yok.";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR"] = "Kullanıcı talepleri için grup üyeliğini gösterir.";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR_PROJECT"] = "Proje üyeliği için kullanıcı taleplerini gösterir.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT"] = "Hiç davet yok.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR"] = "Çalışma grubu üyelik davetiyelerini gösterir.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR_PROJECT"] = "Proje üyelik davetlerini gösterir.";
+$MESS["SONET_GRE_T_RECIPIENT"] = "Alıcı";
+$MESS["SONET_GRE_T_REJECT"] = "Reddet";
+$MESS["SONET_GRE_T_REJECT_OUT"] = "Davetleri iptal et";
+$MESS["SONET_GRE_T_SENDER"] = "Gönderici";
+$MESS["SONET_GRE_T_SUBTITLE_IN"] = "Çalışma grubu üyelik istekleri";
+$MESS["SONET_GRE_T_SUBTITLE_IN_PROJECT"] = "Proje üyelik talepleri";
+$MESS["SONET_GRE_T_SUBTITLE_OUT"] = "Çalışma grubu üyelik davetleri";
+$MESS["SONET_GRE_T_SUBTITLE_OUT_PROJECT"] = "Proje üyelik davetiyeleri";
+$MESS["SONET_GRE_T_USER"] = "Kullanıcı";
+?>

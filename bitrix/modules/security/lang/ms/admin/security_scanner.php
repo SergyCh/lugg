@@ -1,0 +1,3 @@
+<?php
+$MESS["SEC_SCANNER_ADDITIONAL_INFO_BUTTON_ON"] = "Sembunyikan";
+$MESS["SEC_SCANNER_TIP_BUTTON_ON"] = "Sembunyikan";

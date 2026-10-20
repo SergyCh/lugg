@@ -1,0 +1,6 @@
+<?
+$MESS["SALE_LOCATION_AJAX_FAIL"] = "AJAXエラーが発生しました";
+$MESS["SALE_LOCATION_BROWSE_FAIL"] = "それは誤りです";
+$MESS["SALE_LOCATION_BROWSE_TAB"] = "ロケーションツリー";
+$MESS["SALE_LOCATION_BROWSE_TITLE"] = "ロケーションツリー2.0";
+?>

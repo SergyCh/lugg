@@ -1,0 +1,6 @@
+<?
+$MESS["SECURITY_SITE_CHECKER_CLOUD_JSON_UNAVAILABLE"] = "外部監視にはJSONサポートが必要です";
+$MESS["SECURITY_SITE_CHECKER_CLOUD_UNAVAILABLE"] = "申し訳ありませんが、サービスは一時的に利用できません";
+$MESS["SECURITY_SITE_CHECKER_CONNECTION_ERROR"] = "サービスに接続中にエラーが発生しました";
+$MESS["SECURITY_SITE_CHECKER_CloudMonitor_NAME"] = "外部チェック";
+?>

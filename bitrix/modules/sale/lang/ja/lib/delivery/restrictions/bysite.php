@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_DLVR_RSTR_BY_SITE_DESCRIPT"] = "特定のサイトに配送サービスを制限する";
+$MESS["SALE_DLVR_RSTR_BY_SITE_NAME"] = "サイト別";
+$MESS["SALE_DLVR_RSTR_BY_SITE_SITE_ID"] = "サイト";
+?>

@@ -1,0 +1,6 @@
+<?php
+$MESS["MAIN_OPTION_COMMENT"] = "Sử dụng tài khoản Office365 để đăng nhập.";
+$MESS["socserv_office365_client_id"] = "ID khách hàng:";
+$MESS["socserv_office365_client_secret"] = "Chìa khóa:";
+$MESS["socserv_office365_form_note"] = "Bạn phải đăng ký ứng dụng trong Azure AD bằng <a href=\"https://msdn.microsoft.com/en-us/office/office365/howto/add-common-consent-manually\">hướng dẫn</a>. <br>Cung cấp địa chỉ này trong trường \"URL trả lời\": <a href=\"#URL#\">#URL#</a><br />Để cho phép tính năng xác thực và tài khoản người dùng, chọn quyền <b>Đăng nhập và đọc hồ sơ người dùng</b> cho <b>Microsoft Graph</b>.<br />Để cho phép tích hợp Bitrix24.Drive, chọn quyền <b>Đọc và ghi tập tin người dùng</b> cho <b>Office365 SharePoint Online</b>.<br /><br />Nếu bạn đã thêm một tên miền công ty (thuê), chỉ có các tài khoản Office365 của tên miền đó mới được phép xác thực.<br /><br />Để cho phép xác thực với các hộp thư <b>\"Office365\"</b>, <b>\"Outlook\"</b> và <b>\"Exchange Online\"</b>:<br /> nhập địa chỉ sau vào trường \"URL đổi hướng\" trên trang \"Xác thực\": <a href=\"#MAIL_URL#\">#MAIL_URL#</a><br /><br />Thêm các quyền này trên trang \"Quyền API\":<li>\"IMAP.AccessAsUser.All\"</li><li>\"offline_access\"</li>";
+$MESS["socserv_office365_tenant"] = "thuê:";

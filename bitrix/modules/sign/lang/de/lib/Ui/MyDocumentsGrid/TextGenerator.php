@@ -1,0 +1,22 @@
+<?php
+$MESS["SIGN_MEMBER_ACTION_APPROVE"] = "Genehmigen";
+$MESS["SIGN_MEMBER_ACTION_DOWNLOAD"] = "Herunterladen";
+$MESS["SIGN_MEMBER_ACTION_EDIT"] = "Felder ausfüllen";
+$MESS["SIGN_MEMBER_ACTION_SIGN"] = "Unterschreiben";
+$MESS["SIGN_MEMBER_ACTION_VIEW"] = "Anzeigen";
+$MESS["SIGN_MEMBER_APPROVED"] = "Genehmigt";
+$MESS["SIGN_MEMBER_APPROVED_WITH_YOU_MSGVER_1"] = "Von mir genehmigt";
+$MESS["SIGN_MEMBER_APPROVES"] = "Genehmigender";
+$MESS["SIGN_MEMBER_EDIT"] = "Feld-Editor";
+$MESS["SIGN_MEMBER_EDITED"] = "Ausgefüllt";
+$MESS["SIGN_MEMBER_EDITED_WITH_YOU_MSGVER_1"] = "Von mir ausgefüllt";
+$MESS["SIGN_MEMBER_ROLE_IN_PROCESS_ASSIGNEE"] = "Als Unternehmensvertreter unterschreiben";
+$MESS["SIGN_MEMBER_ROLE_IN_PROCESS_EDITOR"] = "Feld-Editor";
+$MESS["SIGN_MEMBER_ROLE_IN_PROCESS_REVIEWER"] = "Genehmigender";
+$MESS["SIGN_MEMBER_ROLE_IN_PROCESS_SIGNER_B2E"] = "Als Mitarbeiter unterschreiben";
+$MESS["SIGN_MEMBER_ROLE_IN_PROCESS_SIGNER_E2B"] = "Absender";
+$MESS["SIGN_MEMBER_SIGNED"] = "Unterschrieben";
+$MESS["SIGN_MEMBER_SIGNED_WITH_YOU_MSGVER_1"] = "Von mir unterschrieben";
+$MESS["SIGN_MEMBER_SIGNS"] = "Unterzeichner";
+$MESS["SIGN_MEMBER_STOPPED"] = "Abgelehnt";
+$MESS["SIGN_MEMBER_STOPPED_WITH_YOU_MSGVER_1"] = "Von mir abgelehnt";

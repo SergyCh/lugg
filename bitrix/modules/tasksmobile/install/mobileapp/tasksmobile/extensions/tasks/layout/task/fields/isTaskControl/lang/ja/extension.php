@@ -1,0 +1,2 @@
+<?php
+$MESS["TASKSMOBILE_LAYOUT_TASK_FIELDS_IS_TASK_CONTROL"] = "完了時にタスクを確認する";

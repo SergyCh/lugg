@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_GROUP_DESCRIPTION_0"] = "Xe bị lỗi, ";
+$MESS["SONET_GROUP_DESCRIPTION_1"] = "VOLKSWAGEN những người yêu xe, đoàn kết lại! ";
+$MESS["SONET_GROUP_DESCRIPTION_2"] = "Xe hơi và thể thao.";
+$MESS["SONET_GROUP_DESCRIPTION_3"] = "Tất cả về điều chỉnh xe.";
+$MESS["SONET_GROUP_DESCRIPTION_4"] = "Tất cả về off-road xe.";
+$MESS["SONET_GROUP_KEYWORDS_0"] = "Sửa chữa, dịch vụ, xe hơi, tự động ";
+$MESS["SONET_GROUP_KEYWORDS_1"] = "volkswagen, golf ";
+$MESS["SONET_GROUP_KEYWORDS_2"] = "thể dục thể thao, lái xe, chủng tộc, tự động ";
+$MESS["SONET_GROUP_KEYWORDS_3"] = "dịch vụ, tự động, điều chỉnh ";
+$MESS["SONET_GROUP_KEYWORDS_4"] = "off-roadster, xe jeep, xe ";
+$MESS["SONET_GROUP_NAME_0"] = "Dịch vụ tự động ";
+$MESS["SONET_GROUP_NAME_1"] = "Câu lạc bộ VOLKSWAGEN";
+$MESS["SONET_GROUP_NAME_2"] = "Auto Sport";
+$MESS["SONET_GROUP_NAME_3"] = "Car Tuning";
+$MESS["SONET_GROUP_NAME_4"] = "4x4";
+$MESS["SONET_GROUP_SUBJECT_0"] = "Người mẫu";
+$MESS["SONET_GROUP_SUBJECT_1"] = "Sở thích";
+$MESS["SONET_GROUP_SUBJECT_2"] = "Dịch vụ";
+$MESS["SONET_I_BLOG_NAME"] = "Blog mạng xã hội ";
+$MESS["SONET_I_FEATURE_BLOG"] = "Blog";
+$MESS["SONET_I_FEATURE_FORUM"] = "Diễn đàn ";
+$MESS["SONET_I_FORUM_NAME"] = "Diễn đàn mạng xã hội ";
+$MESS["SONET_I_IBLOCK_NAME"] = "Bản liệt mục lục tự động";
+$MESS["SONET_I_IBLOCK_PHOTO_GROUP_NAME"] = "Mạng xa hội bộ sưu tập nhóm ";
+$MESS["SONET_I_IBLOCK_PHOTO_USER_NAME"] = "Mạng xã hội bộ sưu tập của người dùng ";
+$MESS["SONET_I_IBLOCK_TYPE_NAME"] = "Bản liệt kê mục lục tự động";
+$MESS["SONET_I_PHOTO_IBLOCK_TYPE_NAME"] = "Bộ sưu tập ";
+$MESS["SONET_I_USER_PROP_EFL"] = "Mẫu xe hơi ";
+$MESS["SONET_I_USER_PROP_LCL"] = "Xe mẫu";
+$MESS["SONET_I_USER_PROP_LFL"] = "Xe mẫu";
+$MESS["SONET_I_VOTE_NAME"] = "Diễn đàn thăm dò ý kiến mạng xã hội ";
+?>

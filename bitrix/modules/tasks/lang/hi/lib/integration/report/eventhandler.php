@@ -1,0 +1,3 @@
+<?
+$MESS["REPORT_TASK_CATEGORY_LABEL"] = "टास्क";
+?>

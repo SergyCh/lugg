@@ -1,0 +1,24 @@
+<?php
+$MESS["MP_ERROR_INCORRECT_URL_INSTALL"] = "URL cài đặt không chính xác.";
+$MESS["PAYMENT_MESSAGE_D_N_Y"] = "Một số tính năng của ứng dụng hiện không khả dụng. Vui lòng liên hệ với quản trị viên của bạn để cài đặt phiên bản đầy đủ.";
+$MESS["PAYMENT_MESSAGE_D_N_Y_A"] = "Một số tính năng của ứng dụng hiện không khả dụng. Vui lòng mua phiên bản đầy đủ.";
+$MESS["PAYMENT_MESSAGE_D_Y_Y"] = "Gói đăng ký ứng dụng của bạn đã hết hạn. Một số tính năng của ứng dụng hiện không khả dụng. Vui lòng liên hệ với quản trị viên của bạn để cài đặt phiên bản đầy đủ.";
+$MESS["PAYMENT_MESSAGE_D_Y_Y_A"] = "Gói đăng ký ứng dụng của bạn đã hết hạn. Một số tính năng của ứng dụng hiện không khả dụng.";
+$MESS["PAYMENT_MESSAGE_HOLD_OVERLOAD"] = "Ứng dụng này đã bị chặn do tải quá lớn. Vui lòng liên hệ với quản trị viên Bitrix24.";
+$MESS["PAYMENT_MESSAGE_HOLD_OVERLOAD_A"] = "Ứng dụng này đã bị chặn do tải quá lớn. Vui lòng liên hệ với Bộ phận Hỗ trợ để khắc phục sự cố.";
+$MESS["PAYMENT_MESSAGE_P_N_Y"] = "Gói đăng ký ứng dụng của bạn sẽ hết hạn trong <b>#DAYS#</b> ngày. Vui lòng liên hệ quản trị viên của bạn để gia hạn gói đăng ký.";
+$MESS["PAYMENT_MESSAGE_P_N_Y_A"] = "Gói đăng ký ứng dụng của bạn sẽ hết hạn trong <b>#DAYS#</b> ngày.";
+$MESS["PAYMENT_MESSAGE_P_Y_N"] = "Ứng dụng không còn khả dụng bởi gói đăng ký của bạn đã hết hạn. Vui lòng liên hệ quản trị viên của bạn để gia hạn gói đăng ký.";
+$MESS["PAYMENT_MESSAGE_P_Y_N_A"] = "Ứng dụng không còn khả dụng bởi gói đăng ký của bạn đã hết hạn.";
+$MESS["PAYMENT_MESSAGE_P_Y_Y"] = "Gói đăng ký ứng dụng của bạn đã hết hạn. Vui lòng liên hệ với quản trị viên của bạn để cài đặt phiên bản đầy đủ.";
+$MESS["PAYMENT_MESSAGE_P_Y_Y_A"] = "Gói đăng ký ứng dụng của bạn đã hết hạn.";
+$MESS["PAYMENT_MESSAGE_S_N_Y"] = "Bạn còn <b>#DAYS#</b> ngày đến khi gói đăng ký ứng dụng của bạn hết hạn. Vui lòng liên hệ quản trị viên để gia hạn gói đăng ký.";
+$MESS["PAYMENT_MESSAGE_S_N_Y_A"] = "Bạn còn <b>#DAYS#</b> ngày đến khi để gia hạn gói đăng ký.";
+$MESS["PAYMENT_MESSAGE_S_Y_N"] = "Ứng dụng đã bị chặn bởi gói đăng ký của bạn đã hết hạn. Vui lòng liên hệ quản trị viên để gia hạn gói đăng ký.";
+$MESS["PAYMENT_MESSAGE_S_Y_N_A"] = "Ứng dụng đã bị chặn bởi để gia hạn gói đăng ký.";
+$MESS["PAYMENT_MESSAGE_S_Y_Y"] = "Gói đăng ký ứng dụng của bạn đã hết hạn. Vui lòng liên hệ quản trị viên để gia hạn gói đăng ký.";
+$MESS["PAYMENT_MESSAGE_S_Y_Y_A"] = "Gói đăng ký ứng dụng của bạn đã hết hạn.";
+$MESS["PAYMENT_MESSAGE_T_N_Y"] = "Thời hạn dùng thử sẽ hết hạn trong <b>#DAYS#</b> ngày. Vui lòng liên hệ quản trị viên của bạn để cài đặt phiên bản đầy đủ.";
+$MESS["PAYMENT_MESSAGE_T_N_Y_A"] = "Thời hạn dùng thử sẽ hết hạn trong <b>#DAYS#</b> ngày.";
+$MESS["PAYMENT_MESSAGE_T_Y_N"] = "Thời hạn dùng thử đã hết hạn. Vui lòng liên hệ với quản trị viên của bạn để cài đặt phiên bản đầy đủ.";
+$MESS["PAYMENT_MESSAGE_T_Y_N_A"] = "Thời hạn dùng thử đã hết hạn. Vui lòng mua phiên bản đầy đủ.";

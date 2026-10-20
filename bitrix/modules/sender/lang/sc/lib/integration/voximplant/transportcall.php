@@ -1,0 +1,3 @@
+<?
+$MESS["SENDER_INTEGRATION_CALL_TRANSPORT_NAME"] = "语音广播引擎";
+?>

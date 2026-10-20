@@ -1,0 +1,5 @@
+<?
+$MESS["SEC_CHECKER_INFORMER_DESCRIPTION"] = "系統上次掃描時間為很久以前，或者從未掃描過。";
+$MESS["SEC_CHECKER_INFORMER_LINK"] = "立即掃描";
+$MESS["SEC_CHECKER_INFORMER_TITLE"] = "安全掃描器";
+?>

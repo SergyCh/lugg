@@ -1,0 +1,29 @@
+<?
+$MESS["SONET_GL_EMPTY_DATE_CREATE"] = "建立日期不正確。";
+$MESS["SONET_GL_EMPTY_ENTITY_ID"] = "未指定實體 ID。";
+$MESS["SONET_GL_EMPTY_ENTITY_TYPE"] = "未指定實體類型。";
+$MESS["SONET_GL_EMPTY_EVENT_ID"] = "未指定事項。";
+$MESS["SONET_GL_EMPTY_TITLE"] = "未指定標題。";
+$MESS["SONET_GL_ERROR_CALC_ENTITY_TYPE"] = "定義實體類型時，發生錯誤。";
+$MESS["SONET_GL_ERROR_NO_ENTITY_ID"] = "實體 ID 不正確。";
+$MESS["SONET_GL_ERROR_NO_ENTITY_TYPE"] = "實體類型不正確。";
+$MESS["SONET_GL_ERROR_NO_FEATURE_ID"] = "指定的事項不正確。";
+$MESS["SONET_GL_ERROR_NO_USER_ID"] = "使用者 ID 不正確。";
+$MESS["SONET_GL_SEND_EVENT_LINK"] = "前往： ";
+$MESS["SONET_GL_TITLE_EXCLUDE_GROUP1"] = "使用者 #TITLE# 已經從群組移出。";
+$MESS["SONET_GL_TITLE_EXCLUDE_USER1"] = "使用者已經從群組 #TITLE# 移出。";
+$MESS["SONET_GL_TITLE_FRIEND1"] = "#TITLE# 已經添加至朋友清單。";
+$MESS["SONET_GL_TITLE_GROUP1"] = "使用者已經加入群組 #TITLE#。";
+$MESS["SONET_GL_TITLE_JOIN1"] = "新成員 #TITLE# 已經加入群組。";
+$MESS["SONET_GL_TITLE_JOIN2"] = "新成員 #TITLE# 已經加入群組。";
+$MESS["SONET_GL_TITLE_MODERATE1"] = "已經在群組中委派審核者 #TITLE#。";
+$MESS["SONET_GL_TITLE_MODERATE2"] = "已經在群組中委派審核者 #TITLE#。";
+$MESS["SONET_GL_TITLE_OWNER1"] = "新擁有者已經被指派至群組 #TITLE#。";
+$MESS["SONET_GL_TITLE_UNFRIEND1"] = "#TITLE# 已經移出朋友清單。";
+$MESS["SONET_GL_TITLE_UNGROUP1"] = "使用者已經退出群組 #TITLE#。";
+$MESS["SONET_GL_TITLE_UNJOIN1"] = "成員 #TITLE# 已經退出群組。";
+$MESS["SONET_GL_TITLE_UNJOIN2"] = "成員 #TITLE# 已經退出群組。";
+$MESS["SONET_GL_TITLE_UNMODERATE1"] = "#TITLE# 不再是本群組的審核者。";
+$MESS["SONET_GL_TITLE_UNMODERATE2"] = "#TITLE# 不再是本群組的審核者。";
+$MESS["SONET_GL_WRONG_PARAMETER_ID"] = "ID 不正確。";
+?>

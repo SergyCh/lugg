@@ -1,0 +1,7 @@
+<?php
+$MESS["SALE_TYPE_ORDER"] = "注文品";
+$MESS["SALE_TYPE_PAYMENT_CARD_TRANSACTION"] = "カード支払い";
+$MESS["SALE_TYPE_PAYMENT_CASH"] = "現金払い";
+$MESS["SALE_TYPE_PAYMENT_CASH_LESS"] = "キャッシュレス支払い";
+$MESS["SALE_TYPE_PROFILE"] = "プロフィール";
+$MESS["SALE_TYPE_SHIPMENT"] = "発送";

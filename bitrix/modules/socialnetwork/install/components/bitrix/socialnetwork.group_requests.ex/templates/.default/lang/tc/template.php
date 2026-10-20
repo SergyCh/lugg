@@ -1,0 +1,34 @@
+<?
+$MESS["SONET_GRE_T_BUTTON_ACCEPT"] = "接受";
+$MESS["SONET_GRE_T_BUTTON_DECLINE"] = "拒絕";
+$MESS["SONET_GRE_T_CHECK_ALL"] = "全部核取 / 全部取消核取";
+$MESS["SONET_GRE_T_DATE_REQUEST_IN"] = "請求日期";
+$MESS["SONET_GRE_T_DATE_REQUEST_OUT"] = "邀請日期";
+$MESS["SONET_GRE_T_DO_SAVE"] = "核准成員資格";
+$MESS["SONET_GRE_T_ERROR"] = "處理要求時，發生錯誤。";
+$MESS["SONET_GRE_T_INVITE"] = "邀請加入群組";
+$MESS["SONET_GRE_T_INVITE_PROJECT"] = "邀請加入專案";
+$MESS["SONET_GRE_T_MESSAGE2_IN"] = "請求文字";
+$MESS["SONET_GRE_T_MESSAGE2_OUT"] = "邀請文字";
+$MESS["SONET_GRE_T_MESSAGE_IN"] = "來自使用者的郵件";
+$MESS["SONET_GRE_T_MESSAGE_OUT"] = "寄至使用者的郵件";
+$MESS["SONET_GRE_T_NO_REQUESTS"] = "沒有請求。";
+$MESS["SONET_GRE_T_NO_REQUESTS2"] = "目前沒有工作群組成員資格請求。";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT"] = "目前沒有工作群組邀請。";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT_PROJECT"] = "目前沒有專案邀請。";
+$MESS["SONET_GRE_T_NO_REQUESTS2_PROJECT"] = "目前沒有專案成員資格請求。";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR"] = "顯示群組成員資格的使用者請求。";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR_PROJECT"] = "顯示專案成員資格的使用者請求。";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT"] = "沒有邀請。";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR"] = "顯示工作群組成員資格邀請。";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR_PROJECT"] = "顯示專案成員資格邀請。";
+$MESS["SONET_GRE_T_RECIPIENT"] = "收件者";
+$MESS["SONET_GRE_T_REJECT"] = "拒絕";
+$MESS["SONET_GRE_T_REJECT_OUT"] = "取消邀請";
+$MESS["SONET_GRE_T_SENDER"] = "寄件者";
+$MESS["SONET_GRE_T_SUBTITLE_IN"] = "工作群組成員資格請求";
+$MESS["SONET_GRE_T_SUBTITLE_IN_PROJECT"] = "專案成員資格請求";
+$MESS["SONET_GRE_T_SUBTITLE_OUT"] = "工作群組成員資格邀請";
+$MESS["SONET_GRE_T_SUBTITLE_OUT_PROJECT"] = "專案成員資格邀請";
+$MESS["SONET_GRE_T_USER"] = "用戶";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["SALE_LOCATION_ADMIN_SEARCH_HELPER_ENTITY_INVALID_DBINDEX"] = "在與位置相關的資料庫表中缺少一或更多索引。這可能會降低位置的性能。建議您#ANCHOR_INDEX_RESTORE#手動還原資料庫索引#ANCHOR_END#。";
+$MESS["SALE_LOCATION_ADMIN_SEARCH_HELPER_ENTITY_INVALID_SINDEX"] = "地點搜尋索引已過期。如果在輸入方塊中使用累加搜尋，則速度可能會很慢，出現無關的結果。建議您#ANCHOR_INDEX_RESTORE#手動還原索引#ANCHOR_END#。";

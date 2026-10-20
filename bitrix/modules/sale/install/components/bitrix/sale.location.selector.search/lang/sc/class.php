@@ -1,0 +1,7 @@
+<?
+$MESS["SALE_SLS_BAD_QUERY"] = "搜索查询无效";
+$MESS["SALE_SLS_LOCATION"] = "地点";
+$MESS["SALE_SLS_SALE_MODULE_NOT_INSTALL"] = "未安装电子商店模块。";
+$MESS["SALE_SLS_SELECTED_NODE_NOT_FOUND"] = "找不到指定的位置";
+$MESS["SALE_SLS_SELECTED_NODE_UNCHOOSABLE"] = "指定的位置不属于所选站点";
+?>

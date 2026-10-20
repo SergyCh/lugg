@@ -1,0 +1,6 @@
+<?
+$MESS["TASKS_GRID_ROW_CONTENT_MARK"] = "Dinilai";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_N"] = "Negatif";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_NONE"] = "Tidak ada nilai";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_P"] = "Positif";
+?>

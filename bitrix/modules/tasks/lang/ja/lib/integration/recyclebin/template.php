@@ -1,0 +1,6 @@
+<?
+$MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_CONFIRM"] = "テンプレートは完全に削除されます。続行してもよろしいですか？";
+$MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_MESSAGE"] = "テンプレートが削除されました";
+$MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_CONFIRM"] = "選択したテンプレートを復元してリストに戻しますか？";
+$MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_MESSAGE"] = "テンプレートが回復されました";
+?>

@@ -1,0 +1,7 @@
+<?
+$MESS["B_SALE_STATUS_COLOR"] = "狀態顏色";
+$MESS["B_SALE_STATUS_ID"] = "狀態 ID";
+$MESS["B_SALE_STATUS_NOTIFY"] = "通知";
+$MESS["B_SALE_STATUS_SORT"] = "排序";
+$MESS["B_SALE_STATUS_TYPE"] = "狀態類型";
+?>

@@ -1,0 +1,4 @@
+<?php
+$MESS["REST_MENU_DEVOPS_LIST"] = "整合";
+$MESS["REST_MENU_DEVOPS_START"] = "常見使用案例";
+$MESS["REST_MENU_DEVOPS_STATISTIC"] = "統計資料";

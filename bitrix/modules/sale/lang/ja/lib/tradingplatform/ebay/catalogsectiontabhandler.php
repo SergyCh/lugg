@@ -1,0 +1,8 @@
+<?
+$MESS["SALE_EBAY_CSTH_CATEGORY"] = "カテゴリとプロパティ";
+$MESS["SALE_EBAY_CSTH_EDIT_POLICIES"] = "ポリシーの設定(ebay.com)";
+$MESS["SALE_EBAY_CSTH_NO_POLICY"] = "未構成";
+$MESS["SALE_EBAY_CSTH_POLICY_PAYMENT"] = "支払いポリシー";
+$MESS["SALE_EBAY_CSTH_POLICY_RETURN"] = "返品規則";
+$MESS["SALE_EBAY_CSTH_POLICY_SHIPMENT"] = "配送ポリシー";
+?>

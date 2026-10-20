@@ -1,0 +1,5 @@
+<?
+$MESS["SENDER_SECURITY_ACCESS_CHECKER_ERR_EDIT"] = "權限不足，無法修改本頁面。";
+$MESS["SENDER_SECURITY_ACCESS_CHECKER_ERR_NOT_FOUND"] = "您的搜尋未產生任何結果。指定的地址可能不正確。";
+$MESS["SENDER_SECURITY_ACCESS_CHECKER_ERR_VIEW"] = "權限不足，無法檢視本頁面";
+?>

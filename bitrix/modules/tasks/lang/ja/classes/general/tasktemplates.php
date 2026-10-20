@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_DESCRIPTION_IN_BBCODE_NO_NOT_ALLOWED"] = "HTML記述の新しいタスクは許可されません";
+?>

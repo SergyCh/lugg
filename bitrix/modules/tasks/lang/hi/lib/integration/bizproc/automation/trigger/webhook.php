@@ -1,0 +1,5 @@
+<?
+$MESS["TASKS_AUTOMATION_TRIGGER_PASSWORD_COMMENT"] = "ट्रिगर द्वारा निर्मित";
+$MESS["TASKS_AUTOMATION_TRIGGER_PASSWORD_TITLE"] = "टास्क ऑटोमेशन हेतु बाहरी पहुँच";
+$MESS["TASKS_AUTOMATION_TRIGGER_WEBHOOK_NAME"] = "Webhook";
+?>

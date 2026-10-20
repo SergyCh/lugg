@@ -1,0 +1,4 @@
+<?
+$MESS["GROUP_FEATURE_SECTION_NAME_PREFIX"] = "Kumpulan:";
+$MESS["GROUP_STEPPER_PROGRESS_TITLE"] = "Salin album";
+?>

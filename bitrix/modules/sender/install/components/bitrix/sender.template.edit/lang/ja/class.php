@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_COMP_TEMPLATE_EDIT_TITLE_ADD"] = "メールテンプレートの作成";
+$MESS["SENDER_COMP_TEMPLATE_EDIT_TITLE_EDIT"] = "メールテンプレートの編集";
+?>

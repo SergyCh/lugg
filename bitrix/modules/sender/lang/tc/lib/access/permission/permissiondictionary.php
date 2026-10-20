@@ -1,0 +1,34 @@
+<?
+$MESS["ADS_CLIENT_VIEW"] = "查看廣告收件人";
+$MESS["ADS_CONNECT_CABINET"] = "連結廣告帳戶";
+$MESS["ADS_FB_INSTAGRAM_EDIT"] = "管理 Facebook+Instagram 廣告";
+$MESS["ADS_GOOGLE_EDIT"] = "管理 Google AdWords";
+$MESS["ADS_LOOK_ALIKE_FB_EDIT"] = "管理 Facebook+Instagram Look-alike 相似廣告";
+$MESS["ADS_PAUSE_START_STOP"] = "執行、停止和暫停廣告";
+$MESS["ADS_VIEW"] = "查看廣告活動";
+$MESS["BLACKLIST_EDIT"] = "編輯黑名單";
+$MESS["BLACKLIST_VIEW"] = "檢視黑名單";
+$MESS["MAILING_AUDIO_CALL_EDIT"] = "建立語音通話";
+$MESS["MAILING_CLIENT_VIEW"] = "檢視推廣活動收件人";
+$MESS["MAILING_EMAIL_EDIT"] = "建立電子郵件推廣活動";
+$MESS["MAILING_INFO_CALL_EDIT"] = "建立語音廣播";
+$MESS["MAILING_MESSENGER_EDIT"] = "建立即時通訊推廣活動";
+$MESS["MAILING_PAUSE_START_STOP"] = "執行、停止和暫停推廣活動";
+$MESS["MAILING_SMS_EDIT"] = "建立簡訊推廣活動";
+$MESS["MAILING_VIEW"] = "查看推廣活動";
+$MESS["RC_EDIT"] = "建立「銷售增長」規則";
+$MESS["RC_PAUSE_START_STOP"] = "執行、停止和暫停銷售增長";
+$MESS["RC_VIEW"] = "檢視「銷售增長」規則";
+$MESS["SEGMENT_CLIENT_EDIT"] = "編輯客戶";
+$MESS["SEGMENT_CLIENT_OWN_CATEGORY"] = "檢視目前管道客戶";
+$MESS["SEGMENT_CLIENT_PERSONAL_EDIT"] = "上傳自訂地址";
+$MESS["SEGMENT_CLIENT_VIEW"] = "檢視細分客戶";
+$MESS["SEGMENT_EDIT"] = "建立和編輯細分";
+$MESS["SEGMENT_LEAD_EDIT"] = "編輯潛在客戶";
+$MESS["SEGMENT_VIEW"] = "檢視現有細分";
+$MESS["SETTINGS_EDIT"] = "編輯設定";
+$MESS["SETTINGS_VIEW"] = "檢視設定";
+$MESS["START_VIEW"] = "檢視開始頁面";
+$MESS["TEMPLATE_EDIT"] = "編輯範本";
+$MESS["TEMPLATE_VIEW"] = "檢視範本";
+?>

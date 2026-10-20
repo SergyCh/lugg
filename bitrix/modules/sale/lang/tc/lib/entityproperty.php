@@ -1,0 +1,4 @@
+<?php
+$MESS["SALE_GOPE_WRONG_EMAIL"] = "電子郵件位址不正確";
+$MESS["SALE_PROPERTY_ERROR"] = "訂單屬性 \"#PROPERTY_NAME#\" - #ERROR_MESSAGE#";
+$MESS["SOP_UNKNOWN_GROUP"] = "未知屬性群組";

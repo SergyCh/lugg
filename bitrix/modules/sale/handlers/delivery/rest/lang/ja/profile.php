@@ -1,0 +1,2 @@
+<?php
+$MESS["SALE_DELIVERY_REST_PROFILE_PRICE_CALCULATION_ERROR"] = "配送料を計算中にエラーが発生しました";

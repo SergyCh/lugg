@@ -1,0 +1,35 @@
+<?
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET"] = "ไม่สามารถตั้งค่าไอดีคำสั่งซื้อได้";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET_AS_ID"] = "ไม่สามารถตั้งค่าไอดีเป็นหมายเลขคำสั่งซื้อได้";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_WRONG_ID"] = "ไอดีคำสั่งซื้อไม่ถูกต้อง";
+$MESS["SKGO_CALC_PARAM_ERROR"] = "เกิดข้อผิดพลาดในการเรียก DoCalculateOrder: ไม่ได้ระบุไอดีเว็บไซต์";
+$MESS["SKGO_CANCEL_ERROR"] = "เกิดข้อผิดพลาดในการยกเลิกคำสั่งซื้อ #MESSAGE#";
+$MESS["SKGO_DELETE_ERROR"] = "เกิดข้อผิดพลาดในการลบคำสั่งซื้อ #MESSAGE#";
+$MESS["SKGO_DUB_CANCEL"] = "คำสั่ง ##ID# ได้รับการมอบหมายแฟล็กยกเลิกให้แล้ว";
+$MESS["SKGO_DUB_DEDUCTION"] = "คำสั่ง ##ID# มีค่า \"จัดส่งแล้ว\" ที่จำเป็นแล้ว";
+$MESS["SKGO_DUB_DELIVERY"] = "คำสั่ง ##ID# ได้รับการมอบหมายแฟล็กจัดส่งให้แล้ว";
+$MESS["SKGO_DUB_PAY"] = "คำสั่ง ##ID# ได้รับการมอบหมายแฟล็กชำระแล้วให้แล้ว";
+$MESS["SKGO_DUB_RESERVATION"] = "คำสั่ง ##ID# มีค่า \"ที่สงวนไว้\" ที่จำเป็นแล้ว";
+$MESS["SKGO_DUB_STATUS"] = "คำสั่งซื้อ ##ID# มีสถานะที่จำเป็นแล้ว";
+$MESS["SKGO_EMPTY_ACCOUNT_NUMBER"] = "หมายเลขคำสั่งซื้อต้องไม่เว้นว่าง";
+$MESS["SKGO_EMPTY_CURRENCY"] = "ไม่ได้ระบุสกุลเงิน";
+$MESS["SKGO_EMPTY_PERS_TYPE"] = "ไม่ได้ระบุประเภทผู้ชำระเงิน";
+$MESS["SKGO_EMPTY_SITE"] = "ไม่ได้ระบุเว็บไซต์ที่สั่งซื้อ";
+$MESS["SKGO_EMPTY_USER_ID"] = "ไม่ได้ระบุไอดีลูกค้า";
+$MESS["SKGO_ERROR_ORDERS"] = "ผู้ใช้งาน ##USER_ID# มีคำสั่งซื้อใน e-Store บ้างแล้ว และไม่สามารถลบได้";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE"] = "ผู้ใช้งาน ##USER_ID# ได้เก็บคำสั่งซื้อในโมดูล e-Store เข้าที่เก็บถาวรไปแล้ว และไม่สามารถลบได้";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE_CURRENCY"] = "มีคำสั่งซื้อที่เก็บถาวรไว้ในระบบที่ใช้สกุลเงิน \"#CURRENCY#\"";
+$MESS["SKGO_ERROR_ORDERS_CURRENCY"] = "ระบบมีคำสั่งซื้อที่อยู่ใน #CURRENCY#";
+$MESS["SKGO_EXISTING_ACCOUNT_NUMBER"] = "หมายเลขคำสั่งซื้อที่ใส่อยู่ในคำสั่งซื้ออื่นแล้ว";
+$MESS["SKGO_NO_ORDER"] = "ไม่พบคำสั่ง ##ID#";
+$MESS["SKGO_NO_ORDER_ID"] = "ไม่ได้ระบุไอดีคำสั่งซื้อ";
+$MESS["SKGO_NO_ORDER_ID1"] = "ไม่ได้ระบุไอดีคำสั่งซื้อ";
+$MESS["SKGO_SHOPPING_CART_EMPTY"] = "รถเข็นสินค้าว่างเปล่า";
+$MESS["SKGO_WRONG_CURRENCY"] = "ไม่พบสกุลเงิน ##ID";
+$MESS["SKGO_WRONG_DELIVERY"] = "ไม่พบบริการจัดส่ง ##ID#";
+$MESS["SKGO_WRONG_PERSON_TYPE"] = "ไม่พบประเภทผู้ชำระเงิน ##ID#";
+$MESS["SKGO_WRONG_PS"] = "ไม่พบระบบชำระเงิน ##ID#";
+$MESS["SKGO_WRONG_SITE"] = "ไม่พบเว็บไซต์ ##ID#";
+$MESS["SKGO_WRONG_STATUS"] = "ไม่พบสถานะ ##ID#";
+$MESS["SKGO_WRONG_USER"] = "ไม่พบผู้ใช้งาน ##ID#";
+?>

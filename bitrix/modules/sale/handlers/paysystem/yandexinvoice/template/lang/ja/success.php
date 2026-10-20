@@ -1,0 +1,3 @@
+<?
+$MESS["SALE_HPS_YANDEX_INVOICE_SUCCESS"] = "請求書##PAYMENT_ID#が作成されました";
+?>

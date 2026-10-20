@@ -1,0 +1,5 @@
+<?
+$MESS["GD_SONET_GROUP_USERS_AL_USERS"] = "すべてのユーザー";
+$MESS["GD_SONET_GROUP_USERS_NO_USERS"] = "メンバーがいません";
+$MESS["GD_SONET_GROUP_USERS_TITLE"] = "メンバー";
+?>

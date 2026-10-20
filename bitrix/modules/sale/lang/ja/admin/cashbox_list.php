@@ -1,0 +1,35 @@
+<?
+$MESS["SALE_ACCESS_DENIED"] = "ユーザーアカウントを表示するには、ログインしてください";
+$MESS["SALE_ALL"] = "すべて";
+$MESS["SALE_CASHBOX_ACTIVE"] = "アクティブ";
+$MESS["SALE_CASHBOX_ADD_NEW"] = "領収書を追加";
+$MESS["SALE_CASHBOX_COPY"] = "URLをコピーする";
+$MESS["SALE_CASHBOX_DATE_CREATE"] = "作成日";
+$MESS["SALE_CASHBOX_DATE_LAST_CHECK"] = "最終受領日";
+$MESS["SALE_CASHBOX_DELETE"] = "削除";
+$MESS["SALE_CASHBOX_DELETE_CONFIRM"] = "キャッシュレジスタ##CASHBOX_ID#を削除してもよろしいですか?";
+$MESS["SALE_CASHBOX_DELETE_DESCR"] = "削除";
+$MESS["SALE_CASHBOX_EDIT"] = "編集";
+$MESS["SALE_CASHBOX_EDIT_DESCR"] = "キャッシュレジスタのパラメータを編集する";
+$MESS["SALE_CASHBOX_GENERATE_LINK"] = "リンクを作成する";
+$MESS["SALE_CASHBOX_ID"] = "ID";
+$MESS["SALE_CASHBOX_LAST_CHECK_STATUS"] = "最後のリクエストステータス";
+$MESS["SALE_CASHBOX_LAST_CHECK_STATUS_N"] = "エラー";
+$MESS["SALE_CASHBOX_LAST_CHECK_STATUS_Y"] = "[OK]";
+$MESS["SALE_CASHBOX_NAME"] = "名前";
+$MESS["SALE_CASHBOX_NUMBER_KKM"] = "レジ#";
+$MESS["SALE_CASHBOX_POPUP_TITLE"] = "キャッシュレジスタ接続リンク";
+$MESS["SALE_CASHBOX_SORT"] = "並べ替え";
+$MESS["SALE_CASHBOX_TITLE"] = "Bitrixキャッシュレジスター";
+$MESS["SALE_CASHBOX_WINDOW_STEP_1"] = "アプリ設定でこのURLを指定する";
+$MESS["SALE_CASHBOX_WINDOW_STEP_2"] = "キャッシュレジスターのデスクトップアプリケーションを起動する";
+$MESS["SALE_CASHBOX_WINDOW_TITLE"] = "キャッシュレジスターを接続する";
+$MESS["SALE_F_ACTIVE"] = "アクティブ";
+$MESS["SALE_MARKETPLACE_ADD_NEW"] = "マーケットプレイスからインストールする";
+$MESS["SALE_MARKETPLACE_ADD_NEW_ALT"] = "Marketplaceからインストールするにはクリックしてください";
+$MESS["SALE_NO"] = "いいえ";
+$MESS["SALE_YES"] = "はい";
+$MESS["SPSAN_ERROR_DELETE"] = "キャッシュレジスタの削除中にエラーが発生しました";
+$MESS["SPSAN_ERROR_DELETE_1C"] = "システムに属しているため、1Cキャッシュレジスタを削除できません";
+$MESS["SPSAN_ERROR_UPDATE"] = "キャッシュレジスタを更新中のエラー";
+?>

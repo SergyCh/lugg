@@ -1,0 +1,34 @@
+<?
+$MESS["SAPE1_ACTIVE"] = "Aktif:";
+$MESS["SAPE1_ADD"] = "Yeni plan";
+$MESS["SAPE1_ADD1"] = "Ekle";
+$MESS["SAPE1_DELETE"] = "Planı sil";
+$MESS["SAPE1_DELETE1"] = "Sil";
+$MESS["SAPE1_DELETE1_CONF"] = "Bu kaydı silmek istediğinden emin misin?";
+$MESS["SAPE1_DELETE_CONF"] = "Bu planı silmek istediğinden emin misin?";
+$MESS["SAPE1_DESCR"] = "Plan açıklaması:";
+$MESS["SAPE1_ERROR_SAVE"] = "Plan kaydedilirken hata oluştu";
+$MESS["SAPE1_ERROR_SAVE_SECTION"] = "Planı ürün grubu kaydedilirken hata oluştu";
+$MESS["SAPE1_LIMIT"] = "Belli bir miktarın üzerindeki satışlar için plan aktif (adet)";
+$MESS["SAPE1_LIMIT_HINT"] = "<br><small>sitedeki baz para birimi</small>ne göre bellir bir miktarın üzerindeki satışlar için plan aktif";
+$MESS["SAPE1_LIST"] = "Planlar";
+$MESS["SAPE1_MODULE"] = "Modül";
+$MESS["SAPE1_NAME"] = "Plan adı:";
+$MESS["SAPE1_NO"] = "(No)";
+$MESS["SAPE1_NO_MODULE"] = "Ürün grubu modülü belirsiz.";
+$MESS["SAPE1_NO_NAME"] = "Plan ismi belirlenmedi";
+$MESS["SAPE1_NO_RATE_CURRENCY"] = "Plan oranı para birimi belirlenmedi";
+$MESS["SAPE1_NO_SECTION"] = "Hiç ürün grubu belirlenmedi";
+$MESS["SAPE1_NO_SITE"] = "Plan sitesi belirlenmedi";
+$MESS["SAPE1_PLAN"] = "Plan";
+$MESS["SAPE1_PLAN_PARAM"] = "Planı parametreleri";
+$MESS["SAPE1_RATE"] = "Gümrük Vergisi:";
+$MESS["SAPE1_RATE1"] = "Gümrük Vergisi";
+$MESS["SAPE1_SECTION"] = "Grup";
+$MESS["SAPE1_SECTIONS"] = "Ürün grupları";
+$MESS["SAPE1_SECTIONS_ALT"] = "Özel puanlı ürün grupları";
+$MESS["SAPE1_SITE"] = "Site:";
+$MESS["SAPE1_TIMESTAMP_X"] = "Son değiştirme tarihi:";
+$MESS["SAPE1_TITLE_ADD"] = "Yeni plan";
+$MESS["SAPE1_TITLE_UPDATE"] = "#ID# planını düzenle";
+?>

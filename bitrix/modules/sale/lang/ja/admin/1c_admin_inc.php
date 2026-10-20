@@ -1,0 +1,30 @@
+<?
+$MESS["SALE_1C_ALL_SITES"] = "全てのサイト";
+$MESS["SALE_1C_CHANGE_STATUS_FROM_1C"] = "1Cデータを使用して注文ステータスを設定する";
+$MESS["SALE_1C_EXPORT_ALLOW_DELIVERY_ORDERS"] = "納品可能な注文のみをエクスポートする";
+$MESS["SALE_1C_EXPORT_FINAL_ORDERS"] = "これまに排出にまに排出ステまステまステステステステステステステステステステま";
+$MESS["SALE_1C_EXPORT_PAYED_ORDERS"] = "支払済みの注文のみをエクスポートする";
+$MESS["SALE_1C_FILE_SIZE_LIMIT"] = "インポートファイルチャンクの最大サイズ(バイト)";
+$MESS["SALE_1C_FINAL_STATUS_ON_DELIVERY"] = "1C:Enterpriseからの出荷を受け取った際の請求書のステータスを変更する";
+$MESS["SALE_1C_GROUP_PERMISSIONS"] = "エクスポートを許可されたユーザーグループ";
+$MESS["SALE_1C_IMPORT_DEFAULT_PS"] = "新しい支払いの支払いシステム";
+$MESS["SALE_1C_IMPORT_DEFAULT_PS_A"] = "カード取引  新しい支払いの支払いシステム";
+$MESS["SALE_1C_IMPORT_DEFAULT_PS_B"] = "キャッシュレス決済:新しい支払いの支払いシステム";
+$MESS["SALE_1C_IMPORT_DEFAULT_PS_C"] = "現金決済:新規支払いの支払いシステム";
+$MESS["SALE_1C_IMPORT_DEFAULT_PS_ORDER_PAID"] = "1C注文の支払い状況の変更時に注文を支払う支払いシステム";
+$MESS["SALE_1C_IMPORT_DEFAULT_SHIPMENT_SERVICE"] = "新規出荷の配送サービス";
+$MESS["SALE_1C_IMPORT_NEW_ORDERS"] = "新しい注文と請負業者を1Cから作成する";
+$MESS["SALE_1C_IMPORT_NEW_ORDER_NEW_SHIPMENT"] = "新しい配送を1Cから受け取った場合に新しい注文を作成する(存在しない場合)";
+$MESS["SALE_1C_IMPORT_NEW_PAYMENT"] = "1Cで新しい支払い書類を作成する";
+$MESS["SALE_1C_IMPORT_NEW_SHIPMENT"] = "新しい配送文書を1Cで作成する";
+$MESS["SALE_1C_IMPORT_UPDATE_BASKET_QUANTITY"] = "1Cの配送時のカート数よりも少ない場合はカート内の商品数量を増やす";
+$MESS["SALE_1C_INTERVAL"] = "インポートステップの持続時間、秒  (0  - 一度にすべてインポート)";
+$MESS["SALE_1C_NO"] = "<未選択>";
+$MESS["SALE_1C_REPLACE_CURRENCY"] = "通貨をに変更";
+$MESS["SALE_1C_RUB"] = "RUB";
+$MESS["SALE_1C_SALE_ACCOUNT_NUMBER_SHOP_PREFIX"] = "エクスポートの請求書番号プレフィックス";
+$MESS["SALE_1C_SALE_ACCOUNT_NUMBER_SHOP_PREFIX_NOTE"] = "プレフィックスは一意のIDの一部です。 パラメータが変更された場合、エクスポートされるドキュメントごとに更新され、エクスポート時にドキュメントの一意のIDが変更されます。 <br>初めてデータ交換を使用する場合は、このパラメータを1回だけ設定します。";
+$MESS["SALE_1C_SITE_LIST"] = "このサイトの注文を1Cにエクスポートする";
+$MESS["SALE_1C_SITE_NEW_ORDERS"] = "新しい注文と請負業者を輸入するサイト";
+$MESS["SALE_1C_USE_ZIP"] = "利用可能であればZIP圧縮を使用する";
+?>

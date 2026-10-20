@@ -1,0 +1,27 @@
+<?php
+$MESS["TASKS_SCRUM_BUTTON_TEXT_REMOVE"] = "ลบ";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบประเภท?";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE_NEW"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบรายการตรวจสอบ <b>#name#<b>?";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE_TITLE"] = "ลบรายการตรวจสอบ";
+$MESS["TASKS_SCRUM_CREATE_TYPE"] = "สร้างประเภท";
+$MESS["TASKS_SCRUM_CREATE_TYPE_PROMPT"] = "สร้างประเภทงานใหม่";
+$MESS["TASKS_SCRUM_DOD_BTN_CREATE_TYPE"] = "เพิ่ม";
+$MESS["TASKS_SCRUM_DOD_BTN_EDIT_TYPE"] = "เปลี่ยนชื่อ";
+$MESS["TASKS_SCRUM_DOD_BTN_REMOVE_TYPE"] = "ลบ";
+$MESS["TASKS_SCRUM_DOD_BTN_SAVE"] = "บันทึก";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_COMPLETE_BUTTON_TEXT"] = "ปิดงาน";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_SAVE_BUTTON_TEXT"] = "บันทึก";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_TEXT_COMPLETE"] = "คุณต้องการปิดงานให้เป็นเสร็จสมบูรณ์ หรือว่าบันทึกเป็น นิยามของเสร็จสิ้น?";
+$MESS["TASKS_SCRUM_DOD_INFO_TEXT"] = "ทุกรายการใน นิยามของเสร็จสิ้น ที่จะต้องทำให้เสร็จ เพื่อทำให้งานเสร็จสมบูรณ์";
+$MESS["TASKS_SCRUM_DOD_LABEL_EMPTY"] = "นิยามของเสร็จสิ้น จำเป็นต้อง <span>ถูกกำหนดค่า</span> ";
+$MESS["TASKS_SCRUM_DOD_LABEL_TYPES"] = "ประเภทงาน";
+$MESS["TASKS_SCRUM_DOD_LABEL_USER_SELECTOR"] = "ขอ DoD:";
+$MESS["TASKS_SCRUM_DOD_OPTIONS_REQUIRED_LABEL"] = "รายการเหล่านี้จำเป็นต้องทำให้เสร็จสมบูรณ์";
+$MESS["TASKS_SCRUM_DOD_POPUP_EMPTY_NAME"] = "ใส่ชื่อ";
+$MESS["TASKS_SCRUM_DOD_POPUP_INPUT_PLACEHOLDER"] = "ชื่อ";
+$MESS["TASKS_SCRUM_DOD_POPUP_TITLE_CREATE"] = "สร้างรายการตรวจสอบ";
+$MESS["TASKS_SCRUM_DOD_POPUP_TITLE_EDIT"] = "เปลี่ยนชื่อรายการตรวจสอบ";
+$MESS["TASKS_SCRUM_DOD_SAVE_SETTINGS_NOTIFY"] = "บันทึกการตั้งค่าแล้ว";
+$MESS["TASKS_SCRUM_DOD_TITLE"] = "นิยามของเสร็จสิ้น";
+$MESS["TASKS_SCRUM_DOD_TOOLBAR_SETTINGS"] = "กำหนดค่า";
+$MESS["TSD_ERROR_POPUP_TITLE"] = "นั่นคือข้อผิดพลาด";

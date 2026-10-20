@@ -1,0 +1,34 @@
+<?
+$MESS["mnu_sender_contact_admin"] = "Alıcılar";
+$MESS["mnu_sender_contact_admin_alt"] = "View and import recipients";
+$MESS["mnu_sender_group"] = "Recipient Groups";
+$MESS["mnu_sender_group_alt"] = "Manage recipient groups";
+$MESS["mnu_sender_mailing_admin"] = "Newsletter Wizard";
+$MESS["mnu_sender_mailing_admin_alt"] = "Newsletter Wizard";
+$MESS["mnu_sender_mailing_admin_trig_alt"] = "Manage triggered e-mails";
+$MESS["mnu_sender_mailing_trig"] = "Triggered E-mails";
+$MESS["mnu_sender_mailing_trig_admin"] = "Liste";
+$MESS["mnu_sender_mailing_trig_alt"] = "View and manage triggered e-mails";
+$MESS["mnu_sender_report"] = "İstatistikler";
+$MESS["mnu_sender_report_alt"] = "İstatistikler";
+$MESS["mnu_sender_sect"] = "Email Marketing";
+$MESS["mnu_sender_sect_title"] = "Email Marketing";
+$MESS["mnu_sender_site_mailing"] = "Bültenler";
+$MESS["mnu_sender_site_mailing_addr"] = "Alıcılar";
+$MESS["mnu_sender_site_mailing_addr_alt"] = "Alıcılar";
+$MESS["mnu_sender_site_mailing_alt"] = "Bültenler";
+$MESS["mnu_sender_site_mailing_chain"] = "Mesajlar";
+$MESS["mnu_sender_site_mailing_chain_alt"] = "Mesajlar";
+$MESS["mnu_sender_site_mailing_one_alt"] = "Bülten";
+$MESS["mnu_sender_site_mailing_stat"] = "Message Statistics";
+$MESS["mnu_sender_site_mailing_stat_alt"] = "Message Statistics";
+$MESS["mnu_sender_site_mailing_trig"] = "Bültenler";
+$MESS["mnu_sender_site_mailing_trig_alt"] = "Bültenler";
+$MESS["mnu_sender_site_mailing_trig_chain"] = "Mesajlar";
+$MESS["mnu_sender_site_mailing_trig_chain_alt"] = "Edit and test messages";
+$MESS["mnu_sender_site_mailing_trig_one_alt"] = "Triggered E-mails";
+$MESS["mnu_sender_site_mailing_trig_stat"] = "İstatistikler";
+$MESS["mnu_sender_site_mailing_trig_stat_alt"] = "İstatistikler";
+$MESS["mnu_sender_template_admin"] = "Şablonlarım";
+$MESS["mnu_sender_template_admin_alt"] = "Edit saved templates";
+?>

@@ -1,0 +1,19 @@
+<?php
+$MESS["TSF_DOD_CREATE_BUTTON"] = "Oluştur";
+$MESS["TSF_DOD_HINT"] = "Tamamlanma durumunu tanımlama ölçütlerini gösteren kontrol listeleri";
+$MESS["TSF_DOD_HINT_NEW"] = "Tamamlanan bir projeyi veya kullanıcı hikayesini bildirmek için gerekli aktivitelerin listesini içeren bir kontrol listesi.";
+$MESS["TSF_DOD_OPEN_BUTTON"] = "Aç";
+$MESS["TSF_DOD_TITLE"] = "DOD";
+$MESS["TSF_DOD_TITLE_NEW"] = "DoD";
+$MESS["TSF_EPIC_CREATE_BUTTON"] = "Oluştur";
+$MESS["TSF_EPIC_HINT"] = "İş listesi görevlerine atanacak önemli hedefler ve küresel planlar";
+$MESS["TSF_EPIC_OPEN_BUTTON"] = "Aç";
+$MESS["TSF_EPIC_TITLE"] = "Destanlar";
+$MESS["TSF_MIGRATION_LABEL"] = "Taşı";
+$MESS["TSF_MIGRATION_TITLE"] = "Diğer sistemler üzerinden veri taşıyın";
+$MESS["TSF_TEAM_SPEED_BUTTON"] = "Ekip hızı";
+$MESS["TSF_TEAM_SPEED_DIAGRAM"] = "Görev burndown grafiği";
+$MESS["TSF_TEAM_SPEED_LABEL"] = "Yakında";
+$MESS["TSF_TUTORIAL_TEXT"] = "Ücretsiz eğitim";
+$MESS["TSF_TUTORIAL_TITLE"] = "SCRUM nasıl kullanılır?";
+$MESS["TSM_ERROR_POPUP_TITLE"] = "Hata oluştu.";

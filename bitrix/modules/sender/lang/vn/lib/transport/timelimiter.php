@@ -1,0 +1,4 @@
+<?php
+$MESS["SENDER_INTEGRATION_MESSAGE_CONFIG_SENDING_END"] = "Thời gian kết thúc";
+$MESS["SENDER_INTEGRATION_MESSAGE_CONFIG_SENDING_START"] = "Thời gian bắt đầu";
+$MESS["SENDER_INTEGRATION_MESSAGE_CONFIG_SENDING_TIME"] = "Chỉ gửi bản tin trong thời gian đã quy định";

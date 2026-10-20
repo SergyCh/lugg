@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_DLVRS_ADD_ESI_PARAMS_NAME"] = "保険料";
+$MESS["SALE_DLVRS_ADD_ESI_TITLE"] = "貨物保険";
+?>

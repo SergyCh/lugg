@@ -1,0 +1,33 @@
+<?
+$MESS["customrank_add"] = "追加";
+$MESS["customrank_add_title"] = "クリックして新しいランクルールを追加する";
+$MESS["customrank_all"] = "(すべて)";
+$MESS["customrank_applied"] = "処理済み";
+$MESS["customrank_continue"] = "続行";
+$MESS["customrank_delete"] = "削除";
+$MESS["customrank_delete_confirm"] = "このルールを削除してもよろしいですか?";
+$MESS["customrank_edit"] = "変更";
+$MESS["customrank_edit_error"] = "レコードの変更中にエラーが発生しました:";
+$MESS["customrank_error_delete"] = "ルールの削除中にエラーが発生しました";
+$MESS["customrank_find"] = "検索";
+$MESS["customrank_find_title"] = "検索クエリを入力";
+$MESS["customrank_id"] = "ID";
+$MESS["customrank_module"] = "モジュール";
+$MESS["customrank_no"] = "(いいえ)";
+$MESS["customrank_no_rule"] = "ルールが見つかりません";
+$MESS["customrank_of"] = "の";
+$MESS["customrank_param1"] = "パラメータ1";
+$MESS["customrank_param2"] = "パラメータ2";
+$MESS["customrank_param3"] = "パラメータ3";
+$MESS["customrank_progress"] = "検索インデックスを更新します";
+$MESS["customrank_rules"] = "ルール";
+$MESS["customrank_save_note"] = "ルールを変更または削除した後、[更新]ボタンをクリックして変更を有効にします";
+$MESS["customrank_saved"] = "ルールが保存されました";
+$MESS["customrank_site"] = "サイト";
+$MESS["customrank_sort"] = "ランク";
+$MESS["customrank_step1"] = "ステップ1.ルール管理のランキング";
+$MESS["customrank_step2"] = "ステップ2.索引更新を検索します";
+$MESS["customrank_stop"] = "中止";
+$MESS["customrank_title"] = "ルールリストの並べ替え";
+$MESS["customrank_update"] = "更新";
+?>

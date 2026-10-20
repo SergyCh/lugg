@@ -1,0 +1,21 @@
+<?php
+$MESS["MARKETPLACE_ADD_RIGHTS"] = "Erişim izinlerini ayarla";
+$MESS["MARKETPLACE_APP_BUY"] = "Satın Al";
+$MESS["MARKETPLACE_APP_CLEAN"] = "uygulama ayarlarını ve verilerini sil";
+$MESS["MARKETPLACE_APP_DELETE_CONFIRM"] = "Bu uygulamayı silmek istediğine emin misin?";
+$MESS["MARKETPLACE_APP_DELETE_ERROR"] = "Hata! Uygulama kaldırılmadı.";
+$MESS["MARKETPLACE_APP_DEMO"] = "Demo";
+$MESS["MARKETPLACE_APP_FREE"] = "ücretsiz";
+$MESS["MARKETPLACE_APP_INACTIVE"] = "silindi";
+$MESS["MARKETPLACE_APP_INSTALL"] = "Yükle";
+$MESS["MARKETPLACE_APP_INSTALL_CANCEL"] = "İptal";
+$MESS["MARKETPLACE_APP_INSTALL_PARTNER"] = "Uygulama artık kullanılamıyor. Lütfen gizli uygulamaları yüklemek için <a href=\"http://www.bitrixsoft.com/personal/b24marketplace/\">partner hesabını</a> kullan.";
+$MESS["MARKETPLACE_APP_ISTALL_ERROR"] = "Hata! Uygulama yüklenmedi.";
+$MESS["MARKETPLACE_APP_POPUP_LOAD"] = "Yükleniyor";
+$MESS["MARKETPLACE_APP_PRICE"] = "Aylık #PRICE#";
+$MESS["MARKETPLACE_APP_PROLONG"] = "Yenile";
+$MESS["MARKETPLACE_APP_TRIAL"] = "Dene";
+$MESS["MARKETPLACE_APP_TRIAL_FINISH"] = "#NUM# içinde deneme periyodun sona erecek";
+$MESS["MARKETPLACE_BUYS_EMPTY"] = "Hiç uygulaman yok";
+$MESS["MARKETPLACE_DELETE_BUTTON"] = "Sil";
+$MESS["MARKETPLACE_INSTALL_BUTTON"] = "Kur";

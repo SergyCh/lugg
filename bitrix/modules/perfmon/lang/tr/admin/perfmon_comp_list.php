@@ -1,0 +1,22 @@
+<?
+$MESS["PERFMON_COMP_CACHE_COUNT"] = "Önbellek işlemleri";
+$MESS["PERFMON_COMP_CACHE_COUNT_C"] = "Önbellek sıfırlama";
+$MESS["PERFMON_COMP_CACHE_COUNT_R"] = "Önbellek okumaları";
+$MESS["PERFMON_COMP_CACHE_COUNT_W"] = "Önbellek yazma";
+$MESS["PERFMON_COMP_CACHE_SIZE"] = "Önbellek";
+$MESS["PERFMON_COMP_CACHE_TYPE"] = "Önbellekleme";
+$MESS["PERFMON_COMP_CACHE_TYPE_AUTO"] = "Otomatik";
+$MESS["PERFMON_COMP_CACHE_TYPE_NO"] = "Hayır";
+$MESS["PERFMON_COMP_CACHE_TYPE_YES"] = "Evet";
+$MESS["PERFMON_COMP_COMPONENT_NAME"] = "Bileşen";
+$MESS["PERFMON_COMP_COMPONENT_TIME"] = "Saat";
+$MESS["PERFMON_COMP_FIND"] = "Ara";
+$MESS["PERFMON_COMP_HIT_ID"] = "Tıklama";
+$MESS["PERFMON_COMP_HIT_SCRIPT_NAME"] = "Yazı";
+$MESS["PERFMON_COMP_ID"] = "ID";
+$MESS["PERFMON_COMP_NN"] = "#";
+$MESS["PERFMON_COMP_PAGE"] = "Bileşenler";
+$MESS["PERFMON_COMP_QUERIES"] = "Sorgular";
+$MESS["PERFMON_COMP_QUERIES_TIME"] = "Sorgu Süresi";
+$MESS["PERFMON_COMP_TITLE"] = "Performans ekranı: Bileşenler";
+?>

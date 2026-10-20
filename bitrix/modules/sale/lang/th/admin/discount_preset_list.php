@@ -1,0 +1,4 @@
+<?php
+$MESS["SALE_DISCOUNT_PRESET_LIST_ITEM_CREATE_BY_PRESET"] = "สร้าง";
+$MESS["SALE_DISCOUNT_PRESET_LIST_ITEM_LIST_BY_PRESET"] = "รายการ";
+$MESS["SALE_DISCOUNT_PRESET_LIST_TITLE"] = "ดีลทางการตลาดที่ติดตั้งไว้ล่วงหน้า";

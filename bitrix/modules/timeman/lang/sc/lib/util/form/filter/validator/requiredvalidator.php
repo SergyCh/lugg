@@ -1,0 +1,3 @@
+<?
+$MESS["TM_FORM_REQUIRED_FIELD_ERROR"] = "字段 \"#FIELD_NAME#\" 为必填。";
+?>

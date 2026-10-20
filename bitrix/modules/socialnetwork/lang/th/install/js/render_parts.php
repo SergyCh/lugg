@@ -1,0 +1,5 @@
+<?
+$MESS["SONET_RENDERPARTS_JS_DESTINATION_ALL"] = "พนักงานทุกคน";
+$MESS["SONET_RENDERPARTS_JS_DESTINATION_ALL_BUS"] = "ผู้ใช้งานทุกคน";
+$MESS["SONET_RENDERPARTS_JS_HIDDEN"] = "ผู้รับที่ซ่อนอยู่";
+?>

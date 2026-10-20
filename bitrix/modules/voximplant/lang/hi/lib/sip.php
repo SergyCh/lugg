@@ -1,0 +1,15 @@
+<?
+$MESS["SIP_CONFIG_ENTITY_APP_ID_FIELD"] = "ऐप्लिकेशन आईडी";
+$MESS["SIP_CONFIG_ENTITY_AUTH_USER_FIELD"] = "उपयोगकर्ता के रूप में लॉगिन करें";
+$MESS["SIP_CONFIG_ENTITY_CONFIG_ID_FIELD"] = "कॉन्फ़िगरेशन आईडी";
+$MESS["SIP_CONFIG_ENTITY_ID_FIELD"] = "आईडी";
+$MESS["SIP_CONFIG_ENTITY_INCOMING_LOGIN_FIELD"] = "लॉगिन (इनकमिंग)";
+$MESS["SIP_CONFIG_ENTITY_INCOMING_PASSWORD_FIELD"] = "पासवर्ड (इनकमिंग)";
+$MESS["SIP_CONFIG_ENTITY_INCOMING_SERVER_FIELD"] = "सर्वर पता (इनकमिंग)";
+$MESS["SIP_CONFIG_ENTITY_LOGIN_FIELD"] = "लॉगिन";
+$MESS["SIP_CONFIG_ENTITY_OUTBOUND_PROXY_FIELD"] = "प्रॉक्सी सर्वर";
+$MESS["SIP_CONFIG_ENTITY_PASSWORD_FIELD"] = "पासवर्ड";
+$MESS["SIP_CONFIG_ENTITY_REG_ID_FIELD"] = "रजिस्ट्रेशन आईडी";
+$MESS["SIP_CONFIG_ENTITY_SERVER_FIELD"] = "सर्वर का पता";
+$MESS["SIP_CONFIG_ENTITY_TYPE_FIELD"] = "प्रकार";
+?>

@@ -1,0 +1,9 @@
+<?
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_1"] = "Yeni";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_2"] = "Beklemede";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_3"] = "Üzerinde çalışılıyor";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_4"] = "İnceleme bekleniyor";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_5"] = "Tamamlandı";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_6"] = "Ertelenen";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_7"] = "Reddedildi";
+?>

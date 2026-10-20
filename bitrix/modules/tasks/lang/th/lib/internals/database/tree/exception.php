@@ -1,0 +1,4 @@
+<?
+$MESS["TASK_TREE_EXCEPTION_LINK_DOES_NOT_EXIST_EXCEPTION"] = "งานไม่ได้เชื่อมโยง";
+$MESS["TASK_TREE_EXCEPTION_LINK_EXISTS_EXCEPTION"] = "มีการเชื่อมโยงงานแล้ว";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["SENDER_INTEGRATION_CRM_PRESET_SEGMENT_ALL"] = "所有客戶和潛在客戶";
+?>

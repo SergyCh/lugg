@@ -1,0 +1,34 @@
+<?
+$MESS["SONET_GRE_T_BUTTON_ACCEPT"] = "Terima";
+$MESS["SONET_GRE_T_BUTTON_DECLINE"] = "Tolak";
+$MESS["SONET_GRE_T_CHECK_ALL"] = "Centang Semua/Batal Centang Semua";
+$MESS["SONET_GRE_T_DATE_REQUEST_IN"] = "Tanggal permintaan";
+$MESS["SONET_GRE_T_DATE_REQUEST_OUT"] = "Tanggal undangan";
+$MESS["SONET_GRE_T_DO_SAVE"] = "Setujui keanggotaan";
+$MESS["SONET_GRE_T_ERROR"] = "Kesalahan memproses permintaan.";
+$MESS["SONET_GRE_T_INVITE"] = "Undang ke grup";
+$MESS["SONET_GRE_T_INVITE_PROJECT"] = "Undang ke proyek";
+$MESS["SONET_GRE_T_MESSAGE2_IN"] = "Teks permintaan";
+$MESS["SONET_GRE_T_MESSAGE2_OUT"] = "Teks undangan";
+$MESS["SONET_GRE_T_MESSAGE_IN"] = "Pesan dari pengguna";
+$MESS["SONET_GRE_T_MESSAGE_OUT"] = "Pesan kepada pengguna";
+$MESS["SONET_GRE_T_NO_REQUESTS"] = "Tidak ada permintaan.";
+$MESS["SONET_GRE_T_NO_REQUESTS2"] = "Saat ini tidak ada permintaan keanggotaan grup kerja.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT"] = "Saat ini tidak ada undangan grup kerja.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT_PROJECT"] = "Saat ini tidak ada undangan proyek.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_PROJECT"] = "Saat ini tidak ada permintaan keanggotaan proyek.";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR"] = "Menunjukkan permintaan pengguna untuk keanggotaan grup.";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR_PROJECT"] = "Menunjukkan permintaan pengguna untuk keanggotaan proyek.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT"] = "Tidak ada undangan.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR"] = "Menunjukkan undangan keanggotaan grup kerja.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR_PROJECT"] = "Menunjukkan undangan keanggotaan proyek.";
+$MESS["SONET_GRE_T_RECIPIENT"] = "Penerima";
+$MESS["SONET_GRE_T_REJECT"] = "Tolak";
+$MESS["SONET_GRE_T_REJECT_OUT"] = "Batalkan undangan";
+$MESS["SONET_GRE_T_SENDER"] = "Pengirim";
+$MESS["SONET_GRE_T_SUBTITLE_IN"] = "Permintaan keanggotaan grup kerja";
+$MESS["SONET_GRE_T_SUBTITLE_IN_PROJECT"] = "Permintaan keanggotaan proyek";
+$MESS["SONET_GRE_T_SUBTITLE_OUT"] = "Undangan keanggotaan grup kerja";
+$MESS["SONET_GRE_T_SUBTITLE_OUT_PROJECT"] = "Undangan keanggotaan proyek";
+$MESS["SONET_GRE_T_USER"] = "Pengguna";
+?>

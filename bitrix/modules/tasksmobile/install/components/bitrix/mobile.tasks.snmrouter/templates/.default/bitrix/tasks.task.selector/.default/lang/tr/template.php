@@ -1,0 +1,21 @@
+<?php
+$MESS["TASKS_ALL_TASKS"] = "Tüm";
+$MESS["TASKS_EMPTY_LIST"] = "Görev listesi boş";
+$MESS["TASKS_EMPTY_LIST1"] = "Görev oluştur";
+$MESS["TASKS_EMPTY_LIST2"] = "Görev bulunamadı";
+$MESS["TASKS_PRIORITY_2"] = "Yüksek Öncelik";
+$MESS["TASKS_STATUS_METASTATE_EXPIRED"] = "Geciken";
+$MESS["TASKS_STATUS_STATE_COMPLETED"] = "Tamamlandı";
+$MESS["TASKS_STATUS_STATE_DECLINED"] = "Reddedildi";
+$MESS["TASKS_STATUS_STATE_DEFERRED"] = "Ertelendi";
+$MESS["TASKS_STATUS_STATE_IN_PROGRESS"] = "Devam ediyor";
+$MESS["TASKS_STATUS_STATE_NEW"] = "Yeni";
+$MESS["TASKS_STATUS_STATE_PENDING"] = "Beklemede";
+$MESS["TASKS_STATUS_STATE_SUPPOSEDLY_COMPLETED"] = "İnceleme bekleniyor";
+$MESS["TASKS_STATUS_STATE_UNKNOWN"] = "Bilinmeyen";
+$MESS["TASK_COLUMN_CREATED_BY"] = "görevi oluşturan";
+$MESS["TASK_COLUMN_DEADLINE"] = "son tarih";
+$MESS["TASK_COLUMN_PRIORITY"] = "Öncelik";
+$MESS["TASK_COLUMN_RESPONSIBLE_ID"] = "Sorumlu Kişi";
+$MESS["TASK_COLUMN_STATUS"] = "Durum";
+$MESS["TASK_EXPIRED"] = "Geciken";

@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_ORDER_COUNT"] = "訂單";
+$MESS["SALE_PRODUCT_ID"] = "ID";
+?>

@@ -1,0 +1,19 @@
+<?
+$MESS["SALE_PRODUCT_ENTITY_ACTIVE_FIELD"] = "Aktif";
+$MESS["SALE_PRODUCT_ENTITY_ARRIVED_PRODUCTS_IN_PERIOD_BY_SHOP_FIELD"] = "Ürün ögeleri ulaştı";
+$MESS["SALE_PRODUCT_ENTITY_ARRIVED_PRODUCTS_IN_PERIOD_BY_STORE_FIELD"] = "Ürünler depolara zamanından geç geldi";
+$MESS["SALE_PRODUCT_ENTITY_CONVERSION_FIELD"] = "Dönüştürme (%)";
+$MESS["SALE_PRODUCT_ENTITY_EXPENSE_PRODUCTS_IN_PERIOD_BY_STORE_FIELD"] = "Ürünler depodan zamanından geç sevk edildi";
+$MESS["SALE_PRODUCT_ENTITY_ID_FIELD"] = "ID";
+$MESS["SALE_PRODUCT_ENTITY_NAME_FIELD"] = "Ad";
+$MESS["SALE_PRODUCT_ENTITY_NAME_WITH_IDENT_FIELD"] = "İsim [ID]";
+$MESS["SALE_PRODUCT_ENTITY_ORDERS_IN_PERIOD_BY_SHOP_FIELD"] = "Belirtilen raporlama periyodu için siparişler";
+$MESS["SALE_PRODUCT_ENTITY_PRICE_IN_SITE_CURRENCY_FIELD"] = "Web sitesi para biriminde temel fiyat";
+$MESS["SALE_PRODUCT_ENTITY_PURCHASING_PRICE_IN_SITE_CURRENCY_FIELD"] = "Fiyat";
+$MESS["SALE_PRODUCT_ENTITY_QUANTITY_FIELD"] = "Stokta kalan";
+$MESS["SALE_PRODUCT_ENTITY_SALED_PRODUCTS_IN_PERIOD_BY_SHOP_FIELD"] = "Belirlenen raporlama periyodu için ürün satışları";
+$MESS["SALE_PRODUCT_ENTITY_SUMMARY_PRICE_IN_SITE_CURRENCY_FIELD"] = "Stokta kalan toplam (baz fiyat ve web sitesi kurundan)";
+$MESS["SALE_PRODUCT_ENTITY_VIEWS_IN_PERIOD_BY_SHOP_FIELD"] = "Belirlenmiş raporlama periyodu için görüntülemeler";
+$MESS["SALE_PRODUCT_ENTITY_WEIGHT_FIELD"] = "Ağırlık, g.";
+$MESS["SALE_PRODUCT_ENTITY_WEIGHT_IN_SITE_UNITS_FIELD"] = "Ağırlık, web sitesi birimleri";
+?>

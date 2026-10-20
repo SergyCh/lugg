@@ -1,0 +1,7 @@
+<?php
+$MESS["SPOD_ACCESS_DENIED"] = "访问受限制";
+$MESS["SPP_CANNOT_CREATE_PAYMENT"] = "无法创建付款";
+$MESS["SPP_MODULE_CATALOG_NOT_INSTALL"] = "未安装商业目录模块。";
+$MESS["SPP_ORDER_NOT_FOUND"] = "找不到订单";
+$MESS["SPP_PAYMENT_NOT_FOUND"] = "找不到付款";
+$MESS["SPP_PAYSYSTEM_NOT_FOUND"] = "找不到付款系统";

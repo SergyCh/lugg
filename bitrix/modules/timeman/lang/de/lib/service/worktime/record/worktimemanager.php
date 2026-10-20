@@ -1,0 +1,22 @@
+<?php
+$MESS["TM_BASE_SERVICE_RESULT_ERROR_NEGATIVE_DURATION"] = "Arbeitstagsdauer kann keine negative Zahl sein.";
+$MESS["TM_BASE_SERVICE_RESULT_ERROR_SHIFT_DURATION_EXCEEDS_DAY"] = "Die Arbeitstagsdauer darf 24 Stunden nicht überschreiten.";
+$MESS["TM_BASE_SERVICE_RESULT_ERROR_STOP_GREATER_THAN_NOW"] = "Der Endzeitpunkt darf nicht später als jetzt sein.";
+$MESS["TM_BASE_SERVICE_RESULT_ERROR_STOP_LESS_THAN_START"] = "Der Endzeitpunkt darf nicht früher als die Anfangszeit sein.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_EARLY_END_FEMALE"] = "#USER_NAME# hat den Arbeitstag früher beendet, als festgelegt.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_EARLY_END_MALE"] = "#USER_NAME# hat den Arbeitstag früher beendet, als festgelegt.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_EARLY_START_FEMALE"] = "#USER_NAME# hat den Arbeitstag früher gestartet, als festgelegt.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_EARLY_START_MALE"] = "#USER_NAME# hat den Arbeitstag früher gestartet, als festgelegt.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_EDIT_WITH_URL_FEMALE"] = "#USER_NAME# hat ihre/seine Arbeitszeit für #DATE# geändert. <a href=\"#URL#\">Bestätigung ist erforderlich</a>";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_EDIT_WITH_URL_MALE"] = "#USER_NAME# hat ihre/seine Arbeitszeit für #DATE# geändert. <a href=\"#URL#\">Bestätigung ist erforderlich</a>";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_FORBIDDEN_DEVICE_B24TIME"] = "Sorry, Sie können Bitrix24.Time nicht nutzen, um Ihre Arbeitszeit zu verwalten.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_FORBIDDEN_DEVICE_BROWSER"] = "Sorry, Sie können keinen Browser nutzen, um Ihre Arbeitszeit zu verwalten.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_FORBIDDEN_DEVICE_MOBILE"] = "Sorry, Sie können keine mobilen Geräte nutzen, um Ihre Arbeitszeit zu verwalten.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_LATE_END_FEMALE"] = "#USER_NAME# hat den Arbeitstag später beendet, als festgelegt.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_LATE_END_MALE"] = "#USER_NAME# hat den Arbeitstag später beendet, als festgelegt.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_LATE_SHIFT_START_FEMALE"] = "#USER_NAME# hat ihre Schicht später gestartet, als festgelegt";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_LATE_SHIFT_START_MALE"] = "#USER_NAME# hat seine Schicht später gestartet, als festgelegt";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_LATE_START_FEMALE"] = "#USER_NAME# hat den Arbeitstag später gestartet, als festgelegt.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_LATE_START_MALE"] = "#USER_NAME# hat den Arbeitstag später gestartet, als festgelegt.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_MIN_DAY_DURATION_FEMALE"] = "#USER_NAME# hat die definierte Stundenzahl nicht abgearbeitet.";
+$MESS["TM_VIOLATION_WORKTIME_MANAGER_MIN_DAY_DURATION_MALE"] = "#USER_NAME# hat die festgelegten Arbeitsstunden nicht abgearbeitet.";

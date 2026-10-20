@@ -1,0 +1,3 @@
+<?php
+$MESS["TASKS_V2_APPLICATION_TASK_RESULT_BUTTON_ADD_ERROR"] = "Нәтижені қосу мүмкін болмады";
+$MESS["TASKS_V2_APPLICATION_TASK_RESULT_BUTTON_TEXT"] = "Нәтижеге қосу";

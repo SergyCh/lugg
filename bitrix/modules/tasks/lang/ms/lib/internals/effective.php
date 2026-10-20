@@ -1,0 +1,6 @@
+<?
+$MESS["TASKS_PRESET_CURRENT_DAY"] = "Hari semasa";
+$MESS["TASKS_PRESET_CURRENT_MONTH"] = "Bulan semasa";
+$MESS["TASKS_PRESET_CURRENT_QUARTER"] = "Suku semasa";
+$MESS["TASKS_PRESET_CURRENT_YEAR"] = "Tahun semasa";
+?>

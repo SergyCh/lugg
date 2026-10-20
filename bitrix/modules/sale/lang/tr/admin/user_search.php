@@ -1,0 +1,34 @@
+<?
+$MESS["SALE_ACTION"] = "Eylemler";
+$MESS["SALE_ACTIVE"] = "Aktif";
+$MESS["SALE_ALL"] = "(Tümü)";
+$MESS["SALE_CLOSE"] = "Kapat";
+$MESS["SALE_EMAIL"] = "E-Posta";
+$MESS["SALE_FROM_TILL_LAST_LOGIN"] = "Son yetki \"till\" tarihi, \"from\" tarihinden büyük olmalıdır";
+$MESS["SALE_FROM_TILL_TIMESTAMP"] = "Filtrede değişiklik tarihi \"şu tarihe\", \"şu tarihten\" tarihinden büyük olmalıdır ";
+$MESS["SALE_F_ACTIVE"] = "Aktif:";
+$MESS["SALE_F_DEL_FILTER"] = "Filtreyi Kaldır";
+$MESS["SALE_F_EMAIL"] = "E-Posta:";
+$MESS["SALE_F_GROUP"] = "Gruplar:";
+$MESS["SALE_F_ID"] = "Kimlik:";
+$MESS["SALE_F_KEYWORDS"] = "Profil alanları:";
+$MESS["SALE_F_LAST_LOGIN"] = "Son yetki";
+$MESS["SALE_F_LOGIN"] = "Giriş yap:";
+$MESS["SALE_F_NAME"] = "Ad:";
+$MESS["SALE_F_SET_FILTER"] = "Filtreyi Ayarla";
+$MESS["SALE_F_TIMESTAMP"] = "Değiştirilme";
+$MESS["SALE_LAST_NAME"] = "Soyadı";
+$MESS["SALE_LOGIN"] = "Giriş";
+$MESS["SALE_NAME"] = "Ad";
+$MESS["SALE_NO"] = "Hayır";
+$MESS["SALE_PAGES"] = "Kullanıcılar";
+$MESS["SALE_PAGE_TITLE"] = "Kullanıcı Araması";
+$MESS["SALE_SELECT"] = "Seç";
+$MESS["SALE_TIMESTAMP"] = "Değiştirilme";
+$MESS["SALE_TOTAL"] = "Toplam";
+$MESS["SALE_WRONG_LAST_LOGIN_FROM"] = "Doğru son giriş tarihi \"şu tarihten itibaren\" gir ";
+$MESS["SALE_WRONG_LAST_LOGIN_TILL"] = "Doğru son giriş tarihi \"şu tarihe kadar\" gir ";
+$MESS["SALE_WRONG_TIMESTAMP_FROM"] = "Filtrede doğru değişiklik tarihi \"şu tarihten itibaren\" gir";
+$MESS["SALE_WRONG_TIMESTAMP_TILL"] = "Filtrede doğru değişiklik tarihi \"şu tarihe kadar\" gir ";
+$MESS["SALE_YES"] = "Evet";
+?>

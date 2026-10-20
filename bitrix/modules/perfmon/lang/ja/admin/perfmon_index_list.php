@@ -1,0 +1,22 @@
+<?
+$MESS["PERFMON_INDEX_ANALYZE"] = "ログに記録されたSQLクエリを分析する";
+$MESS["PERFMON_INDEX_BANNED"] = "ステータス";
+$MESS["PERFMON_INDEX_COLUMN_NAMES"] = "カラム";
+$MESS["PERFMON_INDEX_COMPLETE"] = "分析が完了しました";
+$MESS["PERFMON_INDEX_DETAILS"] = "詳細な分析";
+$MESS["PERFMON_INDEX_EXPLAIN"] = "実行計画";
+$MESS["PERFMON_INDEX_GREEN_ALT"] = "インデックスが作成されました";
+$MESS["PERFMON_INDEX_IN_PROGRESS"] = "SQLクエリを分析しています...";
+$MESS["PERFMON_INDEX_KEEPER_NOTE_ANALYZE"] = "ログに記録されたSQLクエリは、無効にされるとすぐに分析を開始できます";
+$MESS["PERFMON_INDEX_KEEPER_NOTE_IS_ACTIVE"] = "パフォーマンスモニタがアクティブになりました";
+$MESS["PERFMON_INDEX_PAGE"] = "データベースインデックス";
+$MESS["PERFMON_INDEX_QUERIES_ANALYZED"] = "分析:#QUERIES#";
+$MESS["PERFMON_INDEX_RED_ALT"] = "インデックスは必要ありません";
+$MESS["PERFMON_INDEX_SQL_COUNT"] = "クエリ";
+$MESS["PERFMON_INDEX_SQL_TEXT"] = "クエリテキスト";
+$MESS["PERFMON_INDEX_SQL_TIME"] = "クエリ時間の合計";
+$MESS["PERFMON_INDEX_SQL_TIME_AVG"] = "平均クエリ時間";
+$MESS["PERFMON_INDEX_TABLE_NAME"] = "表";
+$MESS["PERFMON_INDEX_TITLE"] = "インデックスを分析する";
+$MESS["PERFMON_INDEX_YELLOW_ALT"] = "詳細な分析が必要です";
+?>

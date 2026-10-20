@@ -1,0 +1,6 @@
+<?
+$MESS["PERFMON_TABLE_ALT_TITLE"] = "パフォーマンスモニタ:#TABLE_NAME#";
+$MESS["PERFMON_TABLE_FIND"] = "検索";
+$MESS["PERFMON_TABLE_PAGE"] = "レコード";
+$MESS["PERFMON_TABLE_RECENTLY_BROWSED"] = "最近閲覧したもの(#COUNT#件)";
+?>

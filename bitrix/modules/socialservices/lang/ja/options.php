@@ -1,0 +1,26 @@
+<?php
+$MESS["SOC_OPT_B24NET_CLIENT_ID"] = "ポータルID";
+$MESS["SOC_OPT_B24NET_CLIENT_SECRET"] = "ポータルの秘密コード";
+$MESS["SOC_OPT_B24NET_GET"] = "取得する";
+$MESS["SOC_OPT_B24NET_PUT"] = "ペースト";
+$MESS["SOC_OPT_B24NET_SITE"] = "サイトの認証パラメータを取得する";
+$MESS["SOC_OPT_B24NET_TITLE"] = "Bitrix24ネットワークにサイトを登録する";
+$MESS["SOC_OPT_MAIN_DENY_AUTH"] = "ソーシャルサービスを使用してログインできないユーザーグループ";
+$MESS["SOC_OPT_MAIN_DENY_SPLIT"] = "ソーシャルサービスを添付できないユーザーグループ";
+$MESS["SOC_OPT_MAIN_REG"] = "新しいユーザー登録";
+$MESS["SOC_OPT_MAIN_REG_N"] = "許可されていない";
+$MESS["SOC_OPT_MAIN_REG_Y"] = "許可された";
+$MESS["SOC_OPT_SOC_REG"] = "新規ユーザーは、ソーシャルネットワーク(ソーシャルサインイン)で登録できます";
+$MESS["soc_serv_opt_allow"] = "外部サービスを使用して許可を許可する";
+$MESS["soc_serv_opt_down"] = "下へ移動";
+$MESS["soc_serv_opt_list"] = "利用可能なサービス:";
+$MESS["soc_serv_opt_list_title"] = "外部サービス";
+$MESS["soc_serv_opt_settings_of"] = "#SERVICE#の設定";
+$MESS["soc_serv_opt_up"] = "上へ移動";
+$MESS["soc_serv_send_activity"] = "ユーザー活動をソーシャルネットワークに投稿する";
+$MESS["socserv_sett_common"] = "一般";
+$MESS["socserv_sett_common_title"] = "すべてのウェブサイトに共通のパラメータ";
+$MESS["socserv_sett_site"] = "サイトの設定";
+$MESS["socserv_sett_site_apply"] = "このウェブサイトに個々のパラメータを適用する:";
+$MESS["socserv_twit_to_buzz"] = "ハッシュ#hash#を持つユーザーのツイートをActivity Streamに中継する";
+$MESS["socserv_twit_to_buzz2"] = "ハッシュ #hash# が付いたユーザーのツイートを社内掲示板に配信する";

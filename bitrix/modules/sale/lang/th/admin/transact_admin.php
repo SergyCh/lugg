@@ -1,0 +1,22 @@
+<?php
+$MESS["STAN_ADD_NEW"] = "เพิ่มธุรกรรมใหม่";
+$MESS["STA_ALL"] = "(ทั้งหมด)";
+$MESS["STA_CURRENCY"] = "สกุลเงิน";
+$MESS["STA_DESCR"] = "รายละเอียด";
+$MESS["STA_FROM_ACCOUNT"] = "(จากบัญชี)";
+$MESS["STA_MAILTO"] = "ส่งข้อความ";
+$MESS["STA_NAV"] = "ธุรกรรม";
+$MESS["STA_ORDER"] = "คำสั่งซื้อ";
+$MESS["STA_ORDER_ID"] = "คำสั่งซื้อ #";
+$MESS["STA_SUM"] = "จำนวน";
+$MESS["STA_TITLE"] = "ธุรกรรม";
+$MESS["STA_TO_ACCOUNT"] = "(เข้าบัญชี)";
+$MESS["STA_TPAY"] = "การชำระเงินคำสั่งซื้อ";
+$MESS["STA_TRANS_DATE"] = "วันที่ทำรายการ";
+$MESS["STA_TRANS_DATE1"] = "วันที่ทำรายการ";
+$MESS["STA_TYPE"] = "ประเภท";
+$MESS["STA_USER"] = "ผู้ใช้งาน";
+$MESS["STA_USER1"] = "ผู้ใช้งาน";
+$MESS["STA_USER_ID"] = "ไอดีผู้ใช้งาน";
+$MESS["STA_USER_INFO"] = "โปรไฟล์ผู้ใช้งาน";
+$MESS["STA_USER_LOGIN"] = "ชื่อเข้าสู่ระบบของผู้ใช้งาน";

@@ -1,0 +1,46 @@
+<?
+$MESS["VOX_IVR_EDIT_CANCEL"] = "ยกเลิก";
+$MESS["VOX_IVR_EDIT_CHANGE"] = "เปลี่ยน";
+$MESS["VOX_IVR_EDIT_ENCLOSED_MENU"] = "เมนูที่ซ้อนกันอยู่สำหรับปุ่ม #DIGIT#";
+$MESS["VOX_IVR_EDIT_FOLD"] = "ยุบ";
+$MESS["VOX_IVR_EDIT_MENU_ACTIONS"] = "ปุ่มการกระทำ";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_DIRECTCODE"] = "ใส่หมายเลขต่อของพนักงาน";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_EXIT"] = "ออกจาก IVR";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_ITEM"] = "เมนูที่ซ้อนกันอยู่";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_MESSAGE"] = "เล่นข้อความเสียง";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_NEW_ITEM"] = "เมนูใหม่";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_PHONE"] = "โอนไปยังหมายเลขภายนอก";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_QUEUE"] = "โอนไปยังกลุ่มคิว";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_REPEAT"] = "ทำซ้ำการบันทึกของเมนูปัจจุบัน";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_RETURN"] = "กลับไปยังระดับก่อนหน้า";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_USER"] = "โอนไปยังพนักงาน";
+$MESS["VOX_IVR_EDIT_MENU_ACTION_VOICEMAIL"] = "ฝากข้อความเสียง";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SETTINGS"] = "เปลี่ยนภาษา เสียง และการออกเสียง";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_SPEED"] = "ความเร็ว";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOICE"] = "ภาษาและเสียง";
+$MESS["VOX_IVR_EDIT_MENU_CHANGE_TTS_VOLUME"] = "ระดับเสียง";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_FILE"] = "ผู้โทรจะได้ยินบันทึกเสียงตัวนี้ เมื่อใดก็ตามที่เขาติดต่อคุณทางโทรศัพท์";
+$MESS["VOX_IVR_EDIT_MENU_DESCRIPTION_TEXT"] = "ผู้โทรจะได้ยินข้อความนี้ เมื่อใดก็ตามที่เขาติดต่อคุณทางโทรศัพท์";
+$MESS["VOX_IVR_EDIT_MENU_LISTEN_TO_RESULT"] = "ผลการเล่น";
+$MESS["VOX_IVR_EDIT_MENU_LOAD_FILE"] = "อัปโหลดไฟล์เสียง";
+$MESS["VOX_IVR_EDIT_MENU_SETUP"] = "กำหนดค่าเมนู";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE"] = "แหล่งเมนู IVR";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_FILE"] = "ไฟล์เสียง";
+$MESS["VOX_IVR_EDIT_MENU_SOURCE_MESSAGE"] = "ข้อความ";
+$MESS["VOX_IVR_EDIT_MENU_TEXT_TO_PRONOUNCE"] = "ข้อความที่จะพูด";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT"] = "ระยะหมดเวลาของปุ่มกด (วินาที)";
+$MESS["VOX_IVR_EDIT_MENU_TIMEOUT_ACTION"] = "ดำเนินการการกระทำหากไม่ได้กดปุ่ม";
+$MESS["VOX_IVR_EDIT_MENU_TITLE"] = "ชื่อ";
+$MESS["VOX_IVR_EDIT_RETURN"] = "กลับไปที่รายการ";
+$MESS["VOX_IVR_EDIT_SAVE"] = "บันทึก";
+$MESS["VOX_IVR_EDIT_SELECT"] = "เลือก";
+$MESS["VOX_IVR_EDIT_UNFOLD"] = "ขยาย";
+$MESS["VOX_IVR_EDIT_VOICEMAIL_RECEIVER"] = "ผู้รับข้อความ";
+$MESS["VOX_IVR_EXIT_HINT"] = "ออกจากเมนูเสียง การประมวลผลการโทรต่อจากนี้ จะดำเนินการโดยใช้การกำหนดค่าของหมายเลขทั่วไป";
+$MESS["VOX_IVR_GROUP_SETTINGS"] = "การตั้งค่ากลุ่มคิว";
+$MESS["VOX_IVR_HIDE_GROUP_CREATE"] = "สร้างกลุ่มคิวใหม่";
+$MESS["VOX_IVR_HIDE_GROUP_SETTINGS"] = "ซ่อนการตั้งค่ากลุ่มคิว";
+$MESS["VOX_IVR_LIMIT_REACHED_TEXT"] = "<p>คุณสามารถใช้เมนูเสียงได้สองระดับในแผนปัจจุบันของคุณ</p> 
+<p>ในการใช้เมนูที่มีระดับที่ซ้อนกันอยู่ไม่จำกัดนั้น กรุณาอัปเกรดเป็น แผนเชิงพาณิชย์ที่เลือก</p>";
+$MESS["VOX_IVR_LIMIT_REACHED_TITLE"] = "เมนูเสียงเพิ่มเติม";
+?>

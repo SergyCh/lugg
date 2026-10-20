@@ -1,0 +1,19 @@
+<?php
+$MESS["SALE_A_NEWORDER"] = "คำสั่งซื้อใหม่";
+$MESS["SALE_F_IS_SYNC_B24"] = "การซิงโครไนซ์ Bitrix24";
+$MESS["SALE_ORDE_QUERIED2"] = "คำสั่งซื้อ";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_REGISTRY_CLOSE"] = "ปิด";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_REGISTRY_CREATE"] = "เปิด";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_REGISTRY_SENDED"] = "ไม่สามารถเลือกคำสั่งซื้อได้ เนื่องจากได้ส่งออกไปแล้ว\n\r ไอดีคำสั่งซื้อ";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_REGISTRY_SEND_YES"] = "ใช่";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_REGISTRY_TEXT_CREATE"] = "เปิดแบบฟอร์มสั่งซื้อใหม่หรือไม่?";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_SELECTION_MORE_ONE"] = "คำสั่งซื้อที่คุณเลือกจะเชื่อมโยงกับดีล ซึ่งเป็นสาเหตุที่สามารถเลือกคำสั่งซื้อได้เพียงรายการเดียว";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_SELECTION_MORE_THREE"] = "คุณไม่สามารถส่งออกเกินสามคำสั่งได้";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_SELECTION_NEEDED"] = "กรุณาเลือกคำสั่งซื้อ";
+$MESS["SALE_O_CONTEXT_B_IS_SYNC_B24_TITLE"] = "ข้อความ";
+$MESS["SALE_PRLIST"] = "คำสั่งซื้อ";
+$MESS["SALE_SECTION_TITLE"] = "คำสั่งซื้อ";
+$MESS["SOAN_UPLOAD_FROM_REGISTRY_LINK"] = "ซิงโครไนซ์กับ Bitrix24";
+$MESS["SOAN_UPLOAD_FROM_REGISTRY_TITLE"] = "นำเข้า Bitrix24 จากรายการสั่งซื้อ";
+$MESS["SOA_BASKET_VAT_RATE"] = "อัตราภาษี";
+$MESS["SOA_SHOW_SET"] = "ขยาย";

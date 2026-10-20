@@ -1,0 +1,17 @@
+<?
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_ADD"] = "Öğe ekle";
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_MODIFY"] = "Ögeyi düzenle";
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_NOT_ALLOWED"] = "#ACTION_NAME#: işlem kullanılamıyor";
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_REMOVE"] = "Öğeyi sil";
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_REORDER"] = "Öğeyi taşı";
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_TOGGLE"] = "Öğe durumunu düzenle";
+$MESS["TASKS_CHECKLIST_FACADE_ATTACHMENT_ADDING_FAILED"] = "Ek eklenirken hata oluştu";
+$MESS["TASKS_CHECKLIST_FACADE_CHECKLIST_DELETE_FAILED"] = "Öğe silinirken hata oluştu";
+$MESS["TASKS_CHECKLIST_FACADE_EMPTY_FIELDS"] = "Düzenlenebilir alanlar belirtilmedi";
+$MESS["TASKS_CHECKLIST_FACADE_EMPTY_TITLE"] = "Öğe adı eksik";
+$MESS["TASKS_CHECKLIST_FACADE_MEMBER_DELETE_FAILED"] = "Katılımcı silinirken hata oluştu";
+$MESS["TASKS_CHECKLIST_FACADE_NOT_ALLOWED_FIELD"] = "Bilinmeyen [#FIELD_NAME#] alanı geçildi";
+$MESS["TASKS_CHECKLIST_FACADE_NO_LOOPS_AVAILABLE"] = "Üst öğe, kendisinin alt öğesi olamaz";
+$MESS["TASKS_CHECKLIST_FACADE_USER_FIELD_DELETE_FAILED"] = "Özel alan silinirken hata oluştu";
+$MESS["TASKS_CHECKLIST_FACADE_WRONG_MEMBER_TYPE"] = "Bilinmeyen [#TYPE#] kullanıcı türü geçildi";
+?>

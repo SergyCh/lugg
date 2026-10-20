@@ -1,0 +1,30 @@
+<?
+$MESS["SEARCH_SITEMAP_BLOG_NO_COMMENTS"] = "Chỉ bao gồm các bài viết blog trong Google Sitemap, không bình luận";
+$MESS["SEARCH_SITEMAP_CONTINUE"] = "Tiếp tục tạo Sitemap";
+$MESS["SEARCH_SITEMAP_CREATE"] = "Tạo một Sitemap";
+$MESS["SEARCH_SITEMAP_CREATED"] = "Tập tin chỉ mục Google Sitemap đã được tạo và có sẵn tại";
+$MESS["SEARCH_SITEMAP_DOC_COUNT"] = "Tài liệu đã xử lý";
+$MESS["SEARCH_SITEMAP_ERR"] = "Đã xảy ra lỗi trong khi tạo Sitemap";
+$MESS["SEARCH_SITEMAP_ERR_COUNT"] = "với các lỗi";
+$MESS["SEARCH_SITEMAP_FORUM_TOPICS_ONLY"] = "Chỉ bao gồm các chủ đề diễn đàn trong Google Sitemap, không phải bài đăng blog";
+$MESS["SEARCH_SITEMAP_INSTR1"] = "Những bước này mô tả làm thế nào để gửi một Sitemap đến dịch vụ Google Sitemap";
+$MESS["SEARCH_SITEMAP_INSTR2"] = "Đăng nhập vào";
+$MESS["SEARCH_SITEMAP_INSTR3"] = "thông qua của bạn";
+$MESS["SEARCH_SITEMAP_INSTR4"] = "Thực hiện theo các liên kết";
+$MESS["SEARCH_SITEMAP_INSTR5"] = "Nhập URL vào vị trí Sitemap của bạn trong trường được cung cấp và nhấp vào nút Gửi URL.";
+$MESS["SEARCH_SITEMAP_INSTR6"] = "Nếu bạn đã gửi một tập tin chỉ mục Sitemap, bạn có thể gửi lại nó bằng cách sử dụng dịch vụ Google Sitemap";
+$MESS["SEARCH_SITEMAP_INSTR7"] = "Tài khoản Google";
+$MESS["SEARCH_SITEMAP_INSTR8"] = "Thêm một Sitemap";
+$MESS["SEARCH_SITEMAP_NOTE"] = "Cảnh báo! Trong quá trình tạo ra một Google Sitemap, tất cả các tập tin có dạng \"sitemap_*.xml\" trong thư mục gốc của trang web được chọn sẽ được ghi đè.";
+$MESS["SEARCH_SITEMAP_RECORD_LIMIT"] = "Số lượng tối đa các văn bản được xử lý trong một bước:";
+$MESS["SEARCH_SITEMAP_SESSION_ERR"] = "Một lỗi xảy ra trong quá trình xác minh phiên tạo ra Sitemap. Có khả năng là phiên làm việc đã hết hạn. Hãy tạo các Sitemap một lần nữa.";
+$MESS["SEARCH_SITEMAP_SITE"] = "Chọn trang:";
+$MESS["SEARCH_SITEMAP_STEP"] = "Bước thời gian:";
+$MESS["SEARCH_SITEMAP_STEP_sec"] = "giây";
+$MESS["SEARCH_SITEMAP_STOP"] = "Dừng";
+$MESS["SEARCH_SITEMAP_TAB_TITLE"] = "Các cài đặt";
+$MESS["SEARCH_SITEMAP_TITLE"] = "Tạo một Sitemap Google";
+$MESS["SEARCH_SITEMAP_USE_HTTPS"] = "Sử dụng HTTPS";
+$MESS["SEARCH_SITEMAP_WARN"] = "Chú ý! Có các URL không tương thích được tìm thấy khi tạo Sitemap. Chúng đã được lưu trữ trong tập tin riêng biệt";
+$MESS["SEARCH_SITEMAP_WARN1"] = "Lưu ý, các URL không tương thích vượt quá chiều dài 2048 ký tự hoặc chứa các ký tự ASCII được mở rộng.";
+?>

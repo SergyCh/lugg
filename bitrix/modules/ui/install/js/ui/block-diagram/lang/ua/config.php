@@ -1,0 +1,13 @@
+<?php
+$MESS["UI_BLOCK_DIAGRAM_CANVAS_MAP_CLOSE"] = "Закрити мінікарту";
+$MESS["UI_BLOCK_DIAGRAM_CANVAS_MAP_LABEL"] = "Мінікарта схеми, використовуйте клавіші зі стрілками для переміщення";
+$MESS["UI_BLOCK_DIAGRAM_CANVAS_MAP_OPEN"] = "Відкрити мінікарту";
+$MESS["UI_BLOCK_DIAGRAM_CONTEXT_MENU_ITEM_COPY"] = "Копіювати";
+$MESS["UI_BLOCK_DIAGRAM_CONTEXT_MENU_ITEM_PASTE"] = "Вставити";
+$MESS["UI_BLOCK_DIAGRAM_DELETE_BLOCK_CONTEXT_MENU_ITEM"] = "Видалити";
+$MESS["UI_BLOCK_DIAGRAM_DELETE_CONNECTION_CONTEXT_MENU_ITEM"] = "Видалити";
+$MESS["UI_BLOCK_DIAGRAM_SEARCH_BAR_SEARCH_PLACEHOLDER"] = "Пошук";
+$MESS["UI_BLOCK_DIAGRAM_SEARCH_BAR_SEARCH_RESULT_TITLE"] = "Результат пошуку";
+$MESS["UI_BLOCK_DIAGRAM_ZOOM_IN"] = "Збільшити масштаб";
+$MESS["UI_BLOCK_DIAGRAM_ZOOM_OUT"] = "Зменшити масштаб";
+$MESS["UI_BLOCK_DIAGRAM_ZOOM_PRESET_BUTTON"] = "Вибрати масштаб";

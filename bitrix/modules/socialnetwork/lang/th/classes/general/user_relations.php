@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_UR_AGREE_FRIEND_MESSAGE"] = "ผู้ใช้งานได้ยืนยันคำขอเป็นเพื่อนของคุณ";
+$MESS["SONET_UR_ALREADY_BAN"] = "ผู้ใช้งานรายนี้อยู่ในบัญชีดำอยู่แล้ว";
+$MESS["SONET_UR_BANUSER_MESSAGE"] = "คุณถูกขึ้นบัญชีดำแล้ว";
+$MESS["SONET_UR_EMPTY_DATE_CREATE"] = "วันที่สร้างไม่ถูกต้อง";
+$MESS["SONET_UR_EMPTY_DATE_UPDATE"] = "วันที่อัปเดตไม่ถูกต้อง";
+$MESS["SONET_UR_EMPTY_FIRST_USER_ID"] = "ไม่ได้ระบุผู้ใช้งานรายแรก";
+$MESS["SONET_UR_EMPTY_RELATION"] = "ไม่ได้ระบุความสัมพันธ์";
+$MESS["SONET_UR_EMPTY_RELATION_ID"] = "ไมได้ระบุไอดีความสัมพันธ์";
+$MESS["SONET_UR_EMPTY_SECOND_USER_ID"] = "ไม่ได้ระบุผู้ใช้งานรายที่สอง";
+$MESS["SONET_UR_EMPTY_SENDER_USER_ID"] = "ไม่ได้ระบุผู้ส่งคำร้องขอ";
+$MESS["SONET_UR_EMPTY_TARGET_USER_ID"] = "ไม่ได้ระบุผู้รับคำร้องขอ";
+$MESS["SONET_UR_ERROR_CREATE_RELATION"] = "เกิดข้อผิดพลาดในการสร้างความสัมพันธ์ผู้ใช้งาน";
+$MESS["SONET_UR_ERROR_NO_FIRST_USER_ID"] = "ผู้ใช้รายแรกไม่ถูกต้อง";
+$MESS["SONET_UR_ERROR_NO_RELATION"] = "ความสัมพันธ์ที่ระบุไม่ถูกต้อง";
+$MESS["SONET_UR_ERROR_NO_SECOND_USER_ID"] = "ผู้ใช้รายที่สองไม่ถูกต้อง";
+$MESS["SONET_UR_ERROR_RELATION_FRIENDS2"] = "ไม่รองรับความสัมพันธ์แบบเพื่อนอีกต่อไป";
+$MESS["SONET_UR_ERROR_UPDATE_RELATION"] = "เกิดข้อผิดพลาดในการอัปเดตความสัมพันธ์ผู้ใช้งาน";
+$MESS["SONET_UR_IM_UNFRIEND"] = "ไม่ได้เป็นเพื่อนของคุณอีกต่อไป";
+$MESS["SONET_UR_IM_UNFRIEND_F"] = "ไม่ได้เป็นเพื่อนของคุณอีกต่อไป";
+$MESS["SONET_UR_IM_UNFRIEND_M"] = "ไม่ได้เป็นเพื่อนของคุณอีกต่อไป";
+$MESS["SONET_UR_INVALID_TARGET_USER_ID"] = "ไม่พบผู้ใช้งานที่มีไอดีผู้ส่งดังกล่าว";
+$MESS["SONET_UR_NO_FRIEND_REQUEST"] = "ไม่พบคำขอเป็นเพื่อน";
+$MESS["SONET_UR_REJECT_FRIEND_MESSAGE"] = "ผู้ใช้งานได้ปฏิเสธคำขอเป็นเพื่อนของคุณ";
+$MESS["SONET_UR_RELATION_DELETE_ERROR"] = "ไม่สามารถลบความสัมพันธ์ผู้ใช้งานได้";
+$MESS["SONET_UR_RELATION_NOT_FOUND"] = "ไม่พบความสัมพันธ์ผู้ใช้งาน";
+$MESS["SONET_UR_UNBANUSER_MESSAGE"] = "คุณถูกเอาออกจากบัญชีดำแล้ว";
+$MESS["SONET_UR_UNBAN_ERROR"] = "คุณไม่มีสิทธิ์ในการลบผู้ใช้งานรายนี้ออกจากบัญชีดำ";
+$MESS["SONET_U_INVITE_CONFIRM"] = "ตกลง";
+$MESS["SONET_U_INVITE_CONFIRM_TEXT"] = "คำขอเป็นเพื่อน: \"#TEXT#\"";
+$MESS["SONET_U_INVITE_CONFIRM_TITLE"] = "คำขอเป็นเพื่อนจาก #USER#";
+$MESS["SONET_U_INVITE_REJECT"] = "ยกเลิก";
+?>

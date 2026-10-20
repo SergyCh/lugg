@@ -1,0 +1,3 @@
+<?
+$MESS["SONET_MAILHANDLER_ATTACHMENTS"] = "添付ファイル:";
+?>

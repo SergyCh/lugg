@@ -1,0 +1,7 @@
+<?
+$MESS["SALE_LOCATION_TYPE_ENTITY_CODE_FIELD"] = "Simgesel Kod";
+$MESS["SALE_LOCATION_TYPE_ENTITY_CODE_FIELD_EXIST_ERROR"] = "Bu sembolik kodu içeren konum türü zaten var.";
+$MESS["SALE_LOCATION_TYPE_ENTITY_DEPTH_LEVEL_FIELD"] = "İç içelik düzeyi";
+$MESS["SALE_LOCATION_TYPE_ENTITY_DISPLAY_SORT_FIELD"] = "Ağırlığa göre sırala";
+$MESS["SALE_LOCATION_TYPE_ENTITY_SORT_FIELD"] = "Sıralama";
+?>

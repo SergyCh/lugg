@@ -1,0 +1,6 @@
+<?
+$MESS["SONET_GROUP_TABS_SEARCH"] = "Ara";
+$MESS["SONET_GROUP_TABS_MY"] = "Gruplarım";
+$MESS["SONET_GROUP_BUTTON_CLOSE"] = "Kapat";
+$MESS["SONET_GROUP_TABS_LAST"] = "Son";
+?>

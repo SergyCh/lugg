@@ -1,0 +1,34 @@
+<?
+$MESS["SONET_GRE_T_BUTTON_ACCEPT"] = "Chấp nhận";
+$MESS["SONET_GRE_T_BUTTON_DECLINE"] = "Từ chối";
+$MESS["SONET_GRE_T_CHECK_ALL"] = "Kiểm tra tất cả / không kiểm tra tất cả";
+$MESS["SONET_GRE_T_DATE_REQUEST_IN"] = "Ngày yêu cầu";
+$MESS["SONET_GRE_T_DATE_REQUEST_OUT"] = "Ngày gửi thư mời";
+$MESS["SONET_GRE_T_DO_SAVE"] = "Phê duyệt thành viên";
+$MESS["SONET_GRE_T_ERROR"] = "Lỗi xử lý yêu cầu.";
+$MESS["SONET_GRE_T_INVITE"] = "Mời tham gia nhóm";
+$MESS["SONET_GRE_T_INVITE_PROJECT"] = "Mời tham gia dự án";
+$MESS["SONET_GRE_T_MESSAGE2_IN"] = "Văn bản yêu cầu";
+$MESS["SONET_GRE_T_MESSAGE2_OUT"] = "Văn bản thư mời";
+$MESS["SONET_GRE_T_MESSAGE_IN"] = "Tin nhắn từ những người dùng";
+$MESS["SONET_GRE_T_MESSAGE_OUT"] = "Tin nhắnđến những người dùng";
+$MESS["SONET_GRE_T_NO_REQUESTS"] = "Không có lời mời";
+$MESS["SONET_GRE_T_NO_REQUESTS2"] = "Hiện không có yêu cầu tham gia nhóm làm việc nào.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT"] = "Hiện không có thư mời tham gia nhóm làm việc nào.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT_PROJECT"] = "Hiện không có thư mời tham gia dự án nào.";
+$MESS["SONET_GRE_T_NO_REQUESTS2_PROJECT"] = "Hiện không có yêu cầu tham gia dự án nào.";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR"] = "Hiện thị những người dùng mời thành viên cho nhóm";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR_PROJECT"] = "Hiển thị các yêu cầu tham gia dự án từ người dùng.";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT"] = "Không có lời mời";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR"] = "Hiện thị những lời mời thành viên nhóm";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR_PROJECT"] = "Hiển thị thư mời tham gia dự án.";
+$MESS["SONET_GRE_T_RECIPIENT"] = "Người nhận";
+$MESS["SONET_GRE_T_REJECT"] = "Từ chối";
+$MESS["SONET_GRE_T_REJECT_OUT"] = "Hủy lời mời";
+$MESS["SONET_GRE_T_SENDER"] = "Người gửi";
+$MESS["SONET_GRE_T_SUBTITLE_IN"] = "Mời thành viên nhóm";
+$MESS["SONET_GRE_T_SUBTITLE_IN_PROJECT"] = "Yêu cầu tham gia dự án";
+$MESS["SONET_GRE_T_SUBTITLE_OUT"] = "Những lời mời thành viên nhóm";
+$MESS["SONET_GRE_T_SUBTITLE_OUT_PROJECT"] = "Thư mời tham gia dự án";
+$MESS["SONET_GRE_T_USER"] = "Người dùng";
+?>

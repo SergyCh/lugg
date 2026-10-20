@@ -1,0 +1,31 @@
+<?
+$MESS["VOTE_ACCESS"] = "アクセス";
+$MESS["VOTE_ACTIVE"] = "アクティブ:";
+$MESS["VOTE_CHANNEL_IS_NOT_EXISTS"] = "投票グループ##ID#が見つかりませんでした。";
+$MESS["VOTE_CREATE"] = "作成";
+$MESS["VOTE_CREATE_NEW_RECORD"] = "新しいチャンネルを作成する";
+$MESS["VOTE_CREATE_VOTE"] = "投票を作成する";
+$MESS["VOTE_DELETE"] = "削除";
+$MESS["VOTE_DELETE_RECORD"] = "チャンネルを削除";
+$MESS["VOTE_DELETE_RECORD_CONFIRM"] = "投票チャンネルと含まれている投票の両方を削除してもよろしいですか?";
+$MESS["VOTE_EDIT_RECORD"] = "投票チャンネルの設定##ID#";
+$MESS["VOTE_GOT_ERROR"] = "チャネルの保存中にエラー";
+$MESS["VOTE_GRP_PROP"] = "チャンネルのプロパティ";
+$MESS["VOTE_HIDDEN"] = "非表示:";
+$MESS["VOTE_LIST"] = "リスト";
+$MESS["VOTE_NEW_RECORD"] = "新しい投票チャンネル";
+$MESS["VOTE_PROP"] = "プロパティ";
+$MESS["VOTE_RECORDS_LIST"] = "チャンネルリスト";
+$MESS["VOTE_RIGHTS"] = "ユーザーグループのアクセス許可";
+$MESS["VOTE_SITE"] = "サイト:";
+$MESS["VOTE_SITE_EDIT"] = "サイトを編集する";
+$MESS["VOTE_SORTING"] = "並べ替え:";
+$MESS["VOTE_SYMBOLIC_NAME"] = "ニーモニックコード:";
+$MESS["VOTE_TIMESTAMP"] = "変更日:";
+$MESS["VOTE_TITLE"] = "タイトル:";
+$MESS["VOTE_USE_CAPTCHA"] = "CAPTCHAを使用する";
+$MESS["VOTE_VOTES"] = "投票";
+$MESS["VOTE_VOTES_TITLE"] = "現在のチャンネルの投票リスト";
+$MESS["VOTE_VOTE_ADD"] = "投票を追加する";
+$MESS["VOTE_VOTE_SINGLE"] = "グループ内の現在の投票のみを許可する:";
+?>

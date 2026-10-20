@@ -1,0 +1,19 @@
+<?php
+$MESS["UPLOADER_FILE_TYPE_NOT_ALLOWED"] = "不正なタイプのファイルです。";
+$MESS["UPLOADER_IMAGE_IS_TOO_BIG"] = "画像が大きすぎます。";
+$MESS["UPLOADER_IMAGE_IS_TOO_BIG_DESC"] = "最大サイズは #maxWidth#x#maxHeight# です。";
+$MESS["UPLOADER_IMAGE_IS_TOO_SMALL"] = "画像が小さすぎます。";
+$MESS["UPLOADER_IMAGE_IS_TOO_SMALL_DESC"] = "最小サイズは #minWidth#x#minHeight# です。";
+$MESS["UPLOADER_IMAGE_MAX_FILE_SIZE_EXCEEDED"] = "画像ファイルサイズが大きすぎます。";
+$MESS["UPLOADER_IMAGE_MAX_FILE_SIZE_EXCEEDED_DESC"] = "最大画像ファイルサイズは #imageMaxFileSize# です。";
+$MESS["UPLOADER_IMAGE_MIN_FILE_SIZE_EXCEEDED"] = "画像ファイルサイズが小さすぎます。";
+$MESS["UPLOADER_IMAGE_MIN_FILE_SIZE_EXCEEDED_DESC"] = "最小画像ファイルサイズは #imageMinFileSize# です。";
+$MESS["UPLOADER_IMAGE_TYPE_NOT_SUPPORTED"] = "サポートされていない画像タイプです。";
+$MESS["UPLOADER_MAX_FILE_COUNT_EXCEEDED"] = "最大ファイル数を超えました。";
+$MESS["UPLOADER_MAX_FILE_COUNT_EXCEEDED_DESC"] = "最大ファイル数は #maxFileCount# です。";
+$MESS["UPLOADER_MAX_FILE_SIZE_EXCEEDED"] = "ファイルが大きすぎます。";
+$MESS["UPLOADER_MAX_FILE_SIZE_EXCEEDED_DESC"] = "最大ファイルサイズは #maxFileSize# です。";
+$MESS["UPLOADER_MAX_TOTAL_FILE_SIZE_EXCEEDED"] = "最大合計サイズを超えました。";
+$MESS["UPLOADER_MAX_TOTAL_FILE_SIZE_EXCEEDED_DESC"] = "最大合計サイズは #maxTotalFileSize# です。";
+$MESS["UPLOADER_MIN_FILE_SIZE_EXCEEDED"] = "ファイルが小さすぎます。";
+$MESS["UPLOADER_MIN_FILE_SIZE_EXCEEDED_DESC"] = "最小ファイルサイズは #minFileSize# です。";

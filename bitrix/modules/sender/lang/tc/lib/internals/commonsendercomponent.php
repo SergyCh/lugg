@@ -1,0 +1,5 @@
+<?
+$MESS["SENDER_MODULE_COMPONENT_INITIALIZE_ERROR"] = "初始化 CRM 行銷模組時，發生錯誤。";
+$MESS["SENDER_MODULE_NOT_INSTALLED"] = "未安裝 CRM 模組。";
+$MESS["SENDER_WRONG_PERMISSION"] = "您沒有存取本元件的權限。";
+?>

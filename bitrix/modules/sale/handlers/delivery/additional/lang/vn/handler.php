@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_DLVRS_ADD_LOC_COMP_CLOSE"] = "Đóng";
+$MESS["SALE_DLVRS_ADD_SP_SAVE"] = "Lưu";
+?>

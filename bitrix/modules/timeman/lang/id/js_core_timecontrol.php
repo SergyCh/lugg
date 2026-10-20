@@ -1,0 +1,5 @@
+<?
+$MESS["JS_CORE_TC_CONFIRM_CLOSE"] = "Tutup";
+$MESS["JS_CORE_TC_DIALOG_CLOSE"] = "tutup";
+$MESS["JS_CORE_TC_SEND_FORM"] = "Simpan";
+?>

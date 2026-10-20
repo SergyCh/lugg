@@ -1,0 +1,36 @@
+<?
+$MESS["ERROR_ADD_NEW_REC"] = "Yeni bir durum eklenirken hata oluştu";
+$MESS["ERROR_ADD_REC"] = "Bir durum eklenirken hata oluştu ";
+$MESS["ERROR_DELETE"] = "Durumu silme hatası";
+$MESS["ERROR_DEL_STATUS"] = "Durumu silme hatası.";
+$MESS["ERROR_EMPTY_NAME1"] = "Lütfen durum ismini ayarla ";
+$MESS["ERROR_EMPTY_NAME2"] = "dil için ";
+$MESS["ERROR_EMPTY_NEW_NAME"] = "Lütfen dilin yeni durumunun ismini ayarla ";
+$MESS["ERROR_UPDATE_REC"] = "Durumu güncelleştirilirken hata oluştu";
+$MESS["SALE_ACTIONS"] = "Eylemler";
+$MESS["SALE_ADD_STATUS"] = "Ekle";
+$MESS["SALE_DELETE_DESCR"] = "Durumu Sil";
+$MESS["SALE_EDIT"] = "Değiştir";
+$MESS["SALE_EDIT_DESCR"] = "Durum ayarlarını değiştir";
+$MESS["SALE_NAME"] = "Ad";
+$MESS["SALE_NOTES1"] = "<b>N,</b> oluşturulan siparişlere uygulanan sipariş durum bilgisidir. Bu durum bilgisini silemezsin.";
+$MESS["SALE_NOTES2"] = "<b>F,</b> başarı ile tamamlanan siparişlere uygulanan son sipariş durum bilgisidir. Bu durum bilgisini silemezsin.";
+$MESS["SSAN_ADD_NEW"] = "Yeni durum";
+$MESS["SSAN_ADD_NEW_ALT"] = "Yeni bir durum eklemek için tıkla";
+$MESS["SSAN_NOTIFY"] = "Bildirimler";
+$MESS["SSAN_NOTIFY_N"] = "Hayır";
+$MESS["SSAN_NOTIFY_Y"] = "Evet";
+$MESS["SSAN_TYPE"] = "Durum türü";
+$MESS["SSEN_TYPE_D"] = "Teslimat";
+$MESS["SSEN_TYPE_O"] = "Sipariş";
+$MESS["STATUS_DEL"] = "Sil";
+$MESS["STATUS_DEL_CONF"] = "Bu durumu silmek istediğinden emin misin? Bu duruma iliştirilmiş siparişler varsa, durum silinmeyecek.";
+$MESS["STATUS_F_DESCR"] = "Açıklama:";
+$MESS["STATUS_F_NAME"] = "Ad:";
+$MESS["STATUS_ID"] = "Kod";
+$MESS["STATUS_NAV"] = "Durumlar";
+$MESS["STATUS_RESET"] = "İptal et";
+$MESS["STATUS_SORT"] = "Sırala.";
+$MESS["STATUS_TITLE"] = "Sipariş durumları";
+$MESS["STATUS_UPD"] = "Kaydet";
+?>

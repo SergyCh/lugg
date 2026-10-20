@@ -1,0 +1,24 @@
+<?php
+$MESS["MP_ERROR_INCORRECT_URL_INSTALL"] = "Hatalı kurulum URL'si";
+$MESS["PAYMENT_MESSAGE_D_N_Y"] = "Uygulama özelliklerinden bazıları kullanılamıyor. Lütfen tam sürümü yüklemek için yöneticinizle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_D_N_Y_A"] = "Uygulama özelliklerinden bazıları kullanılamıyor. Lütfen tam sürümü satın alın.";
+$MESS["PAYMENT_MESSAGE_D_Y_Y"] = "Uygulama aboneliğiniz sona erdi. Uygulama özelliklerinden bazıları kullanılamıyor. Tam sürümü yüklemek için lütfen yöneticinizle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_D_Y_Y_A"] = "Uygulama aboneliğiniz sona erdi. Uygulama özelliklerinden bazıları kullanılamıyor.";
+$MESS["PAYMENT_MESSAGE_HOLD_OVERLOAD"] = "Bu uygulama, aşırı yük nedeniyle engellendi. Lütfen Bitrix24 yöneticisiyle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_HOLD_OVERLOAD_A"] = "Bu uygulama, aşırı yük nedeniyle engellendi. Lütfen sorunu çözmek için Yardım Masasıyla iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_P_N_Y"] = "Uygulama aboneliğiniz <b>#DAYS#</b> sonra sona erecek. Aboneliğinizi yenilemek için lütfen yöneticinizle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_P_N_Y_A"] = "Uygulama aboneliğiniz <b>#DAYS#</b> sonra sona erecek.";
+$MESS["PAYMENT_MESSAGE_P_Y_N"] = "Aboneliğinizin süresi dolduğu için uygulama artık kullanılamıyor. Aboneliğinizi yenilemek için lütfen yöneticinizle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_P_Y_N_A"] = "Aboneliğinizin süresi dolduğu için uygulama artık kullanılamıyor.";
+$MESS["PAYMENT_MESSAGE_P_Y_Y"] = "Uygulama aboneliğiniz sona erdi. Tam sürümü yüklemek için lütfen yöneticinizle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_P_Y_Y_A"] = "Uygulama aboneliğiniz sona erdi.";
+$MESS["PAYMENT_MESSAGE_S_N_Y"] = "Uygulama aboneliğinizin süresinin dolmasına <b>#DAYS#</b> kaldı. Aboneliğinizi yenilemek için için lütfen yöneticinizle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_S_N_Y_A"] = "Uygulama aboneliğinizin süresinin dolmasına <b>#DAYS#</b> kaldı.";
+$MESS["PAYMENT_MESSAGE_S_Y_N"] = "Aboneliğinizin süresi dolduğu için uygulama engellendi. Aboneliği yenilemek için lütfen yöneticiyle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_S_Y_N_A"] = "Aboneliğinizin süresi dolduğu için uygulama engellendi.";
+$MESS["PAYMENT_MESSAGE_S_Y_Y"] = "Uygulama aboneliğiniz sona erdi. Aboneliği yenilemek için lütfen yöneticinizle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_S_Y_Y_A"] = "Uygulama aboneliğiniz sona erdi.";
+$MESS["PAYMENT_MESSAGE_T_N_Y"] = "Deneme süreniz <b>#DAYS#</b> sonra sona erecek. Tam sürümü yüklemek için lütfen yöneticinizle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_T_N_Y_A"] = "Deneme süreniz <b>#DAYS#</b> sonra sona erecek.";
+$MESS["PAYMENT_MESSAGE_T_Y_N"] = "Deneme süreniz sona erdi. Tam sürümü yüklemek için lütfen yöneticinizle iletişime geçin.";
+$MESS["PAYMENT_MESSAGE_T_Y_N_A"] = "Deneme süreniz sona erdi. Lütfen tam sürümü satın alın.";

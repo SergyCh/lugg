@@ -1,0 +1,7 @@
+<?
+$MESS["BASE_REPORT_HANDLER_GROUPING"] = "Nhóm theo:";
+$MESS["BASE_REPORT_HANDLER_WHAT_WILL_CALCULATE"] = "Tính toán:";
+$MESS["SELECT_DATA_PROVIDER"] = "Nguồn:";
+$MESS["SELECT_REPORT_HANDLER_CATEGORY"] = "Danh mục:";
+$MESS["WITHOUT_DATA"] = "Không có dữ liệu";
+?>

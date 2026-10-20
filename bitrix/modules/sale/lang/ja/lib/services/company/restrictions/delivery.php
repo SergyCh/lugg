@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_COMPANY_RULES_BY_DLV"] = "配送サービス";
+$MESS["SALE_COMPANY_RULES_BY_DLV_DESC"] = "配達サービス";
+$MESS["SALE_COMPANY_RULES_BY_DLV_TITLE"] = "配達サービス";
+?>

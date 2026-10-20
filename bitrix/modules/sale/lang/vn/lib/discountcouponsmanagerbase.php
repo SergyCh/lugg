@@ -1,0 +1,27 @@
+<?php
+$MESS["BX_SALE_DCM_COUPONS_VERIFY_ERR"] = "Lỗi xác minh mã giảm giá";
+$MESS["BX_SALE_DCM_COUPON_CHECK_ALREADY_MAX_USED"] = "đã đạt số lần sử dụng tối đa";
+$MESS["BX_SALE_DCM_COUPON_CHECK_BAD_USER_ID"] = "chủ sở hữu mã giảm giá không đúng";
+$MESS["BX_SALE_DCM_COUPON_CHECK_CORRUPT_DATA"] = "dữ liệu mã giảm giá không hợp lệ";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NOT_APPLIED"] = "mã giảm giá thuộc nhóm chưa sử dụng";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NOT_FOUND"] = "không tìm thấy";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NO_ACTIVE"] = "không hoạt động";
+$MESS["BX_SALE_DCM_COUPON_CHECK_NO_ACTIVE_DISCOUNT"] = "quy tắc không hoạt động";
+$MESS["BX_SALE_DCM_COUPON_CHECK_OK"] = "hoạt động và hợp lệ";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_FROM"] = "ngày bắt đầu kích hoạt mã giảm giá là sau hôm nay";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_FROM_DISCOUNT"] = "ngày bắt đầu kích hoạt quy tắc là sau hôm nay";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_TO"] = "ngày kết thúc kích hoạt mã giảm giá là trước hôm nay";
+$MESS["BX_SALE_DCM_COUPON_CHECK_RANGE_ACTIVE_TO_DISCOUNT"] = "ngày kết thúc kích hoạt quy tắc là trước hôm nay";
+$MESS["BX_SALE_DCM_COUPON_CHECK_UNKNOWN_TYPE"] = "loại mã giảm giá không xác định";
+$MESS["BX_SALE_DCM_ERR_BAD_FUSER_ID"] = "Không thể khởi phát ID khách hàng";
+$MESS["BX_SALE_DCM_ERR_BAD_MODE"] = "Chế độ quản lý bị lỗi";
+$MESS["BX_SALE_DCM_ERR_BAD_USER_ID"] = "Thiếu ID khách hàng";
+$MESS["BX_SALE_DCM_ERR_ORDER_ID_ABSENT"] = "Không có ID đơn hàng nào được quy định trong chế độ chỉnh sửa";
+$MESS["BX_SALE_DCM_ERR_ORDER_ID_EXIST"] = "ID đơn hàng đã được quy định trong chế độ tạo đơn hàng mới";
+$MESS["BX_SALE_DCM_ERR_SAVE_APPLIED"] = "Không thể lưu các mã giảm giá đã sử dụng";
+$MESS["BX_SALE_DCM_ERR_SESSION_NOT_ACCESSIBLE"] = "Phiên này không khả dụng.";
+$MESS["BX_SALE_DCM_STATUS_APPLYED"] = "đã sử dụng";
+$MESS["BX_SALE_DCM_STATUS_ENTERED"] = "đã thêm";
+$MESS["BX_SALE_DCM_STATUS_FREEZE"] = "không thể được sử dụng";
+$MESS["BX_SALE_DCM_STATUS_NOT_APPLYED"] = "chưa bao giờ sử dụng";
+$MESS["BX_SALE_DCM_STATUS_NOT_FOUND"] = "không tìm thấy";

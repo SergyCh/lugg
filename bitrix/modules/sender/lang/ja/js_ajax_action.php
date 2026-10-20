@@ -1,0 +1,10 @@
+<?
+$MESS["MAIN_AJAX_ACTION_APPLY"] = "適用";
+$MESS["MAIN_AJAX_ACTION_CANCEL"] = "キャンセル";
+$MESS["MAIN_AJAX_ACTION_CLOSE"] = "閉じる";
+$MESS["MAIN_AJAX_ACTION_CONFIRM"] = "続行しますか？";
+$MESS["MAIN_AJAX_ACTION_CONFIRM_DELETE"] = "「%name%」を削除しますか？";
+$MESS["MAIN_AJAX_ACTION_DELETE"] = "削除";
+$MESS["MAIN_AJAX_ACTION_ERROR"] = "エラーが発生しました。もう一度お試しください。";
+$MESS["MAIN_AJAX_ACTION_SUCCESS"] = "成功しました！";
+?>

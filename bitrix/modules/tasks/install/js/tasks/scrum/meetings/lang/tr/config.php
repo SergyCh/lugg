@@ -1,0 +1,27 @@
+<?php
+$MESS["TSM_CHATS_CREATE_BUTTON"] = "Oluştur";
+$MESS["TSM_CHATS_EMPTY_TEXT"] = "ekip toplantıları oluşturun; toplantı sohbetleri otomatik olarak oluşturulur";
+$MESS["TSM_CHATS_EMPTY_TITLE"] = "Bu proje için sohbet bulunmuyor";
+$MESS["TSM_CHATS_HEADER_TITLE"] = "Sohbetler";
+$MESS["TSM_MEETINGS_CREATE_BUTTON"] = "Oluştur";
+$MESS["TSM_MEETINGS_CREATE_ONE_CLICK"] = "Hemen oluştur";
+$MESS["TSM_MEETINGS_EMPTY_TEXT"] = "düzenli ekip toplantıları oluşturun";
+$MESS["TSM_MEETINGS_EMPTY_TITLE"] = "Bu proje için toplantı bulunmuyor";
+$MESS["TSM_MEETINGS_ERROR_POPUP_TITLE"] = "Hata oluştu.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATES_INFO"] = "Tek bir tıklamayla ekibiniz için düzenli toplantılar oluşturun. Katılımcıların iletişim kurması için her toplantıya özel toplantı sohbetleri oluşturulur.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_BLANK"] = "SCRUM TOPLANTI ŞABLONLARI";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_DAILY"] = "<b>Günlük Scrum</b>, Scrum ekibinin üyelerinin Hızlı Görev Hedefine doğru ilerlemeyi denetlemesi ve Hızlı Görev İş Listesini gerektiği gibi uyarlamak ve planlanan çalışmayı ayarlamak amacıyla düzenlenen 15 dakikalık bir etkinliktir.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_PLANNING"] = "<b>Hızlı Görev Planlama</b> toplantısı, ekibin o hızlı görev sırasında üzerinde çalışacakları öğe biriktirme listesi ürünlerini belirlediği Scrum çerçevesindeki bir olaydır. Hızlı Görev Planlama birkaç saat sürebilir.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_RETROSPECTIVE"] = "<b>Geriye Dönük Hızlı Görev</b>, önceki hızlı görev döngüsünde nelerin iyi gittiğini ve bir sonraki hızlı görev için nelerin iyileştirilebileceğini tartışmak amacıyla bir hızlı görev sonunda düzenlenen düzenli bir toplantıdır.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_REVIEW"] = "<b>Hızlı Görev İnceleme</b>, scrum ekibinin çalışmalarının sonuçlarını sunduğu ve Ürün Hedefine yönelik ilerlemeyi tartıştığı bir etkinliktir.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_DAILY"] = "Günlük SCRUM";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_PLANNING"] = "Hızlı görev planlayın";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_RETROSPECTIVE"] = "Geriye dönük hızlı görev";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_REVIEW"] = "Hızlı görevi inceleyin";
+$MESS["TSM_MEETINGS_HEADER_TITLE"] = "Ekip toplantıları";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON"] = "Planlanmış toplantılar";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON_HIDE"] = "Gizle";
+$MESS["TSM_PLANNING_EVENTS_TITLE"] = "Planlanmış toplantılar";
+$MESS["TSM_REPETITION_TITLE"] = "yinelenen etkinlik";
+$MESS["TSM_TODAY_EVENT_TITLE"] = "Bugün için";
+$MESS["TSM_VIDEO_CALL_BUTTON"] = "HD Görüntülü arama";

@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_DELIVERY_INP_ADD"] = "新增";
+$MESS["SALE_DELIVERY_INP_DELETE"] = "刪除";
+?>

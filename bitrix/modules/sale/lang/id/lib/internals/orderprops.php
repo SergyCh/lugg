@@ -1,0 +1,9 @@
+<?
+$MESS["ORDER_PROPS_ENTITY_CODE_FIELD"] = "Kode mnemonik";
+$MESS["ORDER_PROPS_ENTITY_DEFAULT_VALUE_FIELD"] = "Nilai default";
+$MESS["ORDER_PROPS_ENTITY_DESCRIPTION_FIELD"] = "Deskripsi properti";
+$MESS["ORDER_PROPS_ENTITY_NAME_FIELD"] = "Nama";
+$MESS["ORDER_PROPS_ENTITY_SORT_FIELD"] = "Sortir";
+$MESS["SALE_ORDER_PROPS_DEFAULT_ERROR"] = "panjang nilai #LENGTH# melampaui #MAXLENGTH#";
+$MESS["SALE_ORDER_PROPS_SETTINGS_ERROR"] = "panjang parameter tipe data #LENGTH# melampaui #MAXLENGTH#";
+?>

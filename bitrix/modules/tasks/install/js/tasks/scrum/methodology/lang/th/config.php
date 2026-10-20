@@ -1,0 +1,19 @@
+<?php
+$MESS["TSF_DOD_CREATE_BUTTON"] = "สร้าง";
+$MESS["TSF_DOD_HINT"] = "รายการตรวจสอบที่แสดงเกณฑ์ในการกำหนด สถานะการเสร็จสมบูรณ์";
+$MESS["TSF_DOD_HINT_NEW"] = "รายการตรวจสอบประกอบด้วย รายชื่อกิจกรรมที่จำเป็นต้องประกาศว่า เป็นเรื่องราวที่เสร็จสมบูรณ์ของโครงการหรือผู้ใช้งาน";
+$MESS["TSF_DOD_OPEN_BUTTON"] = "เปิด";
+$MESS["TSF_DOD_TITLE"] = "DOD";
+$MESS["TSF_DOD_TITLE_NEW"] = "นิยามของการเสร็จสิ้น";
+$MESS["TSF_EPIC_CREATE_BUTTON"] = "สร้าง";
+$MESS["TSF_EPIC_HINT"] = "เป้าหมายสำคัญและแผนงานรวม ที่จะมอบหมายเป็นงานแบ็กล็อก";
+$MESS["TSF_EPIC_OPEN_BUTTON"] = "เปิด";
+$MESS["TSF_EPIC_TITLE"] = "เอปิก";
+$MESS["TSF_MIGRATION_LABEL"] = "โยกย้าย";
+$MESS["TSF_MIGRATION_TITLE"] = "โยกย้ายข้อมูลจากระบบอื่นๆ";
+$MESS["TSF_TEAM_SPEED_BUTTON"] = "ความเร็วของทีม";
+$MESS["TSF_TEAM_SPEED_DIAGRAM"] = "แผนภูมิเบิร์นดาวน์ของงาน";
+$MESS["TSF_TEAM_SPEED_LABEL"] = "ในไม่ช้า";
+$MESS["TSF_TUTORIAL_TEXT"] = "บทช่วยสอนฟรี";
+$MESS["TSF_TUTORIAL_TITLE"] = "วิธีใช้สครัม";
+$MESS["TSM_ERROR_POPUP_TITLE"] = "นั่นคือข้อผิดพลาด";

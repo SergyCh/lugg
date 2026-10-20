@@ -1,0 +1,4 @@
+<?
+$MESS["TASKS_MAIL_ATTACHMENTS"] = "附件：";
+$MESS["TASKS_MAIL_NEW_TASK"] = "新任务";
+?>

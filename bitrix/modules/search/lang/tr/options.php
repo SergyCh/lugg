@@ -1,0 +1,36 @@
+<?
+$MESS["SEARCH_OPTIONS_AGENT_DURATION"] = "Aracının en fazla çalışma süresi (sn):";
+$MESS["SEARCH_OPTIONS_AGENT_STEMMING"] = "Aracıya yan aktarma:";
+$MESS["SEARCH_OPTIONS_FULL_TEXT_ENGINE"] = "Tam metin arama motorunu kullan:";
+$MESS["SEARCH_OPTIONS_FULL_TEXT_ENGINE_BITRIX"] = "Bitrix";
+$MESS["SEARCH_OPTIONS_FULL_TEXT_ENGINE_SPHINX"] = "Sphinx";
+$MESS["SEARCH_OPTIONS_LETTERS"] = "Bu karakterleri alfabetik olarak düzenle (sınırlandırılmamış karakterler)";
+$MESS["SEARCH_OPTIONS_MASK_EXC"] = "Dosya ve klasörler hariç:";
+$MESS["SEARCH_OPTIONS_MASK_INC"] = "Şu dosya türlerini içer:";
+$MESS["SEARCH_OPTIONS_MAX_RESULT_SIZE"] = "Belgelerde arama sonucu sayısı üst sınırı:";
+$MESS["SEARCH_OPTIONS_PAGE_PROPERTY"] = "Arama etiketleri içeren sayfa özelliği kodu:";
+$MESS["SEARCH_OPTIONS_REINDEX"] = "Web Sitesini şimdi yeniden indeksle";
+$MESS["SEARCH_OPTIONS_REINDEX_MAX_SIZE"] = "İndekslenebilen en büyük dosya boyutu (KB):";
+$MESS["SEARCH_OPTIONS_REINDEX_TITLE"] = "Siteyi manuel olarak yeniden indekslemek için tıkla";
+$MESS["SEARCH_OPTIONS_REINSTALL_MODULE"] = "Bu seçeneği etkinleştirmek modülü tamamen yeniden kurmanı gerektirir (veritabanı tablolarını siler) ve sonrasında tam bir yeniden indeksleme işlemi gerçekleştirilir.";
+$MESS["SEARCH_OPTIONS_SITEMAP"] = "Google Site Haritası oluştur";
+$MESS["SEARCH_OPTIONS_SITEMAP_TITLE"] = "Google Site Haritası oluşturma formuna gitmek için tıkla";
+$MESS["SEARCH_OPTIONS_SPHINX_CONNECTION"] = "İndeks kontrolü (MySql protokol) için bağlantı dizisi:";
+$MESS["SEARCH_OPTIONS_SPHINX_ERROR"] = "Sphinx server bağlantı hatası:";
+$MESS["SEARCH_OPTIONS_SPHINX_INDEX_NAME"] = "İndeks Kimliği:";
+$MESS["SEARCH_OPTIONS_STAT_PHRASE"] = "Arama istatistiklerini topla";
+$MESS["SEARCH_OPTIONS_STAT_PHRASE_SAVE_DAYS"] = "Arama istatistiklerinin tutulacağı gün sayısı:";
+$MESS["SEARCH_OPTIONS_SUGGEST_SAVE_DAYS"] = "Anlık öneriler için arama sorgularının tutulacağı gün sayısı:";
+$MESS["SEARCH_OPTIONS_TAB_INDEX"] = "İndeksliyor";
+$MESS["SEARCH_OPTIONS_TAB_SEARCH"] = "Ara";
+$MESS["SEARCH_OPTIONS_TAB_STATISTIC"] = "İstatistikler";
+$MESS["SEARCH_OPTIONS_TAB_STEMMING"] = "Morfoloji";
+$MESS["SEARCH_OPTIONS_TAB_TITLE_INDEX_2"] = "Statik İçerik İndeksleme Parametreleri";
+$MESS["SEARCH_OPTIONS_TAB_TITLE_SEARCH"] = "Arama Parametreleri";
+$MESS["SEARCH_OPTIONS_TAB_TITLE_STATISTIC"] = "İstatistik Parametreleri";
+$MESS["SEARCH_OPTIONS_TAB_TITLE_STEMMING"] = "Morfoloji Parametreleri";
+$MESS["SEARCH_OPTIONS_USE_SOCIAL_RATING"] = "Arama sonuçlarını sıralarken puanlamalara riayet et";
+$MESS["SEARCH_OPTIONS_USE_STEMMING"] = "Morfolojiyi etkinleştir";
+$MESS["SEARCH_OPTIONS_USE_TF_CACHE"] = "Hızlı arama (Basitleştirilmiş sıralama) kullanın";
+$MESS["SEARCH_OPTIONS_USE_WORD_DISTANCE"] = "Arama sonuçlarını sıralarken kelime aralıklarına riayet et";
+?>

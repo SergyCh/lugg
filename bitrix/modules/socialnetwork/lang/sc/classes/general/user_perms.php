@@ -1,0 +1,8 @@
+<?
+$MESS["SONET_GB_EMPTY_USER_ID"] = "未指定用户。";
+$MESS["SONET_GB_ERROR_NO_USER_ID"] = "指定的用户不正确。";
+$MESS["SONET_GG_EMPTY_OPERATION_ID"] = "未指定操作。";
+$MESS["SONET_GG_EMPTY_RELATION_TYPE"] = "未指定关系类型。";
+$MESS["SONET_GG_ERROR_NO_OPERATION_ID"] = "指定的操作不正确。";
+$MESS["SONET_GG_ERROR_NO_RELATION_TYPE"] = "指定关系类型不正确。";
+?>

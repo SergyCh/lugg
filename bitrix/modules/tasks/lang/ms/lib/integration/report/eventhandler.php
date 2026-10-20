@@ -1,0 +1,5 @@
+<?
+$MESS["REPORT_TASK_CATEGORY_LABEL"] = "Tugas";
+$MESS["REPORT_TASK_FIRST_SUB_CATEGORY_LABEL"] = "Subkategori pertama";
+$MESS["REPORT_TASK_SECOND_SUB_CATEGORY_LABEL"] = "Subkategori kedua";
+?>

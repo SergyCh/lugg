@@ -1,0 +1,6 @@
+<?
+$MESS["SALE_DLVR_RSTR_BY_WEIGHT_DESCRIPT"] = "配送重量を注文する配送サービスを制限する";
+$MESS["SALE_DLVR_RSTR_BY_WEIGHT_MAX_WEIGHT"] = "最大重量(グラム)";
+$MESS["SALE_DLVR_RSTR_BY_WEIGHT_MIN_WEIGHT"] = "最大重量(グラム)";
+$MESS["SALE_DLVR_RSTR_BY_WEIGHT_NAME"] = "重量";
+?>

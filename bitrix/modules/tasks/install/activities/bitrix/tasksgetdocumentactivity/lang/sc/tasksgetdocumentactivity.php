@@ -1,0 +1,7 @@
+<?php
+$MESS["TASKS_GLDA_ACCESS_DENIED_1"] = "只有Bitrix24管理员才能访问动作属性。";
+$MESS["TASKS_GLDA_ELEMENT_ID"] = "任务 ID";
+$MESS["TASKS_GLDA_ERROR_ELEMENT_ID"] = "任务 ID 为必填";
+$MESS["TASKS_GLDA_ERROR_EMPTY_DOCUMENT_1"] = "无法获取元素信息";
+$MESS["TASKS_GLDA_ERROR_FIELDS_1"] = "未选择任何元素字段";
+$MESS["TASKS_GLDA_FIELDS_LABEL"] = "选择字段";

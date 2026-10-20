@@ -1,0 +1,7 @@
+<?
+$MESS["SENDER_TYPE_CAPTION_CRM_COMPANY_ID"] = "บริษัท";
+$MESS["SENDER_TYPE_CAPTION_CRM_CONTACT_ID"] = "รายชื่อติดต่อ";
+$MESS["SENDER_TYPE_CAPTION_EMAIL"] = "อีเมล";
+$MESS["SENDER_TYPE_CAPTION_IM"] = "ระบบส่งข้อความ";
+$MESS["SENDER_TYPE_CAPTION_PHONE"] = "โทรศัพท์";
+?>

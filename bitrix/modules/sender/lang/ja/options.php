@@ -1,0 +1,21 @@
+<?php
+$MESS["MAIN_RESTORE_DEFAULTS"] = "デフォルトに設定する";
+$MESS["mail_max_consent_requests"] = "メールニュースレター同意の最大リクエスト数";
+$MESS["mail_need_consent"] = "メールニュースレターの同意が必要";
+$MESS["opt_address_from"] = "Fromフィールドで使用するアドレス:";
+$MESS["opt_address_send_to_me"] = "テキストメッセージを送信するアドレス:";
+$MESS["opt_auto_agent_interval"] = "以降の送信ジョブ間の遅延(秒、0  - 待機しない):";
+$MESS["opt_def_from"] = "デフォルトの送信者アドレス:";
+$MESS["opt_interval"] = "送信試行の間隔を秒(0  - 一度に送信):";
+$MESS["opt_link_protocol"] = "メッセージのURLログ:";
+$MESS["opt_mail_headers"] = "メッセージヘッダー(例: \"List-Post:NO\"):";
+$MESS["opt_max_per_cron"] = "cronを使用して一度に送信する電子メールの数:";
+$MESS["opt_max_per_hit"] = "最大 1回の実行中に送信する電子メール:";
+$MESS["opt_method"] = "自動送信方法:";
+$MESS["opt_method_agent"] = "担当者";
+$MESS["opt_method_cron"] = "クロン";
+$MESS["opt_reiterate_interval"] = "定期的なニュースレターを毎(毎秒)チェックする:";
+$MESS["opt_reiterate_method"] = "定期的なニュースレターの確認:";
+$MESS["opt_sender_cron_support"] = "Cronは現在使用できません  これはカーネルバージョン15.0.9以来サポートされています  あなたのカーネルバージョンは";
+$MESS["opt_sub_link"] = "カスタムサブスクリプションページ:";
+$MESS["opt_unsub_link"] = "カスタム購読解除ページ:";

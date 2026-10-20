@@ -1,0 +1,3 @@
+<?php
+$MESS["SENDER_INTEGRATION_MAIL_CONSENT_SUBJECT"] = "#SITE_NAME#: Aboneliği onaylayın";
+$MESS["SENDER_INTEGRATION_MAIL_TRANSPORT_NAME"] = "E-posta gönderme";

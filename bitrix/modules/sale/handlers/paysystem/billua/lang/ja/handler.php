@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_HPS_BILL_UA_COMMENT"] = "請求書のコメント";
+$MESS["SALE_HPS_BILL_UA_COMMENT_ADD"] = "追加の請求書コメント";
+$MESS["SALE_HPS_BILL_UA_COMPANY_SYS"] = "ベース";
+?>

@@ -1,0 +1,27 @@
+<?php
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_BLOG_COMMENT"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada #A_BEGIN#komen kiriman Suapan#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_CALENDAR"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada #A_BEGIN#komen acara kalendar#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_FORUM_TOPIC"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada #A_BEGIN#komen kiriman forum#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_LISTS_NEW_ELEMENT"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada #A_BEGIN#komen kepada masukan aliran kerja#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_PHOTO_PHOTO"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada #A_BEGIN#komen foto album#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_TASK"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada #A_BEGIN#komen tugas#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_TIMEMAN_ENTRY"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada #A_BEGIN#komen kepada pengemas kinian waktu kerja#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_TIMEMAN_REPORT"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada #A_BEGIN#komen laporan kerja#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_FORUM_POST_WIKI"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada #A_BEGIN#komen laman Wiki#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_LOG_COMMENT"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada #A_BEGIN#komen kiriman Suapan#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_LOG_COMMENT_BITRIX24_NEW_USER"] = "Tugas \"#TASK_NAME#\" dicipta berdasarkan a #A_BEGIN#komen ditinggalkan ke entri tambahan pengguna baru#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_COMMENT_LOG_COMMENT_INTRANET_NEW_USER"] = "Tugas \"#TASK_NAME#\" dicipta berdasarkan #A_BEGIN#komen ditinggalkan ke entri tambahan pengguna baru#A_END#.";
+$MESS["SONET_COMMENTAUX_CREATETASK_NOT_FOUND"] = "&lt;tugas tidak ditemui.&gt;";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_BITRIX24_NEW_USER"] = "Tugas \"#TASK_NAME#\" telah dicipta kerana pengguna baru ditambah.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_BLOG_POST"] = "Tugas \"#TASK_NAME#\" telah dicipta pada kiriman Suapan.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_CALENDAR_EVENT"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada acara kalendar.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_FORUM_TOPIC"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada kiriman forum.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_INTRANET_NEW_USER"] = "Tugas \"#TASK_NAME#\" telah dicipta kerana pengguna baru ditambah.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_LISTS_NEW_ELEMENT"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada masukan aliran kerja.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_LOG_ENTRY"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada kiriman Suapan yang diperoleh dari sumber luaran.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_PHOTO_ALBUM"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada album Galeri Foto.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_PHOTO_PHOTO"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada foto album.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_TASK"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada tugas lain.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_TIMEMAN_ENTRY"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada pengemas kinian waktu kerja.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_TIMEMAN_REPORT"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada laporan kerja.";
+$MESS["SONET_COMMENTAUX_CREATETASK_POST_WIKI"] = "Tugas \"#TASK_NAME#\" telah dicipta berdasarkan pada laman Wiki.";

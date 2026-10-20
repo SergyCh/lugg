@@ -1,0 +1,36 @@
+<?
+$MESS["VOTE_ACT"] = "Aktif";
+$MESS["VOTE_ACTIVE"] = "Aktif:";
+$MESS["VOTE_ANSWERS"] = "Cevaplar";
+$MESS["VOTE_ANSWER_LIST"] = "Cevap listesi";
+$MESS["VOTE_COLOR"] = "Renk";
+$MESS["VOTE_CONF"] = "Anket özelliklerini değiştir";
+$MESS["VOTE_COUNTER_QUESTION"] = "Bu soru kaç kez cevaplandı:";
+$MESS["VOTE_CREATE"] = "Oluştur";
+$MESS["VOTE_CREATE_NEW_RECORD"] = "Yeni soru oluştur";
+$MESS["VOTE_C_SORT"] = "Sıralama:";
+$MESS["VOTE_DEL"] = "Sil.";
+$MESS["VOTE_DELETE"] = "Sil";
+$MESS["VOTE_DELETE_RECORD"] = "Soruyu Sil";
+$MESS["VOTE_DELETE_RECORD_CONFIRM"] = "Soruyu silmek istediğinden emin misin?";
+$MESS["VOTE_DIAGRAM"] = "Sonuç grafiğinde şunu içer:";
+$MESS["VOTE_DIAGRAM_TYPE"] = "Diyagram türü";
+$MESS["VOTE_EDIT_RECORD"] = "# #ID# kimlikli soru";
+$MESS["VOTE_FIELD_HEIGHT"] = "Yükseklik";
+$MESS["VOTE_FIELD_PARAM"] = "Parametreler";
+$MESS["VOTE_FIELD_TYPE"] = "Alan türü";
+$MESS["VOTE_FIELD_WIDTH"] = "Genişlik";
+$MESS["VOTE_GOT_ERROR"] = "Soru kaydedilirken hata oluştu";
+$MESS["VOTE_IMAGE"] = "Görsel:";
+$MESS["VOTE_MESSAGE"] = "MESAJ";
+$MESS["VOTE_MESSAGE_SPACE"] = "eğer \"Mesajı\" sağlamıyorsan bir boşluk ekle";
+$MESS["VOTE_NEW_RECORD"] = "Yeni soru";
+$MESS["VOTE_QUESTION"] = "Soru";
+$MESS["VOTE_QUESTIONS_LIST"] = "Sorular listesi";
+$MESS["VOTE_QUESTION_TEXT"] = "Soru metni";
+$MESS["VOTE_REQUIRED"] = "Gerekli soru";
+$MESS["VOTE_SORT"] = "Sırala.";
+$MESS["VOTE_TEMPLATE"] = "Sonuç gösterme şablonu (varsayılan olarak):";
+$MESS["VOTE_TIMESTAMP"] = "Değiştirilme:";
+$MESS["VOTE_VOTE"] = "Anket:";
+?>

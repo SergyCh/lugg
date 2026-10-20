@@ -1,0 +1,37 @@
+<?
+$MESS["EDIT_ORDER_SHIPMENT"] = "##ID# sevkiyatını düzenle";
+$MESS["NEW_COLUMN_BARCODE"] = "Barkod";
+$MESS["NEW_COLUMN_COLOR"] = "Renk";
+$MESS["NEW_COLUMN_IMAGE"] = "Görsel";
+$MESS["NEW_COLUMN_NAME"] = "Ad";
+$MESS["NEW_COLUMN_NUMBER"] = "#";
+$MESS["NEW_COLUMN_PRICE"] = "Fiyat";
+$MESS["NEW_COLUMN_QUANTITY"] = "Sevkiyattaki adet";
+$MESS["NEW_COLUMN_REMAINING_QUANTITY"] = "Göndermek için";
+$MESS["NEW_COLUMN_SIZE"] = "Boyut";
+$MESS["NEW_COLUMN_STORE_AMOUNT"] = "Uygun adet";
+$MESS["NEW_COLUMN_SUM"] = "Miktar";
+$MESS["NEW_ORDER_SHIPMENT"] = "Yeni sevkiyat";
+$MESS["SALE_BLOCK_TITLE_ADDITIONAL"] = "Ek bilgi";
+$MESS["SALE_BLOCK_TITLE_BUYER"] = "Müşteri";
+$MESS["SALE_BLOCK_TITLE_GOODSLIST"] = "Ürünler";
+$MESS["SALE_BLOCK_TITLE_SHIPMENT"] = "Sevkiyat";
+$MESS["SALE_BLOCK_TITLE_SHIPMENTSTATUS"] = "Kargo durumu";
+$MESS["SALE_F_STORE"] = "Depolar";
+$MESS["SALE_F_STORE_AMOUNT"] = "Depo doluluğu";
+$MESS["SALE_F_STORE_BARCODE"] = "Barkod";
+$MESS["SALE_F_STORE_CUR_AMOUNT"] = "Sevkiyat";
+$MESS["SOPE_SHIPMENT_DELETE"] = "Sil";
+$MESS["SOPE_SHIPMENT_DELETE_MESSAGE"] = "Bu sevkiyatı silmek istediğine emin misin?";
+$MESS["SOPE_SHIPMENT_DELETE_TITLE"] = "Sil";
+$MESS["SOPE_SHIPMENT_ERROR_MESSAGE"] = "Sevkiyat kaydedilirken hata";
+$MESS["SOPE_SHIPMENT_LIST"] = "Sevkiyat listesi";
+$MESS["SOPE_SHIPMENT_LIST_TITLE"] = "Sevkiyat listesi";
+$MESS["SOPE_SHIPMENT_PRINT"] = "Yazdır";
+$MESS["SOPE_SHIPMENT_PRINT_TITLE"] = "Yazdır";
+$MESS["SOPE_SHIPMENT_TRANSITION"] = "Siparişi görüntüle";
+$MESS["SOPE_SHIPMENT_TRANSITION_TITLE"] = "Siparişi görüntüle";
+$MESS["SOP_TAB_ANALYSIS"] = "Sipariş belgeleri";
+$MESS["SOP_TAB_HISTORY"] = "Revizyon Geçmişi";
+$MESS["SOP_TAB_SHIPMENT"] = "Sevkiyat";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["REPORT_TASK_CATEGORY_LABEL"] = "Aufgaben";
+$MESS["REPORT_TASK_FIRST_SUB_CATEGORY_LABEL"] = "Erste Unterkategorie";
+$MESS["REPORT_TASK_SECOND_SUB_CATEGORY_LABEL"] = "Zweite Unterkategorie";
+?>

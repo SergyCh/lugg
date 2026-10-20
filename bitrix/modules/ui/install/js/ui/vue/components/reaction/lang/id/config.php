@@ -1,0 +1,8 @@
+<?
+$MESS["UI_VUE_REACTION_ICON_ANGRY"] = "Marah";
+$MESS["UI_VUE_REACTION_ICON_CRY"] = "Menangis";
+$MESS["UI_VUE_REACTION_ICON_KISS"] = "Mencium";
+$MESS["UI_VUE_REACTION_ICON_LAUGH"] = "Tertawa";
+$MESS["UI_VUE_REACTION_ICON_LIKE"] = "Menyukai";
+$MESS["UI_VUE_REACTION_ICON_WONDER"] = "Bertanya-tanya";
+?>

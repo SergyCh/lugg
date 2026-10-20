@@ -1,0 +1,32 @@
+<?
+$MESS["SAE_ACTIVE"] = "Hoạt động:";
+$MESS["SAE_AFFILIATE_ALREADY_EXISTS"] = "Đại lý cho người dùng #USER_ID# đã tồn tại trên site #SITE_ID#";
+$MESS["SAE_AFFILIATE_REG"] = "Đăng ký thông qua chi nhánh:";
+$MESS["SAE_AFF_ADD"] = "Thêm đại lý";
+$MESS["SAE_AFF_DELETE"] = "Xóa đại lý";
+$MESS["SAE_AFF_DELETE_CONF"] = "Bạn có chắc chắn muốn xóa đại lý này?";
+$MESS["SAE_AFF_DESCRIPTION"] = "Mô tả chi nhánh";
+$MESS["SAE_AFF_LIST"] = "Đại lý";
+$MESS["SAE_AFF_SITE"] = "Site đại lý";
+$MESS["SAE_AFF_TAB"] = "Chi nhánh";
+$MESS["SAE_AFF_TAB_TITLE"] = "Các tham số chi nhánh";
+$MESS["SAE_DATE_REG"] = "Ngày đăng ký";
+$MESS["SAE_DATE_UPDATE"] = "Ngày thay đổi cuối cùng:";
+$MESS["SAE_ERROR_SAVE_AFF"] = "Đã xảy ra lỗi trong khi lưu đại lý";
+$MESS["SAE_FIX_PLAN"] = "Kế hoạch sửa chữa";
+$MESS["SAE_LAST_CALC"] = "Ngày tình toán cuối cùng";
+$MESS["SAE_NO_AFFILIATE"] = "Chi nhánh không được tìm thấy";
+$MESS["SAE_NO_DATE_CREATE"] = "Ngày tạo không được xác định";
+$MESS["SAE_NO_PLAN"] = "Kế hoạch không được xác định";
+$MESS["SAE_NO_SITE_PLAN"] = "Site kế hoặc không được xác định";
+$MESS["SAE_NO_USER"] = "Người dùng không được xác định";
+$MESS["SAE_PAYED_SUM"] = "Số tiền thanh toán:";
+$MESS["SAE_PENDING_SUM"] = "Cấp phát số tiền:";
+$MESS["SAE_PLAN"] = "Kế hoạch:";
+$MESS["SAE_PROFILE"] = "Hồ sơ người dùng";
+$MESS["SAE_SITE"] = "Site:";
+$MESS["SAE_TITLE_ADD_AFF"] = "Đại lý mới";
+$MESS["SAE_TITLE_UPDATE_AFF"] = "Chỉnh sửa đại lý #ID#";
+$MESS["SAE_USER"] = "Người dùng:";
+$MESS["SAE_WAIT"] = "chờ đợi";
+?>

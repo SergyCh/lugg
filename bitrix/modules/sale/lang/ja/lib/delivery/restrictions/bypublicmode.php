@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_DLVR_RSTR_BY_PUBLIC_MODE_DESCRIPT"] = "公共エリアのみに配送サービスを制限する";
+$MESS["SALE_DLVR_RSTR_BY_PUBLIC_MODE_NAME"] = "公共エリアに隠れる";
+$MESS["SALE_DLVR_RSTR_BY_PUBLIC_MODE_SHOW"] = "公共エリアに表示";
+?>

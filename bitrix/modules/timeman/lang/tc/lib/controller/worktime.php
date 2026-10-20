@@ -1,0 +1,2 @@
+<?php
+$MESS["TIMEMAN_EXPIRED_REPORT_MESSAGE"] = "工時紀錄已經過期。";

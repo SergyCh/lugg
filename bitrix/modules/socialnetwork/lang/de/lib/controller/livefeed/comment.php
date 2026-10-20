@@ -1,0 +1,5 @@
+<?
+$MESS["SONET_CONTROLLER_LIVEFEED_COMMENT_COMMENT_EMPTY"] = "ID des Kommentars fehlt";
+$MESS["SONET_CONTROLLER_LIVEFEED_COMMENT_COMMENT_NOT_FOUND"] = "Kommentar wurde nicht gefunden";
+$MESS["SONET_CONTROLLER_LIVEFEED_COMMENT_POST_NOT_FOUND"] = "Die Nachricht wurde nicht gefunden";
+?>

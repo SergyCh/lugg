@@ -1,0 +1,25 @@
+<?php
+$MESS["SONETP_COPY_FOLDER"] = "Thư mục đích đến (liên quan đến trang gốc) ";
+$MESS["SONETP_COPY_PUBLIC_FILES"] = "Cài đặt mục công khai và demo dữ liệu ";
+$MESS["SONETP_DELETE_EMAIL"] = "Xóa e-mail mẫu ";
+$MESS["SONETP_EDIT_FORM_LABEL"] = "Thông cáo ";
+$MESS["SONETP_INSTALL_404"] = "Cài đặt mục trong chế độ công khai SEF ";
+$MESS["SONETP_INSTALL_EMAIL"] = "Tạo e-mail mẫu ";
+$MESS["SONETP_INSTALL_SMILES"] = "Cài đặt ký hiệu vui ";
+$MESS["SONETP_LIST_COLUMN_LABEL"] = "Thông cáo ";
+$MESS["SONETP_LIST_FILTER_LABEL"] = "Thông cáo ";
+$MESS["SONETP_NOT_INSTALL_P"] = "Không cài đặt được ";
+$MESS["SONETP_PERM_D"] = "Có thể xem mục công khai, không thể tạo nhóm ";
+$MESS["SONETP_PERM_K"] = "Có thể xem mục công khai, có thể tạo nhóm ";
+$MESS["SONETP_PERM_R"] = "Đọc truy cập vào Control Panel";
+$MESS["SONETP_PERM_W"] = "Truy cập đầy đủ ";
+$MESS["SONETP_REWRITE_ADD"] = "Ghi đè lên tập tin hệ thống ";
+$MESS["SONETP_RW_DEF_IMAGES"] = "Thay thế hình ảnh trong mẫu & quot; .DEFAULT & quot; ";
+$MESS["SONET_INSTALL_DESCRIPTION"] = "Cho biết thêm các tính năng mạng xã hội vào trang web của bạn.";
+$MESS["SONET_INSTALL_NAME"] = "Mạng xã hội ";
+$MESS["SONET_INSTALL_PUBLIC_REW"] = "Ghi đè lên tập tin hiện có ";
+$MESS["SONET_INSTALL_TITLE"] = "Cài đặt mạng xã hội ";
+$MESS["SONET_INSTALL_UF_BLOG_POST_VOTE"] = "Bình chọn mạng xã hội";
+$MESS["SONET_UF_SG_DEPT_EDIT_FORM_LABEL"] = "Phòng ban";
+$MESS["SONET_UF_SG_DEPT_LIST_COLUMN_LABEL"] = "Phòng ban";
+$MESS["SONET_UF_SG_DEPT_LIST_FILTER_LABEL"] = "Phòng ban";

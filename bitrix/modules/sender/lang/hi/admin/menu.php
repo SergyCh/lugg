@@ -1,0 +1,36 @@
+<?
+$MESS["mnu_sender_contact_admin"] = "प्राप्तकर्ता";
+$MESS["mnu_sender_contact_admin_alt"] = "प्राप्तकर्ता देखें और इंपोर्ट करें";
+$MESS["mnu_sender_group"] = "प्राप्तकर्ता ग्रुप";
+$MESS["mnu_sender_group_alt"] = "प्राप्तकर्ता ग्रुप प्रबंधित करें";
+$MESS["mnu_sender_mailing_admin"] = "न्यूजलेटर विज़ार्ड";
+$MESS["mnu_sender_mailing_admin_alt"] = "न्यूजलेटर विज़ार्ड";
+$MESS["mnu_sender_mailing_admin_trig_alt"] = "ट्रिगर्ड ई-मेल प्रबंधित करें";
+$MESS["mnu_sender_mailing_trig"] = "ट्रिगर्ड ई-मेल";
+$MESS["mnu_sender_mailing_trig_admin"] = "सूची";
+$MESS["mnu_sender_mailing_trig_alt"] = "ट्रिगर्ड ई-मेल देखें और प्रबंधित करें";
+$MESS["mnu_sender_report"] = "आँकड़े";
+$MESS["mnu_sender_report_alt"] = "आँकड़े";
+$MESS["mnu_sender_sect"] = "ईमेल मार्केटिंग";
+$MESS["mnu_sender_sect_title"] = "ईमेल मार्केटिंग";
+$MESS["mnu_sender_site_mailing"] = "न्यूजलेटर्स";
+$MESS["mnu_sender_site_mailing_addr"] = "प्राप्तकर्ता";
+$MESS["mnu_sender_site_mailing_addr_alt"] = "प्राप्तकर्ता";
+$MESS["mnu_sender_site_mailing_alt"] = "न्यूजलेटर्स";
+$MESS["mnu_sender_site_mailing_chain"] = "संदेश";
+$MESS["mnu_sender_site_mailing_chain_alt"] = "संदेश";
+$MESS["mnu_sender_site_mailing_one_alt"] = "न्यूजलेटर";
+$MESS["mnu_sender_site_mailing_stat"] = "आँकड़े प्रबंधित करें";
+$MESS["mnu_sender_site_mailing_stat_alt"] = "आँकड़े प्रबंधित करें";
+$MESS["mnu_sender_site_mailing_trig"] = "न्यूजलेटर्स";
+$MESS["mnu_sender_site_mailing_trig_alt"] = "न्यूजलेटर्स";
+$MESS["mnu_sender_site_mailing_trig_chain"] = "संदेश";
+$MESS["mnu_sender_site_mailing_trig_chain_alt"] = "संदेश संपादित करें और टेस्ट करें";
+$MESS["mnu_sender_site_mailing_trig_one_alt"] = "ट्रिगर्ड ई-मेल";
+$MESS["mnu_sender_site_mailing_trig_stat"] = "आँकड़े";
+$MESS["mnu_sender_site_mailing_trig_stat_alt"] = "आँकड़े";
+$MESS["mnu_sender_stat"] = "शुरू";
+$MESS["mnu_sender_stat_alt"] = "सभी न्यूजलेटर्स के लिए आँकड़े ";
+$MESS["mnu_sender_template_admin"] = "मेरे टेम्पलेट";
+$MESS["mnu_sender_template_admin_alt"] = "सेव किए गए टेम्पलेट्स संपादित करें";
+?>

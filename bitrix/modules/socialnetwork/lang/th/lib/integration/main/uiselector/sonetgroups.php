@@ -1,0 +1,4 @@
+<?
+$MESS["MAIN_UI_SELECTOR_TAB_SONETGROUPS"] = "กลุ่มของฉัน";
+$MESS["MAIN_UI_SELECTOR_TITLE_SONETGROUPS"] = "กลุ่ม:";
+?>

@@ -1,0 +1,30 @@
+<?
+$MESS["LEARNING_SITE_PATH_SITE"] = "वेबसाइट &quot;#SITE#&quot; के लिए पाथ टेम्पलेट्स";
+$MESS["MAIN_OPT_APPLY"] = "लागू करें";
+$MESS["MAIN_OPT_APPLY_TITLE"] = "परिवर्तन सेव करें और बने रहें";
+$MESS["MAIN_OPT_CANCEL"] = "रद्द करें";
+$MESS["MAIN_OPT_CANCEL_TITLE"] = "परिवर्तन सेव न करें और वापस जाएँ";
+$MESS["MAIN_OPT_SAVE_TITLE"] = "परिवर्तन सेव करें और वापस आएं";
+$MESS["TASKS_COMMENTS_ALLOW_EDIT_REMOVE"] = "उपयोगकर्ता टिप्पणियाँ संपादित व डिलीट कर सकते हैं";
+$MESS["TASKS_COMMENTS_FORUM"] = "टास्क टिप्पणी फोरम";
+$MESS["TASKS_HTML_SANITIZE_LEVEL"] = "टास्क विवरण में HTML सैनिटाइजेशन";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_HIGH"] = "उच्च";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_LOW"] = "कम";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_MIDDLE"] = "औसत";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_NONE"] = "सैनिटाइजेशन इस्तेमाल न करें";
+$MESS["TASKS_LIST_ALLOW_SORT_FILTER_UF"] = "टास्क सूची में कस्टम फील्ड के आधार पर सॉर्टिंग व फिल्टर करना सक्षम करें";
+$MESS["TASKS_OPTION_PATHS"] = "लिंक";
+$MESS["TASKS_PATHS_TASK_GROUP"] = "ग्रुप टास्क पेज URL टेम्पलेट";
+$MESS["TASKS_PATHS_TASK_GROUP_ACTION"] = "वर्कग्रुप टास्क एक्शन लिंक टेम्पलेट";
+$MESS["TASKS_PATHS_TASK_GROUP_EDIT"] = "ग्रुप टास्क प्रॉपर्टीज टेम्पलेट";
+$MESS["TASKS_PATHS_TASK_GROUP_ENTRY"] = "वर्कग्रुप टास्क व्यू लिंक टेम्पलेट";
+$MESS["TASKS_PATHS_TASK_USER"] = "उपयोगकर्ता टास्क पेज URL टेम्पलेट";
+$MESS["TASKS_PATHS_TASK_USER_ACTION"] = "उपयोगकर्ता टास्क पेज लिंक टेम्पलेट";
+$MESS["TASKS_PATHS_TASK_USER_EDIT"] = "उपयोगकर्ता टास्क प्रॉपर्टीज टेम्पलेट";
+$MESS["TASKS_PATHS_TASK_USER_ENTRY"] = "टास्क व्यू लिंक टेम्पलेट";
+$MESS["TASKS_PATHS_USER"] = "उपयोगकर्ता प्रोफाइल पेज URL टेम्पलेट";
+$MESS["TASKS_RESTORE_DEFAULTS"] = "डिफ़ॉल्ट";
+$MESS["TASKS_SETTINGS"] = "टास्क मॉड्यूल सेटिंग";
+$MESS["TASKS_SETTINGS_TITLE"] = "टास्क मॉड्यूल ग्लोबल सेटिंग";
+$MESS["TASKS_SUBTAB_TITLE_SITE"] = "वेबसाइट के लिए सेटिंग";
+?>

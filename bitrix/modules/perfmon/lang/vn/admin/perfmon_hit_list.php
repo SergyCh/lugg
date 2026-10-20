@@ -1,0 +1,29 @@
+<?
+$MESS["PERFMON_HIT_AGENTS_TIME"] = "Thời gian Agent";
+$MESS["PERFMON_HIT_CACHE_COUNT"] = "Lần hoạt động bộ nhớ cache";
+$MESS["PERFMON_HIT_CACHE_COUNT_C"] = "Lần thiết lập lại bộ nhớ cache";
+$MESS["PERFMON_HIT_CACHE_COUNT_R"] = "Lần đọc bộ nhớ cache";
+$MESS["PERFMON_HIT_CACHE_COUNT_W"] = "Lần ghi bộ nhớ cache";
+$MESS["PERFMON_HIT_CACHE_SIZE"] = "Bộ nhớ cache";
+$MESS["PERFMON_HIT_COMPONENTS"] = "Các thành phần";
+$MESS["PERFMON_HIT_COMPONENTS_TIME"] = "Thời gian Thành phần";
+$MESS["PERFMON_HIT_DATE_HIT"] = "Ngày truy cập";
+$MESS["PERFMON_HIT_EPILOG_TIME"] = "Thời gian Đoạn kết";
+$MESS["PERFMON_HIT_EVENTS_TIME"] = "Thời Gian Thư Sự Kiện";
+$MESS["PERFMON_HIT_ID"] = "ID";
+$MESS["PERFMON_HIT_INCLUDED_FILES"] = "Tập tin";
+$MESS["PERFMON_HIT_IS_ADMIN"] = "Bảng Điều Khiển";
+$MESS["PERFMON_HIT_MEMORY_PEAK_USAGE"] = "Bộ nhớ";
+$MESS["PERFMON_HIT_PAGE"] = "Lượt truy cập";
+$MESS["PERFMON_HIT_PAGE_TIME"] = "Thời gian trang";
+$MESS["PERFMON_HIT_PROLOG_TIME"] = "Thời gian đoạn mở đầu";
+$MESS["PERFMON_HIT_QUERIES"] = "Các truy vấn";
+$MESS["PERFMON_HIT_QUERIES_TIME"] = "Thời gian truy vấn";
+$MESS["PERFMON_HIT_REQUEST_METHOD"] = "Phương thức HTTP";
+$MESS["PERFMON_HIT_REQUEST_URI2"] = "Truy cập";
+$MESS["PERFMON_HIT_SCRIPT_NAME"] = "Tập lệnh";
+$MESS["PERFMON_HIT_SERVER_NAME"] = "Tên máy chủ";
+$MESS["PERFMON_HIT_SERVER_PORT"] = "Cổng";
+$MESS["PERFMON_HIT_TITLE"] = "Theo dõi Hiệu suất: Lượt truy cập";
+$MESS["PERFMON_HIT_WORK_AREA_TIME"] = "Thời gian Khu vực Làm việc";
+?>

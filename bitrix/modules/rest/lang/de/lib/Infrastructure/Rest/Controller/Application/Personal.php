@@ -1,0 +1,3 @@
+<?php
+$MESS["REST_INFRASTRUCTURE_REST_CONTROLLER_APPLICATION_PERSONAL_INSTALLACTION_TITLE"] = "Installiert eine lokale persönliche Anwendung";
+$MESS["REST_INFRASTRUCTURE_REST_CONTROLLER_APPLICATION_PERSONAL_UNINSTALLACTION_TITLE"] = "Deinstalliert eine bestehende lokale persönliche Anwendung";

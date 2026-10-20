@@ -1,0 +1,3 @@
+<?
+$MESS["SPP_SALESCENTER_JS_POPUP_CLOSE"] = "बंद करें";
+?>

@@ -1,0 +1,19 @@
+<?php
+$MESS["UPLOADER_FILE_TYPE_NOT_ALLOWED"] = "Geçersiz türde dosya.";
+$MESS["UPLOADER_IMAGE_IS_TOO_BIG"] = "Görsel çok büyük.";
+$MESS["UPLOADER_IMAGE_IS_TOO_BIG_DESC"] = "Maksimum boyut: #maxWidth#x#maxHeight#.";
+$MESS["UPLOADER_IMAGE_IS_TOO_SMALL"] = "Görsel çok küçük.";
+$MESS["UPLOADER_IMAGE_IS_TOO_SMALL_DESC"] = "Minimum boyut: #minWidth#x#minHeight#.";
+$MESS["UPLOADER_IMAGE_MAX_FILE_SIZE_EXCEEDED"] = "Görsel dosyası boyutu çok büyük.";
+$MESS["UPLOADER_IMAGE_MAX_FILE_SIZE_EXCEEDED_DESC"] = "Maksimum görsel dosyası boyutu: #imageMaxFileSize#.";
+$MESS["UPLOADER_IMAGE_MIN_FILE_SIZE_EXCEEDED"] = "Görsel dosyası boyutu çok küçük.";
+$MESS["UPLOADER_IMAGE_MIN_FILE_SIZE_EXCEEDED_DESC"] = "Minimum görsel dosyası boyutu: #imageMinFileSize#.";
+$MESS["UPLOADER_IMAGE_TYPE_NOT_SUPPORTED"] = "Görsel türü desteklenmiyor.";
+$MESS["UPLOADER_MAX_FILE_COUNT_EXCEEDED"] = "Maksimum dosya sayısı aşıldı.";
+$MESS["UPLOADER_MAX_FILE_COUNT_EXCEEDED_DESC"] = "Maksimum dosya sayısı: #maxFileCount#.";
+$MESS["UPLOADER_MAX_FILE_SIZE_EXCEEDED"] = "Dosya çok büyük.";
+$MESS["UPLOADER_MAX_FILE_SIZE_EXCEEDED_DESC"] = "Maksimum dosya boyutu: #maxFileSize#.";
+$MESS["UPLOADER_MAX_TOTAL_FILE_SIZE_EXCEEDED"] = "Maksimum toplam boyut aşıldı.";
+$MESS["UPLOADER_MAX_TOTAL_FILE_SIZE_EXCEEDED_DESC"] = "Maksimum toplam fotoğraf dosyası boyutu: #maxTotalFileSize#.";
+$MESS["UPLOADER_MIN_FILE_SIZE_EXCEEDED"] = "Dosya çok küçük.";
+$MESS["UPLOADER_MIN_FILE_SIZE_EXCEEDED_DESC"] = "Minimum dosya boyutu: #minFileSize#.";

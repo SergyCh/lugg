@@ -1,0 +1,16 @@
+<?
+$MESS["SALE_SDL_ACTIVE"] = "使用中";
+$MESS["SALE_SDL_ADD_NEW"] = "新增";
+$MESS["SALE_SDL_ALLOW_EDIT_SHIPMENT"] = "允許編輯式分批出貨";
+$MESS["SALE_SDL_CLASS_NAME"] = "類型";
+$MESS["SALE_SDL_DESCRIPTION"] = "描述";
+$MESS["SALE_SDL_FILTER_NAME"] = "名稱";
+$MESS["SALE_SDL_GROUP_NAME"] = "群組";
+$MESS["SALE_SDL_LOGOTIP"] = "標誌";
+$MESS["SALE_SDL_NAME"] = "名稱";
+$MESS["SALE_SDL_NO_VAT"] = "不含稅";
+$MESS["SALE_SDL_SITES"] = "網站";
+$MESS["SALE_SDL_SORT"] = "排序";
+$MESS["SALE_SDL_TITLE"] = "交貨服務";
+$MESS["SALE_SDL_VAT_ID"] = "稅率";
+?>

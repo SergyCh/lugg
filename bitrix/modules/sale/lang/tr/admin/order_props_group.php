@@ -1,0 +1,29 @@
+<?
+$MESS["ERROR_ADD_REC"] = "Bir kayıt eklenirken hata oluştu";
+$MESS["ERROR_NAME_REC"] = "\"İsim\" alanı gerekli";
+$MESS["ERROR_PERSON_TYPE_ID_REC"] = "\"Ödeyen türü\" alanı gerekli";
+$MESS["ERROR_UPDATE_REC"] = "Bir kayıt güncelleştirilirken hata oluştu";
+$MESS["LANG_FILTER_BTN"] = "Filtreyi Ayarla";
+$MESS["PERS_TYPE_DEL"] = "Sil";
+$MESS["PERS_TYPE_DEL_CONF"] = "Bu gruptaki tüm özellikler silinecek. Devam etmek istediğine emin misin?";
+$MESS["PERS_TYPE_ID"] = "ID";
+$MESS["PERS_TYPE_NAME"] = "Ad";
+$MESS["PERS_TYPE_NAV"] = "Özellik grupları";
+$MESS["PERS_TYPE_RESET"] = "Sıfırla";
+$MESS["PERS_TYPE_SORT"] = "Sırala.";
+$MESS["PERS_TYPE_TYPE"] = "Ödeyen Türü";
+$MESS["PERS_TYPE_UPD"] = "Kaydet";
+$MESS["PROPS_TYPE_TITLE"] = "Özellik grupları";
+$MESS["PT_FILTER_NAME"] = "Ödeyen Türü";
+$MESS["SALE_ALL"] = "Tüm";
+$MESS["SALE_F_DEL"] = "Filtreyi Kaldır";
+$MESS["SALE_F_FILTER"] = "Filtreyi Ayarla";
+$MESS["SALE_PROPS"] = "Özellikler";
+$MESS["SOPGAN_ADD_NEW"] = "Yeni Grup";
+$MESS["SOPGAN_ADD_NEW_ALT"] = "Yeni bir özellik grubu eklemek için tıkla";
+$MESS["SOPGAN_DELETE_ERROR"] = "Bir kaydı silme hatası";
+$MESS["SOPGAN_DELETE_PROMT"] = "Grubu Sil";
+$MESS["SOPGAN_DELETE_PROMT_CONF"] = "Bu özellik grubunu silmek istediğinden emin misin? ";
+$MESS["SOPGAN_EDIT_PROMT"] = "Grubu değiştir";
+$MESS["SOPGAN_PROPS"] = "Özellikler";
+?>

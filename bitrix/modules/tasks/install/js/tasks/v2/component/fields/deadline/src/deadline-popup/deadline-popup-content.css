@@ -1,0 +1,89 @@
+.tasks-field-deadline-popup {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--ui-space-inline-md2);
+}
+
+.tasks-field-deadline-presets {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-xs);
+}
+
+/* deadline preset button reset */
+.tasks-field-deadline-preset {
+	appearance: none;
+	margin: 0;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	background-color: transparent;
+}
+/* deadline preset button reset end */
+
+.tasks-field-deadline-preset {
+	box-sizing: border-box;
+	min-width: min(160px, 100%);
+	padding: var(--ui-space-stack-2xs2) var(--ui-space-inline-sm) var(--ui-space-stack-xs);
+	border-radius: var(--ui-border-radius-lg);
+	border: var(--ui-border-width-thin) solid var(--ui-color-design-outline-a2-content-divider);
+	cursor: pointer;
+}
+
+.tasks-field-deadline-preset:focus-visible {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+}
+
+.tasks-field-deadline-preset-limit-reason {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+.tasks-field-deadline-preset:hover:not(.--disabled) {
+	background: var(--ui-color-accent-soft-blue-3);
+	color: var(--ui-color-accent-main-primary);
+	border-color: var(--ui-color-accent-main-primary-alt-2);
+}
+
+.tasks-field-deadline-preset.--disabled {
+	cursor: default;
+	opacity: 0.5;
+}
+
+.tasks-field-deadline-preset-title {
+	font-size: var(--ui-font-size-sm);
+}
+
+.tasks-field-deadline-preset-date {
+	margin-top: var(--ui-space-stack-3xs);
+	color: var(--ui-color-base-4);
+	font-size: var(--ui-font-size-4xs);
+}
+
+.tasks-field-deadline-picker-container {
+	--picker-width: 252px;
+	--picker-height: 311px;
+	--picker-scale: 0.85;
+	width: calc(var(--picker-width) * var(--picker-scale));
+	height: calc(var(--picker-height) * var(--picker-scale));
+	margin-bottom: var(--ui-space-stack-xs-neg);
+}
+
+.tasks-field-deadline-picker {
+	margin-top: -5px;
+	transform: scale(var(--picker-scale));
+	transform-origin: 0 0;
+}
+
+.tasks-field-deadline-date-picker-hint {
+	padding-left: 12px;
+	padding-bottom: 4px;
+}

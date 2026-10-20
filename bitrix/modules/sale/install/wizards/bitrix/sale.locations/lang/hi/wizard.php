@@ -1,0 +1,3 @@
+<?
+$MESS["WSL_CANCELSTEP_BUTTONTITLE"] = "बंद करें";
+?>

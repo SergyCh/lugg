@@ -1,0 +1,7 @@
+<?
+$MESS["WITHOUT_DATA"] = "Ohne Daten";
+$MESS["SELECT_REPORT_HANDLER_CATEGORY"] = "Kategorie:";
+$MESS["SELECT_DATA_PROVIDER"] = "Quelle:";
+$MESS["BASE_REPORT_HANDLER_GROUPING"] = "Gruppierung nach:";
+$MESS["BASE_REPORT_HANDLER_WHAT_WILL_CALCULATE"] = "Berechnen:";
+?>

@@ -1,0 +1,7 @@
+<?
+$MESS["JS_UI_TOUR_BUTTON"] = "Sonraki";
+$MESS["JS_UI_TOUR_BUTTON_CLOSE"] = "Kapat";
+$MESS["JS_UI_TOUR_BUTTON_SIMPLE"] = "Tamam";
+$MESS["JS_UI_TOUR_LINK"] = "Daha fazla bilgi";
+$MESS["JS_UI_TOUR_STEP_INDEX_TEXT"] = "#NUMBER# / #NUMBER_TOTAL#";
+?>

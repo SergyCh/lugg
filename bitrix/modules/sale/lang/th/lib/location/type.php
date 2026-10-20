@@ -1,0 +1,7 @@
+<?
+$MESS["SALE_LOCATION_TYPE_ENTITY_CODE_FIELD"] = "รหัสสัญลักษณ์";
+$MESS["SALE_LOCATION_TYPE_ENTITY_CODE_FIELD_EXIST_ERROR"] = "ประเภทสถานที่ที่มีรหัสสัญลักษณ์นี้มีอยู่แล้ว";
+$MESS["SALE_LOCATION_TYPE_ENTITY_DEPTH_LEVEL_FIELD"] = "ระดับที่ซ้อนกันอยู่";
+$MESS["SALE_LOCATION_TYPE_ENTITY_DISPLAY_SORT_FIELD"] = "เรียงลำดับน้ำหนัก";
+$MESS["SALE_LOCATION_TYPE_ENTITY_SORT_FIELD"] = "เรียงลำดับ";
+?>

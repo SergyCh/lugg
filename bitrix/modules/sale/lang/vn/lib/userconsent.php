@@ -1,0 +1,2 @@
+<?php
+$MESS["SALE_USER_CONSENT_PROVIDER_NAME"] = "Đơn hàng";

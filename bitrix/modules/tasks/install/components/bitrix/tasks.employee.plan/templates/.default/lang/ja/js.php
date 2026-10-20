@@ -1,0 +1,4 @@
+<?
+$MESS["TASKS_EMPLOYEEPLAN_TEMPLATE_DATE_AUTO_CHANGE"] = "日付は自動変更されました。#BR##NUM#日までの統計情報を表示できます。";
+$MESS["TASKS_EMPLOYEEPLAN_TEMPLATE_GRID_TITLE"] = "従業員";
+?>

@@ -1,0 +1,20 @@
+<?php
+$MESS["SALE_LOCATION_E_CANNOT_SAVE_ITEM"] = "Lỗi khi lưu địa điểm";
+$MESS["SALE_LOCATION_E_CANNOT_UPDATE_ITEM"] = "Lỗi khi cập nhật địa điểm";
+$MESS["SALE_LOCATION_E_EXTERNAL_TAB"] = "Dữ liệu bên ngoài";
+$MESS["SALE_LOCATION_E_EXTERNAL_TAB_TITLE"] = "Bảng dữ liệu bên ngoài";
+$MESS["SALE_LOCATION_E_GEODATA"] = "Dữ liệu định vị";
+$MESS["SALE_LOCATION_E_GO_BACK"] = "Quay lại";
+$MESS["SALE_LOCATION_E_HEADER_EXT_MORE"] = "Thêm...";
+$MESS["SALE_LOCATION_E_HEADER_EXT_REMOVE"] = "Xóa";
+$MESS["SALE_LOCATION_E_HEADING_EXTERNAL"] = "Dữ liệu bên ngoài";
+$MESS["SALE_LOCATION_E_HEADING_NAME"] = "Chức danh phụ thuộc vào ngôn ngữ (#LANGUAGE_ID#)";
+$MESS["SALE_LOCATION_E_HEADING_NAME_ALL"] = "Chức danh phụ thuộc vào ngôn ngữ";
+$MESS["SALE_LOCATION_E_ITEM_EDIT"] = "Sửa địa điểm: #ITEM_NAME#";
+$MESS["SALE_LOCATION_E_ITEM_NEW"] = "Địa điểm mới";
+$MESS["SALE_LOCATION_E_ITEM_NOT_FOUND"] = "Không tìm thấy địa điểm";
+$MESS["SALE_LOCATION_E_MAIN_TAB"] = "Địa điểm";
+$MESS["SALE_LOCATION_E_MAIN_TAB_TITLE"] = "Tham số địa điểm";
+$MESS["SALE_LOCATION_E_NO_SERVICES"] = "Không có dịch vụ bên ngoài nào. Bạn có thể tạo nó trên";
+$MESS["SALE_LOCATION_E_NO_SERVICES_LIST_PAGE"] = "trang dịch vụ bên ngoài";
+$MESS["SALE_MODULE_ACCES_DENIED"] = "Quyền truy cập mô-đun bị từ chối";

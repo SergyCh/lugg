@@ -1,0 +1,31 @@
+<?
+$MESS["BB_CACHE_TIME_LONG"] = "Lịch trình dùng cho các trang khác";
+$MESS["BB_CATEGORY_ID"] = "Bộ lọc nhiệm vụ ID";
+$MESS["BB_FILTER_NAME_IN"] = "Tên của chuỗi của lọc giá trị cuộc nói chuyện";
+$MESS["BB_MESSAGE_COUNT"] = "Các hội thoại trên trang";
+$MESS["BB_NAV_TEMPLATE"] = "Mẫu sử dụng breadcrumbs";
+$MESS["BB_PAGE_VAR"] = "Tên trang biến";
+$MESS["BB_PATH_TO_BLOG"] = "Mẫu đường dẫn vào trang hội thoại";
+$MESS["BB_PATH_TO_BLOG_CATEGORY"] = "Mẫu đường dẫn vào trang lọc cuộc hội thoại";
+$MESS["BB_PATH_TO_GROUP"] = "Mẫu đường dẫn vào trang của nhóm";
+$MESS["BB_PATH_TO_POST"] = "Mẫu đường dẫn để xem trang hội thoại";
+$MESS["BB_PATH_TO_POST_EDIT"] = "Mẫu đường dẫn để thay đổi trang hội thoại";
+$MESS["BB_PATH_TO_SMILE"] = "Đường dẫn vào tập tin cười (liên hệ với trang gốc)";
+$MESS["BB_PATH_TO_USER"] = "Mẫu đường dẫn vào trang người dùng";
+$MESS["BB_POST_VAR"] = "Tên thay đổi của cuộc nói chuyện";
+$MESS["BB_SET_NAV_CHAIN"] = "Thêm tập tin vào breadcrumbs";
+$MESS["BB_USER_VAR"] = "Tên thay đổi của người dùng";
+$MESS["BC_DATE_TIME_FORMAT"] = "Định dạng ngày và giờ";
+$MESS["BPC_IMAGE_MAX_HEIGHT"] = "Độ cao tối đa của hình";
+$MESS["BPC_IMAGE_MAX_WIDTH"] = "Độ rộng tối đa của hình";
+$MESS["B_VARIABLE_ALIASES"] = "Biến chung";
+$MESS["POST_PROPERTY_LIST"] = "Hiển thị chức năng cuộc nói chuyện";
+$MESS["RATING_TYPE"] = "Thiết kế của các nút đánh giá";
+$MESS["RATING_TYPE_CONFIG"] = "mặc định";
+$MESS["RATING_TYPE_LIKE_GRAPHIC"] = "Thích (hình)";
+$MESS["RATING_TYPE_LIKE_TEXT"] = "Thích (chữ)";
+$MESS["RATING_TYPE_STANDART_GRAPHIC"] = "Thích/Không thích (hình)";
+$MESS["RATING_TYPE_STANDART_TEXT"] = "Thích/Không thích (chữ)";
+$MESS["SHOW_RATING"] = "Kích hoạt đánh giá";
+$MESS["SHOW_RATING_CONFIG"] = "mặc định";
+?>

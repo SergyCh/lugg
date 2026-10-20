@@ -1,0 +1,19 @@
+<?php
+$MESS["NOTE_ARCHIVE_BREADCRUMB_ROOT"] = "Arquivo";
+$MESS["NOTE_ARCHIVE_BULK_CANCEL"] = "Cancelar";
+$MESS["NOTE_ARCHIVE_BULK_DELETE_ACTION"] = "Excluir";
+$MESS["NOTE_ARCHIVE_BULK_DELETE_TITLE"] = "Excluir artigos permanentemente";
+$MESS["NOTE_ARCHIVE_PAGE_CONFIRM_CANCEL"] = "Cancelar";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL"] = "Excluir todos";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_ACTION"] = "Excluir todos";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_CONFIRM_MESSAGE"] = "Os artigos serão movidos para a Lixeira. Caso não sejam restaurados em 30 dias, serão excluídos permanentemente. Prosseguir?";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_CONFIRM_TITLE"] = "Excluir todos";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_NOTHING"] = "Não há artigos que possam ser excluídos.";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_SUCCESS"] = "Artigos movidos para a Lixeira: #COUNT#";
+$MESS["NOTE_ARCHIVE_PAGE_EMPTY_HINT"] = "Não há artigos arquivados.";
+$MESS["NOTE_ARCHIVE_PAGE_ERROR_GENERIC"] = "Não é possível concluir a ação.";
+$MESS["NOTE_ARCHIVE_PAGE_MORE_LABEL"] = "Ações";
+$MESS["NOTE_ARCHIVE_PAGE_RESTORE_ALL"] = "Restaurar tudo";
+$MESS["NOTE_ARCHIVE_PAGE_RESTORE_ALL_SUCCESS"] = "Artigos restaurados: #COUNT#";
+$MESS["NOTE_ARCHIVE_PAGE_SUBTITLE"] = "Artigos arquivados podem ser restaurados a qualquer momento.";
+$MESS["NOTE_ARCHIVE_PAGE_TITLE"] = "Arquivo";

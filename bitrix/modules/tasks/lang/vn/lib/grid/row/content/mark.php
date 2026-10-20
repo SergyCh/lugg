@@ -1,0 +1,6 @@
+<?
+$MESS["TASKS_GRID_ROW_CONTENT_MARK"] = "Đã đánh giá";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_N"] = "Tiêu cực";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_NONE"] = "Không có đánh giá";
+$MESS["TASKS_GRID_ROW_CONTENT_MARK_P"] = "Tích cực";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_REST_TEMPLATE_CHECKLIST_ACCESS_DENIED"] = "访问任务模板被拒绝";
+?>

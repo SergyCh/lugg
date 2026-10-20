@@ -1,0 +1,29 @@
+<?
+$MESS["PERFMON_HIT_AGENTS_TIME"] = "Aracı Süresi";
+$MESS["PERFMON_HIT_CACHE_COUNT"] = "Önbellek işlemleri";
+$MESS["PERFMON_HIT_CACHE_COUNT_C"] = "Önbellek sıfırlama";
+$MESS["PERFMON_HIT_CACHE_COUNT_R"] = "Önbellek okumaları";
+$MESS["PERFMON_HIT_CACHE_COUNT_W"] = "Önbellek yazma";
+$MESS["PERFMON_HIT_CACHE_SIZE"] = "Önbellek";
+$MESS["PERFMON_HIT_COMPONENTS"] = "Bileşenler";
+$MESS["PERFMON_HIT_COMPONENTS_TIME"] = "Bileşen Zamanı";
+$MESS["PERFMON_HIT_DATE_HIT"] = "Tıklama tarihi";
+$MESS["PERFMON_HIT_EPILOG_TIME"] = "Sonuç bölümü saati";
+$MESS["PERFMON_HIT_EVENTS_TIME"] = "Posta Etkinlik Zamanı";
+$MESS["PERFMON_HIT_ID"] = "ID";
+$MESS["PERFMON_HIT_INCLUDED_FILES"] = "Dosyalar";
+$MESS["PERFMON_HIT_IS_ADMIN"] = "Kontrol Paneli";
+$MESS["PERFMON_HIT_MEMORY_PEAK_USAGE"] = "Bellek";
+$MESS["PERFMON_HIT_PAGE"] = "Tıklamalar";
+$MESS["PERFMON_HIT_PAGE_TIME"] = "Sayfa süresi";
+$MESS["PERFMON_HIT_PROLOG_TIME"] = "Giriş Süresi";
+$MESS["PERFMON_HIT_QUERIES"] = "Sorgular";
+$MESS["PERFMON_HIT_QUERIES_TIME"] = "Sorgu Süresi";
+$MESS["PERFMON_HIT_REQUEST_METHOD"] = "HTTP Yöntemi";
+$MESS["PERFMON_HIT_REQUEST_URI2"] = "Tıklama";
+$MESS["PERFMON_HIT_SCRIPT_NAME"] = "Yazı";
+$MESS["PERFMON_HIT_SERVER_NAME"] = "Sunucu adı";
+$MESS["PERFMON_HIT_SERVER_PORT"] = "Port";
+$MESS["PERFMON_HIT_TITLE"] = "Performans Ekranı: Hitler";
+$MESS["PERFMON_HIT_WORK_AREA_TIME"] = "Çalışma Alanı Saati";
+?>

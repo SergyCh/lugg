@@ -1,0 +1,27 @@
+<?
+$MESS["F_FORUM_MESSAGE_CNT"] = "留言計數";
+$MESS["F_FORUM_TOPIC_ID"] = "評論論壇主題";
+$MESS["SOCNET_LOG_WIKI_DEL_GROUP"] = "Wiki（刪除）";
+$MESS["SOCNET_LOG_WIKI_GROUP"] = "Wiki";
+$MESS["SOCNET_LOG_WIKI_GROUP_SETTINGS"] = "本群組 Wiki 中的所有變更";
+$MESS["SOCNET_LOG_WIKI_GROUP_SETTINGS_1"] = "#TITLE#:Wiki";
+$MESS["SOCNET_LOG_WIKI_GROUP_SETTINGS_2"] = "#TITLE# Wiki 更新";
+$MESS["SONET_ADD_COMMENT_SOURCE_ERROR"] = "無法將意見新增至活動來源。";
+$MESS["WIKI_DEL_SOCNET_LOG_TITLE"] = "已刪除 Wiki 頁面 #TITLE#";
+$MESS["WIKI_DEL_SOCNET_LOG_TITLE_24"] = "已刪除 Wiki 頁面";
+$MESS["WIKI_DEL_SOCNET_LOG_TITLE_MAIL"] = "#CREATED_BY# 已在群組 \"#ENTITY#\" 中，刪除 Wiki 頁面 \"#TITLE#\"";
+$MESS["WIKI_PERM_DELETE"] = "刪除頁面和歷程記錄";
+$MESS["WIKI_PERM_READ"] = "檢視頁面";
+$MESS["WIKI_PERM_WRITE"] = "建立並編輯頁面";
+$MESS["WIKI_PERM_WRITE_W"] = "在視覺編輯器中建立並編輯頁面";
+$MESS["WIKI_SOCNET_LOG_ANONYMOUS_USER"] = "匿名";
+$MESS["WIKI_SOCNET_LOG_COMMENT_TITLE"] = "Wiki 頁面上的註解：#TITLE#";
+$MESS["WIKI_SOCNET_LOG_COMMENT_TITLE_MAIL"] = "#CREATED_BY# 已在群組 \"#ENTITY#\" 中，將新註解添加至 Wiki 頁面 \"#TITLE#\"";
+$MESS["WIKI_SOCNET_LOG_ENTITY_G"] = "群組 ";
+$MESS["WIKI_SOCNET_LOG_TITLE"] = "Wiki 頁面 #TITLE#";
+$MESS["WIKI_SOCNET_LOG_TITLE_24"] = "Wiki 頁面";
+$MESS["WIKI_SOCNET_LOG_TITLE_MAIL"] = "#CREATED_BY# 已在群組 \"#ENTITY#\" 中，建立或更新 Wiki 頁面 \"#TITLE#\"";
+$MESS["WIKI_SOCNET_LOG_USER"] = "使用者";
+$MESS["WIKI_SOCNET_TAB"] = "Wiki";
+$MESS["WIKI_SONET_FROM_LOG_IM_COMMENT"] = "已在您的 Wiki 文章 \"#title#\" 上添加註解";
+?>

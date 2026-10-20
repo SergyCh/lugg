@@ -1,0 +1,19 @@
+<?
+$MESS["SALE_PRODUCT_ENTITY_ACTIVE_FIELD"] = "Lưu trữ";
+$MESS["SALE_PRODUCT_ENTITY_ARRIVED_PRODUCTS_IN_PERIOD_BY_SHOP_FIELD"] = "Các mặt hàng sản phẩm đã đến";
+$MESS["SALE_PRODUCT_ENTITY_ARRIVED_PRODUCTS_IN_PERIOD_BY_STORE_FIELD"] = "Hàng hóa đến kho trong khoảng thời gian";
+$MESS["SALE_PRODUCT_ENTITY_CONVERSION_FIELD"] = "Chuyển đổi (%)";
+$MESS["SALE_PRODUCT_ENTITY_EXPENSE_PRODUCTS_IN_PERIOD_BY_STORE_FIELD"] = "Hàng gửi đi từ kho qua thời gian";
+$MESS["SALE_PRODUCT_ENTITY_ID_FIELD"] = "ID";
+$MESS["SALE_PRODUCT_ENTITY_NAME_FIELD"] = "Tên";
+$MESS["SALE_PRODUCT_ENTITY_NAME_WITH_IDENT_FIELD"] = "Tên [ID]";
+$MESS["SALE_PRODUCT_ENTITY_ORDERS_IN_PERIOD_BY_SHOP_FIELD"] = "Các đơn hàng đối với kỳ báo cáo quy định";
+$MESS["SALE_PRODUCT_ENTITY_PRICE_IN_SITE_CURRENCY_FIELD"] = "Giá cơ bản trong tiền tệ trang web";
+$MESS["SALE_PRODUCT_ENTITY_PURCHASING_PRICE_IN_SITE_CURRENCY_FIELD"] = "Giá mua";
+$MESS["SALE_PRODUCT_ENTITY_QUANTITY_FIELD"] = "Tồn kho";
+$MESS["SALE_PRODUCT_ENTITY_SALED_PRODUCTS_IN_PERIOD_BY_SHOP_FIELD"] = "Doanh thu sản phẩm đối với kỳ báo cáo quy định";
+$MESS["SALE_PRODUCT_ENTITY_SUMMARY_PRICE_IN_SITE_CURRENCY_FIELD"] = "Tổng hàng tồn kho (trong giá cơ sở và đồng tiền trang web)";
+$MESS["SALE_PRODUCT_ENTITY_VIEWS_IN_PERIOD_BY_SHOP_FIELD"] = "Khung nhìn đối với kỳ báo cáo quy định";
+$MESS["SALE_PRODUCT_ENTITY_WEIGHT_FIELD"] = "Trọng lượng, g.";
+$MESS["SALE_PRODUCT_ENTITY_WEIGHT_IN_SITE_UNITS_FIELD"] = "Trọng lượng, các đơn vị trang web";
+?>

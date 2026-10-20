@@ -1,0 +1,25 @@
+<?php
+$MESS["SONETP_COPY_FOLDER"] = "Hedef klasör (site köküne göre)";
+$MESS["SONETP_COPY_PUBLIC_FILES"] = "Ortak bölümü ve demo verilerini kur";
+$MESS["SONETP_DELETE_EMAIL"] = "E-Posta Şablonlarını Sil";
+$MESS["SONETP_EDIT_FORM_LABEL"] = "Duyuru";
+$MESS["SONETP_INSTALL_404"] = "SEF Modunda Genele Açık Bölümü Kur";
+$MESS["SONETP_INSTALL_EMAIL"] = "E-posta Şablonları Oluştur";
+$MESS["SONETP_INSTALL_SMILES"] = "İfadeleri Kur";
+$MESS["SONETP_LIST_COLUMN_LABEL"] = "Duyuru";
+$MESS["SONETP_LIST_FILTER_LABEL"] = "Duyuru";
+$MESS["SONETP_NOT_INSTALL_P"] = "kurma";
+$MESS["SONETP_PERM_D"] = "ortak bölümü görüntüleyebilir, gruplar oluşturamaz";
+$MESS["SONETP_PERM_K"] = "ortak bölümü görüntüleyebilir, gruplar oluşturabilir";
+$MESS["SONETP_PERM_R"] = "Kontrol Paneli'ni okuma erişimi";
+$MESS["SONETP_PERM_W"] = "Tam Erişim";
+$MESS["SONETP_REWRITE_ADD"] = "Sistem dosyalarının üzerine yaz";
+$MESS["SONETP_RW_DEF_IMAGES"] = "&quot;.default&quot; Şablonundaki Görselleri Değiştir";
+$MESS["SONET_INSTALL_DESCRIPTION"] = "Sitene sosyal ağ özelliği ekler";
+$MESS["SONET_INSTALL_NAME"] = "Sosyal Ağ";
+$MESS["SONET_INSTALL_PUBLIC_REW"] = "Varolan Dosyaların Üzerine Yaz";
+$MESS["SONET_INSTALL_TITLE"] = "Sosyal Ağ Kur";
+$MESS["SONET_INSTALL_UF_BLOG_POST_VOTE"] = "Sosyal ağ anketleri";
+$MESS["SONET_UF_SG_DEPT_EDIT_FORM_LABEL"] = "Bölümler";
+$MESS["SONET_UF_SG_DEPT_LIST_COLUMN_LABEL"] = "Bölümler";
+$MESS["SONET_UF_SG_DEPT_LIST_FILTER_LABEL"] = "Bölümler";

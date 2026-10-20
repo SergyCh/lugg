@@ -1,0 +1,19 @@
+<?
+$MESS["COPY_PUBLIC_FILES"] = "複製公用檔案和網站範本";
+$MESS["TASKS_CONVERT_AND_USE_NEW"] = "轉換任務並開始使用任務 2.0";
+$MESS["TASKS_INSTALL_BACK"] = "回到模組管理";
+$MESS["TASKS_INSTALL_COMPLETE_ERROR"] = "已經完成安裝，但有錯誤。";
+$MESS["TASKS_INSTALL_COMPLETE_OK"] = "已經完成安裝。";
+$MESS["TASKS_INSTALL_COPY_PUBLIC"] = "複製公用類別指令碼";
+$MESS["TASKS_INSTALL_PUBLIC_SETUP"] = "安裝";
+$MESS["TASKS_INSTALL_TITLE"] = "安裝任務管理模組";
+$MESS["TASKS_MODULE_DESC"] = "任務管理模組";
+$MESS["TASKS_MODULE_NAME"] = "任務";
+$MESS["TASKS_UNINSTALL_COMPLETE"] = "已經完成解除安裝。";
+$MESS["TASKS_UNINSTALL_DEL"] = "刪除";
+$MESS["TASKS_UNINSTALL_ERROR"] = "解除安裝錯誤：";
+$MESS["TASKS_UNINSTALL_SAVEDATA"] = "若要儲存存放在資料庫表格中的資料，請核取「儲存表格」方塊";
+$MESS["TASKS_UNINSTALL_SAVETABLE"] = "儲存表格";
+$MESS["TASKS_UNINSTALL_TITLE"] = "解除安裝任務管理模組";
+$MESS["TASKS_UNINSTALL_WARNING"] = "警告！將從系統刪除該模組。";
+?>

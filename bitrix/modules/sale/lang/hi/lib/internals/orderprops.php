@@ -1,0 +1,9 @@
+<?
+$MESS["ORDER_PROPS_ENTITY_CODE_FIELD"] = "निमोनिक कोड";
+$MESS["ORDER_PROPS_ENTITY_DEFAULT_VALUE_FIELD"] = "डिफॉल्ट मान";
+$MESS["ORDER_PROPS_ENTITY_DESCRIPTION_FIELD"] = "प्रॉपर्टी विवरण";
+$MESS["ORDER_PROPS_ENTITY_NAME_FIELD"] = "नाम";
+$MESS["ORDER_PROPS_ENTITY_SORT_FIELD"] = "सॉर्टिंग";
+$MESS["SALE_ORDER_PROPS_DEFAULT_ERROR"] = "वैल्यू लंबाई #LENGTH# इससे अधिक: #MAXLENGTH#";
+$MESS["SALE_ORDER_PROPS_SETTINGS_ERROR"] = "डेटा प्रकार पैरामीटर लंबाई #LENGTH# इससे अधिक: #MAXLENGTH#";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["REST_CONFIGURATION_IMPORT_ERROR_CONTENT"] = "ファイル ##STEP# のデータを取得できません。";
+$MESS["REST_CONFIGURATION_IMPORT_ERROR_SANITIZE_SHORT"] = "ファイル ##STEP# は危険なコンテンツと見なされました。";

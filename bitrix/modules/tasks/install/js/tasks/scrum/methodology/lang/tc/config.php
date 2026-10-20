@@ -1,0 +1,19 @@
+<?php
+$MESS["TSF_DOD_CREATE_BUTTON"] = "建立";
+$MESS["TSF_DOD_HINT"] = "檢查清單顯示了定義完成狀態的標準";
+$MESS["TSF_DOD_HINT_NEW"] = "包含宣佈專案或使用者故事為已完成的必要活動清單之檢查清單。";
+$MESS["TSF_DOD_OPEN_BUTTON"] = "開啟";
+$MESS["TSF_DOD_TITLE"] = "DOD";
+$MESS["TSF_DOD_TITLE_NEW"] = "DoD";
+$MESS["TSF_EPIC_CREATE_BUTTON"] = "建立";
+$MESS["TSF_EPIC_HINT"] = "分配給 Backlog 任務的重要目標和全局計劃";
+$MESS["TSF_EPIC_OPEN_BUTTON"] = "開啟";
+$MESS["TSF_EPIC_TITLE"] = "長篇故事";
+$MESS["TSF_MIGRATION_LABEL"] = "遷移";
+$MESS["TSF_MIGRATION_TITLE"] = "從其他系統遷移資料";
+$MESS["TSF_TEAM_SPEED_BUTTON"] = "團隊速度";
+$MESS["TSF_TEAM_SPEED_DIAGRAM"] = "任務燃盡圖";
+$MESS["TSF_TEAM_SPEED_LABEL"] = "即將推出";
+$MESS["TSF_TUTORIAL_TEXT"] = "免費教學課程";
+$MESS["TSF_TUTORIAL_TITLE"] = "如何使用 SCRUM";
+$MESS["TSM_ERROR_POPUP_TITLE"] = "這是錯誤。";

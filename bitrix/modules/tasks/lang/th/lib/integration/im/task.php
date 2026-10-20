@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_IM_CHAT_TITLE"] = "งาน: #TASK_TITLE#";
+?>

@@ -1,0 +1,18 @@
+<?
+$MESS["GD_SONET_GROUP_LINKS_SEND_MESSAGE_GROUP_TITLE"] = "Grup üyelerine bir mesaj yaz";
+$MESS["GD_SONET_GROUP_LINKS_SEND_MESSAGE_GROUP"] = "Mesaj yaz";
+$MESS["GD_SONET_GROUP_LINKS_ACT_EDIT"] = "Grubu Düzenle";
+$MESS["GD_SONET_GROUP_LINKS_ACT_FEAT"] = "Ayarları Düzenle";
+$MESS["GD_SONET_GROUP_LINKS_ACT_DELETE"] = "Grubu Sil";
+$MESS["GD_SONET_GROUP_LINKS_ACT_MOD"] = "Moderatörleri Düzenle";
+$MESS["GD_SONET_GROUP_LINKS_ACT_MOD1"] = "Moderatörler";
+$MESS["GD_SONET_GROUP_LINKS_ACT_USER"] = "Üyeleri Düzenle";
+$MESS["GD_SONET_GROUP_LINKS_ACT_BAN"] = "Yasaklı Listesi";
+$MESS["GD_SONET_GROUP_LINKS_ACT_USER1"] = "Üyeler";
+$MESS["GD_SONET_GROUP_LINKS_ACT_REQU"] = "Gruba Davet Et";
+$MESS["GD_SONET_GROUP_LINKS_ACT_VREQU"] = "Çalışma grubu üyelik davetleri ve istekleri";
+$MESS["GD_SONET_GROUP_LINKS_ACT_VREQU_OUT"] = "Grup Davetleri";
+$MESS["GD_SONET_GROUP_LINKS_ACT_JOIN"] = "Gruba Katıl";
+$MESS["GD_SONET_GROUP_LINKS_ACT_EXIT"] = "Gruptan Ayrıl";
+$MESS["GD_SONET_GROUP_LINKS_ACT_SUBSCRIBE"] = "Üyelik";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["SONET_LIVEFEED_TIMEMAN_REPORT_TITLE"] = "Laporan kerja #USER_NAME# untuk #DATE#";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_TASK_TEMPLATE_ACCESS_DENIED"] = "此操作被拒绝: #OP_NAME#";
+?>

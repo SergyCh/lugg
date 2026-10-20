@@ -1,0 +1,4 @@
+<?php
+$MESS["TASKS_PROJECTS"] = "專案";
+$MESS["TASKS_PROJECTS_OVERVIEW_NO_DATA"] = "目前專案中沒有任何任務";
+$MESS["TASKS_PROJECTS_WITH_MY_MEMBERSHIP"] = "我所在的專案";

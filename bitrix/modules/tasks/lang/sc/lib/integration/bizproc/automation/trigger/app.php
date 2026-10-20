@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_AUTOMATION_TRIGGER_APP_NAME"] = "应用程序触发器";
+?>

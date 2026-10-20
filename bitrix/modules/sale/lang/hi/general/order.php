@@ -1,0 +1,35 @@
+<?
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET"] = "ऑर्डर आईडी सेट नहीं की जा सकती";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET_AS_ID"] = "आईडी को ऑर्डर संख्या के रूप में सेट नहीं किया जा सकता";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_WRONG_ID"] = "अमान्य ऑर्डर आईडी";
+$MESS["SKGO_CALC_PARAM_ERROR"] = "DoCalculateOrder को कॉल करने में त्रुटि: वेबसाइट आईडी निर्दिष्ट नहीं है।";
+$MESS["SKGO_CANCEL_ERROR"] = "ऑर्डर रद्द करने में त्रुटि। #MESSAGE#";
+$MESS["SKGO_DELETE_ERROR"] = "ऑर्डर डिलीट करने में त्रुटि। #MESSAGE#";
+$MESS["SKGO_DUB_CANCEL"] = "ऑर्डर ##ID# को पहले ही कोई कैंसिलेशन फ्लैग असाइन कर दिया गया है";
+$MESS["SKGO_DUB_DEDUCTION"] = "ऑर्डर ##ID# में पहले से ही आवश्यक \"शिप्ड\" मान है।";
+$MESS["SKGO_DUB_DELIVERY"] = "ऑर्डर ##ID# को पहले ही कोई डिलीवरी फ्लैग असाइन कर दिया गया है";
+$MESS["SKGO_DUB_PAY"] = "ऑर्डर ##ID# को पहले ही कोई पेड फ्लैग असाइन कर दिया गया है";
+$MESS["SKGO_DUB_RESERVATION"] = "ऑर्डर ##ID# में पहले से ही आवश्यक \"रिजर्व्ड\" (आरक्षित) मान है।";
+$MESS["SKGO_DUB_STATUS"] = "ऑर्डर ##ID# के पास वांछित स्टेटस पहले से ही है";
+$MESS["SKGO_EMPTY_ACCOUNT_NUMBER"] = "ऑर्डर नंबर खाली नहीं हो सकता है";
+$MESS["SKGO_EMPTY_CURRENCY"] = "मुद्रा उल्लिखित नहीं है";
+$MESS["SKGO_EMPTY_PERS_TYPE"] = "भुगतानकर्ता प्रकार निर्दिष्ट नहीं है";
+$MESS["SKGO_EMPTY_SITE"] = "ऑर्डर किए जाने वाली साइट उल्लिखित नहीं है";
+$MESS["SKGO_EMPTY_USER_ID"] = "ग्राहक आईडी उल्लिखित नहीं है";
+$MESS["SKGO_ERROR_ORDERS"] = "उपयोगकर्ता ##USER_ID# के पास पहले से ही ई-स्टोर में कुछ ऑर्डर हैं और इन्हें हटाया नहीं जा सका।";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE"] = "उपयोगकर्ता ##USER_ID# ने ई-स्टोर मॉड्यूल में ऑर्डर संग्रहीत किए हैं और ये डिलीट नहीं किए जा सकते।";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE_CURRENCY"] = "सिस्टम में संग्रहीत ऑर्डर हैं जो \"#CURRENCY#\" मुद्रा का प्रयोग करते हैं।";
+$MESS["SKGO_ERROR_ORDERS_CURRENCY"] = "सिस्टम में #CURRENCY# में ऑर्डर शामिल हैं।";
+$MESS["SKGO_EXISTING_ACCOUNT_NUMBER"] = "दर्ज की गई ऑर्डर संख्या किसी अन्य ऑर्डर के लिए उपयोग में है";
+$MESS["SKGO_NO_ORDER"] = "ऑर्डर ##ID# नहीं मिल रही";
+$MESS["SKGO_NO_ORDER_ID"] = "ऑर्डर आईडी उल्लिखित नहीं है";
+$MESS["SKGO_NO_ORDER_ID1"] = "ऑर्डर आईडी उल्लिखित नहीं है";
+$MESS["SKGO_SHOPPING_CART_EMPTY"] = "शॉपिंग कार्ट खाली है";
+$MESS["SKGO_WRONG_CURRENCY"] = "मुद्रा ##ID नहीं मिल रही";
+$MESS["SKGO_WRONG_DELIVERY"] = "डिलीवरी सेवा ##ID# नहीं मिल रही";
+$MESS["SKGO_WRONG_PERSON_TYPE"] = "भुगतानकर्ता प्रकार ##ID# नहीं मिल रही";
+$MESS["SKGO_WRONG_PS"] = "भुगतान सिस्टम ##ID# नहीं मिल रही";
+$MESS["SKGO_WRONG_SITE"] = "साइट ##ID# नहीं मिल रही";
+$MESS["SKGO_WRONG_STATUS"] = "स्टेटस ##ID# नहीं मिल रहा";
+$MESS["SKGO_WRONG_USER"] = "उपयोगकर्ता ##ID# नहीं मिल रही";
+?>

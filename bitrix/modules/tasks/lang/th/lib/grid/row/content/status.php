@@ -1,0 +1,9 @@
+<?
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_1"] = "ใหม่";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_2"] = "รอดำเนินการ";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_3"] = "กำลังดำเนินการ";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_4"] = "รอการตรวจสอบ";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_5"] = "เสร็จสมบูรณ์";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_6"] = "เลื่อนออกไป";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_7"] = "ปฏิเสธ";
+?>

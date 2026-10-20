@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_PS_RESTRICTIONS_BY_CURRENCY"] = "para birimine göre";
+$MESS["SALE_PS_RESTRICTIONS_BY_CURRENCY_NAME"] = "Para birimi";
+?>

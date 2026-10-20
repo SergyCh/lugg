@@ -1,0 +1,35 @@
+<?
+$MESS["Address"] = "Adres";
+$MESS["Amount"] = "Miktar";
+$MESS["Article"] = "Makale";
+$MESS["Catalog"] = "Katalog";
+$MESS["Comment"] = "Yorum";
+$MESS["CommerceInfo"] = "TicaretBilgisi";
+$MESS["Company"] = "Şirket";
+$MESS["CompanyInDocument"] = "BelgedeŞirket";
+$MESS["Contact"] = "İletişim";
+$MESS["ContactMan"] = "İletişimKişisi";
+$MESS["Currency"] = "Para birimi";
+$MESS["DateDoc"] = "DateDoc";
+$MESS["Description"] = "Açıklama";
+$MESS["DisplayName"] = "GösterimAdı";
+$MESS["Document"] = "Belge";
+$MESS["E-mail"] = "E-Posta";
+$MESS["ID"] = "ID";
+$MESS["IncludedInSum"] = "ToplamdaMevcut";
+$MESS["JuridicAddress"] = "YasalAdres";
+$MESS["Name"] = "Ad";
+$MESS["NumberDoc"] = "SayıBelgesi";
+$MESS["Operation"] = "Operasyon";
+$MESS["PaymentDate"] = "ÖdemeTarihi";
+$MESS["Price"] = "Fiyat";
+$MESS["Product"] = "Ürün";
+$MESS["Role"] = "Rol";
+$MESS["Sum"] = "Tutar";
+$MESS["Tax"] = "Vergi";
+$MESS["TaxRate"] = "VergiOranı";
+$MESS["TaxSum"] = "VergiToplamı";
+$MESS["TimeDoc"] = "TimeDoc";
+$MESS["Unit"] = "Birim";
+$MESS["WWW"] = "WWW";
+?>

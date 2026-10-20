@@ -1,0 +1,3 @@
+<?
+$MESS["REPORT_DONUT_DIAGRAM_VIEW_LABEL"] = "圆环图";
+?>

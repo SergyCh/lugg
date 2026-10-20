@@ -1,0 +1,31 @@
+<?
+$MESS["SEC_IP_EDIT_ACTIVE"] = "アクティブ";
+$MESS["SEC_IP_EDIT_ACTIVE_FROM"] = "アクティビティ開始日";
+$MESS["SEC_IP_EDIT_ACTIVE_TO"] = "アクティビティ終了日";
+$MESS["SEC_IP_EDIT_ADD_TITLE"] = "新しいルール";
+$MESS["SEC_IP_EDIT_ADMIN_SECTION"] = "コントロールパネルのページ";
+$MESS["SEC_IP_EDIT_EDIT_TITLE"] = "ルールの編集";
+$MESS["SEC_IP_EDIT_EXCL_IPS"] = "IP以外";
+$MESS["SEC_IP_EDIT_EXCL_MASKS"] = "パスを除く(マスク)";
+$MESS["SEC_IP_EDIT_ID"] = "ID";
+$MESS["SEC_IP_EDIT_INCL_IPS"] = "ブロックIPアドレスと範囲";
+$MESS["SEC_IP_EDIT_INCL_IPS_SAMPLE"] = "例:192.168.0.7; 192.168.0.1-192.168.0.100";
+$MESS["SEC_IP_EDIT_INCL_MASKS"] = "パスへのアクセスをブロックする(マスク)";
+$MESS["SEC_IP_EDIT_INCL_MASKS_SAMPLE"] = "例:/*または/bitrix/admin/*";
+$MESS["SEC_IP_EDIT_MENU_ADD"] = "追加";
+$MESS["SEC_IP_EDIT_MENU_ADD_TITLE"] = "新しいルールを追加する";
+$MESS["SEC_IP_EDIT_MENU_DELETE"] = "削除";
+$MESS["SEC_IP_EDIT_MENU_DELETE_CONF"] = "ルールを削除してもよろしいですか?";
+$MESS["SEC_IP_EDIT_MENU_DELETE_TITLE"] = "ルールを削除する";
+$MESS["SEC_IP_EDIT_MENU_LIST"] = "ルール";
+$MESS["SEC_IP_EDIT_MENU_LIST_TITLE"] = "ブロックルール";
+$MESS["SEC_IP_EDIT_NAME"] = "名前";
+$MESS["SEC_IP_EDIT_ROW_ADD"] = "追加";
+$MESS["SEC_IP_EDIT_SAVE_ERROR"] = "ルールの保存中にエラーが発生しました";
+$MESS["SEC_IP_EDIT_SAVE_ERROR_EMPTY_INCL_IPS"] = "遮断するIPアドレスが必要です";
+$MESS["SEC_IP_EDIT_SAVE_ERROR_EMPTY_INCL_MASKS"] = "ブロックされるアドレスワイルドカードが必要です";
+$MESS["SEC_IP_EDIT_SITE_ID"] = "パブリックセクションページ";
+$MESS["SEC_IP_EDIT_SORT"] = "並べ替え";
+$MESS["SEC_IP_EDIT_TAB"] = "ルール";
+$MESS["SEC_IP_EDIT_TAB_TITLE"] = "IPブロックルールを編集する";
+?>

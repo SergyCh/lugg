@@ -1,0 +1,2 @@
+<?php
+$MESS["TASKSMOBILE_LAYOUT_TASK_FIELDS_TIME_TRACKING_IS"] = "指定時間限制和啟用時間追蹤器";

@@ -1,0 +1,3 @@
+<?php
+$MESS["TELEPHONY_REPORT_MISSED_REACTION_CALLS"] = "Cuộc gọi nhỡ";
+$MESS["TELEPHONY_REPORT_MISSED_REACTION_TIME"] = "Thời gian hồi đáp trung bình";

@@ -1,0 +1,6 @@
+<?php
+$MESS["SIGN_MOBILE_DIALOG_RESPONSE_REVIEW_MOBILE_BUTTON_CLOSE"] = "Później";
+$MESS["SIGN_MOBILE_DIALOG_RESPONSE_REVIEW_MOBILE_BUTTON_CONFIRM"] = "Zatwierdź dokument";
+$MESS["SIGN_MOBILE_DIALOG_RESPONSE_REVIEW_MOBILE_DESCRIPTION"] = "Po zatwierdzeniu dokument [COLOR=\"#COLOR_OF_HIGHLIGHTED_TEXT#\"]#DOCUMENT_TITLE#[/COLOR] zostanie wysłany do innych stron podpisujących. ";
+$MESS["SIGN_MOBILE_DIALOG_RESPONSE_REVIEW_MOBILE_DOCUMENT_UNKNOWN_ERROR_TEXT"] = "Nie można zakończyć działania. Uruchom ponownie aplikację i spróbuj ponownie.";
+$MESS["SIGN_MOBILE_DIALOG_RESPONSE_REVIEW_MOBILE_TITLE"] = "Zatwierdź dokument";

@@ -1,0 +1,4 @@
+<?php
+$MESS["TASKS_SCRUM_STAGE_FINISH"] = "Abgeschlossen";
+$MESS["TASKS_SCRUM_STAGE_NEW"] = "Neu";
+$MESS["TASKS_SCRUM_STAGE_WORK"] = "In Arbeit";

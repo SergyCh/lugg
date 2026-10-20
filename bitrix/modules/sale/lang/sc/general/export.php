@@ -1,0 +1,3 @@
+<?php
+$MESS["SALE_EXPORT_DELIVERY_ADDRESS"] = "送货地址";
+$MESS["SALE_EXPORT_ID"] = "ID";

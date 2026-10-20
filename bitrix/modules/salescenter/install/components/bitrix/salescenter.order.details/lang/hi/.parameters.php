@@ -1,0 +1,5 @@
+<?
+$MESS["SOD_TEMPLATE_MODE"] = "डिस्प्ले मोड";
+$MESS["SOD_TEMPLATE_MODE_DARK_VALUE"] = "डार्क";
+$MESS["SOD_TEMPLATE_MODE_LIGHT_VALUE"] = "लाइट";
+?>

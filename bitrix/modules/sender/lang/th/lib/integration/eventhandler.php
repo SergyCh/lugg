@@ -1,0 +1,4 @@
+<?php
+$MESS["SENDER_LETTER_ONBEFOREUPDATE_ERROR_FEATURE_NOT_AVAILABLE"] = "ตัวเลือกนี้มีให้ใช้ในแผนเชิงพาณิชย์เท่านั้น";
+$MESS["SENDER_LETTER_ONBEFOREUPDATE_ERROR_INVALID_FROM_EMAIL"] = "อีเมลผู้ส่งไม่ได้รับการยืนยัน";
+$MESS["SENDER_LETTER_ONBEFOREUPDATE_ERROR_LETTER_NOT_AVAILABLE"] = "ข้อความไม่มีอยู่หรือถูกลบ";

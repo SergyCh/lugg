@@ -1,0 +1,20 @@
+<?php
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ALWAYS_ADD_DEAL"] = "สร้างดีลใหม่เสมอ แม้ว่าจะมีลีดหรือดีลที่ใช้งานอยู่แล้ว";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ALWAYS_ADD_HINT"] = "หากกล่องไม่ได้เลือกไว้ ระบบจะตรวจสอบว่า รายชื่อติดต่อหรือบริษัท<br> มีลีดหรือดีลที่ใช้งานอยู่หรือไม่";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ALWAYS_ADD_LEAD"] = "สร้างลีดใหม่เสมอ แม้ว่าจะมีลีดหรือดีลที่ใช้งานอยู่แล้ว";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ASSIGNED_BY"] = "มอบหมายให้";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ASSIGNED_BY_HINT"] = "เลือกพนักงาน <br>ที่จะดำเนินการกับลีดที่สร้างขึ้น";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_CHECK_WORK_TIME"] = "ใช้เฉพาะพนักงานที่มีการตอกบัตรเข้าและไม่ได้อยู่ในระหว่างพักเท่านั้น";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_CHECK_WORK_TIME_HINT"] = "หากคิวมีแต่ผู้ใช้งานที่ไม่ได้เริ่มต้นวันหรืออยู่ในระหว่างพัก คิวแรกจะถูกใช้";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_COMMENT"] = "รายละเอียด";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_COMMENT_HINT"] = "ใส่รายละเอียดของการมอบหมายที่ <br>ผู้รับผิดชอบต้องทำให้สำเร็จ <br>ในขณะที่ประมวลผลลีดและดีลที่เกิดซ้ำ";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_CREATE_FROM_PREVIOUS"] = "สร้างคำสั่งซื้อจากดีลก่อนหน้า";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_DEAL_CATEGORY_ID"] = "ดีลไปป์ไลน์";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_DEAL_CATEGORY_ID_LAST"] = "ใช้ไปป์ไลน์ของดีลล่าสุด";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_DEAL_DAYS_AGO"] = "อายุคำสั่งซื้อ, วัน";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_DEAL"] = "ชื่อดีลใหม่";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_DEAL_DEF"] = "ดีลของ %date%";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_LEAD"] = "ชื่อลีดใหม่";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_LEAD_DEF"] = "ลีดที่เกิดซ้ำของ %date%";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_NAME_DEAL"] = "ดีลที่เกิดซ้ำ";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_NAME_LEAD"] = "ลีดที่เกิดซ้ำ";

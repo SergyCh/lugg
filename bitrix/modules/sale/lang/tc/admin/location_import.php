@@ -1,0 +1,2 @@
+<?php
+$MESS["SALE_LOCATION_IMPORT_TITLE"] = "匯入地點";

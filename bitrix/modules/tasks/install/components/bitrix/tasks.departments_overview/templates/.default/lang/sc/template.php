@@ -1,0 +1,4 @@
+<?
+$MESS["TASKS_MANAGE_TITLE"] = "监督";
+$MESS["TASKS_ROW_SUMMARY"] = "总计";
+?>

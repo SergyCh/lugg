@@ -1,0 +1,3 @@
+<?php
+$MESS["SENDER_INTEGRATION_MAIL_CONSENT_SUBJECT"] = "#SITE_NAME#: Xác nhận gói đăng ký";
+$MESS["SENDER_INTEGRATION_MAIL_TRANSPORT_NAME"] = "Người gửi email";

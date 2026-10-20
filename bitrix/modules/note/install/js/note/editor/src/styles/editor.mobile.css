@@ -1,0 +1,179 @@
+/* Mobile adaptation for note.editor. Scoped via html.note-mobile.
+ *
+ * Tokens come from note.app's mobile.css (--note-* custom properties).
+ * note.editor in the current product setup is always loaded together with
+ * note.app, so tokens are guaranteed to be defined at :root level. If
+ * note.editor ever ships standalone, tokens block must be duplicated here.
+ */
+
+/* ===== P10: iOS auto-zoom backup =====
+ * Generic rule in mobile.css covers input/textarea/select. note.editor's
+ * title input is .note-editor-input -- duplicate explicit cap here in
+ * case note.editor is ever loaded without note.app.
+ */
+html.note-mobile .note-editor-input {
+	font-size: 16px;
+}
+
+/* ===== Editor content: typography ===== */
+html.note-mobile .note-editor-title-block {
+	padding: 1rem 12px 0 var(--note-heading-gutter, 40px);
+}
+
+html.note-mobile .note-editor-title {
+	font-size: 28px;
+	line-height: 34px;
+}
+
+/* ===== Editor content: ProseMirror =====
+ * - overflow-wrap/word-break: long URLs/words don't overflow viewport.
+ * - padding: 12px instead of desktop 1rem.
+ * - media: contained to 100% width.
+ */
+html.note-mobile .ProseMirror.note-editor-prose {
+	padding: 12px 12px 12px var(--note-heading-gutter, 40px);
+	overflow-wrap: anywhere;
+	word-break: break-word;
+	/* Readable per-column floor for narrow-screen tables (see the table rule). */
+	--note-table-col-min-width: 8em;
+}
+
+html.note-mobile .ProseMirror.note-editor-prose img,
+html.note-mobile .ProseMirror.note-editor-prose video {
+	max-width: 100%;
+	height: auto;
+}
+
+/* Wide code blocks scroll horizontally within their box with touch inertia.
+ * No-wrap (white-space:pre) and base overflow-x live in editor.css; this only
+ * adds touch inertia and caps the box to the viewport. */
+html.note-mobile .ProseMirror.note-editor-prose pre {
+	max-width: 100%;
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+/* Wide tables scroll horizontally within their wrapper, not the page. */
+html.note-mobile .ProseMirror.note-editor-prose .tableWrapper {
+	max-width: 100%;
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+/* Fixed layout collapses auto-tables to viewport width on a phone (columns squeezed
+ * to a thread, wrapper scroll never engages). Auto layout honors the per-column
+ * min-width below (fixed ignores it), so the table keeps width and the wrapper
+ * scrolls. Resize is desktop-only, unaffected. */
+html.note-mobile .ProseMirror.note-editor-prose table {
+	table-layout: auto;
+}
+
+html.note-mobile .ProseMirror.note-editor-prose table td,
+html.note-mobile .ProseMirror.note-editor-prose table th {
+	min-width: var(--note-table-col-min-width);
+}
+
+/* The left field holds only the collapse chevron (reduced width); the link
+ * icon trails the heading text in the content flow. */
+html.note-mobile .note-editor-root {
+	--note-heading-gutter: 40px;
+}
+
+/* Heading row flows inline so the link icon can sit right after the title. */
+html.note-mobile .note-heading {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+}
+
+html.note-mobile .note-heading__text {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+/* Left gutter: just the chevron, kept under the burger icon. The 22px menu
+ * glyph is centered in the 48px header button, i.e. (48 - 22) / 2 = 13px. */
+html.note-mobile .note-heading__gutter {
+	width: var(--note-heading-gutter, 40px);
+	justify-content: flex-start;
+	padding-left: 13px;
+	padding-right: 0;
+}
+
+html.note-mobile .note-heading__toggle {
+	width: 24px;
+	height: 24px;
+}
+
+/* Chevron is revealed by a tap, in addition to the shared rule that shows it
+ * when the section is collapsed or while editing. */
+html.note-mobile .note-heading.is-revealed .note-heading__toggle {
+	opacity: 1;
+}
+
+/* Link icon: hidden until the heading is revealed by a tap, then shown trailing
+ * the heading text (collapsed headings included). */
+html.note-mobile .note-heading__hash {
+	display: none;
+	width: 20px;
+	height: 20px;
+}
+
+html.note-mobile .note-heading.is-revealed .note-heading__hash {
+	display: inline-flex;
+	opacity: 1;
+	color: var(--ui-color-base-2);
+}
+
+/* Wider hit zone for resize handles on mobile — visual strip (::after) unchanged. */
+html.note-mobile .ProseMirror.note-editor-prose .note-editor-media-resize-handle {
+	width: 20px;
+}
+
+/* ===== Document header on mobile =====
+ * The teleported header shrinks to just the action row (edit + more), pinned to
+ * the right of the fixed 48px header. Breadcrumb, collaboration status and the
+ * members stack are dropped — there isn't room, and they duplicate what the
+ * content area / sidebar already show.
+ */
+html.note-mobile .note-page-document-header {
+	justify-content: flex-end;
+	gap: 0;
+}
+
+/* On the document page the slot is shown for the action icons; its breadcrumb and
+ * collaboration status are dropped (no room, and duplicated by the content area).
+ * The members stack stays but collapses to a single counter puck (see document-header
+ * isMobile branch). Non-document pages hide the whole slot (see note.app). */
+html.note-mobile .note-page-document-titles,
+html.note-mobile .note-editor-collaboration-status {
+	display: none;
+}
+
+/* Compact presence on mobile: only the counter puck. Drop the desktop 20px gap between the
+ * puck and the action icons so spacing around the puck matches the 4px action rhythm. */
+html.note-mobile .note-page-document-header-right {
+	gap: 4px;
+}
+
+html.note-mobile .note-page-document-actions {
+	gap: 4px;
+}
+
+/* Icon-only edit / more: enlarge the tap target to fill the header height. */
+html.note-mobile .note-page-document-actions .note-page-document-action-icon {
+	width: 40px;
+	height: 40px;
+}
+
+html.note-mobile .note-page-document-actions .note-page-document-action-icon .ui-icon-set {
+	--ui-icon-set__icon-size: 24px;
+}
+
+/* Toolbar scroll thumb: always visible on mobile, no hover animation. */
+html.note-mobile .note-editor-toolbar-wrap .note-editor-toolbar-thumb {
+	opacity: 0.85;
+	transform: translate3d(var(--thumb-offset, 0), 0, 0) scaleY(1);
+	pointer-events: auto;
+	transition: none;
+}

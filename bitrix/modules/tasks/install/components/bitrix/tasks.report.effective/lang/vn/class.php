@@ -1,0 +1,28 @@
+<?
+$MESS["TASKS_COLUMN_CREATED_DATE"] = "Ngày mục tiêu";
+$MESS["TASKS_COLUMN_DINAMIC"] = "Động lực nhóm";
+$MESS["TASKS_COLUMN_EFFECTIVE"] = "Hiệu suất";
+$MESS["TASKS_COLUMN_ID"] = "ID";
+$MESS["TASKS_COLUMN_MORE"] = "Thêm";
+$MESS["TASKS_COLUMN_USER"] = "Nhân viên";
+$MESS["TASKS_EFFECTIVE_DATE_FORMAT"] = "#DAY# #MONTH_NAME# #YEAR_IF_DIFF#";
+$MESS["TASKS_FILTER_COLUMN_DATE"] = "Khoảng thời gian";
+$MESS["TASKS_FILTER_COLUMN_GROUP_ID"] = "Dự án/Nhóm";
+$MESS["TASKS_FILTER_COLUMN_KPI"] = "Hiệu suất";
+$MESS["TASKS_MONTH_1"] = "Tháng 1";
+$MESS["TASKS_MONTH_10"] = "Tháng 10";
+$MESS["TASKS_MONTH_11"] = "Tháng 11";
+$MESS["TASKS_MONTH_12"] = "Tháng 12";
+$MESS["TASKS_MONTH_2"] = "Tháng 2";
+$MESS["TASKS_MONTH_3"] = "Tháng 3";
+$MESS["TASKS_MONTH_4"] = "Tháng 4";
+$MESS["TASKS_MONTH_5"] = "Tháng 5";
+$MESS["TASKS_MONTH_6"] = "Tháng 6";
+$MESS["TASKS_MONTH_7"] = "Tháng 7";
+$MESS["TASKS_MONTH_8"] = "Tháng 8";
+$MESS["TASKS_MONTH_9"] = "Tháng 9";
+$MESS["TASKS_PRESET_CURRENT_DAY"] = "Ngày hôm nay";
+$MESS["TASKS_PRESET_CURRENT_MONTH"] = "Tháng hiện tại";
+$MESS["TASKS_PRESET_CURRENT_QUARTER"] = "Quý hiện tại";
+$MESS["TASKS_PRESET_CURRENT_YEAR"] = "Năm hiện tại";
+?>

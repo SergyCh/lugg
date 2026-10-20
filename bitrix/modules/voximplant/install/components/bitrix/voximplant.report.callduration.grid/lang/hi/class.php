@@ -1,0 +1,2 @@
+<?php
+$MESS["TELEPHONY_REPORT_CALL_DURATION_EMPLOYEE"] = "कर्मचारी";

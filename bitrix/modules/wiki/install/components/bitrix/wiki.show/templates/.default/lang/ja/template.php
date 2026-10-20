@@ -1,0 +1,8 @@
+<?
+$MESS["WIKI_CURR_VERSION"] = "現在";
+$MESS["WIKI_NEXT_VERSION"] = "次";
+$MESS["WIKI_PREV_VERSION"] = "前";
+$MESS["WIKI_RESTORE_TO_CURRENT"] = "現在の状態に復元する";
+$MESS["WIKI_TAGS"] = "タグ";
+$MESS["WIKI_VERSION_FROM"] = "表示";
+?>

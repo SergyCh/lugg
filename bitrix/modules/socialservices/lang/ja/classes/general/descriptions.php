@@ -1,0 +1,8 @@
+<?
+$MESS["socserv_bitrix24net_name"] = "Bitrix24";
+$MESS["socserv_mailru_name"] = "私の世界";
+$MESS["socserv_odnoklassniki_name"] = "Odnoklassniki";
+$MESS["socserv_openid_yandex"] = "ヤンデックス";
+$MESS["socserv_openid_yandex_openid"] = "Yandex OpenID";
+$MESS["socserv_vk_name"] = "VKontakte";
+?>

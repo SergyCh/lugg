@@ -1,0 +1,6 @@
+<?
+$MESS["OPENID_CLIENT_CHECK_TRUST_PRIVIDERS_FAULT"] = "このOpenIDプロバイダはサポートされていません";
+$MESS["OPENID_CLIENT_EMPTY_IDENTITY"] = "空のOpenID";
+$MESS["OPENID_CLIENT_ERROR_AUTH"] = "OpenID認証エラー";
+$MESS["OPENID_CLIENT_NO_OPENID_SERVER_TAG"] = "アイデンティティページでOpenID Server TAGを見つけることができません";
+?>

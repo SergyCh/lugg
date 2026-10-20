@@ -1,0 +1,31 @@
+<?
+$MESS["PERFMON_MNU_CACHE_LIST"] = "Bộ nhớ cache";
+$MESS["PERFMON_MNU_CACHE_LIST_ALT"] = "Báo cáo bộ nhớ cache";
+$MESS["PERFMON_MNU_COMP_LIST"] = "Các thành phần";
+$MESS["PERFMON_MNU_COMP_LIST_ALT"] = "Báo cáo Các thành phần";
+$MESS["PERFMON_MNU_DB_SERVER"] = "Máy chủ DB";
+$MESS["PERFMON_MNU_DB_SERVER_ALT"] = "Tóm lược hiệu suất máy chủ cơ sở dữ liệu.";
+$MESS["PERFMON_MNU_ERROR_LIST"] = "Các lỗi PHP";
+$MESS["PERFMON_MNU_ERROR_LIST_ALT"] = "Nhật ký lỗi PHP";
+$MESS["PERFMON_MNU_HISTORY"] = "Lịch sử";
+$MESS["PERFMON_MNU_HISTORY_ALT"] = "Xem tất cả các điểm từng được đo bằng Theo dõi Hiệu suất";
+$MESS["PERFMON_MNU_HIT_LIST"] = "Điểm nhấn";
+$MESS["PERFMON_MNU_HIT_LIST_ALT"] = "Báo cáo điểm nhấn";
+$MESS["PERFMON_MNU_INDEXES"] = "Các chỉ mục cơ sở dữ liệu";
+$MESS["PERFMON_MNU_INDEX_COMPLETE"] = "Các chỉ mục tồn tại";
+$MESS["PERFMON_MNU_INDEX_COMPLETE_ALT"] = "Xem các chỉ mục tồn tại";
+$MESS["PERFMON_MNU_INDEX_SUGGEST"] = "Phân tích các chỉ mục";
+$MESS["PERFMON_MNU_INDEX_SUGGEST_ALT"] = "Hiển thị các khuyến nghị về việc tạo chỉ mục cho các truy vấn SQL tích lũy được";
+$MESS["PERFMON_MNU_PAGES"] = "Các trang";
+$MESS["PERFMON_MNU_PAGES_ALT"] = "Các trang hiển thị báo cáo tóm tắt";
+$MESS["PERFMON_MNU_PANEL"] = "Bảng điều chỉnh Hiệu suất";
+$MESS["PERFMON_MNU_PANEL_ALT"] = "Xem thông số liên quan đến hiệu suất chính";
+$MESS["PERFMON_MNU_PHP"] = "PHP";
+$MESS["PERFMON_MNU_PHP_ALT"] = "Các thiết lập PHP";
+$MESS["PERFMON_MNU_SECT"] = "Hiệu suất";
+$MESS["PERFMON_MNU_SECT_TITLE"] = "Theo dõi Hiệu suất";
+$MESS["PERFMON_MNU_SQL_LIST2"] = "Truy vấn SQL";
+$MESS["PERFMON_MNU_SQL_LIST_ALT"] = "Báo cáo truy vấn SQL";
+$MESS["PERFMON_MNU_TABLES"] = "Các bảng";
+$MESS["PERFMON_MNU_TABLES_ALT"] = "Hiển thị nội dung của các bảng";
+?>

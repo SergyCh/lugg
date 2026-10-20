@@ -1,0 +1,5 @@
+<?php
+$MESS["UI_FORM_CONFIG_APPLY"] = "確認";
+$MESS["UI_FORM_CONFIG_DELETE"] = "刪除";
+$MESS["UI_FORM_CONFIG_MEMBERS"] = "屬於詳細資料檢視的使用者";
+$MESS["UI_FORM_CONFIG_SCOPE"] = "檢視表格";

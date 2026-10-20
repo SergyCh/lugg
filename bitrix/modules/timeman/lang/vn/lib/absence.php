@@ -1,0 +1,11 @@
+<?
+$MESS["TIMEMAN_ABSENCE_CALENDAR_ENTRY_TITLE"] = "Sự kiện lịch";
+$MESS["TIMEMAN_ABSENCE_EMPTY_INFO"] = "không có dữ liệu";
+$MESS["TIMEMAN_ABSENCE_FORMAT_HOUR"] = "giờ";
+$MESS["TIMEMAN_ABSENCE_FORMAT_LESS_MINUTE"] = "chưa đến một phút";
+$MESS["TIMEMAN_ABSENCE_FORMAT_MINUTE"] = "phút";
+$MESS["TIMEMAN_ABSENCE_REPORT_FROM_CALENDAR"] = "Tự động báo cáo. Sự kiện lịch: \"#TITLE#\"";
+$MESS["TIMEMAN_ABSENCE_TEXT_DESKTOP_LAST_DATE"] = "Lần cập nhật cuối cùng: #TIME#";
+$MESS["TIMEMAN_ABSENCE_TEXT_DESKTOP_ONLINE_FIRST_TIME"] = "Ứng dụng đã được bắt đầu lần đầu tiên.";
+$MESS["TIMEMAN_ABSENCE_TEXT_DESKTOP_ONLINE_REPORT"] = "Ngày tắt: #OFFLINE_DATE# #BR# Ngày bật: #ONLINE_DATE# #BR# Thời lượng: #DURATION#";
+?>

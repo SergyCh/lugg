@@ -1,0 +1,20 @@
+<?php
+$MESS["SALE_LOCATION_E_CANNOT_SAVE_ITEM"] = "เกิดข้อผิดพลาดในการบันทึกสถานที่";
+$MESS["SALE_LOCATION_E_CANNOT_UPDATE_ITEM"] = "เกิดข้อผิดพลาดในการอัปเดตสถานที่";
+$MESS["SALE_LOCATION_E_EXTERNAL_TAB"] = "ข้อมูลภายนอก";
+$MESS["SALE_LOCATION_E_EXTERNAL_TAB_TITLE"] = "ตารางข้อมูลภายนอก";
+$MESS["SALE_LOCATION_E_GEODATA"] = "ข้อมูลตำแหน่งทางภูมิศาสตร์";
+$MESS["SALE_LOCATION_E_GO_BACK"] = "ย้อนกลับ";
+$MESS["SALE_LOCATION_E_HEADER_EXT_MORE"] = "เพิ่มเติม...";
+$MESS["SALE_LOCATION_E_HEADER_EXT_REMOVE"] = "ลบ";
+$MESS["SALE_LOCATION_E_HEADING_EXTERNAL"] = "ข้อมูลภายนอก";
+$MESS["SALE_LOCATION_E_HEADING_NAME"] = "ชื่อเรื่องที่พึ่งพิงกับภาษา (#LANGUAGE_ID#)";
+$MESS["SALE_LOCATION_E_HEADING_NAME_ALL"] = "ชื่อเรื่องที่พึ่งพิงกับภาษา";
+$MESS["SALE_LOCATION_E_ITEM_EDIT"] = "แก้ไขสถานที่: #ITEM_NAME#";
+$MESS["SALE_LOCATION_E_ITEM_NEW"] = "สถานที่ใหม่";
+$MESS["SALE_LOCATION_E_ITEM_NOT_FOUND"] = "ไม่พบสถานที่";
+$MESS["SALE_LOCATION_E_MAIN_TAB"] = "สถานที่";
+$MESS["SALE_LOCATION_E_MAIN_TAB_TITLE"] = "พารามิเตอร์สถานที่";
+$MESS["SALE_LOCATION_E_NO_SERVICES"] = "ไม่มีบริการภายนอก คุณสามารถสร้างขึ้นได้บน";
+$MESS["SALE_LOCATION_E_NO_SERVICES_LIST_PAGE"] = "หน้าบริการภายนอก";
+$MESS["SALE_MODULE_ACCES_DENIED"] = "การเข้าถึงโมดูลถูกปฏิเสธ";

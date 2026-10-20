@@ -1,0 +1,27 @@
+<?php
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY"] = "เอกสารที่จำเป็นในการเช่าหมายเลขโทรศัพท์ได้รับการยืนยันแล้ว";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_BODY_REQUIRED"] = "เหตุผล: #REJECT_REASON# กรุณาคลิก \"จัดการหมายเลข\" เพื่อส่งเอกสารอีกครั้ง";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_BODY_VERIFIED"] = "ขณะนี้คุณสามารถเช่าหมายเลขโทรศัพท์ แล้วจัดการการโทรใน Bitrix24 ของคุณได้แล้ว!";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_HEAD_REQUIRED"] = "น่าเสียดายที่เอกสารของคุณถูกปฏิเสธ";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_HEAD_VERIFIED"] = "เอกสารของคุณได้รับการยืนยันแล้ว";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_LINK_REQUIRED"] = "จัดการหมายเลข";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_LINK_VERIFIED"] = "จัดการหมายเลข";
+$MESS["VI_DOCS_COUNTRY_RU"] = "รัสเซีย";
+$MESS["VI_DOCS_DOCUMENT_STATUS_ACCEPTED"] = "ได้รับการยืนยัน";
+$MESS["VI_DOCS_DOCUMENT_STATUS_AWAITING_AGREEMENT_UPLOADING"] = "กรุณารอขณะกำลังอัปโหลดสัญญาที่สแกน";
+$MESS["VI_DOCS_DOCUMENT_STATUS_AWAITING_VERIFICATION"] = "กำลังรอการตรวจสอบยืนยันเอกสาร";
+$MESS["VI_DOCS_DOCUMENT_STATUS_INCOMPLETE_SET"] = "เอกสารไม่สมบูรณ์";
+$MESS["VI_DOCS_DOCUMENT_STATUS_IN_PROGRESS"] = "การตรวจสอบยืนยันกำลังดำเนินการอยู่";
+$MESS["VI_DOCS_DOCUMENT_STATUS_REJECTED"] = "ปฏิเสธ";
+$MESS["VI_DOCS_DOCUMENT_STATUS_VERIFIED"] = "เอกสารได้รับการตรวจสอบยืนยันเรียบร้อยแล้ว";
+$MESS["VI_DOCS_DOCUMENT_STATUS_WAITING_CONFIRMATION_DOCS"] = "กำลังรอเอกสารต้นฉบับ";
+$MESS["VI_DOCS_DOCUMENT_STATUS_WAITING_PERIOD_EXPIRED"] = "เอกสารถูกปฏิเสธ เนื่องจากไม่มีต้นฉบับ";
+$MESS["VI_DOCS_IS_INDIVIDUAL_N"] = "นิติบุคคล";
+$MESS["VI_DOCS_IS_INDIVIDUAL_Y"] = "บุคคลธรรมดา";
+$MESS["VI_DOCS_STATUS_DECLINED"] = "เอกสารถูกปฏิเสธ";
+$MESS["VI_DOCS_STATUS_IN_PROGRESS"] = "กำลังตรวจสอบเอกสาร";
+$MESS["VI_DOCS_STATUS_NOT_REQUIRED"] = "ไม่ต้องใช้เอกสาร (ไม่มีหมายเลขโทรศัพท์เช่า)";
+$MESS["VI_DOCS_STATUS_PENDING"] = "ต้องใช้เอกสารเพิ่มเติม";
+$MESS["VI_DOCS_STATUS_REJECTED"] = "เอกสารถูกปฏิเสธ";
+$MESS["VI_DOCS_STATUS_REQUIRED"] = "เอกสารที่รอดำเนินการ";
+$MESS["VI_DOCS_STATUS_VERIFIED"] = "เอกสารที่ได้รับการยืนยันแล้ว";

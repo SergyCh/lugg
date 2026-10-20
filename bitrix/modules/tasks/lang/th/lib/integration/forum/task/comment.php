@@ -1,0 +1,12 @@
+<?
+$MESS["TASKS_COMMENT_MESSAGE_ADD_F"] = "เพิ่มความคิดเห็นลงในงาน #TASK_URL_BEGIN##TASK_TITLE##URL_END# แล้ว";
+$MESS["TASKS_COMMENT_MESSAGE_ADD_M"] = "เพิ่มความคิดเห็นลงในงาน #TASK_URL_BEGIN##TASK_TITLE##URL_END# แล้ว";
+$MESS["TASKS_COMMENT_MESSAGE_ADD_N"] = "เพิ่มความคิดเห็นลงในงาน #TASK_URL_BEGIN##TASK_TITLE##URL_END# แล้ว";
+$MESS["TASKS_COMMENT_MESSAGE_ADD_PUSH_F"] = "#USER_NAME# ได้แสดงความคิดเห็นกับงาน #TASK_TITLE#";
+$MESS["TASKS_COMMENT_MESSAGE_ADD_PUSH_M"] = "#USER_NAME# ได้แสดงความคิดเห็นกับงาน #TASK_TITLE#";
+$MESS["TASKS_COMMENT_MESSAGE_ADD_WITH_TEXT"] = " ข้อความความคิดเห็นคือ: \"#TASK_COMMENT_TEXT#\"";
+$MESS["TASKS_COMMENT_MESSAGE_EDIT_F"] = "อัปเดตความคิดเห็นเป็น #TASK_URL_BEGIN##TASK_TITLE##URL_END# แล้ว";
+$MESS["TASKS_COMMENT_MESSAGE_EDIT_M"] = "เปลี่ยนความคิดเห็นเป็น #TASK_URL_BEGIN##TASK_TITLE##URL_END# แล้ว";
+$MESS["TASKS_COMMENT_MESSAGE_EDIT_N"] = "เปลี่ยนความคิดเห็นเป็น #TASK_URL_BEGIN##TASK_TITLE##URL_END# แล้ว";
+$MESS["TASKS_COMMENT_MESSAGE_EDIT_WITH_TEXT"] = " ข้อความใหม่คือ: \"#TASK_COMMENT_TEXT#\"";
+?>

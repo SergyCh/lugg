@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_UF_CHECKLIST_TEMPLATE_CONNECTOR_TITLE"] = "任务模板##ID#的检查清单";
+?>

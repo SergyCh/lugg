@@ -1,0 +1,33 @@
+<?
+$MESS["VOTE_ACTIVE_RED_LAMP"] = "该调查已过期。";
+$MESS["VOTE_EDIT_ACCESS_IS_DENIED"] = "没有足够权限来编辑该调查。";
+$MESS["VOTE_EDIT_TITLE"] = "修改调查设置";
+$MESS["VOTE_IS_NOT_EXPECTED"] = "调查结果与保存的结果不匹配。";
+$MESS["VOTE_IS_NOT_FOUND"] = "找不到调查。";
+$MESS["VOTE_NOTIFY"] = "每次投票都通知作者：";
+$MESS["VOTE_NOTIFY_EMAIL"] = "是的，通过电子邮件";
+$MESS["VOTE_NOTIFY_IM"] = "是的，通过即时消息（即时通讯模块（IM））";
+$MESS["VOTE_NOTIFY_N"] = "不通知";
+$MESS["VOTE_NOT_ACTIVE"] = "该调查处于非活动状态。";
+$MESS["VOTE_READ_ACCESS_IS_DENIED"] = "没有足够权限来查看该调查。";
+$MESS["VOTE_VOTES"] = "投票：";
+$MESS["VT_UNKNOWN_ERROR_ADD_VOTE"] = "未知错误（调查）。";
+$MESS["V_CHANNEL_ID_COLON"] = "调查组：";
+$MESS["V_CHANNEL_ID_EDIT"] = "编辑";
+$MESS["V_CHANNEL_ID_SYMBOLIC_NAME"] = "符号 ID：";
+$MESS["V_CHANNEL_ID_TITLE"] = "标题：";
+$MESS["V_CHANNEL_ID_USE_CAPTCHA"] = "使用 CAPTCHA";
+$MESS["V_DAYS"] = "天";
+$MESS["V_HOURS"] = "小时";
+$MESS["V_MINUTES"] = "分";
+$MESS["V_NEW_CHANNEL"] = "新的调查组";
+$MESS["V_SECONDS"] = "秒";
+$MESS["V_UNIQUE"] = "拒绝重复投票：";
+$MESS["V_UNIQUE_COOKIE_ONLY"] = "使用相同的 Cookie";
+$MESS["V_UNIQUE_IP_DELAY"] = "拒绝来自同一 IP 的重复投票：";
+$MESS["V_UNIQUE_IP_ONLY"] = "按 IP";
+$MESS["V_UNIQUE_SESSION"] = "在同一会话中";
+$MESS["V_UNIQUE_USER_ID_NEW"] = "拒绝调查开始后注册的用户来投票";
+$MESS["V_UNIQUE_USER_ID_ONLY"] = "按每个用户 ID";
+$MESS["V_USER_TYPE_DESCRIPTION"] = "调查";
+?>

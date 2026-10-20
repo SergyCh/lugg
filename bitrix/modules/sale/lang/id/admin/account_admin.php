@@ -1,0 +1,27 @@
+<?php
+$MESS["SAAN_ADD_NEW"] = "Tambahkan akun baru";
+$MESS["SAAN_ADD_NEW_ALT"] = "Klik untuk menambahkan akun baru";
+$MESS["SAAN_LOCK_ACCT"] = "Dibekukan";
+$MESS["SAAN_TRANSACT"] = "Transaksi";
+$MESS["SAAN_UNLOCK_DO"] = "cairkan";
+$MESS["SAA_CURRENCY"] = "Mata uang";
+$MESS["SAA_DELETE_ALT"] = "Hapus akun";
+$MESS["SAA_DELETE_CONFIRM"] = "Anda yakin ingin menghapus akun ini?";
+$MESS["SAA_ERROR_DELETE"] = "Kesalahan saat menghapus akun ##ID#";
+$MESS["SAA_ERROR_GET"] = "Kesalahan saat mendapatkan parameter dari akun ##ID#";
+$MESS["SAA_ERROR_MONEY"] = "Kesalahan saat menagih akun ##ID#";
+$MESS["SAA_ERROR_UNLOCK"] = "Kesalahan saat membuka akun ##ID#";
+$MESS["SAA_ITOG"] = "Total";
+$MESS["SAA_LOCKED"] = "Dibekukan";
+$MESS["SAA_MAILTO"] = "Kirim pesan";
+$MESS["SAA_NO"] = "Tidak";
+$MESS["SAA_SUM"] = "Jumlah akun";
+$MESS["SAA_TITLE"] = "Akun pengguna internal";
+$MESS["SAA_TRANS_TITLE"] = "Lihat daftar transaksi";
+$MESS["SAA_UPDATE_ALT"] = "Edit akun";
+$MESS["SAA_USER"] = "Pengguna";
+$MESS["SAA_USER1"] = "Pengguna";
+$MESS["SAA_USER_ID"] = "D Pengguna";
+$MESS["SAA_USER_INFO"] = "Profil Pengguna";
+$MESS["SAA_USER_LOGIN"] = "Login pengguna";
+$MESS["SAA_YES"] = "Ya";

@@ -1,0 +1,6 @@
+<?
+$MESS["PERFMON_TABLE_ALT_TITLE"] = "Performans ekranı: #TABLE_NAME#";
+$MESS["PERFMON_TABLE_FIND"] = "Bul";
+$MESS["PERFMON_TABLE_PAGE"] = "Kayıtlar";
+$MESS["PERFMON_TABLE_RECENTLY_BROWSED"] = "Son arananlar (#COUNT#)";
+?>

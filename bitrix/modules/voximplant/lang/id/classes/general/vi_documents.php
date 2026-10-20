@@ -1,0 +1,27 @@
+<?php
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY"] = "Dokumen yang diperlukan untuk menyewa nomor telepon sudah diverifikasi.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_BODY_REQUIRED"] = "Alasan: #REJECT_REASON#. Silakan mengklik \"Kelola Nomor\" untuk mengirimkan dokumen lagi.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_BODY_VERIFIED"] = "Sekarang Anda dapat menyewa nomor telepon dan menangani panggilan Anda dalam Bitrix24!";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_HEAD_REQUIRED"] = "Sayangnya, dokumen Anda sudah ditolak.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_HEAD_VERIFIED"] = "Dokumen Anda sudah diverifikasi.";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_LINK_REQUIRED"] = "Kelola Nomor";
+$MESS["DOCUMENTS_VERIFICATION_NOTIFY_LINK_VERIFIED"] = "Kelola Nomor";
+$MESS["VI_DOCS_COUNTRY_RU"] = "Rusia";
+$MESS["VI_DOCS_DOCUMENT_STATUS_ACCEPTED"] = "Diverifikasi";
+$MESS["VI_DOCS_DOCUMENT_STATUS_AWAITING_AGREEMENT_UPLOADING"] = "Harap tunggu sementara kontrak yang dipindai sedang diunggah";
+$MESS["VI_DOCS_DOCUMENT_STATUS_AWAITING_VERIFICATION"] = "Menunggu verifikasi dokumen";
+$MESS["VI_DOCS_DOCUMENT_STATUS_INCOMPLETE_SET"] = "Dokumen tidak lengkap";
+$MESS["VI_DOCS_DOCUMENT_STATUS_IN_PROGRESS"] = "Verifikasi sedang berlangsung";
+$MESS["VI_DOCS_DOCUMENT_STATUS_REJECTED"] = "Ditolak";
+$MESS["VI_DOCS_DOCUMENT_STATUS_VERIFIED"] = "Dokumen berhasil diverifikasi";
+$MESS["VI_DOCS_DOCUMENT_STATUS_WAITING_CONFIRMATION_DOCS"] = "Menunggu dokumen asli";
+$MESS["VI_DOCS_DOCUMENT_STATUS_WAITING_PERIOD_EXPIRED"] = "Dokumen ditolak karena salinan asli tidak tersedia";
+$MESS["VI_DOCS_IS_INDIVIDUAL_N"] = "Orang legal";
+$MESS["VI_DOCS_IS_INDIVIDUAL_Y"] = "Orang natural";
+$MESS["VI_DOCS_STATUS_DECLINED"] = "Dokumen ditolak";
+$MESS["VI_DOCS_STATUS_IN_PROGRESS"] = "Memverifikasi dokumen";
+$MESS["VI_DOCS_STATUS_NOT_REQUIRED"] = "Tidak diperlukan dokumen (tidak ada tomor telepon sewaan)";
+$MESS["VI_DOCS_STATUS_PENDING"] = "Dokumen tambahan diperlukan";
+$MESS["VI_DOCS_STATUS_REJECTED"] = "Dokumen ditolak";
+$MESS["VI_DOCS_STATUS_REQUIRED"] = "Dokumen ditunda";
+$MESS["VI_DOCS_STATUS_VERIFIED"] = "Dokumen diverifikasi";

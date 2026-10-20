@@ -1,0 +1,33 @@
+<?
+$MESS["VOTE_ACTIVE_RED_LAMP"] = "投票は期限切れです";
+$MESS["VOTE_EDIT_ACCESS_IS_DENIED"] = "投票を編集する権限がありません";
+$MESS["VOTE_EDIT_TITLE"] = "ポーリングチャンネルの設定を変更する";
+$MESS["VOTE_IS_NOT_EXPECTED"] = "ポーリング結果が保存された結果と一致しません";
+$MESS["VOTE_IS_NOT_FOUND"] = "世論調査は見つかりませんでした";
+$MESS["VOTE_NOTIFY"] = "各投票で著者に通知する:";
+$MESS["VOTE_NOTIFY_EMAIL"] = "はい、メールで";
+$MESS["VOTE_NOTIFY_IM"] = "はい、インスタントメッセージ(インスタントメッセンジャーモジュール(im))";
+$MESS["VOTE_NOTIFY_N"] = "通知しない";
+$MESS["VOTE_NOT_ACTIVE"] = "投票は無効です";
+$MESS["VOTE_READ_ACCESS_IS_DENIED"] = "投票を閲覧する権限がありません";
+$MESS["VOTE_VOTES"] = "投票";
+$MESS["VT_UNKNOWN_ERROR_ADD_VOTE"] = "不明なエラー(ポーリング)";
+$MESS["V_CHANNEL_ID_COLON"] = "投票グループ:";
+$MESS["V_CHANNEL_ID_EDIT"] = "編集";
+$MESS["V_CHANNEL_ID_SYMBOLIC_NAME"] = "シンボリックID:";
+$MESS["V_CHANNEL_ID_TITLE"] = "タイトル:";
+$MESS["V_CHANNEL_ID_USE_CAPTCHA"] = "CAPTCHAを使用する";
+$MESS["V_DAYS"] = "日";
+$MESS["V_HOURS"] = "時間";
+$MESS["V_MINUTES"] = "分";
+$MESS["V_NEW_CHANNEL"] = "新しい投票グループ";
+$MESS["V_SECONDS"] = "秒";
+$MESS["V_UNIQUE"] = "反論を否定する:";
+$MESS["V_UNIQUE_COOKIE_ONLY"] = "同じクッキーで";
+$MESS["V_UNIQUE_IP_DELAY"] = "同じIPから繰り返し投票を拒否する:";
+$MESS["V_UNIQUE_IP_ONLY"] = "IPベースで";
+$MESS["V_UNIQUE_SESSION"] = "同じセッション内";
+$MESS["V_UNIQUE_USER_ID_NEW"] = "投票が開始された後に登録されたユーザーからの投票を拒否する";
+$MESS["V_UNIQUE_USER_ID_ONLY"] = "ユーザーIDごとに";
+$MESS["V_USER_TYPE_DESCRIPTION"] = "世論調査";
+?>

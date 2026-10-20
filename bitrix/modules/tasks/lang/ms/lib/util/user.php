@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_WARNING_RESPONSIBLE_IS_ABSENCE"] = "#FORMATTED_USER_NAME# akan berada di luar pejabat #DATE_FROM# hingga #DATE_TO# (#ABSCENCE_REASON#)";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_LOCATION_NAME_NAME_ENTITY_CANNOT_ADD_NAMES_EXCEPTION"] = "एंटिटी नाम जोड़ने में त्रुटि";
+$MESS["SALE_LOCATION_NAME_NAME_ENTITY_CANNOT_DELETE_NAMES_EXCEPTION"] = "एंटिटी नाम डिलीट करने में त्रुटि";
+$MESS["SALE_LOCATION_NAME_NAME_ENTITY_CANNOT_UPDATE_NAMES_EXCEPTION"] = "एंटिटी नाम अपडेट करने में त्रुटि";
+?>

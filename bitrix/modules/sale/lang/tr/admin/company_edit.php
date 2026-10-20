@@ -1,0 +1,29 @@
+<?
+$MESS["COMPANY_ACTIVE"] = "Aktif:";
+$MESS["COMPANY_ADD_NEW"] = "Firma Ekle";
+$MESS["COMPANY_ADD_NEW_ALT"] = "Firma Ekle";
+$MESS["COMPANY_CODE"] = "Kod:";
+$MESS["COMPANY_COMPANY"] = "Şirketler";
+$MESS["COMPANY_CONFIRM_DEL_COMPANY"] = "Firmayı silmek istediğinden emin misin?";
+$MESS["COMPANY_CREATED_BY"] = "Oluşturan:";
+$MESS["COMPANY_DATE_CREATE"] = "Oluşturulma tarihi:";
+$MESS["COMPANY_DATE_MODIFY"] = "Değiştirme tarihi:";
+$MESS["COMPANY_DELETE"] = "Sil";
+$MESS["COMPANY_DELETE_DESCR"] = "Sil";
+$MESS["COMPANY_EDIT"] = "Düzenle";
+$MESS["COMPANY_EDIT_DESCR"] = "Düzenle";
+$MESS["COMPANY_E_USER_FIELDS_ADD_HREF"] = "Özel alan ekle";
+$MESS["COMPANY_ID"] = "Kimlik:";
+$MESS["COMPANY_LOCATION"] = "Adres:";
+$MESS["COMPANY_LOCATION_ID"] = "Konum:";
+$MESS["COMPANY_MODIFIED_BY"] = "Düzenleyen:";
+$MESS["COMPANY_NAME"] = "Ad:";
+$MESS["COMPANY_SECTION_TITLE"] = "Şirketler";
+$MESS["COMPANY_TAB"] = "Şirketler";
+$MESS["COMPANY_TAB_DESCR"] = "Şirket";
+$MESS["COMPANY_TITLE_ADD"] = "Yeni şirket";
+$MESS["COMPANY_TITLE_UPDATE"] = "#ID# firmasını düzenle";
+$MESS["ERROR_NO_LOCATION_ID"] = "Firma konumu eksik.";
+$MESS["ERROR_NO_NAME"] = "Firma adı eksik.";
+$MESS["NAME_EMPTY"] = "Lütfen firma adı girin.";
+?>

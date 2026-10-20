@@ -1,0 +1,12 @@
+<?
+$MESS["SONET_LE_EMPTY_ENTITY_ID"] = "未指定实体 ID。";
+$MESS["SONET_LE_EMPTY_ENTITY_TYPE"] = "未指定实体类型。";
+$MESS["SONET_LE_EMPTY_EVENT_ID"] = "未指定事件。";
+$MESS["SONET_LE_EMPTY_SITE_ID"] = "未指定站点。";
+$MESS["SONET_LE_ERROR_CALC_ENTITY_TYPE"] = "定义实体类型时出错。";
+$MESS["SONET_LE_ERROR_NO_ENTITY_ID"] = "实体 ID 不正确。";
+$MESS["SONET_LE_ERROR_NO_ENTITY_TYPE"] = "实体类型不正确。";
+$MESS["SONET_LE_ERROR_NO_FEATURE_ID"] = "指定的事件不正确。";
+$MESS["SONET_LE_ERROR_NO_SITE"] = "指定的站点不正确。";
+$MESS["SONET_LE_WRONG_PARAMETER_ID"] = "ID 不正确。";
+?>

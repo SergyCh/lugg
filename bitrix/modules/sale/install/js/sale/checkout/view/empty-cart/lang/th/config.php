@@ -1,0 +1,3 @@
+<?php
+$MESS["CHECKOUT_VIEW_EMPTY_CART_DESCRIPTION"] = "เอกสารและไอคอน";
+$MESS["CHECKOUT_VIEW_EMPTY_CART_START"] = "เริ่มช้อปปิ้ง";

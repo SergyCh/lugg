@@ -1,0 +1,11 @@
+<?
+$MESS["TIMEMAN_ABSENCE_CALENDAR_ENTRY_TITLE"] = "कैलेंडर इवेंट";
+$MESS["TIMEMAN_ABSENCE_EMPTY_INFO"] = "कोई डेटा नहीं";
+$MESS["TIMEMAN_ABSENCE_FORMAT_HOUR"] = "घं.";
+$MESS["TIMEMAN_ABSENCE_FORMAT_LESS_MINUTE"] = "एक मिनट से कम";
+$MESS["TIMEMAN_ABSENCE_FORMAT_MINUTE"] = "मि.";
+$MESS["TIMEMAN_ABSENCE_REPORT_FROM_CALENDAR"] = "ऑटो रिपोर्ट। कैलेंडर इवेंट: \"#TITLE#\"";
+$MESS["TIMEMAN_ABSENCE_TEXT_DESKTOP_LAST_DATE"] = "अंतिम बार अपडेट: #TIME#";
+$MESS["TIMEMAN_ABSENCE_TEXT_DESKTOP_ONLINE_FIRST_TIME"] = "ऐप्लिकेशन पहली बार शुरू किया गया है।";
+$MESS["TIMEMAN_ABSENCE_TEXT_DESKTOP_ONLINE_REPORT"] = "अक्षम किया गया: #OFFLINE_DATE# #BR# सक्षम किया गया: #ONLINE_DATE# #BR# अवधि: #DURATION#";
+?>

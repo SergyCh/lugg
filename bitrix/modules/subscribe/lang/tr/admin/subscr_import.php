@@ -1,0 +1,30 @@
+<?
+$MESS["imp_add"] = "Üyeleri ekle:";
+$MESS["imp_add_anonym"] = "Anonim kullanıcılar olarak";
+$MESS["imp_add_gr"] = "Gruplara kullanıcıları ekle:";
+$MESS["imp_add_users"] = "Kayıtlı kullanıcılar olarak (hesap oluşturma)";
+$MESS["imp_butt"] = "Adresleri içe aktar";
+$MESS["imp_conf"] = "Aboneliği onaylanmış olarak işaretle:";
+$MESS["imp_delim"] = "Listedeki adresler <b>virgül</b> ile ayrılmalı ya da <b>yeni satırdan</b> başlamalı.";
+$MESS["imp_error"] = "Adresler alınırken hata oluştu.";
+$MESS["imp_file"] = "Dosyadan içe aktar:";
+$MESS["imp_fmt"] = "Biçim:";
+$MESS["imp_fmt_text"] = "Metin ";
+$MESS["imp_import_tab"] = "İçe aktarma";
+$MESS["imp_import_tab_title"] = "Parametreleri içe aktar";
+$MESS["imp_list"] = "Listeden içe aktar:";
+$MESS["imp_results"] = "Sonuçları içe aktar:";
+$MESS["imp_results_added"] = "Eklenen adresler:";
+$MESS["imp_results_err"] = "Hatalı adresler:";
+$MESS["imp_results_total"] = "İçe aktarılacak benzersiz toplam adres";
+$MESS["imp_send_code"] = "Başvuru onay kodu gönder:";
+$MESS["imp_send_reg"] = "Şu kullanıcılara kayıt bilgisi gönder:";
+$MESS["imp_site"] = "Siteden şablonları kullanarak e-postalar gönder:";
+$MESS["imp_subscr"] = "Kategorilere üye ol:";
+$MESS["imp_title"] = "E-postaları içe aktar";
+$MESS["imp_user"] = "Üyeler adsız kullanıcılar ya da kayıtlı kullanıcılar olarak eklenebilir.";
+$MESS["imp_user_anonym"] = "Anonim abonelerin sitede kişisel hesabı yoktur. Kayıtlı kullanıcıların kişisel hesapları vardır ve bir ya da daha fazla kullanıcı grubuna dahil olabilirler.";
+$MESS["subscr_imp_err1"] = "Dosya yüklenirken hata oluştu.";
+$MESS["subscr_imp_err2"] = "hata kodu";
+$MESS["subscr_send_info"] = "Kaydedildin.";
+?>

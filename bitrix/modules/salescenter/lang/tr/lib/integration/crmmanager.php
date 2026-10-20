@@ -1,0 +1,3 @@
+<?php
+$MESS["SALESCENTER_CRMMANAGER_COMPILATION_SMS_TEMPLATE"] = "Bu ürünleri sizin için seçtik: #LINK#";
+$MESS["SALESCENTER_CRMMANAGER_SMS_TEMPLATE_3"] = "Ödeme bağlantısı: #LINK#";

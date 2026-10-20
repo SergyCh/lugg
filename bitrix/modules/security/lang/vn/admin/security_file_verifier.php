@@ -1,0 +1,100 @@
+<?
+$MESS["MFC1_ACT_DODELETE"] = "Xoá";
+$MESS["MFC1_B_FIRST"] = "Đầu tiên";
+$MESS["MFC1_B_NEXT"] = "Tiếp theo";
+$MESS["MFC1_CANT_CREATE_ERRORFILE"] = "Không thể tạo tập tin lỗi.";
+$MESS["MFC1_CANT_LOAD_DATAFILE"] = "Không thể tải các tập tin dữ liệu.";
+$MESS["MFC1_CANT_OPEN_ERRORFILE"] = "Không thể mở tập tin lỗi.";
+$MESS["MFC1_CRC_DIF"] = "tổng kiểm tra khác nhau";
+$MESS["MFC1_CRC_NOT_CORRECT"] = "Tổng kiểm tra là sai.";
+$MESS["MFC1_DEL_DIF"] = "đã xóa";
+$MESS["MFC1_EMPTY_FILE"] = "Tập tin rỗng.";
+$MESS["MFC1_ERR_C_ERR"] = "Đã xảy ra lỗi trong quá trình xác minh chữ ký:";
+$MESS["MFC1_ERR_C_ERR_RIGHT"] = "Bạn không có quyền ký các tập lệnh kiểm soát toàn vẹn.";
+$MESS["MFC1_ERR_C_KEY"] = "Từ khoá để đăng ký kiểm tra tính toàn vẹn tập lệnh tập tin không được chỉ định.";
+$MESS["MFC1_ERR_C_NO_PWD1"] = "Các kết quả mã hóa mật khẩu không được chỉ định.";
+$MESS["MFC1_ERR_C_NO_REG"] = "Bạn cần phải chọn ít nhất một khu vực.";
+$MESS["MFC1_ERR_C_PWD"] = "Mật khẩu để xác minh kiểm tra tính toàn vẹn tập lệnh tập tin không được chỉ định.";
+$MESS["MFC1_ERR_C_PWD_CHECK"] = "Mật khẩu xác nhận không giống với mật khẩu. Vui lòng nhập lại.";
+$MESS["MFC1_ERR_C_PWD_KEY"] = "Từ khoá phải khác với mật khẩu.";
+$MESS["MFC1_ERR_C_SUCCESS"] = "Các tập lệnh kiểm tra tính toàn vẹn đã được ký thành công.";
+$MESS["MFC1_ERR_NO_ACT"] = "Bạn phải chọn một thao tác.";
+$MESS["MFC1_ERR_NO_PWD"] = "Mật khẩu để đăng ký tập lệnh kiểm tra tính toàn vẹn tập tin không được chỉ định.";
+$MESS["MFC1_ERR_VERIFY"] = "Đã xảy ra lỗi trong quá trình kiểm tra tính toàn vẹn:";
+$MESS["MFC1_ERR_V_FILE"] = "Các tập tin dữ liệu xác minh không được chọn.";
+$MESS["MFC1_ERR_V_PWD1"] = "Kết quả giải mã mật khẩu không được chỉ định.";
+$MESS["MFC1_EXISTS_OTHER_DIF"] = "Tồn tại khững khác biệt khác";
+$MESS["MFC1_FILE_NOT_SET"] = "Tập tin không được chỉ định.";
+$MESS["MFC1_FT_ACTS"] = "Thao tác";
+$MESS["MFC1_FT_DATE"] = "Ngày";
+$MESS["MFC1_FT_EXTS"] = "Phần mở rộng";
+$MESS["MFC1_FT_REGION"] = "Khu vực";
+$MESS["MFC1_F_ACT"] = "Thao tác";
+$MESS["MFC1_F_ACT_COLLECT"] = "Thu thập Thông tin Tập tin";
+$MESS["MFC1_F_ACT_VERIFY"] = "Kiểm tra Các tập tin";
+$MESS["MFC1_F_COLLECT_REGION"] = "Khu vực Thu thập Dữ liệu";
+$MESS["MFC1_F_CRY_PWD"] = "Mật khẩu Mã hóa";
+$MESS["MFC1_F_C_STEP"] = "Bước Thời gian (giây)";
+$MESS["MFC1_F_DEC_PWD"] = "Giải mã Mật khẩu";
+$MESS["MFC1_F_DELETE_CONFIRM"] = "Bạn có chắc chắn muốn xóa tập tin này?";
+$MESS["MFC1_F_EXTS"] = "Tập tin Phần mở rộng";
+$MESS["MFC1_F_FILE_SUBTITLE1"] = "Chọn Tập tin dữ liệu xác minh";
+$MESS["MFC1_F_FILE_SUBTITLE2"] = "Tải Tập tin Dữ liệu Xác minh";
+$MESS["MFC1_F_KEY"] = "Từ khóa";
+$MESS["MFC1_F_LOAD_FILE"] = "Tập tin Dữ liệu Xác minh";
+$MESS["MFC1_F_NO_FILES"] = "Tập tin không được tìm thấy.";
+$MESS["MFC1_F_PWD"] = "Mật khẩu";
+$MESS["MFC1_F_PWD_CONF"] = "Xác nhận Mật khẩu";
+$MESS["MFC1_F_V_STEP"] = "Bước Thời gian (giây)";
+$MESS["MFC1_J_DWL_PROMT1"] = "Để tải về các tập tin kết quả,";
+$MESS["MFC1_J_DWL_PROMT2"] = "nhấn vào đây";
+$MESS["MFC1_J_FINISH"] = "Các tập tin đã được xử lý.";
+$MESS["MFC1_J_NUM_FILES"] = "Các tập tin dược xử lý thành công";
+$MESS["MFC1_J_PROCESS_ERR"] = "Lỗi xảy ra trong khi xử lý các tập tin:";
+$MESS["MFC1_KEY_NOT_SET"] = "Khóa không được chỉ định.";
+$MESS["MFC1_NEW_DIF"] = "mới";
+$MESS["MFC1_NO_CRC"] = "Tổng kiểm tra không được tìm thấy.";
+$MESS["MFC1_NO_CRC_NOT_SET"] = "Các tập tin tập lệnh tổng kiểm tra xác minh không được ký kết.";
+$MESS["MFC1_NO_DIF"] = "Không có sự khác nhau được tìm thấy.";
+$MESS["MFC1_OK_VERIFY"] = "Từ khóa hiện tại là  '#KEY#'. Nếu từ này khác với những gì bạn đã nhập vào trước đó, tập lệnh kiểm tra có bị mất mát.";
+$MESS["MFC1_PWD_KEY_EQ"] = "Mật khẩu và khóa phải khác nhau.";
+$MESS["MFC1_PWD_NOT_SET"] = "Mật khẩu không được chỉ định.";
+$MESS["MFC1_R_KERNEL"] = "Kernel";
+$MESS["MFC1_R_PSYSTEM"] = "Khu vực hệ thống cá nhân";
+$MESS["MFC1_R_PUBLIC"] = "Phần công cộng";
+$MESS["MFC1_R_SYSTEM"] = "Khu vực hệ thống";
+$MESS["MFC1_SIZE_DIF"] = "kích thước khác nhau";
+$MESS["MFC1_SLEEP_A_MINUTE"] = "Xin vui lòng chờ xử lý để hoàn thành...";
+$MESS["MFC1_TAB_COLLECT"] = "Thu thập Dữ liệu";
+$MESS["MFC1_TAB_COLLECT_DESCR"] = "Thu thập Dữ liệu";
+$MESS["MFC1_TAB_COLLECT_REP"] = "Báo cáo";
+$MESS["MFC1_TAB_COLLECT_REP_DESCR"] = "Báo cáo";
+$MESS["MFC1_TAB_FILE"] = "Tập tin";
+$MESS["MFC1_TAB_FILE_DESCR"] = "Lựa chọn tập tin";
+$MESS["MFC1_TAB_SELECT"] = "Thao tác";
+$MESS["MFC1_TAB_SELECT_DESCR"] = "Lựa chọn thao tác";
+$MESS["MFC1_TAB_SIGN"] = "Kiểm tra Toàn vẹn Tập lệnh";
+$MESS["MFC1_TAB_SIGN_DESCR"] = "Xác minh Toàn vẹn Tập lệnh";
+$MESS["MFC1_TAB_VERIFY"] = "Kiểm tra Dữ liệu";
+$MESS["MFC1_TAB_VERIFY_DESCR"] = "Kiểm tra Dữ liệu";
+$MESS["MFC1_TAB_VERIFY_REP"] = "Báo cáo";
+$MESS["MFC1_TAB_VERIFY_REP_DESCR"] = "Báo cáo";
+$MESS["MFC1_TITLE"] = "Kiểm tra Toàn vẹn Tập tin";
+$MESS["MFC1_ZEND_FILE"] = "Không thể kiểm tra tính toàn vẹn của tập tin được mã hóa Zend";
+$MESS["MFCW_INT_KEY_HINT_NOT_SUBSCR"] = "Đây là một từ bất kỳ rằng bạn phải nhớ. Từ này không phải là giống như mật khẩu. Nếu từ khoá khác nhau lần sau, các tập tin kiểm tra tập lệnh có thể đã được thay đổi.";
+$MESS["MFCW_INT_PASS_NOTSUBSCR"] = "Tạo ra và ghi nhớ mật khẩu của bạn. Một mật khẩu an toàn phải có ít nhất 10 ký tự bao gồm chữ cái và chữ số.";
+$MESS["MFCW_INT_PASS_SUBSCR"] = "Khi kiểm tra tính toàn vẹn tập tin, nhập mật khẩu mà bạn đã sử dụng để thiết lập khóa.";
+$MESS["MFCW_LEGEND_2"] = "Nếu trước đó bạn đã đăng nhập các tập lệnh xác minh, kiểm tra các từ khóa. Nếu nó không giống như trước đây những gì bạn sử dụng để ký, các tập lệnh đã được sửa đổi và bạn không nên tin tưởng vào kết quả xác minh.<br />Chọn hành động mong muốn: kiểm tra các tập tin hoặc thu thập thông tin tập tin một lần nữa.";
+$MESS["MFCW_LEGEND_3_collect"] = "Nhập và ghi nhớ mật khẩu này sẽ được sử dụng để mã hóa các tập tin đăng nhập.<br />Nhập thời gian bước (giây) cho từng bước kiểm tra tập tin.";
+$MESS["MFCW_LEGEND_3_verify"] = "Chọn một tập tin nhật ký hoặc tải lên một tập tin từ máy tính của bạn.";
+$MESS["MFCW_LEGEND_4_verify"] = "Nhập mật khẩu bạn đã sử dụng để tạo ra một tập tin đăng nhập.<br />Chỉ định thời gian bước (giây) cho từng bước kiểm tra tập tin.";
+$MESS["MFCW_LEGEND_NOTSUBSCR_1"] = "<p>kiểm tra tính toàn vẹn tập tin rất hữu ích để xác định những thay đổi đã được thực hiện cho các tập tin hệ thống. Bạn có thể xác minh tính toàn vẹn của hệ thống kermel, hệ thống tập tin hoặc các tập tin công khai bất cứ lúc nào bạn muốn.</p>
+<p>Trước khi bắt đầu xác minh, trước tiên bạn phải kiểm tra các tập lệnh xác minh cho sửa đổi trái phép.</p>
+<p>Khi chạy các tập lệnh cho lần đầu tiên, nhập bất kỳ mật khẩu mong muốn ở đây có chứa ít nhất 10 ký tự (chữ cái và chữ số), và từ khóa bất kỳ (nó phải khác với mật khẩu), và nhấp &quot;Đặt Từ Khóa Mới &quot;.</p>
+<p><i>Đề nghị cho mức độ bảo mật cao.</i></p>";
+$MESS["MFCW_LEGEND_SUBSCR_1"] = "<p>Kiểm tra tính toàn vẹn tập tin rất hữu ích để xác định những thay đổi đã được thực hiện cho các tập tin hệ thống. Bạn có thể xác minh tính toàn vẹn của hệ thống kermel, hệ thống tập tin hoặc các tập tin công khai bất cứ lúc nào bạn muốn.</p>
+<p>Trước khi bắt đầu xác minh, trước tiên bạn phải kiểm tra các tập lệnh xác minh cho sửa đổi trái phép.</p>
+<p>Nhập mật khẩu bạn đã sử dụng vào đây để đăng ký tập lệnh xác minh. Trong các kết quả xác minh, tập lệnh sẽ hiển thị các từ khóa mà bạn đã nhập khi ký tập lệnh.</p>
+<p>Không có các từ khóa của bạn trong đầu ra cho thấy rằng các tập lệnh là bị tổn hại (tức là nó đã được sửa đổi và không thể tin tưởng được)..</p>
+<p>Bạn sẽ phải thiết lập các khóa lại mỗi khi hệ thống cập nhật sửa đổi tập lệnh xác minh tính toàn vẹn.</p>";
+?>

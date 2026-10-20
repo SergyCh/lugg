@@ -1,0 +1,4 @@
+<?
+$MESS["SENDER_AGREEMENT_BUTTON_ACCEPT"] = "我同意";
+$MESS["SENDER_AGREEMENT_TITLE"] = "Bitrix24 CRM 营销使用条款";
+?>

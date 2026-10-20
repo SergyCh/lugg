@@ -1,0 +1,32 @@
+<?
+$MESS["PULL_OPTIONS_NGINX"] = "nginx-push-stream-module được cài đặt";
+$MESS["PULL_OPTIONS_NGINX_BUFFER"] = "Số lượng tối đa của các lệnh để gửi trong khi kết nối với máy chủ";
+$MESS["PULL_OPTIONS_NGINX_BUFFERS_DESC"] = "Tùy chọn này phụ thuộc vào \"large_client_header_buffers\" tham số của nginx. Giá trị mặc định được tính cho <b>8k</b> bộ đệm.";
+$MESS["PULL_OPTIONS_NGINX_CONFIRM"] = "Chú ý: bạn phải cài đặt nginx-push-stream-mô-đun trước khi sử dụng tùy chọn này.";
+$MESS["PULL_OPTIONS_NGINX_DOC"] = "Tìm hiểu thêm về cách cài đặt và sử dụng nginx-push-stream-module ở đây:";
+$MESS["PULL_OPTIONS_NGINX_DOC_LINK"] = "trợ giúp trực tuyến";
+$MESS["PULL_OPTIONS_NGINX_VERSION"] = "Phần mềm máy chủ";
+$MESS["PULL_OPTIONS_NGINX_VERSION_034"] = "Bitrix Virtual Appliance 4.2 - 4.3 (nginx-push-stream-module 0.3.4)";
+$MESS["PULL_OPTIONS_NGINX_VERSION_034_DESC"] = "nginx-push-stream-module 0.4.0 được khuyến khích mạnh mẽ; cài đặt nó bất cứ khi nào có thể. <br> Nếu sử dụng nginx-push-stream-module 0.3.4, WebSocket và lệnh phát sóng sẽ không có.";
+$MESS["PULL_OPTIONS_NGINX_VERSION_040"] = "Bitrix Virtual Appliance 4.4 hoặc cao hơn (nginx-push-stream-module 0.4.0)";
+$MESS["PULL_OPTIONS_PATH_TO_LISTENER"] = "Đường dẫn thông báo lắng nghe (HTTP)";
+$MESS["PULL_OPTIONS_PATH_TO_LISTENER_DESC"] = "Nó được khuyến cáo sử dụng một cổng chuẩn cho HTTP hoặc HTTPS. <br> Sử dụng 8893 (HTTP) hoặc 8894 (HTTPS) chỉ cho nginx-push-stream-module phiên bản 0.3.4.";
+$MESS["PULL_OPTIONS_PATH_TO_LISTENER_SECURE"] = "Đường dẫn thông báo lắng nghe (HTTPS)";
+$MESS["PULL_OPTIONS_PATH_TO_MOBILE_LISTENER"] = "Đường dẫn để đọc tin nhắn trong ứng dụng điện thoại di động (HTTP)";
+$MESS["PULL_OPTIONS_PATH_TO_MOBILE_LISTENER_DESC"] = "Luôn luôn sử dụng cổng phi tiêu chuẩn (ví dụ như 8893 cho HTTP, hoặc 8894 cho HTTPS) cho các ứng dụng điện thoại di động bởi vì không phải tất cả các thiết bị di động hỗ trợ tổng hợp lâu dài trên một cổng chuẩn.";
+$MESS["PULL_OPTIONS_PATH_TO_MOBILE_LISTENER_SECURE"] = "Đường dẫn để đọc tin nhắn trong ứng dụng điện thoại di động (HTTPS)";
+$MESS["PULL_OPTIONS_PATH_TO_PUBLISH"] = "Đường dẫn thông báo người gửi";
+$MESS["PULL_OPTIONS_PATH_TO_WEBSOCKET"] = "WebSocket Đường dẫn nghe thư (HTTP)";
+$MESS["PULL_OPTIONS_PATH_TO_WEBSOCKET_SECURE"] = "WebSocket Đường dẫn nghe thư (HTTPS)";
+$MESS["PULL_OPTIONS_PUSH"] = "Gửi thông báo PUSH đến các thiết bị di động";
+$MESS["PULL_OPTIONS_SITES"] = "Không sử dụng các mô-đun trên các trang web";
+$MESS["PULL_OPTIONS_STATUS"] = "Tình trạng module";
+$MESS["PULL_OPTIONS_STATUS_N"] = "Không hoạt động";
+$MESS["PULL_OPTIONS_STATUS_Y"] = "Lưu trữ";
+$MESS["PULL_OPTIONS_USE"] = "Sử dụng module";
+$MESS["PULL_OPTIONS_WEBSOCKET"] = "Kích hoạt WebSocket";
+$MESS["PULL_OPTIONS_WEBSOCKET_DESC"] = "Cấu hình này là dành cho tất cả các trình duyệt hiện đại. Dài tổng hợp sẽ được sử dụng cho các phiên bản trước đó.";
+$MESS["PULL_OPTIONS_WS_CONFIRM"] = "Chú ý: bạn phải đảm bảo rằng nginx-push-stream-module được cấu hình để hỗ trợ WebSocket trước khi sử dụng tùy chọn này.";
+$MESS["PULL_TAB_SETTINGS"] = "Các cài đặt";
+$MESS["PULL_TAB_TITLE_SETTINGS"] = "Thiết lập Module";
+?>

@@ -1,0 +1,33 @@
+<?
+$MESS["VOTE_ACTIVE_RED_LAMP"] = "मतदान समाप्त हो गया है। ";
+$MESS["VOTE_EDIT_ACCESS_IS_DENIED"] = "मतदान संपादित करने की अनुमति नहीं है।";
+$MESS["VOTE_EDIT_TITLE"] = "मतदान सेटिंग संशोधित करें";
+$MESS["VOTE_IS_NOT_EXPECTED"] = "मतदान परिणाम सेव किए गए परिणाम से मेल नहीं खाते।";
+$MESS["VOTE_IS_NOT_FOUND"] = "मतदान नहीं मिला।";
+$MESS["VOTE_NOTIFY"] = "हरेक वोट पर लेखक को सूचित करें:";
+$MESS["VOTE_NOTIFY_EMAIL"] = "हां, ई-मेल द्वारा";
+$MESS["VOTE_NOTIFY_IM"] = "हाँ, त्वरित संदेश द्वारा (त्वरित मैसेंजर मॉड्यूल (im))";
+$MESS["VOTE_NOTIFY_N"] = "सूचित न करें";
+$MESS["VOTE_NOT_ACTIVE"] = "मतदान निष्क्रिय है।";
+$MESS["VOTE_READ_ACCESS_IS_DENIED"] = "मतदान देखने की अनुमति नहीं है।";
+$MESS["VOTE_VOTES"] = "वोट: ";
+$MESS["VT_UNKNOWN_ERROR_ADD_VOTE"] = "अज्ञात त्रुटि (मतदान)।";
+$MESS["V_CHANNEL_ID_COLON"] = "मतदान ग्रुप:";
+$MESS["V_CHANNEL_ID_EDIT"] = "संपादित करें";
+$MESS["V_CHANNEL_ID_SYMBOLIC_NAME"] = "प्रतीकात्मक आईडी:";
+$MESS["V_CHANNEL_ID_TITLE"] = "शीर्षक:";
+$MESS["V_CHANNEL_ID_USE_CAPTCHA"] = "CAPTCHA प्रयोग करें";
+$MESS["V_DAYS"] = "दिन";
+$MESS["V_HOURS"] = "घंटे";
+$MESS["V_MINUTES"] = "मिनट";
+$MESS["V_NEW_CHANNEL"] = "नया मतदान ग्रुप";
+$MESS["V_SECONDS"] = "सेकंड";
+$MESS["V_UNIQUE"] = "दुहराए गए वोट नामंजूर करें:";
+$MESS["V_UNIQUE_COOKIE_ONLY"] = "उसी कुकी से";
+$MESS["V_UNIQUE_IP_DELAY"] = "इसके लिए समान आईपी से दुहराए गए वोट नामंजूर करें:";
+$MESS["V_UNIQUE_IP_ONLY"] = "प्रति आईपी के आधार पर";
+$MESS["V_UNIQUE_SESSION"] = "उसी सत्र में";
+$MESS["V_UNIQUE_USER_ID_NEW"] = "मतदान शुरू होने के बाद रजिस्टर हुए उपयोगकर्ताओं के वोट नामंजूर करें";
+$MESS["V_UNIQUE_USER_ID_ONLY"] = "प्रति उपयोगकर्ता आईडी के आधार पर";
+$MESS["V_USER_TYPE_DESCRIPTION"] = "मतदान";
+?>

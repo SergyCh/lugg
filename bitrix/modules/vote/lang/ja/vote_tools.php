@@ -1,0 +1,5 @@
+<?
+$MESS["VOTE_PUBLIC_ICON_HANDLER"] = "現在のファイルを編集する";
+$MESS["VOTE_PUBLIC_ICON_SETTINGS"] = "投票設定";
+$MESS["VOTE_PUBLIC_ICON_TEMPLATE"] = "テンプレートを編集";
+?>

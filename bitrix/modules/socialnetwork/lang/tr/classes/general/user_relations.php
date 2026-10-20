@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_U_INVITE_CONFIRM_TITLE"] = "#USER# kullanıcısından arkadaşlık isteği";
+$MESS["SONET_UR_EMPTY_RELATION"] = "Alaka belirlenmedi.";
+$MESS["SONET_UR_ERROR_RELATION_FRIENDS2"] = "Arkadaşlık ilişkileri artık desteklenmiyor";
+$MESS["SONET_U_INVITE_CONFIRM_TEXT"] = "Arkadaşlık isteği: \"#TEXT#\"";
+$MESS["SONET_UR_IM_UNFRIEND"] = "artık arkadaşın değil";
+$MESS["SONET_UR_IM_UNFRIEND_M"] = "artık arkadaşın değil";
+$MESS["SONET_UR_IM_UNFRIEND_F"] = "artık arkadaşın değil";
+$MESS["SONET_UR_ERROR_NO_RELATION"] = "Belirlenen alaka hatalı.";
+$MESS["SONET_UR_NO_FRIEND_REQUEST"] = "Bir arkadaşlık isteği bulunamadı.";
+$MESS["SONET_UR_AGREE_FRIEND_MESSAGE"] = "Bir kullanıcı arkadaşlık isteğini onayladı.";
+$MESS["SONET_UR_REJECT_FRIEND_MESSAGE"] = "Bir kullanıcı arkadaşlık talebini reddetti.";
+$MESS["SONET_UR_INVALID_TARGET_USER_ID"] = "Böyle bir gönderici kimlikli kullanıcı bulunamadı.";
+$MESS["SONET_UR_ALREADY_BAN"] = "Bu kullanıcı zaten kara listede.";
+$MESS["SONET_UR_UNBAN_ERROR"] = "Bu kullanıcıyı kara listeden çıkarmak için iznin yok.";
+$MESS["SONET_UR_EMPTY_DATE_UPDATE"] = "Güncellemenin tarihi hatalı.";
+$MESS["SONET_UR_EMPTY_SECOND_USER_ID"] = "İkinci kullanıcı belirsiz.";
+$MESS["SONET_UR_ERROR_NO_SECOND_USER_ID"] = "İkinci kullanıcı yanlış.";
+$MESS["SONET_UR_EMPTY_RELATION_ID"] = "İlişki kimliği belirlenmedi.";
+$MESS["SONET_UR_EMPTY_FIRST_USER_ID"] = "İlk kullanıcı belirtilmedi.";
+$MESS["SONET_UR_ERROR_NO_FIRST_USER_ID"] = "İlk kullanıcı yanlış.";
+$MESS["SONET_U_INVITE_REJECT"] = "İptal";
+$MESS["SONET_UR_EMPTY_TARGET_USER_ID"] = "İstek alıcısı belirlenmedi.";
+$MESS["SONET_UR_EMPTY_SENDER_USER_ID"] = "İstek göndericisi belirlenmedi.";
+$MESS["SONET_U_INVITE_CONFIRM"] = "Kabul et";
+$MESS["SONET_UR_UNBANUSER_MESSAGE"] = "Kara listeden çıkarıldın.";
+$MESS["SONET_UR_BANUSER_MESSAGE"] = "Kara listeye alındın.";
+$MESS["SONET_UR_RELATION_DELETE_ERROR"] = "Kulanıcı ilişkisi silinemiyor.";
+$MESS["SONET_UR_RELATION_NOT_FOUND"] = "Kullanıcı ilişkisi bulunamadı.";
+$MESS["SONET_UR_ERROR_UPDATE_RELATION"] = "Kullanıcı ilişkisi güncelleştirilirken hata oluştu.";
+$MESS["SONET_UR_ERROR_CREATE_RELATION"] = "Kullanıcı ilişkisi oluşturulurken hata oluştur.";
+$MESS["SONET_UR_EMPTY_DATE_CREATE"] = "Oluşturulma tarihi yanlış.";
+?>

@@ -1,0 +1,31 @@
+<?
+$MESS["PERFMON_MNU_CACHE_LIST"] = "キャッシング";
+$MESS["PERFMON_MNU_CACHE_LIST_ALT"] = "レポートをキャッシュする";
+$MESS["PERFMON_MNU_COMP_LIST"] = "コンポーネント";
+$MESS["PERFMON_MNU_COMP_LIST_ALT"] = "コンポーネントレポート";
+$MESS["PERFMON_MNU_DB_SERVER"] = "DBサーバー";
+$MESS["PERFMON_MNU_DB_SERVER_ALT"] = "データベースサーバーのパフォーマンスの概要";
+$MESS["PERFMON_MNU_ERROR_LIST"] = "PHPエラー";
+$MESS["PERFMON_MNU_ERROR_LIST_ALT"] = "PHPエラーログ";
+$MESS["PERFMON_MNU_HISTORY"] = "履歴";
+$MESS["PERFMON_MNU_HISTORY_ALT"] = "パフォーマンスモニタによって測定されたすべてのスコアを表示";
+$MESS["PERFMON_MNU_HIT_LIST"] = "ヒット";
+$MESS["PERFMON_MNU_HIT_LIST_ALT"] = "ヒットレポート";
+$MESS["PERFMON_MNU_INDEXES"] = "データベースインデックス";
+$MESS["PERFMON_MNU_INDEX_COMPLETE"] = "既存のインデックス";
+$MESS["PERFMON_MNU_INDEX_COMPLETE_ALT"] = "既存のインデックスを表示する";
+$MESS["PERFMON_MNU_INDEX_SUGGEST"] = "インデックスを分析する";
+$MESS["PERFMON_MNU_INDEX_SUGGEST_ALT"] = "蓄積されたSQL問合せの索引作成に関する推奨事項を示します";
+$MESS["PERFMON_MNU_PAGES"] = "ページ";
+$MESS["PERFMON_MNU_PAGES_ALT"] = "概要レポートを表示するページ";
+$MESS["PERFMON_MNU_PANEL"] = "パフォーマンスパネル";
+$MESS["PERFMON_MNU_PANEL_ALT"] = "主なパフォーマンス関連のパラメータを表示する";
+$MESS["PERFMON_MNU_PHP"] = "PHP";
+$MESS["PERFMON_MNU_PHP_ALT"] = "PHP設定";
+$MESS["PERFMON_MNU_SECT"] = "パフォーマンス";
+$MESS["PERFMON_MNU_SECT_TITLE"] = "パフォーマンスモニタ";
+$MESS["PERFMON_MNU_SQL_LIST2"] = "SQLクエリ";
+$MESS["PERFMON_MNU_SQL_LIST_ALT"] = "SQLクエリレポート";
+$MESS["PERFMON_MNU_TABLES"] = "テーブル";
+$MESS["PERFMON_MNU_TABLES_ALT"] = "表の内容を表示する";
+?>

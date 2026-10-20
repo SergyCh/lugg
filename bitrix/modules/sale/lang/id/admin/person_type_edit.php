@@ -1,0 +1,24 @@
+<?php
+$MESS["F_ACTIVE"] = "Aktif";
+$MESS["SPTEN_2FLIST"] = "Jenis pembayar";
+$MESS["SPTEN_ACTIVE"] = "Aktif";
+$MESS["SPTEN_ADDING"] = "Tambahkan jenis pembayar baru";
+$MESS["SPTEN_CODE"] = "Kode";
+$MESS["SPTEN_DELETE_PERSON_TYPE_CONFIRM"] = "Anda yakin ingin menghapus jenis pembayar ini?";
+$MESS["SPTEN_DOMAIN_P_TYPE"] = "Jenis entitas bisnis";
+$MESS["SPTEN_DOMAIN_P_TYPE_E"] = "Perusahaan";
+$MESS["SPTEN_DOMAIN_P_TYPE_I"] = "Individu";
+$MESS["SPTEN_DOMAIN_P_TYPE_NONE"] = "Tidak ditentukan";
+$MESS["SPTEN_ERROR_PERSON_TYPE_EXISTS"] = "Jenis pembayar dengan kode ini sudah ada";
+$MESS["SPTEN_ERROR_SAVING_PERSON_TYPE"] = "Kesalahan saat menyimpan jenis pembayar";
+$MESS["SPTEN_NAME"] = "Nama";
+$MESS["SPTEN_NEW_PERSON_TYPE"] = "Buat jenis pembayar baru";
+$MESS["SPTEN_NO_PERMS2ADD"] = "Anda tidak memiliki cukup izin untuk menambahkan jenis pembayar baru";
+$MESS["SPTEN_NO_PERSON_TYPE"] = "Jenis pembayar ##ID# tidak ditemukan";
+$MESS["SPTEN_SITE"] = "Situs";
+$MESS["SPTEN_SORT"] = "Sortir indeks";
+$MESS["SPTEN_TAB_PERSON_TYPE"] = "Jenis pembayar";
+$MESS["SPTEN_TAB_PERSON_TYPE_DESCR"] = "Parameter jenis pembayar";
+$MESS["SPTEN_TO_LIST"] = "Jenis pembayar";
+$MESS["SPTEN_UPDATING"] = "Edit parameter jenis pembayar";
+$MESS["SPTEN_XML_ID"] = "ID Eksternal";

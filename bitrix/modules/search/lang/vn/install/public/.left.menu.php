@@ -1,0 +1,4 @@
+<?
+$MESS["SEARCH_INSTALL_PUBLIC_MENU_MAP"] = "Sơ đồ trang";
+$MESS["SEARCH_INSTALL_PUBLIC_MENU_SEARCH"] = "Tìm kiếm";
+?>

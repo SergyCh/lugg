@@ -1,0 +1,12 @@
+<?
+$MESS["OP_NAME_SALE_STATUS_CANCEL"] = "キャンセルされたフラグ";
+$MESS["OP_NAME_SALE_STATUS_DEDUCTION"] = "\"出荷\"旗";
+$MESS["OP_NAME_SALE_STATUS_DELETE"] = "削除";
+$MESS["OP_NAME_SALE_STATUS_DELIVERY"] = "\"出荷\"旗";
+$MESS["OP_NAME_SALE_STATUS_FROM"] = "この状態から移動する";
+$MESS["OP_NAME_SALE_STATUS_MARK"] = "問題のマークフラグ";
+$MESS["OP_NAME_SALE_STATUS_PAYMENT"] = "\"有料\"フラグ";
+$MESS["OP_NAME_SALE_STATUS_TO"] = "このステータスに移動する";
+$MESS["OP_NAME_SALE_STATUS_UPDATE"] = "更新";
+$MESS["OP_NAME_SALE_STATUS_VIEW"] = "表示";
+?>

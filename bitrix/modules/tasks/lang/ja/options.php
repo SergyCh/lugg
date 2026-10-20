@@ -1,0 +1,30 @@
+<?
+$MESS["LEARNING_SITE_PATH_SITE"] = "&quot;#SITE#&quot;のページへのパス";
+$MESS["MAIN_OPT_APPLY"] = "適用";
+$MESS["MAIN_OPT_APPLY_TITLE"] = "変更を保存してフォームにとどまる";
+$MESS["MAIN_OPT_CANCEL"] = "キャンセル";
+$MESS["MAIN_OPT_CANCEL_TITLE"] = "変更を保存せずに戻る";
+$MESS["MAIN_OPT_SAVE_TITLE"] = "変更を保存して戻す";
+$MESS["TASKS_COMMENTS_ALLOW_EDIT_REMOVE"] = "ユーザーはコメントを編集して削除できます";
+$MESS["TASKS_COMMENTS_FORUM"] = "タスクコメントフォーラム";
+$MESS["TASKS_HTML_SANITIZE_LEVEL"] = "タスク記述のHTMLサニタイズ";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_HIGH"] = "高い";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_LOW"] = "低い";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_MIDDLE"] = "平均";
+$MESS["TASKS_HTML_SANITIZE_LEVEL_NONE"] = "サニタイズを使用しない";
+$MESS["TASKS_LIST_ALLOW_SORT_FILTER_UF"] = "タスクリストのカスタムフィールドによるソートとフィルタリングを有効にする";
+$MESS["TASKS_OPTION_PATHS"] = "リンク";
+$MESS["TASKS_PATHS_TASK_GROUP"] = "グループタスクページURLテンプレート";
+$MESS["TASKS_PATHS_TASK_GROUP_ACTION"] = "ワークグループタスクアクションリンクテンプレート";
+$MESS["TASKS_PATHS_TASK_GROUP_EDIT"] = "グループタスクのプロパティテンプレート";
+$MESS["TASKS_PATHS_TASK_GROUP_ENTRY"] = "ワークグループタスクビューのリンクテンプレート";
+$MESS["TASKS_PATHS_TASK_USER"] = "ユーザーのタスクページのURLテンプレート";
+$MESS["TASKS_PATHS_TASK_USER_ACTION"] = "ユーザータスクページのリンクテンプレート";
+$MESS["TASKS_PATHS_TASK_USER_EDIT"] = "ユーザータスクのプロパティテンプレート";
+$MESS["TASKS_PATHS_TASK_USER_ENTRY"] = "タスクビューのリンクテンプレート";
+$MESS["TASKS_PATHS_USER"] = "ユーザープロフィールページのURLテンプレート";
+$MESS["TASKS_RESTORE_DEFAULTS"] = "デフォルト";
+$MESS["TASKS_SETTINGS"] = "設定";
+$MESS["TASKS_SETTINGS_TITLE"] = "タスクモジュールのグローバル設定";
+$MESS["TASKS_SUBTAB_TITLE_SITE"] = "ウェブサイトの設定";
+?>

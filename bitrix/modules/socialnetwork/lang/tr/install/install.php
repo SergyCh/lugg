@@ -1,0 +1,33 @@
+<?
+$MESS["SONET_GROUP_NAME_4"] = "4x4";
+$MESS["SONET_GROUP_NAME_2"] = "Araba Sporu";
+$MESS["SONET_GROUP_DESCRIPTION_3"] = "Araba tuning hakkında her şey.";
+$MESS["SONET_GROUP_DESCRIPTION_0"] = "Araç kusurları, saha koşulları içinde tespit etmenin ve gidermenin basit ve kolay yöntemleri";
+$MESS["SONET_I_USER_PROP_EFL"] = "Araç Modeli";
+$MESS["SONET_I_USER_PROP_LCL"] = "Araç Modeli";
+$MESS["SONET_I_USER_PROP_LFL"] = "Araç Modeli";
+$MESS["SONET_GROUP_NAME_3"] = "Araç Modifiye";
+$MESS["SONET_GROUP_DESCRIPTION_2"] = "Araçlar ve spor";
+$MESS["SONET_I_FEATURE_BLOG"] = "Blog";
+$MESS["SONET_I_FEATURE_FORUM"] = "Forum";
+$MESS["SONET_I_PHOTO_IBLOCK_TYPE_NAME"] = "Galeri";
+$MESS["SONET_GROUP_SUBJECT_1"] = "İlgi Alanları";
+$MESS["SONET_GROUP_SUBJECT_0"] = "Modeller";
+$MESS["SONET_GROUP_DESCRIPTION_4"] = "Off-road araçlar hakkında her şey.";
+$MESS["SONET_I_IBLOCK_TYPE_NAME"] = "Otomatik Kataloglama";
+$MESS["SONET_I_IBLOCK_NAME"] = "Otomatik Kataloglama";
+$MESS["SONET_GROUP_NAME_0"] = "Otomatik Servis";
+$MESS["SONET_GROUP_KEYWORDS_4"] = "roadster, jip, araba";
+$MESS["SONET_GROUP_SUBJECT_2"] = "Servis";
+$MESS["SONET_GROUP_KEYWORDS_3"] = "servis, otomatik, ayarlama";
+$MESS["SONET_I_BLOG_NAME"] = "Sosyal Ağ Blogları";
+$MESS["SONET_I_VOTE_NAME"] = "Sosyal Ağ Forum Anketleri";
+$MESS["SONET_I_FORUM_NAME"] = "Sosyal Ağ Forumu";
+$MESS["SONET_I_IBLOCK_PHOTO_GROUP_NAME"] = "Sosyal Ağ Grup Galerileri";
+$MESS["SONET_I_IBLOCK_PHOTO_USER_NAME"] = "Sosyal Ağ Kullanıcı Galerileri";
+$MESS["SONET_GROUP_KEYWORDS_2"] = "spor, araba kullanma, yarış, araba";
+$MESS["SONET_GROUP_KEYWORDS_0"] = "tamir, servis, araba, oto";
+$MESS["SONET_GROUP_DESCRIPTION_1"] = "VOLKSWAGEN araba hayranları, birleşin!";
+$MESS["SONET_GROUP_NAME_1"] = "VOLKSWAGEN Kulübü";
+$MESS["SONET_GROUP_KEYWORDS_1"] = "volkswagen, golf";
+?>

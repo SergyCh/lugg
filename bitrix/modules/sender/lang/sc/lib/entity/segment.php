@@ -1,0 +1,3 @@
+<?
+$MESS["SENDER_ENTITY_SEGMENT_ERROR_NO_FILTERS"] = "无筛选器。请创建一个筛选器。";
+?>

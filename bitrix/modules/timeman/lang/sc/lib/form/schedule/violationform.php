@@ -1,0 +1,3 @@
+<?
+$MESS["TM_VIOLATION_FORM_ERROR_PERIOD_TIME_LACK_ERROR"] = "报告期间的不足工时必须为正数";
+?>

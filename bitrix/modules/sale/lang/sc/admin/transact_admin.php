@@ -1,0 +1,22 @@
+<?php
+$MESS["STAN_ADD_NEW"] = "添加新交易";
+$MESS["STA_ALL"] = "（全部）";
+$MESS["STA_CURRENCY"] = "货币";
+$MESS["STA_DESCR"] = "描述";
+$MESS["STA_FROM_ACCOUNT"] = "(来自帐户)";
+$MESS["STA_MAILTO"] = "发送消息";
+$MESS["STA_NAV"] = "交易";
+$MESS["STA_ORDER"] = "订单";
+$MESS["STA_ORDER_ID"] = "订单号";
+$MESS["STA_SUM"] = "金额";
+$MESS["STA_TITLE"] = "交易";
+$MESS["STA_TO_ACCOUNT"] = "(到帐户)";
+$MESS["STA_TPAY"] = "订单付款";
+$MESS["STA_TPAY_PART"] = "订单部分付款";
+$MESS["STA_TRANS_DATE1"] = "交易日期";
+$MESS["STA_TYPE"] = "类型";
+$MESS["STA_USER"] = "用户";
+$MESS["STA_USER1"] = "用户";
+$MESS["STA_USER_ID"] = "用户 ID";
+$MESS["STA_USER_INFO"] = "用户配置文件";
+$MESS["STA_USER_LOGIN"] = "用户登录";

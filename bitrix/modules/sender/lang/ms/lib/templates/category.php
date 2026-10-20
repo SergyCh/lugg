@@ -1,0 +1,7 @@
+<?
+$MESS["SENDER_TEMPLATES_CATEGORY_ADDITIONAL"] = "Lebih lagi";
+$MESS["SENDER_TEMPLATES_CATEGORY_BASE"] = "Piawai";
+$MESS["SENDER_TEMPLATES_CATEGORY_CASES"] = "Templat kempen pemasaran diuji masa";
+$MESS["SENDER_TEMPLATES_CATEGORY_RECENT"] = "Baru-baru digunakan";
+$MESS["SENDER_TEMPLATES_CATEGORY_USER"] = "Templat Saya";
+?>

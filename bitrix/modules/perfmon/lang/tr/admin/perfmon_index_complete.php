@@ -1,0 +1,14 @@
+<?
+$MESS["PERFMON_ICOMPLETE_COLUMN_NAMES"] = "Sütunlar";
+$MESS["PERFMON_ICOMPLETE_DELETE_BAN"] = "Tekrar analiz et";
+$MESS["PERFMON_ICOMPLETE_DELETE_INDEX"] = "İndeksi sil";
+$MESS["PERFMON_ICOMPLETE_GREEN_ALT"] = "İndeks oluşturuldu";
+$MESS["PERFMON_ICOMPLETE_INDEX_NAME"] = "İndeks";
+$MESS["PERFMON_ICOMPLETE_NO_INDEX"] = "Oluşturmak için sorma";
+$MESS["PERFMON_ICOMPLETE_PAGE"] = "Veritabanı İndeksleri";
+$MESS["PERFMON_ICOMPLETE_RED_ALT"] = "İndeks gerekli değil";
+$MESS["PERFMON_ICOMPLETE_STATUS"] = "Durum";
+$MESS["PERFMON_ICOMPLETE_TABLE_NAME"] = "Tablo";
+$MESS["PERFMON_ICOMPLETE_TITLE"] = "Varolan indeksler";
+$MESS["PERFMON_ICOMPLETE_YELLOW_ALT"] = "Tanımsız durum";
+?>

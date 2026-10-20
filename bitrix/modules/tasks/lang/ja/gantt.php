@@ -1,0 +1,18 @@
+<?
+$MESS["TASKS_GANTT_CHART_TITLE"] = "タスク";
+$MESS["TASKS_GANTT_CIRCULAR_DEPENDENCY"] = "円リンクは許可されていません";
+$MESS["TASKS_GANTT_DATE_END"] = "終了日";
+$MESS["TASKS_GANTT_DATE_START"] = "開始日";
+$MESS["TASKS_GANTT_DEADLINE"] = "締め切り";
+$MESS["TASKS_GANTT_DELETE_DEPENDENCY"] = "削除";
+$MESS["TASKS_GANTT_DEPENDENCY_FROM"] = "From";
+$MESS["TASKS_GANTT_DEPENDENCY_TO"] = "To";
+$MESS["TASKS_GANTT_EMPTY_DATE"] = "なし";
+$MESS["TASKS_GANTT_EMPTY_END_DATE"] = "リンクを確立するには終了日が必要です";
+$MESS["TASKS_GANTT_END"] = "終了";
+$MESS["TASKS_GANTT_INDENT_TASK"] = "<span title=\"Indent Task\"><span title=\">";
+$MESS["TASKS_GANTT_OUTDENT_TASK"] = "上へ移動";
+$MESS["TASKS_GANTT_PERMISSION_ERROR"] = "このタスクの日付を編集する権限がありません";
+$MESS["TASKS_GANTT_RELATION_ERROR"] = "親タスクにタスクをリンクすることはできません";
+$MESS["TASKS_GANTT_START"] = "開始";
+?>

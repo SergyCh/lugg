@@ -1,0 +1,32 @@
+<?
+$MESS["SALE_DH_ACTIVATE_DESCR"] = "Etkinleştir";
+$MESS["SALE_DH_CONFIRM_UNINSTALL"] = "Bu teslimat servisi işleyicisini kaldırmak istediğinden emin misin? Bu tüm işleyici ayarlarını siler.";
+$MESS["SALE_DH_DEACTIVATE_DESCR"] = "Devredışı bırak";
+$MESS["SALE_DH_DELETE_DESCR"] = "Kaldır";
+$MESS["SALE_DH_EDIT_DESCR"] = "Düzenle";
+$MESS["SALE_DH_HINT_ADD"] = "Özel teslimat servisi script'i eklemek için bu dizini kullan";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS"] = "Mağaza Adresi";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS_ERROR"] = "Belirlenmedi";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS_ZIP"] = "Postane adresi";
+$MESS["SALE_DH_HINT_SHOP_ADDRESS_ZIP_ERROR"] = "Belirlenmedi";
+$MESS["SALE_DH_INSTALL_DESCR"] = "Kur";
+$MESS["SALE_DH_LOCATIONS_CITY_STATS"] = "Şehirler ve ülkeler";
+$MESS["SALE_DH_LOCATIONS_COUNTRY_STATS"] = "Ülkelerin";
+$MESS["SALE_DH_LOCATIONS_GROUP_STATS"] = "Konum grupları";
+$MESS["SALE_DH_LOCATIONS_IMPORT_LINK"] = "içeri aktarma konumları";
+$MESS["SALE_DH_LOCATIONS_LINK"] = "Konumları düzenle";
+$MESS["SALE_DH_LOCATIONS_LOC_STATS"] = "Toplam konum";
+$MESS["SALE_DH_LOCATIONS_STATS"] = "Konumu istatistikleri";
+$MESS["SALE_DH_NAV_TITLE"] = "Teslim servisleri";
+$MESS["SALE_DH_ORDINARY"] = "Yapılandırılabilir hizmetler";
+$MESS["SALE_DH_ORDINARY_ALT"] = "Düzenlemek içi yapılandırılabilir teslimat servislerini aç";
+$MESS["SALE_DH_RESET_DESCR"] = "ayarları temizle";
+$MESS["SALE_DH_SHOP_ADDRESS_CHANGE"] = "Değiştir";
+$MESS["SALE_DH_TABLE_ACTIVE"] = "Aktif";
+$MESS["SALE_DH_TABLE_ISCONFIG"] = "Kurulu";
+$MESS["SALE_DH_TABLE_NAME"] = "Ad";
+$MESS["SALE_DH_TABLE_PATH"] = "İşleyici";
+$MESS["SALE_DH_TABLE_SORT"] = "Sırala.";
+$MESS["SALE_DH_TITLE"] = "Otomatik teslimat hizmetleri";
+$MESS["SALE_EDIT_DESCR"] = "Teslimat servis tercihleri düzenle";
+?>

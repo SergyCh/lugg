@@ -1,0 +1,3 @@
+<?
+$MESS["TASKS_COMMENT_SONET_NEW_TASK_MESSAGE"] = "任务已创建";
+?>

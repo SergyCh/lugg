@@ -1,0 +1,5 @@
+<?
+$MESS["COMP_VI_ACCESS_DENIED"] = "アクセス許可が不十分です";
+$MESS["VI_NUMBERS_FILTER_EXTENSION"] = "内線番号";
+$MESS["VI_NUMBERS_FILTER_NAME"] = "名前と姓";
+?>

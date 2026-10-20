@@ -1,0 +1,30 @@
+<?
+$MESS["subs_save_error"] = "Lỗi khi lưu địa chỉ theo dõi bản tin";
+$MESS["subs_saved"] = "Địa chỉ theo dõi bản tin đã được lưu thành công.";
+$MESS["subscr_active"] = "Kích hoạt theo dõi bản tin:";
+$MESS["subscr_add_text"] = "Thêm";
+$MESS["subscr_anonym"] = "Người theo dõi bản tin ẩn danh:";
+$MESS["subscr_conf"] = "Xác nhận đăng kí bản tin:";
+$MESS["subscr_conf_code"] = "Mã xác nhận đăng kí bản tin:";
+$MESS["subscr_date_add"] = "Đã tạo:";
+$MESS["subscr_date_conf"] = "Ngày tháng tạo ra mã xác nhận:";
+$MESS["subscr_date_upd"] = "Đã chỉnh sửa:";
+$MESS["subscr_del_text"] = "Xoá";
+$MESS["subscr_fmt"] = "Định dạng:";
+$MESS["subscr_fmt_text"] = "Văn bản";
+$MESS["subscr_list"] = "Danh sách địa chỉ";
+$MESS["subscr_list_text"] = "Danh sách";
+$MESS["subscr_mnu_add"] = "Thêm người theo dõi bản tin mới";
+$MESS["subscr_mnu_del"] = "Xoá người theo dõi bản tin";
+$MESS["subscr_mnu_del_conf"] = "Xóa địa chỉ của người theo dõi bản tin?";
+$MESS["subscr_rub"] = "Danh mục bản tin:";
+$MESS["subscr_send_conf"] = "Gửi mã xác nhạn cho người theo dõi nếu địa chỉ thay đổi hoặc có thêm một cái mới đã được thêm vào:";
+$MESS["subscr_tab_subscriber"] = "Người theo dõi bản tin";
+$MESS["subscr_tab_subscriber_title"] = "Các tham số theo dõi bản tin";
+$MESS["subscr_tab_subscription"] = "Theo dõi bản tin";
+$MESS["subscr_tab_subscription_title"] = "Chủ đề theo dõi bản tin";
+$MESS["subscr_templ"] = "Gửi tin nhắn sử dụng một mẫu từ trang web:";
+$MESS["subscr_title_add"] = "Thêm địa chỉ";
+$MESS["subscr_title_edit"] = "Chỉnh sửa địa chỉ #";
+$MESS["subscr_user"] = "Người dùng (ID):";
+?>

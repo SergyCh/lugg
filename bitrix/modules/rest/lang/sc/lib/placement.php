@@ -1,0 +1,2 @@
+<?php
+$MESS["REST_PLACEMENT_DEFAULT_TITLE"] = "附加组件 ##ID#";

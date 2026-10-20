@@ -1,0 +1,31 @@
+<?
+$MESS["SEC_IP_EDIT_ACTIVE"] = "Aktif";
+$MESS["SEC_IP_EDIT_ACTIVE_FROM"] = "Şu Tarihten İtibaren Aktif";
+$MESS["SEC_IP_EDIT_ACTIVE_TO"] = "Şu Tarihe Kadar Aktif";
+$MESS["SEC_IP_EDIT_ADD_TITLE"] = "Yeni Kural";
+$MESS["SEC_IP_EDIT_ADMIN_SECTION"] = "Kontrol paneli sayfaları için";
+$MESS["SEC_IP_EDIT_EDIT_TITLE"] = "Kuralı Düzenle";
+$MESS["SEC_IP_EDIT_EXCL_IPS"] = "IP's";
+$MESS["SEC_IP_EDIT_EXCL_MASKS"] = "Yollar dışında (maske)";
+$MESS["SEC_IP_EDIT_ID"] = "ID";
+$MESS["SEC_IP_EDIT_INCL_IPS"] = "IP Adreslerini ve Aralıkları Engelle";
+$MESS["SEC_IP_EDIT_INCL_IPS_SAMPLE"] = "Örnekler: 192.168.0.7; 192.168.0.1-192.168.0.100";
+$MESS["SEC_IP_EDIT_INCL_MASKS"] = "Yollara erişimi engelle (maske)";
+$MESS["SEC_IP_EDIT_INCL_MASKS_SAMPLE"] = "Örnekler: /*veya /bitrix/admin/*";
+$MESS["SEC_IP_EDIT_MENU_ADD"] = "Ekle";
+$MESS["SEC_IP_EDIT_MENU_ADD_TITLE"] = "Yeni bir kural ekle";
+$MESS["SEC_IP_EDIT_MENU_DELETE"] = "Sil";
+$MESS["SEC_IP_EDIT_MENU_DELETE_CONF"] = "Kuralı silmek istediğinden emin misin?";
+$MESS["SEC_IP_EDIT_MENU_DELETE_TITLE"] = "Kuralı sil";
+$MESS["SEC_IP_EDIT_MENU_LIST"] = "Kurallar";
+$MESS["SEC_IP_EDIT_MENU_LIST_TITLE"] = "Engelleme Kuralları";
+$MESS["SEC_IP_EDIT_NAME"] = "Başlık";
+$MESS["SEC_IP_EDIT_ROW_ADD"] = "Ekle";
+$MESS["SEC_IP_EDIT_SAVE_ERROR"] = "Kural kaydedilirken hata oluştu.";
+$MESS["SEC_IP_EDIT_SAVE_ERROR_EMPTY_INCL_IPS"] = "Bloklanacak IP adresleri gerekli.";
+$MESS["SEC_IP_EDIT_SAVE_ERROR_EMPTY_INCL_MASKS"] = "Bloklanacak adres özel karakterleri gerekli.";
+$MESS["SEC_IP_EDIT_SITE_ID"] = "Genel bölüm sayfaları için";
+$MESS["SEC_IP_EDIT_SORT"] = "Sıralama";
+$MESS["SEC_IP_EDIT_TAB"] = "Kural";
+$MESS["SEC_IP_EDIT_TAB_TITLE"] = "IP Engelleme Kuralını Düzenle";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_DLVR_HANDL_EMP_DLV_SRV_DESC"] = "交貨服務「無需交貨」";
+$MESS["SALE_DLVR_HANDL_EMP_DLV_SRV_TITLE"] = "無交貨";
+?>

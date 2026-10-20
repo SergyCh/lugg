@@ -1,0 +1,21 @@
+<?php
+$MESS["STEN_2FLIST"] = "รายการธุรกรรม";
+$MESS["STEN_2FLIST_TITLE"] = "ดูรายการธุรกรรม";
+$MESS["STEN_TAB_TRANSACT"] = "ธุรกรรม";
+$MESS["STEN_TAB_TRANSACT_DESCR"] = "ธุรกรรม";
+$MESS["STE_CURRENCY"] = "สกุลเงิน:";
+$MESS["STE_DEBET"] = "บัญชีผู้ใช้งานสำหรับฝากเงินเข้า";
+$MESS["STE_DESCR"] = "รายละเอียด:";
+$MESS["STE_EMPTY_CURRENCY"] = "ฟิลด์ \"สกุลเงิน\" ว่างเปล่า";
+$MESS["STE_EMPTY_DATE"] = "ฟิลด์ \"วันที่ของธุรกรรม\" ว่างเปล่า";
+$MESS["STE_EMPTY_SUM"] = "ฟิลด์ \"จำนวน\" ว่างเปล่า";
+$MESS["STE_EMPTY_USER"] = "ฟิลด์ \"ผู้ใช้งาน\" ว่างเปล่า";
+$MESS["STE_ERROR_SAVE_ACCOUNT"] = "เกิดข้อผิดพลาดในการบันทึกบัญชี";
+$MESS["STE_KREDIT"] = "บัญชีผู้ใช้งานสำหรับเรียกเก็บเงิน";
+$MESS["STE_NOTES"] = "หมายเหตุ:";
+$MESS["STE_ORDER_ID"] = "ไอดีคำสั่งซื้อ (สำหรับธุรกรรมที่เกี่ยวข้องกับคำสั่งซื้อ):";
+$MESS["STE_SUM"] = "จำนวน";
+$MESS["STE_TITLE"] = "ธุรกรรมใหม่";
+$MESS["STE_TO_LIST"] = "ธุรกรรม";
+$MESS["STE_TYPE"] = "ประเภทเรคคอร์ด:";
+$MESS["STE_USER"] = "ผู้ใช้งาน:";

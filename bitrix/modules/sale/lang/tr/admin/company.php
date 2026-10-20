@@ -1,0 +1,21 @@
+<?php
+$MESS["SALE_COMPANY"] = "Şirketler";
+$MESS["SALE_COMPANY_ACTIVE"] = "Aktif";
+$MESS["SALE_COMPANY_ADD_NEW"] = "Firma Ekle";
+$MESS["SALE_COMPANY_ADD_NEW_ALT"] = "Firma Ekle";
+$MESS["SALE_COMPANY_ALL"] = "Tüm";
+$MESS["SALE_COMPANY_CODE"] = "ID";
+$MESS["SALE_COMPANY_CONFIRM_DEL"] = "Firmayı silmek istediğinden emin misin?";
+$MESS["SALE_COMPANY_DELETE"] = "Sil";
+$MESS["SALE_COMPANY_DELETE_DESCR"] = "Sil";
+$MESS["SALE_COMPANY_EDIT"] = "Düzenle";
+$MESS["SALE_COMPANY_EDIT_DESCR"] = "Düzenle";
+$MESS["SALE_COMPANY_ERROR_DELETE"] = "Kayıt silme hatası.";
+$MESS["SALE_COMPANY_ERROR_NO_LOCATION_ID"] = "Firma adresi eksik.";
+$MESS["SALE_COMPANY_ERROR_NO_NAME"] = "Firma adı eksik.";
+$MESS["SALE_COMPANY_LOCATION"] = "Konumlar";
+$MESS["SALE_COMPANY_LOCATION_ID"] = "Konum";
+$MESS["SALE_COMPANY_NAME"] = "Ad";
+$MESS["SALE_COMPANY_NO"] = "Hayır";
+$MESS["SALE_COMPANY_SECTION_TITLE"] = "Şirketler";
+$MESS["SALE_COMPANY_YES"] = "Evet";

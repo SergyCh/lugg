@@ -1,0 +1,24 @@
+<?php
+$MESS["MP_ERROR_INCORRECT_URL_INSTALL"] = "URL instalasi salah.";
+$MESS["PAYMENT_MESSAGE_D_N_Y"] = "Beberapa fitur aplikasi tidak tersedia. Hubungi administrator Anda untuk menginstal versi lengkap.";
+$MESS["PAYMENT_MESSAGE_D_N_Y_A"] = "Beberapa fitur aplikasi tidak tersedia. Silakan membeli versi lengkap.";
+$MESS["PAYMENT_MESSAGE_D_Y_Y"] = "Masa langganan aplikasi Anda telah berakhir. Beberapa fitur aplikasi tidak tersedia. Hubungi administrator Anda untuk menginstal versi lengkap.";
+$MESS["PAYMENT_MESSAGE_D_Y_Y_A"] = "Masa langganan aplikasi Anda telah berakhir. Beberapa fitur aplikasi tidak tersedia.";
+$MESS["PAYMENT_MESSAGE_HOLD_OVERLOAD"] = "Aplikasi ini telah diblokir karena kelebihan beban. Silakan hubungi administrator Bitrix24.";
+$MESS["PAYMENT_MESSAGE_HOLD_OVERLOAD_A"] = "Aplikasi ini telah diblokir karena kelebihan beban. Silakan hubungi Helpdesk untuk memperbaiki masalah.";
+$MESS["PAYMENT_MESSAGE_P_N_Y"] = "Langganan aplikasi Anda akan berakhir dalam <b>#DAYS#</b> hari. Hubungi administrator Anda untuk memperbarui langganan.";
+$MESS["PAYMENT_MESSAGE_P_N_Y_A"] = "Masa langganan aplikasi Anda akan berakhir dalam <b>#DAYS#</b> hari.";
+$MESS["PAYMENT_MESSAGE_P_Y_N"] = "Aplikasi tidak lagi tersedia karena masa langganan Anda telah berakhir. Hubungi administrator Anda untuk memperbarui langganan.";
+$MESS["PAYMENT_MESSAGE_P_Y_N_A"] = "Aplikasi tidak lagi tersedia karena masa langganan Anda telah berakhir.";
+$MESS["PAYMENT_MESSAGE_P_Y_Y"] = "Masa langganan aplikasi Anda telah berakhir. Hubungi administrator Anda untuk menginstal versi lengkap.";
+$MESS["PAYMENT_MESSAGE_P_Y_Y_A"] = "Masa langganan aplikasi Anda telah berakhir.";
+$MESS["PAYMENT_MESSAGE_S_N_Y"] = "Anda memiliki <b>#DAYS#</b> hari lagi hingga masa langganan aplikasi Anda berakhir. Hubungi administrator untuk memperbarui langganan.";
+$MESS["PAYMENT_MESSAGE_S_N_Y_A"] = "Anda memiliki <b>#DAYS#</b> hari lagi hingga masa langganan aplikasi Anda berakhir.";
+$MESS["PAYMENT_MESSAGE_S_Y_N"] = "Aplikasi diblokir karena masa langganan Anda telah berakhir. Hubungi administrator untuk memperbarui langganan.";
+$MESS["PAYMENT_MESSAGE_S_Y_N_A"] = "Aplikasi diblokir karena masa langganan Anda telah berakhir.";
+$MESS["PAYMENT_MESSAGE_S_Y_Y"] = "Masa langganan Anda telah berakhir. Hubungi administrator untuk memperbarui langganan.";
+$MESS["PAYMENT_MESSAGE_S_Y_Y_A"] = "Masa langganan aplikasi Anda telah berakhir.";
+$MESS["PAYMENT_MESSAGE_T_N_Y"] = "Masa percobaan akan berakhir dalam <b>#DAYS#</b> hari. Hubungi administrator Anda untuk menginstal versi lengkap.";
+$MESS["PAYMENT_MESSAGE_T_N_Y_A"] = "Masa percobaan akan berakhir dalam <b>#DAYS#</b> hari.";
+$MESS["PAYMENT_MESSAGE_T_Y_N"] = "Masa percobaan telah berakhir. Hubungi administrator Anda untuk menginstal versi lengkap.";
+$MESS["PAYMENT_MESSAGE_T_Y_N_A"] = "Masa percobaan telah berakhir. Silakan membeli versi lengkap.";

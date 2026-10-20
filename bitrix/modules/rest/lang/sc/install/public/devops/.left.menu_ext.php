@@ -1,0 +1,4 @@
+<?php
+$MESS["REST_MENU_DEVOPS_LIST"] = "集成";
+$MESS["REST_MENU_DEVOPS_START"] = "常见用例";
+$MESS["REST_MENU_DEVOPS_STATISTIC"] = "统计数据";

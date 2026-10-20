@@ -1,0 +1,37 @@
+<?
+$MESS["ERROR_ADD_REC"] = "Lỗi thêm một bản ghi";
+$MESS["ERROR_LID_REC"] = "Trường \"Site\" không được thiết lập trong bản ghi";
+$MESS["ERROR_NAME_REC"] = "Trường \"Tên\" không được thiết lập trong bản ghi";
+$MESS["ERROR_UPDATE_REC"] = "Lỗi cập nhật bản ghi";
+$MESS["LANG_ALL"] = "Tất cả site";
+$MESS["LANG_FILTER_BTN"] = "Thiết lập bộ lọc";
+$MESS["LANG_FILTER_NAME"] = "Site";
+$MESS["PERSON_TYPE_TITLE"] = "Loại người thanh toán";
+$MESS["PERS_ACTIVE"] = "Lưu trữ";
+$MESS["PERS_PROPS"] = "Các thuộc tính";
+$MESS["PERS_TYPE_DEL"] = "Xoá";
+$MESS["PERS_TYPE_DEL_CONF"] = "Xóa loại người trả tiền sẽ gây ra loại bỏ tất cả các thuộc tính và thiết lập của nó. Nếu loại người trả tiền này có đơn đặt hàng, nó sẽ không bị xóa.";
+$MESS["PERS_TYPE_ID"] = "ID";
+$MESS["PERS_TYPE_LID"] = "Site";
+$MESS["PERS_TYPE_NAME"] = "Tên";
+$MESS["PERS_TYPE_NAV"] = "Loại người thanh toán";
+$MESS["PERS_TYPE_RESET"] = "Thiết lập lại";
+$MESS["PERS_TYPE_SORT"] = "Sắp xếp";
+$MESS["PERS_TYPE_UPD"] = "Lưu";
+$MESS["SALE_ALL"] = "tất cả";
+$MESS["SALE_FIELD_ACTIVE"] = "Lưu trữ";
+$MESS["SALE_F_DEL"] = "Xóa Bộ lọc";
+$MESS["SALE_F_FILTER"] = "Bộ lọc";
+$MESS["SALE_NO"] = "Không";
+$MESS["SALE_PROPS"] = "Các thuộc tính";
+$MESS["SALE_YES"] = "Có";
+$MESS["SPTAN_ADD_NEW"] = "Loại người thanh toán mới";
+$MESS["SPTAN_ADD_NEW_ALT"] = "Nhấn vào đây để thêm một loại người trả tiền mới";
+$MESS["SPTAN_DELETE_ALT1"] = "Xóa loại người thanh toán";
+$MESS["SPTAN_ERROR_DELETE"] = "Lỗi xóa bản ghi";
+$MESS["SPTAN_ERROR_UPDATE"] = "Lỗi thay đổi bản ghi";
+$MESS["SPTAN_UPDATE_ALT"] = "Chỉnh sửa loại người thanh toán";
+$MESS["SPTAN_VIEW_PROPS"] = "Đi tới danh sách thuộc tính";
+$MESS["SPT_ALL"] = "(tất cả)";
+$MESS["SPT_UNSET"] = "Thiết lập lại";
+?>

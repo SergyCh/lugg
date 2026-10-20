@@ -1,0 +1,4 @@
+<?
+$MESS["TASK_NAME_TASK_TEMPLATE_FULL"] = "完整任務範本存取";
+$MESS["TASK_NAME_TASK_TEMPLATE_READ"] = "讀取任務範本";
+?>

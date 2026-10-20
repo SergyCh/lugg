@@ -1,0 +1,35 @@
+<?
+$MESS["VI_CONFIG_NOTICE_2"] = "Burada numaralı telefondan giden varsayılan seçin: #LINK#";
+$MESS["VI_CONFIG_PAGE_CONFIGS"] = "Telefon Ayarları";
+$MESS["VI_NUMBERS_APPLY"] = "Uygula";
+$MESS["VI_NUMBERS_CANCEL"] = "İptal";
+$MESS["VI_NUMBERS_CONFIG"] = "Yapılandır";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE"] = "Giden aramalar için varsayılan numara";
+$MESS["VI_NUMBERS_CONFIG_BACKPHONE_TITLE"] = "Bitrix24'den arama yaptığında aradığın kişi bu numarayı görecek";
+$MESS["VI_NUMBERS_COUNT_TOTAL"] = "Toplam kayıt";
+$MESS["VI_NUMBERS_CREATE_TITLE"] = "Ayarları değiştir";
+$MESS["VI_NUMBERS_DEFAULT"] = "Varsayılan numara";
+$MESS["VI_NUMBERS_EDIT"] = "Düzenle";
+$MESS["VI_NUMBERS_ERROR"] = "Hata";
+$MESS["VI_NUMBERS_ERR_AJAX"] = "Bir hata oluştu. Lütfen yeniden deneyin.";
+$MESS["VI_NUMBERS_ERR_CODE"] = "Bu dahili numara alındı, lütfen başka bir tane gir.";
+$MESS["VI_NUMBERS_GRID_ACTION"] = "Eylem";
+$MESS["VI_NUMBERS_GRID_CODE"] = "Dahili numara";
+$MESS["VI_NUMBERS_GRID_NAME"] = "Kullanıcılar";
+$MESS["VI_NUMBERS_GRID_PHONE"] = "Giden aramalar için numara";
+$MESS["VI_NUMBERS_GRID_PHONE_DEVICE"] = "SIP Telefonu";
+$MESS["VI_NUMBERS_PHONE_CONNECT"] = "SIP telefonuna bağlan";
+$MESS["VI_NUMBERS_PHONE_CONNECT_INFO"] = "Telefon yapılandırması için bu verileri kullan";
+$MESS["VI_NUMBERS_PHONE_CONNECT_LOGIN"] = "Giriş";
+$MESS["VI_NUMBERS_PHONE_CONNECT_OFF"] = "OFF";
+$MESS["VI_NUMBERS_PHONE_CONNECT_ON"] = "AÇIK";
+$MESS["VI_NUMBERS_PHONE_CONNECT_PASSWORD"] = "Şifre";
+$MESS["VI_NUMBERS_PHONE_CONNECT_SERVER"] = "Sunucu";
+$MESS["VI_NUMBERS_PHONE_DEVICE_DISABLE"] = "Bağlı değil";
+$MESS["VI_NUMBERS_PHONE_DEVICE_ENABLE"] = "Bağlı";
+$MESS["VI_NUMBERS_SAVE"] = "Kaydet";
+$MESS["VI_NUMBERS_SEARCH"] = "Çalışan Arama";
+$MESS["VI_NUMBERS_SEARCH_BTN"] = "Bul";
+$MESS["VI_NUMBERS_SEARCH_CANCEL"] = "İptal";
+$MESS["VI_NUMBERS_TITLE"] = "Telefon numaralarını yapılandır";
+?>

@@ -1,0 +1,14 @@
+<?php
+$MESS["SENDER_DISPATCH_STATE1_W"] = "進行中";
+$MESS["SENDER_DISPATCH_STATE_ERROR_CAMPAIGN_INACTIVE"] = "ニュースレターキャンペーンは非アクティブです。";
+$MESS["SENDER_DISPATCH_STATE_ERROR_CHANGE"] = "キャンペーンのステータスを \"%old%\" から \"%new%\" に更新することはできません。";
+$MESS["SENDER_DISPATCH_STATE_H"] = "一時停止中";
+$MESS["SENDER_DISPATCH_STATE_I"] = "準備";
+$MESS["SENDER_DISPATCH_STATE_M"] = "セグメントを準備中";
+$MESS["SENDER_DISPATCH_STATE_N"] = "新規";
+$MESS["SENDER_DISPATCH_STATE_P"] = "一時中断中";
+$MESS["SENDER_DISPATCH_STATE_R"] = "送信準備完了";
+$MESS["SENDER_DISPATCH_STATE_S"] = "送信中";
+$MESS["SENDER_DISPATCH_STATE_T"] = "スケジュール済み";
+$MESS["SENDER_DISPATCH_STATE_X"] = "キャンセル済み";
+$MESS["SENDER_DISPATCH_STATE_Y"] = "送信済み";

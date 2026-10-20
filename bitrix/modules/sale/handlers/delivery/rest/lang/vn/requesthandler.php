@@ -1,0 +1,7 @@
+<?php
+$MESS["SALE_DELIVERY_REST_REQUEST_HANDLER_ACTION_NOT_SUPPORTED"] = "Bộ xử lý dịch vụ giao hàng không hỗ trợ hoạt động này.";
+$MESS["SALE_DELIVERY_REST_REQUEST_HANDLER_REQUEST_NOT_FOUND"] = "Không tìm thấy yêu cầu giao hàng";
+$MESS["SALE_DELIVERY_REST_REQUEST_NETWORK_ERROR"] = "Lỗi mạng. Vui lòng thử lại sau.";
+$MESS["SALE_DELIVERY_REST_REQUEST_REQUEST_ID_NOT_SPECIFIED"] = "Chưa quy định ID yêu cầu.";
+$MESS["SALE_DELIVERY_REST_REQUEST_SHIPMENTS_NOT_FOUND"] = "Không tìm thấy kiện hàng";
+$MESS["SALE_DELIVERY_REST_REQUEST_UNKNOWN_ERROR"] = "Có lỗi.";

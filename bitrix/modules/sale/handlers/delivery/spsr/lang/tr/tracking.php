@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_DLV_SRV_SPSR_T_DESCR"] = "#A1#\"SPSR EXPRESS\"#A2#</a> izleme servsi";
+$MESS["SALE_DLV_SRV_SPSR_T_ERROR_DATA"] = "Veri alınamıyor";
+$MESS["SALE_DLV_SRV_SPSR_T_TITLE"] = "SPSR EXPRESS";
+?>

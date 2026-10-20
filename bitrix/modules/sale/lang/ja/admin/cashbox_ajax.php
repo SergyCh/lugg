@@ -1,0 +1,7 @@
+<?
+$MESS["SALE_CASHBOX_ERROR_FIELD"] = "フィールド";
+$MESS["SALE_CASHBOX_ERROR_PARAMS"] = "制限パラメータは指定されていません";
+$MESS["SALE_CASHBOX_KKM_ID"] = "現金登録銘柄";
+$MESS["SALE_CASHBOX_KKM_NO_CHOOSE"] = "未選択";
+$MESS["SALE_CASHBOX_RESTRICTION_SORT"] = "並べ替え";
+?>

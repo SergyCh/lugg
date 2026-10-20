@@ -1,0 +1,4 @@
+<?
+$MESS["TASKS_MANAGER_TASK_TEMPLATE_CONVERSION_ERROR"] = "Lỗi chuyển đổi tác vụ";
+$MESS["TASKS_MANAGER_TASK_TEMPLATE_UNKNOWN_ERROR"] = "Lỗi không xác định";
+?>

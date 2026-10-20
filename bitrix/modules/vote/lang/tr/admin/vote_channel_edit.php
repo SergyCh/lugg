@@ -1,0 +1,31 @@
+<?
+$MESS["VOTE_ACCESS"] = "Erişim";
+$MESS["VOTE_ACTIVE"] = "Aktif:";
+$MESS["VOTE_CHANNEL_IS_NOT_EXISTS"] = "#ID# numaralı anket grubu bulunamadı.";
+$MESS["VOTE_CREATE"] = "Oluştur";
+$MESS["VOTE_CREATE_NEW_RECORD"] = "Yeni kanal oluştur";
+$MESS["VOTE_CREATE_VOTE"] = "Bir anket oluştur";
+$MESS["VOTE_DELETE"] = "Sil";
+$MESS["VOTE_DELETE_RECORD"] = "Kanalı sil";
+$MESS["VOTE_DELETE_RECORD_CONFIRM"] = "Anket kanalını ve içerdiği tüm anketleri silmek istediğinden emin misin?";
+$MESS["VOTE_EDIT_RECORD"] = "Anket kanalı ayarları # #ID#";
+$MESS["VOTE_GOT_ERROR"] = "Bir kanal kaydedilirken hata oluştu";
+$MESS["VOTE_GRP_PROP"] = "Kanal özellikleri";
+$MESS["VOTE_HIDDEN"] = "Gizle:";
+$MESS["VOTE_LIST"] = "Liste";
+$MESS["VOTE_NEW_RECORD"] = "Yeni anket kanalı";
+$MESS["VOTE_PROP"] = "Özellikler";
+$MESS["VOTE_RECORDS_LIST"] = "Kanal listesi";
+$MESS["VOTE_RIGHTS"] = "Kullanıcı gruplarının izinleri";
+$MESS["VOTE_SITE"] = "Siteler:";
+$MESS["VOTE_SITE_EDIT"] = "Siteyi Düzenle";
+$MESS["VOTE_SORTING"] = "indeksi sırala:";
+$MESS["VOTE_SYMBOLIC_NAME"] = "Anımsatıcı kod:";
+$MESS["VOTE_TIMESTAMP"] = "Değiştirilme:";
+$MESS["VOTE_TITLE"] = "Başlık:";
+$MESS["VOTE_USE_CAPTCHA"] = "CAPTCHA kullan";
+$MESS["VOTE_VOTES"] = "Anketler:";
+$MESS["VOTE_VOTES_TITLE"] = "Mevcut kanal için anketler listesi";
+$MESS["VOTE_VOTE_ADD"] = "Anket Ekle";
+$MESS["VOTE_VOTE_SINGLE"] = "Şu Grupta Anlık Olarak Sadece Bir Ankete İzin Ver:";
+?>

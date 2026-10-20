@@ -1,0 +1,5 @@
+<?
+$MESS["TASKS_AUTOMATION_TRIGGER_WEBHOOK_NAME"] = "Web-Hook";
+$MESS["TASKS_AUTOMATION_TRIGGER_PASSWORD_TITLE"] = "Externer Zugriff auf Aufgabenautomatisierung";
+$MESS["TASKS_AUTOMATION_TRIGGER_PASSWORD_COMMENT"] = "Vom Trigger erstellt";
+?>

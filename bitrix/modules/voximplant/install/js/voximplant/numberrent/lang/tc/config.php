@@ -1,0 +1,19 @@
+<?php
+$MESS["VI_CANCEL_DELETE_NUMBER_ERROR"] = "嘗試取消中斷連線時，電話號碼供應商返回了錯誤。請稍後再試。";
+$MESS["VI_DELETE_NUMBER_ERROR"] = "中斷連線時，電話號碼供應商返回了錯誤。請稍後再試。";
+$MESS["VI_NUMBER_BUNDLE_WILL_BE_DELETED"] = "在 24 小時內，本搭售方案將停用。";
+$MESS["VI_NUMBER_CONFIRM_ACTION"] = "確認動作";
+$MESS["VI_NUMBER_CONFIRM_BUNDLE_DISCONNECTION"] = "無法將一組號碼中的部分號碼單獨停用。您想要停用一組號碼中的所有號碼嗎？";
+$MESS["VI_NUMBER_ERROR"] = "錯誤";
+$MESS["VI_NUMBER_NUMBER_DELETE_CONFIRM"] = "您是否確定要從您的 Bitrix24 停用號碼 #NUMBER#？";
+$MESS["VI_NUMBER_NUMBER_RENTED_IN_BUNDLE"] = "此號碼是做為一組 #COUNT# 個號碼進行租用：";
+$MESS["VI_NUMBER_NUMBER_WILL_BE_DELETED"] = "在 24 小時內，本號碼將停用。";
+$MESS["VI_NUMBER_RENT_CLOSE"] = "關閉";
+$MESS["VI_NUMBER_RENT_CONFIGURE_NUMBER"] = "設定號碼";
+$MESS["VI_NUMBER_RENT_CONFIGURE_NUMBERS"] = "配置號碼";
+$MESS["VI_NUMBER_RENT_CONGRATULATIONS"] = "恭喜您！";
+$MESS["VI_NUMBER_RENT_DOCUMENTS_REQUIRED"] = "若要使用租用的號碼開始，您必須上傳法律文件。";
+$MESS["VI_NUMBER_RENT_NUMBERS_ATTACHED"] = "號碼 #NUMBERS# 已經連線至您的 Bitrix24！";
+$MESS["VI_NUMBER_RENT_NUMBER_ATTACHED"] = "號碼 #NUMBER# 已經連線至您的 Bitrix24！";
+$MESS["VI_NUMBER_RENT_NUMBER_RESERVED"] = "號碼 #NUMBER# 已為您保留！";
+$MESS["VI_NUMBER_RENT_UPLOAD_DOCUMENTS"] = "上傳文件";

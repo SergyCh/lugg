@@ -1,0 +1,24 @@
+<?php
+$MESS["MP_ERROR_INCORRECT_URL_INSTALL"] = "URL pemasangan salah.";
+$MESS["PAYMENT_MESSAGE_D_N_Y"] = "Beberapa ciri aplikasi adalah tidak tersedia. Sila hubungi pentadbir anda untuk memasang versi penuh.";
+$MESS["PAYMENT_MESSAGE_D_N_Y_A"] = "Beberapa ciri aplikasi adalah tidak tersedia. Sila beli versi penuh.";
+$MESS["PAYMENT_MESSAGE_D_Y_Y"] = "Langganan aplikasi anda telah tamat tempoh. Beberapa ciri aplikasi adalah tidak tersedia. Sila hubungi pentadbir anda untuk memasang versi penuh.";
+$MESS["PAYMENT_MESSAGE_D_Y_Y_A"] = "Langganan aplikasi anda telah tamat tempoh. Beberapa ciri aplikasi adalah tidak tersedia.";
+$MESS["PAYMENT_MESSAGE_HOLD_OVERLOAD"] = "Aplikasi ini telah disekat disebabkan oleh beban berlebihan. Sila hubungi pentadbir Bitrix24.";
+$MESS["PAYMENT_MESSAGE_HOLD_OVERLOAD_A"] = "Aplikasi ini telah disekat disebabkan oleh beban berlebihan. Sila hubungi Meja Bantuan untuk membaiki masalah tersebut.";
+$MESS["PAYMENT_MESSAGE_P_N_Y"] = "Langganan aplikasi anda akan tamat tempoh dalam <b>#DAYS#</b> hari. Sila hubungi pentadbir anda untuk membaharui langganan.";
+$MESS["PAYMENT_MESSAGE_P_N_Y_A"] = "Langganan aplikasi anda akan tamat tempoh dalam <b>#DAYS#</b> hari.";
+$MESS["PAYMENT_MESSAGE_P_Y_N"] = "Aplikasi tidak lagi tersedia kerana langganan anda telah tamat tempoh. Sila hubungi pentadbir anda untuk membaharui langganan.";
+$MESS["PAYMENT_MESSAGE_P_Y_N_A"] = "Aplikasi tidak lagi tersedia kerana langganan anda telah tamat tempoh.";
+$MESS["PAYMENT_MESSAGE_P_Y_Y"] = "Langganan aplikasi anda telah tamat tempoh. Sila hubungi pentadbir anda untuk memasang versi penuh.";
+$MESS["PAYMENT_MESSAGE_P_Y_Y_A"] = "Langganan aplikasi anda telah tamat tempoh.";
+$MESS["PAYMENT_MESSAGE_S_N_Y"] = "Anda mempunyai <b>#DAYS#</b> hari lagi sehingga langganan aplikasi anda tamat tempoh. Sila hubungi pentadbir untuk membaharui langganan.";
+$MESS["PAYMENT_MESSAGE_S_N_Y_A"] = "Anda mempunyai <b>#DAYS#</b> hari lagi sehingga langganan aplikasi anda tamat tempoh.";
+$MESS["PAYMENT_MESSAGE_S_Y_N"] = "Aplikasi telah disekat kerana langganan anda telah tamat tempoh. Sila hubungi pentadbir anda untuk membaharui langganan.";
+$MESS["PAYMENT_MESSAGE_S_Y_N_A"] = "Aplikasi telah disekat kerana langganan anda telah tamat tempoh.";
+$MESS["PAYMENT_MESSAGE_S_Y_Y"] = "Langganan aplikasi anda telah tamat tempoh. Sila hubungi pentadbir anda untuk untuk membaharui langganan.";
+$MESS["PAYMENT_MESSAGE_S_Y_Y_A"] = "Langganan aplikasi anda telah tamat tempoh.";
+$MESS["PAYMENT_MESSAGE_T_N_Y"] = "Tempoh percubaan akan tamat tempoh dalam <b>#DAYS#</b> hari. Sila hubungi pentadbir anda untuk memasang versi penuh.";
+$MESS["PAYMENT_MESSAGE_T_N_Y_A"] = "Tempoh percubaan akan tamat tempoh dalam <b>#DAYS#</b>hari.";
+$MESS["PAYMENT_MESSAGE_T_Y_N"] = "Tempoh percubaan telah tamat tempoh. Sila hubungi pentadbir anda untuk memasang versi penuh.";
+$MESS["PAYMENT_MESSAGE_T_Y_N_A"] = "Tempoh percubaan telah tamat tempoh. Sila beli versi penuh.";

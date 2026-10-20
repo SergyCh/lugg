@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_LOCATION_GROUP_ENTITY_CODE_FIELD"] = "प्रतीकात्मक कोड";
+$MESS["SALE_LOCATION_GROUP_ENTITY_SORT_FIELD"] = "सॉर्टिंग";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["SONET_INSTALL_NAME"] = "सोशल नेटवर्क";
+$MESS["SONET_UF_SG_DEPT_EDIT_FORM_LABEL"] = "विभाग";
+$MESS["SONET_UF_SG_DEPT_LIST_COLUMN_LABEL"] = "विभाग";
+$MESS["SONET_UF_SG_DEPT_LIST_FILTER_LABEL"] = "विभाग";
+?>

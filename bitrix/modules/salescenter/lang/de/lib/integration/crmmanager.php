@@ -1,0 +1,6 @@
+<?php
+$MESS["SALESCENTER_CRMMANAGER_COMPILATION_SMS_TEMPLATE"] = "Diese Produkte haben wir für Sie ausgewählt. #LINK#";
+$MESS["SALESCENTER_CRMMANAGER_SMS_TEMPLATE_3"] = "Zahlungslink: #LINK#";
+$MESS["SALESCENTER_CRMMANAGER_SMS_TEMPLATE_WRAPPED"] = "Zahlungslink:\r\n#LINK#";
+$MESS["SALESCENTER_CRMMANAGER_TERMINAL_PAYMENT_APP_LINK_TEMPLATE"] = "#MANAGER_NAME# bittet Sie, die Bitrix24 Mobile App zu installieren, um Zahlungen über Terminal zu empfangen. #APP_URL#";
+$MESS["SALESCENTER_CRMMANAGER_TERMINAL_PAYMENT_PAID_SMS_TEMPLATE"] = "Informationen zur Zahlung: #CHECK_URL#";

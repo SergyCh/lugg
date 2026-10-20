@@ -1,0 +1,6 @@
+<?php
+$MESS["TASKS_SCRUM_DEFINITION_OF_DONE_READ_REQUIRED_OPTION_ERROR"] = "\"必須項目\" オプションを読み込み中にエラーが発生しました";
+$MESS["TASKS_SCRUM_DEFINITION_OF_DONE_SAVE_ITEM_ERROR"] = "リストを保存中にエラーが発生しました";
+$MESS["TASKS_SDC_ERROR_ACCESS_DENIED"] = "アクセスが拒否されました。";
+$MESS["TASKS_SDC_ERROR_INCLUDE_MODULE_ERROR"] = "必要なモジュールを接続できません。";
+$MESS["TASKS_SDC_ERROR_TYPE_NOT_FOUND"] = "タイプが見つかりません。";

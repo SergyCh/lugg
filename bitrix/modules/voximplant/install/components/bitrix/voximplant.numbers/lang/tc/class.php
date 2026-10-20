@@ -1,0 +1,5 @@
+<?
+$MESS["COMP_VI_ACCESS_DENIED"] = "存取權限不足";
+$MESS["VI_NUMBERS_FILTER_EXTENSION"] = "分機號碼";
+$MESS["VI_NUMBERS_FILTER_NAME"] = "名字和姓氏";
+?>

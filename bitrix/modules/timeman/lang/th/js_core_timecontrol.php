@@ -1,0 +1,5 @@
+<?
+$MESS["JS_CORE_TC_CONFIRM_CLOSE"] = "ปิด";
+$MESS["JS_CORE_TC_DIALOG_CLOSE"] = "ปิด";
+$MESS["JS_CORE_TC_SEND_FORM"] = "บันทึก";
+?>

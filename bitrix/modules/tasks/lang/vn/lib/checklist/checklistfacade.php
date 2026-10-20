@@ -1,0 +1,17 @@
+<?
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_ADD"] = "Thêm mục";
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_MODIFY"] = "Sửa mục";
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_NOT_ALLOWED"] = "#ACTION_NAME#: hành động không khả dụng";
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_REMOVE"] = "Xóa mục";
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_REORDER"] = "Di chuyển mục";
+$MESS["TASKS_CHECKLIST_FACADE_ACTION_TOGGLE"] = "Sửa trạng thái mục";
+$MESS["TASKS_CHECKLIST_FACADE_ATTACHMENT_ADDING_FAILED"] = "Lỗi khi thêm tập tin đính kèm";
+$MESS["TASKS_CHECKLIST_FACADE_CHECKLIST_DELETE_FAILED"] = "Lỗi khi xóa mục";
+$MESS["TASKS_CHECKLIST_FACADE_EMPTY_FIELDS"] = "Chưa quy định các trường có thể chỉnh sửa";
+$MESS["TASKS_CHECKLIST_FACADE_EMPTY_TITLE"] = "Thiếu tên mục";
+$MESS["TASKS_CHECKLIST_FACADE_MEMBER_DELETE_FAILED"] = "Lỗi khi xóa người tham gia";
+$MESS["TASKS_CHECKLIST_FACADE_NOT_ALLOWED_FIELD"] = "Trường không xác định được chuyển đi [#FIELD_NAME#]";
+$MESS["TASKS_CHECKLIST_FACADE_NO_LOOPS_AVAILABLE"] = "Mục cha không thể là một mục con của chính nó";
+$MESS["TASKS_CHECKLIST_FACADE_USER_FIELD_DELETE_FAILED"] = "Lỗi khi xóa trường tùy chỉnh";
+$MESS["TASKS_CHECKLIST_FACADE_WRONG_MEMBER_TYPE"] = "Loại người dùng không xác định được chuyển đi [#TYPE#]";
+?>

@@ -1,0 +1,4 @@
+<?php
+$MESS["SONET_LIVEFEED_TIMEMAN_ENTRY_PINNED_DESCRIPTION"] = "Onay gerekiyor";
+$MESS["SONET_LIVEFEED_TIMEMAN_ENTRY_PINNED_DESCRIPTION2"] = "Onaylandı";
+$MESS["SONET_LIVEFEED_TIMEMAN_ENTRY_TITLE"] = "#USER_NAME# isimli kullanıcının çalışma günü #DATE# olarak değiştirildi";

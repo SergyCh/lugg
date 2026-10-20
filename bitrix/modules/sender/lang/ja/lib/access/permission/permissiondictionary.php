@@ -1,0 +1,34 @@
+<?
+$MESS["ADS_CLIENT_VIEW"] = "広告受信者の表示";
+$MESS["ADS_CONNECT_CABINET"] = "広告アカウントの接続";
+$MESS["ADS_FB_INSTAGRAM_EDIT"] = "FacebookおよびInstagram広告の管理";
+$MESS["ADS_GOOGLE_EDIT"] = "Google AdWordsの管理";
+$MESS["ADS_LOOK_ALIKE_FB_EDIT"] = "FacebookおよびInstagramルックアライク広告の管理";
+$MESS["ADS_PAUSE_START_STOP"] = "広告の実行、停止、一時停止";
+$MESS["ADS_VIEW"] = "広告キャンペーンの表示";
+$MESS["BLACKLIST_EDIT"] = "ブラックリストの編集";
+$MESS["BLACKLIST_VIEW"] = "ブラックリストの表示";
+$MESS["MAILING_AUDIO_CALL_EDIT"] = "音声通話の作成";
+$MESS["MAILING_CLIENT_VIEW"] = "キャンペーン受信者の表示";
+$MESS["MAILING_EMAIL_EDIT"] = "メールキャンペーンの作成";
+$MESS["MAILING_INFO_CALL_EDIT"] = "音声放送の作成";
+$MESS["MAILING_MESSENGER_EDIT"] = "メッセンジャーキャンペーンの作成";
+$MESS["MAILING_PAUSE_START_STOP"] = "キャンペーンの実行、停止、一時停止";
+$MESS["MAILING_SMS_EDIT"] = "SMSキャンペーンの作成";
+$MESS["MAILING_VIEW"] = "キャンペーンの表示";
+$MESS["RC_EDIT"] = "販売推進ルールの作成";
+$MESS["RC_PAUSE_START_STOP"] = "販売推進の実行、停止、一時停止";
+$MESS["RC_VIEW"] = "販売推進ルールの表示";
+$MESS["SEGMENT_CLIENT_EDIT"] = "クライアントの編集";
+$MESS["SEGMENT_CLIENT_OWN_CATEGORY"] = "現行パイプラインのクライアントを表示";
+$MESS["SEGMENT_CLIENT_PERSONAL_EDIT"] = "カスタムアドレスのアップロード";
+$MESS["SEGMENT_CLIENT_VIEW"] = "セグメントクライアントの表示";
+$MESS["SEGMENT_EDIT"] = "セグメントの作成と編集";
+$MESS["SEGMENT_LEAD_EDIT"] = "リードの編集";
+$MESS["SEGMENT_VIEW"] = "既存セグメントの表示";
+$MESS["SETTINGS_EDIT"] = "設定の編集";
+$MESS["SETTINGS_VIEW"] = "設定の表示";
+$MESS["START_VIEW"] = "開始ページの表示";
+$MESS["TEMPLATE_EDIT"] = "テンプレートの編集";
+$MESS["TEMPLATE_VIEW"] = "テンプレートの表示";
+?>

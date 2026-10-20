@@ -1,0 +1,4 @@
+<?
+$MESS["JS_UI_ACTIONPANEL_IS_SELECTED"] = "चयनित:";
+$MESS["JS_UI_ACTIONPANEL_MORE_BLOCK"] = "अधिक...";
+?>

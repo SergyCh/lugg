@@ -1,0 +1,47 @@
+<?
+$MESS["rub_act"] = "Kích hoạt:";
+$MESS["rub_add"] = "Thêm";
+$MESS["rub_auto"] = "Tự động (phát hành bản tin được dựa trên mẫu và sẽ được tạo ra theo đúng tiến độ):";
+$MESS["rub_check"] = "Kiểm tra";
+$MESS["rub_code"] = "Mã Mnemonic:";
+$MESS["rub_delete"] = "Xoá";
+$MESS["rub_desc"] = "Mô tả cho người đăng ký <br> (tối đa 2000 ký tự.):";
+$MESS["rub_dom"] = "Ngày trong tháng (ví dụ 1,10-20,25):";
+$MESS["rub_dow"] = "Các ngày trong tuần";
+$MESS["rub_last_executed"] = "Thời gian thực hiện gần đây nhất";
+$MESS["rub_list"] = "Danh sách danh mục";
+$MESS["rub_list_title"] = "Danh sách các đăng ký bản tin";
+$MESS["rub_manage"] = "Duyệt bằng trình duyệt trang web";
+$MESS["rub_name"] = "Tên:";
+$MESS["rub_no_name"] = "Không có tên";
+$MESS["rub_no_templates"] = "Không có mẫu nào";
+$MESS["rub_post_fields"] = "Trường bản tin";
+$MESS["rub_post_fields_from"] = "Từ:";
+$MESS["rub_save_error"] = "Lỗi khi lưu theo dõi bản tin.";
+$MESS["rub_saved"] = "Theo dõi bản tin đã được lưu thành công";
+$MESS["rub_schedule"] = "Lập lịch";
+$MESS["rub_site"] = "
+Các danh mục trên trang web:";
+$MESS["rub_sort"] = "Sắp xếp chỉ mục:";
+$MESS["rub_tab_generation"] = "Tự động tạo ra";
+$MESS["rub_tab_generation_title"] = "Tự động thiết lập theo dõi bản tin";
+$MESS["rub_tab_rubric"] = "Đăng ký bản tin";
+$MESS["rub_tab_rubric_title"] = "Các thông số chính của theo dõi bản tin ";
+$MESS["rub_template"] = "Mẫu";
+$MESS["rub_templates"] = "Mẫu:";
+$MESS["rub_title_add"] = "Thêm danh mục";
+$MESS["rub_title_edit"] = "Chỉnh sửa danh mục #";
+$MESS["rub_tod"] = "Thời gian trong ngày (ví dụ 9: 00,18: 00):";
+$MESS["rub_visible"] = "Công khai:";
+$MESS["rubric_fri"] = "T6";
+$MESS["rubric_mnu_add"] = "Thêm một danh mục mới";
+$MESS["rubric_mnu_check"] = "Kiểm tra mẫu";
+$MESS["rubric_mnu_del"] = "Xóa danh mục";
+$MESS["rubric_mnu_del_conf"] = "Xóa danh mục?";
+$MESS["rubric_mon"] = "T2";
+$MESS["rubric_sat"] = "T7";
+$MESS["rubric_sun"] = "CN";
+$MESS["rubric_thu"] = "T5";
+$MESS["rubric_tue"] = "T3";
+$MESS["rubric_wed"] = "T4";
+?>

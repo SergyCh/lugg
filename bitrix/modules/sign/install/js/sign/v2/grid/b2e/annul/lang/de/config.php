@@ -1,0 +1,19 @@
+<?php
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_CONFIRM_NO"] = "Abbrechen";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_CONFIRM_TEXT"] = "Dokumente (#COUNT#) erhalten den Status „Annulliert“ und werden nicht mehr in der Hauptliste angezeigt. Sie können sie über den Filter für diesen Status finden. Diese Aktion kann rückgängig gemacht werden.";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_CONFIRM_TITLE"] = "Dokumente annullieren";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_CONFIRM_YES"] = "Ja, annullieren";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_NOTHING_TO_DO"] = "Für diese Aktion sind keine Dokumente verfügbar.";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_ONE_CONFIRM_TEXT"] = "Das Dokument erhält den Status „Annulliert“ und wird nicht mehr in der Hauptliste angezeigt. Sie können es über den Filter für diesen Status finden. Diese Aktion kann rückgängig gemacht werden.";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_ONE_CONFIRM_TITLE"] = "Dokument annullieren";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_ONE_DONE"] = "Das Dokument wurde annulliert.";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_ONE_UNCHANGED"] = "Das Dokument ist bereits annulliert.";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_RESULT"] = "Geändert: #CHANGED#, unverändert: #UNCHANGED#";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_RESULT_WITH_FORBIDDEN"] = "Geändert: #CHANGED#, unverändert: #UNCHANGED#, keine Berechtigung: #FORBIDDEN#";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_CONFIRM_TEXT"] = "Die Markierung „Annulliert“ wird von den ausgewählten Dokumenten (#COUNT#) entfernt.";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_CONFIRM_TITLE"] = "Annullierung aufheben";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_CONFIRM_YES"] = "Ja";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_ONE_CONFIRM_TEXT"] = "Die Markierung „Annulliert“ wird vom Dokument entfernt.";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_ONE_CONFIRM_TITLE"] = "Annullierung aufheben";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_ONE_DONE"] = "Annullierung aufgehoben.";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_ONE_UNCHANGED"] = "Die Annullierung wurde bereits aufgehoben.";

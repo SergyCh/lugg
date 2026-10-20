@@ -1,0 +1,21 @@
+<?php
+$MESS["ARCHIVE_ERROR_PRODUCT_NOT_FOUND"] = "Product##ID#-#NAME#はカタログに見つかりませんでした";
+$MESS["SALE_OK_ACCESS_DENIED"] = "アクセス拒否されました";
+$MESS["SALE_OK_ARCHIVE_LIST"] = "注文アーカイブ";
+$MESS["SALE_OK_ARCHIVE_LIST_TITLE"] = "注文アーカイブを見る";
+$MESS["SALE_OK_BLOCK_TITLE_ADDITIONAL"] = "追加情報";
+$MESS["SALE_OK_BLOCK_TITLE_BASKET"] = "注文品";
+$MESS["SALE_OK_BLOCK_TITLE_BIGDATA"] = "お客様情報[BIG DATA]";
+$MESS["SALE_OK_BLOCK_TITLE_BUYER"] = "顧客";
+$MESS["SALE_OK_BLOCK_TITLE_DELIVERY"] = "フルフィルメント";
+$MESS["SALE_OK_BLOCK_TITLE_FINANCEINFO"] = "財務情報を注文する";
+$MESS["SALE_OK_BLOCK_TITLE_PAYMENT"] = "支払い";
+$MESS["SALE_OK_BLOCK_TITLE_RELPROPS"] = "お支払いと配送のプロパティ";
+$MESS["SALE_OK_BLOCK_TITLE_STATUSORDER"] = "注文ステータス";
+$MESS["SALE_OK_LIST"] = "注文";
+$MESS["SALE_OK_LIST_TITLE"] = "注文リストに行く";
+$MESS["SALE_OK_ORDER_CREATE_ERROR"] = "注文の作成中にエラーが発生しました";
+$MESS["SALE_OK_STATUS"] = "注文ステータス";
+$MESS["SALE_OK_TAB_ORDER"] = "注文品";
+$MESS["SALE_OK_TITLE_NO_SITE"] = "注文を追加する";
+$MESS["SALE_OK_TITLE_SITE"] = "注文の追加、Webサイト:##SITE##";

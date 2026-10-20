@@ -1,0 +1,4 @@
+<?
+$MESS["TASK_NAME_TASK_TEMPLATE_FULL"] = "完整任务模板访问权限";
+$MESS["TASK_NAME_TASK_TEMPLATE_READ"] = "阅读任务模板";
+?>

@@ -1,0 +1,4 @@
+<?php
+$MESS["SALE_OK_BLOCK_TITLE_BASKET"] = "訂單";
+$MESS["SALE_OK_LIST"] = "訂單";
+$MESS["SALE_OK_TAB_ORDER"] = "訂單";

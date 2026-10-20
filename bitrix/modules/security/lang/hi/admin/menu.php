@@ -1,0 +1,34 @@
+<?
+$MESS["SEC_MENU_ACTIVITY_ITEM"] = "एक्टिविटी कंट्रोल";
+$MESS["SEC_MENU_ACTIVITY_TITLE"] = "Web Analytics मॉड्यूल का उपयोग कर एक्टिविटी सीमाओं को कॉन्फ़िगर करें";
+$MESS["SEC_MENU_ADMINIP_ITEM"] = "कंट्रोल पैनल सुरक्षा";
+$MESS["SEC_MENU_ADMINIP_TITLE"] = "IP पते के जरिये कंट्रोल पैनल का एक्सेस फिल्टर करें";
+$MESS["SEC_MENU_ANTIVIRUS_ITEM"] = "वेब एंटीवायरस";
+$MESS["SEC_MENU_ANTIVIRUS_TITLE"] = "एंटीवायरस प्रबंधन और कॉन्फ़िगरेशन";
+$MESS["SEC_MENU_FILE_ITEM"] = "इंटेग्रिटी कंट्रोल";
+$MESS["SEC_MENU_FILE_TITLE"] = "फ़ाइल इंटेग्रिटी सत्यापित करें";
+$MESS["SEC_MENU_FILTER_ITEM"] = "प्रोएक्टिव फ़िल्टर";
+$MESS["SEC_MENU_FILTER_LOG_ITEM"] = "घुसपैठ लॉग";
+$MESS["SEC_MENU_FILTER_LOG_TITLE"] = "घुसपैठ लॉग देखें";
+$MESS["SEC_MENU_FILTER_TITLE"] = "प्रोएक्टिव फ़िल्टर प्रबंधित करें";
+$MESS["SEC_MENU_FRAME_ITEM"] = "एंटी-फ्रेम सुरक्षा";
+$MESS["SEC_MENU_FRAME_TITLE"] = "एंटी-फ्रेम सुरक्षा सक्षम करता है";
+$MESS["SEC_MENU_HOSTS_ITEM"] = "होस्ट/डोमेन";
+$MESS["SEC_MENU_HOSTS_TITLE"] = "होस्ट प्रतिबंध प्राथमिकताएँ";
+$MESS["SEC_MENU_IP_ITEM"] = "स्टॉप सूची";
+$MESS["SEC_MENU_IP_TITLE"] = "IP ब्लॉकिंग नियम";
+$MESS["SEC_MENU_ITEM"] = "प्रोएक्टिव (अग्रसक्रिय) बचाव";
+$MESS["SEC_MENU_OTP_NEW_ITEM"] = "दो-चरणीय प्रमाणीकरण";
+$MESS["SEC_MENU_OTP_NEW_ITEM_TITLE"] = "दो-चरणीय प्रमाणीकरण सक्षम और कॉन्फ़िगर करें";
+$MESS["SEC_MENU_PANEL_ITEM"] = "सुरक्षा पैनल";
+$MESS["SEC_MENU_PANEL_TITLE"] = "सुरक्षा पैनल सेटिंग सारांश";
+$MESS["SEC_MENU_PHP_ITEM"] = "PHP कॉन्फ़िगरेशन पर सिफारिशें";
+$MESS["SEC_MENU_PHP_TITLE"] = "PHP कॉन्फ़िगरेशन पर सिफारिशें";
+$MESS["SEC_MENU_REDIRECT_ITEM"] = "सुरक्षा रीडायरेक्ट करें";
+$MESS["SEC_MENU_REDIRECT_TITLE"] = "फ़िशिंग हमलों के विरुद्ध रीडायरेक्ट सुरक्षा सक्षम करना।";
+$MESS["SEC_MENU_SCANNER_ITEM"] = "सुरक्षा स्कैनर";
+$MESS["SEC_MENU_SCANNER_TITLE"] = "सुरक्षा स्कैनर चलाएँ";
+$MESS["SEC_MENU_SESSION_ITEM"] = "सत्र सुरक्षा";
+$MESS["SEC_MENU_SESSION_TITLE"] = "सत्र सुरक्षा पैरामीटर";
+$MESS["SEC_MENU_TITLE"] = "प्रोएक्टिव बचाव कॉन्फ़िगर करें";
+?>

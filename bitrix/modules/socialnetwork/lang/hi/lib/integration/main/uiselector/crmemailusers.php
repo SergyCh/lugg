@@ -1,0 +1,4 @@
+<?
+$MESS["MAIN_UI_SELECTOR_TAB_CRM_EMAIL_USERS"] = "CRM ईमेल उपयोगकर्ता";
+$MESS["MAIN_UI_SELECTOR_TITLE_CRM_EMAIL_USERS"] = "CRM ईमेल उपयोगकर्ता:";
+?>

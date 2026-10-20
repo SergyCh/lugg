@@ -1,0 +1,10 @@
+<?
+$MESS["SONET_C33_T_F_ARCHIVE"] = "封存";
+$MESS["SONET_C33_T_F_EXTRANET"] = "外部網路";
+$MESS["SONET_C33_T_F_MY"] = "我的群組";
+$MESS["SONET_C33_T_F_MY_PROJECT"] = "我的專案";
+$MESS["SONET_C33_T_F_TAGS"] = "按標籤";
+$MESS["SONET_C36_T_F_ALL"] = "所有群組";
+$MESS["SONET_C36_T_F_ALL_PROJECT"] = "所有專案";
+$MESS["SONET_C36_T_F_FAVORITES"] = "常用";
+?>

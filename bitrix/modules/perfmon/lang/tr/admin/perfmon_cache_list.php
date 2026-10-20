@@ -1,0 +1,36 @@
+<?
+$MESS["PERFMON_CACHE_AVG_CACHE_SIZE"] = "Önbellek (ortalama)";
+$MESS["PERFMON_CACHE_BASE_DIR"] = "Tür";
+$MESS["PERFMON_CACHE_CACHE_PATH"] = "Önbellek dosya yolu";
+$MESS["PERFMON_CACHE_CACHE_SIZE"] = "Boyut";
+$MESS["PERFMON_CACHE_COMPONENT_ID"] = "Bileşen örneği";
+$MESS["PERFMON_CACHE_COMPONENT_NAME"] = "Bileşen";
+$MESS["PERFMON_CACHE_COUNT"] = "Önbellek işlemleri";
+$MESS["PERFMON_CACHE_COUNT_C"] = "Önbellek sıfırlama";
+$MESS["PERFMON_CACHE_COUNT_R"] = "Önbellek okumaları";
+$MESS["PERFMON_CACHE_COUNT_W"] = "Önbellek yazma";
+$MESS["PERFMON_CACHE_FILE_NAME"] = "Dosya";
+$MESS["PERFMON_CACHE_FIND"] = "Ara";
+$MESS["PERFMON_CACHE_GROUP_BASE_DIR"] = "Türüne göre gruplandır";
+$MESS["PERFMON_CACHE_GROUP_COMP"] = "Bileşenlere göre gruplandır";
+$MESS["PERFMON_CACHE_GROUP_FILE_NAME"] = "Dosyaya göre gruplandır";
+$MESS["PERFMON_CACHE_GROUP_INIT_DIR"] = "Dizine göre gruplandır";
+$MESS["PERFMON_CACHE_GROUP_NONE"] = "Gruplandırılmamış";
+$MESS["PERFMON_CACHE_HIT_ID"] = "Tıklama";
+$MESS["PERFMON_CACHE_HIT_RATIO"] = "Tıklama oranı";
+$MESS["PERFMON_CACHE_ID"] = "ID";
+$MESS["PERFMON_CACHE_INIT_DIR"] = "Dizin";
+$MESS["PERFMON_CACHE_MANAGED"] = "yönetilmiş";
+$MESS["PERFMON_CACHE_MAX_CACHE_SIZE"] = "Önbellek (maksimum)";
+$MESS["PERFMON_CACHE_MIN_CACHE_SIZE"] = "Önbellek (minimum)";
+$MESS["PERFMON_CACHE_MODULE_NAME"] = "Modül";
+$MESS["PERFMON_CACHE_NN"] = "No.";
+$MESS["PERFMON_CACHE_OP_MODE"] = "Operasyon";
+$MESS["PERFMON_CACHE_OP_MODE_C"] = "Sıfırla";
+$MESS["PERFMON_CACHE_OP_MODE_R"] = "Oku";
+$MESS["PERFMON_CACHE_OP_MODE_W"] = "Yaz";
+$MESS["PERFMON_CACHE_PAGE"] = "Önbellek";
+$MESS["PERFMON_CACHE_SUM_CACHE_SIZE"] = "Önbellek (toplam)";
+$MESS["PERFMON_CACHE_TITLE"] = "Performans ekranı: Önbellek";
+$MESS["PERFMON_CACHE_UNMANAGED"] = "yönetilmemiş";
+?>

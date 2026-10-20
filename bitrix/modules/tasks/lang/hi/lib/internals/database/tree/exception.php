@@ -1,0 +1,4 @@
+<?
+$MESS["TASK_TREE_EXCEPTION_LINK_DOES_NOT_EXIST_EXCEPTION"] = "टास्क लिंक नहीं हैं";
+$MESS["TASK_TREE_EXCEPTION_LINK_EXISTS_EXCEPTION"] = "टास्क पहले से ही लिंक हैं";
+?>

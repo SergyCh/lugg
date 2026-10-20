@@ -1,0 +1,3 @@
+<?php
+$MESS["UI_BOTTOMSHEET_CLOSE"] = "Tutup";
+$MESS["UI_BOTTOMSHEET_HELP"] = "Bantuan";

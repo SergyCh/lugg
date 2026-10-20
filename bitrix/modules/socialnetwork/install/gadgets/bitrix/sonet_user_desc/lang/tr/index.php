@@ -1,0 +1,31 @@
+<?
+$MESS["GD_SONET_USER_DESC_FORWARD_TO"] = "Mesajları Bitrix24'üne ilet";
+$MESS["GD_SONET_USER_DESC_FORWARD_TO_BLOG_POST"] = "Haber Akışına gönderi eklemek için";
+$MESS["GD_SONET_USER_DESC_FORWARD_TO_TASK"] = "Görev oluşturmak için";
+$MESS["GD_SONET_USER_DESC_FORWARD_TO_SHOW"] = "Göster";
+$MESS["GD_SONET_USER_DESC_SYNCHRONIZE"] = "Senkronizasyon";
+$MESS["GD_SONET_USER_DESC_SYNCHRONIZE_SETUP"] = "Ayarlar";
+$MESS["GD_SONET_USER_DESC_CONTACT_TITLE"] = "İletişim Bilgisi";
+$MESS["GD_SONET_USER_DESC_CONTACT_UNSET"] = "Kişi bilgisi sağlanmadı.";
+$MESS["GD_SONET_USER_DESC_CONTACT_UNAVAIL"] = "Kişi bilgisi erişilemez.";
+$MESS["GD_SONET_USER_DESC_PERSONAL_TITLE"] = "Kişisel Ayrıntılar";
+$MESS["GD_SONET_USER_DESC_PERSONAL_UNAVAIL"] = "Kişisel bilgiler geçersiz";
+$MESS["GD_SONET_USER_DESC_VOTE"] = "Oylama";
+$MESS["GD_SONET_USER_DESC_MANAGER"] = "Şuna Bağlı:";
+$MESS["GD_SONET_USER_DESC_EMPLOYEES"] = "Sorumlu:";
+$MESS["GD_SONET_USER_DESC_EMPLOYEES_NUM"] = "Çalışanlar";
+$MESS["GD_SONET_USER_DESC_SECURITY_TITLE"] = "Güvenlik";
+$MESS["GD_SONET_USER_DESC_OTP_AUTH"] = "İki aşamalı doğrulama";
+$MESS["GD_SONET_USER_DESC_OTP_NO_DAYS"] = "Her zaman";
+$MESS["GD_SONET_USER_DESC_OTP_ACTIVE"] = "AÇIK";
+$MESS["GD_SONET_USER_DESC_OTP_NOT_ACTIVE"] = "OFF";
+$MESS["GD_SONET_USER_DESC_OTP_CHANGE_PHONE"] = "Yeni telefon için ayarla";
+$MESS["GD_SONET_USER_DESC_OTP_ACTIVATE"] = "Etkinleştir";
+$MESS["GD_SONET_USER_DESC_OTP_DEACTIVATE"] = "devredışı Bırak";
+$MESS["GD_SONET_USER_DESC_OTP_PROROGUE"] = "Gecikme";
+$MESS["GD_SONET_USER_DESC_OTP_LEFT_DAYS"] = "(şurada etkin olacaktır: #NUM#)";
+$MESS["GD_SONET_USER_DESC_OTP_CODES"] = "Kurtarma kodları";
+$MESS["GD_SONET_USER_DESC_OTP_CODES_SHOW"] = "Görünüm";
+$MESS["GD_SONET_USER_DESC_OTP_PASSWORDS"] = "Uygulama şifreleri";
+$MESS["GD_SONET_USER_DESC_OTP_PASSWORDS_SETUP"] = "Ayarlar";
+?>

@@ -1,0 +1,14 @@
+<?php
+$MESS["TASKS_ACCESS_DENIED_TO_CREATOR_UPDATE"] = "因為權限不足，無法變更任務建立者";
+$MESS["TASKS_ACCESS_DENIED_TO_DEADLINE_UPDATE"] = "因為權限不足，無法變更期限";
+$MESS["TASKS_ACCESS_DENIED_TO_TASK_DELETE"] = "無法刪除任務，因為已拒絕存取";
+$MESS["TASKS_ACCESS_DENIED_TO_TASK_UPDATE"] = "因為權限不足，無法編輯任務";
+$MESS["TASKS_DEADLINE_OUT_OF_PROJECT_RANGE"] = "任務期限日期不在專案日期範圍內";
+$MESS["TASKS_ERROR_TASK_ADD"] = "無法建立任務";
+$MESS["TASKS_HAS_PARENT_RELATION"] = "無法將任務連結至其父任務";
+$MESS["TASKS_PLAN_DATE_END_OUT_OF_PROJECT_RANGE"] = "計劃的任務結束日期不在專案日期範圍內";
+$MESS["TASKS_PLAN_DATE_START_OUT_OF_PROJECT_RANGE"] = "計劃的任務開始日期不在專案日期範圍內";
+$MESS["TASKS_TRIAL_PERIOD_EXPIRED"] = "您的試用期已經到期";
+$MESS["TASK_CANT_ADD_LINK"] = "無法連結任務";
+$MESS["TASK_CANT_DELETE_LINK"] = "無法取消連結任務";
+$MESS["TASK_CANT_UPDATE_LINK"] = "無法更新任務連結";

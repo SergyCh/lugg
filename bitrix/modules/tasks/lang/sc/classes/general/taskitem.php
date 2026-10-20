@@ -1,0 +1,14 @@
+<?php
+$MESS["TASKS_ACCESS_DENIED_TO_CREATOR_UPDATE"] = "由于权限不足，无法更改任务创建者";
+$MESS["TASKS_ACCESS_DENIED_TO_DEADLINE_UPDATE"] = "由于权限不足，无法更改截止日期";
+$MESS["TASKS_ACCESS_DENIED_TO_TASK_DELETE"] = "无法删除交易，因为访问被拒绝。";
+$MESS["TASKS_ACCESS_DENIED_TO_TASK_UPDATE"] = "由于权限不足，无法编辑任务";
+$MESS["TASKS_DEADLINE_OUT_OF_PROJECT_RANGE"] = "任务截止日期在项目日期范围之外";
+$MESS["TASKS_ERROR_TASK_ADD"] = "无法创建任务";
+$MESS["TASKS_HAS_PARENT_RELATION"] = "无法将任务链接到其父任务";
+$MESS["TASKS_PLAN_DATE_END_OUT_OF_PROJECT_RANGE"] = "计划的任务结束日期超出项目日期范围";
+$MESS["TASKS_PLAN_DATE_START_OUT_OF_PROJECT_RANGE"] = "计划的任务开始日期超出项目日期范围";
+$MESS["TASKS_TRIAL_PERIOD_EXPIRED"] = "您的试用已过期";
+$MESS["TASK_CANT_ADD_LINK"] = "无法链接任务";
+$MESS["TASK_CANT_DELETE_LINK"] = "无法取消链接任务";
+$MESS["TASK_CANT_UPDATE_LINK"] = "无法更新任务链接";

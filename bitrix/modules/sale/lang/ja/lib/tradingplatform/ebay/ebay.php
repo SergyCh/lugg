@@ -1,0 +1,4 @@
+<?
+$MESS["SALE_EBAY_DESCRIPTION"] = "Eベイ統合";
+$MESS["SALE_EBAY_NAME"] = "Eベイ";
+?>

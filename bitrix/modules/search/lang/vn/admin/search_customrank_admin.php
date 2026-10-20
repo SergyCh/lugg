@@ -1,0 +1,33 @@
+<?
+$MESS["customrank_add"] = "Thêm";
+$MESS["customrank_add_title"] = "Nhấn vào đây để thêm một nguyên tắc xếp hạng mới";
+$MESS["customrank_all"] = "(tất cả)";
+$MESS["customrank_applied"] = "Đã xử lí";
+$MESS["customrank_continue"] = "Tiếp tục";
+$MESS["customrank_delete"] = "Xoá";
+$MESS["customrank_delete_confirm"] = "Bạn có chắc chắn muốn xóa nguyên tắc này?";
+$MESS["customrank_edit"] = "Chỉnh sửa";
+$MESS["customrank_edit_error"] = "Lỗi khi sửa đổi một bản ghi:";
+$MESS["customrank_error_delete"] = "Lỗi khi xóa nguyên tắc.";
+$MESS["customrank_find"] = "Tìm";
+$MESS["customrank_find_title"] = "Nhập truy vấn tìm kiếm";
+$MESS["customrank_id"] = "ID";
+$MESS["customrank_module"] = "Mô-đun";
+$MESS["customrank_no"] = "(không)";
+$MESS["customrank_no_rule"] = "nguyên tắc không được tìm thấy";
+$MESS["customrank_of"] = "của";
+$MESS["customrank_param1"] = "Thông số 1";
+$MESS["customrank_param2"] = "Thông số 2";
+$MESS["customrank_param3"] = "Thông số 3";
+$MESS["customrank_progress"] = "Làm mới chỉ mục tìm kiếm.";
+$MESS["customrank_rules"] = "Nguyên tắc";
+$MESS["customrank_save_note"] = "Sau khi sửa đổi hoặc xóa các nguyên tắc, nhấp vào nút \"Cập nhật\" để các thay đổi có hiệu lực.";
+$MESS["customrank_saved"] = "Nguyên tắc đã lưu.";
+$MESS["customrank_site"] = "Trang";
+$MESS["customrank_sort"] = "Hạng";
+$MESS["customrank_step1"] = "Bước 1. Xếp hạng quản lý các nguyên tắc.";
+$MESS["customrank_step2"] = "Bước 2. Tìm kiếm cập nhật chỉ mục.";
+$MESS["customrank_stop"] = "Dừng";
+$MESS["customrank_title"] = "Sắp xếp danh sách nguyên tắc";
+$MESS["customrank_update"] = "Cập nhật";
+?>

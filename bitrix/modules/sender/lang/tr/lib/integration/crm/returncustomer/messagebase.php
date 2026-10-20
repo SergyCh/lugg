@@ -1,0 +1,20 @@
+<?php
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ALWAYS_ADD_DEAL"] = "Aday müşteri veya anlaşma aktif olsa bile her zaman yeni bir anlaşma oluşturun";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ALWAYS_ADD_HINT"] = "Kutu işaretli değilse, sistem kişi veya şirketin <br> aktif bir aday müşteri veya anlaşma tarafı olup olmadığını kontrol edecektir.";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ALWAYS_ADD_LEAD"] = "Aday müşteri veya anlaşma aktif olsa bile her zaman yeni bir aday müşteri oluşturun";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ASSIGNED_BY"] = "Ata:";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_ASSIGNED_BY_HINT"] = "Oluşturulan aday müşterileri işleme alacak <br>çalışanları seçin.";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_CHECK_WORK_TIME"] = "Sadece çalışan ve mola vermemiş çalışanlar için kullanın.";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_CHECK_WORK_TIME_HINT"] = "Kuyruk, sadece bugün başlamamış veya bir ara vermemiş kullanıcılardan oluşuyorsa, kuyruktaki ilk kişi kullanılacaktır.";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_COMMENT"] = "Açıklama";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_COMMENT_HINT"] = "Tekrar gelen aday müşterilerin ve yinelenen anlaşmaların <br>işleme alınmasından sorumlu olan kişi tarafından <br>yerine getirilmesi gereken iş tanımı açıklamasını girin.";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_CREATE_FROM_PREVIOUS"] = "Önceki anlaşmadan sipariş oluştur";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_DEAL_CATEGORY_ID"] = "Anlaşma satış kanalı";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_DEAL_CATEGORY_ID_LAST"] = "Son anlaşmanın satış kanalını kullan";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_DEAL_DAYS_AGO"] = "Sipariş yaşı, gün";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_DEAL"] = "Yeni Anlaşma Adı";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_DEAL_DEF"] = "%date% tarihli anlaşma";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_LEAD"] = "Yeni Aday Müşteri Adı";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_CONFIG_TITLE_LEAD_DEF"] = "%date% tarihinde tekrar gelen potansiyel müşteri";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_NAME_DEAL"] = "Yinelenen anlaşmalar";
+$MESS["SENDER_INTEGRATION_CRM_RC_MESSAGE_NAME_LEAD"] = "Tekrar gelen potansiyel müşteriler";

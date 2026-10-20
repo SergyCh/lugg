@@ -1,0 +1,24 @@
+<?php
+$MESS["SONET_C3_GROUP_SETTINGS"] = "Pengaturan Grup";
+$MESS["SONET_C3_GROUP_SETTINGS_PROJECT"] = "Pengaturan proyek";
+$MESS["SONET_C3_NO_GROUP"] = "Grup tidak ditemukan.";
+$MESS["SONET_C3_NO_GROUP_ID"] = "ID grup tidak ditentukan.";
+$MESS["SONET_C3_NO_USER_ID"] = "ID pengguna tidak ditentukan.";
+$MESS["SONET_C3_PERMS"] = "Anda tidak memiliki izin untuk melakukan operasi ini.";
+$MESS["SONET_C3_PVG_ALL"] = "Semua Pengunjung";
+$MESS["SONET_C3_PVG_AUTHORIZED"] = "Pengguna Diotorisasi";
+$MESS["SONET_C3_PVG_MOD"] = "Pemilik Grup dan Moderator";
+$MESS["SONET_C3_PVG_OWNER"] = "Hanya Pemilik Grup";
+$MESS["SONET_C3_PVG_USER"] = "Semua Anggota Grup";
+$MESS["SONET_C3_PVU_ALL"] = "Semua Pengunjung";
+$MESS["SONET_C3_PVU_AUTHORIZED"] = "Pengguna Diotorisasi";
+$MESS["SONET_C3_PVU_FR"] = "Hanya Teman";
+$MESS["SONET_C3_PVU_FR2"] = "Hanya Teman dan Teman Mereka";
+$MESS["SONET_C3_PVU_NONE"] = "Hanya Saya";
+$MESS["SONET_C3_USER_SETTINGS"] = "Pengaturan Pengguna";
+$MESS["SONET_CALENDAR_ACCESS_NOTE"] = "Izin akses untuk kalender dikonfigurasi langsung di halaman kalender event: Pengaturan --> Izin akses.";
+$MESS["SONET_MODULE_NOT_INSTALL"] = "Modul Jejaring Sosial belum diinstal.";
+$MESS["SONET_P_USER_NO_USER"] = "Pengguna tidak ditemukan.";
+$MESS["SONET_TASKS_SCRUM_ACCESS_NOTE"] = "Izin akses tugas ditetapkan secara otomatis untuk tim scrum. Anggota tim bisa melihat dan mengelola tugas mereka.";
+$MESS["SONET_WEBDAV_RIGHS_NOTE"] = "Izin akses ke file dapat diatur dalam perpustakaan dokumen grup kerja";
+$MESS["SONET_WEBDAV_RIGHS_NOTE2"] = "Untuk mengedit izin akses Drive untuk grup kerja ini, buka menu grup kerja panel Drive dan klik ikon gir.";

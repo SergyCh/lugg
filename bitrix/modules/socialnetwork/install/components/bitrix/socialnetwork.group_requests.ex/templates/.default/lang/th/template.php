@@ -1,0 +1,34 @@
+<?
+$MESS["SONET_GRE_T_BUTTON_ACCEPT"] = "ยอมรับ";
+$MESS["SONET_GRE_T_BUTTON_DECLINE"] = "ปฏิเสธ";
+$MESS["SONET_GRE_T_CHECK_ALL"] = "เลือกทั้งหมด / ยกเลิกการเลือกทั้งหมด";
+$MESS["SONET_GRE_T_DATE_REQUEST_IN"] = "วันที่ร้องขอ";
+$MESS["SONET_GRE_T_DATE_REQUEST_OUT"] = "วันที่เชิญ";
+$MESS["SONET_GRE_T_DO_SAVE"] = "อนุมัติการเป็นสมาชิก";
+$MESS["SONET_GRE_T_ERROR"] = "เกิดข้อผิดพลาดในการประมวลผลคำร้องขอ";
+$MESS["SONET_GRE_T_INVITE"] = "เชิญเข้าร่วมกลุ่ม";
+$MESS["SONET_GRE_T_INVITE_PROJECT"] = "เชิญเข้าร่วมโครงการ";
+$MESS["SONET_GRE_T_MESSAGE2_IN"] = "ร้องขอข้อความ";
+$MESS["SONET_GRE_T_MESSAGE2_OUT"] = "ข้อความเชิญ";
+$MESS["SONET_GRE_T_MESSAGE_IN"] = "ข้อความจากผู้ใช้งาน";
+$MESS["SONET_GRE_T_MESSAGE_OUT"] = "ข้อความถึงผู้ใช้งาน";
+$MESS["SONET_GRE_T_NO_REQUESTS"] = "ไม่มีคำร้องขอ";
+$MESS["SONET_GRE_T_NO_REQUESTS2"] = "ขณะนี้ไม่มีคำขอเป็นสมาชิกเวิร์กกรุ๊ป";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT"] = "ขณะนี้ไม่มีคำเชิญเข้าร่วมเวิร์กกรุ๊ป";
+$MESS["SONET_GRE_T_NO_REQUESTS2_OUT_PROJECT"] = "ขณะนี้ไม่มีคำเชิญเข้าร่วมโครงการ";
+$MESS["SONET_GRE_T_NO_REQUESTS2_PROJECT"] = "ขณะนี้ไม่มีคำขอเป็นสมาชิกโครงการ";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR"] = "แสดงคำขอผู้ใช้งานสำหรับการเป็นสมาชิกกลุ่ม";
+$MESS["SONET_GRE_T_NO_REQUESTS_DESCR_PROJECT"] = "แสดงคำขอผู้ใช้งานสำหรับการเป็นสมาชิกโครงการ";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT"] = "ไม่มีคำเชิญ";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR"] = "แสดงคำเชิญเป็นสมาชิกเวิร์กกรุ๊ป";
+$MESS["SONET_GRE_T_NO_REQUESTS_OUT_DESCR_PROJECT"] = "แสดงคำเชิญเป็นสมาชิกโครงการ";
+$MESS["SONET_GRE_T_RECIPIENT"] = "ผู้รับ";
+$MESS["SONET_GRE_T_REJECT"] = "ปฏิเสธ";
+$MESS["SONET_GRE_T_REJECT_OUT"] = "ยกเลิกคำเชิญ";
+$MESS["SONET_GRE_T_SENDER"] = "ผู้ส่ง";
+$MESS["SONET_GRE_T_SUBTITLE_IN"] = "คำขอเป็นสมาชิกเวิร์กกรุ๊ป";
+$MESS["SONET_GRE_T_SUBTITLE_IN_PROJECT"] = "คำขอเป็นสมาชิกโครงการ";
+$MESS["SONET_GRE_T_SUBTITLE_OUT"] = "คำเชิญเป็นสมาชิกเวิร์กกรุ๊ป";
+$MESS["SONET_GRE_T_SUBTITLE_OUT_PROJECT"] = "คำเชิญเป็นสมาชิกโครงการ";
+$MESS["SONET_GRE_T_USER"] = "ผู้ใช้งาน";
+?>

@@ -1,0 +1,35 @@
+<?
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET"] = "Tidak boleh menetapkan ID pesanan";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_IS_NOT_SET_AS_ID"] = "Tidak boleh menetapkan ID sebagai nombor pesanan";
+$MESS["SALE_ORDER_GENERATE_ACCOUNT_NUMBER_ORDER_NUMBER_WRONG_ID"] = "ID pesanan tidak sah";
+$MESS["SKGO_CALC_PARAM_ERROR"] = "Ralat memanggil DoCalculateOrder: ID laman web tidak dinyatakan.";
+$MESS["SKGO_CANCEL_ERROR"] = "Ralat membatalkan pesanan. #MESSAGE#";
+$MESS["SKGO_DELETE_ERROR"] = "Ralat menghapuskan pesanan. #MESSAGE#";
+$MESS["SKGO_DUB_CANCEL"] = "Pesanan ##ID# sudah diberikan bendera pembatalan";
+$MESS["SKGO_DUB_DEDUCTION"] = "Pesanan ##ID# sudah mempunyai nilai \"Dikirimkan\" yang diperlukan.";
+$MESS["SKGO_DUB_DELIVERY"] = "Pesanan ##ID# sudah diberikan bendera penghantaran";
+$MESS["SKGO_DUB_PAY"] = "Pesanan ##ID# sudah diberikan bendera dibayar";
+$MESS["SKGO_DUB_RESERVATION"] = "Pesanan ##ID# sudah mempunyai nilai \"Simpanan\" yang diperlukan.";
+$MESS["SKGO_DUB_STATUS"] = "Pesanan ##ID# sudah memerlukan status";
+$MESS["SKGO_EMPTY_ACCOUNT_NUMBER"] = "Nombor Pesanan tidak boleh kosong";
+$MESS["SKGO_EMPTY_CURRENCY"] = "Mata wang tidak dinyatakan";
+$MESS["SKGO_EMPTY_PERS_TYPE"] = "Jenis pembayar tidak dinyatakan";
+$MESS["SKGO_EMPTY_SITE"] = "Laman pesanan tidak dinyatakan";
+$MESS["SKGO_EMPTY_USER_ID"] = "ID pelanggan tidak dinyatakan";
+$MESS["SKGO_ERROR_ORDERS"] = "Pengguna ##USER_ID# sudah mempunyai beberapa pesanan di e-Kedai dan tidak boleh dihapuskan.";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE"] = "Pengguna ##USER_ID# telah mengarkib pesanan dalam modul e-Kedai dan tidak boleh dihapuskan.";
+$MESS["SKGO_ERROR_ORDERS_ARCHIVE_CURRENCY"] = "Terdapat pesanan yang diarkib dalam sistem yang menggunakan mata wang \"#CURRENCY#\".";
+$MESS["SKGO_ERROR_ORDERS_CURRENCY"] = "Sistem mengandungi pesanan dalam #CURRENCY#.";
+$MESS["SKGO_EXISTING_ACCOUNT_NUMBER"] = "Nombor pesanan yang dimasukkan sudah digunakan untuk pesanan lain";
+$MESS["SKGO_NO_ORDER"] = "##ID# pesanan tidak boleh ditemui";
+$MESS["SKGO_NO_ORDER_ID"] = "ID pesanan tidak dinyatakan";
+$MESS["SKGO_NO_ORDER_ID1"] = "ID pesanan tidak dinyatakan";
+$MESS["SKGO_SHOPPING_CART_EMPTY"] = "Troli membeli-belah adalah kosong";
+$MESS["SKGO_WRONG_CURRENCY"] = "Tidak dapat mencari mata wang ##ID";
+$MESS["SKGO_WRONG_DELIVERY"] = "Tidak dapat mencari perkhidmatan penghantaran ##ID#";
+$MESS["SKGO_WRONG_PERSON_TYPE"] = "Tidak dapat mencari jenis pembayar ##ID#";
+$MESS["SKGO_WRONG_PS"] = "Tidak dapat mencari sistem bayaran ##ID#";
+$MESS["SKGO_WRONG_SITE"] = "Tidak dapat mencari tapak ##ID#";
+$MESS["SKGO_WRONG_STATUS"] = "Tidak dapat mencari status ##ID#";
+$MESS["SKGO_WRONG_USER"] = "Tidak dapat mencari pengguna ##ID#";
+?>

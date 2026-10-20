@@ -1,0 +1,34 @@
+<?
+$MESS["SALE_DH_CPCR_BIZON_DESCRIPTION"] = "Cung cấp gói lên đến 150 lbs.";
+$MESS["SALE_DH_CPCR_BIZON_TITLE"] = "Squirrel Cargo";
+$MESS["SALE_DH_CPCR_COLIBRI_DESCRIPTION"] = "Cửa để giao hàng cửa hàng nhẹ.";
+$MESS["SALE_DH_CPCR_COLIBRI_TITLE"] = "Sparrow Courier";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY"] = "Danh mục hàng hóa";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_1"] = "các tài liệu";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_2"] = "điện thoại di động";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_3"] = "thiết bị văn phòng và nhà";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_4"] = "chứng khoán";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_5"] = "đồ trang sức";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_6"] = "mỹ phẩm";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_7"] = "quần áo";
+$MESS["SALE_DH_CPCR_CONFIG_CATEGORY_8"] = "khác";
+$MESS["SALE_DH_CPCR_CONFIG_TITLE"] = "Các tham số";
+$MESS["SALE_DH_CPCR_DESCRIPTION"] = "dịch vụ bưu chính chuyển phát nhanh";
+$MESS["SALE_DH_CPCR_DESCRIPTION_INNER"] = "CPCR xử lý. Dựa trên <a href=\"http://www.cpcr.ru/calculator.html\" target=\"_blank\">CPCR thuế tính</a>. Địa chỉ e-Store phải được quy định trong <a href=\"/bitrix/admin/settings.php?mid=sale&lang=en\">thiết lập mô-đun</a>. <br /> Các điểm đến Nga duy nhất.";
+$MESS["SALE_DH_CPCR_ECONOM_DESCRIPTION"] = "Các giải pháp tiết kiệm nhất để cung cấp các bưu kiện nặng và lô hàng trong Nga";
+$MESS["SALE_DH_CPCR_ECONOM_TITLE"] = "CPCR-Econom";
+$MESS["SALE_DH_CPCR_ERROR_CONNECT"] = "Không thể tính toán chi phí giao hàng: lỗi kết nối";
+$MESS["SALE_DH_CPCR_ERROR_RESPONSE"] = "Không thể tính toán chi phí giao hàng: phản ứng máy chủ xấu";
+$MESS["SALE_DH_CPCR_FRAXT_DESCRIPTION"] = "Dịch vụ vận chuyển hàng hóa tùy chỉnh cho các vật nặng hoặc quá khổ.";
+$MESS["SALE_DH_CPCR_FRAXT_TITLE"] = "Icebreaker Freight";
+$MESS["SALE_DH_CPCR_NAME"] = "CPCR";
+$MESS["SALE_DH_CPCR_NEXT_STEP"] = "Chỉnh sửa địa điểm";
+$MESS["SALE_DH_CPCR_PELICAN_DESCRIPTION"] = "Mặt đất hoặc vận chuyển hàng không đối với các gói lên đến 70 lbs.";
+$MESS["SALE_DH_CPCR_PELICAN_TITLE"] = "Pelican Express";
+$MESS["SALE_DH_CPCR_SIMPLE13_DESCRIPTION"] = "Cửa để chuyển phát nhanh cửa bởi 01:00 ngày làm việc tiếp theo.";
+$MESS["SALE_DH_CPCR_SIMPLE13_TITLE"] = "Hiện 13:00";
+$MESS["SALE_DH_CPCR_SIMPLE18_DESCRIPTION"] = "Cửa để chuyển phát nhanh cửa bởi 18:00 ngày làm việc tiếp theo.";
+$MESS["SALE_DH_CPCR_SIMPLE18_TITLE"] = "Hiện 18:00";
+$MESS["SALE_DH_CPCR_SIMPLE_DESCRIPTION"] = "Phân phối hàng hóa với lịch trình chặt chẽ tối đa (lên đến 35 kg)";
+$MESS["SALE_DH_CPCR_SIMPLE_TITLE"] = "CPCR-Express";
+?>

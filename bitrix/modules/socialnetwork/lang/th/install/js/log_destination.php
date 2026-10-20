@@ -1,0 +1,35 @@
+<?
+$MESS["LM_CREATE_SONETGROUP_BUTTON_CANCEL"] = "ยกเลิก";
+$MESS["LM_CREATE_SONETGROUP_BUTTON_CREATE"] = "สร้าง";
+$MESS["LM_CREATE_SONETGROUP_TITLE"] = "ไม่มีกลุ่มที่มีชื่อดังกล่าวอยู่ คุณต้องการสร้างกลุ่ม \"#TITLE#\" หรือไม่?";
+$MESS["LM_EMPTY_LIST"] = "ไม่มีรายการใด ๆ";
+$MESS["LM_INVITE_EMAIL_CRM_CREATE_CONTACT"] = "สร้างรายชื่อติดต่อ CRM";
+$MESS["LM_INVITE_EMAIL_USER_BUTTON_OK"] = "ตกลง";
+$MESS["LM_INVITE_EMAIL_USER_PLACEHOLDER_LAST_NAME"] = "นามสกุล";
+$MESS["LM_INVITE_EMAIL_USER_PLACEHOLDER_NAME"] = "ชื่อ";
+$MESS["LM_INVITE_EMAIL_USER_TITLE"] = "ข้อความนี้จะแชร์ทางอีเมลกับ";
+$MESS["LM_PLEASE_WAIT"] = "กำลังโหลด... กรุณารอสักครู่";
+$MESS["LM_POPUP_CHECK_STRUCTURE"] = "พนักงานทั้งแผนกและแผนกย่อยทั้งหมด";
+$MESS["LM_POPUP_SEARCH_NETWORK"] = "ค้นหา Bitrix24.Network";
+$MESS["LM_POPUP_TAB_CRMEMAIL"] = "ผู้ใช้งานอีเมล CRM";
+$MESS["LM_POPUP_TAB_EMAIL"] = "ผู้ใช้งานอีเมล";
+$MESS["LM_POPUP_TAB_LAST"] = "เมื่อเร็ว ๆ นี้";
+$MESS["LM_POPUP_TAB_LAST_COMPANIES"] = "บริษัท";
+$MESS["LM_POPUP_TAB_LAST_CONTACTS"] = "รายชื่อติดต่อ";
+$MESS["LM_POPUP_TAB_LAST_CRMEMAILS"] = "ผู้ใช้งานอีเมล CRM";
+$MESS["LM_POPUP_TAB_LAST_DEALS"] = "ดีล";
+$MESS["LM_POPUP_TAB_LAST_LEADS"] = "ลีด";
+$MESS["LM_POPUP_TAB_LAST_NETWORK"] = "Bitrix24.Network";
+$MESS["LM_POPUP_TAB_LAST_SG"] = "กลุ่ม";
+$MESS["LM_POPUP_TAB_LAST_SG_PROJECT"] = "โครงการ";
+$MESS["LM_POPUP_TAB_LAST_STRUCTURE"] = "แผนก";
+$MESS["LM_POPUP_TAB_LAST_USERS"] = "คน";
+$MESS["LM_POPUP_TAB_SEARCH"] = "ค้นหา";
+$MESS["LM_POPUP_TAB_SG"] = "กลุ่มของฉัน";
+$MESS["LM_POPUP_TAB_SG_PROJECT"] = "โครงการของฉัน";
+$MESS["LM_POPUP_TAB_STRUCTURE"] = "พนักงานและแผนก";
+$MESS["LM_POPUP_TAB_STRUCTURE_EXTRANET"] = "ผู้ใช้งานภายนอก";
+$MESS["LM_POPUP_TITLE"] = "ชื่อ";
+$MESS["LM_POPUP_WAITER_TEXT"] = "กำลังค้นหาผลลัพธ์เพิ่มเติม...";
+$MESS["LM_SEARCH_PLEASE_WAIT"] = "กำลังค้นหา... กรุณารอสักครู่";
+?>

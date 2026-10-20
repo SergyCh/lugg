@@ -1,0 +1,14 @@
+<?
+$MESS["TASKS_STAGE_ERROR_CANT_DELETE_FIRST"] = "无法删除初始阶段。在删除前请先移动阶段。";
+$MESS["TASKS_STAGE_FINISH"] = "已完成";
+$MESS["TASKS_STAGE_MP_1"] = "未计划";
+$MESS["TASKS_STAGE_MP_2"] = "待本周完成";
+$MESS["TASKS_STAGE_NEW"] = "新";
+$MESS["TASKS_STAGE_PERIOD1"] = "逾期";
+$MESS["TASKS_STAGE_PERIOD2"] = "今天到期";
+$MESS["TASKS_STAGE_PERIOD3"] = "本周到期";
+$MESS["TASKS_STAGE_PERIOD4"] = "下周到期";
+$MESS["TASKS_STAGE_PERIOD5"] = "无截止时间";
+$MESS["TASKS_STAGE_PERIOD6"] = "两周内到期";
+$MESS["TASKS_STAGE_WORK"] = "进行中";
+?>

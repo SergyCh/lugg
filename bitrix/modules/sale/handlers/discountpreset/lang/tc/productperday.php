@@ -1,0 +1,2 @@
+<?php
+$MESS["SALE_HANDLERS_DISCOUNTPRESET_PERDAY_NAME"] = "基於工作日的折扣";

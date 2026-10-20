@@ -1,0 +1,3 @@
+<?php
+$MESS["NEW_COLUMN_BARCODE"] = "條碼";
+$MESS["SALE_F_STORE_BARCODE"] = "條碼";

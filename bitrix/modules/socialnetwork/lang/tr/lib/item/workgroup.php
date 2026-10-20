@@ -1,0 +1,7 @@
+<?php
+$MESS["SOCIALNETWORK_ITEM_WORKGROUP_IP_MOD"] = "Grup sahibi ve yöneticiler";
+$MESS["SOCIALNETWORK_ITEM_WORKGROUP_IP_MOD_PROJECT"] = "Proje sahibi ve yöneticiler";
+$MESS["SOCIALNETWORK_ITEM_WORKGROUP_IP_OWNER"] = "Sadece grup sahibi";
+$MESS["SOCIALNETWORK_ITEM_WORKGROUP_IP_OWNER_PROJECT"] = "Sadece proje sahibi";
+$MESS["SOCIALNETWORK_ITEM_WORKGROUP_IP_USER"] = "Tüm grup üyeleri";
+$MESS["SOCIALNETWORK_ITEM_WORKGROUP_IP_USER_PROJECT"] = "Tüm proje katılımcıları";

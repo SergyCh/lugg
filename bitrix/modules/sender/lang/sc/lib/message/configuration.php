@@ -1,0 +1,3 @@
+<?
+$MESS["SENDER_MESSAGE_CONFIG_ERROR_EMPTY_REQUIRED_FIELD"] = "字段 \"%name%\" 为必填。";
+?>

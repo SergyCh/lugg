@@ -1,0 +1,6 @@
+<?php
+$MESS["MAIN_OPTION_COMMENT"] = "Giriş yapmak için bir Office365 hesabı kullan.";
+$MESS["socserv_office365_client_id"] = "Müşteri Kimliği:";
+$MESS["socserv_office365_client_secret"] = "Anahtar:";
+$MESS["socserv_office365_form_note"] = "<a href=\"https://msdn.microsoft.com/en-us/office/office365/howto/add-common-consent-manually\">El kitabını</a> kullanarak uygulamayı Azure AD'ye kaydetmelisin. <br>Bu adresi \"Cevap URL'si\" alanına girin: <a href=\"#URL#\">#URL#</a><br />Kimlik doğrulamayı ve kullanıcı hesaplarını etkinleştirmek için <b>Microsoft Graph</b> için <b>Oturum aç ve kullanıcı profilini oku</b> iznini seçin.<br />Bitrix24.Drive entegrasyonunu etkinleştirmek için <b>Office365 SharePoint Online</b> için <b>Kullanıcı dosyalarını oku ve yaz</b> iznini seçin.<br /><br />Bir şirket alan adı (kiracı) eklediyseniz yalnızca o alan adının Office365 hesapları kimlik doğrulamaya izin verilir.<br /><br /><b>\"Office365\"</b>, <b>\"Outlook\"</b> ve <b>\"Exchange Online\"</b> posta kutularıyla kimlik doğrulamayı etkinleştirmek için:<br /> \"Kimlik Doğrulama\" sayfasındaki \"Yönlendirme URI'leri\" alanına şu adresi girin: <a href=\"#MAIL_URL#\">#MAIL_URL#</a><br /><br />\"API izinleri\" sayfasına şu izinleri ekleyin:<li>\"IMAP.AccessAsUser.All\"</li><li>\"offline_access\"</li>";
+$MESS["socserv_office365_tenant"] = "Kiracı:";

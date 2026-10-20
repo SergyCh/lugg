@@ -1,0 +1,3 @@
+<?php
+$MESS["SONET_COUNTER_TYPE_LIVEFEED"] = "สตรีมกิจกรรม";
+$MESS["SONET_COUNTER_TYPE_LIVEFEED2"] = "ฟีด";

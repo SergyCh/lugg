@@ -1,0 +1,26 @@
+<?php
+$MESS["SAPS_CAT_CONTRACTOR_LIST"] = "Halaman Pembekal kini tersedia di Bitrix24";
+$MESS["SAPS_CAT_EXTRA"] = "Halaman Jenis surcaj kini tersedia di Bitrix24";
+$MESS["SAPS_CAT_GROUP_ADMIN"] = "Kita telah memindahkan halaman Jenis harga ke Bitrix24";
+$MESS["SAPS_CAT_MEASURE_LIST"] = "Kita telah memindahkan halaman Unit ukuran ke Bitrix24";
+$MESS["SAPS_CAT_ROUND_LIST"] = "Halaman Peraturan pembundaran harga kini tersedia di Bitrix24";
+$MESS["SAPS_CAT_STORE_DOCUMENT_LIST"] = "Halaman Dokumen kini tersedia di Bitrix24";
+$MESS["SAPS_CAT_STORE_LIST"] = "Kita telah memindahkan halaman Gudang ke Bitrix24";
+$MESS["SAPS_CAT_SUBSCRIPTION_LIST"] = "Halaman Langganan kini tersedia di Bitrix24";
+$MESS["SAPS_CAT_VAT_ADMIN"] = "Kita telah memindahkan halaman Kadar cukai ke Bitrix24";
+$MESS["SAPS_SALE_ACCOUNT_ADMIN"] = "Kita telah memindahkan halaman akaun pelanggan dalaman ke Bitrix24";
+$MESS["SAPS_SALE_BASKET"] = "Kita telah memindahkan halaman troli beli-belah Yang Ditinggalkan ke Bitrix24";
+$MESS["SAPS_SALE_BUYERS"] = "Kita telah memindahkan halaman Pelanggan ke Bitrix24";
+$MESS["SAPS_SALE_DELIVERY_SERVICE_LIST"] = "Halaman Perkhidmatan penghantaran kini tersedia di Bitrix24";
+$MESS["SAPS_SALE_DISCOUNT"] = "Kita telah memindahkan halaman Troli beli-belah ke Bitrix24";
+$MESS["SAPS_SALE_DISCOUNT_COUPONS"] = "Halaman Kupon kini tersedia di Bitrix24";
+$MESS["SAPS_SALE_LOCATION_GROUP_LIST"] = "Kita telah memindahkan halaman kumpulan Lokasi ke Bitrix24";
+$MESS["SAPS_SALE_LOCATION_NODE_LIST"] = "Kita telah memindahkan halaman Lokasi ke Bitrix24";
+$MESS["SAPS_SALE_LOCATION_TYPE_LIST"] = "Kita telah memindahkan halaman jenis Lokasi ke Bitrix24";
+$MESS["SAPS_SALE_ORDER"] = "Semua pesanan kini diproses dalam Bitrix24";
+$MESS["SAPS_SALE_PAY_SYSTEM"] = "Sistem pembayaran kini ditetapkan dalam Bitrix24";
+$MESS["SAPS_SALE_PERSON_TYPE"] = "Kita telah memindahkan halaman Jenis pembayar ke Bitrix24";
+$MESS["SAPS_SALE_TAX"] = "Kita telah memindahkan halaman Cukai ke Bitrix24";
+$MESS["SAPS_SALE_TAX_EXEMPT"] = "Kita telah memindahkan halaman Pengecualian cukai ke Bitrix24";
+$MESS["SAPS_SALE_TAX_RATE"] = "Halaman Kadar cukai kini tersedia di Bitrix24";
+$MESS["SAPS_SALE_TRANSACT_ADMIN"] = "Halaman Urus Niaga kini tersedia di Bitrix24";

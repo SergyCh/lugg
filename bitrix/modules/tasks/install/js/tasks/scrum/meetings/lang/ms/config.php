@@ -1,0 +1,27 @@
+<?php
+$MESS["TSM_CHATS_CREATE_BUTTON"] = "Cipta";
+$MESS["TSM_CHATS_EMPTY_TEXT"] = "cipta mesyuarat pasukan; sembang mesyuarat akan dicipta secara automatik";
+$MESS["TSM_CHATS_EMPTY_TITLE"] = "Tiada sembang untuk projek ini";
+$MESS["TSM_CHATS_HEADER_TITLE"] = "Sembang";
+$MESS["TSM_MEETINGS_CREATE_BUTTON"] = "Cipta";
+$MESS["TSM_MEETINGS_CREATE_ONE_CLICK"] = "Cipta sekarang";
+$MESS["TSM_MEETINGS_EMPTY_TEXT"] = "cipta mesyuarat pasukan biasa";
+$MESS["TSM_MEETINGS_EMPTY_TITLE"] = "Tiada mesyuarat untuk projek ini";
+$MESS["TSM_MEETINGS_ERROR_POPUP_TITLE"] = "Itu suatu ralat.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATES_INFO"] = "Cipta mesyuarat tetap untuk pasukan anda hanya satu klik. Sembang mesyuarat akan dicipta untuk setiap mesyuarat bagi peserta untuk berkomunikasi.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_BLANK"] = "TEMPLAT MESYUARAT SKRUM";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_DAILY"] = "<b>Skrum Harian</b> adalah acara selama 15 minit untuk ahli pasukan Skrum untuk memeriksa kemajuan ke arah Matlamat Pecut dan menyesuaikan Tunggakan Pecut jika perlu, melaraskan kerja telah dirancang yang akan datang.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_PLANNING"] = "<b>Perancangan Pecut</b> adalah acara dalam rangka Skrum di mana pasukan menentukan item tunggakan produk yang akan mereka berusaha pada semasa pecut itu. Perancangan Pecut mungkin mengambil masa beberapa jam.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_RETROSPECTIVE"] = "<b>Retrospektif Pecut</b> adalah mesyuarat berulang yang diadakan pada akhir pecut untuk membincangkan perkara yang berjalan lancar semasa kitaran pecut sebelumnya dan perkara yang boleh diperbaik untuk pecut seterusnya.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_REVIEW"] = "<b>Kajian Semula Pecut</b> adalah acara di mana pasukan skrum mempersembahkan hasil kerja mereka dan membincangkan kemajuan ke arah Matlamat Produk.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_DAILY"] = "SKRUM harian";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_PLANNING"] = "Merancang lelaran";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_RETROSPECTIVE"] = "Prakini lelaran";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_REVIEW"] = "Semak semula lelaran";
+$MESS["TSM_MEETINGS_HEADER_TITLE"] = "Mesyuarat pasukan";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON"] = "Mesyuarat dirancang";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON_HIDE"] = "Sembunyikan";
+$MESS["TSM_PLANNING_EVENTS_TITLE"] = "Mesyuarat dirancang";
+$MESS["TSM_REPETITION_TITLE"] = "peristiwa berulang";
+$MESS["TSM_TODAY_EVENT_TITLE"] = "Untuk hari ini";
+$MESS["TSM_VIDEO_CALL_BUTTON"] = "Panggilan video HD";

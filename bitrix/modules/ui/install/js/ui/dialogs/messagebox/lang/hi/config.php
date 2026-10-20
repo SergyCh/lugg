@@ -1,0 +1,6 @@
+<?
+$MESS["UI_MESSAGE_BOX_CANCEL_CAPTION"] = "रद्द करें";
+$MESS["UI_MESSAGE_BOX_NO_CAPTION"] = "नहीं";
+$MESS["UI_MESSAGE_BOX_OK_CAPTION"] = "ठीक है";
+$MESS["UI_MESSAGE_BOX_YES_CAPTION"] = "हाँ";
+?>

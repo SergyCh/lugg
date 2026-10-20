@@ -1,0 +1,9 @@
+<?
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_1"] = "Mới";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_2"] = "Đang chờ duyệt";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_3"] = "Trong tiến độ";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_4"] = "Đang chờ phê duyệt";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_5"] = "Đã hoàn thành";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_6"] = "Bị trì hoãn";
+$MESS["TASKS_GRID_ROW_CONTENT_STATUS_7"] = "Đã từ chối";
+?>

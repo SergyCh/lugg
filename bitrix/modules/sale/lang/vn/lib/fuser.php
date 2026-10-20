@@ -1,0 +1,10 @@
+<?
+$MESS["SALE_FUSER_ENTITY_DATE_INSERT_FIELD"] = "Tạo vào ngày";
+$MESS["SALE_FUSER_ENTITY_DATE_INS_FIELD"] = "Tạo vào ngày";
+$MESS["SALE_FUSER_ENTITY_DATE_UPDATE_FIELD"] = "Thay đổi vào ngày";
+$MESS["SALE_FUSER_ENTITY_DATE_UPD_FIELD"] = "Thay đổi vào ngày";
+$MESS["SALE_FUSER_ENTITY_FIELD"] = "Khách truy cập";
+$MESS["SALE_FUSER_ENTITY_ID_FIELD"] = "ID";
+$MESS["SALE_FUSER_ENTITY_USER_FIELD"] = "Khách hàng";
+$MESS["SALE_FUSER_ENTITY_USER_ID_FIELD"] = "ID khách hàng";
+?>
