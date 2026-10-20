@@ -1,0 +1,20 @@
+<?php
+$MESS["DASHBOARD_EDIT_COVER"] = "Obraz pulpitu nawigacyjnego:";
+$MESS["DASHBOARD_EDIT_COVER_CHANGE"] = "Zmień";
+$MESS["DASHBOARD_EDIT_COVER_HINT"] = "Zalecane proporcje obrazu: 16:9, maksymalnie 10 MB.";
+$MESS["DASHBOARD_EDIT_COVER_REMOVE"] = "Usuń obraz";
+$MESS["DASHBOARD_EDIT_COVER_UPLOAD_ERROR"] = "Nie udało się przesłać obrazu pulpitu nawigacyjnego.";
+$MESS["DASHBOARD_EDIT_DESCRIPTION"] = "Opis";
+$MESS["DASHBOARD_EDIT_DESCRIPTION_SECTION_HINT"] = "Dodaj szczegółowy opis dla tego pulpitu nawigacyjnego.";
+$MESS["DASHBOARD_EDIT_DESCRIPTION_SECTION_TITLE"] = "Opis";
+$MESS["DASHBOARD_EDIT_GALLERY_DROP_TEXT"] = "Przeciągnij tutaj obrazy lub #LINK_START#prześlij obraz z komputera#LINK_END#";
+$MESS["DASHBOARD_EDIT_GALLERY_SECTION_HINT"] = "Dodaj tutaj wszelkie obrazy powiązane z pulpitem nawigacyjnym. Możesz ich użyć w opisie pulpitu nawigacyjnego.";
+$MESS["DASHBOARD_EDIT_GALLERY_SECTION_TITLE"] = "Galeria obrazów";
+$MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_ERROR"] = "Nie udało się przesłać obrazu z galerii.";
+$MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_IN_PROGRESS"] = "Trwa przesyłanie obrazów. Czekaj...";
+$MESS["DASHBOARD_EDIT_MAIN_SECTION_TITLE"] = "Ogólne";
+$MESS["DASHBOARD_EDIT_NAME"] = "Nazwa pulpitu nawigacyjnego:";
+$MESS["DASHBOARD_EDIT_PERIOD_FROM"] = "Data rozpoczęcia:";
+$MESS["DASHBOARD_EDIT_PERIOD_TO"] = "Data zakończenia:";
+$MESS["DASHBOARD_EDIT_SAVE_RESPONSE_ERROR"] = "Nie można pobrać danych zapisanego pulpitu nawigacyjnego. Spróbuj ponownie.";
+$MESS["DASHBOARD_EDIT_TOP_BLOCK"] = "Podaj nazwę pulpitu nawigacyjnego i wybierz obraz okładki.";

@@ -1,0 +1,3 @@
+<?php
+$MESS["BOOKING_POPUP_TWO_TABS_CANSEL"] = "Annulla";
+$MESS["BOOKING_POPUP_TWO_TABS_SAVE"] = "Salva";

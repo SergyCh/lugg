@@ -1,0 +1,19 @@
+<?php
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_APACHE_SUPERSET_IMPORT_FINISH_DESCRIPTION"] = "Fertig! Jetzt können Sie das Dashboard öffnen.";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_APACHE_SUPERSET_IMPORT_INSTALL_STEP"] = "Das von Ihnen ausgewählte Dashboard wird jetzt installiert. Bitte warten Sie einen Augenblick.";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_APACHE_SUPERSET_IMPORT_TITLE_BLOCK"] = "Dashboard importieren";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_APACHE_SUPERSET_IMPORT_TITLE_PAGE"] = "BI-Builder";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_APACHE_SUPERSET_TITLE"] = "Dashboard importieren";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_DATA_STUDIO_IMPORT_DESCRIPTION_UPLOAD"] = "Datei der Berichtsvorlage Google Data Studio importieren";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_DATA_STUDIO_IMPORT_FINISH_DESCRIPTION"] = "Vorlage wurde erfolgreich importiert. Klicken Sie auf diesen Link, um ihn mit Google Data Studio zu nutzen:";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_DATA_STUDIO_IMPORT_TITLE_BLOCK"] = "Google Data Studio";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_DATA_STUDIO_IMPORT_TITLE_PAGE"] = "Berichtsvorlage Google Data Studio importieren";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_DATA_STUDIO_TITLE"] = "Google Data Studio";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_POWER_BI_IMPORT_DESCRIPTION_UPLOAD"] = "Datei der Berichtsvorlage Microsoft Power BI importieren";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_POWER_BI_IMPORT_FINISH_DESCRIPTION"] = "Vorlage wurde erfolgreich importiert. Berichtsvorlage Microsoft Power BI herunterladen:";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_POWER_BI_IMPORT_TITLE_BLOCK"] = "Microsoft PowerBI";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_POWER_BI_IMPORT_TITLE_PAGE"] = "Berichtsvorlage Microsoft Power BI importieren";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_POWER_BI_TITLE"] = "Microsoft PowerBI";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_SUPERSET_ACCESS_DENIED"] = "Sie haben nicht genügend Rechte, um BI-Builder-Dashboards zu importieren.";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_SUPERSET_TARIFF_ERROR"] = "BI-Builder ist in Ihrem Tarif nicht verfügbar. Bitte wenden Sie sich an Ihren Bitrix24 Administrator.";
+$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_SUPERSET_TOOL_DISABLED"] = "BI-Builder ist deaktiviert. Bitte wenden Sie sich an Ihren Vorgesetzten oder Bitrix24 Administrator.";

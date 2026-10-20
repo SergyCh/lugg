@@ -1,0 +1,517 @@
+<?php
+
+if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
+{
+	die();
+}
+
+use Bitrix\BIConnector\Access\AccessController;
+use Bitrix\BIConnector\Access\ActionDictionary;
+use Bitrix\BIConnector\Access\Update\DashboardGroupRights\Converter;
+use Bitrix\BIConnector\Configuration\Feature;
+use Bitrix\BIConnector\Integration\Superset\Model\Dashboard;
+use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardGroupTable;
+use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardTable;
+use Bitrix\BIConnector\Integration\Superset\Repository\DashboardGroupRepository;
+use Bitrix\BIConnector\Integration\Superset\SupersetController;
+use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
+use Bitrix\BIConnector\Internal\Integration\AiAssistant\BitrixGptBiAnnouncement;
+use Bitrix\BIConnector\Manager;
+use Bitrix\BIConnector\Superset\Config\DatasetSettings;
+use Bitrix\BIConnector\Superset\Grid\DashboardGrid;
+use Bitrix\BIConnector\Superset\Grid\Settings\DashboardSettings;
+use Bitrix\BIConnector\Superset\Logger\MarketDashboardLogger;
+use Bitrix\BIConnector\Superset\MarketDashboardManager;
+use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseLock;
+use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseView;
+use Bitrix\BIConnector\Superset\SystemDashboardManager;
+use Bitrix\BIConnector\Superset\UI\UIHelper;
+use Bitrix\Main\Application;
+use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Main\Loader;
+use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\ORM\Fields\ExpressionField;
+use Bitrix\BIConnector\Public\Services\AhaMoment\AhaMomentSpotlightOptions;
+use Bitrix\BIConnector\Public\Services\AhaMoment\AhaMomentSpotlightResolver;
+use Bitrix\UI\Buttons;
+use Bitrix\UI\Buttons\Button;
+use Bitrix\UI\Buttons\Color;
+use Bitrix\UI\Toolbar\ButtonLocation;
+use Bitrix\UI\Toolbar\Facade\Toolbar;
+use Bitrix\UI\Buttons\JsCode;
+use Bitrix\Intranet\Settings\Tools\ToolsManager;
+
+class ApacheSupersetDashboardListComponent extends CBitrixComponent
+{
+	/**
+	 * Terms of the license whose warning popup this user has already closed. Kept per term and not as a single
+	 * flag: a renewed term is a new occasion to warn.
+	 */
+	private const SELFHOST_LICENSE_POPUP_OPTION = 'selfhost_license_expiry_popup';
+
+	private DashboardGrid $grid;
+	private SupersetController $supersetController;
+
+	public function onPrepareComponentParams($arParams)
+	{
+		$arParams['ID'] = (int)($arParams['ID'] ?? 0);
+		$arParams['CODE'] ??= '';
+		$arParams['IS_MARKET_EXISTS'] = Loader::includeModule('market');
+		$arParams['MARKET_URL'] = MarketDashboardManager::getMarketCollectionUrl();
+
+		return parent::onPrepareComponentParams($arParams);
+	}
+
+	public function executeComponent()
+	{
+		$dashboardsExist = SupersetDashboardTable::getList([
+			'select' => ['ID'],
+			'limit' => 1,
+			'cache' => ['ttl' => 864000],
+		])
+			->fetch()
+		;
+
+		if (!$dashboardsExist)
+		{
+			MarketDashboardLogger::logInfo('ApacheSupersetDashboardListComponent: start actualizeSystemDashboards', [
+				'group_option_status' => Feature::isCheckPermissionsByGroup() ? 'Y' : 'N',
+				'count_system_groups' => SupersetDashboardGroupTable::getCount([
+					'=TYPE' => SupersetDashboardGroupTable::GROUP_TYPE_SYSTEM,
+				]),
+			]);
+			SystemDashboardManager::actualizeSystemDashboards();
+		}
+
+		if (!Feature::isCheckPermissionsByGroup())
+		{
+			Converter::updateToGroup(true);
+		}
+
+		$this->init();
+		$this->grid->processRequest();
+
+		$this->loadRows();
+
+		if (SupersetInitializer::isSupersetExist())
+		{
+			$this->grid->setSupersetAvailability(!SupersetInitializer::isSupersetUnavailable());
+		}
+
+		$this->arResult['GRID'] = $this->grid;
+
+		$this->includeComponentTemplate();
+
+		Application::getInstance()->addBackgroundJob(function() {
+			MarketDashboardManager::getInstance()->updateApplications();
+		});
+	}
+
+	private function init(): void
+	{
+		$this->initGrid();
+		$this->initGridFilter();
+		$this->initCreateButton();
+		$this->initConstructorButton();
+		$this->prepareSecondDbConnectWarning();
+		$this->prepareDeleteInstanceWarning();
+		$this->prepareDatasetTypingWarning();
+		$this->prepareSelfHostedLicenseNotice();
+		$this->arResult['NEED_SHOW_DRAFT_GUIDE'] = $this->isNeedShowGuide('draft_guide');
+		$this->preparePublishAhaMoment();
+		$this->prepareBitrixGptAnnouncement();
+		$this->arResult['SUPERSET_STATUS'] = SupersetInitializer::getSupersetStatus();
+	}
+
+	private function initGrid(): void
+	{
+		$settings = new DashboardSettings([
+			'ID' => DashboardGrid::SUPERSET_DASHBOARD_GRID_ID,
+			'SHOW_ROW_CHECKBOXES' => false,
+			'SHOW_SELECTED_COUNTER' => false,
+			'SHOW_TOTAL_COUNTER' => true,
+			'EDITABLE' => false,
+		]);
+
+		$grid = new DashboardGrid($settings);
+		$this->grid = $grid;
+		if (empty($this->grid->getOptions()->getSorting()['sort']))
+		{
+			$this->grid->getOptions()->setSorting('ID', 'desc');
+		}
+
+		$superset = $this->getSupersetController();
+
+		$grid->initPagination($superset->getUnionDashboardGroupRepository()->getCount($this->getOrmParams()));
+	}
+
+	private function canOpenConstructor(): bool
+	{
+		if (
+			!Feature::checkFeatureOption('bi_constructor_dashboard_list_button')
+			|| !Feature::isBuilderEnabled()
+			|| !SupersetInitializer::isSupersetReady()
+		)
+		{
+			return false;
+		}
+
+		if (
+			Loader::includeModule('intranet')
+			&& !ToolsManager::getInstance()->checkAvailabilityByToolId('crm_bi')
+		)
+		{
+			return false;
+		}
+
+		$accessController = AccessController::getCurrent();
+
+		return $accessController->check(ActionDictionary::ACTION_BIC_ACCESS)
+			&& $accessController->check(ActionDictionary::ACTION_BIC_DASHBOARD_EDIT);
+	}
+
+	private function initGridFilter(): void
+	{
+		$filter = $this->grid->getFilter();
+		if ($filter)
+		{
+			$options = \Bitrix\Main\Filter\Component\ComponentParams::get(
+				$this->grid->getFilter(),
+				[
+					'GRID_ID' => $this->grid->getId(),
+				],
+			);
+		}
+		else
+		{
+			$options = [
+				'FILTER_ID' => $this->grid->getId(),
+			];
+		}
+
+		Toolbar::addFilter($options);
+	}
+
+	private function initConstructorButton(): void
+	{
+		if (!$this->canOpenConstructor())
+		{
+			return;
+		}
+
+		$button = new Button([
+			'id' => 'biconnector-open-constructor-button',
+			'text' => Loc::getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_LIST_OPEN_CONSTRUCTOR'),
+			'color' => Color::LIGHT_BORDER,
+			'click' => new JsCode('BX.BIConnector.SupersetDashboardGridManager.Instance.openConstructorWorkspace();'),
+		]);
+
+		Toolbar::addButton($button);
+	}
+
+	private function getOrmParams(): array
+	{
+		$ormParams = $this->grid->getOrmParams();
+		$ormParams['runtime'] ??= [];
+
+		if (empty($ormParams['filter']) || !is_array($ormParams['filter']))
+		{
+			$ormParams['filter'] = [
+				[
+					'LOGIC' => 'OR',
+					'GROUPS.ID' => null,
+					'=ENTITY_TYPE' => DashboardGroupRepository::TYPE_GROUP,
+				],
+			];
+		}
+
+		$ormParams['filter'] = array_merge($this->getAccessFilter($ormParams['filter']), $ormParams['filter']);
+
+		$pinnedDashboardIds = CUserOptions::GetOption('biconnector', 'grid_pinned_dashboards', []);
+		Bitrix\Main\Type\Collection::normalizeArrayValuesByInt($pinnedDashboardIds);
+		if (!empty($pinnedDashboardIds))
+		{
+			$ormParams['runtime'][] = new ExpressionField(
+				'IS_PINNED',
+				'CASE WHEN %s IN (' . implode(',', $pinnedDashboardIds) . ') THEN 1 ELSE 0 END',
+				['ID'],
+				['data_type' => 'integer'],
+			);
+			$ormParams['order'] = ['IS_PINNED' => 'DESC'] + $ormParams['order'];
+			$ormParams['select'][] = 'IS_PINNED';
+		}
+
+		return $ormParams;
+	}
+
+	private function loadRows(): void
+	{
+		$rows = $this->getSupersetRows($this->getOrmParams());
+		$this->grid->setRawRows($rows);
+	}
+
+	/**
+	 * Script of the restriction that replaces the creation of a dashboard, or null when there is nothing to
+	 * restrict. A finished term of the extension takes creation away the same way an unsuitable tariff does:
+	 * a dashboard created now would have nowhere to work.
+	 */
+	private function getCreationRestrictionScript(): ?string
+	{
+		if (!Feature::isBuilderEnabled())
+		{
+			return "top.BX.UI.InfoHelper.show('limit_crm_BI_constructor')";
+		}
+
+		if (SelfHostedLicenseLock::isDashboardLocked())
+		{
+			return SelfHostedLicenseLock::getOpenSliderScript();
+		}
+
+		return null;
+	}
+
+	private function initCreateButton(): void
+	{
+		$restrictionScript = $this->getCreationRestrictionScript();
+		if ($restrictionScript !== null)
+		{
+			$createButton = new Buttons\CreateButton([
+				'dataset' => [
+					'toolbar-collapsed-icon' => Buttons\Icon::LOCK,
+				],
+			]);
+			$createButton->getAttributeCollection()['onclick'] = $restrictionScript;
+			$createButton->setId('biconnector-creation-entity-button');
+			$createButton->setIcon(Buttons\Icon::LOCK);
+			Toolbar::addButton($createButton, ButtonLocation::AFTER_TITLE);
+
+			return;
+		}
+
+		$this->arResult['IS_AVAILABLE_DASHBOARD_CREATION'] = AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_DASHBOARD_EDIT);
+		$this->arResult['IS_AVAILABLE_GROUP_CREATION'] = AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_SETTINGS_EDIT_RIGHTS);
+
+		$splitButton = new Buttons\Split\CreateButton([
+			'dataset' => [
+				'toolbar-collapsed-icon' => Buttons\Icon::ADD,
+			],
+		]);
+
+		$mainButton = $splitButton->getMainButton();
+		if ($this->arResult['IS_AVAILABLE_DASHBOARD_CREATION'])
+		{
+			$mainButton->getAttributeCollection()['onclick'] = "BX.BIConnector.SupersetDashboardGridManager.Instance.openCreationSlider()";
+		}
+		else
+		{
+			$markerUrl = CUtil::JSEscape($this->arParams['MARKET_URL']);
+			$isMarketExists = $this->arParams['IS_MARKET_EXISTS'] ? 'true' : 'false';;
+			$mainButton->getAttributeCollection()['onclick'] = "BX.BIConnector.SupersetDashboardGridManager.Instance.showMarketSlider($isMarketExists, '$markerUrl')";
+		}
+
+		$menuButton = $splitButton->getMenuButton();
+		$showMenuScript = "BX.BIConnector.SupersetDashboardGridManager.Instance.showCreationMenu(event)";
+		$menuButton->getAttributeCollection()['onclick'] = $showMenuScript;
+		$menuButton->setId('biconnector-creation-entity-button');
+
+		$splitButton->getAttributeCollection()->addJsonOption(
+			'menuTarget',
+			\Bitrix\UI\Buttons\Split\Type::MENU,
+		);
+
+		Toolbar::addButton($splitButton, ButtonLocation::AFTER_TITLE);
+	}
+
+	/**
+	 * @param array $ormParams
+	 * @return Dashboard[]
+	 */
+	private function getSupersetRows(array $ormParams): array
+	{
+		$superset = $this->getSupersetController();
+		$needLoadProxyData = SupersetInitializer::isSupersetExist();
+		$dashboardList = $superset->getUnionDashboardGroupRepository()->getList($ormParams, $needLoadProxyData);
+		if (!$dashboardList)
+		{
+			if ($ormParams['offset'] !== 0)
+			{
+				$ormParams['offset'] = 0;
+				$this->grid->getPagination()?->setCurrentPage(1);
+				$dashboardList = $superset->getUnionDashboardGroupRepository()->getList($ormParams, $needLoadProxyData);
+			}
+			else
+			{
+				return [];
+			}
+		}
+
+		return $dashboardList;
+	}
+
+	private function getAccessFilter(array $currentFilter): ?array
+	{
+		$result = [];
+
+		$dashboardFilter = AccessController::getCurrent()->getEntityFilter(
+			ActionDictionary::ACTION_BIC_DASHBOARD_VIEW,
+			SupersetDashboardTable::class,
+		);
+
+		if (!empty($dashboardFilter))
+		{
+			$result = ['DASHBOARD_ID' => $dashboardFilter['=ID']];
+		}
+
+		$groupFilter = AccessController::getCurrent()->getEntityFilter(
+			ActionDictionary::ACTION_BIC_DASHBOARD_VIEW,
+			SupersetDashboardGroupTable::class,
+		);
+
+		if (empty($groupFilter))
+		{
+			return $result;
+		}
+
+		$groupIdFilter = $groupFilter['=ID'] ?? [];
+
+		$result['GROUP_ID'] = $groupIdFilter;
+
+		return $result;
+	}
+
+	private function getSupersetController(): SupersetController
+	{
+		if (!isset($this->supersetController))
+		{
+			$this->supersetController = new SupersetController();
+		}
+
+		return $this->supersetController;
+	}
+
+	private function isNeedShowGuide(string $guideName): bool
+	{
+		if (!SupersetInitializer::isSupersetReady())
+		{
+			return false;
+		}
+
+		if ((int)$this->grid->getPagination()?->getRecordCount() <= 0)
+		{
+			return false;
+		}
+
+		$guideOption = CUserOptions::GetOption('biconnector', $guideName);
+		if (!is_array($guideOption))
+		{
+			return true;
+		}
+
+		return !$guideOption['is_over'];
+	}
+
+	private function prepareSecondDbConnectWarning(): void
+	{
+		$this->arResult['SHOW_SECOND_DB_KEY_UPDATE'] = false;
+		$this->arResult['SHOW_SECOND_DB_CONNECTION'] = false;
+		$this->arResult['SECOND_DB_LINK_HELP'] = \Bitrix\Main\Application::getInstance()->getLicense()->isCis()
+			? "https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=48&LESSON_ID=2884#additional_connection"
+			: "https://training.bitrix24.com/support/training/course/index.php?COURSE_ID=178&LESSON_ID=25230#additional_connection"
+		;
+
+		if (IsModuleInstalled('bitrix24'))
+		{
+			return;
+		}
+
+		$manager = Manager::getInstance();
+		$isExistBiConnection = $manager->isExistBiConnection();
+		$isSupersetKeyUseBiConnection = $manager->isSupersetKeyUseBiConnection();
+
+		if (!$isExistBiConnection)
+		{
+			$this->arResult['SHOW_SECOND_DB_CONNECTION'] = true;
+
+			return;
+		}
+
+		if (!$isSupersetKeyUseBiConnection)
+		{
+			$this->arResult['SHOW_SECOND_DB_KEY_UPDATE'] = true;
+		}
+	}
+
+	private function prepareDatasetTypingWarning(): void
+	{
+		$this->arResult['SHOW_DATASET_TYPING_WARNING'] = !DatasetSettings::isTypingEnabled();
+	}
+
+	private function prepareSelfHostedLicenseNotice(): void
+	{
+		$licenseView = SelfHostedLicenseView::createForCurrentUser();
+		$this->arResult['SELFHOST_LICENSE_NOTICE'] = $licenseView->getNoticeParams();
+		$this->arResult['SELFHOST_LICENSE_POPUP'] = $this->resolveSelfHostedLicensePopup($licenseView);
+	}
+
+	/**
+	 * The popup that meets an administrator with the term running out. Shown once per term: the key of the shown
+	 * term is remembered per user, so a renewal brings the popup back while a reload of the grid does not.
+	 */
+	private function resolveSelfHostedLicensePopup(SelfHostedLicenseView $licenseView): ?array
+	{
+		$popup = $licenseView->getExpiryPopupParams();
+		if ($popup === null)
+		{
+			return null;
+		}
+
+		$shownTerms = CUserOptions::GetOption('biconnector', self::SELFHOST_LICENSE_POPUP_OPTION, []);
+
+		return is_array($shownTerms) && isset($shownTerms[$popup['termKey']]) ? null : $popup;
+	}
+
+	private function prepareDeleteInstanceWarning(): void
+	{
+		$this->arResult['SHOW_DELETE_INSTANCE_WARNING'] = UIHelper::needShowDeleteInstanceWarning();
+		$this->arResult['OPEN_SETTINGS_LINK'] = Loader::includeModule('intranet')
+			? \Bitrix\Intranet\Portal::getInstance()->getSettings()->getSettingsUrl()
+			: '/settings/configs/'
+		;
+	}
+
+	private function preparePublishAhaMoment(): void
+	{
+		$spotlightConfig = $this->getAhaMomentSpotlightResolver()->resolve(
+			new AhaMomentSpotlightOptions(
+				baseId: 'biconnector-apachesuperset-dashboard-list-publish',
+				maxShows: 1,
+			),
+		);
+
+		$this->arResult['PUBLISH_AHA_MOMENT'] = [
+			'canShow' => $spotlightConfig->canShow(),
+			'id' => $spotlightConfig->getSpotlightId(),
+			'showDelaySeconds' => $spotlightConfig->getShowDelaySeconds(),
+			'title' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_PUBLISH_AHA_MOMENT_TITLE'),
+			'description' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_PUBLISH_AHA_MOMENT_DESCRIPTION'),
+			'laterButtonText' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_PUBLISH_AHA_MOMENT_LATER_BUTTON'),
+			'addButtonText' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_PUBLISH_AHA_MOMENT_ADD_BUTTON'),
+		];
+	}
+
+	/**
+	 * The list surface gets the informing variant only: there is no launcher to open here.
+	 */
+	private function prepareBitrixGptAnnouncement(): void
+	{
+		$this->arResult['BITRIXGPT_BI_ANNOUNCEMENT'] = [
+			'canShow' => BitrixGptBiAnnouncement::canShowForCurrentUser(),
+			'surface' => 'list',
+		];
+	}
+
+	private function getAhaMomentSpotlightResolver(): AhaMomentSpotlightResolver
+	{
+		return ServiceLocator::getInstance()->get('biconnector.service.ahaMomentSpotlightResolver');
+	}
+}

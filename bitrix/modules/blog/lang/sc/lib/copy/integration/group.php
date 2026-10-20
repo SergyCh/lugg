@@ -1,0 +1,3 @@
+<?
+$MESS["GROUP_STEPPER_PROGRESS_TITLE"] = "复制帖子";
+?>

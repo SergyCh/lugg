@@ -1,0 +1,19 @@
+<?php
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_CURRENCY"] = "Währung der Bestandsobjekte";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_DATE_CREATE"] = "Erstellt am";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_DATE_MODIFY"] = "Geändert am";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_DOC_TYPE"] = "Typ des Bestandobjekts";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_DOC_TYPE_CODE"] = "Code des Typs des Bestandobjekts";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_ID"] = "Eindeutige ID des Bestandsobjektes";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_RESPONSIBLE"] = "ID und Name der verantwortlichen Person";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_RESPONSIBLE_ID"] = "ID der verantwortlichen Person";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_RESPONSIBLE_NAME"] = "Name der verantwortlichen Person";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_STATUS"] = "Status des Bestandobjekts";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_STATUS_CODE"] = "Bestandsobjekt verarbeitet";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_STATUS_CODE_FULL"] = "Bestandsobjekt verarbeitet, Y/N";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_TITLE"] = "Name des Bestandsobjekts";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_TOTAL"] = "Gesamtbetrag der Bestandsobjekte";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_WAS_CANCELLED"] = "Bestandsobjekt storniert";
+$MESS["CATALOG_STORE_DOCUMENT_FIELD_WAS_CANCELLED_FULL"] = "Bestandsobjekt storniert, Y/N";
+$MESS["CATALOG_STORE_DOCUMENT_TABLE"] = "Bestandsobjekte";
+$MESS["CATALOG_STORE_DOCUMENT_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über Bestandsobjekte (Empfang, Verschiebung, Abschreibung usw.)";

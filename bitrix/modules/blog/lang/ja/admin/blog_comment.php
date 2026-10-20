@@ -1,0 +1,36 @@
+<?
+$MESS["BLB_AUTHOR_ANONYM"] = "匿名";
+$MESS["BLB_AUTHOR_EMAIL"] = "著者電子メール";
+$MESS["BLB_AUTHOR_ID"] = "著者";
+$MESS["BLB_AUTHOR_IP"] = "著者IP";
+$MESS["BLB_AUTHOR_IP1"] = "著者IP1";
+$MESS["BLB_AUTHOR_NAME"] = "著者名";
+$MESS["BLB_BLOG_ACTIVE"] = "ブログはアクティブです";
+$MESS["BLB_BLOG_GROUP_ID"] = "ブロググループ";
+$MESS["BLB_BLOG_GROUP_SITE_ID"] = "サイト";
+$MESS["BLB_BLOG_ID"] = "ブログ";
+$MESS["BLB_BLOG_OWNER_ID"] = "ブログの所有者";
+$MESS["BLB_BLOG_SOCNET_GROUP_ID"] = "ブロググループの所有者";
+$MESS["BLB_COMMENT"] = "コメント";
+$MESS["BLB_DATE_CREATE"] = "作成日";
+$MESS["BLB_DELETE_ALT"] = "削除";
+$MESS["BLB_DELETE_CONF"] = "このブログを削除してもよろしいですか?";
+$MESS["BLB_DELETE_ERROR"] = "ブログの削除中にエラーが発生する";
+$MESS["BLB_F_ALL"] = "(すべて)";
+$MESS["BLB_GROUP_NAV"] = "コメント";
+$MESS["BLB_HIDE_ALT"] = "非表示";
+$MESS["BLB_HIDE_ERROR"] = "コメントの非表示が出来ません";
+$MESS["BLB_NO"] = "いいえ";
+$MESS["BLB_POST_ID"] = "メッセージ";
+$MESS["BLB_POST_TEXT"] = "コメントテキスト";
+$MESS["BLB_PUBLISH_STATUS"] = "発行済み";
+$MESS["BLB_SHOW_ALT"] = "表示する";
+$MESS["BLB_SHOW_ERROR"] = "コメントを表示中にエラーが発生しました";
+$MESS["BLB_STOP_LIST"] = "停止リスト";
+$MESS["BLB_TITLE"] = "コメント";
+$MESS["BLB_VIEW_ALT"] = "ウェブサイトのコメントを見る";
+$MESS["BLB_YES"] = "はい";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "チェック済み:";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "削除";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "選択済み:";
+?>

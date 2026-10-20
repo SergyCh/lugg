@@ -1,0 +1,3 @@
+<?php
+$MESS["BIZPROC_INFRASTRUCTURE_CONTROLLER_DEBUG_TRACE_ERROR"] = "Fehler beim Debugging-Trace.";
+$MESS["BIZPROC_INFRASTRUCTURE_CONTROLLER_DEBUG_TRACE_NOT_FOUND"] = "Debugging-Trace wurde nicht gefunden.";

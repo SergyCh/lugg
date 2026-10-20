@@ -1,0 +1,24 @@
+<?php
+$MESS["CRM_BIC_DSH_FIELD_ASSIGNED_BY"] = "Verantwortliche Person";
+$MESS["CRM_BIC_DSH_FIELD_ASSIGNED_BY_DEPARTMENT"] = "Abteilung der verantwortlichen Person";
+$MESS["CRM_BIC_DSH_FIELD_ASSIGNED_BY_DEPARTMENT_FULL"] = "Pfad in der Unternehmensstruktur";
+$MESS["CRM_BIC_DSH_FIELD_ASSIGNED_BY_FULL"] = "Die ID und der Name des Nutzers, der für den Auftrag verantwortlich ist";
+$MESS["CRM_BIC_DSH_FIELD_ASSIGNED_BY_ID"] = "ID der verantwortlichen Person";
+$MESS["CRM_BIC_DSH_FIELD_ASSIGNED_BY_ID_FULL"] = "Die ID des Nutzers, der für den Auftrag verantwortlich ist";
+$MESS["CRM_BIC_DSH_FIELD_ASSIGNED_BY_NAME"] = "Verantwortliche Person";
+$MESS["CRM_BIC_DSH_FIELD_CATEGORY"] = "Auftragspipeline";
+$MESS["CRM_BIC_DSH_FIELD_CATEGORY_ID"] = "Pipeline-ID";
+$MESS["CRM_BIC_DSH_FIELD_CATEGORY_NAME"] = "Pipelinename";
+$MESS["CRM_BIC_DSH_FIELD_DATE_CREATE"] = "Erstellt am";
+$MESS["CRM_BIC_DSH_FIELD_DEAL_ID"] = "ID des Auftrags";
+$MESS["CRM_BIC_DSH_FIELD_END_DATE"] = "Enddatum";
+$MESS["CRM_BIC_DSH_FIELD_ID"] = "Einmaliger Schlüssel";
+$MESS["CRM_BIC_DSH_FIELD_STAGE"] = "Phase";
+$MESS["CRM_BIC_DSH_FIELD_STAGE_ID"] = "ID der Phase";
+$MESS["CRM_BIC_DSH_FIELD_STAGE_NAME"] = "Phasenname";
+$MESS["CRM_BIC_DSH_FIELD_STAGE_SEMANTIC"] = "Phasentyp";
+$MESS["CRM_BIC_DSH_FIELD_STAGE_SEMANTIC_ID"] = "ID des Phasentyps";
+$MESS["CRM_BIC_DSH_FIELD_START_DATE"] = "Startdatum";
+$MESS["CRM_BIC_DSH_FIELD_TYPE_ID"] = "Eintragstyp";
+$MESS["CRM_BIC_DSH_TABLE"] = "Auftrag: Phasen-History";
+$MESS["CRM_BIC_DSH_TABLE_DESCRIPTION_FULL"] = "Beinhaltet Daten über den Auftragsfortschritt aus den Standardfeldern: Datum, Auftragsstatus, Name der verantwortlichen Person usw.";

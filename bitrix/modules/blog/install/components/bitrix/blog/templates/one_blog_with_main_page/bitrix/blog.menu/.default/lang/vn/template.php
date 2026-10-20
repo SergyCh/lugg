@@ -1,0 +1,32 @@
+<?
+$MESS["BLOG_MENU_ADD_MESSAGE"] = "Tin nhắn mới";
+$MESS["BLOG_MENU_ADD_MESSAGE_TITLE"] = "Tạo tin nhắn mới";
+$MESS["BLOG_MENU_BLOGS_LIST"] = "Trang chủ của blog";
+$MESS["BLOG_MENU_BLOGS_LIST_TITLE"] = "Trang chủ của blog";
+$MESS["BLOG_MENU_BLOG_EDIT"] = "Các thiết lập Blogs";
+$MESS["BLOG_MENU_BLOG_EDIT_TITLE"] = "Các cài đặt Blog của tôi";
+$MESS["BLOG_MENU_CATEGORY_EDIT"] = "Các thiết lập của các thẻ";
+$MESS["BLOG_MENU_CATEGORY_EDIT_TITLE"] = "Các cài đặt thẻ blog của tôi";
+$MESS["BLOG_MENU_CURRENT_BLOG"] = "Blog";
+$MESS["BLOG_MENU_CURRENT_BLOG_TITLE"] = "Blog &quot;#NAME#&quot;";
+$MESS["BLOG_MENU_DRAFT_MESSAGES"] = "Các tin nhắn phác thảo";
+$MESS["BLOG_MENU_DRAFT_MESSAGES_TITLE"] = "Các tin nhắn phác thảo";
+$MESS["BLOG_MENU_FRIENDS"] = "Trang danh sách bạn bè";
+$MESS["BLOG_MENU_FRIENDS_TITLE"] = "Trang danh sách bạn bè";
+$MESS["BLOG_MENU_FR_A_F"] = "Thêm vào Bạn bè";
+$MESS["BLOG_MENU_FR_B_F"] = "Trở thành một người bạn";
+$MESS["BLOG_MENU_GROUP_EDIT"] = "Các cài đặt của nhóm";
+$MESS["BLOG_MENU_GROUP_EDIT_TITLE"] = "Các cài đặt nhóm blog của tôi";
+$MESS["BLOG_MENU_LOGIN"] = "Đăng nhập";
+$MESS["BLOG_MENU_LOGIN_TITLE"] = "Đăng nhập";
+$MESS["BLOG_MENU_LOGOUT"] = "Đăng xuất";
+$MESS["BLOG_MENU_LOGOUT_TITLE"] = "Đăng xuất";
+$MESS["BLOG_MENU_MY_BLOG"] = "blog của tôi";
+$MESS["BLOG_MENU_MY_BLOG_TITLE"] = "blog của tôi";
+$MESS["BLOG_MENU_PROFILE"] = "Hồ sơ của tôi";
+$MESS["BLOG_MENU_PROFILE_TITLE"] = "Hồ sơ của tôi";
+$MESS["BLOG_MENU_REGISTER"] = "Đăng ký";
+$MESS["BLOG_MENU_REGISTER_TITLE"] = "Đăng ký";
+$MESS["BLOG_MENU_USER_SETTINGS"] = "Các cài đặt của người sử dụng";
+$MESS["BLOG_MENU_USER_SETTINGS_TITLE"] = "Các cài đặt người dùng blog của tôi";
+?>

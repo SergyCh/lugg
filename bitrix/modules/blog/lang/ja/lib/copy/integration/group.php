@@ -1,0 +1,3 @@
+<?
+$MESS["GROUP_STEPPER_PROGRESS_TITLE"] = "投稿をコピー";
+?>

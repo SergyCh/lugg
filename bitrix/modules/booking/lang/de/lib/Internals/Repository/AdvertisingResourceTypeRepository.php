@@ -1,0 +1,16 @@
+<?php
+$MESS["ADVERTISING_TYPE_DESCRIPTION_CAR_RENT"] = "Autos, Fahrräder, Lastwagen und andere Fahrzeuge.";
+$MESS["ADVERTISING_TYPE_DESCRIPTION_EQUIPMENT_RENT"] = "Jede Art von Geräten, die vermietet oder geleast werden kann.";
+$MESS["ADVERTISING_TYPE_DESCRIPTION_EXPERT_SERVICES"] = "Reparaturtechniker, Schönheitspraktiker, Fitnesstrainer etc.";
+$MESS["ADVERTISING_TYPE_DESCRIPTION_MEDICAL_SERVICES"] = "Ärzte, zertifiziertes medizinisches Personal.";
+$MESS["ADVERTISING_TYPE_DESCRIPTION_ROOM_RENT"] = "Wohnungen, Häuser, Hallen und andere Immobilien.";
+$MESS["ADVERTISING_TYPE_NAME_CAR_RENT"] = "Autovermietung";
+$MESS["ADVERTISING_TYPE_NAME_EQUIPMENT_RENT"] = "Buchung von Geräten";
+$MESS["ADVERTISING_TYPE_NAME_EXPERT_SERVICES"] = "Experten-Dienstleistungen";
+$MESS["ADVERTISING_TYPE_NAME_MEDICAL_SERVICES"] = "Ärzte";
+$MESS["ADVERTISING_TYPE_NAME_ROOM_RENT"] = "Vermietung von Immobilien";
+$MESS["ADVERTISING_TYPE_RESOURCE_TYPE_NAME_CAR"] = "Auto";
+$MESS["ADVERTISING_TYPE_RESOURCE_TYPE_NAME_DOCTOR"] = "Arzt";
+$MESS["ADVERTISING_TYPE_RESOURCE_TYPE_NAME_EQUIPMENT"] = "Geräte";
+$MESS["ADVERTISING_TYPE_RESOURCE_TYPE_NAME_EXPERT"] = "Experte";
+$MESS["ADVERTISING_TYPE_RESOURCE_TYPE_NAME_ROOM"] = "Immobilien";

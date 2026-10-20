@@ -1,0 +1,20 @@
+<?php
+$MESS["DASHBOARD_EDIT_COVER"] = "Immagine dashboard:";
+$MESS["DASHBOARD_EDIT_COVER_CHANGE"] = "Modifica";
+$MESS["DASHBOARD_EDIT_COVER_HINT"] = "Proporzioni consigliate per l'immagine: 16:9, massimo 10 MB.";
+$MESS["DASHBOARD_EDIT_COVER_REMOVE"] = "Elimina immagine";
+$MESS["DASHBOARD_EDIT_COVER_UPLOAD_ERROR"] = "Impossibile caricare l'immagine della dashboard.";
+$MESS["DASHBOARD_EDIT_DESCRIPTION"] = "Descrizione";
+$MESS["DASHBOARD_EDIT_DESCRIPTION_SECTION_HINT"] = "Aggiungi una descrizione completa per questa dashboard.";
+$MESS["DASHBOARD_EDIT_DESCRIPTION_SECTION_TITLE"] = "Descrizione";
+$MESS["DASHBOARD_EDIT_GALLERY_DROP_TEXT"] = "Trascina qui le immagini, oppure #LINK_START#caricane una dal tuo computer#LINK_END#";
+$MESS["DASHBOARD_EDIT_GALLERY_SECTION_HINT"] = "Aggiungi qui eventuali immagini relative alla dashboard. Puoi usarle nella descrizione della dashboard.";
+$MESS["DASHBOARD_EDIT_GALLERY_SECTION_TITLE"] = "Galleria di immagini";
+$MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_ERROR"] = "Impossibile caricare l'immagine della galleria.";
+$MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_IN_PROGRESS"] = "Caricamento delle immagini in corso. Attendi...";
+$MESS["DASHBOARD_EDIT_MAIN_SECTION_TITLE"] = "Generale";
+$MESS["DASHBOARD_EDIT_NAME"] = "Nome dashboard:";
+$MESS["DASHBOARD_EDIT_PERIOD_FROM"] = "Data di inizio:";
+$MESS["DASHBOARD_EDIT_PERIOD_TO"] = "Data di fine:";
+$MESS["DASHBOARD_EDIT_SAVE_RESPONSE_ERROR"] = "Impossibile ottenere i dati salvati della dashboard. Riprova.";
+$MESS["DASHBOARD_EDIT_TOP_BLOCK"] = "Indica il nome della dashboard e seleziona un'immagine di copertina.";

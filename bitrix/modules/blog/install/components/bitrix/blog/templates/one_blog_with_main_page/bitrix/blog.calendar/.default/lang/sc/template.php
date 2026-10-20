@@ -1,0 +1,9 @@
+<?
+$MESS["BLOG_BLOG_CLNDR_D_1"] = "周一";
+$MESS["BLOG_BLOG_CLNDR_D_2"] = "周二";
+$MESS["BLOG_BLOG_CLNDR_D_3"] = "周三";
+$MESS["BLOG_BLOG_CLNDR_D_4"] = "周四";
+$MESS["BLOG_BLOG_CLNDR_D_5"] = "周五";
+$MESS["BLOG_BLOG_CLNDR_D_6"] = "周六";
+$MESS["BLOG_BLOG_CLNDR_D_7"] = "周日";
+?>

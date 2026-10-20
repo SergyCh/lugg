@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bitrix\Booking\Internals\Service\Journal\EventProcessor\WaitListItem;
+
+use Bitrix\Booking\Command\WaitListItem\AddWaitListItemCommand;
+use Bitrix\Booking\Command\WaitListItem\UpdateWaitListItemCommand;
+use Bitrix\Booking\Entity\WaitListItem\WaitListItem;
+use Bitrix\Booking\Internals\Service\Journal\EventProcessor\AbstractEventProcessor;
+use Bitrix\Booking\Internals\Service\Journal\JournalEvent;
+use Bitrix\Booking\Internals\Service\Journal\JournalType;
+
+class WaitListItemEventProcessor extends AbstractEventProcessor
+{
+	public function processOne(JournalEvent $event): void
+	{
+		match ($event->type)
+		{
+			JournalType::WaitListItemAdded => $this->processWaitListItemAddedEvent($event),
+			JournalType::WaitListItemUpdated => $this->processWaitListItemUpdatedEvent($event),
+			JournalType::WaitListItemDeleted => $this->processWaitListItemDeletedEvent($event),
+			default => '',
+		};
+	}
+
+	public function processWaitListItemAddedEvent(JournalEvent $event): void
+	{
+		$command = AddWaitListItemCommand::mapFromArray($event->data);
+
+		$this->sendBitrixEvent(
+			type: 'onWaitListItemAdd',
+			parameters: ['waitListItem' => $command->waitListItem],
+		);
+	}
+
+	public function processWaitListItemUpdatedEvent(JournalEvent $event): void
+	{
+		$command = UpdateWaitListItemCommand::mapFromArray($event->data);
+
+		$this->sendBitrixEvent(
+			type: 'onWaitListItemUpdate',
+			parameters: ['waitListItem' => $command->waitListItem],
+		);
+	}
+
+	public function processWaitListItemDeletedEvent(JournalEvent $journalEvent): void
+	{
+		$this->sendBitrixEvent(
+			type: 'onWaitListItemDelete',
+			parameters:  [
+				'waitListItem' => WaitListItem::mapFromArray($journalEvent->data['waitListItem']),
+				'removedBy' => $journalEvent->data['removedBy'],
+			],
+		);
+	}
+}

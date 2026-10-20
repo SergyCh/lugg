@@ -1,0 +1,4 @@
+<?php
+$MESS['AI_ENGINE_ERROR_LIMIT_VIBE_BUY_DEMO_WEST'] = 'Se agotaron las solicitudes gratuitas. Contrata el plan Vibe+ o activa el modo demo gratuito para seguir conversando con la IA sin límites. También tendrás acceso a más de 5.890 aplicaciones e integraciones para tu negocio. [URL=#LINK#]Más información[/URL]';
+$MESS['AI_ENGINE_ERROR_LIMIT_VIBE_BUY_WEST'] = 'Se agotaron las solicitudes gratuitas. Contrata el plan Vibe+ y sigue conversando con la IA sin límites. También tendrás acceso a más de 5.890 aplicaciones e integraciones para tu negocio. [URL=#LINK#]Más información[/URL]';
+$MESS['AI_ENGINE_ERROR_LIMIT_VIBE_TECH_WEST'] = 'Se alcanzó el límite técnico de solicitudes. Contacta a soporte — nuestros especialistas te ayudarán a continuar trabajando. [URL=#LINK#]Más información[/URL]';

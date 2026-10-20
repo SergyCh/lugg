@@ -1,0 +1,34 @@
+<?
+$MESS["BLBE_2FLIST"] = "Danh sách các blog";
+$MESS["BLBE_ACTIVE"] = "Lưu trữ";
+$MESS["BLBE_ADDING"] = "Blog mới";
+$MESS["BLBE_ALLOW_HTML"] = "Cho phép trình biên tập HTML và HTML";
+$MESS["BLBE_DELETE_BLOG"] = "Xóa blog";
+$MESS["BLBE_DELETE_BLOG_CONFIRM"] = "Bạn có chắc chắn muốn xóa blog này?";
+$MESS["BLBE_DESCRIPTION"] = "Mô tả";
+$MESS["BLBE_EMAIL_NOTIFY"] = "Gửi thông báo qua email";
+$MESS["BLBE_ENABLE_COMMENTS"] = "Bình luận được kích hoạt";
+$MESS["BLBE_ENABLE_IMG_VERIF"] = "Kích hoạt bảo vệ chống bot (CAPTCHA)";
+$MESS["BLBE_ENABLE_RSS"] = "xuất khẩu sang RSS .92, RSS 2.0 and Atom.03 được kích hoạt";
+$MESS["BLBE_GROUP"] = "Nhóm Blog";
+$MESS["BLBE_NAME"] = "Tên";
+$MESS["BLBE_NEW_BLOG"] = "Blog mới";
+$MESS["BLBE_OWNER_ID"] = "Chủ sở hữu blog";
+$MESS["BLBE_P_ALL"] = "Tất cả khách truy cập";
+$MESS["BLBE_P_AUTH"] = "Khách truy cập ủy quyền";
+$MESS["BLBE_P_COMMENT"] = "Cho phép bình luận";
+$MESS["BLBE_P_POST"] = "Cho phép đăng bài viết";
+$MESS["BLBE_REAL_URL"] = "Đường dẫn tương đối đến thư mục diễn đàn";
+$MESS["BLBE_SAVE_ERROR"] = "Lỗi lưu các cài đặt blog";
+$MESS["BLBE_SEARCH_INDEX"] = "Index Blog với module Tìm kiếm";
+$MESS["BLBE_SEARCH_INDEX_HINT"] = "Sau khi kích hoạt Blog đánh chỉ số không quên để lại chỉ mục tất cả dữ liệu mô-đun.";
+$MESS["BLBE_SOCNET_GROUP_ID"] = "Nhóm sỡ hữu blog";
+$MESS["BLBE_TAB_BLOG"] = "Các thiết lập Blogs";
+$MESS["BLBE_TAB_BLOG_DESCR"] = "Các thiết lập Blogs";
+$MESS["BLBE_TAB_BLOG_PERMS"] = "Quyền truy cập";
+$MESS["BLBE_TAB_BLOG_PERMS_DESCR"] = "Chỉnh sửa quyền để truy cập blog";
+$MESS["BLBE_UPDATING"] = "Các thiết lập Blogs";
+$MESS["BLBE_URL"] = "Tên (chữ cái Latin)";
+$MESS["BLBE_URL_HINT"] = "Chỉ có chữ cái La tinh, chữ số, dấu gạch ngang và gạch dưới được cho phép";
+$MESS["BLBE_USE_SOCNET"] = "Blog này là một phần của một mạng xã hội";
+?>

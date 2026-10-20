@@ -1,0 +1,3 @@
+<?
+$MESS["BLOG_CONVERSION_RATE_POST_TITLE"] = "ブログ:投稿";
+?>

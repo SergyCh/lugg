@@ -1,0 +1,3 @@
+<?php
+
+$MESS['BPMOBILE_WORKFLOW_SIMPLE_LIST_STATUS'] = 'Статус';

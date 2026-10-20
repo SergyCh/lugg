@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bitrix\Booking\Internals\Service\Notifications\Entity;
+
+use Bitrix\Booking\Entity\BaseEntityCollection;
+
+/**
+ * @method \Bitrix\Booking\Internals\Service\Notifications\Entity\BookingMessage|null getFirstCollectionItem()
+ * @method BookingMessage[] getIterator()
+ */
+class BookingMessageCollection extends BaseEntityCollection
+{
+	public function __construct(BookingMessage ...$items)
+	{
+		foreach ($items as $item)
+		{
+			$this->collectionItems[] = $item;
+		}
+	}
+
+	public static function mapFromArray(array $props): self
+	{
+		$result = [];
+
+		foreach ($props as $item)
+		{
+			$result[] = BookingMessage::mapFromArray($item);
+		}
+
+		return new self(...$result);
+	}
+}

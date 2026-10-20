@@ -1,0 +1,31 @@
+<?
+$MESS["BLB_ACTIVE"] = "Lưu trữ";
+$MESS["BLB_ADD_NEW"] = "Blog mới";
+$MESS["BLB_ADD_NEW_ALT"] = "Nhấn vào đây để thêm một blog mới";
+$MESS["BLB_ALLOW_HTML"] = "HTML";
+$MESS["BLB_DATE_CREATE"] = "Được tạo";
+$MESS["BLB_DATE_UPDATE"] = "Cập nhật lần cuối";
+$MESS["BLB_DELETE_ALT"] = "Xóa blog";
+$MESS["BLB_DELETE_CONF"] = "Bạn có chắc chắn muốn xóa blog này?";
+$MESS["BLB_DELETE_ERROR"] = "Lỗi xóa blog";
+$MESS["BLB_FILTER_ACTIVE"] = "Lưu trữ";
+$MESS["BLB_FILTER_GROUP_ID"] = "Nhóm";
+$MESS["BLB_FILTER_NAME"] = "Tên";
+$MESS["BLB_FILTER_OWNER"] = "Chủ nhân";
+$MESS["BLB_FILTER_URL"] = "URL";
+$MESS["BLB_F_ALL"] = "(Tất cả)";
+$MESS["BLB_GROUP_ID"] = "Nhóm";
+$MESS["BLB_GROUP_NAV"] = "Blogs";
+$MESS["BLB_NAME"] = "Tên";
+$MESS["BLB_NO"] = "Không";
+$MESS["BLB_OWNER_ID"] = "Chủ nhân";
+$MESS["BLB_SOCNET_GROUP_ID"] = "Blog sở hữu nhóm";
+$MESS["BLB_TITLE"] = "Blogs";
+$MESS["BLB_UPDATE_ALT"] = "Sửa các thiết lập blog";
+$MESS["BLB_URL"] = "URL";
+$MESS["BLB_USE_SOCNET"] = "Soc. network";
+$MESS["BLB_YES"] = "Có";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Kiểm tra:";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "xóa";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Chọn:";
+?>

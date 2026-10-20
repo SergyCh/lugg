@@ -1,0 +1,4 @@
+<?php
+$MESS["BICONNECTOR_TABLE_OVER_LIMIT_ERROR_MSGVER_1_PLURAL_0"] = "Ihr aktueller Tarif begrenzt die Anfragen auf #LIMIT# Zeile, Sie haben das Limit um #OVERLIMIT_COUNT# Zeile überschritten. Bitte ändern Sie Ihre Anfrage oder passen Sie die im Filter angegebenen Werte an";
+$MESS["BICONNECTOR_TABLE_OVER_LIMIT_ERROR_MSGVER_1_PLURAL_1"] = "Ihr aktueller Tarif begrenzt die Anfragen auf #LIMIT# Zeilen, Sie haben das Limit um #OVERLIMIT_COUNT# Zeilen überschritten. Bitte ändern Sie Ihre Anfrage oder passen Sie die im Filter angegebenen Werte an";
+$MESS["BICONNECTOR_TABLE_OVER_LIMIT_ERROR_MSGVER_1_PLURAL_2"] = "Ihr aktueller Tarif begrenzt die Anfragen auf #LIMIT# Zeilen, Sie haben das Limit um #OVERLIMIT_COUNT# Zeilen überschritten. Bitte ändern Sie Ihre Anfrage oder passen Sie die im Filter angegebenen Werte an";

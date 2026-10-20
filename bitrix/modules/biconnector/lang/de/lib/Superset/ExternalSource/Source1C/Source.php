@@ -1,0 +1,3 @@
+<?php
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_1C_DESCRIPTION"] = "Verbinden Sie 1C, um Daten in BI-Builder zu analysieren.";
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_1C_TITLE"] = "1C";

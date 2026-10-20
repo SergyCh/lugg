@@ -1,0 +1,24 @@
+<?php
+$MESS["BIC_ACCESS_HINT_MSGVER_1"] = "Dem Nutzer wird der Zugriff auf BI-Builder verweigert, wenn ihm diese Berechtigung nicht erteilt wird. Dies gilt nicht für das Anzeigen oder Bearbeiten von Dashboards, die im Bereich zugelassen sind.";
+$MESS["BIC_ACCESS_MSGVER_1"] = "Zugriff auf BI-Builder";
+$MESS["BIC_DASHBOARD_ACCESS_ALL"] = "Alle";
+$MESS["BIC_DASHBOARD_COPY"] = "Kopieren";
+$MESS["BIC_DASHBOARD_DELETE"] = "Löschen";
+$MESS["BIC_DASHBOARD_EDIT_MSGVER_1"] = "Erstellen und Bearbeiten";
+$MESS["BIC_DASHBOARD_EXPORT"] = "Exportieren";
+$MESS["BIC_DASHBOARD_GROUP_SUBTITLE_PLURAL_0"] = "#COUNT# Dashboard";
+$MESS["BIC_DASHBOARD_GROUP_SUBTITLE_PLURAL_1"] = "#COUNT# Dashboards";
+$MESS["BIC_DASHBOARD_GROUP_SUBTITLE_PLURAL_2"] = "#COUNT# Dashboards";
+$MESS["BIC_DASHBOARD_GROUP_TITLE"] = "Neue Gruppe";
+$MESS["BIC_DASHBOARD_NO_ACCESS"] = "Zugriff verweigert";
+$MESS["BIC_DASHBOARD_SHARE"] = "Dashboards freigeben";
+$MESS["BIC_DASHBOARD_TAG_MODIFY"] = "Dashboard-Tags erstellen und bearbeiten";
+$MESS["BIC_DASHBOARD_VIEW"] = "Anzeigen";
+$MESS["BIC_DELETE_ALL_UNUSED_ELEMENTS_MSGVER_2"] = "Nicht genutzte Elemente löschen";
+$MESS["BIC_EXTERNAL_DASHBOARD_CONFIG"] = "Zugriff auf Analytik-Hub";
+$MESS["BIC_GROUP_VARIABLES_HINT"] = "Zugriffsrechte beeinflussen Dashboards in der Gruppe.";
+$MESS["BIC_SETTINGS_ACCESS"] = "Einstellungen bearbeiten";
+$MESS["BIC_SETTINGS_EDIT_RIGHTS_MSGVER_2"] = "Zugriffsrechte und Gruppen der Dashboards verwalten";
+$MESS["HINT_BIC_DASHBOARD_DELETE_MSGVER_1"] = "Gilt nur für benutzerdefinierte Dashboards und solche, die aus Market heruntergeladen sind.";
+$MESS["HINT_BIC_DASHBOARD_EDIT_MSGVER_2"] = "Gilt nur für benutzerdefinierte Dashboards.";
+$MESS["HINT_BIC_DASHBOARD_EXPORT_MSGVER_2"] = "Gilt nur für benutzerdefinierte Dashboards.";

@@ -1,0 +1,20 @@
+<?php
+$MESS["AI_SETTINGS_DEFAULT_GROUP_DEFAULT"] = "Sonstiges";
+$MESS["AI_SETTINGS_DEFAULT_GROUP_DEFAULT_DESCRIPTION"] = "Andere CoPilot-Einstellungen.";
+$MESS["AI_SETTINGS_DEFAULT_GROUP_DEFAULT_DESCRIPTION_MSGVER_1"] = "Sonstige Einstellungen von #COPILOT_NAME#.";
+$MESS["AI_SETTINGS_DEFAULT_GROUP_IMAGE"] = "Bilder";
+$MESS["AI_SETTINGS_DEFAULT_GROUP_IMAGE_DESCRIPTION"] = "Wählen Sie die Tools aus, in denen die Nutzer CoPilot verwenden können, um die Bilder zu erzeugen.";
+$MESS["AI_SETTINGS_DEFAULT_GROUP_IMAGE_DESCRIPTION_MSGVER_1"] = "Wählen Sie die Tools aus, wo die Nutzer #COPILOT_NAME# verwenden können, um Bilder zu erstellen.";
+$MESS["AI_SETTINGS_DEFAULT_GROUP_TEXT"] = "Text";
+$MESS["AI_SETTINGS_DEFAULT_GROUP_TEXT_DESCRIPTION"] = "Wählen Sie die Tools aus, in denen die Nutzer CoPilot verwenden können, um die Textinhalte zu erzeugen.";
+$MESS["AI_SETTINGS_DEFAULT_GROUP_TEXT_DESCRIPTION_MSGVER_1"] = "Wählen Sie die Tools aus, wo die Nutzer #COPILOT_NAME# verwenden können,  um Texte zu erstellen.";
+$MESS["AI_SETTINGS_HELPDESK_LINK"] = "Mehr";
+$MESS["AI_SETTINGS_INTERNAL_AUDIO_TITLE"] = "Anbieter der Anruftranskription:";
+$MESS["AI_SETTINGS_INTERNAL_GROUP_COPILOT"] = "CoPilot-Anbieter";
+$MESS["AI_SETTINGS_INTERNAL_GROUP_COPILOT_DESCRIPTION"] = "Erzeugte Texte und Bilder können sich variieren, was vom ausgewählten Anbieter abhängt.";
+$MESS["AI_SETTINGS_INTERNAL_GROUP_COPILOT_DESCRIPTION_MSGVER_1"] = "Anbieter von #COPILOT_NAME#";
+$MESS["AI_SETTINGS_INTERNAL_GROUP_COPILOT_MSGVER_1"] = "Erzeugte Texte und Bilder können sich abhängig vom ausgewählten Anbieter unterscheiden.";
+$MESS["AI_SETTINGS_INTERNAL_IMAGE_TITLE"] = "Bildgenerator:";
+$MESS["AI_SETTINGS_INTERNAL_ON_SAVE_TITLE"] = "Auswahl auf alle Nutzer anwenden";
+$MESS["AI_SETTINGS_INTERNAL_TEXT_SPECIAL_QUALITIES_TITLE"] = "AI-Anbieter zum Transkribieren von Anrufen und Ausfüllen von CRM-Feldern:";
+$MESS["AI_SETTINGS_INTERNAL_TEXT_TITLE"] = "Textgenerator:";

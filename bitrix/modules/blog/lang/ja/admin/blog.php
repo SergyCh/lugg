@@ -1,0 +1,31 @@
+<?
+$MESS["BLB_ACTIVE"] = "アクティブ";
+$MESS["BLB_ADD_NEW"] = "新しいブログ";
+$MESS["BLB_ADD_NEW_ALT"] = "クリックして新しいブログを追加する";
+$MESS["BLB_ALLOW_HTML"] = "HTML";
+$MESS["BLB_DATE_CREATE"] = "作成された";
+$MESS["BLB_DATE_UPDATE"] = "最終更新";
+$MESS["BLB_DELETE_ALT"] = "ブログを削除";
+$MESS["BLB_DELETE_CONF"] = "このブログを削除してもよろしいですか?";
+$MESS["BLB_DELETE_ERROR"] = "ブログの削除中にエラーが発生する";
+$MESS["BLB_FILTER_ACTIVE"] = "アクティブ";
+$MESS["BLB_FILTER_GROUP_ID"] = "グループ";
+$MESS["BLB_FILTER_NAME"] = "名前";
+$MESS["BLB_FILTER_OWNER"] = "所有者";
+$MESS["BLB_FILTER_URL"] = "URL";
+$MESS["BLB_F_ALL"] = "(すべて)";
+$MESS["BLB_GROUP_ID"] = "グループ";
+$MESS["BLB_GROUP_NAV"] = "ブログ";
+$MESS["BLB_NAME"] = "名前";
+$MESS["BLB_NO"] = "いいえ";
+$MESS["BLB_OWNER_ID"] = "所有者";
+$MESS["BLB_SOCNET_GROUP_ID"] = "ブログ所有グループ";
+$MESS["BLB_TITLE"] = "ブログ";
+$MESS["BLB_UPDATE_ALT"] = "ブログ設定を編集する";
+$MESS["BLB_URL"] = "URL";
+$MESS["BLB_USE_SOCNET"] = "Soc  ネットワーク";
+$MESS["BLB_YES"] = "はい";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "チェック済み:";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "削除";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "選択済み:";
+?>

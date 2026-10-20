@@ -1,0 +1,26 @@
+<?php
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_ACTIONS"] = "Aktionen";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_AD_ID"] = "ID der Anzeige";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_AD_NAME"] = "Anzeigenname";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_CAMPAIGN_ID"] = "ID der Werbekampagne";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_CAMPAIGN_NAME"] = "Name der Werbekampagne";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_CLICKS"] = "Klicks";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_CPC"] = "Cost-per-Click";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_CPM"] = "Cost-per-Mille";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_CURRENCY"] = "Währung";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_DATE"] = "Datum";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_EXPENSES"] = "Kosten pro Tag";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_GROUP_ID"] = "ID der Anzeigengruppe";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_GROUP_NAME"] = "Name der Anzeigengruppe";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_IMPRESSIONS"] = "Abrufe";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_SOURCE_ID"] = "Quellen-ID";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_CAMPAIGN"] = "ID der Werbekampagne";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_CAMPAIGN_FULL"] = "Identifikator der Werbekampagne, deren Daten analysiert werden.";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_CONTENT"] = "ID des Inhaltselements";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_CONTENT_FULL"] = "Nutzen Sie diesen Parameter, um eine bestimmte Inhaltsversion bzw. Anzeige innerhalb der Werbekampagne zu identifizieren. ";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_MEDIUM"] = "Medium-ID";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_MEDIUM_FULL"] = "Identifiziert die Mittel, mit denen der Besucher auf Ihre Website geleitet wurde.";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_SOURCE"] = "Quellen-ID";
+$MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_SOURCE_FULL"] = "Identifiziert die Quelle (Website, Kanal usw.), von der der Besucher stammt.";
+$MESS["TRACKING_SOURCE_EXPENSES_TABLE"] = "Werbekosten";
+$MESS["TRACKING_SOURCE_EXPENSES_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über tägliche Werbekosten, bspw. Währung, Klickanzahl, Aufrufe und Aktionen.";

@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_BIC_LSH_FIELD_ASSIGNED_BY"] = "Verantwortliche Person";
+$MESS["CRM_BIC_LSH_FIELD_ASSIGNED_BY_DEPARTMENT"] = "Abteilung der verantwortlichen Person";
+$MESS["CRM_BIC_LSH_FIELD_ASSIGNED_BY_DEPARTMENT_FULL"] = "Pfad in der Unternehmensstruktur";
+$MESS["CRM_BIC_LSH_FIELD_ASSIGNED_BY_FULL"] = "Die ID und der Name des Nutzers, der für den Lead verantwortlich ist";
+$MESS["CRM_BIC_LSH_FIELD_ASSIGNED_BY_ID"] = "ID der verantwortlichen Person";
+$MESS["CRM_BIC_LSH_FIELD_ASSIGNED_BY_ID_FULL"] = "Die ID des Nutzers, der für den Lead verantwortlich ist";
+$MESS["CRM_BIC_LSH_FIELD_ASSIGNED_BY_NAME"] = "Verantwortliche Person";
+$MESS["CRM_BIC_LSH_FIELD_ASSIGNED_BY_NAME_FULL"] = "Der Name des Nutzers, der für diesen Lead verantwortlich ist";
+$MESS["CRM_BIC_LSH_FIELD_DATE_CREATE"] = "Erstellt am";
+$MESS["CRM_BIC_LSH_FIELD_ID"] = "Einmaliger Schlüssel";
+$MESS["CRM_BIC_LSH_FIELD_LEAD_ID"] = "ID des Leads";
+$MESS["CRM_BIC_LSH_FIELD_STATUS"] = "Status";
+$MESS["CRM_BIC_LSH_FIELD_STATUS_ID"] = "ID des Status";
+$MESS["CRM_BIC_LSH_FIELD_STATUS_NAME"] = "Statusname";
+$MESS["CRM_BIC_LSH_FIELD_STATUS_SEMANTIC"] = "Statustyp";
+$MESS["CRM_BIC_LSH_FIELD_STATUS_SEMANTIC_ID"] = "ID des Statustyps";
+$MESS["CRM_BIC_LSH_FIELD_TYPE_ID"] = "Eintragstyp";
+$MESS["CRM_BIC_LSH_TABLE"] = "Lead: Statushistory";
+$MESS["CRM_BIC_LSH_TABLE_DESCRIPTION_FULL"] = "Beinhaltet Daten über Änderungen des Lead-Status aus den Standardfeldern.";

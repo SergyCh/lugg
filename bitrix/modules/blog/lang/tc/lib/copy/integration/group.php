@@ -1,0 +1,3 @@
+<?
+$MESS["GROUP_STEPPER_PROGRESS_TITLE"] = "複製貼文";
+?>

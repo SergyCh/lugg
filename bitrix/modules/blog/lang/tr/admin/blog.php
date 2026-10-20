@@ -1,0 +1,31 @@
+<?
+$MESS["BLB_ACTIVE"] = "Aktif";
+$MESS["BLB_ADD_NEW"] = "Yeni blog";
+$MESS["BLB_ADD_NEW_ALT"] = "Yeni bir blog eklemek için tıkla";
+$MESS["BLB_ALLOW_HTML"] = "HTML";
+$MESS["BLB_DATE_CREATE"] = "Oluşturulma Tarihi";
+$MESS["BLB_DATE_UPDATE"] = "Son Güncellenme Tarihi";
+$MESS["BLB_DELETE_ALT"] = "Blogu sil";
+$MESS["BLB_DELETE_CONF"] = "Bu blogu silmek istediğinden emin misin?";
+$MESS["BLB_DELETE_ERROR"] = "Blog silme hatası";
+$MESS["BLB_FILTER_ACTIVE"] = "Aktif";
+$MESS["BLB_FILTER_GROUP_ID"] = "Grup";
+$MESS["BLB_FILTER_NAME"] = "Ad";
+$MESS["BLB_FILTER_OWNER"] = "Sahibi";
+$MESS["BLB_FILTER_URL"] = "URL";
+$MESS["BLB_F_ALL"] = "(Tümü)";
+$MESS["BLB_GROUP_ID"] = "Grup";
+$MESS["BLB_GROUP_NAV"] = "Bloglar";
+$MESS["BLB_NAME"] = "Ad";
+$MESS["BLB_NO"] = "Hayır";
+$MESS["BLB_OWNER_ID"] = "Sahibi";
+$MESS["BLB_SOCNET_GROUP_ID"] = "Blog sahibi olan grup";
+$MESS["BLB_TITLE"] = "Bloglar";
+$MESS["BLB_UPDATE_ALT"] = "Blog ayarlarını düzenle";
+$MESS["BLB_URL"] = "URL";
+$MESS["BLB_USE_SOCNET"] = "Sos. ağ";
+$MESS["BLB_YES"] = "Evet";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Kontrol edilen:";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "Sil";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Seçili:";
+?>

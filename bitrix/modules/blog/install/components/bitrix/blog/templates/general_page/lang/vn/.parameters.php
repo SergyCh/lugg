@@ -1,0 +1,31 @@
+<?
+$MESS["BC_NAME_TEMPLATE"] = "Định dạng Tên";
+$MESS["BC_NAME_TEMPLATE_DEFAULT"] = "#NOBR##NAME# #LAST_NAME##/NOBR#";
+$MESS["BC_PATH_TO_CONPANY_DEPARTMENT"] = "Biểu mẫu của Đường dẫn đến Trang các Phòng ban";
+$MESS["BC_PATH_TO_MESSAGES_CHAT"] = "Biểu mẫu của Đường dẫn đến Tin nhắn của Người dùng";
+$MESS["BC_PATH_TO_SONET_USER_PROFILE"] = "Biểu mẫu của Đường dẫn đến Hồ sơ Người dùng Mạng Xã hội";
+$MESS["BC_PATH_TO_VIDEO_CALL"] = "Trang Gọi Video";
+$MESS["BC_SHARE_HIDE"] = "Ẩn Thanh Dấu trang Mạng Xã hội Theo Mặc định";
+$MESS["BC_SHARE_SHORTEN_URL_KEY"] = "bit.ly Khóa";
+$MESS["BC_SHARE_SHORTEN_URL_LOGIN"] = "bit.ly Đăng nhập";
+$MESS["BC_SHARE_SYSTEM"] = "Sử dụng các Mạng Xã hội và Đánh dấu trang";
+$MESS["BC_SHARE_TEMPLATE"] = "Biểu mẫu Dấu Trang Mạng Xã hội";
+$MESS["BC_SHOW_LOGIN"] = "Hiển thị Tên Đăng nhập nếu không được yêu cầu các trường tên đăng nhập có sẵn";
+$MESS["BC_USE_SHARE"] = "Hiển thị Thanh Dấu trang Mạng Xã hội";
+$MESS["BLG_THEME"] = "Chủ đề biểu mẫu";
+$MESS["BLG_THEME_BLUE"] = "Màu xanh";
+$MESS["BLG_THEME_GREEN"] = "Màu xanh lá cây";
+$MESS["BLG_THEME_ORANGE"] = "Màu cam";
+$MESS["BLG_THEME_RED"] = "Màu đỏ";
+$MESS["BLG_THEME_RED2"] = "Đỏ cơ bản";
+$MESS["B_SEO_USER"] = "Ngăn chặn các spider và bot tìm kiếm từ đường dẫn sau đến hồ sơ người dùng";
+$MESS["GENERAL_PAGE_GROUP_ID"] = "Nhóm Blogs";
+$MESS["GENERAL_PAGE_PATH_TO_BLOG"] = "Đường dẫn đến Blog của Người dùng";
+$MESS["GENERAL_PAGE_PATH_TO_BLOG_CATEGORY"] = "Đường dẫn đến Trang Blog của Người dùng với Bộ lọc Thẻ";
+$MESS["GENERAL_PAGE_PATH_TO_GROUP_BLOG"] = "Đường dẫn đến blog của nhóm";
+$MESS["GENERAL_PAGE_PATH_TO_GROUP_BLOG_CATEGORY"] = "Đường dẫn đến Trang Blog của Nhóm với Bộ lọc Thẻ";
+$MESS["GENERAL_PAGE_PATH_TO_GROUP_BLOG_POST"] = "Đường dẫn đến bài viết trong blog của nhóm";
+$MESS["GENERAL_PAGE_PATH_TO_POST"] = "Đường dẫn đến bài viết trong blog của người dùng";
+$MESS["GENERAL_PAGE_PATH_TO_USER"] = "Đường dẫn đến hồ sơ ngươi dùng";
+$MESS["GENERAL_PAGE_USE_SOCNET"] = "Sử dụng trong Bối cảnh Mạng Xã hội";
+?>

@@ -1,0 +1,4 @@
+<?php
+$MESS["BIZPROC_FIELDS_DATE_OPEN_CALENDAR"] = "Відкрити календар";
+$MESS["BIZPROC_FIELDS_DATE_PLACEHOLDER"] = "Дата";
+$MESS["BIZPROC_FIELDS_DATE_TIMEZONE"] = "Часовий пояс";

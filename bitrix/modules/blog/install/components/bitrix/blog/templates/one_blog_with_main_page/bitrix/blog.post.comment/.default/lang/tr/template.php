@@ -1,0 +1,36 @@
+<?
+$MESS["BLOG_CATEGORY_NAME"] = "Etiket ismi";
+$MESS["BLOG_P_INSERT_IMAGE_LINK"] = "Görsele bağlantı ekle";
+$MESS["BPC_BOLD"] = "Kalın";
+$MESS["BPC_CLOSE_ALL_TAGS"] = "Tüm Etiketleri Kapatın";
+$MESS["BPC_CLOSE_OPENED_TAGS"] = "Tüm açılmış etiketleri kapat";
+$MESS["BPC_CODE"] = "Kod";
+$MESS["BPC_ERROR_NO_TITLE"] = "Lütfen başlığı gir";
+$MESS["BPC_ERROR_NO_URL"] = "Lütfen adres gir (URL)";
+$MESS["BPC_FONT"] = "Yazı tipi";
+$MESS["BPC_HYPERLINK"] = "Köprü";
+$MESS["BPC_IMAGE"] = "Renk";
+$MESS["BPC_ITALIC"] = "İtalik";
+$MESS["BPC_LIST"] = "Liste oluştur";
+$MESS["BPC_LIST_PROMPT"] = "Liste ögesini gir. % iptal et & % veya listeyi tamamlamak için boş bırak";
+$MESS["BPC_MES_DELETE_POST_CONFIRM"] = "Bu yorumu silmek istediğinden emin misin?";
+$MESS["BPC_PAGE"] = "Sayfa:";
+$MESS["BPC_PAGE_OF"] = " /";
+$MESS["BPC_QUOTE"] = "Alıntı";
+$MESS["BPC_TEXT_ENTER_IMAGE"] = "Tam görsel adresini (URL) gir";
+$MESS["BPC_TEXT_ENTER_URL"] = "Tam adres (URL) gir";
+$MESS["BPC_TEXT_ENTER_URL_NAME"] = "Site adı gir";
+$MESS["BPC_UNDER"] = "Altı çizili";
+$MESS["B_B_MS_ADD_COMMENT"] = "Yorum Ekle";
+$MESS["B_B_MS_CAPTCHA_SYM"] = "Resimdeki simgeler:";
+$MESS["B_B_MS_FROM"] = "Kimden";
+$MESS["B_B_MS_LINK"] = "Bağlantı";
+$MESS["B_B_MS_M_BODY"] = "Gönderi:";
+$MESS["B_B_MS_NAME"] = "Ad:";
+$MESS["B_B_MS_PARENT"] = "Üst Dizin";
+$MESS["B_B_MS_PREVIEW"] = "Önizleme";
+$MESS["B_B_MS_PREVIEW_TITLE"] = "Önizleme";
+$MESS["B_B_MS_REPLY"] = "Yanıt";
+$MESS["B_B_MS_SEND"] = "Gönder";
+$MESS["B_B_MS_SUBJECT"] = "Konu:";
+?>

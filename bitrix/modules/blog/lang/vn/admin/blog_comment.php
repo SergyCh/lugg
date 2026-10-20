@@ -1,0 +1,36 @@
+<?
+$MESS["BLB_AUTHOR_ANONYM"] = "Anonimous";
+$MESS["BLB_AUTHOR_EMAIL"] = "E-mail Tác giả";
+$MESS["BLB_AUTHOR_ID"] = "Tác giả";
+$MESS["BLB_AUTHOR_IP"] = "IP Tác giả ";
+$MESS["BLB_AUTHOR_IP1"] = "IP1 Tác giả ";
+$MESS["BLB_AUTHOR_NAME"] = "Tên Tác giả";
+$MESS["BLB_BLOG_ACTIVE"] = "Blog đang hoạt động";
+$MESS["BLB_BLOG_GROUP_ID"] = "Blog Nhóm";
+$MESS["BLB_BLOG_GROUP_SITE_ID"] = "Site";
+$MESS["BLB_BLOG_ID"] = "Blog";
+$MESS["BLB_BLOG_OWNER_ID"] = "Chủ sở hữu Blog";
+$MESS["BLB_BLOG_SOCNET_GROUP_ID"] = "Chủ sở hữu Nhóm Blog";
+$MESS["BLB_COMMENT"] = "Bình luận";
+$MESS["BLB_DATE_CREATE"] = "Được tạo vào";
+$MESS["BLB_DELETE_ALT"] = "Xoá";
+$MESS["BLB_DELETE_CONF"] = "Bạn có chắc chắn muốn xóa bình luận này?";
+$MESS["BLB_DELETE_ERROR"] = "Lỗi xóa bình luận.";
+$MESS["BLB_F_ALL"] = "(Tất cả)";
+$MESS["BLB_GROUP_NAV"] = "Bình luận";
+$MESS["BLB_HIDE_ALT"] = "Ẩn";
+$MESS["BLB_HIDE_ERROR"] = "Lỗi ẩn bình luận.";
+$MESS["BLB_NO"] = "Không";
+$MESS["BLB_POST_ID"] = "Tin nhắn";
+$MESS["BLB_POST_TEXT"] = "Nội dung Bình luận";
+$MESS["BLB_PUBLISH_STATUS"] = "Đã xuất bản";
+$MESS["BLB_SHOW_ALT"] = "Hiển thị";
+$MESS["BLB_SHOW_ERROR"] = "Lỗi hiển thị các bình luận.";
+$MESS["BLB_STOP_LIST"] = "danh sách dừng";
+$MESS["BLB_TITLE"] = "Bình luận";
+$MESS["BLB_VIEW_ALT"] = "Xem bình luận ở trang web";
+$MESS["BLB_YES"] = "Có";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Kiểm tra:";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "xóa";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Chọn:";
+?>

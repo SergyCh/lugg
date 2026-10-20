@@ -1,0 +1,3 @@
+<?php
+
+$MESS['BICONNECTOR_DASHBOARD_GRID_ACTION_COPY_MSGVER_1'] = 'Сделать копию';

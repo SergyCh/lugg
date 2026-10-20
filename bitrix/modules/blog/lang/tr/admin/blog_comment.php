@@ -1,0 +1,36 @@
+<?
+$MESS["BLB_AUTHOR_ANONYM"] = "Anonim";
+$MESS["BLB_AUTHOR_EMAIL"] = "Yazar E-postası";
+$MESS["BLB_AUTHOR_ID"] = "Yazar";
+$MESS["BLB_AUTHOR_IP"] = "Yazar IP'si";
+$MESS["BLB_AUTHOR_IP1"] = "Yazar IP1";
+$MESS["BLB_AUTHOR_NAME"] = "Yazar Adı";
+$MESS["BLB_BLOG_ACTIVE"] = "Blog aktif";
+$MESS["BLB_BLOG_GROUP_ID"] = "Blog Grubu";
+$MESS["BLB_BLOG_GROUP_SITE_ID"] = "Site";
+$MESS["BLB_BLOG_ID"] = "Blog";
+$MESS["BLB_BLOG_OWNER_ID"] = "Blog Sahibi";
+$MESS["BLB_BLOG_SOCNET_GROUP_ID"] = "Blog Grubu Sahibi";
+$MESS["BLB_COMMENT"] = "Yorum";
+$MESS["BLB_DATE_CREATE"] = "Oluşturulma Tarihi";
+$MESS["BLB_DELETE_ALT"] = "Sil";
+$MESS["BLB_DELETE_CONF"] = "Bu yorumu silmek istediğinden emin misin?";
+$MESS["BLB_DELETE_ERROR"] = "Yorum silme hatası.";
+$MESS["BLB_F_ALL"] = "(Tümü)";
+$MESS["BLB_GROUP_NAV"] = "Yorumlar";
+$MESS["BLB_HIDE_ALT"] = "Gizle";
+$MESS["BLB_HIDE_ERROR"] = "Yorum gizlenirken hata oluştu.";
+$MESS["BLB_NO"] = "Hayır";
+$MESS["BLB_POST_ID"] = "MESAJ";
+$MESS["BLB_POST_TEXT"] = "Yorum Metni";
+$MESS["BLB_PUBLISH_STATUS"] = "Yayınlandı";
+$MESS["BLB_SHOW_ALT"] = "Göster";
+$MESS["BLB_SHOW_ERROR"] = "Yorum gösterilirken hata oluştu.";
+$MESS["BLB_STOP_LIST"] = "Listeyi Durdur";
+$MESS["BLB_TITLE"] = "Yorumlar";
+$MESS["BLB_VIEW_ALT"] = "Yorumu web sitesinde görüntüle";
+$MESS["BLB_YES"] = "Evet";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Kontrol edilen:";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "Sil";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Seçili:";
+?>

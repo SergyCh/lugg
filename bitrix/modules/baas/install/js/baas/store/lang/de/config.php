@@ -1,0 +1,23 @@
+<?php
+$MESS["BAAS_WIDGET_AI_PURCHASE_LEFT_STATUS"] = 'Anfragen verfügbar: #left# von #total#, gültig bis #date#';
+$MESS["BAAS_WIDGET_ALL_DESCRIPTION"] = "Alle Extras";
+$MESS["BAAS_WIDGET_BUY_BUTTON_TITLE"] = "Kaufen";
+$MESS["BAAS_WIDGET_DESCRIPTION"] = "Ihr Bitrix24 kann noch mehr! Fügen Sie weitere Funktionen hinzu, ohne den Tarif zu ändern.";
+$MESS["BAAS_WIDGET_DFT_PURCHASE_LEFT"] = "Gültig bis:";
+$MESS["BAAS_WIDGET_MORE_LINK_TITLE"] = "Mehr erfahren";
+$MESS["BAAS_WIDGET_ONLY_ADMIN_CAN_PURCHASE_BAAS"] = "Nur Ihr Bitrix24 Administrator kann Extras kaufen.";
+$MESS["BAAS_WIDGET_PURCHASES_ARE_ACTIVE"] = "Aktiv";
+$MESS["BAAS_WIDGET_PURCHASES_ARE_PAID"] = "Bezahlt";
+$MESS["BAAS_WIDGET_PURCHASES_TITLE"] = "Extras";
+$MESS["BAAS_WIDGET_PURCHASE_ADD"] = "Hinzufügen";
+$MESS["BAAS_WIDGET_PURCHASE_ANNUAL_LIFETIME"] = "Gültig bis: #date#";
+$MESS["BAAS_WIDGET_PURCHASE_DISK_LEFT_STATUS"] = 'Extras verfügbar: #total#, gültig bis #date#';
+$MESS["BAAS_WIDGET_PURCHASE_IS_ACTIVE"] = "Aktiv";
+$MESS["BAAS_WIDGET_PURCHASE_LEFT_STATUS"] = "Extras verfügbar #left# von #total#, gültig bis #date#";
+$MESS["BAAS_WIDGET_PURCHASE_LIMIT_IS_ALMOST_EXCEEDED"] = "Nur noch wenige verfügbar";
+$MESS["BAAS_WIDGET_PURCHASE_LIMIT_IS_EXCEEDED"] = "Limit überschritten";
+$MESS["BAAS_WIDGET_PURCHASE_LIMIT_IS_EXCEEDED_THIS_MONTH"] = "Keine Extras in diesem Monat";
+$MESS["BAAS_WIDGET_PURCHASE_TITLE"] = "Extra";
+$MESS["BAAS_WIDGET_PURCHASE_WILL_BE_AVAILABLE_STATUS"] = "Sie werden #left# Extras von #total# ab dem #date# haben";
+$MESS["BAAS_WIDGET_RELOAD_PACKAGES"] = "Liste der Extras aktualisieren";
+$MESS["BAAS_WIDGET_TITLE"] = "Extras";

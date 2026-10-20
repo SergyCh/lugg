@@ -1,0 +1,36 @@
+<?
+$MESS["BIZPROC_IMPORT_BUTTON"] = "Nhập";
+$MESS["BIZPROC_IMPORT_FILE"] = "Tập tin";
+$MESS["BIZPROC_IMPORT_TITLE"] = "Thêm vào biểu mẫu";
+$MESS["BIZPROC_USER_PARAMS_SAVE_ERROR"] = "Một hoặc nhiều hoạt động trong thanh Các hoạt động của tôi\" quá lớn. Các thay đổi sẽ không được lưu.\"";
+$MESS["BIZPROC_WFEDIT_APPLY_BUTTON"] = "Áp dụng";
+$MESS["BIZPROC_WFEDIT_CANCEL_BUTTON"] = "Huỷ";
+$MESS["BIZPROC_WFEDIT_CATEGORY_CONSTR"] = "Xây dựng";
+$MESS["BIZPROC_WFEDIT_CATEGORY_DOC"] = "Văn bản đang xử lý";
+$MESS["BIZPROC_WFEDIT_CATEGORY_INTER"] = "Các cài đặt tương tác";
+$MESS["BIZPROC_WFEDIT_CATEGORY_MAIN"] = "Chính";
+$MESS["BIZPROC_WFEDIT_CATEGORY_OTHER"] = "Khác";
+$MESS["BIZPROC_WFEDIT_DEFAULT_TITLE"] = "Biểu mẫu quy trinh kinh doanh";
+$MESS["BIZPROC_WFEDIT_ERROR_TYPE"] = "Kiểu tài liệu được yêu cầu";
+$MESS["BIZPROC_WFEDIT_IMPORT_ERROR"] = "Lỗi nhập biểu mẫu quy trình kinh doanh";
+$MESS["BIZPROC_WFEDIT_MENU_ADD"] = "Tạo biểu mẫu";
+$MESS["BIZPROC_WFEDIT_MENU_ADD_SEQ"] = "Quá trình kinh doanh liên tục";
+$MESS["BIZPROC_WFEDIT_MENU_ADD_SEQ_TITLE"] = "Quy trình kinh doanh liên tục là một quá trình đơn giản để thực hiện một loạt các hành động liên tiếp trên một văn bản";
+$MESS["BIZPROC_WFEDIT_MENU_ADD_STATE"] = "Quy trình kinh doanh theo hướng trạng thái";
+$MESS["BIZPROC_WFEDIT_MENU_ADD_STATE_TITLE"] = "Quy trình kinh doanh theo hướng trạng thái là một quá trình kinh doanh liên tục với sự phân phối quyền truy cập để xử lý các văn bản trong trạng thái khác nhau";
+$MESS["BIZPROC_WFEDIT_MENU_ADD_TITLE"] = "Thêm một biểu mẫu mới";
+$MESS["BIZPROC_WFEDIT_MENU_ADD_WARN"] = "Tất cả các thay đổi sẽ bị mất nếu bạn không lưu chúng. Tiếp tục?";
+$MESS["BIZPROC_WFEDIT_MENU_EXPORT"] = "Xuất";
+$MESS["BIZPROC_WFEDIT_MENU_EXPORT_TITLE"] = "Xuất ra biểu mẫu quy trình kinh doanh";
+$MESS["BIZPROC_WFEDIT_MENU_IMPORT"] = "Nhập";
+$MESS["BIZPROC_WFEDIT_MENU_IMPORT_PROMT"] = "Biểu mẫu quy trình kinh doanh hiện tại sẽ bị thay thế bởi một biểu mẫu bạn sắp sửa thêm vào. Tiếp tục?";
+$MESS["BIZPROC_WFEDIT_MENU_IMPORT_TITLE"] = "Thêm vào biểu mẫu quy trình kinh doanh";
+$MESS["BIZPROC_WFEDIT_MENU_LIST"] = "Các biểu mẫu";
+$MESS["BIZPROC_WFEDIT_MENU_LIST_TITLE"] = "Các biểu mẫu";
+$MESS["BIZPROC_WFEDIT_MENU_PARAMS"] = "Các thông số biểu mẫu";
+$MESS["BIZPROC_WFEDIT_MENU_PARAMS_TITLE"] = "Các thông số biểu mẫu; biến số, autorun";
+$MESS["BIZPROC_WFEDIT_SAVE_BUTTON"] = "Lưu";
+$MESS["BIZPROC_WFEDIT_SAVE_ERROR"] = "Lỗi đã xảy ra trong khi lưu một đối tượng:";
+$MESS["BIZPROC_WFEDIT_TITLE_ADD"] = "Biểu mẫu quy trình kinh doanh mới";
+$MESS["BIZPROC_WFEDIT_TITLE_EDIT"] = "Chỉnh sửa biểu mẫu quy trình kinh doanh";
+?>

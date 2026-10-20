@@ -1,0 +1,36 @@
+<?
+$MESS["BLOG_CATEGORY_NAME"] = "Tên tag";
+$MESS["BLOG_P_INSERT_IMAGE_LINK"] = "Chèn liên kết đến hình ảnh";
+$MESS["BPC_BOLD"] = "Đậm";
+$MESS["BPC_CLOSE_ALL_TAGS"] = "Đóng tất cả các tags";
+$MESS["BPC_CLOSE_OPENED_TAGS"] = "Đóng tất cả các tags được mở";
+$MESS["BPC_CODE"] = "Mã";
+$MESS["BPC_ERROR_NO_TITLE"] = "Vui lòng nhập vào tiêu đề";
+$MESS["BPC_ERROR_NO_URL"] = "Vui lòng nhập vào địa chỉ (URL)";
+$MESS["BPC_FONT"] = "Font";
+$MESS["BPC_HYPERLINK"] = "Siêu liên kết";
+$MESS["BPC_IMAGE"] = "Màu";
+$MESS["BPC_ITALIC"] = "Nghiêng";
+$MESS["BPC_LIST"] = "Tạo danh sách";
+$MESS["BPC_LIST_PROMPT"] = "Enter the list item. Click 'Cancel' or type space to complete the list";
+$MESS["BPC_MES_DELETE_POST_CONFIRM"] = "Bạn có chắc là muốn xoá bình luận này?";
+$MESS["BPC_PAGE"] = "Trang:";
+$MESS["BPC_PAGE_OF"] = " của";
+$MESS["BPC_QUOTE"] = "Trích";
+$MESS["BPC_TEXT_ENTER_IMAGE"] = "Nhập vào địa chỉ hình ảnh đầy đủ (URL)";
+$MESS["BPC_TEXT_ENTER_URL"] = "Nhập vào địa chỉ đầy đủ (URL)";
+$MESS["BPC_TEXT_ENTER_URL_NAME"] = "Nhập vào tên trang web";
+$MESS["BPC_UNDER"] = "Gạch dưới";
+$MESS["B_B_MS_ADD_COMMENT"] = "Thêm bình luận";
+$MESS["B_B_MS_CAPTCHA_SYM"] = "Các biểu tượng trên hình";
+$MESS["B_B_MS_FROM"] = "từ";
+$MESS["B_B_MS_LINK"] = "Liên kết";
+$MESS["B_B_MS_M_BODY"] = "Đăng:";
+$MESS["B_B_MS_NAME"] = "Tên:";
+$MESS["B_B_MS_PARENT"] = "Parent";
+$MESS["B_B_MS_PREVIEW"] = "Xem trước";
+$MESS["B_B_MS_PREVIEW_TITLE"] = "Xem trước";
+$MESS["B_B_MS_REPLY"] = "Trả lời";
+$MESS["B_B_MS_SEND"] = "Gửi";
+$MESS["B_B_MS_SUBJECT"] = "Tiêu đề:";
+?>

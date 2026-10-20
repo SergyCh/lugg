@@ -1,0 +1,34 @@
+<?
+$MESS["BLBE_2FLIST"] = "Blog listesi";
+$MESS["BLBE_ACTIVE"] = "Aktif";
+$MESS["BLBE_ADDING"] = "Yeni blog";
+$MESS["BLBE_ALLOW_HTML"] = "HTML düzenleyicisine ve HTML'e izin ver";
+$MESS["BLBE_DELETE_BLOG"] = "Blogu sil";
+$MESS["BLBE_DELETE_BLOG_CONFIRM"] = "Bu blogu silmek istediğinden emin misin?";
+$MESS["BLBE_DESCRIPTION"] = "Açıklama";
+$MESS["BLBE_EMAIL_NOTIFY"] = "E-posta aracılığıyla bildirimler gönder";
+$MESS["BLBE_ENABLE_COMMENTS"] = "Yorumlar etkin";
+$MESS["BLBE_ENABLE_IMG_VERIF"] = "Anti-bot koruması etkin (CAPTCHA)";
+$MESS["BLBE_ENABLE_RSS"] = "RSS, 92, RSS 2.0 ve Atom.03 etkin'e dışa aktar";
+$MESS["BLBE_GROUP"] = "Blog Grubu";
+$MESS["BLBE_NAME"] = "Ad";
+$MESS["BLBE_NEW_BLOG"] = "Yeni blog";
+$MESS["BLBE_OWNER_ID"] = "Blog Sahibi";
+$MESS["BLBE_P_ALL"] = "Tüm Ziyaretçiler";
+$MESS["BLBE_P_AUTH"] = "Onaylı ziyaretçiler";
+$MESS["BLBE_P_COMMENT"] = "İzin verilen yorumlar";
+$MESS["BLBE_P_POST"] = "Gönderiye izin verildi";
+$MESS["BLBE_REAL_URL"] = "Forum klasörü için ilgili yol";
+$MESS["BLBE_SAVE_ERROR"] = "Blog ayarları kaydedilirken hata oluştu";
+$MESS["BLBE_SEARCH_INDEX"] = "Arama modüllü İndeks Blogu";
+$MESS["BLBE_SEARCH_INDEX_HINT"] = "Blog indekslemeyi etkinleştirdikten sonra tüm modül verilerini yeniden indekslemeyi unutma.";
+$MESS["BLBE_SOCNET_GROUP_ID"] = "Blog sahibi olan grup";
+$MESS["BLBE_TAB_BLOG"] = "Blog Ayarları";
+$MESS["BLBE_TAB_BLOG_DESCR"] = "Blog Ayarları";
+$MESS["BLBE_TAB_BLOG_PERMS"] = "Erişim İzinleri";
+$MESS["BLBE_TAB_BLOG_PERMS_DESCR"] = "Blog erişim izinlerini düzenle";
+$MESS["BLBE_UPDATING"] = "Blog Ayarları";
+$MESS["BLBE_URL"] = "İsim (Latin harfleri)";
+$MESS["BLBE_URL_HINT"] = "Sadece Latin harfleri, rakamlar, tireler ve alttireler kullanılabilir";
+$MESS["BLBE_USE_SOCNET"] = "Bu blog bir sosyal ağın parçası";
+?>

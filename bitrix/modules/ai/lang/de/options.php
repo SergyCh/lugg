@@ -1,0 +1,26 @@
+<?php
+$MESS["AI_OPT_CHECK_LIMITS"] = "Limits prüfen";
+$MESS["AI_OPT_CLOUD_BUTTON_REGISTER"] = "Verbinden";
+$MESS["AI_OPT_CLOUD_BUTTON_UNREGISTER"] = "Verbindung trennen";
+$MESS["AI_OPT_CLOUD_LABEL_BUTTON_REGISTER"] = "Cloud-Service";
+$MESS["AI_OPT_DISABLE_HISTORY_FOR_USERS"] = "Anfragen von Nutzern nicht protokollieren";
+$MESS["AI_OPT_DISABLE_HISTORY_FOR_USERS_ADD"] = "Nutzer hinzufügen";
+$MESS["AI_OPT_ENGINE_AUDIO"] = "Anbieter der AI-Audio";
+$MESS["AI_OPT_ENGINE_IMAGE"] = "Anbieter der AI-Bilder";
+$MESS["AI_OPT_ENGINE_TEXT"] = "Anbieter der AI-Texte";
+$MESS["AI_OPT_FORCE_QUEUE"] = "Warteschlange immer nutzen";
+$MESS["AI_OPT_HEADER_CLOUD"] = "Registrieren";
+$MESS["AI_OPT_HEADER_ENGINES"] = "Anbieter";
+$MESS["AI_OPT_HEADER_HISTORY"] = "Anfragenprotokoll";
+$MESS["AI_OPT_HEADER_QUEUE"] = "Warteschlange";
+$MESS["AI_OPT_MAX_HISTORY_PER_USER"] = "Maximale Anzahl der Einträge in History pro Nutzer";
+$MESS["AI_OPT_OPENAI_BEARER"] = "Schlüssel Open AI";
+$MESS["AI_OPT_PROMPT_HOST_REMOTE_DB"] = "Prompt-Datenbank";
+$MESS["AI_OPT_PROMPT_HOST_REMOTE_DB_CLEAR"] = "aktualisieren";
+$MESS["AI_OPT_PROMPT_HOST_REMOTE_DB_SYSTEM"] = "Standardmäßig";
+$MESS["AI_OPT_PUBLIC_URL"] = "Öffentliche URL enthält Protokoll und Port";
+$MESS["AI_OPT_QUEUE_URL"] = "Queue-URL inkl. Protokoll und Port";
+$MESS["AI_OPT_STABLE_DIFFUSION_BEARER"] = "Schlüssel Stable Diffusion";
+$MESS["AI_OPT_WRITE_ERRORS"] = "Inkorrekte Anfragen protokollieren";
+$MESS["AI_OPT_WRITE_HISTORY_ALWAYS"] = "Anfragen immer protokollieren";
+$MESS["AI_OPT_WRITE_HISTORY_REQUEST"] = "Volle Anfragen protokollieren";
