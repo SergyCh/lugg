@@ -1,0 +1,16 @@
+<?
+$MESS["LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--NAME"] = "Detail produk";
+$MESS["LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_1"] = "Merek";
+$MESS["LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_2"] = "Partner kami";
+$MESS["LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_3"] = "Diskon musiman";
+$MESS["LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_4"] = "Hingga 40%";
+$MESS["LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_5"] = "Detail";
+$MESS["LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_6"] = "Diskon 20%";
+$MESS["LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_7"] = "Untuk kaus";
+$MESS["LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_8"] = "Untuk order lebih dari \$200!";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_1"] = "<p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_2"] = "<span style=\"font-weight: normal;\">At vero eos et accusamus et iusto odio dignissimo!</span>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_3"] = "Sed do eiusmod tempor";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_4"] = "<p>Lorem ipsum dolor sit amet!</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-DETAILPAGE--TEXT_5"] = "<p>Consectetur adipiscing elit</p>";
+?>

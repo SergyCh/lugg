@@ -1,0 +1,29 @@
+<?
+$MESS["ME_ADD_EX"] = "從會議中新增";
+$MESS["ME_AGENDA"] = "議程";
+$MESS["ME_AGENDA_ADD"] = "新增主題";
+$MESS["ME_AGENDA_ADD_DESCRIPTION"] = "新增描述";
+$MESS["ME_AGENDA_ADD_TASK"] = "建立任務";
+$MESS["ME_AGENDA_CONFIRM_AGENDA"] = "刪除本議程主題？";
+$MESS["ME_AGENDA_CONFIRM_PROTO"] = "刪除本記錄項目？";
+$MESS["ME_AGENDA_DEADLINE_DEFAULT"] = "到期日";
+$MESS["ME_AGENDA_HIDE_COMMENTS"] = "隱藏意見";
+$MESS["ME_AGENDA_NO_RESPONSIBLE"] = "（未指定）";
+$MESS["ME_AGENDA_REPORT"] = "報表";
+$MESS["ME_AGENDA_TASK"] = "任務";
+$MESS["ME_AGENDA_TASK_ADDED"] = "前往任務";
+$MESS["ME_AGENDA_TT_ADDSUB"] = "新增子主題";
+$MESS["ME_AGENDA_TT_CANCEL"] = "取消";
+$MESS["ME_AGENDA_TT_CHECK"] = "標記為已完成";
+$MESS["ME_AGENDA_TT_COMMENTS_C"] = "意見";
+$MESS["ME_AGENDA_TT_DELETE"] = "刪除";
+$MESS["ME_AGENDA_TT_DRAG"] = "切換主題";
+$MESS["ME_AGENDA_TT_EDIT"] = "編輯";
+$MESS["ME_AGENDA_TT_SAVE"] = "儲存";
+$MESS["ME_AGENDA_TT_SHIFT"] = "重新安排主題";
+$MESS["ME_AGENDA_TT_TASKS_C"] = "已連結的工作";
+$MESS["ME_PROTO"] = "記錄";
+$MESS["ME_PROTO_ADD"] = "新增記錄項目";
+$MESS["ME_PROTO_OUTSIDE"] = "主題外議程";
+$MESS["ME_TASK_ADD"] = "從任務中新增";
+?>

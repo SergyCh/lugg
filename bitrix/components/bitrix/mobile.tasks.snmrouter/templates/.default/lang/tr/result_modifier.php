@@ -1,0 +1,13 @@
+<?php
+$MESS["MB_TASKS_GENERAL_TITLE"] = "Görevler";
+$MESS["MB_TASKS_PANEL_TAB_ALL"] = "Tümü";
+$MESS["MB_TASKS_PANEL_TAB_PROJECTS"] = "Projeler";
+$MESS["MB_TASKS_ROLES_TASK_ADD"] = "Yeni görev";
+$MESS["MB_TASKS_TASKS_LIST_MENU_CREATE_NEW_TASK"] = "Yeni görev";
+$MESS["MB_TASKS_TASKS_LIST_MENU_GOTO_FILTER"] = "Fitre yapılandır";
+$MESS["MB_TASKS_TASKS_LIST_NO_TASKS"] = "Görev yok";
+$MESS["MB_TASKS_TASKS_LIST_PULLDOWN_DOWN"] = "Yenilemek için bırak...";
+$MESS["MB_TASKS_TASKS_LIST_PULLDOWN_LOADING"] = "Veri güncelleniyor...";
+$MESS["MB_TASKS_TASKS_LIST_PULLDOWN_PULL"] = "Yenilemek için aşağı çek...";
+$MESS["MB_TASKS_TASK_ERROR_TITLE"] = "Hata";
+$MESS["MB_TASKS_TASK_SNMROUTER_TASK_WAS_REMOVED"] = "Görev silindi.";

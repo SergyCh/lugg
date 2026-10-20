@@ -1,0 +1,6 @@
+<?php
+$MESS["TASKS_LIST_GROUP_ACTION_ADD_FAVORITE"] = "Tambah ke kegemaran";
+$MESS["TASKS_LIST_GROUP_ACTION_COMPLETE"] = "Selesai";
+$MESS["TASKS_LIST_GROUP_ACTION_DELETE_FAVORITE"] = "Singkirkan daripada kegemaran";
+$MESS["TASKS_LIST_GROUP_ACTION_REMOVE"] = "Hapus";
+$MESS["TASKS_TT_CANCEL"] = "Batal";

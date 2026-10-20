@@ -1,0 +1,30 @@
+<?
+$MESS["ME_AGENDA"] = "議題";
+$MESS["ME_AGENDA_EX"] = "前回の話題";
+$MESS["ME_CANCEL"] = "キャンセル";
+$MESS["ME_CREATE"] = "会議を作成する";
+$MESS["ME_DATE"] = "日付";
+$MESS["ME_DESCRIPTION"] = "会議の説明";
+$MESS["ME_DESCR_TITLE"] = "会議の説明";
+$MESS["ME_DURATION"] = "所要時間";
+$MESS["ME_DURATION_3600"] = "時間";
+$MESS["ME_DURATION_60"] = "分";
+$MESS["ME_EDIT_TITLE"] = "編集";
+$MESS["ME_EVENT_NOTIFY"] = "出席者が招待状を確認または拒否したときに通知する";
+$MESS["ME_EVENT_REINVITE"] = "ユーザーに出席を再確認するよう依頼する";
+$MESS["ME_FILES"] = "ファイル";
+$MESS["ME_GROUP"] = "プロジェクトミーティング";
+$MESS["ME_KEEPER"] = "事務補助";
+$MESS["ME_LIST_TITLE"] = "会議の表示";
+$MESS["ME_MEMBERS"] = "出席者";
+$MESS["ME_MR_FREE"] = "会議室は利用可能です";
+$MESS["ME_MR_RESERVED"] = "会議室が占有されています";
+$MESS["ME_MR_RESERVED_WARNING"] = "選択した会議室が占有されています。別の場所や時間を選択してください";
+$MESS["ME_PLACE"] = "位置";
+$MESS["ME_PLANNER"] = "プランナー";
+$MESS["ME_SAVE"] = "保存";
+$MESS["ME_TIME"] = "時刻";
+$MESS["ME_TITLE"] = "トピック";
+$MESS["ME_TITLE_DEFAULT"] = "会議のトピック";
+$MESS["ME_VIEW_TITLE"] = "表示";
+?>

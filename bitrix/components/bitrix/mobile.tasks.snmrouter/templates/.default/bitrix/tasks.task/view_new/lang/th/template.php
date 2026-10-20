@@ -1,0 +1,5 @@
+<?
+$MESS["MB_TASKS_TASK_DETAIL_USER_SELECTOR_BTN_CANCEL"] = "ยกเลิก";
+$MESS["MB_TASKS_TASK_UNCHECK"] = "ยกเลิก";
+$MESS["TASKS_TT_CANCEL"] = "ยกเลิก";
+?>

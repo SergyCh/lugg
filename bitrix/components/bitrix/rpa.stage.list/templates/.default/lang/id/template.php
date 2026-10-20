@@ -1,0 +1,14 @@
+<?
+$MESS["RPA_STAGES_COMMON_STAGES_LABEL"] = "Tahap tambahan";
+$MESS["RPA_STAGES_FAIL_STAGE_LABEL"] = "Tahap tidak berhasil";
+$MESS["RPA_STAGES_FAIL_STAGE_TITLE"] = "Gagal";
+$MESS["RPA_STAGES_FINAL_STAGES_TITLE"] = "Tahap akhir";
+$MESS["RPA_STAGES_FIRST_STAGE_LABEL"] = "Tahap awal";
+$MESS["RPA_STAGES_NEW_STAGE_NAME"] = "Tahap baru";
+$MESS["RPA_STAGES_STAGE_ADD"] = "Tambahkan tahap";
+$MESS["RPA_STAGES_STAGE_CHANGE_TITLE"] = "Edit nama";
+$MESS["RPA_STAGES_STAGE_PANEL_COLOR"] = "Ubah warna";
+$MESS["RPA_STAGES_STAGE_PANEL_RELOAD"] = "Reset tampilan";
+$MESS["RPA_STAGES_SUCCESS_STAGE_LABEL"] = "Tahap berhasil";
+$MESS["RPA_STAGES_SUCCESS_STAGE_TITLE"] = "Berhasil";
+?>

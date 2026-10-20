@@ -1,0 +1,11 @@
+<?
+$MESS["RPA_COMPONENT_TYPE_WHO_CAN_MODIFY"] = "允许用户编辑工作流";
+$MESS["RPA_FIELDS_SELECTOR_TITLE"] = "开始时要填写的字段";
+$MESS["RPA_LAUNCH_AUTOMATION"] = "指定的工作流完成后";
+$MESS["RPA_LAUNCH_MANUAL"] = "手动开始";
+$MESS["RPA_LAUNCH_MANUAL_PERMISSION"] = "允许用户启动工作流程";
+$MESS["RPA_LAUNCH_SCHEDULE"] = "使用时间表";
+$MESS["RPA_MOVE_TO_THE_NEXT_STAGE"] = "创建之后，将项目移至创建后的下一个阶段";
+$MESS["RPA_TYPE_IMAGE_SECTION"] = "工作流图片";
+$MESS["RPA_TYPE_IMAGE_UPLOAD"] = "上传图片";
+?>

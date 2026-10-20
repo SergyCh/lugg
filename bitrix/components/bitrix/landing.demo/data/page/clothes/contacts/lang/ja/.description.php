@@ -1,0 +1,10 @@
+<?
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--NAME"] = "連絡先";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_1"] = "連絡先";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_2"] = "住所";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_3"] = "時間";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_4"] = "電話";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_7"] = "メッセージを送信";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_1"] = "<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_2"] = "Sit amet adipiscing";
+?>

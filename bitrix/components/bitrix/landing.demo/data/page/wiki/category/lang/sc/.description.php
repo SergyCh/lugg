@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_WIKI_CATEGORY-DESCRIPTION"] = "导航页面包含前往用户所选类别的页面的链接。";
+$MESS["LANDING_DEMO_WIKI_CATEGORY-TITLE"] = "分类页面";
+?>

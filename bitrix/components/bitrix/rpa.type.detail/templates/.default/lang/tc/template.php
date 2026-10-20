@@ -1,0 +1,11 @@
+<?
+$MESS["RPA_COMPONENT_TYPE_WHO_CAN_MODIFY"] = "允許用戶編輯工作流程";
+$MESS["RPA_FIELDS_SELECTOR_TITLE"] = "開始時要填寫的欄位";
+$MESS["RPA_LAUNCH_AUTOMATION"] = "指定的工作流程完成後";
+$MESS["RPA_LAUNCH_MANUAL"] = "手動開始";
+$MESS["RPA_LAUNCH_MANUAL_PERMISSION"] = "允許用戶開始工作流程";
+$MESS["RPA_LAUNCH_SCHEDULE"] = "使用排程";
+$MESS["RPA_MOVE_TO_THE_NEXT_STAGE"] = "建立後，將項目移至建立後的下一個階段";
+$MESS["RPA_TYPE_IMAGE_SECTION"] = "工作流程影像";
+$MESS["RPA_TYPE_IMAGE_UPLOAD"] = "上傳影像";
+?>

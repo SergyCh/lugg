@@ -1,0 +1,21 @@
+<?php
+$MESS["MARKETPLACE_ADD_RIGHTS"] = "設定存取權限";
+$MESS["MARKETPLACE_APP_BUY"] = "購買";
+$MESS["MARKETPLACE_APP_CLEAN"] = "刪除應用程式和資料";
+$MESS["MARKETPLACE_APP_DELETE_CONFIRM"] = "您是否確定要刪除應用程式？";
+$MESS["MARKETPLACE_APP_DELETE_ERROR"] = "錯誤！之前未解除安裝本應用程式。";
+$MESS["MARKETPLACE_APP_DEMO"] = "示範";
+$MESS["MARKETPLACE_APP_FREE"] = "免費";
+$MESS["MARKETPLACE_APP_INACTIVE"] = "已刪除";
+$MESS["MARKETPLACE_APP_INSTALL"] = "安裝";
+$MESS["MARKETPLACE_APP_INSTALL_CANCEL"] = "取消";
+$MESS["MARKETPLACE_APP_INSTALL_PARTNER"] = "該應用程式不可再用。請使用 <a href=\"http://www.bitrixsoft.com/personal/b24marketplace/\">合作夥伴帳戶</a>，以安裝隱藏的應用程式。";
+$MESS["MARKETPLACE_APP_ISTALL_ERROR"] = "錯誤！之前未安裝本應用程式。";
+$MESS["MARKETPLACE_APP_POPUP_LOAD"] = "正在載入";
+$MESS["MARKETPLACE_APP_PRICE"] = "#PRICE#/每月";
+$MESS["MARKETPLACE_APP_PROLONG"] = "更新";
+$MESS["MARKETPLACE_APP_TRIAL"] = "試用";
+$MESS["MARKETPLACE_APP_TRIAL_FINISH"] = "您的試用期將在 #NUM# 天內到期";
+$MESS["MARKETPLACE_BUYS_EMPTY"] = "您未擁有任何應用程式";
+$MESS["MARKETPLACE_DELETE_BUTTON"] = "刪除";
+$MESS["MARKETPLACE_INSTALL_BUTTON"] = "安裝";

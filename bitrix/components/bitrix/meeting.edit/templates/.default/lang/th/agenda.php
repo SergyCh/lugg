@@ -1,0 +1,29 @@
+<?
+$MESS["ME_ADD_EX"] = "เพิ่มจากที่ประชุม";
+$MESS["ME_AGENDA"] = "วาระการประชุม";
+$MESS["ME_AGENDA_ADD"] = "เพิ่มหัวข้อ";
+$MESS["ME_AGENDA_ADD_DESCRIPTION"] = "เพิ่มรายละเอียด";
+$MESS["ME_AGENDA_ADD_TASK"] = "สร้างงาน";
+$MESS["ME_AGENDA_CONFIRM_AGENDA"] = "ลบหัวข้อวาระนี้หรือไม่?";
+$MESS["ME_AGENDA_CONFIRM_PROTO"] = "ลบรายการของรายงานการประชุมนี้หรือไม่?";
+$MESS["ME_AGENDA_DEADLINE_DEFAULT"] = "ครบกำหนดเมื่อ";
+$MESS["ME_AGENDA_HIDE_COMMENTS"] = "ซ่อนความคิดเห็น";
+$MESS["ME_AGENDA_NO_RESPONSIBLE"] = "(ไม่ระบุ)";
+$MESS["ME_AGENDA_REPORT"] = "รายงาน";
+$MESS["ME_AGENDA_TASK"] = "งาน";
+$MESS["ME_AGENDA_TASK_ADDED"] = "งานที่ผูกไว้";
+$MESS["ME_AGENDA_TT_ADDSUB"] = "เพิ่มหัวข้อย่อย";
+$MESS["ME_AGENDA_TT_CANCEL"] = "ยกเลิก";
+$MESS["ME_AGENDA_TT_CHECK"] = "ทำเครื่องหมายว่าเสร็จสมบูรณ์แล้ว";
+$MESS["ME_AGENDA_TT_COMMENTS_C"] = "ความคิดเห็น";
+$MESS["ME_AGENDA_TT_DELETE"] = "ลบ";
+$MESS["ME_AGENDA_TT_DRAG"] = "สลับหัวข้อ";
+$MESS["ME_AGENDA_TT_EDIT"] = "แก้ไข";
+$MESS["ME_AGENDA_TT_SAVE"] = "บันทึก";
+$MESS["ME_AGENDA_TT_SHIFT"] = "จัดเรียงหัวข้อใหม่";
+$MESS["ME_AGENDA_TT_TASKS_C"] = "งานที่แนบมา";
+$MESS["ME_PROTO"] = "รายงานการประชุม";
+$MESS["ME_PROTO_ADD"] = "เพิ่มรายการของรายงานการประชุม";
+$MESS["ME_PROTO_OUTSIDE"] = "หัวข้อที่อยู่นอกวาระการประชุม";
+$MESS["ME_TASK_ADD"] = "เพิ่มจากงาน";
+?>

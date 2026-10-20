@@ -1,0 +1,30 @@
+<?
+$MESS["ME_AGENDA"] = "วาระการประชุม";
+$MESS["ME_AGENDA_EX"] = "หัวข้อการประชุมครั้งก่อน";
+$MESS["ME_CANCEL"] = "ยกเลิก";
+$MESS["ME_CREATE"] = "สร้างการประชุม";
+$MESS["ME_DATE"] = "วันที่";
+$MESS["ME_DESCRIPTION"] = "รายละเอียดการประชุม";
+$MESS["ME_DESCR_TITLE"] = "รายละเอียดการประชุม";
+$MESS["ME_DURATION"] = "ระยะเวลา";
+$MESS["ME_DURATION_3600"] = "ชั่วโมง";
+$MESS["ME_DURATION_60"] = "นาที";
+$MESS["ME_EDIT_TITLE"] = "แก้ไข";
+$MESS["ME_EVENT_NOTIFY"] = "แจ้งเมื่อผู้เข้าร่วมยืนยันหรือปฏิเสธคำเชิญ";
+$MESS["ME_EVENT_REINVITE"] = "ขอให้ผู้ใช้งานยืนยันการเข้าร่วมซ้ำอีกครั้ง";
+$MESS["ME_FILES"] = "ไฟล์";
+$MESS["ME_GROUP"] = "การประชุมโครงการ";
+$MESS["ME_KEEPER"] = "ผู้ช่วยผู้บริหาร";
+$MESS["ME_LIST_TITLE"] = "ดูการประชุม";
+$MESS["ME_MEMBERS"] = "ผู้เข้าร่วม";
+$MESS["ME_MR_FREE"] = "ห้องประชุมสามารถใช้ได้";
+$MESS["ME_MR_RESERVED"] = "ห้องประชุมไม่ว่าง";
+$MESS["ME_MR_RESERVED_WARNING"] = "ห้องประชุมที่คุณเลือกไม่ว่าง กรุณาเลือกสถานที่และเวลาอื่น";
+$MESS["ME_PLACE"] = "สถานที่";
+$MESS["ME_PLANNER"] = "ผู้วางแผน";
+$MESS["ME_SAVE"] = "บันทึก";
+$MESS["ME_TIME"] = "เวลา";
+$MESS["ME_TITLE"] = "หัวข้อ";
+$MESS["ME_TITLE_DEFAULT"] = "หัวข้อการประชุม";
+$MESS["ME_VIEW_TITLE"] = "มุมมอง";
+?>

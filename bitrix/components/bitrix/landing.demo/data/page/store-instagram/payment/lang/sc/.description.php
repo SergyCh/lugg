@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_DEMO_STORE_INSTAGRAM--PAYMENT--NAME"] = "订单付款";
+?>

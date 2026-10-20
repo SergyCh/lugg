@@ -1,0 +1,6 @@
+<?php
+$MESS["TASKS_LIST_GROUP_ACTION_ADD_FAVORITE"] = "เพิ่มในรายการโปรด";
+$MESS["TASKS_LIST_GROUP_ACTION_COMPLETE"] = "เสร็จสมบูรณ์";
+$MESS["TASKS_LIST_GROUP_ACTION_DELETE_FAVORITE"] = "เอาออกจากรายการโปรด";
+$MESS["TASKS_LIST_GROUP_ACTION_REMOVE"] = "ลบ";
+$MESS["TASKS_TT_CANCEL"] = "ยกเลิก";

@@ -1,0 +1,29 @@
+<?
+$MESS["ME_ADD_EX"] = "Tambahkan dari rapat";
+$MESS["ME_AGENDA"] = "Agenda";
+$MESS["ME_AGENDA_ADD"] = "Tambahkan topik";
+$MESS["ME_AGENDA_ADD_DESCRIPTION"] = "Tambahkan deskripsi";
+$MESS["ME_AGENDA_ADD_TASK"] = "Buat tugas";
+$MESS["ME_AGENDA_CONFIRM_AGENDA"] = "Hapus topik agenda ini?";
+$MESS["ME_AGENDA_CONFIRM_PROTO"] = "Hapus item menit ini?";
+$MESS["ME_AGENDA_DEADLINE_DEFAULT"] = "Paling lambat";
+$MESS["ME_AGENDA_HIDE_COMMENTS"] = "Sembunyikan komentar";
+$MESS["ME_AGENDA_NO_RESPONSIBLE"] = "(tidak ditentukan)";
+$MESS["ME_AGENDA_REPORT"] = "Laporan";
+$MESS["ME_AGENDA_TASK"] = "Tugas";
+$MESS["ME_AGENDA_TASK_ADDED"] = "Ikat tugas";
+$MESS["ME_AGENDA_TT_ADDSUB"] = "Tambahkan subtopik";
+$MESS["ME_AGENDA_TT_CANCEL"] = "Batal";
+$MESS["ME_AGENDA_TT_CHECK"] = "Tandai sebagai selesai";
+$MESS["ME_AGENDA_TT_COMMENTS_C"] = "Komentar";
+$MESS["ME_AGENDA_TT_DELETE"] = "Hapus";
+$MESS["ME_AGENDA_TT_DRAG"] = "Tukar topik";
+$MESS["ME_AGENDA_TT_EDIT"] = "Edit";
+$MESS["ME_AGENDA_TT_SAVE"] = "Simpan";
+$MESS["ME_AGENDA_TT_SHIFT"] = "Susun ulang topik";
+$MESS["ME_AGENDA_TT_TASKS_C"] = "Tugas dilampirkan";
+$MESS["ME_PROTO"] = "Menit";
+$MESS["ME_PROTO_ADD"] = "Tambahkan item menit";
+$MESS["ME_PROTO_OUTSIDE"] = "Topik di luar agenda";
+$MESS["ME_TASK_ADD"] = "Tambahkan dari tugas";
+?>

@@ -1,0 +1,26 @@
+<?
+$MESS["BPATL_NAME"] = "名称";
+$MESS["CC_BLL_ACCESS_DENIED"] = "没有足够权限来查看和编辑该列表。";
+$MESS["CC_BLL_BIZPROC_MODULE_NOT_INSTALLED"] = "未安装业务流程模块。";
+$MESS["CC_BLL_COMMENTS"] = "备注";
+$MESS["CC_BLL_CREATED"] = "创建时间";
+$MESS["CC_BLL_C_DETAIL"] = "更多";
+$MESS["CC_BLL_C_DOCUMENT"] = "文档（在新选项卡中打开）";
+$MESS["CC_BLL_DELETE_ERROR"] = "删除中出错。";
+$MESS["CC_BLL_DOCUMENT_NAME"] = "文档";
+$MESS["CC_BLL_FILTER_STATUS"] = "状态";
+$MESS["CC_BLL_FILTER_STATUS_ALL"] = "所有";
+$MESS["CC_BLL_FILTER_STATUS_COMPLETE"] = "已完成";
+$MESS["CC_BLL_FILTER_STATUS_RUNNING"] = "活动";
+$MESS["CC_BLL_INTS_TASKS_NAV"] = "分配任务";
+$MESS["CC_BLL_LISTS_FOR_SONET_GROUP_DISABLED"] = "已为此组禁用了列表。";
+$MESS["CC_BLL_MODIFIED"] = "修订时间";
+$MESS["CC_BLL_MODULE_NOT_INSTALLED"] = "未安装通用列表模块。";
+$MESS["CC_BLL_NAME"] = "分配任务";
+$MESS["CC_BLL_TITLE"] = "我的请求";
+$MESS["CC_BLL_UNKNOWN_ERROR"] = "未知错误。";
+$MESS["CC_BLL_WORKFLOW_PROGRESS"] = "进度";
+$MESS["CC_BLL_WORKFLOW_STATE"] = "工作流状态";
+$MESS["CC_BLL_WRONG_IBLOCK"] = "指定的列表不正确。";
+$MESS["CC_BLL_WRONG_IBLOCK_TYPE"] = "不正确的信息块类型。";
+?>

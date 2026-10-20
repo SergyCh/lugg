@@ -1,0 +1,13 @@
+<?php
+$MESS["MB_TASKS_GENERAL_TITLE"] = "Tác vụ";
+$MESS["MB_TASKS_PANEL_TAB_ALL"] = "Tất cả";
+$MESS["MB_TASKS_PANEL_TAB_PROJECTS"] = "Dự án";
+$MESS["MB_TASKS_ROLES_TASK_ADD"] = "Tác vụ mới";
+$MESS["MB_TASKS_TASKS_LIST_MENU_CREATE_NEW_TASK"] = "Tác vụ mới";
+$MESS["MB_TASKS_TASKS_LIST_MENU_GOTO_FILTER"] = "Cấu hình bộ lọc";
+$MESS["MB_TASKS_TASKS_LIST_NO_TASKS"] = "Không có tác vụ nào";
+$MESS["MB_TASKS_TASKS_LIST_PULLDOWN_DOWN"] = "Nhả để làm mới ...";
+$MESS["MB_TASKS_TASKS_LIST_PULLDOWN_LOADING"] = "Đang cập nhật dữ liệu...";
+$MESS["MB_TASKS_TASKS_LIST_PULLDOWN_PULL"] = "Kéo xuống để làm mới ...";
+$MESS["MB_TASKS_TASK_ERROR_TITLE"] = "Lỗi";
+$MESS["MB_TASKS_TASK_SNMROUTER_TASK_WAS_REMOVED"] = "Tác vụ đã bị xóa.";

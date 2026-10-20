@@ -1,0 +1,7 @@
+<?
+$MESS["MAIN_FIELD_CONFIG_DETAIL_DEFAULT_LABEL"] = "Trường mới";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_FIELD_NOT_FOUND_ERROR"] = "Không tìm thấy trường tùy chỉnh";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_NO_ENTITY_ID_ERROR"] = "Loại thực thể chưa được quy định.";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_TITLE_ADD"] = "Trường mới";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_TITLE_EDIT"] = "Chỉnh sửa trường";
+?>

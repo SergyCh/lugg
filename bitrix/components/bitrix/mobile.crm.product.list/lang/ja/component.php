@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM はインストールされていません.";
+$MESS["CRM_PERMISSION_DENIED"] = "アクセス拒否されました";
+$MESS["M_CRM_PRODUCT_LIST_DELETE"] = "削除";
+$MESS["M_CRM_PRODUCT_LIST_EDIT"] = "編集";
+$MESS["M_CRM_PRODUCT_LIST_FILTER_NONE"] = "すべての製品";
+$MESS["M_CRM_PRODUCT_LIST_PRESET_USER"] = "カスタムフィルタ";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_DEMO_CLOTHES_PAYMENT_TXT_1"] = "注文の支払い";
+?>

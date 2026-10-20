@@ -1,0 +1,29 @@
+<?
+$MESS["ME_ADD_EX"] = "会議から追加";
+$MESS["ME_AGENDA"] = "議題";
+$MESS["ME_AGENDA_ADD"] = "トピックを追加";
+$MESS["ME_AGENDA_ADD_DESCRIPTION"] = "説明を追加";
+$MESS["ME_AGENDA_ADD_TASK"] = "タスクを作成";
+$MESS["ME_AGENDA_CONFIRM_AGENDA"] = "このアジェンダのトピックを削除しますか?";
+$MESS["ME_AGENDA_CONFIRM_PROTO"] = "この分のアイテムを削除しますか?";
+$MESS["ME_AGENDA_DEADLINE_DEFAULT"] = "による";
+$MESS["ME_AGENDA_HIDE_COMMENTS"] = "コメントを非表示にする";
+$MESS["ME_AGENDA_NO_RESPONSIBLE"] = "(未指定)";
+$MESS["ME_AGENDA_REPORT"] = "レポート";
+$MESS["ME_AGENDA_TASK"] = "タスク";
+$MESS["ME_AGENDA_TASK_ADDED"] = "バウンドタスク";
+$MESS["ME_AGENDA_TT_ADDSUB"] = "サブトピックを追加";
+$MESS["ME_AGENDA_TT_CANCEL"] = "キャンセル";
+$MESS["ME_AGENDA_TT_CHECK"] = "完了としてマーク";
+$MESS["ME_AGENDA_TT_COMMENTS_C"] = "コメント";
+$MESS["ME_AGENDA_TT_DELETE"] = "削除";
+$MESS["ME_AGENDA_TT_DRAG"] = "スワップトピック";
+$MESS["ME_AGENDA_TT_EDIT"] = "編集";
+$MESS["ME_AGENDA_TT_SAVE"] = "保存";
+$MESS["ME_AGENDA_TT_SHIFT"] = "トピックの並べ替え";
+$MESS["ME_AGENDA_TT_TASKS_C"] = "添付されたタスク";
+$MESS["ME_PROTO"] = "分";
+$MESS["ME_PROTO_ADD"] = "分アイテムを追加";
+$MESS["ME_PROTO_OUTSIDE"] = "アジェンダ以外のトピック";
+$MESS["ME_TASK_ADD"] = "タスクから追加する";
+?>

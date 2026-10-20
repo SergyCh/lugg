@@ -1,0 +1,29 @@
+<?
+$MESS["ME_ADD_EX"] = "मीटिंग से जोड़ें";
+$MESS["ME_AGENDA"] = "एजेंडा";
+$MESS["ME_AGENDA_ADD"] = "टॉपिक जोड़ें";
+$MESS["ME_AGENDA_ADD_DESCRIPTION"] = "विवरण जोड़ें";
+$MESS["ME_AGENDA_ADD_TASK"] = "टास्क बनाएँ";
+$MESS["ME_AGENDA_CONFIRM_AGENDA"] = "यह एजेंडा टॉपिक डिलीट करें?";
+$MESS["ME_AGENDA_CONFIRM_PROTO"] = "यह आइटम डिलीट करें?";
+$MESS["ME_AGENDA_DEADLINE_DEFAULT"] = "डेडलाइन";
+$MESS["ME_AGENDA_HIDE_COMMENTS"] = "टिप्पणियाँ छुपाएँ";
+$MESS["ME_AGENDA_NO_RESPONSIBLE"] = "(उल्लिखित नहीं)";
+$MESS["ME_AGENDA_REPORT"] = "रिपोर्ट";
+$MESS["ME_AGENDA_TASK"] = "टास्क";
+$MESS["ME_AGENDA_TASK_ADDED"] = "बाइंड हुए टास्क";
+$MESS["ME_AGENDA_TT_ADDSUB"] = "उप-टॉपिक जोड़ें";
+$MESS["ME_AGENDA_TT_CANCEL"] = "रद्द करें";
+$MESS["ME_AGENDA_TT_CHECK"] = "पूर्ण के रूप में चिह्नित करें";
+$MESS["ME_AGENDA_TT_COMMENTS_C"] = "टिप्पणियाँ";
+$MESS["ME_AGENDA_TT_DELETE"] = "डिलीट करें";
+$MESS["ME_AGENDA_TT_DRAG"] = "टॉपिक स्वैप करें";
+$MESS["ME_AGENDA_TT_EDIT"] = "संपादित करें";
+$MESS["ME_AGENDA_TT_SAVE"] = "सेव करें";
+$MESS["ME_AGENDA_TT_SHIFT"] = "टॉपिक पुनर्व्यवस्थित करें";
+$MESS["ME_AGENDA_TT_TASKS_C"] = "संलग्न टास्क";
+$MESS["ME_PROTO"] = "मिनट";
+$MESS["ME_PROTO_ADD"] = "सूक्ष्म आइटम जोड़ें";
+$MESS["ME_PROTO_OUTSIDE"] = "एजेंडा के बाहर का टॉपिक";
+$MESS["ME_TASK_ADD"] = "टास्क से जोड़ें";
+?>

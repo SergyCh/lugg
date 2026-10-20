@@ -1,0 +1,29 @@
+<?
+$MESS["ME_ADD_EX"] = "Thêm từ cuộc họp";
+$MESS["ME_AGENDA"] = "Chương trình nghị sự";
+$MESS["ME_AGENDA_ADD"] = "Thêm chủ đề";
+$MESS["ME_AGENDA_ADD_DESCRIPTION"] = "Thêm mô tả";
+$MESS["ME_AGENDA_ADD_TASK"] = "Thực hiện tác vụ";
+$MESS["ME_AGENDA_CONFIRM_AGENDA"] = "Xóa chủ đề chương trình nghị sự này?";
+$MESS["ME_AGENDA_CONFIRM_PROTO"] = "Xóa mục phút này?";
+$MESS["ME_AGENDA_DEADLINE_DEFAULT"] = "Do bởi";
+$MESS["ME_AGENDA_HIDE_COMMENTS"] = "Ẩn bình luận";
+$MESS["ME_AGENDA_NO_RESPONSIBLE"] = "(không xác định)";
+$MESS["ME_AGENDA_REPORT"] = "Báo cáo";
+$MESS["ME_AGENDA_TASK"] = "Tác vụ";
+$MESS["ME_AGENDA_TASK_ADDED"] = "Ràng buộc tác vụ";
+$MESS["ME_AGENDA_TT_ADDSUB"] = "Thêm chủ đề phụ";
+$MESS["ME_AGENDA_TT_CANCEL"] = "Hủy bỏ";
+$MESS["ME_AGENDA_TT_CHECK"] = "Đánh dấu đã hoàn thành";
+$MESS["ME_AGENDA_TT_COMMENTS_C"] = "Các bình luận";
+$MESS["ME_AGENDA_TT_DELETE"] = "Xoá";
+$MESS["ME_AGENDA_TT_DRAG"] = "Đổi chủ đề";
+$MESS["ME_AGENDA_TT_EDIT"] = "Sửa";
+$MESS["ME_AGENDA_TT_SAVE"] = "Lưu";
+$MESS["ME_AGENDA_TT_SHIFT"] = "Sắp xếp lại chủ đề";
+$MESS["ME_AGENDA_TT_TASKS_C"] = "Đính kèm tác vụ";
+$MESS["ME_PROTO"] = "Biên bản";
+$MESS["ME_PROTO_ADD"] = "Thêm mục phút";
+$MESS["ME_PROTO_OUTSIDE"] = "Chủ đề chương trình nghị sự bên ngoài";
+$MESS["ME_TASK_ADD"] = "Thêm từ tác vụ";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_SITE_DESC"] = "小商店出售手工製品的範本。";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_SITE_TXT_2"] = "經典線上商店。手作商品";

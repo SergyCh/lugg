@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_SITE_S_RES_3_DESCRIPTION"] = "显示搜索查询的结果。";
+$MESS["LANDING_DEMO_SITE_S_RES_3_NAME"] = "搜索结果";
+?>

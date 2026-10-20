@@ -1,0 +1,29 @@
+<?
+$MESS["ME_ADD_EX"] = "Toplantıdan ekle";
+$MESS["ME_AGENDA"] = "Ajanda";
+$MESS["ME_AGENDA_ADD"] = "Başlık ekle";
+$MESS["ME_AGENDA_ADD_DESCRIPTION"] = "Açıklama Ekle";
+$MESS["ME_AGENDA_ADD_TASK"] = "Görev yap";
+$MESS["ME_AGENDA_CONFIRM_AGENDA"] = "Bu gündem başlığı silinsin mi?";
+$MESS["ME_AGENDA_CONFIRM_PROTO"] = "Bu dakika ögesi silinsin mi?";
+$MESS["ME_AGENDA_DEADLINE_DEFAULT"] = "Süre sonu";
+$MESS["ME_AGENDA_HIDE_COMMENTS"] = "Yorumları gizle";
+$MESS["ME_AGENDA_NO_RESPONSIBLE"] = "(belirtilmemiş)";
+$MESS["ME_AGENDA_REPORT"] = "Rapor";
+$MESS["ME_AGENDA_TASK"] = "Görev";
+$MESS["ME_AGENDA_TASK_ADDED"] = "Bağlı görev";
+$MESS["ME_AGENDA_TT_ADDSUB"] = "Alt başlık ekle";
+$MESS["ME_AGENDA_TT_CANCEL"] = "İptal";
+$MESS["ME_AGENDA_TT_CHECK"] = "Tamamlandı Olarak İşaretle";
+$MESS["ME_AGENDA_TT_COMMENTS_C"] = "Yorumlar";
+$MESS["ME_AGENDA_TT_DELETE"] = "Sil";
+$MESS["ME_AGENDA_TT_DRAG"] = "Başlıkları değiş-tokuş yap";
+$MESS["ME_AGENDA_TT_EDIT"] = "Düzenle";
+$MESS["ME_AGENDA_TT_SAVE"] = "Kaydet";
+$MESS["ME_AGENDA_TT_SHIFT"] = "Başlıkları yeniden yerleştir";
+$MESS["ME_AGENDA_TT_TASKS_C"] = "Ekli görevler";
+$MESS["ME_PROTO"] = "dakika";
+$MESS["ME_PROTO_ADD"] = "Dakika ögesi ekle";
+$MESS["ME_PROTO_OUTSIDE"] = "Gündem dışı başlıklar";
+$MESS["ME_TASK_ADD"] = "Görevden ekle";
+?>

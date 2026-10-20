@@ -1,0 +1,7 @@
+<?php
+$MESS["LANDING_DEMO_STORE_HEADER_NAME_2"] = "ヘッダー 2";
+$MESS["LANDING_DEMO_STORE_TEXT_1"] = "メイン";
+$MESS["LANDING_DEMO_STORE_TEXT_2"] = "連絡先";
+$MESS["LANDING_DEMO_STORE_TEXT_3"] = "お支払いと配送";
+$MESS["LANDING_DEMO_STORE_TEXT_4"] = "閲覧して購入しましょう！";
+$MESS["LANDING_DEMO_STORE_TEXT_5"] = "個人の注意を引き付けることが重要です";

@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_CMP_DESCRIPTION"] = "编辑登陆站点。";
+$MESS["LANDING_CMP_NAME"] = "编辑站点";
+$MESS["LANDING_CMP_NAMESPACE_NAME"] = "Sites24";
+?>

@@ -1,0 +1,30 @@
+<?
+$MESS["ME_AGENDA"] = "议程";
+$MESS["ME_AGENDA_EX"] = "上次会议的议题";
+$MESS["ME_CANCEL"] = "取消";
+$MESS["ME_CREATE"] = "创建会议";
+$MESS["ME_DATE"] = "日期";
+$MESS["ME_DESCRIPTION"] = "会议描述";
+$MESS["ME_DESCR_TITLE"] = "会议描述";
+$MESS["ME_DURATION"] = "持续时间";
+$MESS["ME_DURATION_3600"] = "小时";
+$MESS["ME_DURATION_60"] = "分钟";
+$MESS["ME_EDIT_TITLE"] = "编辑";
+$MESS["ME_EVENT_NOTIFY"] = "与会者确认或拒绝邀请时通知";
+$MESS["ME_EVENT_REINVITE"] = "请用户重新确认出席";
+$MESS["ME_FILES"] = "文件";
+$MESS["ME_GROUP"] = "项目会议";
+$MESS["ME_KEEPER"] = "助理";
+$MESS["ME_LIST_TITLE"] = "查看会议";
+$MESS["ME_MEMBERS"] = "与会者";
+$MESS["ME_MR_FREE"] = "会议室可用。";
+$MESS["ME_MR_RESERVED"] = "会议室已有会议。";
+$MESS["ME_MR_RESERVED_WARNING"] = "您选择的会议室已有会议安排。请选择另一个地点或时间。";
+$MESS["ME_PLACE"] = "地点";
+$MESS["ME_PLANNER"] = "计划者";
+$MESS["ME_SAVE"] = "保存";
+$MESS["ME_TIME"] = "时间";
+$MESS["ME_TITLE"] = "议题";
+$MESS["ME_TITLE_DEFAULT"] = "会议议题";
+$MESS["ME_VIEW_TITLE"] = "视图";
+?>

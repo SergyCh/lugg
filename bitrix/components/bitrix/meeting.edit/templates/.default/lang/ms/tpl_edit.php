@@ -1,0 +1,30 @@
+<?
+$MESS["ME_AGENDA"] = "Agenda";
+$MESS["ME_AGENDA_EX"] = "Topik mesyuarat sebelumnya";
+$MESS["ME_CANCEL"] = "Batal";
+$MESS["ME_CREATE"] = "Cipta mesyuarat";
+$MESS["ME_DATE"] = "Tarikh";
+$MESS["ME_DESCRIPTION"] = "Penerangan mesyuarat";
+$MESS["ME_DESCR_TITLE"] = "Penerangan mesyuarat";
+$MESS["ME_DURATION"] = "Tempoh";
+$MESS["ME_DURATION_3600"] = "jam";
+$MESS["ME_DURATION_60"] = "minit";
+$MESS["ME_EDIT_TITLE"] = "Sunting";
+$MESS["ME_EVENT_NOTIFY"] = "Beritahu apabila hadirin mengesahkan atau menolak jemputan";
+$MESS["ME_EVENT_REINVITE"] = "Minta pengguna untuk mengesahkan semula kehadiran";
+$MESS["ME_FILES"] = "Fail";
+$MESS["ME_GROUP"] = "Mesyuarat projek";
+$MESS["ME_KEEPER"] = "Pembantu pentadbiran";
+$MESS["ME_LIST_TITLE"] = "Lihat mesyuarat";
+$MESS["ME_MEMBERS"] = "Hadirin";
+$MESS["ME_MR_FREE"] = "Bilik mesyuarat adalah tersedia.";
+$MESS["ME_MR_RESERVED"] = "Bilik mesyuarat diduduki.";
+$MESS["ME_MR_RESERVED_WARNING"] = "Bilik mesyuarat yang anda telah pilih telah diduduki. Sila pilih tempat atau masa lain.";
+$MESS["ME_PLACE"] = "Lokasi";
+$MESS["ME_PLANNER"] = "Perancang";
+$MESS["ME_SAVE"] = "Simpan";
+$MESS["ME_TIME"] = "Masa";
+$MESS["ME_TITLE"] = "Topik";
+$MESS["ME_TITLE_DEFAULT"] = "Topik mesyuarat";
+$MESS["ME_VIEW_TITLE"] = "Paparan";
+?>

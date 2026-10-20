@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_NEWS_DETAIL--DESC"] = "新闻详情";
+$MESS["LANDING_DEMO_NEWS_DETAIL--NAME"] = "新闻详情";
+?>

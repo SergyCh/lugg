@@ -1,0 +1,30 @@
+<?
+$MESS["ME_AGENDA"] = "Agenda";
+$MESS["ME_AGENDA_EX"] = "Topik rapat sebelumnya";
+$MESS["ME_CANCEL"] = "Batal";
+$MESS["ME_CREATE"] = "Buat rapat";
+$MESS["ME_DATE"] = "Tanggal";
+$MESS["ME_DESCRIPTION"] = "Deskripsi rapat";
+$MESS["ME_DESCR_TITLE"] = "Deskripsi rapat";
+$MESS["ME_DURATION"] = "Durasi";
+$MESS["ME_DURATION_3600"] = "jam";
+$MESS["ME_DURATION_60"] = "menit";
+$MESS["ME_EDIT_TITLE"] = "Edit";
+$MESS["ME_EVENT_NOTIFY"] = "Beri tahu ketika peserta mengonfirmasi atau menolak undangan";
+$MESS["ME_EVENT_REINVITE"] = "Minta pengguna untuk mengonfirmasi ulang kehadiran";
+$MESS["ME_FILES"] = "File";
+$MESS["ME_GROUP"] = "Rapat proyek";
+$MESS["ME_KEEPER"] = "Asisten administratif";
+$MESS["ME_LIST_TITLE"] = "Tampilkan rapat";
+$MESS["ME_MEMBERS"] = "Peserta";
+$MESS["ME_MR_FREE"] = "Ruang rapat tersedia.";
+$MESS["ME_MR_RESERVED"] = "Ruang rapat ditempati.";
+$MESS["ME_MR_RESERVED_WARNING"] = "Ruang rapat yang Anda pilih ditempati. Silakan memilih tempat atau waktu lain.";
+$MESS["ME_PLACE"] = "Lokasi";
+$MESS["ME_PLANNER"] = "Perencana";
+$MESS["ME_SAVE"] = "Simpan";
+$MESS["ME_TIME"] = "Waktu";
+$MESS["ME_TITLE"] = "Topik";
+$MESS["ME_TITLE_DEFAULT"] = "Topik rapat";
+$MESS["ME_VIEW_TITLE"] = "Tampilkan";
+?>

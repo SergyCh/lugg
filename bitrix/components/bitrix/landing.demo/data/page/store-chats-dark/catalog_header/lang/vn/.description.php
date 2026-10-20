@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CHATS_CATALOG_HEADER-NAME"] = "Đầu đề của danh mục";
+$MESS["LANDING_DEMO_STORE_CHATS_CATALOG_HEADER-TEXT_1"] = "Mua nhanh kẻo hết!";
+$MESS["LANDING_DEMO_STORE_CHATS_CATALOG_HEADER-TEXT_2"] = "Khi cần chú ý chi tiết";

@@ -1,0 +1,30 @@
+<?
+$MESS["CP_BPST_CACHE_GROUPS"] = "Tôn trọng Quyền Truy cập";
+$MESS["CP_BPST_SECTION_FIELDS"] = "Section Fields";
+$MESS["CP_BPST_SECTION_USER_FIELDS"] = "Section Properties";
+$MESS["IBLOCK_CACHE_FILTER"] = "Bộ nhớ cache nếu bộ lọc đang hoạt động";
+$MESS["IBLOCK_DETAIL_URL"] = "URL của trang với các nội dung chi tiết";
+$MESS["IBLOCK_ELEMENT_COUNT"] = "Hình ảnh tối đa để hiển thị trong một phần";
+$MESS["IBLOCK_ELEMENT_SORT_FIELD"] = "Trường để sắp xếp các bức ảnh";
+$MESS["IBLOCK_ELEMENT_SORT_ORDER"] = "Sắp xếp thứ tự của các bức ảnh trong một phần";
+$MESS["IBLOCK_FIELD"] = "Lĩnh vực";
+$MESS["IBLOCK_FILTER_NAME"] = "Tên của mảng đầu ra cho lọc";
+$MESS["IBLOCK_IBLOCK"] = "Khối thông tin";
+$MESS["IBLOCK_LINE_ELEMENT_COUNT"] = "Số ảnh hiển thị trong một dòng của bảng";
+$MESS["IBLOCK_PROPERTY"] = "Các thuộc tính";
+$MESS["IBLOCK_SECTION_COUNT"] = "Phần tối đa để hiển thị";
+$MESS["IBLOCK_SECTION_SORT_FIELD"] = "Lĩnh vực sắp xếp các phần";
+$MESS["IBLOCK_SECTION_SORT_ORDER"] = "Phần thứ tự sắp xếp ";
+$MESS["IBLOCK_SECTION_URL"] = "URL của trang với các nội dung phần";
+$MESS["IBLOCK_SORT_ACTIVE_FROM"] = "active from";
+$MESS["IBLOCK_SORT_ACTIVE_TO"] = "tích cực";
+$MESS["IBLOCK_SORT_ASC"] = "tăng dần";
+$MESS["IBLOCK_SORT_DEPTH_LEVEL"] = "mức độ lồng nhau thư mục";
+$MESS["IBLOCK_SORT_DESC"] = "giảm dần";
+$MESS["IBLOCK_SORT_ID"] = "ID";
+$MESS["IBLOCK_SORT_NAME"] = "tên";
+$MESS["IBLOCK_SORT_SHOWS"] = "lượt xem trung bình";
+$MESS["IBLOCK_SORT_SORT"] = "chỉ số phân loại";
+$MESS["IBLOCK_SORT_TIMESTAMP"] = "ngày sửa đổi";
+$MESS["IBLOCK_TYPE"] = "Loại của khối thông tin";
+?>

@@ -1,0 +1,30 @@
+<?
+$MESS["ME_AGENDA"] = "एजेंडा";
+$MESS["ME_AGENDA_EX"] = "पिछली मीटिंग के टॉपिक";
+$MESS["ME_CANCEL"] = "रद्द करें";
+$MESS["ME_CREATE"] = "मीटिंग बनाएँ";
+$MESS["ME_DATE"] = "तारीख";
+$MESS["ME_DESCRIPTION"] = "मीटिंग का विवरण";
+$MESS["ME_DESCR_TITLE"] = "मीटिंग का विवरण";
+$MESS["ME_DURATION"] = "अवधि";
+$MESS["ME_DURATION_3600"] = "घंटे";
+$MESS["ME_DURATION_60"] = "मिनट";
+$MESS["ME_EDIT_TITLE"] = "संपादित करें";
+$MESS["ME_EVENT_NOTIFY"] = "सहभागियों द्वारा आमंत्रण की पुष्टि या अस्वीकार करते समय सूचित करें";
+$MESS["ME_EVENT_REINVITE"] = "उपयोगकर्ताओं को उपस्थिति की पुन: पुष्टि करने के लिए कहें";
+$MESS["ME_FILES"] = "फाइलें";
+$MESS["ME_GROUP"] = "प्रोजेक्ट मीटिंग";
+$MESS["ME_KEEPER"] = "एडमिनिस्ट्रेटिव असिस्टेंट";
+$MESS["ME_LIST_TITLE"] = "मीटिंग्स देखें";
+$MESS["ME_MEMBERS"] = "प्रतिभागी";
+$MESS["ME_MR_FREE"] = "मीटिंग रूम उपलब्ध है।";
+$MESS["ME_MR_RESERVED"] = "मीटिंग रूम उपलब्ध नहीं है।";
+$MESS["ME_MR_RESERVED_WARNING"] = "आपके द्वारा चुना गया मीटिंग रूम किसी अन्य ने लिया है। कृपया किसी दूसरी जगह या समय का चयन करें।";
+$MESS["ME_PLACE"] = "स्थान";
+$MESS["ME_PLANNER"] = "प्लानर";
+$MESS["ME_SAVE"] = "सेव करें";
+$MESS["ME_TIME"] = "समय";
+$MESS["ME_TITLE"] = "टॉपिक";
+$MESS["ME_TITLE_DEFAULT"] = "मीटिंग का टॉपिक";
+$MESS["ME_VIEW_TITLE"] = "देखें";
+?>

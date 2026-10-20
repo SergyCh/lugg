@@ -1,0 +1,28 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--DESC"] = "Khuôn mẫu cho một cửa hàng quần áo. Bắt đầu bán hàng trực tuyến trong chốc lát!";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--NAME"] = "Trang chính";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_1"] = "Giá thấp nhất trong tuần này!";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_2"] = "Bộ sưu tập giày mới";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_3"] = "Chi tiết...";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_4"] = "Tại sao chọn chúng tôi?";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_5"] = "Xu hướng mùa này";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_6"] = "Phổ biến<br />";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_7"] = "Khuyến mại theo mùa";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_8"] = "Chúng tôi giao hàng toàn cầu!";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_9"] = "Tin tức<br />";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_10"] = "Chi tiết...";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TITLE"] = "Thời trang";
+$MESS["LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TITLE_NEW"] = "Cửa hàng trực tuyến truyền thống. Quần áo";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_1"] = "<span style=\"font-weight: normal;\">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</span>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_2"] = "<span style=\"font-weight: normal;\">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</span>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_3"] = "<p>Lorem ipsum<br />dolor sit amet</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_4"] = "<p>Consectetur<br />adipiscing elit</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_5"] = "<p>Sed do eiusmod tempor incididunt<br />ut labore et dolore magna aliqua</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_6"] = "<p>Ut enim ad<br />minim veniam</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_7"] = "<p>Quis nostrud exercitation ullamco<br />laboris nisi ut aliquip ex ea commodo consequat</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_8"] = "<p>Duis aute irure dolor<br />in reprehenderit in voluptate velit</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_9"] = "<span style=\"font-weight: normal;\">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</span>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_10"] = "Lorem ipsum dolor sit amet, consectetur adipiscing elit.";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_11"] = "Ut enim ad minim veniam, quis nostrud exercitation.";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_12"] = "Duis aute irure dolor in reprehenderit.";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-MAINPAGE--TEXT_13"] = "Lorem ipsum dolor sit amet, consectetur adipiscing!";

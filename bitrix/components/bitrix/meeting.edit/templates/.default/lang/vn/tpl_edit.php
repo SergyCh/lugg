@@ -1,0 +1,30 @@
+<?
+$MESS["ME_AGENDA"] = "Chương trình nghị sự";
+$MESS["ME_AGENDA_EX"] = "Chủ đề của cuộc họp trước";
+$MESS["ME_CANCEL"] = "Hủy bỏ";
+$MESS["ME_CREATE"] = "Tạo cuộc họp";
+$MESS["ME_DATE"] = "Ngày";
+$MESS["ME_DESCRIPTION"] = "Mô tả Ccuộc họp";
+$MESS["ME_DESCR_TITLE"] = "Mô tả cuộc họp";
+$MESS["ME_DURATION"] = "Thời gian";
+$MESS["ME_DURATION_3600"] = "giờ";
+$MESS["ME_DURATION_60"] = "phút";
+$MESS["ME_EDIT_TITLE"] = "Sửa";
+$MESS["ME_EVENT_NOTIFY"] = "Thông báo khi người tham dự xác nhận hay từ chối lời mời";
+$MESS["ME_EVENT_REINVITE"] = "Hỏi người dùng xác nhận việc tham dự";
+$MESS["ME_FILES"] = "Tập tin";
+$MESS["ME_GROUP"] = "Cuộc họp dự án";
+$MESS["ME_KEEPER"] = "Trợ lý hành chính";
+$MESS["ME_LIST_TITLE"] = "Xem cuộc họp";
+$MESS["ME_MEMBERS"] = "Người tham dự";
+$MESS["ME_MR_FREE"] = "Phòng họp có sẵn.";
+$MESS["ME_MR_RESERVED"] = "Các phòng họp được đặt trước.";
+$MESS["ME_MR_RESERVED_WARNING"] = "Phòng họp mà bạn đã chọn được đặt trước. Hãy lựa chọn một địa điểm hoặc thời gian khác.";
+$MESS["ME_PLACE"] = "Địa điểm";
+$MESS["ME_PLANNER"] = "Người hoạch định";
+$MESS["ME_SAVE"] = "Lưu";
+$MESS["ME_TIME"] = "Thời gian";
+$MESS["ME_TITLE"] = "Chủ đề";
+$MESS["ME_TITLE_DEFAULT"] = "Chủ đề cuộc họp";
+$MESS["ME_VIEW_TITLE"] = "Xem";
+?>

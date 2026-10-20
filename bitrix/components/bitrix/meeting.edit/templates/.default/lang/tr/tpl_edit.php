@@ -1,0 +1,30 @@
+<?
+$MESS["ME_AGENDA"] = "Ajanda";
+$MESS["ME_AGENDA_EX"] = "Önceki toplantının başlıkları";
+$MESS["ME_CANCEL"] = "İptal";
+$MESS["ME_CREATE"] = "Toplantı oluştur";
+$MESS["ME_DATE"] = "Tarih";
+$MESS["ME_DESCRIPTION"] = "Toplantı açıklaması";
+$MESS["ME_DESCR_TITLE"] = "Toplantı açıklaması";
+$MESS["ME_DURATION"] = "Süre";
+$MESS["ME_DURATION_3600"] = "saat";
+$MESS["ME_DURATION_60"] = "dakika";
+$MESS["ME_EDIT_TITLE"] = "Düzenle";
+$MESS["ME_EVENT_NOTIFY"] = "Katılımcılar davetiyeyi onayladığında veya reddettiğinde bildir";
+$MESS["ME_EVENT_REINVITE"] = "Kullanıcılardan katılımı yeniden doğrulamalarını iste";
+$MESS["ME_FILES"] = "Dosyalar";
+$MESS["ME_GROUP"] = "Proje toplantısı";
+$MESS["ME_KEEPER"] = "Yönetici yardımcısı";
+$MESS["ME_LIST_TITLE"] = "Toplantıları görüntüle";
+$MESS["ME_MEMBERS"] = "Katılımcılar";
+$MESS["ME_MR_FREE"] = "Toplantı odası uygun.";
+$MESS["ME_MR_RESERVED"] = "Toplantı odası dolu.";
+$MESS["ME_MR_RESERVED_WARNING"] = "Seçtiğin toplantı odası meşgul. Lütfen başka bir yer veya saat için karar ver.";
+$MESS["ME_PLACE"] = "Konum";
+$MESS["ME_PLANNER"] = "Planlayıcı";
+$MESS["ME_SAVE"] = "Kaydet";
+$MESS["ME_TIME"] = "Saat";
+$MESS["ME_TITLE"] = "Başlık";
+$MESS["ME_TITLE_DEFAULT"] = "Toplantı başlığı";
+$MESS["ME_VIEW_TITLE"] = "Görünüm";
+?>

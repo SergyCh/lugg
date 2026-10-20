@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_DEMO_WIKI-DESCRIPTION"] = "简洁朴素的知识库模板。立即开始添加信息。";
+$MESS["LANDING_DEMO_WIKI_MAIN-DESCRIPTION"] = "知识库主页。提供可快速访问主要功能的界面。";
+$MESS["LANDING_DEMO_WIKI_MAIN-TITLE"] = "知识库";
+$MESS["LANDING_DEMO_WIKI_TITLE"] = "主页";
+?>

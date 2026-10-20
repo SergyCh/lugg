@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_SEARCH-RESULT-DESCRIPTION"] = "検索クエリの結果を表示します。";
+$MESS["LANDING_DEMO_SEARCH-RESULT-NAME"] = "検索結果";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_CMP_DESCRIPTION"] = "页面模板预览(或站点主页面)。";
+$MESS["LANDING_CMP_NAME"] = "模板预览";
+$MESS["LANDING_CMP_NAMESPACE_NAME"] = "Sites24";
+?>

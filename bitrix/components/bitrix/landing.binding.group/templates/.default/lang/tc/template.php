@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_TPL_BINDING_TITLE"] = "選擇範本";
+?>

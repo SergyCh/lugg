@@ -1,0 +1,15 @@
+<?
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--NAME"] = "カタログ";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_1"] = "ブランド";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_10"] = "新しいパンツ";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_2"] = "パートナー";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_4"] = "季節割引";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_5"] = "最大60％";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_6"] = "詳細";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_7"] = "20％割引";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_8"] = "Tシャツ用";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_9"] = "\$200を上回る注文の場合";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_1"] = "<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_2"] = "Lorem ipsum dolor sit amet, consectetur adipiscing elit.";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_3"] = "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
+?>

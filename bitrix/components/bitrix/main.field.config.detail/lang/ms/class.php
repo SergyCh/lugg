@@ -1,0 +1,7 @@
+<?
+$MESS["MAIN_FIELD_CONFIG_DETAIL_DEFAULT_LABEL"] = "Medan baru";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_FIELD_NOT_FOUND_ERROR"] = "Medan tersuai tidak ditemui";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_NO_ENTITY_ID_ERROR"] = "Jenis entiti tidak dinyatakan.";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_TITLE_ADD"] = "Medan baru";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_TITLE_EDIT"] = "Sunting medan";
+?>

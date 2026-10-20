@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_EMPTY_MULTIPAGE-DESCRIPTION"] = "ナレッジベースをゼロから作成し、情報を追加します。";
+$MESS["LANDING_DEMO_EMPTY_MULTIPAGE-TITLE"] = "空のテンプレート";
+?>

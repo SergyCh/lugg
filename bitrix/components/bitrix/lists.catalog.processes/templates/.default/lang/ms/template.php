@@ -1,0 +1,11 @@
+<?
+$MESS["LISTS_LCP_TEMPLATE_BUTTON_INSTALL"] = "Pasang";
+$MESS["LISTS_LCP_TEMPLATE_DESCRIPTION_PAGE"] = "Pilih aliran kerja yang akan dipasang";
+$MESS["LISTS_LCP_TEMPLATE_DESCRIPTION_PAGE_ALL_INSTALL"] = "Anda mempunyai semua aliran kerja yang tersedia dipasang.";
+$MESS["LISTS_LCP_TEMPLATE_PROCESS_INSTALLED"] = " (Dipasang)";
+$MESS["LISTS_LCP_TEMPLATE_STATUS_ACTION_ERROR"] = "Itu suatu ralat.";
+$MESS["LISTS_LCP_TEMPLATE_STATUS_ACTION_SUCCESS"] = "Kejayaan";
+$MESS["LISTS_LCP_TEMPLATE_TITLE_SYSTEM_PROCESSES"] = "Aliran kerja standard";
+$MESS["LISTS_LCP_TEMPLATE_TITLE_USER_PROCESSES"] = "Aliran kerja tersuai";
+$MESS["LISTS_LCP_TEMPLATE_TRANSITION_PROCESSES"] = "Aliran kerja";
+?>

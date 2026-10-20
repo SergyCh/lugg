@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CLOTHES-SITE--DESC"] = "服装商店模板，易于配置和启用。";
+$MESS["LANDING_DEMO_STORE_CLOTHES-SITE--NAME_NEW"] = "经典在线商店。服装";

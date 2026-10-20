@@ -1,0 +1,11 @@
+<?php
+$MESS["MB_TASKS_CONTROLS_TITLE"] = "Kategori tugas";
+$MESS["MB_TASKS_PANEL_TAB_ALL"] = "Semua";
+$MESS["MB_TASKS_PANEL_TAB_PROJECTS"] = "Proyek";
+$MESS["MB_TASKS_ROLES_TASK_ADD"] = "Tugas baru";
+$MESS["MB_TASKS_ROLES_VIEW_TASK_CATEGORY_EXPIRED"] = "Jatuh tempo";
+$MESS["MB_TASKS_ROLES_VIEW_TASK_CATEGORY_EXPIRED_CANDIDATES"] = "Hampir jatuh tempo";
+$MESS["MB_TASKS_ROLES_VIEW_TASK_CATEGORY_NEW"] = "Belum dibaca";
+$MESS["MB_TASKS_ROLES_VIEW_TASK_CATEGORY_WAIT_CTRL"] = "Ulasan ditunda";
+$MESS["MB_TASKS_ROLES_VIEW_TASK_CATEGORY_WO_DEADLINE"] = "Tanpa tenggat <br> (Ditugaskan kepada saya)";
+$MESS["MB_TASKS_ROLES_VIEW_TASK_CATEGORY_WO_DEADLINE_FOR_ME"] = "Tidak ada tenggat<br> (Ditugaskan kepada saya)";

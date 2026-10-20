@@ -1,0 +1,14 @@
+<?
+$MESS["MAIN_FIELD_CONFIG_ALL_LANGUAGES"] = "กำหนดชื่อในทุกภาษา";
+$MESS["MAIN_FIELD_CONFIG_DELETE_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบฟิลด์นี้? ข้อมูลทั้งหมดจะสูญหายไป";
+$MESS["MAIN_FIELD_CONFIG_DELETE_SUCCESS"] = "ฟิลด์ถูกลบแล้ว";
+$MESS["MAIN_FIELD_CONFIG_LIST_ITEMS_ADD"] = "เพิ่ม";
+$MESS["MAIN_FIELD_CONFIG_LIST_ITEMS_DEFAULT"] = "ค่าเริ่มต้น";
+$MESS["MAIN_FIELD_CONFIG_LIST_ITEMS_DEFAULT_EMPTY"] = "ไม่ได้ระบุค่า";
+$MESS["MAIN_FIELD_CONFIG_LIST_ITEMS_TITLE"] = "รายการลิสต์";
+$MESS["MAIN_FIELD_CONFIG_MENU_ADDITIONAL"] = "เพิ่มเติม";
+$MESS["MAIN_FIELD_CONFIG_MENU_COMMON"] = "ทั่วไป";
+$MESS["MAIN_FIELD_CONFIG_MENU_LABELS"] = "ทุกภาษา";
+$MESS["MAIN_FIELD_CONFIG_MENU_LIST"] = "ค่ารายการ";
+$MESS["MAIN_FIELD_CONFIG_SETTINGS"] = "การตั้งค่า";
+?>

@@ -1,0 +1,29 @@
+<?
+$MESS["CP_BL_BP_ID"] = "İş Süreci Kimliği";
+$MESS["CP_BL_DOCUMENT_STATE_ID"] = "İş Süreci Durumu";
+$MESS["CP_BL_ELEMENT_ID"] = "Öge kimliği";
+$MESS["CP_BL_FIELD_ID"] = "Alan kimliği";
+$MESS["CP_BL_FILE_ID"] = "Dosya Kimliği";
+$MESS["CP_BL_IBLOCK_TYPE_ID"] = "Bilgi Bloğu Türü";
+$MESS["CP_BL_LIST_ID"] = "Liste Kimliği";
+$MESS["CP_BL_MODE"] = "Mod";
+$MESS["CP_BL_PAGE_BIZPROC_LOG"] = "İş Süreci Günlük URLsi";
+$MESS["CP_BL_PAGE_BIZPROC_TASK"] = "İş Süreci Görev URLsi";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_ADMIN"] = "İş Süreçleri Sayfa URLsi";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_CONSTANTS"] = "İş akışı sabitleri URL'si";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_DELETE"] = "İş süreci silme URLsi";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_EDIT"] = "İş Süreci Yönetimi URLsi";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_START"] = "İş Süreci Başlatma URLsi";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_VARS"] = "İş Süreci Değişkenleri URLsi";
+$MESS["CP_BL_PAGE_CATALOG_PROCESSES"] = "İş Akışları Dizini";
+$MESS["CP_BL_PAGE_EXPORT_EXCEL"] = "Microsoft Excel'e aktar";
+$MESS["CP_BL_PAGE_LIST"] = "Ögeler ve bölümler";
+$MESS["CP_BL_PAGE_LISTS"] = "Ana Sayfa";
+$MESS["CP_BL_PAGE_LIST_EDIT"] = "Izgara Ayarları";
+$MESS["CP_BL_PAGE_LIST_ELEMENT_EDIT"] = "Elemanı Düzenle";
+$MESS["CP_BL_PAGE_LIST_FIELDS"] = "Liste Alanları";
+$MESS["CP_BL_PAGE_LIST_FIELD_EDIT"] = "Alan parametreleri";
+$MESS["CP_BL_PAGE_LIST_SECTIONS"] = "Bölüm Yönetimi";
+$MESS["CP_BL_SECTION_ID"] = "Bölüm kimliği";
+$MESS["CP_BL_TASK_ID"] = "İş Süreci Görevi";
+?>

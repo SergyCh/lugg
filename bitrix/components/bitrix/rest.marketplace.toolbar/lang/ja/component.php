@@ -1,0 +1,6 @@
+<?
+$MESS["MARKETPLACE_BEST"] = "上";
+$MESS["MARKETPLACE_CATEGORIES"] = "カテゴリー";
+$MESS["MARKETPLACE_SHOPPING"] = "私のアプリ";
+$MESS["MARKETPLACE_UPDATES"] = "アップデート";
+?>

@@ -1,0 +1,5 @@
+<?php
+$MESS["MOBILE_LOG_LIKE2_PATTERN"] = "#LIKE#:";
+$MESS["MOBILE_LOG_MENU_KNOWLEDGE"] = "ฐานความรู้";
+$MESS["MOBILE_LOG_POST_FORM_DISK"] = "Bitrix24.Drive";
+$MESS["MOBILE_LOG_TITLE_NEWS"] = "ฟีด";

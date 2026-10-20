@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_DEMO_STORE_FOOTER_NAME"] = "Chân trang";
+$MESS["LANDING_DEMO_STORE_FOOTER_TEXT1"] = "Danh bạ";
+$MESS["LANDING_DEMO_STORE_FOOTER_TEXT2"] = "Thanh toán và giao hàng";
+$MESS["LANDING_DEMO_STORE_FOOTER_TEXT3"] = "Gọi cho chúng tôi";

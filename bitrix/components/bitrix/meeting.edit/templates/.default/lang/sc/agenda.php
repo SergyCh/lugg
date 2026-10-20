@@ -1,0 +1,29 @@
+<?
+$MESS["ME_ADD_EX"] = "从会议中添加";
+$MESS["ME_AGENDA"] = "议程";
+$MESS["ME_AGENDA_ADD"] = "添加议题";
+$MESS["ME_AGENDA_ADD_DESCRIPTION"] = "添加描述";
+$MESS["ME_AGENDA_ADD_TASK"] = "使之为任务";
+$MESS["ME_AGENDA_CONFIRM_AGENDA"] = "删除此议题？";
+$MESS["ME_AGENDA_CONFIRM_PROTO"] = "删除此纪要项目？";
+$MESS["ME_AGENDA_DEADLINE_DEFAULT"] = "截止时间";
+$MESS["ME_AGENDA_HIDE_COMMENTS"] = "隐藏评论";
+$MESS["ME_AGENDA_NO_RESPONSIBLE"] = "（未指定）";
+$MESS["ME_AGENDA_REPORT"] = "报告";
+$MESS["ME_AGENDA_TASK"] = "任务";
+$MESS["ME_AGENDA_TASK_ADDED"] = "绑定的任务";
+$MESS["ME_AGENDA_TT_ADDSUB"] = "添加子议题";
+$MESS["ME_AGENDA_TT_CANCEL"] = "取消";
+$MESS["ME_AGENDA_TT_CHECK"] = "标记为已完成";
+$MESS["ME_AGENDA_TT_COMMENTS_C"] = "备注";
+$MESS["ME_AGENDA_TT_DELETE"] = "删除";
+$MESS["ME_AGENDA_TT_DRAG"] = "切换议题";
+$MESS["ME_AGENDA_TT_EDIT"] = "编辑";
+$MESS["ME_AGENDA_TT_SAVE"] = "保存";
+$MESS["ME_AGENDA_TT_SHIFT"] = "重新排列议题";
+$MESS["ME_AGENDA_TT_TASKS_C"] = "附加的任务";
+$MESS["ME_PROTO"] = "纪要";
+$MESS["ME_PROTO_ADD"] = "添加纪要项目";
+$MESS["ME_PROTO_OUTSIDE"] = "临时议题";
+$MESS["ME_TASK_ADD"] = "从任务中添加";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_VALENTINE3_DESCRIPTION"] = "情人节，一个美妙的浪漫假期，是争取更多客户的绝好时机!";
+$MESS["LANDING_DEMO_VALENTINE3_TITLE"] = "情人节";
+?>

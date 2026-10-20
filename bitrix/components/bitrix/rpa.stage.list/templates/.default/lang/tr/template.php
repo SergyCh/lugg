@@ -1,0 +1,14 @@
+<?
+$MESS["RPA_STAGES_COMMON_STAGES_LABEL"] = "Ek aşamalar";
+$MESS["RPA_STAGES_FAIL_STAGE_LABEL"] = "Başarısız aşama";
+$MESS["RPA_STAGES_FAIL_STAGE_TITLE"] = "Başarısız";
+$MESS["RPA_STAGES_FINAL_STAGES_TITLE"] = "Nihai aşamalar";
+$MESS["RPA_STAGES_FIRST_STAGE_LABEL"] = "Başlangıç aşaması";
+$MESS["RPA_STAGES_NEW_STAGE_NAME"] = "Yeni aşama";
+$MESS["RPA_STAGES_STAGE_ADD"] = "Aşama ekle";
+$MESS["RPA_STAGES_STAGE_CHANGE_TITLE"] = "Adı düzenle";
+$MESS["RPA_STAGES_STAGE_PANEL_COLOR"] = "Rengi değiştir";
+$MESS["RPA_STAGES_STAGE_PANEL_RELOAD"] = "Görünümü sıfırla";
+$MESS["RPA_STAGES_SUCCESS_STAGE_LABEL"] = "Başarılı aşama";
+$MESS["RPA_STAGES_SUCCESS_STAGE_TITLE"] = "Başarılı";
+?>

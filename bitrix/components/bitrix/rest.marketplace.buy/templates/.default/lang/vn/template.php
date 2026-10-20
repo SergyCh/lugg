@@ -1,0 +1,21 @@
+<?php
+$MESS["MARKETPLACE_ADD_RIGHTS"] = "Thiết lập quyền truy cập";
+$MESS["MARKETPLACE_APP_BUY"] = "Mua";
+$MESS["MARKETPLACE_APP_CLEAN"] = "xóa cài đặt ứng dụng và dữ liệu";
+$MESS["MARKETPLACE_APP_DELETE_CONFIRM"] = "Bạn có chắc chắn muốn xóa các ứng dụng?";
+$MESS["MARKETPLACE_APP_DELETE_ERROR"] = "Lỗi! Ứng dụng này đã không được gỡ bỏ.";
+$MESS["MARKETPLACE_APP_DEMO"] = "Bản giới thiệu";
+$MESS["MARKETPLACE_APP_FREE"] = "miễn phí";
+$MESS["MARKETPLACE_APP_INACTIVE"] = "xóa";
+$MESS["MARKETPLACE_APP_INSTALL"] = "cài đặt";
+$MESS["MARKETPLACE_APP_INSTALL_CANCEL"] = "Hủy bỏ";
+$MESS["MARKETPLACE_APP_INSTALL_PARTNER"] = "Ứng dụng này không còn nữa. Hãy sử dụng các tài khoản đối tác <a href=\"http://www.bitrixsoft.com/personal/b24marketplace/\">để cài đặt các ứng dụng ẩn</a>.";
+$MESS["MARKETPLACE_APP_ISTALL_ERROR"] = "Lỗi! Các ứng dụng không được cài đặt.";
+$MESS["MARKETPLACE_APP_POPUP_LOAD"] = "Tải";
+$MESS["MARKETPLACE_APP_PRICE"] = "#PRICE# mỗi tháng";
+$MESS["MARKETPLACE_APP_PROLONG"] = "Thay mới";
+$MESS["MARKETPLACE_APP_TRIAL"] = "Thử";
+$MESS["MARKETPLACE_APP_TRIAL_FINISH"] = "thời gian dùng thử của bạn sẽ hết hạn trong #NUM#";
+$MESS["MARKETPLACE_BUYS_EMPTY"] = "Bạn không có bất kỳ ứng dụng";
+$MESS["MARKETPLACE_DELETE_BUTTON"] = "Xóa bỏ";
+$MESS["MARKETPLACE_INSTALL_BUTTON"] = "cài đặt";

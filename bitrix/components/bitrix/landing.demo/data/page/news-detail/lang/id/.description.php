@@ -1,0 +1,9 @@
+<?
+$MESS["LANDING_DEMO_NEWS_DETAIL-DESC"] = "Detail berita";
+$MESS["LANDING_DEMO_NEWS_DETAIL-NAME"] = "Detail berita";
+$MESS["LANDING_DEMO_NEWS_DETAIL-TEXT1"] = "Tentang";
+$MESS["LANDING_DEMO_NEWS_DETAIL-TEXT2"] = "Kontak";
+$MESS["LANDING_DEMO_NEWS_DETAIL-TEXT3"] = "Opsi pembayaran";
+$MESS["LANDING_DEMO_NEWS_DETAIL-TEXT4"] = "Formulir masukan";
+$MESS["LANDING_DEMO_NEWS_DETAIL-TEXT5"] = "Kami menghargai setiap pelanggan!";
+?>

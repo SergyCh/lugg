@@ -1,0 +1,6 @@
+<?
+$MESS["MARKETPLACE_BEST"] = "Atas";
+$MESS["MARKETPLACE_CATEGORIES"] = "Kategori";
+$MESS["MARKETPLACE_SHOPPING"] = "Apl Saya";
+$MESS["MARKETPLACE_UPDATES"] = "Kemas kini";
+?>

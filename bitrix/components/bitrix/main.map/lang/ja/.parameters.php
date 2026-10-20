@@ -1,0 +1,8 @@
+<?
+$MESS["COMP_MAIN_SITE_MAP_COL_NUM_NAME"] = "列数";
+$MESS["COMP_MAIN_SITE_MAP_LEVEL_NAME"] = "ネストされたレベルの最大数(0  - ネストされたレベルなし)";
+$MESS["COMP_MAIN_SITE_MAP_SHOW_DESCRIPTION"] = "説明を表示";
+$MESS["COMP_SITE_MAP_VALUE_NO"] = "いいえ";
+$MESS["COMP_SITE_MAP_VALUE_YES"] = "はい";
+$MESS["MAIN_SITE_MAP_PARAMS_NAME"] = "コンポーネントパラメータ";
+?>

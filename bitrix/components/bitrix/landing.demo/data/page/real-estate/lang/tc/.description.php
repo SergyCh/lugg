@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_REALESTATE_DESCRIPTION"] = "提升您的銷售額！為您的生意建立一個網站，招攬更多客戶。";
+$MESS["LANDING_DEMO_REALESTATE_TITLE"] = "房地產";
+?>

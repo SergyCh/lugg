@@ -1,0 +1,17 @@
+<?
+$MESS["CC_BLEE_ACCESS_DENIED"] = "權限不足，無法檢視和編輯清單。";
+$MESS["CC_BLEE_ACCESS_DENIED_STATUS"] = "您的權限不足，無法在本記錄目前狀態下進行記錄編輯";
+$MESS["CC_BLEE_DELETE_ERROR"] = "刪除時，發生錯誤。";
+$MESS["CC_BLEE_FIELD_NAME_DEFAULT"] = "名稱";
+$MESS["CC_BLEE_IS_CONSTANTS_TUNED"] = "需要設定工作流程常數。";
+$MESS["CC_BLEE_IS_CONSTANTS_TUNED_NEW"] = "必須設定工作流程參數。";
+$MESS["CC_BLEE_LISTS_FOR_SONET_GROUP_DISABLED"] = "停用本群組的清單。";
+$MESS["CC_BLEE_MODULE_NOT_INSTALLED"] = "未安裝一般清單模組。";
+$MESS["CC_BLEE_SONET_DEL_LOG_TITLE_TEMPLATE"] = "刪除的清單項目 \"#TITLE#\"";
+$MESS["CC_BLEE_SONET_LOG_TITLE_TEMPLATE"] = "新增的或更新的清單項目 \"#TITLE#\"";
+$MESS["CC_BLEE_UNKNOWN_ERROR"] = "未知錯誤。";
+$MESS["CC_BLEE_UPPER_LEVEL"] = "較高層級";
+$MESS["CC_BLEE_VALIDATE_FIELD_ERROR"] = "'#NAME#' 欄位值不正確";
+$MESS["CC_BLEE_WRONG_IBLOCK"] = "指定的清單不正確。";
+$MESS["CC_BLEE_WRONG_IBLOCK_TYPE"] = "資訊區塊類型不正確。";
+?>

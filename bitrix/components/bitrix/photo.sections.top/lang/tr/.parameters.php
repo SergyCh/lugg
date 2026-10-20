@@ -1,0 +1,30 @@
+<?
+$MESS["CP_BPST_CACHE_GROUPS"] = "Erişim İzinlerine Riayet Et";
+$MESS["CP_BPST_SECTION_FIELDS"] = "Bölüm Alanları";
+$MESS["CP_BPST_SECTION_USER_FIELDS"] = "Bölüm Özellikleri";
+$MESS["IBLOCK_CACHE_FILTER"] = "Filtre aktifse önbelleğe al";
+$MESS["IBLOCK_DETAIL_URL"] = "Detaylı içerik olan sayfanın URL'si";
+$MESS["IBLOCK_ELEMENT_COUNT"] = "Bir bölümde gösterilecek en fazla fotoğraf";
+$MESS["IBLOCK_ELEMENT_SORT_FIELD"] = "Fotoğrafları sıralamak için alan";
+$MESS["IBLOCK_ELEMENT_SORT_ORDER"] = "Bir bölümdeki fotoğrafların sıralama düzeni";
+$MESS["IBLOCK_FIELD"] = "Alanlar";
+$MESS["IBLOCK_FILTER_NAME"] = "Filtreleme için çıkış dizisi adı";
+$MESS["IBLOCK_IBLOCK"] = "Bilgi Bloğu";
+$MESS["IBLOCK_LINE_ELEMENT_COUNT"] = "Bir tablo sırasında gösterilecek fotoğraf sayısı";
+$MESS["IBLOCK_PROPERTY"] = "Özellikler";
+$MESS["IBLOCK_SECTION_COUNT"] = "Görüntülenecek en fazla bölüm";
+$MESS["IBLOCK_SECTION_SORT_FIELD"] = "Bölümleri sıralamak için alan";
+$MESS["IBLOCK_SECTION_SORT_ORDER"] = "Bölüm sıralama düzeni";
+$MESS["IBLOCK_SECTION_URL"] = "Bölüm içerikleri olan sayfanın URL'si";
+$MESS["IBLOCK_SORT_ACTIVE_FROM"] = "Şu Tarihten İtibaren Aktif";
+$MESS["IBLOCK_SORT_ACTIVE_TO"] = "şu tarihe kadar aktif:";
+$MESS["IBLOCK_SORT_ASC"] = "Artarak";
+$MESS["IBLOCK_SORT_DEPTH_LEVEL"] = "klasör içiçe girme seviyesi";
+$MESS["IBLOCK_SORT_DESC"] = "Azalan";
+$MESS["IBLOCK_SORT_ID"] = "ID";
+$MESS["IBLOCK_SORT_NAME"] = "Ad";
+$MESS["IBLOCK_SORT_SHOWS"] = "ortalama görüntülenme";
+$MESS["IBLOCK_SORT_SORT"] = "Sıralama indeksi";
+$MESS["IBLOCK_SORT_TIMESTAMP"] = "Değiştirme tarihi";
+$MESS["IBLOCK_TYPE"] = "Bilgi bloğu türü";
+?>

@@ -1,0 +1,29 @@
+<?
+$MESS["ME_ADD_EX"] = "Tambah dari mesyuarat";
+$MESS["ME_AGENDA"] = "Agenda";
+$MESS["ME_AGENDA_ADD"] = "Tambah topik";
+$MESS["ME_AGENDA_ADD_DESCRIPTION"] = "Tambah penerangan";
+$MESS["ME_AGENDA_ADD_TASK"] = "Cipta tugas";
+$MESS["ME_AGENDA_CONFIRM_AGENDA"] = "Hapus topik agenda ini?";
+$MESS["ME_AGENDA_CONFIRM_PROTO"] = "Hapus item minit ini?";
+$MESS["ME_AGENDA_DEADLINE_DEFAULT"] = "Kena dibayar selewat-lewatnya";
+$MESS["ME_AGENDA_HIDE_COMMENTS"] = "Sembunyikan komen";
+$MESS["ME_AGENDA_NO_RESPONSIBLE"] = "(tidak dinyatakan)";
+$MESS["ME_AGENDA_REPORT"] = "Laporan";
+$MESS["ME_AGENDA_TASK"] = "Tugas";
+$MESS["ME_AGENDA_TASK_ADDED"] = "Tugas terikat";
+$MESS["ME_AGENDA_TT_ADDSUB"] = "Tambah subtopik";
+$MESS["ME_AGENDA_TT_CANCEL"] = "Batal";
+$MESS["ME_AGENDA_TT_CHECK"] = "Tandakan sebagai lengkap";
+$MESS["ME_AGENDA_TT_COMMENTS_C"] = "Komen";
+$MESS["ME_AGENDA_TT_DELETE"] = "Hapus";
+$MESS["ME_AGENDA_TT_DRAG"] = "Menukar topik";
+$MESS["ME_AGENDA_TT_EDIT"] = "Sunting";
+$MESS["ME_AGENDA_TT_SAVE"] = "Simpan";
+$MESS["ME_AGENDA_TT_SHIFT"] = "Susun semula topik";
+$MESS["ME_AGENDA_TT_TASKS_C"] = "Tugas yang dilampirkan";
+$MESS["ME_PROTO"] = "Minit";
+$MESS["ME_PROTO_ADD"] = "Tambah item minit";
+$MESS["ME_PROTO_OUTSIDE"] = "Topik di luar agenda";
+$MESS["ME_TASK_ADD"] = "Tambah dari tugas";
+?>

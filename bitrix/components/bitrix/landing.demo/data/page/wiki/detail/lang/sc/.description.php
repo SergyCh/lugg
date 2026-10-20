@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_WIKI_DETAIL-DESCRIPTION"] = "文章页面包含所请求话题的详细信息。";
+$MESS["LANDING_DEMO_WIKI_DETAIL-TITLE"] = "文章页面";
+?>

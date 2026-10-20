@@ -1,0 +1,4 @@
+<?
+$MESS["MOBILE_LIVEFEED_WRONG_ENTITY_DATA"] = "記錄參數不正確。";
+$MESS["MOBILE_LIVEFEED_WRONG_LOG_ID"] = "記錄 ID 無效。";
+?>

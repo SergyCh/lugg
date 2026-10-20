@@ -1,0 +1,21 @@
+<?php
+$MESS["TASKS_ALL_TASKS"] = "Semua";
+$MESS["TASKS_EMPTY_LIST"] = "Daftar tugas ini kosong";
+$MESS["TASKS_EMPTY_LIST1"] = "Buat tugas";
+$MESS["TASKS_EMPTY_LIST2"] = "Tidak ada tugas ditemukan";
+$MESS["TASKS_PRIORITY_2"] = "Prioritas Tinggi";
+$MESS["TASKS_STATUS_METASTATE_EXPIRED"] = "Jatuh tempo";
+$MESS["TASKS_STATUS_STATE_COMPLETED"] = "Selesai";
+$MESS["TASKS_STATUS_STATE_DECLINED"] = "Ditolak";
+$MESS["TASKS_STATUS_STATE_DEFERRED"] = "Diundur";
+$MESS["TASKS_STATUS_STATE_IN_PROGRESS"] = "Sedang berjalan";
+$MESS["TASKS_STATUS_STATE_NEW"] = "Baru";
+$MESS["TASKS_STATUS_STATE_PENDING"] = "Ditunda";
+$MESS["TASKS_STATUS_STATE_SUPPOSEDLY_COMPLETED"] = "Ulasan ditunda";
+$MESS["TASKS_STATUS_STATE_UNKNOWN"] = "Tidak dikenal";
+$MESS["TASK_COLUMN_CREATED_BY"] = "dibuat oleh";
+$MESS["TASK_COLUMN_DEADLINE"] = "tenggat";
+$MESS["TASK_COLUMN_PRIORITY"] = "prioritas";
+$MESS["TASK_COLUMN_RESPONSIBLE_ID"] = "penanggung jawab";
+$MESS["TASK_COLUMN_STATUS"] = "status";
+$MESS["TASK_EXPIRED"] = "Jatuh tempo";

@@ -1,0 +1,6 @@
+<?
+$MESS["MARKETPLACE_BUYS"] = "私のアプリ";
+$MESS["RMP_APP_TIME_LIMIT_12"] = "12ヶ月";
+$MESS["RMP_APP_TIME_LIMIT_3"] = "3ヶ月";
+$MESS["RMP_APP_TIME_LIMIT_6"] = "6ヵ月";
+?>
