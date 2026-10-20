@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_BLOCK_58_1_CARD"] = "新闻条目";
+$MESS["LANDING_BLOCK_58_1_IMG"] = "图像";
+$MESS["LANDING_BLOCK_58_1_NAME"] = "侧边栏附加组件：带有标题和图像的块";
+$MESS["LANDING_BLOCK_58_1_SUBTITLE"] = "文本";
+$MESS["LANDING_BLOCK_58_1_TITLE"] = "标题";
+?>

@@ -1,0 +1,9 @@
+<?
+$MESS["LANDING_BLOCK_19_9_BUTTON"] = "ボタン";
+$MESS["LANDING_BLOCK_19_9_CARD"] = "ボタン";
+$MESS["LANDING_BLOCK_19_9_ICON"] = "アイコン";
+$MESS["LANDING_BLOCK_19_9_IMG"] = "画像";
+$MESS["LANDING_BLOCK_19_9_NAME"] = "右側に2つのボタンと1つの画像が入ったテキスト";
+$MESS["LANDING_BLOCK_19_9_TEXT"] = "テキスト";
+$MESS["LANDING_BLOCK_19_9_TITLE"] = "タイトル";
+?>

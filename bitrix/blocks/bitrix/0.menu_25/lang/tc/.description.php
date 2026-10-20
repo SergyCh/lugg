@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_BLOCK_MENU_25-LINK"] = "連結";
+$MESS["LANDING_BLOCK_MENU_25-NAME"] = "帶分隔符號的垂直選單";
+$MESS["LANDING_BLOCK_MENU_25-NAVBAR"] = "選單";
+?>

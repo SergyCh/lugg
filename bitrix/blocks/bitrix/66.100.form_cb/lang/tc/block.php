@@ -1,0 +1,2 @@
+<?php
+$MESS["LNDNGBLCK_CALLBACK_TITLE"] = "回撥給我";

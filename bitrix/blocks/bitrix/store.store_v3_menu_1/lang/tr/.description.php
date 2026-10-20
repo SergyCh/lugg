@@ -1,0 +1,10 @@
+<?php
+$MESS["LNDBLCK_STOREMENUV3_1_ITEM"] = "Menü seçeneği";
+$MESS["LNDBLCK_STOREMENUV3_1_ITEMS_BOTTOM"] = "Alt menü seçenekleri";
+$MESS["LNDBLCK_STOREMENUV3_1_ITEMS_TOP"] = "Üst menü seçenekleri";
+$MESS["LNDBLCK_STOREMENUV3_1_LINK"] = "Bağlantı";
+$MESS["LNDBLCK_STOREMENUV3_1_LINK_TEXT_2"] = "Metin ";
+$MESS["LNDBLCK_STOREMENUV3_1_NAME_2"] = "CRM için menü + Çevrimiçi mağaza şablonu";
+$MESS["LNDBLCK_STOREMENUV3_1_NAVBAR"] = "Menü";
+$MESS["LNDBLCK_STOREMENUV3_1_PHONE"] = "Telefon";
+$MESS["LNDBLCK_STOREMENUV3_1_TITLE"] = "Başlık";

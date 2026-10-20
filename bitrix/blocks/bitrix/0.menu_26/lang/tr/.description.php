@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_BLOCK_MENU_26-HAMBURGER"] = "Hamburger menü";
+$MESS["LANDING_BLOCK_MENU_26-LINK"] = "Bağlantı";
+$MESS["LANDING_BLOCK_MENU_26-NAME"] = "Daraltılmış dikey menü";
+$MESS["LANDING_BLOCK_MENU_26-NAVBAR"] = "Menü";
+$MESS["LANDING_BLOCK_MENU_26-TEXT"] = "Metin";
+?>

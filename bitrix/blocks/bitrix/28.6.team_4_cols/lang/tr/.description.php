@@ -1,0 +1,10 @@
+<?
+$MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--INNER"] = "Blok";
+$MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--MEMBER"] = "Çalışan";
+$MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--MEMBER_EMAIL"] = "E-posta";
+$MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--MEMBER_LINE"] = "Satır";
+$MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--MEMBER_NAME"] = "Ad";
+$MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--MEMBER_PHOTO"] = "Fotoğraf";
+$MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--MEMBER_POST"] = "İş adı";
+$MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--NAME"] = "Metin ve bağlantı içeren yuvarlak bir çerçeve içinde çalışanların fotoğrafları";
+?>

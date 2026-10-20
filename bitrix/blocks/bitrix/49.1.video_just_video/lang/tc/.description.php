@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_49_JUST_VIDEO_EMBED"] = "影片連結";
+$MESS["LANDING_BLOCK_49_JUST_VIDEO_NAME"] = "居中的固定寬度影片";
+?>

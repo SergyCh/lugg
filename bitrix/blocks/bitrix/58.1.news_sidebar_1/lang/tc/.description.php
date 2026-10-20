@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_BLOCK_58_1_CARD"] = "新聞項目";
+$MESS["LANDING_BLOCK_58_1_IMG"] = "圖像";
+$MESS["LANDING_BLOCK_58_1_NAME"] = "側邊欄附加元件：帶標題和圖像的區塊";
+$MESS["LANDING_BLOCK_58_1_SUBTITLE"] = "文字";
+$MESS["LANDING_BLOCK_58_1_TITLE"] = "標題";
+?>

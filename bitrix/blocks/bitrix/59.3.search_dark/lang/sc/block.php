@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_PLACEHOLDER"] = "搜索知识库";
+$MESS["LANDING_BLOCK_SEARCH"] = "搜索";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_BLOCK_MENU_24-LINK"] = "Bağlantı";
+$MESS["LANDING_BLOCK_MENU_24-NAME"] = "Dikey menü";
+$MESS["LANDING_BLOCK_MENU_24-NAVBAR"] = "Menü";
+$MESS["LANDING_BLOCK_MENU_24-TEXT"] = "Bağlantı metni";
+?>

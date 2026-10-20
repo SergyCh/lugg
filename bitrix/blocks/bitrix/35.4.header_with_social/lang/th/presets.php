@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_35.4.HEADER_PRESET__LINK"] = "ลิงค์ติดต่อ";
+$MESS["LANDING_BLOCK_35.4.HEADER_PRESET__TEXT"] = "ข้อความติดต่อ";
+?>

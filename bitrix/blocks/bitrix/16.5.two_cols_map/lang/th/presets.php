@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_16_5_TWO_COLS_MAP--PRESET_LINK"] = "ลิงค์ติดต่อ";
+$MESS["LANDING_BLOCK_16_5_TWO_COLS_MAP--PRESET_TEXT"] = "ข้อความติดต่อ";
+?>

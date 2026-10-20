@@ -1,0 +1,9 @@
+<?
+$MESS["LANDING_BLOCK_35_6_HEADER--NAME_NEW"] = "ส่วนหัวที่มีรายละเอียดรายชื่อติดต่อและแถบการค้นหา";
+$MESS["LANDING_BLOCK_35_6_HEADER--NODES_CARD"] = "รายชื่อติดต่อ";
+$MESS["LANDING_BLOCK_35_6_HEADER--NODES_CARD_TITLE"] = "ลายเซ็น";
+$MESS["LANDING_BLOCK_35_6_HEADER--NODES_ICON"] = "ไอคอน";
+$MESS["LANDING_BLOCK_35_6_HEADER--NODES_LINK"] = "ลิงก์";
+$MESS["LANDING_BLOCK_35_6_HEADER--NODES_LOGO"] = "โลโก้";
+$MESS["LANDING_BLOCK_35_6_HEADER--NODES_TEXT"] = "ข้อความ";
+?>

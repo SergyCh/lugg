@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_BLOCK_8_4-CONTAINER"] = "项目集合";
+$MESS["LANDING_BLOCK_8_4-NAME"] = "带文本和分隔符的标题";
+$MESS["LANDING_BLOCK_8_4-TEXT"] = "文本";
+$MESS["LANDING_BLOCK_8_4-TITLE"] = "标题";
+?>
