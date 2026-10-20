@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_INTEGRATION_REPORT_TRAFFIC_EFFICIENCY_FUNNEL_TITLE"] = "การคัดกรองทั้งหมด";
+$MESS["CRM_INTEGRATION_REPORT_TRAFFIC_EFFICIENCY_GRID_TITLE"] = "การกระจายปริมาณการใช้งานของพนักงาน";
+?>

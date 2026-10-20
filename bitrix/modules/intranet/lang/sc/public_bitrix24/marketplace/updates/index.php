@@ -1,0 +1,3 @@
+<?
+$MESS["MARKETPLACE_UPDATES"] = "更新";
+?>

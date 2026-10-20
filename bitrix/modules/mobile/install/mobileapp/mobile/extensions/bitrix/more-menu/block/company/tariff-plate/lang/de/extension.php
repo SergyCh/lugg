@@ -1,0 +1,14 @@
+<?php
+$MESS["M_TARIFF_PLATE_BUY_TARIFF"] = "Einen Tarif kaufen";
+$MESS["M_TARIFF_PLATE_DAYS_LEFT_PLURAL_0"] = "#VALUE# Tag verblieben";
+$MESS["M_TARIFF_PLATE_DAYS_LEFT_PLURAL_1"] = "#VALUE# Tage verblieben";
+$MESS["M_TARIFF_PLATE_DAYS_LEFT_PLURAL_2"] = "#VALUE# Tage verblieben";
+$MESS["M_TARIFF_PLATE_DEMO_DATE"] = "Aktiv bis #VALUE#";
+$MESS["M_TARIFF_PLATE_DEMO_NAME"] = "Testversion";
+$MESS["M_TARIFF_PLATE_EXPIRED"] = "Abgelaufen";
+$MESS["M_TARIFF_PLATE_EXPIRE_DATE"] = "Aktiv bis #VALUE#";
+$MESS["M_TARIFF_PLATE_FREE_TOOLS"] = "Kostenlose Tools";
+$MESS["M_TARIFF_PLATE_RENEW"] = "Verlängern";
+$MESS["M_TARIFF_PLATE_UPGRADE"] = "Upgraden";
+$MESS["M_TARIFF_PLATE_UPGRADE_TARIFF"] = "Upgraden";
+$MESS["M_TARIFF_PLATE_YOUR_TARIFF"] = "Ihr Tarif";

@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_LEAD_MERGER_EXCEPTION_CONFLICT_RETURN_CUSTOMER"] = "您要合併的潛在客戶必須具有相同的重複屬性。";
+?>

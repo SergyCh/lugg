@@ -1,0 +1,9 @@
+<?
+$MESS["USER_TYPE_CRM_DESCRIPTION"] = "Liên kết với các yếu tố CRM";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE"] = "Available entity";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_COMPANY"] = "Công ty";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_CONTACT"] = "Liên lạc";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_DEAL"] = "Thoả thuận";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_LEAD"] = "Đầu mối kinh doanh";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_ORDER"] = "Đơn hàng";
+?>

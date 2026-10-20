@@ -1,0 +1,7 @@
+<?php
+$MESS["CRM_COMPONENT_ITEM_LIST"] = "Elemente";
+$MESS["CRM_COMPONENT_ITEM_LIST_AUTOMATED_SOLUTION_EXPORT_IMPORT_ITEM"] = "Lösungspresets";
+$MESS["CRM_COMPONENT_ITEM_LIST_SMART_INVOICE"] = "Rechnungen";
+$MESS["CRM_COMPONENT_ITEM_LIST_TEST_SIGNING"] = "Testunterzeichnung";
+$MESS["CRM_COMPONENT_ITEM_RECURRING_LIST"] = "Vorlagen der wiederkehrenden Elementen";
+$MESS["CRM_COMPONENT_ITEM_RECURRING_LIST_SMART_INVOICE"] = "Vorlagen der wiederkehrenden Rechnungen";

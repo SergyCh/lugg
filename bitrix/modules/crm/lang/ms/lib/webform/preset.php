@@ -1,0 +1,23 @@
+<?php
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_BUTTON_CAPTION"] = "Panggil saya balik";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_CALL_TEXT"] = "Panggilan balik telah diminta; menyambung anda dengan pelanggan sekarang.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_CAPTION"] = "Tidak menemui apa yang anda cari?";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_DESCRIPTION"] = "Masih ada soalan? Kami akan memanggil anda balik!";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_NAME"] = "Panggil balik dari \"#call_from#\"";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_RESULT_SUCCESS_TEXT"] = "Wakil kami akan menghubungi anda dalam beberapa saat.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CD_CAPTION"] = "Maklumat kenalan";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CD_DESCRIPTION"] = "Sila tinggalkan maklumat kenalan anda dan kami akan memanggil anda balik";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CD_NAME"] = "Maklumat kenalan";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_COMMENTS"] = "Komen";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_EMAIL"] = "E-mel";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_LAST_NAME"] = "Nama Akhir";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_NAME"] = "Nama Pertama";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_PHONE"] = "Telefon";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_RESULT_FAILURE_TEXT"] = "Malangnya, mesej belum dihantar, sila cuba lagi kemudian.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_RESULT_SUCCESS_TEXT"] = "Terima kasih, mesej anda telah dihantar.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_FB_CAPTION"] = "Maklum balas";
+$MESS["CRM_WEBFORM_PRESET_ITEM_FB_DESCRIPTION"] = "Sila kongsi maklum balas anda di medan komen";
+$MESS["CRM_WEBFORM_PRESET_ITEM_FB_NAME"] = "Borang maklum balas";
+$MESS["CRM_WEBFORM_PRESET_ITEM_IMOL_REG_DESCRIPTION"] = "Sila perkenalkan diri anda";
+$MESS["CRM_WEBFORM_PRESET_ITEM_IMOL_REG_NAME"] = "Borang maklumat hubungan untuk digunakan dengan Saluran Terbuka";
+$MESS["CRM_WEBFORM_PRESET_ITEM_WA_DESCRIPTION"] = "Masukkan nombor telefon anda dan pengurus kami akan menghubungi anda dalam WhatsApp";

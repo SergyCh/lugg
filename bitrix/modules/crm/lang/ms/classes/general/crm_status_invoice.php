@@ -1,0 +1,11 @@
+<?
+$MESS["CRM_INVOICE_STATUSN_D"] = "Tidak dibayar";
+$MESS["CRM_INVOICE_STATUSN_F"] = "Dibayar";
+$MESS["CRM_INVOICE_STATUSN_N"] = "Baru";
+$MESS["CRM_INVOICE_STATUSN_P"] = "Dibayar";
+$MESS["CRM_INVOICE_STATUS_D"] = "Ditolak";
+$MESS["CRM_INVOICE_STATUS_F"] = "Dibayar";
+$MESS["CRM_INVOICE_STATUS_N"] = "Draf";
+$MESS["CRM_INVOICE_STATUS_P"] = "Selesai";
+$MESS["CRM_STATUS_TYPE_INVOICE_STATUS"] = "Status invois";
+?>

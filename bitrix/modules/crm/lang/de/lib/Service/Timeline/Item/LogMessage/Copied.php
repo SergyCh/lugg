@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_TIMELINE_LOG_COPIED_CAPTION_DEAL"] = "Auftragskopie:";
+$MESS["CRM_TIMELINE_LOG_COPIED_TITLE"] = "Element kopiert";
+$MESS["CRM_TIMELINE_LOG_COPIED_TITLE_DEAL"] = "Auftrag kopiert";

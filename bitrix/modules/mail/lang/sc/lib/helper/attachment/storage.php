@@ -1,0 +1,3 @@
+<?
+$MESS["MAIL_ATTACHMENT_STORAGE_NAME"] = "电子邮件附件存储";
+?>

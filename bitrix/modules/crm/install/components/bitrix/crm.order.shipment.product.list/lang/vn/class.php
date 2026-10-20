@@ -1,0 +1,21 @@
+<?php
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Mô-đun CRM chưa được cài đặt.";
+$MESS["CRM_MODULE_NOT_INSTALLED_CATALOG"] = "Mô-đun Commercial Catalog chưa được cài đặt.";
+$MESS["CRM_MODULE_NOT_INSTALLED_CURRENCY"] = "Mô-đun Currency không được cài đặt.";
+$MESS["CRM_MODULE_NOT_INSTALLED_SALE"] = "Mô-đun e-Store chưa được cài đặt.";
+$MESS["CRM_ORDER_SPLC_AMOUNT"] = "Đi giao hàng";
+$MESS["CRM_ORDER_SPLC_DIMENSIONS"] = "Kích thước";
+$MESS["CRM_ORDER_SPLC_ERR_URL_BUILDER_ABSENT"] = "Không tìm thấy trình dựng liên kết.";
+$MESS["CRM_ORDER_SPLC_FAILED_TO_CREATE_OBJECT"] = "Không thể tạo một đối tượng kiện hàng.";
+$MESS["CRM_ORDER_SPLC_FAILED_TO_CREATE_OBJECT_B"] = "Không thể tạo một đối tượng giỏ hàng.";
+$MESS["CRM_ORDER_SPLC_NAME"] = "Tên";
+$MESS["CRM_ORDER_SPLC_PICTURE"] = "Hình ảnh";
+$MESS["CRM_ORDER_SPLC_PROPERTIES"] = "Thuộc tính";
+$MESS["CRM_ORDER_SPLC_QUANTITY"] = "Số lượng";
+$MESS["CRM_ORDER_SPLC_SORTING"] = "Sắp xếp";
+$MESS["CRM_ORDER_SPLC_STORE_BARCODE"] = "Mã vạch";
+$MESS["CRM_ORDER_SPLC_STORE_ID"] = "Nhà kho";
+$MESS["CRM_ORDER_SPLC_STORE_QUANTITY"] = "Vận chuyển";
+$MESS["CRM_ORDER_SPLC_STORE_REMAINING_QUANTITY"] = "Có sẵn";
+$MESS["CRM_ORDER_SPLC_WEIGHT"] = "Cân nặng";
+$MESS["CRM_PERMISSION_DENIED"] = "Truy cập bị từ chối";

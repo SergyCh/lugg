@@ -1,0 +1,36 @@
+<?
+$MESS["MAIN_ADM_CAPTCHA_PAGE_TITLE"] = "CAPTCHAの設定";
+$MESS["MAIN_ADM_CAPTCHA_PARAM1"] = "テキストの透明度(パーセント、0?100)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM10"] = "最高ラインのランダムカラー値";
+$MESS["MAIN_ADM_CAPTCHA_PARAM11"] = "左からインデントされたテキスト";
+$MESS["MAIN_ADM_CAPTCHA_PARAM12"] = "フォントサイズ";
+$MESS["MAIN_ADM_CAPTCHA_PARAM13"] = "最低フォントのランダムカラー値";
+$MESS["MAIN_ADM_CAPTCHA_PARAM14"] = "最も高いフォントのランダムな色の値";
+$MESS["MAIN_ADM_CAPTCHA_PARAM15"] = "最小垂直回転角度(度)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM16"] = "最大垂直回転角度(度)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM17"] = "文字の左下隅間の最小距離(負の値は重なり合うシンボルの最大距離を意味します)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM18"] = "文字の左下隅間の最大距離(負の値は、重なり合うシンボルの最小距離を意味します)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM19"] = "Nオンラインar distortion";
+$MESS["MAIN_ADM_CAPTCHA_PARAM2"] = "最も低いバックグラウンドのランダムカラー値";
+$MESS["MAIN_ADM_CAPTCHA_PARAM20"] = "枠線の色";
+$MESS["MAIN_ADM_CAPTCHA_PARAM21"] = "使用フォント";
+$MESS["MAIN_ADM_CAPTCHA_PARAM22"] = "許可されたシンボル(推奨シンボルセット:ABCDEFGHJKLMNPQRSTWXYZ23456789)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM23"] = "文字の輪郭を表示する";
+$MESS["MAIN_ADM_CAPTCHA_PARAM3"] = "最高のバックグラウンドランダムカラー値";
+$MESS["MAIN_ADM_CAPTCHA_PARAM4"] = "円の数";
+$MESS["MAIN_ADM_CAPTCHA_PARAM5"] = "最小円のランダムカラー値";
+$MESS["MAIN_ADM_CAPTCHA_PARAM6"] = "最高の円ランダムカラー値";
+$MESS["MAIN_ADM_CAPTCHA_PARAM7"] = "テキスト上の線";
+$MESS["MAIN_ADM_CAPTCHA_PARAM8"] = "行数";
+$MESS["MAIN_ADM_CAPTCHA_PARAM9"] = "最低ラインランダムカラー値";
+$MESS["MAIN_ADM_CAPTCHA_PRESETS"] = "プリセット";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_0"] = "ユーザー";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_1"] = "旧式";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_2"] = "波";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_3"] = "ライン";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_4"] = "悪";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_5"] = "緑";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_6"] = "アウトライン";
+$MESS["MAIN_ADM_CAPTCHA_TAB"] = "パラメータ";
+$MESS["MAIN_ADM_CAPTCHA_TAB_TITLE"] = "CAPTCHA設定の編集";
+?>

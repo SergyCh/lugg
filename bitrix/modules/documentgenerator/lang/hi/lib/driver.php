@@ -1,0 +1,3 @@
+<?
+$MESS["DOCUMENTGENERATOR_DEFAULT_NUMERATOR_TITLE"] = "प्रीफिक्स संख्या";
+?>

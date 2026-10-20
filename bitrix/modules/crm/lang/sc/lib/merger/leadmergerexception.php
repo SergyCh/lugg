@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_LEAD_MERGER_EXCEPTION_CONFLICT_RETURN_CUSTOMER"] = "您要合并的线索必须具有相同的重复属性。";
+?>

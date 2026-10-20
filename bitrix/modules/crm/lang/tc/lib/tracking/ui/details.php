@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_TRACKING_UI_DETAILS_FIELD_NAME"] = "產品銷售情況統計";
+?>

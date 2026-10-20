@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_AUTOMATION_DELAY_ACTIVITY"] = "Tạm dừng";
+$MESS["CRM_AUTOMATION_PARALLEL_ACTIVITY"] = "Thực thi Song song";
+$MESS["CRM_AUTOMATION_TEMPLATE_NAME"] = "Khuôn mẫu tự động hóa (#STATUS#)";
+?>

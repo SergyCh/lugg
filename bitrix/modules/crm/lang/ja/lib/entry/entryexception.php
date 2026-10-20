@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ENTRY_EX_DEAL_CATEGORY_DEPENDENCIES_FOUND"] = "見つかった\"#CAPTION#\" パイプライン取引";
+$MESS["CRM_ENTRY_EX_DEAL_CATEGORY_NOT_FOUND"] = "取引パイプラインが見つかりませんでした";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_ERROR_SAVING_BILL"] = "將發票儲存到硬碟時，發生錯誤。";
+$MESS["CRM_RECUR_DEFAULT_EMAIL_SUBJECT"] = "發票 #ACCOUNT_NUMBER#";
+$MESS["CRM_RECUR_EMPTY_BODY_MESSAGE"] = "[沒有文字]";
+$MESS["CRM_RECUR_INVALID_EMAIL"] = "不正確的收件者電子郵件";
+?>

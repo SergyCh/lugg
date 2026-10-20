@@ -1,0 +1,22 @@
+<?php
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_ANALYZE_COMMUNICATION_ENGINE_TITLE"] = "Anbieter für Aktivitäten und Spamfilter:";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_ANALYZE_COMMUNICATION_HEADER"] = "#COPILOT_NAME# identifiziert die Quelle des Anrufs und erstellt eine Aktivität, wenn der Anruf von einem Kunden ist.";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_CALL_ASSESSMENT_ENGINE_TITLE"] = "Anbieter der Telefonanrufbewertung:";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_CALL_ASSESSMENT_HEADER"] = "#COPILOT_NAME# wird Telefonanruf analysieren, um ihn mit dem Beispielskript abzugleichen und hilfreiche Hinweise zu geben.";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_ENGINE_AUDIO_TITLE"] = "Anbieter der Anruftranskription:";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_ENGINE_TEXT_TITLE"] = "Anbieter zum Ausfüllen der Felder und Zusammenfassen:";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_FILL_ITEM_FROM_CALL_HEADER"] = "#COPILOT_NAME# wird Telefongespräche mit Kunden transkribieren, eine Zusammenfassung erstellen und die Felder im CRM ausfüllen.";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_FILL_ITEM_FROM_CALL_TITLE"] = "Nutzen Sie #COPILOT_NAME#, um CRM-Felder auszufüllen";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_FILL_TODO_TEXT_HEADER"] = "#COPILOT_NAME# hilft Ihnen dabei, Texte zu erstellen oder Ihre eigenen Texte zu verbessern.";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_FILL_TODO_TEXT_TITLE"] = "Aktivitäten und Kommentare im CRM";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_GROUP_DESCRIPTION"] = "#COPILOT_NAME# ist Ihre helfende Hand, die Sie bei der Arbeit mit Kunden benötigen. ";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_GROUP_TITLE"] = "CRM";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_MESSAGESENDER_EDITOR_HEADER"] = "#COPILOT_NAME# hilft Ihnen, Ihre E-Mail an Kunden zu verbessern oder diese E-Mail zu erstellen.";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_MESSAGESENDER_EDITOR_TITLE"] = "Nachrichten an Kunden im CRM";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_REPEAT_SALE_ENGINE_TITLE"] = "Anbieter der Skripts für wiederholte Verkäufe:";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_REPEAT_SALE_HEADER"] = "#COPILOT_NAME# analysiert die Bestell-History des Kunden und gibt Empfehlungen dem Vertriebler.";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTING_ANALYZE_COMMUNICATION_TITLE"] = "Nutzen Sie #COPILOT_NAME#, um Aktivitäten zu erstellen und Spam zu filtern";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTINGS_SUMMARIZE_HEADER"] = "#COPILOT_NAME# erstellt eine Zusammenfassung eines Anrufs oder einer Chatsitzung mit dem Kunden.";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTING_CALL_ASSESSMENT_TITLE"] = "Nutzen Sie #COPILOT_NAME#, um Telefonanrufe zu bewerten";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTING_REPEAT_SALE_TITLE"] = "Nutzen Sie #COPILOT_NAME# mit den Skripts für wiederholte Verkäufe";
+$MESS["CRM_INTEGRATION_AI_EVENTHANDLER_SETTING_SUMMARIZE_TITLE"] = "Nutzen Sie #COPILOT_NAME#, um eine Anruf- oder Chatzusammenfassung zu erstellen.";

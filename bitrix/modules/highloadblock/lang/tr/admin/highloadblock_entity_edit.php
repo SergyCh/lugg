@@ -1,0 +1,9 @@
+<?
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_FIELDS_COUNT"] = "Varlık alanları";
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_NAME"] = "Ad";
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_PAGE_TITLE_EDIT"] = "\"#NAME#\" yüksek yüklü bilgi bloğunu düzenle";
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_PAGE_TITLE_NEW"] = "Yeni yüksek yük bilgileri bloğu";
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_ROWS_COUNT"] = "Kayıtlar";
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_TABLE_NAME"] = "Veritabanı tablo adı";
+$MESS["HLBLOCK_ADMIN_ENTITY_TITLE"] = "Varlık";
+?>

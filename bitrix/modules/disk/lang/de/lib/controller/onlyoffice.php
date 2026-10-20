@@ -1,0 +1,3 @@
+<?php
+$MESS["DISK_ONLYOFFICE_MSG_TO_GENERAL_CHAT_AFTER_DEMO_FEATURE_F"] = "#USER# hat die Testversion von Bitrix24 Docs aktiviert. Das ist ein neues Tool für Ihre Zusammenarbeit. Auch Sie können jetzt dieses Tool testen, die Testversion endet am #TRIAL_PERIOD_END_DATE#. [URL=#HELPDESK_LINK#]Details[/URL]";
+$MESS["DISK_ONLYOFFICE_MSG_TO_GENERAL_CHAT_AFTER_DEMO_FEATURE_M"] = "#USER# hat die Testversion von Bitrix24 Docs aktiviert. Das ist ein neues Tool für Ihre Zusammenarbeit. Auch Sie können jetzt dieses Tool testen, die Testversion endet am #TRIAL_PERIOD_END_DATE#. [URL=#HELPDESK_LINK#]Details[/URL]";

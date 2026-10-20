@@ -1,0 +1,4 @@
+<?
+$MESS["USER_TYPE_MONEY_DEFAULT_VALUE"] = "डिफॉल्ट मान";
+$MESS["USER_TYPE_MONEY_DESCRIPTION"] = "धन";
+?>

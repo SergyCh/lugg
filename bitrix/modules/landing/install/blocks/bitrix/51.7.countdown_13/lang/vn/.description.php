@@ -1,0 +1,6 @@
+<?php
+$MESS["LANDING_BLOCK_51_7_COUNTDOWN_13--DATE"] = "Ngày kết thúc";
+$MESS["LANDING_BLOCK_51_7_COUNTDOWN_13--NAME"] = "Đồng hồ đếm ngược đóng khung tròn trên một nền sáng";
+$MESS["LANDING_BLOCK_51_7_COUNTDOWN_13--NUMBER_NUMBER"] = "Số";
+$MESS["LANDING_BLOCK_51_7_COUNTDOWN_13--NUMBER_TEXT"] = "Văn bản";
+$MESS["LANDING_BLOCK_51_7_COUNTDOWN_13--TITLE"] = "Tiêu đề";

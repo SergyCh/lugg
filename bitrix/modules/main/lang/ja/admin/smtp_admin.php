@@ -1,0 +1,20 @@
+<?php
+$MESS["smtp_configuration_admin_add"] = "SMTP 接続を追加";
+$MESS["smtp_configuration_admin_add_title"] = "新しい接続を追加";
+$MESS["smtp_configuration_admin_all"] = "(すべて)";
+$MESS["smtp_configuration_admin_copy"] = "コピーを作成";
+$MESS["smtp_configuration_admin_del"] = "削除";
+$MESS["smtp_configuration_admin_del_conf"] = "接続を削除してもよろしいですか？";
+$MESS["smtp_configuration_admin_edit"] = "接続を編集";
+$MESS["smtp_configuration_admin_edit1"] = "編集";
+$MESS["smtp_configuration_admin_email"] = "送信者メールアドレス";
+$MESS["smtp_configuration_admin_find"] = "検索:";
+$MESS["smtp_configuration_admin_host"] = "ホスト";
+$MESS["smtp_configuration_admin_is_confirmed"] = "確認済み";
+$MESS["smtp_configuration_admin_is_public"] = "全員が使用できるようにする";
+$MESS["smtp_configuration_admin_nav"] = "SMTP パラメータ";
+$MESS["smtp_configuration_admin_no"] = "いいえ";
+$MESS["smtp_configuration_admin_sites"] = "サイト";
+$MESS["smtp_configuration_admin_title"] = "SMTP 接続パラメータ";
+$MESS["smtp_configuration_admin_username"] = "名前";
+$MESS["smtp_configuration_admin_yes"] = "はい";

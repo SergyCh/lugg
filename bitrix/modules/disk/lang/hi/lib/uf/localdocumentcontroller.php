@@ -1,0 +1,6 @@
+<?
+$MESS["DISK_UF_LOCAL_DOC_CONTROLLER_ERROR_BAD_RIGHTS"] = "फ़ाइल को हैंडल करने के लिए अपर्याप्त अनुमति।";
+$MESS["DISK_UF_LOCAL_DOC_CONTROLLER_ERROR_COULD_NOT_FIND_ATTACHED_OBJECT"] = "अटैच्ड ऑब्जेक्ट नहीं मिल रहा।";
+$MESS["DISK_UF_LOCAL_DOC_CONTROLLER_UPLOAD_NEW_VERSION_IN_COMMENT_F"] = "एक नई फ़ाइल अपलोड की";
+$MESS["DISK_UF_LOCAL_DOC_CONTROLLER_UPLOAD_NEW_VERSION_IN_COMMENT_M"] = "एक नई फ़ाइल अपलोड की";
+?>

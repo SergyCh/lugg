@@ -1,0 +1,36 @@
+<?
+$MESS["admin_index_menu"] = "Menü";
+$MESS["admin_index_perf"] = "Performans Ekranı";
+$MESS["admin_index_perf_check"] = "Kontrol Et";
+$MESS["admin_index_perf_current"] = "Geçerli Kıyaslama:";
+$MESS["admin_index_perf_installed"] = "Kurulu";
+$MESS["admin_index_perf_level"] = "Modülün şu anki performansını <a href=\"perfmon_panel.php?lang=#LANGUAGE_ID#\">Performans Paneli</a>nde test edebilirsin.";
+$MESS["admin_index_perf_module_inst"] = "Performans Monitörü modülü kurulu değil.";
+$MESS["admin_index_perf_module_inst_desc"] = "Modül, sisteminin performansını analiz ve test eder. Projenin performansı üzerinde maksimum kontrol sağlayabilmen için modülü kurman önerilir.";
+$MESS["admin_index_perf_no_result"] = "Performans testi gerçekleştirilmedi.";
+$MESS["admin_index_perf_no_result_desc"] = "Modül, sisteminin performansını analiz ve test eder. Projenin performansı üzerinde maksimum kontrol sağlayabilmen için modülü çalıştırman önerilir.";
+$MESS["admin_index_perf_not_installed"] = "Kurulmamış";
+$MESS["admin_index_perf_test"] = "Test";
+$MESS["admin_index_product"] = "Destekleyen:";
+$MESS["admin_index_product_name_1c_bitrix"] = "1C-Bitrix Site Yöneticisi";
+$MESS["admin_index_product_name_1c_bitrix_eduportal"] = "1C-Bitrix Eğitim Portalı";
+$MESS["admin_index_product_name_1c_bitrix_gosportal"] = "1C-Bitrix Kamu Portalı";
+$MESS["admin_index_product_name_1c_bitrix_gossite"] = "1C-Bitrix Kamu Sitesi";
+$MESS["admin_index_product_name_1c_bitrix_portal"] = "1C-Bitrix Dahili Ağ";
+$MESS["admin_index_product_name_bitrix"] = "Bitrix Site Yöneticisi";
+$MESS["admin_index_product_name_bitrix_portal"] = "Bitrix24";
+$MESS["admin_index_project"] = "Kontrol Paneli'ne hoşgeldin";
+$MESS["admin_index_sec"] = "Proaktif Koruma";
+$MESS["admin_index_sec_check"] = "Kontrol parametreleri";
+$MESS["admin_index_sec_filter_desc"] = "Proaktif Filtre, websiteni, web uygulamaları üzerinde bilinen tüm atak tiplerine karşı korur. Proaktif Filtre, izinsiz giriş algılama sistemi kullanarak tehlikeli istekleri tanır ve bloklar. Proaktif Filtreyi aktif etmen önerilir.";
+$MESS["admin_index_sec_filter_off"] = "Proaktif filtre (Web Uygulaması Güvenlik Duvarı) devredışı bırakıldı.";
+$MESS["admin_index_sec_filter_on"] = "Proaktif filtre (Web Uygulaması Güvenlik Duvarı) etkinleştirildi.";
+$MESS["admin_index_sec_filter_turn_on"] = "Etkinleştir";
+$MESS["admin_index_sec_level"] = "<a href=\"security_panel.php?lang=#LANGUAGE_ID#\">Güvenlik Panelini</a> kullanarak modülün mevcut güvenlik düzeyini kontrol edebilirsin.";
+$MESS["admin_index_sec_module"] = "Proaktif Koruma modülü kurulu değil.";
+$MESS["admin_index_sec_module_desc"] = "Modül web uygulamalarına yapılacak bilinen tüm saldırılara karşı web siteni korumaya yardımcı olur. Web sitenin maksimum güvenliği için Proaktif Koruma modülünü kurman tavsiye edilir.";
+$MESS["admin_index_sec_module_install"] = "Kur";
+$MESS["admin_index_sec_off"] = "devredışı bırakıldı";
+$MESS["admin_index_sec_on"] = "Etkin";
+$MESS["admin_index_title"] = "Kontrol Paneli";
+?>

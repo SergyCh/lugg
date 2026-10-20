@@ -1,0 +1,20 @@
+<?php
+$MESS["DOCUMENT_CONTRACTOR_ID_NAME"] = "Vendor";
+$MESS["DOCUMENT_CREATED_BY_NAME"] = "Dibuat oleh";
+$MESS["DOCUMENT_DATE_CREATE_NAME"] = "Dibuat pada";
+$MESS["DOCUMENT_DATE_DOCUMENT_NAME"] = "Tanggal dokumen inventaris";
+$MESS["DOCUMENT_DATE_MODIFY_NAME"] = "Dimodifikasi pada";
+$MESS["DOCUMENT_DATE_STATUS_NAME"] = "Status dimodifikasi pada";
+$MESS["DOCUMENT_DOC_NUMBER_NAME"] = "Dokumen inventaris #";
+$MESS["DOCUMENT_DOC_TYPE_NAME"] = "Jenis objek inventaris";
+$MESS["DOCUMENT_ID_NAME"] = "ID";
+$MESS["DOCUMENT_MODIFIED_BY_NAME"] = "Dimodifikasi oleh";
+$MESS["DOCUMENT_RESPONSIBLE_ID_NAME"] = "Penanggung jawab";
+$MESS["DOCUMENT_STATUS_BY_NAME"] = "Status dimodifikasi oleh";
+$MESS["DOCUMENT_STATUS_NAME"] = "Status";
+$MESS["DOCUMENT_STORES_NAME"] = "Gudang";
+$MESS["DOCUMENT_TITLE_NAME"] = "Nama";
+$MESS["DOCUMENT_TOTAL_NAME"] = "Total";
+$MESS["DOCUMENT_TYPE_A"] = "Tanda terima stok";
+$MESS["DOCUMENT_TYPE_NAME"] = "Jenis";
+$MESS["DOCUMENT_TYPE_S"] = "Penyesuaian stok";

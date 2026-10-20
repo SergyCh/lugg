@@ -1,0 +1,3 @@
+<?
+$MESS["LANG_EDIT_WEEK_START_DEFAULT"] = "0";
+?>

@@ -1,0 +1,35 @@
+<?
+$MESS["INTR_HIRED"] = "काम पर रखा";
+$MESS["INTR_IBLOCK_REQUIRED"] = "इंट्रानेट मॉड्यूल को इन्फॉर्मेशन ब्लॉक मॉड्यूल की आवश्यकता होती है।";
+$MESS["INTR_IBLOCK_TOP_SECTION_WARNING"] = "कंपनी संरचना में केवल एक ही टॉप लेवल सेक्शन हो सकता है।";
+$MESS["INTR_OUTLOOK_PREFIX_CONTACTS"] = "इंट्रानेट पोर्टल";
+$MESS["INTR_OUTLOOK_TASK_NO_TITLE"] = "(शीर्षकहीन)";
+$MESS["INTR_OUTLOOK_TITLE_CONTACTS"] = "कर्मचारी";
+$MESS["INTR_OUTLOOK_TITLE_CONTACTS_EXTRANET"] = "संपर्क";
+$MESS["INTR_OUTLOOK_TITLE_TASKS"] = "मेरे टास्क";
+$MESS["INTR_SET_BUT_HINT"] = "अपने पोर्टल को फिर से कॉन्फ़िगर करने के लिए इंट्रानेट पोर्टल विज़ार्ड चलाएँ।<br /><br />";
+$MESS["INTR_SET_BUT_HINT_CLEARING"] = "<b>क्लीनअप विज़ार्ड</b> वास्तविक कंटेंट जोड़ने से पहले आपके पोर्टल से डेमो डेटा साफ करने में मदद करता है।";
+$MESS["INTR_SET_BUT_HINT_EXTRANET"] = "<b>एक्स्ट्रानेट विज़ार्ड</b> आपको एक्स्ट्रानेट साइट निर्माण व कॉन्फ़िगरेशन प्रक्रिया के लिए मार्गदर्शन देगा।<br /><br />";
+$MESS["INTR_SET_BUT_TEXT"] = "साइट#BR#विज़ार्ड";
+$MESS["INTR_SET_BUT_TITLE"] = "पोर्टल डिजाइन थीम बदलने के लिए कॉन्फ़िगरेशन विज़ार्ड चलाएँ";
+$MESS["INTR_SET_CLEAN_TEXT"] = "क्लीनअप विज़ार्ड";
+$MESS["INTR_SET_CLEAN_TITLE"] = "डेमो डेटा क्लीनअप विज़ार्ड चलाएँ";
+$MESS["INTR_SET_EXT_TEXT"] = "एक्स्ट्रानेट कॉन्फ़िगरेशन विज़ार्ड";
+$MESS["INTR_SET_EXT_TITLE"] = "एक्स्ट्रानेट कॉन्फ़िगरेशन विज़ार्ड चलाएँ";
+$MESS["INTR_SET_WIZ_TEXT"] = "कॉन्फ़िगरेशन विज़ार्ड";
+$MESS["INTR_SET_WIZ_TITLE"] = "पोर्टल डिजाइन थीम बदलने के लिए कॉन्फ़िगरेशन विज़ार्ड चलाएँ";
+$MESS["INTR_SOCNET_LOG_ENTITY_MAIL"] = "न्यूज़फ़ीड";
+$MESS["INTR_SOCNET_LOG_LIST_N_ALL"] = "सभी समाचार";
+$MESS["INTR_SOCNET_LOG_N"] = "न्यूज़फ़ीड";
+$MESS["INTR_SOCNET_LOG_NEWS"] = "समाचार आइटम";
+$MESS["INTR_SOCNET_LOG_NEWS_COMMENT_TITLE"] = "\"#TITLE#\" पर टिप्पणी";
+$MESS["INTR_SOCNET_LOG_NEWS_COMMENT_TITLE_MAIL"] = "\"#TITLE#\" पर एक टिप्पणी को न्यूज़फ़ीड \"#ENTITY#\" में जोड़ा गया है";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS"] = "इस न्यूज़फीड के सभी इवेंट";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS_1"] = "न्यूज़फीड #TITLE#";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS_2"] = "#TITLE# न्यूज़फ़ीड एंट्रीज";
+$MESS["INTR_SOCNET_LOG_NEWS_TITLE"] = "जोड़ा या अपडेट किया गया समाचार आइटम: \"#TITLE#\"";
+$MESS["INTR_SOCNET_LOG_NEWS_TITLE_MAIL"] = "न्यूजफीड \"#ENTITY#\" में जोड़ा या अपडेट किया गया समाचार आइटम \"#TITLE#\"";
+$MESS["INTR_SOCNET_LOG_XDI_N"] = "न्यूज़फ़ीड";
+$MESS["INTR_SONET_ADD_COMMENT_SOURCE_ERROR"] = "इवेंट स्रोत पर टिप्पणी जोड़ने में विफल।";
+$MESS["INTR_SONET_LOG_DATA_TITLE_IMPORTANT_24"] = "महत्वपूर्ण!";
+?>

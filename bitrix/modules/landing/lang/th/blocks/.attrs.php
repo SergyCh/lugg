@@ -1,0 +1,23 @@
+<?php
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION"] = "ภาพเคลื่อนไหวแถบเลื่อน";
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION_HINT"] = "เลือกเอฟเฟกต์ภาพเคลื่อนไหว สำหรับการเปลี่ยนผ่านระหว่างสไลด์ที่ต่อเนื่องกัน การจางลงในภาพเคลื่อนไหว มีให้ใช้ได้ก็ต่อเมื่อมีหนึ่งสไลด์";
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION_OFF"] = "ไม่มีเลย";
+$MESS["LANDING_BLOCK_ATTRS_ARROWS"] = "การออกแบบปุ่ม";
+$MESS["LANDING_BLOCK_ATTRS_ARROWS_0"] = "ไม่มีปุ่ม";
+$MESS["LANDING_BLOCK_ATTRS_AUTO"] = "อัตโนมัติ";
+$MESS["LANDING_BLOCK_ATTRS_AUTOPLAY"] = "เล่นอัตโนมัติ";
+$MESS["LANDING_BLOCK_ATTRS_AUTOPLAY_SPEED"] = "ความเร็ว";
+$MESS["LANDING_BLOCK_ATTRS_DOTS"] = "แสดงจุดนำทาง";
+$MESS["LANDING_BLOCK_ATTRS_NO"] = "ไม่";
+$MESS["LANDING_BLOCK_ATTRS_OFF"] = "ปิดใช้งาน";
+$MESS["LANDING_BLOCK_ATTRS_ON"] = "เปิดใช้งาน";
+$MESS["LANDING_BLOCK_ATTRS_PAUSE_HOVER"] = "หยุดชั่วคราวเมื่อใช้เมาส์ชี้";
+$MESS["LANDING_BLOCK_ATTRS_SLIDES_SHOW"] = "สไลด์บนหน้าจอ";
+$MESS["LANDING_BLOCK_ATTRS_SLIDES_SHOW_HINT"] = "จำนวนสไลด์ที่ผู้ใช้งานจะเห็นบนหน้าจอพร้อมกัน วางตำแหน่งเรียงหน้ากระดาน ตัวเลือกนี้ได้ผลสำเร็จก็ต่อเมื่อ ดูเว็บไซต์บนคอมพิวเตอร์เดสก์ท็อปหรือแล็ปท็อป";
+$MESS["LANDING_BLOCK_ATTRS_TIME_1"] = "1 วิฯ";
+$MESS["LANDING_BLOCK_ATTRS_TIME_3"] = "3 วิฯ";
+$MESS["LANDING_BLOCK_ATTRS_TIME_5"] = "5 วิฯ";
+$MESS["LANDING_BLOCK_ATTRS_TIME_10"] = "10 วิฯ";
+$MESS["LANDING_BLOCK_ATTRS_TIME_15"] = "15 วิฯ";
+$MESS["LANDING_BLOCK_ATTRS_TIME_30"] = "30 วิฯ";
+$MESS["LANDING_BLOCK_ATTRS_YES"] = "ใช่";

@@ -1,0 +1,36 @@
+<?
+$MESS["CRM_COMM_WGT_COMMUNICATIONS"] = "Tercih edilen iletişim kanalı";
+$MESS["CRM_COMM_WGT_COMPANY_GROWTH_COUNT"] = "Şirket sayısı";
+$MESS["CRM_COMM_WGT_CONTACT_GROWTH_COUNT"] = "Kişi sayısı";
+$MESS["CRM_COMM_WGT_CONVERSION"] = "Dönüşüm";
+$MESS["CRM_COMM_WGT_DEALS"] = "Anlaşmalar";
+$MESS["CRM_COMM_WGT_DEAL_FAILED_SUM"] = "Kayıp anlaşmaların değeri";
+$MESS["CRM_COMM_WGT_DEAL_PROCESS_SUM"] = "Devam eden anlaşmaların değeri";
+$MESS["CRM_COMM_WGT_DEAL_SUCCESS_SUM"] = "Kazanılan anlaşmaların değeri";
+$MESS["CRM_COMM_WGT_DEAL_SUM_PERIOD"] = "Anlaşmaların toplam miktarı";
+$MESS["CRM_COMM_WGT_FINANCE_INDEX"] = "Zamanında ödeme oranı";
+$MESS["CRM_COMM_WGT_GROWTH"] = "Müşteri tabanlı büyüme";
+$MESS["CRM_COMM_WGT_INVOICES_ACTIVE_SUM"] = "Toplam aktif fatura miktarı";
+$MESS["CRM_COMM_WGT_INVOICES_PAID_SUM"] = "Toplam ödenen fatura miktarı";
+$MESS["CRM_COMM_WGT_INVOICES_WAITING"] = "Hâlâ ödenmemiş";
+$MESS["CRM_COMM_WGT_MARKS"] = "Müşteri memnuniyeti";
+$MESS["CRM_COMM_WGT_MARK_ALL"] = "Tümü";
+$MESS["CRM_COMM_WGT_MARK_NEGATIVE"] = "Negatif";
+$MESS["CRM_COMM_WGT_MARK_NONE"] = "Derecelendirilmemiş";
+$MESS["CRM_COMM_WGT_MARK_POSITIVE"] = "Pozitif";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_FB"] = "Facebook";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_SK"] = "Skype";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_TG"] = "Telegram";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_VK"] = "VK";
+$MESS["CRM_COMM_WGT_OVERALL_INVOICES"] = "Oluşturulan faturalar";
+$MESS["CRM_COMM_WGT_PAID_INTIME_COUNT"] = "Zamanında ödenen faturalar";
+$MESS["CRM_COMM_WGT_PAID_INVOICES"] = "Ödenen faturalar";
+$MESS["CRM_COMM_WGT_PAYMENTS"] = "Ödemeler";
+$MESS["CRM_COMM_WGT_PROVIDER_STATUS"] = "#PROVIDER_NAME#: durum";
+$MESS["CRM_COMM_WGT_PROVIDER_SUM"] = "#PROVIDER_NAME#: toplam sipariş miktarı";
+$MESS["CRM_COMM_WGT_PROVIDER_TOTAL_QTY"] = "#PROVIDER_NAME#: toplam yük";
+$MESS["CRM_COMM_WGT_SOURCES"] = "Konektör yükü";
+$MESS["CRM_COMM_WGT_STATUSES"] = "Talep işleme";
+$MESS["CRM_COMM_WGT_STREAMS"] = "Talep akışları";
+$MESS["CRM_COMM_WGT_SUCCESS_DEALS"] = "Kazanılan anlaşmalar";
+?>

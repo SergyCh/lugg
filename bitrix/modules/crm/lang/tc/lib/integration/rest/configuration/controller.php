@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_ERROR_CONFIGURATION_CLEAR_EXCEPTION"] = "刪除資料時，有存在錯誤：實體已跳過 (#CODE#)";
+$MESS["CRM_ERROR_CONFIGURATION_EXPORT_EXCEPTION"] = "匯出資料時，有存在錯誤：實體已跳過 (#CODE#)";
+$MESS["CRM_ERROR_CONFIGURATION_IMPORT_EXCEPTION"] = "匯入資料時，有存在錯誤：實體已跳過 (#CODE#)";

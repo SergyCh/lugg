@@ -1,0 +1,4 @@
+<?
+$MESS["WORKGROUPS_MENU_ALL_GROUPS"] = "全てのワークグループ";
+$MESS["WORKGROUPS_MENU_ARCHIVE"] = "アーカイブ";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["DISK_FILE_EDITOR_TEMPLATES_SUBTITLE"] = "Templat stok";
+$MESS["DISK_FILE_EDITOR_TEMPLATES_TITLE"] = "Pilih templat";

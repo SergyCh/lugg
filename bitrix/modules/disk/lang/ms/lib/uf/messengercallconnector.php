@@ -1,0 +1,4 @@
+<?php
+$MESS["DISK_UF_IM_CALL_CONNECTOR_CALL_DOCUMENT_UPDATED"] = "Dokumen dikemas kini";
+$MESS["DISK_UF_IM_CALL_CONNECTOR_CALL_RESUME_UPDATED"] = "Ringkasan acara dikemas kini";
+$MESS["DISK_UF_IM_CALL_CONNECTOR_TITLE"] = "Sembang \"#NAME#\"";

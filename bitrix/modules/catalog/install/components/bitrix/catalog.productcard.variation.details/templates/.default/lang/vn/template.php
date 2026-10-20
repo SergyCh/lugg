@@ -1,0 +1,4 @@
+<?php
+$MESS["CPVD_FEEDBACK_BUTTON"] = "Phản hồi";
+$MESS["CPVD_TAB_BALANCE_TITLE"] = "Kho";
+$MESS["CPVD_TAB_GENERAL_TITLE"] = "Phổ biến";

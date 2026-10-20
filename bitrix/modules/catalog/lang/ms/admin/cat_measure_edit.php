@@ -1,0 +1,25 @@
+<?php
+$MESS["CAT_MEASURE_ADD"] = "Tambah";
+$MESS["CAT_MEASURE_CLASSIFIER_MAIN"] = "Pilih bahagian daftar";
+$MESS["CAT_MEASURE_CLASSIFIER_SUB"] = "Pilih subseksyen daftar";
+$MESS["CAT_MEASURE_CODE"] = "ID";
+$MESS["CAT_MEASURE_CODE_EMPTY"] = "Nyatakan nama kod untuk unit ukuran";
+$MESS["CAT_MEASURE_DEFAULT"] = "Lalai";
+$MESS["CAT_MEASURE_DELETE"] = "Hapus";
+$MESS["CAT_MEASURE_DELETE_CONFIRM"] = "Adakah anda pasti anda mahu menghapuskan unit itu?";
+$MESS["CAT_MEASURE_IS_DEFAULT"] = "Lalai";
+$MESS["CAT_MEASURE_LIST"] = "Unit ukuran";
+$MESS["CAT_MEASURE_MEASURE_TITLE"] = "Nama unit";
+$MESS["CAT_MEASURE_NOTHING_SELECT"] = "Tiada unit dipilih";
+$MESS["CAT_MEASURE_SUCCESS_ADD"] = "Unit berjaya ditambah";
+$MESS["CAT_MEASURE_SYMBOL_INTL"] = "Simbol unit (antarabangsa)";
+$MESS["CAT_MEASURE_SYMBOL_LETTER_INTL"] = "Nama kod (antarabangsa)";
+$MESS["CAT_MEASURE_SYMBOL_RUS"] = "Simbol unit";
+$MESS["CAT_MEASURE_TITLE"] = "Unit ukuran";
+$MESS["CAT_MEASURE_TITLE_ADD"] = "Tambah unit ukuran";
+$MESS["CAT_MEASURE_TITLE_EDIT"] = "Sunting unit ukuran #ID#";
+$MESS["CAT_MEASURE_TITLE_EMPTY"] = "Nyatakan nama untuk unit ukuran";
+$MESS["CAT_MEASURE_TITLE_NEW"] = "Unit ukuran baru";
+$MESS["CAT_MEASURE_TITLE_OKEI"] = "Tambah unit daripada daftar";
+$MESS["CAT_MEASURE_TITLE_ONE"] = "Unit ukuran";
+$MESS["CVAT_SORT"] = "Isih";

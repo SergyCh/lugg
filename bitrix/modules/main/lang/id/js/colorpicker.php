@@ -1,0 +1,5 @@
+<?
+$MESS["MAIN_COLORPICKER_BY_DEFAULT"] = "Default";
+$MESS["MAIN_COLORPICKER_HEX_COLOR"] = "Nilai warna hex";
+$MESS["MAIN_COLORPICKER_SPECIFY_HEX_COLOR"] = "Warna kustom";
+?>

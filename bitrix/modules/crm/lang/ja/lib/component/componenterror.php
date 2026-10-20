@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_COMPONENT_ERROR_ENTITY_NOT_FOUND"] = "オブジェクトが見つかりませんでした";
+$MESS["CRM_COMPONENT_ERROR_GENERAL"] = "一般的なエラー";
+$MESS["CRM_COMPONENT_ERROR_PERMISSION_DENIED"] = "アクセス拒否されました";
+?>

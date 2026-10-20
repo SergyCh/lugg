@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_OPERATION_CONVERSION_UPDATE_ACCESS_DENIED"] = "您没有权限编辑该来源项目。";

@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_27_7_ONE_COL_FIX_TEXT_BG_NAME_NEW"] = "Văn bản có chiều dài cố định trên một nền màu";
+$MESS["LANDING_BLOCK_27_7_ONE_COL_FIX_TEXT_BG_NODES_LANDINGBLOCKNODE_TEXT"] = "Văn bản";
+?>

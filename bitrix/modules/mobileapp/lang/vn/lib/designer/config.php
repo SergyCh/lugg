@@ -1,0 +1,7 @@
+<?
+$MESS["CONFIG_ENTITY_APP_CODE_FIELD"] = "ID ứng dụng";
+$MESS["CONFIG_ENTITY_DATE_CREATE_FIELD"] = "Tạo ra trên";
+$MESS["CONFIG_ENTITY_ID_FIELD"] = "ID";
+$MESS["CONFIG_ENTITY_PARAMS_FIELD"] = "Xây dựng các tham số";
+$MESS["CONFIG_ENTITY_PLATFORM_FIELD"] = "Nền tảng";
+?>

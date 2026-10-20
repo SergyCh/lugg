@@ -1,0 +1,30 @@
+<?
+$MESS["DAV_AGENT_CALENDAR"] = "Exchangeカレンダー同期を有効にする";
+$MESS["DAV_AGENT_CALENDAR_CALDAV"] = "CalDAVカレンダー同期を有効にする";
+$MESS["DAV_AGENT_CONTACTS"] = "Exchangeの連絡先の同期を有効にする";
+$MESS["DAV_AGENT_MAIL"] = "未読メッセージ要求を有効にする";
+$MESS["DAV_AGENT_TASKS"] = "Exchangeタスク同期を有効にする";
+$MESS["DAV_EXCHANGE_MAILBOX"] = "Exchangeサーバーメールボックステンプレート";
+$MESS["DAV_EXCHANGE_MAILBOX_NAME"] = "名前";
+$MESS["DAV_EXCHANGE_MAILBOX_PATH"] = "Outlook Webアプリケーションのパス";
+$MESS["DAV_EXCHANGE_PASSWORD"] = "Exchangeサーバーのパスワード";
+$MESS["DAV_EXCHANGE_PORT"] = "Exchangeサーバーポート";
+$MESS["DAV_EXCHANGE_SCHEME"] = "Exchangeサーバー接続スキーマ";
+$MESS["DAV_EXCHANGE_SERVER"] = "Exchangeサーバーアドレス";
+$MESS["DAV_EXCHANGE_USERNAME"] = "Exchangeサーバーのユーザー名";
+$MESS["DAV_EXCHANGE_USER_FIELD"] = "Exchangeメールボックス";
+$MESS["DAV_EXCHANGE_USE_LOGIN"] = "Exchangeサーバーのメールボックス名としてloginを使用する";
+$MESS["DAV_PROXY_PASSWORD"] = "プロキシパスワード";
+$MESS["DAV_PROXY_PORT"] = "プロキシポート";
+$MESS["DAV_PROXY_SCHEME"] = "プロキシ接続スキーマ";
+$MESS["DAV_PROXY_SERVER"] = "プロキシアドレス";
+$MESS["DAV_PROXY_USERNAME"] = "プロキシ名";
+$MESS["DAV_TAB_SET"] = "DAV";
+$MESS["DAV_TAB_TITLE_SET"] = "DAVサーバーとクライアントのパラメータ";
+$MESS["DAV_TIMEZONE"] = "タイムゾーン";
+$MESS["DAV_USE_PROXY"] = "プロキシを使う";
+$MESS["EXCHANGE_TAB_SET"] = "交換";
+$MESS["EXCHANGE_TAB_TITLE_SET"] = "Exchange接続パラメータ";
+$MESS["PROXY_TAB_SET"] = "プロキシ";
+$MESS["PROXY_TAB_TITLE_SET"] = "プロキシ設定";
+?>

@@ -1,0 +1,17 @@
+<?
+$MESS["IM_CONVERT_ABOUT_TIME"] = "約";
+$MESS["IM_CONVERT_ABOUT_TIME_MINUTE"] = "分鐘";
+$MESS["IM_CONVERT_ABOUT_TIME_SEC"] = "秒";
+$MESS["IM_CONVERT_BUTTON"] = "轉換";
+$MESS["IM_CONVERT_COMPLETE"] = "已經完成轉換。";
+$MESS["IM_CONVERT_COMPLETE_ALL_OK"] = "所有資料已經成功轉換，無需其他轉換。";
+$MESS["IM_CONVERT_IN_PROGRESS"] = "轉換中……";
+$MESS["IM_CONVERT_NEXT_STEP"] = "下一個步驟";
+$MESS["IM_CONVERT_STEP"] = "最大轉換步驟期間：";
+$MESS["IM_CONVERT_STEP_sec"] = "秒";
+$MESS["IM_CONVERT_STOP"] = "停止";
+$MESS["IM_CONVERT_TAB"] = "轉換";
+$MESS["IM_CONVERT_TAB_TITLE"] = "轉換參數";
+$MESS["IM_CONVERT_TITLE"] = "轉換訊息歷程記錄";
+$MESS["IM_CONVERT_TOTAL"] = "已轉換訊息：";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_TIMELINE_LOG_OL_INCOMING_CHANNEL"] = "チャンネル:";
+$MESS["CRM_TIMELINE_LOG_OL_INCOMING_TITLE"] = "新しい顧客チャットが開始しました";

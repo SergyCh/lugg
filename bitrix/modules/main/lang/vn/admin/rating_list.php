@@ -1,0 +1,32 @@
+<?
+$MESS["MAIN_RATING_LIST"] = "Đánh giá";
+$MESS["RATING_ACTIVE"] = "Lưu trữ";
+$MESS["RATING_ACTIVE_NO"] = "Không";
+$MESS["RATING_ACTIVE_YES"] = "Có";
+$MESS["RATING_CREATED"] = "Được tạo";
+$MESS["RATING_ENTITY_ID"] = "Bắt buộc";
+$MESS["RATING_LAST_CALCULATED"] = "Được tính toán";
+$MESS["RATING_LAST_MODIFIED"] = "Đã chỉnh sửa";
+$MESS["RATING_LIST_ADD"] = "Đánh giá mới";
+$MESS["RATING_LIST_ADD_TITLE"] = "Thêm mới Đánh giá";
+$MESS["RATING_LIST_DEL"] = "Xóa Đánh giá";
+$MESS["RATING_LIST_DEL_CONF"] = "Xóa Đánh giá?";
+$MESS["RATING_LIST_EDIT"] = "Sửa Đánh giá Tham số";
+$MESS["RATING_LIST_ERR_CAL"] = "Lỗi tính toán lại các đánh giá.";
+$MESS["RATING_LIST_ERR_DEL"] = "Lỗi xóa các đánh giá.";
+$MESS["RATING_LIST_ERR_EDIT"] = "Lỗi khi cập nhật bản ghi.";
+$MESS["RATING_LIST_FLT_ACTIVE"] = "kích hoạt";
+$MESS["RATING_LIST_FLT_ALL"] = "(tất cả)";
+$MESS["RATING_LIST_FLT_ENTITY_ID"] = "Thực thể";
+$MESS["RATING_LIST_FLT_ID"] = "ID";
+$MESS["RATING_LIST_FLT_INACTIVE"] = "không kích hoạt";
+$MESS["RATING_LIST_FLT_NAME"] = "Tên";
+$MESS["RATING_LIST_FLT_find"] = "Tìm:";
+$MESS["RATING_LIST_NAV"] = "Đánh giá";
+$MESS["RATING_LIST_RECALCULATE"] = "Tính toán lại đánh giá";
+$MESS["RATING_NAME"] = "Tên";
+$MESS["RATING_STATUS"] = "Trạng thái";
+$MESS["RATING_STATUS_DONE"] = "được tính toán";
+$MESS["RATING_STATUS_WAITING"] = "cập nhật đang chờ giải quyết";
+$MESS["RATING_STATUS_WORKING"] = "đang được cập nhật";
+?>

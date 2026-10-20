@@ -1,0 +1,10 @@
+<?php
+$MESS["LANDING_DEMO_STORE_V3_PAYINFO_DESC"] = "可用的付款选项";
+$MESS["LANDING_DEMO_STORE_V3_PAYINFO_NAME"] = "订单和交付";
+$MESS["LANDING_DEMO_STORE_V3_PAYINFO_TEXT_1"] = "订单付款";
+$MESS["LANDING_DEMO_STORE_V3_PAYINFO_TEXT_2"] = "如果你愿意，可以立即下单，并且以后付款 —— 我们会尽快与您联系。";
+$MESS["LANDING_DEMO_STORE_V3_PAYINFO_TEXT_3"] = "送货";
+$MESS["LANDING_DEMO_STORE_V3_PAYINFO_TEXT_4"] = "我们可以使用您所了解的任何送货服务来配送您的订单。您只需下订单，让我们的销售代表与您联系配送事宜。";
+$MESS["LANDING_DEMO_STORE_V3_PAYINFO_TEXT_5"] = "发送消息";
+$MESS["LANDING_DEMO_STORE_V3_PAYINFO_TEXT_6"] = "如果您有任何疑问，请随时联系我们。";
+$MESS["LANDING_DEMO_STORE_V3_PAYINFO_TEXT_7"] = "返回";

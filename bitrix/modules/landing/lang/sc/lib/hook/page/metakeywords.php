@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_HOOK_METAKEYWORDS"] = "页面关键字";
+?>

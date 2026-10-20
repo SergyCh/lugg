@@ -1,0 +1,10 @@
+<?php
+$MESS["CRM_TIMELINE_ITEM_ZOOM_ACTION_COPY_PASSWORD"] = "Passwort kopieren, um auf die Medien der Zoom-Konferenz zuzugreifen";
+$MESS["CRM_TIMELINE_ITEM_ZOOM_AUDIO_RECORD_TITLE"] = "Audio, #DATE_TIME# [Teil #PART_NUM#]";
+$MESS["CRM_TIMELINE_ITEM_ZOOM_BUTTON_START"] = "Konferenz starten";
+$MESS["CRM_TIMELINE_ITEM_ZOOM_CREATED_CONFERENCE_MESSAGE"] = "Konferenz erstellt: #CONFERENCE_TITLE#. #DATE_TIME# für #DURATION# Minuten. Link:\r\n #URL#";
+$MESS["CRM_TIMELINE_ITEM_ZOOM_DEFAULT_TOPIC"] = "Videokonferenz";
+$MESS["CRM_TIMELINE_ITEM_ZOOM_RECORD_LIST_TITLE"] = "Konferenzaufzeichnung";
+$MESS["CRM_TIMELINE_ITEM_ZOOM_TITLE_END"] = "Zoom-Konferenz beendet";
+$MESS["CRM_TIMELINE_ITEM_ZOOM_TITLE_START"] = "Zoom-Konferenz geplant";
+$MESS["CRM_TIMELINE_ITEM_ZOOM_VIDEO_RECORD_TITLE"] = "Video, #DATE_TIME# [Teil #PART_NUM#]";

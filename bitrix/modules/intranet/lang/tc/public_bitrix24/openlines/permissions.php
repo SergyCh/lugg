@@ -1,0 +1,3 @@
+<?
+$MESS["OL_PAGE_PERMISSIONS_TITLE"] = "訪問權限";
+?>

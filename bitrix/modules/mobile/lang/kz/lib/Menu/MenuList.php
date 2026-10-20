@@ -1,0 +1,11 @@
+<?php
+$MESS["MENU_ANALYTICS_SECTION_TITLE"] = "Аналитика";
+$MESS["MENU_BITRIX24_SECTION_TITLE"] = "Сіздің Битрикс24";
+$MESS["MENU_BIZPROC_SECTION_TITLE"] = "Автоматтандыру";
+$MESS["MENU_CALLS_SECTION_TITLE"] = "Қоңыраулар";
+$MESS["MENU_CRM_DYNAMIC_SECTION_TITLE"] = "Сандық жұмыс орындары";
+$MESS["MENU_CRM_SECTION_TITLE"] = "CRM";
+$MESS["MENU_MARKETPLACE_SECTION_TITLE"] = "Маркет";
+$MESS["MENU_TASKS_SECTION_TITLE"] = "Міндеттер";
+$MESS["MENU_TEAMWORK_SECTION_TITLE"] = "Бірлескен жұмыс";
+$MESS["MENU_TOOLS_SECTION_TITLE"] = "Құралдар";

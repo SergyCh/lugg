@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_LEAD_MERGER_EXCEPTION_CONFLICT_RETURN_CUSTOMER"] = "マージするリードには同じ繰り返し設定が必要です。";
+?>

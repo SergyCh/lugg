@@ -1,0 +1,34 @@
+<?
+$MESS["HELP_ACCESS_DENIED"] = "Truy cập bị từ chối";
+$MESS["HELP_BACK"] = "Quay lại";
+$MESS["HELP_CLOSE"] = "Đóng";
+$MESS["HELP_COLLAPSE_ALL"] = "Thu gọn tất cả";
+$MESS["HELP_CONFIRM_DELETE"] = "Bạn có chắc muốn xóa các tập tin và/hoặc thư mục?";
+$MESS["HELP_CREATE"] = "Tạo";
+$MESS["HELP_CREATE_FOLDER_ERROR"] = "Lỗi tạo một thư mục";
+$MESS["HELP_CURRENT_FOLDER"] = "Thư mục hiện tại:";
+$MESS["HELP_DELETE"] = "Xoá";
+$MESS["HELP_DELETE_ERROR"] = "Lỗi xóa tập tin";
+$MESS["HELP_EDIT"] = "Sửa";
+$MESS["HELP_ERROR_DELETE_FOLDER"] = "Lỗi xóa thư mục #FOLDER#";
+$MESS["HELP_EXPAND_ALL"] = "Mở rộng tất cả";
+$MESS["HELP_FILENAME"] = "Tên tập tin:";
+$MESS["HELP_FILE_EXISTS"] = "Tập tin hoặc thư mục với tên cụ thể đã tồn tại";
+$MESS["HELP_FILE_NOT_EXIST"] = "Tập tin #FILE# không tồn tại";
+$MESS["HELP_FILE_NOT_FOUND"] = "Tập tin trợ giúp không tìm thấy";
+$MESS["HELP_FILE_SAVE_ERROR"] = "Lỗi lưu lại tập tin";
+$MESS["HELP_FOLDER_NOT_EMPTY"] = "Lỗi xóa thư mục #FOLDER# (không để trống)";
+$MESS["HELP_FOLDER_NOT_EXIST"] = "Thư mục #FOLDER# không tồn tại";
+$MESS["HELP_FORGOT_FILENAME"] = "Vui lòng cung cấp tên tập tin (\"File name\")";
+$MESS["HELP_HEADER"] = "Tiêu đề:";
+$MESS["HELP_HIDE"] = "Ẩn";
+$MESS["HELP_IS_FOLDER"] = "Đang tạo thư mục:";
+$MESS["HELP_KERNEL"] = "Kernel";
+$MESS["HELP_MOVE_DOWN"] = "Di chuyển xuống";
+$MESS["HELP_MOVE_UP"] = "Di chuyển lên";
+$MESS["HELP_RESET"] = "Khởi động lại";
+$MESS["HELP_SEARCH"] = "Tìm kiếm";
+$MESS["HELP_SORT"] = "Sắp xếp:";
+$MESS["HELP_TITLE"] = "Giúp đỡ";
+$MESS["HELP_TREE"] = "Đồng bộ với danh sách chủ đề";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_SOCNET_HANDLERS_DECLINE_GROUP_DELETING_WITH_FILES"] = "無法刪除群組，因為硬碟上有群組檔案。";
+?>

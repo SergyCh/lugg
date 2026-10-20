@@ -1,0 +1,6 @@
+<?
+$MESS["ALIAS_ENTITY_ALIAS_FIELD"] = "उर्फ़";
+$MESS["ALIAS_ENTITY_ENTITY_ID_FIELD"] = "एंटिटी आईडी";
+$MESS["ALIAS_ENTITY_ENTITY_TYPE_FIELD"] = "एंटिटी प्रकार";
+$MESS["ALIAS_ENTITY_ID_FIELD"] = "आईडी";
+?>

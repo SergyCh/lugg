@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_ADD_ERROR"] = "Ralat mencipta Saluran Terbuka";
+$MESS["IMOL_CONFIG_CLOSE_TEXT"] = "Terima kasih kerana menghubungi kami! Sila beritahu kami bagaimana anda menyukai perkhidmatan kami.";
+$MESS["IMOL_CONFIG_CLOSE_TEXT_2"] = "Terima kasih kerana melakukan perniagaan dengan kami.";
+$MESS["IMOL_CONFIG_KPI_FIRST_ANSWER_TEXT"] = "#OPERATOR# melebihi waktu tindak balas awal maksimum dalam perbualan ##DIALOG#.";
+$MESS["IMOL_CONFIG_KPI_FURTHER_ANSWER_TEXT"] = "#OPERATOR# melebihi waktu tindak balas awal maksimum dalam perbualan ##DIALOG#.";
+$MESS["IMOL_CONFIG_LINE_NAME"] = "Saluran Terbuka #NAME#";
+$MESS["IMOL_CONFIG_NO_ANSWER_NEW"] = "Malangnya, kita tidak boleh melayan permintaan anda pada masa ini. Kita akan membalas kepada anda sebaik sahaja kita menerima mesej anda.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_DISLIKE"] = "Kita mohon maaf kita tidak dapat membantu anda. Pendapat anda akan membantu kami meningkatkan perkhidmatan kami.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_LIKE"] = "Terima kasih!";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_TEXT"] = "Sila beritahu pendapat anda mengenai perkhidmatan kami.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_DISLIKE"] = "Kita mohon maaf kita tidak dapat membantu anda. Pendapat anda akan membantu kami meningkatkan perkhidmatan kami.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_LIKE"] = "Terima kasih!";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_TEXT"] = "Sila beritahu kami pendapat anda mengenai perkhidmatan kami.[br][br]Hanya hantar 1 jika anda berpuas hati, atau 0 jika kita boleh menjadi lebih baik.";
+$MESS["IMOL_CONFIG_WELCOME_MESSAGE"] = "Selamat datang ke [b]#COMPANY_NAME#[/b] Saluran Terbuka![br]Anda akan menerima jawapan sebentar, sila tunggu.";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_2"] = "Malangnya, kita tidak dapat bercakap dengan anda pada masa ini.[br][br]Sila taip soalan anda, dan kita akan membalas kepada anda secepat mungkin.";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_3"] = "Selamat datang ke [b]#COMPANY_NAME#![/b] Open Channel![br]Malangnya, kita tidak dapat bercakap dengan anda pada masa ini.[br][br]Sila taip soalan anda, dan kita akan membalas kepada anda secepat mungkin.";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_DEPARTMENT_QUEUE"] = "Baris gilir memerlukan sekurang-kurangnya satu orang (jabatan yang ditambah oleh anda tidak mengandungi pekerja)";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_QUEUE"] = "Baris gilir memerlukan sekurang-kurangnya satu orang";
+$MESS["IMOL_ERROR_UPDATE_NO_LOAD_LINE"] = "Percubaan untuk mengemas kini Saluran Terbuka yang tidak wujud";
+$MESS["IMOL_ERROR_UPDATE_NO_VALID_QUEUE"] = "Percubaan untuk menyimpan data baris gilir yang tidak sah";
+$MESS["IMOL_UPDATE_ERROR"] = "Ralat mengemas kini Saluran Terbuka";

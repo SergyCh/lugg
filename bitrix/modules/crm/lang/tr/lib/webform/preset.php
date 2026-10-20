@@ -1,0 +1,23 @@
+<?php
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_BUTTON_CAPTION"] = "Beni geri ara";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_CALL_TEXT"] = "Bir geri arama talep edildi; şimdi müşteriye bağlanıyorsun.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_CAPTION"] = "Aradığınız şeyi bulamadınız mı?";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_DESCRIPTION"] = "Hâlâ sorularınız var mı? Sizi geri arayacağız!";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_NAME"] = "#call_from# numarasından geri arama";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_RESULT_SUCCESS_TEXT"] = "Temsilcimiz birkaç saniye içinde sizinle iletişime geçecektir.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CD_CAPTION"] = "Kişi bilgileri";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CD_DESCRIPTION"] = "Lütfen iletişim bilgilerinizi bırakın, size geri döneceğiz.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CD_NAME"] = "Kişi bilgileri";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_COMMENTS"] = "Yorum";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_EMAIL"] = "Eposta";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_LAST_NAME"] = "Soyad";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_NAME"] = "Ad";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_PHONE"] = "Telefon";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_RESULT_FAILURE_TEXT"] = "Üzgünüz, mesajınız gönderilemedi, lütfen daha sonra tekrar deneyin.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_RESULT_SUCCESS_TEXT"] = "Teşekkürler, mesajının gönderildi.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_FB_CAPTION"] = "Geri bildirim";
+$MESS["CRM_WEBFORM_PRESET_ITEM_FB_DESCRIPTION"] = "Lütfen yorum alanında geri bildiriminizi paylaşın";
+$MESS["CRM_WEBFORM_PRESET_ITEM_FB_NAME"] = "Geri bildirim formu";
+$MESS["CRM_WEBFORM_PRESET_ITEM_IMOL_REG_DESCRIPTION"] = "Lütfen kendinizi tanıtın";
+$MESS["CRM_WEBFORM_PRESET_ITEM_IMOL_REG_NAME"] = "Açık Kanallarda kullanabileceğiniz iletişim bilgileri formu";
+$MESS["CRM_WEBFORM_PRESET_ITEM_WA_DESCRIPTION"] = "Telefon numaranızı girin ve yöneticimiz sizinle WhatsApp üzerinden iletişime geçsin";

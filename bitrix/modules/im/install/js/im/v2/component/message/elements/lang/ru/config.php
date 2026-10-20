@@ -1,0 +1,28 @@
+<?php
+$MESS["IM_MESSENGER_MESSAGE_EDITED"] = "Изменено";
+$MESS["IM_MESSENGER_MESSAGE_MENU_TITLE"] = "Кликните для открытия меню действий или удерживайте #SHORTCUT# для цитирования сообщения";
+
+$MESS["IM_MESSENGER_MESSAGE_CONTEXT_MENU_RETRY"] = "Повторить попытку";
+$MESS["IM_MESSENGER_MESSAGE_CONTEXT_MENU_DELETE"] = "Удалить";
+$MESS["IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_CHAT"] = "Переслано от [user_name]#USER_NAME#[/user_name]";
+$MESS["IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_SYSTEM"] = "Переслано системное сообщение";
+$MESS["IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_CHANNEL"] = "Переслано от [user_name]#USER_NAME#[/user_name], Канал: [channel_name]#CHANNEL_NAME#[/channel_name]";
+$MESS["IM_MESSENGER_MESSAGE_HEADER_FORWARDED_CLOSED_CHANNEL"] = "Закрытый канал";
+$MESS['IM_MESSENGER_MESSAGE_REACTION_SELECTOR_MAIN_REACTION'] = "Сделать быстрой реакцией";
+$MESS['IM_MESSENGER_MESSAGE_REACTION_SELECTOR_MAIN_REACTION_ONBOARDING-PART1'] = "Выберите быструю реакцию";
+$MESS['IM_MESSENGER_MESSAGE_REACTION_SELECTOR_MAIN_REACTION_ONBOARDING-PART2'] = "Для выбора нажмите правую кнопку мыши";
+
+$MESS["IM_MESSAGE_COMMENTS_PANEL_EMPTY_TEXT"] = "Комментировать";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_COMMENT_COUNT_PLURAL_0"] = "#COUNT# комментарий";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_COMMENT_COUNT_PLURAL_1"] = "#COUNT# комментария";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_COMMENT_COUNT_PLURAL_2"] = "#COUNT# комментариев";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_ICON_UNSUBSCRIBE"] = "Не следить за комментариями к этой публикации";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_ICON_SUBSCRIBE"] = "Следить за комментариями к этой публикации";
+
+$MESS["IM_MESSAGE_BUILDER_SOURCES_BUTTON"] = "Источники";
+$MESS["IM_MESSAGE_BUILDER_SOURCES_SLIDER_TITLE"] = "Источники";
+$MESS["IM_MESSAGE_BUILDER_FORM_SUBMIT_ERROR"] = "Не удалось отправить форму. Попробуйте ещё раз";
+$MESS["IM_MESSAGE_REPLY_UNAVAILABLE"] = "Сообщение недоступно";
+$MESS["IM_MESSAGE_REPLY_GO_TO_ORIGINAL"] = "Перейти к исходному сообщению";
+$MESS["IM_MESSAGE_BUILDER_AI_ASSISTANT_SEARCH_EXPAND"] = "Развернуть";
+$MESS["IM_MESSAGE_BUILDER_AI_ASSISTANT_SEARCH_COLLAPSE"] = "Свернуть";

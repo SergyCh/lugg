@@ -1,0 +1,32 @@
+<?
+$MESS["OP_DESC_CATALOG_DISCOUNT"] = "ユーザーは割引を管理できます";
+$MESS["OP_DESC_CATALOG_EXPORT_EDIT"] = "ユーザーはエクスポートパラメータを編集できます";
+$MESS["OP_DESC_CATALOG_EXPORT_EXEC"] = "ユーザーはエクスポートを開始できます";
+$MESS["OP_DESC_CATALOG_EXTRA"] = "ユーザーはマークアップ値を編集できます";
+$MESS["OP_DESC_CATALOG_GROUP"] = "ユーザーは価格タイプを管理できます";
+$MESS["OP_DESC_CATALOG_IMPORT_EDIT"] = "ユーザーはインポートパラメータを編集できます";
+$MESS["OP_DESC_CATALOG_IMPORT_EXEC"] = "ユーザーはインポートを開始できます";
+$MESS["OP_DESC_CATALOG_MEASURE"] = "ユーザーは管理単位を管理できます";
+$MESS["OP_DESC_CATALOG_PRICE"] = "ユーザーは製品価格を管理できます";
+$MESS["OP_DESC_CATALOG_PURCHAS_INFO"] = "顧客は製品購入価格を見ることができます";
+$MESS["OP_DESC_CATALOG_READ"] = "ユーザーはモジュールのパラメータを読むことができます(見ることができます)";
+$MESS["OP_DESC_CATALOG_SETTINGS"] = "ユーザーはモジュールのパラメータを管理できます";
+$MESS["OP_DESC_CATALOG_STORE"] = "ユーザーは倉庫在庫管理文書を処理できます";
+$MESS["OP_DESC_CATALOG_VAT"] = "ユーザーは税率を管理できます";
+$MESS["OP_DESC_CATALOG_VIEW"] = "製品のセールスマネージャー指向のビューを表示します";
+$MESS["OP_NAME_CATALOG_DISCOUNT"] = "割引を管理する";
+$MESS["OP_NAME_CATALOG_EXPORT_EDIT"] = "エクスポートパラメータの編集";
+$MESS["OP_NAME_CATALOG_EXPORT_EXEC"] = "輸出を開始する";
+$MESS["OP_NAME_CATALOG_EXTRA"] = "マークアップを管理する";
+$MESS["OP_NAME_CATALOG_GROUP"] = "価格タイプを管理する";
+$MESS["OP_NAME_CATALOG_IMPORT_EDIT"] = "インポートパラメータを編集する";
+$MESS["OP_NAME_CATALOG_IMPORT_EXEC"] = "インポートを開始する";
+$MESS["OP_NAME_CATALOG_MEASURE"] = "測定単位を管理する";
+$MESS["OP_NAME_CATALOG_PRICE"] = "製品価格を管理する";
+$MESS["OP_NAME_CATALOG_PURCHAS_INFO"] = "購入価格を表示する";
+$MESS["OP_NAME_CATALOG_READ"] = "モジュール設定を読み込む";
+$MESS["OP_NAME_CATALOG_SETTINGS"] = "モジュール設定の編集";
+$MESS["OP_NAME_CATALOG_STORE"] = "倉庫在庫の管理";
+$MESS["OP_NAME_CATALOG_VAT"] = "税率を管理する";
+$MESS["OP_NAME_CATALOG_VIEW"] = "製品を見る";
+?>

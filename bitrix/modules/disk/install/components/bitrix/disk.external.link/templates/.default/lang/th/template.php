@@ -1,0 +1,26 @@
+<?php
+$MESS["DISK_EXT_LINK_B24"] = "Bitrix<span>24</span>";
+$MESS["DISK_EXT_LINK_B24_ADV_1"] = "งานและโครงการ";
+$MESS["DISK_EXT_LINK_B24_ADV_2"] = "CRM";
+$MESS["DISK_EXT_LINK_B24_ADV_3"] = "IM กลุ่มและแชทกลุ่ม";
+$MESS["DISK_EXT_LINK_B24_ADV_4"] = "เอกสาร";
+$MESS["DISK_EXT_LINK_B24_ADV_5"] = "ไดรฟ์กลุ่ม";
+$MESS["DISK_EXT_LINK_B24_ADV_6"] = "ปฏิทิน";
+$MESS["DISK_EXT_LINK_B24_ADV_CREATE_LINK_TEXT"] = "สร้างบัญชี Bitrix24 ของคุณตอนนี้";
+$MESS["DISK_EXT_LINK_B24_ADV_TEXT"] = "ชุดการร่วมมือกันทำงานแบบครบวงจร";
+$MESS["DISK_EXT_LINK_FILE_COPY_LINK"] = "แชร์​ลิงก์";
+$MESS["DISK_EXT_LINK_FILE_DOWNLOAD"] = "ดาวน์โหลด";
+$MESS["DISK_EXT_LINK_FILE_SIZE"] = "ขนาด";
+$MESS["DISK_EXT_LINK_FILE_UPDATE_TIME"] = "ถูกแก้ไขเมื่อ";
+$MESS["DISK_EXT_LINK_FOLDER_DOWNLOAD"] = "ดาวน์โหลดเป็นที่เก็บถาวร";
+$MESS["DISK_EXT_LINK_FOLDER_PROTECT_BY_PASSWORD"] = "โฟลเดอร์นี้มีการป้องกันด้วยรหัสผ่าน";
+$MESS["DISK_EXT_LINK_LABEL_BTN"] = "ดำเนินการต่อ";
+$MESS["DISK_EXT_LINK_LABEL_PASSWORD"] = "รหัสผ่าน";
+$MESS["DISK_EXT_LINK_OPEN_FOLDER_GRAPH_MADE_BY_B24"] = "โฟลเดอร์แชร์โดยใช้ Bitrix24";
+$MESS["DISK_EXT_LINK_OPEN_GRAPH_MADE_BY_B24"] = "การแชร์ไฟล์ที่ขับเคลื่อนโดย Bitrix24";
+$MESS["DISK_EXT_LINK_PROTECT_BY_PASSWORD"] = "ไฟล์นี้มีการป้องกันด้วยรหัสผ่าน";
+$MESS["DISK_EXT_LINK_PROTECT_BY_PASSWORD_DESCR"] = "ใส่รหัสผ่านในช่องด้านล่าง";
+$MESS["DISK_EXT_LINK_PROTECT_BY_WRONG_PASSWORD"] = "รหัสผ่านไม่ถูกต้อง";
+$MESS["DISK_EXT_LINK_TITLE"] = "ดาวน์โหลดไฟล์";
+$MESS["DISK_EXT_SESSION_EXPIRED"] = "หน้าเว็บได้รับการโหลดใหม่ เนื่องจากเซสชันของคุณหมดอายุลง กรุณาลองอีกครั้ง";
+$MESS["DISK_LABEL_GRID_TOTAL"] = "ทั้งหมด";

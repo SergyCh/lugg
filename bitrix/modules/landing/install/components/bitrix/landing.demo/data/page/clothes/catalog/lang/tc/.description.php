@@ -1,0 +1,15 @@
+<?
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--NAME"] = "目錄";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_1"] = "品牌";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_10"] = "新褲子";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_2"] = "我們的合作夥伴";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_4"] = "當季特賣";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_5"] = "高達 60％";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_6"] = "詳細資料";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_7"] = "20% 折扣";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_8"] = "對於 T 恤";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_9"] = "訂單滿 \$200！";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_1"] = "<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_2"] = "Lorem ipsum dolor sit amet, consectetur adipiscing elit.";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-CATALOG--TEXT_3"] = "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
+?>

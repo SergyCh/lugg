@@ -1,0 +1,9 @@
+<?php
+$MESS["MENU_ABSENCE"] = "缺席表";
+$MESS["MENU_MEETING"] = "會議和簡報";
+$MESS["MENU_MONITOR_REPORT"] = "個人工作時間助理";
+$MESS["MENU_SCHEDULES"] = "工作排程";
+$MESS["MENU_TIMEMAN"] = "工作時間";
+$MESS["MENU_WORKTIME_SETTINGS_PERMISSIONS"] = "訪問權限";
+$MESS["MENU_WORKTIME_STATS"] = "工作時間";
+$MESS["MENU_WORK_REPORT"] = "工作報告";

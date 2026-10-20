@@ -1,0 +1,2 @@
+<?php
+$MESS["IM_INT_SECRETARY_CHAT_CREATION_ERROR"] = "创建即时聊天时发生错误";

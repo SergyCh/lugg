@@ -1,0 +1,10 @@
+<?
+$MESS["SONET_C38_T_BIRTHDAY"] = "お誕生日";
+$MESS["SONET_C39_EDIT_FEATURES"] = "設定の編集";
+$MESS["SONET_C39_EDIT_PROFILE"] = "プロフィール編集";
+$MESS["SONET_C39_INV_GROUP"] = "グループに招待";
+$MESS["SONET_C39_SEND_MESSAGE"] = "メッセージを送る";
+$MESS["SONET_C39_VIDEO_CALL"] = "ビデオ通話";
+$MESS["SONET_P_USER_BIRTHDAY"] = "お誕生日:";
+$MESS["SONET_P_USER_SEX"] = "性別";
+?>

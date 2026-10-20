@@ -1,0 +1,29 @@
+<?
+$MESS["CP_BIEAL_IBLOCK_STATUS"] = "Cho phép chỉnh sửa tình trạng";
+$MESS["IBLOCK_ACCESS"] = "Thông số truy cập";
+$MESS["IBLOCK_ADD_DETAIL_PICTURE"] = "- chi tiết hình ảnh -";
+$MESS["IBLOCK_ADD_DETAIL_TEXT"] = "- chi tiết văn bản -";
+$MESS["IBLOCK_ADD_EDIT_URL"] = "Trang chỉnh sửa yếu tố";
+$MESS["IBLOCK_ADD_IBLOCK_SECTION"] = "- phần khối thông tin -";
+$MESS["IBLOCK_ADD_NAME"] = "- tên-";
+$MESS["IBLOCK_ADD_PREVIEW_PICTURE"] = "- xem trước hình ảnh -";
+$MESS["IBLOCK_ADD_PREVIEW_TEXT"] = "- xem trước văn bản -";
+$MESS["IBLOCK_ADD_TAGS"] = "- từ khóa -";
+$MESS["IBLOCK_ALLOW_DELETE"] = "Cho phép xóa để";
+$MESS["IBLOCK_ALLOW_EDIT"] = "Cho phép chỉnh sửa để";
+$MESS["IBLOCK_ALLOW_N"] = "không ai";
+$MESS["IBLOCK_CREATED_BY"] = "tác giả";
+$MESS["IBLOCK_ELEMENT_ASSOC"] = "Liên kết với người sử dụng";
+$MESS["IBLOCK_ELEMENT_ASSOC_PROPERTY"] = "bởi thuộc tính khối thông tin -->";
+$MESS["IBLOCK_GROUPS"] = "Nhóm người sử dụng được phép thêm / chỉnh sửa";
+$MESS["IBLOCK_IBLOCK"] = "Khối thông tin";
+$MESS["IBLOCK_MAX_USER_ENTRIES"] = "Hạn chế số lượng các yếu tố tạo ra cho mỗi người dùng";
+$MESS["IBLOCK_NAV_ON_PAGE"] = "Các yếu tố trên trang";
+$MESS["IBLOCK_PARAMS"] = "Thông số thành phần";
+$MESS["IBLOCK_PROPERTY_ID"] = "bởi thuộc tính khối thông tin -->";
+$MESS["IBLOCK_SEF_EDIT"] = "chỉnh sửa";
+$MESS["IBLOCK_STATUS_ANY"] = "không có yếu tố nào";
+$MESS["IBLOCK_STATUS_INCATIVE"] = "yếu tố không tích cực";
+$MESS["IBLOCK_S_ACTIVE"] = "Cho phép chỉnh sửa cho ";
+$MESS["IBLOCK_TYPE"] = "Loại thông tin";
+?>

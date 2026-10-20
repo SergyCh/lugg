@@ -1,0 +1,11 @@
+<?php
+$MESS["IMOL_HISTORY_LOG_NAME"] = "Open Channel 对话日志";
+$MESS["IMOL_MAIL_PARAMS_DESC_NEW"] = "#EMAIL_TO# - 收件人电子邮件
+#TITLE# - 邮件主题
+#TEMPLATE_SESSION_ID# - 会话ID
+#TEMPLATE_ACTION_TITLE# - 动作标题
+#TEMPLATE_ACTION_DESC# - 动作描述
+#TEMPLATE_WIDGET_DOMAIN# - 小部件的站点域
+#TEMPLATE_WIDGET_URL# - 小部件的页面URL
+#TEMPLATE_LINE_NAME# - Open Channel 名称";
+$MESS["IMOL_OPERATOR_ANSWER_NAME_NEW"] = "Open Channel 会话中的客户消息和客户代表的答复";

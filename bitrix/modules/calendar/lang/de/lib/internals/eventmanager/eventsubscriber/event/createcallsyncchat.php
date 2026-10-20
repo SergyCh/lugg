@@ -1,0 +1,2 @@
+<?php
+$MESS["CALENDAR_CALL_SYNC_GUEST_LINK_HINT"] = "Link für den Gast: [URL=#MARKED_URL#]#URL#[/URL]";

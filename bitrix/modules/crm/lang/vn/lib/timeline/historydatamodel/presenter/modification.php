@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_TIMELINE_PRESENTER_MODIFICATION_BASE_TITLE"] = "Giá trị của \"#FIELD_NAME#\" đã được thay đổi";
+$MESS["CRM_TIMELINE_PRESENTER_MODIFICATION_CATEGORY_ID"] = "Đường ống đã được thay đổi";
+$MESS["CRM_TIMELINE_PRESENTER_MODIFICATION_STAGE_ID"] = "Giai đoạn đã được thay đổi";

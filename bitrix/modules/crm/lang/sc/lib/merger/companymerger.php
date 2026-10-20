@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_COMPANY_MERGER_COLLISION_READ_PERMISSION"] = "#USER_NAME# 已将公司 \"#SEED_TITLE#\" [#SEED_ID#] 与 \"#TARG_TITLE#\" [#TARG_ID#] 合并，由于访问权限首选项设置，您无法查看。";
+$MESS["CRM_COMPANY_MERGER_COLLISION_READ_UPDATE_PERMISSION"] = "#USER_NAME# 已将公司 \"#SEED_TITLE#\" [#SEED_ID#] 与 \"#TARG_TITLE#\" [#TARG_ID#] 合并，由于访问权限首选项设置，您无法查看或编辑。";
+$MESS["CRM_COMPANY_MERGER_COLLISION_UPDATE_PERMISSION"] = "#USER_NAME# 已将公司 \"#SEED_TITLE#\" [#SEED_ID#] 与 \"#TARG_TITLE#\" [#TARG_ID#] 合并，由于访问权限首选项设置，您无法编辑。";
+?>

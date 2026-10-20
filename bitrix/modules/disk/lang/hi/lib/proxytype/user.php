@@ -1,0 +1,4 @@
+<?
+$MESS["DISK_PROXY_TYPE_USER_TITLE"] = "ड्राइव";
+$MESS["DISK_PROXY_TYPE_USER_TITLE_CURRENT_USER"] = "मेरी ड्राइव";
+?>

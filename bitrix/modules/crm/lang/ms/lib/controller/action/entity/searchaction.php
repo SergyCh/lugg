@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_COMPANY_LIMIT_EXCEEDED"] = "Untuk mencari semua syarikat, pilih pelan yang sesuai dengan jumlah data terkumpul dan skala perniagaan anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Butiran</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_CONTACT_LIMIT_EXCEEDED"] = "Untuk mencari semua kenalan, pilih pelan yang sesuai dengan jumlah data terkumpul dan skala perniagaan anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Butiran</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_DEAL_LIMIT_EXCEEDED"] = "Untuk mencari semua urusan, pilih pelan yang sesuai dengan jumlah data terkumpul dan skala perniagaan anda.<a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Butiran</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_INVOICE_LIMIT_EXCEEDED"] = "Untuk mencari semua invois, pilih pelan yang sesuai dengan jumlah data terkumpul dan skala perniagaan anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Butiran</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_LEAD_LIMIT_EXCEEDED"] = "Untuk mencari semua petunjuk, pilih pelan yang sesuai dengan jumlah data terkumpul dan skala perniagaan anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Butiran</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_QUOTE_LIMIT_EXCEEDED"] = "Untuk mencari semua sebut harga, pilih pelan yang sesuai dengan jumlah data terkumpul dan skala perniagaan anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Butiran</a>";
+?>

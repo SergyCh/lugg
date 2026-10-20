@@ -1,0 +1,4 @@
+<?
+$MESS["TIMEMAN_ENTRY_FROM"] = "Từ";
+$MESS["TIMEMAN_ENTRY_TO"] = "Tới";
+?>

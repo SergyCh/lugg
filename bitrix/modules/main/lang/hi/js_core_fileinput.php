@@ -1,0 +1,36 @@
+<?
+$MESS["JS_CORE_FILE_APPLY"] = "लागू करें";
+$MESS["JS_CORE_FILE_CLOUD"] = "क्लाउड स्टोरेज से अपलोड करें";
+$MESS["JS_CORE_FILE_DESCRIPTION"] = "विवरण";
+$MESS["JS_CORE_FILE_INFO_DIM"] = "माप";
+$MESS["JS_CORE_FILE_INFO_LINK"] = "लिंक";
+$MESS["JS_CORE_FILE_INFO_SIZE"] = "आकार";
+$MESS["JS_CORE_FILE_INSERT_PATH"] = "फ़ाइल पाथ डालें";
+$MESS["JS_CORE_FILE_MEDIALIB"] = "मीडिया लाइब्रेरी आइटम चुनें";
+$MESS["JS_CORE_FILE_SITE"] = "साइट एक्सप्लोरर से चुनें";
+$MESS["JS_CORE_FILE_UPLOAD"] = "कंप्यूटर से अपलोड करें";
+$MESS["JS_CORE_FI_ADD"] = "जोड़ें";
+$MESS["JS_CORE_FI_ADD_LINK"] = "लिंक जोड़ें";
+$MESS["JS_CORE_FI_ADD_PRESET"] = "प्रीसेट जोड़ें";
+$MESS["JS_CORE_FI_CANCEL"] = "रद्द करें";
+$MESS["JS_CORE_FI_CANCEL_PRESET"] = "एक्शन<br> रद्द करें";
+$MESS["JS_CORE_FI_CLEAR"] = "साफ करें";
+$MESS["JS_CORE_FI_EDIT_PRESET"] = "प्रीसेट संपादित करें";
+$MESS["JS_CORE_FI_FRAME_IS_LOADING"] = "कृपया प्रतीक्षा करें, तस्वीरें अपलोड हो रही हैं। क्रॉपिंग रद्द करें?";
+$MESS["JS_CORE_FI_FRAME_IS_LOADING_CANCEL"] = "हाँ";
+$MESS["JS_CORE_FI_FRAME_Y"] = "क्रॉपिंग का प्रयोग करें";
+$MESS["JS_CORE_FI_FRAMING"] = "क्रॉपिंग: ";
+$MESS["JS_CORE_FI_HEIGHT"] = "ऊँचाई";
+$MESS["JS_CORE_FI_LINK"] = "लिंक:";
+$MESS["JS_CORE_FI_PIN_DESCRIPTION"] = "पिन विवरण फ़ील्ड";
+$MESS["JS_CORE_FI_PRESET_IS_TOO_BIG"] = "तस्वीर का आकार चयनित प्रीसेट से छोटा है। क्या आप तस्वीर को बड़ा करना चाहते हैं?";
+$MESS["JS_CORE_FI_SAVE_PRESET"] = "प्रीसेट सेव करें";
+$MESS["JS_CORE_FI_SCALE"] = "बड़ा करें";
+$MESS["JS_CORE_FI_TITLE"] = "नाम";
+$MESS["JS_CORE_FI_TOO_MANY_FILES"] = "फ़ाइलों की संख्या अधिकतम स्वीकृत #amount# से अधिक है।";
+$MESS["JS_CORE_FI_TOO_MANY_FILES2"] = "फ़ाइल कोटा पूरा हुआ।";
+$MESS["JS_CORE_FI_TOO_MANY_FILES3"] = "फ़ाइल कोटा सीमा पार हो गई।";
+$MESS["JS_CORE_FI_UPLOAD_DENIED"] = "अपलोड नामंजूर";
+$MESS["JS_CORE_FI_USE_PRESET"] = "प्रीसेट इस्तेमाल करें";
+$MESS["JS_CORE_FI_WIDTH"] = "चौड़ाई";
+?>

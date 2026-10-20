@@ -1,0 +1,6 @@
+<?
+$MESS["PUBLIC_EDIT_CLOSE"] = "Tutup";
+$MESS["PUBLIC_EDIT_CLOSE_TITLE"] = "Tutup";
+$MESS["PUBLIC_EDIT_SAVE"] = "Simpan";
+$MESS["PUBLIC_EDIT_SAVE_TITLE"] = "Simpan";
+?>

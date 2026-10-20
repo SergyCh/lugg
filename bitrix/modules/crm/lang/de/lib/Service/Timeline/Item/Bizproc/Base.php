@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_TIMELINE_BIZPROC_EXEC_TIME"] = "Sofort";
+$MESS["CRM_TIMELINE_BIZPROC_EXEC_TITLE"] = "Startzeit:";

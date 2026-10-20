@@ -1,0 +1,6 @@
+<?php
+$MESS["SESSION_CHECK_ENTITY_DATE_CLOSE_FIELD"] = "Ngày đóng";
+$MESS["SESSION_CHECK_ENTITY_DATE_MAIL_FIELD"] = "Ngày gửi e-mail";
+$MESS["SESSION_CHECK_ENTITY_DATE_NO_ANSWER_FIELD"] = "Tin nhắn được đánh dấu là không hoạt động vào ngày";
+$MESS["SESSION_CHECK_ENTITY_DATE_QUEUE_FIELD"] = "Xếp hàng lại ngày";
+$MESS["SESSION_CHECK_ENTITY_SESSION_ID_FIELD"] = "ID Phiên";

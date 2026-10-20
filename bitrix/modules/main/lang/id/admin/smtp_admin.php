@@ -1,0 +1,20 @@
+<?php
+$MESS["smtp_configuration_admin_add"] = "Tambahkan koneksi SMTP";
+$MESS["smtp_configuration_admin_add_title"] = "Tambahkan koneksi baru";
+$MESS["smtp_configuration_admin_all"] = "(semua)";
+$MESS["smtp_configuration_admin_copy"] = "Buat salinan";
+$MESS["smtp_configuration_admin_del"] = "Hapus";
+$MESS["smtp_configuration_admin_del_conf"] = "Anda yakin ingin menghapus koneksi?";
+$MESS["smtp_configuration_admin_edit"] = "Edit koneksi";
+$MESS["smtp_configuration_admin_edit1"] = "Edit";
+$MESS["smtp_configuration_admin_email"] = "Email pengirim";
+$MESS["smtp_configuration_admin_find"] = "Cari:";
+$MESS["smtp_configuration_admin_host"] = "Hos";
+$MESS["smtp_configuration_admin_is_confirmed"] = "Dikonfirmasi";
+$MESS["smtp_configuration_admin_is_public"] = "Buat tersedia untuk semua orang";
+$MESS["smtp_configuration_admin_nav"] = "Parameter SMTP";
+$MESS["smtp_configuration_admin_no"] = "Tidak";
+$MESS["smtp_configuration_admin_sites"] = "Situs";
+$MESS["smtp_configuration_admin_title"] = "Parameter koneksi SMTP";
+$MESS["smtp_configuration_admin_username"] = "Nama";
+$MESS["smtp_configuration_admin_yes"] = "Ya";

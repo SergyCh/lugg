@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_CVTDA_ALREADY_CONVERTED_1"] = "要素はすでに変換されています。操作は中断されました。";
+$MESS["CRM_CVTDA_COMPANY"] = "企業";
+$MESS["CRM_CVTDA_CONTACT"] = "連絡先";
+$MESS["CRM_CVTDA_DEAL"] = "取引";
+$MESS["CRM_CVTDA_DEAL_CATEGORY_ID"] = "取引パイプライン";
+$MESS["CRM_CVTDA_DEFAULT_CONTACT_NAME"] = "無題";
+$MESS["CRM_CVTDA_DISABLE_ACTIVITY_COMPLETION"] = "変換後にアクティビティを閉じないでください";
+$MESS["CRM_CVTDA_EMPTY_PROP"] = "作成するエンティティは指定されていません";
+$MESS["CRM_CVTDA_INCORRECT_DOCUMENT"] = "このタイプの要素は変換できません";
+$MESS["CRM_CVTDA_INVOICE"] = "請求書";
+$MESS["CRM_CVTDA_ITEMS"] = "ソースを使用して作成";
+$MESS["CRM_CVTDA_QUOTE"] = "見積もり";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_DEAL"] = "Dealを使用して以下のエンティティを作成する必要があります#ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_LEAD"] = "リードを使用して以下のエンティティを作成する必要があります#ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_DEAL"] = "取引を変換する必要がある";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_LEAD"] = "リードを変換する必要がある";
+$MESS["CRM_CVTDA_RESPONSIBLE"] = "担当者";
+$MESS["CRM_CVTDA_WIZARD_NOT_FOUND"] = "変換ウィザードを初期化できません";

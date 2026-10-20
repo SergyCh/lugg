@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_TRACKED_OBJECT_DEPENDANT_UPDATE_TEXT"] = "Medan \"#FIELD_NAME#\" entiti terangkai \"#ENTITY_NAME#\" diubah";
+$MESS["CRM_TRACKED_OBJECT_ENTITY_ADD_EVENT_NAME"] = "Menambah pautan ke \"#FIELD_NAME#\"";
+$MESS["CRM_TRACKED_OBJECT_ENTITY_DELETE_EVENT_NAME"] = "Menyingkirkan pautan ke \"#FIELD_NAME#\"";
+$MESS["CRM_TRACKED_OBJECT_UPDATE_EVENT_NAME"] = "Medan \"#FIELD_NAME#\" diubah";

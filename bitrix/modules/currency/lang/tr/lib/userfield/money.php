@@ -1,0 +1,4 @@
+<?
+$MESS["USER_TYPE_MONEY_DEFAULT_VALUE"] = "Varsayılan değer";
+$MESS["USER_TYPE_MONEY_DESCRIPTION"] = "Para";
+?>

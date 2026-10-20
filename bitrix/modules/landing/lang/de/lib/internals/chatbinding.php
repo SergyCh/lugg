@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_TABLE_FIELD_ENTITY_ID"] = "ID der Anbindung";
+$MESS["LANDING_TABLE_FIELD_ENTITY_TYPE"] = "Anbindungstyp";
+$MESS["LANDING_TABLE_FIELD_INTERNAL_CHAT_ID"] = "ID des internen Chats";
+?>

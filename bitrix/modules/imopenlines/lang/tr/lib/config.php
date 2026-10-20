@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_ADD_ERROR"] = "Açık Kanal oluşturulurken hata";
+$MESS["IMOL_CONFIG_CLOSE_TEXT"] = "Bizimle iletişime geçtiğiniz için teşekkürler! Lütfen servisimizle ilgili fikirlerinizi iletin?";
+$MESS["IMOL_CONFIG_CLOSE_TEXT_2"] = "Yaptığınız iş birliği için teşekkür ederiz.";
+$MESS["IMOL_CONFIG_KPI_FIRST_ANSWER_TEXT"] = "#OPERATOR#, ##DIALOG# görüşmesinde maksimum ilk yanıt süresini aştı.";
+$MESS["IMOL_CONFIG_KPI_FURTHER_ANSWER_TEXT"] = "#OPERATOR#, ##DIALOG# görüşmesinde maksimum yanıt süresini aştı.";
+$MESS["IMOL_CONFIG_LINE_NAME"] = "Açık Kanal #NAME#";
+$MESS["IMOL_CONFIG_NO_ANSWER_NEW"] = "Maalesef şu anda isteğinizi yerine getiremiyoruz. Mümkün olan en kısa sürede size geri döneceğiz.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_DISLIKE"] = "Yardımcı olamadığımız için özür dileriz. Görüşleriniz hizmetimizi geliştirmemize yardımcı olacaktır.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_LIKE"] = "Teşekkür ederiz!";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_TEXT"] = "Lütfen performansımızı değerlendirin.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_DISLIKE"] = "Yardımcı olamadığımız için özür dileriz. Görüşleriniz hizmetimizi geliştirmemize yardımcı olacaktır.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_LIKE"] = "Teşekkür ederiz!";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_TEXT"] = "Lütfen sunduğumuz hizmete puan verin.[br][br]Memnun kaldıysanız 1, daha iyisinin olabileceğini düşünüyorsanız 0 gönderin.";
+$MESS["IMOL_CONFIG_WELCOME_MESSAGE"] = "[b]#COMPANY_NAME#[/b], Açık Kanal'a hoş geldiniz! [br] Kısa süre içinde bir yanıt alacaksınız, lütfen bekleyin.";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_2"] = "Maalesef şu anda sizinle konuşamıyoruz. [br][br] Sorunuzu girin, en kısa zamanda size geri döneceğiz.";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_3"] = "[b]#COMPANY_NAME#[/b] web sitesine hoş geldiniz![/b] Açık Kanal[br]Ne yazık ki, sizinle şu anda sohbet edemiyoruz.[br][br]Sorunuzu yazılı olarak iletmeniz durumunda, mümkün olan en kısa sürede size geri döneceğiz.";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_DEPARTMENT_QUEUE"] = "Kuyruk, en az bir kişi gerektirir (eklediğiniz bölüm, çalışan içermiyor)";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_QUEUE"] = "Kuyruk, en az bir kişi gerektirir";
+$MESS["IMOL_ERROR_UPDATE_NO_LOAD_LINE"] = "Var olmayan bir Açık Kanal güncelleme girişimi";
+$MESS["IMOL_ERROR_UPDATE_NO_VALID_QUEUE"] = "Geçersiz kuyruk verileri kaydetme girişimi";
+$MESS["IMOL_UPDATE_ERROR"] = "Açık Kanal güncellenirken hata";

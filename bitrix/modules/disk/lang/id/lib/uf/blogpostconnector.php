@@ -1,0 +1,3 @@
+<?php
+$MESS["DISK_UF_BLOG_POST_CONNECTOR_MEMBERS_ALL"] = "Kepada semua karyawan";
+$MESS["DISK_UF_BLOG_POST_CONNECTOR_TITLE"] = "Posting Feed";

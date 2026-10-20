@@ -1,0 +1,6 @@
+<?
+$MESS["MAIN_KANBAN_CANCEL_BUTTON"] = "ยกเลิก";
+$MESS["MAIN_KANBAN_DROPZONE_CANCEL"] = "ยกเลิก";
+$MESS["MAIN_KANBAN_ERROR_CLOSE"] = "ปิด";
+$MESS["MAIN_KANBAN_ERROR_OK"] = "ตกลง";
+?>

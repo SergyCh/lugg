@@ -1,0 +1,3 @@
+<?
+$MESS["VI_PAGE_SIP_OFFICE_TITLE"] = "SIP连接器：办公室PBX";
+?>

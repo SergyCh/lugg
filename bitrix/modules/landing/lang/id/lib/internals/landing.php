@@ -1,0 +1,20 @@
+<?php
+$MESS["LANDING_TABLE_ERROR_CANT_BE_EMPTY"] = "Alamat halaman tidak boleh kosong.";
+$MESS["LANDING_TABLE_ERROR_FOLDER_NOT_FOUND"] = "Folder tidak ditemukan.";
+$MESS["LANDING_TABLE_ERROR_LD_IS_LOCK"] = "Halaman tidak bisa dihapus";
+$MESS["LANDING_TABLE_ERROR_SITE_NOT_FOUND"] = "Situs tidak ditemukan.";
+$MESS["LANDING_TABLE_ERROR_SLASH_IS_NOT_ALLOWED"] = "Karakter garis miring tidak dapat digunakan dalam alamat landing.";
+$MESS["LANDING_TABLE_FIELD_CREATED_BY_ID"] = "Dibuat oleh ID pengguna";
+$MESS["LANDING_TABLE_FIELD_DATE_CREATE"] = "Dibuat pada";
+$MESS["LANDING_TABLE_FIELD_DATE_MODIFY"] = "Dimodifikasi pada";
+$MESS["LANDING_TABLE_FIELD_DATE_PUBLIC"] = "Dipublikasikan pada";
+$MESS["LANDING_TABLE_FIELD_DESCRIPTION"] = "Deskripsi singkat";
+$MESS["LANDING_TABLE_FIELD_LANDING_ACTIVE"] = "Status halaman";
+$MESS["LANDING_TABLE_FIELD_LANDING_CODE"] = "Jalur relatif";
+$MESS["LANDING_TABLE_FIELD_LANDING_PUBLIC"] = "Publik";
+$MESS["LANDING_TABLE_FIELD_LANDING_SITEMAP"] = "Peta situs";
+$MESS["LANDING_TABLE_FIELD_LANDING_TITLE"] = "Nama halaman";
+$MESS["LANDING_TABLE_FIELD_MODIFIED_BY_ID"] = "Dimodifikasi oleh ID pengguna";
+$MESS["LANDING_TABLE_FIELD_SITE_ID"] = "Situs Web";
+$MESS["LANDING_TABLE_FIELD_TPL_ID"] = "Template";
+$MESS["LANDING_TABLE_FIELD_XML_ID"] = "ID Eksternal";

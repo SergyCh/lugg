@@ -1,0 +1,9 @@
+<?
+$MESS["ABOUT_MENU_BANK"] = "銀行詳細";
+$MESS["ABOUT_MENU_COMPANY"] = "今日の会社";
+$MESS["ABOUT_MENU_CONTACTS"] = "連絡先";
+$MESS["ABOUT_MENU_HISTORY"] = "履歴";
+$MESS["ABOUT_MENU_MISSION"] = "ミッションと戦略";
+$MESS["ABOUT_MENU_STYLE"] = "企業文化";
+$MESS["ABOUT_MENU_TOPS"] = "管理";
+?>

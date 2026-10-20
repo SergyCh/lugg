@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_QR_DESCRIPTION"] = "追蹤造訪之後，在客戶使用其個人QR代碼時，變更該階段。";
+$MESS["CRM_AUTOMATION_TRIGGER_QR_NAME"] = "掃描QR代碼";
+$MESS["CRM_AUTOMATION_TRIGGER_QR_NAME_1"] = "追蹤客戶使用的QR代碼";

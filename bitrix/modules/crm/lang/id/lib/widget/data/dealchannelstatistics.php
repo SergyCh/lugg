@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_DEAL_CHANNEL_STAT_PRESET_OVERALL_COUNT"] = "Jumlah transaksi";
+$MESS["CRM_DEAL_CHANNEL_STAT_PRESET_OVERALL_SUM"] = "Total nilai transaksi";
+?>

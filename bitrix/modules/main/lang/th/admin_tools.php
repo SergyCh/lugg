@@ -1,0 +1,6 @@
+<?php
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "ปิดใช้งาน";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "ปิดใช้งาน";
+$MESS["MAIN_ADMIN_MENU_CLOSE"] = "ปิด";
+$MESS["MAIN_ADMIN_MENU_DELETE"] = "ลบ";
+$MESS["MAIN_ADMIN_MENU_EDIT"] = "แก้ไข";

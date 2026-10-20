@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_EXTERNAL_CHANNEL_ACTIVITY_TYPE_ACTIVITY"] = "Import der Dokumente";
+$MESS["CRM_EXTERNAL_CHANNEL_ACTIVITY_TYPE_AGENT"] = "Unternehmen und Kontakte importieren";
+$MESS["CRM_EXTERNAL_CHANNEL_ACTIVITY_TYPE_ACTIVITY_FACE_CARD"] = "Kassenzettel aus 1? Face Card";
+?>

@@ -1,0 +1,25 @@
+<?php
+$MESS["CSPL_CREATE_PRODUCT_IN_DESKTOP_VERSION"] = "Tạo sản phẩm trong phiên bản đầy đủ";
+$MESS["CSPL_DOCUMENT_HAS_NO_PRODUCTS"] = "Đối tượng kho hàng không có sản phẩm nào";
+$MESS["CSPL_MENU"] = "Menu";
+$MESS["CSPL_MENU_ADD_NEW_PRODUCT_TITLE"] = "Sản phẩm mới";
+$MESS["CSPL_MENU_CHOOSE_FROM_DB"] = "Chọn từ danh mục";
+$MESS["CSPL_MENU_CREATE_ARTNUMBER"] = "Tạo sản phẩm với số sê-ri";
+$MESS["CSPL_MENU_CREATE_BARCODE"] = "Tạo sản phẩm với mã vạch";
+$MESS["CSPL_MENU_CREATE_PRODUCT"] = "Tạo sản phẩm";
+$MESS["CSPL_MENU_CREATE_SKU"] = "Tạo SKU";
+$MESS["CSPL_MENU_SEARCH_PRODUCT_BY_BARCODE"] = "Tìm kiếm theo mã vạch";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_EDIT"] = "Sửa";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_OPEN"] = "Mở";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_REMOVE"] = "Xóa";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION"] = "Bạn có chắc chắn muốn xóa hồ sơ này khỏi đối tượng kho hàng?";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION_CANCEL"] = "Hủy bỏ";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION_OK"] = "Xóa";
+$MESS["CSPL_PRODUCT_DETAIL_BACKDROP_TITLE"] = "Dữ liệu sản phẩm";
+$MESS["CSPL_PRODUCT_NOT_FOUND_BY_BARCODE"] = "Không tìm thấy sản phẩm nào với mã vạch này trong danh mục";
+$MESS["CSPL_REMOVE_PRODUCT_ERROR"] = "Không thể xóa sản phẩm từ đối tượng kho hàng";
+$MESS["CSPL_UNKNOWN_ERROR"] = "Đã có lỗi xảy ra...";
+$MESS["CSPL_UPDATE_TAB_ERROR"] = "Lỗi tải dữ liệu";
+$MESS["CSPL_VALIDATION_ERROR_EMPTY_NAME"] = "Mục ##NUM# không có tên sản phẩm";
+$MESS["CSPL_VALIDATION_ERROR_PHOTO_HAS_ERROR"] = "Mục ##NUM# có ảnh sản phẩm không hợp lệ. Hãy xóa các ảnh đó và tải chúng lên một lần nữa.";
+$MESS["CSPL_VALIDATION_ERROR_PHOTO_IS_LOADING"] = "Mục ##NUM# không có ảnh sản phẩm nào.";

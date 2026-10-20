@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_TIMELINE_CLIENT_TITLE"] = "Khách hàng";
+$MESS["CRM_TIMELINE_MARKET_PANEL_TEXT"] = "Hơn 1000 tiện ích bổ sung cho CRM của bạn";
+$MESS["CRM_TIMELINE_MARKET_PANEL_TEXT_DETAILS"] = "Tìm hiểu thêm";
+$MESS["CRM_TIMELINE_MENU_FASTEN"] = "Ghim";
+$MESS["CRM_TIMELINE_MENU_UNFASTEN"] = "Bỏ ghim";

@@ -1,0 +1,34 @@
+<?
+$MESS["CAL_CONVERT"] = "カレンダーを変換する";
+$MESS["CAL_CONVERT_FROM"] = "From";
+$MESS["CAL_CONVERT_GROUPS"] = "グループカレンダー";
+$MESS["CAL_CONVERT_IBLOCK_LIST"] = "カレンダータイプに変換する情報ブロック";
+$MESS["CAL_CONVERT_PROCES"] = "変換プロセス";
+$MESS["CAL_CONVERT_PROCESSING"] = "今変換しています...";
+$MESS["CAL_CONVERT_PROCESSING_NOTICE"] = "注意! 変換プロセスを中止したり、ブラウザのページを閉じたりしないでください。 変換結果が無効になります。";
+$MESS["CAL_CONVERT_SET"] = "カレンダーモジュールの設定";
+$MESS["CAL_CONVERT_STAGE_CREATE_TYPES"] = "カレンダータイプの作成";
+$MESS["CAL_CONVERT_STAGE_GROUP_CALS"] = " \"#GROUP_NAME#\"のカレンダーを変換する: (calendars:#SECT_COUNT#, events:#EVENTS_COUNT#)";
+$MESS["CAL_CONVERT_STAGE_PREPARE"] = "変換を準備する";
+$MESS["CAL_CONVERT_STAGE_SAVE"] = "パラメータを保存する";
+$MESS["CAL_CONVERT_STAGE_TYPE"] = " \"#TYPE_NAME#\"のカレンダーを変換する: (calendar:#SECT_COUNT#, events:#EVENTS_COUNT#)";
+$MESS["CAL_CONVERT_STAGE_USER_CALS"] = "#USER_NAME#のカレンダーを変換する: (calendars:#SECT_COUNT#, events:#EVENTS_COUNT#)";
+$MESS["CAL_CONVERT_START"] = "変換する";
+$MESS["CAL_CONVERT_SUCCESS"] = "変換が完了しました";
+$MESS["CAL_CONVERT_USERS"] = "ユーザーカレンダー";
+$MESS["CAL_GO_TO_SETTINGS"] = "モジュールの設定を開く";
+$MESS["CAL_MODULES"] = "モジュール";
+$MESS["CAL_NOT_1"] = "カレンダーの種類に変換する情報ブロックを確認します  必要に応じて、選択したタイプの名前やシンボリックコードを変更することができます";
+$MESS["CAL_NOT_2"] = "カレンダーモジュールの推奨設定を確認します";
+$MESS["CAL_NOT_3"] = "\"変換\"ボタンをクリックします";
+$MESS["CAL_NOT_4"] = "変換プロセスが完了したら、イベントカレンダーモジュールの設定ページを開き、カレンダーの種類が正しいことと、適切なアクセス権があることを確認します";
+$MESS["CAL_NOT_PARSE"] = "正しいモジュール設定を得るためには、ウェブサイトのパブリックファイルを分析する必要があります";
+$MESS["CAL_PARSE_CONTENT"] = "パブリックファイルを分析する";
+$MESS["CAL_PROC_WAIT"] = "パブリックファイルの分析...";
+$MESS["CAL_PRODUCT_SETTINGS"] = "システム設定";
+$MESS["CAL_SETTINGS"] = "設定";
+$MESS["MOD_BACK"] = "モジュールに戻る";
+$MESS["TYPE_CONVERT_IT"] = "このタイプを変換する";
+$MESS["TYPE_ID"] = "シンボリックコード";
+$MESS["TYPE_TITLE"] = "名前";
+?>

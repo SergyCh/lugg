@@ -1,0 +1,7 @@
+<?
+$MESS["M_CRM_COMM_ACTION_CALL"] = "通话";
+$MESS["M_CRM_COMM_ACTION_MAIL"] = "电子邮件";
+$MESS["M_CRM_COMM_LIST_DOWN_TEXT"] = "释放以刷新";
+$MESS["M_CRM_COMM_LIST_LOAD_TEXT"] = "正在更新...";
+$MESS["M_CRM_COMM_LIST_PULL_TEXT"] = "下拉以刷新";
+?>

@@ -1,0 +1,7 @@
+<?
+$MESS["IMOL_UI_HELPER_ENTITY_SEL_BTN"] = "選択する";
+$MESS["IMOL_UI_HELPER_ENTITY_SEL_LAST"] = "最終";
+$MESS["IMOL_UI_HELPER_ENTITY_SEL_SEARCH"] = "検索";
+$MESS["IMOL_UI_HELPER_SEL_SEARCH_NO_RESULT"] = "エントリは見つかりませんでした";
+$MESS["IMOL_UI_HELPER_STAT_INDEX"] = "検索インデックスに統計情報を追加する";
+?>

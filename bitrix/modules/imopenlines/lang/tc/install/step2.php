@@ -1,0 +1,3 @@
+<?
+$MESS["IMOPENLINES_INSTALL_COMPLETE"] = "該模組已經成功安裝。";
+?>

@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_SSMSA_EMPTY_PHONE_NUMBER"] = "電話番号が指定されていません";
+$MESS["CRM_SSMSA_EMPTY_PROVIDER"] = "プロバイダが選択されていません";
+$MESS["CRM_SSMSA_EMPTY_TEXT"] = "メッセージテキストは空です";
+$MESS["CRM_SSMSA_MESSAGE_FROM"] = "From";
+$MESS["CRM_SSMSA_MESSAGE_TEXT"] = "メッセージテキスト";
+$MESS["CRM_SSMSA_NO_MESSAGESERVICE"] = "メッセージングサービスモジュールがインストールされていません。";
+$MESS["CRM_SSMSA_NO_PROVIDER"] = "SMSプロバイダが登録されていないか、削除されています";
+$MESS["CRM_SSMSA_PAYMENT_REQUIRED"] = "アプリが支払われなかった";
+$MESS["CRM_SSMSA_PHONE_TYPE"] = "クライアントの電話番号タイプ";
+$MESS["CRM_SSMSA_PHONE_TYPE_EMPTY_OPTION"] = "自動選択";
+$MESS["CRM_SSMSA_PROVIDER"] = "プロバイダ";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE"] = "受信者の種類";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_ENTITY"] = "顧客";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_USER"] = "従業員";
+$MESS["CRM_SSMSA_RECIPIENT_USER"] = "従業員";
+$MESS["CRM_SSMSA_SEND_ACTIVITY_SUBJECT"] = "アウトバウンドSMSメッセージ";
+$MESS["CRM_SSMSA_SEND_RESULT_TRUE"] = "#PHONE#に送信されたSMSメッセージ";
+$MESS["CRM_SSMSA_TIMELINE_ERROR"] = "メッセージは送信されませんでした。#ERROR_TEXT#";

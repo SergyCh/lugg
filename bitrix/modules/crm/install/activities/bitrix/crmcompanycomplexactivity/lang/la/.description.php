@@ -1,0 +1,7 @@
+<?php
+$MESS["CRM_COMPLEX_ACTIVITY_COMPANY_DESCRIPTION"] = "Crea y modifica compañías, asigna personas responsables y observadores, y lleva a cabo otras acciones relacionadas con la compañía.";
+$MESS["CRM_COMPLEX_ACTIVITY_COMPANY_DESCRIPTION_NODE_ACTION_ADD_COMMENT"] = "Agregar un comentario";
+$MESS["CRM_COMPLEX_ACTIVITY_COMPANY_DESCRIPTION_NODE_ACTION_CHANGE_COMPANY"] = "Modificar compañía";
+$MESS["CRM_COMPLEX_ACTIVITY_COMPANY_DESCRIPTION_NODE_ACTION_CREATE_COMPANY"] = "Crear compañía";
+$MESS["CRM_COMPLEX_ACTIVITY_COMPANY_DESCRIPTION_NODE_ACTION_DELETE_COMPANY"] = "Eliminar compañía";
+$MESS["CRM_COMPLEX_ACTIVITY_COMPANY_NAME"] = "Compañía";

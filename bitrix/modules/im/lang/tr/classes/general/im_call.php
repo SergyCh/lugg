@@ -1,0 +1,29 @@
+<?
+$MESS["IM_CALL_CHAT_BUSY_F"] = "Çağrı tamamlanamadı: #USER_NAME# şu an başka bir arama yapıyor.";
+$MESS["IM_CALL_CHAT_BUSY_M"] = "Çağrı tamamlanamadı: #USER_NAME# şu an başka bir arama yapıyor.";
+$MESS["IM_CALL_CHAT_CLOSE_F"] = "#USER_NAME# çağrıyı sona erdirdi";
+$MESS["IM_CALL_CHAT_CLOSE_M"] = "#USER_NAME# çağrıyı sona erdirdi";
+$MESS["IM_CALL_CHAT_DECLINE_F"] = "Çağrı tamamlanamadı: #USER_NAME# aramayı iptal etti.";
+$MESS["IM_CALL_CHAT_DECLINE_M"] = "Çağrı tamamlanamadı: #USER_NAME# aramayı iptal etti.";
+$MESS["IM_CALL_CHAT_END"] = "Çağrı bitti";
+$MESS["IM_CALL_CHAT_END_F"] = "#USER_NAME# çağrıdan ayrıldı";
+$MESS["IM_CALL_CHAT_END_M"] = "#USER_NAME# çağrıdan ayrıldı";
+$MESS["IM_CALL_CHAT_ERROR"] = "Çağrı tamamlanamadı: #USER_NAME# teknik sorunlar yaşıyor.";
+$MESS["IM_CALL_CHAT_ERROR_F"] = "#USER_NAME# teknik aksaklık yüzünden bağlanamıyor";
+$MESS["IM_CALL_CHAT_ERROR_M"] = "#USER_NAME# teknik aksaklık yüzünden bağlanamıyor";
+$MESS["IM_CALL_CHAT_G_BUSY_F"] = "#USER_NAME# başka bir çağrıda ve meşgul";
+$MESS["IM_CALL_CHAT_G_BUSY_M"] = "#USER_NAME# başka bir çağrıda ve meşgul";
+$MESS["IM_CALL_CHAT_G_DECLINE_F"] = "#USER_NAME# çağrıyı kabul etmedi";
+$MESS["IM_CALL_CHAT_G_DECLINE_M"] = "#USER_NAME# çağrıyı kabul etmedi";
+$MESS["IM_CALL_CHAT_INIT_F"] = "#USER_NAME# çağrıyı başlattı";
+$MESS["IM_CALL_CHAT_INIT_M"] = "#USER_NAME# çağrıyı başlattı";
+$MESS["IM_CALL_CHAT_OFFLINE"] = "Çağrı tamamlanamadı: #USER_NAME# çevrimiçi değil veya çağrıları destekleyen bir uygulama kullanmıyor";
+$MESS["IM_CALL_CHAT_START"] = "Çağrı başlatıldı";
+$MESS["IM_CALL_CHAT_START_F"] = "#USER_NAME# çağrıya katıldı";
+$MESS["IM_CALL_CHAT_START_M"] = "#USER_NAME# çağrıya katıldı";
+$MESS["IM_CALL_CHAT_TIMEOUT"] = "Çağrı tamamlanamadı: kullanıcı cevap vermedi";
+$MESS["IM_CALL_CHAT_WAIT"] = "Çağrı tamamlanamadı: #USER_NAME# cevap vermedi.";
+$MESS["IM_CALL_INVITE"] = "#USER_NAME# kullanıcısından gelen çağrı";
+$MESS["IM_CALL_INVITE_NA"] = "Bitrix24 kullancısı";
+$MESS["IM_ERROR_CALL_PRIVACY"] = "Arama yapılamıyor çünkü aranan taraf sadece kendi kişiler listesinde yer alan kişileri kabul ediyor.";
+?>

@@ -1,0 +1,35 @@
+<?
+$MESS["COPY_FOLDER"] = "ファイルがコピーされるフォルダ(サイトのルートフォルダに関連する):";
+$MESS["COPY_PUBLIC_FILES"] = "パブリックファイルをコピーする";
+$MESS["INSTALL_PUBLIC_REW"] = "既存のファイルを上書きする";
+$MESS["MOD_ACTION"] = "アクション";
+$MESS["MOD_BACK"] = "モジュールに戻る";
+$MESS["MOD_DATE_UPDATE"] = "更新日";
+$MESS["MOD_DELETE"] = "削除する";
+$MESS["MOD_DEMO_DIR"] = "次のリンクを使用して、公開セクションの実際のコンポーネントを表示します。";
+$MESS["MOD_DEMO_LINK"] = "リンク";
+$MESS["MOD_DEMO_SITE"] = "サイト";
+$MESS["MOD_INSTALL"] = "インストール";
+$MESS["MOD_INSTALLED"] = "インストール済み";
+$MESS["MOD_INSTALL_BUTTON"] = "インストール";
+$MESS["MOD_INST_ERR"] = "インストールエラー:";
+$MESS["MOD_INST_OK"] = "モジュールが正常にインストールされました";
+$MESS["MOD_MAIN_DESCRIPTION"] = "テクノロジー#A1#\"SiteUpdate\"#A2#を持つカーネル製品。";
+$MESS["MOD_MAIN_MODULE"] = "メインモジュール";
+$MESS["MOD_NAME"] = "名前";
+$MESS["MOD_NOT_INSTALLED"] = "インストールされていない";
+$MESS["MOD_PARTNER_NAME"] = "会社<a target='_blank' href='#URI#'>#NAME#</a>";
+$MESS["MOD_SETUP"] = "ステータス";
+$MESS["MOD_UNINST_DEL"] = "モジュールの削除";
+$MESS["MOD_UNINST_DEN"] = "このモジュールはアンインストールできません";
+$MESS["MOD_UNINST_ERR"] = "アンインストールエラー:";
+$MESS["MOD_UNINST_OK"] = "モジュールが正常に削除されました";
+$MESS["MOD_UNINST_SAVE"] = "データベーステーブルを保持する:";
+$MESS["MOD_UNINST_SAVE_EVENTS"] = "タイプとメッセージテンプレートを保持する";
+$MESS["MOD_UNINST_SAVE_TABLES"] = "テーブルを保持する";
+$MESS["MOD_UNINST_WARN"] = "警告!<br>モジュールがシステムから削除されます";
+$MESS["MOD_VERSION"] = "バージョン";
+$MESS["RESET"] = "リセット";
+$MESS["SAVE"] = "変更内容を保存";
+$MESS["TITLE"] = "モジュール管理";
+?>

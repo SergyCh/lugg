@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_ACTIVITY_VISIT_CONSENT_CLOSE"] = "Đóng";
+?>

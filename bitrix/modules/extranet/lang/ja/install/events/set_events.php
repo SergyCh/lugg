@@ -1,0 +1,14 @@
+<?
+$MESS["EXTRANET_INVITATION_DESC"] = "#CHECKWORD#- チェックワード";
+$MESS["EXTRANET_INVITATION_MESSAGE"] = "#SITE_NAME#からの通知";
+$MESS["EXTRANET_INVITATION_NAME"] = "新しいサイトのユーザーの招待";
+$MESS["EXTRANET_INVITATION_SUBJECT"] = "#SITE_NAME#:あなたは招待されています";
+$MESS["EXTRANET_WG_FROM_ARCHIVE_DESC"] = "#WG_ID#- ワークグループID";
+$MESS["EXTRANET_WG_FROM_ARCHIVE_MESSAGE"] = "#SITE_NAME#のワークグループ '#WG_NAME#' \"#WG_ID#\"はアーカイブされていません";
+$MESS["EXTRANET_WG_FROM_ARCHIVE_NAME"] = "ワークグループはアーカイブされていません";
+$MESS["EXTRANET_WG_FROM_ARCHIVE_SUBJECT"] = "#SITE_NAME#: '#WG_NAME#'ワークグループのアーカイブが解除されました";
+$MESS["EXTRANET_WG_TO_ARCHIVE_DESC"] = "#WG_ID#- ワークグループID";
+$MESS["EXTRANET_WG_TO_ARCHIVE_MESSAGE"] = "#SITE_NAME#のワークグループ '#WG_NAME#' \"#WG_ID#\"がアーカイブされました";
+$MESS["EXTRANET_WG_TO_ARCHIVE_NAME"] = "ワークグループがアーカイブされました";
+$MESS["EXTRANET_WG_TO_ARCHIVE_SUBJECT"] = "#SITE_NAME#: '#WG_NAME#'ワークグループがアーカイブされました";
+?>

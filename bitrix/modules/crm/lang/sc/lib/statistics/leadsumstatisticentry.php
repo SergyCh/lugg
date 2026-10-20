@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_LEAD_SUM_STAT_ENTRY_REBUILD"] = "请<a id=\"#ID#\" href=\"#URL#\">更新线索统计信息</a>，以获得正确的报告。";
+$MESS["CRM_LEAD_SUM_STAT_ENTRY_REBUILD_DLG_SUMMARY"] = "这将更新线索统计信息。可能需要一段时间。";
+$MESS["CRM_LEAD_SUM_STAT_ENTRY_REBUILD_DLG_TITLE"] = "更新线索统计";
+$MESS["CRM_LEAD_SUM_STAT_ENTRY_SLOT_SUM_TOTAL"] = "总金额";
+$MESS["CRM_LEAD_SUM_STAT_ENTRY_TITLE"] = "线索";
+?>

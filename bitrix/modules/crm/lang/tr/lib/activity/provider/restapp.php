@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ACTIVITY_PROVIDER_REST_APP_NAME"] = "Uygulama Etkinliği";
+$MESS["CRM_ACTIVITY_PROVIDER_REST_APP_OPEN_BUTTON"] = "Uygulamayı Aç";
+?>

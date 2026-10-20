@@ -1,0 +1,3 @@
+<?php
+$MESS["DISK_INTEGRATION_IM_CALL_CALL_DOCUMENT_CREATED"] = "สร้างเอกสารแล้ว";
+$MESS["DISK_INTEGRATION_IM_CALL_CALL_RESUME_CREATED"] = "สร้างสรุปเหตุการณ์แล้ว";

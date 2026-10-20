@@ -1,0 +1,27 @@
+<?php
+$MESS["ADDRESS"] = "Alamat";
+$MESS["CSTORE_SORT"] = "Isih";
+$MESS["DATE_CREATE"] = "Dicipta pada";
+$MESS["DATE_MODIFY"] = "Diubah suai pada";
+$MESS["DELETE_STORE_ALT"] = "Hapus";
+$MESS["DELETE_STORE_CONFIRM"] = "Adakah anda pasti anda mahu menghapuskan gudang?";
+$MESS["DESCRIPTION"] = "Penerangan";
+$MESS["EDIT_STORE_ALT"] = "Sunting";
+$MESS["GPS_N"] = "Latitud GPS";
+$MESS["GPS_S"] = "Longitud GPS";
+$MESS["ISSUING_CENTER"] = "Lokasi pungut";
+$MESS["IS_DEFAULT"] = "Lalai";
+$MESS["MODIFIED_BY"] = "Diubah suai oleh";
+$MESS["PHONE"] = "Telefon";
+$MESS["SCHEDULE"] = "Waktu perniagaan";
+$MESS["SHIPPING_CENTER"] = "Bersedia untuk penghantaran";
+$MESS["STORE_ACTIVE"] = "Aktif";
+$MESS["STORE_ADD_NEW"] = "Tambah";
+$MESS["STORE_ADD_NEW_ALT"] = "Tambah gudang baharu";
+$MESS["STORE_CODE"] = "Kod simbolik";
+$MESS["STORE_IMAGE"] = "Imej";
+$MESS["STORE_SITE_ID"] = "Tapak";
+$MESS["STORE_TITLE"] = "Gudang";
+$MESS["STORE_XML_ID"] = "ID Luaran";
+$MESS["TITLE"] = "Nama";
+$MESS["USER_ID"] = "Dicipta oleh";

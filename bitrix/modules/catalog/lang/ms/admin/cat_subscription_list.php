@@ -1,0 +1,26 @@
+<?php
+$MESS["PSL_ACCESS_DENIED"] = "Akses ditolak";
+$MESS["PSL_ACTION_ACTIVATE"] = "Aktifkan";
+$MESS["PSL_ACTION_DEACTIVATE"] = "Nonaktifkan";
+$MESS["PSL_ACTION_DELETE"] = "Hapus";
+$MESS["PSL_ACTIVE"] = "Aktif";
+$MESS["PSL_CONTACT_TYPE"] = "Jenis kenalan";
+$MESS["PSL_DATE_FROM"] = "Langganan aktif sejak";
+$MESS["PSL_DATE_TO"] = "Langganan aktif sehingga";
+$MESS["PSL_DELETE_SUBSCRIBE"] = "Hapus";
+$MESS["PSL_FILTER_ACTIVE"] = "Aktif";
+$MESS["PSL_FILTER_CONTACT_TYPE"] = "Jenis kenalan";
+$MESS["PSL_FILTER_DATE_FROM"] = "Langganan aktif sejak";
+$MESS["PSL_FILTER_DATE_TO"] = "Langganan aktif sehingga";
+$MESS["PSL_FILTER_ID"] = "ID";
+$MESS["PSL_FILTER_ITEM_ID"] = "ID Produk";
+$MESS["PSL_FILTER_NO"] = "Tidak";
+$MESS["PSL_FILTER_USER_CONTACT"] = "Kenalan pengguna";
+$MESS["PSL_FILTER_USER_ID"] = "Pengguna";
+$MESS["PSL_FILTER_YES"] = "Ya";
+$MESS["PSL_ITEM_ID"] = "ID Produk";
+$MESS["PSL_PAGE_TITLE"] = "Langganan";
+$MESS["PSL_PRODUCT_NAME"] = "Nama produk";
+$MESS["PSL_SITE_ID"] = "ID laman web";
+$MESS["PSL_USER"] = "Pengguna";
+$MESS["PSL_USER_CONTACT"] = "Kenalan pengguna";

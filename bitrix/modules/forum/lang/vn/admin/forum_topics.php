@@ -1,0 +1,36 @@
+<?
+$MESS["FM_ACT_DELETE"] = "Xoá";
+$MESS["FM_ACT_MOVE"] = "Di chuyển ";
+$MESS["FM_FROM_TILL_TIMESTAMP"] = "Ngày cuối cùng phải lớn hơn ngày đầu tiên.";
+$MESS["FM_TITLE_APPROVED"] = "Sự kiểm duyệt";
+$MESS["FM_TITLE_AUTHOR"] = "Tác giả";
+$MESS["FM_TITLE_DATE_CREATE"] = "Được tạo";
+$MESS["FM_TITLE_DATE_LAST_POST"] = "Đã chỉnh sửa";
+$MESS["FM_TITLE_DESCRIPTION"] = "Mô tả";
+$MESS["FM_TITLE_FORUM"] = "Diễn đàn ";
+$MESS["FM_TITLE_LAST_MESSAGE"] = "Tin nhắn cuối ";
+$MESS["FM_TITLE_MESSAGES"] = "các tin nhắn";
+$MESS["FM_TITLE_NAME"] = "Tên";
+$MESS["FM_TITLE_SORT"] = "Sắp xếp ";
+$MESS["FM_TITLE_STATE"] = "Nhà nước ";
+$MESS["FM_TITLE_USER_START_ID"] = "Author ID";
+$MESS["FM_TITLE_VIEWS"] = "Lượt xem";
+$MESS["FM_TOPICS"] = "các tin nhắn";
+$MESS["FM_WRONG_DATE_CREATE_FROM"] = "Xin vui lòng nhập đúng hạn dưới của phạm vi ngày thành lập";
+$MESS["FM_WRONG_DATE_CREATE_TILL"] = "Vui lòng sửa giá trị thời gian cuối cùng cho ngày tạo.";
+$MESS["FM_WRONG_DATE_FROM"] = "Vui lòng sửa giá trị ngày đầu tiên cho ngày tạo bài viết cuối cùng.";
+$MESS["FM_WRONG_DATE_TILL"] = "Vui lòng sửa giá trị ngày cuối cùng cho ngày tạo bài viết cuối cùng.";
+$MESS["FM_WRONG_FORUM_ID"] = "Điểm đến diễn đàn không chính xác.";
+$MESS["FM_WRONG_UPDATE"] = "Cập nhật thất bại ";
+$MESS["FORUM_TOPICS"] = "Quản lý các chủ đề ";
+$MESS["F_ALL"] = "Tất cả";
+$MESS["F_CLOSE"] = "Đã đóng";
+$MESS["F_HIDE"] = "Không được phê duyệt ";
+$MESS["F_LINK"] = "Liên kết";
+$MESS["F_OPEN"] = "Đã mở ";
+$MESS["F_PINN"] = "Đã ghim ";
+$MESS["F_SHOW"] = "Đã được phê duyệt ";
+$MESS["F_UNPINN"] = "Đã bỏ ghim ";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Đã chọn:";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Đã chọn:";
+?>

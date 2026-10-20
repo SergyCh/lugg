@@ -1,0 +1,7 @@
+<?php
+$MESS["CATALOG_STORE_ENTITY_ID_FIELD"] = "ไอดี";
+$MESS["CATALOG_STORE_ENTITY_SCHEDULE_FIELD"] = "เวลาทำการ";
+$MESS["STORE_ENTITY_ACTIVE_FIELD"] = "ใช้งานอยู่";
+$MESS["STORE_ENTITY_IS_DEFAULT_FIELD"] = "คลังสินค้าเริ่มต้น";
+$MESS["STORE_ENTITY_GPS_N_FIELD"] = "ละติจูด GPS";
+$MESS["STORE_ENTITY_GPS_S_FIELD"] = "ลองจิจูด GPS";

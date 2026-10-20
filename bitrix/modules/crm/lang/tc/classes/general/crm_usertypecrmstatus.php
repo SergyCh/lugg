@@ -1,0 +1,3 @@
+<?
+$MESS["USER_TYPE_CRM_STATUS_DESCRIPTION"] = "繫結至 CRM 字典";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_CUSTOMERS_COUNT"] = "Pelanggan";
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_RATING_TITLE"] = "Pelanggan mengikut bilangan urusan";
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_TITLE"] = "Pelanggan tetap";
+?>

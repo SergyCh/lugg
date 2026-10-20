@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ACT_PROVIDER_WAIT_NAME"] = "等待";
+$MESS["CRM_ACT_PROVIDER_WAIT_SCHEDULE_NOT_EMPTY_ERROR"] = "仅当没有计划的活动时, 才能指定等待。";
+?>

@@ -1,0 +1,18 @@
+<?php
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM"] = "Komunikasi klien";
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM_AUTOMATION"] = "Pra-isi kolom formulir";
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM_FILLING"] = "Tambahkan data ke CRM";
+$MESS["CRM_SERVICE_FORM_CATEGORY_DELIVERY"] = "Pengiriman pesanan";
+$MESS["CRM_SERVICE_FORM_CATEGORY_DEPENDENCY_FIELD"] = "Formulir dengan kolom bersyarat";
+$MESS["CRM_SERVICE_FORM_CATEGORY_EVENTS"] = "Daftarkan untuk event";
+$MESS["CRM_SERVICE_FORM_CATEGORY_OTHER"] = "Lainnya";
+$MESS["CRM_SERVICE_FORM_CATEGORY_PREPARE_FORM"] = "Sematkan formulir";
+$MESS["CRM_SERVICE_FORM_CATEGORY_PRODUCTS"] = "Penjualan";
+$MESS["CRM_SERVICE_FORM_CATEGORY_SOCIAL"] = "Pemesanan lewat media sosial";
+$MESS["CRM_SERVICE_FORM_SCENARIO_CODE_ON_SITE_TEXT"] = "Klik tombol ini untuk mendapatkan HTML untuk situs Anda, atau tambahkan formulir ke widget";
+$MESS["CRM_SERVICE_FORM_SCENARIO_CODE_ON_SITE_TITLE"] = "Dapatkan HTML";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT"] = "Format event";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_LIVE"] = "Tatap muka";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_ONLINE"] = "Virtual (online)";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_RECORD"] = "Saya akan menonton siaran yang direkam";
+$MESS["CRM_WEBFORM_COMMENTS_DELIVERY_DATE"] = "Tanggal dan waktu pengiriman yang diinginkan";

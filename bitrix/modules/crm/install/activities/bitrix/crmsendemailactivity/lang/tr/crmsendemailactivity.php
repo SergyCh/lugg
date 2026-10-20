@@ -1,0 +1,22 @@
+<?php
+$MESS["CRM_SEMA_ACTIVITY_LINK_LABEL"] = "Mesajı aç";
+$MESS["CRM_SEMA_ATTACHMENT"] = "Ekler";
+$MESS["CRM_SEMA_ATTACHMENT_DISK"] = "Sürücü";
+$MESS["CRM_SEMA_ATTACHMENT_FILE_1"] = "Öğe dosyaları";
+$MESS["CRM_SEMA_ATTACHMENT_TYPE"] = "Eklenti türü";
+$MESS["CRM_SEMA_DEFAULT_BODY"] = "[metin yok]";
+$MESS["CRM_SEMA_DEFAULT_SUBJECT"] = "Yeni e-posta (#DATE#)";
+$MESS["CRM_SEMA_EMAIL_CREATION_CANCELED"] = "E-posta mesajı iptal edildi";
+$MESS["CRM_SEMA_EMAIL_FROM"] = "Kimden";
+$MESS["CRM_SEMA_EMAIL_SUBJECT"] = "Konu";
+$MESS["CRM_SEMA_EMAIL_TO"] = "Şuna";
+$MESS["CRM_SEMA_EMAIL_TYPE"] = "Müşteri adres türü";
+$MESS["CRM_SEMA_EMAIL_TYPE_EMPTY_OPTION"] = "Otomatik seç";
+$MESS["CRM_SEMA_EMPTY_PROP"] = "Mesaj metni gerekiyor";
+$MESS["CRM_SEMA_MESSAGE_TEXT"] = "Mesaj Metni";
+$MESS["CRM_SEMA_MESSAGE_TEXT_TYPE"] = "Metinden okuma";
+$MESS["CRM_SEMA_NO_ADDRESSER"] = "Müşterinin e-postası belirtilmedi";
+$MESS["CRM_SEMA_NO_FROM"] = "Mesaj göndericisi hatalı veya belirtilmemiş";
+$MESS["CRM_SEMA_NO_RESPONSIBLE"] = "Sorumlu kişi bulunamadı";
+$MESS["CRM_SEMA_TIMELINE_ERROR"] = "Mesaj gönderilemedi. #ERROR_TEXT#";
+$MESS["CRM_SEMA_USE_LINK_TRACKER"] = "Tıklama izlemeyi etkinleştir";

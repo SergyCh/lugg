@@ -1,0 +1,9 @@
+<?
+$MESS["BT_CAT_DISC_COUPON_LIST_ADD_MULTI_COUPON"] = "複数のクーポンを追加する";
+$MESS["BT_CAT_DISC_COUPON_LIST_ADD_MULTI_COUPON_TITLE"] = "種類と量を指定して一度に多くのクーポンを追加する";
+$MESS["BT_CAT_DISC_COUPON_LIST_ADD_ONE_COUPON"] = "クーポンを1つ追加する";
+$MESS["BT_CAT_DISC_COUPON_LIST_ADD_ONE_COUPON_TITLE"] = "クーポンを1つ追加する";
+$MESS["BT_CAT_DISC_COUPON_LIST_REFRESH"] = "更新";
+$MESS["BT_CAT_DISC_COUPON_LIST_REFRESH_TITLE"] = "クーポンリストをリフレッシュする";
+$MESS["BT_CAT_DISC_COUPON_LIST_SHOW_AFTER_COPY"] = "クーポンを編集するには、まず割引をコピーする必要があります";
+?>

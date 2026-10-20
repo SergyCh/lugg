@@ -1,0 +1,3 @@
+<?
+$MESS["TITLE"] = "Thỏa thuận";
+?>

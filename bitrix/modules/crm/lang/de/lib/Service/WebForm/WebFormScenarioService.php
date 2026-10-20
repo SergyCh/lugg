@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_SERVICE_FORM_CATEGORY_BOOKING"] = "Buchung";
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM"] = "Kommunikation mit Kunden";
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM_AUTOMATION"] = "Automatische Ausfüllung der Formularfelder";
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM_FILLING"] = "Daten ins CRM hinzufügen";
+$MESS["CRM_SERVICE_FORM_CATEGORY_DELIVERY"] = "Bestelllieferung";
+$MESS["CRM_SERVICE_FORM_CATEGORY_DEPENDENCY_FIELD"] = "Formulare mit abhängigen Feldern";
+$MESS["CRM_SERVICE_FORM_CATEGORY_EVENTS"] = "Sich anmelden";
+$MESS["CRM_SERVICE_FORM_CATEGORY_OTHER"] = "Sonstiges";
+$MESS["CRM_SERVICE_FORM_CATEGORY_PREPARE_FORM"] = "Formular einbetten";
+$MESS["CRM_SERVICE_FORM_CATEGORY_PRODUCTS"] = "Vertrieb";
+$MESS["CRM_SERVICE_FORM_CATEGORY_SOCIAL"] = "Bestellungen aus den Social Media";
+$MESS["CRM_SERVICE_FORM_SCENARIO_CODE_ON_SITE_TEXT"] = "Klicken Sie auf diese Schaltfläche, um HTML für Ihre Website zu bekommen, oder fügen Sie das Formular zu einem Widget hinzu";
+$MESS["CRM_SERVICE_FORM_SCENARIO_CODE_ON_SITE_TITLE"] = "HTML bekommen";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT"] = "Terminformat";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_LIVE"] = "Persönlich";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_ONLINE"] = "Virtuell (online)";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_RECORD"] = "Ich schaue mir die Aufzeichnung an";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PRODUCT2"] = "Produktauswahl mit Sofortzahlung";
+$MESS["CRM_WEBFORM_COMMENTS_DELIVERY_DATE"] = "Datum und Uhrzeit, wann Lieferung gewünscht";

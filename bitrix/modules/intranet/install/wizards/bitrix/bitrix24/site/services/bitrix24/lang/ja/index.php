@@ -1,0 +1,6 @@
+<?
+$MESS["B24_APPLICATION_1C"] = "1C + Bitrix24 CRM";
+$MESS["B24_APPLICATION_GIPHYBOT"] = "Giphy Chat Bot";
+$MESS["B24_APPLICATION_PROPERTIESBOT"] = "「連絡先の詳細」チャットボット";
+$MESS["B24_APPLICATION_PROPERTIESBOTUA"] = "会社検索チャットボット";
+?>

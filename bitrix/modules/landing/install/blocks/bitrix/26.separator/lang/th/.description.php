@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_9_SEPARATOR_LINE"] = "ตัวคั่น";
+$MESS["LANDING_BLOCK_9_SEPARATOR_NAME"] = "ตัวคั่น";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_LOST_SUM"] = "Jumlah urusan rugi";
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_PROCESS_SUM"] = "Jumlah urusan sedang dijalankan";
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_SUCCESS_SUM"] = "Jumlah urusan dimenangi";
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_SUM_TOTAL"] = "Jumlah urusan";
+?>

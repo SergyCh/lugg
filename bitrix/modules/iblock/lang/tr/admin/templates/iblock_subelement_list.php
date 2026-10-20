@@ -1,0 +1,26 @@
+<?php
+$MESS["IBEL_CATALOG_EMPTY_VALUE"] = "seçilmedi";
+$MESS["IBEL_CATALOG_MEASURE"] = "Ölçü birimi";
+$MESS["IBEL_CATALOG_MEASURE_TITLE"] = "Ölçü birimi";
+$MESS["IBEL_CATALOG_QUANTITY_RESERVED"] = "Ayırtıldı";
+$MESS["IBEL_CATALOG_TYPE"] = "Ürün türü";
+$MESS["IBEL_CATALOG_TYPE_MESS_OFFER"] = "Teklif";
+$MESS["IBEL_CATALOG_VAT_ID"] = "Vergi oranı";
+$MESS["IBSEL_A_ACTIVATE"] = "Etkinleştir";
+$MESS["IBSEL_A_CLEAR_COUNTER"] = "Görüntülenme sayacını sıfırla";
+$MESS["IBSEL_A_CLEAR_COUNTER_CONFIRM"] = "Sayacı ve ilk görüntülenme tarihini sıfırlamak istediğinden emin misin?";
+$MESS["IBSEL_A_CLEAR_COUNTER_TITLE"] = "Görüntülenme sayacını ve ilk görüntülenme tarihini sıfırla";
+$MESS["IBSEL_A_DEACTIVATE"] = "Devredışı bırak";
+$MESS["IBSEL_CATALOG_EXTRA_DESCRIPTION"] = "Taban fiyata #VALUE#  ek bedel";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT"] = "Yeni SKU Ekle";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT_DESCR"] = "Ürün için yeni bir SKU ekle";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT_WITH_GROUP"] = "Paketli SKU Ekle";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT_WITH_GROUP_DESCR"] = "Bir paket içeren bir SKU ekler";
+$MESS["IB_SE_L_EDIT_ELEMENT"] = "SKU'yu Düzenle";
+$MESS["IB_SE_L_ENTER_PRODUCT_NAME"] = "Ürün adını gir";
+$MESS["IB_SE_L_GENERATE"] = "Oluştur";
+$MESS["IB_SE_L_GENERATE_ELEMENTS"] = "SKU(lar) Üret";
+$MESS["IB_SE_L_REFRESH_ELEMENTS"] = "Yenile";
+$MESS["IB_SE_L_REFRESH_ELEMENTS_DESCR"] = "SKU listesini yenile";
+$MESS["IB_SE_L_REQUIRED_FIELDS_FIND"] = "Zorunlu olarak ayarlanmış bilgi bloğu alanları olduğu için SKU Oluşturucu yürütülemiyor. İlerlemek için o alanları tercihe bağlı şeklinde değiştir.";
+$MESS["IB_SE_L_SHOW_PRICES_AFTER_COPY"] = "SKU'ları düzenlemeden önce lütfen kopyalanmış ürünü kaydet.";

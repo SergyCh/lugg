@@ -1,0 +1,4 @@
+<?
+$MESS["CORE_CLIPBOARD_COPY_FAILURE"] = "复制失败";
+$MESS["CORE_CLIPBOARD_COPY_SUCCESS"] = "复制完成";
+?>

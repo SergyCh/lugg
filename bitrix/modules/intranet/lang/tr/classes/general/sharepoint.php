@@ -1,0 +1,31 @@
+<?
+$MESS["SP_ERROR_CLASS_NOT_EXISTS"] = "Üstlenici sınıfı mevcut değil.";
+$MESS["SP_ERROR_IBLOCK_EXISTS"] = "Bilgi bloğu zaten SharePoint listesine bağlı.";
+$MESS["SP_ERROR_LIST_EXISTS"] = "SharePoint listesi zaten bir bilgi bloğuna bağlanmış.";
+$MESS["SP_ERROR_MAX_ERRORS"] = "Maksimum muhtemek servis hataları aşıldı.";
+$MESS["SP_ERROR_METHOD_NOT_EXISTS"] = "#CLASS# müşteri sınıfı #METHOD# yöntemini desteklemiyor.";
+$MESS["SP_ERROR_MODULE_NOT_INSTALLED"] = "Modül kurulu değil.";
+$MESS["SP_ERROR_WRONG_IBLOCK_ID"] = "Geçersiz bilgi bloğu.";
+$MESS["SP_ERROR_WRONG_SP_LIST_ID"] = "Geçersiz liste kimliği.";
+$MESS["SP_ERROR_WRONG_URL"] = "Geçersiz SharePoint sunucusu URL'si.";
+$MESS["SP_IGNORE"] = "(belirtilmemiş)";
+$MESS["SP_LIST_FIELD_ACTIVE_FROM"] = "Şu Tarihten İtibaren Aktif";
+$MESS["SP_LIST_FIELD_ACTIVE_TO"] = "Şu Tarihe Kadar Aktif";
+$MESS["SP_LIST_FIELD_CREATED_BY"] = "Oluşturan";
+$MESS["SP_LIST_FIELD_CREATE_NONE"] = "(bir alan türü seç)";
+$MESS["SP_LIST_FIELD_DATE_CREATE"] = "Oluşturulma Tarihi";
+$MESS["SP_LIST_FIELD_DETAIL_PICTURE"] = "Detaylı Resim";
+$MESS["SP_LIST_FIELD_DETAIL_TEXT"] = "Detaylı Metin";
+$MESS["SP_LIST_FIELD_E"] = "Ögelere Bağla";
+$MESS["SP_LIST_FIELD_F"] = "Dosya";
+$MESS["SP_LIST_FIELD_G"] = "Bölümlere Bağla";
+$MESS["SP_LIST_FIELD_L"] = "Liste";
+$MESS["SP_LIST_FIELD_MODIFIED_BY"] = "Değiştiren";
+$MESS["SP_LIST_FIELD_N"] = "Sayı";
+$MESS["SP_LIST_FIELD_NAME"] = "Ad";
+$MESS["SP_LIST_FIELD_PREVIEW_PICTURE"] = "Görseli Önizle";
+$MESS["SP_LIST_FIELD_PREVIEW_TEXT"] = "Metni Önizle";
+$MESS["SP_LIST_FIELD_S"] = "Metin";
+$MESS["SP_LIST_FIELD_SORT"] = "Sıralama";
+$MESS["SP_LIST_FIELD_TIMESTAMP_X"] = "Değiştirme Tarihi";
+?>

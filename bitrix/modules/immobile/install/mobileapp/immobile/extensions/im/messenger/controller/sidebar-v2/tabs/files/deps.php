@@ -1,0 +1,35 @@
+<?php
+
+return [
+	'extensions' => [
+		'assets/icons',
+		'layout/ui/menu',
+		'native/filesystem',
+		'notify-manager',
+		'toast',
+		'tokens',
+		'ui-system/blocks/icon',
+		'ui-system/typography/text',
+		'utils/date',
+		'utils/url',
+		'utils/date/formats',
+		'im:messenger/const',
+		'im:messenger/lib/helper',
+		'im:messenger/lib/logger',
+		'im:messenger/controller/sidebar-v2/const',
+		'im:messenger/controller/sidebar-v2/loc',
+		'im:messenger/lib/di/service-locator',
+		'im:messenger/lib/helper/dialog',
+		'im:messenger/lib/ui/avatar',
+		'im:messenger/controller/sidebar-v2/services/file-service',
+		'im:messenger/controller/sidebar-v2/tabs/base',
+		'im:messenger/controller/sidebar-v2/user-actions/menu',
+		'im:messenger/controller/sidebar-v2/utils/file',
+		'im:messenger/controller/sidebar-v2/tabs/files/action-menu',
+		'im:messenger/controller/sidebar-v2/ui/layout/list-item',
+	],
+	'bundle' => [
+		'./src/content',
+		'./src/items/file',
+	],
+];

@@ -1,0 +1,30 @@
+<?
+$MESS["ECLF_DESTINATION"] = "สมาชิก";
+$MESS["ECLF_EVENT_ALL_DAY"] = "ทั้งวัน";
+$MESS["ECLF_EVENT_DESCRIPTION"] = "รายละเอียด";
+$MESS["ECLF_EVENT_FROM"] = "วันเริ่มต้น";
+$MESS["ECLF_EVENT_FROM_DATE_TIME"] = "เหตุการณ์จะเริ่มขึ้นเมื่อ";
+$MESS["ECLF_EVENT_LOCATION"] = "สถานที่เหตุการณ์";
+$MESS["ECLF_EVENT_NAME"] = "ชื่อเหตุการณ์";
+$MESS["ECLF_EVENT_REMIND"] = "ตั้งค่าตัวย้ำเตือน";
+$MESS["ECLF_EVENT_REMIND_FOR"] = "ตั้งค่าตัวย้ำเตือน";
+$MESS["ECLF_EVENT_TO"] = "วันสิ้นสุด";
+$MESS["ECLF_EVENT_TO_DATE_TIME"] = "เหตุการณ์จะสิ้นสุดลงเมื่อ";
+$MESS["ECLF_HIDE_ADD_SECT"] = "ซ่อนพารามิเตอร์พิเศษ";
+$MESS["ECLF_LHE_CREATE_LINK"] = "ลิงก์";
+$MESS["ECLF_LHE_SHOW_PANEL"] = "วิชวลเอดิเตอร์";
+$MESS["ECLF_LHE_UPLOAD_FILE"] = "อัปโหลดไฟล์";
+$MESS["ECLF_LHE_VIDEO"] = "เพิ่มวิดีโอ";
+$MESS["ECLF_PLANNER_FULL_FORM"] = "รายละเอียด";
+$MESS["ECLF_PLANNER_PROPOSE_TIME"] = "เลือกเวลา";
+$MESS["ECLF_PLANNER_TITLE"] = "ตัวจัดตารางเวลา";
+$MESS["ECLF_REM_DAY"] = "วัน";
+$MESS["ECLF_REM_HOUR"] = "ชั่วโมง";
+$MESS["ECLF_REM_MIN"] = "นาที";
+$MESS["ECLF_SHOW_ADD_SECT"] = "เพิ่มเติม";
+$MESS["ECLF_TIME_FROM"] = "เลือกวันที่และเวลาเริ่มต้น";
+$MESS["ECLF_TIME_TO"] = "เลือกวันที่และเวลาสิ้นสุด";
+$MESS["ECL_T_ACCESS_DENIED"] = "ปฏิเสธการเข้าใช้";
+$MESS["ECL_T_INACTIVE_FEATURE"] = "ปฏิทินเหตุการณ์ของผู้ใช้งานไม่สามารถใช้ได้";
+$MESS["ECL_T_NO_ITEMS"] = "ไม่มีเหตุการณ์ที่ใกล้ที่สุดอยู่";
+?>

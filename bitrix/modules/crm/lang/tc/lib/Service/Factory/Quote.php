@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_SERVICE_FACTORY_QUOTE_NUMBER_NOT_UNIQUE_ERROR"] = "具有此號碼的報價已經存在。";

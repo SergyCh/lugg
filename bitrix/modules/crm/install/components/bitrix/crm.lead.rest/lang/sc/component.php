@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安装 CRM 模块。";
+$MESS["CRM_PERMISSION_DENIED"] = "访问被拒绝";
+$MESS["CRM_REST_ERROR_BAD_AUTH"] = "授权错误";
+$MESS["CRM_REST_ERROR_BAD_REQUEST"] = "请求错误";
+$MESS["CRM_REST_OK"] = "已添加线索。";
+$MESS["UNKNOWN_ERROR"] = "未知错误。";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["EMAIL_CHANNEL_COMPANY"] = "公司電子郵件";
+$MESS["EMAIL_CHANNEL_CUSTOM_USER"] = "電子郵件 #USER_NAME#";
+$MESS["EMAIL_CHANNEL_PERSONAL"] = "個人電子郵件";
+?>

@@ -1,0 +1,16 @@
+<?
+$MESS["CHAT_ENTITY_AUTHOR_ID_FIELD"] = "ID pencipta sembang";
+$MESS["CHAT_ENTITY_CALL_NUMBER_FIELD"] = "Nombor";
+$MESS["CHAT_ENTITY_CALL_TYPE_FIELD"] = "Jenis panggilan";
+$MESS["CHAT_ENTITY_COLOR_FIELD"] = "Warna sembang";
+$MESS["CHAT_ENTITY_DESCRIPTION_FIELD"] = "Penerangan sembang";
+$MESS["CHAT_ENTITY_ENTITY_DATA_1_FIELD"] = "Data untuk entiti 1";
+$MESS["CHAT_ENTITY_ENTITY_DATA_2_FIELD"] = "Data untuk entiti 2";
+$MESS["CHAT_ENTITY_ENTITY_DATA_3_FIELD"] = "Data untuk entiti 3";
+$MESS["CHAT_ENTITY_ENTITY_ID_FIELD"] = "ID entiti";
+$MESS["CHAT_ENTITY_ENTITY_TYPE_FIELD"] = "Entiti";
+$MESS["CHAT_ENTITY_EXTRANET_FIELD"] = "Extranet";
+$MESS["CHAT_ENTITY_ID_FIELD"] = "ID";
+$MESS["CHAT_ENTITY_TITLE_FIELD"] = "Tajuk sembang";
+$MESS["CHAT_ENTITY_TYPE_FIELD"] = "Jenis sembang";
+?>

@@ -1,0 +1,15 @@
+<?
+$MESS["CURRENCY_LANG_ENTITY_CREATED_BY_FIELD"] = "Dicipta oleh";
+$MESS["CURRENCY_LANG_ENTITY_CURRENCY_FIELD"] = "Mata wang";
+$MESS["CURRENCY_LANG_ENTITY_DATE_CREATE_FIELD"] = "Dicipta pada";
+$MESS["CURRENCY_LANG_ENTITY_DECIMALS_FIELD"] = "Bilangan digit perpuluhan";
+$MESS["CURRENCY_LANG_ENTITY_DEC_POINT_FIELD"] = "Titik perpuluhan dalam keluaran";
+$MESS["CURRENCY_LANG_ENTITY_FORMAT_STRING_FIELD"] = "Rentetan format mata wang";
+$MESS["CURRENCY_LANG_ENTITY_FULL_NAME_FIELD"] = "Nama";
+$MESS["CURRENCY_LANG_ENTITY_HIDE_ZERO_FIELD"] = "Pangkas sifar mengekor dari harga kecil (di kawasan awam)";
+$MESS["CURRENCY_LANG_ENTITY_LID_FIELD"] = "Bahasa";
+$MESS["CURRENCY_LANG_ENTITY_MODIFIED_BY_FIELD"] = "Diubah suai oleh";
+$MESS["CURRENCY_LANG_ENTITY_THOUSANDS_SEP_FIELD"] = "Gunakan pemisah beribu-ribu langganan";
+$MESS["CURRENCY_LANG_ENTITY_THOUSANDS_VARIANT_FIELD"] = "Pemisah beribu-ribu";
+$MESS["CURRENCY_LANG_ENTITY_TIMESTAMP_X_FIELD"] = "Diubah suai pada";
+?>

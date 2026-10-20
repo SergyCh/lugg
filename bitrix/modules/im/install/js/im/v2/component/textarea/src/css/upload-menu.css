@@ -1,0 +1,21 @@
+.bx-im-file-menu__scope {
+	--im-file-popup__background-color_separator: rgba(var(--im-color-palette-gray-90-rgb), 0.05);
+}
+
+.bx-im-file-menu__file-input {
+	display: none;
+}
+
+.bx-im-textarea__upload-menu-wrapper--muted {
+	opacity: 0.5;
+	pointer-events: none;
+}
+
+/* Sits below the menu items, so it repeats their separator; the popup itself has no padding.
+   The menu container centers its children, so the note has to stretch to keep the item width. */
+.bx-im-file-menu__policy-note {
+	align-self: stretch;
+	padding: var(--ui-space-inset-sm) var(--ui-space-inset-xs);
+	border-top: 1px solid var(--im-file-popup__background-color_separator);
+	color: var(--ui-color-base-2);
+}

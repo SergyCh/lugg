@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_ZOOM_ACTIVITY_CONFERENCE_ENDED_TITLE"] = "Zoom สิ้นสุดลงแล้ว";
+$MESS["CRM_ZOOM_ACTIVITY_CONFERENCE_TITLE"] = "การประชุม Zoom";
+$MESS["CRM_ZOOM_ACTIVITY_USER_JOINED_TITLE"] = "ลูกค้าคลิกลิงก์เชิญ Zoom";

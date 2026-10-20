@@ -1,0 +1,12 @@
+<?php
+$MESS["LANDING_OPT_DELETED_LIFETIME_DAYS"] = "保留已删除项目的剩余天数";
+$MESS["LANDING_OPT_GOOGLE_IMAGES_KEY"] = "Google 图像 API 密钥";
+$MESS["LANDING_OPT_OTHER"] = "其他设置";
+$MESS["LANDING_OPT_PORTAL_URL"] = "Bitrix24公用URL";
+$MESS["LANDING_OPT_PUB_PATH_HEADER"] = "发布站点相对于站点根目录的路径";
+$MESS["LANDING_OPT_PUB_PATH_HELP"] = "请注意，此路径名指定的文件不应存在。系统将在发布时予以创建，并配置处理规则。";
+$MESS["LANDING_OPT_RIGHTS_EXTENDED_MODE"] = "扩展权限";
+$MESS["LANDING_OPT_SITE_TEMPLATE_ID"] = "登陆模板ID";
+$MESS["LANDING_OPT_SITE_TEMPLATE_ID_SITES"] = "个人网站模板";
+$MESS["LANDING_OPT_SOURCE_IBLOCKS"] = "来源的Iblock ";
+$MESS["LANDING_OPT_STRICT_VERIFICATION_UPDATE"] = "在保存编辑器内容之前和之后检查数据匹配";

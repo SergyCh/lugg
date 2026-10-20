@@ -1,0 +1,8 @@
+<?php
+$MESS["CATALOG_STORE_SELECTOR_BEFORE_SEARCH_TITLE"] = "ค้นหาหรือสร้างคลังสินค้า";
+$MESS["CATALOG_STORE_SELECTOR_EMPTY_STORE_TITLE"] = "ไม่ได้ตั้งชื่อ";
+$MESS["CATALOG_STORE_SELECTOR_HAS_PERMISSION_VIEW_STORES_HINT"] = "สิทธิ์ไม่เพียงพอในการดูหรือเลือกคลังสินค้า";
+$MESS["CATALOG_STORE_SELECTOR_HAS_PERMISSION_VIEW_STORES_TITLE"] = "สิทธิ์ไม่เพียงพอ";
+$MESS["CATALOG_STORE_SELECTOR_IS_EMPTY_SUBTITLE"] = "สร้างคลังสินค้าใหม่ใช่หรือไม่?";
+$MESS["CATALOG_STORE_SELECTOR_IS_EMPTY_TITLE"] = "ไม่พบคลังสินค้า";
+$MESS["CATALOG_STORE_SELECTOR_VIEW_NAME_TITLE"] = "คลังสินค้า";

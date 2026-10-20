@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_COMPANY_CTRL_ACTIVITY_OWNER_NOT_FOUND"] = "请先恢复公司\"#OWNER_TITLE#\" [#OWNER_ID#]，再恢复活动\"#TITLE#\" [#ID#]。";
+?>

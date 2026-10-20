@@ -1,0 +1,33 @@
+<?
+$MESS["comp_prop_cancel"] = "Hủy bỏ";
+$MESS["comp_prop_cancel_title"] = "Đóng cửa sổ và không lưu các thay đổi";
+$MESS["comp_prop_close"] = "Đóng cửa số";
+$MESS["comp_prop_close_w"] = "Đóng";
+$MESS["comp_prop_desc"] = "Mô tả";
+$MESS["comp_prop_err_comp"] = "Thất bại trong việc xác định vị trí một mã cuộc gọi thành phần.";
+$MESS["comp_prop_err_file"] = "Không đủ quyền để truy cập tập lệnh có chứa thành phần gọi.";
+$MESS["comp_prop_err_open"] = "hông thể mở tập lệnh có chứa thành phần gọi.";
+$MESS["comp_prop_err_param"] = "ham số đầu vào không chính xác.";
+$MESS["comp_prop_err_save"] = "Lỗi lưu tập tin tập lệnh. Thay đổi không được lưu.";
+$MESS["comp_prop_name"] = "Tên";
+$MESS["comp_prop_path"] = "Đường dẫn gọi thành phần";
+$MESS["comp_prop_save"] = "Lưu";
+$MESS["comp_prop_save_title"] = "Lưu Các tham số thành phần";
+$MESS["comp_prop_template"] = "Biểu mẫu";
+$MESS["comp_prop_template_sys"] = "Hệ thống";
+$MESS["comp_templ_cur_site_template"] = "Được sử dụng trong site biểu mẫu:";
+$MESS["comp_templ_cur_template"] = "Biểu mẫu thành phần hiện tại";
+$MESS["comp_templ_def_templ"] = "Biểu mẫu mặc định";
+$MESS["comp_templ_edit"] = "Chỉnh sửa biểu mẫu";
+$MESS["comp_templ_error_copy"] = "Lỗi về sao chép biểu mẫu";
+$MESS["comp_templ_new_template"] = "Sao chép vào site biểu mẫu";
+$MESS["comp_templ_new_tpl"] = "Tên thành phần biểu mẫu mới";
+$MESS["comp_templ_system"] = "hệ thống biểu mẫu";
+$MESS["comp_templ_template"] = "Thành phần biểu mẫu";
+$MESS["comp_templ_use"] = "Áp dụng thành phần biểu mẫu mới";
+$MESS["copy_comp_sys_templ"] = "Hệ thống thành phần biểu mẫu phải được sao chép vào site biểu mẫu trước khi bạn có thể sửa đổi nó.";
+$MESS["template_copy_cur"] = "hiện tại";
+$MESS["template_copy_def"] = "Theo mặc định";
+$MESS["template_copy_sel"] = "được chọn:";
+$MESS["template_copy_title"] = "Sao chép biểu mẫu thành phần";
+?>

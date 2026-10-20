@@ -1,0 +1,9 @@
+<?
+$MESS["CRM_TRACKING_EDITOR_END_CHECKING"] = "完了";
+$MESS["CRM_TRACKING_EDITOR_FOUND_ITEMS"] = "電話番号 - %phones%、メールアドレス - %emails%";
+$MESS["CRM_TRACKING_EDITOR_NOT_FOUND"] = "エントリは見つかりませんでした。";
+$MESS["CRM_TRACKING_EDITOR_NOT_SELECTED"] = "未選択";
+$MESS["CRM_TRACKING_EDITOR_REPLACEMENT"] = "電話番号とメールアドレスの入れ替え";
+$MESS["CRM_TRACKING_EDITOR_SOURCES_NOT_CONFIGURED"] = "ソースが指定されていません";
+$MESS["CRM_TRACKING_EDITOR_VIEW_ITEMS"] = "ソースの電話番号とメールアドレス";
+?>

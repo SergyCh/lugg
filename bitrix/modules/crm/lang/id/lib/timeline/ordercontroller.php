@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_DEAL_CREATION_BASED_ON"] = "Dibuat berdasarkan pada";
+$MESS["CRM_ORDER_ACTIVE"] = "Sedang berlangsung";
+$MESS["CRM_ORDER_CANCELLED"] = "Dibatalkan";
+$MESS["CRM_ORDER_CONVERSION"] = "Buat berdasarkan pada";
+$MESS["CRM_ORDER_CREATION"] = "Order dibuat";
+$MESS["CRM_ORDER_CREATION_MESSAGE_SUM"] = "(jumlah jatuh tempo: #PRICE_WITH_CURRENCY#)";
+$MESS["CRM_ORDER_CREATION_TITLE"] = "#TITLE# dari #DATE_INSERT#";
+$MESS["CRM_ORDER_DESTINATION_TITLE_BITRIX24"] = "menggunakan Bitrix24";
+$MESS["CRM_ORDER_DESTINATION_TITLE_CHAT"] = "ke obrolan";
+$MESS["CRM_ORDER_DESTINATION_TITLE_CONTROL_CENTER"] = "via Pusat Notifikasi";
+$MESS["CRM_ORDER_DESTINATION_TITLE_SMS"] = "melalui sms";
+$MESS["CRM_ORDER_MODIFICATION_CANCELED"] = "Order dibatalkan";
+$MESS["CRM_ORDER_MODIFICATION_REASON_CANCELED"] = "Alasan pembatalan";
+$MESS["CRM_ORDER_MODIFICATION_RESTORED"] = "Order dipulihkan";
+$MESS["CRM_ORDER_MODIFICATION_STATUS"] = "Status order berubah";
+$MESS["CRM_ORDER_VIEWED_HTML_TITLE"] = "pesanan ##TITLE#";
+$MESS["CRM_ORDER_VIEWED_HTML_TITLE_2"] = "##ORDER_ID# pada #DATE# sebesar #SUM#";
+$MESS["CRM_PAYMENT_VIEWED_TITLE"] = "Pelanggan membuka halaman pembayaran";

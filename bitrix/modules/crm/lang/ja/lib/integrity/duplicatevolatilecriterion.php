@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_DUP_CRITERION_VOL_ENTITY_TOTAL"] = "#QTY# 件が \"#FIELD#\" の値 \"#VALUE#\" に一致";
+$MESS["CRM_DUP_CRITERION_VOL_ENTITY_TOTAL_EXCEEDED"] = "#QTY# 件以上が \"#FIELD#\" の値 \"#VALUE#\" に一致";
+$MESS["CRM_DUP_CRITERION_VOL_SUMMARY"] = "\"#FIELD#\" の値 \"#VALUE#\" に一致";

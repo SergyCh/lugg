@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_TABLE_FIELD_CODE"] = "Kod medan";
+$MESS["LANDING_TABLE_FIELD_ENTITY_ID"] = "ID entiti";
+$MESS["LANDING_TABLE_FIELD_ENTITY_TYPE"] = "Jenis entiti";
+$MESS["LANDING_TABLE_FIELD_HOOK"] = "Kelas pengendali";
+$MESS["LANDING_TABLE_FIELD_VALUE"] = "Nilai medan";
+?>

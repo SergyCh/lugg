@@ -1,0 +1,25 @@
+<?php
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_COMPANY_TEMPLATE"] = "บริษัท";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_CONTACT_TEMPLATE"] = "รายบุคคล";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_TEMPLATE"] = "กรอกแบบฟอร์ม CRM \"#FORM_NAME#\" ให้เสร็จสมบูรณ์";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT"] = "ลูกค้า";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_DESC"] = "รายชื่อติดต่อหรือบริษัท";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC"] = "รายชื่อติดต่อหรือบริษัท, ใบแจ้งหนี้";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC1"] = "รายชื่อติดต่อหรือบริษัท; คำสั่งซื้อ";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL"] = "ดีล";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_DESC"] = "ดีล, รายชื่อติดต่อหรือบริษัท";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC"] = "ดีล, รายชื่อติดต่อหรือบริษัท, ใบแจ้งหนี้";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC1"] = "ดีล; รายชื่อติดต่อหรือบริษัท; คำสั่งซื้อ";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC"] = "ระบบอัตโนมัติกระบวนการสมาร์ต";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_DESC"] = "ระบบอัตโนมัติกระบวนการสมาร์ต, รายชื่อติดต่อหรือบริษัท";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_INVOICE_DESC"] = "ระบบอัตโนมัติกระบวนการสมาร์ต, รายชื่อติดต่อหรือบริษัท, คำสั่งซื้อ";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE"] = "ใบแจ้งหนี้";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE_DESC"] = "ใบแจ้งหนี้";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED"] = "ลีด";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_DESC"] = "ลีด";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC"] = "ลีด, รายชื่อติดต่อหรือบริษัท, ใบแจ้งหนี้";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC1"] = "ลีด; รายชื่อติดต่อหรือบริษัท; คำสั่งซื้อ";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE"] = "ใบเสนอราคา";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_DESC"] = "ใบเสนอราคา, รายชื่อติดต่อหรือบริษัท";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC"] = "ใบเสนอราคา, รายชื่อติดต่อหรือบริษัท, ใบแจ้งหนี้";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC1"] = "ใบเสนอราคา; รายชื่อติดต่อหรือบริษัท; คำสั่งซื้อ";

@@ -1,0 +1,4 @@
+<?php
+$MESS["CATALOG_ROLE_DIRECTOR"] = "主管";
+$MESS["CATALOG_ROLE_SALESMAN"] = "员工";
+$MESS["CATALOG_ROLE_STOCKMAN"] = "仓库管理员";

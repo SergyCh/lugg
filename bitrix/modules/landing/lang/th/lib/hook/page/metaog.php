@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_HOOK_METAOG_DESCRIPTION"] = "รายละเอียด";
+$MESS["LANDING_HOOK_METAOG_DESCRIPTION_PLACEHOLDER"] = "ใส่รายละเอียดหน้าเว็บ";
+$MESS["LANDING_HOOK_METAOG_NAME"] = "การจัดรูปแบบมากสำหรับสื่อโซเชียล";
+$MESS["LANDING_HOOK_METAOG_PICTURE"] = "ภาพ";
+$MESS["LANDING_HOOK_METAOG_TITLE"] = "ชื่อ";
+$MESS["LANDING_HOOK_METAOG_TITLE_PLACEHOLDER"] = "ใส่ชื่อหน้าเว็บ";
+?>

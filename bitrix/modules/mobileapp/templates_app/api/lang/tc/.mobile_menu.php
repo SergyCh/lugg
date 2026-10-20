@@ -1,0 +1,3 @@
+<?
+$MESS["DEMO_MENU_PHOTOGALLERY"] = "影像中心";
+?>

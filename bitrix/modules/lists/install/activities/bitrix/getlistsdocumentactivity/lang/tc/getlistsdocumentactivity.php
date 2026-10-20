@@ -1,0 +1,13 @@
+<?
+$MESS["BPGLDA_DOC_TYPE"] = "實體類型";
+$MESS["BPGLDA_DT_LISTS"] = "清單";
+$MESS["BPGLDA_DT_LISTS_SOCNET"] = "工作群組和專案清單";
+$MESS["BPGLDA_DT_PROCESSES"] = "程序";
+$MESS["BPGLDA_ELEMENT_ID"] = "項目 ID";
+$MESS["BPGLDA_ERROR_DT"] = "實體類型不正確。";
+$MESS["BPGLDA_ERROR_ELEMENT_ID"] = "項目 ID 缺失";
+$MESS["BPGLDA_ERROR_EMPTY_DOCUMENT"] = "無法取得實體資訊";
+$MESS["BPGLDA_ERROR_FIELDS"] = "未選擇任何實體欄位";
+$MESS["BPGLDA_FIELDS_LABEL"] = "選取欄位";
+$MESS["BPGLDA_WRONG_TYPE"] = "未定義 '#PARAM#' 參數類型。";
+?>

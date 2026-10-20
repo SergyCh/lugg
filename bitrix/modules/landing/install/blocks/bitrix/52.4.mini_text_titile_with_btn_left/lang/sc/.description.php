@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_BLOCK_52_4-BTN"] = "按钮";
+$MESS["LANDING_BLOCK_52_4-CONTAINER"] = "项目";
+$MESS["LANDING_BLOCK_52_4-NAME"] = "文字分为两行；左侧为按钮";
+$MESS["LANDING_BLOCK_52_4-TEXT"] = "文本";
+$MESS["LANDING_BLOCK_52_4-TITLE"] = "标题";
+?>

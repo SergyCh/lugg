@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_MODE_CLASSIC"] = "従来のCRM";
+$MESS["CRM_MODE_SIMPLE"] = "簡易CRM";
+?>

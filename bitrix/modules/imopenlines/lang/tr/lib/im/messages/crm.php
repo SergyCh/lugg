@@ -1,0 +1,24 @@
+<?php
+$MESS["IMOL_MESSAGE_CRM_CARD_COMPANY_TITLE"] = "Şirket";
+$MESS["IMOL_MESSAGE_CRM_CARD_EMAIL"] = "E-posta";
+$MESS["IMOL_MESSAGE_CRM_CARD_FULL_NAME"] = "Ad";
+$MESS["IMOL_MESSAGE_CRM_CARD_PHONE"] = "Telefon";
+$MESS["IMOL_MESSAGE_CRM_CARD_POST"] = "Görev";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_ADD_NEW"] = "Yeni şirket oluşturuldu";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_EXTEND"] = "İletişim bilgileri şirkete kaydedildi";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_UPDATE"] = "Şirket sohbete eklendi";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_ADD_NEW"] = "Yeni kişi oluşturuldu";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_EXTEND"] = "İletişim bilgileri kişiye kaydedildi";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_UPDATE"] = "Kişi sohbete eklendi";
+$MESS["IMOL_MESSAGE_CRM_DEAL_ADD_NEW"] = "Yeni anlaşma oluşturuldu";
+$MESS["IMOL_MESSAGE_CRM_DEAL_EXTEND"] = "İletişim bilgileri anlaşmaya kaydedildi";
+$MESS["IMOL_MESSAGE_CRM_DEAL_UPDATE"] = "Anlaşma sohbete eklendi";
+$MESS["IMOL_MESSAGE_CRM_LEAD_ADD_NEW"] = "Yeni aday müşteri oluşturuldu";
+$MESS["IMOL_MESSAGE_CRM_LEAD_EXTEND"] = "İletişim bilgileri müşteri adayına kaydedildi";
+$MESS["IMOL_MESSAGE_CRM_LEAD_UPDATE"] = "Aday müşteri sohbete eklendi";
+$MESS["IMOL_MESSAGE_CRM_ORDER_ADD_NEW"] = "Yeni sipariş oluşturuldu";
+$MESS["IMOL_MESSAGE_CRM_ORDER_EXTEND"] = "İletişim bilgileri, siparişe kaydedildi";
+$MESS["IMOL_MESSAGE_CRM_ORDER_UPDATE"] = "Sipariş, sohbete eklendi";
+$MESS["IMOL_MESSAGE_CRM_OTHER_ADD_NEW"] = "Yeni CRM varlığı oluşturuldu";
+$MESS["IMOL_MESSAGE_CRM_OTHER_EXTEND"] = "İletişim bilgileri, CRM varlığına kaydedildi";
+$MESS["IMOL_MESSAGE_CRM_OTHER_UPDATE"] = "CRM varlığı, sohbete eklendi";

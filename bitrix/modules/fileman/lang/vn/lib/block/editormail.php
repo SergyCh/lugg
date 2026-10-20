@@ -1,0 +1,3 @@
+<?php
+$MESS["BLOCK_EDITOR_BLOCK_COMPONENT_ORDER_NAME"] = "Đơn hàng";
+$MESS["BLOCK_EDITOR_BLOCK_FOOTER_CONSENT_EXAMPLE"] = "Đồng ý theo dõi trong email";

@@ -1,0 +1,9 @@
+<?
+$MESS["TAGS_BUTTON_ADD_TITLE"] = "新しいタグを追加";
+$MESS["TAGS_BUTTON_CANCEL"] = "キャンセル";
+$MESS["TAGS_BUTTON_DELETE_TITLE"] = "タグの削除";
+$MESS["TAGS_BUTTON_DISCARD"] = "変更を破棄";
+$MESS["TAGS_BUTTON_EDIT_TITLE"] = "タグの編集";
+$MESS["TAGS_BUTTON_OK"] = "[OK]";
+$MESS["TAGS_BUTTON_SAVE"] = "変更内容を保存";
+?>

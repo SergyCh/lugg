@@ -1,0 +1,23 @@
+<?php
+$MESS["BITRIX24_THEME_CREATE_YOUR_OWN_THEME"] = "Özel Tema Oluştur";
+$MESS["BITRIX24_THEME_DEFAULT_THEME"] = "Varsayılan";
+$MESS["BITRIX24_THEME_DEFAULT_THEME_FOR_ALL"] = "Tüm kullanıcılar için varsayılan tema";
+$MESS["BITRIX24_THEME_DIALOG_CANCEL_BUTTON"] = "İptal";
+$MESS["BITRIX24_THEME_DIALOG_CREATE_BUTTON"] = "Oluştur";
+$MESS["BITRIX24_THEME_DIALOG_NEW_THEME"] = "Özel Tema";
+$MESS["BITRIX24_THEME_DIALOG_SAVE_BUTTON"] = "Kaydet";
+$MESS["BITRIX24_THEME_DIALOG_TITLE"] = "Temalar";
+$MESS["BITRIX24_THEME_DRAG_BG_IMAGE"] = "veya bir resmi buraya sürükleyin";
+$MESS["BITRIX24_THEME_EMPTY_FORM_DATA"] = "Bir arka plan resmi veya rengi seçin.";
+$MESS["BITRIX24_THEME_FILE_SIZE_EXCEEDED"] = "Maks. dosya boyutu aşıldı (#LIMIT#).";
+$MESS["BITRIX24_THEME_REMOVE_THEME"] = "Temayı sil";
+$MESS["BITRIX24_THEME_SET_AS_DEFAULT"] = "Varsayılan olarak ayarla";
+$MESS["BITRIX24_THEME_THEME_BG_COLOR"] = "Arka Plan Rengi";
+$MESS["BITRIX24_THEME_THEME_BG_IMAGE"] = "Arka plan resmi";
+$MESS["BITRIX24_THEME_THEME_DARK_COLOR"] = "Koyu";
+$MESS["BITRIX24_THEME_THEME_LIGHT_COLOR"] = "Açık";
+$MESS["BITRIX24_THEME_THEME_TEXT_COLOR"] = "Metin Rengi";
+$MESS["BITRIX24_THEME_UNKNOWN_ERROR"] = "İşlem tamamlanamıyor. Lütfen tekrar deneyin.";
+$MESS["BITRIX24_THEME_UPLOAD_BG_IMAGE"] = "Arka plan resmi yükle";
+$MESS["BITRIX24_THEME_WRONG_BG_COLOR"] = "Arka plan rengi geçersiz.";
+$MESS["BITRIX24_THEME_WRONG_FILE_TYPE"] = "Dosya bir resim değil.";

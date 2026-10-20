@@ -1,0 +1,19 @@
+<?php
+$MESS["INTR_ABSENCE_ACTIVE_FROM"] = "開始:";
+$MESS["INTR_ABSENCE_ACTIVE_TO"] = "終了:";
+$MESS["INTR_ABSENCE_ADD"] = "追加";
+$MESS["INTR_ABSENCE_ADD_MORE"] = "さらに追加";
+$MESS["INTR_ABSENCE_EDIT"] = "編集";
+$MESS["INTR_ABSENCE_FROM_TO_ERR"] = "開始日は終了日より前でなければなりません";
+$MESS["INTR_ABSENCE_IBLOCK_MODULE"] = "Information Blocks モジュールはインストールされていません.";
+$MESS["INTR_ABSENCE_NAME"] = "不在理由*";
+$MESS["INTR_ABSENCE_NAME_HINT"] = "不在の理由は全従業員に表示されます";
+$MESS["INTR_ABSENCE_NO_TYPE"] = "(未指定)";
+$MESS["INTR_ABSENCE_PERIOD"] = "休み時間";
+$MESS["INTR_ABSENCE_SUCCESS"] = "不在入力が追加されました";
+$MESS["INTR_ABSENCE_TYPE"] = "欠席のタイプ";
+$MESS["INTR_ABSENCE_USER"] = "不在の人を選択 *";
+$MESS["INTR_ADD_TITLE"] = "エントリを追加";
+$MESS["INTR_EDIT_TITLE"] = "不在入力の編集";
+$MESS["INTR_USER_CHOOSE"] = "組織図から選択";
+$MESS["INTR_USER_ERR_NO_RIGHT"] = "変更を加えるためのアクセスは許可されていません";

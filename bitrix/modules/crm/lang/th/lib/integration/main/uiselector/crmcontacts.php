@@ -1,0 +1,3 @@
+<?php
+$MESS["MAIN_UI_SELECTOR_TAB_CRMCONTACTS"] = "รายชื่อติดต่อ";
+$MESS["MAIN_UI_SELECTOR_TITLE_CRMCONTACTS"] = "รายชื่อติดต่อ";

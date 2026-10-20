@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_BLOCK_26_2_SEPARATOR_NAME"] = "兩色調向上過渡";
+?>

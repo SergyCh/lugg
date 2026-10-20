@@ -1,0 +1,8 @@
+<?
+$MESS["JS_CORE_PL_EVENTS"] = "イベント";
+$MESS["JS_CORE_PL_EVENTS_ADD"] = "新規イベント";
+$MESS["JS_CORE_PL_EVENT_ABSENT"] = "会社外";
+$MESS["JS_CORE_PL_EVENT_CONFIRM"] = "確認";
+$MESS["JS_CORE_PL_EVENT_HOST"] = "(オーナー)";
+$MESS["JS_CORE_PL_EVENT_REJECT"] = "辞退";
+?>

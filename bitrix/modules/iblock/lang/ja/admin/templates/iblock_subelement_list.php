@@ -1,0 +1,26 @@
+<?php
+$MESS["IBEL_CATALOG_EMPTY_VALUE"] = "未選択";
+$MESS["IBEL_CATALOG_MEASURE"] = "測定単位";
+$MESS["IBEL_CATALOG_MEASURE_TITLE"] = "測定単位";
+$MESS["IBEL_CATALOG_QUANTITY_RESERVED"] = "予約済み";
+$MESS["IBEL_CATALOG_TYPE"] = "製品の種類";
+$MESS["IBEL_CATALOG_TYPE_MESS_OFFER"] = "提供";
+$MESS["IBEL_CATALOG_VAT_ID"] = "税率";
+$MESS["IBSEL_A_ACTIVATE"] = "有効にする";
+$MESS["IBSEL_A_CLEAR_COUNTER"] = "ビューをリセットする";
+$MESS["IBSEL_A_CLEAR_COUNTER_CONFIRM"] = "カウンタと最初に表示された日付をリセットしてもよろしいですか?";
+$MESS["IBSEL_A_CLEAR_COUNTER_TITLE"] = "ビューカウンタと最初のビューの日付をリセットする";
+$MESS["IBSEL_A_DEACTIVATE"] = "無効にする";
+$MESS["IBSEL_CATALOG_EXTRA_DESCRIPTION"] = "#VALUE#の基本料金に対する追加料金";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT"] = "新しいSKUを追加";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT_DESCR"] = "製品の新しいSKUを追加する";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT_WITH_GROUP"] = "SKUにバンドルを追加する";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT_WITH_GROUP_DESCR"] = "バンドルを含むSKUを追加します";
+$MESS["IB_SE_L_EDIT_ELEMENT"] = "SKUの編集";
+$MESS["IB_SE_L_ENTER_PRODUCT_NAME"] = "製品名を入力してください";
+$MESS["IB_SE_L_GENERATE"] = "生成";
+$MESS["IB_SE_L_GENERATE_ELEMENTS"] = "SKUを生成する";
+$MESS["IB_SE_L_REFRESH_ELEMENTS"] = "更新";
+$MESS["IB_SE_L_REFRESH_ELEMENTS_DESCR"] = "SKUリストを更新する";
+$MESS["IB_SE_L_REQUIRED_FIELDS_FIND"] = "SKUジェネレータは、必要な情報ブロックフィールドがあるため実行できません  続行するには、これらのフィールドをオプションにします";
+$MESS["IB_SE_L_SHOW_PRICES_AFTER_COPY"] = "SKUを編集する前に複製品を保管してください";

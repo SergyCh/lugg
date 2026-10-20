@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_JS_NOTE_WIKI_CREATE"] = "建立知識庫頁面";
+$MESS["LANDING_JS_NOTE_WIKI_CREATED_MESS"] = "已建立知識庫頁面。<a href=\"#LINK#\">檢視</a>";
+$MESS["LANDING_JS_NOTE_WIKI_CREATE_NEW"] = "建立知識庫";
+$MESS["LANDING_JS_NOTE_WIKI_CREATE_SELECT"] = "選擇知識庫";

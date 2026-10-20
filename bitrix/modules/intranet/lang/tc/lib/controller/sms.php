@@ -1,0 +1,2 @@
+<?php
+$MESS["INTRANET_CONTROLLER_SMS_NO_PHONE"] = "未指定電話號碼";

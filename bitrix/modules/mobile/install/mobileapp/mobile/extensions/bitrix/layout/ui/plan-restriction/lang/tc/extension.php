@@ -1,0 +1,3 @@
+<?php
+$MESS["PLAN_RESTRICTION_OK"] = "確定";
+$MESS["PLAN_RESTRICTION_SEE_PLANS"] = "選擇方案";

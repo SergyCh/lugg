@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_LINK_ELEMENT_LIST_TEMPLATE_DESCRIPTION"] = "問題の要素のリンクされた要素のリストを表示します";
+$MESS["IBLOCK_LINK_ELEMENT_LIST_TEMPLATE_NAME"] = "リンクされた要素のリスト";
+$MESS["T_IBLOCK_DESC_CATALOG"] = "カタログ";
+?>

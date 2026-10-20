@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_DUP_CRITERION_RQ_ENTITY_TOTAL"] = "按帶有值 #DESCR# 的公司詳細資料 \"#TITLE#\" 之 #QTY#";
+$MESS["CRM_DUP_CRITERION_RQ_ENTITY_TOTAL_EXCEEDED"] = "按帶有值 #DESCR# 的公司詳細資料 \"#TITLE#\" 之超過 #QTY#";
+$MESS["CRM_DUP_CRITERION_RQ_SUMMARY"] = "詳情 \"#TITLE#\" 符合 #DESCR#";
+?>

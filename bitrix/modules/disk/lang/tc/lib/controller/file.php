@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_ERROR_MESSAGE_DENIED"] = "權限不足，無法執行操作";
+$MESS["DISK_FILE_C_ERROR_COULD_NOT_CREATE_FIND_EXT_LINK"] = "無法建立或找到該物件的公開連結。";
+$MESS["DISK_FILE_C_ERROR_INVALID_FILE_VERSION"] = "指定的版本不屬於該檔案。";
+?>

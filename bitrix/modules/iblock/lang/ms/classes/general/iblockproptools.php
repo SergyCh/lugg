@@ -1,0 +1,4 @@
+<?php
+$MESS["IBPT_PROP_TITLE_BRAND_FOR_FACEBOOK"] = "Jenama";
+$MESS["IBPT_PROP_TITLE_PRODUCT_VARIATION_MORE_PHOTO"] = "Imej kelainan produk";
+$MESS["IBPT_PROP_TITLE_SKU_LINK"] = "Butiran katalog";

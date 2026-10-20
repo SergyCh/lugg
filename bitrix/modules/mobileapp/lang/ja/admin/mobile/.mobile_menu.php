@@ -1,0 +1,5 @@
+<?
+$MESS["MOBILEAPP_ADMIN"] = "管理者";
+$MESS["MOBILEAPP_EXIT"] = "ログアウト";
+$MESS["MOBILEAPP_PUSH_SETTINGS"] = "通知設定";
+?>

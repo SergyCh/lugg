@@ -1,0 +1,21 @@
+<?php
+$MESS["MAIN_EVENTLOG_FILE"] = "Izin akses file telah diubah";
+$MESS["MAIN_EVENTLOG_GROUP"] = "Grup pengguna dimodifikasi";
+$MESS["MAIN_EVENTLOG_GROUP_POLICY"] = "Kebijakan keamanan grup dimodifikasi";
+$MESS["MAIN_EVENTLOG_MODULE"] = "Izin akses grup modul telah diubah";
+$MESS["MAIN_EVENTLOG_MP_MODULE_DELETED"] = "Solusi lokapasar telah dihapus";
+$MESS["MAIN_EVENTLOG_MP_MODULE_DOWNLOADED"] = "Solusi lokapasar telah diunduh";
+$MESS["MAIN_EVENTLOG_MP_MODULE_INSTALLED"] = "Solusi lokapasar telah diinstal";
+$MESS["MAIN_EVENTLOG_MP_MODULE_UNINSTALLED"] = "Solusi lokapasar telah dicopot";
+$MESS["MAIN_EVENTLOG_TASK"] = "Level akses telah diubah";
+$MESS["MAIN_EVENTLOG_USER_AUTHORIZE"] = "Berhasil masuk";
+$MESS["MAIN_EVENTLOG_USER_BLOCKED"] = "Pengguna dilarang";
+$MESS["MAIN_EVENTLOG_USER_DELETE"] = "Penghapusan pengguna";
+$MESS["MAIN_EVENTLOG_USER_INFO"] = "Permintaan perubahan kata sandi";
+$MESS["MAIN_EVENTLOG_USER_LOGIN"] = "Kesalahan masuk";
+$MESS["MAIN_EVENTLOG_USER_LOGINBYHASH_FAILED"] = "Login dengan otorisasi yang disimpan telah gagal";
+$MESS["MAIN_EVENTLOG_USER_LOGOUT"] = "Keluar";
+$MESS["MAIN_EVENTLOG_USER_PASSWORD_CHANGED"] = "Perubahan kata sandi pengguna";
+$MESS["MAIN_EVENTLOG_USER_PERMISSIONS_FAIL"] = "Kesalahan akses file";
+$MESS["MAIN_EVENTLOG_USER_REGISTER"] = "Pendaftaran pengguna baru";
+$MESS["MAIN_EVENTLOG_USER_REGISTER_FAIL"] = "Kesalahan pendaftaran";

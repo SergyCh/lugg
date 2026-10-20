@@ -1,0 +1,37 @@
+<?
+$MESS["DISK_ADD"] = "追加";
+$MESS["DISK_BZ_D_AUTHOR"] = "作成者";
+$MESS["DISK_BZ_D_FIELD_CODE"] = "ニーモニックコード";
+$MESS["DISK_BZ_D_FIELD_CREATED_BY"] = "作成者";
+$MESS["DISK_BZ_D_FIELD_CREATE_TIME"] = "ファイルが作成された日時";
+$MESS["DISK_BZ_D_FIELD_DELETED_BY"] = "削除者";
+$MESS["DISK_BZ_D_FIELD_DELETE_TIME"] = "ファイルが削除された日時";
+$MESS["DISK_BZ_D_FIELD_FILE"] = "ファイル";
+$MESS["DISK_BZ_D_FIELD_ID"] = "ファイルID";
+$MESS["DISK_BZ_D_FIELD_NAME"] = "ファイル名";
+$MESS["DISK_BZ_D_FIELD_SIZE"] = "ファイルサイズ";
+$MESS["DISK_BZ_D_FIELD_STORAGE_ID"] = "ストレージ";
+$MESS["DISK_BZ_D_FIELD_UPDATED_BY"] = "変更者";
+$MESS["DISK_BZ_D_FIELD_UPDATE_TIME"] = "最後に変更された日付と時刻のファイル";
+$MESS["DISK_BZ_D_IDENTIFICATOR"] = "(ID)";
+$MESS["DISK_BZ_D_NAME_LASTNAME"] = "(名/姓)";
+$MESS["DISK_BZ_D_NAME_NOT_CODE"] = "ニーモニックコードは提供されていません";
+$MESS["DISK_DOC_TYPE_BOOL"] = "はい・いいえ";
+$MESS["DISK_DOC_TYPE_DATA"] = "日付";
+$MESS["DISK_DOC_TYPE_DATETIME"] = "日付時刻";
+$MESS["DISK_DOC_TYPE_DOUBLE"] = "数";
+$MESS["DISK_DOC_TYPE_FILE"] = "ファイル";
+$MESS["DISK_DOC_TYPE_INT"] = "整数";
+$MESS["DISK_DOC_TYPE_SELECT"] = "リスト";
+$MESS["DISK_DOC_TYPE_STRING"] = "文字列";
+$MESS["DISK_DOC_TYPE_TEXT"] = "複数行テキスト";
+$MESS["DISK_DOC_TYPE_USER"] = "ユーザーにバインドする";
+$MESS["DISK_FILED_NOT_SET"] = "設定されていません";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS1"] = "改行で各バリアントを指定します  バリアントの値とバリアントの名前が異なる場合は、名前の前に大括弧で囲まれた値を付加します  例:\"v1\"バリアント1";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS2"] = "終了したら\"設定\"をクリックします";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS3"] = "設定";
+$MESS["DISK_INVALID1"] = "フィールド値は整数ではありません";
+$MESS["DISK_NO"] = "いいえ";
+$MESS["DISK_UNKNOW"] = "不明なエラー";
+$MESS["DISK_YES"] = "はい";
+?>

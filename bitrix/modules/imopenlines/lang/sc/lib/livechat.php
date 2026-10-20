@@ -1,0 +1,8 @@
+<?
+$MESS["IMOL_LC_CHAT_NAME"] = "#USER_NAME# - #LINE_NAME#";
+$MESS["IMOL_LC_CHAT_NAME_COLOR_GUEST"] = "#COLOR# 来宾 ##NUMBER#";
+$MESS["IMOL_LC_CHAT_NAME_GUEST"] = "来宾 ##NUMBER#";
+$MESS["IMOL_LC_GENERATE_KEY"] = "已生成 Open Channel 聊天密钥";
+$MESS["IMOL_LC_GUEST_NAME"] = "来宾";
+$MESS["IMOL_LC_GUEST_URL"] = "站点页面";
+?>

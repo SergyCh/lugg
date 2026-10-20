@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_FORM_INTEGRATION_JS_FIELD_MAP"] = "Pilih kolom CRM untuk menyimpan data yang dikirimkan ke";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM"] = "Formulir";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_CHOOSE"] = "Pilih formulir dengan data yang dikirimkan akan disimpan ke CRM";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_EMPTY"] = "Tidak ada formulir yang tersedia. Buat formulir di akun %name% Anda.";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_BTN"] = "Hubungkan";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_DESC"] = "Dapatkan formulir terkirim langsung ke CRM Anda.";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_TITLE"] = "Hubungkan formulir dari %providerName%!";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGOUT_BTN"] = "Putuskan hubungan";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION"] = "Kini tersedia integrasi baru dengan %providerName%!";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION_BTN"] = "Buka di versi baru";
+$MESS["CRM_FORM_INTEGRATION_JS_NOT_SELECTED"] = "Tidak dipilih";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CHOOSE"] = "Pilih halaman untuk melanjutkan ke formulir";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_BTN"] = "Hubungkan";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_INFO"] = "Hubungkan grup untuk melihat formulir";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_DISCONNECT_BTN"] = "Putuskan grup";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_EMPTY"] = "Tidak ada halaman yang tersedia. Buat halaman dan formulir di akun %providerName% Anda.";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_FACEBOOK"] = "Halaman";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_VKONTAKTE"] = "Grup";
+$MESS["CRM_FORM_INTEGRATION_JS_PROVIDER_FACEBOOK"] = "Facebook";

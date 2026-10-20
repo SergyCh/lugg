@@ -1,0 +1,9 @@
+<?php
+$MESS["CRM_SSMA_ROBOT_DESCRIPTION_CLIENT"] = "在特定時間向客戶傳送簡訊。";
+$MESS["CRM_SSMA_ROBOT_DESCRIPTION_EMPLOYEE"] = "從所選寄件者向員工傳送簡訊。";
+$MESS["CRM_SSMSA_DESC"] = "將簡訊傳送給某位客戶";
+$MESS["CRM_SSMSA_NAME"] = "傳送簡訊";
+$MESS["CRM_SSMSA_ROBOT_TITLE_CLIENT"] = "將簡訊傳送給客戶";
+$MESS["CRM_SSMSA_ROBOT_TITLE_CLIENT_1"] = "將簡訊傳送給客戶";
+$MESS["CRM_SSMSA_ROBOT_TITLE_EMPLOYEE"] = "將簡訊傳送給員工";
+$MESS["CRM_SSMSA_ROBOT_TITLE_EMPLOYEE_1"] = "將簡訊傳送給員工";

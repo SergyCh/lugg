@@ -1,0 +1,5 @@
+<?
+$MESS["MAIN_COLORPICKER_BY_DEFAULT"] = "Varsayılan";
+$MESS["MAIN_COLORPICKER_HEX_COLOR"] = "Onaltılık renk değeri";
+$MESS["MAIN_COLORPICKER_SPECIFY_HEX_COLOR"] = "Özel renk";
+?>

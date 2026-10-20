@@ -1,0 +1,25 @@
+<?php
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_COMPANY_TEMPLATE"] = "syarikat";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_CONTACT_TEMPLATE"] = "individu";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_TEMPLATE"] = "Lengkapkan borang CRM \"#FORM_NAME#\"";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT"] = "Pelanggan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_DESC"] = "kenalan atau syarikat";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC"] = "kenalan atau syarikat, invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC1"] = "kenalan atau syarikat; pesanan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL"] = "Tawaran";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_DESC"] = "urusan, kenalan atau syarikat";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC"] = "urusan, kenalan atau syarikat, invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC1"] = "urusan, kenalan atau syarikat; pesanan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC"] = "Automasi Proses Pintar";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_DESC"] = "Automasi Proses Pintar, kenalan atau syarikat";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_INVOICE_DESC"] = "Automasi Proses Pintar, kenalan atau syarikat, pesanan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE"] = "Invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE_DESC"] = "invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED"] = "Pendahulu";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_DESC"] = "pendahulu";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC"] = "pendahulu, kenalan atau syarikat, invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC1"] = "petunjuk, kenalan atau syarikat; pesanan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE"] = "Sebut harga";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_DESC"] = "sebut harga, kenalan atau syarikat";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC"] = "sebut harga, kenalan atau syarikat, invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC1"] = "sebut harga; kenalan atau syarikat; pesanan";

@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_TIMELINE_PRESENTER_RESTORATION_TITLE"] = "CRM 項目已經從資源回收筒復原";

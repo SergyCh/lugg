@@ -1,0 +1,30 @@
+<?
+$MESS["CC_BLL_ACCESS_DENIED"] = "सूची देखने व संपादित करने हेतु अनुमति अपर्याप्त।";
+$MESS["CC_BLL_ANY"] = "(कोई भी)";
+$MESS["CC_BLL_COLUMN_BIZPROC"] = "बिजनेस प्रोसेस";
+$MESS["CC_BLL_COLUMN_SECTION"] = "सेक्शन";
+$MESS["CC_BLL_COMMENTS"] = "टिप्पणियाँ";
+$MESS["CC_BLL_DELETE_ERROR"] = "डिलीट करने के दौरान त्रुटि।";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_COPY"] = "कॉपी करें";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_DELETE"] = "डिलीट करें";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_DELETE_CONF"] = "क्या आप वाकई यह एलिमेंट डिलीट करना चाहते हैं?";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_EDIT"] = "संपादित करें";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_OPEN"] = "खोलें";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_RUNNING_BP"] = "वर्कफ़्लो रन";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_START_BP"] = "बिजनेस प्रोसेस चलाएँ";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_VIEW"] = "देखें";
+$MESS["CC_BLL_LISTS_FOR_SONET_GROUP_DISABLED"] = "इस ग्रुप के लिए सूचियाँ अक्षम हैं।";
+$MESS["CC_BLL_MODULE_NOT_INSTALLED"] = "कॉमन सूची मॉड्यूल इन्स्टॉल नहीं है।";
+$MESS["CC_BLL_SECTION"] = "सेक्शन";
+$MESS["CC_BLL_TITLE"] = "सूची: #NAME#";
+$MESS["CC_BLL_TITLE_PROCESS"] = "वर्कफ़्लो: #NAME#";
+$MESS["CC_BLL_UNKNOWN_ERROR"] = "अज्ञात त्रुटि।";
+$MESS["CC_BLL_UPPER_LEVEL"] = "ऊपरी लेवल";
+$MESS["CC_BLL_WRONG_IBLOCK"] = "उल्लिखित सूची गलत है।";
+$MESS["CC_BLL_WRONG_IBLOCK_TYPE"] = "गलत इन्फॉर्मेशन ब्लॉक प्रकार।";
+$MESS["CT_BLL_BIZPROC_DELETE"] = "वर्कफ़्लो डिलीट करें";
+$MESS["CT_BLL_BIZPROC_STOP"] = "वर्कफ़्लो रोकें";
+$MESS["CT_BLL_DOWNLOAD"] = "डाउनलोड करें";
+$MESS["CT_BLL_ENLARGE"] = "बड़ा करें";
+$MESS["CT_BLL_GRID_PAGE_SIZES_ALL"] = "सभी";
+?>

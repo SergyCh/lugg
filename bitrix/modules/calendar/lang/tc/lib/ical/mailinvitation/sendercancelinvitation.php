@@ -1,0 +1,2 @@
+<?php
+$MESS["EC_CALENDAR_ICAL_MAIL_METHOD_CANCEL"] = "活動已取消";

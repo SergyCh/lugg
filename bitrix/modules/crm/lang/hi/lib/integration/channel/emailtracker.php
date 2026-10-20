@@ -1,0 +1,5 @@
+<?
+$MESS["EMAIL_CHANNEL_COMPANY"] = "कंपनी ईमेल";
+$MESS["EMAIL_CHANNEL_CUSTOM_USER"] = "ईमेल #USER_NAME#";
+$MESS["EMAIL_CHANNEL_PERSONAL"] = "निजी ईमेल";
+?>

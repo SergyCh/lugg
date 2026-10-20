@@ -1,0 +1,11 @@
+<?php
+$MESS["IM_CALL_INTEGRATION_CHAT_CALL_FINISHED"] = "Cuộc gọi đã kết thúc";
+$MESS["IM_CALL_INTEGRATION_CHAT_CALL_MISSED_F"] = "Cuộc gọi bị nhỡ từ #NAME#";
+$MESS["IM_CALL_INTEGRATION_CHAT_CALL_MISSED_M"] = "Cuộc gọi bị nhỡ từ #NAME#";
+$MESS["IM_CALL_INTEGRATION_CHAT_CALL_STARTED"] = "Cuộc gọi ##ID# đã được bắt đầu";
+$MESS["IM_CALL_INTEGRATION_CHAT_CALL_STARTED_F"] = "#NAME# đã bắt đầu cuộc gọi";
+$MESS["IM_CALL_INTEGRATION_CHAT_CALL_STARTED_M"] = "#NAME# đã bắt đầu cuộc gọi";
+$MESS["IM_CALL_INTEGRATION_CHAT_CALL_USER_BUSY_F"] = "#NAME# đang trong cuộc gọi khác";
+$MESS["IM_CALL_INTEGRATION_CHAT_CALL_USER_BUSY_M"] = "#NAME# đang trong cuộc gọi khác";
+$MESS["IM_CALL_INTEGRATION_CHAT_CALL_USER_DECLINED_F"] = "#NAME# đã từ chối cuộc gọi";
+$MESS["IM_CALL_INTEGRATION_CHAT_CALL_USER_DECLINED_M"] = "#NAME# đã từ chối cuộc gọi";

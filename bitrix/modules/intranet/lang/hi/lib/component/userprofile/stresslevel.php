@@ -1,0 +1,33 @@
+<?
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_GREEN"] = "सही";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_GREEN1"] = "कम";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_GREEN2"] = "हल्का";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_GREEN3"] = "इष्टतम";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_RED"] = "थोड़ा खराब";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_RED1"] = "खराब";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_RED2"] = "थकावट";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_RED3"] = "काफी थकावट";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_RED4"] = "नुकसानदेह";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_RED5"] = "काफी";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_RED6"] = "अधिक प्रेशर";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_RED7"] = "अत्यधिक";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_UNKNOWN"] = "अनिर्धारित";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_YELLOW"] = "ओके";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_YELLOW1"] = "तनावमुक्त";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_YELLOW2"] = "थोड़ा अधिक";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_DESCRIPTION_YELLOW3"] = "बढ़ा हुआ";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_GREEN1"] = "आपका शरीर रिलैक्स है। आप अधिक तनाव के कोई संकेत नहीं दिखा रहे हैं।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_GREEN2"] = "आपका शरीर थोड़े प्रेशर में है, मगर आप मामले का सामना ठीक ढंग से कर रहे हैं। इस प्रकार का तनाव पहले जैसी स्थिति में आने संबंधी लचीलेपन को तो नहीं बढ़ाएगा, लेकिन इससे आपको कोई नुकसान भी नहीं होगा।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_GREEN3"] = "आपका शरीर एक खास तनाव में है। यह काम पूरे करने के लिए तैयार है। इसे यूस्ट्रेस कहा जाता है - स्वस्थ मात्रा में तनाव जो शरीर के पहले जैसी स्थिति में वापस आने संबंधी लचीलेपन को बढ़ाने में मदद करता है।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_RED1"] = "आपका तनाव स्तर कम है, मगर इन दिनों आपको इससे मुकाबला करने में परेशानी आ रही है। ऐसा लगता है कि आप हाल ही में किसी शारीरिक, मानसिक या भावनात्मक चुनौती से जूझ रहे हैं।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_RED2"] = "आपका तनाव स्तर कम है, मगर इन दिनों आपको इससे मुकाबला करने में परेशानी आ रही है। ऐसा लगता है कि आप हाल ही में किसी शारीरिक, मानसिक या भावनात्मक चुनौती से जूझ रहे हैं।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_RED3"] = "आपके शरीर को तनाव से निपटने के लिए बहुत मेहनत करनी पड़ रही है, और यह आपके शरीर के लिए मुश्किल पैदा कर रहा है। हालाँकि हो सकता है आप अभी के लिए ठीक लग रहे हों।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_RED4"] = "आपका शरीर अधिक प्रेशर में है। इस मामले में थोड़ी अति हो रही है। लंबे समय तक बने रहने के लिए यह सही प्लेस नहीं है, क्योंकि यह आपकी सेहत पर भारी पड़ सकता है।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_RED5"] = "आपका शरीर बहुत अधिक तनाव में है। प्रेशर से निपटने के लिए शरीर को अत्यधिक मेहनत करनी पड़ रही है।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_RED6"] = "आपका शरीर बहुत अधिक तनाव में है। आप संकट की स्थिति में हैं, इसके चलते आपकी एनर्जी और शारीरिक क्षमता में काफी कमी हो सकती है।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_RED7"] = "आपका शरीर बहुत अधिक तनाव में है। आपके शरीर को सहज ढंग से फंक्शन करने में काफी मुश्किल हो रही है। यह समय के साथ आपके स्वास्थ्य पर भारी पड़ सकता है।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_TITLE"] = "#LEVEL# तनाव स्तर का क्या मतलब है?";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_YELLOW1"] = "आपका शरीर एकदम तनावमुक्त है और बहुत काम करने के मूड में नहीं है। ऐसा लगता है कि आपने हाल ही में अपने शरीर से काफी काम लिया है, और यह पुन: चुस्त-दुरुस्त वाली स्थिति में लौटने की प्रक्रिया में है।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_YELLOW2"] = "आपका शरीर थोड़ा प्रेशर में है। हालाँकि यह ठीक से मुकाबला कर रहा है, लेकिन प्रेशर को सँभालने के लिए शरीर को सामान्य से अधिक मेहनत लगानी पड़ रही है।";
+$MESS["INTRANET_USER_PROFILE_STRESSLEVEL_TYPE_TEXT_YELLOW3"] = "आपका शरीर अधिक प्रेशर में है। हालाँकि यह ठीक से मुकाबला कर रहा है, लेकिन प्रेशर को सँभालने के लिए शरीर को सामान्य से अधिक एनर्जी और मेहनत लगानी पड़ रही है।";
+?>

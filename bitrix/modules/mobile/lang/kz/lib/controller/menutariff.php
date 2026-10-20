@@ -1,0 +1,3 @@
+<?php
+$MESS["MOBILE_MENU_TARIFF_SUBSCRIPTION_ACTIVATION_ERROR"] = "Жазылымды белсендіру қатесі";
+$MESS["MOBILE_MENU_TARIFF_SUBSCRIPTION_NOT_AVAILABLE"] = "Жазылым қолжетімсіз";

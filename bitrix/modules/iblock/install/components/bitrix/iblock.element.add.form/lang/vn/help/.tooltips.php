@@ -1,0 +1,30 @@
+<?
+$MESS["CUSTOM_TITLE_DATE_ACTIVE_FROM_TIP"] = "Xác định tiêu đề lĩnh vực vì nó sẽ được hiển thị cho người sử dụng.";
+$MESS["CUSTOM_TITLE_DATE_ACTIVE_TO_TIP"] = "Xác định tiêu đề lĩnh vực vì nó sẽ được hiển thị cho người sử dụng.";
+$MESS["CUSTOM_TITLE_DETAIL_PICTURE_TIP"] = "Xác định tiêu đề lĩnh vực vì nó sẽ được hiển thị cho người sử dụng.";
+$MESS["CUSTOM_TITLE_DETAIL_TEXT_TIP"] = "Xác định tiêu đề lĩnh vực vì nó sẽ được hiển thị cho người sử dụng.";
+$MESS["CUSTOM_TITLE_IBLOCK_SECTION_TIP"] = "Xác định tiêu đề lĩnh vực vì nó sẽ được hiển thị cho người sử dụng.";
+$MESS["CUSTOM_TITLE_NAME_TIP"] = "Xác định tiêu đề lĩnh vực vì nó sẽ được hiển thị cho người sử dụng.";
+$MESS["CUSTOM_TITLE_PREVIEW_PICTURE_TIP"] = "Xác định tiêu đề lĩnh vực vì nó sẽ được hiển thị cho người sử dụng.";
+$MESS["CUSTOM_TITLE_PREVIEW_TEXT_TIP"] = "Xác định tiêu đề lĩnh vực vì nó sẽ được hiển thị cho người sử dụng.";
+$MESS["CUSTOM_TITLE_TAGS_TIP"] = "Xác định tiêu đề lĩnh vực vì nó sẽ được hiển thị cho người sử dụng.";
+$MESS["DEFAULT_INPUT_SIZE_TIP"] = "Kích thước của các lĩnh vực đầu vào.";
+$MESS["ELEMENT_ASSOC_TIP"] = "<i>của tác giả</i> - chỉ sử dụng các yếu tố tư nhân sẽ được hiển thị cho người dùng; <br /> <i>do khách sạn</i> - chọn một tài sản bởi những yếu tố sẽ được lựa chọn để được hiển thị cho khối thông tin một người sử dụng.";
+$MESS["GROUPS_TIP"] = "Xác định đây nhóm người sử dụng mà các thành viên được phép tạo và chỉnh sửa các yếu tố";
+$MESS["IBLOCK_ID_TIP"] = "Chọn ở đây một trong những khối thông tin hiện có. Nếu bạn chọn <b><i>(khác)</i> </b>, bạn sẽ phải xác định mã số cấm thông tin trong lĩnh vực này bên cạnh.";
+$MESS["IBLOCK_TYPE_TIP"] = "Chọn ở đây một trong những loại khối thông tin hiện có. Nhấn vào <b><i>OK</i></b> để tải khối thông tin thuộc loại đã chọn. Nếu bạn chọn <b><i>(khác)</i> </b>, bạn sẽ phải xác định loại khối thông tin ID trong lĩnh vực này bên cạnh.";
+$MESS["LEVEL_LAST_TIP"] = "Nếu được chọn, người dùng có thể thêm các yếu tố duy nhất để cấp dưới của cây phần khối thông tin.";
+$MESS["LIST_URL_TIP"] = "Chỉ định đường dẫn đến một trang với một danh sách các yếu tố cá nhân người dùng. Trang này có thể được tạo ra bằng cách sử dụng các <i>Các yếu tố cá nhân</i> thành phần.";
+$MESS["MAX_FILE_SIZE_TIP"] = "Chỉ định kích thước tập tin tối đa cho phép cho mỗi tập tin tải lên.";
+$MESS["MAX_LEVELS_TIP"] = "Chỉ định số lượng tối đa của khối thông tin phần mà người dùng có thể thêm các yếu tố tương tự.";
+$MESS["MAX_USER_ENTRIES_TIP"] = "Số lượng tối đa các yếu tố một người sử dụng có thể tạo ra.";
+$MESS["PROPERTY_CODES_REQUIRED_TIP"] = "Xác định đây là thông tin bắt buộc và tài sản.";
+$MESS["PROPERTY_CODES_TIP"] = "Chọn ở đây các lĩnh vực khối thông tin và đặc tính của trường mà bạn muốn hiển thị trong các hình thức sáng tạo yếu tố.";
+$MESS["SEF_FOLDER_TIP"] = "Chỉ định thư mục làm việc thành phần. Các thư mục có thể được đại diện bởi một hệ thống đường dẫn tập tin thực sự, hoặc nó có thể là ảo.";
+$MESS["SEF_MODE_TIP"] = "Kiểm tra tùy chọn này cho phép chế độ SEF và các lĩnh vực cấu hình URL.";
+$MESS["STATUS_NEW_TIP"] = "Nếu module Workflow là <b>không</b> cài đặt, bạn có thể xác định trạng thái (hoạt động hoặc không hoạt động) cho các tài liệu mới hoặc sửa đổi. <br /> <br /> Nếu module Workflow được cài đặt, bạn có thể chọn tình trạng này sẽ được áp dụng cho các yếu tố mới hoặc sửa đổi.";
+$MESS["STATUS_TIP"] = "Nếu module Workflow là <b>không</b> cài đặt, bạn có thể cho phép người dùng chỉnh sửa hoặc là tất cả hoặc chỉ phần không hoạt động. <br /> <br /> Nếu module Workflow được cài đặt, bạn có thể xác định tình trạng mà trong đó các yếu tố có thể được hiển thị cho người sử dụng.";
+$MESS["USER_MESSAGE_ADD_TIP"] = "Chỉ định một tin nhắn văn bản sẽ được hiển thị cho người dùng sau khi một phần tử đã được tạo ra.";
+$MESS["USER_MESSAGE_EDIT_TIP"] = "Chỉ định một tin nhắn văn bản sẽ được hiển thị cho người dùng sau khi một yếu tố sửa đổi đã được lưu.";
+$MESS["USE_CAPTCHA_TIP"] = "Quy định cụ thể để hiển thị và sử dụng CAPTCHA khi thêm một yếu tố mới.";
+?>

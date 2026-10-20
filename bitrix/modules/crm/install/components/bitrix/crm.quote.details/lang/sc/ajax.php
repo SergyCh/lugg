@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_QUOTE_ACCESS_DENIED"] = "访问被拒绝。";
+$MESS["CRM_QUOTE_DEAULT_TITLE"] = "新报价";
+$MESS["CRM_QUOTE_DELETION_ERROR"] = "删除报价出错。";
+$MESS["CRM_QUOTE_NOT_FOUND"] = "找不到报价。";
+$MESS["CRM_QUOTE_PRODUCT_ROWS_SAVING_ERROR"] = "保存产品时出错。";
+?>

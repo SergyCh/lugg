@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "ไม่ได้ติดตั้งโมดูล CRM";
+$MESS["CRM_NEW_ENT_COUNTER_COMPANY_CAPTION"] = "บริษัทใหม่";
+$MESS["CRM_NEW_ENT_COUNTER_CONTACT_CAPTION"] = "รายชื่อติดต่อใหม่";
+$MESS["CRM_NEW_ENT_COUNTER_DEAL_CAPTION"] = "ดีลใหม่";
+$MESS["CRM_NEW_ENT_COUNTER_ENTITY_TYPE_NOT_DEFINED"] = "ไม่ได้ระบุประเภทเอนทิตี้";
+$MESS["CRM_NEW_ENT_COUNTER_LEAD_CAPTION"] = "ลีดใหม่";
+?>

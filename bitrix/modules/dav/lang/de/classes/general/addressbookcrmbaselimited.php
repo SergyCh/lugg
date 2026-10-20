@@ -1,0 +1,4 @@
+<?
+$MESS["DAV_EXPORT_FILTER_RESPONSIBLE"] = "Persönliche";
+$MESS["DAV_EXPORT_FILTER_ALL"] = "Alle";
+?>

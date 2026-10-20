@@ -1,0 +1,21 @@
+<?php
+$MESS["CSPD_ACCESS_DENIED"] = "Yetersiz izinler";
+$MESS["CSPD_ACCESS_DENIED_NOTIFY_TEXT"] = "Lütfen Bitrix24 yöneticinize başvurun";
+$MESS["CSPD_ADD_SKU_OR_SERIAL_NUMBER"] = "SKU ya da S/N ekle";
+$MESS["CSPD_CLOSE"] = "Kapat";
+$MESS["CSPD_DONE"] = "Tamamlandı";
+$MESS["CSPD_FIELDS_BARCODE"] = "Barkod";
+$MESS["CSPD_FIELDS_MEASURES"] = "Ölçü birimi";
+$MESS["CSPD_FIELDS_PHOTOS"] = "Ürün resimleri";
+$MESS["CSPD_FIELDS_PHOTOS_UPLOADING"] = "Ürün fotoğrafları yükleniyor";
+$MESS["CSPD_FIELDS_PHOTOS_UPLOADING_BUTTON"] = "Tamam";
+$MESS["CSPD_FIELDS_PHOTOS_UPLOADING_DESC"] = "Lütfen yükleme işleminin, fotoğrafları tamamlamasını veya silmesini bekleyin.";
+$MESS["CSPD_FIELDS_PRODUCT_NAME"] = "Ürün adı";
+$MESS["CSPD_FIELDS_PRODUCT_SECTIONS"] = "Bölüme bağla";
+$MESS["CSPD_FIELDS_PURCHASING_PRICE"] = "Satın alma fiyatı";
+$MESS["CSPD_FIELDS_SELLING_PRICE"] = "Satış fiyatı";
+$MESS["CSPD_FIELDS_STORE"] = "Depo";
+$MESS["CSPD_FIELDS_STORE_TO_AMOUNT"] = "Ulaşan miktar";
+$MESS["CSPD_MORE_OPPORTUNITIES"] = "Ek seçenekler";
+$MESS["CSPD_OPEN_PRODUCT_IN_DESKTOP_VERSION"] = "Tam sürümde ürün aç";
+$MESS["CSPD_READ_ACCESS_DENIED_NOTIFY_TITLE"] = "Görüntülemek için izniniz yok.";

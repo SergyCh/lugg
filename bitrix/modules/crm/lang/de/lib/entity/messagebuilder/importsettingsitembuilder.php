@@ -1,0 +1,25 @@
+<?php
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CAPTION_DEFAULT"] = "CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_COMPANY_CAPTION_NO_ORIGIN"] = "Unternehmen importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_COMPANY_DESCRIPTION_NO_ORIGIN"] = "Unternehmen aus einer CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CONTACT_CAPTION_CUSTOM"] = "Benutzerdefinierte CSV-Daten importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CONTACT_CAPTION_GMAIL"] = "<b>Gmail</b> Kontakte aus CSV importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CONTACT_CAPTION_OUTLOOK"] = "<b>Outlook</b> Kontakte aus CSV importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CONTACT_CAPTION_VCARD"] = "<b>vCard</b> importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CONTACT_CAPTION_YAHOO"] = "<b>Yahoo! Mail</b> Kontakte aus CSV kontaktieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CONTACT_DESCRIPTION_CUSTOM"] = "Kontakte aus einer benutzerdefinierten CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CONTACT_DESCRIPTION_GMAIL"] = "Gmail-Kontakte aus einer CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CONTACT_DESCRIPTION_OUTLOOK"] = "Microsoft Outlook Kontakte aus einer CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CONTACT_DESCRIPTION_VCARD"] = "Kontakte aus einer vCard-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_CONTACT_DESCRIPTION_YAHOO"] = "Yahoo! Mail Kontakte aus einer CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_DEAL_CAPTION_NO_ORIGIN"] = "Aufträge importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_DEAL_DESCRIPTION_NO_ORIGIN"] = "Aufträge aus einer CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_DESCRIPTION_DEFAULT"] = "CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_DYNAMIC_CAPTION_NO_ORIGIN"] = "CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_DYNAMIC_DESCRIPTION_NO_ORIGIN"] = "Elemente \"#ENTITY_TYPE_CAPTION#\" aus einer CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_LEAD_CAPTION_NO_ORIGIN"] = "Leads importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_LEAD_DESCRIPTION_NO_ORIGIN"] = "Leads aus einer CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_QUOTE_CAPTION_NO_ORIGIN"] = "Angebote importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_QUOTE_DESCRIPTION_NO_ORIGIN"] = "Angebote aus einer CSV-Datei importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_SMART_INVOICE_CAPTION_NO_ORIGIN"] = "Rechnungen importieren";
+$MESS["CRM_IMPORT_SETTINGS_ITEM_SMART_INVOICE_DESCRIPTION_NO_ORIGIN"] = "Rechnungen aus einer CSV-Datei importieren";

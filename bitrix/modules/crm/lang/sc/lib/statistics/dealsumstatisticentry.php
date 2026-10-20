@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_DEAL_SUM_STAT_ENTRY_REBUILD"] = "报告要求您<a id=\"#ID#\" href=\"#URL#\">更新交易统计</a>才能正确运行。";
+$MESS["CRM_DEAL_SUM_STAT_ENTRY_REBUILD_DLG_SUMMARY"] = "这将更新交易统计信息。这可能需要较长时间。";
+$MESS["CRM_DEAL_SUM_STAT_ENTRY_REBUILD_DLG_TITLE"] = "更新交易统计";
+$MESS["CRM_DEAL_SUM_STAT_ENTRY_SLOT_SUM_TOTAL"] = "总和";
+$MESS["CRM_DEAL_SUM_STAT_ENTRY_TITLE"] = "交易";
+?>

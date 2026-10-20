@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_CUSTOMER_GENERAL"] = "Birincil";
+$MESS["CRM_CUSTOMER_RETURNING"] = "Tekrarla";
+?>

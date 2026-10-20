@@ -1,0 +1,25 @@
+<?php
+$MESS["CAT_DOC_AND_MORE"] = "さらに#COUNT#点の商品";
+$MESS["CAT_DOC_BARCODE_ALREADY_EXIST"] = "#PRODUCT#用に作成されたバーコード#BARCODE#は既に存在します";
+$MESS["CAT_DOC_CONDUCT_UNCONDUCT_NOT_AVAILABLE"] = "在庫物を処理するには在庫管理を有効にする必要があります";
+$MESS["CAT_DOC_ERROR_CANCEL_STATUS"] = "取引は依然として保留中です";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXISTS"] = "商品 ##ID# (#NAME#) は現在、在庫管理伝票によって使用されています。";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT"] = "クリアされた在庫文書にはこのアイテムが含まれています  ドキュメントのステータスを変更してアイテムを削除してください";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT_2"] = "この商品は倉庫データベースに登録されています。商品を削除するには、データベースで削除する必要があります。";
+$MESS["CAT_DOC_ERROR_MODULE_SALE_NOT_INSTALLED"] = "オンラインショップモジュールがインストールされていません。";
+$MESS["CAT_DOC_ERROR_SHIPMENT_NOT_FOUND"] = "受注伝票に対応する出荷が見つかりません";
+$MESS["CAT_DOC_ERROR_STORE_TO"] = "#PRODUCT# の移動先倉庫が指定されていません";
+$MESS["CAT_DOC_PURCHASING_INFO_ERROR"] = "購入価格と通貨の更新中にエラーが発生しました";
+$MESS["CAT_DOC_SAVE_CONDUCTED_DOCUMENT"] = "処理済みの項目は変更できません";
+$MESS["CAT_DOC_STATUS_ALREADY_YES"] = "文書はすでに完成しています";
+$MESS["CAT_DOC_WRONG_AMOUNT"] = "#PRODUCT#の数が正しくありません";
+$MESS["CAT_DOC_WRONG_BARCODE"] = "バーコード#BARCODE#がデータベースに見つかりませんでした";
+$MESS["CAT_DOC_WRONG_CONTRACTOR"] = "サプライヤは指定されていません";
+$MESS["CAT_DOC_WRONG_COUNT"] = "作成されたバーコードの数が合計と一致しません";
+$MESS["CAT_DOC_WRONG_ELEMENT_COUNT"] = "少なくとも1つの製品を入力してください";
+$MESS["CAT_DOC_WRONG_RESERVED_AMOUNT"] = "#PRODUCT#の予約在庫はありません";
+$MESS["CAT_DOC_WRONG_RESPONSIBLE"] = "担当者が指定されていません。";
+$MESS["CAT_DOC_WRONG_SITE_ID"] = "指定されたSITE_IDが正しくありません";
+$MESS["CAT_DOC_WRONG_STATUS"] = "トランザクションが作成された文書は削除できません";
+$MESS["CAT_DOC_WRONG_STORE_BARCODE"] = "倉庫#STORE#に#PRODUCT#とバーコード#BARCODE#の在庫がありません";
+$MESS["CAT_DOC_WRONG_TYPE"] = "正しくないドキュメントタイプ";

@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_CVTDA_ALREADY_CONVERTED_1"] = "องค์ประกอบได้รับการแปลงไปแล้ว การปฏิบัติการถูกยกเลิก";
+$MESS["CRM_CVTDA_COMPANY"] = "บริษัท";
+$MESS["CRM_CVTDA_CONTACT"] = "รายชื่อติดต่อ";
+$MESS["CRM_CVTDA_DEAL"] = "ดีล";
+$MESS["CRM_CVTDA_DEAL_CATEGORY_ID"] = "ดีลไปป์ไลน์";
+$MESS["CRM_CVTDA_DEFAULT_CONTACT_NAME"] = "ไม่มีชื่อ";
+$MESS["CRM_CVTDA_DISABLE_ACTIVITY_COMPLETION"] = "ไม่ต้องปิดกิจกรรมหลังการแปลง";
+$MESS["CRM_CVTDA_EMPTY_PROP"] = "ไม่ได้ระบุเอนทิตี้ที่จะสร้าง";
+$MESS["CRM_CVTDA_INCORRECT_DOCUMENT"] = "ไม่สามารถแปลงองค์ประกอบประเภทนี้ได้";
+$MESS["CRM_CVTDA_INVOICE"] = "ใบแจ้งหนี้";
+$MESS["CRM_CVTDA_ITEMS"] = "สร้างโดยใช้แหล่งที่มา";
+$MESS["CRM_CVTDA_QUOTE"] = "ใบเสนอราคา";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_DEAL"] = "เอนทิตี้ดังต่อไปนี้จำเป็นต้องสร้างขึ้นโดยใช้ดีล: #ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_LEAD"] = "เอนทิตี้ดังต่อไปนี้จำเป็นต้องสร้างขึ้นโดยใช้ลีด: #ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_DEAL"] = "ดีลที่จำเป็นต้องแปลง";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_LEAD"] = "ลีดที่จำเป็นต้องแปลง";
+$MESS["CRM_CVTDA_RESPONSIBLE"] = "ผู้รับผิดชอบ";
+$MESS["CRM_CVTDA_WIZARD_NOT_FOUND"] = "ไม่สามารถเริ่มต้นตัวช่วยการแปลงได้";

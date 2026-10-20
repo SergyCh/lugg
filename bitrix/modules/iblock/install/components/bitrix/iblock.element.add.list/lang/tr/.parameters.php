@@ -1,0 +1,29 @@
+<?
+$MESS["CP_BIEAL_IBLOCK_STATUS"] = "Durum için düzenleme izni verildi";
+$MESS["IBLOCK_ACCESS"] = "Erişim Parametreleri";
+$MESS["IBLOCK_ADD_DETAIL_PICTURE"] = "- ayrıntılı resim -";
+$MESS["IBLOCK_ADD_DETAIL_TEXT"] = "- ayrıntılı metin -";
+$MESS["IBLOCK_ADD_EDIT_URL"] = "Öge Düzenleme sayfası";
+$MESS["IBLOCK_ADD_IBLOCK_SECTION"] = "- bilgi bloğu bölümü -";
+$MESS["IBLOCK_ADD_NAME"] = "- ad -";
+$MESS["IBLOCK_ADD_PREVIEW_PICTURE"] = "- resmi önizle -";
+$MESS["IBLOCK_ADD_PREVIEW_TEXT"] = "- metni önizle -";
+$MESS["IBLOCK_ADD_TAGS"] = "- etiketler -";
+$MESS["IBLOCK_ALLOW_DELETE"] = "Şuna silmeye izin ver:";
+$MESS["IBLOCK_ALLOW_EDIT"] = "Şuna düzenlemeye izin ver";
+$MESS["IBLOCK_ALLOW_N"] = "Kimse";
+$MESS["IBLOCK_CREATED_BY"] = "Oluşturan";
+$MESS["IBLOCK_ELEMENT_ASSOC"] = "Kullanıcıya bağla";
+$MESS["IBLOCK_ELEMENT_ASSOC_PROPERTY"] = "Bilgi bloğu özelliğine göre-->";
+$MESS["IBLOCK_GROUPS"] = "Ekleme/Düzenleme için izin verilen kullanıcı grupları ";
+$MESS["IBLOCK_IBLOCK"] = "Bilgi Bloğu";
+$MESS["IBLOCK_MAX_USER_ENTRIES"] = "Kullanıcı başına oluşturulan ögelerin sayısını sınırla";
+$MESS["IBLOCK_NAV_ON_PAGE"] = "Sayfa başına öge";
+$MESS["IBLOCK_PARAMS"] = "Bileşen parametreleri";
+$MESS["IBLOCK_PROPERTY_ID"] = "Bilgi bloğu özelliğine göre-->";
+$MESS["IBLOCK_SEF_EDIT"] = "Düzenleme";
+$MESS["IBLOCK_STATUS_ANY"] = "herhangi bir öge";
+$MESS["IBLOCK_STATUS_INCATIVE"] = "aktif olmayan ögeler";
+$MESS["IBLOCK_S_ACTIVE"] = "için düzenleme izni verildi";
+$MESS["IBLOCK_TYPE"] = "Bilgi Bloğu Türü";
+?>

@@ -1,0 +1,16 @@
+<?php
+$MESS["LANDING_BLOCK_ACCESS_DENIED"] = "已拒絕存取";
+$MESS["LANDING_BLOCK_BAD_ANCHOR"] = "錨點應以字母字元 (a-z) 開頭，且只能包含字元 \"a-z\"、\"0-9\"、\"-\"、\"_\"、\".\" 和 \":\" 。";
+$MESS["LANDING_BLOCK_BR1"] = "目錄";
+$MESS["LANDING_BLOCK_BR2"] = "產品頁面";
+$MESS["LANDING_BLOCK_CARD_NOT_FOUND"] = "找不到區塊卡";
+$MESS["LANDING_BLOCK_INCORRECT_AFFECTED"] = "儲存前後資料不符合";
+$MESS["LANDING_BLOCK_LANDING_NOT_EXIST"] = "登陸頁不存在";
+$MESS["LANDING_BLOCK_MESSAGE_ERROR_DYNAMIC_LIMIT_TITLE"] = "超出限制";
+$MESS["LANDING_BLOCK_MESSAGE_ERROR_EVAL"] = "執行區塊時出錯。請嘗試重新進行新增。";
+$MESS["LANDING_BLOCK_MESSAGE_ERROR_LIMIT_BUTTON"] = "立即升級";
+$MESS["LANDING_BLOCK_NOT_FOUND"] = "未找到區塊或區塊內容";
+$MESS["LANDING_BLOCK_TEXT_FULL"] = "區塊尺寸超出範圍";
+$MESS["LANDING_BLOCK_TITLE"] = "頁面標題";
+$MESS["LANDING_BLOCK_WRONG_VERSION"] = "區塊版本與模組版本不符";
+$MESS["LD_BLOCK_SECTION_LAST"] = "最近項目";

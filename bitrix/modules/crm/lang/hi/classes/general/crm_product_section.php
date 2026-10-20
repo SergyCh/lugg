@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_PRODUCT_SECTION_FIELD_ID"] = "आईडी";
+?>

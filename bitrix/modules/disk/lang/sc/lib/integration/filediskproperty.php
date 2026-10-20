@@ -1,0 +1,4 @@
+<?
+$MESS["DISK_IBLOCK_PROPERTY_DISK_FILE"] = "文件（云盘）";
+$MESS["DISK_IBLOCK_PROPERTY_FORMAT_ERROR"] = "无效的字段格式：文件（云盘）";
+?>

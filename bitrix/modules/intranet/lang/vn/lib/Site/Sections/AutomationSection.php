@@ -1,0 +1,5 @@
+<?php
+$MESS["AUTOMATION_SECTION_BIZPROC_ITEM_TITLE"] = "Quy trình kinh doanh";
+$MESS["AUTOMATION_SECTION_LISTS_ITEM_TITLE"] = "Danh sách";
+$MESS["AUTOMATION_SECTION_ROOT_ITEM_TITLE"] = "Tự động";
+$MESS["AUTOMATION_SECTION_RPA_ITEM_TITLE"] = "Tự động hóa quy trình rô-bốt (RPA)";

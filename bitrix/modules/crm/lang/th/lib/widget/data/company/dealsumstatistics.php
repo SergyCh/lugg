@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_LOST_SUM"] = "ดีลที่สูญเสียทั้งหมด";
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_PROCESS_SUM"] = "ดีลที่กำลังดำเนินการทั้งหมด";
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_SUCCESS_SUM"] = "ดีลที่ได้ทั้งหมด";
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_SUM_TOTAL"] = "ดีลทั้งหมด";
+?>

@@ -1,0 +1,26 @@
+<?php
+$MESS["PSL_ACCESS_DENIED"] = "已拒絕存取";
+$MESS["PSL_ACTION_ACTIVATE"] = "啟用";
+$MESS["PSL_ACTION_DEACTIVATE"] = "停用";
+$MESS["PSL_ACTION_DELETE"] = "刪除";
+$MESS["PSL_ACTIVE"] = "使用中";
+$MESS["PSL_CONTACT_TYPE"] = "連絡人類型";
+$MESS["PSL_DATE_FROM"] = "訂閱生效起始時間";
+$MESS["PSL_DATE_TO"] = "訂閱生效到期時間";
+$MESS["PSL_DELETE_SUBSCRIBE"] = "刪除";
+$MESS["PSL_FILTER_ACTIVE"] = "使用中";
+$MESS["PSL_FILTER_CONTACT_TYPE"] = "連絡人類型";
+$MESS["PSL_FILTER_DATE_FROM"] = "訂閱生效起始時間";
+$MESS["PSL_FILTER_DATE_TO"] = "訂閱生效到期時間";
+$MESS["PSL_FILTER_ID"] = "ID";
+$MESS["PSL_FILTER_ITEM_ID"] = "產品 ID";
+$MESS["PSL_FILTER_NO"] = "否";
+$MESS["PSL_FILTER_USER_CONTACT"] = "用戶聯繫方式";
+$MESS["PSL_FILTER_USER_ID"] = "使用者";
+$MESS["PSL_FILTER_YES"] = "是";
+$MESS["PSL_ITEM_ID"] = "產品 ID";
+$MESS["PSL_PAGE_TITLE"] = "訂閱";
+$MESS["PSL_PRODUCT_NAME"] = "產品名稱";
+$MESS["PSL_SITE_ID"] = "網站 ID";
+$MESS["PSL_USER"] = "使用者";
+$MESS["PSL_USER_CONTACT"] = "用戶聯繫方式";

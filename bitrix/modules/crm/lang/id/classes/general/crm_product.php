@@ -1,0 +1,24 @@
+<?php
+$MESS["CRM_COULD_NOT_DELETE_PRODUCT_ROWS_EXIST"] = "Tidak dapat menghapus \"#NAME#\" karena produk ini ada dalam transaksi, prospek, penawaran, atau invois.";
+$MESS["CRM_COULD_NOT_DELETE_PRODUCT_ROWS_EXIST_EXT"] = "Tidak dapat menghapus #NAME#, ##ID# karena produk ini digunakan dalam satu atau lebih transaksi, prospek, penawaran, atau invois.";
+$MESS["CRM_PRODUCT_FIELD_ACTIVE"] = "Aktif";
+$MESS["CRM_PRODUCT_FIELD_CATALOG_ID"] = "Katalog";
+$MESS["CRM_PRODUCT_FIELD_CREATED_BY"] = "Dibuat oleh";
+$MESS["CRM_PRODUCT_FIELD_CURRENCY_ID"] = "Mata Uang";
+$MESS["CRM_PRODUCT_FIELD_DATE_CREATE"] = "Dibuat pada";
+$MESS["CRM_PRODUCT_FIELD_DESCRIPTION"] = "Deskripsi";
+$MESS["CRM_PRODUCT_FIELD_DESCRIPTION_TYPE"] = "Tipe deskripsi";
+$MESS["CRM_PRODUCT_FIELD_DETAIL_PICTURE"] = "Gambar lengkap";
+$MESS["CRM_PRODUCT_FIELD_ID"] = "ID";
+$MESS["CRM_PRODUCT_FIELD_MEASURE"] = "Satuan ukur";
+$MESS["CRM_PRODUCT_FIELD_MODIFIED_BY"] = "Dimodifikasi oleh";
+$MESS["CRM_PRODUCT_FIELD_NAME"] = "Nama";
+$MESS["CRM_PRODUCT_FIELD_ORIGIN_ID"] = "ID item dalam sumber data";
+$MESS["CRM_PRODUCT_FIELD_PREVIEW_PICTURE"] = "Pratinjau gambar";
+$MESS["CRM_PRODUCT_FIELD_PRICE"] = "Harga";
+$MESS["CRM_PRODUCT_FIELD_SECTION_ID"] = "Bagian";
+$MESS["CRM_PRODUCT_FIELD_SORT"] = "Sortir";
+$MESS["CRM_PRODUCT_FIELD_TIMESTAMP_X"] = "Dimodifikasi pada";
+$MESS["CRM_PRODUCT_FIELD_VAT_ID"] = "Nilai pajak";
+$MESS["CRM_PRODUCT_FIELD_VAT_INCLUDED"] = "Termasuk pajak";
+$MESS["CRM_PRODUCT_FIELD_XML_ID"] = "ID Eksternal";

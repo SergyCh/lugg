@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_RESERVATION_SERVICE_PRODUCT_NOT_FOUND"] = "Produk tidak ditemui.";
+$MESS["CRM_RESERVATION_SERVICE_PRODUCT_NOT_SUPPORT_RESERVATION"] = "Produk ini tidak boleh ditempah.";

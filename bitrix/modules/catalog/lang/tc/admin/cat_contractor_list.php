@@ -1,0 +1,16 @@
+<?php
+$MESS["CONTRACTOR_ADDRESS"] = "地址";
+$MESS["CONTRACTOR_ADD_NEW"] = "新增供應商";
+$MESS["CONTRACTOR_ADD_NEW_ALT"] = "加入新的供應商";
+$MESS["CONTRACTOR_COMPANY"] = "公司";
+$MESS["CONTRACTOR_EMAIL"] = "電子郵件";
+$MESS["CONTRACTOR_INN"] = "納稅人ID";
+$MESS["CONTRACTOR_KPP"] = " ";
+$MESS["CONTRACTOR_PAGE_TITLE"] = "供應商";
+$MESS["CONTRACTOR_PERSON_TITLE"] = "連絡人全名";
+$MESS["CONTRACTOR_PHONE"] = "電話";
+$MESS["CONTRACTOR_POST_INDEX"] = "郵遞區號";
+$MESS["CONTRACTOR_TITLE"] = "名稱";
+$MESS["CONTRACTOR_TYPE"] = "供應商類型";
+$MESS["DELETE_CONTRACTOR_CONFIRM"] = "您是否確定要刪除該供應商？";
+$MESS["group_admin_nav"] = "供應商";

@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_ACTIVITY_TODO_CLOSE"] = "ปิด";
+$MESS["CRM_ACTIVITY_TODO_CONTACT"] = "กับ";
+$MESS["CRM_ACTIVITY_TODO_DEADLINE"] = "เส้นตาย";
+$MESS["CRM_ACTIVITY_TODO_HOT"] = "(ลำดับความสำคัญสูง)";
+$MESS["CRM_ACTIVITY_TODO_VIEW_TITLE"] = "มุมมองกิจกรรม";
+?>

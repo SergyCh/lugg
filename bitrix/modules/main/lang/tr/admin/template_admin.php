@@ -1,0 +1,31 @@
+<?
+$MESS["EXPORT_ERROR"] = "Dışa aktarma hatası";
+$MESS["MAIN_ADD_TEMPL"] = "Şablon Ekle";
+$MESS["MAIN_ADD_TEMPL_THEME"] = "Tema ekle";
+$MESS["MAIN_ADD_TEMPL_TITLE"] = "Yeni bir şablon ekle";
+$MESS["MAIN_ADMIN_LIST_EXPORT"] = "İndir";
+$MESS["MAIN_ADMIN_MENU_COPY"] = "Kopyala";
+$MESS["MAIN_ADMIN_MENU_EDIT"] = "Düzenle";
+$MESS["MAIN_ADMIN_MENU_VIEW"] = "Görünüm";
+$MESS["MAIN_EDIT_TITLE"] = "Şablonu Düzenle";
+$MESS["MAIN_LOAD"] = "Şablon yükle";
+$MESS["MAIN_LOAD_THEME"] = "Tema yükle";
+$MESS["MAIN_T_ADMIN_ACTION"] = "Eylemler";
+$MESS["MAIN_T_ADMIN_COPY"] = "Şablonu kopyala";
+$MESS["MAIN_T_ADMIN_COPY_1"] = "Kopyala";
+$MESS["MAIN_T_ADMIN_DEL"] = "Sil";
+$MESS["MAIN_T_ADMIN_DEL_ALT"] = "Şablonu sil";
+$MESS["MAIN_T_ADMIN_DEL_CONF"] = "Site şablonunu silmek istediğinden emin misin?";
+$MESS["MAIN_T_ADMIN_DESCRIPTION"] = "Açıklama";
+$MESS["MAIN_T_ADMIN_EDIT"] = "Değiştir";
+$MESS["MAIN_T_ADMIN_NAME"] = "Ad";
+$MESS["MAIN_T_ADMIN_TITLE"] = "Site Şablonları";
+$MESS["MAIN_T_ADMIN_TITLE_THEME"] = "Görsel Temalar";
+$MESS["MAIN_T_DOWNLOAD"] = "İndir";
+$MESS["MAIN_T_EXPORT"] = "Şablonu dışa aktar";
+$MESS["MAIN_T_IMPORT"] = "Şablonu içe aktar";
+$MESS["MAIN_T_LOAD"] = "Yükle &gt;&gt;";
+$MESS["PAGES"] = "Şablonlar";
+$MESS["site_templ_edit_screen"] = "Ekran görüntüsü";
+$MESS["site_templ_edit_sort"] = "Sıralama Düzeni";
+?>

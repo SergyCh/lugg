@@ -1,0 +1,25 @@
+<?php
+$MESS["LANDING_CMP_COLOR_AZURE"] = "नीला";
+$MESS["LANDING_CMP_COLOR_BLACK"] = "ब्लैक";
+$MESS["LANDING_CMP_COLOR_BLUE"] = "नीला";
+$MESS["LANDING_CMP_COLOR_BROWN"] = "भूरा";
+$MESS["LANDING_CMP_COLOR_FLOWERS"] = "ब्लैक, व्हाइट और फूल";
+$MESS["LANDING_CMP_COLOR_GREEN"] = "हरा";
+$MESS["LANDING_CMP_COLOR_JEANS"] = "इंडिगो";
+$MESS["LANDING_CMP_COLOR_ORANGERED"] = "नारंगी लाल";
+$MESS["LANDING_CMP_COLOR_PINK"] = "गुलाबी (पिंक)";
+$MESS["LANDING_CMP_COLOR_PURPLE"] = "बैंगनी";
+$MESS["LANDING_CMP_COLOR_RED"] = "लाल";
+$MESS["LANDING_CMP_COLOR_REDBLUE"] = "लाल और नीला";
+$MESS["LANDING_CMP_COLOR_SEE"] = "सियान";
+$MESS["LANDING_CMP_COLOR_WHITE"] = "सफेद";
+$MESS["LANDING_CMP_ERROR_MASTER_NO_SERVICE"] = "इम्पोर्ट सेवा वर्तमान में अनुपलब्ध है";
+$MESS["LANDING_CMP_LD_ERROR_UNKNOWN_STEP_ID"] = "अज्ञात कैटलॉग निर्माण चरण";
+$MESS["LANDING_CMP_LD_MESS_CATALOG_UPDATE"] = "कमर्शियल कैटलॉग पैरामीटर्स को अपडेट करना...";
+$MESS["LANDING_CMP_LD_MESS_DATA_PREPARE"] = "डेटा तैयार हो रहा है...";
+$MESS["LANDING_CMP_LD_MESS_IMPORT_COMPLETE"] = "उत्पाद कैटलॉग सफलतापूर्वक बना दिया गया है";
+$MESS["LANDING_CMP_LD_MESS_XML_IMPORT_CATALOG_COMPLETE"] = "उत्पाद सफलतापूर्वक इम्पोर्ट कर दिए गए हैं";
+$MESS["LANDING_CMP_LD_MESS_XML_IMPORT_CATALOG_OFFERS_COMPLETE"] = "SKU सफलतापूर्वक इम्पोर्ट कर दिए गए हैं";
+$MESS["LANDING_CMP_LD_MESS_XML_IMPORT_CATALOG_OFFERS_PROGRESS"] = "SKU इम्पोर्ट हो रही हैं...";
+$MESS["LANDING_CMP_LD_MESS_XML_IMPORT_CATALOG_PROGRESS"] = "उत्पाद इम्पोर्ट हो रहे हैं...";
+$MESS["LANDING_CMP_LD_MESS_XML_IMPORT_COMPLETE"] = "उत्पाद डेटा इम्पोर्ट कर दिया गया है";

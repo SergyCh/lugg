@@ -1,0 +1,37 @@
+<?
+$MESS["MAIN_AGENT_ACTIVATE"] = "Kích hoạt";
+$MESS["MAIN_AGENT_ACTIVE"] = "Lưu trữ";
+$MESS["MAIN_AGENT_ACTIVE_NO"] = "Không";
+$MESS["MAIN_AGENT_ACTIVE_YES"] = "Có";
+$MESS["MAIN_AGENT_ADD_AGENT"] = "Thêm một đại lý";
+$MESS["MAIN_AGENT_ADD_AGENT_TITLE"] = "Thêm một đại lý mới";
+$MESS["MAIN_AGENT_ALERT_DELETE"] = "Bạn có chắc chắn muốn xóa đại lý này?";
+$MESS["MAIN_AGENT_DEACTIVATE"] = "Vô hiệu hóa";
+$MESS["MAIN_AGENT_DELETE"] = "Xoá";
+$MESS["MAIN_AGENT_EDIT"] = "Chỉnh sửa";
+$MESS["MAIN_AGENT_FLT_ACTIVE"] = "Lưu trữ";
+$MESS["MAIN_AGENT_FLT_ID"] = "ID đại lý ";
+$MESS["MAIN_AGENT_FLT_IS_PERIOD"] = "Định kỳ";
+$MESS["MAIN_AGENT_FLT_LAST_EXEC"] = "Thời gian chạy lần cuối";
+$MESS["MAIN_AGENT_FLT_MODULE_ID"] = "Mô-đun";
+$MESS["MAIN_AGENT_FLT_NAME"] = "Tên đại lý";
+$MESS["MAIN_AGENT_FLT_NEXT_EXEC"] = "Thời gian chạy tiếp theo";
+$MESS["MAIN_AGENT_FLT_SEARCH"] = "Tìm kiếm";
+$MESS["MAIN_AGENT_FLT_SEARCH_TITLE"] = "Nhập chuỗi truy vấn của bạn";
+$MESS["MAIN_AGENT_FLT_USER_ID"] = "ID Người dùng";
+$MESS["MAIN_AGENT_ID"] = "ID";
+$MESS["MAIN_AGENT_INTERVAL"] = "Khoảng thời gian";
+$MESS["MAIN_AGENT_LAST_EXEC"] = "Lần chạy cuối cùng";
+$MESS["MAIN_AGENT_LIST_PAGE"] = "Danh sách đại lý :";
+$MESS["MAIN_AGENT_MODULE_ID"] = "Mô-đun";
+$MESS["MAIN_AGENT_NAME"] = "Chức năng đại lý ";
+$MESS["MAIN_AGENT_NEXT_EXEC"] = "Lần chạy tiếp theo";
+$MESS["MAIN_AGENT_PAGE_TITLE"] = "Danh sách đại lý ";
+$MESS["MAIN_AGENT_SORT"] = "Phân loại";
+$MESS["MAIN_AGENT_SYSTEM_USER"] = "HỆ THỐNG";
+$MESS["MAIN_AGENT_USER_ID"] = "[ID] Đăng nhập";
+$MESS["MAIN_AGENT_WRONG_LAST_EXEC"] = "Vui lòng nhập ngày tháng chính xác của lần chạy cuối cùng trong bộ lọc!";
+$MESS["MAIN_AGENT_WRONG_NEXT_EXEC"] = "Vui lòng nhập ngày tháng chính xác của lần chạy tiếp theo trong bộ lọc!";
+$MESS["MAIN_ALL"] = "(tất cả)";
+$MESS["MAIN_YES"] = "có";
+?>

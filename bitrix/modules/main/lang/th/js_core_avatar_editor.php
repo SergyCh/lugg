@@ -1,0 +1,12 @@
+<?
+$MESS["JS_AVATAR_EDITOR_CAMERA"] = "กล้อง";
+$MESS["JS_AVATAR_EDITOR_CANCEL_BUTTON"] = "ยกเลิก";
+$MESS["JS_AVATAR_EDITOR_DROP_FILES_INTO_THIS_AREA"] = "ลากและวางภาพที่นี่";
+$MESS["JS_AVATAR_EDITOR_ERROR"] = "ข้อผิดพลาด: ";
+$MESS["JS_AVATAR_EDITOR_ERROR_IMAGE_DEPLOYING"] = "เกิดข้อผิดพลาดในการแสดงภาพ";
+$MESS["JS_AVATAR_EDITOR_FILE"] = "ไฟล์";
+$MESS["JS_AVATAR_EDITOR_PICK_UP_THE_FILE"] = "อัปโหลดจากไดรฟ์...";
+$MESS["JS_AVATAR_EDITOR_SAVE_BUTTON"] = "บันทึก";
+$MESS["JS_AVATAR_EDITOR_TITLE_BAR"] = "อัปโหลดไฟล์";
+$MESS["JS_AVATAR_EDITOR_TRY_AGAIN"] = "ลองอีกครั้ง";
+?>

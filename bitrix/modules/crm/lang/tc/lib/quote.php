@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_QUOTE_CLOSED_TITLE"] = "報價已關閉";
+$MESS["CRM_QUOTE_QUOTE_NUMBER_TITLE"] = "報價 #";
+$MESS["CRM_QUOTE_TITLE_TITLE"] = "主旨";

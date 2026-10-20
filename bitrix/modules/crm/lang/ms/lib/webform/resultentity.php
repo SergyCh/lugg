@@ -1,0 +1,9 @@
+<?
+$MESS["CRM_WEBFORM_RESULT_ENTITY_ACTIVITY_RESPONSIBLE_IM_NOTIFY"] = "Aktiviti \"#title#\" telah diberikan kepada anda";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_ACTIVITY_SUBJECT"] = "Lengkapkan borang CRM #";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_DC_MERGE"] = "Gabung";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_DC_NONE"] = "Benarkan pendua";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_DC_REPLACE"] = "Ganti";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_NOTIFY_SUBJECT"] = "Borang CRM \"%title%\" diserah";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_NOTIFY_SUBJECT_CALL"] = "Panggilan balik diminta daripada \"%phone%\"";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ORDER_SHIPMENT_PRODUCT_LIST_DESCRIPTION"] = "शिपिंग सूची दिखाता है";
+$MESS["CRM_ORDER_SHIPMENT_PRODUCT_LIST_NAME"] = "शिपिंग सूची";
+?>

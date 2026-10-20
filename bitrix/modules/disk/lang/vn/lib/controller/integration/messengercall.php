@@ -1,0 +1,3 @@
+<?php
+$MESS["DISK_INTEGRATION_IM_CALL_CALL_DOCUMENT_CREATED"] = "Tài liệu được tạo";
+$MESS["DISK_INTEGRATION_IM_CALL_CALL_RESUME_CREATED"] = "Tóm tắt sự kiện đã được tạo";

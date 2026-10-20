@@ -1,0 +1,22 @@
+<?
+$MESS["BOT_ENTITY_APP_ID_FIELD"] = "RESTアプリID";
+$MESS["BOT_ENTITY_BOT_ID_FIELD"] = "ボットID";
+$MESS["BOT_ENTITY_BOT_TYPE_FIELD"] = "ボットタイプ";
+$MESS["BOT_ENTITY_COUNT_CHAT_FIELD"] = "グループチャットカウンターに招待する";
+$MESS["BOT_ENTITY_COUNT_MESSAGE_FIELD"] = "処理されたメッセージカウンタ";
+$MESS["BOT_ENTITY_COUNT_SLASH_FIELD"] = "処理されたコマンドカウンタ";
+$MESS["BOT_ENTITY_COUNT_USER_FIELD"] = "パブリックチャットカウンターに招待";
+$MESS["BOT_ENTITY_LANGUAGE_FIELD"] = "ボット言語";
+$MESS["BOT_ENTITY_METHOD_BOT_DELETE_FIELD"] = "ボット削除ハンドラクラスメソッド";
+$MESS["BOT_ENTITY_METHOD_MESSAGE_ADD_FIELD"] = "着信メッセージハンドラクラスメソッド";
+$MESS["BOT_ENTITY_METHOD_MESSAGE_DELETE_FIELD"] = "メッセージ取り消しの処理方法";
+$MESS["BOT_ENTITY_METHOD_MESSAGE_UPDATE_FIELD"] = "メッセージ更新ハンドラ(クラスメソッド)";
+$MESS["BOT_ENTITY_METHOD_WELCOME_MESSAGE_FIELD"] = "ようこそメッセージの追加クラスメソッド";
+$MESS["BOT_ENTITY_MODULE_ID_FIELD"] = "モジュールID";
+$MESS["BOT_ENTITY_OPENLINE_FIELD"] = "オープンチャネルサポートフラグ";
+$MESS["BOT_ENTITY_TEXT_CHAT_WELCOME_MESSAGE_FIELD"] = "ウェルカムメッセージを追加するためのクラスメソッド(グループチャット)";
+$MESS["BOT_ENTITY_TEXT_PRIVATE_WELCOME_MESSAGE_FIELD"] = "ウェルカムメッセージテキスト";
+$MESS["BOT_ENTITY_TO_CLASS_FIELD"] = "ボットハンドラクラス";
+$MESS["BOT_ENTITY_TO_METHOD_FIELD"] = "Botハンドラクラスメソッド";
+$MESS["BOT_ENTITY_VERIFIED_FIELD"] = "識別フラグ";
+?>

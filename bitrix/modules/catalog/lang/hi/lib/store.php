@@ -1,0 +1,3 @@
+<?
+$MESS["CATALOG_STORE_ENTITY_ID_FIELD"] = "आईडी";
+?>

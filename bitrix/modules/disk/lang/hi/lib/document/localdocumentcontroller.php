@@ -1,0 +1,14 @@
+<?
+$MESS["DISK_LOCAL_DOC_CONTROLLER_ERROR_BAD_RIGHTS"] = "फ़ाइल को हैंडल करने के लिए अपर्याप्त अनुमति।";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_ERROR_COULD_NOT_ADD_VERSION"] = "नया फ़ाइल वर्जन नहीं जोड़ पा रहे।";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_ERROR_COULD_NOT_CREATE_FILE"] = "स्टोरेज में कोई फ़ाइल नहीं बना सकते।";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_ERROR_COULD_NOT_FIND_FILE"] = "फ़ाइल नहीं मिली।";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_ERROR_COULD_NOT_FIND_FOLDER"] = "फ़ोल्डर नहीं मिला।";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_ERROR_COULD_NOT_FIND_FOLDER_FOR_CREATED_FILES"] = "फ़ाइल को सेव करने के लिए कोई फ़ोल्डर नहीं मिला।";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_ERROR_COULD_NOT_FIND_STORAGE"] = "स्टोरेज नहीं मिला।";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_ERROR_COULD_NOT_FIND_VERSION"] = "वर्जन नहीं मिला।";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_ERROR_COULD_NOT_SAVE_FILE"] = "फाइल सेव करने में असमर्थ।";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_NAME"] = "Bitrix.Drive";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_NAME_2_WORK_WITH"] = "स्थानीय ऐप्लिकेशन";
+$MESS["DISK_LOCAL_DOC_CONTROLLER_NAME_3_WORK_WITH"] = "डेस्कटॉप ऐप्लिकेशन";
+?>

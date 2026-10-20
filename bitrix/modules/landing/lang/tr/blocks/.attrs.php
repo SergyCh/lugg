@@ -1,0 +1,23 @@
+<?php
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION"] = "Kaydırıcı animasyonu";
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION_HINT"] = "Ardıl slaytlar arasındaki geçiş için animasyon efekti seçin. Belirme animasyonu sadece tek bir slayt varsa kullanılabilir.";
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION_OFF"] = "Hiçbiri";
+$MESS["LANDING_BLOCK_ATTRS_ARROWS"] = "Düğme tasarımı";
+$MESS["LANDING_BLOCK_ATTRS_ARROWS_0"] = "Düğme yok";
+$MESS["LANDING_BLOCK_ATTRS_AUTO"] = "Otomatik";
+$MESS["LANDING_BLOCK_ATTRS_AUTOPLAY"] = "Otomatik oynat";
+$MESS["LANDING_BLOCK_ATTRS_AUTOPLAY_SPEED"] = "Hız";
+$MESS["LANDING_BLOCK_ATTRS_DOTS"] = "Gezinme noktalarını göster";
+$MESS["LANDING_BLOCK_ATTRS_NO"] = "Hayır";
+$MESS["LANDING_BLOCK_ATTRS_OFF"] = "Devre dışı bırak";
+$MESS["LANDING_BLOCK_ATTRS_ON"] = "Etkinleştir";
+$MESS["LANDING_BLOCK_ATTRS_PAUSE_HOVER"] = "İmleç, üzerine geldiğinde duraklat";
+$MESS["LANDING_BLOCK_ATTRS_SLIDES_SHOW"] = "Ekrandaki slaytlar";
+$MESS["LANDING_BLOCK_ATTRS_SLIDES_SHOW_HINT"] = "Kullanıcının ekranda göreceği eş zamanlı yan yana konumlandırılmış slayt sayısı. Bu seçenek yalnızca siteyi bir masaüstü veya dizüstü bilgisayarda görüntülerken çalışır.";
+$MESS["LANDING_BLOCK_ATTRS_TIME_1"] = "1 sn.";
+$MESS["LANDING_BLOCK_ATTRS_TIME_3"] = "3 sn.";
+$MESS["LANDING_BLOCK_ATTRS_TIME_5"] = "5 sn.";
+$MESS["LANDING_BLOCK_ATTRS_TIME_10"] = "10 sn.";
+$MESS["LANDING_BLOCK_ATTRS_TIME_15"] = "15 sn.";
+$MESS["LANDING_BLOCK_ATTRS_TIME_30"] = "30 sn.";
+$MESS["LANDING_BLOCK_ATTRS_YES"] = "Evet";

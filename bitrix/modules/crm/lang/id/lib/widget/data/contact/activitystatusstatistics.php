@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_ANSWERED_QTY"] = "Jumlah permintaan dijawab";
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_GROUP_BY_STATUS"] = "Status aktivitas";
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_TOTAL"] = "Jumlah permintaan";
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_UNANSWERED_QTY"] = "Jumlah permintaan tidak dijawab";
+?>

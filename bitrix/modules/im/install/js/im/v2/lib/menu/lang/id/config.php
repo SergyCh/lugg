@@ -1,0 +1,19 @@
+<?php
+$MESS["IM_RECENT_CONTEXT_MENU_CALL"] = "Panggilan video HD";
+$MESS["IM_RECENT_CONTEXT_MENU_HIDE"] = "Sembunyikan obrolan";
+$MESS["IM_RECENT_CONTEXT_MENU_HISTORY"] = "Lihat log pesan";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL"] = "Batalkan undangan";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL_CONFIRM"] = "Anda yakin ingin membatalkan undangan?";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL_DONE"] = "Undangan telah dibatalkan.";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_RESEND"] = "Undang kembali";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_RESEND_DONE"] = "Undangan telah berhasil dikirim.";
+$MESS["IM_RECENT_CONTEXT_MENU_LEAVE"] = "Keluar obrolan";
+$MESS["IM_RECENT_CONTEXT_MENU_LOADING"] = "Memuat menu...";
+$MESS["IM_RECENT_CONTEXT_MENU_MUTE"] = "Nonaktifkan notifikasi";
+$MESS["IM_RECENT_CONTEXT_MENU_PIN"] = "Sematkan percakapan";
+$MESS["IM_RECENT_CONTEXT_MENU_PROFILE"] = "Lihat profil";
+$MESS["IM_RECENT_CONTEXT_MENU_READ"] = "Tandai sebagai sudah dibaca";
+$MESS["IM_RECENT_CONTEXT_MENU_UNMUTE"] = "Aktifkan notifikasi";
+$MESS["IM_RECENT_CONTEXT_MENU_UNPIN"] = "Batal sematkan percakapan";
+$MESS["IM_RECENT_CONTEXT_MENU_UNREAD"] = "Tandai sebagai belum dibaca";
+$MESS["IM_RECENT_CONTEXT_MENU_WRITE"] = "Kirim Pesan";

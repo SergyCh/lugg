@@ -1,0 +1,5 @@
+<?
+$MESS["CAT_MEASURE_ERR_CODE_ALREADY_EXISTS"] = "已存在此 ID 的度量单位。";
+$MESS["CAT_MEASURE_ERR_CODE_IS_ABSENT"] = "未指定度量单位的 ID。";
+$MESS["CAT_MEASURE_ERR_CODE_IS_BAD"] = "度量单位的 ID 可以只包含数字。";
+?>

@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_DOCGEN_DATAPROVIDER_PRODUCT_ID_TITLE"] = "ID";
+$MESS["CRM_DOCGEN_DATAPROVIDER_PRODUCT_TAX_RATE_NAME_TITLE"] = "Kadar cukai (dengan kadar cukai \"Cukai terkecuali\" yang ada)";
+$MESS["CRM_DOCGEN_DATAPROVIDER_PRODUCT_TAX_RATE_TITLE"] = "Kadar cukai";
+$MESS["CRM_DOCGEN_DATAPROVIDER_TITLE_FULL_TITLE"] = "Nama produk termasuk ciri-ciri penting";
+$MESS["CRM_DOCGEN_DATAPROVIDER_TITLE_TITLE"] = "Nama produk";

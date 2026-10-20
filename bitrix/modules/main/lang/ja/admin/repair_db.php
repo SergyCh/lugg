@@ -1,0 +1,31 @@
+<?
+$MESS["RDB_CHECK_RESULT"] = "結果を確認する";
+$MESS["RDB_CHECK_TABLES"] = "テーブルの確認/修復";
+$MESS["RDB_CONNECT_ERROR"] = "データベースに接続できませんでした";
+$MESS["RDB_DATABASE_ERROR"] = "テーブルのチェック/修復は、MySQLデータベースに対してのみ実行できます";
+$MESS["RDB_EXEC_TIME"] = "実行時間:";
+$MESS["RDB_OPTIMIZE_ALL_DONE"] = "テーブル解析と最適化が完了しました";
+$MESS["RDB_OPTIMIZE_ANALYZE"] = "分析";
+$MESS["RDB_OPTIMIZE_BTN_CONTINUE"] = "続行";
+$MESS["RDB_OPTIMIZE_BTN_PAUSE"] = "一時停止";
+$MESS["RDB_OPTIMIZE_BTN_START"] = "最適化する";
+$MESS["RDB_OPTIMIZE_CHECK_FIRST"] = "不良テーブル(#table_name#)が検出されました。続行する前に、表のチェックと修復を実行してください。";
+$MESS["RDB_OPTIMIZE_DONE"] = "完了";
+$MESS["RDB_OPTIMIZE_ERROR"] = "エラー!";
+$MESS["RDB_OPTIMIZE_INIT"] = "初期化";
+$MESS["RDB_OPTIMIZE_OPTIMIZE"] = "最適化";
+$MESS["RDB_OPTIMIZE_PROGRESS"] = "#done#of#todo#";
+$MESS["RDB_OPTIMIZE_TABLE_NOT_FOUND"] = "不明なテーブル";
+$MESS["RDB_OPTIMIZE_TIP"] = "ここでは、データベーステーブルを分析して最適化することができます  これにより、データベースクエリのパフォーマンスが向上します";
+$MESS["RDB_OPTIMIZE_WARNING_DETAILS"] = "このページの複数のインスタンスを絶対に開かないでください。それ以外の場合は、データベースに損傷を与える可能性があります。この操作は非常に時間がかかることがあります。サーバーの負荷が最小の場合に実行することをお勧めします。";
+$MESS["RDB_OPTIMIZE_WARNING_TITLE"] = "注意!";
+$MESS["RDB_REPAIR_DATABASE"] = "テーブルの確認/修復";
+$MESS["RDB_REPAIR_RESULT"] = "修復結果";
+$MESS["RDB_ROWS_COUNT"] = "行数";
+$MESS["RDB_SEC"] = "秒";
+$MESS["RDB_TABLE_NAME"] = "テーブル名";
+$MESS["RDB_TABLE_SIZE"] = "テーブルサイズ(バイト)";
+$MESS["RDB_TIP_1"] = "このフォームを使用すると、データベーステーブルのチェックと復旧に役立ちます  データベーステーブルリカバリは、MySQLデータベースのMyISAMテーブルでのみ実行できます";
+$MESS["RDB_TIP_2"] = "警告!";
+$MESS["RDB_TIP_3"] = "多くのウィンドウでこのページを同時に開かないでください データベースに損傷を与える可能性があるためです  大規模なデータベースの場合、復旧にかなりの時間がかかることがあります";
+?>

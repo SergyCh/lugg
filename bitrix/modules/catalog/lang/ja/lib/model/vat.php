@@ -1,0 +1,4 @@
+<?php
+$MESS["BX_CATALOG_MODEL_VAT_ERR_WRONG_NAME"] = "税率の名前がありません。";
+$MESS["BX_CATALOG_MODEL_VAT_ERR_WRONG_RATE"] = "税率の値が正しくありません。";
+$MESS["BX_CATALOG_MODEL_VAT_ERR_WRONG_VAT_ID"] = "税率 ID がありません。";

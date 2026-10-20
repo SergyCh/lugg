@@ -1,0 +1,26 @@
+<?php
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_COMPANY"] = "隱藏的公司";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_CONTACT"] = "隱藏的連絡人";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DEAL"] = "隱藏的交易";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DYNAMIC"] = "隱藏項目";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_LEAD"] = "隱藏的潛在客戶";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_ORDER"] = "隱藏的訂單";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_QUOTE"] = "隱藏的報價";
+$MESS["CRM_ENT_SEL_HLP_ORDER_SUMMARY"] = "訂單 ##ORDER_NUMBER#";
+$MESS["CRM_ENT_SEL_HLP_PREF_CONTACT_TYPE"] = "類型";
+$MESS["CRM_ENT_SEL_HLP_PREF_EMAIL"] = "電子郵件";
+$MESS["CRM_ENT_SEL_HLP_PREF_PHONE"] = "電話";
+$MESS["CRM_FF_CANCEL"] = "取消";
+$MESS["CRM_FF_CHANGE"] = "編輯";
+$MESS["CRM_FF_CHOISE"] = "新增產品";
+$MESS["CRM_FF_CLOSE"] = "關閉";
+$MESS["CRM_FF_COMPANY"] = "公司";
+$MESS["CRM_FF_CONTACT"] = "連絡人";
+$MESS["CRM_FF_DEAL"] = "交易";
+$MESS["CRM_FF_LAST"] = "最後";
+$MESS["CRM_FF_LEAD"] = "潛在客戶";
+$MESS["CRM_FF_NO_RESULT"] = "很抱歉，您的搜尋要求未返回任何結果。";
+$MESS["CRM_FF_OK"] = "選取";
+$MESS["CRM_FF_QUOTE"] = "報價";
+$MESS["CRM_FF_SEARCH"] = "搜尋";
+$MESS["CRM_FF_WAIT"] = "搜尋……";

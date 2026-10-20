@@ -1,0 +1,34 @@
+<?
+$MESS["AUTH_BLOG"] = "Blog";
+$MESS["AUTH_BZP"] = "Quy trình làm việc";
+$MESS["AUTH_CALENDAR"] = "Lịch";
+$MESS["AUTH_CALENDAR_DESCR"] = "Xem lịch cá nhân";
+$MESS["AUTH_CAPTCHA_PROMT"] = "Nhập văn bản từ hình ảnh";
+$MESS["AUTH_CLOSE_WINDOW"] = "Đóng";
+$MESS["AUTH_EXCHANGE"] = "Thông báo Microsoft Exchange gần đây";
+$MESS["AUTH_EXTMAIL"] = "Thông báo mới";
+$MESS["AUTH_EXTMAIL_ERR"] = "Chỉnh sửa các thông số hộp thư";
+$MESS["AUTH_FILES"] = "Ổ lưu trữ của tôi";
+$MESS["AUTH_FORGOT_PASSWORD_2"] = "Quên mật khẩu của bạn?";
+$MESS["AUTH_GROUPS"] = "các nhóm";
+$MESS["AUTH_LOG"] = "Dòng Hoạt động";
+$MESS["AUTH_LOGIN"] = "Tên đăng nhập";
+$MESS["AUTH_LOGIN_BUTTON"] = "Tên đăng nhập";
+$MESS["AUTH_LOGOUT"] = "Đăng xuất";
+$MESS["AUTH_MICROBLOG"] = "Microblog";
+$MESS["AUTH_MP"] = "Portal của tôi";
+$MESS["AUTH_NEW_MESSAGES"] = "Hội thoại";
+$MESS["AUTH_NEW_MESSAGES_DESCR"] = "Xem Cuộc hội thoại";
+$MESS["AUTH_PASSWORD"] = "Mật khẩu";
+$MESS["AUTH_PERSONAL_PAGE"] = "Trang của tôi";
+$MESS["AUTH_PERSONAL_PAGE_DESCR"] = "Liên kết đến các công cụ quản lý hồ sơ";
+$MESS["AUTH_PHOTO"] = "Hình ảnh";
+$MESS["AUTH_PROFILE"] = "Hồ sơ của tôi";
+$MESS["AUTH_PROFILE_DESCR"] = "Sửa hồ sơ";
+$MESS["AUTH_REGISTER"] = "Đăng ký";
+$MESS["AUTH_REMEMBER_ME"] = "nhớ tôi";
+$MESS["AUTH_TASKS"] = "Các nhiệm vụ";
+$MESS["AUTH_TASKS_DESCR"] = "Xem nhiệm vụ cá nhân";
+$MESS["AUTH_USER_MENU"] = "menu người dùng";
+$MESS["AUTH_WELCOME_TEXT"] = "Xin chào";
+?>

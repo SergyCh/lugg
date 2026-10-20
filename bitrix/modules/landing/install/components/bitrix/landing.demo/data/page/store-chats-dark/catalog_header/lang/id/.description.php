@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CHATS_CATALOG_HEADER-NAME"] = "Header katalog";
+$MESS["LANDING_DEMO_STORE_CHATS_CATALOG_HEADER-TEXT_1"] = "Beli selagi populer!";
+$MESS["LANDING_DEMO_STORE_CHATS_CATALOG_HEADER-TEXT_2"] = "Ketika perhatian pribadi penting";

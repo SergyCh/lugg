@@ -1,0 +1,23 @@
+<?php
+$MESS["IMOL_NETWORK_DEMO"] = "Satu hari mode demo";
+$MESS["IMOL_NETWORK_EMAIL_NEW"] = "Email";
+$MESS["IMOL_NETWORK_GEO_DATA"] = "Wilayah";
+$MESS["IMOL_NETWORK_GUEST_NAME"] = "Tamu";
+$MESS["IMOL_NETWORK_IMBOT_LOAD_ERROR"] = "Modul \"Bot Obrolan\" belum diinstal.";
+$MESS["IMOL_NETWORK_NAME"] = "Nama";
+$MESS["IMOL_NETWORK_PORTAL_TYPE"] = "Tipe portal";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_PRODUCTION"] = "Standar";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_STAGE"] = "Grup uji";
+$MESS["IMOL_NETWORK_POST"] = "Posisi";
+$MESS["IMOL_NETWORK_REGISTER"] = "Didaftarkan pada";
+$MESS["IMOL_NETWORK_TARIFF"] = "Paket";
+$MESS["IMOL_NETWORK_TARIFF_DIALOG_CLOSE"] = "Percakapan saat ini sudah ditutup karena perubahan level dukungan";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL"] = "Level dukungan";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_FREE"] = "gratis";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PAID"] = "komersial";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PARTNER"] = "partner";
+$MESS["IMOL_NETWORK_UNREGISTER_DIALOG_CLOSE"] = "Percakapan telah ditutup karena bot obrolan dukungan telah dicopot.";
+$MESS["IMOL_NETWORK_USER_LEVEL"] = "Izin akses";
+$MESS["IMOL_NETWORK_USER_LEVEL_ADMIN"] = "Administrator";
+$MESS["IMOL_NETWORK_USER_LEVEL_INTEGRATOR"] = "Integrator sistem";
+$MESS["IMOL_NETWORK_WWW"] = "Bitrix24";

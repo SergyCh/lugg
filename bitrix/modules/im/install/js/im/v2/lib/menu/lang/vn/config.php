@@ -1,0 +1,19 @@
+<?php
+$MESS["IM_RECENT_CONTEXT_MENU_CALL"] = "Cuộc gọi Video HD";
+$MESS["IM_RECENT_CONTEXT_MENU_HIDE"] = "Ẩn chat";
+$MESS["IM_RECENT_CONTEXT_MENU_HISTORY"] = "Xem nhật ký tin nhắn";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL"] = "Hủy bỏ thư mời";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL_CONFIRM"] = "Bạn có chắc bạn muốn hủy bỏ thư mời?";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL_DONE"] = "Thư mời đã được hủy.";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_RESEND"] = "Mời lại";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_RESEND_DONE"] = "Thư mời đã được gửi đi thành công.";
+$MESS["IM_RECENT_CONTEXT_MENU_LEAVE"] = "Rời khỏi cuộc trò chuyện";
+$MESS["IM_RECENT_CONTEXT_MENU_LOADING"] = "Đang tải menu...";
+$MESS["IM_RECENT_CONTEXT_MENU_MUTE"] = "Tắt thông báo";
+$MESS["IM_RECENT_CONTEXT_MENU_PIN"] = "kết nối cuộc hội thoại";
+$MESS["IM_RECENT_CONTEXT_MENU_PROFILE"] = "Xem hồ sơ";
+$MESS["IM_RECENT_CONTEXT_MENU_READ"] = "Đánh dấu đã đọc";
+$MESS["IM_RECENT_CONTEXT_MENU_UNMUTE"] = "Bật thông báo";
+$MESS["IM_RECENT_CONTEXT_MENU_UNPIN"] = "không kết nối cuộc hội thoại";
+$MESS["IM_RECENT_CONTEXT_MENU_UNREAD"] = "Đánh dấu là chưa đọc";
+$MESS["IM_RECENT_CONTEXT_MENU_WRITE"] = "Gửi tin nhắn";

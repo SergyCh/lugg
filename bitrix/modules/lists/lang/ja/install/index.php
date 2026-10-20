@@ -1,0 +1,15 @@
+<?
+$MESS["BITRIX_PROCESSES_ELEMENT_NAME"] = "要素";
+$MESS["BITRIX_PROCESSES_SECTION_NAME"] = "セクション";
+$MESS["BITRIX_PROCESSES_TYPE_NAME"] = "プロセス";
+$MESS["LISTS_ELEMENT_NAME"] = "要素";
+$MESS["LISTS_INSTALL_TITLE"] = "共通リストモジュールのインストール";
+$MESS["LISTS_MODULE_DESCRIPTION"] = "このモジュールは、公開セクションの情報を扱うのに役立ちます";
+$MESS["LISTS_MODULE_NAME"] = "共通リスト";
+$MESS["LISTS_SECTION_NAME"] = "セクション";
+$MESS["LISTS_SOCNET_ELEMENT_NAME"] = "要素";
+$MESS["LISTS_SOCNET_SECTION_NAME"] = "セクション";
+$MESS["LISTS_SOCNET_TYPE_NAME"] = "ソーシャルネットワークリスト";
+$MESS["LISTS_TYPE_NAME"] = "リスト";
+$MESS["LISTS_UNINSTALL_TITLE"] = "共通リストモジュールのアンインストール";
+?>

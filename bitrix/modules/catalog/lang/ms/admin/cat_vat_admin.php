@@ -1,0 +1,20 @@
+<?php
+$MESS["CVAT_ACTIVE"] = "Akt.";
+$MESS["CVAT_ADD_NEW"] = "Tambah";
+$MESS["CVAT_ADD_NEW_ALT"] = "Tambah kadar cukai";
+$MESS["CVAT_ALL"] = "semua";
+$MESS["CVAT_DELETE_ALT"] = "Hapus";
+$MESS["CVAT_DELETE_CONF"] = "Adakah anda pasti anda mahu menghapuskan kadar cukai ini?";
+$MESS["CVAT_EDIT_ALT"] = "Sunting";
+$MESS["CVAT_FILTER_ACTIVE"] = "Aktiviti";
+$MESS["CVAT_FILTER_NAME"] = "Nama";
+$MESS["CVAT_FILTER_RATE"] = "Kadar";
+$MESS["CVAT_NAME"] = "Nama";
+$MESS["CVAT_NAV"] = "Kadar cukai";
+$MESS["CVAT_NO"] = "tidak aktif";
+$MESS["CVAT_PAGE_TITLE"] = "Kadar VAT";
+$MESS["CVAT_RATE"] = "Kadar";
+$MESS["CVAT_SORT"] = "Isih";
+$MESS["CVAT_YES"] = "aktif";
+$MESS["ERROR_DELETE_VAT"] = "Ralat menghapuskan kadar cukai ##ID#";
+$MESS["ERROR_UPDATE_VAT"] = "Ralat mengemas kini kadar cukai ##ID#";

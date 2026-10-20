@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_EXTERNAL_CHANNEL_ACTIVITY_TYPE_ACTIVITY"] = "นำเข้าเอกสาร";
+$MESS["CRM_EXTERNAL_CHANNEL_ACTIVITY_TYPE_AGENT"] = "นำเข้าบริษัทและรายชื่อติดต่อ";
+?>

@@ -1,0 +1,49 @@
+<?php
+if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true)
+{
+	die();
+}
+/**
+ * @global \CMain $APPLICATION
+ * @var array $arResult
+ * @var array $arParams
+ */
+
+\Bitrix\Main\UI\Extension::load("call.application.conference");
+
+$darkClass = \CIMSettings::GetSetting(CIMSettings::SETTINGS, 'isCurrentThemeDark')? 'bx-messenger-dark': '';
+$APPLICATION->SetPageProperty("BodyClass", "im-desktop $darkClass");
+
+$APPLICATION->IncludeComponent("bitrix:ui.info.helper", "", array());
+?>
+<div id="placeholder"></div>
+<script>
+	BX.Messenger.Application.Launch('conference', {
+		node: '#placeholder',
+		chatId: '<?=$arResult['CHAT_ID']?>',
+		callToken: '<?=$arResult['CALL_TOKEN']?>',
+		alias: '<?=CUtil::JSEscape($arResult['ALIAS'])?>',
+		userId: '<?=$arResult['USER_ID']?>',
+		siteId: '<?=CUtil::JSEscape($arResult['SITE_ID'])?>',
+		userCount: '<?=$arResult['USER_COUNT']?>',
+		startupErrorCode: '<?=$arResult['STARTUP_ERROR_CODE']?>',
+		isIntranetOrExtranet: '<?=$arResult['IS_INTRANET_OR_EXTRANET']?>',
+		hasCustomName: <?=$arResult['HAS_CUSTOM_NAME'] === null ? 'null' : ($arResult['HAS_CUSTOM_NAME'] ? 'true' : 'false')?>,
+		language: '<?=$arResult['LANGUAGE']?>',
+		passwordRequired: '<?=$arResult['PASSWORD_REQUIRED']?>',
+		conferenceId: '<?=$arResult['CONFERENCE_ID']?>',
+		conferenceTitle: '<?=CUtil::JSEscape($arResult['CONFERENCE_TITLE'])?>',
+		isBroadcast: '<?=$arResult['IS_BROADCAST']?>',
+		presenters: <?=\Bitrix\Im\Common::jsonEncode($arResult['PRESENTERS'])?>,
+		featureConfig: <?=\Bitrix\Im\Common::jsonEncode($arResult['FEATURE_CONFIG'])?>,
+		loggerConfig: <?=\Bitrix\Im\Common::objectEncode($arResult['LOGGER_CONFIG'], true)?>,
+		formatRecordDate: '<?=\Bitrix\Main\Context::getCurrent()->getCulture()->getShortDateFormat()?>',
+	});
+
+	window.addEventListener('load', () => {
+		BX.Runtime.loadExtension('im.v2.lib.desktop-api').then(exports => {
+			const { DesktopApi } = exports;
+			DesktopApi.showWindow();
+		})
+	});
+</script>

@@ -1,0 +1,6 @@
+<?php
+$MESS["BPCTLCA_COMMENT_TEXT"] = "评论";
+$MESS["BPCTLCA_COMMENT_USER"] = "创建人";
+$MESS["BPCTLCA_CREATION_ERROR"] = "无法添加评论";
+$MESS["BPCTLCA_EMPTY_COMMENT_TEXT"] = "“属性缺失”评论。";
+$MESS["BPCTLCA_NO_COMMENT"] = "未指定评论文本。";

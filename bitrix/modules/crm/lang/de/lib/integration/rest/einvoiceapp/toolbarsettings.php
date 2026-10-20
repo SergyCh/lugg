@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_INTEGRATION_REST_EINVOICE_CHOOSE_INVOICE_SERVICE"] = "Rechnungsservice auswählen";
+$MESS["CRM_INTEGRATION_REST_EINVOICE_GO_TO_MARKET"] = "App für elektronische Unterschrift im Market auswählen";
+$MESS["CRM_INTEGRATION_REST_EINVOICE_GO_TO_MARKET_MSGVER_1"] = "Market";
+$MESS["CRM_INTEGRATION_REST_EINVOICE_TITLE"] = "E-invoice";

@@ -1,0 +1,23 @@
+<?php
+$MESS["MAIN_EDIT"] = "Ubah";
+$MESS["USER_TYPE_ADD_ALREADY_ERROR"] = "Bidang #FIELD_NAME# untuk entitas #ENTITY_ID# sudah ada.";
+$MESS["USER_TYPE_ADD_ERROR"] = "Kesalahan terjadi saat mencoba menambahkan #FIELD_NAME# pada entitas #ENTITY_ID#.";
+$MESS["USER_TYPE_DELETE_ERROR"] = "Kesalahan menghapus #FIELD_NAME# untuk objek #ENTITY_ID#.";
+$MESS["USER_TYPE_EDIT_TAB"] = "Bidang Kustom";
+$MESS["USER_TYPE_EDIT_TAB_HREF"] = "Sesuaikan";
+$MESS["USER_TYPE_EDIT_TAB_TITLE"] = "Bidang Kustom";
+$MESS["USER_TYPE_ENTITY_ID_INVALID"] = "Pengidentifikasi entitas berisi simbol yang tidak valid. Simbol valid adalah: A-Z, 0-9 and _.";
+$MESS["USER_TYPE_ENTITY_ID_MISSING"] = "Entitas tidak didefinisikan.";
+$MESS["USER_TYPE_ENTITY_ID_TOO_LONG1"] = "Pengidentifikasi entitas terlalu panjang (lebih dari 50 simbol).";
+$MESS["USER_TYPE_FIELD_NAME_INVALID"] = "Nama bidang berisi simbol tidak valid. Simbol yang valid adalah: A-Z, 0-9 and _.";
+$MESS["USER_TYPE_FIELD_NAME_MISSING"] = "Nama bidang tidak didefinisikan.";
+$MESS["USER_TYPE_FIELD_NAME_NOT_UF"] = "Awalan nama bidang bukan UF_";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG1"] = "Nama bidang terlalu panjang (lebih dari 50 simbol).";
+$MESS["USER_TYPE_FIELD_NAME_TOO_SHORT"] = "Nama bidang terlalu pendek (kurang dari 4 simbol).";
+$MESS["USER_TYPE_FIELD_VALUE_IS_MISSING"] = "Bidang yang harus diisi #FIELD_NAME# tidak ada.";
+$MESS["USER_TYPE_PROP_ADD"] = "Tambahkan";
+$MESS["USER_TYPE_TABLE_CREATION_ERROR"] = "Kesalahan terjadi saat membuat tabel properti entitas untuk #ENTITY_ID#.";
+$MESS["USER_TYPE_UPDATE_ERROR"] = "Kesalahan editing #FIELD_NAME# untuk objek #ENTITY_ID#.";
+$MESS["USER_TYPE_USER_TYPE_ID_INVALID"] = "Jenis kustom tidak valid.";
+$MESS["USER_TYPE_USER_TYPE_ID_MISSING"] = "Jenis kustom tidak ada.";
+$MESS["USER_TYPE_XML_ID_UNIQ"] = "Elemen daftar dengan XML_ID=#XML_ID# sudah ada.";

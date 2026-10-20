@@ -1,0 +1,4 @@
+<?
+$MESS["INTRANET_CALENDAR_SECTION_MY_CALENDAR"] = "Mein Kalender";
+$MESS["INTRANET_CALENDAR_SECTION_COMPANY_CALENDAR"] = "Unternehmenskalender";
+$MESS["INTRANET_CALENDAR_SECTION_ROOMS"] = "Verfügbarkeit des Besprechungsraums";

@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_OPERATION_UPDATE_ITEM_HAS_RUNNING_WORKFLOWS"] = "項目は1つ以上のワークフローを実行しています";

@@ -1,0 +1,29 @@
+<?
+$MESS["FILEMAN_ACCESS"] = "Truy cập";
+$MESS["FILEMAN_FOLDER_ACCESS"] = "Quyền truy cập";
+$MESS["FILEMAN_FOLDER_ACCESS_FOR_INHERIT"] = "Tất cả các nhóm với cấp độ truy cập &quot; Kế thừa &quot;";
+$MESS["FILEMAN_FOLDER_ACCESS_GROUP"] = "Nhóm";
+$MESS["FILEMAN_FOLDER_ACCESS_INHERIT"] = "Thừa kế";
+$MESS["FILEMAN_FOLDER_ACCESS_LEVEL"] = "Cấp độ truy cập";
+$MESS["FILEMAN_FOLDER_APPLY"] = "Áp dụng";
+$MESS["FILEMAN_FOLDER_BACK"] = "Thư mục";
+$MESS["FILEMAN_FOLDER_CURVAL"] = "Giá trị hiện tại:";
+$MESS["FILEMAN_FOLDER_FILEPROPS"] = "Thuộc tính thư mục";
+$MESS["FILEMAN_FOLDER_PROPSCODE"] = "Mã";
+$MESS["FILEMAN_FOLDER_PROPSDEL"] = "Xoá";
+$MESS["FILEMAN_FOLDER_PROPSMORE"] = "Thêm...";
+$MESS["FILEMAN_FOLDER_PROPSVAL"] = "Giá trị";
+$MESS["FILEMAN_FOLDER_RESET"] = "Thiết lập lại";
+$MESS["FILEMAN_FOLDER_SAVE"] = "Lưu";
+$MESS["FILEMAN_FOLDER_SECTION_NAME"] = "Tên phần:";
+$MESS["FILEMAN_FOLDER_TITLE"] = "Thuộc tính thư mục";
+$MESS["FILEMAN_OPTION_PROPS_DESCR"] = "Mô tả";
+$MESS["FILEMAN_OPTION_PROPS_KEYW"] = "Các từ khoá";
+$MESS["FILEMAN_TAB"] = "Thuộc tính thư mục";
+$MESS["FILEMAN_TAB_ALT"] = "Thuộc tính thư mục";
+$MESS["FM_FOLDER_ACCESS_DENIED"] = "Từ chối";
+$MESS["FM_FOLDER_ACCESS_FULL"] = "Đầy đủ";
+$MESS["FM_FOLDER_ACCESS_READ"] = "Đọc";
+$MESS["FM_FOLDER_ACCESS_WORKFLOW"] = "Quy trình làm việc";
+$MESS["FM_FOLDER_ACCESS_WRITE"] = "Ghi";
+?>

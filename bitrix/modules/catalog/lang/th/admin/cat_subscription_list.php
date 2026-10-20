@@ -1,0 +1,26 @@
+<?php
+$MESS["PSL_ACCESS_DENIED"] = "ปฏิเสธการเข้าใช้";
+$MESS["PSL_ACTION_ACTIVATE"] = "เปิดใช้งาน";
+$MESS["PSL_ACTION_DEACTIVATE"] = "ปิดใช้งาน";
+$MESS["PSL_ACTION_DELETE"] = "ลบ";
+$MESS["PSL_ACTIVE"] = "ใช้งานอยู่";
+$MESS["PSL_CONTACT_TYPE"] = "ประเภทรายชื่อติดต่อ";
+$MESS["PSL_DATE_FROM"] = "การสมัครสมาชิกใช้งานตั้งแต่";
+$MESS["PSL_DATE_TO"] = "การสมัครสมาชิกใช้งานจนถึง";
+$MESS["PSL_DELETE_SUBSCRIBE"] = "ลบ";
+$MESS["PSL_FILTER_ACTIVE"] = "ใช้งานอยู่";
+$MESS["PSL_FILTER_CONTACT_TYPE"] = "ประเภทรายชื่อติดต่อ";
+$MESS["PSL_FILTER_DATE_FROM"] = "การสมัครสมาชิกใช้งานตั้งแต่";
+$MESS["PSL_FILTER_DATE_TO"] = "การสมัครสมาชิกใช้งานจนถึง";
+$MESS["PSL_FILTER_ID"] = "ไอดี";
+$MESS["PSL_FILTER_ITEM_ID"] = "ไอดีผลิตภัณฑ์";
+$MESS["PSL_FILTER_NO"] = "ไม่";
+$MESS["PSL_FILTER_USER_CONTACT"] = "ข้อมูลติดต่อของผู้ใช้งาน";
+$MESS["PSL_FILTER_USER_ID"] = "ผู้ใช้งาน";
+$MESS["PSL_FILTER_YES"] = "ใช่";
+$MESS["PSL_ITEM_ID"] = "ไอดีผลิตภัณฑ์";
+$MESS["PSL_PAGE_TITLE"] = "การสมัครสมาชิก";
+$MESS["PSL_PRODUCT_NAME"] = "ชื่อผลิตภัณฑ์";
+$MESS["PSL_SITE_ID"] = "ไอดีเว็บไซต์";
+$MESS["PSL_USER"] = "ผู้ใช้งาน";
+$MESS["PSL_USER_CONTACT"] = "ข้อมูลติดต่อของผู้ใช้งาน";

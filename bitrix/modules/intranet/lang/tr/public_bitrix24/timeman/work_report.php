@@ -1,0 +1,5 @@
+<?
+$MESS["TARIFF_RESTRICTION_TEXT"] = "Tüm çalışanların iş raporlarının otomatik olarak toplanması, verimliliği artıracak en yararlı araçlardan biridir. Programınızı yaptığınızda (örneğin, her Cuma veya her ayın sonunda) portal, çalışanların günlük/haftalık/aylık çalışmalarını yazabilecekleri ve yakın geleceğe ilişkin planlarını özetleyebilecekleri bir pencere açacaktır. Personel yöneticisi, tüm astlarına faydalı geri bildirim sağlamak üzere raporu olumlu veya olumsuz olarak değerlendirerek kabul edebilir. <a href=\"javascript:void(0)\" onclick='top.BX.Helper.show(\"redirect=detail&code=5391955\");'>Ayrıntılar</a>";
+$MESS["TARIFF_RESTRICTION_TEXT2"] = "İş raporları sadece <a href=\"/settings/license_all.php\" target=\"_blank\">seçili ticari planlarda</a> mevcuttur.";
+$MESS["TITLE"] = "İş Raporları";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["MARKETPLACE_TITLE_ADD"] = "新增應用程式";
+$MESS["MARKETPLACE_TITLE_EDIT"] = "編輯應用程式";
+?>

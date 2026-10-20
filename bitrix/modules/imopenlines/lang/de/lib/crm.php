@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_CRM_BUTTON_CANCEL"] = "Abbrechen";
+$MESS["IMOL_CRM_BUTTON_CHANGE"] = "Ändern";
+$MESS["IMOL_CRM_COMPANY_EXTEND"] = "Kontaktinformationen wurden im Unternehmen gespeichert";
+$MESS["IMOL_CRM_CONTACT_EXTEND"] = "Kontaktinformationen wurden im Kontakt gespeichert";
+$MESS["IMOL_CRM_CREATE_ACTIVITY_2"] = "Chat im Kommunikationskanal: \"#LEAD_NAME#\" (#CONNECTOR_NAME#)";
+$MESS["IMOL_CRM_CREATE_LEAD_COMMENTS_NEW"] = "Der Lead wurde erstellt aufgrund einer Anfrage im Kommunikationskanal \"#LINE_NAME#\" via \"#CONNECTOR_NAME#\"";
+$MESS["IMOL_CRM_ERROR_CREATING_LEAD"] = "Fehler beim Erstellen eines Leads";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_CRM"] = "Fehler beim Laden von CRM";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_IM"] = "Fehler beim Laden von IM";
+$MESS["IMOL_CRM_ERROR_NO_CRM_BINDINGS"] = "Es wurden keine Aktivitätsverknüpfungen gefunden";
+$MESS["IMOL_CRM_ERROR_NO_ID_ACTIVITY"] = "ID der Aktivität ist nicht angegeben";
+$MESS["IMOL_CRM_ERROR_NO_REQUIRED_PARAMETERS"] = "Nicht alle erforderlichen Parameter wurden übermittelt";
+$MESS["IMOL_CRM_ERROR_NO_SESSION"] = "Es wurde keine Sitzung der Kommunikationskanäle gefunden";
+$MESS["IMOL_CRM_LEAD_ADD"] = "Ein neuer Lead wurde aus den Kontaktinformationen erstellt";
+$MESS["IMOL_CRM_LEAD_EXTEND"] = "Kontaktinformationen wurden im Lead gespeichert";
+$MESS["IMOL_CRM_LINE_TYPE_FACEBOOK"] = "Facebook";
+$MESS["IMOL_CRM_LINE_TYPE_LIVECHAT"] = "Live-Chat";
+$MESS["IMOL_CRM_LINE_TYPE_NETWORK"] = "Bitrix24 Network";
+$MESS["IMOL_CRM_LINE_TYPE_SKYPEBOT"] = "Skype";
+$MESS["IMOL_CRM_LINE_TYPE_TELEGRAMBOT"] = "Telegram";
+$MESS["IMOL_CRM_LINE_TYPE_VKGROUP"] = "VK";

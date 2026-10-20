@@ -1,0 +1,21 @@
+<?php
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_0"] = "ngày";
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_1"] = "ngày";
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_2"] = "ngày";
+$MESS["CRM_WAIT_ACTIVITY_DESCRIPTION_TYPE_AFTER"] = "Chờ #DURATION# hoặc bất kỳ dữ liệu nhập nào từ khách hàng";
+$MESS["CRM_WAIT_ACTIVITY_DESCRIPTION_TYPE_BEFORE"] = "Chờ #DURATION# đến \"#TARGET_DATE#\" hoặc bất kỳ dữ liệu nhập nào từ khách hàng";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_DURATION"] = "Thời gian chờ chưa được quy định";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_TARGET"] = "Ngày chờ đến chưa được quy định";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_TYPE"] = "Loại chờ đợi chưa được quy định";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_BEFORE"] = "Ngày kết thúc chờ đợi cần xa hơn ngày hiện tại. Ngày bạn đã nhập có thể là trong quá khứ hoặc quá xa trong tương lai.";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_TARGET_1"] = "Không tìm thấy trường phần tử mục tiêu";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_TARGET_TIME_1"] = "Không thể nhận giá trị ngày từ trường phần tử";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_AFTER"] = "Chờ số ngày quy định";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_BEFORE"] = "Chờ số ngày quy định cho đến ngày được chọn";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_DESCRIPTION"] = "Bình luận hoặc hướng dẫn";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_DURATION"] = "Chu kỳ thời gian chờ, ngày";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_TARGET"] = "Cho đến ngày quy định";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_TYPE"] = "Loại chờ đợi";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_0"] = "tuần";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_1"] = "tuần";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_2"] = "tuần";

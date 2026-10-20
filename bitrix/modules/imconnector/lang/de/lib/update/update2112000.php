@@ -1,0 +1,5 @@
+<?php
+$MESS["IMCONNECTOR_UPDATER_2112000_ADMIN_NOTIFY"] = "Erweitern Sie das Fenster für Nachrichten von Kunden auf 7 Tage!
+Die Regeln bestimmen, dass Sie innerhalb von 24 Stunden auf die letzte Nachricht vom Kunden in Facebook oder Instagram antworten können. Jetzt können Sie diese Zeit auf 7 Tage erweitern. Facebook erlaubt es nicht, Werbung (inkl. Rabatte, Gutscheine) oder automatische Nachrichten an Kunden zu senden, nachdem das 24-Stunden-Fenster abgelaufen ist. Wenn Sie diese Regel nicht einhalten, wird Ihr Account gesperrt. <a href=\"#HREF#\">Details</a>";
+$MESS["IMCONNECTOR_UPDATER_2112000_CHAT"] = "[B]Erweitern Sie das Fenster für Nachrichten von Kunden auf 7 Tage![/B]
+Die Regeln bestimmen, dass Sie innerhalb von 24 Stunden auf die letzte Nachricht vom Kunden in Facebook oder Instagram antworten können. Jetzt können Sie diese Zeit auf 7 Tage erweitern. Facebook erlaubt es nicht, Werbung (inkl. Rabatte, Gutscheine) oder automatische Nachrichten an Kunden zu senden, nachdem das 24-Stunden-Fenster abgelaufen ist. Wenn Sie diese Regel nicht einhalten, wird Ihr Account gesperrt. [URL=#HREF#]Details[/URL]";

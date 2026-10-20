@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_EXCLUSION_IMPORT_BUTTON_CANCEL"] = "रद्द करें";
+?>

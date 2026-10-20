@@ -1,0 +1,20 @@
+<?php
+$MESS["smtp_configuration_admin_add"] = "SMTP bağlantısı ekle";
+$MESS["smtp_configuration_admin_add_title"] = "Yeni bir bağlantı ekle";
+$MESS["smtp_configuration_admin_all"] = "(tümü)";
+$MESS["smtp_configuration_admin_copy"] = "Kopyasını oluştur";
+$MESS["smtp_configuration_admin_del"] = "Sil";
+$MESS["smtp_configuration_admin_del_conf"] = "Bağlantıyı silmek istediğinizden emin misiniz?";
+$MESS["smtp_configuration_admin_edit"] = "Bağlantıyı düzenle";
+$MESS["smtp_configuration_admin_edit1"] = "Düzenle";
+$MESS["smtp_configuration_admin_email"] = "Gönderen e-postası";
+$MESS["smtp_configuration_admin_find"] = "Ara:";
+$MESS["smtp_configuration_admin_host"] = "Sunucu";
+$MESS["smtp_configuration_admin_is_confirmed"] = "Onaylandı";
+$MESS["smtp_configuration_admin_is_public"] = "Herkese açık yap";
+$MESS["smtp_configuration_admin_nav"] = "SMTP parametreleri";
+$MESS["smtp_configuration_admin_no"] = "Hayır";
+$MESS["smtp_configuration_admin_sites"] = "Siteler";
+$MESS["smtp_configuration_admin_title"] = "SMTP bağlantı parametreleri";
+$MESS["smtp_configuration_admin_username"] = "Ad";
+$MESS["smtp_configuration_admin_yes"] = "Evet";

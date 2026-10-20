@@ -1,0 +1,5 @@
+<?
+$MESS["OL_PAGE_STATISTICS_TITLE"] = "オープンチャネルの統計";
+$MESS["OL_PAGE_STATISTICS_TITLE_NEW"] = "チャット統計";
+$MESS["OL_PAGE_STATISTICS_TITLE_SHORT"] = "統計";
+?>

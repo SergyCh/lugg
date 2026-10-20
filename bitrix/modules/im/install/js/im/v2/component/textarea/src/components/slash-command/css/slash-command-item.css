@@ -1,0 +1,24 @@
+.bx-im-slash-command-item__container {
+	display: flex;
+	gap: 12px;
+	height: 44px;
+	border-radius: 6px;
+	transition: background .3s;
+	cursor: pointer;
+	flex-shrink: 0;
+	position: relative;
+	padding: 4px;
+}
+
+.bx-im-slash-command-item__container.--selected {
+	background-color: var(--ui-color-bg-state-hover-default);
+}
+
+.bx-im-slash-command-item__command {
+	max-width: 262px;
+	font: var(--im-font-size-md)/17px var(--im-font-family-system);
+	color: var(--ui-color-base-1);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

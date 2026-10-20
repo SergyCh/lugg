@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_COMPANY_BASE_CAPTION_LEAD"] = "基于线索";
+$MESS["CRM_COMPANY_CREATION"] = "公司已添加";
+$MESS["CRM_COMPANY_MOVING_TO_RECYCLEBIN"] = "公司已被删除到回收站";
+$MESS["CRM_COMPANY_RESTORATION"] = "公司已从回收站中恢复。";
+?>

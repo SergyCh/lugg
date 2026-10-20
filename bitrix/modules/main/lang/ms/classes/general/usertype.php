@@ -1,0 +1,23 @@
+<?php
+$MESS["MAIN_EDIT"] = "Ubah suai";
+$MESS["USER_TYPE_ADD_ALREADY_ERROR"] = "Medan #FIELD_NAME# untuk entiti #ENTITY_ID# sudah ada.";
+$MESS["USER_TYPE_ADD_ERROR"] = "Ralat berlaku sambil cuba menambah #FIELD_NAME# kepada entiti #ENTITY_ID#.";
+$MESS["USER_TYPE_DELETE_ERROR"] = "Ralat menghapuskan #FIELD_NAME# untuk #ENTITY_ID# objek.";
+$MESS["USER_TYPE_EDIT_TAB"] = "Medan Tersuai";
+$MESS["USER_TYPE_EDIT_TAB_HREF"] = "Menyesuaikan";
+$MESS["USER_TYPE_EDIT_TAB_TITLE"] = "Medan Tersuai";
+$MESS["USER_TYPE_ENTITY_ID_INVALID"] = "Pengenal pasti entiti mengandungi simbol yang tidak sah. Simbol yang sah adalah: A-Z, 0-9 dan _.";
+$MESS["USER_TYPE_ENTITY_ID_MISSING"] = "Entiti tidak ditakrifkan.";
+$MESS["USER_TYPE_ENTITY_ID_TOO_LONG1"] = "Pengenal pasti entiti adalah terlalu panjang (melebihi 50 simbol).";
+$MESS["USER_TYPE_FIELD_NAME_INVALID"] = "Nama medan mengandungi simbol yang tidak sah. Simbol yang sah adalah: A-Z, 0-9 dan _.";
+$MESS["USER_TYPE_FIELD_NAME_MISSING"] = "Nama medan tidak ditakrifkan.";
+$MESS["USER_TYPE_FIELD_NAME_NOT_UF"] = "Awalan nama medan adalah bukan UF_";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG1"] = "Nama medan adalah terlalu panjang (melebihi 50 simbol).";
+$MESS["USER_TYPE_FIELD_NAME_TOO_SHORT"] = "Nama medan adalah terlalu pendek (kurang daripada 4 simbol).";
+$MESS["USER_TYPE_FIELD_VALUE_IS_MISSING"] = "Medan yang wajib #FIELD_NAME# hilang.";
+$MESS["USER_TYPE_PROP_ADD"] = "Tambah";
+$MESS["USER_TYPE_TABLE_CREATION_ERROR"] = "Ralat berlaku sambil mencipta jadual sifat entiti untuk #ENTITY_ID#.";
+$MESS["USER_TYPE_UPDATE_ERROR"] = "Ralat menyunting #FIELD_NAME# untuk #ENTITY_ID# objek.";
+$MESS["USER_TYPE_USER_TYPE_ID_INVALID"] = "Jenis tersuai adalah tidak sah.";
+$MESS["USER_TYPE_USER_TYPE_ID_MISSING"] = "Jenis tersuai hilang.";
+$MESS["USER_TYPE_XML_ID_UNIQ"] = "Unsur senarai dengan XML_ID=#XML_ID# sudah ada.";

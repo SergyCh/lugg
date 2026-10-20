@@ -1,0 +1,5 @@
+<?
+$MESS["MOBILE_CALL_BY_B24"] = "使用 Bitrix24";
+$MESS["MOBILE_CALL_BY_MOBILE"] = "使用電話語音";
+$MESS["MOBILE_PHONE_CALL_VOICE_TO"] = "正在對 #PHONE# 撥號";
+?>

@@ -1,0 +1,11 @@
+<?
+$MESS["CRM_ENTITY_REGEXP"] = "使用的表达式解析实体";
+$MESS["CRM_ENTITY_REGEXP_NOTES"] = "（正则表达式；首个括号组必须包含实体 ID）";
+$MESS["CRM_MAIL_ENTITY"] = "实体：";
+$MESS["CRM_MAIL_ENTITY_ALL"] = "任何";
+$MESS["CRM_MAIL_ENTITY_COMPANY"] = "公司";
+$MESS["CRM_MAIL_ENTITY_CONTACT"] = "联系人";
+$MESS["CRM_MAIL_ENTITY_DEAL"] = "交易";
+$MESS["CRM_MAIL_ENTITY_LEAD"] = "线索";
+$MESS["CRM_MAIL_MAIL"] = "CRM 电子邮件地址";
+?>

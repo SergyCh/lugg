@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_CURRENCY_FIELD_AMOUNT_CNT_MSGVER_1"] = "Nennwert";
+$MESS["CRM_CURRENCY_FIELD_AMOUNT_MSGVER_1"] = "Wechselkurs";
+$MESS["CRM_CURRENCY_FIELD_BASE"] = "Basiswährung";
+$MESS["CRM_CURRENCY_FIELD_CURRENCY"] = "Währung";
+$MESS["CRM_CURRENCY_FIELD_DATE_UPDATE"] = "Geändert am";
+$MESS["CRM_CURRENCY_FIELD_DECIMALS"] = "Anzahl der Dezimalzeichen";
+$MESS["CRM_CURRENCY_FIELD_DEC_POINT"] = "Dezimaltrennzeichen";
+$MESS["CRM_CURRENCY_FIELD_FORMAT_STRING"] = "Währungsformat";
+$MESS["CRM_CURRENCY_FIELD_FULL_NAME"] = "Name";
+$MESS["CRM_CURRENCY_FIELD_HIDE_ZERO"] = "Nicht relevante Nullen ausblenden";
+$MESS["CRM_CURRENCY_FIELD_LID"] = "Website";
+$MESS["CRM_CURRENCY_FIELD_SORT"] = "Sortierung";
+$MESS["CRM_CURRENCY_FIELD_THOUSANDS_SEP"] = "Benutzerdefiniertes Tausendertrennzeichen";
+$MESS["CRM_CURRENCY_FIELD_THOUSANDS_VARIANT"] = "Tausendertrennzeichen";
+$MESS["CRM_CURRERCY_ERR_DELETION_OF_ACCOUNTING_CURRENCY"] = "Die Währung im Bericht kann nicht gelöscht.";
+$MESS["CRM_CURRERCY_ERR_DELETION_OF_BASE_CURRENCY"] = "Die Basiswährung kann nicht gelöscht werden.";
+$MESS["CRM_CURRERCY_MODULE_IS_NOT_INSTALLED"] = "Das Modul Währungen ist nicht installiert.";
+$MESS["CRM_CURRERCY_MODULE_WARNING"] = "Wichtig: Für eine korrekte Funktionsweise muss das Modul \"Währung\" installiert werden.";

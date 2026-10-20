@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_BUTTON_NAME"] = "网站小部件";
+$MESS["CRM_NAME"] = "CRM";
+$MESS["CRM_WEB_FORM_COMPLEX_DESCRIPTION"] = "网站小部件";
+$MESS["CRM_WEB_FORM_COMPLEX_NAME"] = "网站小部件";
+?>

@@ -1,0 +1,14 @@
+<?php
+$MESS["LANDING_TABLE_FIELD_ACTIVE"] = "Aktif";
+$MESS["LANDING_TABLE_FIELD_CODE"] = "ID";
+$MESS["LANDING_TABLE_FIELD_CONTENT"] = "Kandungan tersekat";
+$MESS["LANDING_TABLE_FIELD_CREATED_BY_ID"] = "Dicipta oleh ID pengguna";
+$MESS["LANDING_TABLE_FIELD_DATE_CREATE"] = "Dicipta pada";
+$MESS["LANDING_TABLE_FIELD_DATE_MODIFY"] = "Diubah suai pada";
+$MESS["LANDING_TABLE_FIELD_DELETED"] = "Dihapus atau tidak";
+$MESS["LANDING_TABLE_FIELD_DESIGNED"] = "Blok telah diubah suai oleh pengguna";
+$MESS["LANDING_TABLE_FIELD_LID"] = "ID pendaratan";
+$MESS["LANDING_TABLE_FIELD_MODIFIED_BY_ID"] = "Diubah oleh ID pengguna";
+$MESS["LANDING_TABLE_FIELD_PARENT_ID"] = "Sekatan ibu bapa";
+$MESS["LANDING_TABLE_FIELD_PUBLIC"] = "Awam";
+$MESS["LANDING_TABLE_FIELD_SORT"] = "Isih";

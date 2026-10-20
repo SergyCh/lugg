@@ -1,0 +1,23 @@
+<?php
+$MESS["BITRIX24_THEME_CREATE_YOUR_OWN_THEME"] = "Buat Tema Khusus";
+$MESS["BITRIX24_THEME_DEFAULT_THEME"] = "Default";
+$MESS["BITRIX24_THEME_DEFAULT_THEME_FOR_ALL"] = "Tema default untuk semua pengguna";
+$MESS["BITRIX24_THEME_DIALOG_CANCEL_BUTTON"] = "Batal";
+$MESS["BITRIX24_THEME_DIALOG_CREATE_BUTTON"] = "Buat";
+$MESS["BITRIX24_THEME_DIALOG_NEW_THEME"] = "Tema Khusus";
+$MESS["BITRIX24_THEME_DIALOG_SAVE_BUTTON"] = "Simpan";
+$MESS["BITRIX24_THEME_DIALOG_TITLE"] = "Tema";
+$MESS["BITRIX24_THEME_DRAG_BG_IMAGE"] = "atau tarik gambar ke sini";
+$MESS["BITRIX24_THEME_EMPTY_FORM_DATA"] = "Pilih gambar atau warna latar.";
+$MESS["BITRIX24_THEME_FILE_SIZE_EXCEEDED"] = "Ukuran file maks. terlampaui (#LIMIT#).";
+$MESS["BITRIX24_THEME_REMOVE_THEME"] = "Hapus Tema";
+$MESS["BITRIX24_THEME_SET_AS_DEFAULT"] = "Atur sebagai default";
+$MESS["BITRIX24_THEME_THEME_BG_COLOR"] = "Warna latar";
+$MESS["BITRIX24_THEME_THEME_BG_IMAGE"] = "Gambar latar";
+$MESS["BITRIX24_THEME_THEME_DARK_COLOR"] = "Gelap";
+$MESS["BITRIX24_THEME_THEME_LIGHT_COLOR"] = "Cahaya";
+$MESS["BITRIX24_THEME_THEME_TEXT_COLOR"] = "Warna teks";
+$MESS["BITRIX24_THEME_UNKNOWN_ERROR"] = "Tidak dapat menyelesaikan tindakan. Silakan coba lagi.";
+$MESS["BITRIX24_THEME_UPLOAD_BG_IMAGE"] = "Unggah gambar latar";
+$MESS["BITRIX24_THEME_WRONG_BG_COLOR"] = "Warna latar salah.";
+$MESS["BITRIX24_THEME_WRONG_FILE_TYPE"] = "File bukan gambar.";

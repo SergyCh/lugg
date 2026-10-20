@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_CONFIGURATION_MANIFEST_ACTION_DESCRIPTION_CRM_FORM"] = "คลิก \"ส่งออก\" เพื่อบันทึกแบบฟอร์ม CRM ลงในไฟล์";
+$MESS["CRM_CONFIGURATION_MANIFEST_ACTION_DESCRIPTION_CRM_SMART_ROBOTS"] = "คลิก \"ส่งออก\" เพื่อบันทึกสคริปต์สมาร์ตของคุณลงในไฟล์";
+$MESS["CRM_CONFIGURATION_MANIFEST_ACTION_DESCRIPTION_VERTICAL_CRM"] = "คลิก \"ส่งออก\" เพื่อบันทึก CRM ที่ตั้งไว้ล่วงหน้าลงในไฟล์";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_CRM_FORM"] = "ส่งออกแบบฟอร์ม CRM";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_CRM_SMART_ROBOTS"] = "ส่งออกสคริปต์สมาร์ต";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_IMPORT_CRM_SMART_ROBOTS"] = "นำเข้าสคริปต์สมาร์ต";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_VERTICAL_CRM"] = "ส่งออกชุดแก้ปัญหา CRM ที่ตั้งไว้ล่วงหน้า";
+$MESS["CRM_CONFIGURATION_MANIFEST_DESCRIPTION_CRM_FORM"] = "เตรียมพร้อมที่จะใช้งานแบบฟอร์ม CRM สำหรับธุรกิจของคุณ ในเวลาเพียงไม่กี่นาทีเท่านั้น!";
+$MESS["CRM_CONFIGURATION_MANIFEST_DESCRIPTION_CRM_SMART_ROBOTS"] = "สคริปต์สมาร์ตสำหรับธุรกิจของคุณ ในเวลาเพียงไม่กี่นาทีเท่านั้น!";
+$MESS["CRM_CONFIGURATION_MANIFEST_DESCRIPTION_VERTICAL_CRM"] = "เตรียมพร้อมที่จะใช้งาน CRM สำหรับธุรกิจของคุณ ในเวลาเพียงไม่กี่นาทีเท่านั้น!";
+$MESS["CRM_CONFIGURATION_MANIFEST_IMPORT_DESCRIPTION_UPLOAD_CRM_SMART_ROBOTS"] = "อัปโหลดไฟล์ที่มีข้อมูลสคริปต์สมาร์ต";
+$MESS["CRM_CONFIGURATION_MANIFEST_IMPORT_INSTALL_FINISH_TEXT_CRM_SMART_ROBOTS"] = "นำเข้าสมาร์ตสคริปต์เรียบร้อยแล้ว";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_CRM_FORM"] = "ส่งออกแบบฟอร์ม CRM";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_CRM_SMART_ROBOTS"] = "ส่งออกสคริปต์สมาร์ต";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_IMPORT_CRM_SMART_ROBOTS"] = "นำเข้าสคริปต์สมาร์ต";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_VERTICAL_CRM"] = "ส่งออกชุดแก้ปัญหา CRM ที่ตั้งไว้ล่วงหน้า";
+$MESS["CRM_CONFIGURATION_MANIFEST_TITLE_CRM_FORM"] = "แบบฟอร์ม CRM";
+$MESS["CRM_CONFIGURATION_MANIFEST_TITLE_CRM_SMART_ROBOTS"] = "สคริปต์สมาร์ต";
+$MESS["CRM_CONFIGURATION_MANIFEST_TITLE_VERTICAL_CRM"] = "ชุดแก้ปัญหา CRM ที่ตั้งไว้ล่วงหน้า";

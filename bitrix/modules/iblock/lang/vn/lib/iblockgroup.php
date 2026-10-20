@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_GROUP_ENTITY_GROUP_ID_FIELD"] = "ID nhóm người dùng";
+$MESS["IBLOCK_GROUP_ENTITY_IBLOCK_ID_FIELD"] = "ID khối thông tin";
+$MESS["IBLOCK_GROUP_ENTITY_PERMISSION_FIELD"] = "Quyền hạn";
+?>

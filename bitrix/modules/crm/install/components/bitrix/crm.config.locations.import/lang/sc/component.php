@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_LOC_IMP_GFILE_ERROR"] = "未选定上传文件。";
+$MESS["CRM_LOC_IMP_LOAD_ACCESS_DENIED"] = "访问被拒绝";
+$MESS["CRM_LOC_IMP_NO_LOC_FILE"] = "未上传位置文件。";
+$MESS["CRM_LOC_IMP_STEP_LENGTH_ERROR"] = "步长为必填。";
+?>

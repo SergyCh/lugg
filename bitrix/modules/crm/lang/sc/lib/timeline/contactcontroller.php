@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_CONTACT_BASE_CAPTION_LEAD"] = "基于线索";
+$MESS["CRM_CONTACT_CREATION"] = "联系人已创建";
+$MESS["CRM_CONTACT_MOVING_TO_RECYCLEBIN"] = "联系人已被删除到回收站";
+$MESS["CRM_CONTACT_RESTORATION"] = "联系人已从回收站中恢复。";
+?>

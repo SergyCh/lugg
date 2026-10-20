@@ -1,0 +1,37 @@
+<?
+$MESS["DISK_ADD"] = "Thêm vào";
+$MESS["DISK_BZ_D_AUTHOR"] = "Được tạo bởi";
+$MESS["DISK_BZ_D_FIELD_CODE"] = "mã mnemonic";
+$MESS["DISK_BZ_D_FIELD_CREATED_BY"] = "Được tạo bởi";
+$MESS["DISK_BZ_D_FIELD_CREATE_TIME"] = "Ngày và thời gian một tập tin đã được tạo ra";
+$MESS["DISK_BZ_D_FIELD_DELETED_BY"] = "Xóa bởi";
+$MESS["DISK_BZ_D_FIELD_DELETE_TIME"] = "Ngày và thời gian một tập tin đã bị xóa";
+$MESS["DISK_BZ_D_FIELD_FILE"] = "Tập tin";
+$MESS["DISK_BZ_D_FIELD_ID"] = "Tập tin ID";
+$MESS["DISK_BZ_D_FIELD_NAME"] = "file name";
+$MESS["DISK_BZ_D_FIELD_SIZE"] = "Kích thước tập tin";
+$MESS["DISK_BZ_D_FIELD_STORAGE_ID"] = "Lưu trữ";
+$MESS["DISK_BZ_D_FIELD_UPDATED_BY"] = "Sửa bởi";
+$MESS["DISK_BZ_D_FIELD_UPDATE_TIME"] = "Ngày và thời gian một tập tin đã được sửa đổi";
+$MESS["DISK_BZ_D_IDENTIFICATOR"] = "(ID)";
+$MESS["DISK_BZ_D_NAME_LASTNAME"] = "(Tên / Họ)";
+$MESS["DISK_BZ_D_NAME_NOT_CODE"] = "Không có mã ghi nhớ cung cấp.";
+$MESS["DISK_DOC_TYPE_BOOL"] = "Có/không";
+$MESS["DISK_DOC_TYPE_DATA"] = "Ngày";
+$MESS["DISK_DOC_TYPE_DATETIME"] = "Ngày/giờ";
+$MESS["DISK_DOC_TYPE_DOUBLE"] = "Số";
+$MESS["DISK_DOC_TYPE_FILE"] = "Tập tin";
+$MESS["DISK_DOC_TYPE_INT"] = "Số nguyên";
+$MESS["DISK_DOC_TYPE_SELECT"] = "Danh sách";
+$MESS["DISK_DOC_TYPE_STRING"] = "Chuỗi";
+$MESS["DISK_DOC_TYPE_TEXT"] = "Nhiều dòng văn bản";
+$MESS["DISK_DOC_TYPE_USER"] = "Trói buộc người sử dụng";
+$MESS["DISK_FILED_NOT_SET"] = "không được thiết lập";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS1"] = "Chỉ định mỗi biến trên một dòng mới. Nếu giá trị biến và tên biến thể khác nhau, tiền tố tên với giá trị trong dấu ngoặc vuông. Ví dụ: [v1]Variant 1";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS2"] = "Nhấp vào \"Thiết lập\" khi hoàn tất.";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS3"] = "Bộ";
+$MESS["DISK_INVALID1"] = "Các lĩnh vực giá trị không phải là số nguyên.";
+$MESS["DISK_NO"] = "Không";
+$MESS["DISK_UNKNOW"] = "Lỗi không rõ.";
+$MESS["DISK_YES"] = "Vâng";
+?>

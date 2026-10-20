@@ -1,0 +1,52 @@
+<?php
+$MESS["CRM_MENU_RIGHTS_CATEGORY_ALL_FOR_ALL"] = "向所有用户授予访问权限";
+$MESS["CRM_MENU_RIGHTS_CATEGORY_COPY_FROM_TUNNELS"] = "从漏斗复制访问权限";
+$MESS["CRM_MENU_RIGHTS_CATEGORY_CUSTOM"] = "自定义访问设置";
+$MESS["CRM_MENU_RIGHTS_CATEGORY_NONE_FOR_ALL"] = "关闭所有用户的访问权限";
+$MESS["CRM_MENU_RIGHTS_CATEGORY_OWN_FOR_ALL"] = "只授予访问我的交易的权限";
+$MESS["CRM_ST_ACTION_COPY"] = "复制";
+$MESS["CRM_ST_ACTION_MOVE"] = "移动";
+$MESS["CRM_ST_ADD_FUNNEL_BUTTON"] = "添加漏斗";
+$MESS["CRM_ST_ADD_NEW_CATEGORY_BUTTON_LABEL"] = "添加销售漏斗";
+$MESS["CRM_ST_CATEGORY_DRAG_BUTTON"] = "拖动以对漏斗进行排序";
+$MESS["CRM_ST_CONFIRM_STAGE_REMOVE_TEXT"] = "您确定要删除此阶段吗？";
+$MESS["CRM_ST_DOT_TITLE"] = "拖动以创建隧道";
+$MESS["CRM_ST_EDIT_CATEGORY_TITLE"] = "编辑名称";
+$MESS["CRM_ST_EDIT_RIGHTS_CATEGORY"] = "编辑设置";
+$MESS["CRM_ST_ERROR_POPUP_CLOSE_BUTTON_LABEL"] = "关闭";
+$MESS["CRM_ST_ERROR_POPUP_TITLE"] = "错误";
+$MESS["CRM_ST_GENERATOR_HELP_BUTTON"] = "了解有关销售提速的信息";
+$MESS["CRM_ST_GENERATOR_SETTINGS_LINK_LABEL"] = "销售提速";
+$MESS["CRM_ST_HELP_BUTTON"] = "帮助";
+$MESS["CRM_ST_NOTIFICATION_CHANGES_SAVED"] = "更改已保存。";
+$MESS["CRM_ST_REMOVE"] = "删除";
+$MESS["CRM_ST_REMOVE_CATEGORY"] = "删除漏斗";
+$MESS["CRM_ST_REMOVE_CATEGORY_CONFIRM_BUTTON_LABEL"] = "删除";
+$MESS["CRM_ST_REMOVE_CATEGORY_CONFIRM_CANCEL_BUTTON_LABEL"] = "取消";
+$MESS["CRM_ST_REMOVE_CATEGORY_CONFIRM_POPUP_DESCRIPTION"] = "删除漏斗将删除所有已配置的隧道";
+$MESS["CRM_ST_REMOVE_CATEGORY_CONFIRM_POPUP_TITLE"] = "删除漏斗 \"#name#\"";
+$MESS["CRM_ST_REMOVE_CATEGORY_CONFIRM_REMOVE_BUTTON_LABEL"] = "删除漏斗";
+$MESS["CRM_ST_ROBOTS_HELP_BUTTON"] = "了解有关CRM自动化的信息";
+$MESS["CRM_ST_ROBOTS_POPUP_TEXT"] = "
+	Bitrix24 CRM自动销售<br><br>
+	创建CRM情景以推动您的交易：分配任务，计划会议，启动有针对性的广告活动和开具发票。自动化规则将指导您的经理在每个交易阶段完成下一步工作。<br><br>
+	触发器自动响应客户的操作（访问网站，填写表单，发布社交网络评论或进行呼叫）并启动自动化规则，以帮助将线索转为交易。<br><br>
+	自动化规则和触发器将执行所有常规操作，且无需对您的经理进行任何培训：只需配置一次，即可连续工作！<br><br>
+	添加自动化规则，实现销量提速！<br><br>
+	该工具仅在Bitrix24商业订阅中提供。
+";
+$MESS["CRM_ST_ROBOTS_POPUP_TITLE"] = "自动化规则";
+$MESS["CRM_ST_ROBOT_ACTION_COPY"] = "复制助手";
+$MESS["CRM_ST_ROBOT_ACTION_MOVE"] = "移动助手";
+$MESS["CRM_ST_ROBOT_SETTINGS_LINK_LABEL"] = "配置自动化规则";
+$MESS["CRM_ST_SAVE_ERROR"] = "保存漏斗时出错";
+$MESS["CRM_ST_SETTINGS"] = "配置";
+$MESS["CRM_ST_STAGES_DISABLED"] = "阶段已禁用";
+$MESS["CRM_ST_STAGES_GROUP_FAIL"] = "失败";
+$MESS["CRM_ST_STAGES_GROUP_IN_PROGRESS"] = "进行中";
+$MESS["CRM_ST_STAGES_GROUP_SUCCESS"] = "成功";
+$MESS["CRM_ST_TITLE_EDITOR_PLACEHOLDER"] = "新漏斗";
+$MESS["CRM_ST_TITLE_EDITOR_PLACEHOLDER2"] = "新管道";
+$MESS["CRM_ST_TUNNEL_BUTTON_LABEL"] = "隧道";
+$MESS["CRM_ST_TUNNEL_BUTTON_TITLE"] = "编辑或删除隧道";
+$MESS["CRM_ST_TUNNEL_EDIT_ACCESS_DENIED"] = "没有足够权限来创建隧道。";

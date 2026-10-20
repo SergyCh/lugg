@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_ACTIVITY_TODO_CLOSE"] = "Đóng";
+$MESS["CRM_ACTIVITY_TODO_CONTACT"] = "Với";
+$MESS["CRM_ACTIVITY_TODO_DEADLINE"] = "Hạn chót";
+$MESS["CRM_ACTIVITY_TODO_HOT"] = "(Ưu tiên Cao)";
+$MESS["CRM_ACTIVITY_TODO_VIEW_TITLE"] = "Xem hoạt động";
+?>

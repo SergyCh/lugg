@@ -1,0 +1,15 @@
+<?php
+$MESS["BIZPROC_MODULE_NOT_INSTALLED"] = "未安裝商務程序模組。";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安裝 CRM 模組。";
+$MESS["CRM_MODULE_NOT_INSTALLED_CATALOG"] = "未安裝商業目錄模組。";
+$MESS["CRM_MODULE_NOT_INSTALLED_CURRENCY"] = "未安裝貨幣模組。";
+$MESS["CRM_MODULE_NOT_INSTALLED_REST"] = "未安裝 Rest　模組。";
+$MESS["CRM_MODULE_NOT_INSTALLED_SALE"] = "未安裝 e-Store 模組。";
+$MESS["CRM_PERMISSION_DENIED"] = "已拒絕存取";
+$MESS["CRM_WEBFORM_ERROR_DEACTIVATED"] = "表單已停用。";
+$MESS["CRM_WEBFORM_ERROR_NOT_FOUND"] = "未找到表單。";
+$MESS["CRM_WEBFORM_ERROR_SECURITY"] = "表單 URL 很可能已經變更。";
+$MESS["CRM_WEBFORM_PREVIEW_AD_AUTH_SUBTITLE"] = "有人向您傳送了一個表單預覽連結。請登入至 Bitrix24 或向擁有者索取公開連結。";
+$MESS["CRM_WEBFORM_PREVIEW_AD_AUTH_TITLE"] = "您尚未登入";
+$MESS["CRM_WEBFORM_PREVIEW_AD_NSD_SUBTITLE"] = "有人向您傳送了一個表單預覽連結。您需要擁有相應存取權限，否則，請向擁有者索取公開連結。";
+$MESS["CRM_WEBFORM_PREVIEW_AD_NSD_TITLE"] = "已拒絕存取";

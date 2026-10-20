@@ -1,0 +1,23 @@
+<?php
+$MESS["CRM_COULD_NOT_DELETE_PRODUCT_ROWS_EXIST_EXT"] = "#NAME#, ##ID# kann nicht gelöscht werden, weil dieses Produkt in Aufträgen, Leads, Angeboten oder Rechnungen genutzt wird.";
+$MESS["CRM_PRODUCT_FIELD_ACTIVE"] = "Aktiv";
+$MESS["CRM_PRODUCT_FIELD_CATALOG_ID"] = "Katalog";
+$MESS["CRM_PRODUCT_FIELD_CREATED_BY"] = "Erstellt von";
+$MESS["CRM_PRODUCT_FIELD_CURRENCY_ID"] = "Währung";
+$MESS["CRM_PRODUCT_FIELD_DATE_CREATE"] = "Erstellt am";
+$MESS["CRM_PRODUCT_FIELD_DESCRIPTION"] = "Beschreibung";
+$MESS["CRM_PRODUCT_FIELD_DESCRIPTION_TYPE"] = "Beschreibungstyp";
+$MESS["CRM_PRODUCT_FIELD_DETAIL_PICTURE"] = "Vollbild";
+$MESS["CRM_PRODUCT_FIELD_ID"] = "ID";
+$MESS["CRM_PRODUCT_FIELD_MEASURE"] = "Maßeinheit";
+$MESS["CRM_PRODUCT_FIELD_MODIFIED_BY"] = "Geändert von";
+$MESS["CRM_PRODUCT_FIELD_NAME"] = "Name";
+$MESS["CRM_PRODUCT_FIELD_ORIGIN_ID"] = "Element-ID in der Datenquelle";
+$MESS["CRM_PRODUCT_FIELD_PREVIEW_PICTURE"] = "Vorschaubild";
+$MESS["CRM_PRODUCT_FIELD_PRICE"] = "Preis";
+$MESS["CRM_PRODUCT_FIELD_SECTION_ID"] = "Bereich";
+$MESS["CRM_PRODUCT_FIELD_SORT"] = "Sortierung";
+$MESS["CRM_PRODUCT_FIELD_TIMESTAMP_X"] = "Geändert von";
+$MESS["CRM_PRODUCT_FIELD_VAT_ID"] = "Steuersatz";
+$MESS["CRM_PRODUCT_FIELD_VAT_INCLUDED"] = "Inkl. Steuer";
+$MESS["CRM_PRODUCT_FIELD_XML_ID"] = "Externe ID";

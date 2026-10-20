@@ -1,0 +1,20 @@
+<?php
+$MESS["IMOL_SESSION_AGREEMENT_MESSAGE"] = "Dengan meneruskan untuk menggunakan sembang ini, anda bersetuju dengan #LINK_START#pemprosesan data peribadi anda#LINK_END#.";
+$MESS["IMOL_SESSION_AGREEMENT_MESSAGE_OPERATOR"] = "Anda perlu menghapuskan data peribadi pelanggan dari CRM jika mereka tidak bersetuju untuk memproses data peribadi mereka.";
+$MESS["IMOL_SESSION_BUTTON_CHANGE"] = "Ubah";
+$MESS["IMOL_SESSION_CLOSE_AUTO"] = "Sesi ditutup secara automatik";
+$MESS["IMOL_SESSION_CLOSE_F"] = "#USER# telah tutup sesi";
+$MESS["IMOL_SESSION_CLOSE_FINAL"] = "Perbualan ditutup.";
+$MESS["IMOL_SESSION_CLOSE_M"] = "#USER# telah tutup sesi";
+$MESS["IMOL_SESSION_COMPANY"] = "Syarikat";
+$MESS["IMOL_SESSION_CONTACT"] = "Kenalan";
+$MESS["IMOL_SESSION_CRM_FOUND"] = "Pengguna ditambah ke entiti CRM: \"#ENTITY_NAME#\"";
+$MESS["IMOL_SESSION_DEAL"] = "Urusan";
+$MESS["IMOL_SESSION_ERROR_NO_CHAT"] = "Tidak dapat memuat perbualan";
+$MESS["IMOL_SESSION_ERROR_NO_IMOL_CONFIGURATION"] = "Tidak dapat memuat konfigurasi Saluran Terbuka";
+$MESS["IMOL_SESSION_ERROR_NO_LAST_SESSION"] = "Ralat mendapat sesi terakhir";
+$MESS["IMOL_SESSION_ERROR_NO_USER_CODE"] = "Medan yang diperlukan USER_CODE hilang";
+$MESS["IMOL_SESSION_LEAD_ADD"] = "Pendahulu baru dicipta dalam CRM: \"#LEAD_NAME#\"";
+$MESS["IMOL_SESSION_LINE_IS_CLOSED"] = "Saluran Terbuka tidak aktif, tiada mesej akan dihantar kepada pelanggan.";
+$MESS["IMOL_TRACKER_BUTTON_CANCEL"] = "Batal";
+$MESS["IMOL_TRACKER_BUTTON_CHANGE"] = "Ubah";

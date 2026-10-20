@@ -1,0 +1,9 @@
+<?php
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER"] = "พนักงาน";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER_HOVER"] = "พนักงาน (เมื่อใช้เมาส์ชี้)";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER_NAME"] = "ชื่อ";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER_PHOTO"] = "รูป";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER_POST"] = "ตำแหน่งงาน";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER_TEXT"] = "ข้อความ";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--NAME"] = "รูปที่พับได้ของพนักงานพร้อมข้อมูลเมื่อใช้เมาส์ชี้";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS_SLIDER"] = "แถบเลื่อน";

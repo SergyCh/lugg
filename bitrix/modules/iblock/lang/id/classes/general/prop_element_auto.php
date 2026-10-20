@@ -1,0 +1,18 @@
+<?php
+$MESS["BT_UT_AUTOCOMPLETE_SYM_GRID"] = "#";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_OTHER"] = "Lainnya";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_SPACE"] = "Spasi";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_STAR"] = "*";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_UNDERLINE"] = "_";
+$MESS["BT_UT_EAUTOCOMPLETE_DESCR"] = "Kotak teks autocomplete tautan-ke-elemen";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_SEARCH_ELEMENT"] = "...";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_COMMENT_MAX_HEIGHT"] = "px";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_COMMENT_MAX_WIDTH"] = "px";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_COMMENT_MIN_HEIGHT"] = "px";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_IBLOCK_MESS"] = "Gunakan judul elemen blok informasi untuk teks tombol";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_MAX_HEIGHT"] = "Tinggi maks. kolom input (untuk beberapa atribut)";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_MAX_WIDTH"] = "Lebar maks. kolom input, pix. (0 - tanpa batas)";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_MIN_HEIGHT"] = "Tinggi min. kolom input (untuk beberapa atribut)";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_SHOW_ADD"] = "Tampilkan Tombol Tambahkan Item";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_TITLE"] = "Parameter Autocomplete";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_VIEW"] = "Kontrol UI";

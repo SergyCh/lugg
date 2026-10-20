@@ -1,0 +1,9 @@
+<?php
+$MESS["LANDING_HOOK_VIEW_NAME"] = "レイアウトタイプ";
+$MESS["LANDING_HOOK_VIEW_TYPE"] = "タイプ";
+$MESS["LANDING_HOOK_VIEW_TYPE_ADAPTIVE"] = "アダプティブコンテナ";
+$MESS["LANDING_HOOK_VIEW_TYPE_ALL"] = "すべての辺にパディングあり";
+$MESS["LANDING_HOOK_VIEW_TYPE_LTR"] = "上、左、右パディング";
+$MESS["LANDING_HOOK_VIEW_TYPE_MOBILE"] = "モバイル版";
+$MESS["LANDING_HOOK_VIEW_TYPE_NO"] = "パディングなし";
+$MESS["LANDING_HOOK_VIEW_USE"] = "レイアウトテンプレートを選択";

@@ -1,0 +1,5 @@
+<?php
+$MESS["IMCONNECTOR_INSTALL_TITLE"] = "模块安装";
+$MESS["IMCONNECTOR_MODULE_DESC"] = "使用此模块连接外部 Messenger。";
+$MESS["IMCONNECTOR_MODULE_NAME"] = "外部 Messenger 连接器";
+$MESS["IMCONNECTOR_UNINSTALL_TITLE"] = "模块卸载";

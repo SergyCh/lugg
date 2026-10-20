@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_HOOK_HEADBLOCK_CODE"] = "บล็อกส่วนหัว";
+$MESS["LANDING_HOOK_HEADBLOCK_NAME2"] = "HTML ที่กำหนดเอง";

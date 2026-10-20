@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_COMPANY_LIMIT_EXCEEDED"] = "ในการค้นหาบริษัททั้งหมด ให้เลือกแผนที่เหมาะกับปริมาณข้อมูลสะสม และขนาดธุรกิจของคุณ <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">รายละเอียด</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_CONTACT_LIMIT_EXCEEDED"] = "ในการค้นหารายชื่อติดต่อทั้งหมด ให้เลือกแผนที่เหมาะกับปริมาณข้อมูลสะสม และขนาดธุรกิจของคุณ <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">รายละเอียด</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_DEAL_LIMIT_EXCEEDED"] = "ในการค้นหาดีลทั้งหมด ให้เลือกแผนที่เหมาะกับปริมาณข้อมูลสะสม และขนาดธุรกิจของคุณ <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">รายละเอียด</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_INVOICE_LIMIT_EXCEEDED"] = "ในการค้นหาใบแจ้งหนี้ทั้งหมด ให้เลือกแผนที่เหมาะกับปริมาณข้อมูลสะสม และขนาดธุรกิจของคุณ <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">รายละเอียด</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_LEAD_LIMIT_EXCEEDED"] = "ในการค้นหาลีดทั้งหมด ให้เลือกแผนที่เหมาะกับปริมาณข้อมูลสะสม และขนาดธุรกิจของคุณ <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">รายละเอียด</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_QUOTE_LIMIT_EXCEEDED"] = "ในการค้นหาใบเสนอราคาทั้งหมด ให้เลือกแผนที่เหมาะกับปริมาณข้อมูลสะสม และขนาดธุรกิจของคุณ <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">รายละเอียด</a>";
+?>

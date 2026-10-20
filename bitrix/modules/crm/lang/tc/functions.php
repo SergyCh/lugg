@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_FIELD_COMPARE_DELETE"] = "- 已刪除 -";
+$MESS["CRM_FIELD_COMPARE_EMPTY"] = "- 空白 -";
+?>

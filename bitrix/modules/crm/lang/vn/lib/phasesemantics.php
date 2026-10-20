@@ -1,0 +1,30 @@
+<?
+$MESS["CRM_PHASE_SEMANTICS_DEAL_CAPTION"] = "Chọn giai đoạn";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_FAILURE"] = "\"Thỏa thuận thua\" giai đoạn";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_GROUP_TITLE"] = "Giai đoạn";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_PROCESS"] = "\"Thỏa thuận trong tiến trình\" giai đoạn";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SELECTOR_TITLE"] = "Chọn giai đoạn hoặc phân nhóm";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SUCCESS"] = "\"Thỏa thuận thắng\" giai đoạn";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_UNDEFINED"] = "không được chọn";
+$MESS["CRM_PHASE_SEMANTICS_FAILURE"] = "Thất bại";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_CAPTION"] = "Chọn tình trạng";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_FAILURE"] = "\"Hóa đơn đã bị từ chối\" tình trạng";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_GROUP_TITLE"] = "Tình trạng";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_PROCESS"] = "\"Hóa đơn đang xử lý\" tình trạng";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SELECTOR_TITLE"] = "Chọn tình trạng hoặc phân nhóm";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SUCCESS"] = "\"Hóa đơn đã được thanh toán\" tình trạng";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_UNDEFINED"] = "không được chọn";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_CAPTION"] = "Chọn tình trạng";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_FAILURE"] = "\"Cơ hội đã thất bại\" tình trạng";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_GROUP_TITLE"] = "Tình trạng";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_PROCESS"] = "\"Cơ hội\" tình trạng";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SELECTOR_TITLE"] = "Chọn tình trạng hoặc phân nhóm";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SUCCESS"] = "\"Cơ hội đã chuyển đổi\" tình trạng";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_UNDEFINED"] = "không được chọn";
+$MESS["CRM_PHASE_SEMANTICS_PROCESS"] = "Trong tiến trình";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_FAILURE"] = "Nhóm trạng thái \"Báo giá bị Từ chối\"";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_PROCESS"] = "Nhóm trạng thái \"Báo giá được Mở\"";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_SUCCESS"] = "Trạng thái \"Báo giá được Phê duyệt\"";
+$MESS["CRM_PHASE_SEMANTICS_SUCCESS"] = "Sự thành công";
+$MESS["CRM_PHASE_SEMANTICS_UNDEFINED"] = "không được chọn";
+?>

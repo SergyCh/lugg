@@ -1,0 +1,26 @@
+<?
+$MESS["GD_PROFILE_P_PATH_TO_BLOG"] = "ブログのページURL";
+$MESS["GD_PROFILE_P_PATH_TO_BLOG_NEW"] = "新しいブログの投稿ページのURL";
+$MESS["GD_PROFILE_P_PATH_TO_CAL"] = "カレンダーページのURL";
+$MESS["GD_PROFILE_P_PATH_TO_FORUM"] = "フォーラムのページURL";
+$MESS["GD_PROFILE_P_PATH_TO_GENERAL"] = "一般情報ページのURL";
+$MESS["GD_PROFILE_P_PATH_TO_GROUPS"] = "私のグループページのURL";
+$MESS["GD_PROFILE_P_PATH_TO_GROUP_NEW"] = "グループページのURLを作成する";
+$MESS["GD_PROFILE_P_PATH_TO_LIB"] = "ファイルページのURL";
+$MESS["GD_PROFILE_P_PATH_TO_LOG"] = "更新ページのURL";
+$MESS["GD_PROFILE_P_PATH_TO_MSG"] = "私のメッセージページのURL";
+$MESS["GD_PROFILE_P_PATH_TO_PHOTO"] = "マイフォトページのURL";
+$MESS["GD_PROFILE_P_PATH_TO_PHOTO_NEW"] = "写真のページURLを追加する";
+$MESS["GD_PROFILE_P_PATH_TO_PROFILE_EDIT"] = "プロフィールページのURLを編集";
+$MESS["GD_PROFILE_P_PATH_TO_SUBSCR"] = "私の購読ページのURL";
+$MESS["GD_PROFILE_P_PATH_TO_TASK"] = "タスクページのURL";
+$MESS["GD_PROFILE_P_PATH_TO_TASK_NEW"] = "新しいタスクページのURL";
+$MESS["GD_PROFILE_P_SHOW_BLOG"] = "ブログを表示";
+$MESS["GD_PROFILE_P_SHOW_CAL"] = "カレンダーを表示する";
+$MESS["GD_PROFILE_P_SHOW_FORUM"] = "フォーラムを見る";
+$MESS["GD_PROFILE_P_SHOW_GENERAL"] = "ショー全般";
+$MESS["GD_PROFILE_P_SHOW_GROUPS"] = "グループを表示";
+$MESS["GD_PROFILE_P_SHOW_LIB"] = "ファイルを表示する";
+$MESS["GD_PROFILE_P_SHOW_PHOTO"] = "写真を表示する";
+$MESS["GD_PROFILE_P_SHOW_TASK"] = "タスクを表示";
+?>

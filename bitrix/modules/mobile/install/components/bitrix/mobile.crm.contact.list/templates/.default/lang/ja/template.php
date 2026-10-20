@@ -1,0 +1,14 @@
+<?
+$MESS["M_CRM_CONTACT_ADD"] = "連絡先を追加";
+$MESS["M_CRM_CONTACT_ADD2"] = "追加";
+$MESS["M_CRM_CONTACT_ADD_MANUAL"] = "手動で追加する";
+$MESS["M_CRM_CONTACT_BIZCARD"] = "名刺";
+$MESS["M_CRM_CONTACT_BIZCARD_CLOSE"] = "閉じる";
+$MESS["M_CRM_CONTACT_BIZCARD_GO_TO_TARIFF_TABLE"] = "価格を表示する";
+$MESS["M_CRM_CONTACT_BIZCARD_IMAGE_UPLOAD"] = "画像をアップロード...";
+$MESS["M_CRM_CONTACT_BIZCARD_LIMIT_REACHED"] = "残念ながら、毎月の認識ジョブのクォータを超えました";
+$MESS["M_CRM_CONTACT_BIZCARD_RECOGNIZING"] = "認識しています...";
+$MESS["M_CRM_CONTACT_BIZCARD_UNKNOWN_ERROR"] = "エラーが発生しました  後でもう一度お試しください";
+$MESS["M_CRM_CONTACT_FROM_BIZCARD"] = "名刺をスキャンする";
+$MESS["M_CRM_CONTACT_LIST_TITLE"] = "すべての連絡先";
+?>

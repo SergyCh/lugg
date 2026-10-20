@@ -1,0 +1,7 @@
+<?
+$MESS["MESSAGESERVICE_SENDER_SMS_REST_ERROR_APP_NOT_FOUND"] = "Permohonan penghantaran mesej tidak didaftarkan atau dinyahpasang";
+$MESS["MESSAGESERVICE_SENDER_SMS_REST_ERROR_CAN_USE"] = "REST API perkhidmatan pesanan tidak tersedia";
+$MESS["MESSAGESERVICE_SENDER_SMS_REST_ERROR_PAYMENT_ALLOW"] = "Apl tidak dibayar";
+$MESS["MESSAGESERVICE_SENDER_SMS_REST_ERROR_SESSION"] = "Sesi REST disekat";
+$MESS["MESSAGESERVICE_SENDER_SMS_REST_NAME"] = "SMS melalui REST API";
+?>

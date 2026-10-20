@@ -1,0 +1,6 @@
+<?
+$MESS["MARKETPLACE_BEST"] = "Lên đầu";
+$MESS["MARKETPLACE_CATEGORIES"] = "Hạng mục";
+$MESS["MARKETPLACE_SHOPPING"] = "Ứng dụng của Tôi";
+$MESS["MARKETPLACE_UPDATES"] = "Cập nhật";
+?>

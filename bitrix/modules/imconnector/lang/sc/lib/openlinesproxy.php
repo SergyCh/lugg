@@ -1,0 +1,7 @@
+<?
+$MESS["CONNECTOR_PROXY_NO_ADD_CHAT"] = "无法在传入消息上创建聊天";
+$MESS["CONNECTOR_PROXY_NO_ADD_MESSAGE"] = "无法添加消息";
+$MESS["CONNECTOR_PROXY_NO_ADD_USER"] = "无法创建或获取用户映射到外部 Messenger 用户。";
+$MESS["CONNECTOR_PROXY_NO_USER_IM"] = "未能获取 IM 用户 ID。";
+$MESS["CONNECTOR_PROXY_TITLE_NEW_BOT_CHAT"] = "通过 #CONNECTOR# 的 #USER_NAME# 新聊天";
+?>

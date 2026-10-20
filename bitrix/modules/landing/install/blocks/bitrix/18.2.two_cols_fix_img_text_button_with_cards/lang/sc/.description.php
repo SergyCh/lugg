@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_BLOCK_18.2_CARD"] = "块元素";
+$MESS["LANDING_BLOCK_18.2_IMG"] = "图像";
+$MESS["LANDING_BLOCK_18.2_LINK"] = "链接";
+$MESS["LANDING_BLOCK_18.2_NAME"] = "页面列表左侧有小图片";
+$MESS["LANDING_BLOCK_18.2_TEXT"] = "文本";
+$MESS["LANDING_BLOCK_18.2_TITLE"] = "标题";
+?>

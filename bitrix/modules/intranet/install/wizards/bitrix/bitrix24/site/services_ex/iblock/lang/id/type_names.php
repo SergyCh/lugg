@@ -1,0 +1,19 @@
+<?
+$MESS["EVENTS_ELEMENT_NAME"] = "Event";
+$MESS["EVENTS_SECTION_NAME"] = "Kalender";
+$MESS["EVENTS_TYPE_NAME"] = "Kalender";
+$MESS["LIBRARY_ELEMENT_NAME"] = "File";
+$MESS["LIBRARY_SECTION_NAME"] = "Folder";
+$MESS["LIBRARY_TYPE_NAME"] = "Dokumen";
+$MESS["NEWS_ELEMENT_NAME"] = "Item Berita";
+$MESS["NEWS_TYPE_NAME"] = "Berita";
+$MESS["PHOTOS_ELEMENT_NAME"] = "Foto";
+$MESS["PHOTOS_SECTION_NAME"] = "Album";
+$MESS["PHOTOS_TYPE_NAME"] = "Galeri Foto";
+$MESS["SERVICES_ELEMENT_NAME"] = "Elemen";
+$MESS["SERVICES_SECTION_NAME"] = "Bagian";
+$MESS["SERVICES_TYPE_NAME"] = "Layanan";
+$MESS["STRUCTURE_ELEMENT_NAME"] = "Elemen";
+$MESS["STRUCTURE_SECTION_NAME"] = "Bagian";
+$MESS["STRUCTURE_TYPE_NAME"] = "Struktur Perusahaan";
+?>

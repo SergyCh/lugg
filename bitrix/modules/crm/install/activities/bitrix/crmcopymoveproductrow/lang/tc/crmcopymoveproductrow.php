@@ -1,0 +1,13 @@
+<?php
+$MESS["CRM_CMPR_COPIED_ROWS"] = "產品已複製";
+$MESS["CRM_CMPR_COPY_PRODUCTS_ERROR"] = "無法複製產品項目";
+$MESS["CRM_CMPR_DST_ENTITY_ID"] = "目標 ID";
+$MESS["CRM_CMPR_DST_ENTITY_TYPE"] = "目標";
+$MESS["CRM_CMPR_MOVED_ROWS"] = "產品已移動";
+$MESS["CRM_CMPR_MOVE_PRODUCTS_ERROR"] = "無法移動產品項目";
+$MESS["CRM_CMPR_NO_DST_ENTITY"] = "無法找到要複製或移動產品項目的目標實體";
+$MESS["CRM_CMPR_NO_SOURCE_PRODUCTS"] = "無法取得來源實體的產品項目";
+$MESS["CRM_CMPR_OPERATION"] = "動作";
+$MESS["CRM_CMPR_OPERATION_CP"] = "複製";
+$MESS["CRM_CMPR_OPERATION_MV"] = "移動";
+$MESS["CRM_CMPR_SAME_ENTITY_ERROR"] = "當前實體和目標實體不能相同";

@@ -1,0 +1,16 @@
+<?
+$MESS["DISK_FOLDER_MODEL_ERROR_COULD_NOT_DELETE_WITH_CODE"] = "Không thể xóa thư mục với mã #CODE#.";
+$MESS["DISK_FOLDER_MODEL_ERROR_COULD_NOT_SAVE_FILE"] = "Không thể lưu tập tin.";
+$MESS["DISK_FOLDER_MODEL_ERROR_NON_UNIQUE_NAME"] = "Tên đối tượng không phải là độc đáo.";
+$MESS["DISK_FOLDER_MODEL_IM_NEW_FILE"] = "Một tập tin mới #TITLE# đã được nạp vào nhóm #group_name#";
+$MESS["DISK_FOLDER_MODEL_IM_NEW_FILE2"] = "#LINK_FOLDER_START#Tập tin#LINK_END# mới đã được tải lên nhóm #group_name#.";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_BOX_FILES_NAME"] = "Tập tin Box";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_CREATED_FILES_NAME"] = "File được tạo";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_DROPBOX_FILES_NAME"] = "Tập tin Dropbox";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_GDRIVE_FILES_NAME"] = "Tập tin Google Drive";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_ONEDRIVE_FILES_NAME"] = "Tập tin OneDrive";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_RECORDED_FILES_NAME"] = "Các tập tin được ghi lại";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_SAVED_FILES_NAME"] = "Tập tin lưu trữ";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_UPLOADED_FILES_NAME"] = "Tập tin đã tải";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_YANDEXDISK_FILES_NAME"] = "Yandex.Disk tập tin";
+?>

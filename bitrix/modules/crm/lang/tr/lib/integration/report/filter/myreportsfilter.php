@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_REPORT_FILTER_MY_REPORTS_PERIOD"] = "Raporlama dönemi";
+$MESS["CRM_REPORT_FILTER_MY_REPORTS_RESPONSIBLE"] = "Sorumlu kişi";
+?>

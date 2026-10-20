@@ -1,0 +1,6 @@
+<?
+$MESS["PUBLIC_EDIT_CLOSE"] = "ปิด";
+$MESS["PUBLIC_EDIT_CLOSE_TITLE"] = "ปิด";
+$MESS["PUBLIC_EDIT_SAVE"] = "บันทึก";
+$MESS["PUBLIC_EDIT_SAVE_TITLE"] = "บันทึก";
+?>

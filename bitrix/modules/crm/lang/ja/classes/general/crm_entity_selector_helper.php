@@ -1,0 +1,26 @@
+<?php
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_COMPANY"] = "非公開会社";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_CONTACT"] = "非公開連絡先";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DEAL"] = "非公開取引";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DYNAMIC"] = "非表示のアイテム";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_LEAD"] = "非公開リード";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_ORDER"] = "非表示の注文";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_QUOTE"] = "非公開の見積";
+$MESS["CRM_ENT_SEL_HLP_ORDER_SUMMARY"] = "注文 ##ORDER_NUMBER#";
+$MESS["CRM_ENT_SEL_HLP_PREF_CONTACT_TYPE"] = "タイプ";
+$MESS["CRM_ENT_SEL_HLP_PREF_EMAIL"] = "メールアドレス";
+$MESS["CRM_ENT_SEL_HLP_PREF_PHONE"] = "電話";
+$MESS["CRM_FF_CANCEL"] = "キャンセル";
+$MESS["CRM_FF_CHANGE"] = "編集";
+$MESS["CRM_FF_CHOISE"] = "選択";
+$MESS["CRM_FF_CLOSE"] = "閉じる";
+$MESS["CRM_FF_COMPANY"] = "企業";
+$MESS["CRM_FF_CONTACT"] = "連絡先";
+$MESS["CRM_FF_DEAL"] = "取引";
+$MESS["CRM_FF_LAST"] = "最終";
+$MESS["CRM_FF_LEAD"] = "リード";
+$MESS["CRM_FF_NO_RESULT"] = "残念ながら、あなたの検索要求は結果を返しませんでした";
+$MESS["CRM_FF_OK"] = "選択";
+$MESS["CRM_FF_QUOTE"] = "見積";
+$MESS["CRM_FF_SEARCH"] = "検索";
+$MESS["CRM_FF_WAIT"] = "検索...";

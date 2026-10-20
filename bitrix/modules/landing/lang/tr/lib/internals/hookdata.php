@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_TABLE_FIELD_CODE"] = "Alan kodu";
+$MESS["LANDING_TABLE_FIELD_ENTITY_ID"] = "Giriş ID";
+$MESS["LANDING_TABLE_FIELD_ENTITY_TYPE"] = "Giriş türü";
+$MESS["LANDING_TABLE_FIELD_HOOK"] = "İşleyici sınıfı";
+$MESS["LANDING_TABLE_FIELD_VALUE"] = "Alan değeri";
+?>

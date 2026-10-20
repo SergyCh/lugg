@@ -1,0 +1,5 @@
+<?php
+$MESS["IMOL_ROLE_ADMIN"] = "管理员";
+$MESS["IMOL_ROLE_CHIEF"] = "首席执行官";
+$MESS["IMOL_ROLE_DEPARTMENT_HEAD"] = "部长";
+$MESS["IMOL_ROLE_MANAGER"] = "经理";

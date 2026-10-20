@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_NAME"] = "CRM";
+$MESS["CRM_REQUISITE_LIST_DESCRIPTION"] = "利用可能な詳細";
+$MESS["CRM_REQUISITE_LIST_NAME"] = "利用可能な詳細";
+$MESS["CRM_REQUISITE_NAME"] = "詳細";
+?>

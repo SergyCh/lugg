@@ -1,0 +1,4 @@
+<?
+$MESS["WORKGROUPS_MENU_ALL_GROUPS"] = "Semua Grup Kerja";
+$MESS["WORKGROUPS_MENU_ARCHIVE"] = "Arsipkan";
+?>

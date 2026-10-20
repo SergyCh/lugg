@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_TABLE_FIELD_ENTITY_ID"] = "ID entiti";
+$MESS["LANDING_TABLE_FIELD_ENTITY_TYPE"] = "Jenis entiti";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_TIMELINE_TITLE_ACTIVITY_WHATSAPP_TITLE"] = "WhatsApp-Nachricht gesendet";
+$MESS["CRM_TIMELINE_TITLE_ACTIVITY_WHATSAPP_TITLE_MSGVER_1"] = "WhatsApp-Nachricht gesendet";

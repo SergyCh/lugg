@@ -1,0 +1,8 @@
+<?php
+$MESS["TOP_MENU_BIZPROC"] = "工作流程";
+$MESS["TOP_MENU_COMPANY"] = "公司";
+$MESS["TOP_MENU_EMPLOYEES"] = "員工";
+$MESS["TOP_MENU_GROUPS"] = "工作群組";
+$MESS["TOP_MENU_MARKETPLACE"] = "應用程式";
+$MESS["TOP_MENU_SERVICES"] = "服務";
+$MESS["TOP_MENU_TIMEMAN"] = "時間和報告";

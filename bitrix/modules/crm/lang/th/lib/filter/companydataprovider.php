@@ -1,0 +1,9 @@
+<?
+$MESS["CRM_COMPANY_FILTER_ACTIVITY_COUNTER"] = "กิจกรรม";
+$MESS["CRM_COMPANY_FILTER_ALL"] = "(ทั้งหมด)";
+$MESS["CRM_COMPANY_FILTER_COMMUNICATION_TYPE"] = "การสื่อสาร";
+$MESS["CRM_COMPANY_FILTER_EMAIL"] = "อีเมล";
+$MESS["CRM_COMPANY_FILTER_IM"] = "ระบบส่งข้อความ";
+$MESS["CRM_COMPANY_FILTER_PHONE"] = "โทรศัพท์";
+$MESS["CRM_COMPANY_FILTER_WEB"] = "เว็บไซต์";
+?>

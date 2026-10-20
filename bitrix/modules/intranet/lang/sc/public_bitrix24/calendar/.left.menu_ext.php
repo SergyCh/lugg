@@ -1,0 +1,4 @@
+<?php
+$MESS["MENU_CALENDAR_COMPANY"] = "公司日历";
+$MESS["MENU_CALENDAR_ROOMS"] = "会议室状态";
+$MESS["MENU_CALENDAR_USER"] = "我的日历";

@@ -1,0 +1,20 @@
+<?php
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRMATION_RECONNECTION"] = "已有一个企业聊天连接到该频道。您要重新连接吗？";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_CANCEL"] = "取消";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_OK"] = "确定";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW"] = "要将 Apple Business Chat 连接到 Bitrix24，您必须使用或创建一个 Apple 账户，将 Bitrix24 指定为提供商服务。<br /><br />在<a onclick=\"top.BX.Helper.show('#ID#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">帮助部分</a>了解更多信息。<br /><br />创建连接之前，请确保已遵循所有 Apple 准则。 <<a onclick=\"top.BX.Helper.show('#ID_LIMIT#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">了解更多</a><br /><br />您是否要访问 Apple 网站以创建连接（将在此窗口中打开）？";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW_2"] = "要将 Apple Messages for Business 连接到 Bitrix24，您必须使用现有的 Apple ID（或创建一个新 ID），并将 Bitrix24 指定为 Provider Service。<br /><br />如需了解更多，请前往<a onclick=\"top.BX.Helper.show(\'#ID#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">帮助部分</a>。<br /><br />请确保在连接之前已遵循 Apple 指南。<a onclick=\"top.BX.Helper.show(\'#ID_LIMIT#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">阅读文档</a>。<br /><br />是否继续前往 Apple 网站以创建连接？将在此窗口中打开新页面。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_TITLE"] = "确认前往 Apple 企业注册";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_CONNECTION_INFORMATION"] = "连接信息";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_MANUALLY"] = "手动配置";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_OR"] = " 或 ";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_MODULE_NOT_INSTALLED"] = "未安装\"外部IM连接器\"模块。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_ACTIVE_CONNECTOR"] = "此连接器处于非活动状态。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_CONNECT"] = "未能使用提供的参数建立测试连接";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_DATA_SAVE"] = "没有要保存的数据";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_REGISTER"] = "注册错误";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_SAVE"] = "保存数据时出错。请检查您的输入，然后重试。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_CONNECT"] = "已成功地建立测试连接";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_REGISTER"] = "注册成功";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_SAVE"] = "信息已成功保存。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_SESSION_HAS_EXPIRED"] = "您的会话已过期。请重新提交表单。";

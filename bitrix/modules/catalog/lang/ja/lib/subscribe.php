@@ -1,0 +1,4 @@
+<?
+$MESS["CONTACT_TYPE_EMAIL_NAME"] = "メールアドレス";
+$MESS["EMAIL_TEMPLATE_USER_NAME"] = "顧客";
+?>

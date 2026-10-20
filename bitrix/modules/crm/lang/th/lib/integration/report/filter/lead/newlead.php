@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_REPORT_FILTER_NEW_LEAD_CURRENT_MONTH_PRESET_TITLE"] = "ชุดเริ่มต้นเดือนนี้";
+$MESS["CRM_REPORT_FILTER_NEW_LEAD_LAST_30_DAYS_PRESET_TITLE"] = "30 วันล่าสุดแรกเริ่ม";
+$MESS["CRM_REPORT_FILTER_NEW_LEAD_LAST_MONTH_PRESET_TITLE"] = "ชุดเริ่มต้นสำหรับเดือนก่อนหน้า";
+?>

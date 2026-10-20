@@ -1,0 +1,2 @@
+<?php
+$MESS["DISK_ONLYOFFICE_CONFIGBUILDER_CUSTOMER_INFO"] = "編集や議論を行い、共有してください。";

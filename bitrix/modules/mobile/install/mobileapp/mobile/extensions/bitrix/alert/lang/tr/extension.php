@@ -1,0 +1,3 @@
+<?php
+$MESS["ALERT_CONFIRMATION_CANCEL"] = "İptal et";
+$MESS["ALERT_CONFIRMATION_CONFIRM"] = "Tamam";

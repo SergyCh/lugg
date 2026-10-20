@@ -1,0 +1,20 @@
+<?php
+$MESS["CVAT_ACTIVE"] = "Kích hoạt";
+$MESS["CVAT_ADD_NEW"] = "Thêm";
+$MESS["CVAT_ADD_NEW_ALT"] = "Thêm thuế suất";
+$MESS["CVAT_ALL"] = "tất cả";
+$MESS["CVAT_DELETE_ALT"] = "Xoá";
+$MESS["CVAT_DELETE_CONF"] = "Bạn chắc chắn muốn xóa mức thuế suất này?";
+$MESS["CVAT_EDIT_ALT"] = "Sửa";
+$MESS["CVAT_FILTER_ACTIVE"] = "Lưu trữ";
+$MESS["CVAT_FILTER_NAME"] = "Tên";
+$MESS["CVAT_FILTER_RATE"] = "Xếp hạng";
+$MESS["CVAT_NAME"] = "Tên";
+$MESS["CVAT_NAV"] = "Thuế suất";
+$MESS["CVAT_NO"] = "ngừng kích hoạt";
+$MESS["CVAT_PAGE_TITLE"] = "mức thuế  Giá Trị Gia Tăng";
+$MESS["CVAT_RATE"] = "Xếp hạng";
+$MESS["CVAT_SORT"] = "Xếp theo.";
+$MESS["CVAT_YES"] = "kích hoạt";
+$MESS["ERROR_DELETE_VAT"] = "Lỗi xóa thuế suất ##ID#";
+$MESS["ERROR_UPDATE_VAT"] = "Lỗi cập nhật thuế suất ##ID#";

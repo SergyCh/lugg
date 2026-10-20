@@ -1,0 +1,37 @@
+<?
+$MESS["FM_ACT_DELETE"] = "Xoá";
+$MESS["FM_ACT_DEL_CONFIRM"] = "Bạn có chắc bạn muốn xóa tất cả đăng ký của người dùng? ";
+$MESS["FM_ACT_EDIT"] = "Sửa";
+$MESS["FM_ALL_MESSAGE"] = "Tất cả tin nhắn diễn đàn ";
+$MESS["FM_FLT_EMAIL"] = "E-Mail";
+$MESS["FM_FLT_FIO"] = "Tên cuối, Tên, Tên đệm ";
+$MESS["FM_FLT_FORUM"] = "Diễn đàn ";
+$MESS["FM_FLT_FORUM_ALT"] = "Diễn đàn ";
+$MESS["FM_FLT_LOGIN"] = "Tên đăng nhập";
+$MESS["FM_FLT_SEARCH"] = "Tìm kiếm";
+$MESS["FM_FLT_SEARCH_TITLE"] = "Nhập chuỗi ký tự tìm kiếm của bạn ";
+$MESS["FM_FLT_START_DATE"] = "Ngày bắt đầu đăng ký ";
+$MESS["FM_FLT_START_DATE_ALT"] = "Ngày bắt đầu đăng ký ";
+$MESS["FM_FLT_SUBSCR_TYPE"] = "Loại đăng ký ";
+$MESS["FM_FLT_SUBSCR_TYPE_ALT"] = "Loại đăng ký ";
+$MESS["FM_HEAD_EMAIL"] = "E-Mail";
+$MESS["FM_HEAD_FORUM_USER_ID"] = "FID";
+$MESS["FM_HEAD_LAST_NAME"] = "Họ";
+$MESS["FM_HEAD_LOGIN"] = "Tên đăng nhập";
+$MESS["FM_HEAD_NAME"] = "Tên";
+$MESS["FM_HEAD_START_DATE"] = "Ngày bắt đầu đăng ký ";
+$MESS["FM_HEAD_SUBSC"] = "Số đăng ký ";
+$MESS["FM_HEAD_USER_ID"] = "ID";
+$MESS["FM_MAIN_EDIT_TITLE"] = "Chỉnh sửa hồ sơ người dùng ";
+$MESS["FM_NEW_TOPIC_ONLY"] = "Chỉ có chủ đề mới ";
+$MESS["FM_NO"] = "Không";
+$MESS["FM_SPACE"] = "Không được chọn ";
+$MESS["FM_TITLE"] = "Đăng ký quản lý ";
+$MESS["FM_TITLE_PAGE"] = "Diễn đàn các người dùng ";
+$MESS["FM_TYPICAL"] = "Tin nhắn chủ đề mới ";
+$MESS["FM_WRONG_DATE_FROM"] = "Vui long nhập đúng \"Từ\" ngày cho ngày tạo ";
+$MESS["FM_WRONG_DATE_TO"] = "Vui lòng nhập đúng \"đến\" ngày cho ngày tạo ";
+$MESS["FM_WRONG_PERIOD"] = "Thời gian quy định không chính xác ";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Đã chọn:";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Đã chọn:";
+?>

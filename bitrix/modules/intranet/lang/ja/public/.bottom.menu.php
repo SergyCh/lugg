@@ -1,0 +1,7 @@
+<?
+$MESS["BOTTOM_MENU_CONTACTS"] = "連絡先";
+$MESS["BOTTOM_MENU_HELP"] = "ヘルプ";
+$MESS["BOTTOM_MENU_MAP"] = "サイトマップ";
+$MESS["BOTTOM_MENU_PRINT_VERSION"] = "印刷版";
+$MESS["BOTTOM_MENU_SEARCH"] = "検索";
+?>

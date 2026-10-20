@@ -1,0 +1,21 @@
+<?php
+$MESS["LEFT_MENU_BLOG"] = "Sohbetler";
+$MESS["LEFT_MENU_BP"] = "İş Akışı";
+$MESS["LEFT_MENU_CALENDAR"] = "Takvim";
+$MESS["LEFT_MENU_CRM"] = "CRM";
+$MESS["LEFT_MENU_DISC"] = "Sürücüm";
+$MESS["LEFT_MENU_IM_MESSENGER"] = "Anlık Mesajlaşma";
+$MESS["LEFT_MENU_LIVE_FEED"] = "Haber Akışı";
+$MESS["LEFT_MENU_LIVE_FEED2"] = "Akış";
+$MESS["LEFT_MENU_MAIL"] = "E-Posta";
+$MESS["LEFT_MENU_MAIL_SETTING"] = "Ayarları Düzenle";
+$MESS["LEFT_MENU_MY_PROCESS"] = "Taleplerim";
+$MESS["LEFT_MENU_PHOTO"] = "Fotoğraflarım";
+$MESS["LEFT_MENU_TASKS"] = "Görevler";
+$MESS["TOP_MENU_COMPANY"] = "Şirket";
+$MESS["TOP_MENU_EMPLOYEES"] = "Çalışanlar";
+$MESS["TOP_MENU_MARKETPLACE"] = "Uygulamalar";
+$MESS["TOP_MENU_MARKETPLACE_2"] = "Market";
+$MESS["TOP_MENU_OPENLINES"] = "Açık Kanallar";
+$MESS["TOP_MENU_SERVICES"] = "Hizmetler";
+$MESS["TOP_MENU_TELEPHONY"] = "Telefon";

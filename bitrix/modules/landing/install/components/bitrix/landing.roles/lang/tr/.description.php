@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_CMP_DESCRIPTION"] = "Roller";
+$MESS["LANDING_CMP_NAME"] = "Roller";
+$MESS["LANDING_CMP_NAMESPACE_NAME"] = "Sites24";
+?>

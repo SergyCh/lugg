@@ -1,0 +1,3 @@
+<?
+$MESS["CLO_STORAGE_EDIT_EXTENSIONS"] = "扩展";
+?>

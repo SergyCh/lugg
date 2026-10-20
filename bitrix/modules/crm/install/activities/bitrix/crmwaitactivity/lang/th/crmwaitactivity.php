@@ -1,0 +1,21 @@
+<?php
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_0"] = "วัน";
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_1"] = "วัน";
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_2"] = "วัน";
+$MESS["CRM_WAIT_ACTIVITY_DESCRIPTION_TYPE_AFTER"] = "รอคอยเป็นเวลา #DURATION# หรือมีข้อมูลใดเข้ามาจากลูกค้า";
+$MESS["CRM_WAIT_ACTIVITY_DESCRIPTION_TYPE_BEFORE"] = "รอคอยเป็นเวลา #DURATION# จนถึง \"#TARGET_DATE#\" หรือมีข้อมูลใดเข้ามาจากลูกค้า";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_DURATION"] = "ไม่ได้ระบุช่วงหมดเวลา";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_TARGET"] = "ไม่ได้ระบุประเภทการรอคอยจนถึง";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_TYPE"] = "ไม่ได้ระบุประเภทการรอคอย";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_BEFORE"] = "วันสิ้นสุดการรอ ต้องมากกว่าวันปัจจุบัน วันที่ที่คุณใส่มา อาจจะอยู่ในอดีต หรือไกลเกินไปในอนาคต";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_TARGET_1"] = "ไม่พบฟิลด์องค์ประกอบเป้าหมาย";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_TARGET_TIME_1"] = "ไม่สามารถรับค่าวันที่จากฟิลด์องค์ประกอบได้";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_AFTER"] = "รอคอยตามจำนวนวันที่ได้ระบุไว้";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_BEFORE"] = "รอคอยตามจำนวนวันที่ได้ระบุไว้จนถึงวันที่เลือก";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_DESCRIPTION"] = "แสดงความคิดเห็นหรือคำแนะนำ";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_DURATION"] = "ช่วงหมดเวลา, วัน";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_TARGET"] = "จนถึงวันที่ระบุ";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_TYPE"] = "ประเภทการรอ";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_0"] = "สัปดาห์";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_1"] = "สัปดาห์";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_2"] = "สัปดาห์";

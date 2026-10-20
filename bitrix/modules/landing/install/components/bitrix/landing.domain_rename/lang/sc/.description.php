@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_CMP_DESCRIPTION"] = "更改域弹出窗口。";
+$MESS["LANDING_CMP_NAME"] = "更改域";
+$MESS["LANDING_CMP_NAMESPACE_NAME"] = "Sites24";
+?>

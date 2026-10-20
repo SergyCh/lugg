@@ -1,0 +1,4 @@
+<?php
+$MESS["DISK_DOC_OO_TEMPLATES_1_NAME"] = "平穏。玉";
+$MESS["DISK_DOC_OO_TEMPLATES_2_NAME"] = "ビビッド。クラシック";
+$MESS["DISK_DOC_OO_TEMPLATES_3_NAME"] = "簡単。パターン";

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_COMPONENT_ERROR_ENTITY_NOT_FOUND"] = "ไม่พบวัตถุ";
+$MESS["CRM_COMPONENT_ERROR_GENERAL"] = "ข้อผิดพลาดทั่วไป";
+$MESS["CRM_COMPONENT_ERROR_PERMISSION_DENIED"] = "ปฏิเสธการเข้าใช้";
+?>

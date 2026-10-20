@@ -1,0 +1,36 @@
+<?
+$MESS["ADD"] = "Ekle";
+$MESS["DEFAULT"] = "< varsayılan >";
+$MESS["DESCRIPTION"] = "Açıklama:";
+$MESS["EDIT_TASK_TITLE"] = "# #ID# için erişim düzeylerini düzenle";
+$MESS["KERNEL"] = "Çekirdek Modülü";
+$MESS["LETTER"] = "Harf";
+$MESS["MAIN_COPY_RECORD"] = "Kopyala";
+$MESS["MAIN_COPY_RECORD_TITLE"] = "Güncel erişim seviyesini kopyalar ";
+$MESS["MAIN_DELETE_RECORD"] = "Sil";
+$MESS["MAIN_DELETE_RECORD_CONF"] = "Bu erişim düzeyini silmek istediğinden emin misin?";
+$MESS["MAIN_DELETE_RECORD_TITLE"] = "Geçerli erişim düzeyini siler";
+$MESS["MAIN_NEW_RECORD"] = "Ekle";
+$MESS["MAIN_NEW_RECORD_TITLE"] = "Yeni bir erişim seviyesi ekler";
+$MESS["MAIN_YES"] = "Evet";
+$MESS["MODULE_ID"] = "Modül:";
+$MESS["NAME"] = "Ad:";
+$MESS["NEW_TASK_TITLE"] = "Yetki seviyesi ekle";
+$MESS["RECORD_LIST"] = "Erişim Seviyeleri";
+$MESS["RECORD_LIST_TITLE"] = "Tüm erişim seviyelerini gösterir";
+$MESS["RESET"] = "Sıfırla";
+$MESS["SAVE"] = "Değişiklikleri Kaydet";
+$MESS["STRING_ID"] = "Simgesel Kimlik:";
+$MESS["SYS_TITLE"] = "Sistem";
+$MESS["TAB_1"] = "Parametreler";
+$MESS["TAB_1_TITLE"] = "Erişim seviyesi parametreleri";
+$MESS["TAB_2"] = "Operasyonlar";
+$MESS["TAB_2_TITLE"] = "Bu erişim düzeyi denetiminde olan operasyonlar";
+$MESS["TASK_BINDING"] = "Bağlayıcı";
+$MESS["TASK_BINDING_FILE"] = "Dosya/Klasör";
+$MESS["TASK_BINDING_MODULE"] = "Modül";
+$MESS["TASK_NAME_WARNING"] = "Sembolik kimlik temin edilmedi veya zaten sistemde var";
+$MESS["TASK_NONE_OPERATIONS"] = "\"#MODULE_ID#\" modülünün, \"#BINDING#\" bağlayıcısıyla hiçbir işlemi yok";
+$MESS["TASK_SAVE_ERROR"] = "Görev kaydedilirken hata oluştu";
+$MESS["TBL_GROUP_DATE"] = "Aktif dönem";
+?>

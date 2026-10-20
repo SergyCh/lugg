@@ -1,0 +1,3 @@
+<?
+$MESS["IBLOCK_INSTALL_SECTION_TITLE"] = "会社のニュース";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["GD_SONET_USER_HEAD_DESC"] = "部長";
+$MESS["GD_SONET_USER_HEAD_NAME"] = "部長";
+?>

@@ -1,0 +1,19 @@
+<?php
+$MESS["IM_PHONE_CALL_COMMENT_PLACEHOLDER"] = "Masukkan teks komen";
+$MESS["IM_PHONE_CALL_LIST_MORE"] = "#COUNT# lebih lagi";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_DEFER_15_MIN"] = "Digantung selama 15 minit.";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_DEFER_HOUR"] = "Digantung selama satu jam";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_TITLE"] = "Senarai panggilan pengumpanan";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_TO_END"] = "Akhir senarai";
+$MESS["IM_PHONE_CALL_VIEW_DONT_LEAVE"] = "Meninggalkan halaman akan menamatkan panggilan";
+$MESS["IM_PHONE_CALL_VIEW_FOLD"] = "Meminimumkan";
+$MESS["IM_PHONE_CALL_VIEW_FOLDED_BUTTON_CALL"] = "Panggilan";
+$MESS["IM_PHONE_CALL_VIEW_FOLDED_BUTTON_NEXT"] = "Seterusnya";
+$MESS["IM_PHONE_CALL_VIEW_FOLDED_CALL_LIST_TO_NUMBER"] = "Nombor panggilan";
+$MESS["IM_PHONE_CALL_VIEW_INTERCEPT"] = "Memintas";
+$MESS["IM_PHONE_CALL_VIEW_MORE"] = "Lebih lagi";
+$MESS["IM_PHONE_CALL_VIEW_NUMBER_UNKNOWN"] = "Tiada nombor dinyatakan";
+$MESS["IM_PHONE_CALL_VIEW_RATE_QUALITY"] = "Nilai kualiti sambungan";
+$MESS["IM_PHONE_CALL_VIEW_SAVE"] = "Simpan";
+$MESS["IM_PHONE_CALL_VIEW_UNFOLD"] = "Pulihkan";
+$MESS["IM_PHONE_CALL_VIEW_WEBFORM_TITLE"] = "Borang";

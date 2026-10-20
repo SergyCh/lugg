@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_BLOCK_CATALOG_CONFIG"] = "開啟商務目錄";
+$MESS["LANDING_BLOCK_CATALOG_CONFIG_FEATURE"] = "在「區塊」模組設定中，啟用「在元件和表單中使用屬性參數」選項。然後，繼續執行屬性配置。";
+$MESS["LANDING_BLOCK_EMPTY_CATLOG_DESC"] = "請先選擇目錄來源。";
+$MESS["LANDING_BLOCK_EMPTY_CATLOG_LINK"] = "配置";
+$MESS["LANDING_BLOCK_EMPTY_CATLOG_TITLE"] = "未配置目錄";
+?>

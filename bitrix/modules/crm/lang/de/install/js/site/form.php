@@ -1,0 +1,27 @@
+<?php
+$MESS["CRM_SITE_FORM_ABUSE_INFO"] = "Es besteht keinen Zusammenhang zwischen Bitrix24 und diesem Anbieter; ebenfalls haftet Bitrix24 nicht für die Inhalte dieses Anbieters.";
+$MESS["CRM_SITE_FORM_ABUSE_INFO_HINT"] = "Bitrix24 übernimmt keine Verantwortung für die Inhalte dieses Formulars, aber einen Verstoß können Sie jederzeit melden.";
+$MESS["CRM_SITE_FORM_ABUSE_INFO_TEXT"] = "Bitrix24 übernimmt keine Verantwortung für die Inhalte dieses Formulars.";
+$MESS["CRM_SITE_FORM_ABUSE_LINK"] = "Verstoß melden";
+$MESS["CRM_SITE_FORM_BASKET_DISCOUNT"] = "Sie sparen";
+$MESS["CRM_SITE_FORM_BASKET_SUM"] = "Ohne Rabatt";
+$MESS["CRM_SITE_FORM_BASKET_TOTAL"] = "Gesamt";
+$MESS["CRM_SITE_FORM_CONSENT_ACCEPT"] = "Ich akzeptiere";
+$MESS["CRM_SITE_FORM_CONSENT_READ_ALL"] = "Bitte scrollen Sie weiter nach unten, um den vollen Text zu lesen";
+$MESS["CRM_SITE_FORM_CONSENT_REJECT"] = "Ich akzeptiere nicht";
+$MESS["CRM_SITE_FORM_DEF_BUTTON"] = "Anfrage senden";
+$MESS["CRM_SITE_FORM_DEF_TITLE"] = "Das Formular ausfüllen";
+$MESS["CRM_SITE_FORM_FILES_LOADING_TIME_LEFT_FEW_MINUTES"] = "einige Minuten";
+$MESS["CRM_SITE_FORM_FILES_LOADING_TIME_LEFT_FEW_SECONDS"] = "einige Sekunden";
+$MESS["CRM_SITE_FORM_FILES_LOADING_TIME_LEFT_LESS_THAN_MINUTE"] = "weniger als eine Minute";
+$MESS["CRM_SITE_FORM_MORE_FIELDS_YET"] = "Es gibt mehr Felder weiter unten";
+$MESS["CRM_SITE_FORM_NAV_BACK"] = "Zurück";
+$MESS["CRM_SITE_FORM_NAV_NEXT"] = "Weiter";
+$MESS["CRM_SITE_FORM_SIGN"] = "Erstellt mit";
+$MESS["CRM_SITE_FORM_SIGN_BY"] = "Bitrix24";
+$MESS["CRM_SITE_FORM_STATE_BUTTON_PAY"] = "Zur Bezahlung";
+$MESS["CRM_SITE_FORM_STATE_BUTTON_RESEND"] = "Erneut senden";
+$MESS["CRM_SITE_FORM_STATE_DISABLED"] = "Das Formular ist deaktiviert.";
+$MESS["CRM_SITE_FORM_STATE_ERROR"] = "Das ist ein Fehler.";
+$MESS["CRM_SITE_FORM_STATE_SUCCESS"] = "Danke!";
+$MESS["CRM_SITE_FORM_STATE_SUCCESS_TITLE"] = "Anfrage wurde gesendet.";

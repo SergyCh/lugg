@@ -1,0 +1,90 @@
+<?php
+$MESS["MAIN_DEFAULT_LANGUAGE_AM_VALUE"] = "上午";
+$MESS["MAIN_DEFAULT_LANGUAGE_CODE"] = "zh-CN";
+$MESS["MAIN_DEFAULT_LANGUAGE_DAY_MONTH_FORMAT"] = "Fj\\日";
+$MESS["MAIN_DEFAULT_LANGUAGE_DAY_OF_WEEK_MONTH_FORMAT"] = "Fj\\日 l";
+$MESS["MAIN_DEFAULT_LANGUAGE_DAY_SHORT_MONTH_FORMAT"] = "Mj\\日";
+$MESS["MAIN_DEFAULT_LANGUAGE_FORMAT_DATE"] = "YYYY-MM-DD";
+$MESS["MAIN_DEFAULT_LANGUAGE_FORMAT_DATETIME"] = "YYYY-MM-DD HH:MI:SS";
+$MESS["MAIN_DEFAULT_LANGUAGE_FORMAT_NAME"] = "#LAST_NAME# #NAME#";
+$MESS["MAIN_DEFAULT_LANGUAGE_FULL_DATE_FORMAT"] = "Y\\年Fj\\日 l";
+$MESS["MAIN_DEFAULT_LANGUAGE_LONG_DATE_FORMAT"] = "Y\\年Fj\\日";
+$MESS["MAIN_DEFAULT_LANGUAGE_LONG_TIME_FORMAT"] = "H:i:s";
+$MESS["MAIN_DEFAULT_LANGUAGE_MEDIUM_DATE_FORMAT"] = "Y\\年Mj\\日";
+$MESS["MAIN_DEFAULT_LANGUAGE_NAME"] = "Chinese (Simplified)";
+$MESS["MAIN_DEFAULT_LANGUAGE_NUMBER_DECIMAL_SEPARATOR"] = ".";
+$MESS["MAIN_DEFAULT_LANGUAGE_PM_VALUE"] = "下午";
+$MESS["MAIN_DEFAULT_LANGUAGE_SHORT_DATE_FORMAT"] = "Y-m-d";
+$MESS["MAIN_DEFAULT_LANGUAGE_SHORT_DAY_OF_WEEK_MONTH_FORMAT"] = "Fj\\日 D";
+$MESS["MAIN_DEFAULT_LANGUAGE_SHORT_DAY_OF_WEEK_SHORT_MONTH_FORMAT"] = "Mj\\日 D";
+$MESS["MAIN_DEFAULT_LANGUAGE_SHORT_TIME_FORMAT"] = "H:i";
+$MESS["MAIN_DEFAULT_SITE_FORMAT_DATE"] = "YYYY-MM-DD";
+$MESS["MAIN_DEFAULT_SITE_FORMAT_DATETIME"] = "YYYY-MM-DD HH:MI:SS";
+$MESS["MAIN_DEFAULT_SITE_FORMAT_NAME"] = "#LAST_NAME# #NAME#";
+$MESS["MAIN_DESKTOP_CREATEDBY_VALUE"] = "Bitrix24";
+$MESS["MAIN_INSTALL_EVENT_MESSAGE_NEW_DEVICE_LOGIN"] = "您好 #NAME#，
+
+有一台新设备刚刚使用您的登录信息 #LOGIN# 登录。
+ 
+设备：#DEVICE# 
+浏览器：#BROWSER#
+平台：#PLATFORM#
+位置：#LOCATION#（近似）
+日期：#DATE#
+
+如果这不是您本人登录或您并未授权其他人代表您登录，我们建议您立即更改密码。
+";
+$MESS["MAIN_INSTALL_EVENT_MESSAGE_NEW_DEVICE_LOGIN_SUBJECT"] = "已登录新设备";
+$MESS["MAIN_INSTALL_EVENT_MESS_USER_CODE_REQUEST"] = "#SITE_NAME#: 请求输入验证码";
+$MESS["MAIN_INSTALL_EVENT_MESS_USER_CODE_REQUEST_MESS"] = "使用以下代码登录：
+
+#CHECKWORD#
+
+登录后，您可以在用户配置文件中修改密码。
+
+您的注册信息：
+
+用户 ID：#USER_ID#
+账户状态：#STATUS#
+登录名：#LOGIN#
+
+该消息为自动创建。";
+$MESS["MAIN_INSTALL_EVENT_TYPE_NEW_DEVICE_LOGIN"] = "已登录新设备";
+$MESS["MAIN_INSTALL_EVENT_TYPE_NEW_DEVICE_LOGIN_DESC"] = "#USER_ID# - 用户 ID
+#EMAIL# - 用户电子邮件地址：
+#LOGIN# - 用户登录
+#NAME# - 用户名字
+#LAST_NAME# - 用户姓氏
+#DEVICE# - 设备
+#BROWSER# - 浏览器
+#PLATFORM# - 平台
+#USER_AGENT# - 用户代理
+#IP# - IP 地址
+#DATE# - 日期
+#COUNTRY# - 国家
+#REGION# - 地区
+#CITY# - 城市
+#LOCATION# - 完整位置（城市、地区、国家）
+";
+$MESS["MAIN_INSTALL_EVENT_TYPE_USER_CODE_REQUEST"] = "请求输入验证码";
+$MESS["MAIN_INSTALL_EVENT_TYPE_USER_CODE_REQUEST_DESC"] = "#USER_ID# - 用户 ID
+#STATUS# - 登录状态
+#LOGIN# - 登录名
+#CHECKWORD# - 验证码
+#NAME# - 名字
+#LAST_NAME# - 姓名
+#EMAIL# - 用户电子邮件
+";
+$MESS["MAIN_MODULE_NAME"] = "主要模块";
+$MESS["MAIN_RATING_TEXT_LIKE_D"] = "赞";
+$MESS["MAIN_RATING_TEXT_LIKE_N"] = "取消赞";
+$MESS["MAIN_RATING_TEXT_LIKE_Y"] = "赞";
+$MESS["main_install_sms_event_confirm_descr"] = "#USER_PHONE# - 电话号码
+#CODE# - 确认码";
+$MESS["main_install_sms_event_confirm_name"] = "通过短信验证电话号码";
+$MESS["main_install_sms_event_restore_descr"] = "#USER_PHONE# - 电话号码
+#CODE# - 恢复确认码";
+$MESS["main_install_sms_event_restore_name"] = "通过短信恢复密码";
+$MESS["main_install_sms_template_confirm_mess"] = "确认码: #CODE#";
+$MESS["main_install_sms_template_notification_mess"] = "#NAME#：#ADDITIONAL_TEXT# (活动：#EVENT_COUNT#)";
+$MESS["main_install_sms_template_restore_mess"] = "用于恢复密码的代码: #CODE#";

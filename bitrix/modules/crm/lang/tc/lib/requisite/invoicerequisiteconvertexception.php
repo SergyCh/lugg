@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_INV_RQ_CONV_ERROR_GENERAL"] = "一般錯誤。";
+$MESS["CRM_INV_RQ_CONV_ERROR_PERSON_TYPE_NOT_FOUND"] = "無法找到付款人類型。";
+$MESS["CRM_INV_RQ_CONV_ERROR_PRESET_NOT_BOUND"] = "所選範本沒有可使用現有詳細資料填寫的欄位。";
+$MESS["CRM_INV_RQ_CONV_ERROR_PROPERTY_NOT_FOUND"] = "無法傳輸資料，因為已刪除現有發票詳細資料。";
+?>

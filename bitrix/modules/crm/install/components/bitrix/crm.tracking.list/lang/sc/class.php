@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_TRACKING_LIST_BTN_ADD_SITE"] = "添加站点";
+$MESS["CRM_TRACKING_LIST_BTN_ADD_SOURCE"] = "添加来源";
+$MESS["CRM_TRACKING_LIST_TITLE"] = "配置产品销售情况统计";
+?>

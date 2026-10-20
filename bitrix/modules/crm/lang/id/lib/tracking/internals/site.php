@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_TRACKING_INTERNALS_SITE_ERROR_UNIQUE_HOST"] = "Situs dengan URL ini sudah ditambahkan.";
+$MESS["CRM_TRACKING_INTERNALS_SITE_TITLE_ADDRESS"] = "URL Situs";
+?>

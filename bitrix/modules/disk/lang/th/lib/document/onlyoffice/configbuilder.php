@@ -1,0 +1,2 @@
+<?php
+$MESS["DISK_ONLYOFFICE_CONFIGBUILDER_CUSTOMER_INFO"] = "แก้ไข พูดคุย แบ่งปัน";

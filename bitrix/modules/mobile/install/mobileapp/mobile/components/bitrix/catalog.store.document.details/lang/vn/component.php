@@ -1,0 +1,3 @@
+<?php
+$MESS["M_CSDD_ACTION_CANCEL_DOCUMENT"] = "Hủy bỏ việc xử lý";
+$MESS["M_CSDD_ACTION_CONDUCT_DOCUMENT"] = "Xử lý";

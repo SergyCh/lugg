@@ -1,0 +1,4 @@
+<?
+$MESS["DAV_EXPORT_FILTER_ALL"] = "所有";
+$MESS["DAV_EXPORT_FILTER_RESPONSIBLE"] = "个人";
+?>

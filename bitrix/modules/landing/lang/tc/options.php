@@ -1,0 +1,12 @@
+<?php
+$MESS["LANDING_OPT_DELETED_LIFETIME_DAYS"] = "保留已刪除項目的剩餘天數";
+$MESS["LANDING_OPT_GOOGLE_IMAGES_KEY"] = "Google Images API 金鑰";
+$MESS["LANDING_OPT_OTHER"] = "其他設定";
+$MESS["LANDING_OPT_PORTAL_URL"] = "Bitrix24 公用 URL";
+$MESS["LANDING_OPT_PUB_PATH_HEADER"] = "發佈網站相對於網站根目錄的路徑";
+$MESS["LANDING_OPT_PUB_PATH_HELP"] = "請注意，此路徑名指定的檔案不應存在。系統將在發佈時予以建立，並配置處理規則。";
+$MESS["LANDING_OPT_RIGHTS_EXTENDED_MODE"] = "擴展權限";
+$MESS["LANDING_OPT_SITE_TEMPLATE_ID"] = "登陸範本 ID";
+$MESS["LANDING_OPT_SITE_TEMPLATE_ID_SITES"] = "個人網站範本";
+$MESS["LANDING_OPT_SOURCE_IBLOCKS"] = "來源的 Iblocks ";
+$MESS["LANDING_OPT_STRICT_VERIFICATION_UPDATE"] = "在儲存編輯器內容之前和之後檢查資料相符";

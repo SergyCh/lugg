@@ -1,0 +1,3 @@
+<?php
+$MESS["FIELDS_BOOLEAN_NO"] = "Không";
+$MESS["FIELDS_BOOLEAN_YES"] = "Có";

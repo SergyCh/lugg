@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE"] = "Harici bir dlütfen iskten bir dosya yüklemek için, <br/> lütfen <a id=\"bx-js-disk-run-oauth-modal\" href=\"#\">#SERVICE#</a> hesabına giriş yap.";
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE_DETAIL"] = "<p>Dosya Bitrix24.Drive Yüklenenler klasörüne kaydedilecek. Harici dosya daha sonraki güncellemeler için takip edilmeyecek.</p> <p>Harici hesabın bir kez Bitrix24'e eklendi mi, onu kullanmak isteyecek her fonksiyon hesaba erişilebilecek.</p>";
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE_DETAIL_B24"] = "<p>Dosya Bitrix24.Drive Yüklenenler klasörüne kaydedilecek. Harici dosya daha sonraki güncellemeler için takip edilmeyecek.</p> <p>Harici hesabın bir kez Bitrix24'e eklendi mi, onu kullanmak isteyecek her fonksiyon hesaba erişilebilecek.</p><p>Harici servisleri kesmek için Bitrix.Passport sayfanı kullan.</p>";
+?>

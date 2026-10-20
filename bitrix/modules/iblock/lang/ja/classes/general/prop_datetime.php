@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_PROP_DATETIME_DESC"] = "日付時刻";
+$MESS["IBLOCK_PROP_DATETIME_ERROR"] = "日付/時刻の形式が正しくない";
+$MESS["IBLOCK_PROP_DATETIME_ERROR_NEW"] = "無効なフィールド形式: \"#FIELD_NAME#\"";
+?>

@@ -1,0 +1,25 @@
+<?php
+$MESS["CAT_MEASURE_ADD"] = "Tambahkan";
+$MESS["CAT_MEASURE_CLASSIFIER_MAIN"] = "Pilih bagian registrasi";
+$MESS["CAT_MEASURE_CLASSIFIER_SUB"] = "Pilih subbagian registrasi";
+$MESS["CAT_MEASURE_CODE"] = "ID";
+$MESS["CAT_MEASURE_CODE_EMPTY"] = "Tentukan nama kode untuk satuan ukur";
+$MESS["CAT_MEASURE_DEFAULT"] = "Default";
+$MESS["CAT_MEASURE_DELETE"] = "Hapus";
+$MESS["CAT_MEASURE_DELETE_CONFIRM"] = "Anda yakin ingin menghapus unit?";
+$MESS["CAT_MEASURE_IS_DEFAULT"] = "Default";
+$MESS["CAT_MEASURE_LIST"] = "Satuan ukur";
+$MESS["CAT_MEASURE_MEASURE_TITLE"] = "Nama unit";
+$MESS["CAT_MEASURE_NOTHING_SELECT"] = "Tidak ada satuan yang dipilih";
+$MESS["CAT_MEASURE_SUCCESS_ADD"] = "Satuan telah berhasil ditambahkan";
+$MESS["CAT_MEASURE_SYMBOL_INTL"] = "Simbol unit (internasional)";
+$MESS["CAT_MEASURE_SYMBOL_LETTER_INTL"] = "Nama kode (intl.)";
+$MESS["CAT_MEASURE_SYMBOL_RUS"] = "Simbol unit";
+$MESS["CAT_MEASURE_TITLE"] = "Satuan ukur";
+$MESS["CAT_MEASURE_TITLE_ADD"] = "Tambahkan satuan ukur";
+$MESS["CAT_MEASURE_TITLE_EDIT"] = "Edit satuan ukur #ID#";
+$MESS["CAT_MEASURE_TITLE_EMPTY"] = "Tentukan nama untuk satuan ukur";
+$MESS["CAT_MEASURE_TITLE_NEW"] = "Satuan ukur baru";
+$MESS["CAT_MEASURE_TITLE_OKEI"] = "Tambahkan unit dari registrasi";
+$MESS["CAT_MEASURE_TITLE_ONE"] = "Satuan ukur";
+$MESS["CVAT_SORT"] = "Sortir";

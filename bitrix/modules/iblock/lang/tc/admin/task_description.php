@@ -1,0 +1,18 @@
+<?php
+$MESS["TASK_BINDING_IBLOCK"] = "資訊區塊";
+$MESS["TASK_DESC_IBLOCK_ADMIN_ADD"] = "在控制台中建立資訊區塊項目";
+$MESS["TASK_DESC_IBLOCK_ADMIN_READ"] = "檢視控制台中的項目和目錄";
+$MESS["TASK_DESC_IBLOCK_DENY"] = "拒絕存取本資訊區塊。";
+$MESS["TASK_DESC_IBLOCK_ELEMENT_ADD"] = "新增資訊區塊項目";
+$MESS["TASK_DESC_IBLOCK_FULL"] = "編輯資訊區塊、項目和目錄；無限制";
+$MESS["TASK_DESC_IBLOCK_FULL_EDIT"] = "編輯項目；但無法修改存取權限";
+$MESS["TASK_DESC_IBLOCK_LIMITED_EDIT"] = "編輯關於工作流程狀態和商務程序的項目";
+$MESS["TASK_DESC_IBLOCK_READ"] = "檢視公共區域中的項目和目錄";
+$MESS["TASK_NAME_IBLOCK_ADMIN_ADD"] = "在控制台中建立";
+$MESS["TASK_NAME_IBLOCK_ADMIN_READ"] = "在控制台中檢視";
+$MESS["TASK_NAME_IBLOCK_DENY"] = "已拒絕存取";
+$MESS["TASK_NAME_IBLOCK_ELEMENT_ADD"] = "新增";
+$MESS["TASK_NAME_IBLOCK_FULL"] = "完整存取";
+$MESS["TASK_NAME_IBLOCK_FULL_EDIT"] = "編輯";
+$MESS["TASK_NAME_IBLOCK_LIMITED_EDIT"] = "有限編輯";
+$MESS["TASK_NAME_IBLOCK_READ"] = "讀取";

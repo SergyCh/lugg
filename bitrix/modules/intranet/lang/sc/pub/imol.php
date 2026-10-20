@@ -1,0 +1,3 @@
+<?
+$MESS["IMOL_USERCONSENT_TITLE"] = "隐私策略";
+?>

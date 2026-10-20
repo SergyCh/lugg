@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_PROP_DATETIME_DESC"] = "日期/時間";
+$MESS["IBLOCK_PROP_DATETIME_ERROR"] = "日期/時間格式不正確";
+$MESS["IBLOCK_PROP_DATETIME_ERROR_NEW"] = "欄位格式無效：\"#FIELD_NAME#\"";
+?>

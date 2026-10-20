@@ -1,0 +1,30 @@
+<?
+$MESS["ACCOUNT"] = "Akun";
+$MESS["EMAIL"] = "E-mail";
+$MESS["ERROR"] = "Kesalahan";
+$MESS["EXTRA"] = "Selengkapnya";
+$MESS["FEMALE"] = "perempuan";
+$MESS["GROUP_ID"] = "Grup";
+$MESS["LAST_NAME"] = "Nama belakang";
+$MESS["MAIN"] = "Umum";
+$MESS["MALE"] = "laki-laki";
+$MESS["NAME"] = "Nama depan";
+$MESS["PASSWORD"] = "Kata sandi";
+$MESS["PERSONAL_BIRTHDAY"] = "Tanggal lahir";
+$MESS["PERSONAL_CITY"] = "Kota";
+$MESS["PERSONAL_GENDER"] = "Seks";
+$MESS["PERSONAL_MOBILE"] = "Mobile";
+$MESS["PERSONAL_WWW"] = "Situs Web";
+$MESS["SAVE_FORM"] = "Selesai";
+$MESS["SECOND_NAME"] = "Nama kedua";
+$MESS["SOMETHING_WENT_WRONG"] = "Itu kesalahan. Coba lagi nanti.";
+$MESS["TIME_ZONE"] = "Zona waktu";
+$MESS["UF_FACEBOOK"] = "Facebook";
+$MESS["UF_LINKEDIN"] = "LinkedIn";
+$MESS["UF_PHONE_INNER"] = "Nomor ekstensi";
+$MESS["UF_SKYPE"] = "Skype";
+$MESS["UF_TWITTER"] = "Twitter";
+$MESS["UF_XING"] = "Xing";
+$MESS["WORK_PHONE"] = "Telepon kerja";
+$MESS["WORK_POSITION"] = "Posisi";
+?>

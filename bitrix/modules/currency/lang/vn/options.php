@@ -1,0 +1,30 @@
+<?
+$MESS["BASE_CURRENCY"] = "Cơ sở tiền tệ:";
+$MESS["COP_SYS_ROU"] = "Hoạt động dịch vụ";
+$MESS["CO_TAB_RIGHTS"] = "Truy cập";
+$MESS["CO_TAB_RIGHTS_TITLE"] = "Quyền truy cập Module";
+$MESS["CURRENCY_AGENTS"] = "Đại lý";
+$MESS["CURRENCY_AGENTS_ACTIVATE"] = "Kích hoạt đại lý";
+$MESS["CURRENCY_AGENTS_ACTIVE_NO"] = "không";
+$MESS["CURRENCY_AGENTS_ACTIVE_YES"] = "có";
+$MESS["CURRENCY_AGENTS_CREATE_AGENT"] = "Tạo đại lý";
+$MESS["CURRENCY_AGENTS_DEACTIVATE"] = "Hủy kích hoạt đại lý";
+$MESS["CURRENCY_AGENTS_LAST_EXEC"] = "Lần cuối chạy";
+$MESS["CURRENCY_AGENTS_NEXT_EXEC"] = "Lần chạy kế tiếp";
+$MESS["CURRENCY_AGENTS_PLANNED_NEXT_EXEC"] = "Đầu tiên chạy theo lịch trình";
+$MESS["CURRENCY_AGENTS_TITLE"] = "Thông tin về đại lý mô-đun";
+$MESS["CURRENCY_BASE_RATE"] = "Lãi suất cơ bản hiện tại";
+$MESS["CURRENCY_BASE_RATE_AGENT"] = "Đồng tiền đại lý tính toán tỷ giá cơ sở";
+$MESS["CURRENCY_BASE_RATE_AGENT_ABSENT"] = "Chú ý! Đồng tiền đại lý tính toán tỷ giá cơ bản là thiếu!";
+$MESS["CURRENCY_BASE_RATE_AGENT_ACTIVE"] = "Hoạt động";
+$MESS["CURRENCY_BASE_RATE_TITLE"] = "Tỷ giá hối đoái thực tế để các cơ sở tiền tệ";
+$MESS["CURRENCY_PROCEDURES"] = "Hoạt động dịch vụ";
+$MESS["CURRENCY_SETTINGS"] = "Cài đặt chung";
+$MESS["CURRENCY_SETTINGS_TITLE"] = "Tham số cơ bản cho các mô-đun";
+$MESS["CUR_OPTIONS_BTN_HINT_RESTORE_DEFAULT"] = "Thiết lập giá trị mặc định";
+$MESS["CUR_OPTIONS_BTN_HINT_RESTORE_DEFAULT_WARNING"] = "Chú ý! Tất cả các tham số sẽ được thiết lập lại các giá trị mặc định của chúng. Bạn có muốn tiếp tục?";
+$MESS["CUR_OPTIONS_BTN_RESET"] = "Thiết lập lại";
+$MESS["CUR_OPTIONS_BTN_RESTORE_DEFAULT"] = "Mặc định";
+$MESS["CUR_OPTIONS_BTN_SAVE"] = "Lưu";
+$MESS["CUR_PROCEDURES_BTN_RECALC"] = "Tính toán lại";
+?>

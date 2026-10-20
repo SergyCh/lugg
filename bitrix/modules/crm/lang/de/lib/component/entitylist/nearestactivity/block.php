@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_ACTIVITY_TIME_NOT_SPECIFIED_MSGVER_1"] = "ohne Frist";
+$MESS["CRM_ENTITY_ACTIVITY_FOR_RESPONSIBLE"] = 'für';
+$MESS["CRM_ENTITY_ADD_ACTIVITY"] = 'Aktivität hinzufügen';
+$MESS["CRM_ENTITY_ADD_ACTIVITY_HINT"] = 'Keine Aktivitäten';

@@ -1,0 +1,25 @@
+<?php
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_COMPANY_TEMPLATE"] = "perusahaan";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_CONTACT_TEMPLATE"] = "individu";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_TEMPLATE"] = "Selesaikan formulir CRM \"#FORM_NAME#\"";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT"] = "Klien";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_DESC"] = "kontak atau perusahaan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC"] = "kontak atau perusahaan, invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC1"] = "kontak atau perusahaan; pesanan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL"] = "Transaksi";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_DESC"] = "transaksi, kontak atau perusahaan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC"] = "transaksi, kontak atau perusahaan, invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC1"] = "transaksi; kontak atau perusahaan; pesanan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC"] = "Automasi Proses Pintar";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_DESC"] = "Automasi Proses Pintar (SPA), kontak atau perusahaan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_INVOICE_DESC"] = "Automasi Proses Pintar (SPA), kontak atau perusahaan, pesanan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE"] = "Invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE_DESC"] = "invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED"] = "Prospek";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_DESC"] = "prospek";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC"] = "prospek, kontak atau perusahaan, invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC1"] = "prospek; kontak atau perusahaan; pesanan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE"] = "Penawaran";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_DESC"] = "penawaran, kontak atau perusahaan";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC"] = "penawaran, kontak atau perusahaan, invois";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC1"] = "penawaran; kontak atau perusahaan; pesanan";

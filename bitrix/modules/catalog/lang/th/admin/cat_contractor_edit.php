@@ -1,0 +1,19 @@
+<?php
+$MESS["CONTRACTOR_ADDRESS"] = "ที่อยู่";
+$MESS["CONTRACTOR_COMPANY"] = "ชื่อบริษัท";
+$MESS["CONTRACTOR_DELETE_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบผู้ขายรายนี้?";
+$MESS["CONTRACTOR_EMAIL"] = "อีเมล";
+$MESS["CONTRACTOR_INN"] = "เลขผู้เสียภาษีอากร";
+$MESS["CONTRACTOR_LIST"] = "ผู้ขาย";
+$MESS["CONTRACTOR_PHONE"] = "โทรศัพท์";
+$MESS["CONTRACTOR_TAB"] = "ผู้ขาย";
+$MESS["CONTRACTOR_TAB_DESCR"] = "ผู้ขาย";
+$MESS["CONTRACTOR_TITLE"] = "ชื่อเต็ม";
+$MESS["CONTRACTOR_TITLE_ADD"] = "ผู้ขายใหม่";
+$MESS["CONTRACTOR_DELETE"] = "ลบ";
+$MESS["CONTRACTOR_EMAIL"] = "อีเมล";
+$MESS["CONTRACTOR_NEW"] = "เพิ่ม";
+$MESS["CONTRACTOR_PHONE"] = "โทรศัพท์";
+$MESS["CONTRACTOR_POSTINDEX"] = "รหัสไปรษณีย์";
+$MESS["CONTRACTOR_TITLE_UPDATE"] = "แก้ไขผู้ขาย #ID#";
+$MESS["CONTRACTOR_TYPE"] = "ประเภทผู้ขาย";

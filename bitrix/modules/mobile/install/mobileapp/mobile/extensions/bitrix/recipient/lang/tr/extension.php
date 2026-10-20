@@ -1,0 +1,7 @@
+<?
+$MESS["RECIPIENT_ALL"] = "Tüm çalışanlar";
+$MESS["RECIPIENT_SCOPE_DEPARTMENTS"] = "Departmanlar";
+$MESS["RECIPIENT_SCOPE_GROUPS"] = "Grup";
+$MESS["RECIPIENT_SCOPE_USERS"] = "Kişiler";
+$MESS["RECIPIENT_TITLE"] = "Alıcılar";
+?>

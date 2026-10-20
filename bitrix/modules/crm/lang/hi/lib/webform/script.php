@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_WEBFORM_SCRIPT_BUTTON_TEXT"] = "बटन का नाम";
+$MESS["CRM_WEBFORM_SCRIPT_WIDGET_FORM_CALLBACK_TITLE"] = "हम आपको वापस कॉल करेंगे";
+$MESS["CRM_WEBFORM_SCRIPT_WIDGET_FORM_DEFAULT_TITLE"] = "फॉर्म पूरा करें";
+?>

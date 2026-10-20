@@ -1,0 +1,6 @@
+<?
+$MESS["IM_HISTORY_ERROR_MESSAGE_ID"] = "搜索查询为空。";
+$MESS["IM_HISTORY_ERROR_TO_USER_ID"] = "缺少用户 ID。";
+$MESS["IM_HISTORY_SEARCH_DATE_EMPTY"] = "未指定搜索邮件的日期。";
+$MESS["IM_HISTORY_SEARCH_EMPTY"] = "搜索查询为空。";
+?>

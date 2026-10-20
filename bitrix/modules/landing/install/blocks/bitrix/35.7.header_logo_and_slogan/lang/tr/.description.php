@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_BLOCK_35_7_HEADER--CONTAINER"] = "Blok";
+$MESS["LANDING_BLOCK_35_7_HEADER--LOGO"] = "Logo";
+$MESS["LANDING_BLOCK_35_7_HEADER--NAME"] = "Logo ve slogan içeren başlık";
+$MESS["LANDING_BLOCK_35_7_HEADER--SLOGAN"] = "Slogan";
+?>

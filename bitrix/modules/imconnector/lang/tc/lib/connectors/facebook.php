@@ -1,0 +1,5 @@
+<?php
+$MESS["IMCONNECTOR_FACEBOOK_ADDITIONAL_DATA"] = "已接收的資料：";
+$MESS["IMCONNECTOR_FACEBOOK_NOT_SEND_MESSAGE_CHAT_7_DAY_LIMIT"] = "訊息未送達，因為等候客戶回覆的 7 天視窗已過期。#A_START#詳細資訊#A_END#";
+$MESS["IMCONNECTOR_FACEBOOK_NOT_SEND_MESSAGE_CHAT_24_HOURS_LIMIT"] = "訊息未送達，因為等候客戶回覆的 7 天視窗已過期。您可以將傳訊視窗延長至 7 天。然後，您將必須再次傳送此訊息。#A_START#詳細資訊#A_END#";
+$MESS["IMCONNECTOR_FACEBOOK_NOT_SEND_MESSAGE_CHAT_LIMIT"] = "訊息未送達，因為客戶未在允許的時間範圍內回覆。#A_START#詳細資訊#A_END#";

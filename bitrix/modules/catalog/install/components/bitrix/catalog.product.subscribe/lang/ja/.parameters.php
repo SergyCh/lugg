@@ -1,0 +1,5 @@
+<?
+$MESS["CPSP_LABLE_BUTTON_CLASS"] = "購読ボタンCSSクラス";
+$MESS["CPSP_LABLE_BUTTON_ID"] = "購読ボタンID";
+$MESS["CPSP_LABLE_PRODUCT_ID"] = "商品ID";
+?>

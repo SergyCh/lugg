@@ -1,0 +1,32 @@
+<?
+$MESS["PSL_ACCESS_DENIED"] = "アクセス拒否されました";
+$MESS["PSL_ACTION_ACTIVATE"] = "有効にする";
+$MESS["PSL_ACTION_DEACTIVATE"] = "無効にする";
+$MESS["PSL_ACTION_DELETE"] = "削除";
+$MESS["PSL_ACTION_DELETE_CONFIRM"] = "このレコードに関連するすべての情報は削除されます!  続行しますか?";
+$MESS["PSL_ACTIVE"] = "アクティブ";
+$MESS["PSL_CONTACT_TYPE"] = "連絡先の種類";
+$MESS["PSL_DATE_FROM"] = "定期購入の開始日";
+$MESS["PSL_DATE_TO"] = "定期購入の有効期限";
+$MESS["PSL_DELETE_SUBSCRIBE"] = "削除";
+$MESS["PSL_FILTER_ACTIVE"] = "アクティブ";
+$MESS["PSL_FILTER_ANY"] = "(どれでも)";
+$MESS["PSL_FILTER_CONTACT_TYPE"] = "連絡先の種類";
+$MESS["PSL_FILTER_DATE_FROM"] = "定期購入の開始日";
+$MESS["PSL_FILTER_DATE_TO"] = "定期購入の有効期限";
+$MESS["PSL_FILTER_ID"] = "ID";
+$MESS["PSL_FILTER_ITEM_ID"] = "商品ID";
+$MESS["PSL_FILTER_NO"] = "いいえ";
+$MESS["PSL_FILTER_USER_CONTACT"] = "ユーザーの連絡先";
+$MESS["PSL_FILTER_USER_ID"] = "ユーザー";
+$MESS["PSL_FILTER_YES"] = "はい";
+$MESS["PSL_ITEM_ID"] = "商品ID";
+$MESS["PSL_LIST_CHECKED"] = "選択済み:";
+$MESS["PSL_LIST_SELECTED"] = "選択済み:";
+$MESS["PSL_PAGES"] = "ページ";
+$MESS["PSL_PAGE_TITLE"] = "定期購入";
+$MESS["PSL_PRODUCT_NAME"] = "製品名";
+$MESS["PSL_SITE_ID"] = "WebサイトID";
+$MESS["PSL_USER"] = "ユーザー";
+$MESS["PSL_USER_CONTACT"] = "ユーザーの連絡先";
+?>

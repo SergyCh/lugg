@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_FORM_STATUS_ACTIVE"] = "アクティブ";
+$MESS["IBLOCK_FORM_STATUS_INACTIVE"] = "非アクティブ";
+$MESS["IBLOCK_LIST_PAGES_TITLE"] = "ページ";
+?>

@@ -1,0 +1,4 @@
+<?php
+$MESS["COLOR_MENU_DETAIL_TITLE"] = "Màu đã chọn";
+$MESS["COLOR_MENU_NAVIGATION_BUTTON"] = "Tiếp theo";
+$MESS["COLOR_MENU_NAVIGATION_TITLE"] = "Chọn màu";

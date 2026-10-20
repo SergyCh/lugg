@@ -1,0 +1,25 @@
+<?php
+$MESS["ACTION"] = "Eylemler";
+$MESS["ACTIVE"] = "Aktif";
+$MESS["ADD_LANG"] = "Dil ekle &gt;&gt;";
+$MESS["ADD_LANG_TITLE"] = "Yeni bir dil ekle";
+$MESS["CHANGE"] = "Değiştir";
+$MESS["CHANGE_HINT"] = "Lisan ayarlarını değiştir";
+$MESS["CONFIRM_DEL"] = "Dili silmek istediğinden emin misin?";
+$MESS["COPY"] = "Kopyala";
+$MESS["COPY_HINT"] = "Dil ayarlarını kopyala";
+$MESS["DEF"] = "Varsayılan";
+$MESS["DELETE"] = "Sil";
+$MESS["DELETE_ERROR"] = "Dil silme hatası. Muhtemelen bazı diğer nesnelere bağlı olabilir.";
+$MESS["DELETE_HINT"] = "Dili sil";
+$MESS["DIR"] = "Klasör";
+$MESS["LANG_EDIT_TITLE"] = "Dili düzenle";
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "Etkinleştir";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "Devredışı bırak";
+$MESS["NAME"] = "Ad";
+$MESS["PAGES"] = "Lisanlar";
+$MESS["SAVE"] = "Değişiklikleri Kaydet";
+$MESS["SAVE_ERROR"] = "Dil kaydedilirken hata oluştu ";
+$MESS["SORT"] = "Sıralama";
+$MESS["TITLE"] = "Lisanlar";
+$MESS["lang_admin_code"] = "ID";

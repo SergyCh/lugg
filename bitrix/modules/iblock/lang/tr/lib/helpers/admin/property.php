@@ -1,0 +1,7 @@
+<?php
+$MESS["PROPERTY_TYPE_ELEMENT"] = "Ögeye bağla";
+$MESS["PROPERTY_TYPE_FILE"] = "Dosya";
+$MESS["PROPERTY_TYPE_LIST"] = "Liste";
+$MESS["PROPERTY_TYPE_NUMBER"] = "Sayı";
+$MESS["PROPERTY_TYPE_SECTION"] = "Bölüme bağla";
+$MESS["PROPERTY_TYPE_STRING"] = "Metin";

@@ -1,0 +1,5 @@
+<?
+$MESS["CLO_STORAGE_SELECTEL_EDIT_HOST"] = "サーバー名(APIホスト)";
+$MESS["CLO_STORAGE_SELECTEL_EDIT_KEY"] = "アクセスキー(APIキー)";
+$MESS["CLO_STORAGE_SELECTEL_EDIT_USER"] = "ユーザー名(APIユーザー)";
+?>

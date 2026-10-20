@@ -1,0 +1,4 @@
+<?
+$MESS["IBLOCK_PROP_FORUM_VIEW_TOPIC"] = "連結論壇主題";
+$MESS["IBLOCK_PROP_TOPICID_DESC"] = "連結論壇主題";
+?>

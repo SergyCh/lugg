@@ -1,0 +1,11 @@
+<?php
+$MESS["CRMBPGQR_DESCR_DESCR"] = "為訪客追蹤頁面建立QR代碼";
+$MESS["CRMBPGQR_DESCR_DESCR_1"] = "可為任何行銷目的建立個人化QR代碼。 這是一個協助程式自動化規則。";
+$MESS["CRMBPGQR_DESCR_NAME"] = "建立QR代碼";
+$MESS["CRMBPGQR_RETURN_PAGE_LINK"] = "頁面短連結";
+$MESS["CRMBPGQR_RETURN_PAGE_LINK_BB"] = "頁面連結 (BBcode)";
+$MESS["CRMBPGQR_RETURN_PAGE_LINK_HTML"] = "用於電子郵件的頁面連結 (HTML)";
+$MESS["CRMBPGQR_RETURN_QR_IMG"] = "新增QR代碼 (HTML影像)";
+$MESS["CRMBPGQR_RETURN_QR_LINK"] = "QR代碼短連結";
+$MESS["CRMBPGQR_RETURN_QR_LINK_BB"] = "QR代碼連結 (BBcode)";
+$MESS["CRMBPGQR_RETURN_QR_LINK_HTML"] = "用於電子郵件的QR代碼連結 (HTML)";

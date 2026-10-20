@@ -1,0 +1,18 @@
+<?php
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM"] = "Giao tiếp với khách hàng";
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM_AUTOMATION"] = "Điền sẵn vào các trường của biểu mẫu";
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM_FILLING"] = "Thêm dữ liệu vào CRM";
+$MESS["CRM_SERVICE_FORM_CATEGORY_DELIVERY"] = "Giao hàng";
+$MESS["CRM_SERVICE_FORM_CATEGORY_DEPENDENCY_FIELD"] = "Các biểu mẫu với trường có điều kiện";
+$MESS["CRM_SERVICE_FORM_CATEGORY_EVENTS"] = "Đăng ký cho sự kiện";
+$MESS["CRM_SERVICE_FORM_CATEGORY_OTHER"] = "Khác";
+$MESS["CRM_SERVICE_FORM_CATEGORY_PREPARE_FORM"] = "Nhúng biểu mẫu";
+$MESS["CRM_SERVICE_FORM_CATEGORY_PRODUCTS"] = "Bán hàng";
+$MESS["CRM_SERVICE_FORM_CATEGORY_SOCIAL"] = "Đơn hàng mạng xã hội";
+$MESS["CRM_SERVICE_FORM_SCENARIO_CODE_ON_SITE_TEXT"] = "Nhấn vào nút này để nhận HTML cho website của bạn, hoặc thêm biểu mẫu vào một tiện ích";
+$MESS["CRM_SERVICE_FORM_SCENARIO_CODE_ON_SITE_TITLE"] = "Tải HTML";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT"] = "Định dạng sự kiện";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_LIVE"] = "Trực tiếp";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_ONLINE"] = "Ảo (trực tuyến)";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_RECORD"] = "Tôi sẽ xem bản phát sóng được ghi lại";
+$MESS["CRM_WEBFORM_COMMENTS_DELIVERY_DATE"] = "Ngày và thời gian giao hàng mong muốn";

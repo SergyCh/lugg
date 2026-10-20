@@ -1,0 +1,10 @@
+<?
+$MESS["LANDING_TABLE_FIELD_ACTIVE"] = "Aktif";
+$MESS["LANDING_TABLE_FIELD_CREATED_BY_ID"] = "Kullanıcı (ID) tarafından oluşturuldu";
+$MESS["LANDING_TABLE_FIELD_DATE_CREATE"] = "Oluşturulma tarihi";
+$MESS["LANDING_TABLE_FIELD_DATE_MODIFY"] = "Değiştirme";
+$MESS["LANDING_TABLE_FIELD_DEMOS_TYPE"] = "Site türü";
+$MESS["LANDING_TABLE_FIELD_DESCRIPTION"] = "Açıklama";
+$MESS["LANDING_TABLE_FIELD_MODIFIED_BY_ID"] = "Kullanıcı (ID) tarafından düzenlendi";
+$MESS["LANDING_TABLE_FIELD_XML_ID"] = "Dış ID";
+?>

@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_RECYCLE_BIN_LEAD_ENTITY_NAME"] = "リード";
+$MESS["CRM_RECYCLE_BIN_LEAD_RECOVERY_CONFIRMATION"] = "選択したリードを復元しますか？";
+$MESS["CRM_RECYCLE_BIN_LEAD_REMOVAL_CONFIRMATION"] = "リードは不可逆的に削除されます。続行してもよろしいですか？";
+$MESS["CRM_RECYCLE_BIN_LEAD_REMOVED"] = "リードが削除されました。";
+$MESS["CRM_RECYCLE_BIN_LEAD_RESTORED"] = "リードが正常に復元されました。";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_CRA_RBP_ADD_CONDITION"] = "新增條件";
+$MESS["CRM_CRA_RBP_DELETE_CONDITION"] = "刪除";

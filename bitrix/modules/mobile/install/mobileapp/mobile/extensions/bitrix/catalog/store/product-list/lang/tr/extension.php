@@ -1,0 +1,22 @@
+<?php
+$MESS["CSPL_CREATE_PRODUCT_IN_DESKTOP_VERSION"] = "Tam sürümde ürün oluştur";
+$MESS["CSPL_DOCUMENT_HAS_NO_PRODUCTS_V2"] = "Envanter nesnesinde ürün yok";
+$MESS["CSPL_MENU"] = "Menü";
+$MESS["CSPL_MENU_ADD_NEW_PRODUCT_TITLE"] = "Yeni ürün";
+$MESS["CSPL_MENU_CHOOSE_FROM_DB"] = "Katalogdan seç";
+$MESS["CSPL_MENU_CREATE_ARTNUMBER"] = "S/N ile ürün oluştur";
+$MESS["CSPL_MENU_CREATE_PRODUCT"] = "Ürün oluştur";
+$MESS["CSPL_MENU_CREATE_SKU"] = "SKU Oluştur";
+$MESS["CSPL_MENU_SEARCH_PRODUCT_BY_BARCODE"] = "Barkodla bul";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_EDIT"] = "Düzenle";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_OPEN"] = "Aç";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_REMOVE"] = "Sil";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION"] = "Bu kaydı envanter nesnesinden silmek istediğinizden emin misiniz?";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION_CANCEL"] = "İptal";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION_OK"] = "Sil";
+$MESS["CSPL_PRODUCT_DETAIL_BACKDROP_TITLE"] = "Ürün verileri";
+$MESS["CSPL_PRODUCT_NOT_FOUND_BY_BARCODE"] = "Katalogda bu barkodlu ürün bulunamadı";
+$MESS["CSPL_REMOVE_PRODUCT_ERROR"] = "Ürün, envanter nesnesinden kaldırılamıyor";
+$MESS["CSPL_UNKNOWN_ERROR"] = "Bir şeyler ters gitti...";
+$MESS["CSPL_UPDATE_TAB_ERROR"] = "Veriler yüklenirken hata oluştu";
+$MESS["CSPL_VALIDATION_ERROR_EMPTY_NAME"] = "##NUM# numaralı öğenin ürün adı yok";

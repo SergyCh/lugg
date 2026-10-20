@@ -1,0 +1,37 @@
+<?
+$MESS["MAIN_AGENT_ACTIVATE"] = "Etkinleştir";
+$MESS["MAIN_AGENT_ACTIVE"] = "Aktif";
+$MESS["MAIN_AGENT_ACTIVE_NO"] = "Hayır";
+$MESS["MAIN_AGENT_ACTIVE_YES"] = "Evet";
+$MESS["MAIN_AGENT_ADD_AGENT"] = "Bir Aracı ekle";
+$MESS["MAIN_AGENT_ADD_AGENT_TITLE"] = "Yeni bir Aracı ekle";
+$MESS["MAIN_AGENT_ALERT_DELETE"] = "Bu aracıyı silmek istediğinden emin misin?";
+$MESS["MAIN_AGENT_DEACTIVATE"] = "Devredışı bırak";
+$MESS["MAIN_AGENT_DELETE"] = "Sil";
+$MESS["MAIN_AGENT_EDIT"] = "Değiştir";
+$MESS["MAIN_AGENT_FLT_ACTIVE"] = "Aktif";
+$MESS["MAIN_AGENT_FLT_ID"] = "Aracı Kimliği";
+$MESS["MAIN_AGENT_FLT_IS_PERIOD"] = "Periyodik";
+$MESS["MAIN_AGENT_FLT_LAST_EXEC"] = "Son çalıştırma tarihi";
+$MESS["MAIN_AGENT_FLT_MODULE_ID"] = "Modül";
+$MESS["MAIN_AGENT_FLT_NAME"] = "Aracı İsmi";
+$MESS["MAIN_AGENT_FLT_NEXT_EXEC"] = "Sonraki çalıştırma tarihi";
+$MESS["MAIN_AGENT_FLT_SEARCH"] = "Bul:";
+$MESS["MAIN_AGENT_FLT_SEARCH_TITLE"] = "Sorgu dizesi gir";
+$MESS["MAIN_AGENT_FLT_USER_ID"] = "Kullanıcı kimliği";
+$MESS["MAIN_AGENT_ID"] = "ID";
+$MESS["MAIN_AGENT_INTERVAL"] = "Aralık";
+$MESS["MAIN_AGENT_LAST_EXEC"] = "Son Çalıştırma";
+$MESS["MAIN_AGENT_LIST_PAGE"] = "Aracı listesi:";
+$MESS["MAIN_AGENT_MODULE_ID"] = "Modül";
+$MESS["MAIN_AGENT_NAME"] = "Aracı fonksiyonu";
+$MESS["MAIN_AGENT_NEXT_EXEC"] = "Sonraki Çalışma";
+$MESS["MAIN_AGENT_PAGE_TITLE"] = "Aracı listesi";
+$MESS["MAIN_AGENT_SORT"] = "Sıralama";
+$MESS["MAIN_AGENT_SYSTEM_USER"] = "SİSTEM";
+$MESS["MAIN_AGENT_USER_ID"] = "[Kimlik] Kullanıcı Girişi";
+$MESS["MAIN_AGENT_WRONG_LAST_EXEC"] = "Lütfen filtredeki en son çalıştırma için doğru tarihi gir!";
+$MESS["MAIN_AGENT_WRONG_NEXT_EXEC"] = "Lütfen filtrede bir sonraki çalıştırma için doğru tarihi gir!";
+$MESS["MAIN_ALL"] = "(Tümü)";
+$MESS["MAIN_YES"] = "Evet";
+?>

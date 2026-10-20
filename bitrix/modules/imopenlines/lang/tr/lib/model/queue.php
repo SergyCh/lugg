@@ -1,0 +1,11 @@
+<?
+$MESS["QUEUE_ENTITY_CONFIG_ID_FIELD"] = "Yapılandırma ID";
+$MESS["QUEUE_ENTITY_ID_FIELD"] = "ID";
+$MESS["QUEUE_ENTITY_LAST_ACTIVITY_DATE_EXACT_FIELD"] = "En son tepki zamanı, ms";
+$MESS["QUEUE_ENTITY_LAST_ACTIVITY_DATE_FIELD"] = "Son aktivite zamanı";
+$MESS["QUEUE_ENTITY_USER_AVATAR_FIELD"] = "Kullanıcı resmi bağlantısı";
+$MESS["QUEUE_ENTITY_USER_AVATAR_FILE_ID_FIELD"] = "Kullanıcı resim dosyası kimliği";
+$MESS["QUEUE_ENTITY_USER_ID_FIELD"] = "Kullanıcı kimliği";
+$MESS["QUEUE_ENTITY_USER_NAME_FIELD"] = "Sorumlu kişi";
+$MESS["QUEUE_ENTITY_USER_WORK_POSITION_FIELD"] = "Görev";
+?>

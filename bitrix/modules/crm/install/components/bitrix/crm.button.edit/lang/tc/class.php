@@ -1,0 +1,9 @@
+<?
+$MESS["CRM_BUTTON_EDIT_ERROR_FILE"] = "無法產生 Widget 代碼。請再次儲存表單。";
+$MESS["CRM_BUTTON_EDIT_TITLE_ADD"] = "建立 Widget";
+$MESS["CRM_BUTTON_EDIT_TITLE_EDIT"] = "編輯 Widget";
+$MESS["CRM_BUTTON_EDIT_UNIT_MINUTE"] = "分鐘";
+$MESS["CRM_BUTTON_EDIT_UNIT_SECOND"] = "秒";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安裝 CRM 模組。";
+$MESS["CRM_PERMISSION_DENIED"] = "已拒絕存取";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_ALWAYS_OVERWRITE"] = "Her zaman üzerine yaz";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_ASK_USER"] = "Kullanıcı tanımlandı";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_MANUAL"] = "Her zaman üzerine yaz";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_NEVER_OVERWRITE"] = "Asla üzerine yazma";
+?>

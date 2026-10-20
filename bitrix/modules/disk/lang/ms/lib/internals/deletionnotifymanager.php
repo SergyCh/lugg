@@ -1,0 +1,5 @@
+<?php
+$MESS["DISK_DELETION_MANAGER_NOTIFY_ABOUT_DELETION_FILE_F"] = "Hapuskan fail #NAME# ke Tong Kitar Semula.";
+$MESS["DISK_DELETION_MANAGER_NOTIFY_ABOUT_DELETION_FILE_M"] = "Hapuskan fail #NAME# ke Tong Kitar Semula.";
+$MESS["DISK_DELETION_MANAGER_NOTIFY_ABOUT_DELETION_FOLDER_F"] = "Hapuskan folder #NAME# ke Tong Kitar Semula.";
+$MESS["DISK_DELETION_MANAGER_NOTIFY_ABOUT_DELETION_FOLDER_M"] = "Hapuskan folder #NAME# ke Tong Kitar Semula.";

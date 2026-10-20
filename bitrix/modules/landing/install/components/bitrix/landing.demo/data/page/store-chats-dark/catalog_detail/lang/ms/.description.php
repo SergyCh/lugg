@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CHATS_DETAIL-BACK"] = "Undur";
+$MESS["LANDING_DEMO_STORE_CHATS_DETAIL-NAME"] = "Halaman butiran produk";

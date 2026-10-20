@@ -1,0 +1,5 @@
+<?php
+$MESS["IMCONNECTOR_UPDATER_2112000_ADMIN_NOTIFY"] = "Lanjutkan tetingkap pesanan pelanggan kepada 7 hari!
+Peraturan menetapkan bahawa anda boleh menjawab kepada pesanan pelanggan dalam Facebook atau Instagram dalam tempoh 24 jam selepas mesej terakhir mereka. Kini anda boleh melanjutkan masa ini kepada 7 hari. Facebook tidak membenarkan menghantar iklan (termasuk diskaun dan kupon) atau mesej automatik kepada pelanggan setelah tetingkap 24 jam telah tamat tempoh. Akaun anda akan dikunci jika anda gagal mengikuti garis panduan ini. <a href=\"#HREF#\">Butiran</a>";
+$MESS["IMCONNECTOR_UPDATER_2112000_CHAT"] = "[B]Lanjutkan tetingkap pesanan pelanggan kepada 7 hari![/B]
+Peraturan menetapkan bahawa anda boleh menjawab kepada pesanan pelanggan dalam Facebook atau Instagram dalam tempoh 24 jam selepas mesej terakhir mereka. Kini anda boleh melanjutkan masa ini kepada 7 hari. Facebook tidak membenarkan menghantar iklan (termasuk diskaun dan kupon) atau mesej automatik kepada pelanggan setelah tetingkap 24 jam telah tamat tempoh. Akaun anda akan dikunci jika anda gagal mengikuti garis panduan ini. [URL=#HREF#]Details[/URL].";

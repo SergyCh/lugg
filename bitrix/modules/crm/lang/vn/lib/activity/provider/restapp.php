@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ACTIVITY_PROVIDER_REST_APP_NAME"] = "Hoạt động của Ứng dụng";
+$MESS["CRM_ACTIVITY_PROVIDER_REST_APP_OPEN_BUTTON"] = "Mở Ứng dụng";
+?>

@@ -1,0 +1,11 @@
+<?php
+$MESS["CRM_ZOOM_CREATE_MEETING_SERVER_RETURNS_ERROR"] = "Tidak dapat membuat rapat karena kesalahan server:";
+$MESS["CRM_ZOOM_ERROR_EMPTY_TITLE"] = "Nama rapat tidak boleh kosong.";
+$MESS["CRM_ZOOM_ERROR_INCORRECT_DATETIME"] = "Waktu mulai tidak boleh kurang dari sekarang.";
+$MESS["CRM_ZOOM_ERROR_INCORRECT_DURATION"] = "Durasi rapat salah.";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_DATE_CAPTION"] = "Tanggal dan waktu mulai";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_DURATION_CAPTION"] = "Durasi";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_DURATION_HOURS"] = "jam";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_DURATION_MINUTES"] = "menit";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_TITLE"] = "Nama";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_TITLE_PLACEHOLDER"] = "Rapat Zoom";

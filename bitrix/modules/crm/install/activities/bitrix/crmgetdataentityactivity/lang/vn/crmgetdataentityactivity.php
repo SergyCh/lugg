@@ -1,0 +1,12 @@
+<?php
+$MESS["CRM_ACTIVITY_ERROR_DT_1"] = "Loại phần tử không đúng.";
+$MESS["CRM_ACTIVITY_ERROR_ENTITY_ID"] = "ID Thực thể";
+$MESS["CRM_ACTIVITY_ERROR_ENTITY_LIST_FIELDS"] = "Chọn trường thực thể.";
+$MESS["CRM_ACTIVITY_ERROR_ENTITY_TYPE"] = "Loại Thực thể";
+$MESS["CRM_ACTIVITY_ERROR_FIELD_REQUIED"] = "Trường '#FIELD#' là bắt buộc.";
+$MESS["CRM_ACTIVITY_ERROR_FIELD_TYPE"] = "Trường '#FIELD#' quy định loại không đúng.";
+$MESS["CRM_ACTIVITY_FIELD_MAIN_NO"] = "Không";
+$MESS["CRM_ACTIVITY_FIELD_MAIN_YES"] = "Có";
+$MESS["CRM_ACTIVITY_FIELD_USER_TITLE"] = "(Người dùng)";
+$MESS["CRM_ACTIVITY_LABLE_PRINTABLE_VERSION"] = "Phiên bản in:";
+$MESS["CRM_ACTIVITY_LABLE_SELECT_FIELDS"] = "Chọn trường:";

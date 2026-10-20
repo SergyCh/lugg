@@ -1,0 +1,5 @@
+<?
+$MESS["CAT_MEASURE_ERR_CODE_ALREADY_EXISTS"] = "具有此 ID 的測量單位已經存在。";
+$MESS["CAT_MEASURE_ERR_CODE_IS_ABSENT"] = "未指定測量單位的 ID";
+$MESS["CAT_MEASURE_ERR_CODE_IS_BAD"] = "測量單位的 ID 僅可包含數字。";
+?>

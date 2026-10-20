@@ -1,0 +1,4 @@
+<?php
+$MESS["CPVD_FEEDBACK_BUTTON"] = "Masukan";
+$MESS["CPVD_TAB_BALANCE_TITLE"] = "Inventaris";
+$MESS["CPVD_TAB_GENERAL_TITLE"] = "Umum";

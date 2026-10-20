@@ -1,0 +1,9 @@
+<?php
+$MESS["LANDING_CLB_ERROR_DELETE_SMN"] = "刪除網站之前，請刪除 Sites24 區域中的網站頁面。";
+$MESS["LANDING_COPY_ERROR_FOLDER_NOT_FOUND"] = "未找到資料夾或已拒絕存取。";
+$MESS["LANDING_COPY_ERROR_MOVE_RESTRICTION"] = "無法移動資料夾。";
+$MESS["LANDING_EXPORT_ERROR"] = "「代碼」參數只能包含拉丁字元和數字。";
+$MESS["LANDING_TYPE_KNOWLEDGE"] = "知識庫";
+$MESS["LANDING_TYPE_PAGE"] = "登陸";
+$MESS["LANDING_TYPE_SMN"] = "專案";
+$MESS["LANDING_TYPE_STORE"] = "e-Store";

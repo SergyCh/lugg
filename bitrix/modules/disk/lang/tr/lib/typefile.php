@@ -1,0 +1,10 @@
+<?
+$MESS["DISK_TYPE_FILE_ARCHIVE"] = "Arşivler";
+$MESS["DISK_TYPE_FILE_AUDIO"] = "Ses";
+$MESS["DISK_TYPE_FILE_DOCUMENT"] = "Belgeler";
+$MESS["DISK_TYPE_FILE_IMAGE"] = "Görüntüler";
+$MESS["DISK_TYPE_FILE_SCRIPT"] = "Okuma metni";
+$MESS["DISK_TYPE_FILE_UNKNOWN"] = "Diğer";
+$MESS["DISK_TYPE_FILE_VECTOR_IMAGE"] = "Vektör görüntüleri";
+$MESS["DISK_TYPE_FILE_VIDEO"] = "Video";
+?>

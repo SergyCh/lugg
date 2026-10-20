@@ -1,0 +1,30 @@
+<?
+$MESS["IBEL_A_ACTFROM"] = "... से एक्टिव";
+$MESS["IBEL_A_ACTTO"] = "यहाँ तक एक्टिव:";
+$MESS["IBEL_A_CODE"] = "प्रतीकात्मक कोड";
+$MESS["IBEL_A_EXTERNAL_DET_PIC"] = "विस्तृत इमेज";
+$MESS["IBEL_A_EXTERNAL_DET_TEXT"] = "विस्तृत विवरण";
+$MESS["IBEL_A_EXTERNAL_ID"] = "बाहरी आईडी";
+$MESS["IBEL_A_EXTERNAL_PREV_PIC"] = "तस्वीर पूर्वावलोकन";
+$MESS["IBEL_A_EXTERNAL_PREV_TEXT"] = "विवरण का पूर्वावलोकन करें";
+$MESS["IBEL_A_EXTERNAL_SHOWS"] = "शो की संख्या";
+$MESS["IBEL_A_EXTERNAL_SHOW_F"] = "पहले शो की तारीख";
+$MESS["IBEL_A_SECTIONS"] = "सेक्शन";
+$MESS["IBEL_A_TAGS"] = "टैग";
+$MESS["IBEL_CATALOG_AVAILABLE"] = "उपलब्धता";
+$MESS["IBEL_CATALOG_CAN_BUY_ZERO"] = "आउट-ऑफ-स्टॉक आइटमों को खरीद के लिए उपलब्ध कराएँ";
+$MESS["IBEL_CATALOG_HEIGHT"] = "ऊँचाई";
+$MESS["IBEL_CATALOG_LENGTH"] = "लंबाई";
+$MESS["IBEL_CATALOG_MEASURE"] = "माप की इकाई";
+$MESS["IBEL_CATALOG_MEASURE_RATIO"] = "फैक्टर";
+$MESS["IBEL_CATALOG_PURCHASING_PRICE"] = "खरीद कीमत";
+$MESS["IBEL_CATALOG_QUANTITY_EXT"] = "स्टॉक में मौजूद मात्रा";
+$MESS["IBEL_CATALOG_QUANTITY_RESERVED"] = "रिजर्व्ड (आरक्षित)";
+$MESS["IBEL_CATALOG_QUANTITY_TRACE_EXT"] = "स्टॉक कंट्रोल सक्षम करें";
+$MESS["IBEL_CATALOG_VAT_INCLUDED"] = "टैक्स सहित";
+$MESS["IBEL_CATALOG_WEIGHT"] = "वजन (ग्राम)";
+$MESS["IBEL_CATALOG_WIDTH"] = "चौड़ाई";
+$MESS["IBEL_LIST_TITLE"] = "#IBLOCK_NAME#: प्रोडक्ट्स";
+$MESS["IBLOCK_EL_ADMIN_DCREATE"] = "सृजित";
+$MESS["IBLOCK_EL_ADMIN_WCREATE2"] = "इनके द्वारा सृजित:";
+?>

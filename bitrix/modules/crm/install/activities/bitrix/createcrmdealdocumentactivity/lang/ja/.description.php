@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ACTIVITY_CREATE_DEAL_DESC"] = "新規取引作成";
+$MESS["CRM_ACTIVITY_CREATE_DEAL_ID"] = "作成された取引のID";
+$MESS["CRM_ACTIVITY_CREATE_DEAL_NAME"] = "新規取引作成";
+?>

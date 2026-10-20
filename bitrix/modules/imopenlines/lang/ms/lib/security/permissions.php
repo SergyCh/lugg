@@ -1,0 +1,17 @@
+<?
+$MESS["IMOL_SECURITY_ACTION_MODIFY"] = "Sunting";
+$MESS["IMOL_SECURITY_ACTION_PERFORM"] = "Laksanakan";
+$MESS["IMOL_SECURITY_ACTION_VIEW"] = "Lihat";
+$MESS["IMOL_SECURITY_ENTITY_CONNECTORS"] = "Sambungkan saluran komunikasi";
+$MESS["IMOL_SECURITY_ENTITY_HISTORY"] = "Sejarah komunikasi";
+$MESS["IMOL_SECURITY_ENTITY_JOIN"] = "Sertai perbualan";
+$MESS["IMOL_SECURITY_ENTITY_LINES"] = "Saluran Terbuka";
+$MESS["IMOL_SECURITY_ENTITY_SESSION"] = "Statistik komunikasi";
+$MESS["IMOL_SECURITY_ENTITY_SETTINGS"] = "Parameter biasa";
+$MESS["IMOL_SECURITY_ENTITY_VOTE_HEAD"] = "Penarafan perbualan";
+$MESS["IMOL_SECURITY_PERMISSION_ALLOW"] = "Akses diberikan";
+$MESS["IMOL_SECURITY_PERMISSION_ANY"] = "Mana-Mana";
+$MESS["IMOL_SECURITY_PERMISSION_DEPARTMENT"] = "Peribadi dan jabatan";
+$MESS["IMOL_SECURITY_PERMISSION_NONE"] = "Akses ditolak.";
+$MESS["IMOL_SECURITY_PERMISSION_SELF"] = "Peribadi";
+?>

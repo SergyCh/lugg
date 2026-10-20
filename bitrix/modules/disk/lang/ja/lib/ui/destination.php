@@ -1,0 +1,4 @@
+<?
+$MESS["DISK_DESTINATION_TO_ALL_EMPLOYEES"] = "すべての社員宛て";
+$MESS["DISK_DESTINATION_TO_ALL_USERS"] = "すべてのユーザーに";
+?>

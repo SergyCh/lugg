@@ -1,0 +1,18 @@
+<?
+$MESS["CRM_OPEN_LINE_BOTFRAMEWORKDIRECTLINE"] = "Directline - MS बॉट फ्रेमवर्क";
+$MESS["CRM_OPEN_LINE_BOTFRAMEWORKEMAILOFFICE365"] = "ईमेल - MS बॉट फ्रेमवर्क";
+$MESS["CRM_OPEN_LINE_BOTFRAMEWORKFACEBOOKMESSENGER"] = "Facebook - MS बॉट फ्रेमवर्क";
+$MESS["CRM_OPEN_LINE_BOTFRAMEWORKGROUPME"] = "Group Me - MS बॉट फ्रेमवर्क";
+$MESS["CRM_OPEN_LINE_BOTFRAMEWORKKIK"] = "Kik - MS बॉट फ्रेमवर्क";
+$MESS["CRM_OPEN_LINE_BOTFRAMEWORKSKYPE"] = "Skype - MS बॉट फ्रेमवर्क";
+$MESS["CRM_OPEN_LINE_BOTFRAMEWORKSLACK"] = "Slack - MS बॉट फ्रेमवर्क";
+$MESS["CRM_OPEN_LINE_BOTFRAMEWORKTELEGRAM"] = "Telegram - MS Bot Framework";
+$MESS["CRM_OPEN_LINE_BOTFRAMEWORKTWILIO"] = "Twillio - MS बॉट फ्रेमवर्क";
+$MESS["CRM_OPEN_LINE_FACEBOOK"] = "Facebook";
+$MESS["CRM_OPEN_LINE_FACEBOOKCOMMENTS"] = "Facebook टिप्पणियाँ";
+$MESS["CRM_OPEN_LINE_INSTAGRAM"] = "Instagram";
+$MESS["CRM_OPEN_LINE_LIVECHAT"] = "लाइव चैट";
+$MESS["CRM_OPEN_LINE_SEND_MESSAGE"] = "संदेश भेजें";
+$MESS["CRM_OPEN_LINE_TELEGRAMBOT"] = "Telegram";
+$MESS["CRM_OPEN_LINE_VKGROUP"] = "VK";
+?>

@@ -1,0 +1,7 @@
+<?php
+$MESS["CRM_SCENARIO_DEFAULT_STAGES_CLIENT"] = "Genehmigung";
+$MESS["CRM_SCENARIO_DEFAULT_STAGES_FAIL"] = "Fehlgeschlagen";
+$MESS["CRM_SCENARIO_DEFAULT_STAGES_NEW"] = "Start";
+$MESS["CRM_SCENARIO_DEFAULT_STAGES_PREPARATION"] = "Vorbereitung";
+$MESS["CRM_SCENARIO_DEFAULT_STAGES_SUCCESS"] = "Erfolg";
+$MESS["CRM_SCENARIO_ERROR_NO_DATA"] = "Es gibt keine Daten, um Standardphasen zu erstellen";

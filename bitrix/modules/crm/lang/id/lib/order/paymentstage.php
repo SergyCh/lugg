@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_PAYMENT_STAGE_CANCEL"] = "Cancelled";
+$MESS["CRM_PAYMENT_STAGE_REFUND"] = "Refunded";

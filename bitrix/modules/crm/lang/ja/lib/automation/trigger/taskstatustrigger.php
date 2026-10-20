@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_TASK_STATUS_DESCRIPTION"] = "タスクが指定したステータスになったときにステージを変更します。";
+$MESS["CRM_AUTOMATION_TRIGGER_TASK_STATUS_NAME"] = "タスクステータスが変更されました";
+$MESS["CRM_AUTOMATION_TRIGGER_TASK_STATUS_NAME_1"] = "タスクステータスを監視";

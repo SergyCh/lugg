@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CHATS_DETAIL-BACK"] = "Geri";
+$MESS["LANDING_DEMO_STORE_CHATS_DETAIL-NAME"] = "Ürün detayları sayfası";

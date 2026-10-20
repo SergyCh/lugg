@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_REPORT_ORDER_RATING_TITLE"] = "按訂單數的客戶";
+?>

@@ -1,0 +1,27 @@
+<?php
+$MESS["DISK_UF_WIDGET_ALLOW_DOCUMENT_EDIT"] = "Permitir edição de documento";
+$MESS["DISK_UF_WIDGET_ALLOW_PHOTO_COLLAGE"] = "Permitir colagem de fotos";
+$MESS["DISK_UF_WIDGET_CANCEL_BUTTON_TITLE"] = "Cancelar";
+$MESS["DISK_UF_WIDGET_CREATE"] = "Criar";
+$MESS["DISK_UF_WIDGET_CREATE_BOARD"] = "Lousa";
+$MESS["DISK_UF_WIDGET_CREATE_DOCUMENT"] = "Criar documento";
+$MESS["DISK_UF_WIDGET_CREATE_DOCX"] = "Documento";
+$MESS["DISK_UF_WIDGET_CREATE_PPTX"] = "Apresentação";
+$MESS["DISK_UF_WIDGET_CREATE_WITH"] = "Criar usando";
+$MESS["DISK_UF_WIDGET_CREATE_XLSX"] = "Planilha";
+$MESS["DISK_UF_WIDGET_EDIT_SERVICE_LABEL"] = "Use #NAME# para criar documentos";
+$MESS["DISK_UF_WIDGET_EXTERNAL_DRIVES"] = "Drives externos";
+$MESS["DISK_UF_WIDGET_FILE_SIZE"] = "Tamanho do arquivo: #filesize#";
+$MESS["DISK_UF_WIDGET_INSERT_INTO_THE_TEXT"] = "Adicionar ao texto";
+$MESS["DISK_UF_WIDGET_ITEM_MENU_ARIA_LABEL"] = "Ações do arquivo \"#name#\"";
+$MESS["DISK_UF_WIDGET_ITEM_MENU_EDIT"] = "Editar";
+$MESS["DISK_UF_WIDGET_ITEM_MENU_RETRY"] = "Tentar novamente";
+$MESS["DISK_UF_WIDGET_ITEM_MENU_SAVE_TO_DISK"] = "Salvar no Drive";
+$MESS["DISK_UF_WIDGET_ITEM_MENU_SAVE_TO_DISK_ERROR"] = "Não foi possível salvar o arquivo no Drive. Tente novamente.";
+$MESS["DISK_UF_WIDGET_ITEM_MENU_SAVE_TO_DISK_SUCCESS"] = "O arquivo \"#name#\" foi salvo no Drive.";
+$MESS["DISK_UF_WIDGET_MY_DRIVE"] = "Meu Drive";
+$MESS["DISK_UF_WIDGET_OPEN_FILE_MENU_TITLE"] = "Abrir";
+$MESS["DISK_UF_WIDGET_RENAME_FILE_BUTTON_TITLE"] = "Renomear";
+$MESS["DISK_UF_WIDGET_RENAME_FILE_MENU_TITLE"] = "Renomear";
+$MESS["DISK_UF_WIDGET_SAVED_IN_DISK_FOLDER"] = "Salvo na pasta do drive";
+$MESS["DISK_UF_WIDGET_UPLOAD_FILES"] = "Carregar";

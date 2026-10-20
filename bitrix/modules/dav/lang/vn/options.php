@@ -1,0 +1,30 @@
+<?
+$MESS["DAV_AGENT_CALENDAR"] = "Kích hoạt đồng bộ Exchange calendar";
+$MESS["DAV_AGENT_CALENDAR_CALDAV"] = "Kích hoạt đồng bộ CalDAV calendar";
+$MESS["DAV_AGENT_CONTACTS"] = "Kích hoạt đồng bộ Exchange contact";
+$MESS["DAV_AGENT_MAIL"] = "Kích hoạt yêu cầu tin nhắn chưa đọc";
+$MESS["DAV_AGENT_TASKS"] = "Kích hoạt đồng bộ Exchange task";
+$MESS["DAV_EXCHANGE_MAILBOX"] = "Mẫu hộp thư máy chủ Exchange ";
+$MESS["DAV_EXCHANGE_MAILBOX_NAME"] = "tên";
+$MESS["DAV_EXCHANGE_MAILBOX_PATH"] = "Đường dẫn ứng dụng web Outlook";
+$MESS["DAV_EXCHANGE_PASSWORD"] = "Mật khẩu máy chủ Exchange ";
+$MESS["DAV_EXCHANGE_PORT"] = "Cổng máy chủ Exchange ";
+$MESS["DAV_EXCHANGE_SCHEME"] = "Trao đổi sơ đồ kết nối máy chủ";
+$MESS["DAV_EXCHANGE_SERVER"] = "Địa chỉ máy chủ Exchange ";
+$MESS["DAV_EXCHANGE_USERNAME"] = "Người dùng máy chủ Exchange ";
+$MESS["DAV_EXCHANGE_USER_FIELD"] = "Hộp thư máy chủ Exchange ";
+$MESS["DAV_EXCHANGE_USE_LOGIN"] = "Sử dụng tên đăng nhập như là tên hộp thư máy chủ Exchange ";
+$MESS["DAV_PROXY_PASSWORD"] = "Mật khẩu proxy";
+$MESS["DAV_PROXY_PORT"] = "Cổng proxy";
+$MESS["DAV_PROXY_SCHEME"] = "Sơ đồ kết nối proxy";
+$MESS["DAV_PROXY_SERVER"] = "Địa chỉ proxy";
+$MESS["DAV_PROXY_USERNAME"] = "Tên đăng nhập proxy";
+$MESS["DAV_TAB_SET"] = "DAV";
+$MESS["DAV_TAB_TITLE_SET"] = "Các tham số máy chủ và máy khách DAV";
+$MESS["DAV_TIMEZONE"] = "Múi giờ";
+$MESS["DAV_USE_PROXY"] = "Sử dụng proxy";
+$MESS["EXCHANGE_TAB_SET"] = "Exchange";
+$MESS["EXCHANGE_TAB_TITLE_SET"] = "Các tham số kết nối Exchange";
+$MESS["PROXY_TAB_SET"] = "Proxy";
+$MESS["PROXY_TAB_TITLE_SET"] = "Thiết lập proxy";
+?>

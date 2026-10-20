@@ -1,0 +1,26 @@
+<?php
+$MESS["DISK_EXT_LINK_B24"] = "Bitrix<span>24</span>";
+$MESS["DISK_EXT_LINK_B24_ADV_1"] = "Tugas dan projek";
+$MESS["DISK_EXT_LINK_B24_ADV_2"] = "CRM";
+$MESS["DISK_EXT_LINK_B24_ADV_3"] = "IM&Sembang Kumpulan";
+$MESS["DISK_EXT_LINK_B24_ADV_4"] = "Dokumen";
+$MESS["DISK_EXT_LINK_B24_ADV_5"] = "Pacuan Kumpulan";
+$MESS["DISK_EXT_LINK_B24_ADV_6"] = "Kalendar";
+$MESS["DISK_EXT_LINK_B24_ADV_CREATE_LINK_TEXT"] = "Cipta akaun Bitrix24 anda sekarang";
+$MESS["DISK_EXT_LINK_B24_ADV_TEXT"] = "Suit kerjasama bersatu";
+$MESS["DISK_EXT_LINK_FILE_COPY_LINK"] = "Kongsi pautan";
+$MESS["DISK_EXT_LINK_FILE_DOWNLOAD"] = "Muat turun";
+$MESS["DISK_EXT_LINK_FILE_SIZE"] = "Saiz";
+$MESS["DISK_EXT_LINK_FILE_UPDATE_TIME"] = "Diubah suai pada";
+$MESS["DISK_EXT_LINK_FOLDER_DOWNLOAD"] = "Muat turun sebagai arkib";
+$MESS["DISK_EXT_LINK_FOLDER_PROTECT_BY_PASSWORD"] = "Folder ini adalah kata laluan yang dilindungi.";
+$MESS["DISK_EXT_LINK_LABEL_BTN"] = "teruskan";
+$MESS["DISK_EXT_LINK_LABEL_PASSWORD"] = "Kata laluan";
+$MESS["DISK_EXT_LINK_OPEN_FOLDER_GRAPH_MADE_BY_B24"] = "Folder dikongsi menggunakan Bitrix24";
+$MESS["DISK_EXT_LINK_OPEN_GRAPH_MADE_BY_B24"] = "Perkongsian fail dikuasakan oleh Bitrix24";
+$MESS["DISK_EXT_LINK_PROTECT_BY_PASSWORD"] = "Fail ini adalah kata laluan yang dilindungi.";
+$MESS["DISK_EXT_LINK_PROTECT_BY_PASSWORD_DESCR"] = "Masuk kata laluan di medan di bawah.";
+$MESS["DISK_EXT_LINK_PROTECT_BY_WRONG_PASSWORD"] = "Kata laluan adalah tidak betul";
+$MESS["DISK_EXT_LINK_TITLE"] = "Muat turun fail";
+$MESS["DISK_EXT_SESSION_EXPIRED"] = "Halaman telah dimuat semula kerana sesi anda telah tamat tempoh. Sila cuba lagi.";
+$MESS["DISK_LABEL_GRID_TOTAL"] = "Jumlah";

@@ -1,0 +1,4 @@
+<?
+$MESS["FORUM_CONVERSION_RATE_POST_TITLE"] = "フォーラム:投稿";
+$MESS["FORUM_CONVERSION_RATE_TOPIC_TITLE"] = "フォーラム:トピック";
+?>

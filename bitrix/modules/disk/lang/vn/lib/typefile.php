@@ -1,0 +1,10 @@
+<?
+$MESS["DISK_TYPE_FILE_ARCHIVE"] = "Tập nén";
+$MESS["DISK_TYPE_FILE_AUDIO"] = "Âm thanh";
+$MESS["DISK_TYPE_FILE_DOCUMENT"] = "Tài liệu";
+$MESS["DISK_TYPE_FILE_IMAGE"] = "Ảnh";
+$MESS["DISK_TYPE_FILE_SCRIPT"] = "Kịch bản";
+$MESS["DISK_TYPE_FILE_UNKNOWN"] = "Khác";
+$MESS["DISK_TYPE_FILE_VECTOR_IMAGE"] = "Ảnh véctơ";
+$MESS["DISK_TYPE_FILE_VIDEO"] = "Video";
+?>

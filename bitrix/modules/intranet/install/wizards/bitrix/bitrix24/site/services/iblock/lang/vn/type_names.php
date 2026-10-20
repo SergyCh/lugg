@@ -1,0 +1,22 @@
+<?
+$MESS["EVENTS_ELEMENT_NAME"] = "Sự kiện";
+$MESS["EVENTS_SECTION_NAME"] = "Lịch";
+$MESS["EVENTS_TYPE_NAME"] = "Lịch";
+$MESS["LISTS_ELEMENT_NAME"] = "Yếu tố";
+$MESS["LISTS_SECTION_NAME"] = "Phần";
+$MESS["LISTS_SOCNET_ELEMENT_NAME"] = "Yếu tố";
+$MESS["LISTS_SOCNET_SECTION_NAME"] = "Phần";
+$MESS["LISTS_SOCNET_TYPE_NAME"] = "Danh sách mạng xã hội";
+$MESS["LISTS_TYPE_NAME"] = "Danh sách";
+$MESS["NEWS_ELEMENT_NAME"] = "Tin tức";
+$MESS["NEWS_TYPE_NAME"] = "Tin tức";
+$MESS["PHOTOS_ELEMENT_NAME"] = "Ảnh";
+$MESS["PHOTOS_SECTION_NAME"] = "Album";
+$MESS["PHOTOS_TYPE_NAME"] = "Thư viện Ảnh";
+$MESS["SERVICES_ELEMENT_NAME"] = "Yếu tố";
+$MESS["SERVICES_SECTION_NAME"] = "Phần";
+$MESS["SERVICES_TYPE_NAME"] = "Dịch vụ";
+$MESS["STRUCTURE_ELEMENT_NAME"] = "Yếu tố";
+$MESS["STRUCTURE_SECTION_NAME"] = "Phần";
+$MESS["STRUCTURE_TYPE_NAME"] = "Cấu trúc công ty";
+?>

@@ -1,0 +1,20 @@
+<?php
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRMATION_RECONNECTION"] = "商務聊天室已經連線至此頻道。您是否想要啟用重新連線？";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_CANCEL"] = "取消";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_OK"] = "確定";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW"] = "若要將 Apple Business Chat 連線至 Bitrix24，您必須使用或建立 Apple 帳戶並將 Bitrix24 指定為供應商服務。<br /><br />進一步瞭解<a onclick=\"top.BX.Helper.show('#ID#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">說明章節</a>相關資訊。<br /><br />在建立連線之前，請確認您已遵循所有 Apple 指南。<a onclick=\"top.BX.Helper.show('#ID_LIMIT#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">進一步瞭解</a><br /><br />您是否想要前往 Apple 網站，以便建立連線 (將在此視窗中開啟)?";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW_2"] = "若要將 Apple Messages for Business 連線至 Bitrix24，您必須使用現有的 Apple ID (或建立一個新 ID)，並將 Bitrix24 指定為供應商服務。<br /><br />深入瞭解<a onclick=\"top.BX.Helper.show(\'#ID#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">「說明」章節 </a>相關資訊。<br /><br />在建立連線之前，請確認您有遵循 Apple 指南。<a onclick=\"top.BX.Helper.show(\'#ID_LIMIT#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">閱讀文件</a>。<br /><br />您是否想要繼續前往 Apple 網站，以建立連線？將在此視窗中開啟新頁面。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_TITLE"] = "確認前往 Apple Business Register";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_CONNECTION_INFORMATION"] = "連線資訊";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_MANUALLY"] = "手動配置";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_OR"] = "或";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_MODULE_NOT_INSTALLED"] = "未安裝 \"外部IM連接器\" 模組。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_ACTIVE_CONNECTOR"] = "此連接器已停用。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_CONNECT"] = "無法使用提供的參數建立測試連線";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_DATA_SAVE"] = "沒有可儲存的資料";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_REGISTER"] = "註冊錯誤";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_SAVE"] = "儲存資料時，發生錯誤。請檢查您的輸入並再試一次";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_CONNECT"] = "已成功建立測試連線";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_REGISTER"] = "已成功註冊";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_SAVE"] = "已成功儲存資訊。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_SESSION_HAS_EXPIRED"] = "您的工作階段已經到期。請再次提交表格。";

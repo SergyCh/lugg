@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ACTIVITY_CREATE_LEAD_DESC"] = "新規リード作成";
+$MESS["CRM_ACTIVITY_CREATE_LEAD_ID"] = "作成されたリードのID";
+$MESS["CRM_ACTIVITY_CREATE_LEAD_NAME"] = "新規リード作成";
+?>

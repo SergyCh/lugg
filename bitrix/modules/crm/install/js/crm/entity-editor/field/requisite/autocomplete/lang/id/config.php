@@ -1,0 +1,4 @@
+<?php
+$MESS["REQUISITE_AUTOCOMPLETE_ADD_REQUISITE"] = "tambahkan detail";
+$MESS["REQUISITE_AUTOCOMPLETE_INSTALL"] = "Instal";
+$MESS["REQUISITE_AUTOCOMPLETE_NOT_FOUND"] = "Tidak ada entri ditemukan.";

@@ -1,0 +1,10 @@
+<?php
+$MESS["IM_RECENT_USERS_TYPING"] = "đang nhập tin nhắn...";
+$MESS["IM_RECENT_USER_TYPING"] = "đang nhập một tin nhắn...";
+$MESS["IM_RECENT_WEEKDAY_0"] = "T2";
+$MESS["IM_RECENT_WEEKDAY_1"] = "T3";
+$MESS["IM_RECENT_WEEKDAY_2"] = "T4";
+$MESS["IM_RECENT_WEEKDAY_3"] = "T5";
+$MESS["IM_RECENT_WEEKDAY_4"] = "T6";
+$MESS["IM_RECENT_WEEKDAY_5"] = "T7";
+$MESS["IM_RECENT_WEEKDAY_6"] = "CN";

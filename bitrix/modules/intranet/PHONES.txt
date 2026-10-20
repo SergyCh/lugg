@@ -1,0 +1,4 @@
+Android 7.1.1 (NEXUS 6)
+IOS 11.2.6 (IPhone 8)
+Сброка : 1.1
+mobileapp 18.0.0

@@ -1,0 +1,5 @@
+<?
+$MESS["MAIN_SITE_MAP_COMPONENT_DESCR"] = "サイトマップ";
+$MESS["MAIN_SITE_MAP_COMPONENT_NAME"] = "サイトマップ";
+$MESS["MAIN_SITE_MAP_GROUP_NAME"] = "サイトマップ";
+?>

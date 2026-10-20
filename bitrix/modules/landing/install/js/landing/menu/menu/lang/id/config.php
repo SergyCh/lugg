@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_MENU_APPLY_BUTTON_LABEL"] = "Terapkan";
+$MESS["LANDING_MENU_CLOSE_BUTTON_LABEL"] = "Sembunyikan bidang";
+$MESS["LANDING_MENU_CREATE_NEW_PAGE"] = "Halaman Baru";
+?>

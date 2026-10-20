@@ -1,0 +1,35 @@
+<?
+$MESS["COPY_FOLDER"] = "Thư mục mà tập tin sẽ được sao chép:";
+$MESS["COPY_PUBLIC_FILES"] = "Bản sao tập tin công cộng";
+$MESS["INSTALL_PUBLIC_REW"] = "Ghi đè lên tập tin hiện có";
+$MESS["MOD_ACTION"] = "Thao tác";
+$MESS["MOD_BACK"] = "Trở lại danh sách";
+$MESS["MOD_DATE_UPDATE"] = "Cập nhật ngày";
+$MESS["MOD_DELETE"] = "Gỡ bỏ";
+$MESS["MOD_DEMO_DIR"] = "Sử dụng liên kết sau đây để xem các thành phần trong thao tác trong mục công cộng:";
+$MESS["MOD_DEMO_LINK"] = "Liên kết";
+$MESS["MOD_DEMO_SITE"] = "Site";
+$MESS["MOD_INSTALL"] = "Cài đặt";
+$MESS["MOD_INSTALLED"] = "Cài đặt";
+$MESS["MOD_INSTALL_BUTTON"] = "Cài đặt";
+$MESS["MOD_INST_ERR"] = "Lỗi cài đặt:";
+$MESS["MOD_INST_OK"] = "Các mô-đun đã được cài đặt thành công";
+$MESS["MOD_MAIN_DESCRIPTION"] = "Các kernel sản phẩm với công nghệ #A1#\"SiteUpdate\"#A2#.";
+$MESS["MOD_MAIN_MODULE"] = "Mô-đun chính";
+$MESS["MOD_NAME"] = "Tên";
+$MESS["MOD_NOT_INSTALLED"] = "Không cài đặt";
+$MESS["MOD_PARTNER_NAME"] = "Công ty <a target='_blank' href='#URI#'>#NAME#</a>";
+$MESS["MOD_SETUP"] = "Trạng thái";
+$MESS["MOD_UNINST_DEL"] = "Xóa mô-đun";
+$MESS["MOD_UNINST_DEN"] = "Mô-đun này không thể được gỡ bỏ.";
+$MESS["MOD_UNINST_ERR"] = "Lỗi gỡ bỏ cài đặt:";
+$MESS["MOD_UNINST_OK"] = "Các mô-đun đã được gỡ bỏ thành công";
+$MESS["MOD_UNINST_SAVE"] = "Giữ bảng cơ sở dữ liệu:";
+$MESS["MOD_UNINST_SAVE_EVENTS"] = "Giữ các loại và tin nhắn mẫu";
+$MESS["MOD_UNINST_SAVE_TABLES"] = "Giữ bảng";
+$MESS["MOD_UNINST_WARN"] = "Cảnh báo! <br> Mô-đun sẽ được gỡ bỏ khỏi hệ thống";
+$MESS["MOD_VERSION"] = "Phiên bản";
+$MESS["RESET"] = "Thiết lập lại";
+$MESS["SAVE"] = "Lưu thay đổi";
+$MESS["TITLE"] = "Quản lý mô-đun";
+?>

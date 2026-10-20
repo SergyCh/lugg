@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_BLOCK_MENU_25-LINK"] = "リンク";
+$MESS["LANDING_BLOCK_MENU_25-NAME"] = "セパレータ付きの縦メニュー";
+$MESS["LANDING_BLOCK_MENU_25-NAVBAR"] = "メニュー";
+?>

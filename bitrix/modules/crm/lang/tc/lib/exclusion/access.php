@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_EXCLUSION_ACCESS_ERROR_READ"] = "已拒絕讀取存取。";
+$MESS["CRM_EXCLUSION_ACCESS_ERROR_WRITE"] = "已拒絕編輯存取。";
+?>

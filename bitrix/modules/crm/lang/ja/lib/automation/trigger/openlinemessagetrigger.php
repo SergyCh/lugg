@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_MESSAGE_DESCRIPTION"] = "顧客が新しいメッセージを投稿するたびにステージを変更します。";
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_MESSAGE_NAME"] = "クライアントがメッセージをライブチャットに投稿した（毎回）";
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_MESSAGE_NAME_1"] = "顧客メッセージを追跡";

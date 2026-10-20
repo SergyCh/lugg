@@ -1,0 +1,23 @@
+<?php
+$MESS["IMOL_NETWORK_DEMO"] = "หนึ่งวันของโหมดสาธิต";
+$MESS["IMOL_NETWORK_EMAIL_NEW"] = "อีเมล";
+$MESS["IMOL_NETWORK_GEO_DATA"] = "ภูมิภาค";
+$MESS["IMOL_NETWORK_GUEST_NAME"] = "แขก";
+$MESS["IMOL_NETWORK_IMBOT_LOAD_ERROR"] = "ไม่ได้ติดตั้งโมดูล \"แชทบอท\"";
+$MESS["IMOL_NETWORK_NAME"] = "ชื่อ";
+$MESS["IMOL_NETWORK_PORTAL_TYPE"] = "ประเภทพอร์ทัล";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_PRODUCTION"] = "มาตรฐาน";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_STAGE"] = "กลุ่มทดสอบ";
+$MESS["IMOL_NETWORK_POST"] = "ตำแหน่ง";
+$MESS["IMOL_NETWORK_REGISTER"] = "ลงทะเบียนเมื่อ";
+$MESS["IMOL_NETWORK_TARIFF"] = "แผน";
+$MESS["IMOL_NETWORK_TARIFF_DIALOG_CLOSE"] = "การสนทนาปัจจุบันถูกปิดไป เนื่องจากการเปลี่ยนแปลงของระดับความช่วยเหลือ";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL"] = "ระดับความช่วยเหลือ";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_FREE"] = "ฟรี";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PAID"] = "เชิงพาณิชย์";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PARTNER"] = "หุ้นส่วน";
+$MESS["IMOL_NETWORK_UNREGISTER_DIALOG_CLOSE"] = "การสนทนาปิดลงแล้ว เนื่องจากแชทบอทช่วยเหลือถูกถอนการติดตั้ง";
+$MESS["IMOL_NETWORK_USER_LEVEL"] = "สิทธิ์การเข้าถึง";
+$MESS["IMOL_NETWORK_USER_LEVEL_ADMIN"] = "ผู้ดูแลระบบ";
+$MESS["IMOL_NETWORK_USER_LEVEL_INTEGRATOR"] = "ผู้รวมระบบ";
+$MESS["IMOL_NETWORK_WWW"] = "Bitrix24";

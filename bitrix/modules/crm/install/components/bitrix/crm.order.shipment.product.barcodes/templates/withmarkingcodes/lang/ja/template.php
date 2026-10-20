@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ORDER_SPLB_CANCEL"] = "キャンセル";
+$MESS["CRM_ORDER_SPLB_ENTER_BARCODES"] = "バーコードを入力";
+$MESS["CRM_ORDER_SPLB_SAVE"] = "保存";
+?>

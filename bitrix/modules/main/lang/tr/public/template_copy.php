@@ -1,0 +1,33 @@
+<?
+$MESS["comp_prop_cancel"] = "İptal";
+$MESS["comp_prop_cancel_title"] = "Pencereyi kapat ve değişiklikleri kaydetme";
+$MESS["comp_prop_close"] = "Pencereyi Kapat";
+$MESS["comp_prop_close_w"] = "Kapat";
+$MESS["comp_prop_desc"] = "Açıklama";
+$MESS["comp_prop_err_comp"] = "Bir bileşen arama kodu konumlandırma başarısız oldu.";
+$MESS["comp_prop_err_file"] = "Bileşen çağrısı içeren script'e erişim için yeterli izinler yok.";
+$MESS["comp_prop_err_open"] = "Bileşen aramasını içeren script'i açamıyor";
+$MESS["comp_prop_err_param"] = "Hatalı giriş parametreleri.";
+$MESS["comp_prop_err_save"] = "Komut dosyası kaydedilirken hata oluştu. Değişiklikler kaydedilmedi.";
+$MESS["comp_prop_name"] = "Ad";
+$MESS["comp_prop_path"] = "Bileşen çağırma yolu";
+$MESS["comp_prop_save"] = "Kaydet";
+$MESS["comp_prop_save_title"] = "Bileşen parametrelerini kaydet";
+$MESS["comp_prop_template"] = "Şablon";
+$MESS["comp_prop_template_sys"] = "SİSTEM";
+$MESS["comp_templ_cur_site_template"] = "Site teması içinde kullanımda";
+$MESS["comp_templ_cur_template"] = "Geçerli bileşen şablonu";
+$MESS["comp_templ_def_templ"] = "Varsayılan Şablon";
+$MESS["comp_templ_edit"] = "Şablonu Düzenle";
+$MESS["comp_templ_error_copy"] = "Şablon kopyalama hatası";
+$MESS["comp_templ_new_template"] = "Site şablonuna kopyala";
+$MESS["comp_templ_new_tpl"] = "Yeni bileşen şablonu adı";
+$MESS["comp_templ_system"] = "sistem şablonu";
+$MESS["comp_templ_template"] = "Bileşen şablonu";
+$MESS["comp_templ_use"] = "Yeni bileşen şablonunu uygula";
+$MESS["copy_comp_sys_templ"] = "Bileşen sistemi şablonu, sen onun üzerinde değişiklik yapamadan önce site şablonuna kopyalanmalıdır.";
+$MESS["template_copy_cur"] = "Mevcut";
+$MESS["template_copy_def"] = "Varsayılana göre";
+$MESS["template_copy_sel"] = "Seçili:";
+$MESS["template_copy_title"] = "Bileşen şablonunu kopyala";
+?>

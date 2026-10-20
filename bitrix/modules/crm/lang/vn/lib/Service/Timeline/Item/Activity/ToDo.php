@@ -1,0 +1,7 @@
+<?php
+$MESS["CRM_TIMELINE_ITEM_TODO_COMPLETE"] = "Đã hoàn tất";
+$MESS["CRM_TIMELINE_ITEM_TODO_COMPLETE_TO"] = "Hạn chót";
+$MESS["CRM_TIMELINE_ITEM_TODO_CREATED_FROM"] = "Được tạo từ";
+$MESS["CRM_TIMELINE_ITEM_TODO_POSTPONE"] = "Trì hoãn";
+$MESS["CRM_TIMELINE_ITEM_TODO_TITLE_HISTORY_ITEM"] = "Hoạt động được hoàn tất";
+$MESS["CRM_TIMELINE_ITEM_TODO_TITLE_SCHEDULED"] = "Hoạt động đã được lập kế hoạch";

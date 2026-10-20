@@ -1,0 +1,5 @@
+<?
+$MESS["BITRIX24_AUTH_BACK_URL"] = "返回首页";
+$MESS["BITRIX24_AUTH_DESCRIPTION"] = "您已成功注册并获得授权。";
+$MESS["BITRIX24_AUTH_TITLE"] = "授权";
+?>

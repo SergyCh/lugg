@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_ACTIVITY_PROVIDER_REST_APP_NAME_MSGVER_1"] = "Aktivität der App (alte Version)";
+$MESS["CRM_ACTIVITY_PROVIDER_REST_APP_OPEN_BUTTON"] = "App öffnen";

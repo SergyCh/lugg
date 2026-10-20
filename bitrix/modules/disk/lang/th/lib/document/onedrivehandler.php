@@ -1,0 +1,6 @@
+<?
+$MESS["DISK_ONE_DRIVE_HANDLER_ERROR_COULD_NOT_FIND_EMBED_LINK"] = "ไม่พบลิงก์ที่จะใช้";
+$MESS["DISK_ONE_DRIVE_HANDLER_ERROR_COULD_NOT_VIEW_FILE"] = "ไม่สามารถดูไฟล์นี้โดยใช้ MS Office Online ได้";
+$MESS["DISK_ONE_DRIVE_HANDLER_NAME"] = "MS Office Online";
+$MESS["DISK_ONE_DRIVE_HANDLER_NAME_STORAGE"] = "OneDrive";
+?>

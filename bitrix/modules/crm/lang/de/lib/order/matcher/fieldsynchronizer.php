@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_ORDER_MATCHER_ADDRESS"] = "Adresse";
+$MESS["CRM_ORDER_MATCHER_BANK_DETAIL"] = "Bankverbindung";
+$MESS["CRM_ORDER_MATCHER_LOCATION"] = "Standort";
+$MESS["CRM_ORDER_MATCHER_FULL_NAME"] = "Voller Name";
+?>

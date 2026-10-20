@@ -1,0 +1,12 @@
+<?
+$MESS["DISK_B24_FEATURES_DISK_EXTERNAL_LINK_1_DESCR"] = "Teilen Sie einen Link zu einem Dokument in Ihrem Bitrix24. Bestimmen Sie, wie lange der Link gültig bleibt und definieren Sie auch ein Passwort, um Ihre Informationen zusätzlich zu schützen. Gemeinsame Links sowie viele andere Funktionen sind in bestimmten kostenpflichtigen Tarifen verfügbar.";
+$MESS["DISK_B24_FEATURES_DISK_EXTERNAL_LINK_1_TITLE"] = "Öffentliche Links zu Dateien und Ordnern";
+$MESS["DISK_B24_FEATURES_DISK_EXTERNAL_LINK_DESCR"] = "Teilen Sie einen Link zu einem Dokument in Ihrem Bitrix24. Bestimmen Sie, wie lange der Link gültig bleibt und definieren Sie auch ein Passwort, um Ihre Informationen zusätzlich zu schützen. Gemeinsame Links sowie viele andere Funktionen sind in bestimmten kostenpflichtigen Tarifen verfügbar.";
+$MESS["DISK_B24_FEATURES_DISK_EXTERNAL_LINK_TITLE"] = "Öffentliche Links zu Dateien und Ordnern";
+$MESS["DISK_B24_FEATURES_DISK_FILE_SHARING_1_DESCR"] = "Sie sollten auf einen kostenpflichtigen Tarif upgraden, wenn Sie möchten, dass Dateien oder ganze Ordner für andere Nutzer verfügbar werden, sodass diese sie anzeigen oder bearbeiten, bzw. auch Dateien selbst hochladen können.";
+$MESS["DISK_B24_FEATURES_DISK_FILE_SHARING_1_TITLE"] = "Sie sollten auf einen kostenpflichtigen Tarif upgraden, wenn Sie Ihre Drive-Ordner und -Dateien mit anderen Mitarbeitern teilen möchten.";
+$MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_1_DESCR"] = "Sie sollten auf einen kostenpflichtigen Tarif upgraden, wenn Sie möchten, dass Dateien oder ganze Ordner für andere Nutzer verfügbar werden, sodass diese sie anzeigen oder bearbeiten, bzw. auch Dateien selbst hochladen können.";
+$MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_1_TITLE"] = "Sie sollten auf einen kostenpflichtigen Tarif upgraden, wenn Sie Ihre Drive-Ordner und -Dateien mit anderen Mitarbeitern teilen möchten.";
+$MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_DESCR"] = "Mit Ihrem jetzigen Tarif können Sie lediglich einzelne Dateien auf Ihrem Drive mit Ihren Kollegen teilen. Möchten Sie den ganzen Ordner für andere Nutzer verfügbar machen, sodass sie Dateien anzeigen, bearbeiten oder hochladen können, sollten Sie auf einen kostenpflichtigen Tarif upgraden. Ordner können auf bestimmten kostenpflichtigen Tarifen geteilt werden.";
+$MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_TITLE"] = "Sie sollten auf einen kostenpflichtigen Tarif upgraden, wenn Sie Ihre Drive-Ordner mit anderen Mitarbeitern teilen möchten.";
+?>

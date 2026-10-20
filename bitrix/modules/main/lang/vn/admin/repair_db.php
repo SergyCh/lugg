@@ -1,0 +1,31 @@
+<?
+$MESS["RDB_CHECK_RESULT"] = "Kiểm tra kết quả";
+$MESS["RDB_CHECK_TABLES"] = "Kiểm tra / sửa chữa bảng";
+$MESS["RDB_CONNECT_ERROR"] = "Không thể kết nối với cơ sở dữ liệu";
+$MESS["RDB_DATABASE_ERROR"] = "Kiểm tra / sửa chữa các bảng có thể được thực hiện cho cơ sở dữ liệu MySQL ";
+$MESS["RDB_EXEC_TIME"] = "Thời gian thực hiện:";
+$MESS["RDB_OPTIMIZE_ALL_DONE"] = "Bảng phân tích và tối ưu hóa đã được hoàn thành.";
+$MESS["RDB_OPTIMIZE_ANALYZE"] = "phân tích";
+$MESS["RDB_OPTIMIZE_BTN_CONTINUE"] = "Tiếp tục";
+$MESS["RDB_OPTIMIZE_BTN_PAUSE"] = "Tạm dừng";
+$MESS["RDB_OPTIMIZE_BTN_START"] = "Tối ưu hóa";
+$MESS["RDB_OPTIMIZE_CHECK_FIRST"] = "Một bảng xấu (#table_name#) đã được phát hiện. Hãy thực hiện kiểm tra bảng và sửa chữa trước khi tiếp tục.";
+$MESS["RDB_OPTIMIZE_DONE"] = "Làm xong";
+$MESS["RDB_OPTIMIZE_ERROR"] = "Lỗi!";
+$MESS["RDB_OPTIMIZE_INIT"] = "Khởi tạo";
+$MESS["RDB_OPTIMIZE_OPTIMIZE"] = "tối ưu hóa";
+$MESS["RDB_OPTIMIZE_PROGRESS"] = "#done# của #todo#";
+$MESS["RDB_OPTIMIZE_TABLE_NOT_FOUND"] = "Không biết bảng";
+$MESS["RDB_OPTIMIZE_TIP"] = "Ở đây bạn có thể phân tích và tối ưu hóa các bảng cơ sở dữ liệu. Điều này sẽ làm tăng hiệu suất truy vấn cơ sở dữ liệu.";
+$MESS["RDB_OPTIMIZE_WARNING_DETAILS"] = "Không bao giờ mở nhiều trường hợp của trang này; nếu không bạn có thể làm hỏng cơ sở dữ liệu. Hoạt động này có thể sẽ rất dài; bạn nên thực hiện nó khi tải máy chủ là tối thiểu.";
+$MESS["RDB_OPTIMIZE_WARNING_TITLE"] = "Chú ý!";
+$MESS["RDB_REPAIR_DATABASE"] = "Kiểm tra / sửa chữa bảng";
+$MESS["RDB_REPAIR_RESULT"] = "Kết quả sửa chữa";
+$MESS["RDB_ROWS_COUNT"] = "Hàng đếm";
+$MESS["RDB_SEC"] = "giây";
+$MESS["RDB_TABLE_NAME"] = "Bảng tên";
+$MESS["RDB_TABLE_SIZE"] = "Kích thước bảng (bytes)";
+$MESS["RDB_TIP_1"] = "Hình thức này sẽ giúp bạn kiểm tra và phục hồi cơ sở dữ liệu bảng. Phục hồi bảng cơ sở dữ liệu có thể được thực hiện chỉ với các bảng MyISAM của cơ sở dữ liệu MySQL.";
+$MESS["RDB_TIP_2"] = "Cảnh báo!";
+$MESS["RDB_TIP_3"] = "Không bao giờ mở trang này trong nhiều cửa sổ cùng một lúc bởi vì làm như vậy có thể làm hỏng cơ sở dữ liệu của bạn. Đối với cơ sở dữ liệu lớn, việc phục hồi có thể mất một số lượng thời gian đáng kể!";
+?>

@@ -1,0 +1,29 @@
+<?
+$MESS["IM_CALL_CHAT_BUSY_F"] = "Panggilan tidak selesai: #USER_NAME# saat ini berada pada panggilan yang berbeda.";
+$MESS["IM_CALL_CHAT_BUSY_M"] = "Panggilan tidak selesai: #USER_NAME# saat ini berada pada panggilan yang berbeda.";
+$MESS["IM_CALL_CHAT_CLOSE_F"] = "#USER_NAME# mengakhiri panggilan";
+$MESS["IM_CALL_CHAT_CLOSE_M"] = "#USER_NAME# mengakhiri panggilan";
+$MESS["IM_CALL_CHAT_DECLINE_F"] = "Panggilan tidak selesai: #USER_NAME# membatalkan panggilan.";
+$MESS["IM_CALL_CHAT_DECLINE_M"] = "Panggilan tidak selesai: #USER_NAME# membatalkan panggilan.";
+$MESS["IM_CALL_CHAT_END"] = "Panggilan selesai";
+$MESS["IM_CALL_CHAT_END_F"] = "#USER_NAME# telah meninggalkan panggilan";
+$MESS["IM_CALL_CHAT_END_M"] = "#USER_NAME# telah meninggalkan panggilan";
+$MESS["IM_CALL_CHAT_ERROR"] = "Panggilan tidak selesai: #USER_NAME# sedang mengalami kesulitan teknis.";
+$MESS["IM_CALL_CHAT_ERROR_F"] = "#USER_NAME# tidak dapat terhubung karena kesulitan teknis";
+$MESS["IM_CALL_CHAT_ERROR_M"] = "#USER_NAME# tidak dapat terhubung karena kesulitan teknis";
+$MESS["IM_CALL_CHAT_G_BUSY_F"] = "#USER_NAME# sibuk dengan panggilan lain";
+$MESS["IM_CALL_CHAT_G_BUSY_M"] = "#USER_NAME# sibuk dengan panggilan lain";
+$MESS["IM_CALL_CHAT_G_DECLINE_F"] = "#USER_NAME# tidak menerima panggilan";
+$MESS["IM_CALL_CHAT_G_DECLINE_M"] = "#USER_NAME# tidak menerima panggilan";
+$MESS["IM_CALL_CHAT_INIT_F"] = "#USER_NAME# memulai panggilan";
+$MESS["IM_CALL_CHAT_INIT_M"] = "#USER_NAME# memulai panggilan";
+$MESS["IM_CALL_CHAT_OFFLINE"] = "Panggilan tidak selesai: #USER_NAME# tidak online atau tidak menggunakan aplikasi yang mendukung panggilan";
+$MESS["IM_CALL_CHAT_START"] = "Panggilan dimulai";
+$MESS["IM_CALL_CHAT_START_F"] = "#USER_NAME# telah bergabung dalam panggilan";
+$MESS["IM_CALL_CHAT_START_M"] = "#USER_NAME# telah bergabung dalam panggilan";
+$MESS["IM_CALL_CHAT_TIMEOUT"] = "Panggilan tidak selesai: pengguna tidak menjawab";
+$MESS["IM_CALL_CHAT_WAIT"] = "Panggilan tidak selesai: #USER_NAME# tidak menjawab.";
+$MESS["IM_CALL_INVITE"] = "Panggilan dari #USER_NAME#";
+$MESS["IM_CALL_INVITE_NA"] = "Pengguna Bitrix24";
+$MESS["IM_ERROR_CALL_PRIVACY"] = "Tidak dapat melakukan panggilan karena callee hanya menerima panggilan dari orang di daftar kontak mereka.";
+?>

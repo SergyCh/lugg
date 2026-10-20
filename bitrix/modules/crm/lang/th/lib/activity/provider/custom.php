@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ACTIVITY_PVDR_CUST_ACTION_BUTTON"] = "กิจกรรมของตัวเอง";
+$MESS["CRM_ACTIVITY_PVDR_CUST_ACTION_BUTTON_TITLE"] = "สร้างกิจกรรมที่กำหนดเอง";
+$MESS["CRM_ACTIVITY_PVDR_CUST_SUBJECT_LABEL"] = "หัวข้อ";
+?>

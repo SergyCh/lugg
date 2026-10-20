@@ -1,0 +1,19 @@
+<?php
+$MESS["INTR_ABSENCE_ACTIVE_FROM"] = "Mula:";
+$MESS["INTR_ABSENCE_ACTIVE_TO"] = "Tamat:";
+$MESS["INTR_ABSENCE_ADD"] = "Tambah";
+$MESS["INTR_ABSENCE_ADD_MORE"] = "Tambah lagi";
+$MESS["INTR_ABSENCE_EDIT"] = "Sunting";
+$MESS["INTR_ABSENCE_FROM_TO_ERR"] = "Tarikh mula mestilah lebih awal daripada tarikh tamat.";
+$MESS["INTR_ABSENCE_IBLOCK_MODULE"] = "Modul Blok Maklumat tidak dipasang.";
+$MESS["INTR_ABSENCE_NAME"] = "Sebab ketiadaan *";
+$MESS["INTR_ABSENCE_NAME_HINT"] = "Sebab tidak datang bekerja adalah ketara kepada semua pekerja";
+$MESS["INTR_ABSENCE_NO_TYPE"] = "(tidak dinyatakan)";
+$MESS["INTR_ABSENCE_PERIOD"] = "Masa ketiadaan";
+$MESS["INTR_ABSENCE_SUCCESS"] = "Kemasukan ketiadaan telah ditambah.";
+$MESS["INTR_ABSENCE_TYPE"] = "Jenis ketiadaan";
+$MESS["INTR_ABSENCE_USER"] = "Pilih orang yang tidak hadir *";
+$MESS["INTR_ADD_TITLE"] = "Tambah masukan";
+$MESS["INTR_EDIT_TITLE"] = "Sunting masukan ketidakhadiran";
+$MESS["INTR_USER_CHOOSE"] = "Pilih dari struktur";
+$MESS["INTR_USER_ERR_NO_RIGHT"] = "Akses untuk membuat perubahan tidak diberikan";

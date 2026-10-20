@@ -1,0 +1,36 @@
+<?
+$MESS["CRM_COMM_WGT_COMMUNICATIONS"] = "ช่องทางการสื่อสารที่ต้องการ";
+$MESS["CRM_COMM_WGT_COMPANY_GROWTH_COUNT"] = "จำนวนบริษัท";
+$MESS["CRM_COMM_WGT_CONTACT_GROWTH_COUNT"] = "จำนวนรายชื่อติดต่อ";
+$MESS["CRM_COMM_WGT_CONVERSION"] = "การแปลง";
+$MESS["CRM_COMM_WGT_DEALS"] = "ดีล";
+$MESS["CRM_COMM_WGT_DEAL_FAILED_SUM"] = "ค่าของดีลที่สูญเสีย";
+$MESS["CRM_COMM_WGT_DEAL_PROCESS_SUM"] = "ค่าของดีลที่กำลังดำเนินการ";
+$MESS["CRM_COMM_WGT_DEAL_SUCCESS_SUM"] = "ค่าของดีลที่ได้";
+$MESS["CRM_COMM_WGT_DEAL_SUM_PERIOD"] = "จำนวนรวมของดีล";
+$MESS["CRM_COMM_WGT_FINANCE_INDEX"] = "จ่ายตามอัตราส่วนเวลา";
+$MESS["CRM_COMM_WGT_GROWTH"] = "การเติบโตของฐานลูกค้า";
+$MESS["CRM_COMM_WGT_INVOICES_ACTIVE_SUM"] = "จำนวนรวมของใบแจ้งหนี้ที่ใช้งานอยู่";
+$MESS["CRM_COMM_WGT_INVOICES_PAID_SUM"] = "จำนวนรวมของใบแจ้งหนี้ที่ชำระแล้ว";
+$MESS["CRM_COMM_WGT_INVOICES_WAITING"] = "ยังไม่ได้ชำระเงิน";
+$MESS["CRM_COMM_WGT_MARKS"] = "ความพึงพอใจของลูกค้า";
+$MESS["CRM_COMM_WGT_MARK_ALL"] = "ทั้งหมด";
+$MESS["CRM_COMM_WGT_MARK_NEGATIVE"] = "เชิงลบ";
+$MESS["CRM_COMM_WGT_MARK_NONE"] = "ไม่ได้ให้คะแนน";
+$MESS["CRM_COMM_WGT_MARK_POSITIVE"] = "เชิงบวก";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_FB"] = "Facebook";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_SK"] = "Skype";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_TG"] = "Telegram";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_VK"] = "VK";
+$MESS["CRM_COMM_WGT_OVERALL_INVOICES"] = "ใบแจ้งหนี้สร้างขึ้นแล้ว";
+$MESS["CRM_COMM_WGT_PAID_INTIME_COUNT"] = "ใบแจ้งหนี้ที่ชำระเงินตรงเวลา";
+$MESS["CRM_COMM_WGT_PAID_INVOICES"] = "ใบแจ้งหนี้ที่ชำระเงินแล้ว";
+$MESS["CRM_COMM_WGT_PAYMENTS"] = "การชำระเงิน";
+$MESS["CRM_COMM_WGT_PROVIDER_STATUS"] = "#PROVIDER_NAME#: สถานะ";
+$MESS["CRM_COMM_WGT_PROVIDER_SUM"] = "#PROVIDER_NAME#: จำนวนรวมทั้งสิ้นของคำสั่งซื้อ";
+$MESS["CRM_COMM_WGT_PROVIDER_TOTAL_QTY"] = "#PROVIDER_NAME#: ปริมาณงานทั้งหมด";
+$MESS["CRM_COMM_WGT_SOURCES"] = "ปริมาณงานของตัวเชื่อมต่อ";
+$MESS["CRM_COMM_WGT_STATUSES"] = "ประมวลผลคำร้องขอ";
+$MESS["CRM_COMM_WGT_STREAMS"] = "สตรีมคำร้องขอ";
+$MESS["CRM_COMM_WGT_SUCCESS_DEALS"] = "ดีลที่ได้";
+?>

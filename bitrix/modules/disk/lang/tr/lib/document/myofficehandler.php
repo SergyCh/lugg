@@ -1,0 +1,6 @@
+<?
+$MESS["DISK_MYOFFICE_HANDLER_ERROR_COULD_NOT_FIND_EMBED_LINK"] = "Kullanılacak bağlantı bulunamıyor.";
+$MESS["DISK_MYOFFICE_HANDLER_ERROR_COULD_NOT_VIEW_FILE"] = "Bu dosya MyOffice ile görüntülenemiyor";
+$MESS["DISK_MYOFFICE_HANDLER_NAME"] = "MyOffice";
+$MESS["DISK_MYOFFICE_HANDLER_NAME_STORAGE"] = "MyOffice";
+?>

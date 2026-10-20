@@ -1,0 +1,34 @@
+<?
+$MESS["ACTIVE"] = "Aktif";
+$MESS["DELETE_CONFIRM"] = "Forum, geri dönüşü olmayacak bir şekilde silinecek. Devam edilsin mi?";
+$MESS["FA_DELETE_ERROR"] = "Forum silinirken hata. Silinmesini engelleyen bazı bağlı veriler olabilir.";
+$MESS["FA_DELETE_NO_PERMS"] = "Forumu silmek için izinler yetersiz";
+$MESS["FA_ERROR_UPDATE"] = "Forum güncelleştirilirken hata oluştu";
+$MESS["FA_NO_PERMS2UPDATE"] = "Forumu düzenlemek için izinler yetersiz";
+$MESS["FFAN_ACTIVE"] = "Aktif";
+$MESS["FFAN_ADD_NEW"] = "Yeni forum";
+$MESS["FFAN_ADD_NEW_ALT"] = "Yeni bir forum eklemek için tıkla";
+$MESS["FFAN_ALL"] = "Tüm";
+$MESS["FFAN_GROUP_ID"] = "Forum grubu";
+$MESS["FFAN_NO"] = "Hayır";
+$MESS["FFAN_SITE_ID"] = "Site";
+$MESS["FFAN_YES"] = "Evet";
+$MESS["FORUMS"] = "Forumlar";
+$MESS["FORUM_DELETE"] = "Sil";
+$MESS["FORUM_EDIT"] = "Düzenle";
+$MESS["FORUM_GROUP_ID"] = "Grup";
+$MESS["INDEXATION"] = "İndeksliyor";
+$MESS["LAND"] = "Site";
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "Etkinleştir";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Kontrol edilen:";
+$MESS["MAIN_ADMIN_LIST_CLEAR_HTML"] = "Temizle";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "Devredışı bırak";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "Sil";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Seçili:";
+$MESS["MODERATION"] = "Ön Onay";
+$MESS["NAME"] = "Ad";
+$MESS["NAV"] = "Forumlar";
+$MESS["ORDER_BY"] = "Şunu Göre Sırala";
+$MESS["ORDER_DIRECTION"] = "Sıralama Düzeni";
+$MESS["SORT"] = "Sırala.";
+?>

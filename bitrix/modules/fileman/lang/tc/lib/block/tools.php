@@ -1,0 +1,4 @@
+<?
+$MESS["BLOCK_EDITOR_TOOLS_COLOR"] = "變更顏色";
+$MESS["BLOCK_EDITOR_TOOLS_DEFAULT"] = "預設";
+?>

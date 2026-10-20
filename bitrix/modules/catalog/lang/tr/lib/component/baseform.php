@@ -1,0 +1,22 @@
+<?php
+$MESS["CATALOG_C_F_DEFAULT"] = "#VALUE# (varsayılan)";
+$MESS["CATALOG_C_F_MAIN_SECTION_TITLE"] = "Genel Parametreler";
+$MESS["CATALOG_C_F_NEW_PRODUCT_PLACEHOLDER"] = "Yeni ürün";
+$MESS["CATALOG_C_F_NO"] = "Hayır";
+$MESS["CATALOG_C_F_PROPERTIES_SECTION_TITLE"] = "Özellikler";
+$MESS["CATALOG_C_F_STORE_SECTION_TITLE"] = "Parametreler";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_BASE_PRICE"] = "Taban fiyat (#PRICE_NAME#)";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_CATALOG_PARAMETERS_DESC"] = "Depo kontrol parametrelerini ve ayarlarını kullanın";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_CATALOG_PARAMETERS_TITLE"] = "Depo kontrol parametreleri";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_MEASUREMENTS_DESC"] = "Teslimat fiyatını hesaplamak için ağırlığı ve boyutları kullanın";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_MEASUREMENTS_TITLE"] = "Satın alma fiyatını kullan";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_MEASURE_RATIO_DESC"] = "Ürünlerle ilgili birim oranlarını kullanın";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_MEASURE_RATIO_TITLE"] = "Birim oranı";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_PURCHASING_PRICE_FIELD_DESC"] = "Satın alma fiyatını kullan";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_PURCHASING_PRICE_FIELD_TITLE"] = "Satın alma fiyatı";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_VAT_INCLUDED_DESC"] = "Vergi oranını kullan";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_VAT_INCLUDED_TITLE"] = "Vergi Oranı";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_WAREHOUSE_HINT"] = "Envanter yönetimi etkin. Ayarlardan bunu devre dışı bırakabilirsiniz.";
+$MESS["CATALOG_C_F_VARIATION_SETTINGS_WAREHOUSE_TITLE"] = "Envanter yönetimini etkinleştirin";
+$MESS["CATALOG_C_F_YES"] = "Evet";
+$MESS["CATALOG_PRODUCT_CARD_VARIATION_GRID_NOT_SELECTED"] = "seçili değil";

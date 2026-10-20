@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_RIGHTS_R_CREATE"] = "创建新站点";
+$MESS["LANDING_RIGHTS_R_KNOWLEDGE24"] = "新建知识库";
+$MESS["LANDING_RIGHTS_R_MENU24"] = "显示菜单项";
+?>

@@ -1,0 +1,9 @@
+<?
+$MESS["USER_TYPE_CRM_DESCRIPTION"] = "CRM Ögelerine Bağla";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE"] = "Kullanılabilir varlık";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_COMPANY"] = "Şirket";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_CONTACT"] = "İletişim";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_DEAL"] = "Anlaşma";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_LEAD"] = "Müşteri adayı";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_ORDER"] = "Sipariş";
+?>

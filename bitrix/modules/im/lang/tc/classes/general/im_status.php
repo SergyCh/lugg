@@ -1,0 +1,14 @@
+<?
+$MESS["IM_STATUS_AWAY"] = "離開";
+$MESS["IM_STATUS_DND"] = "請勿打擾";
+$MESS["IM_STATUS_EAID_BOT"] = "聊天機器人";
+$MESS["IM_STATUS_EAID_CONTROLLER"] = "服務台";
+$MESS["IM_STATUS_EAID_EMAIL"] = "電子郵件使用者";
+$MESS["IM_STATUS_EAID_IMCONNECTOR"] = "Open Channel 使用者";
+$MESS["IM_STATUS_EAID_NETWORK"] = "Bitrix24.Network";
+$MESS["IM_STATUS_EAID_REPLICA"] = "Bitrix24.Network";
+$MESS["IM_STATUS_IDLE"] = "閒置";
+$MESS["IM_STATUS_MOBILE"] = "行動應用程式";
+$MESS["IM_STATUS_ONLINE"] = "線上";
+$MESS["IM_STATUS_VACATION"] = "外出";
+?>

@@ -1,0 +1,7 @@
+<?php
+$MESS["CRM_WEBFORM_OPTIONS_LINK_EMPTY_FIELD_MAPPING"] = "変換用のフィールドが選択されていません。";
+$MESS["CRM_WEBFORM_OPTIONS_LINK_FORM_DUPLICATE_ERROR"] = "フォームはすでに CRM に接続されています";
+$MESS["CRM_WEBFORM_OPTIONS_LINK_REGISTER_FAILED"] = "フォームイベントを購読できません。";
+$MESS["CRM_WEBFORM_OPTIONS_LINK_TYPE_DUPLICATE"] = "フォームを同じサービスに再度接続することはできません";
+$MESS["CRM_WEBFORM_OPTIONS_LINK_UNREGISTER_FAILED"] = "フォームイベントの購読を解除できません。";
+$MESS["CRM_WEBFORM_OPTIONS_LINK_WRONG_TYPE"] = "不明なフォーム関連付けサービス";

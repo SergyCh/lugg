@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_ACTION_DIALOG_CANCEL_BUTTON"] = "रद्द करें";
+$MESS["LANDING_ACTION_DIALOG_CONFIRM_BUTTON"] = "जारी रखें";
+$MESS["LANDING_ACTION_DIALOG_CONTENT"] = "एक्शन की पुष्टि करें";
+$MESS["LANDING_ACTION_DIALOG_TITLE"] = "ध्यान दें";
+?>

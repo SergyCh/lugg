@@ -1,0 +1,7 @@
+<?
+$MESS["SESSION_CHECK_ENTITY_DATE_CLOSE_FIELD"] = "Geschlossen am";
+$MESS["SESSION_CHECK_ENTITY_DATE_MAIL_FIELD"] = "E-Mail gesendet am";
+$MESS["SESSION_CHECK_ENTITY_DATE_NO_ANSWER_FIELD"] = "Nachricht als inaktiv markiert am";
+$MESS["SESSION_CHECK_ENTITY_DATE_QUEUE_FIELD"] = "Weitergeleitet am";
+$MESS["SESSION_CHECK_ENTITY_SESSION_ID_FIELD"] = "ID der Sitzung";
+?>

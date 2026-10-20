@@ -1,0 +1,31 @@
+<?
+$MESS["calend_apr"] = "4月";
+$MESS["calend_aug"] = "8月";
+$MESS["calend_curr"] = "今月を表示する";
+$MESS["calend_date"] = "日付を挿入";
+$MESS["calend_des"] = "12月";
+$MESS["calend_feb"] = "2月";
+$MESS["calend_fr"] = "金";
+$MESS["calend_jan"] = "1月";
+$MESS["calend_jul"] = "7月";
+$MESS["calend_jun"] = "6月";
+$MESS["calend_mar"] = "3月";
+$MESS["calend_may"] = "5月";
+$MESS["calend_mo"] = "月";
+$MESS["calend_next_mon"] = "翌月";
+$MESS["calend_next_year"] = "来年";
+$MESS["calend_nov"] = "11月";
+$MESS["calend_okt"] = "10月";
+$MESS["calend_per_mon"] = "期間:月";
+$MESS["calend_per_week"] = "期間:週";
+$MESS["calend_per_year"] = "期間:年";
+$MESS["calend_prev_mon"] = "先月";
+$MESS["calend_prev_year"] = "前年";
+$MESS["calend_sa"] = "土";
+$MESS["calend_sep"] = "9月";
+$MESS["calend_su"] = "日";
+$MESS["calend_th"] = "木";
+$MESS["calend_title"] = "カレンダーで日付を選択";
+$MESS["calend_tu"] = "火";
+$MESS["calend_we"] = "水";
+?>

@@ -1,0 +1,23 @@
+<?php
+$MESS["smtp_configuration_edit_add"] = "เพิ่มการเชื่อมต่อ SMTP";
+$MESS["smtp_configuration_edit_add_btn"] = "เพิ่ม";
+$MESS["smtp_configuration_edit_add_btn_title"] = "เพิ่มการเชื่อมต่อ SMTP ใหม่";
+$MESS["smtp_configuration_edit_copy"] = "ทำสำเนา";
+$MESS["smtp_configuration_edit_copy_title"] = "ทำสำเนาการเชื่อมต่อนี้";
+$MESS["smtp_configuration_edit_del"] = "ลบ";
+$MESS["smtp_configuration_edit_del_conf"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบการเชื่อมต่อ?";
+$MESS["smtp_configuration_edit_del_title"] = "ลบการเชื่อมต่อ SMTP";
+$MESS["smtp_configuration_edit_encrypted"] = "ใช้การเข้ารหัส";
+$MESS["smtp_configuration_edit_err_site"] = "ระบุอย่างน้อยหนึ่งเว็บไซต์";
+$MESS["smtp_configuration_edit_fields"] = "ฟิลด์ที่ใช้ได้:";
+$MESS["smtp_configuration_edit_host"] = "เซิร์ฟเวอร์";
+$MESS["smtp_configuration_edit_insert"] = "แทรกลงในข้อความ";
+$MESS["smtp_configuration_edit_list"] = "การเชื่อมต่อ SMTP";
+$MESS["smtp_configuration_edit_list_title"] = "ดูการเชื่อมต่อ SMTP ทั้งหมด";
+$MESS["smtp_configuration_edit_not_set"] = "(ไม่ได้ตั้งค่า)";
+$MESS["smtp_configuration_edit_password"] = "รหัสผ่าน";
+$MESS["smtp_configuration_edit_port"] = "พอร์ต";
+$MESS["smtp_configuration_edit_sites"] = "เว็บไซต์:";
+$MESS["smtp_configuration_edit_tab"] = "พารามิเตอร์";
+$MESS["smtp_configuration_edit_tab_title"] = "พารามิเตอร์การเชื่อมต่อ SMTP";
+$MESS["smtp_configuration_edit_title"] = "แก้ไขการเชื่อมต่อ SMTP";

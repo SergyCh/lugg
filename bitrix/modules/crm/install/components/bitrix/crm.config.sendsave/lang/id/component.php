@@ -1,0 +1,62 @@
+<?
+$MESS["CRM_EMAIL_MAILBOX_NEW"] = "[akun POP3 baru]";
+$MESS["CRM_EMAIL_MAILBOX_SEL"] = "(pilih kotak surat)";
+$MESS["CRM_ERROR_CHECK_SERVER_CONNECTION"] = "Tidak dapat terhubung ke \"#SERVER#\". #ERROR#";
+$MESS["CRM_ERROR_CONNECT"] = "Kesalahan koneksi.";
+$MESS["CRM_ERROR_EMAIL"] = "Bidang e-mail salah";
+$MESS["CRM_ERROR_LOGIN"] = "Bidang \"Login\" wajib diisi.";
+$MESS["CRM_ERROR_MAILBOX_NOT_SELECTED"] = "Silakan pilih kotak surat.";
+$MESS["CRM_ERROR_MAIL_BOX_NOT_FOUND"] = "Tidak dapat menemukan kotak surat [#ID#].";
+$MESS["CRM_ERROR_POP3_MAIL_NOT_DEFINED"] = "Alamat e-mail internal wajib diisi.";
+$MESS["CRM_ERROR_SERVER"] = "Bidang \"Server\" wajib diisi.";
+$MESS["CRM_ERROR_SMTP_DOMAIN_NOT_DEFINED"] = "Domain untuk alamat e-mail internal tidak ditentukan.";
+$MESS["CRM_ERROR_SMTP_MAIL_NOT_DEFINED"] = "Alamat e-mail eksternal wajib diisi.";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE"] = "Manajer kontak";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE_HINT"] = "Orang ini akan bertanggung jawab untuk hubungan dengan kontak yang dibuat pada lampiran e-mail vCard.";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER"] = "Buat prospek untuk pengirim tidak dikenal";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER_HINT"] = "Jika tidak ada item CRM dapat dihubungkan dengan e-mail masuk, prospek baru akan dibuat padanya.";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE"] = "Bertanggung jawab untuk prospek baru";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE_HINT"] = "Pengguna dipilih akan ditetapkan sebagai penanggung jawab untuk prospek baru yang dibuat pada e-mail masuk.";
+$MESS["CRM_FIELD_LEAD_SOURCE_ID"] = "Sumber prospek";
+$MESS["CRM_FIELD_MAILBOX"] = "Kotak surat";
+$MESS["CRM_FIELD_MAILBOX_ACTIVE"] = "Aktif";
+$MESS["CRM_FIELD_MAILBOX_DELETE"] = "Hapus Pesan dari Server Ketika Sudah Disampaikan";
+$MESS["CRM_FIELD_MAILBOX_DELETE_CONFIRM"] = "Perhatian!
+Ini akan menghapus semua e-mail termasuk yang tidak berkaitan dengan CRM.
+Anda mungkin kehilangan semua korespondensi Anda.
+Anda yakin ingin mengaktifkan opsi ini?";
+$MESS["CRM_FIELD_MAILBOX_DELETE_HINT"] = "Perhatian! Opsi ini akan menghapus semua e-mail termasuk yang tidak berkaitan dengan CRM. Gunakan opsi ini hanya jika kotak e-mail digunakan secara eksklusif untuk tujuan CRM atau jangan pernah menyimpan e-mail di server untuk riwayat.";
+$MESS["CRM_FIELD_MAILBOX_DOMAIN"] = "Domain";
+$MESS["CRM_FIELD_MAILBOX_LOGIN"] = "Login";
+$MESS["CRM_FIELD_MAILBOX_MAIL"] = "Alamat E-mail CRM";
+$MESS["CRM_FIELD_MAILBOX_NAME"] = "Nama";
+$MESS["CRM_FIELD_MAILBOX_PASSWORD"] = "Kata sandi";
+$MESS["CRM_FIELD_MAILBOX_PERIOD_CHECK"] = "Periksa untuk setiap pesan baru (menit)";
+$MESS["CRM_FIELD_MAILBOX_PORT"] = "Port";
+$MESS["CRM_FIELD_MAILBOX_SERVER"] = "Server";
+$MESS["CRM_FIELD_MAILBOX_SSL"] = "SSL";
+$MESS["CRM_FIELD_POP3_EMAL"] = "Alamat e-mail eksternal";
+$MESS["CRM_FIELD_POP3_SERVER"] = "Server POP-3";
+$MESS["CRM_FIELD_REGEXP_COMPANY"] = "Perusahaan";
+$MESS["CRM_FIELD_REGEXP_CONTACT"] = "Kontak";
+$MESS["CRM_FIELD_REGEXP_DEAL"] = "Transaksi";
+$MESS["CRM_FIELD_REGEXP_LEAD"] = "Prospek";
+$MESS["CRM_FIELD_SELF_CERT"] = "Sertifikat yang ditandatangani sendiri";
+$MESS["CRM_FIELD_SERVICE_CODE_ALLOCATION"] = "Kode layanan";
+$MESS["CRM_FIELD_SKIP_CERT"] = "Jangan mencentang sertifikat";
+$MESS["CRM_FIELD_SMTP_EMAL"] = "Alamat e-mail internal";
+$MESS["CRM_FIELD_USE_SSL"] = "Gunakan SSL";
+$MESS["CRM_FIELD_USE_SSL2"] = "Gunakan SSL";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Modul CRM belum diinstal.";
+$MESS["CRM_PERMISSION_DENIED"] = "Akses Ditolak";
+$MESS["CRM_SAVE_CONFIG"] = "Pengaturan sudah disimpan.";
+$MESS["CRM_SECTION_MAIL_CONFIG"] = "Selesaikan Entitas Menggunakan Ekspresi";
+$MESS["CRM_SECTION_MAIL_CONFIG2"] = "(ekspresi reguler; grup tanda kurung pertama harus berisi ID entitas)";
+$MESS["CRM_SECTION_MAIL_INFO"] = "Kotak surat";
+$MESS["CRM_SECTION_MAIL_PROCESSING"] = "Pemrosesan surat masuk";
+$MESS["CRM_SECTION_MAIL_RULES"] = "Saring pesan masuk menurut subjek (untuk pengguna canggih)";
+$MESS["CRM_SECTION_OUTGOING_MAIL_PROCESSING"] = "Pemrosesan surat keluar";
+$MESS["CRM_SS_LIST"] = "Integrasi e-mail";
+$MESS["CRM_SS_RULE"] = "Tambahkan Event ke CRM";
+$MESS["MAIL_MODULE_NOT_INSTALLED"] = "Modul SURAT belum diinstal.";
+?>

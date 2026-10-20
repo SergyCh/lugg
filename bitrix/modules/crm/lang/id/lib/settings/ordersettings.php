@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ORDER_SETTINGS_VIEW_KANBAN"] = "Kanban Order";
+$MESS["CRM_ORDER_SETTINGS_VIEW_LIST"] = "Daftar order polos";
+$MESS["CRM_ORDER_SETTINGS_VIEW_WIDGET"] = "Analitis Order";
+?>

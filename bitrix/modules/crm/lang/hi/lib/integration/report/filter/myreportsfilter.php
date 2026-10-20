@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_REPORT_FILTER_MY_REPORTS_PERIOD"] = "रिपोर्टिंग अवधि";
+$MESS["CRM_REPORT_FILTER_MY_REPORTS_RESPONSIBLE"] = "जिम्मेदार व्यक्ति";
+?>

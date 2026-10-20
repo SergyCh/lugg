@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_CONFIGURATION_MANIFEST_ACTION_DESCRIPTION_CRM_FORM"] = "Nhấn \"Xuất\" để lưu các biểu mẫu CRM của bạn ra một tập tin";
+$MESS["CRM_CONFIGURATION_MANIFEST_ACTION_DESCRIPTION_CRM_SMART_ROBOTS"] = "Nhấn \"Xuất\" để lưu kịch bản thông minh của bạn vào một tập tin";
+$MESS["CRM_CONFIGURATION_MANIFEST_ACTION_DESCRIPTION_VERTICAL_CRM"] = "Nhấn \"Xuất\" để lưu thiết lập sẵn CRM của bạn ra một tập tin";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_CRM_FORM"] = "Xuất biểu mẫu CRM";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_CRM_SMART_ROBOTS"] = "Xuất kịch bản thông minh";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_IMPORT_CRM_SMART_ROBOTS"] = "Nhập kịch bản thông minh";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_VERTICAL_CRM"] = "Xuất giải pháp thiết lập sẵn CRM";
+$MESS["CRM_CONFIGURATION_MANIFEST_DESCRIPTION_CRM_FORM"] = "Nhận các biểu mẫu CRM sẵn dùng cho doanh nghiệp của bạn chỉ trong một vài phút!";
+$MESS["CRM_CONFIGURATION_MANIFEST_DESCRIPTION_CRM_SMART_ROBOTS"] = "Kịch bản thông minh cho doanh nghiệp của bạn chỉ trong một vài phút!";
+$MESS["CRM_CONFIGURATION_MANIFEST_DESCRIPTION_VERTICAL_CRM"] = "Nhận một CRM sẵn dùng cho doanh nghiệp của bạn chỉ trong một vài phút!";
+$MESS["CRM_CONFIGURATION_MANIFEST_IMPORT_DESCRIPTION_UPLOAD_CRM_SMART_ROBOTS"] = "Tải lên một tập tin chứa thông tin kịch bản thông minh";
+$MESS["CRM_CONFIGURATION_MANIFEST_IMPORT_INSTALL_FINISH_TEXT_CRM_SMART_ROBOTS"] = "Smart Scripts đã được nhập thành công";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_CRM_FORM"] = "Xuất biểu mẫu CRM";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_CRM_SMART_ROBOTS"] = "Xuất kịch bản thông minh";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_IMPORT_CRM_SMART_ROBOTS"] = "Nhập kịch bản thông minh";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_VERTICAL_CRM"] = "Xuất giải pháp thiết lập sẵn CRM";
+$MESS["CRM_CONFIGURATION_MANIFEST_TITLE_CRM_FORM"] = "Biểu mẫu CRM";
+$MESS["CRM_CONFIGURATION_MANIFEST_TITLE_CRM_SMART_ROBOTS"] = "Kịch bản thông minh";
+$MESS["CRM_CONFIGURATION_MANIFEST_TITLE_VERTICAL_CRM"] = "Giải pháp thiết lập sẵn CRM";

@@ -1,0 +1,21 @@
+<?
+$MESS["IBLOCK_SECSEARCH_ACTIVE"] = "Aktif";
+$MESS["IBLOCK_SECSEARCH_CHOOSE_IBLOCK"] = "Bilgi bloğu seç";
+$MESS["IBLOCK_SECSEARCH_CODE"] = "Anımsatıcı Kod";
+$MESS["IBLOCK_SECSEARCH_CREATED_BY"] = "Oluşturan";
+$MESS["IBLOCK_SECSEARCH_DATE_CREATE"] = "Oluşturulma Tarihi";
+$MESS["IBLOCK_SECSEARCH_ELEMENT_CNT"] = "Ögeler";
+$MESS["IBLOCK_SECSEARCH_ID"] = "Bölüm kimliği";
+$MESS["IBLOCK_SECSEARCH_LIST"] = "Altbölümlerin listesini görüntüle";
+$MESS["IBLOCK_SECSEARCH_MODIFIED_BY"] = "Değiştiren";
+$MESS["IBLOCK_SECSEARCH_NAME"] = "Ad";
+$MESS["IBLOCK_SECSEARCH_PARENT"] = "Üst bölüm";
+$MESS["IBLOCK_SECSEARCH_SECTIONS"] = "Bölümler";
+$MESS["IBLOCK_SECSEARCH_SECTION_CNT"] = "Altbölümler";
+$MESS["IBLOCK_SECSEARCH_SELECT"] = "Seç";
+$MESS["IBLOCK_SECSEARCH_SORT"] = "Sıralama";
+$MESS["IBLOCK_SECSEARCH_TIMESTAMP"] = "Değiştirilme";
+$MESS["IBLOCK_SECSEARCH_TITLE"] = "Bölüm arama";
+$MESS["IBLOCK_SECSEARCH_USERINFO"] = "Kullanıcı bilgisini görüntüle";
+$MESS["IBLOCK_SECSEARCH_XML_ID"] = "Harici kod";
+?>

@@ -1,0 +1,11 @@
+<?
+$MESS["BT_CUR_LANG_CURRENCY_RUBLE"] = "俄羅斯盧布";
+$MESS["BT_CUR_LANG_ERR_FORMAT_STRING_IS_EMPTY"] = "語言 #LANG# 的欄位 \"Format\" 為空。";
+$MESS["BT_CUR_LANG_ERR_THOUSANDS_SEP_IS_EMPTY"] = "未為 #LANG# 指定使用者定義千分位分隔符號。";
+$MESS["BT_CUR_LANG_ERR_THOUSANDS_SEP_IS_NOT_VALID"] = "為 #LANG# 指定的使用者定義千分位分隔符號無效。只有 Unicode 字元和 HTML 實體可用作分隔符號。";
+$MESS["BT_CUR_LANG_SEP_VARIANT_COMMA"] = "逗號";
+$MESS["BT_CUR_LANG_SEP_VARIANT_DOT"] = "點";
+$MESS["BT_CUR_LANG_SEP_VARIANT_EMPTY"] = "無分隔符號";
+$MESS["BT_CUR_LANG_SEP_VARIANT_NBSPACE"] = "不分行空格";
+$MESS["BT_CUR_LANG_SEP_VARIANT_SPACE"] = "空格";
+?>

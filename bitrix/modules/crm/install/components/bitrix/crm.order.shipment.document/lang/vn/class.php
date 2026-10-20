@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Mô-đun CRM chưa được cài đặt.";
+$MESS["CRM_ORDER_SHIPMENT_DOCUMENT_SUBTITLE"] = "Thông tin kiện hàng";
+$MESS["CRM_ORDER_SHIPMENT_DOCUMENT_TITLE"] = "Tài liệu Kiện hàng";
+$MESS["CRM_ORDER_SHIPMENT_FIELD_DELIVERY_DOC_DATE"] = "Ngày tạo tài liệu kiện hàng";
+$MESS["CRM_ORDER_SHIPMENT_FIELD_DELIVERY_DOC_NUM"] = "Tài liệu kiện hàng #";
+$MESS["CRM_ORDER_SHIPMENT_FIELD_TRACKING_NUMBER"] = "Số theo dõi";
+?>

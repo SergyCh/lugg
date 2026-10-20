@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_INSTALL_CATALOG"] = "カタログ";
+$MESS["IBLOCK_INSTALL_NEWS"] = "ニュース";
+$MESS["IBLOCK_INSTALL_PUBLIC_DIR"] = "パブリックフォルダ";
+?>

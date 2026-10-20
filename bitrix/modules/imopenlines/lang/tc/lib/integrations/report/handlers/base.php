@@ -1,0 +1,15 @@
+<?
+$MESS["CALCULATE_COUNT_OF_ALL_CALLS"] = "總計";
+$MESS["FILTER"] = "篩選者：";
+$MESS["FILTER_ALL_DEFAULT_TITLE"] = "所有";
+$MESS["FILTER_BY_CHANNEL"] = "通訊通道：";
+$MESS["FILTER_BY_OPEN_LINE"] = "Open channel:";
+$MESS["FILTER_BY_RESPONSIBLE"] = "負責人：";
+$MESS["GROUPING"] = "分組者：";
+$MESS["GROUPING_CHANEL"] = "通訊通道";
+$MESS["GROUPING_DATE"] = "日期";
+$MESS["GROUPING_LINE"] = "Open channel";
+$MESS["GROUPING_RESPONSIBLE"] = "負責人";
+$MESS["REPORT_OPERATOR_DEMO_NAME_PREFIX_NEW"] = "客服代表";
+$MESS["WHAT_WILL_CALCULATE"] = "計數：";
+?>

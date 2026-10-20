@@ -1,0 +1,4 @@
+<?
+$MESS["IMOL_HELPER_TEMPLATE_COLORED"] = "रंगीन";
+$MESS["IMOL_HELPER_TEMPLATE_TRANSPARENT"] = "ट्रांसपेरेंट";
+?>

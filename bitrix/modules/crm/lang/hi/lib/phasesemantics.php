@@ -1,0 +1,30 @@
+<?
+$MESS["CRM_PHASE_SEMANTICS_DEAL_CAPTION"] = "स्टेजों को चुनें";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_FAILURE"] = "\"डील गँवाई\" स्टेज";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_GROUP_TITLE"] = "स्टेज";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_PROCESS"] = "\"डील प्रगति में\" स्टेज ग्रुप";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SELECTOR_TITLE"] = "स्टेज या श्रेणी चुनें";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SUCCESS"] = "\"जीती डील्स\" स्टेज";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_UNDEFINED"] = "चयनित नहीं";
+$MESS["CRM_PHASE_SEMANTICS_FAILURE"] = "विफल";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_CAPTION"] = "स्टेटस चुनें";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_FAILURE"] = "\"इनवॉइस अस्वीकृत\" स्टेटस ग्रुप";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_GROUP_TITLE"] = "स्टेटस";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_PROCESS"] = "\"इनवॉइस प्रगति में\" स्टेटस ग्रुप";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SELECTOR_TITLE"] = "स्टेटस या श्रेणी चुनें";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SUCCESS"] = "\"इनवॉइस भुगतान हुआ\" स्टेटस";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_UNDEFINED"] = "चयनित नहीं";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_CAPTION"] = "स्टेटस चुनें";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_FAILURE"] = "\"लीड विफल\" स्टेटस ग्रुप";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_GROUP_TITLE"] = "स्टेटस";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_PROCESS"] = "\"लीड प्रगति में\" स्टेटस ग्रुप";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SELECTOR_TITLE"] = "स्टेटस या श्रेणी चुनें";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SUCCESS"] = "\"लीड कन्वर्ट हुई\" स्टेटस";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_UNDEFINED"] = "चयनित नहीं";
+$MESS["CRM_PHASE_SEMANTICS_PROCESS"] = "प्रगति में";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_FAILURE"] = "\"कोट अस्वीकृत\" स्टेटस ग्रुप";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_PROCESS"] = "\"कोट खुला\" स्टेटस ग्रुप";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_SUCCESS"] = "\"कोट स्वीकृत\" स्टेटस";
+$MESS["CRM_PHASE_SEMANTICS_SUCCESS"] = "सफल";
+$MESS["CRM_PHASE_SEMANTICS_UNDEFINED"] = "चयनित नहीं";
+?>

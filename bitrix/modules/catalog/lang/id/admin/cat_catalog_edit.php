@@ -1,0 +1,19 @@
+<?php
+$MESS["CAT_CEDIT_EDIT_TITLE"] = "Pengaturan untuk: #IBLOCK_NAME#";
+$MESS["CAT_CEDIT_MAIN_TAB"] = "Katalog";
+$MESS["CAT_CEDIT_MAIN_TAB_TITLE"] = "Pengaturan katalog";
+$MESS["CAT_CEDIT_PROPERTY_TAB"] = "Atribut elemen";
+$MESS["CAT_CEDIT_PROPERTY_TAB_TITLE"] = "Parameter tampilan atribut elemen";
+$MESS["CAT_CEDIT_PROP_SELECT_CHOOSE"] = "<Select>";
+$MESS["CAT_CEDIT_PROP_SELECT_CREATE"] = "[Create]";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION"] = "Tindakan";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION_ADD"] = "Tambahkan";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION_HIDE"] = "Sembunyikan";
+$MESS["CAT_CEDIT_PROP_TABLE_DISPLAY_EXPANDED"] = "Tampilkan diperluas";
+$MESS["CAT_CEDIT_PROP_TABLE_DISPLAY_TYPE"] = "Tampilan filter pintar";
+$MESS["CAT_CEDIT_PROP_TABLE_EMPTY"] = "-tanpa data-";
+$MESS["CAT_CEDIT_PROP_TABLE_FILTER_HINT"] = "Petunjuk pengguna";
+$MESS["CAT_CEDIT_PROP_TABLE_NAME"] = "Nama";
+$MESS["CAT_CEDIT_PROP_TABLE_SMART_FILTER"] = "Tunjukkan dalam filter smart";
+$MESS["CAT_CEDIT_PROP_TABLE_TYPE"] = "Tipe";
+$MESS["CAT_CEDIT_SECTION_PROPERTY_FIELD"] = "Atribut elemen";

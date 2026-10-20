@@ -1,0 +1,4 @@
+<?php
+$MESS["DISK_UF_IM_CALL_CONNECTOR_CALL_DOCUMENT_UPDATED"] = "อัปเดตเอกสารแล้ว";
+$MESS["DISK_UF_IM_CALL_CONNECTOR_CALL_RESUME_UPDATED"] = "อัปเดตสรุปเหตุการณ์แล้ว";
+$MESS["DISK_UF_IM_CALL_CONNECTOR_TITLE"] = "แชท \"#NAME#\"";

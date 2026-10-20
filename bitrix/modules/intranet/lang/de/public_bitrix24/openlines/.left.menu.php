@@ -1,0 +1,4 @@
+<?
+$MESS["SERVICES_MENU_OPENLINES_LINES"] = "Verwalten";
+$MESS["SERVICES_MENU_OPENLINES_STATS"] = "Statistik";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE"] = "Untuk memuat file dari disk eksternal, <br/>silakan log in ke akun <a id=\"bx-js-disk-run-oauth-modal\" href=\"#\">#SERVICE#</a> Anda.";
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE_DETAIL"] = "<p>File akan disimpan ke folder Unggahan Bitrix24.Drive. File eksternal tidak akan ditonton untuk pembaruan lebih lanjut.</p> <p>Setelah akun eksternal Anda ditambahkan ke Bitrix24, ini akan dapat diakses oleh fungsi mana pun mungkin menggunakannya.</p>";
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE_DETAIL_B24"] = "<p>File akan diisimpan ke folder Unggahan Bitrix24.Drive. File eksternal tidak akan ditonton untuk pembaruan lebih lanjut.</p> <p>Setelah akun eksternal Anda ditambahkan ke Bitrix24, ini akan dapat diakses oleh fungsi mana pun yang mungkin menggunakannya.</p><p>Gunakan halaman Bitrix.Passport untuk memutuskan hubungan layanan eksternal.</p>";
+?>

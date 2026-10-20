@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_BLOCK_FAQ_1"] = "Akordian";
+$MESS["LANDING_BLOCK_FAQ_1_CARD"] = "Blok";
+$MESS["LANDING_BLOCK_FAQ_1_TEXT"] = "Teks";
+$MESS["LANDING_BLOCK_FAQ_1_TITLE"] = "Tajuk";

@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_COMPANY_BASE_CAPTION_LEAD"] = "根據潛在客戶";
+$MESS["CRM_COMPANY_CREATION"] = "已新增公司";
+$MESS["CRM_COMPANY_MOVING_TO_RECYCLEBIN"] = "公司已經刪除到資源回收筒。";
+$MESS["CRM_COMPANY_RESTORATION"] = "公司已經從資源回收筒復原。";
+?>

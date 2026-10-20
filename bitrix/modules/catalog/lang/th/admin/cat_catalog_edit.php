@@ -1,0 +1,19 @@
+<?php
+$MESS["CAT_CEDIT_EDIT_TITLE"] = "การตั้งค่าสำหรับ: #IBLOCK_NAME#";
+$MESS["CAT_CEDIT_MAIN_TAB"] = "แค็ตตาล็อก";
+$MESS["CAT_CEDIT_MAIN_TAB_TITLE"] = "การตั้งค่าแค็ตตาล็อก";
+$MESS["CAT_CEDIT_PROPERTY_TAB"] = "คุณสมบัติองค์ประกอบ";
+$MESS["CAT_CEDIT_PROPERTY_TAB_TITLE"] = "พารามิเตอร์มุมมองคุณสมบัติองค์ประกอบ";
+$MESS["CAT_CEDIT_PROP_SELECT_CHOOSE"] = "<เลือก>";
+$MESS["CAT_CEDIT_PROP_SELECT_CREATE"] = "[สร้าง]";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION"] = "การกระทำ";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION_ADD"] = "เพิ่ม";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION_HIDE"] = "ซ่อน";
+$MESS["CAT_CEDIT_PROP_TABLE_DISPLAY_EXPANDED"] = "แสดงแบบขยาย";
+$MESS["CAT_CEDIT_PROP_TABLE_DISPLAY_TYPE"] = "มุมมองตัวกรองสมาร์ต";
+$MESS["CAT_CEDIT_PROP_TABLE_EMPTY"] = "-ไม่มีข้อมูล-";
+$MESS["CAT_CEDIT_PROP_TABLE_FILTER_HINT"] = "คำใบ้ผู้ใช้งาน";
+$MESS["CAT_CEDIT_PROP_TABLE_NAME"] = "ชื่อ";
+$MESS["CAT_CEDIT_PROP_TABLE_SMART_FILTER"] = "แสดงในตัวกรองที่ชาญฉลาด";
+$MESS["CAT_CEDIT_PROP_TABLE_TYPE"] = "ประเภท";
+$MESS["CAT_CEDIT_SECTION_PROPERTY_FIELD"] = "คุณสมบัติองค์ประกอบ";

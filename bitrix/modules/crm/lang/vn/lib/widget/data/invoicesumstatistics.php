@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_INVOICE_SUM_STAT_PRESET_OVERALL_COUNT"] = "Số hóa đơn";
+$MESS["CRM_INVOICE_SUM_STAT_PRESET_OVERALL_SUM"] = "Tổng số tiền của hóa đơn";
+?>

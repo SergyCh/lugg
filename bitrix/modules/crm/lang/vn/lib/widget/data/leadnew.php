@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_LEAD_NEW_CATEGORY"] = "Cơ hội mới";
+$MESS["CRM_LEAD_NEW_PRESET_OVERALL_COUNT"] = "Số cơ hội mới";
+$MESS["CRM_LEAD_NEW_PRESET_OVERALL_COUNT_SHORT"] = "Số cơ hội";
+?>

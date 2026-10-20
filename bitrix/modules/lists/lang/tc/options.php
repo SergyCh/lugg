@@ -1,0 +1,3 @@
+<?
+$MESS["LISTS_OPTIONS_TAB_PERMISSIONS"] = "存取權限";
+?>

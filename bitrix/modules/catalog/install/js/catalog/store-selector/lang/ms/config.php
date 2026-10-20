@@ -1,0 +1,8 @@
+<?php
+$MESS["CATALOG_STORE_SELECTOR_BEFORE_SEARCH_TITLE"] = "Cari atau cipta gudang";
+$MESS["CATALOG_STORE_SELECTOR_EMPTY_STORE_TITLE"] = "Tidak berjudul";
+$MESS["CATALOG_STORE_SELECTOR_HAS_PERMISSION_VIEW_STORES_HINT"] = "Kebenaran yang tidak mencukupi untuk melihat atau memilih gudang.";
+$MESS["CATALOG_STORE_SELECTOR_HAS_PERMISSION_VIEW_STORES_TITLE"] = "Kebenaran tidak mencukupi.";
+$MESS["CATALOG_STORE_SELECTOR_IS_EMPTY_SUBTITLE"] = "Cipta gudang baharu?";
+$MESS["CATALOG_STORE_SELECTOR_IS_EMPTY_TITLE"] = "Gudang tidak ditemui";
+$MESS["CATALOG_STORE_SELECTOR_VIEW_NAME_TITLE"] = "Gudang";

@@ -1,0 +1,20 @@
+<?php
+$MESS["DOCUMENT_CONTRACTOR_ID_NAME"] = "ผู้ขาย";
+$MESS["DOCUMENT_CREATED_BY_NAME"] = "สร้างขึ้นโดย";
+$MESS["DOCUMENT_DATE_CREATE_NAME"] = "สร้างขึ้นเมื่อ";
+$MESS["DOCUMENT_DATE_DOCUMENT_NAME"] = "วันที่เอกสารสินค้าคงคลัง";
+$MESS["DOCUMENT_DATE_MODIFY_NAME"] = "ถูกแก้ไขเมื่อ";
+$MESS["DOCUMENT_DATE_STATUS_NAME"] = "สถานะแก้ไขเมื่อ";
+$MESS["DOCUMENT_DOC_NUMBER_NAME"] = "เอกสารสินค้าคงคลัง #";
+$MESS["DOCUMENT_DOC_TYPE_NAME"] = "ประเภทวัตถุสินค้าคงคลัง";
+$MESS["DOCUMENT_ID_NAME"] = "ไอดี";
+$MESS["DOCUMENT_MODIFIED_BY_NAME"] = "ถูกแก้ไขโดย";
+$MESS["DOCUMENT_RESPONSIBLE_ID_NAME"] = "ผู้รับผิดชอบ";
+$MESS["DOCUMENT_STATUS_BY_NAME"] = "สถานะแก้ไขโดย";
+$MESS["DOCUMENT_STATUS_NAME"] = "สถานะ";
+$MESS["DOCUMENT_STORES_NAME"] = "คลังสินค้า";
+$MESS["DOCUMENT_TITLE_NAME"] = "ชื่อ";
+$MESS["DOCUMENT_TOTAL_NAME"] = "ทั้งหมด";
+$MESS["DOCUMENT_TYPE_A"] = "ใบรับสต็อก";
+$MESS["DOCUMENT_TYPE_NAME"] = "ประเภท";
+$MESS["DOCUMENT_TYPE_S"] = "การปรับสต็อก";

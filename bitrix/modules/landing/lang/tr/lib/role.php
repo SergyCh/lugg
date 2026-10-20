@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_ROLE_DEF_ADMIN"] = "Yönetici";
+$MESS["LANDING_ROLE_DEF_MANAGER"] = "Yönetici";
+?>

@@ -1,0 +1,14 @@
+<?
+$MESS["MAIN_KANBAN_CANCEL_BUTTON"] = "İptal";
+$MESS["MAIN_KANBAN_COLUMN_TITLE_PLACEHOLDER"] = "Ad";
+$MESS["MAIN_KANBAN_DROPZONE_CANCEL"] = "İptal";
+$MESS["MAIN_KANBAN_ERROR"] = "Hata";
+$MESS["MAIN_KANBAN_ERROR_CLOSE"] = "Kapat";
+$MESS["MAIN_KANBAN_ERROR_OK"] = "TAMAM";
+$MESS["MAIN_KANBAN_ITEM_TITLE_PLACEHOLDER"] = "Ad";
+$MESS["MAIN_KANBAN_NO_DATA"] = "Şu anda bu sayfada herhangi bir veri bulunmamaktadır";
+$MESS["MAIN_KANBAN_RELOAD"] = "Sayfayı yeniden yükle";
+$MESS["MAIN_KANBAN_REMOVE_BUTTON"] = "Sil";
+$MESS["MAIN_KANBAN_REMOVE_COLUMN_CONFIRM_DESC"] = "Sütunu silmek istediğinizden emin misiniz?";
+$MESS["MAIN_KANBAN_REMOVE_COLUMN_CONFIRM_TITLE"] = "Silme Onayı";
+?>

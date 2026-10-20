@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_WIKI_DETAIL2-DESCRIPTION"] = "包含所請求主題相關詳情的文章頁面。";
+$MESS["LANDING_DEMO_WIKI_DETAIL2-TITLE"] = "文章頁面 2";
+?>

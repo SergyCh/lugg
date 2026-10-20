@@ -1,0 +1,6 @@
+<?php
+$MESS["BPCTLCA_COMMENT_TEXT"] = "意見";
+$MESS["BPCTLCA_COMMENT_USER"] = "建立者";
+$MESS["BPCTLCA_CREATION_ERROR"] = "無法新增意見";
+$MESS["BPCTLCA_EMPTY_COMMENT_TEXT"] = "意見「屬性缺失。」";
+$MESS["BPCTLCA_NO_COMMENT"] = "未指定意見文字。";

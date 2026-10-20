@@ -1,0 +1,10 @@
+<?
+$MESS["LANDING_BLOCK_08_5_CARD"] = "Sütun";
+$MESS["LANDING_BLOCK_08_5_DIVIDING_STRIP"] = "Ayraç";
+$MESS["LANDING_BLOCK_08_5_INFO"] = "Bilgi";
+$MESS["LANDING_BLOCK_08_5_INNER"] = "Blok";
+$MESS["LANDING_BLOCK_08_5_LINE"] = "Çubuk";
+$MESS["LANDING_BLOCK_08_5_NAME"] = "Renk çubuklu metin sütunları";
+$MESS["LANDING_BLOCK_08_5_TEXT"] = "Metin";
+$MESS["LANDING_BLOCK_08_5_TITLE"] = "Başlık";
+?>

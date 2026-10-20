@@ -1,0 +1,37 @@
+<?
+$MESS["SONET_SGM_T_MODULE_NOT_INSTALLED"] = "Sosyal Ağ modülü kurulu değil.";
+$MESS["SONET_SGM_T_NOTIFY_HINT_OFF"] = "Mesajlaşma uygulamanın içinde artık<br>grup güncellemelerini almayacaksın";
+$MESS["SONET_SGM_T_NOTIFY_HINT_ON"] = "Grup güncellemelerini<br>mesajlaşma uygulaman aracılığıyla alacaksın";
+$MESS["SONET_SGM_T_NOTIFY_TITLE_OFF"] = "Bildirimler devredışı";
+$MESS["SONET_SGM_T_NOTIFY_TITLE_ON"] = "Bildirimler etkin";
+$MESS["SONET_SGM_T_NOT_ATHORIZED"] = "Giriş yapmadın.";
+$MESS["SONET_SGM_T_SESSION_WRONG"] = "Oturumunun süresi doldu. Lütfen tekrar dene.";
+$MESS["SONET_SGM_T_WAIT"] = "Lütfen bekle";
+$MESS["SONET_UM_ARCHIVE_GROUP"] = "(arşiv grubu)";
+$MESS["SONET_UM_BAN"] = "Yasaklı Listesi";
+$MESS["SONET_UM_BLACKLIST"] = "Yasaklı Listesi";
+$MESS["SONET_UM_BLOG"] = "Sohbetler";
+$MESS["SONET_UM_CALENDAR"] = "Takvim";
+$MESS["SONET_UM_DELETE"] = "Grubu Sil";
+$MESS["SONET_UM_EDIT"] = "Grup Parametreleri";
+$MESS["SONET_UM_FEATURES"] = "Özellik Ayarları";
+$MESS["SONET_UM_FILES"] = "Dosyalar";
+$MESS["SONET_UM_FORUM"] = "Forum";
+$MESS["SONET_UM_GENERAL"] = "Genel";
+$MESS["SONET_UM_INVITE"] = "Gruba Davet Et";
+$MESS["SONET_UM_IS_EXTRANET"] = " (extranet)";
+$MESS["SONET_UM_JOIN"] = "Gruba Katıl";
+$MESS["SONET_UM_LEAVE"] = "Gruptan Ayrıl";
+$MESS["SONET_UM_MEMBERS"] = "Kullanıcıları Düzenle";
+$MESS["SONET_UM_MEMBERS1"] = "Üyeler";
+$MESS["SONET_UM_MOD"] = "Moderatörleri Düzenle";
+$MESS["SONET_UM_MOD1"] = "Moderatörler";
+$MESS["SONET_UM_MODS"] = "Moderatörler";
+$MESS["SONET_UM_PHOTO"] = "Fotoğraf";
+$MESS["SONET_UM_REQUESTS"] = "Davetler ve istekler";
+$MESS["SONET_UM_REQUESTS_OUT"] = "Grup Davetleri";
+$MESS["SONET_UM_SEARCH"] = "Ara";
+$MESS["SONET_UM_SEND_MESSAGE"] = "Katılımcılara mesaj gönder";
+$MESS["SONET_UM_SUBSCRIBE"] = "Üyelik";
+$MESS["SONET_UM_USERS"] = "Üyeler";
+?>

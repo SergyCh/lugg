@@ -1,0 +1,5 @@
+<?php
+$MESS["IMCONNECTOR_UPDATER_2112000_ADMIN_NOTIFY"] = "Perpanjang masa tunggu pesan pelanggan menjadi 7 hari!
+Aturan menentukan Anda bisa menanggapi pesan pelanggan di Facebook atau Instagram dalam 24 jam setelah pesan terakhir mereka. Kini Anda bisa memperpanjang waktu ini menjadi 7 hari. Facebook tidak mengizinkan pengiriman iklan (termasuk diskon dan kupon) atau pesan otomatis kepada pelanggan setelah masa tunggu 24 jam terlampaui. Akun Anda akan dikunci jika Anda gagal mematuhi panduan ini. <a href=\"#HREF#\">Detail</a>";
+$MESS["IMCONNECTOR_UPDATER_2112000_CHAT"] = "[B]Perpanjang masa tunggu pesan pelanggan menjadi 7 hari![/B]
+Aturan menentukan Anda bisa menanggapi pesan pelanggan di Facebook atau Instagram dalam 24 jam setelah pesan terakhir mereka. Kini Anda bisa memperpanjang waktu ini menjadi 7 hari. Facebook tidak mengizinkan pengiriman iklan (termasuk diskon dan kupon) atau pesan otomatis kepada pelanggan setelah masa tunggu 24 jam terlampaui. Akun Anda akan dikunci jika Anda gagal mematuhi panduan ini. [URL=#HREF#]Detail[/URL].";

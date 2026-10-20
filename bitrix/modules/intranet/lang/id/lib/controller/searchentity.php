@@ -1,0 +1,3 @@
+<?php
+$MESS["INTRANET_CONTROLLER_SEARCHENTITY_GETALL_ENTITY_EMPTY"] = "Jenis entitas tidak ditentukan.";
+$MESS["INTRANET_CONTROLLER_SEARCHENTITY_GETALL_ENTITY_INCORRECT"] = "Jenis entitas yang ditentukan salah.";

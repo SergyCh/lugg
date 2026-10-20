@@ -1,0 +1,23 @@
+<?php
+$MESS["BITRIX24_THEME_CREATE_YOUR_OWN_THEME"] = "Tạo Chủ đề Tùy chỉnh";
+$MESS["BITRIX24_THEME_DEFAULT_THEME"] = "Mặc định";
+$MESS["BITRIX24_THEME_DEFAULT_THEME_FOR_ALL"] = "Chủ đề mặc định cho tất cả người dùng";
+$MESS["BITRIX24_THEME_DIALOG_CANCEL_BUTTON"] = "Hủy bỏ";
+$MESS["BITRIX24_THEME_DIALOG_CREATE_BUTTON"] = "Tạo";
+$MESS["BITRIX24_THEME_DIALOG_NEW_THEME"] = "Chủ đề Tùy chỉnh";
+$MESS["BITRIX24_THEME_DIALOG_SAVE_BUTTON"] = "Lưu";
+$MESS["BITRIX24_THEME_DIALOG_TITLE"] = "Chủ đề";
+$MESS["BITRIX24_THEME_DRAG_BG_IMAGE"] = "hoặc kéo một ảnh vào đây";
+$MESS["BITRIX24_THEME_EMPTY_FORM_DATA"] = "Chọn một ảnh hoặc màu nền.";
+$MESS["BITRIX24_THEME_FILE_SIZE_EXCEEDED"] = "Đã vượt qua kích cỡ tập tin tối đa (#LIMIT#).";
+$MESS["BITRIX24_THEME_REMOVE_THEME"] = "Xóa chủ đề";
+$MESS["BITRIX24_THEME_SET_AS_DEFAULT"] = "Đặt làm mặc định";
+$MESS["BITRIX24_THEME_THEME_BG_COLOR"] = "Màu nền";
+$MESS["BITRIX24_THEME_THEME_BG_IMAGE"] = "Ảnh nền";
+$MESS["BITRIX24_THEME_THEME_DARK_COLOR"] = "Tối";
+$MESS["BITRIX24_THEME_THEME_LIGHT_COLOR"] = "Sáng";
+$MESS["BITRIX24_THEME_THEME_TEXT_COLOR"] = "Màu chữ";
+$MESS["BITRIX24_THEME_UNKNOWN_ERROR"] = "Không thể hoàn tất hành động. Bạn vui lòng thử lại.";
+$MESS["BITRIX24_THEME_UPLOAD_BG_IMAGE"] = "Tải lên ảnh nền";
+$MESS["BITRIX24_THEME_WRONG_BG_COLOR"] = "Màu nền không đúng.";
+$MESS["BITRIX24_THEME_WRONG_FILE_TYPE"] = "Tập tin này không phải là ảnh.";

@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_CONTROLLER_DENIED_ERROR_MESSAGE"] = "この操作を実行するためのアクセス許可が不十分です";
+$MESS["DISK_CONTROLLER_ERROR_COULD_NOT_FIND_OBJECT"] = "オブジェクトが見つかりませんでした。";
+$MESS["DISK_CONTROLLER_ERROR_COULD_NOT_FIND_VERSION"] = "バージョンが見つかりませんでした。";
+?>

@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_LCC_ERROR_ACCESS_DENIED"] = "この会話にアクセスするための権限が不足しています。";
+$MESS["IMOL_LCC_ERROR_CHAT_ID"] = "チャット ID が無効です。";
+$MESS["IMOL_LCC_ERROR_CHAT_TYPE"] = "このチャットはオープンチャンネルではありません";
+$MESS["IMOL_LCC_ERROR_FORM_ID"] = "フォーム ID がありません";
+$MESS["IMOL_LCC_ERROR_IM_LOAD"] = "Instant Messenger モジュールを初期化中にエラーが発生しました。";
+$MESS["IMOL_LCC_ERROR_PULL_LOAD"] = "Push & Pull モジュールを初期化中にエラーが発生しました。";
+$MESS["IMOL_LCC_ERROR_USER_ID"] = "ユーザー ID が無効です。";
+$MESS["IMOL_LCC_FILL_FORM"] = "フォームに記入してください:";
+$MESS["IMOL_LCC_FORM_ACTIVITY_LINK"] = "CRM でフォームデータを表示する";
+$MESS["IMOL_LCC_FORM_EMAIL"] = "メールアドレス";
+$MESS["IMOL_LCC_FORM_HISTORY"] = "顧客が会話ログ ##LINK# をリクエストしました";
+$MESS["IMOL_LCC_FORM_HISTORY_2"] = "クライアントのリクエストに応じて会話の履歴 ##LINK# が送信されました";
+$MESS["IMOL_LCC_FORM_LAST_NAME"] = "姓";
+$MESS["IMOL_LCC_FORM_NAME"] = "名";
+$MESS["IMOL_LCC_FORM_NONE"] = "未入力";
+$MESS["IMOL_LCC_FORM_PHONE"] = "電話番号";
+$MESS["IMOL_LCC_FORM_SENT"] = "フォームリンクが送信されました:";
+$MESS["IMOL_LCC_FORM_SUBMIT"] = "フォームが記入されました:";
+$MESS["IMOL_LCC_GUEST_NAME"] = "ゲスト";
+$MESS["IMOL_TRACKER_BUTTON_CANCEL"] = "キャンセル";
+$MESS["IMOL_TRACKER_BUTTON_CHANGE"] = "変更する";

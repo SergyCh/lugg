@@ -1,0 +1,36 @@
+<?
+$MESS["FM_ACT_DELETE"] = "Sil";
+$MESS["FM_ACT_MOVE"] = "Taşı";
+$MESS["FM_FROM_TILL_TIMESTAMP"] = "Son tarih ilk tarihten büyük olmalı.";
+$MESS["FM_TITLE_APPROVED"] = "Moderasyon";
+$MESS["FM_TITLE_AUTHOR"] = "Yazar";
+$MESS["FM_TITLE_DATE_CREATE"] = "Oluşturulma Tarihi";
+$MESS["FM_TITLE_DATE_LAST_POST"] = "Değiştirilme";
+$MESS["FM_TITLE_DESCRIPTION"] = "Açıklama";
+$MESS["FM_TITLE_FORUM"] = "Forum";
+$MESS["FM_TITLE_LAST_MESSAGE"] = "Son mesaj";
+$MESS["FM_TITLE_MESSAGES"] = "Mesajlar";
+$MESS["FM_TITLE_NAME"] = "Ad";
+$MESS["FM_TITLE_SORT"] = "Sıralama";
+$MESS["FM_TITLE_STATE"] = "Durum";
+$MESS["FM_TITLE_USER_START_ID"] = "Yazar Kimliği";
+$MESS["FM_TITLE_VIEWS"] = "Görüntülemeler";
+$MESS["FM_TOPICS"] = "Mesajlar";
+$MESS["FM_WRONG_DATE_CREATE_FROM"] = "Lütfen oluşturma tarihi aralığının doğru alt sınırını yaz";
+$MESS["FM_WRONG_DATE_CREATE_TILL"] = "Lütfen oluşturma tarihi için son tarih değerini düzelt.";
+$MESS["FM_WRONG_DATE_FROM"] = "Lütfen son gönderi oluşturma tarihi için ilk tarih değerini düzelt.";
+$MESS["FM_WRONG_DATE_TILL"] = "Lütfen son gönderi oluşturma tarihi için son tarih değerini düzelt.";
+$MESS["FM_WRONG_FORUM_ID"] = "Hedef forum hatalı";
+$MESS["FM_WRONG_UPDATE"] = "Güncelleme başarısız oldu";
+$MESS["FORUM_TOPICS"] = "Başlıkları yönet";
+$MESS["F_ALL"] = "Tüm";
+$MESS["F_CLOSE"] = "Kapalı";
+$MESS["F_HIDE"] = "Onaylanmadı";
+$MESS["F_LINK"] = "Bağlantı";
+$MESS["F_OPEN"] = "Açıldı";
+$MESS["F_PINN"] = "Sabitlenmiş";
+$MESS["F_SHOW"] = "Onaylandı";
+$MESS["F_UNPINN"] = "Başa Tutturulmamış";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Kontrol edilen:";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Seçili:";
+?>

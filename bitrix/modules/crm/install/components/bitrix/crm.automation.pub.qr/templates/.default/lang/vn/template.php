@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_QR_DEFAULT_ACTION_LABEL"] = "Xác nhận";
+$MESS["CRM_AUTOMATION_QR_LOGO"] = "Cung cấp bởi";
+$MESS["CRM_AUTOMATION_QR_SUCCESS"] = "Thành công";

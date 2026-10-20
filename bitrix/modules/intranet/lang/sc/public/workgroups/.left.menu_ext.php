@@ -1,0 +1,4 @@
+<?
+$MESS["WORKGROUPS_MENU_ALL_GROUPS"] = "所有工作组";
+$MESS["WORKGROUPS_MENU_ARCHIVE"] = "存档";
+?>

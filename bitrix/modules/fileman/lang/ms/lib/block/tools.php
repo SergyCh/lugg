@@ -1,0 +1,4 @@
+<?
+$MESS["BLOCK_EDITOR_TOOLS_COLOR"] = "tukar warna";
+$MESS["BLOCK_EDITOR_TOOLS_DEFAULT"] = "lalai";
+?>

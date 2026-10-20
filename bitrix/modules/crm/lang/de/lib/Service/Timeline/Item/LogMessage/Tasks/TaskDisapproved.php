@@ -1,0 +1,6 @@
+<?php
+$MESS["TASKS_ON_TASK_DISAPPROVED_TITLE"] = "Aufgabe zur Nachbesserung gesendet";
+$MESS["TASKS_ON_TASK_STATUS_CHANGED_STATUS_2"] = "Anstehend";
+$MESS["TASKS_ON_TASK_STATUS_CHANGED_STATUS_3"] = "In Arbeit";
+$MESS["TASKS_ON_TASK_STATUS_CHANGED_STATUS_4"] = "Muss kontrolliert werden";
+$MESS["TASKS_ON_TASK_STATUS_CHANGED_STATUS_5"] = "Abgeschlossen";

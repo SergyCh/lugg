@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_BUTTON_COPY_NAME_PREFIX"] = "複製";
+$MESS["CRM_BUTTON_ERROR_WIDGET_NOT_SELECTED"] = "必須至少啟用一個開放通道。";
+?>

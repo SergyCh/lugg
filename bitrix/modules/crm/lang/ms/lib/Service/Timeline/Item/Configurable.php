@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_TIMELINE_CLIENT_TITLE"] = "Pelanggan";
+$MESS["CRM_TIMELINE_MARKET_PANEL_TEXT"] = "Lebih 1000 tambahan untuk CRM anda";
+$MESS["CRM_TIMELINE_MARKET_PANEL_TEXT_DETAILS"] = "Ketahui lebih lanjut";
+$MESS["CRM_TIMELINE_MENU_FASTEN"] = "Tandakan";
+$MESS["CRM_TIMELINE_MENU_UNFASTEN"] = "Nyahtanda";

@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_PRODUCT_ROW_UPDATER_STEPPER_TITLE"] = "更新 CRM 实体中的产品名称";

@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_TIMELINE_MENU_FASTEN"] = "Semat";
+$MESS["CRM_TIMELINE_MENU_UNFASTEN"] = "Cabut";

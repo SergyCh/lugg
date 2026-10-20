@@ -1,0 +1,20 @@
+<?php
+$MESS["smtp_configuration_admin_add"] = "添加SMTP连接";
+$MESS["smtp_configuration_admin_add_title"] = "添加新连接";
+$MESS["smtp_configuration_admin_all"] = "(全部)";
+$MESS["smtp_configuration_admin_copy"] = "制作副本";
+$MESS["smtp_configuration_admin_del"] = "删除";
+$MESS["smtp_configuration_admin_del_conf"] = "您确定要删除此连接吗？";
+$MESS["smtp_configuration_admin_edit"] = "编辑连接";
+$MESS["smtp_configuration_admin_edit1"] = "编辑";
+$MESS["smtp_configuration_admin_email"] = "发件人电子邮件";
+$MESS["smtp_configuration_admin_find"] = "搜索：";
+$MESS["smtp_configuration_admin_host"] = "主机";
+$MESS["smtp_configuration_admin_is_confirmed"] = "已确认";
+$MESS["smtp_configuration_admin_is_public"] = "提供给所有人";
+$MESS["smtp_configuration_admin_nav"] = "SMTP参数";
+$MESS["smtp_configuration_admin_no"] = "否";
+$MESS["smtp_configuration_admin_sites"] = "网站";
+$MESS["smtp_configuration_admin_title"] = "SMTP连接参数";
+$MESS["smtp_configuration_admin_username"] = "名称";
+$MESS["smtp_configuration_admin_yes"] = "是";

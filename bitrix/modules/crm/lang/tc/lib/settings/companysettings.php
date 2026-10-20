@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_COMPANY_SETTINGS_VIEW_LIST"] = "標準公司清單";
+$MESS["CRM_COMPANY_SETTINGS_VIEW_WIDGET"] = "公司分析資訊";
+?>

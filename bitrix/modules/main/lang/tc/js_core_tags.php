@@ -1,0 +1,9 @@
+<?
+$MESS["TAGS_BUTTON_ADD_TITLE"] = "加入新的標籤";
+$MESS["TAGS_BUTTON_CANCEL"] = "取消";
+$MESS["TAGS_BUTTON_DELETE_TITLE"] = "刪除標籤";
+$MESS["TAGS_BUTTON_DISCARD"] = "捨棄變更";
+$MESS["TAGS_BUTTON_EDIT_TITLE"] = "編輯標籤";
+$MESS["TAGS_BUTTON_OK"] = "確定";
+$MESS["TAGS_BUTTON_SAVE"] = "儲存變更";
+?>

@@ -1,0 +1,34 @@
+<?
+$MESS["FILEMAN_BACK"] = "Thư mục";
+$MESS["FILEMAN_DEL_CONF"] = "Bạn có chắc chắn muốn xóa trình đơn này?";
+$MESS["FILEMAN_MENU_EDIT_ADDITIONAL_LINK"] = "Đường dẫn bổ sung để làm nổi bật:";
+$MESS["FILEMAN_MENU_EDIT_ADD_ITEM"] = "Thêm mục &gt;&gt;";
+$MESS["FILEMAN_MENU_EDIT_APPLY"] = "Áp dụng";
+$MESS["FILEMAN_MENU_EDIT_AS_TEXT"] = "Chỉnh sửa dưới dạng tập tin";
+$MESS["FILEMAN_MENU_EDIT_CONDITION"] = "Điều kiện:";
+$MESS["FILEMAN_MENU_EDIT_CONDITION_TYPE"] = "Loại điều kiện:";
+$MESS["FILEMAN_MENU_EDIT_DEF"] = "(mặc định)";
+$MESS["FILEMAN_MENU_EDIT_DEL"] = "Xoá";
+$MESS["FILEMAN_MENU_EDIT_DELETE"] = "Xóa trình dơn";
+$MESS["FILEMAN_MENU_EDIT_ENTER_TYPE"] = "Xin vui lòng nhập các loại trình đơn!";
+$MESS["FILEMAN_MENU_EDIT_EXISTS_ERROR"] = "Thư mục này đã có trình đơn thuộc loại này!";
+$MESS["FILEMAN_MENU_EDIT_EXT"] = "Chế độ nâng cao";
+$MESS["FILEMAN_MENU_EDIT_ITEMS"] = "Các mục trình đơn:";
+$MESS["FILEMAN_MENU_EDIT_LEFT_MENU"] = "Trình đơn bên trái";
+$MESS["FILEMAN_MENU_EDIT_LINK"] = "Liên kết";
+$MESS["FILEMAN_MENU_EDIT_NAME"] = "Tên:";
+$MESS["FILEMAN_MENU_EDIT_PARAMS"] = "Tham số:";
+$MESS["FILEMAN_MENU_EDIT_PARAM_NAME"] = "Tên";
+$MESS["FILEMAN_MENU_EDIT_PARAM_VALUE"] = "Giá trị";
+$MESS["FILEMAN_MENU_EDIT_RESET"] = "Thiết lập lại";
+$MESS["FILEMAN_MENU_EDIT_SAVE"] = "Lưu";
+$MESS["FILEMAN_MENU_EDIT_SIMPLE"] = "Chế độ đơn giản";
+$MESS["FILEMAN_MENU_EDIT_SORT"] = "Sắp xếp";
+$MESS["FILEMAN_MENU_EDIT_TEMPLATE"] = "Mẫu trình đơn:";
+$MESS["FILEMAN_MENU_EDIT_TITLE"] = "Chỉnh sửa trình đơn";
+$MESS["FILEMAN_MENU_EDIT_TITLE_ADD"] = "Thêm trình đơn";
+$MESS["FILEMAN_MENU_EDIT_TOP_MENU"] = "Trình đơn phía trên";
+$MESS["FILEMAN_MENU_EDIT_TYPE"] = "Loại trình đơn:";
+$MESS["FILEMAN_TAB1"] = "Menu";
+$MESS["FILEMAN_TAB1_ALT"] = "Các thông số trình đơn";
+?>

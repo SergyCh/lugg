@@ -1,0 +1,25 @@
+<?php
+$MESS["CAT_DOC_AND_MORE"] = "#COUNT# lebih banyak produk.";
+$MESS["CAT_DOC_BARCODE_ALREADY_EXIST"] = "Kode batang #BARCODE# yang dibuat untuk #PRODUCT# sudah ada.";
+$MESS["CAT_DOC_CONDUCT_UNCONDUCT_NOT_AVAILABLE"] = "Manajemen inventaris harus diaktifkan untuk memproses objek inventaris";
+$MESS["CAT_DOC_ERROR_CANCEL_STATUS"] = "Transaksi masih ditunda.";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXISTS"] = "Produk ##ID# (#NAME#) saat ini sedang digunakan oleh objek manajemen inventaris.";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT"] = "Dokumen inventori yang dibersihkan berisi item ini. Harap mengubah status dokumen dan menghapus item.";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT_2"] = "Produk ini terdaftar di basis data gudang. Anda harus menghapusnya di sana untuk menghapus produk.";
+$MESS["CAT_DOC_ERROR_MODULE_SALE_NOT_INSTALLED"] = "Modul Toko Online belum diinstal.";
+$MESS["CAT_DOC_ERROR_SHIPMENT_NOT_FOUND"] = "Tidak dapat menemukan pengiriman untuk pesanan penjualan";
+$MESS["CAT_DOC_ERROR_STORE_TO"] = "Gudang tujuan tidak ditentukan untuk produk #PRODUCT#";
+$MESS["CAT_DOC_PURCHASING_INFO_ERROR"] = "Kesalahan memperbarui harga pembelian dan mata uang.";
+$MESS["CAT_DOC_SAVE_CONDUCTED_DOCUMENT"] = "Tidak dapat memodifikasi item yang diproses";
+$MESS["CAT_DOC_STATUS_ALREADY_YES"] = "Dokumen sudah diisi.";
+$MESS["CAT_DOC_WRONG_AMOUNT"] = "Kuantitas #PRODUCT# salah.";
+$MESS["CAT_DOC_WRONG_BARCODE"] = "Kode batang #BARCODE# tidak ditemukan dalam basis data.";
+$MESS["CAT_DOC_WRONG_CONTRACTOR"] = "Pemasok tidak ditentukan.";
+$MESS["CAT_DOC_WRONG_COUNT"] = "Jumlah kode batang yang diciptakan tidak sesuai dengan totalnya.";
+$MESS["CAT_DOC_WRONG_ELEMENT_COUNT"] = "Masukkan sedikitnya satu produk.";
+$MESS["CAT_DOC_WRONG_RESERVED_AMOUNT"] = "Tidak ada stok #PRODUCT# cadangan yang mencukupi.";
+$MESS["CAT_DOC_WRONG_RESPONSIBLE"] = "Penanggung jawab tidak ditentukan.";
+$MESS["CAT_DOC_WRONG_SITE_ID"] = "SITE_ID ditentukan salah.";
+$MESS["CAT_DOC_WRONG_STATUS"] = "Tidak dapat menghapus dokumen yang untuknya transaksi diciptakan.";
+$MESS["CAT_DOC_WRONG_STORE_BARCODE"] = "Tidak ada stok #PRODUCT# dengan kode batang #BARCODE# di gudang #STORE#.";
+$MESS["CAT_DOC_WRONG_TYPE"] = "Tipe dokumen salah.";

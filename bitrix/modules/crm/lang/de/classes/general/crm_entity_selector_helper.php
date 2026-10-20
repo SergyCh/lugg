@@ -1,0 +1,27 @@
+<?php
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_COMPANY"] = "Ausgeblendetes Unternehmen";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_CONTACT"] = "Ausgeblendeter Kontakt";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DEAL"] = "Ausgeblendeter Lead";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DYNAMIC"] = "Ausgeblendetes Element";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_LEAD"] = "Ausgeblendeter Lead";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_ORDER"] = "Ausgeblendete Bestellung";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_QUOTE_MSGVER_1"] = "Ausgeblendetes Angebot";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_SMART_INVOICE"] = "Ausgeblendete Rechnung";
+$MESS["CRM_ENT_SEL_HLP_ORDER_SUMMARY"] = "Bestellung ##ORDER_NUMBER#";
+$MESS["CRM_ENT_SEL_HLP_PREF_CONTACT_TYPE"] = "Typ";
+$MESS["CRM_ENT_SEL_HLP_PREF_EMAIL"] = "E-Mail";
+$MESS["CRM_ENT_SEL_HLP_PREF_PHONE"] = "Telefon";
+$MESS["CRM_FF_CANCEL"] = "Abbrechen";
+$MESS["CRM_FF_CHANGE"] = "Bearbeiten";
+$MESS["CRM_FF_CHOISE"] = "Auswählen";
+$MESS["CRM_FF_CLOSE"] = "Schließen";
+$MESS["CRM_FF_COMPANY"] = "Unternehmen";
+$MESS["CRM_FF_CONTACT"] = "Kontakte";
+$MESS["CRM_FF_DEAL"] = "Aufträge";
+$MESS["CRM_FF_LAST"] = "Letzte";
+$MESS["CRM_FF_LEAD"] = "Leads";
+$MESS["CRM_FF_NO_RESULT"] = "Leider wurden keine Suchergebnisse auf Ihre Suchanfrage gefunden.";
+$MESS["CRM_FF_OK"] = "Auswählen";
+$MESS["CRM_FF_QUOTE_MSGVER_1"] = "Angebote";
+$MESS["CRM_FF_SEARCH"] = "Suchen";
+$MESS["CRM_FF_WAIT"] = "Suchen...";

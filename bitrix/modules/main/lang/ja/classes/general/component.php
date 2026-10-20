@@ -1,0 +1,5 @@
+<?
+$MESS["DELETE_ACTION_CONFIRM"] = "このレコードを削除してもよろしいですか?";
+$MESS["DELETE_ACTION_TITLE_DEFAULT"] = "削除";
+$MESS["EDIT_ACTION_TITLE_DEFAULT"] = "編集";
+?>

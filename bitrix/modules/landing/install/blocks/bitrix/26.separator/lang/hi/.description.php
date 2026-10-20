@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_9_SEPARATOR_LINE"] = "सेपरेटर";
+$MESS["LANDING_BLOCK_9_SEPARATOR_NAME"] = "सेपरेटर";
+?>

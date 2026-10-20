@@ -1,0 +1,20 @@
+<?php
+$MESS["FIELDS_FILE_ADD_FILE"] = "Tambahkan file";
+$MESS["FIELDS_FILE_ADD_FILES"] = "Tambahkan file";
+$MESS["FIELDS_FILE_ADD_IMAGE"] = "Tambahkan gambar";
+$MESS["FIELDS_FILE_ADD_VIDEO"] = "Tambahkan video";
+$MESS["FIELDS_FILE_ATTACHMENTS_DIALOG_TITLE"] = "File terlampir: #NUM#";
+$MESS["FIELDS_FILE_B24_DISK"] = "Bitrix24.Drive";
+$MESS["FIELDS_FILE_CAMERA"] = "Ambil gambar";
+$MESS["FIELDS_FILE_EDIT_FILE"] = "Ubah file";
+$MESS["FIELDS_FILE_EDIT_IMAGE"] = "Ubah gambar";
+$MESS["FIELDS_FILE_EDIT_VIDEO"] = "Ubah video";
+$MESS["FIELDS_FILE_MEDIATEKA"] = "Pilih dari galeri";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_CONFIRM"] = "Oke";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_DESCR"] = "Coba mengunggah file yang lain.";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_TEXT"] = "Kesalahan saat mengunggah file";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_TITLE"] = "Jenis file tidak valid";
+$MESS["FIELDS_FILE_OPEN_GALLERY"] = "Tampilkan";
+$MESS["FIELDS_FILE_UPLOAD_ALERT_DESCR"] = "Silakan coba lagi. \nJika masalah terus terjadi, hubungi administrator Bitrix24 Anda.";
+$MESS["FIELDS_FILE_UPLOAD_ALERT_TITLE"] = "Eror mengunggah file";
+$MESS["FIELDS_FILE_VALIDATION_ERROR"] = "Hapus file dan coba menggunggahnya lagi.";

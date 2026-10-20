@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_REPORT_SALES_DYNAMICS_ERROR_DATE_FROM_SHOULD_PRECEDE_DATE_TO"] = "開始日は終了日より前でなければなりません";

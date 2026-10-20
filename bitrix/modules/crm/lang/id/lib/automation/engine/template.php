@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_AUTOMATION_DELAY_ACTIVITY"] = "Jeda";
+$MESS["CRM_AUTOMATION_PARALLEL_ACTIVITY"] = "Eksekusi Paralel";
+$MESS["CRM_AUTOMATION_TEMPLATE_NAME"] = "Template automasi (#STATUS#)";
+?>

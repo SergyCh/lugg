@@ -1,0 +1,4 @@
+<?
+$MESS["DISK_PROXY_TYPE_USER_TITLE"] = "Ổ lưu trữ";
+$MESS["DISK_PROXY_TYPE_USER_TITLE_CURRENT_USER"] = "Ổ đĩa của tôi";
+?>

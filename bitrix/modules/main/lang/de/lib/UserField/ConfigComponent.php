@@ -1,0 +1,4 @@
+<?
+$MESS["MAIN_USER_FIELD_CONFIG_COMPONENT_ACCESS_DENIED_ERROR"] = "Zugriff verweigert";
+$MESS["MAIN_USER_FIELD_CONFIG_COMPONENT_NO_MODULE_ERROR"] = "Modul-ID ist nicht angegeben";
+?>

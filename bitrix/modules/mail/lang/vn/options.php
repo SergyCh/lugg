@@ -1,0 +1,31 @@
+<?
+$MESS["EMAIL_OPT_DAYS"] = "ngày";
+$MESS["EMAIL_OPT_HR"] = "h";
+$MESS["EMAIL_OPT_MIN"] = "m";
+$MESS["EMAL_OPT_PHP_LINE"] = "Dòng lệnh PHP:";
+$MESS["EMAL_OPT_SEC"] = "s";
+$MESS["EMAL_OPT_SMTP_RUN"] = "Máy chủ đang chạy.";
+$MESS["EMAL_OPT_SMTP_STAT_CNT"] = "Nhận được:";
+$MESS["EMAL_OPT_SMTP_STAT_CNT_MAIL"] = "các tin nhắn";
+$MESS["EMAL_OPT_SMTP_STAT_CONS"] = "Kết nối:";
+$MESS["EMAL_OPT_SMTP_STAT_CONS_NOW"] = "bây giờ:";
+$MESS["EMAL_OPT_SMTP_STAT_START"] = "Bắt đầu:";
+$MESS["EMAL_OPT_SMTP_STAT_UPTIME"] = "đang chạy";
+$MESS["EMAL_OPT_SMTP_STOPPED"] = "Máy chủ đã dừng";
+$MESS["EMAL_OPT_START_SMTP"] = "Chạy Máy chủ SMTP";
+$MESS["EMAL_OPT_STATUS"] = "Tình trạng:";
+$MESS["EMAL_OPT_STATUS_UNK"] = "không biết";
+$MESS["EMAL_OPT_STOP_SMTP"] = "Dừng Máy chủ SMTP";
+$MESS["MAIL_OPTIONS_CHECKSPAM"] = "Kiểm tra tin nhắn gửi đến cho thư rác";
+$MESS["MAIL_OPTIONS_LOG_SAVE"] = "Lọc nhật ký e-mail sau (ngày):";
+$MESS["MAIL_OPTIONS_RESET"] = "Thiết lập lại";
+$MESS["MAIL_OPTIONS_SAVE"] = "Lưu";
+$MESS["MAIL_OPTIONS_SAVE_ATTACHMENTS"] = "Lưu tin nhắn đính kèm trong cơ sở dữ liệu";
+$MESS["MAIL_OPTIONS_SAVE_SRC"] = "Lưu tin nhắn e-mail gửi đến trong cơ sở dữ liệu";
+$MESS["MAIL_OPTIONS_TIMEOUT"] = "Hết thời gian kết nối (phút):";
+$MESS["MAIL_OPT_CONFIRM"] = "Các dòng lệnh hiện tại không được lưu. Chạy máy chủ sử dụng dòng lệnh cũ?";
+$MESS["MAIL_OPT_ERR"] = "Lỗi:";
+$MESS["MAIL_OPT_ERR_CON"] = "Lổi kết nối.";
+$MESS["MAIN_TAB_SMTP"] = "Máy chủ SMTP";
+$MESS["MAIN_TAB_SMTP_TITLE"] = "Các thông số Khởi động Máy chủ SMTP";
+?>

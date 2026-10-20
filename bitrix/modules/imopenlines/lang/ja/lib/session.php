@@ -1,0 +1,20 @@
+<?php
+$MESS["IMOL_SESSION_AGREEMENT_MESSAGE"] = "このチャットを引き続き使用すると、#LINK_START#あなたの個人データの処理#LINK_END#に同意したことになります";
+$MESS["IMOL_SESSION_AGREEMENT_MESSAGE_OPERATOR"] = "顧客の個人データの処理に同意しなかった場合、CRMから顧客の個人データを削除する必要があります";
+$MESS["IMOL_SESSION_BUTTON_CHANGE"] = "変更する";
+$MESS["IMOL_SESSION_CLOSE_AUTO"] = "自動的に閉じられたセッション";
+$MESS["IMOL_SESSION_CLOSE_F"] = "#USER#さんがセッションを閉じました";
+$MESS["IMOL_SESSION_CLOSE_FINAL"] = "会話が閉じられました";
+$MESS["IMOL_SESSION_CLOSE_M"] = "#USER#さんがセッションを閉じました";
+$MESS["IMOL_SESSION_COMPANY"] = "企業";
+$MESS["IMOL_SESSION_CONTACT"] = "連絡先";
+$MESS["IMOL_SESSION_CRM_FOUND"] = "ユーザーがCRMエンティティに追加されました:\"#ENTITY_NAME#\"";
+$MESS["IMOL_SESSION_DEAL"] = "取引";
+$MESS["IMOL_SESSION_ERROR_NO_CHAT"] = "会話を読み込めません";
+$MESS["IMOL_SESSION_ERROR_NO_IMOL_CONFIGURATION"] = "オープンチャンネル設定を読み込めません";
+$MESS["IMOL_SESSION_ERROR_NO_LAST_SESSION"] = "最後のセッションを取得中にエラーが発生しました";
+$MESS["IMOL_SESSION_ERROR_NO_USER_CODE"] = "必須フィールド USER_CODE がありません";
+$MESS["IMOL_SESSION_LEAD_ADD"] = "CRMで新しいリードが作成されました:「#LEAD_NAME#」";
+$MESS["IMOL_SESSION_LINE_IS_CLOSED"] = "オープンチャネルは非アクティブで、メッセージはクライアントに送信されません";
+$MESS["IMOL_TRACKER_BUTTON_CANCEL"] = "キャンセル";
+$MESS["IMOL_TRACKER_BUTTON_CHANGE"] = "変更する";

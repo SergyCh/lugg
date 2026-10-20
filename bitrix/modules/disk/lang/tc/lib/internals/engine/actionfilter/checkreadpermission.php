@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_CHECK_READ_PERMISSION_ERROR_MESSAGE"] = "權限不足，無法執行操作";
+?>

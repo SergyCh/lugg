@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_PRODUCT_ROW_PRICE_ACCOUNT_UPDATER_TITLE"] = "重新索引 CRM 實體中的產品";

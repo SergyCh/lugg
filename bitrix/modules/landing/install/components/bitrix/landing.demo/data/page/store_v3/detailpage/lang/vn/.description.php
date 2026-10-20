@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_DEMO_STORE_DETAILPAGE_NAME"] = "Trang chi tiết sản phẩm";
+$MESS["LANDING_DEMO_STORE_DETAILPAGE_TEXT_1"] = "Quay lại";
+$MESS["LANDING_DEMO_STORE_DETAILPAGE_TEXT_2"] = "Sản phẩm khác";

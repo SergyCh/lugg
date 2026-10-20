@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ACTIVITY_SETTINGS_VIEW_LIST"] = "標準活動リスト";
+$MESS["CRM_ACTIVITY_SETTINGS_VIEW_WIDGET"] = "アクティビティ分析";
+?>

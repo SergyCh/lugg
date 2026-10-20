@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_HOOK_METAKEYWORDS"] = "頁面關鍵字";
+?>

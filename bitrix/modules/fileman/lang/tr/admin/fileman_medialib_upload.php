@@ -1,0 +1,30 @@
+<?
+$MESS["FM_ML"] = "Medya Kitaplığı";
+$MESS["FM_ML_UPL_ACCESS_DENIED"] = "Bu koleksiyona dosya yüklemek için yetersiz izin.";
+$MESS["FM_ML_UPL_LOACATE"] = "Koleksiyon Seç";
+$MESS["FM_ML_UPL_NOTICE"] = "Yükleme tamamlandıktan sonra yeni dosyaları koleksiyonlara bağlayabilirsin.";
+$MESS["FM_ML_UPL_NOTICE_CYR"] = "Dosya adı Latin harfler, sayılar, tire, nokta ve alt çizgi içerebilir. Diğer karakterler çıkarılacaktır.";
+$MESS["FM_ML_UPL_NO_COLS_WARN"] = "Ürün, en az bir koleksiyonun üyesi olmalıdır.";
+$MESS["FM_ML_UPL_NO_NAME_WARN"] = "Ürün ismi belirlenmedi.";
+$MESS["FM_ML_UPL_TITLE1"] = "Medya Kitaplığı'na çoklu dosyalar yükle";
+$MESS["FM_ML_UPL_TITLE2"] = "Yeni Ögelerin Parametreleri";
+$MESS["MEDIALIB_UPLOADER_ADD"] = "Daha fazla ekle";
+$MESS["MEDIALIB_UPLOADER_APPLET"] = "Toplu yüklemeye git";
+$MESS["MEDIALIB_UPLOADER_CANCEL"] = "İptal et";
+$MESS["MEDIALIB_UPLOADER_COUNT2"] = "Files selected";
+$MESS["MEDIALIB_UPLOADER_DEL"] = "Sil";
+$MESS["MEDIALIB_UPLOADER_DESCRIPTION"] = "Açıklama";
+$MESS["MEDIALIB_UPLOADER_DND"] = "Görselleri buraya sürükle";
+$MESS["MEDIALIB_UPLOADER_EDIT"] = "Düzenle";
+$MESS["MEDIALIB_UPLOADER_HAS_BEEN_UPLOADED"] = "Yüklendi";
+$MESS["MEDIALIB_UPLOADER_INTO"] = "Koleksiyona yükle";
+$MESS["MEDIALIB_UPLOADER_NORMAL"] = "Normal görünüm";
+$MESS["MEDIALIB_UPLOADER_SIMPLIFIED"] = "Basitleştirilmiş görüntü";
+$MESS["MEDIALIB_UPLOADER_TITLE1"] = "HTML5 yükleyici";
+$MESS["MEDIALIB_UPLOADER_TITLE2"] = "Java yükleyicisi";
+$MESS["MEDIALIB_UPLOADER_TURN"] = "Saat Yönüne Döndür";
+$MESS["MEDIALIB_UPLOADER_UPLOAD"] = "Karşıya yükle";
+$MESS["MEDIALIB_UPLOADER_UPLOAD1"] = "Fotoğrafları Yükle";
+$MESS["MEDIALIB_UPLOADER_UPLOAD_FROM"] = "/";
+$MESS["ML_ADD_COL2ITEM"] = "Yeni Koleksiyona Öge Ekle";
+?>

@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_WEBFORM_RECAPTCHA_ERROR_INVALID_INPUT_RESPONSE"] = "Semakan spam telah gagal.";
+$MESS["CRM_WEBFORM_RECAPTCHA_ERROR_INVALID_INPUT_SECRET"] = "reCAPTCHA: kunci rahsia adalah salah.";
+$MESS["CRM_WEBFORM_RECAPTCHA_ERROR_MISSING_INPUT_RESPONSE"] = "reCAPTCHA: respons tidak disediakan.
+";
+$MESS["CRM_WEBFORM_RECAPTCHA_ERROR_MISSING_INPUT_SECRET"] = "reCAPTCHA: kunci rahsia tidak ditentukan.";
+$MESS["CRM_WEBFORM_RECAPTCHA_ERROR_UNKNOWN"] = "Ralat tidak diketahui..";
+?>

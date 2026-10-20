@@ -1,0 +1,35 @@
+<?
+$MESS["INTR_HIRED"] = "已聘用";
+$MESS["INTR_IBLOCK_REQUIRED"] = "内部网络模块需要信息块模块。";
+$MESS["INTR_IBLOCK_TOP_SECTION_WARNING"] = "公司架构可以只包含一个顶层部分。";
+$MESS["INTR_OUTLOOK_PREFIX_CONTACTS"] = "内部网络门户";
+$MESS["INTR_OUTLOOK_TASK_NO_TITLE"] = "(无标题)";
+$MESS["INTR_OUTLOOK_TITLE_CONTACTS"] = "员工";
+$MESS["INTR_OUTLOOK_TITLE_CONTACTS_EXTRANET"] = "联系人";
+$MESS["INTR_OUTLOOK_TITLE_TASKS"] = "我的任务";
+$MESS["INTR_SET_BUT_HINT"] = "运行内部网络门户向导来重新配置您的门户网站。<br /><br />";
+$MESS["INTR_SET_BUT_HINT_CLEARING"] = "<b>清理向导</b>帮助您擦除门户网站的演示数据，为添加实际内容做好准备。";
+$MESS["INTR_SET_BUT_HINT_EXTRANET"] = "<b>外部网络向导</b>将引导您创建和配置外部网络站点的全过程。<br /><br />";
+$MESS["INTR_SET_BUT_TEXT"] = "站点#BR#向导";
+$MESS["INTR_SET_BUT_TITLE"] = "运行配置向导来更改门户网站设计主题";
+$MESS["INTR_SET_CLEAN_TEXT"] = "清理向导";
+$MESS["INTR_SET_CLEAN_TITLE"] = "运行演示数据清理向导";
+$MESS["INTR_SET_EXT_TEXT"] = "外部网络配置向导";
+$MESS["INTR_SET_EXT_TITLE"] = "运行外部网络配置向导";
+$MESS["INTR_SET_WIZ_TEXT"] = "配置向导";
+$MESS["INTR_SET_WIZ_TITLE"] = "运行配置向导来更改门户网站设计主题";
+$MESS["INTR_SOCNET_LOG_ENTITY_MAIL"] = "新闻源";
+$MESS["INTR_SOCNET_LOG_LIST_N_ALL"] = "全部新闻";
+$MESS["INTR_SOCNET_LOG_N"] = "新闻源";
+$MESS["INTR_SOCNET_LOG_NEWS"] = "新闻条目";
+$MESS["INTR_SOCNET_LOG_NEWS_COMMENT_TITLE"] = "对 \"#TITLE#\" 的评论";
+$MESS["INTR_SOCNET_LOG_NEWS_COMMENT_TITLE_MAIL"] = "新闻流 \"#ENTITY#\" 已添加一条对 \"#TITLE#\" 的评论";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS"] = "此新闻源中的所有事件";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS_1"] = "新闻流 #TITLE#";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS_2"] = "#TITLE# 新闻源条目";
+$MESS["INTR_SOCNET_LOG_NEWS_TITLE"] = "已添加或更新新闻条目：\"#TITLE#\"";
+$MESS["INTR_SOCNET_LOG_NEWS_TITLE_MAIL"] = "新闻流 \"#ENTITY#\" 中的新闻条目 \"#TITLE#\" 已添加或更新";
+$MESS["INTR_SOCNET_LOG_XDI_N"] = "新闻源";
+$MESS["INTR_SONET_ADD_COMMENT_SOURCE_ERROR"] = "未能添加评论到事件源。";
+$MESS["INTR_SONET_LOG_DATA_TITLE_IMPORTANT_24"] = "重要！";
+?>

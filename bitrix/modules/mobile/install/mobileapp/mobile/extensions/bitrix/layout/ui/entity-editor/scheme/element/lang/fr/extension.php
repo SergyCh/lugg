@@ -1,0 +1,4 @@
+<?php
+$MESS["ENTITY_EDITOR_SECTION_ADD_FIELD"] = "Ajouter un champ";
+$MESS["ENTITY_EDITOR_SECTION_SELECT_FIELD"] = "Sélectionner un champ";
+$MESS["ENTITY_EDITOR_SECTION_SETTINGS"] = "Section";

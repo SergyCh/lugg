@@ -1,0 +1,35 @@
+<?
+$MESS["CRM_ENTITY_ADDRESS_1"] = "Jalan, nomor";
+$MESS["CRM_ENTITY_ADDRESS_2"] = "Suite/Apartemen";
+$MESS["CRM_ENTITY_ADDRESS_CHANGE_EVENT_EMPTY"] = "-Kosong-";
+$MESS["CRM_ENTITY_ADDRESS_CITY"] = "Kota";
+$MESS["CRM_ENTITY_ADDRESS_COUNTRY"] = "Negara";
+$MESS["CRM_ENTITY_ADDRESS_POSTAL_CODE"] = "Kode Pos";
+$MESS["CRM_ENTITY_ADDRESS_PROVINCE"] = "Negara Bagian/Provinsi";
+$MESS["CRM_ENTITY_ADDRESS_PRY"] = "Alamat";
+$MESS["CRM_ENTITY_ADDRESS_REG"] = "Alamat sah";
+$MESS["CRM_ENTITY_ADDRESS_REGION"] = "Wilayah";
+$MESS["CRM_ENTITY_FULL_ADDRESS"] = "Alamat";
+$MESS["CRM_ENTITY_FULL_REG_ADDRESS"] = "Alamat Penagihan";
+$MESS["CRM_ENTITY_REG_ADDRESS_1"] = "Jalan, nomor (bangunan)";
+$MESS["CRM_ENTITY_REG_ADDRESS_2"] = "Suite/Apartemen (penagihan)";
+$MESS["CRM_ENTITY_REG_ADDRESS_CITY"] = "Kota (penagihan)";
+$MESS["CRM_ENTITY_REG_ADDRESS_COUNTRY"] = "Negara (penagihan)";
+$MESS["CRM_ENTITY_REG_ADDRESS_POSTAL_CODE"] = "Kode Pos (penagihan)";
+$MESS["CRM_ENTITY_REG_ADDRESS_PROVINCE"] = "Negara Bagian/Provinsi (penagihan)";
+$MESS["CRM_ENTITY_REG_ADDRESS_REGION"] = "Wilayah (penagihan)";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_1"] = "Jalan";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_2"] = "Apartemen/Suite";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_CITY"] = "Kota";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_COUNTRY"] = "Negara";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_POSTAL_CODE"] = "Kode Pos";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_PROVINCE"] = "Negara Bagian/Provinsi";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_REGION"] = "Wilayah";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_1"] = "Jalan (penagihan)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_2"] = "Apartemen/Suite (penagihan)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_CITY"] = "Kota (penagihan)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_COUNTRY"] = "Negara (penagihan)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_POSTAL_CODE"] = "Kode Pos (penagihan)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_PROVINCE"] = "Negara Bagian/Provinsi (penagihan)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_REGION"] = "Wilayah (penagihan)";
+?>

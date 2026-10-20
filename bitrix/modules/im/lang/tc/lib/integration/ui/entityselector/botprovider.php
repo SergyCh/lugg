@@ -1,0 +1,3 @@
+<?php
+$MESS["IM_UI_ENTITY_SELECTOR_BOT_TAB"] = "聊天機器人應用程式";
+$MESS["IM_UI_ENTITY_SELECTOR_CHAT_TAB"] = "即時聊天";

@@ -1,0 +1,10 @@
+<?php
+$MESS["LANDING_HOOK_COOKIES_AGREEMENT_ID"] = "ID Persetujuan";
+$MESS["LANDING_HOOK_COOKIES_COLOR_BG"] = "Warna latar";
+$MESS["LANDING_HOOK_COOKIES_COLOR_TEXT"] = "Ikon dan warna teks";
+$MESS["LANDING_HOOK_COOKIES_MODE_HELP"] = "Detail";
+$MESS["LANDING_HOOK_COOKIES_POSITION"] = "Posisi tautan";
+$MESS["LANDING_HOOK_COOKIES_POSITION_BL"] = "Kiri bawah";
+$MESS["LANDING_HOOK_COOKIES_POSITION_BR"] = "Kanan bawah";
+$MESS["LANDING_HOOK_COOKIES_TITLE"] = "Pemrosesan cookie";
+$MESS["LANDING_HOOK_COOKIES_USE"] = "Tampilkan spanduk persetujuan cookie";

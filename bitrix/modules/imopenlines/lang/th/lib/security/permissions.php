@@ -1,0 +1,17 @@
+<?
+$MESS["IMOL_SECURITY_ACTION_MODIFY"] = "แก้ไข";
+$MESS["IMOL_SECURITY_ACTION_PERFORM"] = "ดำเนินการ";
+$MESS["IMOL_SECURITY_ACTION_VIEW"] = "มุมมอง";
+$MESS["IMOL_SECURITY_ENTITY_CONNECTORS"] = "เชื่อมต่อช่องทางการสื่อสาร";
+$MESS["IMOL_SECURITY_ENTITY_HISTORY"] = "ประวัติการสื่อสาร";
+$MESS["IMOL_SECURITY_ENTITY_JOIN"] = "เข้าร่วมการสนทนา";
+$MESS["IMOL_SECURITY_ENTITY_LINES"] = "Open Channels";
+$MESS["IMOL_SECURITY_ENTITY_SESSION"] = "สถิติการสื่อสาร";
+$MESS["IMOL_SECURITY_ENTITY_SETTINGS"] = "พารามิเตอร์ที่ใช้ร่วมกัน";
+$MESS["IMOL_SECURITY_ENTITY_VOTE_HEAD"] = "การให้คะแนนการสนทนา";
+$MESS["IMOL_SECURITY_PERMISSION_ALLOW"] = "อนุญาตให้เข้าใช้";
+$MESS["IMOL_SECURITY_PERMISSION_ANY"] = "อะไรก็ได้";
+$MESS["IMOL_SECURITY_PERMISSION_DEPARTMENT"] = "ส่วนตัวและแผนก";
+$MESS["IMOL_SECURITY_PERMISSION_NONE"] = "ปฏิเสธการเข้าใช้";
+$MESS["IMOL_SECURITY_PERMISSION_SELF"] = "ส่วนตัว";
+?>

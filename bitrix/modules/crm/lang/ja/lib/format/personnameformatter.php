@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_PRSN_NM_FRMT_DEFAULT"] = "[デフォルト]";
+$MESS["CRM_PRSN_NM_FRMT_FIRST_LAST"] = "ジョンスミス";
+$MESS["CRM_PRSN_NM_FRMT_FIRST_SECOND_LAST"] = "ジョン・アブラハム・スミス";
+$MESS["CRM_PRSN_NM_FRMT_HONORIFIC_LAST"] = "佐藤さん";
+$MESS["CRM_PRSN_NM_FRMT_LAST_FIRST"] = "スミス,ジョン";
+$MESS["CRM_PRSN_NM_FRMT_LAST_FIRST_SECOND"] = "スミス、ジョン・アブラハム";
+?>

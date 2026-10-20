@@ -1,0 +1,29 @@
+<?
+$MESS["CP_BL_BP_ID"] = "業務プロセスID";
+$MESS["CP_BL_DOCUMENT_STATE_ID"] = "業務プロセスのステータス";
+$MESS["CP_BL_ELEMENT_ID"] = "要素ID";
+$MESS["CP_BL_FIELD_ID"] = "フィールドID";
+$MESS["CP_BL_FILE_ID"] = "ファイルID";
+$MESS["CP_BL_IBLOCK_TYPE_ID"] = "情報ブロックタイプ";
+$MESS["CP_BL_LIST_ID"] = "リストID";
+$MESS["CP_BL_MODE"] = "モード";
+$MESS["CP_BL_PAGE_BIZPROC_LOG"] = "ビジネスプロセスログのURL";
+$MESS["CP_BL_PAGE_BIZPROC_TASK"] = "ビジネスプロセスタスクURL";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_ADMIN"] = "ビジネスプロセスのページURL";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_CONSTANTS"] = "ワークフロー定数URL";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_DELETE"] = "ビジネスプロセス削除URL";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_EDIT"] = "ビジネスプロセス管理のURL";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_START"] = "ビジネスプロセス起動URL";
+$MESS["CP_BL_PAGE_BIZPROC_WORKFLOW_VARS"] = "業務プロセス変数URL";
+$MESS["CP_BL_PAGE_CATALOG_PROCESSES"] = "ワークフローディレクトリ";
+$MESS["CP_BL_PAGE_EXPORT_EXCEL"] = "Microsoft Excelにエクスポートする";
+$MESS["CP_BL_PAGE_LIST"] = "要素とセクション";
+$MESS["CP_BL_PAGE_LISTS"] = "メインページ";
+$MESS["CP_BL_PAGE_LIST_EDIT"] = "グリッド設定";
+$MESS["CP_BL_PAGE_LIST_ELEMENT_EDIT"] = "要素の編集";
+$MESS["CP_BL_PAGE_LIST_FIELDS"] = "リストフィールド";
+$MESS["CP_BL_PAGE_LIST_FIELD_EDIT"] = "フィールドのパラメータ";
+$MESS["CP_BL_PAGE_LIST_SECTIONS"] = "セクション管理";
+$MESS["CP_BL_SECTION_ID"] = "セクションID";
+$MESS["CP_BL_TASK_ID"] = "業務プロセスタスク";
+?>

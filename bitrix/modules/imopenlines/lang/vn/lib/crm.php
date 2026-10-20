@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_CRM_BUTTON_CANCEL"] = "Hủy bỏ";
+$MESS["IMOL_CRM_BUTTON_CHANGE"] = "Thay đổi";
+$MESS["IMOL_CRM_COMPANY_EXTEND"] = "Thông tin liên hệ đã được lưu vào công ty";
+$MESS["IMOL_CRM_CONTACT_EXTEND"] = "Thông tin liên hệ đã được lưu vào liên hệ";
+$MESS["IMOL_CRM_CREATE_ACTIVITY_2"] = "Mục trò chuyện Kênh Mở: \"#LEAD_NAME#\" (#CONNECTOR_NAME#)";
+$MESS["IMOL_CRM_CREATE_LEAD_COMMENTS_NEW"] = "Mối đã được tạo dựa trên truy vấn của khách hàng đến \"#LINE_NAME#\" qua \"#CONNECTOR_NAME#\"";
+$MESS["IMOL_CRM_ERROR_CREATING_LEAD"] = "Lỗi tạo mối";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_CRM"] = "Lỗi tải CRM";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_IM"] = "Lỗi tải tin nhắn nhanh";
+$MESS["IMOL_CRM_ERROR_NO_CRM_BINDINGS"] = "Không tìm thấy ràng buộc hoạt động nào";
+$MESS["IMOL_CRM_ERROR_NO_ID_ACTIVITY"] = "ID Hoạt động chưa được quy định";
+$MESS["IMOL_CRM_ERROR_NO_REQUIRED_PARAMETERS"] = "Không phải mọi tham số cần thiết đều được gửi đi";
+$MESS["IMOL_CRM_ERROR_NO_SESSION"] = "Không tìm thấy phiên Kênh Mở nào";
+$MESS["IMOL_CRM_LEAD_ADD"] = "Một mối mới đã được tạo sử dụng thông tin liên hệ";
+$MESS["IMOL_CRM_LEAD_EXTEND"] = "Thông tin liên hệ đã được lưu vào mối";
+$MESS["IMOL_CRM_LINE_TYPE_FACEBOOK"] = "Facebook";
+$MESS["IMOL_CRM_LINE_TYPE_LIVECHAT"] = "Trò chuyện trực tiếp";
+$MESS["IMOL_CRM_LINE_TYPE_NETWORK"] = "Bitrix24.Network";
+$MESS["IMOL_CRM_LINE_TYPE_SKYPEBOT"] = "Skype";
+$MESS["IMOL_CRM_LINE_TYPE_TELEGRAMBOT"] = "Telegram";
+$MESS["IMOL_CRM_LINE_TYPE_VKGROUP"] = "VK";

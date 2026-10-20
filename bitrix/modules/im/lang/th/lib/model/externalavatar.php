@@ -1,0 +1,4 @@
+<?
+$MESS["EXTERNAL_AVATAR_ENTITY_AVATAR_ID_FIELD"] = "ไอดีรูปแทนตัว";
+$MESS["EXTERNAL_AVATAR_ENTITY_ID_FIELD"] = "ไอดี";
+?>

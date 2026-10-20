@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_INVOICE_SETTINGS_VIEW_KANBAN"] = "Kanban fatura";
+$MESS["CRM_INVOICE_SETTINGS_VIEW_LIST"] = "Fatura listesi";
+$MESS["CRM_INVOICE_SETTINGS_VIEW_WIDGET"] = "Fatura analizleri";
+?>

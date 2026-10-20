@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_UI_WEBPACK_CALL_TRACKER_DEMO_1"] = "แหล่งสาธิต 1";
+$MESS["CRM_UI_WEBPACK_CALL_TRACKER_DEMO_2"] = "แหล่งสาธิต 2";
+?>

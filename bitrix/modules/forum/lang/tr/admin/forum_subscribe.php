@@ -1,0 +1,37 @@
+<?
+$MESS["FM_ACT_DELETE"] = "Sil";
+$MESS["FM_ACT_DEL_CONFIRM"] = "TÜM kullanıcı aboneliklerini silmek istediğinden emin misin?";
+$MESS["FM_ACT_EDIT"] = "Düzenle";
+$MESS["FM_ALL_MESSAGE"] = "Tüm forum mesajları";
+$MESS["FM_FLT_EMAIL"] = "E-Posta";
+$MESS["FM_FLT_FIO"] = "Soyadı, Adı, İkinci Adı";
+$MESS["FM_FLT_FORUM"] = "Forum";
+$MESS["FM_FLT_FORUM_ALT"] = "Forum";
+$MESS["FM_FLT_LOGIN"] = "Giriş";
+$MESS["FM_FLT_SEARCH"] = "Ara";
+$MESS["FM_FLT_SEARCH_TITLE"] = "Aradığın söz dizisini gir";
+$MESS["FM_FLT_START_DATE"] = "Üyelik başlangıç tarihi";
+$MESS["FM_FLT_START_DATE_ALT"] = "Üyelik başlangıç tarihi";
+$MESS["FM_FLT_SUBSCR_TYPE"] = "Üyelik Türü";
+$MESS["FM_FLT_SUBSCR_TYPE_ALT"] = "Üyelik Türü";
+$MESS["FM_HEAD_EMAIL"] = "E-Posta";
+$MESS["FM_HEAD_FORUM_USER_ID"] = "FID";
+$MESS["FM_HEAD_LAST_NAME"] = "Soyadı";
+$MESS["FM_HEAD_LOGIN"] = "Giriş";
+$MESS["FM_HEAD_NAME"] = "Ad";
+$MESS["FM_HEAD_START_DATE"] = "Üyelik başlangıç tarihi";
+$MESS["FM_HEAD_SUBSC"] = "Başvuruların sayısı";
+$MESS["FM_HEAD_USER_ID"] = "ID";
+$MESS["FM_MAIN_EDIT_TITLE"] = "Kullanıcı Profilini Düzenle";
+$MESS["FM_NEW_TOPIC_ONLY"] = "Sadece yeni başlıklar";
+$MESS["FM_NO"] = "Hayır";
+$MESS["FM_SPACE"] = "Seçili yok";
+$MESS["FM_TITLE"] = "Üyelik Yönetimi";
+$MESS["FM_TITLE_PAGE"] = "Forum kullanıcıları";
+$MESS["FM_TYPICAL"] = "Yeni başlık mesajları";
+$MESS["FM_WRONG_DATE_FROM"] = "Lütfen oluşturma tarihi için doğru \"Başlangıç\" tarihi gir";
+$MESS["FM_WRONG_DATE_TO"] = "Lütfen oluşturma tarihi için doğru \"Bitiş\" tarihi gir";
+$MESS["FM_WRONG_PERIOD"] = "Periyot hatalı belirtildi";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Kontrol edilen:";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Seçili:";
+?>

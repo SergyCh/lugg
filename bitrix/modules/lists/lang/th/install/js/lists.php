@@ -1,0 +1,4 @@
+<?
+$MESS["LISTS_ASSETS_JS_STATUS_ACTION_ERROR"] = "นั่นคือข้อผิดพลาด";
+$MESS["LISTS_ASSETS_JS_STATUS_ACTION_SUCCESS"] = "สำเร็จ";
+?>

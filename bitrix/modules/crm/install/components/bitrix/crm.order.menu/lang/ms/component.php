@@ -1,0 +1,22 @@
+<?php
+$MESS["DEAL_ORDER_SCENARIO"] = "Mod pengendalian pesanan";
+$MESS["ORDER_ADD"] = "Pesanan baru";
+$MESS["ORDER_ADD_TITLE"] = "Pesanan baru";
+$MESS["ORDER_CANCEL"] = "Batal pesanan";
+$MESS["ORDER_CANCEL_TITLE"] = "Batal pesanan";
+$MESS["ORDER_COPY"] = "Salin";
+$MESS["ORDER_COPY_TITLE"] = "Salin pesanan";
+$MESS["ORDER_DELETE"] = "Hapus pesanan";
+$MESS["ORDER_DELETE_TITLE"] = "Hapus pesanan";
+$MESS["ORDER_DOCUMENT_BUTTON_TEXT"] = "Dokumen";
+$MESS["ORDER_DOCUMENT_BUTTON_TITLE"] = "Cipta dokumen mengenai pesanan";
+$MESS["ORDER_EDIT_ORDER_FORM"] = "Tetapkan borang daftar keluar";
+$MESS["ORDER_EDIT_ORDER_FORM_TITLE"] = "Tetapkan Borang Daftar Keluar";
+$MESS["ORDER_EXPORT_CSV"] = "Eksport pesanan ke CSV";
+$MESS["ORDER_EXPORT_CSV_TITLE"] = "Eksport pesanan ke CSV";
+$MESS["ORDER_EXPORT_EXCEL"] = "Eksport pesanan ke Microsoft Excel";
+$MESS["ORDER_EXPORT_EXCEL_TITLE"] = "Eksport pesanan ke Microsoft Excel";
+$MESS["ORDER_RESTORE"] = "Pulih pesanan";
+$MESS["ORDER_RESTORE_TITLE"] = "Pulih pesanan";
+$MESS["ORDER_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "Eksport semua medan pesanan";
+$MESS["ORDER_STEXPORT_SUMMARY"] = "Ini akan mencipta fail eksport pesanan. Mengeksport jumlah data yang besar mungkin mengambil sedikit masa.";

@@ -1,0 +1,35 @@
+<?
+$MESS["ADD"] = "新しいユーザーを追加する";
+$MESS["DESCRIPTION"] = "説明";
+$MESS["EDIT_TASK_TITLE"] = "##ID#のアクセスレベルを編集";
+$MESS["KERNEL"] = "メインモジュール:";
+$MESS["LETTER"] = "文字";
+$MESS["MAIN_COPY_RECORD"] = "テンプレートをコピーする";
+$MESS["MAIN_COPY_RECORD_TITLE"] = "テンプレートコピーを作成する";
+$MESS["MAIN_DELETE_RECORD"] = "削除";
+$MESS["MAIN_DELETE_RECORD_CONF"] = "このテンプレートを削除してもよろしいですか?";
+$MESS["MAIN_DELETE_RECORD_TITLE"] = "現在のテンプレートを削除する";
+$MESS["MAIN_NEW_RECORD"] = "追加";
+$MESS["MAIN_NEW_RECORD_TITLE"] = "新しいテンプレートを追加する";
+$MESS["MAIN_YES"] = "はい";
+$MESS["MODULE_ID"] = "モジュール:";
+$MESS["NAME"] = "名前:";
+$MESS["NEW_TASK_TITLE"] = "アクセスレベルを追加";
+$MESS["RECORD_LIST"] = "ユーザーリスト";
+$MESS["RECORD_LIST_TITLE"] = "リストを見る";
+$MESS["RESET"] = "リセット";
+$MESS["SAVE"] = "変更内容を保存";
+$MESS["STRING_ID"] = "String id:";
+$MESS["SYS_TITLE"] = "システム";
+$MESS["TAB_1"] = "パラメータ";
+$MESS["TAB_1_TITLE"] = "アクセスレベルのパラメータ";
+$MESS["TAB_2"] = "セキュリティ";
+$MESS["TAB_2_TITLE"] = "このアクセスレベルの管理下にある操作";
+$MESS["TASK_BINDING"] = "バインディング";
+$MESS["TASK_BINDING_FILE"] = "ファイルフォルダー";
+$MESS["TASK_BINDING_MODULE"] = "モジュール";
+$MESS["TASK_NAME_WARNING"] = "シンボルIDが提供されていないか、システムにすでに存在しています";
+$MESS["TASK_NONE_OPERATIONS"] = "モジュール \"#MODULE_ID#\"にバインド \"#BINDING#\"の操作がありません";
+$MESS["TASK_SAVE_ERROR"] = "タスクの保存中にエラー";
+$MESS["TBL_GROUP_DATE"] = "アクティブ期間";
+?>

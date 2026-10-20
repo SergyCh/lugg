@@ -1,0 +1,12 @@
+<?
+$MESS["JS_AVATAR_EDITOR_CAMERA"] = "Kamera";
+$MESS["JS_AVATAR_EDITOR_CANCEL_BUTTON"] = "Batal";
+$MESS["JS_AVATAR_EDITOR_DROP_FILES_INTO_THIS_AREA"] = "Tarik dan lepas imej di sini";
+$MESS["JS_AVATAR_EDITOR_ERROR"] = "Ralat: ";
+$MESS["JS_AVATAR_EDITOR_ERROR_IMAGE_DEPLOYING"] = "Ralat menunjukkan imej";
+$MESS["JS_AVATAR_EDITOR_FILE"] = "Fail";
+$MESS["JS_AVATAR_EDITOR_PICK_UP_THE_FILE"] = "Muat naik daripada pemacu...";
+$MESS["JS_AVATAR_EDITOR_SAVE_BUTTON"] = "Simpan";
+$MESS["JS_AVATAR_EDITOR_TITLE_BAR"] = "Muat naik fail";
+$MESS["JS_AVATAR_EDITOR_TRY_AGAIN"] = "Cuba lagi";
+?>

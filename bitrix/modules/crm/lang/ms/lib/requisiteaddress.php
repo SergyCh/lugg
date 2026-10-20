@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_REQUISITE_ADDRESS_TYPE_BENEFICIARY"] = "Alamat benefisiari";
+$MESS["CRM_REQUISITE_ADDRESS_TYPE_DELIVERY"] = "Alamat penghantaran";
+$MESS["CRM_REQUISITE_ADDRESS_TYPE_HOME"] = "Alamat berdaftar";

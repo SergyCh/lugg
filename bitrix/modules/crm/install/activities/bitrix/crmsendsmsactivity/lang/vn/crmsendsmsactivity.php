@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_SSMSA_EMPTY_PHONE_NUMBER"] = "Số điện thoại chưa được quy định";
+$MESS["CRM_SSMSA_EMPTY_PROVIDER"] = "Không có nhà cung cấp nào được lựa chọn.";
+$MESS["CRM_SSMSA_EMPTY_TEXT"] = "Loại tin nhắn bị bỏ trống.";
+$MESS["CRM_SSMSA_MESSAGE_FROM"] = "Từ";
+$MESS["CRM_SSMSA_MESSAGE_TEXT"] = "Nội dung thư";
+$MESS["CRM_SSMSA_NO_MESSAGESERVICE"] = "Mô-đun \"Messaging Service\" không được cài đặt.";
+$MESS["CRM_SSMSA_NO_PROVIDER"] = "Nhà cung cấp SMS không được đăng ký hoặc đã bị xóa.";
+$MESS["CRM_SSMSA_PAYMENT_REQUIRED"] = "Ứng dụng không được trả tiền";
+$MESS["CRM_SSMSA_PHONE_TYPE"] = "Loại số điện thoại của khách hàng";
+$MESS["CRM_SSMSA_PHONE_TYPE_EMPTY_OPTION"] = "Tự động lựa chọn";
+$MESS["CRM_SSMSA_PROVIDER"] = "Nhà cung cấp";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE"] = "Loại người nhận";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_ENTITY"] = "Khách hàng";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_USER"] = "Nhân viên";
+$MESS["CRM_SSMSA_RECIPIENT_USER"] = "Nhân viên";
+$MESS["CRM_SSMSA_SEND_ACTIVITY_SUBJECT"] = "Tin nhắn SMS gửi đi";
+$MESS["CRM_SSMSA_SEND_RESULT_TRUE"] = "Tin nhắn SMS được gửi đến #PHONE#";
+$MESS["CRM_SSMSA_TIMELINE_ERROR"] = "Tin nhắn chưa được gửi đi. #ERROR_TEXT#";

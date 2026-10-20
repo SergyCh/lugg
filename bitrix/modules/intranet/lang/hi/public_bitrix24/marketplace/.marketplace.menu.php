@@ -1,0 +1,6 @@
+<?
+$MESS["MARKETPLACE_BEST"] = "टॉप";
+$MESS["MARKETPLACE_CATEGORIES"] = "श्रेणियाँ";
+$MESS["MARKETPLACE_SHOPPING"] = "मेरे ऐप्स";
+$MESS["MARKETPLACE_UPDATES"] = "अपडेट";
+?>

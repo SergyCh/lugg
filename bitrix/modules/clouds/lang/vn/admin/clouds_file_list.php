@@ -1,0 +1,26 @@
+<?php
+$MESS["CLO_STORAGE_FILE_CANCEL_BTN"] = "Huỷ";
+$MESS["CLO_STORAGE_FILE_DELETE"] = "Xoá";
+$MESS["CLO_STORAGE_FILE_DELETE_CONF"] = "Bạn có muốn là bạn xóa bỏ tập tin không thể phục hồi?";
+$MESS["CLO_STORAGE_FILE_DELETE_PROGRESS"] = "Tập tin được xóa gần nhất: <b>#last_deleted#</b>.";
+$MESS["CLO_STORAGE_FILE_EXISTS_ERROR"] = "Một tập tin với tên của nó đã sẵn sàng kết thúc trong cloude lưu trữ";
+$MESS["CLO_STORAGE_FILE_LISTING"] = "Tải danh sách tập tin lưu trữ đám mây";
+$MESS["CLO_STORAGE_FILE_LIST_ERROR"] = "Lỗi cài đặt danh sách thư mục";
+$MESS["CLO_STORAGE_FILE_NAME"] = "Tên";
+$MESS["CLO_STORAGE_FILE_OPEN_ERROR"] = "Lỗi mời tập tin cho việc đọc";
+$MESS["CLO_STORAGE_FILE_PATH_INPUT"] = "Đường dẫn";
+$MESS["CLO_STORAGE_FILE_REFRESH"] = "Làm mới";
+$MESS["CLO_STORAGE_FILE_REFRESH_TITLE"] = "Làm mới danh sách tập tin lưu trữ đám mây";
+$MESS["CLO_STORAGE_FILE_SHOW_DIR_SIZE"] = "Kích thước thư mục";
+$MESS["CLO_STORAGE_FILE_SHOW_DIR_SIZE_TITLE"] = "Xem kích thước thư mục, Bao gồm các thư mục lồng";
+$MESS["CLO_STORAGE_FILE_SIZE"] = "Kích thước";
+$MESS["CLO_STORAGE_FILE_STOP"] = "Dừng";
+$MESS["CLO_STORAGE_FILE_UNKNOWN_ERROR"] = "Không biêt lỗi [#CODE#].";
+$MESS["CLO_STORAGE_FILE_UPLOAD"] = "Tập tin mới";
+$MESS["CLO_STORAGE_FILE_UPLOAD_BTN"] = "Tải lên";
+$MESS["CLO_STORAGE_FILE_UPLOAD_DONE"] = "Tập tin đăng tải";
+$MESS["CLO_STORAGE_FILE_UPLOAD_ERROR"] = "Lỗi đăng tải tập tin:";
+$MESS["CLO_STORAGE_FILE_UPLOAD_INPUT"] = "Tập tin";
+$MESS["CLO_STORAGE_FILE_UPLOAD_IN_PROGRESS"] = "Tập tin đăng tải bây giờ:";
+$MESS["CLO_STORAGE_FILE_UPLOAD_PROGRESS"] = "Được đăng tải: <b>#bytes#</b> of <b>#file_size#</b>.";
+$MESS["CLO_STORAGE_FILE_UPLOAD_TITLE"] = "Đăng tải tập tin mới đến cloud lưu trữ";

@@ -1,0 +1,9 @@
+<?php
+$MESS["LANDING_HOOK_DETAIL_HELP"] = "その他";
+$MESS["LANDING_HOOK_GACOUNTER_COUNTER"] = "Googleアナリティクス";
+$MESS["LANDING_HOOK_GACOUNTER_PLACEHOLDER"] = "IDを入力";
+$MESS["LANDING_HOOK_GACOUNTER_PLACEHOLDER_1"] = "Universal Analytics ID を入力してください (UA-...)";
+$MESS["LANDING_HOOK_GACOUNTER_PLACEHOLDER_2"] = "Google Analytics 4 ID を入力してください (G-...)";
+$MESS["LANDING_HOOK_GACOUNTER_SEND_CLICK"] = "送信ボタンとリンクのクリック統計";
+$MESS["LANDING_HOOK_GACOUNTER_SEND_SHOW"] = "ページブロック表示の統計を送信する";
+$MESS["LANDING_HOOK_GACOUNTER_USE"] = "Googleアナリティクス";

@@ -1,0 +1,14 @@
+<?php
+$MESS["CRM_TIMELINE_ACTIVITY_CREATION"] = "Aktivitas dibuat: #TITLE#";
+$MESS["CRM_TIMELINE_COMPANY_CREATION"] = "Perusahaan dibuat";
+$MESS["CRM_TIMELINE_CONTACT_CREATION"] = "Kontak dibuat";
+$MESS["CRM_TIMELINE_DEAL_CREATION"] = "Transaksi dibuat";
+$MESS["CRM_TIMELINE_DEAL_ORDER_TITLE"] = "Untuk pesanan: <a href='#HREF#'>##ORDER_ID#</a> pada #DATE_TIME# (sebesar #PRICE_WITH_CURRENCY#)";
+$MESS["CRM_TIMELINE_INVOICE_CREATION"] = "Invois dibuat";
+$MESS["CRM_TIMELINE_LEAD_CREATION"] = "Prospek dibuat";
+$MESS["CRM_TIMELINE_ORDER_CREATION"] = "Order dibuat";
+$MESS["CRM_TIMELINE_ORDER_PAYMENT_CREATION"] = "Pembayaran dibuat";
+$MESS["CRM_TIMELINE_ORDER_SHIPMENT_CREATION"] = "Pengiriman dibuat";
+$MESS["CRM_TIMELINE_QUOTE_CREATION"] = "Penawaran dibuat";
+$MESS["CRM_TIMELINE_RECURRING_DEAL_CREATION"] = "Template transaksi dibuat";
+$MESS["CRM_TIMELINE_TASK_CREATION"] = "Tugas dibuat: #TITLE#";

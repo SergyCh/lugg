@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_DESCRIPTION"] = "Thay đổi giai đoạn khi tin nhắn ban đầu của khách hàng được trả lời quá muộn.";
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_FIELD_ANSWER_TIME"] = "Thời gian hồi đáp (giây)";
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_FIELD_CONFIG_ID"] = "Kênh Mở";
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_NAME"] = "Nhân viên đã chấp nhận cuộc trò chuyện (thời gian phản ứng)";
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_NAME_1"] = "Theo dõi thời gian chấp nhận cuộc trò chuyện";
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_RETURN_DATE_LAST_MESSAGE"] = "Thời gian nhắn tin gần nhất";
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_RETURN_OPERATOR_ID"] = "Nhân viên";

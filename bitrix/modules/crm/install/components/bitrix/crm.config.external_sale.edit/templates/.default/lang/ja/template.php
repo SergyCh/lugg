@@ -1,0 +1,32 @@
+<?
+$MESS["BPWC_WLC_NEED_FIRST_SYNC1"] = "インポートは初めて手動で実行する必要があります";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC1_DO"] = "インポートを開始する";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC2"] = "開催中";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC3"] = "インポートエラー:";
+$MESS["BPWC_WNCT_2LIST"] = "オンラインショップ";
+$MESS["BPWC_WNCT_2SYNC"] = "インポート";
+$MESS["BPWC_WNCT_ACTIVE"] = "アクティブ";
+$MESS["BPWC_WNCT_DATA_SYNC_PERIOD"] = "同期期間(分、0を無効にする)";
+$MESS["BPWC_WNCT_DATE_CREATE"] = "作成日";
+$MESS["BPWC_WNCT_DATE_UPDATE"] = "最終更新日";
+$MESS["BPWC_WNCT_DO_SELECT"] = "選択";
+$MESS["BPWC_WNCT_IMPORT_GROUP_ID"] = "通知グループ";
+$MESS["BPWC_WNCT_IMPORT_PERIOD"] = "アップロード期間(日)";
+$MESS["BPWC_WNCT_IMPORT_PREFIX"] = "取引先プレフィックス";
+$MESS["BPWC_WNCT_IMPORT_PROBABILITY"] = "デフォルトの取引確率、%";
+$MESS["BPWC_WNCT_IMPORT_PUBLIC"] = "取引はデフォルトで公開されています";
+$MESS["BPWC_WNCT_IMPORT_RESPONSIBLE"] = "取引担当者（デフォルト)";
+$MESS["BPWC_WNCT_LABEL"] = "変更マーク";
+$MESS["BPWC_WNCT_LAST_STATUS_DATE"] = "最後に同期された";
+$MESS["BPWC_WNCT_LOGIN"] = "ユーザー名";
+$MESS["BPWC_WNCT_NAME"] = "名前";
+$MESS["BPWC_WNCT_NOTE_HINT"] = "すべてのステータスの注文を編集し、インポートおよびエクスポートする権限を持つショップユーザーのログインとパスワードを指定します";
+$MESS["BPWC_WNCT_PASSWORD"] = "パスワード";
+$MESS["BPWC_WNCT_SIZE"] = "アップロードあたりの最大注文数";
+$MESS["BPWC_WNCT_STATUS"] = "最後の同期ステータス";
+$MESS["BPWC_WNCT_TAB1"] = "オンラインショップ";
+$MESS["BPWC_WNCT_TAB1T"] = "パラメータの編集";
+$MESS["BPWC_WNCT_TAB2"] = "設定";
+$MESS["BPWC_WNCT_TAB2T"] = "その他の設定";
+$MESS["BPWC_WNCT_URL"] = "URL";
+?>

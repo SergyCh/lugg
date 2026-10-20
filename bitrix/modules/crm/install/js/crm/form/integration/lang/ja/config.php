@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_FORM_INTEGRATION_JS_FIELD_MAP"] = "送信されたデータを保存する CRM のフィールドを選択してください";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM"] = "形";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_CHOOSE"] = "送信されたデータを CRM に保存するフォームを選択してください";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_EMPTY"] = "使用可能なフォームはありません。%name% アカウントでフォームを作成してください。";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_BTN"] = "接続";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_DESC"] = "送信されたフォームを CRM に直接格納できます。";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_TITLE"] = "%providerName% から接続してください！";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGOUT_BTN"] = "切断";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION"] = "%providerName% との新しい統合を使用できるようになりました！";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION_BTN"] = "新バージョンで開く";
+$MESS["CRM_FORM_INTEGRATION_JS_NOT_SELECTED"] = "未選択";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CHOOSE"] = "フォームに進むためのページを選択してください";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_BTN"] = "接続";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_INFO"] = "フォームを表示するためのグループを接続してください";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_DISCONNECT_BTN"] = "グループを切断";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_EMPTY"] = "使用可能なページはありません。%providerName% アカウントでページとフォームを作成してください。";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_FACEBOOK"] = "ページ";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_VKONTAKTE"] = "グループ";
+$MESS["CRM_FORM_INTEGRATION_JS_PROVIDER_FACEBOOK"] = "Facebook";

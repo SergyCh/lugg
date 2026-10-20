@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_CHECK_READ_PERMISSION_ERROR_MESSAGE"] = "没有足够权限来执行操作";
+?>

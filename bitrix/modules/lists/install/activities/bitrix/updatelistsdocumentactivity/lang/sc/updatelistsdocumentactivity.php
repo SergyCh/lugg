@@ -1,0 +1,12 @@
+<?
+$MESS["BPULDA_DOC_TYPE"] = "实体类型";
+$MESS["BPULDA_DT_LISTS"] = "列表";
+$MESS["BPULDA_DT_LISTS_SOCNET"] = "工作组和项目列表";
+$MESS["BPULDA_DT_PROCESSES"] = "流程";
+$MESS["BPULDA_ELEMENT_ID"] = "项目 ID";
+$MESS["BPULDA_ERROR_DT"] = "实体类型不正确。";
+$MESS["BPULDA_ERROR_ELEMENT_ID"] = "缺少项目 ID";
+$MESS["BPULDA_ERROR_FIELDS"] = "未指定项目字段";
+$MESS["BPULDA_FIELD_REQUIED"] = "字段“#FIELD#”为必填。";
+$MESS["BPULDA_WRONG_TYPE"] = "未定义“#PARAM#”参数类型。";
+?>

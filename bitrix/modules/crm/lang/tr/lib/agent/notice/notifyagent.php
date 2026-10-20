@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_AGENT_NOTICE_NOTIFY_AGENT_ABOUT_REPEAT_LEAD"] = "Tekrar işlem yapan aday müşteriler Bitrix24 sisteminizde aktif durumda! Mevcut bir müşteri sizinle iletişim kurduğunda, CRM sistemi onu tanır ve tekrar işlem yapan müşteri adayı kaydını oluşturur böylece bu kayıt yönetici tarafından işlenip yeni bir satış oluşturulabilmesi için kullanılabilir. <a href=\"https://helpdesk.bitrix24.com/open/7348303/\">Ayrıntılar</a>";
+?>

@@ -1,0 +1,35 @@
+<?
+$MESS["CRM_ENTITY_ADDRESS_1"] = "Đường phố, xây dựng";
+$MESS["CRM_ENTITY_ADDRESS_2"] = "Chung cư / Căn hộ cao cấp";
+$MESS["CRM_ENTITY_ADDRESS_CHANGE_EVENT_EMPTY"] = "-Trống-";
+$MESS["CRM_ENTITY_ADDRESS_CITY"] = "Thành phố";
+$MESS["CRM_ENTITY_ADDRESS_COUNTRY"] = "Quốc gia";
+$MESS["CRM_ENTITY_ADDRESS_POSTAL_CODE"] = "Mã bưu điện";
+$MESS["CRM_ENTITY_ADDRESS_PROVINCE"] = "Tiểu bang / Tỉnh";
+$MESS["CRM_ENTITY_ADDRESS_PRY"] = "Địa chỉ phố";
+$MESS["CRM_ENTITY_ADDRESS_REG"] = "Địa chỉ pháp lý";
+$MESS["CRM_ENTITY_ADDRESS_REGION"] = "Khu vực";
+$MESS["CRM_ENTITY_FULL_ADDRESS"] = "Địa chỉ nhà";
+$MESS["CRM_ENTITY_FULL_REG_ADDRESS"] = "Địa chỉ thanh toán";
+$MESS["CRM_ENTITY_REG_ADDRESS_1"] = "Đường phố, xây dựng (thanh toán)";
+$MESS["CRM_ENTITY_REG_ADDRESS_2"] = "Chung cư / căn hộ (thanh toán)";
+$MESS["CRM_ENTITY_REG_ADDRESS_CITY"] = "Thành phố (thanh toán)";
+$MESS["CRM_ENTITY_REG_ADDRESS_COUNTRY"] = "Quốc gia (thanh toán)";
+$MESS["CRM_ENTITY_REG_ADDRESS_POSTAL_CODE"] = "Mã bưu điện (thanh toán)";
+$MESS["CRM_ENTITY_REG_ADDRESS_PROVINCE"] = "Tiểu bang / Tỉnh (thanh toán)";
+$MESS["CRM_ENTITY_REG_ADDRESS_REGION"] = "Tỉnh (thanh toán)";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_1"] = "Đường";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_2"] = "Căn hộ / Phòng";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_CITY"] = "Thành phố";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_COUNTRY"] = "Quốc gia";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_POSTAL_CODE"] = "Mã bưu điện";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_PROVINCE"] = "Tiểu bang / Tỉnh";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_REGION"] = "Khu vực";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_1"] = "Đường (thanh toán)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_2"] = "Căn hộ / Phòng (thanh toán)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_CITY"] = "Thành phố (thanh toán)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_COUNTRY"] = "Quốc gia (thanh toán)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_POSTAL_CODE"] = "Mã bưu điện (thanh toán)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_PROVINCE"] = "Tiểu bang / Tỉnh (thanh toán)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_REGION"] = "Tỉnh (thanh toán)";
+?>

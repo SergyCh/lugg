@@ -1,0 +1,37 @@
+<?
+$MESS["FM_ACT_DELETE"] = "削除";
+$MESS["FM_ACT_DEL_CONFIRM"] = "すべてのユーザーの購読を削除しますか?";
+$MESS["FM_ACT_EDIT"] = "編集";
+$MESS["FM_ALL_MESSAGE"] = "すべてのフォーラムメッセージ";
+$MESS["FM_FLT_EMAIL"] = "メールアドレス";
+$MESS["FM_FLT_FIO"] = "姓、名、ミドルネーム";
+$MESS["FM_FLT_FORUM"] = "フォーラム";
+$MESS["FM_FLT_FORUM_ALT"] = "フォーラム";
+$MESS["FM_FLT_LOGIN"] = "ユーザー名";
+$MESS["FM_FLT_SEARCH"] = "検索";
+$MESS["FM_FLT_SEARCH_TITLE"] = "検索文字列を入力してください";
+$MESS["FM_FLT_START_DATE"] = "購読開始日";
+$MESS["FM_FLT_START_DATE_ALT"] = "購読開始日";
+$MESS["FM_FLT_SUBSCR_TYPE"] = "購読タイプ";
+$MESS["FM_FLT_SUBSCR_TYPE_ALT"] = "購読タイプ";
+$MESS["FM_HEAD_EMAIL"] = "メールアドレス";
+$MESS["FM_HEAD_FORUM_USER_ID"] = "FID";
+$MESS["FM_HEAD_LAST_NAME"] = "姓";
+$MESS["FM_HEAD_LOGIN"] = "ユーザー名";
+$MESS["FM_HEAD_NAME"] = "名前";
+$MESS["FM_HEAD_START_DATE"] = "購読開始日";
+$MESS["FM_HEAD_SUBSC"] = "サブスクリプション数";
+$MESS["FM_HEAD_USER_ID"] = "ID";
+$MESS["FM_MAIN_EDIT_TITLE"] = "ユーザープロフィールの編集";
+$MESS["FM_NEW_TOPIC_ONLY"] = "新しいトピックのみ";
+$MESS["FM_NO"] = "いいえ";
+$MESS["FM_SPACE"] = "未選択";
+$MESS["FM_TITLE"] = "トピックを別のフォーラムに移動する";
+$MESS["FM_TITLE_PAGE"] = "メッセージ移動";
+$MESS["FM_TYPICAL"] = "新しいトピックメッセージ";
+$MESS["FM_WRONG_DATE_FROM"] = "作成日の正しい\"From\"日付を入力してください";
+$MESS["FM_WRONG_DATE_TO"] = "作成日の正しい\"Till\"日付を入力してください";
+$MESS["FM_WRONG_PERIOD"] = "期間が間違って指定されています";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "チェック済み:";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "選択済み:";
+?>

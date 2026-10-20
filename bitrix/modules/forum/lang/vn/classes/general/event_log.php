@@ -1,0 +1,35 @@
+<?
+$MESS["FORUM_FORUM_DELETE"] = "Xóa diễn đàn ";
+$MESS["FORUM_FORUM_EDIT"] = "Chỉnh sửa diễn đàn ";
+$MESS["FORUM_MESSAGE_APPROVE"] = "Duyệt qua tin nhắn ";
+$MESS["FORUM_MESSAGE_DELETE"] = "Xóa tin nhắn ";
+$MESS["FORUM_MESSAGE_EDIT"] = "Chỉnh sửa tin nhắn ";
+$MESS["FORUM_MESSAGE_MOVE"] = "Di chuyển tin nhắn ";
+$MESS["FORUM_MESSAGE_SPAM"] = "Bài viết đã bị xóa như thư xác ";
+$MESS["FORUM_MESSAGE_UNAPPROVE"] = "Ẩn tin nhắn";
+$MESS["FORUM_TOPIC_APPROVE"] = "Duyệt qua chủ đề ";
+$MESS["FORUM_TOPIC_CLOSE"] = "Đóng chủ đề ";
+$MESS["FORUM_TOPIC_DELETE"] = "Xóa chủ đề ";
+$MESS["FORUM_TOPIC_EDIT"] = "Chỉnh sửa chủ đề ";
+$MESS["FORUM_TOPIC_MOVE"] = "Di chuyển chủ đề ";
+$MESS["FORUM_TOPIC_OPEN"] = "Mở chủ đề ";
+$MESS["FORUM_TOPIC_SPAM"] = "Chủ đề đã bị xóa như thư rác ";
+$MESS["FORUM_TOPIC_STICK"] = "Ghim chủ đề ";
+$MESS["FORUM_TOPIC_UNAPPROVE"] = "Ẩn chủ đề ";
+$MESS["FORUM_TOPIC_UNSTICK"] = "Bỏ ghim chủ đề ";
+$MESS["LOG_FORUM"] = "Diễn đàn ";
+$MESS["LOG_FORUM_MESSAGE_APPROVE"] = "Một bài bài viết đã được duyệt qua trong \"NAME\"";
+$MESS["LOG_FORUM_MESSAGE_DELETE"] = "Một bài viết đã được xóa trong #NAME#";
+$MESS["LOG_FORUM_MESSAGE_EDIT"] = "Một bài viết đã được thay đổi trong #NAME#";
+$MESS["LOG_FORUM_MESSAGE_MOVE"] = "Một bài viết đã được di chuyển tới #NAME#";
+$MESS["LOG_FORUM_MESSAGE_UNAPPROVE"] = "Một bài viết đã được ẩn trong #NAME#";
+$MESS["LOG_FORUM_TOPIC_APPROVE"] = "Chủ đề #NAME# đã được duyệt qua ";
+$MESS["LOG_FORUM_TOPIC_CLOSE"] = "Chủ đề #NAME# đã được đóng ";
+$MESS["LOG_FORUM_TOPIC_DELETE"] = "Chủ để #NAME# đã được xóa ";
+$MESS["LOG_FORUM_TOPIC_EDIT"] = "Chủ đề #NAME# đã được thay đổi ";
+$MESS["LOG_FORUM_TOPIC_MOVE"] = "Chủ đề #NAME# đã được di chuyển tới diễn đàn \"#FORUM#\"";
+$MESS["LOG_FORUM_TOPIC_OPEN"] = "Chủ đề #NAME# đã được mở ";
+$MESS["LOG_FORUM_TOPIC_STICK"] = "Chủ đề #NAME# đã được ghim ";
+$MESS["LOG_FORUM_TOPIC_UNAPPROVE"] = "Chủ đề #NAME# đã được ẩn ";
+$MESS["LOG_FORUM_TOPIC_UNSTICK"] = "Chủ đề #NAME# được được bỏ ghim ";
+?>

@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_FIELD_OWNER_TYPE_ORDER_TITLE"] = "คำสั่งซื้อ ##ACCOUNT_NUMBER#";

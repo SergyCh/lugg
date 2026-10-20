@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_DUP_CRITERION_COMM_EMAIL_SUMMARY"] = "मैचिंग ईमेल: \"#DESCR#\"";
+$MESS["CRM_DUP_CRITERION_COMM_PHONE_SUMMARY"] = "मैचिंग फोन: \"#DESCR#\"";
+?>

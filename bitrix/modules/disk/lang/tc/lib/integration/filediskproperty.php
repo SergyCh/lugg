@@ -1,0 +1,4 @@
+<?
+$MESS["DISK_IBLOCK_PROPERTY_DISK_FILE"] = "檔案（雲碟）";
+$MESS["DISK_IBLOCK_PROPERTY_FORMAT_ERROR"] = "欄位格式無效：檔案（雲碟）";
+?>

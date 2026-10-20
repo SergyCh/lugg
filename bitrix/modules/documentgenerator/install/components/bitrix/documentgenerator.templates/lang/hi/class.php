@@ -1,0 +1,28 @@
+<?
+$MESS["DOCGEN_TEMPLATE_DOWNLOAD_ADD_TEMPLATE"] = "टेम्पलेट लोड करें";
+$MESS["DOCGEN_TEMPLATE_DOWNLOAD_ADD_TEMPLATE_ERROR_MODULE"] = "आवश्यक मॉड्यूल का उपयोग करने में असमर्थ";
+$MESS["DOCGEN_TEMPLATE_DOWNLOAD_EDIT_TEMPLATE"] = "टेम्पलेट संपादित करें";
+$MESS["DOCGEN_TEMPLATE_DOWNLOAD_PERMISSIONS_ERROR"] = "आपको टेम्पलेट्स संपादित करने की अनुमति नहीं है।";
+$MESS["DOCGEN_TEMPLATE_DOWNLOAD_PERMISSIONS_ERROR_TEMPLATE"] = "आपको यह टेम्पलेट संपादित करने की अनुमति नहीं है";
+$MESS["DOCGEN_TEMPLATE_DOWNLOAD_TEMPLATE_NOT_FOUND"] = "टेम्पलेट नहीं मिला";
+$MESS["DOCGEN_TEMPLATE_LIST_ACTIVE"] = "सक्रिय";
+$MESS["DOCGEN_TEMPLATE_LIST_ACTIVE_NO"] = "नहीं";
+$MESS["DOCGEN_TEMPLATE_LIST_ACTIVE_YES"] = "हाँ";
+$MESS["DOCGEN_TEMPLATE_LIST_CONFIG"] = "सेटिंग";
+$MESS["DOCGEN_TEMPLATE_LIST_CREATED_BY"] = "इनके द्वारा सृजित";
+$MESS["DOCGEN_TEMPLATE_LIST_CREATE_TIME"] = "बनाने की तिथि";
+$MESS["DOCGEN_TEMPLATE_LIST_DELETE"] = "डिलीट करें";
+$MESS["DOCGEN_TEMPLATE_LIST_DOWNLOAD"] = "डाउनलोड करें";
+$MESS["DOCGEN_TEMPLATE_LIST_EDIT"] = "संपादित करें";
+$MESS["DOCGEN_TEMPLATE_LIST_LOAD_DEFAULT_TEMPLATES"] = "लाइब्रेरी से टेम्पलेट्स लोड करें";
+$MESS["DOCGEN_TEMPLATE_LIST_NAME"] = "नाम";
+$MESS["DOCGEN_TEMPLATE_LIST_PERMS"] = "पहुँच अनुमतियाँ";
+$MESS["DOCGEN_TEMPLATE_LIST_PLACEHOLDERS"] = "फ़ील्ड";
+$MESS["DOCGEN_TEMPLATE_LIST_PROVIDERS"] = "सेक्शन पर बाइंड करें";
+$MESS["DOCGEN_TEMPLATE_LIST_REGION"] = "देश";
+$MESS["DOCGEN_TEMPLATE_LIST_SORT"] = "सॉर्ट करें";
+$MESS["DOCGEN_TEMPLATE_LIST_TEMPLATE_NOT_FOUND"] = "टेम्पलेट नहीं मिला";
+$MESS["DOCGEN_TEMPLATE_LIST_TITLE"] = "टेम्पलेट्स";
+$MESS["DOCGEN_TEMPLATE_LIST_UPDATED_BY"] = "इनके द्वारा अपडेटेड";
+$MESS["DOCGEN_TEMPLATE_LIST_UPDATE_TIME"] = "संशोधन की तिथि";
+?>

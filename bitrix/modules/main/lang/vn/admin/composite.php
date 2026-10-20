@@ -1,0 +1,48 @@
+<?
+$MESS["COMPOSITE_BANNER_TEXT"] = "Nhanh hơn với Bitrix";
+$MESS["COMPOSITE_BANNER_URL"] = "http://www.bitrixsoft.com/composite/";
+$MESS["MAIN_ADD"] = "Thêm";
+$MESS["MAIN_COMPOSITE_BANNER_BGCOLOR"] = "Thay đổi màu nền";
+$MESS["MAIN_COMPOSITE_BANNER_DISCLAIMER"] = "Kích hoạt <b>Site tổng hợp</b> công nghệ sẽ tự động thêm một nút ở góc dưới bên phải của trang mà tính năng này được sử dụng. Các tham số để hiển thị các nút có thể được cấu hình. Nếu bạn cần phải đặt nút ở một vị trí khác nhau, bạn có thể nhập vào vị trí trong các site biểu mẫu sử dụng <b>id=&quot;bx-composite-banner&quot;</b>.";
+$MESS["MAIN_COMPOSITE_BANNER_SELECT_STYLE"] = "Nút xem";
+$MESS["MAIN_COMPOSITE_BANNER_SEP"] = "Nút";
+$MESS["MAIN_COMPOSITE_BANNER_STYLE"] = "Thay đổi logo và chú thích";
+$MESS["MAIN_COMPOSITE_BANNER_STYLE_WHITE"] = "Nền trắng";
+$MESS["MAIN_COMPOSITE_BUTTON_OFF"] = "Vô hiệu hóa chế độ tổng hợp";
+$MESS["MAIN_COMPOSITE_BUTTON_ON"] = "Kích hoạt chế độ tổng hợp";
+$MESS["MAIN_COMPOSITE_CHECK_CONNECTION"] = "Kiểm tra kết nối";
+$MESS["MAIN_COMPOSITE_CHECK_CONNECTION_ERR1"] = "PHP memcache không được cài đặt";
+$MESS["MAIN_COMPOSITE_CHECK_CONNECTION_ERR2"] = "Không thể kết nối memcached";
+$MESS["MAIN_COMPOSITE_CHECK_CONNECTION_OK"] = "Kết nối thành công";
+$MESS["MAIN_COMPOSITE_CLEAR_CACHE"] = "Thiết lập lại bộ nhớ cache";
+$MESS["MAIN_COMPOSITE_CLUSTER_HINT"] = "Sử dụng trang thiết lập mô-đun #A_START#Web Cluster#A_END#  để thiết lập tham số kết nối đến memcached.";
+$MESS["MAIN_COMPOSITE_DOMAINS"] = "Tên miền (bắt đầu mỗi một dòng mới)";
+$MESS["MAIN_COMPOSITE_EXC_MASK"] = "Bỏ mặt nạ định dạng";
+$MESS["MAIN_COMPOSITE_EXT_ERROR"] = "#EXTENSION# mở rộng không được cài đặt";
+$MESS["MAIN_COMPOSITE_HOST_HINT"] = "<b>Máy chủ</b> trường này có thể chỉ định một ổ cắm Unix, ví dụ: <i>unix:///tmp/memcached.socket</i>, <br> trong trường hợp này <b>Port</b> trường này phải được thiết lập để không (<b>0</b>).
+";
+$MESS["MAIN_COMPOSITE_INC_MASK"] = "Thêm mặt nạ định dạng";
+$MESS["MAIN_COMPOSITE_MEMCACHED_HOST"] = "Máy chủ";
+$MESS["MAIN_COMPOSITE_MEMCACHED_PORT"] = "Cổng";
+$MESS["MAIN_COMPOSITE_MODULE_ERROR"] = "#MODULE# mô-đun không được cài đặt";
+$MESS["MAIN_COMPOSITE_NO_PARAMETERS"] = "Chỉ lưu vào đĩa trang mà không có tham số";
+$MESS["MAIN_COMPOSITE_OFF"] = "Chế độ tổng hợp đã tắt";
+$MESS["MAIN_COMPOSITE_ON"] = "Chế độ tổng hợp đã mở";
+$MESS["MAIN_COMPOSITE_ONLY_PARAMETERS"] = "cũng lưu các trang chỉ với các tham số";
+$MESS["MAIN_COMPOSITE_OPT"] = "Các cài đặt";
+$MESS["MAIN_COMPOSITE_QUOTA"] = "Đĩa quote (MB)";
+$MESS["MAIN_COMPOSITE_RESET"] = "Trở lại mặc định";
+$MESS["MAIN_COMPOSITE_SAVE"] = "Lưu các thiết lập";
+$MESS["MAIN_COMPOSITE_STAT_FILE_SIZE"] = "Kích thước bộ nhớ cache hiện tại:";
+$MESS["MAIN_COMPOSITE_STORAGE"] = "Cửa hàng trong bộ nhớ cache";
+$MESS["MAIN_COMPOSITE_STORAGE_FILES"] = "các tập tin";
+$MESS["MAIN_COMPOSITE_STORAGE_TITLE"] = "Chế độ lưu trữ bộ nhớ cache";
+$MESS["MAIN_COMPOSITE_TAB"] = "Chế độ tổng hợp";
+$MESS["MAIN_COMPOSITE_TAB_GROUPS"] = "các nhóm";
+$MESS["MAIN_COMPOSITE_TAB_SITES"] = "Trang web";
+$MESS["MAIN_COMPOSITE_TAB_SITES_TITLE"] = "Kích hoạt chế độ tổng hợp cho các trang web cá nhân";
+$MESS["MAIN_COMPOSITE_TAB_TITLE"] = "Tham số và thiết lập";
+$MESS["MAIN_COMPOSITE_TITLE"] = "Trang web tổng hợp";
+$MESS["MAIN_COMPOSITE_WARNING"] = "Chế độ bộ nhớ cache tĩnh đã mở. Vui lòng vô hiệu hóa nó.";
+$MESS["MAIN_COMPOSITE_WARNING_EDUCATION"] = "-";
+?>

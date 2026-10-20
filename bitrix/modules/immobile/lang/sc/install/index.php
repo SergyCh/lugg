@@ -1,0 +1,6 @@
+<?php
+$MESS["IMMOBILE_DENIED"] = "访问被拒绝";
+$MESS["IMMOBILE_INSTALL_TITLE"] = "模块安装";
+$MESS["IMMOBILE_MODULE_DESCRIPTION"] = "该模块在移动应用中实现了即时通讯功能";
+$MESS["IMMOBILE_MODULE_NAME"] = "移动即时通讯工具";
+$MESS["IMMOBILE_UNINSTALL_TITLE"] = "模块卸载";

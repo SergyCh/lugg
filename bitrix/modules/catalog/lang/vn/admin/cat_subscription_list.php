@@ -1,0 +1,26 @@
+<?php
+$MESS["PSL_ACCESS_DENIED"] = "Truy cập bị từ chối";
+$MESS["PSL_ACTION_ACTIVATE"] = "Kích hoạt";
+$MESS["PSL_ACTION_DEACTIVATE"] = "Không hoạt động";
+$MESS["PSL_ACTION_DELETE"] = "xoá";
+$MESS["PSL_ACTIVE"] = "Hoạt động";
+$MESS["PSL_CONTACT_TYPE"] = "Loại liên lạc";
+$MESS["PSL_DATE_FROM"] = "Gói đăng ký hoạt động từ";
+$MESS["PSL_DATE_TO"] = "Gói đăng ký hoạt động đến";
+$MESS["PSL_DELETE_SUBSCRIBE"] = "Xóa";
+$MESS["PSL_FILTER_ACTIVE"] = "Hoạt động";
+$MESS["PSL_FILTER_CONTACT_TYPE"] = "Loại liên hệ";
+$MESS["PSL_FILTER_DATE_FROM"] = "Gói đăng ký hoạt động từ";
+$MESS["PSL_FILTER_DATE_TO"] = "Gói đăng ký hoạt động đến";
+$MESS["PSL_FILTER_ID"] = "ID";
+$MESS["PSL_FILTER_ITEM_ID"] = "ID sản phẩm";
+$MESS["PSL_FILTER_NO"] = "Không";
+$MESS["PSL_FILTER_USER_CONTACT"] = "Liên hệ người dùng";
+$MESS["PSL_FILTER_USER_ID"] = "Người dùng";
+$MESS["PSL_FILTER_YES"] = "Có";
+$MESS["PSL_ITEM_ID"] = "ID sản phẩm";
+$MESS["PSL_PAGE_TITLE"] = "Các đăng ký";
+$MESS["PSL_PRODUCT_NAME"] = "Tên sản phẩm";
+$MESS["PSL_SITE_ID"] = "ID Website";
+$MESS["PSL_USER"] = "Người dùng";
+$MESS["PSL_USER_CONTACT"] = "Liên hệ người dùng";

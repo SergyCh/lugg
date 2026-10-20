@@ -1,0 +1,22 @@
+<?php
+$MESS["CRM_SEMA_ACTIVITY_LINK_LABEL"] = "メッセージを開く";
+$MESS["CRM_SEMA_ATTACHMENT"] = "添付ファイル";
+$MESS["CRM_SEMA_ATTACHMENT_DISK"] = "ドライブ";
+$MESS["CRM_SEMA_ATTACHMENT_FILE_1"] = "要素ファイル";
+$MESS["CRM_SEMA_ATTACHMENT_TYPE"] = "アタッチメントタイプ";
+$MESS["CRM_SEMA_DEFAULT_BODY"] = "[テキストなし]";
+$MESS["CRM_SEMA_DEFAULT_SUBJECT"] = "新規Eメール(#DATE#)";
+$MESS["CRM_SEMA_EMAIL_CREATION_CANCELED"] = "メールメッセージがキャンセルされました";
+$MESS["CRM_SEMA_EMAIL_FROM"] = "From";
+$MESS["CRM_SEMA_EMAIL_SUBJECT"] = "題名";
+$MESS["CRM_SEMA_EMAIL_TO"] = "To";
+$MESS["CRM_SEMA_EMAIL_TYPE"] = "クライアントのアドレスタイプ";
+$MESS["CRM_SEMA_EMAIL_TYPE_EMPTY_OPTION"] = "自動選択";
+$MESS["CRM_SEMA_EMPTY_PROP"] = "メッセージテキストは必須です";
+$MESS["CRM_SEMA_MESSAGE_TEXT"] = "メッセージテキスト";
+$MESS["CRM_SEMA_MESSAGE_TEXT_TYPE"] = "テキストタイプ";
+$MESS["CRM_SEMA_NO_ADDRESSER"] = "クライアントの電子メールが指定されていない";
+$MESS["CRM_SEMA_NO_FROM"] = "メッセージの送信者が間違っているか、指定されていません";
+$MESS["CRM_SEMA_NO_RESPONSIBLE"] = "責任者が見つかりませんでした";
+$MESS["CRM_SEMA_TIMELINE_ERROR"] = "メッセージは送信されませんでした。#ERROR_TEXT#";
+$MESS["CRM_SEMA_USE_LINK_TRACKER"] = "クリック追跡を有効にする";

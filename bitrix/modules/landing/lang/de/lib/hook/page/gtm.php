@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_HOOK_DETAIL_HELP"] = "Mehr";
+$MESS["LANDING_HOOK_GTM_PLACEHOLDER"] = "ID eingeben";
+?>

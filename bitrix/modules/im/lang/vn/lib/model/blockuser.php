@@ -1,0 +1,4 @@
+<?php
+$MESS["BLOCK_USER_ENTITY_CHAT_ID_FIELD"] = "ID Trò chuyện";
+$MESS["BLOCK_USER_ENTITY_ID_FIELD"] = "ID riêng";
+$MESS["BLOCK_USER_ENTITY_USER_ID_FIELD"] = "ID người dùng";

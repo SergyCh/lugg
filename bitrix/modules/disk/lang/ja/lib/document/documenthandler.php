@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_DOC_HANDLER_ERROR_REQUIRED_PARAMETER"] = "パラメータ#PARAM#は必須ですが欠落しています";
+?>

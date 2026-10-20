@@ -1,0 +1,34 @@
+<?
+$MESS["CRM_BANK_DETAIL_FILTER_PREFIX"] = "รายละเอียดธนาคาร";
+$MESS["CRM_REQUISITE_ERR_ACCESS_DENIED_COMPANY_UPDATE"] = "การเข้าถึงการแก้ไขบริษัทถูกปฏิเสธ (ไอดี: #ID#)";
+$MESS["CRM_REQUISITE_ERR_ACCESS_DENIED_CONTACT_UPDATE"] = "การเข้าถึงการแก้ไขรายชื่อติดต่อถูกปฏิเสธ (ไอดี: #ID#)";
+$MESS["CRM_REQUISITE_ERR_COMPANY_GENITIVE"] = "รายละเอียดบริษัท";
+$MESS["CRM_REQUISITE_ERR_COMPANY_NOT_EXISTS"] = "ไม่พบบริษัท (ไอดี: #ID#)";
+$MESS["CRM_REQUISITE_ERR_CONTACT_GENITIVE"] = "รายละเอียดรายชื่อติดต่อ";
+$MESS["CRM_REQUISITE_ERR_CONTACT_NOT_EXISTS"] = "ไม่พบรายชื่อติดต่อ (ไอดี: #ID#)";
+$MESS["CRM_REQUISITE_ERR_CREATE_REQUISITE"] = "เกิดข้อผิดพลาดในการสร้าง #ENTITY_TYPE_NAME_GENITIVE# (ไอดี: #ID#)";
+$MESS["CRM_REQUISITE_ERR_DEF_IMP_PRESET_NOT_DEFINED"] = "ไม่มีการกำหนดเทมเพลตเพื่อนำเข้ารายละเอียด สำหรับเอนทิตี้ \"#ENTITY_TYPE#\"";
+$MESS["CRM_REQUISITE_ERR_DUP_CTRL_MODE_SKIP"] = "รายละเอียดไม่สามารถนำเข้าในโหมดข้ามสิ่งที่ซ้ำกันได้";
+$MESS["CRM_REQUISITE_ERR_IMP_PRESET_HAS_NO_ADDR_FIELD"] = "เทมเพลตนำเข้ารายละเอียดไม่ได้รวมฟิลด์ที่อยู่ (ไอดี: #ID#)";
+$MESS["CRM_REQUISITE_ERR_IMP_PRESET_NOT_EXISTS"] = "ไม่พบเทมเพลตนำเข้ารายละเอียด (ไอดี: #ID#)";
+$MESS["CRM_REQUISITE_ERR_INVALID_ENTITY_ID"] = "ไม่ได้ระบุเอนทิตี้เพื่อใช้พร้อมรายละเอียด";
+$MESS["CRM_REQUISITE_ERR_INVALID_ENTITY_TYPE"] = "ประเภทเอนทิตี้รายละเอียดไม่ถูกต้อง";
+$MESS["CRM_REQUISITE_ERR_INVALID_IMP_PRESET_ID"] = "ไอดีเทมเพลตนำเข้ารายละเอียดไม่ถูกต้อง";
+$MESS["CRM_REQUISITE_ERR_NOTHING_TO_DELETE"] = "ไม่พบรายละเอียดที่จะลบ";
+$MESS["CRM_REQUISITE_ERR_NO_ADDRESSES_TO_IMPORT"] = "ไม่มีที่อยู่ที่จะนำเข้า";
+$MESS["CRM_REQUISITE_ERR_ON_DELETE"] = "เกิดข้อผิดพลาดในการลบรายละเอียด";
+$MESS["CRM_REQUISITE_EXPORT_ADDRESS_TYPE_LABEL"] = "ประเภท";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_ACTIVE"] = "ใช้งานอยู่";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_ID"] = "ไอดี";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_NAME"] = "ชื่อ";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_COUNTRY_ID"] = "รหัสประเทศ";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_COUNTRY_NAME"] = "ประเทศ";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_ID"] = "ไอดีเทมเพลต";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_NAME"] = "เทมเพลต";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_SORT"] = "ลำดับการเรียง";
+$MESS["CRM_REQUISITE_FILTER_PREFIX"] = "รายละเอียด";
+$MESS["CRM_REQUISITE_FIXED_PRESET_COMPANY"] = "องค์กร";
+$MESS["CRM_REQUISITE_FIXED_PRESET_INDIVIDUAL"] = "เจ้าของแต่เพียงผู้เดียว";
+$MESS["CRM_REQUISITE_FIXED_PRESET_LEGALENTITY"] = "บริษัท";
+$MESS["CRM_REQUISITE_FIXED_PRESET_PERSON"] = "บุคคล";
+?>

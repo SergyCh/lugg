@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_QUOTE_CLOSED_TITLE"] = "报价已关闭";
+$MESS["CRM_QUOTE_QUOTE_NUMBER_TITLE"] = "报价 #";
+$MESS["CRM_QUOTE_TITLE_TITLE"] = "主题";

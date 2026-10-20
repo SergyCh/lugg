@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_TIMELINE_PRESENTER_RESTORATION_TITLE"] = "已从回收站恢复 CRM 项目";

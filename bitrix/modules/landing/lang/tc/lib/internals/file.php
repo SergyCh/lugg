@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_TABLE_FIELD_ENTITY_TYPE"] = "實體類型";
+?>

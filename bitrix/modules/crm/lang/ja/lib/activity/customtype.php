@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ACTIVITY_CUST_TYPE_UF_DESCR"] = "「#NAME#」のカスタムフィールド";
+$MESS["CRM_ACTIVITY_CUST_TYPE_UF_NAME"] = "アクティビティ\"#NAME#\"";
+?>

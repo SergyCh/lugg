@@ -1,0 +1,3 @@
+<?php
+$MESS["STORE_BARCODE_ENTITY_BARCODE_FIELD"] = "Barkod";
+$MESS["STORE_BARCODE_ENTITY_BARCODE_IS_NOT_UNIQUE"] = "#VALUE# barkodlu ürün zaten mevcut.";

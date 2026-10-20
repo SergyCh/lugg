@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_BADGE_OPEN_LINE_STATUS_FIELD_NAME"] = "แชทลูกค้า";
+$MESS["CRM_BADGE__OPEN_LINE_CHAT_NOT_READ"] = "ยังไม่ได้อ่าน";

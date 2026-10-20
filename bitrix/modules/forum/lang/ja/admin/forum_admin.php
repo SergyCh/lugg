@@ -1,0 +1,34 @@
+<?
+$MESS["ACTIVE"] = "アクティブ:";
+$MESS["DELETE_CONFIRM"] = "フォーラムは不可逆的に削除されます  持続する?";
+$MESS["FA_DELETE_ERROR"] = "フォーラムの削除中にエラーが発生しました  削除を禁止するバインドされたデータが存在することがあります";
+$MESS["FA_DELETE_NO_PERMS"] = "フォーラムを削除する権限が不十分です";
+$MESS["FA_ERROR_UPDATE"] = "フォーラムの更新中にエラーが発生しました";
+$MESS["FA_NO_PERMS2UPDATE"] = "フォーラムを編集する権限がありません";
+$MESS["FFAN_ACTIVE"] = "アクティブ";
+$MESS["FFAN_ADD_NEW"] = "新しいフォーラム";
+$MESS["FFAN_ADD_NEW_ALT"] = "新しいフォーラムを追加するにはクリックしてください";
+$MESS["FFAN_ALL"] = "全て";
+$MESS["FFAN_GROUP_ID"] = "フォーラムのグループ";
+$MESS["FFAN_NO"] = "いいえ";
+$MESS["FFAN_SITE_ID"] = "サイト";
+$MESS["FFAN_YES"] = "はい";
+$MESS["FORUMS"] = "フォーラム";
+$MESS["FORUM_DELETE"] = "削除";
+$MESS["FORUM_EDIT"] = "編集";
+$MESS["FORUM_GROUP_ID"] = "グループ";
+$MESS["INDEXATION"] = "インデックス作成";
+$MESS["LAND"] = "サイト";
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "有効にする";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "チェック済み:";
+$MESS["MAIN_ADMIN_LIST_CLEAR_HTML"] = "クリア";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "無効にする";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "削除";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "選択済み:";
+$MESS["MODERATION"] = "再調整";
+$MESS["NAME"] = "名前:";
+$MESS["NAV"] = "フォーラム";
+$MESS["ORDER_BY"] = "並び替え";
+$MESS["ORDER_DIRECTION"] = "並べ替え";
+$MESS["SORT"] = "並べ替え";
+?>

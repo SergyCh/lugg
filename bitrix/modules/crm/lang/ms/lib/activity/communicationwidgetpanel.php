@@ -1,0 +1,36 @@
+<?
+$MESS["CRM_COMM_WGT_COMMUNICATIONS"] = "Saluran komunikasi pilihan";
+$MESS["CRM_COMM_WGT_COMPANY_GROWTH_COUNT"] = "Bilangan syarikat";
+$MESS["CRM_COMM_WGT_CONTACT_GROWTH_COUNT"] = "Bilangan kenalan";
+$MESS["CRM_COMM_WGT_CONVERSION"] = "Pertukaran";
+$MESS["CRM_COMM_WGT_DEALS"] = "Tawaran";
+$MESS["CRM_COMM_WGT_DEAL_FAILED_SUM"] = "Nilai urusan yang hilang";
+$MESS["CRM_COMM_WGT_DEAL_PROCESS_SUM"] = "Nilai urusan yang sedang berjalan";
+$MESS["CRM_COMM_WGT_DEAL_SUCCESS_SUM"] = "Nilai urusan yang dimenangi";
+$MESS["CRM_COMM_WGT_DEAL_SUM_PERIOD"] = "Jumlah amaun urusan";
+$MESS["CRM_COMM_WGT_FINANCE_INDEX"] = "Nisbah dibayar tepat pada masa";
+$MESS["CRM_COMM_WGT_GROWTH"] = "Pertumbuhan asas pelanggan";
+$MESS["CRM_COMM_WGT_INVOICES_ACTIVE_SUM"] = "Jumlah amaun invois aktif";
+$MESS["CRM_COMM_WGT_INVOICES_PAID_SUM"] = "Jumlah amaun invois telah dibayar";
+$MESS["CRM_COMM_WGT_INVOICES_WAITING"] = "Masih belum dibayar";
+$MESS["CRM_COMM_WGT_MARKS"] = "Kepuasan pelanggan";
+$MESS["CRM_COMM_WGT_MARK_ALL"] = "Semua";
+$MESS["CRM_COMM_WGT_MARK_NEGATIVE"] = "Negatif";
+$MESS["CRM_COMM_WGT_MARK_NONE"] = "Tidak dinilai";
+$MESS["CRM_COMM_WGT_MARK_POSITIVE"] = "Positif";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_FB"] = "Facebook";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_SK"] = "Skype";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_TG"] = "Telegram";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_VK"] = "VK";
+$MESS["CRM_COMM_WGT_OVERALL_INVOICES"] = "Invois dicipta";
+$MESS["CRM_COMM_WGT_PAID_INTIME_COUNT"] = "Invois dibayar tepat pada masa";
+$MESS["CRM_COMM_WGT_PAID_INVOICES"] = "Invois dibayar";
+$MESS["CRM_COMM_WGT_PAYMENTS"] = "Pembayaran";
+$MESS["CRM_COMM_WGT_PROVIDER_STATUS"] = "#PROVIDER_NAME#: status";
+$MESS["CRM_COMM_WGT_PROVIDER_SUM"] = "#PROVIDER_NAME#: jumlah amaun pesanan";
+$MESS["CRM_COMM_WGT_PROVIDER_TOTAL_QTY"] = "#PROVIDER_NAME#: jumlah muatan";
+$MESS["CRM_COMM_WGT_SOURCES"] = "Muatan penyambung";
+$MESS["CRM_COMM_WGT_STATUSES"] = "Minta pemprosesan";
+$MESS["CRM_COMM_WGT_STREAMS"] = "Minta strim";
+$MESS["CRM_COMM_WGT_SUCCESS_DEALS"] = "Menangi urusan";
+?>

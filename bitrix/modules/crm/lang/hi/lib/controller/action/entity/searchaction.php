@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_COMPANY_LIMIT_EXCEEDED"] = "सभी कंपनियों को खोजने के लिए, एक प्लान चुनें जो संचित डेटा की मात्रा और आपके बिजनेस के पैमाने पर फिट बैठता है। <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">विवरण</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_CONTACT_LIMIT_EXCEEDED"] = "सभी संपर्कों को खोजने के लिए, एक प्लान चुनें जो संचित डेटा की मात्रा और आपके बिजनेस के पैमाने पर फिट बैठता है। <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">विवरण</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_DEAL_LIMIT_EXCEEDED"] = "सभी डील्स को खोजने के लिए, एक प्लान चुनें जो संचित डेटा की मात्रा और आपके बिजनेस के पैमाने पर फिट बैठता है। <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">विवरण</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_INVOICE_LIMIT_EXCEEDED"] = "सभी इनवॉइसें खोजने के लिए, एक प्लान चुनें जो संचित डेटा की मात्रा और आपके बिजनेस के पैमाने पर फिट बैठता है। <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">विवरण</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_LEAD_LIMIT_EXCEEDED"] = "सभी लीड को खोजने के लिए, एक प्लान चुनें जो संचित डेटा की मात्रा और आपके बिजनेस के पैमाने पर फिट बैठता है। <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">विवरण</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_QUOTE_LIMIT_EXCEEDED"] = "सभी कोट खोजने के लिए, एक प्लान चुनें जो संचित डेटा की मात्रा और आपके बिजनेस के पैमाने पर फिट बैठता है। <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">विवरण</a>";
+?>

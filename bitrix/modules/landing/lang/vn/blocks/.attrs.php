@@ -1,0 +1,23 @@
+<?php
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION"] = "Hoạt họa thanh trượt";
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION_HINT"] = "Lựa chọn hiệu ứng hoạt họa để chuyển tiếp giữa các slide nối tiếp. Hoạt họa dẫn vào chỉ khả dụng nếu chỉ có một slide.";
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION_OFF"] = "Không có";
+$MESS["LANDING_BLOCK_ATTRS_ARROWS"] = "Thiết kế nút";
+$MESS["LANDING_BLOCK_ATTRS_ARROWS_0"] = "Không có nút nào";
+$MESS["LANDING_BLOCK_ATTRS_AUTO"] = "Tự động";
+$MESS["LANDING_BLOCK_ATTRS_AUTOPLAY"] = "Tự động phát";
+$MESS["LANDING_BLOCK_ATTRS_AUTOPLAY_SPEED"] = "Tốc độ";
+$MESS["LANDING_BLOCK_ATTRS_DOTS"] = "Hiển thị chấm điều hướng";
+$MESS["LANDING_BLOCK_ATTRS_NO"] = "Không";
+$MESS["LANDING_BLOCK_ATTRS_OFF"] = "Tắt";
+$MESS["LANDING_BLOCK_ATTRS_ON"] = "Bật";
+$MESS["LANDING_BLOCK_ATTRS_PAUSE_HOVER"] = "Tạm dừng khi di chuột lên";
+$MESS["LANDING_BLOCK_ATTRS_SLIDES_SHOW"] = "Các slide trên màn hình";
+$MESS["LANDING_BLOCK_ATTRS_SLIDES_SHOW_HINT"] = "Số slide mà người dùng sẽ thấy cùng lúc trên màn hình, được đặt cạnh nhau. Tùy chọn này chỉ hiệu quả khi xem website trên một máy tính bàn hoặc máy tính xách tay.";
+$MESS["LANDING_BLOCK_ATTRS_TIME_1"] = "1 giây";
+$MESS["LANDING_BLOCK_ATTRS_TIME_3"] = "3 giây";
+$MESS["LANDING_BLOCK_ATTRS_TIME_5"] = "5 giây";
+$MESS["LANDING_BLOCK_ATTRS_TIME_10"] = "10 giây";
+$MESS["LANDING_BLOCK_ATTRS_TIME_15"] = "15 giây";
+$MESS["LANDING_BLOCK_ATTRS_TIME_30"] = "30 giây";
+$MESS["LANDING_BLOCK_ATTRS_YES"] = "Có";

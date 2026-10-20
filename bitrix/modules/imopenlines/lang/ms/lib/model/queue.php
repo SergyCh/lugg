@@ -1,0 +1,11 @@
+<?
+$MESS["QUEUE_ENTITY_CONFIG_ID_FIELD"] = "ID Konfigurasi";
+$MESS["QUEUE_ENTITY_ID_FIELD"] = "ID";
+$MESS["QUEUE_ENTITY_LAST_ACTIVITY_DATE_EXACT_FIELD"] = "Masa tindak balas terkini, ms";
+$MESS["QUEUE_ENTITY_LAST_ACTIVITY_DATE_FIELD"] = "Masa aktiviti terakhir";
+$MESS["QUEUE_ENTITY_USER_AVATAR_FIELD"] = "Pautan imej pengguna";
+$MESS["QUEUE_ENTITY_USER_AVATAR_FILE_ID_FIELD"] = "ID fail imej pengguna";
+$MESS["QUEUE_ENTITY_USER_ID_FIELD"] = "ID Pengguna";
+$MESS["QUEUE_ENTITY_USER_NAME_FIELD"] = "Orang yang bertanggungjawab";
+$MESS["QUEUE_ENTITY_USER_WORK_POSITION_FIELD"] = "Jawatan";
+?>

@@ -1,0 +1,33 @@
+<?
+$MESS["AUTH_CAPTCHA_PROMT"] = "键入您在图片中看到的字母";
+$MESS["AUTH_CHANGE"] = "更改密码";
+$MESS["AUTH_CHANGE_PASSWORD"] = "更改密码";
+$MESS["AUTH_CHANGE_PASSWORD_1"] = "请输入校验字和您的新密码";
+$MESS["AUTH_CHANGE_PASSWORD_2"] = "已成功修改新密码。";
+$MESS["AUTH_CHECKWORD"] = "校验字";
+$MESS["AUTH_FORGOT_PASSWORD"] = "密码请求";
+$MESS["AUTH_FORGOT_PASSWORD_1"] = "如果您不能记起您的密码，请输入您的登录名或注册的电子邮件。将给您发送一封电子邮件，里面包含用于更改密码的校验字。";
+$MESS["AUTH_FORGOT_PASSWORD_2"] = "忘记密码？";
+$MESS["AUTH_GET_CHECK_STRING"] = "给我发送校验字";
+$MESS["AUTH_GET_CHECK_STRING_SENT"] = "已发送校验字。";
+$MESS["AUTH_GOTO_AUTH_FORM"] = "登录";
+$MESS["AUTH_GOTO_AUTH_FORM_1"] = "登录";
+$MESS["AUTH_GOTO_CHANGE_FORM"] = "更改密码";
+$MESS["AUTH_GOTO_FORGOT_FORM"] = "恢复密码";
+$MESS["AUTH_LOGIN"] = "登录";
+$MESS["AUTH_NEW_PASSWORD"] = "新密码";
+$MESS["AUTH_NEW_PASSWORD_CONFIRM"] = "确认密码";
+$MESS["AUTH_NEW_PASSWORD_CONFIRM_WRONG"] = "您输入的密码不匹配。";
+$MESS["AUTH_NW_SECTION"] = "或登录使用";
+$MESS["AUTH_OR"] = "或";
+$MESS["AUTH_OTP_PASS"] = "一次性密码";
+$MESS["AUTH_OTP_REMEMBER_ME"] = "在这台计算机上记住密码";
+$MESS["AUTH_PASSWORD"] = "密码";
+$MESS["AUTH_PLEASE_AUTH"] = "请登录";
+$MESS["AUTH_REMEMBER_ME"] = "记住我";
+$MESS["AUTH_SEND"] = "发送";
+$MESS["admin_authorize_error"] = "身份验证失败";
+$MESS["admin_authorize_info"] = "信息";
+$MESS["admin_change_password_error"] = "更改密码时出错！";
+$MESS["admin_forgot_password_error"] = "恢复密码时出错！";
+?>

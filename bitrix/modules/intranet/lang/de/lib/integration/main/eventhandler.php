@@ -1,0 +1,3 @@
+<?php
+$MESS["MAIN_MAIL_CALLBACK_LIMIT_NOTIFICATION_MSGVER2"] = "Die Adresse #EMAIL# wurde vorübergehend auf #LIMIT# E-Mails pro Tag beschränkt. [URL=#HELPDESK_LINK#]Mehr[/URL]";
+$MESS["MAIN_MAIL_CALLBACK_LIMIT_NOTIFICATION_TITLE"] = "E-Mail";

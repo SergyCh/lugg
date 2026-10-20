@@ -1,0 +1,10 @@
+<?
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--NAME"] = "Kontak";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_1"] = "Temukan kami";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_2"] = "Alamat";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_3"] = "Jam";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_4"] = "Telepon";
+$MESS["LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_7"] = "Kirim pesan";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_1"] = "<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>";
+$MESS["NOTTRANSLATE--LANDING_DEMO_STORE_CLOTHES-CONTACTS--TEXT_2"] = "Sit amet adipiscing";
+?>

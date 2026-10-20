@@ -1,0 +1,13 @@
+<?
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_DESC"] = "ralat penukaran";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TITLE"] = "Sesuatu yang tidak kena...";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM"] = "Tukar lagi";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM_NOT_ALLOWED"] = "Kebenaran tidak mencukupi";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM_NOT_INSTALLED"] = "Modul \"Fail Penukar\" tidak dipasang.";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM_TRANSFORMED"] = "Video ini sudah ditukar.";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_IN_PROCESS_DESC"] = "ia akan mengambil sedikit masa...";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_IN_PROCESS_TITLE"] = "Video akan tersedia sebaik sahaja ia ditukar";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_DESC"] = "Anda boleh menukarnya sekarang";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_TITLE"] = "Video ini masih belum ditukar";
+$MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_TRANSFORM"] = "Tukar Video";
+?>

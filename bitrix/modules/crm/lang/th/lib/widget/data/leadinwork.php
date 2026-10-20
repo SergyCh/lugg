@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_LEAD_IN_WORK_CATEGORY"] = "ลีดที่ใช้งานอยู่";
+$MESS["CRM_LEAD_IN_WORK_PRESET_OVERALL_COUNT"] = "จำนวนลีดที่ใช้";
+$MESS["CRM_LEAD_IN_WORK_PRESET_OVERALL_COUNT_SHORT"] = "จำนวนลีด";
+?>

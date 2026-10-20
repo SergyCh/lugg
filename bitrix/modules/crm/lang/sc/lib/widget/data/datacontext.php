@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_DATA_CONTEXT_ENTITY"] = "交易数";
+$MESS["CRM_DATA_CONTEXT_FUND"] = "总计";
+$MESS["CRM_DATA_CONTEXT_PERCENT"] = "百分比";
+?>

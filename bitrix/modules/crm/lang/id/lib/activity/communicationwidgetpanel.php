@@ -1,0 +1,36 @@
+<?
+$MESS["CRM_COMM_WGT_COMMUNICATIONS"] = "Saluran komunikasi yang dipilih";
+$MESS["CRM_COMM_WGT_COMPANY_GROWTH_COUNT"] = "Jumlah perusahaan";
+$MESS["CRM_COMM_WGT_CONTACT_GROWTH_COUNT"] = "Jumlah kontak";
+$MESS["CRM_COMM_WGT_CONVERSION"] = "Konversi";
+$MESS["CRM_COMM_WGT_DEALS"] = "Transaksi";
+$MESS["CRM_COMM_WGT_DEAL_FAILED_SUM"] = "Nilai transaksi yang gagal";
+$MESS["CRM_COMM_WGT_DEAL_PROCESS_SUM"] = "Nilai transaksi sedang berlangsung";
+$MESS["CRM_COMM_WGT_DEAL_SUCCESS_SUM"] = "Nilai transaksi dimenangkan";
+$MESS["CRM_COMM_WGT_DEAL_SUM_PERIOD"] = "Total jumlah transaksi";
+$MESS["CRM_COMM_WGT_FINANCE_INDEX"] = "Rasio dibayar tepat waktu";
+$MESS["CRM_COMM_WGT_GROWTH"] = "Pertumbuhan basis klien";
+$MESS["CRM_COMM_WGT_INVOICES_ACTIVE_SUM"] = "Total jumlah invois aktif";
+$MESS["CRM_COMM_WGT_INVOICES_PAID_SUM"] = "Total jumlah invois yang dibayar";
+$MESS["CRM_COMM_WGT_INVOICES_WAITING"] = "Masih belum dibayar";
+$MESS["CRM_COMM_WGT_MARKS"] = "Kepuasan pelanggan";
+$MESS["CRM_COMM_WGT_MARK_ALL"] = "Semua";
+$MESS["CRM_COMM_WGT_MARK_NEGATIVE"] = "Negatif";
+$MESS["CRM_COMM_WGT_MARK_NONE"] = "Tidak dinilai";
+$MESS["CRM_COMM_WGT_MARK_POSITIVE"] = "Positif";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_FB"] = "Facebook";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_SK"] = "Skype";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_TG"] = "Telegram";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_VK"] = "VK";
+$MESS["CRM_COMM_WGT_OVERALL_INVOICES"] = "Invois dibuat";
+$MESS["CRM_COMM_WGT_PAID_INTIME_COUNT"] = "Invois dibayar tepat waktu";
+$MESS["CRM_COMM_WGT_PAID_INVOICES"] = "Invois dibayar";
+$MESS["CRM_COMM_WGT_PAYMENTS"] = "Pembayaran";
+$MESS["CRM_COMM_WGT_PROVIDER_STATUS"] = "#PROVIDER_NAME#: status";
+$MESS["CRM_COMM_WGT_PROVIDER_SUM"] = "#PROVIDER_NAME#: total jumlah order";
+$MESS["CRM_COMM_WGT_PROVIDER_TOTAL_QTY"] = "#PROVIDER_NAME#: total beban";
+$MESS["CRM_COMM_WGT_SOURCES"] = "Beban konektor";
+$MESS["CRM_COMM_WGT_STATUSES"] = "Meminta pemrosesan";
+$MESS["CRM_COMM_WGT_STREAMS"] = "Meminta aliran";
+$MESS["CRM_COMM_WGT_SUCCESS_DEALS"] = "Transaksi dimenangkan";
+?>

@@ -1,0 +1,25 @@
+<?php
+$MESS["CAT_DOC_AND_MORE"] = "另外 #COUNT# 个产品。";
+$MESS["CAT_DOC_BARCODE_ALREADY_EXIST"] = "为 #PRODUCT# 创建的条码 #BARCODE# 已经存在。";
+$MESS["CAT_DOC_CONDUCT_UNCONDUCT_NOT_AVAILABLE"] = "必须启用库存管理才能处理库存对象";
+$MESS["CAT_DOC_ERROR_CANCEL_STATUS"] = "该运作仍然待定。";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXISTS"] = "产品 ##ID# (#NAME#) 当前由库存管理对象使用。";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT"] = "已清除包含此物料的库存单据。请更改文档状态并删除该项目。";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT_2"] = "该产品已在仓库数据库中注册。您必须在仓库数据库中将其删除才能删除此产品。";
+$MESS["CAT_DOC_ERROR_MODULE_SALE_NOT_INSTALLED"] = "未安装在线商店模块。";
+$MESS["CAT_DOC_ERROR_SHIPMENT_NOT_FOUND"] = "找不到销售订单的货运";
+$MESS["CAT_DOC_ERROR_STORE_TO"] = "未为产品#PRODUCT#指定目标仓库";
+$MESS["CAT_DOC_PURCHASING_INFO_ERROR"] = "更新购买价格和货币时出错。";
+$MESS["CAT_DOC_SAVE_CONDUCTED_DOCUMENT"] = "无法修改已处理项目";
+$MESS["CAT_DOC_STATUS_ALREADY_YES"] = "文档已完成运作。";
+$MESS["CAT_DOC_WRONG_AMOUNT"] = "#PRODUCT# 的数量不正确。";
+$MESS["CAT_DOC_WRONG_BARCODE"] = "在数据库中未找到条码 #BARCODE#。";
+$MESS["CAT_DOC_WRONG_CONTRACTOR"] = "未指定供应商。";
+$MESS["CAT_DOC_WRONG_COUNT"] = "创建的条码数量与总数不匹配。";
+$MESS["CAT_DOC_WRONG_ELEMENT_COUNT"] = "输入至少一个产品。";
+$MESS["CAT_DOC_WRONG_RESERVED_AMOUNT"] = "#PRODUCT# 的预留存货不足。";
+$MESS["CAT_DOC_WRONG_RESPONSIBLE"] = "未指定负责人。";
+$MESS["CAT_DOC_WRONG_SITE_ID"] = "指定的 SITE_ID 不正确。";
+$MESS["CAT_DOC_WRONG_STATUS"] = "无法删除已创建运作的文档。";
+$MESS["CAT_DOC_WRONG_STORE_BARCODE"] = "仓库 #STORE# 中的 #PRODUCT#（条码 #BARCODE#）存货不足。";
+$MESS["CAT_DOC_WRONG_TYPE"] = "不正确的文档类型。";

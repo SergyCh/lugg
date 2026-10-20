@@ -1,0 +1,6 @@
+<?
+$MESS["IM_HISTORY_ERROR_MESSAGE_ID"] = "搜尋查詢為空。";
+$MESS["IM_HISTORY_ERROR_TO_USER_ID"] = "使用者 ID 遺失。";
+$MESS["IM_HISTORY_SEARCH_DATE_EMPTY"] = "未指定欲在內搜尋訊息的資料。";
+$MESS["IM_HISTORY_SEARCH_EMPTY"] = "搜尋查詢為空。";
+?>

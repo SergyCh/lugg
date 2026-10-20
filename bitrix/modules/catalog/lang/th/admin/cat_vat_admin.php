@@ -1,0 +1,20 @@
+<?php
+$MESS["CVAT_ACTIVE"] = "ใช้งานอยู่";
+$MESS["CVAT_ADD_NEW"] = "เพิ่ม";
+$MESS["CVAT_ADD_NEW_ALT"] = "เพิ่มอัตราภาษี";
+$MESS["CVAT_ALL"] = "ทั้งหมด";
+$MESS["CVAT_DELETE_ALT"] = "ลบ";
+$MESS["CVAT_DELETE_CONF"] = "คุณแน่ใจในการลบอัตราภาษีนี้หรือไม่?";
+$MESS["CVAT_EDIT_ALT"] = "แก้ไข";
+$MESS["CVAT_FILTER_ACTIVE"] = "กิจกรรม";
+$MESS["CVAT_FILTER_NAME"] = "ชื่อ";
+$MESS["CVAT_FILTER_RATE"] = "อัตรา";
+$MESS["CVAT_NAME"] = "ชื่อ";
+$MESS["CVAT_NAV"] = "อัตราภาษี";
+$MESS["CVAT_NO"] = "ไม่ได้ใช้งานอยู่";
+$MESS["CVAT_PAGE_TITLE"] = "อัตรา VAT";
+$MESS["CVAT_RATE"] = "อัตรา";
+$MESS["CVAT_SORT"] = "เรียงลำดับ";
+$MESS["CVAT_YES"] = "ใช้งานอยู่";
+$MESS["ERROR_DELETE_VAT"] = "เกิดข้อผิดพลาดในการลบอัตราภาษี ##ID#";
+$MESS["ERROR_UPDATE_VAT"] = "เกิดข้อผิดพลาดในการอัปเดตอัตราภาษี ##ID#";

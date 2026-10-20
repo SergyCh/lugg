@@ -1,0 +1,9 @@
+<?php
+$MESS["CRM_CVTDA_DESC"] = "使用资源创建";
+$MESS["CRM_CVTDA_DESC_1"] = "创建一个新项目(发票、报价等)，并从其他项目复制数据到该项目。";
+$MESS["CRM_CVTDA_NAME"] = "使用资源创建";
+$MESS["CRM_CVTDA_RETURN_COMPANY_ID"] = "公司 ID";
+$MESS["CRM_CVTDA_RETURN_CONTACT_ID"] = "联系人 ID";
+$MESS["CRM_CVTDA_RETURN_DEAL_ID"] = "交易 ID";
+$MESS["CRM_CVTDA_RETURN_INVOICE_ID"] = "发票ID";
+$MESS["CRM_CVTDA_RETURN_QUOTE_ID"] = "报价ID";

@@ -1,0 +1,29 @@
+<?
+$MESS["IM_CALL_CHAT_BUSY_F"] = "कॉल पूरी नहीं हुई: #USER_NAME# वर्तमान में एक दूसरी कॉल पर हैं।";
+$MESS["IM_CALL_CHAT_BUSY_M"] = "कॉल पूरी नहीं हुई: #USER_NAME# वर्तमान में एक दूसरी कॉल पर हैं।";
+$MESS["IM_CALL_CHAT_CLOSE_F"] = "#USER_NAME# ने कॉल समाप्त की";
+$MESS["IM_CALL_CHAT_CLOSE_M"] = "#USER_NAME# ने कॉल समाप्त की";
+$MESS["IM_CALL_CHAT_DECLINE_F"] = "कॉल पूरी नहीं हुई: #USER_NAME# ने कॉल रद्द की।";
+$MESS["IM_CALL_CHAT_DECLINE_M"] = "कॉल पूरी नहीं हुई: #USER_NAME# ने कॉल रद्द की।";
+$MESS["IM_CALL_CHAT_END"] = "कॉल समाप्त";
+$MESS["IM_CALL_CHAT_END_F"] = "#USER_NAME# ने कॉल छोड़ी";
+$MESS["IM_CALL_CHAT_END_M"] = "#USER_NAME# ने कॉल छोड़ी";
+$MESS["IM_CALL_CHAT_ERROR"] = "कॉल पूरी नहीं हुई: #USER_NAME# को तकनीकी समस्याएँ आ रही हैं।";
+$MESS["IM_CALL_CHAT_ERROR_F"] = "#USER_NAME# तकनीकी समस्याओं के कारण कनेक्ट नहीं हो रहा";
+$MESS["IM_CALL_CHAT_ERROR_M"] = "#USER_NAME# तकनीकी समस्याओं के कारण कनेक्ट नहीं हो रहा";
+$MESS["IM_CALL_CHAT_G_BUSY_F"] = "#USER_NAME# किसी अन्य कॉल पर व्यस्त हैं";
+$MESS["IM_CALL_CHAT_G_BUSY_M"] = "#USER_NAME# किसी अन्य कॉल पर व्यस्त हैं";
+$MESS["IM_CALL_CHAT_G_DECLINE_F"] = "#USER_NAME# ने कॉल स्वीकार नहीं की";
+$MESS["IM_CALL_CHAT_G_DECLINE_M"] = "#USER_NAME# ने कॉल स्वीकार नहीं की";
+$MESS["IM_CALL_CHAT_INIT_F"] = "#USER_NAME# ने कॉल शुरू की";
+$MESS["IM_CALL_CHAT_INIT_M"] = "#USER_NAME# ने कॉल शुरू की";
+$MESS["IM_CALL_CHAT_OFFLINE"] = "कॉल पूरी नहीं हुई:  #USER_NAME# ऑनलाइन नहीं है या कॉल सपोर्ट करने वाली ऐप्लिकेशन इस्तेमाल नहीं कर रहे हैं";
+$MESS["IM_CALL_CHAT_START"] = "कॉल शुरू";
+$MESS["IM_CALL_CHAT_START_F"] = "#USER_NAME# कॉल में शामिल हुए";
+$MESS["IM_CALL_CHAT_START_M"] = "#USER_NAME# कॉल में शामिल हुए";
+$MESS["IM_CALL_CHAT_TIMEOUT"] = "कॉल पूरी नहीं हुई: उपयोगकर्ता ने जवाब नहीं दिया";
+$MESS["IM_CALL_CHAT_WAIT"] = "कॉल पूरी नहीं हुई: #USER_NAME# ने जवाब नहीं दिया।";
+$MESS["IM_CALL_INVITE"] = "#USER_NAME# से कॉल करें";
+$MESS["IM_CALL_INVITE_NA"] = "Bitrix24 उपयोगकर्ता";
+$MESS["IM_ERROR_CALL_PRIVACY"] = "कॉल नहीं की जा सकी क्योंकि कॉल प्राप्तकर्ता केवल अपनी संपर्क सूची के व्यक्तियों से ही कॉल स्वीकार करते हैं।";
+?>

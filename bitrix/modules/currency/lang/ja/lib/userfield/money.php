@@ -1,0 +1,4 @@
+<?
+$MESS["USER_TYPE_MONEY_DEFAULT_VALUE"] = "デフォルト値";
+$MESS["USER_TYPE_MONEY_DESCRIPTION"] = "資金";
+?>

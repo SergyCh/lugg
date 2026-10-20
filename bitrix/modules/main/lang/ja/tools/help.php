@@ -1,0 +1,34 @@
+<?
+$MESS["HELP_ACCESS_DENIED"] = "アクセス拒否されました";
+$MESS["HELP_BACK"] = "戻る";
+$MESS["HELP_CLOSE"] = "閉じる";
+$MESS["HELP_COLLAPSE_ALL"] = "すべて折りたたむ";
+$MESS["HELP_CONFIRM_DELETE"] = "ファイルやフォルダを削除してもよろしいですか?";
+$MESS["HELP_CREATE"] = "作成";
+$MESS["HELP_CREATE_FOLDER_ERROR"] = "フォルダの作成中にエラー";
+$MESS["HELP_CURRENT_FOLDER"] = "現在のフォルダ:";
+$MESS["HELP_DELETE"] = "削除";
+$MESS["HELP_DELETE_ERROR"] = "ファイルの削除中にエラーが発生する";
+$MESS["HELP_EDIT"] = "編集";
+$MESS["HELP_ERROR_DELETE_FOLDER"] = "フォルダの削除中にエラーが発生しました#FOLDER#";
+$MESS["HELP_EXPAND_ALL"] = "すべて表示";
+$MESS["HELP_FILENAME"] = "ファイル名:";
+$MESS["HELP_FILE_EXISTS"] = "指定された名前のファイルまたはフォルダが既に存在します";
+$MESS["HELP_FILE_NOT_EXIST"] = "ファイル#FILE#は存在しません";
+$MESS["HELP_FILE_NOT_FOUND"] = "ヘルプファイルが見つかりません";
+$MESS["HELP_FILE_SAVE_ERROR"] = "ファイルの保存中にエラーが発生しました";
+$MESS["HELP_FOLDER_NOT_EMPTY"] = "フォルダ#FOLDER#(空ではない)の削除中にエラーが発生しました";
+$MESS["HELP_FOLDER_NOT_EXIST"] = "フォルダ#FOLDER#は存在しません";
+$MESS["HELP_FORGOT_FILENAME"] = "ファイル名を入力してください。";
+$MESS["HELP_HEADER"] = "ヘッダー:";
+$MESS["HELP_HIDE"] = "非表示";
+$MESS["HELP_IS_FOLDER"] = "フォルダの作成:";
+$MESS["HELP_KERNEL"] = "カーネル";
+$MESS["HELP_MOVE_DOWN"] = "下に移動";
+$MESS["HELP_MOVE_UP"] = "上がる";
+$MESS["HELP_RESET"] = "リセット";
+$MESS["HELP_SEARCH"] = "検索";
+$MESS["HELP_SORT"] = "並べ替え:";
+$MESS["HELP_TITLE"] = "ヘルプ";
+$MESS["HELP_TREE"] = "トピックリストとの同期";
+?>

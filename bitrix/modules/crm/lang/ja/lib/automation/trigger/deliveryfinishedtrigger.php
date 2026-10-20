@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_DELIVERY_FINISHED_DESCRIPTION"] = "注文品の出荷ステータスが \"配送済み\" に変更された後にステージを変更します。";
+$MESS["CRM_AUTOMATION_TRIGGER_DELIVERY_FINISHED_NAME_1"] = "注文品の配送を監視";

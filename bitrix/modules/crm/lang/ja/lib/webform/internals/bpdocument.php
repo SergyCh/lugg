@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_WEBFORM_BP_DOCUMENT_PARAMETER"] = "リンクの自動補完パラメータ";
+$MESS["CRM_WEBFORM_BP_DOCUMENT_SECTION1"] = "パーソナライズされたCRMフォーム";
+?>

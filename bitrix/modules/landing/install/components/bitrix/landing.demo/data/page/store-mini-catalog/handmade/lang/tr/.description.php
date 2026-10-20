@@ -1,0 +1,11 @@
+<?php
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_DESC"] = "El yapımı ürünlerin satışını yapabileceğiniz küçük bir mağaza için şablon.";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TITLE"] = "Klasik çevrimiçi mağaza. El yapımı ürünler";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_2"] = "El Yapımı Ürünler Mağazası &quot;Hayalim&quot;";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_3"] = "Sevgiyle yapılan aksesuarlar!";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_4"] = "Hemen Satın Alın";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_5"] = "Hakkında";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_6"] = "Ürünlerimiz";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_7"] = "Nasıl yapıyoruz";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_8"] = "Müşterilerimiz";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_9"] = "Kişiler";

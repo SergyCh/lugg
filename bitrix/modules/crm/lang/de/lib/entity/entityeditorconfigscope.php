@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_ENTITY_ED_CONFIG_SCOPE_COMMON_MSGVER_1"] = "Standard-Layout nutzen";
+$MESS["CRM_ENTITY_ED_CONFIG_SCOPE_PERSONAL_MSGVER_1"] = "Eigenes Layout nutzen";

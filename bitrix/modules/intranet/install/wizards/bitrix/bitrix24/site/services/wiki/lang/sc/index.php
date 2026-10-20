@@ -1,0 +1,8 @@
+<?
+$MESS["HIDDEN_GROUP_NAME"] = "隐藏论坛";
+$MESS["WIKI_FORUM_NAME"] = "维基评论";
+$MESS["WIKI_FORUM_SOCNET_NAME"] = "维基组评论";
+$MESS["WIKI_IBLOCK_NAME"] = "维基";
+$MESS["WIKI_IBLOCK_SOCNET_NAME"] = "群组维基";
+$MESS["WIKI_IBLOCK_TYPE_NAME"] = "维基";
+?>

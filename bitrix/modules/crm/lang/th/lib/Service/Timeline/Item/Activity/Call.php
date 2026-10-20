@@ -1,0 +1,26 @@
+<?php
+$MESS["CRM_TIMELINE_BLOCK_CALL_ADDITIONAL_INFO_1"] = "หมายเลข";
+$MESS["CRM_TIMELINE_BLOCK_CALL_ADDITIONAL_INFO_2"] = "ระยะเวลา";
+$MESS["CRM_TIMELINE_BLOCK_CLIENT_MARK_TEXT"] = "ลูกค้าให้คะแนนการโทร #MARK#";
+$MESS["CRM_TIMELINE_BLOCK_DESCRIPTION_EXCLUDE_1"] = "มีการรับสายโทรนอกเวลาทำการ";
+$MESS["CRM_TIMELINE_BLOCK_DESCRIPTION_EXCLUDE_2"] = "ระยะเวลาการโทร:";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_CLIENT"] = "ลูกค้า";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_QUEUE"] = "คิว";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_RESPONSIBLE_USER"] = "ผู้รับผิดชอบ";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_THEME"] = "หัวข้อ";
+$MESS["CRM_TIMELINE_BUTTON_CALL"] = "การโทร";
+$MESS["CRM_TIMELINE_BUTTON_CALL_COMPLETE"] = "ประมวลผลแล้ว";
+$MESS["CRM_TIMELINE_BUTTON_CALL_SCHEDULE"] = "ตารางเวลา";
+$MESS["CRM_TIMELINE_BUTTON_TIP_TRANSCRIPT"] = "แสดงทรานสคริปต์การโทร";
+$MESS["CRM_TIMELINE_CALL_TITLE_DEFAULT"] = "การโทร";
+$MESS["CRM_TIMELINE_INCOMING_CALL_DELETION_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบสายเรียกเข้า \"#TITLE#\"?";
+$MESS["CRM_TIMELINE_OUTGOING_CALL_DELETION_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบสายโทรออก \"#TITLE#\"?";
+$MESS["CRM_TIMELINE_TAG_CALL_COMPLETED"] = "สิ้นสุดเรียบร้อยแล้ว";
+$MESS["CRM_TIMELINE_TAG_CALL_MISSED"] = "ที่ไม่ได้รับ";
+$MESS["CRM_TIMELINE_TAG_TRANSCRIPT_PENDING"] = "ทรานสคริปต์กำลังรอดำเนินการ";
+$MESS["CRM_TIMELINE_TITLE_CALL_INCOMING"] = "สายเรียกเข้าสิ้นสุดแล้ว";
+$MESS["CRM_TIMELINE_TITLE_CALL_INCOMING_DONE"] = "สายเรียกเข้าได้รับการประมวลผลแล้ว";
+$MESS["CRM_TIMELINE_TITLE_CALL_INCOMING_PLAN"] = "สายเรียกเข้าได้รับการวางแผนแล้ว";
+$MESS["CRM_TIMELINE_TITLE_CALL_MISSED"] = "สายเรียกเข้าไม่ได้รับ";
+$MESS["CRM_TIMELINE_TITLE_CALL_OUTGOING"] = "สายโทรออกสิ้นสุดแล้ว";
+$MESS["CRM_TIMELINE_TITLE_CALL_OUTGOING_PLAN"] = "สายโทรออกได้รับการวางแผนแล้ว";

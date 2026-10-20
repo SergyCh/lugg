@@ -1,0 +1,4 @@
+<?
+$MESS["INTRANET_AI_CRM_SCORING"] = "CRMスコアリング";
+$MESS["INTRANET_AI_SEGMENT_SCORING"] = "セグメントスコアリング";
+?>

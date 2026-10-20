@@ -1,0 +1,30 @@
+<?
+$MESS["OP_DESC_CATALOG_DISCOUNT"] = "Người dùng có thể quản lý các giảm giá";
+$MESS["OP_DESC_CATALOG_EXPORT_EDIT"] = "Người dùng có thể chỉnh sửa các thông số xuất khẩu";
+$MESS["OP_DESC_CATALOG_EXPORT_EXEC"] = "Người dùng có thể tiến hành xuất khẩu";
+$MESS["OP_DESC_CATALOG_EXTRA"] = "Người dùng có thể chỉnh sửa các giá trị mark-up";
+$MESS["OP_DESC_CATALOG_GROUP"] = "Người dùng có thể quản lý các loại giá";
+$MESS["OP_DESC_CATALOG_IMPORT_EDIT"] = "Người dùng có thể chỉnh sửa các thông số nhập khẩu";
+$MESS["OP_DESC_CATALOG_IMPORT_EXEC"] = "Người dùng có thể tiến hành nhập khẩu";
+$MESS["OP_DESC_CATALOG_MEASURE"] = "Người dùng có thể xử lý các kho tài liệu điều khiển chứng khoán...";
+$MESS["OP_DESC_CATALOG_PRICE"] = "Người dùng có thể quản lý giá và đánh dấu";
+$MESS["OP_DESC_CATALOG_PURCHAS_INFO"] = "Một khách hàng có thể xem giá bán sản phẩm.";
+$MESS["OP_DESC_CATALOG_READ"] = "Người dùng có thể đọc (xem) các thông số mô-đun";
+$MESS["OP_DESC_CATALOG_SETTINGS"] = "Người dùng có thể quản lý các thông số mô-đun";
+$MESS["OP_DESC_CATALOG_STORE"] = "Người dùng có thể xử lý các kho tài liệu kiểm soát";
+$MESS["OP_DESC_CATALOG_VAT"] = "Người dùng có thể quản lý các mức thuế suất";
+$MESS["OP_NAME_CATALOG_DISCOUNT"] = "Quản lý giảm giá";
+$MESS["OP_NAME_CATALOG_EXPORT_EDIT"] = "Chỉnh sửa các thông số xuất khẩu";
+$MESS["OP_NAME_CATALOG_EXPORT_EXEC"] = "Tiến hành xuất khẩu";
+$MESS["OP_NAME_CATALOG_EXTRA"] = "Quản lý mark-up";
+$MESS["OP_NAME_CATALOG_GROUP"] = "Quản lý các loại giá";
+$MESS["OP_NAME_CATALOG_IMPORT_EDIT"] = "Chỉnh sửa các thông số nhập khẩu";
+$MESS["OP_NAME_CATALOG_IMPORT_EXEC"] = "Tiến hành nhập khẩu";
+$MESS["OP_NAME_CATALOG_MEASURE"] = "Quản lý đơn vị đo lường";
+$MESS["OP_NAME_CATALOG_PRICE"] = "Quản lý giá sản phẩm";
+$MESS["OP_NAME_CATALOG_PURCHAS_INFO"] = "Hiện giá mua";
+$MESS["OP_NAME_CATALOG_READ"] = "Đọc các thiết lập mô-đun";
+$MESS["OP_NAME_CATALOG_SETTINGS"] = "Chỉnh sửa các thiết lập mô-đun";
+$MESS["OP_NAME_CATALOG_STORE"] = "Quản lý kho dự trữ hàng";
+$MESS["OP_NAME_CATALOG_VAT"] = "Quản lý mức thuế suất";
+?>

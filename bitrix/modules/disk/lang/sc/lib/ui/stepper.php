@@ -1,0 +1,4 @@
+<?
+$MESS["DISK_STEPPER_CLEAN_TRASHCAN"] = "清空回收站";
+$MESS["DISK_STEPPER_EXTENDED_INDEX"] = "索引文档";
+?>

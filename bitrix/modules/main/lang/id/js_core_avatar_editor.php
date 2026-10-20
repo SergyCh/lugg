@@ -1,0 +1,12 @@
+<?
+$MESS["JS_AVATAR_EDITOR_CAMERA"] = "Kamera";
+$MESS["JS_AVATAR_EDITOR_CANCEL_BUTTON"] = "Batal";
+$MESS["JS_AVATAR_EDITOR_DROP_FILES_INTO_THIS_AREA"] = "Tarik dan letakkan gambar di sini";
+$MESS["JS_AVATAR_EDITOR_ERROR"] = "Kesalahan: ";
+$MESS["JS_AVATAR_EDITOR_ERROR_IMAGE_DEPLOYING"] = "Kesalahan menampilkan gambar";
+$MESS["JS_AVATAR_EDITOR_FILE"] = "File";
+$MESS["JS_AVATAR_EDITOR_PICK_UP_THE_FILE"] = "Unggah dari drive...";
+$MESS["JS_AVATAR_EDITOR_SAVE_BUTTON"] = "Simpan";
+$MESS["JS_AVATAR_EDITOR_TITLE_BAR"] = "Unggah file";
+$MESS["JS_AVATAR_EDITOR_TRY_AGAIN"] = "Coba lagi";
+?>

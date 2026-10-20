@@ -1,0 +1,23 @@
+<?php
+$MESS["smtp_configuration_edit_add"] = "新增SMTP連線";
+$MESS["smtp_configuration_edit_add_btn"] = "新增";
+$MESS["smtp_configuration_edit_add_btn_title"] = "加入新SMTP連線";
+$MESS["smtp_configuration_edit_copy"] = "複製";
+$MESS["smtp_configuration_edit_copy_title"] = "製作本連線的副本";
+$MESS["smtp_configuration_edit_del"] = "刪除";
+$MESS["smtp_configuration_edit_del_conf"] = "您是否確定要刪除該連線？";
+$MESS["smtp_configuration_edit_del_title"] = "刪除SMTP連線";
+$MESS["smtp_configuration_edit_encrypted"] = "使用加密";
+$MESS["smtp_configuration_edit_err_site"] = "選擇至少一家網站。";
+$MESS["smtp_configuration_edit_fields"] = "可用欄位：";
+$MESS["smtp_configuration_edit_host"] = "伺服器";
+$MESS["smtp_configuration_edit_insert"] = "插入文字內";
+$MESS["smtp_configuration_edit_list"] = "SMTP連線";
+$MESS["smtp_configuration_edit_list_title"] = "檢視所有SMTP連線";
+$MESS["smtp_configuration_edit_not_set"] = "(未設定)";
+$MESS["smtp_configuration_edit_password"] = "密碼";
+$MESS["smtp_configuration_edit_port"] = "連接埠";
+$MESS["smtp_configuration_edit_sites"] = "網站：";
+$MESS["smtp_configuration_edit_tab"] = "參數";
+$MESS["smtp_configuration_edit_tab_title"] = "SMTP連線參數";
+$MESS["smtp_configuration_edit_title"] = "編輯SMTP連線";

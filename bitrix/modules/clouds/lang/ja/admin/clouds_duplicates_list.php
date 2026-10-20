@@ -1,0 +1,14 @@
+<?php
+$MESS["CLO_STORAGE_DUP_DONE_PROCESS"] = "処理が完了しました";
+$MESS["CLO_STORAGE_DUP_ERROR"] = "ファイルリストを取得中にエラーが発生しました。";
+$MESS["CLO_STORAGE_DUP_FILE_COUNT"] = "ファイル";
+$MESS["CLO_STORAGE_DUP_FILE_HASH"] = "チェックサム";
+$MESS["CLO_STORAGE_DUP_FILE_LIST"] = "ファイル";
+$MESS["CLO_STORAGE_DUP_FILE_SIZE"] = "ファイルサイズ";
+$MESS["CLO_STORAGE_DUP_IN_PROCESS"] = "処理中";
+$MESS["CLO_STORAGE_DUP_PROCESS"] = "処理する";
+$MESS["CLO_STORAGE_DUP_PROCESS_ALL"] = "すべて処理する";
+$MESS["CLO_STORAGE_DUP_PROCESS_PROGRESS"] = "確保した空きディスク容量: #free_size#";
+$MESS["CLO_STORAGE_DUP_PROCESS_STOP"] = "停止";
+$MESS["CLO_STORAGE_DUP_RO_ERROR"] = "クラウドストレージは読み取り専用です。";
+$MESS["CLO_STORAGE_DUP_UNKNOWN_ERROR"] = "不明なエラー[#CODE#] が発生しました。";

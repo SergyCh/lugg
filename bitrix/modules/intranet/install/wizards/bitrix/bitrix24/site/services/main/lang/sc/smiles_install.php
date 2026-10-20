@@ -1,0 +1,4 @@
+<?
+$MESS["MAIN_SMILE_DEF_GALLERY_NAME"] = "标准包";
+$MESS["MAIN_SMILE_DEF_SET_NAME"] = "默认设置";
+?>

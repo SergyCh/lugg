@@ -1,0 +1,3 @@
+<?php
+$MESS["PLAN_RESTRICTION_OK"] = "OKE";
+$MESS["PLAN_RESTRICTION_SEE_PLANS"] = "Pilih paket";

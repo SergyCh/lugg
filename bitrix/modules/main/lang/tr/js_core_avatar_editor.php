@@ -1,0 +1,12 @@
+<?
+$MESS["JS_AVATAR_EDITOR_CAMERA"] = "Kamera";
+$MESS["JS_AVATAR_EDITOR_CANCEL_BUTTON"] = "İptal";
+$MESS["JS_AVATAR_EDITOR_DROP_FILES_INTO_THIS_AREA"] = "Buraya bir görsel sürükle ve bırak";
+$MESS["JS_AVATAR_EDITOR_ERROR"] = "Hata:";
+$MESS["JS_AVATAR_EDITOR_ERROR_IMAGE_DEPLOYING"] = "Görsel gösterilirken hata oluştu";
+$MESS["JS_AVATAR_EDITOR_FILE"] = "Dosya";
+$MESS["JS_AVATAR_EDITOR_PICK_UP_THE_FILE"] = "Sürücüden yükle...";
+$MESS["JS_AVATAR_EDITOR_SAVE_BUTTON"] = "Kaydet";
+$MESS["JS_AVATAR_EDITOR_TITLE_BAR"] = "Dosya Yükleme";
+$MESS["JS_AVATAR_EDITOR_TRY_AGAIN"] = "Yeniden Dene";
+?>

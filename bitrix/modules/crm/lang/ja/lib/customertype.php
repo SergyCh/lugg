@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_CUSTOMER_GENERAL"] = "プライマリ";
+$MESS["CRM_CUSTOMER_RETURNING"] = "繰り返し";
+?>

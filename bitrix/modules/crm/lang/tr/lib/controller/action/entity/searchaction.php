@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_COMPANY_LIMIT_EXCEEDED"] = "Tüm şirketleri aramak için, toplanan verilerin miktarına ve işletmenizin ölçeğine uygun bir plan seçin. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Ayrıntılar</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_CONTACT_LIMIT_EXCEEDED"] = "Tüm kişileri aramak için, toplanan verilerin miktarına ve işletmenizin ölçeğine uygun bir plan seçin. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Ayrıntılar</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_DEAL_LIMIT_EXCEEDED"] = "Tüm anlaşmaları aramak için, toplanan verilerin miktarına ve işletmenizin ölçeğine uygun bir plan seçin. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Ayrıntılar</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_INVOICE_LIMIT_EXCEEDED"] = "Tüm faturaları aramak için, toplanan verilerin miktarına ve işletmenizin ölçeğine uygun bir plan seçin. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Ayrıntılar</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_LEAD_LIMIT_EXCEEDED"] = "Tüm müşteri adaylarını aramak için, toplanan verilerin miktarına ve işletmenizin ölçeğine uygun bir plan seçin. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Ayrıntılar</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_QUOTE_LIMIT_EXCEEDED"] = "Tüm teklifleri aramak için, toplanan verilerin miktarına ve işletmenizin ölçeğine uygun bir plan seçin. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Ayrıntılar</a>";
+?>

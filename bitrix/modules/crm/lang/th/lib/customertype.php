@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_CUSTOMER_GENERAL"] = "หลัก";
+$MESS["CRM_CUSTOMER_RETURNING"] = "ทำซ้ำ";
+?>

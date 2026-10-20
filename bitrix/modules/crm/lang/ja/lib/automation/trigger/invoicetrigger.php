@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_INVOICE_DESCRIPTION"] = "請求書のステータスが \"支払い済み\" に変更されたときにステージを変更します。";
+$MESS["CRM_AUTOMATION_TRIGGER_INVOICE_NAME"] = "請求書の支払い";
+$MESS["CRM_AUTOMATION_TRIGGER_INVOICE_NAME_1"] = "請求書支払いを追跡";

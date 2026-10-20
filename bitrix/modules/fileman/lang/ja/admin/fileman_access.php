@@ -1,0 +1,30 @@
+<?
+$MESS["FILEMAN_ACCESS_APPLY"] = "適用";
+$MESS["FILEMAN_ACCESS_CHANGE_TO"] = "アクセス権を変更する";
+$MESS["FILEMAN_ACCESS_DIFFERENT"] = "このグループのアクセス設定では、フォルダに異なる権限が与えられます  保存後、すべてのフォルダへのアクセス権が統合されます";
+$MESS["FILEMAN_ACCESS_DIFF_GROUP"] = "ファイルやフォルダの中には、このグループのアクセスレベルが異なるものがあります";
+$MESS["FILEMAN_ACCESS_DIFF_LEVEL"] = "ファイルやフォルダのアクセスレベルが異なる場合があります";
+$MESS["FILEMAN_ACCESS_FILE"] = "ファイル";
+$MESS["FILEMAN_ACCESS_FOLDERS_FILES"] = "ファイル/フォルダ:";
+$MESS["FILEMAN_ACCESS_FOR_GROUP"] = "ユーザーグループの場合";
+$MESS["FILEMAN_ACCESS_FOR_GROUP2"] = "書き込み許可が設定されています  登録ユーザーは、これらのファイルやフォルダを変更することができます  あなたは本当に変更を保存したいですか?";
+$MESS["FILEMAN_ACCESS_GROUP"] = "グループ";
+$MESS["FILEMAN_ACCESS_GROUP_INHERIT"] = "&quot; Inherit&quot;を持つすべてのグループは、 アクセスレベル";
+$MESS["FILEMAN_ACCESS_LEVEL"] = "アクセスレベル";
+$MESS["FILEMAN_ACCESS_LEVEL_CUR"] = "現在のアクセスレベル";
+$MESS["FILEMAN_ACCESS_LEVEL_NOTCH"] = "(変更せず)";
+$MESS["FILEMAN_ACCESS_RESET"] = "リセット";
+$MESS["FILEMAN_ACCESS_SAVE"] = "保存";
+$MESS["FILEMAN_ACCESS_TITLE"] = "アクセス権";
+$MESS["FILEMAN_ACCESS_TO_DENIED"] = "アクセス権を変更する権利が不十分";
+$MESS["FILEMAN_CMENU_CAT"] = "フォルダ";
+$MESS["FILEMAN_FILE_OR_FOLDER"] = "ファイルフォルダー";
+$MESS["FILEMAN_FOLDER_ACCESS_INHERIT"] = "引き継ぐ";
+$MESS["FILEMAN_TAB"] = "アクセス許可";
+$MESS["FILEMAN_TAB_ALT"] = "アクセス許可の設定";
+$MESS["FM_FOLDER_ACCESS_DENIED"] = "否定する";
+$MESS["FM_FOLDER_ACCESS_FULL"] = "フルアクセス";
+$MESS["FM_FOLDER_ACCESS_READ"] = "読む";
+$MESS["FM_FOLDER_ACCESS_WORKFLOW"] = "ワークフロー";
+$MESS["FM_FOLDER_ACCESS_WRITE"] = "書きます";
+?>

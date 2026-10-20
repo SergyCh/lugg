@@ -1,0 +1,10 @@
+<?php
+$MESS["PROVIDER_SEARCH_CREATE_PLACEHOLDER"] = "Bulun veya oluşturun";
+$MESS["PROVIDER_SEARCH_NO_RESULTS"] = "Kayıt bulunamadı.";
+$MESS["PROVIDER_SEARCH_RECENT_SECTION_TITLE"] = "Son arama";
+$MESS["PROVIDER_SEARCH_SECTION_TITLE"] = "Arama sonuçları";
+$MESS["PROVIDER_WIDGET_CREATE_ITEM"] = "Öğe oluştur";
+$MESS["PROVIDER_WIDGET_CREATING_ITEM"] = "Öğe oluşturuluyor...";
+$MESS["PROVIDER_WIDGET_DONE"] = "Bitti";
+$MESS["PROVIDER_WIDGET_SELECT"] = "Seç";
+$MESS["PROVIDER_WIDGET_START_TYPING_TO_SEARCH"] = "Öğe bulmak için yazmaya başlayın";

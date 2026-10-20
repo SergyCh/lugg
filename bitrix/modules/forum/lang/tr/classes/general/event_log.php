@@ -1,0 +1,35 @@
+<?
+$MESS["FORUM_FORUM_DELETE"] = "Forumu Sil";
+$MESS["FORUM_FORUM_EDIT"] = "Forumu Düzenle";
+$MESS["FORUM_MESSAGE_APPROVE"] = "Mesajı Onayla";
+$MESS["FORUM_MESSAGE_DELETE"] = "Mesajı Sil";
+$MESS["FORUM_MESSAGE_EDIT"] = "Mesajı Düzenle";
+$MESS["FORUM_MESSAGE_MOVE"] = "İleti taşı";
+$MESS["FORUM_MESSAGE_SPAM"] = "Gönderi spam olduğu gerekçesi ile silindi";
+$MESS["FORUM_MESSAGE_UNAPPROVE"] = "Mesajı Gizle";
+$MESS["FORUM_TOPIC_APPROVE"] = "Başlığı Onayla";
+$MESS["FORUM_TOPIC_CLOSE"] = "Başlığı Kapat";
+$MESS["FORUM_TOPIC_DELETE"] = "Başlığı Sil";
+$MESS["FORUM_TOPIC_EDIT"] = "Konuyu Düzenle";
+$MESS["FORUM_TOPIC_MOVE"] = "Konuyu taşı";
+$MESS["FORUM_TOPIC_OPEN"] = "Başlık Aç";
+$MESS["FORUM_TOPIC_SPAM"] = "Bu başlık spam olarak silindi";
+$MESS["FORUM_TOPIC_STICK"] = "Başlığı Sabitle";
+$MESS["FORUM_TOPIC_UNAPPROVE"] = "Başlığı Gizle";
+$MESS["FORUM_TOPIC_UNSTICK"] = "Konuyu Başa Tutturmaktan Vazgeç";
+$MESS["LOG_FORUM"] = "Forum";
+$MESS["LOG_FORUM_MESSAGE_APPROVE"] = "Şurada bir gönderi onaylandı: #NAME#";
+$MESS["LOG_FORUM_MESSAGE_DELETE"] = "Şurada bir gönderi silindi: #NAME#";
+$MESS["LOG_FORUM_MESSAGE_EDIT"] = "Şurada bir gönderi değiştirildi: #NAME#";
+$MESS["LOG_FORUM_MESSAGE_MOVE"] = "Bir gönderi şuraya taşındı: #NAME#";
+$MESS["LOG_FORUM_MESSAGE_UNAPPROVE"] = "Şurada bir gönderi gizlendi: #NAME#";
+$MESS["LOG_FORUM_TOPIC_APPROVE"] = "#NAME# başlığı onaylandı";
+$MESS["LOG_FORUM_TOPIC_CLOSE"] = "#NAME# başlığı kapatıldı";
+$MESS["LOG_FORUM_TOPIC_DELETE"] = "#NAME# başlığı silindi";
+$MESS["LOG_FORUM_TOPIC_EDIT"] = "#NAME# başlığı değiştirildi";
+$MESS["LOG_FORUM_TOPIC_MOVE"] = "#NAME# konusu \"#FORUM#\" forumuna taşındı";
+$MESS["LOG_FORUM_TOPIC_OPEN"] = "#NAME# başlığı açıldı";
+$MESS["LOG_FORUM_TOPIC_STICK"] = "#NAME# başlığı panoya eklendi";
+$MESS["LOG_FORUM_TOPIC_UNAPPROVE"] = "#NAME# başlığı gizlendi";
+$MESS["LOG_FORUM_TOPIC_UNSTICK"] = "#NAME# başlığı panodan kaldırıldı";
+?>

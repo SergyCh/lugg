@@ -1,0 +1,6 @@
+<?php
+$MESS["IM_VIEW_POPUP_CONTENT_GROUP_CHAT"] = "แชทส่วนตัว";
+$MESS["IM_VIEW_POPUP_CONTENT_NO_ACCESS"] = "ปฏิเสธการเข้าใช้";
+$MESS["IM_VIEW_POPUP_CONTENT_OPEN_CHAT"] = "เปิดแชท";
+$MESS["IM_VIEW_POPUP_CONTENT_OPEN_HISTORY"] = "ประวัติ";
+$MESS["IM_VIEW_POPUP_USER_OPEN_CHAT"] = "ส่งข้อความ";

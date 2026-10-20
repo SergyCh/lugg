@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_FORM_33.15"] = "表单右侧有大图像";
+$MESS["LANDING_BLOCK_FORM_33.15_NODE_IMG"] = "图像";
+?>

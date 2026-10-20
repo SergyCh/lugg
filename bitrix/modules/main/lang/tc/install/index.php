@@ -1,0 +1,91 @@
+<?php
+$MESS["MAIN_DEFAULT_LANGUAGE_AM_VALUE"] = "上午";
+$MESS["MAIN_DEFAULT_LANGUAGE_CODE"] = "zh-TW";
+$MESS["MAIN_DEFAULT_LANGUAGE_DAY_MONTH_FORMAT"] = "Fj\\日";
+$MESS["MAIN_DEFAULT_LANGUAGE_DAY_OF_WEEK_MONTH_FORMAT"] = "Fj\\日 l";
+$MESS["MAIN_DEFAULT_LANGUAGE_DAY_SHORT_MONTH_FORMAT"] = "Mj\\日";
+$MESS["MAIN_DEFAULT_LANGUAGE_FORMAT_DATE"] = "YYYY-MM-DD";
+$MESS["MAIN_DEFAULT_LANGUAGE_FORMAT_DATETIME"] = "YYYY-MM-DD HH:MI:SS";
+$MESS["MAIN_DEFAULT_LANGUAGE_FORMAT_NAME"] = "#LAST_NAME# #NAME#";
+$MESS["MAIN_DEFAULT_LANGUAGE_FULL_DATE_FORMAT"] = "Y\\年Fj\\日 l";
+$MESS["MAIN_DEFAULT_LANGUAGE_LONG_DATE_FORMAT"] = "Y\\年Fj\\日";
+$MESS["MAIN_DEFAULT_LANGUAGE_LONG_TIME_FORMAT"] = "H:i:s";
+$MESS["MAIN_DEFAULT_LANGUAGE_MEDIUM_DATE_FORMAT"] = "Y\\年Mj\\日";
+$MESS["MAIN_DEFAULT_LANGUAGE_NAME"] = "Chinese (Traditional)";
+$MESS["MAIN_DEFAULT_LANGUAGE_NUMBER_DECIMAL_SEPARATOR"] = ".";
+$MESS["MAIN_DEFAULT_LANGUAGE_NUMBER_THOUSANDS_SEPARATOR"] = ",";
+$MESS["MAIN_DEFAULT_LANGUAGE_PM_VALUE"] = "下午";
+$MESS["MAIN_DEFAULT_LANGUAGE_SHORT_DATE_FORMAT"] = "Y-m-d";
+$MESS["MAIN_DEFAULT_LANGUAGE_SHORT_DAY_OF_WEEK_MONTH_FORMAT"] = "Fj\\日 D";
+$MESS["MAIN_DEFAULT_LANGUAGE_SHORT_DAY_OF_WEEK_SHORT_MONTH_FORMAT"] = "Mj\\日 D";
+$MESS["MAIN_DEFAULT_LANGUAGE_SHORT_TIME_FORMAT"] = "H:i";
+$MESS["MAIN_DEFAULT_SITE_FORMAT_DATE"] = "YYYY-MM-DD";
+$MESS["MAIN_DEFAULT_SITE_FORMAT_DATETIME"] = "YYYY-MM-DD HH:MI:SS";
+$MESS["MAIN_DEFAULT_SITE_FORMAT_NAME"] = "#LAST_NAME# #NAME#";
+$MESS["MAIN_DESKTOP_CREATEDBY_VALUE"] = "Bitrix24";
+$MESS["MAIN_INSTALL_EVENT_MESSAGE_NEW_DEVICE_LOGIN"] = "您好 #NAME#，
+
+有一台新裝置剛剛使用您的登入名稱 #LOGIN# 進行登入。
+ 
+裝置：#DEVICE# 
+瀏覽器：#BROWSER#
+平台：#PLATFORM#
+位置：#LOCATION# (約略)
+日期：#DATE#
+
+如果這不是您本人登入或您並未授權他人代表您登入，我們建議您立即變更密碼。
+";
+$MESS["MAIN_INSTALL_EVENT_MESSAGE_NEW_DEVICE_LOGIN_SUBJECT"] = "已登入新裝置";
+$MESS["MAIN_INSTALL_EVENT_MESS_USER_CODE_REQUEST"] = "#SITE_NAME#：請求輸入驗證代碼";
+$MESS["MAIN_INSTALL_EVENT_MESS_USER_CODE_REQUEST_MESS"] = "使用下列代碼登入：
+
+#CHECKWORD#
+
+一但登入後，您可以在您的用戶個人資料中，變更您的密碼。
+
+您的註冊資訊：
+
+用戶 ID：#USER_ID#
+帳戶狀態：#STATUS#
+登入：#LOGIN#
+
+此訊息已自動建立。";
+$MESS["MAIN_INSTALL_EVENT_TYPE_NEW_DEVICE_LOGIN"] = "已登入新裝置";
+$MESS["MAIN_INSTALL_EVENT_TYPE_NEW_DEVICE_LOGIN_DESC"] = "#USER_ID# - 用戶 ID
+#EMAIL# - 用戶電子郵件：
+#LOGIN# - 用戶登入
+#NAME# - 用戶名字
+#LAST_NAME# - 用戶姓氏
+#DEVICE# - 裝置
+#BROWSER# - 瀏覽器
+#PLATFORM# - 平台
+#USER_AGENT# - 用戶代理程式
+#IP# - IP 位址
+#DATE# - 日期
+#COUNTRY# - 國家
+#REGION# - 地區
+#CITY# - 城市
+#LOCATION# - 完整位置 (城市、地區、國家)
+";
+$MESS["MAIN_INSTALL_EVENT_TYPE_USER_CODE_REQUEST"] = "請求輸入驗證代碼";
+$MESS["MAIN_INSTALL_EVENT_TYPE_USER_CODE_REQUEST_DESC"] = "#USER_ID# - 用戶 ID
+#STATUS# - 登入狀態
+#LOGIN# - 登入
+#CHECKWORD# - 驗證代碼
+#NAME# - 名字
+#LAST_NAME# - 姓氏
+#EMAIL# - 用戶電子郵件
+";
+$MESS["MAIN_MODULE_NAME"] = "主模組";
+$MESS["MAIN_RATING_TEXT_LIKE_D"] = "說讚";
+$MESS["MAIN_RATING_TEXT_LIKE_N"] = "收回讚";
+$MESS["MAIN_RATING_TEXT_LIKE_Y"] = "讚";
+$MESS["main_install_sms_event_confirm_descr"] = "#USER_PHONE# - 電話號碼
+#CODE# - 確認代碼";
+$MESS["main_install_sms_event_confirm_name"] = "使用簡訊驗證電話號碼";
+$MESS["main_install_sms_event_restore_descr"] = "#USER_PHONE# - 電話號碼
+#CODE# - 復原確認代碼";
+$MESS["main_install_sms_event_restore_name"] = "使用簡訊復原密碼";
+$MESS["main_install_sms_template_confirm_mess"] = "確認代碼：#CODE#";
+$MESS["main_install_sms_template_notification_mess"] = "#NAME#: #ADDITIONAL_TEXT# (事件：#EVENT_COUNT#)";
+$MESS["main_install_sms_template_restore_mess"] = "用於復原密碼的代碼：#CODE#";

@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_REPORT_PERIOD_COMPARE_ERROR_PREV_PERIOD_UNSET"] = "\"上個週期\"欄位為必填項";

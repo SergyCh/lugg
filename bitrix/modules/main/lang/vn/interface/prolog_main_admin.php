@@ -1,0 +1,46 @@
+<?
+$MESS["MAIN_PROLOG_ADMIN_LOGOUT"] = "Đăng xuất";
+$MESS["MAIN_PROLOG_ADMIN_TITLE"] = "Mục hành chính";
+$MESS["MAIN_PR_ADMIN_CUR_LINK"] = "Liên kết đến trang hiện tại";
+$MESS["MAIN_PR_ADMIN_FAV"] = "Mục yêu thích";
+$MESS["MAIN_PR_ADMIN_FAV_ADD"] = "Thêm vào yêu thích";
+$MESS["MAIN_PR_ADMIN_FAV_DEL"] = "Xoá khỏi yêu thích";
+$MESS["TRIAL_ATTENTION"] = "CHÚ Ý! Sử dụng công nghệ <a href=\"/bitrix/admin/sysupdate.php\">Cập nhật site</a> để có được phiên bản sản phẩm mới nhất.<br>";
+$MESS["TRIAL_ATTENTION_TEXT1_1c_bitrix"] = "Đây là phiên bản dùng thử của sản phẩm Bitrix Site Manager.";
+$MESS["TRIAL_ATTENTION_TEXT1_1c_bitrix_eduportal"] = "Đây là phiên bản dùng thử của sản phẩm 1C-Bitrix Education Portal.";
+$MESS["TRIAL_ATTENTION_TEXT1_1c_bitrix_gosportal"] = "Đây là phiên bản dùng thử của sản phẩm 1C-Bitrix Government Portal.";
+$MESS["TRIAL_ATTENTION_TEXT1_1c_bitrix_gossite"] = "Đây là phiên bản dùng thử của sản phẩm 1C-Bitrix Government Site.";
+$MESS["TRIAL_ATTENTION_TEXT1_1c_bitrix_portal"] = "Đây là phiên bản dùng thử của sản phẩm 1C-Bitrix Intranet.";
+$MESS["TRIAL_ATTENTION_TEXT1_bitrix"] = "Đây là phiên bản dùng thử của sản phẩm Bitrix Site Manager.";
+$MESS["TRIAL_ATTENTION_TEXT1_bitrix_portal"] = "Đây là phiên bản dùng thử của sản phẩm Bitrix24.";
+$MESS["TRIAL_ATTENTION_TEXT2"] = "Thời gian thẩm định hết hạn vào";
+$MESS["TRIAL_ATTENTION_TEXT3"] = "ngày";
+$MESS["TRIAL_ATTENTION_TEXT4_1c_bitrix"] = "Thời gian dùng thử của sản phẩm Bitrix Site Manager đã hết hạn. Site này sẽ hoàn toàn ngừng hoạt động trong hai tuần.";
+$MESS["TRIAL_ATTENTION_TEXT4_1c_bitrix_eduportal"] = "Thời gian dùng thử của sản phẩm 1C-Bitrix Education Portal đã hết hạn. Site này sẽ hoàn toàn ngừng hoạt động trong hai tuần.";
+$MESS["TRIAL_ATTENTION_TEXT4_1c_bitrix_gosportal"] = "Thời gian dùng thử của sản phẩm 1C-Bitrix Government Portal đã hết hạn. Site này sẽ hoàn toàn ngừng hoạt động trong hai tuần.";
+$MESS["TRIAL_ATTENTION_TEXT4_1c_bitrix_gossite"] = "Thời gian dùng thử của sản phẩm 1C-Bitrix Government Site đã hết hạn. Site này sẽ hoàn toàn ngừng hoạt động trong hai tuần.";
+$MESS["TRIAL_ATTENTION_TEXT4_1c_bitrix_portal"] = "Thời gian dùng thử của sản phẩm Bitrix24 đã hết hạn. Site này sẽ hoàn toàn ngừng hoạt động trong hai tuần.";
+$MESS["TRIAL_ATTENTION_TEXT4_bitrix"] = "Thời gian dùng thử của sản phẩm Bitrix Site Manager đã hết hạn. Site này sẽ hoàn toàn ngừng hoạt động trong hai tuần.";
+$MESS["TRIAL_ATTENTION_TEXT4_bitrix_portal"] = "Thời gian dùng thử của sản phẩm Bitrix24 đã hết hạn. Site này sẽ hoàn toàn ngừng hoạt động trong hai tuần.";
+$MESS["TRIAL_ATTENTION_TEXT5_1c_bitrix"] = "Bạn có thể mua phiên bản đầy đủ của Bitrix Site Manager từ <a href=\"http://www.bitrixsoft.com/buy/\">http://www.bitrixsoft.com/buy/</a>.";
+$MESS["TRIAL_ATTENTION_TEXT5_1c_bitrix_eduportal"] = "Bạn có thể mua phiên bản đầy đủ của 1C-Bitrix Education Portal từ <a href=\"http://www.bitrixsoft.com/buy/\">http://www.bitrixsoft.com/buy/</a>.";
+$MESS["TRIAL_ATTENTION_TEXT5_1c_bitrix_gosportal"] = "Bạn có thể mua phiên bản đầy đủ của 1C-Bitrix Government Portal từ <a href=\"http://www.bitrixsoft.com/buy/\">http://www.bitrixsoft.com/buy/</a>.";
+$MESS["TRIAL_ATTENTION_TEXT5_1c_bitrix_gossite"] = "Bạn có thể mua phiên bản đầy đủ của 1C-Bitrix Government Site phủ từ <a href=\"http://www.bitrixsoft.com/buy/\">http://www.bitrixsoft.com/buy/</a>.";
+$MESS["TRIAL_ATTENTION_TEXT5_1c_bitrix_portal"] = "Bạn có thể mua phiên bản đầy đủ của 1C-Bitrix Intranet từ <a href=\"http://www.bitrixsoft.com/buy/\">http://www.bitrixsoft.com/buy/</a>.";
+$MESS["TRIAL_ATTENTION_TEXT5_bitrix"] = "Bạn có thể mua phiên bản đầy đủ của Bitrix Site Manager từ <a href=\"http://www.bitrixsoft.com/buy/\">http://www.bitrixsoft.com/buy/</a>.";
+$MESS["TRIAL_ATTENTION_TEXT5_bitrix_portal"] = "Bạn có thể mua phiên bản đầy đủ của Bitrix24 từ <a href=\"http://www.bitrixsoft.com/buy/\">http://www.bitrixsoft.com/buy/</a>.";
+$MESS["admin_panel_browser"] = "Bảng điều khiển không hỗ trợ trình duyệt Internet Explorer 7 hoặc thấp hơn. Hãy cài đặt một trình duyệt cao hơn: <a href=\"http://www.firefox.com\">Firefox</a>, <a href=\"http://www.google.com/chrome/\">Chrome</a>, <a href=\"http://www.opera.com\">Opera</a> hoặc <a href=\"http://www.microsoft.com/windows/internet-explorer/\">phiên bản mới nhất của Internet Explorer</a>.
+";
+$MESS["main_prolog_help"] = "Giúp đỡ";
+$MESS["prolog_admin_headers_sent"] = "hú ý! Ký tự không hợp lệ đã được phát hiện trong hệ thống tập tin sau đây: #FILE#, dòng #LINE#.";
+$MESS["prolog_main_hide_menu"] = "Ẩn menu";
+$MESS["prolog_main_less_buttons"] = "Sử dụng các nút nhỏ trong menu";
+$MESS["prolog_main_m_e_n_u"] = "M<br>e<br>n<br>u<br>";
+$MESS["prolog_main_more_buttons"] = "Nút phóng to";
+$MESS["prolog_main_show_menu"] = "Hiện menu";
+$MESS["prolog_main_support1"] = "<span class=\"required\">Chú ý!</span> hỗ trợ kỹ thuật và cập nhật thuê bao của bạn <b>đã hết hạn</b> trên #FINISH_DATE#, #DAYS_AGO#. Bạn có thể mua <a href=\"http://www.bitrixsoft.com/support/key_info.php?license_key=#LICENSE_KEY#\" target=\"_blank\">thuê bao sớm gia hạn</a> trong vòng một tháng sau ngày hết hạn.";
+$MESS["prolog_main_support2"] = "<span class=\"required\">Chú ý!</span> hỗ trợ kỹ thuật và cập nhật thuê bao của bạn <b>đã hết hạn</b> trên #FINISH_DATE#, <b>#DAYS_AGO#&nbsp;days</b>. Bạn có thể mua  <a href=\\http://www.bitrixsoft.com/support/key_info.php?license_key=#LICENSE_KEY#\" target=\"_blank\">thuê bao sớm gia hạn</a> trong vòng một tháng sau ngày hết hạn.";
+$MESS["prolog_main_support3"] = "<span class=\"required\">Chú ý!</span> hỗ trợ kỹ thuật và cập nhật thuê bao của bạn <b>đã hết hạn</b> trên #FINISH_DATE#. Bạn có thể mua <a href=\"http://www.bitrixsoft.com/support/key_info.php?license_key=#LICENSE_KEY#\" target=\"_blank\">thuê bao trễ hạn</a>.";
+$MESS["prolog_main_support_days"] = "trong <b>#N_DAYS_AGO#&nbsp;day(s)</b>";
+$MESS["prolog_main_today"] = "<b>hôm nay</b>";
+?>

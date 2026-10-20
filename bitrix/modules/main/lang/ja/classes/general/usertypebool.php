@@ -1,0 +1,11 @@
+<?
+$MESS["MAIN_YES"] = "はい";
+$MESS["USER_TYPE_BOOL_CHECKBOX"] = "チェックボックス";
+$MESS["USER_TYPE_BOOL_DEFAULT_VALUE"] = "デフォルト値";
+$MESS["USER_TYPE_BOOL_DESCRIPTION"] = "正誤";
+$MESS["USER_TYPE_BOOL_DISPLAY"] = "外観";
+$MESS["USER_TYPE_BOOL_DROPDOWN"] = "ドロップダウンリスト";
+$MESS["USER_TYPE_BOOL_LABELS"] = "値ラベル";
+$MESS["USER_TYPE_BOOL_LABEL_CHECKBOX"] = "チェックボックスのラベル";
+$MESS["USER_TYPE_BOOL_RADIO"] = "ラジオボタン";
+?>

@@ -1,0 +1,24 @@
+<?php
+$MESS["BT_UT_AUTOCOMPLETE_SYM_GRID"] = "#";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_OTHER"] = "อื่น ๆ";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_SPACE"] = "เว้นวรรค";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_STAR"] = "*";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_UNDERLINE"] = "_";
+$MESS["BT_UT_SAUTOCOMPLETE_DESCR"] = "ผูกกับส่วนต่างๆ ด้วยการเติมข้อความอัตโนมัติ";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_LIST_INVITE"] = "(ใส่ชื่อ)";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_NEW_ELEMENT"] = "เพิ่มส่วน";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_SEARCH_ELEMENT"] = "...";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_BAN_SYMBOLS"] = "แทนที่อักขระที่สงวนไว้";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MAX_HEIGHT"] = "px";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MAX_WIDTH"] = "px";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MIN_HEIGHT"] = "px";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_IBLOCK_MESS"] = "ใช้ชื่อองค์ประกอบบล็อกข้อมูล สำหรับข้อความปุ่ม";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MAX_HEIGHT"] = "ความสูงสูงสุด ของฟิลด์อินพุต (สำหรับหลายคุณสมบัติ)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MAX_WIDTH"] = "ความกว้าง พิกเซลสูงสุด ของฟิลด์อินพุต (0 - ไม่จำกัด)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MIN_HEIGHT"] = "ความสูงขั้นต่ำ ของฟิลด์อินพุต (สำหรับหลายคุณสมบัติ)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_REP_SYMBOL"] = "แสดงอักขระนี้แทนอักขระที่สงวนไว้";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_SHOW_ADD"] = "แสดงปุ่ม \"เพิ่มส่วน\"";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_TITLE"] = "การตั้งค่าสำหรับฟิลด์เติมข้อความอัตโนมัติ";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_VIEW"] = "การควบคุม UI";
+$MESS["BT_UT_SAUTOCOMPLETE_VIEW_AUTO"] = "กล่องข้อความเติมข้อความอัตโนมัติ";
+$MESS["BT_UT_SAUTOCOMPLETE_VIEW_ELEMENT"] = "กล่องข้อความเติมข้อความอัตโนมัติ และหน้าต่างค้นหา";

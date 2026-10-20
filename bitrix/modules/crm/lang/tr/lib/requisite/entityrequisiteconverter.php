@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_ENTITY_RQ_CONV_INTRO"] = "Artık her fatura oluşturduğunda ayrıntıları girmen gerekmiyor. Kişi ayrıntılarını bir kez gir ve bu veriyi herhangi bir CRM kaydında kullan. İleride kullanabilmen için eski detayları yenisine dönüştürmeni öneririz.  <b>\"Adres\" alanı da kopyalanacak ancak gizli olacak.</b> <a id=\"#EXEC_ID#\" href=\"#EXEC_URL#\">Şimdi Dönüştür</a> <a id=\"#SKIP_ID#\" href=\"#SKIP_URL#\">Atla</a>";
+?>

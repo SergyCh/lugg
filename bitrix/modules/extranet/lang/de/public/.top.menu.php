@@ -1,0 +1,5 @@
+<?
+$MESS["EXTRANET_TOP_MENU_MAIN"] = "Home";
+$MESS["EXTRANET_TOP_MENU_WORKGROUPS"] = "Arbeitsgruppen";
+$MESS["EXTRANET_TOP_MENU_CONTACTS"] = "Kontakte";
+?>

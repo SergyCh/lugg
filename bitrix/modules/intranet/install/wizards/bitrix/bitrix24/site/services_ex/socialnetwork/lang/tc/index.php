@@ -1,0 +1,6 @@
+<?
+$MESS["SONET_GROUP_SUBJECT_0"] = "工作群組";
+$MESS["SONET_GROUP_SUBJECT_1"] = "產品";
+$MESS["SONET_GROUP_SUBJECT_2"] = "銷售";
+$MESS["SONET_GROUP_SUBJECT_3"] = "行銷";
+?>

@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_ADD_ERROR"] = "オープンチャネルの作成中にエラーが発生しました";
+$MESS["IMOL_CONFIG_CLOSE_TEXT"] = "お問い合わせいただきありがとうございます!どのように私たちのサービスが好きか教えてください。";
+$MESS["IMOL_CONFIG_CLOSE_TEXT_2"] = "お問い合わせ頂きありがとうございます。";
+$MESS["IMOL_CONFIG_KPI_FIRST_ANSWER_TEXT"] = "#OPERATOR#さんが会話「##DIALOG#」で最大初回応答時間を超えました。";
+$MESS["IMOL_CONFIG_KPI_FURTHER_ANSWER_TEXT"] = "#OPERATOR#さんが会話「##DIALOG#」で最大応答時間を超えました。";
+$MESS["IMOL_CONFIG_LINE_NAME"] = "オープンチャネル #NAME#";
+$MESS["IMOL_CONFIG_NO_ANSWER_NEW"] = "誠に申し訳ございませんが、只今お客様のご要望にお応えすることができません。弊社よりのご連絡をお待ちください。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_DISLIKE"] = "弊社のサービスにご満足頂けず、大変申し訳ございません。お客様のご意見を参考にサービス改善に努めて参ります。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_LIKE"] = "ご協力頂きありがとうございました。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_TEXT"] = "弊社サービスにつきまして、お客様のご意見を是非お聞かせ下さい。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_DISLIKE"] = "弊社のサービスにご満足頂けず、大変申し訳ございません。お客様のご意見を参考にサービス改善に努めて参ります。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_LIKE"] = "ご協力頂きありがとうございました。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_TEXT"] = "弊社のサービスにはご満足頂けましたでしょうか？お客様のご意見を是非お聞かせください。[br][br]ご満足いただけました場合には 1 を、改善の余地がある場合には 0 を送信してください。";
+$MESS["IMOL_CONFIG_WELCOME_MESSAGE"] = "[b]#COMPANY_NAME#[/b] のオープンチャンネルへようこそ! [br]お客様からのメッセージを心よりお待ち申し上げております。。";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_2"] = "残念ながら、私たちは現在あなたと話すことができません [br][br]あなたの質問に入力してください できるだけ早くあなたに連絡します";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_3"] = "[b]#COMPANY_NAME#[/b] のオープンチャネルへようこそ! [br]誠に申し訳ございませんが、只今お客様のご要望にお応えすることができません。[br][br]弊社よりのご連絡をお待ちください。";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_DEPARTMENT_QUEUE"] = "キューには1人以上が必要です (追加した部門には従業員がいません)";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_QUEUE"] = "キューには1人以上が必要です";
+$MESS["IMOL_ERROR_UPDATE_NO_LOAD_LINE"] = "存在しないオープンチャンネルを更新しようとしています";
+$MESS["IMOL_ERROR_UPDATE_NO_VALID_QUEUE"] = "無効なキューデータを保存しようとしています";
+$MESS["IMOL_UPDATE_ERROR"] = "オープンチャネルの更新中にエラーが発生しました";

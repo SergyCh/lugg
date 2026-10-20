@@ -1,0 +1,27 @@
+<?php
+$MESS["CRM_ENTITY_PRESET_ACTIVE_FIELD"] = "Aktif";
+$MESS["CRM_ENTITY_PRESET_COUNTRY_ID_FIELD"] = "Ülke kimliği";
+$MESS["CRM_ENTITY_PRESET_CREATED_BY_ID_FIELD"] = "Oluşturan";
+$MESS["CRM_ENTITY_PRESET_DATE_CREATE_FIELD"] = "Oluşturulma";
+$MESS["CRM_ENTITY_PRESET_DATE_MODIFY_FIELD"] = "Değiştirilme tarihi";
+$MESS["CRM_ENTITY_PRESET_ENTITY_TYPE_ID_FIELD"] = "Kayıt türü kimliği";
+$MESS["CRM_ENTITY_PRESET_ERR_DELETE_PRESET_DEF_FOR_COMPANY"] = "Varsayılan şirket şablonu olduğu için bu şablonu silemezsin.";
+$MESS["CRM_ENTITY_PRESET_ERR_DELETE_PRESET_DEF_FOR_CONTACT"] = "Varsayılan şirket şablonu olduğu için bu şablonu silemezsin.";
+$MESS["CRM_ENTITY_PRESET_ERR_DELETE_PRESET_USED"] = "Şablon silinemiyor çünkü üzerinde oluşturulmuş detaylar var.";
+$MESS["CRM_ENTITY_PRESET_ERR_INVALID_ENTITY_TYPE"] = "Şablonla kullanılacak geçersiz varlık türü.";
+$MESS["CRM_ENTITY_PRESET_ERR_PRESET_NOT_FOUND"] = "Şablon bulunamadı.";
+$MESS["CRM_ENTITY_PRESET_FIELD_NAME_FIELD"] = "Ad";
+$MESS["CRM_ENTITY_PRESET_FIELD_TITLE_FIELD"] = "Şablondaki ad";
+$MESS["CRM_ENTITY_PRESET_ID_FIELD"] = "ID";
+$MESS["CRM_ENTITY_PRESET_IN_SHORT_LIST_FIELD"] = "Özet olarak göster";
+$MESS["CRM_ENTITY_PRESET_MODIFY_BY_ID_FIELD"] = "Değiştiren";
+$MESS["CRM_ENTITY_PRESET_NAME_EMPTY"] = "İsimsiz şablon";
+$MESS["CRM_ENTITY_PRESET_NAME_FIELD"] = "Ad";
+$MESS["CRM_ENTITY_PRESET_SORT_FIELD"] = "Sırala";
+$MESS["CRM_ENTITY_PRESET_UF_TYPE_BOOLEAN"] = "Evet/Hayır";
+$MESS["CRM_ENTITY_PRESET_UF_TYPE_DATETIME"] = "Tarih";
+$MESS["CRM_ENTITY_PRESET_UF_TYPE_DOUBLE"] = "Numara";
+$MESS["CRM_ENTITY_PRESET_UF_TYPE_STRING"] = "Metin";
+$MESS["CRM_ENTITY_PRESET_XML_ID_FIELD"] = "Dış ID";
+$MESS["CRM_ENTITY_TYPE_REQUISITE"] = "Ayrıntılar";
+$MESS["CRM_ENTITY_TYPE_REQUISITE_DESC"] = "Kişi ya da firma ayrıntıları için şablonlar";

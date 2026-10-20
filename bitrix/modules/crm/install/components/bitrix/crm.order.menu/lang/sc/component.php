@@ -1,0 +1,22 @@
+<?php
+$MESS["DEAL_ORDER_SCENARIO"] = "订单处理方式";
+$MESS["ORDER_ADD"] = "新订单";
+$MESS["ORDER_ADD_TITLE"] = "新订单";
+$MESS["ORDER_CANCEL"] = "取消订单";
+$MESS["ORDER_CANCEL_TITLE"] = "取消订单";
+$MESS["ORDER_COPY"] = "复制";
+$MESS["ORDER_COPY_TITLE"] = "复制订单";
+$MESS["ORDER_DELETE"] = "删除订单";
+$MESS["ORDER_DELETE_TITLE"] = "删除订单";
+$MESS["ORDER_DOCUMENT_BUTTON_TEXT"] = "文档";
+$MESS["ORDER_DOCUMENT_BUTTON_TITLE"] = "在订单上创建文档";
+$MESS["ORDER_EDIT_ORDER_FORM"] = "配置结帐表单";
+$MESS["ORDER_EDIT_ORDER_FORM_TITLE"] = "配置结帐表单";
+$MESS["ORDER_EXPORT_CSV"] = "将订单导出到CSV";
+$MESS["ORDER_EXPORT_CSV_TITLE"] = "将订单导出到CSV";
+$MESS["ORDER_EXPORT_EXCEL"] = "导出订单到 Microsoft Excel";
+$MESS["ORDER_EXPORT_EXCEL_TITLE"] = "导出订单到 Microsoft Excel";
+$MESS["ORDER_RESTORE"] = "恢复订单";
+$MESS["ORDER_RESTORE_TITLE"] = "恢复订单";
+$MESS["ORDER_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "导出所有订单字段";
+$MESS["ORDER_STEXPORT_SUMMARY"] = "这将创建一个订单导出文件。导出大量数据可能需要一些时间。";

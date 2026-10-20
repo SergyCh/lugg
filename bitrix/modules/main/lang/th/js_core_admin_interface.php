@@ -1,0 +1,23 @@
+<?php
+$MESS["JSADM_CALEND_NEXT"] = "ถัดไป";
+$MESS["JSADM_CALEND_PREV"] = "ก่อนหน้า";
+$MESS["JSADM_CALEND_PREV_WEEK"] = "ก่อนหน้า";
+$MESS["JSADM_FAV_ADD"] = "เพิ่มในรายการโปรด";
+$MESS["JSADM_FAV_DEL"] = "เอาออกจากรายการโปรด";
+$MESS["JSADM_FILE"] = "เพิ่มไฟล์";
+$MESS["JSADM_FILE_M"] = "เพิ่มไฟล์";
+$MESS["JSADM_FLT_DELETE"] = "ลบ";
+$MESS["JSADM_FLT_FOLD"] = "ซ่อนตัวกรอง";
+$MESS["JSADM_FLT_HIDE_ALL"] = "ซ่อนตัวกรองทั้งหมด";
+$MESS["JSADM_FLT_NEW_NAME"] = "ตัวกรองใหม่";
+$MESS["JSADM_FLT_NO_NAME"] = "ไม่ได้ตั้งชื่อ";
+$MESS["JSADM_FLT_SAVE"] = "บันทึก";
+$MESS["JSADM_FLT_SAVE_AS"] = "บันทึกเป็น";
+$MESS["JSADM_FLT_SAVE_TITLE"] = "บันทึกตัวกรอง";
+$MESS["JSADM_FLT_SHOW_ALL"] = "แสดงตัวกรองทั้งหมด";
+$MESS["JSADM_FLT_UNFOLD"] = "แสดงตัวกรอง";
+$MESS["JSADM_LIST_SELECTEDALL"] = "ทั้งหมด";
+$MESS["JSADM_PIN_OFF"] = "เลิกปักหมุดแถบ";
+$MESS["JSADM_PIN_ON"] = "ปักหมุดแถบ";
+$MESS["JSADM_TABS_COLLAPSE"] = "ยุบแถบ";
+$MESS["JSADM_TABS_EXPAND"] = "ขยายแถบ";

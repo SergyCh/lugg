@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_FILTER_DATA_PROVIDER_SEARCH"] = "खोजें";
+$MESS["CRM_FILTER_DATA_PROVIDER_SEARCH_LAST"] = "हालिया आइटम";
+$MESS["CRM_FILTER_DATA_PROVIDER_SEARCH_NO_RESULT"] = "कोई एंट्री (प्रविष्टि) नहीं मिली है।";
+$MESS["CRM_FILTER_DATA_PROVIDER_SELECT"] = "चुनें";
+?>

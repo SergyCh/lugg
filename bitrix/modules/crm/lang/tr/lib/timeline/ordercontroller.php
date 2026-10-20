@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_DEAL_CREATION_BASED_ON"] = "Esas alınan oluşturma zamanı:";
+$MESS["CRM_ORDER_ACTIVE"] = "Devam ediyor";
+$MESS["CRM_ORDER_CANCELLED"] = "İptal edildi";
+$MESS["CRM_ORDER_CONVERSION"] = "Esas alınan oluşturma zamanı:";
+$MESS["CRM_ORDER_CREATION"] = "Sipariş oluşturuldu";
+$MESS["CRM_ORDER_CREATION_MESSAGE_SUM"] = "(ödenmesi gereken tutar: #PRICE_WITH_CURRENCY#)";
+$MESS["CRM_ORDER_CREATION_TITLE"] = "#DATE_INSERT# tarihinden itibaren #TITLE#";
+$MESS["CRM_ORDER_DESTINATION_TITLE_BITRIX24"] = "Bitrix24 ile";
+$MESS["CRM_ORDER_DESTINATION_TITLE_CHAT"] = "sohbete";
+$MESS["CRM_ORDER_DESTINATION_TITLE_CONTROL_CENTER"] = "Bildirim Merkezi ile";
+$MESS["CRM_ORDER_DESTINATION_TITLE_SMS"] = "SMS ile";
+$MESS["CRM_ORDER_MODIFICATION_CANCELED"] = "Sipariş iptal edildi";
+$MESS["CRM_ORDER_MODIFICATION_REASON_CANCELED"] = "İptal nedeni";
+$MESS["CRM_ORDER_MODIFICATION_RESTORED"] = "Sipariş kurtarıldı";
+$MESS["CRM_ORDER_MODIFICATION_STATUS"] = "Sipariş durumu değişti";
+$MESS["CRM_ORDER_VIEWED_HTML_TITLE"] = "##TITLE# siparişi";
+$MESS["CRM_ORDER_VIEWED_HTML_TITLE_2"] = "#DATE# tarihli #SUM# tutarındaki ##ORDER_ID# numaralı sipariş";
+$MESS["CRM_PAYMENT_VIEWED_TITLE"] = "Müşteri, ödeme sayfasını açtı";

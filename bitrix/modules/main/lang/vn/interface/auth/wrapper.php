@@ -1,0 +1,33 @@
+<?
+$MESS["AUTH_CAPTCHA_PROMT"] = "Nhập các ký tự mà bạn nhìn thấy trên hình ảnh";
+$MESS["AUTH_CHANGE"] = "Thay đổi mật khẩu";
+$MESS["AUTH_CHANGE_PASSWORD"] = "Thay đổi mật khẩu";
+$MESS["AUTH_CHANGE_PASSWORD_1"] = "Vui lòng nhập mã kiểm tra và mật khẩu mới của bạn";
+$MESS["AUTH_CHANGE_PASSWORD_2"] = "Mật khẩu được thay đổi thành công.";
+$MESS["AUTH_CHECKWORD"] = "Mã kiểm tra";
+$MESS["AUTH_FORGOT_PASSWORD"] = "Mật khẩu yêu cầu";
+$MESS["AUTH_FORGOT_PASSWORD_1"] = "Nếu bạn không thể nhớ mật khẩu của bạn, hãy nhập tên đăng nhập của bạn hoặc e-mail bạn đã sử dụng để đăng ký. Một tin nhắn có chứa mã kiểm tra để thay đổi mật khẩu sẽ được gửi đến email của bạn.";
+$MESS["AUTH_FORGOT_PASSWORD_2"] = "Quên mật khẩu?";
+$MESS["AUTH_GET_CHECK_STRING"] = "Gửi tôi mã kiểm tra";
+$MESS["AUTH_GET_CHECK_STRING_SENT"] = "Mã kiểm tra đã được gửi.";
+$MESS["AUTH_GOTO_AUTH_FORM"] = "Đăng nhập";
+$MESS["AUTH_GOTO_AUTH_FORM_1"] = "Tên đăng nhập";
+$MESS["AUTH_GOTO_CHANGE_FORM"] = "Thay đổi mật khẩu";
+$MESS["AUTH_GOTO_FORGOT_FORM"] = "Khôi phục mật khẩu";
+$MESS["AUTH_LOGIN"] = "Tên đăng nhập";
+$MESS["AUTH_NEW_PASSWORD"] = "Mật khẩu mới";
+$MESS["AUTH_NEW_PASSWORD_CONFIRM"] = "Xác nhận mật khẩu";
+$MESS["AUTH_NEW_PASSWORD_CONFIRM_WRONG"] = "Mật khẩu bạn đã nhập không đúng.";
+$MESS["AUTH_NW_SECTION"] = "hoặc đăng nhập sử dụng";
+$MESS["AUTH_OR"] = "hoặc";
+$MESS["AUTH_OTP_PASS"] = "Nhập mật khẩu lần nữa";
+$MESS["AUTH_OTP_REMEMBER_ME"] = "Ghi nhớ mật khẩu trên máy tính này";
+$MESS["AUTH_PASSWORD"] = "Mật khẩu";
+$MESS["AUTH_PLEASE_AUTH"] = "Vui lòng đăng nhập.";
+$MESS["AUTH_REMEMBER_ME"] = "Ghi nhớ tôi";
+$MESS["AUTH_SEND"] = "Gửi";
+$MESS["admin_authorize_error"] = "Xác thực thất bại";
+$MESS["admin_authorize_info"] = "Thông tin";
+$MESS["admin_change_password_error"] = "Lỗi thay đổi mật khẩu!";
+$MESS["admin_forgot_password_error"] = "Lỗi khôi phục mật khẩu!";
+?>

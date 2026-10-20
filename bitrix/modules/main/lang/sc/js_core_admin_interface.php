@@ -1,0 +1,34 @@
+<?
+$MESS["JSADM_CALEND_CURR"] = "当前";
+$MESS["JSADM_CALEND_CURR_WEEK"] = "当前";
+$MESS["JSADM_CALEND_NEXT"] = "下一个";
+$MESS["JSADM_CALEND_NEXT_WEEK"] = "下一个";
+$MESS["JSADM_CALEND_PREV"] = "上一个";
+$MESS["JSADM_CALEND_PREV_WEEK"] = "上一个";
+$MESS["JSADM_FAV_ADD"] = "添加到收藏夹";
+$MESS["JSADM_FAV_ADD_ERR"] = "添加链接到收藏夹时出错。";
+$MESS["JSADM_FAV_ADD_SUC"] = "链接已添加到收藏夹。";
+$MESS["JSADM_FAV_DEL"] = "从收藏夹中删除";
+$MESS["JSADM_FAV_DEL_ERR"] = "从收藏夹中删除链接时出错。";
+$MESS["JSADM_FAV_DEL_SUC"] = "链接已从收藏夹中删除。";
+$MESS["JSADM_FILE"] = "添加文件";
+$MESS["JSADM_FILE_M"] = "添加文件";
+$MESS["JSADM_FLT_DELETE"] = "删除";
+$MESS["JSADM_FLT_DEL_CONFIRM"] = "您确定要删除此筛选器吗？";
+$MESS["JSADM_FLT_DEL_ERROR"] = "删除筛选器时出错。";
+$MESS["JSADM_FLT_FOLD"] = "隐藏筛选器";
+$MESS["JSADM_FLT_HIDE_ALL"] = "隐藏所有筛选器";
+$MESS["JSADM_FLT_NEW_NAME"] = "新筛选器";
+$MESS["JSADM_FLT_NO_NAME"] = "无标题";
+$MESS["JSADM_FLT_SAVE"] = "保存";
+$MESS["JSADM_FLT_SAVE_AS"] = "另存为";
+$MESS["JSADM_FLT_SAVE_ERROR"] = "保存筛选器时出错。";
+$MESS["JSADM_FLT_SAVE_TITLE"] = "保存筛选器";
+$MESS["JSADM_FLT_SHOW_ALL"] = "显示所有筛选器";
+$MESS["JSADM_FLT_UNFOLD"] = "显示筛选器";
+$MESS["JSADM_LIST_SELECTEDALL"] = "全部";
+$MESS["JSADM_PIN_OFF"] = "取消置顶功能条";
+$MESS["JSADM_PIN_ON"] = "置顶功能条";
+$MESS["JSADM_TABS_COLLAPSE"] = "折叠选项卡";
+$MESS["JSADM_TABS_EXPAND"] = "展开选项卡";
+?>

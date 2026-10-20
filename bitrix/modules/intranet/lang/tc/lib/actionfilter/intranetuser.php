@@ -1,0 +1,2 @@
+<?php
+$MESS["INTRANET_ACTIONFILTER_ALLOWED_ONLY_INTRANET_USER"] = "此動作僅適用於內部網路使用者";

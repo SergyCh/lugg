@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_CDA_DYNAMIC_TYPE_ID"] = "SPA 类型";
+$MESS["CRM_CDA_DYNAMIC_TYPE_ID_ERROR"] = "所选实体类型不正确";
+$MESS["CRM_CDA_ITEM_CREATION_ERROR"] = "创建 CRM 项时出错";
+$MESS["CRM_CDA_TYPE_ID"] = "CRM 项目类型";

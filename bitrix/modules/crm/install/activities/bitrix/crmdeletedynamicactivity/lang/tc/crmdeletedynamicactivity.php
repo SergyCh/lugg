@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_DDA_DELETE_ERROR"] = "刪除項目時，發生錯誤";
+$MESS["CRM_DDA_DYNAMIC_ID"] = "SPA ID";
+$MESS["CRM_DDA_DYNAMIC_TYPE"] = "SPA 類型";
+$MESS["CRM_DDA_ELEMENT_ID"] = "CRM 項目 ID";
+$MESS["CRM_DDA_ELEMENT_TYPE"] = "CRM 項目類型";
+$MESS["CRM_DDA_ENTITY_ERROR"] = "具有此 ID 的實體不存在";
+$MESS["CRM_DDA_TYPE_ID_ERROR"] = "實體類型無效";

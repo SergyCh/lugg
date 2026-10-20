@@ -1,0 +1,11 @@
+<?
+$MESS["GROUP_ENTITY_BASE_FIELD"] = "Temel tür";
+$MESS["GROUP_ENTITY_CREATED_BY_FIELD"] = "Oluşturan";
+$MESS["GROUP_ENTITY_DATE_CREATE_FIELD"] = "Oluşturulma Tarihi";
+$MESS["GROUP_ENTITY_ID_FIELD"] = "Fiyat türü kimliği";
+$MESS["GROUP_ENTITY_MODIFIED_BY_FIELD"] = "Değiştiren";
+$MESS["GROUP_ENTITY_NAME_FIELD"] = "ID";
+$MESS["GROUP_ENTITY_SORT_FIELD"] = "indeksi sırala";
+$MESS["GROUP_ENTITY_TIMESTAMP_X_FIELD"] = "Değiştirme Tarihi";
+$MESS["GROUP_ENTITY_XML_ID_FIELD"] = "Harici kimlik";
+?>

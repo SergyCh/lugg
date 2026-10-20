@@ -1,0 +1,26 @@
+<?
+$MESS["INTASK_TD_FIELD_CREATED"] = "Tạo bởi";
+$MESS["INTASK_TD_FIELD_DATE_ACTIVE_FROM"] = "Bắt đầu";
+$MESS["INTASK_TD_FIELD_DATE_ACTIVE_TO"] = "Kết thúc";
+$MESS["INTASK_TD_FIELD_DATE_CREATE"] = "Ngày khởi tạo tác vụ";
+$MESS["INTASK_TD_FIELD_DETAIL_TEXT"] = "Mô tả tác vụ";
+$MESS["INTASK_TD_FIELD_IBLOCK_SECTION_ID"] = "Thư mục nhiệm vụ";
+$MESS["INTASK_TD_FIELD_ID"] = "ID Tác vụ";
+$MESS["INTASK_TD_FIELD_MODIFIED"] = "Tác vụ thay đổi bởi";
+$MESS["INTASK_TD_FIELD_NAME"] = "Tên nhiệm vụ";
+$MESS["INTASK_TD_FIELD_TIMESTAMP_X"] = "Ngầy thay đổi nhiệm vụ";
+$MESS["INTASK_TD_OPERATIONS_COMMENT"] = "Bình luận";
+$MESS["INTASK_TD_OPERATIONS_DELETE"] = "Xoá";
+$MESS["INTASK_TD_OPERATIONS_READ"] = "Xem";
+$MESS["INTASK_TD_OPERATIONS_WRITE"] = "Cập nhật";
+$MESS["INTASK_TD_USER_GROUPS_ALL"] = "Tất cả các Khách truy cập";
+$MESS["INTASK_TD_USER_GROUPS_AUTHOR"] = "Tác giả";
+$MESS["INTASK_TD_USER_GROUPS_AUTHORIZED"] = "Người dùng có thẩm quyền";
+$MESS["INTASK_TD_USER_GROUPS_FRIEND"] = "Bạn bè";
+$MESS["INTASK_TD_USER_GROUPS_FRIEND2"] = "Bạn' Bạn";
+$MESS["INTASK_TD_USER_GROUPS_MEMBERS"] = "Các thành viên";
+$MESS["INTASK_TD_USER_GROUPS_MODS"] = "Ban quản trị";
+$MESS["INTASK_TD_USER_GROUPS_OWNER"] = "Chủ nhân";
+$MESS["INTASK_TD_USER_GROUPS_RESP"] = "Chịu trách nhiệm";
+$MESS["INTASK_TD_USER_GROUPS_TRACK"] = "Máy theo dõi";
+?>

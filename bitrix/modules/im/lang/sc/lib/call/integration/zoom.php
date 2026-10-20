@@ -1,0 +1,4 @@
+<?php
+$MESS["IM_ZOOM_MESSAGE_CONFERENCE_CREATED"] = "Zoom 会议室已创建";
+$MESS["IM_ZOOM_MESSAGE_INVITE_LINK"] = "邀请链接";
+$MESS["IM_ZOOM_MESSAGE_JOIN_LINK"] = "参加视频会议的链接";

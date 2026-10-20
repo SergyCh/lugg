@@ -1,0 +1,3 @@
+<?php
+$MESS["M_CSDD_ACTION_CANCEL_DOCUMENT"] = "処理をキャンセル";
+$MESS["M_CSDD_ACTION_CONDUCT_DOCUMENT"] = "処理する";

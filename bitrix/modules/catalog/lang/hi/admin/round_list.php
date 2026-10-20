@@ -1,0 +1,12 @@
+<?
+$MESS["PRICE_ROUND_HEADER_NAME_CATALOG_GROUP_ID"] = "कीमत प्रकार";
+$MESS["PRICE_ROUND_HEADER_NAME_CREATED_BY"] = "इनके द्वारा सृजित:";
+$MESS["PRICE_ROUND_HEADER_NAME_DATE_CREATE"] = "बनाने की तिथि:";
+$MESS["PRICE_ROUND_HEADER_NAME_DATE_MODIFY"] = "संशोधन की तिथि";
+$MESS["PRICE_ROUND_HEADER_NAME_MODIFIED_BY"] = "इनके द्वारा संशोधित:";
+$MESS["PRICE_ROUND_HEADER_NAME_PRICE"] = "कीमत यहां से:";
+$MESS["PRICE_ROUND_HEADER_NAME_ROUND_PRECISION"] = "राउंडिंग सटीकता";
+$MESS["PRICE_ROUND_HEADER_NAME_ROUND_TYPE"] = "राउंडिंग का प्रकार";
+$MESS["PRICE_ROUND_LIST_MESS_NEW_RULE"] = "जोड़ें";
+$MESS["PRICE_ROUND_LIST_TITLE"] = "कीमत राउंडिंग के नियम";
+?>

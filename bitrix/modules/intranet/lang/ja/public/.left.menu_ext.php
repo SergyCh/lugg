@@ -1,0 +1,25 @@
+<?php
+$MESS["LEFT_MENU_BLOG"] = "会話";
+$MESS["LEFT_MENU_BP"] = "業務プロセス";
+$MESS["LEFT_MENU_CALENDAR"] = "カレンダー";
+$MESS["LEFT_MENU_CRM"] = "CRM";
+$MESS["LEFT_MENU_DISC"] = "マイドライブ";
+$MESS["LEFT_MENU_IM_MESSENGER"] = "チャットとコール";
+$MESS["LEFT_MENU_LIVE_FEED"] = "社内掲示板";
+$MESS["LEFT_MENU_LIVE_FEED2"] = "社内掲示板";
+$MESS["LEFT_MENU_MAIL"] = "メールアドレス";
+$MESS["LEFT_MENU_MAIL_SETTING"] = "設定を編集する";
+$MESS["LEFT_MENU_MY_PROCESS"] = "自分のリクエスト";
+$MESS["LEFT_MENU_PHOTO"] = "私の写真";
+$MESS["LEFT_MENU_TASKS"] = "タスク";
+$MESS["TOP_MENU_COMPANY"] = "機関";
+$MESS["TOP_MENU_DEPARTMENTS"] = "部署";
+$MESS["TOP_MENU_DISCS"] = "ドキュメント";
+$MESS["TOP_MENU_EMPLOYEES"] = "従業員";
+$MESS["TOP_MENU_GROUPS"] = "グループ";
+$MESS["TOP_MENU_GROUPS_EXTRANET"] = "エクストラネットグループ";
+$MESS["TOP_MENU_MARKETPLACE"] = "アプリケーション";
+$MESS["TOP_MENU_MARKETPLACE_2"] = "Market";
+$MESS["TOP_MENU_OPENLINES"] = "オープンチャネル";
+$MESS["TOP_MENU_SERVICES"] = "サービス";
+$MESS["TOP_MENU_TELEPHONY"] = "テレフォニー";

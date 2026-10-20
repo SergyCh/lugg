@@ -1,0 +1,4 @@
+<?
+$MESS["OL_PAGE_STATISTICS_DETAIL_TITLE"] = "オープンチャネルの統計情報の詳細";
+$MESS["OL_PAGE_STATISTICS_DETAIL_TITLE_NEW"] = "チャットリスト";
+?>

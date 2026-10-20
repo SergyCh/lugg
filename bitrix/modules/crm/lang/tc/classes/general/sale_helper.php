@@ -1,0 +1,3 @@
+<?php
+$MESS["SALE_USER_GROUP_SHOP_ADMIN_NAME"] = "線上商店管理員";
+$MESS["SALE_USER_GROUP_SHOP_MANAGER_NAME"] = "線上商店員工";

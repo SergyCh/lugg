@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_CMP_DESCRIPTION"] = "變更網域快顯。";
+$MESS["LANDING_CMP_NAME"] = "變更網域";
+$MESS["LANDING_CMP_NAMESPACE_NAME"] = "Sites24";
+?>

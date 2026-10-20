@@ -1,0 +1,35 @@
+<?
+$MESS["FORUM_FORUM_DELETE"] = "フォーラムを削除";
+$MESS["FORUM_FORUM_EDIT"] = "フォーラムを編集";
+$MESS["FORUM_MESSAGE_APPROVE"] = "メッセージ(チェック)";
+$MESS["FORUM_MESSAGE_DELETE"] = "メッセージを削除する";
+$MESS["FORUM_MESSAGE_EDIT"] = "メッセージの編集";
+$MESS["FORUM_MESSAGE_MOVE"] = "メッセージ(移動)";
+$MESS["FORUM_MESSAGE_SPAM"] = "投稿がスパムとして削除されました";
+$MESS["FORUM_MESSAGE_UNAPPROVE"] = "メッセージを非表示にする";
+$MESS["FORUM_TOPIC_APPROVE"] = "トピックを承認する";
+$MESS["FORUM_TOPIC_CLOSE"] = "トピックを閉じる";
+$MESS["FORUM_TOPIC_DELETE"] = "トピックを削除";
+$MESS["FORUM_TOPIC_EDIT"] = "トピックを編集";
+$MESS["FORUM_TOPIC_MOVE"] = "トピック(移動)";
+$MESS["FORUM_TOPIC_OPEN"] = "オープントピック";
+$MESS["FORUM_TOPIC_SPAM"] = "トピックがスパムとして削除されました";
+$MESS["FORUM_TOPIC_STICK"] = "ピントピック";
+$MESS["FORUM_TOPIC_UNAPPROVE"] = "トピックを非表示にする";
+$MESS["FORUM_TOPIC_UNSTICK"] = "アンピントピック";
+$MESS["LOG_FORUM"] = "フォーラム";
+$MESS["LOG_FORUM_MESSAGE_APPROVE"] = "#NAME#で投稿が承認されました";
+$MESS["LOG_FORUM_MESSAGE_DELETE"] = "#NAME#で投稿が削除されました";
+$MESS["LOG_FORUM_MESSAGE_EDIT"] = "#NAME#で投稿が変更されました";
+$MESS["LOG_FORUM_MESSAGE_MOVE"] = "投稿が#NAME#に移動されました";
+$MESS["LOG_FORUM_MESSAGE_UNAPPROVE"] = "投稿は#NAME#に隠されています";
+$MESS["LOG_FORUM_TOPIC_APPROVE"] = "トピック#NAME#が承認されました";
+$MESS["LOG_FORUM_TOPIC_CLOSE"] = "トピック#NAME#が閉じられました";
+$MESS["LOG_FORUM_TOPIC_DELETE"] = "トピック#NAME#が削除されました";
+$MESS["LOG_FORUM_TOPIC_EDIT"] = "トピック#NAME#が変更されました";
+$MESS["LOG_FORUM_TOPIC_MOVE"] = "トピック#NAME#はフォーラム \"#FORUM#\"に移動されました";
+$MESS["LOG_FORUM_TOPIC_OPEN"] = "トピック#NAME#が開かれました";
+$MESS["LOG_FORUM_TOPIC_STICK"] = "トピック#NAME#は固定されています";
+$MESS["LOG_FORUM_TOPIC_UNAPPROVE"] = "トピック#NAME#は非表示になっています";
+$MESS["LOG_FORUM_TOPIC_UNSTICK"] = "トピック#NAME#のピンを解除しました";
+?>

@@ -1,0 +1,19 @@
+<?php
+$MESS["IB_COMPLIB_POPUP_CATALOG_STORE_LIST"] = "Gudang";
+$MESS["IB_COMPLIB_POPUP_IBLOCK"] = "Lĩnh vực khối thông tin";
+$MESS["IB_COMPLIB_POPUP_IBLOCK_CODE"] = "Mã mnemonic khoi thông tin";
+$MESS["IB_COMPLIB_POPUP_IBLOCK_NAME"] = "Tên khối thông tin";
+$MESS["IB_COMPLIB_POPUP_IBLOCK_TEXT"] = "Mô tả khối thông tin";
+$MESS["IB_COMPLIB_POPUP_MISC"] = "Thêm";
+$MESS["IB_COMPLIB_POPUP_PARENT"] = "Parent fields";
+$MESS["IB_COMPLIB_POPUP_PARENT_CODE"] = "Parent symbolic code";
+$MESS["IB_COMPLIB_POPUP_PARENT_NAME"] = "Tên cha mẹ";
+$MESS["IB_COMPLIB_POPUP_PARENT_TEXT"] = "Mô tả cha mẹ";
+$MESS["IB_COMPLIB_POPUP_SECTION"] = "Phần lĩnh vực";
+$MESS["IB_COMPLIB_POPUP_SECTIONS_PATH"] = "Đường dẫn yếu tố hiện tại";
+$MESS["IB_COMPLIB_POPUP_SECTION_CODE"] = "Mã mnemonic phần";
+$MESS["IB_COMPLIB_POPUP_SECTION_LOWER_NAME"] = "Tên phần hiện tại, chữ thường";
+$MESS["IB_COMPLIB_POPUP_SECTION_NAME"] = "Tên phần hiện tại";
+$MESS["IB_COMPLIB_POPUP_SECTION_PREVIEW_TEXT"] = "Mô tả phần hiện tại";
+$MESS["IB_COMPLIB_POPUP_STORE"] = "Gudang";
+$MESS["IB_COMPLIB_POPUP_STORE_LIST"] = "Gudang";

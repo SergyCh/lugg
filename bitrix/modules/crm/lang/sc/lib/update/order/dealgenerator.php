@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_UPDATE_ORDER_DEAL_TITLE"] = "在线商店订单 ##ORDER_ID#";

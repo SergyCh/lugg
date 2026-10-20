@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CHATS_CATALOG_HEADER-NAME"] = "Katalog başlığı";
+$MESS["LANDING_DEMO_STORE_CHATS_CATALOG_HEADER-TEXT_1"] = "Kaçırmadan satın alın!";
+$MESS["LANDING_DEMO_STORE_CHATS_CATALOG_HEADER-TEXT_2"] = "Kişisel ilgi gerekiyorsa";

@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_BOX_HANDLER_ERROR_METHOD_IS_NOT_SUPPORTED"] = "Boxはこのアクションをサポートしていません";
+$MESS["DISK_BOX_HANDLER_ERROR_NOT_INSTALLED_SOCSERV"] = "Social Services はインストールされていません.";
+$MESS["DISK_BOX_HANDLER_NAME"] = "Box";
+?>

@@ -1,0 +1,23 @@
+<?php
+$MESS["CATALOG_ERR_NO_PRODUCT"] = "製品が見つかりませんでした";
+$MESS["CATALOG_ERR_NO_PRODUCT_SET"] = "バンドルの内容が見つかりませんでした";
+$MESS["CATALOG_ERR_NO_PRODUCT_SET_ITEM"] = "バンドルされた製品が見つかりませんでした";
+$MESS["CATALOG_ERR_SKU_PRODUCT"] = "複数のSKUを持つ製品をカートに追加することはできません  特定のSKUのみをカートに追加できます";
+$MESS["CATALOG_NO_QUANTITY_PRODUCT"] = "#NAME#は在庫切れです";
+$MESS["DDCT_DEDUCTION_BARCODE_ERROR"] = "製品 \"#PRODUCT_NAME#\" (##PRODUCT_ID#)のバーコード  \"#BARCODE#\"が見つかりませんでした";
+$MESS["DDCT_DEDUCTION_MULTI_BARCODE_EMPTY"] = "倉庫##STORE_ID#の商品 \"#PRODUCT_NAME#\" のバーコードが指定されていません";
+$MESS["DDCT_DEDUCTION_PRODUCT_NOT_FOUND_ERROR"] = "出荷する製品が見つかりませんでした(##PRODUCT_ID#)";
+$MESS["DDCT_DEDUCTION_QUANTITY_ERROR"] = "商品#PRODUCT_NAME#(##PRODUCT_ID#)を発送するには量が不十分です";
+$MESS["DDCT_DEDUCTION_QUANTITY_STORE_ERROR"] = "倉庫##STORE_ID#にある製品#PRODUCT_NAME#(##PRODUCT_ID#)の数量は、出荷には不十分です";
+$MESS["DDCT_DEDUCTION_SAVE_ERROR"] = "#PRODUCT_NAME#(##PRODUCT_ID#) の数量を倉庫に保存する際に、不明なエラーが発生しました";
+$MESS["DDCT_DEDUCTION_SHIPMENT_QUANTITY_NOT_ENOUGH"] = "\"#PRODUCT_NAME#\" の数量が倉庫内の在庫数量を超えています";
+$MESS["DDCT_DEDUCTION_STORE_ERROR"] = "倉庫は製品#PRODUCT_NAME#(##PRODUCT_ID#)を出荷するために指定されていません";
+$MESS["DDCT_DEDUCTION_UNDO_ERROR_RESERVE_QUANTITY"] = "実際に予約された数よりも多い商品アイテムの予約をキャンセルすることはできません (#PRODUCT_NAME#、##PRODUCT_ID#)";
+$MESS["DDCT_DEDUCTION_WRITE_ERROR"] = "製品#PRODUCT_NAME#(##PRODUCT_ID#)の出荷情報の更新中にエラーが発生しました";
+$MESS["DDCT_UNKNOWN_ERROR"] = "商品#PRODUCT_NAME#(##PRODUCT_ID#)の配送中に不明なエラーが発生しました";
+$MESS["RSRV_ID_NOT_FOUND"] = "##PRODUCT_ID#は見つかりませんでした";
+$MESS["RSRV_INCORRECT_ID"] = "無効な商品IDです";
+$MESS["RSRV_QUANTITY_NEGATIVE_ERROR"] = "倉庫に商品#PRODUCT_NAME#(##PRODUCT_ID#)の負の数量が表示されます";
+$MESS["RSRV_QUANTITY_NOT_ENOUGH_ERROR"] = "商品#PRODUCT_NAME#(##PRODUCT_ID#) の在庫が不足しています";
+$MESS["RSRV_SKU_FOUND"] = "製品##PRODUCT_ID#には複数のSKUがあります。 特定のSKUのみを予約または解放することができます";
+$MESS["RSRV_UNKNOWN_ERROR"] = "製品#PRODUCT_NAME#(##PRODUCT_ID#)の予約時に不明なエラーが発生しました";

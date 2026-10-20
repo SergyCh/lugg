@@ -1,0 +1,25 @@
+<?php
+$MESS["CAT_DOC_AND_MORE"] = "อีก #COUNT# ผลิตภัณฑ์";
+$MESS["CAT_DOC_BARCODE_ALREADY_EXIST"] = "บาร์โค้ด #BARCODE# ที่สร้างขึ้นสำหรับ #PRODUCT# มีอยู่แล้ว";
+$MESS["CAT_DOC_CONDUCT_UNCONDUCT_NOT_AVAILABLE"] = "ต้องเปิดใช้งานการจัดการสินค้าคงคลัง เพื่อประมวลผลวัตถุสินค้าคงคลัง";
+$MESS["CAT_DOC_ERROR_CANCEL_STATUS"] = "ธุรกรรมยังคงค้างอยู่";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXISTS"] = "ผลิตภัณฑ์ ##ID# (#NAME#) มีการใช้งานอยู่โดยวัตถุการจัดการสินค้าคงคลังในขณะนี้";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT"] = "ล้างเอกสารสินค้าคงคลังที่มีรายการนี้ กรุณาเปลี่ยนสถานะเอกสาร แล้วลบรายการออก";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT_2"] = "ผลิตภัณฑ์นี้มีการลงทะเบียนในฐานข้อมูลคลังสินค้า คุณต้องลบออกจากที่นั่น เพื่อลบผลิตภัณฑ์";
+$MESS["CAT_DOC_ERROR_MODULE_SALE_NOT_INSTALLED"] = "ไม่ได้ติดตั้งโมดูลร้านค้าออนไลน์";
+$MESS["CAT_DOC_ERROR_SHIPMENT_NOT_FOUND"] = "ไม่พบการจัดส่งสำหรับใบสั่งขาย";
+$MESS["CAT_DOC_ERROR_STORE_TO"] = "ไม่ได้ระบุคลังสินค้าปลายทาง สำหรับผลิตภัณฑ์ #PRODUCT#";
+$MESS["CAT_DOC_PURCHASING_INFO_ERROR"] = "เกิดข้อผิดพลาดในการอัปเดตราคาซื้อและสกุลเงิน";
+$MESS["CAT_DOC_SAVE_CONDUCTED_DOCUMENT"] = "แก้ไขรายการที่ประมวลผลแล้วไม่ได้";
+$MESS["CAT_DOC_STATUS_ALREADY_YES"] = "เอกสารได้รับการดำเนินการเรียบร้อยแล้ว";
+$MESS["CAT_DOC_WRONG_AMOUNT"] = "ปริมาณของ #PRODUCT# ไม่ถูกต้อง";
+$MESS["CAT_DOC_WRONG_BARCODE"] = "ไม่พบบาร์โค้ด #BARCODE# ในฐานข้อมูล";
+$MESS["CAT_DOC_WRONG_CONTRACTOR"] = "ไม่ได้ระบุผู้จัดจำหน่าย";
+$MESS["CAT_DOC_WRONG_COUNT"] = "หมายเลขของบาร์โค้ดที่สร้างขึ้นไม่ตรงกันกับตัวเลขรวม";
+$MESS["CAT_DOC_WRONG_ELEMENT_COUNT"] = "ใส่อย่างน้อยหนึ่งผลิตภัณฑ์";
+$MESS["CAT_DOC_WRONG_RESERVED_AMOUNT"] = "มีสต็อก #PRODUCT# ที่สำรองไว้ไม่เพียงพอ";
+$MESS["CAT_DOC_WRONG_RESPONSIBLE"] = "ไม่ได้ระบุผู้รับผิดชอบ";
+$MESS["CAT_DOC_WRONG_SITE_ID"] = "SITE_ID ที่ระบุไม่ถูกต้อง";
+$MESS["CAT_DOC_WRONG_STATUS"] = "ไม่สามารถลบเอกสารที่มีธุรกรรมสร้างอยู่ได้";
+$MESS["CAT_DOC_WRONG_STORE_BARCODE"] = "ไม่มีสต็อกของ #PRODUCT# ที่มีบาร์โค้ด #BARCODE# ที่โกดัง #STORE#";
+$MESS["CAT_DOC_WRONG_TYPE"] = "ประเภทเอกสารไม่ถูกต้อง";

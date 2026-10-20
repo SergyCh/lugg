@@ -1,0 +1,4 @@
+<?php
+$MESS["CALENDAR_SHARING_EVENT_ATTENDEE_STATUS_N"] = "Zaproszenie odrzucone";
+$MESS["CALENDAR_SHARING_EVENT_ATTENDEE_STATUS_Q"] = "Oczekiwanie na zatwierdzenie";
+$MESS["CALENDAR_SHARING_EVENT_ATTENDEE_STATUS_Y"] = "Potwierdzono";

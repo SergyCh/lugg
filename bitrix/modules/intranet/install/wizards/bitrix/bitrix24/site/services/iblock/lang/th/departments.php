@@ -1,0 +1,20 @@
+<?php
+$MESS["iblock_dep_act"] = "แผนกมีการใช้งานอยู่";
+$MESS["iblock_dep_addit"] = "เพิ่มเติม";
+$MESS["iblock_dep_changed"] = "ถูกแก้ไข";
+$MESS["iblock_dep_chief"] = "หัวหน้า";
+$MESS["iblock_dep_code"] = "รหัสสัญลักษณ์";
+$MESS["iblock_dep_created"] = "สร้างขึ้น";
+$MESS["iblock_dep_dep"] = "แผนก";
+$MESS["iblock_dep_desc"] = "รายละเอียด";
+$MESS["iblock_dep_det_pict"] = "รายละเอียดรูปภาพ";
+$MESS["iblock_dep_name"] = "ชื่อแผนก";
+$MESS["iblock_dep_name1"] = "บริษัทของฉัน";
+$MESS["iblock_dep_name2"] = "แผนกบัญชี";
+$MESS["iblock_dep_name3"] = "แผนกการขาย";
+$MESS["iblock_dep_name5"] = "แผนกการตลาด";
+$MESS["iblock_dep_parent"] = "แผนกระดับบนสุด";
+$MESS["iblock_dep_pict"] = "ภาพ";
+$MESS["iblock_dep_sort"] = "ลำดับการเรียง";
+$MESS["iblock_dep_userprop"] = "คุณสมบัติผู้ใช้งาน";
+$MESS["iblock_dep_userprop_add"] = "เพิ่มคุณสมบัติผู้ใช้งาน";

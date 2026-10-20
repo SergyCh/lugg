@@ -1,0 +1,8 @@
+<?
+$MESS["DISK_BLANK_FILE_DATA_NEW_FILE_DOCX"] = "Tài liệu mới";
+$MESS["DISK_BLANK_FILE_DATA_NEW_FILE_PPTX"] = "Thuyết trình mới";
+$MESS["DISK_BLANK_FILE_DATA_NEW_FILE_XLSX"] = "Bảng tính mới";
+$MESS["DISK_BLANK_FILE_DATA_TYPE_DOCX"] = "Tài liệu";
+$MESS["DISK_BLANK_FILE_DATA_TYPE_PPTX"] = "Thuyết trình";
+$MESS["DISK_BLANK_FILE_DATA_TYPE_XLSX"] = "Bảng tính";
+?>

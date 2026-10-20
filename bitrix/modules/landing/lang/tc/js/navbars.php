@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_NAVBAR_MODAL_ALERT"] = "編輯模式。<br>該模組將在預覽模式下完全起作用。";
+$MESS["LANDING_NAVBAR_TOGGLER_HIDE"] = "摺疊";
+$MESS["LANDING_NAVBAR_TOGGLER_SHOW"] = "展開";

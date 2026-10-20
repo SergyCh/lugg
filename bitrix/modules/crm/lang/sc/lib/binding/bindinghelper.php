@@ -1,0 +1,4 @@
+<?
+$MESS["BINDING_HLP_HIDDEN_COMPANY"] = "隐藏的公司";
+$MESS["BINDING_HLP_HIDDEN_CONTACT"] = "隐藏的联系人";
+?>

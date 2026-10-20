@@ -1,0 +1,4 @@
+<?
+$MESS["SERVICES_MENU_OPENLINES_LINES"] = "Quản lý";
+$MESS["SERVICES_MENU_OPENLINES_STATS"] = "Số liệu thống kê";
+?>

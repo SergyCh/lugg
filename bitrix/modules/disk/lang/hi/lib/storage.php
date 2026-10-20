@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_STORAGE_NAME_FOR_FOLDER_WITH_CREATED_FILES"] = "बनाई गई फ़ाइलें";
+$MESS["DISK_STORAGE_NAME_FOR_FOLDER_WITH_SAVED_FILES"] = "स्टोर की गईं फ़ाइलें";
+$MESS["DISK_STORAGE_NAME_FOR_FOLDER_WITH_UPLOADED_FILES"] = "अपलोड की गईं फ़ाइलें";
+?>

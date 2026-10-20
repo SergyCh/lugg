@@ -1,0 +1,27 @@
+<?php
+$MESS["CRM_TIMELINE_BLOCK_CALL_ADDITIONAL_INFO_1"] = "Nombor";
+$MESS["CRM_TIMELINE_BLOCK_CALL_ADDITIONAL_INFO_2"] = "Tempoh";
+$MESS["CRM_TIMELINE_BLOCK_CLIENT_MARK_TEXT"] = "Pelanggan menilai panggilan #MARK#";
+$MESS["CRM_TIMELINE_BLOCK_DESCRIPTION_EXCLUDE_1"] = "Panggilan diterima di luar waktu perniagaan";
+$MESS["CRM_TIMELINE_BLOCK_DESCRIPTION_EXCLUDE_2"] = "Tempoh panggilan:";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_CLIENT"] = "Pelanggan";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_QUEUE"] = "Beratur";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_RESPONSIBLE_USER"] = "Orang yang bertanggungjawab";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_THEME"] = "Subjek";
+$MESS["CRM_TIMELINE_BUTTON_CALL"] = "Panggilan";
+$MESS["CRM_TIMELINE_BUTTON_CALL_COMPLETE"] = "Diproses";
+$MESS["CRM_TIMELINE_BUTTON_CALL_SCHEDULE"] = "Jadual";
+$MESS["CRM_TIMELINE_BUTTON_TIP_TRANSCRIPT"] = "Tunjukkan transkrip panggilan";
+$MESS["CRM_TIMELINE_CALL_TITLE_DEFAULT"] = "Panggilan";
+$MESS["CRM_TIMELINE_INCOMING_CALL_DELETION_CONFIRM"] = "Adakah anda pasti anda mahu menghapuskan panggilan masuk \"#TITLE#\"?";
+$MESS["CRM_TIMELINE_ITEM_CALL_COMPLETE_TO"] = "Tarikh akhir";
+$MESS["CRM_TIMELINE_OUTGOING_CALL_DELETION_CONFIRM"] = "Adakah anda pasti anda mahu menghapuskan panggilan keluar \"#TITLE#\"?";
+$MESS["CRM_TIMELINE_TAG_CALL_COMPLETED"] = "Berjaya ditamatkan";
+$MESS["CRM_TIMELINE_TAG_CALL_MISSED"] = "Tidak dijawab";
+$MESS["CRM_TIMELINE_TAG_TRANSCRIPT_PENDING"] = "Transkrip belum selesai";
+$MESS["CRM_TIMELINE_TITLE_CALL_INCOMING"] = "Panggilan masuk ditamatkan";
+$MESS["CRM_TIMELINE_TITLE_CALL_INCOMING_DONE"] = "Panggilan masuk diproses";
+$MESS["CRM_TIMELINE_TITLE_CALL_INCOMING_PLAN"] = "Panggilan masuk terancang";
+$MESS["CRM_TIMELINE_TITLE_CALL_MISSED"] = "Panggilan masuk tidak dijawab";
+$MESS["CRM_TIMELINE_TITLE_CALL_OUTGOING"] = "Panggilan keluar ditamatkan";
+$MESS["CRM_TIMELINE_TITLE_CALL_OUTGOING_PLAN"] = "Panggilan keluar terancang";

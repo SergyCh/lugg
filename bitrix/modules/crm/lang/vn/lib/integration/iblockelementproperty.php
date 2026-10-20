@@ -1,0 +1,11 @@
+<?
+$MESS["CRM_IBLOCK_PROPERTY_BIND_CRM_ELEMENT"] = "Ràng buộc đến các mục CRM";
+$MESS["CRM_IBLOCK_PROPERTY_ENTITY_COMPANY"] = "Công ty";
+$MESS["CRM_IBLOCK_PROPERTY_ENTITY_CONTACT"] = "Liên lạc";
+$MESS["CRM_IBLOCK_PROPERTY_ENTITY_DEAL"] = "Thoả thuận";
+$MESS["CRM_IBLOCK_PROPERTY_ENTITY_LEAD"] = "Đầu mối kinh doanh";
+$MESS["CRM_IBLOCK_PROPERTY_ENTITY_SAVE"] = "Lưu";
+$MESS["CRM_IBLOCK_PROPERTY_FORMAT_ERROR"] = "Định dạng trường không hợp lệ: \"Ràng buộc đến các mục CRM\"";
+$MESS["CRM_IBLOCK_PROPERTY_SETTINGS_LABLE_ENTITY"] = "Thực thể sẵn có:";
+$MESS["CRM_IBLOCK_PROPERTY_SETTINGS_LABLE_VISIBLE"] = "Hiển thị trên biểu mẫu chi tiết CRM:";
+?>

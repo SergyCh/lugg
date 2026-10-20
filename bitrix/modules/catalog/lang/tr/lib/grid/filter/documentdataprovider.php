@@ -1,0 +1,20 @@
+<?php
+$MESS["DOCUMENT_CONTRACTOR_ID_NAME"] = "Satıcı";
+$MESS["DOCUMENT_CREATED_BY_NAME"] = "Oluşturan";
+$MESS["DOCUMENT_DATE_CREATE_NAME"] = "Oluşturulma tarihi";
+$MESS["DOCUMENT_DATE_DOCUMENT_NAME"] = "Envanter belgesi tarihi";
+$MESS["DOCUMENT_DATE_MODIFY_NAME"] = "Değiştirilme tarihi";
+$MESS["DOCUMENT_DATE_STATUS_NAME"] = "Durum değiştirilme tarihi";
+$MESS["DOCUMENT_DOC_NUMBER_NAME"] = "Envanter belgesi no.";
+$MESS["DOCUMENT_DOC_TYPE_NAME"] = "Envanter nesnesi türü";
+$MESS["DOCUMENT_ID_NAME"] = "ID";
+$MESS["DOCUMENT_MODIFIED_BY_NAME"] = "Değiştiren";
+$MESS["DOCUMENT_RESPONSIBLE_ID_NAME"] = "Sorumlu kişi";
+$MESS["DOCUMENT_STATUS_BY_NAME"] = "Durumu değiştiren";
+$MESS["DOCUMENT_STATUS_NAME"] = "Durum";
+$MESS["DOCUMENT_STORES_NAME"] = "Depolar";
+$MESS["DOCUMENT_TITLE_NAME"] = "Ad";
+$MESS["DOCUMENT_TOTAL_NAME"] = "Toplam";
+$MESS["DOCUMENT_TYPE_A"] = "Stok makbuzu";
+$MESS["DOCUMENT_TYPE_NAME"] = "Tür";
+$MESS["DOCUMENT_TYPE_S"] = "Stok ayarlama";

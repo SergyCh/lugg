@@ -1,0 +1,7 @@
+<?
+$MESS["MENU_IMOL_BUTTON"] = "ウェブサイトのウィジェット";
+$MESS["MENU_IMOL_DETAILED_STATISTICS"] = "統計情報の詳細";
+$MESS["MENU_IMOL_LIST_LINES"] = "リスト";
+$MESS["MENU_IMOL_PERMISSIONS"] = "アクセス許可";
+$MESS["MENU_IMOL_STATISTICS"] = "統計";
+?>

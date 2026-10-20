@@ -1,0 +1,7 @@
+<?
+$MESS["CONFIG_ENTITY_APP_CODE_FIELD"] = "Uygulama Kimliği";
+$MESS["CONFIG_ENTITY_DATE_CREATE_FIELD"] = "Oluşturulma Tarihi";
+$MESS["CONFIG_ENTITY_ID_FIELD"] = "ID";
+$MESS["CONFIG_ENTITY_PARAMS_FIELD"] = "Parametreleri oluştur";
+$MESS["CONFIG_ENTITY_PLATFORM_FIELD"] = "Platform";
+?>

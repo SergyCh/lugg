@@ -1,0 +1,35 @@
+<?
+$MESS["COPY_FOLDER"] = "Dosyaların kopyalanacağı klasör:";
+$MESS["COPY_PUBLIC_FILES"] = "Herkese açık dosyaları kopyala";
+$MESS["INSTALL_PUBLIC_REW"] = "Varolan Dosyaların Üzerine Yaz";
+$MESS["MOD_ACTION"] = "Eylem";
+$MESS["MOD_BACK"] = "Listeye Geri Dön";
+$MESS["MOD_DATE_UPDATE"] = "Tarihi güncelle";
+$MESS["MOD_DELETE"] = "Kaldır";
+$MESS["MOD_DEMO_DIR"] = "Genel bölümdeki eylemlerin bileşenlerini görüntülemek için aşağıdaki bağlantıları kullanın:";
+$MESS["MOD_DEMO_LINK"] = "Bağlantı";
+$MESS["MOD_DEMO_SITE"] = "Site";
+$MESS["MOD_INSTALL"] = "Kur";
+$MESS["MOD_INSTALLED"] = "Kurulu";
+$MESS["MOD_INSTALL_BUTTON"] = "Kur";
+$MESS["MOD_INST_ERR"] = "Kurulum hataları:";
+$MESS["MOD_INST_OK"] = "Modül başarıyla yüklendi";
+$MESS["MOD_MAIN_DESCRIPTION"] = "#A1#\"SiteUpdate\"#A2# teknolojisi ile ürün çekirdeği.";
+$MESS["MOD_MAIN_MODULE"] = "Ana modül";
+$MESS["MOD_NAME"] = "Ad";
+$MESS["MOD_NOT_INSTALLED"] = "Kurulmamış";
+$MESS["MOD_PARTNER_NAME"] = "Şirket <a target='_blank' href='#URI#'>#NAME#</a>";
+$MESS["MOD_SETUP"] = "Durum";
+$MESS["MOD_UNINST_DEL"] = "Modülü sil";
+$MESS["MOD_UNINST_DEN"] = "Bu modül kaldırılamaz.";
+$MESS["MOD_UNINST_ERR"] = "Kurulumu kaldırma hataları:";
+$MESS["MOD_UNINST_OK"] = "Modül başarıyla kaldırıldı";
+$MESS["MOD_UNINST_SAVE"] = "Veritabanı tablolarını sakla:";
+$MESS["MOD_UNINST_SAVE_EVENTS"] = "Türleri ve mesaj şablonlarını tut";
+$MESS["MOD_UNINST_SAVE_TABLES"] = "Tabloları sakla";
+$MESS["MOD_UNINST_WARN"] = "Dikkat<br>Modül, sistemden kaldırılacak";
+$MESS["MOD_VERSION"] = "Sürüm";
+$MESS["RESET"] = "Sıfırla";
+$MESS["SAVE"] = "Değişiklikleri Kaydet";
+$MESS["TITLE"] = "Modül Yönetimi";
+?>

@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_CRM_BUTTON_CANCEL"] = "ยกเลิก";
+$MESS["IMOL_CRM_BUTTON_CHANGE"] = "เปลี่ยน";
+$MESS["IMOL_CRM_COMPANY_EXTEND"] = "ข้อมูลติดต่อบันทึกลงในบริษัทแล้ว";
+$MESS["IMOL_CRM_CONTACT_EXTEND"] = "ข้อมูลติดต่อบันทึกลงในรายชื่อติดต่อแล้ว";
+$MESS["IMOL_CRM_CREATE_ACTIVITY_2"] = "แชท Open Channel: \"#LEAD_NAME#\" (#CONNECTOR_NAME#)";
+$MESS["IMOL_CRM_CREATE_LEAD_COMMENTS_NEW"] = "ลีดสร้างขึ้นโดยอาศัยการที่ลูกค้าสอบถามไปยัง \"#LINE_NAME#\" ผ่านทาง \"#CONNECTOR_NAME#\"";
+$MESS["IMOL_CRM_ERROR_CREATING_LEAD"] = "เกิดข้อผิดพลาดในการสร้างลีด";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_CRM"] = "เกิดข้อผิดพลาดในการโหลด CRM";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_IM"] = "เกิดข้อผิดพลาดในการโหลด IM";
+$MESS["IMOL_CRM_ERROR_NO_CRM_BINDINGS"] = "ไม่พบกิจกรรมที่เชื่อมโยงที่มีอยู่";
+$MESS["IMOL_CRM_ERROR_NO_ID_ACTIVITY"] = "ไม่ระบุหมายเลขกิจกรรม";
+$MESS["IMOL_CRM_ERROR_NO_REQUIRED_PARAMETERS"] = "ไม่ได้ส่งพารามิเตอร์ที่จำเป็นทั้งหมด";
+$MESS["IMOL_CRM_ERROR_NO_SESSION"] = "ไม่พบเซสชัน Open Channel";
+$MESS["IMOL_CRM_LEAD_ADD"] = "ลีดใหม่สร้างขึ้นโดยใช้ข้อมูลติดต่อ";
+$MESS["IMOL_CRM_LEAD_EXTEND"] = "ข้อมูลติดต่อบันทึกลงในลีดแล้ว";
+$MESS["IMOL_CRM_LINE_TYPE_FACEBOOK"] = "Facebook";
+$MESS["IMOL_CRM_LINE_TYPE_LIVECHAT"] = "แชทสด";
+$MESS["IMOL_CRM_LINE_TYPE_NETWORK"] = "Bitrix24.Network";
+$MESS["IMOL_CRM_LINE_TYPE_SKYPEBOT"] = "Skype";
+$MESS["IMOL_CRM_LINE_TYPE_TELEGRAMBOT"] = "Telegram";
+$MESS["IMOL_CRM_LINE_TYPE_VKGROUP"] = "VK";

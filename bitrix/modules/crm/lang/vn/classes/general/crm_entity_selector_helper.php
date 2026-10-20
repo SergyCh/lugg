@@ -1,0 +1,26 @@
+<?php
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_COMPANY"] = "Công ty bị ẩn";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_CONTACT"] = "Liên hệ bị ẩn";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DEAL"] = "Giao dịch bị ẩn";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DYNAMIC"] = "Menu ẩn";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_LEAD"] = "Mối bị ẩn";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_ORDER"] = "Đơn bị ẩn";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_QUOTE"] = "Báo giá bị ẩn";
+$MESS["CRM_ENT_SEL_HLP_ORDER_SUMMARY"] = "Đơn ##ORDER_NUMBER#";
+$MESS["CRM_ENT_SEL_HLP_PREF_CONTACT_TYPE"] = "Kiểu";
+$MESS["CRM_ENT_SEL_HLP_PREF_EMAIL"] = "E-mail";
+$MESS["CRM_ENT_SEL_HLP_PREF_PHONE"] = "Điện thoại";
+$MESS["CRM_FF_CANCEL"] = "Hủy bỏ";
+$MESS["CRM_FF_CHANGE"] = "Chỉnh sửa";
+$MESS["CRM_FF_CHOISE"] = "Thêm sản phẩm";
+$MESS["CRM_FF_CLOSE"] = "Đóng";
+$MESS["CRM_FF_COMPANY"] = "Công ty";
+$MESS["CRM_FF_CONTACT"] = "Các liên lạc";
+$MESS["CRM_FF_DEAL"] = "Các thoả thuận";
+$MESS["CRM_FF_LAST"] = "Lần trước";
+$MESS["CRM_FF_LEAD"] = "Đầu mối kinh doanh";
+$MESS["CRM_FF_NO_RESULT"] = "Thật không may, yêu cầu tìm kiếm của bạn không có kết quả.";
+$MESS["CRM_FF_OK"] = "Lựa chọn";
+$MESS["CRM_FF_QUOTE"] = "Các báo giá";
+$MESS["CRM_FF_SEARCH"] = "Tìm kiếm";
+$MESS["CRM_FF_WAIT"] = "Tìm kiếm...";

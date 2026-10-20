@@ -1,0 +1,4 @@
+<?
+$MESS["DISK_PROXY_TYPE_USER_TITLE"] = "Pemacu";
+$MESS["DISK_PROXY_TYPE_USER_TITLE_CURRENT_USER"] = "Pemacu Saya";
+?>

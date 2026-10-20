@@ -1,0 +1,5 @@
+<?php
+$MESS["DISK_DELETION_MANAGER_NOTIFY_ABOUT_DELETION_FILE_F"] = "Đã xóa tập tin #NAME# vào Thùng rác.";
+$MESS["DISK_DELETION_MANAGER_NOTIFY_ABOUT_DELETION_FILE_M"] = "Đã xóa tập tin #NAME# vào Thùng rác.";
+$MESS["DISK_DELETION_MANAGER_NOTIFY_ABOUT_DELETION_FOLDER_F"] = "Đã xóa thư mục #NAME# vào Thùng rác.";
+$MESS["DISK_DELETION_MANAGER_NOTIFY_ABOUT_DELETION_FOLDER_M"] = "Đã xóa thư mục #NAME# vào Thùng rác.";

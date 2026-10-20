@@ -1,0 +1,6 @@
+<?
+$MESS["WS_CRMINTEGRATION_APP_DESC"] = "使用 CRM 工作時，您可以用其他程式設定資料交換。選擇其中一項連線選項，並按一下「取得密碼」。 ";
+$MESS["WS_CRMINTEGRATION_APP_OPTIONS_CAPTION"] = "連線 CRM";
+$MESS["WS_CRMINTEGRATION_APP_OPTIONS_TITLE_SALE"] = "與 e-store 整合";
+$MESS["WS_CRMINTEGRATION_APP_TITLE"] = "CRM";
+?>

@@ -1,0 +1,7 @@
+<?
+$MESS["DISK_FILE_UPLOAD_ERROR_BAD_RIGHTS"] = "ファイルを追加する権限がありません";
+$MESS["DISK_FILE_UPLOAD_ERROR_BAD_RIGHTS2"] = "更新ファイルのバージョンを追加する権限がありません";
+$MESS["DISK_FILE_UPLOAD_ERROR_COULD_NOT_FIND_FILE"] = "ファイルが見つかりませんでした";
+$MESS["DISK_FILE_UPLOAD_ERROR_COULD_NOT_FIND_FOLDER"] = "フォルダが見つかりませんでした";
+$MESS["DISK_FILE_UPLOAD_ERROR_COULD_UPLOAD_VERSION"] = "ファイルを更新できませんでした";
+?>

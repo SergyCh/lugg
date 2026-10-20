@@ -1,0 +1,22 @@
+<?php
+$MESS["CONTRACTOR_ADDRESS"] = "Adres";
+$MESS["CONTRACTOR_ADD_NEW"] = "Tedarikçi ekle";
+$MESS["CONTRACTOR_ADD_NEW_ALT"] = "Yeni tedarikçi ekle";
+$MESS["CONTRACTOR_COMPANY"] = "Şirket";
+$MESS["CONTRACTOR_EMAIL"] = "E-Posta";
+$MESS["CONTRACTOR_FIELD_ALL"] = "Herhangi";
+$MESS["CONTRACTOR_INN"] = "Vergi ödeyicisi kimliği";
+$MESS["CONTRACTOR_KPP"] = " ";
+$MESS["CONTRACTOR_PAGE_TITLE"] = "Tedarikçiler";
+$MESS["CONTRACTOR_PERSON_NAME"] = "İlk adı";
+$MESS["CONTRACTOR_PERSON_TITLE"] = "İrtibat görevlisinin tam adı";
+$MESS["CONTRACTOR_PHONE"] = "Telefon";
+$MESS["CONTRACTOR_POST_INDEX"] = "Posta kodu";
+$MESS["CONTRACTOR_TITLE"] = "Ad";
+$MESS["CONTRACTOR_TYPE"] = "Tedarikçi türü";
+$MESS["DELETE_CONTRACTOR_ALT"] = "Sil";
+$MESS["DELETE_CONTRACTOR_CONFIRM"] = "Tedarikçiyi silmek istediğinden emin misin?";
+$MESS["EDIT_CONTRACTOR_ALT"] = "Düzenle";
+$MESS["ERROR_DELETING_TYPE"] = "Kayıt silme hatası.";
+$MESS["ERROR_UPDATING_REC"] = "Kayıt güncelleştirilirken hata oluştu.";
+$MESS["group_admin_nav"] = "Tedarikçiler";

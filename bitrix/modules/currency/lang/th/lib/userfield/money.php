@@ -1,0 +1,4 @@
+<?
+$MESS["USER_TYPE_MONEY_DEFAULT_VALUE"] = "ค่าเริ่มต้น";
+$MESS["USER_TYPE_MONEY_DESCRIPTION"] = "เงิน";
+?>

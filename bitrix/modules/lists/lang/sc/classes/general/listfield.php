@@ -1,0 +1,3 @@
+<?
+$MESS["LIST_PROPERTY_FIELD_DUPLICATE_CODE"] = "已存在此代码的字段";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_SOURCE_ACTION_TITLE_DETAIL"] = "Trang chi tiết";
+$MESS["LANDING_SOURCE_ACTION_TITLE_LINK"] = "Liên kết";
+?>

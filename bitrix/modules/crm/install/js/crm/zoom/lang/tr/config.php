@@ -1,0 +1,11 @@
+<?php
+$MESS["CRM_ZOOM_CREATE_MEETING_SERVER_RETURNS_ERROR"] = "Sunucu hatası nedeniyle toplantı oluşturulamıyor:";
+$MESS["CRM_ZOOM_ERROR_EMPTY_TITLE"] = "Toplantı adı boş bırakılamaz.";
+$MESS["CRM_ZOOM_ERROR_INCORRECT_DATETIME"] = "Başlangıç zamanı daha erken olamaz.";
+$MESS["CRM_ZOOM_ERROR_INCORRECT_DURATION"] = "Hatalı toplantı süresi.";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_DATE_CAPTION"] = "Başlama tarihi ve saati";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_DURATION_CAPTION"] = "Süre";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_DURATION_HOURS"] = "saat";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_DURATION_MINUTES"] = "dakika";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_TITLE"] = "Ad";
+$MESS["CRM_ZOOM_NEW_CONFERENCE_TITLE_PLACEHOLDER"] = "Zoom toplantısı";

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ACTIVITY_EVENT_ADD_DESC"] = "CRM इवेंट जोड़ें";
+$MESS["CRM_ACTIVITY_EVENT_ADD_NAME"] = "CRM इवेंट जोड़ें";
+$MESS["CRM_ACTIVITY_EVENT_ADD_ROBOT_TITLE"] = "लॉग पर लिखें";
+?>

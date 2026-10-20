@@ -1,0 +1,3 @@
+<?php
+$MESS["MOBILE_EXT_CONFIRM_ITEM_BUTTONS_ERROR_TEXT"] = "エラーが発生しました。後でもう一度お試しください。";
+$MESS["MOBILE_EXT_CONFIRM_ITEM_BUTTONS_ERROR_TITLE"] = "エラー";

@@ -1,0 +1,21 @@
+<?php
+$MESS["CRM_ORDER_SHIPMENT_STATUS_DD"] = "已取消";
+$MESS["CRM_ORDER_SHIPMENT_STATUS_DF"] = "已发货";
+$MESS["CRM_ORDER_SHIPMENT_STATUS_DN"] = "等待处理";
+$MESS["CRM_ORDER_STATUS_D"] = "已取消";
+$MESS["CRM_ORDER_STATUS_F"] = "已完成";
+$MESS["CRM_ORDER_STATUS_N"] = "订单已受理，等待付款";
+$MESS["CRM_ORDER_STATUS_P"] = "已付款，准备发货";
+$MESS["SALE_USER_GROUP_SHOP_ADMIN_DESC"] = "允许用户组编辑在线商店首选项";
+$MESS["SALE_USER_GROUP_SHOP_ADMIN_NAME"] = "网店管理员";
+$MESS["SALE_USER_GROUP_SHOP_BUYER_DESC"] = "包含所有商店客户的客户群组";
+$MESS["SALE_USER_GROUP_SHOP_BUYER_NAME"] = "所有客户";
+$MESS["SALE_USER_GROUP_SHOP_MANAGER_DESC"] = "允许用户组使用在线商店功能";
+$MESS["SALE_USER_GROUP_SHOP_MANAGER_NAME"] = "网店经理";
+$MESS["SMAIL_FOOTER_BR"] = "顺致亲切问候！<br />支持人员。";
+$MESS["SMAIL_FOOTER_SHOP"] = "网上商店";
+$MESS["UP_TYPE_SUBJECT"] = "补货到库通知";
+$MESS["UP_TYPE_SUBJECT_DESC"] = "#USER_NAME# - 用户名
+#EMAIL# - 用户电子邮件 
+#NAME# - 商品名称
+#PAGE_URL# - 商品详细信息页";

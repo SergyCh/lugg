@@ -1,0 +1,23 @@
+<?php
+$MESS["smtp_configuration_edit_add"] = "Tambahkan koneksi SMTP";
+$MESS["smtp_configuration_edit_add_btn"] = "Tambahkan";
+$MESS["smtp_configuration_edit_add_btn_title"] = "Tambahkan koneksi SMTP baru";
+$MESS["smtp_configuration_edit_copy"] = "Salin";
+$MESS["smtp_configuration_edit_copy_title"] = "Buat salinan koneksi ini";
+$MESS["smtp_configuration_edit_del"] = "Hapus";
+$MESS["smtp_configuration_edit_del_conf"] = "Anda yakin ingin menghapus koneksi?";
+$MESS["smtp_configuration_edit_del_title"] = "Hapus koneksi SMTP";
+$MESS["smtp_configuration_edit_encrypted"] = "gunakan enkripsi";
+$MESS["smtp_configuration_edit_err_site"] = "Tentukan sedikitnya satu situs.";
+$MESS["smtp_configuration_edit_fields"] = "Kolom tersedia:";
+$MESS["smtp_configuration_edit_host"] = "Server";
+$MESS["smtp_configuration_edit_insert"] = "Masukkan ke dalam teks";
+$MESS["smtp_configuration_edit_list"] = "Koneksi SMTP";
+$MESS["smtp_configuration_edit_list_title"] = "Lihat semua koneksi SMTP";
+$MESS["smtp_configuration_edit_not_set"] = "(belum diatur)";
+$MESS["smtp_configuration_edit_password"] = "Kata sandi";
+$MESS["smtp_configuration_edit_port"] = "Port";
+$MESS["smtp_configuration_edit_sites"] = "Situs:";
+$MESS["smtp_configuration_edit_tab"] = "Parameter";
+$MESS["smtp_configuration_edit_tab_title"] = "Parameter koneksi SMTP";
+$MESS["smtp_configuration_edit_title"] = "Edit koneksi SMTP";

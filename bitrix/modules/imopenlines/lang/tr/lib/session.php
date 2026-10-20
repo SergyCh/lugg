@@ -1,0 +1,20 @@
+<?php
+$MESS["IMOL_SESSION_AGREEMENT_MESSAGE"] = "Bu sohbeti kullanmaya devam ederek, #LINK_START#kişisel verilerinizin işlenmesini onaylıyorsunuz#LINK_END#.";
+$MESS["IMOL_SESSION_AGREEMENT_MESSAGE_OPERATOR"] = "Kişisel verilerinin işlenmesine izin vermeyen müşterilerin kişisel verilerini CRM'den silmeniz gerekir.";
+$MESS["IMOL_SESSION_BUTTON_CHANGE"] = "Değiştir";
+$MESS["IMOL_SESSION_CLOSE_AUTO"] = "Oturum otomatik olarak kapatıldı";
+$MESS["IMOL_SESSION_CLOSE_F"] = "#USER# kullanıcısının oturumu kapalı";
+$MESS["IMOL_SESSION_CLOSE_FINAL"] = "Sohbet kapatıldı.";
+$MESS["IMOL_SESSION_CLOSE_M"] = "#USER# kullanıcısının oturumu kapalı";
+$MESS["IMOL_SESSION_COMPANY"] = "Şirket";
+$MESS["IMOL_SESSION_CONTACT"] = "İletişim";
+$MESS["IMOL_SESSION_CRM_FOUND"] = "Kullanıcı CRM kaydına eklendi: \"#ENTITY_NAME#\"";
+$MESS["IMOL_SESSION_DEAL"] = "Anlaşma";
+$MESS["IMOL_SESSION_ERROR_NO_CHAT"] = "Sohbet yüklenemiyor";
+$MESS["IMOL_SESSION_ERROR_NO_IMOL_CONFIGURATION"] = "Açık Kanal yapılandırması yüklenemiyor";
+$MESS["IMOL_SESSION_ERROR_NO_LAST_SESSION"] = "Son oturum alınırken hata oluştu";
+$MESS["IMOL_SESSION_ERROR_NO_USER_CODE"] = "Gerekli USER_CODE alanı doldurulmamış";
+$MESS["IMOL_SESSION_LEAD_ADD"] = "CRM'de yeni aday müşteri oluşturuldu: \"#LEAD_NAME#\"";
+$MESS["IMOL_SESSION_LINE_IS_CLOSED"] = "Açık Kanal devre dışı, istemciye mesaj gönderilemez.";
+$MESS["IMOL_TRACKER_BUTTON_CANCEL"] = "İptal";
+$MESS["IMOL_TRACKER_BUTTON_CHANGE"] = "Değiştir";

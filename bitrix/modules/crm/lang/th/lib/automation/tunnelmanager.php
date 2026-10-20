@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_AUTOMATION_TUNNEL_ADD_ERROR_EXTERNAL_TEMPLATE"] = "ไม่สามารถสร้างกฎการทำงานอัตโนมัติให้กับเวิร์กโฟลว์ได้";
+$MESS["CRM_AUTOMATION_TUNNEL_ADD_ERROR_SAME_CATEGORY"] = "ไม่สามารถสร้างอุโมงค์ภายในกรวยได้";
+$MESS["CRM_AUTOMATION_TUNNEL_ROBOT_DEAL_TITLE"] = "คัดลอกดีล";
+$MESS["CRM_AUTOMATION_TUNNEL_ROBOT_DYNAMIC_TITLE"] = "คัดลอก SPA";
+$MESS["CRM_AUTOMATION_TUNNEL_ROBOT_MOVE_DEAL_TITLE"] = "ย้ายดีล";
+$MESS["CRM_AUTOMATION_TUNNEL_ROBOT_MOVE_DYNAMIC_TITLE"] = "ย้าย SPA";
+$MESS["CRM_AUTOMATION_TUNNEL_UNAVAILABLE"] = "การสร้างอุโมงค์ไม่สามารถใช้ได้ในแผนของคุณ";

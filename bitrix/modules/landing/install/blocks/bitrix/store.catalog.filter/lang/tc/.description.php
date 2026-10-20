@@ -1,0 +1,3 @@
+<?
+$MESS["LD_BLOCK_STORE_CATALOG_FLT_NAME"] = "產品篩選條件";
+?>

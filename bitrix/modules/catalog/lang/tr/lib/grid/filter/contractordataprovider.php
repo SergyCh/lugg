@@ -1,0 +1,11 @@
+<?php
+$MESS["CONTRACTOR_ADDRESS"] = "Adres";
+$MESS["CONTRACTOR_COMPANY"] = "Şirket";
+$MESS["CONTRACTOR_EMAIL"] = "E-posta";
+$MESS["CONTRACTOR_INN"] = "Vergi Kimlik Numarası";
+$MESS["CONTRACTOR_KPP"] = "KPP";
+$MESS["CONTRACTOR_PERSON_TITLE"] = "İlgili kişi";
+$MESS["CONTRACTOR_PHONE"] = "Telefon";
+$MESS["CONTRACTOR_POST_INDEX"] = "Posta kodu";
+$MESS["CONTRACTOR_TITLE"] = "Ad";
+$MESS["CONTRACTOR_TYPE"] = "Satıcı türü";

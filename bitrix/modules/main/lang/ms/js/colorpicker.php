@@ -1,0 +1,5 @@
+<?
+$MESS["MAIN_COLORPICKER_BY_DEFAULT"] = "Lalai";
+$MESS["MAIN_COLORPICKER_HEX_COLOR"] = "हेक्स रंग मान";
+$MESS["MAIN_COLORPICKER_SPECIFY_HEX_COLOR"] = "Warna tersuai";
+?>

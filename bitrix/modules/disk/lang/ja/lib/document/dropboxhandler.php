@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_DROPBOX_HANDLER_ERROR_METHOD_IS_NOT_SUPPORTED"] = "Dropboxはこのアクションをサポートしていません";
+$MESS["DISK_DROPBOX_HANDLER_ERROR_NOT_INSTALLED_SOCSERV"] = "Social Services はインストールされていません.";
+$MESS["DISK_DROPBOX_HANDLER_NAME"] = "Dropbox";
+?>

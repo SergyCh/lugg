@@ -1,0 +1,10 @@
+<?php
+$MESS["LANDING_TABLE_FIELD_CREATED_BY_ID"] = "สร้างขึ้นโดยไอดีผู้ใช้งาน";
+$MESS["LANDING_TABLE_FIELD_DATE_CREATE"] = "สร้างขึ้นเมื่อ";
+$MESS["LANDING_TABLE_FIELD_DATE_MODIFY"] = "ถูกแก้ไขเมื่อ";
+$MESS["LANDING_TABLE_FIELD_DB_HTML"] = "โค้ด HTML";
+$MESS["LANDING_TABLE_FIELD_DB_NODE_MANIFEST"] = "Manifest";
+$MESS["LANDING_TABLE_FIELD_DB_SORT"] = "เรียงลำดับ";
+$MESS["LANDING_TABLE_FIELD_DB_TITLE"] = "ชื่อ";
+$MESS["LANDING_TABLE_FIELD_DB_XML_ID"] = "ไอดีภายนอก";
+$MESS["LANDING_TABLE_FIELD_MODIFIED_BY_ID"] = "ถูกแก้ไขโดยไอดีผู้ใช้งาน";

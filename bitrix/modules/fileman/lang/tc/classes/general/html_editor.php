@@ -1,0 +1,7 @@
+<?
+$MESS["HTMLED_SEARCH_CANCEL"] = "重設篩選條件";
+$MESS["HTMLED_SEARCH_NOTHING"] = "未找到任何項目。";
+$MESS["HTMLED_SEARCH_PLACEHOLDER"] = "搜尋……";
+$MESS["HTMLED_VIDEO_FORBIDDEN"] = "已拒絕對視訊檔案的存取。";
+$MESS["HTMLED_VIDEO_NOT_FOUND"] = "未找到影片。";
+?>

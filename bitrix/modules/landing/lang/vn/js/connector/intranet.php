@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_CONNECTOR_INTRANET_HIDE_ALERT_BUTTON"] = "Ẩn";
+$MESS["LANDING_CONNECTOR_INTRANET_HIDE_ALERT_MESSAGE"] = "Bạn có chắc bạn muốn ẩn cơ sở tri thức này?";
+$MESS["LANDING_CONNECTOR_INTRANET_HIDE_ALERT_TITLE"] = "Ẩn cơ sở tri thức #title#";

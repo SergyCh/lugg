@@ -1,0 +1,4 @@
+<?
+$MESS["SERVICES_MENU_OPENLINES_LINES"] = "मैनेज करें";
+$MESS["SERVICES_MENU_OPENLINES_STATS"] = "आँकड़े";
+?>

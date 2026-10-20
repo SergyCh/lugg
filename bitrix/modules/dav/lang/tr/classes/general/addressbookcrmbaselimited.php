@@ -1,0 +1,4 @@
+<?
+$MESS["DAV_EXPORT_FILTER_RESPONSIBLE"] = "Kişisel";
+$MESS["DAV_EXPORT_FILTER_ALL"] = "Tümünü";
+?>

@@ -1,0 +1,20 @@
+<?php
+$MESS["LANDING_TABLE_ERROR_CANT_BE_EMPTY"] = "ที่อยู่หน้าเว็บต้องไม่ว่างเปล่า";
+$MESS["LANDING_TABLE_ERROR_FOLDER_NOT_FOUND"] = "ไม่พบโฟลเดอร์";
+$MESS["LANDING_TABLE_ERROR_LD_IS_LOCK"] = "ไม่สามารถลบหน้าเว็บได้";
+$MESS["LANDING_TABLE_ERROR_SITE_NOT_FOUND"] = "ไม่พบเว็บไซต์";
+$MESS["LANDING_TABLE_ERROR_SLASH_IS_NOT_ALLOWED"] = "เครื่องหมายทับไม่สามารถใช้ในที่อยู่หน้าเว็บที่เปิดใช้ได้";
+$MESS["LANDING_TABLE_FIELD_CREATED_BY_ID"] = "สร้างขึ้นโดยไอดีผู้ใช้งาน";
+$MESS["LANDING_TABLE_FIELD_DATE_CREATE"] = "สร้างขึ้นเมื่อ";
+$MESS["LANDING_TABLE_FIELD_DATE_MODIFY"] = "ถูกแก้ไขเมื่อ";
+$MESS["LANDING_TABLE_FIELD_DATE_PUBLIC"] = "เผยแพร่เมื่อ";
+$MESS["LANDING_TABLE_FIELD_DESCRIPTION"] = "รายละเอียดสั้น ๆ";
+$MESS["LANDING_TABLE_FIELD_LANDING_ACTIVE"] = "สถานะของหน้า";
+$MESS["LANDING_TABLE_FIELD_LANDING_CODE"] = "พาธสัมพัทธ์";
+$MESS["LANDING_TABLE_FIELD_LANDING_PUBLIC"] = "สาธารณะ";
+$MESS["LANDING_TABLE_FIELD_LANDING_SITEMAP"] = "แผนผังเว็บไซต์";
+$MESS["LANDING_TABLE_FIELD_LANDING_TITLE"] = "ชื่อหน้า";
+$MESS["LANDING_TABLE_FIELD_MODIFIED_BY_ID"] = "ถูกแก้ไขโดยไอดีผู้ใช้งาน";
+$MESS["LANDING_TABLE_FIELD_SITE_ID"] = "เว็บไซต์";
+$MESS["LANDING_TABLE_FIELD_TPL_ID"] = "เทมเพลต";
+$MESS["LANDING_TABLE_FIELD_XML_ID"] = "ไอดีภายนอก";

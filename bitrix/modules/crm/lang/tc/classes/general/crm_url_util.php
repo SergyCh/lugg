@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_CALLTO_URL_BITRIX"] = "使用 Bitrix24 應用程式撥號";
+$MESS["CRM_CALLTO_URL_CUSTOM"] = "自訂格式";
+$MESS["CRM_CALLTO_URL_SLASHLESS"] = "callto:111 222 555 333";
+$MESS["CRM_CALLTO_URL_STANDARD"] = "callto://111 222 555 333";
+?>

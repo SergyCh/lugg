@@ -1,0 +1,147 @@
+<?php
+namespace Bitrix\Crm\Automation\Trigger;
+
+use Bitrix\Bizproc\Activity\Enum\ActivityColorIndex;
+use Bitrix\Bizproc\Activity\Enum\ActivityGroup;
+use Bitrix\Bizproc\Automation\Engine\ConditionGroup;
+use Bitrix\Main\Loader;
+Use Bitrix\Main\Localization\Loc;
+use Bitrix\Ui\Public\Enum\IconSet\Outline;
+
+Loc::loadMessages(__FILE__);
+
+class ShipmentChangedTrigger extends BaseTrigger
+{
+	protected const EVENT_DATE_TIME_ID = 'EventDateTime';
+
+	use OrderReturnTrait;
+
+	public static function isSupported($entityTypeId)
+	{
+		return (
+			$entityTypeId === \CCrmOwnerType::Order
+		);
+	}
+
+	protected static function getOrderReturnFieldIds(): array
+	{
+		return [
+			self::ORDER_RETURN_SHIPMENT_ID,
+			self::ORDER_RETURN_STATUS_PREVIOUS,
+			self::ORDER_RETURN_STATUS_ACTUAL,
+		];
+	}
+
+	/**
+	 * A shipment keeps no acting user for its status, so the node names no initiator.
+	 */
+	public static function getReturnProperties(): array
+	{
+		return array_merge(
+			[
+				static::getEventDateTimeProperty(
+					Loc::getMessage('CRM_AUTOMATION_TRIGGER_SHIPMENT_CHANGED_EVENT_DATE_TIME') ?? ''
+				),
+			],
+			static::getOrderReturnProperties()
+		);
+	}
+
+	public function getReturnValues(): ?array
+	{
+		return array_merge(parent::getReturnValues() ?? [], $this->buildOrderReturnValues(), [
+			static::EVENT_DATE_TIME_ID => static::buildEventDateTimeValue(),
+		]);
+	}
+
+	public static function isEnabled()
+	{
+		return Loader::includeModule('sale');
+	}
+
+	public static function getCode()
+	{
+		return 'SHIPMENT_CHANGED';
+	}
+
+	public static function getName()
+	{
+		return Loc::getMessage('CRM_AUTOMATION_TRIGGER_SHIPMENT_CHANGED_NAME_1');
+	}
+
+	public function checkApplyRules(array $trigger)
+	{
+		if (!parent::checkApplyRules($trigger))
+		{
+			return false;
+		}
+
+		if (
+			is_array($trigger['APPLY_RULES'])
+			&& !empty($trigger['APPLY_RULES']['shipmentCondition'])
+		)
+		{
+			/** @var \Bitrix\Crm\Order\Shipment $shipment */
+			$shipment = $this->getInputData('SHIPMENT');
+
+			$conditionGroup = new ConditionGroup($trigger['APPLY_RULES']['shipmentCondition']);
+			$documentType = \CCrmBizProcHelper::ResolveDocumentType(\CCrmOwnerType::OrderShipment);
+			$documentId = [$documentType[0], $documentType[1], $shipment->getId()];
+
+			return $conditionGroup->evaluateByDocument(
+				$documentType,
+				$documentId,
+				$shipment->getFieldValues()
+			);
+		}
+		return true;
+	}
+
+	protected static function getPropertiesMap(): array
+	{
+		$docType = \CCrmBizProcHelper::ResolveDocumentType(\CCrmOwnerType::OrderShipment);
+		$fields = array_values(\Bitrix\Bizproc\Automation\Helper::getDocumentFields($docType));
+
+		return [
+			[
+				'Id' => 'shipmentCondition',
+				'Name' => Loc::getMessage('CRM_AUTOMATION_TRIGGER_SHIPMENT_CHANGED_CONDITION'),
+				'ShowFieldLabel' => false,
+				'Type' => '@condition-group-selector',
+				'Settings' => [
+					'Fields' => $fields,
+				],
+			],
+		];
+	}
+
+	public static function getDescription(): string
+	{
+		return Loc::getMessage('CRM_AUTOMATION_TRIGGER_SHIPMENT_CHANGED_DESCRIPTION') ?? '';
+	}
+
+	public static function getGroup(): array
+	{
+		return ['delivery'];
+	}
+
+	public static function getNodeDescription(): string
+	{
+		return Loc::getMessage('CRM_AUTOMATION_TRIGGER_SHIPMENT_CHANGED_NODE_DESCRIPTION') ?? '';
+	}
+
+	public static function getNodeColor(): int
+	{
+		return ActivityColorIndex::BLUE->value;
+	}
+
+	public static function getNodeIcon(): string
+	{
+		return Outline::PRODUCTS_CUBE->name;
+	}
+
+	public static function getNodeGroups(): array
+	{
+		return [ActivityGroup::DELIVERY->value];
+	}
+}

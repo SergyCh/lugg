@@ -1,0 +1,35 @@
+<?
+$MESS["FORUM_FORUM_DELETE"] = "फोरम डिलीट करें";
+$MESS["FORUM_FORUM_EDIT"] = "फोरम संपादित करें";
+$MESS["FORUM_MESSAGE_APPROVE"] = "संदेश स्वीकृत करें";
+$MESS["FORUM_MESSAGE_DELETE"] = "संदेश डिलीट करें";
+$MESS["FORUM_MESSAGE_EDIT"] = "संदेश संपादित करें";
+$MESS["FORUM_MESSAGE_MOVE"] = "संदेश ले जाएँ";
+$MESS["FORUM_MESSAGE_SPAM"] = "संदेश को स्पैम के रूप में डिलीट कर दिया गया है";
+$MESS["FORUM_MESSAGE_UNAPPROVE"] = "संदेश छुपाएँ";
+$MESS["FORUM_TOPIC_APPROVE"] = "टॉपिक मंजूर करें";
+$MESS["FORUM_TOPIC_CLOSE"] = "टॉपिक बंद करें";
+$MESS["FORUM_TOPIC_DELETE"] = "टॉपिक डिलीट करें";
+$MESS["FORUM_TOPIC_EDIT"] = "टॉपिक संपादित करें";
+$MESS["FORUM_TOPIC_MOVE"] = "टॉपिक ले जाएँ";
+$MESS["FORUM_TOPIC_OPEN"] = "टॉपिक खोलें";
+$MESS["FORUM_TOPIC_SPAM"] = "टॉपिक को स्पैम के रूप में डिलीट कर दिया गया है";
+$MESS["FORUM_TOPIC_STICK"] = "टॉपिक पिन करें";
+$MESS["FORUM_TOPIC_UNAPPROVE"] = "टॉपिक छुपाएँ";
+$MESS["FORUM_TOPIC_UNSTICK"] = "टॉपिक अनपिन करें";
+$MESS["LOG_FORUM"] = "फोरम";
+$MESS["LOG_FORUM_MESSAGE_APPROVE"] = "#NAME# में पोस्ट स्वीकृत कर दी गई है";
+$MESS["LOG_FORUM_MESSAGE_DELETE"] = "#NAME# में पोस्ट डिलीट कर दी गई है";
+$MESS["LOG_FORUM_MESSAGE_EDIT"] = "#NAME# में पोस्ट बदल दी गई है";
+$MESS["LOG_FORUM_MESSAGE_MOVE"] = "#NAME# में पोस्ट का स्थान बदल दिया गया है";
+$MESS["LOG_FORUM_MESSAGE_UNAPPROVE"] = "#NAME# में पोस्ट छिपा दी गई है";
+$MESS["LOG_FORUM_TOPIC_APPROVE"] = "टॉपिक #NAME# को मंजूरी दे दी गई है";
+$MESS["LOG_FORUM_TOPIC_CLOSE"] = "टॉपिक #NAME# को बंद कर दिया है";
+$MESS["LOG_FORUM_TOPIC_DELETE"] = "टॉपिक #NAME# को डिलीट कर दिया है";
+$MESS["LOG_FORUM_TOPIC_EDIT"] = "टॉपिक #NAME# बदल दिया गया है";
+$MESS["LOG_FORUM_TOPIC_MOVE"] = "टॉपिक #NAME# को फोरम \"#FORUM#\" में ले जाया गया है";
+$MESS["LOG_FORUM_TOPIC_OPEN"] = "टॉपिक #NAME# को खोल दिया है";
+$MESS["LOG_FORUM_TOPIC_STICK"] = "टॉपिक #NAME# को पिन किया गया है";
+$MESS["LOG_FORUM_TOPIC_UNAPPROVE"] = "टॉपिक #NAME# छुपा हुआ है";
+$MESS["LOG_FORUM_TOPIC_UNSTICK"] = "टॉपिक #NAME# को अनपिन कर दिया है";
+?>

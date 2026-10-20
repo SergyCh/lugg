@@ -1,0 +1,23 @@
+<?php
+$MESS["MAIN_EDIT"] = "ปรับเปลี่ยน";
+$MESS["USER_TYPE_ADD_ALREADY_ERROR"] = "ฟิลด์ #FIELD_NAME# สำหรับเอนทิตี้ #ENTITY_ID# มีอยู่แล้ว";
+$MESS["USER_TYPE_ADD_ERROR"] = "เกิดข้อผิดพลาดขณะพยายามเพิ่ม #FIELD_NAME# ลงในเอนทิตี้ #ENTITY_ID#";
+$MESS["USER_TYPE_DELETE_ERROR"] = "เกิดข้อผิดพลาดในการลบ #FIELD_NAME# สำหรับวัตถุ #ENTITY_ID#";
+$MESS["USER_TYPE_EDIT_TAB"] = "ฟิลด์ที่กำหนดเอง";
+$MESS["USER_TYPE_EDIT_TAB_HREF"] = "ปรับแต่ง";
+$MESS["USER_TYPE_EDIT_TAB_TITLE"] = "ฟิลด์ที่กำหนดเอง";
+$MESS["USER_TYPE_ENTITY_ID_INVALID"] = "ตัวระบุเอนทิตี้มีเครื่องหมายที่ไม่ถูกต้อง เครื่องหมายที่ใช้ได้คือ: A-Z 0-9 และ _";
+$MESS["USER_TYPE_ENTITY_ID_MISSING"] = "ไม่ได้กำหนดเอนทิตี้";
+$MESS["USER_TYPE_ENTITY_ID_TOO_LONG1"] = "ตัวระบุเอนทิตี้ยาวเกินไป (เกิน 50 อักขระ)";
+$MESS["USER_TYPE_FIELD_NAME_INVALID"] = "ชื่อฟิลด์มีเครื่องหมายที่ไม่ถูกต้อง เครื่องหมายที่ใช้ได้คือ: A-Z 0-9 และ _";
+$MESS["USER_TYPE_FIELD_NAME_MISSING"] = "ไม่ได้กำหนดชื่อฟิลด์";
+$MESS["USER_TYPE_FIELD_NAME_NOT_UF"] = "คำนำหน้าชื่อฟิลด์ไม่ใช่ UF_";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG1"] = "ชื่อฟิลด์ยาวเกินไป (เกิน 50 อักขระ)";
+$MESS["USER_TYPE_FIELD_NAME_TOO_SHORT"] = "ชื่อฟิลด์สั้นเกินไป (น้อยกว่า 4 อักขระ)";
+$MESS["USER_TYPE_FIELD_VALUE_IS_MISSING"] = "ฟิลด์ #FIELD_NAME# ที่จำเป็นนั้นขาดหายไป";
+$MESS["USER_TYPE_PROP_ADD"] = "เพิ่ม";
+$MESS["USER_TYPE_TABLE_CREATION_ERROR"] = "เกิดข้อผิดพลาดขณะสร้างตารางคุณสมบัติเอนทิตี้ #ENTITY_ID#";
+$MESS["USER_TYPE_UPDATE_ERROR"] = "เกิดข้อผิดพลาดในการแก้ไข #FIELD_NAME# สำหรับวัตถุ #ENTITY_ID#";
+$MESS["USER_TYPE_USER_TYPE_ID_INVALID"] = "ประเภทที่กำหนดเองไม่ถูกต้อง";
+$MESS["USER_TYPE_USER_TYPE_ID_MISSING"] = "ประเภทที่กำหนดเองขาดหายไป";
+$MESS["USER_TYPE_XML_ID_UNIQ"] = "องค์ประกอบรายการที่มี XML_ID=#XML_ID# มีอยู่แล้ว";

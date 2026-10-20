@@ -1,0 +1,42 @@
+<?php
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_AUTHORIZATION"] = "身份验证";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_AUTHORIZE"] = "登录";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_CHANGE_ANY_TIME"] = "可以随时编辑或关闭";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_CHANGE_PAGE"] = "更改";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_CONNECTED"] = "Facebook已连接";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_CONNECTED_PAGE"] = "已连接页面";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_CONNECTOR_ERROR_STATUS"] = "发生错误。请检查设置。";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_DEL_REFERENCE"] = "取消链接";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_DESCRIPTION"] = "<p class=\"im-connector-settings-header-description\">连接您的 Facebook 页面到 Open Channels，并从您的 Bitrix24 账户直接管理您的 Facebook 帖子、图片和视频的评论。</p>
+
+<ul class=\"im-connector-settings-header-list\">
+
+     <li class=\"im-connector-settings-header-list-item\">实时沟通</li>
+
+     <li class=\"im-connector-settings-header-list-item\">根据队列规则自动分配传入消息</li>
+
+     <li class=\"im-connector-settings-header-list-item\">熟悉的 Bitrix24 聊天界面</li>
+
+     <li class=\"im-connector-settings-header-list-item\">所有对话都保存到 CRM 历史记录中</li>
+
+    </ul>
+";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_EXPIRED_ACCOUNT_TOKEN"] = "使用您的 Facebook 帐户登录以进行修改。";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_EXPIRED_ACCOUNT_TOKEN_WARNING"] = "请注意，如果您使用未链接到此页面的帐户登录，将断开此页面将与 Bitrix24 的连接。";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_INDEX_ADDITIONAL_DESCRIPTION"] = "您必须创建一个公共Facebook页面或连接到您已有的页面。只有页面管理员可以将其连接到Bitrix24。";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_INDEX_DESCRIPTION"] = "连接您的公司的 Facebook 页面到 Open Channel，以便从您的 Bitrix24 管理帖子、照片和视频的评论。如要连接，您需要拥有或创建一个 Facebook 页面。您必须是该页面的管理员。";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_INDEX_LIST_ITEM_1"] = "将联系人和沟通历史记录保存到CRM";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_INDEX_LIST_ITEM_2"] = "引导客户通过CRM中的销售漏斗";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_INDEX_LIST_ITEM_3"] = "按您的客户喜欢的时间和方式回复他们";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_INDEX_LIST_ITEM_4"] = "根据队列规则将客户问询分配给销售代表";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_INDEX_SUBTITLE"] = "将您的公共Facebook页面连接到您的Bitrix24以管理评论和帖子，而无需离开您的Bitrix24。";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_INDEX_TITLE"] = "从Bitrix24管理您的公共Facebook页面";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_INFO"] = "信息";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_LOG_IN_UNDER_AN_ADMINISTRATOR_ACCOUNT_PAGE"] = "使用 Facebook 页面管理员帐户登录，以便直接从 Bitrix24 来管理评论。";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_NO_SPECIFIC_PAGE"] = "缺少一个必填页面？在#A#这篇文章#A_END#中查找可能的原因。";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_OTHER_PAGES"] = "其他页面";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_SELECT_THE_PAGE"] = "选择一个公共的 Facebook 页面连接到 Bitrix24 Open Channel";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_THERE_IS_NO_PAGE_WHERE_THE_ADMINISTRATOR"] = "您没有一个由您担任管理员的 Facebook 页面。<br>立即创建。";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_TITLE"] = "从 Bitrix24 管理您的 Facebook 页面";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_TO_CREATE_A_PAGE"] = "创建";
+$MESS["IMCONNECTOR_COMPONENT_FACEBOOK_COMMENTS_USER"] = "账户";

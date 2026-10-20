@@ -1,0 +1,7 @@
+<?
+$MESS["INTRANET_BIND_MENU_APPS"] = "ऐप्लिकेशन";
+$MESS["INTRANET_BIND_MENU_SECTION_KNOWLEDGE"] = "ज्ञान आधार (नॉलेज बेस)";
+$MESS["INTRANET_BIND_MENU_SECTION_MARKETPLACE"] = "ऐप्लिकेशन";
+$MESS["INTRANET_BIND_MENU_SECTION_SCRIPT"] = "स्क्रिप्ट";
+$MESS["INTRANET_BIND_MENU_TITLE"] = "एक्सटेंशन";
+?>

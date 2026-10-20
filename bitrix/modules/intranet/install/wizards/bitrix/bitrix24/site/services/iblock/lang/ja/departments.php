@@ -1,0 +1,20 @@
+<?php
+$MESS["iblock_dep_act"] = "学科が活動している";
+$MESS["iblock_dep_addit"] = "追加";
+$MESS["iblock_dep_changed"] = "変更済み";
+$MESS["iblock_dep_chief"] = "部長";
+$MESS["iblock_dep_code"] = "シンボリックコード";
+$MESS["iblock_dep_created"] = "作成した";
+$MESS["iblock_dep_dep"] = "部門";
+$MESS["iblock_dep_desc"] = "説明";
+$MESS["iblock_dep_det_pict"] = "詳細画像";
+$MESS["iblock_dep_name"] = "部署名";
+$MESS["iblock_dep_name1"] = "私の会社";
+$MESS["iblock_dep_name2"] = "会計部門";
+$MESS["iblock_dep_name3"] = "営業部門";
+$MESS["iblock_dep_name5"] = "マーケティング部門";
+$MESS["iblock_dep_parent"] = "トップレベル部門";
+$MESS["iblock_dep_pict"] = "画像";
+$MESS["iblock_dep_sort"] = "並べ替え";
+$MESS["iblock_dep_userprop"] = "ユーザープロパティ";
+$MESS["iblock_dep_userprop_add"] = "ユーザープロパティを追加する";

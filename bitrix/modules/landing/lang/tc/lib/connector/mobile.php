@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_CONNECTOR_MB_MENU_TITLE"] = "知識庫";
+?>

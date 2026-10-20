@@ -1,0 +1,26 @@
+<?php
+$MESS["CRM_COLUMN_COMPANY_ID"] = "आईडी";
+$MESS["CRM_COLUMN_COMPANY_MODIFY_BY"] = "इनके द्वारा संशोधित";
+$MESS["CRM_COLUMN_COMPANY_TITLE"] = "कंपनी का नाम";
+$MESS["CRM_COLUMN_CONTACT_ID"] = "आईडी";
+$MESS["CRM_COLUMN_CONTACT_MODIFY_BY"] = "इनके द्वारा संशोधित";
+$MESS["CRM_COLUMN_CONTACT_SOURCE"] = "स्रोत";
+$MESS["CRM_COLUMN_CONTACT_SOURCE_DESCRIPTION"] = "स्रोत की जानकारी";
+$MESS["CRM_COLUMN_DEAL_CONTACT_LIST"] = "संपर्क";
+$MESS["CRM_COLUMN_DEAL_ID"] = "आईडी";
+$MESS["CRM_COLUMN_DEAL_MODIFY_BY"] = "इनके द्वारा संशोधित";
+$MESS["CRM_COLUMN_INVOICE_ID"] = "आईडी";
+$MESS["CRM_COLUMN_LEAD_COMPANY_TITLE"] = "कंपनी का नाम";
+$MESS["CRM_COLUMN_LEAD_FIND"] = "खोजें";
+$MESS["CRM_COLUMN_LEAD_ID"] = "आईडी";
+$MESS["CRM_COLUMN_LEAD_MODIFY_BY"] = "इनके द्वारा संशोधित";
+$MESS["CRM_COLUMN_LEAD_SOURCE"] = "स्रोत";
+$MESS["CRM_COLUMN_LEAD_SOURCE_DESCRIPTION"] = "स्रोत की जानकारी";
+$MESS["CRM_COLUMN_LEAD_STATUS_DESCRIPTION"] = "स्टेटस जानकारी";
+$MESS["CRM_COLUMN_LEAD_TITLE"] = "लीड का नाम";
+$MESS["CRM_COLUMN_PRODUCT_ID"] = "आईडी";
+$MESS["CRM_COLUMN_QUOTE_CONTACT_LIST"] = "संपर्क";
+$MESS["CRM_COLUMN_QUOTE_DEAL_LIST"] = "डील";
+$MESS["CRM_COLUMN_QUOTE_ID"] = "आईडी";
+$MESS["CRM_COLUMN_QUOTE_LEAD_LIST"] = "लीड";
+$MESS["CRM_COLUMN_QUOTE_MODIFY_BY"] = "इनके द्वारा संशोधित";

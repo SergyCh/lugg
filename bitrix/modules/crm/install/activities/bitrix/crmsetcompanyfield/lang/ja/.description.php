@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_ACTIVITY_SET_COMPANY_DESC"] = "リンク先の会社を変更";
+$MESS["CRM_ACTIVITY_SET_COMPANY_DESC_1"] = "リンク先の会社のフィールドの値を変更します。";
+$MESS["CRM_ACTIVITY_SET_COMPANY_NAME"] = "会社を変更";
+$MESS["CRM_ACTIVITY_SET_COMPANY_NAME_1"] = "会社を変更";

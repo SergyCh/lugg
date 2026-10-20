@@ -1,0 +1,12 @@
+<?
+$MESS["INTR_COMP_IS_TPL_MY_OFFICE"] = "ofisim";
+$MESS["INTR_COMP_IS_TPL_SECH"] = "Ara";
+$MESS["INTR_ISS_BUTTON_CANCEL"] = "İptal et";
+$MESS["INTR_ISS_BUTTON_SUBMIT"] = "Ara";
+$MESS["INTR_ISS_PARAM_DEPARTMENT"] = "Departman";
+$MESS["INTR_ISS_PARAM_EMAIL"] = "E-Posta";
+$MESS["INTR_ISS_PARAM_FIO"] = "Ad";
+$MESS["INTR_ISS_PARAM_KEYWORDS"] = "Anahtar kelimeler";
+$MESS["INTR_ISS_PARAM_PHONE"] = "Telefon";
+$MESS["INTR_ISS_PARAM_PHONE_INNER"] = "Extention number";
+?>

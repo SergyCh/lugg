@@ -1,0 +1,2 @@
+<?php
+$MESS["REPORT_TELEPHONY_PAGE_TITLE"] = "呼叫统计数据";

@@ -1,0 +1,8 @@
+<?
+$MESS["IMOL_LC_CHAT_NAME"] = "#USER_NAME#-#LINE_NAME#";
+$MESS["IMOL_LC_CHAT_NAME_COLOR_GUEST"] = "#COLOR# ゲスト ##NUMBER#";
+$MESS["IMOL_LC_CHAT_NAME_GUEST"] = "ゲスト ##NUMBER#";
+$MESS["IMOL_LC_GENERATE_KEY"] = "オープンチャンネルのチャットキーが生成されました";
+$MESS["IMOL_LC_GUEST_NAME"] = "ゲスト";
+$MESS["IMOL_LC_GUEST_URL"] = "サイトページ";
+?>

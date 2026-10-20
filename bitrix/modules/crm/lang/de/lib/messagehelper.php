@@ -1,0 +1,25 @@
+<?php
+$MESS["CRM_LEAD_COUNT_0"] = "Lead";
+$MESS["CRM_LEAD_COUNT_1"] = "Leads";
+$MESS["CRM_LEAD_COUNT_2"] = "Leads";
+$MESS["CRM_DEAL_COUNT_0"] = "Auftrag";
+$MESS["CRM_DEAL_COUNT_1"] = "Aufträge";
+$MESS["CRM_DEAL_COUNT_2"] = "Aufträge";
+$MESS["CRM_CONTACT_COUNT_0"] = "Kontakt";
+$MESS["CRM_CONTACT_COUNT_1"] = "Kontakte";
+$MESS["CRM_CONTACT_COUNT_2"] = "Kontakte";
+$MESS["CRM_COMPANY_COUNT_0"] = "Unternehmen";
+$MESS["CRM_COMPANY_COUNT_1"] = "Unternehmen";
+$MESS["CRM_COMPANY_COUNT_2"] = "Unternehmen";
+$MESS["CRM_LEAD_PLURAL_0"] = "Lead";
+$MESS["CRM_LEAD_PLURAL_1"] = "Leads";
+$MESS["CRM_LEAD_PLURAL_2"] = "Leads";
+$MESS["CRM_DEAL_PLURAL_0"] = "Auftrag";
+$MESS["CRM_DEAL_PLURAL_1"] = "Aufträge";
+$MESS["CRM_DEAL_PLURAL_2"] = "Aufträge";
+$MESS["CRM_CONTACT_PLURAL_0"] = "Kontakt";
+$MESS["CRM_CONTACT_PLURAL_1"] = "Kontakte";
+$MESS["CRM_CONTACT_PLURAL_2"] = "Kontakte";
+$MESS["CRM_COMPANY_PLURAL_0"] = "Unternehmen";
+$MESS["CRM_COMPANY_PLURAL_1"] = "Unternehmen";
+$MESS["CRM_COMPANY_PLURAL_2"] = "Unternehmen";

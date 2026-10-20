@@ -1,0 +1,17 @@
+<?php
+$MESS["WIZARD_FIELD_ACCESS_DENIED"] = "Không đủ quyền";
+$MESS["WIZARD_FIELD_MEASURE_CODE"] = "Đơn vị đo";
+$MESS["WIZARD_FIELD_PRODUCT_AMOUNT"] = "Số lượng đã về";
+$MESS["WIZARD_FIELD_PRODUCT_BARCODE"] = "Mã vạch";
+$MESS["WIZARD_FIELD_PRODUCT_BASE_PRICE"] = "Giá bán";
+$MESS["WIZARD_FIELD_PRODUCT_CURRENCY"] = "Loại tiền tệ";
+$MESS["WIZARD_FIELD_PRODUCT_NAME"] = "Tên sản phẩm";
+$MESS["WIZARD_FIELD_PRODUCT_PHOTO"] = "Ảnh sản phẩm";
+$MESS["WIZARD_FIELD_PRODUCT_PURCHASING_PRICE"] = "Giá mua";
+$MESS["WIZARD_FIELD_PRODUCT_STORE"] = "Nhà kho";
+$MESS["WIZARD_STEP_BUTTON_FINISH_TEXT"] = "Hoàn thành";
+$MESS["WIZARD_STEP_FOOTER_ADD_STORE"] = "Thêm nhà kho";
+$MESS["WIZARD_STEP_FOOTER_BIND_TO_SECTION"] = "Gán với phần";
+$MESS["WIZARD_STEP_FOOTER_SECTION_BINDINGS"] = "Phần đã chọn: #SECTIONS#";
+$MESS["WIZARD_STEP_FOOTER_TEXT_PRICE"] = "Nhập giá mua và loại tiền tệ như trong tài liệu";
+$MESS["WIZARD_STEP_FOOTER_TEXT_PRODUCT"] = "Nhập tên sản phẩm như trong đối tượng kho hàng";

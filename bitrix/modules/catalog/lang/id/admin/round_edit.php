@@ -1,0 +1,18 @@
+<?
+$MESS["PRICE_ROUND_EDIT_CONTEXT_COPY"] = "Salin";
+$MESS["PRICE_ROUND_EDIT_CONTEXT_DELETE"] = "Hapus";
+$MESS["PRICE_ROUND_EDIT_CONTEXT_DELETE_CONFIRM"] = "Anda yakin ingin menghapus aturan?";
+$MESS["PRICE_ROUND_EDIT_CONTEXT_LIST"] = "Aturan";
+$MESS["PRICE_ROUND_EDIT_CONTEXT_NEW"] = "Tambahkan baru";
+$MESS["PRICE_ROUND_EDIT_ERR_SAVE"] = "Kesalahan menyimpan item";
+$MESS["PRICE_ROUND_EDIT_FIELD_ID"] = "ID:";
+$MESS["PRICE_ROUND_EDIT_FIELD_PRICE"] = "Harga minimum:";
+$MESS["PRICE_ROUND_EDIT_FIELD_PRICE_TYPE"] = "Jenis harga:";
+$MESS["PRICE_ROUND_EDIT_FIELD_ROUND_PRECISION"] = "Ketepatan pembulatan:";
+$MESS["PRICE_ROUND_EDIT_FIELD_ROUND_TYPE"] = "Jenis pembulatan:";
+$MESS["PRICE_ROUND_EDIT_TAB_NAME_COMMON"] = "Parameter umum";
+$MESS["PRICE_ROUND_EDIT_TAB_TITLE_COMMON"] = "Parameter umum aturan";
+$MESS["PRICE_ROUND_EDIT_TITLE_ADD"] = "Aturan baru";
+$MESS["PRICE_ROUND_EDIT_TITLE_COPY"] = "Salin aturan ##ID#";
+$MESS["PRICE_ROUND_EDIT_TITLE_UPDATE"] = "Edit aturan ##ID#";
+?>

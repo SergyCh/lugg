@@ -1,0 +1,20 @@
+<?php
+$MESS["smtp_configuration_admin_add"] = "เพิ่มการเชื่อมต่อ SMTP";
+$MESS["smtp_configuration_admin_add_title"] = "เพิ่มการเชื่อมต่อใหม่";
+$MESS["smtp_configuration_admin_all"] = "(ทั้งหมด)";
+$MESS["smtp_configuration_admin_copy"] = "ทำสำเนา";
+$MESS["smtp_configuration_admin_del"] = "ลบ";
+$MESS["smtp_configuration_admin_del_conf"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบการเชื่อมต่อ?";
+$MESS["smtp_configuration_admin_edit"] = "แก้ไขการเชื่อมต่อ";
+$MESS["smtp_configuration_admin_edit1"] = "แก้ไข";
+$MESS["smtp_configuration_admin_email"] = "อีเมลผู้ส่ง";
+$MESS["smtp_configuration_admin_find"] = "ค้นหา:";
+$MESS["smtp_configuration_admin_host"] = "โฮสต์";
+$MESS["smtp_configuration_admin_is_confirmed"] = "ยืนยันแล้ว";
+$MESS["smtp_configuration_admin_is_public"] = "ทำให้ใช้ได้กับทุกคน";
+$MESS["smtp_configuration_admin_nav"] = "พารามิเตอร์ SMTP";
+$MESS["smtp_configuration_admin_no"] = "ไม่";
+$MESS["smtp_configuration_admin_sites"] = "เว็บไซต์";
+$MESS["smtp_configuration_admin_title"] = "พารามิเตอร์การเชื่อมต่อ SMTP";
+$MESS["smtp_configuration_admin_username"] = "ชื่อ";
+$MESS["smtp_configuration_admin_yes"] = "ใช่";

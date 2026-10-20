@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_AUTOMATION_TEMPLATE_TERMINATED"] = "状态更改时自动完成。";
+?>

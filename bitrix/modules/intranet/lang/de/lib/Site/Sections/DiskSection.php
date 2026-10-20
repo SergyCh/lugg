@@ -1,0 +1,8 @@
+<?php
+
+$MESS["DISK_SECTION_MENU_DISK_COMMON"] = "Unternehmensdrive";
+$MESS["DISK_SECTION_MENU_DISK_MACOS_APP"] = "Desktop App für MacOS";
+$MESS["DISK_SECTION_MENU_DISK_MP_APPS"] = "Anwendungen";
+$MESS["DISK_SECTION_MENU_DISK_WINDOWS_APP"] = "Desktop App für Windows";
+$MESS["DISK_SECTION_MENU_DISK_USER"] = "Mein Drive";
+$MESS["DISK_SECTION_MENU_DISK_VOLUME"] = "Drive-Bereinigung";

@@ -1,0 +1,7 @@
+<?
+$MESS["TASK_NAME_DISK_ADD"] = "追加";
+$MESS["TASK_NAME_DISK_EDIT"] = "編集";
+$MESS["TASK_NAME_DISK_FULL"] = "フルアクセス";
+$MESS["TASK_NAME_DISK_READ"] = "読む";
+$MESS["TASK_NAME_DISK_SHARING"] = "シェア";
+?>

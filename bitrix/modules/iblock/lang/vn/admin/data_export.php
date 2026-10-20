@@ -1,0 +1,42 @@
+<?
+$MESS["IBLOCK_ADM_EXP_BACK_BUTTON"] = "Quay lại";
+$MESS["IBLOCK_ADM_EXP_CANNOT_CREATE_FILE"] = "Lỗi trong việc tạo output file";
+$MESS["IBLOCK_ADM_EXP_CHOOSE_FORMAT"] = "Vui lòng cài đặt định dạng file";
+$MESS["IBLOCK_ADM_EXP_CHOOSE_IBLOCK"] = "Xuất khẩu khối thông tin";
+$MESS["IBLOCK_ADM_EXP_DELIMITER"] = "Dấu phân cách";
+$MESS["IBLOCK_ADM_EXP_DELIM_OTR"] = "khác";
+$MESS["IBLOCK_ADM_EXP_DELIM_SPS"] = "khoảng trắng";
+$MESS["IBLOCK_ADM_EXP_DELIM_TAB"] = "tab";
+$MESS["IBLOCK_ADM_EXP_DELIM_TZP"] = "dấu chấm phẩy";
+$MESS["IBLOCK_ADM_EXP_DELIM_ZPT"] = "đoạn";
+$MESS["IBLOCK_ADM_EXP_DOWNLOAD_RESULT"] = "Tải xuống file #HREF#";
+$MESS["IBLOCK_ADM_EXP_ENTER_FILE_NAME"] = "Tên tập tin dữ liệu liên quan đến trang web gốc";
+$MESS["IBLOCK_ADM_EXP_FIELDS_MAPPING"] = "Hãy chỉ định các lĩnh vực tập tin vào các lĩnh vực cơ sở dữ liệu";
+$MESS["IBLOCK_ADM_EXP_FIELD_NAME"] = "Tên trường";
+$MESS["IBLOCK_ADM_EXP_FIELD_SORT"] = "Sắp xếp theo yêu cầu";
+$MESS["IBLOCK_ADM_EXP_FILE_NAME"] = "Lưu dữ liệu file tại...";
+$MESS["IBLOCK_ADM_EXP_FILE_NAME_ERROR"] = "Vui lòng chọn các tập tin đầu ra.";
+$MESS["IBLOCK_ADM_EXP_FILE_WARNING"] = "Nếu tập tin này đã tồn tại, nó sẽ được ghi đè";
+$MESS["IBLOCK_ADM_EXP_FINISH_BUTTON"] = "Bắt đầu";
+$MESS["IBLOCK_ADM_EXP_FIRST_LINE_NAMES"] = "Hàng đầu tiên là một tiêu đề (chứa tên trường)";
+$MESS["IBLOCK_ADM_EXP_GROUP_LEVEL"] = "Nhóm của trình độ (#LEVEL_NUM#)";
+$MESS["IBLOCK_ADM_EXP_IS_FIELD_NEEDED"] = "Xuất";
+$MESS["IBLOCK_ADM_EXP_LINES_EXPORTED"] = "Tổng số đường dây xuất khẩu: #LINES#";
+$MESS["IBLOCK_ADM_EXP_NEXT_BUTTON"] = "Tiếp theo";
+$MESS["IBLOCK_ADM_EXP_NO_DELIMITER"] = "Hãy đặt phân cách trường.";
+$MESS["IBLOCK_ADM_EXP_NO_FIELDS"] = "Không có lĩnh vực xuất khẩu đã được chọn.";
+$MESS["IBLOCK_ADM_EXP_NO_FILE_NAME"] = "Vui lòng chọn các tập tin đầu ra.";
+$MESS["IBLOCK_ADM_EXP_NO_FORMAT"] = "Hãy thiết lập các định dạng tập tin dữ liệu và thuộc tính";
+$MESS["IBLOCK_ADM_EXP_NO_IBLOCK"] = "
+Không có khối thông tin đã được lựa chọn. Không thể xuất khẩu.";
+$MESS["IBLOCK_ADM_EXP_PAGE_TITLE"] = "Thông tin khối xuất khẩu: bước";
+$MESS["IBLOCK_ADM_EXP_PROPERTY"] = "Bất động sản & quot; #PROPERTY_NAME# & quot;";
+$MESS["IBLOCK_ADM_EXP_RESTART_BUTTON"] = "Trở lại bước đầu tiên";
+$MESS["IBLOCK_ADM_EXP_SUCCESS"] = "Xuất khẩu hoàn thành";
+$MESS["IBLOCK_ADM_EXP_TAB1"] = "Khối thông tin";
+$MESS["IBLOCK_ADM_EXP_TAB1_ALT"] = "Chọn khối thông tin cho xuất khẩu";
+$MESS["IBLOCK_ADM_EXP_TAB2"] = "Cài đặt xuất khẩu";
+$MESS["IBLOCK_ADM_EXP_TAB2_ALT"] = "Chỉnh sửa các thông số xuất khẩu";
+$MESS["IBLOCK_ADM_EXP_TAB3"] = "Kết quả";
+$MESS["IBLOCK_ADM_EXP_TAB3_ALT"] = "Kết quả xuất khẩu";
+?>

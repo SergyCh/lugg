@@ -1,0 +1,6 @@
+<?php
+$MESS["IM_MESSENGER_COMMENT_OPEN"] = "Mở";
+$MESS["IM_MESSENGER_COMMENT_PLURAL_0"] = "bình luận";
+$MESS["IM_MESSENGER_COMMENT_PLURAL_1"] = "bình luận";
+$MESS["IM_MESSENGER_COMMENT_PLURAL_2"] = "bình luận";
+$MESS["IM_MESSENGER_COMMENT_ZERO"] = "Không có bình luận";

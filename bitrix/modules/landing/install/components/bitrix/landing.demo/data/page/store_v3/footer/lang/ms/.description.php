@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_DEMO_STORE_FOOTER_NAME"] = "Pengaki";
+$MESS["LANDING_DEMO_STORE_FOOTER_TEXT1"] = "Kenalan";
+$MESS["LANDING_DEMO_STORE_FOOTER_TEXT2"] = "Bayaran dan penghantaran";
+$MESS["LANDING_DEMO_STORE_FOOTER_TEXT3"] = "Panggil kami";

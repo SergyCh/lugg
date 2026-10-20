@@ -1,0 +1,30 @@
+<?
+$MESS["CRM_PHASE_SEMANTICS_DEAL_CAPTION"] = "Pilih tahap";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_FAILURE"] = "Tahap \"Transaksi gagal\"";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_GROUP_TITLE"] = "Tahap";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_PROCESS"] = "Grup tahap \"Transaksi sedang berlangsung\"";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SELECTOR_TITLE"] = "Pilih tahap atau kategori";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SUCCESS"] = "Tahap \"Transaksi dimenangkan\"";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_UNDEFINED"] = "tidak dipilih";
+$MESS["CRM_PHASE_SEMANTICS_FAILURE"] = "Gagal";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_CAPTION"] = "Pilih status";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_FAILURE"] = "Grup status \"Invois ditolak\"";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_GROUP_TITLE"] = "Status";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_PROCESS"] = "Grup status \"Invois sedang berlangsung\"";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SELECTOR_TITLE"] = "Pilih status atau kategori";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SUCCESS"] = "Status \"Invois dibayar\"";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_UNDEFINED"] = "tidak dipilih";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_CAPTION"] = "Pilih status";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_FAILURE"] = "Grup status \"Prospek gagal\"";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_GROUP_TITLE"] = "Status";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_PROCESS"] = "Grup status \"Prospek sedang berlangsung\"";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SELECTOR_TITLE"] = "Pilih status atau kategori";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SUCCESS"] = "Status \"Prospek dikonversi\"";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_UNDEFINED"] = "tidak dipilih";
+$MESS["CRM_PHASE_SEMANTICS_PROCESS"] = "Sedang berlangsung";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_FAILURE"] = "Grup status \"Penawaran Ditolak\"";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_PROCESS"] = "Grup status \"Penawaran Dibuka\"";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_SUCCESS"] = "Status \"Penawaran Disetujui\"";
+$MESS["CRM_PHASE_SEMANTICS_SUCCESS"] = "Berhasil";
+$MESS["CRM_PHASE_SEMANTICS_UNDEFINED"] = "tidak dipilih";
+?>

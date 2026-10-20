@@ -1,0 +1,7 @@
+<?
+$MESS["TASK_NAME_DISK_ADD"] = "Ekle";
+$MESS["TASK_NAME_DISK_EDIT"] = "Düzenle";
+$MESS["TASK_NAME_DISK_FULL"] = "Tam Erişim";
+$MESS["TASK_NAME_DISK_READ"] = "Oku";
+$MESS["TASK_NAME_DISK_SHARING"] = "Paylaş";
+?>

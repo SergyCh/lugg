@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_TASK_MODIFICATION_STATUS"] = "已變更任務狀態";
+?>

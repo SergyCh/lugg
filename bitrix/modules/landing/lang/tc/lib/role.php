@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_ROLE_DEF_ADMIN"] = "管理員";
+$MESS["LANDING_ROLE_DEF_MANAGER"] = "經理";
+?>

@@ -1,0 +1,27 @@
+<?php
+$MESS["EXPORT_ERROR"] = "Lỗi xuất khẩu";
+$MESS["MAIN_ADD_TEMPL"] = "Thêm mẫu";
+$MESS["MAIN_ADD_TEMPL_TITLE"] = "Thêm một biểu mẫu mới";
+$MESS["MAIN_ADMIN_LIST_EXPORT"] = "Tải";
+$MESS["MAIN_ADMIN_MENU_COPY"] = "Sao chép";
+$MESS["MAIN_ADMIN_MENU_EDIT"] = "Sửa";
+$MESS["MAIN_ADMIN_MENU_VIEW"] = "Xem";
+$MESS["MAIN_EDIT_TITLE"] = "Chỉnh sửa mẫu";
+$MESS["MAIN_LOAD"] = "Tải mẫu";
+$MESS["MAIN_T_ADMIN_ACTION"] = "Hoạt động";
+$MESS["MAIN_T_ADMIN_COPY"] = "Sao chép mẫu";
+$MESS["MAIN_T_ADMIN_COPY_1"] = "Sao chép";
+$MESS["MAIN_T_ADMIN_DEL"] = "Xoá";
+$MESS["MAIN_T_ADMIN_DEL_ALT"] = "Xóa mẫu";
+$MESS["MAIN_T_ADMIN_DEL_CONF"] = "Bạn có chắc chắn muốn xóa các site mẫu?";
+$MESS["MAIN_T_ADMIN_DESCRIPTION"] = "Mô tả";
+$MESS["MAIN_T_ADMIN_EDIT"] = "Chỉnh sửa";
+$MESS["MAIN_T_ADMIN_NAME"] = "Tên";
+$MESS["MAIN_T_ADMIN_TITLE"] = "Site mẫu";
+$MESS["MAIN_T_DOWNLOAD"] = "Tải về";
+$MESS["MAIN_T_EXPORT"] = "Xuất khẩu mẫu";
+$MESS["MAIN_T_IMPORT"] = "Nhập khẩu mẫu";
+$MESS["MAIN_T_LOAD"] = "Tải lên &gt;&gt;";
+$MESS["PAGES"] = "Các biểu mẫu";
+$MESS["site_templ_edit_screen"] = "Ảnh chụp màn hình";
+$MESS["site_templ_edit_sort"] = "Thứ tự sắp xếp";

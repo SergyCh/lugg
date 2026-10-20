@@ -1,0 +1,13 @@
+<?
+$MESS["CRM_QUOTE_FILTER_ALL"] = "(tất cả)";
+$MESS["CRM_QUOTE_FILTER_COMPANY_ID"] = "Công ty";
+$MESS["CRM_QUOTE_FILTER_COMPANY_TITLE"] = "Tên công ty";
+$MESS["CRM_QUOTE_FILTER_CONTACT_FULL_NAME"] = "Tên liên hệ";
+$MESS["CRM_QUOTE_FILTER_CONTACT_ID"] = "Các liên lạc";
+$MESS["CRM_QUOTE_FILTER_DEAL_ID"] = "Các thoả thuận";
+$MESS["CRM_QUOTE_FILTER_ENTITIES_LINKS"] = "Đã liên kết đến";
+$MESS["CRM_QUOTE_FILTER_LEAD_ID"] = "Đầu mối kinh doanh";
+$MESS["CRM_QUOTE_FILTER_MYCOMPANY_ID"] = "Người bán";
+$MESS["CRM_QUOTE_FILTER_MYCOMPANY_TITLE"] = "Tên công ty của bạn";
+$MESS["CRM_QUOTE_FILTER_PRODUCT_ROW_PRODUCT_ID"] = "Sản phẩm";
+?>

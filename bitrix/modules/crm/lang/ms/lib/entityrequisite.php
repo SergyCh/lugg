@@ -1,0 +1,34 @@
+<?
+$MESS["CRM_BANK_DETAIL_FILTER_PREFIX"] = "Butiran perbankan";
+$MESS["CRM_REQUISITE_ERR_ACCESS_DENIED_COMPANY_UPDATE"] = "Akses sunting syarikat ditolak (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_ACCESS_DENIED_CONTACT_UPDATE"] = "Akses sunting syarikat ditolak (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_COMPANY_GENITIVE"] = "butiran syarikat";
+$MESS["CRM_REQUISITE_ERR_COMPANY_NOT_EXISTS"] = "Syarikat tidak ditemui (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_CONTACT_GENITIVE"] = "butiran kenalan";
+$MESS["CRM_REQUISITE_ERR_CONTACT_NOT_EXISTS"] = "Kenalan tidak ditemui (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_CREATE_REQUISITE"] = "Ralat mencipta #ENTITY_TYPE_NAME_GENITIVE# (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_DEF_IMP_PRESET_NOT_DEFINED"] = "Tiada templat yang ditakrifkan untuk mengimport butiran untuk entiti \"#ENTITY_TYPE#\"";
+$MESS["CRM_REQUISITE_ERR_DUP_CTRL_MODE_SKIP"] = "Butiran tidak boleh diimport dalam mod langkau pendua";
+$MESS["CRM_REQUISITE_ERR_IMP_PRESET_HAS_NO_ADDR_FIELD"] = "Butiran templat import tidak termasuk medan alamat (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_IMP_PRESET_NOT_EXISTS"] = "Butiran templat import tidak dijumpai (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_INVALID_ENTITY_ID"] = "Tiada entiti yang ditentukan untuk digunakan dengan butiran.";
+$MESS["CRM_REQUISITE_ERR_INVALID_ENTITY_TYPE"] = "Jenis entiti butiran perbankan yang tidak betul";
+$MESS["CRM_REQUISITE_ERR_INVALID_IMP_PRESET_ID"] = "ID templat import terperinci tidak sah";
+$MESS["CRM_REQUISITE_ERR_NOTHING_TO_DELETE"] = "Tiada butiran yang dapat dihapuskan.";
+$MESS["CRM_REQUISITE_ERR_NO_ADDRESSES_TO_IMPORT"] = "Tiada alamat untuk diimport";
+$MESS["CRM_REQUISITE_ERR_ON_DELETE"] = "Ralat menghapuskan butiran.";
+$MESS["CRM_REQUISITE_EXPORT_ADDRESS_TYPE_LABEL"] = "Jenis";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_ACTIVE"] = "Aktif";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_ID"] = "ID";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_NAME"] = "Nama";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_COUNTRY_ID"] = "ID Negara";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_COUNTRY_NAME"] = "Negara";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_ID"] = "ID Templat";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_NAME"] = "Templat";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_SORT"] = "Isih susunan";
+$MESS["CRM_REQUISITE_FILTER_PREFIX"] = "Butiran";
+$MESS["CRM_REQUISITE_FIXED_PRESET_COMPANY"] = "Organisasi";
+$MESS["CRM_REQUISITE_FIXED_PRESET_INDIVIDUAL"] = "Pemilik tunggal";
+$MESS["CRM_REQUISITE_FIXED_PRESET_LEGALENTITY"] = "Syarikat";
+$MESS["CRM_REQUISITE_FIXED_PRESET_PERSON"] = "Orang";
+?>

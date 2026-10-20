@@ -1,0 +1,36 @@
+<?
+$MESS["ADD"] = "Thêm";
+$MESS["DEFAULT"] = "< Mặc định >";
+$MESS["DESCRIPTION"] = "Mô tả:";
+$MESS["EDIT_TASK_TITLE"] = "Chỉnh sửa mức độ cho truy cập # #ID#";
+$MESS["KERNEL"] = "Mô-đun hạt nhân";
+$MESS["LETTER"] = "Thư";
+$MESS["MAIN_COPY_RECORD"] = "Sao chép";
+$MESS["MAIN_COPY_RECORD_TITLE"] = "Bản sao cấp độ truy cập hiện tại";
+$MESS["MAIN_DELETE_RECORD"] = "Xoá";
+$MESS["MAIN_DELETE_RECORD_CONF"] = "Bạn có chắc chắn muốn xóa cấp độ truy cập này?";
+$MESS["MAIN_DELETE_RECORD_TITLE"] = "Xóa cấp truy cập hiện tại";
+$MESS["MAIN_NEW_RECORD"] = "Thêm";
+$MESS["MAIN_NEW_RECORD_TITLE"] = "Thêm một cấp độ truy cập mới";
+$MESS["MAIN_YES"] = "có";
+$MESS["MODULE_ID"] = "Mô-đun:";
+$MESS["NAME"] = "Tên:";
+$MESS["NEW_TASK_TITLE"] = "Thêm cấp độ truy cập";
+$MESS["RECORD_LIST"] = "Cấp độ truy cập";
+$MESS["RECORD_LIST_TITLE"] = "Hiển thị tất cả các cấp độ truy cập";
+$MESS["RESET"] = "Thiết lập lại";
+$MESS["SAVE"] = "Lưu các thay đổi";
+$MESS["STRING_ID"] = "ID tượng trưng:";
+$MESS["SYS_TITLE"] = "Là hệ thống";
+$MESS["TAB_1"] = "Các tham số";
+$MESS["TAB_1_TITLE"] = "Các tham số cấp độ truy cập";
+$MESS["TAB_2"] = "Hoạt động";
+$MESS["TAB_2_TITLE"] = "Hoạt động đó là dưới sự kiểm soát của các cấp độ truy cập này";
+$MESS["TASK_BINDING"] = "Ràng buộc";
+$MESS["TASK_BINDING_FILE"] = "File/Folder";
+$MESS["TASK_BINDING_MODULE"] = "Module";
+$MESS["TASK_NAME_WARNING"] = "ID biểu tượng không được cung cấp hoặc đã tồn tại trong hệ thống";
+$MESS["TASK_NONE_OPERATIONS"] = "Module \"#MODULE_ID#\" không có hoạt động với các ràng buộc \"#BINDING#\"";
+$MESS["TASK_SAVE_ERROR"] = "Lỗi lưu tác vụ";
+$MESS["TBL_GROUP_DATE"] = "Thời gian hoạt động";
+?>

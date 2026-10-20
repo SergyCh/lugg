@@ -1,0 +1,4 @@
+<?
+$MESS["GD_SEARCH_EMPLOYEE_DESC"] = "従業員の検索";
+$MESS["GD_SEARCH_EMPLOYEE_NAME"] = "従業員を探す";
+?>

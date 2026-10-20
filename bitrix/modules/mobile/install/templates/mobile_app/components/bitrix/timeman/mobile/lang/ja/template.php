@@ -1,0 +1,37 @@
+<?
+$MESS["PAGE_TITLE1"] = "毎日のレポート";
+$MESS["PAGE_TITLE2"] = "就業日";
+$MESS["PULLDOWN_DOWN"] = "離すと更新されます";
+$MESS["PULLDOWN_LOADING"] = "データの更新中...";
+$MESS["PULLDOWN_PULL"] = "下に引っ張ると更新されます";
+$MESS["TM_BEGINNING"] = "開始";
+$MESS["TM_DURATION"] = "就業時間";
+$MESS["TM_DURATION2"] = "就業時間";
+$MESS["TM_END"] = "終了";
+$MESS["TM_ERROR1"] = "レポートを保存することはできません  最初にクロックしてください";
+$MESS["TM_ERROR2"] = "退勤処理をしていません";
+$MESS["TM_FINISH"] = "退勤処理";
+$MESS["TM_MENU_CANCEL"] = "キャンセル";
+$MESS["TM_MENU_EDIT"] = "変更";
+$MESS["TM_MENU_REPORT"] = "毎日のレポート";
+$MESS["TM_MENU_SAVE"] = "保存";
+$MESS["TM_MENU_START"] = "現在の時間を使い始める";
+$MESS["TM_MENU_START1"] = "他の時間の使用を開始する";
+$MESS["TM_MENU_STOP"] = "時間の変更をキャンセルする";
+$MESS["TM_MENU_STOP1"] = "他の時間を使用して終了する";
+$MESS["TM_PAUSE"] = "休憩";
+$MESS["TM_PAUSE2"] = "休憩";
+$MESS["TM_PLACEHODER0"] = "作業報告書は必須です  あなたのものを提出してください";
+$MESS["TM_PLACEHODER1"] = "あなたの活動に関する簡潔なレポートを入力してください";
+$MESS["TM_REASON2"] = "変更理由";
+$MESS["TM_REASON_END"] = "変更理由";
+$MESS["TM_REASON_START"] = "変更理由";
+$MESS["TM_RESUME"] = "続行";
+$MESS["TM_SAVE"] = "保存";
+$MESS["TM_START"] = "出勤処理";
+$MESS["TM_STATUS_COMPLETED"] = "退勤済み";
+$MESS["TM_STATUS_EXPIRED"] = "前日の退勤が未処理です";
+$MESS["TM_STATUS_PAUSED"] = "休憩中";
+$MESS["TM_STATUS_START"] = "出勤処理";
+$MESS["TM_STATUS_WORK"] = "就業中";
+?>

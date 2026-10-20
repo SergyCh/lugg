@@ -1,0 +1,26 @@
+<?php
+$MESS["PSL_ACCESS_DENIED"] = "Erişim reddedildi";
+$MESS["PSL_ACTION_ACTIVATE"] = "Etkinleştir";
+$MESS["PSL_ACTION_DEACTIVATE"] = "Devredışı bırak";
+$MESS["PSL_ACTION_DELETE"] = "Sil";
+$MESS["PSL_ACTIVE"] = "Aktif";
+$MESS["PSL_CONTACT_TYPE"] = "İletişim türü";
+$MESS["PSL_DATE_FROM"] = "Abonelik şu tarihten beri etkin:";
+$MESS["PSL_DATE_TO"] = "Abonelik şu tarihe kadar etkin:";
+$MESS["PSL_DELETE_SUBSCRIBE"] = "Sil";
+$MESS["PSL_FILTER_ACTIVE"] = "Aktif";
+$MESS["PSL_FILTER_CONTACT_TYPE"] = "Kişi türü";
+$MESS["PSL_FILTER_DATE_FROM"] = "Abonelik şu tarihten beri etkin:";
+$MESS["PSL_FILTER_DATE_TO"] = "Abonelik şu tarihe kadar etkin:";
+$MESS["PSL_FILTER_ID"] = "ID";
+$MESS["PSL_FILTER_ITEM_ID"] = "Ürün ID";
+$MESS["PSL_FILTER_NO"] = "Hayır";
+$MESS["PSL_FILTER_USER_CONTACT"] = "Kullanıcı kişi";
+$MESS["PSL_FILTER_USER_ID"] = "Kullanıcı";
+$MESS["PSL_FILTER_YES"] = "Evet";
+$MESS["PSL_ITEM_ID"] = "Ürün ID";
+$MESS["PSL_PAGE_TITLE"] = "Abonelikler";
+$MESS["PSL_PRODUCT_NAME"] = "Ürün adı";
+$MESS["PSL_SITE_ID"] = "Web sitesi ID";
+$MESS["PSL_USER"] = "Kullanıcı";
+$MESS["PSL_USER_CONTACT"] = "Kullanıcı kişi";

@@ -1,0 +1,20 @@
+<?php
+$MESS["iblock_dep_act"] = "部门处于活动状态";
+$MESS["iblock_dep_addit"] = "附加";
+$MESS["iblock_dep_changed"] = "已修订";
+$MESS["iblock_dep_chief"] = "头";
+$MESS["iblock_dep_code"] = "符号代码";
+$MESS["iblock_dep_created"] = "已创建";
+$MESS["iblock_dep_dep"] = "部门";
+$MESS["iblock_dep_desc"] = "描述";
+$MESS["iblock_dep_det_pict"] = "详情图像";
+$MESS["iblock_dep_name"] = "部门名称";
+$MESS["iblock_dep_name1"] = "我的公司";
+$MESS["iblock_dep_name2"] = "客户部";
+$MESS["iblock_dep_name3"] = "销售部";
+$MESS["iblock_dep_name5"] = "营销部";
+$MESS["iblock_dep_parent"] = "顶级部门";
+$MESS["iblock_dep_pict"] = "图像";
+$MESS["iblock_dep_sort"] = "排序顺序";
+$MESS["iblock_dep_userprop"] = "用户属性";
+$MESS["iblock_dep_userprop_add"] = "添加用户属性";

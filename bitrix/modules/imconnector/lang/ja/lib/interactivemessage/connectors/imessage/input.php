@@ -1,0 +1,3 @@
+<?php
+$MESS["IMCONNECTOR_INTERACTIVE_MESSAGE_IMESSAGE_CRM_WEBFORM_RESULT_ENTITY_NOTIFY_SUBJECT"] = "Apple Business Chat で CRMフォーム \"#title_from#\" が入力されました";
+$MESS["IMCONNECTOR_INTERACTIVE_MESSAGE_IMESSAGE_CRM_WEBFORM_RESULT_ENTITY_NOTIFY_SUBJECT_NEW"] = "Apple Messages for Business から CRM フォーム \"#title_from#\" が送信されました";

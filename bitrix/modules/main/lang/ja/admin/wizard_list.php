@@ -1,0 +1,14 @@
+<?
+$MESS["MAIN_ADMIN_MENU_DELETE"] = "削除";
+$MESS["MAIN_ADMIN_MENU_DELETE_CONF"] = "ウィザードを削除してもよろしいですか?";
+$MESS["MAIN_WIZARD_ADMIN_DESC"] = "説明";
+$MESS["MAIN_WIZARD_ADMIN_DOWNLOAD"] = "ダウンロード";
+$MESS["MAIN_WIZARD_ADMIN_INSTALL"] = "インストール";
+$MESS["MAIN_WIZARD_ADMIN_LOAD"] = "ロードウィザード";
+$MESS["MAIN_WIZARD_ADMIN_LOAD_TITLE"] = "ウィザードのインポート";
+$MESS["MAIN_WIZARD_ADMIN_NAME"] = "名前";
+$MESS["MAIN_WIZARD_ADMIN_TITLE"] = "ウィザードリスト";
+$MESS["MAIN_WIZARD_ADMIN_VERSION"] = "バージョン";
+$MESS["MAIN_WIZARD_DELETE_ERROR"] = "ウィザードの削除中にエラーが発生しました";
+$MESS["PAGES"] = "ページ:";
+?>

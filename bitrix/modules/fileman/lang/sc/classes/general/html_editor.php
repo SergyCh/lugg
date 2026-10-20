@@ -1,0 +1,7 @@
+<?
+$MESS["HTMLED_SEARCH_CANCEL"] = "重置筛选器";
+$MESS["HTMLED_SEARCH_NOTHING"] = "找不到条目。";
+$MESS["HTMLED_SEARCH_PLACEHOLDER"] = "搜索...";
+$MESS["HTMLED_VIDEO_FORBIDDEN"] = "视频文件访问被拒绝。";
+$MESS["HTMLED_VIDEO_NOT_FOUND"] = "未找到视频";
+?>

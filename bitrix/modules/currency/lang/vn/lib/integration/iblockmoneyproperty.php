@@ -1,0 +1,2 @@
+<?php
+$MESS["CIMP_INPUT_DESCRIPTION"] = "Tiền";

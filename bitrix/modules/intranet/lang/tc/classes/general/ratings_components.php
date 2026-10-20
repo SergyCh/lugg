@@ -1,0 +1,6 @@
+<?
+$MESS["INTRANET_RATING_NAME"] = "內部網路";
+$MESS["INTRANET_RATING_USER_SUBORDINATE_DESC"] = "該值以「公司架構」規則進行計算的數據為基礎。";
+$MESS["INTRANET_RATING_USER_SUBORDINATE_FORMULA_DESC"] = "下屬數值—額外投票；K —使用者定義比率。";
+$MESS["INTRANET_RATING_USER_SUBORDINATE_NAME"] = "以公司架構為基礎的額外投票";
+?>

@@ -1,0 +1,22 @@
+<?php
+$MESS["CONTRACTOR_ADDRESS"] = "住所";
+$MESS["CONTRACTOR_ADD_NEW"] = "ベンダーを追加";
+$MESS["CONTRACTOR_ADD_NEW_ALT"] = "新しいベンダーを追加";
+$MESS["CONTRACTOR_COMPANY"] = "企業";
+$MESS["CONTRACTOR_EMAIL"] = "メールアドレス";
+$MESS["CONTRACTOR_FIELD_ALL"] = "どれでも";
+$MESS["CONTRACTOR_INN"] = "納税者番号";
+$MESS["CONTRACTOR_KPP"] = " ";
+$MESS["CONTRACTOR_PAGE_TITLE"] = "ベンダー";
+$MESS["CONTRACTOR_PERSON_NAME"] = "名";
+$MESS["CONTRACTOR_PERSON_TITLE"] = "連絡先の氏名";
+$MESS["CONTRACTOR_PHONE"] = "電話番号";
+$MESS["CONTRACTOR_POST_INDEX"] = "郵便番号";
+$MESS["CONTRACTOR_TITLE"] = "名前";
+$MESS["CONTRACTOR_TYPE"] = "ベンダータイプ";
+$MESS["DELETE_CONTRACTOR_ALT"] = "削除";
+$MESS["DELETE_CONTRACTOR_CONFIRM"] = "ベンダーを削除してもよろしいですか？";
+$MESS["EDIT_CONTRACTOR_ALT"] = "編集";
+$MESS["ERROR_DELETING_TYPE"] = "レコードの削除中にエラーが発生しました";
+$MESS["ERROR_UPDATING_REC"] = "レコードの更新中にエラーが発生しました";
+$MESS["group_admin_nav"] = "ベンダー";

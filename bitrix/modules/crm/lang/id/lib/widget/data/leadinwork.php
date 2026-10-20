@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_LEAD_IN_WORK_CATEGORY"] = "Prospek aktif";
+$MESS["CRM_LEAD_IN_WORK_PRESET_OVERALL_COUNT"] = "Jumlah prospek aktif";
+$MESS["CRM_LEAD_IN_WORK_PRESET_OVERALL_COUNT_SHORT"] = "Jumlah prospek";
+?>

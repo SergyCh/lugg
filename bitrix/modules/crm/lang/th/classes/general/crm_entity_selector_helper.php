@@ -1,0 +1,26 @@
+<?php
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_COMPANY"] = "บริษัทที่ซ่อนอยู่";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_CONTACT"] = "รายชื่อติดต่อที่ซ่อนอยู่";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DEAL"] = "ดีลที่ซ่อนอยู่";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DYNAMIC"] = "รายการที่ซ่อนอยู่";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_LEAD"] = "ลีดที่ซ่อนอยู่";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_ORDER"] = "คำสั่งซื้อที่ซ่อนอยู่";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_QUOTE"] = "ใบเสนอราคาที่ซ่อนอยู่";
+$MESS["CRM_ENT_SEL_HLP_ORDER_SUMMARY"] = "คำสั่งซื้อ ##ORDER_NUMBER#";
+$MESS["CRM_ENT_SEL_HLP_PREF_CONTACT_TYPE"] = "ประเภท";
+$MESS["CRM_ENT_SEL_HLP_PREF_EMAIL"] = "อีเมล";
+$MESS["CRM_ENT_SEL_HLP_PREF_PHONE"] = "โทรศัพท์";
+$MESS["CRM_FF_CANCEL"] = "ยกเลิก";
+$MESS["CRM_FF_CHANGE"] = "แก้ไข";
+$MESS["CRM_FF_CHOISE"] = "เลือก";
+$MESS["CRM_FF_CLOSE"] = "ปิด";
+$MESS["CRM_FF_COMPANY"] = "บริษัท";
+$MESS["CRM_FF_CONTACT"] = "รายชื่อติดต่อ";
+$MESS["CRM_FF_DEAL"] = "ดีล";
+$MESS["CRM_FF_LAST"] = "สุดท้าย";
+$MESS["CRM_FF_LEAD"] = "ลีด";
+$MESS["CRM_FF_NO_RESULT"] = "น่าเสียดายที่คำร้องขอการค้นหาของคุณไม่ส่งผลลัพธ์ใด ๆ กลับมาเลย";
+$MESS["CRM_FF_OK"] = "เลือก";
+$MESS["CRM_FF_QUOTE"] = "ใบเสนอราคา";
+$MESS["CRM_FF_SEARCH"] = "ค้นหา";
+$MESS["CRM_FF_WAIT"] = "ค้นหา...";

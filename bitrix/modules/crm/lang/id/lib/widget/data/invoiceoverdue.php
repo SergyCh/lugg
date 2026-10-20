@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_INVOICE_OVERDUE_CATEGORY"] = "Invois terlambat";
+$MESS["CRM_INVOICE_OVERDUE_PRESET_OVERALL_COUNT"] = "Jumlah invois terlambat";
+$MESS["CRM_INVOICE_OVERDUE_PRESET_OVERALL_COUNT_SHORT"] = "Jumlah invois";
+$MESS["CRM_INVOICE_OVERDUE_PRESET_OVERALL_SUM"] = "Total jumlah invois terlambat";
+$MESS["CRM_INVOICE_OVERDUE_PRESET_OVERALL_SUM_SHORT"] = "Total jumlah invois";
+?>

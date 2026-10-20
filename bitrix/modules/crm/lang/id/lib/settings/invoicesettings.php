@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_INVOICE_SETTINGS_VIEW_KANBAN"] = "Kanban invois";
+$MESS["CRM_INVOICE_SETTINGS_VIEW_LIST"] = "Daftar invois";
+$MESS["CRM_INVOICE_SETTINGS_VIEW_WIDGET"] = "Analitis invois";
+?>

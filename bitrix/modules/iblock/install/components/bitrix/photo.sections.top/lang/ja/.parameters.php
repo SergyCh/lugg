@@ -1,0 +1,30 @@
+<?
+$MESS["CP_BPST_CACHE_GROUPS"] = "アクセス権を考慮";
+$MESS["CP_BPST_SECTION_FIELDS"] = "セクションのフィールド";
+$MESS["CP_BPST_SECTION_USER_FIELDS"] = "セクションのプロパティ";
+$MESS["IBLOCK_CACHE_FILTER"] = "フィルタがアクティブな場合はキャッシュする";
+$MESS["IBLOCK_DETAIL_URL"] = "詳細内容のページのURL";
+$MESS["IBLOCK_ELEMENT_COUNT"] = "セクションに表示する要素の最大値";
+$MESS["IBLOCK_ELEMENT_SORT_FIELD"] = "セクション内の製品をソートするフィールド";
+$MESS["IBLOCK_ELEMENT_SORT_ORDER"] = "セクション内の製品の並べ替え順序";
+$MESS["IBLOCK_FIELD"] = "フィールド";
+$MESS["IBLOCK_FILTER_NAME"] = "フィルタリングする出力配列の名前";
+$MESS["IBLOCK_IBLOCK"] = "情報ブロック";
+$MESS["IBLOCK_LINE_ELEMENT_COUNT"] = "表の行に表示する要素の数";
+$MESS["IBLOCK_PROPERTY"] = "プロパティ";
+$MESS["IBLOCK_SECTION_COUNT"] = "表示するセクションの最大数";
+$MESS["IBLOCK_SECTION_SORT_FIELD"] = "セクションをソートするフィールド";
+$MESS["IBLOCK_SECTION_SORT_ORDER"] = "セクションソート順";
+$MESS["IBLOCK_SECTION_URL"] = "セクションの内容を含むページのURL";
+$MESS["IBLOCK_SORT_ACTIVE_FROM"] = "アクティビティ開始日";
+$MESS["IBLOCK_SORT_ACTIVE_TO"] = "アクティビティ終了日";
+$MESS["IBLOCK_SORT_ASC"] = "昇順";
+$MESS["IBLOCK_SORT_DEPTH_LEVEL"] = "フォルダの入れ子レベル";
+$MESS["IBLOCK_SORT_DESC"] = "降順";
+$MESS["IBLOCK_SORT_ID"] = "ID";
+$MESS["IBLOCK_SORT_NAME"] = "名前";
+$MESS["IBLOCK_SORT_SHOWS"] = "平均視聴回数";
+$MESS["IBLOCK_SORT_SORT"] = "並べ替え";
+$MESS["IBLOCK_SORT_TIMESTAMP"] = "最終更新日";
+$MESS["IBLOCK_TYPE"] = "情報ブロックのタイプ";
+?>

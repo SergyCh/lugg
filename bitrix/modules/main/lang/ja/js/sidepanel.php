@@ -1,0 +1,5 @@
+<?php
+$MESS["MAIN_SIDEPANEL_CLOSE"] = "閉じる";
+$MESS["MAIN_SIDEPANEL_COPY_LINK"] = "リンクをコピー";
+$MESS["MAIN_SIDEPANEL_NEW_WINDOW"] = "新しいウィンドウで開く";
+$MESS["MAIN_SIDEPANEL_PRINT"] = "印刷";

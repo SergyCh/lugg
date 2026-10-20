@@ -1,0 +1,9 @@
+<?
+$MESS["CRM_WEBFORM_RESULT_ENTITY_ACTIVITY_RESPONSIBLE_IM_NOTIFY"] = "กิจกรรม \"#title#\" ได้มอบหมายให้คุณ";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_ACTIVITY_SUBJECT"] = "กรอกแบบฟอร์ม CRM #";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_DC_MERGE"] = "รวม";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_DC_NONE"] = "อนุญาตให้มีสิ่งที่ซ้ำกันได้";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_DC_REPLACE"] = "แทนที่";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_NOTIFY_SUBJECT"] = "แบบฟอร์ม CRM \"%title%\" ส่งไปแล้ว";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_NOTIFY_SUBJECT_CALL"] = "ร้องขอให้โทรกลับจาก \"%phone%\"";
+?>

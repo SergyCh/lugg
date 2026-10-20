@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_AUTOMATION_TUNNEL_ADD_ERROR_EXTERNAL_TEMPLATE"] = "自動化ルールをワークフローに追加することはできません";
+$MESS["CRM_AUTOMATION_TUNNEL_ADD_ERROR_SAME_CATEGORY"] = "ファネル内にはトンネルを作成できません";
+$MESS["CRM_AUTOMATION_TUNNEL_ROBOT_TITLE"] = "取引をコピー";
+$MESS["CRM_AUTOMATION_TUNNEL_UNAVAILABLE"] = "現在のプランではトンネルを作成できません";
+?>

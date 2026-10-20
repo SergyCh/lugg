@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_RESOURCE_BOOKING_DESCRIPTION"] = "เปลี่ยนขั้นหลังจากมีการจองทรัพยากรในรายการ";
+$MESS["CRM_AUTOMATION_TRIGGER_RESOURCE_BOOKING_NAME"] = "ทรัพยากรที่จอง";
+$MESS["CRM_AUTOMATION_TRIGGER_RESOURCE_BOOKING_NAME_1"] = "ติดตามการจองทรัพยากร";

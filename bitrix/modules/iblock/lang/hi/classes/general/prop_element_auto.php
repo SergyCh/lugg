@@ -1,0 +1,31 @@
+<?
+$MESS["BT_UT_AUTOCOMPLETE_SYM_OTHER"] = "अन्य";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_SPACE"] = "स्पेस";
+$MESS["BT_UT_EAUTOCOMPLETE_DESCR"] = "लिंक-टू-एलिमेंट ऑटोकंप्लीट टेक्स्ट बॉक्स";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_CHOOSE_ELEMENT"] = "सूची";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_CHOOSE_ELEMENT_DESCR"] = "एकल चयन सूची";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_CHOOSE_ELEMENT_MULTI_DESCR"] = "एकाधिक चयन सूची";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_ELEMENT_EDIT"] = "संपादन के लिए आइटम खोलें";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_INVITE"] = "यहाँ टेक्स्ट टाइप करें";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_LIST_INVITE"] = "(टेक्स्ट टाइप करें)";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_NEW_ELEMENT"] = "आइटम जोड़ें";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_NEW_ELEMENT_DESCR"] = "नया आइटम जोड़ें और इसे चुनें";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_NO_SEARCH_RESULT_TEXT"] = "कोई सुझाव नहीं";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_SEARCH_ELEMENT_DESCR"] = "एकल चयन खोज विंडो";
+$MESS["BT_UT_EAUTOCOMPLETE_MESS_SEARCH_ELEMENT_MULTI_DESCR"] = "एकाधिक चयन खोज विंडो";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_BAN_SYMBOLS"] = "अस्वीकृत कैरेक्टर रीप्लेस करें";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_COMMENT_MAX_HEIGHT"] = "px";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_COMMENT_MAX_WIDTH"] = "px";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_COMMENT_MIN_HEIGHT"] = "px";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_IBLOCK_MESS"] = "बटन टेक्स्ट के लिए इन्फॉर्मेशन ब्लॉक एलिमेंट शीर्षक का प्रयोग करें";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_MAX_HEIGHT"] = "इनपुट फ़ील्ड अधिकतम ऊँचाई (एकाधिक प्रॉपर्टीज के लिए)";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_MAX_WIDTH"] = "इनपुट फ़ील्ड अधिकतम चौड़ाई, pix. (0 - असीमित)";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_MIN_HEIGHT"] = "इनपुट फ़ील्ड न्यूनतम ऊँचाई (एकाधिक प्रॉपर्टीज के लिए)";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_REP_SYMBOL"] = "खारिज वर्णों को इस रूप में दिखाएँ";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_SHOW_ADD"] = "आइटम जोड़ें बटन दिखाएँ";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_TITLE"] = "ऑटोकंप्लीट पैरामीटर्स";
+$MESS["BT_UT_EAUTOCOMPLETE_SETTING_VIEW"] = "UI कंट्रोल्स";
+$MESS["BT_UT_EAUTOCOMPLETE_VIEW_AUTO"] = "ऑटोकंप्लीट टेक्स्ट बॉक्स";
+$MESS["BT_UT_EAUTOCOMPLETE_VIEW_ELEMENT"] = "ऑटोकंप्लीट टेक्स्ट बॉक्स और सर्च विंडो";
+$MESS["BT_UT_EAUTOCOMPLETE_VIEW_TREE"] = "ऑटोकंप्लीट टेक्स्ट बॉक्स और सूची बॉक्स";
+?>

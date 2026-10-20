@@ -1,0 +1,19 @@
+<?php
+$MESS["COMMAND_BOT_ANSWER"] = "#BOT_NAME#チャットボット";
+$MESS["COMMAND_DEF_CATEGORY_CHAT"] = "チャット";
+$MESS["COMMAND_DEF_CATEGORY_DEBUG"] = "デバッグ";
+$MESS["COMMAND_DEF_CATEGORY_DIALOG"] = "会話";
+$MESS["COMMAND_DEF_DIALOGID_TITLE"] = "外部チャットID (dialogId) の取得";
+$MESS["COMMAND_DEF_LOUD_PARAMS"] = "テキスト";
+$MESS["COMMAND_DEF_LOUD_TITLE"] = "太字スタイルを適用";
+$MESS["COMMAND_DEF_ME_PARAMS"] = "テキスト";
+$MESS["COMMAND_DEF_ME_TITLE"] = "斜体を適用";
+$MESS["COMMAND_DEF_QUOTE_PARAMS"] = "テキスト";
+$MESS["COMMAND_DEF_QUOTE_TITLE"] = "テキストを引用で表示する";
+$MESS["COMMAND_DEF_RENAME_PARAMS"] = "新しいタイトル";
+$MESS["COMMAND_DEF_RENAME_TITLE"] = "チャットタイトルの編集";
+$MESS["COMMAND_DEF_SPTS_TITLE"] = "「オンライン」の状態の追跡を無効にします";
+$MESS["COMMAND_DEF_STTS_TITLE"] = "「オンライン」の状態の追跡を有効にします";
+$MESS["COMMAND_DEF_WD_TITLE"] = "ビデオコールデバッグモードを有効にする";
+$MESS["COMMAND_IM_CATEGORY"] = "インスタントメッセンジャー";
+$MESS["COMMAND_SYSTEM_ANSWER"] = "コマンド#COMMAND#に返信します";

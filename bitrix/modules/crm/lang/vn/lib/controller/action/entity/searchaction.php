@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_COMPANY_LIMIT_EXCEEDED"] = "Để tìm tất cả các công ty, chọn một gói kế hoạch phù hợp với lượng dữ liệu tích lũy và quy mô doanh nghiệp của bạn. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Chi tiết</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_CONTACT_LIMIT_EXCEEDED"] = "Để tìm tất cả các liên hệ, chọn một gói kế hoạch phù hợp với lượng dữ liệu tích lũy và quy mô doanh nghiệp của bạn. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Chi tiết</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_DEAL_LIMIT_EXCEEDED"] = "Để tìm tất cả các giao dịch, chọn một gói kế hoạch phù hợp với lượng dữ liệu tích lũy và quy mô doanh nghiệp của bạn. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Chi tiết</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_INVOICE_LIMIT_EXCEEDED"] = "Để tìm tất cả các hóa đơn, chọn một gói kế hoạch phù hợp với lượng dữ liệu tích lũy và quy mô doanh nghiệp của bạn. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Chi tiết</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_LEAD_LIMIT_EXCEEDED"] = "Để tìm tất cả các đầu mối, chọn một gói kế hoạch phù hợp với lượng dữ liệu tích lũy và quy mô doanh nghiệp của bạn. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Chi tiết</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_QUOTE_LIMIT_EXCEEDED"] = "Để tìm tất cả các báo giá, chọn một gói kế hoạch phù hợp với lượng dữ liệu tích lũy và quy mô doanh nghiệp của bạn. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Chi tiết</a>";
+?>

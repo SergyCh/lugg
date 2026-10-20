@@ -1,0 +1,21 @@
+<?php
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_0"] = "hari";
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_1"] = "hari";
+$MESS["CRM_WAIT_ACTIVITY_DAY_PLURAL_2"] = "hari";
+$MESS["CRM_WAIT_ACTIVITY_DESCRIPTION_TYPE_AFTER"] = "Tunggu selama #DURATION# atau input dari pelanggan";
+$MESS["CRM_WAIT_ACTIVITY_DESCRIPTION_TYPE_BEFORE"] = "Tunggu selama #DURATION# hingga \"#TARGET_DATE#\" atau input dari pelanggan";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_DURATION"] = "Waktu habis tidak ditentukan";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_TARGET"] = "Tanggal tunggu hingga tidak ditentukan";
+$MESS["CRM_WAIT_ACTIVITY_ERROR_WAIT_TYPE"] = "Tipe menunggu tidak ditentukan";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_BEFORE"] = "Tanggal akhir menunggu harus setelah tanggal saat ini. Tanggal yang Anda masukkan mungkin dari masa lalu atau terlalu jauh di masa depan.";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_TARGET_1"] = "Kolom elemen target tidak ditemukan";
+$MESS["CRM_WAIT_ACTIVITY_EXECUTE_ERROR_WAIT_TARGET_TIME_1"] = "Tidak dapat mengambil nilai tanggal dari kolom elemen";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_AFTER"] = "Tunggu selama jumlah hari ditentukan";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_BEFORE"] = "Tunggu selama jumlah hari ditentukan hingga hari dipilih";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_DESCRIPTION"] = "Komentar atau instruksi";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_DURATION"] = "Interval waktu habis, hari";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_TARGET"] = "Hingga tanggal ditentukan";
+$MESS["CRM_WAIT_ACTIVITY_WAIT_TYPE"] = "Tipe menunggu";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_0"] = "minggu";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_1"] = "minggu";
+$MESS["CRM_WAIT_ACTIVITY_WEEK_PLURAL_2"] = "minggu";

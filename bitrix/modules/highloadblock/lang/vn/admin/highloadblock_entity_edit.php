@@ -1,0 +1,9 @@
+<?
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_FIELDS_COUNT"] = "Các trường thực thể";
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_NAME"] = "Tên";
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_PAGE_TITLE_EDIT"] = "Chỉnh sửa thông tin khối highload \"#NAME#\"";
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_PAGE_TITLE_NEW"] = "Khối thông tin mới highload";
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_ROWS_COUNT"] = "Bản ghi";
+$MESS["HLBLOCK_ADMIN_ENTITY_EDIT_TABLE_NAME"] = "Tên bảng cơ sở dữ liệu";
+$MESS["HLBLOCK_ADMIN_ENTITY_TITLE"] = "Thực thể";
+?>

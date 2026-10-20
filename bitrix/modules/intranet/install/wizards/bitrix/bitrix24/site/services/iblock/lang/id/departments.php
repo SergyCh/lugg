@@ -1,0 +1,20 @@
+<?php
+$MESS["iblock_dep_act"] = "Departemen aktif";
+$MESS["iblock_dep_addit"] = "Tambahan";
+$MESS["iblock_dep_changed"] = "Dimodifikasi";
+$MESS["iblock_dep_chief"] = "Kepala";
+$MESS["iblock_dep_code"] = "Kode simbol";
+$MESS["iblock_dep_created"] = "Dibuat";
+$MESS["iblock_dep_dep"] = "Departemen";
+$MESS["iblock_dep_desc"] = "Deskripsi";
+$MESS["iblock_dep_det_pict"] = "Gambar detail";
+$MESS["iblock_dep_name"] = "Nama departemen";
+$MESS["iblock_dep_name1"] = "Perusahaan Saya";
+$MESS["iblock_dep_name2"] = "Departemen Akun";
+$MESS["iblock_dep_name3"] = "Departemen Penjualan";
+$MESS["iblock_dep_name5"] = "Departemen Marketing";
+$MESS["iblock_dep_parent"] = "Level departemen teratas";
+$MESS["iblock_dep_pict"] = "Gambar";
+$MESS["iblock_dep_sort"] = "Urutkan";
+$MESS["iblock_dep_userprop"] = "Karakteristik pengguna";
+$MESS["iblock_dep_userprop_add"] = "Tambahkan karakteristik pengguna";

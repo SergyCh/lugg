@@ -1,0 +1,5 @@
+<?
+$MESS["BPDRMV_DESCR_CATEGORY"] = "雲碟";
+$MESS["BPDRMV_DESCR_DESCR2"] = "刪除雲碟物件";
+$MESS["BPDRMV_DESCR_NAME2"] = "刪除雲碟物件";
+?>

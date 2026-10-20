@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_OPERATION_UPDATE_ITEM_HAS_RUNNING_WORKFLOWS"] = "项目正在执行一个或多个工作流";

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_REQUISITE_ADDRESS_TYPE_BENEFICIARY"] = "Empfängeradresse";
+$MESS["CRM_REQUISITE_ADDRESS_TYPE_DELIVERY"] = "Lieferadresse";
+$MESS["CRM_REQUISITE_ADDRESS_TYPE_HOME"] = "Registrierte Adresse";
+?>

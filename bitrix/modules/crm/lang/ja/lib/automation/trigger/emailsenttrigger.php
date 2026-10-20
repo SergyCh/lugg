@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_EMAIL_SENT_DESCRIPTION"] = "従業員が顧客にメッセージを送信したときにステージを変更します。";
+$MESS["CRM_AUTOMATION_TRIGGER_EMAIL_SENT_NAME"] = "メッセージが送信された";
+$MESS["CRM_AUTOMATION_TRIGGER_EMAIL_SENT_NAME_1"] = "顧客へのメールメッセージを追跡";

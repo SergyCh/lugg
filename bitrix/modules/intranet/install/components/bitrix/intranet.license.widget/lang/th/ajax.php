@@ -1,0 +1,2 @@
+<?php
+$MESS["INTRANET_LICENSE_TILL"] = "ใช้ได้ถึง #LICENSETILL#";

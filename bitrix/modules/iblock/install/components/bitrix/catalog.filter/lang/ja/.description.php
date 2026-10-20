@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_FILTER_TEMPLATE_DESCRIPTION"] = "要素のフィルタフォームを表示する";
+$MESS["IBLOCK_FILTER_TEMPLATE_NAME"] = "エレメントフィルターフォーム";
+$MESS["T_IBLOCK_DESC_CATALOG"] = "カタログ";
+?>

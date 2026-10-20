@@ -1,0 +1,6 @@
+<?
+$MESS["SESSION_CHECK_ENTITY_DATE_CLOSE_FIELD"] = "इस तारीख को बंद";
+$MESS["SESSION_CHECK_ENTITY_DATE_MAIL_FIELD"] = "ई-मेल भेजा गया";
+$MESS["SESSION_CHECK_ENTITY_DATE_QUEUE_FIELD"] = "इस तिथि में फिर से कतारबद्ध";
+$MESS["SESSION_CHECK_ENTITY_SESSION_ID_FIELD"] = "सत्र आईडी";
+?>

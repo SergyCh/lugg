@@ -1,0 +1,6 @@
+<?
+$MESS["IBLOCK_PROP_USERID_CURR"] = "現在";
+$MESS["IBLOCK_PROP_USERID_DESC"] = "ユーザーへのリンク";
+$MESS["IBLOCK_PROP_USERID_NONE"] = "(設定されていません)";
+$MESS["IBLOCK_PROP_USERID_OTHR"] = "選択";
+?>

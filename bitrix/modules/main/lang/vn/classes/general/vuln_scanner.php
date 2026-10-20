@@ -1,0 +1,38 @@
+<?
+$MESS["VULNSCAN_CODE_HELP"] = "Một kẻ tấn công có thể tiêm và thực thi mã PHP tùy ý. Đọc thêm: <a href=\"http://cwe.mitre.org/data/definitions/78.html\">http://cwe.mitre.org/data/definitions/78.html</a>";
+$MESS["VULNSCAN_CODE_HELP_SAFE"] = "Người dùng bộ lọc đầu vào sử dụng b>EscapePHPString</b>.";
+$MESS["VULNSCAN_CODE_NAME"] = "Thực thi mã tùy ý";
+$MESS["VULNSCAN_DATABASE_HELP"] = "Một kẻ tấn công có thể tiêm các lệnh SQL tùy vào truy vấn, mà nó cực kỳ nguy hiểm. Chúng tôi đề nghị bạn lọc dữ liệu người dùng trước khi thực sự gửi cho các máy chủ. Đọc thêm: <a href=\"https://www.owasp.org/index.php/SQL_Injection\">https://www.owasp.org/index.php/SQL_Injection</a>";
+$MESS["VULNSCAN_DATABASE_HELP_SAFE"] = "Sử dụng loại rõ ràng phôi cho dữ liệu số (int, float, vv). Sử dụng mysql_escape_string, \$DB->ForSQL() và thói quen tương tự cho dữ liệu chuỗi. Kiểm soát độ dài dữ liệu.";
+$MESS["VULNSCAN_DATABASE_NAME"] = "SQL Injection";
+$MESS["VULNSCAN_DYNAMIC_FUNCTION"] = "Gọi hàm động!";
+$MESS["VULNSCAN_EXEC_HELP"] = "Một kẻ tấn công có thể tiêm và thực thi mã tùy ý hoặc lệnh. Nó vô cùng nguy hiểm. Đọc thêm: <a href=\"https://www.owasp.org/index.php/Code_Injection\">https://www.owasp.org/index.php/Code_Injection</a>";
+$MESS["VULNSCAN_EXEC_HELP_SAFE"] = "Kiểm tra xem các giá trị biến là hợp lệ và trong phạm vi cho phép. Ví dụ, bạn có thể muốn từ chối ký tự quốc tế và chấm câu. Phạm vi cho phép được xác định bởi các yêu cầu của dự án. Sử dụng escapeshellcmd và escapeshellarg tới được ở bên an toàn.";
+$MESS["VULNSCAN_EXEC_NAME"] = "Thực hiện lệnh tùy ý";
+$MESS["VULNSCAN_EXTRACT"] = "Trước biến khởi tạo có thể được ghi đè!";
+$MESS["VULNSCAN_FILE"] = "Tập tin";
+$MESS["VULNSCAN_FIULECHECKED"] = "Kiểm tra các tập tin:";
+$MESS["VULNSCAN_HEADER_HELP"] = "Một kẻ tấn công có thể sử dụng phản ứng tiêu đề HTTP để thực hiện chuyển hướng hoặc chèn mã độc HTML/JS. Chúng tôi đề nghị bạn lọc ra các dòng mới trước khi xuất để đáp ứng tiêu đề. Thực tế cho PHP trước 5.4. Đọc thêm: <a href=\"http://www.infosecwriters.com/text_resources/pdf/HTTP_Response.pdf\">http://www.infosecwriters.com/text_resources/pdf/HTTP_Response.pdf</a>";
+$MESS["VULNSCAN_HEADER_HELP_SAFE"] = "Dòng mới được đề nghị để được lọc ra trước khi thêm văn bản vào tiêu đề.";
+$MESS["VULNSCAN_HEADER_NAME"] = "Phân nhỏ phản hồi HTTP";
+$MESS["VULNSCAN_HELP_FUNCTION"] = "Chức năng/Phương pháp";
+$MESS["VULNSCAN_HELP_INPUT"] = "Nguồn";
+$MESS["VULNSCAN_HELP_SAFE"] = "Được an toàn!";
+$MESS["VULNSCAN_HELP_VULNTYPE"] = "Loại dễ bị tổn thương";
+$MESS["VULNSCAN_INCLUDE_HELP"] = "Một kẻ tấn công có thể gắn kết các tập tin nội bộ và/ hoặc từ xa, hoặc đọc các tập tin trang web. Chúng tôi đề nghị bạn hợp tiêu chuẩn đường dẫn trong dữ liệu người dùng trước khi sử dụng chúng. Tìm hiểu thêm: <a href=\"https://rdot.org/forum/showthread.php?t=343\">https://rdot.org/forum/showthread.php?t=343</a>";
+$MESS["VULNSCAN_INCLUDE_HELP_SAFE"] = "Chuẩn hóa đường dẫn trước khi sử dụng chúng.";
+$MESS["VULNSCAN_INCLUDE_NAME"] = "File Inclusion";
+$MESS["VULNSCAN_OTHER_HELP"] = "Không có mô tả.";
+$MESS["VULNSCAN_OTHER_NAME"] = "Khả năng thay đổi hệ thống logic";
+$MESS["VULNSCAN_POP_HELP"] = "Người dùng dữ liệu tuần tự có thể trở thành một lỗ hổng nghiêm trọng. Đọc thêm: <a href=\"https://rdot.org/forum/showthread.php?t=950\">https://rdot.org/forum/showthread.php?t=950</a>";
+$MESS["VULNSCAN_POP_NAME"] = "Dữ liệu tuần tự";
+$MESS["VULNSCAN_REQUIRE"] = "Điều kiện cần thiết";
+$MESS["VULNSCAN_SIMILAR"] = "Tương tự";
+$MESS["VULNSCAN_TOKENIZER_NOT_INSTALLED"] = "PHP tokenizer không được kích hoạt. Vui lòng kích hoạt nó để hoàn thành các bài kiểm tra.";
+$MESS["VULNSCAN_UNKNOWN"] = "Dễ bị tổn thương tiềm ẩn";
+$MESS["VULNSCAN_UNKNOWN_HELP"] = "Không có mô tả.";
+$MESS["VULNSCAN_VULNCOUNTS"] = "Vấn đề có thể tìm thấy:";
+$MESS["VULNSCAN_XSS_HELP"] = "Một kẻ tấn công có thể thực thi mã độc HTML/JS trong trình duyệt của nạn nhân. Chúng tôi đề nghị bạn lọc các biến trước khi xuất ra HTML/JS <br>Đọc thêm: <a href=\"https://www.owasp.org/index.php/Cross-site_Scripting_(XSS)\">https://www.owasp.org/index.php/Cross-site_Scripting_(XSS)</a>";
+$MESS["VULNSCAN_XSS_HELP_SAFE"] = "Sử dụng <b>htmlspecialcharsbx</b>. Thẻ giá trị thuộc tính luôn luôn trong dấu ngoặc kép. Lượng giao thức đặc tả (http) trong giá trị thuộc tính href và src khi cần thiết.";
+$MESS["VULNSCAN_XSS_NAME"] = "Tấn công XSS";
+?>

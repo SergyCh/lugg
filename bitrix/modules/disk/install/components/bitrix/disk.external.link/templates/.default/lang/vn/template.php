@@ -1,0 +1,26 @@
+<?php
+$MESS["DISK_EXT_LINK_B24"] = "Bitrix<span>24</span>";
+$MESS["DISK_EXT_LINK_B24_ADV_1"] = "Tác vụ và dự án";
+$MESS["DISK_EXT_LINK_B24_ADV_2"] = "CRM";
+$MESS["DISK_EXT_LINK_B24_ADV_3"] = "IM&Trò chuyện Nhóm";
+$MESS["DISK_EXT_LINK_B24_ADV_4"] = "Tài liệu";
+$MESS["DISK_EXT_LINK_B24_ADV_5"] = "Ổ đĩa Nhóm";
+$MESS["DISK_EXT_LINK_B24_ADV_6"] = "Lịch";
+$MESS["DISK_EXT_LINK_B24_ADV_CREATE_LINK_TEXT"] = "Tạo tài khoản Bitrix24 của bạn ngay";
+$MESS["DISK_EXT_LINK_B24_ADV_TEXT"] = "Gói hợp tác thống nhất";
+$MESS["DISK_EXT_LINK_FILE_COPY_LINK"] = "Chia sẻ liên kết";
+$MESS["DISK_EXT_LINK_FILE_DOWNLOAD"] = "Tải về";
+$MESS["DISK_EXT_LINK_FILE_SIZE"] = "Kích cỡ";
+$MESS["DISK_EXT_LINK_FILE_UPDATE_TIME"] = "Ngày sửa đổi";
+$MESS["DISK_EXT_LINK_FOLDER_DOWNLOAD"] = "Tải về dưới dạng tập nén";
+$MESS["DISK_EXT_LINK_FOLDER_PROTECT_BY_PASSWORD"] = "Thư mục này được bảo vệ bởi mật khẩu.";
+$MESS["DISK_EXT_LINK_LABEL_BTN"] = "tiếp tục";
+$MESS["DISK_EXT_LINK_LABEL_PASSWORD"] = "Mật khẩu";
+$MESS["DISK_EXT_LINK_OPEN_FOLDER_GRAPH_MADE_BY_B24"] = "Thư mục được chia sẻ sử dụng Bitrix24";
+$MESS["DISK_EXT_LINK_OPEN_GRAPH_MADE_BY_B24"] = "Tính năng chia sẻ tập tin được cung cấp bởi Bitrix24";
+$MESS["DISK_EXT_LINK_PROTECT_BY_PASSWORD"] = "Tập tin này được bảo vệ bởi mật khẩu.";
+$MESS["DISK_EXT_LINK_PROTECT_BY_PASSWORD_DESCR"] = "Nhập mật khẩu vào trường dưới đây.";
+$MESS["DISK_EXT_LINK_PROTECT_BY_WRONG_PASSWORD"] = "Mật khẩu không đúng";
+$MESS["DISK_EXT_LINK_TITLE"] = "Tải về tập tin";
+$MESS["DISK_EXT_SESSION_EXPIRED"] = "Trang này đã được tải lại bởi phiên của bạn đã hết hạn. Vui lòng thử lại.";
+$MESS["DISK_LABEL_GRID_TOTAL"] = "Tổng";

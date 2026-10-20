@@ -1,0 +1,7 @@
+<?
+$MESS["COMMAND_LANG_ENTITY_COMMAND_ID_FIELD"] = "Komut ID";
+$MESS["COMMAND_LANG_ENTITY_ID_FIELD"] = "Yerelleştirilmiş mesaj ID";
+$MESS["COMMAND_LANG_ENTITY_LANGUAGE_ID_FIELD"] = "Dil ID";
+$MESS["COMMAND_LANG_ENTITY_PARAMS_FIELD"] = "Komut parametresi açıklamaları";
+$MESS["COMMAND_LANG_ENTITY_TITLE_FIELD"] = "Komut açıklaması";
+?>

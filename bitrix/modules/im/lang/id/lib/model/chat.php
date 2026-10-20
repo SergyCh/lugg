@@ -1,0 +1,16 @@
+<?
+$MESS["CHAT_ENTITY_AUTHOR_ID_FIELD"] = "ID pencipta obrolan";
+$MESS["CHAT_ENTITY_CALL_NUMBER_FIELD"] = "Nomor";
+$MESS["CHAT_ENTITY_CALL_TYPE_FIELD"] = "Tipe panggilan";
+$MESS["CHAT_ENTITY_COLOR_FIELD"] = "Warna obrolan";
+$MESS["CHAT_ENTITY_DESCRIPTION_FIELD"] = "Deskripsi obrolan";
+$MESS["CHAT_ENTITY_ENTITY_DATA_1_FIELD"] = "Data untuk entitas 1";
+$MESS["CHAT_ENTITY_ENTITY_DATA_2_FIELD"] = "Data untuk entitas 2";
+$MESS["CHAT_ENTITY_ENTITY_DATA_3_FIELD"] = "Data untuk entitas 3";
+$MESS["CHAT_ENTITY_ENTITY_ID_FIELD"] = "ID Entitas";
+$MESS["CHAT_ENTITY_ENTITY_TYPE_FIELD"] = "Entitas";
+$MESS["CHAT_ENTITY_EXTRANET_FIELD"] = "Ekstranet";
+$MESS["CHAT_ENTITY_ID_FIELD"] = "ID";
+$MESS["CHAT_ENTITY_TITLE_FIELD"] = "Judul obrolan";
+$MESS["CHAT_ENTITY_TYPE_FIELD"] = "Tipe obrolan";
+?>

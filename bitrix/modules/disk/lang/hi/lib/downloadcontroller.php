@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_DOWNLOAD_CONTROLLER_ERROR_BAD_RIGHTS"] = "फ़ाइल डाउनलोड करने के लिए अपर्याप्त अनुमति।";
+$MESS["DISK_DOWNLOAD_CONTROLLER_ERROR_COULD_NOT_FIND_FILE"] = "वर्जन नहीं मिला।";
+$MESS["DISK_DOWNLOAD_CONTROLLER_ERROR_COULD_NOT_FIND_VERSION"] = "वर्जन नहीं मिला।";
+?>

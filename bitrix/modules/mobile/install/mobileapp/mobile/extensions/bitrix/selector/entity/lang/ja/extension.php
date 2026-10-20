@@ -1,0 +1,4 @@
+<?php
+$MESS["MOBILE_SELECTOR_NO_RESULTS"] = "エントリが見つかりませんでした";
+$MESS["MOBILE_SELECTOR_RECENT"] = "最近のアイテム";
+$MESS["MOBILE_SELECTOR_SEARCH"] = "検索";

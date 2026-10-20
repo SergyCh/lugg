@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_WEBDAV_CALL_RECORD_SECTION"] = "通話録音";
+$MESS["CRM_WEBDAV_EMAIL_SECTION"] = "メールの添付ファイル";
+?>

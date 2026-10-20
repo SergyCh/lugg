@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_HOOK_SPEED_HELP"] = "了解关于Site Boost的更多信息";
+$MESS["LANDING_HOOK_SPEED_TTILE"] = "站点促进器";
+$MESS["LANDING_HOOK_SPEED_USE_WEBP"] = "将图像转换为WEBP";
+$MESS["LANDING_HOOK_SPEED_USE_WEBPACK"] = "延迟加载样式和脚本";

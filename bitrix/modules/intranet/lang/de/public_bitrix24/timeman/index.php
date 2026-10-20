@@ -1,0 +1,5 @@
+<?
+$MESS["ABSENCE_TARIFF_RESTRICTION_TITLE"] = "Die Abwesenheitsliste sowie andere nützliche Tools sind in bestimmten kostenpflichtigen Tarifen verfügbar.";
+$MESS["TARIFF_RESTRICTION_TEXT"] = "Die Abwesenheitsliste bietet einen schnellen Überblick darüber, welche Mitarbeiter wann abwesend sind, und aus welchem Grund, sei es eine Dienstreise, Krankheit oder ein Urlaub. Außerdem ermöglicht es die Abwesenheitsliste, unerwünschte Engpässe in Planung Ihrer personellen Ressourcen zu vermeiden. Die Abwesenheitsliste kann sehr einfach geführt werden: die Mitarbeiter machen die Einträge entweder selbst, oder es macht die Personalabteilung für sie. Das System kann die Abwesenheitseinträge auch automatisch aufgrund der Workflows zur Abwesenheitsbestätigung hinzufügen. <a href=\"javascript:void(0)\" onclick='top.BX.Helper.show(\"redirect=detail&code=5349195\");'>Mehr</a>";
+$MESS["TITLE"] = "Abwesenheitsliste";
+?>

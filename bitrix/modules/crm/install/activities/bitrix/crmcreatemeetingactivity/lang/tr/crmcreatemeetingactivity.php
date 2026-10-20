@@ -1,0 +1,13 @@
+<?
+$MESS["CRM_CREATE_MEETING_AUTO_COMPLETE"] = "İş akışı tamamlandığında otomatik çalıştır";
+$MESS["CRM_CREATE_MEETING_DESCRIPTION"] = "Açıklama";
+$MESS["CRM_CREATE_MEETING_EMPTY_PROP"] = "Gerekli parametre boş: #PROPERTY#";
+$MESS["CRM_CREATE_MEETING_END_TIME"] = "Bitiş tarihi";
+$MESS["CRM_CREATE_MEETING_IS_IMPORTANT"] = "Önemli";
+$MESS["CRM_CREATE_MEETING_LOCATION"] = "Konum";
+$MESS["CRM_CREATE_MEETING_NOTIFY_TYPE"] = "Hatırlatma aralığı";
+$MESS["CRM_CREATE_MEETING_NOTIFY_VALUE"] = "hatırlat";
+$MESS["CRM_CREATE_MEETING_RESPONSIBLE_ID"] = "Sorumlu kişi";
+$MESS["CRM_CREATE_MEETING_START_TIME"] = "Başlangıç Tarihi";
+$MESS["CRM_CREATE_MEETING_SUBJECT"] = "Toplantı konusu";
+?>

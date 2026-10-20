@@ -1,0 +1,20 @@
+<?php
+$MESS["iblock_dep_act"] = "Jabatan adalah aktif";
+$MESS["iblock_dep_addit"] = "Tambahan";
+$MESS["iblock_dep_changed"] = "Diubah Suai";
+$MESS["iblock_dep_chief"] = "Ketua";
+$MESS["iblock_dep_code"] = "Kod simbolik";
+$MESS["iblock_dep_created"] = "Dicipta";
+$MESS["iblock_dep_dep"] = "Jabatan";
+$MESS["iblock_dep_desc"] = "Penerangan";
+$MESS["iblock_dep_det_pict"] = "Imej terperinci";
+$MESS["iblock_dep_name"] = "Nama jabatan";
+$MESS["iblock_dep_name1"] = "Syarikat Saya";
+$MESS["iblock_dep_name2"] = "Jabatan Perakaunan";
+$MESS["iblock_dep_name3"] = "Jabatan Jualan";
+$MESS["iblock_dep_name5"] = "Jabatan pemasaran";
+$MESS["iblock_dep_parent"] = "Jabatan peringkat atas";
+$MESS["iblock_dep_pict"] = "Imej";
+$MESS["iblock_dep_sort"] = "Isih susunan";
+$MESS["iblock_dep_userprop"] = "Ciri pengguna";
+$MESS["iblock_dep_userprop_add"] = "Tambah harta pengguna";

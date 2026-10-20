@@ -1,0 +1,22 @@
+<?php
+$MESS["CRM_DEAL_FILTER_ACTIVE_TIME_PERIOD"] = "Masa aktif";
+$MESS["CRM_DEAL_FILTER_ACTIVITY_COUNTER"] = "Aktivitas";
+$MESS["CRM_DEAL_FILTER_ALL"] = "(semua)";
+$MESS["CRM_DEAL_FILTER_COMPANY_ID"] = "Perusahaan";
+$MESS["CRM_DEAL_FILTER_COMPANY_TITLE"] = "Nama perusahaan";
+$MESS["CRM_DEAL_FILTER_CONTACT_FULL_NAME"] = "Nama kontak";
+$MESS["CRM_DEAL_FILTER_CONTACT_ID"] = "Kontak";
+$MESS["CRM_DEAL_FILTER_IS_PRODUCT_RESERVED"] = "Telah mereservasi item";
+$MESS["CRM_DEAL_FILTER_ORDER_STAGE"] = "Status pembayaran transaksi";
+$MESS["CRM_DEAL_FILTER_PAYMENT_PAID"] = "Tanggal pembayaran";
+$MESS["CRM_DEAL_FILTER_PAYMENT_STAGE"] = "Status pembayaran";
+$MESS["CRM_DEAL_FILTER_PRODUCT_ROW_PRODUCT_ID"] = "Produk";
+$MESS["CRM_DEAL_FILTER_RECURRING_ACTIVE"] = "Aktif";
+$MESS["CRM_DEAL_FILTER_RECURRING_COUNTER_REPEAT"] = "Transaksi dibuat";
+$MESS["CRM_DEAL_FILTER_RECURRING_LIMIT_DATE"] = "Tanggal selesai";
+$MESS["CRM_DEAL_FILTER_RECURRING_NEXT_EXECUTION"] = "Tanggal pembuatan berikutnya";
+$MESS["CRM_DEAL_FILTER_ROBOT_DEBUGGER"] = "Transaksi debugging";
+$MESS["CRM_DEAL_FILTER_STAGE_ID_FROM_HISTORY"] = "Tahap dalam riwayat";
+$MESS["CRM_DEAL_FILTER_STAGE_ID_FROM_SUPPOSED_HISTORY"] = "Tahap dalam riwayat (dengan perubahan tahap)";
+$MESS["CRM_DEAL_FILTER_STAGE_SEMANTIC_ID"] = "Grup tahap";
+$MESS["CRM_DEAL_FILTER_STAGE_SEMANTIC_ID_FROM_HISTORY"] = "Grup tahap dalam riwayat";

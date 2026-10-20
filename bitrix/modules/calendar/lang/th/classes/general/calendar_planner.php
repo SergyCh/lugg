@@ -1,0 +1,24 @@
+<?php
+$MESS["EC_PL_ATTENDEES_LAST"] = "ผู้เข้าร่วมรายอื่น ๆ";
+$MESS["EC_PL_ATTENDEES_SHOW_MORE"] = "ผู้เข้าร่วมเพิ่มเติม";
+$MESS["EC_PL_ATTENDEES_TITLE"] = "ผู้เข้าร่วม";
+$MESS["EC_PL_GOTO_NOW"] = "ไปที่วันที่ปัจจุบัน";
+$MESS["EC_PL_LOCKED_TITLE"] = "คุณไม่สามารถเลือกเวลาว่างในแผนปัจจุบันของคุณได้";
+$MESS["EC_PL_PROPOSE"] = "เวลาว่าง";
+$MESS["EC_PL_PROPOSE_NO_RESULT"] = "น่าเสียดายที่เราไม่สามารถหาเวลาที่เหมาะสมสำหรับเหตุการณ์ในอนาคตอันใกล้ได้";
+$MESS["EC_PL_RESOURCE_TITLE"] = "ทรัพยากร";
+$MESS["EC_PL_SETTINGS"] = "การตั้งค่า";
+$MESS["EC_PL_SETTINGS_SCALE"] = "ขนาด";
+$MESS["EC_PL_SETTINGS_SCALE_1DAY"] = "1 วัน";
+$MESS["EC_PL_SETTINGS_SCALE_1HOUR"] = "1 ชั่วโมง";
+$MESS["EC_PL_SETTINGS_SCALE_2HOUR"] = "2 ชั่วโมง";
+$MESS["EC_PL_SETTINGS_SCALE_15MIN"] = "15 นาที";
+$MESS["EC_PL_SETTINGS_SCALE_30MIN"] = "30 นาที";
+$MESS["EC_PL_SETTINGS_SCALE_ACCURACY"] = "เวลาที่แสดง";
+$MESS["EC_PL_SETTINGS_SCALE_READONLY_TITLE"] = "ทำเครื่องหมายตัวเลือก \"ทั้งวัน\" เพื่อเปลี่ยนขนาด";
+$MESS["EC_PL_SETTINGS_SCALE_TIME"] = "เวลาที่แสดง";
+$MESS["EC_PL_STATUS_H"] = "ผู้จัด";
+$MESS["EC_PL_STATUS_N"] = "ปฏิเสธ";
+$MESS["EC_PL_STATUS_Q"] = "การเข้าร่วมไม่ได้รับการยืนยัน";
+$MESS["EC_PL_STATUS_Y"] = "การเข้าร่วมได้รับการยืนยันแล้ว";
+$MESS["EC_PL_UNLOCK_FEATURE"] = "อัปเกรดตอนนี้";

@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_46.6.COVER_WITH_SLIDER_BGIMG--IMAGE"] = "बैकग्राउंड इमेज";
+$MESS["LANDING_BLOCK_46.6.COVER_WITH_SLIDER_BGIMG--VIDEO"] = "बैकग्राउंड वीडियो";
+?>

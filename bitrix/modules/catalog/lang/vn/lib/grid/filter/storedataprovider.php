@@ -1,0 +1,27 @@
+<?php
+$MESS["ADDRESS"] = "Địa chỉ";
+$MESS["CSTORE_SORT"] = "Sắp xếp";
+$MESS["DATE_CREATE"] = "Ngày tạo";
+$MESS["DATE_MODIFY"] = "Ngày sửa đổi";
+$MESS["DELETE_STORE_ALT"] = "Xóa";
+$MESS["DELETE_STORE_CONFIRM"] = "Bạn có chắc bạn muốn xóa nhà kho này?";
+$MESS["DESCRIPTION"] = "Mô tả";
+$MESS["EDIT_STORE_ALT"] = "Sửa";
+$MESS["GPS_N"] = "Vĩ độ GPS";
+$MESS["GPS_S"] = "Kinh độ GPS";
+$MESS["ISSUING_CENTER"] = "Địa điểm lấy hàng";
+$MESS["IS_DEFAULT"] = "Mặc định";
+$MESS["MODIFIED_BY"] = "Người sửa đổi";
+$MESS["PHONE"] = "Điện thoại";
+$MESS["SCHEDULE"] = "Giờ làm việc";
+$MESS["SHIPPING_CENTER"] = "Sẵn sàng vận chuyển";
+$MESS["STORE_ACTIVE"] = "Hoạt động";
+$MESS["STORE_ADD_NEW"] = "Thêm";
+$MESS["STORE_ADD_NEW_ALT"] = "Thêm nhà kho mới";
+$MESS["STORE_CODE"] = "Mã ký hiệu";
+$MESS["STORE_IMAGE"] = "Ảnh";
+$MESS["STORE_SITE_ID"] = "Website";
+$MESS["STORE_TITLE"] = "Nhà kho";
+$MESS["STORE_XML_ID"] = "ID bên ngoài";
+$MESS["TITLE"] = "Tên";
+$MESS["USER_ID"] = "Người tạo";

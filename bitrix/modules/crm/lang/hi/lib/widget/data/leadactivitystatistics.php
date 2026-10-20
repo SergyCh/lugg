@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_LEAD_ACT_STAT_PRESET_CALL_OVERALL_COUNT"] = "कॉल की संख्या";
+$MESS["CRM_LEAD_ACT_STAT_PRESET_EMAIL_OVERALL_COUNT"] = "ईमेल की संख्या";
+$MESS["CRM_LEAD_ACT_STAT_PRESET_MEETING_OVERALL_COUNT"] = "मीटिंगों की संख्या";
+$MESS["CRM_LEAD_ACT_STAT_PRESET_OVERALL_COUNT"] = "गतिविधियों की संख्या";
+?>

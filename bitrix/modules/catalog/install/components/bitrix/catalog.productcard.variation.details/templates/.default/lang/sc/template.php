@@ -1,0 +1,4 @@
+<?php
+$MESS["CPVD_FEEDBACK_BUTTON"] = "反馈";
+$MESS["CPVD_TAB_BALANCE_TITLE"] = "库存";
+$MESS["CPVD_TAB_GENERAL_TITLE"] = "共同";

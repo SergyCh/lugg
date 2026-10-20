@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_VOLUME_ADDRESS_TITLE"] = "收件人";
+?>

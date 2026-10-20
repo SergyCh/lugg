@@ -1,0 +1,7 @@
+<?
+$MESS["COMMAND_LANG_ENTITY_COMMAND_ID_FIELD"] = "ID Arahan";
+$MESS["COMMAND_LANG_ENTITY_ID_FIELD"] = "ID mesej disetempat";
+$MESS["COMMAND_LANG_ENTITY_LANGUAGE_ID_FIELD"] = "ID Bahasa";
+$MESS["COMMAND_LANG_ENTITY_PARAMS_FIELD"] = "Huraian parameter perintah";
+$MESS["COMMAND_LANG_ENTITY_TITLE_FIELD"] = "Penerangan perintah";
+?>

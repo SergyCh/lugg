@@ -1,0 +1,30 @@
+<?
+$MESS["ACCOUNT"] = "アカウント";
+$MESS["EMAIL"] = "メール";
+$MESS["ERROR"] = "エラー";
+$MESS["EXTRA"] = "もっと見る";
+$MESS["FEMALE"] = "女性";
+$MESS["GROUP_ID"] = "グループ";
+$MESS["LAST_NAME"] = "姓";
+$MESS["MAIN"] = "一般";
+$MESS["MALE"] = "男性";
+$MESS["NAME"] = "名前";
+$MESS["PASSWORD"] = "パスワード";
+$MESS["PERSONAL_BIRTHDAY"] = "生年月日";
+$MESS["PERSONAL_CITY"] = "都市";
+$MESS["PERSONAL_GENDER"] = "性別";
+$MESS["PERSONAL_MOBILE"] = "携帯";
+$MESS["PERSONAL_WWW"] = "ウェブサイト";
+$MESS["SAVE_FORM"] = "完了";
+$MESS["SECOND_NAME"] = "ミドルネーム";
+$MESS["SOMETHING_WENT_WRONG"] = "エラーが発生しました。後でもう一度お試しください。";
+$MESS["TIME_ZONE"] = "タイムゾーン";
+$MESS["UF_FACEBOOK"] = "Facebook";
+$MESS["UF_LINKEDIN"] = "LinkedIn";
+$MESS["UF_PHONE_INNER"] = "内線番号";
+$MESS["UF_SKYPE"] = "Skype";
+$MESS["UF_TWITTER"] = "Twitter";
+$MESS["UF_XING"] = "Xing";
+$MESS["WORK_PHONE"] = "勤務先の電話";
+$MESS["WORK_POSITION"] = "職位";
+?>

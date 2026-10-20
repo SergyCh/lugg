@@ -1,0 +1,24 @@
+<?php
+$MESS["EC_PL_ATTENDEES_LAST"] = "Tham dự khác";
+$MESS["EC_PL_ATTENDEES_SHOW_MORE"] = "Tham dự thêm";
+$MESS["EC_PL_ATTENDEES_TITLE"] = "Tham dự";
+$MESS["EC_PL_GOTO_NOW"] = "Đến ngày hiện tại";
+$MESS["EC_PL_LOCKED_TITLE"] = "Bạn không thể chọn thời gian rảnh trên gói kế hoạch hiện tại của mình";
+$MESS["EC_PL_PROPOSE"] = "Thời gian trống";
+$MESS["EC_PL_PROPOSE_NO_RESULT"] = "Rất tiếc, chúng tôi không thể tìm thấy thời gian phù hợp cho sự kiện này trong tương lai gần.";
+$MESS["EC_PL_RESOURCE_TITLE"] = "Tài nguyên";
+$MESS["EC_PL_SETTINGS"] = "Các cài đặt";
+$MESS["EC_PL_SETTINGS_SCALE"] = "Quy mô";
+$MESS["EC_PL_SETTINGS_SCALE_1DAY"] = "1 ngày";
+$MESS["EC_PL_SETTINGS_SCALE_1HOUR"] = "1 giờ";
+$MESS["EC_PL_SETTINGS_SCALE_2HOUR"] = "2 giờ";
+$MESS["EC_PL_SETTINGS_SCALE_15MIN"] = "15 phút";
+$MESS["EC_PL_SETTINGS_SCALE_30MIN"] = "30 phút";
+$MESS["EC_PL_SETTINGS_SCALE_ACCURACY"] = "Hiện thị thời gian";
+$MESS["EC_PL_SETTINGS_SCALE_READONLY_TITLE"] = "Đánh dấu \"nguyên ngày\" để thay đổi giờ chi tiết";
+$MESS["EC_PL_SETTINGS_SCALE_TIME"] = "Hiện thị thời gian";
+$MESS["EC_PL_STATUS_H"] = "Người tổ chức";
+$MESS["EC_PL_STATUS_N"] = "Đã bị từ chối";
+$MESS["EC_PL_STATUS_Q"] = "Xác nhận tham gia không được";
+$MESS["EC_PL_STATUS_Y"] = "Đã xác nhận tham gia";
+$MESS["EC_PL_UNLOCK_FEATURE"] = "nâng cấp ngay";

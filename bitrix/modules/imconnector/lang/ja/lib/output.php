@@ -1,0 +1,5 @@
+<?
+$MESS["IMCONNECTOR_GENERAL_REQUEST_NOT_DYNAMIC_METHOD"] = "静的メソッドを動的に呼び出そうとしています";
+$MESS["IMCONNECTOR_INCORRECT_INCOMING_DATA"] = "入力データが無効です";
+$MESS["IMCONNECTOR_NO_ACTIVE_CONNECTOR"] = "コネクタがアクティブではありません";
+?>

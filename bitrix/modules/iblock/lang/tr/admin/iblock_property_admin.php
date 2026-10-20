@@ -1,0 +1,30 @@
+<?
+$MESS["IBLOCK_ALL"] = "(herhangi)";
+$MESS["IBLOCK_NO"] = "Hayır";
+$MESS["IBLOCK_YES"] = "Evet";
+$MESS["IBP_ADM_ACTIVE"] = "Aktif";
+$MESS["IBP_ADM_CODE"] = "Simgesel Kod";
+$MESS["IBP_ADM_CONFIRM_DEL_MESSAGE"] = "Bu işlem tüm özellik değerlerini silecek. Devam edilsin mi?";
+$MESS["IBP_ADM_DELETE_ERROR"] = "Bir nesne silinirken bir hata oluştu.";
+$MESS["IBP_ADM_FILTRABLE"] = "Filtrede göster";
+$MESS["IBP_ADM_HINT"] = "İpucu";
+$MESS["IBP_ADM_ID"] = "ID";
+$MESS["IBP_ADM_IS_REQUIRED"] = "Gerekli";
+$MESS["IBP_ADM_MULTIPLE"] = "Çoklu";
+$MESS["IBP_ADM_NAME"] = "Ad";
+$MESS["IBP_ADM_PAGER"] = "Özellikler";
+$MESS["IBP_ADM_PROPERTY_TYPE"] = "Tür";
+$MESS["IBP_ADM_SAVE_ERROR"] = "Kayıt ##ID# kaydedilirken hata oluştu: #ERROR_TEXT#";
+$MESS["IBP_ADM_SEARCHABLE"] = "Ara";
+$MESS["IBP_ADM_SORT"] = "Sıralama";
+$MESS["IBP_ADM_TITLE"] = "#IBLOCK_NAME#: Özellikler";
+$MESS["IBP_ADM_TO_ADD"] = "Özellik ekle";
+$MESS["IBP_ADM_TO_ADD_TITLE"] = "Yeni bir özellik ekle";
+$MESS["IBP_ADM_WITH_DESCRIPTION"] = "Açıklaması var";
+$MESS["IBP_ADM_XML_ID"] = "Harici kimlik";
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "Etkinleştir";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Kontrol edilen:";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "Devredışı bırak";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "Sil";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Seçili:";
+?>

@@ -1,0 +1,17 @@
+/**
+ * Elements the header may consist of. Declaration order is the left-to-right render order,
+ * the same order the server keeps in the `elements` list of the composition.
+ */
+export const HeaderElement = Object.freeze({
+	Logo: 'logo',
+	Name: 'name',
+	Rename: 'rename',
+	SaveStatus: 'saveStatus',
+	Boost: 'boost',
+	Edit: 'edit',
+	Presence: 'presence',
+	Access: 'access',
+	CopyLink: 'copyLink',
+} as const);
+
+export type HeaderElementValue = typeof HeaderElement[keyof typeof HeaderElement];

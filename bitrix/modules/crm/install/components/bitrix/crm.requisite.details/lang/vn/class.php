@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Mô-đun CRM chưa được cài đặt.";
+$MESS["CRM_REQUISITE_DETAILS_AUTOCOMPLETE"] = "Tìm kiếm chi tiết";
+$MESS["CRM_REQUISITE_DETAILS_ERR_COMPANY_REQUISITE_READ_DENIED"] = "Quyền đọc thông tin công ty đã bị từ chối (ID = #ID#)";
+$MESS["CRM_REQUISITE_DETAILS_ERR_COMPANY_REQUISITE_WRITE_DENIED"] = "Quyền ghi thông tin công ty đã bị từ chối (ID = #ID#)";
+$MESS["CRM_REQUISITE_DETAILS_ERR_CONTACT_REQUISITE_READ_DENIED"] = "Quyền đọc thông tin liên hệ đã bị từ chối (ID = #ID#)";
+$MESS["CRM_REQUISITE_DETAILS_ERR_CONTACT_REQUISITE_WRITE_DENIED"] = "Quyền ghi thông tin liên hệ đã bị từ chối (ID = #ID#)";
+$MESS["CRM_REQUISITE_DETAILS_ERR_EXTERNAL_DATA_NOT_DEFINED"] = "Chưa quy định tham số với dữ liệu thông tin bên ngoài.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_INVALID_ENTITY_ID_TO_SAVE"] = "Chưa quy định thực thể cha để lưu thông tin vào đó.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_INVALID_EXTERNAL_DATA"] = "Dữ liệu bên ngoài không chính xác.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_INVALID_FORM_DATA"] = "Chưa quy định tham số với dữ liệu biểu mẫu.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_COUNTRY_ID_IS_NOT_DEFINED"] = "Chưa quy định quốc gia chi tiết.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_ID_NOT_DEFINED"] = "Chưa quy định khuôn mẫu chi tiết.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_NOT_FOUND"] = "Không tìm thấy khuôn mẫu chi tiết.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PREV_PRESET_COUNTRY_ID_IS_NOT_DEFINED"] = "Khuôn mẫu trước đây chưa quy định quốc gia chi tiết.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PREV_PRESET_NOT_FOUND"] = "Không thể tìm thấy khuôn mẫu chi tiết trước đây.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_REQUISITE_READ_PERMISSIONS"] = "Quyền đọc chi tiết đã bị từ chối (ID = #ID#)";
+$MESS["CRM_REQUISITE_DETAILS_FORM_TITLE"] = "Chỉnh sửa chi tiết";
+$MESS["CRM_REQUISITE_DETAILS_FORM_TITLE_READ_ONLY"] = "Xem chi tiết";
+$MESS["CRM_REQUISITE_DETAILS_PRESET"] = "Khuôn mẫu";

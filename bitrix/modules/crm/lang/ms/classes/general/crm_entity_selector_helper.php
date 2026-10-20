@@ -1,0 +1,26 @@
+<?php
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_COMPANY"] = "Syarikat tersembunyi";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_CONTACT"] = "Kenalan tersembunyi";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DEAL"] = "Urusan tersembunyi";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DYNAMIC"] = "Item tersembunyi";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_LEAD"] = "Pendahulu tersembunyi";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_ORDER"] = "Pesanan tersembunyi";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_QUOTE"] = "Sebut harga tersembunyi";
+$MESS["CRM_ENT_SEL_HLP_ORDER_SUMMARY"] = "Pesanan ##ORDER_NUMBER#";
+$MESS["CRM_ENT_SEL_HLP_PREF_CONTACT_TYPE"] = "Jenis";
+$MESS["CRM_ENT_SEL_HLP_PREF_EMAIL"] = "E-mel";
+$MESS["CRM_ENT_SEL_HLP_PREF_PHONE"] = "Telefon";
+$MESS["CRM_FF_CANCEL"] = "Batal";
+$MESS["CRM_FF_CHANGE"] = "Sunting";
+$MESS["CRM_FF_CHOISE"] = "Pilih";
+$MESS["CRM_FF_CLOSE"] = "Tutup";
+$MESS["CRM_FF_COMPANY"] = "Syarikat";
+$MESS["CRM_FF_CONTACT"] = "Kenalan";
+$MESS["CRM_FF_DEAL"] = "Tawaran";
+$MESS["CRM_FF_LAST"] = "Terakhir";
+$MESS["CRM_FF_LEAD"] = "Pendahulu";
+$MESS["CRM_FF_NO_RESULT"] = "Malangnya permintaan carian anda tidak menghasilkan keputusan.";
+$MESS["CRM_FF_OK"] = "Pilih";
+$MESS["CRM_FF_QUOTE"] = "Sebut harga";
+$MESS["CRM_FF_SEARCH"] = "Carian";
+$MESS["CRM_FF_WAIT"] = "Mencari...";

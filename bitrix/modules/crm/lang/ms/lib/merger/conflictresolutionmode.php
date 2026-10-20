@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_ALWAYS_OVERWRITE"] = "Sentiasa tulis ganti";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_ASK_USER"] = "Pengguna ditakrifkan";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_MANUAL"] = "Gabung secara manual";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_NEVER_OVERWRITE"] = "Jangan tulis ganti";
+?>

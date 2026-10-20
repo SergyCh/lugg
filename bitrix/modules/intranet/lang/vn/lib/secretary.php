@@ -1,0 +1,4 @@
+<?php
+$MESS["INTRANET_CONTROL_BUTTON_MAIL_CHAT_EMPTY_SUBJECT"] = "Email #MESSAGE_ID#";
+$MESS["INTRANET_CONTROL_BUTTON_MAIL_CHAT_FIRST_MESSAGE"] = "Cuộc trò chuyện được tạo từ email \"#MAIL_TITLE#\"";
+$MESS["INTRANET_CONTROL_BUTTON_MAIL_CHAT_TITLE"] = "Cuộc trò chuyện được tạo từ email \"#MAIL_TITLE#\"";

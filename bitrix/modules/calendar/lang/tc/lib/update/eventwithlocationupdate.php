@@ -1,0 +1,2 @@
+<?php
+$MESS["CALENDAR_UPDATE_EVENT_WITH_LOCATION"] = "正在轉換活動";

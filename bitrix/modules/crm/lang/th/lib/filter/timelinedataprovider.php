@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_TIMELINE_FILTER_AUTHOR"] = "สร้างขึ้นโดย";
+$MESS["CRM_TIMELINE_FILTER_CLIENT"] = "ลูกค้า";
+$MESS["CRM_TIMELINE_FILTER_CREATED"] = "สร้างขึ้นเมื่อ";
+$MESS["CRM_TIMELINE_FILTER_ENTRY_CATEGORY"] = "เหตุการณ์";
+?>

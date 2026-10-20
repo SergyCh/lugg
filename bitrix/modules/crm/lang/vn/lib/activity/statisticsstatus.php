@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ACTIVITY_STAT_STATUS_ANSWERED"] = "Đã trả lời";
+$MESS["CRM_ACTIVITY_STAT_STATUS_UNANSWERED"] = "Chưa trả lời";
+$MESS["CRM_ACTIVITY_STAT_STATUS_UNDEFINED"] = "Không được quy định";
+?>

@@ -1,0 +1,12 @@
+<?
+$MESS["CRM_ALL"] = "总计";
+$MESS["CRM_CURRENCY_DELETE"] = "删除货币";
+$MESS["CRM_CURRENCY_DELETE_CONFIRM"] = "您确定要删除\"%s\"吗？";
+$MESS["CRM_CURRENCY_DELETE_TITLE"] = "删除此货币";
+$MESS["CRM_CURRENCY_EDIT"] = "编辑货币";
+$MESS["CRM_CURRENCY_EDIT_TITLE"] = "编辑此货币";
+$MESS["CRM_CURRENCY_SET_AS_BASE"] = "使之成为基础货币";
+$MESS["CRM_CURRENCY_SET_AS_BASE_TITLE"] = "使之成为基础货币";
+$MESS["CRM_CURRENCY_SHOW"] = "查看货币";
+$MESS["CRM_CURRENCY_SHOW_TITLE"] = "查看此货币";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_DEAL_IN_WORK_CATEGORY"] = "ดีลที่ใช้งานอยู่";
+$MESS["CRM_DEAL_IN_WORK_PRESET_OVERALL_COUNT"] = "จำนวนดีลที่ใช้";
+$MESS["CRM_DEAL_IN_WORK_PRESET_OVERALL_COUNT_SHORT"] = "จำนวนดีล";
+?>

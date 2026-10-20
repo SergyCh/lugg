@@ -1,0 +1,10 @@
+<?
+$MESS["LANDING_BLOCK_08_5_CARD"] = "Lajur";
+$MESS["LANDING_BLOCK_08_5_DIVIDING_STRIP"] = "Pemisah";
+$MESS["LANDING_BLOCK_08_5_INFO"] = "Maklumat";
+$MESS["LANDING_BLOCK_08_5_INNER"] = "Blok";
+$MESS["LANDING_BLOCK_08_5_LINE"] = "Palang";
+$MESS["LANDING_BLOCK_08_5_NAME"] = "Lajur teks dengan palang warna";
+$MESS["LANDING_BLOCK_08_5_TEXT"] = "Teks";
+$MESS["LANDING_BLOCK_08_5_TITLE"] = "Tajuk";
+?>

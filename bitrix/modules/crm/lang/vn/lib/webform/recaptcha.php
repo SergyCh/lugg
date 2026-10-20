@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_WEBFORM_RECAPTCHA_ERROR_INVALID_INPUT_RESPONSE"] = "Kiểm tra thư rác thất bại.";
+$MESS["CRM_WEBFORM_RECAPTCHA_ERROR_INVALID_INPUT_SECRET"] = "reCAPTCHA: khóa bí mật không đúng.";
+$MESS["CRM_WEBFORM_RECAPTCHA_ERROR_MISSING_INPUT_RESPONSE"] = "reCAPTCHA: không có câu trả lời nào được cung cấp.
+";
+$MESS["CRM_WEBFORM_RECAPTCHA_ERROR_MISSING_INPUT_SECRET"] = "reCAPTCHA: khóa bí mật không được quy định.";
+$MESS["CRM_WEBFORM_RECAPTCHA_ERROR_UNKNOWN"] = "Lỗi không xác định.";
+?>

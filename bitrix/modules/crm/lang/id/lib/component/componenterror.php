@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_COMPONENT_ERROR_ENTITY_NOT_FOUND"] = "Objek tidak ditemukan";
+$MESS["CRM_COMPONENT_ERROR_GENERAL"] = "Kesalahan umum.";
+$MESS["CRM_COMPONENT_ERROR_PERMISSION_DENIED"] = "Akses ditolak.";
+?>

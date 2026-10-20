@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_HEADER_SECTION_COMPANY"] = "Syarikat";
+$MESS["CRM_HEADER_SECTION_CONTACT"] = "Kenalan";
+$MESS["CRM_HEADER_SECTION_DEAL"] = "Tawaran";

@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-PAYINFO-DESC"] = "ตัวเลือกการชำระเงินที่ใช้ได้";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-PAYINFO-NAME"] = "ตัวเลือกการชำระเงิน";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-PAYINFO-RICH_DESC"] = "มีตัวเลือกการชำระเงินมือถือที่รวดเร็ว!";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-PAYINFO-RICH_NAME"] = "จะชำระเงินได้อย่างไร?";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-PAYINFO-TEXT1"] = "ตัวเลือกการชำระเงิน";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-PAYINFO-TEXT2"] = "ชำระเงินคำสั่งซื้อของคุณโดยไม่ต้องออกจากแชท เลือกตัวเลือกการชำระเงินตัวโปรดของคุณ";
+?>

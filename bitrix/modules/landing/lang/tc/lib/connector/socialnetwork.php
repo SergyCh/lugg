@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_CONNECTOR_SN_TITLE"] = "知識庫";
+?>

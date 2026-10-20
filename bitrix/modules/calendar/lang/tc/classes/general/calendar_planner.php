@@ -1,0 +1,24 @@
+<?php
+$MESS["EC_PL_ATTENDEES_LAST"] = "其他出席者";
+$MESS["EC_PL_ATTENDEES_SHOW_MORE"] = "更多出席者";
+$MESS["EC_PL_ATTENDEES_TITLE"] = "出席者";
+$MESS["EC_PL_GOTO_NOW"] = "前往目前日期";
+$MESS["EC_PL_LOCKED_TITLE"] = "在當前方案中，您無法選擇空閒時間";
+$MESS["EC_PL_PROPOSE"] = "時間未定";
+$MESS["EC_PL_PROPOSE_NO_RESULT"] = "很抱歉，我們無法在近日找到該活動的合適時間。";
+$MESS["EC_PL_RESOURCE_TITLE"] = "資源";
+$MESS["EC_PL_SETTINGS"] = "設定";
+$MESS["EC_PL_SETTINGS_SCALE"] = "比例";
+$MESS["EC_PL_SETTINGS_SCALE_1DAY"] = "1 天";
+$MESS["EC_PL_SETTINGS_SCALE_1HOUR"] = "1 小時";
+$MESS["EC_PL_SETTINGS_SCALE_2HOUR"] = "2 小時";
+$MESS["EC_PL_SETTINGS_SCALE_15MIN"] = "15 分鐘";
+$MESS["EC_PL_SETTINGS_SCALE_30MIN"] = "30 分鐘";
+$MESS["EC_PL_SETTINGS_SCALE_ACCURACY"] = "顯示的時間";
+$MESS["EC_PL_SETTINGS_SCALE_READONLY_TITLE"] = "標記「全天」選項來變更比例";
+$MESS["EC_PL_SETTINGS_SCALE_TIME"] = "顯示的時間";
+$MESS["EC_PL_STATUS_H"] = "召集人";
+$MESS["EC_PL_STATUS_N"] = "已拒絕";
+$MESS["EC_PL_STATUS_Q"] = "未確認的出席";
+$MESS["EC_PL_STATUS_Y"] = "確認的出席";
+$MESS["EC_PL_UNLOCK_FEATURE"] = "立即升級";

@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_ORDER_STAGE_PAID"] = "支払済み";
+$MESS["CRM_ORDER_STAGE_PAYMENT_CANCEL"] = "Cancelled";
+$MESS["CRM_ORDER_STAGE_REFUND"] = "Refunded";
+$MESS["CRM_ORDER_STAGE_SENT_NO_VIEWED"] = "送信済み、未表示";
+$MESS["CRM_ORDER_STAGE_VIEWED_NO_PAID"] = "表示済み、未払い";

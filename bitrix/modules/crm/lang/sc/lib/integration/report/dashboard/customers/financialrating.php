@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_REPORT_FIN_RATING_GRID_TITLE"] = "消费额最高的客户交易";
+$MESS["CRM_REPORT_FIN_RATING_LABEL"] = "成功的交易值";
+$MESS["CRM_REPORT_FIN_RATING_TITLE"] = "交易总额最高的客户";
+?>

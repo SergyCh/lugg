@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_HOOK_DETAIL_HELP"] = "Selengkapnya";
+$MESS["LANDING_HOOK_GTM_PLACEHOLDER"] = "Masukkan ID";

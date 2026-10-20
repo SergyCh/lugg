@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_REQUISITE_ADDRESS_TYPE_BENEFICIARY"] = "Hak sahibi adresi";
+$MESS["CRM_REQUISITE_ADDRESS_TYPE_DELIVERY"] = "Teslimat adresi";
+$MESS["CRM_REQUISITE_ADDRESS_TYPE_HOME"] = "Kayıtlı adres";

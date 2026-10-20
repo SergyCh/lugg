@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_OPERATION_CONVERSION_UPDATE_ACCESS_DENIED"] = "您沒有編輯該來源項目的權限";

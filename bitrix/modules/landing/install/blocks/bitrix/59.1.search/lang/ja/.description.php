@@ -1,0 +1,9 @@
+<?
+$MESS["LANDING_BLOCK_59_1-SEARCH_RESULT"] = "検索結果ページ";
+$MESS["LANDING_BLOCK_59_1_BGIMAGE"] = "背景画像";
+$MESS["LANDING_BLOCK_59_1_BUTTON"] = "ボタン";
+$MESS["LANDING_BLOCK_59_1_INPUT"] = "入力フィールド";
+$MESS["LANDING_BLOCK_59_1_NAME"] = "背景画像付きの検索バー";
+$MESS["LANDING_BLOCK_59_1_TEXT"] = "テキスト";
+$MESS["LANDING_BLOCK_59_1_TITLE"] = "タイトル";
+?>

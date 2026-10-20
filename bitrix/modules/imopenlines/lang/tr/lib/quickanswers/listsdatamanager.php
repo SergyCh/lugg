@@ -1,0 +1,21 @@
+<?
+$MESS["IMOL_QA_IBLOCK_COMMON_SECTION"] = "Genel";
+$MESS["IMOL_QA_IBLOCK_DELIVERY_SECTION"] = "Teslim";
+$MESS["IMOL_QA_IBLOCK_DESCRIPTION"] = "Açık Kanallarda kullanabileceğiniz hazır yanıtlar içerir";
+$MESS["IMOL_QA_IBLOCK_ELEMENTS_NAME"] = "Yanıtlar";
+$MESS["IMOL_QA_IBLOCK_ELEMENT_ADD"] = "Yanıt ekle";
+$MESS["IMOL_QA_IBLOCK_ELEMENT_DELETE"] = "Yanıtı sil";
+$MESS["IMOL_QA_IBLOCK_ELEMENT_EDIT"] = "Yanıtı düzenle";
+$MESS["IMOL_QA_IBLOCK_ELEMENT_NAME"] = "Yanıt";
+$MESS["IMOL_QA_IBLOCK_GREETING_SECTION"] = "Karşılama mesajı";
+$MESS["IMOL_QA_IBLOCK_NAME"] = "Hazır yanıtlar";
+$MESS["IMOL_QA_IBLOCK_NAME_FIELD"] = "Ad";
+$MESS["IMOL_QA_IBLOCK_PAYMENT_SECTION"] = "Ödeme";
+$MESS["IMOL_QA_IBLOCK_RATING_FIELD"] = "Değerlendirme";
+$MESS["IMOL_QA_IBLOCK_SECTIONS_NAME"] = "Bölümler";
+$MESS["IMOL_QA_IBLOCK_SECTION_ADD"] = "Bölüm ekle";
+$MESS["IMOL_QA_IBLOCK_SECTION_DELETE"] = "Bölümü sil";
+$MESS["IMOL_QA_IBLOCK_SECTION_EDIT"] = "Bölümü düzenle";
+$MESS["IMOL_QA_IBLOCK_SECTION_NAME"] = "Bölüm";
+$MESS["IMOL_QA_IBLOCK_TEXT_FIELD"] = "Hazır yanıt metni";
+?>

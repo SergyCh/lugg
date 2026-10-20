@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_DEAL_CHANNEL_STAT_PRESET_OVERALL_COUNT"] = "Fırsat sayısı";
+$MESS["CRM_DEAL_CHANNEL_STAT_PRESET_OVERALL_SUM"] = "Fırsatların toplam değeri";
+?>

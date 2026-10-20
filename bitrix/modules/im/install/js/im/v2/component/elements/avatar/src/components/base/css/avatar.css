@@ -1,0 +1,85 @@
+.bx-im-avatar__scope {
+	position: relative;
+	display: inline-flex;
+	flex-shrink: 0;
+}
+
+/* Chat-type icon placeholder rendered on top of the DS square base (im overlay). */
+.bx-im-avatar__type-icon {
+	position: absolute;
+	inset: 0;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: calc(100% - 8px);
+	pointer-events: none;
+}
+
+.bx-im-avatar__type-icon.--user {
+	background-image: url("./images/chat-type/user.svg");
+}
+
+.bx-im-avatar__type-icon.--default,
+.bx-im-avatar__type-icon.--chat,
+.bx-im-avatar__type-icon.--thread {
+	background-image: url("./images/chat-type/chat.svg");
+}
+
+.bx-im-avatar__type-icon.--open,
+.bx-im-avatar__type-icon.--channel,
+.bx-im-avatar__type-icon.--openChannel {
+	background-image: url("./images/chat-type/open.svg");
+}
+
+.bx-im-avatar__type-icon.--videoconf {
+	background-image: url("./images/chat-type/videoconf.svg");
+}
+
+.bx-im-avatar__type-icon.--announcement {
+	background-image: url("./images/chat-type/announcement.svg");
+}
+
+.bx-im-avatar__type-icon.--call {
+	background-image: url("./images/chat-type/call.svg");
+}
+
+.bx-im-avatar__type-icon.--support24Question {
+	background-image: url("./images/chat-type/support24Question.svg");
+}
+
+.bx-im-avatar__type-icon.--support24Notifier {
+	background-image: url("./images/chat-type/support24Notifier.svg");
+}
+
+.bx-im-avatar__type-icon.--crm {
+	background-image: url("./images/chat-type/crm.svg");
+}
+
+.bx-im-avatar__type-icon.--sonetGroup,
+.bx-im-avatar__type-icon.--collab {
+	background-image: url("./images/chat-type/group.svg");
+}
+
+.bx-im-avatar__type-icon.--calendar {
+	background-image: url("./images/chat-type/calendar.svg");
+}
+
+.bx-im-avatar__type-icon.--tasks {
+	background-image: url("./images/chat-type/task.svg");
+}
+
+.bx-im-avatar__type-icon.--mail {
+	background-image: url("./images/chat-type/mail.svg");
+}
+
+/* Full-bleed chat-type images. */
+.bx-im-avatar__type-icon.--general {
+	background-image: url("./images/chat-type/general.png");
+	background-size: cover;
+	border-radius: 11%;
+}
+
+.bx-im-avatar__type-icon.--generalChannel {
+	background-image: url("./images/chat-type/generalChannel.png");
+	background-size: cover;
+	border-radius: 11%;
+}

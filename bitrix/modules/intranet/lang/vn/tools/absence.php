@@ -1,0 +1,19 @@
+<?php
+$MESS["INTR_ABSENCE_ACTIVE_FROM"] = "Bắt đầu:";
+$MESS["INTR_ABSENCE_ACTIVE_TO"] = "Kết thúc:";
+$MESS["INTR_ABSENCE_ADD"] = "Thêm";
+$MESS["INTR_ABSENCE_ADD_MORE"] = "Thêm nữa";
+$MESS["INTR_ABSENCE_EDIT"] = "Sửa";
+$MESS["INTR_ABSENCE_FROM_TO_ERR"] = "Ngày bắt đầu phải sớm hơn ngày kết thúc.";
+$MESS["INTR_ABSENCE_IBLOCK_MODULE"] = "Mô-đun Information Blocks chưa được cài đặt.";
+$MESS["INTR_ABSENCE_NAME"] = "Lý do cho sự vắng mặt *";
+$MESS["INTR_ABSENCE_NAME_HINT"] = "Lý do vắng mặt sẽ được hiển thị cho tất cả nhân viên";
+$MESS["INTR_ABSENCE_NO_TYPE"] = "(không xác định)";
+$MESS["INTR_ABSENCE_PERIOD"] = "Thời gian vắng mặt";
+$MESS["INTR_ABSENCE_SUCCESS"] = "Mục vắng mặt đã được thêm vào.";
+$MESS["INTR_ABSENCE_TYPE"] = "Loại vắng mặt";
+$MESS["INTR_ABSENCE_USER"] = "Chọn người vắng mặt *";
+$MESS["INTR_ADD_TITLE"] = "Thêm mục";
+$MESS["INTR_EDIT_TITLE"] = "Chỉnh sửa mục vắng mặt";
+$MESS["INTR_USER_CHOOSE"] = "Chọn từ cấu trúc";
+$MESS["INTR_USER_ERR_NO_RIGHT"] = "Truy cập để thay đổi không được cấp";

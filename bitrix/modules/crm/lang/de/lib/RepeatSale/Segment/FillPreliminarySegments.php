@@ -1,0 +1,25 @@
+<?php
+$MESS["CRM_FPS_12MONTH_ENTITY_TITLE_PATTERN"] = "Wiederholter Verkauf nach Skript: Verlorener Kunde";
+$MESS["CRM_FPS_12MONTH_PROMPT"] = "Der Kunde macht aus irgendeinem Grund keine Geschäfte mehr mit Ihrem Unternehmen. Kontaktieren Sie ihn, um Ihre Produkte oder Dienstleistungen anzubieten.";
+$MESS["CRM_FPS_12MONTH_TITLE"] = "Verlorener Kunden";
+$MESS["CRM_FPS_AI_APPROVE_ENTITY_TITLE_PATTERN"] = "Wiederholter Verkauf \"Holiday Shopping\"";
+$MESS["CRM_FPS_AI_APPROVE_PROMPT"] = "Dieser Kunde hat vor einem Jahr einen Kauf an Feiertagen getätigt. Prüfen Sie, ob der Zeitpunkt für den nächsten Kauf naht, und kontaktieren Sie den Kunden, um ihm Produkte oder Dienstleistungen anzubieten.";
+$MESS["CRM_FPS_AI_APPROVE_TITLE"] = "Holiday Shopping (integriert)";
+$MESS["CRM_FPS_AI_SCREENING_ENTITY_TITLE_PATTERN"] = "Wiederholter Verkauf \"Holiday Shopping\"";
+$MESS["CRM_FPS_AI_SCREENING_PROMPT"] = "Dieser Kunde hat vor einem Jahr einen Kauf an Feiertagen getätigt. Prüfen Sie, ob der Zeitpunkt für den nächsten Kauf naht, und kontaktieren Sie den Kunden, um ihm Produkte oder Dienstleistungen anzubieten.";
+$MESS["CRM_FPS_AI_SCREENING_TITLE"] = "Holiday Shopping";
+$MESS["CRM_FPS_EVERY_HALF_YEAR_ENTITY_TITLE_PATTERN"] = "Wiederholter Verkauf nach Skript: Halbjährlicher Kunde";
+$MESS["CRM_FPS_EVERY_HALF_YEAR_PROMPT"] = "Dieser Kunde tätigt zweimal im Jahr einen Kauf, und der Zeitpunkt für seine nächste Bestellung rückt näher. Kontaktieren Sie den Kunden, um Ihre Produkte oder Dienstleistungen anzubieten.";
+$MESS["CRM_FPS_EVERY_HALF_YEAR_TITLE"] = "Halbjährlicher Kunde";
+$MESS["CRM_FPS_EVERY_MONTH_ENTITY_TITLE_PATTERN"] = "Wiederholter Verkauf nach Skript: Monatlicher Kunde";
+$MESS["CRM_FPS_EVERY_MONTH_PROMPT"] = "Dieser Stammkunde tätigt einmal im Monat einen Kauf, und die Zeit für die nächste Bestellung rückt näher. Kontaktieren Sie den Kunden, um Ihre Produkte oder Dienstleistungen anzubieten.";
+$MESS["CRM_FPS_EVERY_MONTH_TITLE"] = "Monatlicher Kunde";
+$MESS["CRM_FPS_EVERY_YEAR_ENTITY_TITLE_PATTERN"] = "Wiederholter Verkauf nach Skript: Jährlicher Kunde";
+$MESS["CRM_FPS_EVERY_YEAR_PROMPT"] = "Dieser Kunde tätigt einmal zur gleichen Zeit des Jahres einen Kauf. Fast ein Jahr ist seit dem letzten Kauf vergangen. Erinnern Sie den Kunden an die Dinge, die er letztes Jahr gekauft hat.";
+$MESS["CRM_FPS_EVERY_YEAR_TITLE"] = "Jährlicher Kunde";
+$MESS["CRM_FPS_LESS_12MONTH_ENTITY_TITLE_PATTERN"] = "Wiederholter Verkauf nach Skript: Ruhender Kunde";
+$MESS["CRM_FPS_LESS_12MONTH_PROMPT"] = "Der Kunde war früher aktiv, hat aber eine Weile lang keinen Kauf getätigt. Melden Sie sich bei ihm, und bieten Sie ihm ein lukratives Geschäft an.";
+$MESS["CRM_FPS_LESS_12MONTH_TITLE"] = "Ruhender Kunde";
+$MESS["CRM_FPS_REMAINING_ENTITY_TITLE_PATTERN"] = "Wiederholter Verkauf \"Beliebige Bestellung\"";
+$MESS["CRM_FPS_REMAINING_PROMPT"] = "Das ist ein wiederkehrender Kunde. Überprüfen Sie, ob jetzt ein guter Zeitpunkt ist, etwas zum Kaufen wieder anzubieten.";
+$MESS["CRM_FPS_REMAINING_TITLE"] = "Beliebige Bestellung";

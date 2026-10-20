@@ -1,0 +1,34 @@
+<?
+$MESS["JSADM_CALEND_CURR"] = "वर्तमान";
+$MESS["JSADM_CALEND_CURR_WEEK"] = "वर्तमान";
+$MESS["JSADM_CALEND_NEXT"] = "अगला";
+$MESS["JSADM_CALEND_NEXT_WEEK"] = "अगला";
+$MESS["JSADM_CALEND_PREV"] = "पिछला";
+$MESS["JSADM_CALEND_PREV_WEEK"] = "पिछला";
+$MESS["JSADM_FAV_ADD"] = "पसंदीदा में जोड़ें";
+$MESS["JSADM_FAV_ADD_ERR"] = "पसंदीदा में लिंक जोड़ने में त्रुटि।";
+$MESS["JSADM_FAV_ADD_SUC"] = "लिंक पसंदीदा में जोड़ा दिया गया है।";
+$MESS["JSADM_FAV_DEL"] = "पसंदीदा से निकालें";
+$MESS["JSADM_FAV_DEL_ERR"] = "पसंदीदा से लिंक हटाने में त्रुटि।";
+$MESS["JSADM_FAV_DEL_SUC"] = "लिंक पसंदीदा से हटा दिया गया है।";
+$MESS["JSADM_FILE"] = "फ़ाइल जोड़ें";
+$MESS["JSADM_FILE_M"] = "फ़ाइल जोड़ें";
+$MESS["JSADM_FLT_DELETE"] = "डिलीट करें";
+$MESS["JSADM_FLT_DEL_CONFIRM"] = "क्या आप वाकई यह फिल्टर डिलीट करना चाहते हैं?";
+$MESS["JSADM_FLT_DEL_ERROR"] = "फिल्टर हटाने में त्रुटि।";
+$MESS["JSADM_FLT_FOLD"] = "फ़िल्टर छुपाएँ";
+$MESS["JSADM_FLT_HIDE_ALL"] = "सभी फ़िल्टर छुपाएँ";
+$MESS["JSADM_FLT_NEW_NAME"] = "नया फ़िल्टर";
+$MESS["JSADM_FLT_NO_NAME"] = "शीर्षकहीन";
+$MESS["JSADM_FLT_SAVE"] = "सेव करें";
+$MESS["JSADM_FLT_SAVE_AS"] = "के रूप में सेव करें";
+$MESS["JSADM_FLT_SAVE_ERROR"] = "फिल्टर सेव करने में त्रुटि।";
+$MESS["JSADM_FLT_SAVE_TITLE"] = "फ़िल्टर सेव करें";
+$MESS["JSADM_FLT_SHOW_ALL"] = "सभी फ़िल्टर दिखाएँ";
+$MESS["JSADM_FLT_UNFOLD"] = "फ़िल्टर दिखाएँ";
+$MESS["JSADM_LIST_SELECTEDALL"] = "सभी";
+$MESS["JSADM_PIN_OFF"] = "बार अनपिन करें";
+$MESS["JSADM_PIN_ON"] = "बार पिन करें";
+$MESS["JSADM_TABS_COLLAPSE"] = "टैब्स संकुचित करें";
+$MESS["JSADM_TABS_EXPAND"] = "टैबों का विस्तार करें";
+?>

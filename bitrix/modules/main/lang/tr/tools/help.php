@@ -1,0 +1,34 @@
+<?
+$MESS["HELP_ACCESS_DENIED"] = "Erişim Reddedildi";
+$MESS["HELP_BACK"] = "Geri";
+$MESS["HELP_CLOSE"] = "Kapat";
+$MESS["HELP_COLLAPSE_ALL"] = "Tümünü daralt";
+$MESS["HELP_CONFIRM_DELETE"] = "Dosya ve/veya klasörü silmek istediğinden emin misin?";
+$MESS["HELP_CREATE"] = "Oluştur";
+$MESS["HELP_CREATE_FOLDER_ERROR"] = "Bir klasör oluşturulurken hata oluştu";
+$MESS["HELP_CURRENT_FOLDER"] = "Geçerli klasör:";
+$MESS["HELP_DELETE"] = "Sil";
+$MESS["HELP_DELETE_ERROR"] = "Dosya silme hatası";
+$MESS["HELP_EDIT"] = "Düzenle";
+$MESS["HELP_ERROR_DELETE_FOLDER"] = "#FOLDER# klasörü silme hatası";
+$MESS["HELP_EXPAND_ALL"] = "Tümünü Genişlet";
+$MESS["HELP_FILENAME"] = "Dosya Adı:";
+$MESS["HELP_FILE_EXISTS"] = "Belirtilen adlı doya veya klasör zaten mevcut";
+$MESS["HELP_FILE_NOT_EXIST"] = "#FILE# dosyası yok.";
+$MESS["HELP_FILE_NOT_FOUND"] = "Yardım dosyası bulunamadı";
+$MESS["HELP_FILE_SAVE_ERROR"] = "Dosya kaydedilirken hata oluştu";
+$MESS["HELP_FOLDER_NOT_EMPTY"] = "#FOLDER# klasörü silme hatası (boş değil)";
+$MESS["HELP_FOLDER_NOT_EXIST"] = "#FOLDER# klasörü yok";
+$MESS["HELP_FORGOT_FILENAME"] = "Lütfen dosya adı belirt (\"Dosya adı\")";
+$MESS["HELP_HEADER"] = "Başlık:";
+$MESS["HELP_HIDE"] = "Gizle";
+$MESS["HELP_IS_FOLDER"] = "Klasör oluştururluyor:";
+$MESS["HELP_KERNEL"] = "Çekirdek";
+$MESS["HELP_MOVE_DOWN"] = "Aşağı taşı";
+$MESS["HELP_MOVE_UP"] = "Yukarı Taşı";
+$MESS["HELP_RESET"] = "Sıfırla";
+$MESS["HELP_SEARCH"] = "Ara";
+$MESS["HELP_SORT"] = "Sıralama:";
+$MESS["HELP_TITLE"] = "Yardım";
+$MESS["HELP_TREE"] = "Başlık listesi ile senkronize et";
+?>

@@ -1,0 +1,30 @@
+<?
+$MESS["FILEMAN_ACCESS_TITLE"] = "Erişim Hakları";
+$MESS["FM_FOLDER_ACCESS_DENIED"] = "Reddet";
+$MESS["FM_FOLDER_ACCESS_READ"] = "Oku";
+$MESS["FM_FOLDER_ACCESS_WRITE"] = "Yaz";
+$MESS["FM_FOLDER_ACCESS_FULL"] = "Tam Erişim";
+$MESS["FM_FOLDER_ACCESS_WORKFLOW"] = "İş Akışı";
+$MESS["FILEMAN_FOLDER_ACCESS_INHERIT"] = "Devral";
+$MESS["FILEMAN_ACCESS_TO_DENIED"] = "Erişim haklarını değiştirmek için yeterli haklar yok ";
+$MESS["FILEMAN_ACCESS_CHANGE_TO"] = "Şuna erişim haklarını değiştir: ";
+$MESS["FILEMAN_ACCESS_FOLDERS_FILES"] = "dosyalar/klasörler:";
+$MESS["FILEMAN_ACCESS_DIFFERENT"] = "Bu grubun erişim ayarları klasörler için farklı haklar sağlar! Kaydettikten sonra, tüm klasörlere erişim hakları birleştirilmiş olacak.";
+$MESS["FILEMAN_ACCESS_GROUP"] = "Grup";
+$MESS["FILEMAN_ACCESS_LEVEL"] = "Erişim Seviyesi";
+$MESS["FILEMAN_ACCESS_LEVEL_CUR"] = "Geçerli erişim düzeyi";
+$MESS["FILEMAN_ACCESS_LEVEL_NOTCH"] = "(değiştirmeden bırak)";
+$MESS["FILEMAN_ACCESS_DIFF_GROUP"] = "Bazı dosya ve klasörlerin bu grup için farklı erişim düzeyleri var:";
+$MESS["FILEMAN_ACCESS_GROUP_INHERIT"] = "&quot;Devir alınan&quot; erişim seviyesi ile tüm gruplar";
+$MESS["FILEMAN_ACCESS_DIFF_LEVEL"] = "Bazı dosya ve klasörlerin farklı erişim düzeyleri var:";
+$MESS["FILEMAN_ACCESS_SAVE"] = "Kaydet";
+$MESS["FILEMAN_ACCESS_APPLY"] = "Uygula";
+$MESS["FILEMAN_ACCESS_RESET"] = "Sıfırla";
+$MESS["FILEMAN_ACCESS_FOR_GROUP"] = "Kullanıcı grubu için";
+$MESS["FILEMAN_ACCESS_FOR_GROUP2"] = "yazma izinleri belirlendi. Herhangi kayıtlı kullanıcı bu dosyaları ve/veya klasörleri değiştirebilir. Gerçekten değişiklikleri kaydetmek istiyor musun?";
+$MESS["FILEMAN_ACCESS_FILE"] = "Dosya";
+$MESS["FILEMAN_CMENU_CAT"] = "Klasör";
+$MESS["FILEMAN_TAB"] = "Erişim İzinleri";
+$MESS["FILEMAN_TAB_ALT"] = "Erişim izni ayarları";
+$MESS["FILEMAN_FILE_OR_FOLDER"] = "Dosya/Klasör";
+?>

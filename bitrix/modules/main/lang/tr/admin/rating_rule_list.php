@@ -1,0 +1,33 @@
+<?
+$MESS["MAIN_RATING_RULE_LIST"] = "Işlem Kuralları";
+$MESS["RATING_RULE_ACTIVE"] = "Aktif";
+$MESS["RATING_RULE_ACTIVE_NO"] = "Hayır";
+$MESS["RATING_RULE_ACTIVE_YES"] = "Evet";
+$MESS["RATING_RULE_CREATED"] = "Oluşturulma Tarihi";
+$MESS["RATING_RULE_ENTITY_TYPE_ID"] = "Bağlayıcı";
+$MESS["RATING_RULE_LAST_APPLIED"] = "Son Uygulanan";
+$MESS["RATING_RULE_LAST_MODIFIED"] = "Son Değiştirilme Tarihi";
+$MESS["RATING_RULE_LIST_ADD"] = "Yeni Kural";
+$MESS["RATING_RULE_LIST_ADD_TITLE"] = "Yeni bir işleme kuralı oluştur";
+$MESS["RATING_RULE_LIST_DEL"] = "Sil";
+$MESS["RATING_RULE_LIST_DEL_CONF"] = "Bu kuralı silmek istediğinden emin misin?";
+$MESS["RATING_RULE_LIST_EDIT"] = "Parametreleri Düzenle";
+$MESS["RATING_RULE_LIST_ERR_APP"] = "Kural uygulanırken hata oluştu.";
+$MESS["RATING_RULE_LIST_ERR_DEL"] = "Kural silme hatası.";
+$MESS["RATING_RULE_LIST_ERR_EDIT"] = "Kural düzenleme hatası.";
+$MESS["RATING_RULE_LIST_FLT_ACTIVE"] = "Aktif";
+$MESS["RATING_RULE_LIST_FLT_ACTIVE_N"] = "pasif";
+$MESS["RATING_RULE_LIST_FLT_ACTIVE_Y"] = "Aktif";
+$MESS["RATING_RULE_LIST_FLT_ALL"] = "(Tümü)";
+$MESS["RATING_RULE_LIST_FLT_ENTITY_TYPE_ID"] = "Varlık";
+$MESS["RATING_RULE_LIST_FLT_ID"] = "ID";
+$MESS["RATING_RULE_LIST_FLT_NAME"] = "Ad";
+$MESS["RATING_RULE_LIST_FLT_find"] = "Ara:";
+$MESS["RATING_RULE_LIST_NAV"] = "Işlem Kuralları";
+$MESS["RATING_RULE_LIST_REAPPLY"] = "Kuralı Uygula";
+$MESS["RATING_RULE_NAME"] = "Ad";
+$MESS["RATING_RULE_STATUS"] = "Durum";
+$MESS["RATING_RULE_STATUS_DONE"] = "uygulandı";
+$MESS["RATING_RULE_STATUS_WAITING"] = "Bekleyen";
+$MESS["RATING_RULE_STATUS_WORKING"] = "uygulanıyor";
+?>

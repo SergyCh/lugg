@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_HOOK_SPEED_HELP"] = "サイト強化の詳細";
+$MESS["LANDING_HOOK_SPEED_TTILE"] = "サイト強化";
+$MESS["LANDING_HOOK_SPEED_USE_WEBP"] = "画像をWEBPに変換";
+$MESS["LANDING_HOOK_SPEED_USE_WEBPACK"] = "スタイルとスクリプトの遅延読み込み";

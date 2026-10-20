@@ -1,0 +1,30 @@
+<?
+$MESS["CRM_PHASE_SEMANTICS_DEAL_CAPTION"] = "Aşamaları seç";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_FAILURE"] = "\"Deal lost\" stage";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_GROUP_TITLE"] = "Aşamalar";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_PROCESS"] = "\"Deal in progress\" stages group";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SELECTOR_TITLE"] = "Aşama ya da kategori seç";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SUCCESS"] = "\"Deal won\" stage";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_UNDEFINED"] = "Seçilmemiş";
+$MESS["CRM_PHASE_SEMANTICS_FAILURE"] = "\"Deal lost\" stage";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_CAPTION"] = "Durum seç";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_FAILURE"] = "\"Fatura reddedildi\" durumu grubu";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_GROUP_TITLE"] = "Durumlar";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_PROCESS"] = "\"Fature işleniyor\" durumu grubu";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SELECTOR_TITLE"] = "Durum ya da kategori seç";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SUCCESS"] = "\"Fatura ödendi\" durumu";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_UNDEFINED"] = "Seçilmemiş";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_CAPTION"] = "Durum seç";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_FAILURE"] = "\"Müşteri adayı başarısız oldu\" durumu grubu";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_GROUP_TITLE"] = "Durumlar";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_PROCESS"] = "\"Müşteri adayı işleniyor\" durumu grubu";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SELECTOR_TITLE"] = "Durum ya da kategori seç";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SUCCESS"] = "\"Müşteri adayı dönüştürüldü\" durumu";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_UNDEFINED"] = "Seçilmemiş";
+$MESS["CRM_PHASE_SEMANTICS_PROCESS"] = "\"Deal in progress\" stages group";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_FAILURE"] = "\"Teklif Reddedildi\" durum grubu";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_PROCESS"] = "\"Teklif Açıldı\" durum grubu";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_SUCCESS"] = "\"Teklif Onaylandı\" durumu";
+$MESS["CRM_PHASE_SEMANTICS_SUCCESS"] = "\"Deal won\" stage";
+$MESS["CRM_PHASE_SEMANTICS_UNDEFINED"] = "Seçilmemiş";
+?>

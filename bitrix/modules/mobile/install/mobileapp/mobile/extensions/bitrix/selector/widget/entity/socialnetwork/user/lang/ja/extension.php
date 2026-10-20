@@ -1,0 +1,3 @@
+<?php
+$MESS["SELECTOR_COMPONENT_PICK_USER_2"] = "ユーザー";
+$MESS["SELECTOR_COMPONENT_START_TYPING_TO_SEARCH_USER"] = "ユーザーを検索するには入力を開始してください";

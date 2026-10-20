@@ -1,0 +1,31 @@
+<?
+$MESS["calend_apr"] = "Nisan";
+$MESS["calend_aug"] = "Ağustos";
+$MESS["calend_curr"] = "Şimdiki aya git";
+$MESS["calend_date"] = "Tarih ekle";
+$MESS["calend_des"] = "Aralık";
+$MESS["calend_feb"] = "Şubat";
+$MESS["calend_fr"] = "Cu";
+$MESS["calend_jan"] = "Ocak";
+$MESS["calend_jul"] = "Temmuz";
+$MESS["calend_jun"] = "Haziran";
+$MESS["calend_mar"] = "Mart";
+$MESS["calend_may"] = "Mayıs";
+$MESS["calend_mo"] = "Pt";
+$MESS["calend_next_mon"] = "Gelecek Ay";
+$MESS["calend_next_year"] = "Gelecek Yıl";
+$MESS["calend_nov"] = "Kasım";
+$MESS["calend_okt"] = "Ekim";
+$MESS["calend_per_mon"] = "Periyot: ay";
+$MESS["calend_per_week"] = "Periyot: hafta";
+$MESS["calend_per_year"] = "Periyot: yıl";
+$MESS["calend_prev_mon"] = "Önceki Ay";
+$MESS["calend_prev_year"] = "Önceki Yıl";
+$MESS["calend_sa"] = "Ct";
+$MESS["calend_sep"] = "Eylül";
+$MESS["calend_su"] = "Pz";
+$MESS["calend_th"] = "Pe";
+$MESS["calend_title"] = "Takvim";
+$MESS["calend_tu"] = "Sa";
+$MESS["calend_we"] = "Ça";
+?>

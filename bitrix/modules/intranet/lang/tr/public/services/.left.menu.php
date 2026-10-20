@@ -1,0 +1,20 @@
+<?php
+$MESS["SERVICES_MENU_BOARD"] = "İlanlar";
+$MESS["SERVICES_MENU_BP"] = "İş Süreçleri";
+$MESS["SERVICES_MENU_CONTACT_CENTER"] = "İletişim merkezi";
+$MESS["SERVICES_MENU_EVENTLIST"] = "Değişiklik Günlüğü";
+$MESS["SERVICES_MENU_FAQ"] = "SSS";
+$MESS["SERVICES_MENU_IDEA"] = "Fikirler";
+$MESS["SERVICES_MENU_LEARNING"] = "Eğitim";
+$MESS["SERVICES_MENU_LINKS"] = "Bağlantı Dizini";
+$MESS["SERVICES_MENU_LISTS"] = "Listeler";
+$MESS["SERVICES_MENU_MEETING"] = "Toplantılar";
+$MESS["SERVICES_MENU_MEETING_ROOM"] = "Toplantı Odası Rezervasyonu";
+$MESS["SERVICES_MENU_OPENLINES"] = "Açık Kanallar";
+$MESS["SERVICES_MENU_PROCESSES"] = "İşlemler";
+$MESS["SERVICES_MENU_REQUESTS"] = "E-Siparişler";
+$MESS["SERVICES_MENU_SUBSCR"] = "Üyelik";
+$MESS["SERVICES_MENU_SUPPORT"] = "Teknik Destek";
+$MESS["SERVICES_MENU_TELEPHONY"] = "Telefon";
+$MESS["SERVICES_MENU_VOTE"] = "Anketler";
+$MESS["SERVICES_MENU_WIKI"] = "Wiki";

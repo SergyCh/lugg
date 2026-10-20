@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ORDER_MODIFICATION_STATUS_ID"] = "注文ステータスが変更されました";
+$MESS["CRM_ORDER_SHIPMENT_MODIFICATION_STATUS_ID"] = "出荷ステータスが変更されました";
+?>

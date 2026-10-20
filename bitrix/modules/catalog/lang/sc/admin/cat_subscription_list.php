@@ -1,0 +1,26 @@
+<?php
+$MESS["PSL_ACCESS_DENIED"] = "访问被拒绝";
+$MESS["PSL_ACTION_ACTIVATE"] = "激活";
+$MESS["PSL_ACTION_DEACTIVATE"] = "停用";
+$MESS["PSL_ACTION_DELETE"] = "删除";
+$MESS["PSL_ACTIVE"] = "活动";
+$MESS["PSL_CONTACT_TYPE"] = "联系人类型";
+$MESS["PSL_DATE_FROM"] = "订阅生效起始时间";
+$MESS["PSL_DATE_TO"] = "订阅生效到期时间";
+$MESS["PSL_DELETE_SUBSCRIBE"] = "删除";
+$MESS["PSL_FILTER_ACTIVE"] = "活动";
+$MESS["PSL_FILTER_CONTACT_TYPE"] = "联系人类型";
+$MESS["PSL_FILTER_DATE_FROM"] = "订阅生效起始时间";
+$MESS["PSL_FILTER_DATE_TO"] = "订阅生效到期时间";
+$MESS["PSL_FILTER_ID"] = "ID";
+$MESS["PSL_FILTER_ITEM_ID"] = "产品 ID";
+$MESS["PSL_FILTER_NO"] = "否";
+$MESS["PSL_FILTER_USER_CONTACT"] = "用户联系方式";
+$MESS["PSL_FILTER_USER_ID"] = "用户";
+$MESS["PSL_FILTER_YES"] = "是";
+$MESS["PSL_ITEM_ID"] = "产品 ID";
+$MESS["PSL_PAGE_TITLE"] = "订阅";
+$MESS["PSL_PRODUCT_NAME"] = "产品名称";
+$MESS["PSL_SITE_ID"] = "网站 ID";
+$MESS["PSL_USER"] = "用户";
+$MESS["PSL_USER_CONTACT"] = "用户联系方式";

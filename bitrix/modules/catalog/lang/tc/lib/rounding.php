@@ -1,0 +1,4 @@
+<?php
+$MESS["ROUNDING_TYPE_ROUND_DOWN"] = "對客戶有利";
+$MESS["ROUNDING_TYPE_ROUND_MATH"] = "使用數學規則";
+$MESS["ROUNDING_TYPE_ROUND_UP"] = "對您有利";

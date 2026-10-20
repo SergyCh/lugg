@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_RIGHTS_R_CREATE"] = "建立新網站";
+$MESS["LANDING_RIGHTS_R_KNOWLEDGE24"] = "建立新知識庫";
+$MESS["LANDING_RIGHTS_R_MENU24"] = "顯示選單項目";
+?>

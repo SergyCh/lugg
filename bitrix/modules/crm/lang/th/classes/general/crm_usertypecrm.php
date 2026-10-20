@@ -1,0 +1,9 @@
+<?
+$MESS["USER_TYPE_CRM_DESCRIPTION"] = "ผูกกับองค์ประกอบ CRM";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE"] = "เอนทิตี้ที่ใช้ได้";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_COMPANY"] = "บริษัท";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_CONTACT"] = "รายชื่อติดต่อ";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_DEAL"] = "ดีล";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_LEAD"] = "ลีด";
+$MESS["USER_TYPE_CRM_ENTITY_TYPE_ORDER"] = "คำสั่งซื้อ";
+?>

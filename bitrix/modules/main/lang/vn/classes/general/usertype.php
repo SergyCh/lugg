@@ -1,0 +1,24 @@
+<?php
+$MESS["MAIN_EDIT"] = "Chỉnh sửa";
+$MESS["USER_TYPE_ADD_ALREADY_ERROR"] = "Trường #FIELD_NAME# cho thực thể #ENTITY_ID# đã tồn tại.";
+$MESS["USER_TYPE_ADD_ERROR"] = "Đã xảy ra lỗi khi cố gắng thêm #FIELD_NAME# vào thực thể #ENTITY_ID#.";
+$MESS["USER_TYPE_DELETE_ERROR"] = "Lỗi xóa #FIELD_NAME# cho #ENTITY_ID# đối tượng.";
+$MESS["USER_TYPE_EDIT_TAB"] = "Các trường tùy chỉnh";
+$MESS["USER_TYPE_EDIT_TAB_HREF"] = "Tùy chỉnh";
+$MESS["USER_TYPE_EDIT_TAB_TITLE"] = "Các trường tùy chỉnh";
+$MESS["USER_TYPE_ENTITY_ID_INVALID"] = "Nhận dạng thực thể chứa các ký tự không hợp lệ. Ký tự hợp lệ là: A-Z, 0-9 và _.";
+$MESS["USER_TYPE_ENTITY_ID_MISSING"] = "Các thực thể không được xác định.";
+$MESS["USER_TYPE_ENTITY_ID_TOO_LONG1"] = "Nhận dạng thực thể là quá dài (vượt quá 50 ký tự).";
+$MESS["USER_TYPE_FIELD_NAME_INVALID"] = "Tên trường chứa ký tự không hợp lệ. Ký tự hợp lệ là: A-Z, 0-9 và _.";
+$MESS["USER_TYPE_FIELD_NAME_MISSING"] = "Tên trường không được xác định.";
+$MESS["USER_TYPE_FIELD_NAME_NOT_UF"] = "Tên trường đầu ngữ không được là UF_";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG"] = "ên trường quá dài (vượt quá 20 ký tự).";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG1"] = "Tên trường quá dài (vượt quá 50 ký tự).";
+$MESS["USER_TYPE_FIELD_NAME_TOO_SHORT"] = "Tên trường quá ngắn (ít hơn 4 ký tự).";
+$MESS["USER_TYPE_FIELD_VALUE_IS_MISSING"] = "Các trường bắt buộc #FIELD_NAME# bị thiếu.";
+$MESS["USER_TYPE_PROP_ADD"] = "Thêm";
+$MESS["USER_TYPE_TABLE_CREATION_ERROR"] = "Đã xảy ra lỗi trong khi tạo bảng thuộc tính thực thể cho #ENTITY_ID#.";
+$MESS["USER_TYPE_UPDATE_ERROR"] = "Lỗi chỉnh sửa #FIELD_NAME# cho #ENTITY_ID# đối tượng.";
+$MESS["USER_TYPE_USER_TYPE_ID_INVALID"] = "Các loại tùy chỉnh không hợp lệ.";
+$MESS["USER_TYPE_USER_TYPE_ID_MISSING"] = "Các loại tùy chỉnh bị thiếu.";
+$MESS["USER_TYPE_XML_ID_UNIQ"] = "Danh sách yếu tố với XML_ID=#XML_ID# đã tồn tại.";

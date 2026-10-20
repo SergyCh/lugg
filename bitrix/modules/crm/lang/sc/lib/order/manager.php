@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_ORDER_CHECK_TITLE"] = "收据\"#NAME#\"于#DATE_PRINT#";

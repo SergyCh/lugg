@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_CTRNA_EMPTY_MESSAGE"] = "未指定消息文本";
+$MESS["CRM_CTRNA_EMPTY_TO_USERS"] = "找不到消息收件人。";
+$MESS["CRM_CTRNA_FORMAT_ROBOT"] = "控制规则";
+$MESS["CRM_CTRNA_MESSAGE"] = "消息文本";
+$MESS["CRM_CTRNA_TO_HEAD"] = "主管";
+$MESS["CRM_CTRNA_TO_USERS"] = "收件人 ";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["CALENDAR_UPDATE_STRUCTURE_TITLE"] = "日历结构优化";
+?>

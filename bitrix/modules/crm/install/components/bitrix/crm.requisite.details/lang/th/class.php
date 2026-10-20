@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "ไม่ได้ติดตั้งโมดูล CRM";
+$MESS["CRM_REQUISITE_DETAILS_AUTOCOMPLETE"] = "ค้นหารายละเอียด";
+$MESS["CRM_REQUISITE_DETAILS_ERR_COMPANY_REQUISITE_READ_DENIED"] = "สิทธิ์เข้าถึงในการอ่านรายละเอียดบริษัทถูกปฏิเสธ (ไอดี = #ID#)";
+$MESS["CRM_REQUISITE_DETAILS_ERR_COMPANY_REQUISITE_WRITE_DENIED"] = "สิทธิ์เข้าถึงในการเขียนรายละเอียดบริษัทถูกปฏิเสธ (ไอดี = #ID#)";
+$MESS["CRM_REQUISITE_DETAILS_ERR_CONTACT_REQUISITE_READ_DENIED"] = "สิทธิ์เข้าถึงในการอ่านรายละเอียดรายชื่อติดต่อถูกปฏิเสธ (ไอดี = #ID#)";
+$MESS["CRM_REQUISITE_DETAILS_ERR_CONTACT_REQUISITE_WRITE_DENIED"] = "สิทธิ์เข้าถึงในการเขียนรายละเอียดรายชื่อติดต่อถูกปฏิเสธ (ไอดี = #ID#)";
+$MESS["CRM_REQUISITE_DETAILS_ERR_EXTERNAL_DATA_NOT_DEFINED"] = "ไม่ได้ระบุพารามิเตอร์ที่มีข้อมูลรายละเอียดภายนอก";
+$MESS["CRM_REQUISITE_DETAILS_ERR_INVALID_ENTITY_ID_TO_SAVE"] = "ไม่ได้กำหนดเอนทิตี้แม่ที่จะบันทึกรายละเอียดลงไป";
+$MESS["CRM_REQUISITE_DETAILS_ERR_INVALID_EXTERNAL_DATA"] = "ข้อมูลภายนอกไม่ถูกต้อง";
+$MESS["CRM_REQUISITE_DETAILS_ERR_INVALID_FORM_DATA"] = "ไม่ได้ระบุพารามิเตอร์ที่มีข้อมูลแบบฟอร์ม";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_COUNTRY_ID_IS_NOT_DEFINED"] = "ไม่ได้กำหนดประเทศของรายละเอียด";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_ID_NOT_DEFINED"] = "ไม่ได้ระบุเทมเพลตรายละเอียด";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_NOT_FOUND"] = "ไม่พบเทมเพลตรายละเอียด";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PREV_PRESET_COUNTRY_ID_IS_NOT_DEFINED"] = "เทมเพลตก่อนหน้าไม่ได้ระบุประเทศของรายละเอียด";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PREV_PRESET_NOT_FOUND"] = "ไม่พบเทมเพลตรายละเอียดก่อนหน้า";
+$MESS["CRM_REQUISITE_DETAILS_ERR_REQUISITE_READ_PERMISSIONS"] = "สิทธิ์เข้าถึงในการอ่านรายละเอียดถูกปฏิเสธ (ไอดี = #ID#)";
+$MESS["CRM_REQUISITE_DETAILS_FORM_TITLE"] = "แก้ไขรายละเอียด";
+$MESS["CRM_REQUISITE_DETAILS_FORM_TITLE_READ_ONLY"] = "ดูรายละเอียด";
+$MESS["CRM_REQUISITE_DETAILS_PRESET"] = "เทมเพลต";

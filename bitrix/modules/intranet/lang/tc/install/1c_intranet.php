@@ -1,0 +1,4 @@
+<?
+$MESS["1C_INTRANET_FIELD_DEPARTMENT"] = "部門";
+$MESS["1C_INTRANET_FIELD_UF_1C"] = "來自 1C 的使用者";
+?>

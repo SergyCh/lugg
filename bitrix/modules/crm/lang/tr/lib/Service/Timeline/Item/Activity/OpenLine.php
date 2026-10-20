@@ -1,0 +1,10 @@
+<?php
+$MESS["CRM_TIMELINE_BLOCK_CLIENT_MARK_NEGATIVE"] = "Kötü olarak değerlendirildi";
+$MESS["CRM_TIMELINE_BLOCK_CLIENT_MARK_NEUTRAL"] = "Normal olarak değerlendirildi";
+$MESS["CRM_TIMELINE_BLOCK_CLIENT_MARK_POSITIVE"] = "İyi olarak değerlendirildi";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_CHANNEL"] = "Kanal";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_CLIENT"] = "Müşteri";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_NAME"] = "Ad";
+$MESS["CRM_TIMELINE_BUTTON_SEE_CHAT"] = "Görüntüle";
+$MESS["CRM_TIMELINE_TAG_CHAT_NOT_READ"] = "Okunmamış";
+$MESS["CRM_TIMELINE_TITLE_OPEN_LINE_DONE"] = "Müşteri sohbeti sona erdi";

@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_FOLDER_LINK_MODEL_ERROR_COULD_NOT_COPY_LINK"] = "无法复制符号链接文件夹。";
+?>

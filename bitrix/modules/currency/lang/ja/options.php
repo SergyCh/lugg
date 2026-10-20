@@ -1,0 +1,32 @@
+<?
+$MESS["BASE_CURRENCY"] = "基本価格通貨";
+$MESS["COP_SYS_ROU"] = "サービスルーチン";
+$MESS["CO_TAB_RIGHTS"] = "アクセス";
+$MESS["CO_TAB_RIGHTS_TITLE"] = "モジュールアクセス許可";
+$MESS["CURRENCY_AGENTS"] = "担当者";
+$MESS["CURRENCY_AGENTS_ACTIVATE"] = "エージェントをアクティブにする";
+$MESS["CURRENCY_AGENTS_ACTIVE_NO"] = "いいえ";
+$MESS["CURRENCY_AGENTS_ACTIVE_YES"] = "はい";
+$MESS["CURRENCY_AGENTS_CREATE_AGENT"] = "エージェントを作成する";
+$MESS["CURRENCY_AGENTS_DEACTIVATE"] = "エージェントを無効にする";
+$MESS["CURRENCY_AGENTS_LAST_EXEC"] = "最後に実行した";
+$MESS["CURRENCY_AGENTS_NEXT_EXEC"] = "次の実行";
+$MESS["CURRENCY_AGENTS_PLANNED_NEXT_EXEC"] = "最初の予定実行";
+$MESS["CURRENCY_AGENTS_TITLE"] = "モジュールエージェントに関する情報";
+$MESS["CURRENCY_BASE_RATE"] = "現在の基本料金";
+$MESS["CURRENCY_BASE_RATE_AGENT"] = "通貨ベース為替レート計算エージェント";
+$MESS["CURRENCY_BASE_RATE_AGENT_ABSENT"] = "注意! 通貨ベース為替レート計算エージェントがありません!";
+$MESS["CURRENCY_BASE_RATE_AGENT_ACTIVE"] = "アクティブ";
+$MESS["CURRENCY_BASE_RATE_TITLE"] = "基本通貨への実際の為替レート";
+$MESS["CURRENCY_PROCEDURES"] = "サービス操作";
+$MESS["CURRENCY_SETTINGS"] = "一般設定";
+$MESS["CURRENCY_SETTINGS_TITLE"] = "モジュールの基本パラメータ";
+$MESS["CUR_OPTIONS_BTN_HINT_RESTORE_DEFAULT"] = "デフォルト値を設定する";
+$MESS["CUR_OPTIONS_BTN_HINT_RESTORE_DEFAULT_WARNING"] = "注意! すべてのパラメータがデフォルト値にリセットされます  続行しますか?";
+$MESS["CUR_OPTIONS_BTN_RESET"] = "リセット";
+$MESS["CUR_OPTIONS_BTN_RESET_TITLE"] = "すべての保存されていない変更を元に戻す";
+$MESS["CUR_OPTIONS_BTN_RESTORE_DEFAULT"] = "デフォルト";
+$MESS["CUR_OPTIONS_BTN_SAVE"] = "保存";
+$MESS["CUR_OPTIONS_BTN_SAVE_TITLE"] = "変更内容を保存";
+$MESS["CUR_PROCEDURES_BTN_RECALC"] = "再計算する";
+?>

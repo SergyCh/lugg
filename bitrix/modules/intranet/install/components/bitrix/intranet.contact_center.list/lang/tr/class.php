@@ -1,0 +1,11 @@
+<?php
+$MESS["CONTACT_CENTER_CALL"] = "Geri arama";
+$MESS["CONTACT_CENTER_CRM_FORMS_CREATE"] = "Form oluştur";
+$MESS["CONTACT_CENTER_CRM_FORMS_HELP"] = "Nasıl çalışır?";
+$MESS["CONTACT_CENTER_CRM_FORMS_VIEW_ALL"] = "Formlar";
+$MESS["CONTACT_CENTER_FORM"] = "Web sitesi formu";
+$MESS["CONTACT_CENTER_FORM_ADD"] = "Yeni form ekle";
+$MESS["CONTACT_CENTER_MAIL"] = "Posta";
+$MESS["CONTACT_CENTER_TELEPHONY"] = "Telefon";
+$MESS["CONTACT_CENTER_WIDGET"] = "Website widgeti";
+$MESS["CONTACT_CENTER_WIDGET_ADD"] = "Yeni widget ekle";

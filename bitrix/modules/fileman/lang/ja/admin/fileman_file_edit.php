@@ -1,0 +1,36 @@
+<?
+$MESS["FILEMAN_APPLY_PROCESS"] = "変更を適用する";
+$MESS["FILEMAN_EDIT_FILEPROPS"] = "ページプロパティ:";
+$MESS["FILEMAN_EDIT_PROPSCODE"] = "プロパティ";
+$MESS["FILEMAN_EDIT_PROPSDEL"] = "削除";
+$MESS["FILEMAN_EDIT_PROPSMORE"] = "もっと見る...";
+$MESS["FILEMAN_EDIT_PROPSVAL"] = "値";
+$MESS["FILEMAN_FILEEDIT_APPLY"] = "適用";
+$MESS["FILEMAN_FILEEDIT_AS_HTML"] = "HTMLとして編集";
+$MESS["FILEMAN_FILEEDIT_AS_MENU"] = "メニューとして編集";
+$MESS["FILEMAN_FILEEDIT_AS_PHP"] = "PHPとして編集";
+$MESS["FILEMAN_FILEEDIT_AS_TXT"] = "テキストとして編集";
+$MESS["FILEMAN_FILEEDIT_BAD_FNAME"] = "ファイル名はドットで始まってはいけません!";
+$MESS["FILEMAN_FILEEDIT_CHANGE"] = "PHPコードを挿入する権限がありません";
+$MESS["FILEMAN_FILEEDIT_CHANGE_ACCESS"] = "PHPページを変更する権限がありません";
+$MESS["FILEMAN_FILEEDIT_DOWNLOAD"] = "ファイルのダウンロード";
+$MESS["FILEMAN_FILEEDIT_FILENAME_EMPTY"] = "ファイル名が指定されていません";
+$MESS["FILEMAN_FILEEDIT_FILE_EXISTS"] = "指定された名前のファイルがすでに存在します";
+$MESS["FILEMAN_FILEEDIT_FOLDER_EXISTS"] = "指定された名前のフォルダが既に存在します";
+$MESS["FILEMAN_FILEEDIT_NAME"] = "ファイル名:";
+$MESS["FILEMAN_FILEEDIT_PAGE_TITLE"] = "ファイルの編集";
+$MESS["FILEMAN_FILEEDIT_RENAME"] = "名前を変更";
+$MESS["FILEMAN_FILEEDIT_RESET"] = "キャンセル";
+$MESS["FILEMAN_FILEEDIT_SAVE"] = "保存";
+$MESS["FILEMAN_FILEEDIT_TEMPLATE"] = "テンプレート:";
+$MESS["FILEMAN_FILEEDIT_TITLE"] = "ページタイトル:";
+$MESS["FILEMAN_FILE_DELETE"] = "ファイルを削除する";
+$MESS["FILEMAN_FILE_DELETE_CONFIRM"] = "本当にファイルを削除しますか?";
+$MESS["FILEMAN_FILE_EDIT"] = "編集";
+$MESS["FILEMAN_FILE_EDIT_FOLDER_PROP"] = "セクションプロパティ値からの現在の値:";
+$MESS["FILEMAN_FILE_TRANS_LINKED"] = "ファイル名にタイトルを使用する:有効";
+$MESS["FILEMAN_FILE_TRANS_UNLINKED"] = "ファイル名にタイトルを使用する:無効";
+$MESS["FILEMAN_FILE_VIEW"] = "ファイルビュー";
+$MESS["FILEMAN_SESSION_EXPIRED"] = "あなたのセッションは期限切れです  再度文書を保存してください";
+$MESS["FILEMAN_TAGS"] = "タグ(カンマで区切られた単語またはフレーズを入力)";
+?>

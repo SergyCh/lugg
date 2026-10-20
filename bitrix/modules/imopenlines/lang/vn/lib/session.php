@@ -1,0 +1,20 @@
+<?php
+$MESS["IMOL_SESSION_AGREEMENT_MESSAGE"] = "Thông qua việc tiếp tục sử dụng mục trò chuyện này, bạn đồng ý với việc #LINK_START#xử lý dữ liệu cá nhân của mình#LINK_END#.";
+$MESS["IMOL_SESSION_AGREEMENT_MESSAGE_OPERATOR"] = "Bạn phải xóa dữ liệu cá nhân của khách hàng từ CRM nếu họ không đồng ý với việc xử lý dữ liệu cá nhân của họ.";
+$MESS["IMOL_SESSION_BUTTON_CHANGE"] = "Thay đổi";
+$MESS["IMOL_SESSION_CLOSE_AUTO"] = "Phiên đã tự động đóng";
+$MESS["IMOL_SESSION_CLOSE_F"] = "#USER# đã đóng phiên";
+$MESS["IMOL_SESSION_CLOSE_FINAL"] = "Cuộc hội thoại bị đóng.";
+$MESS["IMOL_SESSION_CLOSE_M"] = "#USER# đã đóng phiên";
+$MESS["IMOL_SESSION_COMPANY"] = "Công ty";
+$MESS["IMOL_SESSION_CONTACT"] = "Liên hệ";
+$MESS["IMOL_SESSION_CRM_FOUND"] = "Người dùng được thêm vào thực thể CRM: \"#ENTITY_NAME#\"";
+$MESS["IMOL_SESSION_DEAL"] = "Giao dịch";
+$MESS["IMOL_SESSION_ERROR_NO_CHAT"] = "Không thể tải cuộc hội thoại";
+$MESS["IMOL_SESSION_ERROR_NO_IMOL_CONFIGURATION"] = "Không thể tải cấu hình Kênh Mở";
+$MESS["IMOL_SESSION_ERROR_NO_LAST_SESSION"] = "Lỗi tải phiên trước";
+$MESS["IMOL_SESSION_ERROR_NO_USER_CODE"] = "Thiếu trường bắt buộc USER_CODE";
+$MESS["IMOL_SESSION_LEAD_ADD"] = "Mối mới đã được tạo trong CRM: \"#LEAD_NAME#\"";
+$MESS["IMOL_SESSION_LINE_IS_CLOSED"] = "Kênh Mở đang không hoạt động, tin nhắn sẽ không được chuyển đến khách hàng.";
+$MESS["IMOL_TRACKER_BUTTON_CANCEL"] = "Hủy bỏ";
+$MESS["IMOL_TRACKER_BUTTON_CHANGE"] = "Thay đổi";

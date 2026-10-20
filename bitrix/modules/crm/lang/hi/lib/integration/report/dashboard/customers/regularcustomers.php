@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_CUSTOMERS_COUNT"] = "क्लाइंट";
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_RATING_TITLE"] = "क्लाइंट, डील्स की संख्या के अनुसार";
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_TITLE"] = "रेगुलर क्लाइंट";
+?>

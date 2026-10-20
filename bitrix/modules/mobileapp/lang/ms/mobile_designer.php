@@ -1,0 +1,5 @@
+<?
+$MESS["MOBILEAPP_CLOSE"] = "Tutup";
+$MESS["MOBILEAPP_CONNECT_BUTTON_CLOSE"] = "Tutup";
+$MESS["MOBILEAPP_SAVE"] = "Simpan";
+?>

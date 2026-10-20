@@ -1,0 +1,11 @@
+<?
+$MESS["CRM_FIELD_ASSIGNED_BY"] = "担当者";
+$MESS["CRM_FIELD_BEGINDATE"] = "日付";
+$MESS["CRM_FIELD_CLOSEDATE"] = "締め切り";
+$MESS["CRM_FIELD_DEAL"] = "取引";
+$MESS["CRM_FIELD_LEAD"] = "リード";
+$MESS["CRM_FIELD_OPPORTUNITY"] = "金額";
+$MESS["CRM_FIELD_STATUS"] = "ステータス";
+$MESS["CRM_NO_DATE"] = "なし";
+$MESS["CRM_TITLE_QUOTE"] = "見積もり";
+?>

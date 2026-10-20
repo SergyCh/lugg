@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ORDER_SPLA_ADD_ITEM_TO_SHIPMENT"] = "商品を出荷に追加";
+$MESS["CRM_ORDER_SPLA_CHOOSE"] = "選択";
+?>

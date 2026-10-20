@@ -1,0 +1,6 @@
+<?php
+$MESS["BX_MESSENGER_TEXTAREA_BUTTON_SEND"] = "Mesaj gönderin";
+$MESS["BX_MESSENGER_TEXTAREA_FILE"] = "Dosya gönderin";
+$MESS["BX_MESSENGER_TEXTAREA_GIPHY"] = "GIF görsellerine göz atın";
+$MESS["BX_MESSENGER_TEXTAREA_PLACEHOLDER"] = "Mesajı girin...";
+$MESS["BX_MESSENGER_TEXTAREA_SMILE"] = "İfade seçin";

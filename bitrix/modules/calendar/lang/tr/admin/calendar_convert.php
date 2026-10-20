@@ -1,0 +1,34 @@
+<?
+$MESS["CAL_CONVERT"] = "Takvimleri dönüştür";
+$MESS["CAL_CONVERT_FROM"] = "Kimden";
+$MESS["CAL_CONVERT_GROUPS"] = "Grup Takvimleri";
+$MESS["CAL_CONVERT_IBLOCK_LIST"] = "Takvim türlerine dönüştürülecek bilgi blokları";
+$MESS["CAL_CONVERT_PROCES"] = "Dönüştürme süreci";
+$MESS["CAL_CONVERT_PROCESSING"] = "Şu anda dönüştürüyor...";
+$MESS["CAL_CONVERT_PROCESSING_NOTICE"] = "Dikkat! Dönüştürme işlemini durdurma ya da tarayıcı sayfasını kapatma; aksi halde dönüştürme işlemi geçersiz olur.";
+$MESS["CAL_CONVERT_SET"] = "Takvim modülü ayarları";
+$MESS["CAL_CONVERT_STAGE_CREATE_TYPES"] = "takvim türleri oluşturuluyor";
+$MESS["CAL_CONVERT_STAGE_GROUP_CALS"] = "\"#GROUP_NAME# \" isimli grubun takvimleri dönüştürülüyor: (takvimler: #SECT_COUNT#, etkinlikler: #EVENTS_COUNT#)";
+$MESS["CAL_CONVERT_STAGE_PREPARE"] = "diyaloğu hazırlıyor";
+$MESS["CAL_CONVERT_STAGE_SAVE"] = "parametreler kaydediliyor";
+$MESS["CAL_CONVERT_STAGE_TYPE"] = "\"#TYPE_NAME# \" isimli türdeki takvimler dönüştürülüyor: (takvim: #SECT_COUNT#, etkinlikler: #EVENTS_COUNT#)";
+$MESS["CAL_CONVERT_STAGE_USER_CALS"] = "#USER_NAME# isimli kullanıcının takvimleri dönüştürülüyor: (takvimler: #SECT_COUNT#, etkinlikler: #EVENTS_COUNT#)";
+$MESS["CAL_CONVERT_START"] = "Dönüştür";
+$MESS["CAL_CONVERT_SUCCESS"] = "Dönüştürme tamamlandı.";
+$MESS["CAL_CONVERT_USERS"] = "Kullanıcı Takvimleri";
+$MESS["CAL_GO_TO_SETTINGS"] = "Modül ayarlarını aç";
+$MESS["CAL_MODULES"] = "Modüller";
+$MESS["CAL_NOT_1"] = "Takvim türüne dönüştürmek istediğin bilgi bloklarını kontrol et. Eğer gerekirse seçilen türün adlarını ve/veya sembolik kodlarını değiştirebilirsin.";
+$MESS["CAL_NOT_2"] = "Takvimler modülü için önerilern ayarları doğrula.";
+$MESS["CAL_NOT_3"] = "\"Dönüştür\" butonunu tıkla.";
+$MESS["CAL_NOT_4"] = "Görüşme süreci tamamlandığında, Etkinlik Takvimi modül ayarları sayfasını aç ve takvim türlerinin doğru olduğundan ve uygun erişim izinlerine sahip olduğundan emin ol.";
+$MESS["CAL_NOT_PARSE"] = "Web Sitesinin ortak dosyaları, doğru modül ayarlarını türetmek için analiz edildi.";
+$MESS["CAL_PARSE_CONTENT"] = "Herkese açık dosyaları analiz et";
+$MESS["CAL_PROC_WAIT"] = "Herkese açık dosyalar analiz ediliyor...";
+$MESS["CAL_PRODUCT_SETTINGS"] = "Sistem Ayarları";
+$MESS["CAL_SETTINGS"] = "Ayarlar";
+$MESS["MOD_BACK"] = "Modüllere Geri Dön";
+$MESS["TYPE_CONVERT_IT"] = "Bu türü dönüştür";
+$MESS["TYPE_ID"] = "Simgesel Kod";
+$MESS["TYPE_TITLE"] = "Ad";
+?>

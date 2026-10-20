@@ -1,0 +1,5 @@
+<?
+$MESS["DOCUMENT_GROUP_NAME"] = "文件";
+$MESS["DOCUMENT_TITLE_FIELD_NAME"] = "文件名稱";
+$MESS["DOCUMENT_TRANSOFMATION_ERROR"] = "由於轉換錯誤，圖片和 PDF 不使用。請稍後再試。";
+?>

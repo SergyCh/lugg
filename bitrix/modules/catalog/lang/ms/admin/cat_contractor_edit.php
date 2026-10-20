@@ -1,0 +1,20 @@
+<?php
+$MESS["CONTRACTOR_ADDRESS"] = "Alamat";
+$MESS["CONTRACTOR_COMPANY"] = "Nama syarikat";
+$MESS["CONTRACTOR_DELETE_CONFIRM"] = "Adakah anda pasti anda mahu menghapuskan penjual ini?";
+$MESS["CONTRACTOR_EMAIL"] = "E-mel";
+$MESS["CONTRACTOR_INN"] = "ID pembayar cukai";
+$MESS["CONTRACTOR_LIST"] = "Penjual";
+$MESS["CONTRACTOR_PHONE"] = "Telefon";
+$MESS["CONTRACTOR_TAB"] = "Penjual";
+$MESS["CONTRACTOR_TAB_DESCR"] = "Penjual";
+$MESS["CONTRACTOR_TITLE"] = "Nama penuh";
+$MESS["CONTRACTOR_TITLE_ADD"] = "Penjual baharu";
+$MESS["CONTRACTOR_TITLE_UPDATE"] = "Sunting #ID# penjual";
+$MESS["CONTRACTOR_DELETE"] = "Hapus";
+$MESS["CONTRACTOR_EMAIL"] = "E-mel";
+$MESS["CONTRACTOR_NEW"] = "Tambah";
+$MESS["CONTRACTOR_PHONE"] = "Telefon";
+$MESS["CONTRACTOR_POSTINDEX"] = "Poskod";
+$MESS["CONTRACTOR_TITLE"] = "Nama Penuh";
+$MESS["CONTRACTOR_TYPE"] = "Jenis penjual";

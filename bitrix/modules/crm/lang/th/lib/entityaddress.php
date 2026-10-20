@@ -1,0 +1,35 @@
+<?
+$MESS["CRM_ENTITY_ADDRESS_1"] = "ถนน อาคาร";
+$MESS["CRM_ENTITY_ADDRESS_2"] = "ห้องชุด / อะพาร์ตเมนต์";
+$MESS["CRM_ENTITY_ADDRESS_CHANGE_EVENT_EMPTY"] = "-ว่างเปล่า-";
+$MESS["CRM_ENTITY_ADDRESS_CITY"] = "เมือง";
+$MESS["CRM_ENTITY_ADDRESS_COUNTRY"] = "ประเทศ";
+$MESS["CRM_ENTITY_ADDRESS_POSTAL_CODE"] = "รหัสไปรษณีย์";
+$MESS["CRM_ENTITY_ADDRESS_PROVINCE"] = "รัฐ / จังหวัด";
+$MESS["CRM_ENTITY_ADDRESS_PRY"] = "ถนน";
+$MESS["CRM_ENTITY_ADDRESS_REG"] = "ที่อยู่ตามกฎหมาย";
+$MESS["CRM_ENTITY_ADDRESS_REGION"] = "ภูมิภาค";
+$MESS["CRM_ENTITY_FULL_ADDRESS"] = "ที่อยู่";
+$MESS["CRM_ENTITY_FULL_REG_ADDRESS"] = "ที่อยู่เรียกเก็บเงิน";
+$MESS["CRM_ENTITY_REG_ADDRESS_1"] = "ถนน อาคาร (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_REG_ADDRESS_2"] = "ห้องชุด / อะพาร์ตเมนต์ (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_REG_ADDRESS_CITY"] = "เมือง (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_REG_ADDRESS_COUNTRY"] = "ประเทศ (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_REG_ADDRESS_POSTAL_CODE"] = "รหัสไปรษณีย์ (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_REG_ADDRESS_PROVINCE"] = "รัฐ / จังหวัด (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_REG_ADDRESS_REGION"] = "ภูมิภาค (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_1"] = "ถนน";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_2"] = "อะพาร์ตเมนต์ / ห้องชุด";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_CITY"] = "เมือง";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_COUNTRY"] = "ประเทศ";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_POSTAL_CODE"] = "รหัสไปรษณีย์";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_PROVINCE"] = "รัฐ / จังหวัด";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_REGION"] = "ภูมิภาค";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_1"] = "ถนน (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_2"] = "อะพาร์ตเมนต์ / ห้องชุด (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_CITY"] = "เมือง (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_COUNTRY"] = "ประเทศ (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_POSTAL_CODE"] = "รหัสไปรษณีย์ (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_PROVINCE"] = "รัฐ / จังหวัด (เรียกเก็บเงิน)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_REGION"] = "ภูมิภาค (เรียกเก็บเงิน)";
+?>

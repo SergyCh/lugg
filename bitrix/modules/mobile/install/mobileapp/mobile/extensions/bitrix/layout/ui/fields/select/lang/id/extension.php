@@ -1,0 +1,4 @@
+<?php
+$MESS["FIELDS_SELECT_CHOOSE"] = "Pilih";
+$MESS["FIELDS_SELECT_EMPTY_TEXT"] = "Tidak dipilih";
+$MESS["FIELDS_SELECT_SELECTOR_DONE"] = "Selesai";

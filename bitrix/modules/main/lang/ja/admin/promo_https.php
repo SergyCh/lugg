@@ -1,0 +1,32 @@
+<?
+$MESS["HTTPS_PROMO__ADMIN_TITLE"] = "HTTPSを使用するようにWebサイトを更新する";
+$MESS["HTTPS_PROMO__CERTIFICATES_FEATURES"] = "重要な証明書情報";
+$MESS["HTTPS_PROMO__CERTIFICATE_CHOICE_NEW"] = "証明書を選択して購入する";
+$MESS["HTTPS_PROMO__CERTIFICATE_IDN"] = "IDNサポート";
+$MESS["HTTPS_PROMO__CERTIFICATE_IDN_ALT"] = " - キリルドメインの場合";
+$MESS["HTTPS_PROMO__CERTIFICATE_INSTALL_NEW"] = "SSL証明書をサーバーにインストールする";
+$MESS["HTTPS_PROMO__CERTIFICATE_REGULAR"] = "単一証明書";
+$MESS["HTTPS_PROMO__CERTIFICATE_REGULAR_ALT"] = "単一証明書";
+$MESS["HTTPS_PROMO__CERTIFICATE_VENDORS"] = "一般的なSSL証明書プロバイダ";
+$MESS["HTTPS_PROMO__CHANGE_LINKS_NEW"] = "すべての絶対的なウェブサイトのハイパーリンクを相対的なものに変更します";
+$MESS["HTTPS_PROMO__CHECK_ACTIVE_NEW"] = "HTTPS経由でウェブサイトの可用性をチェックしてください";
+$MESS["HTTPS_PROMO__CHECK_PROTOCOL_NEW"] = "外部リソース(ビデオ、イメージ)からコンテンツのプロトコル設定を確認します";
+$MESS["HTTPS_PROMO__EXTERNAL_SCRIPTS"] = "すべての外部スクリプトのリンクを絶対から相対へ変更します";
+$MESS["HTTPS_PROMO__GOOGLE"] = "HTTPSウェブサイトのバージョンをGoogle Search Consoleに追加します";
+$MESS["HTTPS_PROMO__HOST_AND_ROBOTS_NEW"] = "robots.txtファイルにHTTPS用のHostディレクティブを設定します";
+$MESS["HTTPS_PROMO__INSTALL_CERTIFICATE_NEW"] = "ホスティングにSSL証明書をインストールします";
+$MESS["HTTPS_PROMO__MULTIDOMAINS_CERTIFICATE"] = "マルチドメイン証明書";
+$MESS["HTTPS_PROMO__MULTIDOMAINS_CERTIFICATE_ALT"] = " - 複数のよく知られた安全な起源";
+$MESS["HTTPS_PROMO__PREPARE_SITE"] = "HTTPSを使用するようにWebサイトを更新する";
+$MESS["HTTPS_PROMO__REDIRECT_NEW"] = "301からHTTPSへのリダイレクトを設定します";
+$MESS["HTTPS_PROMO__SEARCHERS_NEW"] = "グローバル検索インデックスを更新する";
+$MESS["HTTPS_PROMO__SITEMAP_NEW"] = "sitemap.xmlファイルのリンクを変更します";
+$MESS["HTTPS_PROMO__SITE_SETTINGS_NEW"] = "重要なウェブサイトの変更をすべて実行する";
+$MESS["HTTPS_PROMO__SUBTITLE"] = "HTTPS  - データの安全性とセキュリティ";
+$MESS["HTTPS_PROMO__TITLE"] = "あなたのウェブサイトにHTTPSを設定する";
+$MESS["HTTPS_PROMO__TO_MOST_SITES"] = " - ほとんどのウェブサイトに適合します";
+$MESS["HTTPS_PROMO__TO_SEVERAL_DOMAINS"] = "動的サブドメイン";
+$MESS["HTTPS_PROMO__TO_SEVERAL_DOMAINS_ALT"] = " - 多くの動的サブドメインを持つ安全な起源のため";
+$MESS["HTTPS_PROMO__WILDCART"] = "ワイルドカード";
+$MESS["HTTPS_PROMO__YANDEX_NEW"] = "Yandex.WebmasterとGoogle Search Consoleでアドレスを変更します";
+?>

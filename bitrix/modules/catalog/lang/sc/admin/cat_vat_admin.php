@@ -1,0 +1,20 @@
+<?php
+$MESS["CVAT_ACTIVE"] = "有效";
+$MESS["CVAT_ADD_NEW"] = "添加";
+$MESS["CVAT_ADD_NEW_ALT"] = "添加税率";
+$MESS["CVAT_ALL"] = "全部";
+$MESS["CVAT_DELETE_ALT"] = "删除";
+$MESS["CVAT_DELETE_CONF"] = "您确定要删除此税率吗？";
+$MESS["CVAT_EDIT_ALT"] = "编辑";
+$MESS["CVAT_FILTER_ACTIVE"] = "活动";
+$MESS["CVAT_FILTER_NAME"] = "名称";
+$MESS["CVAT_FILTER_RATE"] = "比率";
+$MESS["CVAT_NAME"] = "名称";
+$MESS["CVAT_NAV"] = "税率";
+$MESS["CVAT_NO"] = "非活动";
+$MESS["CVAT_PAGE_TITLE"] = "增值税税率";
+$MESS["CVAT_RATE"] = "比率";
+$MESS["CVAT_SORT"] = "排序";
+$MESS["CVAT_YES"] = "有效";
+$MESS["ERROR_DELETE_VAT"] = "删除税率##ID#时出错";
+$MESS["ERROR_UPDATE_VAT"] = "更新税率##ID#时出错";

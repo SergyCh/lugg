@@ -1,0 +1,20 @@
+<?
+$MESS["DISK_FOLDER_TOOLBAR_BTN_CLOSE"] = "बंद करें";
+$MESS["DISK_FOLDER_TOOLBAR_BTN_CREATE_FOLDER"] = "बनाएँ";
+$MESS["DISK_FOLDER_TOOLBAR_LABEL_NAME_ADD_RIGHTS_USER"] = "अधिक जोड़ें";
+$MESS["DISK_FOLDER_TOOLBAR_LABEL_NAME_ALLOW_SHARING_RIGHTS_USER"] = "इन उपयोगकर्ताओं को शेयरिंग पैरामीटर बदलने की अनुमति दें";
+$MESS["DISK_FOLDER_TOOLBAR_LABEL_NAME_CREATE_FOLDER"] = "नाम";
+$MESS["DISK_FOLDER_TOOLBAR_LABEL_NAME_RIGHTS"] = "पहुँच अनुमतियाँ";
+$MESS["DISK_FOLDER_TOOLBAR_LABEL_NAME_RIGHTS_USER"] = "उपयोगकर्ता";
+$MESS["DISK_FOLDER_TOOLBAR_LABEL_RIGHTS_FOLDER"] = "शेयरिंग";
+$MESS["DISK_FOLDER_TOOLBAR_LABEL_RIGHT_EDIT"] = "संपादित करें";
+$MESS["DISK_FOLDER_TOOLBAR_LABEL_RIGHT_FULL"] = "पूर्ण पहुँच";
+$MESS["DISK_FOLDER_TOOLBAR_LABEL_RIGHT_READ"] = "पढ़ें (रीड करें)";
+$MESS["DISK_FOLDER_TOOLBAR_LABEL_TOOLTIP_SHARING"] = "जिन उपयोगकर्ताओं के साथ फ़ोल्डर शेयर किया जाता है<br/>वे सभी लोग अन्य उपयोगकर्ताओं के साथ फ़ोल्डर को री-शेयर कर सकते हैं";
+$MESS["DISK_FOLDER_TOOLBAR_MW_CREATE_FILE_TEXT"] = "इससे बनाएँ";
+$MESS["DISK_FOLDER_TOOLBAR_MW_CREATE_FILE_TITLE"] = "डॉक्यूमेंट बनाएँ";
+$MESS["DISK_FOLDER_TOOLBAR_MW_CREATE_TYPE_DOC"] = "डॉक्यूमेंट";
+$MESS["DISK_FOLDER_TOOLBAR_MW_CREATE_TYPE_PPT"] = "प्रेजेंटेशन";
+$MESS["DISK_FOLDER_TOOLBAR_MW_CREATE_TYPE_XLS"] = "स्प्रेडशीट";
+$MESS["DISK_FOLDER_TOOLBAR_TITLE_CREATE_FOLDER"] = "फ़ोल्डर बनाएँ";
+?>

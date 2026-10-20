@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_INVOICE_ERR_EXISTING_ACCOUNT_NUMBER"] = "指定的發票編號已被使用";
+?>

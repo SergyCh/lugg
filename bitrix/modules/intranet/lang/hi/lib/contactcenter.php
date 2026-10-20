@@ -1,0 +1,21 @@
+<?php
+$MESS["CONTACT_CENTER_ADS_FORM_FACEBOOK"] = "Facebook लीड विज्ञापन";
+$MESS["CONTACT_CENTER_ADS_FORM_SETTINGS_FORM"] = "फॉर्म संपादन";
+$MESS["CONTACT_CENTER_ADS_FORM_SETTINGS_LINK"] = "#NAME# कनेक्शन पैरामीटर संपादित करें";
+$MESS["CONTACT_CENTER_ADS_FORM_SHORTNAME_FACEBOOK"] = "Facebook";
+$MESS["CONTACT_CENTER_CALL"] = "कॉलबैक";
+$MESS["CONTACT_CENTER_CALLTRACKING"] = "कॉल ट्रैकिंग";
+$MESS["CONTACT_CENTER_ERROR_MODULE_NOT_LOADED"] = "यह #MODULE_ID# मॉड्यूल इन्स्टॉल नहीं है।";
+$MESS["CONTACT_CENTER_FORM"] = "वेबसाइट फॉर्म";
+$MESS["CONTACT_CENTER_FORM_ADD"] = "नया फॉर्म जोड़ें";
+$MESS["CONTACT_CENTER_FORM_CREATE"] = "नया फॉर्म जोड़ें";
+$MESS["CONTACT_CENTER_FORM_LINK"] = "#NAME# वाला लिंक फॉर्म";
+$MESS["CONTACT_CENTER_IMOPENLINES_CREATE_OPEN_LINE"] = "ओपन चैनल बनाएँ";
+$MESS["CONTACT_CENTER_IMOPENLINES_VK_ORDER"] = "VK आर्डर संदेश";
+$MESS["CONTACT_CENTER_MAIL"] = "मेल";
+$MESS["CONTACT_CENTER_REST_CC_PLACEMENT"] = "संपर्क केंद्र ऐप्स";
+$MESS["CONTACT_CENTER_REST_CHATBOT"] = "चैटबॉट ऐप्स";
+$MESS["CONTACT_CENTER_REST_TELEPHONYBOT"] = "वॉइस बॉट ऐप्स";
+$MESS["CONTACT_CENTER_TELEPHONY"] = "टेलीफोनी";
+$MESS["CONTACT_CENTER_WIDGET"] = "वेबसाइट विजेट";
+$MESS["CONTACT_CENTER_WIDGET_ADD"] = "नया विजेट जोड़ें";

@@ -1,0 +1,10 @@
+<?
+$MESS["LANDING_BLOCK_ST_PERSONAL_ACCOUNT"] = "บัญชีส่วนตัว";
+$MESS["LANDING_BLOCK_ST_PERSONAL_CART"] = "รถเข็นสินค้า";
+$MESS["LANDING_BLOCK_ST_PERSONAL_ORDERS"] = "คำสั่งซื้อปัจจุบัน";
+$MESS["LANDING_BLOCK_ST_PERSONAL_ORDERS_HISTORY"] = "ประวัติการสั่งซื้อ";
+$MESS["LANDING_BLOCK_ST_PERSONAL_PERSONAL"] = "พื้นที่ส่วนตัว";
+$MESS["LANDING_BLOCK_ST_PERSONAL_PRIVATE"] = "ข้อมูลส่วนตัว";
+$MESS["LANDING_BLOCK_ST_PERSONAL_PROFILE"] = "โปรไฟล์คำสั่งซื้อ";
+$MESS["LANDING_BLOCK_ST_PERSONAL_SUBSCRIBE"] = "การสมัครสมาชิก";
+?>

@@ -1,0 +1,6 @@
+<?php
+$MESS["IM_MESSENGER_COMMENT_OPEN"] = "Buka";
+$MESS["IM_MESSENGER_COMMENT_PLURAL_0"] = "komentar";
+$MESS["IM_MESSENGER_COMMENT_PLURAL_1"] = "komentar";
+$MESS["IM_MESSENGER_COMMENT_PLURAL_2"] = "komentar";
+$MESS["IM_MESSENGER_COMMENT_ZERO"] = "Tidak ada komentar";

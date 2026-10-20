@@ -1,0 +1,24 @@
+<?php
+$MESS["MAIN_EDIT"] = "編集";
+$MESS["USER_TYPE_ADD_ALREADY_ERROR"] = "エンティティ#ENTITY_ID#のフィールド#FIELD_NAME#は既に存在します。";
+$MESS["USER_TYPE_ADD_ERROR"] = "エンティティ#ENTITY_ID#に#FIELD_NAME#を追加しようとしてエラーが発生しました。";
+$MESS["USER_TYPE_DELETE_ERROR"] = "#ENTITY_ID#オブジェクトの#FIELD_NAME#の削除中にエラーが発生しました。";
+$MESS["USER_TYPE_EDIT_TAB"] = "ユーザープロパティ";
+$MESS["USER_TYPE_EDIT_TAB_HREF"] = "カスタマイズ";
+$MESS["USER_TYPE_EDIT_TAB_TITLE"] = "カスタムフィールド";
+$MESS["USER_TYPE_ENTITY_ID_INVALID"] = "エンティティ識別子に無効なシンボルが含まれています  有効な記号は、A?Z、0?9および_です";
+$MESS["USER_TYPE_ENTITY_ID_MISSING"] = "エンティティは定義されていません";
+$MESS["USER_TYPE_ENTITY_ID_TOO_LONG1"] = "エンティティ識別子が長すぎます(50個を超えるシンボル)";
+$MESS["USER_TYPE_FIELD_NAME_INVALID"] = "フィールド名に無効な記号が含まれています  有効な記号は、A?Z、0?9および_です";
+$MESS["USER_TYPE_FIELD_NAME_MISSING"] = "フィールド名は定義されていません";
+$MESS["USER_TYPE_FIELD_NAME_NOT_UF"] = "フィールド名の接頭辞はUF_ではありません";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG"] = "フィールド名が長すぎます(20個を超えるシンボル)";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG1"] = "フィールド名が長すぎます (50文字を超えています)。";
+$MESS["USER_TYPE_FIELD_NAME_TOO_SHORT"] = "フィールド名が短すぎます(4シンボル未満)";
+$MESS["USER_TYPE_FIELD_VALUE_IS_MISSING"] = "必須フィールド#FIELD_NAME#がありません。";
+$MESS["USER_TYPE_PROP_ADD"] = "追加";
+$MESS["USER_TYPE_TABLE_CREATION_ERROR"] = "#ENTITY_ID#のエンティティプロパティテーブルを作成中にエラーが発生しました。";
+$MESS["USER_TYPE_UPDATE_ERROR"] = "#ENTITY_ID#オブジェクトの#FIELD_NAME#の編集中にエラーが発生しました。";
+$MESS["USER_TYPE_USER_TYPE_ID_INVALID"] = "カスタムタイプが無効です";
+$MESS["USER_TYPE_USER_TYPE_ID_MISSING"] = "カスタムタイプがありません";
+$MESS["USER_TYPE_XML_ID_UNIQ"] = "XML_ID =#XML_ID#のリスト要素が既に存在します。";

@@ -1,0 +1,62 @@
+<?
+$MESS["CRM_EMAIL_MAILBOX_NEW"] = "[tài khoản POP3 mới]";
+$MESS["CRM_EMAIL_MAILBOX_SEL"] = "(chọn một hộp thư)";
+$MESS["CRM_ERROR_CHECK_SERVER_CONNECTION"] = "Không thể kết nối đến \"#SERVER#\". #ERROR#";
+$MESS["CRM_ERROR_CONNECT"] = "Lỗi kết nói.";
+$MESS["CRM_ERROR_EMAIL"] = "Vùng e-mail không chính xác";
+$MESS["CRM_ERROR_LOGIN"] = "Vùng \"Đăng nhập\" là bắt buộc.";
+$MESS["CRM_ERROR_MAILBOX_NOT_SELECTED"] = "Vui lòng chọn một hộp thư.";
+$MESS["CRM_ERROR_MAIL_BOX_NOT_FOUND"] = "Không thể tìm thấy hộp thư [#ID#].";
+$MESS["CRM_ERROR_POP3_MAIL_NOT_DEFINED"] = "Địa chỉ e-mail nội bộ là bắt buộc.";
+$MESS["CRM_ERROR_SERVER"] = "Vùng \"Máy chủ\" là bắt buộc.";
+$MESS["CRM_ERROR_SMTP_DOMAIN_NOT_DEFINED"] = "Tên miền cho địa chỉ e-mail nội bộ không được xác định.";
+$MESS["CRM_ERROR_SMTP_MAIL_NOT_DEFINED"] = "Địa chỉ e-mail bên ngoài là bắt buộc.";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE"] = "Quản lý của liên hệ";
+$MESS["CRM_FIELD_CONTACT_RESPONSIBLE_HINT"] = "Người này sẽ chịu trách nhiệm quản lý mối quan hệ với liên hệ được tạo trên vCard đính kèm e-mail.";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER"] = "Tạo đầu mối kinh doanh cho người gửi không xác định";
+$MESS["CRM_FIELD_CREATE_LEAD_FOR_NEW_ADDRESSER_HINT"] = "Nếu không có mục CRM hiện hữu nào liên kết với e-mail đến, một đầu mối kinh doanh mới sẽ được tạo cho nó.";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE"] = "Chịu trách nhiệm cho đầu mối kinh doanh mới";
+$MESS["CRM_FIELD_LEAD_RESPONSIBLE_HINT"] = "Người sử dụng được chọn sẽ được thiết lập như người chịu trách nhiệm cho các đầu mối kinh doanh mới, những cái mà được tạo từ các e-mail đến.";
+$MESS["CRM_FIELD_LEAD_SOURCE_ID"] = "Nguồn mối";
+$MESS["CRM_FIELD_MAILBOX"] = "Hộp thư";
+$MESS["CRM_FIELD_MAILBOX_ACTIVE"] = "Có hiệu thực";
+$MESS["CRM_FIELD_MAILBOX_DELETE"] = "Xoá các tin nhắn từ máy chủ khi đã gửi đi";
+$MESS["CRM_FIELD_MAILBOX_DELETE_CONFIRM"] = "Chú ý!
+Lựa chọn này sẽ xoá tất các các e-mail bao gồm cả những e-mail không liên quan đến CRM.
+Bạn sẽ mất hết tất cả các giao thiệp của bạn.
+Bạn có chắc chắn là muốn kích hoạt lựa chọn này không?";
+$MESS["CRM_FIELD_MAILBOX_DELETE_HINT"] = "Chú ý! Lựa chọn này sẽ xoá tất các các e-mail bao gồm cả những e-mail không liên quan đến CRM. Chỉ sử dụng lựa chọn này khi hộp thư e-mail được sử dụng riêng cho mục đích CRM hoặc không bao giờ giữ e-mails trên máy chủ cho lịch sử.";
+$MESS["CRM_FIELD_MAILBOX_DOMAIN"] = "Tên miền";
+$MESS["CRM_FIELD_MAILBOX_LOGIN"] = "Đăng nhập";
+$MESS["CRM_FIELD_MAILBOX_MAIL"] = "Địa chỉ e-mail CRM";
+$MESS["CRM_FIELD_MAILBOX_NAME"] = "Tên";
+$MESS["CRM_FIELD_MAILBOX_PASSWORD"] = "Mật khẩu";
+$MESS["CRM_FIELD_MAILBOX_PERIOD_CHECK"] = "Kiểm tra cho các tin nhắn mới cứ mỗi (phút)";
+$MESS["CRM_FIELD_MAILBOX_PORT"] = "Cổng";
+$MESS["CRM_FIELD_MAILBOX_SERVER"] = "Máy chủ";
+$MESS["CRM_FIELD_MAILBOX_SSL"] = "SSL";
+$MESS["CRM_FIELD_POP3_EMAL"] = "Địa chỉ email bên ngoài";
+$MESS["CRM_FIELD_POP3_SERVER"] = "Máy chủ POP-3";
+$MESS["CRM_FIELD_REGEXP_COMPANY"] = "Công ty";
+$MESS["CRM_FIELD_REGEXP_CONTACT"] = "Liên lạc";
+$MESS["CRM_FIELD_REGEXP_DEAL"] = "Deal";
+$MESS["CRM_FIELD_REGEXP_LEAD"] = "Đầu mối kinh doanh";
+$MESS["CRM_FIELD_SELF_CERT"] = "Chứng nhận tự ký";
+$MESS["CRM_FIELD_SERVICE_CODE_ALLOCATION"] = "Mã dịch vụ";
+$MESS["CRM_FIELD_SKIP_CERT"] = "Không kiểm tra chứng nhận";
+$MESS["CRM_FIELD_SMTP_EMAL"] = "Địa chỉ email nội bộ";
+$MESS["CRM_FIELD_USE_SSL"] = "Sử dụng SSL";
+$MESS["CRM_FIELD_USE_SSL2"] = "Sử dụng SSL";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Mô-đun CRM chưa được cài đặt.";
+$MESS["CRM_PERMISSION_DENIED"] = "Truy cập bị từ chối";
+$MESS["CRM_SAVE_CONFIG"] = "Các cài đặt đã được lưu.";
+$MESS["CRM_SECTION_MAIL_CONFIG"] = "Giải quyết thực thể sử dụng biểu thức";
+$MESS["CRM_SECTION_MAIL_CONFIG2"] = "(biểu thức thường xuyên; nhóm dấu ngoặc đầu tiên phải chứa ID thực thể)";
+$MESS["CRM_SECTION_MAIL_INFO"] = "Hộp thư";
+$MESS["CRM_SECTION_MAIL_PROCESSING"] = "Đang xử lý các thư đến";
+$MESS["CRM_SECTION_MAIL_RULES"] = "Lọc các tin nhắn đến theo chủ đề (cho người dùng cao cấp)";
+$MESS["CRM_SECTION_OUTGOING_MAIL_PROCESSING"] = "Đang xử lý thư đi";
+$MESS["CRM_SS_LIST"] = "Tích hợp e-mail";
+$MESS["CRM_SS_RULE"] = "Thêm các sự kiện vào CRM";
+$MESS["MAIL_MODULE_NOT_INSTALLED"] = "Mô-đun MAIL chưa được cài đặt.";
+?>

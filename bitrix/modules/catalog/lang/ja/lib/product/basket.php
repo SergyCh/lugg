@@ -1,0 +1,13 @@
+<?
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_CANNOT_ADD_SKU"] = "複数のSKUを持つ製品をカートに追加することはできません。 特定のSKUのみをカートに追加できます。";
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_EMPTY_QUANTITY"] = "カートに追加する商品数量は指定されていません。";
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_NO_IBLOCK_ELEMENT"] = "情報ブロック要素が見つかりませんでした。";
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_NO_PRODUCT"] = "製品が見つかりませんでした。";
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_NO_PRODUCT_SET"] = "バンドルの内容が見つかりませんでした。";
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_NO_PRODUCT_SET_ITEMS"] = "バンドルされた製品が見つかりませんでした。";
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_NO_SALE"] = "e-Storeモジュールはインストールされていません。";
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_PRODUCT_BAD_TYPE"] = "製品の種類が正しくありません";
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_PRODUCT_RUN_OUT"] = "製品は在庫切れです。";
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_SEARCHER"] = "検索システムはバイヤーになることはできません。";
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_UNKNOWN"] = "カートに商品を追加するためのデータは提供されていません。";
+?>

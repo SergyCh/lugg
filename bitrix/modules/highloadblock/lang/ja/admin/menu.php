@@ -1,0 +1,6 @@
+<?
+$MESS["HLBLOCK_ADMIN_MENU_EXPORT"] = "エクスポート";
+$MESS["HLBLOCK_ADMIN_MENU_IE"] = "エクスポート/インポート";
+$MESS["HLBLOCK_ADMIN_MENU_IMPORT"] = "インポート";
+$MESS["HLBLOCK_ADMIN_MENU_TITLE"] = "高負荷情報ブロック";
+?>

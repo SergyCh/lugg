@@ -1,0 +1,3 @@
+<?php
+$MESS["EXTRANET_LEFT_MENU_DISK"] = "我的云盘";
+$MESS["EXTRANET_LEFT_MENU_LIVE_FEED2"] = "事项动态";

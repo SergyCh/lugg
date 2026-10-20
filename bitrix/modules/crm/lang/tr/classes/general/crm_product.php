@@ -1,0 +1,24 @@
+<?php
+$MESS["CRM_COULD_NOT_DELETE_PRODUCT_ROWS_EXIST"] = "\"#NAME#\" silinemiyor çünkü bu ürün bir anlaşma, müşteri adayı, teklif ya da bir fatura içeriğinde yer alıyor.";
+$MESS["CRM_COULD_NOT_DELETE_PRODUCT_ROWS_EXIST_EXT"] = "#NAME#, ##ID# silinemiyor çünkü bu ürün bir veya daha fazla anlaşmada, müşteri adayında, teklifte veya faturada kullanılıyor.";
+$MESS["CRM_PRODUCT_FIELD_ACTIVE"] = "Aktif";
+$MESS["CRM_PRODUCT_FIELD_CATALOG_ID"] = "Katalog";
+$MESS["CRM_PRODUCT_FIELD_CREATED_BY"] = "Oluşturan";
+$MESS["CRM_PRODUCT_FIELD_CURRENCY_ID"] = "Para birimi";
+$MESS["CRM_PRODUCT_FIELD_DATE_CREATE"] = "Oluşturulma";
+$MESS["CRM_PRODUCT_FIELD_DESCRIPTION"] = "Açıklama";
+$MESS["CRM_PRODUCT_FIELD_DESCRIPTION_TYPE"] = "Açıklama türü";
+$MESS["CRM_PRODUCT_FIELD_DETAIL_PICTURE"] = "Tam görsel";
+$MESS["CRM_PRODUCT_FIELD_ID"] = "ID";
+$MESS["CRM_PRODUCT_FIELD_MEASURE"] = "Ölçü birimi";
+$MESS["CRM_PRODUCT_FIELD_MODIFIED_BY"] = "Değiştiren";
+$MESS["CRM_PRODUCT_FIELD_NAME"] = "Ad";
+$MESS["CRM_PRODUCT_FIELD_ORIGIN_ID"] = "Veri kaynağındaki öğe kimliği";
+$MESS["CRM_PRODUCT_FIELD_PREVIEW_PICTURE"] = "Görseli önizle";
+$MESS["CRM_PRODUCT_FIELD_PRICE"] = "Fiyat";
+$MESS["CRM_PRODUCT_FIELD_SECTION_ID"] = "Bölüm";
+$MESS["CRM_PRODUCT_FIELD_SORT"] = "Sırala";
+$MESS["CRM_PRODUCT_FIELD_TIMESTAMP_X"] = "Değiştirme";
+$MESS["CRM_PRODUCT_FIELD_VAT_ID"] = "Vergi oranları";
+$MESS["CRM_PRODUCT_FIELD_VAT_INCLUDED"] = "Vergi dâhil fiyat";
+$MESS["CRM_PRODUCT_FIELD_XML_ID"] = "Dış ID";

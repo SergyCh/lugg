@@ -1,0 +1,37 @@
+<?
+$MESS["DISK_ADD"] = "新增";
+$MESS["DISK_BZ_D_AUTHOR"] = "建立者";
+$MESS["DISK_BZ_D_FIELD_CODE"] = "助憶鍵代碼";
+$MESS["DISK_BZ_D_FIELD_CREATED_BY"] = "建立者";
+$MESS["DISK_BZ_D_FIELD_CREATE_TIME"] = "檔案建立日期和時間";
+$MESS["DISK_BZ_D_FIELD_DELETED_BY"] = "刪除者";
+$MESS["DISK_BZ_D_FIELD_DELETE_TIME"] = "檔案刪除日期和時間";
+$MESS["DISK_BZ_D_FIELD_FILE"] = "檔案";
+$MESS["DISK_BZ_D_FIELD_ID"] = "檔案 ID";
+$MESS["DISK_BZ_D_FIELD_NAME"] = "檔案名稱";
+$MESS["DISK_BZ_D_FIELD_SIZE"] = "檔案大小";
+$MESS["DISK_BZ_D_FIELD_STORAGE_ID"] = "儲存區";
+$MESS["DISK_BZ_D_FIELD_UPDATED_BY"] = "修改者";
+$MESS["DISK_BZ_D_FIELD_UPDATE_TIME"] = "檔案修改日期和時間";
+$MESS["DISK_BZ_D_IDENTIFICATOR"] = "(ID)";
+$MESS["DISK_BZ_D_NAME_LASTNAME"] = "（名字/姓氏）";
+$MESS["DISK_BZ_D_NAME_NOT_CODE"] = "未提供助憶鍵代碼。";
+$MESS["DISK_DOC_TYPE_BOOL"] = "是/否";
+$MESS["DISK_DOC_TYPE_DATA"] = "日期";
+$MESS["DISK_DOC_TYPE_DATETIME"] = "日期/時間";
+$MESS["DISK_DOC_TYPE_DOUBLE"] = "號碼";
+$MESS["DISK_DOC_TYPE_FILE"] = "檔案";
+$MESS["DISK_DOC_TYPE_INT"] = "整數";
+$MESS["DISK_DOC_TYPE_SELECT"] = "清單";
+$MESS["DISK_DOC_TYPE_STRING"] = "字串";
+$MESS["DISK_DOC_TYPE_TEXT"] = "多行文字";
+$MESS["DISK_DOC_TYPE_USER"] = "繫結至使用者";
+$MESS["DISK_FILED_NOT_SET"] = "未設定";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS1"] = "換行指定每個變數。如果變數值與變數名稱不同，請在名稱前面加上含方括號的數值。範例：[v1]變數 1";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS2"] = "完成時，按一下「設定」。";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS3"] = "設定";
+$MESS["DISK_INVALID1"] = "欄位值不是整數。";
+$MESS["DISK_NO"] = "否";
+$MESS["DISK_UNKNOW"] = "未知錯誤。";
+$MESS["DISK_YES"] = "是";
+?>

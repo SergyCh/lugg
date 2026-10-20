@@ -1,0 +1,2 @@
+<?php
+$MESS["MCRM_REQUISITE_DETAILS_CLOSE"] = "Tutup";

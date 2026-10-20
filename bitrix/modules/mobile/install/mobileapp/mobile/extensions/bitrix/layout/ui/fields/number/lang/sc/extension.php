@@ -1,0 +1,3 @@
+<?php
+$MESS["FIELDS_ERROR_INTEGER_NUMBER"] = "输入整数";
+$MESS["FIELD_ERROR_NUMBER2"] = "输入数字";

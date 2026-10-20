@@ -1,0 +1,31 @@
+<?
+$MESS["BT_UT_AUTOCOMPLETE_SYM_GRID"] = "#";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_OTHER"] = "Diğer";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_SPACE"] = "Alan";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_STAR"] = "*";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_UNDERLINE"] = "_";
+$MESS["BT_UT_SAUTOCOMPLETE_DESCR"] = "Otomatik tamamlamalı bölümlere bağla";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_ELEMENT_EDIT"] = "Bölüm düzenleme sayfasını aç";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_INVITE"] = "metin gir";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_LIST_INVITE"] = "(isim gir)";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_NEW_ELEMENT"] = "Bölüm Ekle";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_NEW_ELEMENT_DESCR"] = "Bölümü ekle ve onu seç";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_NO_SEARCH_RESULT_TEXT"] = "sonuç yok";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_SEARCH_ELEMENT"] = "...";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_SEARCH_ELEMENT_DESCR"] = "Arama panosunda bölüm ara";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_SEARCH_ELEMENT_MULTI_DESCR"] = "Arama panosunda birden çok bölümü seçer";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_BAN_SYMBOLS"] = "Ayrılmış karakterleri değiştir";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MAX_HEIGHT"] = "piksel";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MAX_WIDTH"] = "piksel";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MIN_HEIGHT"] = "piksel";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_IBLOCK_MESS"] = "Buton metni için bilgi bloğu öge başlığını kullan";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MAX_HEIGHT"] = "Girdi alanı maks. yüksekliği (çoklu özellikler için)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MAX_WIDTH"] = "Girdi alanı maks. genişliği, piksel (0 - sınırsız)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MIN_HEIGHT"] = "Girdi alanı min. yüksekliği (çoklu özellikler için)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_REP_SYMBOL"] = "Bu karakteri, rezerve edilmiş karakterlerin yerinde göster";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_SHOW_ADD"] = "\"Bölüm ekle\" butonunu Göster";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_TITLE"] = "Otomatik tamamlama alanları için ayarlar";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_VIEW"] = "UI Kontrolleri";
+$MESS["BT_UT_SAUTOCOMPLETE_VIEW_AUTO"] = "Metin Kutusunu Otomatik Olarak Tamamla";
+$MESS["BT_UT_SAUTOCOMPLETE_VIEW_ELEMENT"] = "Metin Kutusunu Ve Arama Penceresini Otomatik Olarak Tamamla";
+?>

@@ -1,0 +1,36 @@
+<?
+$MESS["FM_ACT_DELETE"] = "削除";
+$MESS["FM_ACT_MOVE"] = "移動";
+$MESS["FM_FROM_TILL_TIMESTAMP"] = "最後の日付は、最初の日付よりも大きくなければなりません";
+$MESS["FM_TITLE_APPROVED"] = "節度";
+$MESS["FM_TITLE_AUTHOR"] = "著者";
+$MESS["FM_TITLE_DATE_CREATE"] = "作成された";
+$MESS["FM_TITLE_DATE_LAST_POST"] = "変更済み";
+$MESS["FM_TITLE_DESCRIPTION"] = "説明";
+$MESS["FM_TITLE_FORUM"] = "フォーラム";
+$MESS["FM_TITLE_LAST_MESSAGE"] = "最後のメッセージ";
+$MESS["FM_TITLE_MESSAGES"] = "メッセージ";
+$MESS["FM_TITLE_NAME"] = "名前";
+$MESS["FM_TITLE_SORT"] = "並べ替え";
+$MESS["FM_TITLE_STATE"] = "ステート";
+$MESS["FM_TITLE_USER_START_ID"] = "著者ID";
+$MESS["FM_TITLE_VIEWS"] = "表示数";
+$MESS["FM_TOPICS"] = "メッセージ";
+$MESS["FM_WRONG_DATE_CREATE_FROM"] = "作成日の範囲の下限を正しく入力してください";
+$MESS["FM_WRONG_DATE_CREATE_TILL"] = "作成日の最終日付の値を修正してください";
+$MESS["FM_WRONG_DATE_FROM"] = "作成日の正しい\"From\"日付を入力してください";
+$MESS["FM_WRONG_DATE_TILL"] = "最後の投稿作成日の最終日付の値を修正してください";
+$MESS["FM_WRONG_FORUM_ID"] = "行き先のフォーラムが間違っています";
+$MESS["FM_WRONG_UPDATE"] = "アップデートに失敗しました";
+$MESS["FORUM_TOPICS"] = "トピックの管理";
+$MESS["F_ALL"] = "全て";
+$MESS["F_CLOSE"] = "終了";
+$MESS["F_HIDE"] = "非表示";
+$MESS["F_LINK"] = "リンク";
+$MESS["F_OPEN"] = "開かれた";
+$MESS["F_PINN"] = "固定";
+$MESS["F_SHOW"] = "表示";
+$MESS["F_UNPINN"] = "固定されていない";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "チェック済み:";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "選択済み:";
+?>

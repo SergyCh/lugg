@@ -1,0 +1,4 @@
+<?
+$MESS["BX_CAT_IBLOCK_CATALOG_BTN_CANCEL"] = "रद्द करें";
+$MESS["BX_CAT_IBLOCK_CATALOG_BTN_SAVE"] = "सेव करें";
+?>

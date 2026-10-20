@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_ORDER_STATUS_FINISHED"] = "已履行";
+$MESS["CRM_ORDER_STATUS_INITIAL"] = "已接受訂單，正在等候付款";
+$MESS["CRM_ORDER_STATUS_PAID"] = "已付款，正準備出貨";
+$MESS["CRM_ORDER_STATUS_REFUSED"] = "已取消";
+$MESS["CRM_ORDER_STATUS_SEND"] = "已傳送";

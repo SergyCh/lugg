@@ -1,0 +1,3 @@
+<?php
+$MESS["BX_CATALOG_PRODUCT_SYSTEMFIELD_HIGHLOADBLOCK_ERR_MODULE_IS_ABSENT"] = "Modul Blok Informasi Highload belum diinstal.";
+$MESS["BX_CATALOG_PRODUCT_SYSTEMFIELD_HIGHLOADBLOCK_ERR_TRANFORM_VALUE"] = "Eror saat memperbarui ID eksternal di kamus #DICTIONARY#: #ERROR#";

@@ -1,0 +1,8 @@
+<?
+$MESS["BIZPROC_DEMO1_ACCTS"] = "Faturalama";
+$MESS["BIZPROC_DEMO1_ELEMENTS_NAME"] = "Faturalama";
+$MESS["BIZPROC_DEMO1_ELEMENT_ADD"] = "Fatura ekle";
+$MESS["BIZPROC_DEMO1_ELEMENT_DELETE"] = "Faturayı sil";
+$MESS["BIZPROC_DEMO1_ELEMENT_EDIT"] = "Faturayı düzenle";
+$MESS["BIZPROC_DEMO1_ELEMENT_NAME"] = "Fatura";
+?>

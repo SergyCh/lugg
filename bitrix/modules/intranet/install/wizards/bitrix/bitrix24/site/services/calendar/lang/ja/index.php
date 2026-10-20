@@ -1,0 +1,8 @@
+<?php
+$MESS["CAL_TYPE_GROUP_NAME"] = "グループカレンダー";
+$MESS["CAL_TYPE_LOCATION_NAME"] = "会議室の空き状況";
+$MESS["CAL_TYPE_USER_NAME"] = "ユーザーカレンダー";
+$MESS["EC_COMPANY_CALENDAR_"] = "企業カレンダー";
+$MESS["EC_COMPANY_CALENDAR_GOV_ORGANIZATION"] = "組織カレンダー";
+$MESS["EC_COMPANY_CALENDAR_PUBLIC_ORGANIZATION"] = "組織カレンダー";
+$MESS["W_IB_CALENDAR_EMP_ABS"] = "彼らのオフィスで顧客と会う";

@@ -1,0 +1,30 @@
+<?
+$MESS["ADD"] = "E-posta şablonu ekle";
+$MESS["EDIT_TITLE"] = "#TYPE# etkinliğini düzenle";
+$MESS["ERROR_LANG_EMPTY"] = "Hiçbir lisan parametresi belirtilmemiş";
+$MESS["EVENT_DESCR_LANG"] = "Açıklama";
+$MESS["EVENT_NAME_LANG"] = "Ad";
+$MESS["EVENT_NAME_TITLE"] = "Etkinlik Türü";
+$MESS["EVENT_SORT_LANG"] = "Sıralama";
+$MESS["LANGUAGE_PARAMS"] = "Lisana bağlı parametreler";
+$MESS["LANG_FIELDS"] = "En az bir dil alanı doldurmalısın";
+$MESS["LANG_PARAMS"] = "Lisana bağlı parametreler";
+$MESS["MAIN_DELETE_RECORD"] = "Bir türü sil";
+$MESS["MAIN_DELETE_RECORD_CONF"] = "Şablonlar dahil olmak üzere geçerli türü silmek istediğinden emin misin?";
+$MESS["MAIN_DELETE_RECORD_TITLE"] = "Şablonları da içeren bir türü sil";
+$MESS["MAIN_ERROR_SAVING"] = "Kaydetme hatası";
+$MESS["MAIN_NEW_RECORD"] = "Bir tür ekle";
+$MESS["MAIN_NEW_RECORD_TITLE"] = "Yeni bir e-posta etkinlik türü ekle";
+$MESS["MAIN_NEW_TEMPLATE"] = "Bir şablon ekle";
+$MESS["MAIN_NEW_TEMPLATE_TITLE"] = "Bu etkinlik türü için yeni bir şablon ekle";
+$MESS["NEW_TITLE"] = "Yeni bir etkinlik ekle";
+$MESS["RECORD_LIST"] = "Tür listesi";
+$MESS["RECORD_LIST_TITLE"] = "E-posta etkinlikleri listesine git  ";
+$MESS["RESET"] = "Sıfırla";
+$MESS["SAVE"] = "Değişiklikleri Kaydet";
+$MESS["TEMPLATES_DESCR"] = "E-posta şablonları";
+$MESS["TEMPLATES_TITLE"] = "Şablonlar";
+$MESS["TEMPLATE_LIST"] = "Şablon listesi";
+$MESS["TEMPLATE_LIST_TITLE"] = "Şablonlar listesine git";
+$MESS["type_edit_add_message_template"] = "Mesaj şablonu ekle";
+?>

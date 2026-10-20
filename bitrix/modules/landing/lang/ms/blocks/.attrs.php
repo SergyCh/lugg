@@ -1,0 +1,23 @@
+<?php
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION"] = "Animasi gelangsar";
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION_HINT"] = "Pilih kesan animasi untuk peralihan antara slaid berturut-turut. Animasi resap jelma hanya tersedia jika hanya terdapat satu slaid sahaja.";
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION_OFF"] = "Tiada";
+$MESS["LANDING_BLOCK_ATTRS_ARROWS"] = "Reka bentuk butang";
+$MESS["LANDING_BLOCK_ATTRS_ARROWS_0"] = "Tiada butang";
+$MESS["LANDING_BLOCK_ATTRS_AUTO"] = "Automatik";
+$MESS["LANDING_BLOCK_ATTRS_AUTOPLAY"] = "Automain";
+$MESS["LANDING_BLOCK_ATTRS_AUTOPLAY_SPEED"] = "Kelajuan";
+$MESS["LANDING_BLOCK_ATTRS_DOTS"] = "Tunjukkan titik navigasi";
+$MESS["LANDING_BLOCK_ATTRS_NO"] = "Tidak";
+$MESS["LANDING_BLOCK_ATTRS_OFF"] = "Lumpuhkan";
+$MESS["LANDING_BLOCK_ATTRS_ON"] = "Bolehkan";
+$MESS["LANDING_BLOCK_ATTRS_PAUSE_HOVER"] = "Jeda pada tetikus di atas";
+$MESS["LANDING_BLOCK_ATTRS_SLIDES_SHOW"] = "Slaid pada skrin";
+$MESS["LANDING_BLOCK_ATTRS_SLIDES_SHOW_HINT"] = "Jumlah slaid serentak yang akan dilihat oleh pengguna pada skrin, diletakkan sebelah-menyebelah. Pilihan ini hanya berkesan semasa melihat tapak pada komputer meja atau komputer riba.";
+$MESS["LANDING_BLOCK_ATTRS_TIME_1"] = "1 saat";
+$MESS["LANDING_BLOCK_ATTRS_TIME_3"] = "3 saat";
+$MESS["LANDING_BLOCK_ATTRS_TIME_5"] = "5 saat";
+$MESS["LANDING_BLOCK_ATTRS_TIME_10"] = "10 saat";
+$MESS["LANDING_BLOCK_ATTRS_TIME_15"] = "15 saat";
+$MESS["LANDING_BLOCK_ATTRS_TIME_30"] = "30 saat";
+$MESS["LANDING_BLOCK_ATTRS_YES"] = "Ya";

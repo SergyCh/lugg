@@ -1,0 +1,36 @@
+<?
+$MESS["CRM_COMM_WGT_COMMUNICATIONS"] = "Kênh giao tiếp ưu tiên";
+$MESS["CRM_COMM_WGT_COMPANY_GROWTH_COUNT"] = "Số công ty";
+$MESS["CRM_COMM_WGT_CONTACT_GROWTH_COUNT"] = "Số liên hệ";
+$MESS["CRM_COMM_WGT_CONVERSION"] = "Chuyển đổi";
+$MESS["CRM_COMM_WGT_DEALS"] = "Các thoả thuận";
+$MESS["CRM_COMM_WGT_DEAL_FAILED_SUM"] = "Giá trị của các giao dịch bị mất";
+$MESS["CRM_COMM_WGT_DEAL_PROCESS_SUM"] = "Tổng giá trị của các giao dịch đang diễn ra";
+$MESS["CRM_COMM_WGT_DEAL_SUCCESS_SUM"] = "Giá trị của giao dịch có được";
+$MESS["CRM_COMM_WGT_DEAL_SUM_PERIOD"] = "Tổng tiền của các giao dịch";
+$MESS["CRM_COMM_WGT_FINANCE_INDEX"] = "Tỷ lệ thanh toán đúng hạn";
+$MESS["CRM_COMM_WGT_GROWTH"] = "Phát triển nền tảng khách hàng";
+$MESS["CRM_COMM_WGT_INVOICES_ACTIVE_SUM"] = "Tổng tiền của hóa đơn đang hoạt động";
+$MESS["CRM_COMM_WGT_INVOICES_PAID_SUM"] = "Tổng tiền của hóa đơn phải trả";
+$MESS["CRM_COMM_WGT_INVOICES_WAITING"] = "Vẫn chưa thanh toán";
+$MESS["CRM_COMM_WGT_MARKS"] = "Sự hài lòng của khách hàng";
+$MESS["CRM_COMM_WGT_MARK_ALL"] = "Tất cả";
+$MESS["CRM_COMM_WGT_MARK_NEGATIVE"] = "Tiêu cực";
+$MESS["CRM_COMM_WGT_MARK_NONE"] = "Không đánh giá";
+$MESS["CRM_COMM_WGT_MARK_POSITIVE"] = "Tích cực";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_FB"] = "Facebook";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_SK"] = "Skype";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_TG"] = "Telegram";
+$MESS["CRM_COMM_WGT_MARK_SOURCE_VK"] = "VK";
+$MESS["CRM_COMM_WGT_OVERALL_INVOICES"] = "Hóa đơn được tạo";
+$MESS["CRM_COMM_WGT_PAID_INTIME_COUNT"] = "Hóa đơn thanh toán đúng hạn";
+$MESS["CRM_COMM_WGT_PAID_INVOICES"] = "Hóa đơn đã thanh toán";
+$MESS["CRM_COMM_WGT_PAYMENTS"] = "Thanh toán";
+$MESS["CRM_COMM_WGT_PROVIDER_STATUS"] = "#PROVIDER_NAME#: trạng thái";
+$MESS["CRM_COMM_WGT_PROVIDER_SUM"] = "#PROVIDER_NAME#: tổng số tiền của các đơn hàng";
+$MESS["CRM_COMM_WGT_PROVIDER_TOTAL_QTY"] = "#PROVIDER_NAME#: tổng tải";
+$MESS["CRM_COMM_WGT_SOURCES"] = "Tải kết nối";
+$MESS["CRM_COMM_WGT_STATUSES"] = "Xử lý yêu cầu";
+$MESS["CRM_COMM_WGT_STREAMS"] = "Dòng yêu cầu";
+$MESS["CRM_COMM_WGT_SUCCESS_DEALS"] = "Các giao dịch có được";
+?>

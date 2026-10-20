@@ -1,0 +1,5 @@
+<?
+$MESS["USER_TYPE_URL_DESCRIPTION"] = "連結";
+$MESS["USER_TYPE_URL_FORMAT_ERROR"] = "欄位格式無效：\"#FIELD_NAME#\"。";
+$MESS["USER_TYPE_URL_POPUP"] = "在新視窗中開啟";
+?>

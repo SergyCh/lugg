@@ -1,0 +1,31 @@
+<?
+$MESS["ACTIVE_DATE_FORMAT_TIP"] = "Chọn định dạng ngày tháng ở đây yêu cầu. Nếu bạn chọn <i><b>khác</b></i>, bạn có thể tạo ra định dạng của riêng bạn bằng cách sử dụng <i><b>ngày</b></i> PHP chức năng.";
+$MESS["ADD_ELEMENT_CHAIN_TIP"] = "Nếu được chọn, tên sản phẩm sẽ được thêm vào vụn bánh mì chuyển hướng.";
+$MESS["ADD_SECTIONS_CHAIN_TIP"] = "Nếu tùy chọn đang hoạt động và các khối thông tin hiện nay bao gồm các mục, tên của họ sẽ được hiển thị trong chuỗi chuyển hướng.";
+$MESS["AJAX_MODE_TIP"] = "Kích hoạt AJAX trong thành phần.";
+$MESS["AJAX_OPTION_HISTORY_TIP"] = "Cho phép \"Trở về\" và \"Chuyển tiếp\" các nút trình duyệt cho AJAX transitions.";
+$MESS["AJAX_OPTION_JUMP_TIP"] = "Specifies to scroll to component when AJAX transition completes.";
+$MESS["AJAX_OPTION_SHADOW_TIP"] = "Specifies to shade modifiable area on AJAX transition.";
+$MESS["AJAX_OPTION_STYLE_TIP"] = "Xác định để tải về và xử lý các kiểu CSS của component trên AJAX transition.";
+$MESS["CACHE_TIME_TIP"] = "Xác định ở đây khoảng thời gian trong đó bộ nhớ cache là hợp lệ.";
+$MESS["CACHE_TYPE_TIP"] = "<i>Auto</i>: bộ nhớ cache có giá trị trong thời gian xác định trước trong các thiết lập bộ nhớ cache; <br /> <i>Cache</i>: luôn luôn nhớ cache cho thời hạn quy định trong lĩnh vực tiếp theo; <br /> <i>Không nhớ cache</i>: không có bộ nhớ đệm được thực hiện.";
+$MESS["CHECK_DATES_TIP"] = "Chỉ định rằng chỉ có các yếu tố tích cực sẽ được hiển thị.";
+$MESS["DISPLAY_BOTTOM_PAGER_TIP"] = "Nếu được chọn, các liên kết chuyển hướng mẩu bánh mì sẽ được hiển thị ở phía dưới trang.";
+$MESS["DISPLAY_PANEL_TIP"] = "Nếu được chọn, các nút công cụ sẽ được hiển thị trên thanh công cụ quản lý và các thành phần thanh công cụ chỉnh sửa khu vực ở chế độ chỉnh sửa trang web.";
+$MESS["DISPLAY_TOP_PAGER_TIP"] = "Nếu được chọn, các liên kết chuyển hướng mẩu bánh mì sẽ được hiển thị ở đầu trang.";
+$MESS["ELEMENT_ID_TIP"] = "Các biểu hiện đó để đánh giá các mục tin tức ID. Nó có thể được xác định một cách rõ ràng, hoặc lấy từ các mảng _REQUEST. Giá trị mặc định là <b>= {\$ _ YÊU CẦU [\"ID\"]}</b>";
+$MESS["FIELD_CODE_TIP"] = "Chọn ở đây các lĩnh vực mà bạn muốn hiển thị trong một trang chi tiết phần tử. Nếu bạn chọn <i><b>không</b></i> và không xác định lĩnh vực biểu dưới đây, các lĩnh vực mặc định sẽ được hiển thị.";
+$MESS["GROUP_PERMISSIONS_TIP"] = "Chọn ở đây nhóm người sử dụng với các thành viên có thể xem chi tiết tin tức.";
+$MESS["IBLOCK_ID_TIP"] = "Chọn một khối thông tin thuộc loại đã chọn. Nếu bạn đã chọn <i>khác</i>, xác định mã số cấm thông tin trong lĩnh vực tiếp theo. Ví dụ: <b>= {\$ _ YÊU CẦU [\"ID\"]}</b>.";
+$MESS["IBLOCK_TYPE_TIP"] = "Chọn ở đây một trong những loại khối thông tin hiện có. Nhấn vào <b><i>OK</i></b> để tải khối thông tin thuộc loại đã chọn.";
+$MESS["IBLOCK_URL_TIP"] = "URL của trang có chứa các yếu tố khối thông tin. Giá trị mặc định là <b>news.php? ID=#IBLOCK_ID#</b>";
+$MESS["INCLUDE_IBLOCK_INTO_CHAIN_TIP"] = "Cho biết thêm tên yếu tố để các chuỗi chuyển hướng.";
+$MESS["META_DESCRIPTION_TIP"] = "Danh sách thả xuống này cho thấy tài sản có sẵn cho khối thông tin này. Chọn một trong đó có mô tả.";
+$MESS["META_KEYWORDS_TIP"] = "Danh sách thả xuống này cho thấy tài sản có sẵn cho khối thông tin này. Chọn một trong có chứa các từ khóa.";
+$MESS["PAGER_TEMPLATE_TIP"] = "Tên của mẫu chuyển hướng mẩu bánh mì. Bạn có thể rời sân trống để sử dụng mẫu mặc định (<b><i>.DEFAULT</i></b>). (Hệ thống cung cấp một mẫu thay thế:. <i>cam</i>)";
+$MESS["PAGER_TITLE_TIP"] = "Tên của một đơn vị sản phẩm để điều hướng. Ví dụ: trang, chương, vv";
+$MESS["PROPERTY_CODE_TIP"] = "Chọn ở đây tính năng mà bạn muốn hiển thị trong một trang chi tiết phần tử. Nếu bạn chọn <i><b>không</b></i> và không xác định lĩnh vực biểu dưới đây, các tài sản sẽ không được hiển thị.";
+$MESS["SET_BROWSER_TITLE_TIP"] = "Nếu được chọn, một danh hiệu yếu tố ngăn chặn thông tin (hoặc tiêu đề SEO nếu hoạt động) sẽ được sử dụng làm tiêu đề cửa sổ trình duyệt.";
+$MESS["SET_TITLE_TIP"] = "Kiểm tra tùy chọn này sẽ thiết lập các tiêu đề trang với tên của phần tử hiện tại.";
+$MESS["USE_PERMISSIONS_TIP"] = "Quy định cụ thể để hạn chế quyền truy cập vào các chi tiết yếu tố ngăn chặn thông tin.";
+?>

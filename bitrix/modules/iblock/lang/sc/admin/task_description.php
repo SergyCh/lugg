@@ -1,0 +1,18 @@
+<?php
+$MESS["TASK_BINDING_IBLOCK"] = "信息块";
+$MESS["TASK_DESC_IBLOCK_ADMIN_ADD"] = "在控制面板中创建信息块元素";
+$MESS["TASK_DESC_IBLOCK_ADMIN_READ"] = "在控制面板中查看元素和部分";
+$MESS["TASK_DESC_IBLOCK_DENY"] = "已被拒绝访问此信息块。";
+$MESS["TASK_DESC_IBLOCK_ELEMENT_ADD"] = "添加信息块元素";
+$MESS["TASK_DESC_IBLOCK_FULL"] = "编辑信息模块、元素和部分；没有限制";
+$MESS["TASK_DESC_IBLOCK_FULL_EDIT"] = "编辑元素；不能修改访问权限";
+$MESS["TASK_DESC_IBLOCK_LIMITED_EDIT"] = "编辑关于工作流状态和业务流程的元素";
+$MESS["TASK_DESC_IBLOCK_READ"] = "查看公共区域的元素和部分";
+$MESS["TASK_NAME_IBLOCK_ADMIN_ADD"] = "在控制面板中创建";
+$MESS["TASK_NAME_IBLOCK_ADMIN_READ"] = "在控制面板中查看";
+$MESS["TASK_NAME_IBLOCK_DENY"] = "访问被拒绝";
+$MESS["TASK_NAME_IBLOCK_ELEMENT_ADD"] = "添加";
+$MESS["TASK_NAME_IBLOCK_FULL"] = "完全访问权限";
+$MESS["TASK_NAME_IBLOCK_FULL_EDIT"] = "编辑";
+$MESS["TASK_NAME_IBLOCK_LIMITED_EDIT"] = "有限编辑";
+$MESS["TASK_NAME_IBLOCK_READ"] = "读取";

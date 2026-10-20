@@ -1,0 +1,18 @@
+<?php
+$MESS["CRM_PRESET_ALL_COMPANIES"] = "すべての会社";
+$MESS["CRM_PRESET_ALL_CONTACTS"] = "すべての連絡先";
+$MESS["CRM_PRESET_CLOSED_DEALS"] = "クローズした取引";
+$MESS["CRM_PRESET_CLOSED_LEADS"] = "クローズしたリード";
+$MESS["CRM_PRESET_CLOSED_QUOTES"] = "クローズした見積";
+$MESS["CRM_PRESET_CLOSED_SI"] = "クローズした請求書";
+$MESS["CRM_PRESET_DEALS_IN_ROBOT_DEBUGGER"] = "デバッグ中の取引";
+$MESS["CRM_PRESET_IN_WORK_DEALS"] = "進行中の取引";
+$MESS["CRM_PRESET_IN_WORK_LEADS"] = "進行中のリード";
+$MESS["CRM_PRESET_IN_WORK_QUOTES"] = "進行中";
+$MESS["CRM_PRESET_IN_WORK_SI"] = "進行中の請求書";
+$MESS["CRM_PRESET_MY_COMPANIES"] = "自分の会社";
+$MESS["CRM_PRESET_MY_CONTACTS"] = "自分の連絡先";
+$MESS["CRM_PRESET_MY_DEALS"] = "自分の取引";
+$MESS["CRM_PRESET_MY_LEADS"] = "自分のリード";
+$MESS["CRM_PRESET_MY_QUOTES"] = "自分の見積";
+$MESS["CRM_PRESET_MY_SI"] = "自分の請求書";

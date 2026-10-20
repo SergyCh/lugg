@@ -1,0 +1,4 @@
+<?
+$MESS["TASKS_SONET_LOG_DESCRIPTION"] = "mô tả";
+$MESS["TASKS_SONET_LOG_RESPONSIBLE_ID"] = "Chịu trách nhiệm";
+?>

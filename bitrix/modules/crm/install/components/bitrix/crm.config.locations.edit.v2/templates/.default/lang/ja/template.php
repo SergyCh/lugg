@@ -1,0 +1,12 @@
+<?
+$MESS["CRM_CLE2_HEADING_GEO"] = "地理データ";
+$MESS["CRM_CLE2_HEADING_NAMES"] = "言語に依存するタイトル";
+$MESS["CRM_CLE2_NEW_ITEM"] = "新規";
+$MESS["CRM_CLE2_NOT_SELECTED"] = "未選択";
+$MESS["CRM_CLE2_REMOVE"] = "削除";
+$MESS["CRM_CLE2_TAB_EXTERNAL"] = "外部データ";
+$MESS["CRM_CLE2_TAB_EXTERNAL_MORE"] = "もっと見る...";
+$MESS["CRM_CLE2_TAB_EXTERNAL_TITLE"] = "ロケーションの外部データ";
+$MESS["CRM_CLE2_TAB_PARAMS"] = "パラメータ";
+$MESS["CRM_CLE2_TAB_PARAMS_TITLE"] = "位置のパラメータ";
+?>

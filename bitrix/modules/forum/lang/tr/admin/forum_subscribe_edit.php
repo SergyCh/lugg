@@ -1,0 +1,29 @@
+<?
+$MESS["FM_ACT_DELETE"] = "Sil";
+$MESS["FM_ACT_DEL_CONFIRM"] = "Aboneliği silmek istediğinden emin misin?";
+$MESS["FM_ALL_MESSAGE"] = "Tüm forum mesajları";
+$MESS["FM_FLT_FORUM"] = "Forum";
+$MESS["FM_FLT_SEARCH"] = "Ara";
+$MESS["FM_FLT_SEARCH_TITLE"] = "Aradığın söz dizisini gir";
+$MESS["FM_FLT_START_DATE"] = "Üyelik başlangıç tarihi";
+$MESS["FM_FLT_START_DATE_ALT"] = "Üyelik başlangıç tarihi";
+$MESS["FM_FLT_SUBSCR_TYPE"] = "Üyelik Türü";
+$MESS["FM_FLT_SUBSCR_TYPE_ALT"] = "Üyelik Türü";
+$MESS["FM_FLT_TOPIC"] = "Başlık";
+$MESS["FM_HEAD_FORUM"] = "Forum";
+$MESS["FM_HEAD_ID"] = "ID";
+$MESS["FM_HEAD_LAST_SEND"] = "Son mesaj";
+$MESS["FM_HEAD_START_DATE"] = "Üyelik başlangıç tarihi";
+$MESS["FM_HEAD_TOPIC"] = "Başlık";
+$MESS["FM_LIST_USER"] = "Kullanıcı listesi";
+$MESS["FM_NEW_TOPIC_ONLY"] = "Sadece yeni başlıklar";
+$MESS["FM_SPACE"] = "Seçili yok";
+$MESS["FM_TITLE"] = "Kullanıcının üyelikleri";
+$MESS["FM_TITLE_PAGE"] = "Kullanıcının üyelikleri";
+$MESS["FM_TYPICAL"] = "Yeni başlık mesajları";
+$MESS["FM_WRONG_DATE_FROM"] = "Lütfen oluşturma tarihi için doğru \"Başlangıç\" tarihi gir";
+$MESS["FM_WRONG_DATE_TO"] = "Lütfen oluşturma tarihi için doğru \"Bitiş\" tarihi gir";
+$MESS["FM_WRONG_PERIOD"] = "Periyot hatalı belirtildi";
+$MESS["FM_WRONG_USER_ID"] = "Yanlış Kullanıcı Kimliği";
+$MESS["FSUBSC_NO_SPERMS"] = "Aboneliği düzenlemek için yetersiz izin.";
+?>

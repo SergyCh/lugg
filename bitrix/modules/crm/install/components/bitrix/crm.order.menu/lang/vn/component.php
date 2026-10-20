@@ -1,0 +1,22 @@
+<?php
+$MESS["DEAL_ORDER_SCENARIO"] = "Chế độ xử lý đơn hàng";
+$MESS["ORDER_ADD"] = "Đơn hàng mới";
+$MESS["ORDER_ADD_TITLE"] = "Đơn hàng mới";
+$MESS["ORDER_CANCEL"] = "Hủy bỏ đơn hàng";
+$MESS["ORDER_CANCEL_TITLE"] = "Hủy bỏ đơn hàng";
+$MESS["ORDER_COPY"] = "Sao chép";
+$MESS["ORDER_COPY_TITLE"] = "Sao chép đơn hàng";
+$MESS["ORDER_DELETE"] = "Xóa đơn hàng";
+$MESS["ORDER_DELETE_TITLE"] = "Xóa đơn hàng";
+$MESS["ORDER_DOCUMENT_BUTTON_TEXT"] = "Tài liệu";
+$MESS["ORDER_DOCUMENT_BUTTON_TITLE"] = "Tạo một tài liệu trên đơn hàng";
+$MESS["ORDER_EDIT_ORDER_FORM"] = "Cấu hình biểu mẫu thanh toán";
+$MESS["ORDER_EDIT_ORDER_FORM_TITLE"] = "Cấu hình Biểu mẫu Thanh toán";
+$MESS["ORDER_EXPORT_CSV"] = "Xuất đơn hàng ra CSV";
+$MESS["ORDER_EXPORT_CSV_TITLE"] = "Xuất đơn hàng ra CSV";
+$MESS["ORDER_EXPORT_EXCEL"] = "Xuất đơn hàng ra Microsoft Excel";
+$MESS["ORDER_EXPORT_EXCEL_TITLE"] = "Xuất đơn hàng ra Microsoft Excel";
+$MESS["ORDER_RESTORE"] = "Phục hồi đơn hàng";
+$MESS["ORDER_RESTORE_TITLE"] = "Phục hồi đơn hàng";
+$MESS["ORDER_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "Xuất tất cả các trường đơn hàng";
+$MESS["ORDER_STEXPORT_SUMMARY"] = "Việc này sẽ tạo một tập tin xuất đơn hàng. Việc xuất lượng lớn dữ liệu có thể cần một chút thời gian.";

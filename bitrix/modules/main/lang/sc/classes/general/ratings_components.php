@@ -1,0 +1,9 @@
+<?
+$MESS["FORUM_RATING_USER_RATING_BONUS_DESC"] = "当前评分是基于初始评分值（可在用户参数中分配给用户）。";
+$MESS["FORUM_RATING_USER_RATING_BONUS_FORMULA_DESC"] = "StartValue - 初始评分值；K - 用户定义的乘数。";
+$MESS["FORUM_RATING_USER_RATING_BONUS_NAME"] = "初始评分值";
+$MESS["MAIN_RATING_NAME"] = "内核模块";
+$MESS["MAIN_RATING_USER_VOTE_USER_DESC"] = "结果取决于计票方式。";
+$MESS["MAIN_RATING_USER_VOTE_USER_LIMIT_NAME"] = "天数跨度：";
+$MESS["MAIN_RATING_USER_VOTE_USER_NAME"] = "为用户投票";
+?>

@@ -1,0 +1,32 @@
+<?
+$MESS["IM_CHAT_CALL"] = "Chiamata telefonica";
+$MESS["IM_CHAT_GENERAL"] = "Chat generale";
+$MESS["IM_CHAT_GROUP_NEW"] = "Chat privata";
+$MESS["IM_CHAT_LINES"] = "Canale aperto";
+$MESS["IM_CHAT_OPEN_NEW"] = "Chat pubblica";
+$MESS["IM_CL_BOT"] = "Chat bot";
+$MESS["IM_CL_USER"] = "Utente";
+$MESS["IM_CL_USER_B24"] = "Dipendente";
+$MESS["IM_CL_USER_EXTRANET"] = "Utente esterno";
+$MESS["IM_CL_USER_LINES"] = "Utente Canale aperto";
+$MESS["IM_F_ATTACH"] = "Allegato";
+$MESS["IM_F_FILE"] = "File";
+$MESS["IM_F_RATING"] = "Valutazione";
+$MESS["IM_M_BIRTHDAY_MESSAGE_SHORT"] = "Compleanno oggi!";
+$MESS["IM_M_DELETED"] = "Questo messaggio è stato eliminato.";
+$MESS["IM_M_ICON"] = "icona";
+$MESS["IM_M_QUOTE_BLOCK"] = "Citazione";
+$MESS["IM_STATUS_AWAY"] = "Assente";
+$MESS["IM_STATUS_AWAY_TITLE"] = "Non al computer per #TIME#";
+$MESS["IM_STATUS_BOT"] = "Chat bot";
+$MESS["IM_STATUS_DND"] = "Non disturbare";
+$MESS["IM_STATUS_GUEST"] = "Non disponibile";
+$MESS["IM_STATUS_LINES-ONLINE"] = "Utente Canale aperto";
+$MESS["IM_STATUS_MOBILE"] = "App mobile";
+$MESS["IM_STATUS_NA"] = "Non disponibile";
+$MESS["IM_STATUS_NETWORK"] = "Bitrix24.Network";
+$MESS["IM_STATUS_OFFLINE"] = "Offline";
+$MESS["IM_STATUS_ONLINE"] = "Online";
+$MESS["IM_STATUS_VACATION"] = "In ferie";
+$MESS["IM_STATUS_VACATION_TITLE"] = "In ferie fino al #DATE#";
+?>

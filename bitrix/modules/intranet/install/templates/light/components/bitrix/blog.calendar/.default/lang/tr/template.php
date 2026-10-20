@@ -1,0 +1,24 @@
+<?
+$MESS["BLOG_BLOG_CLNDR_D_1"] = "M";
+$MESS["BLOG_BLOG_CLNDR_D_2"] = "Yü";
+$MESS["BLOG_BLOG_CLNDR_D_3"] = "W";
+$MESS["BLOG_BLOG_CLNDR_D_4"] = "Yü";
+$MESS["BLOG_BLOG_CLNDR_D_5"] = "F";
+$MESS["BLOG_BLOG_CLNDR_D_6"] = "S";
+$MESS["BLOG_BLOG_CLNDR_D_7"] = "S";
+$MESS["BLOG_BLOG_CLNDR_M_1"] = "Ocak";
+$MESS["BLOG_BLOG_CLNDR_M_10"] = "Ekim";
+$MESS["BLOG_BLOG_CLNDR_M_11"] = "Kasım";
+$MESS["BLOG_BLOG_CLNDR_M_12"] = "Aralık";
+$MESS["BLOG_BLOG_CLNDR_M_2"] = "Şubat";
+$MESS["BLOG_BLOG_CLNDR_M_3"] = "Mart";
+$MESS["BLOG_BLOG_CLNDR_M_4"] = "Nisan";
+$MESS["BLOG_BLOG_CLNDR_M_5"] = "Mayıs";
+$MESS["BLOG_BLOG_CLNDR_M_6"] = "Haziran";
+$MESS["BLOG_BLOG_CLNDR_M_7"] = "Temmuz";
+$MESS["BLOG_BLOG_CLNDR_M_8"] = "Ağustos";
+$MESS["BLOG_BLOG_CLNDR_M_9"] = "Eylül";
+$MESS["BLOG_BLOG_CLNDR_N_M"] = "Gelecek Ay";
+$MESS["BLOG_BLOG_CLNDR_P_M"] = "Önceki Ay";
+$MESS["BLOG_BLOG_CLNDR_TITLE"] = "Arşiv";
+?>

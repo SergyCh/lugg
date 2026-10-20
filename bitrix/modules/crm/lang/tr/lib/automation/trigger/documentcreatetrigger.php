@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_DOCUMENT_CREATE_DESCRIPTION"] = "Öğe formunda yeni bir varlık oluşturulduğunda aşamayı değiştirir.";
+$MESS["CRM_AUTOMATION_TRIGGER_DOCUMENT_CREATE_NAME"] = "Belge oluşturuldu";
+$MESS["CRM_AUTOMATION_TRIGGER_DOCUMENT_CREATE_NAME_1"] = "Yeni varlığı izle";
+$MESS["CRM_AUTOMATION_TRIGGER_DOCUMENT_CREATE_TEMPLATE_LABEL"] = "Şablon";

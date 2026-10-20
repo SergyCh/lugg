@@ -1,0 +1,24 @@
+<?php
+$MESS["MAIN_EDIT"] = "修改";
+$MESS["USER_TYPE_ADD_ALREADY_ERROR"] = "實體 #ENTITY_ID# 的欄位 #FIELD_NAME# 已經存在。";
+$MESS["USER_TYPE_ADD_ERROR"] = "嘗試將 #FIELD_NAME# 新增至實體 #ENTITY_ID#　時，發生錯誤。";
+$MESS["USER_TYPE_DELETE_ERROR"] = "刪除 #ENTITY_ID# 物件的 #FIELD_NAME# 時，發生錯誤。";
+$MESS["USER_TYPE_EDIT_TAB"] = "自訂欄位";
+$MESS["USER_TYPE_EDIT_TAB_HREF"] = "自訂";
+$MESS["USER_TYPE_EDIT_TAB_TITLE"] = "自訂欄位";
+$MESS["USER_TYPE_ENTITY_ID_INVALID"] = "實體識別碼包含無效符號。有效符號包括：A-Z、0-9 和 _.";
+$MESS["USER_TYPE_ENTITY_ID_MISSING"] = "未定義實體。";
+$MESS["USER_TYPE_ENTITY_ID_TOO_LONG1"] = "實體識別碼太長（超過 50 個符號）。";
+$MESS["USER_TYPE_FIELD_NAME_INVALID"] = "欄位名稱包含無效符號。有效符號包括：A-Z、0-9 和 _.";
+$MESS["USER_TYPE_FIELD_NAME_MISSING"] = "未指定欄位名稱。";
+$MESS["USER_TYPE_FIELD_NAME_NOT_UF"] = "欄位名稱前置詞不是 UF_";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG"] = "欄位名稱太長（超過 20 個符號）。";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG1"] = "欄位名稱太長 (超過 50 個符號)。";
+$MESS["USER_TYPE_FIELD_NAME_TOO_SHORT"] = "欄位名稱太短（少於 4 個符號）。";
+$MESS["USER_TYPE_FIELD_VALUE_IS_MISSING"] = "必要欄位 #FIELD_NAME# 遺失。";
+$MESS["USER_TYPE_PROP_ADD"] = "新增";
+$MESS["USER_TYPE_TABLE_CREATION_ERROR"] = "建立 #ENTITY_ID#　的實體屬性表格時，發生錯誤。";
+$MESS["USER_TYPE_UPDATE_ERROR"] = "編輯 #ENTITY_ID# 物件的 #FIELD_NAME# 時，發生錯誤。";
+$MESS["USER_TYPE_USER_TYPE_ID_INVALID"] = "自訂類型無效。";
+$MESS["USER_TYPE_USER_TYPE_ID_MISSING"] = "自訂類型遺失。";
+$MESS["USER_TYPE_XML_ID_UNIQ"] = "具有 XML_ID=#XML_ID# 的清單項目已經存在。";

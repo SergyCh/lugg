@@ -1,0 +1,16 @@
+<?php
+$MESS["LANDING_BLOCK_FORM_CONFIG"] = "Kelola formulir CRM";
+$MESS["LANDING_BLOCK_WEBFORM"] = "Formulir CRM";
+$MESS["LANDING_BLOCK_WEBFORM_NO_FORM"] = "Tidak ada formulir CRM yang aktif";
+$MESS["LANDING_BLOCK_WEBFORM_SHOW_HEADER"] = "Judul formulir";
+$MESS["LANDING_BLOCK_WEBFORM_SHOW_HEADER_N"] = "Sembunyikan";
+$MESS["LANDING_BLOCK_WEBFORM_SHOW_HEADER_Y"] = "Tampilkan";
+$MESS["LANDING_BLOCK_WEBFORM_USE_STYLE"] = "Gaya formulir";
+$MESS["LANDING_BLOCK_WEBFORM_USE_STYLE_N"] = "Gunakan gaya formulir CRM";
+$MESS["LANDING_BLOCK_WEBFORM_USE_STYLE_Y"] = "Gunakan gaya kontainer";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_FIELD_COMMENT"] = "Komentar";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_FIELD_NAME"] = "Nama";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_FIELD_PHONE"] = "Telepon";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_NAME"] = "Informasi kontak dengan komentar";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_RESULT_FAILURE"] = "Sayangnya, pesan Anda tidak dapat dikirim. Coba lagi nanti.";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_RESULT_SUCCESS"] = "Terima kasih! Pesan Anda telah terkirim.";

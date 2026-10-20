@@ -1,0 +1,16 @@
+<?
+$MESS["CRM_INVOICE_RECURRING_ENTITY_ACTIVE_FIELD"] = "ใช้งานอยู่";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_CATEGORY_ID_FIELD"] = "หมวดหมู่ดีลใหม่";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_COUNTER_REPEAT_FIELD"] = "จำนวนอินสแตนซ์ที่สร้าง";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_EMAIL_ID_FIELD"] = "ไอดีอีเมล";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_ID_FIELD"] = "ไอดี";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_INVOICE_ID_FIELD"] = "ไอดีใบแจ้งหนี้ที่เกิดซ้ำ";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_IS_LIMIT_FIELD"] = "วิธีการของข้อจำกัด";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_LAST_EXECUTION_FIELD"] = "วันที่สุดท้ายที่ใบแจ้งหนี้ที่เกิดซ้ำจะสร้าง";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_LIMIT_DATE_FIELD"] = "ตามวันที่";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_LIMIT_REPEAT_FIELD"] = "ตามจำนวนอินสแตนซ์";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_NEXT_EXECUTION_FIELD"] = "วันที่ที่ใบแจ้งหนี้ที่เกิดซ้ำถัดไปจะสร้างขึ้น";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_PARAMS_FIELD"] = "พารามิเตอร์ในการคำนวณใบแจ้งหนี้ที่เกิดซ้ำถัดไป";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_SEND_BILL_FIELD"] = "ส่งใบแจ้งหนี้ทางอีเมล";
+$MESS["CRM_INVOICE_RECURRING_ENTITY_START_DATE_FIELD"] = "วันที่เริ่มสร้างใบแจ้งหนี้ที่เกิดซ้ำตั้งต้น";
+?>

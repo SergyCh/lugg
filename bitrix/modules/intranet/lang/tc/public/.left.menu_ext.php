@@ -1,0 +1,19 @@
+<?php
+$MESS["LEFT_MENU_BLOG"] = "談話";
+$MESS["LEFT_MENU_BP"] = "工作流程";
+$MESS["LEFT_MENU_CALENDAR"] = "行事曆";
+$MESS["LEFT_MENU_DISC"] = "我的雲碟";
+$MESS["LEFT_MENU_IM_MESSENGER"] = "聊天和通話";
+$MESS["LEFT_MENU_LIVE_FEED"] = "事項動能";
+$MESS["LEFT_MENU_LIVE_FEED2"] = "事項動能";
+$MESS["LEFT_MENU_MAIL_SETTING"] = "編輯設定";
+$MESS["LEFT_MENU_MY_PROCESS"] = "我的請求";
+$MESS["LEFT_MENU_PHOTO"] = "我的照片";
+$MESS["LEFT_MENU_TASKS"] = "任務";
+$MESS["TOP_MENU_COMPANY"] = "公司";
+$MESS["TOP_MENU_EMPLOYEES"] = "員工";
+$MESS["TOP_MENU_MARKETPLACE"] = "應用程式";
+$MESS["TOP_MENU_MARKETPLACE_2"] = "Market";
+$MESS["TOP_MENU_OPENLINES"] = "Open Channels";
+$MESS["TOP_MENU_SERVICES"] = "服務";
+$MESS["TOP_MENU_TELEPHONY"] = "電話服務";

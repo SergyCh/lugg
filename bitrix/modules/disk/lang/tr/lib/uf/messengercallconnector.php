@@ -1,0 +1,4 @@
+<?php
+$MESS["DISK_UF_IM_CALL_CONNECTOR_CALL_DOCUMENT_UPDATED"] = "Belge güncellendi";
+$MESS["DISK_UF_IM_CALL_CONNECTOR_CALL_RESUME_UPDATED"] = "Etkinlik özeti güncellendi";
+$MESS["DISK_UF_IM_CALL_CONNECTOR_TITLE"] = "\"#NAME#\" sohbeti";

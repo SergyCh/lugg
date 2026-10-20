@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_LCC_ERROR_ACCESS_DENIED"] = "Sie haben nicht genügend Rechte, um auf diese Konversation zuzugreifen.";
+$MESS["IMOL_LCC_ERROR_CHAT_ID"] = "Chat-ID ist ungültig.";
+$MESS["IMOL_LCC_ERROR_CHAT_TYPE"] = "Dieser Chat ist kein Kommunikationskanal";
+$MESS["IMOL_LCC_ERROR_FORM_ID"] = "Formular-ID fehlt";
+$MESS["IMOL_LCC_ERROR_IM_LOAD"] = "Fehler bei Initialisierung des Moduls Instant Messenger.";
+$MESS["IMOL_LCC_ERROR_PULL_LOAD"] = "Fehler bei Initialisierung des Moduls Push & Pull.";
+$MESS["IMOL_LCC_ERROR_USER_ID"] = "Nutzer-ID ist ungültig.";
+$MESS["IMOL_LCC_FILL_FORM"] = "Füllen Sie bitte das Formular aus:";
+$MESS["IMOL_LCC_FORM_ACTIVITY_LINK"] = "Formulardaten im CRM anzeigen";
+$MESS["IMOL_LCC_FORM_EMAIL"] = "E-Mail";
+$MESS["IMOL_LCC_FORM_HISTORY"] = "Kunde hat wegen History der Konversation ##LINK# angefragt";
+$MESS["IMOL_LCC_FORM_HISTORY_2"] = "Entsprechend der Anfrage wurde die History der Konversation ##LINK# an Kunden gesendet";
+$MESS["IMOL_LCC_FORM_LAST_NAME"] = "Nachname";
+$MESS["IMOL_LCC_FORM_NAME"] = "Vorname";
+$MESS["IMOL_LCC_FORM_NONE"] = "nicht angegeben";
+$MESS["IMOL_LCC_FORM_PHONE"] = "Telefon";
+$MESS["IMOL_LCC_FORM_SENT"] = "Link zum Formular gesendet:";
+$MESS["IMOL_LCC_FORM_SUBMIT"] = "Formular ausgefüllt:";
+$MESS["IMOL_LCC_GUEST_NAME"] = "Besucher";
+$MESS["IMOL_TRACKER_BUTTON_CANCEL"] = "Abbrechen";
+$MESS["IMOL_TRACKER_BUTTON_CHANGE"] = "Ändern";

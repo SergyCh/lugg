@@ -1,0 +1,23 @@
+<?php
+$MESS["DISK_ALLOW_AUTOCONNECT_SHARED_OBJECTS"] = "ユーザーがグループに参加したときに<br/>自動的にグループドライブに接続する";
+$MESS["DISK_ALLOW_CREATE_FILE_BY_CLOUD"] = "外部サービス(Googleドキュメント、MS Office Onlineなど)を使用してドキュメントを編集できるようにする";
+$MESS["DISK_ALLOW_DOCUMENT_TRANSFORMATION"] = "ドキュメントのPDFとJPGファイルを自動生成";
+$MESS["DISK_ALLOW_EDIT_OBJECT_IN_UF"] = "関係するすべてのユーザーは、ディスカッション、タスク、コメント、その他のイベントに添付されたドキュメントを編集できます。 このデフォルトの動作は、イベントのいずれかで個別に変更することができます";
+$MESS["DISK_ALLOW_INDEX_FILES"] = "\"検索\"モジュールのインデックスに文書を追加する";
+$MESS["DISK_ALLOW_USE_EXTERNAL_LINK"] = "パブリックリンクを許可する";
+$MESS["DISK_ALLOW_VIDEO_TRANSFORMATION"] = "ビデオメディア用のMP4およびJPGファイルを自動生成";
+$MESS["DISK_DEFAULT_VIEWER_SERVICE"] = "ドキュメントを表示する際に使用するもの";
+$MESS["DISK_DEFAULT_VIEWER_SERVICE_NOTICE_SOC_SERVICE"] = "ソーシャルネットワーキングサービスの<a href='/bitrix/admin/settings.php?lang=#LANG#&mid=socialservices' target='_blank'>#NAME#</a>は設定されていません";
+$MESS["DISK_ENABLE_NGINX_MOD_ZIP_SUPPORT"] = "\"ファイルをアーカイブとしてダウンロード\"機能を有効にする";
+$MESS["DISK_ENABLE_NGINX_MOD_ZIP_SUPPORT_NOTICE"] = "モジュール<a href='#LINK#' target='_blank'>mod_zip</a>がインストールされていません";
+$MESS["DISK_ENABLE_OBJECT_LOCK_SUPPORT"] = "ドキュメントのロックを許可する";
+$MESS["DISK_ENABLE_RESTRICTION_STORAGE_SIZE_SUPPORT"] = "ストレージクォータを有効にする";
+$MESS["DISK_MAX_SIZE_FOR_DOCUMENT_TRANSFORMATION"] = "PDFおよびJPG生成用のソースドキュメントの最大サイズ(MB)";
+$MESS["DISK_MAX_SIZE_FOR_VIDEO_TRANSFORMATION"] = "MP4およびJPG生成用のソースメディアの最大サイズ(MB)";
+$MESS["DISK_SETTINGS_B24_DOCS_LIMIT_INFO"] = "同時編集ファイルの最大数は、#limit# です。";
+$MESS["DISK_SETTINGS_B24_DOCS_REGISTER_BUTTON"] = "#NAME# を有効化";
+$MESS["DISK_SETTINGS_B24_DOCS_UNREGISTER_BUTTON"] = "#NAME# の切断";
+$MESS["DISK_SETTINGS_ONLYOFFICE_MAX_FILESIZE"] = "表示可能な最大ファイルサイズ";
+$MESS["DISK_TRANSFORM_FILES_ON_OPEN"] = "開くとすぐにファイルを変換する";
+$MESS["DISK_VERSION_LIMIT_PER_FILE"] = "ドキュメント履歴の最大エントリ数";
+$MESS["DISK_VERSION_LIMIT_PER_FILE_UNLIMITED"] = "無制限";

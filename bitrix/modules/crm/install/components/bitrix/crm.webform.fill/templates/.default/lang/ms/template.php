@@ -1,0 +1,24 @@
+<?
+$MESS["CRM_WEBFORM_FILL_BUTTON_DEFAULT"] = "Hantar";
+$MESS["CRM_WEBFORM_FILL_CALLBACK_FREE"] = "Bebas tol";
+$MESS["CRM_WEBFORM_FILL_COPYRIGHT_BITRIX"] = "Bitrix";
+$MESS["CRM_WEBFORM_FILL_COPYRIGHT_CHARGED_BY"] = "Dikuasai oleh";
+$MESS["CRM_WEBFORM_FILL_ERROR_FIELD_EMPTY"] = "Isikan semua medan yang diperlukan";
+$MESS["CRM_WEBFORM_FILL_ERROR_TITLE"] = "Perhatian!";
+$MESS["CRM_WEBFORM_FILL_FIELD_ADD_OTHER"] = "Tambah lebih medan";
+$MESS["CRM_WEBFORM_FILL_FILE_NOT_SELECTED"] = "Tiada fail dipilih";
+$MESS["CRM_WEBFORM_FILL_FILE_SELECT"] = "Pilih";
+$MESS["CRM_WEBFORM_FILL_FILL_AGAIN"] = "Lengkapkan borang sekali lagi";
+$MESS["CRM_WEBFORM_FILL_LICENCE_ACCEPT"] = "Saya terima";
+$MESS["CRM_WEBFORM_FILL_LICENCE_DECLINE"] = "Saya menolak";
+$MESS["CRM_WEBFORM_FILL_LICENCE_PROMPT"] = "Terma Perjanjian Lesen:";
+$MESS["CRM_WEBFORM_FILL_LICENCE_PROMPT1"] = "Syarat perjanjian:";
+$MESS["CRM_WEBFORM_FILL_NOT_SELECTED"] = "Tidak terpilih";
+$MESS["CRM_WEBFORM_FILL_PRODUCT_SUMMARY"] = "Jumlah";
+$MESS["CRM_WEBFORM_FILL_PRODUCT_TITLE"] = "Produk dipilih";
+$MESS["CRM_WEBFORM_FILL_REDIRECT_DESC"] = "Anda akan dihantar";
+$MESS["CRM_WEBFORM_FILL_REDIRECT_GO_NOW"] = "Buka sekarang";
+$MESS["CRM_WEBFORM_FILL_REDIRECT_SECONDS"] = "saat";
+$MESS["CRM_WEBFORM_FILL_RESULT_ERROR"] = "Tidak dapat menyerah borang.";
+$MESS["CRM_WEBFORM_FILL_RESULT_SENT"] = "Borang berjaya dilengkapkan.";
+?>

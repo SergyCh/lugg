@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_ADDR_CONV_EX_COMPANY_ACCESS_DENIED"] = "会社へのアクセスが拒否されました";
+$MESS["CRM_ADDR_CONV_EX_COMPANY_CREATION_FAILED"] = "会社詳細項目を作成できません";
+$MESS["CRM_ADDR_CONV_EX_CONTACT_ACCESS_DENIED"] = "連絡先へのアクセスが拒否されました";
+$MESS["CRM_ADDR_CONV_EX_CONTACT_CREATION_FAILED"] = "連絡先の詳細アイテムを作成できません";
+?>

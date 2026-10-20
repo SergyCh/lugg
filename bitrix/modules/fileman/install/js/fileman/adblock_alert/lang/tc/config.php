@@ -1,0 +1,6 @@
+<?php
+$MESS["FILEMAN_ADBLOCK_ALERT_BTN_CAPTION"] = "繼續";
+$MESS["FILEMAN_ADBLOCK_ALERT_TEXT_PART_HELP"] = "深入瞭解";
+$MESS["FILEMAN_ADBLOCK_ALERT_TEXT_PART_ONE"] = "請停用您的廣告封鎖程式，因為它可能會阻止傳送大量電子郵件。";
+$MESS["FILEMAN_ADBLOCK_ALERT_TEXT_PART_TWO"] = "點按\"繼續\"，以返回新聞通訊頁面。";
+$MESS["FILEMAN_ADBLOCK_ALERT_TITLE"] = "停用廣告封鎖程式";

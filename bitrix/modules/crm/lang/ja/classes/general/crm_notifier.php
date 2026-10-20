@@ -1,0 +1,10 @@
+<?php
+$MESS["CRM_NOTIFY_SCHEME_ACTIVITY_EMAIL_INCOMING"] = "新しい電子メールがあります";
+$MESS["CRM_NOTIFY_SCHEME_CALLBACK"] = "コールバックが要求されました";
+$MESS["CRM_NOTIFY_SCHEME_ENTITY_ASSIGNED_BY"] = "担当者に割り当てられました";
+$MESS["CRM_NOTIFY_SCHEME_ENTITY_STAGE"] = "ステージが変更されました";
+$MESS["CRM_NOTIFY_SCHEME_LIVEFEED_MENTION"] = "あなたは郵便で言及されました";
+$MESS["CRM_NOTIFY_SCHEME_LIVEFEED_POST"] = "あなたは投稿受信者として指定されました";
+$MESS["CRM_NOTIFY_SCHEME_MERGE"] = "重複するコントロールの通知";
+$MESS["CRM_NOTIFY_SCHEME_OTHER"] = "その他の通知";
+$MESS["CRM_NOTIFY_SCHEME_WEBFORM"] = "CRMフォームが送信されました";

@@ -1,0 +1,17 @@
+<?
+$MESS["INTASK_WF_TMPL_HACK_AE"] = "Kabul et";
+$MESS["INTASK_WF_TMPL_HACK_CE"] = "Tamamla";
+$MESS["INTASK_WF_TMPL_HACK_CLE"] = "Kapat";
+$MESS["INTASK_WF_TMPL_HACK_CLOSED"] = "Kapalı";
+$MESS["INTASK_WF_TMPL_HACK_COMPLETED"] = "Tamamlanan";
+$MESS["INTASK_WF_TMPL_HACK_DE"] = "Ötele";
+$MESS["INTASK_WF_TMPL_HACK_DEFERRED"] = "Ötelendi";
+$MESS["INTASK_WF_TMPL_HACK_INPROGRESS"] = "Üzerinde çalışılıyor";
+$MESS["INTASK_WF_TMPL_HACK_IPE"] = "Yürütmeyi Başlat";
+$MESS["INTASK_WF_TMPL_HACK_NOTACCEPTED"] = "Kabul Edilmemiş";
+$MESS["INTASK_WF_TMPL_HACK_NOTSTARTED"] = "Başlatılmamış";
+$MESS["INTASK_WF_TMPL_HACK_NS"] = "Başlatılmamış";
+$MESS["INTASK_WF_TMPL_HACK_SRE"] = "Sorumlu Kişiyi Ayarla";
+$MESS["INTASK_WF_TMPL_HACK_WAITING"] = "Bekleyen";
+$MESS["INTASK_WF_TMPL_HACK_WE"] = "Bekleyen";
+?>

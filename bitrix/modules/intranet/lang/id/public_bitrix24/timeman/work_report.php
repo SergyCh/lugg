@@ -1,0 +1,5 @@
+<?
+$MESS["TARIFF_RESTRICTION_TEXT"] = "Pengumpulan laporan kerja secara otomatis dari semua karyawan adalah salah satu alat paling berguna untuk meningkatkan efisiensi. Anda dapat mengatur jadwal (misalnya, setiap Jumat atau pada akhir setiap bulan) dan portal akan membuka jendela tempat karyawan akan harus menuliskan laporan pencapaian harian/mingguan/bulanan mereka dan menguraikan rencana untuk ke depan. Supervisor karyawan lalu dapat menerima laporan dengan penilaian positif atau negatif untuk memberikan masukan yang berguna bagi setiap bawahan. <a href=\"javascript:void(0)\" onclick='top.BX.Helper.show(\"redirect=detail&code=5391955\");'>Detail</a>";
+$MESS["TARIFF_RESTRICTION_TEXT2"] = "Laporan kerja hanya tersedia dalam <a href=\"/settings/license_all.php\" target=\"_blank\">paket komersial pilihan</a>.";
+$MESS["TITLE"] = "Laporan Kerja";
+?>

@@ -1,0 +1,5 @@
+<?php
+$MESS["CSPL_PRICE_EMPTY"] = "未指定";
+$MESS["CSPL_PURCHASE_PRICE"] = "購買價";
+$MESS["CSPL_SELLING_PRICE"] = "銷售價格";
+$MESS["CSPL_STORE_AMOUNT_INCREMENT"] = "庫存收據";

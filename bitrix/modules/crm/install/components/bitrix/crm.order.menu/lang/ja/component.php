@@ -1,0 +1,22 @@
+<?php
+$MESS["DEAL_ORDER_SCENARIO"] = "注文処理モード";
+$MESS["ORDER_ADD"] = "新規注文";
+$MESS["ORDER_ADD_TITLE"] = "新規注文";
+$MESS["ORDER_CANCEL"] = "注文をキャンセル";
+$MESS["ORDER_CANCEL_TITLE"] = "注文をキャンセル";
+$MESS["ORDER_COPY"] = "コピー";
+$MESS["ORDER_COPY_TITLE"] = "注文をコピー";
+$MESS["ORDER_DELETE"] = "注文を削除";
+$MESS["ORDER_DELETE_TITLE"] = "注文を削除";
+$MESS["ORDER_DOCUMENT_BUTTON_TEXT"] = "ドキュメント";
+$MESS["ORDER_DOCUMENT_BUTTON_TITLE"] = "注文にドキュメントを作成";
+$MESS["ORDER_EDIT_ORDER_FORM"] = "チェックアウトフォームを設定";
+$MESS["ORDER_EDIT_ORDER_FORM_TITLE"] = "チェックアウトフォームを設定";
+$MESS["ORDER_EXPORT_CSV"] = "注文をCSVにエクスポート";
+$MESS["ORDER_EXPORT_CSV_TITLE"] = "注文をCSVにエクスポート";
+$MESS["ORDER_EXPORT_EXCEL"] = "注文をMicrosoft Excelにエクスポート";
+$MESS["ORDER_EXPORT_EXCEL_TITLE"] = "注文をMicrosoft Excelにエクスポート";
+$MESS["ORDER_RESTORE"] = "注文を復元";
+$MESS["ORDER_RESTORE_TITLE"] = "注文を復元";
+$MESS["ORDER_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "すべての注文フィールドをエクスポート";
+$MESS["ORDER_STEXPORT_SUMMARY"] = "これにより、注文のエクスポートファイルが作成されます。大量のデータをエクスポートする際には、時間がかかる場合があります。";

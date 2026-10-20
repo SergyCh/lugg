@@ -1,0 +1,24 @@
+<?php
+$MESS["CRM_COULD_NOT_DELETE_PRODUCT_ROWS_EXIST"] = "Không thể xoá '#NAME#' bởi vì sản phẩm này đươc sử dụng bởi các thoả thuận và/hoặc các đầu mối kinh doanh.";
+$MESS["CRM_COULD_NOT_DELETE_PRODUCT_ROWS_EXIST_EXT"] = "Không thể xóa #NAME#, ##ID# bởi sản phẩm này được sử dụng trong một hoặc nhiều giao dịch, đầu mối, báo giá hoặc hóa đơn.";
+$MESS["CRM_PRODUCT_FIELD_ACTIVE"] = "Có hiêu lực";
+$MESS["CRM_PRODUCT_FIELD_CATALOG_ID"] = "Danh mục";
+$MESS["CRM_PRODUCT_FIELD_CREATED_BY"] = "Đã tạo bởi";
+$MESS["CRM_PRODUCT_FIELD_CURRENCY_ID"] = "Tiền tệ";
+$MESS["CRM_PRODUCT_FIELD_DATE_CREATE"] = "Ngày tạo";
+$MESS["CRM_PRODUCT_FIELD_DESCRIPTION"] = "Miêu tả";
+$MESS["CRM_PRODUCT_FIELD_DESCRIPTION_TYPE"] = "Loại mô tả";
+$MESS["CRM_PRODUCT_FIELD_DETAIL_PICTURE"] = "Hình ảnh đầy đủ";
+$MESS["CRM_PRODUCT_FIELD_ID"] = "ID";
+$MESS["CRM_PRODUCT_FIELD_MEASURE"] = "Đơn vị đo";
+$MESS["CRM_PRODUCT_FIELD_MODIFIED_BY"] = "Sửa đổi bởi";
+$MESS["CRM_PRODUCT_FIELD_NAME"] = "Tên";
+$MESS["CRM_PRODUCT_FIELD_ORIGIN_ID"] = "ID mục trong nguồn dữ liệu";
+$MESS["CRM_PRODUCT_FIELD_PREVIEW_PICTURE"] = "Hình ảnh xem trước";
+$MESS["CRM_PRODUCT_FIELD_PRICE"] = "Giá thành";
+$MESS["CRM_PRODUCT_FIELD_SECTION_ID"] = "Phần";
+$MESS["CRM_PRODUCT_FIELD_SORT"] = "Phân loại";
+$MESS["CRM_PRODUCT_FIELD_TIMESTAMP_X"] = "Ngày sửa đổi";
+$MESS["CRM_PRODUCT_FIELD_VAT_ID"] = "Các mức thuế";
+$MESS["CRM_PRODUCT_FIELD_VAT_INCLUDED"] = "Thuế đã được bao gồm";
+$MESS["CRM_PRODUCT_FIELD_XML_ID"] = "ID bên ngoài";

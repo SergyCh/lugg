@@ -1,0 +1,3 @@
+<?php
+$MESS["CATALOG_BARCODE_SCANNER_TITLE"] = "用手机扫描此二维码";
+$MESS["CATALOG_BARCODE_SCANNER_TITLE1"] = "用手机扫描此条形码";

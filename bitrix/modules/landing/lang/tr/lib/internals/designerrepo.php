@@ -1,0 +1,10 @@
+<?php
+$MESS["LANDING_TABLE_FIELD_CREATED_BY_ID"] = "Oluşturan kullanıcı kimliği";
+$MESS["LANDING_TABLE_FIELD_DATE_CREATE"] = "Oluşturulma tarihi";
+$MESS["LANDING_TABLE_FIELD_DATE_MODIFY"] = "Değiştirilme tarihi";
+$MESS["LANDING_TABLE_FIELD_DB_HTML"] = "HTML Kodu";
+$MESS["LANDING_TABLE_FIELD_DB_NODE_MANIFEST"] = "Bildirim";
+$MESS["LANDING_TABLE_FIELD_DB_SORT"] = "Sıralayın";
+$MESS["LANDING_TABLE_FIELD_DB_TITLE"] = "Ad";
+$MESS["LANDING_TABLE_FIELD_DB_XML_ID"] = "Harici kimlik";
+$MESS["LANDING_TABLE_FIELD_MODIFIED_BY_ID"] = "Değiştiren kullanıcı kimliği";

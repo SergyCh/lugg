@@ -1,0 +1,24 @@
+<?php
+$MESS["BT_UT_AUTOCOMPLETE_SYM_GRID"] = "#";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_OTHER"] = "Lainnya";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_SPACE"] = "Spasi";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_STAR"] = "*";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_UNDERLINE"] = "_";
+$MESS["BT_UT_SAUTOCOMPLETE_DESCR"] = "Tautkan ke bagian dengan autocomplete";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_LIST_INVITE"] = "(masukkan nama)";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_NEW_ELEMENT"] = "Tambahkan bagian";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_SEARCH_ELEMENT"] = "...";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_BAN_SYMBOLS"] = "Ganti karakter yang direservasi";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MAX_HEIGHT"] = "px";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MAX_WIDTH"] = "px";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MIN_HEIGHT"] = "px";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_IBLOCK_MESS"] = "Gunakan judul elemen blok informasi untuk teks tombol";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MAX_HEIGHT"] = "Tinggi maks. kolom input (untuk beberapa atribut)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MAX_WIDTH"] = "Lebar maks. kolom input, pix. (0 - tanpa batas)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MIN_HEIGHT"] = "Tinggi min. kolom input (untuk beberapa atribut)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_REP_SYMBOL"] = "Tampilkan karakter ini sebagai pengganti karakter yang direservasi";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_SHOW_ADD"] = "Tampilkan tombol \"Tambahkan bagian\"";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_TITLE"] = "Pengaturan untuk kolom autocomplete";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_VIEW"] = "Kontrol UI";
+$MESS["BT_UT_SAUTOCOMPLETE_VIEW_AUTO"] = "Kotak teks autocomplete";
+$MESS["BT_UT_SAUTOCOMPLETE_VIEW_ELEMENT"] = "Kotak teks autocomplete dan jendela pencarian";

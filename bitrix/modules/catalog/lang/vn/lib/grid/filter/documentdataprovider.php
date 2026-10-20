@@ -1,0 +1,20 @@
+<?php
+$MESS["DOCUMENT_CONTRACTOR_ID_NAME"] = "Nhà cung cấp";
+$MESS["DOCUMENT_CREATED_BY_NAME"] = "Người tạo";
+$MESS["DOCUMENT_DATE_CREATE_NAME"] = "Ngày tạo";
+$MESS["DOCUMENT_DATE_DOCUMENT_NAME"] = "Ngày tài liệu kho hàng";
+$MESS["DOCUMENT_DATE_MODIFY_NAME"] = "Ngày sửa đổi";
+$MESS["DOCUMENT_DATE_STATUS_NAME"] = "Ngày sửa đổi tình trạng";
+$MESS["DOCUMENT_DOC_NUMBER_NAME"] = "Tài liệu kho hàng #";
+$MESS["DOCUMENT_DOC_TYPE_NAME"] = "Loại đối tượng kho hàng";
+$MESS["DOCUMENT_ID_NAME"] = "ID";
+$MESS["DOCUMENT_MODIFIED_BY_NAME"] = "Người sửa đổi";
+$MESS["DOCUMENT_RESPONSIBLE_ID_NAME"] = "Người chịu trách nhiệm";
+$MESS["DOCUMENT_STATUS_BY_NAME"] = "Người sửa đổi tình trạng";
+$MESS["DOCUMENT_STATUS_NAME"] = "Trạng thái";
+$MESS["DOCUMENT_STORES_NAME"] = "Nhà kho";
+$MESS["DOCUMENT_TITLE_NAME"] = "Tên";
+$MESS["DOCUMENT_TOTAL_NAME"] = "Tổng";
+$MESS["DOCUMENT_TYPE_A"] = "Biên lai tồn kho";
+$MESS["DOCUMENT_TYPE_NAME"] = "Loại";
+$MESS["DOCUMENT_TYPE_S"] = "Điều chỉnh tồn kho";

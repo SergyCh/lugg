@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_GRI_BINDING"] = "已链接到";
+$MESS["CRM_GRI_ENTITY_EXISTENCE_ERROR"] = "没有 #ELEMENT_TYPE# 实体链接到此项目";
+$MESS["CRM_GRI_PARENT_TYPE_ERROR"] = "所选实体类型不正确";
+$MESS["CRM_GRI_PARENT_TYPE_EXISTENCE_ERROR"] = "您选择的类型在工作流中没有视图";
+$MESS["CRM_GRI_RELATION_EXISTENCE_ERROR"] = "您选择的链接不存在";

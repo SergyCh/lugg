@@ -1,0 +1,30 @@
+<?
+$MESS["DSC_CPN_ACT"] = "アクティブ";
+$MESS["DSC_CPN_ACTIVE"] = "アクティブ";
+$MESS["DSC_CPN_ADD"] = "新しいクーポン";
+$MESS["DSC_CPN_ADD_ALT"] = "新しいクーポンを追加する";
+$MESS["DSC_CPN_ALL"] = "全員に";
+$MESS["DSC_CPN_CPN"] = "クーポン";
+$MESS["DSC_CPN_DATE"] = "最終使用日";
+$MESS["DSC_CPN_DESCRIPTION"] = "コメント";
+$MESS["DSC_CPN_DISC"] = "割引";
+$MESS["DSC_CPN_NAME"] = "キャンペーン名";
+$MESS["DSC_CPN_NO"] = "いいえ";
+$MESS["DSC_CPN_ORDER"] = "すべての受注明細に適用";
+$MESS["DSC_CPN_TIME"] = "一回使用";
+$MESS["DSC_CPN_TIME2"] = "クーポンタイプ";
+$MESS["DSC_CPN_TITLE"] = "割引クーポン";
+$MESS["DSC_CPN_YES"] = "はい";
+$MESS["DSC_CREATED_BY"] = "作成者";
+$MESS["DSC_DATE_CREATE"] = "作成日";
+$MESS["DSC_DELETE"] = "削除";
+$MESS["DSC_DELETE_ALT"] = "割引の削除";
+$MESS["DSC_DELETE_CONF"] = "この割引を削除してもよろしいですか?";
+$MESS["DSC_MODIFIED_BY"] = "変更者";
+$MESS["DSC_NAV"] = "クーポン";
+$MESS["DSC_TIMESTAMP_X"] = "変更日";
+$MESS["DSC_UPDATE"] = "編集";
+$MESS["DSC_UPDATE_ALT"] = "割引パラメータを編集する";
+$MESS["ERROR_DELETE_DISCOUNT_CPN"] = "クーポンの削除中にエラーが発生しました#ID#";
+$MESS["ERROR_UPDATE_DISCOUNT_CPN"] = "クーポンのパラメータを更新中にエラーが発生しました#ID#";
+?>

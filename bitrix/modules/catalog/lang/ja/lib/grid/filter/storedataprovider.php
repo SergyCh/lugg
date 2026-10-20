@@ -1,0 +1,27 @@
+<?php
+$MESS["ADDRESS"] = "住所";
+$MESS["CSTORE_SORT"] = "並べ替え";
+$MESS["DATE_CREATE"] = "作成日";
+$MESS["DATE_MODIFY"] = "変更日";
+$MESS["DELETE_STORE_ALT"] = "削除";
+$MESS["DELETE_STORE_CONFIRM"] = "倉庫を削除してもよろしいですか?";
+$MESS["DESCRIPTION"] = "説明";
+$MESS["EDIT_STORE_ALT"] = "編集";
+$MESS["GPS_N"] = "GPS 緯度";
+$MESS["GPS_S"] = "GPS 経度";
+$MESS["ISSUING_CENTER"] = "ピックアップ場所";
+$MESS["IS_DEFAULT"] = "デフォルト";
+$MESS["MODIFIED_BY"] = "変更者";
+$MESS["PHONE"] = "電話";
+$MESS["SCHEDULE"] = "営業時間";
+$MESS["SHIPPING_CENTER"] = "出荷可能";
+$MESS["STORE_ACTIVE"] = "有効";
+$MESS["STORE_ADD_NEW"] = "追加";
+$MESS["STORE_ADD_NEW_ALT"] = "新しい倉庫を追加";
+$MESS["STORE_CODE"] = "記号コード";
+$MESS["STORE_IMAGE"] = "画像";
+$MESS["STORE_SITE_ID"] = "サイト";
+$MESS["STORE_TITLE"] = "倉庫";
+$MESS["STORE_XML_ID"] = "外部 ID";
+$MESS["TITLE"] = "名前";
+$MESS["USER_ID"] = "作成者";

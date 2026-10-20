@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_ALWAYS_OVERWRITE"] = "Immer überschreiben";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_ASK_USER"] = "Wird vom Nutzer definiert";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_MANUAL"] = "Manuell vereinigen";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_NEVER_OVERWRITE"] = "Nie überschreiben";
+?>

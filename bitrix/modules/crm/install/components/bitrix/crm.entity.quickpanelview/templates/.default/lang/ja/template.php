@@ -1,0 +1,24 @@
+<?
+$MESS["CRM_ENTITY_QPV_COMPANY_HEADER"] = "企業";
+$MESS["CRM_ENTITY_QPV_COMPANY_NOT_SELECTED"] = "選択された会社はありません";
+$MESS["CRM_ENTITY_QPV_CONTACT_HEADER"] = "連絡先";
+$MESS["CRM_ENTITY_QPV_CONTACT_NOT_SELECTED"] = "連絡先が選択されていません";
+$MESS["CRM_ENTITY_QPV_CONTROL_FIELD_DATA_NOT_SAVED"] = "\"#FIELD#\"の値は保存されませんでした";
+$MESS["CRM_ENTITY_QPV_DD_BIN_PROMPTING"] = "フィールドを非表示にするには、<a id=\"#DEMO_BTN_ID#\" href=\"#\">フォームの右側にあるごみ箱</a>にドラッグするか、フィールド名の横にあるアイコンをクリックしてコンテキストメニューを開きます。 <a id=\"#CLOSE_BTN_ID#\" href=\"#\">閉じる</a>";
+$MESS["CRM_ENTITY_QPV_DELETE_CONTEXT_MENU_ITEM"] = "削除";
+$MESS["CRM_ENTITY_QPV_DELETION_CONFIRMATION"] = "このフィールドを非表示にしてもよろしいですか?";
+$MESS["CRM_ENTITY_QPV_DRAG_DROP_ERROR_FIELD_ALREADY_EXISTS"] = "このフィールドは既に列に含まれています";
+$MESS["CRM_ENTITY_QPV_DRAG_DROP_ERROR_FIELD_NOT_SUPPORTED"] = "申し訳ありませんが、このフィールドを上部パネルに移動することはまだサポートされていません";
+$MESS["CRM_ENTITY_QPV_DRAG_DROP_ERROR_TITLE"] = "移動フィールドのエラー";
+$MESS["CRM_ENTITY_QPV_EDIT_CONTEXT_MENU_ITEM"] = "編集";
+$MESS["CRM_ENTITY_QPV_INFO_DLG_BTN_CONTINUE"] = "続行";
+$MESS["CRM_ENTITY_QPV_NOT_SELECTED"] = "未選択";
+$MESS["CRM_ENTITY_QPV_RESET_FOR_ALL_MENU_ITEM"] = "すべてのユーザーの初期設定をリセットする";
+$MESS["CRM_ENTITY_QPV_RESET_MENU_ITEM"] = "設定をリセット";
+$MESS["CRM_ENTITY_QPV_RESPONSIBLE_CHANGE"] = "変更する";
+$MESS["CRM_ENTITY_QPV_SAVE_FOR_ALL_MENU_ITEM"] = "すべてのユーザーの設定を保存する";
+$MESS["CRM_ENTITY_QPV_SIP_MGR_ENABLE_CALL_RECORDING"] = "会話を録音する";
+$MESS["CRM_ENTITY_QPV_SIP_MGR_UNKNOWN_RECIPIENT"] = "認識できない番号";
+$MESS["CRM_ENTITY_QPV_SUM_HEADER"] = "合計";
+$MESS["CRM_ENTITY_QPV__SIP_MGR_MAKE_CALL"] = "通話";
+?>

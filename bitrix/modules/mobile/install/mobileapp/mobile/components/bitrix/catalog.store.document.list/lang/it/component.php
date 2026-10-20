@@ -1,0 +1,26 @@
+<?php
+$MESS["M_CSDL_CONTEXT_MENU_CANCELLATION_DOCUMENT"] = "Annulla elaborazione";
+$MESS["M_CSDL_CONTEXT_MENU_CONDUCT_DOCUMENT"] = "Processo";
+$MESS["M_CSDL_CONTEXT_MENU_CREATE_DOCUMENT"] = "Nuovo oggetto dell'inventario";
+$MESS["M_CSDL_CONTEXT_MENU_DELETE_DOCUMENT"] = "Elimina oggetto dell'inventario";
+$MESS["M_CSDL_DETAIL_CARD_NEW_DOCUMENT"] = "Nuovo oggetto dell'inventario";
+$MESS["M_CSDL_DOCUMENT_DELETE_CONFIRMATION"] = "Eliminare l'oggetto dell'inventario?";
+$MESS["M_CSDL_DOCUMENT_DELETE_CONFIRMATION_CANCEL"] = "Annulla";
+$MESS["M_CSDL_DOCUMENT_DELETE_CONFIRMATION_OK"] = "Elimina";
+$MESS["M_CSDL_EMPTY_LIST_TEXT"] = "Crea il tuo primo oggetto dell'inventario";
+$MESS["M_CSDL_EMPTY_SEARCH_TEXT"] = "Nessuna entità trovata";
+$MESS["M_CSDL_PULL_NOTIFICATION_ADD"] = "Nuovi elementi: %COUNT%";
+$MESS["M_CSDL_PULL_NOTIFICATION_UPDATE"] = "Aggiorna elenco...";
+$MESS["M_CSDL_STATUS_CANCELLED"] = "Annullato";
+$MESS["M_CSDL_STATUS_CONDUCTED"] = "Elaborato";
+$MESS["M_CSDL_STATUS_NOT_CONDUCTED"] = "Bozza";
+$MESS["M_CSDL_TAB_DEDUCT"] = "Storni";
+$MESS["M_CSDL_TAB_MENU_ARRIVAL"] = "Ricevuta di rimanenza a magazzino";
+$MESS["M_CSDL_TAB_MENU_DEDUCT"] = "Storno";
+$MESS["M_CSDL_TAB_MENU_MOVING"] = "Trasferisci";
+$MESS["M_CSDL_TAB_MENU_STORE_ADJUSTMENT"] = "Adeguamento rimanenza a magazzino";
+$MESS["M_CSDL_TAB_MOVING"] = "Trasferimenti";
+$MESS["M_CSDL_TAB_REALIZATION"] = "Ordini di vendita";
+$MESS["M_CSDL_TAB_RECEIPT_ADJUSTMENT"] = "Inventario";
+$MESS["M_CSDL_TO_LOGIN_ON_DESKTOP"] = "Apri la versione completa";
+$MESS["M_CSDL_TO_LOGIN_ON_DESKTOP_MSGVER_1"] = "Apri versione web";

@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_ENTITY_RQ_CONV_INTRO"] = "Anda tidak perlu lagi memasukkan detail setiap kali Anda membuat invois baru. Berikan detail kontak Anda sekali dan kemudian gunakan data ini dalam entitas CRM apa pun. Kami merekomendasikan Anda mengonversi detail lama ke yang baru untuk penggunaan lebih jauh. <b>Bidang \"alamat\" juga akan disalin tetapi disembunyikan.</b> <a id=\"#EXEC_ID#\" href=\"#EXEC_URL#\">Konversikan Sekarang</a> <a id=\"#SKIP_ID#\" href=\"#SKIP_URL#\">Lewati</a>";
+?>

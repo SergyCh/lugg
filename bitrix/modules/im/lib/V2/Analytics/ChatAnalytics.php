@@ -1,0 +1,326 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bitrix\Im\V2\Analytics;
+
+use Bitrix\Disk\Analytics\DiskAnalytics;
+use Bitrix\Disk\Analytics\Enum\ImSection;
+use Bitrix\Disk\File;
+use Bitrix\Im\V2\Analytics\Event\ChatEvent;
+use Bitrix\Im\V2\Analytics\Event\GuestInviteEvent;
+use Bitrix\Im\V2\Chat;
+use Bitrix\Im\V2\Chat\CollabChat;
+use Bitrix\Im\V2\Relation\AddUsersConfig;
+use Bitrix\Im\V2\SharingLink\GuestChatLink;
+use Bitrix\Im\V2\SharingLink\InviteMethod;
+use Bitrix\ImBot\Bot\Support24;
+use Bitrix\Main\Loader;
+
+class ChatAnalytics extends AbstractAnalytics
+{
+	public const SUBMIT_CREATE_NEW = 'submit_create_new';
+	protected const ADD_DEPARTMENT = 'add_department';
+	protected const ADD_USER = 'add_user';
+	protected const DELETE_USER = 'delete_user';
+	protected const FOLLOW_COMMENTS = 'follow_comments';
+	protected const UNFOLLOW_COMMENTS = 'unfollow_comments';
+	protected const EDIT_DESCRIPTION = 'edit_description';
+	protected const DELETE_DEPARTMENT = 'delete_department';
+	protected const EDIT_PERMISSIONS = 'edit_permissions';
+	protected const SET_TYPE = 'set_type';
+	protected const AUTODELETE_ON = 'autodelete_on';
+	protected const AUTODELETE_OFF = 'autodelete_off';
+	protected const JOIN_CHAT = 'join_chat';
+	protected const INVITE_GUEST = 'invite_guest';
+
+	protected static array $oneTimeEvents = [];
+	protected static array|bool $blockSingleUserEvents = [];
+
+	public function addSubmitCreateNew(): void
+	{
+		$this->async(function () {
+			$this
+				->createChatEvent(self::SUBMIT_CREATE_NEW)
+				?->setChatType()
+				?->send()
+			;
+		});
+	}
+
+	public function addAddUser(AddUsersConfig $config): void
+	{
+		if ($this->isSingleUserEventsBlocked())
+		{
+			return;
+		}
+
+		if ($config->skipAnalytics)
+		{
+			return;
+		}
+
+		$this->async(function () {
+			$this
+				->createChatEvent(self::ADD_USER)
+				?->send()
+			;
+			if ($this->chat instanceof Chat\CopilotChat)
+			{
+				(new CopilotAnalytics($this->chat))->addAddUser();
+			}
+		});
+	}
+
+	public function addDeleteUser(): void
+	{
+		if ($this->isSingleUserEventsBlocked())
+		{
+			return;
+		}
+
+		$this->async(function () {
+			$this
+				->createChatEvent(self::DELETE_USER)
+				?->send()
+			;
+			if ($this->chat instanceof Chat\CopilotChat)
+			{
+				(new CopilotAnalytics($this->chat))->addDeleteUser();
+			}
+		});
+	}
+
+	public function addFollowComments(bool $flag): void
+	{
+		$this->async(function () use ($flag) {
+			$this
+				->createChatEvent($flag ? self::FOLLOW_COMMENTS : self::UNFOLLOW_COMMENTS)
+				?->send()
+			;
+		});
+	}
+
+	public function addAutoDeleteOn(int $messagesAutoDeleteDelay): void
+	{
+		$this->async(function () use ($messagesAutoDeleteDelay) {
+			$this
+				->createChatEvent(self::AUTODELETE_ON)
+				?->setP2(null)
+				->setP3('timer_' . $messagesAutoDeleteDelay)
+				->setP4(null)
+				->setP5(null)
+				->send()
+			;
+		});
+	}
+
+	public function addAutoDeleteOff(): void
+	{
+		$this->async(function () {
+			$this
+				->createChatEvent(self::AUTODELETE_OFF)
+				?->setP2(null)
+				->setP3(null)
+				->setP4(null)
+				->setP5(null)
+				->send()
+			;
+		});
+	}
+
+	public function addJoinChatByGuestLink(GuestChatLink $link): void
+	{
+		$this->async(function () use ($link) {
+			$this
+				->createChatEvent(self::JOIN_CHAT)
+				?->setType($link->getInviteMethod()->value)
+				->send()
+			;
+		});
+	}
+
+	public function addInviteGuest(InviteMethod $method): void
+	{
+		$this->async(function () use ($method) {
+			$this
+				->createGuestInviteEvent(self::INVITE_GUEST)
+				?->setType($method->value)
+				->setP4(null)
+				->setP5(null)
+				->send()
+			;
+		});
+	}
+
+	protected function createGuestInviteEvent(string $eventName): ?GuestInviteEvent
+	{
+		if (!$this->isChatTypeAllowed($this->chat, $eventName))
+		{
+			return null;
+		}
+
+		return new GuestInviteEvent($eventName, $this->chat, $this->getContext()->getUserId());
+	}
+
+	protected function addChatEditEvent(string $eventName): void
+	{
+		if ($this->chat instanceof CollabChat)
+		{
+			return;
+		}
+
+		$this->async(function () use ($eventName) {
+			$this
+				->createChatEvent($eventName)
+				?->send()
+			;
+		});
+	}
+
+	public function addEditDescription(): void
+	{
+		$this->async(function () {
+			$this
+				->createChatEvent(self::EDIT_DESCRIPTION)
+				?->send()
+			;
+		});
+	}
+
+	public function addAddDepartment(): void
+	{
+		$this->addChatEditEvent(self::ADD_DEPARTMENT);
+	}
+
+	public function addDeleteDepartment(): void
+	{
+		$this->addChatEditEvent(self::DELETE_DEPARTMENT);
+	}
+
+	public function addEditPermissions(): void
+	{
+		if ($this->isFirstTimeEvent(self::EDIT_PERMISSIONS))
+		{
+			$this->addChatEditEvent(self::EDIT_PERMISSIONS);
+		}
+	}
+
+	public function addSetType(): void
+	{
+		$this->addChatEditEvent(self::SET_TYPE);
+	}
+
+	public function addUploadFile(File $file): void
+	{
+		if (Loader::includeModule('disk'))
+		{
+			$this->async(fn () => DiskAnalytics::sendUploadFileToImEvent($file, $this->getImSectionForDiskEvent()));
+		}
+	}
+
+	protected function getImSectionForDiskEvent(): ImSection
+	{
+		return match ($this->chat->getType())
+		{
+			Chat::IM_TYPE_CHANNEL, Chat::IM_TYPE_OPEN_CHANNEL => ImSection::Channel,
+			Chat::IM_TYPE_OPEN_LINE => ImSection::Openline,
+			default => ImSection::Chat
+		};
+	}
+
+	protected function createChatEvent(
+		string $eventName,
+	): ?ChatEvent
+	{
+		if (!$this->isChatTypeAllowed($this->chat, $eventName))
+		{
+			return null;
+		}
+
+		return (new ChatEvent($eventName, $this->chat, $this->getContext()->getUserId()));
+	}
+
+	protected function isFirstTimeEvent(string $eventName): bool
+	{
+		$result = self::$oneTimeEvents[$eventName][$this->chat->getId()] ?? true;
+		self::$oneTimeEvents[$eventName][$this->chat->getId()] = false;
+
+		return $result;
+	}
+
+	public static function blockSingleUserEvents(?Chat $chat = null): void
+	{
+		if (self::$blockSingleUserEvents === true)
+		{
+			return;
+		}
+
+		if ($chat === null)
+		{
+			self::$blockSingleUserEvents = true;
+
+			return;
+		}
+
+		self::$blockSingleUserEvents[$chat->getId()] = true;
+	}
+
+	public static function unblockSingleUserEventsByChat(Chat $chat): void
+	{
+		if (is_bool(self::$blockSingleUserEvents))
+		{
+			return;
+		}
+
+		unset(self::$blockSingleUserEvents[$chat->getId()]);
+	}
+
+	protected function isSingleUserEventsBlocked(): bool
+	{
+		if (!is_array(self::$blockSingleUserEvents))
+		{
+			return true;
+		}
+
+		return self::$blockSingleUserEvents[$this->chat->getId()] ?? false;
+	}
+
+	protected function isChatTypeAllowed(Chat $chat, ?string $event = null): bool
+	{
+		// A project chat is an ExternalChat descendant, but its creation is a user action and stays in analytics.
+		if ($event === self::SUBMIT_CREATE_NEW && $chat instanceof CollabChat)
+		{
+			return $this->checkChatEntityTypeAvailability($chat, $event);
+		}
+
+		return parent::isChatTypeAllowed($chat, $event);
+	}
+
+	protected function getUnavailableChatTypesForEvent(?string $event = null): array
+	{
+		$unavailableTypes = match ($event)
+		{
+			self::SUBMIT_CREATE_NEW => [
+				Chat\PrivateChat::class,
+				Chat\ExternalChat::class,
+				// created lazily on the first notification, not by a user action
+				Chat\NotifyChat::class,
+			],
+			default => [],
+		};
+
+		return array_merge(parent::getUnavailableChatTypesForEvent($event), $unavailableTypes);
+	}
+
+	protected function getUnavailableChatEntityTypesForEvent(?string $event = null): array
+	{
+		$unavailableEntityTypes = match ($event)
+		{
+			self::SUBMIT_CREATE_NEW => ['SUPPORT24_QUESTION'] /** @see Support24::CHAT_ENTITY_TYPE */,
+			default => [],
+		};
+
+		return array_merge(parent::getUnavailableChatEntityTypesForEvent($event), $unavailableEntityTypes);
+	}
+}

@@ -1,0 +1,25 @@
+<?php
+$MESS["CAT_DOC_AND_MORE"] = "#COUNT# 個其他產品。";
+$MESS["CAT_DOC_BARCODE_ALREADY_EXIST"] = "為 #PRODUCT# 建立的條碼 #BARCODE# 已經存在。";
+$MESS["CAT_DOC_CONDUCT_UNCONDUCT_NOT_AVAILABLE"] = "若要處理庫存對象，必須啟用庫存管理";
+$MESS["CAT_DOC_ERROR_CANCEL_STATUS"] = "倉儲管理仍在擱置中。";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXISTS"] = "產品 ##ID# (#NAME#) 目前由庫存管理對象使用。";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT"] = "已清除包含此項目的庫存單據。請變更文件狀態並刪除該項目。";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT_2"] = "此產品已在倉庫資料庫中註冊。您必須在倉庫資料庫中將其移除，才能刪除該產品。";
+$MESS["CAT_DOC_ERROR_MODULE_SALE_NOT_INSTALLED"] = "未安裝線上商店模組。";
+$MESS["CAT_DOC_ERROR_SHIPMENT_NOT_FOUND"] = "找不到銷售訂單的貨運";
+$MESS["CAT_DOC_ERROR_STORE_TO"] = "未為產品 #PRODUCT# 指定目的倉庫";
+$MESS["CAT_DOC_PURCHASING_INFO_ERROR"] = "更新購買價格和貨幣時，發生錯誤。";
+$MESS["CAT_DOC_SAVE_CONDUCTED_DOCUMENT"] = "無法修改處理的項目";
+$MESS["CAT_DOC_STATUS_ALREADY_YES"] = "已成功完成文件。";
+$MESS["CAT_DOC_WRONG_AMOUNT"] = "#PRODUCT# 的數量不正確。";
+$MESS["CAT_DOC_WRONG_BARCODE"] = "未在資料庫中找到條碼 #BARCODE#。";
+$MESS["CAT_DOC_WRONG_CONTRACTOR"] = "未指定供應商。";
+$MESS["CAT_DOC_WRONG_COUNT"] = "建立的條碼數量與總數不符。";
+$MESS["CAT_DOC_WRONG_ELEMENT_COUNT"] = "至少輸入一項產品。";
+$MESS["CAT_DOC_WRONG_RESERVED_AMOUNT"] = "#PRODUCT# 的備品庫存不足。";
+$MESS["CAT_DOC_WRONG_RESPONSIBLE"] = "未指定負責人。";
+$MESS["CAT_DOC_WRONG_SITE_ID"] = "指定的 SITE_ID 不正確。";
+$MESS["CAT_DOC_WRONG_STATUS"] = "無法刪除為其建立倉儲管理的文件。";
+$MESS["CAT_DOC_WRONG_STORE_BARCODE"] = "倉儲 #STORE# 中具有條碼 #BARCODE# 的 #PRODUCT# 無庫存。";
+$MESS["CAT_DOC_WRONG_TYPE"] = "文件類型不正確。";

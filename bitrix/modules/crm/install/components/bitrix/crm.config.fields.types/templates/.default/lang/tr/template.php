@@ -1,0 +1,13 @@
+<?
+$MESS["CRM_FIELDS_ADD_FIELD"] = "Alan ekle";
+$MESS["CRM_FIELDS_ADD_FIELD_TITLE"] = "Yeni alan ekle";
+$MESS["CRM_FIELDS_LIST_FIELD"] = "Alanlar";
+$MESS["CRM_FIELDS_LIST_FIELD_TITLE"] = "Alanların listesini göster";
+$MESS["CRM_FIELDS_LIST_IS_REQUIRED"] = "Gerekli";
+$MESS["CRM_FIELDS_LIST_MULTIPLE"] = "Çoklu";
+$MESS["CRM_FIELDS_LIST_NAME"] = "Ad";
+$MESS["CRM_FIELDS_LIST_SORT"] = "Sıralama";
+$MESS["CRM_FIELDS_LIST_TYPE"] = "Tür";
+$MESS["CRM_FIELDS_TOOLBAR_ADD"] = "Alan ekle";
+$MESS["CRM_FIELDS_TOOLBAR_ADD_TITLE"] = "Yeni alan ekle";
+?>

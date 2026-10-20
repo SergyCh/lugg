@@ -1,0 +1,12 @@
+<?
+$MESS["CRM_ACTIVITY_WEBFORM_FIELDS_LINK"] = "ลิงก์แบบฟอร์ม";
+$MESS["CRM_ACTIVITY_WEBFORM_IP"] = "ส่งจากที่อยู่ IP";
+$MESS["CRM_ACTIVITY_WEBFORM_NAME"] = "แบบฟอร์ม CRM";
+$MESS["CRM_ACTIVITY_WEBFORM_NAME_IN"] = "กล่องขาเข้า";
+$MESS["CRM_ACTIVITY_WEBFORM_NO"] = "ไม่";
+$MESS["CRM_ACTIVITY_WEBFORM_STATUS_ACT"] = "เชื่อมต่อแล้ว";
+$MESS["CRM_ACTIVITY_WEBFORM_STATUS_INACT"] = "เชื่อมต่อ";
+$MESS["CRM_ACTIVITY_WEBFORM_USER_CONSENT"] = "ข้อตกลงนี้สามารถมองเห็นได้";
+$MESS["CRM_ACTIVITY_WEBFORM_VISITED_PAGES"] = "หน้าเว็บที่เยี่ยมชมแล้ว";
+$MESS["CRM_ACTIVITY_WEBFORM_YES"] = "ใช่";
+?>

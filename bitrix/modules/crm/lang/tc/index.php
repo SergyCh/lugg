@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_INSTALL_DESCRIPTION"] = "提供 CRM 支援。";
+$MESS["CRM_INSTALL_NAME"] = "CRM";
+$MESS["CRM_INSTALL_TITLE"] = "CRM 模組安裝";
+$MESS["CRM_SALE_MODULE_NOT_INSTALL"] = "在安裝 CRM 之前，請先安裝電子商店模組。";
+$MESS["CRM_UNINSTALL_TITLE"] = "CRM 模組解除安裝";
+?>

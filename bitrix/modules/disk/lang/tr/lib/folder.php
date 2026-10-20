@@ -1,0 +1,16 @@
+<?
+$MESS["DISK_FOLDER_MODEL_ERROR_COULD_NOT_DELETE_WITH_CODE"] = "#CODE# kodlu klasör silinemiyor.";
+$MESS["DISK_FOLDER_MODEL_ERROR_COULD_NOT_SAVE_FILE"] = "Dosyayı kaydedemiyor";
+$MESS["DISK_FOLDER_MODEL_ERROR_NON_UNIQUE_NAME"] = "Nesne ismi özgün değil.";
+$MESS["DISK_FOLDER_MODEL_IM_NEW_FILE"] = "#group_name# grubuna #TITLE# isimli yeni bir dosya yükledi.";
+$MESS["DISK_FOLDER_MODEL_IM_NEW_FILE2"] = "Yeni #LINK_FOLDER_START#dosyalar#LINK_END# #group_name# grubuna yüklendi.";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_BOX_FILES_NAME"] = "Kutu Ögeleri";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_CREATED_FILES_NAME"] = "Oluşturulan dosyalar";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_DROPBOX_FILES_NAME"] = "Dropbox dosyaları";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_GDRIVE_FILES_NAME"] = "Google Drive dosyaları";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_ONEDRIVE_FILES_NAME"] = "OneDrive dosyaları";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_RECORDED_FILES_NAME"] = "Kayıtlı dosyalar";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_SAVED_FILES_NAME"] = "Depolanan dosyalar";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_UPLOADED_FILES_NAME"] = "Yüklenen dosyalar";
+$MESS["DISK_FOLDER_SPECIFIC_FOR_YANDEXDISK_FILES_NAME"] = "Yandex.Disk Dosyaları";
+?>

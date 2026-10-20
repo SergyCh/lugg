@@ -1,0 +1,19 @@
+<?php
+$MESS["COMMAND_BOT_ANSWER"] = "#BOT_NAME# Chat Bot";
+$MESS["COMMAND_DEF_CATEGORY_CHAT"] = "Sembang";
+$MESS["COMMAND_DEF_CATEGORY_DEBUG"] = "Nyahpepijat";
+$MESS["COMMAND_DEF_CATEGORY_DIALOG"] = "Perbualan";
+$MESS["COMMAND_DEF_DIALOGID_TITLE"] = "Dapatkan ID sembang luaran (dialogId)";
+$MESS["COMMAND_DEF_LOUD_PARAMS"] = "teks";
+$MESS["COMMAND_DEF_LOUD_TITLE"] = "Menggunakan gaya huruf tebal";
+$MESS["COMMAND_DEF_ME_PARAMS"] = "teks";
+$MESS["COMMAND_DEF_ME_TITLE"] = "Menggunakan gaya italik";
+$MESS["COMMAND_DEF_QUOTE_PARAMS"] = "teks";
+$MESS["COMMAND_DEF_QUOTE_TITLE"] = "Membuat teks seperti petikan";
+$MESS["COMMAND_DEF_RENAME_PARAMS"] = "tajuk baru";
+$MESS["COMMAND_DEF_RENAME_TITLE"] = "Sunting tajuk sembang";
+$MESS["COMMAND_DEF_SPTS_TITLE"] = "Lumpuhkan penjejakan status \"dalam talian\"";
+$MESS["COMMAND_DEF_STTS_TITLE"] = "Bolehkan penjejakan status \"dalam talian\"";
+$MESS["COMMAND_DEF_WD_TITLE"] = "Bolehkan mod nyah pepijat panggilan video";
+$MESS["COMMAND_IM_CATEGORY"] = "Pemesejan Segera";
+$MESS["COMMAND_SYSTEM_ANSWER"] = "Balas kepada arahan #COMMAND#";

@@ -1,0 +1,28 @@
+<?php
+$MESS["IMBOT_NETWORK_BOT_DIALOG_FORWARD"] = "Konversation an einen Mitarbeiter weitergeleitet";
+$MESS["IMBOT_NETWORK_BOT_NEW_MULTIDIALOG"] = "Ein neuer [CHAT=#LINK#]Chat[/CHAT] wurde aus diesem Chat erstellt.";
+$MESS["IMBOT_NETWORK_BOT_WORK_POSITION"] = "Kommunikationskanal";
+$MESS["IMBOT_NETWORK_DIALOG_GREETING"] = "Hallo! Weitere Unterstützung werden wir in diesem Chat anbieten.";
+$MESS["IMBOT_NETWORK_DIALOG_TITLE"] = "#LINE_NAME#: weitere Unterstützung, #NUMBER#";
+$MESS["IMBOT_NETWORK_ERROR_ANSWER_MALFORMED"] = "Server antwortet nicht im JSON-Format";
+$MESS["IMBOT_NETWORK_ERROR_BOT_NOT_FOUND"] = "Kommunikationskanal ist momentan nicht verfügbar";
+$MESS["IMBOT_NETWORK_ERROR_CANT_OPEN_NEW_DIALOG"] = "Maximale Anzahl der gleichzeitigen Chats erreicht. Bitte warten Sie, bis einer der aktuell existierenden Chats geschlossen wird; dann können Sie einen neuen starten.";
+$MESS["IMBOT_NETWORK_ERROR_CONVERTING_PUNYCODE"] = "Fehler beim Konvertieren des Hostnamens #HOST# zum Punycode: #ERROR#";
+$MESS["IMBOT_NETWORK_ERROR_LICENCE_ERROR"] = "Die Lizenz der Website ist ungültig";
+$MESS["IMBOT_NETWORK_ERROR_LINE_DISABLED"] = "Nachricht nicht gesendet![br] Dieser Kommunikationskanal ist für neue Nachrichten gesperrt";
+$MESS["IMBOT_NETWORK_ERROR_LINE_NOT_FOUND"] = "Kommunikationskanal ist momentan nicht verfügbar";
+$MESS["IMBOT_NETWORK_ERROR_NETWORK_ERROR"] = "Fehler der Netzwerkverbindung";
+$MESS["IMBOT_NETWORK_ERROR_NOT_FOUND"] = "Nachricht nicht gesendet![br] Dieser Kommunikationskanal ist momentan nicht verfügbar";
+$MESS["IMBOT_NETWORK_ERROR_NOT_FOUND_MSGVER_1"] = "Nachricht wurde nicht gesendet.[br]Kommunikationskanal ist aktuell nicht verfügbar. [helpdesklink]Mehr[/helpdesklink]";
+$MESS["IMBOT_NETWORK_ERROR_PUBLIC_URL_ANSWER_MALFORMED"] = "Fehler bei Verifizierung öffentlicher Website-Adresse: Server-Antwort nicht erkennbar";
+$MESS["IMBOT_NETWORK_ERROR_PUBLIC_URL_CONNECT_ERROR"] = "Fehler bei Verifizierung öffentlicher Website-Adresse: kann nicht verbunden werden";
+$MESS["IMBOT_NETWORK_ERROR_PUBLIC_URL_EMPTY"] = "Bitte geben Sie die öffentliche Website-Adresse in den Einstellungen des Moduls \"Bitrix24 Chat-Bots\" an";
+$MESS["IMBOT_NETWORK_ERROR_PUBLIC_URL_FAIL"] = "Die von Ihnen angegebene öffentliche Website-Adresse ist nicht verfügbar (Code: #ERROR#)";
+$MESS["IMBOT_NETWORK_ERROR_PUBLIC_URL_HANDLER_PATH"] = "Die Handler-Datei kann im Bereich Ansicht nicht gefunden werden. Erforderliche Datei: #PATH# ";
+$MESS["IMBOT_NETWORK_ERROR_PUBLIC_URL_LOCALHOST"] = "Öffentliche Website-Adresse weist auf einen lokalen Host: #HOST#";
+$MESS["IMBOT_NETWORK_ERROR_PUBLIC_URL_MALFORMED"] = "Öffentliche Website-Adresse nicht korrekt";
+$MESS["IMBOT_NETWORK_ERROR_PUBLIC_URL_WRONG_ANSWER"] = "Fehler bei Verifizierung öffentlicher Website-Adresse: Server-Antwort ungültig";
+$MESS["IMBOT_NETWORK_ERROR_PUBLIC_URL_WRONG_ANSWER_CODE"] = "Fehler bei Verifizierung öffentlicher Website-Adresse: Server gab ungültigen Code der HTTP-Anwtort zurück";
+$MESS["IMBOT_NETWORK_ERROR_SETTINGS_FAIL"] = "Einstellungen können nicht erhalten werden (Code: #ERROR#)";
+$MESS["IMBOT_NETWORK_ERROR_TARIFF_NOT_FOUND"] = "Einstellungen können für diesen Tarf nicht erhalten werden";
+$MESS["IMBOT_NETWORK_ERROR_UNKNOWN_COMMAND"] = "Unbekannter Befehel oder falsche Version";

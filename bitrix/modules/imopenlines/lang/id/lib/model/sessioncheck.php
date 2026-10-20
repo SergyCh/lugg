@@ -1,0 +1,6 @@
+<?php
+$MESS["SESSION_CHECK_ENTITY_DATE_CLOSE_FIELD"] = "Ditutup pada";
+$MESS["SESSION_CHECK_ENTITY_DATE_MAIL_FIELD"] = "E-mail dikirim pada";
+$MESS["SESSION_CHECK_ENTITY_DATE_NO_ANSWER_FIELD"] = "Pesan ditandai sebagai tidak aktif pada";
+$MESS["SESSION_CHECK_ENTITY_DATE_QUEUE_FIELD"] = "Diantrekan lagi pada";
+$MESS["SESSION_CHECK_ENTITY_SESSION_ID_FIELD"] = "ID Sesi";

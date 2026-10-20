@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_HOOK_METAOG_DESCRIPTION"] = "Deskripsi";
+$MESS["LANDING_HOOK_METAOG_DESCRIPTION_PLACEHOLDER"] = "Masukkan deskripsi halaman";
+$MESS["LANDING_HOOK_METAOG_NAME"] = "Pemformatan kaya untuk media sosial";
+$MESS["LANDING_HOOK_METAOG_PICTURE"] = "Gambar";
+$MESS["LANDING_HOOK_METAOG_TITLE"] = "Judul";
+$MESS["LANDING_HOOK_METAOG_TITLE_PLACEHOLDER"] = "Masukkan judul halaman";
+?>

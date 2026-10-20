@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_BP_DOCUMENT_ORDER_ENTITY_NAME"] = "คำสั่งซื้อ";
+$MESS["CRM_BP_DOCUMENT_ORDER_FIELD_DATE_UPDATE"] = "ถูกแก้ไขล่าสุดเมื่อ";
+$MESS["CRM_BP_DOCUMENT_ORDER_FIELD_ID"] = "ไอดี";
+?>

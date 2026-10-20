@@ -1,0 +1,4 @@
+<?php
+$MESS["PRODUCT_GRID_NO_PRODUCTS"] = "ここには商品がありません";
+$MESS["PRODUCT_GRID_REMOVE_CONFIRM_OK"] = "削除";
+$MESS["PRODUCT_GRID_REMOVE_PRODUCT_ROW"] = "商品をリストから削除しますか？";

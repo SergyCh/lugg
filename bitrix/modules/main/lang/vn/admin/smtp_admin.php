@@ -1,0 +1,20 @@
+<?php
+$MESS["smtp_configuration_admin_add"] = "Thêm kết nối SMTP";
+$MESS["smtp_configuration_admin_add_title"] = "Thêm một kết nối mới";
+$MESS["smtp_configuration_admin_all"] = "(tất cả)";
+$MESS["smtp_configuration_admin_copy"] = "Tạo bản sao";
+$MESS["smtp_configuration_admin_del"] = "Xóa";
+$MESS["smtp_configuration_admin_del_conf"] = "Bạn có chắc bạn muốn xóa kết nối này?";
+$MESS["smtp_configuration_admin_edit"] = "Sửa kết nối";
+$MESS["smtp_configuration_admin_edit1"] = "Sửa";
+$MESS["smtp_configuration_admin_email"] = "Email người gửi";
+$MESS["smtp_configuration_admin_find"] = "Tìm:";
+$MESS["smtp_configuration_admin_host"] = "Máy chủ";
+$MESS["smtp_configuration_admin_is_confirmed"] = "Đã xác nhận";
+$MESS["smtp_configuration_admin_is_public"] = "Hiển thị cho tất cả mọi người";
+$MESS["smtp_configuration_admin_nav"] = "Tham số SMTP";
+$MESS["smtp_configuration_admin_no"] = "Không";
+$MESS["smtp_configuration_admin_sites"] = "Website";
+$MESS["smtp_configuration_admin_title"] = "Tham số kết nối SMTP";
+$MESS["smtp_configuration_admin_username"] = "Tên";
+$MESS["smtp_configuration_admin_yes"] = "Có";

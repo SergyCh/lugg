@@ -1,0 +1,24 @@
+<?php
+$MESS["MAIN_EDIT"] = "修订";
+$MESS["USER_TYPE_ADD_ALREADY_ERROR"] = "实体 #ENTITY_ID# 的字段 #FIELD_NAME# 已存在。";
+$MESS["USER_TYPE_ADD_ERROR"] = "尝试添加 #FIELD_NAME# 到实体 #ENTITY_ID# 时发生错误。";
+$MESS["USER_TYPE_DELETE_ERROR"] = "删除 #ENTITY_ID# 对象的 #FIELD_NAME# 时出错。";
+$MESS["USER_TYPE_EDIT_TAB"] = "自定义字段";
+$MESS["USER_TYPE_EDIT_TAB_HREF"] = "自定义";
+$MESS["USER_TYPE_EDIT_TAB_TITLE"] = "自定义字段";
+$MESS["USER_TYPE_ENTITY_ID_INVALID"] = "实体标识符包含无效的符号。有效的符号是：A-Z、0-9 和 _。";
+$MESS["USER_TYPE_ENTITY_ID_MISSING"] = "未定义实体。";
+$MESS["USER_TYPE_ENTITY_ID_TOO_LONG1"] = "实体标识符太长（超过 50 个符号）。";
+$MESS["USER_TYPE_FIELD_NAME_INVALID"] = "字段名称包含无效的符号。有效的符号是：A-Z、0-9 和 _。";
+$MESS["USER_TYPE_FIELD_NAME_MISSING"] = "未定义字段名。";
+$MESS["USER_TYPE_FIELD_NAME_NOT_UF"] = "字段名前缀不是 UF_";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG"] = "字段名太长（超过 20 个符号）。";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG1"] = "字段名太长（超过 50 个符号）。";
+$MESS["USER_TYPE_FIELD_NAME_TOO_SHORT"] = "字段名太短（少于 4 个符号）。";
+$MESS["USER_TYPE_FIELD_VALUE_IS_MISSING"] = "缺少必填字段 #FIELD_NAME#。";
+$MESS["USER_TYPE_PROP_ADD"] = "添加";
+$MESS["USER_TYPE_TABLE_CREATION_ERROR"] = "创建 #ENTITY_ID# 的实体属性表格时发生错误。";
+$MESS["USER_TYPE_UPDATE_ERROR"] = "编辑 #ENTITY_ID# 对象的 #FIELD_NAME# 时出错。";
+$MESS["USER_TYPE_USER_TYPE_ID_INVALID"] = "自定义类型无效。";
+$MESS["USER_TYPE_USER_TYPE_ID_MISSING"] = "缺少自定义类型。";
+$MESS["USER_TYPE_XML_ID_UNIQ"] = "已存在列表元素 XML_ID=#XML_ID#。";

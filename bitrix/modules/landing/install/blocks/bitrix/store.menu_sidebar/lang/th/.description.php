@@ -1,0 +1,6 @@
+<?php
+$MESS["LANDING_BLOCK_STORE_MENU_SIDEBAR_BOTTOM"] = "รายการเมนูด้านล่าง";
+$MESS["LANDING_BLOCK_STORE_MENU_SIDEBAR_LINK"] = "ลิงก์";
+$MESS["LANDING_BLOCK_STORE_MENU_SIDEBAR_NAME_3"] = "เมนูแนวตั้งสำหรับเทมเพลต CRM + ร้านค้าออนไลน์";
+$MESS["LANDING_BLOCK_STORE_MENU_SIDEBAR_NODES_MENU_ITEM"] = "รายการเมนู";
+$MESS["LANDING_BLOCK_STORE_MENU_SIDEBAR_TOP"] = "รายการเมนูด้านบน";

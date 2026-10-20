@@ -1,0 +1,4 @@
+<?
+$MESS["IBLOCK_PM_LIST_DEFAULT_OPTION"] = "Wert nicht angegeben";
+$MESS["IBLOCK_PROPERTY_FILTER_MANAGER_MESS_OFFER_TITLE"] = "#NAME# (Produktvarianten)";
+?>

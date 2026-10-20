@@ -1,0 +1,20 @@
+<?php
+$MESS["IMOL_SESSION_AGREEMENT_MESSAGE"] = "โดยการใช้งานแชทนี้ต่อไป คุณได้ให้ความยินยอมต่อ #LINK_START#การประมวลผลข้อมูลส่วนตัวของคุณ#LINK_END#";
+$MESS["IMOL_SESSION_AGREEMENT_MESSAGE_OPERATOR"] = "คุณต้องลบข้อมูลส่วนตัวของลูกค้าออกจาก CRM หากลูกค้าไม่ยินยอมให้ประมวลผลข้อมูลส่วนตัวของพวกเขา";
+$MESS["IMOL_SESSION_BUTTON_CHANGE"] = "เปลี่ยน";
+$MESS["IMOL_SESSION_CLOSE_AUTO"] = "เซสชันปิดโดยอัตโนมัติ";
+$MESS["IMOL_SESSION_CLOSE_F"] = "#USER# ได้ปิดเซสชันแล้ว";
+$MESS["IMOL_SESSION_CLOSE_FINAL"] = "การสนทนาปิดแล้ว";
+$MESS["IMOL_SESSION_CLOSE_M"] = "#USER# ได้ปิดเซสชันแล้ว";
+$MESS["IMOL_SESSION_COMPANY"] = "บริษัท";
+$MESS["IMOL_SESSION_CONTACT"] = "รายชื่อติดต่อ";
+$MESS["IMOL_SESSION_CRM_FOUND"] = "เพิ่มผู้ใช้งานลงในเอนทิตี้ CRM: \"#ENTITY_NAME#\"";
+$MESS["IMOL_SESSION_DEAL"] = "ดีล";
+$MESS["IMOL_SESSION_ERROR_NO_CHAT"] = "ไม่สามารถโหลดบทสนทนาได้";
+$MESS["IMOL_SESSION_ERROR_NO_IMOL_CONFIGURATION"] = "ไม่สามารถโหลดการกำหนดค่า Open Channel ได้";
+$MESS["IMOL_SESSION_ERROR_NO_LAST_SESSION"] = "เกิดข้อผิดพลาดในการรับเซสชันล่าสุด";
+$MESS["IMOL_SESSION_ERROR_NO_USER_CODE"] = "ฟิลด์ USER_CODE ที่จำเป็นนั้นขาดหายไป";
+$MESS["IMOL_SESSION_LEAD_ADD"] = "ลีดใหม่ที่สร้างขึ้นใน CRM: \"#LEAD_NAME#\"";
+$MESS["IMOL_SESSION_LINE_IS_CLOSED"] = "Open Channel ไม่ได้ทำงานอยู่ จะไม่มีข้อความส่งไปหาลูกค้า";
+$MESS["IMOL_TRACKER_BUTTON_CANCEL"] = "ยกเลิก";
+$MESS["IMOL_TRACKER_BUTTON_CHANGE"] = "เปลี่ยน";

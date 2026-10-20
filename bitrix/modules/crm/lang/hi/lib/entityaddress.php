@@ -1,0 +1,35 @@
+<?
+$MESS["CRM_ENTITY_ADDRESS_1"] = "गली, बिल्डिंग";
+$MESS["CRM_ENTITY_ADDRESS_2"] = "कमरा / अपार्टमेंट";
+$MESS["CRM_ENTITY_ADDRESS_CHANGE_EVENT_EMPTY"] = "-खाली-";
+$MESS["CRM_ENTITY_ADDRESS_CITY"] = "शहर";
+$MESS["CRM_ENTITY_ADDRESS_COUNTRY"] = "देश";
+$MESS["CRM_ENTITY_ADDRESS_POSTAL_CODE"] = "पोस्टल कोड";
+$MESS["CRM_ENTITY_ADDRESS_PROVINCE"] = "राज्य / प्रांत";
+$MESS["CRM_ENTITY_ADDRESS_PRY"] = "गली का पता";
+$MESS["CRM_ENTITY_ADDRESS_REG"] = "वैधानिक पता";
+$MESS["CRM_ENTITY_ADDRESS_REGION"] = "क्षेत्र";
+$MESS["CRM_ENTITY_FULL_ADDRESS"] = "पता";
+$MESS["CRM_ENTITY_FULL_REG_ADDRESS"] = "बिलिंग पता";
+$MESS["CRM_ENTITY_REG_ADDRESS_1"] = "गली, बिल्डिंग (बिलिंग)";
+$MESS["CRM_ENTITY_REG_ADDRESS_2"] = "कमरा / अपार्टमेंट (बिलिंग)";
+$MESS["CRM_ENTITY_REG_ADDRESS_CITY"] = "शहर (बिलिंग)";
+$MESS["CRM_ENTITY_REG_ADDRESS_COUNTRY"] = "देश (बिलिंग)";
+$MESS["CRM_ENTITY_REG_ADDRESS_POSTAL_CODE"] = "पोस्टल कोड (बिलिंग)";
+$MESS["CRM_ENTITY_REG_ADDRESS_PROVINCE"] = "राज्य / प्रांत (बिलिंग)";
+$MESS["CRM_ENTITY_REG_ADDRESS_REGION"] = "क्षेत्र (बिलिंग)";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_1"] = "गली";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_2"] = "अपार्टमेंट / सुइट";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_CITY"] = "शहर";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_COUNTRY"] = "देश";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_POSTAL_CODE"] = "पोस्टल कोड";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_PROVINCE"] = "राज्य / प्रांत";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_REGION"] = "क्षेत्र";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_1"] = "गली (बिलिंग)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_2"] = "अपार्टमेंट / सुइट (बिलिंग)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_CITY"] = "शहर (बिलिंग)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_COUNTRY"] = "देश (बिलिंग)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_POSTAL_CODE"] = "पोस्टल कोड (बिलिंग)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_PROVINCE"] = "राज्य / प्रांत (बिलिंग)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_REGION"] = "क्षेत्र (बिलिंग)";
+?>

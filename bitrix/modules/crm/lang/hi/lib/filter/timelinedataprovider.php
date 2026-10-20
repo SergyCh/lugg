@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_TIMELINE_FILTER_AUTHOR"] = "इनके द्वारा सृजित";
+$MESS["CRM_TIMELINE_FILTER_CLIENT"] = "क्लाइंट";
+$MESS["CRM_TIMELINE_FILTER_CREATED"] = "बनाने की तिथि";
+$MESS["CRM_TIMELINE_FILTER_ENTRY_CATEGORY"] = "इवेंट";
+?>

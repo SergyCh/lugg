@@ -1,0 +1,3 @@
+<?php
+$MESS["MARKET_PRICE_POLICY_FREE"] = "Kostenlos";
+$MESS["MARKET_PRICE_POLICY_SUBSCRIPTION"] = "Abonnement";

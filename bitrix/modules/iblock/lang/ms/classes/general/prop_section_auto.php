@@ -1,0 +1,24 @@
+<?php
+$MESS["BT_UT_AUTOCOMPLETE_SYM_GRID"] = "#";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_OTHER"] = "Lain-lain";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_SPACE"] = "Penjarak";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_STAR"] = "*";
+$MESS["BT_UT_AUTOCOMPLETE_SYM_UNDERLINE"] = "_";
+$MESS["BT_UT_SAUTOCOMPLETE_DESCR"] = "Ikat kepada bahagian dengan lengkap secara automatik";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_LIST_INVITE"] = "(masukkan nama)";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_NEW_ELEMENT"] = "Tambah bahagian";
+$MESS["BT_UT_SAUTOCOMPLETE_MESS_SEARCH_ELEMENT"] = "...";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_BAN_SYMBOLS"] = "Gantikan aksara simpanan";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MAX_HEIGHT"] = "piks";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MAX_WIDTH"] = "piks";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_COMMENT_MIN_HEIGHT"] = "piks";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_IBLOCK_MESS"] = "Gunakan tajuk unsur blok maklumat untuk teks butang";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MAX_HEIGHT"] = "Maks. medan input tinggi (untuk berbilang sifat)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MAX_WIDTH"] = "Maks medan input lebar, piks. (0 - tanpa had)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_MIN_HEIGHT"] = "Min. medan input tinggi (untuk berbilang sifat)";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_REP_SYMBOL"] = "Tunjukkan aksara ini sebagai ganti aksara simpanan";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_SHOW_ADD"] = "Tunjukkan butang \"Tambah bahagian\"";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_TITLE"] = "Tetapan untuk medan lengkap secara automatik";
+$MESS["BT_UT_SAUTOCOMPLETE_SETTING_VIEW"] = "Kawalan UI";
+$MESS["BT_UT_SAUTOCOMPLETE_VIEW_AUTO"] = "Kotak teks lengkap automatik";
+$MESS["BT_UT_SAUTOCOMPLETE_VIEW_ELEMENT"] = "Kotak teks dan tetingkap carian lengkap automatik";

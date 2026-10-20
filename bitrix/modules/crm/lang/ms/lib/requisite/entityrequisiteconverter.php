@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_ENTITY_RQ_CONV_INTRO"] = "Anda tidak lagi perlu memasukkan butiran setiap kali anda mencipta invois baru. Sediakan butiran kenalan anda sekali dan kemudian gunakan data ini di mana-mana entiti CRM. Kita mengesyorkan anda menukar butiran lama kepada yang baru untuk kegunaan selanjut. <b>Medan \"alamat\" juga akan disalin tetapi disembunyikan.</b> <a id=\"#EXEC_ID#\" href=\"#EXEC_URL#\">Tukar Sekarang</a> <a id=\"#SKIP_ID#\" href=\"#SKIP_URL#\">Langkau</a>";
+?>

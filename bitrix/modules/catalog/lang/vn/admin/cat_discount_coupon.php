@@ -1,0 +1,30 @@
+<?
+$MESS["DSC_CPN_ACT"] = "Kích hoạt";
+$MESS["DSC_CPN_ACTIVE"] = "Hoạt động";
+$MESS["DSC_CPN_ADD"] = "Phiếu giảm giá mới";
+$MESS["DSC_CPN_ADD_ALT"] = "Thêm một phiếu giảm giá mới";
+$MESS["DSC_CPN_ALL"] = "Tất cả";
+$MESS["DSC_CPN_CPN"] = "Phiếu giảm giá";
+$MESS["DSC_CPN_DATE"] = "Sử dụng cuối cùng";
+$MESS["DSC_CPN_DESCRIPTION"] = "Bình luận";
+$MESS["DSC_CPN_DISC"] = "Giảm giá";
+$MESS["DSC_CPN_NAME"] = "Tên giảm giá";
+$MESS["DSC_CPN_NO"] = "Không";
+$MESS["DSC_CPN_ORDER"] = "Áp dụng Tất cả cho các Đơn Đặt hàng";
+$MESS["DSC_CPN_TIME"] = "Dùng một lần";
+$MESS["DSC_CPN_TIME2"] = "Loại phiếu giảm giá";
+$MESS["DSC_CPN_TITLE"] = "Phiếu giảm giá";
+$MESS["DSC_CPN_YES"] = "Có";
+$MESS["DSC_CREATED_BY"] = "Được tạo bởi";
+$MESS["DSC_DATE_CREATE"] = "Được tạo lúc";
+$MESS["DSC_DELETE"] = "Xoá";
+$MESS["DSC_DELETE_ALT"] = "Xóa phiếu giảm giá";
+$MESS["DSC_DELETE_CONF"] = "Bạn có chắc chắn muốn xóa phiếu giảm giá này?";
+$MESS["DSC_MODIFIED_BY"] = "Được chỉnh sửa bởi";
+$MESS["DSC_NAV"] = "Phiếu giảm giá";
+$MESS["DSC_TIMESTAMP_X"] = "Được chỉnh sứa lúc";
+$MESS["DSC_UPDATE"] = "Sửa";
+$MESS["DSC_UPDATE_ALT"] = "Chỉnh sửa các thông số phiếu giảm giá";
+$MESS["ERROR_DELETE_DISCOUNT_CPN"] = "Lỗi xóa phiếu giảm giá #ID#";
+$MESS["ERROR_UPDATE_DISCOUNT_CPN"] = "Lỗi cập nhật các thông số của phiếu giảm giá #ID#";
+?>

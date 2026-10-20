@@ -1,0 +1,39 @@
+<?php
+$MESS["DESC_LOADING"] = "正在載入...";
+$MESS["STRESS_GREEN_1"] = "完美的工作壓力平衡";
+$MESS["STRESS_GREEN_2"] = "忙碌、高生產力、快樂";
+$MESS["STRESS_GREEN_3"] = "我很好，你也很好。";
+$MESS["STRESS_GREEN_4"] = "我順其自然";
+$MESS["STRESS_GREEN_5"] = "幹得好！";
+$MESS["STRESS_HINT_ACCESS"] = "您可以向其他用戶隱藏您的壓力等級";
+$MESS["STRESS_MENU_ACCESS_ACCEPT"] = "在個人資料中顯示";
+$MESS["STRESS_MENU_ACCESS_DENIED"] = "不在個人資料中顯示";
+$MESS["STRESS_MENU_SHOW_IN_PROFILE"] = "在個人資料中顯示";
+$MESS["STRESS_RED_1"] = "老兄，你需要冷靜一下";
+$MESS["STRESS_RED_2"] = "前面就要到極限了";
+$MESS["STRESS_RED_3"] = "壓力太大！";
+$MESS["STRESS_RED_4"] = "別碰我，大家各自安好";
+$MESS["STRESS_RED_5"] = "你需要休息一下。去吧。";
+$MESS["STRESS_SAVING_DONE"] = "完成";
+$MESS["STRESS_SAVING_RESULT"] = "正在儲存...";
+$MESS["STRESS_SHARE_ALERT_GOTIT"] = "明白了！";
+$MESS["STRESS_SHARE_ALERT_TITLE"] = "此功能尚且無法使用";
+$MESS["STRESS_SHARE_CANCEL"] = "取消";
+$MESS["STRESS_SHARE_COMING_SOON"] = "很快，您將能分享您的結果！";
+$MESS["STRESS_SHARE_NEWS"] = "事項動能";
+$MESS["STRESS_SHARE_POST_MESSAGE"] = "這是我的壓力等級
+";
+$MESS["STRESS_SHARE_POST_TITLE"] = "我的壓力等級！";
+$MESS["STRESS_SHARING_FAILED"] = "該死！出錯了。
+無法共享結果。";
+$MESS["STRESS_SHARING_RESULT"] = "分享結果...";
+$MESS["STRESS_UNKNOWN_1"] = "努力工作還是很少工作？";
+$MESS["STRESS_UNKNOWN_2"] = "別擔心，開心一點";
+$MESS["STRESS_UNKNOWN_3"] = "無壓力的生活 ── 完成";
+$MESS["STRESS_UNKNOWN_4"] = "不是我的問題";
+$MESS["STRESS_UNKNOWN_5"] = "對壓力過敏";
+$MESS["STRESS_YELLOW_1"] = "我能處理，大概吧。";
+$MESS["STRESS_YELLOW_2"] = "休息一下";
+$MESS["STRESS_YELLOW_3"] = "週末是什麼時候？";
+$MESS["STRESS_YELLOW_4"] = "前面可能出現問題";
+$MESS["STRESS_YELLOW_5"] = "工作量太大了嗎？";

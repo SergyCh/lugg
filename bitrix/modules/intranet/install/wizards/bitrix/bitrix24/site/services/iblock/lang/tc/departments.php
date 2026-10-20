@@ -1,0 +1,20 @@
+<?php
+$MESS["iblock_dep_act"] = "部門處於活動狀態";
+$MESS["iblock_dep_addit"] = "附加";
+$MESS["iblock_dep_changed"] = "已修改";
+$MESS["iblock_dep_chief"] = "負責人";
+$MESS["iblock_dep_code"] = "符號代碼";
+$MESS["iblock_dep_created"] = "已建立";
+$MESS["iblock_dep_dep"] = "部門";
+$MESS["iblock_dep_desc"] = "描述";
+$MESS["iblock_dep_det_pict"] = "詳情影像";
+$MESS["iblock_dep_name"] = "部門名稱";
+$MESS["iblock_dep_name1"] = "我的公司";
+$MESS["iblock_dep_name2"] = "會計部門";
+$MESS["iblock_dep_name3"] = "銷售部門";
+$MESS["iblock_dep_name5"] = "行銷部門";
+$MESS["iblock_dep_parent"] = "頂級部門";
+$MESS["iblock_dep_pict"] = "圖像";
+$MESS["iblock_dep_sort"] = "排序次序";
+$MESS["iblock_dep_userprop"] = "使用者內容";
+$MESS["iblock_dep_userprop_add"] = "新增使用者內容";

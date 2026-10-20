@@ -1,0 +1,24 @@
+<?php
+$MESS["CRM_BP_DEAL_PROPERTIES_1"] = "Quá trình kinh doanh theo định hướng trạng thái";
+$MESS["CRM_BP_DEAL_PROPERTIES_1_TITLE"] = "Trạng thái: Mới (phân tích)";
+$MESS["CRM_BP_DEAL_PROPERTIES_2"] = "Sự kiện Shell";
+$MESS["CRM_BP_DEAL_PROPERTIES_2_TITLE"] = "Tạo một đề nghị";
+$MESS["CRM_BP_DEAL_PROPERTIES_3_TITLE"] = "Thiết lập trạng thái";
+$MESS["CRM_BP_DEAL_PROPERTIES_4_TITLE"] = "Nhập trạng thái";
+$MESS["CRM_BP_DEAL_PROPERTIES_5_TITLE"] = "Chỉnh sửa tài liệu";
+$MESS["CRM_BP_DEAL_PROPERTIES_6_TITLE"] = "Đang xử lý";
+$MESS["CRM_BP_DEAL_PROPERTIES_7_TITLE"] = "Trạng thái: đề nghị mới";
+$MESS["CRM_BP_DEAL_PROPERTIES_8_TITLE"] = "Báo giá";
+$MESS["CRM_BP_DEAL_PROPERTIES_10_TITLE"] = "Thất bại";
+$MESS["CRM_BP_DEAL_PROPERTIES_11_TITLE"] = "Hoá đơn";
+$MESS["CRM_BP_DEAL_PROPERTIES_13_TITLE"] = "Trạng thái: thất bại";
+$MESS["CRM_BP_DEAL_PROPERTIES_14_TITLE"] = "Báo giá";
+$MESS["CRM_BP_DEAL_PROPERTIES_15_TITLE"] = "Trạng thái: Hoá đơn";
+$MESS["CRM_BP_DEAL_PROPERTIES_16_TITLE"] = "Đã thành công";
+$MESS["CRM_BP_DEAL_PROPERTIES_17_TITLE"] = "Trạng thái: đã thành công";
+$MESS["CRM_BP_DEAL_PROPERTIES_18_TITLE"] = "Mã PHP";
+$MESS["CRM_BP_DEAL_PROPERTIES_19_TITLE"] = "Bán trước";
+$MESS["CRM_BP_DEAL_PROPERTIES_20_TITLE"] = "Thời gian bắt đầu công việc";
+$MESS["CRM_BP_DEAL_TASK_NAME"] = "Bán trước trên deal: {=Document:TITLE}  (thiết lập quy trình kinh doanh)";
+$MESS["CRM_BP_DEAL_TASK_TEXT"] = "Thực hiện bán trước trên deal: {=Document:TITLE}";
+$MESS["CRM_BP_DEAL_TITLE"] = "Thực hiện giao dịch theo từng giai đoạn";

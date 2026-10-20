@@ -1,0 +1,6 @@
+<?php
+$MESS["MAIL_NOTIFY_GO_TO_LIST"] = "มุมมอง";
+$MESS["MAIL_NOTIFY_NEW_MESSAGE"] = "ข้อความใหม่";
+$MESS["MAIL_NOTIFY_NEW_MESSAGE_TEXT_MULTI"] = "ข้อความใหม่: #COUNT#";
+$MESS["MAIL_NOTIFY_NEW_MESSAGE_TEXT_SINGLE"] = "ข้อความใหม่: #BRIEF#";
+$MESS["MAIL_NOTIFY_NEW_MESSAGE_TITLE"] = "อีเมล";

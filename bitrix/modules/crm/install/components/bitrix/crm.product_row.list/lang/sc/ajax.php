@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_PRODUCT_TAX_INCLUDING"] = "已包括";
+$MESS["CRM_PRODUCT_TOTAL_TAX"] = "税额总计";
+$MESS["PRODUCT_ROWS_SAVING_ERROR"] = "保存产品时出错。";
+?>

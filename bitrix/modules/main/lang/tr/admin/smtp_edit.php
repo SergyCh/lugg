@@ -1,0 +1,23 @@
+<?php
+$MESS["smtp_configuration_edit_add"] = "SMTP bağlantısı ekle";
+$MESS["smtp_configuration_edit_add_btn"] = "Ekle";
+$MESS["smtp_configuration_edit_add_btn_title"] = "Yeni bir SMTP bağlantısı ekle";
+$MESS["smtp_configuration_edit_copy"] = "Kopyala";
+$MESS["smtp_configuration_edit_copy_title"] = "Bu bağlantının bir kopyasını oluştur";
+$MESS["smtp_configuration_edit_del"] = "Sil";
+$MESS["smtp_configuration_edit_del_conf"] = "Bağlantıyı silmek istediğinizden emin misiniz?";
+$MESS["smtp_configuration_edit_del_title"] = "SMTP bağlantısını sil";
+$MESS["smtp_configuration_edit_encrypted"] = "şifreleme kullan";
+$MESS["smtp_configuration_edit_err_site"] = "En az bir site belirtin.";
+$MESS["smtp_configuration_edit_fields"] = "Kullanılabilir alanlar:";
+$MESS["smtp_configuration_edit_host"] = "Sunucu";
+$MESS["smtp_configuration_edit_insert"] = "Metne ekle";
+$MESS["smtp_configuration_edit_list"] = "SMTP bağlantıları";
+$MESS["smtp_configuration_edit_list_title"] = "Tüm SMTP bağlantılarını görüntüle";
+$MESS["smtp_configuration_edit_not_set"] = "(ayarlanmadı)";
+$MESS["smtp_configuration_edit_password"] = "Şifre";
+$MESS["smtp_configuration_edit_port"] = "Port";
+$MESS["smtp_configuration_edit_sites"] = "Siteler:";
+$MESS["smtp_configuration_edit_tab"] = "Parametreler";
+$MESS["smtp_configuration_edit_tab_title"] = "SMTP bağlantı parametreleri";
+$MESS["smtp_configuration_edit_title"] = "SMTP bağlantısını düzenle";

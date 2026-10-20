@@ -1,0 +1,23 @@
+<?php
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_BUTTON_CAPTION"] = "Hãy gọi lại cho tôi";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_CALL_TEXT"] = "Một cuộc gọi đã được yêu cầu; đang kết nối bạn với khách hàng.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_CAPTION"] = "Bạn không thấy thứ mình đang tìm kiếm?";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_DESCRIPTION"] = "Bạn vẫn có thắc mắc? Chúng tôi sẽ gọi lại cho bạn!";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_NAME"] = "Gọi lại từ \"#call_from#\"";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CB_RESULT_SUCCESS_TEXT"] = "Đại diện của chúng tôi sẽ sớm liên hệ với bạn trong một vài giây.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CD_CAPTION"] = "Thông tin liên lạc";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CD_DESCRIPTION"] = "Hãy để lại thông tin liên lạc của bạn và chúng tôi sẽ liên hệ với bạn trở lại";
+$MESS["CRM_WEBFORM_PRESET_ITEM_CD_NAME"] = "Thông tin liên lạc";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_COMMENTS"] = "Bình luận";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_EMAIL"] = "E-mail";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_LAST_NAME"] = "Họ";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_NAME"] = "Tên";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_FIELD_PHONE"] = "Điện thoại";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_RESULT_FAILURE_TEXT"] = "Thật không may, những tin nhắn đã không được gửi đi, xin vui lòng thử lại sau.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_DEF_RESULT_SUCCESS_TEXT"] = "Cảm ơn bạn, thông điệp của bạn đã được gửi đi.";
+$MESS["CRM_WEBFORM_PRESET_ITEM_FB_CAPTION"] = "Phản hồi";
+$MESS["CRM_WEBFORM_PRESET_ITEM_FB_DESCRIPTION"] = "Xin hãy chia sẻ thông tin phản hồi của bạn trong phạm vi bình luận";
+$MESS["CRM_WEBFORM_PRESET_ITEM_FB_NAME"] = "Mẫu phản hồi";
+$MESS["CRM_WEBFORM_PRESET_ITEM_IMOL_REG_DESCRIPTION"] = "Vui lòng giới thiệu về bản thân bạn";
+$MESS["CRM_WEBFORM_PRESET_ITEM_IMOL_REG_NAME"] = "Biểu mẫu thông tin liên hệ để sử dụng với Kênh mở";
+$MESS["CRM_WEBFORM_PRESET_ITEM_WA_DESCRIPTION"] = "Nhập số điện thoại của bạn và người quản lý của chúng tôi sẽ liên hệ với bạn trong WhatsApp";

@@ -1,0 +1,2 @@
+<?php
+$MESS["LANDING_BLOCK_STORE_ORDER_REGION_NAME"] = "付款人类型";

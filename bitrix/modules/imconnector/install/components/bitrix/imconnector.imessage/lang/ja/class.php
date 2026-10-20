@@ -1,0 +1,20 @@
+<?php
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRMATION_RECONNECTION"] = "Business Chatはすでにこのチャンネルに接続されています。再接続しますか？";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_CANCEL"] = "キャンセル";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_OK"] = "OK";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW"] = "Apple Business ChatをBitrix24に接続するには、Appleアカウントを使用するか作成してBitrix24をProvider Serviceに指定する必要があります。<br /><br />詳細については、<a onclick=\"top.BX.Helper.show('#ID#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">ヘルプセクション</a>をご覧ください。<br /><br />接続を作成する前に、Appleのすべてのガイドラインに従っていることを確認してください。<a onclick=\"top.BX.Helper.show('#ID_LIMIT#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">詳細</a><br /><br />Appleのウェブサイトに進み、接続を作成しますか（このウィンドウで開きます）？";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW_2"] = "Apple Messages for Business を Bitrix24 に接続するには、既存の Apple ID を使用するか新規作成し、Bitrix24 を Provider Service に指定する必要があります。<br /><br />詳細については、<a onclick=\"top.BX.Helper.show(\'#ID#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">ヘルプセクション</a>をご覧ください。<br /><br />接続する前に、Apple のガイドラインにして勝手いることを確認してください。<a onclick=\"top.BX.Helper.show(\'#ID_LIMIT#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">ドキュメントをお読みください</a>。<br /><br />Apple の Web サイトに進み、接続を作成しますか？新しいページがこのウィンドウで開きます。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_TITLE"] = "Apple Business Registerに進む前の確認";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_CONNECTION_INFORMATION"] = "接続情報";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_MANUALLY"] = "手動で設定する";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_OR"] = " または ";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_MODULE_NOT_INSTALLED"] = "\"External IM Connectors\" モジュールがインストールされていません。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_ACTIVE_CONNECTOR"] = "このコネクタは無効です。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_CONNECT"] = "指定されたパラメータを使用してテスト接続を確立できません";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_DATA_SAVE"] = "保存するデータはありません";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_REGISTER"] = "登録エラー";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_SAVE"] = "データを保存中にエラーが発生しました。入力内容を確認してもう一度お試しください。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_CONNECT"] = "テスト接続が正常に確立されました";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_REGISTER"] = "登録に成功しました";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_SAVE"] = "情報が正常に保存されました。";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_SESSION_HAS_EXPIRED"] = "セッションの有効期限が切れました。フォームを再度送信してください。";

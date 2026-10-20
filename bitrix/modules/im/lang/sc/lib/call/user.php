@@ -1,0 +1,3 @@
+<?php
+$MESS["IM_CALL_USER_DEFAULT_NAME"] = "来宾";
+$MESS["IM_CALL_USER_ERROR_CREATE"] = "注册用户时出错。";

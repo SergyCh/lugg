@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_TABLE_FIELD_LOCK_ENTITY_ID"] = "ไอดีเอนทิตี้";
+$MESS["LANDING_TABLE_FIELD_LOCK_ENTITY_TYPE"] = "ประเภทเอนทิตี้";
+$MESS["LANDING_TABLE_FIELD_LOCK_TYPE"] = "ประเภทการล็อก";

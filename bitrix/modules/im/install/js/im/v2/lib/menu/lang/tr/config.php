@@ -1,0 +1,19 @@
+<?php
+$MESS["IM_RECENT_CONTEXT_MENU_CALL"] = "HD Görüntülü arama";
+$MESS["IM_RECENT_CONTEXT_MENU_HIDE"] = "Sohbeti gizle";
+$MESS["IM_RECENT_CONTEXT_MENU_HISTORY"] = "Mesaj kayıt günlüğünü görüntüle";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL"] = "Daveti iptal edin";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL_CONFIRM"] = "Daveti iptal etmek istediğinizden emin misiniz?";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL_DONE"] = "Davet iptal edildi.";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_RESEND"] = "Tekrar davet et";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_RESEND_DONE"] = "Davet başarıyla gönderildi.";
+$MESS["IM_RECENT_CONTEXT_MENU_LEAVE"] = "Sohbetten ayrıl";
+$MESS["IM_RECENT_CONTEXT_MENU_LOADING"] = "Menü yükleniyor...";
+$MESS["IM_RECENT_CONTEXT_MENU_MUTE"] = "Bildirimleri devredışı bırak";
+$MESS["IM_RECENT_CONTEXT_MENU_PIN"] = "Görüşmeyi sabitle";
+$MESS["IM_RECENT_CONTEXT_MENU_PROFILE"] = "Profili görüntüle";
+$MESS["IM_RECENT_CONTEXT_MENU_READ"] = "Okundu olarak işaretle";
+$MESS["IM_RECENT_CONTEXT_MENU_UNMUTE"] = "Bildirimleri etkinleştir";
+$MESS["IM_RECENT_CONTEXT_MENU_UNPIN"] = "Görüşmeyi ayır";
+$MESS["IM_RECENT_CONTEXT_MENU_UNREAD"] = "okunmadı olarak işaretle";
+$MESS["IM_RECENT_CONTEXT_MENU_WRITE"] = "Mesaj Gönder";

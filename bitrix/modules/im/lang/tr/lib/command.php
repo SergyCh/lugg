@@ -1,0 +1,19 @@
+<?php
+$MESS["COMMAND_BOT_ANSWER"] = "#BOT_NAME# Chat Bot";
+$MESS["COMMAND_DEF_CATEGORY_CHAT"] = "Sohbetler";
+$MESS["COMMAND_DEF_CATEGORY_DEBUG"] = "Debug";
+$MESS["COMMAND_DEF_CATEGORY_DIALOG"] = "Konuşma";
+$MESS["COMMAND_DEF_DIALOGID_TITLE"] = "Harici sohbet kimliği (dialogId) alın";
+$MESS["COMMAND_DEF_LOUD_PARAMS"] = "metin";
+$MESS["COMMAND_DEF_LOUD_TITLE"] = "Koyu stil uygular";
+$MESS["COMMAND_DEF_ME_PARAMS"] = "metin";
+$MESS["COMMAND_DEF_ME_TITLE"] = "Italik stil uygular";
+$MESS["COMMAND_DEF_QUOTE_PARAMS"] = "metin";
+$MESS["COMMAND_DEF_QUOTE_TITLE"] = "Metinleri alıntı olarak işler";
+$MESS["COMMAND_DEF_RENAME_PARAMS"] = "yeni başlık";
+$MESS["COMMAND_DEF_RENAME_TITLE"] = "Sohbet başlığını düzenle";
+$MESS["COMMAND_DEF_SPTS_TITLE"] = "\"Çevrimiçi\" durum izleme özelliğini devre dışı bırak";
+$MESS["COMMAND_DEF_STTS_TITLE"] = "\"Çevrimiçi\" durum izleme özelliğini etkinleştir";
+$MESS["COMMAND_DEF_WD_TITLE"] = "Görüntülü arama hata ayıklama modunu etkinleştir";
+$MESS["COMMAND_IM_CATEGORY"] = "Anlık Mesajlaşma";
+$MESS["COMMAND_SYSTEM_ANSWER"] = "#COMMAND# komutuna cevap";

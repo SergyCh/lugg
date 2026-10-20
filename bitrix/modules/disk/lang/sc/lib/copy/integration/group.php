@@ -1,0 +1,4 @@
+<?
+$MESS["GROUP_STEPPER_PROGRESS_ERROR"] = "无法复制这些ID的文件： ";
+$MESS["GROUP_STEPPER_PROGRESS_TITLE"] = "复制文件";
+?>

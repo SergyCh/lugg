@@ -1,0 +1,26 @@
+<?php
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_COMPANY"] = "Gizli şirket";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_CONTACT"] = "Gizli kişi";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DEAL"] = "Gizli anlaşma";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_DYNAMIC"] = "Gizli öğe";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_LEAD"] = "Gizli müşteri adayı";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_ORDER"] = "Gizli sipariş";
+$MESS["CRM_ENT_SEL_HLP_HIDDEN_QUOTE"] = "Gizli teklif";
+$MESS["CRM_ENT_SEL_HLP_ORDER_SUMMARY"] = "##ORDER_NUMBER# sayılı sipariş";
+$MESS["CRM_ENT_SEL_HLP_PREF_CONTACT_TYPE"] = "Tür";
+$MESS["CRM_ENT_SEL_HLP_PREF_EMAIL"] = "E-Posta";
+$MESS["CRM_ENT_SEL_HLP_PREF_PHONE"] = "Telefon";
+$MESS["CRM_FF_CANCEL"] = "İptal";
+$MESS["CRM_FF_CHANGE"] = "Düzenle";
+$MESS["CRM_FF_CHOISE"] = "Ürün ekle";
+$MESS["CRM_FF_CLOSE"] = "Kapat";
+$MESS["CRM_FF_COMPANY"] = "Şirketler";
+$MESS["CRM_FF_CONTACT"] = "Kişiler";
+$MESS["CRM_FF_DEAL"] = "Anlaşmalar";
+$MESS["CRM_FF_LAST"] = "Son";
+$MESS["CRM_FF_LEAD"] = "Müşteri Adayları";
+$MESS["CRM_FF_NO_RESULT"] = "Arama isteğin maalesef sonuç üretmedi.";
+$MESS["CRM_FF_OK"] = "Seç";
+$MESS["CRM_FF_QUOTE"] = "Teklifler";
+$MESS["CRM_FF_SEARCH"] = "Ara";
+$MESS["CRM_FF_WAIT"] = "Ara...";

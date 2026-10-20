@@ -1,0 +1,31 @@
+<?
+$MESS["RDB_CHECK_RESULT"] = "Kontrol sonucu";
+$MESS["RDB_CHECK_TABLES"] = "Tabloları kontrol et / onar";
+$MESS["RDB_CONNECT_ERROR"] = "Verimerkezine bağlanılamıyor";
+$MESS["RDB_DATABASE_ERROR"] = "Tablolarının kontrolü / onarımı sadece MySQL veritabanı için uygulanabilir";
+$MESS["RDB_EXEC_TIME"] = "Yürütme Süresi:";
+$MESS["RDB_OPTIMIZE_ALL_DONE"] = "Tablo analizleri ve iyileştirmeleri tamamlandı.";
+$MESS["RDB_OPTIMIZE_ANALYZE"] = "analiz";
+$MESS["RDB_OPTIMIZE_BTN_CONTINUE"] = "Devam et";
+$MESS["RDB_OPTIMIZE_BTN_PAUSE"] = "Duraklat";
+$MESS["RDB_OPTIMIZE_BTN_START"] = "Optimize et";
+$MESS["RDB_OPTIMIZE_CHECK_FIRST"] = "Hatalı bir tablo (#table_name#) tespit edildi. Lütfen devam etmeden önce tablo kontrol ve onarmayı çalıştır.";
+$MESS["RDB_OPTIMIZE_DONE"] = "Tamamlandı";
+$MESS["RDB_OPTIMIZE_ERROR"] = "Hata!";
+$MESS["RDB_OPTIMIZE_INIT"] = "Başlatma";
+$MESS["RDB_OPTIMIZE_OPTIMIZE"] = "iyileştirme";
+$MESS["RDB_OPTIMIZE_PROGRESS"] = "#done# / #todo#";
+$MESS["RDB_OPTIMIZE_TABLE_NOT_FOUND"] = "Bilinmeyen tablo.";
+$MESS["RDB_OPTIMIZE_TIP"] = "Burada, veritabanı tablolarını analiz edebilir ve optimize edebilirsin. Bu, veritabanı sorgu performansını yükseltecektir.";
+$MESS["RDB_OPTIMIZE_WARNING_DETAILS"] = "Asla bu sayfanın çoklu örneklerini açma; aksi takdirde veritabanına zarar verebilirsin. Bu işlem çok fazla zaman alabilir; sunucu yükünün en az olduğu zamanda gerçekleştirmen önerilir.";
+$MESS["RDB_OPTIMIZE_WARNING_TITLE"] = "Dikkat!";
+$MESS["RDB_REPAIR_DATABASE"] = "Tabloları kontrol et / onar";
+$MESS["RDB_REPAIR_RESULT"] = "Sonucu onar";
+$MESS["RDB_ROWS_COUNT"] = "Toplam satırlar";
+$MESS["RDB_SEC"] = "sn.";
+$MESS["RDB_TABLE_NAME"] = "Tablo ismi";
+$MESS["RDB_TABLE_SIZE"] = "Tablo boyutu (byte)";
+$MESS["RDB_TIP_1"] = "Bu form veritabanı tablolarını kontrol etmeye ve kurtarmaya yardımcı olacak. Veritabanı tablo kurtarma yanlızca MySQL veritabanı tablolarıyla birlikte çalışır";
+$MESS["RDB_TIP_2"] = "Dikkat!";
+$MESS["RDB_TIP_3"] = "Bu sayfayı asla birden fazla pencerede aynı anda açma çünkü bu veritabanına zarar verebilir. Geniş veri tabanları için, kurtarma, hatrı sayılır miktarda zaman alabilir!";
+?>

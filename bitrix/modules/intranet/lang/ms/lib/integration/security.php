@@ -1,0 +1,4 @@
+<?php
+$MESS["intranet_otp_push_code"] = "Kod daftar masuk anda: #CODE#";
+$MESS["intranet_push_otp_notification"] = "Terdapat percubaan untuk mendaftar masuk ke Bitrix24 anda.[br][br]Kod pengesahan: [b]#CODE#[/b].[br][br]Jangan sekali-kali menunjukkan kod ini kepada pihak ketiga atau memasukkannya ke mana-mana laman web lain. Sekiranya anda tidak meminta kod, tukar kata laluan anda dengan segera.";
+$MESS["intranet_push_otp_notification1"] = "Kita telah mengesan percubaan untuk log masuk ke Bitrix24 anda.[br][br]Kod pengesahan log masuk: [b]#CODE#[/b]. Jangan berikan kod ini kepada pihak ketiga atau memasukkannya pada laman web lain.[br][br]Sekiranya anda yang meminta kod tersebut, anda tidak perlu risau. Kalau tidak, tukar kata laluan anda dengan segera dalam Tetapan.[br][br]Alamat IP: #IP#[br]Peranti: #USER_AGENT#";

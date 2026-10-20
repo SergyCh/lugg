@@ -1,0 +1,9 @@
+<?
+$MESS["FORUM_RATING_USER_RATING_BONUS_DESC"] = "目前的熱振以初始評分值為基礎（可以用使用者參數指派給使用者）。";
+$MESS["FORUM_RATING_USER_RATING_BONUS_FORMULA_DESC"] = "開始值—初始評分值；K —使用者定義乘數。";
+$MESS["FORUM_RATING_USER_RATING_BONUS_NAME"] = "初始評分值";
+$MESS["MAIN_RATING_NAME"] = "核心模組";
+$MESS["MAIN_RATING_USER_VOTE_USER_DESC"] = "結果視投票之計算而定。";
+$MESS["MAIN_RATING_USER_VOTE_USER_LIMIT_NAME"] = "天數間距：";
+$MESS["MAIN_RATING_USER_VOTE_USER_NAME"] = "對使用者投票";
+?>

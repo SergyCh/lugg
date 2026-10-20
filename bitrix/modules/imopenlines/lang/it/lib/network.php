@@ -1,0 +1,23 @@
+<?php
+$MESS["IMOL_NETWORK_DEMO"] = "Un giorno di modalità demo";
+$MESS["IMOL_NETWORK_EMAIL_NEW"] = "E-mail";
+$MESS["IMOL_NETWORK_GEO_DATA"] = "Regione";
+$MESS["IMOL_NETWORK_GUEST_NAME"] = "Ospite";
+$MESS["IMOL_NETWORK_IMBOT_LOAD_ERROR"] = "Il modulo \"Chat Bot\" non è installato.";
+$MESS["IMOL_NETWORK_NAME"] = "Nome";
+$MESS["IMOL_NETWORK_PORTAL_TYPE"] = "Tipo portale";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_PRODUCTION"] = "Standard";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_STAGE"] = "Gruppo di prova";
+$MESS["IMOL_NETWORK_POST"] = "Posizione";
+$MESS["IMOL_NETWORK_REGISTER"] = "Registrato il";
+$MESS["IMOL_NETWORK_TARIFF"] = "Piano";
+$MESS["IMOL_NETWORK_TARIFF_DIALOG_CLOSE"] = "La conversazione corrente è stata chiusa a causa della modifica del livello di supporto";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL"] = "Livello di supporto";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_FREE"] = "gratis";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PAID"] = "commerciale";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PARTNER"] = "partner";
+$MESS["IMOL_NETWORK_UNREGISTER_DIALOG_CLOSE"] = "La conversazione è stata chiusa poiché il bot della chat di supporto è stato disinstallato.";
+$MESS["IMOL_NETWORK_USER_LEVEL"] = "Autorizzazioni di accesso";
+$MESS["IMOL_NETWORK_USER_LEVEL_ADMIN"] = "Amministratore";
+$MESS["IMOL_NETWORK_USER_LEVEL_INTEGRATOR"] = "Integratore di sistemi";
+$MESS["IMOL_NETWORK_WWW"] = "Bitrix24";

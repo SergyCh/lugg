@@ -1,0 +1,29 @@
+<?
+$MESS["library_wizard_comments"] = "コメント設定";
+$MESS["library_wizard_comments_allow"] = "コメントを許可する:";
+$MESS["library_wizard_forum"] = "コメントのためのフォーラム";
+$MESS["library_wizard_forum_name"] = "ドキュメントライブラリのコメント";
+$MESS["library_wizard_forum_new"] = "新しいフォーラムを作成する";
+$MESS["library_wizard_forum_select"] = "既存のフォーラムを選択する";
+$MESS["library_wizard_group_select"] = "(グループを選択)";
+$MESS["library_wizard_iblock"] = "ドキュメントInformationBlock:";
+$MESS["library_wizard_iblock_new"] = "新しいInformationBlockを作成する";
+$MESS["library_wizard_iblock_select"] = "既存のInformationBlockを選択する";
+$MESS["library_wizard_iblock_type"] = "InformationBlockタイプ:";
+$MESS["library_wizard_lib_name"] = "ドキュメントライブラリ名:";
+$MESS["library_wizard_lib_name_val"] = "共通の文書";
+$MESS["library_wizard_name"] = "ドキュメントライブラリ";
+$MESS["library_wizard_perm_add"] = "グループを追加";
+$MESS["library_wizard_perm_bp"] = "ビジネスプロセス";
+$MESS["library_wizard_perm_forum"] = "コメントフォーラムへのアクセス許可";
+$MESS["library_wizard_perm_forum_read"] = "読む";
+$MESS["library_wizard_perm_forum_write"] = "書きます";
+$MESS["library_wizard_perm_iblock"] = "InformationBlockアクセス許可";
+$MESS["library_wizard_perm_read"] = "読む";
+$MESS["library_wizard_perm_write"] = "書きます";
+$MESS["library_wizard_settings"] = "ドキュメントライブラリの設定";
+$MESS["library_wizard_tags"] = "タグクラウド";
+$MESS["library_wizard_tags_num"] = "タグの数:";
+$MESS["library_wizard_tags_show"] = "タグを表示:";
+$MESS["library_wizard_title"] = "ドキュメントライブラリセクション(SEF)";
+?>

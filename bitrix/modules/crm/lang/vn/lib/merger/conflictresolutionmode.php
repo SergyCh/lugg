@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_ALWAYS_OVERWRITE"] = "Luôn ghi đè";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_ASK_USER"] = "Được quy định bởi người dùng";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_MANUAL"] = "Hợp nhất thủ công";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_NEVER_OVERWRITE"] = "Không bao giờ ghi đè";
+?>

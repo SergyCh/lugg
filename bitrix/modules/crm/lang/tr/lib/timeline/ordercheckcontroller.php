@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ORDER_CHECK_LEGEND"] = "#DATE_CREATE# tarihli ve #SUM_WITH_CURRENCY# tutarında";
+$MESS["CRM_ORDER_CHECK_TITLE"] = "Makbuz ##CHECK_ID#";
+?>

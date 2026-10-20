@@ -1,0 +1,36 @@
+<?
+$MESS["admin_index_menu"] = "メニュー";
+$MESS["admin_index_perf"] = "パフォーマンスモニタ";
+$MESS["admin_index_perf_check"] = "チェック";
+$MESS["admin_index_perf_current"] = "現在のベンチマーク:";
+$MESS["admin_index_perf_installed"] = "インストール済み";
+$MESS["admin_index_perf_level"] = "モジュールの<a href=\"perfmon_panel.php?lang=#LANGUAGE_ID#\">パフォーマンスパネル</a>で現在のパフォーマンスをテストできます。";
+$MESS["admin_index_perf_module_inst"] = "Performance Monitor はインストールされていません.";
+$MESS["admin_index_perf_module_inst_desc"] = "モジュールは、システムのパフォーマンスを分析してテストします  プロジェクトのパフォーマンスを最大限に制御するために、モジュールをインストールすることをお勧めします";
+$MESS["admin_index_perf_no_result"] = "性能試験は実施されなかった";
+$MESS["admin_index_perf_no_result_desc"] = "モジュールは、システムのパフォーマンスを分析してテストします  テストを実行して、プロジェクトのパフォーマンスを最大限に制御することをお勧めします";
+$MESS["admin_index_perf_not_installed"] = "インストールされていない";
+$MESS["admin_index_perf_test"] = "テスト";
+$MESS["admin_index_product"] = "Powered by";
+$MESS["admin_index_product_name_1c_bitrix"] = "1C-Bitrixサイトマネージャ";
+$MESS["admin_index_product_name_1c_bitrix_eduportal"] = "1C-Bitrix教育ポータル";
+$MESS["admin_index_product_name_1c_bitrix_gosportal"] = "1C-Bitrix政府ポータル";
+$MESS["admin_index_product_name_1c_bitrix_gossite"] = "1C-Bitrix政府のサイト";
+$MESS["admin_index_product_name_1c_bitrix_portal"] = "1C-Bitrixイントラネット";
+$MESS["admin_index_product_name_bitrix"] = "Bitrixサイトマネージャ";
+$MESS["admin_index_product_name_bitrix_portal"] = "Bitrix24";
+$MESS["admin_index_project"] = "コントロールパネルへようこそ";
+$MESS["admin_index_sec"] = "プロアクティブな保護";
+$MESS["admin_index_sec_check"] = "パラメータを確認する";
+$MESS["admin_index_sec_filter_desc"] = "Proactive Filterは、Webアプリケーションに対するあらゆる既知の種類の攻撃からWebサイトを保護するのに役立ちます  プロアクティブフィルタは、侵入検知システムを使用して悪質なリクエストを認識しブロックします  プロアクティブフィルタを有効にすることをお勧めします";
+$MESS["admin_index_sec_filter_off"] = "プロアクティブフィルタ(Webアプリケーションファイアウォール)が無効になっています";
+$MESS["admin_index_sec_filter_on"] = "プロアクティブフィルタ(Webアプリケーションファイアウォール)が有効になっています";
+$MESS["admin_index_sec_filter_turn_on"] = "有効化";
+$MESS["admin_index_sec_level"] = "モジュールの現在のセキュリティレベルは、<a href=\"security_panel.php?lang=#LANGUAGE_ID#\">セキュリティパネル</a>で確認できます。";
+$MESS["admin_index_sec_module"] = "Proactive Protection はインストールされていません.";
+$MESS["admin_index_sec_module_desc"] = "モジュールは、Webアプリケーションに対するあらゆる既知の種類の攻撃からWebサイトを保護するのに役立ちます  Webサイトのセキュリティを最大限に高めるには、Proactive Protectionモジュールをインストールすることをお勧めします";
+$MESS["admin_index_sec_module_install"] = "インストール";
+$MESS["admin_index_sec_off"] = "無効";
+$MESS["admin_index_sec_on"] = "有効";
+$MESS["admin_index_title"] = "コントロールパネル";
+?>

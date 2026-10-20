@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_ADD_ERROR"] = "创建 Open Channel 时出错";
+$MESS["IMOL_CONFIG_CLOSE_TEXT"] = "感谢您与我们联系！请告诉我们您如何评价我们的服务。";
+$MESS["IMOL_CONFIG_CLOSE_TEXT_2"] = "感谢您与我们做生意。";
+$MESS["IMOL_CONFIG_KPI_FIRST_ANSWER_TEXT"] = "#OPERATOR# 超出了对话 ##DIALOG# 的最大初始响应时间。";
+$MESS["IMOL_CONFIG_KPI_FURTHER_ANSWER_TEXT"] = "#OPERATOR# 超出了对话 ##DIALOG# 的最大响应时间。";
+$MESS["IMOL_CONFIG_LINE_NAME"] = "Open Channel #NAME#";
+$MESS["IMOL_CONFIG_NO_ANSWER_NEW"] = "抱歉，我们目前无法处理您的请求。我们将尽快回复您。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_DISLIKE"] = "很抱歉我们未能帮您，您的意见将有助于我们改善服务。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_LIKE"] = "谢谢！";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_TEXT"] = "请告诉我们，我们的表现如何。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_DISLIKE"] = "很抱歉我们未能帮您，您的意见将有助于我们改善服务。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_LIKE"] = "谢谢！";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_TEXT"] = "请告诉我们，我们的表现如何。[br][br]如果您感到满意，请发送1；否则，请发送 0，表示我们还需提高。";
+$MESS["IMOL_CONFIG_WELCOME_MESSAGE"] = "欢迎光临 [b]#COMPANY_NAME#[/b] Open Channel！[br]您将很快收到答复，请稍等。";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_2"] = "抱歉，我们目前无法与您交谈。[br][br]请键入您的问题，我们将会尽快回复您。";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_3"] = "欢迎来到[b]#COMPANY_NAME#[/b] Open Channel！[br]抱歉，我们目前无法与您交谈。[br][br]请键入您的问题，我们将会尽快回复您。";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_DEPARTMENT_QUEUE"] = "队列需要至少一人（您添加的部门无员工）";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_QUEUE"] = "队列需要至少一人";
+$MESS["IMOL_ERROR_UPDATE_NO_LOAD_LINE"] = "尝试更新不存在的 Open Channel";
+$MESS["IMOL_ERROR_UPDATE_NO_VALID_QUEUE"] = "尝试保存无效的队列数据";
+$MESS["IMOL_UPDATE_ERROR"] = "更新 Open Channel 时出错";

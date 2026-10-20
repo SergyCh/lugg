@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_FIELD_CX_ENTITY_ID"] = "タイプID";
+$MESS["CRM_FIELD_CX_ENTITY_LIST"] = "型リストのURL";
+$MESS["CRM_FIELD_CX_FIELDS_LIST"] = "フィールドリストのURL";
+$MESS["CRM_FIELD_CX_FIELD_EDIT"] = "フィールドエディタのURL";
+$MESS["CRM_FIELD_CX_FIELD_ID"] = "フィールドID";
+$MESS["CRM_FIELD_CX_MODE"] = "モードID";
+?>

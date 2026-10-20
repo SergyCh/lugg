@@ -1,0 +1,6 @@
+<?php
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "aktifkan";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "nonaktifkan";
+$MESS["MAIN_ADMIN_MENU_CLOSE"] = "Tutup";
+$MESS["MAIN_ADMIN_MENU_DELETE"] = "Hapus";
+$MESS["MAIN_ADMIN_MENU_EDIT"] = "Edit";

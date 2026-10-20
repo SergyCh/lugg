@@ -1,0 +1,7 @@
+<?
+$MESS["CONNECTOR_PROXY_NO_ADD_CHAT"] = "無法在內送郵件上建立聊天";
+$MESS["CONNECTOR_PROXY_NO_ADD_MESSAGE"] = "無法新增訊息";
+$MESS["CONNECTOR_PROXY_NO_ADD_USER"] = "無法建立或取得對應至外部 Messenger 使用者的使用者。";
+$MESS["CONNECTOR_PROXY_NO_USER_IM"] = "未能取得 IM 使用者 ID。";
+$MESS["CONNECTOR_PROXY_TITLE_NEW_BOT_CHAT"] = "透過 #CONNECTOR# 與 #USER_NAME# 的新聊天";
+?>

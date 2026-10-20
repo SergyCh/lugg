@@ -1,0 +1,2 @@
+<?php
+$MESS["MAIN_SITE_SPEED_PERIOD_LABEL"] = "報表期間";

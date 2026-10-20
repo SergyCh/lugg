@@ -1,0 +1,34 @@
+<?
+$MESS["CAL_CONVERT"] = "Chuyển đổi lịch";
+$MESS["CAL_CONVERT_FROM"] = "từ";
+$MESS["CAL_CONVERT_GROUPS"] = "Nhóm lịch";
+$MESS["CAL_CONVERT_IBLOCK_LIST"] = "Khối thông tin được chuyển đổi sang các loại lịch";
+$MESS["CAL_CONVERT_PROCES"] = "Quá trình chuyển đổi ";
+$MESS["CAL_CONVERT_PROCESSING"] = "Đang chuyển đổi...";
+$MESS["CAL_CONVERT_PROCESSING_NOTICE"] = "Chú ý! Đừng hủy bỏ quá trình chuyển đổi hoặc đóng trang trình duyệt; nếu không bạn sẽ nhận được kết quả chuyển đổi không hợp lệ.";
+$MESS["CAL_CONVERT_SET"] = "Mô-đun cài đặt lịch";
+$MESS["CAL_CONVERT_STAGE_CREATE_TYPES"] = "Đang tạo một kiểu lịch ";
+$MESS["CAL_CONVERT_STAGE_GROUP_CALS"] = "Đang chuyển đổi lịch của  #GROUP_NAME# (Lịch:#SECT_COUNT#; sự kiện:  #EVENTS_COUNT#)";
+$MESS["CAL_CONVERT_STAGE_PREPARE"] = "Chuẩn bị chuyển đổi ";
+$MESS["CAL_CONVERT_STAGE_SAVE"] = "Tiết kiệm thông số ";
+$MESS["CAL_CONVERT_STAGE_TYPE"] = "Đang chuyển đổi lịch từ \"#TYPE_NAME# \" :(Lịch:#SECT_COUNT#; sự kiện:  #EVENTS_COUNT#)";
+$MESS["CAL_CONVERT_STAGE_USER_CALS"] = "Đang chuyển đổi lịch của  #USER_NAME# (Lịch:#SECT_COUNT#; sự kiện:  #EVENTS_COUNT#)";
+$MESS["CAL_CONVERT_START"] = "Chuyển đổi";
+$MESS["CAL_CONVERT_SUCCESS"] = "Chuyển đổi đã được hoàn thành.";
+$MESS["CAL_CONVERT_USERS"] = "Người dùng lịch";
+$MESS["CAL_GO_TO_SETTINGS"] = "Mở mô-đung cài đặt";
+$MESS["CAL_MODULES"] = "Mô-đun";
+$MESS["CAL_NOT_1"] = "Kiểm tra khối thông tin mà bạn muốn chuyển đổi sang các loại lịch. Bạn có thể thay đổi tên và/hoặc mã biểu tượng của các loại được lựa chọn nếu có yêu cầu ";
+$MESS["CAL_NOT_2"] = "Kiểm tra các thiết lập được cài đặt cho các mô-đun lịch.";
+$MESS["CAL_NOT_3"] = "Nhấp vào nút \"Convert\".";
+$MESS["CAL_NOT_4"] = "Một khi quá trình chuyển đổi kết thúc, mở trang thiết lập mô-đun Lịch sự kiện và đảm bảo rằng các loại lịch là chính xác và có quyền truy cập thích hợp.";
+$MESS["CAL_NOT_PARSE"] = "Tập tin công khai của website phải được phân tích để đưa ra các thiết lập mô-đun chính xác.";
+$MESS["CAL_PARSE_CONTENT"] = "Phân tích các tập tin công khai";
+$MESS["CAL_PROC_WAIT"] = "Đang phân tích tập tin công khai...";
+$MESS["CAL_PRODUCT_SETTINGS"] = "Cài đặt hệ thống ";
+$MESS["CAL_SETTINGS"] = "Các cài đặt";
+$MESS["MOD_BACK"] = "Về các mô-đun";
+$MESS["TYPE_CONVERT_IT"] = "Chuyển đổi loại này ";
+$MESS["TYPE_ID"] = "Mã ký tự ";
+$MESS["TYPE_TITLE"] = "Tên";
+?>

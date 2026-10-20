@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ENTITY_VALIDATOR_FIELD_IS_MISSING"] = "ฟิลด์ \"%FIELD_NAME%\" จำเป็นต้องมี";
+$MESS["CRM_ENTITY_VALIDATOR_FIELD_MUST_BE_GREATER_THEN_ZERO"] = "ฟิลด์ \"%FIELD_NAME%\" ต้องมากกว่าศูนย์";
+?>

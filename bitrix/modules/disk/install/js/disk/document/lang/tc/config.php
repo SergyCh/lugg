@@ -1,0 +1,19 @@
+<?
+$MESS["JS_DISK_DOC_PROCESS_CREATE_DESCR_SAVE_DOC_F"] = "目前，您正在其中一個視窗中編輯新文件。一旦完成後，請按一下 \"#SAVE_AS_DOC#\"，將文件新增到內部網路。";
+$MESS["JS_DISK_DOC_PROCESS_EDIT_IN_SERVICE"] = "使用 #SERVICE# 編輯";
+$MESS["JS_DISK_DOC_PROCESS_IFRAME_DESCR_SAVE_DOC_F"] = "目前，您正在其中一個視窗中編輯此文件。一旦完成後，請按一下 \"#SAVE_DOC#\"，將文件上傳到內部網路。";
+$MESS["JS_DISK_DOC_PROCESS_IFRAME_PROCESS_SAVE_DOC"] = "儲存文件";
+$MESS["JS_DISK_DOC_PROCESS_NOW_CREATING_IN_SERVICE"] = "使用 #SERVICE# 建立文件";
+$MESS["JS_DISK_DOC_PROCESS_NOW_DOWNLOAD_FROM_SERVICE"] = "從 #SERVICE# 下載文件";
+$MESS["JS_DISK_DOC_PROCESS_NOW_EDITING_IN_SERVICE"] = "使用 #SERVICE# 編輯";
+$MESS["JS_DISK_DOC_PROCESS_SAVE"] = "儲存";
+$MESS["JS_DISK_DOC_PROCESS_SAVE_AS"] = "另存新檔";
+$MESS["JS_DISK_DOC_TRY_TO_OPEN_BY_LOCAL_PROGRAM"] = "使用 Bitrix24.Desktop 試用<a href='#' id='#ID#'>開啟文件</a>";
+$MESS["JS_DISK_DOC_TRY_TO_OPEN_BY_LOCAL_PROGRAM_OR_DOWNLOAD"] = "或 <a href=\"#DOWNLOAD_LINK#\" target=\"_blank\">下載它</a>。";
+$MESS["JS_DISK_DOC_TRY_TO_OPEN_BY_LOCAL_PROGRAM_TITLE"] = "無法開啟檔案。請嘗試 <a href='#' id='#ID#'>open it</a> 使用 Bitrix24.Drive。";
+$MESS["JS_DISK_DOC_WAITING_FOR_BITRIX24_DESKTOP"] = "執行 Bitrix24 應用程式";
+$MESS["JS_DISK_DOC_WAITING_FOR_BITRIX24_DESKTOP_DESCR"] = "很抱歉，我們無法開啟檔案進行編輯。請確保您已安裝 Bitrix24 應用程式。<br><br>如已安裝該應用程式，請等待文件開啟或稍後重試。";
+$MESS["JS_DISK_DOC_WAITING_FOR_BITRIX24_DESKTOP_DOWNLOAD"] = "下載應用程式";
+$MESS["JS_DISK_DOC_WAITING_FOR_BITRIX24_DESKTOP_HELP"] = "瞭解使用文件更多相關資訊";
+$MESS["JS_DISK_DOC_WAITING_FOR_BITRIX24_DESKTOP_TITLE"] = "編輯";
+?>

@@ -1,0 +1,34 @@
+<?
+$MESS["CRM_BANK_DETAIL_FILTER_PREFIX"] = "बैंकिंग विवरण";
+$MESS["CRM_REQUISITE_ERR_ACCESS_DENIED_COMPANY_UPDATE"] = "कंपनी संपादन पहुँच नामंजूर (आईडी: #ID#)";
+$MESS["CRM_REQUISITE_ERR_ACCESS_DENIED_CONTACT_UPDATE"] = "संपर्क संपादन पहुँच नामंजूर (आईडी: #ID#)";
+$MESS["CRM_REQUISITE_ERR_COMPANY_GENITIVE"] = "कंपनी विवरण";
+$MESS["CRM_REQUISITE_ERR_COMPANY_NOT_EXISTS"] = "कंपनी नहीं मिली (आईडी: #ID#)";
+$MESS["CRM_REQUISITE_ERR_CONTACT_GENITIVE"] = "संपर्क विवरण";
+$MESS["CRM_REQUISITE_ERR_CONTACT_NOT_EXISTS"] = "संपर्क नहीं मिला (आईडी: #ID#)";
+$MESS["CRM_REQUISITE_ERR_CREATE_REQUISITE"] = "#ENTITY_TYPE_NAME_GENITIVE# बनाने में त्रुटि (आईडी: #ID#)";
+$MESS["CRM_REQUISITE_ERR_DEF_IMP_PRESET_NOT_DEFINED"] = "एंटिटी \"#ENTITY_TYPE#\" हेतु विवरण इम्पोर्ट करने के लिए निर्धारित कोई टेम्पलेट नहीं";
+$MESS["CRM_REQUISITE_ERR_DUP_CTRL_MODE_SKIP"] = "डुप्लिकेट स्किप मोड में विवरण इम्पोर्ट नहीं किए जा सकते";
+$MESS["CRM_REQUISITE_ERR_IMP_PRESET_HAS_NO_ADDR_FIELD"] = "विवरण इम्पोर्ट टेम्पलेट में पता फ़ील्ड शामिल नहीं है (आईडी: #ID#)";
+$MESS["CRM_REQUISITE_ERR_IMP_PRESET_NOT_EXISTS"] = "विवरण इम्पोर्ट टेम्पलेट नहीं मिला (आईडी: #ID#)";
+$MESS["CRM_REQUISITE_ERR_INVALID_ENTITY_ID"] = "विवरण के साथ उपयोग के लिए कोई एंटिटी उल्लिखित नहीं।";
+$MESS["CRM_REQUISITE_ERR_INVALID_ENTITY_TYPE"] = "गलत विवरण एंटिटी प्रकार";
+$MESS["CRM_REQUISITE_ERR_INVALID_IMP_PRESET_ID"] = "अमान्य विवरण इम्पोर्ट टेम्पलेट आईडी";
+$MESS["CRM_REQUISITE_ERR_NOTHING_TO_DELETE"] = "डिलीट करने हेतु कोई विवरण नहीं मिला।";
+$MESS["CRM_REQUISITE_ERR_NO_ADDRESSES_TO_IMPORT"] = "इम्पोर्ट करने के लिए कोई पता नहीं";
+$MESS["CRM_REQUISITE_ERR_ON_DELETE"] = "विवरण हटाने में त्रुटि।";
+$MESS["CRM_REQUISITE_EXPORT_ADDRESS_TYPE_LABEL"] = "प्रकार";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_ACTIVE"] = "सक्रिय";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_ID"] = "आईडी";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_NAME"] = "नाम";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_COUNTRY_ID"] = "देश की आईडी";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_COUNTRY_NAME"] = "देश";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_ID"] = "टेम्पलेट आईडी";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_NAME"] = "टेम्पलेट";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_SORT"] = "सॉर्ट क्रम";
+$MESS["CRM_REQUISITE_FILTER_PREFIX"] = "विवरण";
+$MESS["CRM_REQUISITE_FIXED_PRESET_COMPANY"] = "ऑर्गनाइजेशन";
+$MESS["CRM_REQUISITE_FIXED_PRESET_INDIVIDUAL"] = "एकमात्र स्वामी";
+$MESS["CRM_REQUISITE_FIXED_PRESET_LEGALENTITY"] = "कंपनी";
+$MESS["CRM_REQUISITE_FIXED_PRESET_PERSON"] = "व्यक्ति";
+?>

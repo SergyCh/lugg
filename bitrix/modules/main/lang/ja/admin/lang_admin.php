@@ -1,0 +1,25 @@
+<?php
+$MESS["ACTION"] = "アクション";
+$MESS["ACTIVE"] = "アクティブ:";
+$MESS["ADD_LANG"] = "追加";
+$MESS["ADD_LANG_TITLE"] = "地域の設定を追加する";
+$MESS["CHANGE"] = "編集";
+$MESS["CHANGE_HINT"] = "言語設定を変更する";
+$MESS["CONFIRM_DEL"] = "地域の設定を削除してもよろしいですか?";
+$MESS["COPY"] = "コピーを追加する";
+$MESS["COPY_HINT"] = "言語設定をコピーする";
+$MESS["DEF"] = "デフォルト";
+$MESS["DELETE"] = "削除";
+$MESS["DELETE_ERROR"] = "アカウントの削除中にエラーが発生しました";
+$MESS["DELETE_HINT"] = "言語を削除する";
+$MESS["DIR"] = "フォルダ";
+$MESS["LANG_EDIT_TITLE"] = "地域の設定を編集する";
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "有効にする";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "無効にする";
+$MESS["NAME"] = "名前:";
+$MESS["PAGES"] = "ページ:";
+$MESS["SAVE"] = "変更内容を保存";
+$MESS["SAVE_ERROR"] = "保存中にエラーが発生しました";
+$MESS["SORT"] = "並べ替え";
+$MESS["TITLE"] = "言語";
+$MESS["lang_admin_code"] = "ID";

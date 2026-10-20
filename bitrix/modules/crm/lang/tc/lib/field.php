@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_FIELD_NOT_UNIQUE_ERROR"] = "\"#FIELD#\" 的值不是唯一的";
+$MESS["CRM_FIELD_NOT_VALID_ERROR"] = "\"#FIELD#\" 的值不正確";
+$MESS["CRM_FIELD_VALUE_REQUIRED_ERROR"] = "欄位 \"#FIELD#\" 為必填項";

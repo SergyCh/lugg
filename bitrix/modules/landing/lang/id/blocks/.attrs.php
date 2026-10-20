@@ -1,0 +1,23 @@
+<?php
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION"] = "Animasi slider";
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION_HINT"] = "Pilih efek animasi untuk transisi di antara slide yang berurutan. Animasi fade-in hanya tersedia jika hanya ada satu slide.";
+$MESS["LANDING_BLOCK_ATTRS_ANIMATION_OFF"] = "Nihil";
+$MESS["LANDING_BLOCK_ATTRS_ARROWS"] = "Desain tombol";
+$MESS["LANDING_BLOCK_ATTRS_ARROWS_0"] = "Tanpa tombol";
+$MESS["LANDING_BLOCK_ATTRS_AUTO"] = "Otomatis";
+$MESS["LANDING_BLOCK_ATTRS_AUTOPLAY"] = "Putar otomatis";
+$MESS["LANDING_BLOCK_ATTRS_AUTOPLAY_SPEED"] = "Kecepatan";
+$MESS["LANDING_BLOCK_ATTRS_DOTS"] = "Tampilkan titik navigasi";
+$MESS["LANDING_BLOCK_ATTRS_NO"] = "Tidak";
+$MESS["LANDING_BLOCK_ATTRS_OFF"] = "Nonaktifkan";
+$MESS["LANDING_BLOCK_ATTRS_ON"] = "Aktifkan";
+$MESS["LANDING_BLOCK_ATTRS_PAUSE_HOVER"] = "Jeda saat melayang";
+$MESS["LANDING_BLOCK_ATTRS_SLIDES_SHOW"] = "Slide di layar";
+$MESS["LANDING_BLOCK_ATTRS_SLIDES_SHOW_HINT"] = "Jumlah slide serentak yang akan dilihat pengguna di layar, diletakkan bersebelahan. Opsi ini hanya efektif ketika melihat situs di desktop atau komputer laptop.";
+$MESS["LANDING_BLOCK_ATTRS_TIME_1"] = "1 detik";
+$MESS["LANDING_BLOCK_ATTRS_TIME_3"] = "3 detik";
+$MESS["LANDING_BLOCK_ATTRS_TIME_5"] = "5 detik";
+$MESS["LANDING_BLOCK_ATTRS_TIME_10"] = "10 detik";
+$MESS["LANDING_BLOCK_ATTRS_TIME_15"] = "15 detik";
+$MESS["LANDING_BLOCK_ATTRS_TIME_30"] = "30 detik";
+$MESS["LANDING_BLOCK_ATTRS_YES"] = "Ya";

@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_GROUP_ENTITY_GROUP_ID_FIELD"] = "Kullanıcı grubu kimliği";
+$MESS["IBLOCK_GROUP_ENTITY_IBLOCK_ID_FIELD"] = "Bilgi Bloğu Kimliği";
+$MESS["IBLOCK_GROUP_ENTITY_PERMISSION_FIELD"] = "İzinler";
+?>

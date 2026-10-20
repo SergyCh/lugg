@@ -1,0 +1,24 @@
+<?php
+$MESS["IMOL_MESSAGE_CRM_CARD_COMPANY_TITLE"] = "企業";
+$MESS["IMOL_MESSAGE_CRM_CARD_EMAIL"] = "メールアドレス";
+$MESS["IMOL_MESSAGE_CRM_CARD_FULL_NAME"] = "名前";
+$MESS["IMOL_MESSAGE_CRM_CARD_PHONE"] = "電話番号";
+$MESS["IMOL_MESSAGE_CRM_CARD_POST"] = "役職";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_ADD_NEW"] = "新しい会社が作成されました";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_EXTEND"] = "連絡先情報が会社に保存されました";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_UPDATE"] = "会社が会話に割り当てられました";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_ADD_NEW"] = "新しい連絡先が作成されました";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_EXTEND"] = "連絡先情報が連絡先に保存されました";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_UPDATE"] = "連絡先が会話に割り当てられました";
+$MESS["IMOL_MESSAGE_CRM_DEAL_ADD_NEW"] = "新しい取引が作成されました";
+$MESS["IMOL_MESSAGE_CRM_DEAL_EXTEND"] = "連絡先情報が取引に保存されました";
+$MESS["IMOL_MESSAGE_CRM_DEAL_UPDATE"] = "取引が会話に割り当てられました";
+$MESS["IMOL_MESSAGE_CRM_LEAD_ADD_NEW"] = "新しいリードが作成されました";
+$MESS["IMOL_MESSAGE_CRM_LEAD_EXTEND"] = "連絡先情報がリードに保存されました";
+$MESS["IMOL_MESSAGE_CRM_LEAD_UPDATE"] = "リードが会話に割り当てられました";
+$MESS["IMOL_MESSAGE_CRM_ORDER_ADD_NEW"] = "新しい注文が作成されました";
+$MESS["IMOL_MESSAGE_CRM_ORDER_EXTEND"] = "連絡先情報が注文に保存されました";
+$MESS["IMOL_MESSAGE_CRM_ORDER_UPDATE"] = "注文がチャットに関連付けられました";
+$MESS["IMOL_MESSAGE_CRM_OTHER_ADD_NEW"] = "新しい CRM エンティティが作成されました";
+$MESS["IMOL_MESSAGE_CRM_OTHER_EXTEND"] = "連絡先情報が CRM エンティティに保存されました";
+$MESS["IMOL_MESSAGE_CRM_OTHER_UPDATE"] = "CRM エンティティがチャットに関連付けられました";

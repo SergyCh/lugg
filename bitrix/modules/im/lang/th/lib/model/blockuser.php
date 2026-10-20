@@ -1,0 +1,4 @@
+<?php
+$MESS["BLOCK_USER_ENTITY_CHAT_ID_FIELD"] = "ไอดีแชท";
+$MESS["BLOCK_USER_ENTITY_ID_FIELD"] = "ไอดีเฉพาะ";
+$MESS["BLOCK_USER_ENTITY_USER_ID_FIELD"] = "ไอดีผู้ใช้งาน";

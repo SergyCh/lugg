@@ -1,0 +1,4 @@
+<?
+$MESS["VI_PAGE_IVR_TITLE"] = "配置 IVR";
+$MESS["VI_PAGE_IVR_TITLE_2"] = "IVR";
+?>

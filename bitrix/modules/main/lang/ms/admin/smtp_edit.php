@@ -1,0 +1,23 @@
+<?php
+$MESS["smtp_configuration_edit_add"] = "Tambah sambungan SMTP";
+$MESS["smtp_configuration_edit_add_btn"] = "Tambah";
+$MESS["smtp_configuration_edit_add_btn_title"] = "Tambah sambungan SMTP baru";
+$MESS["smtp_configuration_edit_copy"] = "Salin";
+$MESS["smtp_configuration_edit_copy_title"] = "Buat salinan sambungan ini";
+$MESS["smtp_configuration_edit_del"] = "Hapus";
+$MESS["smtp_configuration_edit_del_conf"] = "Adakah anda pasti anda mahu menghapuskan sambungan ini?";
+$MESS["smtp_configuration_edit_del_title"] = "Hapus sambungan SMTP";
+$MESS["smtp_configuration_edit_encrypted"] = "gunakan penyulitan";
+$MESS["smtp_configuration_edit_err_site"] = "Nyatakan sekurang-kurangnya satu laman web.";
+$MESS["smtp_configuration_edit_fields"] = "Medan tersedia:";
+$MESS["smtp_configuration_edit_host"] = "Pelayan";
+$MESS["smtp_configuration_edit_insert"] = "Masukkan dalam teks";
+$MESS["smtp_configuration_edit_list"] = "Sambungan SMTP";
+$MESS["smtp_configuration_edit_list_title"] = "Lihat semua sambungan SMTP";
+$MESS["smtp_configuration_edit_not_set"] = "(tidak ditetapkan)";
+$MESS["smtp_configuration_edit_password"] = "Kata laluan";
+$MESS["smtp_configuration_edit_port"] = "Port";
+$MESS["smtp_configuration_edit_sites"] = "Tapak:";
+$MESS["smtp_configuration_edit_tab"] = "Parameter";
+$MESS["smtp_configuration_edit_tab_title"] = "Parameter sambungan SMTP";
+$MESS["smtp_configuration_edit_title"] = "Sunting sambungan SMTP";

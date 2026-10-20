@@ -1,0 +1,20 @@
+<?php
+$MESS["CVAT_ACTIVE"] = "Akt.";
+$MESS["CVAT_ADD_NEW"] = "Tambahkan";
+$MESS["CVAT_ADD_NEW_ALT"] = "Tambahkan tarif pajak";
+$MESS["CVAT_ALL"] = "semua";
+$MESS["CVAT_DELETE_ALT"] = "Hapus";
+$MESS["CVAT_DELETE_CONF"] = "Anda yakin untuk menghapus tarif pajak ini?";
+$MESS["CVAT_EDIT_ALT"] = "Edit";
+$MESS["CVAT_FILTER_ACTIVE"] = "Aktivitas";
+$MESS["CVAT_FILTER_NAME"] = "Nama";
+$MESS["CVAT_FILTER_RATE"] = "Tarif";
+$MESS["CVAT_NAME"] = "Nama";
+$MESS["CVAT_NAV"] = "Tarif pajak";
+$MESS["CVAT_NO"] = "tidak aktif";
+$MESS["CVAT_PAGE_TITLE"] = "Tarif PPN";
+$MESS["CVAT_RATE"] = "Tarif";
+$MESS["CVAT_SORT"] = "Sortir";
+$MESS["CVAT_YES"] = "aktif";
+$MESS["ERROR_DELETE_VAT"] = "Kesalahan menghapus tarif pajak ##ID#";
+$MESS["ERROR_UPDATE_VAT"] = "Kesalahan memperbarui tarif pajak ##ID#";

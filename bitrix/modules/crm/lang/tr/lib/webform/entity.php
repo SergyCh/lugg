@@ -1,0 +1,25 @@
+<?php
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_COMPANY_TEMPLATE"] = "firma";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_CONTACT_TEMPLATE"] = "bireysel";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_TEMPLATE"] = "Nolu CRM formunu tamamla \"#FORM_NAME#\"";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT"] = "Müşteri";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_DESC"] = "kişi ya da firma";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC"] = "kişi ya da firma, fatura";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC1"] = "kişi veya şirket; sipariş";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL"] = "Anlaşma";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_DESC"] = "anlaşma, kişi ya da firma";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC"] = "anlaşma, kişi ya da firma, fatura";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC1"] = "anlaşma; kişi veya şirket; sipariş";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC"] = "Akıllı Süreç Otomasyonu";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_DESC"] = "Akıllı Süreç Otomasyonu, kişi veya şirket";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_INVOICE_DESC"] = "Akıllı Süreç Otomasyonu, kişi veya şirket, sipariş";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE"] = "Fatura";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE_DESC"] = "fatura";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED"] = "Aday";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_DESC"] = "aday";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC"] = "aday, kişi ya da firma, fatura";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC1"] = "müşteri adayı; kişi veya şirket; sipariş";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE"] = "Teklif";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_DESC"] = "teklif, kişi ya da firma";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC"] = "teklif, kişi ya da firma, fatura";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC1"] = "teklif; kişi veya şirket; sipariş";

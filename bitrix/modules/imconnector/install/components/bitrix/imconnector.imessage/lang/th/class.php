@@ -1,0 +1,20 @@
+<?php
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRMATION_RECONNECTION"] = "แชทธุรกิจเชื่อมต่อกับช่องนี้แล้ว คุณต้องการเชื่อมต่อใหม่หรือไม่?";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_CANCEL"] = "ยกเลิก";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_BUTTON_OK"] = "ตกลง";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW"] = "ในการเชื่อมต่อ Apple Business Chat กับ Bitrix24 คุณต้องใช้หรือสร้างบัญชี Apple แล้วระบุ Bitrix24 เป็นบริการผู้ให้บริการ<br /><br />เรียนรู้เพิ่มเติมใน <a onclick=\"top.BX.Helper.show('#ID#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">ส่วนความช่วยเหลือ</a><br /><br />กรุณาตรวจสอบให้แน่ใจว่า คุณปฏิบัติตามแนวทางของ Apple ทุกประการ ก่อนที่จะสร้างการเชื่อมต่อ <a onclick=\"top.BX.Helper.show('#ID_LIMIT#');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">เรียนรู้เพิ่มเติม</a><br /><br />คุณต้องการไปยังเว็บไซต์ Apple เพื่อสร้างการเชื่อมต่อหรือไม่ (จะเปิดขึ้นมาในหน้าต่างนี้)?";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_DESCRIPTION_NEW_2"] = "ในการเชื่อมต่อ Apple Messages สำหรับธุรกิจ กับ Bitrix24 คุณต้องใช้ Apple ID ที่มีอยู่ (หรือสร้างขึ้นใหม่) แล้วระบุ Bitrix24 เป็นบริการผู้ให้บริการ<br /><br />เรียนรู้เพิ่มเติม<a onclick=\"top.BX.Helper.show(\'#ID#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">ในส่วน ช่วยเหลือ</a><br /><br />ตรวจสอบให้แน่ใจว่า คุณปฏิบัติตามแนวทางของ Apple ก่อนที่จะเชื่อมต่อ <a onclick=\"top.BX.Helper.show(\'#ID_LIMIT#\');\" class=\"imconnector-field-box-link imconnector-field-box-link-form-imessage\">อ่านเอกสาร</a><br /><br />คุณต้องการดำเนินการต่อไปยังเว็บไซต์ Apple เพื่อสร้างการเชื่อมต่อหรือไม่? หน้าใหม่จะเปิดขึ้นมาในหน้าต่างนี้";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_CONFIRM_TITLE"] = "ยืนยันการดำเนินการต่อไปยัง Apple Business Register";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_CONNECTION_INFORMATION"] = "ข้อมูลการเชื่อมต่อ";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_MANUALLY"] = "กำหนดค่าด้วยตนเอง";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_FORM_OR"] = " หรือ ";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_MODULE_NOT_INSTALLED"] = "ไม่ได้ติดตั้งโมดูล \"ตัวเชื่อมต่อ IM ภายนอก\"";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_ACTIVE_CONNECTOR"] = "ตัวเชื่อมต่อนี้ไม่ได้ใช้งานอยู่";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_CONNECT"] = "ไม่สามารถสร้างการเชื่อมต่อทดสอบโดยใช้พารามิเตอร์ที่ให้มาได้";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_DATA_SAVE"] = "ไม่มีข้อมูลที่จะบันทึก";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_REGISTER"] = "ข้อผิดพลาดในการลงทะเบียน";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_NO_SAVE"] = "เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาตรวจสอบอินพุตของคุณ แล้วลองอีกครั้ง";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_CONNECT"] = "สร้างการเชื่อมต่อทดสอบขึ้นเรียบร้อยแล้ว";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_REGISTER"] = "การลงทะเบียนประสบความสำเร็จ";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_OK_SAVE"] = "ข้อมูลได้รับการบันทึกเรียบร้อยแล้ว";
+$MESS["IMCONNECTOR_COMPONENT_IMESSAGE_SESSION_HAS_EXPIRED"] = "เซสชันของคุณหมดอายุแล้ว กรุณาส่งแบบฟอร์มอีกครั้ง";

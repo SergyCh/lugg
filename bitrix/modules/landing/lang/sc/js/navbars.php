@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_NAVBAR_MODAL_ALERT"] = "编辑模式。<br>该块会在预览模式下完全正常运行。";
+$MESS["LANDING_NAVBAR_TOGGLER_HIDE"] = "折叠";
+$MESS["LANDING_NAVBAR_TOGGLER_SHOW"] = "展开";

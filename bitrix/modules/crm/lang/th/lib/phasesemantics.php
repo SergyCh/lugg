@@ -1,0 +1,30 @@
+<?
+$MESS["CRM_PHASE_SEMANTICS_DEAL_CAPTION"] = "เลือกขั้น";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_FAILURE"] = "ขั้น \"ดีลที่สูญเสีย\"";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_GROUP_TITLE"] = "ขั้น";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_PROCESS"] = "กลุ่มขั้น \"ดีลที่กำลังดำเนินการ\"";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SELECTOR_TITLE"] = "เลือกขั้นหรือหมวดหมู่";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SUCCESS"] = "ขั้น \"ดีลที่ได้\"";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_UNDEFINED"] = "ไม่ได้เลือก";
+$MESS["CRM_PHASE_SEMANTICS_FAILURE"] = "ล้มเหลว";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_CAPTION"] = "เลือกสถานะ";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_FAILURE"] = "กลุ่มสถานะ \"ใบแจ้งหนี้ที่ถูกปฏิเสธ\"";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_GROUP_TITLE"] = "สถานะ";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_PROCESS"] = "กลุ่มสถานะ \"ใบแจ้งหนี้ที่กำลังดำเนินการ\"";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SELECTOR_TITLE"] = "เลือกสถานะหรือหมวดหมู่";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SUCCESS"] = "สถานะ \"ใบแจ้งหนี้ที่ชำระแล้ว\"";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_UNDEFINED"] = "ไม่ได้เลือก";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_CAPTION"] = "เลือกสถานะ";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_FAILURE"] = "กลุ่มสถานะ \"ลีดที่ล้มเหลว\"";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_GROUP_TITLE"] = "สถานะ";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_PROCESS"] = "กลุ่มสถานะ \"ลีดที่กำลังดำเนินการ\"";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SELECTOR_TITLE"] = "เลือกสถานะหรือหมวดหมู่";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SUCCESS"] = "สถานะ \"ลีดที่แปลงแล้ว\"";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_UNDEFINED"] = "ไม่ได้เลือก";
+$MESS["CRM_PHASE_SEMANTICS_PROCESS"] = "กำลังดำเนินการ";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_FAILURE"] = "กลุ่มสถานะ \"ใบเสนอราคาที่ถูกปฏิเสธ\"";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_PROCESS"] = "กลุ่มสถานะ \"ใบเสนอราคาที่เปิดอยู่\"";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_SUCCESS"] = "สถานะ \"ใบเสนอราคาที่อนุมัติ\"";
+$MESS["CRM_PHASE_SEMANTICS_SUCCESS"] = "สำเร็จ";
+$MESS["CRM_PHASE_SEMANTICS_UNDEFINED"] = "ไม่ได้เลือก";
+?>

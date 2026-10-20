@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_BLOCK_0.MENU_21_LINK"] = "メニュー項目";
+$MESS["LANDING_BLOCK_0.MENU_21_NAME"] = "ロゴのないメニュー";
+$MESS["LANDING_BLOCK_MENU_21--NAVBAR"] = "メニュー";
+?>

@@ -1,0 +1,40 @@
+<?php
+$MESS["ACTIVE"] = "ใช้งานอยู่";
+$MESS["DATE_REGISTER"] = "ลงทะเบียนเมื่อ";
+$MESS["EMAIL"] = "อีเมล";
+$MESS["F_ACTIVE"] = "ใช้งานอยู่";
+$MESS["F_GROUP"] = "กลุ่ม";
+$MESS["F_LOGIN"] = "เข้าสู่ระบบ";
+$MESS["F_NAME"] = "ชื่อ นามสกุล หรือชื่อที่สอง";
+$MESS["LAST_LOGIN"] = "ได้รับอนุญาตครั้งสุดท้าย";
+$MESS["LAST_NAME"] = "นามสกุล";
+$MESS["MAIN_ALL"] = "	
+(ทั้งหมด)";
+$MESS["MAIN_FLT_ACTIVE"] = "ใช้งานอยู่";
+$MESS["MAIN_FLT_EMAIL"] = "อีเมล";
+$MESS["MAIN_FLT_LOGIN"] = "เข้าสู่ระบบ";
+$MESS["MAIN_FLT_MOD_DATE"] = "ถูกแก้ไขเมื่อ";
+$MESS["MAIN_FLT_PROFILE_FIELDS"] = "ฟิลด์โปรไฟล์";
+$MESS["MAIN_FLT_SEARCH"] = "ค้นหา:";
+$MESS["MAIN_FLT_USER_GROUP"] = "กลุ่มผู้ใช้งาน";
+$MESS["MAIN_FLT_USER_ID"] = "	
+ไอดีผู้ใช้งาน";
+$MESS["MAIN_FROM_TILL_LAST_LOGIN"] = "วันที่การอนุญาตให้สิทธิ์ล่าสุด \"จนถึง\" ต้องมากกกว่าวันที่ \"ตั้งแต่\"";
+$MESS["MAIN_FROM_TILL_TIMESTAMP"] = "วันที่แก้ไข \"จนถึง\" ต้องมากกว่า \"ตั้งแต่\" ในตัวกรอง ";
+$MESS["MAIN_F_EMAIL"] = "อีเมล";
+$MESS["MAIN_F_ID"] = "ไอดี";
+$MESS["MAIN_F_KEYWORDS"] = "ฟิลด์โปรไฟล์";
+$MESS["MAIN_F_LAST_LOGIN"] = "ได้รับอนุญาตครั้งสุดท้าย";
+$MESS["MAIN_F_TIMESTAMP"] = "ถูกแก้ไขเมื่อ";
+$MESS["MAIN_USER_ADMIN_FIELD_ID"] = "ไอดี";
+$MESS["MAIN_WRONG_LAST_LOGIN_FROM"] = "ใส่วันที่การอนุญาตให้สิทธิ์ล่าสุด \"ตั้งแต่\" ที่ถูกต้อง ";
+$MESS["MAIN_WRONG_LAST_LOGIN_TILL"] = "ใส่วันที่การอนุญาตให้สิทธิ์ล่าสุด \"จนถึง\" ที่ถูกต้อง ";
+$MESS["MAIN_WRONG_TIMESTAMP_FROM"] = "ใส่วันที่แก้ไข \"ตั้งแต่\" ในตัวกรองที่ถูกต้อง";
+$MESS["MAIN_WRONG_TIMESTAMP_TILL"] = "ใส่วันที่แก้ไข \"จนถึง\" ในตัวกรองที่ถูกต้อง ";
+$MESS["MAIN_YES"] = "ใช่";
+$MESS["NAME"] = "ชื่อ";
+$MESS["PAGES"] = "ผู้ใช้งาน";
+$MESS["PERSONAL_BIRTHDAY"] = "วันเกิด";
+$MESS["SECOND_NAME"] = "ชื่อกลาง";
+$MESS["TIMESTAMP"] = "ถูกแก้ไขเมื่อ";
+$MESS["TITLE"] = "ผู้ใช้งาน";

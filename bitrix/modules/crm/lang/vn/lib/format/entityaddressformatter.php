@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_ENTITY_ADDR_FRMT_EU"] = "Châu Âu";
+$MESS["CRM_ENTITY_ADDR_FRMT_RUS"] = "Nga";
+$MESS["CRM_ENTITY_ADDR_FRMT_UK"] = "Vương quốc Anh";
+$MESS["CRM_ENTITY_ADDR_FRMT_USA"] = "Hoa Kỳ";
+?>

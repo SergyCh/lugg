@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_INSTALL_CATALOG"] = "Danh mục";
+$MESS["IBLOCK_INSTALL_NEWS"] = "Tin tức";
+$MESS["IBLOCK_INSTALL_PUBLIC_DIR"] = "Thư mục chung";
+?>

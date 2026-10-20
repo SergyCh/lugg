@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_BLOCK_40_6_CARD"] = "块";
+$MESS["LANDING_BLOCK_40_6_CONTAINER"] = "项目集合";
+$MESS["LANDING_BLOCK_40_6_IMG"] = "图像";
+$MESS["LANDING_BLOCK_40_6_NAME"] = "文字下方的两个图像，堆叠在栏中";
+$MESS["LANDING_BLOCK_40_6_TEXT"] = "文本";
+$MESS["LANDING_BLOCK_40_6_TITLE"] = "标题";
+?>

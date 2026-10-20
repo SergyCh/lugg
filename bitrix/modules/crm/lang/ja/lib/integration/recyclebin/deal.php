@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_RECYCLE_BIN_DEAL_ENTITY_NAME"] = "取引";
+$MESS["CRM_RECYCLE_BIN_DEAL_RECOVERY_CONFIRMATION"] = "選択した取引を復元しますか？";
+$MESS["CRM_RECYCLE_BIN_DEAL_REMOVAL_CONFIRMATION"] = "取引は不可逆的に削除されます。続行してもよろしいですか？";
+$MESS["CRM_RECYCLE_BIN_DEAL_REMOVED"] = "取引が削除されました。";
+$MESS["CRM_RECYCLE_BIN_DEAL_RESTORED"] = "取引が正常に復元されました。";
+?>

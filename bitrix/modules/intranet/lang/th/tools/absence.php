@@ -1,0 +1,19 @@
+<?php
+$MESS["INTR_ABSENCE_ACTIVE_FROM"] = "เริ่ม:";
+$MESS["INTR_ABSENCE_ACTIVE_TO"] = "สิ้นสุด:";
+$MESS["INTR_ABSENCE_ADD"] = "เพิ่ม";
+$MESS["INTR_ABSENCE_ADD_MORE"] = "เพิ่มอีก";
+$MESS["INTR_ABSENCE_EDIT"] = "แก้ไข";
+$MESS["INTR_ABSENCE_FROM_TO_ERR"] = "วันเริ่มต้นต้องมาก่อนวันสิ้นสุด";
+$MESS["INTR_ABSENCE_IBLOCK_MODULE"] = "ไม่ได้ติดตั้งโมดูลบล็อกข้อมูล";
+$MESS["INTR_ABSENCE_NAME"] = "เหตุผลในการขาดงาน *";
+$MESS["INTR_ABSENCE_NAME_HINT"] = "พนักงานทุกคนจะมองเห็นเหตุผลที่ขาดงาน";
+$MESS["INTR_ABSENCE_NO_TYPE"] = "(ไม่ระบุ)";
+$MESS["INTR_ABSENCE_PERIOD"] = "เวลาในการขาดงาน";
+$MESS["INTR_ABSENCE_SUCCESS"] = "มีการเพิ่มรายการการขาดงานเข้ามา";
+$MESS["INTR_ABSENCE_TYPE"] = "ประเภทของการขาดงาน";
+$MESS["INTR_ABSENCE_USER"] = "เลือกคนที่ขาดงาน *";
+$MESS["INTR_ADD_TITLE"] = "เพิ่มรายการ";
+$MESS["INTR_EDIT_TITLE"] = "แก้ไขรายการการขาดงาน";
+$MESS["INTR_USER_CHOOSE"] = "เลือกจากโครงสร้าง";
+$MESS["INTR_USER_ERR_NO_RIGHT"] = "ไม่ได้รับอนุญาตให้เข้าถึงเพื่อเปลี่ยนแปลงแก้ไข";

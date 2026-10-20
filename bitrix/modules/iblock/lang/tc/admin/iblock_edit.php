@@ -1,0 +1,7 @@
+<?php
+$MESS["IB_E_FIELD_ACTIVE_FROM_NOW"] = "目前日期和時間";
+$MESS["IB_E_FIELD_ACTIVE_FROM_TODAY"] = "目前日期";
+$MESS["IB_E_ID"] = "ID";
+$MESS["IB_E_OF_PR_OFFERS_NEWTYPE"] = "ID";
+$MESS["IB_E_OF_SKU_PROPERTY_NAME"] = "目錄項目";
+$MESS["IB_E_VAT_ID"] = "稅率";

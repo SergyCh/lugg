@@ -1,0 +1,29 @@
+<?
+$MESS["IM_CALL_CHAT_BUSY_F"] = "完了していない通話:#USER_NAME#さんは現在、別の通話にいます。";
+$MESS["IM_CALL_CHAT_BUSY_M"] = "完了していない通話:#USER_NAME#さんは現在、別の通話にいます。";
+$MESS["IM_CALL_CHAT_CLOSE_F"] = "#USER_NAME#終了した通話";
+$MESS["IM_CALL_CHAT_CLOSE_M"] = "#USER_NAME#終了した通話";
+$MESS["IM_CALL_CHAT_DECLINE_F"] = "完了していない通話:#USER_NAME#キャンセルした通話。";
+$MESS["IM_CALL_CHAT_DECLINE_M"] = "完了していない通話:#USER_NAME#キャンセルした通話。";
+$MESS["IM_CALL_CHAT_END"] = "通話終了";
+$MESS["IM_CALL_CHAT_END_F"] = "#USER_NAME#さんが電話を切った";
+$MESS["IM_CALL_CHAT_END_M"] = "#USER_NAME#さんが電話を切った";
+$MESS["IM_CALL_CHAT_ERROR"] = "完了していない通話:#USER_NAME#さんに技術的な問題が発生しています。";
+$MESS["IM_CALL_CHAT_ERROR_F"] = "#USER_NAME#は技術的な問題で接続できません";
+$MESS["IM_CALL_CHAT_ERROR_M"] = "#USER_NAME#は技術的な問題で接続できません";
+$MESS["IM_CALL_CHAT_G_BUSY_F"] = "#USER_NAME#は別の通話で通話中です";
+$MESS["IM_CALL_CHAT_G_BUSY_M"] = "#USER_NAME#は別の通話で通話中です";
+$MESS["IM_CALL_CHAT_G_DECLINE_F"] = "#USER_NAME#さんは電話を受け付けませんでした";
+$MESS["IM_CALL_CHAT_G_DECLINE_M"] = "#USER_NAME#さんは電話を受け付けませんでした";
+$MESS["IM_CALL_CHAT_INIT_F"] = "#USER_NAME#さんが通話を開始しました";
+$MESS["IM_CALL_CHAT_INIT_M"] = "#USER_NAME#さんが通話を開始しました";
+$MESS["IM_CALL_CHAT_OFFLINE"] = "完了していない通話:#USER_NAME#はオンラインではないか、通話をサポートするアプリケーションを使用していません";
+$MESS["IM_CALL_CHAT_START"] = "通話が開始されました";
+$MESS["IM_CALL_CHAT_START_F"] = "#USER_NAME#さんが電話に参加しました";
+$MESS["IM_CALL_CHAT_START_M"] = "#USER_NAME#さんが電話に参加しました";
+$MESS["IM_CALL_CHAT_TIMEOUT"] = "完了していない呼び出し:ユーザーが応答しなかった";
+$MESS["IM_CALL_CHAT_WAIT"] = "完了していない通話:#USER_NAME#は応答しませんでした。";
+$MESS["IM_CALL_INVITE"] = "#USER_NAME#さんからの呼び出し";
+$MESS["IM_CALL_INVITE_NA"] = "Bitrix24ユーザー";
+$MESS["IM_ERROR_CALL_PRIVACY"] = "着信者は連絡先リストの人からの通話のみを受け入れるため、通話できませんでした";
+?>

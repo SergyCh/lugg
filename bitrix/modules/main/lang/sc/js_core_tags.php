@@ -1,0 +1,9 @@
+<?
+$MESS["TAGS_BUTTON_ADD_TITLE"] = "添加新标签";
+$MESS["TAGS_BUTTON_CANCEL"] = "取消";
+$MESS["TAGS_BUTTON_DELETE_TITLE"] = "删除标签";
+$MESS["TAGS_BUTTON_DISCARD"] = "放弃更改";
+$MESS["TAGS_BUTTON_EDIT_TITLE"] = "编辑标签";
+$MESS["TAGS_BUTTON_OK"] = "确定";
+$MESS["TAGS_BUTTON_SAVE"] = "保存更改";
+?>

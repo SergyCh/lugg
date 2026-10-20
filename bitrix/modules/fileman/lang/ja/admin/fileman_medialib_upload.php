@@ -1,0 +1,30 @@
+<?
+$MESS["FM_ML"] = "メディアライブラリ";
+$MESS["FM_ML_UPL_ACCESS_DENIED"] = "このコレクションにファイルをアップロードする権限がありません";
+$MESS["FM_ML_UPL_LOACATE"] = "コレクションを選択";
+$MESS["FM_ML_UPL_NOTICE"] = "アップロードが完了したら、新しいファイルをコレクションにバインドできます";
+$MESS["FM_ML_UPL_NOTICE_CYR"] = "ファイル名には、Latimの文字、数字、ハイフン、ドット、アンダースコアを含めることができます。 他の文字は取り除かれます";
+$MESS["FM_ML_UPL_NO_COLS_WARN"] = "アイテムは、少なくとも1つのコレクションのメンバーでなければなりません";
+$MESS["FM_ML_UPL_NO_NAME_WARN"] = "項目名は指定されていません";
+$MESS["FM_ML_UPL_TITLE1"] = "メディアライブラリに複数のファイルをアップロードする";
+$MESS["FM_ML_UPL_TITLE2"] = "新しい要素のパラメータ";
+$MESS["MEDIALIB_UPLOADER_ADD"] = "さらに追加";
+$MESS["MEDIALIB_UPLOADER_APPLET"] = "一括アップロードに移動";
+$MESS["MEDIALIB_UPLOADER_CANCEL"] = "キャンセル";
+$MESS["MEDIALIB_UPLOADER_COUNT2"] = "選択されたファイル";
+$MESS["MEDIALIB_UPLOADER_DEL"] = "削除";
+$MESS["MEDIALIB_UPLOADER_DESCRIPTION"] = "説明";
+$MESS["MEDIALIB_UPLOADER_DND"] = "ここに画像をドラッグ";
+$MESS["MEDIALIB_UPLOADER_EDIT"] = "編集";
+$MESS["MEDIALIB_UPLOADER_HAS_BEEN_UPLOADED"] = "アップロードされた";
+$MESS["MEDIALIB_UPLOADER_INTO"] = "コレクションにアップロードする";
+$MESS["MEDIALIB_UPLOADER_NORMAL"] = "標準ビュー";
+$MESS["MEDIALIB_UPLOADER_SIMPLIFIED"] = "簡略化されたビュー";
+$MESS["MEDIALIB_UPLOADER_TITLE1"] = "HTML5アップローダ";
+$MESS["MEDIALIB_UPLOADER_TITLE2"] = "Javaアップローダ";
+$MESS["MEDIALIB_UPLOADER_TURN"] = "時計回りに回転";
+$MESS["MEDIALIB_UPLOADER_UPLOAD"] = "アップロード";
+$MESS["MEDIALIB_UPLOADER_UPLOAD1"] = "写真アップロード";
+$MESS["MEDIALIB_UPLOADER_UPLOAD_FROM"] = "の";
+$MESS["ML_ADD_COL2ITEM"] = "アイテムを新しいコレクションに追加する";
+?>

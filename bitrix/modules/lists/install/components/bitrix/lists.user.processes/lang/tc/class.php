@@ -1,0 +1,26 @@
+<?
+$MESS["BPATL_NAME"] = "名稱";
+$MESS["CC_BLL_ACCESS_DENIED"] = "權限不足，無法檢視和編輯清單。";
+$MESS["CC_BLL_BIZPROC_MODULE_NOT_INSTALLED"] = "未安裝商務程序模組。";
+$MESS["CC_BLL_COMMENTS"] = "註解";
+$MESS["CC_BLL_CREATED"] = "建立日期";
+$MESS["CC_BLL_C_DETAIL"] = "更多";
+$MESS["CC_BLL_C_DOCUMENT"] = "文件（在新索引標籤中開啟）";
+$MESS["CC_BLL_DELETE_ERROR"] = "刪除時，發生錯誤。";
+$MESS["CC_BLL_DOCUMENT_NAME"] = "文件";
+$MESS["CC_BLL_FILTER_STATUS"] = "狀態";
+$MESS["CC_BLL_FILTER_STATUS_ALL"] = "全部";
+$MESS["CC_BLL_FILTER_STATUS_COMPLETE"] = "已完成";
+$MESS["CC_BLL_FILTER_STATUS_RUNNING"] = "使用中";
+$MESS["CC_BLL_INTS_TASKS_NAV"] = "指派";
+$MESS["CC_BLL_LISTS_FOR_SONET_GROUP_DISABLED"] = "停用本群組的清單。";
+$MESS["CC_BLL_MODIFIED"] = "已修改";
+$MESS["CC_BLL_MODULE_NOT_INSTALLED"] = "未安裝一般清單模組。";
+$MESS["CC_BLL_NAME"] = "指派";
+$MESS["CC_BLL_TITLE"] = "我的請求";
+$MESS["CC_BLL_UNKNOWN_ERROR"] = "未知錯誤。";
+$MESS["CC_BLL_WORKFLOW_PROGRESS"] = "進度";
+$MESS["CC_BLL_WORKFLOW_STATE"] = "工作流程狀態";
+$MESS["CC_BLL_WRONG_IBLOCK"] = "指定的清單不正確。";
+$MESS["CC_BLL_WRONG_IBLOCK_TYPE"] = "不正確的資訊區塊類型。";
+?>

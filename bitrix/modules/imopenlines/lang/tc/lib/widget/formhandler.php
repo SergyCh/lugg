@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_LCC_ERROR_ACCESS_DENIED"] = "您的權限不足，無法存取本談話。";
+$MESS["IMOL_LCC_ERROR_CHAT_ID"] = "聊天ID無效。";
+$MESS["IMOL_LCC_ERROR_CHAT_TYPE"] = "此聊天不是 Open Channel";
+$MESS["IMOL_LCC_ERROR_FORM_ID"] = "表單ID缺失";
+$MESS["IMOL_LCC_ERROR_IM_LOAD"] = "初始化即時通訊工具模組時，發生錯誤。";
+$MESS["IMOL_LCC_ERROR_PULL_LOAD"] = "初始化「推入和提取」模組時，發生錯誤。";
+$MESS["IMOL_LCC_ERROR_USER_ID"] = "使用者ID無效。";
+$MESS["IMOL_LCC_FILL_FORM"] = "請填寫該表單：";
+$MESS["IMOL_LCC_FORM_ACTIVITY_LINK"] = "在CRM中查看表單資料";
+$MESS["IMOL_LCC_FORM_EMAIL"] = "電子郵件";
+$MESS["IMOL_LCC_FORM_HISTORY"] = "客戶請求的談話記錄檔##LINK#";
+$MESS["IMOL_LCC_FORM_HISTORY_2"] = "談話歷程記錄##LINK#已根據其要求傳送給客戶";
+$MESS["IMOL_LCC_FORM_LAST_NAME"] = "姓氏";
+$MESS["IMOL_LCC_FORM_NAME"] = "名字";
+$MESS["IMOL_LCC_FORM_NONE"] = "未提供";
+$MESS["IMOL_LCC_FORM_PHONE"] = "電話";
+$MESS["IMOL_LCC_FORM_SENT"] = "表單連結已傳送：";
+$MESS["IMOL_LCC_FORM_SUBMIT"] = "表單已完成：";
+$MESS["IMOL_LCC_GUEST_NAME"] = "來賓";
+$MESS["IMOL_TRACKER_BUTTON_CANCEL"] = "取消";
+$MESS["IMOL_TRACKER_BUTTON_CHANGE"] = "變更";

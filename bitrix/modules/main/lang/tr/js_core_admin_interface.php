@@ -1,0 +1,34 @@
+<?
+$MESS["JSADM_CALEND_CURR"] = "Mevcut";
+$MESS["JSADM_CALEND_CURR_WEEK"] = "Mevcut";
+$MESS["JSADM_CALEND_NEXT"] = "Sonraki";
+$MESS["JSADM_CALEND_NEXT_WEEK"] = "Sonraki";
+$MESS["JSADM_CALEND_PREV"] = "Önceki";
+$MESS["JSADM_CALEND_PREV_WEEK"] = "Önceki";
+$MESS["JSADM_FAV_ADD"] = "Sık Kullanılanlara Ekle";
+$MESS["JSADM_FAV_ADD_ERR"] = "Bir bağlantı favorilere eklenirken hata oluştu.";
+$MESS["JSADM_FAV_ADD_SUC"] = "Bağlantı favorilere eklendi.";
+$MESS["JSADM_FAV_DEL"] = "Favorilerden kaldır";
+$MESS["JSADM_FAV_DEL_ERR"] = "Sık Kullanılanlar'dan bir bağlantı kaldırma hatası.";
+$MESS["JSADM_FAV_DEL_SUC"] = "Bağlanı favorilerden kaldırıldı.";
+$MESS["JSADM_FILE"] = "Dosya ekle";
+$MESS["JSADM_FILE_M"] = "Dosya Ekle";
+$MESS["JSADM_FLT_DELETE"] = "Sil";
+$MESS["JSADM_FLT_DEL_CONFIRM"] = "Filtreyi silmek istediğinden emin misin?";
+$MESS["JSADM_FLT_DEL_ERROR"] = "Filtre silme hatası.";
+$MESS["JSADM_FLT_FOLD"] = "Filtreyi Gizle";
+$MESS["JSADM_FLT_HIDE_ALL"] = "Tüm filtreleri gizle";
+$MESS["JSADM_FLT_NEW_NAME"] = "Yeni filtre";
+$MESS["JSADM_FLT_NO_NAME"] = "Başlıksız";
+$MESS["JSADM_FLT_SAVE"] = "Kaydet";
+$MESS["JSADM_FLT_SAVE_AS"] = "Farklı kaydet";
+$MESS["JSADM_FLT_SAVE_ERROR"] = "Filtre kaydedilirken hata oluştu.";
+$MESS["JSADM_FLT_SAVE_TITLE"] = "Filtreyi kaydet";
+$MESS["JSADM_FLT_SHOW_ALL"] = "Tüm filtreleri göster";
+$MESS["JSADM_FLT_UNFOLD"] = "Filtreyi Göster";
+$MESS["JSADM_LIST_SELECTEDALL"] = "Tüm";
+$MESS["JSADM_PIN_OFF"] = "Çubuğu başa tutturmaktan vazgeç";
+$MESS["JSADM_PIN_ON"] = "Çubuğu sabitle";
+$MESS["JSADM_TABS_COLLAPSE"] = "Sekmeleri Daralt";
+$MESS["JSADM_TABS_EXPAND"] = "Sekmeleri genişletin";
+?>

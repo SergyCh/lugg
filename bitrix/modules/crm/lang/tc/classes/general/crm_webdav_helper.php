@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_WEBDAV_CALL_RECORD_SECTION"] = "通話錄音";
+$MESS["CRM_WEBDAV_EMAIL_SECTION"] = "電子郵件附件";
+?>

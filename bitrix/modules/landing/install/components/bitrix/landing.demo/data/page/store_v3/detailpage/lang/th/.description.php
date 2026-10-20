@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_DEMO_STORE_DETAILPAGE_NAME"] = "หน้ารายละเอียดผลิตภัณฑ์";
+$MESS["LANDING_DEMO_STORE_DETAILPAGE_TEXT_1"] = "ย้อนกลับ";
+$MESS["LANDING_DEMO_STORE_DETAILPAGE_TEXT_2"] = "ผลิตภัณฑ์อื่น ๆ";

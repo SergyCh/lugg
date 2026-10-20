@@ -1,0 +1,29 @@
+<?
+$MESS["IM_CALL_CHAT_BUSY_F"] = "การโทรไม่เสร็จสมบูรณ์: ขณะนี้ #USER_NAME# กำลังติดสายอื่นอยู่";
+$MESS["IM_CALL_CHAT_BUSY_M"] = "การโทรไม่เสร็จสมบูรณ์: ขณะนี้ #USER_NAME# กำลังติดสายอื่นอยู่";
+$MESS["IM_CALL_CHAT_CLOSE_F"] = "#USER_NAME# โทรเสร็จแล้ว";
+$MESS["IM_CALL_CHAT_CLOSE_M"] = "#USER_NAME# โทรเสร็จแล้ว";
+$MESS["IM_CALL_CHAT_DECLINE_F"] = "การโทรไม่เสร็จสมบูรณ์: #USER_NAME# ตัดสายไป";
+$MESS["IM_CALL_CHAT_DECLINE_M"] = "การโทรไม่เสร็จสมบูรณ์: #USER_NAME# ตัดสายไป";
+$MESS["IM_CALL_CHAT_END"] = "โทรเสร็จแล้ว";
+$MESS["IM_CALL_CHAT_END_F"] = "#USER_NAME# ได้ออกจากการโทรแล้ว";
+$MESS["IM_CALL_CHAT_END_M"] = "#USER_NAME# ได้ออกจากการโทรแล้ว";
+$MESS["IM_CALL_CHAT_ERROR"] = "การโทรไม่เสร็จสมบูรณ์: #USER_NAME# กำลังประสบปัญหาทางเทคนิค";
+$MESS["IM_CALL_CHAT_ERROR_F"] = "#USER_NAME# ไม่สามารถเชื่อมต่อได้ เนื่องจากปัญหาทางเทคนิค";
+$MESS["IM_CALL_CHAT_ERROR_M"] = "#USER_NAME# ไม่สามารถเชื่อมต่อได้ เนื่องจากปัญหาทางเทคนิค";
+$MESS["IM_CALL_CHAT_G_BUSY_F"] = "#USER_NAME# กำลังติดสายอื่นอยู่";
+$MESS["IM_CALL_CHAT_G_BUSY_M"] = "#USER_NAME# กำลังติดสายอื่นอยู่";
+$MESS["IM_CALL_CHAT_G_DECLINE_F"] = "#USER_NAME# ไม่รับสาย";
+$MESS["IM_CALL_CHAT_G_DECLINE_M"] = "#USER_NAME# ไม่รับสาย";
+$MESS["IM_CALL_CHAT_INIT_F"] = "#USER_NAME# เริ่มการโทรแล้ว";
+$MESS["IM_CALL_CHAT_INIT_M"] = "#USER_NAME# เริ่มการโทรแล้ว";
+$MESS["IM_CALL_CHAT_OFFLINE"] = "การโทรไม่เสร็จสมบูรณ์:  #USER_NAME# ไม่ได้ออนไลน์ หรือไม่ได้ใช้การโทรที่รองรับแอปพลิเคชัน";
+$MESS["IM_CALL_CHAT_START"] = "เริ่มการโทรแล้ว";
+$MESS["IM_CALL_CHAT_START_F"] = "#USER_NAME# ได้เข้าร่วมการโทรแล้ว";
+$MESS["IM_CALL_CHAT_START_M"] = "#USER_NAME# ได้เข้าร่วมการโทรแล้ว";
+$MESS["IM_CALL_CHAT_TIMEOUT"] = "การโทรไม่เสร็จสมบูรณ์: ผู้ใช้งานไม่รับสาย";
+$MESS["IM_CALL_CHAT_WAIT"] = "การโทรไม่เสร็จสมบูรณ์: #USER_NAME# ไม่รับสาย";
+$MESS["IM_CALL_INVITE"] = "โทรจาก #USER_NAME#";
+$MESS["IM_CALL_INVITE_NA"] = "ผู้ใช้งาน Bitrix24";
+$MESS["IM_ERROR_CALL_PRIVACY"] = "ไม่สามารถโทรได้ เนื่องจากผู้รับสายจะรับเพียงสายจากบุคคลในรายชื่อติดต่อของเขาเท่านั้น";
+?>

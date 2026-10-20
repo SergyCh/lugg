@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_AUTOMATION_DELAY_ACTIVITY"] = "Duraklat";
+$MESS["CRM_AUTOMATION_PARALLEL_ACTIVITY"] = "Paralel Çalıştırma";
+$MESS["CRM_AUTOMATION_TEMPLATE_NAME"] = "Otomasyon şablonu (#STATUS#)";
+?>

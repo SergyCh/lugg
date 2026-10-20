@@ -1,0 +1,28 @@
+<?
+$MESS["RECENT_SEARCH"] = "最近搜索";
+$MESS["USER_DISK_ACCESS_DENIED"] = "您没有权限查看此用户的文件。";
+$MESS["USER_DISK_CONFIRM_NO"] = "否";
+$MESS["USER_DISK_CONFIRM_YES"] = "是";
+$MESS["USER_DISK_EMPTY_FOLDER"] = "文件夹为空";
+$MESS["USER_DISK_ERROR"] = "无法获取文件列表。出了点问题。";
+$MESS["USER_DISK_FILE_NOT_SEND"] = "发送文件时出错";
+$MESS["USER_DISK_FILE_SENT"] = "文件已发送给用户";
+$MESS["USER_DISK_GET_PUBLIC_LINK"] = "公共链接";
+$MESS["USER_DISK_LINK_COPIED"] = "公共链接已复制到剪贴板";
+$MESS["USER_DISK_LINK_COPIED_FAIL"] = "很遗憾，我们无法创建公共链接。请稍后再试。";
+$MESS["USER_DISK_MENU_SORT"] = "排序";
+$MESS["USER_DISK_MENU_SORT_DATE_CREATE"] = "按修改日期";
+$MESS["USER_DISK_MENU_SORT_DATE_UPDATE"] = "按创建日期";
+$MESS["USER_DISK_MENU_SORT_MIX"] = "混合排序";
+$MESS["USER_DISK_MENU_SORT_NAME"] = "按名称";
+$MESS["USER_DISK_MENU_SORT_TYPE"] = "按类型";
+$MESS["USER_DISK_MENU_UPLOAD"] = "上传文件...";
+$MESS["USER_DISK_OPEN"] = "打开";
+$MESS["USER_DISK_PUBLIC_LINK_GETTING"] = "正在创建公共链接...";
+$MESS["USER_DISK_REMOVE"] = "删除";
+$MESS["USER_DISK_REMOVE_FILE_CONFIRM"] = "您要将文件“%@”移到回收站吗？";
+$MESS["USER_DISK_REMOVE_FOLDER_CONFIRM"] = "您要将文件夹“%@”移到回收站吗？";
+$MESS["USER_DISK_ROLLBACK"] = "恢复已删除的项目“%@”？";
+$MESS["USER_DISK_SEND_TO_USER"] = "与用户分享";
+$MESS["USER_DISK_SHARE"] = "共享";
+?>

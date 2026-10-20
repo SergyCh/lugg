@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_EXCLUSION_ACCESS_ERROR_READ"] = "阅读访问权限被拒绝。";
+$MESS["CRM_EXCLUSION_ACCESS_ERROR_WRITE"] = "编辑访问权限被拒绝。";
+?>

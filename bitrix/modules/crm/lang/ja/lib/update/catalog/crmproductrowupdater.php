@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_PRODUCT_ROW_UPDATER_STEPPER_TITLE"] = "CRM エンティティの商品名を更新";

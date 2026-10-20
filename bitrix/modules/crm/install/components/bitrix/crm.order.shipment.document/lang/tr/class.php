@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM modülü kurulu değil.";
+$MESS["CRM_ORDER_SHIPMENT_DOCUMENT_SUBTITLE"] = "Gönderi bilgileri";
+$MESS["CRM_ORDER_SHIPMENT_DOCUMENT_TITLE"] = "Gönderi Belgeleri";
+$MESS["CRM_ORDER_SHIPMENT_FIELD_DELIVERY_DOC_DATE"] = "Gönderi belgesi tarihi";
+$MESS["CRM_ORDER_SHIPMENT_FIELD_DELIVERY_DOC_NUM"] = "Gönderi belgesi #";
+$MESS["CRM_ORDER_SHIPMENT_FIELD_TRACKING_NUMBER"] = "Takip numarası";
+?>

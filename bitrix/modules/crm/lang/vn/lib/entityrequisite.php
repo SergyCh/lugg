@@ -1,0 +1,34 @@
+<?
+$MESS["CRM_BANK_DETAIL_FILTER_PREFIX"] = "Chi tiết ngân hàng";
+$MESS["CRM_REQUISITE_ERR_ACCESS_DENIED_COMPANY_UPDATE"] = "Quyền chỉnh sửa công ty bị từ chối (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_ACCESS_DENIED_CONTACT_UPDATE"] = "Quyền chỉnh sửa liên hệ bị từ chối (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_COMPANY_GENITIVE"] = "chi tiết công ty";
+$MESS["CRM_REQUISITE_ERR_COMPANY_NOT_EXISTS"] = "Không tìm thấy công ty (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_CONTACT_GENITIVE"] = "chi tiết liên hệ";
+$MESS["CRM_REQUISITE_ERR_CONTACT_NOT_EXISTS"] = "Không tìm thấy liên hệ (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_CREATE_REQUISITE"] = "Lỗi tạo #ENTITY_TYPE_NAME_GENITIVE# (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_DEF_IMP_PRESET_NOT_DEFINED"] = "Không có khuôn mẫu nào được quy định để nhập chi tiết cho thực thể \"#ENTITY_TYPE#\"";
+$MESS["CRM_REQUISITE_ERR_DUP_CTRL_MODE_SKIP"] = "Không thể nhập chi tiết trong chế độ bỏ qua trùng lặp";
+$MESS["CRM_REQUISITE_ERR_IMP_PRESET_HAS_NO_ADDR_FIELD"] = "Khuôn mẫu nhập chi tiết không bao gồm trường địa chỉ (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_IMP_PRESET_NOT_EXISTS"] = "Không tìm thấy khuôn mẫu nhập chi tiết (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_INVALID_ENTITY_ID"] = "Không có thông tin đưa vào cho phần chi tiết";
+$MESS["CRM_REQUISITE_ERR_INVALID_ENTITY_TYPE"] = "Thông tin đưa vào không hợp lệ";
+$MESS["CRM_REQUISITE_ERR_INVALID_IMP_PRESET_ID"] = "ID khuôn mẫu nhập chi tiết không hợp lệ";
+$MESS["CRM_REQUISITE_ERR_NOTHING_TO_DELETE"] = "Không thấy chi tiết sẽ được xóa.";
+$MESS["CRM_REQUISITE_ERR_NO_ADDRESSES_TO_IMPORT"] = "Không có địa chỉ nào để nhập";
+$MESS["CRM_REQUISITE_ERR_ON_DELETE"] = "Lỗi khi xóa chi tiết.";
+$MESS["CRM_REQUISITE_EXPORT_ADDRESS_TYPE_LABEL"] = "Loại";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_ACTIVE"] = "Có hiêu lực";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_ID"] = "ID";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_NAME"] = "Tên";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_COUNTRY_ID"] = "ID Quốc gia";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_COUNTRY_NAME"] = "Quốc gia";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_ID"] = "ID Khuôn mẫu";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_NAME"] = "Khuôn mẫu";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_SORT"] = "Thứ tự sắp xếp";
+$MESS["CRM_REQUISITE_FILTER_PREFIX"] = "Chi tiết";
+$MESS["CRM_REQUISITE_FIXED_PRESET_COMPANY"] = "Tổ chức";
+$MESS["CRM_REQUISITE_FIXED_PRESET_INDIVIDUAL"] = "Công ty tư nhân";
+$MESS["CRM_REQUISITE_FIXED_PRESET_LEGALENTITY"] = "Công ty";
+$MESS["CRM_REQUISITE_FIXED_PRESET_PERSON"] = "Người";
+?>

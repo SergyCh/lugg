@@ -1,0 +1,36 @@
+<?
+$MESS["JS_CORE_FILE_APPLY"] = "適用";
+$MESS["JS_CORE_FILE_CLOUD"] = "クラウドストレージからアップロード";
+$MESS["JS_CORE_FILE_DESCRIPTION"] = "説明";
+$MESS["JS_CORE_FILE_INFO_DIM"] = "寸法";
+$MESS["JS_CORE_FILE_INFO_LINK"] = "リンク";
+$MESS["JS_CORE_FILE_INFO_SIZE"] = "サイズ";
+$MESS["JS_CORE_FILE_INSERT_PATH"] = "ファイルパスを挿入する";
+$MESS["JS_CORE_FILE_MEDIALIB"] = "メディアライブラリアイテムを選択する";
+$MESS["JS_CORE_FILE_SITE"] = "サイトエクスプローラから選択";
+$MESS["JS_CORE_FILE_UPLOAD"] = "コンピュータからアップロード";
+$MESS["JS_CORE_FI_ADD"] = "追加";
+$MESS["JS_CORE_FI_ADD_LINK"] = "リンク追加";
+$MESS["JS_CORE_FI_ADD_PRESET"] = "プリセットを追加";
+$MESS["JS_CORE_FI_CANCEL"] = "キャンセル";
+$MESS["JS_CORE_FI_CANCEL_PRESET"] = "キャンセルアクション";
+$MESS["JS_CORE_FI_CLEAR"] = "クリア";
+$MESS["JS_CORE_FI_EDIT_PRESET"] = "プリセットを編集";
+$MESS["JS_CORE_FI_FRAME_IS_LOADING"] = "お待ちください、今すぐ画像をアップロードしてください  クロッピングをキャンセルしますか?";
+$MESS["JS_CORE_FI_FRAME_IS_LOADING_CANCEL"] = "はい";
+$MESS["JS_CORE_FI_FRAME_Y"] = "クロッピングを使用する";
+$MESS["JS_CORE_FI_FRAMING"] = "切り抜き:";
+$MESS["JS_CORE_FI_HEIGHT"] = "高さ";
+$MESS["JS_CORE_FI_LINK"] = "リンク:";
+$MESS["JS_CORE_FI_PIN_DESCRIPTION"] = "ピンの説明フィールド";
+$MESS["JS_CORE_FI_PRESET_IS_TOO_BIG"] = "画像のサイズが選択したプリセットよりも小さい  イメージを拡大しますか?";
+$MESS["JS_CORE_FI_SAVE_PRESET"] = "プリセットを保存";
+$MESS["JS_CORE_FI_SCALE"] = "拡大する";
+$MESS["JS_CORE_FI_TITLE"] = "名前";
+$MESS["JS_CORE_FI_TOO_MANY_FILES"] = "ファイルの数は、#amount#の許容最大値を超えています。";
+$MESS["JS_CORE_FI_TOO_MANY_FILES2"] = "ファイルクォータに達しました";
+$MESS["JS_CORE_FI_TOO_MANY_FILES3"] = "ファイルのクォータを超えました";
+$MESS["JS_CORE_FI_UPLOAD_DENIED"] = "アップロード拒否";
+$MESS["JS_CORE_FI_USE_PRESET"] = "プリセットを使用する";
+$MESS["JS_CORE_FI_WIDTH"] = "幅";
+?>

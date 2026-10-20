@@ -1,0 +1,9 @@
+<?
+$MESS["BOT_DEFAULT_WORK_POSITION"] = "聊天機器人";
+$MESS["BOT_MESSAGE_FROM"] = "#BOT_NAME# 聊天機器人";
+$MESS["BOT_MESSAGE_INSTALL_SYSTEM"] = "已將聊天機器人新增至您的 Bitrix24 帳戶";
+$MESS["BOT_MESSAGE_INSTALL_USER"] = "#USER_NAME# 已新增新的聊天機器人";
+$MESS["BOT_MESSAGE_INSTALL_USER_F"] = "#USER_NAME# 已新增新的聊天機器人";
+$MESS["BOT_SUPERVISOR_NOTICE_ALL_MESSAGES"] = "#BOT_NAME# Chat Bot 有權存取聊天時的所有訊息。";
+$MESS["BOT_SUPERVISOR_NOTICE_NEW_MESSAGES"] = "#BOT_NAME# Chat Bot 有權存取聊天時的所有新訊息。";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["EC_ATTENDEES_LIST_TITLE"] = "与会者";
+$MESS["EC_ORGANIZER_NAME_TITLE"] = "主办方";

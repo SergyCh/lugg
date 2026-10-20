@@ -1,0 +1,11 @@
+<?
+$MESS["BPDD_DESCR_CATEGORY"] = "云盘";
+$MESS["BPDD_DESCR_DESCR2"] = "获取云盘对象详情";
+$MESS["BPDD_DESCR_DETAIL_URL"] = "查看 URL";
+$MESS["BPDD_DESCR_DOWNLOAD_URL"] = "下载 URL";
+$MESS["BPDD_DESCR_NAME"] = "名称";
+$MESS["BPDD_DESCR_NAME2"] = "云盘对象详情";
+$MESS["BPDD_DESCR_SIZE_BYTES"] = "大小，字节";
+$MESS["BPDD_DESCR_SIZE_FORMATTED"] = "大小（格式化）";
+$MESS["BPDD_DESCR_TYPE"] = "对象类型";
+?>

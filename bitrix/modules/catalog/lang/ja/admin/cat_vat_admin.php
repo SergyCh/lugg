@@ -1,0 +1,20 @@
+<?php
+$MESS["CVAT_ACTIVE"] = "アクト";
+$MESS["CVAT_ADD_NEW"] = "追加";
+$MESS["CVAT_ADD_NEW_ALT"] = "税率を追加する";
+$MESS["CVAT_ALL"] = "全員に";
+$MESS["CVAT_DELETE_ALT"] = "削除";
+$MESS["CVAT_DELETE_CONF"] = "この税率を削除してもよろしいですか?";
+$MESS["CVAT_EDIT_ALT"] = "編集";
+$MESS["CVAT_FILTER_ACTIVE"] = "アクティブ";
+$MESS["CVAT_FILTER_NAME"] = "名前";
+$MESS["CVAT_FILTER_RATE"] = "レート";
+$MESS["CVAT_NAME"] = "名前";
+$MESS["CVAT_NAV"] = "税率";
+$MESS["CVAT_NO"] = "非アクティブ";
+$MESS["CVAT_PAGE_TITLE"] = "付加価値税率";
+$MESS["CVAT_RATE"] = "レート";
+$MESS["CVAT_SORT"] = "並べ替え";
+$MESS["CVAT_YES"] = "アクティブ";
+$MESS["ERROR_DELETE_VAT"] = "税率の削除エラー##ID#";
+$MESS["ERROR_UPDATE_VAT"] = "税率更新時のエラー##ID#";

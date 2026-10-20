@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_CALL_DESCRIPTION"] = "顧客からの着信があったときにステージを変更します。";
+$MESS["CRM_AUTOMATION_TRIGGER_CALL_NAME"] = "電話の着信";
+$MESS["CRM_AUTOMATION_TRIGGER_CALL_NAME_1"] = "着信通話を追跡";

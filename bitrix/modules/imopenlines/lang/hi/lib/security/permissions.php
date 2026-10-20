@@ -1,0 +1,17 @@
+<?
+$MESS["IMOL_SECURITY_ACTION_MODIFY"] = "संपादित करें";
+$MESS["IMOL_SECURITY_ACTION_PERFORM"] = "कार्यान्वित करें";
+$MESS["IMOL_SECURITY_ACTION_VIEW"] = "देखें";
+$MESS["IMOL_SECURITY_ENTITY_CONNECTORS"] = "कम्युनिकेशन चैनलों को कनेक्ट करें";
+$MESS["IMOL_SECURITY_ENTITY_HISTORY"] = "संचार हिस्ट्री";
+$MESS["IMOL_SECURITY_ENTITY_JOIN"] = "वार्तालाप में शामिल हों";
+$MESS["IMOL_SECURITY_ENTITY_LINES"] = "ओपन चैनल";
+$MESS["IMOL_SECURITY_ENTITY_SESSION"] = "संचार आँकड़े";
+$MESS["IMOL_SECURITY_ENTITY_SETTINGS"] = "सामान्य पैरामीटर";
+$MESS["IMOL_SECURITY_ENTITY_VOTE_HEAD"] = "वार्तालाप रेटिंग";
+$MESS["IMOL_SECURITY_PERMISSION_ALLOW"] = "पहुँच मंजूर";
+$MESS["IMOL_SECURITY_PERMISSION_ANY"] = "कोई भी";
+$MESS["IMOL_SECURITY_PERMISSION_DEPARTMENT"] = "व्यक्तिगत और विभाग";
+$MESS["IMOL_SECURITY_PERMISSION_NONE"] = "पहुँच नामंजूर।";
+$MESS["IMOL_SECURITY_PERMISSION_SELF"] = "निजी";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_HOOK_PIXEL_FB_COUNTER"] = "Facebook";
+$MESS["LANDING_HOOK_PIXEL_FB_HELP"] = "Ayrıntılar";
+$MESS["LANDING_HOOK_PIXEL_FB_PLACEHOLDER2"] = "Pixel kodunu girin";
+$MESS["LANDING_HOOK_PIXEL_FB_USE"] = "Facebook";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_COMPANY_MENU_DESCRIPTION"] = "CRMツールバー";
+$MESS["CRM_COMPANY_MENU_NAME"] = "ツールバー";
+$MESS["CRM_COMPANY_NAME"] = "企業";
+$MESS["CRM_NAME"] = "CRM";
+?>

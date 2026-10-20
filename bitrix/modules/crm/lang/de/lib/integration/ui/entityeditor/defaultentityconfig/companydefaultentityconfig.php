@@ -1,0 +1,4 @@
+<?php
+
+$MESS["CRM_COMPANY_SECTION_ADDITIONAL"] = "Mehr";
+$MESS["CRM_COMPANY_SECTION_MAIN"] = "Über uns";

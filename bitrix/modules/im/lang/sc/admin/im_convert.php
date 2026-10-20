@@ -1,0 +1,17 @@
+<?
+$MESS["IM_CONVERT_ABOUT_TIME"] = "大约";
+$MESS["IM_CONVERT_ABOUT_TIME_MINUTE"] = "分";
+$MESS["IM_CONVERT_ABOUT_TIME_SEC"] = "秒";
+$MESS["IM_CONVERT_BUTTON"] = "转换";
+$MESS["IM_CONVERT_COMPLETE"] = "转换已完成。";
+$MESS["IM_CONVERT_COMPLETE_ALL_OK"] = "所有数据已转换成功，无需额外转换。";
+$MESS["IM_CONVERT_IN_PROGRESS"] = "正在转换...";
+$MESS["IM_CONVERT_NEXT_STEP"] = "下一步";
+$MESS["IM_CONVERT_STEP"] = "最大转换步骤持续时间：";
+$MESS["IM_CONVERT_STEP_sec"] = "秒";
+$MESS["IM_CONVERT_STOP"] = "停止";
+$MESS["IM_CONVERT_TAB"] = "转换";
+$MESS["IM_CONVERT_TAB_TITLE"] = "转换参数";
+$MESS["IM_CONVERT_TITLE"] = "转换消息历史记录";
+$MESS["IM_CONVERT_TOTAL"] = "已转换邮件：";
+?>

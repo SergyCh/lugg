@@ -1,0 +1,15 @@
+<?
+$MESS["BT_MOD_CURR_ERR_CURR_AMOUNT_ABSENT"] = "未指定預設匯率。";
+$MESS["BT_MOD_CURR_ERR_CURR_AMOUNT_BAD"] = "預設匯率不正確。";
+$MESS["BT_MOD_CURR_ERR_CURR_AMOUNT_CNT_ABSENT"] = "未指定貨幣面額。";
+$MESS["BT_MOD_CURR_ERR_CURR_AMOUNT_CNT_BAD"] = "貨幣面額不正確。";
+$MESS["BT_MOD_CURR_ERR_CURR_CUR_ID_ABSENT"] = "未指定貨幣 ID。";
+$MESS["BT_MOD_CURR_ERR_CURR_CUR_ID_BAD"] = "貨幣 ID　無效。";
+$MESS["BT_MOD_CURR_ERR_CURR_CUR_ID_EXISTS"] = "具有此 ID 的貨幣已經存在。";
+$MESS["BT_MOD_CURR_ERR_CURR_CUR_ID_LAT"] = "貨幣 ID 僅可包括拉丁字母。";
+$MESS["BT_MOD_CURR_ERR_CURR_CUR_ID_LAT_EXT"] = "貨幣 ID 必須以三個拉丁字母表示。";
+$MESS["BT_MOD_CURR_ERR_CURR_LANG_BAD"] = "為貨幣指定的語言參數不正確。";
+$MESS["BT_MOD_CURR_ERR_CURR_NUMCODE_IS_BAD"] = "貨幣數字代碼需要包括三個數字。";
+$MESS["BX_CURRENCY_ERR_CURR_BASE_AMOUNT_BAD"] = "為基本貨幣指定的預設匯率不正確";
+$MESS["BX_CURRENCY_ERR_CURR_BASE_AMOUNT_CNT_BAD"] = "為基本貨幣指定的面值不正確";
+?>

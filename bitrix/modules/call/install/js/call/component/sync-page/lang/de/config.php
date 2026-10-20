@@ -1,0 +1,21 @@
+<?php
+$MESS["CALL_SYNC_PAGE_BLOCK_BADGE_SOON"] = "Kommt bald";
+$MESS["CALL_SYNC_PAGE_BLOCK_CALL_WITH_ME_DESC"] = "Klicken Sie auf den Link weiter unten, um einen Anruf zu starten oder einem Anruf beizutreten.";
+$MESS["CALL_SYNC_PAGE_BLOCK_CALL_WITH_ME_TITLE"] = "Gast-Einzelanruf";
+$MESS["CALL_SYNC_PAGE_BLOCK_FREE_SLOTS_DESC"] = "Senden Sie einen Link zu einem Zeitfenster an Ihre Kontakte.";
+$MESS["CALL_SYNC_PAGE_BLOCK_FREE_SLOTS_TITLE"] = "Zeitfenster";
+$MESS["CALL_SYNC_PAGE_BLOCK_JOIN_MEETING_DESC"] = "Nutzen Sie den Einladungslink, um einem Anruf beizutreten.";
+$MESS["CALL_SYNC_PAGE_BLOCK_JOIN_MEETING_TITLE"] = "Beitreten";
+$MESS["CALL_SYNC_PAGE_BLOCK_SCHEDULE_MEETING_DESC"] = "Wählen Sie die Zeit und die Teilnehmer aus.";
+$MESS["CALL_SYNC_PAGE_BLOCK_SCHEDULE_MEETING_TITLE"] = "Planen Sie Ihren Anruf";
+$MESS["CALL_SYNC_PAGE_BLOCK_START_CALL_BUTTON"] = "Starten";
+$MESS["CALL_SYNC_PAGE_BLOCK_START_CALL_DESC"] = "Starten Sie den Anruf mit einem Klick. Sie können Teilnehmer manuell hinzufügen oder sie per Link einladen.";
+$MESS["CALL_SYNC_PAGE_BLOCK_START_CALL_TITLE"] = "Videoanruf starten";
+$MESS["CALL_SYNC_PAGE_FREE_SLOTS_ERROR"] = "Offene Zeitfenster konnten nicht geöffnet werden. Versuchen Sie es erneut.";
+$MESS["CALL_SYNC_PAGE_GUEST_LINK_COPIED"] = "Einladungslink wurde kopiert.";
+$MESS["CALL_SYNC_PAGE_GUEST_LINK_COPY_ERROR"] = "Link konnte nicht kopiert werden. Versuchen Sie es erneut.";
+$MESS["CALL_SYNC_PAGE_JOIN_POPUP_BUTTON"] = "Beitreten";
+$MESS["CALL_SYNC_PAGE_JOIN_POPUP_INPUT_PLACEHOLDER"] = "Einladungslink";
+$MESS["CALL_SYNC_PAGE_JOIN_POPUP_TITLE"] = "Nutzen Sie den Link, den Sie erhalten haben, um einem Videoanruf beizutreten";
+$MESS["CALL_SYNC_PAGE_SCHEDULE_MEETING_ERROR"] = "Terminformular konnte nicht geöffnet werden. Versuchen Sie es erneut.";
+$MESS["CALL_SYNC_PAGE_START_CALL_ERROR"] = "Der Anruf konnte nicht gestartet werden. Versuchen Sie es erneut.";

@@ -1,0 +1,35 @@
+<?
+$MESS["FORUM_MAIN_WAIT"] = "Vui lòng đợi...";
+$MESS["F_ANCHOR"] = "Liên kết tới bài đăng này ";
+$MESS["F_ATTACH_FILES"] = "Đính kèm tập tin ";
+$MESS["F_AUTHOR_PROFILE"] = "Tin nhắn hồ sơ tác giả ";
+$MESS["F_BAD_NEW_TOPIC"] = "Không có chủ đề được chọn. Nhấp &laquo;<b>...</b>&raquo;để xác định vị trí một chủ đề yêu cầu ..";
+$MESS["F_BAD_TOPIC"] = "Chủ đề không được tìm thấy.";
+$MESS["F_BUTTON_MOVE"] = "Di chuyển ";
+$MESS["F_DATE_REGISTER"] = "Đăng ký ngày: ";
+$MESS["F_DELETE"] = "Xoá";
+$MESS["F_DELETE_MESSAGES_CONFIRM"] = "Điều này sẽ không thể phục hồi khi xóa tin nhắn. Tiếp tục? ";
+$MESS["F_EDIT"] = "Chỉnh sửa";
+$MESS["F_EDIT_HEAD"] = "Chỉnh sửa: ";
+$MESS["F_EMAIL_TITLE"] = "Gửi e-mail tin nhắn ";
+$MESS["F_HEAD_TO_EXIST_TOPIC"] = "Đang tồn tại chủ đề ";
+$MESS["F_HEAD_TO_NEW_TOPIC"] = "Một chủ đề mới ";
+$MESS["F_HIDE"] = "Ẩn";
+$MESS["F_MOVE_TO"] = "Di chuyển đến ";
+$MESS["F_NUM_MESS"] = "Tổng tin nhắn: ";
+$MESS["F_POINTS"] = "Điểm: ";
+$MESS["F_PRIVATE_MESSAGE"] = "Tin nhắn";
+$MESS["F_PRIVATE_MESSAGE_TITLE"] = "Gửi tin nhắn riêng ";
+$MESS["F_REAL_IP"] = "/ Thực ";
+$MESS["F_SHOW"] = "Hiển thị";
+$MESS["F_TITLE"] = "Di chuyển các bài đăng ";
+$MESS["F_TITLE_ON_FORUM"] = "Trong diễn đàn ";
+$MESS["F_TOPIC_DESCR"] = "Mô tả chủ đề ";
+$MESS["F_TOPIC_ID"] = "Topic ID";
+$MESS["F_TOPIC_NAME"] = "Đề tài chủ đề ";
+$MESS["F_TOPIC_NOT_FOUND"] = "Chủ đề không tìm thấy ";
+$MESS["F_TOPIC_SEARCH_TITLE"] = "Nhập topic ID hoặc nhấp & laquo; ... & raquo; để duyệt một chủ đề yêu cầu.";
+$MESS["F_TOPIC_TAGS"] = "Tags";
+$MESS["F_USER_ID"] = "ID Guest ";
+$MESS["F_USER_ID_USER"] = "ID user ";
+?>

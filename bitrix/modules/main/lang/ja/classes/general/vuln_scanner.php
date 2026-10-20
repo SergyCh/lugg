@@ -1,0 +1,38 @@
+<?
+$MESS["VULNSCAN_CODE_HELP"] = "攻撃者は任意のPHPコードを注入して実行することができます。続きを読む:<a href=\"http://cwe.mitre.org/data/definitions/78.html\">http://cwe.mitre.org/data/definitions/78.html</a>";
+$MESS["VULNSCAN_CODE_HELP_SAFE"] = "<b>EscapePHPString</b>を使用してユーザー入力をフィルタリングします";
+$MESS["VULNSCAN_CODE_NAME"] = "任意のコード実行";
+$MESS["VULNSCAN_DATABASE_HELP"] = "攻撃者は任意のSQLコマンドをクエリに注入できますが、これは非常に危険です。実際にサーバーに送信する前に、ユーザーデータをフィルタリングすることをお勧めします。続きを読む:<a href=\"https://www.owasp.org/index.php/SQL_Injection\">https://www.owasp.org/index.php/SQL_Injection</a>";
+$MESS["VULNSCAN_DATABASE_HELP_SAFE"] = "数値データ(int、floatなど)には明示的な型キャストを使用します  文字列データの場合は、mysql_escape_string、\$ DB-&gt; ForSQL()などのルーチンを使用します  制御データの長さ";
+$MESS["VULNSCAN_DATABASE_NAME"] = "SQLインジェクション";
+$MESS["VULNSCAN_DYNAMIC_FUNCTION"] = "動的関数呼び出し!";
+$MESS["VULNSCAN_EXEC_HELP"] = "攻撃者は、任意のコードやコマンドを注入して実行することができます。それは非常に危険です。続きを読む:<a href=\"https://www.owasp.org/index.php/Code_Injection\">https://www.owasp.org/index.php/Code_Injection</a>";
+$MESS["VULNSCAN_EXEC_HELP_SAFE"] = "変数値が有効で許容範囲内であることを確認してください  たとえば、国や句読文字を拒否することができます  許可される範囲は、プロジェクト要件によって定義されます  safe側にescapeshellcmdとescapeshellargを使用してください";
+$MESS["VULNSCAN_EXEC_NAME"] = "任意のコマンド実行";
+$MESS["VULNSCAN_EXTRACT"] = "以前に初期化された変数は上書きすることができます!";
+$MESS["VULNSCAN_FILE"] = "ファイル";
+$MESS["VULNSCAN_FIULECHECKED"] = "チェックされたファイル:";
+$MESS["VULNSCAN_HEADER_HELP"] = "攻撃者は、HTTPレスポンスヘッダインジェクションを使用してリダイレクトを実行したり、悪意のあるHTML/JSコードを挿入することができます。応答ヘッダーに出力する前に、改行を除外することをお勧めします。 5.4以前のPHPの場合は実際です。続きを読む:<a href=\"http://www.infosecwriters.com/text_resources/pdf/HTTP_Response.pdf\">http://www.infosecwriters.com/text_resources/pdf/HTTP_Response.pdf</a>";
+$MESS["VULNSCAN_HEADER_HELP_SAFE"] = "ヘッダーにテキストを追加する前に、改行を除外することをお勧めします";
+$MESS["VULNSCAN_HEADER_NAME"] = "HTTPレスポンス分割";
+$MESS["VULNSCAN_HELP_FUNCTION"] = "機能/方法";
+$MESS["VULNSCAN_HELP_INPUT"] = "ソース";
+$MESS["VULNSCAN_HELP_SAFE"] = "安全に!";
+$MESS["VULNSCAN_HELP_VULNTYPE"] = "脆弱性の種類";
+$MESS["VULNSCAN_INCLUDE_HELP"] = "攻撃者はローカルファイルやリモートファイルをマウントしたり、Webサイトファイルを読むことができます。パスを使用する前に、ユーザーデータのパスを正規化することをお勧めします。続きを読む:<a href=\"https://rdot.org/forum/showthread.php?t=343\">https://rdot.org/forum/showthread.php?t=343</a>";
+$MESS["VULNSCAN_INCLUDE_HELP_SAFE"] = "パスを使用する前にパスを正規化してください";
+$MESS["VULNSCAN_INCLUDE_NAME"] = "ファイルインクルージョン";
+$MESS["VULNSCAN_OTHER_HELP"] = "説明なし";
+$MESS["VULNSCAN_OTHER_NAME"] = "潜在的なシステムロジックの変更";
+$MESS["VULNSCAN_POP_HELP"] = "ユーザーデータのシリアル化解除は深刻な脆弱性となります。続きを読む:<a href=\"https://rdot.org/forum/showthread.php?t=950\">https://rdot.org/forum/showthread.php?t=950</a>";
+$MESS["VULNSCAN_POP_NAME"] = "データのシリアル化";
+$MESS["VULNSCAN_REQUIRE"] = "必要条件";
+$MESS["VULNSCAN_SIMILAR"] = "類似";
+$MESS["VULNSCAN_TOKENIZER_NOT_INSTALLED"] = "PHPトークナイザが有効になっていません  有効にしてテストを完了してください";
+$MESS["VULNSCAN_UNKNOWN"] = "潜在的な脆弱性";
+$MESS["VULNSCAN_UNKNOWN_HELP"] = "説明なし";
+$MESS["VULNSCAN_VULNCOUNTS"] = "発見される潜在的な問題:";
+$MESS["VULNSCAN_XSS_HELP"] = "攻撃者は、被害者のブラウザのコンテキストで任意の悪意のあるHTML/JSコードを実行することができます。 HTML/JSに出力する前に変数をフィルタリングすることをお勧めします。<br>もっと読む:<a href=\"https://www.owasp.org/index.php/Cross-site_Scripting_(XSS)\">https://www.owasp.org/index.php/Cross-site_Scripting_(XSS)</a>";
+$MESS["VULNSCAN_XSS_HELP_SAFE"] = "<b>htmlspecialcharsbx</b>を使用してください。属性値は常に二重引用符で囲みます。必要に応じてhrefおよびsrc属性値にプロトコル指定子(http)を指定します。";
+$MESS["VULNSCAN_XSS_NAME"] = "クロスサイトスクリプティング";
+?>

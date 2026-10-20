@@ -1,0 +1,7 @@
+<?
+$MESS["TASK_NAME_DISK_ADD"] = "新增";
+$MESS["TASK_NAME_DISK_EDIT"] = "編輯";
+$MESS["TASK_NAME_DISK_FULL"] = "完整存取";
+$MESS["TASK_NAME_DISK_READ"] = "讀取";
+$MESS["TASK_NAME_DISK_SHARING"] = "共用";
+?>

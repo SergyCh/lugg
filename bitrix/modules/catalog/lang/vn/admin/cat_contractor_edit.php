@@ -1,0 +1,24 @@
+<?php
+$MESS["CONTRACTOR_ADDRESS"] = "Địa chỉ";
+$MESS["CONTRACTOR_ADDRESS_JURIDICAL"] = "Địa chỉ  hợp pháp";
+$MESS["CONTRACTOR_COMPANY"] = "Tên công ty";
+$MESS["CONTRACTOR_DELETE"] = "Xoá";
+$MESS["CONTRACTOR_DELETE_CONFIRM"] = "Bạn có chắc chắn lả bạn muốn xóa nhà cung cấp này?";
+$MESS["CONTRACTOR_EMAIL"] = "E-Mail";
+$MESS["CONTRACTOR_INN"] = "ID thuế cá nhân";
+$MESS["CONTRACTOR_KPP"] = " ";
+$MESS["CONTRACTOR_LAST_NAME"] = "Tên";
+$MESS["CONTRACTOR_LIST"] = "Nhà cung cấp";
+$MESS["CONTRACTOR_NAME"] = "Họ";
+$MESS["CONTRACTOR_NEW"] = "Thêm";
+$MESS["CONTRACTOR_PHONE"] = "Điện thoại";
+$MESS["CONTRACTOR_POSTINDEX"] = "Mã vùng";
+$MESS["CONTRACTOR_SECOND_NAME"] = "Tên gọi khác";
+$MESS["CONTRACTOR_TAB"] = "Nhà cung cấp";
+$MESS["CONTRACTOR_TAB_DESCR"] = "Nhà cung cấp";
+$MESS["CONTRACTOR_TITLE"] = "Họ và tên";
+$MESS["CONTRACTOR_TITLE_ADD"] = "Nhà cung cấp mới";
+$MESS["CONTRACTOR_TITLE_JURIDICAL"] = "Người liên hệ";
+$MESS["CONTRACTOR_TITLE_UPDATE"] = "Sửa nhà cung cấp #ID#";
+$MESS["CONTRACTOR_TYPE"] = "Loại nhà cung cấp";
+$MESS["CVAT_SORT"] = "Sắp xếp";

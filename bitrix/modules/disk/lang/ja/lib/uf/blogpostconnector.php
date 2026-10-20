@@ -1,0 +1,4 @@
+<?
+$MESS["DISK_UF_BLOG_POST_CONNECTOR_MEMBERS_ALL"] = "すべての社員宛て";
+$MESS["DISK_UF_BLOG_POST_CONNECTOR_TITLE"] = "社内掲示板の投稿";
+?>

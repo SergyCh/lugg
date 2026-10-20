@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_CATALOG_FIELD_ID"] = "ID";
+$MESS["CRM_ERR_REGISTER_CATALOG"] = "Ticari kataloğa kaydolurken hata oluştu.";
+$MESS["CRM_PRODUCT_CATALOG_PRODUCT_NAME"] = "Ürün";
+$MESS["CRM_PRODUCT_CATALOG_SECTION_NAME"] = "Kategori";
+$MESS["CRM_PRODUCT_CATALOG_TITLE"] = "CRM ürün kataloğu";
+$MESS["CRM_PRODUCT_CATALOG_TYPE_TITLE"] = "Kataloğun CRM'i";
+?>

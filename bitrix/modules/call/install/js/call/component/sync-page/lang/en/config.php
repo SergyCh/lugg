@@ -1,0 +1,21 @@
+<?php
+$MESS["CALL_SYNC_PAGE_BLOCK_BADGE_SOON"] = "Coming soon";
+$MESS["CALL_SYNC_PAGE_BLOCK_CALL_WITH_ME_DESC"] = "Click the link below to start or join a call.";
+$MESS["CALL_SYNC_PAGE_BLOCK_CALL_WITH_ME_TITLE"] = "Guest one-on-one call";
+$MESS["CALL_SYNC_PAGE_BLOCK_FREE_SLOTS_DESC"] = "Send a link to a time slot to your contacts.";
+$MESS["CALL_SYNC_PAGE_BLOCK_FREE_SLOTS_TITLE"] = "Time slots";
+$MESS["CALL_SYNC_PAGE_BLOCK_JOIN_MEETING_DESC"] = "Use invite link to join a call.";
+$MESS["CALL_SYNC_PAGE_BLOCK_JOIN_MEETING_TITLE"] = "Join";
+$MESS["CALL_SYNC_PAGE_BLOCK_SCHEDULE_MEETING_DESC"] = "Select the time and attendees.";
+$MESS["CALL_SYNC_PAGE_BLOCK_SCHEDULE_MEETING_TITLE"] = "Schedule your call";
+$MESS["CALL_SYNC_PAGE_BLOCK_START_CALL_BUTTON"] = "Start";
+$MESS["CALL_SYNC_PAGE_BLOCK_START_CALL_DESC"] = "Start your call in one click. You can add participants manually, or use the link to invite them.";
+$MESS["CALL_SYNC_PAGE_BLOCK_START_CALL_TITLE"] = "Start video call";
+$MESS["CALL_SYNC_PAGE_FREE_SLOTS_ERROR"] = "Could not open time slots. Try again.";
+$MESS["CALL_SYNC_PAGE_GUEST_LINK_COPIED"] = "Invite link has been copied.";
+$MESS["CALL_SYNC_PAGE_GUEST_LINK_COPY_ERROR"] = "Could not copy link. Try again.";
+$MESS["CALL_SYNC_PAGE_JOIN_POPUP_BUTTON"] = "Join";
+$MESS["CALL_SYNC_PAGE_JOIN_POPUP_INPUT_PLACEHOLDER"] = "Invite link";
+$MESS["CALL_SYNC_PAGE_JOIN_POPUP_TITLE"] = "Use the link you received to join the video call";
+$MESS["CALL_SYNC_PAGE_SCHEDULE_MEETING_ERROR"] = "Could not open event form. Try again.";
+$MESS["CALL_SYNC_PAGE_START_CALL_ERROR"] = "Could not start the call. Try again.";

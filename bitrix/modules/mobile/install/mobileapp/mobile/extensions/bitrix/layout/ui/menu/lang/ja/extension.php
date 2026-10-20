@@ -1,0 +1,5 @@
+<?php
+$MESS["UI_MENU_ITEM_TYPE_DESKTOP"] = "フルバージョンを開く";
+$MESS["UI_MENU_ITEM_TYPE_HELPDESK"] = "ヘルプ";
+$MESS["UI_MENU_ITEM_TYPE_QR_LINK_ERROR_TEXT"] = "QR コードのリンクが見つかりません。";
+$MESS["UI_MENU_ITEM_TYPE_QR_LINK_ERROR_TITLE"] = "不具合が発生しました。";

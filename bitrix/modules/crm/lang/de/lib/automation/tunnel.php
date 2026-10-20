@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_AUTOMATION_TUNNEL_ADD_ERROR_EXTERNAL_TEMPLATE"] = "Zu einer benutzerdefinierten Workflow-Vorlage kann keine Automatisierungsregel hinzugefügt werden";
+$MESS["CRM_AUTOMATION_TUNNEL_ADD_ERROR_SAME_CATEGORY"] = "In einem Funnel kann kein Tunnel erstellt werden";
+$MESS["CRM_AUTOMATION_TUNNEL_ROBOT_TITLE"] = "Auftrag kopieren";
+$MESS["CRM_AUTOMATION_TUNNEL_UNAVAILABLE"] = "In Ihrem aktuellen Tarif können Sie keine Tunnel erstellen";
+?>

@@ -1,0 +1,15 @@
+<?
+$MESS["CRM_DEAL_RECURRING_ENTITY_ACTIVE_FIELD"] = "सक्रिय";
+$MESS["CRM_DEAL_RECURRING_ENTITY_BASED_ID_FIELD"] = "डील के आधार पर निर्मित";
+$MESS["CRM_DEAL_RECURRING_ENTITY_CATEGORY_ID_FIELD"] = "नई डील श्रेणी";
+$MESS["CRM_DEAL_RECURRING_ENTITY_COUNTER_REPEAT_FIELD"] = "बनाए गए उदाहरणों की संख्या";
+$MESS["CRM_DEAL_RECURRING_ENTITY_DEAL_ID_FIELD"] = "आवर्ती डील आईडी";
+$MESS["CRM_DEAL_RECURRING_ENTITY_ID_FIELD"] = "आईडी";
+$MESS["CRM_DEAL_RECURRING_ENTITY_IS_LIMIT_FIELD"] = "प्रतिबंध विधि";
+$MESS["CRM_DEAL_RECURRING_ENTITY_LAST_EXECUTION_FIELD"] = "पिछली आवर्ती डील बनने की तिथि";
+$MESS["CRM_DEAL_RECURRING_ENTITY_LIMIT_DATE_FIELD"] = "तिथि से";
+$MESS["CRM_DEAL_RECURRING_ENTITY_LIMIT_REPEAT_FIELD"] = "उदाहरणों की संख्या से";
+$MESS["CRM_DEAL_RECURRING_ENTITY_NEXT_EXECUTION_FIELD"] = "अगली आवर्ती डील बनाने की तिथि";
+$MESS["CRM_DEAL_RECURRING_ENTITY_PARAMS_FIELD"] = "अगली आवर्ती डील की गणना करने के पैरामीटर";
+$MESS["CRM_DEAL_RECURRING_ENTITY_START_DATE_FIELD"] = "आवर्ती डील बनाना आरंभ करने की तिथि";
+?>

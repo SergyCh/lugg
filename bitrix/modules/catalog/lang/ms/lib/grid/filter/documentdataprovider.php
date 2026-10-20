@@ -1,0 +1,20 @@
+<?php
+$MESS["DOCUMENT_CONTRACTOR_ID_NAME"] = "Penjual";
+$MESS["DOCUMENT_CREATED_BY_NAME"] = "Dicipta oleh";
+$MESS["DOCUMENT_DATE_CREATE_NAME"] = "Dicipta pada";
+$MESS["DOCUMENT_DATE_DOCUMENT_NAME"] = "Tarikh dokumen inventori";
+$MESS["DOCUMENT_DATE_MODIFY_NAME"] = "Diubah suai pada";
+$MESS["DOCUMENT_DATE_STATUS_NAME"] = "Status diubah suai pada";
+$MESS["DOCUMENT_DOC_NUMBER_NAME"] = "Dokumen inventori #";
+$MESS["DOCUMENT_DOC_TYPE_NAME"] = "Jenis objek inventori";
+$MESS["DOCUMENT_ID_NAME"] = "ID";
+$MESS["DOCUMENT_MODIFIED_BY_NAME"] = "Diubah suai oleh";
+$MESS["DOCUMENT_RESPONSIBLE_ID_NAME"] = "Orang yang bertanggungjawab";
+$MESS["DOCUMENT_STATUS_BY_NAME"] = "Status diubah suai oleh";
+$MESS["DOCUMENT_STATUS_NAME"] = "Status";
+$MESS["DOCUMENT_STORES_NAME"] = "Gudang";
+$MESS["DOCUMENT_TITLE_NAME"] = "Nama";
+$MESS["DOCUMENT_TOTAL_NAME"] = "Jumlah";
+$MESS["DOCUMENT_TYPE_A"] = "Penerimaan stok";
+$MESS["DOCUMENT_TYPE_NAME"] = "Jenis";
+$MESS["DOCUMENT_TYPE_S"] = "Pelarasan stok";

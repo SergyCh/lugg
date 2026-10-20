@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_QUOTE_CONV_DIALOG_CANCEL_BTN"] = "रद्द करें";
+$MESS["CRM_QUOTE_EDIT_BUTTON_CANCEL"] = "रद्द करें";
+$MESS["CRM_QUOTE_EDIT_BUTTON_SAVE"] = "सेव करें";
+?>

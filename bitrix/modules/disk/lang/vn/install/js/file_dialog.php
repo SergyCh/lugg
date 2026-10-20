@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE"] = "Để tải một tập tin từ một ổ đĩa ngoài, <br/> xin vui lòng đăng nhập vào <a id=\"bx-js-disk-run-oauth-modal\" href=\"#\">#SERVICE#</a> tài khoản.";
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE_DETAIL"] = "<p>Các tập tin sẽ được lưu vào thư mục đã tải Bitrix24.Drive của. Các tập tin bên ngoài sẽ không được theo dõi để cập nhật thêm.</p> <p>Sau khi tài khoản bên ngoài của bạn được thêm vào Bitrix24, điều đó sẽ có thể truy cập bởi bất kỳ chức năng có thể sử dụng nó.</p>";
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE_DETAIL_B24"] = "<p>Các tập tin sẽ được lưu vào thư mục đã tải Bitrix24.Drive của. Các tập tin bên ngoài sẽ không được theo dõi để cập nhật thêm.</p> <p>Sau khi tài khoản bên ngoài của bạn được thêm vào Bitrix24, nó sẽ có thể truy cập bởi bất kỳ chức năng có thể sử dụng nó.</p> <p>Sử dụng Bitrix của bạn .Passport trang để ngắt kết nối các dịch vụ bên ngoài.</p>";
+?>

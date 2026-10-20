@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_STORAGE_APPLICATION"] = "附件";
+$MESS["CRM_STORAGE_CALL_RECORD"] = "电话会话录音";
+$MESS["CRM_STORAGE_EMAIL"] = "电子邮件文件";
+?>

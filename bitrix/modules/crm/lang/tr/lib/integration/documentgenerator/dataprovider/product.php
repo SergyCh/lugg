@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_DOCGEN_DATAPROVIDER_PRODUCT_ID_TITLE"] = "ID";
+$MESS["CRM_DOCGEN_DATAPROVIDER_PRODUCT_TAX_RATE_NAME_TITLE"] = "Vergi oranı (mevcut \"Vergi hariç\" vergi oranıyla birlikte)";
+$MESS["CRM_DOCGEN_DATAPROVIDER_PRODUCT_TAX_RATE_TITLE"] = "Vergi oranı";
+$MESS["CRM_DOCGEN_DATAPROVIDER_TITLE_FULL_TITLE"] = "Önemli özellikler içeren ürün adı";
+$MESS["CRM_DOCGEN_DATAPROVIDER_TITLE_TITLE"] = "Ürün adı";

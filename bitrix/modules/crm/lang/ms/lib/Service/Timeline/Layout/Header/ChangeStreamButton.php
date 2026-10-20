@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_TIMELINE_MENU_FASTEN"] = "Tandakan";
+$MESS["CRM_TIMELINE_MENU_UNFASTEN"] = "Nyahtanda";

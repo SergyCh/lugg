@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_DOCGEN_VALUE_TAX_RATE_TAX_FREE"] = "ไม่รวมภาษี";
+$MESS["CRM_DOCGEN_VALUE_TAX_RATE_TITLE"] = "อัตราภาษี";

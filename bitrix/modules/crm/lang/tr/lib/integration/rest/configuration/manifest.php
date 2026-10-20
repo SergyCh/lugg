@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_CONFIGURATION_MANIFEST_ACTION_DESCRIPTION_CRM_FORM"] = "CRM formlarınızı bir dosyaya kaydetmek için \"Dışa Aktar\"a tıklayın";
+$MESS["CRM_CONFIGURATION_MANIFEST_ACTION_DESCRIPTION_CRM_SMART_ROBOTS"] = "Akıllı Komut Dosyalarınızı bir dosyaya kaydetmek için \"Export\" düğmesine tıklayın";
+$MESS["CRM_CONFIGURATION_MANIFEST_ACTION_DESCRIPTION_VERTICAL_CRM"] = "CRM ön ayarınızı bir dosyaya kaydetmek için \"Dışa Aktar\"ı tıklayın";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_CRM_FORM"] = "CRM formlarını dışa aktar";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_CRM_SMART_ROBOTS"] = "Akıllı komut dosyalarını dışa aktarın";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_IMPORT_CRM_SMART_ROBOTS"] = "Akıllı komut dosyasını içe aktarın";
+$MESS["CRM_CONFIGURATION_MANIFEST_BLOCK_TITLE_VERTICAL_CRM"] = "CRM çözüm ön ayarını dışa aktar";
+$MESS["CRM_CONFIGURATION_MANIFEST_DESCRIPTION_CRM_FORM"] = "Sadece birkaç dakika içinde işletmenizde CRM formlarını kullanmaya hazır olun!";
+$MESS["CRM_CONFIGURATION_MANIFEST_DESCRIPTION_CRM_SMART_ROBOTS"] = "Sadece birkaç dakika içinde işletmenizde Akıllı Komut Dosyalarını kullanmaya hazır olun!";
+$MESS["CRM_CONFIGURATION_MANIFEST_DESCRIPTION_VERTICAL_CRM"] = "Sadece birkaç dakika içinde işletmenizde CRM'yi kullanmaya hazır olun!";
+$MESS["CRM_CONFIGURATION_MANIFEST_IMPORT_DESCRIPTION_UPLOAD_CRM_SMART_ROBOTS"] = "Akıllı komut dosyası bilgilerini içeren bir dosya yükleyin";
+$MESS["CRM_CONFIGURATION_MANIFEST_IMPORT_INSTALL_FINISH_TEXT_CRM_SMART_ROBOTS"] = "Akıllı Komut Dosyaları başarıyla içe aktarıldı";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_CRM_FORM"] = "CRM formlarını dışa aktar";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_CRM_SMART_ROBOTS"] = "Akıllı komut dosyalarını dışa aktarın";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_IMPORT_CRM_SMART_ROBOTS"] = "Akıllı komut dosyasını içe aktarın";
+$MESS["CRM_CONFIGURATION_MANIFEST_PAGE_TITLE_VERTICAL_CRM"] = "CRM çözüm ön ayarını dışa aktar";
+$MESS["CRM_CONFIGURATION_MANIFEST_TITLE_CRM_FORM"] = "CRM formları";
+$MESS["CRM_CONFIGURATION_MANIFEST_TITLE_CRM_SMART_ROBOTS"] = "Akıllı komut dosyaları";
+$MESS["CRM_CONFIGURATION_MANIFEST_TITLE_VERTICAL_CRM"] = "CRM çözüm ön ayarı";

@@ -1,0 +1,52 @@
+<?php
+$MESS["CRM_MENU_RIGHTS_CATEGORY_ALL_FOR_ALL"] = "向所有使用者授予存取權限";
+$MESS["CRM_MENU_RIGHTS_CATEGORY_COPY_FROM_TUNNELS"] = "從管道複製存取權限";
+$MESS["CRM_MENU_RIGHTS_CATEGORY_CUSTOM"] = "自訂存取設定";
+$MESS["CRM_MENU_RIGHTS_CATEGORY_NONE_FOR_ALL"] = "關閉所有使用者的存取權限";
+$MESS["CRM_MENU_RIGHTS_CATEGORY_OWN_FOR_ALL"] = "只授予存取我的交易的權限";
+$MESS["CRM_ST_ACTION_COPY"] = "複製";
+$MESS["CRM_ST_ACTION_MOVE"] = "移動";
+$MESS["CRM_ST_ADD_FUNNEL_BUTTON"] = "新增漏斗圖";
+$MESS["CRM_ST_ADD_NEW_CATEGORY_BUTTON_LABEL"] = "新增銷售漏斗圖";
+$MESS["CRM_ST_CATEGORY_DRAG_BUTTON"] = "拖曳以對漏斗圖進行排序";
+$MESS["CRM_ST_CONFIRM_STAGE_REMOVE_TEXT"] = "您是否確定要刪除階段？";
+$MESS["CRM_ST_DOT_TITLE"] = "拖曳以建立通路";
+$MESS["CRM_ST_EDIT_CATEGORY_TITLE"] = "編輯名稱";
+$MESS["CRM_ST_EDIT_RIGHTS_CATEGORY"] = "編輯設定";
+$MESS["CRM_ST_ERROR_POPUP_CLOSE_BUTTON_LABEL"] = "關閉";
+$MESS["CRM_ST_ERROR_POPUP_TITLE"] = "錯誤";
+$MESS["CRM_ST_GENERATOR_HELP_BUTTON"] = "瞭解銷售增長相關資訊";
+$MESS["CRM_ST_GENERATOR_SETTINGS_LINK_LABEL"] = "銷售增長";
+$MESS["CRM_ST_HELP_BUTTON"] = "說明";
+$MESS["CRM_ST_NOTIFICATION_CHANGES_SAVED"] = "已經儲存變更。";
+$MESS["CRM_ST_REMOVE"] = "刪除";
+$MESS["CRM_ST_REMOVE_CATEGORY"] = "刪除漏斗圖";
+$MESS["CRM_ST_REMOVE_CATEGORY_CONFIRM_BUTTON_LABEL"] = "刪除";
+$MESS["CRM_ST_REMOVE_CATEGORY_CONFIRM_CANCEL_BUTTON_LABEL"] = "取消";
+$MESS["CRM_ST_REMOVE_CATEGORY_CONFIRM_POPUP_DESCRIPTION"] = "刪除漏斗圖將刪除所有配置的渠道";
+$MESS["CRM_ST_REMOVE_CATEGORY_CONFIRM_POPUP_TITLE"] = "刪除漏斗圖 \"#name#\"";
+$MESS["CRM_ST_REMOVE_CATEGORY_CONFIRM_REMOVE_BUTTON_LABEL"] = "刪除漏斗圖";
+$MESS["CRM_ST_ROBOTS_HELP_BUTTON"] = "瞭解 CRM 自動化相關資訊";
+$MESS["CRM_ST_ROBOTS_POPUP_TEXT"] = "
+	Bitrix24 CRM 自動化銷售<br><br>
+	建立 CRM 情景以推動您的交易：指派任務、計劃會議，啟動有目標性的廣告活動，並開具發票。自動化規則將指導您的主管，在每個交易階段完成下一步工作。<br><br>
+	觸發程序會自動回應客戶的操作 (造訪網站、填寫表單、發佈社交網絡意見或進行撥號)，並啟用自動化規則，以協助將潛在客戶轉為交易。<br><br>
+	自動化規則和觸發程序將執行所有一般操作，且無需對您的主管進行任何訓練：只需配置一次，即可連續運作！<br><br>
+	新增自動化規則，加速銷售增長！<br><br>
+	該工具僅在商務 Bitrix24 訂閱方案中提供。
+";
+$MESS["CRM_ST_ROBOTS_POPUP_TITLE"] = "自動化規則";
+$MESS["CRM_ST_ROBOT_ACTION_COPY"] = "複製助手";
+$MESS["CRM_ST_ROBOT_ACTION_MOVE"] = "移動助手";
+$MESS["CRM_ST_ROBOT_SETTINGS_LINK_LABEL"] = "配置自動化規則";
+$MESS["CRM_ST_SAVE_ERROR"] = "儲存漏斗圖時，出現錯誤";
+$MESS["CRM_ST_SETTINGS"] = "配置";
+$MESS["CRM_ST_STAGES_DISABLED"] = "階段已停用";
+$MESS["CRM_ST_STAGES_GROUP_FAIL"] = "失敗的";
+$MESS["CRM_ST_STAGES_GROUP_IN_PROGRESS"] = "進行中";
+$MESS["CRM_ST_STAGES_GROUP_SUCCESS"] = "成功";
+$MESS["CRM_ST_TITLE_EDITOR_PLACEHOLDER"] = "新漏斗圖";
+$MESS["CRM_ST_TITLE_EDITOR_PLACEHOLDER2"] = "新管道";
+$MESS["CRM_ST_TUNNEL_BUTTON_LABEL"] = "通路";
+$MESS["CRM_ST_TUNNEL_BUTTON_TITLE"] = "編輯或刪除通路";
+$MESS["CRM_ST_TUNNEL_EDIT_ACCESS_DENIED"] = "權限不足，無法建立通路。";

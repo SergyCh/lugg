@@ -1,0 +1,20 @@
+<?php
+$MESS["iblock_dep_act"] = "Bölüm aktif";
+$MESS["iblock_dep_addit"] = "Ek";
+$MESS["iblock_dep_changed"] = "Değiştirildi";
+$MESS["iblock_dep_chief"] = "Şef";
+$MESS["iblock_dep_code"] = "Simgesel kod";
+$MESS["iblock_dep_created"] = "Oluşturuldu";
+$MESS["iblock_dep_dep"] = "Bölüm";
+$MESS["iblock_dep_desc"] = "Açıklama";
+$MESS["iblock_dep_det_pict"] = "Ayrıntı resmi";
+$MESS["iblock_dep_name"] = "Bölüm Adı";
+$MESS["iblock_dep_name1"] = "Şirketim";
+$MESS["iblock_dep_name2"] = "Muhasebe Bölümü";
+$MESS["iblock_dep_name3"] = "Satış Bölümü";
+$MESS["iblock_dep_name5"] = "Pazarlama Bölümü";
+$MESS["iblock_dep_parent"] = "Üst düzey bölüm";
+$MESS["iblock_dep_pict"] = "Görsel";
+$MESS["iblock_dep_sort"] = "Sıralama düzeni";
+$MESS["iblock_dep_userprop"] = "Kullanıcı özellikleri";
+$MESS["iblock_dep_userprop_add"] = "Kullanıcı özelliği ekle";

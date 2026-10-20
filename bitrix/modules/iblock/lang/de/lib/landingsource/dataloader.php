@@ -1,0 +1,4 @@
+<?
+$MESS["PRODUCT_FIELD_STATUS_YES"] = "ja";
+$MESS["PRODUCT_FIELD_STATUS_NO"] = "nein";
+?>

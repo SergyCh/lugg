@@ -1,0 +1,30 @@
+<?
+$MESS["IBLOCK_ALL"] = "(どれでも)";
+$MESS["IBLOCK_NO"] = "いいえ";
+$MESS["IBLOCK_YES"] = "はい";
+$MESS["IBP_ADM_ACTIVE"] = "アクティブ";
+$MESS["IBP_ADM_CODE"] = "シンボリックコード";
+$MESS["IBP_ADM_CONFIRM_DEL_MESSAGE"] = "このプロパティ値に関連するすべての情報は削除されます。 続行しますか?";
+$MESS["IBP_ADM_DELETE_ERROR"] = "オブジェクトの削除中にエラーが発生しました";
+$MESS["IBP_ADM_FILTRABLE"] = "フィルターに表示する";
+$MESS["IBP_ADM_HINT"] = "ヒント";
+$MESS["IBP_ADM_ID"] = "ID";
+$MESS["IBP_ADM_IS_REQUIRED"] = "必須";
+$MESS["IBP_ADM_MULTIPLE"] = "複数";
+$MESS["IBP_ADM_NAME"] = "名前";
+$MESS["IBP_ADM_PAGER"] = "プロパティ";
+$MESS["IBP_ADM_PROPERTY_TYPE"] = "タイプ";
+$MESS["IBP_ADM_SAVE_ERROR"] = "レコードの保存中にエラーが発生しました##ID#:#ERROR_TEXT#";
+$MESS["IBP_ADM_SEARCHABLE"] = "検索";
+$MESS["IBP_ADM_SORT"] = "並べ替え";
+$MESS["IBP_ADM_TITLE"] = "#IBLOCK_NAME#:プロパティ";
+$MESS["IBP_ADM_TO_ADD"] = "プロパティを追加";
+$MESS["IBP_ADM_TO_ADD_TITLE"] = "新しいプロパティを追加する";
+$MESS["IBP_ADM_WITH_DESCRIPTION"] = "説明がある";
+$MESS["IBP_ADM_XML_ID"] = "外部ID";
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "有効にする";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "チェック済み:";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "無効にする";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "削除";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "選択済み:";
+?>

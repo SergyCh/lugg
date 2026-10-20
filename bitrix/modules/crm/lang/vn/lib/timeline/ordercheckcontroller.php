@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ORDER_CHECK_LEGEND"] = "cho #SUM_WITH_CURRENCY# vào ngày #DATE_CREATE#";
+$MESS["CRM_ORDER_CHECK_TITLE"] = "Biên lai ##CHECK_ID#";
+?>

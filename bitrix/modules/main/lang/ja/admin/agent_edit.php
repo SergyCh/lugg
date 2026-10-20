@@ -1,0 +1,29 @@
+<?
+$MESS["MAIN_AGENT_ACTIVE"] = "アクティブ";
+$MESS["MAIN_AGENT_DELETE_RECORD_CONF"] = "このエージェントを削除してもよろしいですか?";
+$MESS["MAIN_AGENT_DEL_EXEC"] = "エージェントは正常に実行された後、またはエラーの結果として削除されました";
+$MESS["MAIN_AGENT_DEL_RECORD"] = "削除";
+$MESS["MAIN_AGENT_DEL_RECORD_TITLE"] = "エージェントを削除する";
+$MESS["MAIN_AGENT_EDIT_PAGE_TITLE"] = "担当者##ID#";
+$MESS["MAIN_AGENT_EROR_NAME"] = "不正な担当者名が指定されました!";
+$MESS["MAIN_AGENT_ERROR_SAVING"] = "エラー!";
+$MESS["MAIN_AGENT_INTERVAL"] = "間隔(秒):";
+$MESS["MAIN_AGENT_LAST_EXEC"] = "最終実行日:";
+$MESS["MAIN_AGENT_MODULE_ID"] = "モジュール:";
+$MESS["MAIN_AGENT_NAME"] = "エージェント機能:";
+$MESS["MAIN_AGENT_NEW_PAGE_TITLE"] = "新担当者";
+$MESS["MAIN_AGENT_NEW_RECORD"] = "追加";
+$MESS["MAIN_AGENT_NEW_RECORD_TITLE"] = "新しい担当者を追加する";
+$MESS["MAIN_AGENT_NEXT_EXEC"] = "次の実行の日付:";
+$MESS["MAIN_AGENT_PERIODICAL1"] = "エージェントを実行する:";
+$MESS["MAIN_AGENT_PERIODICAL_INTERVAL"] = "定期的に";
+$MESS["MAIN_AGENT_PERIODICAL_TIME"] = "特定の時刻に";
+$MESS["MAIN_AGENT_RECORD_LIST"] = "担当者リスト";
+$MESS["MAIN_AGENT_RECORD_LIST_TITLE"] = "担当者リストに移動";
+$MESS["MAIN_AGENT_SAVE_BUTTON"] = "保存";
+$MESS["MAIN_AGENT_SORT"] = "並べ替え:";
+$MESS["MAIN_AGENT_START_EXEC"] = "次の実行の日時";
+$MESS["MAIN_AGENT_TAB"] = "担当者";
+$MESS["MAIN_AGENT_TAB_TITLE"] = "パラメータ";
+$MESS["MAIN_AGENT_USER_ID"] = "ユーザーID:";
+?>

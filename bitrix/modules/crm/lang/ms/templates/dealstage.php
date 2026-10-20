@@ -1,0 +1,24 @@
+<?php
+$MESS["CRM_BP_DEAL_PROPERTIES_1"] = "Proses perniagaan didorong oleh keadaan";
+$MESS["CRM_BP_DEAL_PROPERTIES_1_TITLE"] = "Status: Baru (analisis)";
+$MESS["CRM_BP_DEAL_PROPERTIES_2"] = "Acara Kekerang";
+$MESS["CRM_BP_DEAL_PROPERTIES_2_TITLE"] = "Cipta tawaran";
+$MESS["CRM_BP_DEAL_PROPERTIES_3_TITLE"] = "Tetapkan status";
+$MESS["CRM_BP_DEAL_PROPERTIES_4_TITLE"] = "Masukkan status";
+$MESS["CRM_BP_DEAL_PROPERTIES_5_TITLE"] = "Sunting dokumen";
+$MESS["CRM_BP_DEAL_PROPERTIES_6_TITLE"] = "Memproses";
+$MESS["CRM_BP_DEAL_PROPERTIES_7_TITLE"] = "Status: tawaran baru";
+$MESS["CRM_BP_DEAL_PROPERTIES_8_TITLE"] = "Sebut harga";
+$MESS["CRM_BP_DEAL_PROPERTIES_10_TITLE"] = "Gagal";
+$MESS["CRM_BP_DEAL_PROPERTIES_11_TITLE"] = "Invois";
+$MESS["CRM_BP_DEAL_PROPERTIES_13_TITLE"] = "Status: gagal";
+$MESS["CRM_BP_DEAL_PROPERTIES_14_TITLE"] = "Sebut harga";
+$MESS["CRM_BP_DEAL_PROPERTIES_15_TITLE"] = "Status: Invois";
+$MESS["CRM_BP_DEAL_PROPERTIES_16_TITLE"] = "Berjaya";
+$MESS["CRM_BP_DEAL_PROPERTIES_17_TITLE"] = "Status: berjaya";
+$MESS["CRM_BP_DEAL_PROPERTIES_18_TITLE"] = "Kod PHP";
+$MESS["CRM_BP_DEAL_PROPERTIES_19_TITLE"] = "Prajualan";
+$MESS["CRM_BP_DEAL_PROPERTIES_20_TITLE"] = "Masa mula tugas";
+$MESS["CRM_BP_DEAL_TASK_NAME"] = "Prajualan pada urusan: {=Document:TITLE}  (ditetapkan daripada proses perniagaan)";
+$MESS["CRM_BP_DEAL_TASK_TEXT"] = "Melaksanakan prajualan pada urusan: {= Dokumen: TITLE}";
+$MESS["CRM_BP_DEAL_TITLE"] = "Pelaksanaan Urus Niaga mengikut peringkat";

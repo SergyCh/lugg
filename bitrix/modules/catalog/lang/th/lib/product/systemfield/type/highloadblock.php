@@ -1,0 +1,3 @@
+<?php
+$MESS["BX_CATALOG_PRODUCT_SYSTEMFIELD_HIGHLOADBLOCK_ERR_MODULE_IS_ABSENT"] = "ไม่ได้ติดตั้งโมดูลบล็อกข้อมูลไฮโหลด";
+$MESS["BX_CATALOG_PRODUCT_SYSTEMFIELD_HIGHLOADBLOCK_ERR_TRANFORM_VALUE"] = "เกิดข้อผิดพลาดในการอัปเดตไอดีภายนอกในพจนานุกรม #DICTIONARY#: #ERROR#";

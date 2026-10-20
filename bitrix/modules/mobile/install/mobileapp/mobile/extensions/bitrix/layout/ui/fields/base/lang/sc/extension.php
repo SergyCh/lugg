@@ -1,0 +1,3 @@
+<?php
+$MESS["FIELDS_BASE_EMPTY_TITLE"] = "无标题";
+$MESS["FIELDS_BASE_EMPTY_VALUE"] = "空";

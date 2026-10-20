@@ -1,0 +1,27 @@
+<?php
+$MESS["CC_BLL_ACCESS_DENIED"] = "Không đủ quyền để xem và chỉnh sửa danh sách.";
+$MESS["CC_BLL_ANY"] = "bất kỳ";
+$MESS["CC_BLL_COLUMN_BIZPROC"] = "Quy trình kinh doanh";
+$MESS["CC_BLL_COLUMN_SECTION"] = "Mục";
+$MESS["CC_BLL_COMMENTS"] = "bình luận";
+$MESS["CC_BLL_DELETE_ERROR"] = "lỗi khi xóa";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_COPY"] = "Sao chép";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_DELETE"] = "Xoá";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_DELETE_CONF"] = "Bạn có chắc chắn muốn xóa yếu tố này?";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_EDIT"] = "Sửa";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_RUNNING_BP"] = "chạy lưu đồ";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_START_BP"] = "Chạy quy trình kinh doanh";
+$MESS["CC_BLL_ELEMENT_ACTION_MENU_VIEW"] = "Xem";
+$MESS["CC_BLL_EXTERNAL_LOCK"] = "Khóa";
+$MESS["CC_BLL_LISTS_FOR_SONET_GROUP_DISABLED"] = "Danh sách bị vô hiệu hóa cho nhóm này.";
+$MESS["CC_BLL_MODULE_NOT_INSTALLED"] = "Mô-đun Danh sách Chung không được cài đặt.";
+$MESS["CC_BLL_SECTION"] = "Mụv";
+$MESS["CC_BLL_TITLE"] = "Danh sách: #NAME#";
+$MESS["CC_BLL_TITLE_PROCESS"] = "lưu đồ:#NAME#";
+$MESS["CC_BLL_UNKNOWN_ERROR"] = "Lỗi Unknown.";
+$MESS["CC_BLL_UPPER_LEVEL"] = "Cấp cao hơn";
+$MESS["CC_BLL_WRONG_IBLOCK"] = "Danh sác được chỉ định là không chính xác.";
+$MESS["CC_BLL_WRONG_IBLOCK_TYPE"] = "Loại khối thông tin không chính xác.";
+$MESS["CT_BLL_BIZPROC_DELETE"] = "xóa lưu đồ";
+$MESS["CT_BLL_BIZPROC_STOP"] = "dừng lưu đồ";
+$MESS["CT_BLL_UN_LOCK_ELEMENT"] = "Mở khóa";

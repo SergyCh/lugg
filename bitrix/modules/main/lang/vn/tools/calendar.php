@@ -1,0 +1,31 @@
+<?
+$MESS["calend_apr"] = "Tháng 4";
+$MESS["calend_aug"] = "Tháng 8";
+$MESS["calend_curr"] = "Đến tháng hiện tại";
+$MESS["calend_date"] = "Chèn ngày";
+$MESS["calend_des"] = "Tháng 12";
+$MESS["calend_feb"] = "Tháng 2";
+$MESS["calend_fr"] = "T6";
+$MESS["calend_jan"] = "Tháng 1";
+$MESS["calend_jul"] = "Tháng 7";
+$MESS["calend_jun"] = "Tháng 6";
+$MESS["calend_mar"] = "Tháng 3";
+$MESS["calend_may"] = "Tháng 5";
+$MESS["calend_mo"] = "T2";
+$MESS["calend_next_mon"] = "Tháng sau";
+$MESS["calend_next_year"] = "Năm tới";
+$MESS["calend_nov"] = "Tháng 11";
+$MESS["calend_okt"] = "Tháng 10";
+$MESS["calend_per_mon"] = "Thời gian: tháng";
+$MESS["calend_per_week"] = "Thời gian: tuần";
+$MESS["calend_per_year"] = "Thời gian: năm";
+$MESS["calend_prev_mon"] = "Tháng trước";
+$MESS["calend_prev_year"] = "Năm trước";
+$MESS["calend_sa"] = "T7";
+$MESS["calend_sep"] = "Tháng 9";
+$MESS["calend_su"] = "CN";
+$MESS["calend_th"] = "T5";
+$MESS["calend_title"] = "Lịch";
+$MESS["calend_tu"] = "T3";
+$MESS["calend_we"] = "T4";
+?>

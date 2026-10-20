@@ -1,0 +1,12 @@
+<?php
+$MESS["CRM_ACTIVITY_ERROR_DT_1"] = "Hatalı öğe türü.";
+$MESS["CRM_ACTIVITY_ERROR_ENTITY_ID"] = "Varlık kimliği";
+$MESS["CRM_ACTIVITY_ERROR_ENTITY_LIST_FIELDS"] = "Varlık alanını seç.";
+$MESS["CRM_ACTIVITY_ERROR_ENTITY_TYPE"] = "Varlık türü";
+$MESS["CRM_ACTIVITY_ERROR_FIELD_REQUIED"] = "'#FIELD#' alanı gerekli.";
+$MESS["CRM_ACTIVITY_ERROR_FIELD_TYPE"] = "'#FIELD#' alanı geçersiz bir tür belirtiyor.";
+$MESS["CRM_ACTIVITY_FIELD_MAIN_NO"] = "Hayır";
+$MESS["CRM_ACTIVITY_FIELD_MAIN_YES"] = "Evet";
+$MESS["CRM_ACTIVITY_FIELD_USER_TITLE"] = "(Kullanıcı)";
+$MESS["CRM_ACTIVITY_LABLE_PRINTABLE_VERSION"] = "Basılı sürüm:";
+$MESS["CRM_ACTIVITY_LABLE_SELECT_FIELDS"] = "Alanları seç:";

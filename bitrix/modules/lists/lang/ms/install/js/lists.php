@@ -1,0 +1,4 @@
+<?
+$MESS["LISTS_ASSETS_JS_STATUS_ACTION_ERROR"] = "Itu suatu ralat.";
+$MESS["LISTS_ASSETS_JS_STATUS_ACTION_SUCCESS"] = "Kejayaan";
+?>

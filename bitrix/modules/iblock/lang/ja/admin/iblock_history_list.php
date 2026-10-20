@@ -1,0 +1,21 @@
+<?
+$MESS["IBLOCK_ADM_HISTORY_BAD_ELEMENT"] = "要素が見つからないか、アクセスが拒否されました";
+$MESS["IBLOCK_ADM_HISTORY_BAD_IBLOCK"] = "セクションが見つからないか、アクセスが拒否されました";
+$MESS["IBLOCK_ADM_HISTORY_COMPARE"] = "比較";
+$MESS["IBLOCK_ADM_HISTORY_COMPARE_ALERT"] = "比較する2つの文書を選択します";
+$MESS["IBLOCK_ADM_HISTORY_CONFIRM_DEL"] = "このレコードを削除してもよろしいですか?";
+$MESS["IBLOCK_ADM_HISTORY_DELETE"] = "削除";
+$MESS["IBLOCK_ADM_HISTORY_DELETE_ALT"] = "レコードを削除する";
+$MESS["IBLOCK_ADM_HISTORY_DELETE_ERROR"] = "レコードの削除中にエラー#";
+$MESS["IBLOCK_ADM_HISTORY_ORIGINAL"] = "現行版";
+$MESS["IBLOCK_ADM_HISTORY_ORIGINAL_TITLE"] = "要素の現在のバージョンを表示するにはクリックしてください";
+$MESS["IBLOCK_ADM_HISTORY_PAGER"] = "レコード";
+$MESS["IBLOCK_ADM_HISTORY_RESTORE"] = "復元";
+$MESS["IBLOCK_ADM_HISTORY_RESTORE_ALT"] = "履歴からレコードを復元する";
+$MESS["IBLOCK_ADM_HISTORY_RESTORE_CONFIRM"] = "履歴からこのレコードを復元してもよろしいですか?";
+$MESS["IBLOCK_ADM_HISTORY_RESTORE_ERROR"] = "レコード#";
+$MESS["IBLOCK_ADM_HISTORY_TITLE"] = "レコード##ID#の変更履歴";
+$MESS["IBLOCK_ADM_HISTORY_UPDERR3"] = "レコードの更新中のエラー:アクセスが拒否されました";
+$MESS["IBLOCK_ADM_HISTORY_VIEW"] = "表示";
+$MESS["IBLOCK_ADM_HISTORY_VIEW_ALT"] = "レコードを見る";
+?>

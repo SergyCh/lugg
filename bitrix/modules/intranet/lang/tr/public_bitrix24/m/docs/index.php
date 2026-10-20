@@ -1,0 +1,3 @@
+<?
+$MESS["TITLE"] = "Tüm Belgeler";
+?>

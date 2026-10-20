@@ -1,0 +1,5 @@
+<?
+$MESS["DOCGEN_ROLE_NAME_ADMIN"] = "管理者";
+$MESS["DOCGEN_ROLE_NAME_CHIEF"] = "最高経営責任者";
+$MESS["DOCGEN_ROLE_NAME_MANAGER"] = "マネージャー";
+?>

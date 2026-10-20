@@ -1,0 +1,13 @@
+<?php
+$MESS["CRM_TRACKING_SOURCE_BASE_ADS_DESC"] = "%name% reklam kaynağı";
+$MESS["CRM_TRACKING_SOURCE_BASE_DESC_OTHER"] = "Diğer trafik, Satış Zekasındaki mevcut kaynakların hiçbirine ait olmayan tüm müşterileri içerir.";
+$MESS["CRM_TRACKING_SOURCE_BASE_NAME_FB"] = "Facebook";
+$MESS["CRM_TRACKING_SOURCE_BASE_NAME_GOOGLE"] = "Google Ads";
+$MESS["CRM_TRACKING_SOURCE_BASE_NAME_INSTAGRAM"] = "Instagram";
+$MESS["CRM_TRACKING_SOURCE_BASE_NAME_ORGANIC"] = "Doğal trafik";
+$MESS["CRM_TRACKING_SOURCE_BASE_NAME_OTHER"] = "Diğer trafik";
+$MESS["CRM_TRACKING_SOURCE_BASE_NAME_SENDER-MAIL"] = "Email Marketing";
+$MESS["CRM_TRACKING_SOURCE_BASE_NAME_VK"] = "VK";
+$MESS["CRM_TRACKING_SOURCE_BASE_NAME_YANDEX"] = "Yandex.Direct";
+$MESS["CRM_TRACKING_SOURCE_BASE_SHORT_NAME_ORGANIC"] = "Doğal";
+$MESS["CRM_TRACKING_SOURCE_BASE_TRAFFIC_DESC"] = "%name% trafik kaynağı";

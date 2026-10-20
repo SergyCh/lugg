@@ -1,0 +1,5 @@
+<?php
+$MESS["SERVICES_MENU_TELEPHONY_ANALYTICS"] = "สถิติการโทร";
+$MESS["SERVICES_MENU_TELEPHONY_CONNECT"] = "การเชื่อมต่อ";
+$MESS["SERVICES_MENU_TELEPHONY_DETAIL"] = "รายละเอียดการโทร";
+$MESS["SERVICES_MENU_TELEPHONY_MY_LINES"] = "หมายเลขของฉัน";

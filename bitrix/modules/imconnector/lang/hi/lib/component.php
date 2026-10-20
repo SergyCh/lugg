@@ -1,0 +1,8 @@
+<?
+$MESS["IMCONNECTOR_COMPONENT_SETTINGS_CONFIRM_DISABLE"] = "यह कम्युनिकेशन चैनल डिस्कनेक्ट हो जाएगा, आपकी सभी प्राथमिकताओं को हटा दिया जाएगा। जारी रखें?";
+$MESS["IMCONNECTOR_COMPONENT_SETTINGS_CONFIRM_DISABLE_BUTTON_CANCEL"] = "रद्द करें";
+$MESS["IMCONNECTOR_COMPONENT_SETTINGS_CONFIRM_DISABLE_BUTTON_OK"] = "ठीक है";
+$MESS["IMCONNECTOR_COMPONENT_SETTINGS_CONFIRM_DISABLE_TITLE"] = "डिस्कनेक्शन की पुष्टि करें";
+$MESS["IMCONNECTOR_COMPONENT_SETTINGS_COPIED_TO_CLIPBOARD"] = "क्लिपबोर्ड पर कॉपी हुआ";
+$MESS["IMCONNECTOR_COMPONENT_SETTINGS_FAILED_TO_COPY"] = "क्लिपबोर्ड पर कॉपी करने में असमर्थ";
+?>

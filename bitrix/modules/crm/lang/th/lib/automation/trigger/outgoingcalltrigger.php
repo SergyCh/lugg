@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_OUTGOING_CALL_DESCRIPTION"] = "เปลี่ยนขั้นหลังจากพนักงานโทรหาลูกค้า";
+$MESS["CRM_AUTOMATION_TRIGGER_OUTGOING_CALL_NAME"] = "สายโทรออก";
+$MESS["CRM_AUTOMATION_TRIGGER_OUTGOING_CALL_NAME_1"] = "ติดตามสายโทรออก";

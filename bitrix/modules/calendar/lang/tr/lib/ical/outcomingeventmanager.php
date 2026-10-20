@@ -1,0 +1,11 @@
+<?php
+$MESS["EC_CALENDAR_ICAL_MAIL_CHANGE_FIELD_TITLE_ATTENDEES"] = "Etkinlik katılımcıları değişti";
+$MESS["EC_CALENDAR_ICAL_MAIL_CHANGE_FIELD_TITLE_DATE"] = "Etkinlik saati değiştirildi";
+$MESS["EC_CALENDAR_ICAL_MAIL_CHANGE_FIELD_TITLE_LOCATION"] = "Etkinlik yeri değiştirildi";
+$MESS["EC_CALENDAR_ICAL_MAIL_CHANGE_FIELD_TITLE_NAME"] = "Etkinlik konusu değiştirildi";
+$MESS["EC_CALENDAR_ICAL_MAIL_CHANGE_FIELD_TITLE_RRULE"] = "Yinelenen etkinlik kuralları değiştirildi";
+$MESS["EC_CALENDAR_ICAL_MAIL_METHOD_CANCEL"] = "Etkinlik iptal edildi";
+$MESS["EC_CALENDAR_ICAL_MAIL_METHOD_EDIT"] = "Etkinlik değişti";
+$MESS["EC_CALENDAR_ICAL_MAIL_METHOD_REPLY_ACCEPTED"] = "Davet kabul edildi";
+$MESS["EC_CALENDAR_ICAL_MAIL_METHOD_REPLY_DECLINED"] = "Davet reddedildi";
+$MESS["EC_CALENDAR_ICAL_MAIL_METHOD_REQUEST"] = "Davet";

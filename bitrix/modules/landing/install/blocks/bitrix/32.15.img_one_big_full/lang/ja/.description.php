@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_BLOCK_32_15_BLOCK"] = "ブロック";
+$MESS["LANDING_BLOCK_32_15_ELEMENTS"] = "アイテムコレクション";
+$MESS["LANDING_BLOCK_32_15_IMG"] = "画像";
+$MESS["LANDING_BLOCK_32_15_LINK"] = "リンク";
+$MESS["LANDING_BLOCK_32_15_NAME"] = "画像リンク付きテキスト";
+$MESS["LANDING_BLOCK_32_15_TITLE"] = "タイトル";
+?>

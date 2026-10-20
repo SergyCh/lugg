@@ -1,0 +1,21 @@
+<?php
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Modul CRM tidak dipasang.";
+$MESS["CRM_MODULE_NOT_INSTALLED_CATALOG"] = "Modul Katalog Komersial tidak dipasang.";
+$MESS["CRM_MODULE_NOT_INSTALLED_CURRENCY"] = "Modul Crm tidak dipasang.";
+$MESS["CRM_MODULE_NOT_INSTALLED_SALE"] = "Modul e-Store tidak dipasang.";
+$MESS["CRM_ORDER_SPLC_AMOUNT"] = "Untuk mengirim";
+$MESS["CRM_ORDER_SPLC_DIMENSIONS"] = "Dimensi";
+$MESS["CRM_ORDER_SPLC_ERR_URL_BUILDER_ABSENT"] = "Pembina pautan tidak dijumpai.";
+$MESS["CRM_ORDER_SPLC_FAILED_TO_CREATE_OBJECT"] = "Tidak dapat mencipta objek penghantaran.";
+$MESS["CRM_ORDER_SPLC_FAILED_TO_CREATE_OBJECT_B"] = "Tidak dapat mencipta objek troli membeli-belah.";
+$MESS["CRM_ORDER_SPLC_NAME"] = "Nama";
+$MESS["CRM_ORDER_SPLC_PICTURE"] = "Imej";
+$MESS["CRM_ORDER_SPLC_PROPERTIES"] = "Ciri-ciri";
+$MESS["CRM_ORDER_SPLC_QUANTITY"] = "Kuantiti";
+$MESS["CRM_ORDER_SPLC_SORTING"] = "Isih";
+$MESS["CRM_ORDER_SPLC_STORE_BARCODE"] = "Kod palang";
+$MESS["CRM_ORDER_SPLC_STORE_ID"] = "Gudang";
+$MESS["CRM_ORDER_SPLC_STORE_QUANTITY"] = "Penghantaran";
+$MESS["CRM_ORDER_SPLC_STORE_REMAINING_QUANTITY"] = "Ada dalam stok";
+$MESS["CRM_ORDER_SPLC_WEIGHT"] = "Berat";
+$MESS["CRM_PERMISSION_DENIED"] = "Akses ditolak";

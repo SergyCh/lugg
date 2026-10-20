@@ -1,0 +1,7 @@
+<?
+$MESS["COMMAND_LANG_ENTITY_COMMAND_ID_FIELD"] = "कमांड आईडी";
+$MESS["COMMAND_LANG_ENTITY_ID_FIELD"] = "स्थानीयकृत संदेश आईडी";
+$MESS["COMMAND_LANG_ENTITY_LANGUAGE_ID_FIELD"] = "भाषा आईडी";
+$MESS["COMMAND_LANG_ENTITY_PARAMS_FIELD"] = "कमांड पैरामीटर विवरण";
+$MESS["COMMAND_LANG_ENTITY_TITLE_FIELD"] = "कमांड विवरण";
+?>

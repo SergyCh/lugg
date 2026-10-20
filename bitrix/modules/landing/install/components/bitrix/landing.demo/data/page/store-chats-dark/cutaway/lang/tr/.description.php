@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-DESC"] = "Tercih ettiğiniz iletişim yöntemini seçin";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-NAME"] = "Kartvizit";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-RICH_DESC"] = "Tercih ettiğiniz iletişim yöntemini seçin";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-RICH_NAME"] = "Kartvizit";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-TEXT1"] = "Hemen mesaj gönderin";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-TEXT2"] = "Bizi takip edin";
+?>

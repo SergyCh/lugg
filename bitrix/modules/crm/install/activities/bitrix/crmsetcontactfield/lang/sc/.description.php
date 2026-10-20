@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_ACTIVITY_SET_CONTACT_DESC"] = "更改链接的联系人";
+$MESS["CRM_ACTIVITY_SET_CONTACT_DESC_1"] = "更改所链接的联系人字段的值。";
+$MESS["CRM_ACTIVITY_SET_CONTACT_NAME"] = "更改联系方式";
+$MESS["CRM_ACTIVITY_SET_CONTACT_NAME_1"] = "修改联系人";

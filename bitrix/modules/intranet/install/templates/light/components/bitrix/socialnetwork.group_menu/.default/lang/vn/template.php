@@ -1,0 +1,37 @@
+<?
+$MESS["SONET_SGM_T_MODULE_NOT_INSTALLED"] = "Mô-đun Social Network không được cài đặt";
+$MESS["SONET_SGM_T_NOTIFY_HINT_OFF"] = "Bạn sẽ không còn nhận được<br>cập nhật nhóm trong thông báo của bạn";
+$MESS["SONET_SGM_T_NOTIFY_HINT_ON"] = "Bạn sẽ nhận được bản cập nhật<br>nhóm trong thông báo của bạn";
+$MESS["SONET_SGM_T_NOTIFY_TITLE_OFF"] = "Thông báo vô hiệu hóa";
+$MESS["SONET_SGM_T_NOTIFY_TITLE_ON"] = "Thông báo kích hoạt";
+$MESS["SONET_SGM_T_NOT_ATHORIZED"] = "Bạn chưa đăng nhập.";
+$MESS["SONET_SGM_T_SESSION_WRONG"] = "Phiên của bạn đã hết hạn. Vui lòng thử lại.";
+$MESS["SONET_SGM_T_WAIT"] = "Xin vui lòng wait&hellip;";
+$MESS["SONET_UM_ARCHIVE_GROUP"] = "(nhóm lưu trữ)";
+$MESS["SONET_UM_BAN"] = "Danh sách cấm";
+$MESS["SONET_UM_BLACKLIST"] = "Danh sách cấm";
+$MESS["SONET_UM_BLOG"] = "Hội thoại";
+$MESS["SONET_UM_CALENDAR"] = "Lịch";
+$MESS["SONET_UM_DELETE"] = "Xóa nhóm";
+$MESS["SONET_UM_EDIT"] = "Nhóm thông số";
+$MESS["SONET_UM_FEATURES"] = "Cài đặt tính năng";
+$MESS["SONET_UM_FILES"] = "Tập tin";
+$MESS["SONET_UM_FORUM"] = "Diễn đàn";
+$MESS["SONET_UM_GENERAL"] = "Chung";
+$MESS["SONET_UM_INVITE"] = "Mời tham gia Nhóm";
+$MESS["SONET_UM_IS_EXTRANET"] = " (extranet)";
+$MESS["SONET_UM_JOIN"] = "Tham gia Nhóm";
+$MESS["SONET_UM_LEAVE"] = "Rời khỏi Nhóm";
+$MESS["SONET_UM_MEMBERS"] = "Chỉnh sửa Người dùng";
+$MESS["SONET_UM_MEMBERS1"] = "Các thành viên";
+$MESS["SONET_UM_MOD"] = "Chỉnh sửa Ban quản trị";
+$MESS["SONET_UM_MOD1"] = "Ban quản trị";
+$MESS["SONET_UM_MODS"] = "Ban quản trị";
+$MESS["SONET_UM_PHOTO"] = "Ảnh";
+$MESS["SONET_UM_REQUESTS"] = "Lời mời và các yêu cầu";
+$MESS["SONET_UM_REQUESTS_OUT"] = "Lời mời Nhóm";
+$MESS["SONET_UM_SEARCH"] = "Tìm kiếm";
+$MESS["SONET_UM_SEND_MESSAGE"] = "Gửi thông báo cho người tham gia";
+$MESS["SONET_UM_SUBSCRIBE"] = "Đăng ký";
+$MESS["SONET_UM_USERS"] = "Các thành viên";
+?>

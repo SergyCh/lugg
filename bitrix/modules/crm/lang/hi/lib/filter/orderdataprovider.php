@@ -1,0 +1,27 @@
+<?
+$MESS["CRM_ORDER_FILTER_ACCOUNT_NUMBER"] = "नंबर";
+$MESS["CRM_ORDER_FILTER_ACTIVITY_COUNTER"] = "गतिविधियाँ";
+$MESS["CRM_ORDER_FILTER_ALL"] = "(सभी)";
+$MESS["CRM_ORDER_FILTER_CANCELED"] = "रद्द";
+$MESS["CRM_ORDER_FILTER_COMPANY_ID"] = "कंपनियाँ";
+$MESS["CRM_ORDER_FILTER_CONTACT_ID"] = "संपर्क";
+$MESS["CRM_ORDER_FILTER_COUPON"] = "उपयोग किया गया कूपन";
+$MESS["CRM_ORDER_FILTER_CREATED_BY"] = "इनके द्वारा सृजित";
+$MESS["CRM_ORDER_FILTER_CURRENCY"] = "मुद्रा";
+$MESS["CRM_ORDER_FILTER_DATE_INSERT"] = "बनाने की तिथि";
+$MESS["CRM_ORDER_FILTER_DATE_UPDATE"] = "संशोधन की तिथि";
+$MESS["CRM_ORDER_FILTER_DEDUCTED"] = "शिप हुआ";
+$MESS["CRM_ORDER_FILTER_DELIVERY_SERVICE"] = "डिलीवरी सेवाएँ";
+$MESS["CRM_ORDER_FILTER_ORDER_TOPIC"] = "ऑर्डर विषय";
+$MESS["CRM_ORDER_FILTER_PAYED"] = "भुगतान किया";
+$MESS["CRM_ORDER_FILTER_PAY_SYSTEM"] = "भुगतान सिस्टम";
+$MESS["CRM_ORDER_FILTER_PERSON_TYPE_ID"] = "भुगतानकर्ता प्रकार";
+$MESS["CRM_ORDER_FILTER_PRICE"] = "राशि";
+$MESS["CRM_ORDER_FILTER_RESPONSIBLE_ID"] = "जिम्मेदार व्यक्ति";
+$MESS["CRM_ORDER_FILTER_SHIPMENT_DELIVERY_DOC_DATE"] = "शिपमेंट डॉक्यूमेंट तिथि";
+$MESS["CRM_ORDER_FILTER_SHIPMENT_TRACKING_NUMBER"] = "ट्रैकिंग नंबर";
+$MESS["CRM_ORDER_FILTER_SOURCE_ID"] = "स्रोत";
+$MESS["CRM_ORDER_FILTER_STATUS_ID"] = "स्टेटस";
+$MESS["CRM_ORDER_FILTER_USER"] = "ग्राहक";
+$MESS["CRM_ORDER_FILTER_XML_ID"] = "बाहरी ऑर्डर आईडी";
+?>

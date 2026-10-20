@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_TIMELINE_LOG_TODO_CREATED_DATE"] = "Ngày và giờ";
+$MESS["CRM_TIMELINE_LOG_TODO_CREATED_DESCRIPTION"] = "Mô tả";
+$MESS["CRM_TIMELINE_LOG_TODO_CREATED_LINK"] = "Đã liên kết đến";
+$MESS["CRM_TIMELINE_LOG_TODO_CREATED_TITLE"] = "Hoạt động đã được lập kế hoạch";

@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_KANBAN_FIELD_SECTION_COMPANIES"] = "บริษัท";
+$MESS["CRM_KANBAN_FIELD_SECTION_CONTACTS"] = "รายชื่อติดต่อ";

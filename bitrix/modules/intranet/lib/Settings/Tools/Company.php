@@ -1,0 +1,318 @@
+<?php
+
+namespace Bitrix\Intranet\Settings\Tools;
+
+use Bitrix\Bitrix24\Feature;
+use Bitrix\Intranet\Internal\Integration\Bitrix24\Module;
+use Bitrix\Intranet\Site\Sections\TimemanSection;
+use Bitrix\Main\Data\Cache;
+use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Main\Diag\LoggerFactory;
+use Bitrix\Main\Event;
+use Bitrix\Main\Loader;
+use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\ModuleManager;
+use Bitrix\Main\Result;
+
+class Company extends Tool
+{
+	private function getSubgroupsAvailability(string $subgroupId): bool
+	{
+		return match ($subgroupId) {
+			'knowledge_base' => ModuleManager::isModuleInstalled('landing'),
+			'video_conference' => ModuleManager::isModuleInstalled('im'),
+			'worktime', 'work_report', 'schedules' => $this->isCloud() || $this->isModuleInstalled('timeman'),
+			'meetings' =>
+				ModuleManager::isModuleInstalled('meeting')
+				|| (Loader::includeModule('bitrix24') && Feature::isFeatureEnabled('meeting')),
+			default => true,
+		};
+	}
+
+	protected const COMPANY_SUBGROUPS_ID = [
+		'structure' => '',
+		'employees' => '',
+		'knowledge_base' => 'menu_knowledge',
+		'video_conference' => 'menu_conference',
+		'meetings' => 'menu_meeting',
+	];
+
+	protected const TIMEMAN_SUBGROUPS_ID = [
+		'worktime' => 'menu_timeman',
+		'absence' => 'menu_absence',
+		'login_history' => 'menu_login_history',
+	];
+
+	protected const SUBGROUPS_ORDER_ARRAY = [
+		'structure', 'employees', 'worktime', 'absence', 'knowledge_base', 'meetings', 'login_history', 'video_conference'
+	];
+
+	private const LOGGER_ID = 'intranet.settings.tools.company';
+
+	public function getId(): string
+	{
+		return 'company';
+	}
+
+	public function getName(): string
+	{
+		return Loc::getMessage('INTRANET_SETTINGS_TOOLS_COMPANY_MAIN') ?? '';
+	}
+
+	public function isAvailable(): bool
+	{
+		return true;
+	}
+
+	public function isDefault(): bool
+	{
+		return true;
+	}
+
+	public function getSubgroupsIds(): array
+	{
+		return array_merge(self::COMPANY_SUBGROUPS_ID, self::TIMEMAN_SUBGROUPS_ID);
+	}
+
+	public function isEnabledSubgroupById(string $id): bool
+	{
+		if ('worktime' === $id && !$this->isCloud() && !$this->isModuleInstalled('timeman'))
+		{
+			return false;
+		}
+
+		if ('meetings' === $id && !ModuleManager::isModuleInstalled('meeting') && !ModuleManager::isModuleInstalled('bitrix24'))
+		{
+			return false;
+		}
+
+		return parent::isEnabledSubgroupById($id);
+	}
+
+	public function enableSubgroup(string $code): void
+	{
+		if ($this->getSubgroupCode('worktime') === $code)
+		{
+			$timemanWasInstalled = $this->isModuleInstalled('timeman');
+
+			foreach (['timeman', 'timemanmobile'] as $moduleName)
+			{
+				if ($this->isModuleInstalled($moduleName))
+				{
+					continue;
+				}
+
+				$installResult = $this->installModule($moduleName);
+				if (!$installResult->isSuccess())
+				{
+					$this->logModuleInstallFailure($moduleName, $installResult);
+
+					return;
+				}
+			}
+
+			parent::enableSubgroup($code);
+			$this->onWorktimeStateChanged(true, $timemanWasInstalled);
+
+			return;
+		}
+
+		if ($this->getSubgroupCode('meetings') === $code)
+		{
+			(new Module\Installer('meeting'))->install();
+		}
+
+		parent::enableSubgroup($code);
+	}
+
+	public function disableSubgroup(string $code): void
+	{
+		if ($this->getSubgroupCode('worktime') === $code)
+		{
+			parent::disableSubgroup($code);
+			$this->onWorktimeStateChanged(false, true);
+
+			return;
+		}
+
+		if ($this->getSubgroupCode('meetings') === $code)
+		{
+			(new Module\Deleter('meeting'))->delete();
+		}
+
+		parent::disableSubgroup($code);
+	}
+
+	public function enableAllSubgroups(): void
+	{
+		parent::enableAllSubgroups();
+		$this->enableSubgroup($this->getSubgroupCode('worktime'));
+	}
+
+	public function disableAllSubgroups(): void
+	{
+		parent::disableAllSubgroups();
+		$this->disableSubgroup($this->getSubgroupCode('worktime'));
+	}
+
+	protected function isModuleInstalled(string $moduleName): bool
+	{
+		return ModuleManager::isModuleInstalled($moduleName);
+	}
+
+	protected function installModule(string $moduleName): Result
+	{
+		return (new Module\Installer($moduleName))->install();
+	}
+
+	protected function isCloud(): bool
+	{
+		return ModuleManager::isModuleInstalled('bitrix24');
+	}
+
+	protected function clearWorktimeDataCache(): void
+	{
+		Cache::createInstance()->cleanDir('/timeman/work-time-data/');
+	}
+
+	protected function clearLeftMenuCache(): void
+	{
+		ServiceLocator::getInstance()->get('intranet.customSection.manager')->clearLeftMenuCache();
+	}
+
+	protected function sendWorktimeStateChangedEvent(bool $enabled): void
+	{
+		(new Event('bitrix24', 'OnManualModuleAddDelete', [
+			'modulesList' => ['timeman' => $enabled ? 'Y' : 'N'],
+		]))->send();
+	}
+
+	protected function logModuleInstallFailure(string $moduleName, Result $result): void
+	{
+		(new LoggerFactory())->createById(self::LOGGER_ID, isCheckEnabledFromRegistry: false)?->error(
+			'Failed to install module {module} while enabling worktime: {errors}',
+			[
+				'module' => $moduleName,
+				'errors' => implode('; ', $result->getErrorMessages()),
+			],
+		);
+	}
+
+	private function onWorktimeStateChanged(bool $enabled, bool $sendEvent): void
+	{
+		if ($sendEvent)
+		{
+			$this->sendWorktimeStateChangedEvent($enabled);
+		}
+
+		$this->clearWorktimeDataCache();
+		$this->clearLeftMenuCache();
+	}
+
+	public function getSubgroupSettingsPath(): array
+	{
+		return [
+			'structure' => SITE_DIR . 'hr/structure/',
+			'employees' => SITE_DIR .'company/',
+			'worktime' => SITE_DIR .'timeman/timeman.php',
+			'knowledge_base' => SITE_DIR .'kb/',
+			'video_conference' => SITE_DIR .'conference/',
+			'meetings' => SITE_DIR .'timeman/meeting/',
+			'absence' => SITE_DIR .'timeman/',
+		];
+	}
+
+	protected function getSubgroupSettingsTitle(): array
+	{
+		return [];
+	}
+
+	protected function getSubgroupsInfoHelperSlider(): array
+	{
+		return [
+			'login_history' => 'limit_office_login_history',
+		];
+	}
+
+	public function getSubgroups(): array
+	{
+		$result = [];
+
+		$settingsPath = $this->getSubgroupSettingsPath();
+		$settingsTitle = $this->getSubgroupSettingsTitle();
+		$infoHelperSlider = $this->getSubgroupsInfoHelperSlider();
+
+		foreach (self::COMPANY_SUBGROUPS_ID as $id => $menuId)
+		{
+			if (!$this->getSubgroupsAvailability($id))
+			{
+				continue;
+			}
+
+			$result[$id] = [
+				'name' => Loc::getMessage('INTRANET_SETTINGS_TOOLS_COMPANY_SUBGROUP_' . strtoupper($id)),
+				'id' => $id,
+				'code' => $this->getSubgroupCode($id),
+				'enabled' => $this->isEnabledSubgroupById($id),
+				'menu_item_id' => $menuId,
+				'available' => true,
+				'settings_path' => $settingsPath[$id] ?? null,
+				'settings_title' => $settingsTitle[$id] ?? null,
+				'infohelper-slider' => $infoHelperSlider[$id] ?? null,
+				'disabled' => $id === 'structure' || $id === 'employees',
+			];
+		}
+
+		$timemanItems = TimemanSection::getItems();
+
+		foreach ($timemanItems as $item)
+		{
+			if (
+				isset($item['id'], $item['available'], $item['menuData']['menu_item_id'], $item['title'])
+				&& $item['available']
+				// && $this->getSubgroupsAvailability($item['id'])
+			)
+			{
+				if (in_array($item['id'], array_keys(self::TIMEMAN_SUBGROUPS_ID)))
+				{
+					$result[$item['id']] = [
+						'name' => Loc::getMessage('INTRANET_SETTINGS_TOOLS_COMPANY_SUBGROUP_' . strtoupper($item['id'])) ?? $item['title'],
+						'id' => $item['id'],
+						'code' => $this->getSubgroupCode($item['id']),
+						'enabled' => $this->isEnabledSubgroupById($item['id']),
+						'menu_item_id' => $item['menuData']['menu_item_id'],
+						'settings_path' => $settingsPath[$item['id']] ?? $item['url'] ?? null,
+						'settings_title' => $settingsTitle[$item['id']] ?? null,
+						'infohelper-slider' => $infoHelperSlider[$item['id']] ?? null,
+					];
+				}
+				elseif (in_array($item['id'], ['work_report', 'schedules']))
+				{
+					$result[$item['id']] = [
+						'name' => null,
+						'code' => $this->getSubgroupCode('worktime'),
+						'enabled' => $this->isEnabledSubgroupById('worktime'),
+						'menu_item_id' => $item['menuData']['menu_item_id'],
+					];
+				}
+			}
+		}
+
+		$result = array_replace(array_flip(self::SUBGROUPS_ORDER_ARRAY), $result);
+		$result = array_filter($result, function ($value) {
+			return is_array($value);
+		});
+
+		return $result;
+	}
+
+	public function getMenuItemId(): ?string
+	{
+		return 'menu_company';
+	}
+
+	public function getSettingsPath(): ?string
+	{
+		return SITE_DIR .'hr/structure/';
+	}
+}

@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE"] = "Untuk memuatkan fail dari cakera luaran, <br/> sila log masuk ke akaun <a id=\"bx-js-disk-run-oauth-modal\" href=\"#\">#SERVICE#</a> anda.";
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE_DETAIL"] = "<p>Fail akan disimpan ke folder Dimuat Naik Bitrix24.Drive. Fail luaran tidak akan diperhatikan untuk sebarang kemas kini lanjutan.</p> <p>Sebaik sahaja akaun luaran anda ditambah ke Bitrix24, ia akan dapat diakses oleh sebarang fungsi yang boleh menggunakannya.</p>";
+$MESS["DISK_JS_FILE_DIALOG_OAUTH_NOTICE_DETAIL_B24"] = "<p>Fail akan disimpan ke folder Dimuat Naik Bitrix24.Drive. Fail luaran tidak akan diperhatikan untuk sebarang kemas kini lanjutan.</p> <p>Sebaik sahaja akaun luaran anda ditambah ke Bitrix24, ia akan dapat diakses oleh sebarang fungsi yang boleh menggunakannya.</p><p>Giuna laman Bitrix.Passport anda untuk memutuskan perkhidmatan luaran.</p>";
+?>

@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_PRODUCT_WIZARD_PRICES_BASE_PRICE"] = "Taban fiyat";
+$MESS["CRM_PRODUCT_WIZARD_PRICES_INVENTORY_CONTROL_BODY"] = "Bir stok makbuzu varlığı oluşturmayı unutmayın";
+$MESS["CRM_PRODUCT_WIZARD_PRICES_INVENTORY_CONTROL_TITLE"] = "Envanter yönetimi etkinleştirildi";
+$MESS["CRM_PRODUCT_WIZARD_PRICES_MEASURE"] = "Ölçü birimi";
+$MESS["CRM_PRODUCT_WIZARD_PRICES_QUANTITY"] = "Mevcut stok";
+$MESS["CRM_PRODUCT_WIZARD_PRICES_TAX_INCLUDED"] = "Vergi dâhil fiyat";
+$MESS["CRM_PRODUCT_WIZARD_PRICES_TAX_RATE"] = "Vergi oranı";

@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_HEADER_SECTION_COMPANY"] = "Công ty";
+$MESS["CRM_HEADER_SECTION_CONTACT"] = "Liên lạc";
+$MESS["CRM_HEADER_SECTION_DEAL"] = "Thoả thuận";

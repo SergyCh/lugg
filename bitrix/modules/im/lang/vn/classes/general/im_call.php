@@ -1,0 +1,29 @@
+<?
+$MESS["IM_CALL_CHAT_BUSY_F"] = "Cuộc gọi không được hoàn thành:  #USER_NAME# hiện đang có một cuộc gọi khác.";
+$MESS["IM_CALL_CHAT_BUSY_M"] = "Cuộc gọi không được hoàn thành:  #USER_NAME# hiện đang có một cuộc gọi khác.";
+$MESS["IM_CALL_CHAT_CLOSE_F"] = "#USER_NAME# kết thúc cuộc gọi";
+$MESS["IM_CALL_CHAT_CLOSE_M"] = "#USER_NAME# kết thúc cuộc gọi";
+$MESS["IM_CALL_CHAT_DECLINE_F"] = "Cuộc gọi không được hoàn thành:  #USER_NAME# hủy bỏ cuộc gọi.";
+$MESS["IM_CALL_CHAT_DECLINE_M"] = "Cuộc gọi không được hoàn thành:  #USER_NAME# hủy bỏ cuộc gọi.";
+$MESS["IM_CALL_CHAT_END"] = "Hoàn thành cuộc gọi";
+$MESS["IM_CALL_CHAT_END_F"] = "#USER_NAME# đã từ chối cuộc gọi ";
+$MESS["IM_CALL_CHAT_END_M"] = "#USER_NAME# đã từ chối cuộc gọi ";
+$MESS["IM_CALL_CHAT_ERROR"] = "Cuộc gọi không được hoàn thành:  #USER_NAME# đang gặp khó khăn về kỹ thuật.";
+$MESS["IM_CALL_CHAT_ERROR_F"] = "#USER_NAME# không thể kết nối bởi những khó khăn kỹ thuật";
+$MESS["IM_CALL_CHAT_ERROR_M"] = "#USER_NAME# không thể kết nối bởi những khó khăn kỹ thuật";
+$MESS["IM_CALL_CHAT_G_BUSY_F"] = "#USER_NAME# đang bận hoặc đang có một cuộc gọi khác ";
+$MESS["IM_CALL_CHAT_G_BUSY_M"] = "#USER_NAME# đang bận hoặc đang có một cuộc gọi khác ";
+$MESS["IM_CALL_CHAT_G_DECLINE_F"] = "#USER_NAME# không chấp nhân cuộc gọi ";
+$MESS["IM_CALL_CHAT_G_DECLINE_M"] = "#USER_NAME# không chấp nhân cuộc gọi ";
+$MESS["IM_CALL_CHAT_INIT_F"] = "#USER_NAME# bắt đầu gọi";
+$MESS["IM_CALL_CHAT_INIT_M"] = "#USER_NAME# bắt đầu gọi";
+$MESS["IM_CALL_CHAT_OFFLINE"] = "Không thể hoàn thành cuộc gọi:#USER_NAME# không trực tuyến hoặc không sử dụng một ứng dụng hỗ trợ cuộc gọi";
+$MESS["IM_CALL_CHAT_START"] = "Bắt đầu cuộc gọi";
+$MESS["IM_CALL_CHAT_START_F"] = "#USER_NAME# đã tham gia cuộc gọi ";
+$MESS["IM_CALL_CHAT_START_M"] = "#USER_NAME# đã tham gia cuộc gọi ";
+$MESS["IM_CALL_CHAT_TIMEOUT"] = "Không thể hoàn thành cuộc gọi: Người dùng không trả lời ";
+$MESS["IM_CALL_CHAT_WAIT"] = "Cuộc gọi không được hoàn thành:  #USER_NAME# không trả lời.";
+$MESS["IM_CALL_INVITE"] = "Gọi từ #USER_NAME#";
+$MESS["IM_CALL_INVITE_NA"] = "Người dùng Bitrix24";
+$MESS["IM_ERROR_CALL_PRIVACY"] = "Không thể thực hiện cuộc gọi bởi vì người được gọi chỉ chấp nhận các cuộc gọi từ những người trong danh sách liên hệ của họ.";
+?>

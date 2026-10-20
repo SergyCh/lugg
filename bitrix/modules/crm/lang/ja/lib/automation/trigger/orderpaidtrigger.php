@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_ORDER_PAID_DESCRIPTION"] = "注文のステータスが \"支払い済み\" に変更されたときにステージを変更します。";
+$MESS["CRM_AUTOMATION_TRIGGER_ORDER_PAID_NAME"] = "注文の支払い";
+$MESS["CRM_AUTOMATION_TRIGGER_ORDER_PAID_NAME_1"] = "注文の支払いを追跡";

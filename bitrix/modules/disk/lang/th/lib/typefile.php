@@ -1,0 +1,10 @@
+<?
+$MESS["DISK_TYPE_FILE_ARCHIVE"] = "ที่เก็บถาวร";
+$MESS["DISK_TYPE_FILE_AUDIO"] = "เสียง";
+$MESS["DISK_TYPE_FILE_DOCUMENT"] = "เอกสาร";
+$MESS["DISK_TYPE_FILE_IMAGE"] = "ภาพ";
+$MESS["DISK_TYPE_FILE_SCRIPT"] = "สคริปต์";
+$MESS["DISK_TYPE_FILE_UNKNOWN"] = "อื่น ๆ";
+$MESS["DISK_TYPE_FILE_VECTOR_IMAGE"] = "ภาพเวกเตอร์";
+$MESS["DISK_TYPE_FILE_VIDEO"] = "วีดีโอ";
+?>

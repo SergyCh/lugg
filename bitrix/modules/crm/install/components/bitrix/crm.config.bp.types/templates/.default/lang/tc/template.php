@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_FIELDS_ADD_FIELD"] = "新增範本";
+$MESS["CRM_FIELDS_ADD_FIELD_TITLE"] = "加入新的範本";
+$MESS["CRM_FIELDS_LIST_FIELD"] = "範本";
+$MESS["CRM_FIELDS_LIST_FIELD_TITLE"] = "顯示範本";
+?>

@@ -1,0 +1,4 @@
+<?php
+$MESS["EC_SYNCAJAX_DAV_REQUIRED"] = "DAV 模块不可用";
+$MESS["EC_SYNCAJAX_GOOGLE_API_REQUIRED"] = "Google API 不可用";
+$MESS["EC_SYNCALAX_ICLOUD_WRONG_AUTH"] = "提供的身份验证信息不正确";

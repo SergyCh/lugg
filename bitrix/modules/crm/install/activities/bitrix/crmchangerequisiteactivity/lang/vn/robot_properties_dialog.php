@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_CRA_RBP_ADD_CONDITION"] = "Thêm điều kiện";
+$MESS["CRM_CRA_RBP_DELETE_CONDITION"] = "Xóa";

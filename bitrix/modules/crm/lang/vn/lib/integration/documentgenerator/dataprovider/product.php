@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_DOCGEN_DATAPROVIDER_PRODUCT_ID_TITLE"] = "ID";
+$MESS["CRM_DOCGEN_DATAPROVIDER_PRODUCT_TAX_RATE_NAME_TITLE"] = "Tỷ lệ thuế (có thể dùng tỷ lệ thuế \"Không tính thuế\")";
+$MESS["CRM_DOCGEN_DATAPROVIDER_PRODUCT_TAX_RATE_TITLE"] = "Tỷ lệ thuế";
+$MESS["CRM_DOCGEN_DATAPROVIDER_TITLE_FULL_TITLE"] = "Tên sản phẩm bao gồm các thuộc tính quan trọng";
+$MESS["CRM_DOCGEN_DATAPROVIDER_TITLE_TITLE"] = "Tên sản phẩm";

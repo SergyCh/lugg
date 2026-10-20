@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_CVTDA_ALREADY_CONVERTED_1"] = "Öğe zaten dönüştürülmüş. İşlem iptal edildi.";
+$MESS["CRM_CVTDA_COMPANY"] = "Şirket";
+$MESS["CRM_CVTDA_CONTACT"] = "İletişim";
+$MESS["CRM_CVTDA_DEAL"] = "Anlaşma";
+$MESS["CRM_CVTDA_DEAL_CATEGORY_ID"] = "Anlaşma satış kanalı";
+$MESS["CRM_CVTDA_DEFAULT_CONTACT_NAME"] = "İsim yok";
+$MESS["CRM_CVTDA_DISABLE_ACTIVITY_COMPLETION"] = "Dönüştürmeden sonra etkinliği kapatma";
+$MESS["CRM_CVTDA_EMPTY_PROP"] = "Oluşturulacak varlıklar belirtilmedi";
+$MESS["CRM_CVTDA_INCORRECT_DOCUMENT"] = "Bu türün elemanları dönüştürülemiyor.";
+$MESS["CRM_CVTDA_INVOICE"] = "Fatura";
+$MESS["CRM_CVTDA_ITEMS"] = "Kullanım kaynağı oluştur";
+$MESS["CRM_CVTDA_QUOTE"] = "Teklif";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_DEAL"] = "Aşağıdaki varlıkların şu Anlaşma kullanılarak oluşturulması gerekiyor: #ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_DESCRIPTION_LEAD"] = "Aşağıdaki varlıkların şu Müşteri Adayı kullanılarak oluşturulması gerekiyor: #ITEMS#";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_DEAL"] = "Anlaşmanın dönüştürülmesi gerekiyor";
+$MESS["CRM_CVTDA_REQUEST_SUBJECT_LEAD"] = "Müşteri adayının dönüştürülmesi gerekiyor";
+$MESS["CRM_CVTDA_RESPONSIBLE"] = "Sorumlu kişi";
+$MESS["CRM_CVTDA_WIZARD_NOT_FOUND"] = "Dönüştürme Sihirbazı başlatılamıyor.";

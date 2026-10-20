@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_BLOCK_MENU_23-LINK"] = "連結";
+$MESS["LANDING_BLOCK_MENU_23-NAME"] = "垂直選單，框架中的項目";
+$MESS["LANDING_BLOCK_MENU_23-NAVBAR"] = "選單";
+?>

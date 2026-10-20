@@ -1,0 +1,5 @@
+<?php
+$MESS["VAT_ENTITY_ERR_CANNOT_DELETE_EXCLUDE_VAT"] = "无法删除系统定义的税率\"排除税项\"";
+$MESS["VAT_ENTITY_ERR_EXCLUDE_VAT_ALREADY_EXISTS"] = "系统定义的税率\"排除税项\"已存在";
+$MESS["VAT_ENTITY_EXCLUDE_VAT"] = "排除的税";
+$MESS["VAT_ENTITY_XML_ID_FIELD"] = "外部 ID";

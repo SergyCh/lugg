@@ -1,0 +1,4 @@
+<?
+$MESS["DISK_SYSTEM_USER_LOGIN"] = "系统用户";
+$MESS["DISK_SYSTEM_USER_NAME"] = "系统用户";
+?>

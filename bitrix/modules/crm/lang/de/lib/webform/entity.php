@@ -1,0 +1,25 @@
+<?php
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_COMPANY_TEMPLATE"] = "Unternehmen";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_CONTACT_TEMPLATE"] = "Person";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_TEMPLATE"] = "Online-Formular \"#FORM_NAME#\" ausfüllen";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT"] = "Kunde";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_DESC"] = "Kontakt oder Unternehmen";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC"] = "Kontakt oder Unternehmen, Rechnung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC1"] = "Kontakt oder Unternehmen; Bestellung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL"] = "Auftrag";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_DESC"] = "Auftrag, Kontakt oder Unternehmen";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC"] = "Auftrag, Kontakt oder Unternehmen, Rechnung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC1"] = "Auftrag; Kontakt oder Unternehmen; Bestellung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC"] = "Smartprozess";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_DESC"] = "Smartprozess, Kontakt oder Unternehmen";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_INVOICE_DESC"] = "Smartprozess, Kontakt oder Unternehmen, Bestellung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE"] = "Rechnung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE_DESC"] = "Rechnung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED"] = "Lead";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_DESC"] = "Lead";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC"] = "Lead, Kontakt oder Unternehmen, Rechnung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC1"] = "Lead; Kontakt oder Unternehmen; Bestellung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_DESC_MSGVER_1"] = "Angebot, Kontakt oder Unternehmen";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC1_MSGVER_1"] = "Angebot, Kontakt oder Unternehmen, eine Bestellung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC_MSGVER_1"] = "Angebot, Kontakt oder Unternehmen, eine Rechnung";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_MSGVER_1"] = "Angebot";

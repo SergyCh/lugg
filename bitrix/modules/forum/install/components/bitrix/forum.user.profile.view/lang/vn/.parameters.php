@@ -1,0 +1,30 @@
+<?
+$MESS["F_DATE_FORMAT"] = "Định dang ngày ";
+$MESS["F_DATE_TIME_FORMAT"] = "Định dang ngày và giờ ";
+$MESS["F_DEFAULT_UID"] = "ID Người dùng";
+$MESS["F_FID_RANGE"] = "Forum ID ";
+$MESS["F_MESSAGE_SEND_TEMPLATE"] = "Trang đăng tin nhắn ";
+$MESS["F_MESSAGE_TEMPLATE"] = "Trang xem tin nhắn ";
+$MESS["F_PM_EDIT_TEMPLATE"] = "Trang tạo (chỉnh sửa) tin nhắn riêng";
+$MESS["F_PM_LIST_TEMPLATE"] = "Trang tin nhắn riêng ";
+$MESS["F_PROFILE_TEMPLATE"] = "Trang chỉnh sửa hồ sơ ";
+$MESS["F_RATING_ID"] = "Xếp hạng ";
+$MESS["F_RATING_SETTINGS"] = "Xếp hạng các tham số ";
+$MESS["F_READ_TEMPLATE"] = "Trang chủ đề đọc ";
+$MESS["F_SEND_ICQ"] = "Hiển thị số ICQ tới ";
+$MESS["F_SEND_MAIL"] = "có thể gửi e-mail từ hồ sơ ";
+$MESS["F_SET_NAVIGATION"] = "Hiển thị chuyển hướng Breadcrumb ";
+$MESS["F_SUBSCR_LIST_TEMPLATE"] = "Trang đăng ký ";
+$MESS["F_URL_TEMPLATES"] = "Đang xử lý URL ";
+$MESS["F_USER_LIST_TEMPLATE"] = "Trang danh sách người dùng đăng ký diễn đàn ";
+$MESS["F_USER_POST_TEMPLATE"] = "Trang tin nhắn của người dùng ";
+$MESS["RATING_TYPE"] = "Thiết kế của các nút đánh giá";
+$MESS["RATING_TYPE_CONFIG"] = "mặc định";
+$MESS["RATING_TYPE_LIKE_GRAPHIC"] = "Thích (hình)";
+$MESS["RATING_TYPE_LIKE_TEXT"] = "Thích (chữ)";
+$MESS["RATING_TYPE_STANDART_GRAPHIC"] = "Thích/Không thích (hình)";
+$MESS["RATING_TYPE_STANDART_TEXT"] = "Thích/Không thích (chữ)";
+$MESS["SHOW_RATING"] = "Kích hoạt đánh giá";
+$MESS["SHOW_RATING_CONFIG"] = "mặc định";
+$MESS["USER_PROPERTY"] = "Hiển thị bổ sung các thuộc tính ";
+?>

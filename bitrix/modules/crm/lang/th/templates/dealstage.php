@@ -1,0 +1,24 @@
+<?php
+$MESS["CRM_BP_DEAL_PROPERTIES_1"] = "กระบวนการทางธุรกิจที่ขับเคลื่อนโดยสถานะ";
+$MESS["CRM_BP_DEAL_PROPERTIES_1_TITLE"] = "สถานะ: ใหม่ (การวิเคราะห์)";
+$MESS["CRM_BP_DEAL_PROPERTIES_2"] = "เชลล์เหตุการณ์";
+$MESS["CRM_BP_DEAL_PROPERTIES_2_TITLE"] = "สร้างข้อเสนอ";
+$MESS["CRM_BP_DEAL_PROPERTIES_3_TITLE"] = "ตั้งสถานะ";
+$MESS["CRM_BP_DEAL_PROPERTIES_4_TITLE"] = "ใส่สถานะ";
+$MESS["CRM_BP_DEAL_PROPERTIES_5_TITLE"] = "แก้ไขเอกสาร";
+$MESS["CRM_BP_DEAL_PROPERTIES_6_TITLE"] = "ประมวลผล";
+$MESS["CRM_BP_DEAL_PROPERTIES_7_TITLE"] = "สถานะ: ข้อเสนอใหม่";
+$MESS["CRM_BP_DEAL_PROPERTIES_8_TITLE"] = "ใบเสนอราคา";
+$MESS["CRM_BP_DEAL_PROPERTIES_10_TITLE"] = "ล้มเหลว";
+$MESS["CRM_BP_DEAL_PROPERTIES_11_TITLE"] = "ใบแจ้งหนี้";
+$MESS["CRM_BP_DEAL_PROPERTIES_13_TITLE"] = "สถานะ: ล้มเหลว";
+$MESS["CRM_BP_DEAL_PROPERTIES_14_TITLE"] = "ใบเสนอราคา";
+$MESS["CRM_BP_DEAL_PROPERTIES_15_TITLE"] = "สถานะ: ใบแจ้งหนี้";
+$MESS["CRM_BP_DEAL_PROPERTIES_16_TITLE"] = "สำเร็จ";
+$MESS["CRM_BP_DEAL_PROPERTIES_17_TITLE"] = "สถานะ: สำเร็จ";
+$MESS["CRM_BP_DEAL_PROPERTIES_18_TITLE"] = "โค้ด PHP";
+$MESS["CRM_BP_DEAL_PROPERTIES_19_TITLE"] = "พรีเซล";
+$MESS["CRM_BP_DEAL_PROPERTIES_20_TITLE"] = "เวลาเริ่มต้นงาน";
+$MESS["CRM_BP_DEAL_TASK_NAME"] = "พรีเซลกับดีล: {=Document:TITLE}  (ตั้งค่าจากกระบวนการทางธุรกิจ)";
+$MESS["CRM_BP_DEAL_TASK_TEXT"] = "ดำเนินการพรีเซลกับดีล: {=Document:TITLE}";
+$MESS["CRM_BP_DEAL_TITLE"] = "การดำเนินการธุรกรรมตามขั้น";

@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_FILTER_DATA_PROVIDER_SEARCH"] = "Suchen";
+$MESS["CRM_FILTER_DATA_PROVIDER_SEARCH_LAST"] = "Elemente von neulich";
+$MESS["CRM_FILTER_DATA_PROVIDER_SEARCH_NO_RESULT"] = "Keine Einträge wurden gefunden.";
+$MESS["CRM_FILTER_DATA_PROVIDER_SELECT"] = "Auswählen";
+?>

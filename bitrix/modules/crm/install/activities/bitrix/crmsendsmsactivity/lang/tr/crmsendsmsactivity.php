@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_SSMSA_EMPTY_PHONE_NUMBER"] = "Telefon numarası belirtilmedi";
+$MESS["CRM_SSMSA_EMPTY_PROVIDER"] = "Sağlayıcı seçilmedi";
+$MESS["CRM_SSMSA_EMPTY_TEXT"] = "Mesaj metni boş.";
+$MESS["CRM_SSMSA_MESSAGE_FROM"] = "Gönderen";
+$MESS["CRM_SSMSA_MESSAGE_TEXT"] = "Mesaj Metni";
+$MESS["CRM_SSMSA_NO_MESSAGESERVICE"] = "Mesajlaşma Hizmeti modülü yüklü değil.";
+$MESS["CRM_SSMSA_NO_PROVIDER"] = "SMS sağlayıcı kayıt edilmedi ya da sislindi.";
+$MESS["CRM_SSMSA_PAYMENT_REQUIRED"] = "Uygulama ödenmedi";
+$MESS["CRM_SSMSA_PHONE_TYPE"] = "Müşteri telefon numarası türü";
+$MESS["CRM_SSMSA_PHONE_TYPE_EMPTY_OPTION"] = "Otomatik seç";
+$MESS["CRM_SSMSA_PROVIDER"] = "Sağlayıcı";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE"] = "Alıcı türü";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_ENTITY"] = "Müşteri";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_USER"] = "Çalışan";
+$MESS["CRM_SSMSA_RECIPIENT_USER"] = "Çalışan";
+$MESS["CRM_SSMSA_SEND_ACTIVITY_SUBJECT"] = "Giden SMS mesajı";
+$MESS["CRM_SSMSA_SEND_RESULT_TRUE"] = "SMS mesajı #PHONE# numaralı telefona gönderildi";
+$MESS["CRM_SSMSA_TIMELINE_ERROR"] = "Mesaj gönderilemedi. #ERROR_TEXT#";

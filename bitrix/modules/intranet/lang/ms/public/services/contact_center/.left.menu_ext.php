@@ -1,0 +1,5 @@
+<?
+$MESS["MENU_CONTACT_CENTER"] = "Pusat hubungan";
+$MESS["MENU_CONTACT_CENTER_IMOL_DETAILED_STATISTICS"] = "Senarai sembang";
+$MESS["MENU_CONTACT_CENTER_IMOL_STATISTICS"] = "Statistik sembang";
+?>

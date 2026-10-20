@@ -1,0 +1,10 @@
+<?
+$MESS["HLBLOCK_ADMIN_ENTITY_ROW_EDIT_PAGE_TITLE_EDIT"] = "高負荷情報ブロック  \"#NAME#\":レコードの編集##NUM#";
+$MESS["HLBLOCK_ADMIN_ENTITY_ROW_EDIT_PAGE_TITLE_NEW"] = "高負荷情報ブロック \"#NAME#\": 新しいレコード";
+$MESS["HLBLOCK_ADMIN_ROWS_ACTIONS"] = "アクション";
+$MESS["HLBLOCK_ADMIN_ROWS_ADD"] = "追加";
+$MESS["HLBLOCK_ADMIN_ROWS_COPY"] = "コピー";
+$MESS["HLBLOCK_ADMIN_ROWS_DEL"] = "削除";
+$MESS["HLBLOCK_ADMIN_ROWS_DEL_CONF"] = "削除してもよろしいですか?";
+$MESS["HLBLOCK_ADMIN_ROW_EDIT_NOT_FOUND"] = "高負荷情報ブロックデータが見つかりませんでした";
+?>

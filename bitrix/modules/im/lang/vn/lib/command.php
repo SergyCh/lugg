@@ -1,0 +1,19 @@
+<?php
+$MESS["COMMAND_BOT_ANSWER"] = "#BOT_NAME# Trò chuyện trong Bot";
+$MESS["COMMAND_DEF_CATEGORY_CHAT"] = "Trò chuyện";
+$MESS["COMMAND_DEF_CATEGORY_DEBUG"] = "Kiểm tra lỗi";
+$MESS["COMMAND_DEF_CATEGORY_DIALOG"] = "Hội thoại";
+$MESS["COMMAND_DEF_DIALOGID_TITLE"] = "Nhận ID trò chuyện bên ngoài (dialogId)";
+$MESS["COMMAND_DEF_LOUD_PARAMS"] = "văn bản";
+$MESS["COMMAND_DEF_LOUD_TITLE"] = "Áp dụng phong cách chữ đậm";
+$MESS["COMMAND_DEF_ME_PARAMS"] = "văn bản";
+$MESS["COMMAND_DEF_ME_TITLE"] = "Áp dụng phong cách chữ nghiêng";
+$MESS["COMMAND_DEF_QUOTE_PARAMS"] = "văn bản";
+$MESS["COMMAND_DEF_QUOTE_TITLE"] = "Thông dịch văn bản như là trích dẫn";
+$MESS["COMMAND_DEF_RENAME_PARAMS"] = "tiêu đề mới";
+$MESS["COMMAND_DEF_RENAME_TITLE"] = "Chỉnh sửa tiêu đề trò chuyện";
+$MESS["COMMAND_DEF_SPTS_TITLE"] = "Tắt theo dõi trạng thái \"trực tuyến\"";
+$MESS["COMMAND_DEF_STTS_TITLE"] = "Bật theo dõi trạng thái \"trực tuyến\"";
+$MESS["COMMAND_DEF_WD_TITLE"] = "Bật chế độ kiểm tra lỗi cho cuộc thoại hình ảnh";
+$MESS["COMMAND_IM_CATEGORY"] = "Tin nhắn lập tức";
+$MESS["COMMAND_SYSTEM_ANSWER"] = "Trả lời lệnh #COMMAND#";

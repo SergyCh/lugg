@@ -1,0 +1,5 @@
+<?php
+$MESS["IMCONNECTOR_FACEBOOK_ADDITIONAL_DATA"] = "提供的其他详细信息：";
+$MESS["IMCONNECTOR_FACEBOOK_NOT_SEND_MESSAGE_CHAT_7_DAY_LIMIT"] = "消息未送达，因为等待客户回复的 7 天窗口已过期。#A_START#详细信息#A_END#";
+$MESS["IMCONNECTOR_FACEBOOK_NOT_SEND_MESSAGE_CHAT_24_HOURS_LIMIT"] = "消息未送达，因为等待客户回复的 24 小时窗口已过期。您可以将消息窗口延长至 7 天。然后，您将必须重发此消息。#A_START#详细信息#A_END#";
+$MESS["IMCONNECTOR_FACEBOOK_NOT_SEND_MESSAGE_CHAT_LIMIT"] = "消息未送达，因为客户未在允许的时间范围内回复。#A_START#详细信息#A_END#";

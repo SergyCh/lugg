@@ -1,0 +1,7 @@
+<?php
+$MESS["MAIN_UI_SELECTOR_DEPARTMENT_FLAT_PATTERN"] = "#NAME# (tanpa subjabatan)";
+$MESS["MAIN_UI_SELECTOR_EXTRANET"] = "Ekstranet";
+$MESS["MAIN_UI_SELECTOR_SELECT_FLAT_TEXT_DEPARTMENTS"] = "Semua pekerja jabatan";
+$MESS["MAIN_UI_SELECTOR_SELECT_TEXT_DEPARTMENTS"] = "Semua pekerja jabatan dan subjabatan";
+$MESS["MAIN_UI_SELECTOR_TAB_DEPARTMENTS"] = "Pekerja dan jabatan";
+$MESS["MAIN_UI_SELECTOR_TITLE_DEPARTMENTS"] = "Jabatan:";

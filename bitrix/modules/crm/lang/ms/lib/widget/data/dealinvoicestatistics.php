@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_DEAL_INVOICE_STAT_PRESET_OVERALL_COUNT"] = "Bilangan invois";
+$MESS["CRM_DEAL_INVOICE_STAT_PRESET_OVERALL_OWED_SUM"] = "Jumlah jualan tidak diinvois";
+$MESS["CRM_DEAL_INVOICE_STAT_PRESET_OVERALL_SUM"] = "Jumlah jualan diinvois";
+?>

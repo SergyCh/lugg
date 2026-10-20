@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_CRM_BUTTON_CANCEL"] = "Batal";
+$MESS["IMOL_CRM_BUTTON_CHANGE"] = "Ubah";
+$MESS["IMOL_CRM_COMPANY_EXTEND"] = "Informasi kontak disimpan ke perusahaan";
+$MESS["IMOL_CRM_CONTACT_EXTEND"] = "Informasi kontak disimpan ke kontak";
+$MESS["IMOL_CRM_CREATE_ACTIVITY_2"] = "Obrolan Saluran Terbuka: \"#LEAD_NAME#\" (#CONNECTOR_NAME#)";
+$MESS["IMOL_CRM_CREATE_LEAD_COMMENTS_NEW"] = "Prospek dibuat berdasarkan pada permintaan klien kepada \"#LINE_NAME#\" lewat \"#CONNECTOR_NAME#\"";
+$MESS["IMOL_CRM_ERROR_CREATING_LEAD"] = "Kesalahan membuat prospek";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_CRM"] = "Kesalahan memuat CRM";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_IM"] = "Kesalahan memuat IM";
+$MESS["IMOL_CRM_ERROR_NO_CRM_BINDINGS"] = "Tidak ada ikatan aktivitas tersedia yang ditemukan";
+$MESS["IMOL_CRM_ERROR_NO_ID_ACTIVITY"] = "ID aktivitas tidak ditentukan";
+$MESS["IMOL_CRM_ERROR_NO_REQUIRED_PARAMETERS"] = "Tidak semua parameter yang diperlukan terkirim";
+$MESS["IMOL_CRM_ERROR_NO_SESSION"] = "Tidak ada sesi Saluran Terbuka yang ditemukan";
+$MESS["IMOL_CRM_LEAD_ADD"] = "Prospek baru sudah dibuat menggunakan informasi kontak";
+$MESS["IMOL_CRM_LEAD_EXTEND"] = "Informasi kontak disimpan ke prospek";
+$MESS["IMOL_CRM_LINE_TYPE_FACEBOOK"] = "Facebook";
+$MESS["IMOL_CRM_LINE_TYPE_LIVECHAT"] = "Obrolan langsung";
+$MESS["IMOL_CRM_LINE_TYPE_NETWORK"] = "Bitrix24.Network";
+$MESS["IMOL_CRM_LINE_TYPE_SKYPEBOT"] = "Skype";
+$MESS["IMOL_CRM_LINE_TYPE_TELEGRAMBOT"] = "Telegram";
+$MESS["IMOL_CRM_LINE_TYPE_VKGROUP"] = "VK";

@@ -1,0 +1,18 @@
+<?php
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM"] = "การสื่อสารกับลูกค้า";
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM_AUTOMATION"] = "กรอกฟิลด์แบบฟอร์มล่วงหน้า";
+$MESS["CRM_SERVICE_FORM_CATEGORY_CRM_FILLING"] = "เพิ่มข้อมูลลงใน CRM";
+$MESS["CRM_SERVICE_FORM_CATEGORY_DELIVERY"] = "การจัดส่งตามคำสั่งซื้อ";
+$MESS["CRM_SERVICE_FORM_CATEGORY_DEPENDENCY_FIELD"] = "แบบฟอร์มที่มีฟิลด์เงื่อนไข";
+$MESS["CRM_SERVICE_FORM_CATEGORY_EVENTS"] = "ลงทะเบียนเหตุการณ์";
+$MESS["CRM_SERVICE_FORM_CATEGORY_OTHER"] = "อื่น ๆ";
+$MESS["CRM_SERVICE_FORM_CATEGORY_PREPARE_FORM"] = "แบบฟอร์มที่ฝังตัว";
+$MESS["CRM_SERVICE_FORM_CATEGORY_PRODUCTS"] = "การขาย";
+$MESS["CRM_SERVICE_FORM_CATEGORY_SOCIAL"] = "คำสั่งโซเชียลมีเดีย";
+$MESS["CRM_SERVICE_FORM_SCENARIO_CODE_ON_SITE_TEXT"] = "คลิกปุ่มนี้เพื่อรับ HTML สำหรับเว็บไซต์ของคุณ หรือเพิ่มแบบฟอร์มลงในวิดเจ็ต";
+$MESS["CRM_SERVICE_FORM_SCENARIO_CODE_ON_SITE_TITLE"] = "รับ HTML";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT"] = "รูปแบบเหตุการณ์";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_LIVE"] = "ไปด้วยตัวเอง";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_ONLINE"] = "เสมือน (ออนไลน์)";
+$MESS["CRM_SERVICE_FORM_SCENARIO_PARTICIPATION_FORMAT_RECORD"] = "ฉันจะดูสตรีมที่บันทึกไว้";
+$MESS["CRM_WEBFORM_COMMENTS_DELIVERY_DATE"] = "วันที่และเวลาในการจัดส่งที่ต้องการ";

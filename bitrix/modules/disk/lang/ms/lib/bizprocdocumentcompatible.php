@@ -1,0 +1,37 @@
+<?
+$MESS["DISK_ADD"] = "Tambah";
+$MESS["DISK_BZ_D_AUTHOR"] = "Dicipta oleh";
+$MESS["DISK_BZ_D_FIELD_CODE"] = "Kod Nemonik";
+$MESS["DISK_BZ_D_FIELD_CREATED_BY"] = "Dicipta oleh";
+$MESS["DISK_BZ_D_FIELD_CREATE_TIME"] = "Tarikh dan masa fail dibuat";
+$MESS["DISK_BZ_D_FIELD_DELETED_BY"] = "Dihapuskan oleh";
+$MESS["DISK_BZ_D_FIELD_DELETE_TIME"] = "Tarikh dan masa fail dihapus";
+$MESS["DISK_BZ_D_FIELD_FILE"] = "Fail";
+$MESS["DISK_BZ_D_FIELD_ID"] = "ID fail";
+$MESS["DISK_BZ_D_FIELD_NAME"] = "Nama fail";
+$MESS["DISK_BZ_D_FIELD_SIZE"] = "Saiz fail";
+$MESS["DISK_BZ_D_FIELD_STORAGE_ID"] = "Storan";
+$MESS["DISK_BZ_D_FIELD_UPDATED_BY"] = "Diubah suai oleh";
+$MESS["DISK_BZ_D_FIELD_UPDATE_TIME"] = "Tarikh dan masa fail diubah suai";
+$MESS["DISK_BZ_D_IDENTIFICATOR"] = "(ID)";
+$MESS["DISK_BZ_D_NAME_LASTNAME"] = "(Nama / Nama akhir)";
+$MESS["DISK_BZ_D_NAME_NOT_CODE"] = "Tiada kod mnemonik disediakan.";
+$MESS["DISK_DOC_TYPE_BOOL"] = "Ya/Tidak";
+$MESS["DISK_DOC_TYPE_DATA"] = "Tarikh";
+$MESS["DISK_DOC_TYPE_DATETIME"] = "Tarikh/Masa";
+$MESS["DISK_DOC_TYPE_DOUBLE"] = "Nombor";
+$MESS["DISK_DOC_TYPE_FILE"] = "Fail";
+$MESS["DISK_DOC_TYPE_INT"] = "Integer";
+$MESS["DISK_DOC_TYPE_SELECT"] = "Senarai";
+$MESS["DISK_DOC_TYPE_STRING"] = "Rentetan";
+$MESS["DISK_DOC_TYPE_TEXT"] = "Teks Berbilang Baris";
+$MESS["DISK_DOC_TYPE_USER"] = "Ikat kepada pengguna";
+$MESS["DISK_FILED_NOT_SET"] = "tidak ditetapkan";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS1"] = "Tentukan setiap kelainan pada baris baru. Jika nilai kelainan dan nama kelainan adalah berbeza, awalkan nama dengan nilai dalam kurungan segiempat sama.Contohnya: [v1]Kelainan 1";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS2"] = "Klik \"Tetapkan\" apabila selesai.";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS3"] = "Tetapkan";
+$MESS["DISK_INVALID1"] = "Nilai medan adalah bukan integer.";
+$MESS["DISK_NO"] = "Tidak";
+$MESS["DISK_UNKNOW"] = "Ralat tidak diketahui.";
+$MESS["DISK_YES"] = "Ya";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_TIMELINE_MENU_FASTEN"] = "Ghim";
+$MESS["CRM_TIMELINE_MENU_UNFASTEN"] = "Bỏ ghim";

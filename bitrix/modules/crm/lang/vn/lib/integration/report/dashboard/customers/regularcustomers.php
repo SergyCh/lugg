@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_CUSTOMERS_COUNT"] = "Khách hàng";
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_RATING_TITLE"] = "Khách hàng theo số giao dịch";
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_TITLE"] = "Khách hàng thường";
+?>

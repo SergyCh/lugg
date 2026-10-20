@@ -1,0 +1,21 @@
+<?php
+$MESS["CALL_SYNC_PAGE_BLOCK_BADGE_SOON"] = "Жақында";
+$MESS["CALL_SYNC_PAGE_BLOCK_CALL_WITH_ME_DESC"] = "Байланысты бастау үшін төмендегі сілтемені басыңыз";
+$MESS["CALL_SYNC_PAGE_BLOCK_CALL_WITH_ME_TITLE"] = "Менімен қоңырау";
+$MESS["CALL_SYNC_PAGE_BLOCK_FREE_SLOTS_DESC"] = "Қолжетімді слоттарға сілтеме жіберіңіз";
+$MESS["CALL_SYNC_PAGE_BLOCK_FREE_SLOTS_TITLE"] = "Бос слоттар";
+$MESS["CALL_SYNC_PAGE_BLOCK_JOIN_MEETING_DESC"] = "Қосылу үшін#BR#сілтемені қойыңыз";
+$MESS["CALL_SYNC_PAGE_BLOCK_JOIN_MEETING_TITLE"] = "Кездесуге қосылу";
+$MESS["CALL_SYNC_PAGE_BLOCK_SCHEDULE_MEETING_DESC"] = "Уақытты және#BR#қатысушыларды таңдаңыз";
+$MESS["CALL_SYNC_PAGE_BLOCK_SCHEDULE_MEETING_TITLE"] = "Кездесуді жоспарлау";
+$MESS["CALL_SYNC_PAGE_BLOCK_START_CALL_BUTTON"] = "Қоңырауды бастау";
+$MESS["CALL_SYNC_PAGE_BLOCK_START_CALL_DESC"] = "Қоңырау бірден басталады, қатысушыларды қосуға немесе  сілтеме арқылы шақыруға болады";
+$MESS["CALL_SYNC_PAGE_BLOCK_START_CALL_TITLE"] = "Қоңырауды бастау";
+$MESS["CALL_SYNC_PAGE_FREE_SLOTS_ERROR"] = "Бос слоттарды ашу мүмкін болмады, қайталап көріңіз";
+$MESS["CALL_SYNC_PAGE_GUEST_LINK_COPIED"] = "Қоңырау сілтемесі көшірілді";
+$MESS["CALL_SYNC_PAGE_GUEST_LINK_COPY_ERROR"] = "Сілтемені көшіру мүмкін болмады, қайталап көріңіз";
+$MESS["CALL_SYNC_PAGE_JOIN_POPUP_BUTTON"] = "Қосылу";
+$MESS["CALL_SYNC_PAGE_JOIN_POPUP_INPUT_PLACEHOLDER"] = "Кездесуге сілтеме";
+$MESS["CALL_SYNC_PAGE_JOIN_POPUP_TITLE"] = "Кездесу сілтемесін қойыңыз";
+$MESS["CALL_SYNC_PAGE_SCHEDULE_MEETING_ERROR"] = "Кездесу нысанын ашу мүмкін болмады, қайталап көріңіз";
+$MESS["CALL_SYNC_PAGE_START_CALL_ERROR"] = "Қоңырауды бастау мүмкін болмады, қайталап көріңіз";

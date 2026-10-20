@@ -1,0 +1,3 @@
+<?php
+$MESS["DISK_FILE_EDITOR_TEMPLATES_SUBTITLE"] = "既製テンプレート";
+$MESS["DISK_FILE_EDITOR_TEMPLATES_TITLE"] = "テンプレートを選択してください";

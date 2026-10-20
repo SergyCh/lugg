@@ -1,0 +1,4 @@
+<?
+$MESS["MAIN_RATING_AUTHORITY"] = "權限";
+$MESS["MAIN_RATING_NAME"] = "評分";
+?>

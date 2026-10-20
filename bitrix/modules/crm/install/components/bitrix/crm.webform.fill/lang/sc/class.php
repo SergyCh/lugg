@@ -1,0 +1,15 @@
+<?php
+$MESS["BIZPROC_MODULE_NOT_INSTALLED"] = "未安装业务流程模块。";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安装 CRM 模块。";
+$MESS["CRM_MODULE_NOT_INSTALLED_CATALOG"] = "未安装商业目录模块。";
+$MESS["CRM_MODULE_NOT_INSTALLED_CURRENCY"] = "未安装货币模块。";
+$MESS["CRM_MODULE_NOT_INSTALLED_REST"] = "未安装 Rest 模块。";
+$MESS["CRM_MODULE_NOT_INSTALLED_SALE"] = "未安装电子商店模块。";
+$MESS["CRM_PERMISSION_DENIED"] = "访问被拒绝";
+$MESS["CRM_WEBFORM_ERROR_DEACTIVATED"] = "表单处于非活动状态。";
+$MESS["CRM_WEBFORM_ERROR_NOT_FOUND"] = "找不到表单。";
+$MESS["CRM_WEBFORM_ERROR_SECURITY"] = "表单 URL 可能已更改。";
+$MESS["CRM_WEBFORM_PREVIEW_AD_AUTH_SUBTITLE"] = "有人向您发送了一个表单预览链接。请登录到 Bitrix24 或向所有者索取公开链接。";
+$MESS["CRM_WEBFORM_PREVIEW_AD_AUTH_TITLE"] = "您尚未登录";
+$MESS["CRM_WEBFORM_PREVIEW_AD_NSD_SUBTITLE"] = "有人向您发送了一个表单预览链接。您需要有相应的访问权限，否则，请向所有者索取公开链接。";
+$MESS["CRM_WEBFORM_PREVIEW_AD_NSD_TITLE"] = "访问被拒绝";

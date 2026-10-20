@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_QUOTE_COMPLEX_DESCRIPTION"] = "कोट";
+$MESS["CRM_QUOTE_COMPLEX_NAME"] = "कोट";
+$MESS["CRM_QUOTE_NAME"] = "कोट";
+?>

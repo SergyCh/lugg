@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_HOOK_THEMECODE_NEW"] = "ธีมสี";
+$MESS["LANDING_HOOK_THEME_CUSTOM_COLOR"] = "ธีมสีของเว็บไซต์";
+$MESS["LANDING_HOOK_THEME_CUSTOM_USE"] = "เปลี่ยนสีธีม";

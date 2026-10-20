@@ -1,0 +1,17 @@
+<?
+$MESS["IMOL_SECURITY_ACTION_MODIFY"] = "Sửa";
+$MESS["IMOL_SECURITY_ACTION_PERFORM"] = "Thực hiện";
+$MESS["IMOL_SECURITY_ACTION_VIEW"] = "Xem";
+$MESS["IMOL_SECURITY_ENTITY_CONNECTORS"] = "Kết nối các kênh giao tiếp";
+$MESS["IMOL_SECURITY_ENTITY_HISTORY"] = "Lịch sử giao tiếp";
+$MESS["IMOL_SECURITY_ENTITY_JOIN"] = "Tham gia cuộc hội thoại";
+$MESS["IMOL_SECURITY_ENTITY_LINES"] = "Kênh Mở";
+$MESS["IMOL_SECURITY_ENTITY_SESSION"] = "Thống kê giao tiếp";
+$MESS["IMOL_SECURITY_ENTITY_SETTINGS"] = "Tham số phổ biến";
+$MESS["IMOL_SECURITY_ENTITY_VOTE_HEAD"] = "Đánh giá cuộc hội thoại";
+$MESS["IMOL_SECURITY_PERMISSION_ALLOW"] = "Quyền truy cập được cấp";
+$MESS["IMOL_SECURITY_PERMISSION_ANY"] = "Bất kỳ";
+$MESS["IMOL_SECURITY_PERMISSION_DEPARTMENT"] = "Cá nhân và bộ phận";
+$MESS["IMOL_SECURITY_PERMISSION_NONE"] = "Truy cập bị từ chối.";
+$MESS["IMOL_SECURITY_PERMISSION_SELF"] = "Cá nhân";
+?>

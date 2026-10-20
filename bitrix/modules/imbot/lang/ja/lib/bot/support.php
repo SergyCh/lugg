@@ -1,0 +1,3 @@
+<?
+$MESS["SUPPORT_WELCOME_MESSAGE"] = "こんにちは、#USERNAME#!";
+?>

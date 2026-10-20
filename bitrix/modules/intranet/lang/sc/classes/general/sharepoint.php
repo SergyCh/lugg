@@ -1,0 +1,31 @@
+<?
+$MESS["SP_ERROR_CLASS_NOT_EXISTS"] = "该处理程序类不存在。";
+$MESS["SP_ERROR_IBLOCK_EXISTS"] = "信息块已链接到一个 SharePoint 列表。";
+$MESS["SP_ERROR_LIST_EXISTS"] = "该 SharePoint 列表已链接到一个信息块。";
+$MESS["SP_ERROR_MAX_ERRORS"] = "超出了服务错误最大数。";
+$MESS["SP_ERROR_METHOD_NOT_EXISTS"] = "客户 #CLASS# 不支持方法 #METHOD#。";
+$MESS["SP_ERROR_MODULE_NOT_INSTALLED"] = "未安装此模块。";
+$MESS["SP_ERROR_WRONG_IBLOCK_ID"] = "无效的信息块。";
+$MESS["SP_ERROR_WRONG_SP_LIST_ID"] = "无效的列表 ID。";
+$MESS["SP_ERROR_WRONG_URL"] = "无效的 SharePoint 服务器 URL。";
+$MESS["SP_IGNORE"] = "（未指定）";
+$MESS["SP_LIST_FIELD_ACTIVE_FROM"] = "有效起自";
+$MESS["SP_LIST_FIELD_ACTIVE_TO"] = "有效直到";
+$MESS["SP_LIST_FIELD_CREATED_BY"] = "创建人";
+$MESS["SP_LIST_FIELD_CREATE_NONE"] = "(选择一个字段类型)";
+$MESS["SP_LIST_FIELD_DATE_CREATE"] = "创建时间";
+$MESS["SP_LIST_FIELD_DETAIL_PICTURE"] = "详细图片";
+$MESS["SP_LIST_FIELD_DETAIL_TEXT"] = "详细文本";
+$MESS["SP_LIST_FIELD_E"] = "绑定到元素";
+$MESS["SP_LIST_FIELD_F"] = "文件";
+$MESS["SP_LIST_FIELD_G"] = "绑定到节";
+$MESS["SP_LIST_FIELD_L"] = "列表";
+$MESS["SP_LIST_FIELD_MODIFIED_BY"] = "修订人";
+$MESS["SP_LIST_FIELD_N"] = "数字";
+$MESS["SP_LIST_FIELD_NAME"] = "名称";
+$MESS["SP_LIST_FIELD_PREVIEW_PICTURE"] = "预览图像";
+$MESS["SP_LIST_FIELD_PREVIEW_TEXT"] = "预览文本";
+$MESS["SP_LIST_FIELD_S"] = "字符串";
+$MESS["SP_LIST_FIELD_SORT"] = "排序";
+$MESS["SP_LIST_FIELD_TIMESTAMP_X"] = "修订时间";
+?>

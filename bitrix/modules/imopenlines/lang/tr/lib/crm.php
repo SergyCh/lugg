@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_CRM_BUTTON_CANCEL"] = "İptal";
+$MESS["IMOL_CRM_BUTTON_CHANGE"] = "Değiştir";
+$MESS["IMOL_CRM_COMPANY_EXTEND"] = "İletişim bilgisi şirkete kaydedildi";
+$MESS["IMOL_CRM_CONTACT_EXTEND"] = "İletişim bilgisi kişiye kaydedildi";
+$MESS["IMOL_CRM_CREATE_ACTIVITY_2"] = "Açık Kanal sohbeti: \"#LEAD_NAME#\" (#CONNECTOR_NAME#)";
+$MESS["IMOL_CRM_CREATE_LEAD_COMMENTS_NEW"] = "Aday müşteri, \"#CONNECTOR_NAME#\" ile \"#LINE_NAME#\" yapılan müşteri sorgusuna göre oluşturuldu";
+$MESS["IMOL_CRM_ERROR_CREATING_LEAD"] = "Aday müşteri oluştururken hata oluştu";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_CRM"] = "CRM yüklenirken hata oluştu";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_IM"] = "IM yüklenirken hata oluştu";
+$MESS["IMOL_CRM_ERROR_NO_CRM_BINDINGS"] = "Uygun etkinlik bağlantıları bulunamadı";
+$MESS["IMOL_CRM_ERROR_NO_ID_ACTIVITY"] = "Etkinlik kimliği belirtilmedi";
+$MESS["IMOL_CRM_ERROR_NO_REQUIRED_PARAMETERS"] = "Gerekli tüm parametreler gönderilmedi";
+$MESS["IMOL_CRM_ERROR_NO_SESSION"] = "Açık Kanal oturumu bulunamadı";
+$MESS["IMOL_CRM_LEAD_ADD"] = "İletişim bilgileri kullanılarak yeni bir müşteri adayı oluşturuldu";
+$MESS["IMOL_CRM_LEAD_EXTEND"] = "İletişim bilgisi müşteri adayına kaydedildi";
+$MESS["IMOL_CRM_LINE_TYPE_FACEBOOK"] = "Facebook";
+$MESS["IMOL_CRM_LINE_TYPE_LIVECHAT"] = "Canlı sohbet";
+$MESS["IMOL_CRM_LINE_TYPE_NETWORK"] = "Bitrix24.Network";
+$MESS["IMOL_CRM_LINE_TYPE_SKYPEBOT"] = "Skype";
+$MESS["IMOL_CRM_LINE_TYPE_TELEGRAMBOT"] = "Telegram";
+$MESS["IMOL_CRM_LINE_TYPE_VKGROUP"] = "VK";

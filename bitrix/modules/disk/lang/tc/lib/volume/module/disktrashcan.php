@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_VOLUME_MODULE_DISKTRASHCAN"] = "資源回收筒";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["DETAIL_CARD_DEFAULT_ERROR2"] = "出错了。请稍后再试。";
+$MESS["DETAIL_CARD_DEFAULT_ERROR_TITLE"] = "错误";

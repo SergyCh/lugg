@@ -1,0 +1,33 @@
+<?
+$MESS["MAIN_RATING_RULE_LIST"] = "Quy tắc xử lý";
+$MESS["RATING_RULE_ACTIVE"] = "Lưu trữ";
+$MESS["RATING_RULE_ACTIVE_NO"] = "Không";
+$MESS["RATING_RULE_ACTIVE_YES"] = "Có";
+$MESS["RATING_RULE_CREATED"] = "Được tạo vào";
+$MESS["RATING_RULE_ENTITY_TYPE_ID"] = "Bắt buộc";
+$MESS["RATING_RULE_LAST_APPLIED"] = "Lần áp dụng cuối";
+$MESS["RATING_RULE_LAST_MODIFIED"] = "Lần sửa đổi cuối";
+$MESS["RATING_RULE_LIST_ADD"] = "Quy tắc mới";
+$MESS["RATING_RULE_LIST_ADD_TITLE"] = "Tạo một quy tắc xử lý mới";
+$MESS["RATING_RULE_LIST_DEL"] = "Xoá";
+$MESS["RATING_RULE_LIST_DEL_CONF"] = "Bạn có chắc chắn muốn xóa quy tắc này?";
+$MESS["RATING_RULE_LIST_EDIT"] = "Chỉnh sửa tham số";
+$MESS["RATING_RULE_LIST_ERR_APP"] = "Lỗi áp dụng quy tắc.";
+$MESS["RATING_RULE_LIST_ERR_DEL"] = "Lỗi xóa các quy tắc.";
+$MESS["RATING_RULE_LIST_ERR_EDIT"] = "Lỗi chỉnh sửa các quy tắc.";
+$MESS["RATING_RULE_LIST_FLT_ACTIVE"] = "Lưu trữ";
+$MESS["RATING_RULE_LIST_FLT_ACTIVE_N"] = "không kích hoạt";
+$MESS["RATING_RULE_LIST_FLT_ACTIVE_Y"] = "kích hoạt";
+$MESS["RATING_RULE_LIST_FLT_ALL"] = "(tất cả)";
+$MESS["RATING_RULE_LIST_FLT_ENTITY_TYPE_ID"] = "Thực thể";
+$MESS["RATING_RULE_LIST_FLT_ID"] = "ID";
+$MESS["RATING_RULE_LIST_FLT_NAME"] = "Tên";
+$MESS["RATING_RULE_LIST_FLT_find"] = "Tìm:";
+$MESS["RATING_RULE_LIST_NAV"] = "Quy tắc xử lý";
+$MESS["RATING_RULE_LIST_REAPPLY"] = "Áp dụng quy tắc";
+$MESS["RATING_RULE_NAME"] = "Tên";
+$MESS["RATING_RULE_STATUS"] = "Trạng thái";
+$MESS["RATING_RULE_STATUS_DONE"] = "áp dụng";
+$MESS["RATING_RULE_STATUS_WAITING"] = "chưa giải quyết";
+$MESS["RATING_RULE_STATUS_WORKING"] = "đang được áp dụng";
+?>

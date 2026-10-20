@@ -1,0 +1,3 @@
+<?
+$MESS["MAIN_SPOTLIGHT_UNDERSTAND"] = "ตกลง";
+?>

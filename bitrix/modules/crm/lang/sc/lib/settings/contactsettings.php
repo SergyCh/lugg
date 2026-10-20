@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_CONTACT_SETTINGS_VIEW_LIST"] = "标准联系人列表";
+$MESS["CRM_CONTACT_SETTINGS_VIEW_WIDGET"] = "联系人分析";
+?>

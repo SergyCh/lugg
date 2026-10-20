@@ -1,0 +1,18 @@
+<?
+$MESS["CRM_LEAD_FILTER_ACTIVE_TIME_PERIOD"] = "Thời gian hoạt động";
+$MESS["CRM_LEAD_FILTER_ACTIVITY_COUNTER"] = "Các hoạt động";
+$MESS["CRM_LEAD_FILTER_COMMUNICATION_TYPE"] = "Giao tiếp";
+$MESS["CRM_LEAD_FILTER_COMPANY_ID"] = "Công ty";
+$MESS["CRM_LEAD_FILTER_CONTACT_ID"] = "Các liên lạc";
+$MESS["CRM_LEAD_FILTER_EMAIL"] = "E-mail";
+$MESS["CRM_LEAD_FILTER_IM"] = "Messenger";
+$MESS["CRM_LEAD_FILTER_PHONE"] = "Điện thoại";
+$MESS["CRM_LEAD_FILTER_PRODUCT_ROW_PRODUCT_ID"] = "Sản phẩm";
+$MESS["CRM_LEAD_FILTER_STATUS_CONVERTED"] = "Đã chuyển đổi";
+$MESS["CRM_LEAD_FILTER_STATUS_ID_FROM_HISTORY"] = "Tình trạng trong lịch sử";
+$MESS["CRM_LEAD_FILTER_STATUS_ID_FROM_SUPPOSED_HISTORY"] = "Tình trạng trong lịch sử (với thay đổi tình trạng)";
+$MESS["CRM_LEAD_FILTER_STATUS_PROCESSED"] = "Đã đóng";
+$MESS["CRM_LEAD_FILTER_STATUS_SEMANTIC_ID"] = "Trạng thái";
+$MESS["CRM_LEAD_FILTER_STATUS_SEMANTIC_ID_FROM_HISTORY"] = "Nhóm tình trạng trong lịch sử";
+$MESS["CRM_LEAD_FILTER_WEB"] = "Website";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_COMMUNICATION_TYPE_EMAIL"] = "อีเมล";
+$MESS["CRM_COMMUNICATION_TYPE_PHONE"] = "โทรศัพท์";
+?>

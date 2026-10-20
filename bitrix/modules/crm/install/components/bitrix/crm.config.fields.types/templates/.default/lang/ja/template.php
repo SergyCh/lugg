@@ -1,0 +1,13 @@
+<?
+$MESS["CRM_FIELDS_ADD_FIELD"] = "フィールドを追加";
+$MESS["CRM_FIELDS_ADD_FIELD_TITLE"] = "新しいテンプレートを追加する";
+$MESS["CRM_FIELDS_LIST_FIELD"] = "テンプレート";
+$MESS["CRM_FIELDS_LIST_FIELD_TITLE"] = "テンプレートを表示する";
+$MESS["CRM_FIELDS_LIST_IS_REQUIRED"] = "必須";
+$MESS["CRM_FIELDS_LIST_MULTIPLE"] = "複数";
+$MESS["CRM_FIELDS_LIST_NAME"] = "名前";
+$MESS["CRM_FIELDS_LIST_SORT"] = "並べ替え";
+$MESS["CRM_FIELDS_LIST_TYPE"] = "タイプ";
+$MESS["CRM_FIELDS_TOOLBAR_ADD"] = "フィールドを追加";
+$MESS["CRM_FIELDS_TOOLBAR_ADD_TITLE"] = "新しいフィールドを追加";
+?>

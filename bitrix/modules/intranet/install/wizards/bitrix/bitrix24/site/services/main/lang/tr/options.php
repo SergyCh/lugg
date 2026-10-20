@@ -1,0 +1,68 @@
+<?
+$MESS["DEFAULT_SITE_NAME"] = "Portal";
+$MESS["MAIN_OPT_DEF_LINKS1"] = "<img height=\"3\" hspace=\"2\" src=\"/images/icons/bullet_dot.gif\" width=\"3\" vspace=\"2\" /> <a href=\"http://www.sun.com\" target=\"_blank\" >Şirket Web Sitesi</a> 
+              <br />                   
+              <br />
+<img height=\"3\" hspace=\"2\" src=\"/images/icons/bullet_dot.gif\" width=\"3\" vspace=\"2\" /> <a href=\"http://www.google.com\" target=\"_blank\" >İnternette Ara</a>";
+$MESS["MAIN_OPT_MENU_BOTTOM"] = "Alt menü";
+$MESS["MAIN_OPT_MENU_DEPARTMENT"] = "Bölümler";
+$MESS["MAIN_OPT_MENU_MAIN"] = "Site menüsü";
+$MESS["MAIN_OPT_MENU_SECT"] = "Bölüm menüsü";
+$MESS["MAIN_OPT_MENU_TOPLINKS"] = "Hızlı bağlantı menüsü";
+$MESS["main_opt_user_active"] = "Kullanıcı aktif";
+$MESS["main_opt_user_addit"] = "Ek";
+$MESS["main_opt_user_addr"] = "Adres";
+$MESS["main_opt_user_admin"] = "Yönetici yorumları";
+$MESS["main_opt_user_bith"] = "Doğum tarihi (MM/DD/YYYY)";
+$MESS["main_opt_user_blog"] = "Blog";
+$MESS["main_opt_user_city"] = "Şehir";
+$MESS["main_opt_user_comp"] = "Şirket";
+$MESS["main_opt_user_comp_logo"] = "Şirket logosu";
+$MESS["main_opt_user_comp_name"] = "Şirket adı";
+$MESS["main_opt_user_country"] = "Ülke";
+$MESS["main_opt_user_dep"] = "Bölümler";
+$MESS["main_opt_user_distr"] = "Bölge";
+$MESS["main_opt_user_fax"] = "Faks";
+$MESS["main_opt_user_forum"] = "Forum";
+$MESS["main_opt_user_group"] = "Gruplar";
+$MESS["main_opt_user_group_user"] = "Kullanıcı grupları";
+$MESS["main_opt_user_inn"] = "INN";
+$MESS["main_opt_user_internal_ph"] = "Dahili numara";
+$MESS["main_opt_user_last"] = "Son yetkilendirme";
+$MESS["main_opt_user_lastname"] = "Soyad";
+$MESS["main_opt_user_learning"] = "Eğitim";
+$MESS["main_opt_user_login"] = "Kullanıcı adı (en az 3 karakter)";
+$MESS["main_opt_user_mobile"] = "Cep Telefonu";
+$MESS["main_opt_user_name"] = "Ad";
+$MESS["main_opt_user_notes"] = "Notlar";
+$MESS["main_opt_user_notify"] = "Bildirimler";
+$MESS["main_opt_user_notify_do"] = "Kullanıcıya bildir";
+$MESS["main_opt_user_notify_site"] = "Bildirimler için varsayılan site";
+$MESS["main_opt_user_pager"] = "Çağrı Cihazı";
+$MESS["main_opt_user_pass"] = "Yeni şifre";
+$MESS["main_opt_user_pb"] = "Posta kutusu";
+$MESS["main_opt_user_pers"] = "Kişisel bilgiler";
+$MESS["main_opt_user_ph"] = "Telefonlar";
+$MESS["main_opt_user_ph1"] = "Telefon";
+$MESS["main_opt_user_photo"] = "Fotoğraf";
+$MESS["main_opt_user_reg"] = "Eyalet";
+$MESS["main_opt_user_secondname"] = "İkinci ad";
+$MESS["main_opt_user_sex"] = "Cinsiyet";
+$MESS["main_opt_user_skype"] = "Skype";
+$MESS["main_opt_user_spec"] = "İş adı";
+$MESS["main_opt_user_str"] = "Şirket Yapısı";
+$MESS["main_opt_user_street"] = "Sokak, ev";
+$MESS["main_opt_user_upd"] = "Son güncelleme";
+$MESS["main_opt_user_user"] = "Kullanıcı";
+$MESS["main_opt_user_userprop"] = "Özel Alanlar";
+$MESS["main_opt_user_userprop_1c"] = "1C Kullanıcısı";
+$MESS["main_opt_user_userprop_add"] = "Kullanıcı özelliği ekle";
+$MESS["main_opt_user_work"] = "Meslek";
+$MESS["main_opt_user_work_dep"] = "Bölüm";
+$MESS["main_opt_user_work_desc"] = "İş sektörü";
+$MESS["main_opt_user_work_title"] = "Görev";
+$MESS["main_opt_user_work_title1"] = "İş adı";
+$MESS["main_opt_user_www"] = "Web sayfası";
+$MESS["main_opt_user_zip"] = "Posta kodu";
+$MESS["main_site_name"] = "Bitrix";
+?>

@@ -1,0 +1,7 @@
+<?php
+$MESS["MOBILE_TASKS_VIEW_TAB_CHECKLIST"] = "Lista de verificação";
+$MESS["MOBILE_TASKS_VIEW_TAB_COMMENT"] = "Comentários";
+$MESS["MOBILE_TASKS_VIEW_TAB_FILES"] = "Arquivos";
+$MESS["MOBILE_TASKS_VIEW_TAB_TASK"] = "Tarefa";
+$MESS["TASKS_COUNTER_WAIT_CTRL"] = "Revisão pendente";
+$MESS["TASKS_LIST_ACTION_REMOVE"] = "Excluir";

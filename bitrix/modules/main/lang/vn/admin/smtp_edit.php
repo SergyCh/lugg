@@ -1,0 +1,23 @@
+<?php
+$MESS["smtp_configuration_edit_add"] = "Thêm kết nối SMTP";
+$MESS["smtp_configuration_edit_add_btn"] = "Thêm";
+$MESS["smtp_configuration_edit_add_btn_title"] = "Thêm một kết nối SMTP mới";
+$MESS["smtp_configuration_edit_copy"] = "Sao chép";
+$MESS["smtp_configuration_edit_copy_title"] = "Tạo bản sao của kết nối này";
+$MESS["smtp_configuration_edit_del"] = "Xóa";
+$MESS["smtp_configuration_edit_del_conf"] = "Bạn có chắc bạn muốn xóa kết nối này?";
+$MESS["smtp_configuration_edit_del_title"] = "Xóa kết nối SMTP";
+$MESS["smtp_configuration_edit_encrypted"] = "sử dụng mã hóa";
+$MESS["smtp_configuration_edit_err_site"] = "Quy định ít nhất một website.";
+$MESS["smtp_configuration_edit_fields"] = "Các trường khả dụng:";
+$MESS["smtp_configuration_edit_host"] = "Máy chủ";
+$MESS["smtp_configuration_edit_insert"] = "Chèn vào văn bản";
+$MESS["smtp_configuration_edit_list"] = "Kết nối SMTP";
+$MESS["smtp_configuration_edit_list_title"] = "Xem tất cả kết nối SMTP";
+$MESS["smtp_configuration_edit_not_set"] = "(chưa thiết lập)";
+$MESS["smtp_configuration_edit_password"] = "Mật khẩu";
+$MESS["smtp_configuration_edit_port"] = "Cổng";
+$MESS["smtp_configuration_edit_sites"] = "Website:";
+$MESS["smtp_configuration_edit_tab"] = "Tham số";
+$MESS["smtp_configuration_edit_tab_title"] = "Tham số kết nối SMTP";
+$MESS["smtp_configuration_edit_title"] = "Sửa kết nối SMTP";

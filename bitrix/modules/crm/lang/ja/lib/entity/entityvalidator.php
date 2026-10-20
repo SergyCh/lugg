@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ENTITY_VALIDATOR_FIELD_IS_MISSING"] = "フィールド \"%FIELD_NAME%\" は必須です。";
+$MESS["CRM_ENTITY_VALIDATOR_FIELD_MUST_BE_GREATER_THEN_ZERO"] = "フィールド \"%FIELD_NAME%\" はゼロよりも大きくなければなりません。";
+?>

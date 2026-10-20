@@ -1,0 +1,35 @@
+<?
+$MESS["DISK_JS_BTN_CANCEL"] = "रद्द करें";
+$MESS["DISK_JS_BTN_CLOSE"] = "बंद करें";
+$MESS["DISK_JS_BTN_DOWNLOAD"] = "डाउनलोड करें";
+$MESS["DISK_JS_BTN_SAVE"] = "सेव करें";
+$MESS["DISK_JS_HELP_WITH_BDISK"] = "डॉक्यूमेंट्स का उपयोग करने के बारे में अधिक जानें";
+$MESS["DISK_JS_PLAYER_ERROR_MESSAGE"] = "दुर्भाग्यवश आपका ब्राउज़र इस फ़ाइल को प्ले नहीं कर पा रहा है।<br />आप <span class=\"disk-player-download\">इसे डाउनलोड</span> कर अपने कंप्यूटर पर प्ले कर सकते हैं।";
+$MESS["DISK_JS_SERVICE_CHANGE_TEXT"] = "आप \"अधिक\" लिंक या ड्राइव सेटिंग में बाद में अपनी पसंद बदल सकते हैं।";
+$MESS["DISK_JS_SERVICE_CHOICE_TITLE"] = "वह तरीका चुनें जिस अनुसार आप अपने डॉक्यूमेंट्स पर काम करते हैं";
+$MESS["DISK_JS_SERVICE_CHOICE_TITLE_SMALL"] = "डॉक्यूमेंट हैंडलिंग";
+$MESS["DISK_JS_SERVICE_CLOUD_TEXT"] = "आप Google Docs या MS Office वेब ऐप का उपयोग करके डॉक्यूमेंट्स एक्सेस करेंगे";
+$MESS["DISK_JS_SERVICE_CLOUD_TITLE"] = "क्लाउड में";
+$MESS["DISK_JS_SERVICE_HELP_TEXT"] = "आप \"अधिक\" लिंक का उपयोग करके बाद में अपनी पसंद बदल सकते हैं।";
+$MESS["DISK_JS_SERVICE_HELP_TEXT_2"] = "आप सेटिंग में बाद में अपनी पसंद बदल सकते हैं।";
+$MESS["DISK_JS_SERVICE_LOCAL_TEXT"] = "आप अपने कंप्यूटर पर इंस्टॉल किए ऐप्लिकेशन में डॉक्यूमेंट्स संपादित करेंगे";
+$MESS["DISK_JS_SERVICE_LOCAL_TITLE"] = "स्थानीय स्तर पर";
+$MESS["DISK_JS_SHARING_LABEL_NAME_ADD_RIGHTS_USER"] = "अधिक जोड़ें";
+$MESS["DISK_JS_SHARING_LABEL_NAME_ALLOW_SHARING_RIGHTS_USER"] = "इन उपयोगकर्ताओं को शेयरिंग पैरामीटर बदलने की अनुमति दें";
+$MESS["DISK_JS_SHARING_LABEL_NAME_RIGHTS"] = "पहुँच अनुमतियाँ";
+$MESS["DISK_JS_SHARING_LABEL_NAME_RIGHTS_USER"] = "उपयोगकर्ता";
+$MESS["DISK_JS_SHARING_LABEL_OWNER"] = "स्वामी";
+$MESS["DISK_JS_SHARING_LABEL_RIGHTS_FOLDER"] = "शेयर्ड फ़ोल्डर अनुमतियाँ";
+$MESS["DISK_JS_SHARING_LABEL_RIGHT_ADD"] = "जोड़ें";
+$MESS["DISK_JS_SHARING_LABEL_RIGHT_EDIT"] = "संपादित करें";
+$MESS["DISK_JS_SHARING_LABEL_RIGHT_FULL"] = "पूर्ण पहुँच";
+$MESS["DISK_JS_SHARING_LABEL_RIGHT_READ"] = "पढ़ें (रीड करें)";
+$MESS["DISK_JS_SHARING_LABEL_TITLE_MODAL"] = "शेयरिंग पैरामीटर";
+$MESS["DISK_JS_SHARING_LABEL_TITLE_MODAL_2"] = "शेयरिंग";
+$MESS["DISK_JS_SHARING_LABEL_TOOLTIP_SHARING"] = "जिन उपयोगकर्ताओं के साथ फ़ोल्डर शेयर किया जाता है<br/>वे सभी लोग अन्य उपयोगकर्ताओं के साथ फ़ोल्डर को री-शेयर कर सकते हैं";
+$MESS["DISK_JS_STATUS_ACTION_ERROR"] = "यह एक त्रुटि है।";
+$MESS["DISK_JS_STATUS_ACTION_SUCCESS"] = "सफल";
+$MESS["DISK_JS_USER_LOCKED_DOCUMENT"] = "द्वारा लॉक किया गया";
+$MESS["DISK_VIEWER_DESCR_PROCESS_SAVE_FILE_TO_OWN_FILES"] = "फ़ाइल #NAME# <br>आपकी Bitrix24.Drive पर सेव की जा रही है";
+$MESS["DISK_VIEWER_DESCR_SAVE_FILE_TO_OWN_FILES"] = "फाइल #NAME# को यहाँ सेव किया गया: <br>फोल्डर \"Files\\Saved\"";
+?>

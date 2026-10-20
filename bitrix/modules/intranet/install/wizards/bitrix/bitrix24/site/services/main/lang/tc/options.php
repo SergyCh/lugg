@@ -1,0 +1,68 @@
+<?
+$MESS["DEFAULT_SITE_NAME"] = "入口網站";
+$MESS["MAIN_OPT_DEF_LINKS1"] = "<img height=\"3\" hspace=\"2\" src=\"/images/icons/bullet_dot.gif\" width=\"3\" vspace=\"2\" /> <a href=\"http://www.sun.com\" target=\"_blank\" >公司網站</a> 
+              <br />                   
+              <br />
+<img height=\"3\" hspace=\"2\" src=\"/images/icons/bullet_dot.gif\" width=\"3\" vspace=\"2\" /> <a href=\"http://www.google.com\" target=\"_blank\" >在網際網路中搜尋</a>";
+$MESS["MAIN_OPT_MENU_BOTTOM"] = "底部選單";
+$MESS["MAIN_OPT_MENU_DEPARTMENT"] = "部門";
+$MESS["MAIN_OPT_MENU_MAIN"] = "網站選單";
+$MESS["MAIN_OPT_MENU_SECT"] = "段落選單";
+$MESS["MAIN_OPT_MENU_TOPLINKS"] = "快速連結選單";
+$MESS["main_opt_user_active"] = "使用者處於活動狀態";
+$MESS["main_opt_user_addit"] = "其他";
+$MESS["main_opt_user_addr"] = "地址";
+$MESS["main_opt_user_admin"] = "管理員意見";
+$MESS["main_opt_user_bith"] = "生日 (MM/DD/YYYY)";
+$MESS["main_opt_user_blog"] = "部落格";
+$MESS["main_opt_user_city"] = "市/鎮";
+$MESS["main_opt_user_comp"] = "公司";
+$MESS["main_opt_user_comp_logo"] = "公司標誌";
+$MESS["main_opt_user_comp_name"] = "公司名稱";
+$MESS["main_opt_user_country"] = "國家";
+$MESS["main_opt_user_dep"] = "部門";
+$MESS["main_opt_user_distr"] = "地區";
+$MESS["main_opt_user_fax"] = "傳真";
+$MESS["main_opt_user_forum"] = "論壇";
+$MESS["main_opt_user_group"] = "群組";
+$MESS["main_opt_user_group_user"] = "使用者群組";
+$MESS["main_opt_user_inn"] = "INN";
+$MESS["main_opt_user_internal_ph"] = "分機號碼";
+$MESS["main_opt_user_last"] = "上次授權";
+$MESS["main_opt_user_lastname"] = "姓氏";
+$MESS["main_opt_user_learning"] = "訓練";
+$MESS["main_opt_user_login"] = "登入（最少 3 個字元）";
+$MESS["main_opt_user_mobile"] = "行動電話";
+$MESS["main_opt_user_name"] = "名稱";
+$MESS["main_opt_user_notes"] = "備註";
+$MESS["main_opt_user_notify"] = "通知";
+$MESS["main_opt_user_notify_do"] = "通知使用者";
+$MESS["main_opt_user_notify_site"] = "預設通知站點";
+$MESS["main_opt_user_pager"] = "呼叫器";
+$MESS["main_opt_user_pass"] = "新密碼";
+$MESS["main_opt_user_pb"] = "信箱";
+$MESS["main_opt_user_pers"] = "個人資料";
+$MESS["main_opt_user_ph"] = "電話";
+$MESS["main_opt_user_ph1"] = "電話";
+$MESS["main_opt_user_photo"] = "相片";
+$MESS["main_opt_user_reg"] = "狀態";
+$MESS["main_opt_user_secondname"] = "中間名";
+$MESS["main_opt_user_sex"] = "性別";
+$MESS["main_opt_user_skype"] = "Skype";
+$MESS["main_opt_user_spec"] = "工作標題";
+$MESS["main_opt_user_str"] = "公司架構";
+$MESS["main_opt_user_street"] = "路/街，門牌號";
+$MESS["main_opt_user_upd"] = "最後更新";
+$MESS["main_opt_user_user"] = "使用者";
+$MESS["main_opt_user_userprop"] = "自訂欄位";
+$MESS["main_opt_user_userprop_1c"] = "來自 1C 的使用者";
+$MESS["main_opt_user_userprop_add"] = "新增使用者內容";
+$MESS["main_opt_user_work"] = "職業";
+$MESS["main_opt_user_work_dep"] = "部門";
+$MESS["main_opt_user_work_desc"] = "業務領域";
+$MESS["main_opt_user_work_title"] = "職稱";
+$MESS["main_opt_user_work_title1"] = "職位";
+$MESS["main_opt_user_www"] = "網頁";
+$MESS["main_opt_user_zip"] = "郵遞區號";
+$MESS["main_site_name"] = "Bitrix";
+?>

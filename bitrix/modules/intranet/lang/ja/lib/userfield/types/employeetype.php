@@ -1,0 +1,4 @@
+<?
+$MESS["INTRANET_FIELD_EMPLOYEE_CHANGE"] = "変更する";
+$MESS["INTRANET_PROPERTY_TITLE"] = "ユーザーにバインドする";
+?>

@@ -1,0 +1,6 @@
+<?php
+$MESS["ALIAS_ENTITY_ALIAS_FIELD"] = "นามแฝง";
+$MESS["ALIAS_ENTITY_ENTITY_DATE_CREATE_FIELD"] = "สร้างขึ้นเมื่อ";
+$MESS["ALIAS_ENTITY_ENTITY_ID_FIELD"] = "ไอดีเอนทิตี้";
+$MESS["ALIAS_ENTITY_ENTITY_TYPE_FIELD"] = "ประเภทเอนทิตี้";
+$MESS["ALIAS_ENTITY_ID_FIELD"] = "ไอดี";

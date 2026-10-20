@@ -1,0 +1,4 @@
+<?
+$MESS["USER_TYPE_MONEY_DEFAULT_VALUE"] = "Nilai lalai";
+$MESS["USER_TYPE_MONEY_DESCRIPTION"] = "Wang";
+?>

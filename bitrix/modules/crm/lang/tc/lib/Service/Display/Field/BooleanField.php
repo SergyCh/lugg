@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_FIELD_BOOLEAN_NO"] = "否";
+$MESS["CRM_FIELD_BOOLEAN_YES"] = "是";

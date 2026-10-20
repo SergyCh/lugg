@@ -1,0 +1,30 @@
+<?
+$MESS["ACCOUNT"] = "Hesap";
+$MESS["EMAIL"] = "E-posta";
+$MESS["ERROR"] = "Hata";
+$MESS["EXTRA"] = "Daha fazla";
+$MESS["FEMALE"] = "kadın";
+$MESS["GROUP_ID"] = "Grup";
+$MESS["LAST_NAME"] = "Soyad";
+$MESS["MAIN"] = "Genel";
+$MESS["MALE"] = "erkek";
+$MESS["NAME"] = "Ad";
+$MESS["PASSWORD"] = "Şifre";
+$MESS["PERSONAL_BIRTHDAY"] = "Doğum tarihi";
+$MESS["PERSONAL_CITY"] = "Şehir";
+$MESS["PERSONAL_GENDER"] = "Cinsiyet";
+$MESS["PERSONAL_MOBILE"] = "Mobil";
+$MESS["PERSONAL_WWW"] = "Web sitesi";
+$MESS["SAVE_FORM"] = "Tamamlandı";
+$MESS["SECOND_NAME"] = "İkinci ad";
+$MESS["SOMETHING_WENT_WRONG"] = "Bir hata oluştu. Lütfen daha sonra tekrar deneyin.";
+$MESS["TIME_ZONE"] = "Saat dilimi";
+$MESS["UF_FACEBOOK"] = "Facebook";
+$MESS["UF_LINKEDIN"] = "LinkedIn";
+$MESS["UF_PHONE_INNER"] = "Dahili numara";
+$MESS["UF_SKYPE"] = "Skype";
+$MESS["UF_TWITTER"] = "Twitter";
+$MESS["UF_XING"] = "Xing";
+$MESS["WORK_PHONE"] = "İş telefonu";
+$MESS["WORK_POSITION"] = "Görev";
+?>

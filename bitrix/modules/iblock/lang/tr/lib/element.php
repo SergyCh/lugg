@@ -1,0 +1,37 @@
+<?
+$MESS["ELEMENT_ENTITY_ACTIVE_FIELD"] = "Aktif";
+$MESS["ELEMENT_ENTITY_ACTIVE_FROM_FIELD"] = "Şu Tarihten İtibaren Aktif";
+$MESS["ELEMENT_ENTITY_ACTIVE_TO_FIELD"] = "Şu Tarihe Kadar Aktif";
+$MESS["ELEMENT_ENTITY_CODE_FIELD"] = "Simgesel Kod";
+$MESS["ELEMENT_ENTITY_CREATED_BY_FIELD"] = "Oluşturan";
+$MESS["ELEMENT_ENTITY_DATE_CREATE_FIELD"] = "Oluşturulma Tarihi";
+$MESS["ELEMENT_ENTITY_DETAIL_PICTURE_FIELD"] = "Tam görsel";
+$MESS["ELEMENT_ENTITY_DETAIL_TEXT_FIELD"] = "Detaylı Açıklama";
+$MESS["ELEMENT_ENTITY_DETAIL_TEXT_TYPE_FIELD"] = "Detaylı açıklama türü";
+$MESS["ELEMENT_ENTITY_IBLOCK_ID_FIELD"] = "Bilgi Bloğu Kimliği";
+$MESS["ELEMENT_ENTITY_IBLOCK_SECTION_ID_FIELD"] = "Ana bölüm";
+$MESS["ELEMENT_ENTITY_ID_FIELD"] = "ID";
+$MESS["ELEMENT_ENTITY_IN_SECTIONS_FIELD"] = "Bilgi blogu bölümlerine dahil edildi";
+$MESS["ELEMENT_ENTITY_MESS_ADD_BLOCKED"] = "CIBlockElement çağır::Bilgi bloğu ögeleri eklemek için add()";
+$MESS["ELEMENT_ENTITY_MESS_DELETE_BLOCKED"] = "CIBlockElement çağır::Bir bilgi bloğu ögesini silmek için delete()";
+$MESS["ELEMENT_ENTITY_MESS_UPDATE_BLOCKED"] = "CIBlockElement çağır::Bir bilgi bloğu ögesini değiştirmek için update()";
+$MESS["ELEMENT_ENTITY_MODIFIED_BY_FIELD"] = "Değiştiren";
+$MESS["ELEMENT_ENTITY_NAME_FIELD"] = "Ad";
+$MESS["ELEMENT_ENTITY_PREVIEW_PICTURE_FIELD"] = "Görseli önizle";
+$MESS["ELEMENT_ENTITY_PREVIEW_TEXT_FIELD"] = "Metni Önizle";
+$MESS["ELEMENT_ENTITY_PREVIEW_TEXT_TYPE_FIELD"] = "Metin Türünü Önizle";
+$MESS["ELEMENT_ENTITY_SEARCHABLE_CONTENT_FIELD"] = "Arama indeksi";
+$MESS["ELEMENT_ENTITY_SHOW_COUNTER_FIELD"] = "İzlenimler";
+$MESS["ELEMENT_ENTITY_SHOW_COUNTER_START_FIELD"] = "İlk Gösterim tarihi";
+$MESS["ELEMENT_ENTITY_SORT_FIELD"] = "indeksi sırala";
+$MESS["ELEMENT_ENTITY_TAGS_FIELD"] = "Etiketler";
+$MESS["ELEMENT_ENTITY_TIMESTAMP_X_FIELD"] = "Değiştirme Tarihi";
+$MESS["ELEMENT_ENTITY_TMP_ID_FIELD"] = "Geçici kimlik";
+$MESS["ELEMENT_ENTITY_WF_COMMENTS_FIELD"] = "İş akışı yorumu";
+$MESS["ELEMENT_ENTITY_WF_DATE_LOCK_FIELD"] = "Şu Tarihte Kilitlenmiş:";
+$MESS["ELEMENT_ENTITY_WF_LOCKED_BY_FIELD"] = "Şu Kişi Tarafından Kilitlenmiş:";
+$MESS["ELEMENT_ENTITY_WF_NEW_FIELD"] = "\"Taslak yayınlandı\" işareti";
+$MESS["ELEMENT_ENTITY_WF_PARENT_ELEMENT_ID_FIELD"] = "Üst öge";
+$MESS["ELEMENT_ENTITY_WF_STATUS_ID_FIELD"] = "İş akışı durumu";
+$MESS["ELEMENT_ENTITY_XML_ID_FIELD"] = "Harici kimlik";
+?>

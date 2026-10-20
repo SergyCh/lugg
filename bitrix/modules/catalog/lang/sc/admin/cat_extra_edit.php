@@ -1,0 +1,23 @@
+<?php
+$MESS["CEEN_2FLIST"] = "价格调整";
+$MESS["CEEN_ADDING"] = "添加新的价格调整";
+$MESS["CEEN_APPLY"] = "应用";
+$MESS["CEEN_CANCEL"] = "重置";
+$MESS["CEEN_DELETE_DISCOUNT"] = "删除价格调整";
+$MESS["CEEN_DELETE_DISCOUNT_CONFIRM"] = "您确定要删除此价格调整吗？";
+$MESS["CEEN_DISCOUNT_VALUE"] = "金额";
+$MESS["CEEN_ERROR_SAVING_EXTRA"] = "保存价格调整时出错";
+$MESS["CEEN_NAME"] = "名称";
+$MESS["CEEN_NEW_DISCOUNT"] = "新价格调整";
+$MESS["CEEN_NO_DISCOUNT"] = "未找到价格调整 ##ID#。";
+$MESS["CEEN_NO_PERMS2ADD"] = "您没有足够的权限来添加新的价格调整";
+$MESS["CEEN_PERCENTAGE"] = "金额";
+$MESS["CEEN_RECALC"] = "重新计算价格";
+$MESS["CEEN_SAVE"] = "保存";
+$MESS["CEEN_SAVE_ADD"] = "添加";
+$MESS["CEEN_SORT"] = "排序索引";
+$MESS["CEEN_TAB_DISCOUNT"] = "价格调整";
+$MESS["CEEN_TAB_DISCOUNT_DESCR"] = "编辑参数";
+$MESS["CEEN_TIMESTAMP"] = "上次修改日期：";
+$MESS["CEEN_TO_LIST"] = "价格调整";
+$MESS["CEEN_UPDATING"] = "编辑价格调整";

@@ -1,0 +1,7 @@
+<?php
+$MESS["IMCONNECTOR_FBINSTAGRAMDIRECT_NOT_SEND_MESSAGE_CHAT_7_DAY_LIMIT"] = "消息未送达，因为等待客户回复的 7 天窗口已过期。#A_START#详细信息#A_END#";
+$MESS["IMCONNECTOR_FBINSTAGRAMDIRECT_NOT_SEND_MESSAGE_CHAT_24_HOURS_LIMIT"] = "消息未送达，因为等待客户回复的 24 小时窗口已过期。您可以将消息窗口延长至 7 天。然后，您将必须重发此消息。#A_START#详细信息#A_END#";
+$MESS["IMCONNECTOR_FBINSTAGRAMDIRECT_NOT_SEND_MESSAGE_CHAT_LIMIT"] = "消息未送达，因为客户未在允许的时间范围内回复。#A_START#详细信息#A_END#";
+$MESS["IMCONNECTOR_FBINSTAGRAMDIRECT_NOT_SEND_MESSAGE_FOR_COMMENT"] = "无法回复 Instagram Direct 评论，因为初始评论已删除或上级广播已结束。";
+$MESS["IMCONNECTOR_MESSAGE_LINK_COMMENT_MEDIA_INSTAGRAM"] = "用户对Instagram帖子发表了评论。 [URL=#URL#]查看帖子[/URL]";
+$MESS["IMCONNECTOR_MESSAGE_UNSUPPORTED_INSTAGRAM"] = "客户向您发送了一条消息，但暂不支持此消息类型。请使用您的 Instagram 应用程序阅读此消息。";

@@ -1,0 +1,9 @@
+<?
+$MESS["IBLOCK_BAD_BLOCK_SECTION_ID_PARENT"] = "节块代码不匹配父节块代码！";
+$MESS["IBLOCK_BAD_BLOCK_SECTION_PARENT"] = "不正确的父节！";
+$MESS["IBLOCK_BAD_BLOCK_SECTION_RECURSE"] = "不能在内部移动该部分。";
+$MESS["IBLOCK_BAD_SECTION"] = "未指定节名称。";
+$MESS["IBLOCK_BAD_SECTION_FIELD"] = "字段 \"#FIELD_NAME#\" 为必填。";
+$MESS["IBLOCK_BAD_SECTION_ID"] = "不存在此  ID (#ID#) 的节。";
+$MESS["IBLOCK_DUP_SECTION_CODE"] = "已存在此符号代码的节。";
+?>

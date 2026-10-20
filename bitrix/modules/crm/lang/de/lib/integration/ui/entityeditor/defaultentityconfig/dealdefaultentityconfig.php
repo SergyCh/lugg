@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_DEAL_SECTION_ADDITIONAL"] = "Mehr";
+$MESS["CRM_DEAL_SECTION_MAIN"] = "Zum Auftrag";
+$MESS["CRM_DEAL_SECTION_PRODUCTS"] = "Produkte";
+$MESS["CRM_DEAL_SECTION_RECURRING"] = "Wiederkehrender Auftrag";

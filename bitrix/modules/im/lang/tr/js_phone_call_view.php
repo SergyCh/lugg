@@ -1,0 +1,20 @@
+<?
+$MESS["IM_PHONE_CALL_COMMENT_PLACEHOLDER"] = "Yorum metnini girin";
+$MESS["IM_PHONE_CALL_LIST_MORE"] = "#COUNT# tane daha";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_DEFER_15_MIN"] = "15 dakika beklemeye al";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_DEFER_HOUR"] = "1 saat beklemeye al";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_TITLE"] = "Soğuk çağrı listesi";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_TO_END"] = "Liste sonu";
+$MESS["IM_PHONE_CALL_VIEW_DONT_LEAVE"] = "Sayfayı terk etmek aramayı sonlandırır";
+$MESS["IM_PHONE_CALL_VIEW_FOLD"] = "Küçült";
+$MESS["IM_PHONE_CALL_VIEW_FOLDED_BUTTON_CALL"] = "Çağrı";
+$MESS["IM_PHONE_CALL_VIEW_FOLDED_BUTTON_NEXT"] = "Sonraki";
+$MESS["IM_PHONE_CALL_VIEW_FOLDED_CALL_LIST_TO_NUMBER"] = "Arayan numara";
+$MESS["IM_PHONE_CALL_VIEW_INTERCEPT"] = "Arama alma";
+$MESS["IM_PHONE_CALL_VIEW_MORE"] = "Daha fazla";
+$MESS["IM_PHONE_CALL_VIEW_NUMBER_UNKNOWN"] = "Numara belirtilmedi";
+$MESS["IM_PHONE_CALL_VIEW_RATE_QUALITY"] = "Bağlantı kalitesini puanla";
+$MESS["IM_PHONE_CALL_VIEW_SAVE"] = "Kaydet";
+$MESS["IM_PHONE_CALL_VIEW_UNFOLD"] = "Geri yükle";
+$MESS["IM_PHONE_CALL_VIEW_WEBFORM_TITLE"] = "Form";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_ENTITY_CHECK_TITLE"] = "Resit \"#NAME#\" dari #DATE_PRINT#";
+$MESS["CRM_ENTITY_SUMMARY_ORDER"] = "Pesanan ##ORDER_ID# dari #ORDER_DATE#";

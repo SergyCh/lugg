@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_TRACKING_INTERNALS_SITE_ERROR_UNIQUE_HOST"] = "इस URL वाली साइट को पहले ही जोड़ दिया गया है।";
+$MESS["CRM_TRACKING_INTERNALS_SITE_TITLE_ADDRESS"] = "साइट URL";
+?>

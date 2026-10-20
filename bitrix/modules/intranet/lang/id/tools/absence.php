@@ -1,0 +1,19 @@
+<?php
+$MESS["INTR_ABSENCE_ACTIVE_FROM"] = "Mulai:";
+$MESS["INTR_ABSENCE_ACTIVE_TO"] = "Selesai:";
+$MESS["INTR_ABSENCE_ADD"] = "Tambahkan";
+$MESS["INTR_ABSENCE_ADD_MORE"] = "Tambahkan lagi";
+$MESS["INTR_ABSENCE_EDIT"] = "Edit";
+$MESS["INTR_ABSENCE_FROM_TO_ERR"] = "Tanggal mulai harus lebih awal daripada tanggal selesai.";
+$MESS["INTR_ABSENCE_IBLOCK_MODULE"] = "Modul Blok Informasi belum diinstal.";
+$MESS["INTR_ABSENCE_NAME"] = "Alasan untuk absensi *";
+$MESS["INTR_ABSENCE_NAME_HINT"] = "Alasan ketidakhadiran akan bisa dilihat semua karyawan";
+$MESS["INTR_ABSENCE_NO_TYPE"] = "(tidak ditentukan)";
+$MESS["INTR_ABSENCE_PERIOD"] = "Waktu absensi";
+$MESS["INTR_ABSENCE_SUCCESS"] = "Entri absensi sudah ditambahkan.";
+$MESS["INTR_ABSENCE_TYPE"] = "Jenis absensi";
+$MESS["INTR_ABSENCE_USER"] = "Pilih orang yang absen *";
+$MESS["INTR_ADD_TITLE"] = "Tambahkan entri";
+$MESS["INTR_EDIT_TITLE"] = "Edit entri absensi";
+$MESS["INTR_USER_CHOOSE"] = "Pilih dari struktur";
+$MESS["INTR_USER_ERR_NO_RIGHT"] = "Akses untuk melakukan perubahan tidak diberikan";

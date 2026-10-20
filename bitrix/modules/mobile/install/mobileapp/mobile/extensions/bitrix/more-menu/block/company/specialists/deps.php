@@ -1,0 +1,41 @@
+<?php
+
+return [
+	'extensions' => [
+		'loc',
+		'tokens',
+
+		'ui-system/typography/text',
+		'ui-system/blocks/icon',
+		'ui-system/blocks/avatar-stack',
+		'ui-system/blocks/chips/chip-status',
+		'ui-system/blocks/chips/chip-button',
+		'ui-system/form/buttons/button',
+		'ui-system/form/inputs/string',
+		'ui-system/layout/card',
+		'ui-system/layout/box',
+		'ui-system/layout/area',
+		'ui-system/layout/dialog-footer',
+
+		'bottom-sheet',
+		'alert',
+		'toast',
+		'error',
+		'rest/run-action-executor',
+
+		'layout/pure-component',
+		'layout/ui/user-list',
+		'layout/ui/loading-screen',
+		'layout/ui/menu',
+
+		'utils/email',
+		'utils/validation',
+		'utils/test',
+	],
+	'bundle' => [
+		'./src/invite-box',
+		'./src/reactive-row-slot',
+		'./src/specialists-list',
+		'./src/specialists-list-content',
+	],
+];

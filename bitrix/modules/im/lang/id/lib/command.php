@@ -1,0 +1,19 @@
+<?php
+$MESS["COMMAND_BOT_ANSWER"] = "Bot Obrolan #BOT_NAME#";
+$MESS["COMMAND_DEF_CATEGORY_CHAT"] = "Obrolan";
+$MESS["COMMAND_DEF_CATEGORY_DEBUG"] = "Debug";
+$MESS["COMMAND_DEF_CATEGORY_DIALOG"] = "Percakapan";
+$MESS["COMMAND_DEF_DIALOGID_TITLE"] = "Dapatkan ID obrolan eksternal (dialogId)";
+$MESS["COMMAND_DEF_LOUD_PARAMS"] = "teks";
+$MESS["COMMAND_DEF_LOUD_TITLE"] = "Menerapkan gaya bold";
+$MESS["COMMAND_DEF_ME_PARAMS"] = "teks";
+$MESS["COMMAND_DEF_ME_TITLE"] = "Menerapkan gaya italic";
+$MESS["COMMAND_DEF_QUOTE_PARAMS"] = "teks";
+$MESS["COMMAND_DEF_QUOTE_TITLE"] = "Membuat teks sebagai kutipan";
+$MESS["COMMAND_DEF_RENAME_PARAMS"] = "judul baru";
+$MESS["COMMAND_DEF_RENAME_TITLE"] = "Edit judul obrolan";
+$MESS["COMMAND_DEF_SPTS_TITLE"] = "Nonaktifkan pelacakan status \"online\"";
+$MESS["COMMAND_DEF_STTS_TITLE"] = "Aktifkan pelacakan status \"online\"";
+$MESS["COMMAND_DEF_WD_TITLE"] = "Aktifkan mode debug panggilan video";
+$MESS["COMMAND_IM_CATEGORY"] = "Messenger Instan";
+$MESS["COMMAND_SYSTEM_ANSWER"] = "Jawaban untuk perintah #COMMAND#";

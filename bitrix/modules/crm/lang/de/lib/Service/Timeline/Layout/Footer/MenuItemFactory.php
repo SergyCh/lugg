@@ -1,0 +1,5 @@
+<?php
+$MESS['CRM_TIMELINE_MENU_CANCEL'] = 'Abbrechen';
+$MESS['CRM_TIMELINE_MENU_DELETE'] = 'Löschen';
+$MESS['CRM_TIMELINE_MENU_EDIT'] = 'Bearbeiten';
+$MESS['CRM_TIMELINE_MENU_VIEW'] = 'Anzeigen';

@@ -1,0 +1,4 @@
+<?
+$MESS["MAIN_SPOTLIGHT_REMIND_LATER"] = "後でリマインダーする";
+$MESS["MAIN_SPOTLIGHT_UNDERSTAND"] = "[OK]";
+?>

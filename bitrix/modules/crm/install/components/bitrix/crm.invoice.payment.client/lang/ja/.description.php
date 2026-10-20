@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_INVOICE_NAME"] = "請求書";
+$MESS["CRM_INVOICE_PAYMENT_CLIENT_DESCRIPTION"] = "請求書支払いユーザインタフェース";
+$MESS["CRM_INVOICE_PAYMENT_CLIENT_NAME"] = "請求書支払いユーザインタフェース";
+$MESS["CRM_NAME"] = "CRM";
+?>

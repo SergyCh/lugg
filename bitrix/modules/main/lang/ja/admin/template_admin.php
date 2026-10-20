@@ -1,0 +1,31 @@
+<?
+$MESS["EXPORT_ERROR"] = "エクスポートエラー";
+$MESS["MAIN_ADD_TEMPL"] = "テンプレートを追加";
+$MESS["MAIN_ADD_TEMPL_THEME"] = "テーマを追加";
+$MESS["MAIN_ADD_TEMPL_TITLE"] = "新しいテンプレートを追加する";
+$MESS["MAIN_ADMIN_LIST_EXPORT"] = "ダウンロード";
+$MESS["MAIN_ADMIN_MENU_COPY"] = "コピー";
+$MESS["MAIN_ADMIN_MENU_EDIT"] = "編集";
+$MESS["MAIN_ADMIN_MENU_VIEW"] = "表示";
+$MESS["MAIN_EDIT_TITLE"] = "グループの編集";
+$MESS["MAIN_LOAD"] = "テンプレートを読み込む";
+$MESS["MAIN_LOAD_THEME"] = "テーマを読み込む";
+$MESS["MAIN_T_ADMIN_ACTION"] = "アクション";
+$MESS["MAIN_T_ADMIN_COPY"] = "テンプレートをコピーする";
+$MESS["MAIN_T_ADMIN_COPY_1"] = "コピー";
+$MESS["MAIN_T_ADMIN_DEL"] = "削除";
+$MESS["MAIN_T_ADMIN_DEL_ALT"] = "テンプレートを削除する";
+$MESS["MAIN_T_ADMIN_DEL_CONF"] = "サイトテンプレートを削除してもよろしいですか?";
+$MESS["MAIN_T_ADMIN_DESCRIPTION"] = "説明";
+$MESS["MAIN_T_ADMIN_EDIT"] = "変更";
+$MESS["MAIN_T_ADMIN_NAME"] = "名前";
+$MESS["MAIN_T_ADMIN_TITLE"] = "サイトテンプレート";
+$MESS["MAIN_T_ADMIN_TITLE_THEME"] = "ビジュアルテーマ";
+$MESS["MAIN_T_DOWNLOAD"] = "ダウンロード";
+$MESS["MAIN_T_EXPORT"] = "テンプレートをエクスポートする";
+$MESS["MAIN_T_IMPORT"] = "テンプレートをインポートする";
+$MESS["MAIN_T_LOAD"] = "アップロード&gt;&gt;";
+$MESS["PAGES"] = "ページ:";
+$MESS["site_templ_edit_screen"] = "スクリーンショット";
+$MESS["site_templ_edit_sort"] = "並べ替え";
+?>

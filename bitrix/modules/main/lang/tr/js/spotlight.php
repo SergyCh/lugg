@@ -1,0 +1,4 @@
+<?
+$MESS["MAIN_SPOTLIGHT_REMIND_LATER"] = "daha sonra hatırlat";
+$MESS["MAIN_SPOTLIGHT_UNDERSTAND"] = "TAMAM";
+?>

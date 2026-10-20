@@ -1,0 +1,37 @@
+<?
+$MESS["ADD"] = "Thêm một ngôn ngữ mới";
+$MESS["CHARSET"] = "Bộ ký tự:";
+$MESS["DAY_OF_WEEK_0"] = "Chủ Nhật";
+$MESS["DAY_OF_WEEK_1"] = "Thứ hai";
+$MESS["DAY_OF_WEEK_2"] = "Thứ ba";
+$MESS["DAY_OF_WEEK_3"] = "Thứ tư";
+$MESS["DAY_OF_WEEK_4"] = "Thứ năm";
+$MESS["DAY_OF_WEEK_5"] = "Thứ sáu";
+$MESS["DAY_OF_WEEK_6"] = "Thứ bảy";
+$MESS["DIRECTION"] = "Văn bản theo hướng:";
+$MESS["DIRECTION_LTR"] = "Trái sang phải";
+$MESS["DIRECTION_RTL"] = "Phải sang trái";
+$MESS["EDIT_LANG_TITLE"] = "Chỉnh sửa thiết lập khu vực";
+$MESS["FORMAT_DATE"] = "Định dạng ngày:";
+$MESS["FORMAT_DATETIME"] = "Định dạng ngày và thời gian:";
+$MESS["FORMAT_NAME"] = "Định dạng tên:";
+$MESS["LANG_EDIT_WEEK_START"] = "Ngày đầu tiên của tuần:";
+$MESS["LANG_EDIT_WEEK_START_DEFAULT"] = "0";
+$MESS["MAIN_COPY_RECORD"] = "Thêm bản sao";
+$MESS["MAIN_COPY_RECORD_TITLE"] = "Sao chép thiết lập khu vực";
+$MESS["MAIN_DELETE_RECORD"] = "Xoá";
+$MESS["MAIN_DELETE_RECORD_CONF"] = "Bạn có chắc chắn muốn xóa thiết lập khu vực?";
+$MESS["MAIN_DELETE_RECORD_TITLE"] = "Xóa các thiết lập hiện tại";
+$MESS["MAIN_NEW_RECORD"] = "Thêm";
+$MESS["MAIN_NEW_RECORD_TITLE"] = "Thêm các thiết lập khu vực mới";
+$MESS["MAIN_PARAM"] = "Các tham số";
+$MESS["MAIN_PARAM_TITLE"] = "Thiết lập khu vực";
+$MESS["NAME"] = "Tên:";
+$MESS["NEW_LANG_TITLE"] = "Thiết lập khu vực mới";
+$MESS["RECORD_LIST"] = "Danh sách";
+$MESS["RECORD_LIST_TITLE"] = "Xem danh sách";
+$MESS["RESET"] = "Thiết lập lại";
+$MESS["SAVE"] = "Lưu thay đổi";
+$MESS["culture_code"] = "Mã biểu tượng:";
+$MESS["culture_id"] = "ID:";
+?>

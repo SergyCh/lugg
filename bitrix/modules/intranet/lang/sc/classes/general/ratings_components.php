@@ -1,0 +1,6 @@
+<?
+$MESS["INTRANET_RATING_NAME"] = "内部网络";
+$MESS["INTRANET_RATING_USER_SUBORDINATE_DESC"] = "此值是基于\"公司架构\"规则计算的数据。";
+$MESS["INTRANET_RATING_USER_SUBORDINATE_FORMULA_DESC"] = "SubordinateValue - 额外票数；K - 用户定义的比例。";
+$MESS["INTRANET_RATING_USER_SUBORDINATE_NAME"] = "基于公司架构的额外票数";
+?>

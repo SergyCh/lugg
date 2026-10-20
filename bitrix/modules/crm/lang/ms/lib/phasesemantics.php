@@ -1,0 +1,30 @@
+<?
+$MESS["CRM_PHASE_SEMANTICS_DEAL_CAPTION"] = "Pilih peringkat";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_FAILURE"] = "Peringkat \"Urusan kalah\"";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_GROUP_TITLE"] = "Peringkat";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_PROCESS"] = "Kumpulan peringkat \"Urusan sedang dijalankan\"";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SELECTOR_TITLE"] = "Pilih peringkat atau kategori";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_SUCCESS"] = "Peringkat \"Urusan dimenangi\"";
+$MESS["CRM_PHASE_SEMANTICS_DEAL_UNDEFINED"] = "tidak terpilih";
+$MESS["CRM_PHASE_SEMANTICS_FAILURE"] = "Gagal";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_CAPTION"] = "Pilih status";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_FAILURE"] = "Kumpulan status \"Invois ditolak\"";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_GROUP_TITLE"] = "Status";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_PROCESS"] = "Kumpulan status \"Invois sedang dijalankan\"";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SELECTOR_TITLE"] = "Pilih status atau kategori";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_SUCCESS"] = "Status \"Invois dibayar\"";
+$MESS["CRM_PHASE_SEMANTICS_INVOICE_UNDEFINED"] = "tidak terpilih";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_CAPTION"] = "Pilih status";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_FAILURE"] = "Kumpulan status \"Pendahulu gagal\"";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_GROUP_TITLE"] = "Status";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_PROCESS"] = "Kumpulan status \"Pendahulu sedang dijalankan\"";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SELECTOR_TITLE"] = "Pilih status atau kategori";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_SUCCESS"] = "Status \"Pendahulu ditukar\"";
+$MESS["CRM_PHASE_SEMANTICS_LEAD_UNDEFINED"] = "tidak terpilih";
+$MESS["CRM_PHASE_SEMANTICS_PROCESS"] = "Sedang Dijalankan";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_FAILURE"] = "Kumpulan status \"Sebut Harga Ditolak\"";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_PROCESS"] = "Kumpulan status \"Sebut Harga Dibuka\"";
+$MESS["CRM_PHASE_SEMANTICS_QUOTE_SUCCESS"] = "Status \"Sebut Harga Diluluskan\"";
+$MESS["CRM_PHASE_SEMANTICS_SUCCESS"] = "Kejayaan";
+$MESS["CRM_PHASE_SEMANTICS_UNDEFINED"] = "tidak terpilih";
+?>

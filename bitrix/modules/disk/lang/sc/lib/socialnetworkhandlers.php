@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_SOCNET_HANDLERS_DECLINE_GROUP_DELETING_WITH_FILES"] = "无法删除组，因为驱动器上有该组的文件。";
+?>

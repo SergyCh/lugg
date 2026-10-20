@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CLOTHES-SITE--DESC"] = "服裝商店範本，易於配置和啟用。";
+$MESS["LANDING_DEMO_STORE_CLOTHES-SITE--NAME_NEW"] = "經典線上商店。服飾";

@@ -1,0 +1,3 @@
+<?
+$MESS["IM_INT_SN_GROUP_EXTRANET"] = "外部網路：#GROUP_NAME#";
+?>

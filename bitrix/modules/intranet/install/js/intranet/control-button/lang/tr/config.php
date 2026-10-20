@@ -1,0 +1,7 @@
+<?php
+$MESS["INTRANET_JS_CONTROL_BUTTON_CHAT"] = "Sohbeti açın";
+$MESS["INTRANET_JS_CONTROL_BUTTON_MEETING"] = "Etkinlik oluşturun";
+$MESS["INTRANET_JS_CONTROL_BUTTON_NAME"] = "HD Görüntülü arama";
+$MESS["INTRANET_JS_CONTROL_BUTTON_POST"] = "Akışa Gönderin";
+$MESS["INTRANET_JS_CONTROL_BUTTON_TASK"] = "Görev oluşturun";
+$MESS["INTRANET_JS_CONTROL_BUTTON_VIDEOCALL"] = "Görüntülü aramayı başlatın";

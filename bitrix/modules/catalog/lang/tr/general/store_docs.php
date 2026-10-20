@@ -1,0 +1,25 @@
+<?php
+$MESS["CAT_DOC_AND_MORE"] = "#COUNT# ürün daha.";
+$MESS["CAT_DOC_BARCODE_ALREADY_EXIST"] = "#PRODUCT# isimli ürün için oluşturulan #BARCODE# isimli barkot zaten var.";
+$MESS["CAT_DOC_CONDUCT_UNCONDUCT_NOT_AVAILABLE"] = "Envanter nesnelerini işlemek için envanter yönetimi etkinleştirilmelidir";
+$MESS["CAT_DOC_ERROR_CANCEL_STATUS"] = "Transfer işlemi hala beklemede.";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXISTS"] = "Ürün ##ID# (#NAME#) şu anda envanter yönetimi nesneleri tarafından kullanılıyor.";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT"] = "Bu ürünü içeren envanter dokümanları temizlendi. Lütfen belge durumunu değiştir ve ürünü sil.";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT_2"] = "Bu ürün, depo veri tabanına kaydedilmiştir. Ürünü silmek için depodan kaldırmanız gerekir.";
+$MESS["CAT_DOC_ERROR_MODULE_SALE_NOT_INSTALLED"] = "Çevrimiçi Mağaza modülü yüklü değil.";
+$MESS["CAT_DOC_ERROR_SHIPMENT_NOT_FOUND"] = "Satış siparişi için sevkiyat bulunamadı";
+$MESS["CAT_DOC_ERROR_STORE_TO"] = "#PRODUCT# ürünü için hedef depo belirtilmedi";
+$MESS["CAT_DOC_PURCHASING_INFO_ERROR"] = "Satın alma fiyatı ve para birimi güncelleştirilirken hata oluştu.";
+$MESS["CAT_DOC_SAVE_CONDUCTED_DOCUMENT"] = "İşlenmiş ürün değiştirilemiyor";
+$MESS["CAT_DOC_STATUS_ALREADY_YES"] = "Belge zaten uygulandı.";
+$MESS["CAT_DOC_WRONG_AMOUNT"] = "#PRODUCT# ürününün miktarı hatalı.";
+$MESS["CAT_DOC_WRONG_BARCODE"] = "#BARCODE# barkodu veritabanında bulunamadı.";
+$MESS["CAT_DOC_WRONG_CONTRACTOR"] = "Tedarikçi belirtilmemiş.";
+$MESS["CAT_DOC_WRONG_COUNT"] = "Oluşturulan çubuk kodlarının sayısı toplam ile örtüşmüyor.";
+$MESS["CAT_DOC_WRONG_ELEMENT_COUNT"] = "En az bir ürün gir.";
+$MESS["CAT_DOC_WRONG_RESERVED_AMOUNT"] = "#PRODUCT# için ayrılmış yeterli stok yok.";
+$MESS["CAT_DOC_WRONG_RESPONSIBLE"] = "Sorumlu kişi belirtilmedi.";
+$MESS["CAT_DOC_WRONG_SITE_ID"] = "SITE_ID hatalı belirtilmiş.";
+$MESS["CAT_DOC_WRONG_STATUS"] = "Kendisi için bir transfer işlemi oluşturulduğu için bu dosya silinemiyor.";
+$MESS["CAT_DOC_WRONG_STORE_BARCODE"] = "#STORE# deposunda  #BARCODE# barkodlu  #PRODUCT# mevcut değil.";
+$MESS["CAT_DOC_WRONG_TYPE"] = "Hatalı belge türü.";

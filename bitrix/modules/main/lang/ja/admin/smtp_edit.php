@@ -1,0 +1,23 @@
+<?php
+$MESS["smtp_configuration_edit_add"] = "SMTP 接続の追加";
+$MESS["smtp_configuration_edit_add_btn"] = "追加";
+$MESS["smtp_configuration_edit_add_btn_title"] = "新しい SMTP 接続を追加";
+$MESS["smtp_configuration_edit_copy"] = "コピー";
+$MESS["smtp_configuration_edit_copy_title"] = "この接続のコピーを作成";
+$MESS["smtp_configuration_edit_del"] = "削除";
+$MESS["smtp_configuration_edit_del_conf"] = "接続を削除してもよろしいですか？";
+$MESS["smtp_configuration_edit_del_title"] = "SMTP 接続を削除";
+$MESS["smtp_configuration_edit_encrypted"] = "暗号化を使用する";
+$MESS["smtp_configuration_edit_err_site"] = "1 サイト以上を指定してください。";
+$MESS["smtp_configuration_edit_fields"] = "使用可能なフィールド:";
+$MESS["smtp_configuration_edit_host"] = "サーバー";
+$MESS["smtp_configuration_edit_insert"] = "テキストに挿入";
+$MESS["smtp_configuration_edit_list"] = "SMTP 接続";
+$MESS["smtp_configuration_edit_list_title"] = "すべての SMTP 接続を表示";
+$MESS["smtp_configuration_edit_not_set"] = "(未設定)";
+$MESS["smtp_configuration_edit_password"] = "パスワード";
+$MESS["smtp_configuration_edit_port"] = "ポート";
+$MESS["smtp_configuration_edit_sites"] = "サイト:";
+$MESS["smtp_configuration_edit_tab"] = "パラメータ";
+$MESS["smtp_configuration_edit_tab_title"] = "SMTP 接続パラメータ";
+$MESS["smtp_configuration_edit_title"] = "SMTP 接続の編集";

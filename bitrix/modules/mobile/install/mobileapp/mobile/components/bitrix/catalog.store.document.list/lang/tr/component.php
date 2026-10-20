@@ -1,0 +1,25 @@
+<?php
+$MESS["M_CSDL_CONTEXT_MENU_CANCELLATION_DOCUMENT"] = "İşlemeyi iptal et";
+$MESS["M_CSDL_CONTEXT_MENU_CONDUCT_DOCUMENT"] = "İşle";
+$MESS["M_CSDL_CONTEXT_MENU_CREATE_DOCUMENT"] = "Yeni envanter nesnesi";
+$MESS["M_CSDL_CONTEXT_MENU_DELETE_DOCUMENT"] = "Envanter nesnesini sil";
+$MESS["M_CSDL_DETAIL_CARD_NEW_DOCUMENT"] = "Yeni envanter nesnesi";
+$MESS["M_CSDL_DOCUMENT_DELETE_CONFIRMATION"] = "Envanter nesnesini silmek istediğinizden emin misiniz?";
+$MESS["M_CSDL_DOCUMENT_DELETE_CONFIRMATION_CANCEL"] = "İptal et";
+$MESS["M_CSDL_DOCUMENT_DELETE_CONFIRMATION_OK"] = "Sil";
+$MESS["M_CSDL_EMPTY_LIST_TEXT"] = "İlk envanter nesnenizi oluşturun";
+$MESS["M_CSDL_EMPTY_SEARCH_TEXT"] = "Varlık bulunamadı";
+$MESS["M_CSDL_PULL_NOTIFICATION_ADD"] = "Yeni öğeler: %COUNT%";
+$MESS["M_CSDL_PULL_NOTIFICATION_UPDATE"] = "Listeyi yenile...";
+$MESS["M_CSDL_STATUS_CANCELLED"] = "İptal edildi";
+$MESS["M_CSDL_STATUS_CONDUCTED"] = "İşlenmiş";
+$MESS["M_CSDL_STATUS_NOT_CONDUCTED"] = "Taslak";
+$MESS["M_CSDL_TAB_DEDUCT"] = "Yazılan zararlar";
+$MESS["M_CSDL_TAB_MENU_ARRIVAL"] = "Stok makbuzu";
+$MESS["M_CSDL_TAB_MENU_DEDUCT"] = "Yazılan zarar";
+$MESS["M_CSDL_TAB_MENU_MOVING"] = "Aktarma";
+$MESS["M_CSDL_TAB_MENU_STORE_ADJUSTMENT"] = "Stok ayarlama";
+$MESS["M_CSDL_TAB_MOVING"] = "Aktarmalar";
+$MESS["M_CSDL_TAB_REALIZATION"] = "Satış siparişleri";
+$MESS["M_CSDL_TAB_RECEIPT_ADJUSTMENT"] = "Envanter";
+$MESS["M_CSDL_TO_LOGIN_ON_DESKTOP"] = "Tam sürümü aç";

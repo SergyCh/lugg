@@ -1,0 +1,3 @@
+<?php
+$MESS["FIELDS_BASE_EMPTY_TITLE"] = "Başlıksız";
+$MESS["FIELDS_BASE_EMPTY_VALUE"] = "Boş";

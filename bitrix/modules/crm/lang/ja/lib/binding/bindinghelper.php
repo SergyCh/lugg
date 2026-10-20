@@ -1,0 +1,4 @@
+<?
+$MESS["BINDING_HLP_HIDDEN_COMPANY"] = "非公開会社";
+$MESS["BINDING_HLP_HIDDEN_CONTACT"] = "非公開連絡先";
+?>

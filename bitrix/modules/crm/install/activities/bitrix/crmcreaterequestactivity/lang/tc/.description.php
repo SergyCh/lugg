@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_CREATE_REQUEST_DESC"] = "為某位員工指派任務";
+$MESS["CRM_CREATE_REQUEST_DESC_1"] = "在項目表單中建立一項任務。";
+$MESS["CRM_CREATE_REQUEST_DESC_NEW"] = "為某位員工指派活動";
+$MESS["CRM_CREATE_REQUEST_ID"] = "已建立活動 ID";
+$MESS["CRM_CREATE_REQUEST_NAME"] = "任務";
+$MESS["CRM_CREATE_REQUEST_NAME_1"] = "指派任務";
+$MESS["CRM_CREATE_REQUEST_NAME_NEW"] = "活動";

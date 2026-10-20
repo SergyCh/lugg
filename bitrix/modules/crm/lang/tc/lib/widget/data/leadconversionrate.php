@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_LEAD_CONV_CATEGORY"] = "轉換的潛在客戶";
+$MESS["CRM_LEAD_JUNK_CATEGORY"] = "無用的潛在客戶";
+$MESS["LEAD_CONV_RATE_PRESET_FAIL"] = "失敗的";
+$MESS["LEAD_CONV_RATE_PRESET_SUCCESS"] = "轉換";
+?>

@@ -1,0 +1,7 @@
+<?
+$MESS["INTR_CLOSE_BUTTON"] = "關閉";
+$MESS["INTR_LOADING"] = "正在載入……";
+$MESS["INTR_STRUCTURE_BUTTON"] = "新增";
+$MESS["INTR_STRUCTURE_TITLE"] = "新增部門";
+$MESS["INTR_STRUCTURE_TITLE_EDIT"] = "編輯部門";
+?>

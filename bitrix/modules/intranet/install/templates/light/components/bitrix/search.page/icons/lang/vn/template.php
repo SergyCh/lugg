@@ -1,0 +1,36 @@
+<?
+$MESS["CT_BSP_ADVANCED_SEARCH"] = "Tìm kiếm Nâng cao";
+$MESS["CT_BSP_ALL"] = "(tất cả)";
+$MESS["CT_BSP_AND"] = "và";
+$MESS["CT_BSP_AND_ALT"] = "Toán tử<i>logic và</i>được hàm ý và có thể được bỏ qua: một truy vấn &quot;thông tin liên lạc&quot;là hoàn toàn tương đương với &quot;liên lạc và thông tin&quot;.";
+$MESS["CT_BSP_BRACKETS_ALT"] = "<i>Dấu ngoặc</i> xác định các ưu tiên toán tử logic.";
+$MESS["CT_BSP_CORRECT_AND_CONTINUE"] = "Xin vui lòng sửa cụm từ tìm kiếm và thử lại.";
+$MESS["CT_BSP_DATES_ALL"] = "tất cả";
+$MESS["CT_BSP_DATES_FROM"] = "từ #FROM#";
+$MESS["CT_BSP_DATES_FROM_TO"] = "từ #FROM# đến #TO#";
+$MESS["CT_BSP_DATES_TO"] = "đến #TO#";
+$MESS["CT_BSP_DATE_CHANGE"] = "Đã chỉnh sửa";
+$MESS["CT_BSP_DESCRIPTION"] = "Mô tả";
+$MESS["CT_BSP_ERROR"] = "Lỗi trong cụm từ tìm kiếm:";
+$MESS["CT_BSP_EVERYWHERE"] = "tất cả";
+$MESS["CT_BSP_FOUND"] = "Tìm";
+$MESS["CT_BSP_GO"] = "Tìm kiếm";
+$MESS["CT_BSP_ITEM_TAGS"] = "Tags";
+$MESS["CT_BSP_KEYBOARD_WARNING"] = "Ngôn ngữ truy vấn đầu vào thay đổi cho \"#query#\".";
+$MESS["CT_BSP_LOGIC"] = "Toán tử logic:";
+$MESS["CT_BSP_NOT"] = "không";
+$MESS["CT_BSP_NOTHING_TO_FOUND"] = "Thật không may, tìm kiếm của bạn không phù hợp với bất kỳ tài liệu.";
+$MESS["CT_BSP_NOT_ALT"] = "Toán tử<i>logic không</i> hạn chế tìm kiếm vào các trang web không chứa các toán hạng.";
+$MESS["CT_BSP_OPERATOR"] = "Toán tử";
+$MESS["CT_BSP_OR"] = "hoặc";
+$MESS["CT_BSP_ORDER"] = "Sắp xếp theo";
+$MESS["CT_BSP_ORDER_BY_DATE"] = "ngày";
+$MESS["CT_BSP_ORDER_BY_RANK"] = "liên quan";
+$MESS["CT_BSP_OR_ALT"] = "Toán tử<i>logic hoặc</i> cho phép tìm kiếm các đơn vị có chứa ít nhất một trong các toán hạng.";
+$MESS["CT_BSP_SINTAX"] = "<b>Cú pháp truy vấn tìm kiếm:</b><br /><br />Một câu truy vấn tìm kiếm phổ biến là một hoặc nhiều từ, ví dụ:<br /><i>thông tin liên lạc</i><br />Truy vấn này sẽ tìm các trang có chứa cả hai từ truy vấn.<br /><br />Toán tử logic cho phép xây dựng các truy vấn phức tạp hơn, ví dụ:<br /><i>thông tin liên lạc hoặc điện thoại</i><br />Truy vấn này sẽ tìm các trang có chứa một trong hai từ &quot;liên lạc&quot; và &quot;thông tin&quot; hoặc &quot;điện thoại&quot;.<br /><br /> <i>thông tin liên lạc không điện thoại</i><br /> Truy vấn này sẽ tìm các trang có chứa các từ &quot;liên lạc&quot; và &quot;thông tin&quot; nhưng không &quot;điện thoại&quot;.<br /> Bạn có thể sử dụng dấu ngoặc để xây dựng các truy vấn phức tạp hơn.<br />";
+$MESS["CT_BSP_SYNONIM"] = " Từ đồng nghĩa";
+$MESS["CT_BSP_TAGS"] = "tags";
+$MESS["CT_BSP_WHEN"] = "ngày";
+$MESS["CT_BSP_WHERE"] = "phần";
+$MESS["CT_BSP_WHERE_LABEL"] = "Ở đâu";
+?>

@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_ENTITY_RQ_CONV_INTRO"] = "Bạn không còn phải nhập chi tiết mỗi khi bạn tạo ra một hóa đơn mới. Cung cấp chi tiết liên lạc của bạn một lần và sau đó sử dụng dữ liệu này trong bất kỳ thực thể CRM. Chúng tôi đề nghị bạn chuyển đổi các chi tiết cũ cho những người mới sử dụng tiếp. <b>Những \"địa chỉ\" lĩnh vực cũng sẽ được sao chép nhưng ẩn.</b> <a id=\"#EXEC_ID#\" href=\"#EXEC_URL#\">chuyển đổi ngay</a> <id=\"#SKIP_ID#\" href=\"#SKIP_URL#\">Bỏ</a>";
+?>

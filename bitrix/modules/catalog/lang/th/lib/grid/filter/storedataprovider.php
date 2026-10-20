@@ -1,0 +1,27 @@
+<?php
+$MESS["ADDRESS"] = "ที่อยู่";
+$MESS["CSTORE_SORT"] = "เรียงลำดับ";
+$MESS["DATE_CREATE"] = "สร้างขึ้นเมื่อ";
+$MESS["DATE_MODIFY"] = "ถูกแก้ไขเมื่อ";
+$MESS["DELETE_STORE_ALT"] = "ลบ";
+$MESS["DELETE_STORE_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบคลังสินค้า?";
+$MESS["DESCRIPTION"] = "คำอธิบาย";
+$MESS["EDIT_STORE_ALT"] = "แก้ไข";
+$MESS["GPS_N"] = "ละติจูด GPS";
+$MESS["GPS_S"] = "ลองจิจูด GPS";
+$MESS["ISSUING_CENTER"] = "สถานที่รับ";
+$MESS["IS_DEFAULT"] = "ค่าเริ่มต้น";
+$MESS["MODIFIED_BY"] = "ถูกแก้ไขโดย";
+$MESS["PHONE"] = "โทรศัพท์";
+$MESS["SCHEDULE"] = "เวลาทำการ";
+$MESS["SHIPPING_CENTER"] = "พร้อมจัดส่ง";
+$MESS["STORE_ACTIVE"] = "ใช้งานอยู่";
+$MESS["STORE_ADD_NEW"] = "เพิ่ม";
+$MESS["STORE_ADD_NEW_ALT"] = "เพิ่มคลังสินค้าใหม่";
+$MESS["STORE_CODE"] = "รหัสสัญลักษณ์";
+$MESS["STORE_IMAGE"] = "ภาพ";
+$MESS["STORE_SITE_ID"] = "เว็บไซต์";
+$MESS["STORE_TITLE"] = "คลังสินค้า";
+$MESS["STORE_XML_ID"] = "ไอดีภายนอก";
+$MESS["TITLE"] = "ชื่อ";
+$MESS["USER_ID"] = "สร้างขึ้นโดย";

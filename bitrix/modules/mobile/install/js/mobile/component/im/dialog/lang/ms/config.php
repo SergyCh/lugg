@@ -1,0 +1,5 @@
+<?
+$MESS["MOBILE_CHAT_PANEL_UPLOAD_DISK"] = "Bitrix24.Drive";
+$MESS["MOBILE_EDIT_CANCEL"] = "Batal";
+$MESS["MOBILE_EDIT_SAVE"] = "Simpan";
+?>

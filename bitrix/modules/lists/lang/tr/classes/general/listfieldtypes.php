@@ -1,0 +1,20 @@
+<?
+$MESS["LISTS_LIST_FIELD_ACTIVE_FROM"] = "Şu Tarihten İtibaren Aktif";
+$MESS["LISTS_LIST_FIELD_ACTIVE_TO"] = "Şu Tarihe Kadar Aktif";
+$MESS["LISTS_LIST_FIELD_CREATED_BY"] = "Oluşturan";
+$MESS["LISTS_LIST_FIELD_DATE_CREATE"] = "Tarih oluştur";
+$MESS["LISTS_LIST_FIELD_DETAIL_PICTURE"] = "Detaylı Resim";
+$MESS["LISTS_LIST_FIELD_DETAIL_TEXT"] = "Detaylı Metin";
+$MESS["LISTS_LIST_FIELD_E"] = "Ögelere Bağla";
+$MESS["LISTS_LIST_FIELD_F"] = "Dosya";
+$MESS["LISTS_LIST_FIELD_G"] = "Bölümlere Bağla";
+$MESS["LISTS_LIST_FIELD_L"] = "Liste";
+$MESS["LISTS_LIST_FIELD_MODIFIED_BY"] = "Değiştiren";
+$MESS["LISTS_LIST_FIELD_N"] = "Sayı";
+$MESS["LISTS_LIST_FIELD_NAME"] = "Ad";
+$MESS["LISTS_LIST_FIELD_PREVIEW_PICTURE"] = "Görseli Önizle";
+$MESS["LISTS_LIST_FIELD_PREVIEW_TEXT"] = "Metni Önizle";
+$MESS["LISTS_LIST_FIELD_S"] = "Metin";
+$MESS["LISTS_LIST_FIELD_SORT"] = "Sıralama";
+$MESS["LISTS_LIST_FIELD_TIMESTAMP_X"] = "Tarihi değiştir";
+?>

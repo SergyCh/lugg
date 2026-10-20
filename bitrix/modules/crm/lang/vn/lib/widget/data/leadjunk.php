@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_LEAD_JUNK_CATEGORY"] = "Cơ hội vô dụng";
+$MESS["CRM_LEAD_JUNK_PRESET_OVERALL_COUNT"] = "Số cơ hội vô dụng";
+$MESS["CRM_LEAD_JUNK_PRESET_OVERALL_COUNT_SHORT"] = "Số tiềm năng";
+?>

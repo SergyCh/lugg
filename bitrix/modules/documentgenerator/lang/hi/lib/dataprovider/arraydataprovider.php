@@ -1,0 +1,4 @@
+<?
+$MESS["DOCGEN_DATAPROVIDER_ARRAY_INDEX_TITLE"] = "वर्तमान आइटम";
+$MESS["DOCGEN_DATAPROVIDER_ARRAY_NUMBER_TITLE"] = "आइटम की संख्‍या";
+?>

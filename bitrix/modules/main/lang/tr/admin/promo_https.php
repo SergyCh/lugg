@@ -1,0 +1,26 @@
+<?php
+$MESS["HTTPS_PROMO__CERTIFICATES_FEATURES"] = "Önemli sertifika bilgisi";
+$MESS["HTTPS_PROMO__CERTIFICATE_CHOICE_NEW"] = "Bir sertifika seçip satın alın.";
+$MESS["HTTPS_PROMO__CERTIFICATE_IDN"] = "IDN desteği";
+$MESS["HTTPS_PROMO__CERTIFICATE_IDN_ALT"] = " - Kiril alfabeli alan adları için.";
+$MESS["HTTPS_PROMO__CERTIFICATE_INSTALL_NEW"] = "Bir sunucuya SSL sertifikası kurun";
+$MESS["HTTPS_PROMO__CERTIFICATE_REGULAR"] = "Tek sertifika";
+$MESS["HTTPS_PROMO__CERTIFICATE_REGULAR_ALT"] = "Tek sertifika";
+$MESS["HTTPS_PROMO__CERTIFICATE_VENDORS"] = "Genel SSL sertifikası sağlayıcıları";
+$MESS["HTTPS_PROMO__CHANGE_LINKS_NEW"] = "Tüm kesin web sitesi köprülerini göreceli hâle getirin.";
+$MESS["HTTPS_PROMO__CHECK_ACTIVE_NEW"] = "HTTPS ile bir web sitesinin uygunluğunu kontrol edin.";
+$MESS["HTTPS_PROMO__CHECK_PROTOCOL_NEW"] = "İçeriklerin protokol ayarlarını haricî kaynaklardan kontrol edin (videolar, resimler).";
+$MESS["HTTPS_PROMO__EXTERNAL_SCRIPTS"] = "Tüm haricî komut dosyalarını kesin hâlden göreceli hâle getirin.";
+$MESS["HTTPS_PROMO__GOOGLE"] = "Google Search Console'a bir HTTPS web sitesi sürümü ekleyin.";
+$MESS["HTTPS_PROMO__HOST_AND_ROBOTS_NEW"] = "HTTPS için robots.txt dosyasında Sunucu direktifini kurun.";
+$MESS["HTTPS_PROMO__INSTALL_CERTIFICATE_NEW"] = "Sunucunuza bir SSL sertifikası kurun.";
+$MESS["HTTPS_PROMO__MULTIDOMAINS_CERTIFICATE"] = "Çoklu alan adı sertifikası";
+$MESS["HTTPS_PROMO__MULTIDOMAINS_CERTIFICATE_ALT"] = " - çoklu bilinen güvenli kaynaklar için.";
+$MESS["HTTPS_PROMO__PREPARE_SITE"] = "HTTPS kullanmak için web sitenizi yükseltin";
+$MESS["HTTPS_PROMO__REDIRECT_NEW"] = "HTTP'den HTTPS'ye 301 yeniden yönlendirme kurun.";
+$MESS["HTTPS_PROMO__SEARCHERS_NEW"] = "Küresel arama indeksini güncelleyin";
+$MESS["HTTPS_PROMO__SITEMAP_NEW"] = "sitemap.xml dosyasındaki bağlantıları değiştirin.";
+$MESS["HTTPS_PROMO__SITE_SETTINGS_NEW"] = "Tüm önemli web sitesi değişikliklerini yapın";
+$MESS["HTTPS_PROMO__TO_MOST_SITES"] = " - çoğu web sitesine uyar.";
+$MESS["HTTPS_PROMO__TO_SEVERAL_DOMAINS"] = "dinamik alt alan adları";
+$MESS["HTTPS_PROMO__TO_SEVERAL_DOMAINS_ALT"] = " - birçok dinamik alt alan adı bulunduran güvenli bir kaynak için.";

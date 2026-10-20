@@ -1,0 +1,5 @@
+<?php
+$MESS["IMOL_MESSAGE_SESSION_REOPEN"] = "談話 ##LINK# 已恢復";
+$MESS["IMOL_MESSAGE_SESSION_REPLY_TIME_LIMIT_DEFAULT"] = "此 Open Channel 限制了客服代表的回應時間。請閱讀#A_START#此篇文章#A_END#瞭解更多資訊。";
+$MESS["IMOL_MESSAGE_SESSION_START"] = "談話 ##LINK# 已啟動";
+$MESS["IMOL_MESSAGE_SESSION_START_BY_MESSAGE"] = "已開始新談話 ##LINK#（從 ##LINK2# 分叉而來）";

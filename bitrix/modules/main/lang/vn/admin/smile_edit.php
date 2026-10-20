@@ -1,0 +1,30 @@
+<?
+$MESS["ERROR_ADD_SMILE"] = "Lỗi khi thêm mặt cười.";
+$MESS["ERROR_BAD_SESSID"] = "Phiên của bạn đã hết hạn. Vui lòng thử lại.";
+$MESS["ERROR_COPY_IMAGE"] = "Lỗi hình ảnh tải lên (không đủ quyền ghi?)";
+$MESS["ERROR_EDIT_SMILE"] = "Lỗi chỉnh sửa mặt cười.";
+$MESS["ERROR_EXISTS_IMAGE"] = "Tập tin #FILE# đã tồn tại trên đĩa. <br> Nó có thể được sử dụng bởi một trong những biểu tượng mặt cười.";
+$MESS["SMILE_BTN_BACK"] = "Biểu tượng mặt cười";
+$MESS["SMILE_BTN_DELETE"] = "Xoá";
+$MESS["SMILE_BTN_DELETE_CONFIRM"] = "Bạn có chắc chắn muốn xóa mặt cười này?";
+$MESS["SMILE_BTN_NEW"] = "Thêm mới";
+$MESS["SMILE_EDIT_RECORD"] = "Chỉnh sửa mặt cười";
+$MESS["SMILE_IMAGE"] = "Hình ảnh";
+$MESS["SMILE_IMAGE_HR"] = "Độ phân giải cao";
+$MESS["SMILE_IMAGE_HR_TITLE"] = "Các hình ảnh sẽ trông sắc nét hơn do tăng mật độ điểm ảnh.";
+$MESS["SMILE_IMAGE_NAME"] = "Tên mặt cười";
+$MESS["SMILE_IMAGE_NAME_DE"] = "Deutsch";
+$MESS["SMILE_IMAGE_NAME_EN"] = "English";
+$MESS["SMILE_IMAGE_NAME_RU"] = "Russian";
+$MESS["SMILE_IMAGE_UPLOAD"] = "Hình ảnh mới";
+$MESS["SMILE_NEW_RECORD"] = "Thêm mặt cười";
+$MESS["SMILE_SET_ID"] = "Thiết lập";
+$MESS["SMILE_SORT"] = "Sắp xếp";
+$MESS["SMILE_TAB_SMILE"] = "Các tham số";
+$MESS["SMILE_TAB_SMILE_DESCR"] = "Các tham số mặt cười";
+$MESS["SMILE_TYPE"] = "Kiểu";
+$MESS["SMILE_TYPE_ICON"] = "Icon";
+$MESS["SMILE_TYPE_SMILE"] = "Mặt cười";
+$MESS["SMILE_TYPING"] = "Nhập (mã mặt cười)";
+$MESS["SMILE_TYPING_NOTE"] = "Nhiều typings tách biệt với không gian";
+?>

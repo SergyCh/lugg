@@ -1,0 +1,3 @@
+<?php
+$MESS["IMBOT_NOTIFIER_ADMIN_GROUP_CHAT"] = "Bitrix24 チームからの通知";
+$MESS["IMBOT_NOTIFIER_FEEDBACK_SUPPORT"] = "ヘルプデスクに問い合わせる";

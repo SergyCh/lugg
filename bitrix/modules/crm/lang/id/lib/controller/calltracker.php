@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_CALL_TRACKER_DIRECTION_INCOMING"] = "Panggilan inbound";
+$MESS["CRM_CALL_TRACKER_DIRECTION_OUTGOING"] = "Panggilan outbound";

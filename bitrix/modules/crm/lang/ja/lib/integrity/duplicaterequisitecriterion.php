@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_DUP_CRITERION_RQ_ENTITY_TOTAL"] = "値 #DESCR# を持つ会社の詳細 \"#TITLE#\" に #QTY#";
+$MESS["CRM_DUP_CRITERION_RQ_ENTITY_TOTAL_EXCEEDED"] = "値 #DESCR# を持つ会社の詳細 \"#TITLE#\" に #QTY#";
+$MESS["CRM_DUP_CRITERION_RQ_SUMMARY"] = "詳細「#TITLE#」が#DESCR#に一致しています";
+?>

@@ -1,0 +1,7 @@
+<?php
+$MESS["HUMANRESOURCES_COLLAB_SERVICE_COLLAB_SUBTITLE"] = "Collab";
+$MESS["HUMANRESOURCES_COLLAB_SERVICE_NAME_SEPARATOR"] = "#COLLAB_NAME# #";
+$MESS["HUMANRESOURCES_COLLAB_SERVICE_NOT_AVAILABLE_MSGVER_1"] = "Das Modul <b>Social Network</b> ist nicht installiert. Bitte wenden Sie sich an Ihren Bitrix24 Administrator.";
+$MESS["HUMANRESOURCES_COLLAB_SERVICE_PROJECT_CREATE_ACCESS_DENIED"] = "Sie haben nicht genügend Rechte, um ein Projekt zu erstellen.";
+$MESS["HUMANRESOURCES_COLLAB_SERVICE_PROJECT_CREATE_FAILED"] = "Ein Projekt konnte nicht erstellt werden.";
+$MESS["HUMANRESOURCES_COLLAB_SERVICE_PROJECT_SUBTITLE"] = "Projekt";

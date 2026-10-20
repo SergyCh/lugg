@@ -1,0 +1,19 @@
+<?php
+$MESS["SERVICES_MENU_BOARD"] = "Rao vặt";
+$MESS["SERVICES_MENU_BP"] = "Quy trình kinh doanh";
+$MESS["SERVICES_MENU_CONTACT_CENTER"] = "Trung tâm Liên hệ";
+$MESS["SERVICES_MENU_EVENTLIST"] = "Thay đổi nhật ký";
+$MESS["SERVICES_MENU_FAQ"] = "FAQ";
+$MESS["SERVICES_MENU_IDEA"] = "Ý tưởng";
+$MESS["SERVICES_MENU_LEARNING"] = "Đào tạo";
+$MESS["SERVICES_MENU_LINKS"] = "Liên kết đến thư mục";
+$MESS["SERVICES_MENU_LISTS"] = "Danh sách";
+$MESS["SERVICES_MENU_MEETING"] = "Họp và Hướng dẫn";
+$MESS["SERVICES_MENU_MEETING_ROOM"] = "Đặt Phòng Họp";
+$MESS["SERVICES_MENU_OPENLINES"] = "Open Channels";
+$MESS["SERVICES_MENU_REQUESTS"] = "e-Orders";
+$MESS["SERVICES_MENU_SUBSCR"] = "Đăng ký";
+$MESS["SERVICES_MENU_SUPPORT"] = "Hỗ trợ kỹ thuật";
+$MESS["SERVICES_MENU_TELEPHONY"] = "Telephony";
+$MESS["SERVICES_MENU_VOTE"] = "Bầu chọn";
+$MESS["SERVICES_MENU_WIKI"] = "Wiki";

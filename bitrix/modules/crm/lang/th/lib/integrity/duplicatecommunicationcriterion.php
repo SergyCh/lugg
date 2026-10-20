@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_DUP_CRITERION_COMM_EMAIL_ENTITY_TOTAL"] = "#QTY# สำหรับอีเมล \"#DESCR#\"";
+$MESS["CRM_DUP_CRITERION_COMM_EMAIL_ENTITY_TOTAL_EXCEEDED"] = "เกิน #QTY# สำหรับอีเมล \"#DESCR#\"";
+$MESS["CRM_DUP_CRITERION_COMM_EMAIL_SUMMARY"] = "อีเมลที่ตรงกัน: \"#DESCR#\"";
+$MESS["CRM_DUP_CRITERION_COMM_PHONE_ENTITY_TOTAL"] = "#QTY# สำหรับโทรศัพท์ \"#DESCR#\"";
+$MESS["CRM_DUP_CRITERION_COMM_PHONE_ENTITY_TOTAL_EXCEEDED"] = "เกิน #QTY# สำหรับโทรศัพท์ \"#DESCR#\"";
+$MESS["CRM_DUP_CRITERION_COMM_PHONE_SUMMARY"] = "หมายเลขโทรศัพท์ที่ตรงกัน: \"#DESCR#\"";
+?>

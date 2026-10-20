@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ACTIVITY_CUST_TYPE_UF_DESCR"] = "實體 \"#NAME#\" 的自訂欄位";
+$MESS["CRM_ACTIVITY_CUST_TYPE_UF_NAME"] = "活動 \"#NAME#\"";
+?>

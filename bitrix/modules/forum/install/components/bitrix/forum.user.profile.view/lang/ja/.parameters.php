@@ -1,0 +1,30 @@
+<?
+$MESS["F_DATE_FORMAT"] = "日付形式";
+$MESS["F_DATE_TIME_FORMAT"] = "日付と時刻の形式";
+$MESS["F_DEFAULT_UID"] = "ユーザーID";
+$MESS["F_FID_RANGE"] = "フォーラムでRSSを許可する";
+$MESS["F_MESSAGE_SEND_TEMPLATE"] = "メッセージ画面";
+$MESS["F_MESSAGE_TEMPLATE"] = "トピック読書ページ";
+$MESS["F_PM_EDIT_TEMPLATE"] = "プライベートメッセージページ";
+$MESS["F_PM_LIST_TEMPLATE"] = "プライベートメッセージリストページ";
+$MESS["F_PROFILE_TEMPLATE"] = "プロフィール編集ページ";
+$MESS["F_RATING_ID"] = "評価";
+$MESS["F_RATING_SETTINGS"] = "評価パラメータ";
+$MESS["F_READ_TEMPLATE"] = "トピック読んだページ(空の値 - フォーラムの設定から取得)";
+$MESS["F_SEND_ICQ"] = "プロフィールからICQに送信できます";
+$MESS["F_SEND_MAIL"] = "プロフィールから電子メールを送信できます";
+$MESS["F_SET_NAVIGATION"] = "ブレッドクラムナビゲーションを表示";
+$MESS["F_SUBSCR_LIST_TEMPLATE"] = "購読ページ";
+$MESS["F_URL_TEMPLATES"] = "処理中のURL";
+$MESS["F_USER_LIST_TEMPLATE"] = "フォーラムユーザーのページ";
+$MESS["F_USER_POST_TEMPLATE"] = "ユーザーのメッセージページ";
+$MESS["RATING_TYPE"] = "評価ボタンのデザイン";
+$MESS["RATING_TYPE_CONFIG"] = "デフォルト";
+$MESS["RATING_TYPE_LIKE_GRAPHIC"] = "いいね (画像)";
+$MESS["RATING_TYPE_LIKE_TEXT"] = "いいね (テキスト)";
+$MESS["RATING_TYPE_STANDART_GRAPHIC"] = "いいね/いいね取消 (画像)";
+$MESS["RATING_TYPE_STANDART_TEXT"] = "いいね/いいね取消 (テキスト)";
+$MESS["SHOW_RATING"] = "評価を有効にする";
+$MESS["SHOW_RATING_CONFIG"] = "デフォルト";
+$MESS["USER_PROPERTY"] = "プロフィールに追加のプロパティを表示する";
+?>

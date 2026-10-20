@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_COMPANY_LIMIT_EXCEEDED"] = "Untuk mencari semua perusahaan, pilih paket yang sesuai dengan jumlah data terakumulasi dan skala bisnis Anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Detail</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_CONTACT_LIMIT_EXCEEDED"] = "Untuk mencari semua kontak, pilih paket yang sesuai dengan jumlah data terakumulasi dan skala bisnis Anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Detail</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_DEAL_LIMIT_EXCEEDED"] = "Untuk mencari semua transaksi, pilih paket yang sesuai dengan jumlah data terakumulasi dan skala bisnis Anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Detail</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_INVOICE_LIMIT_EXCEEDED"] = "Untuk mencari semua invois, pilih paket yang sesuai dengan jumlah data terakumulasi dan skala bisnis Anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Detail</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_LEAD_LIMIT_EXCEEDED"] = "Untuk mencari semua prospek, pilih paket yang sesuai dengan jumlah data terakumulasi dan skala bisnis Anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Detail</a>";
+$MESS["CRM_CONTROLLER_SEARCH_ACTION_QUOTE_LIMIT_EXCEEDED"] = "Untuk mencari semua penawaran, pilih paket yang sesuai dengan jumlah data terakumulasi dan skala bisnis Anda. <a onclick=\"top.BX.Helper.show('redirect=detail&code=9745327')\" style=\"cursor: pointer\">Detail</a>";
+?>

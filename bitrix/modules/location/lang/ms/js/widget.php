@@ -1,0 +1,3 @@
+<?php
+$MESS["LOCATION_WIDGET_AUI_ADDRESS_APPLY"] = "Guna";
+$MESS["LOCATION_WIDGET_AUI_ADDRESS_CHANGED_NEW_ADDRESS"] = "Alamat telah berubah. Alamat baru:";

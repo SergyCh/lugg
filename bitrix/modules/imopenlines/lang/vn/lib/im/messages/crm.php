@@ -1,0 +1,24 @@
+<?php
+$MESS["IMOL_MESSAGE_CRM_CARD_COMPANY_TITLE"] = "Công ty";
+$MESS["IMOL_MESSAGE_CRM_CARD_EMAIL"] = "E-mail";
+$MESS["IMOL_MESSAGE_CRM_CARD_FULL_NAME"] = "Tên";
+$MESS["IMOL_MESSAGE_CRM_CARD_PHONE"] = "Điện thoại";
+$MESS["IMOL_MESSAGE_CRM_CARD_POST"] = "Chức vụ";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_ADD_NEW"] = "Công ty mới được tạo";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_EXTEND"] = "Thông tin liên hệ đã được lưu vào công ty";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_UPDATE"] = "Công ty liên quan đến cuộc hội thoại";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_ADD_NEW"] = "Liên hệ mới được tạo";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_EXTEND"] = "Thông tin liên hệ đã được lưu vào liên hệ";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_UPDATE"] = "Liên hệ liên quan đến cuộc hội thoại";
+$MESS["IMOL_MESSAGE_CRM_DEAL_ADD_NEW"] = "Giao dịch mới được tạo";
+$MESS["IMOL_MESSAGE_CRM_DEAL_EXTEND"] = "Thông tin liên hệ đã được lưu vào giao dịch";
+$MESS["IMOL_MESSAGE_CRM_DEAL_UPDATE"] = "Giao dịch liên quan đến cuộc hội thoại";
+$MESS["IMOL_MESSAGE_CRM_LEAD_ADD_NEW"] = "Một mối mới đã được tạo";
+$MESS["IMOL_MESSAGE_CRM_LEAD_EXTEND"] = "Thông tin liên hệ đã được lưu vào mối";
+$MESS["IMOL_MESSAGE_CRM_LEAD_UPDATE"] = "Mối liên quan đến cuộc hội thoại";
+$MESS["IMOL_MESSAGE_CRM_ORDER_ADD_NEW"] = "Đơn hàng mới đã được tạo";
+$MESS["IMOL_MESSAGE_CRM_ORDER_EXTEND"] = "Thông tin liên hệ đã được lưu vào đơn hàng";
+$MESS["IMOL_MESSAGE_CRM_ORDER_UPDATE"] = "Đơn hàng đã được đính kèm vào cuộc trò chuyện";
+$MESS["IMOL_MESSAGE_CRM_OTHER_ADD_NEW"] = "Thực thể CRM mới đã được tạo";
+$MESS["IMOL_MESSAGE_CRM_OTHER_EXTEND"] = "Thông tin liên hệ đã được lưu vào thực thể CRM";
+$MESS["IMOL_MESSAGE_CRM_OTHER_UPDATE"] = "Thực thể CRM đã được đính kèm vào cuộc trò chuyện";

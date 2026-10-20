@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_SSMSA_EMPTY_PHONE_NUMBER"] = "Nombor telefon tidak dinyatakan";
+$MESS["CRM_SSMSA_EMPTY_PROVIDER"] = "Tiada pembekal terpilih.";
+$MESS["CRM_SSMSA_EMPTY_TEXT"] = "Teks mesej kosong.";
+$MESS["CRM_SSMSA_MESSAGE_FROM"] = "Dari";
+$MESS["CRM_SSMSA_MESSAGE_TEXT"] = "Teks mesej";
+$MESS["CRM_SSMSA_NO_MESSAGESERVICE"] = "Modul \"Perkhidmatan Pemesajan\" tidak dipasang.";
+$MESS["CRM_SSMSA_NO_PROVIDER"] = "Pembekal SMS tidak didaftarkan atau telah dipadamkan.";
+$MESS["CRM_SSMSA_PAYMENT_REQUIRED"] = "Apl tidak dibayar";
+$MESS["CRM_SSMSA_PHONE_TYPE"] = "Jenis nombor telefon pelanggan";
+$MESS["CRM_SSMSA_PHONE_TYPE_EMPTY_OPTION"] = "Pilih automatik";
+$MESS["CRM_SSMSA_PROVIDER"] = "Pembekal";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE"] = "Jenis penerima";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_ENTITY"] = "Pelanggan";
+$MESS["CRM_SSMSA_RECIPIENT_TYPE_USER"] = "Pekerja";
+$MESS["CRM_SSMSA_RECIPIENT_USER"] = "Pekerja";
+$MESS["CRM_SSMSA_SEND_ACTIVITY_SUBJECT"] = "Mesej SMS keluar";
+$MESS["CRM_SSMSA_SEND_RESULT_TRUE"] = "Mesej SMS dihantar ke #PHONE#";
+$MESS["CRM_SSMSA_TIMELINE_ERROR"] = "Mesej tidak dihantar. #ERROR_TEXT#";

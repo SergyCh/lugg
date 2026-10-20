@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_LOST_SUM"] = "\"गँवाई डील\" योग";
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_PROCESS_SUM"] = "डील्स प्रगति में - योग";
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_SUCCESS_SUM"] = "\"जीतीं डील्स\" योग";
+$MESS["CRM_COMPANY_DEAL_SUM_STAT_PRESET_SUM_TOTAL"] = "डील्स योग";
+?>

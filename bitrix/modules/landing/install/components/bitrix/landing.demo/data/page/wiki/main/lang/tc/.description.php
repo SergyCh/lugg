@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_DEMO_WIKI-DESCRIPTION"] = "簡單簡潔的知識庫範本。立即開始新增資訊。";
+$MESS["LANDING_DEMO_WIKI_MAIN-DESCRIPTION"] = "知識庫主頁，提供可快速存取主要功能的界面。";
+$MESS["LANDING_DEMO_WIKI_MAIN-TITLE"] = "知識庫";
+$MESS["LANDING_DEMO_WIKI_TITLE"] = "主頁";
+?>

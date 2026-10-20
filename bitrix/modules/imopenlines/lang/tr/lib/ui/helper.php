@@ -1,0 +1,7 @@
+<?
+$MESS["IMOL_UI_HELPER_ENTITY_SEL_BTN"] = "Seç";
+$MESS["IMOL_UI_HELPER_ENTITY_SEL_LAST"] = "Son";
+$MESS["IMOL_UI_HELPER_ENTITY_SEL_SEARCH"] = "Ara";
+$MESS["IMOL_UI_HELPER_SEL_SEARCH_NO_RESULT"] = "Kayıt bulunamadı.";
+$MESS["IMOL_UI_HELPER_STAT_INDEX"] = "Arama dizinine istatistikler ekleyin";
+?>

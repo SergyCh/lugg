@@ -1,0 +1,4 @@
+<?
+$MESS["VOXIMPLANT_CHANNEL"] = "电话服务";
+$MESS["VOXIMPLANT_UNKNOWN_NUMBER"] = "未知主叫方";
+?>

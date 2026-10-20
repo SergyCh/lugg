@@ -1,0 +1,17 @@
+<?php
+$MESS["CRM_CALL_TRACKER_ADD_TO_IGNORED_NOTIFICATION"] = "番号が例外に追加されました";
+$MESS["CRM_CALL_TRACKER_ADD_TO_MENU_BUTTON"] = "追加";
+$MESS["CRM_CALL_TRACKER_CONTEXT_MENU_TITLE"] = "アクション";
+$MESS["CRM_CALL_TRACKER_INFO_BUTTON_DETAILS"] = "詳細";
+$MESS["CRM_CALL_TRACKER_INFO_BUTTON_ENABLE"] = "有効にする";
+$MESS["CRM_CALL_TRACKER_POSTPONE"] = "保存して後で確認";
+$MESS["CRM_CALL_TRACKER_SUBTITLE_CONGRATULATIONS"] = "大量の着信通話がありますか？コールトラッカーをメニューに追加すると、すばやくアクセスできるようになります。";
+$MESS["CRM_CALL_TRACKER_SUBTITLE_EMPTY_LIST"] = "電話がかかってくると、このビューに通話が表示されます。";
+$MESS["CRM_CALL_TRACKER_SUBTITLE_IS_NOT_SIMPLE_CRM"] = "コンピュータの Bitrix24 にログインすると、CRM モードを変更できます。";
+$MESS["CRM_CALL_TRACKER_TITLE_CONGRATULATIONS"] = "おめでとうございます！コールトラッカーが有効になりました";
+$MESS["CRM_CALL_TRACKER_TITLE_EMPTY_LIST"] = "すべての通話が処理されました！";
+$MESS["CRM_CALL_TRACKER_TITLE_IS_NOT_SIMPLE_CRM"] = "コールトラッカーを使用するにはシンプル CRM モードを有効にしてください";
+$MESS["CRM_CALL_TRACKER_TITLE_LICENSE_RESTRICTIONS"] = "コールトラッカーは商用プランでのみ利用可能です";
+$MESS["CRM_CALL_TRACKER_TITLE_WELCOME"] = "ワンクリックで電話から顧客からの通話をCRM取引にコピーします";
+$MESS["CRM_CALL_TRACKER_TO_IGNORED"] = "例外に追加";
+$MESS["CRM_CALL_TRACKER_UPDATED_NOTIFICATION"] = "取引が保存されました";

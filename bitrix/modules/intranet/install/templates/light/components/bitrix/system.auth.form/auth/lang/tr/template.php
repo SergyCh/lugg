@@ -1,0 +1,34 @@
+<?
+$MESS["AUTH_BLOG"] = "Blog";
+$MESS["AUTH_BZP"] = "İş Akışı";
+$MESS["AUTH_CALENDAR"] = "Takvim";
+$MESS["AUTH_CALENDAR_DESCR"] = "Kişisel takvimi görüntüle";
+$MESS["AUTH_CAPTCHA_PROMT"] = "Görseldeki metni yaz";
+$MESS["AUTH_CLOSE_WINDOW"] = "Kapat";
+$MESS["AUTH_EXCHANGE"] = "Son Microsoft Exchange mesajları";
+$MESS["AUTH_EXTMAIL"] = "Yeni mesajlar";
+$MESS["AUTH_EXTMAIL_ERR"] = "Posta kutusu parametrelerini düzenle";
+$MESS["AUTH_FILES"] = "Sürücüm";
+$MESS["AUTH_FORGOT_PASSWORD_2"] = "Şifreni mi unuttun?";
+$MESS["AUTH_GROUPS"] = "Grup";
+$MESS["AUTH_LOG"] = "Haber Akışı";
+$MESS["AUTH_LOGIN"] = "Giriş";
+$MESS["AUTH_LOGIN_BUTTON"] = "Giriş";
+$MESS["AUTH_LOGOUT"] = "Oturum kapatma";
+$MESS["AUTH_MICROBLOG"] = "Mikroblog";
+$MESS["AUTH_MP"] = "Portalım";
+$MESS["AUTH_NEW_MESSAGES"] = "Sohbetler";
+$MESS["AUTH_NEW_MESSAGES_DESCR"] = "Sohbetleri Görüntüle";
+$MESS["AUTH_PASSWORD"] = "Şifre";
+$MESS["AUTH_PERSONAL_PAGE"] = "Sayfam";
+$MESS["AUTH_PERSONAL_PAGE_DESCR"] = "Profil Yönetim Araçları'na bağlar";
+$MESS["AUTH_PHOTO"] = "Fotoğraflar";
+$MESS["AUTH_PROFILE"] = "Profilim";
+$MESS["AUTH_PROFILE_DESCR"] = "Profili Düzenle";
+$MESS["AUTH_REGISTER"] = "Kaydet";
+$MESS["AUTH_REMEMBER_ME"] = "Beni Hatırla";
+$MESS["AUTH_TASKS"] = "Görevler";
+$MESS["AUTH_TASKS_DESCR"] = "Kişisel Görevleri Görüntüle";
+$MESS["AUTH_USER_MENU"] = "kullanıcı menüsü";
+$MESS["AUTH_WELCOME_TEXT"] = "Merhaba";
+?>

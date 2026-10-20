@@ -1,0 +1,5 @@
+<?php
+$MESS["IMCONNECTOR_UPDATER_2112000_ADMIN_NOTIFY"] = "Gia hạn cửa sổ nhắn tin từ 24 giờ thành 7 ngày!
+ Quy định là bạn có thể đáp lại tin nhắn của khách hàng trong Facebook hoặc Instagram trong vòng 24 giờ kể từ tin nhắn cuối cùng của họ. Giờ đây bạn có thể gia hạn thời gian này thành 7 ngày. Facebook không cho phép gửi quảng cáo (bao gồm giảm giá, coupon) hoặc nhắn tin tự động đến khách hàng sau khi cửa sổ 24 giờ đã hết hạn. Tài khoản của bạn sẽ bị khóa nếu bạn không tuân thủ các hướng dẫn này. <a href=\"#HREF#\">Chi tiết</a>";
+$MESS["IMCONNECTOR_UPDATER_2112000_CHAT"] = "[B]Gia hạn cửa sổ nhắn tin từ 24 giờ thành 7 ngày![/B]
+ Quy định là bạn có thể đáp lại tin nhắn của khách hàng trong Facebook hoặc Instagram trong vòng 24 giờ kể từ tin nhắn cuối cùng của họ. Giờ đây bạn có thể gia hạn thời gian này thành 7 ngày. Facebook không cho phép gửi quảng cáo (bao gồm giảm giá, coupon) hoặc nhắn tin tự động đến khách hàng sau khi cửa sổ 24 giờ đã hết hạn. Tài khoản của bạn sẽ bị khóa nếu bạn không tuân thủ các hướng dẫn này. [URL=#HREF#]Chi tiết[/URL].";

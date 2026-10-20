@@ -1,0 +1,23 @@
+<?php
+$MESS["JSADM_CALEND_NEXT"] = "Berikutnya";
+$MESS["JSADM_CALEND_PREV"] = "Sebelumnya";
+$MESS["JSADM_CALEND_PREV_WEEK"] = "Sebelumnya";
+$MESS["JSADM_FAV_ADD"] = "Tambahkan ke favorit";
+$MESS["JSADM_FAV_DEL"] = "Hapus dari favorit";
+$MESS["JSADM_FILE"] = "Tambahkan file";
+$MESS["JSADM_FILE_M"] = "Tambahkan file";
+$MESS["JSADM_FLT_DELETE"] = "Hapus";
+$MESS["JSADM_FLT_FOLD"] = "Sembunyikan filter";
+$MESS["JSADM_FLT_HIDE_ALL"] = "Sembunyikan semua filter";
+$MESS["JSADM_FLT_NEW_NAME"] = "Filter baru";
+$MESS["JSADM_FLT_NO_NAME"] = "Tanpa judul";
+$MESS["JSADM_FLT_SAVE"] = "Simpan";
+$MESS["JSADM_FLT_SAVE_AS"] = "Simpan sebagai";
+$MESS["JSADM_FLT_SAVE_TITLE"] = "Simpan filter";
+$MESS["JSADM_FLT_SHOW_ALL"] = "Tunjukkan semua filter";
+$MESS["JSADM_FLT_UNFOLD"] = "Tunjukkan filter";
+$MESS["JSADM_LIST_SELECTEDALL"] = "semua";
+$MESS["JSADM_PIN_OFF"] = "Batal sematkan batang";
+$MESS["JSADM_PIN_ON"] = "Sematkan batang";
+$MESS["JSADM_TABS_COLLAPSE"] = "Ciutkan Tab";
+$MESS["JSADM_TABS_EXPAND"] = "Bentangkan Tab";

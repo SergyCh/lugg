@@ -1,0 +1,22 @@
+<?php
+$MESS["MOBILE_CALL_ALREADY_FINISHED"] = "通話はすでに終了しています";
+$MESS["MOBILE_CALL_ALREADY_JOINED"] = "複数のデバイスから通話に接続することはできません";
+$MESS["MOBILE_CALL_APP_REQUIRED"] = "アプリケーションが必要です";
+$MESS["MOBILE_CALL_ERROR"] = "エラー";
+$MESS["MOBILE_CALL_INSTALL_JITSI_MEET"] = "会議に接続するには Jitsi Meet アプリケーションが必要です";
+$MESS["MOBILE_CALL_INTERNAL_ERROR"] = "内部アプリケーションエラーです。エラーコード: #ERROR_CODE#";
+$MESS["MOBILE_CALL_JOIN_GROUP_CALL"] = "グループ通話に接続";
+$MESS["MOBILE_CALL_MICROPHONE_ACCESS_DENIED"] = "アクセス拒否されました";
+$MESS["MOBILE_CALL_MICROPHONE_CAMERA_REQUIRED"] = "ビデオ通話を行うには、マイクとカメラにアクセスする必要があります。アプリケーションにデバイスの使用を許可するため、設定を開きますか？";
+$MESS["MOBILE_CALL_MICROPHONE_CANCEL"] = "キャンセル";
+$MESS["MOBILE_CALL_MICROPHONE_CAN_NOT_ACCESS_CAMERA"] = "カメラを使用するにはアプリケーションにカメラへのアクセスを許可する必要があります";
+$MESS["MOBILE_CALL_MICROPHONE_REQUIRED"] = "通話を行うには、マイクにアクセスする必要があります。アプリケーションにマイクの使用を許可するため、設定を開きますか？";
+$MESS["MOBILE_CALL_MICROPHONE_SETTINGS"] = "設定を開く";
+$MESS["MOBILE_CALL_NO_CAMERA_WITH_LEGACY_APP"] = "連絡先のアプリケーションが古く、通話中にカメラを切り替えることができないため、カメラを有効または無効にできません。";
+$MESS["MOBILE_CALL_NO_MICROPHONE_ACCESS"] = "マイクにアクセスできません";
+$MESS["MOBILE_CALL_NO_MICROPHONE_CAMERA_ACCESS"] = "マイクとカメラにアクセスできません";
+$MESS["MOBILE_CALL_OPEN_APP_STORE"] = "App Store を開く";
+$MESS["MOBILE_CALL_OPEN_PLAY_MARKET"] = "Play Market を開く";
+$MESS["MOBILE_CALL_UNSUPPORTED_VERSION"] = "アプリケーションが失効しています。通話するには更新してください。";
+$MESS["MOBILE_CALL_WITHOUT_VIDEO"] = "ビデオなし";
+$MESS["MOBILE_CALL_WITH_VIDEO"] = "ビデオ付き";

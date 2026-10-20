@@ -1,0 +1,10 @@
+<?
+$MESS["LISTS_DEL_SOCNET_LOG_GROUP"] = "列表（删除）";
+$MESS["LISTS_DEL_SOCNET_LOG_TITLE"] = "已删除列表项 \"#TITLE#\"";
+$MESS["LISTS_DEL_SOCNET_LOG_TITLE_MAIL"] = "已删除组 \"#ENTITY#\" 的列表项 \"#TITLE#\"";
+$MESS["LISTS_SOCNET_LOG_GROUP"] = "列表";
+$MESS["LISTS_SOCNET_LOG_GROUP_SETTINGS"] = "此组各列的所有更改";
+$MESS["LISTS_SOCNET_LOG_TITLE"] = "已添加或更新列表项 \"#TITLE#\"";
+$MESS["LISTS_SOCNET_LOG_TITLE_MAIL"] = "已添加或更新了组 \"#ENTITY#\" 的列表项 \"#TITLE#\"";
+$MESS["LISTS_SOCNET_TAB"] = "列表";
+?>

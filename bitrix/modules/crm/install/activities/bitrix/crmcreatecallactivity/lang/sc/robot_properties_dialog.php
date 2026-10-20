@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_CREATE_CALL_RPD_DAY_0"] = "今天";
+$MESS["CRM_CREATE_CALL_RPD_DAY_1"] = "明天";
+$MESS["CRM_CREATE_CALL_RPD_DAY_2"] = "后天";
+$MESS["CRM_CREATE_CALL_RPD_DAY_3"] = "三天内";
+?>

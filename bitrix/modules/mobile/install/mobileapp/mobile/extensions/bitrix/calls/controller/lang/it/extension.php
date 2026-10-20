@@ -1,0 +1,22 @@
+<?php
+$MESS["MOBILE_CALL_ALREADY_FINISHED"] = "La chiamata è già stata terminata";
+$MESS["MOBILE_CALL_ALREADY_JOINED"] = "Non è possibile connettersi alla chiamata da più dispositivi";
+$MESS["MOBILE_CALL_APP_REQUIRED"] = "Applicazione richiesta";
+$MESS["MOBILE_CALL_ERROR"] = "Errore";
+$MESS["MOBILE_CALL_INSTALL_JITSI_MEET"] = "Per connettersi alla conferenza è necessaria l'applicazione Jitsi Meet";
+$MESS["MOBILE_CALL_INTERNAL_ERROR"] = "Errore interno dell'applicazione. Codice di errore: #ERROR_CODE#";
+$MESS["MOBILE_CALL_JOIN_GROUP_CALL"] = "Connetti alla chiamata di gruppo";
+$MESS["MOBILE_CALL_MICROPHONE_ACCESS_DENIED"] = "Accesso negato";
+$MESS["MOBILE_CALL_MICROPHONE_CAMERA_REQUIRED"] = "L'accesso al microfono e alla fotocamera è necessario per effettuare la videochiamata. Vuoi aprire le Impostazioni per consentire all'applicazione di utilizzare i dispositivi?";
+$MESS["MOBILE_CALL_MICROPHONE_CANCEL"] = "Annulla";
+$MESS["MOBILE_CALL_MICROPHONE_CAN_NOT_ACCESS_CAMERA"] = "Devi consentire all'applicazione di accedere alla tua fotocamera per usarla";
+$MESS["MOBILE_CALL_MICROPHONE_REQUIRED"] = "L'accesso al microfono è necessario per effettuare la chiamata. Vuoi aprire le Impostazioni per consentire all'applicazione di utilizzare il microfono?";
+$MESS["MOBILE_CALL_MICROPHONE_SETTINGS"] = "Apri Impostazioni";
+$MESS["MOBILE_CALL_NO_CAMERA_WITH_LEGACY_APP"] = "Non è possibile abilitare o disabilitare la fotocamera perché l'applicazione del contatto non è aggiornata e non può attivare o disattivare la fotocamera durante la chiamata.";
+$MESS["MOBILE_CALL_NO_MICROPHONE_ACCESS"] = "Impossibile accedere al microfono";
+$MESS["MOBILE_CALL_NO_MICROPHONE_CAMERA_ACCESS"] = "Impossibile accedere al microfono e alla fotocamera";
+$MESS["MOBILE_CALL_OPEN_APP_STORE"] = "Apri l'App Store";
+$MESS["MOBILE_CALL_OPEN_PLAY_MARKET"] = "Apri Play Market";
+$MESS["MOBILE_CALL_UNSUPPORTED_VERSION"] = "La tua applicazione non è aggiornata. Aggiornala per effettuare delle chiamate.";
+$MESS["MOBILE_CALL_WITHOUT_VIDEO"] = "Senza video";
+$MESS["MOBILE_CALL_WITH_VIDEO"] = "Con video";

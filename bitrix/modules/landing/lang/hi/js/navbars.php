@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_NAVBAR_TOGGLER_HIDE"] = "सिकोड़ें";
+$MESS["LANDING_NAVBAR_TOGGLER_SHOW"] = "फैलाएँ";

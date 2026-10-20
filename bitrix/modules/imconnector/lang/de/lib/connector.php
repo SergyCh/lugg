@@ -1,0 +1,25 @@
+<?php
+$MESS["IMCONNECTOR_ERROR_MAIN_MODULE_URL_SITE_USE"] = "Der Domainname aus Einstellungen des Hauptmoduls und die aktuelle Domain unterscheiden sich. Der Domainname #DOMAIN# wurde der Serverantwort aus den Einstellungen des Hauptmoduls entnommen. Sie können den Domainnamen ändern, indem Sie <a href=\"/bitrix/admin/settings.php?lang=ru&mid=main&mid_menu=1\">das Feld URL der Website</a> einstellen.";
+$MESS["IMCONNECTOR_ERROR_SERVER_NAME_USE"] = "Das Feld URL der Website in den Einstellungen des Hauptmoduls ist nicht ausgefüllt. Der aktuelle Domainname #DOMAIN# wird für die Serverantwort verwendet. Sie können den Domainnamen ändern, indem Sie <a href=\"/bitrix/admin/settings.php?lang=ru&mid=main&mid_menu=1\">das Feld URL der Website</a> einstellen.";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_AVITO"] = "Avito";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_FACEBOOK_COMMENTS_PAGE"] = "Facebook: Kommentare";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_FACEBOOK_COMMENTS_PAGE_RESTRICTION_RU"] = "Facebook*: Kommentare";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_FACEBOOK_PAGE"] = "Facebook";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_FACEBOOK_PAGE_RESTRICTION_RU"] = "Facebook*: Nachrichten";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_FBINSTAGRAM"] = "Instagram Business";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_FBINSTAGRAMDIRECT"] = "Instagram Direct";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_FBINSTAGRAMDIRECT_RESTRICTION_RU"] = "Instagram* Direct";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_FBINSTAGRAM_RESTRICTION_RU"] = "Instagram* for Business";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_IMESSAGE_NEW"] = "Apple Messages for Business";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_LIVECHAT"] = "Live-Chat";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_NETWORK_MSGVER_1"] = "Bitrix24 Network";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_NOTIFICATIONS_2"] = "Bitrix24 SMS und WhatsApp";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_OK"] = "Odnoklassniki";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_OLX"] = "OLX";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_TELEGRAM_BOT"] = "Telegram";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_VIBER_BOT"] = "Viber";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_VK_GROUP"] = "Vkontakte";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_WECHAT"] = "WeChat";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_WHATSAPPBYEDNA"] = "Edna.ru WhatsApp";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_WHATSAPPBYEDNA_IO"] = "Edna.io WhatsApp";
+$MESS["IMCONNECTOR_NAME_CONNECTOR_WHATSAPPBYTWILIO"] = "WhatsApp";

@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_DOCUMENT_VIEW_DESCRIPTION"] = "เปลี่ยนขั้นหลังจากมีการเปิดดูเอนทิตี้";
+$MESS["CRM_AUTOMATION_TRIGGER_DOCUMENT_VIEW_NAME"] = "เอกสารที่เปิด";
+$MESS["CRM_AUTOMATION_TRIGGER_DOCUMENT_VIEW_NAME_1"] = "ติดตามการดูเอนทิตี้";

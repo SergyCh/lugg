@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_RESERVATION_ERROR_AVAILABLE_PRODUCT_ERROR_MULTI_PRODUCTS"] = "Die Produkte \"#PRODUCTS#\" kann man nicht reservieren, da der Bestand nicht ausreichend ist. Sie können sie reservieren, sobald sie im Lager ankommen oder die vorherige Reservierung storniert wurde.";
+$MESS["CRM_RESERVATION_ERROR_AVAILABLE_PRODUCT_ERROR_ONE_PRODUCT"] = "Produkt \"#PRODUCTS#\" kann man nicht reservieren, da der Bestand nicht ausreichend ist. Sie können es reservieren, sobald es im Lager ankommt oder die vorherige Reservierung storniert wurde.";
+$MESS["CRM_RESERVATION_ERROR_AVAILABLE_PRODUCT_ERROR_TOO_MANY_PRODUCTS"] = "Die Produkte \"#PRODUCTS#\" und andere kann man nicht reservieren, da der Bestand nicht ausreichend ist. Sie können sie reservieren, sobald sie im Lager ankommen oder die vorherige Reservierung storniert wurde.";
+$MESS["CRM_RESERVATION_VALIDATOR_AVAILABLE_PRODUCT_ERROR_CATALOG_IS_ABSENT"] = "Die Funktion der Reservierung ist nicht verfügbar, weil das Modul \"Kommerzieller Katalog\" nicht installiert ist.";

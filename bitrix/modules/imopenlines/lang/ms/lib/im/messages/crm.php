@@ -1,0 +1,24 @@
+<?php
+$MESS["IMOL_MESSAGE_CRM_CARD_COMPANY_TITLE"] = "Syarikat";
+$MESS["IMOL_MESSAGE_CRM_CARD_EMAIL"] = "E-mel";
+$MESS["IMOL_MESSAGE_CRM_CARD_FULL_NAME"] = "Nama";
+$MESS["IMOL_MESSAGE_CRM_CARD_PHONE"] = "Telefon";
+$MESS["IMOL_MESSAGE_CRM_CARD_POST"] = "Jawatan";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_ADD_NEW"] = "Syarikat baru dicipta";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_EXTEND"] = "Maklumat hubungan disimpan kepada syarikat";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_UPDATE"] = "Syarikat dilampirkan kepada perbualan";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_ADD_NEW"] = "Kenalan baru dicipta";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_EXTEND"] = "Maklumat hubungan disimpan kepada kenalan";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_UPDATE"] = "Kenalan dilampirkan kepada perbualan";
+$MESS["IMOL_MESSAGE_CRM_DEAL_ADD_NEW"] = "Urusan baru dicipta";
+$MESS["IMOL_MESSAGE_CRM_DEAL_EXTEND"] = "Butiran hubungan disimpan kepada urusan";
+$MESS["IMOL_MESSAGE_CRM_DEAL_UPDATE"] = "Urusan dilampirkan kepada perbualan";
+$MESS["IMOL_MESSAGE_CRM_LEAD_ADD_NEW"] = "Pendahulu baru dicipta";
+$MESS["IMOL_MESSAGE_CRM_LEAD_EXTEND"] = "Maklumat hubungan disimpan kepada pendahulu";
+$MESS["IMOL_MESSAGE_CRM_LEAD_UPDATE"] = "Pendahulu dilampirkan kepada perbualan";
+$MESS["IMOL_MESSAGE_CRM_ORDER_ADD_NEW"] = "Pesanan baharu dibuat";
+$MESS["IMOL_MESSAGE_CRM_ORDER_EXTEND"] = "Maklumat kenalan disimpan ke pesanan";
+$MESS["IMOL_MESSAGE_CRM_ORDER_UPDATE"] = "Pesanan dilampirkan kepada sembang";
+$MESS["IMOL_MESSAGE_CRM_OTHER_ADD_NEW"] = "Entiti CRM baharu dicipta";
+$MESS["IMOL_MESSAGE_CRM_OTHER_EXTEND"] = "Maklumat kenalan disimpan kepada entiti CRM";
+$MESS["IMOL_MESSAGE_CRM_OTHER_UPDATE"] = "Entiti CRM dilampirkan kepada sembang";

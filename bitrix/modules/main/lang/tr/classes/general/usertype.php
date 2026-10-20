@@ -1,0 +1,24 @@
+<?php
+$MESS["MAIN_EDIT"] = "Değiştir";
+$MESS["USER_TYPE_ADD_ALREADY_ERROR"] = "#ENTITY_ID# kimlikli entiti için #FIELD_NAME# isimli alan ismi zaten var.";
+$MESS["USER_TYPE_ADD_ERROR"] = "#ENTITY_ID# varlığına #FIELD_NAME# eklenmeye çalışılırken bir hata oluştu.";
+$MESS["USER_TYPE_DELETE_ERROR"] = "#ENTITY_ID# objesi için #FIELD_NAME# silme hatası.";
+$MESS["USER_TYPE_EDIT_TAB"] = "Özel alanlar";
+$MESS["USER_TYPE_EDIT_TAB_HREF"] = "Özelleştir";
+$MESS["USER_TYPE_EDIT_TAB_TITLE"] = "Özel alanlar";
+$MESS["USER_TYPE_ENTITY_ID_INVALID"] = "Varlık tanımlayıcı geçersiz semboller içeriyor. Geçerli semboller: A-Z, 0-9 ve _.";
+$MESS["USER_TYPE_ENTITY_ID_MISSING"] = "Varlık tanımlanmadı.";
+$MESS["USER_TYPE_ENTITY_ID_TOO_LONG1"] = "Varlık tanımlayıcı çok uzun (50 sembolden fazla)";
+$MESS["USER_TYPE_FIELD_NAME_INVALID"] = "Alan adı geçersiz semboller içeriyor. Geçerli semboller: A-Z, 0-9 ve _.";
+$MESS["USER_TYPE_FIELD_NAME_MISSING"] = "Alan adı belirtilmedi.";
+$MESS["USER_TYPE_FIELD_NAME_NOT_UF"] = "Alan öneki UF_ değil";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG"] = "Alan adı çok uzun (20 sembolden fazla)";
+$MESS["USER_TYPE_FIELD_NAME_TOO_LONG1"] = "Alan adı çok uzun (50 sembolden fazla).";
+$MESS["USER_TYPE_FIELD_NAME_TOO_SHORT"] = "Alan adı çok kısa (4 sembolden az)";
+$MESS["USER_TYPE_FIELD_VALUE_IS_MISSING"] = "#FIELD_NAME# isimli gerekli alan eksik.";
+$MESS["USER_TYPE_PROP_ADD"] = "Ekle";
+$MESS["USER_TYPE_TABLE_CREATION_ERROR"] = "#ENTITY_ID# için varlık özellik tablosu oluşturulurken bir hata oluştu.";
+$MESS["USER_TYPE_UPDATE_ERROR"] = "#ENTITY_ID# nesnesi için #FIELD_NAME# düzenleme hatası.";
+$MESS["USER_TYPE_USER_TYPE_ID_INVALID"] = "Özel ayar türü geçersiz.";
+$MESS["USER_TYPE_USER_TYPE_ID_MISSING"] = "Özel ayar türü eksik.";
+$MESS["USER_TYPE_XML_ID_UNIQ"] = "XML_ID=#XML_ID# kimlikli liste ögesi zaten var.";

@@ -1,0 +1,6 @@
+<?
+$MESS["SERVICES_MENU_OPENLINES_LINES"] = "Управление линиями";
+$MESS["SERVICES_MENU_OPENLINES_PERMISSIONS"] = "Права доступа";
+$MESS["SERVICES_MENU_OPENLINES_BUTTON"] = "Виджет на сайт";
+$MESS["SERVICES_MENU_OPENLINES_STATISTICS"] = "Статистика";
+?>

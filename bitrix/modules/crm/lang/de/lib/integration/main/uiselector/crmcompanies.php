@@ -1,0 +1,4 @@
+<?
+$MESS["MAIN_UI_SELECTOR_TAB_CRMCOMPANIES"] = "Unternehmen";
+$MESS["MAIN_UI_SELECTOR_TITLE_CRMCOMPANIES"] = "Unternehmen:";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_TRACKING_CHANNEL_POOL_TITLE_EMAIL"] = "อีเมล";
+$MESS["CRM_TRACKING_CHANNEL_POOL_TITLE_PHONE"] = "การติดตามการโทร";
+?>

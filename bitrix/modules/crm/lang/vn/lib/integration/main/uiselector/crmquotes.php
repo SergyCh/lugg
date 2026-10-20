@@ -1,0 +1,3 @@
+<?php
+$MESS["MAIN_UI_SELECTOR_TAB_CRMQUOTES"] = "Các báo giá";
+$MESS["MAIN_UI_SELECTOR_TITLE_CRMQUOTES"] = "Các báo giá:";

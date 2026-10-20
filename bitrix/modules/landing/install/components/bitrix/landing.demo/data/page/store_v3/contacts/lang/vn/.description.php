@@ -1,0 +1,8 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CONTACTS_NAME"] = "Danh bạ";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT1"] = "Địa chỉ";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT3"] = "Gọi cho chúng tôi";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT4"] = "Điện thoại";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT5"] = "Gửi tin nhắn";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT6"] = "Hãy gửi tin nhắn cho chúng tôi nếu bạn có thắc mắc.";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT7"] = "Quay lại";

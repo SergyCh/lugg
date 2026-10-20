@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_LEAD_GROUP_BY_SOURCE"] = "แหล่งที่มา";
+$MESS["CRM_LEAD_SUM_STAT_NO_SOURCE"] = "[ไม่ได้กำหนด]";
+$MESS["CRM_LEAD_SUM_STAT_PRESET_OVERALL_COUNT"] = "จำนวนลีด";
+$MESS["CRM_LEAD_SUM_STAT_PRESET_OVERALL_SUM"] = "จำนวนรวมของลีด";
+?>

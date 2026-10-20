@@ -1,0 +1,32 @@
+<?
+$MESS["STRESS_CANCEL_MEASURE_RESULT"] = "İptal";
+$MESS["STRESS_DO_MEASURE_RIGHT_NOW"] = "Stres seviyesini şimdi ölçün";
+$MESS["STRESS_HOW_IT_WORKS"] = "Nasıl çalışır?";
+$MESS["STRESS_INFLUENT_STRESS_LEVEL"] = "Stres ve yoğun iş yükünün sağlığınızı nasıl etkilediğini öğrenin.";
+$MESS["STRESS_LEVEL_GREEN"] = "Harika";
+$MESS["STRESS_LEVEL_GREEN_21-30"] = "Düşük";
+$MESS["STRESS_LEVEL_GREEN_31-44"] = "Hafif";
+$MESS["STRESS_LEVEL_GREEN_45-55"] = "Normal";
+$MESS["STRESS_LEVEL_RED"] = "Kötü";
+$MESS["STRESS_LEVEL_RED_0-9"] = "Bunaltıcı";
+$MESS["STRESS_LEVEL_RED_10-20"] = "Tükenmiş";
+$MESS["STRESS_LEVEL_RED_61-69"] = "Aşırı tükenmiş";
+$MESS["STRESS_LEVEL_RED_70-80"] = "Yorucu";
+$MESS["STRESS_LEVEL_RED_81-89"] = "Yüksek";
+$MESS["STRESS_LEVEL_RED_90-98"] = "Aşırı stres";
+$MESS["STRESS_LEVEL_RED_99-100"] = "Aşırı";
+$MESS["STRESS_LEVEL_TITLE"] = "Stres seviyesi";
+$MESS["STRESS_LEVEL_UNKNOWN"] = "Tanımsız";
+$MESS["STRESS_LEVEL_YELLOW"] = "Tamam";
+$MESS["STRESS_LEVEL_YELLOW_10-20"] = "Sakin";
+$MESS["STRESS_LEVEL_YELLOW_56-60"] = "Biraz yüksek";
+$MESS["STRESS_LEVEL_YELLOW_61-69"] = "Yüksek";
+$MESS["STRESS_MAKE_ANOTHER_ONE_MEASURE"] = "Tekrar ölç";
+$MESS["STRESS_MAKE_MEASURE"] = "Ölç";
+$MESS["STRESS_SAVE_PRIVATE"] = "Özel olarak kaydet";
+$MESS["STRESS_SHARE"] = "Paylaş";
+$MESS["STRESS_SHARE_TO_PROFILE"] = "Profilde göster";
+$MESS["STRESS_WHAT_DOES_IT_MEAN"] = "Bu ne demek?";
+$MESS["WELLTORY_PROVIDED"] = "Stres ölçümü, Welltory uygulaması tarafından desteklenmektedir";
+$MESS["WELLTORY_SPOTLIGHT"] = "Stres seviyenizi ölçün";
+?>

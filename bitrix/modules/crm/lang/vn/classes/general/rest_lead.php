@@ -1,0 +1,24 @@
+<?php
+$MESS["CRM_ERROR_FIELD_INCORRECT"] = "Vùng \"%FIELD_NAME%\" không chính xác.";
+$MESS["CRM_ERROR_FIELD_IS_MISSING"] = "Vùng \"%FIELD_NAME%\" là bắt buộc.";
+$MESS["CRM_FIELD_ADDRESS"] = "Địa chỉ";
+$MESS["CRM_FIELD_COMMENTS"] = "Bình luận";
+$MESS["CRM_FIELD_COMPANY_ID"] = "Công ty";
+$MESS["CRM_FIELD_COMPANY_TITLE"] = "Tên Công ty";
+$MESS["CRM_FIELD_CURRENCY_ID"] = "Tiền tệ";
+$MESS["CRM_FIELD_EMAIL"] = "E-mail";
+$MESS["CRM_FIELD_FIND"] = "Tìm kiếm";
+$MESS["CRM_FIELD_LAST_NAME"] = "Họ";
+$MESS["CRM_FIELD_MESSENGER"] = "Messenger";
+$MESS["CRM_FIELD_OPPORTUNITY"] = "Số tiền có thể của thoả thuận";
+$MESS["CRM_FIELD_PHONE"] = "Điện thoại";
+$MESS["CRM_FIELD_POST"] = "Chức vụ";
+$MESS["CRM_FIELD_PRODUCT_ID"] = "Sản phẩm";
+$MESS["CRM_FIELD_REST_NAME"] = "Tên";
+$MESS["CRM_FIELD_SECOND_NAME"] = "Tên lót";
+$MESS["CRM_FIELD_SOURCE_DESCRIPTION"] = "Miêu tả nguồn";
+$MESS["CRM_FIELD_SOURCE_ID"] = "Nguồn";
+$MESS["CRM_FIELD_STATUS_DESCRIPTION"] = "Miêu tả trạng thái";
+$MESS["CRM_FIELD_STATUS_ID"] = "Trạng thái";
+$MESS["CRM_FIELD_TITLE"] = "Tiêu đề";
+$MESS["CRM_FIELD_WEB"] = "Trang mạng";

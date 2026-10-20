@@ -1,0 +1,3 @@
+<?
+$MESS["INTRANET_USER_INVITATION_SUBJECT"] = "您已被邀请加入Bitrix24";
+?>

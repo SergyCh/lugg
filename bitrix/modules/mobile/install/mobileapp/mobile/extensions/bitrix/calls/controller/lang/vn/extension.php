@@ -1,0 +1,22 @@
+<?php
+$MESS["MOBILE_CALL_ALREADY_FINISHED"] = "Cuộc gọi đã kết thúc rồi";
+$MESS["MOBILE_CALL_ALREADY_JOINED"] = "Bạn không thể kết nối đến cuộc gọi từ nhiều thiết bị";
+$MESS["MOBILE_CALL_APP_REQUIRED"] = "Cần ứng dụng";
+$MESS["MOBILE_CALL_ERROR"] = "Lỗi";
+$MESS["MOBILE_CALL_INSTALL_JITSI_MEET"] = "Cần ứng dụng Jitsi Meet để kết nối với hội nghị";
+$MESS["MOBILE_CALL_INTERNAL_ERROR"] = "Lỗi ứng dụng nội bộ. Mã lỗi: #ERROR_CODE#";
+$MESS["MOBILE_CALL_JOIN_GROUP_CALL"] = "Kết nối đến cuộc gọi nhóm";
+$MESS["MOBILE_CALL_MICROPHONE_ACCESS_DENIED"] = "Truy cập bị từ chối";
+$MESS["MOBILE_CALL_MICROPHONE_CAMERA_REQUIRED"] = "Cần quyền truy cập micrô và camera của bạn để thực hiện cuộc gọi video. Bạn có muốn mở Cài đặt để cho phép ứng dụng sử dụng các thiết bị của bạn?";
+$MESS["MOBILE_CALL_MICROPHONE_CANCEL"] = "Hủy bỏ";
+$MESS["MOBILE_CALL_MICROPHONE_CAN_NOT_ACCESS_CAMERA"] = "Bạn phải cho phép ứng dụng truy cập camera để sử dụng nó";
+$MESS["MOBILE_CALL_MICROPHONE_REQUIRED"] = "Cần quyền truy cập micrô của bạn để thực hiện cuộc gọi. Bạn có muốn mở Cài đặt để cho phép ứng dụng sử dụng micrô của bạn?";
+$MESS["MOBILE_CALL_MICROPHONE_SETTINGS"] = "Mở Cài đặt";
+$MESS["MOBILE_CALL_NO_CAMERA_WITH_LEGACY_APP"] = "Không thể bật hay tắt camera bởi ứng dụng của người liên hệ của bạn đã lỗi thời và không thể bật/tắt camera trong cuộc gọi.";
+$MESS["MOBILE_CALL_NO_MICROPHONE_ACCESS"] = "Không thể truy cập micrô";
+$MESS["MOBILE_CALL_NO_MICROPHONE_CAMERA_ACCESS"] = "Không thể truy cập micrô và camera";
+$MESS["MOBILE_CALL_OPEN_APP_STORE"] = "Mở App Store";
+$MESS["MOBILE_CALL_OPEN_PLAY_MARKET"] = "Mở Play Market";
+$MESS["MOBILE_CALL_UNSUPPORTED_VERSION"] = "Ứng dụng của bạn đã lỗi thời. Vui lòng cập nhật để thực hiện cuộc gọi.";
+$MESS["MOBILE_CALL_WITHOUT_VIDEO"] = "Không có video";
+$MESS["MOBILE_CALL_WITH_VIDEO"] = "Có video";

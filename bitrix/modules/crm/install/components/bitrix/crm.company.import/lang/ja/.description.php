@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_COMPANY_IMPORT_DESCRIPTION"] = "企業のインポート";
+$MESS["CRM_COMPANY_IMPORT_NAME"] = "企業のインポート";
+$MESS["CRM_COMPANY_NAME"] = "企業";
+$MESS["CRM_NAME"] = "CRM";
+?>

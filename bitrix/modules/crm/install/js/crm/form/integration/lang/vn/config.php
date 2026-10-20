@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_FORM_INTEGRATION_JS_FIELD_MAP"] = "Chọn các trường CRM để lưu dữ liệu được gửi vào đó";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM"] = "Biểu mẫu";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_CHOOSE"] = "Chọn một biểu mẫu sẽ có dữ liệu được lưu vào CRM";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_EMPTY"] = "Không có biểu mẫu nào khả dụng. Tạo một biểu mẫu trong tài khoản %name% của bạn.";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_BTN"] = "Kết nối";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_DESC"] = "Nhận biểu mẫu được gửi trực tiếp đến CRM của bạn.";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_TITLE"] = "Kết nối biểu mẫu từ %providerName%!";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGOUT_BTN"] = "Ngắt kết nối";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION"] = "Đã có bản tích hợp mới với %providerName%!";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION_BTN"] = "Mở phiên bản mới";
+$MESS["CRM_FORM_INTEGRATION_JS_NOT_SELECTED"] = "Không được chọn";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CHOOSE"] = "Chọn một trang để chuyển tiếp đến các biểu mẫu";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_BTN"] = "Kết nối";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_INFO"] = "Kết nối nhóm để xem các biểu mẫu";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_DISCONNECT_BTN"] = "Ngắt kết nối nhóm";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_EMPTY"] = "Không có trang nào khả dụng. Tạo một trang và một biểu mẫu trong tài khoản %providerName% của bạn.";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_FACEBOOK"] = "Trang";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_VKONTAKTE"] = "Nhóm";
+$MESS["CRM_FORM_INTEGRATION_JS_PROVIDER_FACEBOOK"] = "Facebook";

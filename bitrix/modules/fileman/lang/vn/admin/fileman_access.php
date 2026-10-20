@@ -1,0 +1,30 @@
+<?
+$MESS["FILEMAN_ACCESS_APPLY"] = "Áp dụng";
+$MESS["FILEMAN_ACCESS_CHANGE_TO"] = "Thay đổi quyền truy cập";
+$MESS["FILEMAN_ACCESS_DIFFERENT"] = "Cài đặt truy cập của nhóm này cung cấp quyền khác nhau cho các thư mục! Sau khi lưu, quyền truy cập vào tất cả các thư mục sẽ được thống nhất.";
+$MESS["FILEMAN_ACCESS_DIFF_GROUP"] = "Một số tập tin hoặc thư mục có mức độ truy cập khác nhau cho nhóm này:";
+$MESS["FILEMAN_ACCESS_DIFF_LEVEL"] = "Một số tập tin hoặc thư mục có mức độ truy cập khác nhau:";
+$MESS["FILEMAN_ACCESS_FILE"] = "Tập tin";
+$MESS["FILEMAN_ACCESS_FOLDERS_FILES"] = "tập tin / thư mục:";
+$MESS["FILEMAN_ACCESS_FOR_GROUP"] = "Đối với nhóm người sử dụng";
+$MESS["FILEMAN_ACCESS_FOR_GROUP2"] = "Quyền ghi đã được thiết lập. Bất kỳ người dùng đăng ký có thể thay đổi các tập tin và / hoặc thư mục. Bạn có thực sự muốn lưu các thay đổi?";
+$MESS["FILEMAN_ACCESS_GROUP"] = "Nhóm";
+$MESS["FILEMAN_ACCESS_GROUP_INHERIT"] = "Tất cả các nhóm với cấp độ truy cập &quot;Kế thừa&quot; ";
+$MESS["FILEMAN_ACCESS_LEVEL"] = "Cấp độ truy cập";
+$MESS["FILEMAN_ACCESS_LEVEL_CUR"] = "Cấp độ truy cập hiện tại";
+$MESS["FILEMAN_ACCESS_LEVEL_NOTCH"] = "(để lại không thay đổi)";
+$MESS["FILEMAN_ACCESS_RESET"] = "Thiết lập lại";
+$MESS["FILEMAN_ACCESS_SAVE"] = "Lưu";
+$MESS["FILEMAN_ACCESS_TITLE"] = "Quyền truy cập";
+$MESS["FILEMAN_ACCESS_TO_DENIED"] = "Không đủ quyền để thay đổi quyền truy cập";
+$MESS["FILEMAN_CMENU_CAT"] = "Thư mục";
+$MESS["FILEMAN_FILE_OR_FOLDER"] = "Tập tin/Thư mục";
+$MESS["FILEMAN_FOLDER_ACCESS_INHERIT"] = "Kế thừa";
+$MESS["FILEMAN_TAB"] = "Quyền truy cập";
+$MESS["FILEMAN_TAB_ALT"] = "Thiết lập quyền truy cập";
+$MESS["FM_FOLDER_ACCESS_DENIED"] = "Từ chối";
+$MESS["FM_FOLDER_ACCESS_FULL"] = "Đầy đủ";
+$MESS["FM_FOLDER_ACCESS_READ"] = "Đọc";
+$MESS["FM_FOLDER_ACCESS_WORKFLOW"] = "Quy trình làm việc";
+$MESS["FM_FOLDER_ACCESS_WRITE"] = "Ghi";
+?>

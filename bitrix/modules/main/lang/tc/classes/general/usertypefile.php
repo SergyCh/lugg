@@ -1,0 +1,9 @@
+<?
+$MESS["USER_TYPE_FILE_DESCRIPTION"] = "檔案";
+$MESS["USER_TYPE_FILE_EXTENSIONS"] = "副檔名";
+$MESS["USER_TYPE_FILE_MAX_ALLOWED_SIZE"] = "要上傳的檔案長度上限（0 - 無限制）";
+$MESS["USER_TYPE_FILE_MAX_SHOW_SIZE"] = "清單中的檔案大小上限（0 - 無限制）";
+$MESS["USER_TYPE_FILE_MAX_SIZE_ERROR"] = "\"#FIELD_NAME#\" 的檔案長度不得超過 #MAX_ALLOWED_SIZE# 位元組。";
+$MESS["USER_TYPE_FILE_SIZE"] = "輸入欄位大小";
+$MESS["USER_TYPE_FILE_WIDTH_AND_HEIGHT"] = "在清單檢視中的縮圖寬度和高度";
+?>

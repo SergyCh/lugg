@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_CRM_BUTTON_CANCEL"] = "キャンセル";
+$MESS["IMOL_CRM_BUTTON_CHANGE"] = "変更する";
+$MESS["IMOL_CRM_COMPANY_EXTEND"] = "会社に保存されている連絡先情報";
+$MESS["IMOL_CRM_CONTACT_EXTEND"] = "連絡先に保存されている連絡先情報";
+$MESS["IMOL_CRM_CREATE_ACTIVITY_2"] = "オープンチャンネルのチャット：\"#LEAD_NAME#\" (#CONNECTOR_NAME#)";
+$MESS["IMOL_CRM_CREATE_LEAD_COMMENTS_NEW"] = "リードは「#CONNECTOR_NAME#」を介したクライアントの「#LINE_NAME#」への問い合わせに基づいて作成されました";
+$MESS["IMOL_CRM_ERROR_CREATING_LEAD"] = "リードを作成中にエラーが発生しました";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_CRM"] = "CRMの読み込み中にエラーが発生しました";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_IM"] = "IMの読み込み中にエラーが発生しました";
+$MESS["IMOL_CRM_ERROR_NO_CRM_BINDINGS"] = "利用可能なアクティビティのバインディングが見つかりません";
+$MESS["IMOL_CRM_ERROR_NO_ID_ACTIVITY"] = "アクティビティIDが指定されていません";
+$MESS["IMOL_CRM_ERROR_NO_REQUIRED_PARAMETERS"] = "すべての必須パラメーターが送信されていませんでした";
+$MESS["IMOL_CRM_ERROR_NO_SESSION"] = "オープンチャネルセッションが見つかりません";
+$MESS["IMOL_CRM_LEAD_ADD"] = "連絡先情報を使用して新しいリードが作成されました";
+$MESS["IMOL_CRM_LEAD_EXTEND"] = "リードに保存された連絡先情報";
+$MESS["IMOL_CRM_LINE_TYPE_FACEBOOK"] = "Facebook";
+$MESS["IMOL_CRM_LINE_TYPE_LIVECHAT"] = "ライブチャット";
+$MESS["IMOL_CRM_LINE_TYPE_NETWORK"] = "Bitrix24.Network";
+$MESS["IMOL_CRM_LINE_TYPE_SKYPEBOT"] = "Skype";
+$MESS["IMOL_CRM_LINE_TYPE_TELEGRAMBOT"] = "Telegram";
+$MESS["IMOL_CRM_LINE_TYPE_VKGROUP"] = "VK";

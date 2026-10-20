@@ -1,0 +1,21 @@
+<?php
+$MESS['CALL_SYNC_PAGE_BLOCK_START_CALL_TITLE'] = 'Начать звонок';
+$MESS['CALL_SYNC_PAGE_BLOCK_START_CALL_DESC'] = 'Звонок начнётся мгновенно, участников можно добавить или пригласить по ссылке';
+$MESS['CALL_SYNC_PAGE_BLOCK_START_CALL_BUTTON'] = 'Начать звонок';
+$MESS['CALL_SYNC_PAGE_BLOCK_JOIN_MEETING_TITLE'] = 'Подключиться к встрече';
+$MESS['CALL_SYNC_PAGE_BLOCK_JOIN_MEETING_DESC'] = 'Вставьте ссылку для#BR#подключения';
+$MESS['CALL_SYNC_PAGE_BLOCK_SCHEDULE_MEETING_TITLE'] = 'Запланировать встречу';
+$MESS['CALL_SYNC_PAGE_BLOCK_SCHEDULE_MEETING_DESC'] = 'Выберите время и#BR#участников';
+$MESS['CALL_SYNC_PAGE_BLOCK_CALL_WITH_ME_TITLE'] = 'Звонок со мной';
+$MESS['CALL_SYNC_PAGE_BLOCK_CALL_WITH_ME_DESC'] = 'Нажмите на ссылку ниже, чтобы начать общение';
+$MESS['CALL_SYNC_PAGE_BLOCK_FREE_SLOTS_TITLE'] = 'Свободные слоты';
+$MESS['CALL_SYNC_PAGE_BLOCK_FREE_SLOTS_DESC'] = 'Отправьте ссылку на доступные слоты';
+$MESS['CALL_SYNC_PAGE_JOIN_POPUP_TITLE'] = 'Вставьте ссылку на встречу';
+$MESS['CALL_SYNC_PAGE_JOIN_POPUP_INPUT_PLACEHOLDER'] = 'Ссылка на встречу';
+$MESS['CALL_SYNC_PAGE_JOIN_POPUP_BUTTON'] = 'Подключиться';
+$MESS['CALL_SYNC_PAGE_GUEST_LINK_COPIED'] = 'Ссылка на звонок скопирована';
+$MESS['CALL_SYNC_PAGE_GUEST_LINK_COPY_ERROR'] = 'Не удалось скопировать ссылку, попробуйте ещё раз';
+$MESS['CALL_SYNC_PAGE_START_CALL_ERROR'] = 'Не удалось начать звонок, попробуйте ещё раз';
+$MESS['CALL_SYNC_PAGE_SCHEDULE_MEETING_ERROR'] = 'Не удалось открыть форму встречи, попробуйте ещё раз';
+$MESS['CALL_SYNC_PAGE_FREE_SLOTS_ERROR'] = 'Не удалось открыть свободные слоты, попробуйте ещё раз';
+$MESS['CALL_SYNC_PAGE_BLOCK_BADGE_SOON'] = 'Скоро';

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ORDER_MENU_DESCRIPTION"] = "ツールバー";
+$MESS["CRM_ORDER_MENU_NAME"] = "ツールバー";
+$MESS["CRM_ORDER_NAME"] = "注文";
+?>

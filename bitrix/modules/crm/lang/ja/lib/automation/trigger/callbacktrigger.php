@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_CALLBACK_DESCRIPTION"] = "CRM フィードバックフォームが送信されたときにステージを変更します。";
+$MESS["CRM_AUTOMATION_TRIGGER_CALLBACK_NAME"] = "折り返し電話";
+$MESS["CRM_AUTOMATION_TRIGGER_CALLBACK_NAME_1"] = "フィードバックフォームの送信を追跡";

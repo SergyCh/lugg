@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_GOOGLE_VIEWER_HANDLER_ERROR_COULD_NOT_FIND_EXT_LINK"] = "ไม่พบลิงก์ภายนอกมายังเอกสารนี้";
+$MESS["DISK_GOOGLE_VIEWER_HANDLER_ERROR_METHOD_IS_NOT_SUPPORTED"] = "Google Viewer ไม่รองรับการกระทำนี้";
+$MESS["DISK_GOOGLE_VIEWER_HANDLER_NAME"] = "Google Viewer";
+?>

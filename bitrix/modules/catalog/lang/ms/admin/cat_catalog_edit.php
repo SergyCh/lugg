@@ -1,0 +1,19 @@
+<?php
+$MESS["CAT_CEDIT_EDIT_TITLE"] = "Tetapan untuk: #IBLOCK_NAME#";
+$MESS["CAT_CEDIT_MAIN_TAB"] = "Katalog";
+$MESS["CAT_CEDIT_MAIN_TAB_TITLE"] = "Tetapan katalog";
+$MESS["CAT_CEDIT_PROPERTY_TAB"] = "Sifat-sifat unsur";
+$MESS["CAT_CEDIT_PROPERTY_TAB_TITLE"] = "Parameter paparan sifat unsur";
+$MESS["CAT_CEDIT_PROP_SELECT_CHOOSE"] = "<Select>";
+$MESS["CAT_CEDIT_PROP_SELECT_CREATE"] = "[Create]";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION"] = "Tindakan";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION_ADD"] = "Tambah";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION_HIDE"] = "Sembunyikan";
+$MESS["CAT_CEDIT_PROP_TABLE_DISPLAY_EXPANDED"] = "Tunjuk dikembangkan";
+$MESS["CAT_CEDIT_PROP_TABLE_DISPLAY_TYPE"] = "Paparan tapis pintar";
+$MESS["CAT_CEDIT_PROP_TABLE_EMPTY"] = "-tiada data-";
+$MESS["CAT_CEDIT_PROP_TABLE_FILTER_HINT"] = "Petua pengguna";
+$MESS["CAT_CEDIT_PROP_TABLE_NAME"] = "Nama";
+$MESS["CAT_CEDIT_PROP_TABLE_SMART_FILTER"] = "Tunjuk dalam penapis pintar";
+$MESS["CAT_CEDIT_PROP_TABLE_TYPE"] = "Jenis";
+$MESS["CAT_CEDIT_SECTION_PROPERTY_FIELD"] = "Sifat-sifat unsur";

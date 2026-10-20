@@ -1,0 +1,21 @@
+<?php
+$MESS["LEFT_MENU_BLOG"] = "Hội thoại";
+$MESS["LEFT_MENU_BP"] = "Quy trình làm việc";
+$MESS["LEFT_MENU_CALENDAR"] = "Lịch";
+$MESS["LEFT_MENU_CRM"] = "CRM";
+$MESS["LEFT_MENU_DISC"] = "Ổ Lưu trữ của Tôi";
+$MESS["LEFT_MENU_IM_MESSENGER"] = "Trò chuyện và Cuộc gọi";
+$MESS["LEFT_MENU_LIVE_FEED"] = "Bản tin";
+$MESS["LEFT_MENU_LIVE_FEED2"] = "Bản tin";
+$MESS["LEFT_MENU_MAIL"] = "Mail";
+$MESS["LEFT_MENU_MAIL_SETTING"] = "Sửa Cài đặt";
+$MESS["LEFT_MENU_MY_PROCESS"] = "Yêu cầu của tôi";
+$MESS["LEFT_MENU_PHOTO"] = "Ảnh của Tôi";
+$MESS["LEFT_MENU_TASKS"] = "Tác vụ";
+$MESS["TOP_MENU_COMPANY"] = "Công ty";
+$MESS["TOP_MENU_EMPLOYEES"] = "Nhân viên";
+$MESS["TOP_MENU_MARKETPLACE"] = "Ứng dụng";
+$MESS["TOP_MENU_MARKETPLACE_2"] = "Market";
+$MESS["TOP_MENU_OPENLINES"] = "Open Channels";
+$MESS["TOP_MENU_SERVICES"] = "Dịch vụ";
+$MESS["TOP_MENU_TELEPHONY"] = "Telephony";

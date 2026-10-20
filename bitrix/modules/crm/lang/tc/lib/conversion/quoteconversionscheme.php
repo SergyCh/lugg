@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_QUOTE_CONV_DEAL"] = "交易";
+$MESS["CRM_QUOTE_CONV_INVOICE"] = "發票";
+?>

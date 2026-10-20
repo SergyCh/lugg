@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_RQ_IMP_HLPR_ERR_COMPANY_GENITIVE"] = "会社の詳細";
+?>

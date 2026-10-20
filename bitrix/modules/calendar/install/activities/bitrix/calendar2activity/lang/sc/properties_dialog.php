@@ -1,0 +1,11 @@
+<?
+$MESS["BPSNMA_PD_CALENDAR_OWNER"] = "日历所有者 ID（可选）";
+$MESS["BPSNMA_PD_CALENDAR_SECTION"] = "日历部分 ID（可选）";
+$MESS["BPSNMA_PD_CALENDAR_TYPE"] = "日历类型（可选）";
+$MESS["BPSNMA_PD_CDESCR"] = "事件描述";
+$MESS["BPSNMA_PD_CFROM"] = "开始日期";
+$MESS["BPSNMA_PD_CNAME"] = "事件名称";
+$MESS["BPSNMA_PD_CTO"] = "结束日期";
+$MESS["BPSNMA_PD_CUSER"] = "用户";
+$MESS["BPSNMA_PD_TIMEZONE"] = "时区";
+?>

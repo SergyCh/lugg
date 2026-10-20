@@ -1,0 +1,30 @@
+<?
+$MESS["MAIN_ADD"] = "Ekle";
+$MESS["MAIN_ALL"] = "(Tümü)";
+$MESS["MAIN_DELETE"] = "Sil";
+$MESS["MAIN_EDIT"] = "Değiştir";
+$MESS["MAIN_YES"] = "Evet";
+$MESS["USERTYPE_ADD_TITLE"] = "Özel alan ekle";
+$MESS["USERTYPE_BACK_URL_BUTTON"] = "Geri";
+$MESS["USERTYPE_DELETE_CONF"] = "Varlığı silmek istediğinden emin misin?";
+$MESS["USERTYPE_DEL_ERROR"] = "Alanı silme hatası";
+$MESS["USERTYPE_EDIT_IN_LIST"] = "Düzenle";
+$MESS["USERTYPE_ENTITY_ID"] = "Varlık";
+$MESS["USERTYPE_FIELD_NAME"] = "Alan adı";
+$MESS["USERTYPE_F_FIND"] = "Ara";
+$MESS["USERTYPE_IS_SEARCHABLE"] = "Aratılabilir";
+$MESS["USERTYPE_MANDATORY"] = "İstek";
+$MESS["USERTYPE_MULTIPLE"] = "Çoklu";
+$MESS["USERTYPE_NAV"] = "Özellikler";
+$MESS["USERTYPE_SHOW_FILTER"] = "Filtreyi Ayarla";
+$MESS["USERTYPE_SHOW_IN_LIST"] = "Göster";
+$MESS["USERTYPE_SORT"] = "Sırala.";
+$MESS["USERTYPE_TITLE"] = "Özel alanlar";
+$MESS["USERTYPE_UPDATE_ERROR"] = "Alan güncelleştirilirken hata oluştu";
+$MESS["USERTYPE_USER_TYPE_ID"] = "Veri türü";
+$MESS["USERTYPE_XML_ID"] = "XML_Kimliği";
+$MESS["USER_TYPE_FILTER_E"] = "wildcard araması";
+$MESS["USER_TYPE_FILTER_I"] = "Tam Eşleşme";
+$MESS["USER_TYPE_FILTER_N"] = "gösterme";
+$MESS["USER_TYPE_FILTER_S"] = "kısmi eşleşme";
+?>

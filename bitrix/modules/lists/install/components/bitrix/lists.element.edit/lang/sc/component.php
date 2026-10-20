@@ -1,0 +1,17 @@
+<?
+$MESS["CC_BLEE_ACCESS_DENIED"] = "没有足够权限来查看和编辑该列表。";
+$MESS["CC_BLEE_ACCESS_DENIED_STATUS"] = "您没有足够权限来编辑当前状态的此记录。";
+$MESS["CC_BLEE_DELETE_ERROR"] = "删除时出错";
+$MESS["CC_BLEE_FIELD_NAME_DEFAULT"] = "名称";
+$MESS["CC_BLEE_IS_CONSTANTS_TUNED"] = "工作流常数需要配置。";
+$MESS["CC_BLEE_IS_CONSTANTS_TUNED_NEW"] = "必须配置工作流参数。";
+$MESS["CC_BLEE_LISTS_FOR_SONET_GROUP_DISABLED"] = "已为此组禁用了列表。";
+$MESS["CC_BLEE_MODULE_NOT_INSTALLED"] = "未安装通用列表模块。";
+$MESS["CC_BLEE_SONET_DEL_LOG_TITLE_TEMPLATE"] = "已删除列表项 \"#TITLE#\"";
+$MESS["CC_BLEE_SONET_LOG_TITLE_TEMPLATE"] = "已添加或更新列表项 \"#TITLE#\"";
+$MESS["CC_BLEE_UNKNOWN_ERROR"] = "未知错误。";
+$MESS["CC_BLEE_UPPER_LEVEL"] = "上一级";
+$MESS["CC_BLEE_VALIDATE_FIELD_ERROR"] = "'#NAME#' 字段值不正确";
+$MESS["CC_BLEE_WRONG_IBLOCK"] = "指定的列表不正确。";
+$MESS["CC_BLEE_WRONG_IBLOCK_TYPE"] = "不正确的信息块类型。";
+?>

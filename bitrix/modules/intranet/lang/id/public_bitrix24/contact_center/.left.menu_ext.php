@@ -1,0 +1,5 @@
+<?
+$MESS["MENU_CONTACT_CENTER"] = "Pusat kontak";
+$MESS["MENU_CONTACT_CENTER_IMOL_DETAILED_STATISTICS"] = "Daftar obrolan";
+$MESS["MENU_CONTACT_CENTER_IMOL_STATISTICS"] = "Statistik obrolan";
+?>

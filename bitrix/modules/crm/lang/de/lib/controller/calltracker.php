@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_CALL_TRACKER_DIRECTION_INCOMING"] = "Eingehender Anruf";
+$MESS["CRM_CALL_TRACKER_DIRECTION_OUTGOING"] = "Ausgehender Anruf";

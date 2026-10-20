@@ -1,0 +1,27 @@
+<?php
+$MESS["CRM_TIMELINE_BLOCK_CALL_ADDITIONAL_INFO_1"] = "Số";
+$MESS["CRM_TIMELINE_BLOCK_CALL_ADDITIONAL_INFO_2"] = "Thời lượng";
+$MESS["CRM_TIMELINE_BLOCK_CLIENT_MARK_TEXT"] = "Khách hàng đã cho điểm cuộc gọi #MARK#";
+$MESS["CRM_TIMELINE_BLOCK_DESCRIPTION_EXCLUDE_1"] = "Cuộc gọi được tiếp nhận ngoài giờ làm việc";
+$MESS["CRM_TIMELINE_BLOCK_DESCRIPTION_EXCLUDE_2"] = "Thời lượng cuộc gọi:";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_CLIENT"] = "Khách hàng";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_QUEUE"] = "Hàng đợi";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_RESPONSIBLE_USER"] = "Người chịu trách nhiệm";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_THEME"] = "Tiêu đề";
+$MESS["CRM_TIMELINE_BUTTON_CALL"] = "Gọi";
+$MESS["CRM_TIMELINE_BUTTON_CALL_COMPLETE"] = "Đã xử lý";
+$MESS["CRM_TIMELINE_BUTTON_CALL_SCHEDULE"] = "Lịch";
+$MESS["CRM_TIMELINE_BUTTON_TIP_TRANSCRIPT"] = "Hiển thị bản ghi cuộc gọi";
+$MESS["CRM_TIMELINE_CALL_TITLE_DEFAULT"] = "Cuộc gọi";
+$MESS["CRM_TIMELINE_INCOMING_CALL_DELETION_CONFIRM"] = "Bạn có chắc bạn muốn xóa cuộc gọi đến \"#TITLE#\"?";
+$MESS["CRM_TIMELINE_ITEM_CALL_COMPLETE_TO"] = "Hạn chót";
+$MESS["CRM_TIMELINE_OUTGOING_CALL_DELETION_CONFIRM"] = "Bạn có chắc bạn muốn xóa cuộc gọi đi \"#TITLE#\"?";
+$MESS["CRM_TIMELINE_TAG_CALL_COMPLETED"] = "Đã kết thúc thành công";
+$MESS["CRM_TIMELINE_TAG_CALL_MISSED"] = "Đã bỏ lỡ";
+$MESS["CRM_TIMELINE_TAG_TRANSCRIPT_PENDING"] = "Bản ghi đang chờ duyệt";
+$MESS["CRM_TIMELINE_TITLE_CALL_INCOMING"] = "Cuộc gọi đến đã kết thúc";
+$MESS["CRM_TIMELINE_TITLE_CALL_INCOMING_DONE"] = "Cuộc gọi đến đã được xử lý";
+$MESS["CRM_TIMELINE_TITLE_CALL_INCOMING_PLAN"] = "Cuộc gọi đến đã được lập kế hoạch";
+$MESS["CRM_TIMELINE_TITLE_CALL_MISSED"] = "Cuộc gọi đến đã bị bỏ lỡ";
+$MESS["CRM_TIMELINE_TITLE_CALL_OUTGOING"] = "Cuộc gọi đi đã kết thúc";
+$MESS["CRM_TIMELINE_TITLE_CALL_OUTGOING_PLAN"] = "Cuộc gọi đi đã được lập kế hoạch";

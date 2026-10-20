@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_DEAL_CREATION_BASED_ON"] = "Được tạo dựa trên";
+$MESS["CRM_ORDER_ACTIVE"] = "Đang diễn ra";
+$MESS["CRM_ORDER_CANCELLED"] = "Đã hủy bỏ";
+$MESS["CRM_ORDER_CONVERSION"] = "Tạo dựa trên";
+$MESS["CRM_ORDER_CREATION"] = "Đơn hàng đã được tạo";
+$MESS["CRM_ORDER_CREATION_MESSAGE_SUM"] = "(số tiền phải thanh toán: #PRICE_WITH_CURRENCY#)";
+$MESS["CRM_ORDER_CREATION_TITLE"] = "#TITLE# từ #DATE_INSERT#";
+$MESS["CRM_ORDER_DESTINATION_TITLE_BITRIX24"] = "sử dụng Bitrix24";
+$MESS["CRM_ORDER_DESTINATION_TITLE_CHAT"] = "vào cuộc trò chuyện";
+$MESS["CRM_ORDER_DESTINATION_TITLE_CONTROL_CENTER"] = "qua Trung tâm thông báo";
+$MESS["CRM_ORDER_DESTINATION_TITLE_SMS"] = "qua sms";
+$MESS["CRM_ORDER_MODIFICATION_CANCELED"] = "Đã huỷ bỏ đơn hàng";
+$MESS["CRM_ORDER_MODIFICATION_REASON_CANCELED"] = "Lý do hủy bỏ";
+$MESS["CRM_ORDER_MODIFICATION_RESTORED"] = "Đơn hàng được khôi phục";
+$MESS["CRM_ORDER_MODIFICATION_STATUS"] = "Tình trạng đơn hàng được thay đổi";
+$MESS["CRM_ORDER_VIEWED_HTML_TITLE"] = "đơn hàng ##TITLE#";
+$MESS["CRM_ORDER_VIEWED_HTML_TITLE_2"] = "##ORDER_ID# của #DATE# với giá #SUM#";
+$MESS["CRM_PAYMENT_VIEWED_TITLE"] = "Khách hàng đã mở trang thanh toán";

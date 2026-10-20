@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ORDER_ACCESS_DENIED"] = "已拒絕存取。";
+$MESS["CRM_ORDER_SHIPMENT_NOT_FOUND"] = "未找到出貨記錄";
+?>

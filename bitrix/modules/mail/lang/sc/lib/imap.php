@@ -1,0 +1,20 @@
+<?
+$MESS["MAIL_IMAP_ERR_APPEND"] = "保存邮件时出错";
+$MESS["MAIL_IMAP_ERR_AUTH"] = "身份验证错误";
+$MESS["MAIL_IMAP_ERR_AUTH_MECH"] = "服务器不支持所需的身份验证方法。";
+$MESS["MAIL_IMAP_ERR_AUTH_OAUTH"] = "无法获得许可";
+$MESS["MAIL_IMAP_ERR_BAD_SERVER"] = "服务器返回了未知响应。";
+$MESS["MAIL_IMAP_ERR_CAPABILITY"] = "获取功能时出错";
+$MESS["MAIL_IMAP_ERR_COMMAND_REJECTED"] = "命令被拒绝";
+$MESS["MAIL_IMAP_ERR_COMMUNICATE"] = "通信错误。";
+$MESS["MAIL_IMAP_ERR_CONNECT"] = "服务器连接错误";
+$MESS["MAIL_IMAP_ERR_DEFAULT"] = "未知错误";
+$MESS["MAIL_IMAP_ERR_EMPTY_RESPONSE"] = "服务器没有响应";
+$MESS["MAIL_IMAP_ERR_FETCH"] = "获取邮件时出错";
+$MESS["MAIL_IMAP_ERR_LIST"] = "获取文件夹列表时出错";
+$MESS["MAIL_IMAP_ERR_REJECTED"] = "拒绝连接";
+$MESS["MAIL_IMAP_ERR_SEARCH"] = "邮件搜索失败";
+$MESS["MAIL_IMAP_ERR_SELECT"] = "选择文件夹时出错";
+$MESS["MAIL_IMAP_ERR_STARTTLS"] = "初始化加密API时出错";
+$MESS["MAIL_IMAP_ERR_STORE"] = "更新邮件时出错";
+?>

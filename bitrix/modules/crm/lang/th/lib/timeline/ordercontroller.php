@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_DEAL_CREATION_BASED_ON"] = "สร้างขึ้นโดยอาศัย";
+$MESS["CRM_ORDER_ACTIVE"] = "กำลังดำเนินการ";
+$MESS["CRM_ORDER_CANCELLED"] = "ยกเลิก";
+$MESS["CRM_ORDER_CONVERSION"] = "สร้างขึ้นโดยอาศัย";
+$MESS["CRM_ORDER_CREATION"] = "คำสั่งซื้อที่สร้างขึ้น";
+$MESS["CRM_ORDER_CREATION_MESSAGE_SUM"] = "(จำนวนเงินที่ครบกำหนดชำระ: #PRICE_WITH_CURRENCY#)";
+$MESS["CRM_ORDER_CREATION_TITLE"] = "#TITLE# ตั้งแต่ #DATE_INSERT#";
+$MESS["CRM_ORDER_DESTINATION_TITLE_BITRIX24"] = "ใช้ Bitrix24";
+$MESS["CRM_ORDER_DESTINATION_TITLE_CHAT"] = "ไปที่แชท";
+$MESS["CRM_ORDER_DESTINATION_TITLE_CONTROL_CENTER"] = "ผ่านศูนย์แจ้งเตือน";
+$MESS["CRM_ORDER_DESTINATION_TITLE_SMS"] = "ทาง sms";
+$MESS["CRM_ORDER_MODIFICATION_CANCELED"] = "คำสั่งซื้อถูกยกเลิก";
+$MESS["CRM_ORDER_MODIFICATION_REASON_CANCELED"] = "เหตุผลในการยกเลิก";
+$MESS["CRM_ORDER_MODIFICATION_RESTORED"] = "คำสั่งซื้อกู้คืนแล้ว";
+$MESS["CRM_ORDER_MODIFICATION_STATUS"] = "สถานะคำสั่งซื้อมีการเปลี่ยนแปลง";
+$MESS["CRM_ORDER_VIEWED_HTML_TITLE"] = "คำสั่งซื้อ ##TITLE#";
+$MESS["CRM_ORDER_VIEWED_HTML_TITLE_2"] = "##ORDER_ID# ของวันที่ #DATE# ที่ยอดเงิน #SUM#";
+$MESS["CRM_PAYMENT_VIEWED_TITLE"] = "ลูกค้าเปิดหน้าการชำระเงิน";

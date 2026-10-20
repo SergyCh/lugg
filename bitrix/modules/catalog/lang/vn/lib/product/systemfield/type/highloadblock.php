@@ -1,0 +1,3 @@
+<?php
+$MESS["BX_CATALOG_PRODUCT_SYSTEMFIELD_HIGHLOADBLOCK_ERR_MODULE_IS_ABSENT"] = "Mô-đun Highload Information Blocks không được cài đặt.";
+$MESS["BX_CATALOG_PRODUCT_SYSTEMFIELD_HIGHLOADBLOCK_ERR_TRANFORM_VALUE"] = "Lỗi khi cập nhật ID bên ngoài trong từ điển #DICTIONARY#: #ERROR#";

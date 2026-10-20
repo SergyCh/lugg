@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_ANSWERED_QTY"] = "จำนวนคำร้องขอที่ได้รับการตอบรับ";
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_GROUP_BY_STATUS"] = "สถานะกิจกรรม";
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_TOTAL"] = "จำนวนคำร้องขอ";
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_UNANSWERED_QTY"] = "จำนวนคำร้องขอที่ยังไม่ได้ตอบ";
+?>

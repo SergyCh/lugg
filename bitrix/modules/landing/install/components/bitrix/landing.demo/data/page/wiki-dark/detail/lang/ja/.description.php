@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_WIKI_DARK_DETAIL_DESCRIPTION"] = "リクエストされたトピックの詳細を含む記事ページです。";
+$MESS["LANDING_DEMO_WIKI_DARK_DETAIL_TITLE"] = "記事ページ";
+?>

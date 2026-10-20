@@ -1,0 +1,31 @@
+<?
+$MESS["EMAIL_OPT_DAYS"] = "日";
+$MESS["EMAIL_OPT_HR"] = "時";
+$MESS["EMAIL_OPT_MIN"] = "分";
+$MESS["EMAL_OPT_PHP_LINE"] = "PHPのコマンドライン:";
+$MESS["EMAL_OPT_SEC"] = "秒";
+$MESS["EMAL_OPT_SMTP_RUN"] = "サーバーが実行中です";
+$MESS["EMAL_OPT_SMTP_STAT_CNT"] = "受信:";
+$MESS["EMAL_OPT_SMTP_STAT_CNT_MAIL"] = "メッセージ";
+$MESS["EMAL_OPT_SMTP_STAT_CONS"] = "接続:";
+$MESS["EMAL_OPT_SMTP_STAT_CONS_NOW"] = "今:";
+$MESS["EMAL_OPT_SMTP_STAT_START"] = "始めた:";
+$MESS["EMAL_OPT_SMTP_STAT_UPTIME"] = "開催中";
+$MESS["EMAL_OPT_SMTP_STOPPED"] = "サーバーは停止しています";
+$MESS["EMAL_OPT_START_SMTP"] = "SMTPサーバーを実行する";
+$MESS["EMAL_OPT_STATUS"] = "ステータス:";
+$MESS["EMAL_OPT_STATUS_UNK"] = "不明";
+$MESS["EMAL_OPT_STOP_SMTP"] = "SMTPサーバーを停止する";
+$MESS["MAIL_OPTIONS_CHECKSPAM"] = "着信メッセージのスパムをチェックする";
+$MESS["MAIL_OPTIONS_LOG_SAVE"] = "後の電子メールログを削除する(日):";
+$MESS["MAIL_OPTIONS_RESET"] = "リセット";
+$MESS["MAIL_OPTIONS_SAVE"] = "保存";
+$MESS["MAIL_OPTIONS_SAVE_ATTACHMENTS"] = "メッセージ添付ファイルをデータベースに保存する";
+$MESS["MAIL_OPTIONS_SAVE_SRC"] = "受信電子メールメッセージをデータベースに保存する";
+$MESS["MAIL_OPTIONS_TIMEOUT"] = "接続タイムアウト(分):";
+$MESS["MAIL_OPT_CONFIRM"] = "現在のコマンドラインは保存されませんでした  古いコマンドラインを使用してサーバーを実行しますか?";
+$MESS["MAIL_OPT_ERR"] = "エラー:";
+$MESS["MAIL_OPT_ERR_CON"] = "接続エラー";
+$MESS["MAIN_TAB_SMTP"] = "SMTPサーバー";
+$MESS["MAIN_TAB_SMTP_TITLE"] = "SMTPサーバーの起動パラメータ";
+?>

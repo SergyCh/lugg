@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_ALWAYS_OVERWRITE"] = "Selalu timpa";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_ASK_USER"] = "Pengguna ditetapkan";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_MANUAL"] = "Gabungkan secara manual";
+$MESS["CRM_MERGE_CONFLICT_RESOLVE_NEVER_OVERWRITE"] = "Jangan pernah menimpa";
+?>

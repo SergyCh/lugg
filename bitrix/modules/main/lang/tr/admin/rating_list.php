@@ -1,0 +1,32 @@
+<?
+$MESS["MAIN_RATING_LIST"] = "Oranlar";
+$MESS["RATING_ACTIVE"] = "Aktif";
+$MESS["RATING_ACTIVE_NO"] = "Hayır";
+$MESS["RATING_ACTIVE_YES"] = "Evet";
+$MESS["RATING_CREATED"] = "Oluşturulma Tarihi";
+$MESS["RATING_ENTITY_ID"] = "Bağlayıcı";
+$MESS["RATING_LAST_CALCULATED"] = "Hesaplandı";
+$MESS["RATING_LAST_MODIFIED"] = "Değiştirilme";
+$MESS["RATING_LIST_ADD"] = "Yeni Puanlama";
+$MESS["RATING_LIST_ADD_TITLE"] = "Yeni Puanlama Ekle";
+$MESS["RATING_LIST_DEL"] = "Puanlamayı Sil";
+$MESS["RATING_LIST_DEL_CONF"] = "Puanlama Silinsin Mi?";
+$MESS["RATING_LIST_EDIT"] = "Puanlama Parametrelerini Düzenle";
+$MESS["RATING_LIST_ERR_CAL"] = "Puanlamayı yeniden hesaplama hatası.";
+$MESS["RATING_LIST_ERR_DEL"] = "Puanlama silme hatası.";
+$MESS["RATING_LIST_ERR_EDIT"] = "Kayıt güncelleştirilirken hata oluştu.";
+$MESS["RATING_LIST_FLT_ACTIVE"] = "Aktif";
+$MESS["RATING_LIST_FLT_ALL"] = "(Tümü)";
+$MESS["RATING_LIST_FLT_ENTITY_ID"] = "Varlık";
+$MESS["RATING_LIST_FLT_ID"] = "ID";
+$MESS["RATING_LIST_FLT_INACTIVE"] = "pasif";
+$MESS["RATING_LIST_FLT_NAME"] = "Ad";
+$MESS["RATING_LIST_FLT_find"] = "Ara:";
+$MESS["RATING_LIST_NAV"] = "Oranlar";
+$MESS["RATING_LIST_RECALCULATE"] = "Yeniden Hesaplama Oranı";
+$MESS["RATING_NAME"] = "Ad";
+$MESS["RATING_STATUS"] = "Durum";
+$MESS["RATING_STATUS_DONE"] = "Hesaplandı";
+$MESS["RATING_STATUS_WAITING"] = "bekleyenleri güncelle";
+$MESS["RATING_STATUS_WORKING"] = "güncelleniyor";
+?>

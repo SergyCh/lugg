@@ -1,0 +1,20 @@
+<?php
+$MESS["FIELDS_FILE_ADD_FILE"] = "ファイルを追加";
+$MESS["FIELDS_FILE_ADD_FILES"] = "ファイルを追加";
+$MESS["FIELDS_FILE_ADD_IMAGE"] = "画像を追加";
+$MESS["FIELDS_FILE_ADD_VIDEO"] = "動画を追加";
+$MESS["FIELDS_FILE_ATTACHMENTS_DIALOG_TITLE"] = "添付ファイル: #NUM#";
+$MESS["FIELDS_FILE_B24_DISK"] = "Bitrix24.Drive";
+$MESS["FIELDS_FILE_CAMERA"] = "写真を撮る";
+$MESS["FIELDS_FILE_EDIT_FILE"] = "ファイルを変更";
+$MESS["FIELDS_FILE_EDIT_IMAGE"] = "画像を変更";
+$MESS["FIELDS_FILE_EDIT_VIDEO"] = "ビデオを変更";
+$MESS["FIELDS_FILE_MEDIATEKA"] = "ギャラリーから選択";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_CONFIRM"] = "OK";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_DESCR"] = "別ファイルのアップロードを試してください。";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_TEXT"] = "ファイルアップロードエラー";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_TITLE"] = "無効なファイルタイプ";
+$MESS["FIELDS_FILE_OPEN_GALLERY"] = "表示";
+$MESS["FIELDS_FILE_UPLOAD_ALERT_DESCR"] = "もう一度お試しください。\n問題が解決しない場合は Bitrix24 管理者に連絡してください。";
+$MESS["FIELDS_FILE_UPLOAD_ALERT_TITLE"] = "ファイルアップロードエラー";
+$MESS["FIELDS_FILE_VALIDATION_ERROR"] = "ファイルを削除して再度アップロードを試してください。";

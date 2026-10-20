@@ -1,0 +1,6 @@
+<?php
+$MESS["INTRANET_CONTROLLER_INVITE_DELETE_FAILED"] = "招待を削除中にエラーが発生しました";
+$MESS["INTRANET_CONTROLLER_INVITE_FAILED"] = "招待状を作成中にエラーが発生しました";
+$MESS["INTRANET_CONTROLLER_INVITE_NO_PERMISSIONS"] = "ユーザーを招待する権限がありません。";
+$MESS["INTRANET_CONTROLLER_INVITE_NO_USER_ID"] = "ユーザー ID パラメータが見つかりません";
+$MESS["INTRANET_CONTROLLER_INVITE_USER_NOT_FOUND"] = "指定されたIDのユーザーが見つかりませんでした。";

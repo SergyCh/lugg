@@ -1,0 +1,26 @@
+<?php
+$MESS["HTTPS_PROMO__CERTIFICATES_FEATURES"] = "Thông tin chứng nhận quan trọng";
+$MESS["HTTPS_PROMO__CERTIFICATE_CHOICE_NEW"] = "Chọn và mua một chứng nhận.";
+$MESS["HTTPS_PROMO__CERTIFICATE_IDN"] = "Với hỗ trợ IDN";
+$MESS["HTTPS_PROMO__CERTIFICATE_IDN_ALT"] = " - cho tên miền bằng tiếng Kirin.";
+$MESS["HTTPS_PROMO__CERTIFICATE_INSTALL_NEW"] = "Cài đặt một chứng nhận SSL cho một máy chủ";
+$MESS["HTTPS_PROMO__CERTIFICATE_REGULAR"] = "Chứng nhận đơn";
+$MESS["HTTPS_PROMO__CERTIFICATE_REGULAR_ALT"] = "Chứng nhận đơn";
+$MESS["HTTPS_PROMO__CERTIFICATE_VENDORS"] = "Nhà cung cấp chứng nhận SSL chung";
+$MESS["HTTPS_PROMO__CHANGE_LINKS_NEW"] = "Thay đổi tất cả các siêu liên kết tuyệt đối trên website thành tương đối.";
+$MESS["HTTPS_PROMO__CHECK_ACTIVE_NEW"] = "Kiểm tra tình trạng sẵn có của một website thông qua HTTPS.";
+$MESS["HTTPS_PROMO__CHECK_PROTOCOL_NEW"] = "Kiểm tra cài đặt giao thức cho nội dung từ các nguồn bên ngoài (video, ảnh).";
+$MESS["HTTPS_PROMO__EXTERNAL_SCRIPTS"] = "Thay đổi liên kết cho tất cả các kịch bản bên ngoài từ tuyệt đối thành tương đối.";
+$MESS["HTTPS_PROMO__GOOGLE"] = "Thêm một phiên bản website HTTPS vào Bảng điều khiển Google Tìm kiếm.";
+$MESS["HTTPS_PROMO__HOST_AND_ROBOTS_NEW"] = "Thiết lập chỉ thị của Máy chủ trong tập tin robots.txt cho HTTPS.";
+$MESS["HTTPS_PROMO__INSTALL_CERTIFICATE_NEW"] = "Cài đặt một chứng nhận SSL cho máy chủ của bạn.";
+$MESS["HTTPS_PROMO__MULTIDOMAINS_CERTIFICATE"] = "Chứng nhận nhiều tên miền";
+$MESS["HTTPS_PROMO__MULTIDOMAINS_CERTIFICATE_ALT"] = " - cho nhiều nguồn gốc bảo mật nổi tiếng.";
+$MESS["HTTPS_PROMO__PREPARE_SITE"] = "Cập nhật website của bạn để sử dụng HTTPS";
+$MESS["HTTPS_PROMO__REDIRECT_NEW"] = "Thiết lập đổi hướng 301 từ HTTP sang HTTPS.";
+$MESS["HTTPS_PROMO__SEARCHERS_NEW"] = "Cập nhật chỉ mục tìm kiếm toàn cục";
+$MESS["HTTPS_PROMO__SITEMAP_NEW"] = "Thay đổi liên kết trong tập tin sitemap.xml.";
+$MESS["HTTPS_PROMO__SITE_SETTINGS_NEW"] = "Thực hiện tất cả các thay đổi quan trọng của website";
+$MESS["HTTPS_PROMO__TO_MOST_SITES"] = " - phù hợp với hầu hết mọi website.";
+$MESS["HTTPS_PROMO__TO_SEVERAL_DOMAINS"] = "tên miền con động";
+$MESS["HTTPS_PROMO__TO_SEVERAL_DOMAINS_ALT"] = " - cho một nguồn gốc bảo mật với nhiều tên miền con động.";

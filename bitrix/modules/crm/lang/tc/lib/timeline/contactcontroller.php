@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_CONTACT_BASE_CAPTION_LEAD"] = "根據潛在客戶";
+$MESS["CRM_CONTACT_CREATION"] = "已建立連絡人";
+$MESS["CRM_CONTACT_MOVING_TO_RECYCLEBIN"] = "連絡人已經刪除到資源回收筒。";
+$MESS["CRM_CONTACT_RESTORATION"] = "連絡人已經從資源回收筒復原。";
+?>

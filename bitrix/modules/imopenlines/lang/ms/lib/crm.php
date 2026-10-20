@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_CRM_BUTTON_CANCEL"] = "Batal";
+$MESS["IMOL_CRM_BUTTON_CHANGE"] = "Ubah";
+$MESS["IMOL_CRM_COMPANY_EXTEND"] = "Maklumat hubungan disimpan kepada syarikat";
+$MESS["IMOL_CRM_CONTACT_EXTEND"] = "Maklumat hubungan disimpan kepada kenalan";
+$MESS["IMOL_CRM_CREATE_ACTIVITY_2"] = "Sembang Saluran Terbuka: \"#LEAD_NAME#\" (#CONNECTOR_NAME#)";
+$MESS["IMOL_CRM_CREATE_LEAD_COMMENTS_NEW"] = "Pendahulu telah dicipta berdasarkan pertanyaan pelanggan kepada \"#LINE_NAME#\" melalui \"#CONNECTOR_NAME#\"";
+$MESS["IMOL_CRM_ERROR_CREATING_LEAD"] = "Ralat mencipta pendahulu";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_CRM"] = "Ralat memuat CRM";
+$MESS["IMOL_CRM_ERROR_NOT_LOAD_IM"] = "Ralat memuat CRM";
+$MESS["IMOL_CRM_ERROR_NO_CRM_BINDINGS"] = "Tiada pengikatan aktiviti tersedia ditemui";
+$MESS["IMOL_CRM_ERROR_NO_ID_ACTIVITY"] = "ID Aktiviti tidak ditentukan";
+$MESS["IMOL_CRM_ERROR_NO_REQUIRED_PARAMETERS"] = "Bukan semua parameter yang diperlukan dikemukakan";
+$MESS["IMOL_CRM_ERROR_NO_SESSION"] = "Tiada sesi Saluran Terbuka ditemui";
+$MESS["IMOL_CRM_LEAD_ADD"] = "Pendahulu baru telah dicipta menggunakan maklumat hubungan";
+$MESS["IMOL_CRM_LEAD_EXTEND"] = "Maklumat hubungan disimpan kepada pendahulu";
+$MESS["IMOL_CRM_LINE_TYPE_FACEBOOK"] = "Facebook";
+$MESS["IMOL_CRM_LINE_TYPE_LIVECHAT"] = "Sembang langsung";
+$MESS["IMOL_CRM_LINE_TYPE_NETWORK"] = "Bitrix24.Network";
+$MESS["IMOL_CRM_LINE_TYPE_SKYPEBOT"] = "Skype";
+$MESS["IMOL_CRM_LINE_TYPE_TELEGRAMBOT"] = "Telegram";
+$MESS["IMOL_CRM_LINE_TYPE_VKGROUP"] = "VK";

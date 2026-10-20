@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_DEMO_STORE_PAYMENT_NAME"] = "Pembayaran pesanan";
+$MESS["LANDING_DEMO_STORE_PAYMENT_TEXT_1"] = "Undur";

@@ -1,0 +1,37 @@
+<?
+$MESS["CRM_LEAD_CONV_ACCESS_DENIED"] = "Bạn cần liên lạc, công ty và thỏa thuận, hãy lấy chúng từ kết quả chuyển đổi của một cơ hội.";
+$MESS["CRM_LEAD_CONV_DIALOG_CANCEL_BTN"] = "Hủy bỏ";
+$MESS["CRM_LEAD_CONV_DIALOG_CONTINUE_BTN"] = "Tiếp tục";
+$MESS["CRM_LEAD_CONV_DIALOG_SYNC_ENTITY_LIST_TITLE"] = "Chọn các vùng làm việc mà trong đó các trường bổ sung sẽ được tạo ra";
+$MESS["CRM_LEAD_CONV_DIALOG_SYNC_FILED_LIST_TITLE"] = "Những trường nào sẽ được tạo ra";
+$MESS["CRM_LEAD_CONV_DIALOG_SYNC_LEGEND"] = "Các đối tượng được lựa chọn không có các trường dữ liệu để chuyển qua thỏa thuận được. Vui lòng chọn các đối tượng mà trong đó có các trường đã được bổ sung để đảm bảo lưu hết các thông tin.";
+$MESS["CRM_LEAD_CONV_DIALOG_TITLE"] = "Chuyển đổi cơ hội";
+$MESS["CRM_LEAD_CONV_ENTITY_SEL_BTN"] = "Chọn";
+$MESS["CRM_LEAD_CONV_ENTITY_SEL_COMPANY"] = "Công ty";
+$MESS["CRM_LEAD_CONV_ENTITY_SEL_CONTACT"] = "Các liên lạc";
+$MESS["CRM_LEAD_CONV_ENTITY_SEL_LAST"] = "Cuối cùng";
+$MESS["CRM_LEAD_CONV_ENTITY_SEL_SEARCH"] = "Tìm kiếm";
+$MESS["CRM_LEAD_CONV_ENTITY_SEL_SEARCH_NO_RESULT"] = "Thông tin đưa vào không được tìm thấy";
+$MESS["CRM_LEAD_CONV_ENTITY_SEL_TITLE"] = "Chọn từ thông tin liên lạc và công ty";
+$MESS["CRM_LEAD_CONV_GENERAL_ERROR"] = "Lỗi chuyển đổi";
+$MESS["CRM_LEAD_CONV_OPEN_ENTITY_SEL"] = "Chọn từ danh sách";
+$MESS["CRM_LEAD_CREATE_TITLE"] = "Lead mới";
+$MESS["CRM_LEAD_EDIT_BUTTON_CANCEL"] = "Hủy bỏ";
+$MESS["CRM_LEAD_EDIT_BUTTON_SAVE"] = "Lưu";
+$MESS["CRM_LEAD_EDIT_DUP_CTRL_COMPANY_TTL_SUMMARY_TITLE"] = "theo tên công ty";
+$MESS["CRM_LEAD_EDIT_DUP_CTRL_EMAIL_SUMMARY_TITLE"] = "theo e-mail";
+$MESS["CRM_LEAD_EDIT_DUP_CTRL_FULL_NAME_SUMMARY_TITLE"] = "theo tên đầy đủ";
+$MESS["CRM_LEAD_EDIT_DUP_CTRL_PHONE_SUMMARY_TITLE"] = "theo số điện thoại";
+$MESS["CRM_LEAD_EDIT_DUP_CTRL_SHORT_SUMMARY_TITLE"] = "đã tìm thấy";
+$MESS["CRM_LEAD_EDIT_DUP_CTRL_SUMMARY_TITLE"] = "Matches found";
+$MESS["CRM_LEAD_EDIT_DUP_CTRL_WARNING_ACCEPT_BTN_TITLE"] = "Bỏ qua và lưu";
+$MESS["CRM_LEAD_EDIT_DUP_CTRL_WARNING_CANCEL_BTN_TITLE"] = "Hủy bỏ";
+$MESS["CRM_LEAD_EDIT_DUP_CTRL_WARNING_DLG_TITLE"] = "Các bản sao có thể";
+$MESS["CRM_LEAD_EDIT_TITLE"] = "Lead ##ID# &mdash; #TITLE#";
+$MESS["CRM_TAB_1"] = "Đầu mối kinh doanh";
+$MESS["CRM_TAB_1_TITLE"] = "Các đặc tính đầu mối kinh doanh";
+$MESS["CRM_TAB_2"] = "Log";
+$MESS["CRM_TAB_2_TITLE"] = "Log của đầu mối kinh doanh";
+$MESS["CRM_TAB_3"] = "Các quy trình kinh doanh";
+$MESS["CRM_TAB_3_TITLE"] = "Các quy trình kinh doanh của đầu mối kinh doanh";
+?>

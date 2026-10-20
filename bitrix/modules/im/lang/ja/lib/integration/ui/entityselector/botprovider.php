@@ -1,0 +1,3 @@
+<?php
+$MESS["IM_UI_ENTITY_SELECTOR_BOT_TAB"] = "チャットボット";
+$MESS["IM_UI_ENTITY_SELECTOR_CHAT_TAB"] = "ライブチャット";

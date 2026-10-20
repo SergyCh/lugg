@@ -1,0 +1,33 @@
+<?
+$MESS["CAT_1C_CREATE"] = "İstenildiğinde oluştur";
+$MESS["CAT_1C_CURRENT"] = "Mevcut";
+$MESS["CAT_1C_DEACTIVATE"] = "Devredışı bırak";
+$MESS["CAT_1C_DELETE"] = "Sil";
+$MESS["CAT_1C_DETAIL_HEIGHT"] = "Detay resmin maksimum yüksekliği";
+$MESS["CAT_1C_DETAIL_RESIZE"] = "Detay resmi ayarla";
+$MESS["CAT_1C_DETAIL_WIDTH"] = "Detay resim maksimum genişliği";
+$MESS["CAT_1C_DISABLE_CHANGE_PRICE_NAME"] = "Eğer harici ID (XML_ID) kullanıyorsa fiyat türü adını değiştirme";
+$MESS["CAT_1C_ELEMENT_ACTION_2"] = "İçeri aktarılan dosyada bulunmayan mevcut ögeler üzerine uygulanacak eylem";
+$MESS["CAT_1C_EXTENDED_SETTINGS"] = "Genişletilmiş parametreler";
+$MESS["CAT_1C_FILE_SIZE_LIMIT"] = "Karşıya yüklenen dosya yığınının boyutu, byte";
+$MESS["CAT_1C_FORCE_OFFERS_2"] = "Fiyatları sadece SKU bilgi bloğuna kaydet";
+$MESS["CAT_1C_GENERATE_PREVIEW"] = "Ön İzleme Resmi Üret";
+$MESS["CAT_1C_GROUP_PERMISSIONS"] = "Yüklemek için izin verilen kullanıcı grupları";
+$MESS["CAT_1C_IBLOCK_TYPE"] = "Bilgi Bloğu Türü";
+$MESS["CAT_1C_INTERVAL"] = "Adım süresi, saniye (0 - bir adımda dışa aktarım)";
+$MESS["CAT_1C_NONE"] = "İzin";
+$MESS["CAT_1C_PICTURE"] = "Görseli önizle";
+$MESS["CAT_1C_PREVIEW_HEIGHT"] = "Ön izleme resminin maksimum yüksekliği";
+$MESS["CAT_1C_PREVIEW_WIDTH"] = "Ön izleme resmi maksimum genişliği";
+$MESS["CAT_1C_SECTION_ACTION_2"] = "İçeri aktarılan dosyada bulunmayan mevcut gruplar üzerine uygulanacak eylem";
+$MESS["CAT_1C_SITE_LIST"] = "Yeni bilgi bloklarını sitelere bağla";
+$MESS["CAT_1C_SKIP_ROOT_SECTION_2"] = "Sahipsiz kök grup nodlarını içe aktarma";
+$MESS["CAT_1C_TRANSLIT_ON_ADD_2"] = "Ürün ya da ürün grubunun sembolik kodundan çıkar (gerekirse karakter dönüştürme kullan)";
+$MESS["CAT_1C_TRANSLIT_ON_UPDATE_2"] = "Güncellerken ürün ya da ürün grubunun sembolik kodundan çıkar (gerekirse karakter dönüştürme kullan)";
+$MESS["CAT_1C_TRANSLIT_REPLACE_CHAR"] = "Alfabetik olmayan karakterleri şununla değiştir";
+$MESS["CAT_1C_USE_CRC"] = "Katalog güncellemesini iyileştirmek için öge kontrol toplamı kullan";
+$MESS["CAT_1C_USE_IBLOCK_PICTURE_SETTINGS"] = "Görsel İşleme İçin Bilgi Bloğu Öge Başlığı'nı kullan";
+$MESS["CAT_1C_USE_IBLOCK_TYPE_ID"] = "İtibar bilgi blok türünü dışa aktar";
+$MESS["CAT_1C_USE_OFFERS_2"] = "SKU & %s (özellikleri) ayrı bilgi bloklarına içe aktar";
+$MESS["CAT_1C_USE_ZIP"] = "Uygunsa ZIP sıkıştırmayı kullan";
+?>

@@ -1,0 +1,9 @@
+<?php
+$MESS["STORE_DOCUMENT_ARRIVAL_STATUS_CHANGE"] = "Status des Wareneingangs geändert";
+$MESS["STORE_DOCUMENT_DEDUCT_STATUS_CHANGE"] = "Status der Abschreibung geändert";
+$MESS["STORE_DOCUMENT_MOVING_STATUS_CHANGE"] = "Status der Verschiebung geändert";
+$MESS["STORE_DOCUMENT_STATUS_CANCELLED"] = "Abgebrochen";
+$MESS["STORE_DOCUMENT_STATUS_CONDUCTED"] = "Verarbeitet";
+$MESS["STORE_DOCUMENT_STATUS_DRAFT"] = "Entwurf";
+$MESS["STORE_DOCUMENT_STORE_ADJUSTMENT_STATUS_CHANGE"] = "Status der Bestandskorrektur geändert";
+$MESS["STORE_DOCUMENT_TITLE"] = "#TITLE# vom #DATE# für #PRICE_WITH_CURRENCY#";

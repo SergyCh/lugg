@@ -1,0 +1,24 @@
+<?php
+$MESS["CONTRACTOR_ADDRESS"] = "Adres";
+$MESS["CONTRACTOR_ADDRESS_JURIDICAL"] = "Yasal Adres";
+$MESS["CONTRACTOR_COMPANY"] = "Şirket adı";
+$MESS["CONTRACTOR_DELETE"] = "Sil";
+$MESS["CONTRACTOR_DELETE_CONFIRM"] = "Bu tedarikçiyi silmek istediğinden emin misin?";
+$MESS["CONTRACTOR_EMAIL"] = "E-Posta";
+$MESS["CONTRACTOR_INN"] = "Vergi ödeyicisi kimliği";
+$MESS["CONTRACTOR_KPP"] = " ";
+$MESS["CONTRACTOR_LAST_NAME"] = "Soyadı";
+$MESS["CONTRACTOR_LIST"] = "Tedarikçiler";
+$MESS["CONTRACTOR_NAME"] = "İlk adı";
+$MESS["CONTRACTOR_NEW"] = "Ekle";
+$MESS["CONTRACTOR_PHONE"] = "Telefon";
+$MESS["CONTRACTOR_POSTINDEX"] = "Posta kodu";
+$MESS["CONTRACTOR_SECOND_NAME"] = "İkinci adı";
+$MESS["CONTRACTOR_TAB"] = "Tedarikçiler";
+$MESS["CONTRACTOR_TAB_DESCR"] = "Tedarikçi";
+$MESS["CONTRACTOR_TITLE"] = "Tam Ad";
+$MESS["CONTRACTOR_TITLE_ADD"] = "Yeni tedarikçi";
+$MESS["CONTRACTOR_TITLE_JURIDICAL"] = "İletişim Kişisi";
+$MESS["CONTRACTOR_TITLE_UPDATE"] = "#ID# tedarikçisini düzenle";
+$MESS["CONTRACTOR_TYPE"] = "Tedarikçi türü";
+$MESS["CVAT_SORT"] = "Sıralama";

@@ -1,0 +1,12 @@
+<?
+$MESS["DISK_B24_FEATURES_DISK_EXTERNAL_LINK_1_DESCR"] = "Bitrix24'ünüzdeki bir belgenin bağlantısını paylaşın. Bağlantının ne zaman sona ermesini istediğinizi seçin ve bilgilerinizin güvenli olduğundan emin olmak için bir şifre belirleyin. Paylaşılan bağlantılar ve diğer birçok özellik, seçilen ticari planlarda kullanılabilir.";
+$MESS["DISK_B24_FEATURES_DISK_EXTERNAL_LINK_1_TITLE"] = "Dosya ve klasörler için genel bağlantılar";
+$MESS["DISK_B24_FEATURES_DISK_EXTERNAL_LINK_DESCR"] = "Bitrix24'ünüzdeki bir belgenin bağlantısını paylaşın. Bağlantının ne zaman sona ermesini istediğinizi seçin ve bilgilerinizin güvenli olduğundan emin olmak için bir şifre belirleyin. Paylaşılan bağlantılar ve diğer birçok özellik, seçilen ticari planlarda kullanılabilir.";
+$MESS["DISK_B24_FEATURES_DISK_EXTERNAL_LINK_TITLE"] = "Dosya ve klasörler için genel bağlantılar";
+$MESS["DISK_B24_FEATURES_DISK_FILE_SHARING_1_DESCR"] = "Bir dosyayı veya tüm klasörü, dosyaları görüntülemelerine, düzenlemelerine veya yüklemelerine izin vermek üzere diğer kullanıcılar tarafından kullanılabilir yapmak istiyorsanız, lütfen ticari bir plana yükseltin.";
+$MESS["DISK_B24_FEATURES_DISK_FILE_SHARING_1_TITLE"] = "Drive dosyalarınızı ve klasörlerinizi diğer çalışanlarla paylaşmak için ticari planlara geçin";
+$MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_1_DESCR"] = "Bir dosyayı veya tüm klasörü, dosyaları görüntülemelerine, düzenlemelerine veya yüklemelerine izin vermek üzere diğer kullanıcılar tarafından kullanılabilir yapmak istiyorsanız, lütfen ticari bir plana yükseltin.";
+$MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_1_TITLE"] = "Drive dosyalarınızı ve klasörlerinizi diğer çalışanlarla paylaşmak için ticari planlara geçin";
+$MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_DESCR"] = "Mevcut planınızda, Drive hesabınızdaki dosyaları sadece iş arkadaşlarınızla paylaşabilirsiniz. Bir klasörü tüm kullanıcıların görüntülemek, düzenlemek veya dosya yüklemek için kullanabilmesini istiyorsanız, lütfen mevcut hesabınızı bir ticari plana yükseltin. Klasör paylaşımı, seçili ticari planlarda kullanılabilir.";
+$MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_TITLE"] = "Drive klasörlerinizi diğer çalışanlarla paylaşmak için ticari planlara geçin";
+?>

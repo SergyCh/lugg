@@ -1,0 +1,13 @@
+<?
+$MESS["MAIL_UF_MESSAGE_ATTACHES"] = "ไฟล์ (#NUM#)";
+$MESS["MAIL_UF_MESSAGE_BODY_EXPAND"] = "รายละเอียด";
+$MESS["MAIL_UF_MESSAGE_H"] = "ข้อความ";
+$MESS["MAIL_UF_MESSAGE_RCPT"] = "ถึง";
+$MESS["MAIL_UF_MESSAGE_RCPT_BCC"] = "สำเนาลับถึง";
+$MESS["MAIL_UF_MESSAGE_RCPT_CC"] = "คัดลอก";
+$MESS["MAIL_UF_MESSAGE_READ_AWAITING"] = "ยังไม่ได้อ่าน";
+$MESS["MAIL_UF_MESSAGE_READ_CONFIRMED"] = "อ่านเมื่อ: #DATETIME#";
+$MESS["MAIL_UF_MESSAGE_READ_CONFIRMED_SHORT"] = "อ่านแล้ว";
+$MESS["MAIL_UF_MESSAGE_RECEIVED"] = "ได้รับเมื่อ: #DATETIME#";
+$MESS["MAIL_UF_MESSAGE_SENT"] = "ส่งไปเมื่อ: #DATETIME#";
+?>

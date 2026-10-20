@@ -1,0 +1,4 @@
+<?
+$MESS["PORTAL_WIZARD_DESC"] = "Bitrix24の設定";
+$MESS["PORTAL_WIZARD_NAME"] = "Bitrix24.CRM";
+?>

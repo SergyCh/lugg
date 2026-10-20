@@ -1,0 +1,8 @@
+<?
+$MESS["DISK_BLANK_FILE_DATA_NEW_FILE_DOCX"] = "Dokumen baru";
+$MESS["DISK_BLANK_FILE_DATA_NEW_FILE_PPTX"] = "Persembahan baru";
+$MESS["DISK_BLANK_FILE_DATA_NEW_FILE_XLSX"] = "Hamparan baru";
+$MESS["DISK_BLANK_FILE_DATA_TYPE_DOCX"] = "Dokumen";
+$MESS["DISK_BLANK_FILE_DATA_TYPE_PPTX"] = "Pembentangan";
+$MESS["DISK_BLANK_FILE_DATA_TYPE_XLSX"] = "Hamparan";
+?>

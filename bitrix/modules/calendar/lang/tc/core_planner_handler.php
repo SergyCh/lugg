@@ -1,0 +1,8 @@
+<?
+$MESS["JS_CORE_PL_EVENTS"] = "事項";
+$MESS["JS_CORE_PL_EVENTS_ADD"] = "新活動";
+$MESS["JS_CORE_PL_EVENT_ABSENT"] = "不在辦公室";
+$MESS["JS_CORE_PL_EVENT_CONFIRM"] = "確認";
+$MESS["JS_CORE_PL_EVENT_HOST"] = "（擁有者）";
+$MESS["JS_CORE_PL_EVENT_REJECT"] = "拒絕";
+?>

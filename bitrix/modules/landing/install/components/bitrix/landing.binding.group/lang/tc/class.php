@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_CMP_ALREADY_EXIST"] = "綁定已經存在";
+$MESS["LANDING_CMP_NOT_GROUP_ID"] = "未指定群組 ID";
+$MESS["LANDING_CMP_NOT_IN_GROUP"] = "您不是本群組成員";
+?>

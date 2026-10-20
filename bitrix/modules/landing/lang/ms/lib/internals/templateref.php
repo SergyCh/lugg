@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_TABLE_FIELD_ENTITY_ID"] = "ID entiti";
+$MESS["LANDING_TABLE_FIELD_ENTITY_TYPE"] = "Jenis entiti";
+$MESS["LANDING_TABLE_FIELD_LANDING_ID"] = "ID pendaratan";
+?>

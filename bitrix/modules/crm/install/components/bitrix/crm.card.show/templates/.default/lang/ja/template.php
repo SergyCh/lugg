@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_CARD_ACTIVITIES"] = "アクティビティ";
+$MESS["CRM_CARD_CONSTANT_CLIENT"] = "よく来る訪問者";
+$MESS["CRM_CARD_DEALS"] = "取引";
+$MESS["CRM_CARD_INVOICES"] = "請求書";
+$MESS["CRM_CARD_INVOICE_DATE_FROM"] = "From";
+$MESS["CRM_CARD_RESPONSIBLE"] = "担当者";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_DUP_CRITERION_BD_ENTITY_TOTAL"] = "#QTY# 通过银行详细信息 \"#TITLE#\"，其值 #DESCR#";
+$MESS["CRM_DUP_CRITERION_BD_ENTITY_TOTAL_EXCEEDED"] = "超过 #QTY# 通过银行详细信息 \"#TITLE#\"，其值 #DESCR#";
+$MESS["CRM_DUP_CRITERION_BD_SUMMARY"] = "银行详情 \"#TITLE#\" 与 #DESCR# 相匹配";
+?>

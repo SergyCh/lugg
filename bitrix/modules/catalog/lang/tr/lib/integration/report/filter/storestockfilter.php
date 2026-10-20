@@ -1,0 +1,6 @@
+<?php
+$MESS["STOCK_FILTER_DEFAULT_STORE_PRESET_TITLE"] = "Depolar: #STORE_TITLE#";
+$MESS["STOCK_FILTER_PRODUCTS_STUB"] = "Ürün adını veya SKU'yu yazmaya başlayın";
+$MESS["STOCK_FILTER_PRODUCTS_TITLE"] = "Ürünler";
+$MESS["STOCK_FILTER_REPORT_INTERVAL_TITLE"] = "Raporlama dönemi";
+$MESS["STOCK_FILTER_STORES_TITLE"] = "Depolar";

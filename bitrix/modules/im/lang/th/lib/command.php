@@ -1,0 +1,19 @@
+<?php
+$MESS["COMMAND_BOT_ANSWER"] = "แชทบอท #BOT_NAME#";
+$MESS["COMMAND_DEF_CATEGORY_CHAT"] = "แชท";
+$MESS["COMMAND_DEF_CATEGORY_DEBUG"] = "ดีบั๊ก";
+$MESS["COMMAND_DEF_CATEGORY_DIALOG"] = "การสนทนา";
+$MESS["COMMAND_DEF_DIALOGID_TITLE"] = "รับไอดีแชทภายนอก (dialogId)";
+$MESS["COMMAND_DEF_LOUD_PARAMS"] = "ข้อความ";
+$MESS["COMMAND_DEF_LOUD_TITLE"] = "ใช้สไตล์ตัวหนา";
+$MESS["COMMAND_DEF_ME_PARAMS"] = "ข้อความ";
+$MESS["COMMAND_DEF_ME_TITLE"] = "ใช้สไตล์ตัวเอียง";
+$MESS["COMMAND_DEF_QUOTE_PARAMS"] = "ข้อความ";
+$MESS["COMMAND_DEF_QUOTE_TITLE"] = "ทำให้ข้อความเป็นข้อความอ้างอิง";
+$MESS["COMMAND_DEF_RENAME_PARAMS"] = "ชื่อใหม่";
+$MESS["COMMAND_DEF_RENAME_TITLE"] = "แก้ไขชื่อแชท";
+$MESS["COMMAND_DEF_SPTS_TITLE"] = "ปิดใช้งานการติดตามสถานะ \"ออนไลน์\"";
+$MESS["COMMAND_DEF_STTS_TITLE"] = "เปิดใช้งานการติดตามสถานะ \"ออนไลน์\"";
+$MESS["COMMAND_DEF_WD_TITLE"] = "เปิดใช้งานโหมดดีบั๊กของวิดีโอคอล";
+$MESS["COMMAND_IM_CATEGORY"] = "ระบบส่งข้อความทันที";
+$MESS["COMMAND_SYSTEM_ANSWER"] = "ตอบกลับไปยังคำสั่ง #COMMAND#";

@@ -1,0 +1,4 @@
+<?
+$MESS["1C_INTRANET_FIELD_DEPARTMENT"] = "部门";
+$MESS["1C_INTRANET_FIELD_UF_1C"] = "用户来自 1 C";
+?>

@@ -1,0 +1,17 @@
+<?
+$MESS["IMOL_SECURITY_ACTION_MODIFY"] = "Düzenle";
+$MESS["IMOL_SECURITY_ACTION_PERFORM"] = "Yürüt";
+$MESS["IMOL_SECURITY_ACTION_VIEW"] = "Görünüm";
+$MESS["IMOL_SECURITY_ENTITY_CONNECTORS"] = "İletişim kanallarını bağla";
+$MESS["IMOL_SECURITY_ENTITY_HISTORY"] = "İletişim geçmişi";
+$MESS["IMOL_SECURITY_ENTITY_JOIN"] = "Sohbete katıl";
+$MESS["IMOL_SECURITY_ENTITY_LINES"] = "Açık Kanallar";
+$MESS["IMOL_SECURITY_ENTITY_SESSION"] = "İletişim istatistikleri";
+$MESS["IMOL_SECURITY_ENTITY_SETTINGS"] = "Ortak parametreler";
+$MESS["IMOL_SECURITY_ENTITY_VOTE_HEAD"] = "Görüşme değerlendirmesi";
+$MESS["IMOL_SECURITY_PERMISSION_ALLOW"] = "erişim onaylandı";
+$MESS["IMOL_SECURITY_PERMISSION_ANY"] = "Herhangi";
+$MESS["IMOL_SECURITY_PERMISSION_DEPARTMENT"] = "Kişisel ve departman";
+$MESS["IMOL_SECURITY_PERMISSION_NONE"] = "Erişim Reddedildi.";
+$MESS["IMOL_SECURITY_PERMISSION_SELF"] = "Kişisel";
+?>

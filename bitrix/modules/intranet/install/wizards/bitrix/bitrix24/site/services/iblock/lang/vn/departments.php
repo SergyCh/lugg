@@ -1,0 +1,20 @@
+<?php
+$MESS["iblock_dep_act"] = "Phòng ban đang hoạt động";
+$MESS["iblock_dep_addit"] = "Bổ sung";
+$MESS["iblock_dep_changed"] = "Thay đổi";
+$MESS["iblock_dep_chief"] = "Đầu";
+$MESS["iblock_dep_code"] = "Mã ký hiệu";
+$MESS["iblock_dep_created"] = "Ngày tạo";
+$MESS["iblock_dep_dep"] = "Phòng ban";
+$MESS["iblock_dep_desc"] = "Mô tả";
+$MESS["iblock_dep_det_pict"] = "Ảnh chi tiết";
+$MESS["iblock_dep_name"] = "Tên phòng ban";
+$MESS["iblock_dep_name1"] = "Công ty của tôi";
+$MESS["iblock_dep_name2"] = "Phòng Kế toán";
+$MESS["iblock_dep_name3"] = "Phòng Bán hàng";
+$MESS["iblock_dep_name5"] = "Phòng Tiếp thị";
+$MESS["iblock_dep_parent"] = "Phòng ban cấp cao nhất";
+$MESS["iblock_dep_pict"] = "Hình ảnh";
+$MESS["iblock_dep_sort"] = "Thứ tự sắp xếp";
+$MESS["iblock_dep_userprop"] = "Thuộc tính người dùng";
+$MESS["iblock_dep_userprop_add"] = "Thêm một thuộc tính người dùng";

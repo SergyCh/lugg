@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_BLOCK_52_TEXT_WITH_BTN_LEFT-BTN"] = "बटन";
+$MESS["LANDING_BLOCK_52_TEXT_WITH_BTN_LEFT-NAME"] = "टेक्स्ट - बायीं ओर बटन के साथ";
+$MESS["LANDING_BLOCK_52_TEXT_WITH_BTN_LEFT-TEXT"] = "टेक्स्ट";
+?>

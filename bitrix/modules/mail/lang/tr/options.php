@@ -1,0 +1,31 @@
+<?
+$MESS["EMAIL_OPT_DAYS"] = "gün";
+$MESS["EMAIL_OPT_HR"] = "s";
+$MESS["EMAIL_OPT_MIN"] = "M";
+$MESS["EMAL_OPT_PHP_LINE"] = "PHP komut satırı:";
+$MESS["EMAL_OPT_SEC"] = "S";
+$MESS["EMAL_OPT_SMTP_RUN"] = "Server çalışıyor.";
+$MESS["EMAL_OPT_SMTP_STAT_CNT"] = "Alınan:";
+$MESS["EMAL_OPT_SMTP_STAT_CNT_MAIL"] = "Mesajlar";
+$MESS["EMAL_OPT_SMTP_STAT_CONS"] = "Bağlantılar:";
+$MESS["EMAL_OPT_SMTP_STAT_CONS_NOW"] = "şimdi.";
+$MESS["EMAL_OPT_SMTP_STAT_START"] = "Başladı:";
+$MESS["EMAL_OPT_SMTP_STAT_UPTIME"] = "çalışıyor";
+$MESS["EMAL_OPT_SMTP_STOPPED"] = "Sunucu durduruldu.";
+$MESS["EMAL_OPT_START_SMTP"] = "SMTP Sunucusunu Çalıştır";
+$MESS["EMAL_OPT_STATUS"] = "Durum:";
+$MESS["EMAL_OPT_STATUS_UNK"] = "Bilinmeyen";
+$MESS["EMAL_OPT_STOP_SMTP"] = "SMTP sunucusunu durdur";
+$MESS["MAIL_OPTIONS_CHECKSPAM"] = "Gelen mesajları spam için kontrol et";
+$MESS["MAIL_OPTIONS_LOG_SAVE"] = "E-posta kayıt günlüğünü şu kadar gün sonra temizle:";
+$MESS["MAIL_OPTIONS_RESET"] = "Sıfırla";
+$MESS["MAIL_OPTIONS_SAVE"] = "Kaydet";
+$MESS["MAIL_OPTIONS_SAVE_ATTACHMENTS"] = "Mesaj eklerini veritabanına kaydet";
+$MESS["MAIL_OPTIONS_SAVE_SRC"] = "Gelen e-posta mesajlarını veritabanında kaydet";
+$MESS["MAIL_OPTIONS_TIMEOUT"] = "Bağlantı zaman aşımı (dakika):";
+$MESS["MAIL_OPT_CONFIRM"] = "Mevcut komut satırı kaydedilmedi. Sunucuyu eski komut satırını kullanarak başlat?";
+$MESS["MAIL_OPT_ERR"] = "Hata:";
+$MESS["MAIL_OPT_ERR_CON"] = "Bağlantı hatası.";
+$MESS["MAIN_TAB_SMTP"] = "SMTP Sunucusu";
+$MESS["MAIN_TAB_SMTP_TITLE"] = "SMTP Sunucusu Başlatma Parametreleri";
+?>

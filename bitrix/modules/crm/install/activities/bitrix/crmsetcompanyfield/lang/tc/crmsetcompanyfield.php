@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_ACTIVITY_SET_COMPANY_ERROR"] = "未找到公司";
+?>

@@ -1,0 +1,26 @@
+<?php
+$MESS["HTTPS_PROMO__CERTIFICATES_FEATURES"] = "ข้อมูลใบรับรองที่สำคัญ";
+$MESS["HTTPS_PROMO__CERTIFICATE_CHOICE_NEW"] = "เลือกแล้วซื้อใบรับรอง";
+$MESS["HTTPS_PROMO__CERTIFICATE_IDN"] = "พร้อมการรองรับ IDN";
+$MESS["HTTPS_PROMO__CERTIFICATE_IDN_ALT"] = " - สำหรับโดเมน Cyrillic";
+$MESS["HTTPS_PROMO__CERTIFICATE_INSTALL_NEW"] = "ติดตั้งใบรับรอง SSL ลงในเซิร์ฟเวอร์";
+$MESS["HTTPS_PROMO__CERTIFICATE_REGULAR"] = "ใบรับรองเดี่ยว";
+$MESS["HTTPS_PROMO__CERTIFICATE_REGULAR_ALT"] = "ใบรับรองเดี่ยว";
+$MESS["HTTPS_PROMO__CERTIFICATE_VENDORS"] = "ผู้ให้บริการใบรับรอง SSL ทั่วไป";
+$MESS["HTTPS_PROMO__CHANGE_LINKS_NEW"] = "เปลี่ยนไฮเปอร์ลิงก์เว็บไซต์สัมบูรณ์ทั้งหมดเป็นสัมพัทธ์";
+$MESS["HTTPS_PROMO__CHECK_ACTIVE_NEW"] = "ตรวจสอบความพร้อมใช้งานของเว็บไซต์ผ่าน HTTPS";
+$MESS["HTTPS_PROMO__CHECK_PROTOCOL_NEW"] = "ตรวจสอบการตั้งค่าโปรโตคอล สำหรับเนื้อหาจากแหล่งภายนอก (วิดีโอ ภาพ)";
+$MESS["HTTPS_PROMO__EXTERNAL_SCRIPTS"] = "เปลี่ยนลิงก์สำหรับสคริปต์ภายนอกทั้งหมด จากสัมบูรณ์เป็นสัมพัทธ์";
+$MESS["HTTPS_PROMO__GOOGLE"] = "เพิ่มเวอร์ชันเว็บไซต์ HTTPS ลงใน Google Search Console";
+$MESS["HTTPS_PROMO__HOST_AND_ROBOTS_NEW"] = "ติดตั้งไดเรกทีฟโฮสต์ในไฟล์ robots.txt สำหรับ HTTPS";
+$MESS["HTTPS_PROMO__INSTALL_CERTIFICATE_NEW"] = "ติดตั้งใบรับรอง SSL เพื่อการโฮสต์ของคุณ";
+$MESS["HTTPS_PROMO__MULTIDOMAINS_CERTIFICATE"] = "ใบรับรองหลายโดเมน";
+$MESS["HTTPS_PROMO__MULTIDOMAINS_CERTIFICATE_ALT"] = " - สำหรับต้นทางที่ปลอดภัยที่เป็นที่รู้จักดีหลายแหล่ง";
+$MESS["HTTPS_PROMO__PREPARE_SITE"] = "อัปเดตเว็บไซต์ของคุณเพื่อให้ใช้ HTTPS";
+$MESS["HTTPS_PROMO__REDIRECT_NEW"] = "ติดตั้งการเปลี่ยนเส้นทาง 301 จาก HTTP เป็น HTTPS";
+$MESS["HTTPS_PROMO__SEARCHERS_NEW"] = "อัปเดตดัชนีการค้นหาโกลบอล";
+$MESS["HTTPS_PROMO__SITEMAP_NEW"] = "เปลี่ยนลิงก์ในไฟล์ sitemap.xml";
+$MESS["HTTPS_PROMO__SITE_SETTINGS_NEW"] = "ดำเนินการเปลี่ยนแปลงของเว็บไซต์ที่สำคัญทั้งหมด";
+$MESS["HTTPS_PROMO__TO_MOST_SITES"] = " - เหมาะสำหรับเว็บไซต์ส่วนใหญ่";
+$MESS["HTTPS_PROMO__TO_SEVERAL_DOMAINS"] = "โดเมนย่อยแบบไดนามิก";
+$MESS["HTTPS_PROMO__TO_SEVERAL_DOMAINS_ALT"] = " - สำหรับต้นทางที่ปลอดภัยที่มีโดเมนย่อยแบบไดนามิกมากมาย";

@@ -1,0 +1,36 @@
+<?
+$MESS["MAIN_ADM_CAPTCHA_PAGE_TITLE"] = "CAPTCHA ayarları";
+$MESS["MAIN_ADM_CAPTCHA_PARAM1"] = "Metin saydamlığı (yüzdeler, 0-10)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM10"] = "En yüksek satır rastgele renk değeri";
+$MESS["MAIN_ADM_CAPTCHA_PARAM11"] = "Sol taraftan satır girintisi";
+$MESS["MAIN_ADM_CAPTCHA_PARAM12"] = "Yazı tipi boyutu";
+$MESS["MAIN_ADM_CAPTCHA_PARAM13"] = "En düşük yazı tipi rastgele renk değeri";
+$MESS["MAIN_ADM_CAPTCHA_PARAM14"] = "En yüksek font rastgele renk değeri";
+$MESS["MAIN_ADM_CAPTCHA_PARAM15"] = "En az dikey döndürme açısı (derece cinsinden)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM16"] = "En fazla dikey döndürme açısı (derececinsinden)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM17"] = "Karakterlerin alt-sol köşe arası minimum mesafesi (negatif bir değer sembollerin maksimum mesafelerinin üst üste bindiği anlamına gelir)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM18"] = "Karakterlerin alt-sol köşe arası maksimum mesafesi (negatif bir değer sembollerin üst üste bindiği anlamına gelir)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM19"] = "Doğrusal olmayan bozulma";
+$MESS["MAIN_ADM_CAPTCHA_PARAM2"] = "En düşük arka plan rastgele renk değeri";
+$MESS["MAIN_ADM_CAPTCHA_PARAM20"] = "Kenarlık rengi";
+$MESS["MAIN_ADM_CAPTCHA_PARAM21"] = "Kullanılan yazı karakterleri";
+$MESS["MAIN_ADM_CAPTCHA_PARAM22"] = "İzin verilen semboller (önerilen sembol seti: ABCDEFGHJKLMNPQRSTWXYZ23456789)";
+$MESS["MAIN_ADM_CAPTCHA_PARAM23"] = "Karakter anahatlarını göster";
+$MESS["MAIN_ADM_CAPTCHA_PARAM3"] = "En yüksek arkaplan rastgele renk değeri";
+$MESS["MAIN_ADM_CAPTCHA_PARAM4"] = "Halka sayısı ";
+$MESS["MAIN_ADM_CAPTCHA_PARAM5"] = "En düşük daire rastgele renk değeri";
+$MESS["MAIN_ADM_CAPTCHA_PARAM6"] = "En yüksek çember rastgele renk değeri";
+$MESS["MAIN_ADM_CAPTCHA_PARAM7"] = "Metin üzerinde satırlar";
+$MESS["MAIN_ADM_CAPTCHA_PARAM8"] = "Satır sayısı";
+$MESS["MAIN_ADM_CAPTCHA_PARAM9"] = "En düşük satır rastgele renk değeri";
+$MESS["MAIN_ADM_CAPTCHA_PRESETS"] = "Ön ayar";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_0"] = "Kullanıcı";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_1"] = "Eski yöntem";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_2"] = "Dalgalar";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_3"] = "Satırlar";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_4"] = "Negatif";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_5"] = "Yeşil";
+$MESS["MAIN_ADM_CAPTCHA_PRESET_6"] = "Ana Hat";
+$MESS["MAIN_ADM_CAPTCHA_TAB"] = "Parametreler";
+$MESS["MAIN_ADM_CAPTCHA_TAB_TITLE"] = "CAPTCHA ayarlarını düzenliyor";
+?>

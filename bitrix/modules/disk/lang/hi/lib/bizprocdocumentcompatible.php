@@ -1,0 +1,37 @@
+<?
+$MESS["DISK_ADD"] = "जोड़ें";
+$MESS["DISK_BZ_D_AUTHOR"] = "इनके द्वारा सृजित";
+$MESS["DISK_BZ_D_FIELD_CODE"] = "निमोनिक कोड";
+$MESS["DISK_BZ_D_FIELD_CREATED_BY"] = "इनके द्वारा सृजित";
+$MESS["DISK_BZ_D_FIELD_CREATE_TIME"] = "दिनांक और समय - फाइल बनाई गई";
+$MESS["DISK_BZ_D_FIELD_DELETED_BY"] = "द्वारा डिलीट किया";
+$MESS["DISK_BZ_D_FIELD_DELETE_TIME"] = "दिनांक और समय - फाइल डिलीट की गई";
+$MESS["DISK_BZ_D_FIELD_FILE"] = "फाइल";
+$MESS["DISK_BZ_D_FIELD_ID"] = "फ़ाइल आईडी";
+$MESS["DISK_BZ_D_FIELD_NAME"] = "फ़ाइल का नाम";
+$MESS["DISK_BZ_D_FIELD_SIZE"] = "फ़ाइल आकार";
+$MESS["DISK_BZ_D_FIELD_STORAGE_ID"] = "स्टोरेज";
+$MESS["DISK_BZ_D_FIELD_UPDATED_BY"] = "इनके द्वारा संशोधित";
+$MESS["DISK_BZ_D_FIELD_UPDATE_TIME"] = "दिनांक और समय - फाइल संशोधित की गई";
+$MESS["DISK_BZ_D_IDENTIFICATOR"] = "(आईडी)";
+$MESS["DISK_BZ_D_NAME_LASTNAME"] = "(नाम / अंतिम नाम)";
+$MESS["DISK_BZ_D_NAME_NOT_CODE"] = "कोई निमोनिक कोड नहीं प्रदान किया गया।";
+$MESS["DISK_DOC_TYPE_BOOL"] = "हाॅं/नहीं";
+$MESS["DISK_DOC_TYPE_DATA"] = "तारीख";
+$MESS["DISK_DOC_TYPE_DATETIME"] = "दिनांक/समय";
+$MESS["DISK_DOC_TYPE_DOUBLE"] = "नंबर";
+$MESS["DISK_DOC_TYPE_FILE"] = "फाइल";
+$MESS["DISK_DOC_TYPE_INT"] = "पूर्णांक";
+$MESS["DISK_DOC_TYPE_SELECT"] = "सूची";
+$MESS["DISK_DOC_TYPE_STRING"] = "स्ट्रिंग";
+$MESS["DISK_DOC_TYPE_TEXT"] = "कई लाइन का टेक्स्ट";
+$MESS["DISK_DOC_TYPE_USER"] = "उपयोगकर्ता से बाइंड करें";
+$MESS["DISK_FILED_NOT_SET"] = "सेट नहीं";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS1"] = "नई लाइन में हरेक वैरिएंट निर्दिष्ट करें। यदि वैरिएंट वैल्यू नाम और वैरिएंट नाम भिन्न हैं, तो चौकोर कोष्ठक में पहले नाम और उसके बाद वैल्यू (मान) लिखें। उदाहरण के लिए: [v1]वैरिएंट 1";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS2"] = "समाप्त होने पर \"सेट\" पर क्लिक करें।";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS3"] = "सेट करें";
+$MESS["DISK_INVALID1"] = "फ़ील्ड मान पूर्णांक नहीं है।";
+$MESS["DISK_NO"] = "नहीं";
+$MESS["DISK_UNKNOW"] = "अज्ञात त्रुटि।";
+$MESS["DISK_YES"] = "हाँ";
+?>

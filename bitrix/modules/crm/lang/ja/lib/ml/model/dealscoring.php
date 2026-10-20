@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_DEAL_SCORING_MODEL_TITLE"] = "取引スコアリング、パイプライン：#CATEGORY_NAME#";
+$MESS["CRM_DEAL_SCORING_MODEL_TITLE_DEFAULT"] = "取引スコアリング";
+?>

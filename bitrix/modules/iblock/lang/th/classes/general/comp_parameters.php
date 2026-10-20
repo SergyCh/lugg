@@ -1,0 +1,19 @@
+<?php
+$MESS["IB_COMPLIB_POPUP_CATALOG_STORE_LIST"] = "คลังสินค้า";
+$MESS["IB_COMPLIB_POPUP_IBLOCK"] = "ฟิลด์บล็อกข้อมูล";
+$MESS["IB_COMPLIB_POPUP_IBLOCK_CODE"] = "รหัสนีโมนิกของบล็อกข้อมูล";
+$MESS["IB_COMPLIB_POPUP_IBLOCK_NAME"] = "ชื่อบล็อกข้อมูล";
+$MESS["IB_COMPLIB_POPUP_IBLOCK_TEXT"] = "คำอธิบายบล็อกข้อมูล";
+$MESS["IB_COMPLIB_POPUP_MISC"] = "เพิ่มเติม";
+$MESS["IB_COMPLIB_POPUP_PARENT"] = "ฟิลด์แม่";
+$MESS["IB_COMPLIB_POPUP_PARENT_CODE"] = "รหัสสัญลักษณ์แม่";
+$MESS["IB_COMPLIB_POPUP_PARENT_NAME"] = "ชื่อแม่";
+$MESS["IB_COMPLIB_POPUP_PARENT_TEXT"] = "คำอธิบายแม่";
+$MESS["IB_COMPLIB_POPUP_SECTION"] = "ฟิลด์ส่วน";
+$MESS["IB_COMPLIB_POPUP_SECTIONS_PATH"] = "พาธองค์ประกอบปัจจุบัน";
+$MESS["IB_COMPLIB_POPUP_SECTION_CODE"] = "รหัสนีโมนิกของส่วน";
+$MESS["IB_COMPLIB_POPUP_SECTION_LOWER_NAME"] = "ชื่อส่วนปัจจุบัน ตัวพิมพ์เล็ก";
+$MESS["IB_COMPLIB_POPUP_SECTION_NAME"] = "ชื่อส่วนปัจจุบัน";
+$MESS["IB_COMPLIB_POPUP_SECTION_PREVIEW_TEXT"] = "คำอธิบายส่วนปัจจุบัน";
+$MESS["IB_COMPLIB_POPUP_STORE"] = "คลังสินค้า";
+$MESS["IB_COMPLIB_POPUP_STORE_LIST"] = "คลังสินค้า";

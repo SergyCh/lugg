@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_CONNECTOR_INTRANET_HIDE_ALERT_BUTTON"] = "ซ่อน";
+$MESS["LANDING_CONNECTOR_INTRANET_HIDE_ALERT_MESSAGE"] = "คุณแน่ใจหรือไม่ ว่าต้องการซ่อนฐานความรู้นี้?";
+$MESS["LANDING_CONNECTOR_INTRANET_HIDE_ALERT_TITLE"] = "ซ่อนฐานความรู้ #title#";

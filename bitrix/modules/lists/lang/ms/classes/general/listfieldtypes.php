@@ -1,0 +1,20 @@
+<?
+$MESS["LISTS_LIST_FIELD_ACTIVE_FROM"] = "Aktif Dari";
+$MESS["LISTS_LIST_FIELD_ACTIVE_TO"] = "Aktif Sehingga";
+$MESS["LISTS_LIST_FIELD_CREATED_BY"] = "Dicipta oleh";
+$MESS["LISTS_LIST_FIELD_DATE_CREATE"] = "Cipta tarikh";
+$MESS["LISTS_LIST_FIELD_DETAIL_PICTURE"] = "Gambar Terperinci";
+$MESS["LISTS_LIST_FIELD_DETAIL_TEXT"] = "Teks Terperinci";
+$MESS["LISTS_LIST_FIELD_E"] = "Ikat ke Unsur";
+$MESS["LISTS_LIST_FIELD_F"] = "Fail";
+$MESS["LISTS_LIST_FIELD_G"] = "Ikat Ke Bahagian";
+$MESS["LISTS_LIST_FIELD_L"] = "Senarai";
+$MESS["LISTS_LIST_FIELD_MODIFIED_BY"] = "Diubah suai oleh";
+$MESS["LISTS_LIST_FIELD_N"] = "Nombor";
+$MESS["LISTS_LIST_FIELD_NAME"] = "Nama";
+$MESS["LISTS_LIST_FIELD_PREVIEW_PICTURE"] = "Pratonton Imej";
+$MESS["LISTS_LIST_FIELD_PREVIEW_TEXT"] = "Pratonton Teks";
+$MESS["LISTS_LIST_FIELD_S"] = "Rentetan";
+$MESS["LISTS_LIST_FIELD_SORT"] = "Isih";
+$MESS["LISTS_LIST_FIELD_TIMESTAMP_X"] = "Ubah suai tarikh";
+?>

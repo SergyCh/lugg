@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_TIMELINE_LOG_PING_NOTIFICATION_TITLE"] = "การเตือนกิจกรรม";
+$MESS["CRM_TIMELINE_LOG_PING_STARTED"] = "ตอนนี้";

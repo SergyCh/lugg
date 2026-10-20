@@ -1,0 +1,22 @@
+<?php
+$MESS["CATALOG_ERR_NO_PRODUCT"] = "Ürün bulunamadı.";
+$MESS["CATALOG_ERR_SKU_PRODUCT"] = "Çoklu SKU'ya sahip bir ürünü sepete ekleyemezsin. Sadece belirli bir SKU'ya sahip ürün sepete eklenebilir.";
+$MESS["CATALOG_NO_QUANTITY_PRODUCT"] = "#NAME# stokta yok.";
+$MESS["CATALOG_QUANTITY_NOT_ENOGH"] = "#NAME#'den #QUANTITY#  adet almak istiyorsun; fakat sadece #CATALOG_QUANTITY# kadarı uygun.";
+$MESS["DDCT_DEDUCTION_BARCODE_ERROR"] = "\"#PRODUCT_NAME#\" (##PRODUCT_ID#) ürünü için \"#BARCODE#\" barkodu bulunamadı.";
+$MESS["DDCT_DEDUCTION_MULTI_BARCODE_EMPTY"] = "##STORE_ID# kimlikli depoda #PRODUCT_NAME# isimli ürün için barkot belirlenmemiş";
+$MESS["DDCT_DEDUCTION_PRODUCT_NOT_FOUND_ERROR"] = "Sevk edilecek ürün bulunamadı (##PRODUCT_ID#)";
+$MESS["DDCT_DEDUCTION_QUANTITY_ERROR"] = "#PRODUCT_NAME# (##PRODUCT_ID#) ürünün kargolanması için miktar yetersiz.";
+$MESS["DDCT_DEDUCTION_QUANTITY_STORE_ERROR"] = "#PRODUCT_NAME# (##PRODUCT_ID#) isimli ürünün #STORE_ID# kimlikli depodaki miktarı, kargolama yapmak için yetersiz.";
+$MESS["DDCT_DEDUCTION_SAVE_ERROR"] = "Depodaki #PRODUCT_NAME# (##PRODUCT_ID#) adlı ürünün adedi kaydedilirken bilinmeyen bir hata meydana geldi.";
+$MESS["DDCT_DEDUCTION_SHIPMENT_QUANTITY_NOT_ENOUGH"] = "\"#PRODUCT_NAME#\" miktarı, depodaki mevcut stoku aşıyor";
+$MESS["DDCT_DEDUCTION_STORE_ERROR"] = "#PRODUCT_NAME# (##PRODUCT_ID#) ürününü kargolamak için depo belirtilmedi.";
+$MESS["DDCT_DEDUCTION_UNDO_ERROR_RESERVE_QUANTITY"] = "Mevcut durumda ayrılandan daha fazla ürün öğesi için ayırma işlemi iptal edilemiyor (#PRODUCT_NAME#, ##PRODUCT_ID#)";
+$MESS["DDCT_DEDUCTION_WRITE_ERROR"] = "#PRODUCT_NAME# ürünü sevk bilgileri güncelleştirilirken hata oluştu. (##PRODUCT_ID#)";
+$MESS["DDCT_UNKNOWN_ERROR"] = "#PRODUCT_NAME# (##PRODUCT_ID#) kimlikli ürünü kargolarken bilinmeyen hata.";
+$MESS["RSRV_ID_NOT_FOUND"] = "##PRODUCT_ID# kimlikli ürün bulunamadı.";
+$MESS["RSRV_INCORRECT_ID"] = "Geçersiz ürün kimliği.";
+$MESS["RSRV_QUANTITY_NEGATIVE_ERROR"] = "Depo şu ürün için negatif sayı adedi gösteriyor: #PRODUCT_NAME# (##PRODUCT_ID#).";
+$MESS["RSRV_QUANTITY_NOT_ENOUGH_ERROR"] = "#PRODUCT_NAME# (##PRODUCT_ID#) isimli ürünün stoğu yeterli değil.";
+$MESS["RSRV_SKU_FOUND"] = "Ürün ##PRODUCT_ID# birden fazla SKU'ya sahip. Sadece bir belirgin SKU ayrılabilir ya da ibra edilebilir.";
+$MESS["RSRV_UNKNOWN_ERROR"] = "#PRODUCT_NAME# (##PRODUCT_ID#) kimlikli ürünün rezervasyonunu yaparken bilinmeyen hata.";

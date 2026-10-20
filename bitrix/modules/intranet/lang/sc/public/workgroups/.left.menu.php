@@ -1,0 +1,3 @@
+<?
+$MESS["WORKGROUPS_MENU_GROUPS"] = "我的群组";
+?>

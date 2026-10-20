@@ -1,0 +1,27 @@
+<?php
+$MESS["CALENDAR_DEFAULT_ENTRY_NAME"] = "Sự kiện mới";
+$MESS["CALENDAR_DELETE_EVENT_NOTIFICATION"] = "Sự kiện bị xóa";
+$MESS["CALENDAR_EVENT"] = "Sự kiện";
+$MESS["CALENDAR_EVENT_DO_ADD"] = "Tạo";
+$MESS["CALENDAR_EVENT_DO_CANCEL"] = "Hủy bỏ";
+$MESS["CALENDAR_EVENT_DO_DELETE"] = "Xoá";
+$MESS["CALENDAR_EVENT_DO_EDIT"] = "Sửa";
+$MESS["CALENDAR_EVENT_DO_OPEN"] = "Mở";
+$MESS["CALENDAR_EVENT_DO_OPEN_PARENT"] = "Xem sự kiện";
+$MESS["CALENDAR_EVENT_DO_RELEASE"] = "Hủy đặt";
+$MESS["CALENDAR_EVENT_DO_SAVE"] = "Lưu";
+$MESS["CALENDAR_EVENT_DO_VIEW"] = "Xem";
+$MESS["CALENDAR_EVENT_FULL_FORM"] = "Trình soạn đầy đủ";
+$MESS["CALENDAR_EVENT_WAITING_CONVERSION"] = "Chuyển đổi";
+$MESS["CALENDAR_NEW_EVENT_NOTIFICATION"] = "Sự kiện đã được tạo thành công";
+$MESS["CALENDAR_RELEASE_LOCATION_NOTIFICATION"] = "Bạn đã hủy thành công đặt trước phòng họp của mình.";
+$MESS["CALENDAR_SAVE_EVENT_NOTIFICATION"] = "Sự kiện đã được lưu";
+$MESS["CALENDAR_UPDATE"] = "Cập nhật";
+$MESS["CALENDAR_UPDATE_PROGRESS"] = "Đang cập nhật";
+$MESS["EC_BUSY_USERS_BACK2EDIT"] = "Sửa";
+$MESS["EC_BUSY_USERS_CLOSE"] = "Hủy bỏ và đóng";
+$MESS["EC_BUSY_USERS_EXCLUDE_PLURAL"] = "Vẫn tạo sự kiện";
+$MESS["EC_BUSY_USERS_EXCLUDE_SINGLE"] = "Vẫn tạo sự kiện";
+$MESS["EC_BUSY_USERS_PLURAL"] = "Một số người dùng không thể tham dự trong khoảng thời gian bạn đã chọn (#USER_LIST#)";
+$MESS["EC_BUSY_USERS_SINGLE"] = "#USER_NAME# không thể tham dự trong khoảng thời gian bạn đã chọn";
+$MESS["EC_BUSY_USERS_TITLE"] = "Người tham dự đang bận";

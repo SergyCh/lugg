@@ -1,0 +1,32 @@
+<?
+$MESS["GD_IBEL_ADDITIONAL_FIELDS"] = "Alanları ve özellikleri de göster";
+$MESS["GD_IBEL_DATE_FIELD"] = "Tarih olarak kullan";
+$MESS["GD_IBEL_DESCRIPTION_CUT"] = "Açıklamayı kısalt; maksimum karakter:";
+$MESS["GD_IBEL_DESCRIPTION_FIELD"] = "Açıklama olarak kullan";
+$MESS["GD_IBEL_DONOTUSE"] = "-- kullanma --";
+$MESS["GD_IBEL_EMPTY"] = "-- seç --";
+$MESS["GD_IBEL_IBLOCK_ID"] = "Bilgi Bloğu";
+$MESS["GD_IBEL_IBLOCK_TYPE"] = "Bilgi bloğu türü";
+$MESS["GD_IBEL_ITEMS_COUNT"] = "Öge sayısı";
+$MESS["GD_IBEL_PICTURE_FIELD"] = "Görsel olarak kullan";
+$MESS["GD_IBEL_SELECT_DATE_ACTIVE_FROM"] = "Aktivite Başlangıç Tarihi";
+$MESS["GD_IBEL_SELECT_DATE_CREATE"] = "Tarih oluştur";
+$MESS["GD_IBEL_SELECT_DETAIL_PICTURE"] = "Detaylı görsel";
+$MESS["GD_IBEL_SELECT_DETAIL_TEXT"] = "Detaylı Açıklama";
+$MESS["GD_IBEL_SELECT_ID"] = "ID";
+$MESS["GD_IBEL_SELECT_NAME"] = "Ad";
+$MESS["GD_IBEL_SELECT_PREVIEW_PICTURE"] = "Görseli önizle";
+$MESS["GD_IBEL_SELECT_PREVIEW_TEXT"] = "Metni Önizle";
+$MESS["GD_IBEL_SELECT_TIMESTAMP_X"] = "Tarihi değiştir";
+$MESS["GD_IBEL_SORT_BY"] = "Şunu Göre Sırala";
+$MESS["GD_IBEL_SORT_BY_DATE_ACTIVE_FROM"] = "Aktivite Başlangıç Tarihi";
+$MESS["GD_IBEL_SORT_BY_DATE_CREATE"] = "Tarih oluştur";
+$MESS["GD_IBEL_SORT_BY_ID"] = "ID";
+$MESS["GD_IBEL_SORT_BY_NAME"] = "Ad";
+$MESS["GD_IBEL_SORT_BY_TIMESTAMP_X"] = "Tarihi değiştir";
+$MESS["GD_IBEL_SORT_ORDER"] = "Sıralama Düzeni";
+$MESS["GD_IBEL_SORT_ORDER_ASC"] = "Artarak";
+$MESS["GD_IBEL_SORT_ORDER_DESC"] = "Azalan";
+$MESS["GD_IBEL_THUMBNAIL_SIZE"] = "Görsel Boyutu";
+$MESS["GD_IBEL_TITLE_FIELD"] = "Başlık olarak kullan";
+?>

@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_CREATE_ADS_ACCOUNT_ID"] = "选择广告帐户";
+$MESS["CRM_CREATE_ADS_AUDIENCE_ID"] = "添加到受众";
+$MESS["CRM_CREATE_ADS_CLIENT_ID"] = "配置目标受众";
+$MESS["CRM_CREATE_ADS_EMPTY_PROP"] = "必填字段缺失";
+$MESS["CRM_CREATE_ADS_WRONG_ARM"] = "这个值必须是数字";

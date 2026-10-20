@@ -1,0 +1,11 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM はインストールされていません.";
+$MESS["CRM_PERMISSION_DENIED"] = "アクセス拒否されました";
+$MESS["CRM_PRESET_COUNTRY_EMPTY"] = "(未選択)";
+$MESS["CRM_PRESET_DEF_FOR_REQUISITE_OF_COMPANY"] = "企業のプライマリ";
+$MESS["CRM_PRESET_DEF_FOR_REQUISITE_OF_CONTACT"] = "連絡先のプライマリ";
+$MESS["CRM_PRESET_ENTITY_TYPE_INVALID"] = "不適切なテンプレートの種類";
+$MESS["CRM_PRESET_ERR_DELETE"] = "テンプレートの削除中にエラーが発生しました(ID =#ID#)";
+$MESS["CRM_PRESET_LIST_TITLE_EDIT"] = "テンプレート:#NAME#";
+$MESS["CRM_PRESET_NOT_SELECTED"] = "(未選択)";
+?>

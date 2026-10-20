@@ -1,0 +1,30 @@
+<?
+$MESS["IBLOCK_ALL"] = "(bất kỳ)";
+$MESS["IBLOCK_NO"] = "Không";
+$MESS["IBLOCK_YES"] = "có";
+$MESS["IBP_ADM_ACTIVE"] = "Lưu trữ";
+$MESS["IBP_ADM_CODE"] = "Mã biểu trưng";
+$MESS["IBP_ADM_CONFIRM_DEL_MESSAGE"] = "Tất cả các giá trị đặc trưng sẽ bị xóa. Tiếp tục?";
+$MESS["IBP_ADM_DELETE_ERROR"] = "Đã xảy ra lỗi trong khi đang xóa đối tượng";
+$MESS["IBP_ADM_FILTRABLE"] = "Thể hiện bộ lọc";
+$MESS["IBP_ADM_HINT"] = "Gợi ý";
+$MESS["IBP_ADM_ID"] = "ID";
+$MESS["IBP_ADM_IS_REQUIRED"] = "Yêu cầu";
+$MESS["IBP_ADM_MULTIPLE"] = "Nhiều";
+$MESS["IBP_ADM_NAME"] = "Tên";
+$MESS["IBP_ADM_PAGER"] = "Các thuộc tính";
+$MESS["IBP_ADM_PROPERTY_TYPE"] = "Kiểu";
+$MESS["IBP_ADM_SAVE_ERROR"] = "Lỗi lưu dữ liệu ##ID#: #ERROR_TEXT#";
+$MESS["IBP_ADM_SEARCHABLE"] = "Tìm kiếm";
+$MESS["IBP_ADM_SORT"] = "Sắp xếp";
+$MESS["IBP_ADM_TITLE"] = "#IBLOCK_NAME#: Các đặc tính";
+$MESS["IBP_ADM_TO_ADD"] = "Thêm đặc tính";
+$MESS["IBP_ADM_TO_ADD_TITLE"] = "Thêm đặc tính mới";
+$MESS["IBP_ADM_WITH_DESCRIPTION"] = "Đã mô tả";
+$MESS["IBP_ADM_XML_ID"] = "Mã ngoài";
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "Kích hoạt";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Đã chọn:";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "Tắt kích hoạt";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "Xóa";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Đã chọn:";
+?>

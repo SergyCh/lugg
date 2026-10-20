@@ -1,0 +1,14 @@
+<?php
+$MESS["LANDING_TABLE_FIELD_ACTIVE"] = "Aktif";
+$MESS["LANDING_TABLE_FIELD_CODE"] = "ID";
+$MESS["LANDING_TABLE_FIELD_CONTENT"] = "Konten blok";
+$MESS["LANDING_TABLE_FIELD_CREATED_BY_ID"] = "Dibuat oleh ID pengguna";
+$MESS["LANDING_TABLE_FIELD_DATE_CREATE"] = "Dibuat pada";
+$MESS["LANDING_TABLE_FIELD_DATE_MODIFY"] = "Dimodifikasi pada";
+$MESS["LANDING_TABLE_FIELD_DELETED"] = "Dihapus atau tidak";
+$MESS["LANDING_TABLE_FIELD_DESIGNED"] = "Blok telah dimodifikasi oleh pengguna";
+$MESS["LANDING_TABLE_FIELD_LID"] = "ID Landing";
+$MESS["LANDING_TABLE_FIELD_MODIFIED_BY_ID"] = "Dimodifikasi oleh ID pengguna";
+$MESS["LANDING_TABLE_FIELD_PARENT_ID"] = "Blok induk";
+$MESS["LANDING_TABLE_FIELD_PUBLIC"] = "Publik";
+$MESS["LANDING_TABLE_FIELD_SORT"] = "Sortir";

@@ -1,0 +1,33 @@
+<?
+$MESS["MAIN_RATING_EDIT_RECORD"] = "Chỉnh sửa Đánh giá # #ID#";
+$MESS["MAIN_RATING_NEW_RECORD"] = "Đánh giá mới";
+$MESS["RATING_DEF_NAME"] = "Đánh giá người dùng";
+$MESS["RATING_EDIT_ADD"] = "Thêm";
+$MESS["RATING_EDIT_ADD_TITLE"] = "Thêm mới Đánh giá";
+$MESS["RATING_EDIT_CALC_METHOD_AVG"] = "Trung bình";
+$MESS["RATING_EDIT_CALC_METHOD_SUM"] = "Số tiền";
+$MESS["RATING_EDIT_CAT_RATING_COMPONENT"] = "Đánh giá Tiêu chuẩn";
+$MESS["RATING_EDIT_CAT_WHAT_NEW_CALC"] = "Đánh giá kết quả";
+$MESS["RATING_EDIT_DEL"] = "Xoá";
+$MESS["RATING_EDIT_DEL_CONF"] = "Bạn có chắc chắn muốn xóa đánh giá này?";
+$MESS["RATING_EDIT_DEL_TITLE"] = "Xóa đánh giá này";
+$MESS["RATING_EDIT_ERROR"] = "Lỗi lưu bản ghi.";
+$MESS["RATING_EDIT_FRM_ACTIVE"] = "Kích hoạt:";
+$MESS["RATING_EDIT_FRM_AUTHORITY"] = "Sử dụng Đánh giá này để tính toán quyền hạn";
+$MESS["RATING_EDIT_FRM_CALC_METHOD"] = "Phương pháp tính toán:";
+$MESS["RATING_EDIT_FRM_CUR_VAL"] = "Thêm trường đối với giá trị hiện tại:";
+$MESS["RATING_EDIT_FRM_NAME"] = "Tiêu đề:";
+$MESS["RATING_EDIT_FRM_NEW_CALC"] = "Thiết lập lại kết quả đánh giá sau khi lưu tham số";
+$MESS["RATING_EDIT_FRM_POSITION"] = "Tính toán Đánh giá Vị trí";
+$MESS["RATING_EDIT_FRM_PREV_VAL"] = "Thêm trường đối với giá trị trước:";
+$MESS["RATING_EDIT_FRM_TYPE_ID"] = "Đối tượng được đánh giá:";
+$MESS["RATING_EDIT_SUCCESS"] = "Các bản ghi đã được lưu thành công.";
+$MESS["RATING_EDIT_TAB_MAIN"] = "Tham số chính";
+$MESS["RATING_EDIT_TAB_MAIN_TITLE"] = "Tên, đối tượng và tiêu chí Đánh giá";
+$MESS["RATING_FIELDS_DEF_DESC"] = "Giá trị phụ thuộc vào kết quả bỏ phiếu.";
+$MESS["RATING_FIELDS_DEF_FORMULA"] = "Tổng số * K";
+$MESS["RATING_FIELDS_DEF_FORMULA_DESC"] = "tổng số - kết quả biểu quyết; K - người dùng xác định nhân tố.";
+$MESS["RATING_FIELDS_DEF_NAME"] = "Nhân tố:";
+$MESS["RATING_LIST"] = "Tất cả Đánh giá";
+$MESS["RATING_LIST_TITLE"] = "Xem tất cả các đánh giá";
+?>

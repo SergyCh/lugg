@@ -1,0 +1,8 @@
+<?php
+$MESS["C2IT_COST_PRICE"] = "購買價";
+$MESS["C2IT_COST_PRICE_EXT"] = "購買價：";
+$MESS["C2IT_MEASURE"] = "測量單位";
+$MESS["C2IT_SERVICE_COST_PRICE"] = "服務費用：";
+$MESS["C2IT_SERVICE_SIMPLE_AVAILABLE"] = "可用性：";
+$MESS["C2IT_UF_SYSTEM_FIELDS"] = "系統喜好設定";
+$MESS["CAT_VAT"] = "稅率";

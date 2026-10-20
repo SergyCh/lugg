@@ -1,0 +1,33 @@
+<?
+$MESS["AUTH_CAPTCHA_PROMT"] = "イメージからテキストを入力";
+$MESS["AUTH_CHANGE"] = "パスワードを変更する";
+$MESS["AUTH_CHANGE_PASSWORD"] = "パスワードの変更";
+$MESS["AUTH_CHANGE_PASSWORD_1"] = "チェックワードと新しいパスワードを入力してください";
+$MESS["AUTH_CHANGE_PASSWORD_2"] = "パスワードは正常に変更されました";
+$MESS["AUTH_CHECKWORD"] = "チェック文字列:";
+$MESS["AUTH_FORGOT_PASSWORD"] = "パスワードを忘れた場合、またはパスワードを変更したい場合は、";
+$MESS["AUTH_FORGOT_PASSWORD_1"] = "パスワードを忘れた場合は、ログインまたはEメールを入力してください <br>アカウント情報がEメールで送信されます";
+$MESS["AUTH_FORGOT_PASSWORD_2"] = "パスワードをお忘れですか?";
+$MESS["AUTH_GET_CHECK_STRING"] = "チェック文字列を取得する";
+$MESS["AUTH_GET_CHECK_STRING_SENT"] = "チェックワードが送信されました";
+$MESS["AUTH_GOTO_AUTH_FORM"] = "ログイン";
+$MESS["AUTH_GOTO_AUTH_FORM_1"] = "ログイン";
+$MESS["AUTH_GOTO_CHANGE_FORM"] = "パスワードを変更する";
+$MESS["AUTH_GOTO_FORGOT_FORM"] = "パスワードを回復";
+$MESS["AUTH_LOGIN"] = "ユーザー名";
+$MESS["AUTH_NEW_PASSWORD"] = "新しいパスワード:";
+$MESS["AUTH_NEW_PASSWORD_CONFIRM"] = "パスワードの確認";
+$MESS["AUTH_NEW_PASSWORD_CONFIRM_WRONG"] = "入力したパスワードが一致しませんでした";
+$MESS["AUTH_NW_SECTION"] = "または";
+$MESS["AUTH_OR"] = "または";
+$MESS["AUTH_OTP_PASS"] = "ワンタイムパスワード";
+$MESS["AUTH_OTP_REMEMBER_ME"] = "このコンピュータにワンタイムパスワードを記憶する";
+$MESS["AUTH_PASSWORD"] = "パスワード";
+$MESS["AUTH_PLEASE_AUTH"] = "ログインしてください:";
+$MESS["AUTH_REMEMBER_ME"] = "このコンピューターでログインを記憶する";
+$MESS["AUTH_SEND"] = "送信";
+$MESS["admin_authorize_error"] = "認証に失敗しました";
+$MESS["admin_authorize_info"] = "情報";
+$MESS["admin_change_password_error"] = "パスワードの変更中にエラーが発生しました!";
+$MESS["admin_forgot_password_error"] = "パスワードの回復中にエラーが発生しました!";
+?>

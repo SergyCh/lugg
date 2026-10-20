@@ -1,0 +1,17 @@
+<?
+$MESS["CAT_MEASURE_ADD_NEW"] = "追加";
+$MESS["CAT_MEASURE_ADD_NEW_ALT"] = "新しい測定単位を追加する";
+$MESS["CAT_MEASURE_ADD_NEW_OKEI"] = "コードレジストリから追加する";
+$MESS["CAT_MEASURE_ADD_NEW_OKEI_ALT"] = "レジストリから新しい測定単位を追加する";
+$MESS["CAT_MEASURE_CODE"] = "ID";
+$MESS["CAT_MEASURE_DELETE_ALT"] = "削除";
+$MESS["CAT_MEASURE_DELETE_CONFIRM"] = "この単位を削除してもよろしいですか?";
+$MESS["CAT_MEASURE_EDIT_ALT"] = "編集";
+$MESS["CAT_MEASURE_IS_DEFAULT"] = "デフォルト";
+$MESS["CAT_MEASURE_MEASURE_TITLE"] = "単位名";
+$MESS["CAT_MEASURE_SYMBOL_INTL"] = "単位記号（世界共通）";
+$MESS["CAT_MEASURE_SYMBOL_LETTER_INTL"] = "コード名（国際）";
+$MESS["CAT_MEASURE_SYMBOL_RUS"] = "単位記号";
+$MESS["CAT_MEASURE_TITLE"] = "測定単位";
+$MESS["CAT_STORE_INDEX_TITLE"] = "倉庫の場所のリスト";
+?>

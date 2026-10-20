@@ -1,0 +1,36 @@
+<?
+$MESS["ERROR_ADD_SMILE"] = "絵文字の追加中にエラーが発生しました";
+$MESS["ERROR_BAD_SESSID"] = "あなたのセッションは期限切れです。 操作を繰り返してください";
+$MESS["ERROR_COPY_IMAGE"] = "画像の読み込み中にエラーが発生しました  おそらく、書き込み権限では不十分です";
+$MESS["ERROR_EDIT_SMILE"] = "絵文字の編集中にエラーが発生しました";
+$MESS["ERROR_EXISTS_IMAGE"] = "この名前の画像は既に存在します";
+$MESS["SMILE_BTN_BACK"] = "絵文字";
+$MESS["SMILE_BTN_DELETE"] = "削除";
+$MESS["SMILE_BTN_DELETE_CONFIRM"] = "絵文字を削除してもよろしいですか?";
+$MESS["SMILE_BTN_NEW"] = "新しく追加する";
+$MESS["SMILE_EDIT_RECORD"] = "絵文字の編集";
+$MESS["SMILE_HIDDEN"] = "非公開の顔文字";
+$MESS["SMILE_IMAGE"] = "画像";
+$MESS["SMILE_IMAGE_HD"] = "高精細(HD)";
+$MESS["SMILE_IMAGE_HR"] = "高解像度";
+$MESS["SMILE_IMAGE_HR_TITLE"] = "ピクセル密度の増加により、イメージがシャープに見えます";
+$MESS["SMILE_IMAGE_HR_TITLE_2"] = "HDおよびUltra HD画像をアップロードします  彼らはHDモニターでもっとよく見えます";
+$MESS["SMILE_IMAGE_NAME"] = "絵文字名";
+$MESS["SMILE_IMAGE_NAME_DE"] = "ドイツ語";
+$MESS["SMILE_IMAGE_NAME_EN"] = "英語";
+$MESS["SMILE_IMAGE_NAME_RU"] = "ロシア";
+$MESS["SMILE_IMAGE_NOTE_2"] = "スマイルサイズが推奨されています:20?20または40?40の人事イメージ<br>アイコンサイズ:15?15または30?30人のHRアイコン";
+$MESS["SMILE_IMAGE_SD"] = "標準画質(SD)";
+$MESS["SMILE_IMAGE_UHD"] = "超高精細(超HD)";
+$MESS["SMILE_IMAGE_UPLOAD"] = "新しい画像";
+$MESS["SMILE_NEW_RECORD"] = "絵文字を追加";
+$MESS["SMILE_SET_ID"] = "設定";
+$MESS["SMILE_SORT"] = "並べ替え";
+$MESS["SMILE_TAB_SMILE"] = "パラメータ";
+$MESS["SMILE_TAB_SMILE_DESCR"] = "絵文字のパラメータ";
+$MESS["SMILE_TYPE"] = "タイプ";
+$MESS["SMILE_TYPE_ICON"] = "アイコン";
+$MESS["SMILE_TYPE_SMILE"] = "絵文字";
+$MESS["SMILE_TYPING"] = "絵文字の書き方 (コーディング)";
+$MESS["SMILE_TYPING_NOTE"] = "複数のタイピングをスペースで区切る";
+?>

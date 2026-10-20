@@ -1,0 +1,30 @@
+<?
+$MESS["BASE_CURRENCY"] = "Baz para birimi:";
+$MESS["COP_SYS_ROU"] = "Servis işlemleri";
+$MESS["CO_TAB_RIGHTS"] = "Erişim";
+$MESS["CO_TAB_RIGHTS_TITLE"] = "Modül Erişim İzinleri";
+$MESS["CURRENCY_AGENTS"] = "Aracılar";
+$MESS["CURRENCY_AGENTS_ACTIVATE"] = "Aracıyı etkinleştir";
+$MESS["CURRENCY_AGENTS_ACTIVE_NO"] = "Hayır";
+$MESS["CURRENCY_AGENTS_ACTIVE_YES"] = "Evet";
+$MESS["CURRENCY_AGENTS_CREATE_AGENT"] = "Aracı oluştur";
+$MESS["CURRENCY_AGENTS_DEACTIVATE"] = "Aracıyı devredışı bırak";
+$MESS["CURRENCY_AGENTS_LAST_EXEC"] = "Son Çalıştırma";
+$MESS["CURRENCY_AGENTS_NEXT_EXEC"] = "Sonraki Çalışma";
+$MESS["CURRENCY_AGENTS_PLANNED_NEXT_EXEC"] = "İlk planlanan çalışma";
+$MESS["CURRENCY_AGENTS_TITLE"] = "Modül aracıları hakkında bilgi";
+$MESS["CURRENCY_BASE_RATE"] = "Geçerli Temel fiyatlar";
+$MESS["CURRENCY_BASE_RATE_AGENT"] = "Para birimi Bankası Döviz Kuru hesaplama aracı";
+$MESS["CURRENCY_BASE_RATE_AGENT_ABSENT"] = "Dikkat! Para birimi değişim oranları hesaplama aracısı eksik!";
+$MESS["CURRENCY_BASE_RATE_AGENT_ACTIVE"] = "Aktif";
+$MESS["CURRENCY_BASE_RATE_TITLE"] = "Baz para birimi için güncel döviz kurları";
+$MESS["CURRENCY_PROCEDURES"] = "Servis işlemleri";
+$MESS["CURRENCY_SETTINGS"] = "Genel Ayarlar";
+$MESS["CURRENCY_SETTINGS_TITLE"] = "Modül için temel parametreler";
+$MESS["CUR_OPTIONS_BTN_HINT_RESTORE_DEFAULT"] = "Varsayılan değerleri ayarla";
+$MESS["CUR_OPTIONS_BTN_HINT_RESTORE_DEFAULT_WARNING"] = "Dikkat! Tüm parametreler varsayılan değerlerine döndürülecek. Devam etmek istiyor musun?";
+$MESS["CUR_OPTIONS_BTN_RESET"] = "Sıfırla";
+$MESS["CUR_OPTIONS_BTN_RESTORE_DEFAULT"] = "Varsayılan";
+$MESS["CUR_OPTIONS_BTN_SAVE"] = "Kaydet";
+$MESS["CUR_PROCEDURES_BTN_RECALC"] = "Yeniden hesapla";
+?>

@@ -1,0 +1,35 @@
+<?
+$MESS["INTR_HIRED"] = "İşe alınan";
+$MESS["INTR_IBLOCK_REQUIRED"] = "İntranet modülü Bilgi Blokları modülünü gerektirir.";
+$MESS["INTR_IBLOCK_TOP_SECTION_WARNING"] = "Şirket yapısı sadece bir tane en üst seviye bölüm içerebilir.";
+$MESS["INTR_OUTLOOK_PREFIX_CONTACTS"] = "İntranet Portalı";
+$MESS["INTR_OUTLOOK_TASK_NO_TITLE"] = "(başlıksız)";
+$MESS["INTR_OUTLOOK_TITLE_CONTACTS"] = "Çalışanlar";
+$MESS["INTR_OUTLOOK_TITLE_CONTACTS_EXTRANET"] = "Kişiler";
+$MESS["INTR_OUTLOOK_TITLE_TASKS"] = "Görevlerim";
+$MESS["INTR_SET_BUT_HINT"] = "Portalını yeniden yapılandırmak için İntranet Portal Sihirbazı'nı çalıştır.<br /><br />";
+$MESS["INTR_SET_BUT_HINT_CLEARING"] = "<b>Temizlik Sihirbazı</b> gerçek içerikler koymadan önce demo verilerini portaldan temizlemene yardımcı olur.";
+$MESS["INTR_SET_BUT_HINT_EXTRANET"] = "<b>Extranet Sihirbazı</b> Extranet site kurulumu ve yapılandırması boyunca sana ehberli edecek.<br /><br />";
+$MESS["INTR_SET_BUT_TEXT"] = "Site#BR#Sihirbazı";
+$MESS["INTR_SET_BUT_TITLE"] = "Portal tasarım temasını değiştirmek için yapılandırma sihirbazını çalıştır";
+$MESS["INTR_SET_CLEAN_TEXT"] = "Temizleme Sihirbazı";
+$MESS["INTR_SET_CLEAN_TITLE"] = "Demo Verisi Temizleme Sihirbazı'nı Çalıştır";
+$MESS["INTR_SET_EXT_TEXT"] = "Extranet Yapılandırma Sihirbazı";
+$MESS["INTR_SET_EXT_TITLE"] = "Extranet Yapılandırma Sihirbazı'nı Çalıştır";
+$MESS["INTR_SET_WIZ_TEXT"] = "Yapılandırma Sihirbazı";
+$MESS["INTR_SET_WIZ_TITLE"] = "Portal tasarım temasını değiştirmek için yapılandırma sihirbazını çalıştır";
+$MESS["INTR_SOCNET_LOG_ENTITY_MAIL"] = "Haber akışı";
+$MESS["INTR_SOCNET_LOG_LIST_N_ALL"] = "Tüm Haberler";
+$MESS["INTR_SOCNET_LOG_N"] = "Haber akışı";
+$MESS["INTR_SOCNET_LOG_NEWS"] = "Haber Ögesi";
+$MESS["INTR_SOCNET_LOG_NEWS_COMMENT_TITLE"] = "\"#TITLE#\" başlığına yorum yap";
+$MESS["INTR_SOCNET_LOG_NEWS_COMMENT_TITLE_MAIL"] = "\"#TITLE#\" başlığındaki bir yorum \"#ENTITY#\" haber kaynağında eklendi.";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS"] = "Bu haber kaynağındaki tüm etkinlikler";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS_1"] = "#TITLE# haber kaynağı";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS_2"] = "#TITLE# haber kaynağı girişleri";
+$MESS["INTR_SOCNET_LOG_NEWS_TITLE"] = "Haber ögesi eklendi veya güncellendi: \"#TITLE#\"";
+$MESS["INTR_SOCNET_LOG_NEWS_TITLE_MAIL"] = "\"#ENTITY#\" haber akışında \"#TITLE#\" haber ögesi eklendi veya güncellendi";
+$MESS["INTR_SOCNET_LOG_XDI_N"] = "Haber akışı";
+$MESS["INTR_SONET_ADD_COMMENT_SOURCE_ERROR"] = "Bir etkinlik kaynağı için yorum ekleme başarısız oldu.";
+$MESS["INTR_SONET_LOG_DATA_TITLE_IMPORTANT_24"] = "Önemli!";
+?>

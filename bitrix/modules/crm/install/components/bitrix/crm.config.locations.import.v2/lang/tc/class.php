@@ -1,0 +1,5 @@
+<?
+$MESS["SALE_CCLI2_CRM_MODULE_NOT_INSTALL"] = "未安裝 CRM 模組。";
+$MESS["SALE_CCLI2_CRM_MODULE_WRITE_ACCESS_DENIED"] = "已拒絕對 CRM 模組參數的寫入存取。";
+$MESS["SALE_SLI_SALE_MODULE_NOT_INSTALL"] = "未安裝 e-Store 模組。";
+?>

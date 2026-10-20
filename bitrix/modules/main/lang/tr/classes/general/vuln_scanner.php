@@ -1,0 +1,38 @@
+<?
+$MESS["VULNSCAN_CODE_HELP"] = "Bir saldırgan rastgele PHP kodu ekleyebilir ve çalıştırabilir. Daha fazla oku: <a href=\"http://cwe.mitre.org/data/definitions/78.html\">http://cwe.mitre.org/data/definitions/78.html</a>";
+$MESS["VULNSCAN_CODE_HELP_SAFE"] = "<b>EscapePHPString</b> kullanarak kullanıcı girişini filtrele.";
+$MESS["VULNSCAN_CODE_NAME"] = "İsteğe bağlı kod yürütümü";
+$MESS["VULNSCAN_DATABASE_HELP"] = "Bir saldırgan sorguya rastgele SQL komutları ekleyebilir ki bu oldukça tehlikelidir. Kullanıcı verilerini sunucuya göndermeden önce filtrelemen önerilir. Daha fazla oku: <a href=\"https://www.owasp.org/index.php/SQL_Injection\">https://www.owasp.org/index.php/SQL_Injection</a>";
+$MESS["VULNSCAN_DATABASE_HELP_SAFE"] = "Sayısal veriler için açık tür dökümler kullan  (int, float vb.). Dizi verisi için mysql_escape_string kullan, \$DB-> ForSQL() ve benzer alışılmış çalışma yöntemi. Veri uzunluğunu kontrol et.";
+$MESS["VULNSCAN_DATABASE_NAME"] = "SQL Enjeksiyonu";
+$MESS["VULNSCAN_DYNAMIC_FUNCTION"] = "Dinamik fonksiyon araması!";
+$MESS["VULNSCAN_EXEC_HELP"] = "Bir saldırgan rastgele kod veya komut ekleyebilir ve çalıştırabilir. Bu son derece tehlikelidir. Daha fazla oku: <a href=\"http://cwe.mitre.org/data/definitions/78.html\">http://cwe.mitre.org/data/definitions/78.html</a>";
+$MESS["VULNSCAN_EXEC_HELP_SAFE"] = "Değişken değerlerinin geçerli ve izin verilen aralıkta olduğunu kontrol et. Örneğin, ulusal karakterleri ve noktalama işaretini reddetmek isteyebilirsin. İzin verilen aralık proje gereksinimlerinde belirtilmiştir. Garantiye almak için escapeshellcmd ve escapeshellarg kullan.";
+$MESS["VULNSCAN_EXEC_NAME"] = "İsteğe bağlı komut yürütümü";
+$MESS["VULNSCAN_EXTRACT"] = "Daha önceden başlatılmış değişkenlerin üzerine yazılabilir!";
+$MESS["VULNSCAN_FILE"] = "Dosya";
+$MESS["VULNSCAN_FIULECHECKED"] = "Kontrol edilen dosyalar:";
+$MESS["VULNSCAN_HEADER_HELP"] = "Bir saldırgan HTTP cevap başlığına ekleme yaparak yeniden yönlendirme ya da zarar verici HTML/JS kodu ekleyebilir. Cevap başlığına gönderilmeden önce yeni satırları filtrelemen önerlr. PHP 5.4 öncesi için geçerlidir. Daha fazlasını oku: <a href=\"http://www.infosecwriters.com/text_resources/pdf/HTTP_Response.pdf\">http://www.infosecwriters.com/text_resources/pdf/HTTP_Response.pdf</a>";
+$MESS["VULNSCAN_HEADER_HELP_SAFE"] = "Başlığa metin eklemeden önce yeni satırları filtrelemen önerilir.";
+$MESS["VULNSCAN_HEADER_NAME"] = "HTTP Yanıtı Bölme";
+$MESS["VULNSCAN_HELP_FUNCTION"] = "İşlev/Yöntem";
+$MESS["VULNSCAN_HELP_INPUT"] = "Kaynak";
+$MESS["VULNSCAN_HELP_SAFE"] = "Güvende Ol!";
+$MESS["VULNSCAN_HELP_VULNTYPE"] = "Saldırıya açıklık türü";
+$MESS["VULNSCAN_INCLUDE_HELP"] = "Bir saldırgan yerel ve/veya uzak dosyalara bağlanabilir ya da web sitesi dosyalarını okuyabilir. Kullanıcı verilerini kullanmadan önce içlerindeki yolları kurallara uygun hale getirmen önerilir. Daha fazla oku: <a href=\"https://rdot.org/forum/showthread.php?t=343\">https://rdot.org/forum/showthread.php?t=343</a>";
+$MESS["VULNSCAN_INCLUDE_HELP_SAFE"] = "Yolları kullanmadan önce standartlaştır.";
+$MESS["VULNSCAN_INCLUDE_NAME"] = "Dosya Dahil Etme";
+$MESS["VULNSCAN_OTHER_HELP"] = "Açıklama yok.";
+$MESS["VULNSCAN_OTHER_NAME"] = "Potansiyel sistem mantığı değişimi";
+$MESS["VULNSCAN_POP_HELP"] = "Kullanıcı verisinin serileştirilmesinin kaldırılması ciddi bir hasara yol açabilir. Daha fazla oku: <a href=\"https://rdot.org/forum/showthread.php?t=950\">https://rdot.org/forum/showthread.php?t=950</a>";
+$MESS["VULNSCAN_POP_NAME"] = "Veri serileştirme";
+$MESS["VULNSCAN_REQUIRE"] = "Gerekli Haller";
+$MESS["VULNSCAN_SIMILAR"] = "Benzer";
+$MESS["VULNSCAN_TOKENIZER_NOT_INSTALLED"] = "PHP tokenizer aktif değil. Testi tamamlamak için lütfen aktif et.";
+$MESS["VULNSCAN_UNKNOWN"] = "Potansiyel zayıflık";
+$MESS["VULNSCAN_UNKNOWN_HELP"] = "Açıklama yok.";
+$MESS["VULNSCAN_VULNCOUNTS"] = "Potansiyel problemler bulundu: ";
+$MESS["VULNSCAN_XSS_HELP"] = "Bir saldırgan kurbanın tarayıcısının içerisinde rastgele zararlı HTML/JS kodları çalıştırabilir. Değişkenleri HTML/JS çıkışından önce filtrelemen tavsiye edilir.<br>Daha fazla oku: <a href=\"https://www.owasp.org/index.php/Cross-site_Scripting_(XSS)\">https://www.owasp.org/index.php/Cross-site_Scripting_(XSS)</a>";
+$MESS["VULNSCAN_XSS_HELP_SAFE"] = "<b>htmlspecialcharsbx</b> kullan. Etiket nitelik değerleri her zaman çift tırnak içindedir. Gerektiğinde, protokol belirleyiciyi (http) href ve src nitelik değerlerine zorla.";
+$MESS["VULNSCAN_XSS_NAME"] = "Siteler arası komut dosyası çalıştırma";
+?>

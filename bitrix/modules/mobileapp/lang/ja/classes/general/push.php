@@ -1,0 +1,4 @@
+<?
+$MESS["MOBILEAPP_PUSH_SECTIONS"] = "パラメータグループ";
+$MESS["MOBILEAPP_PUSH_TITLE"] = "PUSH通知を構成する";
+?>

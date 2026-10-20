@@ -1,0 +1,30 @@
+<?
+$MESS["ECLF_DESTINATION"] = "Anggota";
+$MESS["ECLF_EVENT_ALL_DAY"] = "Sepanjang hari";
+$MESS["ECLF_EVENT_DESCRIPTION"] = "Deskripsi";
+$MESS["ECLF_EVENT_FROM"] = "Tanggal mulai";
+$MESS["ECLF_EVENT_FROM_DATE_TIME"] = "Event akan mulai pada";
+$MESS["ECLF_EVENT_LOCATION"] = "Lokasi event";
+$MESS["ECLF_EVENT_NAME"] = "Nama event";
+$MESS["ECLF_EVENT_REMIND"] = "Atur pengingat";
+$MESS["ECLF_EVENT_REMIND_FOR"] = "Atur pengingat";
+$MESS["ECLF_EVENT_TO"] = "Tanggal selesai";
+$MESS["ECLF_EVENT_TO_DATE_TIME"] = "Event akan berakhir pada";
+$MESS["ECLF_HIDE_ADD_SECT"] = "Sembunyikan parameter ekstra";
+$MESS["ECLF_LHE_CREATE_LINK"] = "Tautan";
+$MESS["ECLF_LHE_SHOW_PANEL"] = "Editor Visual";
+$MESS["ECLF_LHE_UPLOAD_FILE"] = "Unggah file";
+$MESS["ECLF_LHE_VIDEO"] = "Tambahkan video";
+$MESS["ECLF_PLANNER_FULL_FORM"] = "Detail";
+$MESS["ECLF_PLANNER_PROPOSE_TIME"] = "Pilih waktu";
+$MESS["ECLF_PLANNER_TITLE"] = "Penjadwal";
+$MESS["ECLF_REM_DAY"] = "hari";
+$MESS["ECLF_REM_HOUR"] = "jam";
+$MESS["ECLF_REM_MIN"] = "menit";
+$MESS["ECLF_SHOW_ADD_SECT"] = "Selengkapnya";
+$MESS["ECLF_TIME_FROM"] = "Pilih tanggal mulai dan waktu";
+$MESS["ECLF_TIME_TO"] = "Pilih tanggal selesai dan waktu";
+$MESS["ECL_T_ACCESS_DENIED"] = "Akses ditolak";
+$MESS["ECL_T_INACTIVE_FEATURE"] = "Kalender event pengguna tidak tersedia.";
+$MESS["ECL_T_NO_ITEMS"] = "Tidak ada event terdekat.";
+?>

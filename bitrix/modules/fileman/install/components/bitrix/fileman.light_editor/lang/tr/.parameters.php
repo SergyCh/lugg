@@ -1,0 +1,29 @@
+<?
+$MESS["LHE_PAR_VIDEO_ONLY_FLV"] = "(sadece Flash player)";
+$MESS["LHE_PAR_VIDEO_ONLY_WMV"] = "(sadece Silverlight player)";
+$MESS["LHE_GROUP_BASE_SETTINGS"] = "Ana Ayarlar";
+$MESS["LHE_PAR_USE_FILE_DIALOGS"] = "Dosya iletişim kutusu etkinleştirme";
+$MESS["LHE_PAR_AUTO_RESIZE"] = "Düzenleyici Alanını Metne Göre Otomatik Olarak Yeniden Boyutlandır (büyüt)";
+$MESS["LHE_PAR_WIDTH"] = "Editör Genişliği";
+$MESS["LHE_PAR_HEIGHT"] = "Editör Yüksekliği";
+$MESS["LHE_GROUP_ADDITIONAL_SETTINGS"] = "Ek Ayarlar";
+$MESS["LHE_PAR_ADVANCED_MODE"] = "Gelişmiş ayarları etkinleştir";
+$MESS["LHE_PAR_CONTENT"] = "HTML Metin";
+$MESS["LHE_PAR_JS_OBJ_NAME"] = "JavaScript Nesne İsmi";
+$MESS["LHE_PAR_INPUT_NAME"] = "Kontrol Adı";
+$MESS["LHE_PAR_ID"] = "Kontrol Kimliği";
+$MESS["LHE_PAR_INPUT_ID"] = "Kontrol Kimliği";
+$MESS["LHE_PAR_VIDEO_LOGO"] = "Logo Görseli Dosyası Yolu";
+$MESS["LHE_PAR_VIDEO_MAX_WIDTH"] = "Maks. Video Genişliği";
+$MESS["LHE_PAR_VIDEO_MAX_HEIGHT"] = "Maks. Video Yüksekliği";
+$MESS["LHE_PAR_WMODE_WINDOW"] = "Normal";
+$MESS["LHE_PAR_WMODE_OPAQUE"] = "Opak";
+$MESS["LHE_PAR_VIDEO_BUFFER"] = "Oynatıcı Ara Bellek Uzunluğu (sn.)";
+$MESS["LHE_PAR_VIDEO_WINDOWLESS"] = "Pencere Modu (penceresiz)";
+$MESS["LHE_PAR_VIDEO_WMODE"] = "Pencere Modu (WMode)";
+$MESS["LHE_PAR_WMODE_TRANSPARENT"] = "Şeffaf";
+$MESS["LHE_GROUP_VIDEO_SETTINGS"] = "Video Ayarları";
+$MESS["LHE_PAR_VIDEO_SKIN"] = "Video Deseni Yolu";
+$MESS["LHE_PAR_VIDEO_ALLOW_VIDEO"] = "Video Gömmeye İzin Ver";
+$MESS["LHE_PAR_RESIZABLE"] = "Yeniden boyutlandırılabilir Düzenleyici Alanı";
+?>

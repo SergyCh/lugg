@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_DATA_GROUP_DATE"] = "时间";
+$MESS["CRM_DATA_GROUP_USER"] = "员工";
+?>

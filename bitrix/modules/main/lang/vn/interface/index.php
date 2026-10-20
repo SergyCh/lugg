@@ -1,0 +1,36 @@
+<?
+$MESS["admin_index_menu"] = "Menu";
+$MESS["admin_index_perf"] = "Hiệu suất hình ảnh";
+$MESS["admin_index_perf_check"] = "Kiểm tra";
+$MESS["admin_index_perf_current"] = "Tiêu chuẩn hiện tại:";
+$MESS["admin_index_perf_installed"] = "Được cài đặt";
+$MESS["admin_index_perf_level"] = "Bạn có thể kiểm tra hiệu năng hiện tại của mô-đun <a href=\"perfmon_panel.php?lang=#LANGUAGE_ID#\">Bảng điều chỉnh hiệu suất</a>.";
+$MESS["admin_index_perf_module_inst"] = "Các mô-đun hiệu suất hình ảnh không được cài đặt.";
+$MESS["admin_index_perf_module_inst_desc"] = "Phân tích các mô-đun và kiểm tra hiệu suất hệ thống của bạn. Bạn được đề nghị để cài đặt các mô-đun để kiểm soát tối đa trong các hiệu suất dự án của bạn.";
+$MESS["admin_index_perf_no_result"] = "Các thử nghiệm hiệu suất đã không được thực hiện.";
+$MESS["admin_index_perf_no_result_desc"] = "Phân tích các mô-đun và kiểm tra hiệu suất hệ thống của bạn. Bạn được đề nghị để cài đặt các mô-đun để kiểm soát tối đa trong các hiệu suất dự án của bạn.";
+$MESS["admin_index_perf_not_installed"] = "Không được cài đặt";
+$MESS["admin_index_perf_test"] = "Kiểm tra";
+$MESS["admin_index_product"] = "Cung cấp bởi";
+$MESS["admin_index_product_name_1c_bitrix"] = "1C-Bitrix Site Manager";
+$MESS["admin_index_product_name_1c_bitrix_eduportal"] = "1C-Bitrix Education Portal";
+$MESS["admin_index_product_name_1c_bitrix_gosportal"] = "1C-Bitrix Government Portal";
+$MESS["admin_index_product_name_1c_bitrix_gossite"] = "1C-Bitrix Government Site";
+$MESS["admin_index_product_name_1c_bitrix_portal"] = "1C-Bitrix Intranet";
+$MESS["admin_index_product_name_bitrix"] = "Bitrix Site Manager";
+$MESS["admin_index_product_name_bitrix_portal"] = "Bitrix24";
+$MESS["admin_index_project"] = "Chào mừng đến với Bảng Điều khiển của";
+$MESS["admin_index_sec"] = "Chủ động bảo vệ";
+$MESS["admin_index_sec_check"] = "Kiểm tra tham số";
+$MESS["admin_index_sec_filter_desc"] = "Bộ lọc thông minh giúp bảo vệ trang web của bạn chống lại tất cả các cuộc tấn công vào các ứng dụng web. Bộ lọc thông minh nhận ra và ngăn chặn các yêu cầu độc hại bằng cách sử dụng một hệ thống phát hiện xâm nhập. Đó là đề nghị để kích hoạt bộ lọc thông minh.";
+$MESS["admin_index_sec_filter_off"] = "Bộ lọc thông minh (Web Application Firewall) đã vô hiệu hóa..";
+$MESS["admin_index_sec_filter_on"] = "Bộ lọc thông minh (Web Application Firewall) được kích hoạt.";
+$MESS["admin_index_sec_filter_turn_on"] = "Kích hoạt";
+$MESS["admin_index_sec_level"] = "Bạn có thể kiểm tra mức độ bảo mật hiện tại của mô-đun ở <a href=\"security_panel.php?lang=#LANGUAGE_ID#\">Bảng điều chỉnh bảo mật</a>.";
+$MESS["admin_index_sec_module"] = "Mô-đun bảo vệ chủ động không được cài đặt.";
+$MESS["admin_index_sec_module_desc"] = "Mô-đun giúp bảo vệ trang web của bạn chống lại tất cả các cuộc tấn công vào các ứng dụng web. Đó là đề nghị để cài đặt các mô-đun bảo vệ chủ động cho an ninh tối đa trang web của bạn.";
+$MESS["admin_index_sec_module_install"] = "Cài đặt";
+$MESS["admin_index_sec_off"] = "Vô hiệu hóa";
+$MESS["admin_index_sec_on"] = "Kích hoạt";
+$MESS["admin_index_title"] = "Bảng điều khiển";
+?>

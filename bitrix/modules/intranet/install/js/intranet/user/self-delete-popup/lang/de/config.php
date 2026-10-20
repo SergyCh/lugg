@@ -1,0 +1,20 @@
+<?php
+$MESS["INTRANET_SELF_DELETE_POPUP_ADD_PARTICIPANT"] = "Administratoren auswählen";
+$MESS["INTRANET_SELF_DELETE_POPUP_BUTTON_CONTINUE"] = "Fortfahren";
+$MESS["INTRANET_SELF_DELETE_POPUP_BUTTON_CREATE_CHAT"] = "Chat erstellen";
+$MESS["INTRANET_SELF_DELETE_POPUP_BUTTON_OPEN_SETTINGS"] = "Einstellungen öffnen";
+$MESS["INTRANET_SELF_DELETE_POPUP_BUTTON_TRANSFER_RIGHTS"] = "So übertragen Sie Berechtigungen";
+$MESS["INTRANET_SELF_DELETE_POPUP_CANCEL"] = "Abbrechen";
+$MESS["INTRANET_SELF_DELETE_POPUP_CHAT_CARD_DESCRIPTION"] = "Sie können Ihren Vorgesetzten zum Chat hinzufügen, um die Löschung abzustimmen.";
+$MESS["INTRANET_SELF_DELETE_POPUP_CHAT_CARD_TITLE"] = "Chat mit dem Administrator";
+$MESS["INTRANET_SELF_DELETE_POPUP_CREATE_CHAT_ERROR"] = "Der Chat konnte nicht erstellt werden. Bitte versuchen Sie es erneut.";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_FREE_LICENSE_FIRST"] = "Sie sind derzeit der einzige Administrator dieses Bitrix24.";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_FREE_LICENSE_SECOND"] = "Um Ihr Profil zu löschen, übertragen Sie die Administratorberechtigungen an einen anderen Mitarbeiter oder löschen Sie das gesamte Bitrix24. Das können Sie in den Einstellungen tun.";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_LAST_ADMIN"] = "Sie sind derzeit der einzige Mitarbeiter in diesem Bitrix24.";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_LAST_ADMIN_PORTAL_DELETE"] = "Zusammen mit Ihrem Profil wird das gesamte Bitrix24 gelöscht und kann nicht wiederhergestellt werden.";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_PAID_LICENSE_FIRST"] = "Sie sind derzeit der einzige Administrator dieses Bitrix24.";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_PAID_LICENSE_SECOND"] = "Um Ihr Profil zu löschen, übertragen Sie zunächst die Administratorberechtigungen an einen anderen Mitarbeiter oder wenden Sie sich an [EMAIL][/EMAIL].";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_REQUEST_CHAT"] = "Nur der Administrator Ihres Bitrix24 kann Ihr Profil löschen. Erstellen Sie einen Chat, und die Nachricht mit Ihrer Anfrage wird automatisch gesendet.";
+$MESS["INTRANET_SELF_DELETE_POPUP_TITLE_CANNOT_DELETE"] = "Profil kann nicht gelöscht werden";
+$MESS["INTRANET_SELF_DELETE_POPUP_TITLE_PROFILE_DELETE"] = "Profil löschen";
+$MESS["INTRANET_SELF_DELETE_POPUP_TITLE_TRANSFER_RIGHTS"] = "Übertragen Sie Ihre Administratorberechtigungen";

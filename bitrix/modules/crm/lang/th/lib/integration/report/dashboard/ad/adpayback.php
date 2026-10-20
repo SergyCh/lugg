@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_INTEGRATION_REPORT_AD_PAYBACK_FUNNEL_TITLE"] = "ผลการทำงานของช่องทาง";
+$MESS["CRM_INTEGRATION_REPORT_AD_PAYBACK_GRID_TITLE"] = "ROI ปริมาณการใช้งาน";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["CONTACT_TYPE_EMAIL_NAME"] = "ईमेल";
+$MESS["EMAIL_TEMPLATE_USER_NAME"] = "क्लाइंट";
+?>

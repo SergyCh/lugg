@@ -1,0 +1,6 @@
+<?php
+$MESS["IMMOBILE_DENIED"] = "已拒絕存取";
+$MESS["IMMOBILE_INSTALL_TITLE"] = "模組安裝";
+$MESS["IMMOBILE_MODULE_DESCRIPTION"] = "此模組實現行動應用程式的即時通訊功能";
+$MESS["IMMOBILE_MODULE_NAME"] = "行動通訊工具";
+$MESS["IMMOBILE_UNINSTALL_TITLE"] = "模組卸載";

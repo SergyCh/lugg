@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_REQUISITE_LIST_ROW_COUNT"] = "Toplam: #ROW_COUNT#";
+?>

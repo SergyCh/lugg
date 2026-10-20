@@ -1,0 +1,10 @@
+<?php
+$MESS["LANDING_HOOK_COOKIES_AGREEMENT_ID"] = "ไอดีความยินยอม";
+$MESS["LANDING_HOOK_COOKIES_COLOR_BG"] = "สีพื้นหลัง";
+$MESS["LANDING_HOOK_COOKIES_COLOR_TEXT"] = "ไอคอนและสีข้อความ";
+$MESS["LANDING_HOOK_COOKIES_MODE_HELP"] = "รายละเอียด";
+$MESS["LANDING_HOOK_COOKIES_POSITION"] = "ตำแหน่งลิงก์";
+$MESS["LANDING_HOOK_COOKIES_POSITION_BL"] = "ซ้ายล่าง";
+$MESS["LANDING_HOOK_COOKIES_POSITION_BR"] = "ขวาล่าง";
+$MESS["LANDING_HOOK_COOKIES_TITLE"] = "ประมวลผลคุกกี้";
+$MESS["LANDING_HOOK_COOKIES_USE"] = "แสดงป้ายความยินยอมคุกกี้";

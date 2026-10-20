@@ -1,0 +1,20 @@
+<?php
+$MESS["CVAT_ACTIVE"] = "Aktif";
+$MESS["CVAT_ADD_NEW"] = "Ekle";
+$MESS["CVAT_ADD_NEW_ALT"] = "Vergi oranı ekle";
+$MESS["CVAT_ALL"] = "Tüm";
+$MESS["CVAT_DELETE_ALT"] = "Sil";
+$MESS["CVAT_DELETE_CONF"] = "Bu vergi oranını silmek istediğinden emin misin?";
+$MESS["CVAT_EDIT_ALT"] = "Düzenle";
+$MESS["CVAT_FILTER_ACTIVE"] = "Aktif";
+$MESS["CVAT_FILTER_NAME"] = "Ad";
+$MESS["CVAT_FILTER_RATE"] = "Oran";
+$MESS["CVAT_NAME"] = "Ad";
+$MESS["CVAT_NAV"] = "Vergi oranları";
+$MESS["CVAT_NO"] = "pasif";
+$MESS["CVAT_PAGE_TITLE"] = "KDV oranları";
+$MESS["CVAT_RATE"] = "Oran";
+$MESS["CVAT_SORT"] = "Sıralama";
+$MESS["CVAT_YES"] = "Aktif";
+$MESS["ERROR_DELETE_VAT"] = "Vergi oranı ##ID# silme hatası";
+$MESS["ERROR_UPDATE_VAT"] = "##ID# Vergi oranı güncelleştirilirken hata oluştu";

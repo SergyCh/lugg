@@ -1,0 +1,6 @@
+<?
+$MESS["SERVICES_MENU_COURSES"] = "コース一覧";
+$MESS["SERVICES_MENU_GRADEBOOK"] = "グレードブック";
+$MESS["SERVICES_MENU_MY_COURSES"] = "私のコース";
+$MESS["SERVICES_MENU_PROFILE"] = "プロフィール";
+?>

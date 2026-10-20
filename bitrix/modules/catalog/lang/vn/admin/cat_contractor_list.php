@@ -1,0 +1,21 @@
+<?php
+$MESS["CONTRACTOR_ADDRESS"] = "Địa chỉ";
+$MESS["CONTRACTOR_ADD_NEW"] = "Thêm nhà cung cấp";
+$MESS["CONTRACTOR_ADD_NEW_ALT"] = "Thêm nhà cung cấp";
+$MESS["CONTRACTOR_COMPANY"] = "Công ty";
+$MESS["CONTRACTOR_EMAIL"] = "E-Mail";
+$MESS["CONTRACTOR_INN"] = "ID thuế cá nhân";
+$MESS["CONTRACTOR_KPP"] = " ";
+$MESS["CONTRACTOR_PAGE_TITLE"] = "Nhà cung cấp";
+$MESS["CONTRACTOR_PERSON_NAME"] = "Họ";
+$MESS["CONTRACTOR_PERSON_TITLE"] = "Tên đầy đủ của người liên hệ";
+$MESS["CONTRACTOR_PHONE"] = "Điện thoại";
+$MESS["CONTRACTOR_POST_INDEX"] = "Mã vùng";
+$MESS["CONTRACTOR_TITLE"] = "Tên";
+$MESS["CONTRACTOR_TYPE"] = "Loại nhà cung cấp";
+$MESS["DELETE_CONTRACTOR_ALT"] = "Xoá";
+$MESS["DELETE_CONTRACTOR_CONFIRM"] = "Bạn có chắc chắn muốn xóa nhà cung cấp?";
+$MESS["EDIT_CONTRACTOR_ALT"] = "Sửa";
+$MESS["ERROR_DELETING_TYPE"] = "Lỗi khi xóa các hồ sơ";
+$MESS["ERROR_UPDATING_REC"] = "Lỗi khi cập nhật các hồ sơ";
+$MESS["group_admin_nav"] = "Nhà cung cấp";

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_AUTOMATION_TRIGGER_PASSWORD_COMMENT"] = "ट्रिगर द्वारा निर्मित";
+$MESS["CRM_AUTOMATION_TRIGGER_PASSWORD_TITLE"] = "CRM ऑटोमेशन हेतु बाहरी पहुँच";
+$MESS["CRM_AUTOMATION_TRIGGER_WEBHOOK_NAME"] = "Webhook";
+?>

@@ -1,0 +1,26 @@
+<?php
+$MESS["CLO_STORAGE_FILE_CANCEL_BTN"] = "キャンセル";
+$MESS["CLO_STORAGE_FILE_DELETE"] = "削除";
+$MESS["CLO_STORAGE_FILE_DELETE_CONF"] = "不可逆的にファイルを削除しますか?";
+$MESS["CLO_STORAGE_FILE_DELETE_PROGRESS"] = "最後の削除ファイル: <b>#last_deleted#</b>";
+$MESS["CLO_STORAGE_FILE_EXISTS_ERROR"] = "この名前のファイルは、既にクラウドストレージに存在します";
+$MESS["CLO_STORAGE_FILE_LISTING"] = "クラウドストレージのファイルリストを取得中";
+$MESS["CLO_STORAGE_FILE_LIST_ERROR"] = "ファイルリストを取得中にエラーが発生しました";
+$MESS["CLO_STORAGE_FILE_NAME"] = "名前";
+$MESS["CLO_STORAGE_FILE_OPEN_ERROR"] = "読み取りのためにファイルを開く際にエラーが発生しました";
+$MESS["CLO_STORAGE_FILE_PATH_INPUT"] = "パス";
+$MESS["CLO_STORAGE_FILE_REFRESH"] = "更新";
+$MESS["CLO_STORAGE_FILE_REFRESH_TITLE"] = "クラウドストレージのファイルリストを更新";
+$MESS["CLO_STORAGE_FILE_SHOW_DIR_SIZE"] = "フォルダサイズ";
+$MESS["CLO_STORAGE_FILE_SHOW_DIR_SIZE_TITLE"] = "ネストされたフォルダを含むフォルダサイズを表示する";
+$MESS["CLO_STORAGE_FILE_SIZE"] = "サイズ";
+$MESS["CLO_STORAGE_FILE_STOP"] = "中止";
+$MESS["CLO_STORAGE_FILE_UNKNOWN_ERROR"] = "不明なエラー[#CODE#]";
+$MESS["CLO_STORAGE_FILE_UPLOAD"] = "新しいファイル";
+$MESS["CLO_STORAGE_FILE_UPLOAD_BTN"] = "アップロード";
+$MESS["CLO_STORAGE_FILE_UPLOAD_DONE"] = "アップロードされたファイル:";
+$MESS["CLO_STORAGE_FILE_UPLOAD_ERROR"] = "ファイルアップロードエラー:";
+$MESS["CLO_STORAGE_FILE_UPLOAD_INPUT"] = "ファイル";
+$MESS["CLO_STORAGE_FILE_UPLOAD_IN_PROGRESS"] = "今すぐファイルをアップロードする:";
+$MESS["CLO_STORAGE_FILE_UPLOAD_PROGRESS"] = "アップロードされた:<b>#file_size#</b>の<b>#bytes#</b>";
+$MESS["CLO_STORAGE_FILE_UPLOAD_TITLE"] = "新しいファイルをクラウドストレージにアップロードします";

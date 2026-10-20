@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_DEAL_SETTINGS_VIEW_KANBAN"] = "取引かんばん";
+$MESS["CRM_DEAL_SETTINGS_VIEW_LIST"] = "シンプルな取引リスト";
+$MESS["CRM_DEAL_SETTINGS_VIEW_WIDGET"] = "取引分析";
+?>

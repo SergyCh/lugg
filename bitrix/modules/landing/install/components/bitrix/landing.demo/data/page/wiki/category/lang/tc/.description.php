@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_WIKI_CATEGORY-DESCRIPTION"] = "導覽頁面包含前往用戶所選類別的頁面連結。";
+$MESS["LANDING_DEMO_WIKI_CATEGORY-TITLE"] = "類別頁面";
+?>

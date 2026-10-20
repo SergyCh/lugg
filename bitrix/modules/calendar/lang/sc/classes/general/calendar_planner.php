@@ -1,0 +1,24 @@
+<?php
+$MESS["EC_PL_ATTENDEES_LAST"] = "其他与会者";
+$MESS["EC_PL_ATTENDEES_SHOW_MORE"] = "更多与会者";
+$MESS["EC_PL_ATTENDEES_TITLE"] = "与会者";
+$MESS["EC_PL_GOTO_NOW"] = "转到当前日期";
+$MESS["EC_PL_LOCKED_TITLE"] = "在当前计划中您无法选择空闲时间";
+$MESS["EC_PL_PROPOSE"] = "空闲时间";
+$MESS["EC_PL_PROPOSE_NO_RESULT"] = "抱歉，我们无法找到在最近的将来时间段中的合适时间来举行此事件。";
+$MESS["EC_PL_RESOURCE_TITLE"] = "资源";
+$MESS["EC_PL_SETTINGS"] = "设置";
+$MESS["EC_PL_SETTINGS_SCALE"] = "刻度";
+$MESS["EC_PL_SETTINGS_SCALE_1DAY"] = "1 天";
+$MESS["EC_PL_SETTINGS_SCALE_1HOUR"] = "1 小时";
+$MESS["EC_PL_SETTINGS_SCALE_2HOUR"] = "2 小时";
+$MESS["EC_PL_SETTINGS_SCALE_15MIN"] = "15 分钟";
+$MESS["EC_PL_SETTINGS_SCALE_30MIN"] = "30 分钟";
+$MESS["EC_PL_SETTINGS_SCALE_ACCURACY"] = "显示的时间";
+$MESS["EC_PL_SETTINGS_SCALE_READONLY_TITLE"] = "标记\"全天\"选项来更改刻度";
+$MESS["EC_PL_SETTINGS_SCALE_TIME"] = "显示的时间";
+$MESS["EC_PL_STATUS_H"] = "组织者";
+$MESS["EC_PL_STATUS_N"] = "已拒绝";
+$MESS["EC_PL_STATUS_Q"] = "未确认出席";
+$MESS["EC_PL_STATUS_Y"] = "已确认出席";
+$MESS["EC_PL_UNLOCK_FEATURE"] = "立即升级";

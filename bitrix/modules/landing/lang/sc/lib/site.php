@@ -1,0 +1,9 @@
+<?php
+$MESS["LANDING_CLB_ERROR_DELETE_SMN"] = "在删除站点之前，请删除 Sites24 区域中的站点页面";
+$MESS["LANDING_COPY_ERROR_FOLDER_NOT_FOUND"] = "未找到文件夹或访问被拒绝。";
+$MESS["LANDING_COPY_ERROR_MOVE_RESTRICTION"] = "无法移动文件夹。";
+$MESS["LANDING_EXPORT_ERROR"] = "“代码”参数只能包含拉丁字符和数字。";
+$MESS["LANDING_TYPE_KNOWLEDGE"] = "知识库";
+$MESS["LANDING_TYPE_PAGE"] = "登陆";
+$MESS["LANDING_TYPE_SMN"] = "项目";
+$MESS["LANDING_TYPE_STORE"] = "电子商店";

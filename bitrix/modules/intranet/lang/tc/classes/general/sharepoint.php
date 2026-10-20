@@ -1,0 +1,31 @@
+<?
+$MESS["SP_ERROR_CLASS_NOT_EXISTS"] = "處理常式類別不存在。";
+$MESS["SP_ERROR_IBLOCK_EXISTS"] = "資訊區塊已經連結至 SharePoint 清單。";
+$MESS["SP_ERROR_LIST_EXISTS"] = "SharePoint 清單已經連結至資訊區塊。";
+$MESS["SP_ERROR_MAX_ERRORS"] = "超過最大可能服務錯誤。";
+$MESS["SP_ERROR_METHOD_NOT_EXISTS"] = "用戶端 #CLASS# 不支援 #METHOD#　方式。";
+$MESS["SP_ERROR_MODULE_NOT_INSTALLED"] = "未安裝模組。";
+$MESS["SP_ERROR_WRONG_IBLOCK_ID"] = "資訊區塊無效。";
+$MESS["SP_ERROR_WRONG_SP_LIST_ID"] = "清單 ID　無效。";
+$MESS["SP_ERROR_WRONG_URL"] = "SharePoint 伺服器 URL 無效。";
+$MESS["SP_IGNORE"] = "（未指定）";
+$MESS["SP_LIST_FIELD_ACTIVE_FROM"] = "使用自";
+$MESS["SP_LIST_FIELD_ACTIVE_TO"] = "使用到";
+$MESS["SP_LIST_FIELD_CREATED_BY"] = "建立者";
+$MESS["SP_LIST_FIELD_CREATE_NONE"] = "（選取欄位類型）";
+$MESS["SP_LIST_FIELD_DATE_CREATE"] = "建立日期";
+$MESS["SP_LIST_FIELD_DETAIL_PICTURE"] = "詳圖";
+$MESS["SP_LIST_FIELD_DETAIL_TEXT"] = "詳細文字說明";
+$MESS["SP_LIST_FIELD_E"] = "繫結至項目";
+$MESS["SP_LIST_FIELD_F"] = "檔案";
+$MESS["SP_LIST_FIELD_G"] = "繫結至目錄";
+$MESS["SP_LIST_FIELD_L"] = "清單";
+$MESS["SP_LIST_FIELD_MODIFIED_BY"] = "修改者";
+$MESS["SP_LIST_FIELD_N"] = "號碼";
+$MESS["SP_LIST_FIELD_NAME"] = "名稱";
+$MESS["SP_LIST_FIELD_PREVIEW_PICTURE"] = "預覽影像";
+$MESS["SP_LIST_FIELD_PREVIEW_TEXT"] = "預覽文字";
+$MESS["SP_LIST_FIELD_S"] = "字串";
+$MESS["SP_LIST_FIELD_SORT"] = "排序";
+$MESS["SP_LIST_FIELD_TIMESTAMP_X"] = "修改日期";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ORDER_NOT_SELECTED"] = "Feld ist leer";
+$MESS["CRM_ORDER_PROPERTY_TITLE_LINK"] = "CRM-Eigenschaft: #CAPTION# (#ENTITY_NAME#)";
+$MESS["CRM_ENTITY_COMPANY"] = "Unternehmen";
+$MESS["CRM_ENTITY_CONTACT"] = "Kontakt";

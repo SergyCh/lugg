@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_PROP_SEQUENCE_DESC"] = "Sayaç";
+$MESS["IBLOCK_PROP_SEQ_SETTING_CURRENT_VALUE"] = "Geçerli sayaç değeri";
+$MESS["IBLOCK_PROP_SEQ_SETTING_WRITABLE"] = "Düzenlenebilir Değerler";
+?>

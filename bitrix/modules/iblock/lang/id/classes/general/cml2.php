@@ -1,0 +1,5 @@
+<?php
+$MESS["IBLOCK_XML2_ID"] = "ID";
+$MESS["IBLOCK_XML2_OFFER"] = "Penawaran";
+$MESS["IBLOCK_XML2_PRODUCT_MAPPING"] = "VisibilitasProduk";
+$MESS["IBLOCK_XML2_TYPE_STRING"] = "String";

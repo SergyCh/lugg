@@ -1,0 +1,32 @@
+<?
+$MESS["BPWC_WLC_NEED_FIRST_SYNC1"] = "İlk sefer için içe aktarma el ile yapılmalıdır";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC1_DO"] = "İçe aktarmayı başlat";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC2"] = "Üzerinde çalışılıyor";
+$MESS["BPWC_WLC_NEED_FIRST_SYNC3"] = "İçe aktarma hatası: ";
+$MESS["BPWC_WNCT_2LIST"] = "Mağazalar";
+$MESS["BPWC_WNCT_2SYNC"] = "İçe aktarma";
+$MESS["BPWC_WNCT_ACTIVE"] = "Aktif";
+$MESS["BPWC_WNCT_DATA_SYNC_PERIOD"] = "Senkronizasyon periyodu (dakika, devredışı bırakmak için 0'a ayarla)";
+$MESS["BPWC_WNCT_DATE_CREATE"] = "Oluşturulma Tarihi";
+$MESS["BPWC_WNCT_DATE_UPDATE"] = "Son değiştirme tarihi";
+$MESS["BPWC_WNCT_DO_SELECT"] = "Seç";
+$MESS["BPWC_WNCT_IMPORT_GROUP_ID"] = "Grubu haberdar et";
+$MESS["BPWC_WNCT_IMPORT_PERIOD"] = "Karşıya yükleme periyodu (gün)";
+$MESS["BPWC_WNCT_IMPORT_PREFIX"] = "Anlaşma adı öneki";
+$MESS["BPWC_WNCT_IMPORT_PROBABILITY"] = "Varsayılan anlaşma ihtimali, (%)";
+$MESS["BPWC_WNCT_IMPORT_PUBLIC"] = "Varsayılan olarak anlaşma genele açık";
+$MESS["BPWC_WNCT_IMPORT_RESPONSIBLE"] = "Varsayılan sorumlu kişi";
+$MESS["BPWC_WNCT_LABEL"] = "Değişiklik işareti";
+$MESS["BPWC_WNCT_LAST_STATUS_DATE"] = "Son senkronizasyon tarihi";
+$MESS["BPWC_WNCT_LOGIN"] = "Giriş";
+$MESS["BPWC_WNCT_NAME"] = "Ad";
+$MESS["BPWC_WNCT_NOTE_HINT"] = "Tüm durumlardaki siparişleri düzenleme ve içe - dışa aktarım yapma izni olan bir mağaza kullanıcısının kullanıcı adı ve şifresini belirt.";
+$MESS["BPWC_WNCT_PASSWORD"] = "Şifre";
+$MESS["BPWC_WNCT_SIZE"] = "Yükleme başına en fazla sipariş";
+$MESS["BPWC_WNCT_STATUS"] = "Son senkronizasyon durumu";
+$MESS["BPWC_WNCT_TAB1"] = "Mağaza";
+$MESS["BPWC_WNCT_TAB1T"] = "Parametreleri Düzenle";
+$MESS["BPWC_WNCT_TAB2"] = "Ayarlar";
+$MESS["BPWC_WNCT_TAB2T"] = "Ek Ayarlar";
+$MESS["BPWC_WNCT_URL"] = "URL";
+?>

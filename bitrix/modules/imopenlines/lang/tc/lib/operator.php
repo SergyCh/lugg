@@ -1,0 +1,10 @@
+<?
+$MESS["IMOL_OPERATOR_ERROR_ACCESS_DENIED"] = "您沒有存取本聊天的權限。";
+$MESS["IMOL_OPERATOR_ERROR_CANT_SAVE_QUICK_ANSWER"] = "儲存快速回應時，發生錯誤。";
+$MESS["IMOL_OPERATOR_ERROR_CHAT_ID"] = "聊天 ID 無效。";
+$MESS["IMOL_OPERATOR_ERROR_CHAT_TYPE"] = "此聊天不是 Open Channel";
+$MESS["IMOL_OPERATOR_ERROR_IM_LOAD"] = "初始化即時通訊工具模組時，發生錯誤。";
+$MESS["IMOL_OPERATOR_ERROR_PULL_LOAD"] = "初始化「推入和提取」模組時，發生錯誤。";
+$MESS["IMOL_OPERATOR_ERROR_USER_ID"] = "使用者 ID 無效。";
+$MESS["IMOL_OPERATOR_USER_NAME"] = "客服代表";
+?>

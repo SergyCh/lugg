@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_DUP_CRITERION_BD_ENTITY_TOTAL"] = "按帶有值 #DESCR# 的銀行詳細資料 \"#TITLE#\" 之 #QTY#";
+$MESS["CRM_DUP_CRITERION_BD_ENTITY_TOTAL_EXCEEDED"] = "按帶有值 #DESCR# 的銀行詳細資料 \"#TITLE#\" 之超過 #QTY#";
+$MESS["CRM_DUP_CRITERION_BD_SUMMARY"] = "銀行詳情 \"#TITLE#\" 符合 #DESCR#";
+?>

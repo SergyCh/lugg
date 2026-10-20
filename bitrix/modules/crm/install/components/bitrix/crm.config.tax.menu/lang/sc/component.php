@@ -1,0 +1,20 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安装 CRM 模块。";
+$MESS["CRM_PERMISSION_DENIED"] = "访问被拒绝";
+$MESS["CRM_SALE_MODULE_NOT_INSTALLED"] = "未安装电子商店模块。";
+$MESS["CRM_TAX_ADD"] = "添加税";
+$MESS["CRM_TAX_ADD_TITLE"] = "创建新税";
+$MESS["CRM_TAX_DELETE"] = "删除税";
+$MESS["CRM_TAX_DELETE_DLG_BTNTITLE"] = "删除税";
+$MESS["CRM_TAX_DELETE_DLG_MESSAGE"] = "您确定要删除此税？";
+$MESS["CRM_TAX_DELETE_DLG_TITLE"] = "删除税";
+$MESS["CRM_TAX_DELETE_TITLE"] = "删除税";
+$MESS["CRM_TAX_EDIT"] = "编辑";
+$MESS["CRM_TAX_EDIT_TITLE"] = "编辑税";
+$MESS["CRM_TAX_LIST"] = "税";
+$MESS["CRM_TAX_LIST_TITLE"] = "查看所有税";
+$MESS["CRM_TAX_SETTINGS"] = "设置";
+$MESS["CRM_TAX_SETTINGS_TITLE"] = "配置税务系统";
+$MESS["CRM_TAX_SHOW"] = "查看";
+$MESS["CRM_TAX_SHOW_TITLE"] = "查看税";
+?>

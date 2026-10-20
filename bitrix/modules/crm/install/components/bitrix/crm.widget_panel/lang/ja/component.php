@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_FILTER_FIELD_PERIOD"] = "報告期間";
+$MESS["CRM_FILTER_FIELD_RESPONSIBLE"] = "担当者";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM はインストールされていません.";
+?>

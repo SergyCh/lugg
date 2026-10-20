@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_NOTIFICATIONS_MANAGER_INSUFFICIENT_ACCOUNT_BALANCE"] = "Số dư tài khoản không đủ";

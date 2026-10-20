@@ -1,0 +1,7 @@
+<?
+$MESS["MAIN_FIELD_CONFIG_DETAIL_DEFAULT_LABEL"] = "Bidang baru";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_FIELD_NOT_FOUND_ERROR"] = "Bidang kustom tidak ditemukan";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_NO_ENTITY_ID_ERROR"] = "Tipe entitas tidak ditentukan.";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_TITLE_ADD"] = "Bidang baru";
+$MESS["MAIN_FIELD_CONFIG_DETAIL_TITLE_EDIT"] = "Edit bidang";
+?>

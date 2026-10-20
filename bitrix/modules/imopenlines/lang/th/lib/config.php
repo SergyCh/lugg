@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_ADD_ERROR"] = "เกิดข้อผิดพลาดในการสร้าง Open Channel";
+$MESS["IMOL_CONFIG_CLOSE_TEXT"] = "ขอบคุณที่ติดต่อเรา! กรุณาบอกเราว่าคุณชื่นชอบบริการของเราอย่างไรบ้าง";
+$MESS["IMOL_CONFIG_CLOSE_TEXT_2"] = "ขอบคุณสำหรับการทำธุรกิจกับเรา";
+$MESS["IMOL_CONFIG_KPI_FIRST_ANSWER_TEXT"] = "#OPERATOR# เกินเวลาตอบสนองแรกเริ่มสูงสุดในการสนทนา ##DIALOG#";
+$MESS["IMOL_CONFIG_KPI_FURTHER_ANSWER_TEXT"] = "#OPERATOR# เกินเวลาตอบสนองสูงสุดในการสนทนา ##DIALOG#";
+$MESS["IMOL_CONFIG_LINE_NAME"] = "Open Channel #NAME#";
+$MESS["IMOL_CONFIG_NO_ANSWER_NEW"] = "น่าเสียดายที่ขณะนี้เราไม่สามารถให้บริการคำร้องขอของคุณได้ เราจะติดต่อกลับไปหาคุณทันทีที่เป็นไปได้";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_DISLIKE"] = "เราขออภัยที่ไม่สามารถช่วยคุณได้ ความคิดเห็นของคุณจะช่วยให้เราปรับปรุงบริการของเรา";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_LIKE"] = "ขอบคุณ!";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_TEXT"] = "กรุณาบอกให้เราได้ทราบว่า เราให้บริการเป็นอย่างไรบ้าง";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_DISLIKE"] = "เราขออภัยที่ไม่สามารถช่วยคุณได้ ความคิดเห็นของคุณจะช่วยให้เราปรับปรุงบริการของเรา";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_LIKE"] = "ขอบคุณ!";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_TEXT"] = "กรุณาบอกให้เราได้ทราบว่า เราให้บริการเป็นอย่างไรบ้าง[br][br]เพียงแค่ส่ง 1 หากคุณพึงพอใจ หรือ 0 หากว่าเราน่าจะทำได้ดีกว่านี้";
+$MESS["IMOL_CONFIG_WELCOME_MESSAGE"] = "ยินดีต้อนรับสู่ Open Channel ของ [b]#COMPANY_NAME#[/b]![br]คุณจะได้รับการตอบกลับในไม่ช้า กรุณารอสักครู่";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_2"] = "น่าเสียดายที่ขณะนี้เราไม่สามารถคุยกับคุณได้[br][br]กรุณาพิมพ์คำถามของคุณลงไป แล้วเราจะติดต่อกลับไปหาคุณทันทีที่เราสามารถทำได้";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_3"] = "ยินดีต้อนรับสู่ [b]#COMPANY_NAME#[/b] Open Channel![br]น่าเสียดายที่ขณะนี้เราไม่สามารถคุยกับคุณได้[br][br]กรุณาพิมพ์คำถามของคุณลงไป แล้วเราจะติดต่อกลับไปหาคุณทันทีที่เราสามารถทำได้";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_DEPARTMENT_QUEUE"] = "คิวต้องมีอย่างน้อยหนึ่งคน (แผนกที่คุณเพิ่มไม่มีพนักงาน)";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_QUEUE"] = "คิวต้องมีอย่างน้อยหนึ่งคน";
+$MESS["IMOL_ERROR_UPDATE_NO_LOAD_LINE"] = "พยายามอัปเดต Open Channel ที่ไม่มีอยู่";
+$MESS["IMOL_ERROR_UPDATE_NO_VALID_QUEUE"] = "พยายามบันทึกข้อมูลคิวที่ไม่ถูกต้อง";
+$MESS["IMOL_UPDATE_ERROR"] = "เกิดข้อผิดพลาดในการอัปเดต Open Channel";

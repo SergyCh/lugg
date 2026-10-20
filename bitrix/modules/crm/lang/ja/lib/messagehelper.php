@@ -1,0 +1,14 @@
+<?
+$MESS["CRM_COMPANY_COUNT_0"] = "企業";
+$MESS["CRM_COMPANY_COUNT_1"] = "企業";
+$MESS["CRM_COMPANY_COUNT_2"] = "会社";
+$MESS["CRM_CONTACT_COUNT_0"] = "連絡先";
+$MESS["CRM_CONTACT_COUNT_1"] = "連絡先";
+$MESS["CRM_CONTACT_COUNT_2"] = "連絡先";
+$MESS["CRM_DEAL_COUNT_0"] = "取引";
+$MESS["CRM_DEAL_COUNT_1"] = "取引";
+$MESS["CRM_DEAL_COUNT_2"] = "取引";
+$MESS["CRM_LEAD_COUNT_0"] = "リード";
+$MESS["CRM_LEAD_COUNT_1"] = "リード";
+$MESS["CRM_LEAD_COUNT_2"] = "リード";
+?>

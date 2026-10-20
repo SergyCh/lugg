@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ENTITY_VALIDATOR_FIELD_IS_MISSING"] = "Trường \"%FIELD_NAME%\" là bắt buộc.";
+$MESS["CRM_ENTITY_VALIDATOR_FIELD_MUST_BE_GREATER_THEN_ZERO"] = "Trường \"%FIELD_NAME%\" phải lớn hơn 0.";
+?>

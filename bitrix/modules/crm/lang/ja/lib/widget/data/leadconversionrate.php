@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_LEAD_CONV_CATEGORY"] = "変換されたリード";
+$MESS["CRM_LEAD_JUNK_CATEGORY"] = "ジャンクリード";
+$MESS["LEAD_CONV_RATE_PRESET_FAIL"] = "損失";
+$MESS["LEAD_CONV_RATE_PRESET_SUCCESS"] = "変換";
+?>

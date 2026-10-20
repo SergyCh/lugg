@@ -1,0 +1,36 @@
+<?
+$MESS["JS_CORE_FILE_APPLY"] = "套用";
+$MESS["JS_CORE_FILE_CLOUD"] = "從雲端硬碟上傳";
+$MESS["JS_CORE_FILE_DESCRIPTION"] = "描述";
+$MESS["JS_CORE_FILE_INFO_DIM"] = "維度";
+$MESS["JS_CORE_FILE_INFO_LINK"] = "連結";
+$MESS["JS_CORE_FILE_INFO_SIZE"] = "大小";
+$MESS["JS_CORE_FILE_INSERT_PATH"] = "插入檔案路徑";
+$MESS["JS_CORE_FILE_MEDIALIB"] = "選取媒體庫項目";
+$MESS["JS_CORE_FILE_SITE"] = "從網站 Explorer 選取";
+$MESS["JS_CORE_FILE_UPLOAD"] = "從電腦上傳";
+$MESS["JS_CORE_FI_ADD"] = "新增";
+$MESS["JS_CORE_FI_ADD_LINK"] = "新增連結";
+$MESS["JS_CORE_FI_ADD_PRESET"] = "新增預設";
+$MESS["JS_CORE_FI_CANCEL"] = "取消";
+$MESS["JS_CORE_FI_CANCEL_PRESET"] = "取消<br>動作";
+$MESS["JS_CORE_FI_CLEAR"] = "清除";
+$MESS["JS_CORE_FI_EDIT_PRESET"] = "編輯預設";
+$MESS["JS_CORE_FI_FRAME_IS_LOADING"] = "請稍候，現在上傳圖像。取消裁剪？";
+$MESS["JS_CORE_FI_FRAME_IS_LOADING_CANCEL"] = "是";
+$MESS["JS_CORE_FI_FRAME_Y"] = "使用裁剪";
+$MESS["JS_CORE_FI_FRAMING"] = "裁剪：";
+$MESS["JS_CORE_FI_HEIGHT"] = "高度";
+$MESS["JS_CORE_FI_LINK"] = "連結：";
+$MESS["JS_CORE_FI_PIN_DESCRIPTION"] = "將描述欄位置頂";
+$MESS["JS_CORE_FI_PRESET_IS_TOO_BIG"] = "圖像尺寸小於所選預設。你想放大圖像嗎？";
+$MESS["JS_CORE_FI_SAVE_PRESET"] = "儲存預設";
+$MESS["JS_CORE_FI_SCALE"] = "放大";
+$MESS["JS_CORE_FI_TITLE"] = "名稱";
+$MESS["JS_CORE_FI_TOO_MANY_FILES"] = "檔案數量超過 #amount# 所允許的最大值。";
+$MESS["JS_CORE_FI_TOO_MANY_FILES2"] = "已達檔案限額。";
+$MESS["JS_CORE_FI_TOO_MANY_FILES3"] = "已超過檔案限額。";
+$MESS["JS_CORE_FI_UPLOAD_DENIED"] = "上傳被拒絕";
+$MESS["JS_CORE_FI_USE_PRESET"] = "使用預設";
+$MESS["JS_CORE_FI_WIDTH"] = "寬度";
+?>

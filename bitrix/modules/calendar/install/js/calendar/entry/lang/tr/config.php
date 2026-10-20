@@ -1,0 +1,27 @@
+<?php
+$MESS["CALENDAR_DEFAULT_ENTRY_NAME"] = "Yeni Etkinlik";
+$MESS["CALENDAR_DELETE_EVENT_NOTIFICATION"] = "Etkinlik silindi";
+$MESS["CALENDAR_EVENT"] = "Etkinlik";
+$MESS["CALENDAR_EVENT_DO_ADD"] = "Oluştur";
+$MESS["CALENDAR_EVENT_DO_CANCEL"] = "İptal et";
+$MESS["CALENDAR_EVENT_DO_DELETE"] = "Sil";
+$MESS["CALENDAR_EVENT_DO_EDIT"] = "Düzenle";
+$MESS["CALENDAR_EVENT_DO_OPEN"] = "Açık";
+$MESS["CALENDAR_EVENT_DO_OPEN_PARENT"] = "Etkinliği görüntüle";
+$MESS["CALENDAR_EVENT_DO_RELEASE"] = "Rezervasyonu İptal Et";
+$MESS["CALENDAR_EVENT_DO_SAVE"] = "Kaydet";
+$MESS["CALENDAR_EVENT_DO_VIEW"] = "Görünüm";
+$MESS["CALENDAR_EVENT_FULL_FORM"] = "Tam düzenleyici";
+$MESS["CALENDAR_EVENT_WAITING_CONVERSION"] = "Dönüştürülüyor";
+$MESS["CALENDAR_NEW_EVENT_NOTIFICATION"] = "Etkinlik başarıyla oluşturuldu";
+$MESS["CALENDAR_RELEASE_LOCATION_NOTIFICATION"] = "Toplantı odası rezervasyonunuzu başarıyla iptal ettiniz.";
+$MESS["CALENDAR_SAVE_EVENT_NOTIFICATION"] = "Etkinlik kaydedildi";
+$MESS["CALENDAR_UPDATE"] = "Güncelle";
+$MESS["CALENDAR_UPDATE_PROGRESS"] = "Güncelleme yapılıyor";
+$MESS["EC_BUSY_USERS_BACK2EDIT"] = "Düzenle";
+$MESS["EC_BUSY_USERS_CLOSE"] = "İptal Et ve Kapat";
+$MESS["EC_BUSY_USERS_EXCLUDE_PLURAL"] = "Etkinlik yine de oluşturulsun";
+$MESS["EC_BUSY_USERS_EXCLUDE_SINGLE"] = "Etkinlik yine de oluşturulsun";
+$MESS["EC_BUSY_USERS_PLURAL"] = "Bazı kullanıcılar, seçtiğiniz zaman dilimi süresince katılamıyor (#USER_LIST#)";
+$MESS["EC_BUSY_USERS_SINGLE"] = "#USER_NAME# isimli kullanıcı belirttiğiniz süre içerisinde katılamıyor";
+$MESS["EC_BUSY_USERS_TITLE"] = "Katılımcılar meşgul";

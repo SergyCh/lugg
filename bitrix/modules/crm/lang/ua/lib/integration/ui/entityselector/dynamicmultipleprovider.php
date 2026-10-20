@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_ENTITY_SELECTOR_ALL_DYNAMIC_ITEM"] = "Усі смартпроцеси";
+$MESS["CRM_ENTITY_SELECTOR_DYNAMIC_MULTIPLE_TAB"] = "Смартпроцеси";

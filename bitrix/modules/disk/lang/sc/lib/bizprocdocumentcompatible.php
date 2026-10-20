@@ -1,0 +1,37 @@
+<?
+$MESS["DISK_ADD"] = "添加";
+$MESS["DISK_BZ_D_AUTHOR"] = "创建人";
+$MESS["DISK_BZ_D_FIELD_CODE"] = "助记码";
+$MESS["DISK_BZ_D_FIELD_CREATED_BY"] = "创建人";
+$MESS["DISK_BZ_D_FIELD_CREATE_TIME"] = "文件创建的日期和时间";
+$MESS["DISK_BZ_D_FIELD_DELETED_BY"] = "删除人";
+$MESS["DISK_BZ_D_FIELD_DELETE_TIME"] = "文件删除的日期和时间";
+$MESS["DISK_BZ_D_FIELD_FILE"] = "文件";
+$MESS["DISK_BZ_D_FIELD_ID"] = "文件 ID";
+$MESS["DISK_BZ_D_FIELD_NAME"] = "文件名";
+$MESS["DISK_BZ_D_FIELD_SIZE"] = "文件大小";
+$MESS["DISK_BZ_D_FIELD_STORAGE_ID"] = "储存";
+$MESS["DISK_BZ_D_FIELD_UPDATED_BY"] = "修订人";
+$MESS["DISK_BZ_D_FIELD_UPDATE_TIME"] = "文件修订的日期和时间";
+$MESS["DISK_BZ_D_IDENTIFICATOR"] = "(ID)";
+$MESS["DISK_BZ_D_NAME_LASTNAME"] = "（名/姓）";
+$MESS["DISK_BZ_D_NAME_NOT_CODE"] = "未提供助记码。";
+$MESS["DISK_DOC_TYPE_BOOL"] = "是/否";
+$MESS["DISK_DOC_TYPE_DATA"] = "日期";
+$MESS["DISK_DOC_TYPE_DATETIME"] = "日期/时间";
+$MESS["DISK_DOC_TYPE_DOUBLE"] = "数字";
+$MESS["DISK_DOC_TYPE_FILE"] = "文件";
+$MESS["DISK_DOC_TYPE_INT"] = "整数";
+$MESS["DISK_DOC_TYPE_SELECT"] = "列表";
+$MESS["DISK_DOC_TYPE_STRING"] = "字符串";
+$MESS["DISK_DOC_TYPE_TEXT"] = "多行文本";
+$MESS["DISK_DOC_TYPE_USER"] = "绑定到用户";
+$MESS["DISK_FILED_NOT_SET"] = "未设置";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS1"] = "在新行上指定每个变量。如果变量值和变量名称不一样，请将值放入方括号中放在名称前作为前缀。例如：[v1]变量 1";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS2"] = "完成后，点击\"设置\"。";
+$MESS["DISK_IBD_DOCUMENT_XFORMOPTIONS3"] = "设置";
+$MESS["DISK_INVALID1"] = "字段值不是整数。";
+$MESS["DISK_NO"] = "否";
+$MESS["DISK_UNKNOW"] = "未知错误。";
+$MESS["DISK_YES"] = "是";
+?>

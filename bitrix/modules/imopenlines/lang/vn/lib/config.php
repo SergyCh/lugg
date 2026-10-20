@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_ADD_ERROR"] = "Lỗi tạo Kênh Mở";
+$MESS["IMOL_CONFIG_CLOSE_TEXT"] = "Cảm ơn bạn đã liên hệ với chúng tôi! Hãy cho chúng tôi biết bạn thấy thế nào về dịch vụ của mình.";
+$MESS["IMOL_CONFIG_CLOSE_TEXT_2"] = "Cảm ơn bạn đã làm việc với chúng tôi.";
+$MESS["IMOL_CONFIG_KPI_FIRST_ANSWER_TEXT"] = "#OPERATOR# đã vượt quá thời gian hồi đáp ban đầu tối đa cho cuộc hội thoại ##DIALOG#.";
+$MESS["IMOL_CONFIG_KPI_FURTHER_ANSWER_TEXT"] = "#OPERATOR# đã vượt quá thời gian hồi đáp tối đa cho cuộc hội thoại ##DIALOG#.";
+$MESS["IMOL_CONFIG_LINE_NAME"] = "Kênh Mở #NAME#";
+$MESS["IMOL_CONFIG_NO_ANSWER_NEW"] = "Rất tiếc, chúng tôi hiện không thể phục vụ yêu cầu của bạn. Chúng tôi sẽ trả lời ngay khi có thể.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_DISLIKE"] = "Chúng tôi rất tiếc chúng tôi không thể giúp đỡ bạn. Ý kiến của bạn sẽ giúp chúng tôi cải thiện dịch vụ của mình.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_LIKE"] = "Cảm ơn bạn!";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_TEXT"] = "Hãy cho chúng tôi biết mức độ hài lòng của bạn.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_DISLIKE"] = "Chúng tôi rất tiếc chúng tôi không thể giúp đỡ bạn. Ý kiến của bạn sẽ giúp chúng tôi cải thiện dịch vụ của mình.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_LIKE"] = "Cảm ơn bạn!";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_TEXT"] = "Hãy cho chúng tôi biết mức độ hài lòng của bạn.[br][br]Hãy gửi 1 nếu bạn hài lòng, hoặc 0 nếu chúng tôi có thể làm tốt hơn.";
+$MESS["IMOL_CONFIG_WELCOME_MESSAGE"] = "Chào mừng bạn đến với Kênh Mở của [b]#COMPANY_NAME#[/b]![br]Bạn sẽ sớm nhận được câu trả lời, vui lòng chờ máy.";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_2"] = "Rất tiếc, chúng tôi hiện không thể nói chuyện với bạn.[br][br]Vui lòng nhập câu hỏi của bạn và chúng tôi sẽ trả lời ngay khi có thể.";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_3"] = "Chào mừng bạn đến với Kênh Mở của [b]#COMPANY_NAME#![/b]![br]Rất tiếc, chúng tôi hiện không thể nói chuyện với bạn.[br][br]Vui lòng nhập câu hỏi của bạn và chúng tôi sẽ trả lời ngay khi có thể.";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_DEPARTMENT_QUEUE"] = "Hàng đợi cần ít nhất một người (phòng ban bạn đã thêm không chứa nhân viên)";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_QUEUE"] = "Hàng đợi cần ít nhất một người";
+$MESS["IMOL_ERROR_UPDATE_NO_LOAD_LINE"] = "Nỗ lực cập nhật một Kênh mở không tồn tại";
+$MESS["IMOL_ERROR_UPDATE_NO_VALID_QUEUE"] = "Nỗ lực lưu dữ liệu hàng đợi không hợp lệ";
+$MESS["IMOL_UPDATE_ERROR"] = "Lỗi cập nhật Kênh Mở";

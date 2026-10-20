@@ -1,0 +1,6 @@
+<?
+$MESS["PUBLIC_EDIT_CLOSE"] = "關閉";
+$MESS["PUBLIC_EDIT_CLOSE_TITLE"] = "關閉";
+$MESS["PUBLIC_EDIT_SAVE"] = "儲存";
+$MESS["PUBLIC_EDIT_SAVE_TITLE"] = "儲存";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_DUP_CRITERION_ORG_ENTITY_TOTAL"] = "#QTY# cho công ty \"#DESCR#\"";
+$MESS["CRM_DUP_CRITERION_ORG_ENTITY_TOTAL_EXCEEDED"] = "Hoãn lại #QTY# cho công ty \"#DESCR#\"";
+$MESS["CRM_DUP_CRITERION_ORG_SUMMARY"] = "Công ty khớp: #DESCR#";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_DEAL_SELECTOR_TITLE"] = "取引を選択";
+$MESS["CRM_ENTITY_SEL_SEARCH"] = "検索";
+$MESS["FIP_CRM_FF_COMPANY"] = "企業";
+$MESS["FIP_CRM_FF_QUOTE"] = "見積";
+?>

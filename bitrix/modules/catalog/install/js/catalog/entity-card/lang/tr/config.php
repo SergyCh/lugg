@@ -1,0 +1,20 @@
+<?php
+$MESS["CATALOG_ENTITY_CARD_DICTIONARY_LEGEND"] = "Renkler, kumaş desenleri, sırt desenleri ve diğer özellikler için idealdir.";
+$MESS["CATALOG_ENTITY_CARD_DICTIONARY_TITLE"] = "Sözlük";
+$MESS["CATALOG_ENTITY_CARD_DIRECTORY_TABLE_NAME"] = "Sözlük adı";
+$MESS["CATALOG_ENTITY_CARD_EMPTY_SECTION"] = "bölüm seçilmedi";
+$MESS["CATALOG_ENTITY_CARD_FILE_CLOSE_NOTIFICATION"] = "Değişiklikleri uygulamak için Kaydet'e tıklayın.";
+$MESS["CATALOG_ENTITY_CARD_HIDE_SYMBOLIC_CODE"] = "Simgesel kodu gizleyin";
+$MESS["CATALOG_ENTITY_CARD_LIST_LEGEND"] = "Boyutlar, üreticiler, malzemeler ve diğer metin ve sayısal değerler için idealdir.";
+$MESS["CATALOG_ENTITY_CARD_LIST_TITLE"] = "Liste";
+$MESS["CATALOG_ENTITY_CARD_NAME"] = "Ad";
+$MESS["CATALOG_ENTITY_CARD_NEW_FIELD_ITEM_PLACEHOLDER"] = "Yeni öğe";
+$MESS["CATALOG_ENTITY_CARD_SETTING_DISABLED"] = "\"#NAME#\" seçeneği devre dışı";
+$MESS["CATALOG_ENTITY_CARD_SETTING_ENABLED"] = "\"#NAME#\" seçeneği etkin";
+$MESS["CATALOG_ENTITY_CARD_SHOW_SYMBOLIC_CODE"] = "Simgesel kodu gösterin";
+$MESS["CATALOG_ENTITY_CARD_SYMBOLIC_CODE"] = "Simgesel kod";
+$MESS["CATALOG_ENTITY_CARD_SYMBOLIC_CODE_HINT"] = "Simgesel kod, ürün bağlantısını oluşturmak için kullanılacak";
+$MESS["CATALOG_ENTITY_CARD_UNSAVED_DATA_MESSAGE"] = "Bir değişken özelliği eklerseniz kaydedilmemiş veriler kaybedilecek.";
+$MESS["CATALOG_ENTITY_CARD_WAREHOUSE_DISABLED"] = "Envanter yönetimi devre dışı bırakıldı";
+$MESS["CATALOG_ENTITY_CARD_WAREHOUSE_ENABLED"] = "Envanter yönetimi etkinleştirildi";
+$MESS["CATALOG_ENTITY_EDITOR_IS_PUBLIC_PROPERTY"] = "Çevrimiçi mağazada gösterin";

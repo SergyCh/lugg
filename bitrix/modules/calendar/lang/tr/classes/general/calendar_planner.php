@@ -1,0 +1,24 @@
+<?php
+$MESS["EC_PL_ATTENDEES_LAST"] = "Diğer katılımcılar";
+$MESS["EC_PL_ATTENDEES_SHOW_MORE"] = "Daha fazla katılımcı";
+$MESS["EC_PL_ATTENDEES_TITLE"] = "Katılımcılar";
+$MESS["EC_PL_GOTO_NOW"] = "Geçerli tarihe git";
+$MESS["EC_PL_LOCKED_TITLE"] = "Mevcut planınızda boş zaman seçemezsiniz";
+$MESS["EC_PL_PROPOSE"] = "Boş zaman";
+$MESS["EC_PL_PROPOSE_NO_RESULT"] = "Maalesef, yakın gelecekte etkinlik için uygun bir zaman bulamadık.";
+$MESS["EC_PL_RESOURCE_TITLE"] = "Kaynaklar";
+$MESS["EC_PL_SETTINGS"] = "Ayarlar";
+$MESS["EC_PL_SETTINGS_SCALE"] = "Ölçek";
+$MESS["EC_PL_SETTINGS_SCALE_1DAY"] = "2 gün";
+$MESS["EC_PL_SETTINGS_SCALE_1HOUR"] = "1 saat";
+$MESS["EC_PL_SETTINGS_SCALE_2HOUR"] = "2 saat";
+$MESS["EC_PL_SETTINGS_SCALE_15MIN"] = "15 dk";
+$MESS["EC_PL_SETTINGS_SCALE_30MIN"] = "30 dk";
+$MESS["EC_PL_SETTINGS_SCALE_ACCURACY"] = "Gösterilen saat";
+$MESS["EC_PL_SETTINGS_SCALE_READONLY_TITLE"] = "Ölçeği değiştirmek için \"Tüm gün\" seçeneğini işaretle";
+$MESS["EC_PL_SETTINGS_SCALE_TIME"] = "Gösterilen saat";
+$MESS["EC_PL_STATUS_H"] = "Düzenleyici";
+$MESS["EC_PL_STATUS_N"] = "Reddedilen";
+$MESS["EC_PL_STATUS_Q"] = "Kesinleşmeyen katılımcılar";
+$MESS["EC_PL_STATUS_Y"] = "Kesinleşen katılımcılar";
+$MESS["EC_PL_UNLOCK_FEATURE"] = "hemen yükseltin";

@@ -1,0 +1,15 @@
+<?
+$MESS["CALCULATE_COUNT_OF_ALL_CALLS"] = "合計";
+$MESS["FILTER"] = "フィルター:";
+$MESS["FILTER_ALL_DEFAULT_TITLE"] = "すべて";
+$MESS["FILTER_BY_CHANNEL"] = "通信チャンネル:";
+$MESS["FILTER_BY_OPEN_LINE"] = "オープンチャネル:";
+$MESS["FILTER_BY_RESPONSIBLE"] = "担当者:";
+$MESS["GROUPING"] = "グループ:";
+$MESS["GROUPING_CHANEL"] = "通信チャネル";
+$MESS["GROUPING_DATE"] = "日付";
+$MESS["GROUPING_LINE"] = "オープンチャネル";
+$MESS["GROUPING_RESPONSIBLE"] = "担当者";
+$MESS["REPORT_OPERATOR_DEMO_NAME_PREFIX_NEW"] = "担当者";
+$MESS["WHAT_WILL_CALCULATE"] = "計算:";
+?>

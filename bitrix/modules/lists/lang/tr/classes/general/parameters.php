@@ -1,0 +1,7 @@
+<?
+$MESS["LISTS_PARAMS_POPUP_ELEMENT_ID"] = "Öge kimliği";
+$MESS["LISTS_PARAMS_POPUP_FIELD_ID"] = "Alan kimliği";
+$MESS["LISTS_PARAMS_POPUP_FILE_ID"] = "Dosya Kimliği";
+$MESS["LISTS_PARAMS_POPUP_LIST_ID"] = "Liste Kimliği";
+$MESS["LISTS_PARAMS_POPUP_SECTION_ID"] = "Bölüm kimliği";
+?>

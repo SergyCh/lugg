@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ORDER_SHIPMENT_PRODUCT_LIST_DESCRIPTION"] = "แสดงรายการจัดส่ง";
+$MESS["CRM_ORDER_SHIPMENT_PRODUCT_LIST_NAME"] = "รายการจัดส่ง";
+?>

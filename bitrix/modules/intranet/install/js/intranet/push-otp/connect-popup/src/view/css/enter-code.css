@@ -1,0 +1,122 @@
+.intranet-push-otp-connect-popup__view-enter-code-container {
+	flex-direction: column;
+	gap: 20px;
+	padding: 32px;
+	min-height: 264px;
+	justify-content: center;
+	align-items: center;
+}
+
+.enter-confirm-code-container {
+	display: flex;
+	align-items: center;
+	gap: 24px;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+}
+
+.confirm-code-input {
+	width: 32px;
+	height: 36px;
+	border-radius: 8px;
+	font-size: 15px;
+	text-align: center;
+	box-sizing: border-box;
+}
+
+.confirm-code-input.--primary {
+	border: 1px solid #C9CCD0;
+}
+
+.confirm-code-input.--active {
+	border: 1px solid #0154C8;
+}
+
+.confirm-code-input.--done {
+	border: 1px solid rgba(31, 134, 255, .52);
+}
+
+.confirm-code-input.--danger {
+	border: 1px solid #FF5752;
+}
+
+.intranet-push-otp-connect-popup__view-enter-code-cooldown {
+	color: var(--base-base-4, #A8ADB4);
+	font-size: 13px;
+	line-height: 17px;
+}
+
+.intranet-push-otp-connect-popup__resend-code {
+	cursor: pointer;
+	color: var(--accent-main-accent-main-link, #0154C8);
+	font-size: 13px;
+	line-height: 17px;
+}
+
+.intranet-push-otp-connect-popup__view-enter-code-errors {
+	color: var(--base-base-4, #FF5752);
+	font-size: 13px;
+	line-height: 17px;
+}
+
+.intranet-push-otp-connect-popup__view-enter-code-new {
+	border-bottom: 1px dashed rgba(1, 84, 200, .28);
+	font-size: 13px;
+	color: #0154C8;
+	transition: border-bottom .3s;
+}
+
+.intranet-push-otp-connect-popup__view-enter-code-new:hover {
+	border-bottom: 1px dashed transparent;
+}
+
+.intranet-push-otp-connect-popup__view-enter-code-container.--mobile {
+	width: min(100%, 340px);
+	min-height: 358px;
+	margin: 0 auto;
+	padding: 32px 24px;
+	gap: 28px;
+	box-sizing: border-box;
+}
+
+.intranet-push-otp-connect-popup__view-enter-code-container.--mobile .enter-confirm-code-container {
+	height: auto;
+	gap: 8px;
+}
+
+.intranet-push-otp-connect-popup__view-enter-code-container.--mobile .confirm-code-input {
+	flex: 1 1 0;
+	width: auto;
+	min-width: 0;
+	max-width: 32px;
+}
+
+.intranet-push-otp-connect-popup__view-enter-code-container.--mobile .intranet-push-otp-connect-popup__view-enter-code-cooldown,
+.intranet-push-otp-connect-popup__view-enter-code-container.--mobile .intranet-push-otp-connect-popup__view-enter-code-errors {
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	text-align: center;
+}
+
+@media (max-width: 767px) {
+	.enter-confirm-code-container {
+		min-width: 0;
+		max-width: 100%;
+		gap: clamp(4px, 2vw, 12px);
+	}
+
+	.confirm-code-input {
+		flex: 1 1 0;
+		width: auto;
+		min-width: 0;
+		max-width: 32px;
+	}
+
+	.intranet-push-otp-connect-popup__view-enter-code-cooldown,
+	.intranet-push-otp-connect-popup__view-enter-code-errors {
+		max-width: 100%;
+		overflow-wrap: anywhere;
+		text-align: center;
+	}
+}

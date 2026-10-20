@@ -1,0 +1,5 @@
+<?php
+$MESS["AUTOMATION_SECTION_BIZPROC_ITEM_TITLE"] = "เวิร์กโฟลว์";
+$MESS["AUTOMATION_SECTION_LISTS_ITEM_TITLE"] = "รายชื่อ";
+$MESS["AUTOMATION_SECTION_ROOT_ITEM_TITLE"] = "การทำงานอัตโนมัติ";
+$MESS["AUTOMATION_SECTION_RPA_ITEM_TITLE"] = "ระบบอัตโนมัติกระบวนการหุ่นยนต์ (RPA)";

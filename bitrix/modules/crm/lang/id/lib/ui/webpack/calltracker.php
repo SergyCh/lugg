@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_UI_WEBPACK_CALL_TRACKER_DEMO_1"] = "Sumber demo 1";
+$MESS["CRM_UI_WEBPACK_CALL_TRACKER_DEMO_2"] = "Sumber demo 2";
+?>

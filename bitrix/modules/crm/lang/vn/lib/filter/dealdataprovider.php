@@ -1,0 +1,22 @@
+<?php
+$MESS["CRM_DEAL_FILTER_ACTIVE_TIME_PERIOD"] = "Thời gian hoạt động";
+$MESS["CRM_DEAL_FILTER_ACTIVITY_COUNTER"] = "Các hoạt động";
+$MESS["CRM_DEAL_FILTER_ALL"] = "(tất cả)";
+$MESS["CRM_DEAL_FILTER_COMPANY_ID"] = "Công ty";
+$MESS["CRM_DEAL_FILTER_COMPANY_TITLE"] = "Tên công ty";
+$MESS["CRM_DEAL_FILTER_CONTACT_FULL_NAME"] = "Tên liên hệ";
+$MESS["CRM_DEAL_FILTER_CONTACT_ID"] = "Các liên lạc";
+$MESS["CRM_DEAL_FILTER_IS_PRODUCT_RESERVED"] = "Có các sản phẩm đã được đặt trước";
+$MESS["CRM_DEAL_FILTER_ORDER_STAGE"] = "Trạng thái thanh toán của giao dịch";
+$MESS["CRM_DEAL_FILTER_PAYMENT_PAID"] = "Ngày thanh toán";
+$MESS["CRM_DEAL_FILTER_PAYMENT_STAGE"] = "Trạng thái thanh toán";
+$MESS["CRM_DEAL_FILTER_PRODUCT_ROW_PRODUCT_ID"] = "Sản phẩm";
+$MESS["CRM_DEAL_FILTER_RECURRING_ACTIVE"] = "Có hiêu lực";
+$MESS["CRM_DEAL_FILTER_RECURRING_COUNTER_REPEAT"] = "Giao dịch được tạo";
+$MESS["CRM_DEAL_FILTER_RECURRING_LIMIT_DATE"] = "Ngày kết thúc";
+$MESS["CRM_DEAL_FILTER_RECURRING_NEXT_EXECUTION"] = "Ngày tạo tiếp theo";
+$MESS["CRM_DEAL_FILTER_ROBOT_DEBUGGER"] = "Giao dịch demo";
+$MESS["CRM_DEAL_FILTER_STAGE_ID_FROM_HISTORY"] = "Giai đoạn trong lịch sử";
+$MESS["CRM_DEAL_FILTER_STAGE_ID_FROM_SUPPOSED_HISTORY"] = "Giai đoạn trong lịch sử (với thay đổi giai đoạn)";
+$MESS["CRM_DEAL_FILTER_STAGE_SEMANTIC_ID"] = "Nhóm giai đoạn";
+$MESS["CRM_DEAL_FILTER_STAGE_SEMANTIC_ID_FROM_HISTORY"] = "Nhóm giai đoạn trong lịch sử";

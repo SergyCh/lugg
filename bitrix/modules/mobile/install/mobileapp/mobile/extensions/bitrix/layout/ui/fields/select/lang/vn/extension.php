@@ -1,0 +1,4 @@
+<?php
+$MESS["FIELDS_SELECT_CHOOSE"] = "Chọn";
+$MESS["FIELDS_SELECT_EMPTY_TEXT"] = "Không được chọn";
+$MESS["FIELDS_SELECT_SELECTOR_DONE"] = "Hoàn thành";

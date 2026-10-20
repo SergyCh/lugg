@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_ADD_ERROR"] = "Kesalahan membuat Saluran Terbuka";
+$MESS["IMOL_CONFIG_CLOSE_TEXT"] = "Terima kasih sudah menghubungi kami! Beri tahu kami apakah Anda menyukai layanan kami.";
+$MESS["IMOL_CONFIG_CLOSE_TEXT_2"] = "Terima kasih sudah melakukan bisnis dengan kami.";
+$MESS["IMOL_CONFIG_KPI_FIRST_ANSWER_TEXT"] = "#OPERATOR# melebihi waktu respons awal maksimum dalam percakapan ##DIALOG#.";
+$MESS["IMOL_CONFIG_KPI_FURTHER_ANSWER_TEXT"] = "#OPERATOR# melebihi waktu respons maksimum dalam percakapan ##DIALOG#.";
+$MESS["IMOL_CONFIG_LINE_NAME"] = "Saluran Terbuka #NAME#";
+$MESS["IMOL_CONFIG_NO_ANSWER_NEW"] = "Sayangnya kami tidak dapat melayani permintaan Anda saat ini. Kami akan kembali kepada Anda sesegera mungkin.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_DISLIKE"] = "Kami mohon maaf tidak dapat membantu Anda. Opini Anda akan membantu kami meningkatkan layanan kami.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_LIKE"] = "Terima kasih!";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_TEXT"] = "Beri tahu kami bagaimana kami melakukannya.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_DISLIKE"] = "Kami mohon maaf tidak dapat membantu Anda. Opini Anda akan membantu kami meningkatkan layanan kami.";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_LIKE"] = "Terima kasih!";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_TEXT"] = "Beri tahu kami bagaimana kami melakukannya.[br][br]Cukup kirim 1 jika Anda puas, atau 0 jika kami bisa melakukan dengan lebih baik.";
+$MESS["IMOL_CONFIG_WELCOME_MESSAGE"] = "Selamat datang di [b]#COMPANY_NAME#[/b] Saluran Terbuka![br]Anda akan menerima jawaban sebentar lagi, silakan menunggu.";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_2"] = "Sayangnya saat ini kami tidak dapat berbicara dengan Anda.[br][br]Silakan ketikkan pertanyaan Anda, dan kami akan kembali kepada Anda sesegera mungkin.";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_3"] = "Selamat datang di [b]#COMPANY_NAME#[/b] Saluran Terbuka![br]Sayangnya saat ini kami tidak dapat berbicara dengan Anda.[br][br]Silakan ketikkan pertanyaan Anda, dan kami akan kembali kepada Anda sesegera mungkin.";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_DEPARTMENT_QUEUE"] = "Antrean memerlukan sedikitnya satu orang (departemen yang ditambahkan tidak memiliki karyawan)";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_QUEUE"] = "Antrean memerlukan sedikitnya satu orang";
+$MESS["IMOL_ERROR_UPDATE_NO_LOAD_LINE"] = "Mencoba untuk memperbarui Kanal Terbuka yang tidak ada";
+$MESS["IMOL_ERROR_UPDATE_NO_VALID_QUEUE"] = "Mencoba untuk menyimpan data antrean yang tidak valid";
+$MESS["IMOL_UPDATE_ERROR"] = "Kesalahan memperbarui Saluran Terbuka";

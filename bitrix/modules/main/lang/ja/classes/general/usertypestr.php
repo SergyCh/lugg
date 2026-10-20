@@ -1,0 +1,11 @@
+<?php
+$MESS["USER_TYPE_STRING_DEFAULT_VALUE"] = "デフォルト値";
+$MESS["USER_TYPE_STRING_DESCRIPTION"] = "文字列";
+$MESS["USER_TYPE_STRING_MAX_LEGTH_ERROR"] = "\"#FIELD_NAME#\" の長さは、#MAX_LENGTH#記号を超えてはいけません。";
+$MESS["USER_TYPE_STRING_MAX_LENGTH"] = "最大長(0  - 検証なし)";
+$MESS["USER_TYPE_STRING_MIN_LEGTH"] = "最小長(0  - 検証なし)";
+$MESS["USER_TYPE_STRING_MIN_LEGTH_ERROR"] = "\"#FIELD_NAME#\" の長さは、#MIN_LENGTH#以上の記号でなければなりません。";
+$MESS["USER_TYPE_STRING_REGEXP"] = "正規表現の検証";
+$MESS["USER_TYPE_STRING_REGEXP_ERROR"] = "\"#FIELD_NAME#\"は検証正規表現と一致しません。";
+$MESS["USER_TYPE_STRING_ROWS"] = "行数";
+$MESS["USER_TYPE_STRING_SIZE"] = "入力フィールドサイズ";

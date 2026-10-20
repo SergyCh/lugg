@@ -1,0 +1,23 @@
+<?php
+$MESS["CAT_CEDIT_BAD_IBLOCK"] = "Khối thông tin không tìm thấy hoặc truy cập bị từ chối.";
+$MESS["CAT_CEDIT_CATALOG_MODULE_IS_MISSING"] = "Lỗi sử dụng mô-đun Catalog thương mại.";
+$MESS["CAT_CEDIT_EDIT_TITLE"] = "Các thiết lập cho: #IBLOCK_NAME#";
+$MESS["CAT_CEDIT_IBLOCK_MODULE_IS_MISSING"] = "Lỗi sử dụng mô-đun Khối Thông tin";
+$MESS["CAT_CEDIT_MAIN_TAB"] = "Danh mục";
+$MESS["CAT_CEDIT_MAIN_TAB_TITLE"] = "Các thiết lập cho danh mục";
+$MESS["CAT_CEDIT_PROPERTY_TAB"] = "Các thuộc tính cho yếu tố";
+$MESS["CAT_CEDIT_PROPERTY_TAB_TITLE"] = "Yếu tố xem các thông số sở hữu";
+$MESS["CAT_CEDIT_PROP_SELECT_CHOOSE"] = "<Select>";
+$MESS["CAT_CEDIT_PROP_SELECT_CREATE"] = "[Create]";
+$MESS["CAT_CEDIT_PROP_SKU_SECTION"] = "Các thuộc tính Mã Sản Phẩm";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION"] = "Thao tác";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION_ADD"] = "Thêm";
+$MESS["CAT_CEDIT_PROP_TABLE_ACTION_HIDE"] = "Ẩn";
+$MESS["CAT_CEDIT_PROP_TABLE_DISPLAY_EXPANDED"] = "Hiển thị mở rộng";
+$MESS["CAT_CEDIT_PROP_TABLE_DISPLAY_TYPE"] = "Chế độ xem bộ lọc thông minh";
+$MESS["CAT_CEDIT_PROP_TABLE_EMPTY"] = "-no data-";
+$MESS["CAT_CEDIT_PROP_TABLE_FILTER_HINT"] = "Gợi ý của người dùng";
+$MESS["CAT_CEDIT_PROP_TABLE_NAME"] = "Tên";
+$MESS["CAT_CEDIT_PROP_TABLE_SMART_FILTER"] = "Hiện trong bộ lọc thông minh";
+$MESS["CAT_CEDIT_PROP_TABLE_TYPE"] = "Kiểu";
+$MESS["CAT_CEDIT_SECTION_PROPERTY_FIELD"] = "Các thuộc tính cho yếu tố";

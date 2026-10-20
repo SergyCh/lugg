@@ -1,0 +1,16 @@
+<?php
+$MESS["LANDING_BLOCK_FORM_CONFIG"] = "จัดการแบบฟอร์ม CRM";
+$MESS["LANDING_BLOCK_WEBFORM"] = "แบบฟอร์ม CRM";
+$MESS["LANDING_BLOCK_WEBFORM_NO_FORM"] = "ไม่มีแบบฟอร์ม CRM ที่ใช้งานอยู่";
+$MESS["LANDING_BLOCK_WEBFORM_SHOW_HEADER"] = "ชื่อแบบฟอร์ม";
+$MESS["LANDING_BLOCK_WEBFORM_SHOW_HEADER_N"] = "ซ่อน";
+$MESS["LANDING_BLOCK_WEBFORM_SHOW_HEADER_Y"] = "แสดง";
+$MESS["LANDING_BLOCK_WEBFORM_USE_STYLE"] = "สไตล์แบบฟอร์ม";
+$MESS["LANDING_BLOCK_WEBFORM_USE_STYLE_N"] = "ใช้สไตล์แบบฟอร์ม CRM";
+$MESS["LANDING_BLOCK_WEBFORM_USE_STYLE_Y"] = "ใช้สไตล์คอนเทนเนอร์";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_FIELD_COMMENT"] = "ความคิดเห็น";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_FIELD_NAME"] = "ชื่อ";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_FIELD_PHONE"] = "โทรศัพท์";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_NAME"] = "ข้อมูลติดต่อพร้อมความคิดเห็น";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_RESULT_FAILURE"] = "น่าเสียดายที่ข้อความของคุณส่งไม่ได้ กรุณาลองอีกครั้งภายหลัง";
+$MESS["LANDING_FORM_SPECIAL_STOREV3_RESULT_SUCCESS"] = "ขอบคุณ! ข้อความของคุณถูกส่งไปแล้ว";

@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_ACTIVITY_TODO_EMPTY_SUBJECT"] = "Aktivität erledigt";
+$MESS["CRM_ACTIVITY_TODO_NAME"] = "Aktivität";
+$MESS["CRM_ACTIVITY_TODO_UNCOMPLETED_EMPTY_SUBJECT"] = "Aktivität geplant";

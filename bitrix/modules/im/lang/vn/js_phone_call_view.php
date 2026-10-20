@@ -1,0 +1,20 @@
+<?
+$MESS["IM_PHONE_CALL_COMMENT_PLACEHOLDER"] = "Nhập nội dung bình luận";
+$MESS["IM_PHONE_CALL_LIST_MORE"] = "#COUNT# khác";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_DEFER_15_MIN"] = "Tạm dừng 15 phút";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_DEFER_HOUR"] = "Tạm dừng 1 giờ";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_TITLE"] = "Danh sách cuộc gọi nguội";
+$MESS["IM_PHONE_CALL_VIEW_CALL_LIST_TO_END"] = "Kết thúc danh sách";
+$MESS["IM_PHONE_CALL_VIEW_DONT_LEAVE"] = "Việc rời khỏi trang này sẽ kết thúc cuộc gọi";
+$MESS["IM_PHONE_CALL_VIEW_FOLD"] = "Thu nhỏ";
+$MESS["IM_PHONE_CALL_VIEW_FOLDED_BUTTON_CALL"] = "Cuộc gọi";
+$MESS["IM_PHONE_CALL_VIEW_FOLDED_BUTTON_NEXT"] = "Tiếp theo";
+$MESS["IM_PHONE_CALL_VIEW_FOLDED_CALL_LIST_TO_NUMBER"] = "Số gọi";
+$MESS["IM_PHONE_CALL_VIEW_INTERCEPT"] = "Tiếp quản";
+$MESS["IM_PHONE_CALL_VIEW_MORE"] = "Thêm";
+$MESS["IM_PHONE_CALL_VIEW_NUMBER_UNKNOWN"] = "Chưa quy định số";
+$MESS["IM_PHONE_CALL_VIEW_RATE_QUALITY"] = "Đánh giá chất lượng kết nối";
+$MESS["IM_PHONE_CALL_VIEW_SAVE"] = "Lưu";
+$MESS["IM_PHONE_CALL_VIEW_UNFOLD"] = "Khôi phục";
+$MESS["IM_PHONE_CALL_VIEW_WEBFORM_TITLE"] = "Biểu mẫu";
+?>

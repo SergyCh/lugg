@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_ORDER_SPLB_CANCEL"] = "Hủy bỏ";
+$MESS["CRM_ORDER_SPLB_ENTER_BARCODES"] = "Nhập mã vạch";
+$MESS["CRM_ORDER_SPLB_SAVE"] = "Lưu";
+?>

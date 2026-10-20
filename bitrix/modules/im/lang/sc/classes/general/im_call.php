@@ -1,0 +1,29 @@
+<?
+$MESS["IM_CALL_CHAT_BUSY_F"] = "未完成呼叫：#USER_NAME# 正在通话中。";
+$MESS["IM_CALL_CHAT_BUSY_M"] = "未完成呼叫：#USER_NAME# 正在通话中。";
+$MESS["IM_CALL_CHAT_CLOSE_F"] = "#USER_NAME# 已结束呼叫";
+$MESS["IM_CALL_CHAT_CLOSE_M"] = "#USER_NAME# 已结束呼叫";
+$MESS["IM_CALL_CHAT_DECLINE_F"] = "未完成呼叫：#USER_NAME# 已取消呼叫。";
+$MESS["IM_CALL_CHAT_DECLINE_M"] = "未完成呼叫：#USER_NAME# 已取消呼叫。";
+$MESS["IM_CALL_CHAT_END"] = "通话已结束";
+$MESS["IM_CALL_CHAT_END_F"] = "#USER_NAME# 已离开通话";
+$MESS["IM_CALL_CHAT_END_M"] = "#USER_NAME# 已离开通话";
+$MESS["IM_CALL_CHAT_ERROR"] = "未完成呼叫：#USER_NAME# 有技术问题。";
+$MESS["IM_CALL_CHAT_ERROR_F"] = "#USER_NAME# 由于技术问题而无法连接";
+$MESS["IM_CALL_CHAT_ERROR_M"] = "#USER_NAME# 由于技术问题而无法连接";
+$MESS["IM_CALL_CHAT_G_BUSY_F"] = "#USER_NAME# 正在通话中";
+$MESS["IM_CALL_CHAT_G_BUSY_M"] = "#USER_NAME# 正在通话中";
+$MESS["IM_CALL_CHAT_G_DECLINE_F"] = "#USER_NAME# 未接受通话";
+$MESS["IM_CALL_CHAT_G_DECLINE_M"] = "#USER_NAME# 未接受通话";
+$MESS["IM_CALL_CHAT_INIT_F"] = "#USER_NAME# 已开始呼叫";
+$MESS["IM_CALL_CHAT_INIT_M"] = "#USER_NAME# 已开始呼叫";
+$MESS["IM_CALL_CHAT_OFFLINE"] = "未完成呼叫：#USER_NAME# 不在线或者未使用支持呼叫的应用程序。";
+$MESS["IM_CALL_CHAT_START"] = "通话已开始";
+$MESS["IM_CALL_CHAT_START_F"] = "#USER_NAME# 已加入通话";
+$MESS["IM_CALL_CHAT_START_M"] = "#USER_NAME# 已加入通话";
+$MESS["IM_CALL_CHAT_TIMEOUT"] = "未完成呼叫：用户无应答";
+$MESS["IM_CALL_CHAT_WAIT"] = "未完成呼叫：#USER_NAME# 未应答。";
+$MESS["IM_CALL_INVITE"] = "来自 #USER_NAME# 的呼叫";
+$MESS["IM_CALL_INVITE_NA"] = "Bitrix24 用户";
+$MESS["IM_ERROR_CALL_PRIVACY"] = "无法完成呼叫，因为被叫方只接受来自其联系人名单上的呼叫。";
+?>

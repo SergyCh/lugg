@@ -1,0 +1,2 @@
+<?php
+$MESS["BX_CATALOG_PRODUCT_SYSTEMFIELD_ERR_DISALLOW_UNINSTALL_HIGHLOADBLOCK_LIST"] = "無法解除安裝「高負載區塊」模組，因為「商業目錄」模組正在使用高負載資訊區塊 #NAME#。";

@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ACTIVITY_ACR_AUTOMATION_STATUS_CHANGED"] = "自動化ステータスが更新されると";
+$MESS["CRM_ACTIVITY_ACR_NONE"] = "未使用";
+?>

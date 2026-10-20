@@ -1,0 +1,4 @@
+<?php
+$MESS["IBPT_PROP_TITLE_BRAND_FOR_FACEBOOK"] = "Brand";
+$MESS["IBPT_PROP_TITLE_PRODUCT_VARIATION_MORE_PHOTO"] = "ภาพอื่นของผลิตภัณฑ์";
+$MESS["IBPT_PROP_TITLE_SKU_LINK"] = "รายการแค็ตตาล็อก";

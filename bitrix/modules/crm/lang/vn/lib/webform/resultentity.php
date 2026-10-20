@@ -1,0 +1,9 @@
+<?
+$MESS["CRM_WEBFORM_RESULT_ENTITY_ACTIVITY_RESPONSIBLE_IM_NOTIFY"] = "Hoạt động \"#title#\" đã được gán cho bạn";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_ACTIVITY_SUBJECT"] = "Toàn bộ hình thức CRM #";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_DC_MERGE"] = "Hợp nhất";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_DC_NONE"] = "Cho phép trùng lặp";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_DC_REPLACE"] = "Thay thế";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_NOTIFY_SUBJECT"] = "Biểu mẫu CRM \"%title%\" được gửi đi";
+$MESS["CRM_WEBFORM_RESULT_ENTITY_NOTIFY_SUBJECT_CALL"] = "\"%phone%\" đã yêu cầu gọi lại";
+?>

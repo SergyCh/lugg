@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_HOOK_PIXEL_FB_COUNTER"] = "Facebook";
+$MESS["LANDING_HOOK_PIXEL_FB_HELP"] = "विवरण";
+$MESS["LANDING_HOOK_PIXEL_FB_PLACEHOLDER2"] = "पिक्सल कोड डालें";
+$MESS["LANDING_HOOK_PIXEL_FB_USE"] = "Facebook";
+?>

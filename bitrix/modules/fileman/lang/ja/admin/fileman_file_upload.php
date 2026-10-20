@@ -1,0 +1,14 @@
+<?
+$MESS["FILEMAN_FILEUPLOAD_ACCESS_DENIED"] = "ファイルを作成する権限がありません";
+$MESS["FILEMAN_FILEUPLOAD_FILE"] = "ファイルをアップロードする";
+$MESS["FILEMAN_FILEUPLOAD_FILE_CREATE_ERROR"] = "ファイル作成時のエラー";
+$MESS["FILEMAN_FILEUPLOAD_FILE_EXISTS1"] = "ファイル名";
+$MESS["FILEMAN_FILEUPLOAD_FILE_EXISTS2"] = "もう存在している";
+$MESS["FILEMAN_FILEUPLOAD_NAME"] = "ファイル名";
+$MESS["FILEMAN_FILEUPLOAD_PHPERROR"] = "PHPファイルをアップロードする権限がありません";
+$MESS["FILEMAN_FILEUPLOAD_SIZE_ERROR"] = "アップロードされたファイルの最大許容ファイルサイズ:「#FILE_NAME#」";
+$MESS["FILEMAN_FILEUPLOAD_UPLOAD"] = "ファイルをアップロード";
+$MESS["FILEMAN_FILE_UPLOAD_TITLE"] = "ファイルのアップロード";
+$MESS["FILEMAN_UPL_TAB"] = "ファイルの読み込み";
+$MESS["FILEMAN_UPL_TAB_ALT"] = "ファイルの読み込み";
+?>

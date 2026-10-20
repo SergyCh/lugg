@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_RECYCLE_BIN_ACTIVITY_ENTITY_NAME"] = "アクティビティ";
+$MESS["CRM_RECYCLE_BIN_ACTIVITY_RECOVERY_CONFIRMATION"] = "選択したアクティビティを復元しますか？";
+$MESS["CRM_RECYCLE_BIN_ACTIVITY_REMOVAL_CONFIRMATION"] = "アクティビティは不可逆的に削除されます。続行してもよろしいですか？";
+$MESS["CRM_RECYCLE_BIN_ACTIVITY_REMOVED"] = "アクティビティが削除されました。";
+$MESS["CRM_RECYCLE_BIN_ACTIVITY_RESTORED"] = "アクティビティが正常に復元されました。";
+?>

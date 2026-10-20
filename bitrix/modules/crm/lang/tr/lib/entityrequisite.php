@@ -1,0 +1,34 @@
+<?
+$MESS["CRM_BANK_DETAIL_FILTER_PREFIX"] = "Banka bilgileri";
+$MESS["CRM_REQUISITE_ERR_ACCESS_DENIED_COMPANY_UPDATE"] = "Firma düzenleme erişimi engellendi (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_ACCESS_DENIED_CONTACT_UPDATE"] = "Kişi düzenleme erişimi reddedildi (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_COMPANY_GENITIVE"] = "Firma ayrıntıları";
+$MESS["CRM_REQUISITE_ERR_COMPANY_NOT_EXISTS"] = "Firma bulunamadı (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_CONTACT_GENITIVE"] = "Kişi detayları";
+$MESS["CRM_REQUISITE_ERR_CONTACT_NOT_EXISTS"] = "Kişi bulunamadı (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_CREATE_REQUISITE"] = "#ENTITY_TYPE_NAME_GENITIVE# (ID: #ID#) oluşturulurken hata";
+$MESS["CRM_REQUISITE_ERR_DEF_IMP_PRESET_NOT_DEFINED"] = "\"#ENTITY_TYPE#\" varlığı için detayları içe aktaracak şablon tanımlanmadı";
+$MESS["CRM_REQUISITE_ERR_DUP_CTRL_MODE_SKIP"] = "Duplike atlama modunda ayrıntılar içeri aktarılamaz";
+$MESS["CRM_REQUISITE_ERR_IMP_PRESET_HAS_NO_ADDR_FIELD"] = "Detayları içeri aktarma şablonu adres alanı içermiyor (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_IMP_PRESET_NOT_EXISTS"] = "Detayları içeri aktarma şablonu bulunamadı (ID: #ID#)";
+$MESS["CRM_REQUISITE_ERR_INVALID_ENTITY_ID"] = "Ayrıntılarla kullanılacak varlık tanımlanmadı.";
+$MESS["CRM_REQUISITE_ERR_INVALID_ENTITY_TYPE"] = "Hatalı ayrıntılar varlık türü";
+$MESS["CRM_REQUISITE_ERR_INVALID_IMP_PRESET_ID"] = "Geçersiz detay içe aktarma şablonu ID";
+$MESS["CRM_REQUISITE_ERR_NOTHING_TO_DELETE"] = "Silinecek ayrıntı bulunamadı.";
+$MESS["CRM_REQUISITE_ERR_NO_ADDRESSES_TO_IMPORT"] = "İçeri aktarılacak adres yok";
+$MESS["CRM_REQUISITE_ERR_ON_DELETE"] = "Ayrıntılar silinirken hata.";
+$MESS["CRM_REQUISITE_EXPORT_ADDRESS_TYPE_LABEL"] = "Tür";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_ACTIVE"] = "Aktif";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_ID"] = "ID";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_NAME"] = "Ad";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_COUNTRY_ID"] = "Ülke ID";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_COUNTRY_NAME"] = "Ülke";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_ID"] = "Şablon ID";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_PRESET_NAME"] = "Şablon";
+$MESS["CRM_REQUISITE_EXPORT_FIELD_SORT"] = "Sıralama düzeni";
+$MESS["CRM_REQUISITE_FILTER_PREFIX"] = "Ayrıntılar";
+$MESS["CRM_REQUISITE_FIXED_PRESET_COMPANY"] = "Firma";
+$MESS["CRM_REQUISITE_FIXED_PRESET_INDIVIDUAL"] = "Kendi işi";
+$MESS["CRM_REQUISITE_FIXED_PRESET_LEGALENTITY"] = "Tüzel kişi";
+$MESS["CRM_REQUISITE_FIXED_PRESET_PERSON"] = "Gerçek kişi";
+?>

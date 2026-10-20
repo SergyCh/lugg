@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_SETTINGS_WEBFORM_EDITOR_CONFIRM"] = "Beim Öffnen eines Formulars fragen";
+$MESS["CRM_SETTINGS_WEBFORM_EDITOR_NEW"] = "Neu";
+$MESS["CRM_SETTINGS_WEBFORM_EDITOR_OLD"] = "Klassisch";

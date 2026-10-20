@@ -1,0 +1,41 @@
+.bx-im-nested-list-collab__header {
+	flex-grow: 1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	overflow: hidden;
+}
+
+/* The header clips overflow (overflow: hidden above), and the shared .--focus-visible
+   uses a positive outline-offset, so a focus ring on a control at the header edge (the
+   create-chat button) is cut off. Draw the ring inside instead - same inset-offset approach
+   as the recent-item row. Higher specificity than the shared rule, which stays untouched. */
+.bx-im-messenger__scope .bx-im-nested-list-collab__header .--focus-visible:focus-visible {
+	outline-offset: var(--ui-focus-outline-offset-inset);
+}
+
+.bx-im-nested-list-collab__search {
+	flex-grow: 1;
+	margin-right: 8px;
+}
+
+.bx-im-nested-list-collab__section_container {
+	display: flex;
+	align-items: center;
+	height: 40px;
+}
+
+.bx-im-nested-list-collab__section {
+	margin-right: 6px;
+}
+
+.bx-im-nested-list-collab__subheader_create-button {
+	position: relative;
+}
+
+.bx-im-nested-list-collab__subheader_create-button.ui-highlighter::after {
+	inset: 0;
+	padding: 2px;
+	border-radius: 80px;
+	z-index: 1;
+}

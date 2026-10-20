@@ -1,0 +1,24 @@
+<?php
+$MESS["EC_PL_ATTENDEES_LAST"] = "その他 出席者";
+$MESS["EC_PL_ATTENDEES_SHOW_MORE"] = "他の出席者";
+$MESS["EC_PL_ATTENDEES_TITLE"] = "出席者";
+$MESS["EC_PL_GOTO_NOW"] = "現在の日付に移動";
+$MESS["EC_PL_LOCKED_TITLE"] = "現在のプランでは空き時間を選択できません";
+$MESS["EC_PL_PROPOSE"] = "空き時間";
+$MESS["EC_PL_PROPOSE_NO_RESULT"] = "残念ながら、近い将来イベントの適切な時間を見つけることができませんでした";
+$MESS["EC_PL_RESOURCE_TITLE"] = "リソース";
+$MESS["EC_PL_SETTINGS"] = "設定";
+$MESS["EC_PL_SETTINGS_SCALE"] = "規模";
+$MESS["EC_PL_SETTINGS_SCALE_1DAY"] = "1日";
+$MESS["EC_PL_SETTINGS_SCALE_1HOUR"] = "1時間";
+$MESS["EC_PL_SETTINGS_SCALE_2HOUR"] = "2時間";
+$MESS["EC_PL_SETTINGS_SCALE_15MIN"] = "15分";
+$MESS["EC_PL_SETTINGS_SCALE_30MIN"] = "30分";
+$MESS["EC_PL_SETTINGS_SCALE_ACCURACY"] = "表示された時間";
+$MESS["EC_PL_SETTINGS_SCALE_READONLY_TITLE"] = "スケールを変更するには \"終日\" オプションを選択します";
+$MESS["EC_PL_SETTINGS_SCALE_TIME"] = "表示された時間";
+$MESS["EC_PL_STATUS_H"] = "主催者";
+$MESS["EC_PL_STATUS_N"] = "却下済";
+$MESS["EC_PL_STATUS_Q"] = "出席が確認されていない";
+$MESS["EC_PL_STATUS_Y"] = "出席確認";
+$MESS["EC_PL_UNLOCK_FEATURE"] = "今すぐアップグレード";

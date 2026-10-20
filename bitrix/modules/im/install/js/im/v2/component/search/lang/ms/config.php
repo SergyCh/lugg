@@ -1,0 +1,6 @@
+<?php
+$MESS["IM_SEARCH_SECTION_CHAT_PARTICIPANTS"] = "Ahli sembang";
+$MESS["IM_SEARCH_SECTION_DEPARTMENTS"] = "Jabatan";
+$MESS["IM_SEARCH_SECTION_RECENT"] = "Carian terbaru";
+$MESS["IM_SEARCH_SECTION_TITLE_SHOW_MORE"] = "Tunjuk lebih lagi";
+$MESS["IM_SEARCH_SECTION_USERS_AND_CHATS"] = "Pengguna dan sembang";

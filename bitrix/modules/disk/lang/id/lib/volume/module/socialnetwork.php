@@ -1,0 +1,4 @@
+<?php
+$MESS["DISK_VOLUME_MODULE_SOCIALNETWORK"] = "Feed dan Grup Kerja";
+$MESS["DISK_VOLUME_MODULE_SONET_FIRED_F"] = "#USER_NAME# (diberhentikan)";
+$MESS["DISK_VOLUME_MODULE_SONET_FIRED_M"] = "#USER_NAME# (diberhentikan)";

@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_LINKHOOK_DESCRIPTION"] = "顧客がリンクをクリックしたときにステージを変更します。";
+$MESS["CRM_AUTOMATION_TRIGGER_LINKHOOK_NAME"] = "メールのリンクがクリックされました";
+$MESS["CRM_AUTOMATION_TRIGGER_LINKHOOK_NAME_1"] = "リンクのクリックを追跡";

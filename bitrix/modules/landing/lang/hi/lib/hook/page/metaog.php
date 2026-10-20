@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_HOOK_METAOG_DESCRIPTION"] = "विवरण";
+$MESS["LANDING_HOOK_METAOG_DESCRIPTION_PLACEHOLDER"] = "पेज विवरण भरें";
+$MESS["LANDING_HOOK_METAOG_NAME"] = "सोशल मीडिया के लिए रिच फॉर्मेटिंग";
+$MESS["LANDING_HOOK_METAOG_PICTURE"] = "तस्वीर";
+$MESS["LANDING_HOOK_METAOG_TITLE"] = "शीर्षक";
+$MESS["LANDING_HOOK_METAOG_TITLE_PLACEHOLDER"] = "पेज शीर्षक डालें";
+?>

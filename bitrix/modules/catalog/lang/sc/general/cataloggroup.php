@@ -1,0 +1,6 @@
+<?
+$MESS["BT_MOD_CAT_GROUP_ERR_CANNOT_DELETE_BASE_TYPE"] = "不能删除基准价格类型。";
+$MESS["BT_MOD_CAT_GROUP_ERR_EMPTY_NAME"] = "缺少价格类型 ID。";
+$MESS["BT_MOD_CAT_GROUP_ERR_EMPTY_USER_GROUP"] = "未指定用户组有权限查看此价格类型。";
+$MESS["BT_MOD_CAT_GROUP_ERR_EMPTY_USER_GROUP_BUY"] = "未指定用户组有权限以此价格类型购买。";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["DISK_UF_DOCUMENT_CONTROLLER_ERROR_BAD_RIGHTS"] = "สิทธิ์ไม่เพียงพอที่จะดาวน์โหลดไฟล์";
+$MESS["DISK_UF_DOCUMENT_CONTROLLER_ERROR_COULD_NOT_FIND_ATTACHED_OBJECT"] = "ไม่พบวัตถุที่แนบมา";
+?>

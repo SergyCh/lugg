@@ -1,0 +1,5 @@
+<?
+$MESS["INTRANET_B24_INTEGRATION_CANT_CREATE_THEME"] = "提供されたデータを使用してテーマを作成できません";
+$MESS["INTRANET_B24_INTEGRATION_THEMES_LIMIT_EXCEEDED"] = "カスタムテーマの最大数を超えました (#NUM#)。";
+$MESS["INTRANET_B24_INTEGRATION_UPLOAD_ERROR"] = "ファイルアップロードエラー。";
+?>

@@ -1,0 +1,15 @@
+<?
+$MESS["IBLOCK_RADM_ACTIVE"] = "アクティブ";
+$MESS["IBLOCK_RADM_ACTIVE_NO"] = "いいえ";
+$MESS["IBLOCK_RADM_ACTIVE_YES"] = "はい";
+$MESS["IBLOCK_RADM_IBLOCKS"] = "情報ブロック";
+$MESS["IBLOCK_RADM_ID"] = "ID";
+$MESS["IBLOCK_RADM_INDEX_OK"] = "開催中";
+$MESS["IBLOCK_RADM_NAME"] = "名前";
+$MESS["IBLOCK_RADM_PROPERTY_INDEX"] = "ステータス";
+$MESS["IBLOCK_RADM_REINDEX"] = "作成";
+$MESS["IBLOCK_RADM_REINDEX_ALL"] = "すべてを作成する";
+$MESS["IBLOCK_RADM_REINDEX_DISABLE"] = "無効にする";
+$MESS["IBLOCK_RADM_REINDEX_DISABLE_CONFIRM"] = "この情報ブロックのファセットインデックスを無効にしてもよろしいですか?";
+$MESS["IBLOCK_RADM_TITLE"] = "情報ブロックファセット索引";
+?>

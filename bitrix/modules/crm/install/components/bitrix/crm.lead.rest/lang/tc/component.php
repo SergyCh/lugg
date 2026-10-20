@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "未安裝 CRM 模組。";
+$MESS["CRM_PERMISSION_DENIED"] = "已拒絕存取";
+$MESS["CRM_REST_ERROR_BAD_AUTH"] = "授權錯誤";
+$MESS["CRM_REST_ERROR_BAD_REQUEST"] = "要求錯誤";
+$MESS["CRM_REST_OK"] = "已經新增潛在客戶。";
+$MESS["UNKNOWN_ERROR"] = "未知錯誤。";
+?>

@@ -1,0 +1,2 @@
+<?php
+$MESS["BX_CATALOG_PRODUCT_BASKET_ERR_NO_SALE"] = "未安装电子商店模块。";

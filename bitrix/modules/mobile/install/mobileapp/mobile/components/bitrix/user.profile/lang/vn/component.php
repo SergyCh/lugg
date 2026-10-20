@@ -1,0 +1,30 @@
+<?
+$MESS["ACCOUNT"] = "Tài khoản";
+$MESS["EMAIL"] = "E-mail";
+$MESS["ERROR"] = "Lỗi";
+$MESS["EXTRA"] = "Thêm";
+$MESS["FEMALE"] = "nữ";
+$MESS["GROUP_ID"] = "Nhóm";
+$MESS["LAST_NAME"] = "Họ";
+$MESS["MAIN"] = "Tổng quát";
+$MESS["MALE"] = "nam";
+$MESS["NAME"] = "Tên";
+$MESS["PASSWORD"] = "Mật khẩu";
+$MESS["PERSONAL_BIRTHDAY"] = "Ngày sinh";
+$MESS["PERSONAL_CITY"] = "Thành phố";
+$MESS["PERSONAL_GENDER"] = "Giới tính";
+$MESS["PERSONAL_MOBILE"] = "Di động";
+$MESS["PERSONAL_WWW"] = "Website";
+$MESS["SAVE_FORM"] = "Xong";
+$MESS["SECOND_NAME"] = "Tên thứ hai";
+$MESS["SOMETHING_WENT_WRONG"] = "Có lỗi. Vui lòng thử lại.";
+$MESS["TIME_ZONE"] = "Múi giờ";
+$MESS["UF_FACEBOOK"] = "Facebook";
+$MESS["UF_LINKEDIN"] = "LinkedIn";
+$MESS["UF_PHONE_INNER"] = "Số máy lẻ";
+$MESS["UF_SKYPE"] = "Skype";
+$MESS["UF_TWITTER"] = "Twitter";
+$MESS["UF_XING"] = "Xing";
+$MESS["WORK_PHONE"] = "Điện thoại cơ quan";
+$MESS["WORK_POSITION"] = "Chức vụ";
+?>

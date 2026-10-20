@@ -1,0 +1,3 @@
+<?
+$MESS["SERVICE_PHOTOGALLERY"] = "照片库";
+?>

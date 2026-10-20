@@ -1,0 +1,31 @@
+<?
+$MESS["ACTIVE_DATE_FORMAT_TIP"] = "Burada gerekli tarih biçimini seçin. Eğer <i><b>diğer</b></i> i seçersen, <i><b>date</b></i> PHP fonksiyonu ile kendi biçimini oluşturabilirsin";
+$MESS["ADD_ELEMENT_CHAIN_TIP"] = "İşaretliyse, öge adı navigasyon kırıntılarına eklenecek.";
+$MESS["ADD_SECTIONS_CHAIN_TIP"] = "Seçenek aktifse ve geçerli bilgi bloğu bölümler içeriyorsa, isimleri navigasyon zincirinde gösterilir.";
+$MESS["AJAX_MODE_TIP"] = "Bileşenlerde AJAX'ı etkinleştirir.";
+$MESS["AJAX_OPTION_HISTORY_TIP"] = "Ajax geçişi için \"Geri\" ve \"İleri\" tarayıcı butonlarına izin verir.";
+$MESS["AJAX_OPTION_JUMP_TIP"] = "AJAX aktarımı bittiğinde bileşeni kaydırmayı belirtir.";
+$MESS["AJAX_OPTION_SHADOW_TIP"] = "AJAX aktarımında değiştirilebilir alanların gölgelenmesini belirtir.";
+$MESS["AJAX_OPTION_STYLE_TIP"] = "AJAX aktarımında bileşenlerin CSS stillerini indirip işlemeyi belirtir.";
+$MESS["CACHE_TIME_TIP"] = "Önbelleğin geçerli olduğu süreyi burada belirt.";
+$MESS["CACHE_TYPE_TIP"] = "<i>Otomatik</i>: önbellek ayarlarında ön tanımı yapılmış zaman aralığı için önbellekleme geçerli;<br /><i>Önbellekle</i>: bir sonraki alanda belirtilecek zaman aralığı için daima önbellekleme yapar;<br /><i>Önbellekleme Yapma</i>: önbellekleme yapılmaz.";
+$MESS["CHECK_DATES_TIP"] = "Sadece aktif ögelerin gösterileceğini belirtir.";
+$MESS["DISPLAY_BOTTOM_PAGER_TIP"] = "İşaretliyse, breadcrumb navigasyon bağlantıları sayfanın en altında gösterilecek.";
+$MESS["DISPLAY_PANEL_TIP"] = "İşaretliyse, araç butonları yönetim araç çubuğunda ve site düzenleme modundaki bileşen düzenleme alanında gösterilecek.";
+$MESS["DISPLAY_TOP_PAGER_TIP"] = "İşaretliyse, breadcrumb navigasyon bağlantıları sayfanın en üstünde gösterilecek.";
+$MESS["ELEMENT_ID_TIP"] = "Haber kimliğini değerlendiren ifade. Açıkça tanımlanabilir ya da _REQUEST dizisinden alınabilir. Varsayılan değer b>={\$_REQUEST[\"ID\"]}</b>";
+$MESS["FIELD_CODE_TIP"] = "Bir öge detay sayfasında gösterilecek alanları burada seç. Eğer <i><b>hiçbiri</b></i> seçeneğini seçersen ve alan ifadelerini aşağıda tanımlamazsan, varsayılan alanlar gösterilecektir.";
+$MESS["GROUP_PERMISSIONS_TIP"] = "Üyeleri ve haber ögesi ayrıntılarını görüntüleyebilen kullanıcı gruplarını buradan seçin";
+$MESS["IBLOCK_ID_TIP"] = "Seçili türün bir bilgi bloğunu seç. Eğer <i>diğer</i> seçersen, bilgi bloğu kimliğini bir sonraki alanda belirt. Örnek: <b>={\$_REQUEST[\"ID\"]}</b>.";
+$MESS["IBLOCK_TYPE_TIP"] = "Mevcut bilgi bloklarından birini buradan seç. Seçilen türdeki bilgi bloklarını yüklemek için <b><i>TAMAM</i></b> butonuna tıkla.";
+$MESS["IBLOCK_URL_TIP"] = "Bilgi bloğu ögeleri içeren sayfanın URL adresi. Varsayılan değer <b>news_detail.php?ID=#BLOCK_ID#</b>";
+$MESS["INCLUDE_IBLOCK_INTO_CHAIN_TIP"] = "Nevigasyon zincirine eleman adı ekler.";
+$MESS["META_DESCRIPTION_TIP"] = "Bu sürükle-bırak liste, bu bilgi bloğu için uygun özelikleri gösterir. Tanımları içeren bir tanesini seç.";
+$MESS["META_KEYWORDS_TIP"] = "Bu sürükle-bırak liste, bu bilgi bloğu için uygun özelikleri gösterir. Anahtar kelimeler içeren bir tanesini seç.";
+$MESS["PAGER_TEMPLATE_TIP"] = "Kırıntı gezinimi şablonunun ismi. Varsayılan şablonu (<b><i>.default</i></b>) kullanmak için bu alanı boş bırakabilirsin. (Sistem alternatif bir şablon sağlıyor: <i>orange</i>.)";
+$MESS["PAGER_TITLE_TIP"] = "Gezinti için bir öge ünitesinin ismi. Örneğin: sayfa, kısım vb.";
+$MESS["PROPERTY_CODE_TIP"] = "Eleman ayrıntıları sayfasında göstermek istediğin özellikleri buradan seç. <i><b>hiçbiri</b></i> seçeneğini seçersen ve aşağıdaki alan ifadelerini tanımlamazsan özellikler gösterilmeyecek.";
+$MESS["SET_BROWSER_TITLE_TIP"] = "Seçiliyse, bir bilgi bloğu eleman başlığı (ya da aktifse SEO başlığı) tarayıcı penceresi başlığı olarak kullanılacak.";
+$MESS["SET_TITLE_TIP"] = "Bu seçeneği işaretlemek sayfa başlığını mevcut ögenin adı olarak belirleyecektir.";
+$MESS["USE_PERMISSIONS_TIP"] = "Bilgi bloğu eleman ayrıntılarına erişim sınırı koymayı belirtir.";
+?>

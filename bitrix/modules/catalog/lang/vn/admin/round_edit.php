@@ -1,0 +1,18 @@
+<?
+$MESS["PRICE_ROUND_EDIT_CONTEXT_COPY"] = "Sao chép";
+$MESS["PRICE_ROUND_EDIT_CONTEXT_DELETE"] = "Xoá";
+$MESS["PRICE_ROUND_EDIT_CONTEXT_DELETE_CONFIRM"] = "Bạn có chắc bạn muốn xóa quy tắc này?";
+$MESS["PRICE_ROUND_EDIT_CONTEXT_LIST"] = "Quy tắc";
+$MESS["PRICE_ROUND_EDIT_CONTEXT_NEW"] = "Thêm mới";
+$MESS["PRICE_ROUND_EDIT_ERR_SAVE"] = "Lỗi lưu mục";
+$MESS["PRICE_ROUND_EDIT_FIELD_ID"] = "ID:";
+$MESS["PRICE_ROUND_EDIT_FIELD_PRICE"] = "Giá tối thiểu:";
+$MESS["PRICE_ROUND_EDIT_FIELD_PRICE_TYPE"] = "Loại giá:";
+$MESS["PRICE_ROUND_EDIT_FIELD_ROUND_PRECISION"] = "Độ chính xác làm tròn:";
+$MESS["PRICE_ROUND_EDIT_FIELD_ROUND_TYPE"] = "Loại làm tròn:";
+$MESS["PRICE_ROUND_EDIT_TAB_NAME_COMMON"] = "Các tham số phổ biến";
+$MESS["PRICE_ROUND_EDIT_TAB_TITLE_COMMON"] = "Quy tắc cho các tham số phổ biến";
+$MESS["PRICE_ROUND_EDIT_TITLE_ADD"] = "Quy tắc mới";
+$MESS["PRICE_ROUND_EDIT_TITLE_COPY"] = "Sao chép quy tắc ##ID#";
+$MESS["PRICE_ROUND_EDIT_TITLE_UPDATE"] = "Chỉnh sửa quy tắc ##ID#";
+?>

@@ -1,0 +1,3 @@
+<?php
+$MESS["SENDER_TEMPLATES_CAN_NOT_USE"] = "無法使用此簡訊供應商";
+$MESS["SENDER_TEMPLATES_WRONG_SENDER"] = "未找到簡訊供應商";

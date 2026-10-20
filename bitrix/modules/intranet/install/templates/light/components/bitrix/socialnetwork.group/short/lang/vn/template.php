@@ -1,0 +1,35 @@
+<?
+$MESS["SONET_C39_ARCHIVE_GROUP"] = "Lưu trữ Nhóm";
+$MESS["SONET_C39_SEND_MESSAGE_GROUP"] = "Viết thông báo";
+$MESS["SONET_C39_SEND_MESSAGE_GROUP_TITLE"] = "Viết thông báo đến các thành viên nhóm";
+$MESS["SONET_C6_ACT_BAN"] = "Danh sách cấm";
+$MESS["SONET_C6_ACT_DELETE"] = "Xóa nhóm";
+$MESS["SONET_C6_ACT_EDIT"] = "Chỉnh sửa nhóm";
+$MESS["SONET_C6_ACT_EXIT"] = "Rời bỏ nhóm";
+$MESS["SONET_C6_ACT_FEAT"] = "Sửa thiết lập";
+$MESS["SONET_C6_ACT_JOIN"] = "Tham gia Nhóm";
+$MESS["SONET_C6_ACT_MOD"] = "Chỉnh sửa Ban quản trị";
+$MESS["SONET_C6_ACT_MOD1"] = "Ban quản trị";
+$MESS["SONET_C6_ACT_REQU"] = "Mời vào nhóm";
+$MESS["SONET_C6_ACT_USER"] = "Chỉnh sửa người dùng";
+$MESS["SONET_C6_ACT_USER1"] = "Các thành viên";
+$MESS["SONET_C6_ACT_VREQU"] = "Xem Yêu cầu tham gia";
+$MESS["SONET_C6_ACT_VREQU_OUT"] = "Lời mời Nhóm";
+$MESS["SONET_C6_AL_USERS"] = "Tất cả các thành viên";
+$MESS["SONET_C6_BLOG_T"] = "Blog";
+$MESS["SONET_C6_CREATED"] = "Được tạo";
+$MESS["SONET_C6_DESCR"] = "Mô tả";
+$MESS["SONET_C6_FORUM_T"] = "Diễn đàn";
+$MESS["SONET_C6_MODS_TITLE"] = "Ban quản trị";
+$MESS["SONET_C6_NMEM"] = "Các thành viên";
+$MESS["SONET_C6_NO_MODS"] = "Không có ban quản trị";
+$MESS["SONET_C6_NO_USERS"] = "Không có thanh viên";
+$MESS["SONET_C6_PHOTO_T"] = "Hình ảnh";
+$MESS["SONET_C6_TOPIC"] = "Chủ đề ";
+$MESS["SONET_C6_TYPE"] = "Loại Nhóm";
+$MESS["SONET_C6_TYPE_O1"] = "Đây là nhóm công cộng. Ai cũng có thể tham gia.";
+$MESS["SONET_C6_TYPE_O2"] = "Đây là nhóm riêng tư. Các thành viên người dùng phải được quản trị viên phê duyệt.";
+$MESS["SONET_C6_TYPE_V1"] = "Nhóm có thể nhìn thấy bởi mọi người.";
+$MESS["SONET_C6_TYPE_V2"] = "Nhóm không thể nhìn thấy. Chỉ có thành viên nhóm mới có thể thấy.";
+$MESS["SONET_C6_USERS_T"] = "Các thành viên";
+?>

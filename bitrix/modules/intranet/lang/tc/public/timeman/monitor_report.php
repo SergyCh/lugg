@@ -1,0 +1,2 @@
+<?php
+$MESS["TIMEMAN_MONITOR_REPORT_PAGE_TITLE"] = "個人工作時間助理";

@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_REQUISITE_FILTER_PREFIX"] = "詳細資料";
+?>

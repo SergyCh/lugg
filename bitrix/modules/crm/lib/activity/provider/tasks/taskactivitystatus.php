@@ -1,0 +1,244 @@
+<?php
+
+namespace Bitrix\Crm\Activity\Provider\Tasks;
+
+use Bitrix\Crm\Service\Timeline\Layout\Header\Tag;
+use Bitrix\Main\Localization\Loc;
+class TaskActivityStatus
+{
+	public const STATUS_CREATED = 'CREATED';
+	public const STATUS_VIEWED = 'VIEWED';
+	public const STATUS_UPDATED = 'UPDATED';
+	public const STATUS_IN_PROGRESS = 'INPROGRESS';
+	public const STATUS_WAITING = 'WAITING';
+	public const STATUS_DEADLINE_CHANGED = 'DEADLINECHANGED';
+	public const STATUS_RESULT_ADDED = 'RESULTADDED';
+	public const STATUS_EXPIRED = 'EXPIRED';
+	public const STATUS_CONTROL_WAITING = 'CONTROLWAITING';
+	public const STATUS_FINISHED = 'FINISHED';
+
+	/**
+	 * @deprecated Status projections are synchronized directly from the current task state.
+	 */
+	public const STATUSES_MANAGER_CAN_UPDATE = [
+		self::STATUS_EXPIRED,
+		self::STATUS_FINISHED,
+		self::STATUS_WAITING,
+		self::STATUS_IN_PROGRESS,
+		self::STATUS_DEADLINE_CHANGED,
+	];
+
+	// STATUSES FROM c_tasks
+	const TASKS_STATE_PENDING = 2;    // Pending === Accepted
+	const TASKS_STATE_IN_PROGRESS = 3;
+	const TASKS_STATE_SUPPOSEDLY_COMPLETED = 4;
+	const TASKS_STATE_COMPLETED = 5;
+
+	private const STATUS_BY_TASK_STATE = [
+		self::TASKS_STATE_PENDING => self::STATUS_WAITING,
+		self::TASKS_STATE_IN_PROGRESS => self::STATUS_IN_PROGRESS,
+		self::TASKS_STATE_SUPPOSEDLY_COMPLETED => self::STATUS_CONTROL_WAITING,
+		self::TASKS_STATE_COMPLETED => self::STATUS_FINISHED,
+	];
+
+	public function isCompletedTaskState(int $taskStatus): bool
+	{
+		return in_array(
+			$taskStatus,
+			[self::TASKS_STATE_SUPPOSEDLY_COMPLETED, self::TASKS_STATE_COMPLETED],
+			true,
+		);
+	}
+
+	public function onStatusChange(int $currStatus, bool $expired = false): string
+	{
+		if (
+			$expired === true
+			&& in_array($currStatus, [self::TASKS_STATE_PENDING, self::TASKS_STATE_IN_PROGRESS], true)
+		)
+		{
+			return self::STATUS_EXPIRED;
+		}
+
+		return self::STATUS_BY_TASK_STATE[$currStatus] ?? '';
+	}
+
+	/**
+	 * A projection mirrors the state of the task itself, unlike a marker of a single task event
+	 * such as CREATED, VIEWED, UPDATED, RESULTADDED or DEADLINECHANGED.
+	 */
+	public function isTaskStatusProjection(string $status): bool
+	{
+		return in_array($status, $this->getTaskStatusProjections(), true);
+	}
+
+	/**
+	 * Every value onStatusChange() can produce.
+	 */
+	private function getTaskStatusProjections(): array
+	{
+		return [
+			...array_values(self::STATUS_BY_TASK_STATE),
+			self::STATUS_EXPIRED,
+		];
+	}
+
+	public function getStatusLocMessage(string $status): string
+	{
+		return $this->getSettings()[$status]['loc'] ?? '';
+	}
+
+	public function getIcon(string $status): string
+	{
+		return $this->getSettings()[$status]['icon'] ?? '';
+	}
+
+	public function isAllowedStatusChange(string $desiredStatus, string $currentStatus): bool
+	{
+		if (!$this->isStatusValid($desiredStatus) || !$this->isStatusValid($currentStatus))
+		{
+			return false;
+		}
+
+		if ($desiredStatus === $currentStatus)
+		{
+			return false;
+		}
+
+		$allowedNextSteps = $this->getSettings()[$currentStatus]['next'];
+		return in_array($desiredStatus, $allowedNextSteps, true);
+	}
+
+	public function isStatusValid(string $status): bool
+	{
+		return isset($this->getSettings()[$status]);
+	}
+
+	private function getSettings(): array
+	{
+		return [
+			self::STATUS_CREATED => [
+				'next' => [
+					self::STATUS_VIEWED,
+					self::STATUS_UPDATED,
+					self::STATUS_WAITING,
+					self::STATUS_IN_PROGRESS,
+					self::STATUS_DEADLINE_CHANGED,
+					self::STATUS_RESULT_ADDED,
+					self::STATUS_EXPIRED,
+					self::STATUS_CONTROL_WAITING,
+					self::STATUS_FINISHED,
+				],
+				'loc' => Loc::getMessage('TASKS_TASK_INTEGRATION_STATUS_' . self::STATUS_CREATED . '_MSGVER_1'),
+				'icon' => Tag::TYPE_SECONDARY,
+			],
+			self::STATUS_VIEWED => [
+				'next' => [
+					self::STATUS_UPDATED,
+					self::STATUS_WAITING,
+					self::STATUS_IN_PROGRESS,
+					self::STATUS_DEADLINE_CHANGED,
+					self::STATUS_RESULT_ADDED,
+					self::STATUS_EXPIRED,
+					self::STATUS_CONTROL_WAITING,
+					self::STATUS_FINISHED,
+				],
+				'loc' => Loc::getMessage('TASKS_TASK_INTEGRATION_STATUS_' . self::STATUS_VIEWED . '_MSGVER_1'),
+				'icon' => Tag::TYPE_PRIMARY,
+			],
+			self::STATUS_UPDATED => [
+				'next' => [
+					self::STATUS_WAITING,
+					self::STATUS_IN_PROGRESS,
+					self::STATUS_DEADLINE_CHANGED,
+					self::STATUS_RESULT_ADDED,
+					self::STATUS_EXPIRED,
+					self::STATUS_CONTROL_WAITING,
+					self::STATUS_FINISHED,
+				],
+				'loc' => Loc::getMessage('TASKS_TASK_INTEGRATION_STATUS_' . self::STATUS_UPDATED . '_MSGVER_1'),
+				'icon' => Tag::TYPE_SECONDARY,
+			],
+			self::STATUS_IN_PROGRESS => [
+				'next' => [
+					self::STATUS_UPDATED,
+					self::STATUS_IN_PROGRESS,
+					self::STATUS_WAITING,
+					self::STATUS_DEADLINE_CHANGED,
+					self::STATUS_RESULT_ADDED,
+					self::STATUS_EXPIRED,
+					self::STATUS_CONTROL_WAITING,
+					self::STATUS_FINISHED,
+				],
+				'loc' => Loc::getMessage('TASKS_TASK_INTEGRATION_STATUS_' . self::STATUS_IN_PROGRESS . '_MSGVER_1'),
+				'icon' => Tag::TYPE_PRIMARY,
+			],
+			self::STATUS_WAITING => [
+				'next' => [
+					self::STATUS_UPDATED,
+					self::STATUS_IN_PROGRESS,
+					self::STATUS_WAITING,
+					self::STATUS_DEADLINE_CHANGED,
+					self::STATUS_RESULT_ADDED,
+					self::STATUS_EXPIRED,
+					self::STATUS_CONTROL_WAITING,
+					self::STATUS_FINISHED,
+				],
+				'loc' => Loc::getMessage('TASKS_TASK_INTEGRATION_STATUS_' . self::STATUS_WAITING . '_MSGVER_1'),
+				'icon' => Tag::TYPE_PRIMARY,
+			],
+			self::STATUS_DEADLINE_CHANGED => [
+				'next' => [
+					self::STATUS_IN_PROGRESS,
+					self::STATUS_WAITING,
+					self::STATUS_DEADLINE_CHANGED,
+					self::STATUS_RESULT_ADDED,
+					self::STATUS_EXPIRED,
+					self::STATUS_CONTROL_WAITING,
+					self::STATUS_FINISHED,
+				],
+				'loc' => Loc::getMessage('TASKS_TASK_INTEGRATION_STATUS_' . self::STATUS_DEADLINE_CHANGED . '_MSGVER_1'),
+				'icon' => Tag::TYPE_PRIMARY,
+			],
+			self::STATUS_RESULT_ADDED => [
+				'next' => [
+					self::STATUS_IN_PROGRESS,
+					self::STATUS_WAITING,
+					self::STATUS_DEADLINE_CHANGED,
+					self::STATUS_RESULT_ADDED,
+					self::STATUS_EXPIRED,
+					self::STATUS_CONTROL_WAITING,
+					self::STATUS_FINISHED,
+				],
+				'loc' => Loc::getMessage('TASKS_TASK_INTEGRATION_STATUS_' . self::STATUS_RESULT_ADDED . '_MSGVER_1'),
+				'icon' => Tag::TYPE_PRIMARY,
+			],
+			self::STATUS_EXPIRED => [
+				'next' => [
+					self::STATUS_CONTROL_WAITING,
+					self::STATUS_FINISHED,
+					self::STATUS_DEADLINE_CHANGED,
+				],
+				'loc' => Loc::getMessage('TASKS_TASK_INTEGRATION_STATUS_' . self::STATUS_EXPIRED . '_MSGVER_1'),
+				'icon' => Tag::TYPE_FAILURE,
+			],
+			self::STATUS_CONTROL_WAITING => [
+				'next' => [
+					self::STATUS_WAITING,
+					self::STATUS_IN_PROGRESS,
+					self::STATUS_EXPIRED,
+					self::STATUS_FINISHED,
+				],
+				'loc' => Loc::getMessage('TASKS_TASK_INTEGRATION_STATUS_' . self::STATUS_CONTROL_WAITING . '_MSGVER_1'),
+				'icon' => Tag::TYPE_PRIMARY,
+			],
+			self::STATUS_FINISHED => [
+				'next' => [
+					self::STATUS_WAITING,
+				],
+				'loc' => Loc::getMessage('TASKS_TASK_INTEGRATION_STATUS_' . self::STATUS_FINISHED . '_MSGVER_1'),
+				'icon' => Tag::TYPE_SUCCESS,
+			],
+		];
+	}
+}

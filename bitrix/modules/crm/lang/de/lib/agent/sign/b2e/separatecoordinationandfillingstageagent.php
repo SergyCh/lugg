@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_SMART_B2E_DOCUMENT_STATUS_COORDINATION"] = "Genehmigung";
+$MESS["CRM_SMART_B2E_DOCUMENT_STATUS_FILLING"] = "Ausfüllen von Feldern";

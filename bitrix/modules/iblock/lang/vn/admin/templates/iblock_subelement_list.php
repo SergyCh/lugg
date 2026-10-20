@@ -1,0 +1,23 @@
+<?php
+$MESS["IBEL_CATALOG_EMPTY_VALUE"] = "không được chọn";
+$MESS["IBEL_CATALOG_MEASURE"] = "Đơn vị đo";
+$MESS["IBEL_CATALOG_MEASURE_TITLE"] = "Đơn vị đo";
+$MESS["IBEL_CATALOG_TYPE"] = "Loại sản phẩm";
+$MESS["IBEL_CATALOG_TYPE_MESS_OFFER"] = "khác";
+$MESS["IBEL_CATALOG_VAT_ID"] = "Tỷ lệ thuế";
+$MESS["IBSEL_A_ACTIVATE"] = "Hoạt động";
+$MESS["IBSEL_A_CLEAR_COUNTER"] = "Khởi động lại đếm số lượt xem";
+$MESS["IBSEL_A_CLEAR_COUNTER_TITLE"] = "Khởi động lại đếm số lượt xem và ngày đầu tiên xem";
+$MESS["IBSEL_A_DEACTIVATE"] = "Không hoạt động";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT"] = "Thêm SKU mới";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT_DESCR"] = "Thêm một SKU mới cho sản phẩm";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT_WITH_GROUP"] = "Thêm SKU với chùm";
+$MESS["IB_SE_L_ADD_NEW_ELEMENT_WITH_GROUP_DESCR"] = "Thêm một SKU chứa một bó";
+$MESS["IB_SE_L_EDIT_ELEMENT"] = "Chỉnh sửa SKU";
+$MESS["IB_SE_L_ENTER_PRODUCT_NAME"] = "Điền tên sản phẩm";
+$MESS["IB_SE_L_GENERATE"] = "Tạo";
+$MESS["IB_SE_L_GENERATE_ELEMENTS"] = "Tạo của SKU";
+$MESS["IB_SE_L_REFRESH_ELEMENTS"] = "Làm mới lại";
+$MESS["IB_SE_L_REFRESH_ELEMENTS_DESCR"] = "Làm mới lại danh sách SKU";
+$MESS["IB_SE_L_REQUIRED_FIELDS_FIND"] = "SKU Máy phát điện không thể thực hiện vì có thông tin các lĩnh vực khối được thiết lập để được yêu cầu. Làm cho các lĩnh vực tùy chọn để tiến hành.";
+$MESS["IB_SE_L_SHOW_PRICES_AFTER_COPY"] = "Hãy lưu sản phẩm trùng lặp trước khi chỉnh sửa của SKU.";

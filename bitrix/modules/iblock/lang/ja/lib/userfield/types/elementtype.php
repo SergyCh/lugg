@@ -1,0 +1,9 @@
+<?
+$MESS["USER_TYPE_IBEL_ACTIVE_FILTER"] = "アクティブのみを表示";
+$MESS["USER_TYPE_IBEL_CHECKBOX"] = "チェックボックス";
+$MESS["USER_TYPE_IBEL_DEFAULT_VALUE"] = "デフォルト値";
+$MESS["USER_TYPE_IBEL_DESCRIPTION"] = "InformationBlock要素にバインドする";
+$MESS["USER_TYPE_IBEL_DISPLAY"] = "情報ブロック";
+$MESS["USER_TYPE_IBEL_LIST"] = "リスト";
+$MESS["USER_TYPE_IBEL_LIST_HEIGHT"] = "リストの高さ";
+?>

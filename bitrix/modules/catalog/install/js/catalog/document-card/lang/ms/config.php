@@ -1,0 +1,22 @@
+<?php
+$MESS["CANCEL_CONDUCT_BUTTON"] = "Batal pemprosesan";
+$MESS["CONDUCT_BUTTON"] = "Proses";
+$MESS["DOCUMENT_ADD_CONTRACTOR"] = "Cipta penjual:";
+$MESS["DOCUMENT_ADD_CONTRACTOR_ERROR"] = "Ralat mencipta penjual";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL"] = "Item berjaya diproses";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL_VIEW"] = "Lihat";
+$MESS["DOCUMENT_CONTRACTOR_FIELD_PLACEHOLDER"] = "Cari atau cipta penjual";
+$MESS["DOCUMENT_CONTRACTOR_NOT_FILLED"] = "kosong";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TEXT"] = "Bermula dengan mencipta pelarasan stok baharu untuk barangan yang sedang disimpan di gudang; mendaftarkan produk dan stok semasa. Anda boleh mengubah jenis operasi di sini jika anda perlu mencipta resit stok baharu.";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TITLE"] = "Jenis Dokumen";
+$MESS["DOCUMENT_LINK_COPIED"] = "Pautan objek inventori telah disalin ke Papan Keratan";
+$MESS["DOCUMENT_PRODUCTS_ADD_PRODUCT"] = "Produk ditambah";
+$MESS["DOCUMENT_PRODUCTS_NOT_SHOWN"] = "#COUNT# lebih lagi";
+$MESS["DOCUMENT_PRODUCTS_TOTAL"] = "Jumlah";
+$MESS["FEEDBACK_BUTTON_TITLE"] = "Maklum balas";
+$MESS["SAVE_AND_CONDUCT_BUTTON"] = "Simpan dan proses";
+$MESS["SLIDER_LABEL_A"] = "Penerimaan stok";
+$MESS["SLIDER_LABEL_D"] = "Hapus kira";
+$MESS["SLIDER_LABEL_M"] = "Pindah";
+$MESS["SLIDER_LABEL_S"] = "Pelarasan stok";
+$MESS["SLIDER_LABEL_W"] = "Pesanan jualan";

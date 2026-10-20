@@ -1,0 +1,10 @@
+<?
+$MESS["INTR_USER_ABSENCE_TYPE_ASSIGNMENT"] = "การเดินทางเพื่อธุรกิจ";
+$MESS["INTR_USER_ABSENCE_TYPE_LEAVEMATERINITY"] = "ลาคลอดบุตร";
+$MESS["INTR_USER_ABSENCE_TYPE_LEAVESICK"] = "ลาป่วย";
+$MESS["INTR_USER_ABSENCE_TYPE_LEAVEUNPAYED"] = "การลาที่ไม่ได้รับเงิน";
+$MESS["INTR_USER_ABSENCE_TYPE_OTHER"] = "อื่น ๆ";
+$MESS["INTR_USER_ABSENCE_TYPE_PERSONAL"] = "ปฏิทินส่วนตัว";
+$MESS["INTR_USER_ABSENCE_TYPE_UNKNOWN"] = "ขาดงานโดยไม่ได้รับอนุญาต";
+$MESS["INTR_USER_ABSENCE_TYPE_VACATION"] = "การลาพักร้อน";
+?>

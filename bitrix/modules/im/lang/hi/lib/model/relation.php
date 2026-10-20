@@ -1,0 +1,14 @@
+<?
+$MESS["RELATION_ENTITY_CALL_STATUS_FIELD"] = "कॉल स्टेटस";
+$MESS["RELATION_ENTITY_CHAT_ID_FIELD"] = "चैट आईडी";
+$MESS["RELATION_ENTITY_ID_FIELD"] = "यूनीक आईडी";
+$MESS["RELATION_ENTITY_LAST_FILE_ID_FIELD"] = "अंतिम फ़ाइल आईडी";
+$MESS["RELATION_ENTITY_LAST_ID_FIELD"] = "अंतिम संदेश आईडी";
+$MESS["RELATION_ENTITY_LAST_READ_FIELD"] = "अंतिम पठित संदेश आईडी";
+$MESS["RELATION_ENTITY_LAST_SEND_ID_FIELD"] = "अंतिम प्रेषित संदेश आईडी";
+$MESS["RELATION_ENTITY_MESSAGE_TYPE_FIELD"] = "चैट प्रकार";
+$MESS["RELATION_ENTITY_NOTIFY_BLOCK_FIELD"] = "नोटिफिकेशन";
+$MESS["RELATION_ENTITY_START_ID_FIELD"] = "प्रथम संदेश आईडी";
+$MESS["RELATION_ENTITY_STATUS_FIELD"] = "स्टेटस";
+$MESS["RELATION_ENTITY_USER_ID_FIELD"] = "उपयोगकर्ता आईडी";
+?>

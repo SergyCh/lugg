@@ -1,0 +1,2 @@
+<?php
+$MESS["IMCONNECTOR_FBINSTAGRAMDIRECT_AGREEMENT_TERMS_NAME"] = "Beta Ürün Testi Koşulları";

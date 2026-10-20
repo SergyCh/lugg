@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_OP_NAME_DELETE"] = "削除";
+$MESS["LANDING_OP_NAME_EDIT"] = "編集";
+$MESS["LANDING_OP_NAME_PUBLIC"] = "公開";
+$MESS["LANDING_OP_NAME_READ"] = "表示";
+$MESS["LANDING_OP_NAME_SETT"] = "設定の編集";
+?>

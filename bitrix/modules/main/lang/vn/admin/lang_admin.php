@@ -1,0 +1,25 @@
+<?php
+$MESS["ACTION"] = "Thao tác";
+$MESS["ACTIVE"] = "Lưu trữ";
+$MESS["ADD_LANG"] = "Thêm ngôn ngữ &gt;&gt;";
+$MESS["ADD_LANG_TITLE"] = "Thêm một ngôn ngữ mới";
+$MESS["CHANGE"] = "Chỉnh sửa";
+$MESS["CHANGE_HINT"] = "Thay đổi thiết lập ngôn ngữ";
+$MESS["CONFIRM_DEL"] = "Bạn có chắc chắn muốn xóa ngôn ngữ?";
+$MESS["COPY"] = "Sao chép";
+$MESS["COPY_HINT"] = "Sao chép các thiết lập ngôn ngữ";
+$MESS["DEF"] = "Mặc định";
+$MESS["DELETE"] = "Xoá";
+$MESS["DELETE_ERROR"] = "Lỗi xóa các ngôn ngữ. Nó có thể được kết nối với một số đối tượng khác.";
+$MESS["DELETE_HINT"] = "Xóa ngôn ngữ";
+$MESS["DIR"] = "Thư mục";
+$MESS["LANG_EDIT_TITLE"] = "Chỉnh sửa ngôn ngữ";
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "Kích hoạt";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "Vô hiệu hóa";
+$MESS["NAME"] = "Tên";
+$MESS["PAGES"] = "Ngôn ngữ";
+$MESS["SAVE"] = "Lưu các thay đổi";
+$MESS["SAVE_ERROR"] = "Lỗi lưu ngôn ngữ";
+$MESS["SORT"] = "Sắp xếp";
+$MESS["TITLE"] = "Ngôn ngữ";
+$MESS["lang_admin_code"] = "ID";

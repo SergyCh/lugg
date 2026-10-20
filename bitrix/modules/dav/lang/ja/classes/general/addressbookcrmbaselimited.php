@@ -1,0 +1,4 @@
+<?
+$MESS["DAV_EXPORT_FILTER_ALL"] = "すべて";
+$MESS["DAV_EXPORT_FILTER_RESPONSIBLE"] = "個人用";
+?>

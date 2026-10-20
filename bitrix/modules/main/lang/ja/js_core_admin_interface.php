@@ -1,0 +1,34 @@
+<?
+$MESS["JSADM_CALEND_CURR"] = "現在";
+$MESS["JSADM_CALEND_CURR_WEEK"] = "現在";
+$MESS["JSADM_CALEND_NEXT"] = "次";
+$MESS["JSADM_CALEND_NEXT_WEEK"] = "次";
+$MESS["JSADM_CALEND_PREV"] = "前";
+$MESS["JSADM_CALEND_PREV_WEEK"] = "前";
+$MESS["JSADM_FAV_ADD"] = "お気に入りに追加";
+$MESS["JSADM_FAV_ADD_ERR"] = "お気に入りへのリンクを追加中にエラーが発生しました";
+$MESS["JSADM_FAV_ADD_SUC"] = "リンクがお気に入りに追加されました";
+$MESS["JSADM_FAV_DEL"] = "お気に入りから削除";
+$MESS["JSADM_FAV_DEL_ERR"] = "お気に入りからリンクを削除中にエラーが発生しました";
+$MESS["JSADM_FAV_DEL_SUC"] = "リンクがお気に入りから削除されました";
+$MESS["JSADM_FILE"] = "ファイルを追加";
+$MESS["JSADM_FILE_M"] = "ファイルを追加";
+$MESS["JSADM_FLT_DELETE"] = "削除";
+$MESS["JSADM_FLT_DEL_CONFIRM"] = "フィルタを削除してもよろしいですか?";
+$MESS["JSADM_FLT_DEL_ERROR"] = "フィルタの削除中にエラーが発生しました";
+$MESS["JSADM_FLT_FOLD"] = "フィルターを非表示にする";
+$MESS["JSADM_FLT_HIDE_ALL"] = "すべてのフィルタを非表示にする";
+$MESS["JSADM_FLT_NEW_NAME"] = "新しいフィルター";
+$MESS["JSADM_FLT_NO_NAME"] = "無題";
+$MESS["JSADM_FLT_SAVE"] = "保存";
+$MESS["JSADM_FLT_SAVE_AS"] = "名前を付けて保存";
+$MESS["JSADM_FLT_SAVE_ERROR"] = "フィルタの保存中にエラーが発生しました";
+$MESS["JSADM_FLT_SAVE_TITLE"] = "フィルターを保存する";
+$MESS["JSADM_FLT_SHOW_ALL"] = "すべてのフィルターを表示する";
+$MESS["JSADM_FLT_UNFOLD"] = "フィルターを表示する";
+$MESS["JSADM_LIST_SELECTEDALL"] = "全て";
+$MESS["JSADM_PIN_OFF"] = "ピンを外す";
+$MESS["JSADM_PIN_ON"] = "ピンバー";
+$MESS["JSADM_TABS_COLLAPSE"] = "タブを折りたたむ";
+$MESS["JSADM_TABS_EXPAND"] = "タブを展開する";
+?>

@@ -1,0 +1,8 @@
+<?php
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_COMPANY_TITLE"] = "Unternehmensname:";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_CONTACT_NAME"] = "Datenschutzbeauftragte(r):";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_DATE"] = "Datum:";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_NOTIFICATION_EMAIL"] = "Benachrichtigungen senden an E-Mail:";
+$MESS["INTRANET_SETTINGS_SECTION_TITLE_GDPR"] = "Einhaltung der DSGVO";
+$MESS["SETTINGS_FORMAT_GDPR_EMAIL_ERROR"] = "E-Mail ist nicht korrekt.";
+$MESS["SETTINGS_FORMAT_GDPR_EMPTY_ERROR"] = "Dieses Feld ist erforderlich.";

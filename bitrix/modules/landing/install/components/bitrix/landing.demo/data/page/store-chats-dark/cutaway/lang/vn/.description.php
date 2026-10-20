@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-DESC"] = "Chọn phương thức giao tiếp ưu tiên của bạn";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-NAME"] = "Danh thiếp";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-RICH_DESC"] = "Chọn phương thức giao tiếp ưu tiên của bạn";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-RICH_NAME"] = "Danh thiếp";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-TEXT1"] = "Gửi tin nhắn ngay";
+$MESS["LANDING_DEMO_STORE_CHATS_DARK-CUTAWAY-TEXT2"] = "Theo dõi chúng tôi";
+?>

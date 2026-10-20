@@ -1,0 +1,3 @@
+<?php
+$MESS["EXTRANET_SEARCH_PAGE_TITLE"] = "Suche";
+$MESS["EXTRANET_SEARCH_PAGER_TITLE"] = "Search results";

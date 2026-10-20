@@ -1,0 +1,4 @@
+<?
+$MESS["EXTRANET_NEW_MESSAGE_MESSAGE"] = "#SITE_NAME#さんからのご挨拶";
+$MESS["EXTRANET_NEW_MESSAGE_SUBJECT"] = "#SITE_NAME#:新しいメッセージがあります";
+?>

@@ -1,0 +1,24 @@
+<?php
+$MESS["IMOL_MESSAGE_CRM_CARD_COMPANY_TITLE"] = "บริษัท";
+$MESS["IMOL_MESSAGE_CRM_CARD_EMAIL"] = "อีเมล";
+$MESS["IMOL_MESSAGE_CRM_CARD_FULL_NAME"] = "ชื่อ";
+$MESS["IMOL_MESSAGE_CRM_CARD_PHONE"] = "โทรศัพท์";
+$MESS["IMOL_MESSAGE_CRM_CARD_POST"] = "ตำแหน่ง";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_ADD_NEW"] = "สร้างบริษัทใหม่แล้ว";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_EXTEND"] = "ข้อมูลติดต่อบันทึกลงในบริษัทแล้ว";
+$MESS["IMOL_MESSAGE_CRM_COMPANY_UPDATE"] = "แนบบริษัทลงบนการสนทนาแล้ว";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_ADD_NEW"] = "สร้างรายชื่อติดต่อใหม่แล้ว";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_EXTEND"] = "ข้อมูลติดต่อบันทึกลงในรายชื่อติดต่อแล้ว";
+$MESS["IMOL_MESSAGE_CRM_CONTACT_UPDATE"] = "แนบข้อมูลติดต่อลงบนการสนทนาแล้ว";
+$MESS["IMOL_MESSAGE_CRM_DEAL_ADD_NEW"] = "สร้างดีลใหม่แล้ว";
+$MESS["IMOL_MESSAGE_CRM_DEAL_EXTEND"] = "รายละเอียดข้อมูลติดต่อถูกบันทึกลงในดีลแล้ว";
+$MESS["IMOL_MESSAGE_CRM_DEAL_UPDATE"] = "แนบดีลลงบนการสนทนาแล้ว";
+$MESS["IMOL_MESSAGE_CRM_LEAD_ADD_NEW"] = "สร้างลีดใหม่แล้ว";
+$MESS["IMOL_MESSAGE_CRM_LEAD_EXTEND"] = "ข้อมูลติดต่อบันทึกลงในลีดแล้ว";
+$MESS["IMOL_MESSAGE_CRM_LEAD_UPDATE"] = "แนบลีดลงบนการสนทนาแล้ว";
+$MESS["IMOL_MESSAGE_CRM_ORDER_ADD_NEW"] = "สร้างคำสั่งซื้อใหม่แล้ว";
+$MESS["IMOL_MESSAGE_CRM_ORDER_EXTEND"] = "ข้อมูลติดต่อบันทึกลงในคำสั่งซื้อแล้ว";
+$MESS["IMOL_MESSAGE_CRM_ORDER_UPDATE"] = "คำสั่งซื้อแนบกับแชท";
+$MESS["IMOL_MESSAGE_CRM_OTHER_ADD_NEW"] = "สร้างเอนทิตี้ CRM ใหม่แล้ว";
+$MESS["IMOL_MESSAGE_CRM_OTHER_EXTEND"] = "ข้อมูลติดต่อบันทึกลงในเอนทิตี้ CRM แล้ว";
+$MESS["IMOL_MESSAGE_CRM_OTHER_UPDATE"] = "เอนทิตี้ CRM แนบกับแชท";

@@ -1,0 +1,32 @@
+<?
+$MESS["MAIN_RATING_LIST"] = "評価";
+$MESS["RATING_ACTIVE"] = "アクティブ";
+$MESS["RATING_ACTIVE_NO"] = "いいえ";
+$MESS["RATING_ACTIVE_YES"] = "はい";
+$MESS["RATING_CREATED"] = "作成された";
+$MESS["RATING_ENTITY_ID"] = "バインディング";
+$MESS["RATING_LAST_CALCULATED"] = "計算された";
+$MESS["RATING_LAST_MODIFIED"] = "変更済み";
+$MESS["RATING_LIST_ADD"] = "新しい評価";
+$MESS["RATING_LIST_ADD_TITLE"] = "新しい評価を追加";
+$MESS["RATING_LIST_DEL"] = "削除の評価";
+$MESS["RATING_LIST_DEL_CONF"] = "評価を削除しますか?";
+$MESS["RATING_LIST_EDIT"] = "評価パラメータの編集";
+$MESS["RATING_LIST_ERR_CAL"] = "評価の再計算中にエラーが発生しました";
+$MESS["RATING_LIST_ERR_DEL"] = "評価の削除中にエラーが発生しました";
+$MESS["RATING_LIST_ERR_EDIT"] = "レコードの更新中にエラーが発生しました";
+$MESS["RATING_LIST_FLT_ACTIVE"] = "アクティブ";
+$MESS["RATING_LIST_FLT_ALL"] = "(すべて)";
+$MESS["RATING_LIST_FLT_ENTITY_ID"] = "エンティティ";
+$MESS["RATING_LIST_FLT_ID"] = "ID";
+$MESS["RATING_LIST_FLT_INACTIVE"] = "非アクティブ";
+$MESS["RATING_LIST_FLT_NAME"] = "名前";
+$MESS["RATING_LIST_FLT_find"] = "検索:";
+$MESS["RATING_LIST_NAV"] = "評価";
+$MESS["RATING_LIST_RECALCULATE"] = "再計算の評価";
+$MESS["RATING_NAME"] = "名前";
+$MESS["RATING_STATUS"] = "ステータス";
+$MESS["RATING_STATUS_DONE"] = "計算された";
+$MESS["RATING_STATUS_WAITING"] = "更新保留中";
+$MESS["RATING_STATUS_WORKING"] = "更新中";
+?>

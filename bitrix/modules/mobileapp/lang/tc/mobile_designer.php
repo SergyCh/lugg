@@ -1,0 +1,5 @@
+<?
+$MESS["MOBILEAPP_CLOSE"] = "關閉";
+$MESS["MOBILEAPP_CONNECT_BUTTON_CLOSE"] = "關閉";
+$MESS["MOBILEAPP_SAVE"] = "儲存";
+?>

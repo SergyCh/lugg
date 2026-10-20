@@ -1,0 +1,4 @@
+<?
+$MESS["TAGS_BUTTON_CANCEL"] = "Batal";
+$MESS["TAGS_BUTTON_OK"] = "OK";
+?>

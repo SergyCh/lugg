@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_CUSTOMER_GENERAL"] = "Chính";
+$MESS["CRM_CUSTOMER_RETURNING"] = "Lặp lại";
+?>

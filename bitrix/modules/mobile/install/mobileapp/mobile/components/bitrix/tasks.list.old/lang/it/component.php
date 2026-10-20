@@ -1,0 +1,7 @@
+<?php
+$MESS["MOBILE_TASKS_VIEW_TAB_CHECKLIST"] = "Elenco di controllo";
+$MESS["MOBILE_TASKS_VIEW_TAB_COMMENT"] = "Commenti";
+$MESS["MOBILE_TASKS_VIEW_TAB_FILES"] = "File";
+$MESS["MOBILE_TASKS_VIEW_TAB_TASK"] = "Incarico";
+$MESS["TASKS_COUNTER_WAIT_CTRL"] = "Revisione in sospeso";
+$MESS["TASKS_LIST_ACTION_REMOVE"] = "Elimina";

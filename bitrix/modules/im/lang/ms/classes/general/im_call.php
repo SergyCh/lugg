@@ -1,0 +1,29 @@
+<?
+$MESS["IM_CALL_CHAT_BUSY_F"] = "Panggilan tidak dilengkapkan: #USER_NAME# pada masa ini berada di panggilan lain.";
+$MESS["IM_CALL_CHAT_BUSY_M"] = "Panggilan tidak dilengkapkan: #USER_NAME# pada masa ini berada di panggilan lain.";
+$MESS["IM_CALL_CHAT_CLOSE_F"] = "#USER_NAME# menamatkan panggilan";
+$MESS["IM_CALL_CHAT_CLOSE_M"] = "#USER_NAME# menamatkan panggilan";
+$MESS["IM_CALL_CHAT_DECLINE_F"] = "Panggilan tidak dilengkapkan: #USER_NAME# telah membatal panggilan.";
+$MESS["IM_CALL_CHAT_DECLINE_M"] = "Panggilan tidak dilengkapkan: #USER_NAME# telah membatal panggilan.";
+$MESS["IM_CALL_CHAT_END"] = "Panggilan selesai";
+$MESS["IM_CALL_CHAT_END_F"] = "#NAME# telah meninggalkan panggilan";
+$MESS["IM_CALL_CHAT_END_M"] = "#NAME# telah meninggalkan panggilan";
+$MESS["IM_CALL_CHAT_ERROR"] = "Panggilan tidak dilengkapkan: #USER_NAME# sedang mengalami masalah teknikal.";
+$MESS["IM_CALL_CHAT_ERROR_F"] = "#USER_NAME# tidak dapat menyambung kerana kesulitan teknikal";
+$MESS["IM_CALL_CHAT_ERROR_M"] = "#USER_NAME# tidak dapat menyambung kerana kesulitan teknikal";
+$MESS["IM_CALL_CHAT_G_BUSY_F"] = "#USER_NAME# sibuk dengan panggilan lain";
+$MESS["IM_CALL_CHAT_G_BUSY_M"] = "#USER_NAME# sibuk dengan panggilan lain";
+$MESS["IM_CALL_CHAT_G_DECLINE_F"] = "#USER_NAME# tidak menerima panggilan";
+$MESS["IM_CALL_CHAT_G_DECLINE_M"] = "#USER_NAME# tidak menerima panggilan";
+$MESS["IM_CALL_CHAT_INIT_F"] = "#USER_NAME# memulakan panggilan";
+$MESS["IM_CALL_CHAT_INIT_M"] = "#USER_NAME# memulakan panggilan";
+$MESS["IM_CALL_CHAT_OFFLINE"] = "Panggilan tidak dilengkapkan: #USER_NAME# bukan dalam talian atau tidak menggunakan aplikasi menyokong panggilan";
+$MESS["IM_CALL_CHAT_START"] = "Panggilan dimulakan";
+$MESS["IM_CALL_CHAT_START_F"] = "#USER_NAME# telah menyertai panggilan";
+$MESS["IM_CALL_CHAT_START_M"] = "#USER_NAME# telah menyertai panggilan";
+$MESS["IM_CALL_CHAT_TIMEOUT"] = "Panggilan tidak dilengkapkan: pengguna tidak menjawab";
+$MESS["IM_CALL_CHAT_WAIT"] = "Panggilan tidak dilengkapkan: #USER_NAME# tidak menjawab.";
+$MESS["IM_CALL_INVITE"] = "Panggilan dari #USER_NAME#";
+$MESS["IM_CALL_INVITE_NA"] = "Pengguna Bitrix24";
+$MESS["IM_ERROR_CALL_PRIVACY"] = "Tidak dapat membuat panggilan kerana orang dipanggil hanya menerima panggilan dari orang di senarai kenalan mereka.";
+?>

@@ -1,0 +1,31 @@
+<?
+$MESS["SP_ERROR_CLASS_NOT_EXISTS"] = "Lớp xử lý không tồn tại.";
+$MESS["SP_ERROR_IBLOCK_EXISTS"] = "Các khối thông tin đã được liên kết với một danh sách SharePoint.";
+$MESS["SP_ERROR_LIST_EXISTS"] = "Danh sách SharePoint đã được liên kết với một khối thông tin.";
+$MESS["SP_ERROR_MAX_ERRORS"] = "Lỗi dịch vụ tối đa có thể vượt quá.";
+$MESS["SP_ERROR_METHOD_NOT_EXISTS"] = "Các khách hàng#CLASS# không hỗ trợ phương pháp #METHOD#.";
+$MESS["SP_ERROR_MODULE_NOT_INSTALLED"] = "Các module không được cài đặt.";
+$MESS["SP_ERROR_WRONG_IBLOCK_ID"] = "Khối thông tin không hợp lệ.";
+$MESS["SP_ERROR_WRONG_SP_LIST_ID"] = "ID danh sách không hợp lệ.";
+$MESS["SP_ERROR_WRONG_URL"] = "URL máy chủ SharePoint không hợp lệ.";
+$MESS["SP_IGNORE"] = "(không xác định)";
+$MESS["SP_LIST_FIELD_ACTIVE_FROM"] = "Kích hoạt từ";
+$MESS["SP_LIST_FIELD_ACTIVE_TO"] = "Hoạt động đến khi";
+$MESS["SP_LIST_FIELD_CREATED_BY"] = "Tạo bởi";
+$MESS["SP_LIST_FIELD_CREATE_NONE"] = "(chọn một kiểu trường)";
+$MESS["SP_LIST_FIELD_DATE_CREATE"] = "Được tạo vào";
+$MESS["SP_LIST_FIELD_DETAIL_PICTURE"] = "Hình ảnh chi tiết";
+$MESS["SP_LIST_FIELD_DETAIL_TEXT"] = "Nội dung chi tiết";
+$MESS["SP_LIST_FIELD_E"] = "Liên kết đến các Phần tử";
+$MESS["SP_LIST_FIELD_F"] = "Tập tin";
+$MESS["SP_LIST_FIELD_G"] = "Liên kết đến các Phần";
+$MESS["SP_LIST_FIELD_L"] = "Danh sách";
+$MESS["SP_LIST_FIELD_MODIFIED_BY"] = "Chỉnh sửa bởi";
+$MESS["SP_LIST_FIELD_N"] = "Số";
+$MESS["SP_LIST_FIELD_NAME"] = "Tên";
+$MESS["SP_LIST_FIELD_PREVIEW_PICTURE"] = "Xem trước hình ảnh";
+$MESS["SP_LIST_FIELD_PREVIEW_TEXT"] = "Xem trước nội dung";
+$MESS["SP_LIST_FIELD_S"] = "Chuỗi";
+$MESS["SP_LIST_FIELD_SORT"] = "Phân loại";
+$MESS["SP_LIST_FIELD_TIMESTAMP_X"] = "Ngày thay đổi";
+?>

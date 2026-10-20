@@ -1,0 +1,33 @@
+<?
+$MESS["AUTH_CAPTCHA_PROMT"] = "Resimde gördüğün harfleri yaz";
+$MESS["AUTH_CHANGE"] = "Şifreyi Değiştir";
+$MESS["AUTH_CHANGE_PASSWORD"] = "Şifreyi Değiştir";
+$MESS["AUTH_CHANGE_PASSWORD_1"] = "Lütfen kontrol kelimesini ve yeni şifreni gir";
+$MESS["AUTH_CHANGE_PASSWORD_2"] = "Şifre başarıyla değiştirildi.";
+$MESS["AUTH_CHECKWORD"] = "Doğrulama kodu";
+$MESS["AUTH_FORGOT_PASSWORD"] = "Şifre isteği";
+$MESS["AUTH_FORGOT_PASSWORD_1"] = "Şifreni hatırlayamıyorsan, kayıt için kullandığın e-posta adresini ya da kullanıcı adını gir. Şifreni değiştirmek için kullanacağın kontrol kelimesi içeren bir mesaj e-postana gönderilecek.";
+$MESS["AUTH_FORGOT_PASSWORD_2"] = "Şifreyi unuttun?";
+$MESS["AUTH_GET_CHECK_STRING"] = "Bana kontrol kelimesi gönder";
+$MESS["AUTH_GET_CHECK_STRING_SENT"] = "Doğrulama kodu gönderildi.";
+$MESS["AUTH_GOTO_AUTH_FORM"] = "Giriş yap";
+$MESS["AUTH_GOTO_AUTH_FORM_1"] = "Giriş";
+$MESS["AUTH_GOTO_CHANGE_FORM"] = "Şifreyi Değiştir";
+$MESS["AUTH_GOTO_FORGOT_FORM"] = "Şifre kurtar";
+$MESS["AUTH_LOGIN"] = "Giriş";
+$MESS["AUTH_NEW_PASSWORD"] = "Yeni Şifre";
+$MESS["AUTH_NEW_PASSWORD_CONFIRM"] = "Şifreyi Onayla";
+$MESS["AUTH_NEW_PASSWORD_CONFIRM_WRONG"] = "Girdiğin şifreler eşleşmedi.";
+$MESS["AUTH_NW_SECTION"] = "ya da kullanmak için giriş yap";
+$MESS["AUTH_OR"] = "VEYA";
+$MESS["AUTH_OTP_PASS"] = "Tek Kullanımlık Şifre";
+$MESS["AUTH_OTP_REMEMBER_ME"] = "Bu bilgisayarda şifreyi hatırla";
+$MESS["AUTH_PASSWORD"] = "Şifre";
+$MESS["AUTH_PLEASE_AUTH"] = "Lütfen giriş yap.";
+$MESS["AUTH_REMEMBER_ME"] = "Beni Hatırla";
+$MESS["AUTH_SEND"] = "Gönder";
+$MESS["admin_authorize_error"] = "Kimlik doğrulama başarısızlığı";
+$MESS["admin_authorize_info"] = "Bilgi";
+$MESS["admin_change_password_error"] = "Şifre değiştirilirken iptal edilirken bir hata oluştu!";
+$MESS["admin_forgot_password_error"] = "Şifre kurtarma hatası";
+?>

@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_BLOCK_35_8_HEADER--CONTAINER"] = "ब्लॉक";
+$MESS["LANDING_BLOCK_35_8_HEADER--ELEMENTS"] = "आइटम";
+$MESS["LANDING_BLOCK_35_8_HEADER--LOGO"] = "लोगो";
+$MESS["LANDING_BLOCK_35_8_HEADER--NAME"] = "बायीं ओर लोगो और दायीं ओर मोटो के साथ हेडर";
+$MESS["LANDING_BLOCK_35_8_HEADER--SLOGAN"] = "मोटो";
+?>

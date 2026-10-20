@@ -1,0 +1,34 @@
+<?
+$MESS["ACTIVE"] = "Lưu trữ";
+$MESS["DELETE_CONFIRM"] = "Diễn đàn sẽ bị xóa không thể phục hồi. Tiếp tục ? ";
+$MESS["FA_DELETE_ERROR"] = "Lỗi khi xóa diễn đàn. Một số dữ liệu ràng buộc có thể tồn tại trong đó mà chúng cấm xóa.";
+$MESS["FA_DELETE_NO_PERMS"] = "Không đủ quyền để xóa diễn đàn ";
+$MESS["FA_ERROR_UPDATE"] = "Lỗi khi cập nhật diễn đàn ";
+$MESS["FA_NO_PERMS2UPDATE"] = "Không đủ quyền để chỉnh sửa diễn đàn ";
+$MESS["FFAN_ACTIVE"] = "Lưu trữ";
+$MESS["FFAN_ADD_NEW"] = "Diễn đàn mới";
+$MESS["FFAN_ADD_NEW_ALT"] = "Nhấp để thêm một diễn đàn mới ";
+$MESS["FFAN_ALL"] = "Tất cả";
+$MESS["FFAN_GROUP_ID"] = "Nhóm diễn đàn ";
+$MESS["FFAN_NO"] = "Không";
+$MESS["FFAN_SITE_ID"] = "Site ";
+$MESS["FFAN_YES"] = "Có";
+$MESS["FORUMS"] = "Các diễn đàn ";
+$MESS["FORUM_DELETE"] = "Xoá";
+$MESS["FORUM_EDIT"] = "Sửa";
+$MESS["FORUM_GROUP_ID"] = "Nhóm";
+$MESS["INDEXATION"] = "Chỉ mục ";
+$MESS["LAND"] = "Site";
+$MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "Kích hoạt ";
+$MESS["MAIN_ADMIN_LIST_CHECKED"] = "Đã chọn:";
+$MESS["MAIN_ADMIN_LIST_CLEAR_HTML"] = "Sạch ";
+$MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "Bỏ kích hoạt ";
+$MESS["MAIN_ADMIN_LIST_DELETE"] = "xoá";
+$MESS["MAIN_ADMIN_LIST_SELECTED"] = "Đã chọn:";
+$MESS["MODERATION"] = "Điều tiết trước ";
+$MESS["NAME"] = "Tên";
+$MESS["NAV"] = "Các diễn đàn ";
+$MESS["ORDER_BY"] = "Sắp xếp theo ";
+$MESS["ORDER_DIRECTION"] = "Sắp xếp theo thứ tự ";
+$MESS["SORT"] = "Sắp xếp.";
+?>

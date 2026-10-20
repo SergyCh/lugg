@@ -1,0 +1,4 @@
+<?php
+$MESS["MAIL_FILTER_NOT_READ"] = "未読";
+$MESS["MAIL_FILTER_READ_ALL"] = "すべて既読にする";
+$MESS["MAIL_FILTER_TOOLBAR_TITLE"] = "メール:";

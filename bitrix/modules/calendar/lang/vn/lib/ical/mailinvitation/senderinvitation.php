@@ -1,0 +1,5 @@
+<?php
+$MESS["EC_CALENDAR_BITRIX24_SLOGAN"] = "Your company. United.";
+$MESS["EC_CALENDAR_CHANGE_DECISION_TITLE"] = "Thay đổi quyết định";
+$MESS["EC_CALENDAR_DECISION_TITLE_NO"] = "Từ chối";
+$MESS["EC_CALENDAR_DECISION_TITLE_YES"] = "Tham dự";

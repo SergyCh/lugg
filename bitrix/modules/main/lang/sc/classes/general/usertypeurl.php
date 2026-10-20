@@ -1,0 +1,5 @@
+<?
+$MESS["USER_TYPE_URL_DESCRIPTION"] = "链接";
+$MESS["USER_TYPE_URL_FORMAT_ERROR"] = "无效的字段格式: \"#FIELD_NAME#\"。";
+$MESS["USER_TYPE_URL_POPUP"] = "在新窗口中打开";
+?>

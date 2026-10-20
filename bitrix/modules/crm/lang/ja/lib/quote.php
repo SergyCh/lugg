@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_QUOTE_CLOSED_TITLE"] = "見積は終了しています";
+$MESS["CRM_QUOTE_QUOTE_NUMBER_TITLE"] = "見積 #";
+$MESS["CRM_QUOTE_TITLE_TITLE"] = "件名";

@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_EMAIL_READ_DESCRIPTION"] = "顧客がメッセージを開いたときにステージを変更します。";
+$MESS["CRM_AUTOMATION_TRIGGER_EMAIL_READ_NAME"] = "メールが閲覧されました";
+$MESS["CRM_AUTOMATION_TRIGGER_EMAIL_READ_NAME_1"] = "メールメッセージの表示を追跡";

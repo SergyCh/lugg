@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_WEBFORM_OPTIONS_DICT_PERC_FIELD_COMPANY_NAME"] = "कंपनी का नाम";

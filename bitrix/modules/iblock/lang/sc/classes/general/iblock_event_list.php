@@ -1,0 +1,7 @@
+<?
+$MESS["LOG_IBLOCK"] = "信息块";
+$MESS["LOG_IBLOCK_FILTER"] = "信息块事件";
+$MESS["LOG_IBLOCK_ITEM_ADD"] = "已添加：#ITEM# #NAME#";
+$MESS["LOG_IBLOCK_ITEM_DELETE"] = "已删除：#ITEM# #NAME#";
+$MESS["LOG_IBLOCK_ITEM_EDIT"] = "已修改：#ITEM# #NAME#";
+?>

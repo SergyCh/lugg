@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_HOOK_MAPCODE"] = "Google マップ";
+$MESS["LANDING_HOOK_MAPCODE_HELP"] = "キーを取得するには？";
+$MESS["LANDING_HOOK_MAPCODE_PLACEHOLDER"] = "キーを入力してください";
+$MESS["LANDING_HOOK_MAPCODE_USE"] = "Google マップ";
+?>

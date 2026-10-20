@@ -1,0 +1,3 @@
+<?
+$MESS["DOCUMENTGENERATOR_MODEL_FIELD_CLASS_VALIDATION"] = "Klassen #CLASSNAME# ist nicht der #PARENT# untergeordnet";
+?>

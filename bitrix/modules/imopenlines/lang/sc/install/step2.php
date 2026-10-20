@@ -1,0 +1,3 @@
+<?
+$MESS["IMOPENLINES_INSTALL_COMPLETE"] = "该模块已成功安装。";
+?>

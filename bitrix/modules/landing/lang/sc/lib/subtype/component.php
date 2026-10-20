@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_BLOCK_CATALOG_CONFIG"] = "打开商用目录";
+$MESS["LANDING_BLOCK_CATALOG_CONFIG_FEATURE"] = "在“信息块”模块设置中启用“在组件和表单中使用属性参数”选项，然后继续执行属性配置。";
+$MESS["LANDING_BLOCK_EMPTY_CATLOG_DESC"] = "请先选择目录来源。";
+$MESS["LANDING_BLOCK_EMPTY_CATLOG_LINK"] = "配置";
+$MESS["LANDING_BLOCK_EMPTY_CATLOG_TITLE"] = "目录未配置";
+?>

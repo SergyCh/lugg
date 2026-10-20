@@ -1,0 +1,27 @@
+<?php
+$MESS["ADDRESS"] = "Adres";
+$MESS["CSTORE_SORT"] = "Sırala";
+$MESS["DATE_CREATE"] = "Oluşturulma tarihi";
+$MESS["DATE_MODIFY"] = "Değiştirilme tarihi";
+$MESS["DELETE_STORE_ALT"] = "Sil";
+$MESS["DELETE_STORE_CONFIRM"] = "Depoyu silmek istediğinden emin misin?";
+$MESS["DESCRIPTION"] = "Açıklama";
+$MESS["EDIT_STORE_ALT"] = "Düzenle";
+$MESS["GPS_N"] = "GPS enlem";
+$MESS["GPS_S"] = "GPS boylam";
+$MESS["ISSUING_CENTER"] = "Teslim alma konumu";
+$MESS["IS_DEFAULT"] = "Varsayılan";
+$MESS["MODIFIED_BY"] = "Değiştiren";
+$MESS["PHONE"] = "Telefon";
+$MESS["SCHEDULE"] = "Çalışma saatleri";
+$MESS["SHIPPING_CENTER"] = "Gönderime hazır";
+$MESS["STORE_ACTIVE"] = "Aktif";
+$MESS["STORE_ADD_NEW"] = "Ekle";
+$MESS["STORE_ADD_NEW_ALT"] = "Yeni depo ekle";
+$MESS["STORE_CODE"] = "Sembolik kod";
+$MESS["STORE_IMAGE"] = "Görsel";
+$MESS["STORE_SITE_ID"] = "Site";
+$MESS["STORE_TITLE"] = "Depolar";
+$MESS["STORE_XML_ID"] = "Dış ID";
+$MESS["TITLE"] = "Ad";
+$MESS["USER_ID"] = "Oluşturan";

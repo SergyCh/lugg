@@ -1,0 +1,25 @@
+<?php
+$MESS["CAT_MEASURE_ADD"] = "เพิ่ม";
+$MESS["CAT_MEASURE_CLASSIFIER_MAIN"] = "เลือกส่วนเรจิสตรี";
+$MESS["CAT_MEASURE_CLASSIFIER_SUB"] = "เลือกส่วนย่อยของเรจิสตรี";
+$MESS["CAT_MEASURE_CODE"] = "ไอดี";
+$MESS["CAT_MEASURE_CODE_EMPTY"] = "ระบุชื่อรหัสสำหรับหน่วยวัด";
+$MESS["CAT_MEASURE_DEFAULT"] = "ค่าเริ่มต้น";
+$MESS["CAT_MEASURE_DELETE"] = "ลบ";
+$MESS["CAT_MEASURE_DELETE_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการลบหน่วย?";
+$MESS["CAT_MEASURE_IS_DEFAULT"] = "ค่าเริ่มต้น";
+$MESS["CAT_MEASURE_LIST"] = "หน่วยวัด";
+$MESS["CAT_MEASURE_MEASURE_TITLE"] = "ชื่อหน่วย";
+$MESS["CAT_MEASURE_NOTHING_SELECT"] = "ไม่ได้เลือกหน่วย";
+$MESS["CAT_MEASURE_SUCCESS_ADD"] = "เพิ่มหน่วยเรียบร้อยแล้ว";
+$MESS["CAT_MEASURE_SYMBOL_INTL"] = "สัญลักษณ์หน่วย (สากล)";
+$MESS["CAT_MEASURE_SYMBOL_LETTER_INTL"] = "ชื่อรหัส (สากล)";
+$MESS["CAT_MEASURE_SYMBOL_RUS"] = "สัญลักษณ์หน่วย";
+$MESS["CAT_MEASURE_TITLE"] = "หน่วยวัด";
+$MESS["CAT_MEASURE_TITLE_ADD"] = "เพิ่มหน่วยวัด";
+$MESS["CAT_MEASURE_TITLE_EDIT"] = "แก้ไขหน่วยวัด #ID#";
+$MESS["CAT_MEASURE_TITLE_EMPTY"] = "ระบุชื่อสำหรับหน่วยวัด";
+$MESS["CAT_MEASURE_TITLE_NEW"] = "หน่วยวัดใหม่";
+$MESS["CAT_MEASURE_TITLE_OKEI"] = "เพิ่มหน่วยจากเรจิสตรี";
+$MESS["CAT_MEASURE_TITLE_ONE"] = "หน่วยวัด";
+$MESS["CVAT_SORT"] = "เรียงลำดับ";

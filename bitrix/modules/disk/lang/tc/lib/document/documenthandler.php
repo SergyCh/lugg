@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_DOC_HANDLER_ERROR_REQUIRED_PARAMETER"] = "參數 #PARAM# 為必要項，但卻遺失。";
+?>

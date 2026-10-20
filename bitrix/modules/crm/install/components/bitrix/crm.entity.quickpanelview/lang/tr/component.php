@@ -1,0 +1,18 @@
+<?
+$MESS["CRM_ENTITY_QPV_ACCESS_DENIED"] = "Erişim reddedildi";
+$MESS["CRM_ENTITY_QPV_CLIENT_NOT_ASSIGNED"] = "Atanmamış";
+$MESS["CRM_ENTITY_QPV_DEAL_NOT_ASSIGNED"] = "Atanmamış";
+$MESS["CRM_ENTITY_QPV_ENTITY_FIELDS_NOT_FOUND"] = "Varlık bulunamıyor.";
+$MESS["CRM_ENTITY_QPV_ENTITY_ID_NOT_DEFINED"] = "Varlık kimliği belirtilmedi.";
+$MESS["CRM_ENTITY_QPV_ENTITY_TYPE_NAME_NOT_DEFINED"] = "Varlık türü belirtilmemiş.";
+$MESS["CRM_ENTITY_QPV_ENTITY_TYPE_NAME_NOT_SUPPORTED"] = "Belirtilen varlık türü desteklenmiyor.";
+$MESS["CRM_ENTITY_QPV_HIDDEN_COMPANY"] = "Gizli şirket";
+$MESS["CRM_ENTITY_QPV_HIDDEN_CONTACT"] = "Gizli kişi";
+$MESS["CRM_ENTITY_QPV_LOCATION_NOT_ASSIGNED"] = "Atanmamış";
+$MESS["CRM_ENTITY_QPV_MULTI_FIELD_NOT_ASSIGNED"] = "Belirlenmemiş";
+$MESS["CRM_ENTITY_QPV_NOT_AUTHORIZED"] = "Kullanıcı giriş yapmamış";
+$MESS["CRM_ENTITY_QPV_NOT_SELECTED"] = "değer tanımlanmamış";
+$MESS["CRM_ENTITY_QPV_PAY_SYSTEM_NOT_ASSIGNED"] = "Atanmamış";
+$MESS["CRM_ENTITY_QPV_QUOTE_NOT_ASSIGNED"] = "Atanmamış";
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "CRM modülü kurulu değil.";
+?>

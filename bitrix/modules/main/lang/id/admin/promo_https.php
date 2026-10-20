@@ -1,0 +1,26 @@
+<?php
+$MESS["HTTPS_PROMO__CERTIFICATES_FEATURES"] = "Informasi sertifikat penting";
+$MESS["HTTPS_PROMO__CERTIFICATE_CHOICE_NEW"] = "Pilih dan beli sertifikat.";
+$MESS["HTTPS_PROMO__CERTIFICATE_IDN"] = "Dengan dukungan IDN";
+$MESS["HTTPS_PROMO__CERTIFICATE_IDN_ALT"] = " - untuk domain Cyrillic.";
+$MESS["HTTPS_PROMO__CERTIFICATE_INSTALL_NEW"] = "Instal sertifikat SSL ke server";
+$MESS["HTTPS_PROMO__CERTIFICATE_REGULAR"] = "Sertifikat tunggal";
+$MESS["HTTPS_PROMO__CERTIFICATE_REGULAR_ALT"] = "Sertifikat tunggal";
+$MESS["HTTPS_PROMO__CERTIFICATE_VENDORS"] = "Penyedia sertifikat SSL umum";
+$MESS["HTTPS_PROMO__CHANGE_LINKS_NEW"] = "Ubah semua hyperlink situs web dari absolut menjadi relatif.";
+$MESS["HTTPS_PROMO__CHECK_ACTIVE_NEW"] = "Periksa ketersediaan situs web melalui HTTPS.";
+$MESS["HTTPS_PROMO__CHECK_PROTOCOL_NEW"] = "Periksa pengaturan protokol untuk konten dari sumber daya eksternal (video, gambar).";
+$MESS["HTTPS_PROMO__EXTERNAL_SCRIPTS"] = "Ubah tautan untuk semua skrip eksternal dari absolut menjadi relatif.";
+$MESS["HTTPS_PROMO__GOOGLE"] = "Tambahkan versi situs web HTTPS ke Google Search Console.";
+$MESS["HTTPS_PROMO__HOST_AND_ROBOTS_NEW"] = "Atur Host directive di file robots.txt untuk HTTPS.";
+$MESS["HTTPS_PROMO__INSTALL_CERTIFICATE_NEW"] = "Instal sertifikat SSL ke hosting Anda.";
+$MESS["HTTPS_PROMO__MULTIDOMAINS_CERTIFICATE"] = "Sertifikat Multi-domain";
+$MESS["HTTPS_PROMO__MULTIDOMAINS_CERTIFICATE_ALT"] = " - untuk beberapa secure origin yang terkenal.";
+$MESS["HTTPS_PROMO__PREPARE_SITE"] = "Perbarui situs web Anda untuk menggunakan HTTPS";
+$MESS["HTTPS_PROMO__REDIRECT_NEW"] = "Atur 301 redirect dari HTTP ke HTTPS.";
+$MESS["HTTPS_PROMO__SEARCHERS_NEW"] = "Perbarui indeks pencarian global";
+$MESS["HTTPS_PROMO__SITEMAP_NEW"] = "Ubah tautan di file sitemap.xml.";
+$MESS["HTTPS_PROMO__SITE_SETTINGS_NEW"] = "Lakukan semua perubahan situs web yang penting";
+$MESS["HTTPS_PROMO__TO_MOST_SITES"] = " - cocok untuk sebagian besar situs web.";
+$MESS["HTTPS_PROMO__TO_SEVERAL_DOMAINS"] = "subdomain dinamis";
+$MESS["HTTPS_PROMO__TO_SEVERAL_DOMAINS_ALT"] = " - untuk secure origin dengan banyak subdomain dinamis.";

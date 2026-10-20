@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ACTIVITY_CUST_TYPE_UF_DESCR"] = "用于活动 \"#NAME#\" 的自定义字段";
+$MESS["CRM_ACTIVITY_CUST_TYPE_UF_NAME"] = "活动 \"#NAME#\"";
+?>

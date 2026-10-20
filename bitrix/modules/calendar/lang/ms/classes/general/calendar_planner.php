@@ -1,0 +1,24 @@
+<?php
+$MESS["EC_PL_ATTENDEES_LAST"] = "Hadirin lain";
+$MESS["EC_PL_ATTENDEES_SHOW_MORE"] = "Lebih lagi hadirin";
+$MESS["EC_PL_ATTENDEES_TITLE"] = "Hadirin";
+$MESS["EC_PL_GOTO_NOW"] = "Pergi ke tarikh semasa";
+$MESS["EC_PL_LOCKED_TITLE"] = "Anda tidak boleh memilih masa percuma pada pelan semasa anda";
+$MESS["EC_PL_PROPOSE"] = "Masa kosong";
+$MESS["EC_PL_PROPOSE_NO_RESULT"] = "Malangnya, kami tidak dapat mencari masa yang sesuai untuk acara dalam jangka masa yang paling singkat.";
+$MESS["EC_PL_RESOURCE_TITLE"] = "Sumber";
+$MESS["EC_PL_SETTINGS"] = "Tetapan";
+$MESS["EC_PL_SETTINGS_SCALE"] = "Skala";
+$MESS["EC_PL_SETTINGS_SCALE_1DAY"] = "1 hari";
+$MESS["EC_PL_SETTINGS_SCALE_1HOUR"] = "1 jam";
+$MESS["EC_PL_SETTINGS_SCALE_2HOUR"] = "2 jam";
+$MESS["EC_PL_SETTINGS_SCALE_15MIN"] = "15 min";
+$MESS["EC_PL_SETTINGS_SCALE_30MIN"] = "30 min";
+$MESS["EC_PL_SETTINGS_SCALE_ACCURACY"] = "Masa dipaparkan";
+$MESS["EC_PL_SETTINGS_SCALE_READONLY_TITLE"] = "Tandakan pilihan \"Sepanjang hari\" untuk mengubah skala";
+$MESS["EC_PL_SETTINGS_SCALE_TIME"] = "Masa dipaparkan";
+$MESS["EC_PL_STATUS_H"] = "Penganjur";
+$MESS["EC_PL_STATUS_N"] = "Tolak";
+$MESS["EC_PL_STATUS_Q"] = "Kehadiran tidak disahkan";
+$MESS["EC_PL_STATUS_Y"] = "Kehadiran disahkan";
+$MESS["EC_PL_UNLOCK_FEATURE"] = "naik taraf sekarang";

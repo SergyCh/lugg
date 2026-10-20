@@ -1,0 +1,3 @@
+<?php
+$MESS["STORE_SELECTOR_EMPTY_TITLE"] = "Tidak berjudul";
+$MESS["STORE_SELECTOR_STORE_AMOUNT"] = "Dalam stok: #STORE_AMOUNT#";

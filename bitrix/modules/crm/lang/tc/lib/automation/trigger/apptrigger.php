@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_AUTOMATION_TRIGGER_APP_NAME"] = "應用程式觸發程序";
+?>

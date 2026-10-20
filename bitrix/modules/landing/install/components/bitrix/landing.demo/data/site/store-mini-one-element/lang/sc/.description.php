@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_STORE_MINI_ONE_ELEMENT_SITE_DESC"] = "一个简单全面模板，可以展示在售产品并吸引更多客户。";
+$MESS["LANDING_DEMO_STORE_MINI_ONE_ELEMENT_SITE_TXT_1"] = "在售产品";
+?>

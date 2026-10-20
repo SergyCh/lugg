@@ -1,0 +1,8 @@
+<?php
+$MESS["LANDING_CONNECTOR_INTRANET_MENU_ALERT_BUTTON"] = "डिस्कनेक्ट करें";
+$MESS["LANDING_CONNECTOR_INTRANET_MENU_ALERT_MESSAGE"] = "क्या आप वाकई नॉलेज बेस डिस्कनेक्ट करना चाहते हैं?";
+$MESS["LANDING_CONNECTOR_INTRANET_MENU_ALERT_TITLE"] = "ज्ञान आधार (नॉलेज बेस) डिस्कनेक्ट करें";
+$MESS["LANDING_CONNECTOR_INTRANET_MENU_BIND_CREATE_TITLE"] = "ज्ञान आधार (नॉलेज बेस) बनाएँ";
+$MESS["LANDING_CONNECTOR_INTRANET_MENU_BIND_TITLE"] = "ज्ञान आधार (नॉलेज बेस) चुनें";
+$MESS["LANDING_CONNECTOR_INTRANET_MENU_BIND_TITLE_NEW"] = "बनाएँ";
+$MESS["LANDING_CONNECTOR_INTRANET_MENU_BIND_TITLE_SELECT"] = "चुनें";

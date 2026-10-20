@@ -1,0 +1,23 @@
+<?php
+$MESS["IMOL_NETWORK_DEMO"] = "Bir günlük demo modu";
+$MESS["IMOL_NETWORK_EMAIL_NEW"] = "E-posta";
+$MESS["IMOL_NETWORK_GEO_DATA"] = "Bölge";
+$MESS["IMOL_NETWORK_GUEST_NAME"] = "Misafir";
+$MESS["IMOL_NETWORK_IMBOT_LOAD_ERROR"] = "\"Sohbet Botları\" modülü yüklü değil.";
+$MESS["IMOL_NETWORK_NAME"] = "Ad";
+$MESS["IMOL_NETWORK_PORTAL_TYPE"] = "Portal türü";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_PRODUCTION"] = "Standard";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_STAGE"] = "Test grubu";
+$MESS["IMOL_NETWORK_POST"] = "Pozisyon";
+$MESS["IMOL_NETWORK_REGISTER"] = "Kayıt tarihi";
+$MESS["IMOL_NETWORK_TARIFF"] = "Plan";
+$MESS["IMOL_NETWORK_TARIFF_DIALOG_CLOSE"] = "Mevcut sohbet, destek seviyesinin değişmesi nedeniyle sonlandırıldı";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL"] = "Destek seviyesi";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_FREE"] = "ücretsiz";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PAID"] = "ticari";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PARTNER"] = "iş ortağı";
+$MESS["IMOL_NETWORK_UNREGISTER_DIALOG_CLOSE"] = "Destek sohbet botu kaldırıldığı için görüşme kapatıldı.";
+$MESS["IMOL_NETWORK_USER_LEVEL"] = "Erişim izinleri";
+$MESS["IMOL_NETWORK_USER_LEVEL_ADMIN"] = "Yönetici";
+$MESS["IMOL_NETWORK_USER_LEVEL_INTEGRATOR"] = "Sistem Entegratörü";
+$MESS["IMOL_NETWORK_WWW"] = "Bitrix24";

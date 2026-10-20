@@ -1,0 +1,7 @@
+<?php
+$MESS["PROPERTY_TYPE_ELEMENT"] = "Ikat ke elemen";
+$MESS["PROPERTY_TYPE_FILE"] = "File";
+$MESS["PROPERTY_TYPE_LIST"] = "Daftar";
+$MESS["PROPERTY_TYPE_NUMBER"] = "Nomor";
+$MESS["PROPERTY_TYPE_SECTION"] = "Ikat ke bagian";
+$MESS["PROPERTY_TYPE_STRING"] = "String";

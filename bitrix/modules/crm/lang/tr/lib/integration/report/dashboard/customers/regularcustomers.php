@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_CUSTOMERS_COUNT"] = "Müşteriler";
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_RATING_TITLE"] = "Anlaşma sayısına göre müşteriler";
+$MESS["CRM_REPORT_REGULAR_CUSTOMERS_TITLE"] = "Düzenli müşteriler";
+?>

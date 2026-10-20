@@ -1,0 +1,9 @@
+<?php
+$MESS["MENU_BIZPROC_ACTIVE"] = "Aktive Workflows";
+$MESS["MENU_BIZPROC_TASKS"] = "Meine Workflow-Aufgaben";
+$MESS["MENU_BIZPROC_TASKS_1"] = "Meine Workflow-Aufgaben";
+$MESS["MENU_MY_PROCESS"] = "Meine Anträge";
+$MESS["MENU_MY_PROCESS_1"] = "Meine Anträge";
+$MESS["MENU_PROCESS_STREAM"] = "Workflows im Activity Stream";
+$MESS["MENU_PROCESS_STREAM2"] = "Workflows im Feed";
+$MESS["MENU_USER_PROCESSES"] = "Workflows";

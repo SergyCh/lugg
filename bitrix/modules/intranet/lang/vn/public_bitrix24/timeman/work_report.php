@@ -1,0 +1,5 @@
+<?
+$MESS["TARIFF_RESTRICTION_TEXT"] = "Tự động thu thập báo cáo công việc từ tất cả nhân viên là một trong những cách hữu ích nhất để tăng cường hiệu suất làm việc. Bạn thiết lập một lịch (ví dụ, mỗi thứ 6 hoặc cuối mỗi tháng) và cổng thông tin sẽ mở một cửa sổ mà ở đó nhân viên sẽ phải nhập vào báo cáo về thành tích trong ngày/tuần/tháng của họ và vạch ra kế hoạch cho tương lai gần. Sau đó, giám sát viên của nhân viên đó có thể chấp nhận báo cáo với điểm tích cực hay tiêu cực để cung cấp phản hồi hữu ích cho từng cấp dưới. <a href=\"javascript:void(0)\" onclick='top.BX.Helper.show(\"redirect=detail&code=5391955\");'>Chi tiết</a>";
+$MESS["TARIFF_RESTRICTION_TEXT2"] = "Báo cáo công việc chỉ có sẵn trong <a href=\"/settings/license_all.php\" target=\"_blank\">các gói kế hoạch thương mại chọn lọc</a>.";
+$MESS["TITLE"] = "Báo cáo công việc";
+?>

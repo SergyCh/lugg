@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_TIMELINE_FACTORYBASED_TITLE_CATEGORY_CHANGE"] = "ไปป์ไลน์เปลี่ยนแล้ว";
+$MESS["CRM_TIMELINE_FACTORYBASED_TITLE_CREATION"] = "สร้างรายการแล้ว";
+$MESS["CRM_TIMELINE_FACTORYBASED_TITLE_MODIFICATION"] = "ค่าของ \"#FIELD_NAME#\" เปลี่ยนแปลงแล้ว";
+$MESS["CRM_TIMELINE_FACTORYBASED_TITLE_MOVE"] = "ขั้นเปลี่ยนแล้ว";
+$MESS["CRM_TIMELINE_FACTORYBASED_TITLE_RESTORATION"] = "รายการ CRM ได้รับการกู้คืนมาจากถังรีไซเคิลแล้ว";

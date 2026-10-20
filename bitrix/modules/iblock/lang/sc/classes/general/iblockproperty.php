@@ -1,0 +1,8 @@
+<?
+$MESS["IBLOCK_PROPERTY_ADD_ERROR"] = "添加属性 #ID# 时出错 (#CODE#)。";
+$MESS["IBLOCK_PROPERTY_BAD_NAME"] = "未指定名称。";
+$MESS["IBLOCK_PROPERTY_CHANGE_ERROR"] = "修订属性 #ID# 时出错 (#CODE#)。";
+$MESS["IBLOCK_PROPERTY_CODE_FIRST_LETTER"] = "属性代码不能以数字开头。";
+$MESS["IBLOCK_PROPERTY_NOT_FOUND"] = "未找到属性 #ID#。";
+$MESS["IBLOCK_PROPERTY_WRONG_CODE"] = "属性代码只能包含拉丁字母、数字和下划线符号。";
+?>

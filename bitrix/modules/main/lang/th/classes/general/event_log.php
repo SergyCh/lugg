@@ -1,0 +1,21 @@
+<?php
+$MESS["MAIN_EVENTLOG_FILE"] = "เปลี่ยนสิทธิ์การเข้าถึงไฟล์แล้ว";
+$MESS["MAIN_EVENTLOG_GROUP"] = "กลุ่มของผู้ใช้งานถูกแก้ไข";
+$MESS["MAIN_EVENTLOG_GROUP_POLICY"] = "นโยบายความปลอดภัยกลุ่มได้รับการแก้ไขแล้ว";
+$MESS["MAIN_EVENTLOG_MODULE"] = "เปลี่ยนสิทธิ์การเข้าถึงกลุ่มของโมดูลแล้ว";
+$MESS["MAIN_EVENTLOG_MP_MODULE_DELETED"] = "โซลูชัน Marketplace ถูกลบออกไปแล้ว";
+$MESS["MAIN_EVENTLOG_MP_MODULE_DOWNLOADED"] = "โซลูชัน Marketplace ได้รับการดาวน์โหลดมาแล้ว";
+$MESS["MAIN_EVENTLOG_MP_MODULE_INSTALLED"] = "โซลูชัน Marketplace ได้รับการติดตั้งแล้ว";
+$MESS["MAIN_EVENTLOG_MP_MODULE_UNINSTALLED"] = "โซลูชัน Marketplace ได้รับการถอนการติดตั้งแล้ว";
+$MESS["MAIN_EVENTLOG_TASK"] = "เปลี่ยนระดับการเข้าถึงแล้ว";
+$MESS["MAIN_EVENTLOG_USER_AUTHORIZE"] = "เข้าสู่ระบบสำเร็จ";
+$MESS["MAIN_EVENTLOG_USER_BLOCKED"] = "ผู้ใช้งานถูกแบน";
+$MESS["MAIN_EVENTLOG_USER_DELETE"] = "การลบผู้ใช้งาน";
+$MESS["MAIN_EVENTLOG_USER_INFO"] = "คำร้องขอเปลี่ยนรหัสผ่าน";
+$MESS["MAIN_EVENTLOG_USER_LOGIN"] = "ข้อผิดพลาดในการเข้าสู่ระบบ";
+$MESS["MAIN_EVENTLOG_USER_LOGINBYHASH_FAILED"] = "เข้าสู่ระบบด้วยการตรวจสอบสิทธิ์ที่เก็บไว้ไม่สำเร็จ";
+$MESS["MAIN_EVENTLOG_USER_LOGOUT"] = "ออกจากระบบ";
+$MESS["MAIN_EVENTLOG_USER_PASSWORD_CHANGED"] = "เปลี่ยนรหัสผ่านผู้ใช้งาน";
+$MESS["MAIN_EVENTLOG_USER_PERMISSIONS_FAIL"] = "ข้อผิดพลาดในการเข้าถึงไฟล์";
+$MESS["MAIN_EVENTLOG_USER_REGISTER"] = "การลงทะเบียนผู้ใช้งานใหม่";
+$MESS["MAIN_EVENTLOG_USER_REGISTER_FAIL"] = "ข้อผิดพลาดในการลงทะเบียน";

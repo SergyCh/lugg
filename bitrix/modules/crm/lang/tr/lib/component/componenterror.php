@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_COMPONENT_ERROR_ENTITY_NOT_FOUND"] = "Nesne bulunamadı";
+$MESS["CRM_COMPONENT_ERROR_GENERAL"] = "Genel hata.";
+$MESS["CRM_COMPONENT_ERROR_PERMISSION_DENIED"] = "Erişim engellendi.";
+?>

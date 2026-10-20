@@ -1,0 +1,7 @@
+<?php
+$MESS["KANBAN_ACTIVITY_STAGE_IDLE"] = "Aktiviteler olmadan";
+$MESS["KANBAN_ACTIVITY_STAGE_LATER"] = "İki haftadan fazla";
+$MESS["KANBAN_ACTIVITY_STAGE_NEXT_WEEK"] = "Gelecek hafta";
+$MESS["KANBAN_ACTIVITY_STAGE_OVERDUE"] = "Vadesi geçmiş";
+$MESS["KANBAN_ACTIVITY_STAGE_PENDING"] = "Bugün";
+$MESS["KANBAN_ACTIVITY_STAGE_THIS_WEEK"] = "Bu hafta";

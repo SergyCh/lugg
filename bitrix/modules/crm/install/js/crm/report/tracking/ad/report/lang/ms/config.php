@@ -1,0 +1,10 @@
+<?php
+$MESS["CRM_REPORT_TRACKING_AD_REPORT_BUILD"] = "Buat laporan";
+$MESS["CRM_REPORT_TRACKING_AD_REPORT_CLOSE"] = "Tutup";
+$MESS["CRM_REPORT_TRACKING_AD_REPORT_ERROR_TITLE"] = "Itu suatu ralat.";
+$MESS["CRM_REPORT_TRACKING_AD_REPORT_SETTINGS_HINT"] = "Anda perlu menetapkan tetapan iklan untuk mendapatkan laporan yang betul";
+$MESS["CRM_REPORT_TRACKING_AD_REPORT_STATUS_ENABLED"] = "Bolehkan";
+$MESS["CRM_REPORT_TRACKING_AD_REPORT_STATUS_PAUSE"] = "Jeda";
+$MESS["CRM_REPORT_TRACKING_AD_REPORT_TITLE_0"] = "Prestasi kempen";
+$MESS["CRM_REPORT_TRACKING_AD_REPORT_TITLE_1"] = "Prestasi kumpulan iklan";
+$MESS["CRM_REPORT_TRACKING_AD_REPORT_TITLE_100"] = "Prestasi kata kunci";

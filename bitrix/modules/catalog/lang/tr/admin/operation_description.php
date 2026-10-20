@@ -1,0 +1,32 @@
+<?
+$MESS["OP_DESC_CATALOG_DISCOUNT"] = "Kullanıcı, indirimleri yönetebilir";
+$MESS["OP_DESC_CATALOG_EXPORT_EDIT"] = "Kullanıcı, dışa aktarım parametrelerini düzenleyebilir";
+$MESS["OP_DESC_CATALOG_EXPORT_EXEC"] = "Kullanıcı, dışa aktarma başlatabilir";
+$MESS["OP_DESC_CATALOG_EXTRA"] = "İşaretleme değerlerini düzenleyebilirsin";
+$MESS["OP_DESC_CATALOG_GROUP"] = "Kullanıcı, fiyat türlerini yönetebilir";
+$MESS["OP_DESC_CATALOG_IMPORT_EDIT"] = "Kullanıcı, içe aktarma parametrelerini düzenleyebilir";
+$MESS["OP_DESC_CATALOG_IMPORT_EXEC"] = "Kullanıcı, içe aktarma başlatabilir";
+$MESS["OP_DESC_CATALOG_MEASURE"] = "Kullanıcı, yönetim birimlerini yönetebilir";
+$MESS["OP_DESC_CATALOG_PRICE"] = "Kullanıcı, ürün fiyatlarını yönetebilir";
+$MESS["OP_DESC_CATALOG_PURCHAS_INFO"] = "Bir müşteri ürün satın alma fiyatını görüntüleyebilir.";
+$MESS["OP_DESC_CATALOG_READ"] = "Kullanıcı, modül parametrelerini okuyabilir (görüntüleyebilir(";
+$MESS["OP_DESC_CATALOG_SETTINGS"] = "Kullanıcı, modül parametrelerini yönetebilir";
+$MESS["OP_DESC_CATALOG_STORE"] = "Kullanıcı, depo stok kontrol belgelerini işleyebilir";
+$MESS["OP_DESC_CATALOG_VAT"] = "Kullanıcı, vergi oranlarını yönetebilir";
+$MESS["OP_DESC_CATALOG_VIEW"] = "Gösterilen ürün merkezli olarak bir satış yöneticisi gösterir";
+$MESS["OP_NAME_CATALOG_DISCOUNT"] = "İndirimleri yönet";
+$MESS["OP_NAME_CATALOG_EXPORT_EDIT"] = "Dışa aktarım parametrelerini düzenle";
+$MESS["OP_NAME_CATALOG_EXPORT_EXEC"] = "Dışa aktarmayı başlat";
+$MESS["OP_NAME_CATALOG_EXTRA"] = "Kar oranlarını yönet";
+$MESS["OP_NAME_CATALOG_GROUP"] = "Fiyat türlerini yönet";
+$MESS["OP_NAME_CATALOG_IMPORT_EDIT"] = "İçe aktarma parametrelerini düzenle";
+$MESS["OP_NAME_CATALOG_IMPORT_EXEC"] = "İçe aktarmayı başlat";
+$MESS["OP_NAME_CATALOG_MEASURE"] = "Ölçü birimlerini yönet";
+$MESS["OP_NAME_CATALOG_PRICE"] = "Ürün fiyatlarını yönet";
+$MESS["OP_NAME_CATALOG_PURCHAS_INFO"] = "Satın alma fiyatını göster";
+$MESS["OP_NAME_CATALOG_READ"] = "Modül ayarlarını oku";
+$MESS["OP_NAME_CATALOG_SETTINGS"] = "Modül Ayarlarını Düzenle";
+$MESS["OP_NAME_CATALOG_STORE"] = "Depo stoklarını yönet";
+$MESS["OP_NAME_CATALOG_VAT"] = "Vergi oranlarını yönet";
+$MESS["OP_NAME_CATALOG_VIEW"] = "Ürünleri görüntüle";
+?>

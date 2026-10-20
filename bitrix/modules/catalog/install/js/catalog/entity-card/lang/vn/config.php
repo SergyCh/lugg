@@ -1,0 +1,20 @@
+<?php
+$MESS["CATALOG_ENTITY_CARD_DICTIONARY_LEGEND"] = "Thích hợp cho màu sắc, mẫu vải, mẫu rãnh bánh xe và các thuộc tính khác có hình ảnh minh họa.";
+$MESS["CATALOG_ENTITY_CARD_DICTIONARY_TITLE"] = "Từ điển";
+$MESS["CATALOG_ENTITY_CARD_DIRECTORY_TABLE_NAME"] = "Tên từ điển";
+$MESS["CATALOG_ENTITY_CARD_EMPTY_SECTION"] = "phần này không được chọn";
+$MESS["CATALOG_ENTITY_CARD_FILE_CLOSE_NOTIFICATION"] = "Nhấn Lưu để áp dụng các thay đổi.";
+$MESS["CATALOG_ENTITY_CARD_HIDE_SYMBOLIC_CODE"] = "Ẩn mã ký hiệu";
+$MESS["CATALOG_ENTITY_CARD_LIST_LEGEND"] = "Thích hợp cho kích thước, nhà sản xuất, vật liệu hoặc các giá trị văn bản và số khác.";
+$MESS["CATALOG_ENTITY_CARD_LIST_TITLE"] = "Danh sách";
+$MESS["CATALOG_ENTITY_CARD_NAME"] = "Tên";
+$MESS["CATALOG_ENTITY_CARD_NEW_FIELD_ITEM_PLACEHOLDER"] = "Mục mới";
+$MESS["CATALOG_ENTITY_CARD_SETTING_DISABLED"] = "Tùy chọn \"#NAME#\" đã được bắt";
+$MESS["CATALOG_ENTITY_CARD_SETTING_ENABLED"] = "Tùy chọn \"#NAME#\" đã được bật";
+$MESS["CATALOG_ENTITY_CARD_SHOW_SYMBOLIC_CODE"] = "Hiển thị mã ký hiệu";
+$MESS["CATALOG_ENTITY_CARD_SYMBOLIC_CODE"] = "Mã ký hiệu";
+$MESS["CATALOG_ENTITY_CARD_SYMBOLIC_CODE_HINT"] = "Mã ký hiệu sẽ được sử dụng để tạo liên kết sản phẩm";
+$MESS["CATALOG_ENTITY_CARD_UNSAVED_DATA_MESSAGE"] = "Dữ liệu chưa được lưu sẽ bị mất nếu bạn thêm một biến thuộc tính.";
+$MESS["CATALOG_ENTITY_CARD_WAREHOUSE_DISABLED"] = "Quản lý kho hàng đã bị tắt";
+$MESS["CATALOG_ENTITY_CARD_WAREHOUSE_ENABLED"] = "Quản lý kho hàng đã được bật";
+$MESS["CATALOG_ENTITY_EDITOR_IS_PUBLIC_PROPERTY"] = "Hiển thị trong cửa hàng trực tuyến";

@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_LEAD_NEW_CATEGORY"] = "ลีดใหม่";
+$MESS["CRM_LEAD_NEW_PRESET_OVERALL_COUNT"] = "จำนวนลีดใหม่";
+$MESS["CRM_LEAD_NEW_PRESET_OVERALL_COUNT_SHORT"] = "จำนวนลีด";
+?>

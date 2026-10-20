@@ -1,0 +1,23 @@
+<?php
+$MESS["IMOL_NETWORK_DEMO"] = "Satu hari mod demo";
+$MESS["IMOL_NETWORK_EMAIL_NEW"] = "E-mel";
+$MESS["IMOL_NETWORK_GEO_DATA"] = "Wilayah";
+$MESS["IMOL_NETWORK_GUEST_NAME"] = "Tetamu";
+$MESS["IMOL_NETWORK_IMBOT_LOAD_ERROR"] = "Module \"Bot Sembang\" tidak dipasang.";
+$MESS["IMOL_NETWORK_NAME"] = "Nama";
+$MESS["IMOL_NETWORK_PORTAL_TYPE"] = "Jenis portal";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_PRODUCTION"] = "Piawai";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_STAGE"] = "Kumpulan ujian";
+$MESS["IMOL_NETWORK_POST"] = "Jawatan";
+$MESS["IMOL_NETWORK_REGISTER"] = "Didaftar pada";
+$MESS["IMOL_NETWORK_TARIFF"] = "Pelan";
+$MESS["IMOL_NETWORK_TARIFF_DIALOG_CLOSE"] = "Perbualan semasa ditutup disebabkan oleh perubahan tahap sokongan";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL"] = "Tahap sokongan";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_FREE"] = "percuma";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PAID"] = "komersial";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PARTNER"] = "rakan kongsi";
+$MESS["IMOL_NETWORK_UNREGISTER_DIALOG_CLOSE"] = "Perbualan telah ditutup kerana bot sembang sokongan telah dinyahpasang.";
+$MESS["IMOL_NETWORK_USER_LEVEL"] = "Kebenaran akses";
+$MESS["IMOL_NETWORK_USER_LEVEL_ADMIN"] = "Pentadbir";
+$MESS["IMOL_NETWORK_USER_LEVEL_INTEGRATOR"] = "Pengamir Sistem";
+$MESS["IMOL_NETWORK_WWW"] = "Bitrix24";

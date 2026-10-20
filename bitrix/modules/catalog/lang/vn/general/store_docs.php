@@ -1,0 +1,24 @@
+<?php
+$MESS["CAT_DOC_AND_MORE"] = "#COUNT# nhiều sản phẩm hơn.";
+$MESS["CAT_DOC_BARCODE_ALREADY_EXIST"] = "Mã vạch #BARCODE# tạo ra cho #PRODUCT# đã tồn tại.";
+$MESS["CAT_DOC_CONDUCT_UNCONDUCT_NOT_AVAILABLE"] = "Quản lý kho hàng phải được bật để xử lý các đối tượng kho hàng";
+$MESS["CAT_DOC_ERROR_CANCEL_STATUS"] = "Giao dịch này vẫn chưa giải quyết.";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXISTS"] = "Sản phẩm ##ID# (#NAME#) hiện đang được sử dụng bởi các đối tượng quản lý kho hàng.";
+$MESS["CAT_DOC_ERROR_ELEMENT_IN_DOCUMENT_EXT_2"] = "Sản phẩm này đã được đăng ký trong cơ sở dữ liệu nhà kho. Bạn phải xóa nó trong đó để xóa sản phẩm.";
+$MESS["CAT_DOC_ERROR_MODULE_SALE_NOT_INSTALLED"] = "Mô-đun Online Store không được cài đặt.";
+$MESS["CAT_DOC_ERROR_SHIPMENT_NOT_FOUND"] = "Không thể tìm thấy vận chuyển cho đơn bán hàng";
+$MESS["CAT_DOC_ERROR_STORE_TO"] = "Nhà kho đích không được nhập cho sản phẩm #PRODUCT#";
+$MESS["CAT_DOC_PURCHASING_INFO_ERROR"] = "Lỗi khi cập nhật giá mua và tiền tệ.";
+$MESS["CAT_DOC_SAVE_CONDUCTED_DOCUMENT"] = "Không thể sửa mục đã được xử lý";
+$MESS["CAT_DOC_STATUS_ALREADY_YES"] = "Tài liệu này đã được đã được hoàn thành.";
+$MESS["CAT_DOC_WRONG_AMOUNT"] = "Số lượng #PRODUCT# là không chính xác.";
+$MESS["CAT_DOC_WRONG_BARCODE"] = "Mã vạch #BARCODE# không tìm thấy trong cơ sở dữ liệu.";
+$MESS["CAT_DOC_WRONG_CONTRACTOR"] = "Nhà cung cấp không được xác định.";
+$MESS["CAT_DOC_WRONG_COUNT"] = "Số lượng mã vạch tạo ra không phù hợp với tổng số.";
+$MESS["CAT_DOC_WRONG_ELEMENT_COUNT"] = "Nhập ít nhất một sản phẩm.";
+$MESS["CAT_DOC_WRONG_RESERVED_AMOUNT"] = "Không có đủ chứa dành cho #PRODUCT#.";
+$MESS["CAT_DOC_WRONG_RESPONSIBLE"] = "Chưa quy định người chịu trách nhiệm.";
+$MESS["CAT_DOC_WRONG_SITE_ID"] = "Các SITE_ID chỉ định là không chính xác.";
+$MESS["CAT_DOC_WRONG_STATUS"] = "Không thể xóa một tài liệu mà một giao dịch đã được tạo ra.";
+$MESS["CAT_DOC_WRONG_STORE_BARCODE"] = "Không có chứa #PRODUCT# với mã vạch #BARCODE# tại kho hàng #STORE#.";
+$MESS["CAT_DOC_WRONG_TYPE"] = "Loại tài liệu không chính xác.";

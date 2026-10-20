@@ -1,0 +1,14 @@
+<?
+$MESS["CRM_COMPANY_COUNT_0"] = "公司";
+$MESS["CRM_COMPANY_COUNT_1"] = "公司";
+$MESS["CRM_COMPANY_COUNT_2"] = "公司";
+$MESS["CRM_CONTACT_COUNT_0"] = "联系人";
+$MESS["CRM_CONTACT_COUNT_1"] = "联系人";
+$MESS["CRM_CONTACT_COUNT_2"] = "联系人";
+$MESS["CRM_DEAL_COUNT_0"] = "交易";
+$MESS["CRM_DEAL_COUNT_1"] = "交易";
+$MESS["CRM_DEAL_COUNT_2"] = "交易";
+$MESS["CRM_LEAD_COUNT_0"] = "线索";
+$MESS["CRM_LEAD_COUNT_1"] = "线索";
+$MESS["CRM_LEAD_COUNT_2"] = "线索";
+?>

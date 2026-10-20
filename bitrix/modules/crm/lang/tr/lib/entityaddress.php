@@ -1,0 +1,35 @@
+<?
+$MESS["CRM_ENTITY_ADDRESS_1"] = "Cadde/Sokak";
+$MESS["CRM_ENTITY_ADDRESS_2"] = "Apartman/Daire";
+$MESS["CRM_ENTITY_ADDRESS_CHANGE_EVENT_EMPTY"] = "-Boş-";
+$MESS["CRM_ENTITY_ADDRESS_CITY"] = "Şehir";
+$MESS["CRM_ENTITY_ADDRESS_COUNTRY"] = "Ülke";
+$MESS["CRM_ENTITY_ADDRESS_POSTAL_CODE"] = "Posta kodu";
+$MESS["CRM_ENTITY_ADDRESS_PROVINCE"] = "Şehir";
+$MESS["CRM_ENTITY_ADDRESS_PRY"] = "Cadde adresi";
+$MESS["CRM_ENTITY_ADDRESS_REG"] = "Yasal adres";
+$MESS["CRM_ENTITY_ADDRESS_REGION"] = "Bölge";
+$MESS["CRM_ENTITY_FULL_ADDRESS"] = "Adres";
+$MESS["CRM_ENTITY_FULL_REG_ADDRESS"] = "Fatura Adresi";
+$MESS["CRM_ENTITY_REG_ADDRESS_1"] = "Cadde/Sokak (fatura)";
+$MESS["CRM_ENTITY_REG_ADDRESS_2"] = "Apartman/Daire (faturalama)";
+$MESS["CRM_ENTITY_REG_ADDRESS_CITY"] = "Semt (fatura için)";
+$MESS["CRM_ENTITY_REG_ADDRESS_COUNTRY"] = "Ülke (faturalandırma için)";
+$MESS["CRM_ENTITY_REG_ADDRESS_POSTAL_CODE"] = "Posta kodu (faturalama)";
+$MESS["CRM_ENTITY_REG_ADDRESS_PROVINCE"] = "Şehir (faturalama)";
+$MESS["CRM_ENTITY_REG_ADDRESS_REGION"] = "İlçe (faturalama)";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_1"] = "Cadde/Sokak";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_2"] = "Apartman";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_CITY"] = "Şehir";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_COUNTRY"] = "Ülke";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_POSTAL_CODE"] = "Posta kodu";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_PROVINCE"] = "Şehir";
+$MESS["CRM_ENTITY_SHORT_ADDRESS_REGION"] = "Bölge";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_1"] = "Cadde/Sokak (fatura)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_2"] = "Apartman  (faturalama)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_CITY"] = "Semt (fatura için)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_COUNTRY"] = "Ülke (faturalandırma için)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_POSTAL_CODE"] = "Posta kodu (faturalama)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_PROVINCE"] = "Şehir (faturalama)";
+$MESS["CRM_ENTITY_SHORT_REG_ADDRESS_REGION"] = "İlçe (faturalama)";
+?>

@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_DEMO_STORE_SIDEBAR_NAME"] = "แถบด้านข้าง";
+$MESS["LANDING_DEMO_STORE_SIDEBAR_TEXT_1"] = "เริ่ม";
+$MESS["LANDING_DEMO_STORE_SIDEBAR_TEXT_2"] = "ข้อมูลติดต่อ";
+$MESS["LANDING_DEMO_STORE_SIDEBAR_TEXT_3"] = "การชำระเงินและการจัดส่ง";

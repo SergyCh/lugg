@@ -1,0 +1,19 @@
+<?
+$MESS["IMOL_LCC_ERROR_ACCESS_DENIED"] = "您没有权限访问此对话。";
+$MESS["IMOL_LCC_ERROR_CHAT_ID"] = "聊天ID无效。";
+$MESS["IMOL_LCC_ERROR_CHAT_TYPE"] = "此聊天不是 Open Channel";
+$MESS["IMOL_LCC_ERROR_FORM_ID"] = "表单ID未提交";
+$MESS["IMOL_LCC_ERROR_IM_LOAD"] = "初始化即时通讯工具模块时出错。";
+$MESS["IMOL_LCC_ERROR_PULL_LOAD"] = "初始化\"推送和拉取\"模块时出错。";
+$MESS["IMOL_LCC_ERROR_USER_ID"] = "用户ID无效。";
+$MESS["IMOL_LCC_FORM_EMAIL"] = "电子邮件";
+$MESS["IMOL_LCC_FORM_HISTORY"] = "客户请求对话日志##LINK#";
+$MESS["IMOL_LCC_FORM_HISTORY_2"] = "会话历史记录##LINK#已根据其请求发送给客户";
+$MESS["IMOL_LCC_FORM_NAME"] = "名称";
+$MESS["IMOL_LCC_FORM_NONE"] = "无";
+$MESS["IMOL_LCC_FORM_PHONE"] = "电话";
+$MESS["IMOL_LCC_FORM_SUBMIT"] = "表单已提交";
+$MESS["IMOL_LCC_GUEST_NAME"] = "来宾";
+$MESS["IMOL_TRACKER_BUTTON_CANCEL"] = "取消";
+$MESS["IMOL_TRACKER_BUTTON_CHANGE"] = "更改";
+?>

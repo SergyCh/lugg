@@ -1,0 +1,9 @@
+<?php
+$MESS["LANDING_BLOCK_ACCESS_DENIED"] = "已拒絕存取";
+$MESS["LANDING_BLOCK_NOT_FOUND"] = "在登陸頁中未找到區塊";
+$MESS["LANDING_BLOCK_UNABLE_DEL_INC"] = "無法刪除範本區域";
+$MESS["LANDING_BLOCK_WRONG_SORT"] = "超出排序範圍或找不到區塊";
+$MESS["LANDING_DELETE_ACCESS_DENIED"] = "您沒有刪除目前頁面的權限";
+$MESS["LANDING_NOT_FOUND"] = "找不到登陸頁";
+$MESS["LANDING_SITE_ACCESS_DENIED"] = "未找到您指定的網站或已拒絕存取。";
+$MESS["LANDING_TITLE_NOT_FOUND"] = "找不到登陸頁";

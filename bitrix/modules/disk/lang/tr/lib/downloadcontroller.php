@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_DOWNLOAD_CONTROLLER_ERROR_BAD_RIGHTS"] = "Dosyayı indirmek için yetersiz izin.";
+$MESS["DISK_DOWNLOAD_CONTROLLER_ERROR_COULD_NOT_FIND_FILE"] = "Sürüm bulunamıyor.";
+$MESS["DISK_DOWNLOAD_CONTROLLER_ERROR_COULD_NOT_FIND_VERSION"] = "Sürüm bulunamıyor.";
+?>

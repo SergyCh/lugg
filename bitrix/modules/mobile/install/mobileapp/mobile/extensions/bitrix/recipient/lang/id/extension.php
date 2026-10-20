@@ -1,0 +1,7 @@
+<?
+$MESS["RECIPIENT_ALL"] = "Semua karyawan";
+$MESS["RECIPIENT_SCOPE_DEPARTMENTS"] = "Departemen";
+$MESS["RECIPIENT_SCOPE_GROUPS"] = "Grup";
+$MESS["RECIPIENT_SCOPE_USERS"] = "Orang";
+$MESS["RECIPIENT_TITLE"] = "Penerima";
+?>

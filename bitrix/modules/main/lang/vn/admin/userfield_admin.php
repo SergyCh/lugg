@@ -1,0 +1,30 @@
+<?
+$MESS["MAIN_ADD"] = "Thêm";
+$MESS["MAIN_ALL"] = "(tất cả)";
+$MESS["MAIN_DELETE"] = "Xoá";
+$MESS["MAIN_EDIT"] = "Chỉnh sửa";
+$MESS["MAIN_YES"] = "có";
+$MESS["USERTYPE_ADD_TITLE"] = "Thêm trường tùy chỉnh";
+$MESS["USERTYPE_BACK_URL_BUTTON"] = "Quay lại";
+$MESS["USERTYPE_DELETE_CONF"] = "Bạn có chắc chắn muốn xóa các thực thể?";
+$MESS["USERTYPE_DEL_ERROR"] = "Lỗi xóa trường";
+$MESS["USERTYPE_EDIT_IN_LIST"] = "Sửa";
+$MESS["USERTYPE_ENTITY_ID"] = "Thực thể";
+$MESS["USERTYPE_FIELD_NAME"] = "Tên trường";
+$MESS["USERTYPE_F_FIND"] = "Tìm kiếm";
+$MESS["USERTYPE_IS_SEARCHABLE"] = "Có thể tìm kiếm";
+$MESS["USERTYPE_MANDATORY"] = "Yêu cầu";
+$MESS["USERTYPE_MULTIPLE"] = "Đa";
+$MESS["USERTYPE_NAV"] = "Các thuộc tính";
+$MESS["USERTYPE_SHOW_FILTER"] = "Thiết lập bộ lọc";
+$MESS["USERTYPE_SHOW_IN_LIST"] = "Hiển thị";
+$MESS["USERTYPE_SORT"] = "Sắp xếp";
+$MESS["USERTYPE_TITLE"] = "Các trường tùy chỉnh";
+$MESS["USERTYPE_UPDATE_ERROR"] = "Lỗi cập nhật trường";
+$MESS["USERTYPE_USER_TYPE_ID"] = "Kiểu dữ liệu";
+$MESS["USERTYPE_XML_ID"] = "XML_ID";
+$MESS["USER_TYPE_FILTER_E"] = "tìm kiếm ký tự đại diện";
+$MESS["USER_TYPE_FILTER_I"] = "kết hợp chính xác";
+$MESS["USER_TYPE_FILTER_N"] = "không hiển thị";
+$MESS["USER_TYPE_FILTER_S"] = "phù hợp một phần";
+?>

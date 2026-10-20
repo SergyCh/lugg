@@ -1,0 +1,3 @@
+<?
+$MESS["INTRANET_NOTIFY_SCHEMA_SECURITY_OTP"] = "登入確認代碼";
+?>

@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_CONVERSION_CATEGORY_SELECTOR_TITLE"] = "選擇要轉換為 #ENTITY# 的管道";

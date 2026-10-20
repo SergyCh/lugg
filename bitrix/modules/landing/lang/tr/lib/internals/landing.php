@@ -1,0 +1,20 @@
+<?php
+$MESS["LANDING_TABLE_ERROR_CANT_BE_EMPTY"] = "Sayfa adresi boş olamaz.";
+$MESS["LANDING_TABLE_ERROR_FOLDER_NOT_FOUND"] = "Klasör bulunamadı.";
+$MESS["LANDING_TABLE_ERROR_LD_IS_LOCK"] = "Sayfa silinemez";
+$MESS["LANDING_TABLE_ERROR_SITE_NOT_FOUND"] = "Site bulunamadı.";
+$MESS["LANDING_TABLE_ERROR_SLASH_IS_NOT_ALLOWED"] = "Karşılama sayfası adresinde eğik çizgi karakteri (/) kullanılamaz.";
+$MESS["LANDING_TABLE_FIELD_CREATED_BY_ID"] = "Kullanıcı (ID) tarafından oluşturuldu";
+$MESS["LANDING_TABLE_FIELD_DATE_CREATE"] = "Oluşturulma tarihi";
+$MESS["LANDING_TABLE_FIELD_DATE_MODIFY"] = "Değiştirme";
+$MESS["LANDING_TABLE_FIELD_DATE_PUBLIC"] = "Yayınlama";
+$MESS["LANDING_TABLE_FIELD_DESCRIPTION"] = "Kısa Açıklama";
+$MESS["LANDING_TABLE_FIELD_LANDING_ACTIVE"] = "Sayfa durumu";
+$MESS["LANDING_TABLE_FIELD_LANDING_CODE"] = "Göreceli yol";
+$MESS["LANDING_TABLE_FIELD_LANDING_PUBLIC"] = "Herkese açık";
+$MESS["LANDING_TABLE_FIELD_LANDING_SITEMAP"] = "Site haritası";
+$MESS["LANDING_TABLE_FIELD_LANDING_TITLE"] = "Sayfa adı";
+$MESS["LANDING_TABLE_FIELD_MODIFIED_BY_ID"] = "Kullanıcı (ID) tarafından düzenlendi";
+$MESS["LANDING_TABLE_FIELD_SITE_ID"] = "Web sitesi";
+$MESS["LANDING_TABLE_FIELD_TPL_ID"] = "Şablon";
+$MESS["LANDING_TABLE_FIELD_XML_ID"] = "Dış ID";

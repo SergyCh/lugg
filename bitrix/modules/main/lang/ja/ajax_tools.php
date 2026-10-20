@@ -1,0 +1,3 @@
+<?
+$MESS["AJAX_REDIRECTOR_BAD_URL"] = "無効なURL";
+?>

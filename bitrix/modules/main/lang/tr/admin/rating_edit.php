@@ -1,0 +1,33 @@
+<?
+$MESS["MAIN_RATING_EDIT_RECORD"] = "# #ID# Puanlamasını Düzenle";
+$MESS["MAIN_RATING_NEW_RECORD"] = "Yeni Puanlama";
+$MESS["RATING_DEF_NAME"] = "Kullanıcı Puanlama";
+$MESS["RATING_EDIT_ADD"] = "Ekle";
+$MESS["RATING_EDIT_ADD_TITLE"] = "Yeni Puanlama Ekle";
+$MESS["RATING_EDIT_CALC_METHOD_AVG"] = "Ortalama";
+$MESS["RATING_EDIT_CALC_METHOD_SUM"] = "Miktar";
+$MESS["RATING_EDIT_CAT_RATING_COMPONENT"] = "Puanlama Kriterleri";
+$MESS["RATING_EDIT_CAT_WHAT_NEW_CALC"] = "Puanlama Sonuçları";
+$MESS["RATING_EDIT_DEL"] = "Sil";
+$MESS["RATING_EDIT_DEL_CONF"] = "Bu puanlamayı silmek istediğinden emin misin?";
+$MESS["RATING_EDIT_DEL_TITLE"] = "Bu puanlamayı sil";
+$MESS["RATING_EDIT_ERROR"] = "Kayıt kaydedilirken hata oluştu.";
+$MESS["RATING_EDIT_FRM_ACTIVE"] = "Aktif:";
+$MESS["RATING_EDIT_FRM_AUTHORITY"] = "Yetki Alanını Hesaplamak İçin Bu Sıralamayı kullan";
+$MESS["RATING_EDIT_FRM_CALC_METHOD"] = "Hesaplama Yöntemi:";
+$MESS["RATING_EDIT_FRM_CUR_VAL"] = "Geçerli Değer İçin Ek Alan:";
+$MESS["RATING_EDIT_FRM_NAME"] = "Başlık:";
+$MESS["RATING_EDIT_FRM_NEW_CALC"] = "Parametreleri Kaydettikten Sonra Puanlama Sonuçlarını Sıfırla";
+$MESS["RATING_EDIT_FRM_POSITION"] = "Puanlama Pozisyonunu Hesapla";
+$MESS["RATING_EDIT_FRM_PREV_VAL"] = "Önceki Değer İçin Ek Alan:";
+$MESS["RATING_EDIT_FRM_TYPE_ID"] = "Değerlendirilen nesne:";
+$MESS["RATING_EDIT_SUCCESS"] = "Kayıt başarıyla kaydedildi.";
+$MESS["RATING_EDIT_TAB_MAIN"] = "Ana Parametreler";
+$MESS["RATING_EDIT_TAB_MAIN_TITLE"] = "Adı, nesne ve değerlendirme kriterleri";
+$MESS["RATING_FIELDS_DEF_DESC"] = "Değer, oylama sonuçlarına göre değişir.";
+$MESS["RATING_FIELDS_DEF_FORMULA"] = "Toplam * K";
+$MESS["RATING_FIELDS_DEF_FORMULA_DESC"] = "Toplam - oylama sonucu; K - kullanıcı tanımlı faktör.";
+$MESS["RATING_FIELDS_DEF_NAME"] = "Faktör:";
+$MESS["RATING_LIST"] = "Tüm Puanlamalar";
+$MESS["RATING_LIST_TITLE"] = "Tüm oylamaları görüntüle";
+?>

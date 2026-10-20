@@ -1,0 +1,11 @@
+<?php
+$MESS["LANDING_ADMIN_ACTION_ADD"] = "サイトまたはオンラインショップ";
+$MESS["LANDING_ADMIN_ACTION_ADD_ONE"] = "ページの作成";
+$MESS["LANDING_ADMIN_ACTION_ADD_PAGE"] = "サイトとランディングのテンプレート";
+$MESS["LANDING_ADMIN_ACTION_ADD_STORE"] = "オンラインショップのテンプレート";
+$MESS["LANDING_ADMIN_ACTION_CATALOG"] = "カタログ設定";
+$MESS["LANDING_ADMIN_ACTION_DESIGN"] = "サイトデザイン";
+$MESS["LANDING_ADMIN_ACTION_SETTINGS"] = "サイト設定";
+$MESS["LANDING_ADMIN_SITE_ACCESS_DENIED"] = "アクセスが拒否されました";
+$MESS["LANDING_ADMIN_SITE_NOT_FOUND"] = "サイトが見つかりませんでした。";
+$MESS["LANDING_TPL_FOLDER_EDIT"] = "フォルダ設定";

@@ -1,0 +1,7 @@
+<?
+$MESS["COMMAND_LANG_ENTITY_COMMAND_ID_FIELD"] = "ID Perintah";
+$MESS["COMMAND_LANG_ENTITY_ID_FIELD"] = "ID pesan yang dilokalkan";
+$MESS["COMMAND_LANG_ENTITY_LANGUAGE_ID_FIELD"] = "ID Bahasa";
+$MESS["COMMAND_LANG_ENTITY_PARAMS_FIELD"] = "Deskripsi parameter perintah";
+$MESS["COMMAND_LANG_ENTITY_TITLE_FIELD"] = "Deskripsi perintah";
+?>

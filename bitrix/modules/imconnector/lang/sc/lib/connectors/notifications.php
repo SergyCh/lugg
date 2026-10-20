@@ -1,0 +1,2 @@
+<?php
+$MESS["IMCONNECTOR_NOTIFICATIONS_ADDITIONAL_DATA"] = "[B]自动向用户发送的消息。[/B] #BR# #TEXT#";

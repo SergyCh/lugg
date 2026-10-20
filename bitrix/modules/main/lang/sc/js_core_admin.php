@@ -1,0 +1,8 @@
+<?
+$MESS["ADMIN_INCLAREA_DBLCLICK"] = "双击";
+$MESS["ADMIN_SHOW_MODE_OFF"] = "关";
+$MESS["ADMIN_SHOW_MODE_OFF_HINT"] = "编辑模式为关";
+$MESS["ADMIN_SHOW_MODE_ON"] = "开";
+$MESS["ADMIN_SHOW_MODE_ON_HINT"] = "编辑模式为开。页面显示组件控件，包括区域。";
+$MESS["AMDIN_SHOW_MODE_TITLE"] = "编辑模式";
+?>

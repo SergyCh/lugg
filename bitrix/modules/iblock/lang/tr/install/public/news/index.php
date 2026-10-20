@@ -1,0 +1,5 @@
+<?
+$MESS["IBLOCK_INSTALL_PUBLIC_DETAIL_PAGER"] = "Sayfa";
+$MESS["IBLOCK_INSTALL_PUBLIC_PAGER"] = "Haberler";
+$MESS["IBLOCK_INSTALL_PUBLIC_TITLE"] = "Şirket haberleri";
+?>

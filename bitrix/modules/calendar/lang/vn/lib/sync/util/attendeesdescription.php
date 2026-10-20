@@ -1,0 +1,6 @@
+<?php
+$MESS["CAL_SYNC_UTIL_ATTENDEES"] = "Người tham dự";
+$MESS["CAL_SYNC_UTIL_ATTENDEES_STATUS_N"] = "Đã từ chối:";
+$MESS["CAL_SYNC_UTIL_ATTENDEES_STATUS_Q"] = "Được mời:";
+$MESS["CAL_SYNC_UTIL_ATTENDEES_STATUS_Y"] = "Tham dự:";
+$MESS["CAL_SYNC_UTIL_DESCRIPTION"] = "Mô tả sự kiện";

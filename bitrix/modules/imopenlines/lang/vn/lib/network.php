@@ -1,0 +1,23 @@
+<?php
+$MESS["IMOL_NETWORK_DEMO"] = "Một ngày trong chế độ dùng thử";
+$MESS["IMOL_NETWORK_EMAIL_NEW"] = "Email";
+$MESS["IMOL_NETWORK_GEO_DATA"] = "Khu vực";
+$MESS["IMOL_NETWORK_GUEST_NAME"] = "Khách";
+$MESS["IMOL_NETWORK_IMBOT_LOAD_ERROR"] = "Mô-đun \"Chat Bots\" chưa được cài đặt.";
+$MESS["IMOL_NETWORK_NAME"] = "Tên";
+$MESS["IMOL_NETWORK_PORTAL_TYPE"] = "Loại cổng thông tin";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_PRODUCTION"] = "Tiêu chuẩn";
+$MESS["IMOL_NETWORK_PORTAL_TYPE_STAGE"] = "Nhóm thử nghiệm";
+$MESS["IMOL_NETWORK_POST"] = "Chức vụ";
+$MESS["IMOL_NETWORK_REGISTER"] = "Ngày đăng ký";
+$MESS["IMOL_NETWORK_TARIFF"] = "Kế hoạch";
+$MESS["IMOL_NETWORK_TARIFF_DIALOG_CLOSE"] = "Cuộc hội thoại hiện tại đã bị đóng do thay đổi cấp độ hỗ trợ";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL"] = "Cấp hỗ trợ";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_FREE"] = "miễn phí";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PAID"] = "thương mại";
+$MESS["IMOL_NETWORK_TARIFF_LEVEL_PARTNER"] = "đối tác";
+$MESS["IMOL_NETWORK_UNREGISTER_DIALOG_CLOSE"] = "Cuộc hội thoại đã bị đóng bởi rôbốt trò chuyện hỗ trợ đã bị gỡ bỏ.";
+$MESS["IMOL_NETWORK_USER_LEVEL"] = "Quyền truy cập";
+$MESS["IMOL_NETWORK_USER_LEVEL_ADMIN"] = "Quản trị viên";
+$MESS["IMOL_NETWORK_USER_LEVEL_INTEGRATOR"] = "Trình Tích hợp Hệ thống";
+$MESS["IMOL_NETWORK_WWW"] = "Bitrix24";

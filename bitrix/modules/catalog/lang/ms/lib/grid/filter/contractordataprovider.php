@@ -1,0 +1,11 @@
+<?php
+$MESS["CONTRACTOR_ADDRESS"] = "Alamat";
+$MESS["CONTRACTOR_COMPANY"] = "Syarikat";
+$MESS["CONTRACTOR_EMAIL"] = "E-mel";
+$MESS["CONTRACTOR_INN"] = "ID pembayar cukai";
+$MESS["CONTRACTOR_KPP"] = "KPP";
+$MESS["CONTRACTOR_PERSON_TITLE"] = "Orang hubungan";
+$MESS["CONTRACTOR_PHONE"] = "Telefon";
+$MESS["CONTRACTOR_POST_INDEX"] = "Poskod";
+$MESS["CONTRACTOR_TITLE"] = "Nama";
+$MESS["CONTRACTOR_TYPE"] = "Jenis penjual";

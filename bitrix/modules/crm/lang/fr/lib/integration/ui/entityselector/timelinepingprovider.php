@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_ENTITY_SELECTOR_PING_TYPE_0_MIN"] = "Quand l'événement commence";
+$MESS["CRM_ENTITY_SELECTOR_PING_TYPE_1_HOUR"] = "1 heure avant";
+$MESS["CRM_ENTITY_SELECTOR_PING_TYPE_3_HOURS"] = "3 heures avant";
+$MESS["CRM_ENTITY_SELECTOR_PING_TYPE_5_MIN"] = "5 minutes avant";
+$MESS["CRM_ENTITY_SELECTOR_PING_TYPE_6_HOURS"] = "6 heures avant";
+$MESS["CRM_ENTITY_SELECTOR_PING_TYPE_15_MIN"] = "15 minutes avant";
+$MESS["CRM_ENTITY_SELECTOR_PING_TYPE_30_MIN"] = "30 minutes avant";

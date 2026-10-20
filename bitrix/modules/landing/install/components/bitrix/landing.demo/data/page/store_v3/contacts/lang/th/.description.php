@@ -1,0 +1,8 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CONTACTS_NAME"] = "ข้อมูลติดต่อ";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT1"] = "ที่อยู่";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT3"] = "โทรหาเรา";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT4"] = "โทรศัพท์";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT5"] = "ส่งข้อความ";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT6"] = "อย่าลังเลที่จะส่งข้อความถึงเรา หากคุณมีคำถาม";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT7"] = "ย้อนกลับ";

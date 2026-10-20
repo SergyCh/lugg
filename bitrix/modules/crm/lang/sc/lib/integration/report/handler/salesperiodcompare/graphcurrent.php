@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_REPORT_PERIOD_COMPARE_ERROR_TIME_PERIOD_UNSET"] = "\"报告期间\"字段为必填";

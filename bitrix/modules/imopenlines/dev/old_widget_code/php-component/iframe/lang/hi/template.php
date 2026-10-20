@@ -1,0 +1,4 @@
+<?
+$MESS["IMOL_LIVECHAT_FORM_BUTTON_SEND"] = "भेजें";
+$MESS["IMOL_LIVECHAT_FORM_BUTTON_YES"] = "भेजें";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["INTRANET_FIELD_EMPLOYEE_CHANGE"] = "Ubah";
+$MESS["INTRANET_PROPERTY_TITLE"] = "Ikat ke pengguna";
+?>

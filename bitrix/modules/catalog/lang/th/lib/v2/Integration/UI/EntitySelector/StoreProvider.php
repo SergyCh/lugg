@@ -1,0 +1,3 @@
+<?php
+$MESS["STORE_SELECTOR_EMPTY_TITLE"] = "ไม่ได้ตั้งชื่อ";
+$MESS["STORE_SELECTOR_STORE_AMOUNT"] = "ในสต็อก: #STORE_AMOUNT#";

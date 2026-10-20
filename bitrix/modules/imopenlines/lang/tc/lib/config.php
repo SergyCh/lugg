@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_ADD_ERROR"] = "建立 Open Channel　時，發生錯誤";
+$MESS["IMOL_CONFIG_CLOSE_TEXT"] = "感謝您與我們聯繫！請告知我們，您是否喜歡我們的服務。";
+$MESS["IMOL_CONFIG_CLOSE_TEXT_2"] = "我們感謝您的光顧。";
+$MESS["IMOL_CONFIG_KPI_FIRST_ANSWER_TEXT"] = "#OPERATOR# 超出了談話 ##DIALOG# 中的最大初始回應時間。";
+$MESS["IMOL_CONFIG_KPI_FURTHER_ANSWER_TEXT"] = "#OPERATOR# 超出了談話 ##DIALOG# 中的最大回應時間。";
+$MESS["IMOL_CONFIG_LINE_NAME"] = "Open Channel #NAME#";
+$MESS["IMOL_CONFIG_NO_ANSWER_NEW"] = "很抱歉，我們目前無法處理您的要求。我們將會儘速回覆您。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_DISLIKE"] = "很抱歉，我們沒能幫上您的忙。您的意見將有助於我們改善服務。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_LIKE"] = "感謝您！";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_1_TEXT"] = "請告訴我們，我們的表現如何。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_DISLIKE"] = "很抱歉，我們沒能幫上您的忙。您的意見將有助於我們改善服務。";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_LIKE"] = "感謝您！";
+$MESS["IMOL_CONFIG_VOTE_MESSAGE_2_TEXT"] = "請告訴我們，我們的表現如何。[br][br]如果您感到滿意，請傳送 1；否則，請傳送 0，表示我們還有待改善。";
+$MESS["IMOL_CONFIG_WELCOME_MESSAGE"] = "歡迎來到 [b]#COMPANY_NAME#[/b] Open Channel![br]您將很快收到回覆，請稍候片刻。";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_2"] = "很抱歉，我們目前無法與您對話。[br][br]請輸入您的問題，我們將儘速回覆您。";
+$MESS["IMOL_CONFIG_WORKTIME_DAYOFF_3"] = "歡迎來到 [b]#COMPANY_NAME#[/b] Open Channel！[br]很抱歉，我們目前無法與您交談。[br][br]請輸入您的問題，我們會儘快回覆您。";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_DEPARTMENT_QUEUE"] = "佇列至少需要一人 (您新增的部門無員工)";
+$MESS["IMOL_ERROR_UPDATE_EMPTY_QUEUE"] = "佇列至少需要一人";
+$MESS["IMOL_ERROR_UPDATE_NO_LOAD_LINE"] = "嘗試更新不存在的 Open Channel";
+$MESS["IMOL_ERROR_UPDATE_NO_VALID_QUEUE"] = "嘗試儲存無效的佇列資料";
+$MESS["IMOL_UPDATE_ERROR"] = "更新 Open Channel　時，發生錯誤";

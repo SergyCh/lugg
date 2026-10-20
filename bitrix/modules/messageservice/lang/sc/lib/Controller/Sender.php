@@ -1,0 +1,3 @@
+<?php
+$MESS["SENDER_TEMPLATES_CAN_NOT_USE"] = "无法使用此短信提供商";
+$MESS["SENDER_TEMPLATES_WRONG_SENDER"] = "未找到短信提供商";

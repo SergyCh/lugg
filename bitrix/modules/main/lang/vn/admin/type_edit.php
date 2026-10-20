@@ -1,0 +1,30 @@
+<?
+$MESS["ADD"] = "Thêm mẫu email";
+$MESS["EDIT_TITLE"] = "Chỉnh sửa sự kiện #TYPE#";
+$MESS["ERROR_LANG_EMPTY"] = "Không có các tham số ngôn ngữ được quy định";
+$MESS["EVENT_DESCR_LANG"] = "Mô tả";
+$MESS["EVENT_NAME_LANG"] = "Tên";
+$MESS["EVENT_NAME_TITLE"] = "Loại sự kiện";
+$MESS["EVENT_SORT_LANG"] = "Phân loại";
+$MESS["LANGUAGE_PARAMS"] = "Các tham số phụ thuộc ngôn ngữ";
+$MESS["LANG_FIELDS"] = "Bạn phải điền ít nhất một trường ngôn ngữ";
+$MESS["LANG_PARAMS"] = "Các tham số phụ thuộc ngôn ngữ";
+$MESS["MAIN_DELETE_RECORD"] = "Xóa một loại";
+$MESS["MAIN_DELETE_RECORD_CONF"] = "Bạn có chắc chắn muốn xóa các loại hiện nay bao gồm mẫu?";
+$MESS["MAIN_DELETE_RECORD_TITLE"] = "Xóa một loại bao gồm mẫu";
+$MESS["MAIN_ERROR_SAVING"] = "Lưu lỗi";
+$MESS["MAIN_NEW_RECORD"] = "Thêm một loại";
+$MESS["MAIN_NEW_RECORD_TITLE"] = "Thêm một loại sự kiện email mới";
+$MESS["MAIN_NEW_TEMPLATE"] = "Thêm một mẫu";
+$MESS["MAIN_NEW_TEMPLATE_TITLE"] = "Thêm một mẫu mới cho loại sự kiện này";
+$MESS["NEW_TITLE"] = "Thêm một sự kiện mới";
+$MESS["RECORD_LIST"] = "Danh sách loại";
+$MESS["RECORD_LIST_TITLE"] = "Vào danh sách các sự kiện email";
+$MESS["RESET"] = "Thiết lập lại";
+$MESS["SAVE"] = "Lưu các thay đổi";
+$MESS["TEMPLATES_DESCR"] = "Email mẫu";
+$MESS["TEMPLATES_TITLE"] = "Các biểu mẫu";
+$MESS["TEMPLATE_LIST"] = "Danh mục mẫu";
+$MESS["TEMPLATE_LIST_TITLE"] = "Vào danh sách các mẫu";
+$MESS["type_edit_add_message_template"] = "Thêm tin nhắn mẫu";
+?>

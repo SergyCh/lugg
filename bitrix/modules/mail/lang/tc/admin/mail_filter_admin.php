@@ -1,0 +1,3 @@
+<?php
+$MESS["MAIL_FILT_ADM_EQUAL_STRING"] = "字串";
+$MESS["MAIL_FILT_ADM_STRING"] = "字串";

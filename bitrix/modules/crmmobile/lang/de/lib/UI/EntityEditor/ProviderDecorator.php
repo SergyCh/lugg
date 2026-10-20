@@ -1,0 +1,7 @@
+<?php
+$MESS["MOBILE_UI_EDITOR_EMAIL_BUTTON"] = "E-Mail hinzufügen";
+$MESS["MOBILE_UI_EDITOR_IM_BUTTON"] = "Messenger hinzufügen";
+$MESS["MOBILE_UI_EDITOR_OPPORTUNITY_TITLE"] = "Betrag";
+$MESS["MOBILE_UI_EDITOR_PHONE_BUTTON"] = "Telefon hinzufügen";
+$MESS["MOBILE_UI_EDITOR_PROVIDER_TYPE"] = "Typ";
+$MESS["MOBILE_UI_EDITOR_WEB_BUTTON"] = "Website hinzufügen";

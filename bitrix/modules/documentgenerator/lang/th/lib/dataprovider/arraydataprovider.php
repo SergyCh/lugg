@@ -1,0 +1,4 @@
+<?
+$MESS["DOCGEN_DATAPROVIDER_ARRAY_INDEX_TITLE"] = "รายการปัจจุบัน";
+$MESS["DOCGEN_DATAPROVIDER_ARRAY_NUMBER_TITLE"] = "จำนวนรายการ";
+?>

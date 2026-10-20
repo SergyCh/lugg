@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_BUTTON_MANAGER_OPENLINE_VIRTUAL_WHATSAPP_TITLE"] = "Liên hệ với chúng tôi trên WhatsApp";
+$MESS["CRM_BUTTON_MANAGER_TYPE_NAME_OPENLINE"] = "Kênh Mở";

@@ -1,0 +1,31 @@
+<?
+$MESS["SP_ERROR_CLASS_NOT_EXISTS"] = "ハンドラクラスは存在しません";
+$MESS["SP_ERROR_IBLOCK_EXISTS"] = "情報ブロックは既にSharePointリストにリンクされています";
+$MESS["SP_ERROR_LIST_EXISTS"] = "SharePointリストは既に情報ブロックにリンクされています";
+$MESS["SP_ERROR_MAX_ERRORS"] = "考えられる最大のサービスエラーを超過しました";
+$MESS["SP_ERROR_METHOD_NOT_EXISTS"] = "クライアント#CLASS#はメソッド#METHOD#をサポートしていません。";
+$MESS["SP_ERROR_MODULE_NOT_INSTALLED"] = "はインストールされていません.";
+$MESS["SP_ERROR_WRONG_IBLOCK_ID"] = "情報ブロックが無効です";
+$MESS["SP_ERROR_WRONG_SP_LIST_ID"] = "無効なリストIDです";
+$MESS["SP_ERROR_WRONG_URL"] = "SharePointサーバーのURLが無効です";
+$MESS["SP_IGNORE"] = "(未指定)";
+$MESS["SP_LIST_FIELD_ACTIVE_FROM"] = "アクティビティ開始日";
+$MESS["SP_LIST_FIELD_ACTIVE_TO"] = "アクティビティ終了日";
+$MESS["SP_LIST_FIELD_CREATED_BY"] = "作成者";
+$MESS["SP_LIST_FIELD_CREATE_NONE"] = "(フィールドの種類を選択)";
+$MESS["SP_LIST_FIELD_DATE_CREATE"] = "作成日";
+$MESS["SP_LIST_FIELD_DETAIL_PICTURE"] = "詳細な画像";
+$MESS["SP_LIST_FIELD_DETAIL_TEXT"] = "詳細テキスト";
+$MESS["SP_LIST_FIELD_E"] = "要素にバインドする";
+$MESS["SP_LIST_FIELD_F"] = "ファイル";
+$MESS["SP_LIST_FIELD_G"] = "セクションにバインドする";
+$MESS["SP_LIST_FIELD_L"] = "リスト";
+$MESS["SP_LIST_FIELD_MODIFIED_BY"] = "変更者";
+$MESS["SP_LIST_FIELD_N"] = "数";
+$MESS["SP_LIST_FIELD_NAME"] = "名前";
+$MESS["SP_LIST_FIELD_PREVIEW_PICTURE"] = "プレビュー画像";
+$MESS["SP_LIST_FIELD_PREVIEW_TEXT"] = "プレビューテキスト";
+$MESS["SP_LIST_FIELD_S"] = "文字列";
+$MESS["SP_LIST_FIELD_SORT"] = "並べ替え";
+$MESS["SP_LIST_FIELD_TIMESTAMP_X"] = "変更日";
+?>

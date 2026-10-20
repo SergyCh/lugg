@@ -1,0 +1,17 @@
+<?php
+$MESS["MENU_CRM_ACTIVITY"] = "我的活动";
+$MESS["MENU_CRM_BUTTON"] = "网站小部件";
+$MESS["MENU_CRM_COMPANY"] = "公司";
+$MESS["MENU_CRM_CONTACT"] = "联系人";
+$MESS["MENU_CRM_DEAL"] = "交易";
+$MESS["MENU_CRM_DESKTOP"] = "CRM 桌面";
+$MESS["MENU_CRM_FUNNEL"] = "销售漏斗";
+$MESS["MENU_CRM_HISTORY"] = "历史";
+$MESS["MENU_CRM_INVOICE"] = "发票";
+$MESS["MENU_CRM_LEAD"] = "线索";
+$MESS["MENU_CRM_PRODUCT"] = "目录";
+$MESS["MENU_CRM_QUOTE"] = "报价";
+$MESS["MENU_CRM_REPORT"] = "报告";
+$MESS["MENU_CRM_SETTINGS"] = "设置";
+$MESS["MENU_CRM_STREAM"] = "事项动态";
+$MESS["MENU_CRM_WEBFORM"] = "CRM 表单";

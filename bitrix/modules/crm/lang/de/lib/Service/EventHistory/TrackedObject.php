@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_TRACKED_OBJECT_DEPENDANT_UPDATE_TEXT"] = "Feld \"#FIELD_NAME#\" vom verknüpften Element \"#ENTITY_NAME#\" geändert";
+$MESS["CRM_TRACKED_OBJECT_ENTITY_ADD_EVENT_NAME"] = "Link zu \"#FIELD_NAME#\" hinzugefügt";
+$MESS["CRM_TRACKED_OBJECT_ENTITY_DELETE_EVENT_NAME"] = "Link zu \"#FIELD_NAME#\" entfernt";
+$MESS["CRM_TRACKED_OBJECT_UPDATE_EVENT_NAME"] = "Feld \"#FIELD_NAME#\" geändert";

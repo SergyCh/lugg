@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ENTRY_EX_DEAL_CATEGORY_DEPENDENCIES_FOUND"] = "พบดีลไปป์ไลน์ \"#CAPTION#\"";
+$MESS["CRM_ENTRY_EX_DEAL_CATEGORY_NOT_FOUND"] = "ไม่พบดีลไปป์ไลน์";
+?>

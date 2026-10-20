@@ -1,0 +1,4 @@
+<?php
+$MESS["MOBILE_MARKET_INSTALLED_TAB_UPDATES"] = "Потребують оновлення";
+$MESS["MOBILE_MARKET_LIST_OPENER_TITLE"] = "Маркет";
+$MESS["MOBILE_MARKET_LIST_TAB_ALL"] = "Усі";

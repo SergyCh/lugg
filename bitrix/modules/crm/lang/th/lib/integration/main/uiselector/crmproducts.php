@@ -1,0 +1,3 @@
+<?php
+$MESS["MAIN_UI_SELECTOR_TAB_CRMPRODUCTS"] = "ผลิตภัณฑ์";
+$MESS["MAIN_UI_SELECTOR_TITLE_CRMPRODUCTS"] = "ผลิตภัณฑ์:";

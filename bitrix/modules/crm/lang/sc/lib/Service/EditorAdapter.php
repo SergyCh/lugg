@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_EDITORADAPTER_ADD_OBSERVER"] = "添加观察员";

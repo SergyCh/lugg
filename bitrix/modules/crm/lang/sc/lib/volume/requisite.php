@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_VOLUME_REQUISITE_TITLE"] = "详情";
+?>

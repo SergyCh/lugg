@@ -1,0 +1,22 @@
+<?php
+$MESS["IM_MESSAGE_BUILDER_SOURCES_BUTTON"] = "Джерела";
+$MESS["IM_MESSAGE_BUILDER_SOURCES_SLIDER_TITLE"] = "Джерела";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_COMMENT_COUNT_PLURAL_0"] = "#COUNT# коментар";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_COMMENT_COUNT_PLURAL_1"] = "#COUNT# коментаря";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_COMMENT_COUNT_PLURAL_2"] = "#COUNT# коментарів";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_EMPTY_TEXT"] = "Коментувати";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_ICON_SUBSCRIBE"] = "Слідкувати за коментарями до цієї публікації";
+$MESS["IM_MESSAGE_COMMENTS_PANEL_ICON_UNSUBSCRIBE"] = "Не слідкувати за коментарями до цієї публікації";
+$MESS["IM_MESSAGE_REPLY_GO_TO_ORIGINAL"] = "Перейти до вихідного повідомлення";
+$MESS["IM_MESSAGE_REPLY_UNAVAILABLE"] = "Повідомлення недоступне";
+$MESS["IM_MESSENGER_MESSAGE_CONTEXT_MENU_DELETE"] = "Видалити";
+$MESS["IM_MESSENGER_MESSAGE_CONTEXT_MENU_RETRY"] = "Повторити спробу";
+$MESS["IM_MESSENGER_MESSAGE_EDITED"] = "Змінено";
+$MESS["IM_MESSENGER_MESSAGE_HEADER_FORWARDED_CLOSED_CHANNEL"] = "Закритий канал";
+$MESS["IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_CHANNEL"] = "Переслано від користувача [user_name]#USER_NAME#[/user_name], канал: [channel_name]#CHANNEL_NAME#[/channel_name]";
+$MESS["IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_CHAT"] = "Переслано від користувача [user_name]#USER_NAME#[/user_name]";
+$MESS["IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_SYSTEM"] = "Переслано системне повідомлення";
+$MESS["IM_MESSENGER_MESSAGE_MENU_TITLE"] = "Натисніть для відкриття меню дій або натисніть, утримуючи #SHORTCUT# для цитування повідомлення";
+$MESS["IM_MESSENGER_MESSAGE_REACTION_SELECTOR_MAIN_REACTION"] = "Зробити швидкою реакцією";
+$MESS["IM_MESSENGER_MESSAGE_REACTION_SELECTOR_MAIN_REACTION_ONBOARDING-PART1"] = "Виберіть швидку реакцію";
+$MESS["IM_MESSENGER_MESSAGE_REACTION_SELECTOR_MAIN_REACTION_ONBOARDING-PART2"] = "Для вибору натисніть праву кнопку миші.";

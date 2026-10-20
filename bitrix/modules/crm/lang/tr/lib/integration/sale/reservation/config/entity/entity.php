@@ -1,0 +1,12 @@
+<?php
+$MESS["CRM_SALE_RESERVATION_CONFIG_DEAL_AUTO_WRITE_OFF_ON_FINALIZE_CODE"] = "Anlaşma tamamlanırken sevk edilmemiş öğeleri otomatik olarak sat";
+$MESS["CRM_SALE_RESERVATION_CONFIG_DEAL_AUTO_WRITE_OFF_ON_FINALIZE_DESCRIPTION"] = "Anlaşma başarıyla tamamlandığında sistem, gönderilmemiş ürünleri kontrol edip bir satış siparişi oluşturacaktır.";
+$MESS["CRM_SALE_RESERVATION_CONFIG_MODE"] = "Ayırtma modu";
+$MESS["CRM_SALE_RESERVATION_CONFIG_MODE_OPTION_MANUAL"] = "Manuel";
+$MESS["CRM_SALE_RESERVATION_CONFIG_MODE_OPTION_ON_ADD_TO_DOCUMENT"] = "Anlaşmaya ürün eklerken";
+$MESS["CRM_SALE_RESERVATION_CONFIG_MODE_OPTION_ON_PAYMENT"] = "Ödeme üzerine";
+$MESS["CRM_SALE_RESERVATION_CONFIG_PERIOD"] = "Şu kadar gün ayır:";
+$MESS["CRM_SALE_RESERVATION_ENTITY_DEAL"] = "Anlaşma";
+$MESS["CRM_SALE_RESERVATION_ENTITY_INVOICE"] = "Fatura";
+$MESS["CRM_SALE_RESERVATION_ENTITY_OFFER"] = "Teklif";
+$MESS["CRM_SALE_RESERVATION_ENTITY_SMARTPROCESS"] = "Akıllı Süreç Otomasyonu";

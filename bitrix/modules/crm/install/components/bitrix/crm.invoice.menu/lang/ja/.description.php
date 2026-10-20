@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_INVOICE_MENU_DESCRIPTION"] = "ツールバー";
+$MESS["CRM_INVOICE_MENU_NAME"] = "ツールバー";
+$MESS["CRM_INVOICE_NAME"] = "請求書";
+$MESS["CRM_NAME"] = "CRM";
+?>

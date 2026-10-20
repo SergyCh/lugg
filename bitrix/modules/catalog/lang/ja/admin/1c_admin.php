@@ -1,0 +1,34 @@
+<?
+$MESS["CAT_1C_CREATE"] = "必要に応じて作成";
+$MESS["CAT_1C_CURRENT"] = "現在";
+$MESS["CAT_1C_DEACTIVATE"] = "無効にする";
+$MESS["CAT_1C_DELETE"] = "削除";
+$MESS["CAT_1C_DETAIL_HEIGHT"] = "マックス 詳細画像の高さ";
+$MESS["CAT_1C_DETAIL_RESIZE"] = "詳細画像のサイズ変更";
+$MESS["CAT_1C_DETAIL_WIDTH"] = "マックス 詳細画像の幅";
+$MESS["CAT_1C_DISABLE_CHANGE_PRICE_NAME"] = "外部ID(XML_ID)を使用する場合は価格タイプ名を変更しないでください";
+$MESS["CAT_1C_ELEMENT_ACTION_2"] = "インポートされたファイルに存在しない既存のアイテムに対して実行するアクション";
+$MESS["CAT_1C_EXTENDED_SETTINGS"] = "拡張パラメータ";
+$MESS["CAT_1C_FILE_SIZE_LIMIT"] = "インポートファイルチャンクの最大サイズ(バイト)";
+$MESS["CAT_1C_FORCE_OFFERS_2"] = "SKU情報ブロックのみに価格を保存する";
+$MESS["CAT_1C_GENERATE_PREVIEW"] = "プレビュー画像を生成する";
+$MESS["CAT_1C_GROUP_PERMISSIONS"] = "ユーザーグループのインポートを許可する";
+$MESS["CAT_1C_IBLOCK_TYPE"] = "情報ブロックタイプ";
+$MESS["CAT_1C_INTERVAL"] = "インポートステップの持続時間、秒. (0  - 一度にすべてインポート)";
+$MESS["CAT_1C_NONE"] = "なし";
+$MESS["CAT_1C_PICTURE"] = "プレビュー画像";
+$MESS["CAT_1C_PREVIEW_HEIGHT"] = "プレビュー画像の最大高さ";
+$MESS["CAT_1C_PREVIEW_WIDTH"] = "プレビュー画像の最大幅";
+$MESS["CAT_1C_SECTION_ACTION_2"] = "インポートされたファイルに存在しない既存のグループに対して実行するアクション";
+$MESS["CAT_1C_SETTINGS_SAVE_DENIED"] = "このタブでパラメータを編集するには、Kernel(main)モジュールの \"Edit PHP Code\"アクセス権(edit_php)が必要です";
+$MESS["CAT_1C_SITE_LIST"] = "新しい情報ブロックをサイトにバインドする";
+$MESS["CAT_1C_SKIP_ROOT_SECTION_2"] = "孤立したルートグループノードをインポートしない";
+$MESS["CAT_1C_TRANSLIT_ON_ADD_2"] = "製品または製品グループ名からシンボリックコードを導出する(必要に応じて音訳を使用する)";
+$MESS["CAT_1C_TRANSLIT_ON_UPDATE_2"] = "更新時に製品または製品グループ名から記号コードを導き出す(必要に応じて音訳を使用する)";
+$MESS["CAT_1C_TRANSLIT_REPLACE_CHAR"] = "アルファベット以外の文字を";
+$MESS["CAT_1C_USE_CRC"] = "アイテムのチェックサムを使用してカタログの更新を最適化する";
+$MESS["CAT_1C_USE_IBLOCK_PICTURE_SETTINGS"] = "画像処理に情報ブロック設定を使用する";
+$MESS["CAT_1C_USE_IBLOCK_TYPE_ID"] = "輸出は情報ブロックタイプを尊重する";
+$MESS["CAT_1C_USE_OFFERS_2"] = "SKU(プロパティ)を別の情報ブロックにインポートする";
+$MESS["CAT_1C_USE_ZIP"] = "利用可能であればZIP圧縮を使用する";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["OL_PAGE_STATISTICS_TITLE"] = "Open Channels 統計";
+$MESS["OL_PAGE_STATISTICS_TITLE_NEW"] = "聊天統計資料";
+$MESS["OL_PAGE_STATISTICS_TITLE_SHORT"] = "統計數據";
+?>

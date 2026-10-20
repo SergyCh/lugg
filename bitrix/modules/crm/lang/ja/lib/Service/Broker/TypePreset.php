@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_TYPE_PRESET_EMPTY_TITLE"] = "空の SPA";
+$MESS["CRM_TYPE_PRESET_FULL_TITLE"] = "選択したすべてのオプション";
+$MESS["CRM_TYPE_PRESET_LIST_TITLE"] = "重要なもののみ";

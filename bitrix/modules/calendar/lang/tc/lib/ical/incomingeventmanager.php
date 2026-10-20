@@ -1,0 +1,4 @@
+<?php
+$MESS["EC_ATTENDEES_LIST_TITLE"] = "出席者";
+$MESS["EC_FILES_TITLE"] = "檔案";
+$MESS["EC_ORGANIZER_NAME_TITLE"] = "託管者";

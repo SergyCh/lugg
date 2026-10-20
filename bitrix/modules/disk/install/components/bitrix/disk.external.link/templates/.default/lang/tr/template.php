@@ -1,0 +1,27 @@
+<?php
+$MESS["DISK_EXT_LINK_B24"] = "Bitrix<span>24</span>";
+$MESS["DISK_EXT_LINK_B24_ADV_1"] = "Görevler ve projeler";
+$MESS["DISK_EXT_LINK_B24_ADV_2"] = "CRM";
+$MESS["DISK_EXT_LINK_B24_ADV_3"] = "IM & Grup sohbeti";
+$MESS["DISK_EXT_LINK_B24_ADV_4"] = "Belgeler";
+$MESS["DISK_EXT_LINK_B24_ADV_5"] = "Grup Sürücüsü";
+$MESS["DISK_EXT_LINK_B24_ADV_6"] = "Takvim";
+$MESS["DISK_EXT_LINK_B24_ADV_CREATE_LINK_HREF"] = "http://www.bitrix24.com/?utm_source=fileshare_button&utm_medium=referral&utm_campaign=fileshare_button";
+$MESS["DISK_EXT_LINK_B24_ADV_CREATE_LINK_TEXT"] = "Bitrix24 hesabını şimdi oluştur";
+$MESS["DISK_EXT_LINK_B24_ADV_TEXT"] = "Birleştirilmiş işbirlikleri süiti";
+$MESS["DISK_EXT_LINK_FILE_COPY_LINK"] = "Bağlantıyı paylaş";
+$MESS["DISK_EXT_LINK_FILE_DOWNLOAD"] = "İndir";
+$MESS["DISK_EXT_LINK_FILE_SIZE"] = "Boyut";
+$MESS["DISK_EXT_LINK_FILE_UPDATE_TIME"] = "Değiştirme Tarihi";
+$MESS["DISK_EXT_LINK_FOLDER_DOWNLOAD"] = "Arşiv olarak indir";
+$MESS["DISK_EXT_LINK_FOLDER_PROTECT_BY_PASSWORD"] = "Bu klasör şifre korumalıdır.";
+$MESS["DISK_EXT_LINK_LABEL_BTN"] = "İlerleme";
+$MESS["DISK_EXT_LINK_LABEL_PASSWORD"] = "Şifre";
+$MESS["DISK_EXT_LINK_OPEN_FOLDER_GRAPH_MADE_BY_B24"] = "Klasör, Bitrix24 kullanılarak paylaşılıyor";
+$MESS["DISK_EXT_LINK_OPEN_GRAPH_MADE_BY_B24"] = "Bitrix24 dosya paylaşımı";
+$MESS["DISK_EXT_LINK_PROTECT_BY_PASSWORD"] = "Bu dosya şifreyle korunuyor.";
+$MESS["DISK_EXT_LINK_PROTECT_BY_PASSWORD_DESCR"] = "Şifreyi aşağıdaki alana gir.";
+$MESS["DISK_EXT_LINK_PROTECT_BY_WRONG_PASSWORD"] = "Şifre geçersiz";
+$MESS["DISK_EXT_LINK_TITLE"] = "Dosyayı İndir";
+$MESS["DISK_EXT_SESSION_EXPIRED"] = "Oturumunuzun süresi dolduğundan sayfa yeniden yüklendi. Lütfen tekrar deneyin.";
+$MESS["DISK_LABEL_GRID_TOTAL"] = "Toplam";

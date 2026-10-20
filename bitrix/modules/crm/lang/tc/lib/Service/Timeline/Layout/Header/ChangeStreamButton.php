@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_TIMELINE_MENU_FASTEN"] = "釘選";
+$MESS["CRM_TIMELINE_MENU_UNFASTEN"] = "取消釘選";

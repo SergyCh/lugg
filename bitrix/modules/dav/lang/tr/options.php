@@ -1,0 +1,30 @@
+<?
+$MESS["DAV_EXCHANGE_MAILBOX_NAME"] = "Ad";
+$MESS["DAV_AGENT_CALENDAR_CALDAV"] = "CalDAV takvim eşitleme etkinleştir";
+$MESS["DAV_TAB_SET"] = "DAV";
+$MESS["DAV_TAB_TITLE_SET"] = "DAV Sunucu ve Müşteri Parametreleri";
+$MESS["DAV_EXCHANGE_SERVER"] = "Exchamge sunucusu adresi";
+$MESS["EXCHANGE_TAB_SET"] = "Exchange";
+$MESS["EXCHANGE_TAB_TITLE_SET"] = "Exchange Bağlantı Parametreleri";
+$MESS["DAV_AGENT_TASKS"] = "Exchange Görev eşitlemesini etkinleştir";
+$MESS["DAV_AGENT_CONTACTS"] = "Exchange iletişim eşitlemesini etkinleştir";
+$MESS["DAV_EXCHANGE_USER_FIELD"] = "Exchange Posta Kutusu";
+$MESS["DAV_EXCHANGE_SCHEME"] = "Exchange server bağlantı şeması";
+$MESS["DAV_EXCHANGE_USE_LOGIN"] = "Exchange sunucusu posta kutusu adını oturum adı olarak kullan";
+$MESS["DAV_EXCHANGE_PORT"] = "Exchange sunucusu bağlantı noktası";
+$MESS["DAV_EXCHANGE_USERNAME"] = "Exchange sunucusu kullanıcı adı";
+$MESS["DAV_EXCHANGE_MAILBOX"] = "Exchange sunucusu posta kutusu şablonu";
+$MESS["DAV_EXCHANGE_PASSWORD"] = "Exchange sunucusu şifresi";
+$MESS["DAV_AGENT_CALENDAR"] = "Exchange Takvim eşitleme etkinleştirmek";
+$MESS["DAV_AGENT_MAIL"] = "Okunmamış iletiler isteğini etkinleştir";
+$MESS["DAV_EXCHANGE_MAILBOX_PATH"] = "Outlook web uygulama yolu";
+$MESS["PROXY_TAB_SET"] = "Proxy";
+$MESS["DAV_PROXY_SERVER"] = "Proxy adresi";
+$MESS["PROXY_TAB_TITLE_SET"] = "Proxy Ayarları";
+$MESS["DAV_PROXY_SCHEME"] = "Proxy bağlantı şeması";
+$MESS["DAV_USE_PROXY"] = "Proxy kullan";
+$MESS["DAV_PROXY_USERNAME"] = "Proxy kullanıcı girişi";
+$MESS["DAV_PROXY_PORT"] = "Proxy portu";
+$MESS["DAV_PROXY_PASSWORD"] = "Proxy şifresi";
+$MESS["DAV_TIMEZONE"] = "Saat Dilimi";
+?>

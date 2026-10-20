@@ -1,0 +1,10 @@
+<?php
+$MESS["IM_RECENT_USERS_TYPING"] = "正在键入消息...";
+$MESS["IM_RECENT_USER_TYPING"] = "正在键入消息...";
+$MESS["IM_RECENT_WEEKDAY_0"] = "周一";
+$MESS["IM_RECENT_WEEKDAY_1"] = "周二";
+$MESS["IM_RECENT_WEEKDAY_2"] = "周三";
+$MESS["IM_RECENT_WEEKDAY_3"] = "周四";
+$MESS["IM_RECENT_WEEKDAY_4"] = "周五";
+$MESS["IM_RECENT_WEEKDAY_5"] = "周六";
+$MESS["IM_RECENT_WEEKDAY_6"] = "周日";

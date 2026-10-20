@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_FIELD_ACTIVE"] = "アクティブ";
+$MESS["CRM_FIELD_PRICE"] = "価格";
+$MESS["CRM_FIELD_SECTION"] = "セクション";
+$MESS["CRM_SECTION_NOT_SELECTED"] = "[未選択]";
+$MESS["CRM_TITLE_PRODUCT"] = "製品";
+?>

@@ -1,0 +1,5 @@
+<?php
+$MESS["INTRANET_CUSTOM_SECTION_MANAGER_COMPONENT_NOT_FOUND"] = "Mevcut bölüm sayfası görüntülenemiyor";
+$MESS["INTRANET_CUSTOM_SECTION_MANAGER_INVALID_URL"] = "Bağlantı biçimi yanlış";
+$MESS["INTRANET_CUSTOM_SECTION_MANAGER_SECTION_NOT_AVAILABLE"] = "Bölümde görüntülenecek sayfa yok";
+$MESS["INTRANET_CUSTOM_SECTION_MANAGER_SECTION_NOT_FOUND"] = "Bölüm bulunamadı";

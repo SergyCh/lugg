@@ -1,0 +1,5 @@
+<?
+$MESS["INTRANET_NOTIFY_DIALOG_TITLE_WHO_NOTIFY"] = "Benachrichtigen:";
+$MESS["INTRANET_NOTIFY_DIALOG_BUTTON_CLOSE"] = "Schließen";
+$MESS["INTRANET_NOTIFY_DIALOG_NOTIFY_SUCCESS"] = "Benachrichtigung wurde gesendet";
+?>

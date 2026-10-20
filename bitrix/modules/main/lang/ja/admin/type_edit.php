@@ -1,0 +1,30 @@
+<?
+$MESS["ADD"] = "メールテンプレートを追加";
+$MESS["EDIT_TITLE"] = "Edit event#TYPE#";
+$MESS["ERROR_LANG_EMPTY"] = "言語パラメータが指定されていません";
+$MESS["EVENT_DESCR_LANG"] = "説明";
+$MESS["EVENT_NAME_LANG"] = "名前";
+$MESS["EVENT_NAME_TITLE"] = "イベントタイプ";
+$MESS["EVENT_SORT_LANG"] = "並べ替え";
+$MESS["LANGUAGE_PARAMS"] = "言語依存パラメータ";
+$MESS["LANG_FIELDS"] = "少なくとも1つの言語フィールドを入力する必要があります";
+$MESS["LANG_PARAMS"] = "言語依存パラメータ";
+$MESS["MAIN_DELETE_RECORD"] = "テンプレートを削除する";
+$MESS["MAIN_DELETE_RECORD_CONF"] = "このテンプレートを削除してもよろしいですか?";
+$MESS["MAIN_DELETE_RECORD_TITLE"] = "現在のテンプレートを削除する";
+$MESS["MAIN_ERROR_SAVING"] = "保存中にエラーが発生しました";
+$MESS["MAIN_NEW_RECORD"] = "新しいテンプレートを作成する";
+$MESS["MAIN_NEW_RECORD_TITLE"] = "新しいテンプレートを追加する";
+$MESS["MAIN_NEW_TEMPLATE"] = "テンプレートを追加する";
+$MESS["MAIN_NEW_TEMPLATE_TITLE"] = "このイベントタイプに新しいテンプレートを追加する";
+$MESS["NEW_TITLE"] = "新しいイベントを追加する";
+$MESS["RECORD_LIST"] = "ユーザーリスト";
+$MESS["RECORD_LIST_TITLE"] = "リストを見る";
+$MESS["RESET"] = "リセット";
+$MESS["SAVE"] = "変更内容を保存";
+$MESS["TEMPLATES_DESCR"] = "メールテンプレート";
+$MESS["TEMPLATES_TITLE"] = "テンプレート";
+$MESS["TEMPLATE_LIST"] = "テンプレートリスト";
+$MESS["TEMPLATE_LIST_TITLE"] = "テンプレートリストに移動";
+$MESS["type_edit_add_message_template"] = "メッセージテンプレートを追加する";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_ANSWERED_QTY"] = "उत्तरित अनुरोधों की संख्या";
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_GROUP_BY_STATUS"] = "गतिविधि स्टेटस";
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_TOTAL"] = "अनुरोधों की संख्या";
+$MESS["CRM_CONTACT_ACTIVITY_STATUS_STAT_UNANSWERED_QTY"] = "अनुत्तरित अनुरोधों की संख्या";
+?>

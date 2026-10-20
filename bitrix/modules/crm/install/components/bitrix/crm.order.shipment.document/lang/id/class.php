@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Modul CRM belum diinstal.";
+$MESS["CRM_ORDER_SHIPMENT_DOCUMENT_SUBTITLE"] = "Informasi Pengiriman";
+$MESS["CRM_ORDER_SHIPMENT_DOCUMENT_TITLE"] = "Dokumen Pengiriman";
+$MESS["CRM_ORDER_SHIPMENT_FIELD_DELIVERY_DOC_DATE"] = "Tanggal dokumen pengiriman";
+$MESS["CRM_ORDER_SHIPMENT_FIELD_DELIVERY_DOC_NUM"] = "Dokumen pengiriman #";
+$MESS["CRM_ORDER_SHIPMENT_FIELD_TRACKING_NUMBER"] = "Nomor pelacakan";
+?>

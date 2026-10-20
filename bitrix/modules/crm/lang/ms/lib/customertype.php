@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_CUSTOMER_GENERAL"] = "Utama";
+$MESS["CRM_CUSTOMER_RETURNING"] = "Ulang";
+?>

@@ -1,0 +1,21 @@
+<?php
+$MESS["SUP_SUAC_LOAD_M_BUTTON_CONF"] = "注意! Bitrix24は、パートナーが開発したソフトウェアについて責任を負いません  モジュールの機能やモジュールがサイトに与える可能性のある問題に関する質問がある場合は、必ず開発者に直接問い合わせる必要があります  モジュールをダウンロードしますか?";
+$MESS["USMP_BACK"] = "戻る";
+$MESS["USMP_CATEGORY"] = "カテゴリー";
+$MESS["USMP_DATE_CREATE"] = "作成された";
+$MESS["USMP_DATE_UPDATE"] = "変更日";
+$MESS["USMP_DESCR"] = "説明";
+$MESS["USMP_DO_CANCEL"] = "キャンセル";
+$MESS["USMP_DO_LOAD"] = "ダウンロード";
+$MESS["USMP_ID"] = "モジュールID";
+$MESS["USMP_IMAGE"] = "画像";
+$MESS["USMP_LOAD"] = "ロードされた";
+$MESS["USMP_NAME"] = "モジュール名";
+$MESS["USMP_NO"] = "いいえ";
+$MESS["USMP_NO_MODULE"] = "モジュールが見つかりませんでした";
+$MESS["USMP_PARTNER"] = "パートナー";
+$MESS["USMP_TAB_1"] = "モジュール";
+$MESS["USMP_TAB_2"] = "Module '#NAME#'";
+$MESS["USMP_TITLE"] = "マーケットプレイスカタログ";
+$MESS["USMP_TYPE"] = "タイプ";
+$MESS["USMP_YES"] = "はい";

@@ -1,0 +1,8 @@
+<?
+$MESS["DISK_BLANK_FILE_DATA_NEW_FILE_DOCX"] = "เอกสารใหม่";
+$MESS["DISK_BLANK_FILE_DATA_NEW_FILE_PPTX"] = "การนำเสนอใหม่";
+$MESS["DISK_BLANK_FILE_DATA_NEW_FILE_XLSX"] = "สเปรดชีตใหม่";
+$MESS["DISK_BLANK_FILE_DATA_TYPE_DOCX"] = "เอกสาร";
+$MESS["DISK_BLANK_FILE_DATA_TYPE_PPTX"] = "การนำเสนอ";
+$MESS["DISK_BLANK_FILE_DATA_TYPE_XLSX"] = "สเปรดชีต";
+?>

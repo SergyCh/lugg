@@ -1,0 +1,5 @@
+<?
+$MESS["MEASURE_RATIO_ENTITY_ID_FIELD"] = "Varlık kimliği";
+$MESS["MEASURE_RATIO_ENTITY_PRODUCT_ID_FIELD"] = "Ürün Kimliği";
+$MESS["MEASURE_RATIO_ENTITY_RATIO_FIELD"] = "Birim oranı";
+?>

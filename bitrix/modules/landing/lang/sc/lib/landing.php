@@ -1,0 +1,9 @@
+<?php
+$MESS["LANDING_BLOCK_ACCESS_DENIED"] = "访问被拒绝";
+$MESS["LANDING_BLOCK_NOT_FOUND"] = "在登陆中找不到块";
+$MESS["LANDING_BLOCK_UNABLE_DEL_INC"] = "无法删除模板区域";
+$MESS["LANDING_BLOCK_WRONG_SORT"] = "超出排序范围或找不到块";
+$MESS["LANDING_DELETE_ACCESS_DENIED"] = "您没有权限删除当前页面";
+$MESS["LANDING_NOT_FOUND"] = "找不到登陆页";
+$MESS["LANDING_SITE_ACCESS_DENIED"] = "未找到您指定的站点或访问被拒绝。";
+$MESS["LANDING_TITLE_NOT_FOUND"] = "找不到登陆页";

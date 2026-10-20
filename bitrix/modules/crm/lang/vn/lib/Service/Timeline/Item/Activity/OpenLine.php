@@ -1,0 +1,10 @@
+<?php
+$MESS["CRM_TIMELINE_BLOCK_CLIENT_MARK_NEGATIVE"] = "Được đánh giá tiêu cực";
+$MESS["CRM_TIMELINE_BLOCK_CLIENT_MARK_NEUTRAL"] = "Được đánh giá trung lập";
+$MESS["CRM_TIMELINE_BLOCK_CLIENT_MARK_POSITIVE"] = "Được đánh giá tích cực";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_CHANNEL"] = "Kênh";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_CLIENT"] = "Khách hàng";
+$MESS["CRM_TIMELINE_BLOCK_TITLE_NAME"] = "Tên";
+$MESS["CRM_TIMELINE_BUTTON_SEE_CHAT"] = "Xem";
+$MESS["CRM_TIMELINE_TAG_CHAT_NOT_READ"] = "Chưa đọc";
+$MESS["CRM_TIMELINE_TITLE_OPEN_LINE_DONE"] = "Cuộc trò chuyện với khách hàng đã kết thúc";

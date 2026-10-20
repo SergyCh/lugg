@@ -1,0 +1,34 @@
+<?
+$MESS["JSADM_CALEND_CURR"] = "Hiện tại";
+$MESS["JSADM_CALEND_CURR_WEEK"] = "Hiện tại";
+$MESS["JSADM_CALEND_NEXT"] = "Tiếp theo";
+$MESS["JSADM_CALEND_NEXT_WEEK"] = "Tiếp theo";
+$MESS["JSADM_CALEND_PREV"] = "Trước";
+$MESS["JSADM_CALEND_PREV_WEEK"] = "Trước";
+$MESS["JSADM_FAV_ADD"] = "Thêm vào yêu thích";
+$MESS["JSADM_FAV_ADD_ERR"] = "Lỗi khi thêm một liên kết vào mục yêu thích.";
+$MESS["JSADM_FAV_ADD_SUC"] = "Liên kết đã được thêm vào mục yêu thích.";
+$MESS["JSADM_FAV_DEL"] = "Xoá khỏi yêu thích";
+$MESS["JSADM_FAV_DEL_ERR"] = "Lỗi loại bỏ một liên kết từ mục yêu thích.";
+$MESS["JSADM_FAV_DEL_SUC"] = "Liên kết đã được loại bỏ khỏi mục yêu thích.";
+$MESS["JSADM_FILE"] = "Thêm tập tin";
+$MESS["JSADM_FILE_M"] = "Thêm các tập tin";
+$MESS["JSADM_FLT_DELETE"] = "Xoá";
+$MESS["JSADM_FLT_DEL_CONFIRM"] = "Bạn có chắc chắn muốn xóa bộ lọc?";
+$MESS["JSADM_FLT_DEL_ERROR"] = "Lỗi xóa bộ lọc.";
+$MESS["JSADM_FLT_FOLD"] = "Ẩn bộ lọc";
+$MESS["JSADM_FLT_HIDE_ALL"] = "Ấn tất cả bộ lọc";
+$MESS["JSADM_FLT_NEW_NAME"] = "Bộ lọc mới";
+$MESS["JSADM_FLT_NO_NAME"] = "Chưa có tiêu đề";
+$MESS["JSADM_FLT_SAVE"] = "Lưu";
+$MESS["JSADM_FLT_SAVE_AS"] = "Lưu dưới dạng";
+$MESS["JSADM_FLT_SAVE_ERROR"] = "Lỗi lưu lại bộ lọc.";
+$MESS["JSADM_FLT_SAVE_TITLE"] = "Lưu lại bộ lọc";
+$MESS["JSADM_FLT_SHOW_ALL"] = "Hiện tất cả bộ lọc";
+$MESS["JSADM_FLT_UNFOLD"] = "Hiện bộ lọc";
+$MESS["JSADM_LIST_SELECTEDALL"] = "tất cả";
+$MESS["JSADM_PIN_OFF"] = "Gỡ ghim thanh công cụ";
+$MESS["JSADM_PIN_ON"] = "Ghim thanh công cụ";
+$MESS["JSADM_TABS_COLLAPSE"] = "Thu gọn tab";
+$MESS["JSADM_TABS_EXPAND"] = "Mở rộng các tab";
+?>

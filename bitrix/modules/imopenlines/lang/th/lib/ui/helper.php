@@ -1,0 +1,7 @@
+<?
+$MESS["IMOL_UI_HELPER_ENTITY_SEL_BTN"] = "เลือก";
+$MESS["IMOL_UI_HELPER_ENTITY_SEL_LAST"] = "สุดท้าย";
+$MESS["IMOL_UI_HELPER_ENTITY_SEL_SEARCH"] = "ค้นหา";
+$MESS["IMOL_UI_HELPER_SEL_SEARCH_NO_RESULT"] = "ไม่พบรายการ";
+$MESS["IMOL_UI_HELPER_STAT_INDEX"] = "เพิ่มสถิติลงในดัชนีการค้นหา";
+?>

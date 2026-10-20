@@ -1,0 +1,19 @@
+<?php
+$MESS["MAIN_ADMIN_ADD_SITE_SELECTOR"] = "他のサイト";
+$MESS["MAIN_ADMIN_ADD_SITE_SELECTOR_1"] = "サイト / 契約のペアを追加";
+$MESS["MAIN_ADMIN_SET_CONTROLLER_ALT"] = "コントローラによってオーバーライドされました";
+$MESS["MAIN_ADMIN_SITE_ALL_SELECT"] = "すべてのサイト";
+$MESS["MAIN_ADMIN_SITE_DEFAULT_VALUE_SELECT"] = "(サイトの選択)";
+$MESS["MAIN_BY_DEFAULT"] = "デフォルトのアクセス許可:";
+$MESS["MAIN_GROUP_RIGHTS"] = "モジュールのアクセス許可";
+$MESS["MAIN_HINT_RESTORE_DEFAULTS"] = "デフォルト設定に戻す";
+$MESS["MAIN_HINT_RESTORE_DEFAULTS_WARNING"] = "警告! すべての設定がデフォルト値に戻ります  続けたいですか?";
+$MESS["MAIN_KERNEL"] = "カーネル";
+$MESS["MAIN_SELECT"] = "選択";
+$MESS["MAIN_SUPER_ADMIN_RIGHTS_COMMENT"] = "(モジュールページにアクセスし、データを変更するために、このユーザーグループのアクセス権を制限することはできません)";
+$MESS["MAIN_TAB_RIGHTS"] = "アクセス";
+$MESS["MAIN_TAB_SET"] = "設定";
+$MESS["MAIN_TAB_TITLE_RIGHTS"] = "モジュールアクセス許可";
+$MESS["MAIN_TAB_TITLE_SET"] = "一般的なパラメータ";
+$MESS["MAIN_TITLE"] = "情報ブロックのタイトル";
+$MESS["MAIN_USER_GROUP_TITLE"] = "ユーザーグループのパラメータを表示する";

@@ -1,0 +1,7 @@
+<?
+$MESS["HLBLOCK_ADMIN_ADD_ENTITY_BUTTON"] = "情報ブロックを追加する";
+$MESS["HLBLOCK_ADMIN_DELETE_ENTITY_CONFIRM"] = "エンティティとすべての関連レコードを削除しますか?";
+$MESS["HLBLOCK_ADMIN_ENTITY_TITLE"] = "エンティティ";
+$MESS["HLBLOCK_ADMIN_FIELDS_LIST"] = "フィールド";
+$MESS["HLBLOCK_ADMIN_ROWS_LIST"] = "レコード";
+?>

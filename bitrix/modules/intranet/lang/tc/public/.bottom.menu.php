@@ -1,0 +1,4 @@
+<?
+$MESS["BOTTOM_MENU_CONTACTS"] = "連絡人";
+$MESS["BOTTOM_MENU_SEARCH"] = "搜尋";
+?>

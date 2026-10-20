@@ -1,0 +1,25 @@
+<?php
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_COMPANY_TEMPLATE"] = "Công ty";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_CONTACT_TEMPLATE"] = "cá nhân";
+$MESS["CRM_WEBFORM_ENTITY_FIELD_NAME_TEMPLATE"] = "Hoàn tất biểu mẫu CRM \"#FORM_NAME#\"";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT"] = "Khách hàng";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_DESC"] = "liên lạc hoặc công ty";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC"] = "liên lạc hoặc công ty, hóa đơn";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_CLIENT_INVOICE_DESC1"] = "liên hệ hoặc công ty; đơn hàng";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL"] = "Thỏa thuận";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_DESC"] = "thỏa thuận, liên hệ hoặc công ty";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC"] = "thỏa thuận, liên hệ hoặc công ty, hóa đơn";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DEAL_INVOICE_DESC1"] = "giao dịch; liên hệ hoặc công ty; đơn hàng";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC"] = "Tự động hóa quy trình thông minh";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_DESC"] = "Tự động hóa quy trình thông minh, liên hệ hoặc công ty";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_DYNAMIC_INVOICE_DESC"] = "Tự động hóa quy trình thông minh, liên hệ hoặc công ty, đơn hàng";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE"] = "Hóa đơn";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_INVOICE_DESC"] = "hóa đơn";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED"] = "Cơ hội";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_DESC"] = "Cơ hội";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC"] = "Cơ hội, liên lạc hoặc công ty, hóa đơn";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_LEED_INVOICE_DESC1"] = "đầu mối; liên hệ hoặc công ty; đơn hàng";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE"] = "Báo giá";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_DESC"] = "báo giá, liên lạc hoặc công ty";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC"] = "báo giá, liên lạc hoặc công ty, hóa đơn";
+$MESS["CRM_WEBFORM_ENTITY_SCHEME_QUOTE_INVOICE_DESC1"] = "báo giá; liên hệ hoặc công ty; đơn hàng";

@@ -1,0 +1,5 @@
+<?php
+$MESS["JS_CORE_WINDOW_CANCEL"] = "Batal";
+$MESS["JS_CORE_WINDOW_CLOSE"] = "Tutup";
+$MESS["JS_CORE_WINDOW_EXPAND"] = "Memperluas";
+$MESS["JS_CORE_WINDOW_SAVE"] = "Simpan";

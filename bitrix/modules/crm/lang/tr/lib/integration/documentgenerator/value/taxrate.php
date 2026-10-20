@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_DOCGEN_VALUE_TAX_RATE_TAX_FREE"] = "Vergi hariç";
+$MESS["CRM_DOCGEN_VALUE_TAX_RATE_TITLE"] = "Vergi oranı";

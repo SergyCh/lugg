@@ -1,0 +1,20 @@
+<?php
+$MESS["LANDING_TABLE_ERROR_CANT_BE_EMPTY"] = "Alamat halaman tidak boleh kosong.";
+$MESS["LANDING_TABLE_ERROR_FOLDER_NOT_FOUND"] = "Folder tidak ditemui.";
+$MESS["LANDING_TABLE_ERROR_LD_IS_LOCK"] = "Halaman tidak boleh dihapuskan";
+$MESS["LANDING_TABLE_ERROR_SITE_NOT_FOUND"] = "Tapak tidak dijumpai.";
+$MESS["LANDING_TABLE_ERROR_SLASH_IS_NOT_ALLOWED"] = "Watak potong tidak boleh digunakan dalam alamat pendaratan.";
+$MESS["LANDING_TABLE_FIELD_CREATED_BY_ID"] = "Dicipta oleh ID pengguna";
+$MESS["LANDING_TABLE_FIELD_DATE_CREATE"] = "Dicipta pada";
+$MESS["LANDING_TABLE_FIELD_DATE_MODIFY"] = "Diubah suai pada";
+$MESS["LANDING_TABLE_FIELD_DATE_PUBLIC"] = "Diterbitkan pada";
+$MESS["LANDING_TABLE_FIELD_DESCRIPTION"] = "Penerangan ringkas";
+$MESS["LANDING_TABLE_FIELD_LANDING_ACTIVE"] = "Status halaman";
+$MESS["LANDING_TABLE_FIELD_LANDING_CODE"] = "Laluan relatif";
+$MESS["LANDING_TABLE_FIELD_LANDING_PUBLIC"] = "Awam";
+$MESS["LANDING_TABLE_FIELD_LANDING_SITEMAP"] = "Peta laman";
+$MESS["LANDING_TABLE_FIELD_LANDING_TITLE"] = "Nama halaman";
+$MESS["LANDING_TABLE_FIELD_MODIFIED_BY_ID"] = "Diubah oleh ID pengguna";
+$MESS["LANDING_TABLE_FIELD_SITE_ID"] = "Laman web";
+$MESS["LANDING_TABLE_FIELD_TPL_ID"] = "Templat";
+$MESS["LANDING_TABLE_FIELD_XML_ID"] = "ID Luaran";

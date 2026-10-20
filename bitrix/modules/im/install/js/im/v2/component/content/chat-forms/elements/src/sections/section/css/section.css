@@ -1,0 +1,227 @@
+/* Section */
+.bx-im-content-create-chat__section_scope {
+	--im-content-create-chat__background-color_folded-section: rgba(var(--im-color-palette-white-base-rgb), 0.5);
+	--im-content-create-chat__background-color_folded-section-hover: rgba(var(--im-color-palette-white-base-rgb), 0.8);
+	--im-content-create-chat__background-color_opened-section: var(--im-color-palette-white-base);
+
+	--im-content-create-chat__font-color_section: var(--im-color-palette-gray-80);
+	--im-content-create-chat__font-color_section-hover: var(--im-color-palette-gray-90);
+	--im-content-create-chat__font-color_section-heading: var(--im-color-palette-gray-90);
+	--im-content-create-chat__font-color_section-article: var(--im-color-palette-gray-50);
+	--im-content-create-chat__font-color_section-article-hover: var(--im-color-palette-gray-80);
+}
+
+.bx-im-content-create-chat__section {
+	border-radius: var(--im-border-radius-xs);
+	background-color: var(--im-content-create-chat__background-color_folded-section);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+	margin-bottom: 16px;
+}
+
+.bx-im-content-create-chat__section.--privacy {
+	margin-bottom: 36px;
+}
+
+.bx-im-content-create-chat__section.--rights {
+	margin-bottom: 22px;
+}
+
+.bx-im-content-create-chat__section:hover {
+	background-color: var(--im-content-create-chat__background-color_folded-section-hover);
+}
+
+.bx-im-content-create-chat__section.--active {
+	background-color: var(--im-content-create-chat__background-color_opened-section);
+}
+
+.bx-im-content-create-chat__section_header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 14px 25px 14px 14px;
+	cursor: pointer;
+}
+
+.bx-im-content-create-chat__section_content {
+	padding: 0 25px 14px 18px;
+}
+
+.bx-im-content-create-chat__section_left {
+	display: flex;
+	align-items: center;
+}
+
+.bx-im-content-create-chat__section_icon {
+	width: 22px;
+	height: 22px;
+	margin-right: 8px;
+	opacity: 0.4;
+}
+
+.bx-im-content-create-chat__section:hover .bx-im-content-create-chat__section_icon {
+	opacity: 0.6;
+}
+
+.bx-im-content-create-chat__section.--active .bx-im-content-create-chat__section_icon {
+	opacity: 0.7;
+}
+
+.bx-im-content-create-chat__section-header {
+	display: flex;
+	align-items: center;
+	margin-bottom: 12px;
+}
+
+.bx-im-content-create-chat__section-heading {
+	font: var(--im-font-size-lg)/var(--im-font-line-height-3xs) var(--im-font-family-system);
+	color: var(--im-content-create-chat__font-color_section-heading);
+	font-weight: var(--im-font-weight-medium);
+}
+
+.bx-im-content-create-chat__section_text {
+	font: var(--im-font-size-lg)/var(--im-font-line-height-reset) var(--im-font-family-system);
+	font-weight: var(--im-font-weight-medium);
+	color: var(--im-content-create-chat__font-color_section);
+}
+
+.bx-im-content-create-chat__section:hover .bx-im-content-create-chat__section_text {
+	color: var(--im-content-create-chat__font-color_section-hover);
+}
+
+
+.bx-im-content-create-chat__section_right {
+	width: 23px;
+	height: 23px;
+	background-image: url('./images/arrow-down.svg');
+}
+
+.bx-im-content-create-chat__section.--active .bx-im-content-create-chat__section_right {
+	background-image: url('./images/arrow-up.svg');
+}
+
+.bx-im-content-create-chat__section.--settings .bx-im-content-create-chat__section_icon {
+	background-image: url('./images/settings.svg');
+}
+
+.bx-im-content-create-chat__section.--rights .bx-im-content-create-chat__section_icon {
+	background-image: url('./images/lock.svg');
+}
+
+.bx-im-content-create-chat__section.--appearance .bx-im-content-create-chat__section_icon {
+	background-image: url('./images/appearance.svg');
+}
+
+.bx-im-content-create-chat__section.--conference .bx-im-content-create-chat__section_icon {
+	background-image: url('./images/conference.svg');
+}
+
+.bx-im-content-create-chat__section.--privacy .bx-im-content-create-chat__section_icon {
+	background-image: url('./images/privacy.svg');
+}
+
+.bx-im-content-create-chat__section_block {
+	padding: 14px 0 14px 0;
+	margin-bottom: 8px;
+}
+/* End section */
+
+/* External section */
+.bx-im-content-create-chat__section_article-link {
+	margin-left: 8px;
+	font: var(--im-font-size-sm) var(--im-font-family-system);
+	color: var(--im-content-create-chat__font-color_section-article);
+	text-decoration: underline;
+	text-decoration-color: var(--im-content-create-chat__font-color_section-article);
+	text-underline-offset: 3px;
+	cursor: pointer;
+	transition: color 0.2s;
+}
+
+.bx-im-content-create-chat__section.--external .bx-im-content-create-chat__section_right {
+	background-image: url('./images/arrow-right.svg');
+}
+
+.bx-im-content-create-chat__section:hover .bx-im-content-create-chat__section_article-link {
+	color: var(--im-content-create-chat__font-color_section-article-hover);
+	text-decoration-color: var(--im-content-create-chat__font-color_section-article-hover);
+}
+/* End external section */
+
+/* Air section */
+/* Wins over the folded, hover and per-name rules above by specificity: the air card keeps one
+   look in every state, and the section paddings move from the header to the card. */
+.bx-im-messenger__scope.--air-design .bx-im-content-create-chat__section {
+	padding: var(--ui-space-inset-sm) var(--ui-space-inset-md2);
+	margin-bottom: var(--ui-space-stack-sm);
+	border-radius: var(--ui-border-radius-md);
+	background-color: var(--ui-color-bg-content-primary);
+	/* The blur token holds a filter function, so the radius is a length here. */
+	box-shadow: var(--ui-area-box-shadow-default-x, 0) var(--ui-area-box-shadow-default-y, 1px) 1px
+		var(--ui-area-box-shadow-default-spread, 0) var(--ui-color-area-box-shadow-default-color, rgba(0, 0, 0, 0.04));
+}
+
+/* The accordion draws its icon with a glyph of the icon set; the background image is left to the
+   external section, which still keeps its own graphics. */
+.bx-im-messenger__scope.--air-design .bx-im-content-create-chat__section_icon {
+	display: block;
+	flex-shrink: 0;
+	margin-right: 0;
+}
+
+.bx-im-chat-forms-section__header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--ui-space-inline-xs);
+	width: 100%;
+	min-height: 38px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	text-align: left;
+}
+
+button.bx-im-chat-forms-section__header {
+	cursor: pointer;
+}
+
+.bx-im-chat-forms-section__header:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+	border-radius: var(--ui-border-radius-2xs);
+}
+
+.bx-im-chat-forms-section__title {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-inline-xs);
+}
+
+.bx-im-chat-forms-section__icon {
+	flex-shrink: 0;
+}
+
+.bx-im-chat-forms-section__chevron {
+	flex-shrink: 0;
+	transition: transform 200ms ease;
+}
+
+.bx-im-content-create-chat__section.--active .bx-im-chat-forms-section__chevron {
+	transform: rotate(180deg);
+}
+
+/* The top inset is the gap from the line above the content to the caption of the first field;
+   a section that draws no line keeps the same rhythm under its head. */
+.bx-im-messenger__scope.--air-design .bx-im-content-create-chat__section_content {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-lg);
+	padding: var(--ui-space-inset-md) 0 0;
+}
+
+.bx-im-messenger__scope.--air-design .bx-im-content-create-chat__section_content.--divided {
+	margin-top: var(--ui-space-stack-sm);
+	border-top: 1px solid var(--ui-color-divider-default);
+}
+/* End air section */

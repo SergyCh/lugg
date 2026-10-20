@@ -1,0 +1,11 @@
+<?php
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_DESC"] = "Templat untuk kedai kecil untuk menjual barang buatan tangan.";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TITLE"] = "Kedai dalam talian klasik. Barang buatan tangan";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_2"] = "Kedai buatan tangan &quot;My Dream&quot;";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_3"] = "Aksesori yang dibuat dengan cinta!";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_4"] = "Beli Sekarang";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_5"] = "Mengenai";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_6"] = "Produk kami";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_7"] = "Cara kami melakukannya";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_8"] = "Pelanggan kami";
+$MESS["LANDING_DEMO_STORE_MINI_CATALOG_HANDMADE_TXT_9"] = "Kenalan";

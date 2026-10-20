@@ -1,0 +1,3 @@
+<?php
+$MESS["WIZARD_FIELD_MEASURE_CODE"] = "Unit ukuran";
+$MESS["WIZARD_FIELD_PRODUCT_PURCHASING_PRICE"] = "Harga pembelian";

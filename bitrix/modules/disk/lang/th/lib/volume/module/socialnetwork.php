@@ -1,0 +1,5 @@
+<?
+$MESS["DISK_VOLUME_MODULE_SOCIALNETWORK"] = "สตรีมกิจกรรมและเวิร์กกรุ๊ป";
+$MESS["DISK_VOLUME_MODULE_SONET_FIRED_F"] = "#USER_NAME# (ถูกไล่ออก)";
+$MESS["DISK_VOLUME_MODULE_SONET_FIRED_M"] = "#USER_NAME# (ถูกไล่ออก)";
+?>

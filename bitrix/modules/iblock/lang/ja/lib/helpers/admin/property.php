@@ -1,0 +1,8 @@
+<?
+$MESS["PROPERTY_TYPE_ELEMENT"] = "要素へのリンク";
+$MESS["PROPERTY_TYPE_FILE"] = "ファイル";
+$MESS["PROPERTY_TYPE_LIST"] = "リスト";
+$MESS["PROPERTY_TYPE_NUMBER"] = "数";
+$MESS["PROPERTY_TYPE_SECTION"] = "セクションへのリンク";
+$MESS["PROPERTY_TYPE_STRING"] = "文字列";
+?>

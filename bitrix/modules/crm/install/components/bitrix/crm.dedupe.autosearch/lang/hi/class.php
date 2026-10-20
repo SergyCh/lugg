@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_DP_AUTOSEARCH_INTERVAL_0"] = "कभी नहीं";
+$MESS["CRM_DP_AUTOSEARCH_INTERVAL_1"] = "दैनिक";

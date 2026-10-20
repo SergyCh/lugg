@@ -1,0 +1,22 @@
+<?php
+$MESS["IMOL_LCC_ERROR_ACCESS_DENIED"] = "您没有权限访问此对话。";
+$MESS["IMOL_LCC_ERROR_CHAT_ID"] = "聊天ID无效。";
+$MESS["IMOL_LCC_ERROR_CHAT_TYPE"] = "此聊天不是 Open Channel";
+$MESS["IMOL_LCC_ERROR_FORM_ID"] = "缺少表单ID";
+$MESS["IMOL_LCC_ERROR_IM_LOAD"] = "初始化即时通讯工具模块时出错。";
+$MESS["IMOL_LCC_ERROR_PULL_LOAD"] = "初始化“推送和拉取”模块时出错。";
+$MESS["IMOL_LCC_ERROR_USER_ID"] = "用户ID无效。";
+$MESS["IMOL_LCC_FILL_FORM"] = "请填写表单：";
+$MESS["IMOL_LCC_FORM_ACTIVITY_LINK"] = "在CRM查看表单数据";
+$MESS["IMOL_LCC_FORM_EMAIL"] = "电子邮件";
+$MESS["IMOL_LCC_FORM_HISTORY"] = "客户请求对话日志##LINK#";
+$MESS["IMOL_LCC_FORM_HISTORY_2"] = "会话历史记录##LINK#已根据其请求发送给客户";
+$MESS["IMOL_LCC_FORM_LAST_NAME"] = "姓氏";
+$MESS["IMOL_LCC_FORM_NAME"] = "名字";
+$MESS["IMOL_LCC_FORM_NONE"] = "未提供";
+$MESS["IMOL_LCC_FORM_PHONE"] = "电话";
+$MESS["IMOL_LCC_FORM_SENT"] = "表单链接已发送：";
+$MESS["IMOL_LCC_FORM_SUBMIT"] = "表单已完成：";
+$MESS["IMOL_LCC_GUEST_NAME"] = "来宾";
+$MESS["IMOL_TRACKER_BUTTON_CANCEL"] = "取消";
+$MESS["IMOL_TRACKER_BUTTON_CHANGE"] = "更改";

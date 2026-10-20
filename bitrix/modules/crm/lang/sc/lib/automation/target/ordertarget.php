@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_AUTOMATION_TARGET_ORDER_TRIGGER_APPLY"] = "已触发自动化规则";
+?>

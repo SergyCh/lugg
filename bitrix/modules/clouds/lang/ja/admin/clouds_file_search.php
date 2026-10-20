@@ -1,0 +1,9 @@
+<?
+$MESS["CLO_STORAGE_SEARCH_BUCKET"] = "クラウドストレージ";
+$MESS["CLO_STORAGE_SEARCH_CHOOSE_BUCKET"] = "クラウドストレージを選択";
+$MESS["CLO_STORAGE_SEARCH_LIST_ERROR"] = "ファイルリストを取得中にエラーが発生しました";
+$MESS["CLO_STORAGE_SEARCH_NAME"] = "名前";
+$MESS["CLO_STORAGE_SEARCH_PATH"] = "パス";
+$MESS["CLO_STORAGE_SEARCH_SIZE"] = "サイズ";
+$MESS["CLO_STORAGE_SEARCH_TITLE"] = "クラウドストレージ内のファイルを選択";
+?>

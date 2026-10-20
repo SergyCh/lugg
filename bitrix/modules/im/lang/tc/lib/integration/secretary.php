@@ -1,0 +1,2 @@
+<?php
+$MESS["IM_INT_SECRETARY_CHAT_CREATION_ERROR"] = "建立聊天室時，發生錯誤";

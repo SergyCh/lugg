@@ -1,0 +1,13 @@
+<?php
+
+$MESS['MENU_BITRIX24_SECTION_TITLE'] = 'Ваш Битрикс24';
+$MESS['MENU_TEAMWORK_SECTION_TITLE'] = 'Совместная работа';
+$MESS['MENU_TASKS_SECTION_TITLE'] = 'Задачи';
+$MESS['MENU_CRM_SECTION_TITLE'] = 'CRM';
+$MESS['MENU_BIZPROC_SECTION_TITLE'] = 'Автоматизация';
+$MESS['MENU_CRM_DYNAMIC_SECTION_TITLE'] = 'Цифровые рабочие места';
+$MESS['MENU_MARKETPLACE_SECTION_TITLE'] = 'Маркет';
+$MESS['MENU_ANALYTICS_SECTION_TITLE'] = 'Аналитика';
+
+$MESS['MENU_TOOLS_SECTION_TITLE'] = 'Инструменты';
+$MESS['MENU_CALLS_SECTION_TITLE'] = 'Звонки';

@@ -1,0 +1,5 @@
+<?php
+$MESS["MOBILE_PROJECT_LIST_EMPTY"] = "グループが見つかりませんでした";
+$MESS["MOBILE_PROJECT_LIST_ERROR"] = "グループリストを取得できません";
+$MESS["MOBILE_PROJECT_LIST_TAB_NEWS"] = "ニュース";
+$MESS["MOBILE_PROJECT_LIST_TAB_TASKS"] = "タスク";

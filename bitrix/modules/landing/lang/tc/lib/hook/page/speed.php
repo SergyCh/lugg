@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_HOOK_SPEED_HELP"] = "瞭解 Site Boost 更多相關資訊";
+$MESS["LANDING_HOOK_SPEED_TTILE"] = "網站提升";
+$MESS["LANDING_HOOK_SPEED_USE_WEBP"] = "將圖像轉換為 WEBP";
+$MESS["LANDING_HOOK_SPEED_USE_WEBPACK"] = "延遲載入樣式和指令碼";

@@ -1,0 +1,3 @@
+<?php
+$MESS["SELECTOR_COMPONENT_PICK_PROJECT"] = "Proyek";
+$MESS["SELECTOR_COMPONENT_START_TYPING_TO_SEARCH_PROJECT"] = "Mulai mengetik untuk memilih proyek";

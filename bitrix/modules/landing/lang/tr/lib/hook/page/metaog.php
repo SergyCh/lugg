@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_HOOK_METAOG_DESCRIPTION"] = "Açıklama";
+$MESS["LANDING_HOOK_METAOG_DESCRIPTION_PLACEHOLDER"] = "Sayfa açıklamasını girin";
+$MESS["LANDING_HOOK_METAOG_NAME"] = "Sosyal medya için zengin biçimlendirme";
+$MESS["LANDING_HOOK_METAOG_PICTURE"] = "Görsel";
+$MESS["LANDING_HOOK_METAOG_TITLE"] = "Başlık";
+$MESS["LANDING_HOOK_METAOG_TITLE_PLACEHOLDER"] = "Sayfa başlığını girin";
+?>

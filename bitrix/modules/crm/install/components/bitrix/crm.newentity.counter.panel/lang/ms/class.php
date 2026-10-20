@@ -1,0 +1,8 @@
+<?
+$MESS["CRM_MODULE_NOT_INSTALLED"] = "Modul CRM tidak dipasang.";
+$MESS["CRM_NEW_ENT_COUNTER_COMPANY_CAPTION"] = "Syarikat baru";
+$MESS["CRM_NEW_ENT_COUNTER_CONTACT_CAPTION"] = "Kenalan baru";
+$MESS["CRM_NEW_ENT_COUNTER_DEAL_CAPTION"] = "Urusan baru";
+$MESS["CRM_NEW_ENT_COUNTER_ENTITY_TYPE_NOT_DEFINED"] = "Jenis entiti tidak dinyatakan.";
+$MESS["CRM_NEW_ENT_COUNTER_LEAD_CAPTION"] = "Pendahulu baru";
+?>

@@ -1,0 +1,5 @@
+<?
+$MESS["B24_APPLICATION_GIPHYBOT"] = "Giphy 聊天机器人";
+$MESS["B24_APPLICATION_PROPERTIESBOT"] = "\"联系方式\"聊天机器人";
+$MESS["B24_APPLICATION_PROPERTIESBOTUA"] = "公司搜索聊天机器人";
+?>

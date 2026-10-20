@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_DEMO_KRAYT_BUSINESS_DESCRIPTION"] = "向世界講述您的商務故事，顯示您的聯繫資訊並吸引更多客戶。";
+$MESS["LANDING_DEMO_KRAYT_BUSINESS_TITLE"] = "關於您的商務";
+?>

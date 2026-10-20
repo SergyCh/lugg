@@ -1,0 +1,4 @@
+<?
+$MESS["INTRANET_USER_PROFILE_ACCESS_DENIED"] = "アクセス拒否されました";
+$MESS["INTRANET_USER_PROFILE_NOTHING_TO_SAVE"] = "保存するデータはありません";
+?>

@@ -1,0 +1,7 @@
+<?
+$MESS["CRM_INVOICE_OVERDUE_CATEGORY"] = "Hoá đơn quá hạn";
+$MESS["CRM_INVOICE_OVERDUE_PRESET_OVERALL_COUNT"] = "Số hoá đơn quá hạn";
+$MESS["CRM_INVOICE_OVERDUE_PRESET_OVERALL_COUNT_SHORT"] = "Số hóa đơn";
+$MESS["CRM_INVOICE_OVERDUE_PRESET_OVERALL_SUM"] = "Tổng số tiền của hóa đơn quá hạn";
+$MESS["CRM_INVOICE_OVERDUE_PRESET_OVERALL_SUM_SHORT"] = "Tổng số tiền của hóa đơn";
+?>

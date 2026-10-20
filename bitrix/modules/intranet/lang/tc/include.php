@@ -1,0 +1,35 @@
+<?
+$MESS["INTR_HIRED"] = "已聘用";
+$MESS["INTR_IBLOCK_REQUIRED"] = "內部網路模組需要資訊區塊模組。";
+$MESS["INTR_IBLOCK_TOP_SECTION_WARNING"] = "公司架構可能僅包含一個頂層部門。";
+$MESS["INTR_OUTLOOK_PREFIX_CONTACTS"] = "內部網路入口網站";
+$MESS["INTR_OUTLOOK_TASK_NO_TITLE"] = "（未命名）";
+$MESS["INTR_OUTLOOK_TITLE_CONTACTS"] = "員工";
+$MESS["INTR_OUTLOOK_TITLE_CONTACTS_EXTRANET"] = "連絡人";
+$MESS["INTR_OUTLOOK_TITLE_TASKS"] = "我的任務";
+$MESS["INTR_SET_BUT_HINT"] = "執行內部網路入口網站精靈，以便再次設定您的入口網站。<br /><br />";
+$MESS["INTR_SET_BUT_HINT_CLEARING"] = "<b>清理精靈</b>有助於在您新增實際內容之前，先從您的入口網站抹除試用版資料。";
+$MESS["INTR_SET_BUT_HINT_EXTRANET"] = "<b>外部網路精靈</b>將引導您完成外部網路網站建立和設定程序。<br /><br />";
+$MESS["INTR_SET_BUT_TEXT"] = "網站 #BR# 精靈";
+$MESS["INTR_SET_BUT_TITLE"] = "執行設定精靈，以變更入口網站設計佈景主題";
+$MESS["INTR_SET_CLEAN_TEXT"] = "清理精靈";
+$MESS["INTR_SET_CLEAN_TITLE"] = "執行試用版資料清理精靈";
+$MESS["INTR_SET_EXT_TEXT"] = "外部網路設定精靈";
+$MESS["INTR_SET_EXT_TITLE"] = "執行外部網路設定精靈";
+$MESS["INTR_SET_WIZ_TEXT"] = "設定精靈";
+$MESS["INTR_SET_WIZ_TITLE"] = "執行設定精靈，以變更入口網站設計佈景主題";
+$MESS["INTR_SOCNET_LOG_ENTITY_MAIL"] = "新聞摘要";
+$MESS["INTR_SOCNET_LOG_LIST_N_ALL"] = "所有新聞";
+$MESS["INTR_SOCNET_LOG_N"] = "新聞摘要";
+$MESS["INTR_SOCNET_LOG_NEWS"] = "新聞項目";
+$MESS["INTR_SOCNET_LOG_NEWS_COMMENT_TITLE"] = "在 #TITLE#\" 上的留言";
+$MESS["INTR_SOCNET_LOG_NEWS_COMMENT_TITLE_MAIL"] = "在 #TITLE#\" 上的留言已經新增至新聞摘要 \"#ENTITY#\"";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS"] = "本新聞摘要中的所有事項";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS_1"] = "新聞摘要 #TITLE#";
+$MESS["INTR_SOCNET_LOG_NEWS_SETTINGS_2"] = "#TITLE# 新聞摘要項目";
+$MESS["INTR_SOCNET_LOG_NEWS_TITLE"] = "已新增或更新新聞項目：\"#TITLE#\"";
+$MESS["INTR_SOCNET_LOG_NEWS_TITLE_MAIL"] = "已在新聞摘要 \"#ENTITY#\" 中新增或更新新聞項目 \"#TITLE#\"";
+$MESS["INTR_SOCNET_LOG_XDI_N"] = "新聞摘要";
+$MESS["INTR_SONET_ADD_COMMENT_SOURCE_ERROR"] = "無法將意見新增至活動來源。";
+$MESS["INTR_SONET_LOG_DATA_TITLE_IMPORTANT_24"] = "重要！";
+?>

@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_"] = "Қолжетімділік жоқ";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_A"] = "Өз";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_A_MSGVER_1"] = "Тек өз элементтері";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_D"] = "Өз бөлімінің";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_D_MSGVER_1"] = "Өз бөлімінің элементтері";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_F"] = "Бөлім бөлімшелері";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_F_MSGVER_1"] = "Бөлім бөлімшелері";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_INHERIT"] = "Мұрагерлік";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_INHERIT_MSGVER_1"] = "Ие болады";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_INHERIT_TAB_DESCRIPTION"] = "Саты бөлім мен иірім баптауларынан кіру құқығын мұра етеді:";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_O"] = "Барлық ашықтары";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_O_MSGVER_1"] = "Барлығына қолжетімді элементтер";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_ST"] = "Өз командалары мен бағынышты командаларын";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_ST_MSGVER_1"] = "Өз командалары және олардың кіші командаларының элементтері";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_T"] = "Өз командаларын";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_T_MSGVER_1"] = "Өз командаларының элементтері";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_X_MSGVER_1"] = "Барлық қызметкерлерді";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_X_MSGVER_2"] = "Барлық қызметкерлердің барлық элементтері";

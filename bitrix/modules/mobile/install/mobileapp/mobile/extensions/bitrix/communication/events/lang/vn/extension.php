@@ -1,0 +1,4 @@
+<?php
+$MESS["COMMUNICATION_EVENTS_CONFIRM_CALL_OK"] = "Cuộc gọi";
+$MESS["COMMUNICATION_EVENTS_CONFIRM_CALL_TITLE"] = "Bạn có muốn gọi #PHONE_NUMBER# ?";
+$MESS["COMMUNICATION_EVENTS_UNKNOWN_LINK"] = "Địa chỉ website không chính xác";

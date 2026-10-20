@@ -1,0 +1,33 @@
+<?
+$MESS["MAIN_RATING_EDIT_RECORD"] = "Edit Rating##ID#";
+$MESS["MAIN_RATING_NEW_RECORD"] = "新しい評価";
+$MESS["RATING_DEF_NAME"] = "ユーザー評価";
+$MESS["RATING_EDIT_ADD"] = "追加";
+$MESS["RATING_EDIT_ADD_TITLE"] = "新しい評価を追加";
+$MESS["RATING_EDIT_CALC_METHOD_AVG"] = "平均";
+$MESS["RATING_EDIT_CALC_METHOD_SUM"] = "金額";
+$MESS["RATING_EDIT_CAT_RATING_COMPONENT"] = "評価基準";
+$MESS["RATING_EDIT_CAT_WHAT_NEW_CALC"] = "評価結果";
+$MESS["RATING_EDIT_DEL"] = "削除";
+$MESS["RATING_EDIT_DEL_CONF"] = "この評価を削除してもよろしいですか?";
+$MESS["RATING_EDIT_DEL_TITLE"] = "この評価を削除";
+$MESS["RATING_EDIT_ERROR"] = "レコードの保存中にエラーが発生しました";
+$MESS["RATING_EDIT_FRM_ACTIVE"] = "アクティブ:";
+$MESS["RATING_EDIT_FRM_AUTHORITY"] = "この格付けを使用して権限を計算する";
+$MESS["RATING_EDIT_FRM_CALC_METHOD"] = "計算方法:";
+$MESS["RATING_EDIT_FRM_CUR_VAL"] = "現在の値の追加フィールド:";
+$MESS["RATING_EDIT_FRM_NAME"] = "名前:";
+$MESS["RATING_EDIT_FRM_NEW_CALC"] = "パラメータ保存後の定格結果のリセット";
+$MESS["RATING_EDIT_FRM_POSITION"] = "格付けの位置を計算する";
+$MESS["RATING_EDIT_FRM_PREV_VAL"] = "以前の値の追加フィールド:";
+$MESS["RATING_EDIT_FRM_TYPE_ID"] = "評価対象:";
+$MESS["RATING_EDIT_SUCCESS"] = "レコードが正常に保存されました";
+$MESS["RATING_EDIT_TAB_MAIN"] = "主なパラメータ";
+$MESS["RATING_EDIT_TAB_MAIN_TITLE"] = "名前、オブジェクト、評価基準";
+$MESS["RATING_FIELDS_DEF_DESC"] = "値は投票結果によって異なります";
+$MESS["RATING_FIELDS_DEF_FORMULA"] = "合計* K";
+$MESS["RATING_FIELDS_DEF_FORMULA_DESC"] = "合計 - 投票結果  K  - ユーザ定義因子";
+$MESS["RATING_FIELDS_DEF_NAME"] = "因子:";
+$MESS["RATING_LIST"] = "すべての評価";
+$MESS["RATING_LIST_TITLE"] = "すべての評価を表示";
+?>

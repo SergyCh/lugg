@@ -1,0 +1,6 @@
+<?php
+$MESS["CAL_SYNC_UTIL_ATTENDEES"] = "Katılımcılar";
+$MESS["CAL_SYNC_UTIL_ATTENDEES_STATUS_N"] = "Reddeden:";
+$MESS["CAL_SYNC_UTIL_ATTENDEES_STATUS_Q"] = "Davet edilen:";
+$MESS["CAL_SYNC_UTIL_ATTENDEES_STATUS_Y"] = "Katılan:";
+$MESS["CAL_SYNC_UTIL_DESCRIPTION"] = "Etkinlik Açıklaması";

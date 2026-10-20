@@ -1,0 +1,3 @@
+<?php
+$MESS["CONTEXT_MENU_BANNER_BUTTON"] = "打开扩展参数";
+$MESS["CONTEXT_MENU_BANNER_TITLE"] = "扩展参数";

@@ -1,0 +1,36 @@
+<?
+$MESS["ERROR_ADD_SMILE"] = "Surat eklenirken hata oluştu.";
+$MESS["ERROR_BAD_SESSID"] = "Oturumunun süresi doldu. Lütfen tekrar dene.";
+$MESS["ERROR_COPY_IMAGE"] = "Görsel karşıya yükleme hatası (yetersiz yazma izni?)";
+$MESS["ERROR_EDIT_SMILE"] = "Surat düzenleme hatası.";
+$MESS["ERROR_EXISTS_IMAGE"] = "#FILE# isimli dosya diskte zaten var.<br>İfadelerden biri aracılığı ile kullanılabilir.";
+$MESS["SMILE_BTN_BACK"] = "İfadeler";
+$MESS["SMILE_BTN_DELETE"] = "Sil";
+$MESS["SMILE_BTN_DELETE_CONFIRM"] = "Bu ifadeyi silmek istediğinden emin misin?";
+$MESS["SMILE_BTN_NEW"] = "Yeni Ekle";
+$MESS["SMILE_EDIT_RECORD"] = "Gülenyüzü Düzenle";
+$MESS["SMILE_HIDDEN"] = "Gizli ifadeler";
+$MESS["SMILE_IMAGE"] = "Görsel";
+$MESS["SMILE_IMAGE_HD"] = "High definition (HD)";
+$MESS["SMILE_IMAGE_HR"] = "Yüksek Çözünürlük";
+$MESS["SMILE_IMAGE_HR_TITLE"] = "Artırılmış piksel yoğunluğundan dolayı görsel daha keskin gözükecek.";
+$MESS["SMILE_IMAGE_HR_TITLE_2"] = "HD ve Ultra HD görseller yükle. HD ekranlarda çok daha güzel görünür.";
+$MESS["SMILE_IMAGE_NAME"] = "İfade ismi";
+$MESS["SMILE_IMAGE_NAME_DE"] = "Almanca";
+$MESS["SMILE_IMAGE_NAME_EN"] = "İngilizce";
+$MESS["SMILE_IMAGE_NAME_RU"] = "Rus";
+$MESS["SMILE_IMAGE_NOTE_2"] = "Önerilen ifade boyutu: İK görselleri için 20x20 ya da 40x40<br> ikon boyutları: İK ikonları için 15x15 ya da 30x30";
+$MESS["SMILE_IMAGE_SD"] = "Standard definition (SD)";
+$MESS["SMILE_IMAGE_UHD"] = "Ultra high definition (Ultra HD)";
+$MESS["SMILE_IMAGE_UPLOAD"] = "Yeni Görsel";
+$MESS["SMILE_NEW_RECORD"] = "İfade Ekle";
+$MESS["SMILE_SET_ID"] = "Ayarla";
+$MESS["SMILE_SORT"] = "Sıralama";
+$MESS["SMILE_TAB_SMILE"] = "Parametreler";
+$MESS["SMILE_TAB_SMILE_DESCR"] = "İfade parametreleri";
+$MESS["SMILE_TYPE"] = "Tür";
+$MESS["SMILE_TYPE_ICON"] = "Simge";
+$MESS["SMILE_TYPE_SMILE"] = "İfade";
+$MESS["SMILE_TYPING"] = "Yazıyor (ifade kodu)";
+$MESS["SMILE_TYPING_NOTE"] = "Çoklu yazımları bir boşluk ile ayır";
+?>

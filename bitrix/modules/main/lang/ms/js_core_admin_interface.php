@@ -1,0 +1,23 @@
+<?php
+$MESS["JSADM_CALEND_NEXT"] = "Seterusnya";
+$MESS["JSADM_CALEND_PREV"] = "Terdahulu";
+$MESS["JSADM_CALEND_PREV_WEEK"] = "Terdahulu";
+$MESS["JSADM_FAV_ADD"] = "Tambah ke kegemaran";
+$MESS["JSADM_FAV_DEL"] = "Keluarkan dari kegemaran";
+$MESS["JSADM_FILE"] = "Tambah fail";
+$MESS["JSADM_FILE_M"] = "Tambah fail";
+$MESS["JSADM_FLT_DELETE"] = "Hapus";
+$MESS["JSADM_FLT_FOLD"] = "Sembunyikan penapis";
+$MESS["JSADM_FLT_HIDE_ALL"] = "Sembunyikan semua penapis";
+$MESS["JSADM_FLT_NEW_NAME"] = "Penapis baru";
+$MESS["JSADM_FLT_NO_NAME"] = "Tidak berjudul";
+$MESS["JSADM_FLT_SAVE"] = "Simpan";
+$MESS["JSADM_FLT_SAVE_AS"] = "Simpan sebagai";
+$MESS["JSADM_FLT_SAVE_TITLE"] = "Simpan penapis";
+$MESS["JSADM_FLT_SHOW_ALL"] = "Tunjuk semua penapis";
+$MESS["JSADM_FLT_UNFOLD"] = "Tunjuk penapis";
+$MESS["JSADM_LIST_SELECTEDALL"] = "semua";
+$MESS["JSADM_PIN_OFF"] = "Buka palang";
+$MESS["JSADM_PIN_ON"] = "Palang pin";
+$MESS["JSADM_TABS_COLLAPSE"] = "Tab Runtuh";
+$MESS["JSADM_TABS_EXPAND"] = "Kembangkan Tab";

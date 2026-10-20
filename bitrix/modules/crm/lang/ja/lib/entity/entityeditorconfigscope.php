@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_ENTITY_ED_CONFIG_SCOPE_COMMON"] = "共通フォームビュー";
+$MESS["CRM_ENTITY_ED_CONFIG_SCOPE_PERSONAL"] = "自分のフォームビュー";
+?>

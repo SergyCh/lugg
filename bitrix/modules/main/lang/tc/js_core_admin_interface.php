@@ -1,0 +1,34 @@
+<?
+$MESS["JSADM_CALEND_CURR"] = "目前";
+$MESS["JSADM_CALEND_CURR_WEEK"] = "目前";
+$MESS["JSADM_CALEND_NEXT"] = "下一步";
+$MESS["JSADM_CALEND_NEXT_WEEK"] = "下一步";
+$MESS["JSADM_CALEND_PREV"] = "上一步";
+$MESS["JSADM_CALEND_PREV_WEEK"] = "上一步";
+$MESS["JSADM_FAV_ADD"] = "新增至常用";
+$MESS["JSADM_FAV_ADD_ERR"] = "將連結新增至常用時，發生錯誤。";
+$MESS["JSADM_FAV_ADD_SUC"] = "連結已經新增至常用。";
+$MESS["JSADM_FAV_DEL"] = "從常用移除";
+$MESS["JSADM_FAV_DEL_ERR"] = "從常用移除連結時，發生錯誤。";
+$MESS["JSADM_FAV_DEL_SUC"] = "連結已經從常用移除。";
+$MESS["JSADM_FILE"] = "新增檔案";
+$MESS["JSADM_FILE_M"] = "新增檔案";
+$MESS["JSADM_FLT_DELETE"] = "刪除";
+$MESS["JSADM_FLT_DEL_CONFIRM"] = "您是否確定要刪除篩選？";
+$MESS["JSADM_FLT_DEL_ERROR"] = "刪除篩選時，發生錯誤。";
+$MESS["JSADM_FLT_FOLD"] = "隱藏篩選";
+$MESS["JSADM_FLT_HIDE_ALL"] = "隱藏所有篩選";
+$MESS["JSADM_FLT_NEW_NAME"] = "新篩選";
+$MESS["JSADM_FLT_NO_NAME"] = "未命名";
+$MESS["JSADM_FLT_SAVE"] = "儲存";
+$MESS["JSADM_FLT_SAVE_AS"] = "另存新檔";
+$MESS["JSADM_FLT_SAVE_ERROR"] = "儲存篩選時，發生錯誤。";
+$MESS["JSADM_FLT_SAVE_TITLE"] = "儲存篩選";
+$MESS["JSADM_FLT_SHOW_ALL"] = "顯示所有篩選";
+$MESS["JSADM_FLT_UNFOLD"] = "顯示篩選";
+$MESS["JSADM_LIST_SELECTEDALL"] = "所有";
+$MESS["JSADM_PIN_OFF"] = "取消釘選列";
+$MESS["JSADM_PIN_ON"] = "釘選列";
+$MESS["JSADM_TABS_COLLAPSE"] = "摺疊索引標籤";
+$MESS["JSADM_TABS_EXPAND"] = "展開索引標籤";
+?>

@@ -1,0 +1,11 @@
+<?php
+$MESS["M_CRM_ENTITY_DETAILS_COPY_TEXT"] = "Element kopieren";
+$MESS["M_CRM_ENTITY_DETAILS_COPY_TEXT_COMPANY"] = "Unternehmen kopieren";
+$MESS["M_CRM_ENTITY_DETAILS_COPY_TEXT_CONTACT"] = "Kontakt kopieren";
+$MESS["M_CRM_ENTITY_DETAILS_COPY_TEXT_DEAL"] = "Auftrag kopieren";
+$MESS["M_CRM_ENTITY_DETAILS_COPY_TEXT_LEAD"] = "Lead kopieren";
+$MESS["M_CRM_ENTITY_DETAILS_COPY_TEXT_QUOTE"] = "Angebot kopieren";
+$MESS["M_CRM_ENTITY_DETAILS_COPY_TEXT_SMART_INVOICE"] = "Rechnung kopieren";
+$MESS["M_CRM_ENTITY_DETAILS_REPEATED_APPROACH_DEAL"] = "Wiederkehrende Anfrage";
+$MESS["M_CRM_ENTITY_DETAILS_REPEATED_DEAL"] = "Wiederkehrender Auftrag";
+$MESS["M_CRM_ENTITY_DETAILS_REPEATED_LEAD"] = "Wiederkehrender Lead";

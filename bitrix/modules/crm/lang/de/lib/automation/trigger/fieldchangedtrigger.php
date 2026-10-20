@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_AUTOMATION_TRIGGER_FIELD_CHANGED_DESCRIPTION"] = "Ändert die Phase, wenn die Feldwerte des Elements geändert werden.";
+$MESS["CRM_AUTOMATION_TRIGGER_FIELD_CHANGED_NAME"] = "Felder geändert";
+$MESS["CRM_AUTOMATION_TRIGGER_FIELD_CHANGED_NAME_1"] = "Änderung der Feldwerte verfolgen";
+$MESS["CRM_AUTOMATION_TRIGGER_FIELD_CHANGED_PROPERTY_FIELDS"] = "Felder verfolgen";
+$MESS["CRM_AUTOMATION_TRIGGER_FIELD_CHANGED_PROPERTY_FIELDS_CHOOSE"] = "Felder auswählen";

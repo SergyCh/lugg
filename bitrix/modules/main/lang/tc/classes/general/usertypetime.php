@@ -1,0 +1,8 @@
+<?
+$MESS["USER_TYPE_DT_DEFAULT_VALUE"] = "預設值";
+$MESS["USER_TYPE_DT_DESCRIPTION"] = "日期/時間";
+$MESS["USER_TYPE_DT_ERROR"] = "\"#FIELD_NAME#\" 的值不是有效的日期或時間。";
+$MESS["USER_TYPE_DT_NONE"] = "否";
+$MESS["USER_TYPE_DT_NOW"] = "目前時間";
+$MESS["USER_TYPE_DT_USE_SECOND"] = "使用秒";
+?>

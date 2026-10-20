@@ -1,0 +1,195 @@
+<?php
+$MESS["AUTO_EXEC_FROM_BITRIX"] = "sử dụng dịch vụ đám mây điện toán Bitrix";
+$MESS["AUTO_EXEC_FROM_CRON"] = "là đại lý sử dụng cron";
+$MESS["AUTO_EXEC_FROM_MAN"] = "bằng cách gọi #SCRIPT# trực tiếp";
+$MESS["AUTO_EXEC_METHOD"] = "Chạy:";
+$MESS["AUTO_LOCK_EXISTS_ERR"] = "Tự động sao lưu bắt đầu vào #DATETIME# thất bại với một lỗi không thể khôi phục. Vui lòng xem lại nhật ký máy chủ để tìm ra nguyên nhân.";
+$MESS["AUTO_URL"] = "URL của trang web";
+$MESS["BCL_BACKUP_USAGE"] = "Không gian sử dụng: #USAGE# của #QUOTA#.";
+$MESS["CURRENT_POS"] = "Xử lý:";
+$MESS["DISABLE_GZIP"] = "Vô hiệu hoá nén (giảm tải CPU)";
+$MESS["DUMP_ADDITIONAL"] = "Tham số bổ sung";
+$MESS["DUMP_AUTO_INFO_OFF"] = "Tự động sao lưu bị vô hiệu hóa";
+$MESS["DUMP_AUTO_INFO_ON"] = "Tự động sao lưu được kích hoạt";
+$MESS["DUMP_AUTO_INFO_TEXT"] = "<b>Tự động sao lưu</b>
+
+Có tính năng tự động sao lưu tạo ra các bản sao mới nhất dữ liệu của bạn cho bạn phục hồi trong trường hợp của phần cứng hoặc phần mềm bị sự cố.
+
+Bitrix Cloud Monitor sẽ tạo ra các bản sao lưu bằng cách điều hướng đến một URL đặc biệt tại trang web của bạn tại thời gian dự kiến​​. URL bao gồm một ID bí mật cho phép một người gọi để tạo ra các bản sao lưu nhưng không truy cập nó. Không có quyền truy cập vào bảng điều khiển trang web của bạn là cần thiết và có thể bị chặn bởi IP.
+
+Theo mặc định, các bản sao lưu được lưu vào Bitrix Cloud ở dạng mã hóa tại nhiều địa điểm. Đây là cách an toàn nhất để bảo vệ dữ liệu của bạn.
+
+Nếu các dịch vụ đám mây Bitrix là không thể truy cập, nhưng các đại lý được sử dụng theo lịch định kỳ, các bản sao lưu sẽ được tạo ra tại cục bộ.";
+$MESS["DUMP_AUTO_TAB"] = "Autorun";
+$MESS["DUMP_BTN_AUTO_DISABLE"] = "Vô hiệu hóa sao lưu tự động";
+$MESS["DUMP_BTN_AUTO_ENABLE"] = "kích hoạt sao lưu tự động";
+$MESS["DUMP_BXCLOUD_NA"] = "Bitrix Cloud Storage không có sẵn";
+$MESS["DUMP_CHECK_BITRIXCLOUD"] = "Kiểm tra tình trạng công việc hiện tại <a href=\"#LINK#\">Dịch vụ đám mây Bitrix</a>";
+$MESS["DUMP_CLOUD_DELETE"] = "chỉ khi sao chép thành công đến đám mây";
+$MESS["DUMP_CUR_PATH"] = "Đường dẫn hiện tại:";
+$MESS["DUMP_DB_CREATE"] = "Tạo cơ sở dữ liệu kết xuất";
+$MESS["DUMP_DELETE"] = "Xóa các bản sao lưu địa phương";
+$MESS["DUMP_DELETE_ERROR"] = "Không thể xóa các tập tin #FILE#";
+$MESS["DUMP_ERR_BIG_BACKUP"] = "Kích thước sao lưu vượt quá hạn ngạch Bitrix Cloud. Các kho lưu trữ đã được lưu trên máy cục bộ.";
+$MESS["DUMP_ERR_NON_ASCII"] = "Ký tự quốc gia không được phép có trong mật khẩu để tránh các vấn đề khôi phục lại.";
+$MESS["DUMP_LOCAL_TIME"] = "(thời gian máy chủ nội bộ)";
+$MESS["DUMP_MAIN_ACTIVE_FROM"] = "Có hiệu lực từ";
+$MESS["DUMP_MAIN_ACTIVE_TO"] = "Kích hoạt cho đến khi";
+$MESS["DUMP_MAIN_ARC_CONTENTS"] = "Nội dung sao lưu";
+$MESS["DUMP_MAIN_ARC_DATABASE"] = "Thêm cơ sở dữ liệu để sao lưu";
+$MESS["DUMP_MAIN_ARC_MODE"] = "chế độ kho lưu trữ";
+$MESS["DUMP_MAIN_AUTO_PARAMETERS"] = "Tự động chạy các tham sô tập lệnh";
+$MESS["DUMP_MAIN_BITRIX_CLOUD"] = "Bitrix Clouds";
+$MESS["DUMP_MAIN_BITRIX_CLOUD_DESC"] = "Bitrix Cloud Storage";
+$MESS["DUMP_MAIN_BXCLOUD_INFO"] = "Bitrix24 cung cấp không gian đám mây điện toán cho ba bản sao lưu miễn phí cho một giấy phép hoạt động. Bạn sẽ truy cập vào các bản sao lưu của bạn bằng cách cung cấp một key bản quyền hợp lệ và mật khẩu. Bạn sẽ không thể khôi phục lại một trang web từ một bản sao lưu nếu bạn bị mất mật khẩu của bạn.";
+$MESS["DUMP_MAIN_CHANGE_SETTINGS"] = "Sửa đổi các tham số nâng cao có thể tạo ra một kho lưu trữ không đầy đủ hoặc bị hư hỏng do đó ngăn ngừa tiếp tục phục hồi. Bạn phải có một sự hiểu biết đầy đủ về các hiệu ứng của mỗi tham số sẽ có trên kết quả.";
+$MESS["DUMP_MAIN_DB_EXCLUDE"] = "Loại bỏ từ cơ sở dữ liệu:";
+$MESS["DUMP_MAIN_DOWNLOAD_CLOUDS"] = "Tải về dữ liệu từ clouds và thêm nó để sao lưu:";
+$MESS["DUMP_MAIN_EDITION"] = "Phiên bản";
+$MESS["DUMP_MAIN_ENABLE_EXPERT"] = "Kích hoạt tính năng sao lưu các thiết lập nâng cao";
+$MESS["DUMP_MAIN_ENC_ARC"] = "Kho lưu trữ mã hóa";
+$MESS["DUMP_MAIN_ERROR"] = "Lỗi!";
+$MESS["DUMP_MAIN_ERR_GET_INFO"] = "Không thể có được thông tin quan trọng từ máy chủ cập nhật.";
+$MESS["DUMP_MAIN_ERR_PASS_CONFIRM"] = "Các mật khẩu mà bạn đã gõ không phù hợp.";
+$MESS["DUMP_MAIN_EXPERT_SETTINGS"] = "Thiết lập nâng cao";
+$MESS["DUMP_MAIN_IN_THE_BXCLOUD"] = "Bitrix cloud";
+$MESS["DUMP_MAIN_IN_THE_CLOUD"] = "cloud:";
+$MESS["DUMP_MAIN_MAKE_ARC"] = "Sao lưu";
+$MESS["DUMP_MAIN_PARAMETERS"] = "Tham số";
+$MESS["DUMP_MAIN_PASSWORD_CONFIRM"] = "Lặp lại mật khẩu:";
+$MESS["DUMP_MAIN_REGISTERED"] = "Đăng ký";
+$MESS["DUMP_MAIN_SAVE"] = "Lưu";
+$MESS["DUMP_MAIN_SESISON_ERROR"] = "Phiên của bạn đã hết hạn. Hãy tải lại trang.";
+$MESS["DUMP_MAIN_SITE"] = "Trang web:";
+$MESS["DUMP_NOT_DELETE"] = "không bao giờ";
+$MESS["DUMP_NO_PERMS"] = "Cho phép máy chủ không đủ quyền để tạo tập tin sao lưu.";
+$MESS["DUMP_NO_PERMS_READ"] = "Lỗi mở tập tin sao lưu để đọc.";
+$MESS["DUMP_RETRY"] = "thử lại";
+$MESS["DUMP_RM_BY_CNT"] = "nếu có nhiều hơn #CNT# sao lưu";
+$MESS["DUMP_RM_BY_SIZE"] = "nếu tổng dung lượng vượt quá #SIZE# GB";
+$MESS["DUMP_RM_BY_TIME"] = "trong #TIME# ngày kể từ ngày sáng tạo";
+$MESS["DUMP_SAVED_DISABLED"] = "Tự động sao lưu bị vô hiệu hóa. <br> Sao lưu chỉ có thể được tạo ra bằng cách chạy /bitrix/modules/main/tools/backup.php bằng tay.";
+$MESS["DUMP_WARN_NO_BITRIXCLOUD"] = "Không thể kích hoạt tự động sao lưu. Vui lòng cài đặt các mô-đun hỗ trợ dịch vụ đám mây hoặc sử dụng cron để chạy các đại lý.";
+$MESS["ERR_EMPTY_RESPONSE"] = "Máy chủ trả về một phản hồi trống. Hãy liên hệ với công ty lưu trữ của bạn để xem lại nhật ký ngày: #DATE#";
+$MESS["ERR_NO_BX_CLOUD"] = "Các mô-đun hỗ trợ dịch vụ đám mây điện toán không được cài đặt";
+$MESS["ERR_NO_CLOUDS"] = "Các mô-đun lưu trữ đám mây không được cài đặt.";
+$MESS["FILE_SIZE"] = "Kích thước tập tin";
+$MESS["INTEGRITY_CHECK"] = "Kiểm tra tính toàn vẹn";
+$MESS["INTEGRITY_CHECK_OPTION"] = "Kiểm tra tính toàn vẹn sao lưu khi hoàn thành";
+$MESS["MAIN_DUMP_ACTION_DOWNLOAD"] = "Tải về";
+$MESS["MAIN_DUMP_ALERT_DELETE"] = "Bạn có chắc chắn muốn xóa tập tin?";
+$MESS["MAIN_DUMP_ARC_LOCATION"] = "Lưu dự phòng để:";
+$MESS["MAIN_DUMP_ARC_NAME"] = "Tên kho lưu trữ";
+$MESS["MAIN_DUMP_ARC_NAME_W_O_EXT"] = "Tên kho lưu trữ mà không cần mở rộng";
+$MESS["MAIN_DUMP_ARC_SIZE"] = "Kích thước lưu trữ:";
+$MESS["MAIN_DUMP_AUTO_BUTTON"] = "Sao lưu tự động";
+$MESS["MAIN_DUMP_AUTO_LOCK"] = "Tự động sao lưu được bắt đầu";
+$MESS["MAIN_DUMP_AUTO_LOCK_TIME"] = "Thời gian trôi qua kể từ khi bắt đầu: #TIME#";
+$MESS["MAIN_DUMP_AUTO_NOTE"] = "Sử dụng bảng điều khiển lưu trữ của bạn để thêm các công việc mới sau đây vào cron: <b>#SCRIPT#</b>. Đề nghị lịch trình: hàng tuần.";
+$MESS["MAIN_DUMP_AUTO_PAGE_TITLE"] = "Tự tạo sao lưu";
+$MESS["MAIN_DUMP_AUTO_WARN"] = "Kích hoạt tính năng tự động sao lưu <a href=\"#LINK#\"></a> để có bản mới nhất dữ liệu của bạn để phục hồi.";
+$MESS["MAIN_DUMP_BASE_SINDEX"] = "chỉ mục tìm kiếm";
+$MESS["MAIN_DUMP_BASE_SIZE"] = "Mb";
+$MESS["MAIN_DUMP_BASE_STAT"] = "Thống kê";
+$MESS["MAIN_DUMP_BXCLOUD_ENC"] = "Mã hóa không thể bị vô hiệu hóa để lưu bản sao lưu vào Bitrix Cloud Storage.";
+$MESS["MAIN_DUMP_CLOUDS_DOWNLOAD"] = "Tải tập tin từ lưu trữ đám mây";
+$MESS["MAIN_DUMP_DB_PROC"] = "Nén cơ sở dữ liệu kết xuất";
+$MESS["MAIN_DUMP_DELETE"] = "Xoá";
+$MESS["MAIN_DUMP_DELETE_OLD"] = "Kho lưu trữ đã lỗi thời";
+$MESS["MAIN_DUMP_DOWN_ERR_CNT"] = "Các tập tin bỏ qua";
+$MESS["MAIN_DUMP_EMPTY_PASS"] = "Mật khẩu kho lưu trữ không được xác định.";
+$MESS["MAIN_DUMP_ENABLE_ENC"] = "Lưu trữ dữ liệu mã hóa";
+$MESS["MAIN_DUMP_ENC_PASS"] = "Kho lưu trữ mật khẩu (ít nhất 6 ký tự):";
+$MESS["MAIN_DUMP_ENC_PASS_DESC"] = "Mật khẩu kho lưu trữ phải có ít nhất 6 ký tự.";
+$MESS["MAIN_DUMP_ERROR"] = "Lỗi";
+$MESS["MAIN_DUMP_ERR_COPY_FILE"] = "Không thể sao chép tập tin:";
+$MESS["MAIN_DUMP_ERR_DELETE"] = "Bạn không thể tự xóa các tập tin được lưu trữ trong Bitrix Cloud. Các tài liệu lưu trữ lỗi thời được thay thế bằng những cái mới ngay sau khi bạn tạo và tải lên một bản sao lưu mới.";
+$MESS["MAIN_DUMP_ERR_FILE_RENAME"] = "Đổi tên tập tin lỗi:";
+$MESS["MAIN_DUMP_ERR_FILE_SEND"] = "Không thể tải lên tập tin để lưu trữ đám mây:";
+$MESS["MAIN_DUMP_ERR_INIT_CLOUD"] = "Không thể kết nối đến lưu trữ đám mây";
+$MESS["MAIN_DUMP_ERR_NAME"] = "Tên kho lưu trữ có thể chỉ bao gồm các ký tự Latin, chữ số, dấu gạch nối và thời gian.";
+$MESS["MAIN_DUMP_ERR_OPEN_FILE"] = "Không thể mở tập tin để đọc:";
+$MESS["MAIN_DUMP_EVENT_LOG"] = "ghi sự kiện";
+$MESS["MAIN_DUMP_FILES_DOWNLOADED"] = "tập tin được tải lên";
+$MESS["MAIN_DUMP_FILES_SIZE"] = "Tổng số tải lên";
+$MESS["MAIN_DUMP_FILE_CNT"] = "Các tập tin nén:";
+$MESS["MAIN_DUMP_FILE_DUMP_BUTTON"] = "Sao lưu";
+$MESS["MAIN_DUMP_FILE_FINISH"] = "Sao lưu hoàn tất";
+$MESS["MAIN_DUMP_FILE_KERNEL"] = "Sao lưu các tập tin kernel:";
+$MESS["MAIN_DUMP_FILE_MAX_SIZE"] = "Không bao gồm các tập tin có kích thước lớn hơn (0 - không có giới hạn):";
+$MESS["MAIN_DUMP_FILE_MAX_SIZE_b"] = "B";
+$MESS["MAIN_DUMP_FILE_MAX_SIZE_gb"] = "GB ";
+$MESS["MAIN_DUMP_FILE_MAX_SIZE_kb"] = "kB";
+$MESS["MAIN_DUMP_FILE_MAX_SIZE_mb"] = "MB ";
+$MESS["MAIN_DUMP_FILE_NAME"] = "Tên tập tin";
+$MESS["MAIN_DUMP_FILE_PAGES"] = "Bản sao dự phòng";
+$MESS["MAIN_DUMP_FILE_PUBLIC"] = "Sao lưu các tập tin công cộng:";
+$MESS["MAIN_DUMP_FILE_SENDING"] = "Gửi lưu trữ để lưu trữ đám mây";
+$MESS["MAIN_DUMP_FILE_SIZE"] = "Kích thước tập tin:";
+$MESS["MAIN_DUMP_FILE_SIZE1"] = "Kích thước kho lưu trữ";
+$MESS["MAIN_DUMP_FILE_STEP_SLEEP"] = "khoảng thời gian:";
+$MESS["MAIN_DUMP_FILE_STEP_sec"] = "giây";
+$MESS["MAIN_DUMP_FILE_STOP_BUTTON"] = "Dừng";
+$MESS["MAIN_DUMP_FILE_TIMESTAMP"] = "Đã chỉnh sửa";
+$MESS["MAIN_DUMP_FOLDER_ERR"] = "Các thư mục#FOLDER# không có quyền ghi.";
+$MESS["MAIN_DUMP_FOOTER_MASK"] = "Các quy tắc sau đây áp dụng đối với mặt nạ loại trừ:
+<p><li> mặt nạ có thể chứa dấu sao &quot;*&quot; phù hợp với bất kỳ hoặc các ký tự không có trong các tập tin hoặc thư mục tên; </li>
+<li> nếu một đường dẫn bắt đầu với một dấu gạch chéo hoặc một dấu gạch chéo ngược (&quot;/&quot; hoặc &quot;\\&quot;), đường dẫn là tương đối so với gốc trang web; </li>
+<li> nếu không, áp dụng mặt nạ cho mỗi tập tin và thư mục; </li>
+<p>Ví dụ về các mẫu: </p>
+<li> /nội dung/hình ảnh - không bao gồm các thư mục/nội dung/hình ảnh; </li>
+<li> * zip - không bao gồm tập tin ZIP (với những &quot;zip&quot; mở rộng); </li>
+<li> .access.php - không bao gồm tất cả các tập tin &quot;.access.php&quot;; </li>
+<li> /files/download/ * zip - không bao gồm trong tập tin ZIP/files/download; </li>
+<li> /files/d */* ht * - không bao gồm các tập tin với phần mở rộng bắt đầu với &quot;ht&quot; trong thư mục bắt đầu với &quot;/files/d&quot;. </li>";
+$MESS["MAIN_DUMP_FROM"] = "từ";
+$MESS["MAIN_DUMP_GET_LINK"] = "Nhận liên kết";
+$MESS["MAIN_DUMP_HEADER_MSG1"] = "Để di chuyển kho lưu trữ sao lưu các site đến một máy chủ, sao chép các tập lệnh phục hồi <a href='#EXPORT#'>restore.php</a> và các tập tin lưu trữ các tài liệu gốc của máy chủ mới. Sau đó, nhập vào trình duyệt của bạn: <b>& lt; tên site & gt; /restore.php</b>.";
+$MESS["MAIN_DUMP_INT_CLOUD_ERR"] = "Lỗi khởi tạo các lưu trữ đám mây. Vui lòng thử lại sau.";
+$MESS["MAIN_DUMP_LIST_PAGE_TITLE"] = "Sao lưu";
+$MESS["MAIN_DUMP_LOCAL"] = "lưu trữ nội bộ";
+$MESS["MAIN_DUMP_LOCAL_DISK"] = "đĩa cục bộ";
+$MESS["MAIN_DUMP_LOCATION"] = "Địa điểm";
+$MESS["MAIN_DUMP_MASK"] = "Loại trừ các tập tin và thư mục (định dạng mặt nạ):";
+$MESS["MAIN_DUMP_MAX_ARCHIVE_SIZE"] = "Kích thước tối đa không nén dung lượng (MB):";
+$MESS["MAIN_DUMP_MORE"] = "Thêm...";
+$MESS["MAIN_DUMP_MYSQL_ONLY"] = "Tính năng sao lưu cơ sở dữ liệu chỉ hỗ trợ MySQL. <br> Vui lòng sử dụng công cụ bên ngoài để tạo ra các bản sao cơ sở dữ liệu.";
+$MESS["MAIN_DUMP_NOT_INSTALLED"] = "Mcrypt cho PHP không được cài đặt.";
+$MESS["MAIN_DUMP_NO_CLOUDS_MODULE"] = "Các mô-đun lưu trữ đám mây không được cài đặt.";
+$MESS["MAIN_DUMP_NO_ENC_FUNCTIONS"] = "Mã hóa là không có. Xin vui lòng liên hệ với người quản trị hệ thống của bạn.";
+$MESS["MAIN_DUMP_PAGE_TITLE"] = "Sao lưu";
+$MESS["MAIN_DUMP_PARTS"] = "phần:";
+$MESS["MAIN_DUMP_PERIODITY"] = "Chạy:";
+$MESS["MAIN_DUMP_PER_1"] = "hàng ngày";
+$MESS["MAIN_DUMP_PER_2"] = "mỗi ngày khác";
+$MESS["MAIN_DUMP_PER_3"] = "mỗi 3 ngày";
+$MESS["MAIN_DUMP_PER_5"] = "mỗi 5 ngày";
+$MESS["MAIN_DUMP_PER_7"] = "hàng tuần";
+$MESS["MAIN_DUMP_PER_14"] = "mỗi tuần khác";
+$MESS["MAIN_DUMP_PER_21"] = "mỗi ba tuần";
+$MESS["MAIN_DUMP_PER_30"] = "hàng tháng";
+$MESS["MAIN_DUMP_RENAME"] = "Đổi tên";
+$MESS["MAIN_DUMP_RESTORE"] = "Kiểu giải nén";
+$MESS["MAIN_DUMP_SAVE_PASS"] = "Hãy giữ mật khẩu của bạn an toàn. Bạn sẽ không thể giải nén các tập tin từ các kho lưu trữ nếu mật khẩu của bạn bị mất.";
+$MESS["MAIN_DUMP_SAVE_PASS_AUTO"] = "Mật khẩu bạn đã cung cấp sẽ được mã hóa và lưu tại cục bộ. Key bản quyền của bạn sẽ được sử dụng như là các tham số mã hóa. Bạn nên thay đổi mật khẩu ít nhất mỗi tháng một lần.";
+$MESS["MAIN_DUMP_SEND_CLOUD"] = "Tải lên đám mây lưu trữ";
+$MESS["MAIN_DUMP_SEND_FILE_CLOUD"] = "Tải lên kho lưu trữ để lưu trữ đám mây";
+$MESS["MAIN_DUMP_SHED"] = "Lịch trình";
+$MESS["MAIN_DUMP_SHED_CLOSEST_TIME"] = "Hoạt động tiếp được dự kiến​​ cho:";
+$MESS["MAIN_DUMP_SHED_CLOSEST_TIME_TODAY"] = "Các hoạt động tiếp theo được lên kế hoạch cho ngày hôm nay:";
+$MESS["MAIN_DUMP_SHED_CLOSEST_TIME_TOMORROW"] = "Các hoạt động tiếp theo được lên kế hoạch cho ngày mai:";
+$MESS["MAIN_DUMP_SHED_TIME_SET"] = "Tùy chọn này chỉ khả dụng nếu hệ thống đại lý sử dụng cron. Nếu không, bạn sẽ phải sử dụng bảng điều khiển cung cấp hosting của bạn để có các tập lệnh <b>/bitrix/modules/main/tools/backup.php</b> chạy khi có yêu cầu.";
+$MESS["MAIN_DUMP_SITE_PROC"] = "Nén...";
+$MESS["MAIN_DUMP_SKIP_SYMLINKS"] = "Bỏ qua liên kết biểu tượng đến thư mục:";
+$MESS["MAIN_DUMP_SUCCESS_SAVED"] = "Thay đổi đã được lưu.";
+$MESS["MAIN_DUMP_SUCCESS_SAVED_DETAILS"] = "Tự động sao lưu sẽ trở thành hoạt động sau khi bạn đã cấu hình cron.";
+$MESS["MAIN_DUMP_SUCCESS_SENT"] = "Kho lưu trữ đã được tải lên lưu trữ đám mây thành công.";
+$MESS["MAIN_DUMP_TABLE_FINISH"] = "Bảng xử lý:";
+$MESS["MAIN_DUMP_USE_THIS_LINK"] = "Sử dụng liên kết này khi di chuyển các kho lưu trữ đến một máy chủ sử dụng";
+$MESS["MAIN_RIGHT_CONFIRM_EXECUTE"] = "Chú ý! Giải nén bản sao dự phòng trên các site làm việc có thể bị hỏng site! Tiếp tục?";
+$MESS["MAKE_DUMP_FULL"] = "Tạo bản sao lưu đầy đủ";
+$MESS["STEP_LIMIT"] = "Bước Thời gian:";
+$MESS["TIME_H"] = "h";
+$MESS["TIME_M"] = "m";
+$MESS["TIME_S"] = "s";
+$MESS["TIME_SPENT"] = "Thời gian trôi qua:";

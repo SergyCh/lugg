@@ -1,0 +1,31 @@
+<?
+$MESS["BASE_CURRENCY_NO"] = "いいえ";
+$MESS["BASE_CURRENCY_YES"] = "はい";
+$MESS["BT_MOD_CURRENCY_LIST_ADM_TITLE_BASE"] = "ベース";
+$MESS["BT_MOD_CURRENCY_LIST_ADM_TITLE_CREATED_BY"] = "作成者";
+$MESS["BT_MOD_CURRENCY_LIST_ADM_TITLE_DATE_CREATE"] = "作成日";
+$MESS["BT_MOD_CURRENCY_LIST_ADM_TITLE_DATE_UPDATE"] = "変更日";
+$MESS["BT_MOD_CURRENCY_LIST_ADM_TITLE_MODIFIED_BY"] = "変更者";
+$MESS["BT_MOD_CURRENCY_LIST_ADM_TITLE_NUMCODE"] = "数値コード";
+$MESS["CONFIRM_DEL_MESSAGE"] = "この通貨を削除してもよろしいですか?";
+$MESS["CONFIRM_SET_BASE_MESSAGE"] = "この通貨を基本通貨に設定してもよろしいですか?";
+$MESS["CURRENCY_A_EDIT"] = "通貨のプロパティを編集する";
+$MESS["CURRENCY_A_EDIT_TITLE"] = "通貨のプロパティを編集する";
+$MESS["CURRENCY_CODES_ISO_STANDART"] = "可能な通貨コードについては<a target=\"_blank\" href=\"#ISO_LINK#\">ISO 4217</a> の標準を参照してください";
+$MESS["CURRENCY_FULL_NAME"] = "名前";
+$MESS["CURRENCY_SAVE_ERR"] = "通貨の更新エラー#ID#:#ERROR_TEXT#";
+$MESS["CURRENCY_SAVE_ERR2"] = "通貨の更新エラー#ID#";
+$MESS["CURRENCY_SET_BASE"] = "基本通貨を作る";
+$MESS["CURRENCY_SET_BASE_TITLE"] = "この通貨を基本通貨として使用する";
+$MESS["CURRENCY_TITLE"] = "通貨";
+$MESS["currency_add"] = "新しい通貨を追加";
+$MESS["currency_add_from_classifier"] = "コードレジストリから追加する";
+$MESS["currency_add_from_classifier_title"] = "コードレジストリから通貨を追加する";
+$MESS["currency_curr"] = "通貨";
+$MESS["currency_err1"] = "通貨の削除中にエラーが発生しました";
+$MESS["currency_err2"] = "基本通貨の設定中にエラーが発生しました";
+$MESS["currency_list"] = "為替レート";
+$MESS["currency_rate"] = "デフォルトレート";
+$MESS["currency_rate_cnt"] = "量";
+$MESS["currency_sort"] = "並べ替え";
+?>

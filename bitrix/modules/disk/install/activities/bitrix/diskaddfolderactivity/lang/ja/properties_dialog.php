@@ -1,0 +1,16 @@
+<?
+$MESS["BPDAF_PD_ENTITY"] = "内部に作成";
+$MESS["BPDAF_PD_ENTITY_ID_COMMON"] = "ドライブ";
+$MESS["BPDAF_PD_ENTITY_ID_FOLDER"] = "フォルダ";
+$MESS["BPDAF_PD_ENTITY_ID_SG"] = "グループ";
+$MESS["BPDAF_PD_ENTITY_ID_USER"] = "ユーザー";
+$MESS["BPDAF_PD_ENTITY_TYPE_COMMON"] = "共有のDrive";
+$MESS["BPDAF_PD_ENTITY_TYPE_FOLDER"] = "Driveのフォルダ";
+$MESS["BPDAF_PD_ENTITY_TYPE_SG"] = "ソーシャルネットワークグループのDrive";
+$MESS["BPDAF_PD_ENTITY_TYPE_USER"] = "ユーザーのDrive";
+$MESS["BPDAF_PD_FOLDER_AUTHOR"] = "作成者";
+$MESS["BPDAF_PD_FOLDER_NAME"] = "フォルダ名";
+$MESS["BPDAF_PD_LABEL_CHOOSE"] = "選択:";
+$MESS["BPDAF_PD_LABEL_DISK_CHOOSE"] = "フォルダ選択";
+$MESS["BPDAF_PD_LABEL_DISK_EMPTY"] = "フォルダが選択されていません";
+?>

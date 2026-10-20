@@ -1,0 +1,2 @@
+<?php
+$MESS["DOCUMENTGENERATOR_MODULE_NAME"] = "文件生成器";

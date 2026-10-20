@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_INVOICE_COMPAT_BASKET_HELPER_NO_BASKET_ID"] = "ID troli membeli-belah hilang";
+$MESS["CRM_INVOICE_COMPAT_BASKET_HELPER_NO_SITE_ID"] = "ID Tapak hilang";
+?>

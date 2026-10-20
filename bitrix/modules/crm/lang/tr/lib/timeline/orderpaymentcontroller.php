@@ -1,0 +1,9 @@
+<?php
+$MESS["CRM_ORDER_PAYMENT_CREATION"] = "Ödeme oluşturuldu";
+$MESS["CRM_PAYMENT_BASE_CAPTION_BASED_ON_ORDER"] = "Siparişe göre eklendi";
+$MESS["CRM_PAYMENT_CREATION_MESSAGE"] = "#DATE_BILL# tarihinden itibaren ##ACCOUNT_NUMBER#";
+$MESS["CRM_PAYMENT_CREATION_MESSAGE_SUM"] = "(ödenecek tutar: #SUM_WITH_CURRENCY#)";
+$MESS["CRM_PAYMENT_PAID_TITLE"] = "##ACCOUNT_NUMBER#";
+$MESS["CRM_PAYMENT_PAYSYSTEM_CLICK_TITLE"] = "Ödeme yöntemini seçin";
+$MESS["CRM_PAYMENT_PAYSYSTEM_VIEWED_HTML_TITLE"] = "#DATE# tarihli #SUM# tutarındaki ##ACCOUNT_NUMBER# numaralı hesap";
+$MESS["CRM_PAYMENT_PAYSYSTEM_VIEWED_TITLE"] = "Müşteri, ödeme sayfasını açtı";

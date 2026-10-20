@@ -1,0 +1,3 @@
+<?php
+$MESS["MESSAGESERVICE_SENDER_SMS_EDNARU_EMPTY_REQUIRED_FIELDS"] = "Gerekli alanlar boş";
+$MESS["MESSAGESERVICE_SENDER_SMS_EDNARU_USE_ERROR"] = "Mesaj durumu bilgisi alınamıyor";

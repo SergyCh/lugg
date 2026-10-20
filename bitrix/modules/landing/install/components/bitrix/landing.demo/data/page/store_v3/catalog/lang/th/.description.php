@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CATALOG_NAME"] = "แค็ตตาล็อก";
+$MESS["LANDING_DEMO_STORE_CATALOG_TEXT_1"] = "ย้อนกลับ";

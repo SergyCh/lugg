@@ -1,0 +1,4 @@
+<?php
+$MESS["LANDING_BLOCK_FORM_33.16--NAME"] = "右側に1つのビデオが入ったフォーム";
+$MESS["LANDING_BLOCK_FORM_33.16_NODE--VIDEO"] = "ビデオ";
+$MESS["LANDING_BLOCK_FORM_33_16_NODE_BLOCK"] = "ブロック";

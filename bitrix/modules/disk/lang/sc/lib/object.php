@@ -1,0 +1,3 @@
+<?
+$MESS["DISK_OBJECT_MODEL_ERROR_NON_UNIQUE_NAME"] = "对象名称不是唯一的。";
+?>

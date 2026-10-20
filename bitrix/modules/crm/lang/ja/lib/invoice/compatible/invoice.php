@@ -1,0 +1,5 @@
+<?
+$MESS["CRM_INVOICE_COMPAT_FUSERID_NOT_FOUND"] = "FUSER_ID が指定されていません。";
+$MESS["CRM_INVOICE_COMPAT_NO_INVOICE"] = "請求書ID ##ID# が見つかりませんでした";
+$MESS["CRM_INVOICE_COMPAT_NO_INVOICE_ID"] = "請求書IDがありません";
+?>

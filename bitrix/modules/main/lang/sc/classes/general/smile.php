@@ -1,0 +1,17 @@
+<?
+$MESS["MAIN_SMILE_ALL_SET"] = "所有集";
+$MESS["MAIN_SMILE_DEF_GALLERY_NAME"] = "标准照片库";
+$MESS["MAIN_SMILE_DEF_SET_NAME"] = "默认包";
+$MESS["MAIN_SMILE_GALLERY_NAME"] = "照片库：#ID#";
+$MESS["MAIN_SMILE_IMAGE_ERROR"] = "未指定表情符图像名称。";
+$MESS["MAIN_SMILE_IMAGE_XY_ERROR"] = "未指定表情符图像大小。";
+$MESS["MAIN_SMILE_IMPORT_FILE_ERROR"] = "指定的存档文件不存在。";
+$MESS["MAIN_SMILE_IMPORT_FILE_EXT_ERROR"] = "指定的存档文件格式无效。";
+$MESS["MAIN_SMILE_IMPORT_SET_ID_ERROR"] = "未指定表情符集 ID。";
+$MESS["MAIN_SMILE_IMPORT_UNPACK_ERROR"] = "从存档中提取文件错误。该文件可能已损坏。";
+$MESS["MAIN_SMILE_SET_ID_ERROR"] = "未指定表情符集 ID。";
+$MESS["MAIN_SMILE_SET_NAME"] = "组：#ID#";
+$MESS["MAIN_SMILE_TYPE_ERROR"] = "指定的表情符类型不正确。";
+$MESS["MAIN_SMILE_TYPING_ERROR"] = "未指定表情符类型。";
+$MESS["MAIN_SMILE_USER_GALLERY_NAME"] = "自定义照片库";
+?>

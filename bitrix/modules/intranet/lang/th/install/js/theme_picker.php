@@ -1,0 +1,23 @@
+<?php
+$MESS["BITRIX24_THEME_CREATE_YOUR_OWN_THEME"] = "สร้างธีมที่กำหนดเอง";
+$MESS["BITRIX24_THEME_DEFAULT_THEME"] = "ค่าเริ่มต้น";
+$MESS["BITRIX24_THEME_DEFAULT_THEME_FOR_ALL"] = "ธีมเริ่มต้นสำหรับผู้ใช้งานทุกคน";
+$MESS["BITRIX24_THEME_DIALOG_CANCEL_BUTTON"] = "ยกเลิก";
+$MESS["BITRIX24_THEME_DIALOG_CREATE_BUTTON"] = "สร้าง";
+$MESS["BITRIX24_THEME_DIALOG_NEW_THEME"] = "ธีมที่กำหนดเอง";
+$MESS["BITRIX24_THEME_DIALOG_SAVE_BUTTON"] = "บันทึก";
+$MESS["BITRIX24_THEME_DIALOG_TITLE"] = "ธีม";
+$MESS["BITRIX24_THEME_DRAG_BG_IMAGE"] = "หรือลากรูปภาพมาไว้ที่นี่";
+$MESS["BITRIX24_THEME_EMPTY_FORM_DATA"] = "เลือกภาพพื้นหลังหรือสี";
+$MESS["BITRIX24_THEME_FILE_SIZE_EXCEEDED"] = "สูงสุด ขนาดไฟล์เกิน (#LIMIT#)";
+$MESS["BITRIX24_THEME_REMOVE_THEME"] = "ลบธีม";
+$MESS["BITRIX24_THEME_SET_AS_DEFAULT"] = "ตั้งเป็นค่าเริ่มต้น";
+$MESS["BITRIX24_THEME_THEME_BG_COLOR"] = "สีพื้นหลัง";
+$MESS["BITRIX24_THEME_THEME_BG_IMAGE"] = "ภาพพื้นหลัง";
+$MESS["BITRIX24_THEME_THEME_DARK_COLOR"] = "เข้ม";
+$MESS["BITRIX24_THEME_THEME_LIGHT_COLOR"] = "อ่อน";
+$MESS["BITRIX24_THEME_THEME_TEXT_COLOR"] = "สีข้อความ";
+$MESS["BITRIX24_THEME_UNKNOWN_ERROR"] = "ไม่สามารถดำเนินการได้ กรุณาลองอีกครั้ง";
+$MESS["BITRIX24_THEME_UPLOAD_BG_IMAGE"] = "อัปโหลดภาพพื้นหลัง";
+$MESS["BITRIX24_THEME_WRONG_BG_COLOR"] = "สีพื้นหลังไม่ถูกต้อง";
+$MESS["BITRIX24_THEME_WRONG_FILE_TYPE"] = "ไฟล์ไม่ได้เป็นรูปภาพ";

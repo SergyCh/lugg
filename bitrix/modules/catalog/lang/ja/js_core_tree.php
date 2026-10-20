@@ -1,0 +1,8 @@
+<?
+$MESS["JC_CORE_TREE_ADD_CONTROL"] = "条件追加";
+$MESS["JC_CORE_TREE_CONDITION_ERROR"] = "条件エラー";
+$MESS["JC_CORE_TREE_CONDITION_FATAL_ERROR"] = "回復不可能な状態のエラーです  条件を削除することをお勧めします";
+$MESS["JC_CORE_TREE_CONTROL_DATETIME_ICON"] = "クリックして日付を選択する";
+$MESS["JC_CORE_TREE_DELETE_CONTROL"] = "条件を削除する";
+$MESS["JC_CORE_TREE_SELECT_CONTROL"] = "条件を選択";
+?>

@@ -1,0 +1,25 @@
+<?php
+$MESS["CDEN_DELETE_DISCOUNT"] = "Kuponu sil";
+$MESS["CDEN_DELETE_DISCOUNT_CONFIRM"] = "Bu kuponu silmek istediğinden emin misin?";
+$MESS["CDEN_NEW_DISCOUNT"] = "Yeni kupon";
+$MESS["CDEN_TAB_DISCOUNT"] = "Kupon";
+$MESS["CDEN_TAB_DISCOUNT_DESCR"] = "Kupon parametreleri";
+$MESS["DDSC_CPN_DATE"] = "Son kullanılma";
+$MESS["DSC_ACTIVE"] = "Aktif";
+$MESS["DSC_ADD_DISCOUNT"] = "Kupon Ekle";
+$MESS["DSC_COUPON_TYPE"] = "Kupon türü";
+$MESS["DSC_CPN_CODE"] = "Kupon kodu";
+$MESS["DSC_CPN_DESCRIPTION"] = "Yorum";
+$MESS["DSC_CPN_DISC"] = "İndirim";
+$MESS["DSC_CPN_ERR_ADD"] = "Bir kupon oluşturulurken hata oluştu";
+$MESS["DSC_CPN_ERR_CODE"] = "Kupon kodu hatalı.";
+$MESS["DSC_CPN_ERR_DISC"] = "Kupon indirimi belirlenmedi.";
+$MESS["DSC_CPN_ERR_UPDATE"] = "##ID# kuponu güncelleştirilirken hata oluştu";
+$MESS["DSC_CPN_GEN"] = "Kod Üret";
+$MESS["DSC_CPN_ONE_ORDER_NOTE"] = "Dikkat! Bir tek kullanımlık kupon, toplam sipariş yerine, sipariş edilen her ürüne teker teker uygulanır. <br>Örnek: bir müşterinin 100 \$ değerinde tek kullanımlık kuponu var ve içinde 30 \$, 50 \$ ve 110 \$ değerinde üç ürün olan siparişinde kullanmak istiyor. Kupon sadece 110 \$ değerindeki üründe kullanılır.";
+$MESS["DSC_ERR_COUPON_GENERATE"] = "Bir kupon oluşturulurken hata oluştu.";
+$MESS["DSC_ORDER"] = "Tüm Sipariş Ögelerine Uygulanabilir";
+$MESS["DSC_TIME"] = "Tek kullanım";
+$MESS["DSC_TITLE_ADD"] = "Yeni kupon";
+$MESS["DSC_TITLE_UPDATE"] = "Kupon #ID#";
+$MESS["DSC_TO_LIST"] = "Kuponlar";

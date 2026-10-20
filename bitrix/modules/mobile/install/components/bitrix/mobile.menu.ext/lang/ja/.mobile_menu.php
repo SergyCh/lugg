@@ -1,0 +1,25 @@
+<?php
+$MESS["MB_BP_MAIN_MENU_ITEM"] = "ワークフロー";
+$MESS["MB_CALENDAR_LIST"] = "カレンダー";
+$MESS["MB_CHAT_AND_CALLS"] = "チャットと通話";
+$MESS["MB_COMPANY"] = "従業員";
+$MESS["MB_CONTACTS"] = "連絡先";
+$MESS["MB_CRM_ACTIVITY"] = "マイアクティビティ";
+$MESS["MB_CRM_COMPANY"] = "企業";
+$MESS["MB_CRM_CONTACT"] = "連絡先";
+$MESS["MB_CRM_DEAL"] = "取引";
+$MESS["MB_CRM_INVOICE"] = "請求書";
+$MESS["MB_CRM_LEAD"] = "リード";
+$MESS["MB_CRM_PRODUCT"] = "製品";
+$MESS["MB_CRM_QUOTE"] = "見積";
+$MESS["MB_CURRENT_USER_FILES_MAIN_MENU_ITEM"] = "マイドライブ";
+$MESS["MB_CURRENT_USER_FILES_MAIN_MENU_ITEM_NEW"] = "マイドライブ";
+$MESS["MB_LIVE_FEED"] = "社内掲示板";
+$MESS["MB_MARKETPLACE_GROUP_TITLE_2"] = "Market";
+$MESS["MB_MESSAGES"] = "メッセージ";
+$MESS["MB_SEC_EXTRANET"] = "エクストラネットグループ";
+$MESS["MB_SEC_FAVORITE"] = "私のワークスペース";
+$MESS["MB_SEC_GROUPS"] = "グループ";
+$MESS["MB_SHARED_FILES_MAIN_MENU_ITEM"] = "会社のドライブ";
+$MESS["MB_SHARED_FILES_MAIN_MENU_ITEM_NEW"] = "会社のドライブ";
+$MESS["MB_TASKS_MAIN_MENU_ITEM"] = "タスク";

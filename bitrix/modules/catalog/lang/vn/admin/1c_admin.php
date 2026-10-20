@@ -1,0 +1,32 @@
+<?
+$MESS["CAT_1C_CREATE"] = "Tạo nếu được yêu cầu";
+$MESS["CAT_1C_CURRENT"] = "Hiện tại";
+$MESS["CAT_1C_DEACTIVATE"] = "vô hiệu hóa";
+$MESS["CAT_1C_DELETE"] = "xoá";
+$MESS["CAT_1C_DETAIL_HEIGHT"] = "Chiều cao tối đa của chi tiết hình ảnh ";
+$MESS["CAT_1C_DETAIL_RESIZE"] = "Điều chỉnh chi tiết hình ảnh";
+$MESS["CAT_1C_DETAIL_WIDTH"] = "Chiều rộng tối đa của chi tiết hình ảnh ";
+$MESS["CAT_1C_ELEMENT_ACTION_2"] = "Thao tác để thực hiện trên các mặt hàng hiện không tìm thấy trong tập tin nhập khẩu";
+$MESS["CAT_1C_EXTENDED_SETTINGS"] = "Thông số mở rộng";
+$MESS["CAT_1C_FILE_SIZE_LIMIT"] = "Kích thước của tập tin tải lên đoạn,tính bằng byte";
+$MESS["CAT_1C_FORCE_OFFERS_2"] = "TIết kiệm giá chỉ dành cho khối thông tin Mã Sản Phẩm";
+$MESS["CAT_1C_GENERATE_PREVIEW"] = "Tạo hình ảnh xem trước";
+$MESS["CAT_1C_GROUP_PERMISSIONS"] = "Nhóm người dùng được phép tải lên";
+$MESS["CAT_1C_IBLOCK_TYPE"] = "Loại khối thông tin";
+$MESS["CAT_1C_INTERVAL"] = "Thời lượng của bước, tính bằng giây (0 - xuất khẩu trong một bước)";
+$MESS["CAT_1C_NONE"] = "còn lại";
+$MESS["CAT_1C_PICTURE"] = "Hình ảnh xem trước";
+$MESS["CAT_1C_PREVIEW_HEIGHT"] = "Chiều cao tối đa của hình ảnh xem trước";
+$MESS["CAT_1C_PREVIEW_WIDTH"] = "Chiều rộng tối đa của hình ảnh xem trước";
+$MESS["CAT_1C_SECTION_ACTION_2"] = "Thao tác để thực hiện trên các mặt hàng hiện không tìm thấy trong tập tin nhập khẩu";
+$MESS["CAT_1C_SITE_LIST"] = "Ràng buộc khối thông tin mới đến các trang web";
+$MESS["CAT_1C_SKIP_ROOT_SECTION_2"] = "Không nhập khẩu các nút nhóm gốc đơn lẻ";
+$MESS["CAT_1C_TRANSLIT_ON_ADD_2"] = "Tìm ra mã kí hiệu của sản phẩm hoặc tên nhóm sản phẩm (sử dụng chuyển ngữ nếu cần thiết)";
+$MESS["CAT_1C_TRANSLIT_ON_UPDATE_2"] = "Tìm ra mã kí hiệu của sản phẩm hoặc tên nhóm sản phẩm khi cập nhật (chuyển ngữ sử dụng nếu cần thiết)";
+$MESS["CAT_1C_TRANSLIT_REPLACE_CHAR"] = "Thay thế các ký tự không có trong bảng chữ cái bằng";
+$MESS["CAT_1C_USE_CRC"] = "Sử dụng yếu tố kiểm tra để tối ưu hóa cập nhật danh mục";
+$MESS["CAT_1C_USE_IBLOCK_PICTURE_SETTINGS"] = "Sử dụng các Thiết lập Khối Thông tin cho việc Xử lý Hình ảnh";
+$MESS["CAT_1C_USE_IBLOCK_TYPE_ID"] = "Xuất khẩu các khía cạnh Loại Khối Thông Tin";
+$MESS["CAT_1C_USE_OFFERS_2"] = "Nhập khẩu (thuộc tính) của Mã Sản Phẩm đến một khối thông tin riêng biệt";
+$MESS["CAT_1C_USE_ZIP"] = "Sử dụng nén ZIP nếu có";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["IBLOCK_XML2_USER_TAG_DEPARTMENT"] = "विभाग";
+$MESS["IBLOCK_XML2_USER_TAG_ID"] = "आईडी";
+?>

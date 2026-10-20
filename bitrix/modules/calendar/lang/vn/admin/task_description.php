@@ -1,0 +1,16 @@
+<?php
+$MESS["TASK_BINDING_CALENDAR_SECTION"] = "Phần lịch";
+$MESS["TASK_BINDING_CALENDAR_TYPE"] = "Kiểu Lịch";
+$MESS["TASK_NAME_CALENDAR_ACCESS"] = "Truy cập đầy đủ";
+$MESS["TASK_NAME_CALENDAR_DENIED"] = "Truy cập bị từ chối";
+$MESS["TASK_NAME_CALENDAR_EDIT"] = "Chỉnh sửa lịch và sự kiện";
+$MESS["TASK_NAME_CALENDAR_TYPE_ACCESS"] = "Truy cập đầy đủ ";
+$MESS["TASK_NAME_CALENDAR_TYPE_DENIED"] = "Truy cập bị từ chối";
+$MESS["TASK_NAME_CALENDAR_TYPE_EDIT"] = "Chỉnh sửa lịch và sự kiện";
+$MESS["TASK_NAME_CALENDAR_TYPE_VIEW"] = "Xem";
+$MESS["TASK_NAME_CALENDAR_VIEW"] = "Xem";
+$MESS["TASK_NAME_CALENDAR_VIEW_TIME"] = "Xem sẵn có ";
+$MESS["TASK_NAME_CALENDAR_VIEW_TITLE"] = "Xem những gì sẵn có và tên của nó";
+$MESS["TASK_NAME_LOCATION_CALENDAR_EDIT"] = "Sửa";
+$MESS["TASK_NAME_LOCATION_CALENDAR_TYPE_EDIT"] = "Sửa";
+$MESS["TASK_NAME_LOCATION_CALENDAR_TYPE_VIEW"] = "Xem và đặt trước";

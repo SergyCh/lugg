@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_SERVICE_FACTORY_QUOTE_NUMBER_NOT_UNIQUE_ERROR"] = "この番号の見積はすでに存在します";

@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_DP_AUTOSEARCH_START_CONFIRMATION_BUTTON"] = "सक्षम करें";

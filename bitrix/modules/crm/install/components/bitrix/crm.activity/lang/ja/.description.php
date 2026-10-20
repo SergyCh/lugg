@@ -1,0 +1,6 @@
+<?
+$MESS["CRM_ACTIVITY_COMPLEX_DESCRIPTION"] = "アクティビティ";
+$MESS["CRM_ACTIVITY_COMPLEX_NAME"] = "アクティビティ";
+$MESS["CRM_ACTIVITY_NAME"] = "アクティビティ";
+$MESS["CRM_NAME"] = "CRM";
+?>

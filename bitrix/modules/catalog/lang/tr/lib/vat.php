@@ -1,0 +1,7 @@
+<?php
+$MESS["VAT_ENTITY_ACTIVE_FIELD"] = "Aktif";
+$MESS["VAT_ENTITY_ID_FIELD"] = "Kar Miktarı No";
+$MESS["VAT_ENTITY_NAME_FIELD"] = "Ad";
+$MESS["VAT_ENTITY_RATE_FIELD"] = "Değer";
+$MESS["VAT_ENTITY_SORT_FIELD"] = "Sıralama";
+$MESS["VAT_ENTITY_TIMESTAMP_X_FIELD"] = "Değiştirme Tarihi";

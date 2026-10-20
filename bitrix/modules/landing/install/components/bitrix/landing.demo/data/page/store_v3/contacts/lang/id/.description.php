@@ -1,0 +1,8 @@
+<?php
+$MESS["LANDING_DEMO_STORE_CONTACTS_NAME"] = "Kontak";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT1"] = "Alamat";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT3"] = "Hubungi kami";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT4"] = "Telepon";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT5"] = "Kirim pesan";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT6"] = "Jangan segan untuk bertanya kepada kami jika Anda punya pertanyaan.";
+$MESS["LANDING_DEMO_STORE_CONTACTS_TEXT7"] = "Kembali";
