@@ -62,13 +62,9 @@ export const UserPreview = {
 
 			return canCreateChat && canExtendChat;
 		},
-		isGuest(): boolean
-		{
-			return this.$store.getters['users/isGuest'](this.dialogId);
-		},
 		showInviteButton(): boolean
 		{
-			if (this.isBot || this.isGuest)
+			if (this.isBot)
 			{
 				return false;
 			}

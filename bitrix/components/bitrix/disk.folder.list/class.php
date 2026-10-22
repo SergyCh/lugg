@@ -1,14 +1,10 @@
 <?php
 
-use Bitrix\Disk\Analytics\Availability;
 use Bitrix\Disk\Configuration;
 use Bitrix\Disk\Integration\Collab\CollabService;
 use Bitrix\Disk\Document\DocumentHandler;
 use Bitrix\Disk\Integration\Bitrix24Manager;
-use Bitrix\Disk\Internal\Access\UnifiedLink\UnifiedLinkAccessLevel;
-use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkAccessService;
-use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkUrl;
-use Bitrix\Disk\QuickAccess\FileDataParameterService;
+use Bitrix\Disk\QuickAccess\ScopeTokenService;
 use Bitrix\Disk\Search\Reindex\BaseObjectIndex;
 use Bitrix\Disk\Search\Reindex\ExtendedIndex;
 use Bitrix\Disk\Search\Reindex\HeadIndex;
@@ -20,6 +16,7 @@ use Bitrix\Disk\Ui\FileAttributes;
 use Bitrix\Disk\Ui\Text;
 use Bitrix\Disk\UserConfiguration;
 use Bitrix\Disk\ZipNginx;
+use Bitrix\Disk\Document\Contract;
 use Bitrix\Disk\Document\LocalDocumentController;
 use Bitrix\Disk\Driver;
 use Bitrix\Disk\ExternalLink;
@@ -34,7 +31,6 @@ use Bitrix\Disk\Folder;
 use Bitrix\Disk\Internals\SharingTable;
 use Bitrix\Disk\BaseObject;
 use Bitrix\Disk\Sharing;
-use Bitrix\Disk\SpecificFolder;
 use Bitrix\Disk\Ui;
 use Bitrix\Main\Application;
 use Bitrix\Main\ArgumentException;
@@ -102,22 +98,15 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 	/** @var CollabService */
 	private $collabService;
 	private bool $isUserCollaber = false;
-	private bool $isViewByUnifiedLink = false;
 	private ?Cookie $readOnlyCollabFolderStateCookie = null;
-	private UnifiedLinkAccessService $unifiedLinkAccessService;
-	private UnifiedLinkUrl $unifiedLinkUrl;
+	private ScopeTokenService $scopeTokenService;
 	private ?array $analytics = null;
-	private FileDataParameterService $fileDataParameterService;
 
 	public function __construct($component = null)
 	{
 		parent::__construct($component);
 
-		$serviceLocator = ServiceLocator::getInstance();
-
-		$this->fileDataParameterService = $serviceLocator->get('disk.fileDataParameterService');
-		$this->unifiedLinkAccessService = $serviceLocator->get(UnifiedLinkAccessService::class);
-		$this->unifiedLinkUrl = $serviceLocator->get(UnifiedLinkUrl::class);
+		$this->scopeTokenService = ServiceLocator::getInstance()->get('disk.scopeTokenService');
 	}
 
 	protected function processBeforeAction($actionName)
@@ -143,7 +132,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 
 		$this->collabService = new CollabService();
 		$this->isUserCollaber = $this->isCollaber();
-		$this->isViewByUnifiedLink = $this->isViewByUnifiedLink();
 
 		return true;
 	}
@@ -300,7 +288,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 		$errorsInGridActions = $this->processGridActions();
 		$this->setPageTitle();
 
-		$securityContext = $this->storage->getCurrentUserSecurityContext($this->isViewByUnifiedLink);
+		$securityContext = $this->storage->getCurrentUserSecurityContext();
 		$proxyType = $this->storage->getProxyType();
 
 		$connectedGroupObject = $this->getConnectedGroupObject();
@@ -321,15 +309,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 
 		$this->setUiFlagForReadonlyCollabFolderState($canAddInCurrentFolder);
 
-		if ($this->isViewByUnifiedLink)
-		{
-			$currentFolderUls = $this->getUlsForNavigation($this->folder->getId());
-		}
-		else
-		{
-			$currentFolderUls = null;
-		}
-
 		$this->arResult = [
 			'GRID_INFORMATION' => $this->information,
 			'ERRORS_IN_GRID_ACTIONS' => $errorsInGridActions->toArray(),
@@ -344,8 +323,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 				'NAME' => $this->folder->getName(),
 				'IS_DELETED' => $this->folder->isDeleted(),
 				'CAN_ADD' => $canAddInCurrentFolder,
-				'ULS' => $currentFolderUls,
-				'UNIQUE_CODE' => $this->folder->getUniqueCode(),
 				'CREATE_TIME' => $this->folder->getCreateTime(),
 				'UPDATE_TIME' => $this->folder->getUpdateTime(),
 			],
@@ -374,7 +351,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			'RELATIVE_PATH_ENCODED' => $this->getUrlManager()->encodeUrn($this->arParams['RELATIVE_PATH']),
 			'BREADCRUMBS' => $this->getBreadcrumbs(),
 			'BREADCRUMBS_ROOT' => $this->getRootBreadcrumb(),
-			'DESTINATION_ROOT_OBJECT' => $this->getDestinationRootObject(),
 			'URL_TO_DETACH_OBJECT' => '?action=detachConnectedObject',
 			'ENABLED_MOD_ZIP' => ZipNginx\Configuration::isEnabled(),
 			'ENABLED_EXTERNAL_LINK' => Configuration::isEnabledExternalLink(),
@@ -383,7 +359,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			'TRASHCAN_TTL' => Configuration::getTrashCanTtl(),
 			'CLOUD_DOCUMENT' => $this->getConfigurationOfCloudDocument(),
 			'PATH_TO_DISK_VOLUME' => $this->buildPathToDiskVolume(),
-			'PATH_TO_USER_TRASHCAN_LIST' => $this->buildPathToUserTrashcanList(),
+			'PATH_TO_USER_TRASHCAN_LIST' => $this->storage->getProxyType()->getBaseUrlTashcanList(),
 			'DOCUMENT_HANDLERS' => $this->getDocumentHandlersForCreatingFile(),
 			'STATUS_BIZPROC' => $this->storage->isEnabledBizProc() && Loader::includeModule("bizproc"),
 			'SHOW_SEARCH_NOTICE' => \Bitrix\Main\Config\Option::get('disk', 'needBaseObjectIndex', 'x') !== 'N',
@@ -392,115 +368,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			'IS_COLLABER_TOUR_ON_ADD_BUTTON_VIEWED' => $this->isCollaberTourOnAddButtonViewed(),
 			'READONLY_COLLAB_FOLDER_STATE_COOKIE_NAME' => $this->getReadOnlyCollabFolderStateCookie()->getName(),
 			'ANALYTICS' => $this->analytics,
-			'IS_VIEW_BY_UNIFIED_LINK' => $this->isViewByUnifiedLink,
 		];
-
-		$user = $this->getUser();
-		$showObjectUniqueCode = $this->request->getQuery('show_object_code');
-
-		if ($user instanceof CUser && is_string($showObjectUniqueCode) && $showObjectUniqueCode !== '')
-		{
-			$objectForShow = BaseObject::loadByUniqueCode($showObjectUniqueCode);
-
-			$accessLevel = $objectForShow instanceof BaseObject
-				? $this->unifiedLinkAccessService->check($objectForShow)
-				: null
-			;
-
-			if ($accessLevel instanceof UnifiedLinkAccessLevel && $accessLevel->canRead())
-			{
-				$urlManager = $this->getUrlManager();
-				$uls = $this->unifiedLinkAccessService->getUlsForObjectId($objectForShow->getId());
-
-				if ($objectForShow instanceof File)
-				{
-					$downloadUrl = new Uri($urlManager->getUrlForDownloadFile($objectForShow));
-					$downloadUrlParams = $this->unifiedLinkUrl->addUlsToParams([], $uls);
-					$encryptedFileData = $this->fileDataParameterService->getEncryptedFileData($objectForShow);
-
-					if ($encryptedFileData !== null)
-					{
-						$downloadUrlParams[FileDataParameterService::PARAMETER_NAME] = $encryptedFileData;
-					}
-
-					$downloadUrl->addParams($downloadUrlParams);
-
-					$objectId = $objectForShow->getId();
-					$fileForShowData = $objectForShow->getFile();
-					$fileForShowData[FileAttributes::KEY_FILE_OBJECT] = $objectForShow;
-
-					$attr = FileAttributes::buildByFileData($fileForShowData, $downloadUrl)
-						->setObjectId($objectId)
-						->setTitle($objectForShow->getName())
-						->setAttribute('data-uls', $uls)
-						->addAction([
-							'type' => 'download',
-						])
-						->addAction([
-							'type' => 'copyToMe',
-							'text' => Loc::getMessage('DISK_ACTION_SAVE_TO_OWN_FILES'),
-							'action' => "BX.Disk.Viewer.Actions.runActionCopyToMe",
-							'params' => [
-								'objectId' => $objectId,
-								'uls' => $uls,
-							],
-							'extension' => 'disk.viewer.actions',
-							'buttonIconClass' => 'ui-btn-icon-cloud',
-						])
-					;
-
-					// trigger unified link set
-					$attr->toDataSet();
-
-					$markdownUrl = $attr->getAttribute(FileAttributes::ATTRIBUTE_MARKDOWN_URL);
-
-					if (is_string($markdownUrl) && $markdownUrl !== '')
-					{
-						$markdownUri = new Uri($markdownUrl);
-
-						$markdownUri->addParams([
-							'_uls' => $uls,
-						]);
-
-						$attr->setAttribute(FileAttributes::ATTRIBUTE_MARKDOWN_URL, (string)$markdownUri);
-					}
-
-					$tiffPreviewUrl = $attr->getAttribute(FileAttributes::ATTRIBUTE_TIFF_PREVIEW_URL);
-					if (is_string($tiffPreviewUrl) && $tiffPreviewUrl !== '')
-					{
-						$tiffPreviewUri = new Uri($tiffPreviewUrl);
-
-						$tiffPreviewUri->addParams([
-							'_uls' => $uls,
-						]);
-
-						$attr->setAttribute(FileAttributes::ATTRIBUTE_TIFF_PREVIEW_URL, (string)$tiffPreviewUri);
-					}
-
-					$isBoard = (int)$objectForShow->getTypeFile() === TypeFile::BOARD;
-
-					if ($accessLevel->canEdit() && !$isBoard)
-					{
-						$this->addEditActionToViewerAttributes($attr, $objectForShow, $uls);
-					}
-
-					$attr->addAction([
-						'type' => 'info',
-						'action' => 'BX.Disk.Viewer.Actions.runActionInfo',
-						'params' => [
-							'objectId' => $objectId,
-							'uls' => $uls,
-						],
-						'extension' => 'disk.viewer.actions',
-					]);
-
-					$this->arResult['SHOW_OBJECT'] = [
-						'type' => 'file',
-						'attributes' => (string)$attr,
-					];
-				}
-			}
-		}
 
 		if ($this->gridOptions->getViewMode() === FolderListOptions::VIEW_MODE_TILE)
 		{
@@ -510,8 +378,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			{
 				/** @var BaseObject $object */
 				$object = $row['object'];
-				$uls = $this->getUlsForNavigation($object->getId());
-				$objectUls = $this->unifiedLinkAccessService->getUlsForObjectId($object->getId());
 
 				$dataSet = null;
 				$viewerAttributes = $row['data']['VIEWER_ATTRS'] ?? null;
@@ -520,20 +386,12 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 					$dataSet = $viewerAttributes->toDataSet();
 				}
 
-				if ($this->isViewByUnifiedLink && $object instanceof Folder)
-				{
-					$dataSet['uls'] = $uls;
-				}
-
 				$info = [
 					'id' => $row['id'],
 					'name' => $object->getName(),
-					'uniqueCode' => $this->isViewByUnifiedLink ? $object->getUniqueCode() : null,
 					'isFolder' => $object instanceof Folder,
 					'isFile' => $object instanceof File,
-					'isMailAttachments' => ($object instanceof Folder) && $object->getCode() === SpecificFolder::CODE_FOR_MAIL_ATTACHMENTS,
 					'canAdd' => ($object instanceof Folder) && $object->canAdd($securityContext),
-					'canDelete' => $object->canDelete($securityContext),
 					'link' => $row['data']['OPEN_URL'],
 					'isSymlink' => !empty($row['data']['SHARED']) || $object->isLink(),
 					'isLocked' => $isEnabledObjectLock && ($object instanceof File) && $object->getLock(),
@@ -546,27 +404,13 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 
 				if ($object instanceof File && TypeFile::isImage($object))
 				{
-					$unifiedLinkGetParam = [];
-
-					if ($this->isViewByUnifiedLink)
-					{
-						$unifiedLinkGetParam = $this->unifiedLinkUrl->addUlsToParams($unifiedLinkGetParam, $objectUls);
-					}
-
-					$quickAccessGetParam = [];
-					$encryptedFileData = $this->fileDataParameterService->getEncryptedFileData($object);
-					if ($encryptedFileData !== null)
-					{
-						$quickAccessGetParam[FileDataParameterService::PARAMETER_NAME] = $encryptedFileData;
-					}
-
+					$accessInfo = $this->scopeTokenService->grantAccessWithScope($object, $this->gridOptions->getGridId());
 					$info['image'] = UrlManager::getInstance()->create('disk.api.file.showImage', [
 						'fileId' => $object->getId(),
 						'signature' => ParameterSigner::getImageSignature($object->getId(), 400, 400),
 						'width' => 400,
 						'height' => 400,
-						...$unifiedLinkGetParam,
-						...$quickAccessGetParam,
+						'_esd' => $accessInfo['encryptedScope'] ?? '',
 					]);
 				}
 				elseif ($object instanceof File && $object->getPreviewId())
@@ -627,7 +471,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 		$isEnabledObjectLock = Configuration::isEnabledObjectLock();
 		$isEnabledShowExtendedRights = $this->storage->isEnabledShowExtendedRights();
 		$isItTimeToShowBizProc = $this->isItTimeToShowBizProc();
-		$securityContext = $this->storage->getCurrentUserSecurityContext($this->isViewByUnifiedLink);
+		$securityContext = $this->storage->getCurrentUserSecurityContext();
 		$proxyType = $this->storage->getProxyType();
 		$isStorageCurrentUser = $proxyType instanceof ProxyType\User && $proxyType->getTitleForCurrentUser() !== $proxyType->getTitle();
 
@@ -635,16 +479,11 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 		$nav = $this->gridOptions->getNavigation();
 		$nav->initFromUri();
 
-		$parameters = [];
-
-		if (!$this->isViewByUnifiedLink)
-		{
-			$parameters = Driver::getInstance()->getRightsManager()->addRightsCheck(
-				securityContext: $securityContext,
-				parameters: $parameters,
-				specificColumns: ['ID', 'CREATED_BY'],
-			);
-		}
+		$parameters = Driver::getInstance()->getRightsManager()->addRightsCheck(
+			$securityContext,
+			[],
+			['ID', 'CREATED_BY'],
+		);
 
 		$parameters['order'] = $this->gridOptions->getOrderForOrm();
 
@@ -737,8 +576,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			/** @var File|Folder $object */
 			$name = $object->getName();
 			$objectId = $object->getId();
-			$uls = $this->getUlsForNavigation($objectId);
-			$objectUls = $this->unifiedLinkAccessService->getUlsForObjectId($objectId);
 			$exportData = [
 				'TYPE' => $object->getType(),
 				'NAME' => $name,
@@ -748,12 +585,8 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 
 			$isFolder = $object instanceof Folder;
 			$isFile = !$isFolder;
-			$supportsUnifiedLink = $object->supportsUnifiedLink();
-			$supportsSharingAccessPopup = $supportsUnifiedLink;
-			$fileType = $isFile ? (int)$object->getTypeFile() : null;
-			$isBoard = $fileType === TypeFile::FLIPCHART;
-			$canMarkDeleted = $object->canMarkDeleted($securityContext);
-			$canDelete = $object->canDelete($securityContext);
+			$supportsUnifiedLink = $isFile && $object->supportsUnifiedLink();
+			$isBoard = $isFile && (int)$object->getTypeFile() === TypeFile::FLIPCHART;
 
 			$actions = $columns = [];
 
@@ -779,34 +612,18 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 
 			if (
 				$onlyRead
-				&& ($object->canUpdate($securityContext) || $canMarkDeleted)
+				&& ($object->canUpdate($securityContext) || $object->canMarkDeleted($securityContext))
 			)
 			{
 				$onlyRead = false;
 			}
 
+
 			if ($object->canRead($securityContext))
 			{
 				if ($isFolder)
 				{
-					$openUrl = rtrim($listingPage, '/') . '/' . $object->getOriginalName() . '/';
-
-					if ($this->isViewByUnifiedLink)
-					{
-						$openUrl = $this->unifiedLinkUrl->addUlsToUrl($openUrl, $uls);
-					}
-
-					$exportData['OPEN_URL'] = $urlManager->encodeUrn($openUrl);
-
-					if ($this->isViewByUnifiedLink)
-					{
-						$ulsJs = htmlspecialcharsbx(CUtil::JSEscape($uls));
-						$ulsJs = "'$ulsJs'";
-					}
-					else
-					{
-						$ulsJs = 'null';
-					}
+					$exportData['OPEN_URL'] = $urlManager->encodeUrn(rtrim($listingPage, '/') . '/' . $object->getOriginalName() . '/');
 
 					$openAction = [
 						'id' => 'open',
@@ -816,9 +633,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 						'href' => $exportData['OPEN_URL'],
 						'onclick' => "BX.Disk['FolderListClass_{$this->componentId}'].openFolderByContextMenu(this, event, {$objectId}, {
 							id: {$objectId},
-							name: '" . CUtil::JSEscape($name) . "',
-							uniqueCode: '" . CUtil::JSEscape($object->getUniqueCode()) . "',
-							uls: $ulsJs,
+							name: '" . CUtil::JSEscape($name) . "'
 						});",
 					];
 				}
@@ -837,11 +652,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 				}
 				else
 				{
-					if ($this->isViewByUnifiedLink)
-					{
-						$detailPageFile = $this->unifiedLinkUrl->addUlsToUrl($detailPageFile, $objectUls);
-					}
-
 					$exportData['OPEN_URL'] = $urlManager->encodeUrn($detailPageFile);
 					$openAction = [
 						'id' => 'open',
@@ -859,7 +669,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 				{
 					$viewUnifiedLinkOptions = [];
 
-					if (!empty($this->analytics) && Availability::isAvailableForObject($object))
+					if (!empty($this->analytics))
 					{
 						$viewUnifiedLinkOptions['additionalQueryParams']['analytics'] = $this->analytics;
 					}
@@ -877,70 +687,33 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 
 				if ($isFile)
 				{
-					$downloadUrl = $urlManager->getUrlForDownloadFile($object);
-
-					if ($this->isViewByUnifiedLink)
-					{
-						$downloadUrl = $this->unifiedLinkUrl->addUlsToUrl($downloadUrl, $objectUls);
-					}
-
 					$actions[] = [
 						'className' => 'disk-folder-list-context-menu-item',
 						'icon' => '/bitrix/js/ui/actionpanel/images/ui_icon_actionpanel_download.svg',
 						"text" => Loc::getMessage('DISK_FOLDER_LIST_ACT_DOWNLOAD'),
-						"href" => $downloadUrl,
+						"href" => $urlManager->getUrlForDownloadFile($object),
 					];
 				}
 				elseif ($isFolder && $possibleToDownloadArchive && !$object->isDeleted())
 				{
-					if ($this->isViewByUnifiedLink)
-					{
-						$folderUniqueCodeJs = CUtil::JSEscape($object->getUniqueCode());
-						$folderUniqueCodeJs = "'$folderUniqueCodeJs'";
-
-						$downloadArchiveAction = "
-							event.preventDefault();
-							BX.Disk.FolderListClass_{$this->getComponentId()}.downloadFolderArchiveByUnifiedLink($folderUniqueCodeJs);
-						";
-
-						$uriToDownloadArchive = '#';
-					}
-					else
-					{
-						$uriToDownloadArchive = UrlManager::getInstance()->create(
-							action: 'disk.api.folder.downloadArchive',
-							params: [
-								'folderId' => $objectId,
-							],
-						);
-
-						$downloadArchiveAction = "
-							event.preventDefault();
-							BX.Disk.FolderListClass_{$this->getComponentId()}.checkFileLimit('" . $objectId . "', '" . $uriToDownloadArchive . "', " . $ulsJs . ");
-						";
-					}
+					$uriToDownloadArchive = UrlManager::getInstance()->create('disk.api.folder.downloadArchive', [
+						'folderId' => $objectId,
+					]);
 
 					$actions[] = [
 						'className' => 'disk-folder-list-context-menu-item',
 						'icon' => '/bitrix/js/ui/actionpanel/images/ui_icon_actionpanel_download.svg',
 						'text' => Loc::getMessage('DISK_FOLDER_LIST_ACT_DOWNLOAD'),
 						'href' => $uriToDownloadArchive,
-						'onclick' => $downloadArchiveAction,
+						"onclick" => "
+							event.preventDefault();
+							BX.Disk.FolderListClass_{$this->getComponentId()}.checkFileLimit('" . $objectId . "', '" . $uriToDownloadArchive . "');
+						",
 					];
 				}
 
 				if ($object->isDeleted() && $object->canRestore($securityContext))
 				{
-					if ($this->isViewByUnifiedLink)
-					{
-						$uniqueCodeJs = CUtil::JSEscape($object->getUniqueCode());
-						$uniqueCodeJs = "'$uniqueCodeJs'";
-					}
-					else
-					{
-						$uniqueCodeJs = 'null';
-					}
-
 					$actions[] = [
 						"text" => Loc::getMessage('DISK_TRASHCAN_ACT_RESTORE'),
 						'className' => 'disk-folder-list-context-menu-item',
@@ -948,8 +721,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 							object: {
 								id: {$object->getId()},
 								name: '" . CUtil::JSEscape($name) . "',
-								isFolder: " . ($isFolder? 'true' : 'false') . ",
-								uniqueCode: $uniqueCodeJs,
+								isFolder: " . ($isFolder? 'true' : 'false') . "
 							 }
 						})",
 					];
@@ -974,13 +746,13 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 					];
 				}
 
-				if ($supportsUnifiedLink)
-				{
-					$internalLink = $urlManager->getUnifiedLink($object, ['absolute' => true]);
-				}
-				elseif ($isFolder)
+				if ($isFolder)
 				{
 					$internalLink = $urlManager->getUrlFocusController('openFolderList', ['folderId' => $object->getId()], true);
+				}
+				elseif ($supportsUnifiedLink)
+				{
+					$internalLink = $urlManager->getUnifiedLink($object, ['absolute' => true]);
 				}
 				else
 				{
@@ -989,6 +761,8 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 						'cmd' => 'show',
 					], true);
 				}
+
+				$actionToShare = [];
 
 				$closeActionsMenu = "
 					(function() {
@@ -1007,18 +781,30 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 					})();
 				";
 
+				if (!$object->isDeleted() && Configuration::isPossibleToShowExternalLinkControl())
+				{
+					$actionToShare[] = [
+						"text" => Loc::getMessage('DISK_FOLDER_LIST_ACT_GET_EXT_LINK'),
+						'className' => 'disk-folder-list-context-menu-item',
+						"onclick" => $this->filterB24Feature(
+							$this->getExternalLinkFeature($object),
+							"BX.Disk['FolderListClass_{$this->componentId}'].openExternalLinkDetailSettingsWithEditing({$objectId});",
+						),
+					];
+				}
 
-				$actionToShare = $this->buildShareSectionItems(
-					$object,
-					$securityContext,
-					$internalLink,
-					$closeActionsMenu,
-					$objectId,
-					$name,
-					$isFolder,
-					$supportsUnifiedLink,
-					$supportsSharingAccessPopup,
-				);
+				if (!$object->isDeleted())
+				{
+					$actionToShare[] = [
+						"id" => "copy-buffer",
+						'className' => 'disk-folder-list-context-menu-item',
+						'dataset' => [
+							'preventCloseContextMenu' => true,
+						],
+						"text" => Loc::getMessage('DISK_FOLDER_LIST_ACT_COPY_INTERNAL_LINK'),
+						"onclick" => "BX.Disk['FolderListClass_{$this->componentId}'].copyLinkInternalLink('{$internalLink}', this);",
+					];
+				}
 
 				if (!$isFolder && !$object->isDeleted() && $isEnabledObjectLock && $object->canLock($securityContext))
 				{
@@ -1053,6 +839,62 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 					];
 				}
 
+				if (!$object->isDeleted() && !$object->canChangeRights($securityContext) && !$object->canShare($securityContext))
+				{
+					$actionToShare[] = [
+						"id" => "share",
+						'className' => 'disk-folder-list-context-menu-item',
+						"text" => Loc::getMessage('DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL_3'),
+						"onclick" => $this->filterB24Feature(
+							$isFolder ? 'disk_folder_sharing' : 'disk_file_sharing',
+							"{$closeActionsMenu}BX.Disk.showSharingDetailWithoutEdit({
+								ajaxUrl: '/bitrix/components/bitrix/disk.folder.list/ajax.php',
+								object: {
+									id: {$objectId},
+									name: '" . CUtil::JSEscape($name) . "',
+									isFolder: " . ($isFolder ? 'true' : 'false') . "
+								 }
+							});",
+						),
+					];
+				}
+				elseif (!$object->isDeleted() && $object->canChangeRights($securityContext))
+				{
+					$actionToShare[] = [
+						"id" => "share",
+						'className' => 'disk-folder-list-context-menu-item',
+						"text" => Loc::getMessage('DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL_3'),
+						"onclick" => $this->filterB24Feature(
+							$isFolder ? 'disk_folder_sharing' : 'disk_file_sharing',
+							"{$closeActionsMenu}BX.Disk['FolderListClass_{$this->componentId}'].showSharingDetailWithChangeRights({
+								object: {
+									id: {$objectId},
+									name: '" . CUtil::JSEscape($name) . "',
+									isFolder: " . ($isFolder ? 'true' : 'false') . "
+								 }
+							});",
+						),
+					];
+				}
+				elseif (!$object->isDeleted() && $object->canShare($securityContext))
+				{
+					$actionToShare[] = [
+						"id" => "share",
+						'className' => 'disk-folder-list-context-menu-item',
+						"text" => Loc::getMessage('DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL_3'),
+						"onclick" => $this->filterB24Feature(
+							$isFolder ? 'disk_folder_sharing' : 'disk_file_sharing',
+							"{$closeActionsMenu}BX.Disk['FolderListClass_{$this->componentId}'].showSharingDetailWithSharing({
+								object: {
+									id: {$objectId},
+									name: '" . CUtil::JSEscape($name) . "',
+									isFolder: " . ($isFolder ? 'true' : 'false') . "
+								 }
+							});",
+						),
+					];
+				}
+
 				if ($actionToShare)
 				{
 					$actions[] = [
@@ -1062,7 +904,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 						'className' => 'disk-folder-list-context-menu-item',
 						'dataset' => [
 							'preventCloseContextMenu' => true,
-							'testid' => 'disk-folder-list-menu-share-section',
 						],
 						'items' => $actionToShare,
 					];
@@ -1103,23 +944,29 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 						"text" => Loc::getMessage('DISK_FOLDER_LIST_ACT_COPY'),
 						'icon' => '/bitrix/js/ui/actionpanel/images/ui_icon_actionpanel_copy.svg',
 						'className' => 'disk-folder-list-context-menu-item',
-						"onclick" => "BX.Disk['FolderListClass_{$this->componentId}'].openCopyModalWindow(BX.Disk['FolderListClass_{$this->componentId}'].destinationRootObject, {
+						"onclick" => "BX.Disk['FolderListClass_{$this->componentId}'].openCopyModalWindow({
+							id: {$this->storage->getRootObjectId()},
+							canAdd: " . (int)$this->storage->canAdd($securityContext) . ",
+							name: '" . CUtil::JSEscape($storageTitle) . "'
+						}, {
 							id: {$objectId},
-							name: '" . CUtil::JSEscape($name) . "',
-							uls: " . ($this->isViewByUnifiedLink ? "'" . CUtil::JSEscape($objectUls) . "'" : 'null') . "
+							name: '" . CUtil::JSEscape($name) . "'
 						});",
 					];
 
-					if ($canMarkDeleted)
+					if ($object->canMarkDeleted($securityContext))
 					{
 						$actions[] = [
 							"text" => Loc::getMessage('DISK_FOLDER_LIST_ACT_MOVE'),
 							'icon' => '/bitrix/js/ui/actionpanel/images/ui_icon_actionpanel_move.svg',
 							'className' => 'disk-folder-list-context-menu-item',
-							"onclick" => "BX.Disk['FolderListClass_{$this->componentId}'].openMoveModalWindow(BX.Disk['FolderListClass_{$this->componentId}'].destinationRootObject, {
+							"onclick" => "BX.Disk['FolderListClass_{$this->componentId}'].openMoveModalWindow({
+								id: {$this->storage->getRootObjectId()},
+								canAdd: " . (int)$this->storage->canAdd($securityContext) . ",
+								name: '" . CUtil::JSEscape($storageTitle) . "'
+							}, {
 								id: {$objectId},
-								name: '" . CUtil::JSEscape($name) . "',
-								uls: " . ($this->isViewByUnifiedLink ? "'" . CUtil::JSEscape($objectUls) . "'" : 'null') . "
+								name: '" . CUtil::JSEscape($name) . "'
 							});",
 						];
 					}
@@ -1155,11 +1002,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 						],
 					);
 
-					if ($this->isViewByUnifiedLink)
-					{
-						$linkOnHistory = $this->unifiedLinkUrl->addUlsToUrl($linkOnHistory, $objectUls);
-					}
-
 					$actions[] = [
 						'text' => Loc::getMessage('DISK_FOLDER_LIST_ACT_SHOW_HISTORY'),
 						'icon' => '/bitrix/js/ui/actionpanel/images/ui_icon_actionpanel_history.svg',
@@ -1188,74 +1030,52 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 				);
 			}
 
-			if (!$object->isDeleted() && $canMarkDeleted && $object->isLink())
+			if ($object->canMarkDeleted($securityContext))
 			{
-				$actions[] = [
-					"id" => "detach",
-					'className' => 'disk-folder-list-context-menu-item',
-					"text" => Loc::getMessage('DISK_FOLDER_LIST_DETACH_BUTTON'),
-					'icon' => '/bitrix/js/ui/actionpanel/images/ui_icon_actionpanel_disconnect.svg',
-					"onclick" => "BX.Disk['FolderListClass_{$this->componentId}'].openConfirmDetach({
+				if ($object->isLink())
+				{
+					$actions[] = [
+						"id" => "detach",
+						'className' => 'disk-folder-list-context-menu-item',
+						"text" => Loc::getMessage('DISK_FOLDER_LIST_DETACH_BUTTON'),
+						'icon' => '/bitrix/js/ui/actionpanel/images/ui_icon_actionpanel_disconnect.svg',
+						"onclick" => "BX.Disk['FolderListClass_{$this->componentId}'].openConfirmDetach({
 								object: {
 									id: {$objectId},
 									name: '" . CUtil::JSEscape($name) . "',
 									isFolder: " . ($isFolder ? 'true' : 'false') . "
 								 }
 							})",
-				];
-			}
-			elseif (
-				$object->getCode() !== Folder::CODE_FOR_UPLOADED_FILES
-				&& (
-					(
-						!$object->isDeleted()
-						&& !$object->isLink()
-						&& ($canMarkDeleted || $canDelete)
-					)
-					|| ($object->isDeleted() && $canDelete)
-				)
-			)
-			{
-				if ($this->isViewByUnifiedLink)
-				{
-					$uniqueCodeJs = CUtil::JSEscape($object->getUniqueCode());
-					$uniqueCodeJs = "'$uniqueCodeJs'";
+					];
 				}
-				else
+				elseif ($object->getCode() !== Folder::CODE_FOR_UPLOADED_FILES)
 				{
-					$uniqueCodeJs = 'null';
-				}
-
-				$actions[] = [
-					"text" => Loc::getMessage('DISK_FOLDER_LIST_ACT_MARK_DELETED'),
-					'icon' => '/bitrix/js/ui/actionpanel/images/ui_icon_actionpanel_remove.svg',
-					'className' => 'disk-folder-list-context-menu-item',
-					"onclick" => "BX.Disk['FolderListClass_{$this->componentId}'].openConfirmDelete({
+					$actions[] = [
+						"text" => Loc::getMessage('DISK_FOLDER_LIST_ACT_MARK_DELETED'),
+						'icon' => '/bitrix/js/ui/actionpanel/images/ui_icon_actionpanel_remove.svg',
+						'className' => 'disk-folder-list-context-menu-item',
+						"onclick" => "BX.Disk['FolderListClass_{$this->componentId}'].openConfirmDelete({
 							object: {
 								id: {$objectId},
 								name: '" . CUtil::JSEscape($name) . "',
 								isDeleted: " . ($object->isDeleted() ? 'true' : 'false') . ",
-								isFolder: " . ($isFolder ? 'true' : 'false') . ",
-								uniqueCode: $uniqueCodeJs,
+								isFolder: " . ($isFolder ? 'true' : 'false') . "
 							 },
-							canMarkDeleted: " . ($canMarkDeleted ? 'true' : 'false') . ",
-							canDelete: " . ($canDelete ? 'true' : 'false') . "
+							canDelete: " . ($object->canDelete($securityContext) ? 'true' : 'false') . "
 						})",
-				];
+					];
+				}
 			}
 			$iconClass = Ui\Icon::getIconClassByObject($object, !empty($sharedObjectIds[$objectId]));
 			if ($isFolder)
 			{
 				$nameSpecialChars = htmlspecialcharsbx($name);
-				$ulsSpecialChars = htmlspecialcharsbx($uls);
-				$uniqueCodeSpecialChars = htmlspecialcharsbx($object->getUniqueCode());
-
 				$columnName = "
 					<table class=\"bx-disk-object-name\"><tr>
 							<td style=\"width: 45px;\">
 								<div data-object-id=\"{$objectId}\" class=\"js-disk-grid-open-folder bx-file-icon-container-small {$iconClass}\"></div>
 							</td>
-							<td><a class=\"bx-disk-folder-title js-disk-grid-folder\" id=\"disk_obj_{$objectId}\" href=\"{$exportData['OPEN_URL']}\" data-object-id=\"{$objectId}\" data-can-add=\"{$object->canAdd($securityContext)}\" data-unique-code=\"$uniqueCodeSpecialChars\" data-uls=\"$ulsSpecialChars\" onclick=\"BX.Disk['FolderListClass_{$this->componentId}'].openFolderByAnchor(this, event);\">{$nameSpecialChars}</a></td>
+							<td><a class=\"bx-disk-folder-title js-disk-grid-folder\" id=\"disk_obj_{$objectId}\" href=\"{$exportData['OPEN_URL']}\" data-object-id=\"{$objectId}\" data-can-add=\"{$object->canAdd($securityContext)}\" onclick=\"BX.Disk['FolderListClass_{$this->componentId}'].openFolderByAnchor(this, event);\">{$nameSpecialChars}</a></td>
 					</tr></table>
 				";
 			}
@@ -1263,18 +1083,9 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			{
 				$sourceUri = new Uri($urlManager->getUrlForDownloadFile($object));
 
-				if ($this->isViewByUnifiedLink)
-				{
-					$this->unifiedLinkUrl->addUlsToUri($sourceUri, $objectUls);
-				}
+				$accessInfo = $this->scopeTokenService->grantAccessWithScope($object, $this->gridOptions->getGridId());
 
-				$encryptedFileData = $this->fileDataParameterService->getEncryptedFileData($object);
-				if ($encryptedFileData !== null)
-				{
-					$sourceUri->addParams([
-						FileDataParameterService::PARAMETER_NAME => $encryptedFileData,
-					]);
-				}
+				$sourceUri->addParams(['_esd' => $accessInfo['encryptedScope'] ?? '']);
 
 				$fileData = [
 					'ID' => $object->getFileId(),
@@ -1296,25 +1107,43 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 						'action' => "BX.Disk.Viewer.Actions.runActionCopyToMe",
 						'params' => [
 							'objectId' => $objectId,
-							'uls' => $this->isViewByUnifiedLink ? $objectUls : null,
 						],
 						'extension' => 'disk.viewer.actions',
 						'buttonIconClass' => 'ui-btn-icon-cloud',
 					])
 				;
 
-				if ($this->isViewByUnifiedLink)
+				if ($isFile && $object->canUpdate($securityContext))
 				{
-					$attr->setAttribute('data-uls', $objectUls);
-				}
+					$documentName = \CUtil::JSEscape($name);
+					$items = [];
+					if (DocumentHandler::isEditable($object->getExtension()))
+					{
+						foreach ($this->getDocumentHandlersForEditingFile() as $handlerData)
+						{
+							$items[] = [
+								'text' => $handlerData['name'],
+								'onclick' => "BX.Disk.Viewer.Actions.runActionEdit({name: '" . CUtil::JSEscape($documentName) . "', objectId: {$objectId}, serviceCode: '{$handlerData['code']}'})",
+							];
+						}
+					}
 
-				if ($isFile && $object->canUpdate($securityContext) && !$isBoard)
-				{
-					$this->addEditActionToViewerAttributes(
-						attr: $attr,
-						file: $object,
-						uls: $this->isViewByUnifiedLink ? $objectUls : null,
-					);
+					if (!$isBoard)
+					{
+						$attr->addAction(
+							[
+								'type' => 'edit',
+								'buttonIconClass' => ' ',
+								'action' => 'BX.Disk.Viewer.Actions.runActionDefaultEdit',
+								'params' => [
+									'objectId' => $objectId,
+									'name' => $documentName,
+									'dependsOnService' => $items ? null : LocalDocumentController::getCode(),
+								],
+								'items' => $items,
+							],
+						);
+					}
 				}
 
 				$attr->addAction([
@@ -1322,7 +1151,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 					'action' => 'BX.Disk.Viewer.Actions.runActionInfo',
 					'params' => [
 						'objectId' => $objectId,
-						'uls' => $this->isViewByUnifiedLink ? $objectUls : null,
 					],
 					'extension' => 'disk.viewer.actions',
 				]);
@@ -1350,11 +1178,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 						);
 					}
 				}
-				elseif (
-					$supportsUnifiedLink
-					&& !empty($this->analytics)
-					&& Availability::isAvailableForObject($object)
-				)
+				elseif ($isFile && $supportsUnifiedLink && !empty($this->analytics))
 				{
 					$attr->setUnifiedLinkOptions([
 						'additionalQueryParams' => [
@@ -1452,23 +1276,16 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 				$columns['BIZPROC'] = $columnsBizProc["BIZPROC"];
 			}
 
-			$attrs = [
-				'data-can-destroy' => (int)$canDelete,
-				'data-is-folder' => $isFolder,
-				'data-is-file' => !$isFolder,
-			];
-
-			if ($this->isViewByUnifiedLink)
-			{
-				$attrs['data-unique-code'] = $object->getUniqueCode();
-			}
-
 			$rows[] = [
 				'id' => $objectId,
 				'object' => $object,
 				'data' => $exportData,
 				'columns' => $columns,
-				'attrs' => $attrs,
+				'attrs' => [
+					'data-can-destroy' => $object->canDelete($securityContext),
+					'data-is-folder' => $isFolder,
+					'data-is-file' => !$isFolder,
+				],
 				'actions' => $actions,
 			];
 		}
@@ -1609,7 +1426,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 		{
 			$buttons = [
 				$restoreLink,
-				$this->isViewByUnifiedLink ? null : $destroyLink,
+				$destroyLink,
 			];
 		}
 		else
@@ -1645,41 +1462,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 		return FileAttributes::tryBuildByFileId($file->getFileId(), $sourceUri, $file)
 			->setObjectId($file->getId())
 		;
-	}
-
-	private function addEditActionToViewerAttributes(FileAttributes $attr, File $file, ?string $uls = null): void
-	{
-		$documentName = \CUtil::JSEscape($file->getName());
-		$items = [];
-
-		if (DocumentHandler::isEditable($file->getExtension()))
-		{
-			$objectUlsJs = CUtil::JSEscape($uls ?? '');
-			$objectId = $file->getId();
-
-			foreach ($this->getDocumentHandlersForEditingFile() as $handlerData)
-			{
-				$items[] = [
-					'text' => $handlerData['name'],
-					'onclick' => "BX.Disk.Viewer.Actions.runActionEdit({name: '" . CUtil::JSEscape($documentName) . "', objectId: {$objectId}, serviceCode: '{$handlerData['code']}', uls: '{$objectUlsJs}'})",
-				];
-			}
-		}
-
-		$attr->addAction(
-			[
-				'type' => 'edit',
-				'buttonIconClass' => ' ',
-				'action' => 'BX.Disk.Viewer.Actions.runActionDefaultEdit',
-				'params' => [
-					'objectId' => $file->getId(),
-					'name' => $documentName,
-					'dependsOnService' => $items ? null : LocalDocumentController::getCode(),
-					'uls' => $uls,
-				],
-				'items' => $items,
-			],
-		);
 	}
 
 	private function getListingPage(BaseObject $object, $relativePath = null)
@@ -1787,11 +1569,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			{
 				$filter['>DELETE_TIME'] = DateTime::createFromTimestamp(time() - $ttl * 86400);
 			}
-
-			if ($this->isViewByUnifiedLink)
-			{
-				$filter['DELETED_BY'] = CurrentUser::get()->getId();
-			}
 		}
 		else
 		{
@@ -1815,7 +1592,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			|| $filterData['FILTER_APPLIED'] != true
 		)
 		{
-			$parameters['filter'] = array_merge($parameters['filter'] ?? [], $filter);
+			$parameters['filter'] = array_merge($parameters['filter'], $filter);
 
 			return $parameters;
 		}
@@ -2400,7 +2177,17 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			return [];
 		}
 
-		return array_values(Driver::getInstance()->getDocumentHandlersManager()->getHandlersForCreatingFile());
+		$list = [];
+		$documentHandlersManager = Driver::getInstance()->getDocumentHandlersManager();
+		foreach ($documentHandlersManager->getHandlers() as $handler)
+		{
+			if ($handler instanceof Contract\FileCreatable)
+			{
+				$list[] = $handler;
+			}
+		}
+
+		return $list;
 	}
 
 	private function buildPathToDiskVolume()
@@ -2611,15 +2398,7 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			return false;
 		}
 
-		if (
-			$this->isViewByUnifiedLink
-			&& (int)$object->getParentId() !== (int)$this->folder->getRealObjectId()
-		)
-		{
-			return false;
-		}
-
-		if (!$object->canRename($object->getStorage()->getCurrentUserSecurityContext($this->isViewByUnifiedLink)))
+		if (!$object->canRename($object->getStorage()->getCurrentUserSecurityContext()))
 		{
 			return false;
 		}
@@ -2706,43 +2485,11 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 	private function getRootBreadcrumb()
 	{
 		$proxyType = $this->storage->getProxyType();
-		$rootObject = $this->storage->getRootObject();
 
 		return [
 			'NAME' => $proxyType->getTitleForCurrentUser(),
 			'LINK' => $proxyType->getBaseUrlFolderList(),
 			'ID' => $this->isTrashMode() ? null : $this->storage->getRootObjectId(),
-			'ULS' => $this->isViewByUnifiedLink ? $this->getUlsForNavigation($this->storage->getRootObjectId()) : null,
-			'UNIQUE_CODE' => $this->isViewByUnifiedLink ? $rootObject?->getUniqueCode() : null,
-		];
-	}
-
-	private function getDestinationRootObject(): array
-	{
-		if (!$this->isViewByUnifiedLink || $this->isTrashMode())
-		{
-			$securityContext = $this->storage->getCurrentUserSecurityContext($this->isViewByUnifiedLink);
-
-			return [
-				'id' => $this->storage->getRootObjectId(),
-				'canAdd' => $this->storage->canAdd($securityContext),
-				'name' => $this->storage->getProxyType()->getTitleForCurrentUser(),
-			];
-		}
-
-		$userStorage = Driver::getInstance()->getStorageByUserId($this->getUser()->getId());
-
-		if (!$userStorage)
-		{
-			return [];
-		}
-
-		$securityContext = $userStorage->getCurrentUserSecurityContext();
-
-		return [
-			'id' => $userStorage->getRootObjectId(),
-			'canAdd' => $userStorage->canAdd($securityContext),
-			'name' => $userStorage->getProxyType()->getTitleForCurrentUser(),
 		];
 	}
 
@@ -2752,8 +2499,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 
 		$crumbs = [];
 		$parts = explode('/', trim($this->arParams['RELATIVE_PATH'], '/'));
-		$uniqueCodesById = $this->getBreadcrumbUniqueCodesById($this->arParams['RELATIVE_ITEMS']);
-
 		foreach ($this->arParams['RELATIVE_ITEMS'] as $i => $item)
 		{
 			if (empty($item))
@@ -2762,95 +2507,41 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 			}
 
 			$path = implode('/', (array_slice($parts, 0, $i + 1)));
-
-			$link = rtrim(
-				string: CComponentEngine::MakePathFromTemplate(
-					template: $template,
-					arParams: [
-						'PATH' => $path,
-						'TRASH_PATH' => $path,
-					],
-				),
-				characters: '/',
-			) . '/';
-
-			$crumb = [
+			$crumbs[] = [
 				'ID' => $item['ID'],
 				'NAME' => Text::cleanTrashCanSuffix($item['NAME']),
+				'LINK' => rtrim(
+					CComponentEngine::MakePathFromTemplate(
+						$template,
+						[
+							'PATH' => $path,
+							'TRASH_PATH' => $path,
+						],
+					),
+					'/',
+				) . '/',
 			];
-
-			if ($this->isViewByUnifiedLink)
-			{
-				$uls = $this->getUlsForNavigation($item['ID']);
-				$link = $this->unifiedLinkUrl->addUlsToUrl($link, $uls);
-				$crumb['ULS'] = $uls;
-				$crumb['UNIQUE_CODE'] = $uniqueCodesById[$item['ID']] ?? null;
-			}
-
-			$crumb['LINK'] = $link;
-
-			$crumbs[] = $crumb;
 		}
 
 		if ($this->isTrashMode())
 		{
-			$trashcanCrumb = [
-				'ID' => $this->storage->getRootObjectId(),
-				'NAME' => Loc::getMessage('DISK_TRASHCAN_NAME'),
-				'LINK' => $this->buildPathToUserTrashcanList(),
-			];
-
-			if ($this->isViewByUnifiedLink)
-			{
-				$trashcanCrumb['ULS'] = $this->getUlsForNavigation($this->storage->getRootObjectId());
-				$trashcanCrumb['UNIQUE_CODE'] = $this->storage->getRootObject()?->getUniqueCode();
-			}
-
 			array_unshift(
 				$crumbs,
-				$trashcanCrumb,
+				[
+					'ID' => $this->storage->getRootObjectId(),
+					'NAME' => Loc::getMessage('DISK_TRASHCAN_NAME'),
+					'LINK' => CComponentEngine::MakePathFromTemplate(
+						$this->arParams['PATH_TO_TRASHCAN_LIST'],
+						[
+							'TRASH_PATH' => '',
+						],
+					),
+				],
 			);
 		}
 
+
 		return $crumbs;
-	}
-
-	private function getBreadcrumbUniqueCodesById(array $relativeItems): array
-	{
-		if (!$this->isViewByUnifiedLink)
-		{
-			return [];
-		}
-
-		$folderIds = [];
-
-		foreach ($relativeItems as $item)
-		{
-			if (!empty($item['ID']))
-			{
-				$folderIds[] = (int)$item['ID'];
-			}
-		}
-
-		if (empty($folderIds))
-		{
-			return [];
-		}
-
-		$uniqueCodesById = [];
-
-		$folders = Folder::getModelList([
-			'filter' => [
-				'@ID' => array_values(array_unique($folderIds)),
-			],
-		]);
-
-		foreach ($folders as $folder)
-		{
-			$uniqueCodesById[$folder->getId()] = $folder->getUniqueCode();
-		}
-
-		return $uniqueCodesById;
 	}
 
 	private function getConfigurationOfCloudDocument()
@@ -3042,64 +2733,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 		return false;
 	}
 
-	private function isViewByUnifiedLink(): bool
-	{
-		$uls = $this->unifiedLinkUrl->getUlsFromRequest($this->request);
-
-		if (!is_string($uls))
-		{
-			return false;
-		}
-
-		if ($this->isTrashMode())
-		{
-			return $this->unifiedLinkAccessService->validateTrashUlsForObjectId(
-				objectId: $this->storage->getRootObjectId(),
-				uls: $uls,
-			);
-		}
-
-		if (!$this->unifiedLinkAccessService->validateUlsForObjectId($this->folder->getId(), $uls))
-		{
-			return false;
-		}
-
-		$accessResult = $this->unifiedLinkAccessService->checkAll($this->folder);
-
-		return $accessResult->getMaxAccessLevel()->canRead()
-			&& !$accessResult->isOnlyPermissionSystemAccess()
-		;
-	}
-
-	private function buildPathToUserTrashcanList(): string
-	{
-		$url = $this->storage->getProxyType()->getBaseUrlTashcanList();
-
-		if (!$this->isViewByUnifiedLink)
-		{
-			return $url;
-		}
-
-		$uri = new Uri($url);
-
-		$this->unifiedLinkUrl->addUlsToUri(
-			uri: $uri,
-			uls: $this->unifiedLinkAccessService->getTrashUlsForObjectId($this->storage->getRootObjectId()),
-		);
-
-		return (string)$uri;
-	}
-
-	private function getUlsForNavigation(mixed $objectId): string
-	{
-		if ($this->isTrashMode())
-		{
-			return $this->unifiedLinkAccessService->getTrashUlsForObjectId($this->storage->getRootObjectId());
-		}
-
-		return $this->unifiedLinkAccessService->getUlsForObjectId($objectId);
-	}
-
 	private function isCollaberTourOnAddButtonViewed(): bool
 	{
 		$user = $this->getUser();
@@ -3109,214 +2742,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 		}
 
 		return false;
-	}
-
-	private function buildShareSectionItems(
-		BaseObject $object,
-		SecurityContext $securityContext,
-		string $internalLink,
-		string $closeActionsMenu,
-		int $objectId,
-		string $objectName,
-		bool $isFolder,
-		bool $supportsUnifiedLink,
-		bool $supportsSharingAccessPopup,
-	): array
-	{
-		if ($supportsUnifiedLink)
-		{
-			return $this->buildUnifiedShareMenuItems(
-				$object,
-				$securityContext,
-				$internalLink,
-				$closeActionsMenu,
-				$objectId,
-				$objectName,
-				$isFolder,
-				$supportsSharingAccessPopup,
-			);
-		}
-
-		return $this->buildLegacyShareMenuItems(
-			$object,
-			$securityContext,
-			$internalLink,
-			$closeActionsMenu,
-			$objectId,
-			$objectName,
-			$isFolder,
-		);
-	}
-
-	private function buildUnifiedShareMenuItems(
-		BaseObject $object,
-		SecurityContext $securityContext,
-		string $internalLink,
-		string $closeActionsMenu,
-		int $objectId,
-		string $objectName,
-		bool $isFolder,
-		bool $supportsSharingAccessPopup,
-	): array
-	{
-		$items = [];
-
-		if (!$object->isDeleted())
-		{
-			$items[] = [
-				'id' => 'copy-buffer',
-				'className' => 'disk-folder-list-context-menu-item',
-				'dataset' => [
-					'preventCloseContextMenu' => true,
-				],
-				'text' => Loc::getMessage('DISK_FOLDER_LIST_ACT_COPY_LINK'),
-				'onclick' => "BX.Disk['FolderListClass_{$this->componentId}'].copyLinkInternalLink('{$internalLink}', this);",
-			];
-		}
-
-		$sharingItem = $this->buildSharingMenuItem(
-			$object,
-			$securityContext,
-			$closeActionsMenu,
-			$objectId,
-			$objectName,
-			$isFolder,
-			$supportsSharingAccessPopup,
-			Loc::getMessage('DISK_FOLDER_LIST_ACCESS_BY_LINK'),
-		);
-
-		if ($sharingItem !== null)
-		{
-			$items[] = $sharingItem;
-		}
-
-		return $items;
-	}
-
-	private function buildLegacyShareMenuItems(
-		BaseObject $object,
-		SecurityContext $securityContext,
-		string $internalLink,
-		string $closeActionsMenu,
-		int $objectId,
-		string $objectName,
-		bool $isFolder,
-	): array
-	{
-		$items = [];
-
-		if (Configuration::isEnabledExternalLink() && !$object->isDeleted())
-		{
-			$externalLinkOnClick = "BX.Disk['FolderListClass_{$this->componentId}'].openExternalLinkDetailSettingsWithEditing({$objectId});";
-
-			$items[] = [
-				'id' => 'ext-link',
-				'className' => 'disk-folder-list-context-menu-item',
-				'text' => Loc::getMessage('DISK_FOLDER_LIST_ACT_GET_EXT_LINK'),
-				'onclick' => $this->filterB24Feature(
-					$this->getExternalLinkFeature($object),
-					$closeActionsMenu . $externalLinkOnClick,
-				),
-			];
-		}
-
-		if (!$object->isDeleted())
-		{
-			$items[] = [
-				'id' => 'copy-buffer',
-				'className' => 'disk-folder-list-context-menu-item',
-				'dataset' => [
-					'preventCloseContextMenu' => true,
-				],
-				'text' => Loc::getMessage('DISK_FOLDER_LIST_ACT_COPY_INTERNAL_LINK'),
-				'onclick' => "BX.Disk['FolderListClass_{$this->componentId}'].copyLinkInternalLink('{$internalLink}', this);",
-			];
-		}
-
-		$sharingItem = $this->buildSharingMenuItem(
-			$object,
-			$securityContext,
-			$closeActionsMenu,
-			$objectId,
-			$objectName,
-			$isFolder,
-			false,
-			Loc::getMessage('DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL_2'),
-		);
-
-		if ($sharingItem !== null)
-		{
-			$items[] = $sharingItem;
-		}
-
-		return $items;
-	}
-
-	private function buildSharingMenuItem(
-		BaseObject $object,
-		SecurityContext $securityContext,
-		string $closeActionsMenu,
-		int $objectId,
-		string $objectName,
-		bool $isFolder,
-		bool $supportsSharingAccessPopup,
-		string $text,
-	): ?array
-	{
-		if ($object->isDeleted())
-		{
-			return null;
-		}
-
-		if (!$object->canChangeRights($securityContext) && !$object->canShare($securityContext))
-		{
-			$mode = 'without-edit';
-		}
-		elseif ($object->canChangeRights($securityContext))
-		{
-			$mode = 'with-change-rights';
-		}
-		elseif ($object->canShare($securityContext))
-		{
-			$mode = 'with-sharing';
-		}
-		else
-		{
-			return null;
-		}
-
-		$uniqueCode = null;
-		if ($supportsSharingAccessPopup)
-		{
-			$uniqueCode = $object->getUniqueCode();
-		}
-
-		$clickJsHandler = $this->getSharingPopupOnClick(
-			$closeActionsMenu,
-			$objectId,
-			$objectName,
-			$supportsSharingAccessPopup,
-			$mode,
-			$uniqueCode,
-		);
-
-		if (!$supportsSharingAccessPopup)
-		{
-			$clickJsHandler = $this->filterB24Feature(
-				feature: $isFolder ? 'disk_folder_sharing' : 'disk_file_sharing',
-				js: $clickJsHandler,
-			);
-		}
-
-		return [
-			'id' => 'share',
-			'className' => 'disk-folder-list-context-menu-item',
-			'dataset' => [
-				'testid' => 'disk-folder-list-menu-sharing',
-			],
-			'text' => $text,
-			'onclick' => $clickJsHandler,
-		];
 	}
 
 	private function getExternalLinkFeature(BaseObject $object): string
@@ -3335,48 +2760,6 @@ class CDiskFolderListComponent extends DiskComponent implements Controllerable
 		}
 
 		return 'disk_manual_external_link';
-	}
-
-	private function getSharingPopupOnClick(
-		string $closeActionsMenu,
-		int $objectId,
-		string $objectName,
-		bool $supportsSharingAccessPopup,
-		string $mode,
-		?string $uniqueCode = null,
-	): string
-	{
-		$escapedObjectName = CUtil::JSEscape($objectName);
-		$escapedMode = CUtil::JSEscape($mode);
-		$escapedUniqueCode = ($uniqueCode === null || $uniqueCode === '')
-			? 'null'
-			: "'" . CUtil::JSEscape($uniqueCode) . "'";
-
-		if (!$supportsSharingAccessPopup)
-		{
-			return <<<JS
-{$closeActionsMenu}
-BX.Runtime.loadExtension('disk.sharing-members-popup').then((exports) => {
-	const popup = new exports.SharingMembersPopup();
-	popup.open({
-		objectId: {$objectId},
-		objectName: '{$escapedObjectName}',
-		mode: '{$escapedMode}'
-	});
-});
-JS;
-		}
-
-		return <<<JS
-{$closeActionsMenu}
-BX.Runtime.loadExtension('disk.sharing-access-popup').then((exports) => {
-	const popup = new exports.SharingPopupDialog();
-	popup.open({
-		objectId: {$objectId},
-		uniqueCode: {$escapedUniqueCode}
-	});
-});
-JS;
 	}
 
 	private function isInCollabFolder(): bool

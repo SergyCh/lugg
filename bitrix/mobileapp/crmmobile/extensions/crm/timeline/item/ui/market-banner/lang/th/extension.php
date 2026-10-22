@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_TIMELINE_ITEM_MARKET_TITLE"] = "Bitrix24.Market";

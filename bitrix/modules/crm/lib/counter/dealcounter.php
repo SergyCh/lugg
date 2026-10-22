@@ -4,7 +4,6 @@ namespace Bitrix\Crm\Counter;
 
 use Bitrix\Crm\Service\Container;
 use Bitrix\Main;
-use Bitrix\Main\Web\Uri;
 
 class DealCounter extends EntityCounter
 {
@@ -37,7 +36,7 @@ class DealCounter extends EntityCounter
 			$url = $this->getEntityListPath();
 		}
 
-		return (string)(new Uri($url))->addParams($urlParams);
+		return \CHTTP::urlAddParams($url, $urlParams);
 	}
 
 	protected function getEntityListPath()

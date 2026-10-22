@@ -1,8 +1,9 @@
 .tasks-field-group-group {
+	max-width: -webkit-max-content;
 	max-width: max-content;
 }
 
-.tasks-field-group-group:not(.--secret):not(.--restricted) {
+.tasks-field-group-group:not(.--secret) {
 	cursor: pointer;
 }
 
@@ -26,8 +27,152 @@
 	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
 }
 
-.ui-chip[data-task-chip-id="groupId"]:focus-visible {
-	outline-color: var(--ui-color-accent-main-link);
+.tasks-field-group-stage {
+	--stage-color: #0075FF;
+	--stage-background: #E6F4FF;
+
+	position: relative;
+	display: flex;
+	max-width: -webkit-max-content;
+	max-width: max-content;
+	font-weight: var(--ui-font-weight-medium);
+	font-size: var(--ui-font-size-xs);
+	cursor: pointer;
+}
+
+.tasks-field-group-stage.--readonly {
+	cursor: default;
+}
+
+.tasks-field-group-stage-text-container {
+	display: flex;
+	align-items: center;
+	min-width: 140px;
+	padding: 5px 0 5px 10px;
+	border-radius: 6px 0 0 6px;
+	background: var(--stage-background);
+	color: var(--ui-color-base-1);
+}
+
+.tasks-field-group-stage-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tasks-field-group-stage.--dark .tasks-field-group-stage-text {
+	color: var(--stage-color);
+}
+
+.tasks-field-group-stage-arrow {
+	margin-left: -1px;
+	min-width: 34px;
+	min-height: 27px;
+	-webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg viewBox='0 0 29 26' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h16.233a8 8 0 016.612 3.497l4.675 6.866a4 4 0 01.072 4.393l-4.772 7.528A8 8 0 0116.063 26H0V0z' fill='%23E6F4FF'/%3E%3C/svg%3E");
+	-webkit-mask-repeat: no-repeat;
+	background: var(--stage-background);
+}
+
+.tasks-field-group-stage .ui-icon-set {
+	--ui-icon-set__icon-size: 20px;
+	--ui-icon-set__icon-color: var(--ui-color-base-1);
+
+	position: absolute;
+	right: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+	opacity: 0.52;
+	transition: none;
+}
+
+.tasks-field-group-stage.--dark .ui-icon-set {
+	--ui-icon-set__icon-color: var(--stage-color);
+}
+
+.tasks-field-group-stage-loader {
+	position: relative;
+	display: flex;
+	align-items: center;
+	height: 27px;
+}
+
+.tasks-field-epic {
+	overflow: hidden;
+	margin-right: 10px;
+	display: flex;
+	align-items: center;
+	max-width: -webkit-max-content;
+	max-width: max-content;
+	padding: 3px 3px 3px 10px;
+	border-radius: var(--ui-border-radius-xs);
+	white-space: nowrap;
+	color: var(--ui-color-base-1);
+	background: var(--ui-color-base-7);
+	cursor: pointer;
+}
+
+.tasks-field-epic.--filled {
+	--epic-color: #00C0D5;
+	--epic-background: #00BFD51A;
+	background: var(--epic-background);
+}
+
+.tasks-field-epic.--dark {
+	color: var(--epic-color);
+}
+
+.tasks-field-epic-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.tasks-field-epic .ui-icon-set {
+	margin-left: 3px;
+	--ui-icon-set__icon-size: 20px;
+	--ui-icon-set__icon-color: var(--ui-color-base-4);
+}
+
+.tasks-field-epic.--dark .ui-icon-set {
+	--ui-icon-set__icon-color: var(--epic-color);
+}
+
+.tasks-field-epic-loader {
+	display: flex;
+	align-items: center;
+	height: 26px;
+}
+
+.tasks-field-story-points {
+	display: flex;
+	align-items: center;
+	min-height: 26px;
+}
+
+.tasks-field-story-points-text {
+	padding: 2px 10px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	border-radius: 1in;
+	background: var(--ui-color-base-7);
+	cursor: text;
+}
+
+.tasks-field-story-points.--filled .tasks-field-story-points-text {
+	background: var(--ui-color-accent-soft-blue-3);
+	color: var(--ui-color-accent-main-primary);
+}
+
+.tasks-field-story-points-input {
+	flex: 1;
+	padding: 4px 6px;
+	border: var(--ui-border-width-thin) solid var(--ui-color-accent-main-link);
+	border-radius: var(--ui-border-radius-xs);
+}
+
+.tasks-field-story-points-loader {
+	display: flex;
+	align-items: center;
+	height: 26px;
 }
 
 .tasks-field-group-popup-header {
@@ -83,198 +228,4 @@
 	text-overflow: ellipsis;
 	color: var(--ui-color-base-2);
 	font-size: var(--ui-font-size-md);
-}
-
-/* stage button reset */
-.tasks-field-group-stage {
-	appearance: none;
-	margin: 0;
-	padding: 0;
-	border: none;
-	background-color: transparent;
-	color: inherit;
-	font-family: inherit;
-	text-align: left;
-}
-/* stage button reset end */
-
-.tasks-field-group-stage {
-	--stage-color: var(--ui-color-accent-main-primary);
-	--stage-background: var(--ui-color-accent-soft-blue-2);
-
-	position: relative;
-	display: flex;
-	max-width: max-content;
-	font-weight: var(--ui-font-weight-medium);
-	font-size: var(--ui-font-size-xs);
-	cursor: pointer;
-}
-
-.tasks-field-group-stage:focus-visible {
-	outline: 1px solid var(--ui-color-accent-main-link);
-	outline-offset: 2px;
-	border-radius: 6px;
-}
-
-.tasks-field-group-stage.--readonly {
-	cursor: default;
-}
-
-.tasks-field-group-stage-text-container {
-	display: flex;
-	align-items: center;
-	min-width: min(140px, 100%);
-	padding: 5px 0 5px 10px;
-	border-radius: 6px 0 0 6px;
-	background: var(--stage-background);
-	color: var(--ui-color-base-1);
-}
-
-.tasks-field-group-stage-text {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.tasks-field-group-stage.--dark .tasks-field-group-stage-text {
-	color: var(--stage-color);
-}
-
-.tasks-field-group-stage-arrow {
-	margin-left: -1px;
-	min-width: 34px;
-	min-height: 27px;
-	-webkit-mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 29 26' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0H16.2325C18.8794 0 21.355 1.30926 22.8449 3.49709L27.5202 10.3627C28.4184 11.6817 28.4467 13.4083 27.5923 14.756L22.8196 22.2837C21.3525 24.5978 18.8031 26 16.0631 26H0V0Z' fill='%23E6F4FF'/%3E%3C/svg%3E%0A");
-	-webkit-mask-repeat: no-repeat;
-	background: var(--stage-background);
-}
-
-.tasks-field-group-stage .ui-icon-set {
-	--ui-icon-set__icon-size: 20px;
-	--ui-icon-set__icon-color: var(--ui-color-base-1);
-
-	position: absolute;
-	right: 12px;
-	top: 50%;
-	transform: translateY(-50%);
-	opacity: 0.52;
-	transition: none;
-}
-
-.tasks-field-group-stage.--dark .ui-icon-set {
-	--ui-icon-set__icon-color: var(--stage-color);
-}
-
-.tasks-field-group-stage-loader {
-	position: relative;
-	display: flex;
-	align-items: center;
-	height: 27px;
-}
-
-/* epic button reset */
-.tasks-field-epic {
-	appearance: none;
-	border: none;
-	font: inherit;
-	text-align: left;
-}
-/* epic button reset end */
-
-.tasks-field-epic {
-	overflow: hidden;
-	margin-right: 10px;
-	display: flex;
-	align-items: center;
-	max-width: max-content;
-	padding: 3px 3px 3px 10px;
-	border-radius: var(--ui-border-radius-xs);
-	white-space: nowrap;
-	color: var(--ui-color-base-1);
-	background: var(--ui-color-base-7);
-	cursor: pointer;
-}
-
-.tasks-field-epic:focus-visible {
-	outline: 1px solid var(--ui-color-accent-main-link);
-	outline-offset: 2px;
-}
-
-.tasks-field-epic.--filled {
-	--epic-color: var(--ui-color-stage-bg-3);
-	--epic-background: color-mix(in srgb, var(--ui-color-stage-bg-3) 10%, transparent);
-	background: var(--epic-background);
-}
-
-.tasks-field-epic.--dark {
-	color: var(--epic-color);
-}
-
-.tasks-field-epic-title {
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.tasks-field-epic .ui-icon-set {
-	margin-left: 3px;
-	--ui-icon-set__icon-size: 20px;
-	--ui-icon-set__icon-color: var(--ui-color-base-4);
-}
-
-.tasks-field-epic.--dark .ui-icon-set {
-	--ui-icon-set__icon-color: var(--epic-color);
-}
-
-.tasks-field-epic-loader {
-	display: flex;
-	align-items: center;
-	height: 26px;
-}
-
-.tasks-field-story-points {
-	display: flex;
-	align-items: center;
-	min-height: 26px;
-}
-
-/* story points button reset */
-.tasks-field-story-points-text {
-	appearance: none;
-	margin: 0;
-	border: none;
-	color: inherit;
-	text-align: left;
-}
-/* story points button reset end */
-
-.tasks-field-story-points-text {
-	padding: 2px 10px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	border-radius: 1in;
-	background: var(--ui-color-base-7);
-	cursor: text;
-}
-
-.tasks-field-story-points-text:focus-visible {
-	outline: 1px solid var(--ui-color-accent-main-link);
-	outline-offset: 2px;
-}
-
-.tasks-field-story-points.--filled .tasks-field-story-points-text {
-	background: var(--ui-color-accent-soft-blue-3);
-	color: var(--ui-color-accent-main-primary);
-}
-
-.tasks-field-story-points-input {
-	flex: 1;
-	padding: 4px 6px;
-	border: var(--ui-border-width-thin) solid var(--ui-color-accent-main-link);
-	border-radius: var(--ui-border-radius-xs);
-}
-
-.tasks-field-story-points-loader {
-	display: flex;
-	align-items: center;
-	height: 26px;
 }

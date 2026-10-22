@@ -2,7 +2,7 @@ import { Dom, Type } from 'main.core';
 import { mapActions, mapGetters } from 'ui.vue3.vuex';
 
 import { Model } from 'tasks.v2.const';
-import { checkListService, activeFieldRegistry } from 'tasks.v2.provider.service.check-list-service';
+import { checkListService } from 'tasks.v2.provider.service.check-list-service';
 import type { TaskModel } from 'tasks.v2.model.tasks';
 import type { CheckListModel } from 'tasks.v2.model.check-list';
 import type { UserModel } from 'tasks.v2.model.users';
@@ -36,7 +36,6 @@ export const CheckListItemMixin = {
 		'emptyBlur',
 		'show',
 		'hide',
-		'formattingSelectionChange',
 	],
 	setup(): { task: TaskModel } {},
 	data(): Object
@@ -89,11 +88,11 @@ export const CheckListItemMixin = {
 		},
 		canModify(): boolean
 		{
-			return this.item?.actions?.modify === true;
+			return this.item?.actions.modify === true;
 		},
 		canRemove(): boolean
 		{
-			return this.item?.actions?.remove === true;
+			return this.item?.actions.remove === true;
 		},
 		canToggle(): boolean
 		{
@@ -102,7 +101,7 @@ export const CheckListItemMixin = {
 				return false;
 			}
 
-			return this.item?.actions?.toggle === true;
+			return this.item?.actions.toggle === true;
 		},
 		hasAttachments(): boolean
 		{
@@ -130,18 +129,6 @@ export const CheckListItemMixin = {
 		auditors(): ?UserModel[]
 		{
 			return this.item.auditors;
-		},
-		accomplicesLabel(): string
-		{
-			return this.loc('TASKS_V2_CHECK_LIST_ITEM_PRINT_ACCOMPLICES', {
-				'#USERS#': this.getUserNames(this.accomplices),
-			});
-		},
-		auditorsLabel(): string
-		{
-			return this.loc('TASKS_V2_CHECK_LIST_ITEM_PRINT_AUDITORS', {
-				'#USERS#': this.getUserNames(this.auditors),
-			});
 		},
 		files(): ?[]
 		{
@@ -202,8 +189,6 @@ export const CheckListItemMixin = {
 			taskId: this.taskId,
 			itemId: this.item.id,
 		});
-
-		this.registeredActiveFields = new Set();
 	},
 	mounted(): void
 	{
@@ -211,45 +196,16 @@ export const CheckListItemMixin = {
 			this.isDragEnabled = true;
 		}, 1000);
 	},
-	beforeUnmount(): void
-	{
-		this.registeredActiveFields.forEach((field: string) => {
-			activeFieldRegistry.release(this.id, field);
-		});
-		this.registeredActiveFields.clear();
-	},
 	methods: {
 		...mapActions(Model.Interface, [
 			'addCheckListCompletionCallback',
 		]),
-		registerActiveField(field: string): void
-		{
-			if (this.registeredActiveFields.has(field))
-			{
-				return;
-			}
-
-			activeFieldRegistry.register(this.id, field);
-			this.registeredActiveFields.add(field);
-		},
-		releaseActiveField(field: string): void
-		{
-			if (!this.registeredActiveFields.has(field))
-			{
-				return;
-			}
-
-			activeFieldRegistry.release(this.id, field);
-			this.registeredActiveFields.delete(field);
-		},
 		handleFocus(): void
 		{
-			this.registerActiveField('title');
 			this.$emit('focus', this.id);
 		},
 		handleBlur(): void
 		{
-			this.releaseActiveField('title');
 			this.$emit('blur', this.id);
 		},
 		handleEmptyBlur(): void
@@ -259,14 +215,6 @@ export const CheckListItemMixin = {
 		handleLinkClick(event: PointerEvent): void
 		{
 			event.stopPropagation();
-		},
-		handleFormattingSelectionChange(actions: string[]): void
-		{
-			this.$emit('formattingSelectionChange', this.id, actions);
-		},
-		getUserNames(users: ?UserModel[]): string
-		{
-			return (users ?? []).map((user: UserModel) => user.name).join(', ');
 		},
 		updateCheckList(id: number | string, fields: Partial<CheckListModel>): Promise<void>
 		{
@@ -289,15 +237,6 @@ export const CheckListItemMixin = {
 
 			this.$emit('update', this.id);
 		},
-		applyFormatting(action: string, node: ?HTMLElement = null, url: string = ''): void
-		{
-			if (this.textReadOnly)
-			{
-				return;
-			}
-
-			this.$refs.growingTextArea?.applyFormatting(action, url);
-		},
 		addItem(sort: ?number): void
 		{
 			if (!this.canAdd)
@@ -317,14 +256,12 @@ export const CheckListItemMixin = {
 		{
 			this.$emit('removeItem', this.id);
 		},
-		async complete(isComplete: boolean, persist: boolean = true): void
+		async complete(isComplete: boolean): void
 		{
 			if (this.canToggle === false)
 			{
 				return;
 			}
-
-			this.registerActiveField('isComplete');
 
 			await this.updateCheckList(this.id, { localCompleteState: isComplete });
 
@@ -343,12 +280,11 @@ export const CheckListItemMixin = {
 				this.updateCheckList(this.id, { isComplete });
 				listParents.forEach((fields: Partial<CheckListModel>, id: string | number) => {
 					this.updateCheckList(id, fields);
-					if (persist && this.isPreview && this.isEdit)
+					if (this.isPreview && this.isEdit)
 					{
 						this.saveCompleteState(id, fields.isComplete);
 					}
 				});
-				this.releaseActiveField('isComplete');
 			};
 
 			this.addCheckListCompletionCallback({
@@ -356,7 +292,7 @@ export const CheckListItemMixin = {
 				callback: completionCallback,
 			});
 
-			if (persist && this.isPreview && this.isEdit)
+			if (this.isPreview && this.isEdit)
 			{
 				this.saveCompleteState(this.id, isComplete);
 			}

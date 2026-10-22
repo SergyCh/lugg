@@ -63,7 +63,10 @@ class DealActivityStatistics extends DealDataSource
 			}
 		}
 
-		$name = $this->sanitizeSelectName($name, 'CALL_QTY');
+		if($name === '')
+		{
+			$name = 'CALL_QTY';
+		}
 
 		if($aggregate !== '' && !in_array($aggregate, array('SUM', 'COUNT', 'MAX', 'MIN')))
 		{
@@ -368,10 +371,6 @@ class DealActivityStatistics extends DealDataSource
 				)
 			)
 		);
-	}
-	protected function getAllowedSelectNames()
-	{
-		return array('CALL_QTY', 'MEETING_QTY', 'EMAIL_QTY', 'TOTAL');
 	}
 	/**
 	 * @return void

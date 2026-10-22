@@ -1,7 +1,6 @@
 <?php
 $MESS["DASHBOARD_EDIT_FORM_DASHBOARD_NOT_FOUND"] = "No se encontró el panel de control.";
 $MESS["DASHBOARD_EDIT_FORM_DEFAULT_TITLE"] = "Nuevo panel de control";
-$MESS["DASHBOARD_EDIT_FORM_DEFAULT_TITLE_NUMBER"] = "Nuevo panel de control (#NUMBER#)";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_CREATE_DASHBOARD_GROUP_ERROR"] = "Seleccione un grupo para crear un panel de control.";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_DASHBOARD_GROUP_ERROR"] = "El panel de control debe agregarse al menos a un grupo.";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_TITLE_ERROR"] = "Se requiere el nombre del panel de control.";

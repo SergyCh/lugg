@@ -15,10 +15,8 @@ use Bitrix\Crm\Integration\BizProc\Starter\Dto\DocumentDto;
 use Bitrix\Crm\Integration\BizProc\Starter\Dto\EventDto;
 use Bitrix\Crm\Integration\BizProc\Starter\Dto\RunDataDto;
 use Bitrix\Main\ArgumentException;
-use Bitrix\Main\Config\Option;
 use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
-use Bitrix\Crm\Service\Container;
 use CCrmBizProcHelper;
 
 final class CrmStarter
@@ -26,14 +24,9 @@ final class CrmStarter
 	public const AUTOMATION_SCOPE = 'automation';
 	public const REST_SCOPE = 'rest';
 	public const MOVE_TO_BACKGROUND_DELAY = 0;
-	private const CREATE_DOCUMENT_TRIGGER = 'CrmEntityCreateTrigger';
-	private const EDIT_DOCUMENT_TRIGGER = 'CrmEntityEditTrigger';
 	private array $complexId;
 	private DocumentDto $document;
 	private string $contextModuleId = 'crm';
-	private bool $entityCategoryIdResolved = false;
-	private ?int $entityCategoryId = null;
-	private \SplObjectStorage $changedFieldsByRunData;
 
 	public function __construct(DocumentDto $document)
 	{
@@ -45,7 +38,6 @@ final class CrmStarter
 
 		$this->complexId = $complexId;
 		$this->document = $document;
-		$this->changedFieldsByRunData = new \SplObjectStorage();
 	}
 
 	public function setContextModuleId(string $moduleId): static
@@ -97,54 +89,20 @@ final class CrmStarter
 		return $this->addConversionResult($result);
 	}
 
-	public function runOnInnerDocumentAdd(
-		RunDataDto $dto,
-		bool $runAutomation = true,
-		bool $runProcess = true,
-	): Result
+	public function runOnInnerDocumentAdd(RunDataDto $dto): Result
 	{
+		$result = new Result();
+
 		$freeScenarioResult = $this->runLeadFreeScenarioIfEnabled();
 		if ($freeScenarioResult)
 		{
-			return (new Result())->setConversionResult($freeScenarioResult);
+			return $result->setConversionResult($freeScenarioResult);
 		}
 
-		return $this->runOnInnerDocument(
-			$dto,
-			\CCrmBizProcEventType::Create,
-			runAutomation: $runAutomation,
-			runProcess: $runProcess,
-		);
-	}
-
-	public function runOnInnerDocumentUpdate(
-		RunDataDto $dto,
-		bool $runAutomation = true,
-		bool $runProcess = true,
-	): Result
-	{
-		return $this->runOnInnerDocument(
-			$dto,
-			\CCrmBizProcEventType::Edit,
-			runAutomation: $runAutomation,
-			runProcess: $runProcess,
-		);
-	}
-
-	private function runOnInnerDocument(
-		RunDataDto $dto,
-		int $eventType,
-		bool $runAutomation,
-		bool $runProcess,
-	): Result
-	{
-		$result = new Result();
-		$canStartBizProcWithinBizProc = Option::get('crm', 'start_bp_within_bp', 'N') === 'Y';
-		$isAdd = $eventType === \CCrmBizProcEventType::Create;
-
-		if ($runProcess && $runAutomation && $canStartBizProcWithinBizProc)
+		if (\Bitrix\Main\Config\Option::get('crm', 'start_bp_within_bp', 'N') === 'Y')
 		{
-			$starter = $this->getStarter($isAdd, $dto);
+			// both: process + automation
+			$starter = $this->getStarter(true, $dto);
 			if ($starter)
 			{
 				$starter->setValidateParameters(false);
@@ -153,11 +111,8 @@ final class CrmStarter
 
 				return $this->addConversionResult($result);
 			}
-		}
 
-		if ($runProcess && $canStartBizProcWithinBizProc)
-		{
-			$processResult = $this->runProcess($dto, $eventType);
+			$processResult = $this->runProcess($dto, \CCrmBizProcEventType::Create);
 			$result->addErrors($processResult->getErrors());
 			if ($processResult->getConversionResult())
 			{
@@ -165,14 +120,46 @@ final class CrmStarter
 			}
 		}
 
-		if ($runAutomation)
+		$automationResult = $this->runAutomation($dto, \CCrmBizProcEventType::Create);
+		$result->addErrors($automationResult->getErrors());
+		if ($automationResult->getConversionResult())
 		{
-			$automationResult = $this->runAutomation($dto, $eventType);
-			$result->addErrors($automationResult->getErrors());
-			if ($automationResult->getConversionResult())
+			$result->setConversionResult($automationResult->getConversionResult());
+		}
+
+		return $this->addConversionResult($result);
+	}
+
+	public function runOnInnerDocumentUpdate(RunDataDto $dto): Result
+	{
+		$result = new Result();
+
+		if (\Bitrix\Main\Config\Option::get('crm', 'start_bp_within_bp', 'N') === 'Y')
+		{
+			// both: process + automation
+			$starter = $this->getStarter(false, $dto);
+			if ($starter)
 			{
-				$result->setConversionResult($automationResult->getConversionResult());
+				$starter->setValidateParameters(false);
+				$startResult = $starter->start();
+				$result->addErrors($startResult->getErrors());
+
+				return $this->addConversionResult($result);
 			}
+
+			$processResult = $this->runProcess($dto, \CCrmBizProcEventType::Edit);
+			$result->addErrors($processResult->getErrors());
+			if ($processResult->getConversionResult())
+			{
+				$result->setConversionResult($processResult->getConversionResult());
+			}
+		}
+
+		$automationResult = $this->runAutomation($dto, \CCrmBizProcEventType::Edit);
+		$result->addErrors($automationResult->getErrors());
+		if ($automationResult->getConversionResult())
+		{
+			$result->setConversionResult($automationResult->getConversionResult());
 		}
 
 		return $this->addConversionResult($result);
@@ -221,7 +208,23 @@ final class CrmStarter
 
 		if ($this->isStarterEnabled())
 		{
-			$result->addErrors($this->createProcessStarter($dto, $eventType)->start()->getErrors());
+			$starter =
+				(new Starter(
+					new StarterDto(
+						process: new StarterConfigDto(
+							scenario: $this->getScenarioByScope($dto->scope, $eventType === \CCrmBizProcEventType::Create),
+							validateParameters: false,
+						),
+					)
+				))
+			;
+			$this->fillStarterByRunDto($dto, $starter);
+			if ($eventType !== \CCrmBizProcEventType::Create)
+			{
+				$this->fillStarterWithCommonTriggers($dto, $starter);
+			}
+
+			$result->addErrors($starter->start()->getErrors());
 		}
 		else
 		{
@@ -275,9 +278,6 @@ final class CrmStarter
 			$this->fillStarterByRunDto($dto, $starter);
 			if ($eventType !== \CCrmBizProcEventType::Create)
 			{
-				// Automation-only starter drops the process CrmEntityEditTrigger anyway; only the
-				// automation FieldChangedTrigger from fillStarterWithCommonTriggers is relevant here.
-				// Skipping addEditDocumentTriggerEvent avoids its unconditional category resolve (SQL).
 				$this->fillStarterWithCommonTriggers($dto, $starter);
 			}
 
@@ -362,10 +362,6 @@ final class CrmStarter
 		{
 			$starter = Starter::getByScenario($isNew ? Scenario::onDocumentAdd : Scenario::onDocumentUpdate);
 			$this->fillStarterByRunDto($dto, $starter);
-			if ($isNew)
-			{
-				$this->addCreateDocumentTriggerEvent($dto, $starter);
-			}
 
 			foreach ($dto->events as $event)
 			{
@@ -378,7 +374,6 @@ final class CrmStarter
 
 			if (!$isNew)
 			{
-				$this->addEditDocumentTriggerEvent($dto, $starter);
 				$this->fillStarterWithCommonTriggers($dto, $starter);
 			}
 
@@ -388,159 +383,25 @@ final class CrmStarter
 		return null;
 	}
 
-	private function createProcessStarter(RunDataDto $dto, int $eventType): Starter
-	{
-		$starter =
-			(new Starter(
-				new StarterDto(
-					process: new StarterConfigDto(
-						scenario: $this->getScenarioByScope($dto->scope, $eventType === \CCrmBizProcEventType::Create),
-						validateParameters: false,
-					),
-				)
-			))
-		;
-
-		$this->fillStarterByRunDto($dto, $starter);
-
-		if ($eventType === \CCrmBizProcEventType::Create)
-		{
-			$this->addCreateDocumentTriggerEvent($dto, $starter);
-		}
-		else
-		{
-			$this->addEditDocumentTriggerEvent($dto, $starter);
-			$this->fillStarterWithCommonTriggers($dto, $starter);
-		}
-
-		return $starter;
-	}
-
-	private function addCreateDocumentTriggerEvent(RunDataDto $dto, Starter $starter): void
-	{
-		$complexDocumentId = $this->resolveComplexDocumentIdFromDocument($this->document);
-		if (!$complexDocumentId)
-		{
-			return;
-		}
-
-		$parameters = ['Document' => $complexDocumentId];
-
-		$categoryId = $this->resolveCategoryId($dto);
-		if ($categoryId !== null)
-		{
-			$parameters['CategoryId'] = $categoryId;
-		}
-
-		$starter->addEvent(
-			self::CREATE_DOCUMENT_TRIGGER,
-			$this->convertEventDocumentsToDocumentDto([$this->document]),
-			$parameters,
-			\CBPDocumentEventType::Create,
-			$dto->userId,
-		);
-	}
-
-	private function addEditDocumentTriggerEvent(RunDataDto $dto, Starter $starter): void
-	{
-		if (!$this->shouldPublishDocumentUpdateEvent($dto))
-		{
-			return;
-		}
-
-		$complexDocumentId = $this->resolveComplexDocumentIdFromDocument($this->document);
-		if (!$complexDocumentId)
-		{
-			return;
-		}
-
-		$parameters = [
-			'Document' => $complexDocumentId,
-			'initiatorUserId' => $dto->userId,
-		];
-
-		$categoryId = $this->resolveCategoryId($dto);
-		if ($categoryId !== null)
-		{
-			$parameters['CategoryId'] = $categoryId;
-		}
-
-		$starter->addEvent(
-			self::EDIT_DOCUMENT_TRIGGER,
-			$this->convertEventDocumentsToDocumentDto([$this->document]),
-			$parameters,
-			\CBPDocumentEventType::Edit,
-		);
-	}
-
-	private function resolveCategoryId(RunDataDto $dto): ?int
-	{
-		if ($dto->categoryId !== null)
-		{
-			return $dto->categoryId;
-		}
-
-		$factory = Container::getInstance()->getFactory($this->document->entityTypeId);
-		if (!$factory || !$factory->isCategoriesSupported())
-		{
-			return null;
-		}
-
-		$actualCategoryId = $dto->actualFields[\Bitrix\Crm\Item::FIELD_NAME_CATEGORY_ID] ?? null;
-		if ($actualCategoryId !== null)
-		{
-			return (int)$actualCategoryId;
-		}
-
-		// Category absent from actualFields means it did not change on update, so the previous value
-		// already carried by legacy update paths equals the stored one - avoid an extra getItem SELECT.
-		$previousCategoryId = $dto->previousFields[\Bitrix\Crm\Item::FIELD_NAME_CATEGORY_ID] ?? null;
-		if ($previousCategoryId !== null)
-		{
-			return (int)$previousCategoryId;
-		}
-
-		if (!$this->entityCategoryIdResolved)
-		{
-			$item = $factory->getItem($this->document->entityId, [\Bitrix\Crm\Item::FIELD_NAME_CATEGORY_ID]);
-			$this->entityCategoryId = $item?->getCategoryId();
-			$this->entityCategoryIdResolved = true;
-		}
-
-		return $this->entityCategoryId;
-	}
-
 	private function fillStarterWithCommonTriggers(RunDataDto $dto, Starter $starter): void
 	{
-		$changedFields = $this->getChangedFields($dto);
+		$changedFields = $this->computeChangedFields($dto->actualFields ?? [], $dto->previousFields ?? []);
 		if (!$changedFields)
 		{
 			return;
 		}
 
-		$automationParameters = [
-			'CHANGED_FIELDS' => $changedFields,
-			'initiatorUserId' => $dto->userId,
-		];
-
-		$fieldChangedParameters = [
-			'Fields' => $changedFields,
-			'Document' => $this->resolveComplexDocumentIdFromDocument($this->document),
-			'initiatorUserId' => $dto->userId,
-		];
-
-		$categoryId = $this->resolveCategoryId($dto);
-		if ($categoryId !== null)
-		{
-			$fieldChangedParameters['CategoryId'] = $categoryId;
-		}
-
 		$events = [
-			new EventDto(FieldChangedTrigger::getCode(), [$this->document], $automationParameters), // automation
+			new EventDto(FieldChangedTrigger::getCode(), [$this->document], ['CHANGED_FIELDS' => $changedFields]), // automation
 			new EventDto(
 				'CrmEntityFieldChangedTrigger',
 				[$this->document],
-				$fieldChangedParameters,
+				[
+					'Fields' => $changedFields,
+					'Document' => CCrmBizProcHelper::resolveDocumentId(
+						$this->document->entityTypeId, $this->document->entityId
+					),
+				],
 			), // process
 		];
 
@@ -551,15 +412,7 @@ final class CrmStarter
 		);
 		if (in_array($responsibleKey, $changedFields, true))
 		{
-			$events[] = new EventDto(
-				ResponsibleChangedTrigger::getCode(),
-				[$this->document],
-				[
-					'initiatorUserId' => $dto->userId,
-					'previousResponsibleId' => (int)(($dto->previousFields ?? [])[$responsibleKey] ?? 0),
-					'responsibleId' => (int)(($dto->actualFields ?? [])[$responsibleKey] ?? 0),
-				],
-			);
+			$events[] = new EventDto(ResponsibleChangedTrigger::getCode(), [$this->document]);
 
 			$target = Factory::getTarget($this->document->entityTypeId, $this->document->entityId);
 			$events[] = new EventDto(
@@ -567,11 +420,7 @@ final class CrmStarter
 				[],
 				[
 					'TARGET' => $target,
-					'INPUT_DATA' => [
-						'initiatorUserId' => $dto->userId,
-						'previousResponsibleId' => (int)(($dto->previousFields ?? [])[$responsibleKey] ?? 0),
-						'responsibleId' => (int)(($dto->actualFields ?? [])[$responsibleKey] ?? 0),
-					],
+					'INPUT_DATA' => $changedFields,
 					'TRIGGER_CLASS' => ResponsibleChangedTrigger::class,
 				]
 			);
@@ -595,7 +444,10 @@ final class CrmStarter
 			->setDocument(new \Bitrix\Bizproc\Starter\Dto\DocumentDto(
 				complexDocumentId: $this->complexId,
 				complexDocumentType: CCrmBizProcHelper::ResolveDocumentType($this->document->entityTypeId),
-				changedFieldNames: $this->getChangedFields($dto)
+				changedFieldNames: $this->computeChangedFields(
+					$dto->actualFields ?? [],
+					$dto->previousFields ?? []
+				)
 			))
 			->setContext(
 				$this->createContextDto($face, $dto->isManual)
@@ -642,42 +494,6 @@ final class CrmStarter
 			face: $face,
 		);
 	}
-
-	/**
-	 * The only place that decides whether an update publishes its document event.
-	 * An update without actual fields has nothing to compare, and its empty diff means "unknown",
-	 * not "unchanged": such a run publishes the event as it did before the comparison was introduced.
-	 * An empty set of actual fields is the opposite case - the run did collect its fields and none of
-	 * them changed, so the empty diff is a real "unchanged" and the event stays unpublished.
-	 */
-	private function shouldPublishDocumentUpdateEvent(RunDataDto $dto): bool
-	{
-		if ($dto->actualFields === null)
-		{
-			return true;
-		}
-
-		return $this->getChangedFields($dto) !== [];
-	}
-
-	/**
-	 * Every branch of one update reads the same run data, so the document fields are compared once per
-	 * update and never per entity: the memo is keyed by the run data of this very update, and the
-	 * instance itself is bound to a single entity by its constructor.
-	 */
-	private function getChangedFields(RunDataDto $dto): array
-	{
-		if (!$this->changedFieldsByRunData->contains($dto))
-		{
-			$this->changedFieldsByRunData[$dto] = $this->computeChangedFields(
-				$dto->actualFields ?? [],
-				$dto->previousFields ?? [],
-			);
-		}
-
-		return $this->changedFieldsByRunData[$dto];
-	}
-
 	private function computeChangedFields(array $actualFields, array $previousFields): array
 	{
 		return (new DocumentFieldComparator(
@@ -691,7 +507,7 @@ final class CrmStarter
 		/** @var DocumentDto[] $eventDocuments */
 		foreach ($eventDocuments as $document)
 		{
-			$complexId = $this->resolveComplexDocumentIdFromDocument($document);
+			$complexId = CCrmBizProcHelper::resolveDocumentId($document->entityTypeId, $document->entityId);
 			if ($complexId)
 			{
 				$documents[] = new \Bitrix\Bizproc\Starter\Dto\DocumentDto(
@@ -702,11 +518,6 @@ final class CrmStarter
 		}
 
 		return $documents;
-	}
-
-	private function resolveComplexDocumentIdFromDocument(DocumentDto $document): ?array
-	{
-		return CCrmBizProcHelper::resolveDocumentId($document->entityTypeId, $document->entityId);
 	}
 
 	private function executeTrigger(EventDto $event): void

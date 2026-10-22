@@ -81,7 +81,6 @@ class ItemListComponent
 			{
 				this.#settingsButtonExtenderParams = params.settingsButtonExtenderParams;
 			}
-			this.isLinkWithProductsEnabled = params.isLinkWithProductsEnabled === true;
 		}
 
 		this.reloadGridTimeoutId = 0;
@@ -315,17 +314,6 @@ class ItemListComponent
 		}
 
 		return Runtime.loadExtension('ui.stepprocessing').then((exports) => {
-			const optionsFields = {};
-			if (this.isLinkWithProductsEnabled)
-			{
-				optionsFields.EXPORT_PRODUCT_FIELDS = {
-					name: 'EXPORT_PRODUCT_FIELDS',
-					type: 'checkbox',
-					title: Loc.getMessage('CRM_ITEM_EXPORT_OPTION_EXPORT_PRODUCT_FIELDS'),
-					value: 'N',
-				};
-			}
-
 			this.exportPopups[exportType] = exports.ProcessManager.create({
 				id: 'crm.item.list.export.' + exportType,
 				controller: 'bitrix:crm.api.itemExport',
@@ -337,7 +325,6 @@ class ItemListComponent
 					EXPORT_TYPE: exportType,
 					COMPONENT_NAME: 'bitrix:crm.item.list',
 				},
-				optionsFields: optionsFields,
 				messages: {
 					DialogTitle: Loc.getMessage('CRM_ITEM_EXPORT_' + exportType.toUpperCase() + '_TITLE'),
 					DialogSummary: Loc.getMessage('CRM_ITEM_EXPORT_' + exportType.toUpperCase() + '_SUMMARY'),
@@ -349,19 +336,6 @@ class ItemListComponent
 					delete this.exportPopups[formatInner];
 				}
 			})(exportType));
-			this.exportPopups[exportType].setHandler(
-				BX.UI.StepProcessing.ProcessCallback.RequestStart,
-				function(actionData)
-				{
-					const initialOptions = this.getDialog().getOptionFieldValues();
-					Object.keys(initialOptions).forEach(name => {
-						if (!(initialOptions[name] instanceof File))
-						{
-							actionData.append('INITIAL_OPTIONS[' + name + ']', initialOptions[name]);
-						}
-					});
-				}
-			);
 
 			return this.exportPopups[exportType];
 		});

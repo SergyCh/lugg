@@ -1,0 +1,27 @@
+<?php
+$MESS["TSM_CHATS_CREATE_BUTTON"] = "Buat";
+$MESS["TSM_CHATS_EMPTY_TEXT"] = "buat rapat tim; obrolan rapat akan dibuat secara otomatis";
+$MESS["TSM_CHATS_EMPTY_TITLE"] = "Tidak ada obrolan untuk proyek ini";
+$MESS["TSM_CHATS_HEADER_TITLE"] = "Obrolan";
+$MESS["TSM_MEETINGS_CREATE_BUTTON"] = "Buat";
+$MESS["TSM_MEETINGS_CREATE_ONE_CLICK"] = "Buat sekarang";
+$MESS["TSM_MEETINGS_EMPTY_TEXT"] = "buat rapat tim reguler";
+$MESS["TSM_MEETINGS_EMPTY_TITLE"] = "Tidak ada rapat untuk proyek ini";
+$MESS["TSM_MEETINGS_ERROR_POPUP_TITLE"] = "Itu kesalahan.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATES_INFO"] = "Buat rapat reguler untuk tim Anda hanya dengan sekali klik. Obrolan rapat akan dibuat untuk setiap rapat agar peserta dapat berkomunikasi.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_BLANK"] = "TEMPLAT RAPAT SCRUM";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_DAILY"] = "<b>Scrum Harian</b> adalah event 15 menit untuk para anggota tim Scrum untuk memeriksa kemajuan menuju Tujuan Sprint dan menyesuaikan Backlog Sprint jika diperlukan, menyesuaikan rencana pekerjaan yang akan datang.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_PLANNING"] = "Rapat <b>Perencanaan Sprint</b> adalah event dalam kerangka kerja Scrum ketika tim menentukan item backlog produk yang ingin mereka kerjakan selama sprint itu. Perencanaan Sprint mungkin memakan waktu beberapa jam.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_RETROSPECTIVE"] = "<b>Retrospeksi Sprint</b> adalah rapat berulang yang diadakan pada akhir sebuah sprint untuk mendiskusikan apa yang berjalan baik selama siklus sprint sebelumnya dan apa yang bisa ditingkatkan untuk sprint berikutnya.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_REVIEW"] = "<b>Ulasan Sprint</b> adalah event ketika tim scrum mempresentasikan hasil kerja mereka dan mendiskusikan kemajuan menuju Tujuan Produk.";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_DAILY"] = "SCRUM Harian";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_PLANNING"] = "Rencanakan sprint";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_RETROSPECTIVE"] = "Sprint retrospective";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_REVIEW"] = "Periksa sprint";
+$MESS["TSM_MEETINGS_HEADER_TITLE"] = "Rapat tim";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON"] = "Rapat direncanakan";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON_HIDE"] = "Sembunyikan";
+$MESS["TSM_PLANNING_EVENTS_TITLE"] = "Rapat direncanakan";
+$MESS["TSM_REPETITION_TITLE"] = "event berulang";
+$MESS["TSM_TODAY_EVENT_TITLE"] = "Untuk hari ini";
+$MESS["TSM_VIDEO_CALL_BUTTON"] = "Panggilan Video HD";

@@ -1,0 +1,11 @@
+<?
+$MESS["SEARCH"] = "搜尋...";
+$MESS["SEARCH_BACK"] = "返回清單";
+$MESS["SEARCH_CATEGORY_CHAT"] = "聊天";
+$MESS["SEARCH_CATEGORY_DEPARTMENT_USER"] = "員工";
+$MESS["SEARCH_CATEGORY_LINE"] = "OPEN CHANNELS";
+$MESS["SEARCH_CATEGORY_USER"] = "員工";
+$MESS["SEARCH_EMPTY"] = "找不到 \"#TEXT#\" 的結果";
+$MESS["SEARCH_MORE"] = "載入更多...";
+$MESS["SEARCH_MORE_READY"] = "顯示找到的項目。載入更多...";
+?>

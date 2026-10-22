@@ -1,5 +1,4 @@
 import { Dom, Text, Type } from 'main.core';
-import { defineComponent } from 'ui.vue3';
 import { hint, type HintParams } from 'ui.vue3.directives.hint';
 
 const URL_REGEXP = /((https?:\/\/(www\.)?)|(www\.))[\w#%+.:=@~-]{1,256}\.[\d()A-Za-z]{1,6}\b([\w#%&()+./:=?@[\]~-]*)(?<![%()+.:\]-])/;
@@ -31,7 +30,8 @@ const LINK_MATCHERS = [
 
 import './growing-text-area.css';
 
-export const GrowingTextArea = defineComponent({
+// @vue/component
+export const GrowingTextArea = {
 	name: 'GrowingTextArea',
 	directives: { hint },
 	props: {
@@ -63,17 +63,9 @@ export const GrowingTextArea = defineComponent({
 			type: Number,
 			default: 29,
 		},
-		maxLines: {
-			type: Number,
-			default: 3,
-		},
 		readonly: {
 			type: Boolean,
 			default: false,
-		},
-		ariaLabel: {
-			type: String,
-			default: '',
 		},
 	},
 	emits: [
@@ -267,14 +259,14 @@ export const GrowingTextArea = defineComponent({
 
 			if (textarea)
 			{
-				const maxHeight = this.lineHeight * this.maxLines;
+				const maxHeight = this.lineHeight * 3;
 
 				return textarea.scrollHeight > maxHeight;
 			}
 
 			if (display)
 			{
-				return display.offsetHeight >= this.lineHeight * this.maxLines;
+				return display.offsetHeight >= 60;
 			}
 
 			return false;
@@ -289,7 +281,7 @@ export const GrowingTextArea = defineComponent({
 
 			Dom.style(textarea, 'height', 'auto');
 
-			const maxHeight = this.lineHeight * this.maxLines;
+			const maxHeight = this.lineHeight * 3;
 			const height = Math.min(textarea.scrollHeight, maxHeight);
 
 			this.overflowing = this.isOverflowing();
@@ -361,21 +353,8 @@ export const GrowingTextArea = defineComponent({
 			{
 				this.$emit('linkClick', event);
 			}
-			else if (!this.focus)
+			else
 			{
-				this.focusTextarea();
-			}
-		},
-		handleDisplayKeyDown(event: KeyboardEvent): void
-		{
-			if (event.target?.closest?.('.b24-growing-text-area-link'))
-			{
-				return;
-			}
-
-			if (event.key === 'Enter' || event.key === ' ')
-			{
-				event.preventDefault();
 				this.focusTextarea();
 			}
 		},
@@ -460,30 +439,22 @@ export const GrowingTextArea = defineComponent({
 				v-if="isDisplay"
 				v-hint="tooltip"
 				class="b24-growing-text-area-display print-display-block"
-				data-testid="tasks-growing-text-area-display"
-				:role="!hasLinks && !readonly ? 'button' : null"
-				:tabindex="readonly ? null : 0"
-				:aria-label="ariaLabel || null"
 				:style="{
 					lineHeight: lineHeight + 'px',
 					color: fontColor,
 					fontSize: fontSize + 'px',
 					fontWeight: fontWeight,
-					'-webkit-line-clamp': maxLines,
 				}"
 				@click="handleDisplayClick"
-				@keydown="handleDisplayKeyDown"
 			>
 				<span v-html="displayHtml"/>
 			</div>
 			<textarea
 				v-else
 				class="b24-growing-text-area-edit"
-				data-testid="tasks-growing-text-area-input"
 				rows="1"
 				:value="modelValue"
 				:placeholder
-				:aria-label="ariaLabel || null"
 				:style="{
 					lineHeight: lineHeight + 'px',
 					color: fontColor,
@@ -499,4 +470,4 @@ export const GrowingTextArea = defineComponent({
 			>{{ modelValue }}</textarea>
 		</div>
 	`,
-});
+};

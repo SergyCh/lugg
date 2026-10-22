@@ -8,6 +8,7 @@
 	display: flex;
 	align-items: center;
 	margin: 0;
+	max-width: -webkit-max-content;
 	max-width: max-content;
 	cursor: pointer;
 }
@@ -53,6 +54,7 @@
 }
 
 .tasks-field-tags-anchor {
+	position: -webkit-sticky;
 	position: sticky;
 	bottom: 0;
 	left: 0;

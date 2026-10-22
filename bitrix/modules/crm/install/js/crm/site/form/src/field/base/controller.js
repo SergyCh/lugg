@@ -409,5 +409,4 @@ class Controller extends Event
 	}
 }
 
-export {Controller, DefaultOptions}
-export type {Options}
+export {Controller, Options, DefaultOptions}

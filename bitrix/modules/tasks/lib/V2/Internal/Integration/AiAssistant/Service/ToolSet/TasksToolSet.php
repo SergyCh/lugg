@@ -18,8 +18,6 @@ use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\CheckList\Dele
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\CheckList\DeleteCheckListTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\CheckList\UpdateCheckListItemTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\CheckList\UpdateCheckListTool;
-use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\GetChatMessagesTool;
-use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\GetTaskHistoryTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Member\AddAccomplicesTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Member\AddAuditorsTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Member\AddCurrentUserAsAuditorTool;
@@ -31,9 +29,7 @@ use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task\ClearTask
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task\CreateTaskTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task\DeleteTaskTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task\DetachTaskFromGroupTool;
-use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task\GetProjectTasksForAnalysisTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task\GetTaskByIdTool;
-use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task\GetTaskForAnalysisTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task\Recurrence\SetDailyTaskRecurrenceTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task\Recurrence\SetMonthlyByMonthDaysTaskRecurrenceTool;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task\Recurrence\SetMonthlyByWeekDaysTaskRecurrenceTool;
@@ -83,19 +79,15 @@ class TasksToolSet extends BaseToolSet
 			DeleteTaskTool::class,
 			DetachTaskFromGroupTool::class,
 			GetTaskByIdTool::class,
-			GetTaskHistoryTool::class,
 			SearchTasksTool::class,
 			UpdateTaskTool::class,
 			AddReminderTool::class,
 			AddResultTool::class,
 			SearchUsersTool::class,
-			GetTaskForAnalysisTool::class,
-			GetProjectTasksForAnalysisTool::class,
 		];
 
 		if (FormV2Feature::isOn())
 		{
-			$tools[] = GetChatMessagesTool::class;
 			$tools[] = SendChatMessageTool::class;
 		}
 

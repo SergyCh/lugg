@@ -1,13 +1,10 @@
-import { type JsonObject } from 'main.core';
 import { sendData } from 'ui.analytics';
 
 import { Core } from 'im.v2.application.core';
 
 import { AnalyticsEvent, AnalyticsSubSection, AnalyticsTool, AnalyticsCategory } from '../const';
-import { getCategoryByChat } from '../helpers/get-category-by-chat-type';
+import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
 import { getChatType } from '../helpers/get-chat-type';
-import { getProjectId } from '../helpers/get-collab-id';
-import { getLayoutName } from '../helpers/get-layout-name';
 
 import type { ImModelChat } from 'im.v2.model';
 import type { ExtendedChatType } from '../helpers/get-chat-type';
@@ -151,8 +148,6 @@ export class RecentContextMenu
 			p1: `chatType_${this.#getChatType(dialogId)}`,
 		};
 
-		this.#appendProjectId(params, dialogId);
-
 		sendData(params);
 	}
 
@@ -160,22 +155,7 @@ export class RecentContextMenu
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
 
-		return getCategoryByChat(chat);
-	}
-
-	#appendProjectId(params: JsonObject, dialogId: string): void
-	{
-		if (params.category !== AnalyticsCategory.collab)
-		{
-			return;
-		}
-
-		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
-		const projectId = getProjectId(chat);
-		if (projectId)
-		{
-			params.p4 = projectId;
-		}
+		return getCategoryByChatType(chat.type);
 	}
 
 	#getChatType(dialogId: string): ExtendedChatType
@@ -187,6 +167,6 @@ export class RecentContextMenu
 
 	#getLayout(): string
 	{
-		return getLayoutName(Core.getStore().getters['application/getLayout'].name);
+		return Core.getStore().getters['application/getLayout'].name;
 	}
 }

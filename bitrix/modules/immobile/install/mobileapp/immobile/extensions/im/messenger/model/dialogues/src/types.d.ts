@@ -24,7 +24,6 @@ export enum DialogType {
 	generalChannel = 'generalChannel',
 	collab = 'collab',
 	tasksTask = 'tasksTask',
-	vibecodeApp = 'vibecodeApp',
 }
 
 export type DialoguesModelState = {
@@ -41,7 +40,6 @@ export type DialoguesModelState = {
 	userCounter: number,
 	participants: Array<any>,
 	lastLoadParticipantId: number,
-	participantsCursor: { role: string, relationId: number } | null,
 	lastReadId: number,
 	markedId: number,
 	lastMessageId: number,
@@ -61,7 +59,6 @@ export type DialoguesModelState = {
 	entityId: string,
 	entityLink: {
 		type?: string,
-		id?: string,
 		url?: string,
 	},
 	dateCreate: Date | null,
@@ -89,13 +86,6 @@ export type DialoguesModelState = {
 		sections: Array<string>,
 	} | null,
 	containsCollaber: boolean,
-	guestCount: number,
-	copilotGenerationState: CopilotGenerationState | null,
-};
-
-export type CopilotGenerationState = {
-	status: string,
-	initiatorId: number,
 };
 
 export type LastMessageViews = {
@@ -130,8 +120,6 @@ export type DialogPermissions = {
 	manageUi: PermissionRoles,
 	manageSettings: PermissionRoles,
 	manageMessages: PermissionRoles,
-	manageGuestInvites: PermissionRoles,
-	manageDelete: PermissionRoles,
 }
 
 export type TariffRestrictions = {
@@ -160,8 +148,6 @@ export type DialoguesModelActions =
 	| 'dialoguesModel/deleteFromModel'
 	| 'dialoguesModel/setInputAction'
 	| 'dialoguesModel/removeInputAction'
-	| 'dialoguesModel/setCopilotGenerationState'
-	| 'dialoguesModel/clearCopilotGenerationState'
 	| 'dialoguesModel/decreaseCounter'
 	| 'dialoguesModel/updateUserCounter'
 	| 'dialoguesModel/updateManagerList'
@@ -209,7 +195,6 @@ export type DialoguesUpdateActions =
 	| 'updateType'
 	| 'updateTariffRestrictions'
 	| 'updateInputAction'
-	| 'setCopilotGenerationState'
 	| 'decreaseCounter'
 	| 'updateUserCounter'
 	| 'mute'

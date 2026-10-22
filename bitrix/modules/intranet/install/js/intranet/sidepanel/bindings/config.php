@@ -5,31 +5,13 @@ if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
-$rel = ['sidepanel'];
-
-if (\Bitrix\Main\ModuleManager::isModuleInstalled('crm'))
-{
-	$rel[] = 'crm.sidepanel.bindings';
-}
-
-$sidePanelBindingsEvent = new \Bitrix\Intranet\Public\Event\OnCollectSidePanelBindingsEvent();
-$sidePanelBindingsEvent->send();
-
-$rel = array_values(array_unique([...$rel, ...$sidePanelBindingsEvent->getExtensions()]));
-
 return [
 	'js' => '/bitrix/js/intranet/sidepanel/bindings/bindings.js',
 	'css' => '/bitrix/js/intranet/sidepanel/bindings/mask.css',
-	'rel' => $rel,
+	'rel' => ['sidepanel'],
 	'oninit' => function() {
 		return [
 			'settings' => [
-				// The method appears in a later aiassistant release, so either module may ship first.
-				'mcpTokenManagementEnabled' => (
-					\Bitrix\Main\Loader::includeModule('aiassistant')
-					&& method_exists(\Bitrix\AiAssistant\Config\Feature::class, 'isMcpTokenManagementEnabled')
-					&& \Bitrix\AiAssistant\Config\Feature::getInstance()->isMcpTokenManagementEnabled()
-				),
 				'tasks' => [
 					'isV2Form' => (
 						\Bitrix\Main\Loader::includeModule('tasks')

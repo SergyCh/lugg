@@ -1,0 +1,19 @@
+<?php
+$MESS["VI_CANCEL_DELETE_NUMBER_ERROR"] = "ผู้ให้บริการหมายเลขโทรศัพท์คืนค่าข้อผิดพลาด เมื่อพยายามยกเลิกการตัดการเชื่อมต่อ กรุณาลองอีกครั้งในภายหลัง";
+$MESS["VI_DELETE_NUMBER_ERROR"] = "ผู้ให้บริการหมายเลขโทรศัพท์คืนค่าข้อผิดพลาด เมื่อตัดการเชื่อมต่อ กรุณาลองอีกครั้งในภายหลัง";
+$MESS["VI_NUMBER_BUNDLE_WILL_BE_DELETED"] = "ชุดผลิตภัณฑ์จะถูกตัดการเชื่อมต่อภายใน 24 ชั่วโมง";
+$MESS["VI_NUMBER_CONFIRM_ACTION"] = "ยืนยันการกระทำ";
+$MESS["VI_NUMBER_CONFIRM_BUNDLE_DISCONNECTION"] = "ชุดผลิตภัณฑ์ไม่สามารถตัดการเชื่อมต่อบางส่วนได้ คุณต้องการตัดการเชื่อมต่อทุกหมายเลขในชุดผลิตภัณฑ์หรือไม่?";
+$MESS["VI_NUMBER_ERROR"] = "ข้อผิดพลาด";
+$MESS["VI_NUMBER_NUMBER_DELETE_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการตัดการเชื่อมต่อหมายเลข #NUMBER# จาก Bitrix24 ของคุณ?";
+$MESS["VI_NUMBER_NUMBER_RENTED_IN_BUNDLE"] = "หมายเลขนี้ถูกเช่าเป็นชุดผลิตภัณฑ์ของ #COUNT# หมายเลข:";
+$MESS["VI_NUMBER_NUMBER_WILL_BE_DELETED"] = "หมายเลขจะถูกตัดการเชื่อมต่อภายใน 24 ชั่วโมง";
+$MESS["VI_NUMBER_RENT_CLOSE"] = "ปิด";
+$MESS["VI_NUMBER_RENT_CONFIGURE_NUMBER"] = "กำหนดค่าหมายเลข";
+$MESS["VI_NUMBER_RENT_CONFIGURE_NUMBERS"] = "กำหนดค่าหมายเลข";
+$MESS["VI_NUMBER_RENT_CONGRATULATIONS"] = "ขอแสดงความยินดี!";
+$MESS["VI_NUMBER_RENT_DOCUMENTS_REQUIRED"] = "ในการเริ่มใช้หมายเลขที่เช่าคุณต้องอัปโหลดเอกสารทางกฎหมาย";
+$MESS["VI_NUMBER_RENT_NUMBERS_ATTACHED"] = "หมายเลข #NUMBERS# เชื่อมต่อกับ Bitrix24 ของคุณ!";
+$MESS["VI_NUMBER_RENT_NUMBER_ATTACHED"] = "หมายเลข #NUMBER# เชื่อมต่อกับ Bitrix24 ของคุณ!";
+$MESS["VI_NUMBER_RENT_NUMBER_RESERVED"] = "หมายเลข #NUMBER# จองไว้ให้คุณ!";
+$MESS["VI_NUMBER_RENT_UPLOAD_DOCUMENTS"] = "อัปโหลดเอกสาร";

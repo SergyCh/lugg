@@ -7,10 +7,9 @@ use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Access\Model\DashboardAccessItem;
 use Bitrix\Main;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 
-
-final class OpenSettingsAction extends FormatMenuAction
+final class OpenSettingsAction extends BaseAction
 {
 
 	public static function getId(): ?string
@@ -53,10 +52,6 @@ final class OpenSettingsAction extends FormatMenuAction
 			BX.BIConnector.DashboardManager.openSettingsSlider({$dashboardId}, '{$dashboardType}')
 		";
 
-		$result = parent::getControl($rawFields);
-
-		$result['html'] = $this->getMenuItem('--o-settings');
-
-		return $result;
+		return parent::getControl($rawFields);
 	}
 }

@@ -1,7 +1,6 @@
 (() => {
 	const require = (ext) => jn.require(ext);
 	const { EventAjax } = require('calendar/ajax/event');
-	const { requireLazy } = require('require-lazy');
 
 	class CalendarBackgroundAction
 	{

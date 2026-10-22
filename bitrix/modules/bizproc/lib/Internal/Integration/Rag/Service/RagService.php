@@ -4,14 +4,9 @@ declare(strict_types=1);
 namespace Bitrix\Bizproc\Internal\Integration\Rag\Service;
 
 use Bitrix\Bizproc\Error;
-use Bitrix\Bizproc\Public\Feature\Rag\KnowledgeBaseFlag;
 use Bitrix\Bizproc\Result;
-use Bitrix\Main\Config\Feature;
 use Bitrix\Main\Config\Option;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
-use Bitrix\Main\SystemException;
-use Bitrix\Rag\Public\Service\FileKnowledgeBasePublicService;
 
 class RagService
 {
@@ -38,22 +33,43 @@ class RagService
 	 */
 	public function getAcceptedFileTypes(): array
 	{
-		if (!$this->isAvailable())
+		$types = [
+			'.txt',
+			'.md',
+			'.pdf',
+			'.doc',
+			'.docx',
+		];
+
+		if (Option::get('bizproc', 'rag_tables_enabled', 'N') === 'Y')
 		{
-			return [];
+			$types = array_merge($types, [
+				'.csv',
+				'.xlsx',
+				'.xls',
+			]);
 		}
 
-		try
+		if (Option::get('bizproc', 'rag_pptx_enabled', 'N') === 'Y')
 		{
-			/** @var FileKnowledgeBasePublicService $fileService */
-			$fileService = ServiceLocator::getInstance()->get(FileKnowledgeBasePublicService::class);
+			$types = array_merge($types, [
+				'.ppt',
+				'.pptx',
+			]);
+		}
 
-			return $fileService->getFileUploadConfig()->extensions;
-		}
-		catch (SystemException)
+		if (Option::get('bizproc', 'rag_images_enabled', 'N') === 'Y')
 		{
-			return [];
+			$types = array_merge($types, [
+				'.jpeg',
+				'.jpg',
+				'.png',
+				'.tif',
+				'.gif',
+			]);
 		}
+
+		return $types;
 	}
 
 	public function getMaxFileSize(): int
@@ -73,6 +89,6 @@ class RagService
 
 	private function isFeatureAvailable(): bool
 	{
-		return Feature::isEnabled(KnowledgeBaseFlag::class);
+		return Option::get('bizproc', 'is_rag_available', 'N') === 'Y';
 	}
 }

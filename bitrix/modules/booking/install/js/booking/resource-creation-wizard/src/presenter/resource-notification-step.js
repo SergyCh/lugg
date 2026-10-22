@@ -5,6 +5,7 @@ import { ConditionChecker, Types as SenderTypes } from 'crm.messagesender';
 import { Communication, EventName, Model, NotificationFieldsMap } from 'booking.const';
 import { resourceService } from 'booking.provider.service.resources-service';
 import { resourceTypeService } from 'booking.provider.service.resources-type-service';
+import { aiAgentLauncherService } from 'booking.provider.service.ai-agent-launcher-service';
 import { RcwAnalytics } from 'booking.lib.analytics';
 import type { SlotRange, ResourceModel } from 'booking.model.resources';
 import type { ResourceTypeModel } from 'booking.model.resource-types';
@@ -76,6 +77,12 @@ export class ResourceNotificationStep extends Step
 			id: this.#resource.typeId,
 			...this.#prepareResourceTypeNotifications(this.#resource),
 		});
+
+		const aiAgent = this.store.getters[`${Model.AiAgent}/aiAgent`];
+		if (aiAgent?.action === 'copyAndStart' && this.#resource.senderCode === Communication.AiCall)
+		{
+			void aiAgentLauncherService.launchInBackground();
+		}
 
 		Event.EventEmitter.emit(EventName.CloseWizard);
 	}

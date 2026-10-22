@@ -38,9 +38,9 @@ class ChatOnlyProvider extends RecentProvider
 	 * @throws \Bitrix\Main\ObjectPropertyException
 	 * @throws \Bitrix\Main\SystemException
 	 */
-	protected function getDefaultDialogItems(int $limit = self::LIMIT): array
+	protected function getDefaultDialogItems(): array
 	{
-		$chatIds = $this->getCommonChatQueryWithOrder(limit: $limit)
+		$chatIds = $this->getCommonChatQueryWithOrder()
 			->fetchCollection()
 			?->getIdList()
 			?? []

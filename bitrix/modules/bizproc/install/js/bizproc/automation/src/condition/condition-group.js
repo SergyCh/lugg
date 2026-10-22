@@ -1,6 +1,5 @@
 import { Type, Loc } from 'main.core';
 import { Condition } from './condition';
-import { unserializeConditionValue } from './condition-value-serializer';
 import { ConditionNames } from './types';
 import { Operator } from 'bizproc.condition';
 
@@ -129,7 +128,7 @@ export class ConditionGroup
 				const value = (
 					condition.operator === Operator.BETWEEN
 						? [formFields[prefix + 'value'][valueIndex], formFields[prefix + 'value'][valueIndex + 1]]
-						: unserializeConditionValue(condition.operator, formFields[prefix + 'value'][valueIndex])
+						: formFields[prefix + 'value'][valueIndex]
 				);
 				condition.setValue(value);
 

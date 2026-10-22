@@ -36,13 +36,11 @@ jn.define('selector/providers/tree-providers/nested-department-provider/src/enti
 				shouldAddCounters,
 				allowFlatDepartments,
 				allowSelectRootDepartment,
-				onlyManagedHierarchy,
 			} = this.options;
 
 			return {
 				allowFlatDepartments,
 				allowSelectRootDepartment,
-				onlyManagedHierarchy,
 				selectMode: 'usersAndDepartments',
 				shouldCountSubdepartments: shouldAddCounters(),
 				shouldCountUsers: shouldAddCounters(),

@@ -1,8 +1,4 @@
-<?php
-
-if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
-
-use Bitrix\Main\Web\Uri;
+<?if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -224,15 +220,18 @@ foreach($arRates as $k => $v)
 		);
 
 	$rate['PATH_TO_TAXRATE_DELETE'] =
-		(string)(new Uri(CComponentEngine::MakePathFromTemplate(
+		CHTTP::urlAddParams(
+			CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_TAXRATE_LIST'],
 				array( 'taxrate_id' => $k)
-			)))->addParams(array(
+			),
+			array(
 				'action_'.$arResult['GRID_ID'] => 'delete',
 				'ID' => $k,
 				'sessid' => bitrix_sessid(),
 				$arResult['TAX_FORM_ID'].'_active_tab' => 'tab_rateslist'
-				));
+				)
+		);
 
 	$rate['~VALUE'] = $v['VALUE'];
 	$rate['~APPLY_ORDER'] = $v['APPLY_ORDER'];

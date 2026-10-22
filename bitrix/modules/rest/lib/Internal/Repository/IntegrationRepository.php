@@ -23,14 +23,14 @@ class IntegrationRepository implements RepositoryInterface
 
 	public function getById(mixed $id): ?Integration
 	{
-		$ormModel = IntegrationTable::getById($id)->fetchObject();
+		$ormModel = IntegrationTable::getById($id)->fetch();
 
 		if (!$ormModel)
 		{
 			return null;
 		}
 
-		return $this->mapper->convertFromOrm($ormModel);
+		return $this->mapper->convertFromArray($ormModel);
 	}
 
 	public function getByApplicationExternalId(string $externalApplicationId): ?Integration
@@ -48,7 +48,7 @@ class IntegrationRepository implements RepositoryInterface
 			)
 			->where('APPLICATION.CLIENT_ID', $externalApplicationId)
 			->setLimit(1)
-			->fetchObject()
+			->fetch()
 		;
 
 		if (!$ormModel)
@@ -56,7 +56,7 @@ class IntegrationRepository implements RepositoryInterface
 			return null;
 		}
 
-		return $this->mapper->convertFromOrm($ormModel);
+		return $this->mapper->convertFromArray($ormModel);
 	}
 
 	public function getByIncomingWebhookPasswordId(int $passwordId): ?Integration
@@ -65,7 +65,7 @@ class IntegrationRepository implements RepositoryInterface
 			->setSelect(['*'])
 			->where('PASSWORD_ID', $passwordId)
 			->setLimit(1)
-			->fetchObject()
+			->fetch()
 		;
 
 		if (!$ormModel)
@@ -73,7 +73,7 @@ class IntegrationRepository implements RepositoryInterface
 			return null;
 		}
 
-		return $this->mapper->convertFromOrm($ormModel);
+		return $this->mapper->convertFromArray($ormModel);
 	}
 
 	/**
@@ -83,7 +83,15 @@ class IntegrationRepository implements RepositoryInterface
 	{
 		try
 		{
-			$result = $this->mapper->convertToOrm($entity)->save();
+			$data = $this->mapper->convertToArray($entity);
+			if ($entity->getId() !== null)
+			{
+				$result = IntegrationTable::update($entity->getId(), $data);
+			}
+			else
+			{
+				$result = IntegrationTable::add($data);
+			}
 		}
 		catch (\Exception $e)
 		{

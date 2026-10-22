@@ -1,43 +1,51 @@
 import { Cache } from 'main.core';
-import { type Context } from '../editor';
+import type { Store } from 'ui.vue3.vuex';
+import { type MessageModel } from '../model/message-model';
+import { AlertService } from './alert-service';
+import { AnalyticsService } from './analytics-service';
+import { CopilotService } from './copilot-service';
 import { DocumentService } from './document-service';
-import { EscapeService } from './escape-service';
+import { FileService } from './file-service';
 import { logger, type Logger } from './logger';
-import { PlaceholderService } from './placeholder-service';
+import { PreferencesService } from './preferences-service';
 import { SalescenterService } from './salescenter-service';
 import { SendService } from './send-service';
+import { TemplateService } from './template-service';
 
 /**
- * One instance of this class per editor instance.
+ * One instance of this class per editor instance. Some services can be shared between editors.
  */
 export class ServiceLocator
 {
-	#context: Context;
-	#providerFactory;
 	#services = new Cache.MemoryCache();
+	#store: ?Store = null;
+	#messageModel: ?MessageModel = null;
+	#emitter: ?EventEmitter = null;
 
-	constructor({ context, providerFactory }: {context: Context, providerFactory: ?Object} = {})
+	setStore(store: Store): this
 	{
-		this.#context = context;
-		this.#providerFactory = providerFactory ?? null;
+		this.#store = store;
+
+		return this;
 	}
 
-	setProviderFactory(providerFactory: Object): void
+	setMessageModel(messageModel: MessageModel): this
 	{
-		this.#providerFactory = providerFactory;
+		this.#messageModel = messageModel;
+
+		return this;
 	}
 
-	getSendService(): SendService
+	getMessageModel(): ?MessageModel
 	{
-		return this.#services.remember('sendService', () => {
-			const customData = this.#context.customData ?? {};
+		return this.#messageModel;
+	}
 
-			return new SendService({
-				entityTypeId: customData.entityTypeId,
-				entityId: customData.entityId,
-				providerFactory: this.#providerFactory,
-			});
-		});
+	setEventEmitter(emitter: EventEmitter): this
+	{
+		this.#emitter = emitter;
+
+		return this;
 	}
 
 	getLogger(): Logger
@@ -45,27 +53,94 @@ export class ServiceLocator
 		return logger;
 	}
 
-	getDocumentService(): DocumentService
+	getSendService(): SendService
 	{
-		return this.#services.remember('documentService', () => {
-			return new DocumentService({ logger: this.getLogger() });
+		return this.#services.remember('sendService', () => {
+			return new SendService({
+				logger: this.getLogger(),
+				store: this.#store,
+				messageModel: this.getMessageModel(),
+				eventEmitter: this.#emitter,
+				analyticsService: this.getAnalyticsService(),
+				preferencesService: this.getPreferencesService(),
+			});
+		});
+	}
+
+	getAlertService(): AlertService
+	{
+		return this.#services.remember('alertService', () => {
+			return new AlertService({
+				store: this.#store,
+			});
+		});
+	}
+
+	getFileService(): FileService
+	{
+		return this.#services.remember('fileService', () => {
+			return new FileService({
+				logger: this.getLogger(),
+				store: this.#store,
+			});
 		});
 	}
 
 	getSalescenterService(): SalescenterService
 	{
 		return this.#services.remember('salescenterService', () => {
-			return new SalescenterService({ logger: this.getLogger() });
+			return new SalescenterService({
+				logger: this.getLogger(),
+				store: this.#store,
+			});
 		});
 	}
 
-	getEscapeService(): EscapeService
+	getDocumentService(): DocumentService
 	{
-		return this.#services.remember('escapeService', () => new EscapeService());
+		return this.#services.remember('documentService', () => {
+			return new DocumentService({
+				logger: this.getLogger(),
+				store: this.#store,
+			});
+		});
 	}
 
-	getPlaceholderService(): PlaceholderService
+	getCopilotService(): CopilotService
 	{
-		return this.#services.remember('placeholderService', () => new PlaceholderService());
+		return this.#services.remember('copilotService', () => {
+			return new CopilotService({
+				logger: this.getLogger(),
+				store: this.#store,
+			});
+		});
+	}
+
+	getTemplateService(): TemplateService
+	{
+		return this.#services.remember('templateService', () => {
+			return new TemplateService({
+				logger: this.getLogger(),
+				store: this.#store,
+			});
+		});
+	}
+
+	getPreferencesService(): PreferencesService
+	{
+		return this.#services.remember('preferencesService', () => {
+			return new PreferencesService({
+				store: this.#store,
+			});
+		});
+	}
+
+	getAnalyticsService(): AnalyticsService
+	{
+		return this.#services.remember('analyticsService', () => {
+			return new AnalyticsService({
+				store: this.#store,
+			});
+		});
 	}
 }

@@ -12,7 +12,6 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 		MessageComponent,
 		TranscriptStatus,
 		DialogType,
-		BlockElementType,
 	} = require('im/messenger/const');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { getLogger } = require('im/messenger/lib/logger');
@@ -21,10 +20,6 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 	const { Feature } = require('im/messenger/lib/feature');
 
 	const logger = getLogger('helpers--message');
-
-	// Leading synthetic reply-quote block (54-dash delimiters) injected by Dialog.validateQuote /
-	// ReplyManager. Kept in sync with QUOTE_DELIMITER in controller/dialog/lib/reply-manager.
-	const LEADING_REPLY_QUOTE_REGEX = /^-{54}\r?\n[\s\S]*?\r?\n-{54}\r?\n?/;
 
 	/**
 	 * MessageHelper is a utility class that encapsulates logic for analyzing a message model
@@ -93,12 +88,12 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 		{
 			this.messageModel = messageModel;
 			this.voteModel = messageModel.vote;
-			this.#setBlock(messageModel);
+			this.#setBuilder(messageModel);
 		}
 
-		#setBlock(messageModel)
+		#setBuilder(messageModel)
 		{
-			this.blockModel = messageModel.block ?? serviceLocator.get('core').getStore().getters['messagesModel/blockModel/getByMessageId'](messageModel.id);
+			this.builderModel = messageModel.builder ?? serviceLocator.get('core').getStore().getters['messagesModel/builderModel/getByMessageId'](messageModel.id);
 		}
 
 		/**
@@ -295,18 +290,7 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 		 */
 		get isImageWithoutPreview()
 		{
-			if (!this.isWithFile)
-			{
-				return false;
-			}
-
-			if (this.#files.length !== 1)
-			{
-				return false;
-			}
-
-			return this.#firstFile?.type === FileType.image
-				&& !Type.isStringFilled(this.#firstFile?.urlPreview);
+			return this.isImage && !Type.isStringFilled(this.#firstFile?.urlPreview);
 		}
 
 		get isAudio()
@@ -400,22 +384,6 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 			return this.isImage || this.isVideo || this.isMediaGallery;
 		}
 
-		/**
-		 * @desc Text without the leading synthetic reply-quote block, so a reply is classified
-		 * by its own body rather than by the injected quote. Non-reply text is untouched.
-		 * @return {string}
-		 */
-		getTextWithoutLeadingReplyQuote()
-		{
-			const messageText = this.messageModel.text;
-			if (!this.messageModel.params?.replyId || !Type.isStringFilled(messageText))
-			{
-				return messageText;
-			}
-
-			return messageText.replace(LEADING_REPLY_QUOTE_REGEX, '');
-		}
-
 		get isEmojiOnly()
 		{
 			if (!this.isText)
@@ -423,7 +391,7 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 				return false;
 			}
 
-			const messageText = this.getTextWithoutLeadingReplyQuote();
+			const messageText = this.messageModel.text;
 			const text = messageText.replaceAll(emojiRegex, '');
 
 			return text.replaceAll(/\s/g, '').length === 0;
@@ -436,7 +404,7 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 				return false;
 			}
 
-			const messageText = this.getTextWithoutLeadingReplyQuote();
+			const messageText = this.messageModel.text;
 			const smileManager = SmileManager.getInstance();
 			if (Object.values(smileManager.getSmiles()).length === 0)
 			{
@@ -460,28 +428,9 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 			return this.getComponentId() === MessageComponent.aiAssistant && Feature.isAiAssistantMessageSupported;
 		}
 
-		get isAiAssistantSourceResponse()
-		{
-			return this.getComponentId() === MessageComponent.aiAssistant
-				&& (
-					this.isBlock
-					|| this.messageModel.params?.COMPONENT_PARAMS?.aiAssistantSourceResponse === true
-				);
-		}
-
 		get isCopilot()
 		{
 			return this.getComponentId() === MessageComponent.copilot;
-		}
-
-		/**
-		 * @desc Transient BitrixGPT "thinking" placeholder: a copilot message flagged
-		 * with copilotProcess in COMPONENT_PARAMS. Symmetric to the copilotError read.
-		 * @return {boolean}
-		 */
-		get isCopilotProcess()
-		{
-			return this.isCopilot && this.messageModel.params?.COMPONENT_PARAMS?.copilotProcess === true;
 		}
 
 		/**
@@ -529,39 +478,11 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 		/**
 		 * @returns {boolean}
 		 */
-		get isBlock()
+		get isBuilder()
 		{
-			return Type.isPlainObject(this.blockModel)
-				&& Type.isArrayFilled(this.blockModel.elements)
+			return Type.isPlainObject(this.builderModel)
+				&& Type.isArrayFilled(this.builderModel.blocks)
 				&& !this.isDeleted;
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		get hasBlockGallery()
-		{
-			return this.isBlock
-				&& this.blockModel.elements.some((block) => block.type === BlockElementType.gallery);
-		}
-
-		/**
-		 * @return {Array<FilesModelState>}
-		 */
-		getBlockMediaFiles()
-		{
-			if (!this.hasBlockGallery)
-			{
-				return [];
-			}
-
-			const fileIds = this.blockModel.elements
-				.filter((block) => block.type === BlockElementType.gallery)
-				.flatMap((block) => block.fileIds ?? []);
-
-			return fileIds
-				.map((fileId) => this.#store.getters['filesModel/getById'](Number(fileId)))
-				.filter(Boolean);
 		}
 
 		/**
@@ -583,7 +504,7 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 				MessageComponent.call,
 				MessageComponent.vote,
 				MessageComponent.aiAssistant,
-				MessageComponent.blockMessage,
+				MessageComponent.builderMessage,
 			];
 
 			return unsupportedComponentIds.includes(this.getComponentId());
@@ -619,9 +540,9 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 				return MessageComponent.smile;
 			}
 
-			if (this.isBlock)
+			if (this.isBuilder)
 			{
-				return MessageComponent.blockMessage;
+				return MessageComponent.builderMessage;
 			}
 
 			return MessageComponent.default;

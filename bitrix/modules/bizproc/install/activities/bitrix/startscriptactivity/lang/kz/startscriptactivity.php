@@ -1,7 +1,7 @@
 <?php
 $MESS["BP_SSA_ACTIVITY_EMPTY_DOCUMENT_ID"] = "Элементтің ID-і толтырылмаған";
 $MESS["BP_SSA_ACTIVITY_EMPTY_START_BY"] = "«Пайдаланушыдан іске қосу» міндетті өрісі толтырылмаған";
-$MESS["BP_SSA_ACTIVITY_INCORRECT_TEMPLATE_ID"] = "Үлгінің дұрыс емес ID-і";
+$MESS["BP_SSA_ACTIVITY_INCORRECT_TEMPLATE_ID"] = "Қалыптың дұрыс емес ID-і";
 $MESS["BP_SSA_ACTIVITY_LIMIT_DOCUMENT_IDS"] = "Ақылды сценарийлерді іске қосу лимиті асып кетті";
 $MESS["BP_SSA_ACTIVITY_LIMIT_QUEUE"] = "Бұл ақылды сценарий әлі аяқталған жоқ, оны екінші рет қосу мүмкін емес";
 $MESS["BP_SSA_ACTIVITY_LOOPING_ERROR"] = "Ақылды сценарийдің рекурсивті іске қосылуы бұғатталған";

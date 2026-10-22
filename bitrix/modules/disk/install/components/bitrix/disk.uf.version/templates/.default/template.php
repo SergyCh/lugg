@@ -59,11 +59,20 @@ foreach($arResult['VERSIONS'] as $version)
 					?><span class="feed-com-file-size"><?=$version['SIZE']?></span><?
 					?><script>
 						var WDpreButtons_<?= $version['ID'] . '_' . $version['GLOBAL_CONTENT_VERSION'] ?> = [
-							{text : BX.message('JS_CORE_VIEWER_OPEN'), className : "bx-viewer-popup-item item-view", href : "#", onclick: function(e){
+							{text : BX.message('DISK_JS_BTN_OPEN'), className : "bx-viewer-popup-item item-view", href : "#", onclick: function(e){
 								top.BX.UI.Viewer.Instance.openByNode(BX("disk-attach-<?=$version['ID'] . '-' . $version['GLOBAL_CONTENT_VERSION'] ?>"));
 								BX.PopupMenu.currentItem.popupWindow.close();
 								return e.preventDefault();
 							}},
+							<? if($version['EDITABLE'] && $version['CAN_UPDATE'] && (!$version['IS_LOCKED'] || $version['IS_LOCKED_BY_SELF'])){ ?>
+							{text : BX.message('JS_CORE_VIEWER_EDIT'), className : "bx-viewer-popup-item item-edit", href : "#", onclick: function(e){
+								top.BX.UI.Viewer.Instance.runActionByNode(BX("disk-attach-<?=$version['ID'] . '-' . $version['GLOBAL_CONTENT_VERSION'] ?>"), 'edit', {
+								modalWindow: BX.Disk.openBlankDocumentPopup()
+							});
+								BX.PopupMenu.currentItem.popupWindow.close();
+								return e.preventDefault();
+							}},
+							<? } ?>
 							<? if(!$arParams['DISABLE_LOCAL_EDIT']){ ?>
 							{text : BX.message('JS_CORE_VIEWER_SAVE_TO_OWN_FILES_MSGVER_1'), className : "bx-viewer-popup-item item-b24", href : "#", onclick: function(e){
 								top.BX.UI.Viewer.Instance.runActionByNode(BX("disk-attach-<?=$version['ID'] . '-' . $version['GLOBAL_CONTENT_VERSION'] ?>"), 'copyToMe');

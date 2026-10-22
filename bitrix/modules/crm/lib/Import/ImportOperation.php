@@ -14,7 +14,6 @@ use Bitrix\Crm\Import\File\Row;
 use Bitrix\Crm\Import\Result\DuplicateControlProcessResult;
 use Bitrix\Crm\Import\Result\Error\RowsErrorPack;
 use Bitrix\Crm\Import\Result\ImportOperationResult;
-use Bitrix\Crm\Integration\Analytics\Dictionary;
 use Bitrix\Crm\Item;
 use Bitrix\Crm\Requisite\ImportHelper;
 use Bitrix\Crm\Service\Container;
@@ -262,15 +261,10 @@ final class ImportOperation
 			}
 
 			$item = $this->createItem($factory, $importItem);
-
-			$importOperation = $factory->getImportOperation($item);
-			$importOperation
-				->getContext()
-				->getAnalytics()
-				->setSection(Dictionary::SECTION_IMPORT)
+			$itemSaveResult = $factory
+				->getImportOperation($item)
+				->launch()
 			;
-
-			$itemSaveResult = $importOperation->launch();
 
 			if (!$itemSaveResult->isSuccess())
 			{

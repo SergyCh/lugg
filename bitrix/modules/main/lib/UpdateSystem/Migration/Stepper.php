@@ -20,11 +20,10 @@ class Stepper {
 	/**
 	 * Add stepper $stepperClass. Checks if canUpdateDatabase and moduleTablesExist
 	 * @param string $stepperClass
-	 * @param int|null $execDelay First execution delay in seconds.
 	 * @return $this|self
 	 * @throws Exception
 	 */
-	public function add(string $stepperClass, ?int $execDelay = null): self
+	public function add(string $stepperClass): self
 	{
 		if (!$this->context->getDatabaseUpdateMode()->canUpdateDatabase())
 		{
@@ -36,17 +35,16 @@ class Stepper {
 			return $this;
 		}
 
-		return $this->doAdd($stepperClass, $execDelay);
+		return $this->doAdd($stepperClass);
 	}
 
 	/**
 	 * Add stepper $stepperClass. Checks if canUpdateDatabase and isModuleInstalled
 	 * @param string $stepperClass
-	 * @param int|null $execDelay First execution delay in seconds.
 	 * @return $this|self
 	 * @throws Exception
 	 */
-	public function addIfModuleInstalled(string $stepperClass, ?int $execDelay = null): self
+	public function addIfModuleInstalled(string $stepperClass): self
 	{
 		if (!$this->context->getDatabaseUpdateMode()->canUpdateDatabase())
 		{
@@ -58,22 +56,21 @@ class Stepper {
 			return $this;
 		}
 
-		return $this->doAdd($stepperClass, $execDelay);
+		return $this->doAdd($stepperClass);
 	}
 
 	/**
 	 * Add stepper $stepperClass. Checks if canUpdateDatabase and moduleTablesExist
 	 * @param string $stepperClass
-	 * @param int|null $execDelay First execution delay in seconds.
 	 * @return $this|self
 	 * @throws Exception
 	 */
-	public function addIfModuleExists(string $stepperClass, ?int $execDelay = null): self
+	public function addIfModuleExists(string $stepperClass): self
 	{
-		return $this->add($stepperClass, $execDelay);
+		return $this->add($stepperClass);
 	}
 
-	private function doAdd(string $stepperClass, ?int $execDelay = null): self
+	private function doAdd(string $stepperClass): self
 	{
 		if (
 			$this->context->isDevMode()
@@ -98,22 +95,7 @@ class Stepper {
 			);
 		}
 
-		$delay = 60;
-
-		if ($this->context->isCloud())
-		{
-			$delay = 60 * 10;
-		}
-		elseif (defined('BX_PRODUCT_INSTALLATION') && BX_PRODUCT_INSTALLATION === true) // distr installation
-		{
-			$delay = 60 * 15;
-		}
-		elseif ($this->context->getDatabaseUpdateMode() === DatabaseUpdateMode::ModuleInstall)  // module installation from an updater
-		{
-			$delay = 60;
-		}
-
-		$delay = max($delay, $execDelay ?? 0);
+		$delay = $this->context->isCloud() ? 600 : 0;
 
 		$stepper = $this->stepperClass;
 		$stepper::bindClass($stepperClass, $this->context->getModuleId(), $delay);

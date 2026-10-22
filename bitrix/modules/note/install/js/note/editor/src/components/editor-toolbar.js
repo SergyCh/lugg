@@ -56,6 +56,10 @@ export const EditorToolbarComponent = {
 			type: Number,
 			default: 0,
 		},
+		maxFileSize: {
+			type: Number,
+			default: 0,
+		},
 		fixed: {
 			type: Boolean,
 			default: false,
@@ -72,20 +76,13 @@ export const EditorToolbarComponent = {
 			type: Number,
 			default: 0,
 		},
-		// Whether the row offers the second file entry point — the one that picks a file already on Disk.
-		diskAttachmentsEnabled: {
-			type: Boolean,
-			default: false,
-		},
 	},
-	emits: ['insertFileStub', 'insertImageStub', 'insertVideoStub', 'pickDiskFile', 'insertDate'],
+	emits: ['insertFileStub', 'insertImageStub', 'insertVideoStub'],
 	data()
 	{
 		return {
 			openMenu: null,
 			moreSubMode: 'menu',
-			// True only while the link form was summoned by Mod+K (see setMoreSubMode).
-			linkAutofocus: false,
 			popoverSyncFrame: null,
 			toolbarId: `note-editor-toolbar-${++toolbarSequence}`,
 		};
@@ -166,9 +163,6 @@ export const EditorToolbarComponent = {
 			if (nextOpenMenu !== 'more')
 			{
 				this.moreSubMode = 'menu';
-				this.linkAutofocus = false;
-				// Auto-apply the link on close (no explicit "Apply" button); commit is a no-op if unchanged.
-				this.linkState.commit();
 				this.linkState.close();
 			}
 
@@ -191,31 +185,12 @@ export const EditorToolbarComponent = {
 			}
 			else
 			{
-				// Auto-apply the link when leaving the link sub-mode; commit is a no-op if unchanged.
-				this.linkState.commit();
 				this.linkState.close();
 			}
 
 			this.$nextTick(() => {
 				this.syncOpenPopoverPosition();
 			});
-		},
-		// The keymap extension can't open host-owned menus, so it emits `note:hotkey` on the editor;
-		// bind here (the toolbar owns openMenu/moreSubMode) and rebind if the editor instance swaps.
-		editor: {
-			immediate: true,
-			handler(nextEditor, prevEditor)
-			{
-				if (prevEditor && Type.isFunction(prevEditor.off))
-				{
-					prevEditor.off('note:hotkey', this.handleHotkeyIntent);
-				}
-
-				if (nextEditor && Type.isFunction(nextEditor.on))
-				{
-					nextEditor.on('note:hotkey', this.handleHotkeyIntent);
-				}
-			},
 		},
 	},
 	mounted()
@@ -232,16 +207,11 @@ export const EditorToolbarComponent = {
 		Event.unbind(document, 'keydown', this.handleDocumentKeydown, true);
 		Event.unbind(window, 'resize', this.handleWindowResize);
 		document.removeEventListener('scroll', this.handleWindowScroll, { capture: true });
-		if (this.editor && Type.isFunction(this.editor.off))
-		{
-			this.editor.off('note:hotkey', this.handleHotkeyIntent);
-		}
 		if (this.popoverSyncFrame !== null)
 		{
 			cancelAnimationFrame(this.popoverSyncFrame);
 			this.popoverSyncFrame = null;
 		}
-		this.linkState.commit();
 		this.linkState.close();
 	},
 	methods: {
@@ -424,11 +394,8 @@ export const EditorToolbarComponent = {
 		{
 			this.openMenu = null;
 		},
-		// autofocus is opt-in per call: only the keyboard path asks for it, so a click on the link
-		// button keeps focus where the user put it.
-		setMoreSubMode(mode: string, autofocus: boolean = false): void
+		setMoreSubMode(mode: string): void
 		{
-			this.linkAutofocus = mode === 'link' && autofocus;
 			this.moreSubMode = mode;
 		},
 		handleDocumentClick(event: Event): void
@@ -462,24 +429,6 @@ export const EditorToolbarComponent = {
 				this.openMenu = null;
 			}
 		},
-		// The link hotkey opens the same "more" popover the `+` button opens, in link sub-mode
-		// (a link needs a URL typed in). Attachments are handled in note-editor.js instead — that
-		// hotkey inserts a file tile directly rather than opening this menu.
-		handleHotkeyIntent(payload: Object): void
-		{
-			if (!this.editor?.isEditable)
-			{
-				return;
-			}
-
-			if (payload?.action === 'openLinkPopup')
-			{
-				this.openMenu = 'more';
-				// A URL has to be typed, so the field takes focus — otherwise the keystrokes after the
-				// shortcut keep editing the document.
-				this.setMoreSubMode('link', true);
-			}
-		},
 		undo(): void
 		{
 			if (Type.isFunction(this.editor?.commands?.undo))
@@ -496,11 +445,7 @@ export const EditorToolbarComponent = {
 		},
 		insertFileStub(): void
 		{
-			void this.$emit?.('insertFileStub');
-		},
-		pickDiskFile(): void
-		{
-			void this.$emit?.('pickDiskFile');
+			void this.$emit?.('insertFileStub', this.maxFileSize);
 		},
 		insertImageStub(): void
 		{
@@ -508,14 +453,7 @@ export const EditorToolbarComponent = {
 		},
 		insertVideoStub(): void
 		{
-			// No size limit travels with the intent: the limit is not the toolbar's to state, and the
-			// upload node reads it from the same constant this prop was filled from (see upload-asset.js
-			// and file-upload-service.js). The file intent stopped passing it, this one follows.
-			void this.$emit?.('insertVideoStub');
-		},
-		insertDate(): void
-		{
-			void this.$emit?.('insertDate');
+			void this.$emit?.('insertVideoStub', this.maxFileSize);
 		},
 	},
 	// language=Vue
@@ -597,7 +535,6 @@ export const EditorToolbarComponent = {
 				:insert-table-disabled="insertTableDisabled"
 				:link-value="linkValue"
 				:link-is-active="linkIsActive"
-				:link-autofocus="linkAutofocus"
 				:popover-owner-id="toolbarId"
 				:on-toggle-menu="toggleMenu"
 				:on-close-menu="closeMenu"
@@ -608,9 +545,6 @@ export const EditorToolbarComponent = {
 				:on-insert-file="insertFileStub"
 				:on-insert-image="insertImageStub"
 				:on-insert-video="insertVideoStub"
-				:on-insert-date="insertDate"
-				:disk-attachments-enabled="diskAttachmentsEnabled"
-				:on-pick-disk-file="pickDiskFile"
 			/>
 			</div>
 			<div class="note-editor-toolbar-thumb" aria-hidden="true" @pointerdown="handleThumbPointerDown"></div>

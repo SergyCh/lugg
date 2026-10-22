@@ -8,7 +8,6 @@ import {MessageFile} from "./element/file";
 import {MessageAudio} from "./element/audio";
 import {
 	CopilotMessageCopilotData,
-	CopilotAiGlowData,
 	InitialPromptMessageData
 } from "./copilot";
 import {VoteMessageData} from "../../../src/dialog/message/vote/types/vote";
@@ -16,7 +15,7 @@ import {CheckInMessageData} from "../../../src/dialog/message/check-in/types/che
 import {CallMessageData} from "../../../src/dialog/message/call/types/call-configuration";
 import {MessageVideoNote} from "./element/video-note";
 import {StickerState} from "../../../../../model/sticker-pack/src/types";
-import {DialogWidgetBlockItem} from "../../../../../model/messages/src/types/block";
+import {DialogWidgetBuilderItem} from "../../../../../model/messages/src/types/builder";
 
 declare type MessageRichLink = {
 	description: string,
@@ -48,7 +47,7 @@ export type DialogWidgetItem = MediaGalleryDialogWidgetItem|FileGalleryDialogWid
 	FileDialogWidgetItem|ImageDialogWidgetItem|VideoDialogWidgetItem|AudioDialogWidgetItem|
 	CopilotDialogWidgetItem|CopilotPromptDialogWidgetItem|CopilotErrorDialogWidgetItem|
 	VoteDialogWidgetItem|CheckInDialogWidgetItem|CallDialogWidgetItem|BannerDialogWidgetItem|
-	VideoNoteDialogWidgetItem|VideoNoteTextDialogWidgetItem|AiBizprocDialogWidgetItem|BlockDialogWidgetItem;
+	VideoNoteDialogWidgetItem|VideoNoteTextDialogWidgetItem|AiBizprocDialogWidgetItem|BuilderDialogWidgetItem;
 
 export type BaseDialogWidgetItem = {
 	align: 'center' | 'left' | 'right' | null,
@@ -102,7 +101,6 @@ type MessageStyle = {
 		timeColor?: string,
 		linkUnderlined?: boolean,
 		backgroundQuoteColor?: string,
-		quoteExpandIconColor?: string,
 	},
 	file?: {
 		nameColor?: string,
@@ -187,7 +185,6 @@ export type AudioDialogWidgetItem = BaseDialogWidgetItem & {
 
 export type CopilotDialogWidgetItem = BaseDialogWidgetItem & {
 	copilot: CopilotMessageCopilotData,
-	aiAnimation?: CopilotAiGlowData,
 }
 export type CopilotErrorDialogWidgetItem = BaseDialogWidgetItem & {
 	copilot: CopilotMessageCopilotData,
@@ -226,9 +223,8 @@ export type StickerDialogWidgetItem = BaseDialogWidgetItem & {
 	sticker: StickerState,
 }
 
-export type BlockDialogWidgetItem = BaseDialogWidgetItem & {
-	builder: DialogWidgetBlockItem,
-	mediaList?: Array<MessageVideo | MessageImage>,
+export type BuilderDialogWidgetItem = BaseDialogWidgetItem & {
+	builder: DialogWidgetBuilderItem,
 }
 
 export type Speech2Text = {

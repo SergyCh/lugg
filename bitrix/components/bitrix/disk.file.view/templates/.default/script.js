@@ -7,23 +7,20 @@ BX.Disk.FileViewClass = (function ()
 	var FileViewClass = function (parameters)
 	{
 		this.componentName = parameters.componentName;
-		this.surfaceId = parameters.surfaceId;
 		this.signedParameters = parameters.signedParameters;
 
 		this.selectorId = parameters.selectorId;
 		//this.grid = parameters.grid;
 		this.object = parameters.object || {};
 		this.uf = parameters.uf || {};
-		this.isViewByUnifiedLink = parameters.isViewByUnifiedLink || false;
 		this.canDelete = !!parameters.canDelete;
-
-		this.layout = parameters.layout;
-		this.urls = parameters.urls;
-
 		if (parameters.externalLinkInfo)
 		{
 			this.buildExternalLinkByState(parameters.externalLinkInfo);
 		}
+
+		this.layout = parameters.layout;
+		this.urls = parameters.urls;
 
 		this.gridId = parameters.gridId;
 		this.grid = this.gridId? BX.Main.gridManager.getById(this.gridId) : null;
@@ -31,19 +28,11 @@ BX.Disk.FileViewClass = (function ()
 		this.ajaxUrl = '/bitrix/components/bitrix/disk.file.view/ajax.php';
 		this.ajaxCurrentPageUrl = document.location.href;
 
+		this.popupOuterLink = null;
 		this.selectorInitialized = false;
-		this.sharingAccessPopup = null;
-		this.sharingAccessPopupOpenGeneration = 0;
-		this.sharingAccessPopupSlider = null;
-		this.sharingAccessPopupSliderCloseHandler = null;
 
 		if(!parameters.withoutEventBinding)
 			this.setEvents();
-
-		if (BX.DiskUpload && BX.DiskUpload.getObj)
-		{
-			this.updateFileUploadUls(BX.DiskUpload.getObj('FolderList'));
-		}
 
 		this.render();
 
@@ -60,8 +49,6 @@ BX.Disk.FileViewClass = (function ()
 			{
 				response.data.forEach(function (item) {
 					var sharingItem = new BX.Disk.Model.SharingItem({
-						surfaceId: this.surfaceId,
-						selectorId: this.selectorId,
 						state: {
 							entity: item.entity,
 							sharing: item.sharing,
@@ -72,7 +59,7 @@ BX.Disk.FileViewClass = (function ()
 					});
 
 					sharingItem.render();
-					this.appendSharingItem(sharingItem);
+					document.querySelector('.disk-detail-sidebar-user-access-section').appendChild(sharingItem.getContainer());
 
 					var selectorInstance = BX.UI.SelectorManager.instances[this.selectorId];
 					if (selectorInstance)
@@ -93,123 +80,20 @@ BX.Disk.FileViewClass = (function ()
 
 	FileViewClass.prototype.buildExternalLinkByState = function (state)
 	{
-		this.externalLink = {
-			container: this.createExternalLinkPopupControl('disk-detail-sidebar-link-settings'),
-			render: function () {},
-			getContainer: function ()
-			{
-				return this.container;
+		this.externalLink = new BX.Disk.Model.ExternalLink.Input({
+			state: state,
+			data: {
+				objectId: this.object.id
 			},
-			adjustHeight: function () {},
-		};
-	};
-
-	FileViewClass.prototype.createExternalLinkPopupControl = function(className)
-	{
-		const link = BX.create('div', {
-			props: {
-				className: className,
-			},
-			text: BX.message('DISK_FILE_VIEW_ACCESS_BY_LINK'),
-		});
-
-		BX.bind(link, 'click', this.openExternalLinkPopup.bind(this));
-
-		return link;
-	};
-
-	FileViewClass.prototype.openExternalLinkPopup = function()
-	{
-		var openGeneration = ++this.sharingAccessPopupOpenGeneration;
-		this.bindSharingAccessPopupToCurrentSlider();
-
-		BX.Runtime.loadExtension('disk.sharing-access-popup').then(function(exports) {
-			if (openGeneration !== this.sharingAccessPopupOpenGeneration)
-			{
-				return;
+			models: {
+				externalLinkSettings: new BX.Disk.Model.ExternalLink.Settings({
+					state: state
+				}),
+				externalLinkDescription: new BX.Disk.Model.ExternalLink.Description({
+					state: state
+				})
 			}
-
-			const popup = this.sharingAccessPopup || new exports.SharingPopupDialog();
-			this.sharingAccessPopup = popup;
-
-			popup.open({
-				objectId: this.object.id,
-				uniqueCode:
-					BX.type.isStringFilled(this.object.uniqueCode)
-						? this.object.uniqueCode
-						: null
-				,
-				onAfterHide: this.onSharingAccessPopupHide.bind(this, popup),
-			});
-		}.bind(this));
-	};
-
-	FileViewClass.prototype.bindSharingAccessPopupToCurrentSlider = function()
-	{
-		var eventEmitter = BX.Event && BX.Event.EventEmitter ? BX.Event.EventEmitter : null;
-		var slider = BX.SidePanel && BX.SidePanel.Instance
-			? BX.SidePanel.Instance.getSliderByWindow(window)
-			: null
-		;
-
-		if (!eventEmitter || !slider || this.sharingAccessPopupSlider === slider)
-		{
-			return;
-		}
-
-		this.unbindSharingAccessPopupFromSlider();
-
-		this.sharingAccessPopupSlider = slider;
-		this.sharingAccessPopupSliderCloseHandler = this.closeSharingAccessPopup.bind(this);
-		eventEmitter.subscribe(
-			slider,
-			'SidePanel.Slider:onClose',
-			this.sharingAccessPopupSliderCloseHandler,
-		);
-	};
-
-	FileViewClass.prototype.unbindSharingAccessPopupFromSlider = function()
-	{
-		if (!this.sharingAccessPopupSlider || !this.sharingAccessPopupSliderCloseHandler)
-		{
-			return;
-		}
-
-		var eventEmitter = BX.Event && BX.Event.EventEmitter ? BX.Event.EventEmitter : null;
-		if (eventEmitter)
-		{
-			eventEmitter.unsubscribe(
-				this.sharingAccessPopupSlider,
-				'SidePanel.Slider:onClose',
-				this.sharingAccessPopupSliderCloseHandler,
-			);
-		}
-
-		this.sharingAccessPopupSlider = null;
-		this.sharingAccessPopupSliderCloseHandler = null;
-	};
-
-	FileViewClass.prototype.closeSharingAccessPopup = function()
-	{
-		this.sharingAccessPopupOpenGeneration++;
-
-		const popup = this.sharingAccessPopup;
-		this.sharingAccessPopup = null;
-		this.unbindSharingAccessPopupFromSlider();
-
-		if (popup)
-		{
-			popup.close();
-		}
-	};
-
-	FileViewClass.prototype.onSharingAccessPopupHide = function(popup)
-	{
-		if (this.sharingAccessPopup === popup)
-		{
-			this.sharingAccessPopup = null;
-			this.unbindSharingAccessPopupFromSlider();
-		}
+		});
 	};
 
 	FileViewClass.prototype.setUrlToAjaxCurrentPage = function (url)
@@ -224,54 +108,17 @@ BX.Disk.FileViewClass = (function ()
 
 	FileViewClass.prototype.render = function ()
 	{
-		if (this.externalLink && this.layout.externalLink && this.layout.externalLink.parentNode)
+		if (this.externalLink && this.layout.externalLink)
 		{
-			// the mounting point leaves the document with the control taking its place: a panel
-			// opened later looks its own point up globally and must not find the one of this panel
+			this.externalLink.render();
 			this.layout.externalLink.parentNode.replaceChild(this.externalLink.getContainer(), this.layout.externalLink);
+			this.adjustExternalLinkBlockHeight();
 		}
-	};
-
-	// role="button" carries no native activation, so the keys are served here: the click handler
-	// of the node is the one thing that has to run, whichever of the two events brought us in
-	FileViewClass.prototype.bindKeyboardActivation = function (node)
-	{
-		if (!node)
-		{
-			return;
-		}
-
-		BX.bind(node, 'keydown', function (event) {
-			if (event.key === 'Enter' || event.key === ' ')
-			{
-				event.preventDefault();
-				node.click();
-			}
-		});
 	};
 
 	FileViewClass.prototype.setEvents = function ()
 	{
-		this.bindKeyboardActivation(this.layout.copyInternalLinkButton);
-		this.bindKeyboardActivation(this.layout.addSharingButton);
-		this.bindKeyboardActivation(this.layout.editUf);
-		if (this.layout.copyInternalLinkButton && this.layout.internalLinkInput)
-		{
-			var layout = this.layout;
-			BX.clipboard.bindCopyClick(layout.copyInternalLinkButton, {
-				// the field is rewritten when the link changes, so the value is read on copy
-				text: function () {
-					return layout.internalLinkInput.value;
-				},
-				showButtonIfNotSupported: true,
-				// the confirmation balloon hides itself in a moment: it must not hold the focus
-				popup: {
-					hideTimeout: 2200,
-					offsetLeft: -10,
-					focusTrap: false
-				}
-			});
-		}
+		BX.bind(BX('disk-detail-sidebar-public-link-copy-link'), 'click', this.copyInternalLink.bind(this));
 		if (this.layout.deleteButton)
 		{
 			BX.bind(this.layout.deleteButton, 'click', this.openDeleteConfirm.bind(this));
@@ -288,44 +135,20 @@ BX.Disk.FileViewClass = (function ()
 		{
 			BX.bind(this.layout.editUf, 'click', this.editUf.bind(this));
 		}
-		var openFileActions = this.openFileActions.bind(this);
-		BX.bind(this.layout.moreActionsButton, 'click', openFileActions);
-		// role="button" carries no native activation, so the keys are served here
-		BX.bind(this.layout.moreActionsButton, 'keydown', function(event) {
-			if (event.key === 'Enter' || event.key === ' ')
-			{
-				event.preventDefault();
-				openFileActions(event);
-			}
-		});
+		BX.bind(this.layout.moreActionsButton, 'click', this.openFileActions.bind(this));
 		BX.bind(window, 'popstate', this.onPopState.bind(this));
 
 		BX.addCustomEvent("onIframeElementLoadDataToView", BX.proxy(this.onIframeElementLoadDataToView, this));
 		BX.addCustomEvent("onIframeElementConverted", BX.proxy(this.onIframeElementConverted, this));
 		BX.addCustomEvent("onBeforeElementShow", BX.proxy(this.onBeforeElementShow, this));
+		BX.addCustomEvent(this.externalLink.externalLinkDescription, "Disk.Model.Item:afterRender", this.handleAfterRenderExternalLinkSettings.bind(this));
 		BX.addCustomEvent('SidePanel.Slider:onMessage', this.onSliderMessage.bind(this));
 		BX.addCustomEvent("onPopupFileUploadClose", this.onPopupFileUploadClose.bind(this));
-		BX.addCustomEvent(window, 'onDiskUploadAgentInitialized', this.onDiskUploadAgentInitialized.bind(this));
 
 		if(!!this.uf)
 		{
 			BX.bind(this.uf.editButton, 'click', BX.delegate(this.onClickEditUfButton, this));
 		}
-	};
-
-	FileViewClass.prototype.onDiskUploadAgentInitialized = function (fileUpload)
-	{
-		this.updateFileUploadUls(fileUpload);
-	};
-
-	FileViewClass.prototype.updateFileUploadUls = function (fileUpload)
-	{
-		if (!this.isViewByUnifiedLink || !BX.type.isStringFilled(this.object.uls) || !fileUpload)
-		{
-			return;
-		}
-
-		fileUpload.updateUls(this.object.uls);
 	};
 
 	FileViewClass.prototype.onSliderMessage = function(event)
@@ -378,6 +201,11 @@ BX.Disk.FileViewClass = (function ()
 			autoHide: true,
 			zIndex: 11000
 		}).show();
+	};
+
+	FileViewClass.prototype.handleAfterRenderExternalLinkSettings = function()
+	{
+		this.adjustExternalLinkBlockHeight();
 	};
 
 	FileViewClass.prototype.onIframeElementConverted = function(element, newName, oldName)
@@ -444,7 +272,6 @@ BX.Disk.FileViewClass = (function ()
 		var name = this.object.name;
 		var objectId = this.object.id;
 		var messageDescription = BX.message('DISK_FILE_TRASH_RESTORE_FILE_CONFIRM_1');
-		var self = this;
 
 		var buttons = [
 			new BX.PopupWindowButton({
@@ -454,24 +281,11 @@ BX.Disk.FileViewClass = (function ()
 					click: function (e) {
 						this.addClassName('popup-window-button-wait');
 
-						let restoreAction = 'disk.api.file.restore';
-
-						let restoreData = {
-							fileId: objectId,
-						};
-
-						if (self.isViewByUnifiedLink && BX.type.isStringFilled(self.object.uniqueCode))
-						{
-							restoreAction = 'disk.api.unifiedlinkactions.restore';
-
-							restoreData = {
-								uniqueCode: self.object.uniqueCode,
-							};
-						}
-
-						BX.ajax.runAction(restoreAction, {
+						BX.ajax.runAction('disk.api.file.restore', {
 							analyticsLabel: 'file.view',
-							data: restoreData,
+							data: {
+								fileId: objectId
+							}
 						}).then(function (response) {
 							BX.PopupWindowManager.getCurrentPopup().close();
 
@@ -483,27 +297,9 @@ BX.Disk.FileViewClass = (function ()
 									objectId: objectId
 								});
 							}
-
-							const restoredObjectId =
-								response.data.file && response.data.file.id
-									? response.data.file.id
-									: response.data.object && response.data.object.id
-							;
-
-							if (restoredObjectId)
+							else if(response.data.file.id)
 							{
-								const reloadUrlParams = {};
-								const uls = response.data.object?.uls;
-
-								if (BX.type.isStringFilled(uls))
-								{
-									reloadUrlParams._uls = uls;
-								}
-
-								document.location.href = BX.Disk.getUrlToShowObjectInGrid(
-									restoredObjectId,
-									reloadUrlParams,
-								);
+								document.location.href = BX.Disk.getUrlToShowObjectInGrid(response.data.ID);
 							}
 						});
 					}
@@ -836,6 +632,44 @@ BX.Disk.FileViewClass = (function ()
 		document.location.href = url;
 	}
 
+	FileViewClass.prototype.copyInternalLink = function() {
+		var element = BX('disk-detail-sidebar-public-link-copy-link');
+		var elementAttr = element.getAttribute('for');
+		var copyInput = document.getElementById(elementAttr);
+		copyInput.select();
+		document.execCommand('copy');
+		this.popupOuterLink ? null : this.showCopyLinkPopup(element, BX.message('DISK_FILE_VIEW_INTERNAL_LINK_COPIED'));
+	};
+
+	FileViewClass.prototype.showCopyLinkPopup = function(node, message) {
+		this.popupOuterLink = new BX.PopupWindow('disk-popup-copy-link', node, {
+			className: 'disk-popup-copy-link',
+			bindPosition: {
+				position: 'top'
+			},
+			offsetLeft: -10,
+			darkMode: true,
+			angle: true,
+			content: message
+		});
+
+		this.popupOuterLink.show();
+
+		setTimeout(function() {
+			BX.addClass(BX(this.popupOuterLink.uniquePopupId), 'disk-popup-copy-link-hide');
+		}.bind(this), 2000);
+
+		setTimeout(function() {
+			this.popupOuterLink.destroy();
+			this.popupOuterLink = null;
+		}.bind(this), 2200)
+	};
+
+	FileViewClass.prototype.adjustExternalLinkBlockHeight = function()
+	{
+		this.externalLink.adjustHeight();
+	};
+
 	FileViewClass.prototype.onPopState = function (e)
 	{
 		var state = e.state;
@@ -847,39 +681,13 @@ BX.Disk.FileViewClass = (function ()
 
 	FileViewClass.prototype.openFileActions = function (event)
 	{
-		if (!this.actionsMenu)
-		{
-			this.actionsMenu = new BX.UI.System.Menu({
-				// the id of the surface root keeps the layer of a second surface of the same
-				// component open in the same document apart
-				id: 'disk-file-view-actions-' + this.surfaceId,
-				items: this.buildFileActionsItems(),
-				angle: true,
-				offsetLeft: 20,
-				// the layer lives in the body, outside the surface it belongs to: it is not kept
-				// past its closing
-				cacheable: false,
-				overlay: {
-					opacity: 0.01
-				},
-				events: {
-					onDestroy: function() {
-						this.actionsMenu = null;
-					}.bind(this)
-				}
-			});
-		}
-
-		this.actionsMenu.show(BX.getEventTarget(event));
-	};
-
-	FileViewClass.prototype.buildFileActionsItems = function ()
-	{
+		var target = BX.getEventTarget(event);
 		var self = this;
-		var items = [
+
+		var menuItems = [
 			{
-				title: BX.message('DISK_FILE_VIEW_FILE_GO_TO_HISTORY'),
-				onClick: function () {
+				text: BX.message('DISK_FILE_VIEW_FILE_GO_TO_HISTORY'),
+				onclick: function() {
 					if (self.object.isHistoryBlocked)
 					{
 						top.BX.UI.InfoHelper.show('limit_office_version_storage');
@@ -888,35 +696,53 @@ BX.Disk.FileViewClass = (function ()
 					{
 						BX.SidePanel.Instance.open(self.urls.fileHistory);
 					}
+
+					this.close();
 				}
 			}
 		];
-
 		if (this.object.hasUf)
 		{
-			items.push({
-				title: BX.message('DISK_FILE_VIEW_FILE_GO_TO_SHOW_USERFIELDS'),
-				onClick: function () {
-					BX.SidePanel.Instance.open(self.urls.fileShowUf, {
-						allowChangeHistory: false
-					});
+			menuItems.push({
+					text: BX.message('DISK_FILE_VIEW_FILE_GO_TO_SHOW_USERFIELDS'),
+					onclick: function () {
+						BX.SidePanel.Instance.open(self.urls.fileShowUf, {
+							allowChangeHistory: false
+						});
+						this.close();
+					}
 				}
-			});
+			)
 		}
-
 		if (this.object.hasBp)
 		{
-			items.push({
-				title: BX.message('DISK_FILE_VIEW_FILE_GO_TO_SHOW_BP'),
-				onClick: function () {
-					BX.SidePanel.Instance.open(self.urls.fileShowBp, {
-						allowChangeHistory: false
-					});
+			menuItems.push({
+					text: BX.message('DISK_FILE_VIEW_FILE_GO_TO_SHOW_BP'),
+					onclick: function () {
+						BX.SidePanel.Instance.open(self.urls.fileShowBp, {
+							allowChangeHistory: false
+						});
+						this.close();
+					}
 				}
-			});
+			)
 		}
-
-		return items;
+		BX.PopupMenu.show('disk-file-view-actions', BX(target), menuItems,
+			{
+				className: 'disk-file-view-actions-popup',
+				angle: true,
+				autoHide: true,
+				offsetLeft: 20,
+				overlay: {
+					opacity: 0.01
+				},
+				events: {
+					onPopupClose: function () {
+						BX.PopupMenu.destroy('disk-file-view-actions');
+					}
+				}
+			}
+		);
 	};
 
 	FileViewClass.prototype.editUf = function ()
@@ -962,15 +788,6 @@ BX.Disk.FileViewClass = (function ()
 		BX.onCustomEvent("Disk.FileView:onUnSelectSelectorItem", [data]);
 	};
 
-	// the sharing section of this card, not the one of a panel opened over it
-	FileViewClass.prototype.appendSharingItem = function (sharingItem)
-	{
-		if (this.layout.sharingSection)
-		{
-			this.layout.sharingSection.appendChild(sharingItem.getContainer());
-		}
-	};
-
 	FileViewClass.prototype.onSelectSelectorItem = function (data)
 	{
 		if (data.state !== 'select')
@@ -979,8 +796,6 @@ BX.Disk.FileViewClass = (function ()
 		BX.Main.selectorManagerV2.getById(this.selectorId).closeDialog();
 
 		var sharingItem = new BX.Disk.Model.DraftSharingItem({
-			surfaceId: this.surfaceId,
-			selectorId: this.selectorId,
 			state: {
 				entity: {
 					id: data.item.id,
@@ -997,7 +812,7 @@ BX.Disk.FileViewClass = (function ()
 		sharingItem.render();
 		sharingItem.save();
 
-		this.appendSharingItem(sharingItem);
+		document.querySelector('.disk-detail-sidebar-user-access-section').appendChild(sharingItem.getContainer());
 	};
 
 	FileViewClass.prototype.workWithLocationHash = function()

@@ -6,16 +6,13 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 	const {
 		NavigationTabId,
 		NonSelectableNavigationTabId,
-		NavigationTabByFolderCode,
 		EventType,
 	} = require('im/messenger/const');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
 	const { Feature } = require('im/messenger/lib/feature');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { NestedTabCounters } = require('im/messenger/lib/counters/tab-counters');
-	const { Notification } = require('im/messenger/lib/ui/notification');
 
-	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
 	const { TabSwitcher } = require('im/messenger/controller/navigation/tab-switcher');
 	const { NavigationHelper } = require('im/messenger/controller/navigation/helper');
 	const { NavigationApiHandler } = require('im/messenger/controller/navigation/api-handler');
@@ -25,10 +22,6 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 	const { NestedNavigationContext } = require('im/messenger/controller/navigation/src/nested/context');
 	const { AsyncQueue, withTimeout } = require('im/messenger/lib/utils');
 	const { NestedMutationHandler } = require('im/messenger/controller/navigation/src/nested/mutation-handler');
-	const { NestedDeletionWatcher } = require('im/messenger/controller/navigation/src/nested/deletion-watcher');
-	const {
-		ProjectsTariffRestrictionFilter,
-	} = require('im/messenger/controller/navigation/src/nested/open-filter/projects-tariff-restriction');
 
 	const logger = getLoggerWithContext('navigation--manager', 'NavigationManager');
 
@@ -51,10 +44,6 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 		#apiHandler = null;
 		/** @type {FolderTabsController|null} */
 		#folderTabsController = null;
-		/** @type {BaseNestedNavigationOpenFilter[]} */
-		#openFilters = [
-			new ProjectsTariffRestrictionFilter(),
-		];
 
 		/**
 		 * Initializes the global tab switcher for the main tabs widget.
@@ -140,15 +129,6 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 		}
 
 		/**
-		 * Returns the NestedTabCounters of the topmost nested navigation, or null.
-		 * @return {NestedTabCounters|null}
-		 */
-		getActiveNestedTabCounters()
-		{
-			return this.#topNestedContext?.tabCounters ?? null;
-		}
-
-		/**
 		 * Returns whether the topmost nested navigation belongs to the given parent chat.
 		 * @param {number} chatId
 		 * @return {boolean}
@@ -177,11 +157,6 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 				return this.#topNestedContext.widget;
 			}
 
-			if (!await this.#applyOpenFilters({ chatId }))
-			{
-				return null;
-			}
-
 			const recentManager = serviceLocator.get('recent-manager');
 
 			const context = new NestedNavigationContext({
@@ -196,7 +171,7 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 
 			try
 			{
-				const { widget } = await withTimeout(this.#opener.open(chatId, context.widgetCode), 2000);
+				const { widget } = await withTimeout(this.#opener.open(chatId), 2000);
 				context.widget = widget;
 			}
 			catch (error)
@@ -229,47 +204,9 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 
 			context.tabCounters = new NestedTabCounters(context.widget, context.chatId);
 
-			context.deletionWatcher = new NestedDeletionWatcher({
-				chatId: context.chatId,
-				widget: context.widget,
-			});
-
 			this.#nestedContexts.push(context);
 
 			return context.widget;
-		}
-
-		/**
-		 * @param {NestedNavigationOpenFilterContext} context
-		 * @return {Promise<boolean>}
-		 */
-		async #applyOpenFilters(context)
-		{
-			// Sequential with early exit. Filters enforce business policy and may have
-			// side effects, so subsequent filters never run after a block or a failure.
-			// A filter that throws is treated as a block: state is unknown, policy could
-			// be bypassed otherwise. Surface a generic error toast.
-			for (const filter of this.#openFilters)
-			{
-				try
-				{
-					// eslint-disable-next-line no-await-in-loop
-					const allowed = await filter.allow(context);
-					if (!allowed)
-					{
-						return false;
-					}
-				}
-				catch (error)
-				{
-					logger.error('applyOpenFilters: filter threw, blocking open', error);
-					Notification.showErrorToast();
-
-					return false;
-				}
-			}
-
-			return true;
 		}
 
 		/**
@@ -306,11 +243,6 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 			}
 
 			context.headerController?.redrawRightButtonsIfNeeded(tabId);
-
-			// Every invocation is a real nested-tab switch (the initial default tab is
-			// pre-seeded in the switcher and never reaches this handler), so this mirrors
-			// web onSelectSection regardless of isFirstInit (first visit vs revisit).
-			AnalyticsService.getInstance().sendUseChatFilter({ tabId });
 		}
 
 		/**
@@ -349,7 +281,6 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 			{
 				headerManager.redrawGlobalTitle();
 				headerManager.redrawRightButtonsIfNeeded(recentManager.currentListId);
-				headerManager.redrawLeftButtonsIfNeeded(recentManager.currentListId);
 			}
 
 			context.destroy();
@@ -373,50 +304,8 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 		#handleGlobalTabChanged(currentTabId, previousTabId)
 		{
 			serviceLocator.get('recent-manager').setActiveRecent(currentTabId);
-			const headerManager = serviceLocator.get('messenger-header-manager');
-			headerManager.redrawRightButtonsIfNeeded(currentTabId);
-			headerManager.redrawLeftButtonsIfNeeded(currentTabId);
+			serviceLocator.get('messenger-header-manager').redrawRightButtonsIfNeeded(currentTabId);
 			BX.postComponentEvent(EventType.navigation.tabChanged, [{ currentTabId, previousTabId }]);
-
-			void this.#sendOpenFolderAnalytics(currentTabId);
-		}
-
-		/**
-		 * @param {string} tabId
-		 */
-		async #sendOpenFolderAnalytics(tabId)
-		{
-			// Tabs widget is hidden by another widget (folder list, dialog etc.)
-			// — auto-switch under it is not a real user navigation.
-			if (await NavigationHelper.isMessengerTabsCovered())
-			{
-				return;
-			}
-
-			const store = serviceLocator.get('core')?.getStore();
-			if (!store)
-			{
-				return;
-			}
-
-			const systemTabValues = Object.values(NavigationTabByFolderCode);
-			if (systemTabValues.includes(tabId))
-			{
-				const folders = store.getters['folderModel/getList']();
-				const folder = folders.find((f) => f.type === 'system' && NavigationTabByFolderCode[f.code] === tabId);
-				if (folder)
-				{
-					AnalyticsService.getInstance().sendOpenFolder({ folderId: folder.id });
-				}
-
-				return;
-			}
-
-			const folderId = Number(tabId);
-			if (Number.isInteger(folderId) && folderId > 0)
-			{
-				AnalyticsService.getInstance().sendOpenFolder({ folderId });
-			}
 		}
 
 		unsubscribeEvents()

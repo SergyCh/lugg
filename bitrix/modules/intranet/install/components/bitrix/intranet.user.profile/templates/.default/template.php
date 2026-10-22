@@ -40,8 +40,6 @@ $isRenamedIntegrator = \Bitrix\Intranet\Public\Service\IntegratorService::create
 	'intranet.transfer-to-intranet',
 	'intranet.push-otp.menu',
 	'intranet.fire-employee-wizard',
-	'intranet.user.department-popup',
-	'intranet.fire-system-user-wizard',
 ]);
 
 CJSCore::Init("loader");
@@ -165,7 +163,7 @@ if (
 						$classList[] = 'intranet-user-profile-rank-item-pointer';
 					}
 					?>
-					<div class="<?= implode(' ', $classList) ?>" data-role="user-profile-actions-button" data-testid="intranet-user-profile-actions-button">
+					<div class="<?= implode(' ', $classList) ?>" data-role="user-profile-actions-button">
 						<span>
 							<?php
 								if ($arResult['User']['STATUS'] === 'integrator' && $isRenamedIntegrator)
@@ -880,6 +878,9 @@ if ($arResult["adminRightsRestricted"])
 		"INTRANET_USER_PROFILE_SET_ADMIN_RIGHTS" : "<?= CUtil::JSEscape(Loc::getMessage("INTRANET_USER_PROFILE_SET_ADMIN_RIGHTS")) ?>",
 		"INTRANET_USER_PROFILE_REMOVE_ADMIN_RIGHTS" : "<?= CUtil::JSEscape(Loc::getMessage("INTRANET_USER_PROFILE_REMOVE_ADMIN_RIGHTS")) ?>",
 		"INTRANET_USER_PROFILE_SYNCHRONIZE" : "<?= CUtil::JSEscape(Loc::getMessage("INTRANET_USER_PROFILE_SYNCHRONIZE")) ?>",
+		"INTRANET_USER_PROFILE_FIRE_CONFIRM" : "<?= CUtil::JSEscape(
+			Loc::getMessage($arResult['User']['IS_EXTRANET'] ? 'INTRANET_USER_PROFILE_FIRE_CONFIRM_EXTRANET' : 'INTRANET_USER_PROFILE_FIRE_CONFIRM')
+		) ?>",
 		"INTRANET_USER_PROFILE_DELETE_CONFIRM" : "<?= CUtil::JSEscape(Loc::getMessage("INTRANET_USER_PROFILE_DELETE_CONFIRM")) ?>",
 		"INTRANET_USER_PROFILE_HIRE_CONFIRM" : "<?= CUtil::JSEscape(
 			Loc::getMessage($arResult['User']['IS_EXTRANET'] ? 'INTRANET_USER_PROFILE_HIRE_CONFIRM_EXTRANET' : 'INTRANET_USER_PROFILE_HIRE_CONFIRM')
@@ -979,7 +980,6 @@ if ($arResult["adminRightsRestricted"])
 		isSessionAdmin: "<?=($arResult["User"]["IS_SESSION_ADMIN"] ?? null) ? "Y" : "N"?>",
 		showSonetAdmin: "<?=$arResult["User"]["SHOW_SONET_ADMIN"] ? "Y" : "N"?>",
 		isExtranetUser: "<?=$arResult["User"]["IS_EXTRANET"] ? "Y" : "N"?>",
-		isVisitor: '<?= ($arResult['User']['IS_VISITOR'] ?? null) ? 'Y' : 'N' ?>',
 		isCurrentUserIntegrator: "<?=$arResult["IS_CURRENT_USER_INTEGRATOR"] ? "Y" : "N"?>",
 		languageId: "<?=LANGUAGE_ID?>",
 		siteId: "<?=SITE_ID?>",

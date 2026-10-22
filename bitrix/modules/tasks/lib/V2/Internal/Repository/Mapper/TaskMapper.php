@@ -11,7 +11,6 @@ use Bitrix\Tasks\V2\Internal\Entity;
 use Bitrix\Tasks\V2\Internal\Integration\CRM\Entity\CrmItemCollection;
 use Bitrix\Tasks\V2\Internal\Integration\Im;
 use Bitrix\Tasks\V2\Internal\Integration\Mail\Entity\Email;
-use Bitrix\Tasks\V2\Internal\Integration\Mail\Repository\Mapper\EmailMapper;
 use Bitrix\Tasks\V2\Internal\Service\Task\ChecksumService;
 
 class TaskMapper
@@ -24,7 +23,6 @@ class TaskMapper
 		private readonly TaskMarkMapper $taskMarkMapper,
 		private readonly UserFieldMapper $userFieldMapper,
 		private readonly ChecksumService $checksumService,
-		private readonly EmailMapper $emailMapper,
 	)
 	{
 
@@ -113,11 +111,6 @@ class TaskMapper
 			tags: $tags,
 			crmItemIds: $crmItems?->getIdList(),
 			crmItems: $crmItems,
-			email: static::mapEntity(
-				['emailId' => $this->emailMapper->extractId($taskData)],
-				'email',
-				Email::class,
-			),
 			sprintId: static::mapInteger($taskData, 'SPRINT_ID'),
 			backlogId: static::mapInteger($taskData, 'BACKLOG_ID'),
 			stageId: static::mapInteger($taskData, 'STAGE_ID'),
@@ -156,7 +149,6 @@ class TaskMapper
 		?string $checksum = null,
 		?Email $email = null,
 		?Entity\Task\ScenarioCollection $scenarios = null,
-		?Entity\Template\TemplateReplicateParams $templateReplication = null,
 	): Entity\Task
 	{
 		return new Entity\Task(
@@ -199,11 +191,7 @@ class TaskMapper
 			durationType: Entity\Task\Duration::tryFrom($taskObject->getDurationType()),
 			startedTs: $taskObject->getDateStart()?->getTimestamp(),
 			estimatedTime: $taskObject->getTimeEstimate(),
-			replicate: $templateReplication?->replicate,
-			replicateParams: $templateReplication?->replicateParams,
-			replicateTemplate: $taskObject->getForkedByTemplateId() <= 0 && $templateReplication?->templateId > 0
-				? new Entity\Template($templateReplication->templateId)
-				: null,
+			replicate: $taskObject->getReplicate(),
 			changedTs: $taskObject->getChangedDate()?->getTimestamp(),
 			changedBy: $members?->findOneById($taskObject->getChangedBy()),
 			statusChangedBy: $members?->findOneById($taskObject->getStatusChangedBy()),

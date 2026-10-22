@@ -8,8 +8,7 @@ jn.define('im/messenger/provider/services/analytics/src/message-menu', (require,
 
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { MessengerParams } = require('im/messenger/lib/params');
-	const { MessageHelper } = require('im/messenger/lib/helper');
-	const { Feature } = require('im/messenger/lib/feature');
+	const { MessageHelper, DialogHelper } = require('im/messenger/lib/helper');
 
 	const { AnalyticsHelper } = require('im/messenger/provider/services/analytics/helper');
 
@@ -49,7 +48,7 @@ jn.define('im/messenger/provider/services/analytics/src/message-menu', (require,
 				return;
 			}
 
-			const category = AnalyticsHelper.getCategoryByChat(dialogModel);
+			const category = AnalyticsHelper.getCategoryByChatType(dialogModel.type);
 			const event = actionIdByEventIdCollection[params.actionId];
 			const p1 = AnalyticsHelper.getP1ByDialog(dialogModel);
 
@@ -82,7 +81,7 @@ jn.define('im/messenger/provider/services/analytics/src/message-menu', (require,
 				return;
 			}
 
-			const category = AnalyticsHelper.getCategoryByChat(dialogModel);
+			const category = AnalyticsHelper.getCategoryByChatType(dialogModel.type);
 			const event = actionIdByEventIdCollection[params.actionId];
 			const p1 = AnalyticsHelper.getP1ByDialog(dialogModel);
 
@@ -116,7 +115,7 @@ jn.define('im/messenger/provider/services/analytics/src/message-menu', (require,
 				return;
 			}
 
-			const category = AnalyticsHelper.getCategoryByChat(dialogModel);
+			const category = dialogModel.type === DialogType.copilot ? Analytics.Category.copilot : Analytics.Category.chat;
 
 			const event = actionIdByEventIdCollection[params.actionId];
 			const p1 = AnalyticsHelper.getP1ByDialog(dialogModel);
@@ -135,7 +134,7 @@ jn.define('im/messenger/provider/services/analytics/src/message-menu', (require,
 				analytics.setElement(Analytics.Element.more);
 			}
 
-			if (dialogModel.type === DialogType.copilot && !Feature.isBitrixGptV2Enabled && category !== Analytics.Category.project)
+			if (dialogModel.type === DialogType.copilot)
 			{
 				this.#setCopilotAnalyticsParams(analytics, params.dialogId);
 			}
@@ -161,7 +160,7 @@ jn.define('im/messenger/provider/services/analytics/src/message-menu', (require,
 				return;
 			}
 
-			const category = AnalyticsHelper.getCategoryByChat(dialogModel);
+			const category = AnalyticsHelper.getCategoryByChatType(dialogModel.type);
 			const event = actionIdByEventIdCollection[params.actionId];
 			const type = messageHelper.getComponentId();
 			const p1 = AnalyticsHelper.getP1ByDialog(dialogModel);
@@ -174,6 +173,7 @@ jn.define('im/messenger/provider/services/analytics/src/message-menu', (require,
 				.setSection(Analytics.Section.chatWindow)
 				.setSubSection(Analytics.SubSection.contextMenu)
 				.setP1(p1)
+				.setP5(AnalyticsHelper.getFormattedChatId(dialogModel.chatId))
 				;
 
 			if (params.isNestedSection)
@@ -183,10 +183,7 @@ jn.define('im/messenger/provider/services/analytics/src/message-menu', (require,
 
 			if (dialogModel.type === DialogType.copilot)
 			{
-				if (!Feature.isBitrixGptV2Enabled && category !== Analytics.Category.project)
-				{
-					this.#setCopilotAnalyticsParams(analytics, params.dialogId);
-				}
+				this.#setCopilotAnalyticsParams(analytics, params.dialogId);
 				analytics.setSection(AnalyticsHelper.getSectionCode());
 			}
 
@@ -206,15 +203,20 @@ jn.define('im/messenger/provider/services/analytics/src/message-menu', (require,
 			}
 			const event = actionIdByEventIdCollection[params.actionId];
 
-			const category = AnalyticsHelper.getCategoryByChat(dialogModel);
 			const analytics = new AnalyticsEvent()
 				.setTool(Analytics.Tool.im)
-				.setCategory(category)
+				.setCategory(AnalyticsHelper.getCategoryByChatType(dialogModel.type))
 				.setEvent(event)
 				.setSection(Analytics.Section.chatWindow)
 				.setSubSection(Analytics.SubSection.fromContextMenu)
 				.setP1(AnalyticsHelper.getP1ByDialog(dialogModel))
 				.setP2(AnalyticsHelper.getP2ByUserType());
+
+			const isCollab = DialogHelper.createByDialogId(dialogModel.dialogId)?.isCollab;
+			if (isCollab)
+			{
+				analytics.setP4(AnalyticsHelper.getFormattedCollabIdByDialogId(dialogModel.dialogId));
+			}
 
 			if (params.isNestedSection)
 			{

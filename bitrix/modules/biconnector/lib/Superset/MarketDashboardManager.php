@@ -4,9 +4,7 @@ namespace Bitrix\BIConnector\Superset;
 
 use Bitrix\BIConnector\Access\Service\DashboardGroupService;
 use Bitrix\BIConnector\Configuration\Feature;
-use Bitrix\BIConnector\Integration\Superset\CultureFormatter;
-use Bitrix\BIConnector\Integration\Superset\Integrator\IntegratorFactory;
-use Bitrix\BIConnector\Integration\Superset\Integrator\IntegratorInterface;
+use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
 use Bitrix\BIConnector\Integration\Superset\Integrator\Request\IntegratorResponse;
 use Bitrix\BIConnector\Integration\Superset\Model;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardGroupBindingTable;
@@ -37,7 +35,7 @@ final class MarketDashboardManager
 	private const EVENT_ON_AFTER_DASHBOARD_INSTALL = 'onAfterDashboardInstall';
 
 	private static ?MarketDashboardManager $instance = null;
-	private IntegratorInterface $integrator;
+	private Integrator $integrator;
 
 	public static function getInstance(): self
 	{
@@ -46,7 +44,7 @@ final class MarketDashboardManager
 
 	private function __construct()
 	{
-		$this->integrator = IntegratorFactory::getInstance();
+		$this->integrator = Integrator::getInstance();
 	}
 
 	public static function getMarketCollectionUrl(): string
@@ -80,22 +78,12 @@ final class MarketDashboardManager
 		])
 			->fetchObject()
 		;
+		$appCode = $app->getCode();
 
 		$result = new Result();
-		if (!$app)
-		{
-			$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_INSTALL_PROXY') ?? ''));
-			MarketDashboardLogger::logErrors($result->getErrors(), [
-				'message' => "App not found by ID {$appId}",
-			]);
-
-			return $result;
-		}
-
-		$appCode = $app->getCode();
 		if (!$appCode)
 		{
-			$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_INSTALL_PROXY') ?? ''));
+			$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_INSTALL_PROXY')));
 			MarketDashboardLogger::logErrors($result->getErrors(), [
 				'message' => 'Empty app code',
 			]);
@@ -108,18 +96,6 @@ final class MarketDashboardManager
 			: SupersetDashboardTable::DASHBOARD_TYPE_MARKET
 		;
 
-		$dashboard = SupersetDashboardTable::getList([
-			'select' => ['ID', 'APP_ID', 'EXTERNAL_ID', 'STATUS', 'TYPE', 'LANG'],
-			'filter' => [
-				'=APP_ID' => $appCode,
-				'=SOURCE_ID' => null,
-				'=TYPE' => $type,
-			],
-			'limit' => 1,
-		])
-			->fetchObject()
-		;
-
 		if (SupersetInitializer::isSupersetExist())
 		{
 			if (SupersetInitializer::isSupersetPendingDelete())
@@ -129,14 +105,7 @@ final class MarketDashboardManager
 				return $result;
 			}
 
-			$forceImportDatasets = (
-				$dashboard !== null
-				&& $type === SupersetDashboardTable::DASHBOARD_TYPE_SYSTEM
-				&& $dashboard->getExternalId() > 0
-				&& $dashboard->getLang() !== CultureFormatter::getLanguageCode()
-			);
-
-			$response = $this->integrator->importDashboard($filePath, $appCode, $type, $forceImportDatasets);
+			$response = $this->integrator->importDashboard($filePath, $appCode, $type);
 			if ($response->hasErrors())
 			{
 				MarketDashboardLogger::logErrors($response->getErrors(),[
@@ -145,19 +114,19 @@ final class MarketDashboardManager
 				]);
 
 				$this->handleUnsuccessfulInstall($appCode);
-				$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_INSTALL_PROXY') ?? ''));
+				$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_INSTALL_PROXY')));
 
 				return $result;
 			}
 
-			$externalDashboards = $response->getData()['dashboards'] ?? null;
+			$externalDashboards = $response->getData()['dashboards'];
 			if (!is_array($externalDashboards))
 			{
 				MarketDashboardLogger::logInfo('No dashboards in import response', [
 					'app_code' => $appCode,
 				]);
 				$this->handleUnsuccessfulInstall($appCode);
-				$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_INSTALL_PROXY') ?? ''));
+				$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_INSTALL_PROXY')));
 
 				return $result;
 			}
@@ -169,11 +138,18 @@ final class MarketDashboardManager
 		}
 		else
 		{
-			$externalDashboard = null;
 			$externalDashboardId = null;
 			$dashboardTitle = $app->getAppName();
 			$dashboardStatus = SupersetDashboardTable::DASHBOARD_STATUS_NOT_INSTALLED;
 		}
+
+		$dashboard = SupersetDashboardTable::getList([
+			'select' => ['ID', 'APP_ID', 'EXTERNAL_ID', 'STATUS'],
+			'filter' => ['=APP_ID' => $appCode],
+			'limit' => 1,
+		])
+			->fetchObject()
+		;
 
 		if (!$dashboard)
 		{
@@ -188,16 +164,15 @@ final class MarketDashboardManager
 		}
 
 		$isDashboardExists = $dashboard->getExternalId() > 0;
-		$lang = $externalDashboard ? ($externalDashboard['langCode'] ?? null) : null;
 
 		$dashboard
-			->setExternalId($externalDashboardId ?? 0)
+			->setExternalId($externalDashboardId)
 			->setTitle($dashboardTitle)
 			->setType($type)
 			->setAppId($appCode)
 			->setStatus($dashboardStatus)
 			->setDateModify(new DateTime())
-			->setLang($lang)
+			->setLang($externalDashboard['langCode'] ?? null)
 			->save()
 		;
 
@@ -421,7 +396,7 @@ final class MarketDashboardManager
 		$appRow = AppTable::getRowById($appId);
 		if (!isset($appRow['CODE']))
 		{
-			$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_DELETE_ERROR_APP_NOT_FOUND') ?? ''));
+			$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_DELETE_ERROR_APP_NOT_FOUND')));
 
 			return $result;
 		}
@@ -441,7 +416,7 @@ final class MarketDashboardManager
 			&& self::isSystemAppByAppCode($appRow['CODE'])
 		)
 		{
-			$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_DELETE_ERROR_SYSTEM_DASHBOARD') ?? ''));
+			$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_DELETE_ERROR_SYSTEM_DASHBOARD')));
 
 			return $result;
 		}
@@ -469,14 +444,14 @@ final class MarketDashboardManager
 				&& $dashboard->getType() === SupersetDashboardTable::DASHBOARD_TYPE_SYSTEM
 			)
 			{
-				$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_DELETE_ERROR_SYSTEM_DASHBOARD') ?? ''));
+				$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_DELETE_ERROR_SYSTEM_DASHBOARD')));
 
 				return $result;
 			}
 
 			if ($dashboard->getSourceId() > 0)
 			{
-				$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_DELETE_ERROR_HAS_COPIES') ?? ''));
+				$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_DELETE_ERROR_HAS_COPIES')));
 
 				return $result;
 			}
@@ -494,7 +469,7 @@ final class MarketDashboardManager
 					MarketDashboardLogger::logErrors($relatedItemsResult->getErrors(), [
 						'message' => 'Failed to get related entities for market dashboard during deletion',
 					]);
-					$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_DELETE_PROXY') ?? ''));
+					$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_DELETE_PROXY')));
 
 					return $result;
 				}
@@ -502,18 +477,26 @@ final class MarketDashboardManager
 				$relatedItems = $relatedItemsResult->getData();
 				if (!empty($relatedItems[$originalDashboard->getId()]))
 				{
-					$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_DELETE_ERROR_HAS_RELATED_ENTITIES') ?? ''));
+					$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_DELETE_ERROR_HAS_RELATED_ENTITIES')));
 
 					return $result;
 				}
 
 				$response = $this->integrator->deleteDashboard([$originalDashboard->getExternalId()], $originalDashboard->getType() === SupersetDashboardTable::DASHBOARD_TYPE_MARKET);
-				if (
-					$response->hasErrors()
-					&& $response->getStatus() !== IntegratorResponse::STATUS_NOT_FOUND
-				)
+				if ($response->hasErrors())
 				{
-					$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_DELETE_PROXY') ?? ''));
+					if ($response->getStatus() === IntegratorResponse::STATUS_NOT_FOUND)
+					{
+						if ($originalDashboard->getType() === SupersetDashboardTable::DASHBOARD_TYPE_SYSTEM)
+						{
+							SystemDashboardManager::saveDeletedSystemDashboard($appCode);
+						}
+						$originalDashboard->delete();
+
+						return $result;
+					}
+
+					$result->addError(new Error(Loc::getMessage('BI_CONNECTOR_SUPERSET_ERROR_DELETE_PROXY')));
 
 					return $result;
 				}
@@ -523,15 +506,7 @@ final class MarketDashboardManager
 			{
 				SystemDashboardManager::saveDeletedSystemDashboard($appCode);
 			}
-			$deleteResult = $originalDashboard->delete();
-			if (!$deleteResult->isSuccess())
-			{
-				$result->addErrors($deleteResult->getErrors());
-
-				return $result;
-			}
-
-			DashboardManager::notifyDashboardListChanged();
+			$originalDashboard->delete();
 		}
 
 		return $result;

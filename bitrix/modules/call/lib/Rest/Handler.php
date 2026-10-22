@@ -2,10 +2,7 @@
 
 namespace Bitrix\Call\Rest;
 
-use Bitrix\Call\CallChatMessage;
-use Bitrix\Call\NotifyService;
 use Bitrix\Im\Chat;
-use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Rest\RestException;
@@ -50,27 +47,6 @@ class Handler extends \IRestService
 
 		$params = array_change_key_case($params, \CASE_UPPER);
 
-		Loader::includeModule('im');
-
-		$aliasData = \Bitrix\Im\Alias::get($params['ALIAS']);
-		if (!$aliasData)
-		{
-			// Uniform guest pre-registration rejection body (variant c): a wrong alias must not be
-			// distinguishable from a missing / inactive / password-protected conference by response body.
-			throw new RestException(
-				Auth::ACCESS_DENIED_ERROR_DESCRIPTION,
-				Auth::ACCESS_DENIED_ERROR_CODE,
-				\CRestServer::STATUS_FORBIDDEN
-			);
-		}
-
-		// Resolve videoconf_id from the auth-gated request. Auth::onRestCheckAuth checks the password
-		// against the OUTER server's videoconf_id; inside a REST batch $server is the batch item whose
-		// getQuery() carries the inner command's params, so read the top-level CRestServer instance to
-		// stay bound to the conference whose password was actually verified (Mantis 251236).
-		$videoconfId = (int)(\CRestServer::instance()->getQuery()['videoconf_id'] ?? 0);
-		self::assertConferenceMatchesAlias($videoconfId, $aliasData);
-
 		//1. check session info $_SESSION['LIVECHAT']['REGISTER'] - already registered?
 		if (
 			isset($_SESSION['CALL']['REGISTER'])
@@ -106,12 +82,16 @@ class Handler extends \IRestService
 			);
 		}
 
+		Loader::includeModule('im');
+
+		$aliasData = \Bitrix\Im\Alias::get($params['ALIAS']);
+		if (!$aliasData)
+		{
+			throw new RestException("Wrong alias.", "WRONG_ALIAS", \CRestServer::STATUS_FORBIDDEN);
+		}
+
 		//3. authorize
 		Auth::authorizeById($userData['ID'], true, true);
-
-		$userCount = (int)\CIMChat::GetUserCount($aliasData['ENTITY_ID']);
-		$newUserMessageThreshold = (int)Option::get('call', 'call_suppress_new_user_message_count', 50);
-		$suppressNewUserMessage = $userCount > $newUserMessageThreshold;
 
 		//4. add to dialog
 		$chat = new \CIMChat(0);
@@ -119,7 +99,7 @@ class Handler extends \IRestService
 			chatId: $aliasData['ENTITY_ID'],
 			userId: $userData['ID'],
 			hideHistory: null,
-			skipMessage: $suppressNewUserMessage,
+			skipMessage: true,
 			skipRecent: true
 		);
 		if ($exception = $APPLICATION->GetException())
@@ -134,17 +114,11 @@ class Handler extends \IRestService
 			}
 		}
 
-		if ($suppressNewUserMessage && $userCount === $newUserMessageThreshold + 1)
-		{
-			self::sendNewUserLimitMessage((int)$aliasData['ENTITY_ID'], (int)$userData['ID'], $newUserMessageThreshold);
-		}
-
 		//5. return id and hash
 		$result = [
 			'id' => (int)$userData['ID'],
 			'hash' => $userData['HASH'],
 			'created' => $userData['CREATED'],
-			'hasCustomName' => (bool)($userData['HAS_CUSTOM_NAME'] ?? false),
 			'userToken' => \Bitrix\Call\JwtCall::getUserJwt((int)$userData['ID']),
 		];
 
@@ -168,37 +142,6 @@ class Handler extends \IRestService
 		]);
 
 		return $result;
-	}
-
-	/**
-	 * Ensures a conference guest can only be added to the chat of the conference whose password
-	 * was checked. The conference resolved by videoconf_id and the chat resolved by alias must be
-	 * the same, otherwise an open conference could be used to slip into a foreign protected chat.
-	 * Conference activity is not checked here - that stays the responsibility of Auth::onRestCheckAuth.
-	 */
-	private static function assertConferenceMatchesAlias(int $videoconfId, array $aliasData): void
-	{
-		// The match only needs the conference's chat id: select it straight off the joined alias
-		// instead of hydrating the full Conference model (chat, author, relations, decrypted password).
-		$conferenceData = \Bitrix\Call\Model\ConferenceTable::query()
-			->setSelect(['CHAT_ID' => 'ALIAS.ENTITY_ID'])
-			->where('ID', $videoconfId)
-			->where('ALIAS.ENTITY_TYPE', \Bitrix\Call\Conference::ALIAS_TYPE)
-			->setLimit(1)
-			->fetch()
-		;
-
-		if (
-			$conferenceData === false
-			|| (int)$aliasData['ENTITY_ID'] !== (int)$conferenceData['CHAT_ID']
-		)
-		{
-			throw new RestException(
-				Auth::ACCESS_DENIED_ERROR_DESCRIPTION,
-				Auth::ACCESS_DENIED_ERROR_CODE,
-				\CRestServer::STATUS_FORBIDDEN
-			);
-		}
 	}
 
 	/**
@@ -301,16 +244,12 @@ class Handler extends \IRestService
 			throw new RestException("You cannot rename this user", "WRONG_USER_AUTH_TYPE", \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$relations = \Bitrix\Im\Chat::getRelation($params['CHAT_ID'], ['WITHOUT_COUNTERS' => 'Y']);
-		if (!isset($relations[$params['USER_ID']]))
-		{
-			throw new RestException("User is not a member of this chat", "USER_NOT_IN_CHAT", \CRestServer::STATUS_WRONG_REQUEST);
-		}
-
 		$userManager = new \CUser;
 		$userManager->Update($params['USER_ID'], [
 			'NAME' => $params['NAME']
 		]);
+
+		$relations = \Bitrix\Im\Chat::getRelation($params['CHAT_ID'], ['WITHOUT_COUNTERS' => 'Y']);
 
 		if (Loader::includeModule('pull'))
 		{
@@ -515,26 +454,17 @@ class Handler extends \IRestService
 			$isUserInChat = Chat::isUserInChat($conference->getChatId());
 			if ($currentUserId && !$isUserInChat)
 			{
-				$userCount = (int)\CIMChat::GetUserCount($conference->getChatId());
-				$newUserMessageThreshold = (int)Option::get('call', 'call_suppress_new_user_message_count', 50);
-				$suppressNewUserMessage = $userCount > $newUserMessageThreshold;
-
 				$chat = new \CIMChat(0);
 				$addingResult = $chat->AddUser(
 					chatId: $conference->getChatId(),
 					userId: $currentUserId,
 					hideHistory: null,
-					skipMessage: $suppressNewUserMessage,
+					skipMessage: true,
 					skipRecent: true
 				);
 				if (!$addingResult)
 				{
 					throw new RestException("Error during adding user to chat", "ADDING_TO_CHAT_ERROR", \CRestServer::STATUS_WRONG_REQUEST);
-				}
-
-				if ($suppressNewUserMessage && $userCount === $newUserMessageThreshold + 1)
-				{
-					self::sendNewUserLimitMessage($conference->getChatId(), (int)$currentUserId, $newUserMessageThreshold);
 				}
 			}
 
@@ -542,29 +472,5 @@ class Handler extends \IRestService
 		}
 
 		return false;
-	}
-
-	private static function sendNewUserLimitMessage(int $chatId, int $userId, int $newUserThreshold = 50): void
-	{
-		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
-		if (!$chat || $chat instanceof \Bitrix\Im\V2\Chat\NullChat)
-		{
-			return;
-		}
-
-		if (NotifyService::getInstance()->findMessage($chatId, 0, NotifyService::MESSAGE_TYPE_NEW_USER_LIMIT) !== null)
-		{
-			return;
-		}
-
-		$message = CallChatMessage::makeNewUserLimitReachedMessage($newUserThreshold);
-
-		$sendingConfig = (new \Bitrix\Im\V2\Message\Send\SendingConfig())
-			->enableSkipCounterIncrements()
-			->enableSkipUrlIndex()
-		;
-		$context = (new \Bitrix\Im\V2\Service\Context())->setUser($userId);
-
-		NotifyService::getInstance()->sendMessageDeferred($chat, $message, $sendingConfig, $context);
 	}
 }

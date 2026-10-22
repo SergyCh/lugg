@@ -10,11 +10,11 @@ return [
 	'rel' => [
 		'calendar.controls',
 		'calendar.sectioninterface',
-		'calendar.util',
-		'main.core',
 		'main.core.events',
-		'ui.dialogs.messagebox',
+		'main.core',
+		'calendar.util',
 		'ui.entity-selector',
+		'ui.dialogs.messagebox',
 	],
 	'skip_core' => false,
 ];

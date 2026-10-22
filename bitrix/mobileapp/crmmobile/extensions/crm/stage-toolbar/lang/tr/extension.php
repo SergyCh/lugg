@@ -1,0 +1,3 @@
+<?php
+$MESS["MCRM_STAGE_TOOLBAR_ALL_STAGES"] = "Tüm aşamalar";
+$MESS["MCRM_STAGE_TOOLBAR_CATEGORY_NAME2"] = "Satış kanalı \"#CATEGORY_NAME#\"";

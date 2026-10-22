@@ -66,26 +66,15 @@ class SaveSource
 		$currentEncoding = Main\Localization\Translation::getCurrentEncoding();
 		$documentRoot = \rtrim(Translate\IO\Path::tidy(Main\Application::getDocumentRoot()), '/');
 
-		// the path depends on the language code, so all of them are resolved before the first write
-		$pathsResult = $this->resolveLangFilePaths(
-			$file,
-			\array_intersect($enabledLanguagesList, $languagesToUpdate)
-		);
-		if (!$pathsResult->isSuccess())
+		foreach ($enabledLanguagesList as $langId)
 		{
-			$this->addError(new Main\Error(Loc::getMessage(
-				$pathsResult->getErrors()[0]->getCode() === Translate\IO\Path::ERROR_NOT_LANG_FILE
-					? 'TR_EDIT_ERROR_FILE_NOT_LANG'
-					: 'TR_EDIT_FILE_WRONG_NAME',
-				['#FILE#' => $file]
-			)));
+			if (!\in_array($langId, $languagesToUpdate))
+			{
+				continue;
+			}
 
-			return $result;
-		}
-
-		foreach ($pathsResult->getData() as $langId => $langFilePath)
-		{
-			$fullPath = $documentRoot. $langFilePath;
+			$langRelPath = Translate\IO\Path::replaceLangId($file, $langId);
+			$fullPath = Translate\IO\Path::tidy($documentRoot.'/'.$langRelPath);
 			$fullPath = Main\Localization\Translation::convertLangPath($fullPath, $langId);
 
 			$langFile = new Translate\File($fullPath);

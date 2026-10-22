@@ -2,7 +2,7 @@
 
 namespace Bitrix\Rest\V3\Exception;
 
-class InvalidPaginationException extends RestException implements SkipWriteToLogException
+class InvalidPaginationException extends RestException
 {
 	public function __construct(
 		protected mixed $page,

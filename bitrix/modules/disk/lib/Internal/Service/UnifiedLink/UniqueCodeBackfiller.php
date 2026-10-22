@@ -9,11 +9,12 @@ use Throwable;
 
 class UniqueCodeBackfiller
 {
-	private array $processedObjectIds = [];
+	/** @var array<int, string> */
+	private array $processedFileIds = [];
 
-	public function backfillUniqueCode(int $objectId): bool
+	public function backfillUniqueCode(int $fileId): bool
 	{
-		if (!isset($this->processedObjectIds[$objectId]))
+		if (!isset($this->processedFileIds[$fileId]))
 		{
 			$connection = Application::getConnection();
 			$uniqueCode = (new UniqueCode())->generate();
@@ -24,37 +25,26 @@ class UniqueCodeBackfiller
 				$connection->queryExecute(
 					"UPDATE b_disk_object
 						SET UNIQUE_CODE = '" . $sqlHelper->forSql($uniqueCode) . "'
-						WHERE ID = {$objectId} AND (UNIQUE_CODE IS NULL OR UNIQUE_CODE = '')"
+						WHERE ID = {$fileId} AND (UNIQUE_CODE IS NULL OR UNIQUE_CODE = '')"
 				);
 
-				if ($connection->getAffectedRowsCount() > 0)
-				{
-					$this->processedObjectIds[$objectId] = $uniqueCode;
+				$this->processedFileIds[$fileId] = $uniqueCode;
 
-					return true;
-				}
-
-				$actualUniqueCode = (string)$connection->queryScalar(
-					"SELECT UNIQUE_CODE FROM b_disk_object WHERE ID = {$objectId}"
-				);
-
-				$this->processedObjectIds[$objectId] = $actualUniqueCode;
-
-				return $actualUniqueCode !== '';
+				return true;
 			}
 			catch (Throwable)
 			{
-				$this->processedObjectIds[$objectId] = '';
+				$this->processedFileIds[$fileId] = '';
 
 				return false;
 			}
 		}
 
-		return !empty($this->getBackfilledUniqueCode($objectId));
+		return !empty($this->getBackfilledUniqueCode($fileId));
 	}
 
-	public function getBackfilledUniqueCode(int $objectId): ?string
+	public function getBackfilledUniqueCode(int $fileId): ?string
 	{
-		return $this->processedObjectIds[$objectId] ?? null;
+		return $this->processedFileIds[$fileId] ?? null;
 	}
 }

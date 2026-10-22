@@ -48,7 +48,6 @@ function _SLtestParams()
 	
 	var arParams = {
 		mode: 'test',
-		ID: <?=(int)$arParams['IBLOCK_ID']?>,
 		sp_server: form.sp_server.value,
 		sp_user: form.sp_user.value,
 		sp_pass: form.sp_pass.value,

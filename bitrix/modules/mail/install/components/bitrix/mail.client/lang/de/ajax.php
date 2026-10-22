@@ -8,6 +8,4 @@ $MESS["MAIL_MESSAGE_BAD_SENDER"] = "Ungültiger Absender";
 $MESS["MAIL_MESSAGE_EMPTY_RCPT"] = "Geben Sie Empfänger an";
 $MESS["MAIL_MESSAGE_EMPTY_SENDER"] = "Geben Sie Absender an";
 $MESS["MAIL_MESSAGE_SEND_ERROR"] = "Nachricht kann nicht gesendet werden";
-$MESS['MAIL_MESSAGE_SEND_INVALID_AUTHOR'] = 'Der Verfasser der Nachricht konnte nicht ermittelt werden. Aktualisieren Sie die Seite und versuchen Sie es erneut.';
-$MESS['MAIL_MESSAGE_SEND_INVALID_HEADER'] = 'Betreff, Adresse oder Dateiname enthalten ungültige Zeichen. Entfernen Sie diese und versuchen Sie es erneut.';
 $MESS["MAIL_MESSAGE_TO_MANY_RECIPIENTS"] = "Sie können nicht mehr als 10 Empfänger hinzufügen";

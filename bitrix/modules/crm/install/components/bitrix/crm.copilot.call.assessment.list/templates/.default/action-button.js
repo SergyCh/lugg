@@ -5,12 +5,10 @@ const namespace = Reflection.namespace('BX.Crm.Copilot.CallAssessmentList');
 
 export class ActionButton {
 	#isActive: boolean;
-	#sliderWidth: number;
 
-	constructor(isActiveCopilot: boolean = true, sliderWidth: number = 700)
+	constructor(isActiveCopilot: boolean = true)
 	{
 		this.#isActive = isActiveCopilot;
-		this.#sliderWidth = sliderWidth;
 	}
 
 	execute(): void
@@ -28,7 +26,7 @@ export class ActionButton {
 				`/crm/copilot-call-assessment/details/0/`,
 				{
 					cacheable: false,
-					//width: this.#sliderWidth,
+					width: 700,
 					allowChangeHistory: false,
 				}
 			);

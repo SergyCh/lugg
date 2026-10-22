@@ -57,7 +57,7 @@ class CrmItemsValidator implements ValidatorInterface
 			));
 		}
 
-		[$entityType, $entityId] = array_pad(explode('_', $value, 2), 2, '');
+		[$entityType, $entityId] = explode('_', $value);
 
 		if ((int)$entityId <= 0)
 		{

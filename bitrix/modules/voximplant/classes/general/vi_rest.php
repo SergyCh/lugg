@@ -6,11 +6,12 @@ if(!CModule::IncludeModule('rest'))
 
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Rest\APAuth;
+use Bitrix\Rest\Exceptions\ArgumentTypeException;
 use Bitrix\Rest\OAuth;
-use Bitrix\Voximplant\Integration;
-use Bitrix\Voximplant\Rest;
+use Bitrix\Rest\APAuth;
 use Bitrix\Voximplant\Security;
+use Bitrix\Voximplant\Rest;
+use Bitrix\Voximplant\Integration;
 use Bitrix\Voximplant\StatisticTable;
 
 \Bitrix\Main\Localization\Loc::loadMessages(__FILE__);
@@ -2152,7 +2153,7 @@ class CVoxImplantRestService extends IRestService
 			return $eventData;
 		}
 
-		throw new \Bitrix\Main\SystemException('Wrong app!');
+		throw new Exception('Wrong app!');
 	}
 
 	protected static function getCurrentUserId()

@@ -30,10 +30,10 @@ return [
 	'js' => 'dist/copilot-banner.bundle.js',
 	'rel' => [
 		'main.core',
-		'main.core.events',
 		'main.popup',
-		'ui.hint',
 		'ui.icon-set.api.core',
+		'ui.hint',
+		'main.core.events',
 	],
 	'skip_core' => false,
 	'settings' => [

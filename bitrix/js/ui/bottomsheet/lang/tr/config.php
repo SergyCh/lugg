@@ -1,0 +1,3 @@
+<?php
+$MESS["UI_BOTTOMSHEET_CLOSE"] = "Kapat";
+$MESS["UI_BOTTOMSHEET_HELP"] = "Yardım";

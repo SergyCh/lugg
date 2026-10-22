@@ -6,12 +6,13 @@ use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardTagTable;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetTagTable;
+use Bitrix\BIConnector\Configuration\Feature;
 use Bitrix\BIConnector\Superset\ActionFilter\BIConstructorAccess;
-use Bitrix\BIConnector\Superset\Error\UserFacingError;
 use Bitrix\Intranet\ActionFilter\IntranetUser;
 use Bitrix\Main\Engine\Action;
 use Bitrix\Main\Engine\ActionFilter\Scope;
 use Bitrix\Main\Engine\Controller;
+use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 
@@ -50,7 +51,7 @@ class DashboardTag extends Controller
 	 */
 	public function addAction(string $title): ?array
 	{
-		$userId = $this->getCurrentUser()?->getId();
+		$userId = $this->getCurrentUser()->getId();
 
 		$userTag = SupersetTagTable::getRow([
 			'filter' => [
@@ -60,8 +61,7 @@ class DashboardTag extends Controller
 
 		if ($userTag)
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_TAG_SAVE_ERROR_HAS_EXIST_TAG');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_TAG_SAVE_ERROR_HAS_EXIST_TAG')));
 
 			return null;
 		}
@@ -103,8 +103,7 @@ class DashboardTag extends Controller
 
 		if (!$tag)
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_TAG_SAVE_ERROR_EMPTY_TAG');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_TAG_SAVE_ERROR_EMPTY_TAG')));
 
 			return null;
 		}
@@ -118,8 +117,7 @@ class DashboardTag extends Controller
 
 		if ($existedTitle && $id !== (int)$existedTitle['ID'])
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_TAG_SAVE_ERROR_HAS_EXIST_TAG');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_TAG_SAVE_ERROR_HAS_EXIST_TAG')));
 
 			return null;
 		}
@@ -154,8 +152,7 @@ class DashboardTag extends Controller
 
 		if (!$tag)
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_TAG_SAVE_ERROR_EMPTY_TAG');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_TAG_SAVE_ERROR_EMPTY_TAG')));
 
 			return null;
 		}
@@ -180,10 +177,12 @@ class DashboardTag extends Controller
 
 	private function checkPermission(): bool
 	{
-		if (!AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_DASHBOARD_TAG_MODIFY))
+		if (
+			!Feature::isBuilderEnabled()
+			|| !AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_DASHBOARD_TAG_MODIFY)
+		)
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_TAG_ACCESS_ERROR_MODIFY');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error('Access denied.'));
 
 			return false;
 		}

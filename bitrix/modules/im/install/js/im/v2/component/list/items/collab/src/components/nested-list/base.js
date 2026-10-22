@@ -2,32 +2,30 @@ import { type JsonObject } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 
 import { RecentType } from 'im.v2.const';
-import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
+import { BaseRecentList } from 'im.v2.component.list.items.base';
 import { CreateChatStatus } from 'im.v2.component.list.items.elements.create-chat-status';
 import { DraftManager } from 'im.v2.lib.draft';
 import { type ImModelRecentItem } from 'im.v2.model';
-import { TaskRecentService, CalendarRecentService, CopilotRecentV2Service, type BaseRecentService } from 'im.v2.provider.service.recent';
+import { TaskRecentService, CalendarRecentService, type BaseRecentService } from 'im.v2.provider.service.recent';
 import { CreateChatManager } from 'im.v2.lib.create-chat';
 import { Notifier } from 'im.v2.lib.notifier';
 
-import { CollabNestedRecentMenu } from './classes/context-menu';
+import { CollabRecentMenu } from '../../classes/context-menu-manager';
 import { CollabDefaultService } from '../../classes/services/collab-default';
 import { CollabChatService } from '../../classes/services/collab-chat';
-import { CollabNestedEmptyState } from './components/empty-state.js';
+import { EmptyState } from '../../components/empty-state';
 
-export const ServiceByRecentType = {
+const ServiceByRecentType = {
 	[RecentType.collabDefault]: CollabDefaultService,
 	[RecentType.taskComments]: TaskRecentService,
 	[RecentType.collabChat]: CollabChatService,
 	[RecentType.calendar]: CalendarRecentService,
-	[RecentType.copilot]: CopilotRecentV2Service,
 };
 
 // @vue/component
 export const BaseCollabNestedList = {
 	name: 'BaseCollabNestedList',
-	components: { CollabNestedEmptyState, BaseRecentList, CreateChatStatus },
-	mixins: [ItemContextMenuMixin],
+	components: { EmptyState, BaseRecentList, CreateChatStatus },
 	props: {
 		parentChatId: {
 			type: Number,
@@ -41,12 +39,8 @@ export const BaseCollabNestedList = {
 			type: String,
 			default: '',
 		},
-		withEmptyState: {
-			type: Boolean,
-			default: true,
-		},
 	},
-	emits: ['selectChat', 'loadError'],
+	emits: ['selectChat', 'loadComplete', 'loadError'],
 	data(): JsonObject
 	{
 		return {
@@ -73,9 +67,10 @@ export const BaseCollabNestedList = {
 	{
 		this.initCreateChatManager();
 
-		this.contextMenuManager = new CollabNestedRecentMenu({ emitter: this.getEmitter() });
+		this.contextMenuManager = new CollabRecentMenu({ emitter: this.getEmitter() });
 
 		await this.loadInitialItems();
+
 		void DraftManager.getInstance().initDraftHistory();
 	},
 	beforeUnmount()
@@ -99,6 +94,7 @@ export const BaseCollabNestedList = {
 				});
 			this.firstPageLoaded = true;
 			this.isLoading = false;
+			this.$emit('loadComplete');
 		},
 		async onLoadNextPage()
 		{
@@ -156,8 +152,7 @@ export const BaseCollabNestedList = {
 				this.onCreationStatusChange,
 			);
 
-			const isOwnChatTypeCreation = CreateChatManager.getInstance().getChatType() === this.creatableChatType;
-			if (this.isCreatingChat && isOwnChatTypeCreation)
+			if (this.isCreatingChat)
 			{
 				CreateChatManager.getInstance().setCreationStatus(false);
 			}
@@ -184,16 +179,14 @@ export const BaseCollabNestedList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>
 			<template #before-list>
-				<slot name="fixed-chats"></slot>
 				<CreateChatStatus v-if="showCreationStatus" :allowedTypes="[creatableChatType]" />
 			</template>
 			<template #empty-state>
-				<CollabNestedEmptyState v-if="withEmptyState" :type="type" />
+				<EmptyState />
 			</template>
 		</BaseRecentList>
 	`,

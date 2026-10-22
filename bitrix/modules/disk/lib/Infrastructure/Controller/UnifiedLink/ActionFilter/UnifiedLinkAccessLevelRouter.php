@@ -1,17 +1,15 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bitrix\Disk\Infrastructure\Controller\UnifiedLink\ActionFilter;
 
-use Bitrix\Disk\BaseObject;
 use Bitrix\Disk\File;
-use Bitrix\Disk\Folder;
 use Bitrix\Disk\Infrastructure\Controller\UnifiedLink\Meta\ActionsMetadata;
 use Bitrix\Disk\Internal\Access\UnifiedLink\UnifiedLinkAccessLevel;
-use Bitrix\Disk\Internal\Service\UnifiedLink\Render\UnifiedLinkRenderer;
+use Bitrix\Disk\Internal\Service\UnifiedLink\Render\UnifiedLinkFileRenderer;
 use Bitrix\Disk\Public\Service\UnifiedLink\UrlGenerator;
 use Bitrix\Disk\TypeFile;
-use Bitrix\Disk\UrlManager;
 use Bitrix\Main\ArgumentNullException;
 use Bitrix\Main\ArgumentTypeException;
 use Bitrix\Main\Engine\ActionFilter\Base;
@@ -23,15 +21,14 @@ use Bitrix\Main\SystemException;
 use Bitrix\Main\Web\Uri;
 
 /**
- * Action filter to check access to objects based on the action being executed.
- * Redirect to a specific URL if the access level of the object does not match the action's access level.
+ * Action filter to check access to files based on the action being executed.
+ * Redirect to a specific URL if the access level of the file does not match the action's access level.
  */
 class UnifiedLinkAccessLevelRouter extends Base
 {
 	private bool $accessDenied = false;
 	private bool $needRedirect = false;
 	private string $urlToRedirect = '';
-	private ?BaseObject $baseObject = null;
 	private readonly ActionsMetadata $actionsMetaData;
 
 	public function __construct(
@@ -50,7 +47,7 @@ class UnifiedLinkAccessLevelRouter extends Base
 	public function onBeforeAction(Event $event): ?EventResult
 	{
 		$action = $this->getAction();
-		/** @var UnifiedLinkRenderer $service */
+		/** @var UnifiedLinkFileRenderer $service */
 		$service = $action->getArguments()['service'] ?? null;
 
 		if ($service === null)
@@ -58,31 +55,18 @@ class UnifiedLinkAccessLevelRouter extends Base
 			return null;
 		}
 
-		$baseObject = $service->resolveBaseObject();
-		$this->baseObject = $baseObject;
-
-		$accessLevel = $service->getAccessLevel();
-		$shouldRenderExternal = $service->shouldRenderExternal();
-
-		if ($accessLevel === UnifiedLinkAccessLevel::Denied && !$shouldRenderExternal)
+		$fileAccessLevel = $service->getAccessLevel();
+		if ($fileAccessLevel === UnifiedLinkAccessLevel::Denied)
 		{
 			return $this->setAccessDeniedResult();
 		}
 
-		if ($baseObject instanceof Folder && $action->getName() !== 'view')
-		{
-			$redirectToView = (new UrlManager())->getUnifiedLink($baseObject);
-
-			return $this->setRedirectResult($redirectToView);
-		}
-
 		$methodAccessLevel = $this->actionsMetaData->getAccessLevel($action->getName());
-
-		if ($methodAccessLevel !== null && $methodAccessLevel !== $accessLevel)
+		if ($methodAccessLevel !== null && $methodAccessLevel !== $fileAccessLevel)
 		{
-			$urlToRedirect = $this->actionsMetaData->getUrl($accessLevel, $baseObject);
-
-			if (isset($urlToRedirect) && $this->shouldRedirect($accessLevel, $baseObject))
+			$file = $service->resolveFile();
+			$urlToRedirect = $this->actionsMetaData->getUrl($fileAccessLevel, $file);
+			if (isset($urlToRedirect) && $this->shouldRedirect($fileAccessLevel, $file))
 			{
 				$currentUri = new Uri($this->controller->getRequest()->getRequestUri());
 				$uriToRedirect = (string)$currentUri->withPath($urlToRedirect);
@@ -90,7 +74,7 @@ class UnifiedLinkAccessLevelRouter extends Base
 				return $this->setRedirectResult($uriToRedirect);
 			}
 
-			if ($methodAccessLevel->value > $accessLevel->value && !$shouldRenderExternal)
+			if ($methodAccessLevel->value > $fileAccessLevel->value)
 			{
 				return $this->setAccessDeniedResult();
 			}
@@ -110,7 +94,7 @@ class UnifiedLinkAccessLevelRouter extends Base
 		if ($this->accessDenied)
 		{
 			$response = $this->createResponse(403);
-			$response->setContent(UnifiedLinkRenderer::renderAccessDeniedPageForBaseObject($this->baseObject));
+			$response->setContent(UnifiedLinkFileRenderer::renderAccessDeniedPage());
 
 			$event->setParameter('result', $response);
 		}
@@ -131,7 +115,7 @@ class UnifiedLinkAccessLevelRouter extends Base
 		;
 	}
 
-	private function shouldRedirect(UnifiedLinkAccessLevel $accessLevel, BaseObject $baseObject): bool
+	private function shouldRedirect(UnifiedLinkAccessLevel $fileAccessLevel, File $file): bool
 	{
 		$request = $this->controller->getRequest();
 
@@ -140,30 +124,16 @@ class UnifiedLinkAccessLevelRouter extends Base
 			return false;
 		}
 
-		if (!$baseObject instanceof File)
+		// disable redirects to document editing to avoid exceeding editing limits
+		$isDocument = (int)$file->getTypeFile() === TypeFile::DOCUMENT;
+		if ($isDocument && $fileAccessLevel === UnifiedLinkAccessLevel::Edit)
 		{
 			return false;
 		}
 
-		// some files should always open without /edit in url
-		if (
-			$accessLevel === UnifiedLinkAccessLevel::Edit
-			&& in_array(strtolower($baseObject->getExtension()), UrlGenerator::EXTENSIONS_TO_OPEN_WITHOUT_EDIT_SUFFIX)
-		)
-		{
-			return false;
-		}
+		$actionName = $this->actionsMetaData->getActionName($fileAccessLevel);
 
-		// a document needs no redirect to editing: the mode it opens in is chosen by the renderer
-		$isDocument = (int)$baseObject->getTypeFile() === TypeFile::DOCUMENT;
-		if ($isDocument && $accessLevel === UnifiedLinkAccessLevel::Edit)
-		{
-			return false;
-		}
-
-		$actionName = $this->actionsMetaData->getActionName($accessLevel);
-
-		return $this->actionsMetaData->isFileTypeAllowed($actionName, $baseObject);
+		return $this->actionsMetaData->isFileTypeAllowed($actionName, $file);
 	}
 
 	private function setAccessDeniedResult(): EventResult

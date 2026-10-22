@@ -13,17 +13,13 @@
 				ttl: params.ttl,
 				pullConfig: params.pullConfig,
 				phoneNumber: params.phoneNumber,
-				email: params.email,
 				isPhoneNumberConfirmed: params.isPhoneNumberConfirmed,
-				canSendSms: params.canSendSms,
-				canSendEmail: params.canSendEmail,
-				canSkipDeviceConnect: params.canSkipDeviceConnect,
 				signedUserId: params.signedUserId,
 				userId: params.userId,
 				enablePostConnectFlow: false,
 				events: {
 					onPopupClose: () => {
-						this.reload();
+						BX.SidePanel.Instance.reload();
 					},
 				},
 			});
@@ -108,32 +104,6 @@
 			{
 				BX.Intranet.UserProfile.Security.showOtpConnectedComponent();
 			}
-			else if (BX.SidePanel && BX.SidePanel.Instance && BX.SidePanel.Instance.getTopSlider())
-			{
-				BX.SidePanel.Instance.reload();
-			}
-			else
-			{
-				document.location.reload();
-			}
-		},
-
-		showError(message)
-		{
-			if (BX.getClass('BX.Intranet.UserProfile.Security'))
-			{
-				BX.Intranet.UserProfile.Security.showErrorPopup(message);
-			}
-			else if (BX.UI?.Notification?.Center)
-			{
-				BX.UI.Notification.Center.notify({
-					content: BX.Text.encode(message),
-				});
-			}
-			else
-			{
-				console.error(message);
-			}
 		},
 
 		deactivateUserOtp(numDays)
@@ -147,7 +117,10 @@
 			}).then((result) => {
 				this.reload();
 			}, (response) => {
-				this.showError(response.errors?.[0]?.message ?? '');
+				if (BX.getClass('BX.Intranet.UserProfile.Security'))
+				{
+					BX.Intranet.UserProfile.Security.showErrorPopup(response.errors[0].message);
+				}
 			});
 		},
 
@@ -160,7 +133,10 @@
 			}).then((result) => {
 				this.reload();
 			}, (response) => {
-				this.showError(response.errors?.[0]?.message ?? '');
+				if (BX.getClass('BX.Intranet.UserProfile.Security'))
+				{
+					BX.Intranet.UserProfile.Security.showErrorPopup(response.errors[0].message);
+				}
 			});
 		},
 
@@ -175,7 +151,10 @@
 			}).then((result) => {
 				this.reload();
 			}, (response) => {
-				this.showError(response.errors?.[0]?.message ?? '');
+				if (BX.getClass('BX.Intranet.UserProfile.Security'))
+				{
+					BX.Intranet.UserProfile.Security.showErrorPopup(response.errors[0].message);
+				}
 			});
 		},
 

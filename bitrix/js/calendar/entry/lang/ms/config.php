@@ -1,0 +1,27 @@
+<?php
+$MESS["CALENDAR_DEFAULT_ENTRY_NAME"] = "Peristiwa Baru";
+$MESS["CALENDAR_DELETE_EVENT_NOTIFICATION"] = "Acara dipadamkan";
+$MESS["CALENDAR_EVENT"] = "Acara";
+$MESS["CALENDAR_EVENT_DO_ADD"] = "Cipta";
+$MESS["CALENDAR_EVENT_DO_CANCEL"] = "Batal";
+$MESS["CALENDAR_EVENT_DO_DELETE"] = "Hapus";
+$MESS["CALENDAR_EVENT_DO_EDIT"] = "Sunting";
+$MESS["CALENDAR_EVENT_DO_OPEN"] = "Buka";
+$MESS["CALENDAR_EVENT_DO_OPEN_PARENT"] = "Lihat acara";
+$MESS["CALENDAR_EVENT_DO_RELEASE"] = "Batal tempahan";
+$MESS["CALENDAR_EVENT_DO_SAVE"] = "Simpan";
+$MESS["CALENDAR_EVENT_DO_VIEW"] = "Lihat";
+$MESS["CALENDAR_EVENT_FULL_FORM"] = "Editor penuh";
+$MESS["CALENDAR_EVENT_WAITING_CONVERSION"] = "Menukar";
+$MESS["CALENDAR_NEW_EVENT_NOTIFICATION"] = "Peristiwa berjaya dicipta";
+$MESS["CALENDAR_RELEASE_LOCATION_NOTIFICATION"] = "Anda berjaya membatalkan tempahan bilik mesyuarat anda.";
+$MESS["CALENDAR_SAVE_EVENT_NOTIFICATION"] = "Peristiwa telah disimpan";
+$MESS["CALENDAR_UPDATE"] = "Kemas kini";
+$MESS["CALENDAR_UPDATE_PROGRESS"] = "Kemas kini sedang berjalan";
+$MESS["EC_BUSY_USERS_BACK2EDIT"] = "Sunting";
+$MESS["EC_BUSY_USERS_CLOSE"] = "Batal dan tutup";
+$MESS["EC_BUSY_USERS_EXCLUDE_PLURAL"] = "Cipta peristiwa bagaimanapun";
+$MESS["EC_BUSY_USERS_EXCLUDE_SINGLE"] = "Cipta peristiwa bagaimanapun";
+$MESS["EC_BUSY_USERS_PLURAL"] = "Beberapa pengguna tidak dapat hadir dalam tempoh masa yang anda pilih (#USER_LIST#)";
+$MESS["EC_BUSY_USERS_SINGLE"] = "#USER_NAME# tidak dapat hadir semasa tempoh masa yang anda pilih";
+$MESS["EC_BUSY_USERS_TITLE"] = "Para hadirin sibuk";

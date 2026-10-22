@@ -9,7 +9,6 @@ use Bitrix\Main\ArgumentException;
 use Bitrix\Main\ObjectNotFoundException;
 use Bitrix\Main\Repository\Exception\PersistenceException;
 use Bitrix\Main\SystemException;
-use Bitrix\Main\Type\Date;
 use Bitrix\Rest\APAuth\PasswordTable;
 use Bitrix\Rest\APAuth\PermissionTable;
 use Bitrix\Rest\Enum\Integration\ElementCodeType;
@@ -18,10 +17,8 @@ use Bitrix\Rest\Internal\Contract\Repository\IncomingWebhookRepositoryInterface;
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhook;
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhookAttributeCollection;
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhookExternalAttribute;
-use Bitrix\Rest\Internal\Integration\Bitrix24\LicenseScannerStateInvalidator;
 use Bitrix\Rest\Internal\Repository\IncomingWebhookRepository;
 use Bitrix\Rest\Internal\Repository\IntegrationRepository;
-use Bitrix\Rest\Internal\Service\Security\SecurityAuditLogger;
 use Bitrix\Rest\Preset\Provider;
 
 /**
@@ -38,7 +35,6 @@ abstract class AbstractCreateIncomingWebhookCommandHandler
 	public function __construct(
 		protected IncomingWebhookRepositoryInterface $repository = new IncomingWebhookRepository(),
 		protected IntegrationRepository $integrationRepository = new IntegrationRepository(),
-		protected SecurityAuditLogger $securityAuditLogger = new SecurityAuditLogger(),
 	)
 	{
 	}
@@ -52,7 +48,7 @@ abstract class AbstractCreateIncomingWebhookCommandHandler
 		if ($user->getData() === null)
 		{
 			throw new ObjectNotFoundException(
-				'User with ID ' . $userId . ' not found',
+				'User with ID ' . $userId . ' not found'
 			);
 		}
 
@@ -83,9 +79,6 @@ abstract class AbstractCreateIncomingWebhookCommandHandler
 		?string $title,
 		array $scopes,
 		array $attributes,
-		?string $comment = null,
-		bool $skipTariffCheck = false,
-		?Date $dateExpire = null,
 	): IncomingWebhook {
 		$connection = Application::getConnection();
 		$connection->startTransaction();
@@ -96,17 +89,17 @@ abstract class AbstractCreateIncomingWebhookCommandHandler
 				[
 					'TITLE' => $title,
 					'SCOPE' => $scopes,
+					'QUERY' => 'Y',
 				],
 				ElementCodeType::IN_WEBHOOK->value,
 				null,
-				$initiatorUserId,
-				$skipTariffCheck,
+				$initiatorUserId
 			);
 
 			if (($integrationResult['status'] ?? false) !== true || empty($integrationResult['ID']))
 			{
 				throw new SystemException(
-					implode('; ', $integrationResult['errors'] ?? ['Failed to create incoming webhook integration']),
+					implode('; ', $integrationResult['errors'] ?? ['Failed to create incoming webhook integration'])
 				);
 			}
 
@@ -128,28 +121,14 @@ abstract class AbstractCreateIncomingWebhookCommandHandler
 				throw new ObjectNotFoundException('Incoming webhook was not found after creation');
 			}
 
-			$needsSave = false;
 			$hasExternalAttributes = !empty($attributes);
-
-			if ($comment !== null && $comment !== '')
-			{
-				$savedWebhook->setComment($comment);
-				$needsSave = true;
-			}
-
-			if ($dateExpire !== null)
-			{
-				$savedWebhook->setDateExpire($dateExpire);
-				$needsSave = true;
-			}
-
 			if ($ownerUserId !== $initiatorUserId)
 			{
 				$integration->setUserId($ownerUserId);
 				$this->integrationRepository->save($integration);
 
 				$savedWebhook->setUserId($ownerUserId);
-				if (!$hasExternalAttributes && !$needsSave)
+				if (!$hasExternalAttributes)
 				{
 					try
 					{
@@ -176,24 +155,11 @@ abstract class AbstractCreateIncomingWebhookCommandHandler
 				}
 
 				$savedWebhook->setExternalAttributes($externalAttributes);
-				$needsSave = true;
-			}
-
-			if ($needsSave)
-			{
 				$this->repository->save($savedWebhook);
 				$savedWebhook = $this->repository->getById($savedWebhookId) ?? $savedWebhook;
 			}
 
 			$connection->commitTransaction();
-			LicenseScannerStateInvalidator::reset();
-
-			$this->securityAuditLogger->logWebhookCreated(
-				actingUserId: $initiatorUserId,
-				webhookId: (int)$savedWebhook->getId(),
-				ownerUserId: $ownerUserId,
-				scopes: $scopes,
-			);
 
 			return $savedWebhook;
 		}

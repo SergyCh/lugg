@@ -17,12 +17,12 @@ jn.define('in-app-url/route', (require, exports, module) => {
 		/**
 		 * @param {RouteProps} props
 		 */
-		constructor({ pattern, handler, params, routes })
+		constructor({ pattern, handler, routes })
 		{
 			this.pattern = pattern;
 			this.#handler = handler;
 			this.#name = '';
-			this.#routes = this.#createRoutesList(routes, pattern, params);
+			this.#routes = this.#createRoutesList(routes, pattern);
 		}
 
 		handler(handler)
@@ -133,8 +133,7 @@ jn.define('in-app-url/route', (require, exports, module) => {
 			}
 
 			return this.#handler(
-				// params declared for the matched pattern let a shared handler tell its routes apart
-				{ ...route.params, ...pathParams },
+				pathParams,
 				{
 					context,
 					url: urlString,
@@ -193,13 +192,13 @@ jn.define('in-app-url/route', (require, exports, module) => {
 		 * @param {Array<RouteOptions>} routesList
 		 * @param {string} pattern
 		 */
-		#createRoutesList(routesList, pattern, params)
+		#createRoutesList(routesList, pattern)
 		{
 			const routes = Array.isArray(routesList) && routesList.length > 0 ? routesList : [];
 
 			if (pattern)
 			{
-				routes.push({ pattern, params });
+				routes.push({ pattern });
 			}
 
 			return routes;

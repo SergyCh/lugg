@@ -1,0 +1,10 @@
+<?php
+$MESS["M_CRM_STAGE_DETAIL_DEFAULT_STAGE_DEFAULT_NAME"] = "Giai đoạn mới";
+$MESS["M_CRM_STAGE_DETAIL_DEFAULT_STAGE_NAME"] = "Tên";
+$MESS["M_CRM_STAGE_DETAIL_DELETE"] = "Xóa giai đoạn";
+$MESS["M_CRM_STAGE_DETAIL_DELETE_OK"] = "Xóa";
+$MESS["M_CRM_STAGE_DETAIL_DELETE_TEXT"] = "Bạn có chắc bạn muốn xóa giai đoạn này?";
+$MESS["M_CRM_STAGE_DETAIL_FUNNEL"] = "Giai đoạn \"#STAGE_NAME#\"";
+$MESS["M_CRM_STAGE_DETAIL_FUNNEL_EMPTY"] = "Giai đoạn không tên";
+$MESS["M_CRM_STAGE_DETAIL_NAME"] = "Tên giai đoạn";
+$MESS["M_CRM_STAGE_DETAIL_SAVE"] = "Lưu";

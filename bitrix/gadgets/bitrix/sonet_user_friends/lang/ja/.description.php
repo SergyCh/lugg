@@ -1,0 +1,4 @@
+<?
+$MESS["GD_SONET_USER_FRIENDS_DESC"] = "ユーザーの友達";
+$MESS["GD_SONET_USER_FRIENDS_NAME"] = "友達";
+?>

@@ -1,8 +1,5 @@
 <?php
 $MESS["BITRIX24_AIR_COPYRIGHT"] = "&copy; #CURRENT_YEAR# Bitrix24";
-$MESS['BITRIX24_AIR_LANGUAGE_MENU_ARIA'] = 'Sprache der Benutzeroberfläche';
-$MESS['BITRIX24_AIR_LANGUAGE_SWITCHING_ANNOUNCEMENT'] = 'Sprache wird auf #LANGUAGE# umgestellt. Seite lädt neu';
-$MESS['BITRIX24_AIR_LANGUAGE_TRIGGER_ARIA'] = 'Sprache der Benutzeroberfläche auswählen, aktuell: #LANGUAGE#';
 $MESS["BITRIX24_AIR_MENU_CLOUDMAN"] = "Helpdesk";
 $MESS["BITRIX24_AIR_PARTNER_CONNECT"] = "Partner kontaktieren";
 $MESS["BITRIX24_AIR_PARTNER_ORDER"] = "Anfrage zur Implementierung";
@@ -20,11 +17,3 @@ $MESS["BITRIX24_SEARCH_MENUITEMS"] = "Menüpunkte";
 $MESS["BITRIX24_SEARCH_MICROBLOG"] = "Kommunikation";
 $MESS["BITRIX24_SEARCH_OTHER"] = "Sonstiges";
 $MESS["BITRIX24_SEARCH_PROJECT"] = "Projekte";
-$MESS["INTRANET_AVATAR_WIDGET_LOADING"] = "Profil wird geladen";
-$MESS["INTRANET_AVATAR_WIDGET_LOAD_ERROR"] = "Das Profil konnte nicht geladen werden. Bitte versuchen Sie es erneut.";
-$MESS["INTRANET_AVATAR_WIDGET_OPEN_PROFILE"] = "Profil";
-$MESS["INTRANET_AVATAR_WIDGET_POPUP"] = "Nutzerprofil";
-$MESS["INTRANET_AVATAR_WIDGET_SIGN_DOCUMENTS_PLURAL_0"] = "#COUNT# Dokument zur Unterzeichnung";
-$MESS["INTRANET_AVATAR_WIDGET_SIGN_DOCUMENTS_PLURAL_1"] = "#COUNT# Dokumente zur Unterzeichnung";
-$MESS["INTRANET_AVATAR_WIDGET_SIGN_DOCUMENTS_PLURAL_2"] = "#COUNT# Dokumente zur Unterzeichnung";
-$MESS["INTRANET_AVATAR_WIDGET_VERIFY_PHONE"] = "Telefonnummer muss bestätigt werden";

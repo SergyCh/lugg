@@ -4,17 +4,17 @@ import { EventEmitter } from 'main.core.events';
 import { BLine } from 'ui.system.skeleton.vue';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.outline';
-import { type VueUploaderAdapter } from 'ui.uploader.vue';
+import type { VueUploaderAdapter } from 'ui.uploader.vue';
 
-import { type UserFieldWidgetOptions } from 'disk.uploader.user-field-widget';
+import type { UserFieldWidgetOptions } from 'disk.uploader.user-field-widget';
 
 import { EventName, Model } from 'tasks.v2.const';
+import { GrowingTextArea } from 'tasks.v2.component.elements.growing-text-area';
 import { UserAvatarList } from 'tasks.v2.component.elements.user-avatar-list';
-import { EntityTypes, fileService } from 'tasks.v2.provider.service.file-service';
+import { fileService, EntityTypes } from 'tasks.v2.provider.service.file-service';
 import { highlighter } from 'tasks.v2.lib.highlighter';
 import { DiskUserFieldWidgetComponent } from 'tasks.v2.component.elements.user-field-widget-component';
 
-import { CheckListFormattingLayer } from '../../check-list-formatting/check-list-formatting-layer';
 import { CheckListItemMixin } from './check-list-item-mixin';
 import { CheckListCheckbox } from './check-list-checkbox';
 
@@ -24,7 +24,7 @@ export const CheckListChildItem = {
 	components: {
 		BIcon,
 		BLine,
-		CheckListFormattingLayer,
+		GrowingTextArea,
 		UserAvatarList,
 		CheckListCheckbox,
 		UserFieldWidgetComponent: DiskUserFieldWidgetComponent,
@@ -46,8 +46,6 @@ export const CheckListChildItem = {
 	emits: [
 		'toggleGroupModeSelected',
 		'openCheckList',
-		'indent',
-		'outdent',
 	],
 	setup(props: Object): { uploaderAdapter: VueUploaderAdapter }
 	{
@@ -132,28 +130,6 @@ export const CheckListChildItem = {
 			return this.canToggle;
 		},
 	},
-	watch: {
-		files(next: ?[], prev: ?[]): void
-		{
-			const prevIds = (prev ?? []).map((file) => file?.id ?? file);
-			const nextIds = (next ?? []).map((file) => file?.id ?? file);
-
-			const prevIdSet = new Set(prevIds);
-			const nextIdSet = new Set(nextIds);
-
-			const newIds = nextIds.filter((id) => !prevIdSet.has(id));
-			if (newIds.length > 0)
-			{
-				void this.fileService.list(newIds);
-			}
-
-			const removedIds = prevIds.filter((id) => !nextIdSet.has(id));
-			if (removedIds.length > 0)
-			{
-				this.fileService.remove(removedIds);
-			}
-		},
-	},
 	created(): void
 	{
 		if (this.hasFilesAttach)
@@ -228,14 +204,6 @@ export const CheckListChildItem = {
 
 			this.addItem(this.item.sortIndex + 1);
 		},
-		handleIndent(): void
-		{
-			this.$emit('indent', this.id);
-		},
-		handleOutdent(): void
-		{
-			this.$emit('outdent', this.id);
-		},
 		handleClick(event: PointerEvent): void
 		{
 			const filesWidget = this.$refs['files-widget'];
@@ -283,7 +251,6 @@ export const CheckListChildItem = {
 		<div
 			ref="item"
 			class="check-list-widget-child-item print-no-before"
-			data-testid="tasks-check-list-child-item"
 			:class="{
 				'--complete': completed,
 				'--group-mode': groupMode,
@@ -318,7 +285,7 @@ export const CheckListChildItem = {
 				>
 					<BIcon :name="Outline.FIRE_SOLID"/>
 				</div>
-				<CheckListFormattingLayer
+				<GrowingTextArea
 					ref="growingTextArea"
 					class="check-list-widget-child-item-title"
 					:data-check-list-id="'check-list-child-item-title-' + item.id"
@@ -329,7 +296,6 @@ export const CheckListChildItem = {
 					:linkColor
 					:fontSize="15"
 					:lineHeight="20"
-					:maxLines="6"
 					@update:modelValue="updateTitle"
 					@linkClick="handleLinkClick"
 					@input="handleInput"
@@ -338,14 +304,10 @@ export const CheckListChildItem = {
 					@emptyBlur="handleEmptyBlur"
 					@emptyFocus="scrollToItem"
 					@enterBlur="handleEnter"
-					@indent="handleIndent"
-					@outdent="handleOutdent"
-					@selectionChange="handleFormattingSelectionChange"
 				/>
 				<div
 					v-if="hasTrashcanIcon"
 					class="check-list-widget-child-item-action"
-					data-testid="tasks-check-list-child-item-remove-btn"
 					@click="removeItem"
 				>
 					<BIcon :name="Outline.TRASHCAN"/>
@@ -356,7 +318,7 @@ export const CheckListChildItem = {
 				<div v-else class="check-list-widget-child-item-action-stub"/>
 			</div>
 			<template v-if="hasAttachments">
-				<div class="check-list-widget-item-attach">
+				<div class="check-list-widget-item-attach print-ignore">
 					<div v-if="hasUsers" class="check-list-widget-item-attach-users">
 						<div v-if="hasAccomplices" class="check-list-widget-item-attach-users-list">
 							<BIcon :name="Outline.GROUP"/>
@@ -367,11 +329,7 @@ export const CheckListChildItem = {
 							<UserAvatarList :users="auditors"/>
 						</div>
 					</div>
-					<div v-if="hasUsers" class="check-list-widget-item-attach-users-print">
-						<div v-if="hasAccomplices" class="check-list-widget-item-attach-users-print-group">{{ accomplicesLabel }}</div>
-						<div v-if="hasAuditors" class="check-list-widget-item-attach-users-print-group">{{ auditorsLabel }}</div>
-					</div>
-					<div v-if="hasFilesAttach" class="check-list-widget-item-attach-files print-ignore">
+					<div v-if="hasFilesAttach" class="check-list-widget-item-attach-files">
 						<div class="check-list-widget-item-attach-files-list">
 							<template v-if="filesLoading">
 								<div class="check-list-widget-item-attach-files-list-skeleton">

@@ -95,13 +95,14 @@ class Parameter
 			]);
 		}
 
-		$sql = $sqlHelper->getInsertIgnore(
-			ParameterTable::getTableName(),
-			'(TASK_ID, CODE, VALUE)',
-			'VALUES (' . implode('),(', $insertRows) . ')',
-		);
+		$sql = "
+			INSERT INTO ". ParameterTable::getTableName() ."
+			(TASK_ID, CODE, VALUE)
+			VALUES
+			(". implode("),(", $insertRows) .")
+		";
 
-		$connection->queryExecute($sql);
+		Application::getConnection()->query($sql);
 	}
 
 	/**

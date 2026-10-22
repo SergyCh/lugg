@@ -1,9 +1,7 @@
-<?php
+<?
 $MESS["MAIN_USER_CONSENT_INTL_DESCRIPTION"] = "-";
 $MESS["MAIN_USER_CONSENT_INTL_DESCRIPTION_BY"] = "-";
 $MESS["MAIN_USER_CONSENT_INTL_DESCRIPTION_KZ"] = "-";
-$MESS["MAIN_USER_CONSENT_INTL_DESCRIPTION_MSGVER_1"] = "Wenn Sie Nutzerzustimmung verwenden, muss sie dem 152-FZ entsprechen. <a target=\"_blank\" href=\"https://www.consultant.ru/document/cons_doc_LAW_61801/6c94959bc017ac80140621762d2ac59f6006b08c/\">Mehr</a>";
-$MESS["MAIN_USER_CONSENT_INTL_DESCRIPTION_MSGVER_1_BY"] = "Seit dem 15. November 2021 gilt DAS GESETZ DER REPUBLIK BELARUS No. 99-Z \"Über den Schutz der persönlichen Daten\". <a target=\"_blank\" href=\"https://pravo.by/upload/docs/op/H12100099_1620939600.pdf\">Mehr</a>";
 $MESS["MAIN_USER_CONSENT_INTL_FIELDS_HINT"] = "-";
 $MESS["MAIN_USER_CONSENT_INTL_FIELD_COMPANY_ADDRESS"] = "-";
 $MESS["MAIN_USER_CONSENT_INTL_FIELD_COMPANY_ADDRESS_HINT"] = "-";
@@ -38,3 +36,4 @@ $MESS["MAIN_USER_CONSENT_INTL_TEXT_BY"] = "-";
 $MESS["MAIN_USER_CONSENT_INTL_TEXT_KZ"] = "-";
 $MESS["MAIN_USER_CONSENT_INTL_TYPE_N"] = "Kunde";
 $MESS["MAIN_USER_CONSENT_INTL_TYPE_S"] = "Standard";
+?>

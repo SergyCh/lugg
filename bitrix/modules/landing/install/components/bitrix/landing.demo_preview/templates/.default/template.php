@@ -9,12 +9,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 /** @var CMain $APPLICATION */
 /** @var LandingEditComponent $component */
 
-// e2e accessibility coverage of this preview lives in a neighbouring component - this template ships
-// without a bundle config, so chef would find no tests directory here:
-// landing.site_tile/templates/.default/tests/e2e/template-gallery-accessibility.spec.ts
-
 use Bitrix\Landing\Manager;
-use Bitrix\Landing\Sanitizer;
 use Bitrix\Landing\Site\Type;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Page\Asset;
@@ -110,19 +105,10 @@ else
 		'sessid' => bitrix_sessid()
 	]);
 }
-
-// the url is built from the address of the current request: it leaves the template only through the guard
-$createUrl = Sanitizer::sanitizeHrefScheme($uriSelect->getUri());
-if ($createUrl === '')
-{
-	showError(Loc::getMessage('LANDING_TPL_CREATE_URL_ERROR'));
-	return;
-}
-$createUrl = htmlspecialcharsbx($createUrl);
 ?>
 
 <div class="landing-template-demo-preview-header-container">
-	<div class="landing-template-demo-preview-header landing-ui-panel-top" data-testid="landing-demo-preview-header">
+	<div class="landing-template-demo-preview-header landing-ui-panel-top">
 		<div class="landing-template-demo-preview-header-logo">
 			<?php if (Manager::isB24()):?>
 				<span class="landing-ui-panel-top-logo-text"><?=Loc::getMessage('LANDING_TPL_HEADER_LOGO_BITRIX')?></span>
@@ -141,19 +127,14 @@ $createUrl = htmlspecialcharsbx($createUrl);
 				<span class="landing-ui-panel-top-logo-icon far fa-clock-three"></span>
 			<?php endif;?>
 		</div>
-		<h1 class="landing-template-demo-preview-header-title" tabindex="-1" data-testid="landing-demo-preview-title">
+		<div class="landing-template-demo-preview-header-title">
 			<?= htmlspecialcharsbx($template['TITLE'])?>
-		</h1>
+		</div>
 		<div class="right-part">
 			<?php if (!$isCreateVibe): ?>
-			<button
-				type="button"
-				class="mobile-view ui-btn ui-btn-light-border ui-btn-round"
-				aria-haspopup="dialog"
-				data-testid="landing-demo-preview-mobile-btn"
-			>
+			<div class="mobile-view ui-btn ui-btn-light-border ui-btn-round">
 				<?= Loc::getMessage('LANDING_TPL_BUTTON_SHOW_IN_MOBILE')?>
-			</button>
+			</div>
 			<?php endif;?>
 			<?php if (!$marketSubscriptionNeeded) : ?>
 				<div class="create">
@@ -164,14 +145,10 @@ $createUrl = htmlspecialcharsbx($createUrl);
 				if (!$hasAccessCreate)
 				{
 					?>
-					<button
-						type="button"
+					<span
 						class="ui-btn ui-btn-success ui-btn-round ui-btn-disabled"
-						aria-disabled="true"
-						aria-describedby="landing-template-preview-create-reason"
 						data-hint="<?= Loc::getMessage('LANDING_TPL_HEADER_RIGHT_CREATE_HINT_MSGVER_1') ?>"
 						data-hint-no-icon
-						data-testid="landing-demo-preview-create-disabled-btn"
 					>
 						<?php if(isset($arParams['REPLACE_LID']) && $arParams['REPLACE_LID'] !== 0) : ?>
 							<?=Loc::getMessage('LANDING_TPL_BUTTON_REPLACE_PAGE') ?>
@@ -180,32 +157,20 @@ $createUrl = htmlspecialcharsbx($createUrl);
 						<?php else : ?>
 							<?=Loc::getMessage('LANDING_TPL_BUTTON_CREATE_SITE') ?>
 						<?php endif;?>
-					</button>
-					<span
-						id="landing-template-preview-create-reason"
-						class="landing-template-preview-visually-hidden"
-					><?= Loc::getMessage('LANDING_TPL_HEADER_RIGHT_CREATE_HINT_MSGVER_1') ?></span>
+					</span>
 					<?php
 				}
 				elseif (!empty($arResult['EXTERNAL_IMPORT']))
 				{
 					?>
-					<button
-						type="button"
-						class="ui-btn ui-btn-success ui-btn-round"
-						<?php if (isset($arResult['EXTERNAL_IMPORT']['href'])){?>onclick="BX.SidePanel.Instance.open('<?=
-							htmlspecialcharsbx(CUtil::jsEscape($arResult['EXTERNAL_IMPORT']['href']))
-						?>', {width: 1028})"<?}?>
-						<?php if (isset($arResult['EXTERNAL_IMPORT']['onclick'])){?>onclick="<?=
-							htmlspecialcharsbx(CUtil::jsEscape($arResult['EXTERNAL_IMPORT']['onclick']))
-						?>"<?}?>
+					<span class="ui-btn ui-btn-success ui-btn-round"
+						  <?php if (isset($arResult['EXTERNAL_IMPORT']['href'])){?>onclick="BX.SidePanel.Instance.open('<?=CUtil::jsEscape($arResult['EXTERNAL_IMPORT']['href'])?>', {width: 1028})"<?}?>
+						<?php if (isset($arResult['EXTERNAL_IMPORT']['onclick'])){?>onclick="<?= CUtil::jsEscape($arResult['EXTERNAL_IMPORT']['onclick'])?>"<?}?>
 						data-slider-ignore-autobinding="true"
-						data-testid="landing-demo-preview-create-btn"
-						title="<?=Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>"
-					>
-						<?=Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>
-					</button>
-					<a href="<?= $createUrl ?>" class="ui-btn ui-btn-success ui-btn-round landing-template-preview-create"
+						  title="<?=Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>">
+					<?=Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>
+				</span>
+					<a href="<?= $uriSelect->getUri() ?>" class="ui-btn ui-btn-success ui-btn-round landing-template-preview-create"
 						  title="<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>"
 						  data-slider-ignore-autobinding="true"
 						  style="display: none;"
@@ -217,27 +182,22 @@ $createUrl = htmlspecialcharsbx($createUrl);
 				elseif ($isCreateStore)
 				{
 					?>
-					<button
-						type="button"
-						data-href="<?= $createUrl ?>"
-						class="ui-btn ui-btn-success ui-btn-round landing-template-preview-create"
-						title="<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE_STORE') ?>"
-						data-slider-ignore-autobinding="true"
-						data-testid="landing-demo-preview-create-btn"
+					<span data-href="<?= $uriSelect->getUri() ?>" class="ui-btn ui-btn-success ui-btn-round landing-template-preview-create"
+						  title="<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE_STORE') ?>"
+						  data-slider-ignore-autobinding="true"
 					>
 						<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE_STORE') ?>
-					</button>
+					</span>
 					<?php
 				}
 				elseif (isset($arParams['REPLACE_LID']) && $arParams['REPLACE_LID'] !== 0)
 				{
 					?>
 					<a
-						href="<?= $createUrl ?>"
+						href="<?= $uriSelect->getUri() ?>"
 						class="ui-btn ui-btn-success ui-btn-round landing-template-preview-create"
 						title="<?= Loc::getMessage('LANDING_TPL_BUTTON_REPLACE_PAGE') ?>"
 						data-slider-ignore-autobinding="true"
-						data-testid="landing-demo-preview-create-btn"
 					>
 						<?= Loc::getMessage('LANDING_TPL_BUTTON_REPLACE_PAGE') ?>
 					</a>
@@ -247,11 +207,10 @@ $createUrl = htmlspecialcharsbx($createUrl);
 				{
 					?>
 					<a
-						href="<?= $createUrl ?>"
+						href="<?= $uriSelect->getUri() ?>"
 						class="ui-btn ui-btn-success ui-btn-round landing-template-preview-create"
 						title="<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE_PAGE') ?>"
 						data-slider-ignore-autobinding="true"
-						data-testid="landing-demo-preview-create-btn"
 					>
 						<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE_PAGE') ?>
 					</a>
@@ -260,10 +219,9 @@ $createUrl = htmlspecialcharsbx($createUrl);
 				else
 				{
 					?>
-					<a href="<?= $createUrl ?>" class="ui-btn ui-btn-success ui-btn-round landing-template-preview-create"
+					<a href="<?= $uriSelect->getUri() ?>" class="ui-btn ui-btn-success ui-btn-round landing-template-preview-create"
 					   title="<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE_SITE') ?>"
-					   data-slider-ignore-autobinding="true"
-					   data-testid="landing-demo-preview-create-btn">
+					   data-slider-ignore-autobinding="true">
 						<?php if ($arParams['TYPE'] === 'KNOWLEDGE' || $arParams['TYPE'] === 'GROUP'):?>
 							<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE_KB') ?>
 						<?php else:?>
@@ -277,7 +235,7 @@ $createUrl = htmlspecialcharsbx($createUrl);
 		</div>
 	</div>
 </div>
-<div class="landing-template-preview-body" data-testid="landing-demo-preview-body">
+<div class="landing-template-preview-body">
 	<div class="landing-template-preview">
 		<div class="preview-container">
 			<div class="preview-left">
@@ -310,29 +268,15 @@ $createUrl = htmlspecialcharsbx($createUrl);
 						<div class="landing-popup-import-repeat-text">
 							<?= Loc::getMessage('LANDING_TPL_POPUP_REPEAT_TEXT') ?>
 						</div>
-						<button
-							type="button"
-							class="landing-popup-import-repeat-button ui-btn ui-btn-light-border ui-btn-round"
-							data-testid="landing-demo-preview-import-repeat-btn"
-						>
+						<span class="landing-popup-import-repeat-button ui-btn ui-btn-light-border ui-btn-round">
 							<?= Loc::getMessage('LANDING_TPL_POPUP_REPEAT_BUTTON') ?>
-						</button>
+						</span>
 					</div>
 				</div>
 			</div>
 			<div hidden class="preview-data">
-					<input
-						type="text"
-						data-name="title"
-						class="landing-template-preview-input-title"
-						data-testid="landing-demo-preview-title-input"
-						value="<?= htmlspecialcharsbx($template['TITLE']) ?>"
-					>
-					<textarea
-						data-name="description"
-						class="landing-template-preview-input-description"
-						data-testid="landing-demo-preview-description-input"
-					><?= htmlspecialcharsbx($template['DESCRIPTION']) ?></textarea>
+					<input type="text" data-name="title" class="landing-template-preview-input-title" value="<?= htmlspecialcharsbx($template['TITLE']) ?>">
+					<textarea data-name="description" class="landing-template-preview-input-description"><?= htmlspecialcharsbx($template['DESCRIPTION']) ?></textarea>
 					<?php if ($template['URL_PREVIEW']):?>
 						<div class="landing-template-preview-base-url" data-base-url="<?= htmlspecialcharsbx($template['URL_PREVIEW'])?>"></div>
 					<?php endif; ?>
@@ -346,63 +290,45 @@ $createUrl = htmlspecialcharsbx($createUrl);
 			if (!empty($arResult['EXTERNAL_IMPORT']))
 			{
 				?>
-				<button
-					type="button"
-					class="ui-btn ui-btn-success"
-					<?php if (isset($arResult['EXTERNAL_IMPORT']['href'])){?>onclick="BX.SidePanel.Instance.open('<?=
-						htmlspecialcharsbx(CUtil::jsEscape($arResult['EXTERNAL_IMPORT']['href']))
-					?>', {width: 1028})"<?}?>
-					<?php if (isset($arResult['EXTERNAL_IMPORT']['onclick'])){?>onclick="<?=
-						htmlspecialcharsbx(CUtil::jsEscape($arResult['EXTERNAL_IMPORT']['onclick']))
-					?>"<?}?>
-					data-slider-ignore-autobinding="true"
-					data-testid="landing-demo-preview-create-footer-btn"
-					title="<?=Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>"
-				>
+				<span class="ui-btn ui-btn-success"
+					  <?php if (isset($arResult['EXTERNAL_IMPORT']['href'])){?>onclick="BX.SidePanel.Instance.open('<?=CUtil::jsEscape($arResult['EXTERNAL_IMPORT']['href'])?>', {width: 1028})"<?}?>
+						<?php if (isset($arResult['EXTERNAL_IMPORT']['onclick'])){?>onclick="<?= CUtil::jsEscape($arResult['EXTERNAL_IMPORT']['onclick'])?>"<?}?>
+						data-slider-ignore-autobinding="true"
+					  title="<?=Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>">
 					<?=Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>
-				</button>
-				<a href="<?= $createUrl ?>" class="ui-btn ui-btn-success landing-template-preview-create"
-				   title="<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>"
-				   data-slider-ignore-autobinding="true"
-				   style="display: none;">
+				</span>
+				<span href="<?= $uriSelect->getUri() ?>" class="ui-btn ui-btn-success landing-template-preview-create"
+					  title="<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>"
+					  data-slider-ignore-autobinding="true"
+					  style="display: none;">
 					<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>
-				</a>
+				</span>
 				<?php
 			}
 			elseif ($isCreateStore)
 			{
 				?>
-				<button
-					type="button"
-					data-href="<?= $createUrl ?>"
-					class="ui-btn ui-btn-success landing-template-preview-create"
-					title="<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>"
-					data-slider-ignore-autobinding="true"
-					data-testid="landing-demo-preview-create-footer-btn"
-				>
+				<span data-href="<?= $uriSelect->getUri() ?>" class="ui-btn ui-btn-success landing-template-preview-create"
+					  title="<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>"
+					  data-slider-ignore-autobinding="true">
 					<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>
-				</button>
+				</span>
 				<?php
 			}
 			else
 			{
 				?>
-				<a href="<?= $createUrl ?>" class="ui-btn ui-btn-success landing-template-preview-create"
+				<a href="<?= $uriSelect->getUri() ?>" class="ui-btn ui-btn-success landing-template-preview-create"
 				   title="<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>"
-				   data-slider-ignore-autobinding="true"
-				   data-testid="landing-demo-preview-create-footer-btn">
+				   data-slider-ignore-autobinding="true">
 					<?= Loc::getMessage('LANDING_TPL_BUTTON_CREATE') ?>
 				</a>
 				<?php
 			}
 			?>
-			<button
-				type="button"
-				class="ui-btn ui-btn-md ui-btn-link landing-template-preview-close"
-				data-testid="landing-demo-preview-cancel-btn"
-			>
-				<?= Loc::getMessage('LANDING_TPL_BUTTON_CANCEL') ?>
-			</button>
+			<span class="ui-btn ui-btn-md ui-btn-link landing-template-preview-close">
+					<?= Loc::getMessage('LANDING_TPL_BUTTON_CANCEL') ?>
+				</span>
 		</div>
 	</div>
 </div>
@@ -450,7 +376,6 @@ $createUrl = htmlspecialcharsbx($createUrl);
 			LANDING_LOADER_WAIT: "<?= CUtil::jsEscape(Loc::getMessage('LANDING_LOADER_WAIT_MSGVER_1')) ?>",
 			LANDING_TPL_POPUP_TITLE: "<?= CUtil::jsEscape(Loc::getMessage('LANDING_TPL_BUTTON_SHOW_IN_MOBILE')) ?>",
 			LANDING_TPL_POPUP_TEXT: "<?= CUtil::jsEscape(Loc::getMessage($popupTextCode)) ?>",
-			LANDING_TPL_PREVIEW_FRAME_TITLE: "<?= CUtil::jsEscape(Loc::getMessage('LANDING_TPL_PREVIEW_FRAME_TITLE')) ?>",
 			LANDING_PREVIEW_MAINPAGE_MESSAGE: '<?= \CUtil::jsEscape(Loc::getMessage('LANDING_PREVIEW_MAINPAGE_MESSAGE'));?>',
 			LANDING_PREVIEW_MAINPAGE_TITLE: '<?= \CUtil::jsEscape(Loc::getMessage('LANDING_PREVIEW_MAINPAGE_TITLE'));?>',
 			LANDING_PREVIEW_MAINPAGE_BUTTON_OK_TEXT: '<?= \CUtil::jsEscape(Loc::getMessage('LANDING_PREVIEW_MAINPAGE_BUTTON_OK_TEXT'));?>',
@@ -480,7 +405,7 @@ $createUrl = htmlspecialcharsbx($createUrl);
 
 <script>
 	BX.ready(function() {
-		BX.UI.Hint.init(document.body);
+		BX.UI.Hint.init(BX('ui-btn-disabled'));
 	})
 </script>
 <?php endif;?>

@@ -1,0 +1,27 @@
+<?php
+$MESS["TSM_CHATS_CREATE_BUTTON"] = "作成";
+$MESS["TSM_CHATS_EMPTY_TEXT"] = "チームミーティングを作成してください。会議のチャットは自動的に作成されます。";
+$MESS["TSM_CHATS_EMPTY_TITLE"] = "このプロジェクトにはチャットがありません";
+$MESS["TSM_CHATS_HEADER_TITLE"] = "チャット";
+$MESS["TSM_MEETINGS_CREATE_BUTTON"] = "作成";
+$MESS["TSM_MEETINGS_CREATE_ONE_CLICK"] = "今すぐ作成";
+$MESS["TSM_MEETINGS_EMPTY_TEXT"] = "定例チーム会議を作成してください";
+$MESS["TSM_MEETINGS_EMPTY_TITLE"] = "このプロジェクトには会議がありません";
+$MESS["TSM_MEETINGS_ERROR_POPUP_TITLE"] = "エラーが発生しました。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATES_INFO"] = "ワンクリックでチームの定例会議を作成してください。参加者が交流するための会議チャットが会議ごとに作成されます。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_BLANK"] = "スクラム会議のテンプレート";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_DAILY"] = "<b>デイリースクラム</b>はスクラムチームのメンバーがスプリントゴールに対する進捗状況を検査し、必要に応じてスプリントバックログに取り組み、次に予定されている作業を調整するための 15 分間のイベントです。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_PLANNING"] = "<b>スプリントプランニング</b>会議は、チームがスプリント期間に取り組むプロダクトバックログ項目を決定するスクラムフレームワークのイベントです。スプリントプランニングには数時間かかる場合があります。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_RETROSPECTIVE"] = "<b>スプリントレトロスペクティブ</b>は、前のスプリントサイクルの成功点と次のスプリントで対応すべき改善点について話し合う目的でスプリントの最後に開催される定例会議会議です。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_REVIEW"] = "<b>スプリントレビュー</b>はスクラムチームが作業の成果を発表し、プロダクトゴールに対する進捗状況について話し合うイベントです。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_DAILY"] = "デイリースクラム";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_PLANNING"] = "スプリントの計画";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_RETROSPECTIVE"] = "スプリントレトロスペクティブ";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_REVIEW"] = "スプリントのレビュー";
+$MESS["TSM_MEETINGS_HEADER_TITLE"] = "チーム会議";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON"] = "予定中の会議";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON_HIDE"] = "非表示";
+$MESS["TSM_PLANNING_EVENTS_TITLE"] = "予定中の会議";
+$MESS["TSM_REPETITION_TITLE"] = "定期イベント";
+$MESS["TSM_TODAY_EVENT_TITLE"] = "今日";
+$MESS["TSM_VIDEO_CALL_BUTTON"] = "HD ビデオ通話";

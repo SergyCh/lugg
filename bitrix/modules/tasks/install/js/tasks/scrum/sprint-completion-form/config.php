@@ -8,14 +8,14 @@ return [
 	'css' => 'dist/sprint.completion.form.bundle.css',
 	'js' => 'dist/sprint.completion.form.bundle.js',
 	'rel' => [
-		'main.core',
 		'main.core.events',
+		'ui.sidepanel.layout',
 		'ui.confetti',
-		'ui.design-tokens',
+		'main.core',
 		'ui.dialogs.messagebox',
+		'ui.design-tokens',
 		'ui.fonts.opensans',
 		'ui.hint',
-		'ui.sidepanel.layout',
 	],
 	'skip_core' => false,
 ];

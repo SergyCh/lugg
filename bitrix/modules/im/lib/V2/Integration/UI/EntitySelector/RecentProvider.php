@@ -8,7 +8,6 @@ use Bitrix\Im\Model\RecentTable;
 use Bitrix\Im\Model\RelationTable;
 use Bitrix\Im\Model\UserTable;
 use Bitrix\Im\V2\Chat;
-use Bitrix\Im\V2\Application\Features;
 use Bitrix\Im\V2\Chat\Access\ParentChainFilterFactory;
 use Bitrix\Im\V2\Chat\Tree\TreeOrigin;
 use Bitrix\Im\V2\Chat\Type\Query\TypeFilter;
@@ -21,7 +20,6 @@ use Bitrix\Im\V2\Common\ContextCustomer;
 use Bitrix\Im\V2\Entity\User\User;
 use Bitrix\Im\V2\Entity\User\UserBot;
 use Bitrix\Im\V2\Entity\User\UserCollection;
-use Bitrix\Im\V2\Entity\User\UserGuest;
 use Bitrix\Im\V2\Integration\AI\RoleManager;
 use Bitrix\Im\V2\Integration\HumanResources\Department\Department;
 use Bitrix\Im\V2\Integration\Socialnetwork\Group;
@@ -51,7 +49,6 @@ class RecentProvider extends BaseProvider
 	protected const ENTITY_ID = 'im-recent-v2';
 	protected const LIMIT = 30;
 	protected const TECHNICAL_LIMIT = 1000;
-	public const MENTION_SEARCH_MIN_TOKEN_SIZE = 2;
 	private const ENTITY_TYPE_USER = 'im-user';
 	private const ENTITY_TYPE_CHAT = 'im-chat';
 	protected const ALLOWED_SEARCH_CHAT_TYPES = [
@@ -60,7 +57,6 @@ class RecentProvider extends BaseProvider
 		Chat::IM_TYPE_CHANNEL,
 		Chat::IM_TYPE_OPEN_CHANNEL,
 		Chat::IM_TYPE_COLLAB,
-		Chat::IM_TYPE_OPEN_COLLAB,
 		Chat::IM_TYPE_PRIVATE,
 	];
 
@@ -76,17 +72,6 @@ class RecentProvider extends BaseProvider
 		$this->searchOptions = new SearchOptions($this->prepareOptions($options));
 
 		parent::__construct();
-	}
-
-	/**
-	 * The constant itself stays protected so that descendants overriding it keep working:
-	 * raising its visibility would be source-incompatible with existing protected overrides.
-	 *
-	 * @return array<string>
-	 */
-	public static function getAllowedSearchChatTypes(): array
-	{
-		return static::ALLOWED_SEARCH_CHAT_TYPES;
 	}
 
 	protected function prepareOptions(array $options): array
@@ -165,7 +150,7 @@ class RecentProvider extends BaseProvider
 			return;
 		}
 
-		$defaultItems = $this->getDefaultDialogItems($requiredCountToFill);
+		$defaultItems = $this->getDefaultDialogItems();
 
 		rsort($defaultItems);
 		$defaultItems = array_slice($defaultItems, 0, $requiredCountToFill);
@@ -178,33 +163,22 @@ class RecentProvider extends BaseProvider
 
 	protected function fillDialogByRecentDefaultItems(Dialog $dialog): void
 	{
-		$items = $this->getSortedLimitedBlankItems(recentOnly: true);
+		$items = $this->getSortedLimitedBlankItems();
 		$this->fillItems($items);
 		$dialog->addRecentItems($items);
 	}
 
-	protected function getDefaultDialogItems(int $limit = self::LIMIT): array
+	protected function getDefaultDialogItems(): array
 	{
 		if (!$this->searchOptions->shouldFillDefaultItems())
 		{
 			return [];
 		}
 
-		// Default items come from department/workgroup helpers and bypass getIntranetFilter,
-		// so the guest visibility scope would not apply here — gate guests to an empty default.
-		if ($this->getContext()->getUser() instanceof UserGuest)
-		{
-			return [];
-		}
-
-		$userId = $this->getContext()->getUserId();
-
 		return match (true)
 		{
-			!$this->getContext()->getUser()->isExtranet()
-				=> Department::getInstance()->getColleagueIdsByUserId($userId, $limit),
-			default
-				=> Group::getUsersInSameGroups($userId),
+			!$this->getContext()->getUser()->isExtranet() => Department::getInstance()->getColleagues(),
+			default => Group::getUsersInSameGroups($this->getContext()->getUserId()),
 		};
 	}
 
@@ -311,7 +285,7 @@ class RecentProvider extends BaseProvider
 		if ($this->searchOptions->isChatContext())
 		{
 			$targetChat = Chat::getInstance($this->searchOptions->getContextChatId());
-			$chatMembers = $targetChat->getRelationsByUserIds($userIds)->filterActiveMembers()->getUserIds();
+			$chatMembers = $targetChat->getRelationsByUserIds($userIds)->getUserIds();
 		}
 
 		foreach ($items as $item)
@@ -389,17 +363,17 @@ class RecentProvider extends BaseProvider
 		return array_filter($chats, static fn($chat) => $chat instanceof Chat\CopilotChat);
 	}
 
-	private function getItemsWithDates(bool $recentOnly = false): array
+	private function getItemsWithDates(): array
 	{
-		$userItemsWithDate = $this->getUserItemsWithDate($recentOnly);
-		$chatItemsWithDate = $this->getChatItemsWithDate($recentOnly);
+		$userItemsWithDate = $this->getUserItemsWithDate();
+		$chatItemsWithDate = $this->getChatItemsWithDate();
 
 		return $this->mergeByKey($userItemsWithDate, $chatItemsWithDate);
 	}
 
-	private function getSortedLimitedBlankItems(bool $recentOnly = false): array
+	private function getSortedLimitedBlankItems(): array
 	{
-		$items = $this->getItemsWithDates($recentOnly);
+		$items = $this->getItemsWithDates();
 		usort($items, function(Item $a, Item $b) {
 			if ($b->getSort() === $a->getSort())
 			{
@@ -422,7 +396,7 @@ class RecentProvider extends BaseProvider
 		return array_slice($items, 0, self::LIMIT);
 	}
 
-	private function getChatItemsWithDate(bool $recentOnly = false): array
+	private function getChatItemsWithDate(): array
 	{
 		if (!$this->searchOptions->isChatSearchEnabled())
 		{
@@ -442,7 +416,7 @@ class RecentProvider extends BaseProvider
 			return $this->getChatItemsWithDateByIds();
 		}
 
-		if ($recentOnly)
+		if ($this->searchOptions->shouldFillDialogByRecent())
 		{
 			return $this->getRecentChatItemsWithOrder();
 		}
@@ -656,19 +630,9 @@ class RecentProvider extends BaseProvider
 			$query->whereNotIn('ID', $this->searchOptions->getExcludeIds());
 		}
 
-		if ($this->searchOptions->isRecentSectionMode() || $this->searchOptions->getParentId() !== null)
-		{
-			$this->applyRecentSectionScope($query);
-		}
-
-		// Root section search already excludes nested chats, so ancestor-chain access
-		// checks would only add redundant joins without changing the result set.
-		if ($this->shouldApplyParentChainFilter())
-		{
-			ServiceLocator::getInstance()->get(ParentChainFilterFactory::class)
-				->forUser($this->getContext()->getUserId(), TreeOrigin::forChat())
-				->apply($query);
-		}
+		ServiceLocator::getInstance()->get(ParentChainFilterFactory::class)
+			->forUser($this->getContext()->getUserId(), TreeOrigin::forChat())
+			->apply($query);
 
 		$chatTypeCondition = $this->searchOptions->getChatTypeCondition() ?? new TypeCondition(include: []);
 		$query->where((new TypeFilter($chatTypeCondition, 'TYPE', 'ENTITY_TYPE'))->toConditionTree());
@@ -683,29 +647,6 @@ class RecentProvider extends BaseProvider
 		}
 
 		return $query;
-	}
-
-	private function applyRecentSectionScope(Query $query): void
-	{
-		$parentId = $this->searchOptions->getParentId();
-		if ($parentId === 0)
-		{
-			$query->where(
-				Query::filter()
-					->logic('or')
-					->whereNull('PARENT_ID')
-					->where('PARENT_ID', 0)
-			);
-		}
-		elseif ($parentId !== null)
-		{
-			$query->where('PARENT_ID', $parentId);
-		}
-	}
-
-	private function shouldApplyParentChainFilter(): bool
-	{
-		return $this->searchOptions->getParentId() !== 0;
 	}
 
 	private function getRelationFilter(): ConditionTree
@@ -723,18 +664,18 @@ class RecentProvider extends BaseProvider
 		return Query::filter()
 			->logic('or')
 			->where($relationFilter)
-			->whereIn('TYPE', [Chat::IM_TYPE_OPEN, Chat::IM_TYPE_OPEN_CHANNEL, Chat::IM_TYPE_OPEN_COLLAB])
+			->whereIn('TYPE', [Chat::IM_TYPE_OPEN, Chat::IM_TYPE_OPEN_CHANNEL])
 		;
 	}
 
-	private function getUserItemsWithDate(bool $recentOnly = false): array
+	private function getUserItemsWithDate(): array
 	{
 		$result = [];
 		if (!$this->searchOptions->isUserSearchEnabled())
 		{
 			return $result;
 		}
-		$recentJoinType = $recentOnly ? Join::TYPE_INNER : Join::TYPE_LEFT;
+		$recentJoinType = $this->searchOptions->shouldFillDialogByRecent() ? Join::TYPE_INNER : Join::TYPE_LEFT;
 		$query = UserTable::query()
 			->setSelect([
 				'ID',
@@ -769,7 +710,7 @@ class RecentProvider extends BaseProvider
 		{
 			$query->whereIn('ID', $this->userIds)->setLimit(self::TECHNICAL_LIMIT);
 		}
-		elseif ($recentOnly)
+		elseif ($this->searchOptions->shouldFillDialogByRecent())
 		{
 			$query
 				->setOrder(['RECENT.DATE_LAST_ACTIVITY' => 'DESC', 'IS_INTRANET_USER' => 'DESC', 'DATE_CREATE' => 'DESC'])
@@ -782,16 +723,6 @@ class RecentProvider extends BaseProvider
 		}
 
 		$query->where($this->getIntranetFilter());
-
-		if ($this->searchOptions->shouldExcludeGuests())
-		{
-			$query->where(
-				Query::filter()
-					->logic('or')
-					->whereNot('EXTERNAL_AUTH_ID', UserGuest::AUTH_ID)
-					->whereNull('EXTERNAL_AUTH_ID')
-			);
-		}
 
 		$raw = $query->fetchAll();
 
@@ -806,7 +737,7 @@ class RecentProvider extends BaseProvider
 				dialogId: (int)$row['ID'],
 				dateMessage: $row['DATE_MESSAGE'],
 				secondDate: $row['DATE_CREATE'],
-				dateLastActivity: $recentOnly ? $row['DATE_LAST_ACTIVITY'] : null,
+				dateLastActivity: $this->searchOptions->shouldFillDialogByRecent() ? $row['DATE_LAST_ACTIVITY'] : null,
 			);
 		}
 
@@ -908,13 +839,6 @@ class RecentProvider extends BaseProvider
 	private function getIntranetFilter(): ConditionTree
 	{
 		$filter = Query::filter();
-
-		$currentUser = User::getCurrent();
-		if ($currentUser instanceof UserGuest)
-		{
-			return $filter->whereIn('ID', $currentUser->getCommonChatPartnersQuery());
-		}
-
 		if (!Loader::includeModule('intranet'))
 		{
 			return $filter->where($this->getRealUserOrBotCondition());
@@ -976,31 +900,7 @@ class RecentProvider extends BaseProvider
 	private function prepareSearchString(string $searchString): string
 	{
 		$searchString = trim($searchString);
-		$token = Content::prepareStringToken($searchString);
 
-		if ($this->searchOptions->isMentionSearch())
-		{
-			return Helper::matchAgainstWildcard($token, '*', self::getMentionSearchMinTokenSize());
-		}
-
-		return Helper::matchAgainstWildcard($token);
-	}
-
-	/**
-	 * The mention list searches from a shorter query than the rest of the provider consumers: a wildcard
-	 * matches the beginning of a word already in the index, so a query shorter than the minimal indexed
-	 * word is allowed - a two-letter prefix still finds a longer indexed name. The index setting stays
-	 * the lower bound: a portal that indexes even shorter words keeps its own value.
-	 */
-	public static function getMentionSearchMinTokenSize(): int
-	{
-		$indexMinTokenSize = Helper::getMinTokenSize();
-
-		if (!Features::isMentionInstantSearchAvailable())
-		{
-			return $indexMinTokenSize;
-		}
-
-		return min(self::MENTION_SEARCH_MIN_TOKEN_SIZE, $indexMinTokenSize);
+		return Helper::matchAgainstWildcard(Content::prepareStringToken($searchString));
 	}
 }

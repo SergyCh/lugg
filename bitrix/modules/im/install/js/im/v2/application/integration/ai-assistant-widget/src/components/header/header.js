@@ -1,22 +1,20 @@
-import { EventEmitter } from 'main.core.events';
 import { BIcon, Outline as OutlineIcons } from 'ui.icon-set.api.vue';
+import { EventEmitter } from 'main.core.events';
 
-import { Analytics } from 'im.v2.lib.analytics';
 import { AvatarSize, ChatAvatar } from 'im.v2.component.elements.avatar';
-import { ChatTitle, EditableChatTitle } from 'im.v2.component.elements.chat-title';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
-import { AiAssistantCreateChatButton } from 'im.v2.component.list.container.ai-assistant';
-import { type ImModelChat } from 'im.v2.model';
+import { EditableChatTitle } from 'im.v2.component.elements.chat-title';
 import { ChatService } from 'im.v2.provider.service.chat';
 
 import './header.css';
+
+import type { ImModelChat } from 'im.v2.model';
 
 const MINIMIZE_EVENT_NAME = 'IM.AiAssistantWidget:minimize';
 
 // @vue/component
 export const AiAssistantWidgetChatHeader = {
 	name: 'AiAssistantWidgetChatHeader',
-	components: { BIcon, ChatAvatar, ChatTitle, EditableChatTitle, AiAssistantCreateChatButton },
+	components: { BIcon, ChatAvatar, EditableChatTitle },
 	props: {
 		dialogId: {
 			type: String,
@@ -26,16 +24,8 @@ export const AiAssistantWidgetChatHeader = {
 			type: Boolean,
 			default: false,
 		},
-		isCreating: {
-			type: Boolean,
-			default: false,
-		},
-		isStartScreen: {
-			type: Boolean,
-			default: false,
-		},
 	},
-	emits: ['toggleList', 'createChat'],
+	emits: ['toggleList'],
 	computed: {
 		AvatarSize: () => AvatarSize,
 		OutlineIcons: () => OutlineIcons,
@@ -47,27 +37,8 @@ export const AiAssistantWidgetChatHeader = {
 		{
 			return this.dialog.inited;
 		},
-		isCopilot2026Styles(): boolean
-		{
-			return FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available);
-		},
-		closeIcon(): string
-		{
-			return this.isCopilot2026Styles ? OutlineIcons.CHEVRON_RIGHT_L : OutlineIcons.CROSS_L;
-		},
-		newChatTitle(): string
-		{
-			return this.loc('IM_AI_ASSISTANT_WIDGET_HEADER_NEW_CHAT');
-		},
 		subtitle(): string
 		{
-			const isBitrixGptV2Available = FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available);
-			const agentName = this.$store.getters['copilot/getAgentName'];
-			if (isBitrixGptV2Available && agentName)
-			{
-				return agentName;
-			}
-
 			return this.loc('IM_CONTENT_AI_ASSISTANT_CHAT_HEADER_TITLE');
 		},
 	},
@@ -85,25 +56,20 @@ export const AiAssistantWidgetChatHeader = {
 		{
 			EventEmitter.emit(MINIMIZE_EVENT_NAME);
 		},
-		createChat()
+		loc(phrase: string): string
 		{
-			Analytics.getInstance().aiAssistant.onChatCreateClick();
-			this.$emit('createChat');
-		},
-		loc(phraseCode: string): string
-		{
-			return this.$Bitrix.Loc.getMessage(phraseCode);
+			return this.$Bitrix.Loc.getMessage(phrase);
 		},
 	},
 	template: `
-		<div :class="['bx-im-ai-assistant-chat-header__container', {'--legacy': !isCopilot2026Styles}]">
+		<div class="bx-im-ai-assistant-chat-header__container">
 			<BIcon
 				v-if="withListToggle"
 				:name="OutlineIcons.RECENT_ITEMS"
 				:hoverable="true"
 				class="bx-im-ai-assistant-chat-header__back"
 				@click="$emit('toggleList')"
-			/> 
+			/>
 			<div class="bx-im-ai-assistant-chat-header__avatar">
 				<ChatAvatar
 					:avatarDialogId="dialogId"
@@ -112,24 +78,16 @@ export const AiAssistantWidgetChatHeader = {
 				/>
 			</div>
 			<div class="bx-im-ai-assistant-chat-header__info">
-				<ChatTitle v-if="isStartScreen" :dialogId="dialogId" :text="newChatTitle" :withLeftIcon="false"/>
-				<EditableChatTitle v-else :dialogId="dialogId" @newTitleSubmit="onNewTitleSubmit"/>
+				<EditableChatTitle :dialogId="dialogId" @newTitleSubmit="onNewTitleSubmit"/>
 				<div class="bx-im-ai-assistant-chat-header__subtitle">
 					{{ subtitle }}
 				</div>
 			</div>
-			<div v-if="isInited && isCopilot2026Styles" class="bx-im-ai-assistant-chat-header__create-chat">
-				<AiAssistantCreateChatButton
-					:isCreating="isCreating"
-					@newChat="createChat"
-				/>
-			</div>
 			<BIcon
-				v-if="isInited || isStartScreen"
-				:name="closeIcon"
+				v-if="isInited"
+				:name="OutlineIcons.CROSS_L"
 				:hoverable="true"
 				:title="loc('IM_AI_ASSISTANT_WIDGET_MINIMIZE')"
-				data-testid="ai-assistant-widget-minimize-button"
 				class="bx-im-ai-assistant-chat-header__icon"
 				@click="onMinimize"
 			/>

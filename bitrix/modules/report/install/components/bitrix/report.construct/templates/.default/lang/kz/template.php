@@ -79,7 +79,7 @@ $MESS["REPORT_SELECT_CALC_VAR_MIN"] = "Минималды";
 $MESS["REPORT_SELECT_CALC_VAR_SUM"] = "Сомасы";
 $MESS["REPORT_SHARING_ILLUSTRATION"] = "Сіз бірегей есеп жасадыңыз және оны әріптестеріңізбен бөлісе аласыз.
 Есеп қолжетімді тізімде автоматты түрде сіз көрсеткендердің барлығында пайда болады. Сіз деректермен бөліспейсіз, 
-тек есеп үлгісін жібересіз.";
+тек есеп қалпын жібересіз.";
 $MESS["REPORT_SHARING_NAME_ADD_RIGHTS_USER"] = "Тағы қосу";
 $MESS["REPORT_SHARING_NAME_RIGHTS"] = "Қолжетімділік құқығы";
 $MESS["REPORT_SHARING_NAME_RIGHTS_USER"] = "Пайдаланушылар";

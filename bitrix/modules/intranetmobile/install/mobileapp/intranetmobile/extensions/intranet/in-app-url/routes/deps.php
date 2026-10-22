@@ -3,9 +3,8 @@
 return [
 	'extensions' => [
 		'loc',
-		'require-lazy',
 	],
 	'components' => [
-		'intranet:user.list', //@keep
+		'intranet:user.list',
 	],
 ];

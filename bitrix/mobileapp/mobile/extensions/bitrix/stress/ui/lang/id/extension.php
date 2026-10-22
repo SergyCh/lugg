@@ -1,0 +1,32 @@
+<?
+$MESS["STRESS_CANCEL_MEASURE_RESULT"] = "Batal";
+$MESS["STRESS_DO_MEASURE_RIGHT_NOW"] = "Ukur tingkat stres sekarang";
+$MESS["STRESS_HOW_IT_WORKS"] = "Bagaimana cara kerjanya?";
+$MESS["STRESS_INFLUENT_STRESS_LEVEL"] = "Cari tahu bagaimana stres dan beban kerja memengaruhi kesehatan Anda.";
+$MESS["STRESS_LEVEL_GREEN"] = "Bagus";
+$MESS["STRESS_LEVEL_GREEN_21-30"] = "Rendah";
+$MESS["STRESS_LEVEL_GREEN_31-44"] = "Ringan";
+$MESS["STRESS_LEVEL_GREEN_45-55"] = "Optimal";
+$MESS["STRESS_LEVEL_RED"] = "Buruk";
+$MESS["STRESS_LEVEL_RED_0-9"] = "Menguras pikiran";
+$MESS["STRESS_LEVEL_RED_10-20"] = "Penat";
+$MESS["STRESS_LEVEL_RED_61-69"] = "Melelahkan";
+$MESS["STRESS_LEVEL_RED_70-80"] = "Berat";
+$MESS["STRESS_LEVEL_RED_81-89"] = "Tinggi";
+$MESS["STRESS_LEVEL_RED_90-98"] = "Stres berlebihan";
+$MESS["STRESS_LEVEL_RED_99-100"] = "Ekstrem";
+$MESS["STRESS_LEVEL_TITLE"] = "Tingkat stres";
+$MESS["STRESS_LEVEL_UNKNOWN"] = "Tidak terdefinisi";
+$MESS["STRESS_LEVEL_YELLOW"] = "OKE";
+$MESS["STRESS_LEVEL_YELLOW_10-20"] = "Ogah-ogahan";
+$MESS["STRESS_LEVEL_YELLOW_56-60"] = "Cukup tinggi";
+$MESS["STRESS_LEVEL_YELLOW_61-69"] = "Tinggi";
+$MESS["STRESS_MAKE_ANOTHER_ONE_MEASURE"] = "Ukur lagi";
+$MESS["STRESS_MAKE_MEASURE"] = "Ukur";
+$MESS["STRESS_SAVE_PRIVATE"] = "Simpan secara privat";
+$MESS["STRESS_SHARE"] = "Bagikan";
+$MESS["STRESS_SHARE_TO_PROFILE"] = "Tampilkan di profil";
+$MESS["STRESS_WHAT_DOES_IT_MEAN"] = "Apa artinya?";
+$MESS["WELLTORY_PROVIDED"] = "Ukuran stres didukung oleh aplikasi Welltory";
+$MESS["WELLTORY_SPOTLIGHT"] = "Ukur tingkat stres Anda";
+?>

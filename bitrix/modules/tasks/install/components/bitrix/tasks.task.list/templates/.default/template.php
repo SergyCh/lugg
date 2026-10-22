@@ -44,12 +44,9 @@ $isV2Form = \Bitrix\Tasks\V2\FormV2Feature::isOn('miniform', (int)$arParams['GRO
 
 Extension::load([
 	'ui.design-tokens',
-	'ui.icon-set.main',
-	'ui.icon-set.actions',
 	'ui.fonts.opensans',
 	'ui.counter',
 	'ui.entity-selector',
-	'ui.a11y',
 	'ui.icons.b24',
 	'ui.label',
 	'ui.migrationbar',
@@ -230,8 +227,8 @@ $rowCountHtml = str_replace(
 	],
 	[
 		Loc::getMessage('TASKS_ROW_SHOW_COUNT'),
-		'<button type="button" id="%prefix%_row_count" class="tasks-list-row-count-link" onclick="BX.Tasks.GridActions.getTotalCount(\'%prefix%\', %userid%, %groupid%, %parameters%)">',
-		'</button>',
+		'<a id="%prefix%_row_count" onclick="BX.Tasks.GridActions.getTotalCount(\'%prefix%\', %userid%, %groupid%, %parameters%)">',
+		'</a>',
 		CUtil::JSEscape(mb_strtolower($arParams['GRID_ID'])),
 		$arParams['USER_ID'],
 		$arParams['GROUP_ID'],
@@ -246,7 +243,7 @@ $rowCountHtml = str_replace(
 );
 ?>
 
-<div class="--ui-context-content-light ui-icon-set__scope">
+<div class="--ui-context-content-light">
 	<?php
 	$APPLICATION->IncludeComponent(
 		'bitrix:main.ui.grid',
@@ -377,8 +374,6 @@ if (ProjectLimit::canTurnOnTrial())
 				TASKS_LIST_ACTION_PING_NOTIFICATION: '<?= GetMessageJS('TASKS_LIST_ACTION_PING_NOTIFICATION') ?>',
 				TASKS_LIST_GROUP_ACTION_PING_NOTIFICATION: '<?= GetMessageJS('TASKS_LIST_GROUP_ACTION_PING_NOTIFICATION') ?>',
 				TASKS_LIST_ACTION_COPY_LINK_NOTIFICATION: '<?= GetMessageJS('TASKS_LIST_ACTION_COPY_LINK_NOTIFICATION') ?>',
-				TASKS_LIST_CRM_BIND_ERROR: '<?= GetMessageJS('TASKS_LIST_CRM_BIND_ERROR') ?>',
-				TASKS_LIST_CRM_BIND_RETRY: '<?= GetMessageJS('TASKS_LIST_CRM_BIND_RETRY') ?>',
 				TASKS_MARK: '<?=GetMessageJS('TASKS_JS_MARK_MSGVER_1')?>',
 				TASKS_MARK_NONE: '<?=GetMessageJS('TASKS_JS_MARK_NONE')?>',
 				TASKS_MARK_N: '<?=GetMessageJS('TASKS_JS_MARK_N')?>',
@@ -389,9 +384,6 @@ if (ProjectLimit::canTurnOnTrial())
 				TASKS_TASK_LIST_TAGS_ARE_CONVERTING_TITLE: '<?=GetMessageJS('TASKS_TASK_LIST_TAGS_ARE_CONVERTING_TITLE')?>',
 				TASKS_TASK_LIST_TAGS_ARE_CONVERTING_TEXT: '<?= Json::encode(GetMessageJS('TASKS_TASK_LIST_TAGS_ARE_CONVERTING_TEXT')) ?>',
 				TASKS_TASK_LIST_TAGS_ARE_CONVERTING_COME_BACK_LATER: '<?=GetMessageJS('TASKS_TASK_LIST_TAGS_ARE_CONVERTING_COME_BACK_LATER')?>',
-				TASKS_TIMER_STOP: '<?=GetMessageJS('TASKS_TIMER_STOP')?>',
-				TASKS_TIMER_START: '<?=GetMessageJS('TASKS_TIMER_START')?>',
-				TASKS_TIMER_TRACKING: '<?=GetMessageJS('TASKS_TIMER_TRACKING')?>',
 			});
 
 			<?php if ($arResult['needToShowInviteToMobile']) : ?>

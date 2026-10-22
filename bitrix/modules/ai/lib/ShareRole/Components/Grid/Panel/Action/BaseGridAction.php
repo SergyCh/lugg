@@ -59,16 +59,15 @@ abstract class BaseGridAction implements Action
 		{
 			return;
 		}
-		$userId = (int)$this->getCurrentUser()->getId();
 
 		if ($isSuccess)
 		{
-			$this->event->send(Status::Success, $userId);
+			$this->event->send(Status::Success);
 
 			return;
 		}
 
-		$this->event->send(Status::Error, $userId);
+		$this->event->send(Status::Error);
 	}
 
 	protected function logErrorFromCollection(ErrorCollectionException $collectionException): void

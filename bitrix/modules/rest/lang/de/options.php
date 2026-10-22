@@ -1,8 +1,7 @@
 <?php
 $MESS["REST_OPT_ACCESS_POLICY"] = "Zugriffsrechte";
 $MESS["REST_OPT_ACCESS_POLICY_ADD_USERS"] = "Nutzer hinzufügen";
-$MESS["REST_OPT_ACCESS_POLICY_INCOMING_WEBHOOK_CREATE"] = "Nutzer, die eingehende Webhooks für alle hinzufügen dürfen";
-$MESS["REST_OPT_ACCESS_POLICY_INCOMING_WEBHOOK_CREATE_OWN"] = "Nutzer, die ihre eigenen eingehenden Webhooks hinzufügen dürfen";
+$MESS["REST_OPT_ACCESS_POLICY_INCOMING_WEBHOOK"] = "Nutzer, die eingehende Webhooks hinzufügen dürfen";
 $MESS["REST_OPT_ACCESS_POLICY_LOCAL_APP"] = "Nutzer, die Apps für alle hinzufügen dürfen";
 $MESS["REST_OPT_ACCESS_POLICY_PERSONAL_APP"] = "Nutzer, die ihre eigenen Apps hinzufügen dürfen";
 $MESS["REST_OPT_ACTIVE"] = "Logging ist aktiv";
@@ -26,8 +25,8 @@ $MESS["REST_OPT_MAX_IMPORT_SIZE"] = "Maximale Größe der Importdatei (Megabyte)
 $MESS["REST_OPT_MINUTES"] = "#HOURS#:#MINUTES#:#SECONDS# (h:m:s)";
 $MESS["REST_OPT_SET_ACTIVE"] = "Logging aktivieren";
 $MESS["REST_OPT_SET_IN_ACTIVE"] = "Logging deaktivieren";
-$MESS["REST_OPT_TRUST_NATIONAL_CA"] = "Zertifikaten der russischen nationalen Zertifizierungsstelle (MinTsifry) beim Zugriff auf Anwendungsserver vertrauen. Bitrix24 fügt das Stammzertifikat von MinTsifry nur für diese Zugriffe zur Liste der vertrauenswürdigen Zertifikate hinzu; der System-Zertifikatspeicher des Servers wird nicht verändert.";
 $MESS["REST_TAB_LOG"] = "Logging";
 $MESS["REST_TAB_SET"] = "Einstellungen";
 $MESS["REST_TAB_TITLE_LOG"] = "Logging-Parameter";
 $MESS["REST_TAB_TITLE_SET"] = "Moduleinstellungen";
+?>

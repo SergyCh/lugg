@@ -37,8 +37,6 @@ Extension::load([
 	'intranet.selector-button',
 	'intranet.invitation-input',
 	'intranet.department-control',
-	'humanresources.department-creation-popup',
-	'humanresources.entity-selector',
 	'ui.notification',
 	'ui.form-elements.view',
 	'ui.form-elements.field',
@@ -46,7 +44,6 @@ Extension::load([
 	'ui.system.input',
 	'ui.type',
 	'ui.avatar',
-	'ui.a11y',
 ]);
 
 CJSCore::Init(['phone_number']);
@@ -58,23 +55,6 @@ $APPLICATION->SetPageProperty('BodyClass', ($bodyClass ? $bodyClass . ' ' : '') 
 //\Bitrix\UI\Toolbar\Facade\Toolbar::setTitle('title');
 $menuContainerId = 'invitation-form-menu-' . $this->randString();
 $contentContainerId = 'invitation-form-content-' . $this->randString();
-
-$prepareMenuItems = static function (array $items): array {
-	foreach ($items as $code => &$item)
-	{
-		$action = $item['ATTRIBUTES']['data-action'] ?? (string)$code;
-		$fragment = str_replace('_', '-', $action);
-
-		$item['ATTRIBUTES']['href'] = '#invitation-menu-' . $fragment;
-		$item['ATTRIBUTES']['data-testid'] = 'invitation-menu-item-' . $fragment;
-	}
-	unset($item);
-
-	return $items;
-};
-
-$menuItems = $prepareMenuItems($arResult['MENU_ITEMS']);
-$subMenuItems = $prepareMenuItems($arResult['SUB_MENU_ITEMS'] ?? []);
 
 $projectLimitFeatureId = Feature::PROJECTS_GROUPS;
 $isProjectLimitExceeded = !Feature::isFeatureEnabled($projectLimitFeatureId);
@@ -104,7 +84,7 @@ $APPLICATION->IncludeComponent(
 
 $APPLICATION->IncludeComponent("bitrix:ui.sidepanel.wrappermenu", "", array(
 	"ID" => $menuContainerId,
-	"ITEMS" => $menuItems,
+	"ITEMS" => $arResult["MENU_ITEMS"],
 	"TITLE" => Loc::getMessage("INTRANET_INVITE_DIALOG_TITLE"),
 	'USE_UI_TOOLBAR' => 'Y',
 ));
@@ -112,13 +92,9 @@ $this->SetViewTarget('left-panel');
 
 ?>
 <div class="invitation-department__menu-divider"></div>
-<ul
-	id="invitation-department__sub-menu"
-	class="ui-sidepanel-menu --menu-light-gray"
-	data-testid="invitation-menu-secondary"
->
-	<?php if (!empty($subMenuItems)): ?>
-		<?php foreach ($subMenuItems as $item): ?>
+<ul id="invitation-department__sub-menu" class="ui-sidepanel-menu --menu-light-gray">
+	<?php if (isset($arResult['SUB_MENU_ITEMS'])): ?>
+		<?php foreach ($arResult["SUB_MENU_ITEMS"] as $item): ?>
 			<li class="ui-sidepanel-menu-item
 				<?php if (isset($item['SHOW_LOCKED']) && $item['SHOW_LOCKED'] === true): ?>--lock<?php endif; ?>">
 				<a
@@ -201,32 +177,13 @@ if ($arResult["IS_CLOUD"] && $arResult['canCurrentUserInvite'])
 }
 ?>
 
-<div
-	data-id="<?= $contentContainerId ?>"
-	data-testid="invitation-form-root"
-	class="popup-window-tabs-box"
->
-	<div
-		class="ui-alert ui-alert-danger intranet-invitation-alert ui-text --sm"
-		data-role="error-message"
-		data-testid="invitation-message-bar-error"
-		style="display: none;"
-	>
+<div data-id="<?= $contentContainerId ?>" class="popup-window-tabs-box">
+	<div class="ui-alert ui-alert-danger intranet-invitation-alert ui-text --sm" data-role="error-message" style="display: none;">
 	</div>
-	<div
-		class="ui-alert ui-alert-success"
-		data-role="success-message"
-		data-testid="invitation-message-bar-success"
-		role="status"
-		aria-live="polite"
-		style="display: none;"
-	>
+	<div class="ui-alert ui-alert-success" data-role="success-message" style="display: none;">
 	</div>
 
-	<div
-		class="popup-window-tabs-content popup-window-tabs-content-invite"
-		data-testid="invitation-form-page-container"
-	>
+	<div class="popup-window-tabs-content popup-window-tabs-content-invite">
 	</div>
 </div>
 
@@ -245,7 +202,7 @@ if ($arResult["IS_CLOUD"] && $arResult['canCurrentUserInvite'])
 
 		INTRANET_INVITE_DIALOG_EMAIL_INPUT: '<?=GetMessageJS('INTRANET_INVITE_DIALOG_INPUT_EMAIL')?>',
 		INTRANET_INVITE_DIALOG_PHONE_INPUT: '<?=GetMessageJS('INTRANET_INVITE_DIALOG_INPUT_PHONE')?>',
-		INTRANET_INVITE_DIALOG_EMAIL_OR_PHONE_INPUT: '<?=GetMessageJS('INTRANET_INVITE_DIALOG_INPUT_EMAIL_AND_PHONE_MSGVER_1')?>',
+		INTRANET_INVITE_DIALOG_EMAIL_OR_PHONE_INPUT: '<?=GetMessageJS('INTRANET_INVITE_DIALOG_INPUT_EMAIL_AND_PHONE')?>',
 
 		INTRANET_INVITE_DIALOG_INTEGRATOR_EMAIL_PLACEHOLDER: '<?= GetMessageJS($arResult['IS_INTEGRATOR_RENAMED'] ? 'INTRANET_INVITE_DIALOG_INTEGRATOR_EMAIL_RENAMED' : 'INTRANET_INVITE_DIALOG_INTEGRATOR_EMAIL') ?>',
 		INTRANET_INVITE_DIALOG_CONFIRM_INTEGRATOR_POPUP_TITLE: '<?= GetMessageJS($arResult['IS_INTEGRATOR_RENAMED'] ? 'INTRANET_INVITE_DIALOG_CONFIRM_INTEGRATOR_TITLE_RENAMED' : 'INTRANET_INVITE_DIALOG_CONFIRM_INTEGRATOR_TITLE') ?>',
@@ -273,14 +230,12 @@ if ($arResult["IS_CLOUD"] && $arResult['canCurrentUserInvite'])
 			) ?>,
 			projectLimitExceeded: <?= Json::encode($isProjectLimitExceeded); ?>,
 			projectLimitFeatureId: '<?= $projectLimitFeatureId ?>',
-			invitationLink: '<?= CUtil::JSEscape($arResult['REGISTER_URL'] ?? '') ?>',
 			whitelistValue: '<?= CUtil::JSEscape($arResult['REGISTER_SETTINGS']['REGISTER_WHITELIST'])?>',
 			registerConfirm: <?= (isset($arResult['REGISTER_SETTINGS']['REGISTER_CONFIRM']) && $arResult['REGISTER_SETTINGS']['REGISTER_CONFIRM'] === 'Y' ? 'true' : 'false') ?>,
 			isCollabEnabled: '<?= $arResult['IS_COLLAB_ENABLED'] ? 'Y' : 'N' ?>',
 			canCurrentUserInvite: <?= $arResult['canCurrentUserInvite'] ? 'true' : 'false' ?>,
-			canCurrentUserCreateDepartment: <?= $arResult['canCurrentUserCreateDepartment'] ? 'true' : 'false' ?>,
-			useLocalEmailProgram: false,
-			leftMenuItems: <?= Json::encode(array_merge($menuItems, $subMenuItems)); ?>,
+			useLocalEmailProgram: <?= $arResult['USE_INVITE_LOCAL_EMAIL_PROGRAM'] ? 'true' : 'false' ?>,
+			leftMenuItems: <?= Json::encode(array_merge($arResult['MENU_ITEMS'], $arResult['SUB_MENU_ITEMS'] ?? [])); ?>,
 		});
 	});
 </script>

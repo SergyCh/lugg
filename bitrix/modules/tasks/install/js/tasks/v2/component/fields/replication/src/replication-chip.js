@@ -133,7 +133,7 @@ export const ReplicationChip = {
 			@click="handleClick"
 		/>
 		<ReplicationSheet
-			v-if="isSheetShown && !isSelected"
+			v-if="isSheetShown"
 			:sheetBindProps
 			@close="setSheetShown(false)"
 		/>

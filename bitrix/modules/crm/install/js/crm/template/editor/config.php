@@ -13,8 +13,12 @@ return [
 		'crm_common',
 		'main.core',
 		'main.core.events',
-		'messageservice.template.editor',
+		'main.popup',
+		'ui.buttons',
 		'ui.design-tokens',
+		'ui.entity-selector',
+		'ui.notification',
+		'ui.progressbar',
 	],
 	'skip_core' => false,
 ];

@@ -2,14 +2,8 @@
  * @module im/messenger/lib/element/recent/item/chat/collab-parent
  */
 jn.define('im/messenger/lib/element/recent/item/chat/collab-parent', (require, exports, module) => {
-	const { Type } = require('type');
-	const { Color } = require('tokens');
 	const { Loc } = require('im/messenger/loc');
 	const { Theme } = require('im/lib/theme');
-	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
-	const { RecentTab } = require('im/messenger/const');
-
-	const { Feature } = require('im/messenger/lib/feature');
 	const { CollabItem } = require('im/messenger/lib/element/recent/item/chat/collab');
 	const {
 		CounterPrefix,
@@ -23,47 +17,6 @@ jn.define('im/messenger/lib/element/recent/item/chat/collab-parent', (require, e
 	 */
 	class CollabParentChatItem extends CollabItem
 	{
-		/**
-		 * @param {RecentModelState} modelItem
-		 * @param {object} options
-		 */
-		constructor(modelItem = {}, options = {})
-		{
-			super(modelItem, options);
-
-			this.createAccentStyles();
-		}
-
-		/**
-		 * Keep as a prototype method (not #private): getItemMessage() runs from the base
-		 * RecentItem constructor via super(), before subclass privates are installed.
-		 * @return {boolean}
-		 */
-		isOwnMode()
-		{
-			if (!Feature.isCollabPreviewSourceAvailable)
-			{
-				return false;
-			}
-
-			const item = this.getModelItem();
-
-			return Type.isPlainObject(item.ownMessage);
-		}
-
-		/**
-		 * @return {RecentMessage}
-		 */
-		getItemMessage()
-		{
-			if (this.isOwnMode())
-			{
-				return this.getModelItem().ownMessage;
-			}
-
-			return super.getItemMessage();
-		}
-
 		/**
 		 * @return {CollabParentChatItem}
 		 */
@@ -136,24 +89,6 @@ jn.define('im/messenger/lib/element/recent/item/chat/collab-parent', (require, e
 			return this;
 		}
 
-		/**
-		 * @return {boolean}
-		 */
-		hasNestedSource()
-		{
-			return false;
-		}
-
-		/**
-		 * Primary project chat shows only its own counter (nested chats are separate
-		 * rows), so the read/unread action ignores children, same as a plain chat.
-		 * @return {number}
-		 */
-		getReadActionChildrenCounter()
-		{
-			return 0;
-		}
-
 		createCommentsStyle()
 		{
 			return this;
@@ -166,28 +101,6 @@ jn.define('im/messenger/lib/element/recent/item/chat/collab-parent', (require, e
 				this.getAddToFolderAction(),
 				this.getReadAction(),
 			].filter(Boolean);
-
-			return this;
-		}
-
-		createAccentStyles()
-		{
-			const store = serviceLocator.get('core').getStore();
-			const hasPinnedChats = store.getters['recentModel/hasPinnedItemInSection'](RecentTab.collabDefault, this.dialog.chatId);
-			const hasCollaber = this.getDialogHelper()?.hasCollaber;
-
-			this.styles.background = {
-				color: hasPinnedChats
-					? Color.bgContentSecondary.toHex()
-					: Color.bgContentPrimary.toHex(),
-				bubble: {
-					borderRadius: 8,
-					background: hasCollaber ? Color.collabBgContent1.toHex() : Color.accentSoftBlue3.toHex(),
-					borderColor: hasCollaber ? Color.bgSeparatorSecondary.toHex() : Color.accentSoftBlue1.toHex(),
-					borderWidth: hasPinnedChats ? 1 : 0,
-				},
-				highlightColor: hasCollaber ? Color.collabBgContent2.toHex() : Color.accentSoftBlue2.toHex(),
-			};
 
 			return this;
 		}

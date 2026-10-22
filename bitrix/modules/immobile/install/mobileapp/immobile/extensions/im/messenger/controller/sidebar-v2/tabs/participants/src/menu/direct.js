@@ -12,13 +12,13 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/menu/direct'
 		getActionItems()
 		{
 			return [
-				this.isTargetCurrentUser() && this.notesAction(),
+				this.isYou() && this.notesAction(),
 			];
 		}
 
 		shouldShowMenu()
 		{
-			return this.isTargetCurrentUser() && super.shouldShowMenu();
+			return this.isYou() && super.shouldShowMenu();
 		}
 	}
 

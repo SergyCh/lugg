@@ -39,7 +39,6 @@ export class SectionInterface extends EventEmitter
 		this.keyHandlerBinded = this.keyHandler.bind(this);
 		this.currentUserId = this.calendarContext?.currentUser?.id;
 		this.isCollabFeatureEnabled = isCollabFeatureEnabled;
-		this.isNewProjectsOn = this.calendarContext?.isNewProjectsOn;
 
 		if (this.calendarContext !== null && this.calendarContext.util.config.accessNames)
 		{
@@ -234,17 +233,12 @@ export class SectionInterface extends EventEmitter
 					</div>
 				`,
 			);
-			const collabTitleText = (
-				this.isNewProjectsOn
-					? Loc.getMessage('EC_SEC_SLIDER_POPUP_MENU_ADD_PROJECT')
-					: Loc.getMessage('EC_SEC_SLIDER_POPUP_MENU_ADD_COLLAB')
-			);
 			this.DOM.trackingCollabsFormWrap = this.DOM.outerWrap.appendChild(
 				Tag.render`
 					<div class="calendar-list-slider-card-widget calendar-list-slider-form-wrap">
 						<div class="calendar-list-slider-card-widget-title">
 							<span class="calendar-list-slider-card-widget-title-text">
-								${collabTitleText}
+								${Loc.getMessage('EC_SEC_SLIDER_POPUP_MENU_ADD_COLLAB')}
 							</span>
 						</div>
 					</div>
@@ -353,12 +347,8 @@ export class SectionInterface extends EventEmitter
 			sectionExternalType = 'exchange';
 		}
 
+		const sectionExternalConnection = SectionManager.getSectionExternalConnection(section, sectionExternalType);
 		const calendarContext = this.calendarContext || Util.getCalendarContext();
-		const sectionExternalConnection = SectionManager.getSectionExternalConnection(
-			section,
-			sectionExternalType,
-			calendarContext,
-		);
 
 		section.data.CAL_DAV_CON = sectionExternalConnection?.addParams?.id || null;
 		const key = sectionExternalType + (
@@ -393,7 +383,7 @@ export class SectionInterface extends EventEmitter
 				&& !section.isArchive()
 				&& (
 					!section.isExchange()
-					|| (!calendarContext.util.config.bExchange && section.isExchange())
+					||	(!calendarContext.util.config.bExchange && section.isExchange())
 				)
 			)
 			{
@@ -581,12 +571,7 @@ export class SectionInterface extends EventEmitter
 	createGroupsSectionList()
 	{
 		const sections = this.sliderSections.filter((section) => (
-			!section.belongsToView()
-			&& section.type === 'group'
-			&& (
-				!section.isCollab()
-				|| this.isNewProjectsOn
-			)
+			!section.belongsToView() && section.type === 'group' && !section.isCollab()
 		));
 
 		if (sections.length > 0)
@@ -594,10 +579,7 @@ export class SectionInterface extends EventEmitter
 			this.DOM.localSectionListWrap.appendChild(Tag.render`
 				<div class="calendar-list-slider-card-section-title">
 					<span class="calendar-list-slider-card-section-title-text">
-						${Loc.getMessage(this.isNewProjectsOn
-							? 'EC_SEC_SLIDER_TITLE_PROJECT_CALENDAR'
-							: 'EC_SEC_SLIDER_TITLE_GROUP_CALENDAR'
-						)}
+						${Loc.getMessage('EC_SEC_SLIDER_TITLE_GROUP_CALENDAR')}
 					</span>
 				</div>
 			`);
@@ -611,11 +593,6 @@ export class SectionInterface extends EventEmitter
 
 	createCollabSectionList()
 	{
-		if (this.isNewProjectsOn)
-		{
-			return;
-		}
-
 		const sections = this.sliderSections.filter((section) => (
 			!section.belongsToView() && section.type === 'group' && section.isCollab()
 		));
@@ -663,11 +640,6 @@ export class SectionInterface extends EventEmitter
 			&& calendarContext?.isCollabCalendar
 		)
 		{
-			if (this.isNewProjectsOn)
-			{
-				return Loc.getMessage('EC_SEC_SLIDER_THIS_PROJECT_CALENDARS_LIST');
-			}
-
 			return Loc.getMessage('EC_SEC_SLIDER_THIS_COLLAB_CALENDARS_LIST');
 		}
 
@@ -742,12 +714,12 @@ export class SectionInterface extends EventEmitter
 		const calendarContext = this.calendarContext || Util.getCalendarContext();
 		const { isBitrix24Template } = calendarContext.util.config;
 
-		if (isBitrix24Template && !this.isNewProjectsOn)
+		if (isBitrix24Template)
 		{
 			menuItems.push(this.getAddGroupMenuItem());
 		}
 
-		if (isBitrix24Template && (this.isCollabFeatureEnabled || this.isNewProjectsOn))
+		if (isBitrix24Template && this.isCollabFeatureEnabled)
 		{
 			menuItems.push(this.getAddCollabMenuItem());
 		}
@@ -819,31 +791,6 @@ export class SectionInterface extends EventEmitter
 
 	getAddCollabMenuItem(): Object
 	{
-		if (this.isNewProjectsOn)
-		{
-			const calendarContext = this.calendarContext || Util.getCalendarContext();
-
-			if (calendarContext.util.config.projectFeatureEnabled)
-			{
-				return {
-					text: Loc.getMessage('EC_SEC_SLIDER_POPUP_MENU_ADD_PROJECT'),
-					onclick: () => {
-						this.addBtnMenu.close();
-						this.showTrackingCollabsForm();
-					},
-				};
-			}
-
-			return {
-				className: 'menu-popup-item-lock',
-				text: Loc.getMessage('EC_SEC_SLIDER_POPUP_MENU_ADD_PROJECT'),
-				onclick: () => {
-					this.addBtnMenu.close();
-					FeaturePromotersRegistry.getPromoter({ featureId: 'socialnetwork_projects_groups' }).show();
-				},
-			};
-		}
-
 		return {
 			text: Loc.getMessage('EC_SEC_SLIDER_POPUP_MENU_ADD_COLLAB'),
 			onclick: (): void => {
@@ -1570,7 +1517,6 @@ export class SectionInterface extends EventEmitter
 		const okCaption = this.getOkCaption();
 
 		this.DOM.confirmSectionPopup = new MessageBox({
-			useAirDesign: true,
 			message: this.getSectionConfirmContent(),
 			minHeight: 120,
 			minWidth: 280,
@@ -1590,6 +1536,8 @@ export class SectionInterface extends EventEmitter
 					},
 				},
 				closeByEsc: true,
+				padding: 0,
+				contentPadding: 0,
 				animation: 'fading-slide',
 			},
 		});
@@ -1638,19 +1586,22 @@ export class SectionInterface extends EventEmitter
 		return null;
 	}
 
-	getSectionConfirmContent(): string
+	getSectionConfirmContent(): HTMLElement
 	{
+		let phrase = '';
+
 		if (this.currentConfirmMode === 'delete')
 		{
-			return Loc.getMessage('EC_SEC_DELETE_CONFIRM');
+			phrase = Loc.getMessage('EC_SEC_DELETE_CONFIRM');
 		}
-
-		if (this.currentConfirmMode === 'hideSync' || this.currentConfirmMode === 'hideExternal')
+		else if (this.currentConfirmMode === 'hideSync' || this.currentConfirmMode === 'hideExternal')
 		{
-			return Loc.getMessage('EC_CAL_GOOGLE_HIDE_CONFIRM');
+			phrase = Loc.getMessage('EC_CAL_GOOGLE_HIDE_CONFIRM');
 		}
 
-		return '';
+		return Tag.render`
+			<div class="calendar-list-slider-messagebox-text">${phrase}</div>
+		`;
 	}
 
 	removeSection(section)

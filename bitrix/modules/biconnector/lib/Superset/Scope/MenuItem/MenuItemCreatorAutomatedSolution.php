@@ -23,13 +23,17 @@ final class MenuItemCreatorAutomatedSolution extends BaseMenuItemCreator
 		{
 			$isMarketAvailable = MarketAccessManager::getInstance()->isDashboardAvailableByType($dashboard->getType());
 
-			$onClick = $this->createDashboardOpenEventFromMenu($dashboard, $params, $isMarketAvailable);
+			$onClick =
+				!$isMarketAvailable
+					? $this->getOpenTariffSliderScript()
+					: $this->createDashboardOpenEventFromMenu($dashboard, $params)
+			;
 
 			$items[] = [
 				'ID' => "DASHBOARD_" . $dashboard->getId(),
 				'TEXT' => $dashboard->getTitle(),
 				'ON_CLICK' => $onClick,
-				'IS_LOCKED' => $this->isDashboardLocked($isMarketAvailable),
+				'IS_LOCKED' => !$this->isAvailableByTariff() || !$isMarketAvailable,
 			];
 		}
 

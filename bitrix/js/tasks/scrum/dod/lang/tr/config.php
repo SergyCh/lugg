@@ -1,0 +1,27 @@
+<?php
+$MESS["TASKS_SCRUM_BUTTON_TEXT_REMOVE"] = "Sil";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE"] = "Bu türü silmek istediğinizden emin misiniz?";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE_NEW"] = "<b>#name#<b> kontrol listesini silmek istediğinizden emin misiniz?";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE_TITLE"] = "Kontrol listesini sil";
+$MESS["TASKS_SCRUM_CREATE_TYPE"] = "Tür oluştur";
+$MESS["TASKS_SCRUM_CREATE_TYPE_PROMPT"] = "Yeni görev türü oluştur";
+$MESS["TASKS_SCRUM_DOD_BTN_CREATE_TYPE"] = "Ekle";
+$MESS["TASKS_SCRUM_DOD_BTN_EDIT_TYPE"] = "Yeniden Adlandır";
+$MESS["TASKS_SCRUM_DOD_BTN_REMOVE_TYPE"] = "Sil";
+$MESS["TASKS_SCRUM_DOD_BTN_SAVE"] = "Kaydet";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_COMPLETE_BUTTON_TEXT"] = "Görevi kapat";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_SAVE_BUTTON_TEXT"] = "Kaydet";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_TEXT_COMPLETE"] = "Görevi tamamlandı olarak işaretleyip kapatmak istiyor musunuz yoksa Bitti Tanımı olarak kaydedilsin mi?";
+$MESS["TASKS_SCRUM_DOD_INFO_TEXT"] = "Görevi tamamlamak için Bitti Tanımı üzerindeki tüm öğelerin bitirilmesi gerekir";
+$MESS["TASKS_SCRUM_DOD_LABEL_EMPTY"] = "Bitti Tanımının <span>yapılandırılması gerekiyor</span> ";
+$MESS["TASKS_SCRUM_DOD_LABEL_TYPES"] = "Görev türü";
+$MESS["TASKS_SCRUM_DOD_LABEL_USER_SELECTOR"] = "DoD isteyin:";
+$MESS["TASKS_SCRUM_DOD_OPTIONS_REQUIRED_LABEL"] = "Tamamlamak için bu öğeler gerekiyor";
+$MESS["TASKS_SCRUM_DOD_POPUP_EMPTY_NAME"] = "Adı girin";
+$MESS["TASKS_SCRUM_DOD_POPUP_INPUT_PLACEHOLDER"] = "Ad";
+$MESS["TASKS_SCRUM_DOD_POPUP_TITLE_CREATE"] = "Kontrol listesi oluştur";
+$MESS["TASKS_SCRUM_DOD_POPUP_TITLE_EDIT"] = "Kontrol listesini yeniden adlandır";
+$MESS["TASKS_SCRUM_DOD_SAVE_SETTINGS_NOTIFY"] = "Ayarlar kaydedildi.";
+$MESS["TASKS_SCRUM_DOD_TITLE"] = "Bitti Tanımı";
+$MESS["TASKS_SCRUM_DOD_TOOLBAR_SETTINGS"] = "Yapılandır";
+$MESS["TSD_ERROR_POPUP_TITLE"] = "Hata oluştu.";

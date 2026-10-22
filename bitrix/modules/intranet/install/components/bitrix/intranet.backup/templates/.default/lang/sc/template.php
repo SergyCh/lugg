@@ -1,0 +1,5 @@
+<?
+$MESS["BACKUP_CANCEL_BUTTON"] = "取消";
+$MESS["BACKUP_SAVE_BUTTON"] = "保存";
+$MESS["BACKUP_STOP_BUTTON"] = "取消";
+?>

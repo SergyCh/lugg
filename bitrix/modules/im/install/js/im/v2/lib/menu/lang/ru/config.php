@@ -20,18 +20,13 @@ $MESS['IM_LIB_INVITE_RESEND'] = "Пригласить повторно";
 $MESS['IM_LIB_INVITE_CANCEL'] = "Отменить приглашение";
 $MESS['IM_LIB_INVITE_CANCEL_CONFIRM'] = "Вы уверены, что хотите отменить приглашение?";
 $MESS['IM_LIB_MENU_FIND_SHARED_CHATS'] = "Найти общие чаты";
-$MESS['IM_LIB_MENU_ADD_TO_FOLDER'] = "Добавить в папку";
-$MESS['IM_LIB_MENU_CREATE_FOLDER'] = "Создать папку";
-$MESS['IM_LIB_MENU_FOLDER_FULL'] = "Папка заполнена";
 
 $MESS['IM_LIB_MENU_USER_KICK_FROM_CHAT'] = "Исключить из чата";
 $MESS['IM_LIB_MENU_USER_KICK_FROM_COLLAB'] = "Исключить из коллабы";
-$MESS['IM_LIB_MENU_USER_KICK_FROM_COLLAB_V2'] = "Исключить из проекта";
 $MESS["IM_LIB_MENU_USER_MENTION"] = "Упомянуть";
 $MESS['IM_LIB_MENU_USER_WRITE'] = "Написать лично";
 
 $MESS["IM_LIB_MENU_AI_ASSISTANT_FEEDBACK"] = "Обратная связь";
-$MESS["IM_LIB_MENU_CREATE_AI_TASK"] = "Создать задачу с AI";
 
 $MESS["IM_LIB_MENU_COMMENTS_OPEN_IN_CHANNEL"] = "Посмотреть в канале";
 

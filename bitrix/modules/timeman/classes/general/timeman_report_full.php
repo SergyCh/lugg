@@ -1,14 +1,6 @@
 <?php
 
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Main\Type\DateTime;
-use Bitrix\Timeman\Helper\TimeHelper;
-use Bitrix\Timeman\Integration\Intranet\Settings;
-use Bitrix\Timeman\V2\Internal\Integration\HumanResources\Service\NodeSettingsService;
-use Bitrix\Timeman\V2\Internal\Entity\Report\RecordReportType;
-use Bitrix\Timeman\V2\Internal\Service\ReportTextHtmlRenderer;
-use Bitrix\Timeman\V2\Internal\Service\ReportTextNormalizerService;
-use Bitrix\Timeman\V2\Public\Provider\SettingsProvider;
 
 IncludeModuleLangFile(__FILE__);
 
@@ -39,8 +31,6 @@ class CTimeManReportFull
 			"TASKS" => array("FIELD_NAME" => "R.TASKS", "FIELD_TYPE" => "string"),
 			"EVENTS" => array("FIELD_NAME" => "R.EVENTS", "FIELD_TYPE" => "string"),
 			"REPORT" => array("FIELD_NAME" => "R.REPORT", "TYPE" => "string"),
-			"REPORT_EXTENDED" => array("FIELD_NAME" => "R.REPORT_EXTENDED", "TYPE" => "string"),
-			"TYPE" => array("FIELD_NAME" => "R.TYPE", "TYPE" => "string"),
 			"PLANS" => array("FIELD_NAME" => "R.PLANS", "TYPE" => "string"),
 			"MARK" => array("FIELD_NAME" => "R.MARK", "FIELD_TYPE" => "string"),
 			"APPROVE" => array("FIELD_NAME" => "R.APPROVE", "FIELD_TYPE" => "string"),
@@ -86,10 +76,6 @@ class CTimeManReportFull
 		if(isset($arFields['REPORT']))
 		{
 			$arBinds['REPORT'] = $arFields['REPORT'];
-		}
-		if(isset($arFields['REPORT_EXTENDED']))
-		{
-			$arBinds['REPORT_EXTENDED'] = $arFields['REPORT_EXTENDED'];
 		}
 		if(isset($arFields['PLANS']))
 		{
@@ -344,14 +330,6 @@ class CTimeManReportFull
 		{
 			$arFields['REPORT'] = trim($arFields['REPORT']);
 		}
-		if (isset($arFields['REPORT_EXTENDED']))
-		{
-			$arFields['REPORT_EXTENDED'] = trim($arFields['REPORT_EXTENDED']);
-		}
-		if ($action === 'ADD' || isset($arFields['TYPE']))
-		{
-			$arFields['TYPE'] = RecordReportType::normalize($arFields['TYPE'] ?? null);
-		}
 		if (isset($arFields['ACTIVE']))
 		{
 			$arFields['ACTIVE'] = $arFields['ACTIVE'] == 'N' ? 'N' : 'Y';
@@ -424,7 +402,7 @@ class CTimeManReportFull
 			$arFields["DATE_TO"] = $arFields["DATE_FROM"];
 
 		CTimeZone::Disable();
-		$ID = $DB->Add('b_timeman_report_full', $arFields, array('REPORT', 'REPORT_EXTENDED', 'TASKS', 'EVENTS','FILES'));
+		$ID = $DB->Add('b_timeman_report_full', $arFields, array('REPORT', 'TASKS', 'EVENTS','FILES'));
 		CTimeZone::Enable();
 		if ($ID > 0)
 		{
@@ -535,8 +513,6 @@ class CUserReportFull
 	public $month = null;
 
 	private $oneDayTime = 3600 * 24;
-
-	private bool $rawBbcode = false;
 
 	function __construct($USER_ID = 0)
 	{
@@ -822,9 +798,7 @@ class CUserReportFull
 					}
 					else
 					{
-						// Normalize $lastReportDate to UTC before strtotime, date-aware on the report date
-						// (server offset AT $lastReportDate, honoring DST) instead of the fixed date('Z').
-						$fields["DATE_FROM"] = strtotime("mon next week", $lastReportDate - $this->getServerOffsetAt((int)$lastReportDate));
+						$fields["DATE_FROM"] = strtotime("mon next week", $lastReportDate - date('Z'));
 					}
 
 					$fields["DATE_TO"] = strtotime(
@@ -841,18 +815,10 @@ class CUserReportFull
 					}
 					else
 					{
-						$reportDay = $this->days[$tmDay - 1];
-						if ($reportDay === 'sun')
-						{
-							$fields["DATE_SUBMIT"] = CTimeMan::RemoveHoursTS($fields["DATE_TO"]) + $submitDayTime;
-						}
-						else
-						{
-							$fields["DATE_SUBMIT"] = strtotime(
-								"last " . $reportDay,
+						$fields["DATE_SUBMIT"] = strtotime(
+								"last " . $this->days[$tmDay - 1],
 								$fields["DATE_TO"]
 							) + $submitDayTime;
-						}
 					}
 				}
 				break;
@@ -1198,7 +1164,7 @@ class CUserReportFull
 		return $arReport;
 	}
 
-	private function isReportDay(string $dateSubmit, ?int $fixedNowTimestamp = null): bool
+	private function isReportDay(string $dateSubmit): bool
 	{
 		if (!$dateSubmit)
 		{
@@ -1207,13 +1173,12 @@ class CUserReportFull
 
 		$fullFormat = CSite::getDateFormat("FULL", SITE_ID);
 		$dateSubmitTimeStamp = MakeTimeStamp($dateSubmit, $fullFormat);
-		$currentTimeWithOffset = $this->getCurrentReportTimeWithOffset($fixedNowTimestamp);
+		$currentTimeWithOffset = time() + CTimeZone::getOffset();
 
-		// Compared by DATE; both operands use the same report coordinate from getCurrentReportTimeWithOffset().
 		return (CTimeMan::removeHoursTS($dateSubmitTimeStamp) <= CTimeMan::removeHoursTS($currentTimeWithOffset));
 	}
 
-	private function isShowReportForm(string $dateSubmit, ?int $fixedNowTimestamp = null): bool
+	private function isShowReportForm(string $dateSubmit): bool
 	{
 		if (!$dateSubmit)
 		{
@@ -1222,27 +1187,9 @@ class CUserReportFull
 
 		$fullFormat = CSite::getDateFormat("FULL", SITE_ID);
 		$dateSubmitTimeStamp = MakeTimeStamp($dateSubmit, $fullFormat);
-		$currentTimeWithOffset = $this->getCurrentReportTimeWithOffset($fixedNowTimestamp);
+		$currentTimeWithOffset = time() + CTimeZone::getOffset();
 
-		// Compared by TIME (no removeHoursTS); same coordinate as isReportDay so the two stay consistent.
 		return ($dateSubmitTimeStamp <= $currentTimeWithOffset);
-	}
-
-	private function getCurrentReportTimeWithOffset(?int $fixedNowTimestamp = null): int
-	{
-		$now = $fixedNowTimestamp ?? time();
-		$offsetDate = DateTime::createFromTimestamp($now);
-		$relativeOffset = CTimeZone::GetOffset(null, false, $offsetDate);
-
-		return $now + $relativeOffset;
-	}
-
-	/**
-	 * @see TimeHelper::getServerOffsetAt()
-	 */
-	private function getServerOffsetAt(int $timestamp): int
-	{
-		return TimeHelper::getInstance()->getServerOffsetAt($timestamp);
 	}
 
 	/**
@@ -1250,24 +1197,14 @@ class CUserReportFull
 	 * @param bool $force
 	 * @return array
 	 */
-	public function GetReportData($force = false, bool $rawBbcode = false)
+	public function GetReportData($force = false)
 	{
-		$this->rawBbcode = $rawBbcode;
-
 		$result = [
 			'REPORT_INFO' => [],
 			'REPORT_DATA' => [],
 		];
 
 		$result['REPORT_INFO'] = $currentReportInfo = $this->getReportInfo();
-
-		$fullFormat = CSite::getDateFormat('FULL', SITE_ID);
-
-		$result['REPORT_INFO']['REPORT_DATE_SUBMIT'] = MakeTimeStamp(
-			$currentReportInfo['DATE_SUBMIT'] ?? '',
-			$fullFormat,
-		);
-		$result['REPORT_INFO']['REPORT_TYPE'] = $currentReportInfo['MODE'] ?? null;
 
 		if ($this->isNeedSkipReport($currentReportInfo, $force))
 		{
@@ -1333,8 +1270,6 @@ class CUserReportFull
 			'TO' => array_values($currentUserManagers),
 			'INFO' => $entriesInfo,
 			'REPORT' => $entriesInfo["REPORT"] ?? null,
-			'REPORT_EXTENDED' => $entriesInfo["REPORT_EXTENDED"] ?? null,
-			'TYPE' => RecordReportType::normalize($entriesInfo["TYPE"] ?? null),
 			'PLANS' => $entriesInfo["PLANS"] ?? null,
 			'REPORT_ID' => $entriesInfo["REPORT_ID"] ?? ''
 		];
@@ -1437,7 +1372,7 @@ class CUserReportFull
 
 	private function getSavedReportFull(int $userId): array
 	{
-		$info = CTimeMan::getRuntimeInfo(true, $userId);
+		$info = CTimeMan::getRuntimeInfo(true);
 
 		$datefomat = CSite::getDateFormat("SHORT",SITE_ID);
 
@@ -1452,14 +1387,8 @@ class CUserReportFull
 			$info["REPORT_DATE_FROM"] = MakeTimeStamp($report["DATE_FROM"], $datefomat);
 			$info["REPORT_DATE_TO"] = MakeTimeStamp($report["DATE_TO"], $datefomat);
 			//$info["TASKS"] = unserialize($report["TASKS"], ['allowed_classes' => false]);
-			$info["REPORT"] = $this->rawBbcode
-				? $report["REPORT"]
-				: self::renderReportHtml((string)$report["REPORT"]);
-			$info["REPORT_EXTENDED"] = $report["REPORT_EXTENDED"];
-			$info["TYPE"] = RecordReportType::normalize($report["TYPE"] ?? null);
-			$info["PLANS"] = $this->rawBbcode
-				? $report["PLANS"]
-				: self::renderReportHtml((string)$report["PLANS"]);
+			$info["REPORT"] = $report["REPORT"];
+			$info["PLANS"] = $report["PLANS"];
 
 			if ($report["FILES"])
 				$info["FILES"] = unserialize($report["FILES"], ['allowed_classes' => false]);
@@ -1584,7 +1513,7 @@ class CUserReportFull
 		)
 		{
 			$entriesInfo["REPORT"] = ($entriesInfo["REPORT"] ?? '')
-				. $this->buildReportMessage(
+				. $this->getReportMessageHtml(
 					$report["REPORT_DATE"],
 					$report["REPORT"]
 				)
@@ -1595,92 +1524,41 @@ class CUserReportFull
 		return [$entriesInfo, $entryIds];
 	}
 
-	public static function renderReportHtml(string $text): string
-	{
-		$text = (new ReportTextNormalizerService())->normalize($text);
-		return (new ReportTextHtmlRenderer())->render($text);
-	}
-
-	public static function renderReportPlain(string $text): string
-	{
-		if ($text === '')
-		{
-			return '';
-		}
-
-		$text = (new ReportTextNormalizerService())->normalize($text);
-		$text = preg_replace('/\[br\s*\/?]/i', "\n", $text) ?? $text;
-		$text = preg_replace('#\[/p]\s*\[p]#iu', "\n\n", $text) ?? $text;
-		$text = preg_replace('#\[/?p]#iu', '', $text) ?? $text;
-		$text = preg_replace('#\[/?(?:b|i|u|s)]#iu', '', $text) ?? $text;
-		$text = preg_replace('/\n{3,}/', "\n\n", $text) ?? $text;
-
-		return trim($text);
-	}
-
 	private function getReportMessageHtml(string $reportDate, string $message): string
 	{
-		return "<b>".$reportDate."</b><br>".(new ReportTextHtmlRenderer())->render($message)."<br>";
-	}
-
-	private function getReportMessageBbcode(string $reportDate, string $message): string
-	{
-		return "[b]".$reportDate."[/b]\n".$message."\n";
-	}
-
-	private function buildReportMessage(string $reportDate, string $message): string
-	{
-		return $this->rawBbcode
-			? $this->getReportMessageBbcode($reportDate, $message)
-			: $this->getReportMessageHtml($reportDate, $message);
+		return "<b>".$reportDate."</b><br>".nl2br(htmlspecialcharsbx($message))."<br>";
 	}
 
 	private function addCurrentReport(array $entriesInfo, string $dateFrom, string $dateTo): array
 	{
-		$entryId = (int)($entriesInfo['ID'] ?? 0);
-		if (!$entryId)
-		{
-			return $entriesInfo;
-		}
-
+		$settings = $this->GetSettings();
+		$submitDayTime = CTimeman::MakeShortTS($settings['UF_TM_TIME']);
 		$shortFormat = CSite::getDateFormat('SHORT', SITE_ID);
-		$fullFormat = CSite::getDateFormat('FULL', SITE_ID);
 
-		$dateFromConverted = ConvertTimeStamp(MakeTimeStamp($dateFrom, $shortFormat));
-		$dateToNextDay = ConvertTimeStamp(strtotime('+1 day', MakeTimeStamp($dateTo, $shortFormat)));
+		$dateTimeTo = new \Bitrix\Main\Type\DateTime($dateTo);
+		$dateTimeTo = \Bitrix\Main\Type\DateTime::createFromTimestamp(
+			$dateTimeTo->getTimestamp() + $submitDayTime
+		);
 
-		$entry = CTimeManEntry::GetList(
+		$queryObject = CTimeManReport::getList(
 			['ID' => 'ASC'],
 			[
-				'ID' => $entryId,
-				'USER_ID' => $this->USER_ID,
-				'>=DATE_START' => $dateFromConverted,
-				'<DATE_START' => $dateToNextDay,
-			],
-			false,
-			false,
-			['ID', 'DATE_START'],
-		)->fetch();
-		// The open record belongs to another day than the report period — nothing to add.
-		if (!$entry)
-		{
-			return $entriesInfo;
-		}
-
-		$currentReport = CTimeManReport::getList(
-			['ID' => 'ASC'],
-			[
-				'ENTRY_ID' => $entryId,
+				'ENTRY_ID' => $entriesInfo['ID'],
 				'REPORT_TYPE' => 'REPORT',
+				'>=TIMESTAMP_X' => (new \Bitrix\Main\Type\Date($dateFrom))->format('Y-m-d'),
+				'<=TIMESTAMP_X' => $dateTimeTo->format('Y-m-d H:i:s'),
 			]
-		)->fetch();
-		if ($currentReport && ($currentReport['REPORT'] ?? '') !== '')
+		);
+		if ($currentReport = $queryObject->fetch())
 		{
-			$reportDate = ConvertTimeStamp(MakeTimeStamp($entry['DATE_START'], $fullFormat), 'SHORT');
+			$reportDate = ConvertTimeStamp(MakeTimeStamp($currentReport['TIMESTAMP_X'], $shortFormat));
 			$entriesInfo['REPORT'] = $entriesInfo['REPORT'] ?? '';
-			if (strpos($entriesInfo['REPORT'], $reportDate) === false)
+			if (
+				strpos($entriesInfo['REPORT'], $reportDate) === false
+				&& !empty($currentReport['REPORT'] ?? null)
+			)
 			{
-				$entriesInfo['REPORT'] .= $this->buildReportMessage($reportDate, $currentReport['REPORT']);
+				$entriesInfo['REPORT'] .= $this->getReportMessageHtml($reportDate, $currentReport['REPORT']);
 			}
 		}
 
@@ -1968,11 +1846,6 @@ class CReportNotifications
 			&& ($arReport = $dbReport->Fetch())
 		)
 		{
-			if ((new SettingsProvider((int)$arReport["USER_ID"]))->isReportsEnabledWithAi())
-			{
-				return false;
-			}
-
 			$date_text = self::getFormatDateRange($arReport["DATE_FROM"], $arReport["DATE_TO"]);
 
 			$message = GetMessage('REPORT_DONE');
@@ -1996,10 +1869,7 @@ class CReportNotifications
 			$arSoFields["ENTITY_ID"] = $arReport["USER_ID"];
 			$arSoFields["USER_ID"] = $arReport["USER_ID"];
 //			CReportNotifications::Subscribe($arReport["USER_ID"]);
-			$logID = (new Settings())->isToolAvailable(Settings::TOOLS['worktime'])
-				? CSocNetLog::Add($arSoFields, false)
-				: false
-			;
+			$logID = CSocNetLog::Add($arSoFields, false);
 
 			if ((int)$logID > 0)
 			{
@@ -2041,10 +1911,6 @@ class CReportNotifications
 	protected static function NotifyIm($arReport)
 	{
 		if(!\Bitrix\Main\Loader::includeModule('im'))
-		{
-			return;
-		}
-		if (!(new Settings())->isToolAvailable(Settings::TOOLS['worktime']))
 		{
 			return;
 		}
@@ -2135,12 +2001,6 @@ class CReportNotifications
 	public static function MessageUpdate($REPORT_ID, $arReport = array(), $arFields = array())
 	{
 		global $DB,$USER;
-
-		if (!(new Settings())->isToolAvailable(Settings::TOOLS['worktime']))
-		{
-			return false;
-		}
-
 		$curUser = $USER->GetID();
 		if(CModule::IncludeModule("socialnetwork"))
 		{
@@ -2598,11 +2458,6 @@ class CReportNotifications
 		global $DB, $USER;
 		CModule::IncludeModule("socialnetwork");
 
-		if (!(new Settings())->isToolAvailable(Settings::TOOLS['worktime']))
-		{
-			return false;
-		}
-
 		$result = false;
 		$dbLog = CSocNetLog::GetList(Array(), Array("SOURCE_ID" => $arFields["REPORT_ID"], "EVENT_ID" => "report"));
 		if (!$arLog = $dbLog->Fetch())
@@ -2639,7 +2494,6 @@ class CReportNotifications
 	{
 		if (
 			CModule::IncludeModule("im")
-			&& (new Settings())->isToolAvailable(Settings::TOOLS['worktime'])
 			&& intval($arFields["USER_ID"]) > 0
 		)
 		{

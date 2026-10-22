@@ -2,7 +2,7 @@
 
 namespace Bitrix\Rest\V3\Exception;
 
-class UnknownAggregateFunctionException extends RestException implements SkipWriteToLogException
+class UnknownAggregateFunctionException extends RestException
 {
 	public function __construct(
 		protected string $function,

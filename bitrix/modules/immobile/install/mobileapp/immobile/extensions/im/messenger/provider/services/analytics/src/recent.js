@@ -5,7 +5,6 @@ jn.define('im/messenger/provider/services/analytics/src/recent', (require, expor
 	const { AnalyticsEvent } = require('analytics');
 	const { Analytics, NavigationTabId } = require('im/messenger/const');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
-	const { AnalyticsHelper } = require('im/messenger/provider/services/analytics/helper');
 
 	const TYPE_BY_TAB_ID = {
 		[NavigationTabId.chats]: Analytics.Type.Dialog.chat,
@@ -33,7 +32,14 @@ jn.define('im/messenger/provider/services/analytics/src/recent', (require, expor
 		 */
 		sendTapShowUnread(tabId)
 		{
-			this.#sendRecentListEvent(Analytics.Event.showUnread, tabId);
+			new AnalyticsEvent()
+				.setTool(Analytics.Tool.im)
+				.setCategory(Analytics.Category.messenger)
+				.setEvent(Analytics.Event.showUnread)
+				.setType(TYPE_BY_TAB_ID[tabId])
+				.setSection(SECTION_BY_TAB_ID[tabId])
+				.send()
+			;
 		}
 
 		/**
@@ -41,42 +47,14 @@ jn.define('im/messenger/provider/services/analytics/src/recent', (require, expor
 		 */
 		sendTapReadAll(tabId)
 		{
-			this.#sendRecentListEvent(Analytics.Event.readAll, tabId);
-		}
-
-		/**
-		 * @desc Inside a project's nested navigation the list belongs to one project: the event
-		 *       reports c_section project and carries no tab type. Outside it only the chats and
-		 *       the tasks tab have a markup of their own, the rest report neither field.
-		 * @param {string} event
-		 * @param {string} tabId
-		 */
-		#sendRecentListEvent(event, tabId)
-		{
-			const analytics = new AnalyticsEvent()
+			new AnalyticsEvent()
 				.setTool(Analytics.Tool.im)
 				.setCategory(Analytics.Category.messenger)
-				.setEvent(event)
+				.setEvent(Analytics.Event.readAll)
+				.setType(TYPE_BY_TAB_ID[tabId])
+				.setSection(SECTION_BY_TAB_ID[tabId])
+				.send()
 			;
-
-			if (AnalyticsHelper.isInsideProjectNavigation())
-			{
-				analytics.setSection(Analytics.Section.project).send();
-
-				return;
-			}
-
-			if (TYPE_BY_TAB_ID[tabId])
-			{
-				analytics.setType(TYPE_BY_TAB_ID[tabId]);
-			}
-
-			if (SECTION_BY_TAB_ID[tabId])
-			{
-				analytics.setSection(SECTION_BY_TAB_ID[tabId]);
-			}
-
-			analytics.send();
 		}
 	}
 

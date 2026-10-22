@@ -36,16 +36,13 @@ class CheckInMapper
 
 	public static function createDtoFromEntity(CheckIn $checkIn): CheckInDto
 	{
-		$latitude = $checkIn->getLatitude();
-		$longitude = $checkIn->getLongitude();
-
 		return (new CheckInDto())
 			->setId($checkIn->getId())
 			->setUserId($checkIn->getUserId())
 			->setDateCreate($checkIn->getDateCreate())
 			->setEntityType($checkIn->getEntityType())
-			->setLatitude($latitude !== null ? (float)$latitude : 0.0)
-			->setLongitude($longitude !== null ? (float)$longitude : 0.0)
+			->setLatitude($checkIn->getLatitude())
+			->setLongitude($checkIn->getLongitude())
 			->setDescription($checkIn->getDescription())
 			->setAddress($checkIn->getAddress())
 			->setMessageIds($checkIn->getMessageIds())

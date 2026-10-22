@@ -1,10 +1,6 @@
 <?php
 $MESS["BPCDA_FIELD_REQUIED"] = "El campo '#FIELD#' requerido";
 $MESS["BPSA_CHECK_LIST_ITEMS"] = "Lista de verificación";
-$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_ERROR"] = "Una lista de verificación no puede contener más de #LIMIT# elementos.";
-$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_LIMITED"] = "Solo se agregaron los primeros #LIMIT# elementos a la lista de verificación. Elementos no creados: #COUNT#.";
-$MESS["BPSA_CHECK_LIST_ITEM_ADD_ERROR"] = "No se pudo agregar el elemento n.º #NUMBER# a la lista de verificación.";
-$MESS["BPSA_CHECK_LIST_ITEM_LENGTH_ERROR"] = "El texto de un elemento de la lista de verificación no puede superar los #LIMIT# caracteres.";
 $MESS["BPSA_CREATED_BY_ERROR"] = "Creador de tareas no especificado.";
 $MESS["BPSA_CYCLING_ERROR_1"] = "La tarea no se creó porque una o más actividades pueden causar una recursividad infinita.";
 $MESS["BPSA_TRACK_CLOSED"] = "Tarea cerrado en #DATE#";

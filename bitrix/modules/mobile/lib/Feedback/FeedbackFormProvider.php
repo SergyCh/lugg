@@ -25,17 +25,8 @@ class FeedbackFormProvider
 		'phone_model' => FILTER_SANITIZE_FULL_SPECIAL_CHARS,
 		'contextId' => FILTER_SANITIZE_FULL_SPECIAL_CHARS,
 		'message' => FILTER_SANITIZE_FULL_SPECIAL_CHARS,
-		'sending_time' => FILTER_SANITIZE_FULL_SPECIAL_CHARS,
-		'chat_id' => FILTER_VALIDATE_INT,
-		'message_id' => FILTER_VALIDATE_INT,
-		'user_id' => FILTER_VALIDATE_INT,
 	];
 
-	/**
-	 * Region entries of the mobile feedback forms. Zone and language selection is delegated to
-	 * ui\Form\FeedbackForm, which falls back to the en zone outside CIS and to ru inside it, so
-	 * the isDefault flags below only declare which entry is meant to be the west default.
-	 */
 	public const FORMS = [
 		'copilotRoles' => [
 			'ru-by-kz' => [
@@ -94,21 +85,6 @@ class FeedbackFormProvider
 				'formId' => 836,
 				'sec' => 'frcsm3',
 				'lang' => 'de',
-			],
-			'en' => [
-				'isDefault' => true,
-				'portalZones' => ['en'],
-				'formId' => 834,
-				'sec' => 'qnauno',
-				'lang' => 'en',
-			],
-		],
-		'aiAssistantV2' => [
-			'ru-kz-by-uz' => [
-				'portalZones' => ['ru', 'kz', 'by', 'uz'],
-				'formId' => 2982,
-				'sec' => 'vqmcxn',
-				'lang' => 'ru',
 			],
 			'en' => [
 				'isDefault' => true,
@@ -204,103 +180,16 @@ class FeedbackFormProvider
 		],
 	];
 
-	public const FORM_INTEGRATOR_REQUEST = 'integratorPartnerRequest';
-	public const FORM_INTEGRATOR_FEEDBACK = 'integratorFeedback';
-	public const FORM_INTEGRATOR_REFUSAL = 'integratorRefusal';
-
-	/**
-	 * Partner feedback forms are resolved dynamically from ui\FormProvider (the single
-	 * source of truth for region-specific id/sec) instead of being duplicated in FORMS.
-	 */
-	private const PARTNER_FORM_RESOLVERS = [
-		self::FORM_INTEGRATOR_REQUEST => 'getPartnerFormList',
-		self::FORM_INTEGRATOR_FEEDBACK => 'getPartnerFeedbackFormList',
-		self::FORM_INTEGRATOR_REFUSAL => 'getPartnerRefusalFormList',
-	];
-
-	private static array $partnerRegistry = [];
-
 	public static function getFormConfig(string $formId): array
 	{
-		return self::buildWebviewConfig(self::resolveRegistry($formId));
-	}
-
-	/**
-	 * Returns the region entry of the form the webview will actually render. The choice is made by
-	 * ui\Form\FeedbackForm, the same mechanism bitrix:ui.feedback.form uses over the very config from
-	 * getFormConfig(), so the form id handed to the page can not drift from the rendered one.
-	 */
-	public static function getFormData(string $formId): array|null
-	{
-		$registry = self::resolveRegistry($formId);
-
-		$currentForm = self::resolveCurrentForm($formId, self::buildWebviewConfig($registry));
-		if ($currentForm === null)
-		{
-			return null;
-		}
-
-		return self::findRegionData($registry, $currentForm);
-	}
-
-	/**
-	 * @return array[] region entries of the form, empty when the form id is unknown
-	 */
-	private static function resolveRegistry(string $formId): array
-	{
-		$staticForm = self::FORMS[$formId] ?? null;
-		if (is_array($staticForm))
-		{
-			return $staticForm;
-		}
-
-		return isset(self::PARTNER_FORM_RESOLVERS[$formId])
-			? self::buildPartnerRegistry($formId)
-			: []
-		;
-	}
-
-	/**
-	 * Reshapes the ui\FormProvider partner list into region entries, so partner forms travel the
-	 * same path as FORMS and need no special case of their own.
-	 */
-	private static function buildPartnerRegistry(string $formId): array
-	{
-		if (isset(self::$partnerRegistry[$formId]))
-		{
-			return self::$partnerRegistry[$formId];
-		}
-
-		if (!Loader::includeModule('ui'))
+		$targetForm = self::FORMS[$formId] ?? null;
+		if (!isset($targetForm) || !is_array($targetForm))
 		{
 			return [];
 		}
 
-		$resolver = self::PARTNER_FORM_RESOLVERS[$formId];
-		// Partner forms are hosted on the partner portal, not on the default feedback domain.
-		$portalUri = (new \Bitrix\UI\Form\UrlProvider())->getPartnerPortalUrl();
-
-		$entries = [];
-		foreach ((new \Bitrix\UI\Form\FormProvider())->$resolver() as $form)
-		{
-			$entries[] = [
-				'portalZones' => $form['zones'] ?? [],
-				'formId' => $form['id'] ?? null,
-				'lang' => $form['lang'] ?? null,
-				'sec' => $form['sec'] ?? null,
-				'portalUri' => $portalUri,
-			];
-		}
-
-		self::$partnerRegistry[$formId] = $entries;
-
-		return $entries;
-	}
-
-	private static function buildWebviewConfig(array $registry): array
-	{
 		$result = [];
-		foreach ($registry as $regionData)
+		foreach ($targetForm as $regionData)
 		{
 			if (empty($regionData['portalZones'])
 				|| empty($regionData['formId'])
@@ -321,30 +210,26 @@ class FeedbackFormProvider
 		return $result;
 	}
 
-	private static function resolveCurrentForm(string $formId, array $forms): ?array
+	public static function getFormData(string $formId): array|null
 	{
-		if ($forms === [] || !Loader::includeModule('ui'))
+		$targetForm = self::FORMS[$formId] ?? null;
+		if (!empty($targetForm) && is_array($targetForm))
 		{
-			return null;
-		}
-
-		$feedbackForm = new \Bitrix\UI\Form\FeedbackForm($formId);
-		$feedbackForm->setFormParams($forms);
-		$currentForm = $feedbackForm->getCurrentForm();
-
-		return empty($currentForm['id']) ? null : $currentForm;
-	}
-
-	private static function findRegionData(array $registry, array $currentForm): ?array
-	{
-		foreach ($registry as $regionData)
-		{
-			if ((int)($regionData['formId'] ?? 0) === (int)$currentForm['id']
-				&& (string)($regionData['sec'] ?? '') === (string)($currentForm['sec'] ?? '')
-				&& (string)($regionData['lang'] ?? '') === (string)($currentForm['lang'] ?? ''))
+			$portalZone = \Bitrix\Main\Application::getInstance()->getLicense()->getRegion() ?: "en";
+			$defaultFormData = null;
+			foreach ($targetForm as $portalZonesData)
 			{
-				return $regionData;
+				if (in_array($portalZone, $portalZonesData['portalZones']))
+				{
+					return $portalZonesData;
+				}
+				if (($portalZonesData['isDefault'] ?? false) === true)
+				{
+					$defaultFormData = $portalZonesData;
+				}
 			}
+
+			return $defaultFormData;
 		}
 
 		return null;
@@ -393,7 +278,6 @@ class FeedbackFormProvider
 			$result['b24_type'] = false;
 		}
 
-		$result['db_name'] = \Bitrix\Main\Application::getConnection()->getDatabase();
 		$result['mobile_module_ver'] = (string)ModuleManager::getVersion('mobile');
 
 		return $result;

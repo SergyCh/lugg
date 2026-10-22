@@ -1,4 +1,5 @@
 import { MessengerModel, PayloadData } from '../../base';
+import { DialogType } from '../../dialogues/src/types';
 
 declare type AnchorModelActions = (
 	'anchorModel/setState'
@@ -9,7 +10,7 @@ declare type AnchorModelActions = (
 	| 'anchorModel/deleteByMessageIdList'
 	| 'anchorModel/updateByAuthorId'
 	| 'anchorModel/clear'
-	| 'anchorModel/clearByChatIdList'
+	| 'anchorModel/clearByDialogType'
 );
 
 export type AnchorModelActionParams = {
@@ -21,7 +22,7 @@ export type AnchorModelActionParams = {
 	'anchorModel/deleteByMessageIdList': {chatId: number, messageIdList: Array<number>};
 	'anchorModel/updateByAuthorId': AnchorModelState;
 	'anchorModel/clear': void;
-	'anchorModel/clearByChatIdList': { chatIdList: Array<number> };
+	'anchorModel/clearByDialogType': { dialogType: DialogType };
 };
 
 declare type AnchorModelState = {

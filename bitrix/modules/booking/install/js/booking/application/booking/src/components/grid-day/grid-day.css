@@ -31,7 +31,7 @@
 	height: max-content;
 	overflow-x: auto;
 	overflow-y: hidden;
-	padding-right: var(--booking-sidebar-zone-width);
+	padding-right: 260px;
 }
 
 .booking-booking-grid-columns-ears {

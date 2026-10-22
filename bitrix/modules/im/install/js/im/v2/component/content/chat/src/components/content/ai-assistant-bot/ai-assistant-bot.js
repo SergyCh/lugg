@@ -28,7 +28,7 @@ export const AiAssistantBotContent = {
 			<template #header v-if="$slots['header']">
 				<slot name="header"></slot>
 			</template>
-			<template #textarea>
+			<template #textarea="{ onTextareaMount }">
 				<ChatTextarea
 					:dialogId="dialogId"
 					:key="dialogId"
@@ -37,6 +37,7 @@ export const AiAssistantBotContent = {
 					:withEdit="false"
 					:withUploadMenu="false"
 					:withSmileSelector="false"
+					@mounted="onTextareaMount"
 				>
 					<template #bottom-panel-buttons>
 						<McpIntegration />

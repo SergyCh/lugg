@@ -14,11 +14,9 @@ use Bitrix\Crm\Service\Container;
 use Bitrix\Iblock\Url\AdminPage\BuilderManager;
 use Bitrix\Main;
 use Bitrix\Main\Application;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\UI\Extension;
-use Bitrix\Main\Web\Uri;
 
 Loc::loadMessages(__FILE__);
 
@@ -310,7 +308,7 @@ final class CCrmOrderProductListComponent extends \CBitrixComponent
 		Price\Calculation::pushConfig();
 		Price\Calculation::setConfig(array(
 			'CURRENCY' => $this->order->getCurrency(),
-			'PRECISION' => ServiceLocator::getInstance()->get('sale.priceRounder')->getPrecision(),
+			'PRECISION' => (int)Main\Config\Option::get('sale', 'value_precision'),
 			'USE_DISCOUNTS' => false,
 			'RESULT_WITH_VAT' => true
 		));
@@ -448,7 +446,9 @@ final class CCrmOrderProductListComponent extends \CBitrixComponent
 				}
 			}
 
-			$data['PATH_TO_DELETE'] =  (string)(new Uri($this->arResult['PATH_TO_ORDER_PRODUCT_LIST']))->addParams([
+			$data['PATH_TO_DELETE'] =  CHTTP::urlAddParams(
+				$this->arResult['PATH_TO_ORDER_PRODUCT_LIST'],
+				[
 					'action_'.$this->arResult['GRID_ID'] => 'delete',
 					'ID' => $data['BASKET_CODE'],
 					'sessid' => bitrix_sessid()

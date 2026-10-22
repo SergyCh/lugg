@@ -1,0 +1,5 @@
+<?php
+$MESS["UPLOADER_FILE_SIZE_POSTFIXES"] = " 字节| kB| MB| GB| TB";
+$MESS["UPLOADER_NETWORK_ERROR"] = "服务器连接错误。";
+$MESS["UPLOADER_SERVER_ERROR"] = "服务器错误。";
+$MESS["UPLOADER_WRONG_FILE_SOURCE"] = "错误的文件来源。";

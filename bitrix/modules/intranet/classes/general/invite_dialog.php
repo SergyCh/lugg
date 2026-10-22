@@ -28,6 +28,8 @@ use Bitrix\Main\Config\Option;
 use Bitrix\Bitrix24\Integration;
 use Bitrix\Bitrix24\Public\Command\Network\SendNetworkException;
 use Bitrix\Main\Web\Uri;
+use Bitrix\Socialnetwork\Collab\Provider\CollabProvider;
+use Bitrix\Socialnetwork\Internals\Registry\GroupRegistry;
 
 Loc::loadMessages(__FILE__);
 
@@ -446,12 +448,6 @@ class CIntranetInviteDialog
 		}
 	}
 
-	public static function isExtranetInvitationAvailable(): bool
-	{
-		return ModuleManager::isModuleInstalled('extranet')
-			&& Option::get('extranet', 'extranet_site') !== '';
-	}
-
 	public static function RegisterNewUser($SITE_ID, $arFields, &$arError)
 	{
 		global $APPLICATION;
@@ -465,7 +461,10 @@ class CIntranetInviteDialog
 
 		$arEmailExist = array();
 		$bExtranetUser = false;
-		$bExtranetInstalled = self::isExtranetInvitationAvailable();
+		$bExtranetInstalled = (
+			ModuleManager::isModuleInstalled('extranet')
+			&& Option::get('extranet', 'extranet_site') !== ''
+		);
 
 		if (!empty($arFields['EMAIL']) || !empty($arFields['PHONE']))
 		{
@@ -1981,9 +1980,7 @@ class CIntranetInviteDialog
 			)
 		);
 
-		$url = "/bitrix/tools/intranet_invite_dialog.php?user_id=".$arUser["ID"]."&checkword=".urlencode($arUser["CONFIRM_CODE"]);
-
-		return (string)(new Uri($url))->toAbsolute($serverName);
+		return CHTTP::URN2URI("/bitrix/tools/intranet_invite_dialog.php?user_id=".$arUser["ID"]."&checkword=".urlencode($arUser["CONFIRM_CODE"]), $serverName);
 	}
 
 	public static function getInviteMessageText()

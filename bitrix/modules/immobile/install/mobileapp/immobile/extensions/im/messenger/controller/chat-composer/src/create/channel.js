@@ -63,7 +63,7 @@ jn.define('im/messenger/controller/chat-composer/create/channel', (require, expo
 		{
 			const widgetName = 'layout';
 			/**
-				 * @type BaseWidgetSettings
+				 * @type PageManagerProps
 				 */
 			const widgetParams = {
 				titleParams: this.getTitleParams(),

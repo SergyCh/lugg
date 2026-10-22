@@ -1,0 +1,25 @@
+<?php
+$MESS["CSPL_CREATE_PRODUCT_IN_DESKTOP_VERSION"] = "Crear un producto en la versión completa";
+$MESS["CSPL_CREATE_PRODUCT_IN_DESKTOP_VERSION_MSGVER_1"] = "Crear producto en la versión web";
+$MESS["CSPL_DOCUMENT_HAS_NO_PRODUCTS_V2"] = "El objeto del inventario no tiene productos";
+$MESS["CSPL_INSUFFICIENT_PERMISSIONS_FOR_PRODUCT_ADD"] = "Permisos insuficientes para crear un producto";
+$MESS["CSPL_MENU"] = "Menú";
+$MESS["CSPL_MENU_ADD_NEW_PRODUCT_TITLE"] = "Nuevo producto";
+$MESS["CSPL_MENU_CHOOSE_FROM_DB"] = "Seleccionar del catálogo";
+$MESS["CSPL_MENU_CREATE_ARTNUMBER"] = "Crear un producto con S/N";
+$MESS["CSPL_MENU_CREATE_BARCODE"] = "Crear un producto con código de barras";
+$MESS["CSPL_MENU_CREATE_PRODUCT"] = "Crear Producto";
+$MESS["CSPL_MENU_CREATE_SKU"] = "Crear un SKU";
+$MESS["CSPL_MENU_SEARCH_PRODUCT_BY_BARCODE"] = "Encontrar por código de barras";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_EDIT"] = "Editar";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_OPEN"] = "Abrir";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_REMOVE"] = "Eliminar";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION"] = "¿Seguro que desea eliminar este registro del objeto del inventario?";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION_CANCEL"] = "Cancelar";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION_OK"] = "Eliminar";
+$MESS["CSPL_PRODUCT_DETAIL_BACKDROP_TITLE"] = "Datos del producto";
+$MESS["CSPL_PRODUCT_NOT_FOUND_BY_BARCODE"] = "No se encontró ningún producto con este código de barras en el catálogo";
+$MESS["CSPL_REMOVE_PRODUCT_ERROR"] = "No se puede eliminar el producto del objeto de inventario";
+$MESS["CSPL_UNKNOWN_ERROR"] = "Algo salió mal...";
+$MESS["CSPL_UPDATE_TAB_ERROR"] = "Error al cargar los datos";
+$MESS["CSPL_VALIDATION_ERROR_EMPTY_NAME"] = "El artículo ##NUM# no tiene nombre de producto";

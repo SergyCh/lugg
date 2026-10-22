@@ -62,7 +62,6 @@ export const ResultRequiredAha = {
 				minWidth: popupWidth,
 				maxWidth: popupWidth,
 				padding: 0,
-				focusTrap: { initialFocus: false },
 			}"
 			@close="$emit('close')"
 		>

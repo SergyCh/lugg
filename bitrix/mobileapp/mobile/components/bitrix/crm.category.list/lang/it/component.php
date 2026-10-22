@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_CATEGORY_LIST_NEW_CATEGORY"] = "Crea funnel";
+$MESS["CRM_CATEGORY_LIST_TITLE"] = "Funnel e tunnel";
+$MESS["CRM_CATEGORY_LIST_TUNNEL_TITLE"] = "Tunnel";

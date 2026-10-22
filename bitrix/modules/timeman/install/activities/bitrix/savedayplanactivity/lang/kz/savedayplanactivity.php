@@ -1,9 +1,0 @@
-<?php
-$MESS['TIMEMAN_SAVE_DAY_PLAN_ACTIVITY_CONVERT_MARKDOWN_PROPERTY'] = 'Markdown пішімін BB-кодқа түрлендіру';
-$MESS["TIMEMAN_SAVE_DAY_PLAN_ACTIVITY_ERROR_EMPTY_USER"] = "Бір күндік жоспарын сақтау керек қызметкер көрсетілмеген.";
-$MESS["TIMEMAN_SAVE_DAY_PLAN_ACTIVITY_PLAN_TEXT_PROPERTY"] = "Күн жоспарының мәтіні";
-$MESS["TIMEMAN_SAVE_DAY_PLAN_ACTIVITY_PLAN_TYPE_AI"] = "AI-жоспары";
-$MESS["TIMEMAN_SAVE_DAY_PLAN_ACTIVITY_PLAN_TYPE_PROPERTY"] = "Жоспар түрі";
-$MESS["TIMEMAN_SAVE_DAY_PLAN_ACTIVITY_PLAN_TYPE_ROBOT"] = "Автоматты жоспар";
-$MESS['TIMEMAN_SAVE_DAY_PLAN_ACTIVITY_RECORD_ID_PROPERTY'] = 'Жұмыс күні жазбасының идентификаторы';
-$MESS["TIMEMAN_SAVE_DAY_PLAN_ACTIVITY_USER_PROPERTY"] = "Қызметкер";

@@ -1,7 +1,5 @@
 <?if(!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true)die();
-
-use Bitrix\Disk\Public\Provider\ExternalLinkProvider;
-use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Disk\Security\ParameterSigner;
 
 /**
  * @var $arParams array
@@ -21,15 +19,27 @@ else if (mb_strpos($this->__page, "show") === 0)
 			($fileModel = \Bitrix\Disk\File::loadById($file["FILE_ID"])) && $fileModel
 		)
 		{
-			$externalLinkProvider = ServiceLocator::getInstance()->get(ExternalLinkProvider::class);
-			$externalLink = $externalLinkProvider->getForUse($fileModel->getRealObjectId());
+			$extLinks = $fileModel->getExternalLinks(array(
+				'filter' => array(
+					'OBJECT_ID' => $file["FILE_ID"],
+					'CREATED_BY' => $arParams["RECIPIENT_ID"],
+					'TYPE' => \Bitrix\Disk\Internals\ExternalLinkTable::TYPE_MANUAL,
+					'IS_EXPIRED' => false,
+				),
+				'limit' => 1,
+			));
 
-			if (!$externalLink)
+			if (empty($extLinks))
 			{
-				$externalLink = $fileModel->getRealObject()->addExternalLink(array(
+				$externalLink = $fileModel->addExternalLink(array(
 					'CREATED_BY' => $arParams["RECIPIENT_ID"],
 					'TYPE' => \Bitrix\Disk\Internals\ExternalLinkTable::TYPE_MANUAL,
 				));
+			}
+			else
+			{
+				/** @var \Bitrix\Disk\ExternalLink $externalLink */
+				$externalLink = reset($extLinks);
 			}
 
 			if ($externalLink)

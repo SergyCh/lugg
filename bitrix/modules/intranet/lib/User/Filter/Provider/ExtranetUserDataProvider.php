@@ -2,8 +2,6 @@
 
 namespace Bitrix\Intranet\User\Filter\Provider;
 
-use Bitrix\Intranet\Internal\Integration\Humanresources\UserQueryModifier;
-use Bitrix\Intranet\User;
 use Bitrix\Intranet\User\Filter\ExtranetUserSettings;
 use Bitrix\Main\DB\SqlExpression;
 use Bitrix\Main\Filter\EntityDataProvider;
@@ -14,13 +12,10 @@ use Bitrix\Socialnetwork\UserToGroupTable;
 class ExtranetUserDataProvider extends EntityDataProvider
 {
 	private ExtranetUserSettings $settings;
-	private UserQueryModifier $userQueryModifier;
-	private ?User $currentUser = null;
 
-	public function __construct(ExtranetUserSettings $settings, ?UserQueryModifier $userQueryModifier = null)
+	public function __construct(ExtranetUserSettings $settings)
 	{
 		$this->settings = $settings;
-		$this->userQueryModifier = $userQueryModifier ?? new UserQueryModifier();
 	}
 
 	public function getSettings(): ExtranetUserSettings
@@ -38,7 +33,7 @@ class ExtranetUserDataProvider extends EntityDataProvider
 						'name' => Loc::getMessage('INTRANET_USER_FILTER_COLLABER') ?? '',
 						'type' => 'checkbox',
 						'partial' => true,
-					],
+					]
 				),
 			]
 			: [];
@@ -57,75 +52,55 @@ class ExtranetUserDataProvider extends EntityDataProvider
 		}
 
 		$result = $rawFilterValue;
-		$isInvitationModeEnabled = $this->isInvitationModeEnabled($rawFilterValue);
-		$isCurrentUserExtranet = $isInvitationModeEnabled
-			? !$this->getCurrentUser()->isIntranet()
-			: $this->getSettings()->isCurrentUserExtranet();
 		if (\CExtranet::getExtranetUserGroupId())
 		{
-			$this->checkExtranetField($result, $isInvitationModeEnabled);
+			$this->checkExtranetField($result);
 		}
-		$this->checkCollaberField($result, $isInvitationModeEnabled);
+		$this->checkCollaberField($result);
 
 		if (
 			!$this->getSettings()->isCurrentUserExtranetAdmin()
-			&& !$this->isExtranetRoleFilterEnabled($rawFilterValue)
 			&& (
-				!$isInvitationModeEnabled
-				|| $isCurrentUserExtranet
+				(
+					isset($result['=UF_DEPARTMENT'])
+					&& $result['=UF_DEPARTMENT']
+				)
+				|| $this->getSettings()->isCurrentUserExtranet()
+				|| !isset($result['=UF_DEPARTMENT'])
+			)
+			&& (
+				!isset($result['!UF_DEPARTMENT'])
+				|| $result['!UF_DEPARTMENT'] !== false
+				|| $this->getSettings()->isCurrentUserExtranet()
 			)
 			&& Loader::includeModule('socialnetwork')
 		)
 		{
-			$employeeUserIdSubQuery = $this->userQueryModifier->createEmployeeUserIdSubQuery();
-			$hasDepartmentFilter = $this->userQueryModifier->createDepartmentUserIdSubQueryFromFilter($result) !== null;
-			$isVisitorFilterEnabled
-				= !empty($result[ExtranetUserSettings::VISITOR_FIELD])
-				&& $result[ExtranetUserSettings::VISITOR_FIELD] === 'Y';
-			$workgroupIdList = (
-				$hasDepartmentFilter
-				&& !$isVisitorFilterEnabled
-				&& !$isCurrentUserExtranet
-			)
-				? []
-				: $this->getSettings()->getWorkgroupIdList();
+			$workgroupIdList = $this->getSettings()->getWorkgroupIdList();
 
 			if (
-				!$hasDepartmentFilter
-				&& !$isVisitorFilterEnabled
-				&& !$isCurrentUserExtranet
+				!isset($filter['UF_DEPARTMENT'])
+				&& !$this->getSettings()->isCurrentUserExtranet()
 			)
 			{
 				if (!empty($workgroupIdList))
 				{
-					$directoryFilter = [];
-					if ($employeeUserIdSubQuery !== null)
-					{
-						$directoryFilter[] = [
-							'@ID' => new SqlExpression($employeeUserIdSubQuery),
-						];
-					}
-
-					$directoryFilter[] = [
-						'@ID' => new SqlExpression($this->getWorkgroupUsersSubQuery($workgroupIdList)),
-					];
-
 					$result[] = [
 						'LOGIC' => 'OR',
-						...$directoryFilter,
+						[
+							'!UF_DEPARTMENT' => false
+						],
+						[
+							'@ID' => new SqlExpression($this->getWorkgroupUsersSubQuery($workgroupIdList))
+						],
 					];
 				}
-				elseif ($employeeUserIdSubQuery !== null)
+				else
 				{
-					$result[] = [
-						'@ID' => new SqlExpression($employeeUserIdSubQuery),
-					];
+					$result[] = ['!UF_DEPARTMENT' => false];
 				}
 			}
-			elseif (
-				$isVisitorFilterEnabled
-				|| $isCurrentUserExtranet
-			)
+			else
 			{
 				$publicUserIdList = $this->getSettings()->getPublicUserIdList();
 
@@ -136,7 +111,7 @@ class ExtranetUserDataProvider extends EntityDataProvider
 				{
 					$result[] = ['ID' => $this->getSettings()->getCurrentUserId()];
 				}
-				elseif (!empty($workgroupIdList))
+				else if (!empty($workgroupIdList))
 				{
 					if (!empty($publicUserIdList))
 					{
@@ -144,10 +119,10 @@ class ExtranetUserDataProvider extends EntityDataProvider
 							'LOGIC' => 'OR',
 							[
 								'<=UG.ROLE' => UserToGroupTable::ROLE_USER,
-								'@UG.GROUP_ID' => $workgroupIdList,
+								'@UG.GROUP_ID' => $workgroupIdList
 							],
 							[
-								'@ID' => $publicUserIdList,
+								'@ID' => $publicUserIdList
 							],
 						];
 					}
@@ -167,23 +142,20 @@ class ExtranetUserDataProvider extends EntityDataProvider
 		return $result;
 	}
 
-	private function checkCollaberField(array &$filterValue, bool $isInvitationModeEnabled): void
+	private function checkCollaberField(array &$filterValue): void
 	{
-		$isFilterAvailable = $this->getSettings()->isFilterAvailable(ExtranetUserSettings::COLLABER_FIELD);
-
 		if (
 			!empty($filterValue[ExtranetUserSettings::COLLABER_FIELD])
-			&& $isFilterAvailable
+			&& $this->getSettings()->isFilterAvailable(ExtranetUserSettings::COLLABER_FIELD)
 			&& $filterValue[ExtranetUserSettings::COLLABER_FIELD] === 'Y'
 		)
 		{
 			$filterValue[] = ['=EXTRANET.ROLE' => 'collaber'];
 		}
 		elseif (
-			(!$isFilterAvailable && !$isInvitationModeEnabled)
+			!$this->getSettings()->isFilterAvailable(ExtranetUserSettings::COLLABER_FIELD)
 			|| (
-				$isFilterAvailable
-				&& !empty($filterValue[ExtranetUserSettings::COLLABER_FIELD])
+				!empty($filterValue[ExtranetUserSettings::COLLABER_FIELD])
 				&& $filterValue[ExtranetUserSettings::COLLABER_FIELD] === 'N'
 			)
 		)
@@ -192,55 +164,26 @@ class ExtranetUserDataProvider extends EntityDataProvider
 		}
 	}
 
-	private function checkExtranetField(array &$filterValue, bool $isInvitationModeEnabled): void
+	private function checkExtranetField(array &$filterValue): void
 	{
-		$isFilterAvailable = $this->getSettings()->isFilterAvailable(ExtranetUserSettings::EXTRANET_FIELD);
-
 		if (
 			!empty($filterValue[ExtranetUserSettings::EXTRANET_FIELD])
-			&& $isFilterAvailable
+			&& $this->getSettings()->isFilterAvailable(ExtranetUserSettings::EXTRANET_FIELD)
 			&& $filterValue[ExtranetUserSettings::EXTRANET_FIELD] === 'Y'
 		)
 		{
 			$filterValue['=EXTRANET.ROLE'] = 'extranet';
 		}
 		elseif (
-			(!$isFilterAvailable && !$isInvitationModeEnabled)
+			!$this->getSettings()->isFilterAvailable(ExtranetUserSettings::EXTRANET_FIELD)
 			|| (
-				$isFilterAvailable
-				&& !empty($filterValue[ExtranetUserSettings::EXTRANET_FIELD])
+				!empty($filterValue[ExtranetUserSettings::EXTRANET_FIELD])
 				&& $filterValue[ExtranetUserSettings::EXTRANET_FIELD] === 'N'
 			)
 		)
 		{
 			$filterValue['!=EXTRANET.ROLE'] = 'extranet';
 		}
-	}
-
-	private function isExtranetRoleFilterEnabled(array $filterValue): bool
-	{
-		return
-			!empty($filterValue[ExtranetUserSettings::EXTRANET_FIELD])
-			&& $this->getSettings()->isFilterAvailable(ExtranetUserSettings::EXTRANET_FIELD)
-			&& $filterValue[ExtranetUserSettings::EXTRANET_FIELD] === 'Y';
-	}
-
-	private function isInvitationModeEnabled(array $filterValue): bool
-	{
-		return (
-			($filterValue[ExtranetUserSettings::INVITED_FIELD] ?? null) === 'Y'
-			&& $this->getSettings()->isFilterAvailable(ExtranetUserSettings::INVITED_FIELD)
-		) || (
-			($filterValue[ExtranetUserSettings::WAIT_CONFIRMATION_FIELD] ?? null) === 'Y'
-			&& $this->getSettings()->isFilterAvailable(ExtranetUserSettings::WAIT_CONFIRMATION_FIELD)
-		);
-	}
-
-	private function getCurrentUser(): User
-	{
-		$this->currentUser ??= new User($this->getSettings()->getCurrentUserId());
-
-		return $this->currentUser;
 	}
 
 	public function getWorkgroupUsersSubQuery(array $workgroupIdList): string

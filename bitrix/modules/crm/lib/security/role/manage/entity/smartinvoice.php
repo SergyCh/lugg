@@ -13,16 +13,16 @@ use Bitrix\Crm\Settings\InvoiceSettings;
 
 class SmartInvoice implements PermissionEntity
 {
-	private function permissions(bool $isAutomationEnabled, array $stages, ?string $inheritDescription): array
+	private function permissions(bool $isAutomationEnabled, array $stages): array
 	{
 		$permissions =  $isAutomationEnabled ?
-			PermissionAttrPresets::crmEntityPresetAutomation(true, $inheritDescription)
-			: PermissionAttrPresets::crmEntityPreset($inheritDescription);
+			PermissionAttrPresets::crmEntityPresetAutomation()
+			: PermissionAttrPresets::crmEntityPreset();
 
 		return array_merge(
 			$permissions,
 			PermissionAttrPresets::crmEntityKanbanHideSum(),
-			PermissionAttrPresets::crmStageTransition($stages, $inheritDescription)
+			PermissionAttrPresets::crmStageTransition($stages)
 		);
 	}
 
@@ -57,13 +57,7 @@ class SmartInvoice implements PermissionEntity
 			}
 
 			$stages = $this->prepareStages($smartInvoiceFactory, $category);
-			$funnelName = $smartInvoiceFactory->isCategoriesEnabled() ? $category->getName() : null;
-			$inheritDescription = PermissionAttrPresets::stageInheritDescription(
-				\CCrmOwnerType::SmartInvoice,
-				null,
-				$funnelName,
-			);
-			$perms = $this->permissions($isAutomationEnabled, $stages, $inheritDescription);
+			$perms = $this->permissions($isAutomationEnabled, $stages);
 
 			$result[] = new EntityDTO(
 				$entityName,

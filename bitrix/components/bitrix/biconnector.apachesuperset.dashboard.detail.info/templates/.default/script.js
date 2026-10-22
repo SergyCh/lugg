@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.BIConnector = this.BX.BIConnector || {};
 this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 this.BX.BIConnector.ApacheSuperset.Dashboard = this.BX.BIConnector.ApacheSuperset.Dashboard || {};
-(function (exports, main_core, main_core_events, main_loader, im_public, biconnector_apacheSupersetDashboardManager, biconnector_apacheSupersetAnalytics, biconnector_errorMessage, main_popup, ui_vue3, market_ratingReview, market_marketLinks, market_ratingStarsInput) {
+(function (exports, main_core, main_core_events, main_loader, im_public, biconnector_apacheSupersetDashboardManager, biconnector_apacheSupersetAnalytics, main_popup, ui_vue3, market_ratingReview, market_marketLinks, market_ratingStarsInput) {
 	'use strict';
 
 	class VendorBlock {
@@ -796,7 +796,7 @@ this.BX.BIConnector.ApacheSuperset.Dashboard = this.BX.BIConnector.ApacheSuperse
 					c_element: 'context_menu',
 					status: 'error'
 				});
-				this.renderError(this.getErrorHtml(response));
+				this.renderError(this.getErrorMessage(response));
 			});
 		}
 		bindLifecycleEvents() {
@@ -931,11 +931,12 @@ this.BX.BIConnector.ApacheSuperset.Dashboard = this.BX.BIConnector.ApacheSuperse
 			}
 			this.appNode.innerHTML = this.getDashboardMarkup(dashboard);
 		}
-		renderError(messageHtml) {
+		renderError(message) {
 			if (!main_core.Type.isDomNode(this.appNode)) {
 				return;
 			}
 			this.destroyGalleryBlocks();
+			const safeMessage = main_core.Type.isStringFilled(message) ? main_core.Text.encode(message) : main_core.Text.encode(this.getMessage('BICONNECTOR_APACHESUPERSET_DASHBOARD_DETAIL_INFO_LOAD_ERROR'));
 			this.appNode.innerHTML = `
 			<section class="report">
 				<div class="report__row">
@@ -943,15 +944,22 @@ this.BX.BIConnector.ApacheSuperset.Dashboard = this.BX.BIConnector.ApacheSuperse
 						<div class="report__description-title">
 							${main_core.Text.encode(this.getMessage('BICONNECTOR_APACHESUPERSET_DASHBOARD_DETAIL_INFO_DESCRIPTION_TITLE'))}
 						</div>
-						<div class="report__description-content">${messageHtml}</div>
+						<div class="report__description-content">${safeMessage}</div>
 					</div>
 				</div>
 			</section>
 		`;
 		}
-		getErrorHtml(response, fallbackMessage = '') {
+		getErrorMessage(response, fallbackMessage = '') {
 			const defaultMessage = main_core.Type.isStringFilled(fallbackMessage) ? fallbackMessage : this.getMessage('BICONNECTOR_APACHESUPERSET_DASHBOARD_DETAIL_INFO_LOAD_ERROR');
-			return biconnector_errorMessage.resolveErrorHtml(response, defaultMessage);
+			if (response instanceof Error && main_core.Type.isStringFilled(response.message)) {
+				return response.message;
+			}
+			const firstError = response?.errors?.[0];
+			if (main_core.Type.isStringFilled(firstError?.message)) {
+				return firstError.message;
+			}
+			return defaultMessage;
 		}
 		bindDynamicElements() {
 			if (!main_core.Type.isDomNode(this.appNode)) {
@@ -1130,7 +1138,7 @@ this.BX.BIConnector.ApacheSuperset.Dashboard = this.BX.BIConnector.ApacheSuperse
 					status: 'error'
 				});
 				BX.UI.Notification.Center.notify({
-					content: this.getErrorHtml(response, fallbackMessage)
+					content: main_core.Text.encode(this.getErrorMessage(response, fallbackMessage))
 				});
 				finishRequest();
 			});
@@ -1203,4 +1211,4 @@ this.BX.BIConnector.ApacheSuperset.Dashboard = this.BX.BIConnector.ApacheSuperse
 
 	exports.Info = Info;
 
-})(this.BX.BIConnector.ApacheSuperset.Dashboard.Detail = this.BX.BIConnector.ApacheSuperset.Dashboard.Detail || {}, BX, BX.Event, BX, BX.Messenger.v2.Lib, BX.BIConnector, BX.BIConnector, BX.BIConnector, BX.Main, BX.Vue3, BX.Market, BX.Market, BX.Market);
+})(this.BX.BIConnector.ApacheSuperset.Dashboard.Detail = this.BX.BIConnector.ApacheSuperset.Dashboard.Detail || {}, BX, BX.Event, BX, BX.Messenger.v2.Lib, BX.BIConnector, BX.BIConnector, BX.Main, BX.Vue3, BX.Market, BX.Market, BX.Market);

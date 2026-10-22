@@ -11,7 +11,7 @@ class OldInvoice implements PermissionEntity
 {
 	private function permissions(): array
 	{
-		return PermissionAttrPresets::crmEntityPresetWithoutTeams();
+		return PermissionAttrPresets::crmEntityPreset();
 	}
 
 	public function make(): array

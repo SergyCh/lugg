@@ -23,14 +23,10 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 	const { ForwardSelector } = require('im/messenger/controller/selector/forward');
 	const { DialogTextHelper } = require('im/messenger/controller/dialog/lib/helper/text');
 	const { Feature } = require('im/messenger/lib/feature');
-	const { MessengerParams } = require('im/messenger/lib/params');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
-	const { AiTaskRest } = require('im/messenger/provider/rest');
 	const { getLogger } = require('im/messenger/lib/logger');
 	const { Color } = require('tokens');
-
-	const FEEDBACK_MESSAGE_MAX_LENGTH = 1000;
 
 	const {
 		CopyAction,
@@ -42,7 +38,6 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 		CreateAction,
 		CreateEventAction,
 		CreateTaskAction,
-		CreateAiTaskAction,
 		ReplyAction,
 		ProfileAction,
 		EditAction,
@@ -82,12 +77,6 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 		maxPins = PinCount.max;
 
 		/**
-		 * @desc Guards against re-firing AI task creation while a request is in flight.
-		 * @type {boolean}
-		 */
-		#isAiTaskCreationInProgress = false;
-
-		/**
 		 * @return {MessengerCoreStore}
 		 */
 		get store()
@@ -124,11 +113,11 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 						MessageMenuActionType.revote,
 						MessageMenuActionType.openVoteResult,
 						MessageMenuActionType.copy,
-						MessageMenuActionType.createAiTask,
 						MessageMenuActionType.edit,
 						MessageMenuActionType.downloadToDevice,
 						MessageMenuActionType.forward,
 						MessageMenuActionType.askCopilot,
+						MessageMenuActionType.createTask,
 						MessageMenuActionType.finishVote,
 						MessageMenuActionType.subscribe,
 						MessageMenuActionType.unsubscribe,
@@ -136,7 +125,6 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 							sectionId: MessageMenuSectionId.dialogMore,
 							nextMenuActionType: MessageMenuActionType.more,
 							children: [
-								MessageMenuActionType.createTask,
 								MessageMenuActionType.pin,
 								MessageMenuActionType.unpin,
 								MessageMenuActionType.copyLink,
@@ -207,7 +195,6 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 				[MessageMenuActionType.create]: this.addCreateAction.bind(this),
 				[MessageMenuActionType.createEvent]: this.addCreateEventAction.bind(this),
 				[MessageMenuActionType.createTask]: this.addCreateTaskAction.bind(this),
-				[MessageMenuActionType.createAiTask]: this.addCreateAiTaskAction.bind(this),
 				[MessageMenuActionType.reply]: this.addReplyAction.bind(this),
 				[MessageMenuActionType.profile]: this.addProfileAction.bind(this),
 				[MessageMenuActionType.edit]: this.addEditAction.bind(this),
@@ -242,7 +229,6 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 				[MessageMenuActionType.askCopilot]: this.onAskCopilot.bind(this),
 				[MessageMenuActionType.create]: this.onCreate.bind(this),
 				[MessageMenuActionType.createTask]: this.onCreateTask.bind(this),
-				[MessageMenuActionType.createAiTask]: this.onCreateAiTask.bind(this),
 				[MessageMenuActionType.createEvent]: this.onCreateEvent.bind(this),
 				[MessageMenuActionType.profile]: this.onProfile.bind(this),
 				[MessageMenuActionType.edit]: this.onEdit.bind(this),
@@ -447,19 +433,6 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 		 * @param {MessageMenuActionHelper} actionHelper
 		 * @param {object} [options]
 		 */
-		addCreateAiTaskAction(menu, actionHelper, options = {})
-		{
-			if (actionHelper.isPossibleAiTaskCreate())
-			{
-				menu.addAction(CreateAiTaskAction, options);
-			}
-		}
-
-		/**
-		 * @param {MessageMenuView} menu
-		 * @param {MessageMenuActionHelper} actionHelper
-		 * @param {object} [options]
-		 */
 		addCreateEventAction(menu, actionHelper, options = {})
 		{
 			if (actionHelper.isPossibleEventCreate())
@@ -554,7 +527,7 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 		 */
 		addDownloadToDiskAction(menu, actionHelper, options = {})
 		{
-			if (actionHelper.isPossibleSaveToDisk())
+			if (actionHelper.isPossibleSaveFile())
 			{
 				menu.addAction(DownloadToDiskAction, options);
 				menu.addSeparator();
@@ -1017,7 +990,7 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 			{
 				const entityManager = new EntityManager(actionHelper.dialogModel.dialogId, this.store);
 
-				entityManager.createMeeting(actionHelper.messageModel.id, { sendOpenAnalytics: false });
+				entityManager.createMeeting(actionHelper.messageModel.id);
 			}
 			catch (error)
 			{
@@ -1064,90 +1037,6 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 			{
 				logger.log('onCreateTask.createTaskFomMessage.catch:', error);
 			}
-		}
-
-		/**
-		 * @param {MessageMenuActionHelper} actionHelper
-		 * @param {MessageMenuActionHandlerParams} params
-		 */
-		onCreateAiTask(actionHelper, params)
-		{
-			if (!isOnline())
-			{
-				Notification.showOfflineToast();
-
-				return;
-			}
-
-			const messageModel = this.#getMessageModel(actionHelper.messageModel.id);
-			if (!messageModel || !Type.isNumber(messageModel.id))
-			{
-				return;
-			}
-
-			if (this.#isAiTaskCreationInProgress)
-			{
-				logger.log('DialogMessageContextMenu.onCreateAiTask: creation in progress, skip', messageModel.id);
-
-				return;
-			}
-
-			const aiTaskPanelManager = this.dialogLocator?.get?.('ai-task-panel-manager');
-			if (aiTaskPanelManager?.isActive?.(messageModel.id))
-			{
-				logger.log('DialogMessageContextMenu.onCreateAiTask: indication active for anchor, skip', messageModel.id);
-
-				return;
-			}
-
-			logger.log('DialogMessageContextMenu.onCreateAiTask', messageModel.id);
-
-			const isNestedSection = this.isNestedSection(params.sectionId, actionHelper);
-			AnalyticsService.getInstance().messageMenuAnalytics.sendMessageMenuCreateActionTap(
-				messageModel.id,
-				{
-					dialogId: actionHelper.dialogModel.dialogId,
-					isNestedSection,
-					...params,
-				},
-			);
-
-			this.#isAiTaskCreationInProgress = true;
-
-			AiTaskRest.createByMessage({ messageId: messageModel.id })
-				.then(() => {
-					this.#isAiTaskCreationInProgress = false;
-					this.#showAiTaskPanel(messageModel.id);
-				})
-				.catch((errors) => {
-					this.#isAiTaskCreationInProgress = false;
-					logger.error('DialogMessageContextMenu.onCreateAiTask.catch:', errors);
-					this.#hideAiTaskPanel();
-					Notification.showErrorToast();
-				})
-			;
-		}
-
-		/**
-		 * @desc Shows the chat-level AI task indication optimistically.
-		 * @param {number} anchor -- max message id of the creation request, used to correlate the pull event
-		 */
-		#showAiTaskPanel(anchor)
-		{
-			const aiTaskPanelManager = this.dialogLocator?.get?.('ai-task-panel-manager');
-			aiTaskPanelManager?.show(
-				{
-					text: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_AI_TASK_PANEL_PREPARING'),
-					anchor,
-				},
-				{ animated: true },
-			);
-		}
-
-		#hideAiTaskPanel()
-		{
-			const aiTaskPanelManager = this.dialogLocator?.get?.('ai-task-panel-manager');
-			aiTaskPanelManager?.hide?.({ animated: true });
 		}
 
 		/**
@@ -1320,7 +1209,7 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 
 			const messageHelper = MessageHelper.createById(messageId);
 
-			if (!messageHelper.isWithFile && !messageHelper.hasBlockGallery)
+			if (!messageHelper.isWithFile)
 			{
 				return;
 			}
@@ -1369,29 +1258,10 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 		onFeedback(actionHelper, params)
 		{
 			let formId = 'copilotRoles';
-			if (Feature.isBitrixGptV2Available)
-			{
-				formId = 'aiAssistantV2';
-			}
-			else if (actionHelper.isAiAssistantMessage())
+			if (actionHelper.isAiAssistantMessage())
 			{
 				formId = 'aiAssistant';
 			}
-
-			const messageModel = actionHelper.messageModel;
-			const dialogModel = actionHelper.dialogModel;
-
-			const extraHiddenFields = Feature.isBitrixGptV2Available
-				? {
-					message: messageModel.text.slice(0, FEEDBACK_MESSAGE_MAX_LENGTH),
-					chat_id: dialogModel?.chatId ?? 0,
-					message_id: messageModel.id,
-					user_id: MessengerParams.getUserId(),
-					sending_time: messageModel.date instanceof Date
-						? messageModel.date.toISOString()
-						: String(messageModel.date),
-				}
-				: {};
 
 			const openFormFallback = () => {
 				const hiddenFields = encodeURIComponent(JSON.stringify({
@@ -1402,7 +1272,6 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 					region_model: env.languageId,
 					phone_model: device.model,
 					os_version: device.version,
-					...extraHiddenFields,
 				}));
 
 				PageManager.openPage({
@@ -1433,7 +1302,6 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/context/default',
 					(new FeedbackForm({
 						formId,
 						senderPage: 'MessageMenu',
-						extraHiddenFields,
 					})).openInBackdrop();
 				}
 				else

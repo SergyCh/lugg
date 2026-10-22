@@ -1,6 +1,5 @@
 import { Type, type JsonObject } from 'main.core';
 import { EventEmitter } from 'main.core.events';
-import { PageContext } from 'ui.page-context';
 import { type Store } from 'ui.vue3.vuex';
 
 import { Core } from 'im.v2.application.core';
@@ -11,7 +10,6 @@ import { Utils } from 'im.v2.lib.utils';
 import { type ImModelChat, type ImModelMessage } from 'im.v2.model';
 import { MessageService } from 'im.v2.provider.service.message';
 
-import { emitQuestionPin } from './scroll-emit';
 import {
 	type PlainMessageParams,
 	type CopilotPromptMessageParams,
@@ -74,7 +72,10 @@ export class SendingService
 		await this.#addMessageToRecent(message);
 		await this.#clearLastMessageViews(message.dialogId);
 
-		this.#emitSendScroll(message.dialogId, message.temporaryId);
+		this.#sendScrollEvent({
+			force: true,
+			dialogId: message.dialogId,
+		});
 
 		return Promise.resolve();
 	}
@@ -148,10 +149,6 @@ export class SendingService
 			return this.#sendForwardRequest({ forwardUuidMap, dialogId });
 		}
 
-		// AC-018: retrying a question re-pins it (applicable chats only); other
-		// chats keep the prior behaviour of not emitting a scroll event on retry.
-		emitQuestionPin({ dialogId, messageId: message.temporaryId });
-
 		return this.#sendAndProcessMessage(message);
 	}
 
@@ -186,7 +183,7 @@ export class SendingService
 		await this.#handlePagination(message.dialogId);
 		await this.#addMessageToModels(message);
 
-		this.#emitSendScroll(message.dialogId, message.temporaryId);
+		this.#sendScrollEvent({ force: true, dialogId: message.dialogId });
 	}
 
 	async #sendAndProcessMessage(message: PreparedMessage): Promise
@@ -406,7 +403,6 @@ export class SendingService
 			id: oldId,
 			fields: { id: newId },
 		});
-		void this.#store.dispatch('messages/builder/updateWithId', { oldId, newId });
 		void this.#store.dispatch('chats/update', {
 			dialogId,
 			fields: {
@@ -452,18 +448,6 @@ export class SendingService
 			chatId: this.#getDialog(dialogId).chatId,
 			threshold: force ? DialogScrollThreshold.none : DialogScrollThreshold.halfScreenUp,
 		});
-	}
-
-	// Pin the just-sent question for applicable chats, otherwise fall back to the
-	// legacy force scroll-to-bottom. The question keeps its own scroll behaviour.
-	#emitSendScroll(dialogId: string, messageId: number | string)
-	{
-		if (emitQuestionPin({ dialogId, messageId }))
-		{
-			return;
-		}
-
-		this.#sendScrollEvent({ force: true, dialogId });
 	}
 
 	#getDialog(dialogId: string): ImModelChat
@@ -551,27 +535,10 @@ export class SendingService
 				prepared.stickerParams = this.#store.getters['stickers/messages/getStickerByMessageId'](messageId);
 			}
 
-			this.#copyBuilderBlocks(messageId, uuid);
-
 			preparedMessages.push(prepared);
 		});
 
 		return preparedMessages;
-	}
-
-	#copyBuilderBlocks(sourceMessageId: number | string, targetMessageId: string)
-	{
-		const originalBlocks = this.#store.getters['messages/builder/getBlocks'](sourceMessageId);
-		if (!Type.isArrayFilled(originalBlocks))
-		{
-			return;
-		}
-
-		const originalParams = this.#store.getters['messages/builder/getParams'](sourceMessageId);
-		void this.#store.dispatch('messages/builder/set', {
-			id: targetMessageId,
-			block: { config: originalParams, elements: originalBlocks },
-		});
 	}
 
 	#prepareForwardParams(messageId: number): { id: string, userId: number, chatType: string, chatTitle: string }
@@ -685,18 +652,11 @@ export class SendingService
 		return Promise.resolve();
 	}
 
-	#prepareCopilotMessageParams(dialogId: string): { copilot?: CopilotModeParams }
+	#prepareCopilotMessageParams(dialogId: string): { copilot: CopilotModeParams }
 	{
-		const isAiAssistantChat = this.#getDialog(dialogId).type === ChatType.copilot;
-		if (!isAiAssistantChat)
-		{
-			return {};
-		}
-
 		const store = Core.getStore();
 		const isReasoningEnabled = store.getters['copilot/chats/isReasoningEnabled'](dialogId);
 		const isForceSearchEnabled = store.getters['copilot/chats/isForceSearchEnabled'](dialogId);
-		const isAgentModeEnabled = store.getters['copilot/chats/isAgentModeEnabled'](dialogId);
 		const mcpAuthId = store.getters['copilot/chats/getMcpAuth'](dialogId)?.id;
 
 		const copilot = {};
@@ -710,17 +670,10 @@ export class SendingService
 			copilot.forceSearch = 'Y';
 		}
 
-		if (isAgentModeEnabled)
-		{
-			copilot.agentMode = 'Y';
-		}
-
 		if (mcpAuthId)
 		{
 			copilot.mcpAuthId = mcpAuthId;
 		}
-
-		copilot.pageContext = PageContext.getAll();
 
 		return { copilot };
 	}

@@ -28,7 +28,7 @@ final class RulesProvider
 					new MoneyRule($datasetSettings[FieldType::Money->value]),
 				],
 			],
-			default => [],
+			Type::Source1C => [],
 		};
 	}
 }

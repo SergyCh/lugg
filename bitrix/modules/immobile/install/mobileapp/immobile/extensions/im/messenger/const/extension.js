@@ -3,7 +3,6 @@
  */
 jn.define('im/messenger/const', (require, exports, module) => {
 	const { AiAssistantButtonType } = require('im/messenger/const/ai-assistant-button');
-	const { MessageActionType, MessageActionVoteValue } = require('im/messenger/const/message-action');
 	const { AiTasksStatusType } = require('im/messenger/const/ai-task');
 	const { AppStatus } = require('im/messenger/const/app-status');
 	const {
@@ -13,7 +12,6 @@ jn.define('im/messenger/const', (require, exports, module) => {
 		AttachColorToken,
 	} = require('im/messenger/const/attach');
 	const { AttachPickerId } = require('im/messenger/const/attach-picker');
-	const { AttachFileStatus } = require('im/messenger/const/attach-file-status');
 	const {
 		CacheNamespace,
 		CacheName,
@@ -27,7 +25,6 @@ jn.define('im/messenger/const', (require, exports, module) => {
 	const {
 		BackgroundUI,
 	} = require('im/messenger/const/background-ui');
-	const { CallJoinStatus } = require('im/messenger/const/call-join-status');
 	const { ConnectionStatus } = require('im/messenger/const/connection-status');
 	const { EventType } = require('im/messenger/const/event-type');
 	const { EventFilterType } = require('im/messenger/const/event-filter');
@@ -88,21 +85,11 @@ jn.define('im/messenger/const', (require, exports, module) => {
 	const { Setting } = require('im/messenger/const/setting');
 	const { SidebarFileType, SidebarTab } = require('im/messenger/const/sidebar');
 	const { Promo, PromoType } = require('im/messenger/const/promo');
-	const {
-		ButtonDesignType,
-	} = require('im/messenger/const/button');
-	const {
-		BlockElementType,
-		BlockButtonType,
-		BlockButtonDesignMap,
-	} = require('im/messenger/const/block');
 	const { CopilotButtonType, CopilotPromptType } = require('im/messenger/const/copilot-button');
-	const { CopilotGenerationStatus } = require('im/messenger/const/copilot-generation-status');
 	const { CopilotRoleType } = require('im/messenger/const/copilot-role');
 	const { ComponentCode } = require('im/messenger/const/component-code');
 	const { Analytics } = require('im/messenger/const/analytics');
 	const { ChatEntityType } = require('im/messenger/const/src/chat-entity-link');
-	const { NativeFeatureName } = require('im/messenger/const/native-feature-name');
 	const { NavigationTabId, NonSelectableNavigationTabId, ROOT_PARENT_CHAT_ID } = require('im/messenger/const/navigation-tab');
 	const {
 		KeyboardButtonContext,
@@ -127,32 +114,27 @@ jn.define('im/messenger/const', (require, exports, module) => {
 	const { FileDownloadType } = require('im/messenger/const/src/file-download-types');
 	const { MAX_PERSONAL_FOLDERS } = require('im/messenger/const/src/folder');
 	const { PinCount } = require('im/messenger/const/pin');
-	const { AudioEvents, AudioPlayingState, AvailableAudioRates } = require('im/messenger/const/src/audio');
+	const { AudioEvents } = require('im/messenger/const/src/audio');
 	const { RefreshMode } = require('im/messenger/const/refresher');
 	const { TranscriptStatus, TranscriptResponseStatus } = require('im/messenger/const/transcript-status');
 	const { MessengerComponentRequestMethod } = require('im/messenger/const/messenger-component-request-method');
 	const { OpenlineStatus } = require('im/messenger/const/openline');
 	const { RecordMediaType } = require('im/messenger/const/record-media-type');
 	const { UploaderClientEvent } = require('im/messenger/const/upload');
-	const { COUNTER_OVERFLOW_LIMIT, SUBTREE_MAX_DEPTH } = require('im/messenger/const/src/counter');
+	const { COUNTER_OVERFLOW_LIMIT } = require('im/messenger/const/src/counter');
 	const { ChatSearchSelectorSection } = require('im/messenger/const/chat-search-selector-section');
 	const { RecentFilterId, RecentActionId } = require('im/messenger/const/recent-filter');
 	const { RecentMenuSection } = require('im/messenger/const/recent-menu-section');
 
 	module.exports = {
 		AiAssistantButtonType,
-		MessageActionType,
-		MessageActionVoteValue,
 		AiTasksStatusType,
 		AppStatus,
 		AudioEvents,
-		AudioPlayingState,
-		AvailableAudioRates,
 		Analytics,
 		ChatEntityType,
 		AttachType,
 		AttachPickerId,
-		AttachFileStatus,
 		AttachDescription,
 		AttachGridItemDisplay,
 		AttachColorToken,
@@ -163,7 +145,6 @@ jn.define('im/messenger/const', (require, exports, module) => {
 		BotCode,
 		BotCommand,
 		BackgroundUI,
-		CallJoinStatus,
 		ConnectionStatus,
 		EventType,
 		EventFilterType,
@@ -212,16 +193,10 @@ jn.define('im/messenger/const', (require, exports, module) => {
 		PinCount,
 		Promo,
 		PromoType,
-		BlockElementType,
-		BlockButtonType,
-		BlockButtonDesignMap,
-		ButtonDesignType,
 		CopilotButtonType,
 		CopilotPromptType,
-		CopilotGenerationStatus,
 		CopilotRoleType,
 		ComponentCode,
-		NativeFeatureName,
 		NavigationTabId,
 		NonSelectableNavigationTabId,
 		ROOT_PARENT_CHAT_ID,
@@ -255,7 +230,6 @@ jn.define('im/messenger/const', (require, exports, module) => {
 		RecordMediaType,
 		UploaderClientEvent,
 		COUNTER_OVERFLOW_LIMIT,
-		SUBTREE_MAX_DEPTH,
 		ChatSearchSelectorSection,
 		RecentFilterId,
 		RecentActionId,

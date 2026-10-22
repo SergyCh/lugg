@@ -3,7 +3,6 @@ namespace Bitrix\ImOpenLines\V2\Message\Modifier;
 
 use Bitrix\Im\V2\Message;
 use Bitrix\Im\V2\Chat;
-use Bitrix\ImOpenLines\SilentMode\PersonalSilentMode;
 
 class SilentModeModifier implements MessageModifierInterface
 {
@@ -19,15 +18,17 @@ class SilentModeModifier implements MessageModifierInterface
 			return false;
 		}
 
-		$author = $message->getAuthor();
+		$entityData = $chat->getEntityData();
+		$silentMode = $entityData['entityData3']['silentMode'] ?? 'N';
 
-		if ($author === null || $author->isConnector())
+		if ($silentMode !== 'Y')
 		{
 			return false;
 		}
 
-		// Hide the message only if its AUTHOR has the personal mode enabled in this chat.
-		return PersonalSilentMode::isEnabled($message->getAuthorId(), $message->getChatId());
+		$author = $message->getAuthor();
+
+		return $author !== null && !$author->isConnector();
 	}
 
 	public function modify(Message $message): void

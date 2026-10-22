@@ -42,9 +42,7 @@ trait UserParameterTrait
 				'CONFIRM_CODE',
 				'LOGIN',
 				'EMAIL',
-				'LAST_LOGIN',
-				'PERSONAL_PHOTO',
-				'EXTERNAL_AUTH_ID',
+				'LAST_LOGIN'
 			]);
 	}
 }

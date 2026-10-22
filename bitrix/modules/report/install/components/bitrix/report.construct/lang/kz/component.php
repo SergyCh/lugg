@@ -8,7 +8,6 @@ $MESS["REPORT_CSRF"] = "Нысанды жіберу кезіндегі қауі�
 $MESS["REPORT_DEFAULT_CAN_NOT_BE_DELETED"] = "Үлгілік есепті жоюға тыйым салынған.";
 $MESS["REPORT_DEFAULT_CAN_NOT_BE_EDITED"] = "Үлгілік есепті редакциялауға тыйым салынған.";
 $MESS["REPORT_ERROR_ACCESS_DENIED"] = "Қолжетімсіз";
-$MESS["REPORT_ERR_FILTER_DATE_INVALID"] = "Есеп сүзгісіндегі қате күн. Таңдалған күндерді тексеріңіз";
 $MESS["REPORT_HELPER_NOT_DEFINED"] = "Көмекші класс берілмеген.";
 $MESS["REPORT_NOT_FOUND"] = "ID `%s` бар есеп табылмады.";
 $MESS["REPORT_NO_COLUMN_SELECTED"] = "Бірде-бір баған таңдалмаған.";

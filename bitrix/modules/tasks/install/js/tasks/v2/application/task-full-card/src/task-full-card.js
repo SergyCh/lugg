@@ -5,19 +5,16 @@ import { type Popup } from 'main.popup';
 
 import { BitrixVue, type VueCreateAppResult } from 'ui.vue3';
 import { locMixin } from 'ui.vue3.mixins.loc-mixin';
-import 'ui.design-tokens.air';
 
 import { TaskCard, type Params } from 'tasks.v2.application.task-card';
 import { Core } from 'tasks.v2.core';
 import { EventName } from 'tasks.v2.const';
 import { idUtils } from 'tasks.v2.lib.id-utils';
+import { TaskMappers } from 'tasks.v2.provider.service.task-service';
 import { type TaskModel } from 'tasks.v2.model.tasks';
-import { hasOpenPopups } from 'tasks.v2.component.tasks-popup';
 
 import { App } from './component/app';
 import { ClosePopup } from './lib/close-popup';
-import { isSameTaskId } from './lib/is-same-task-id';
-import { mapSliderParamsToModel } from './lib/slider-params';
 
 const openedCards = new Set();
 
@@ -27,7 +24,6 @@ export class TaskFullCard
 	#slider: Slider;
 	#application: ?VueCreateAppResult;
 	#handlers: { [eventName: string]: Function };
-	#onCloseByEscHandler: (event: SliderEvent) => void;
 	#needToReloadGrid: boolean = false;
 	#isCloseConfirmed: boolean = false;
 	#shouldCloseComplete: boolean = true;
@@ -56,9 +52,8 @@ export class TaskFullCard
 		}
 
 		const queryParams = new Uri(this.#params.link?.url ?? this.#params.url).getQueryParams();
-		const requestParams = slider.getRequestParams();
 		this.#params = {
-			...mapSliderParamsToModel(queryParams, requestParams),
+			...TaskMappers.mapSliderDataToModel({ ...queryParams, ...slider.getRequestParams() }),
 			...this.#params,
 			...(['tasks_planning', 'tasks_kanban_sprint'].includes(queryParams.SCOPE) ? { deadlineTs: 0 } : {}),
 			embedded: false,
@@ -68,17 +63,11 @@ export class TaskFullCard
 
 		this.#slider = slider;
 
-		// Veto the slider Esc while a nested popup is open, on ANY open path: the
-		// task list auto-binding (intranet.sidepanel) mounts the card without
-		// wiring this slider option, so the veto must be self-contained here.
-		this.#onCloseByEscHandler = this.onCloseByEsc.bind(this);
-		EventEmitter.subscribe(this.#slider, 'SidePanel.Slider:onCloseByEsc', this.#onCloseByEscHandler, { compatMode: true });
-
 		this.#updateSliderUrl();
 
 		this.#subscribe();
 
-		this.#application = await this.#mountApplication(slider.getContentContainer(), slider.getContainer());
+		this.#application = await this.#mountApplication(slider.getContentContainer());
 
 		openedCards.add(this.#params.taskId);
 	}
@@ -102,11 +91,6 @@ export class TaskFullCard
 		this.#unmountApplication();
 
 		this.#unsubscribe();
-
-		if (this.#slider && this.#onCloseByEscHandler)
-		{
-			EventEmitter.unsubscribe(this.#slider, 'SidePanel.Slider:onCloseByEsc', this.#onCloseByEscHandler);
-		}
 
 		if (this.#needToReloadGrid)
 		{
@@ -158,14 +142,6 @@ export class TaskFullCard
 		});
 	}
 
-	onCloseByEsc(event: SliderEvent): void
-	{
-		if (hasOpenPopups())
-		{
-			event.denyAction();
-		}
-	}
-
 	onCloseComplete(): void
 	{
 		this.unmount();
@@ -176,7 +152,7 @@ export class TaskFullCard
 		}
 	}
 
-	async #mountApplication(container: HTMLElement, popupTeleportTarget: ?HTMLElement = null): Promise<VueCreateAppResult>
+	async #mountApplication(container: HTMLElement): Promise<VueCreateAppResult>
 	{
 		await Core.init();
 
@@ -187,7 +163,6 @@ export class TaskFullCard
 			link,
 			closeCompleteUrl,
 			embedded,
-			onCloseEmbedded,
 			...initialTask
 		} = this.#params;
 
@@ -196,8 +171,6 @@ export class TaskFullCard
 			initialTask: Object.fromEntries(Object.entries(initialTask).filter(([, value]) => !Type.isNil(value))),
 			analytics,
 			embedded,
-			onCloseEmbedded,
-			popupTeleportTarget,
 		});
 
 		application.mixin(locMixin);
@@ -255,13 +228,16 @@ export class TaskFullCard
 			this.#needToReloadGrid = true;
 		}
 
-		this.#updateSliderTitle(taskId, task.title);
+		this.#updateSliderTitle(task.title);
 	};
 
 	#handleTaskCardInit = (event: BaseEvent): void => {
 		const task: TaskModel = event.getData().task;
 
-		this.#updateSliderTitle(task.id, task.title);
+		if (task.id === this.#params.taskId)
+		{
+			this.#updateSliderTitle(task.title);
+		}
 	};
 
 	#handleTaskAdd = (event: BaseEvent): void => {
@@ -279,13 +255,13 @@ export class TaskFullCard
 
 		this.#isCloseConfirmed = true;
 
-		this.#updateSliderTitle(task.id, task.title);
+		this.#updateSliderTitle(task.title);
 		this.#updateSliderUrl();
 	};
 
 	#handleTemplateAdd = (event: BaseEvent): void => {
 		const initialTemplate: TaskModel = event.getData().initialTemplate;
-		if (!initialTemplate || initialTemplate.id !== this.#params.taskId)
+		if (initialTemplate.id !== this.#params.taskId)
 		{
 			return;
 		}
@@ -295,14 +271,14 @@ export class TaskFullCard
 		this.#params.taskId = template.id;
 		this.#isCloseConfirmed = true;
 
-		this.#updateSliderTitle(template.id, template.title);
+		this.#updateSliderTitle(template.title);
 		this.#updateSliderUrl();
 	};
 
 	#handleTemplateUpdate = (event: BaseEvent): void => {
 		const template: TaskModel = event.getData().template;
 
-		this.#updateSliderTitle(template.id, template.title);
+		this.#updateSliderTitle(template.title);
 	};
 
 	#updateSliderUrl(): void
@@ -325,13 +301,8 @@ export class TaskFullCard
 		SidePanel.Instance.resetBrowserHistory();
 	}
 
-	#updateSliderTitle(taskId: number | string, title: string): void
+	#updateSliderTitle(title: string): void
 	{
-		if (!isSameTaskId(taskId, this.#params.taskId))
-		{
-			return;
-		}
-
 		if (this.#slider && Type.isStringFilled(title))
 		{
 			this.#slider.setTitle(title);

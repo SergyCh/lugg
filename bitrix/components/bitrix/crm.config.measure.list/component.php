@@ -1,8 +1,4 @@
-<?php
-
-if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
-
-use Bitrix\Main\Web\Uri;
+<?if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -239,9 +235,12 @@ while($measure = $dbResult->GetNext())
 		);
 
 	$measure['PATH_TO_DELETE'] =
-		(string)(new Uri(CComponentEngine::MakePathFromTemplate(
+		CHTTP::urlAddParams(
+			CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_MEASURE_LIST']
-			)))->addParams(array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $ID, 'sessid' => bitrix_sessid()));
+			),
+			array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $ID, 'sessid' => bitrix_sessid())
+		);
 	$arResult['MEASURES'][$ID] = $measure;
 }
 $arResult['ROWS_COUNT'] = $dbResult->SelectedRowsCount();

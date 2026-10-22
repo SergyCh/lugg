@@ -110,24 +110,11 @@ return [
 		],
 		'readonly' => true,
 	],
-	'messenger' => [
-		'value' => [
-			'queues' => [
-				/** @see \Bitrix\Im\V2\Async\QueueId */
-				'im_department_tree_sync' => [
-					'handler' => \Bitrix\Im\V2\Chat\Tree\Async\DepartmentTreeSyncReceiver::class,
-					'retry_strategy' => [
-						'max_retries' => 5,
-						'delay' => 5,
-						'multiplier' => 3,
-					],
-				],
-			],
-		],
-		'readonly' => true,
-	],
 	'aiassistant.marta' => [
 		'value' => [
+			'agents' => [
+				Bitrix\Im\V2\Integration\AiAssistant\Agents\ImAgent::class,
+			],
 			'toolSets' => [
 				Bitrix\Im\V2\Integration\AiAssistant\ToolSets\ImToolSet::class,
 			],

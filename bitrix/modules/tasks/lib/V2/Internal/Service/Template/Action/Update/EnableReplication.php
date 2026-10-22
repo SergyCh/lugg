@@ -8,18 +8,21 @@ use Bitrix\Tasks\V2\Internal\DI\Container;
 
 class EnableReplication
 {
-	public function __invoke(array $fields, bool $isReplicationEnabled): void
+	public function __invoke(array $fields): void
 	{
 		$replicator = Container::getInstance()->getRegularReplicator();
 
-		if (!$isReplicationEnabled)
-		{
-			$replicator->stopReplication($fields['ID']);
+		$replicator->stopReplication($fields['ID']);
 
+		if (
+			!array_key_exists('REPLICATE', $fields)
+			|| $fields['REPLICATE'] !== true
+		)
+		{
 			return;
 		}
 
-		$replicator->stopReplication($fields['ID']);
+
 		$replicator->startReplicationAndUpdateTemplate($fields['ID'], $fields['REPLICATE_PARAMS']);
 	}
 }

@@ -7,7 +7,6 @@ import { ActionByRole, ChatType, EventType, UserType, type ApplicationContext } 
 import { showKickUserConfirm } from 'im.v2.lib.confirm';
 import { PermissionManager } from 'im.v2.lib.permission';
 import { Utils } from 'im.v2.lib.utils';
-import { CollabManager } from 'im.v2.lib.collab';
 import { type ImModelUser, type ImModelChat } from 'im.v2.model';
 import { ChatService } from 'im.v2.provider.service.chat';
 
@@ -46,7 +45,7 @@ export class UserMenu extends BaseMenu
 		return {
 			title: this.#getKickItemText(),
 			onClick: async () => {
-				const userChoice = await showKickUserConfirm(this.context.dialog.dialogId, this.context.user.id);
+				const userChoice = await showKickUserConfirm(this.context.dialog.dialogId);
 				if (userChoice !== true)
 				{
 					return;
@@ -89,7 +88,7 @@ export class UserMenu extends BaseMenu
 
 	getProfileItem(): ?MenuItemOptions
 	{
-		if (this.isBot() || this.isGuest() || this.isCurrentUserGuest())
+		if (this.isBot())
 		{
 			return null;
 		}
@@ -116,21 +115,11 @@ export class UserMenu extends BaseMenu
 		return this.context.user.type === UserType.bot;
 	}
 
-	isGuest(): boolean
-	{
-		return this.store.getters['users/isGuest'](this.context.user.id);
-	}
-
-	isCurrentUserGuest(): boolean
-	{
-		return this.store.getters['users/isGuest'](this.getCurrentUserId());
-	}
-
 	#getKickItemText(): string
 	{
 		if (this.isCollabChat())
 		{
-			return CollabManager.getKickUserText();
+			return Loc.getMessage('IM_LIB_MENU_USER_KICK_FROM_COLLAB');
 		}
 
 		return Loc.getMessage('IM_LIB_MENU_USER_KICK_FROM_CHAT');

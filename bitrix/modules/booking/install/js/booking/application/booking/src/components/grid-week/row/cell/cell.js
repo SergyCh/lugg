@@ -1,16 +1,14 @@
 import { mapGetters } from 'ui.vue3.vuex';
 import { Event } from 'main.core';
 
-import { BusySlot as BusySlotType, DateFormat, DraggedElementKind, Model } from 'booking.const';
+import { BusySlot as BusySlotType, DateFormat, DraggedElementKind, Grid, Model } from 'booking.const';
 import { cellService } from 'booking.lib.cell';
 import { SlotRanges } from 'booking.lib.slot-ranges';
 import { Duration } from 'booking.lib.duration';
-import { gridTokens, GridTokenKey } from 'booking.lib.grid';
 
 import { type ResourceModel } from 'booking.model.resources';
 import { type Cell, type HoveredPlacementSlot } from 'booking.model.interface';
 
-import { type OpenDayColumnPopupParams } from '../../types';
 import { weekCellService } from '../../lib/cell';
 import { cellStatsService } from '../../lib/cell-stats';
 import { CellStatsOverlay } from './cell-stats-overlay/cell-stats-overlay';
@@ -33,7 +31,6 @@ export const WeekGridCell = {
 			required: true,
 		},
 	},
-	emits: ['openDayColumnPopup'],
 	data(): Object
 	{
 		return {
@@ -47,7 +44,6 @@ export const WeekGridCell = {
 			hoveredPlacementSlot: `${Model.Interface}/hoveredPlacementSlot`,
 			isHoveredPlacementSlotFixed: `${Model.Interface}/isHoveredPlacementSlotFixed`,
 			offset: `${Model.Interface}/offset`,
-			zoom: `${Model.Interface}/zoom`,
 			isFilterMode: `${Model.Filter}/isFilterMode`,
 			isEditingBookingMode: `${Model.Interface}/isEditingBookingMode`,
 			resizedBookingId: `${Model.Interface}/resizedBookingId`,
@@ -102,7 +98,7 @@ export const WeekGridCell = {
 		},
 		isCreationAvailable(): boolean
 		{
-			return weekCellService.isCreationAvailableForSlotSize(this.slotSize);
+			return weekCellService.isCreationAvailable({ resourceId: this.resourceId });
 		},
 		slotSize(): number
 		{
@@ -215,13 +211,6 @@ export const WeekGridCell = {
 		clearTimeout(this.cellStatsTimeoutId);
 	},
 	methods: {
-		openDayColumnPopup(params: OpenDayColumnPopupParams): void
-		{
-			this.$emit('openDayColumnPopup', {
-				...params,
-				bindElement: this.$refs.cellContainer,
-			});
-		},
 		syncHoveredCell(): void
 		{
 			if (this.isBookingDragged)
@@ -342,7 +331,7 @@ export const WeekGridCell = {
 		{
 			const rect = this.$el.getBoundingClientRect();
 			const offsetX = event.clientX - rect.left;
-			const hour = Math.floor(offsetX / (gridTokens.get(GridTokenKey.WeekHourWidth) * this.zoom));
+			const hour = Math.floor(offsetX / Grid.SizeElement.WeekHourWidth);
 
 			return Math.max(0, Math.min(23, hour));
 		},
@@ -462,11 +451,7 @@ export const WeekGridCell = {
 	},
 	template: `
 		<div
-			ref="cellContainer"
 			class="booking-booking__booking__week-grid_row-cell"
-			data-element="booking-week-grid-day-cell"
-			:data-resource-id="resourceId"
-			:data-date="dayStartTs"
 			@mouseenter="onMouseEnter"
 			@mouseleave="onMouseLeave"
 			@mouseup.capture="onMouseUp"
@@ -474,7 +459,6 @@ export const WeekGridCell = {
 			<CellStatsOverlay
 				v-if="needShowStatsOverlay"
 				:cell
-				@openDayColumnPopup="openDayColumnPopup"
 			/>
 		</div>
 	`,

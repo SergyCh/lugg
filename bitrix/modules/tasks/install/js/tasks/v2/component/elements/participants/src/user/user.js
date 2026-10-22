@@ -11,7 +11,6 @@ import type { UserModel } from 'tasks.v2.model.users';
 
 // @vue/component
 export const User = {
-	name: 'TaskUser',
 	components: {
 		HoverPill,
 		UserLabel,
@@ -42,22 +41,6 @@ export const User = {
 			type: Boolean,
 			default: false,
 		},
-		ariaLabel: {
-			type: String,
-			default: '',
-		},
-		ariaHaspopup: {
-			type: String,
-			default: '',
-		},
-		ariaExpanded: {
-			type: Boolean,
-			default: null,
-		},
-		clearAriaLabel: {
-			type: String,
-			default: '',
-		},
 	},
 	emits: ['edit', 'remove'],
 	data(): Object
@@ -67,10 +50,6 @@ export const User = {
 		};
 	},
 	computed: {
-		triggerAriaLabel(): string
-		{
-			return (this.canAdd || this.forceEdit) ? this.ariaLabel : '';
-		},
 		user(): UserModel
 		{
 			return this.$store.getters[`${Model.Users}/getById`](this.userId);
@@ -128,19 +107,9 @@ export const User = {
 		},
 	},
 	template: `
-		<HoverPill
-			ref="user"
-			:withClear
-			:clearAriaLabel
-			:ariaLabel="triggerAriaLabel"
-			:ariaHaspopup="triggerAriaLabel ? ariaHaspopup : ''"
-			:ariaExpanded="triggerAriaLabel ? ariaExpanded : null"
-			@clear="$emit('remove')"
-			@click="handleClick"
-		>
+		<HoverPill ref="user" :withClear @clear="$emit('remove')" @click="handleClick">
 			<UserLabel :user/>
 		</HoverPill>
 		<BMenu v-if="isMenuShown" :options="menuOptions" @close="isMenuShown = false"/>
-		<slot :getUserEl="() => $refs.user?.$el" :user="user"/>
 	`,
 };

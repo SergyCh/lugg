@@ -20,13 +20,12 @@ class SetMonthlyByWeekDaysTaskRecurrenceTool extends BaseRecurrenceTool
 		;
 	}
 
-	protected function buildDto(array $args, int $userId): MakeTaskRecurringDto
+	protected function buildDto(array $args): MakeTaskRecurringDto
 	{
 		return MakeTaskRecurringDto::fromArray([
 			...$args,
 			'period' => Period::Monthly->value,
 			'monthlyType' => MonthlyType::WeekDay->value,
-			'userId' => $userId,
 		]);
 	}
 }

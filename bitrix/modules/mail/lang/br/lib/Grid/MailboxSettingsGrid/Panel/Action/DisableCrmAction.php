@@ -1,2 +1,0 @@
-<?php
-$MESS["MAIL_MAILBOX_PANEL_ACTION_CRM_DISABLE_TITLE"] = "Desconectar CRM";

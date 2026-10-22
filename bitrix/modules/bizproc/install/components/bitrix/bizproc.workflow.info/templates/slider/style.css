@@ -35,7 +35,7 @@
 	color: #0B66C3;
 }
 
-.bp-workflow-info__tabs .ui-tabs__tab-header-container.--header-active > span {
+.bp-workflow-info__tabs .ui-tabs__tab-header-container.--header-active div {
 	border-bottom: 2px solid #0B66C3;
 }
 
@@ -190,7 +190,6 @@
 	background: #ffffff;
 	box-shadow: -1px 2px 4px 0 rgba(0, 0, 0, 0.08);
 }
-
 .bp-workflow-info__comments.--empty {
 	background: var(--ui-color-base-03);
 }

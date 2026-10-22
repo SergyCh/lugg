@@ -58,10 +58,6 @@ export const FormatToolbar = {
 				return Type.isNumber(value.left) && Type.isNumber(value.top);
 			},
 		},
-		useMarkdown: {
-			type: Boolean,
-			default: false,
-		},
 	},
 	emits: ['close', 'updateText'],
 	data(): JsonObject {
@@ -156,12 +152,12 @@ export const FormatToolbar = {
 		},
 		applyDecoration(key: string)
 		{
-			const newText = Textarea.handleDecorationTag(this.textarea, key, this.useMarkdown);
+			const newText = Textarea.handleDecorationTag(this.textarea, key);
 			this.updateText(newText);
 		},
 		onInsertLink(linkUrl: string)
 		{
-			const newText = Textarea.addUrlTag(this.textarea, linkUrl, this.useMarkdown);
+			const newText = Textarea.addUrlTag(this.textarea, linkUrl);
 			this.updateText(newText);
 			this.$emit('close');
 		},
@@ -196,7 +192,7 @@ export const FormatToolbar = {
 			@close="$emit('close')"
 		>
 			<LinkInput v-if="linkMode" @insertLink="onInsertLink" @close="onCloseLinkMode" />
-			<div v-else class="bx-im-format-toolbar__container" data-testid="im-format-toolbar">
+			<div v-else class="bx-im-format-toolbar__container">
 				<template v-for="item in toolbarItems">
 					<div
 						v-if="item.name === ToolbarItem.separator"
@@ -209,7 +205,6 @@ export const FormatToolbar = {
 						:title="item.title"
 						:hoverableAlt="true"
 						class="bx-im-format-toolbar__item"
-						:data-testid="'im-format-toolbar-' + item.name"
 						@mousedown.prevent
 						@click="item.handler"
 					/>

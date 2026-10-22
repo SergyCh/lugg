@@ -31,14 +31,16 @@ class DashboardActionDataProvider extends DataProvider
 	public function prepareDashboardActions(): array
 	{
 		return [
-			new OpenSettingsAction(),
+			new OpenAction(),
+			new EditAction(),
 			new CopyAction(),
-			new ExportAction(),
-			new SetDraftAction(),
+			new DeleteAction(),
 			new PublishAction(),
+			new SetDraftAction(),
+			new OpenSettingsAction(),
+			new ExportAction(),
 			new AddToTopMenuAction(),
 			new DeleteFromTopMenuAction(),
-			new DeleteAction(),
 		];
 	}
 
@@ -60,40 +62,14 @@ class DashboardActionDataProvider extends DataProvider
 	 */
 	public function prepareDashboardGroupActions(array $rawFields): array
 	{
-		return [
-			new DemoAction(),
-			...$this->prepareAllowedDashboardActions($rawFields),
-		];
-	}
+		$actions = $this->prepareDashboardActions();
 
-	public function prepareControls(array $rawFields): array
-	{
-		if (!Feature::isBuilderEnabled())
-		{
-			return $this->buildControls($this->prepareBuilderDisabledActions(), $rawFields);
-		}
+		$settings = $this->getSettings();
 
-		$actions = [];
-		if ($rawFields['ENTITY_TYPE'] === DashboardGroupRepository::TYPE_GROUP)
-		{
-			$actions = $this->prepareGroupActions();
-		}
-		elseif ($rawFields['ENTITY_TYPE'] === DashboardGroupRepository::TYPE_DASHBOARD)
-		{
-			$actions = $this->prepareDashboardGroupActions($rawFields);
-		}
-
-		return $this->buildControls($actions, $rawFields);
-	}
-
-	/**
-	 * @return BaseAction[]
-	 */
-	private function prepareAllowedDashboardActions(array $rawFields): array
-	{
 		if ($rawFields['STATUS'] === SupersetDashboardTable::DASHBOARD_STATUS_NOT_INSTALLED)
 		{
 			return [
+				new OpenAction(),
 				new OpenSettingsAction(),
 				new AddToTopMenuAction(),
 				new DeleteFromTopMenuAction(),
@@ -104,6 +80,7 @@ class DashboardActionDataProvider extends DataProvider
 		if (SupersetInitializer::isSupersetLoading())
 		{
 			return [
+				new OpenAction(),
 				new OpenSettingsAction(),
 				new AddToTopMenuAction(),
 				new DeleteFromTopMenuAction(),
@@ -111,7 +88,7 @@ class DashboardActionDataProvider extends DataProvider
 		}
 
 		if (
-			!$this->getSettings()->isSupersetAvailable()
+			($settings !== null && !$settings->isSupersetAvailable())
 			|| $rawFields['STATUS'] === SupersetDashboardTable::DASHBOARD_STATUS_LOAD
 			|| !$rawFields['IS_ACCESS_ALLOWED']
 		)
@@ -126,24 +103,26 @@ class DashboardActionDataProvider extends DataProvider
 			];
 		}
 
-		return $this->prepareDashboardActions();
+		return $actions;
 	}
 
-	/**
-	 * @return BaseAction[]
-	 */
-	private function prepareBuilderDisabledActions(): array
+	public function prepareControls(array $rawFields): array
 	{
-		return [
-			new DemoAction(),
-		];
-	}
+		$actions = [];
+		if (!Feature::isBuilderEnabled())
+		{
+			return $actions;
+		}
 
-	/**
-	 * @param BaseAction[] $actions
-	 */
-	private function buildControls(array $actions, array $rawFields): array
-	{
+		if ($rawFields['ENTITY_TYPE'] === DashboardGroupRepository::TYPE_GROUP)
+		{
+			$actions = $this->prepareGroupActions();
+		}
+		elseif ($rawFields['ENTITY_TYPE'] === DashboardGroupRepository::TYPE_DASHBOARD)
+		{
+			$actions = $this->prepareDashboardGroupActions($rawFields);
+		}
+
 		$result = [];
 		foreach ($actions as $actionsItem)
 		{

@@ -86,9 +86,6 @@ class Structure extends Dataset
 
 	protected function getFields(): array
 	{
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
-		$helper = $this->getSqlHelper();
-
 		$parentJoin = $this->createJoin(
 			"SNP",
 			"INNER JOIN b_hr_structure_node SNP ON SNP.ID = {$this->getAliasFieldName('PARENT_ID')}",
@@ -106,7 +103,7 @@ class Structure extends Dataset
 					"
 						concat_ws(
 							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('ID'), "']'")},
+							concat('[', {$this->getAliasFieldName('ID')}, ']'),
 							nullif({$this->getAliasFieldName('NAME')}, '')
 						)
 					"
@@ -122,13 +119,15 @@ class Structure extends Dataset
 			(new StringField('ID_PARENT_NAME'))
 				->setName(
 					"
-						CASE WHEN {$this->getAliasFieldName('PARENT_ID')} > 0 THEN
+						if(
+							{$this->getAliasFieldName('PARENT_ID')} > 0,
 							concat_ws(
 								' ',
-								{$helper->getConcatFunction("'['", $this->getAliasFieldName('PARENT_ID'), "']'")},
+								concat('[', {$this->getAliasFieldName('PARENT_ID')}, ']'),
 								nullif({$parentJoin->getJoinFieldName('NAME')}, '')
-							)
-						ELSE NULL END
+							),
+							NULL
+						)
 					"
 				)
 				->setJoin($parentJoin)

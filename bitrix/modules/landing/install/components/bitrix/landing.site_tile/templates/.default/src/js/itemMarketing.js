@@ -1,5 +1,4 @@
 import { Tag, Event } from 'main.core';
-import { Button } from 'ui.buttons';
 
 export default class ItemMarketing {
 	constructor(options)
@@ -16,19 +15,14 @@ export default class ItemMarketing {
 
 	getButton()
 	{
-		const button = new Button({
-			text: this.buttonText,
-			useAirDesign: true,
-			style: Button.AirStyle.FILLED,
-		});
-		const buttonNode = button.render();
-		buttonNode.setAttribute('aria-label', this.buttonText);
+		const button = Tag.render`
+			<span class="ui-btn ui-btn-light-border ui-btn-round" href="#">${this.buttonText}</span>
+		`;
 		if (this.onClick)
 		{
-			Event.bind(buttonNode, 'click', this.onClick);
+			Event.bind(button, 'click', this.onClick);
 		}
-
-		return buttonNode;
+		return button;
 	}
 
 	getContainer()
@@ -36,12 +30,12 @@ export default class ItemMarketing {
 		if (!this.$container)
 		{
 			this.$container = Tag.render`
-				<div class="landing-sites__grid-item" role="listitem">
+				<div class="landing-sites__grid-item">
 					<div class="landing-sites__item --marketing">
 						<div class="landing-sites__item-container --flex">
-							<div class="landing-sites__item-marketing--title">${this.title}</div>						
-							<div class="landing-sites__item-marketing--icon"></div>
+							<div class="landing-sites__item-marketing--title">${this.title}</div>
 							<div class="landing-sites__item-marketing--text">${this.text}</div>
+							<div class="landing-sites__item-marketing--icon"></div>
 							<div class="landing-sites__item-marketing--buttons">
 								${this.getButton()}
 							</div>

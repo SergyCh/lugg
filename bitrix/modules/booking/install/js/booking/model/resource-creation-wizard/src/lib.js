@@ -1,15 +1,6 @@
 import { toRaw } from 'ui.vue3';
 import { Core } from 'booking.core';
-import { Communication, NotificationTemplateType } from 'booking.const';
-import type { NotificationsSenderModel } from 'booking.model.notifications';
 import type { ResourceModel } from './types';
-
-export function resolveDefaultSenderCode(senders: NotificationsSenderModel[]): string
-{
-	const aiCall = senders.find((s) => s.code === Communication.AiCall);
-
-	return aiCall?.canUse ? Communication.AiCall : Communication.Bitrix24;
-}
 
 export function getResource(resourceId: number): ResourceModel
 {
@@ -39,11 +30,11 @@ export function getEmptyResource(): ResourceModel
 		isInfoNotificationOn: false,
 		isDelayedNotificationOn: false,
 		isReminderNotificationOn: false,
-		templateTypeConfirmation: NotificationTemplateType.Animate,
-		templateTypeFeedback: NotificationTemplateType.Animate,
-		templateTypeInfo: NotificationTemplateType.Animate,
-		templateTypeDelayed: NotificationTemplateType.Animate,
-		templateTypeReminder: NotificationTemplateType.Base,
+		templateTypeConfirmation: 'animate',
+		templateTypeFeedback: 'animate',
+		templateTypeInfo: 'animate',
+		templateTypeDelayed: 'animate',
+		templateTypeReminder: 'base',
 		createdBy: 0,
 		createdAt: 0,
 		updatedAt: null,

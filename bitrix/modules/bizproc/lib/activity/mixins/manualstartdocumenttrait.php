@@ -21,17 +21,17 @@ trait ManualStartDocumentTrait
 
 	public function execute(): int
 	{
-		$status = parent::execute();
+		$document = $this->getDocumentId();
 
 		$this->setProperties([
-			static::getReturnDocumentFieldName() => $this->getDocumentId(),
+			static::getReturnDocumentFieldName() => $document,
 		]);
 
 		$this->setPropertiesTypes([
 			static::getReturnDocumentFieldName() => $this->getReturnDocumentMapTypeForInstance(),
 		]);
 
-		return $status;
+		return \CBPActivityExecutionStatus::Closed;
 	}
 
 	protected function getReturnDocumentMapTypeForInstance(): array
@@ -44,7 +44,8 @@ trait ManualStartDocumentTrait
 		$document = static::resolveDocumentType();
 
 		return [
-			'Name' => $document
+			'Name' =>
+				$document
 					? static::getDocumentName($document)
 					: (Loc::getMessage('BP_CRM_FCT_DOCUMENT') ?? '')
 			,

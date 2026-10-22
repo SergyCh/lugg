@@ -4,17 +4,10 @@ import { ParserUtils } from '../utils/utils';
 import { getCore, getConst } from '../utils/core-proxy';
 import { MentionHandler } from '../classes/mention-handler';
 
-let specialMentionHandlers = null;
-const getSpecialMentionHandlers = () => {
-	if (specialMentionHandlers === null)
-	{
-		const { SpecialMentionDialogId = {} } = getConst();
-		specialMentionHandlers = {
-			[SpecialMentionDialogId.allParticipants]: (userName) => ParserMention.renderAllParticipantsMention(userName),
-		};
-	}
+const { UserType, MessageMentionType, SpecialMentionDialogId = {} } = getConst();
 
-	return specialMentionHandlers;
+const SpecialMentionHandlers = {
+	[SpecialMentionDialogId.allParticipants]: (userName) => ParserMention.renderAllParticipantsMention(userName),
 };
 
 const MENTION_BASE_CLASS = 'bx-im-mention';
@@ -26,12 +19,10 @@ const MentionModifier = {
 export const ParserMention = {
 	decode(text): string
 	{
-		const specialMentionHandlers = getSpecialMentionHandlers();
-		const { UserType, MessageMentionType } = getConst();
 		text = text.replace(/\[USER=(all|[0-9]+)( REPLACE)?](.*?)\[\/USER]/gi, (whole, userId, replace, userName) => {
-			if (specialMentionHandlers[userId])
+			if (SpecialMentionHandlers[userId])
 			{
-				return specialMentionHandlers[userId](userName);
+				return SpecialMentionHandlers[userId](userName);
 			}
 
 			userId = Number.parseInt(userId, 10);
@@ -205,7 +196,6 @@ export const ParserMention = {
 
 	renderAllParticipantsMention(userName: string): string
 	{
-		const { MessageMentionType, SpecialMentionDialogId = {} } = getConst();
 		const className = `${MENTION_BASE_CLASS} ${MentionModifier.highlight}`;
 
 		return Dom.create({

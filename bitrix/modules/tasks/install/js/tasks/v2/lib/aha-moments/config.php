@@ -10,10 +10,10 @@ return [
 	'rel' => [
 		'main.core',
 		'spotlight',
-		'tasks.v2.const',
-		'tasks.v2.core',
-		'tasks.v2.provider.service.option-service',
 		'ui.tour',
+		'tasks.v2.core',
+		'tasks.v2.const',
+		'tasks.v2.provider.service.option-service',
 	],
 	'skip_core' => false,
 ];

@@ -96,7 +96,7 @@ final class GroupLinkMapper extends JointLinkMapper
 	{
 		$user = UserTable::query()
 			->where('ID', $userId)
-			->where('REAL_USER', 'expr', true)
+			->where('IS_REAL_USER', 'Y')
 			->setSelect(['NAME', 'LAST_NAME', 'ID', 'PERSONAL_PHOTO'])
 			->exec()
 			->fetchObject()

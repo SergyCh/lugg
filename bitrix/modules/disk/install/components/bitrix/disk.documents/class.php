@@ -239,11 +239,7 @@ class CDiskDocumentsComponent extends BaseComponent implements Controllerable
 					},  $this->arResult['DOCUMENT_HANDLERS']),
 				]);
 
-				if (
-					$file->supportsUnifiedLink()
-					&& !empty($this->analytics)
-					&& Disk\Analytics\Availability::isAvailableForObject($file)
-				)
+				if ($file->supportsUnifiedLink() && !empty($this->analytics))
 				{
 					$attr->setUnifiedLinkOptions([
 						'additionalQueryParams' => [
@@ -517,13 +513,17 @@ class CDiskDocumentsComponent extends BaseComponent implements Controllerable
 		if (Disk\Configuration::canCreateFileByCloud())
 		{
 			$documentHandlersManager = Driver::getInstance()->getDocumentHandlersManager();
-			foreach ($documentHandlersManager->getHandlersForCreatingFile() as $handler)
+			foreach ($documentHandlersManager->getHandlers() as $handler)
 			{
-				$handlers[] = array(
-					'code' => $handler::getCode(),
-					'name' => $handler::getName(),
-					'supportsUnifiedLink' => $handler->supportsUnifiedLink(),
-				);
+				if ($handler instanceof Disk\Document\Contract\FileCreatable)
+				{
+
+					$handlers[] = array(
+						'code' => $handler::getCode(),
+						'name' => $handler::getName(),
+						'supportsUnifiedLink' => $handler->supportsUnifiedLink(),
+					);
+				}
 			}
 		}
 		$handlers[] = array(
@@ -759,7 +759,7 @@ HTML
 <div class="bx-disk-external-link" id="bx-disk-external-link-{$row['ID']}">
 	<div class=" disk-control-external-link disk-control-external-link-skeleton--active">
 		<div class="disk-control-external-link-btn">
-			<span class="ui-switcher --air ui-switcher-off">
+			<span class="ui-switcher ui-switcher-off">
 				<span class="ui-switcher-cursor"></span>
 				<span class="ui-switcher-disabled"></span>
 			</span>
@@ -782,25 +782,10 @@ HTML;
 	{
 		$fileType = (int)$file->getTypeFile();
 
-		$isAllowedByFileType = match ($fileType) {
+		return match ($fileType) {
 			TypeFile::FLIPCHART => Disk\Configuration::isEnabledBoardExternalLink(),
 			default => Disk\Configuration::isEnabledManualExternalLink(),
 		};
-
-		if (!$isAllowedByFileType)
-		{
-			return false;
-		}
-
-		$realFile = $file->getRealObject();
-		$securityContext = $realFile->getStorage()?->getCurrentUserSecurityContext(true);
-
-		if (!$securityContext)
-		{
-			return false;
-		}
-
-		return $realFile->canManageExternalLink($securityContext);
 	}
 
 	private function getBoardsGuideId(): string

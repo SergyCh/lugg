@@ -271,24 +271,22 @@ jn.define('im/messenger/model/anchor/model', (require, exports, module) => {
 			},
 
 			/**
-			 * @function anchorModel/clearByChatIdList
+			 * @function anchorModel/clearByDialogType
 			 * @param store
-			 * @param {{ chatIdList: Array<number> }} payload
+			 * @param {{ dialogType: DialogType }} payload
 			 */
-			clearByChatIdList: (store, payload) => {
-				const { chatIdList } = payload;
-				if (!Type.isArrayFilled(chatIdList))
-				{
-					return;
-				}
+			clearByDialogType: (store, payload) => {
+				const { dialogType } = payload;
+
+				const anchorsToDelete = [];
 
 				const anchorCollection = store.state.collection;
-				const anchorsToDelete = [];
-				chatIdList.forEach((chatId) => {
-					const chatAnchors = anchorCollection[chatId];
-					if (Type.isArrayFilled(chatAnchors))
+				const chatIdList = Object.keys(anchorCollection).map((chatId) => Number(chatId));
+				const dialogList = store.rootGetters['dialoguesModel/getByChatIdList'](chatIdList);
+				dialogList.forEach((dialog) => {
+					if (dialog.type === dialogType)
 					{
-						anchorsToDelete.push(...chatAnchors);
+						anchorsToDelete.push(...anchorCollection[dialog.chatId]);
 					}
 				});
 
@@ -298,7 +296,7 @@ jn.define('im/messenger/model/anchor/model', (require, exports, module) => {
 				}
 
 				store.commit('deleteMany', {
-					actionName: 'clearByChatIdList',
+					actionName: 'clearByDialogType',
 					data: {
 						anchorList: anchorsToDelete,
 					},

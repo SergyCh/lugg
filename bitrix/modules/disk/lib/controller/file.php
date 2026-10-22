@@ -6,19 +6,14 @@ use Bitrix\Disk;
 use Bitrix\Disk\Configuration;
 use Bitrix\Disk\Controller\Response\PreviewResponseBuilder;
 use Bitrix\Disk\Driver;
-use Bitrix\Disk\Infrastructure\Controller\HtmlViewerRefusalResponse;
 use Bitrix\Disk\Integration\Bitrix24Manager;
-use Bitrix\Disk\Internal\Command\BaseObject\CreateByContentCommand;
-use Bitrix\Disk\Internal\Service\HtmlViewerService;
-use Bitrix\Disk\Internal\Service\MarkdownRenderService;
-use Bitrix\Disk\Internal\Service\TiffPreviewService;
 use Bitrix\Disk\Internals\Engine;
 use Bitrix\Disk\Internals\Error\Error;
 use Bitrix\Disk\Security\ParameterSigner;
 use Bitrix\Disk\TypeFile;
 use Bitrix\Main;
+use Bitrix\Main\Application;
 use Bitrix\Main\ArgumentTypeException;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Engine\ActionFilter\Authentication;
 use Bitrix\Main\Engine\AutoWire\ExactParameter;
 use Bitrix\Main\Engine\Response;
@@ -26,8 +21,6 @@ use Bitrix\Main\Localization\Loc;
 
 class File extends BaseObject
 {
-	use HtmlViewerRefusalResponse;
-
 	public function configureActions()
 	{
 		$configureActions = parent::configureActions();
@@ -45,9 +38,7 @@ class File extends BaseObject
 			]
 		];
 
-		$configureActions['download'] =
-		$configureActions['showMarkdown'] =
-		$configureActions['showHtml'] = [
+		$configureActions['download'] = [
 			'-prefilters' => [
 				Main\Engine\ActionFilter\Csrf::class,
 				Authentication::class,
@@ -57,10 +48,6 @@ class File extends BaseObject
 				new Main\Engine\ActionFilter\CloseSession(),
 			]
 		];
-		$configureActions['showTiffPreview'] = $configureActions['showMarkdown'];
-		$configureActions['showTiffPreview']['+prefilters'][] = new Main\Engine\ActionFilter\HttpMethod([
-			Main\Engine\ActionFilter\HttpMethod::METHOD_GET,
-		]);
 
 		return $configureActions;
 	}
@@ -168,27 +155,77 @@ class File extends BaseObject
 
 	public function createByContentAction(Disk\Folder $folder, $filename, Disk\Bitrix24Disk\TmpFile $content, $generateUniqueName = false)
 	{
+		$content->registerDelayedDeleteOnShutdown();
+		$currentUserId = $this->getCurrentUser()->getId();
+		$securityContext = $folder->getStorage()->getSecurityContext($currentUserId);
 		$contentType = $this->request->getHeader('X-Upload-Content-Type')?: $content->getContentType();
-		$previewFileData = $this->request->getFile('previewFile');
 
-		$result = (new CreateByContentCommand(
-			folder: $folder,
-			filename: $filename,
-			content: $content,
-			createdBy: (int)$this->getCurrentUser()->getId(),
-			contentType: $contentType,
-			generateUniqueName: (bool)$generateUniqueName,
-			previewFileData: is_array($previewFileData) ? $previewFileData : null,
-		))->run();
-
-		if (!$result->isSuccess())
+		if (!$folder->canAdd($securityContext))
 		{
-			$this->addErrors($result->getErrors());
+			$this->addError(new Error(Loc::getMessage('DISK_ERROR_MESSAGE_DENIED')));
 
 			return null;
 		}
 
-		$file = $result->getData()['file'];
+		if ($content->isCloud() && $content->getContentType())
+		{
+			$fileId = \CFile::saveFile([
+				'name' => $content->getFilename(),
+				'tmp_name' => $content->getAbsolutePath(),
+				'type' => $contentType,
+				'width' => $content->getWidth(),
+				'height' => $content->getHeight(),
+				'MODULE_ID' => Driver::INTERNAL_MODULE_ID,
+				], Driver::INTERNAL_MODULE_ID, true, true);
+
+			if (!$fileId)
+			{
+				$this->addError(new Error('Could not save file data by \CFile::saveFile'));
+
+				return null;
+			}
+
+			//it's crutch to be similar @see \Bitrix\Disk\Folder::uploadFile()
+			$filename = Disk\Ui\Text::correctFilename($filename);
+			$file = $folder->addFile(
+				[
+					'NAME' => $filename,
+					'FILE_ID' => $fileId,
+					'SIZE' => $content->getSize(),
+					'CREATED_BY' => $currentUserId,
+				],
+				[],
+				$generateUniqueName
+			);
+		}
+		else
+		{
+			$fileArray = \CFile::makeFileArray($content->getAbsolutePath());
+			$fileArray['type'] = $contentType;
+			$fileArray['name'] = $filename;
+			$file = $folder->uploadFile(
+				$fileArray,
+				[
+					'NAME' => $filename,
+					'CREATED_BY' => $currentUserId,
+				],
+				[],
+				$generateUniqueName
+			);
+		}
+
+		if (!$file)
+		{
+			$this->addErrors($folder->getErrors());
+
+			return null;
+		}
+
+		$previewFileData = $this->request->getFile('previewFile');
+		if (is_array($previewFileData))
+		{
+			$file->attachImagePreview($previewFileData);
+		}
 
 		return $this->getAction($file);
 	}
@@ -266,54 +303,6 @@ class File extends BaseObject
 		return $response;
 	}
 
-	public function showMarkdownAction(Disk\File $file): ?array
-	{
-		if (!Configuration::isEnabledMarkdownViewer())
-		{
-			$this->addError(new Error('Markdown viewer is disabled by configuration.', MarkdownRenderService::ERROR_VIEWER_DISABLED));
-
-			return null;
-		}
-
-		$result = (new MarkdownRenderService())->renderByFile($file);
-		if (!$result->isSuccess())
-		{
-			$this->addErrors($result->getErrors());
-
-			return null;
-		}
-
-		return $result->getData();
-	}
-
-	public function showHtmlAction(Disk\File $file): Main\HttpResponse
-	{
-		return ServiceLocator::getInstance()->get(HtmlViewerService::class)->showByFile($file);
-	}
-
-	public function showTiffPreviewAction(
-		Disk\File $file,
-		?string $previewToken = null,
-	): array|Response\BFile|null
-	{
-		$unifiedLinkSignature = $this->getRequest()->getQuery('_uls');
-		$result = (new TiffPreviewService())->getByFile(
-			$file,
-			$previewToken,
-			is_string($unifiedLinkSignature) ? $unifiedLinkSignature : null,
-		);
-		if (!$result->isSuccess())
-		{
-			$this->addErrors($result->getErrors());
-
-			return null;
-		}
-
-		$data = $result->getData();
-
-		return $data['response'] ?? $data;
-	}
-
 	public function copyToAction(Disk\File $file, Disk\Folder $toFolder)
 	{
 		return $this->copyTo($file, $toFolder);
@@ -342,7 +331,7 @@ class File extends BaseObject
 	public function restoreFromVersionAction(Disk\File $file, Disk\Version $version)
 	{
 		$securityContext = $file->getStorage()->getCurrentUserSecurityContext();
-		if (!$file->canManageVersions($securityContext))
+		if (!$file->canRestore($securityContext))
 		{
 			$this->addError(new Error(Loc::getMessage('DISK_ERROR_MESSAGE_DENIED')));
 
@@ -554,25 +543,8 @@ class File extends BaseObject
 
 	public function runPreviewGenerationAction(Disk\File $file)
 	{
-		if (Disk\Integration\TransformerManager::transformToView($file))
-		{
-			return [
-				'previewGeneration' => [
-					'status' => Disk\View\Base::TRANSFORM_STATUS_SUCCESS,
-					'data' => [
-						'pullTag' => Disk\Integration\TransformerManager::subscribe(
-							$file->getId(),
-							$this->getCurrentUser()->getId(),
-						),
-					],
-				],
-			];
-		}
-
 		return [
-			'previewGeneration' => [
-				'status' => Disk\View\Base::TRANSFORM_STATUS_NOT_ALLOWED,
-			],
+			'previewGeneration' => $file->getView()->transformOnOpen($file),
 		];
 	}
 

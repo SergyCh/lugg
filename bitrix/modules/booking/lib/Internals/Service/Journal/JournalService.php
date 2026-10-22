@@ -103,10 +103,7 @@ final class JournalService implements JournalServiceInterface
 	{
 		return [
 			new BookingEventProcessor(),
-			new ResourceEventProcessor(
-				Container::getDelayedTaskService(),
-				Container::getAiAgentLauncher(),
-			),
+			new ResourceEventProcessor(Container::getDelayedTaskService()),
 			new ResourceTypeEventProcessor(),
 			new WaitListItemEventProcessor(),
 			new CounterEventProcessor(),

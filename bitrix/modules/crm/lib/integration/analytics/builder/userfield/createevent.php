@@ -8,11 +8,11 @@ use Bitrix\Crm\Integration\Analytics\Dictionary;
 
 final class CreateEvent extends AbstractBuilder
 {
-	private string $source = CreateContext::SOURCE_DEFAULT;
+	private string $creationContext = Dictionary::SUB_SECTION_USERFIELD_DEFAULT;
 
-	public function setSource(string $source): self
+	public function setCreationContext(string $creationContext): self
 	{
-		$this->source = $source;
+		$this->creationContext = $creationContext;
 
 		return $this;
 	}
@@ -22,21 +22,21 @@ final class CreateEvent extends AbstractBuilder
 		return Dictionary::TOOL_CRM;
 	}
 
-	public function fillByContext(CreateContext $createContext): self
+	public function fillByContext(CreateContext $context): self
 	{
-		$this->setSource($createContext->source);
+		$this->setCreationContext($context->createFrom);
 
 		return $this;
 	}
 
 	protected function buildCustomData(): array
 	{
-		$this->setSection(Dictionary::UNKNOWN);
+		$this->setSection($this->creationContext);
 
 		return [
-			'category' => Dictionary::CATEGORY_USERFIELD_OPERATIONS,
-			'event' => Dictionary::EVENT_USERFIELD_CREATE,
-			'type' => $this->source,
+			'category' => Dictionary::CATEGORY_ENTITY_OPERATIONS,
+			'event' => Dictionary::EVENT_ENTITY_CREATE,
+			'type' => Dictionary::TYPE_USERFIELD,
 		];
 	}
 }

@@ -1,4 +1,0 @@
-<?php
-$MESS["DISK_SPECIAL_ACCESS_PROVIDER_ITEM_AUTHORIZED_USER"] = "Барлық авторландырылған пайдаланушылар";
-$MESS["DISK_SPECIAL_ACCESS_PROVIDER_ITEM_CREATOR"] = "Автор";
-$MESS["DISK_SPECIAL_ACCESS_PROVIDER_TAB_TITLE"] = "Басқа рөлдер";

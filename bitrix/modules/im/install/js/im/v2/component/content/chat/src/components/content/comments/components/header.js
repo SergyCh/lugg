@@ -1,9 +1,5 @@
-import { BIcon, Outline } from 'ui.icon-set.api.vue';
-import 'ui.icon-set.outline';
-
 import { EventType, ActionByRole } from 'im.v2.const';
 import { AvatarSize, ChatAvatar } from 'im.v2.component.elements.avatar';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { PermissionManager } from 'im.v2.lib.permission';
 import { ChatHeader } from 'im.v2.component.content.elements';
 
@@ -17,7 +13,7 @@ import type { ImModelChat } from 'im.v2.model';
 // @vue/component
 export const CommentsHeader = {
 	name: 'CommentsHeader',
-	components: { ChatHeader, ChatAvatar, SubscribeToggle, BIcon },
+	components: { ChatHeader, ChatAvatar, SubscribeToggle },
 	props:
 	{
 		dialogId: {
@@ -29,10 +25,6 @@ export const CommentsHeader = {
 			required: true,
 		},
 	},
-	setup(): Object
-	{
-		return { Outline };
-	},
 	computed:
 	{
 		AvatarSize: () => AvatarSize,
@@ -43,10 +35,6 @@ export const CommentsHeader = {
 		showSubscribeToggle(): boolean
 		{
 			return PermissionManager.getInstance().canPerformActionByRole(ActionByRole.subscribeToComments, this.dialogId);
-		},
-		isAirDesignEnabled(): boolean
-		{
-			return FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
 		},
 	},
 	methods:
@@ -68,25 +56,16 @@ export const CommentsHeader = {
 		<ChatHeader
 			:dialogId="dialogId"
 			class="bx-im-comment-header__container"
-			:class="{'--air': isAirDesignEnabled}"
 		>
 			<template #left>
-				<BIcon
-					v-if="isAirDesignEnabled"
-					:name="Outline.CHEVRON_LEFT_L"
-					:hoverable="true"
-					class="bx-im-comment-header__back-icon"
-					data-testid="im-comments-header-back-btn"
-					@click="onBackClick"
-				/>
-				<div v-else @click="onBackClick" class="bx-im-comment-header__back"></div>
+				<div @click="onBackClick" class="bx-im-comment-header__back"></div>
 				<div class="bx-im-comment-header__info">
 					<div class="bx-im-comment-header__title">{{ loc('IM_CONTENT_COMMENTS_HEADER_TITLE') }}</div>
 					<div class="bx-im-comment-header__subtitle">
 						<div class="bx-im-comment-header__subtitle_avatar">
 							<ChatAvatar :avatarDialogId="channelId" :size="AvatarSize.XS" />
 						</div>
-						<div class="bx-im-comment-header__subtitle_text --ellipsis">{{ channel.name }}</div>
+						<div class="bx-im-comment-header__subtitle_text">{{ channel.name }}</div>
 					</div>
 				</div>
 			</template>

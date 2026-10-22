@@ -1,6 +1,6 @@
-import { type MenuItemOptions, type MenuSectionOptions } from 'ui.system.menu';
-
 import { MessageMenu, MenuSectionCode, NestedMenuSectionCode } from './message-base';
+
+import type { MenuItemOptions, MenuSectionOptions } from 'ui.system.menu';
 
 export class TaskCommentsMessageMenu extends MessageMenu
 {
@@ -11,7 +11,6 @@ export class TaskCommentsMessageMenu extends MessageMenu
 			this.getCopyItem(),
 			this.getEditItem(),
 			this.getDownloadFileItem(),
-			this.getForwardItem(),
 			this.getAskCopilotItem(),
 			this.getCreateTaskItem(),
 			this.getAddResultItem(),
@@ -21,7 +20,6 @@ export class TaskCommentsMessageMenu extends MessageMenu
 
 		const secondGroupItems = [
 			this.getDeleteItem(),
-			this.getSelectItem(),
 		];
 
 		return [

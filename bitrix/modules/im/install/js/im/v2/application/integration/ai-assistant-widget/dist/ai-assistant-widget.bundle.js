@@ -2,283 +2,54 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, im_v2_css_tokens, im_v2_application_core, im_v2_lib_utils, main_core_events, im_v2_const, im_v2_component_textarea, im_v2_lib_analytics, im_v2_lib_copilot, im_v2_lib_draft, im_v2_lib_logger, im_v2_lib_messageNotifier, im_v2_lib_notifier, im_v2_provider_service_chat, im_v2_provider_service_copilot, im_v2_provider_service_sending, im_v2_lib_feature, im_v2_css_classes, im_v2_lib_init, im_v2_component_animation, im_v2_component_content_chat, im_v2_component_dialog_chat, im_v2_lib_theme, ui_iconSet_api_vue, im_v2_component_elements_avatar, im_v2_component_elements_chatTitle, im_v2_component_list_container_aiAssistant, im_v2_component_content_elements, im_v2_component_list_items_copilot) {
+(function (exports, im_v2_application_core, im_v2_css_classes, im_v2_lib_feature, im_v2_const, im_v2_lib_analytics, im_v2_lib_draft, im_v2_lib_logger, im_v2_provider_service_chat, im_v2_provider_service_copilot, main_core_events, im_v2_component_animation, im_v2_component_content_chat, im_v2_lib_theme, ui_iconSet_api_vue, im_v2_component_elements_avatar, im_v2_component_elements_chatTitle, im_v2_component_list_items_copilot, im_v2_component_elements_loader, im_v2_lib_messageNotifier) {
 	'use strict';
 
-	class WidgetChatManager extends main_core_events.EventEmitter {
+	class WidgetChatManager {
 		static #instance;
-		static events = {
-			onDialogIdChange: 'onDialogIdChange'
-		};
 		#store;
 		#chatService;
 		#copilotChatService;
 		#copilotRecentService;
-		#copilotManager;
-		#currentDialogId = null;
-		#draftDialogId = null;
-		#draftRealDialogId = null;
-		#isPromotingDraft = false;
-		#isInterceptingFirstMessage = false;
-		#isBitrixGptMode;
 		static getInstance() {
 			if (!this.#instance) {
 				this.#instance = new this();
 			}
 			return this.#instance;
 		}
-		get isBitrixGptMode() {
-			return this.#isBitrixGptMode;
-		}
 		constructor() {
-			super();
-			this.setEventNamespace('BX.Im.AiAssistantWidget.WidgetChatManager');
 			this.#store = im_v2_application_core.Core.getStore();
 			this.#chatService = new im_v2_provider_service_chat.ChatService();
 			this.#copilotChatService = new im_v2_provider_service_copilot.CopilotChatService();
 			this.#copilotRecentService = new im_v2_provider_service_copilot.CopilotRecentService();
-			this.#copilotManager = new im_v2_lib_copilot.CopilotManager();
-			this.#isBitrixGptMode = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available) && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.copilotAvailable) && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.copilotActive);
 		}
-		async changeDialog(dialogId) {
-			if (!this.#isBitrixGptMode) {
-				im_v2_lib_logger.Logger.warn(`WidgetChatManager: changeDialog(${dialogId}) ignored: not in bitrixGpt mode`);
-				return false;
-			}
-			if (!(await this.#isCandidateBitrixGptChat(dialogId))) {
-				im_v2_lib_logger.Logger.warn(`WidgetChatManager: ${dialogId} is not a bitrixGpt chat, changeDialog aborted`);
-				return false;
-			}
-			return this.loadChat(dialogId);
-		}
-		#setCurrentDialogId(dialogId) {
-			if (this.#currentDialogId === dialogId) {
-				return;
-			}
-			this.#currentDialogId = dialogId;
-			this.emit(WidgetChatManager.events.onDialogIdChange, {
-				dialogId
-			});
-		}
-		async resolveInitialChat(candidateDialogId = null) {
-			if (this.#currentDialogId) {
-				return this.#currentDialogId;
-			}
-			if (candidateDialogId && (await this.#isCandidateBitrixGptChat(candidateDialogId)) && (await this.loadChat(candidateDialogId))) {
-				return candidateDialogId;
-			}
+		async resolveInitialChat() {
 			const savedDialogId = this.#getSavedDialogId();
 			if (savedDialogId && (await this.loadChat(savedDialogId))) {
 				return savedDialogId;
 			}
-			if (im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCopilotDraftChatAvailable)) {
-				return this.startDraftChat();
-			}
 			return this.#openFallbackChat();
 		}
-		startDraftChat() {
-			const tempDialogId = this.#copilotManager.draftChatCreate();
-			if (!tempDialogId) {
-				return '';
-			}
-
-			// a genuinely new draft opens a fresh promotion cycle; reusing the same live draft
-			// (draftChatCreate is idempotent) must not reset an in-flight promotion guard
-			if (tempDialogId !== this.#draftDialogId) {
-				this.#isPromotingDraft = false;
-				this.#draftRealDialogId = null;
-			}
-			this.#draftDialogId = tempDialogId;
-			this.#captureDraftRealDialogId(tempDialogId);
-			this.#subscribeFirstMessageInterceptor();
-			this.#setCurrentDialogId(tempDialogId);
-			void this.#store.dispatch('copilot/setWidgetDialogId', tempDialogId);
-			return tempDialogId;
-		}
-
-		// the start screen swaps its textarea onto the real chat once the background fetch
-		// resolves, so onBeforeSendMessage arrives with the real dialogId, not the temp one
-		#captureDraftRealDialogId(tempDialogId) {
-			const realPromise = this.#copilotManager.draftChatGetRealPromise();
-			if (!realPromise) {
-				return;
-			}
-			void realPromise.then(realDialogId => {
-				// the draft may have been disposed or replaced while the fetch was in flight
-				if (realDialogId && this.#draftDialogId === tempDialogId) {
-					this.#draftRealDialogId = realDialogId;
-				}
-			});
-		}
-		getDraftRealPromise() {
-			return this.#copilotManager.draftChatGetRealPromise();
-		}
-		hasActiveDraft() {
-			return Boolean(this.#draftDialogId);
-		}
-
-		// stable draft key for the start-screen textarea, not the temp dialog id
-		getEmptyStateDraftDialogId() {
-			return `bgpt-widget-empty-state-${im_v2_application_core.Core.getSiteId()}-${im_v2_application_core.Core.getUserId()}`;
-		}
-		disposeDraftChat() {
-			if (!this.#draftDialogId) {
-				return;
-			}
-			this.#unsubscribeFirstMessageInterceptor();
-			this.#copilotManager.draftChatDispose();
-			this.#draftDialogId = null;
-			this.#draftRealDialogId = null;
-			this.#isPromotingDraft = false;
-		}
-		async sendFirstMessage(text) {
-			if (this.#isPromotingDraft) {
-				return;
-			}
-			this.#isPromotingDraft = true;
-			let promoted = false;
-			try {
-				const realDialogId = await this.getDraftRealPromise();
-				if (!realDialogId) {
-					this.#restartDraftChat();
-					im_v2_lib_notifier.Notifier.onDefaultError();
-					return;
-				}
-				void im_v2_provider_service_sending.SendingService.getInstance().sendMessage({
-					text,
-					dialogId: realDialogId
-				});
-				// let CopilotWidgetChatContent animate the start-screen → chat reveal for this send only
-				void this.#store.dispatch('copilot/setSentChatDialogId', realDialogId);
-				this.#finishDraftPromotion(realDialogId);
-				// this send is ours (typed or picked as a suggestion), so the typed start-screen
-				// text is spent: a promotion triggered by an activation from elsewhere keeps it
-				this.#clearEmptyStateDraft();
-				promoted = true;
-				this.#sendCreateAnalytics(realDialogId);
-			} finally {
-				// on success the draft has become the real chat, so the guard stays raised to
-				// keep the promotion single-shot; only a failed promotion re-opens it for retry
-				if (!promoted) {
-					this.#isPromotingDraft = false;
-				}
-			}
-		}
-
-		// the file-upload send path never emits onBeforeSendMessage, so the start screen reports
-		// the draft chat activation here and the promotion happens on the same terms as a typed
-		// first send: single-shot, with the reveal mark and the create analytics
-		promoteDraftChat(dialogId) {
-			if (this.#isPromotingDraft || !dialogId || dialogId !== this.#draftRealDialogId) {
-				return;
-			}
-			this.#isPromotingDraft = true;
-			void this.#store.dispatch('copilot/setSentChatDialogId', dialogId);
-			this.#finishDraftPromotion(dialogId);
-			this.#sendCreateAnalytics(dialogId);
-		}
-		#restartDraftChat() {
-			// a failed background fetch leaves CopilotManager's real-chat promise resolved to
-			// null; release that draft and start a fresh one so the next send issues a new
-			// background fetch. the typed text survives — the start screen keeps it under a
-			// stable draft key, independent of the temp dialog id.
-			this.#copilotManager.draftChatDispose();
-			this.#draftDialogId = null;
-			this.startDraftChat();
-		}
-		#finishDraftPromotion(dialogId) {
-			this.#draftDialogId = null;
-			this.#draftRealDialogId = null;
-			this.#unsubscribeFirstMessageInterceptor();
-			this.#setCurrentDialogId(dialogId);
-			this.#saveDialogId(dialogId);
-			void this.#store.dispatch('copilot/setWidgetDialogId', dialogId);
-
-			// release the promoted draft's CopilotManager state (its background fetch already
-			// resolved) so the next startDraftChat mints a fresh temp id and real-chat promise
-			this.#copilotManager.draftChatDispose();
-		}
-		#clearEmptyStateDraft() {
-			const draftKey = this.getEmptyStateDraftDialogId();
-			const draftManager = im_v2_lib_draft.DraftManager.getInstance();
-			// empty write schedules the storage removal; clearDraft drops the in-memory copy
-			draftManager.setDraftText(draftKey, '');
-			draftManager.clearDraft(draftKey);
-		}
-		#sendCreateAnalytics(dialogId) {
-			im_v2_lib_analytics.Analytics.getInstance().copilot.onCreateChatFromWidget(dialogId);
-			im_v2_lib_analytics.Analytics.getInstance().ignoreNextChatOpen(dialogId);
-		}
-		#isCurrentDialogReal() {
-			if (!this.#currentDialogId) {
-				return false;
-			}
-			return !this.#store.getters['copilot/chats/isTempChat'](this.#currentDialogId);
-		}
-		#subscribeFirstMessageInterceptor() {
-			if (this.#isInterceptingFirstMessage) {
-				return;
-			}
-			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.textarea.onBeforeSendMessage, this.#onBeforeSendFirstMessage);
-			this.#isInterceptingFirstMessage = true;
-		}
-		#unsubscribeFirstMessageInterceptor() {
-			if (!this.#isInterceptingFirstMessage) {
-				return;
-			}
-			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.textarea.onBeforeSendMessage, this.#onBeforeSendFirstMessage);
-			this.#isInterceptingFirstMessage = false;
-		}
-		#onBeforeSendFirstMessage = async event => {
-			const {
-				dialogId,
-				text
-			} = event.getData();
-			if (dialogId !== this.#draftDialogId && dialogId !== this.#draftRealDialogId) {
-				return im_v2_component_textarea.BeforeSendMessageAction.proceed;
-			}
-			await this.sendFirstMessage(text);
-			return this.#isCurrentDialogReal() ? im_v2_component_textarea.BeforeSendMessageAction.cancel : im_v2_component_textarea.BeforeSendMessageAction.cancelKeepText;
-		};
-		async #isCandidateBitrixGptChat(dialogId) {
-			let chat = this.#store.getters['chats/get'](dialogId);
-			if (!chat) {
-				try {
-					await this.#chatService.loadChat(dialogId);
-				} catch {
-					return false;
-				}
-				chat = this.#store.getters['chats/get'](dialogId);
-			}
-			return this.#isBitrixGptChat(chat);
-		}
-		#isBitrixGptChat(chat) {
-			return chat?.type === im_v2_const.ChatType.copilot;
-		}
 		async loadChat(dialogId) {
-			// navigation, not a send: drop the sent-chat mark so a plain open never animates
-			void this.#store.dispatch('copilot/setSentChatDialogId', '');
+			this.#saveDialogId(dialogId);
 			const existingDialog = this.#store.getters['chats/get'](dialogId);
 			if (existingDialog?.inited) {
 				im_v2_lib_logger.Logger.warn(`WidgetChatManager: chat ${existingDialog.chatId} is already loaded`);
-			} else {
-				im_v2_lib_logger.Logger.warn(`WidgetChatManager: loading chat ${dialogId}`);
-				try {
-					await this.#chatService.loadChatWithMessages(dialogId);
-					im_v2_lib_logger.Logger.warn(`WidgetChatManager: chat ${dialogId} is loaded`);
-				} catch (error) {
-					im_v2_lib_logger.Logger.warn(`WidgetChatManager: error loading chat ${dialogId}`, error);
-					return false;
-				}
-				this.#sendOpenChatAnalytics(dialogId);
+				return true;
 			}
-			this.#setCurrentDialogId(dialogId);
-			this.#saveDialogId(dialogId);
-			void this.#store.dispatch('copilot/setWidgetDialogId', dialogId);
+			im_v2_lib_logger.Logger.warn(`WidgetChatManager: loading chat ${dialogId}`);
+			try {
+				await this.#chatService.loadChatWithMessages(dialogId);
+				im_v2_lib_logger.Logger.warn(`WidgetChatManager: chat ${dialogId} is loaded`);
+			} catch (error) {
+				im_v2_lib_logger.Logger.warn(`WidgetChatManager: error loading chat ${dialogId}`, error);
+				this.#removeSavedDialogId();
+				return false;
+			}
+			this.#sendOpenChatAnalytics(dialogId);
 			return true;
 		}
 		async selectAndOpenChat(dialogId, previousDialogId) {
-			this.disposeDraftChat();
 			if (await this.loadChat(dialogId)) {
 				return dialogId;
 			}
@@ -287,10 +58,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		async createNewChat() {
 			const newDialogId = await this.#copilotChatService.createDefaultChat();
-			this.#sendCreateAnalytics(newDialogId);
-			this.#setCurrentDialogId(newDialogId);
 			this.#saveDialogId(newDialogId);
-			void this.#store.dispatch('copilot/setWidgetDialogId', newDialogId);
 			return newDialogId;
 		}
 		async #openFallbackChat() {
@@ -314,8 +82,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			sessionStorage.removeItem(this.#buildStorageKey());
 		}
 		#buildStorageKey() {
-			const storageKeyPrefix = this.#isBitrixGptMode ? 'im-ai-assistant' : 'im-ai-marta';
-			return `${storageKeyPrefix}-widget-${im_v2_const.LocalStorageKey.copilotWidgetLastDialogId}`;
+			return `im-v2-copilot-widget-${im_v2_const.LocalStorageKey.copilotWidgetLastDialogId}`;
 		}
 		async #getFirstRecentDialogId() {
 			await this.#copilotRecentService.loadFirstPage();
@@ -327,40 +94,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return recentItems[0].dialogId;
 		}
-		subscribeNotifier() {
-			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.notifier.onBeforeShowMessage, this.#onBeforeNotificationShow);
-		}
-		unsubscribeNotifier() {
-			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.notifier.onBeforeShowMessage, this.#onBeforeNotificationShow);
-		}
-		clearWidgetState() {
-			this.disposeDraftChat();
-			this.#setCurrentDialogId(null);
-			void this.#store.dispatch('copilot/setWidgetDialogId', '');
-		}
-		sendSuggestion(text) {
-			if (!text || !this.#currentDialogId) {
-				return;
-			}
-			void im_v2_provider_service_sending.SendingService.getInstance().sendMessage({
-				text,
-				dialogId: this.#currentDialogId
-			});
-		}
 		setRecentDraftText(dialogId) {
 			if (!dialogId) {
 				return;
 			}
 			im_v2_lib_draft.DraftManager.getInstance().setRecentDraftText(dialogId);
 		}
-		#onBeforeNotificationShow = event => {
-			const eventData = event.getData();
-			const currentDialogId = this.#currentDialogId;
-			if (eventData.dialogId !== currentDialogId) {
-				return im_v2_lib_messageNotifier.NotifierShowMessageAction.show;
-			}
-			return im_v2_lib_messageNotifier.NotifierShowMessageAction.skip;
-		};
 		#sendOpenChatAnalytics(dialogId) {
 			const dialog = this.#store.getters['chats/get'](dialogId);
 			if (!dialog) {
@@ -379,9 +118,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		components: {
 			BIcon: ui_iconSet_api_vue.BIcon,
 			ChatAvatar: im_v2_component_elements_avatar.ChatAvatar,
-			ChatTitle: im_v2_component_elements_chatTitle.ChatTitle,
-			EditableChatTitle: im_v2_component_elements_chatTitle.EditableChatTitle,
-			AiAssistantCreateChatButton: im_v2_component_list_container_aiAssistant.AiAssistantCreateChatButton
+			EditableChatTitle: im_v2_component_elements_chatTitle.EditableChatTitle
 		},
 		props: {
 			dialogId: {
@@ -391,17 +128,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			withListToggle: {
 				type: Boolean,
 				default: false
-			},
-			isCreating: {
-				type: Boolean,
-				default: false
-			},
-			isStartScreen: {
-				type: Boolean,
-				default: false
 			}
 		},
-		emits: ['toggleList', 'createChat'],
+		emits: ['toggleList'],
 		computed: {
 			AvatarSize: () => im_v2_component_elements_avatar.AvatarSize,
 			OutlineIcons: () => ui_iconSet_api_vue.Outline,
@@ -411,21 +140,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			isInited() {
 				return this.dialog.inited;
 			},
-			isCopilot2026Styles() {
-				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available);
-			},
-			closeIcon() {
-				return this.isCopilot2026Styles ? ui_iconSet_api_vue.Outline.CHEVRON_RIGHT_L : ui_iconSet_api_vue.Outline.CROSS_L;
-			},
-			newChatTitle() {
-				return this.loc('IM_AI_ASSISTANT_WIDGET_HEADER_NEW_CHAT');
-			},
 			subtitle() {
-				const isBitrixGptV2Available = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available);
-				const agentName = this.$store.getters['copilot/getAgentName'];
-				if (isBitrixGptV2Available && agentName) {
-					return agentName;
-				}
 				return this.loc('IM_CONTENT_AI_ASSISTANT_CHAT_HEADER_TITLE');
 			}
 		},
@@ -439,23 +154,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			onMinimize() {
 				main_core_events.EventEmitter.emit(MINIMIZE_EVENT_NAME$1);
 			},
-			createChat() {
-				im_v2_lib_analytics.Analytics.getInstance().aiAssistant.onChatCreateClick();
-				this.$emit('createChat');
-			},
-			loc(phraseCode) {
-				return this.$Bitrix.Loc.getMessage(phraseCode);
+			loc(phrase) {
+				return this.$Bitrix.Loc.getMessage(phrase);
 			}
 		},
 		template: `
-		<div :class="['bx-im-ai-assistant-chat-header__container', {'--legacy': !isCopilot2026Styles}]">
+		<div class="bx-im-ai-assistant-chat-header__container">
 			<BIcon
 				v-if="withListToggle"
 				:name="OutlineIcons.RECENT_ITEMS"
 				:hoverable="true"
 				class="bx-im-ai-assistant-chat-header__back"
 				@click="$emit('toggleList')"
-			/> 
+			/>
 			<div class="bx-im-ai-assistant-chat-header__avatar">
 				<ChatAvatar
 					:avatarDialogId="dialogId"
@@ -464,140 +175,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/>
 			</div>
 			<div class="bx-im-ai-assistant-chat-header__info">
-				<ChatTitle v-if="isStartScreen" :dialogId="dialogId" :text="newChatTitle" :withLeftIcon="false"/>
-				<EditableChatTitle v-else :dialogId="dialogId" @newTitleSubmit="onNewTitleSubmit"/>
+				<EditableChatTitle :dialogId="dialogId" @newTitleSubmit="onNewTitleSubmit"/>
 				<div class="bx-im-ai-assistant-chat-header__subtitle">
 					{{ subtitle }}
 				</div>
 			</div>
-			<div v-if="isInited && isCopilot2026Styles" class="bx-im-ai-assistant-chat-header__create-chat">
-				<AiAssistantCreateChatButton
-					:isCreating="isCreating"
-					@newChat="createChat"
-				/>
-			</div>
 			<BIcon
-				v-if="isInited || isStartScreen"
-				:name="closeIcon"
+				v-if="isInited"
+				:name="OutlineIcons.CROSS_L"
 				:hoverable="true"
 				:title="loc('IM_AI_ASSISTANT_WIDGET_MINIMIZE')"
-				data-testid="ai-assistant-widget-minimize-button"
 				class="bx-im-ai-assistant-chat-header__icon"
 				@click="onMinimize"
 			/>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const AiAssistantWidgetEmptyState = {
-		name: 'AiAssistantWidgetEmptyState',
-		components: {
-			AiAssistantEmptyStateView: im_v2_component_content_chat.AiAssistantEmptyStateView,
-			ChatContentDisclaimer: im_v2_component_content_elements.ChatContentDisclaimer,
-			DropArea: im_v2_component_content_elements.DropArea
-		},
-		props: {
-			dialogId: {
-				type: String,
-				default: ''
-			}
-		},
-		emits: ['selectSuggestion'],
-		data() {
-			return {
-				// the textarea targets the draft's real chat once it resolves, mirroring the
-				// central AiAssistantEmptyState.syncRealDialogId: the temp draft is never
-				// `inited`, so keeping it as the textarea target latches the send guard off
-				// after dialogReady resolves. swapping to the real (inited) chat keeps
-				// dialogInited true and lets the first message go out.
-				currentDialogId: this.dialogId,
-				deferredDialogPromise: null,
-				dropAreaContainer: null
-			};
-		},
-		computed: {
-			AiAssistantSuggestionDesign: () => im_v2_component_content_chat.AiAssistantSuggestionDesign,
-			isFileUploadEnabled() {
-				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCopilotFileUploadAvailable);
-			},
-			isTempChat() {
-				return this.$store.getters['copilot/chats/isTempChat'](this.currentDialogId);
-			},
-			withDropArea() {
-				return this.isFileUploadEnabled && !this.isTempChat && Boolean(this.dropAreaContainer);
-			},
-			suggestions() {
-				return this.$store.getters['copilot/getSuggests'];
-			},
-			withDraft() {
-				return {
-					draftDialogId: WidgetChatManager.getInstance().getEmptyStateDraftDialogId()
-				};
-			},
-			textareaHeightConfig() {
-				return {
-					storageKey: im_v2_const.LocalStorageKey.textareaHeightAiAssistantWidget
-				};
-			},
-			// mirrors the central AiAssistantEmptyState: the draft's real chat counts as activated
-			// once it owns a recent entry or a message, whichever send path produced it
-			isCurrentChatActivated() {
-				if (!this.currentDialogId) {
-					return false;
-				}
-				if (this.$store.getters['recent/get'](this.currentDialogId)) {
-					return true;
-				}
-				const chatId = this.$store.getters['chats/get'](this.currentDialogId)?.chatId ?? 0;
-				if (chatId <= 0) {
-					return false;
-				}
-				return Boolean(this.$store.state.messages.chatCollection[chatId]?.size);
-			}
-		},
-		watch: {
-			isCurrentChatActivated(isActivated) {
-				if (isActivated) {
-					WidgetChatManager.getInstance().promoteDraftChat(this.currentDialogId);
-				}
-			}
-		},
-		created() {
-			this.deferredDialogPromise = WidgetChatManager.getInstance().getDraftRealPromise();
-			void this.syncRealDialogId();
-		},
-		mounted() {
-			this.dropAreaContainer = this.$refs.container;
-		},
-		methods: {
-			async syncRealDialogId() {
-				const realDialogId = await WidgetChatManager.getInstance().getDraftRealPromise();
-				if (realDialogId) {
-					this.currentDialogId = realDialogId;
-				}
-			},
-			onSuggestionSelect({
-				text
-			}) {
-				this.$emit('selectSuggestion', text);
-			}
-		},
-		template: `
-		<div class="bx-im-ai-assistant-widget-empty-state --ui-context-content-light" data-testid="ai-assistant-widget-start-screen" ref="container">
-			<AiAssistantEmptyStateView
-				:suggestions="suggestions"
-				:dialogId="currentDialogId"
-				:withTextArea="true"
-				:withDraft="withDraft"
-				:suggestionDesign="AiAssistantSuggestionDesign.gradient"
-				:deferredDialogPromise="deferredDialogPromise"
-				:isFileUploadEnabled="isFileUploadEnabled"
-				:heightConfig="textareaHeightConfig"
-				@selectSuggestion="onSuggestionSelect"
-			/>
-			<ChatContentDisclaimer :dialogId="currentDialogId" :forceVisible="true"/>
-			<DropArea v-if="withDropArea" :key="currentDialogId" :dialogId="currentDialogId" :container="dropAreaContainer" data-testid="ai-assistant-widget-start-screen-drop-area"/>
 		</div>
 	`
 	};
@@ -607,9 +197,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		name: 'CopilotWidgetChatContent',
 		components: {
 			CopilotContent: im_v2_component_content_chat.CopilotContent,
-			ChatDialog: im_v2_component_dialog_chat.ChatDialog,
-			AiAssistantWidgetChatHeader,
-			AiAssistantWidgetEmptyState
+			AiAssistantWidgetChatHeader
 		},
 		props: {
 			dialogId: {
@@ -619,88 +207,26 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			withSidebar: {
 				type: Boolean,
 				default: true
-			},
-			isCreatingChat: {
-				type: Boolean,
-				default: false
 			}
 		},
-		emits: ['toggleList', 'createChat', 'selectSuggestion'],
-		data() {
-			return {
-				animateSwapOnSend: false
-			};
-		},
-		watch: {
-			showStartScreen(isStartScreen, wasStartScreen) {
-				// animate the start screen → chat swap only when it is caused by a send; plain
-				// navigation to an existing chat carries no mark, so it stays instant
-				this.animateSwapOnSend = wasStartScreen && !isStartScreen && this.$store.getters['copilot/isWidgetChatOpenedBySend'](this.dialogId);
-			}
-		},
+		emits: ['toggleList'],
 		computed: {
-			SpecialBackground: () => im_v2_lib_theme.SpecialBackground,
-			heightConfig: () => ({
-				storageKey: im_v2_const.LocalStorageKey.textareaHeightAiAssistantWidget
-			}),
-			isTempChat() {
-				return this.$store.getters['copilot/chats/isTempChat'](this.dialogId);
-			},
-			showStartScreen() {
-				if (this.isTempChat) {
-					return true;
-				}
-
-				// no dialog resolved yet: show the start screen instead of a DialogLoader,
-				// but only on a clean open (a draft is active). while a saved chat is being
-				// restored no draft exists, so the loader stays.
-				return !this.dialogId && WidgetChatManager.getInstance().hasActiveDraft();
-			}
+			SpecialBackground: () => im_v2_lib_theme.SpecialBackground
 		},
 		template: `
-		<Transition name="im-widget-start-reveal" :css="animateSwapOnSend" :duration="400">
-		<div v-if="showStartScreen" class="bx-im-ai-assistant-widget-start-screen-content --ui-context-content-light" data-testid="ai-assistant-widget-start-screen-content">
-			<div class="--ui-context-content-dark">
+		<CopilotContent
+			:dialogId="dialogId"
+			:withSidebar="withSidebar"
+			:themeId="SpecialBackground.transparent"
+		>
+			<template #header>
 				<AiAssistantWidgetChatHeader
 					:dialogId="dialogId"
 					:withListToggle="true"
-					:isCreating="isCreatingChat"
-					:isStartScreen="true"
 					@toggleList="$emit('toggleList')"
-					@createChat="$emit('createChat')"
 				/>
-			</div>
-			<AiAssistantWidgetEmptyState
-				:key="dialogId"
-				:dialogId="dialogId"
-				@selectSuggestion="$emit('selectSuggestion', $event)"
-			/>
-		</div>
-		<CopilotContent
-			v-else
-			:dialogId="dialogId"
-			:withSidebar="withSidebar"
-			:backgroundId="SpecialBackground.transparent"
-			:heightConfig="heightConfig"
-		>
-			<template #header>
-				<div class="--ui-context-content-dark">
-					<AiAssistantWidgetChatHeader
-						:dialogId="dialogId"
-						:withListToggle="true"
-						:isCreating="isCreatingChat"
-						@toggleList="$emit('toggleList')"
-						@createChat="$emit('createChat')"
-					/>
-				</div>
-			</template>
-			<template #dialog>
-				<div class="bx-im-ai-assistant-widget-dialog-context --ui-context-content-light">
-					<ChatDialog :dialogId="dialogId" :key="dialogId"/>
-				</div>
 			</template>
 		</CopilotContent>
-		</Transition>
 	`
 	};
 
@@ -709,7 +235,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		name: 'CopilotWidgetListHeader',
 		components: {
 			BIcon: ui_iconSet_api_vue.BIcon,
-			AiAssistantCreateChatButton: im_v2_component_list_container_aiAssistant.AiAssistantCreateChatButton
+			Spinner: im_v2_component_elements_loader.Spinner
 		},
 		props: {
 			isCreating: {
@@ -717,18 +243,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				default: false
 			}
 		},
-		emits: ['createChat', 'close'],
+		emits: ['newChat', 'close'],
 		computed: {
 			OutlineIcons: () => ui_iconSet_api_vue.Outline,
+			SpinnerColor: () => im_v2_component_elements_loader.SpinnerColor,
+			SpinnerSize: () => im_v2_component_elements_loader.SpinnerSize,
 			copilotName() {
 				return this.$store.getters['copilot/getName'];
 			}
 		},
 		methods: {
-			createChat() {
-				im_v2_lib_analytics.Analytics.getInstance().aiAssistant.onChatCreateClick();
-				this.$emit('createChat');
-			},
 			loc(phrase) {
 				return this.$Bitrix.Loc.getMessage(phrase);
 			}
@@ -739,10 +263,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				{{ copilotName }}
 			</div>
 			<div class="bx-im-copilot-widget-header__actions">
-				<AiAssistantCreateChatButton
-					:isCreating="isCreating"
-					@newChat="createChat"
-				/>
+				<div
+					class="bx-im-copilot-widget-header__create-chat"
+					:title="loc('IM_AI_ASSISTANT_WIDGET_HEADER_NEW_CHAT')"
+				>
+					<div class="bx-im-copilot-widget-header__create-chat">
+						<Spinner 
+							v-if="isCreating" 
+							:size="SpinnerSize.XS"
+							:color="SpinnerColor.copilot"
+						/>
+						<BIcon
+							v-else
+							class="bx-im-copilot-widget-header__create-chat_icon"
+							:name="OutlineIcons.PLUS_L"
+							:hoverable="true"
+							@click="$emit('newChat')"
+						/>
+					</div>
+				</div>
 				<div
 					class="bx-im-copilot-widget-header__close"
 					:title="loc('IM_AI_ASSISTANT_WIDGET_HEADER_CLOSE')"
@@ -774,14 +313,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			withSidebar: {
 				type: Boolean,
 				default: true
+			},
+			isCreating: {
+				type: Boolean,
+				default: false
 			}
 		},
-		emits: ['close', 'chatSelect', 'createChat'],
+		emits: ['newChat', 'close', 'chatSelect'],
 		template: `
 		<div class="bx-im-ai-assistant-chat-recent-list">
 			<CopilotWidgetListHeader
+				:isCreating="isCreating"
+				@newChat="$emit('newChat')"
 				@close="$emit('close')"
-				@createChat="$emit('createChat')"
 			/>
 			<CopilotList @selectChat="$emit('chatSelect', $event)"/>
 		</div>
@@ -798,6 +342,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			CopilotWidgetRecentList,
 			CopilotWidgetChatContent
 		},
+		emits: ['select', 'createChat', 'recentVisibilityChanged'],
 		props: {
 			dialogId: {
 				type: String,
@@ -808,14 +353,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				default: false
 			}
 		},
-		emits: ['select', 'createChat', 'recentVisibilityChanged', 'selectSuggestion'],
 		data() {
 			return {
 				isPanelOpen: false
 			};
-		},
-		mounted() {
-			im_v2_lib_analytics.Analytics.getInstance().aiAssistant.onOpenMiniChat();
 		},
 		methods: {
 			togglePanel() {
@@ -845,21 +386,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		<div class="bx-im-ai-assistant-widget-layout__container">
 			<main class="bx-im-ai-assistant-widget-layout__content">
 				<CopilotWidgetChatContent
+					v-if="dialogId"
 					:dialogId="dialogId"
 					:withSidebar="false"
-					:isCreatingChat="isCreatingChat"
 					@toggleList="togglePanel"
-					@createChat="onCreateChat"
-					@selectSuggestion="$emit('selectSuggestion', $event)"
 				/>
 			</main>
 
 			<SlideAnimation>
-				<aside class="bx-im-ai-assistant-widget-layout__panel-container --ui-context-content-light" v-if="isPanelOpen">
+				<aside class="bx-im-ai-assistant-widget-layout__panel-container" v-if="isPanelOpen">
 					<CopilotWidgetRecentList
+						:isCreating="isCreatingChat"
 						@chatSelect="selectDialog"
-						@createChat="onCreateChat"
 						@close="onHeaderClose"
+						@newChat="onCreateChat"
 					/>
 				</aside>
 			</SlideAnimation>
@@ -884,6 +424,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				default: true
 			}
 		},
+		created() {
+			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.notifier.onBeforeShowMessage, this.onBeforeNotificationShow);
+		},
+		beforeUnmount() {
+			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.notifier.onBeforeShowMessage, this.onBeforeNotificationShow);
+		},
+		methods: {
+			onBeforeNotificationShow(event) {
+				const eventData = event.getData();
+				if (eventData.dialogId !== this.dialogId) {
+					return im_v2_lib_messageNotifier.NotifierShowMessageAction.show;
+				}
+				return im_v2_lib_messageNotifier.NotifierShowMessageAction.skip;
+			}
+		},
 		template: `
 		<AiAssistantBotContent :dialogId="dialogId" :withSidebar="withSidebar">
 			<template #header>
@@ -901,7 +456,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			MartaWidgetChatContent
 		},
 		props: {
-			initialDialogId: {
+			botDialogId: {
 				type: String,
 				required: true
 			}
@@ -913,35 +468,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		},
 		computed: {
-			isBitrixGptMode() {
-				return WidgetChatManager.getInstance().isBitrixGptMode;
+			isCopilotMode() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available);
 			}
 		},
 		created() {
-			im_v2_lib_init.InitManager.init();
-			this.manager = WidgetChatManager.getInstance();
-			this.manager.subscribeNotifier();
-			this.manager.subscribe(WidgetChatManager.events.onDialogIdChange, this.onManagerDialogIdChange);
-			if (this.isBitrixGptMode) {
+			if (this.isCopilotMode) {
 				void this.resolveInitialChat();
 			} else {
-				void this.manager.loadChat(this.initialDialogId);
+				void WidgetChatManager.getInstance().loadChat(this.botDialogId);
 			}
 		},
-		beforeUnmount() {
-			this.manager.unsubscribeNotifier();
-			this.manager.unsubscribe(WidgetChatManager.events.onDialogIdChange, this.onManagerDialogIdChange);
-			this.manager.clearWidgetState();
-		},
 		methods: {
-			onManagerDialogIdChange(event) {
-				const {
-					dialogId
-				} = event.getData();
-				this.selectedDialogId = dialogId ?? '';
-			},
 			async resolveInitialChat() {
-				const dialogId = await WidgetChatManager.getInstance().resolveInitialChat(this.initialDialogId);
+				const dialogId = await WidgetChatManager.getInstance().resolveInitialChat();
 				if (dialogId) {
 					this.selectedDialogId = dialogId;
 				}
@@ -959,13 +499,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				WidgetChatManager.getInstance().setRecentDraftText(this.selectedDialogId);
 			},
 			async onCreateChat() {
-				if (im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCopilotDraftChatAvailable)) {
-					const tempDialogId = WidgetChatManager.getInstance().startDraftChat();
-					if (tempDialogId) {
-						this.selectedDialogId = tempDialogId;
-					}
-					return;
-				}
 				this.isCreatingChat = true;
 				try {
 					const newDialogId = await WidgetChatManager.getInstance().createNewChat();
@@ -975,30 +508,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				} finally {
 					this.isCreatingChat = false;
 				}
-			},
-			selectSuggestion(text) {
-				const manager = WidgetChatManager.getInstance();
-				if (manager.hasActiveDraft()) {
-					void manager.sendFirstMessage(text);
-					return;
-				}
-				manager.sendSuggestion(text);
 			}
 		},
 		template: `
-		<div class="bx-im-messenger__scope bx-im-ai-assistant-chat-opener__container">
+		<div class="bx-im-messenger__scope bx-im-ai-assistant-chat-opener__container --ui-context-content-light">
 			<CopilotWidgetLayout
-				v-if="isBitrixGptMode"
+				v-if="isCopilotMode"
 				:dialogId="selectedDialogId"
 				:isCreatingChat="isCreatingChat"
 				@select="onChangeDialogId"
 				@createChat="onCreateChat"
 				@recentVisibilityChanged="onRecentVisibilityChange"
-				@selectSuggestion="selectSuggestion"
 			/>
 			<MartaWidgetChatContent
 				v-else
-				:dialogId="initialDialogId"
+				:dialogId="botDialogId"
 				:withSidebar="false"
 			/>
 		</div>
@@ -1008,9 +532,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const APP_NAME = 'AiAssistantWidgetApplication';
 	class AiAssistantWidgetApplication {
 		#initPromise;
-		#params;
-		constructor(params = {}) {
-			this.#params = params;
+		constructor() {
 			this.#initPromise = this.#init();
 		}
 		ready() {
@@ -1026,7 +548,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (!rootContainer) {
 				return Promise.reject(new Error('Provide node or selector for root container'));
 			}
-			const dialogId = WidgetChatManager.getInstance().isBitrixGptMode ? this.#resolveDialogId(payload) ?? '' : aiAssistantBotId?.toString() ?? '';
+			const dialogId = aiAssistantBotId.toString();
 			return im_v2_application_core.Core.createVue(this, {
 				name: APP_NAME,
 				el: rootContainer,
@@ -1034,31 +556,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				components: {
 					AiAssistantWidgetChatOpener
 				},
-				template: `<AiAssistantWidgetChatOpener initialDialogId="${dialogId}" />`
+				template: `<AiAssistantWidgetChatOpener botDialogId="${dialogId}" />`
 			});
 		}
-		async changeDialog(targetChat) {
-			await this.ready();
-			if (!WidgetChatManager.getInstance().isBitrixGptMode) {
-				return false;
-			}
-			const dialogId = this.#resolveDialogId(targetChat);
-			if (!dialogId) {
-				return false;
-			}
-			return WidgetChatManager.getInstance().changeDialog(dialogId);
-		}
-		#resolveDialogId(targetChat) {
-			if (main_core.Type.isStringFilled(targetChat?.dialogId)) {
-				return targetChat.dialogId;
-			}
-			if (main_core.Type.isNumber(targetChat?.chatId)) {
-				return im_v2_lib_utils.Utils.dialog.buildChatDialogId(targetChat.chatId);
-			}
-			return null;
-		}
 		async #init() {
-			im_v2_application_core.Core.setApplicationData(this.#params);
 			await im_v2_application_core.Core.ready();
 			return this;
 		}
@@ -1066,5 +567,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	exports.AiAssistantWidgetApplication = AiAssistantWidgetApplication;
 
-})(this.BX.Messenger.v2.Application = this.BX.Messenger.v2.Application || {}, BX, BX.Messenger.v2.Css, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Event, BX.Messenger.v2.Const, BX.Messenger.v2.Component, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Css, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Dialog, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.List);
+})(this.BX.Messenger.v2.Application = this.BX.Messenger.v2.Application || {}, BX.Messenger.v2.Application, BX.Messenger.v2.Css, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Event, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib);
 //# sourceMappingURL=ai-assistant-widget.bundle.js.map

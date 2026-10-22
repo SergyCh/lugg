@@ -1,10 +1,6 @@
 <?php
 $MESS["BPCDA_FIELD_REQUIED"] = "Поле '#FIELD#' обов'язково для заповнення.";
 $MESS["BPSA_CHECK_LIST_ITEMS"] = "Чек-лист";
-$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_ERROR"] = "Чек-лист не може містити більше #LIMIT# пунктів.";
-$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_LIMITED"] = "До чек-листа додано лише перші #LIMIT# пунктів. Не створено пунктів: #COUNT#.";
-$MESS["BPSA_CHECK_LIST_ITEM_ADD_ERROR"] = "Не вдалося додати пункт чек-листа №#NUMBER#.";
-$MESS["BPSA_CHECK_LIST_ITEM_LENGTH_ERROR"] = "Текст пункту чек-листа не може перевищувати #LIMIT# символів.";
 $MESS["BPSA_CREATED_BY_ERROR"] = "Не вказаний постановник завдання.";
 $MESS["BPSA_CYCLING_ERROR_1"] = "Завдання не створене. Підозра на зациклення дії";
 $MESS["BPSA_TRACK_CLOSED"] = "Завдання завершене #DATE#";

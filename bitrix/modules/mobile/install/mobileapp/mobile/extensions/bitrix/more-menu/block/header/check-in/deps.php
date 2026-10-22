@@ -7,8 +7,6 @@ return [
 		'layout/ui/friendly-date',
 		'layout/ui/friendly-date/formatter-factory',
 		'loc',
-		'require-lazy',
-		'statemanager/redux/store',
 		'tokens',
 		'ui-system/blocks/icon',
 		'ui-system/form/buttons/button',
@@ -19,7 +17,7 @@ return [
 		'utils/string',
 		'utils/test',
 		'utils/validation',
+		'stafftrack:check-in-v2/enums',
 		'stafftrack:model/shift',
-		'stafftrack:statemanager/redux/slices/check-in',
 	],
 ];

@@ -1,12 +1,10 @@
 import { Runtime } from 'main.core';
 import { BaseEvent } from 'main.core.events';
-import { Model, normalizeAddCheckListFromTextPayload } from 'tasks.v2.const';
+import { Model } from 'tasks.v2.const';
 import type { CheckListModel } from 'tasks.v2.model.check-list';
 
-type AddCheckListPayload = { text: string, anchor?: ?HTMLElement };
-
-const emitAddCheckListDebounced = Runtime.debounce((component, payload: AddCheckListPayload) => {
-	component.$emit('addCheckList', payload);
+const emitAddCheckListDebounced = Runtime.debounce((component, checklistString) => {
+	component.$emit('addCheckList', checklistString);
 }, 500);
 
 // @vue/component
@@ -70,10 +68,9 @@ export const DescriptionCheckListMixin = {
 				this.handleCloseWithCheckList(checklistString);
 			}
 		},
-		handleCloseWithCheckList(payload: string | AddCheckListPayload): void
+		handleCloseWithCheckList(checklistString: string): void
 		{
-			// The AI path passes a string, the button path an object; normalize to one payload shape.
-			emitAddCheckListDebounced(this, normalizeAddCheckListFromTextPayload(payload));
+			emitAddCheckListDebounced(this, checklistString);
 		},
 		async handleBaasError(errorResult, bindElement): void
 		{

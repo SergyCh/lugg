@@ -9,21 +9,19 @@ use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Access\Update\DashboardGroupRights\Converter;
 use Bitrix\BIConnector\Configuration\Feature;
+use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
 use Bitrix\BIConnector\Integration\Superset\Model\Dashboard;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardGroupTable;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardTable;
 use Bitrix\BIConnector\Integration\Superset\Repository\DashboardGroupRepository;
 use Bitrix\BIConnector\Integration\Superset\SupersetController;
 use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
-use Bitrix\BIConnector\Internal\Integration\AiAssistant\BitrixGptBiAnnouncement;
 use Bitrix\BIConnector\Manager;
 use Bitrix\BIConnector\Superset\Config\DatasetSettings;
 use Bitrix\BIConnector\Superset\Grid\DashboardGrid;
 use Bitrix\BIConnector\Superset\Grid\Settings\DashboardSettings;
 use Bitrix\BIConnector\Superset\Logger\MarketDashboardLogger;
 use Bitrix\BIConnector\Superset\MarketDashboardManager;
-use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseLock;
-use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseView;
 use Bitrix\BIConnector\Superset\SystemDashboardManager;
 use Bitrix\BIConnector\Superset\UI\UIHelper;
 use Bitrix\Main\Application;
@@ -39,16 +37,9 @@ use Bitrix\UI\Buttons\Color;
 use Bitrix\UI\Toolbar\ButtonLocation;
 use Bitrix\UI\Toolbar\Facade\Toolbar;
 use Bitrix\UI\Buttons\JsCode;
-use Bitrix\Intranet\Settings\Tools\ToolsManager;
 
 class ApacheSupersetDashboardListComponent extends CBitrixComponent
 {
-	/**
-	 * Terms of the license whose warning popup this user has already closed. Kept per term and not as a single
-	 * flag: a renewed term is a new occasion to warn.
-	 */
-	private const SELFHOST_LICENSE_POPUP_OPTION = 'selfhost_license_expiry_popup';
-
 	private DashboardGrid $grid;
 	private SupersetController $supersetController;
 
@@ -112,14 +103,11 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		$this->initGrid();
 		$this->initGridFilter();
 		$this->initCreateButton();
-		$this->initConstructorButton();
 		$this->prepareSecondDbConnectWarning();
 		$this->prepareDeleteInstanceWarning();
 		$this->prepareDatasetTypingWarning();
-		$this->prepareSelfHostedLicenseNotice();
 		$this->arResult['NEED_SHOW_DRAFT_GUIDE'] = $this->isNeedShowGuide('draft_guide');
 		$this->preparePublishAhaMoment();
-		$this->prepareBitrixGptAnnouncement();
 		$this->arResult['SUPERSET_STATUS'] = SupersetInitializer::getSupersetStatus();
 	}
 
@@ -145,31 +133,6 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		$grid->initPagination($superset->getUnionDashboardGroupRepository()->getCount($this->getOrmParams()));
 	}
 
-	private function canOpenConstructor(): bool
-	{
-		if (
-			!Feature::checkFeatureOption('bi_constructor_dashboard_list_button')
-			|| !Feature::isBuilderEnabled()
-			|| !SupersetInitializer::isSupersetReady()
-		)
-		{
-			return false;
-		}
-
-		if (
-			Loader::includeModule('intranet')
-			&& !ToolsManager::getInstance()->checkAvailabilityByToolId('crm_bi')
-		)
-		{
-			return false;
-		}
-
-		$accessController = AccessController::getCurrent();
-
-		return $accessController->check(ActionDictionary::ACTION_BIC_ACCESS)
-			&& $accessController->check(ActionDictionary::ACTION_BIC_DASHBOARD_EDIT);
-	}
-
 	private function initGridFilter(): void
 	{
 		$filter = $this->grid->getFilter();
@@ -190,23 +153,6 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		}
 
 		Toolbar::addFilter($options);
-	}
-
-	private function initConstructorButton(): void
-	{
-		if (!$this->canOpenConstructor())
-		{
-			return;
-		}
-
-		$button = new Button([
-			'id' => 'biconnector-open-constructor-button',
-			'text' => Loc::getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_LIST_OPEN_CONSTRUCTOR'),
-			'color' => Color::LIGHT_BORDER,
-			'click' => new JsCode('BX.BIConnector.SupersetDashboardGridManager.Instance.openConstructorWorkspace();'),
-		]);
-
-		Toolbar::addButton($button);
 	}
 
 	private function getOrmParams(): array
@@ -250,37 +196,17 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		$this->grid->setRawRows($rows);
 	}
 
-	/**
-	 * Script of the restriction that replaces the creation of a dashboard, or null when there is nothing to
-	 * restrict. A finished term of the extension takes creation away the same way an unsuitable tariff does:
-	 * a dashboard created now would have nowhere to work.
-	 */
-	private function getCreationRestrictionScript(): ?string
-	{
-		if (!Feature::isBuilderEnabled())
-		{
-			return "top.BX.UI.InfoHelper.show('limit_crm_BI_constructor')";
-		}
-
-		if (SelfHostedLicenseLock::isDashboardLocked())
-		{
-			return SelfHostedLicenseLock::getOpenSliderScript();
-		}
-
-		return null;
-	}
-
 	private function initCreateButton(): void
 	{
-		$restrictionScript = $this->getCreationRestrictionScript();
-		if ($restrictionScript !== null)
+		$isFeatureAvailable = Feature::isBuilderEnabled();
+		if (!$isFeatureAvailable)
 		{
 			$createButton = new Buttons\CreateButton([
 				'dataset' => [
 					'toolbar-collapsed-icon' => Buttons\Icon::LOCK,
 				],
 			]);
-			$createButton->getAttributeCollection()['onclick'] = $restrictionScript;
+			$createButton->getAttributeCollection()['onclick'] = "top.BX.UI.InfoHelper.show('limit_crm_BI_constructor')";
 			$createButton->setId('biconnector-creation-entity-button');
 			$createButton->setIcon(Buttons\Icon::LOCK);
 			Toolbar::addButton($createButton, ButtonLocation::AFTER_TITLE);
@@ -383,7 +309,7 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 	{
 		if (!isset($this->supersetController))
 		{
-			$this->supersetController = new SupersetController();
+			$this->supersetController = new SupersetController(Integrator::getInstance());
 		}
 
 		return $this->supersetController;
@@ -446,30 +372,6 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		$this->arResult['SHOW_DATASET_TYPING_WARNING'] = !DatasetSettings::isTypingEnabled();
 	}
 
-	private function prepareSelfHostedLicenseNotice(): void
-	{
-		$licenseView = SelfHostedLicenseView::createForCurrentUser();
-		$this->arResult['SELFHOST_LICENSE_NOTICE'] = $licenseView->getNoticeParams();
-		$this->arResult['SELFHOST_LICENSE_POPUP'] = $this->resolveSelfHostedLicensePopup($licenseView);
-	}
-
-	/**
-	 * The popup that meets an administrator with the term running out. Shown once per term: the key of the shown
-	 * term is remembered per user, so a renewal brings the popup back while a reload of the grid does not.
-	 */
-	private function resolveSelfHostedLicensePopup(SelfHostedLicenseView $licenseView): ?array
-	{
-		$popup = $licenseView->getExpiryPopupParams();
-		if ($popup === null)
-		{
-			return null;
-		}
-
-		$shownTerms = CUserOptions::GetOption('biconnector', self::SELFHOST_LICENSE_POPUP_OPTION, []);
-
-		return is_array($shownTerms) && isset($shownTerms[$popup['termKey']]) ? null : $popup;
-	}
-
 	private function prepareDeleteInstanceWarning(): void
 	{
 		$this->arResult['SHOW_DELETE_INSTANCE_WARNING'] = UIHelper::needShowDeleteInstanceWarning();
@@ -496,17 +398,6 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 			'description' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_PUBLISH_AHA_MOMENT_DESCRIPTION'),
 			'laterButtonText' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_PUBLISH_AHA_MOMENT_LATER_BUTTON'),
 			'addButtonText' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_PUBLISH_AHA_MOMENT_ADD_BUTTON'),
-		];
-	}
-
-	/**
-	 * The list surface gets the informing variant only: there is no launcher to open here.
-	 */
-	private function prepareBitrixGptAnnouncement(): void
-	{
-		$this->arResult['BITRIXGPT_BI_ANNOUNCEMENT'] = [
-			'canShow' => BitrixGptBiAnnouncement::canShowForCurrentUser(),
-			'surface' => 'list',
 		];
 	}
 

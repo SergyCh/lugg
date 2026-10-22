@@ -25,24 +25,9 @@ class DevOps extends Base
 		return $this->getUrl('statistic');
 	}
 
-	public function getListUrl(?string $sortBy = null, ?string $order = null)
+	public function getListUrl()
 	{
-		$query = null;
-		if (!empty($sortBy))
-		{
-			if ($order !== null)
-			{
-				$order = mb_strtoupper($order);
-				$order = in_array($order, ['ASC', 'DESC'], true) ? $order : 'ASC';
-			}
-
-			$query = [
-				'by' => $sortBy,
-				'order' => $order,
-			];
-		}
-
-		return $this->getUrl(page: 'list', query: $query);
+		return $this->getUrl('list');
 	}
 
 	public function getIframeUrl($query = null)

@@ -36,7 +36,7 @@ type SidebarPrimaryActionButton = {
 };
 
 type SidebarViewDefaultProps = {
-	dialogId: DialogId,
+	dialogId: string,
 	primaryActionButtons: SidebarPrimaryActionButton[],
 	tabs: SidebarBaseTab[],
 	widget: LayoutWidget,
@@ -50,7 +50,7 @@ type SidebarViewDefaultProps = {
 };
 
 type SidebarPermissionManagerDefaultProps = {
-	dialogId: DialogId,
+	dialogId: string,
 	dialogHelper: object,
 };
 
@@ -58,7 +58,6 @@ type SidebarControllerProps = {
 	dialogId: DialogId;
 	dialogLocator: Object;
 	config?: SidebarHeaderIntegrationConfigParams | {};
-	view: SidebarBaseView,
 };
 
 type SidebarViewTheme = {
@@ -72,29 +71,6 @@ type SidebarWidgetNavigator = {
 };
 
 type SidebarTabProps = SidebarControllerProps
-
-/** How the tab switcher addresses a tab: only the id is guaranteed to be there. */
-type SidebarTabDescriptor = {
-	id: string,
-	title?: string,
-};
-
-/** Handed to the tab content that has just taken the screen. */
-type SidebarTabSelectedParams = {
-	tab: SidebarTabDescriptor,
-};
-
-/** Handed to the tab content that has just left the screen. */
-type SidebarTabDeselectedParams = {
-	tabId: string,
-};
-
-/**
- * What the list reports to its content while scrolling: indexes of the rows it
- * shows, grouped by section. Sidebar tabs render a single section, so the payload
- * always carries one entry.
- */
-type SidebarViewableRowsPayload = Array<{ items: Array<number> }>;
 
 type UserActionProps = {
 	dialogId: DialogId;

@@ -9,8 +9,8 @@ return [
 	'js' => 'dist/counters.bundle.js',
 	'rel' => [
 		'main.core',
-		'main.core.events',
 		'ui.counterpanel',
+		'main.core.events',
 	],
 	'skip_core' => false,
 ];

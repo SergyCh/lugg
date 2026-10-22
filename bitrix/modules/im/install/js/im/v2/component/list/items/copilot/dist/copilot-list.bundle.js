@@ -3,18 +3,12 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, im_v2_component_list_items_base, im_v2_const, im_v2_lib_draft, im_v2_provider_service_copilot, main_core, im_v2_lib_analytics, im_v2_lib_feature, im_v2_lib_menu, im_v2_component_list_items_elements_emptyState, im_v2_lib_copilot) {
+(function (exports, im_v2_component_list_items_base, im_v2_const, im_v2_lib_draft, main_core, im_v2_lib_analytics, im_v2_lib_menu, im_v2_provider_service_copilot) {
 	'use strict';
 
 	class CopilotRecentMenu extends im_v2_lib_menu.RecentMenu {
 		getMenuItems() {
-			return [this.getUnreadMessageItem(), this.getPinMessageItem(), this.getAddToFolderItem(), this.getMuteItem(), this.getHideItem(), this.getLeaveItem()];
-		}
-		getAddToFolderItem() {
-			if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.copilotActive)) {
-				return null;
-			}
-			return super.getAddToFolderItem();
+			return [this.getUnreadMessageItem(), this.getPinMessageItem(), this.getMuteItem(), this.getHideItem(), this.getLeaveItem()];
 		}
 		getHideItem() {
 			return {
@@ -37,28 +31,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	// @vue/component
 	const EmptyState = {
 		name: 'EmptyState',
-		components: {
-			RecentEmptyState: im_v2_component_list_items_elements_emptyState.RecentEmptyState
-		},
-		computed: {
-			RecentType: () => im_v2_const.RecentType,
-			subtitle() {
-				return this.loc('IM_LIST_COPILOT_EMPTY_SUBTITLE', {
-					'#COPILOT_NAME#': new im_v2_lib_copilot.CopilotManager().getName()
-				});
-			}
-		},
 		methods: {
-			loc(phraseCode, replacements = {}) {
-				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
 			}
 		},
 		template: `
-		<RecentEmptyState
-			:title="loc('IM_LIST_COPILOT_EMPTY_TITLE')"
-			:subtitle="subtitle"
-			:recentSection="RecentType.copilot"
-		/>
+		<div class="bx-im-list-copilot__empty">
+			<div class="bx-im-list-copilot__empty_icon"></div>
+			<div class="bx-im-list-copilot__empty_text">{{ loc('IM_LIST_COPILOT_EMPTY') }}</div>
+		</div>
 	`
 	};
 
@@ -69,7 +51,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			BaseRecentList: im_v2_component_list_items_base.BaseRecentList,
 			EmptyState
 		},
-		mixins: [im_v2_component_list_items_base.ItemContextMenuMixin],
 		emits: ['selectChat'],
 		data() {
 			return {
@@ -151,7 +132,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>
@@ -164,5 +144,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 
 	exports.CopilotList = CopilotList;
 
-})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Messenger.v2.Component.List, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Messenger.v2.Component.List, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service);
 //# sourceMappingURL=copilot-list.bundle.js.map

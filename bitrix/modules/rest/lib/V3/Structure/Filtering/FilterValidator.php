@@ -6,7 +6,6 @@ use Bitrix\Main\Type\Date;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Rest\V3\Attribute\Filterable;
 use Bitrix\Rest\V3\Dto\Dto;
-use Bitrix\Rest\V3\Dto\DynamicEnum\DynamicEnumRegistry;
 use Bitrix\Rest\V3\Exception\InvalidFilterException;
 use Bitrix\Rest\V3\Exception\UnknownDtoPropertyException;
 use Bitrix\Rest\V3\Exception\UnknownFilterOperatorException;
@@ -18,16 +17,10 @@ use Bitrix\Rest\V3\Structure\Filtering\Expressions\Expression;
 class FilterValidator
 {
 	/**
-	 * @throws InvalidFilterException
 	 * @throws UnknownFilterOperatorException
 	 */
-	public static function validateOperator(?string $operator): Operator
+	public static function validateOperator(string $operator): Operator
 	{
-		if ($operator === null)
-		{
-			throw new InvalidFilterException('Filter operator can not be null.');
-		}
-
 		$validOperator = Operator::tryFrom($operator);
 		if (!$validOperator)
 		{
@@ -45,11 +38,6 @@ class FilterValidator
 	 */
 	public static function validateOperands(Condition $condition, Dto $dto): void
 	{
-		if ($condition->getLeftOperand() === null)
-		{
-			throw new InvalidFilterException('Left operand is required.');
-		}
-
 		if (!$condition->getLeftOperand() instanceof Expression)
 		{
 			if (!isset($dto->getFields()[$condition->getLeftOperand()]))
@@ -63,29 +51,25 @@ class FilterValidator
 			if (!$condition->getRightOperand() instanceof Expression)
 			{
 				self::validateSimpleCondition($condition, $dto);
+			}
 
-				$field = $dto->getFields()[$condition->getLeftOperand()];
-				$dynamicEnumProvider = $field->getDynamicEnumProvider();
-				$dynamicEnumDefinition = $dynamicEnumProvider !== null
-					? DynamicEnumRegistry::resolve($dynamicEnumProvider)
-					: null;
-				$typeLabel = $dynamicEnumProvider !== null
-					? (new \ReflectionClass($dynamicEnumProvider))->getShortName()
-					: $field->getPropertyType();
+			$field = $dto->getFields()[$condition->getLeftOperand()];
 
-				$rightOperands = is_array($condition->getRightOperand())
-					? $condition->getRightOperand()
-					: [$condition->getRightOperand()];
-
-				foreach ($rightOperands as $rightOperand)
+			if (is_array($condition->getRightOperand()))
+			{
+				foreach ($condition->getRightOperand() as $rightOperand)
 				{
-					$isValid = $dynamicEnumDefinition !== null
-						? FieldsValidator::validateDynamicEnumValue($dynamicEnumDefinition, $rightOperand)
-						: FieldsValidator::validateDtoFieldValue($field, $rightOperand);
-					if (!$isValid)
+					if (!FieldsValidator::validateTypeAndValue($field->getPropertyType(), $rightOperand))
 					{
-						throw new InvalidRequestFieldTypeException($field->getPropertyName(), $typeLabel);
+						throw new InvalidRequestFieldTypeException($field->getPropertyName(), $field->getPropertyType());
 					}
+				}
+			}
+			else
+			{
+				if (!FieldsValidator::validateTypeAndValue($field->getPropertyType(), $condition->getRightOperand()))
+				{
+					throw new InvalidRequestFieldTypeException($field->getPropertyName(), $field->getPropertyType());
 				}
 			}
 		}

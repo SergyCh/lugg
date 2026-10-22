@@ -1,5 +1,4 @@
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
-import { FocusNavigator } from 'ui.a11y';
 import type { VueUploaderAdapter } from 'ui.uploader.vue';
 import type { TextEditor } from 'ui.text-editor';
 
@@ -27,6 +26,7 @@ export const DescriptionField = {
 		DescriptionPreview,
 		DescriptionSheet,
 	},
+	expose: ['save'],
 	inject: {
 		task: {},
 		isEdit: {},
@@ -45,7 +45,6 @@ export const DescriptionField = {
 			required: true,
 		},
 	},
-	expose: ['save'],
 	// eslint-disable-next-line max-len
 	setup(props): { task: TaskModel, fileService: FileService, uploaderAdapter: VueUploaderAdapter, entityTextEditor: EntityTextEditor }
 	{
@@ -63,17 +62,12 @@ export const DescriptionField = {
 			enableSaveButton: false,
 			hasFilesChanges: false,
 			files: this.fileService.getFiles(),
-			trigger: null,
 		};
 	},
 	computed: {
 		taskDescription(): string
 		{
 			return this.task.description ?? '';
-		},
-		taskFileIds(): Array
-		{
-			return this.task.fileIds ?? [];
 		},
 		taskDescriptionChecksum(): string
 		{
@@ -83,15 +77,15 @@ export const DescriptionField = {
 		{
 			return !this.task.rights.edit;
 		},
-		taskFilesCount(): number
+		filesCount(): number
 		{
-			return this.taskFileIds.length;
+			return this.files.length;
 		},
 		shouldShowDescriptionField(): boolean
 		{
 			return !this.readonly
 				|| this.taskDescription.length > 0
-				|| (this.taskFilesCount > 0 && !this.readonly)
+				|| (this.filesCount > 0 && !this.readonly)
 			;
 		},
 		shouldShowMiniForm(): boolean
@@ -100,14 +94,11 @@ export const DescriptionField = {
 		},
 		shouldShowMiniFormButton(): boolean
 		{
-			return this.isEdit && this.taskFilesCount === 0 && this.taskDescription.length === 0;
+			return this.isEdit && this.filesCount === 0 && this.taskDescription.length === 0;
 		},
 		shouldShowDescriptionPreview(): boolean
 		{
-			return this.isEdit
-				&& !this.isSheetShown
-				&& (this.taskDescription.length > 0 || this.taskFilesCount > 0)
-			;
+			return this.isEdit && (this.taskDescription.length > 0 || this.filesCount > 0);
 		},
 		miniFormStyle(): Object | null
 		{
@@ -139,101 +130,37 @@ export const DescriptionField = {
 	{
 		this.entityTextEditor.setEditorText(this.taskDescription);
 		this.updateChecksum();
-
-		this.fileService.subscribe('onFileRemove', this.onFileRemove);
-		this.fileService.subscribe('onFilesDetachComplete', this.reloadTaskOnFileRemove);
-
-		this.$bitrix.eventEmitter.subscribe(EventName.CheckListAddFromTextResolved, this.handleCheckListAddResolved);
-	},
-	beforeUnmount(): void
-	{
-		this.fileService.unsubscribe('onFileRemove', this.onFileRemove);
-		this.fileService.unsubscribe('onFilesDetachComplete', this.reloadTaskOnFileRemove);
-
-		this.$bitrix.eventEmitter.unsubscribe(EventName.CheckListAddFromTextResolved, this.handleCheckListAddResolved);
 	},
 	methods: {
 		expandDescription(): void
 		{
-			this.captureTrigger();
 			this.setSheetShown(true);
 		},
 		openEditMode(): void
 		{
-			this.captureTrigger();
-
 			if (this.editor && this.hasChanges() && !this.isSaving)
 			{
 				this.entityTextEditor.setEditorText(this.taskDescription);
 			}
 
 			this.updateChecksum();
-			this.fileService.beginDraft();
 
 			this.setSheetShown(true);
 		},
 		async closeEditMode(): void
 		{
+			this.setSheetShown(false);
+
 			this.hasFilesChanges = false;
 			this.enableSaveButton = false;
 
-			if (this.fileService.isDraftActive())
-			{
-				await this.fileService.commitDraft();
-			}
-
 			await this.handleSave();
-
-			this.setSheetShown(false);
-
-			await this.restoreTriggerFocus();
 		},
-		captureTrigger(): void
+		async addCheckListFromSheet(checklistString: string): void
 		{
-			const active = document.activeElement;
-			this.trigger = (active && active !== document.body) ? active : null;
-		},
-		async restoreTriggerFocus(): Promise<void>
-		{
-			const trigger = this.trigger;
-			this.trigger = null;
+			await this.closeEditMode();
 
-			if (trigger === null)
-			{
-				return;
-			}
-
-			await this.$nextTick();
-
-			if (document.body.contains(trigger))
-			{
-				FocusNavigator.restoreFocus(trigger);
-
-				return;
-			}
-
-			FocusNavigator.restoreFocus(this.getLiveTrigger());
-		},
-		getLiveTrigger(): ?HTMLElement
-		{
-			return this.$refs.field?.querySelector(
-				'.tasks-card-entity-collapsible-edit-button, .tasks-card-change-description-mini-btn',
-			) ?? null;
-		},
-		addCheckListFromSheet(payload: { text: string, anchor?: ?HTMLElement }): void
-		{
-			// Don't close the form yet: a picker may still appear. Close on CheckListAddFromTextResolved.
-			this.addCheckList(payload);
-		},
-		async handleCheckListAddResolved(): void
-		{
-			// Close the floating toolbar now the action finished; it stayed open as the picker's anchor.
-			this.entityTextEditor.closeFloatingToolbar();
-
-			if (this.isSheetShown)
-			{
-				await this.closeEditMode();
-			}
+			this.addCheckList(checklistString);
 		},
 		async handleTextChanges(): void
 		{
@@ -253,16 +180,15 @@ export const DescriptionField = {
 				await this.save();
 			}
 		},
-		async addCheckListFromMiniForm(payload: { text: string, anchor?: ?HTMLElement }): void
+		async addCheckListFromMiniForm(checklistString: string): void
 		{
 			await this.handleTextChanges();
 
-			this.addCheckList(payload);
+			this.addCheckList(checklistString);
 		},
-		addCheckList(payload: { text: string, anchor?: ?HTMLElement }): void
+		addCheckList(checklistString: string): void
 		{
-			// anchor is optional: without it the receiver creates a new checklist.
-			this.$bitrix.eventEmitter.emit(EventName.AddCheckListFromText, payload);
+			this.$bitrix.eventEmitter.emit(EventName.AddCheckListFromText, checklistString);
 		},
 		handleFilesChanges(): void
 		{
@@ -367,34 +293,17 @@ export const DescriptionField = {
 		{
 			this.checksum = this.taskDescriptionChecksum;
 		},
-		reloadTaskOnFileRemove(): void
-		{
-			if (this.fileService.isDraftActive())
-			{
-				return;
-			}
-
-			void taskService.get(this.taskId);
-		},
-		onFileRemove(): void
-		{
-			if (!this.isEdit)
-			{
-				setTimeout(this.handleTextChanges, 500);
-			}
-		},
 	},
 	template: `
 		<div
 			v-if="shouldShowDescriptionField"
-			ref="field"
 			class="tasks-card-description-field"
 			:data-task-id="taskId"
 			:data-task-field-id="'description'"
 		>
 			<MiniFormButton
 				v-if="shouldShowMiniFormButton"
-				:filesCount="taskFilesCount"
+				:filesCount
 				@click="openEditMode"
 			/>
 			<MiniForm

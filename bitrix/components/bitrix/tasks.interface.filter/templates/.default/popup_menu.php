@@ -1,6 +1,5 @@
 <?php
 
-use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\UI\Extension;
 use Bitrix\Tasks\Access\TaskAccessController;
 use Bitrix\Tasks\UI\ScopeDictionary;
@@ -25,10 +24,6 @@ $menuBtn = new Buttons\Button([
 ]);
 $menuBtn->addClass('ui-btn-themes webform-cogwheel');
 $menuBtn->addAttribute('id', 'tasks-popupMenuOptions');
-$menuBtn->addAttribute('data-testid', 'tasks-filter-settings-btn');
-$menuBtn->addAttribute('aria-label', Loc::getMessage('TASKS_FILTER_OPTIONS_BTN_ARIA_LABEL'));
-$menuBtn->addAttribute('aria-haspopup', 'menu');
-$menuBtn->addAttribute('aria-expanded', 'false');
 
 Toolbar::addButton($menuBtn, ButtonLocation::RIGHT);
 
@@ -439,14 +434,6 @@ $disabledDeadlineMenuScopes = [
 			closeByEsc: true,
 			offsetLeft: buttonRect.width / 2,
 			angle,
-			events: {
-				onShow: function() {
-					BX("tasks-popupMenuOptions").setAttribute("aria-expanded", "true");
-				},
-				onClose: function() {
-					BX("tasks-popupMenuOptions").setAttribute("aria-expanded", "false");
-				},
-			},
 		});
 
 		BX.bind(BX("tasks-popupMenuOptions"), "click", BX.delegate(function() {

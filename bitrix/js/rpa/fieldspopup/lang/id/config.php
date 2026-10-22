@@ -1,0 +1,4 @@
+<?
+$MESS["RPA_POPUP_CANCEL_BUTTON"] = "Batal";
+$MESS["RPA_POPUP_SAVE_BUTTON"] = "Simpan";
+?>

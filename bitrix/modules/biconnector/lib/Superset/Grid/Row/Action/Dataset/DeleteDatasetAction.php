@@ -2,13 +2,13 @@
 
 namespace Bitrix\BIConnector\Superset\Grid\Row\Action\Dataset;
 
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
 use CUtil;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-class DeleteDatasetAction extends FormatMenuAction
+class DeleteDatasetAction extends BaseAction
 {
 	public static function getId(): ?string
 	{
@@ -27,8 +27,8 @@ class DeleteDatasetAction extends FormatMenuAction
 
 	public function getControl(array $rawFields): ?array
 	{
-		$datasetId = (int)($rawFields['ID'] ?? 0);
-		$datasetType = CUtil::JSEscape($rawFields['TYPE'] ?? '');
+		$datasetId = (int)$rawFields['ID'];
+		$datasetType = CUtil::JSEscape($rawFields['TYPE']);
 		if (!$datasetId && !$datasetType)
 		{
 			return null;
@@ -36,10 +36,6 @@ class DeleteDatasetAction extends FormatMenuAction
 
 		$this->onclick = "BX.BIConnector.ExternalDatasetManager.Instance.deleteDataset({$datasetId}, \"{$datasetType}\")";
 
-		$result = parent::getControl($rawFields);
-
-		$result['html'] = $this->getMenuItem('--o-trashcan', true);
-
-		return $result;
+		return parent::getControl($rawFields);
 	}
 }

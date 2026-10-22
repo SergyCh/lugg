@@ -22,6 +22,10 @@ class RestrictionsByAttributes
 	{
 		$restrictionData = [];
 
+		$userId = $attributesCollection->getUserId();
+
+		$userDepartmentIDs = $this->getUserDepartmentIDs($userId);
+
 		$permissionEntityTypes = $attributesCollection->getAllowedEntityTypes();
 
 		foreach ($permissionEntityTypes as $permissionEntityType)
@@ -32,7 +36,7 @@ class RestrictionsByAttributes
 				continue;
 			}
 
-			$permissionSets = $this->createPermissionSets($entityAttributes);
+			$permissionSets = $this->createPermissionSets($entityAttributes, $userId, $userDepartmentIDs);
 
 			$permissionSets = $this->joinPermissionSetsProgressSteps($permissionSets);
 
@@ -93,9 +97,18 @@ class RestrictionsByAttributes
 	 * @param array $departmentIds
 	 * @return int[]
 	 */
-	protected function getHrDepartmentUsers(array $departmentIds): array
+	protected function getDepartmentsUsers(array $departmentIds): array
 	{
-		return $this->departmentProvider->getHrDepartmentUsers($departmentIds);
+		return $this->departmentProvider->getDepartmentsUsers($departmentIds);
+	}
+
+	/**
+	 * @param int $userId
+	 * @return int[]
+	 */
+	protected function getUserDepartmentIDs(int $userId): array
+	{
+		return $this->departmentProvider->getUserDepartmentIDs($userId);
 	}
 
 	protected function addTypeAndCategoryToRestrictionMap(
@@ -173,7 +186,7 @@ class RestrictionsByAttributes
 			}
 			$hash = md5(
 				'U:' . $userID
-				. 'HR:' . (!empty($departmentIDs) ? implode(',', $departmentIDs) : '-')
+				. 'D:' . (!empty($departmentIDs) ? implode(',', $departmentIDs) : '-')
 				. 'O:' . ($isOpened ? 'Y' : 'N'));
 
 			if (!isset($permissionFurl[$hash]))
@@ -195,7 +208,7 @@ class RestrictionsByAttributes
 		return array_values($permissionFurl);
 	}
 
-	public function createPermissionSets(array $entityAttributes): array
+	public function createPermissionSets(array $entityAttributes, int $userId, array $userDepartmentIDs): array
 	{
 		$permissionSets = [];
 		foreach ($entityAttributes as $attributes) {
@@ -234,14 +247,7 @@ class RestrictionsByAttributes
 					$permissionSet['USER_ID'] = (int)$parsedAttributeValue;
 				}
 				elseif (
-					AttributesUtils::tryParseHrDepartment($attributeValue, $parsedAttributeValue)
-					&& $parsedAttributeValue > 0
-				)
-				{
-					$permissionSet['DEPARTMENT_IDS'][] = (int)$parsedAttributeValue;
-				}
-				elseif (
-					AttributesUtils::tryParseHrTeam($attributeValue, $parsedAttributeValue)
+					AttributesUtils::tryParseDepartment($attributeValue, $parsedAttributeValue)
 					&& $parsedAttributeValue > 0
 				)
 				{
@@ -304,7 +310,7 @@ class RestrictionsByAttributes
 				$restriction['USER_IDS'] = array_unique(
 					array_merge(
 						$restriction['USER_IDS'],
-						$this->getHrDepartmentUsers($permissionSet['DEPARTMENT_IDS'])
+						$this->getDepartmentsUsers($permissionSet['DEPARTMENT_IDS'])
 					)
 				);
 			}

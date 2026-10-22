@@ -2,10 +2,9 @@
 
 namespace Bitrix\Crm\MessageSender\UI\Editor\Scene;
 
-use Bitrix\MessageService\Public\UI\MessageEditor\Context;
-use Bitrix\MessageService\Public\UI\SenderCode;
+use Bitrix\Crm\MessageSender\UI\Editor\Scene;
 
-final class PaymentDetails extends BaseScene
+final class PaymentDetails extends Scene
 {
 	public const ID = 'crm.payment.details';
 
@@ -18,7 +17,7 @@ final class PaymentDetails extends BaseScene
 	{
 		foreach ($providers as $provider)
 		{
-			if ($provider->getId() === 'crmValues')
+			if ($provider->getKey() === 'crmValues')
 			{
 				return [$provider];
 			}
@@ -27,19 +26,16 @@ final class PaymentDetails extends BaseScene
 		return [];
 	}
 
-	public function filterViewChannels(array $viewChannels, Context $context): array
+	public function filterViewChannels(array $viewChannels): array
 	{
-		$viewChannels = parent::filterViewChannels($viewChannels, $context);
-
 		return array_filter(
 			$viewChannels,
-			static function (\Bitrix\MessageService\Public\UI\MessageEditor\ViewChannel $channel): bool {
+			static function (\Bitrix\Crm\MessageSender\UI\Editor\ViewChannel $channel): bool {
 				$backend = $channel->getBackend();
-				$senderCode = $backend->getSenderCode();
 
 				return (
-					$senderCode === SenderCode::BITRIX24
-					|| ($senderCode === SenderCode::SMS_PROVIDER && !$backend->isTemplatesBased())
+					\Bitrix\Crm\MessageSender\UI\Taxonomy::isNotifications($backend)
+					|| (\Bitrix\Crm\MessageSender\UI\Taxonomy::isSmsSender($backend) && !$backend->isTemplatesBased())
 				);
 			},
 		);

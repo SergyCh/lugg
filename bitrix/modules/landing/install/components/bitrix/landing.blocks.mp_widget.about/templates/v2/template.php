@@ -8,7 +8,6 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 /** @var array $arParams */
 /** @var array $arResult */
 
-use Bitrix\Landing\Sanitizer;
 use \Bitrix\Main\Localization\Loc;
 
 Loc::loadMessages(__FILE__);
@@ -34,7 +33,7 @@ if (isset($arResult['BOSS']['LINK']))
 					<?php if ($personalPhotoSrc !== ''): ?>
 						<a
 							<?= $bossLinkHrefAttr ?>
-							style="background-image: url('<?= \htmlspecialcharsbx(Sanitizer::sanitizeCssUrl((string)$personalPhotoSrc)) ?>');"
+							style="background-image: url('<?= \htmlspecialcharsbx($personalPhotoSrc) ?>');"
 							class="landing-widget-about-v2-person-icon"
 						></a>
 					<?php else: ?>
@@ -82,7 +81,7 @@ if (isset($arResult['BOSS']['LINK']))
 				<?php if ($personalSidebarPhotoSrc !== ''): ?>
 					<a
 						<?= $bossLinkHrefAttr ?>
-						style="background-image: url('<?= \htmlspecialcharsbx(Sanitizer::sanitizeCssUrl((string)$personalSidebarPhotoSrc)) ?>');"
+						style="background-image: url('<?= \htmlspecialcharsbx($personalSidebarPhotoSrc) ?>');"
 						class="landing-widget-about-v2-person-icon"
 					></a>
 				<?php else: ?>

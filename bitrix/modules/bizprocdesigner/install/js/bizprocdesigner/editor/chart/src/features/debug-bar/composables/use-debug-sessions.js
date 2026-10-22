@@ -1,10 +1,8 @@
 import { Loc } from 'main.core';
 import { ref } from 'ui.vue3';
-
 import { useToastStore } from '../../../shared/stores';
 import { diagramStore } from '../../../entities/blocks';
-import { debugBarApi } from '../../../entities/debug-bar/api';
-import { DEBUG_BAR_CONFIG, DEBUG_BAR_ERROR_MESSAGES } from '../../../entities/debug-bar/index.js';
+import { debugBarApi, DEBUG_BAR_CONFIG, DEBUG_BAR_ERROR_MESSAGES } from '../../../entities/debug-bar';
 import { handleResponseError } from '../../../shared/utils';
 
 export function useDebugSessions()

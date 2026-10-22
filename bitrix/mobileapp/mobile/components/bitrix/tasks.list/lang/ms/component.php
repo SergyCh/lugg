@@ -1,0 +1,3 @@
+<?php
+$MESS["TASKS_LIST_PING_NOTIFICATION"] = "Ping telah dihantar";
+$MESS["TASKS_POPUP_MENU_ORDER_FIELD_ID"] = "ID";

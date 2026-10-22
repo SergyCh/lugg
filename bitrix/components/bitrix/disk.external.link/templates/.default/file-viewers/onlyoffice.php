@@ -21,6 +21,7 @@ $APPLICATION->includeComponent(
 		'POPUP_COMPONENT_TEMPLATE_NAME' => '',
 		'POPUP_COMPONENT_PARAMS' => [
 			'EXTERNAL_LINK_MODE' => true,
+			'SHOW_BUTTON_OPEN_NEW_WINDOW' => false,
 			'LINK_TO_EDIT' => $arResult['LINK_TO_EDIT'] ?? '',
 			'LINK_TO_DOWNLOAD' => $arResult['LINK_TO_DOWNLOAD'] ?? '',
 			'DOCUMENT_SESSION' => $arResult['DOCUMENT_SESSION'],

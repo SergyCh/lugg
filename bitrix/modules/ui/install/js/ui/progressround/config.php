@@ -8,10 +8,8 @@ return [
 	'css' => 'dist/progressround.bundle.css',
 	'js' => 'dist/progressround.bundle.js',
 	'rel' => [
-		'main.core',
-		'ui.design-tokens.air',
 		'ui.fonts.opensans',
-		'ui.system.typography',
+		'main.core',
 	],
 	'skip_core' => false,
 ];

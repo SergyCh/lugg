@@ -10,7 +10,6 @@ use Bitrix\Main\SystemException;
 use Bitrix\Tasks\Internals\Log\Log;
 use Bitrix\Tasks\Internals\Task\Search\Builder\IndexBuilder;
 use Bitrix\Tasks\Internals\Task\Search\Exception\SearchIndexException;
-use Bitrix\Tasks\Internals\Task\Search\RepositoryInterface;
 use Bitrix\Tasks\Internals\Task\SearchIndexTable;
 use Bitrix\Tasks\UI;
 use Bitrix\Tasks\Update\FullTasksIndexer;
@@ -24,11 +23,11 @@ use CSearch;
  */
 class SearchIndex
 {
-	public static function setTaskSearchIndex(int $taskId, ?RepositoryInterface $repository = null): void
+	public static function setTaskSearchIndex(int $taskId): void
 	{
 		try
 		{
-			$searchIndex = (new IndexBuilder($taskId, $repository))->build();
+			$searchIndex = (new IndexBuilder($taskId))->build();
 			SearchIndexTable::set($taskId, 0, $searchIndex);
 		}
 		catch (SearchIndexException $exception)

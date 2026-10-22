@@ -1,0 +1,2 @@
+<?php
+$MESS["SALE_DELIVERY_SERVICE_SHIPMENT_ADDRESS_TO_LABEL"] = "डिलीवरी पता";

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bitrix\Bizproc\Activity;
 
-use Bitrix\Bizproc\Activity\Dto\NodeActionSettings;
 use Bitrix\Bizproc\Activity\Dto\NodeSettings;
 use Bitrix\Bizproc\Activity\Dto\Complex;
 
@@ -25,7 +24,6 @@ final class ActivityDescription implements \JsonSerializable
 	private array $groups = [];
 	private string $icon = '';
 	private ?int $colorIndex = null;
-	private ?int $contentBlockColor = null;
 	private ?int $sort = null;
 	private array $return = [];
 	private array $additionalResult = [];
@@ -33,13 +31,12 @@ final class ActivityDescription implements \JsonSerializable
 
 	private ?array $robotSettings = null;
 	private ?array $filter = null;
-	private ?NodeActionSettings $nodeActionSettings = null;
+	private ?array $nodeActionSettings = null;
 	private ?Complex\Settings $complexActivitySettings = null;
 	private ?array $presets = null;
 	private ?string $presetId = null;
 	private bool $excluded = false;
 	private bool $deprecated = false;
-	private bool $aiAutoDescriptionAllowed = true;
 	private array $rawData = [];
 
 	public function __construct(
@@ -177,18 +174,6 @@ final class ActivityDescription implements \JsonSerializable
 		return $this;
 	}
 
-	public function getContentBlockColor(): ?int
-	{
-		return $this->contentBlockColor;
-	}
-
-	public function setContentBlockColor(int $index): self
-	{
-		$this->contentBlockColor = $index;
-
-		return $this;
-	}
-
 	public function getSort(): ?int
 	{
 		return $this->sort;
@@ -285,13 +270,8 @@ final class ActivityDescription implements \JsonSerializable
 		return $this->presetId;
 	}
 
-	public function setComplexActivitySettings(Complex\Settings|array|null $settings): self
+	public function setComplexActivitySettings(?Complex\Settings $settings): self
 	{
-		if (is_array($settings))
-		{
-			$settings = Complex\Settings::fromArray($settings);
-		}
-
 		$this->complexActivitySettings = $settings;
 
 		return $this;
@@ -302,31 +282,14 @@ final class ActivityDescription implements \JsonSerializable
 		return $this->complexActivitySettings;
 	}
 
-	/**
-	 * Whether the node is served by the unified settings panel: owning a complex-settings descriptor, its
-	 * own or one completed by
-	 * {@see \Bitrix\Bizproc\Internal\Service\Activity\UnifiedPanelDescriptorProvider}, is the marker.
-	 * Derived and never stored, so a saved block and the catalog item of the same activity cannot disagree.
-	 */
-	public function isServedByUnifiedPanel(): bool
+	public function setNodeActionSettings(array $nodeActionSettings): self
 	{
-		return $this->complexActivitySettings !== null;
-	}
-
-	public function setNodeActionSettings(NodeActionSettings|array $settings): self
-	{
-		$this->nodeActionSettings = is_array($settings) ? NodeActionSettings::fromArray($settings) : $settings;
+		$this->nodeActionSettings = $nodeActionSettings;
 
 		return $this;
 	}
 
-	/** Legacy array projection: the public contract shipped with `?array`, external code may index it. */
 	public function getNodeActionSettings(): ?array
-	{
-		return $this->nodeActionSettings?->toArray();
-	}
-
-	public function getNodeActionSettingsDto(): ?NodeActionSettings
 	{
 		return $this->nodeActionSettings;
 	}
@@ -346,22 +309,6 @@ final class ActivityDescription implements \JsonSerializable
 	private function getAiDescription(): string
 	{
 		return $this->aiDescription ?? '';
-	}
-
-	/**
-	 * Suitability marker: when disabled, the AI settings schema of the activity must not be derived
-	 * automatically from its properties map. A manual `.ai.php` description still works.
-	 */
-	public function setAiAutoDescription(string|bool $value): self
-	{
-		$this->aiAutoDescriptionAllowed = is_bool($value) ? $value : ($value !== 'N');
-
-		return $this;
-	}
-
-	public function isAiAutoDescriptionAllowed(): bool
-	{
-		return $this->aiAutoDescriptionAllowed;
 	}
 
 	public function applyPreset(array $preset): self
@@ -472,9 +419,6 @@ final class ActivityDescription implements \JsonSerializable
 			case 'COLOR_INDEX':
 				$this->setColorIndex($value);
 				break;
-			case 'CONTENT_BLOCK_COLOR':
-				$this->setContentBlockColor($value);
-				break;
 			case 'SORT':
 				$this->setSort($value);
 				break;
@@ -511,12 +455,6 @@ final class ActivityDescription implements \JsonSerializable
 			case 'ADDITIONAL_RESULT':
 				$this->setAdditionalResult($value);
 				break;
-			case 'AI_DESCRIPTION':
-				$this->setAiDescription((string)$value);
-				break;
-			case 'AI_AUTO_DESCRIPTION':
-				$this->setAiAutoDescription($value);
-				break;
 			default:
 				$this->rawData[$key] = $value;
 		}
@@ -541,7 +479,6 @@ final class ActivityDescription implements \JsonSerializable
 			'GROUPS' => $this->getGroups(),
 			'NODE_ICON' => $this->getIcon(),
 			'COLOR_INDEX' => $this->getColorIndex(),
-			'CONTENT_BLOCK_COLOR' => $this->getContentBlockColor(),
 			'SORT' => $this->getSort(),
 			'RETURN' => $this->getReturn(),
 			'PATH_TO_ACTIVITY' => $this->getPathToActivity(),
@@ -554,7 +491,6 @@ final class ActivityDescription implements \JsonSerializable
 			'PRESETS' => $this->getPresets(),
 			'PRESET_ID' => $this->getPresetId(),
 			'ADDITIONAL_RESULT' => $this->getAdditionalResult(),
-			'AI_AUTO_DESCRIPTION' => $this->isAiAutoDescriptionAllowed() ? 'Y' : 'N',
 			default => $this->rawData[$key] ?? null,
 		};
 	}
@@ -577,19 +513,7 @@ final class ActivityDescription implements \JsonSerializable
 			$instance->setColorIndex($activity['COLOR_INDEX']);
 		}
 
-		if (isset($activity['CONTENT_BLOCK_COLOR']) && is_int($activity['CONTENT_BLOCK_COLOR']))
-		{
-			$instance->setContentBlockColor($activity['CONTENT_BLOCK_COLOR']);
-		}
-
-		unset(
-			$activity['NAME'],
-			$activity['DESCRIPTION'],
-			$activity['TYPE'],
-			$activity['FILTER'],
-			$activity['COLOR_INDEX'],
-			$activity['CONTENT_BLOCK_COLOR'],
-		);
+		unset($activity['NAME'], $activity['DESCRIPTION'], $activity['TYPE'], $activity['FILTER'], $activity['COLOR_INDEX']);
 
 		foreach ($activity as $key => $value)
 		{
@@ -658,11 +582,6 @@ final class ActivityDescription implements \JsonSerializable
 			$description['COLOR_INDEX'] = $this->getColorIndex();
 		}
 
-		if ($this->getContentBlockColor() !== null)
-		{
-			$description['CONTENT_BLOCK_COLOR'] = $this->getContentBlockColor();
-		}
-
 		if ($this->getPresetId() !== null)
 		{
 			$description['PRESET_ID'] = $this->getPresetId();
@@ -703,14 +622,14 @@ final class ActivityDescription implements \JsonSerializable
 			$description['PRESETS'] = $this->getPresets();
 		}
 
-		if ($this->nodeActionSettings !== null)
+		if ($this->getNodeActionSettings())
 		{
-			$description['NODE_ACTION_SETTINGS'] = $this->nodeActionSettings->toArray();
+			$description['NODE_ACTION_SETTINGS'] = $this->getNodeActionSettings();
 		}
 
 		if ($this->getComplexActivitySettings())
 		{
-			$description['COMPLEX_ACTIVITY_SETTINGS'] = $this->getComplexActivitySettings()->toArray();
+			$description['COMPLEX_ACTIVITY_SETTINGS'] = $this->getComplexActivitySettings();
 		}
 
 		if ($this->getAdditionalResult())
@@ -726,11 +645,6 @@ final class ActivityDescription implements \JsonSerializable
 		if ($this->getAiDescription())
 		{
 			$description['AI_DESCRIPTION'] = $this->getAiDescription();
-		}
-
-		if (!$this->isAiAutoDescriptionAllowed())
-		{
-			$description['AI_AUTO_DESCRIPTION'] = 'N';
 		}
 
 		return $description;

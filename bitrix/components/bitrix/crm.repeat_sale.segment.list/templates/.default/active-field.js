@@ -35,9 +35,7 @@ export class ActiveField
 
 						this.#showMessageBox(
 							() => {
-								this.#changeRepeatSaleSegmentActive(false, () => {
-									switcher.check(true, false);
-								});
+								this.#changeRepeatSaleSegmentActive(false);
 							},
 							() => {
 								switcher.check(true, false);
@@ -51,9 +49,7 @@ export class ActiveField
 						{
 							this.#showAllFlowEnableMessageBox(
 								() => {
-									this.#changeRepeatSaleSegmentActive(true, () => {
-										switcher.check(false, false);
-									});
+									this.#changeRepeatSaleSegmentActive(true);
 									this.#isFlowDisabled = false;
 								},
 								() => {
@@ -63,9 +59,7 @@ export class ActiveField
 						}
 						else
 						{
-							this.#changeRepeatSaleSegmentActive(true, () => {
-								switcher.check(false, false);
-							});
+							this.#changeRepeatSaleSegmentActive(true);
 						}
 					},
 				},
@@ -138,7 +132,7 @@ export class ActiveField
 		});
 	}
 
-	#changeRepeatSaleSegmentActive(isEnabled: boolean, revert: () => void): void
+	#changeRepeatSaleSegmentActive(isEnabled: boolean): void
 	{
 		Runtime.throttle(() => {
 			Ajax
@@ -155,19 +149,6 @@ export class ActiveField
 					},
 				})
 				.catch((response) => {
-					const sliderCode = response?.errors?.[0]?.customData?.sliderCode;
-					if (sliderCode)
-					{
-						// ui.info-helper is heavy and only needed on this rare subscription error,
-						// so load it lazily here instead of as a static grid dependency.
-						void Runtime.loadExtension('ui.info-helper').then(({ InfoHelper }) => {
-							InfoHelper.show(sliderCode);
-						});
-						revert?.();
-
-						throw response;
-					}
-
 					UI.Notification.Center.notify({
 						content: Text.encode(response.errors[0].message),
 						autoHideDelay: 6000,

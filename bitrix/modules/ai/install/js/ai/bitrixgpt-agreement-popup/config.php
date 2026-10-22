@@ -16,11 +16,11 @@ return [
 	'js' => 'dist/bitrixgpt-agreement-popup.bundle.js',
 	'rel' => [
 		'main.core',
-		'ui.banner-dispatcher',
-		'ui.buttons',
-		'ui.notification',
 		'ui.system.dialog',
 		'ui.system.typography',
+		'ui.buttons',
+		'ui.notification',
+		'ui.banner-dispatcher',
 	],
 	'skip_core' => false,
 	'settings' => [

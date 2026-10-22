@@ -15,7 +15,6 @@ use Bitrix\Crm\EO_Status;
 use Bitrix\Crm\Field;
 use Bitrix\Crm\Format\Money;
 use Bitrix\Crm\Integration;
-use Bitrix\Crm\Integration\Analytics\Builder;
 use Bitrix\Crm\Integration\DocumentGeneratorManager;
 use Bitrix\Crm\Integration\IntranetManager;
 use Bitrix\Crm\Integration\UI\EntityEditor\DefaultEntityConfig\DynamicDefaultEntityConfig;
@@ -48,7 +47,6 @@ use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ObjectException;
 use Bitrix\Main\Request;
-use Bitrix\Main\Result;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Main\UserField\Dispatcher;
 use Bitrix\Main\UserField\Types\DateTimeType;
@@ -66,7 +64,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 {
 	use Traits\EditorInitialMode;
 	use Traits\InitializeAdditionalFieldsData;
-	use Traits\InitializeExternalContextId;
 
 	public const TAB_NAME_EVENT = 'tab_event';
 	public const TAB_NAME_PRODUCTS = 'tab_products';
@@ -156,7 +153,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 	public function init(): void
 	{
 		parent::init();
-		$this->initializeExternalContextId();
 		Loc::loadMessages(__FILE__);
 		if($this->getErrors())
 		{
@@ -497,26 +493,11 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 
 		if ($this->factory->isCategoriesEnabled())
 		{
-			$currentCategoryId = $this->categoryId;
-			$isExistingItem = $this->item && $this->item->getId() > 0;
-			$canChangeCategory = !$isExistingItem
-				|| $this->userPermissionsService->item()->canUpdateItem($this->item)
-			;
+			$categories = $this->userPermissionsService->category()->filterAvailableForAddingCategories(
+				$this->factory->getCategories(),
+			);
 
-			if ($canChangeCategory)
-			{
-				$categories = $this->userPermissionsService->category()->filterAvailableForAddingCategoriesWithCurrent(
-					$this->factory->getCategories(),
-					$currentCategoryId,
-				);
-			}
-			else
-			{
-				$currentCategory = $this->factory->getCategory($currentCategoryId);
-				$categories = $currentCategory ? [$currentCategory] : [];
-			}
-
-			$params['categoryId'] = $currentCategoryId;
+			$params['categoryId'] = $this->categoryId;
 			$params['categories'] = array_map(fn(Category $category) => $category->jsonSerialize(), $categories);
 			$params['categorySelectorTarget'] = '#' . self::CATEGORY_SELECTOR_CONTAINER_ID;
 		}
@@ -549,7 +530,7 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 		if (!$this->item->isNew())
 		{
 			$params['receiversJSONString'] = \Bitrix\Main\Web\Json::encode(
-				ChannelRepository::createWithPermissions(ItemIdentifier::createByItem($this->item))->getToList(),
+				ChannelRepository::create(ItemIdentifier::createByItem($this->item))->getToList(),
 			);
 		}
 
@@ -671,11 +652,12 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 		{
 			$entityTypeId = $this->factory->getEntityTypeId();
 			$userPermissions = Container::getInstance()->getUserPermissions();
-			$automatedSolutionId = $this->getAutomatedSolutionIdByEntityTypeId($entityTypeId);
+			$type = Container::getInstance()->getTypeByEntityTypeId($entityTypeId);
 
-			if ($automatedSolutionId !== null)
+			if ($type)
 			{
-				if (!$userPermissions->automatedSolutionEvent()->canRead($automatedSolutionId))
+				$customSectionId = $type->getCustomSectionId();
+				if ($customSectionId !== null && !$userPermissions->automatedSolutionEvent()->canRead($customSectionId))
 				{
 					return null;
 				}
@@ -847,29 +829,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 		}
 
 		return [];
-	}
-
-	/**
-	 * Returns id of the automated solution the entity type belongs to, or null if it belongs to none.
-	 *
-	 * Type::getCustomSectionId() holds an automated solution id despite its legacy name, and "no automated solution"
-	 * is stored both as NULL and as 0: portals kept the 0 written by crm.type.update before e18cdcd60158.
-	 */
-	protected function getAutomatedSolutionIdByEntityTypeId(int $entityTypeId): ?int
-	{
-		$type = Container::getInstance()->getTypeByEntityTypeId($entityTypeId);
-		$automatedSolutionId = (int)($type?->getCustomSectionId() ?? 0);
-		if ($automatedSolutionId <= 0)
-		{
-			return null;
-		}
-
-		$automatedSolution = Container::getInstance()
-			->getAutomatedSolutionManager()
-			->getAutomatedSolution($automatedSolutionId)
-		;
-
-		return $automatedSolution ? $automatedSolutionId : null;
 	}
 
 	protected function getTabs(): array
@@ -1202,7 +1161,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 				'entity' => $documentType[1],
 				'documentType' => $documentType[2],
 				'documentId' => $documentId[2],
-				'categoryId' => $this->categoryId,
 			];
 		}
 
@@ -1280,12 +1238,26 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 
 		$editorGuid = $this->getEditorGuid();
 
-		$analyticsBuilder = $this->getAnalyticsBuilder();
-		$postFormAnalytics =
-			in_array($analyticsBuilder::class, $this->getBuildersWithPostAnalytics(), true)
-				? $analyticsBuilder->buildData()
-				: []
-		;
+		/** @var \Bitrix\Crm\Integration\Analytics\Builder\BuilderContract $analyticsBuilder */
+		if ($this->isCopyMode())
+		{
+			$analyticsBuilder = Integration\Analytics\Builder\Entity\CopyEvent::createDefault($this->entityTypeId);
+		}
+		elseif ($this->isEditMode())
+		{
+			$analyticsBuilder = Integration\Analytics\Builder\Entity\UpdateEvent::createDefault($this->entityTypeId);
+		}
+		elseif ($this->isConversionMode())
+		{
+			$analyticsBuilder =
+				Integration\Analytics\Builder\Entity\ConvertEvent::createDefault($this->entityTypeId)
+					->setSrcEntityTypeId($this->getConversionWizard()->getEntityTypeID())
+			;
+		}
+		else
+		{
+			$analyticsBuilder = Integration\Analytics\Builder\Entity\AddEvent::createDefault($this->entityTypeId);
+		}
 
 		return [
 			'ENTITY_TYPE_ID' => $this->getEntityTypeID(),
@@ -1311,7 +1283,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 			'ENABLE_PAGE_TITLE_EDIT' => $this->isPageTitleEditable(),
 			'ENABLE_USER_FIELD_CREATION' => $isUserFieldCreationEnabled,
 			'USER_FIELD_ENTITY_ID' => $userFieldEntityId,
-			'EXTERNAL_CONTEXT_ID' => $this->arResult['EXTERNAL_CONTEXT_ID'],
 			'USER_FIELD_CREATE_PAGE_URL' => Container::getInstance()->getRouter()->getUserFieldDetailUrl(
 				$this->getEntityTypeID(),
 				0
@@ -1323,7 +1294,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 			'COMPONENT_AJAX_DATA' => [
 				'COMPONENT_NAME' => $this->getName(),
 				'ACTION_NAME' => 'save',
-				'POST_FORM_ANALYTICS' => $postFormAnalytics,
 				'SIGNED_PARAMETERS' => $this->getSignedParameters(),
 				'RELOAD_ACTION_NAME' => 'load',
 			],
@@ -1333,46 +1303,9 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 			'USER_FIELD_PREFIX' => $this->factory->getUserFieldEntityId(),
 			// this data is used to send analytics when user clicks 'save' button
 			'ANALYTICS_CONFIG' => [
-				'data' =>
-					in_array($analyticsBuilder::class, $this->getBuildersWithPostAnalytics(), true)
-						? []
-						: $analyticsBuilder->buildData()
-				,
+				'data' => $analyticsBuilder->buildData(),
 				'appendParamsFromCurrentUrl' => true,
 			],
-		];
-	}
-
-	private function getAnalyticsBuilder(): Builder\AbstractBuilder
-	{
-		if ($this->isCopyMode())
-		{
-			$analyticsBuilder = Builder\Entity\CopyEvent::createDefault($this->factory->getEntityTypeId());
-		}
-		elseif ($this->isEditMode())
-		{
-			$analyticsBuilder = Builder\Entity\UpdateEvent::createDefault($this->factory->getEntityTypeId());
-		}
-		elseif (isset($this->conversionWizard))
-		{
-			$analyticsBuilder = Builder\Entity\ConvertEvent::createDefault($this->factory->getEntityTypeId())
-				->setSrcEntityTypeId($this->conversionWizard->getEntityTypeID())
-			;
-		}
-		else
-		{
-			$analyticsBuilder = Builder\Entity\AddEvent::createDefault($this->factory->getEntityTypeId());
-		}
-
-		return $analyticsBuilder;
-	}
-
-	private function getBuildersWithPostAnalytics(): array
-	{
-		return [
-			Builder\Entity\AddEvent::class,
-			Builder\Entity\CopyEvent::class,
-			Builder\Entity\ConvertEvent::class,
 		];
 	}
 
@@ -1440,22 +1373,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 				$this->item->getCurrencyId()
 			);
 		}
-
-		$analyticsBuilder = $this->getAnalyticsBuilder();
-		$postFormAnalytics =
-			in_array($analyticsBuilder::class, $this->getBuildersWithPostAnalytics(), true)
-				? $analyticsBuilder->buildData()
-				: []
-		;
-
-		$controllers[] = [
-			'name' => 'ANALYTICS_CONTROLLER',
-			'type' => 'analytics_controller',
-			'config' => [
-				'postFormAnalytics' => $postFormAnalytics,
-				'appendParamsFromCurrentUrl' => true,
-			],
-		];
 
 		return $controllers;
 	}
@@ -1529,32 +1446,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 		// Save to the variable before all actions because after save the item won't be new anyway
 		$isNew = $this->item->isNew();
 
-		$activityViewModeStageId = null;
-		if (
-			$isNew
-			&& ($data['PARAMS']['VIEW_MODE'] ?? null) === \Bitrix\Crm\Kanban\ViewMode::MODE_ACTIVITIES
-		)
-		{
-			$activityStageId = (string)($data['PARAMS'][\Bitrix\Crm\Kanban\Entity\EntityActivities::ACTIVITY_STAGE_ID] ?? '');
-			if ($activityStageId !== '')
-			{
-				$activityViewModeStageId = $activityStageId;
-			}
-
-			if ($this->factory->isStagesSupported())
-			{
-				$stageFieldName = $this->factory->getEntityFieldNameByMap(Item::FIELD_NAME_STAGE_ID);
-				if (!empty($data[$stageFieldName]))
-				{
-					if ($activityViewModeStageId === null)
-					{
-						$activityViewModeStageId = (string)$data[$stageFieldName];
-					}
-					unset($data[$stageFieldName]);
-				}
-			}
-		}
-
 		$processedData = $this->processItemFieldValues($data);
 		foreach($processedData as $name => $value)
 		{
@@ -1584,22 +1475,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 			}
 		}
 
-		if (
-			$this->factory->isClientEnabled()
-			&& isset($data[EditorAdapter::FIELD_CLIENT_DATA_NAME])
-			&& $this->editorAdapter->hasNewClientInData($data[EditorAdapter::FIELD_CLIENT_DATA_NAME])
-		)
-		{
-			// Validate non-client required fields before creating a new client, so an empty required
-			// field does not leave an orphaned client behind (client creation has side effects).
-			$guardResponse = $this->checkRequiredFieldsBeforeClientCreation();
-			if ($guardResponse !== null)
-			{
-				return $guardResponse;
-			}
-		}
-
-		$createdClientEntities = [];
 		if ($this->factory->isClientEnabled() && isset($data[EditorAdapter::FIELD_CLIENT_DATA_NAME]))
 		{
 			// TODO: compare incoming category ID with actual category ID from store
@@ -1617,8 +1492,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 				{
 					$this->addRecentlyUsedItem($identifier->getEntityTypeId(), $identifier->getEntityId());
 				}
-				/** @var array[] $createdClientEntities - clients created in this submit (CREATED_CLIENT_ENTITIES records) */
-				$createdClientEntities = $result->getData()['createdEntities'] ?? [];
 				$requisiteBinding = (array)($result->getData()['requisiteBinding'] ?? []);
 				if (!empty($requisiteBinding))
 				{
@@ -1660,22 +1533,28 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 			$operation->setContext($context);
 		}
 
-		if ($activityViewModeStageId !== null)
-		{
-			$operation->getContext()
-				->setItemOption('VIEW_MODE', \Bitrix\Crm\Kanban\ViewMode::MODE_ACTIVITIES)
-				->setItemOption(\Bitrix\Crm\Kanban\Entity\EntityActivities::ACTIVITY_STAGE_ID, $activityViewModeStageId)
-			;
-		}
-
 		$result = $operation->launch();
 
 		if(!$result->isSuccess())
 		{
-			$checkErrorsResponse = $this->buildCheckErrorsResponse($result, $createdClientEntities);
-			if ($checkErrorsResponse !== null)
+			$checkErrors = [];
+			$errors = $result->getErrors();
+			foreach ($errors as $error)
 			{
-				return $checkErrorsResponse;
+				if (
+					$error->getCode() === Field::ERROR_CODE_REQUIRED_FIELD_ATTRIBUTE
+					&& !empty($error->getCustomData()['fieldName'])
+				)
+				{
+					$checkErrors[$error->getCustomData()['fieldName']] = $error->getMessage();
+				}
+			}
+			if (!empty($checkErrors))
+			{
+				return [
+					'CHECK_ERRORS' => $checkErrors,
+					'ERROR' => implode(', ', $result->getErrorMessages()),
+				];
 			}
 			$this->errorCollection->add($result->getErrors());
 
@@ -1753,81 +1632,6 @@ abstract class FactoryBased extends BaseComponent implements Controllerable, Sup
 		}
 
 		return $result;
-	}
-
-	/**
-	 * Runs required-fields validation before a new inline client is created.
-	 * Client binding fields are excluded: their requiredness is verified by launch() after the
-	 * client is bound. Returns a CHECK_ERRORS response on failure, null otherwise.
-	 */
-	private function checkRequiredFieldsBeforeClientCreation(): ?array
-	{
-		// Field::process() (fields processing) is intentionally NOT run here: it has side effects
-		// (e.g. Field\Category emits OnBeforeDealMoveToCategory) and running it before the ACL check
-		// in launch()->preSaveChecks() would fire those handlers pre-authorization and again on save.
-		// Required-field defaults do not depend on it: user field defaults are filled at item creation.
-		$result = $this->getOperation()->checkRequiredFieldsExcept($this->getClientBindingFieldNames());
-		if ($result->isSuccess())
-		{
-			return null;
-		}
-
-		return $this->buildCheckErrorsResponse($result);
-	}
-
-	private function getClientBindingFieldNames(): array
-	{
-		return [
-			EditorAdapter::FIELD_CLIENT,
-			Item::FIELD_NAME_COMPANY_ID,
-			Item::FIELD_NAME_CONTACT_ID,
-			Item::FIELD_NAME_CONTACTS,
-			Item::FIELD_NAME_CONTACT_IDS,
-			Item::FIELD_NAME_CONTACT_BINDINGS,
-		];
-	}
-
-	/**
-	 * @param Result $result
-	 * @param array[] $createdClientEntities - clients created in this submit as CREATED_CLIENT_ENTITIES
-	 *        records ({ENTITY_TYPE_ID, ENTITY_ID, FIELD_NAME, INDEX}), empty for the pre-creation guard.
-	 * @return array|null
-	 */
-	private function buildCheckErrorsResponse(Result $result, array $createdClientEntities = []): ?array
-	{
-		$checkErrors = [];
-		foreach ($result->getErrors() as $error)
-		{
-			if (
-				$error->getCode() === Field::ERROR_CODE_REQUIRED_FIELD_ATTRIBUTE
-				&& !empty($error->getCustomData()['fieldName'])
-			)
-			{
-				$checkErrors[$error->getCustomData()['fieldName']] = $error->getMessage();
-			}
-		}
-
-		// Additive, error-path only: let the client control reuse the already created client on resubmit
-		// instead of creating a duplicate. Only clients created in this submit are reported; each record
-		// carries the source field name and original index so the front applies it to the exact control/box.
-		if (empty($checkErrors) && empty($createdClientEntities))
-		{
-			return null;
-		}
-
-		$response = [
-			'ERROR' => implode(', ', $result->getErrorMessages()),
-		];
-		if (!empty($checkErrors))
-		{
-			$response['CHECK_ERRORS'] = $checkErrors;
-		}
-		if (!empty($createdClientEntities))
-		{
-			$response['CREATED_CLIENT_ENTITIES'] = $createdClientEntities;
-		}
-
-		return $response;
 	}
 
 	public function exposeAction(int $entityId, int $entityTypeId): ?int

@@ -28,13 +28,10 @@ return [
 		'statemanager/redux/store',
 
 		'disk:cache',
-		'disk:create-board',
 		'disk:enum',
 		'disk:pull',
 		'disk:uploader',
-		'disk:remove',
 		'disk:file-grid/navigation',
-		'disk:opener/unified-link/rest',
 		'disk:simple-list/items',
 		'disk:statemanager/redux/slices/files',
 		'disk:statemanager/redux/slices/storages',

@@ -11,6 +11,4 @@ $MESS["SIGN_V2_B2E_LINK_EMPLOYEE_SIGNED_DOC_NOT_READY"] = "Документ ще
 $MESS["SIGN_V2_B2E_LINK_ERROR_CODE_ACCESS_DENIED"] = "Немає доступу до документа";
 $MESS["SIGN_V2_B2E_LINK_ERROR_MESSAGE_PLACEHOLDER"] = "Спробуйте пізніше.";
 $MESS["SIGN_V2_B2E_LINK_ERROR_TITLE_PLACEHOLDER"] = "Щось пішло не так.";
-$MESS["SIGN_V2_B2E_LINK_PROCESS_DONE_EDITOR"] = "Дані заповнені. Документ надіслано наступним учасникам.";
-$MESS["SIGN_V2_B2E_LINK_PROCESS_DONE_REVIEWER"] = "Документ погоджено.";
 $MESS["SIGN_V2_B2E_LINK_SLIDER_TITLE"] = "Підпис";

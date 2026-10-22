@@ -3,15 +3,8 @@ import type { StageDto } from 'tasks.v2.provider.service.group-service';
 export type PushData = {
 	USER_ID: number,
 	TASK_ID: number,
-	FROM_AI?: boolean,
 	AFTER: TaskPush,
 	BEFORE: TaskPush,
-};
-
-// The add push has no BEFORE, and its AFTER may carry only a part of the fields.
-export type TaskAddPush = {
-	TASK_ID: number,
-	AFTER: Partial<TaskPush>,
 };
 
 export type TaskPush = {
@@ -38,19 +31,4 @@ export type TaskPush = {
 	MARK: string,
 	TASK_CONTROL: boolean,
 	taskRequireResult: string,
-	taskRequireDeadlineChangeReason: boolean,
-};
-
-export type StartTimerPush = {
-	taskId: number,
-	timeElapsed: number,
-	timerStartedAtTs: number,
-	timeSpentInLogs: number,
-	timeEstimate: number,
-};
-
-export type StopTimerPush = {
-	taskId: number,
-	timeElapsed: {[key: number]: number},
-	userId: number,
 };

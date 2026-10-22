@@ -2,7 +2,7 @@
 
 namespace Bitrix\Rest\V3\Exception;
 
-class WrongHttpRequestMethodException extends RestException implements SkipWriteToLogException
+class WrongHttpRequestMethodException extends RestException
 {
 	protected function getMessagePhraseCode(): string
 	{

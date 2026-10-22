@@ -331,8 +331,7 @@ class FixWrongUncompletedDueTimezoneActivityAgent extends AgentBase
 		$result = ActivityTable::query()
 			->setSelect(['ID'])
 			->setLimit(1)
-			->where('LAST_UPDATED', '>', $this->getMinCreatedDate())
-			->setOrder(['ID' => 'asc'])
+			->where('CREATED', '>', $this->getMinCreatedDate())
 			->fetch()
 		;
 

@@ -2,7 +2,6 @@
 
 namespace Bitrix\Crm\Service;
 
-use Bitrix\Crm\Integration\Analytics\Builder\AnalyticsEventDto;
 use Bitrix\Main\Engine\CurrentUser;
 
 class Context
@@ -17,7 +16,7 @@ class Context
 	protected $userId;
 	protected $scope;
 	protected array $itemOptions = [];
-	protected AnalyticsEventDto $analytics;
+	protected array $analytics = [];
 
 	public function __construct(array $params = [])
 	{
@@ -28,11 +27,9 @@ class Context
 				$this->$name = $value;
 			}
 		}
-
-		$this->analytics = new AnalyticsEventDto();
 	}
 
-	public function setUserId(int $userId): self
+	public function setUserId(int $userId): Context
 	{
 		$this->userId = $userId;
 
@@ -41,25 +38,15 @@ class Context
 
 	public function getUserId(): int
 	{
-		if ($this->userId !== null)
+		if($this->userId !== null)
 		{
-			return (int)$this->userId;
+			return (int) $this->userId;
 		}
 
 		return $this->getCurrentUserId();
 	}
 
-	/**
-	 * Returns the explicitly set user id without falling back to the ambient
-	 * current user. Author resolution must rely on this value: the ambient
-	 * user of the hit is not necessarily the actor of the change.
-	 */
-	public function getExplicitUserId(): ?int
-	{
-		return $this->userId === null ? null : (int)$this->userId;
-	}
-
-	public function setScope(string $scope): self
+	public function setScope(string $scope): Context
 	{
 		$this->scope = $scope;
 
@@ -68,35 +55,20 @@ class Context
 
 	public function getScope(): string
 	{
-		if ($this->scope)
+		if($this->scope)
 		{
-			return (string)$this->scope;
+			return (string) $this->scope;
 		}
 
 		return static::SCOPE_MANUAL;
 	}
 
-	/**
-	 * In background (SCOPE_TASK), automation (SCOPE_AUTOMATION) and AI
-	 * (SCOPE_AI) scopes the ambient current user is the runner or the
-	 * triggering session, not necessarily the actor of the change, so author
-	 * resolution must not trust it there.
-	 */
-	public function isNonInteractiveScope(): bool
-	{
-		return in_array(
-			$this->getScope(),
-			[static::SCOPE_TASK, static::SCOPE_AUTOMATION, static::SCOPE_AI],
-			true
-		);
-	}
-
 	protected function getCurrentUserId(): int
 	{
 		global $USER;
-		if (is_object($USER) && $USER instanceof \CUser)
+		if(is_object($USER) && $USER instanceof \CUser)
 		{
-			return (int)CurrentUser::get()->getId();
+			return (int) CurrentUser::get()->getId();
 		}
 
 		return 0;
@@ -107,10 +79,9 @@ class Context
 		return $this->eventId;
 	}
 
-	public function setEventId(?string $eventId): self
+	public function setEventId(?string $eventId): Context
 	{
 		$this->eventId = $eventId;
-
 		return $this;
 	}
 
@@ -121,8 +92,7 @@ class Context
 	public function getItemOption(string $optionName)
 	{
 		$options = $this->getItemOptions();
-
-		return $options[$optionName] ?? null;
+		return ($options[$optionName] ?? null);
 	}
 
 	public function getItemOptions(): array
@@ -130,38 +100,26 @@ class Context
 		return $this->itemOptions;
 	}
 
-	public function setItemOption(string $optionName, $value): self
+	public function setItemOption(string $optionName, $value): Context
 	{
 		$this->itemOptions[$optionName] = $value;
-
 		return $this;
 	}
 
-	public function setItemOptions(array $itemOptions): self
+	public function setItemOptions(array $itemOptions): Context
 	{
 		$this->itemOptions = $itemOptions;
-
 		return $this;
 	}
 
-	public function getAnalytics(): AnalyticsEventDto
+	public function getAnalytics(): array
 	{
 		return $this->analytics;
 	}
 
-	public function setAnalytics(AnalyticsEventDto|array $analytics): self
+	public function setAnalytics(array $analytics): Context
 	{
-		if (is_array($analytics))
-		{
-			$clonedAnalytics = clone $this->analytics;
-			$clonedAnalytics->setFromArray($analytics);
-			$this->analytics = $clonedAnalytics;
-		}
-		else
-		{
-			$this->analytics = $analytics;
-		}
-
+		$this->analytics = $analytics;
 		return $this;
 	}
 }

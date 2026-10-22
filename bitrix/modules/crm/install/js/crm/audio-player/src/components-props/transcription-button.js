@@ -46,7 +46,7 @@ export const TranscriptionButton: BitrixVueComponentProps = {
 		{
 			if (this.transcriptionState === TranscriptionState.empty || this.isPending)
 			{
-				return AirButtonStyle.FILLED_BITRIX_GPT;
+				return AirButtonStyle.FILLED_COPILOT;
 			}
 
 			if (this.transcriptionState === TranscriptionState.failed)

@@ -38,10 +38,9 @@ export const useToastStore = defineStore('bizprocdesigner-toast-store', {
 				type: SHARED_TOAST_TYPES.WARNING,
 			});
 		},
-		addCustom(message: string, type: ToastType, extra: $Shape<ToastMessage> = {}): void
+		addCustom(message: string, type: ToastType): void
 		{
 			this.addToQueue({
-				...extra,
 				message,
 				type,
 			});

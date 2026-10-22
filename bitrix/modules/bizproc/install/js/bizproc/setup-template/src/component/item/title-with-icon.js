@@ -20,12 +20,12 @@ export const TitleIconComponent = {
 		},
 	},
 	template: `
-		<h2 class="bizproc-setup-template__heading --icon">
+		<div class="bizproc-setup-template__heading --icon">
 			<i class="ui-icon-set" :class="'--' + currentIconCssClass"></i>
 			<div class="bizproc-setup-template__heading-text">
 				{{ item.text }}
 			</div>
-		</h2>
+		</div>
 
 	`,
 };

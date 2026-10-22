@@ -3,7 +3,6 @@ import { Text, Loc } from 'main.core';
 import { type ApplicationContext } from 'im.v2.const';
 import { type ImModelMessage } from 'im.v2.model';
 
-import { MarkdownConverter } from './markdown/converter.js';
 import { Purifier } from './classes/purifier';
 import { Decoder } from './classes/decoder';
 import { ParserAction } from './functions/action';
@@ -13,11 +12,13 @@ import { ParserLines } from './functions/lines';
 import { ParserMention } from './functions/mention';
 import { ParserQuote } from './functions/quote';
 import { ParserUrl } from './functions/url';
-import { getCore, isMarkdownFeatureEnabled } from './utils/core-proxy';
+import { getCore } from './utils/core-proxy';
 import { ParserUtils } from './utils/utils';
-import { ParserInlineSourceLink } from './functions/inline-source-link.js';
+import { ParserInlineSourceLink, type ParserInlineSourceLinkSegments } from './functions/inline-source-link.js';
 
 import './parser.css';
+
+export type { ParserInlineSourceLinkSegments } from './functions/inline-source-link.js';
 
 export const Parser = {
 	purify: (config) => Purifier.purify(config),
@@ -28,7 +29,6 @@ export const Parser = {
 
 	decode: (config) => Decoder.decode(config),
 	decodeText: (text) => Decoder.decodeText(text),
-	decodeInlineText: (text) => Decoder.decodeInlineText(text),
 	decodeMessage: (message) => Decoder.decodeMessage(message),
 	decodeNotification: (notification) => Decoder.decodeNotification(notification),
 	decodeNotificationParam: (text) => Decoder.decodeNotificationParam(text),
@@ -45,18 +45,7 @@ export const Parser = {
 		const files = getCore().getStore().getters['messages/getMessageFiles'](id);
 		const isSticker = getCore().getStore().getters['stickers/messages/isSticker'](id);
 
-		const isMarkdownAvailable = isMarkdownFeatureEnabled();
-		if (isMarkdownAvailable)
-		{
-			text = MarkdownConverter.simplify(text);
-		}
-
 		text = Text.encode(text.trim());
-
-		if (isMarkdownAvailable)
-		{
-			text = ParserQuote.purifyInlineCode(text);
-		}
 
 		text = ParserMention.purify(text);
 		text = ParserCall.purify(text);
@@ -119,17 +108,8 @@ export const Parser = {
 		return ParserUtils.getFinalContextTag(forwardId);
 	},
 
-	/**
-	 * Decode [source=N]...[/source] tokens into inline source badges.
-	 * Input MUST already be encoded HTML (output of decodeText / decodeInlineText),
-	 * never raw user text: the result goes to v-html unescaped (XSS).
-	 * See ParserInlineSourceLink.decode.
-	 *
-	 * @param {string} text
-	 * @returns {string}
-	 */
-	decodeInlineSourceLinks(text: string): string
+	getInlineSourceLinkSegments(text: string): ParserInlineSourceLinkSegments
 	{
-		return ParserInlineSourceLink.decode(text);
+		return ParserInlineSourceLink.getSegments(text);
 	},
 };

@@ -1,11 +1,11 @@
 import { sendData } from 'ui.analytics';
 
 import { Core } from 'im.v2.application.core';
+import { ChatType } from 'im.v2.const';
 
-import { AnalyticsCategory, AnalyticsEvent, AnalyticsTool, AnalyticsSubSection, AnalyticsSection } from '../const';
-import { getCategoryByChat } from '../helpers/get-category-by-chat-type';
-import { getChatType } from '../helpers/get-chat-type';
-import { getProjectId } from '../helpers/get-collab-id';
+import { AnalyticsEvent, AnalyticsTool, AnalyticsSubSection, AnalyticsSection } from '../const';
+import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
+import { getCollabId } from '../helpers/get-collab-id';
 import { getUserType } from '../helpers/get-user-type';
 
 import type { ImModelChat } from 'im.v2.model';
@@ -18,21 +18,17 @@ export class ChatEdit
 
 		const params = {
 			tool: AnalyticsTool.im,
-			category: getCategoryByChat(chat),
+			category: getCategoryByChatType(chat.type),
 			event: AnalyticsEvent.clickEdit,
 			c_section: AnalyticsSection.sidebar,
 			c_sub_section: AnalyticsSubSection.contextMenu,
-			p1: `chatType_${getChatType(chat)}`,
+			p1: `chatType_${chat.type}`,
 			p5: `chatId_${chat.chatId}`,
 		};
 
-		if (params.category === AnalyticsCategory.collab)
+		if (chat.type === ChatType.collab)
 		{
-			const projectId = getProjectId(chat);
-			if (projectId)
-			{
-				params.p4 = projectId;
-			}
+			params.p4 = getCollabId(chat.chatId);
 		}
 
 		sendData(params);
@@ -44,21 +40,17 @@ export class ChatEdit
 
 		const params = {
 			tool: AnalyticsTool.im,
-			category: getCategoryByChat(chat),
+			category: getCategoryByChatType(chat.type),
 			c_section: AnalyticsSection.editor,
 			event: AnalyticsEvent.submitEdit,
-			p1: `chatType_${getChatType(chat)}`,
+			p1: `chatType_${chat.type}`,
 			p2: getUserType(),
 			p5: `chatId_${chat.chatId}`,
 		};
 
-		if (params.category === AnalyticsCategory.collab)
+		if (chat.type === ChatType.collab)
 		{
-			const projectId = getProjectId(chat);
-			if (projectId)
-			{
-				params.p4 = projectId;
-			}
+			params.p4 = getCollabId(chat.chatId);
 		}
 
 		sendData(params);

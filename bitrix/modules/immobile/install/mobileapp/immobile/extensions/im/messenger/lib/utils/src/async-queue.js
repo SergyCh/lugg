@@ -10,35 +10,21 @@ jn.define('im/messenger/lib/utils/src/async-queue', (require, exports, module) =
 	class AsyncQueue
 	{
 		#queue = Promise.resolve();
-		#generation = 0;
 
 		/**
-		 * @param {() => (void | Promise<void>)} task
-		 * @param {(error: any) => (void | Promise<void>)} fallback
+		 * @param {() => void | Promise} callback
+		 * @param {() => void | Promise} fallback
 		 * @return {Promise<void>}
 		 */
-		async enqueue(task, fallback = () => {})
+		async enqueue(callback, fallback = () => {})
 		{
 			const { resolve, promise } = createPromiseWithResolvers();
 
-			const myGeneration = this.#generation;
-
 			this.#queue = this.#queue
-				.then(() => {
-					if (myGeneration !== this.#generation)
-					{
-						const error = new Error('AsyncQueue cleared');
-						error.name = 'AsyncQueueCleared';
-						throw error;
-					}
-
-					return task();
-				})
+				// eslint-disable-next-line promise/no-callback-in-promise
+				.then(() => callback())
 				.catch((error) => {
-					if (error?.name !== 'AsyncQueueCleared')
-					{
-						console.error('AsyncQueue error in callback. Run fallback', error);
-					}
+					console.error('AsyncQueue error in callback. Run fallback', error);
 
 					return fallback(error);
 				})
@@ -49,13 +35,6 @@ jn.define('im/messenger/lib/utils/src/async-queue', (require, exports, module) =
 			;
 
 			await promise;
-		}
-
-		clear()
-		{
-			// Bumping the generation tells every task that has not started yet that the queue was cleared.
-			this.#generation += 1;
-			this.#queue = Promise.resolve();
 		}
 	}
 

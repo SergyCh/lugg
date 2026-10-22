@@ -140,11 +140,6 @@ jn.define('tasks/layout/task/view-new/ui/task-edit-form', (require, exports, mod
 			c_element: 'create_button',
 		};
 
-		const currentUserId = Number(env.userId);
-		const canUpdateAuditors = Boolean(actions[TaskFieldActionAccess[Field.AUDITORS]]);
-		const isSelfAuditor = task.auditors.includes(currentUserId);
-		const auditorsInteractive = canUpdateAuditors || isSelfAuditor;
-
 		return new Form({
 			ref,
 			testId,
@@ -502,7 +497,7 @@ jn.define('tasks/layout/task/view-new/ui/task-edit-form', (require, exports, mod
 					props: {
 						id: Field.AUDITORS,
 						value: task.auditors,
-						readOnly: !auditorsInteractive,
+						readOnly: !actions[TaskFieldActionAccess[Field.AUDITORS]],
 						required: false,
 						multiple: true,
 						title: Loc.getMessage('M_TASK_FORM_FIELD_AUDITORS_TITLE'),
@@ -511,10 +506,10 @@ jn.define('tasks/layout/task/view-new/ui/task-edit-form', (require, exports, mod
 						onContentClick: onFieldContentClick,
 						config: makeAuditorsFieldConfig({
 							items: auditors.filter(Boolean),
-							readOnly: !auditorsInteractive,
-							undeselectableIds: canUpdateAuditors
+							readOnly: !actions[TaskFieldActionAccess[Field.AUDITORS]],
+							undeselectableIds: actions.update
 								? []
-								: task.auditors.filter((id) => id !== currentUserId),
+								: task.auditors.filter((id) => id !== userId),
 						}),
 						restrictionPolicy: getFieldRestrictionPolicy(Field.AUDITORS),
 						showRestrictionCallback: getFieldShowRestrictionCallback(Field.AUDITORS, parentWidget),

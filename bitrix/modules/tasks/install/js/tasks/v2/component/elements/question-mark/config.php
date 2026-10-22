@@ -9,11 +9,10 @@ return [
 	'js' => 'dist/question-mark.bundle.js',
 	'rel' => [
 		'main.polyfill.core',
-		'tasks.v2.component.elements.hint',
+		'ui.vue3.directives.hint',
 		'ui.icon-set.api.vue',
 		'ui.icon-set.outline',
-		'ui.vue3',
-		'ui.vue3.directives.hint',
+		'tasks.v2.component.elements.hint',
 	],
 	'skip_core' => true,
 ];

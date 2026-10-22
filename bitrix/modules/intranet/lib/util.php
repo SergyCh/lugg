@@ -11,7 +11,6 @@ namespace Bitrix\Intranet;
 use Bitrix\Bitrix24\Integrator;
 use Bitrix\Bitrix24\Feature;
 use Bitrix\Intranet\Internals\InvitationTable;
-use Bitrix\Intranet\Internal\Util\AdminRightsGroupMemberships;
 use Bitrix\Intranet\Service\ServiceContainer;
 use Bitrix\Main\ArgumentNullException;
 use Bitrix\Main\ArgumentOutOfRangeException;
@@ -569,17 +568,15 @@ class Util
 
 		[ $employeesGroupId, $portalAdminGroupId ] = self::getGroupsId();
 
-		$currentUserGroups = [];
-		$userGroupList = \CUser::GetUserGroupList($userId);
-		while ($groupMembership = $userGroupList->Fetch())
+		$currentUserGroups = \CUser::getUserGroup($userId);
+		foreach ($currentUserGroups as $groupKey => $group)
 		{
-			$currentUserGroups[] = $groupMembership;
+			if ($group == 1 || $group == $portalAdminGroupId)
+			{
+				unset($currentUserGroups[$groupKey]);
+			}
 		}
-		$currentUserGroups = AdminRightsGroupMemberships::prepareForRemoval(
-			$currentUserGroups,
-			(int)$portalAdminGroupId,
-			(int)$employeesGroupId,
-		);
+		$currentUserGroups[] = $employeesGroupId;
 		$user = new \CUser();
 		$user->Update($userId, ['GROUP_ID' => $currentUserGroups]);
 
@@ -599,9 +596,6 @@ class Util
 		return true;
 	}
 
-	/**
-	 * @deprecated use \Bitrix\Intranet\User\Command\FireUserCommand
-	 */
 	public static function deactivateUser($params)
 	{
 		$userId = (!empty($params['userId']) ? intval($params['userId']) : 0);
@@ -638,9 +632,6 @@ class Util
 		return true;
 	}
 
-	/**
-	 * @deprecated use \Bitrix\Intranet\User\Command\RestoreUserCommand
-	 */
 	public static function activateUser($params)
 	{
 		$userId = (!empty($params['userId']) ? intval($params['userId']) : 0);
@@ -856,3 +847,4 @@ class Util
 		return (int)Option::get('intranet', 'app_last_activity_ttl', $defaultLastActivityTimeout);
 	}
 }
+

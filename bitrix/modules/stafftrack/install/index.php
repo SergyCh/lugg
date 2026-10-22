@@ -103,16 +103,27 @@ class stafftrack extends CModule
 	 */
 	public function InstallDB()
 	{
-		global $APPLICATION;
+		global $DB, $APPLICATION;
+		$connection = \Bitrix\Main\Application::getConnection();
+		$errors = false;
 
-		$migrationResult = $this->installMigrations();
-		if (!$migrationResult->isSuccess())
+		// db
+		if (!$DB->TableExists('b_stafftrack_shift'))
 		{
-			$APPLICATION->throwException(implode('', $migrationResult->getErrorMessages()));
+			$errors = $DB->runSQLBatch($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/stafftrack/install/db/' . $connection->getType() . '/install.sql');
+		}
+
+		if (!empty($errors))
+		{
+			$APPLICATION->throwException(implode('', $errors));
 			return false;
 		}
 
+		// module
 		RegisterModule($this->MODULE_ID);
+
+		$this->InstallEvents();
+		$this->InstallAgents();
 
 		return true;
 	}
@@ -140,17 +151,28 @@ class stafftrack extends CModule
 	 */
 	public function UnInstallDB(array $arParams = [])
 	{
-		global $APPLICATION;
+		global $APPLICATION, $DB;
+		$connection = \Bitrix\Main\Application::getConnection();
+		$errors = false;
 
-		$dropTables = isset($arParams['savedata']) && !$arParams['savedata'];
-
-		$migrationResult = $this->uninstallMigrations($dropTables);
-		if (!$migrationResult->isSuccess())
+		// db
+		if (isset($arParams['savedata']) && !$arParams['savedata'])
 		{
-			$APPLICATION->throwException(implode('', $migrationResult->getErrorMessages()));
+			$errors = $DB->runSQLBatch($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/stafftrack/install/db/' . $connection->getType() . '/uninstall.sql');
+		}
+
+		if (!empty($errors))
+		{
+			$APPLICATION->throwException(implode('', $errors));
 			return false;
 		}
 
+		// agents
+		\CAgent::removeModuleAgents($this->MODULE_ID);
+
+		$this->UnInstallEvents();
+
+		// module
 		UnRegisterModule($this->MODULE_ID);
 
 		return true;
@@ -184,6 +206,55 @@ class stafftrack extends CModule
 			foreach ($events as $eventCode => $callback)
 			{
 				$eventManager->registerEventHandler(
+					$module,
+					$eventCode,
+					$this->MODULE_ID,
+					$callback[0],
+					$callback[1]
+				);
+			}
+		}
+	}
+
+	/**
+	 * @return void
+	 */
+	protected function InstallAgents(): void
+	{
+		CAgent::AddAgent("Bitrix\\StaffTrack\\Agent\\ClearGeoAgent::run();", $this->MODULE_ID);
+
+		CAgent::AddAgent(
+			"Bitrix\\StaffTrack\\Infrastructure\\Agent\\CheckIn\\BacklogAggregateAgent::run();",
+			$this->MODULE_ID,
+			'N',
+			86400,
+			'',
+			'Y',
+			date('d.m.Y', strtotime('tomorrow')) . ' 03:00:00',
+		);
+
+		CAgent::AddAgent(
+			"Bitrix\\StaffTrack\\Infrastructure\\Agent\\CheckIn\\AddressCleanupAgent::run();",
+			$this->MODULE_ID,
+			'N',
+			86400,
+			'',
+			'Y',
+			date('d.m.Y', strtotime('tomorrow')) . ' 04:00:00',
+		);
+	}
+
+	/**
+	 * @return void
+	 */
+	public function UnInstallEvents(): void
+	{
+		$eventManager = \Bitrix\Main\EventManager::getInstance();
+		foreach ($this->eventsData as $module => $events)
+		{
+			foreach ($events as $eventCode => $callback)
+			{
+				$eventManager->unregisterEventHandler(
 					$module,
 					$eventCode,
 					$this->MODULE_ID,

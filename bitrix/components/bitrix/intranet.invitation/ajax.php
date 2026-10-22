@@ -321,8 +321,8 @@ class CIntranetInvitationComponentAjaxController extends \Bitrix\Main\Engine\Con
 			{
 				$invitation = new EmailInvitation(
 					$invitationData['EMAIL'] ?? $invitationData['email'],
-					$this->normalizeInvitationProfileValue($invitationData['NAME'] ?? null),
-					$this->normalizeInvitationProfileValue($invitationData['LAST_NAME'] ?? null),
+					$invitationData['NAME'] ?? null,
+					$invitationData['LAST_NAME'] ?? null,
 					$formType,
 				);
 			}
@@ -330,8 +330,8 @@ class CIntranetInvitationComponentAjaxController extends \Bitrix\Main\Engine\Con
 			{
 				$invitation = new PhoneInvitation(
 					$invitationData['PHONE'] ?? $invitationData['phone'],
-					$this->normalizeInvitationProfileValue($invitationData['NAME'] ?? null),
-					$this->normalizeInvitationProfileValue($invitationData['LAST_NAME'] ?? null),
+					$invitationData['NAME'] ?? null,
+					$invitationData['LAST_NAME'] ?? null,
 					$invitationData['PHONE_COUNTRY'] ?? null,
 					$formType,
 				);
@@ -345,13 +345,6 @@ class CIntranetInvitationComponentAjaxController extends \Bitrix\Main\Engine\Con
 		}
 
 		return $invitationCollection;
-	}
-
-	private function normalizeInvitationProfileValue(?string $value): ?string
-	{
-		$value = trim((string)$value);
-
-		return $value === '' ? null : $value;
 	}
 
 	/**
@@ -632,11 +625,11 @@ class CIntranetInvitationComponentAjaxController extends \Bitrix\Main\Engine\Con
 		$isCurrentUserAdmin = Intranet\CurrentUser::get()->isAdmin();
 		$settings = [
 			"REGISTER" => $allowRegister,
+			"INVITE_TOKEN_SECRET" => $request->getPost('allow_register_secret'),
 		];
 
 		if ($isCurrentUserAdmin)
 		{
-			$settings["INVITE_TOKEN_SECRET"] = $request->getPost('allow_register_secret');
 			$settings["REGISTER_CONFIRM"] = $request->getPost('allow_register_confirm');
 			$settings["REGISTER_WHITELIST"] = $request->getPost('allow_register_whitelist');
 		}
@@ -778,7 +771,6 @@ class CIntranetInvitationComponentAjaxController extends \Bitrix\Main\Engine\Con
 
 		$error = new \Bitrix\Main\Error('');
 		$checkResult = Integrator::checkPartnerEmail($_POST['integrator_email'], $error);
-		$partnerData = $checkResult->getData();
 
 		if (!$checkResult->isSuccess())
 		{
@@ -809,14 +801,13 @@ class CIntranetInvitationComponentAjaxController extends \Bitrix\Main\Engine\Con
 			$this->getAnalyticsInstance()->sendInvitation(
 				$newIntegratorId,
 				Analytics::ANALYTIC_INVITATION_TYPE_C_SUB_SECTION_INTEGRATOR,
-				true,
+			true,
 				1,
-				partnerId: (int)($partnerData['partnerId'] ?? 0),
 			);
 		}
 
 		(new PartnerInfo())->addByResponseAndUserId(
-			$partnerData,
+			$checkResult->getData(),
 			$newIntegratorId,
 		);
 

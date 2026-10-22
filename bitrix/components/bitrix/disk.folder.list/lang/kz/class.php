@@ -1,13 +1,11 @@
 <?php
 $MESS["DISK_ACTION_SAVE_TO_OWN_FILES"] = "Битрикс24.Дискке сақтау";
 $MESS["DISK_FOLDER_FILTER_CREATED_BY"] = "Кім жасады";
-$MESS["DISK_FOLDER_LIST_ACCESS_BY_LINK"] = "Сілтеме арқылы кіру";
-$MESS["DISK_FOLDER_LIST_ACT_BIZPROC_OLD_TEMPLATE"] = "(Ескі үлгі)";
+$MESS["DISK_FOLDER_LIST_ACT_BIZPROC_OLD_TEMPLATE"] = "(Ескі қалып)";
 $MESS["DISK_FOLDER_LIST_ACT_CONNECT"] = "Дискіге қосу";
 $MESS["DISK_FOLDER_LIST_ACT_COPIED_INTERNAL_LINK"] = "Сілтеме буферге көшірілді";
 $MESS["DISK_FOLDER_LIST_ACT_COPY"] = "Көшіру";
 $MESS["DISK_FOLDER_LIST_ACT_COPY_INTERNAL_LINK"] = "Ішкі сілтемені көшіру";
-$MESS["DISK_FOLDER_LIST_ACT_COPY_LINK"] = "Сілтемені көшіру";
 $MESS["DISK_FOLDER_LIST_ACT_DETAILS"] = "Толығырақ";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD"] = "Жүктеу";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD_ERROR"] = "Жүктеу үшін мұрағат құру мүмкін болмады. Бума тым үлкен болуы мүмкін немесе сіз тым көп файлдарды таңдадыңыз. Көлемді азайтуға тырысыңыз және қайталап көріңіз.";

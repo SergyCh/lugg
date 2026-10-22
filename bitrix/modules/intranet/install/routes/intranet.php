@@ -121,34 +121,19 @@ return static function (RoutingConfigurator $routes) {
 	$routes->prefix($sitePrefix . 'docs')
 		->where('any', '.*')
 		->group(function (RoutingConfigurator $routes) use ($siteDir) {
-			$routes->any('pub/{hash}/{action}/', new PublicPageController($siteDir . 'docs/pub/index.php'))
-				->where('hash', '[0-9a-f]{32}')
-				->where('action', '[^/]+')
-			;
 			$routes->any('pub/{hash}/{action}', new PublicPageController($siteDir . 'docs/pub/index.php'))
 				->where('hash', '[0-9a-f]{32}')
-				->where('action', '[^/]+')
+				->where('action', '.*')
 			;
 			$routes->any('pub/{any}', new PublicPageController($siteDir . 'docs/pub/extlinks.php'));
 			$routes->any('sale/{any}', new PublicPageController($siteDir . 'docs/sale/index.php'));
 			$routes->any('shared/{any}', new PublicPageController($siteDir . 'docs/shared/index.php'));
 			$routes->any('manage/{any}', new PublicPageController($siteDir . 'docs/manage/index.php'));
-			// Subpaths of user common storages are resolved by the docs service entry (see
-			// disk/services/docs_section.php), which loads no module at all: such routing entry
-			// points are executed before the prolog. The install check is a cheap lookup without
-			// a module load and keeps the plain docs page as a fallback when disk is absent.
-			$routes->any('{any}', ModuleManager::isModuleInstalled('disk')
-				? new PublicPageController('/bitrix/services/disk/docs_section.php')
-				: new PublicPageController($siteDir . 'docs/index.php')
-			);
+			$routes->any('{any}', new PublicPageController($siteDir . 'docs/index.php'));
 		})
 	;
 
 	// disk
-	$routes->any(
-		'/' . $sitePrefix . 'disk/audit/',
-		new PublicPageController('/bitrix/modules/disk/admin/audit_log.php'),
-	);
 	$routes->prefix($sitePrefix . 'disk/boards')
 		->where('fileId', '[0-9]+')
 		->where('attachedObjectId', '[0-9]+')
@@ -177,16 +162,6 @@ return static function (RoutingConfigurator $routes) {
 		->default('download', '1')
 	;
 	$routes->prefix($sitePrefix . 'disk/file')
-		->where('uniqueCode', '[0-9a-zA-Z]{20}')
-		->group(function (RoutingConfigurator $routes) {
-			$routes->get('{uniqueCode}', [UnifiedLinkController::class, 'view']);
-			$routes->get('{uniqueCode}/edit', [UnifiedLinkController::class, 'edit']);
-			$routes->get('{uniqueCode}/', [UnifiedLinkController::class, 'view']);
-			$routes->get('{uniqueCode}/edit/', [UnifiedLinkController::class, 'edit']);
-		})
-	;
-	$routes->prefix($sitePrefix . '{fileType}')
-		->where('fileType', '(picture|media|audio|board|doc|sheet|pres|html|file|folder)')
 		->where('uniqueCode', '[0-9a-zA-Z]{20}')
 		->group(function (RoutingConfigurator $routes) {
 			$routes->get('{uniqueCode}', [UnifiedLinkController::class, 'view']);
@@ -353,33 +328,9 @@ return static function (RoutingConfigurator $routes) {
 		->default('extra', '')
 		->default('videoconf', 1)
 	;
-	$guestPageMiddleware = static function () {
-		$defines = [
-			'SITE_TEMPLATE_ID' => 'bitrix24',
-			'NOT_CHECK_PERMISSIONS' => true,
-			'BX_SKIP_USER_LIMIT_CHECK' => true,
-			'BX_SKIP_SESSION_EXPAND' => true,
-		];
-		foreach ($defines as $name => $value)
-		{
-			if (!defined($name))
-			{
-				define($name, $value);
-			}
-		}
-	};
-	// Cloud serves this public URL with a trailing slash; the route regex is anchored (#^...$#),
-	// so /guest/{code}/ won't match without an explicit trailing segment.
-	$routes->any($siteDir . 'guest/{code}/{any}',
-		[\Bitrix\Im\V2\Guest\Controller\Page::class, 'view'])
-		->where('code', '[a-zA-Z0-9]+')
-		->where('any', '.*')
-		->middleware($guestPageMiddleware)
-	;
 	$routes->any($siteDir . 'guest/{code}',
-		[\Bitrix\Im\V2\Guest\Controller\Page::class, 'view'])
+		new PublicPageController($siteDir . 'guest/index.php'))
 		->where('code', '[a-zA-Z0-9]+')
-		->middleware($guestPageMiddleware)
 	;
 	$routes->any($siteDir . 'online/{alias}/{extra}',
 		new PublicPageController($siteDir . 'desktop_app/router.php'))
@@ -403,9 +354,6 @@ return static function (RoutingConfigurator $routes) {
 		->where('callId', '[0-9]+')
 	;
 	$routes->any($siteDir . 'conference/{any}', new PublicPageController($siteDir . 'conference/index.php'))
-		->where('any', '.*')
-	;
-	$routes->any('/sync/{any}', new PublicPageController('/sync/index.php'))
 		->where('any', '.*')
 	;
 
@@ -564,9 +512,6 @@ return static function (RoutingConfigurator $routes) {
 		->group(function (RoutingConfigurator $routes) use ($siteDir) {
 			$routes->any('dashboard/detail/{dashboardId}/', new PublicPageController($siteDir . 'bi/dashboard/detail/index.php'))
 				->where('dashboardId', '[0-9]+')
-			;
-			$routes->any('dashboard/demo/{code}/', new PublicPageController($siteDir . 'bi/dashboard/demo/index.php'))
-				->where('code', '[A-Za-z0-9_.-]+')
 			;
 			$routes->any('dashboard/{any}', new PublicPageController($siteDir . 'bi/dashboard/index.php'));
 			$routes->any('table/{any}', new PublicPageController($siteDir . 'bi/table/index.php'));

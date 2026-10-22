@@ -22,14 +22,12 @@ final class MoneyRule extends Rule
 
 		$stringValue = (string)$number;
 
-		if (trim((string)$value) === '')
+		if ($stringValue === '')
 		{
 			return new RuleValidationResult();
 		}
 
-		// What is left after dropping currency signs and separators has to be a number:
-		// otherwise the value would be imported as 0 without a word.
-		if (!is_numeric($stringValue))
+		if (mb_substr_count($stringValue, '.') > 1)
 		{
 			return new RuleValidationResult(false, str_replace('#VALUE#', $this->getValueForError($value), $this->invalidErrorTemplate));
 		}

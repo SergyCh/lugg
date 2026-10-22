@@ -75,11 +75,6 @@ class CModule
 	{
 	}
 
-	protected function configureMigrationContext(\Bitrix\Main\UpdateSystem\Migration\Context $context): void
-	{
-		// no-op by default; overridden by a module installer to call $context->setConnection(...)
-	}
-
 	protected function installMigrations(): \Bitrix\Main\Result
 	{
 		$moduleDir = getLocalPath('modules/' . $this->MODULE_ID);
@@ -98,44 +93,27 @@ class CModule
 		$eventsMigrationFile = $moduleMigrationDir . 'events.php';
 		$agentsMigrationFile = $moduleMigrationDir . 'agents.php';
 
-		$result = new \Bitrix\Main\Result();
-
-		try
+		foreach ([
+			$tablesMigrationFile,
+			$eventsMigrationFile,
+			$agentsMigrationFile,
+		] as $migrationFile)
 		{
-			ConfigFactory::setDefaultConfig($migrationConfig);
-			$this->configureMigrationContext(
-				\Bitrix\Main\UpdateSystem\Migration::getInstance()->context()
-			);
-
-			foreach ([
-				$tablesMigrationFile,
-				$eventsMigrationFile,
-				$agentsMigrationFile,
-			] as $migrationFile)
+			if (file_exists($migrationFile))
 			{
-				if (!file_exists($migrationFile))
+				ConfigFactory::setDefaultConfig($migrationConfig);
+				$result = include($migrationFile);
+				if ($result instanceof \Bitrix\Main\Result && !$result->isSuccess())
 				{
-					continue;
-				}
+					ConfigFactory::clearDefaultConfig();
 
-				ConfigFactory::setDefaultConfig($migrationConfig); // restore per-file default config in case an included file replaced it
-				$migrationFileResult = include($migrationFile);
-				if ($migrationFileResult instanceof \Bitrix\Main\Result && !$migrationFileResult->isSuccess())
-				{
-					return $migrationFileResult;
+					return $result;
 				}
 			}
 		}
-		catch (\Bitrix\Main\UpdateSystem\Migration\Exception $e)
-		{
-			$result->addError(new \Bitrix\Main\Error($e->getMessage(), $e->getCode()));
-		}
-		finally
-		{
-			ConfigFactory::clearDefaultConfig();
-		}
+		ConfigFactory::clearDefaultConfig();
 
-		return $result;
+		return new \Bitrix\Main\Result();
 	}
 
 	protected function uninstallMigrations(bool $dropTables): \Bitrix\Main\Result
@@ -156,47 +134,31 @@ class CModule
 		$tablesMigrationFile = $moduleMigrationDir . 'tables.php';
 		$eventsMigrationFile = $moduleMigrationDir . 'events.php';
 
-		$migrationFiles = [];
-		if ($dropTables)
-		{
-			$migrationFiles[] = $tablesMigrationFile;
-		}
-		$migrationFiles[] = $eventsMigrationFile;
-
-		$result = new \Bitrix\Main\Result();
-
-		try
+		if ($dropTables && file_exists($tablesMigrationFile))
 		{
 			ConfigFactory::setDefaultConfig($migrationConfig);
-			$this->configureMigrationContext(
-				\Bitrix\Main\UpdateSystem\Migration::getInstance()->context()
-			);
-
-			foreach ($migrationFiles as $migrationFile)
+			$result = include($tablesMigrationFile);
+			if ($result instanceof \Bitrix\Main\Result && !$result->isSuccess())
 			{
-				if (!file_exists($migrationFile))
-				{
-					continue;
-				}
+				ConfigFactory::clearDefaultConfig();
 
-				ConfigFactory::setDefaultConfig($migrationConfig); // restore per-file default config in case an included file replaced it
-				$migrationFileResult = include($migrationFile);
-				if ($migrationFileResult instanceof \Bitrix\Main\Result && !$migrationFileResult->isSuccess())
-				{
-					return $migrationFileResult;
-				}
+				return $result;
 			}
 		}
-		catch (\Bitrix\Main\UpdateSystem\Migration\Exception $e)
+		if (file_exists($eventsMigrationFile))
 		{
-			$result->addError(new \Bitrix\Main\Error($e->getMessage(), $e->getCode()));
-		}
-		finally
-		{
-			ConfigFactory::clearDefaultConfig();
-		}
+			ConfigFactory::setDefaultConfig($migrationConfig);
+			$result = include($eventsMigrationFile);
+			if ($result instanceof \Bitrix\Main\Result && !$result->isSuccess())
+			{
+				ConfigFactory::clearDefaultConfig();
 
-		return $result;
+				return $result;
+			}
+		}
+		ConfigFactory::clearDefaultConfig();
+
+		return new \Bitrix\Main\Result();
 	}
 
 	public function GetModuleTasks()

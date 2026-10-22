@@ -114,14 +114,6 @@ export class ApacheSupersetEmbeddedLoader
 			const supersetDomain = this.#options.supersetDomain;
 			const debug = this.#options.debug;
 
-			if (!ApacheSupersetEmbeddedLoader.#hasAllowedScheme(supersetDomain))
-			{
-				this.log('superset domain scheme is not allowed, rejecting');
-				reject(new Error('Embedded dashboard domain is not allowed'));
-
-				return;
-			}
-
 			const onAlive = (event) => {
 				if (
 					event.source === iframe.contentWindow
@@ -139,11 +131,6 @@ export class ApacheSupersetEmbeddedLoader
 			Event.bind(window, 'message', onAlive);
 
 			iframe.style.visibility = 'hidden';
-
-			if (Type.isStringFilled(this.#options.title))
-			{
-				Dom.attr(iframe, 'title', this.#options.title);
-			}
 
 			// set up the iframe's sandbox configuration
 			iframe.sandbox.add('allow-same-origin'); // needed for postMessage to work
@@ -203,19 +190,22 @@ export class ApacheSupersetEmbeddedLoader
 		});
 	}
 
-	static #hasAllowedScheme(domain: string): boolean
+	// Reserved for the BitrixGPT integration (see #onGptButtonClick in
+	// detail-instance.js). The legacy AI prototype consumed both helpers; the
+	// next iteration will go through the MCP tool set — kept here as
+	// scaffolding so the switchboard contract is documented next to the
+	// other passthrough methods.
+	/*
+	getDataMask(): Promise
 	{
-		const allowedSchemes = ['http:', 'https:'];
-
-		try
-		{
-			return allowedSchemes.includes(new URL(domain).protocol);
-		}
-		catch
-		{
-			return false;
-		}
+		return this.#switchboard.get('getDataMask');
 	}
+
+	getAppliedFilters(): Promise
+	{
+		return this.#switchboard.get('getAppliedFilters');
+	}
+	*/
 
 	// Need patched superset with getScreenshot and getPdf actions - superset-frontend/src/embedded/api.tsx:61
 	getScreenshot(): Promise

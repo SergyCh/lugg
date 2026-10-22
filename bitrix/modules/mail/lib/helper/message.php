@@ -3,15 +3,15 @@
 namespace Bitrix\Mail\Helper;
 
 use Bitrix\Mail\Integration\Calendar\ICal\ICalMailManager;
-use Bitrix\Mail\Internal\Service\Message\Conversation\ConversationBackfill;
-use Bitrix\Mail\Internal\Service\SourceGeneration\GenerationScope;
 use Bitrix\Mail\Internals\MailMessageAttachmentTable;
 use Bitrix\Mail\Internals\MessageAccessTable;
+use Bitrix\Mail\Internals\MessageClosureTable;
 use Bitrix\Mail\MailboxTable;
 use Bitrix\Mail\MailMessageTable;
-use Bitrix\Mail\Public\Service\Access\MessageAccessService;
 use Bitrix\Main;
+use Bitrix\Main\Security;
 use Bitrix\Mail\Internals;
+use Bitrix\Mail\Helper\MessageAccess as AccessHelper;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Config\Ini;
 use Bitrix\Main\Mail\Converter;
@@ -21,20 +21,6 @@ use Bitrix\Main\Web\Uri;
 
 class Message
 {
-	private const ORIGINAL_RECIPIENT_SEARCH_TOKEN_PREFIX = 'xrcpt';
-
-	// address columns are varchar(255), a value of exactly this length is a truncated one
-	private const ADDRESS_FIELD_MAX_LENGTH = 255;
-
-	private const ADDRESS_FIELDS_MAP = [
-		'__from' => 'FIELD_FROM',
-		'__reply_to' => 'FIELD_REPLY_TO',
-		'__to' => 'FIELD_TO',
-		'__cc' => 'FIELD_CC',
-		'__bcc' => 'FIELD_BCC',
-		'__rcpt' => 'FIELD_RCPT',
-	];
-
 	// entity types with special access rules (group tokens)
 	public const ENTITY_TYPE_USER_MESSAGE = MessageAccessTable::ENTITY_TYPE_USER_MESSAGE;
 	public const ENTITY_TYPE_CHAT_MESSAGE = MessageAccessTable::ENTITY_TYPE_CHAT_MESSAGE;
@@ -106,16 +92,6 @@ class Message
 			'style' => [],
 			'colgroup' => [],
 			'col' => ['width'],
-			'img' => array_merge(
-				$validTagAttributes,
-				[
-					'src',
-					'alt',
-					'title',
-					'data-bx-mail-signature-image',
-					'data-bx-mail-signature-image-size',
-				],
-			),
 			'table' => $tableAttributes,
 			'center' => $validTagAttributes,
 			'div' => $validTagAttributes,
@@ -168,108 +144,6 @@ class Message
 	}
 
 	/**
-	 * Returns Bcc recipients from a parsed message header.
-	 */
-	public static function getBccFromParsedHeader(\CMailHeader $parsedHeader): string
-	{
-		return join(', ', (array)$parsedHeader->getHeader('BCC'));
-	}
-
-	/**
-	 * Returns envelope recipients from a parsed message header.
-	 */
-	public static function getOriginalRecipientsFromParsedHeader(\CMailHeader $parsedHeader): string
-	{
-		return join(', ', (array)$parsedHeader->getHeader('X-Original-Rcpt-to'));
-	}
-
-	/**
-	 * Returns envelope recipients from a raw message header.
-	 */
-	public static function getOriginalRecipientsFromHeader(string $header): string
-	{
-		if ($header === '')
-		{
-			return '';
-		}
-
-		$parsedHeader = \CMailMessage::parseHeader($header, LANG_CHARSET);
-
-		return self::getOriginalRecipientsFromParsedHeader($parsedHeader);
-	}
-
-	/**
-	 * Restores address fields that were truncated on save and the legacy Bcc, reading the raw header.
-	 * Returns the row unchanged when there is no header or nothing to restore.
-	 *
-	 * @param array $row row of Mail\MailMessageTable with HEADER and FIELD_* columns.
-	 *
-	 * @return array row with restored address fields.
-	 */
-	public static function restoreAddressFieldsFromHeader(array $row): array
-	{
-		$header = (string)($row['HEADER'] ?? '');
-		if ($header === '')
-		{
-			return $row;
-		}
-
-		$restoreAddressFields = false;
-		foreach (self::ADDRESS_FIELDS_MAP as $field)
-		{
-			if (mb_strlen((string)($row[$field] ?? '')) === self::ADDRESS_FIELD_MAX_LENGTH)
-			{
-				$restoreAddressFields = true;
-
-				break;
-			}
-		}
-
-		$legacyOriginalRecipientInBcc = false;
-		if (!$restoreAddressFields && (string)($row['FIELD_BCC'] ?? '') !== '')
-		{
-			$originalRecipientHeaders = [];
-			preg_match_all(
-				'/(?:^|\r?\n)X-Original-Rcpt-to\s*:\s*([^\r\n]+)/i',
-				$header,
-				$originalRecipientHeaders,
-			);
-			foreach ($originalRecipientHeaders[1] ?? [] as $originalRecipient)
-			{
-				$originalRecipient = trim($originalRecipient);
-				if (
-					$originalRecipient !== ''
-					&& mb_stripos((string)$row['FIELD_BCC'], $originalRecipient) !== false
-				)
-				{
-					$legacyOriginalRecipientInBcc = true;
-
-					break;
-				}
-			}
-		}
-
-		if (!$restoreAddressFields && !$legacyOriginalRecipientInBcc)
-		{
-			return $row;
-		}
-
-		$parsedHeader = \CMailMessage::parseHeader($header, LANG_CHARSET);
-
-		if ($restoreAddressFields)
-		{
-			$row['FIELD_FROM'] = $parsedHeader->getHeader('FROM');
-			$row['FIELD_REPLY_TO'] = $parsedHeader->getHeader('REPLY-TO');
-			$row['FIELD_TO'] = $parsedHeader->getHeader('TO');
-			$row['FIELD_CC'] = $parsedHeader->getHeader('CC');
-		}
-
-		$row['FIELD_BCC'] = self::getBccFromParsedHeader($parsedHeader);
-
-		return $row;
-	}
-
-	/**
 	 * Adapts a message(result of Mail\MailMessageTable::getList) for output in the public interface.
 	 *
 	 * @param array &$message(result of Mail\MailMessageTable::getList. Changes the data in a variable!).
@@ -289,9 +163,38 @@ class Message
 			}
 		}
 
-		$message = self::restoreAddressFieldsFromHeader($message);
+		$fieldsMap = array(
+			'__from' => 'FIELD_FROM',
+			'__reply_to' => 'FIELD_REPLY_TO',
+			'__to' => 'FIELD_TO',
+			'__cc' => 'FIELD_CC',
+			'__bcc' => 'FIELD_BCC',
+			'__rcpt' => 'FIELD_RCPT',
+		);
 
-		foreach (self::ADDRESS_FIELDS_MAP as $fieldKey => $fieldName)
+		if ('' != $message['HEADER'])
+		{
+			foreach ($fieldsMap as $field)
+			{
+				if (mb_strlen($message[$field]) == 255)
+				{
+					$parsedHeader = \CMailMessage::parseHeader($message['HEADER'], LANG_CHARSET);
+
+					$message['FIELD_FROM'] = $parsedHeader->getHeader('FROM');
+					$message['FIELD_REPLY_TO'] = $parsedHeader->getHeader('REPLY-TO');
+					$message['FIELD_TO'] = $parsedHeader->getHeader('TO');
+					$message['FIELD_CC'] = $parsedHeader->getHeader('CC');
+					$message['FIELD_BCC'] = join(', ', array_merge(
+						(array) $parsedHeader->getHeader('X-Original-Rcpt-to'),
+						(array) $parsedHeader->getHeader('BCC')
+					));
+
+					break;
+				}
+			}
+		}
+
+		foreach ($fieldsMap as $fieldKey => $fieldName)
 		{
 			$message[$fieldKey] = [];
 
@@ -430,14 +333,14 @@ class Message
 		return $message;
 	}
 
-	public static function hasAccess(&$message, $userId = null, ?MessageAccessService $accessService = null)
+	public static function hasAccess(&$message, $userId = null)
 	{
 		global $USER;
 
 		if (
-			!($userId > 0 || is_object($USER) && $USER->isAuthorized())
+			!($userId > 0 || is_object($USER) && $USER->isAuthorized()) ||
 			//If message id = 0 , the message is deleted or not loaded:
-			|| is_null($message['ID']) || $message['ID'] === 0 || $message['ID'] === '0'
+			is_null($message['ID']) || $message['ID'] === 0 || $message['ID'] === '0'
 		)
 		{
 			return false;
@@ -448,36 +351,74 @@ class Message
 			$userId = $USER->getId();
 		}
 
-		$token = isset($_REQUEST['mail_uf_message_token']) && is_string($_REQUEST['mail_uf_message_token'])
-			? $_REQUEST['mail_uf_message_token']
-			: '';
-		$accessResult = ($accessService ?? new MessageAccessService())->resolve(
-			(int)$message['MAILBOX_ID'],
-			(int)$message['ID'],
-			(int)$userId,
-			$token,
-		);
+		$messageAccess = \Bitrix\Mail\MessageAccess::createByMessageId($message['ID'], $userId);
+		$access = $messageAccess->isOwner();
 
-		if ($accessResult->isSuccess())
+		$message['__access_level'] = $access ? 'full' : false;
+
+		// check access by tokens
+		if (!$access && isset($_REQUEST['mail_uf_message_token']))
 		{
-			$message['__access_level']
-				= $accessResult->getData()[MessageAccessService::RESULT_ACCESS_LEVEL];
+			$token = $signature = '';
+			if (is_string($_REQUEST['mail_uf_message_token']) && mb_strpos($_REQUEST['mail_uf_message_token'], ':') > 0)
+			{
+				[$token, $signature] = explode(':', $_REQUEST['mail_uf_message_token'], 2);
+			}
 
-			return true;
+			if ($token <> '' && $signature <> '')
+			{
+				$excerpt = MessageAccessTable::getList(array(
+					'select' => array('SECRET', 'MESSAGE_ID', 'ENTITY_TYPE', 'ENTITY_ID'),
+					'filter' => array(
+						'=TOKEN' => $token,
+						'=MAILBOX_ID' => $message['MAILBOX_ID'],
+					),
+					'limit' => 1,
+				))->fetch();
+
+				if (!empty($excerpt['SECRET']))
+				{
+					if (self::checkAccessForEntityToken($excerpt['ENTITY_TYPE'], (int)$excerpt['ENTITY_ID'], $userId))
+					{
+						$salt = self::getSaltByEntityType($excerpt['ENTITY_TYPE'], (int)$excerpt['ENTITY_ID'], $userId);
+
+						$signer = new Security\Sign\Signer(new Security\Sign\HmacAlgorithm('md5'));
+
+						if ($signer->validate($excerpt['SECRET'], $signature, $salt))
+						{
+							$access = $message['ID'] == $excerpt['MESSAGE_ID'];
+
+							if (!$access) // check parent access
+							{
+								$access = (bool) MessageClosureTable::getList(array(
+									'select' => array('PARENT_ID'),
+									'filter' => array(
+										'=MESSAGE_ID' => $message['ID'],
+										'=PARENT_ID' => $excerpt['MESSAGE_ID'],
+									),
+								))->fetch();
+							}
+						}
+					}
+				}
+			}
 		}
 
-		// bindings to a chat, a calendar event, a task or a post: the only branch left needing the message
-		$messageAccess = \Bitrix\Mail\MessageAccess::createByMessageId($message['ID'], $userId);
-		$isOwner = $messageAccess->isOwner();
-		$access = $isOwner || $messageAccess->canViewMessage();
-		$message['__access_level'] = $isOwner
-			? MessageAccessService::ACCESS_LEVEL_FULL
-			: ($access ? MessageAccessService::ACCESS_LEVEL_READ : false);
+		// check access by direct links
+		if (!$access)
+		{
+			$access = $messageAccess->canViewMessage();
+		}
+
+		if (false === $message['__access_level'])
+		{
+			$message['__access_level'] = $access ? 'read' : false;
+		}
 
 		return $access;
 	}
 
-	public static function prepareSearchContent(&$fields, string $originalRecipients = '')
+	public static function prepareSearchContent(&$fields)
 	{
 		// @TODO: filter short words, filter duplicates, str_rot13?
 		return str_rot13(join(
@@ -488,7 +429,6 @@ class Message
 				$fields['FIELD_TO'],
 				$fields['FIELD_CC'],
 				$fields['FIELD_BCC'],
-				self::prepareOriginalRecipientsSearchContent($originalRecipients),
 				$fields['SUBJECT'],
 				self::isolateBase64Files((string)$fields['BODY']),
 			)
@@ -498,45 +438,6 @@ class Message
 	public static function prepareSearchString($string)
 	{
 		return str_rot13($string);
-	}
-
-	public static function prepareOriginalRecipientsSearchString(string $string): string
-	{
-		$searchToken = self::prepareOriginalRecipientSearchToken($string);
-
-		return $searchToken === '' ? '' : self::prepareSearchString($searchToken);
-	}
-
-	private static function prepareOriginalRecipientsSearchContent(string $originalRecipients): string
-	{
-		if ($originalRecipients === '')
-		{
-			return '';
-		}
-
-		$searchContent = [];
-		foreach (\CMailUtil::extractAllMailAddresses($originalRecipients) as $originalRecipient)
-		{
-			$searchToken = self::prepareOriginalRecipientSearchToken($originalRecipient);
-			if ($searchToken !== '')
-			{
-				$searchContent[] = $searchToken;
-			}
-		}
-
-		return join(' ', array_unique($searchContent));
-	}
-
-	private static function prepareOriginalRecipientSearchToken(string $originalRecipient): string
-	{
-		$address = new Main\Mail\Address($originalRecipient);
-		if (!$address->validate())
-		{
-			return '';
-		}
-
-		return self::ORIGINAL_RECIPIENT_SEARCH_TOKEN_PREFIX
-			. hash('sha256', mb_strtolower($address->getEmail()));
 	}
 
 	/**
@@ -697,495 +598,28 @@ class Message
 
 	public static function parseAddressList($column)
 	{
-		return self::parseAddressListInternal(trim($column));
-	}
-
-	private static function parseAddressListInternal(
-		string $column,
-		bool $ignoreQuotes = false,
-		bool $recoverUnclosedComment = true,
-		bool $forceCommaSeparators = false
-	): array
-	{
-		$columns = [];
-		$currentColumn = '';
-		$isQuoted = false;
-		$isEscaped = false;
-		$isAngleAddress = false;
-		$isAngleAddressClosed = false;
-		$angleAddressEnd = null;
-		$commentDepth = 0;
-		$commentStartIndex = null;
-		$isCommentEscaped = false;
-		$isGroup = false;
-		$isAfterAddressTerminator = false;
-		$groupColumns = [];
-		$groupPrefix = '';
-		$canBeBareAddress = true;
-		$canStartBareAddressComment = true;
-		$columnLength = strlen($column);
-
-		for ($index = 0; $index < $columnLength; $index++)
-		{
-			$character = $column[$index];
-			if ($isAfterAddressTerminator)
-			{
-				if (
-					$character === ','
-					|| ($character === ';' && !$isGroup)
-					|| $character === '>'
-					|| strpos(" \t\r\n", $character) !== false
-				)
-				{
-					continue;
-				}
-
-				$isAfterAddressTerminator = false;
-			}
-
-			if (
-				$isGroup
-				&& empty($groupColumns)
-				&& $currentColumn === ''
-				&& strpos(" \t\r\n", $character) !== false
-			)
-			{
-				$groupPrefix .= $character;
-
-				continue;
-			}
-
-			if ($commentDepth > 0)
-			{
-				if ($isCommentEscaped)
-				{
-					$isCommentEscaped = false;
-				}
-				elseif ($character === '\\')
-				{
-					$isCommentEscaped = true;
-				}
-				elseif ($character === '(')
-				{
-					$commentDepth++;
-				}
-				elseif ($character === ')')
-				{
-					$commentDepth--;
-					if ($commentDepth === 0)
-					{
-						$commentStartIndex = null;
-					}
-				}
-
-				continue;
-			}
-
-			$isCommentStart = false;
-			if ($character === '(' && !$isQuoted)
-			{
-				$isCommentStart = $isAngleAddressClosed;
-				if (!$isCommentStart && !$isAngleAddress && $canStartBareAddressComment)
-				{
-					$isCommentStart = self::isCompleteAddress($currentColumn);
-					$canStartBareAddressComment = $isCommentStart;
-				}
-			}
-			if ($isCommentStart)
-			{
-				$commentDepth = 1;
-				$commentStartIndex = $index;
-
-				continue;
-			}
-
-			if (!$ignoreQuotes && $character === '"' && !$isEscaped)
-			{
-				$isQuoted = !$isQuoted;
-			}
-
-			if (
-				$character === ':'
-				&& !$isQuoted
-				&& !$isGroup
-				&& !$isAngleAddress
-			)
-			{
-				$groupPrefix = $currentColumn . ':';
-				$groupColumns = [];
-				$currentColumn = '';
-				$isEscaped = false;
-				$angleAddressEnd = null;
-				$isGroup = true;
-				$canBeBareAddress = true;
-				$canStartBareAddressComment = true;
-
-				continue;
-			}
-
-			if (!$isQuoted && $character === '<')
-			{
-				if ($isAngleAddressClosed)
-				{
-					$closedAddressParts = self::splitClosedAngleAddress($currentColumn, $angleAddressEnd);
-					if ($closedAddressParts !== null)
-					{
-						[$addressColumn, $currentColumn] = $closedAddressParts;
-						self::appendAddressColumn(
-							$columns,
-							$groupColumns,
-							$addressColumn,
-							$isGroup
-						);
-						if ($currentColumn !== '')
-						{
-							$currentColumn .= ' ';
-						}
-						$isEscaped = false;
-						$isAngleAddress = false;
-						$isAngleAddressClosed = false;
-						$angleAddressEnd = null;
-						$canBeBareAddress = true;
-						$canStartBareAddressComment = true;
-					}
-				}
-				$isAngleAddress = true;
-			}
-			elseif (!$isQuoted && $character === '>')
-			{
-				if ($isAngleAddress && !$isAngleAddressClosed)
-				{
-					$isAngleAddressClosed = true;
-					$angleAddressEnd = strlen($currentColumn);
-				}
-				else
-				{
-					if ($isAngleAddressClosed)
-					{
-						$closedAddressParts = self::splitClosedAngleAddress($currentColumn, $angleAddressEnd);
-						if ($closedAddressParts !== null)
-						{
-							[$addressColumn, $tailColumn] = $closedAddressParts;
-							self::appendAddressColumn($columns, $groupColumns, $addressColumn, $isGroup);
-							self::appendAddressColumn(
-								$columns,
-								$groupColumns,
-								self::normalizeAddressColumn($tailColumn, false, false),
-								$isGroup
-							);
-						}
-						else
-						{
-							self::appendAddressColumn(
-								$columns,
-								$groupColumns,
-								self::normalizeAddressColumn($currentColumn, true, true),
-								$isGroup
-							);
-						}
-					}
-					else
-					{
-						self::appendAddressColumn(
-							$columns,
-							$groupColumns,
-							self::normalizeAddressColumn($currentColumn, false, false),
-							$isGroup
-						);
-					}
-
-					$currentColumn = '';
-					$isEscaped = false;
-					$isAngleAddress = false;
-					$isAngleAddressClosed = false;
-					$angleAddressEnd = null;
-					$isAfterAddressTerminator = true;
-					$canBeBareAddress = true;
-					$canStartBareAddressComment = true;
-
-					continue;
-				}
-			}
-
-			$hasSplitClosedAngleAddress = false;
-			if (
-				!$isQuoted
-				&& ($character === ',' || $character === ';')
-				&& $isAngleAddressClosed
-			)
-			{
-				$closedAddressParts = self::splitClosedAngleAddress($currentColumn, $angleAddressEnd);
-				if ($closedAddressParts !== null && $closedAddressParts[1] !== '')
-				{
-					[$addressColumn, $currentColumn] = $closedAddressParts;
-					self::appendAddressColumn(
-						$columns,
-						$groupColumns,
-						$addressColumn,
-						$isGroup
-					);
-					$isEscaped = false;
-					$isAngleAddress = false;
-					$isAngleAddressClosed = false;
-					$angleAddressEnd = null;
-					$canBeBareAddress = true;
-					$canStartBareAddressComment = true;
-					$hasSplitClosedAngleAddress = true;
-				}
-			}
-
-			if ($character === ',' && !$isQuoted)
-			{
-				$isSeparator = $isAngleAddressClosed || $forceCommaSeparators;
-				if (!$isSeparator && $canBeBareAddress)
-				{
-					$isSeparator = self::isCompleteAddress($currentColumn);
-					$canBeBareAddress = false;
-				}
-
-				if ($isSeparator)
-				{
-					$addressColumn = self::normalizeAddressColumn(
-						$currentColumn,
-						$isAngleAddress,
-						$isAngleAddressClosed
-					);
-					self::appendAddressColumn($columns, $groupColumns, $addressColumn, $isGroup);
-					$currentColumn = '';
-					$isEscaped = false;
-					$isAngleAddress = false;
-					$isAngleAddressClosed = false;
-					$angleAddressEnd = null;
-					$canBeBareAddress = true;
-					$canStartBareAddressComment = true;
-
-					continue;
-				}
-			}
-			elseif (
-				$character === ';'
-				&& !$isQuoted
-				&& ($isGroup || $isAngleAddressClosed || $hasSplitClosedAngleAddress)
-			)
-			{
-				$addressColumn = self::normalizeAddressColumn(
-					$currentColumn,
-					$isAngleAddress,
-					$isAngleAddressClosed
-				);
-				self::appendAddressColumn($columns, $groupColumns, $addressColumn, $isGroup);
-				if ($isGroup)
-				{
-					self::appendGroupColumns($columns, $groupColumns, $groupPrefix, true);
-				}
-				$currentColumn = '';
-				$isEscaped = false;
-				$isAngleAddress = false;
-				$isAngleAddressClosed = false;
-				$angleAddressEnd = null;
-				$isGroup = false;
-				$isAfterAddressTerminator = true;
-				$groupColumns = [];
-				$groupPrefix = '';
-				$canBeBareAddress = true;
-				$canStartBareAddressComment = true;
-
-				continue;
-			}
-
-			$currentColumn .= $character;
-			$isEscaped = $character === '\\' && !$isEscaped;
-		}
-
-		if ($isQuoted && !$ignoreQuotes)
-		{
-			return self::parseAddressListInternal(
-				$column,
-				true,
-				$recoverUnclosedComment,
-				$forceCommaSeparators
-			);
-		}
-
-		$unclosedCommentTail = null;
-		if ($commentDepth > 0 && $commentStartIndex !== null && $recoverUnclosedComment)
-		{
-			$unclosedCommentTail = substr($column, $commentStartIndex);
-		}
-
-		if ($isAngleAddressClosed)
-		{
-			$closedAddressParts = self::splitClosedAngleAddress($currentColumn, $angleAddressEnd);
-			if ($closedAddressParts !== null && $closedAddressParts[1] !== '')
-			{
-				[$addressColumn, $currentColumn] = $closedAddressParts;
-				self::appendAddressColumn(
-					$columns,
-					$groupColumns,
-					$addressColumn,
-					$isGroup
-				);
-				$isAngleAddress = false;
-				$isAngleAddressClosed = false;
-				$angleAddressEnd = null;
-
-				$addressColumn = self::normalizeAddressColumn(
-					$currentColumn,
-					false,
-					false
-				);
-				self::appendAddressColumn($columns, $groupColumns, $addressColumn, $isGroup);
-				$currentColumn = '';
-			}
-		}
-
-		$addressColumn = self::normalizeAddressColumn(
-			$currentColumn,
-			$isAngleAddress,
-			$isAngleAddressClosed
-		);
-		self::appendAddressColumn($columns, $groupColumns, $addressColumn, $isGroup);
-
-		if ($isGroup)
-		{
-			self::appendGroupColumns($columns, $groupColumns, $groupPrefix, false);
-		}
-
-		if ($unclosedCommentTail !== null)
-		{
-			$columns = array_merge(
-				$columns,
-				self::recoverAddressesFromUnclosedComment($unclosedCommentTail)
-			);
-		}
-
-		return $columns;
-	}
-
-	private static function appendAddressColumn(
-		array &$columns,
-		array &$groupColumns,
-		?string $addressColumn,
-		bool $isGroup
-	): void
-	{
-		if ($addressColumn === null)
-		{
-			return;
-		}
-
-		if ($isGroup)
-		{
-			$groupColumns[] = $addressColumn;
-		}
-		else
-		{
-			$columns[] = $addressColumn;
-		}
-	}
-
-	private static function appendGroupColumns(
-		array &$columns,
-		array $groupColumns,
-		string $groupPrefix,
-		bool $isClosed
-	): void
-	{
-		if (!empty($groupColumns))
-		{
-			if (!$isClosed)
-			{
-				$groupColumns[0] = trim($groupPrefix . $groupColumns[0]);
-			}
-
-			foreach ($groupColumns as $groupColumn)
-			{
-				$columns[] = $groupColumn;
-			}
-
-			return;
-		}
-
-		$groupPrefix = trim($groupPrefix);
-		if ($groupPrefix !== '')
-		{
-			$columns[] = $groupPrefix . ($isClosed ? ';' : '');
-		}
-	}
-
-	private static function splitClosedAngleAddress(string $column, ?int $closedAddressEnd): ?array
-	{
-		if (
-			$closedAddressEnd === null
-			|| $closedAddressEnd < 0
-			|| $closedAddressEnd >= strlen($column)
-			|| $column[$closedAddressEnd] !== '>'
-		)
-		{
-			return null;
-		}
-
-		$addressColumn = self::normalizeAddressColumn(
-			substr($column, 0, $closedAddressEnd + 1),
-			true,
-			true
-		);
-		if ($addressColumn === null)
-		{
-			return null;
-		}
-
-		return [
-			$addressColumn,
-			trim(substr($column, $closedAddressEnd + 1)),
-		];
-	}
-
-	private static function recoverAddressesFromUnclosedComment(string $commentTail): array
-	{
-		$columns = self::parseAddressListInternal(
-			substr($commentTail, 1),
-			false,
-			false,
-			true
-		);
-		$recoveredColumns = [];
-		foreach ($columns as $column)
-		{
-			if (strpos($column, '<') !== false && self::isCompleteAddress($column))
-			{
-				$recoveredColumns[] = $column;
-			}
-		}
-
-		return $recoveredColumns;
-	}
-
-	private static function normalizeAddressColumn(
-		string $column,
-		bool $isAngleAddress,
-		bool $isAngleAddressClosed
-	): ?string
-	{
 		$column = trim($column);
-		if ($column === '')
+		//'email@email' => 'email@domain'
+		//'Name <email@domain>, Name2 <email2@domain2>' => 'Name <email@domain'
+		$columns = preg_split("/>,?/", $column);
+		$validColumns = [];
+
+		foreach ($columns as $value)
 		{
-			return null;
+			//'email@email' => 'email@domain'
+			//'Name <email@domain' => 'Name <email@domain>'
+			if(preg_match("/</", $value))
+			{
+				$value.='>';
+			}
+
+			if($value !== '')
+			{
+				$validColumns[] = $value;
+			}
 		}
 
-		if ($isAngleAddress && !$isAngleAddressClosed)
-		{
-			$column .= '>';
-		}
-
-		return $column;
-	}
-
-	private static function isCompleteAddress(string $candidate): bool
-	{
-		$address = new Main\Mail\Address(trim($candidate));
-
-		return $address->validate();
+		return $validColumns;
 	}
 
 	public static function isolateSelector($matches): string
@@ -1255,7 +689,7 @@ class Message
 	public static function isolateStylesInTheBody($html)
 	{
 		$prefix = 'mail-message-';
-		$html = preg_replace('%((?:^|\s)(?:class|id)(?:^|\s*)(?:=)(?:^|\s*)("|\'))((?:.*?)(?:\2))%', '$1'.$prefix.'$3', $html);
+		$html = preg_replace('%((?:^|\s)(?:class|id)(?:^|\s*)(?:=)(?:^|\s*)(\"|\'))((?:.*?)(?:\2))%', '$1'.$prefix.'$3', $html);
 		return $html;
 	}
 
@@ -1270,7 +704,7 @@ class Message
 		$messageHtmlAfterClearingFromMedia = preg_replace('%@media\b[^{]*({((?:[^{}]+|(?1))*)})%mi', '', $messageHtml);
 
 		/*
-			If due to strong nesting it was not possible to delete media,
+		 	If due to strong nesting it was not possible to delete media,
 			then we make them invalid for the browser by deactivating them.
 		*/
 		if (is_null($messageHtmlAfterClearingFromMedia))
@@ -1296,58 +730,11 @@ class Message
 		return preg_replace_callback('|(?<openingTag><style[^>]*>)(?<styles>.*)(?<closingTag><\/style>)|isU', 'static::isolateStylesInTheTag', $messageHtml);
 	}
 
-	private static function neutralizeViewportUnits($messageHtml)
-	{
-		Ini::adjustPcreBacktrackLimit(strlen($messageHtml) * 2);
-
-		$viewportUnitsPattern = '/(\d+(?:\.\d+)?)\s*(vh|vw|vmin|vmax|svh|svw|lvh|lvw|dvh|dvw)\b/i';
-
-		$messageHtml = static::replaceWithCallbackOrKeep(
-			'/style\s*=\s*"(?<styles>[^"]*)"/i',
-			static function (array $matches) use ($viewportUnitsPattern): string
-			{
-				$styles = preg_replace($viewportUnitsPattern, '0px', $matches['styles']);
-
-				return 'style="' . ($styles ?? $matches['styles']) . '"';
-			},
-			$messageHtml
-		);
-		$messageHtml = static::replaceWithCallbackOrKeep(
-			"/style\\s*=\\s*'(?<styles>[^']*)'/i",
-			static function (array $matches) use ($viewportUnitsPattern): string
-			{
-				$styles = preg_replace($viewportUnitsPattern, '0px', $matches['styles']);
-
-				return "style='" . ($styles ?? $matches['styles']) . "'";
-			},
-			$messageHtml
-		);
-
-		return static::replaceWithCallbackOrKeep(
-			'|(?<openingTag><style[^>]*>)(?<styles>.*?)(?<closingTag><\/style>)|is',
-			static function (array $matches) use ($viewportUnitsPattern): string
-			{
-				$styles = preg_replace($viewportUnitsPattern, '0px', $matches['styles']);
-
-				return $matches['openingTag'] . ($styles ?? $matches['styles']) . $matches['closingTag'];
-			},
-			$messageHtml
-		);
-	}
-
-	private static function replaceWithCallbackOrKeep(string $pattern, callable $callback, string $subject): string
-	{
-		return preg_replace_callback($pattern, $callback, $subject) ?? $subject;
-	}
-
 	public static function sanitizeHtml($html, $isolateStyles = false)
 	{
-		$cleared = (string)$html;
-		foreach (['/<!--.*?-->/is', '/<script[^>]*>.*?<\/script>/is', '/<title[^>]*>.*?<\/title>/is'] as $pattern)
-		{
-			$result = preg_replace($pattern, '', $cleared);
-			$cleared = $result ?? $cleared;
-		}
+		$cleared = preg_replace('/<!--.*?-->/is', '', $html);
+		$cleared = preg_replace('/<script[^>]*>.*?<\/script>/is', '', $cleared);
+		$cleared = preg_replace('/<title[^>]*>.*?<\/title>/is', '', $cleared);
 		$sanitizer = new \CBXSanitizer();
 		$sanitizer->setLevel(\CBXSanitizer::SECURE_LEVEL_LOW);
 		$sanitizer->applyDoubleEncode(false);
@@ -1362,16 +749,6 @@ class Message
 		return $cleared;
 	}
 
-	/**
-	 * Sanitizes HTML for rendering inside the sandboxed mail message iframe.
-	 *
-	 * @internal
-	 */
-	public static function sanitizeHtmlForMessageView($html)
-	{
-		return static::neutralizeViewportUnits(static::sanitizeHtml($html));
-	}
-
 	public static function reSyncBody($mailboxId, $messageIds)
 	{
 		if (empty($messageIds) || !is_array($messageIds))
@@ -1379,11 +756,19 @@ class Message
 			return false;
 		}
 
-		$messages = self::getPlacementsToDownloadBodyThrough((int)$mailboxId, $messageIds);
+		$messages = \Bitrix\Mail\MailMessageUidTable::getList([
+			'select' => [
+				'*'
+			],
+			'filter' => [
+				'=MAILBOX_ID' => $mailboxId,
+				'@MESSAGE_ID' => $messageIds,
+			],
+		]);
 
 		$notProcessed = array_combine($messageIds, $messageIds);
 
-		$mailboxHelper = static::resolveMailbox((int)$mailboxId);
+		$mailboxHelper = Mailbox::createInstance($mailboxId, false);
 
 		if(!empty($mailboxHelper))
 		{
@@ -1391,7 +776,6 @@ class Message
 
 			while ($message = $messages->fetch())
 			{
-				$bodyArrived = false;
 				$technicalTitle = $mailboxHelper->downloadMessage($message);
 				if ($technicalTitle)
 				{
@@ -1413,11 +797,9 @@ class Message
 								MailMessageTable::FIELD_SANITIZE_ON_VIEW => 1,
 							]
 						);
-						$bodyArrived = true;
 					}
 				}
 				self::updateMailEntityOptionsRow($mailboxId, (int)$message['MESSAGE_ID']);
-				self::publishBodySynced((int)$mailboxId, (int)$message['MESSAGE_ID'], $bodyArrived);
 				unset($notProcessed[$message['MESSAGE_ID']]);
 			}
 		}
@@ -1425,58 +807,9 @@ class Message
 		foreach ($notProcessed as $messageId)
 		{
 			self::updateMailEntityOptionsRow($mailboxId, (int)$messageId);
-			self::publishBodySynced((int)$mailboxId, (int)$messageId, false);
 		}
 
 		return true;
-	}
-
-	/**
-	 * The placements the body of a message can still be downloaded through: those of the
-	 * generation the mailbox is served by now.
-	 *
-	 * A placement of a retained generation names the folder and the uid of a physical source
-	 * the mailbox has left, and the same uid on the source it lives on now belongs to
-	 * another letter, so a download through such a placement would fill the message with a
-	 * foreign body. A message left without any placement of the active generation cannot be
-	 * completed at all: it keeps the body it has and is marked as attempted, instead of
-	 * being chased through a source that never held it.
-	 *
-	 * @param int[]|string[] $messageIds
-	 */
-	private static function getPlacementsToDownloadBodyThrough(int $mailboxId, array $messageIds): Main\ORM\Query\Result
-	{
-		return \Bitrix\Mail\MailMessageUidTable::getList([
-			'select' => [
-				'*'
-			],
-			'filter' => GenerationScope::forMailbox($mailboxId)->apply([
-				'=MAILBOX_ID' => $mailboxId,
-				'@MESSAGE_ID' => $messageIds,
-			]),
-		]);
-	}
-
-	/**
-	 * Kept apart so a test can drive the loop over a mailbox that answers without a socket.
-	 */
-	protected static function resolveMailbox(int $mailboxId): Mailbox|bool
-	{
-		return Mailbox::createInstance($mailboxId, false);
-	}
-
-	/**
-	 * Published for every message of the pass, including the ones whose body never arrived:
-	 * a subscriber waiting for the body has no other moment to learn that the wait is over.
-	 */
-	private static function publishBodySynced(int $mailboxId, int $messageId, bool $bodyArrived): void
-	{
-		$event = new Main\Event('mail', 'onMailMessageBodySynced', [
-			'mailboxId' => $mailboxId,
-			'messageId' => $messageId,
-			'bodyArrived' => $bodyArrived,
-		]);
-		$event->send();
 	}
 
 	public static function getSaltByEntityType(string $entityType, int $entityId, ?int $userId = null): string
@@ -1511,6 +844,20 @@ class Message
 		return (bool)MailboxTable::getUserMailbox($mailboxId, $userId);
 	}
 
+	private static function checkAccessForEntityToken(?string $entityType, int $entityId, int $userId): bool
+	{
+		switch ($entityType)
+		{
+			case Message::ENTITY_TYPE_IM_CHAT:
+			case Message::ENTITY_TYPE_CHAT_MESSAGE:
+				return AccessHelper::checkAccessForChat($entityId, $userId);
+			case Message::ENTITY_TYPE_CALENDAR_EVENT:
+				return AccessHelper::checkAccessForCalendarEvent($entityId, $userId);
+			default:
+				return true; // tasks, crm, user messages create per-user tokens
+		}
+	}
+
 	/**
 	 * @param $mailboxId
 	 * @param $messageId
@@ -1528,28 +875,6 @@ class Message
 				'VALUE' => 'N',
 			]
 		);
-	}
-
-	/**
-	 * Brings the conversation projection up to date with the letter whose closure has just been saved,
-	 * before the list of the client is told to refresh itself.
-	 *
-	 * Nothing is reported back and nothing is thrown: the caller is the central write path of the mail
-	 * synchronization, and a read model must not be able to break the delivery of a letter. A
-	 * projection that did fail takes the readiness of the mailbox back and arms the background pass,
-	 * so grouping resumes only from a projection that has been walked and checked again.
-	 */
-	public static function syncConversationProjection(int $mailboxId, int $messageId): void
-	{
-		if ($mailboxId <= 0 || $messageId <= 0)
-		{
-			return;
-		}
-
-		if (!(new ConversationBackfill())->indexMessage($mailboxId, $messageId))
-		{
-			MessageConversationStepper::bind();
-		}
 	}
 
 	/**
@@ -1621,7 +946,7 @@ class Message
 	public static function getOutgoingSubject(
 		string $subject,
 		string $body,
-		?string $emptySubjectPlaceholder = null,
+		string $emptySubjectPlaceholder,
 	): string
 	{
 		if (trim($subject) !== '')
@@ -1630,18 +955,8 @@ class Message
 		}
 
 		$generated = static::extractSubjectFromBody($body);
-		$emptySubjectPlaceholder ??= self::getOutgoingSubjectPlaceholder();
 
 		return $generated !== '' ? $generated : $emptySubjectPlaceholder;
-	}
-
-	private static function getOutgoingSubjectPlaceholder(): string
-	{
-		$messages = \Bitrix\Main\Localization\Loc::loadLanguageFile(
-			__DIR__ . '/../../install/components/bitrix/mail.client/class.php',
-		);
-
-		return (string)($messages['MAIL_MESSAGE_EMPTY_SUBJECT_PLACEHOLDER'] ?? '(no subject)');
 	}
 
 	public static function getWithAccessCheck(int $messageId, ?int $userId): ?array
@@ -1739,10 +1054,10 @@ class Message
 		));
 	}
 
-	public static function normalizeBodyText(string $body): string
+	private static function normalizeBodyText(string $body): string
 	{
 		$text = $body;
-		if (self::hasMarkup($text))
+		if (str_contains($text, '<') && str_contains($text, '>'))
 		{
 			$text = preg_replace(
 				'#</?(?:br|div|p|li|tr|td|th|h[1-6]|blockquote|hr|ol|ul|pre|section|article|header|footer)\b[^>]*>#i',
@@ -1755,14 +1070,5 @@ class Message
 		$text = trim(preg_replace('/\s+/u', ' ', $text));
 
 		return trim(preg_replace('/^[\p{P}\p{S}\p{Z}\p{C}]+/u', '', $text));
-	}
-
-	/**
-	 * An opening tag with a name of its own, not a pair of angle brackets: an address in angle brackets is
-	 * plain text.
-	 */
-	private static function hasMarkup(string $text): bool
-	{
-		return preg_match('#<(?:/?[a-z][a-z0-9]*[\s/>]|!--)#i', $text) === 1;
 	}
 }

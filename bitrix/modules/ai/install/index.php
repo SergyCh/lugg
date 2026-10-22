@@ -11,6 +11,7 @@ use Bitrix\AI\Facade;
 use Bitrix\Main\Application;
 use Bitrix\Main\EventManager;
 use Bitrix\Main\FileTable;
+use Bitrix\Main\IO\File;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Config\Option;
@@ -138,12 +139,18 @@ class AI extends \CModule
 	{
 		global $APPLICATION;
 
-		$migrationResult = $this->installMigrations();
-		if (!$migrationResult->isSuccess())
+		// db
+		$sqlFile = $this->getDocumentRoot() . "/bitrix/modules/ai/install/db/{$this->getConnectionType()}/install.sql";
+		if (File::isFileExists($sqlFile))
 		{
-			$this->errors = $migrationResult->getErrorMessages();
-			$APPLICATION->throwException(implode('', $this->errors));
-			return false;
+			$connection = Application::getConnection();
+			$errors = $connection->executeSqlBatch(file_get_contents($sqlFile));
+			if (!empty($errors))
+			{
+				$APPLICATION->throwException(implode('', $errors));
+				$this->errors = $errors;
+				return false;
+			}
 		}
 
 		// module
@@ -167,6 +174,31 @@ class AI extends \CModule
 		{
 		}
 
+		// install event handlers
+		$eventManager = EventManager::getInstance();
+		/** @see \Bitrix\AI\Handler\Main */
+		$eventManager->registerEventHandler('main', 'onProlog', 'ai', '\\Bitrix\\AI\\Handler\\Main', 'onProlog');
+		/** @see \Bitrix\AI\Handler\Main */
+		$eventManager->registerEventHandler('main', 'onAfterUserDelete', 'ai', '\\Bitrix\\AI\\Handler\\Main', 'onAfterUserDelete');
+		/** @see \Bitrix\AI\Rest */
+		$eventManager->registerEventHandler('rest', 'onRestServiceBuildDescription', 'ai', '\\Bitrix\\AI\\Rest', 'onRestServiceBuildDescription');
+		/** @see \Bitrix\AI\Rest */
+		$eventManager->registerEventHandler('rest', 'onRestAppDelete', 'ai', '\\Bitrix\\AI\\Rest', 'onRestAppDelete');
+		/** @see \Bitrix\AI\Handler\Intranet */
+		$eventManager->registerEventHandler('intranet', 'onSettingsProvidersCollect', 'ai', '\\Bitrix\\AI\\Handler\\Intranet', 'onSettingsProvidersCollect');
+		/** @see \Bitrix\AI\Handler\Baas */
+		$eventManager->registerEventHandler('baas', 'onPackagePurchased', 'ai', '\\Bitrix\\AI\\Handler\\Baas', 'onPackagePurchased');
+		// agents
+		/** @see \Bitrix\AI\QueueJob::clearOldAgent */
+		CAgent::AddAgent('Bitrix\AI\QueueJob::clearOldAgent();', 'ai', 'N', 120);
+		/** @see \Bitrix\AI\Updater::refreshDbAgent */
+		CAgent::AddAgent('Bitrix\AI\Updater::refreshDbAgent();', 'ai', 'N', 3600);
+		/** @see \Bitrix\AI\Cloud\Agent\PropertiesSync::retrieveModelsAgent */
+		CAgent::addAgent(
+			'Bitrix\\AI\\Cloud\\Agent\\PropertiesSync::retrieveModelsAgent();',
+			'ai',
+		);
+
 		if ($moduleLoaded)
 		{
 			if ($this->isCloudInstallation())
@@ -175,9 +207,13 @@ class AI extends \CModule
 			}
 			else
 			{
+				$this->configureBoxBitrixGptFeatures();
 				$this->addDefaultBitrixEngines();
 			}
 		}
+
+		// rights
+		//$this->InstallTasks();
 
 		return true;
 	}
@@ -196,7 +232,6 @@ class AI extends \CModule
 			['CLASS' => 'Bitrix\AI\Engine\Cloud\Dalle', 'CATEGORY' => 'image'],
 			['CLASS' => 'Bitrix\AI\Engine\Cloud\AudioCall', 'CATEGORY' => 'call'],
 			['CLASS' => 'Bitrix\AI\Engine\Cloud\BitrixAudioCall', 'CATEGORY' => 'call'],
-			['CLASS' => 'Bitrix\AI\Engine\Cloud\Bitrix24VL', 'CATEGORY' => 'vision'],
 		];
 
 		if (!in_array(Facade\Portal::getRegion(), ['ru', 'by'], true))
@@ -237,9 +272,10 @@ class AI extends \CModule
 	 */
 	public function installFiles(): bool
 	{
-		CopyDirFiles($_SERVER["DOCUMENT_ROOT"] . "/bitrix/modules/ai/install/components", $_SERVER["DOCUMENT_ROOT"] . "/bitrix/components", true, true);
-		CopyDirFiles($_SERVER["DOCUMENT_ROOT"] . "/bitrix/modules/ai/install/js", $_SERVER["DOCUMENT_ROOT"] . "/bitrix/js", true, true);
-		CopyDirFiles($_SERVER["DOCUMENT_ROOT"] . "/bitrix/modules/ai/install/activities", $_SERVER["DOCUMENT_ROOT"] . "/bitrix/activities", true, true);
+		$docRoot = $this->getDocumentRoot();
+		CopyDirFiles($docRoot . "/bitrix/modules/ai/install/components", $docRoot . "/bitrix/components", true, true);
+		CopyDirFiles($docRoot . "/bitrix/modules/ai/install/js", $docRoot . "/bitrix/js", true, true);
+		CopyDirFiles($docRoot . "/bitrix/modules/ai/install/activities", $docRoot . "/bitrix/activities", true, true);
 
 		return true;
 	}
@@ -253,13 +289,23 @@ class AI extends \CModule
 	{
 		global $APPLICATION;
 
-		$dropTables = isset($arParams['savedata']) && !$arParams['savedata'];
+		$errors = [];
 
-		$migrationResult = $this->uninstallMigrations($dropTables);
-		if (!$migrationResult->isSuccess())
+		// delete DB
+		$sqlFile = $this->getDocumentRoot() . "/bitrix/modules/ai/install/db/{$this->getConnectionType()}/uninstall.sql";
+		if (File::isFileExists($sqlFile))
 		{
-			$this->errors = $migrationResult->getErrorMessages();
-			$APPLICATION->throwException(implode('', $this->errors));
+			if (isset($arParams['savedata']) && !$arParams['savedata'])
+			{
+				$connection = Application::getConnection();
+				$errors = $connection->executeSqlBatch(file_get_contents($sqlFile));
+			}
+		}
+
+		if (!empty($errors))
+		{
+			$APPLICATION->throwException(implode('', $errors));
+			$this->errors = $errors;
 			return false;
 		}
 
@@ -273,17 +319,32 @@ class AI extends \CModule
 			\CAdminNotify::DeleteByTag(Registration::NOTIFICATION_TAG);
 		}
 
+		// agents and rights
+		CAgent::removeModuleAgents('ai');
 		$this->unInstallTasks();
 
-		// legacy cleanup: class is no longer present in the module, kept for old portals
+		// uninstall event handlers
+		$eventManager = EventManager::getInstance();
+		/** @see \Bitrix\AI\Handler\Main */
+		$eventManager->unRegisterEventHandler('main', 'onProlog', 'ai', '\\Bitrix\\AI\\Handler\\Main', 'onProlog');
+		/** @see \Bitrix\AI\Handler\Main */
+		$eventManager->unRegisterEventHandler('main', 'onAfterUserDelete', 'ai', '\\Bitrix\\AI\\Handler\\Main', 'onAfterUserDelete');
 		/** @see \Bitrix\AI\Handler\PublicAgreement */
-		EventManager::getInstance()->unRegisterEventHandler('main', 'OnPageStart', 'ai', '\\Bitrix\\AI\\Handler\\PublicAgreement', 'onPageStart');
+		$eventManager->unRegisterEventHandler('main', 'OnPageStart', 'ai', '\\Bitrix\\AI\\Handler\\PublicAgreement', 'onPageStart');
+		/** @see \Bitrix\AI\Rest */
+		$eventManager->unRegisterEventHandler('rest', 'onRestServiceBuildDescription', 'ai', '\\Bitrix\\AI\\Rest', 'onRestServiceBuildDescription');
+		/** @see \Bitrix\AI\Rest */
+		$eventManager->unRegisterEventHandler('rest', 'onRestAppDelete', 'ai', '\\Bitrix\\AI\\Rest', 'onRestAppDelete');
+		/** @see \Bitrix\AI\Handler\Intranet */
+		$eventManager->unRegisterEventHandler('intranet', 'onSettingsProvidersCollect', 'ai', '\\Bitrix\\AI\\Handler\\Intranet', 'onSettingsProvidersCollect');
+		/** @see \Bitrix\AI\Handler\Baas */
+		$eventManager->unRegisterEventHandler('baas', 'onPackagePurchased', 'ai', '\\Bitrix\\AI\\Handler\\Baas', 'onPackagePurchased');
 
 		// module
 		unregisterModule('ai');
 
 		// delete files finally
-		if ($dropTables)
+		if (isset($arParams['savedata']) && !$arParams['savedata'])
 		{
 			$res = FileTable::getList([
 				'select' => [
@@ -318,21 +379,28 @@ class AI extends \CModule
 
 	private function configureCloudBitrixGptFeatures(): void
 	{
-		\COption::SetOptionString(
-			'ai',
-			'bitrixgpt_portalSettingsItemsToForceReset',
-			json_encode([
+		$options = [
+			'modules' => ['crm', 'im', 'socialnetwork', 'calendar', 'tasks', 'mail', 'catalog', 'landing', 'call'],
+			'qualities' => ['fields_highlight', 'translate', 'scoring', 'meeting_processing', 'give_advice'],
+			'availableIn' => [
 				'crm_copilot_fill_item_from_call_engine_text',
 				'crm_copilot_call_assessment_engine_code',
 				'im_chat_answer_provider',
 				'engine_text',
 				'resume_transcription',
 				'tasks_flows_text_generate_engine',
-				'crm_copilot_repeat_sale_engine_code',
-				'landing_text_provider',
-				'landing_site_text_provider',
-			])
-		);
+			],
+			'portalSettingsItemsToForceReset' => [
+				'crm_copilot_fill_item_from_call_engine_text',
+				'crm_copilot_call_assessment_engine_code',
+				'im_chat_answer_provider',
+				'engine_text',
+				'resume_transcription',
+				'tasks_flows_text_generate_engine',
+			],
+		];
+		\COption::SetOptionString('ai', 'bitrixgpt_options', json_encode($options));
+		\COption::SetOptionString('ai', 'bitrixgpt_enabled', 'Y');
 
 		\COption::SetOptionString(
 			'ai',
@@ -343,6 +411,53 @@ class AI extends \CModule
 				'im_file_transcription_provider'
 			])
 		);
+
+		/** @see \Bitrix\AI\Agents\EngineSettings::resetToBitrixAudioInCloudAgent */
+		\CAgent::AddAgent(
+			'\Bitrix\AI\Agents\EngineSettings::resetToBitrixAudioInCloudAgent();',
+			'ai',
+			interval: 3600,
+			next_exec: ConvertTimeStamp(time() + CTimeZone::GetOffset() + 600, 'FULL'),
+		);
+
+		/** @see \Bitrix\AI\Agents\EngineSettings::resetToBitrixGPTInCloudAgent */
+		\CAgent::AddAgent(
+			'\Bitrix\AI\Agents\EngineSettings::resetToBitrixGPTInCloudAgent();',
+			'ai',
+			interval: 3600,
+			next_exec: ConvertTimeStamp(time() + CTimeZone::GetOffset() + 600, 'FULL'),
+		);
+
+		/** @see \Bitrix\AI\Agents\EngineSettings::enforceEngineBaselineAgent */
+		\CAgent::AddAgent(
+			'\Bitrix\AI\Agents\EngineSettings::enforceEngineBaselineAgent();',
+			'ai',
+			interval: 3600,
+			next_exec: ConvertTimeStamp(time() + CTimeZone::GetOffset() + 3600, 'FULL'),
+		);
+	}
+
+	private function configureBoxBitrixGptFeatures(): void
+	{
+		/** @see \Bitrix\AI\Agents\EngineSettings::resetFollowUpTextStepsToBGPTAgent */
+		\CAgent::AddAgent(
+			'\Bitrix\AI\Agents\EngineSettings::resetFollowUpTextStepsToBGPTAgent();',
+			'ai',
+			interval: 3600,
+			next_exec: ConvertTimeStamp(time() + CTimeZone::GetOffset() + 600, 'FULL'),
+		);
+		/** @see \Bitrix\AI\Agents\EngineSettings::resetFlowsToBGPTAgent */
+		\CAgent::AddAgent(
+			'\Bitrix\AI\Agents\EngineSettings::resetFlowsToBGPTAgent();',
+			'ai',
+			interval: 3600,
+			next_exec: ConvertTimeStamp(time() + CTimeZone::GetOffset() + 600, 'FULL'),
+		);
+	}
+
+	private function getConnectionType(): string
+	{
+		return Application::getConnection()->getType();
 	}
 
 	private function isCloudInstallation(): bool

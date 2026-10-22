@@ -1,16 +1,14 @@
 export type HeaderButtonsConfig = {
 	rightButtons: Array<Button | PopupCreateButton>;
-	leftButtons?: Array<Button | PopupCreateButton>;
 }
 
 export type HeaderButtonConfig = {
 	id: string;
-	iconName: string;
+	type: string;
 	callback: () => Promise<void>;
 	testId?: string;
 	shouldShow?: () => Promise<boolean>;
 	badgeCode?: string;
-	isDot?: () => boolean;
 }
 
 export type HeaderPopupCreateButtonConfig = {

@@ -1,0 +1,3 @@
+<?php
+$MESS["CATALOG_BARCODE_SCANNER_TITLE"] = "用您的手機掃描此 QR 代碼";
+$MESS["CATALOG_BARCODE_SCANNER_TITLE1"] = "用您的手機掃描此條碼";

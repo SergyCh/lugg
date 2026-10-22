@@ -1,9 +1,0 @@
-<?php
-$MESS["CRM_TIMELINE_ACTIVITY_AI_FILLING_SEND_FEEDBACK"] = "Feedback";
-$MESS["CRM_TIMELINE_ACTIVITY_AI_FILLING_SUCCESS_RESULT"] = "CoPilot hat Felder ausgefüllt";
-$MESS["CRM_TIMELINE_ACTIVITY_AI_FILLING_SUCCESS_RESULT_DEAL"] = "CoPilot hat Felder des Auftrags ausgefüllt";
-$MESS["CRM_TIMELINE_ACTIVITY_AI_FILLING_SUCCESS_RESULT_LEAD"] = "CoPilot hat Felder des Leads ausgefüllt";
-$MESS["CRM_TIMELINE_ACTIVITY_AI_FILLING_TAG_SUCCESS"] = "Felder ausgefüllt";
-$MESS["CRM_TIMELINE_ACTIVITY_AI_FILLING_TAG_WARNING"] = "Aktion erforderlich";
-$MESS["CRM_TIMELINE_ACTIVITY_AI_FILLING_WARNING_RESULT"] = "CoPilot wartet auf Ihre Erlaubnis, die Daten in den Feldern zu ersetzen";
-$MESS["CRM_TIMELINE_ACTIVITY_AI_FILLING_SUCCESS_OPEN_BTN"] = "Vorschläge anzeigen";

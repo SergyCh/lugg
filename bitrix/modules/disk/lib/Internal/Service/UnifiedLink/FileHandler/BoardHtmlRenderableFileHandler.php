@@ -1,13 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bitrix\Disk\Internal\Service\UnifiedLink\FileHandler;
 
+use Bitrix\Disk\Controller\Integration\Flipchart;
 use Bitrix\Disk\Document\DocumentSource;
 use Bitrix\Disk\Document\Flipchart\BoardService;
-use Bitrix\Disk\Document\Flipchart\DocumentDownloadUrlService;
-use Bitrix\Disk\Document\Flipchart\DualMode\PilotLog;
-use Bitrix\Disk\Document\Flipchart\DualMode\ServiceProfileResolver;
+use Bitrix\Disk\Document\Flipchart\Configuration;
 use Bitrix\Disk\Document\Flipchart\SessionManager;
 use Bitrix\Disk\Document\Models\DocumentSession;
 use Bitrix\Disk\Driver;
@@ -19,11 +19,9 @@ use Bitrix\Main\Command\Exception\CommandException;
 use Bitrix\Main\Command\Exception\CommandValidationException;
 use Bitrix\Main\Diag\ExceptionHandler;
 use Bitrix\Main\Engine\CurrentUser;
-use Bitrix\Main\Error;
-use Bitrix\Main\ErrorCollection;
 use Bitrix\Main\Web\Uri;
 
-class BoardHtmlRenderableFileHandler implements HtmlRenderableHandler
+class BoardHtmlRenderableFileHandler implements HtmlRenderableFileHandler
 {
 	private TrackedObjectManager $trackedObjectManager;
 	private SessionCommandFactory $sessionCommandFactory;
@@ -39,17 +37,17 @@ class BoardHtmlRenderableFileHandler implements HtmlRenderableHandler
 		$this->exceptionHandler = Application::getInstance()->getExceptionHandler();
 	}
 
-	public function view(): HandlerOperationResult
+	public function view(): FileHandlerOperationResult
 	{
 		return $this->handle(DocumentSession::TYPE_VIEW);
 	}
 
-	public function edit(): HandlerOperationResult
+	public function edit(): FileHandlerOperationResult
 	{
 		return $this->handle(DocumentSession::TYPE_EDIT);
 	}
 
-	private function handle(int $type): HandlerOperationResult
+	private function handle(int $type): FileHandlerOperationResult
 	{
 		$createInternalSessionCommand = $this->sessionCommandFactory->createCreateInternalSessionCommand($type, true);
 
@@ -61,34 +59,16 @@ class BoardHtmlRenderableFileHandler implements HtmlRenderableHandler
 		{
 			$this->exceptionHandler->writeToLog($e);
 
-			return HandlerOperationResult::createFromException($e);
+			return FileHandlerOperationResult::createFromException($e);
 		}
 
 		if (!$sessionCreationResult->isSuccess())
 		{
-			return HandlerOperationResult::createError($sessionCreationResult->getErrorCollection());
+			return FileHandlerOperationResult::createError($sessionCreationResult->getErrorCollection());
 		}
 
 		/** @var DocumentSession $documentSession */
 		$documentSession = $sessionCreationResult->getDocumentSession();
-
-		// The editor component decides the same way and throws, but includeComponent() swallows that on
-		// an ordinary request: without this the visitor of a unified link is answered with a blank page.
-		if (ServiceProfileResolver::createFromOptions()->resolveForEditor($documentSession->getObject()) === null)
-		{
-			PilotLog::error(
-				'Board service profile is not resolved: {entryPoint}, object {objectId}',
-				[
-					'entryPoint' => 'unifiedLink',
-					'objectId' => (int)$documentSession->getObjectId(),
-				],
-			);
-
-			return HandlerOperationResult::createError(
-				new ErrorCollection([new Error('Board service profile is not resolved')]),
-			);
-		}
-
 		if ($documentSession->canUserRead($this->getCurrentUser()))
 		{
 			$this->trackObject();
@@ -110,9 +90,20 @@ class BoardHtmlRenderableFileHandler implements HtmlRenderableHandler
 		}
 	}
 
-	private function showEditor(DocumentSession $documentSession): HandlerOperationResult
+	private function showEditor(DocumentSession $documentSession): FileHandlerOperationResult
 	{
-		$downloadUrl = (new DocumentDownloadUrlService())->build($documentSession, applyLegacyHttpDowngrade: true);
+		$downloadUrl = (new Flipchart())->getActionUri('getDocument',
+			[
+				'sessionId' => $documentSession->getExternalHash(),
+				'userId' => $documentSession->getUserId(),
+			],
+			true,
+		);
+
+		if (Configuration::isForceHttpForDocumentUrl())
+		{
+			$downloadUrl = $downloadUrl->withScheme('http');
+		}
 
 		$avatarUri = (new Uri($documentSession->getUser()->getAvatarSrc()))->toAbsolute();
 
@@ -131,8 +122,10 @@ class BoardHtmlRenderableFileHandler implements HtmlRenderableHandler
 					'USER_ID' => (string)$documentSession->getUserId(),
 					'USERNAME' => $documentSession->getUser()->getFormattedName(),
 					'AVATAR_URL' => $avatarUri,
+					'CAN_EDIT_BOARD' => true,
 					'SHOW_TEMPLATES_MODAL' => $showTemplatesModal,
 					'EXTERNAL_LINK_MODE' => false,
+					'UNIFIED_LINK_ACCESS_ONLY' => !$documentSession->canUserRead(CurrentUser::get()),
 					'FILE_UNIQUE_CODE' => $documentSession->getFile()?->getUniqueCode(),
 					'ORIGINAL_FILE' => $this->file,
 				],
@@ -143,7 +136,7 @@ class BoardHtmlRenderableFileHandler implements HtmlRenderableHandler
 			],
 		);
 
-		return HandlerOperationResult::createSuccess($content);
+		return FileHandlerOperationResult::createSuccess($content);
 	}
 
 	private function getCurrentUser(): CurrentUser

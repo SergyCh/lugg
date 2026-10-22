@@ -55,17 +55,15 @@ jn.define('im/messenger/provider/services/chat/bot', (require, exports, module) 
 
 		/**
 		 * @param {MCPAuth['id']} authId
-		 * @param {?DialogId} dialogId
 		 * @return {Promise<any>}
 		 */
-		async sendAiAssistantMCPSelection(authId, dialogId = null)
+		async sendAiAssistantMCPSelection(authId)
 		{
 			return runAction(
 				RestMethod.aiAssistantApiMCPHintSendSelectionHintOnce,
 				{
 					data: {
 						authId,
-						dialogId,
 					},
 				},
 			)

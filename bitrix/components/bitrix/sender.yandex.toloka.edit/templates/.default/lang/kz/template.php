@@ -16,7 +16,7 @@ $MESS["SENDER_TOLOKA_CONNECT_INSTRUCTION"] = "Яндекс.Толока қосы
 $MESS["SENDER_TOLOKA_CONNECT_TITLE"] = "Яндекс.Толока қосылсын";
 $MESS["SENDER_TOLOKA_CREATE"] = "Жасау";
 $MESS["SENDER_TOLOKA_EDIT"] = "Редакциялау";
-$MESS["SENDER_TOLOKA_EDIT_CHANGE_TEMPLATE"] = "Үлгіні өзгерту";
+$MESS["SENDER_TOLOKA_EDIT_CHANGE_TEMPLATE"] = "Қалыпты өзгерту";
 $MESS["SENDER_TOLOKA_EDIT_FIELD_NAME"] = "Жоба және пулдың атауы";
 $MESS["SENDER_TOLOKA_EDIT_OUTSIDE_ADD_SUCCESS"] = "Міндет сәтті сақталды!<br>Оны CRM-маркетингте,<a href=\"%path%\">Яндекс Толока</a> бөлімінде табуға болады";
 $MESS["SENDER_TOLOKA_ERROR_ACTION"] = "Қате";

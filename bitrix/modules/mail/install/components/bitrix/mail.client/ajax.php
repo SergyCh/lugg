@@ -8,17 +8,9 @@ use Bitrix\Mail\Helper\MailboxAccess;
 use Bitrix\Mail\Helper\Message;
 use Bitrix\Mail\Integration\Calendar\ICal\ICalMailManager;
 use Bitrix\Mail\Integration\Intranet\Secretary;
-use Bitrix\Mail\Internal\Service\MailTemplate\ComposedMessageTemplateSaver;
-use Bitrix\Mail\Internal\Service\Signature\Image\SignatureImageSendPreparation;
-use Bitrix\Mail\Internal\Service\SourceGeneration\MigrationActionGuard;
 use Bitrix\Mail\Internals\MessageAccessTable;
 use Bitrix\Mail\MailboxTable;
 use Bitrix\Mail\MailMessageTable;
-use Bitrix\Mail\Public\Service\LargeAttachment\Dto\SendContractResult;
-use Bitrix\Mail\Public\Service\LargeAttachment\SendContractValidator;
-use Bitrix\Mail\Service\Message\AttachmentContentId;
-use Bitrix\Mail\Service\Message\SendMessageCommand;
-use Bitrix\Mail\Service\Message\SendMessageService;
 use Bitrix\Main;
 use Bitrix\Main\Context;
 use Bitrix\Main\Error;
@@ -41,21 +33,7 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 		'company',
 		'lead',
 	];
-	public const ERROR_LARGE_ATTACHMENT_INVALID_SEND_CONTRACT = SendContractValidator::ERROR_INVALID_SEND_CONTRACT;
-	public const ERROR_LARGE_ATTACHMENT_LINK_MISSING = SendContractValidator::ERROR_LINK_MISSING;
 
-	/**
-	 * Phrase for every refusal owned by the send service. Errors received from a transport already carry
-	 * user-facing messages and pass through unchanged.
-	 */
-	private const SEND_ERROR_PHRASE = [
-		SendMessageService::ERROR_INVALID_AUTHOR => 'MAIL_MESSAGE_SEND_INVALID_AUTHOR',
-		SendMessageService::ERROR_INVALID_SENDER => 'MAIL_MESSAGE_BAD_SENDER',
-		SendMessageService::ERROR_EMPTY_RECIPIENTS => 'MAIL_MESSAGE_EMPTY_RCPT',
-		SendMessageService::ERROR_TOO_MANY_RECIPIENTS => 'MAIL_MESSAGE_TO_MANY_RECIPIENTS',
-		SendMessageService::ERROR_INVALID_HEADER => 'MAIL_MESSAGE_SEND_INVALID_HEADER',
-		SendMessageService::ERROR_SEND_FAILED => 'MAIL_MESSAGE_SEND_ERROR',
-	];
 	/**
 	 * Initializes controller.
 	 * @return void
@@ -223,21 +201,6 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 	 */
 	public function syncMailboxAction($id, $dir = null, $onlySyncCurrent = false)
 	{
-		if (!MailboxAccess::hasCurrentUserAnyAccessToMailbox((int)$id))
-		{
-			$this->addError(new Error('Access to the mailbox is denied', 403));
-
-			return [];
-		}
-
-		$guard = (new MigrationActionGuard())->check((int)$id);
-		if (!$guard->isSuccess())
-		{
-			$this->addErrors($guard->getErrors());
-
-			return [];
-		}
-
 		$result = \Bitrix\Mail\Helper\Mailbox::quickSync($id, $dir, $onlySyncCurrent);
 		$this->errorCollection = $result->getErrorCollection();
 
@@ -249,7 +212,7 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 	 *
 	 * @param array $data
 	 *
-	 * @return array|null
+	 * @return void
 	 *
 	 * @throws Exception
 	 * @throws Main\NotImplementedException
@@ -263,18 +226,6 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 			$this->addError(new Error('Current user is not found'));
 
 			return;
-		}
-
-		$contextMailboxId = (int)($data['MAILBOX_ID'] ?? 0);
-		if ($contextMailboxId > 0)
-		{
-			$guard = (new MigrationActionGuard())->check($contextMailboxId);
-			if (!$guard->isSuccess())
-			{
-				$this->addErrors($guard->getErrors());
-
-				return;
-			}
 		}
 
 		$rawData = (array) \Bitrix\Main\Application::getInstance()->getContext()->getRequest()->getPostList()->getRaw('data');
@@ -292,8 +243,7 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 			$fromEmail = $fromAddress->getEmail();
 
 			\CBitrixComponent::includeComponentClass('bitrix:main.mail.confirm');
-			$availableSenders = \MainMailConfirmComponent::prepareMailboxes();
-			if (!in_array($fromEmail, array_column($availableSenders, 'email')))
+			if (!in_array($fromEmail, array_column(\MainMailConfirmComponent::prepareMailboxes(), 'email')))
 			{
 				$this->errorCollection[] = new \Bitrix\Main\Error(Loc::getMessage('MAIL_MESSAGE_BAD_SENDER'));
 
@@ -401,16 +351,9 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 			return;
 		}
 
-		$recipientsTotalLimit = Helper\LicenseManager::getMessageRecipientsTotalLimit();
-		if (count($to) + count($cc) + count($bcc) > $recipientsTotalLimit)
+		if (count($to) + count($cc) + count($bcc) > 10)
 		{
-			$this->errorCollection[] = new \Bitrix\Main\Error(
-				Loc::getMessage(
-					'MAIL_MESSAGE_TO_MANY_RECIPIENTS',
-					['#COUNT#' => $recipientsTotalLimit],
-				),
-				'recipient_limit',
-			);
+			$this->errorCollection[] = new \Bitrix\Main\Error(Loc::getMessage('MAIL_MESSAGE_TO_MANY_RECIPIENTS'));
 			return;
 		}
 
@@ -421,45 +364,8 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 		}
 
 		$totalRecipientsCount = count($to) + count($cc) + count($bcc);
-		$hasExactSenderSelection = array_key_exists('SENDER_ID', $data)
-			|| array_key_exists('SENDER_MAILBOX_ID', $data)
-		;
-		$exactAvailableSenders = $availableSenders;
-		// The identities API may be absent on an older main; without it the exact-selection
-		// refinement is skipped and the identity below resolves the guarded way.
-		if (
-			$hasExactSenderSelection
-			&& method_exists(Sender\UserSenderDataProvider::class, 'getUserAvailableSenderIdentities')
-		)
-		{
-			$normalizedFromEmail = mb_strtolower((string)$fromEmail);
-			$exactAvailableSenders = array_values(array_filter(
-				Sender\UserSenderDataProvider::getUserAvailableSenderIdentities($userId),
-				static fn(array $sender): bool =>
-					mb_strtolower((string)($sender['email'] ?? '')) === $normalizedFromEmail,
-			));
-		}
 
-		$senderIdentity = $this->resolveSenderIdentity(
-			(int)($data['MAILBOX_ID'] ?? 0),
-			array_key_exists('SENDER_ID', $data) ? (int)$data['SENDER_ID'] : null,
-			$exactAvailableSenders,
-			(string)$fromEmail,
-			$this->getAvailableMailboxSenders($userId, (string)$fromEmail),
-			array_key_exists('SENDER_MAILBOX_ID', $data) ? (int)$data['SENDER_MAILBOX_ID'] : null,
-		);
-		if (
-			class_exists(Sender\Identity::class)
-			&& $hasExactSenderSelection
-			&& $senderIdentity === null
-		)
-		{
-			$this->errorCollection[] = new \Bitrix\Main\Error(Loc::getMessage('MAIL_MESSAGE_BAD_SENDER'));
-
-			return;
-		}
-
-		if ($this->isSenderLimitReached((string)$fromEmail, $totalRecipientsCount, $senderIdentity))
+		if ($this->isSenderLimitReached((string)$fromEmail, $totalRecipientsCount))
 		{
 			$this->errorCollection[] = new \Bitrix\Main\Error(Loc::getMessage('MAIL_CLIENT_DAILY_SENDER_LIMIT_REACHED'));
 
@@ -483,86 +389,33 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 
 		$messageBody = (string) $decodedData['message'];
 		$messageBodyHtml = '';
-		$signatureImagePreparation = new SignatureImageSendPreparation();
 		if (!empty($messageBody))
 		{
-			$messageBody = $signatureImagePreparation->sanitizeHtml($messageBody);
+			$messageBody = preg_replace('/<!--.*?-->/is', '', $messageBody);
+			$messageBody = preg_replace('/<script[^>]*>.*?<\/script>/is', '', $messageBody);
+			$messageBody = preg_replace('/<title[^>]*>.*?<\/title>/is', '', $messageBody);
+
+			$sanitizer = new \CBXSanitizer();
+			$sanitizer->setLevel(\CBXSanitizer::SECURE_LEVEL_LOW);
+			$sanitizer->applyDoubleEncode(false);
+			$sanitizer->addTags(Helper\Message::getWhitelistTagAttributes());
+
+			$messageBody = $sanitizer->sanitizeHtml($messageBody);
 			$messageBodyHtml = $messageBody;
+			$messageBody = preg_replace('/https?:\/\/bxacid:(n?\d+)/i', 'bxacid:\1', $messageBody);
 		}
-
-		$signatureImageResult = $signatureImagePreparation->prepare(
-			$messageBodyHtml,
-			$userId,
-			$hostname,
-		);
-		if (!$signatureImageResult->isSuccess())
-		{
-			foreach ($signatureImageResult->getErrors() as $error)
-			{
-				$this->errorCollection[] = new Error(
-					(string)Loc::getMessage('MAIL_MESSAGE_SEND_ERROR'),
-					$error->getCode(),
-				);
-			}
-
-			return;
-		}
-
-		/*
-		 * The body a template keeps is the letter as its author wrote it: below, the transport turns the
-		 * images of the signature into `cid:` parts, and those mean nothing outside the sent letter — a
-		 * template built on them would show an empty frame instead of the picture.
-		 */
-		$templateBodyHtml = $this->normalizeInlineAttachmentLinks($messageBodyHtml);
-
-		$signatureImageSnapshot = $signatureImageResult->getData();
-		$messageBodyHtml = (string)$signatureImageSnapshot['html'];
-		$messageBody = $this->normalizeInlineAttachmentLinks($messageBodyHtml);
 
 		$outgoingSubject = Helper\Message::getOutgoingSubject(
 			(string)($data['subject'] ?? ''),
 			$messageBodyHtml,
+			(string)(Loc::getMessage('MAIL_MESSAGE_EMPTY_SUBJECT_PLACEHOLDER') ?? '(no subject)'),
 		);
 
 		$outgoingBody = $messageBody;
 
-		$totalSize = (int)$signatureImageSnapshot['totalSize'];
-		$attachments = (array)$signatureImageSnapshot['attachments'];
+		$totalSize = 0;
+		$attachments = array();
 		$attachmentIds = array();
-
-		$largeAttachmentResult = $this->resolveLargeAttachmentsForSend(
-			$userId,
-			(array)($data['__largeAttachments'] ?? []),
-			(array)($data['__diskfiles'] ?? []),
-			$outgoingBody,
-		);
-		if (!$largeAttachmentResult->isSuccess())
-		{
-			foreach ($largeAttachmentResult->getErrors() as $error)
-			{
-				$this->errorCollection[] = new Error(
-					(string)Loc::getMessage('MAIL_MESSAGE_SEND_ERROR'),
-					$error->getCode(),
-				);
-			}
-
-			return;
-		}
-
-		$sendContract = $largeAttachmentResult->getData()[SendContractValidator::RESULT_KEY] ?? null;
-		if (!$sendContract instanceof SendContractResult)
-		{
-			$this->errorCollection[] = new Error(
-				'Large attachment validator returned an invalid result.',
-				SendContractValidator::ERROR_INVALID_SEND_RESULT,
-			);
-
-			return;
-		}
-
-		$convertedFileIds = array_fill_keys($sendContract->fileIds, true);
-		$externalLinkIds = $sendContract->externalLinkIds;
-
 		if (!empty($data['__diskfiles']) && is_array($data['__diskfiles']) && Loader::includeModule('disk'))
 		{
 			foreach ($data['__diskfiles'] as $item)
@@ -573,11 +426,6 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 				}
 
 				$id = ltrim($item, 'n');
-
-				if (isset($convertedFileIds[(int)$id]))
-				{
-					continue;
-				}
 
 				if (!($diskFile = \Bitrix\Disk\File::loadById($id)))
 				{
@@ -599,7 +447,11 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 
 				$attachmentIds[] = $id;
 
-				$contentId = AttachmentContentId::build($file, $hostname);
+				$contentId = sprintf(
+					'bxacid.%s@%s.mail',
+					hash('crc32b', $file['external_id'].$file['size'].$file['name']),
+					hash('crc32b', $hostname)
+				);
 
 				$attachments[] = array(
 					'ID'           => $contentId,
@@ -627,38 +479,12 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 			return;
 		}
 
-		$outgoingMailboxId = $this->resolveOutgoingMailboxId(
-			$senderIdentity,
-			(int)($data['MAILBOX_ID'] ?? 0),
-			$hasExactSenderSelection,
-		);
-		if ($outgoingMailboxId !== null)
-		{
-			$guard = (new MigrationActionGuard())->check($outgoingMailboxId);
-			if (!$guard->isSuccess())
-			{
-				$this->addErrors($guard->getErrors());
-
-				return;
-			}
-		}
-		$mailboxHelper = $outgoingMailboxId !== null
-			? Mail\Helper\Mailbox::findBy($outgoingMailboxId, $fromEmail)
-			: null
-		;
+		$mailboxHelper = Mail\Helper\Mailbox::findBy($data['MAILBOX_ID'], $fromEmail);
 
 		$mailboxOwnerId = null;
 
 		if (!empty($mailboxHelper))
 		{
-			$guard = (new MigrationActionGuard())->check($mailboxHelper->getMailboxId());
-			if (!$guard->isSuccess())
-			{
-				$this->addErrors($guard->getErrors());
-
-				return;
-			}
-
 			$mailboxOwnerId = $mailboxHelper->getMailboxOwnerId();
 			if (!$mailboxHelper->isAuthenticated())
 			{
@@ -687,86 +513,22 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 			$outgoingParams['HEADER']['In-Reply-To']=sprintf('<%s>', $data['IN_REPLY_TO']);
 		}
 
-		$sendService = new SendMessageService();
-		$sendCommandArguments = [
-			'authorId' => $userId,
-			'mailbox' => $mailboxHelper,
-			'sender' => $fromEncoded ?: $fromEmail,
-			'recipients' => $toEncoded,
-			'cc' => $ccEncoded,
-			'bcc' => $bccEncoded,
-			'subject' => $outgoingSubject,
-			'body' => $outgoingBody,
-			'attachments' => $attachments,
-			'messageId' => '',
-			'inReplyTo' => isset($data['IN_REPLY_TO']) ? (string)$data['IN_REPLY_TO'] : null,
-			'externalLinkIds' => $externalLinkIds,
-			'senderIdentity' => $senderIdentity,
-		];
-		$validationResult = $sendService->validate(new SendMessageCommand(...$sendCommandArguments));
-		if (!$validationResult->isSuccess())
-		{
-			foreach ($validationResult->getErrors() as $error)
-			{
-				$this->errorCollection[] = $this->localizeSendError($error);
-			}
-
-			return;
-		}
-
 		$messageBindings = array();
-		$createdCrmActivityId = 0;
 
 		// crm activity
 		if ($this->isCrmEnable && count($crmCommunication) > 0)
 		{
-			$crmAttachmentIds = $attachmentIds;
-			$createdCrmAttachmentIds = [];
-			$crmAttachmentIdMap = [];
-			if ($this->canCopyDraftAttachmentsForCrmActivity(
-				$userId,
-				$attachmentIds,
-				$data['draftId'] ?? null,
-				$data['draftRevision'] ?? null,
-			))
-			{
-				$crmAttachmentIds = $this->copyDraftAttachmentsForCrmActivity(
-					$userId,
-					$attachmentIds,
-					$createdCrmAttachmentIds,
-					$crmAttachmentIdMap,
-				);
-				if ($crmAttachmentIds === null)
-				{
-					$this->errorCollection[] = new \Bitrix\Main\Error(
-						Loc::getMessage('MAIL_CLIENT_ACTIVITY_CREATE_ERROR'),
-					);
-
-					return;
-				}
-			}
-			$crmMessageBody = $messageBodyHtml;
-			foreach ($crmAttachmentIdMap as $sourceId => $copyId)
-			{
-				$crmMessageBody = preg_replace(
-
-					'/bxacid:n?' . preg_quote((string)$sourceId, '/') . '(?!\d)/i',
-					'bxacid:n' . $copyId,
-					$crmMessageBody,
-				);
-			}
-
 			$messageFields = array_merge(
 				$outgoingParams,
 				array(
-					'BODY' => $crmMessageBody,
+					'BODY' => $messageBodyHtml,
 					'FROM' => $fromEmail,
 					'TO' => $to,
 					'CC' => $cc,
 					'BCC' => $bcc,
 					'IMPORTANT' => !empty($data['important']),
 					'STORAGE_TYPE_ID' => \Bitrix\Crm\Integration\StorageType::Disk,
-					'STORAGE_ELEMENT_IDS' => $crmAttachmentIds,
+					'STORAGE_ELEMENT_IDS' => $attachmentIds,
 				)
 			);
 
@@ -779,14 +541,6 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 
 			if (\CCrmEMail::createOutgoingMessageActivity($messageFields, $activityFields) !== true)
 			{
-				foreach ($createdCrmAttachmentIds as $attachmentId)
-				{
-					\Bitrix\Crm\Integration\StorageManager::deleteFile(
-						$attachmentId,
-						\Bitrix\Crm\Integration\StorageType::Disk,
-					);
-				}
-
 				if (!empty($activityFields['ERROR_TEXT']))
 				{
 					$this->errorCollection[] = new \Bitrix\Main\Error($activityFields['ERROR_TEXT']);
@@ -804,7 +558,6 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 			}
 
 			$messageBindings[] = Mail\Internals\MessageAccessTable::ENTITY_TYPE_CRM_ACTIVITY;
-			$createdCrmActivityId = (int)($activityFields['ID'] ?? 0);
 
 			//$activityId = $activityFields['ID'];
 			//$urn = $messageFields['URN'];
@@ -817,62 +570,50 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 
 		$outgoingParams['HEADER']['Message-Id'] = $messageId;
 
-		$sendCommandArguments['messageId'] = $messageId;
-		$sendResult = $sendService->send(new SendMessageCommand(...$sendCommandArguments));
-		if (!$sendResult->isSuccess())
+		if (empty($mailboxHelper))
 		{
-			if ($createdCrmActivityId > 0 && $this->hasControlledSenderError($sendResult))
-			{
-				\CCrmActivity::delete(
-					$createdCrmActivityId,
-					false,
-					false,
-					['CURRENT_USER' => $userId, 'RECYCLE_BIN_FORCE_USER_ID' => $userId],
-				);
-			}
+			$context = new Main\Mail\Context();
+			$context->setCategory(Main\Mail\Context::CAT_EXTERNAL);
+			$context->setPriority(
+				isset($addressList) && count($addressList) > 2
+				? Main\Mail\Context::PRIORITY_LOW
+				: Main\Mail\Context::PRIORITY_NORMAL
+			);
 
-			foreach ($sendResult->getErrors() as $error)
-			{
-				$this->errorCollection[] = $this->localizeSendError($error);
-			}
-
-			return;
+			$result = Main\Mail\Mail::send(array_merge(
+				$outgoingParams,
+				array(
+					'CONTEXT' => $context,
+				)
+			));
 		}
+		else
+		{
+			$eventKey = Main\EventManager::getInstance()->addEventHandler(
+				'mail',
+				'onBeforeUserFieldSave',
+				function (\Bitrix\Main\Event $event) use (&$messageBindings)
+				{
+					$params = $event->getParameters();
+					$messageBindings[] = $params['entity_type'];
+				}
+			);
 
-		/*
-		 * The files a template should keep are asked about before the send closes the draft: the copies of a
-		 * draft are released only while it is still active, and a template built on the copies would lose
-		 * its attachments to the cleanup of the drafts.
-		 */
-		$templateSaver = $this->createComposedMessageTemplateSaver();
-		$templateDiskObjectIds = $templateSaver->resolveAuthorObjectIds(
-			$userId,
-			isset($data['draftId']) ? (int)$data['draftId'] : null,
-			isset($data['draftRevision']) ? (int)$data['draftRevision'] : null,
-			array_map('intval', $attachmentIds),
-		);
+			$mailboxHelper->mail(array_merge(
+				$outgoingParams,
+				array(
+					'HEADER' => array_merge(
+						$outgoingParams['HEADER'],
+						array(
+							'To' => $outgoingParams['TO'],
+							'Subject' => $outgoingParams['SUBJECT'],
+						)
+					),
+				)
+			));
 
-		$messageBindings = array_merge(
-			$messageBindings,
-			(array)($sendResult->getData()['messageBindings'] ?? []),
-		);
-
-		\Bitrix\Mail\Internal\Service\Draft\DraftCompletion::afterSuccessfulSend(
-			userId: $userId,
-			draftId: $data['draftId'] ?? null,
-			contextType: \Bitrix\Mail\Internals\DraftTable::CONTEXT_MAIL,
-			expectedRevision: $data['draftRevision'] ?? null,
-		);
-
-		$templateSaveWarning = $this->isTemplateSaveRequested($data)
-			&& !$templateSaver->save(
-				userId: $userId,
-				subject: $outgoingSubject,
-				bodyHtml: $templateBodyHtml,
-				emailFrom: $fromEmail,
-				diskObjectIds: $templateDiskObjectIds,
-			)
-		;
+			Main\EventManager::getInstance()->removeEventHandler('mail', 'onBeforeUserFieldSave', $eventKey);
+		}
 
 		addEventToStatFile(
 			'mail',
@@ -881,192 +622,12 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 			trim(trim($messageId), '<>')
 		);
 
-		return ['templateSaveWarning' => $templateSaveWarning];
+		return;
 	}
 
-	protected function isTemplateSaveRequested(array $data): bool
+	private function isSenderLimitReached(string $fromEmail, int $recipientsCount): bool
 	{
-		return in_array($data['saveAsTemplate'] ?? null, [true, 1, '1'], true);
-	}
-
-	protected function createComposedMessageTemplateSaver(): ComposedMessageTemplateSaver
-	{
-		return new ComposedMessageTemplateSaver();
-	}
-
-	/**
-	 * Links of the attachments of the editor come from the browser as absolute ones; everything downstream —
-	 * the outgoing letter and the catalog of the templates alike — reads the short form.
-	 */
-	protected function normalizeInlineAttachmentLinks(string $html): string
-	{
-		return (string)preg_replace('/https?:\/\/bxacid:(n?\d+)/i', 'bxacid:\1', $html);
-	}
-
-	private function hasControlledSenderError(Main\Result $result): bool
-	{
-		foreach ($result->getErrors() as $error)
-		{
-			if (in_array(
-				(string)$error->getCode(),
-				[
-					'MAIL_SENDER_ADDRESS_MISMATCH',
-					'MAIL_SENDER_UNAVAILABLE',
-					SendMessageService::ERROR_INVALID_AUTHOR,
-					SendMessageService::ERROR_INVALID_SENDER,
-				],
-				true,
-			))
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	/** Keeps the machine-readable code of the service and replaces its English diagnostic with a user phrase. */
-	private function localizeSendError(Error $error): Error
-	{
-		$phrase = self::SEND_ERROR_PHRASE[(string)$error->getCode()] ?? null;
-		if ($phrase === null)
-		{
-			return $error;
-		}
-
-		return new Error((string)Loc::getMessage($phrase), $error->getCode());
-	}
-
-	/**
-	 * @param int[] $attachmentIds
-	 * @param int[] $createdAttachmentIds
-	 * @param array<int, int> $attachmentIdMap
-	 *
-	 * @return int[]|null
-	 */
-	private function copyDraftAttachmentsForCrmActivity(
-		int $userId,
-		array $attachmentIds,
-		array &$createdAttachmentIds,
-		array &$attachmentIdMap,
-	): ?array
-	{
-		$createdAttachmentIds = [];
-		$attachmentIdMap = [];
-		foreach ($attachmentIds as $attachmentId)
-		{
-			$file = \Bitrix\Crm\Integration\StorageManager::makeFileArray(
-				(int)$attachmentId,
-				\Bitrix\Crm\Integration\StorageType::Disk,
-			);
-			if (!is_array($file))
-			{
-				break;
-			}
-
-			$copyId = \Bitrix\Crm\Integration\StorageManager::saveEmailAttachment(
-				$file,
-				\Bitrix\Crm\Integration\StorageType::Disk,
-				'',
-				['USER_ID' => $userId],
-			);
-			if ((int)$copyId <= 0)
-			{
-				break;
-			}
-
-			$createdAttachmentIds[] = (int)$copyId;
-			$attachmentIdMap[(int)$attachmentId] = (int)$copyId;
-		}
-
-		if (count($createdAttachmentIds) === count($attachmentIds))
-		{
-			return $createdAttachmentIds;
-		}
-
-		foreach ($createdAttachmentIds as $attachmentId)
-		{
-			\Bitrix\Crm\Integration\StorageManager::deleteFile(
-				$attachmentId,
-				\Bitrix\Crm\Integration\StorageType::Disk,
-			);
-		}
-		$createdAttachmentIds = [];
-		$attachmentIdMap = [];
-
-		return null;
-	}
-
-	private function canCopyDraftAttachmentsForCrmActivity(
-		int $userId,
-		array $attachmentIds,
-		mixed $draftId,
-		mixed $draftRevision,
-	): bool
-	{
-		if (
-			!\Bitrix\Mail\Helper\Config\Feature::isInternalDraftsAvailable()
-			|| !is_numeric($draftId)
-			|| !is_numeric($draftRevision)
-			|| (int)$draftId <= 0
-			|| (int)$draftRevision <= 0
-		)
-		{
-			return false;
-		}
-
-		$draft = (new \Bitrix\Mail\Internal\Repository\DraftRepository())->findActiveById(
-			$userId,
-			(int)$draftId,
-			\Bitrix\Mail\Internals\DraftTable::CONTEXT_MAIL,
-		);
-		if ($draft === null || $draft->revision !== (int)$draftRevision)
-		{
-			return false;
-		}
-
-		$draftAttachmentIds = array_map(
-			static fn(array $attachment): int => (int)$attachment['id'],
-			$draft->attachments,
-		);
-
-		return array_diff(array_map('intval', $attachmentIds), $draftAttachmentIds) === [];
-	}
-
-	/**
-	 * @param array<int, array{token?: mixed, fileIds?: mixed}> $contracts
-	 * @param mixed[] $diskFileItems
-	 */
-	protected function resolveLargeAttachmentsForSend(
-		int $userId,
-		array $contracts,
-		array $diskFileItems,
-		string $messageBody,
-	): Main\Result
-	{
-		return $this
-			->createLargeAttachmentSendContractValidator()
-			->validate($userId, $contracts, $diskFileItems, $messageBody)
-		;
-	}
-
-	protected function createLargeAttachmentSendContractValidator(): SendContractValidator
-	{
-		return new SendContractValidator();
-	}
-
-	/**
-	 * The limit belongs to the sender record the message goes through, the way the kernel reads it on
-	 * send: an address-wide check would refuse the message because of the quota of another owner of
-	 * the same address.
-	 */
-	private function isSenderLimitReached(
-		string $fromEmail,
-		int $recipientsCount,
-		?Sender\Identity $identity,
-	): bool
-	{
-		$emailDailyLimit = Sender::getEmailLimit($fromEmail, $identity);
+		$emailDailyLimit = Sender::getEmailLimit($fromEmail);
 		if ($emailDailyLimit <= 0)
 		{
 			return false;
@@ -1076,145 +637,6 @@ class CMailClientAjaxController extends \Bitrix\Main\Engine\Controller
 		$limit = $emailCounter->get($fromEmail);
 
 		return ($limit + $recipientsCount) > $emailDailyLimit;
-	}
-
-	/**
-	 * A sender selected by the new form is exact and takes priority over the mailbox carried by a
-	 * reply context. Calls without an exact coordinate keep the legacy mailbox/address fallback.
-	 *
-	 * @param array<int, array<string, mixed>> $availableSenders
-	 * @param array<int, array<string, mixed>> $availableMailboxSenders
-	 */
-	private function resolveSenderIdentity(
-		int $requestedMailboxId,
-		?int $requestedSenderId,
-		array $availableSenders,
-		string $fromEmail,
-		array $availableMailboxSenders = [],
-		?int $selectedMailboxId = null,
-	): ?Sender\Identity
-	{
-		if (!class_exists(Sender\Identity::class))
-		{
-			return null;
-		}
-
-		$email = mb_strtolower($fromEmail);
-		if ($selectedMailboxId !== null)
-		{
-			if ($selectedMailboxId <= 0)
-			{
-				return null;
-			}
-
-			foreach ($availableSenders as $sender)
-			{
-				if (
-					(int)($sender['mailboxId'] ?? 0) === $selectedMailboxId
-					&& mb_strtolower((string)($sender['email'] ?? '')) === $email
-				)
-				{
-					return Sender\Identity::fromMailbox($selectedMailboxId);
-				}
-			}
-
-			return null;
-		}
-
-		if ($requestedSenderId !== null)
-		{
-			if ($requestedSenderId <= 0)
-			{
-				return null;
-			}
-
-			foreach ($availableSenders as $sender)
-			{
-				if (
-					(int)($sender['id'] ?? 0) !== $requestedSenderId
-					|| (int)($sender['mailboxId'] ?? 0) > 0
-					|| mb_strtolower((string)($sender['email'] ?? '')) !== $email
-				)
-				{
-					continue;
-				}
-
-				return Sender\Identity::fromSender($requestedSenderId);
-			}
-
-			return null;
-		}
-
-		if ($requestedMailboxId > 0)
-		{
-			foreach ($availableMailboxSenders as $sender)
-			{
-				$mailboxId = (int)($sender['mailboxId'] ?? 0);
-				if (
-					$mailboxId === $requestedMailboxId
-					&& mb_strtolower((string)($sender['email'] ?? '')) === $email
-				)
-				{
-					return Sender\Identity::fromMailbox($mailboxId);
-				}
-			}
-		}
-
-		return null;
-	}
-
-	private function resolveOutgoingMailboxId(
-		?Sender\Identity $identity,
-		int $legacyMailboxId,
-		bool $hasExactSenderSelection,
-	): ?int
-	{
-		if (!$hasExactSenderSelection)
-		{
-			return $legacyMailboxId;
-		}
-
-		return $identity?->hasMailboxRef() ? $identity->mailboxParentId : null;
-	}
-
-	/**
-	 * The sender list used by the interface is deduplicated by formatted address. Mailbox access is
-	 * checked against the complete server-side list, so a repeated address does not make a requested
-	 * mailbox indistinguishable from its neighbour.
-	 *
-	 * @return array<int, array{mailboxId: int, email: string}>
-	 */
-	private function getAvailableMailboxSenders(int $userId, string $email): array
-	{
-		$normalizedEmail = mb_strtolower($email);
-		$senders = [];
-		foreach (MailboxTable::getUserMailboxes($userId) as $mailbox)
-		{
-			if (mb_strtolower((string)($mailbox['EMAIL'] ?? '')) !== $normalizedEmail)
-			{
-				continue;
-			}
-
-			$senders[] = [
-				'mailboxId' => (int)$mailbox['ID'],
-				'email' => (string)$mailbox['EMAIL'],
-			];
-		}
-
-		return $senders;
-	}
-
-	/**
-	 * Tells the kernel which sender the message goes through, so that the transport and the limit stay
-	 * within the same record the pre-check read. Older kernels have no identity and keep selecting by
-	 * the address.
-	 */
-	private function applySenderIdentity(Main\Mail\Context $context, ?Sender\Identity $identity): void
-	{
-		if ($identity !== null && method_exists($context, 'setSenderIdentity'))
-		{
-			$context->setSenderIdentity($identity);
-		}
 	}
 
 	private function isDailyPortalLimitReached(int $recipientsCount): bool

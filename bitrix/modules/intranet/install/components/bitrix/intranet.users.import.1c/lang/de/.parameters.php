@@ -1,4 +1,4 @@
-<?php
+<?
 $MESS["CP_BCI1_ABSENCE_IBLOCK_ID"] = "Informationsblock für die Abwesenheitsliste";
 $MESS["CP_BCI1_CREATE"] = "Bei Bedarf erstellen";
 $MESS["CP_BCI1_CURRENT"] = "Aktuell";
@@ -49,7 +49,6 @@ $MESS["ISL_PASSWORD"] = "Passwort";
 $MESS["ISL_PERSONAL_BIRTHDAY"] = "Geburtstagsdatum";
 $MESS["ISL_PERSONAL_CITY"] = "Ort";
 $MESS["ISL_PERSONAL_COUNTRY"] = "Land";
-$MESS["ISL_PERSONAL_COUNTRY_MSGVER_1"] = "Land/Region";
 $MESS["ISL_PERSONAL_FAX"] = "Fax";
 $MESS["ISL_PERSONAL_GENDER"] = "Geschlecht";
 $MESS["ISL_PERSONAL_ICQ"] = "ICQ";
@@ -68,3 +67,4 @@ $MESS["ISL_PERSONAL_ZIP"] = "PLZ";
 $MESS["ISL_SECOND_NAME"] = "Zweiter Name";
 $MESS["ISL_WORK_PHONE"] = "Geschäftlich";
 $MESS["ISL_WORK_POSITION"] = "Position";
+?>

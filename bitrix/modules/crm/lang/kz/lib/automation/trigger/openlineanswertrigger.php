@@ -1,6 +1,5 @@
 <?php
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_DESCRIPTION"] = "Қызметкер клиентпен қарым-қатынасты бастаған кезде сатыны өзгертеді";
-$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_EVENT_DATE_TIME"] = "Чат қабылданған күн мен уақыт";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_NAME"] = "Чатты оператор қабылдады";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_NAME_1"] = "Чаттың жұмысқа қабылданғанын қадағалау";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_NODE_DESCRIPTION"] = "Қызметкер клиентпен байланыс орната бастаған кезде процесті бастайды";

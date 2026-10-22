@@ -1,9 +1,8 @@
+import './style.css';
+
 import { BIcon } from 'ui.icon-set.api.vue';
 
 import { useLoc } from '../../../../shared/composables';
-import { useNodeSettingsStore } from '../../stores/node-settings-store';
-
-import './style.css';
 
 // @vue/component
 export const NodeSettingsLayout = {
@@ -27,60 +26,39 @@ export const NodeSettingsLayout = {
 			required: true,
 		},
 	},
-	setup(): { getMessage: () => string; settingsStore: useNodeSettingsStore; }
+	emits: ['close'],
+	setup(): { getMessage: () => string; }
 	{
 		const { getMessage } = useLoc();
 
-		return { getMessage, settingsStore: useNodeSettingsStore() };
-	},
-	computed:
-	{
-		// Only an agent-driven show asks for the fade; a user click must stay instant. The flag has
-		// to reach Transition as a strict boolean: `css` defaults to true, so an absent one would
-		// animate what nobody asked to animate. The loading skeleton takes the whole subtree down
-		// with it, so the content comes back together with its Transition, hence `appear`, without
-		// which a freshly mounted pair plays nothing.
-		shouldShowWithTransition(): boolean
-		{
-			return this.settingsStore.shouldShowWithTransition === true;
-		},
-	},
-	methods:
-	{
-		// The fade belongs to the show that asked for it, so the flag goes down as soon as it has
-		// played: the content of this panel is a tab, and switching tabs on the node a series left
-		// behind has to stay as instant as any other click of the user. `appear` declares no
-		// after-appear hook of its own, so Vue routes the very first play through this one too.
-		onContentShown(): void
-		{
-			this.settingsStore.finishShowTransition();
-		},
+		return { getMessage };
 	},
 	template: `
 		<div
 			v-if="isShown"
-			class="editor-chart-node-settings-layout"
+			class="editor-chart-node-settings"
 			:class="{ '--saving': isSaving, '--loading': isLoading }"
-			:data-testid="$testId('bizprocdesigner-complex-node-settings')"
 		>
 			<template v-if="!isLoading">
-				<slot name="header" />
-				<div class="editor-chart-node-settings-layout__controls">
-					<slot name="tabs" />
-					<slot name="data-inspector-toggle" />
+				<div class="editor-chart-node-settings__header">
+					<span>{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_TITLE') }}</span>
+					<BIcon
+						class="editor-chart-node-settings__header_close-icon"
+						name="cross-m"
+						:size="20"
+						:data-test-id="$testId('complexNodeSettingsClose')"
+						color="#828b95"
+						@click="$emit('close')"
+					/>
 				</div>
-				<Transition
-					:css="shouldShowWithTransition"
-					name="node-settings-transition"
-					appear
-					@after-enter="onContentShown"
-				>
-					<slot name="content" />
-				</Transition>
-				<div class="editor-chart-node-settings-layout__footer">
-					<slot name="actions" />
-				</div>
+				<slot />
 			</template>
+			<div class="editor-chart-node-settings__footer">
+				<slot
+					v-if="!isLoading"
+					name="actions"
+				/>
+			</div>
 		</div>
 	`,
 };

@@ -7,7 +7,6 @@ use Bitrix\Main\ModuleManager;
 use Bitrix\Main\Text\Emoji;
 use Bitrix\Main;
 use Bitrix\Main\Type\Collection;
-use Bitrix\Main\Web\Uri;
 use Bitrix\Socialnetwork\Collab\Integration\IM\ActionType;
 use Bitrix\Socialnetwork\Collab\Integration\IM\ActionMessageFactory;
 use Bitrix\Socialnetwork\Collab\Registry\CollabRegistry;
@@ -18,7 +17,6 @@ use Bitrix\Socialnetwork\Item\UserToGroup;
 use Bitrix\Socialnetwork\Integration;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Loader;
-use Bitrix\Socialnetwork\V2\Feature;
 use Bitrix\Socialnetwork\WorkgroupTable;
 use Bitrix\Socialnetwork\Internals\Counter;
 use Bitrix\Socialnetwork\Internals\EventService;
@@ -323,7 +321,7 @@ class CAllSocNetUserToGroup
 						"NOTIFY_EVENT" => "invite_group",
 						"NOTIFY_TAG" => "SOCNET|INVITE_GROUP|" . (int)$relationFields["USER_ID"] . "|" . (int)$relationFields["ID"],
 						"NOTIFY_MESSAGE" => fn (?string $languageId = null) => Loc::getMessage(
-							self::getProjectAwareMessageKey('SONET_UG_EXCLUDE_MESSAGE'),
+							'SONET_UG_EXCLUDE_MESSAGE',
 							["#NAME#" => $relationFields["GROUP_NAME"]],
 							$languageId
 						),
@@ -913,7 +911,7 @@ class CAllSocNetUserToGroup
 						$recipientRelationFields["USER_ID"],
 						$groupSiteId
 					);
-					$groupUrl = self::getScrumAwareGroupUrl($arTmp["URLS"]["GROUP_URL"], $groupId);
+					$groupUrl = $arTmp["URLS"]["GROUP_URL"];
 					$domainName = (
 						mb_strpos($groupUrl, "http://") === 0
 						|| mb_strpos($groupUrl, "https://") === 0
@@ -926,10 +924,6 @@ class CAllSocNetUserToGroup
 							)
 					);
 
-					$requestConfirmTextEmptyMessageKey = self::getProjectAwareMessageKey('SONET_UG_REQUEST_CONFIRM_TEXT_EMPTY');
-					$requestConfirmTextMessageKey = self::getProjectAwareMessageKey('SONET_UG_REQUEST_CONFIRM_TEXT');
-					$groupLinkMessageKey = self::getProjectAwareMessageKey('SONET_UG_GROUP_LINK');
-
 					$messageFields = array(
 						"TO_USER_ID" => $recipientRelationFields["USER_ID"],
 						"FROM_USER_ID" => $userId,
@@ -941,7 +935,7 @@ class CAllSocNetUserToGroup
 						"NOTIFY_TITLE" => str_replace(
 							"#GROUP_NAME#",
 							truncateText($groupFields["NAME"], 150),
-							Loc::getMessage($requestConfirmTextEmptyMessageKey)
+							Loc::getMessage('SONET_UG_REQUEST_CONFIRM_TEXT_EMPTY')
 						),
 						"NOTIFY_MESSAGE" => fn (?string $languageId = null) => str_replace(
 							[
@@ -953,8 +947,8 @@ class CAllSocNetUserToGroup
 								"<a href=\"".$domainName.$groupUrl."\" class=\"bx-notifier-item-action\">".$groupFields["NAME"]."</a>"
 							],
 							(empty($message)
-								? Loc::getMessage($requestConfirmTextEmptyMessageKey, null, $languageId)
-								: Loc::getMessage($requestConfirmTextMessageKey, null, $languageId)
+								? Loc::getMessage('SONET_UG_REQUEST_CONFIRM_TEXT_EMPTY', null, $languageId)
+								: Loc::getMessage('SONET_UG_REQUEST_CONFIRM_TEXT', null, $languageId)
 							)
 						),
 						"NOTIFY_BUTTONS" => [
@@ -971,10 +965,7 @@ class CAllSocNetUserToGroup
 						],
 					);
 
-					$groupUrl = self::getScrumAwareGroupUrl(
-						$serverName.str_replace("#group_id#", $groupId, Path::get('group_path_template')),
-						$groupId
-					);
+					$groupUrl = $serverName.str_replace("#group_id#", $groupId, Path::get('group_path_template'));
 
 					$messageFields["NOTIFY_MESSAGE_OUT"] = fn (?string $languageId = null) => str_replace(
 						[
@@ -986,11 +977,11 @@ class CAllSocNetUserToGroup
 							"<a href=\"".$domainName.$groupUrl."\" class=\"bx-notifier-item-action\">".$groupFields["NAME"]."</a>"
 						],
 						(empty($message)
-							? Loc::getMessage($requestConfirmTextEmptyMessageKey, null, $languageId)
-							: Loc::getMessage($requestConfirmTextMessageKey, null, $languageId)
+							? Loc::getMessage('SONET_UG_REQUEST_CONFIRM_TEXT_EMPTY', null, $languageId)
+							: Loc::getMessage('SONET_UG_REQUEST_CONFIRM_TEXT', null, $languageId)
 						)
 					)
-						. "\n\n".Loc::getMessage($groupLinkMessageKey, null, $languageId).$groupUrl
+						. "\n\n".Loc::getMessage("SONET_UG_GROUP_LINK", null, $languageId).$groupUrl
 						. "\n\n".Loc::getMessage("SONET_UG_REQUEST_CONFIRM_REJECT", null, $languageId).": ".$requestConfirmUrl
 					;
 
@@ -1078,10 +1069,6 @@ class CAllSocNetUserToGroup
 			return false;
 		}
 
-		$inviteConfirmTextEmptyMessageKey = self::getProjectAwareMessageKey('SONET_UG_INVITE_CONFIRM_TEXT_EMPTY');
-		$inviteConfirmTextMessageKey = self::getProjectAwareMessageKey('SONET_UG_INVITE_CONFIRM_TEXT');
-		$groupLinkMessageKey = self::getProjectAwareMessageKey('SONET_UG_GROUP_LINK');
-
 		$relationFields = array(
 			"USER_ID" => $userId,
 			"GROUP_ID" => $groupId,
@@ -1090,11 +1077,11 @@ class CAllSocNetUserToGroup
 			"=DATE_UPDATE" => CDatabase::CurrentTimeFunction(),
 			"MESSAGE" => str_replace(
 				[ "#TEXT#", "#GROUP_NAME#" ],
-				[ $message, self::escapeGroupNameForMessage($groupFields["NAME"]) ],
+				[ $message, $groupFields["NAME"] ],
 				(
 					empty($message)
-						? Loc::getMessage($inviteConfirmTextEmptyMessageKey)
-						: Loc::getMessage($inviteConfirmTextMessageKey)
+						? Loc::getMessage("SONET_UG_INVITE_CONFIRM_TEXT_EMPTY")
+						: Loc::getMessage("SONET_UG_INVITE_CONFIRM_TEXT")
 				)
 			),
 			"INITIATED_BY_TYPE" => SONET_INITIATED_BY_GROUP,
@@ -1165,15 +1152,15 @@ class CAllSocNetUserToGroup
 				"NOTIFY_TITLE" => fn (?string $languageId = null) => str_replace(
 					"#GROUP_NAME#",
 					truncateText($groupFields["NAME"], 150),
-					Loc::getMessage($inviteConfirmTextEmptyMessageKey, null, $languageId)
+					Loc::getMessage("SONET_UG_INVITE_CONFIRM_TEXT_EMPTY", null, $languageId)
 				),
 				"NOTIFY_MESSAGE" => fn (?string $languageId = null) => str_replace(
 					[ "#TEXT#", "#GROUP_NAME#" ],
 					[ $message, $groupFields["NAME"] ],
 					(
 						empty($message)
-							? Loc::getMessage($inviteConfirmTextEmptyMessageKey, null, $languageId)
-							: Loc::getMessage($inviteConfirmTextMessageKey, null, $languageId)
+							? Loc::getMessage("SONET_UG_INVITE_CONFIRM_TEXT_EMPTY", null, $languageId)
+							: Loc::getMessage("SONET_UG_INVITE_CONFIRM_TEXT", null, $languageId)
 					)
 				),
 				"NOTIFY_BUTTONS" => [
@@ -1233,10 +1220,7 @@ class CAllSocNetUserToGroup
 			);
 
 			$requestUrl = $serverName.str_replace(array("#USER_ID#", "#user_id#"), $userId, $requestUrl);
-			$groupUrl = self::getScrumAwareGroupUrl(
-				$serverName.str_replace("#group_id#", $groupId, Path::get('group_path_template', $siteId)),
-				$groupId
-			);
+			$groupUrl = $serverName.str_replace("#group_id#", $groupId, Path::get('group_path_template', $siteId));
 
 			$messageFields['NOTIFY_MESSAGE_OUT'] = fn (?string $languageId = null) =>
 				str_replace(
@@ -1244,11 +1228,11 @@ class CAllSocNetUserToGroup
 					[ $message, $groupFields["NAME"] ],
 					(
 					empty($message)
-						? Loc::getMessage($inviteConfirmTextEmptyMessageKey, null, $languageId)
-						: Loc::getMessage($inviteConfirmTextMessageKey, null, $languageId)
+						? Loc::getMessage("SONET_UG_INVITE_CONFIRM_TEXT_EMPTY", null, $languageId)
+						: Loc::getMessage("SONET_UG_INVITE_CONFIRM_TEXT", null, $languageId)
 					)
 				)
-				. "\n\n" . Loc::getMessage($groupLinkMessageKey, null, $languageId) . $groupUrl
+				. "\n\n" . Loc::getMessage('SONET_UG_GROUP_LINK', null, $languageId) . $groupUrl
 				. "\n\n" . Loc::getMessage('SONET_UG_INVITE_CONFIRM', null, $languageId) . ": " . $requestUrl . '?INVITE_GROUP=' . $relationId . '&CONFIRM=Y'
 				. "\n\n" . Loc::getMessage('SONET_UG_INVITE_REJECT', null, $languageId) . ": " . $requestUrl . '?INVITE_GROUP=' . $relationId . '&CONFIRM=N'
 			;
@@ -1400,7 +1384,7 @@ class CAllSocNetUserToGroup
 						$relationFields["USER_ID"],
 						$groupSiteId
 					);
-					$groupUrl = self::getScrumAwareGroupUrl($arTmp["URLS"]["GROUP_URL"], $groupId);
+					$groupUrl = $arTmp["URLS"]["GROUP_URL"];
 
 					$serverName = (
 						mb_strpos($groupUrl, "http://") === 0
@@ -1430,14 +1414,14 @@ class CAllSocNetUserToGroup
 						"NOTIFY_TAG" => "SOCNET|INVITE_GROUP|" . (int)$relationFields["USER_ID"] . "|" . (int)$relationFields["ID"],
 						"NOTIFY_MESSAGE" => fn (?string $languageId = null) =>
 							Loc::getMessage(
-								self::getProjectAwareMessageKey("SONET_UG_CONFIRM_MEMBER_MESSAGE_G"),
+								"SONET_UG_CONFIRM_MEMBER_MESSAGE_G",
 								['#NAME#' => "<a href=\"".$domainName.$groupUrl."\" class=\"bx-notifier-item-action\">".$arGroup["NAME"]."</a>"],
 								$languageId
 							)
 						,
 						"NOTIFY_MESSAGE_OUT" => fn (?string $languageId = null) =>
 							Loc::getMessage(
-								self::getProjectAwareMessageKey("SONET_UG_CONFIRM_MEMBER_MESSAGE_G"),
+								"SONET_UG_CONFIRM_MEMBER_MESSAGE_G",
 								['#NAME#' => $arGroup['NAME']],
 								$languageId
 							)
@@ -1608,7 +1592,7 @@ class CAllSocNetUserToGroup
 					"TO_USER_ID" => $arRelation["USER_ID"],
 					"MESSAGE" => fn (?string $languageId = null) =>
 						Loc::getMessage(
-							self::getProjectAwareMessageKey('SONET_UG_REJECT_MEMBER_MESSAGE_G'),
+							'SONET_UG_REJECT_MEMBER_MESSAGE_G',
 							[
 								'#NAME#' => $groupFields['NAME']
 							],
@@ -1727,7 +1711,7 @@ class CAllSocNetUserToGroup
 						$arResult["INITIATED_BY_USER_ID"],
 						$groupSiteId
 					);
-					$url = self::getScrumAwareGroupUrl($arTmp["URLS"]["GROUP_URL"], (int)$arResult["GROUP_ID"]);
+					$url = $arTmp["URLS"]["GROUP_URL"];
 					$serverName = (
 					mb_strpos($url, "http://") === 0
 						|| mb_strpos($url, "https://") === 0
@@ -1755,14 +1739,14 @@ class CAllSocNetUserToGroup
 						"NOTIFY_TAG" => "SOCNET|INVITE_GROUP|" . (int)$arResult['USER_ID'] . "|". $relationID,
 						"NOTIFY_MESSAGE" => fn (?string $languageId = null) =>
 							Loc::getMessage(
-								self::getProjectAwareMessageKey("SONET_UG_CONFIRM_MEMBER_MESSAGE_G"),
+								"SONET_UG_CONFIRM_MEMBER_MESSAGE_G",
 								['#NAME#' => "<a href=\"".$domainName.$url."\" class=\"bx-notifier-item-action\">".$arResult["GROUP_NAME"]."</a>"],
 								$languageId
 							)
 						,
 						"NOTIFY_MESSAGE_OUT" => fn (?string $languageId = null) =>
 							Loc::getMessage(
-								self::getProjectAwareMessageKey("SONET_UG_CONFIRM_MEMBER_MESSAGE_G"),
+								"SONET_UG_CONFIRM_MEMBER_MESSAGE_G",
 								['#NAME#' => $arResult['GROUP_NAME']],
 								$languageId
 							)
@@ -1801,14 +1785,14 @@ class CAllSocNetUserToGroup
 							"NOTIFY_TAG" => "SOCNET|INVITE_GROUP_SUCCESS|" . (int)$arResult["GROUP_ID"],
 							"NOTIFY_MESSAGE" => fn (?string $languageId = null) =>
 								Loc::getMessage(
-									self::getProjectAwareMessageKey("SONET_UG_CONFIRM_MEMBER_MESSAGE_MSGVER_1"),
+									"SONET_UG_CONFIRM_MEMBER_MESSAGE_MSGVER_1",
 									["#NAME#" => "<a href=\"".$domainName.$url."\" class=\"bx-notifier-item-action\">".$arResult["GROUP_NAME"]."</a>"],
 									$languageId
 								)
 							,
 							"NOTIFY_MESSAGE_OUT" => fn (?string $languageId = null) =>
 								Loc::getMessage(
-									self::getProjectAwareMessageKey("SONET_UG_CONFIRM_MEMBER_MESSAGE_MSGVER_1"),
+									"SONET_UG_CONFIRM_MEMBER_MESSAGE_MSGVER_1",
 									['#NAME#' => $arResult['GROUP_NAME'],
 									$languageId]
 								)
@@ -1915,7 +1899,7 @@ class CAllSocNetUserToGroup
 						$arResult["INITIATED_BY_USER_ID"],
 						$groupSiteId
 					);
-					$url = self::getScrumAwareGroupUrl($arTmp["URLS"]["GROUP_URL"], (int)$arResult["GROUP_ID"]);
+					$url = $arTmp["URLS"]["GROUP_URL"];
 					$serverName = (
 					mb_strpos($url, "http://") === 0
 						|| mb_strpos($url, "https://") === 0
@@ -1944,14 +1928,14 @@ class CAllSocNetUserToGroup
 						"NOTIFY_TAG" => "SOCNET|INVITE_GROUP_REJECT|" . (int)$arResult["GROUP_ID"],
 						"NOTIFY_MESSAGE" => fn (?string $languageId = null) =>
 							Loc::getMessage(
-								self::getProjectAwareMessageKey("SONET_UG_REJECT_MEMBER_MESSAGE_MSGVER_1"),
+								"SONET_UG_REJECT_MEMBER_MESSAGE_MSGVER_1",
 								["#NAME#" => "<a href=\"".$domainName.$url."\" class=\"bx-notifier-item-action\">".$arResult["GROUP_NAME"]."</a>"],
 								$languageId
 							)
 						,
 						"NOTIFY_MESSAGE_OUT" => fn (?string $languageId = null) =>
 							Loc::getMessage(
-								self::getProjectAwareMessageKey("SONET_UG_REJECT_MEMBER_MESSAGE_MSGVER_1"),
+								"SONET_UG_REJECT_MEMBER_MESSAGE_MSGVER_1",
 								['#NAME#' => $arResult['GROUP_NAME']],
 								$languageId
 							) . " (".$serverName.$url.")"
@@ -2078,7 +2062,7 @@ class CAllSocNetUserToGroup
 						$arRelation["USER_ID"],
 						$groupSiteId
 					);
-					$groupUrl = self::getScrumAwareGroupUrl($arTmp["URLS"]["GROUP_URL"], $groupId);
+					$groupUrl = $arTmp["URLS"]["GROUP_URL"];
 					$serverName = (
 					mb_strpos($groupUrl, "http://") === 0
 						|| mb_strpos($groupUrl, "https://") === 0
@@ -2097,8 +2081,6 @@ class CAllSocNetUserToGroup
 							)
 					);
 
-					$notifyMessageKey = self::getProjectAwareMessageKey('SONET_UG_MOD2MEMBER_MESSAGE');
-
 					$arMessageFields = array(
 						"TO_USER_ID" => $arRelation["USER_ID"],
 						"FROM_USER_ID" => $userID,
@@ -2108,14 +2090,14 @@ class CAllSocNetUserToGroup
 						"NOTIFY_TAG" => "SOCNET|MOD_GROUP|" . (int)$userID . "|" . $groupId . "|" . $arRelation["ID"] . "|" . $arRelation["USER_ID"],
 						"NOTIFY_MESSAGE" => fn (?string $languageId = null) =>
 							Loc::getMessage(
-								$notifyMessageKey,
+								"SONET_UG_MOD2MEMBER_MESSAGE",
 								['#NAME#' => "<a href=\"".$domainName.$groupUrl."\" class=\"bx-notifier-item-action\">".$arGroup["NAME"]."</a>"],
 								$languageId
 							)
 						,
 						"NOTIFY_MESSAGE_OUT" => fn (?string $languageId = null) =>
 							Loc::getMessage(
-								$notifyMessageKey,
+								"SONET_UG_MOD2MEMBER_MESSAGE",
 								['#NAME#' => $arGroup["NAME"]],
 								$languageId
 							)
@@ -2401,7 +2383,7 @@ class CAllSocNetUserToGroup
 					"FROM_USER_ID" => $userID,
 					"TO_USER_ID" => $arRelation["USER_ID"],
 					"MESSAGE" => fn (?string $languageId = null) => Loc::getMessage(
-						self::getProjectAwareMessageKey("SONET_UG_BANMEMBER_MESSAGE"),
+						"SONET_UG_BANMEMBER_MESSAGE",
 						[
 							"#NAME#" => $arGroup["NAME"]
 						],
@@ -2510,7 +2492,7 @@ class CAllSocNetUserToGroup
 					"FROM_USER_ID" => $userID,
 					"TO_USER_ID" => $arRelation["USER_ID"],
 					"MESSAGE" => fn (?string $languageId = null) => Loc::getMessage(
-						self::getProjectAwareMessageKey("SONET_UG_UNBANMEMBER_MESSAGE"),
+						"SONET_UG_UNBANMEMBER_MESSAGE",
 						[
 							"#NAME#" => $arGroup["NAME"]
 						],
@@ -2547,17 +2529,9 @@ class CAllSocNetUserToGroup
 		return $bSuccess;
 	}
 
-	public static function SetOwner(
-		$userId,
-		$groupId,
-		$groupFields = [],
-		bool $skipChatMessage = false,
-		bool $skipNotifications = false,
-	): bool
+	public static function SetOwner($userId, $groupId, $groupFields = [], bool $skipChatMessage = false): bool
 	{
 		global $DB, $APPLICATION, $USER;
-
-		$initiatedByUserId = ($USER instanceof CUser && $USER->IsAuthorized()) ? (int)$USER->GetID() : $userId;
 
 		if (empty($groupFields))
 		{
@@ -2611,7 +2585,7 @@ class CAllSocNetUserToGroup
 				"ROLE" => $role,
 				"=DATE_UPDATE" => CDatabase::CurrentTimeFunction(),
 				"INITIATED_BY_TYPE" => SONET_INITIATED_BY_USER,
-				"INITIATED_BY_USER_ID" => $initiatedByUserId,
+				"INITIATED_BY_USER_ID" => $USER->GetID(),
 			);
 
 			if (!CSocNetUserToGroup::Update($existingRelationFields["ID"], $relationFields))
@@ -2650,7 +2624,7 @@ class CAllSocNetUserToGroup
 				"ROLE" => UserToGroupTable::ROLE_OWNER,
 				"=DATE_UPDATE" => CDatabase::CurrentTimeFunction(),
 				"INITIATED_BY_TYPE" => SONET_INITIATED_BY_USER,
-				"INITIATED_BY_USER_ID" => $initiatedByUserId,
+				"INITIATED_BY_USER_ID" => $USER->GetID(),
 				"AUTO_MEMBER" => "N"
 			);
 
@@ -2694,7 +2668,7 @@ class CAllSocNetUserToGroup
 				"=DATE_CREATE" => CDatabase::CurrentTimeFunction(),
 				"=DATE_UPDATE" => CDatabase::CurrentTimeFunction(),
 				"INITIATED_BY_TYPE" => SONET_INITIATED_BY_USER,
-				"INITIATED_BY_USER_ID" => $initiatedByUserId,
+				"INITIATED_BY_USER_ID" => $USER->GetID(),
 				"MESSAGE" => false,
 			);
 
@@ -2757,7 +2731,7 @@ class CAllSocNetUserToGroup
 		}
 
 		// send message to the old owner
-		if ($bIMIncluded && !$skipNotifications)
+		if ($bIMIncluded)
 		{
 			$arTmp = CSocNetLogTools::ProcessPath(
 				array(
@@ -2766,7 +2740,7 @@ class CAllSocNetUserToGroup
 				$groupFields["OWNER_ID"],
 				$groupSiteId
 			);
-			$groupUrl = self::getScrumAwareGroupUrl($arTmp["URLS"]["GROUP_URL"], $groupId);
+			$groupUrl = $arTmp["URLS"]["GROUP_URL"];
 			$serverName = (
 			mb_strpos($groupUrl, "http://") === 0
 				|| mb_strpos($groupUrl, "https://") === 0
@@ -2777,14 +2751,11 @@ class CAllSocNetUserToGroup
 			$notifyNewOwnerMessageKey = 'SONET_UG_OWNER2MEMBER_MESSAGE';
 			if (($groupFields['TYPE'] ?? null) === Workgroup\Type::Collab->value)
 			{
-				$notifyNewOwnerMessageKey = self::getProjectAwareMessageKey(
-					'SONET_UG_OWNER2MEMBER_MESSAGE',
-					'SONET_UG_OWNER2MEMBER_MESSAGE_COLLAB'
-				);
+				$notifyNewOwnerMessageKey = 'SONET_UG_OWNER2MEMBER_MESSAGE_COLLAB';
 			}
 			$messageFields = array(
 				"TO_USER_ID" => $groupFields["OWNER_ID"],
-				"FROM_USER_ID" => $initiatedByUserId,
+				"FROM_USER_ID" => $USER->GetID(),
 				"NOTIFY_TYPE" => IM_NOTIFY_FROM,
 				"NOTIFY_MODULE" => "socialnetwork",
 				"NOTIFY_EVENT" => "owner_group",
@@ -2796,9 +2767,9 @@ class CAllSocNetUserToGroup
 						$languageId
 					)
 				,
-				"NOTIFY_MESSAGE_OUT" => function (?string $languageId = null) use ($groupFields, $serverName, $groupUrl, $notifyNewOwnerMessageKey) {
+				"NOTIFY_MESSAGE_OUT" => function (?string $languageId = null) use ($groupFields, $serverName, $groupUrl) {
 					$message = Loc::getMessage(
-						$notifyNewOwnerMessageKey,
+						"SONET_UG_OWNER2MEMBER_MESSAGE",
 						["#NAME#" => $groupFields['NAME']],
 						$languageId
 					);
@@ -2812,7 +2783,7 @@ class CAllSocNetUserToGroup
 		}
 
 		// send message to the new owner
-		if ($bIMIncluded && !$skipNotifications)
+		if ($bIMIncluded)
 		{
 			$arTmp = CSocNetLogTools::ProcessPath(
 				array(
@@ -2821,7 +2792,7 @@ class CAllSocNetUserToGroup
 				$userId,
 				$groupSiteId
 			);
-			$groupUrl = self::getScrumAwareGroupUrl($arTmp["URLS"]["GROUP_URL"], $groupId);
+			$groupUrl = $arTmp["URLS"]["GROUP_URL"];
 
 			if (
 				mb_strpos($groupUrl, "http://") === 0
@@ -2838,15 +2809,12 @@ class CAllSocNetUserToGroup
 			$notifyOldOwnerMessageKey = 'SONET_UG_MEMBER2OWNER_MESSAGE';
 			if (($groupFields['TYPE'] ?? null) === Workgroup\Type::Collab->value)
 			{
-				$notifyOldOwnerMessageKey = self::getProjectAwareMessageKey(
-					'SONET_UG_MEMBER2OWNER_MESSAGE',
-					'SONET_UG_MEMBER2OWNER_MESSAGE_COLLAB'
-				);
+				$notifyOldOwnerMessageKey = 'SONET_UG_MEMBER2OWNER_MESSAGE_COLLAB';
 			}
 
 			$messageFields = array(
 				"TO_USER_ID" => $userId,
-				"FROM_USER_ID" => $initiatedByUserId,
+				"FROM_USER_ID" => $USER->GetID(),
 				"NOTIFY_TYPE" => IM_NOTIFY_FROM,
 				"NOTIFY_MODULE" => "socialnetwork",
 				"NOTIFY_EVENT" => "owner_group",
@@ -2858,9 +2826,9 @@ class CAllSocNetUserToGroup
 						$languageId
 					)
 				,
-				"NOTIFY_MESSAGE_OUT" => function (?string $languageId = null) use ($groupFields, $serverName, $groupUrl, $notifyOldOwnerMessageKey) {
+				"NOTIFY_MESSAGE_OUT" => function (?string $languageId = null) use ($groupFields, $serverName, $groupUrl) {
 					$message = Loc::getMessage(
-						$notifyOldOwnerMessageKey,
+						"SONET_UG_MEMBER2OWNER_MESSAGE",
 						["#NAME#" => $groupFields['NAME']],
 						$languageId
 					);
@@ -2872,18 +2840,15 @@ class CAllSocNetUserToGroup
 			CIMNotify::Add($messageFields);
 		}
 
-		if (!$skipNotifications)
-		{
-			$notificationParams = array(
-				"TYPE" => "owner",
-				"RELATION_ID" => $existingRelationFields["ID"] ?? null,
-				"USER_ID" => $userId,
-				"GROUP_ID" => $groupId,
-				"GROUP_NAME" => htmlspecialcharsbx($groupFields["NAME"]),
-				"EXCLUDE_USERS" => array($userId, $groupFields["OWNER_ID"], $initiatedByUserId)
-			);
-			CSocNetUserToGroup::NotifyImToModerators($notificationParams);
-		}
+		$notificationParams = array(
+			"TYPE" => "owner",
+			"RELATION_ID" => $existingRelationFields["ID"] ?? null,
+			"USER_ID" => $userId,
+			"GROUP_ID" => $groupId,
+			"GROUP_NAME" => htmlspecialcharsbx($groupFields["NAME"]),
+			"EXCLUDE_USERS" => array($userId, $groupFields["OWNER_ID"], $USER->GetID())
+		);
+		CSocNetUserToGroup::NotifyImToModerators($notificationParams);
 
 		CSocNetSubscription::Set($userId, "SG".$groupId, "Y");
 
@@ -3408,11 +3373,6 @@ class CAllSocNetUserToGroup
 			default:
 		}
 
-		if ($messageCode)
-		{
-			$messageCode = self::getProjectAwareMessageKey($messageCode);
-		}
-
 		$gender_suffix = "";
 		$rsUser = CUser::GetByID($arNotifyParams["USER_ID"]);
 		if ($arUser = $rsUser->Fetch())
@@ -3493,13 +3453,11 @@ class CAllSocNetUserToGroup
 				SITE_ID
 			);
 
-			$groupPageUrl = self::getScrumAwareGroupUrl($arTmp["URLS"]["GROUP_PAGE"], (int)$arNotifyParams["GROUP_ID"]);
-
 			$arMessageFields["NOTIFY_MESSAGE"] = fn (?string $languageId = null) =>
 			Loc::getMessage(
 				$messageCode.$gender_suffix,
 				[
-					"#group_name#" => "<a href=\"".$groupPageUrl."\" class=\"bx-notifier-item-action\">".$arNotifyParams["GROUP_NAME"]."</a>",
+					"#group_name#" => "<a href=\"".$arTmp["URLS"]["GROUP_PAGE"]."\" class=\"bx-notifier-item-action\">".$arNotifyParams["GROUP_NAME"]."</a>",
 				],
 				$languageId
 			);
@@ -3512,7 +3470,7 @@ class CAllSocNetUserToGroup
 					],
 					$languageId
 				)
-				." (".$arTmp["SERVER_NAME"].$groupPageUrl.")"
+				." (".$arTmp["SERVER_NAME"].$arTmp["URLS"]["GROUP_PAGE"].")"
 			;
 
 			CIMNotify::Add($arMessageFields);
@@ -3522,54 +3480,6 @@ class CAllSocNetUserToGroup
 	public static function getMessage($message)
 	{
 		return Loc::getMessage($message);
-	}
-
-	private static function escapeGroupNameForMessage(?string $name): string
-	{
-		// The stored message is rendered through CSocNetTextParser with ANCHOR=Y. Besides HTML and
-		// bbcode brackets, the parser auto-links bare "scheme://..." URLs, so the ":" is turned into a
-		// numeric entity to keep a URL-like group name from becoming a live link. The template restores
-		// the text with htmlspecialcharsback(), which reverses only named entities, so "&#58;"/"&#91;"
-		// stay inert for the parser yet render as ":"/"[" for the user.
-		return str_replace(
-			[ '[', ']', ':' ],
-			[ '&#91;', '&#93;', '&#58;' ],
-			htmlspecialcharsbx((string)$name)
-		);
-	}
-
-	private static function getProjectAwareMessageKey(string $messageKey, ?string $fallbackMessageKey = null): string
-	{
-		return (
-			Feature::isNewProjectsOn()
-				? $messageKey . '_PROJECT'
-				: ($fallbackMessageKey ?? $messageKey)
-		);
-	}
-
-	private static function getScrumAwareGroupUrl(string $groupUrl, int $groupId): string
-	{
-		static $scrumGroupCache = [];
-
-		if ($groupId <= 0)
-		{
-			return $groupUrl;
-		}
-
-		if (!isset($scrumGroupCache[$groupId]))
-		{
-			$group = Workgroup::getById($groupId);
-			$scrumGroupCache[$groupId] = ($group && $group->isScrumProject());
-		}
-
-		if ($scrumGroupCache[$groupId] !== true)
-		{
-			return $groupUrl;
-		}
-
-		return (new Uri($groupUrl))->addParams([
-			'scrum' => 'y',
-		])->getUri();
 	}
 
 	public static function notifyModeratorAdded($params): void
@@ -3651,7 +3561,7 @@ class CAllSocNetUserToGroup
 			$relationFields["USER_ID"],
 			$groupSiteId
 		);
-		$groupUrl = self::getScrumAwareGroupUrl($arTmp["URLS"]["GROUP_URL"], $groupId);
+		$groupUrl = $arTmp["URLS"]["GROUP_URL"];
 
 		$serverName = (
 			mb_strpos($groupUrl, "http://") === 0
@@ -3671,8 +3581,6 @@ class CAllSocNetUserToGroup
 				)
 		);
 
-		$notifyMessageKey = self::getProjectAwareMessageKey('SONET_UG_MEMBER2MOD_MESSAGE');
-
 		$arMessageFields = array(
 			"TO_USER_ID" => $relationFields["USER_ID"],
 			"FROM_USER_ID" => $userId,
@@ -3682,14 +3590,14 @@ class CAllSocNetUserToGroup
 			"NOTIFY_TAG" => "SOCNET|MOD_GROUP|" . $userId . "|".$groupId."|".$relationFields["ID"]."|".$relationFields["USER_ID"],
 			"NOTIFY_MESSAGE" => fn (?string $languageId = null) =>
 				Loc::getMessage(
-					$notifyMessageKey,
+					"SONET_UG_MEMBER2MOD_MESSAGE",
 					['#NAME#' => "<a href=\"".$domainName.$groupUrl."\" class=\"bx-notifier-item-action\">".$groupFields["NAME"]."</a>"],
 					$languageId
 				)
 			,
 			"NOTIFY_MESSAGE_OUT" => fn (?string $languageId = null) =>
 				Loc::getMessage(
-					$notifyMessageKey,
+					"SONET_UG_MEMBER2MOD_MESSAGE",
 					['#NAME#' => $groupFields["NAME"]],
 					$languageId
 				)

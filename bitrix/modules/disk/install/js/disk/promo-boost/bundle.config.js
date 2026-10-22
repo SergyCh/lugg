@@ -6,6 +6,6 @@ module.exports = {
 	},
 	namespace: 'BX.Disk.PromoBoost',
 	browserslist: true,
-	minification: false,
+	minification: true,
 	adjustConfigPhp: false,
 };

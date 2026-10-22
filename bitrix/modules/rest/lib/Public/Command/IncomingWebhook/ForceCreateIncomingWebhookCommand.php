@@ -10,8 +10,26 @@ class ForceCreateIncomingWebhookCommand extends AbstractCreateIncomingWebhookCom
 {
 	protected function execute(): Main\Result
 	{
-		$data = (new ForceCreateIncomingWebhookCommandHandler())($this);
+		$result = new Main\Result();
 
-		return (new Main\Result())->setData([$data]);
+		try
+		{
+			$data = (new ForceCreateIncomingWebhookCommandHandler())($this);
+			$result->setData([$data]);
+		}
+		catch (Main\ObjectNotFoundException $e)
+		{
+			$result->addError(new Main\Error($e->getMessage(), $e->getCode()));
+		}
+		catch (Main\ArgumentException $e)
+		{
+			$result->addError(new Main\Error($e->getMessage(), 'INVALID_ARGUMENT'));
+		}
+		catch (Main\SystemException $e)
+		{
+			$result->addError(new Main\Error($e->getMessage(), $e->getCode()));
+		}
+
+		return $result;
 	}
 }

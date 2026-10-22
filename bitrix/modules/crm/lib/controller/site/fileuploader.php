@@ -30,19 +30,14 @@ class FileUploader extends \Bitrix\UI\Controller\FileUploader
 		return $configuration;
 	}
 
-	public function uploadAction(
-		UploaderController $controller,
-		Chunk $chunk,
-		?string $token = null,
-		?string $strategy = null,
-	): array
+	public function uploadAction(UploaderController $controller, Chunk $chunk, string $token = null): array
 	{
 		if ($this->getRequest()->getRequestMethod() === 'OPTIONS')
 		{
 			return [];
 		}
 
-		return parent::uploadAction($controller, $chunk, $token, $strategy);
+		return parent::uploadAction($controller, $chunk, $token);
 	}
 
 	protected function getAvailableControllers(): ?array

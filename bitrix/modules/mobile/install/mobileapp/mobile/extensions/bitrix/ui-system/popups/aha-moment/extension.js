@@ -3,7 +3,6 @@
  */
 jn.define('ui-system/popups/aha-moment', (require, exports, module) => {
 	const { Hint } = require('ui-system/popups/aha-moment/src/hint');
-	const { Icon } = require('ui-system/blocks/icon');
 	const { PropTypes } = require('utils/validation');
 	const { AnalyticsEvent } = require('analytics');
 	const { Spotlight } = require('ui-system/popups/aha-moment/src/spotlight');
@@ -17,16 +16,6 @@ jn.define('ui-system/popups/aha-moment', (require, exports, module) => {
 	const momentsEnabled = extensionData?.momentsEnabled;
 
 	/**
-	 * Handle over a moment that has already been asked for. Returned by AhaMoment.show(),
-	 * so that a consumer can take the popup down on its own — a moment normally closes
-	 * itself, through its own buttons, an outside click or autoCloseDelay.
-	 *
-	 * @typedef {object} AhaMomentController
-	 * @property {function(): void} hide closes the spotlight; with a not yet elapsed delay
-	 *   cancels the pending show instead
-	 */
-
-	/**
 	 * @class AhaMoment
 	 * @param {object} props
 	 * @return AhaMoment
@@ -37,213 +26,74 @@ jn.define('ui-system/popups/aha-moment', (require, exports, module) => {
 
 		#autoCloseTimer = null;
 
-		#showTimer = null;
-
-		#component = null;
-
-		#isDismissed = false;
-
 		/**
 		 * @public
 		 * @param {object} props
 		 * @param {number} props.testId
 		 * @param {object} props.targetRef
 		 * @param {boolean} [props.disableHideByOutsideClick=true]
-		 * @param {object} [props.analyticsLabel] without it no analytics is sent at all
+		 * @param {object} [props.analyticsLabel]
 		 * @param {string} [props.bottomButtonType]
-		 * @param {object} [props.targetParams] native target options, see Spotlight.setTargetAsync()
 		 * @param {object} [props.spotlightParams]
 		 * @param {string} [props.title]
 		 * @param {string} [props.description]
-		 * @param {string} [props.buttonText] renders the action button; the two props below apply only with it
-		 * @param {Icon} [props.buttonIcon]
-		 * @param {boolean} [props.buttonStretched=true]
 		 * @param {boolean} [props.closeButton=true]
-		 * @param {boolean} [props.closeOnClick=true] whether a tap on the action button closes the popup;
-		 *   with false closing is up to the consumer, through the returned controller
-		 * @param {boolean} [props.skipShownCheck=false] keeps the moment out of the AhaMoment.isShown
-		 *   semaphore: it is neither read before the show nor raised by it. Meant for a functional popup
-		 *   that must not block a real aha-moment from appearing over it. Such a consumer is expected
-		 *   to read AhaMoment.isShown itself if it wants to yield to a moment already on screen.
 		 * @param {function} [props.onClose]
 		 * @param {function} [props.onClick]
 		 * @param {function} [props.onHide]
-		 * @param {function} [props.onShow]
-		 * @param {function} [props.onShowSkipped] called when the moment did not reach the screen:
-		 *   without an argument when the show was declined up front — no target, moments disabled,
-		 *   canShow said no, or another moment already holds the screen — and with an Error when the
-		 *   native spotlight could not be created, measuring the target failed or the show itself threw.
-		 *   Without this callback a moment blocked by the semaphore still burns: its analytics and
-		 *   onShow fire while the native show() is dropped
-		 * @param {function} [props.canShow] asked again right before the show, so a delayed moment
-		 *   can still be declined
 		 * @param {number} [props.fadeInDuration=10]
 		 * @param {object} [props.image]
 		 * @param {number} [props.image.size=78]
 		 * @param {delay} [props.delay = 0]
 		 * @param {number} [props.autoCloseDelay = 0]
-		 * @return {AhaMomentController|null} null when there is nothing to show at all. The show
-		 *   itself completes later — the target is measured by the native side — so its own
-		 *   failure is reported through onShowSkipped rather than by this value
 		 */
 		static show(props)
 		{
 			const {
 				targetRef,
 				delay = 0,
-				canShow,
 			} = props;
 
-			if (!targetRef || !momentsEnabled || (canShow && !canShow()))
+			if (!targetRef || !momentsEnabled)
 			{
-				props.onShowSkipped?.();
-
-				return null;
+				return;
 			}
 
 			const controller = new AhaMoment({});
 
 			if (delay > 0)
 			{
-				controller.#scheduleShow(props, delay);
-			}
-			else
-			{
-				void controller.#showSpotlight(props);
+				setTimeout(() => {
+					controller.#showSpotlight(props);
+				}, delay);
+
+				return;
 			}
 
-			return controller.#createController();
+			controller.#showSpotlight(props);
 		}
 
-		#scheduleShow(props, delay)
+		#showSpotlight(props)
 		{
-			this.#showTimer = setTimeout(() => {
-				this.#showTimer = null;
-				void this.#showSpotlight(props);
-			}, delay);
-		}
+			const spotlight = new Spotlight(props.targetRef, props);
+			const targetParams = spotlight.setTarget(props.targetParams);
 
-		/**
-		 * @return {AhaMomentController}
-		 */
-		#createController()
-		{
-			return {
-				hide: () => {
-					this.#isDismissed = true;
-					this.#clearShowTimer();
-					this.#component?.closeSpotlight();
-				},
-			};
-		}
+			const component = this.#createAhaMoment(props, spotlight, targetParams);
 
-		#clearShowTimer()
-		{
-			if (this.#showTimer)
+			if (!AhaMoment.isShown)
 			{
-				clearTimeout(this.#showTimer);
-				this.#showTimer = null;
-			}
-		}
-
-		/**
-		 * Measuring the target is up to the native side, and the hint is laid out against the
-		 * measured rect, so everything past that point happens a tick later — late enough for the
-		 * controller to have hidden the moment before it ever reached the screen.
-		 */
-		async #showSpotlight(props)
-		{
-			const {
-				targetRef,
-				targetParams,
-				skipShownCheck = false,
-				canShow,
-				onShow,
-				onShowSkipped,
-			} = props;
-
-			if (canShow && !canShow())
-			{
-				onShowSkipped?.();
-
-				return;
+				AhaMoment.isShown = true;
+				spotlight.show();
 			}
 
-			if (!skipShownCheck && AhaMoment.isShown && onShowSkipped)
-			{
-				onShowSkipped();
-
-				return;
-			}
-
-			const spotlight = new Spotlight(targetRef, props);
-
-			// A wrapper without a native instance throws on every call, so nothing of it is kept:
-			// neither the component nor a semaphore raised for a popup that never appeared.
-			if (!spotlight.isCreated)
-			{
-				onShowSkipped?.(new Error('AhaMoment: unable to create spotlight'));
-
-				return;
-			}
-
-			let measuredTargetParams = null;
-
-			try
-			{
-				measuredTargetParams = await spotlight.setTargetAsync(targetParams);
-			}
-			catch (error)
-			{
-				onShowSkipped?.(error);
-
-				return;
-			}
-
-			if (this.#isDismissed)
-			{
-				return;
-			}
-
-			let isShowStarted = false;
-
-			try
-			{
-				this.#component = this.#createAhaMoment(props, spotlight, measuredTargetParams);
-
-				if (skipShownCheck || !AhaMoment.isShown)
-				{
-					if (!skipShownCheck)
-					{
-						AhaMoment.isShown = true;
-						isShowStarted = true;
-					}
-
-					spotlight.show();
-				}
-			}
-			catch (error)
-			{
-				if (isShowStarted)
-				{
-					AhaMoment.isShown = false;
-				}
-
-				if (onShowSkipped)
-				{
-					onShowSkipped(error);
-
-					return;
-				}
-
-				throw error;
-			}
-
-			this.#component.sendAnalytics({
+			component.sendAnalytics({
 				event: 'show',
 			});
 
-			onShow?.();
+			if (props.onShow)
+			{
+				props.onShow();
+			}
 		}
 
 		#createAhaMoment(props, spotlight, targetParams)
@@ -270,7 +120,6 @@ jn.define('ui-system/popups/aha-moment', (require, exports, module) => {
 				buttonText,
 				onClose: component.handleOnClose,
 				onClick: component.handleOnClick,
-				progress: restProps.progress ?? null,
 			});
 
 			spotlight.setHandler(component.#eventHandler);
@@ -311,16 +160,15 @@ jn.define('ui-system/popups/aha-moment', (require, exports, module) => {
 			}
 		}
 
-		/**
-		 * Analytics is opt-in: without analyticsLabel there is nothing to report it under,
-		 * so nothing is sent.
-		 */
 		sendAnalytics(params)
 		{
 			const { analyticsLabel } = this.props;
 
 			if (!analyticsLabel)
 			{
+				console.warn(
+					'\'c_section\', \'c_sub_section\' and \'p1\' for analyticsLabel in AhaMoment is not provided');
+
 				return;
 			}
 
@@ -337,7 +185,7 @@ jn.define('ui-system/popups/aha-moment', (require, exports, module) => {
 		#sendButtonClickAnalytics(type)
 		{
 			this.sendAnalytics({
-				event: 'click_button',
+				event: 'сlick_button',
 				type,
 			});
 		}
@@ -351,11 +199,7 @@ jn.define('ui-system/popups/aha-moment', (require, exports, module) => {
 
 		onHide()
 		{
-			if (!this.props.skipShownCheck)
-			{
-				AhaMoment.isShown = false;
-			}
-
+			AhaMoment.isShown = false;
 			this.#clearAutoCloseTimer();
 
 			this.props.onHide?.();
@@ -397,22 +241,22 @@ jn.define('ui-system/popups/aha-moment', (require, exports, module) => {
 		};
 
 		handleOnClick = () => {
-			const { spotlightRef, onClick, bottomButtonType, closeOnClick = true } = this.props;
+			const { spotlightRef, onClick, bottomButtonType } = this.props;
 
-			if (!spotlightRef)
-			{
-				return;
-			}
-
-			if (closeOnClick)
+			if (spotlightRef)
 			{
 				this.closeSpotlight();
-			}
 
-			onClick?.();
+				if (onClick)
+				{
+					onClick();
+				}
 
-			if (bottomButtonType)
-			{
+				if (!bottomButtonType)
+				{
+					console.warn('\'bottomButtonType\' for AhaMoment is not provided');
+				}
+
 				this.#sendButtonClickAnalytics(bottomButtonType);
 			}
 		};
@@ -422,22 +266,14 @@ jn.define('ui-system/popups/aha-moment', (require, exports, module) => {
 		title: null,
 		description: null,
 		buttonText: null,
-		buttonIcon: null,
-		buttonStretched: true,
 		closeButton: true,
-		closeOnClick: true,
-		skipShownCheck: false,
 		onClick: null,
 		onClose: null,
 		onHide: null,
-		onShow: null,
-		onShowSkipped: null,
-		canShow: null,
 		image: null,
 		delay: 0,
 		autoCloseDelay: 0,
 		spotlightParams: {},
-		progress: null,
 	};
 
 	AhaMoment.propTypes = {
@@ -445,23 +281,15 @@ jn.define('ui-system/popups/aha-moment', (require, exports, module) => {
 		title: PropTypes.string,
 		description: PropTypes.string,
 		buttonText: PropTypes.string,
-		buttonIcon: PropTypes.instanceOf(Icon),
-		buttonStretched: PropTypes.bool,
 		image: PropTypes.object,
 		closeButton: PropTypes.bool,
-		closeOnClick: PropTypes.bool,
-		skipShownCheck: PropTypes.bool,
 		disableHideByOutsideClick: PropTypes.bool,
 		onClick: PropTypes.func,
 		onClose: PropTypes.func,
 		onHide: PropTypes.func,
-		onShow: PropTypes.func,
-		onShowSkipped: PropTypes.func,
-		canShow: PropTypes.func,
 		delay: PropTypes.number,
 		autoCloseDelay: PropTypes.number,
 		spotlightParams: PropTypes.object,
-		progress: PropTypes.object,
 	};
 
 	module.exports = {

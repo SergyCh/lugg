@@ -1,0 +1,22 @@
+<?php
+$MESS["CANCEL_CONDUCT_BUTTON"] = "Batalkan pemrosesan";
+$MESS["CONDUCT_BUTTON"] = "Proses";
+$MESS["DOCUMENT_ADD_CONTRACTOR"] = "Buat vendor:";
+$MESS["DOCUMENT_ADD_CONTRACTOR_ERROR"] = "Kesalahan saat membuat vendor";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL"] = "Item berhasil diproses";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL_VIEW"] = "Lihat";
+$MESS["DOCUMENT_CONTRACTOR_FIELD_PLACEHOLDER"] = "Cari atau buat vendor";
+$MESS["DOCUMENT_CONTRACTOR_NOT_FILLED"] = "kosong";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TEXT"] = "Mulai dengan membuat penyesuaian stok baru untuk barang yang saat ini disimpan di gudang; daftarkan produk dan stok saat ini. Anda dapat mengubah jenis operasi di sini jika Anda harus membuat tanda terima stok yang baru.";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TITLE"] = "Jenis Dokumen";
+$MESS["DOCUMENT_LINK_COPIED"] = "Tautan objek inventaris telah disalin ke Papan Klip";
+$MESS["DOCUMENT_PRODUCTS_ADD_PRODUCT"] = "Produk ditambahkan";
+$MESS["DOCUMENT_PRODUCTS_NOT_SHOWN"] = "#COUNT# lagi";
+$MESS["DOCUMENT_PRODUCTS_TOTAL"] = "Total";
+$MESS["FEEDBACK_BUTTON_TITLE"] = "Masukan";
+$MESS["SAVE_AND_CONDUCT_BUTTON"] = "Simpan dan proses";
+$MESS["SLIDER_LABEL_A"] = "Tanda terima stok";
+$MESS["SLIDER_LABEL_D"] = "Penghapusan";
+$MESS["SLIDER_LABEL_M"] = "Transfer";
+$MESS["SLIDER_LABEL_S"] = "Penyesuaian stok";
+$MESS["SLIDER_LABEL_W"] = "Pesanan penjualan";

@@ -2016,12 +2016,7 @@ class CSocNetLogDestination
 							$users[] = $user;
 						}
 					}
-					if ($fetchUsers)
-					{
-						break;
-					}
-
-					continue;
+					break;
 				}
 				elseif (mb_substr($code, 0, 1) === 'U')
 				{
@@ -2044,13 +2039,7 @@ class CSocNetLogDestination
 					if ($isProjectRoles)
 					{
 						// todo remove after new system the project roles.
-						[$users, $userIds] = self::getUsersByRole(
-							$groupId,
-							$match[2],
-							$users,
-							$userIds,
-							$fetchUsers,
-						);
+						[$users, $userIds] = self::getUsersByRole($groupId, $match[2], $users, $userIds);
 
 						continue;
 					}
@@ -2060,20 +2049,7 @@ class CSocNetLogDestination
 						["GROUP_ID" => $groupId, "<=ROLE" => SONET_ROLES_USER, "USER_ACTIVE" => "Y"],
 						false,
 						false,
-						$fetchUsers
-							? [
-								"ID",
-								"USER_ID",
-								"ROLE",
-								"USER_NAME",
-								"USER_LAST_NAME",
-								"USER_SECOND_NAME",
-								"USER_LOGIN",
-								"USER_EMAIL",
-								"USER_PERSONAL_PHOTO",
-								"USER_WORK_POSITION",
-							]
-							: ["USER_ID"]
+						["ID", "USER_ID", "ROLE", "USER_NAME", "USER_LAST_NAME", "USER_SECOND_NAME", "USER_LOGIN", "USER_EMAIL", "USER_PERSONAL_PHOTO", "USER_WORK_POSITION"]
 					);
 
 					if ($dbMembers)
@@ -2085,20 +2061,17 @@ class CSocNetLogDestination
 								continue;
 							}
 							$userIds[$user['USER_ID']] = $user["USER_ID"];
-							if ($fetchUsers)
-							{
-								$users[] = [
-									'ID' => $user["USER_ID"],
-									'USER_ID' => $user["USER_ID"],
-									'LOGIN' => $user["USER_LOGIN"],
-									'NAME' => $user["USER_NAME"],
-									'LAST_NAME' => $user["USER_LAST_NAME"],
-									'SECOND_NAME' => $user["USER_SECOND_NAME"],
-									'EMAIL' => $user["USER_EMAIL"],
-									'PERSONAL_PHOTO' => $user["USER_PERSONAL_PHOTO"],
-									'WORK_POSITION' => $user["USER_WORK_POSITION"]
-								];
-							}
+							$users[] = [
+								'ID' => $user["USER_ID"],
+								'USER_ID' => $user["USER_ID"],
+								'LOGIN' => $user["USER_LOGIN"],
+								'NAME' => $user["USER_NAME"],
+								'LAST_NAME' => $user["USER_LAST_NAME"],
+								'SECOND_NAME' => $user["USER_SECOND_NAME"],
+								'EMAIL' => $user["USER_EMAIL"],
+								'PERSONAL_PHOTO' => $user["USER_PERSONAL_PHOTO"],
+								'WORK_POSITION' => $user["USER_WORK_POSITION"]
+							];
 						}
 					}
 				}
@@ -2165,13 +2138,7 @@ class CSocNetLogDestination
 		return $fetchUsers ? $users : $userIds;
 	}
 
-	private static function getUsersByRole(
-		int $groupId,
-		$role,
-		array $users,
-		array $userIds,
-		bool $fetchUsers,
-	): array
+	private static function getUsersByRole(int $groupId, $role, array $users, array $userIds): array
 	{
 		$isScrumCustomRole = false;
 		$scrumCustomRole = '';
@@ -2206,20 +2173,18 @@ class CSocNetLogDestination
 			],
 			false,
 			false,
-			$fetchUsers
-				? [
-					"ID",
-					"USER_ID",
-					"ROLE",
-					"USER_NAME",
-					"USER_LAST_NAME",
-					"USER_SECOND_NAME",
-					"USER_LOGIN",
-					"USER_EMAIL",
-					"USER_PERSONAL_PHOTO",
-					"USER_WORK_POSITION",
-				]
-				: ["USER_ID"]
+			[
+				"ID",
+				"USER_ID",
+				"ROLE",
+				"USER_NAME",
+				"USER_LAST_NAME",
+				"USER_SECOND_NAME",
+				"USER_LOGIN",
+				"USER_EMAIL",
+				"USER_PERSONAL_PHOTO",
+				"USER_WORK_POSITION",
+			]
 		);
 
 		if ($dbMembers)
@@ -2252,20 +2217,17 @@ class CSocNetLogDestination
 				if (!array_key_exists($user["USER_ID"], $userIds))
 				{
 					$userIds[$user["USER_ID"]] = $user["USER_ID"];
-					if ($fetchUsers)
-					{
-						$users[] = [
-							'ID' => $user["USER_ID"],
-							'USER_ID' => $user["USER_ID"],
-							'LOGIN' => $user["USER_LOGIN"],
-							'NAME' => $user["USER_NAME"],
-							'LAST_NAME' => $user["USER_LAST_NAME"],
-							'SECOND_NAME' => $user["USER_SECOND_NAME"],
-							'EMAIL' => $user["USER_EMAIL"],
-							'PERSONAL_PHOTO' => $user["USER_PERSONAL_PHOTO"],
-							'WORK_POSITION' => $user["USER_WORK_POSITION"]
-						];
-					}
+					$users[] = [
+						'ID' => $user["USER_ID"],
+						'USER_ID' => $user["USER_ID"],
+						'LOGIN' => $user["USER_LOGIN"],
+						'NAME' => $user["USER_NAME"],
+						'LAST_NAME' => $user["USER_LAST_NAME"],
+						'SECOND_NAME' => $user["USER_SECOND_NAME"],
+						'EMAIL' => $user["USER_EMAIL"],
+						'PERSONAL_PHOTO' => $user["USER_PERSONAL_PHOTO"],
+						'WORK_POSITION' => $user["USER_WORK_POSITION"]
+					];
 				}
 			}
 		}

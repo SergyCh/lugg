@@ -2,15 +2,13 @@
 
 return [
 	'extensions' => [
-		'layout/ui/loading-screen',
 		'loc',
 		'tokens',
+		'layout/ui/loading-screen',
 		'ui-system/typography/heading',
 		'calendar:ajax',
-		'calendar:enums',
 		'calendar:event-list-view',
-		'calendar:event-list-view/search',
 		'calendar:layout/ui/loader',
-		'calendar:navigator',
+		'calendar:event-list-view/search',
 	],
 ];

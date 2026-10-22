@@ -1,6 +1,5 @@
 import { Form } from './form';
-import { Tag, Loc } from 'main.core';
-import 'phone_number';
+import { Tag, Type, Loc } from 'main.core';
 
 export class PhoneForm extends Form
 {

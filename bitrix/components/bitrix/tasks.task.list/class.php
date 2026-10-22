@@ -49,7 +49,6 @@ use Bitrix\Tasks\Access\ActionDictionary;
 use Bitrix\Tasks\Helper\Analytics;
 use Bitrix\Tasks\Integration\Extranet;
 use Bitrix\Tasks\V2\Internal\DI\Container;
-use Bitrix\Tasks\V2\Internal\Integration\Socialnetwork\Service\FeatureService;
 use Bitrix\Tasks\V2\Internal\Repository\GanttLinkRepositoryInterface;
 
 Loc::loadMessages(__FILE__);
@@ -623,8 +622,6 @@ class TasksTaskListComponent extends TasksBaseComponent
 
 		$groupId = $arParams['GROUP_ID'];
 
-		$projectFeatureService = new FeatureService();
-
 		// check group access here
 		if ($groupId > 0)
 		{
@@ -651,11 +648,9 @@ class TasksTaskListComponent extends TasksBaseComponent
 
 			if (!$canViewGroup)
 			{
-				$messageKeySuffix = ($projectFeatureService->isNewProjectsOn() ? '_V2' : '');
-
 				$message =
 					isset($arParams['CONTEXT']) && $arParams['CONTEXT'] === Context::getCollab()
-					? Loc::getMessage('TASKS_TL_ACCESS_TO_COLLAB_DENIED' . $messageKeySuffix)
+					? Loc::getMessage('TASKS_TL_ACCESS_TO_COLLAB_DENIED')
 					: Loc::getMessage('TASKS_TL_ACCESS_TO_GROUP_DENIED');
 
 				$errors->add(
@@ -1020,19 +1015,37 @@ class TasksTaskListComponent extends TasksBaseComponent
 			],
 		];
 
-		if ($this->canProceedExpiredTour() && $this->canProceedTours())
+		if ($this->canProceedTours())
 		{
-			/** @var TourGuide\ExpiredTasksDeadlineChange $expiredTour */
-			$expiredTour = TourGuide\ExpiredTasksDeadlineChange::getInstance($this->userId);
-			$currentStepPopupData = $expiredTour->getCurrentStepPopupData();
-			$showExpiredTour = $expiredTour->proceed();
+			/** @var TourGuide\FirstGridTaskCreation $firstGridTaskTour */
+			$firstGridTaskTour = TourGuide\FirstGridTaskCreation::getInstance($this->userId);
+			$currentStepPopupData = $firstGridTaskTour->getCurrentStepPopupData();
+			$showFirstGridTaskTour = $firstGridTaskTour->proceed();
 
-			$this->arResult['tours']['expiredTasksDeadlineChange'] = [
-				'show' => $showExpiredTour,
+			if ($showFirstGridTaskTour)
+			{
+				Analytics::getInstance()->onFirstTaskGridCreation();
+			}
+
+			$this->arResult['tours']['firstGridTaskCreation'] = [
+				'show' => $showFirstGridTaskTour,
 				'popupData' => $currentStepPopupData,
-				'backgroundCheck' => !$showExpiredTour && $expiredTour->canPotentiallyProceed(),
-				'counterToCheck' => $expiredTour->getNeededExpiredTasksCount(),
 			];
+
+			if (!$showFirstGridTaskTour && $this->canProceedExpiredTour())
+			{
+				/** @var TourGuide\ExpiredTasksDeadlineChange $expiredTour */
+				$expiredTour = TourGuide\ExpiredTasksDeadlineChange::getInstance($this->userId);
+				$currentStepPopupData = $expiredTour->getCurrentStepPopupData();
+				$showExpiredTour = $expiredTour->proceed();
+
+				$this->arResult['tours']['expiredTasksDeadlineChange'] = [
+					'show' => $showExpiredTour,
+					'popupData' => $currentStepPopupData,
+					'backgroundCheck' => !$showExpiredTour && $expiredTour->canPotentiallyProceed(),
+					'counterToCheck' => $expiredTour->getNeededExpiredTasksCount(),
+				];
+			}
 		}
 	}
 
@@ -1505,15 +1518,9 @@ class TasksTaskListComponent extends TasksBaseComponent
 
 		if ($this->arResult['CONTEXT'] === Context::getCollab())
 		{
-			$stubTitle = (
-				(new FeatureService())->isNewProjectsOn()
-					? Loc::getMessage('TASKS_GRID_STUB_PROJECT_CREATE_PROJECT')
-					: Loc::getMessage('TASKS_GRID_STUB_PROJECT_CREATE_COLLAB')
-			);
-
 			return '
 				<div class="tasks-list-create">
-					<h2 class="tasks-list-collab-empty-state-title">' . $stubTitle . '</h2>
+					<div class="tasks-list-collab-empty-state-title">' . Loc::getMessage('TASKS_GRID_STUB_PROJECT_CREATE_COLLAB') . '</div>
 					<div class="tasks-list-collab-empty-state-subtitle">'
 						. Loc::getMessage(
 							'TASKS_GRID_STUB_PROJECT_CREATE_COLLAB_SUBTITLE',
@@ -1531,9 +1538,9 @@ class TasksTaskListComponent extends TasksBaseComponent
 			return '
 				<div class="tasks-list-create">
 					<div class="tasks-list-create-icon"></div>
-					<h2 class="tasks-list-create-title">' . Loc::getMessage('TASKS_GRID_STUB_PROJECT_PROJECT_CREATED') . '</h2>
+					<div class="tasks-list-create-title">' . Loc::getMessage('TASKS_GRID_STUB_PROJECT_PROJECT_CREATED') . '</div>
 					<div class="tasks-list-create-br"></div>
-					<h2 class="tasks-list-create-title">' . Loc::getMessage('TASKS_GRID_STUB_PROJECT_CREATE_TASK') . '</h2>
+					<div class="tasks-list-create-title">' . Loc::getMessage('TASKS_GRID_STUB_PROJECT_CREATE_TASK') . '</div>
 					<div class="tasks-list-create-subtitle">' . Loc::getMessage('TASKS_GRID_STUB_PROJECT_CREATE_TASK_SUBTITLE') . '</div>
 				</div>
 			';

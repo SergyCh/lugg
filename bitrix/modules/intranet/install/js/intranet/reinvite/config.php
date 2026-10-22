@@ -10,10 +10,9 @@ return array(
 		'dist/reinvite-popup.bundle.js'
 	),
 	'rel' => [
-		'main.core',
 		'main.popup',
-		'phone_number',
 		'ui.buttons',
+		'main.core',
 	],
 	'skip_core' => false,
 );

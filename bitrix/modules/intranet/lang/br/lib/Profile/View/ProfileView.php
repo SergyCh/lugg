@@ -1,2 +1,0 @@
-<?php
-$MESS["INTRANET_PROFILE_VIEW_BADGE_SYSTEM_USER"] = "Usuário do sistema";

@@ -8,7 +8,7 @@ use Bitrix\Call\Call\Registry;
 use Bitrix\Call\Logger\Logger;
 use Bitrix\Call\Integration\AI\CallAISettings;
 use Bitrix\Call\Integration\AI\Task\AITask;
-use Bitrix\Call\Analytics\TrackAnalytics;
+use Bitrix\Call\Analytics\FollowUpAnalytics;
 use Bitrix\Main\Result;
 
 final class TrackDeletionService
@@ -77,13 +77,10 @@ final class TrackDeletionService
 		$trackTypes = [Track::TYPE_VIDEO_RECORD, Track::TYPE_VIDEO_PREVIEW];
 		foreach ($trackTypes as $type)
 		{
-			$tracks = Track::getTracksForCall($callId, $type);
-			foreach ($tracks as $track)
+			$track = Track::getTrackForCall($callId, $type);
+			if ($track && $track->getExternalTrackId())
 			{
-				if ($track->getExternalTrackId())
-				{
-					$this->deleteFromMixer($track);
-				}
+				$this->deleteFromMixer($track);
 			}
 		}
 	}
@@ -102,11 +99,13 @@ final class TrackDeletionService
 		}
 
 		$call = Registry::getCallWithId($track->getCallId());
-		$eventName = 'track_deleted_from_mixer';
+		$eventName = implode(
+			'_',
+			['track_deleted_from_mixer', $track->getId(), $track->getType()]
+		);
 
 		$controllerClient = new Call\ControllerClient();
 		$dropResult = $controllerClient->dropTrack($track);
-
 		if (!$dropResult->isSuccess())
 		{
 			$log && $logger->error("Failed to delete from mixer via controller. Error: " . implode('; ', $dropResult->getErrorMessages()));
@@ -114,8 +113,13 @@ final class TrackDeletionService
 
 			if ($call)
 			{
-				(new TrackAnalytics($call))
-					->sendTelemetry(source: $track, status: 'error', event: $eventName, error: $dropResult->getError());
+				(new FollowUpAnalytics($call))
+					->sendTelemetry(
+						source: null,
+						status: 'error',
+						errorCode: $dropResult->getError(),
+						event: $eventName
+					);
 			}
 		}
 		else
@@ -124,8 +128,12 @@ final class TrackDeletionService
 
 			if ($call)
 			{
-				(new TrackAnalytics($call))
-					->sendTelemetry(source: $track, status: 'success', event: $eventName);
+				(new FollowUpAnalytics($call))
+					->sendTelemetry(
+						source: null,
+						status: 'success',
+						event: $eventName
+					);
 			}
 		}
 

@@ -13,5 +13,4 @@ $MESS["MENU_LIVE_FEED"] = "Жива стрічка";
 $MESS["MENU_LIVE_FEED2"] = "Новини";
 $MESS["MENU_LIVE_FEED3"] = "Стрічка";
 $MESS["MENU_PROJECTS"] = "Проєкти";
-$MESS["MENU_SYNC"] = "Дзвінки";
 $MESS["MENU_TASKS"] = "Завдання";

@@ -2,7 +2,7 @@
 
 namespace Bitrix\Rest\V3\Exception;
 
-class InvalidSelectException extends RestException implements SkipWriteToLogException
+class InvalidSelectException extends RestException
 {
 	public function __construct(
 		protected mixed $select,

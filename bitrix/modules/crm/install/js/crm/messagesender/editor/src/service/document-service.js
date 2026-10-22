@@ -1,6 +1,6 @@
-import { Runtime, Type } from 'main.core';
-
 import { type Selector } from 'documentgenerator.selector';
+import { Runtime, Type } from 'main.core';
+import type { Store } from 'ui.vue3.vuex';
 import { type Logger } from './logger';
 
 export type Document = {
@@ -11,81 +11,90 @@ export type Document = {
 export class DocumentService
 {
 	#logger: Logger;
+	#store: Store;
+
 	#menu: ?Selector.Menu = null;
-	#menuCustomData: ?Object = null;
 
-	constructor({ logger }: { logger: Logger })
+	constructor(params: { logger: Logger, store: Store })
 	{
-		this.#logger = logger;
+		this.#logger = params.logger;
+		this.#store = params.store;
 	}
 
-	async selectOrCreateDocument(bindElement: HTMLElement, customData: Object): Promise<?Document>
+	async selectOrCreateDocument(bindElement: HTMLElement): Promise<?Document>
 	{
-		const menu = await this.#getMenu(customData);
+		void this.#store.dispatch('application/setProgress', { isLoading: true });
 
-		const result = await menu.show(bindElement);
-
-		if (await this.#isDocument(result))
+		try
 		{
-			return {
-				title: result.getTitle(),
-				publicUrl: await this.#getPublicUrl(result, customData),
-			};
-		}
+			const menu = await this.#getMenu();
 
-		if (await this.#isTemplate(result))
+			const result = await menu.show(bindElement);
+
+			if (await this.#isDocument(result))
+			{
+				return {
+					title: result.getTitle(),
+					publicUrl: await this.#getPublicUrl(result),
+				};
+			}
+
+			if (await this.#isTemplate(result))
+			{
+				let document = null;
+				try
+				{
+					document = await menu.createDocument(result);
+				}
+				catch (error)
+				{
+					this.#logger.error('Failed to create document from template', { template: result, error });
+
+					throw error;
+				}
+
+				if (Type.isNil(document))
+				{
+					return null;
+				}
+
+				return {
+					title: document.getTitle(),
+					publicUrl: await this.#getPublicUrl(document),
+				};
+			}
+
+			return null;
+		}
+		finally
 		{
-			let document = null;
-			try
-			{
-				document = await menu.createDocument(result);
-			}
-			catch (error)
-			{
-				this.#logger.error('Failed to create document from template', { template: result, error });
-
-				throw error;
-			}
-
-			if (Type.isNil(document))
-			{
-				return null;
-			}
-
-			return {
-				title: document.getTitle(),
-				publicUrl: await this.#getPublicUrl(document, customData),
-			};
+			void this.#store.dispatch('application/setProgress', { isLoading: false });
 		}
-
-		return null;
 	}
 
-	async #getMenu(customData: Object): Promise<Selector.Menu>
+	async #getMenu(): Promise<Selector.Menu>
 	{
-		if (this.#menu && this.#menuCustomData === customData)
+		if (this.#menu)
 		{
 			return this.#menu;
 		}
 
 		const exports = await this.#loadExtension();
 
-		const { moduleId, provider, value } = customData;
-
 		/** @see BX.DocumentGenerator.Selector.Menu */
 		this.#menu = new exports.Selector.Menu({
-			moduleId,
-			provider,
-			value,
+			moduleId: 'crm',
+			provider: this.#store.state.application.contentProviders.documents.provider,
+			value: this.#store.state.application.context.entityId,
+			analyticsLabelPrefix: 'crmTimelineSmsEditor',
 		});
-		this.#menuCustomData = customData;
 
 		return this.#menu;
 	}
 
-	#getPublicUrl(document: Selector.Document, customData: Object): Promise<string>
+	#getPublicUrl(document: Selector.Document): Promise<string>
 	{
-		return this.#getMenu(customData)
+		return this.#getMenu()
 			.then((menu) => {
 				return menu.getDocumentPublicUrl(document);
 			})

@@ -4,7 +4,6 @@ use Bitrix\BIConnector\ExternalSource\SourceManager;
 use Bitrix\BIConnector\Superset\Grid\DatasetRepository;
 use Bitrix\BIConnector\Superset\Grid\ExternalDatasetGrid;
 use Bitrix\BIConnector\Superset\Grid\Settings\ExternalDatasetSettings;
-use Bitrix\Biconnector\Internal\Grid\GridStubRenderer;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\UI\Toolbar\Facade\Toolbar;
 use Bitrix\UI\Buttons;
@@ -128,16 +127,16 @@ class ApacheSupersetExternalDatasetListComponent extends CBitrixComponent
 				],
 			]);
 
-			$button->getMainButton()->getAttributeCollection()['onclick'] = 'BX.BIConnector.DatasetImportV2.Slider.open("csv")';
+			$button->getMainButton()->getAttributeCollection()['onclick'] = 'BX.BIConnector.DatasetImport.Slider.open("csv")';
 
 			$menuItems = [
 				[
 					'text' => Loc::getMessage('BICONNECTOR_APACHE_SUPERSET_DATASET_GRID_MENU_ITEM_IMPORT_CSV_MSGVER_1'),
-					'onclick' => new Buttons\JsCode('this.close(); BX.BIConnector.DatasetImportV2.Slider.open("csv")'),
+					'onclick' => new Buttons\JsCode('this.close(); BX.BIConnector.DatasetImport.Slider.open("csv")'),
 				],
 				[
 					'text' => Loc::getMessage('BICONNECTOR_APACHE_SUPERSET_DATASET_GRID_MENU_ITEM_EXTERNAL_CONNECTION'),
-					'onclick' => new Buttons\JsCode('this.close(); BX.BIConnector.DatasetImportV2.Slider.open("1c")'),
+					'onclick' => new Buttons\JsCode('this.close(); BX.BIConnector.DatasetImport.Slider.open("1c")'),
 				],
 			];
 
@@ -162,7 +161,7 @@ class ApacheSupersetExternalDatasetListComponent extends CBitrixComponent
 				],
 			]);
 
-			$button->getAttributeCollection()['onclick'] = 'BX.BIConnector.DatasetImportV2.Slider.open("csv")';
+			$button->getAttributeCollection()['onclick'] = 'BX.BIConnector.DatasetImport.Slider.open("csv")';
 		}
 
 		Toolbar::addButton($button, ButtonLocation::AFTER_TITLE);
@@ -175,10 +174,22 @@ class ApacheSupersetExternalDatasetListComponent extends CBitrixComponent
 			return null;
 		}
 
-		return GridStubRenderer::render(
-			'/bitrix/images/biconnector/workspace-analytic-grid/dataset-empty-state.png',
-			Loc::getMessage('BICONNECTOR_APACHE_SUPERSET_DATASET_GRID_STUB_TITLE_MSGVER_2') ?? '',
-			Loc::getMessage('BICONNECTOR_APACHE_SUPERSET_DATASET_GRID_STUB_DESCRIPTION_MSGVER_3'),
-		);
+		$iconPath = $this->getPath() . '/images/not-found.svg';
+		$title = Loc::getMessage('BICONNECTOR_APACHE_SUPERSET_DATASET_GRID_STUB_TITLE_MSGVER_1') ?? '';
+		$description = Loc::getMessage('BICONNECTOR_APACHE_SUPERSET_DATASET_GRID_STUB_DESCRIPTION_MSGVER_2') ?? '';
+
+		return <<<HTML
+			<div class="biconnector-dataset-grid-stub-container">
+				<div class="biconnector-dataset-grid-stub-logo">
+					<img src="{$iconPath}" alt="Not Found">
+				</div>
+				<div class="main-grid-empty-block-title">
+					{$title}
+				</div>
+				<div class="main-grid-empty-block-description document-list-stub-description">
+					{$description}
+				</div>
+			</div>
+		HTML;
 	}
 }

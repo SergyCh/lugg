@@ -14,6 +14,7 @@ use Bitrix\Main\Engine\Response\Converter;
 
 class RecentConfigManager
 {
+	public const EXTERNAL_CHAT_USE_DEFAULT_RECENT_SECTION = false;
 	public const DEFAULT_SECTION_NAME = 'default';
 
 	private array $configByTypes = [];
@@ -32,25 +33,6 @@ class RecentConfigManager
 	public static function getInstance(): self
 	{
 		return ServiceLocator::getInstance()->get(RecentConfigManager::class);
-	}
-
-	public function getExternalTypesInDefaultSection(): array
-	{
-		if (!$this->isLoaded)
-		{
-			$this->load();
-		}
-
-		$types = [];
-		foreach (array_keys($this->externalTypeRegistry->getConfigs()) as $type)
-		{
-			if ($this->getByExtendedType($type)->useDefaultRecentSection)
-			{
-				$types[] = $type;
-			}
-		}
-
-		return $types;
 	}
 
 	public function getByExtendedType(string $type): RecentConfig
@@ -144,7 +126,7 @@ class RecentConfigManager
 				))
 				->addComposedChildSection('collabChat', new ComposedSection(
 					include: [self::DEFAULT_SECTION_NAME],
-					exclude: ['tasksTask', 'calendar', 'copilot'],
+					exclude: ['tasksTask', 'calendar'],
 				))
 		;
 		$this->configByTypes[ExtendedType::Lines->value] =
@@ -176,7 +158,7 @@ class RecentConfigManager
 			}
 
 			$recentConfig = new RecentConfig(
-				$config->useDefaultRecentSection,
+				self::EXTERNAL_CHAT_USE_DEFAULT_RECENT_SECTION,
 				$config->hasOwnRecentSection,
 				$config->hasOwnRecentSection ? FormatConverter::toCamelCase($type) : CounterType::Chat
 			);

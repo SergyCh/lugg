@@ -1,5 +1,5 @@
 .bx-im-elements-send-button {
-	--im-textarea__background-color_send-button: var(--ui-color-accent-main-primary);
+	--im-textarea__background-color_send-button: #00ace3;
 	--im-textarea__background-color_send-button-channel: var(--im-color-accent-turquoise);
 	--im-textarea__background-color_send-button-copilot: var(--im-color-palette-copilot-primary);
 
@@ -51,12 +51,4 @@
 
 .bx-im-elements-send-button.--copilot-2026.--disabled {
 	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none' viewBox='0 0 32 32'%3E%3Cg fill='%23fff' opacity='.6'%3E%3Cpath d='m7.785 8.156 1.852 7.867a1 1 0 0 1-.003.469l-1.823 7.393c-.305 1.236.97 2.266 2.114 1.707l16.422-8.017c1.11-.543 1.125-2.12.025-2.684L9.929 6.477c-1.138-.583-2.436.434-2.144 1.679' opacity='.79'/%3E%3Cpath d='m9.926 25.593 16.42-8.018c.557-.272.838-.803.843-1.336H9.663a1 1 0 0 1-.029.253l-1.823 7.393c-.305 1.236.97 2.266 2.114 1.707'/%3E%3C/g%3E%3C/svg%3E"), var(--im-send-button__gradient);
-}
-
-.bx-im-elements-send-button.--stop {
-	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none' viewBox='0 0 32 32'%3E%3Crect width='13' height='13' x='9.5' y='9.5' fill='%23fff' rx='2.5'/%3E%3C/svg%3E");
-}
-
-.bx-im-elements-send-button.--copilot-2026.--stop {
-	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none' viewBox='0 0 32 32'%3E%3Crect width='13' height='13' x='9.5' y='9.5' fill='%23fff' rx='2.5'/%3E%3C/svg%3E"), var(--im-send-button__gradient);
 }

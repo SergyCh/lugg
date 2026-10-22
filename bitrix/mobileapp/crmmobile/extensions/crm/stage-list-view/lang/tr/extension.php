@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_STAGE_LIST_VIEW_BACKDROP_TUNNEL_TITLE"] = "Tünel yapılacak bir aşama seçin";
+$MESS["CRM_STAGE_LIST_VIEW_FUNNEL_EMPTY_TITLE2"] = "Adsız satış kanalı";
+$MESS["CRM_STAGE_LIST_VIEW_FUNNEL_NOT_LOADED_TITLE2"] = "Satış kanalı";
+$MESS["CRM_STAGE_LIST_VIEW_FUNNEL_TITLE2"] = "Satış kanalı \"#CATEGORY_NAME#\"";
+$MESS["CRM_STAGE_LIST_VIEW_NAVIGATION_SAVE"] = "Kaydet";
+$MESS["CRM_STAGE_LIST_VIEW_SELECT_SAME_STAGE_ERROR"] = "Mevcut aşama seçilemiyor";
+$MESS["CRM_STAGE_LIST_VIEW_STAGES_TITLE"] = "Anlaşma aşamasını seçin";

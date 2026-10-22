@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_SEPARATOR_HEADER"] = "Pengepala teks";
+$MESS["LANDING_SEPARATOR_PAGE"] = "Halaman borang";
+$MESS["LANDING_SEPARATOR_PANEL_TITLE"] = "Pemisah";
+$MESS["LANDING_SEPARATOR_SOLID_LINE"] = "Garis";

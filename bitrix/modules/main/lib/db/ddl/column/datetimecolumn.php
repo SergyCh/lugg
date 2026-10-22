@@ -9,13 +9,13 @@ class DateTimeColumn extends AbstractColumn
 	private bool $currentTimestampAsDefault = false;
 	private bool $currentTimestampOnUpdate = false;
 
-	public function defaultCurrentTimestamp(): static
+	public function defaultCurrentTimestamp(): self
 	{
 		$this->currentTimestampAsDefault = true;
 		return $this;
 	}
 
-	public function currentTimestampOnUpdate(): static
+	public function currentTimestampOnUpdate(): self
 	{
 		$this->currentTimestampOnUpdate = true;
 		return $this;

@@ -11,8 +11,6 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content/src/api', (require,
 				.setHandler((response) => {
 					resolve({
 						checkIns: response?.data?.checkIns || [],
-						stats: response?.data?.stats || {},
-						users: response?.data?.users || [],
 						hasSubordinates: response?.data?.hasSubordinates || false,
 						isWesternPortal: response?.data?.isWesternPortal || false,
 					});
@@ -40,7 +38,6 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content/src/api', (require,
 					resolve({
 						route: response.data.route || [],
 						isDayClosed: response.data.isDayClosed === true,
-						stats: response.data.stats || {},
 					});
 				})
 				.call()

@@ -91,14 +91,6 @@
 	border-bottom: 1px dashed rgba(39,107,179,.6);
 }
 
-button.intranet-user-otp-con-top-status-link {
-	padding: 0;
-	background: none;
-	border: none;
-	border-bottom: 1px dashed rgba(39,107,179,.4);
-	font: inherit;
-}
-
 /* push template style */
 
 .intranet-user-otp-list__section-row {
@@ -144,8 +136,8 @@ button.intranet-user-otp-con-top-status-link {
 	display: inline-block;
 	min-height: 148px;
 	min-width: 128px;
-	background-image: -webkit-image-set(url(./images/warningShield.webp) 1x, url(./images/warningShield@2x.webp) 2x);
-	background-image: image-set(url(./images/warningShield.webp) 1x, url(./images/warningShield@2x.webp) 2x);
+	background-image: -webkit-image-set(url(./images/warningShield.png) 1x, url(./images/warningShield@2x.png) 2x);
+	background-image: image-set(url(./images/warningShield.png) 1x, url(./images/warningShield@2x.png) 2x);
 	background-size: contain;
 	background-repeat: no-repeat;
 	background-position: center;

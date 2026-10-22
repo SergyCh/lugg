@@ -113,11 +113,11 @@ class InMemoryGroupRepository implements GroupRepositoryInterface
 			return $stored;
 		}
 
-		$groups = $this->groupRepository->getByIds($notStoredIds);
+		$groups = $this->groupRepository->getByIds($ids);
 
 		$this->cache->merge($groups);
 
-		return $this->cache->findAllByIds($ids);
+		return $groups;
 	}
 
 	public function getGroupIdsByTaskIds(array $taskIds): array

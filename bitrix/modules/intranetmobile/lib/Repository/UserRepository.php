@@ -57,7 +57,7 @@ class UserRepository
 		);
 	}
 
-	public static function getEmployeeStatus(array $user): int
+	private static function getEmployeeStatus(array $user): int
 	{
 		if ($user['ACTIVE'] === 'Y')
 		{

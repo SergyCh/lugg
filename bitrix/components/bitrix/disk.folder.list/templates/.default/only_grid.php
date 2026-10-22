@@ -68,8 +68,7 @@ if(!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED!==true) die();
 		'bitrix:main.ui.grid',
 		'',
 		array(
-			// The action panel belongs to the component itself: it runs on ui.action-panel,
-			// while main.ui.grid would create a panel of the legacy ui.actionpanel extension.
+			'TOP_ACTION_PANEL_RENDER_TO' => '#disk-folder-list-toolbar',
 			'TILE_GRID_MODE' => $arResult['GRID']['MODE'] === FolderListOptions::VIEW_MODE_TILE,
 			'TILE_SIZE' => $arResult['GRID']['VIEW_SIZE'],
 			'TILE_GRID_ITEMS' => $arResult['TILE_ITEMS'] ?? null,

@@ -1,21 +1,10 @@
 <?php
 $MESS["NOTE_RECYCLEBIN_BREADCRUMB_ROOT"] = "Papierkorb";
-$MESS["NOTE_RECYCLEBIN_BULK_DONE_DELETE_PLURAL_0"] = "#COUNT# Artikel wurde dauerhaft gelöscht.";
-$MESS["NOTE_RECYCLEBIN_BULK_DONE_DELETE_PLURAL_1"] = "#COUNT# Artikel wurden dauerhaft gelöscht.";
-$MESS["NOTE_RECYCLEBIN_BULK_DONE_DELETE_PLURAL_2"] = "#COUNT# Artikel wurden dauerhaft gelöscht.";
-$MESS["NOTE_RECYCLEBIN_BULK_HARD_DELETE_ACTION"] = "Dauerhaft löschen";
-$MESS["NOTE_RECYCLEBIN_BULK_HARD_DELETE_MESSAGE"] = "Die ausgewählten Artikel werden dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.";
-$MESS["NOTE_RECYCLEBIN_BULK_HARD_DELETE_TITLE"] = "Artikel dauerhaft löschen";
-$MESS["NOTE_RECYCLEBIN_BULK_ORPHAN_PENDING"] = "Einige Artikel wurden nicht wiederhergestellt. Wählen Sie ein Space für sie aus.";
-$MESS["NOTE_RECYCLEBIN_BULK_ORPHAN_TARGET_TEXT"] = "Das ursprüngliche Space wurde für einige Artikel gelöscht. Wählen Sie das Space aus, in dem sie wiederhergestellt werden sollen. Dauerhaft löschen?";
-$MESS["NOTE_RECYCLEBIN_BULK_PARTIAL_DELETE_PLURAL_0"] = "#DONE# Artikel wurde dauerhaft gelöscht, #SKIPPED# übersprungen.";
-$MESS["NOTE_RECYCLEBIN_BULK_PARTIAL_DELETE_PLURAL_1"] = "#DONE# Artikel wurden dauerhaft gelöscht, #SKIPPED# übersprungen.";
-$MESS["NOTE_RECYCLEBIN_BULK_PARTIAL_DELETE_PLURAL_2"] = "#DONE# Artikel wurden dauerhaft gelöscht, #SKIPPED# übersprungen.";
 $MESS["NOTE_RECYCLEBIN_BULK_POPUP_ORPHAN_HINT"] = "Es gibt Artikel (#COUNT#), deren ursprüngliches Space gelöscht wurde. Wählen Sie ein neues übergeordnetes Space für diese Artikel aus.";
 $MESS["NOTE_RECYCLEBIN_BULK_POPUP_TEXT"] = "Alle #COUNT# Artikel werden aus dem Papierkorb wiederhergestellt.";
 $MESS["NOTE_RECYCLEBIN_BULK_POPUP_TITLE"] = "Artikel wiederherstellen";
 $MESS["NOTE_RECYCLEBIN_ORPHAN_POPUP_PLACEHOLDER"] = "Geben Sie den Space-Namen ein";
-$MESS["NOTE_RECYCLEBIN_ORPHAN_POPUP_TEXT_MSGVER_1"] = 'Der übergeordnete Space des Artikels "#DOCUMENT#" wurde gelöscht. Wählen Sie einen anderen Space aus, oder erstellen Sie einen neuen, um fortzufahren.';
+$MESS["NOTE_RECYCLEBIN_ORPHAN_POPUP_TEXT"] = "Das ursprüngliche Space des Artikels \"#DOCUMENT#\" existiert nicht mehr. Wählen Sie ein anderes übergeordnetes Space für diesen Artikel aus.";
 $MESS["NOTE_RECYCLEBIN_ORPHAN_POPUP_TITLE"] = "Artikel wiederherstellen";
 $MESS["NOTE_RECYCLEBIN_PAGE_CONFIRM_CANCEL"] = "Abbrechen";
 $MESS["NOTE_RECYCLEBIN_PAGE_CONFIRM_EMPTY"] = "Alle Artikel im Papierkorb werden auf Dauer gelöscht. Fiese Aktion kann nicht rückgängig gemacht werden. Möchten Sie wirklich fortfahren?";

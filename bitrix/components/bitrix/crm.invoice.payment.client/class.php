@@ -8,7 +8,6 @@ use Bitrix\Main,
 	Bitrix\Crm\Integration,
 	Bitrix\Crm\Invoice\Invoice,
 	Bitrix\Main\Application;
-use Bitrix\Main\Web\Uri;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 
@@ -145,14 +144,18 @@ class CrmInvoicePaymentClientComponent extends CBitrixComponent
 			$pathToInvoicePayment = "/pub/payment.php?invoice_id=#invoice_id#&hash=".$this->arParams['HASH'];
 
 			$this->arResult['BUTTONS'] = array(
-				'SAVE' => (string)(new Uri(CComponentEngine::makePathFromTemplate(
+				'SAVE' => CHTTP::urlAddParams(
+						CComponentEngine::makePathFromTemplate(
 							$pathToInvoicePayment,
 							array('invoice_id' => $this->arParams['ACCOUNT_NUMBER'])
-						)))->addParams(array('pdf' => 1, 'DOWNLOAD' => 'Y', 'ncc' => '1')),
-				'PRINT' => "BX.util.popup('".(string)(new Uri(CComponentEngine::makePathFromTemplate(
+						),
+						array('pdf' => 1, 'DOWNLOAD' => 'Y', 'ncc' => '1')),
+				'PRINT' => "BX.util.popup('".CHTTP::urlAddParams(
+						CComponentEngine::makePathFromTemplate(
 							$pathToInvoicePayment,
 							array('invoice_id' => $this->arParams['ACCOUNT_NUMBER'])
-						)))->addParams(array('PRINT' => 'Y', 'ncc' => '1'))."', 960, 600)",
+						),
+						array('PRINT' => 'Y', 'ncc' => '1'))."', 960, 600)",
 				"B24" => CIntranetUtils::getB24Link()
 			);
 		}

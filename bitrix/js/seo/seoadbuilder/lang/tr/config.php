@@ -1,0 +1,11 @@
+<?php
+$MESS["SEO_AD_BUILDER_AUDIENCE_MEN_WOMAN_25_45"] = "25-45 yaş arası herkes";
+$MESS["SEO_AD_BUILDER_CRM_AUDIENCE"] = "CRM kitlesi";
+$MESS["SEO_AD_BUILDER_GENDER"] = "Cinsiyet";
+$MESS["SEO_AD_BUILDER_INTERESTS"] = "İlgi Alanları";
+$MESS["SEO_AD_BUILDER_POST_SELECTOR_SELECT"] = "Seç";
+$MESS["SEO_AD_BUILDER_REGION"] = "Bölge";
+$MESS["SEO_AD_BUILDER_YEARS_OLD"] = "yaşında";
+$MESS["UI_HELPER_BUTTON_CLOSE"] = "Kapat";
+$MESS["UI_HELPER_ERROR_MSG"] = "Metin yazmaya başlayın";
+$MESS["UI_TAG_SELECTOR_START_INPUT"] = "Metin yazmaya başlayın";

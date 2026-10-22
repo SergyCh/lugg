@@ -134,7 +134,7 @@ export default class Item extends Kanban.Item
 		this.bindEditorEvents();
 		return new Promise((resolve, reject) =>
 		{
-			Ajax.runAction('rpa.Item.getEditor', {
+			Ajax.runAction('rpa.item.getEditor', {
 				analyticsLabel: 'rpaItemMovedMandatoryFieldsPopupOpen',
 				data: {
 					typeId: this.getTypeId(),
@@ -329,7 +329,7 @@ export default class Item extends Kanban.Item
 		Dom.addClass(this.layout.container, 'main-kanban-item-waiting');
 		return new Promise((resolve, reject) =>
 		{
-			Ajax.runAction('rpa.Item.update', {
+			Ajax.runAction('rpa.item.update', {
 				analyticsLabel: 'rpaItemMoved',
 				data: data
 			}).then((response) =>
@@ -380,7 +380,7 @@ export default class Item extends Kanban.Item
 		Dom.addClass(this.layout.container, 'main-kanban-item-waiting');
 		return new Promise((resolve, reject) =>
 		{
-			Ajax.runAction('rpa.Item.sort', {
+			Ajax.runAction('rpa.item.sort', {
 				analyticsLabel: 'rpaItemSorted',
 				data: data
 			}).then((response) =>
@@ -471,15 +471,11 @@ export default class Item extends Kanban.Item
 		const fields = this.getGrid().getFields();
 		Object.keys(fields).forEach((fieldName) =>
 		{
-			if (
-				fields[fieldName].isVisibleOnKanban
-				&& (fields[fieldName].isTitle || !this.isEmptyValue(this.getData()[fieldName]))
-			)
+			if(fields[fieldName]['isVisibleOnKanban'] && !this.isEmptyValue(this.getData()[fieldName]))
 			{
-				if (fields[fieldName].isTitle)
+				if(fields[fieldName]['isTitle'])
 				{
-					const title = this.getData()[fieldName];
-					this.renderTitle(this.isEmptyValue(title) ? this.getName() : title);
+					this.renderTitle(this.getData()[fieldName]);
 				}
 				else if(fieldName === 'createdBy' || fieldName === 'updatedBy' || fieldName === 'movedBy')
 				{

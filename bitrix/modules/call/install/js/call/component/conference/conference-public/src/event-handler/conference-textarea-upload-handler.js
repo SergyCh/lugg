@@ -50,11 +50,11 @@ export class ConferenceTextareaUploadHandler extends TextareaUploadHandler
 
 	getActionCommitFile(): ?string
 	{
-		return 'call.Disk.commit';
+		return 'call.disk.commit';
 	}
 
 	getActionUploadChunk(): ?string
 	{
-		return 'call.Disk.upload';
+		return 'call.disk.upload';
 	}
 }

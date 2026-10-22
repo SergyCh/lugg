@@ -462,23 +462,14 @@ export class SignLink
 
 		const message = event.data;
 
-		switch (message.type)
+		if (message.type === 'BX:SidePanel:close')
 		{
-			case 'BX:SidePanel:onEscapePress':
-				this.#slider?.firePageEvent('onEscapePress');
-				break;
-
-			case 'BX:SidePanel:close':
-				this.#closeSlider();
-				break;
-
-			case 'BX:Sign:processDone':
-				this.#closeSlider();
-				this.#showProcessDoneNotification(message.role);
-				break;
-
-			default:
-				break;
+			this.#closeSlider();
+		}
+		else if (message.type === 'BX:Sign:processDone')
+		{
+			this.#closeSlider();
+			this.#showProcessDoneNotification(message.role);
 		}
 	}
 

@@ -1,11 +1,10 @@
 import { sendData } from 'ui.analytics';
 
 import { Core } from 'im.v2.application.core';
-import { CollabEntityType } from 'im.v2.const';
+import { ChatType, CollabEntityType } from 'im.v2.const';
 
 import { AnalyticsEvent, AnalyticsTool, AnalyticsSection, AnalyticsCategory } from '../const';
-import { getCategoryByChat } from '../helpers/get-category-by-chat-type';
-import { getProjectId } from '../helpers/get-collab-id';
+import { getCollabId } from '../helpers/get-collab-id';
 import { getUserType } from '../helpers/get-user-type';
 
 import type { ImModelChat } from 'im.v2.model';
@@ -30,20 +29,16 @@ export class CollabEntities
 
 		const params = {
 			tool: AnalyticsTool.im,
-			category: getCategoryByChat(chat),
+			category: AnalyticsCategory.collab,
 			event,
 			c_section: AnalyticsSection.chatHeader,
 			p2: getUserType(),
 			p5: `chatId_${chat.chatId}`,
 		};
 
-		if (params.category === AnalyticsCategory.collab)
+		if (chat.type === ChatType.collab)
 		{
-			const projectId = getProjectId(chat);
-			if (projectId)
-			{
-				params.p4 = projectId;
-			}
+			params.p4 = getCollabId(chat.chatId);
 		}
 
 		sendData(params);

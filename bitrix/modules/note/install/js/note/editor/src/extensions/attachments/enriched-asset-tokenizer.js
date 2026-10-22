@@ -4,6 +4,7 @@ import {
 	findEnrichedAssetStart,
 	parseAttrs,
 	ASSET_TYPE_TO_NODE,
+	parseEnrichedAssetCell,
 } from './enriched-asset-parser';
 
 type AssetType = 'image' | 'file' | 'video';
@@ -37,6 +38,8 @@ type ParsedNode = {
 	},
 };
 
+export { parseEnrichedAssetCell };
+
 export const EnrichedAssetTokenizer: Object = Node.create({
 	name: 'enrichedAsset',
 
@@ -45,9 +48,7 @@ export const EnrichedAssetTokenizer: Object = Node.create({
 		level: 'block',
 		start(src: string): number
 		{
-			const start = findEnrichedAssetStart(src);
-
-			return start === 0 ? -1 : start;
+			return findEnrichedAssetStart(src);
 		},
 		tokenize(src: string): MarkdownToken | null
 		{

@@ -1,0 +1,10 @@
+<?
+$MESS["GD_ORDERS_P_ITEMS_COUNT"] = "1ページあたりの注文数";
+$MESS["GD_ORDERS_P_SITE_ID"] = "Webサイト";
+$MESS["GD_ORDERS_P_SITE_ID_ALL"] = "全て";
+$MESS["GD_ORDERS_P_STATUS_1"] = "注文状態";
+$MESS["GD_ORDERS_P_STATUS_1_ALLOW_DELIVERY"] = "配達のため";
+$MESS["GD_ORDERS_P_STATUS_1_CANCELED"] = "キャンセル";
+$MESS["GD_ORDERS_P_STATUS_1_CREATED"] = "作成された";
+$MESS["GD_ORDERS_P_STATUS_1_PAID"] = "支払い済み";
+?>

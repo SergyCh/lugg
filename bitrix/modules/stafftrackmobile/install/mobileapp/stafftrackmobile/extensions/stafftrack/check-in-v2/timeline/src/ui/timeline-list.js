@@ -127,9 +127,7 @@ jn.define('stafftrack/check-in-v2/timeline/src/ui/timeline-list', (require, expo
 		#getColumnMinWidth()
 		{
 			const { items = [] } = this.props;
-			const widths = items.map((item) => getBalloonWidth(
-				this.#getFormattedTime(item.dateCreate),
-			));
+			const widths = items.map((item) => getBalloonWidth(this.#getFormattedTime(item.dateCreate)));
 
 			return Math.max(MIN_TIMELINE_COLUMN_WIDTH, ...widths);
 		}
@@ -154,24 +152,22 @@ jn.define('stafftrack/check-in-v2/timeline/src/ui/timeline-list', (require, expo
 			const timeText = this.#getFormattedTime(data.dateCreate);
 			const isSelected = Number(data.id) === Number(selectedItemId);
 
-			const columnWidth = this.#getColumnMinWidth();
-
 			const rowContent = View(
 				{
 					style: {
 						flexDirection: 'row',
 						paddingHorizontal: Component.paddingLr.toNumber(),
-						paddingBottom: Indent.XL3.toNumber(),
 					},
 				},
-				!isLast && this.#renderItemLine(columnWidth),
 				View(
 					{
 						style: {
-							minWidth: columnWidth,
+							minWidth: this.#getColumnMinWidth(),
 							alignItems: 'center',
+							paddingBottom: Indent.XL3.toNumber(),
 						},
 					},
+					!isLast && this.#renderItemLine(),
 					this.#renderBalloon(data, isFirst, isStopPoint, timeText),
 				),
 				this.#renderItemContent(data, isHighlighted),
@@ -229,24 +225,31 @@ jn.define('stafftrack/check-in-v2/timeline/src/ui/timeline-list', (require, expo
 			}
 		}
 
-		#renderItemLine(columnWidth)
+		#renderItemLine()
 		{
-			const leftOffset = Component.paddingLr.toNumber() + (columnWidth - LINE_WIDTH) / 2;
-
-			return View({
-				style: {
-					position: 'absolute',
-					top: 0,
-					bottom: 0,
-					left: leftOffset,
-					width: LINE_WIDTH,
-					borderLeftWidth: LINE_WIDTH,
-					borderLeftColor: Color.bgDarkLensGradient2.toHex(0.2),
-					borderStyle: 'dash',
-					borderDashSegmentLength: 6,
-					borderDashGapLength: 4,
+			return View(
+				{
+					style: {
+						position: 'absolute',
+						top: 0,
+						bottom: 0,
+						left: 0,
+						right: 0,
+						alignItems: 'center',
+					},
 				},
-			});
+				View({
+					style: {
+						width: LINE_WIDTH,
+						flex: 1,
+						borderLeftWidth: LINE_WIDTH,
+						borderLeftColor: Color.bgDarkLensGradient2.toHex(0.2),
+						borderStyle: 'dash',
+						borderDashSegmentLength: 6,
+						borderDashGapLength: 4,
+					},
+				}),
+			);
 		}
 
 		#renderItemContent(item, isHighlighted)

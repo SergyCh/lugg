@@ -137,6 +137,13 @@ class CommentChat extends GroupChat
 		return parent::canUserAutoJoin($userId) && $this->getParentChat()->getSelfRelation() !== null;
 	}
 
+	public function join(bool $withMessage = true, bool $byAutoJoin = false): Chat
+	{
+		$this->getParentChat()->join(byAutoJoin: $byAutoJoin);
+
+		return parent::join(withMessage: false, byAutoJoin: $byAutoJoin);
+	}
+
 	public function getRole(): string
 	{
 		if (isset($this->role))
@@ -189,7 +196,7 @@ class CommentChat extends GroupChat
 
 	public function getAllUserIdsForMention(): array
 	{
-		return $this->getParentChat()->getAllUserIdsForMention();
+		return $this->getParentChat()->getRelations()->getUserIds();
 	}
 
 	public function getPullRecipients(): RelationCollection
@@ -234,7 +241,7 @@ class CommentChat extends GroupChat
 			return $result;
 		}
 
-		$this->addUsers($userIds, new Relation\AddUsersConfig(hideHistory: false, cascadeToParent: false));
+		$this->addUsers($userIds, new Relation\AddUsersConfig(hideHistory: false));
 		$relations = $this->getRelations();
 		$subscribedUsers = [];
 		foreach ($userIds as $userId)
@@ -380,7 +387,7 @@ class CommentChat extends GroupChat
 		]);
 	}
 
-	protected function sendBanner(?int $authorId = null, bool $force = false): void
+	protected function sendBanner(?int $authorId = null): void
 	{
 		return;
 	}
@@ -416,12 +423,7 @@ class CommentChat extends GroupChat
 
 		$params['PARENT_ID'] = $params['PARENT_CHAT']->getId();
 		$params['PARENT_MID'] = $params['PARENT_MESSAGE']->getId();
-
-		$messageAuthorId = $params['PARENT_MESSAGE']->getAuthorId();
-		if ($messageAuthorId > 0 && $params['PARENT_CHAT']->getRelationByUserId($messageAuthorId) !== null)
-		{
-			$params['USERS'][] = $params['PARENT_MESSAGE']->getAuthorId();
-		}
+		$params['USERS'][] = $params['PARENT_MESSAGE']->getAuthorId();
 
 		return parent::prepareParams($params);
 	}

@@ -26,12 +26,10 @@ class ConstructionDto implements JsonSerializable
 			match ($data['type'])
 			{
 				ConstructionType::ACTION->value => ActionExpressionDto::fromArray($data['expression']),
-				ConstructionType::FILTER->value => ActionExpressionDto::fromArray($data['expression']),
 				ConstructionType::OUTPUT->value => OutputExpressionDto::fromArray($data['expression']),
 				ConstructionType::IF_CONDITION->value,
 				ConstructionType::AND_CONDITION->value,
 				ConstructionType::OR_CONDITION->value => ConditionExpressionDto::fromArray($data['expression']),
-				ConstructionType::BASE_SETTINGS->value => BaseSettingsExpressionDto::fromArray($data['expression']),
 				default => throw new \InvalidArgumentException('Unknown construction type: ' . $data['type']),
 			},
 		);

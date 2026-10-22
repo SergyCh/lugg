@@ -1,0 +1,19 @@
+<?php
+$MESS["VI_CANCEL_DELETE_NUMBER_ERROR"] = "電話番号提供事業者が切断をキャンセルしようとした際にエラーを返しました。後でもう一度お試しください。";
+$MESS["VI_DELETE_NUMBER_ERROR"] = "電話番号提供事業者が切断時にエラーを返しました。後でもう一度お試しください。";
+$MESS["VI_NUMBER_BUNDLE_WILL_BE_DELETED"] = "このバンドルは24時間以内に切断されます。";
+$MESS["VI_NUMBER_CONFIRM_ACTION"] = "操作を確認";
+$MESS["VI_NUMBER_CONFIRM_BUNDLE_DISCONNECTION"] = "バンドルの一部を切断することはできません。バンドル内のすべての番号を切断しますか？";
+$MESS["VI_NUMBER_ERROR"] = "エラー";
+$MESS["VI_NUMBER_NUMBER_DELETE_CONFIRM"] = "番号 #NUMBER# をあなたのBitrix24から切断してもよろしいですか？";
+$MESS["VI_NUMBER_NUMBER_RENTED_IN_BUNDLE"] = "この番号は#COUNT#件の番号のバンドルとしてレンタルされました：";
+$MESS["VI_NUMBER_NUMBER_WILL_BE_DELETED"] = "この番号は24時間以内に切断されます。";
+$MESS["VI_NUMBER_RENT_CLOSE"] = "閉じる";
+$MESS["VI_NUMBER_RENT_CONFIGURE_NUMBER"] = "番号の設定";
+$MESS["VI_NUMBER_RENT_CONFIGURE_NUMBERS"] = "番号の設定";
+$MESS["VI_NUMBER_RENT_CONGRATULATIONS"] = "おめでとうございます！";
+$MESS["VI_NUMBER_RENT_DOCUMENTS_REQUIRED"] = "レンタルした番号の使用を開始するには、法的文書をアップロードする必要があります。";
+$MESS["VI_NUMBER_RENT_NUMBERS_ATTACHED"] = "番号 #NUMBERS# はあなたのBitrix24に接続されています！";
+$MESS["VI_NUMBER_RENT_NUMBER_ATTACHED"] = "番号 #NUMBER# はあなたのBitrix24に接続されています！";
+$MESS["VI_NUMBER_RENT_NUMBER_RESERVED"] = "番号 #NUMBER# を確保しています！";
+$MESS["VI_NUMBER_RENT_UPLOAD_DOCUMENTS"] = "ドキュメントのアップロード";

@@ -12,12 +12,12 @@ trait IndexesTrait
 	/** @var array<string, array{type: string, columns: IndexColumn[]}> */
 	private array $addedIndexes = [];
 
-	public function addPrimaryKey(string $columnName): static
+	public function addPrimaryKey(string $columnName): self
 	{
 		return $this->addPrimaryKeys([$columnName]);
 	}
 
-	public function addPrimaryKeys(array $columnNames): static
+	public function addPrimaryKeys(array $columnNames): self
 	{
 		$this->primaryKeys = $columnNames;
 
@@ -25,58 +25,44 @@ trait IndexesTrait
 	}
 
 	/**
-	 * @param string $indexName
+	 * @param string $mysqlIndexName
 	 * @param array<string|IndexColumn> $columns
 	 */
-	public function addIndex(string $indexName, array $columns): static
+	public function addIndex(string $mysqlIndexName, array $columns): self
 	{
-		$columns = IndexColumn::normalizeList($columns);
-		$indexName = $this->prepareIndexName('index', $indexName, $columns);
-		$this->addedIndexes[$indexName] = [
+		$this->addedIndexes[$mysqlIndexName] = [
 			'type' => 'index',
-			'columns' => $columns,
+			'columns' => IndexColumn::normalizeList($columns),
 		];
 
 		return $this;
 	}
 
 	/**
-	 * @param string $indexName
+	 * @param string $mysqlIndexName
 	 * @param array<string|IndexColumn> $columns
 	 */
-	public function addUniqueIndex(string $indexName, array $columns): static
+	public function addUniqueIndex(string $mysqlIndexName, array $columns): self
 	{
-		$columns = IndexColumn::normalizeList($columns);
-		$indexName = $this->prepareIndexName('unique', $indexName, $columns);
-		$this->addedIndexes[$indexName] = [
+		$this->addedIndexes[$mysqlIndexName] = [
 			'type' => 'unique',
-			'columns' => $columns,
+			'columns' => IndexColumn::normalizeList($columns),
 		];
 
 		return $this;
 	}
 
 	/**
-	 * @param string $indexName
+	 * @param string $mysqlIndexName
 	 * @param array<string|IndexColumn> $columns
 	 */
-	public function addFulltextIndex(string $indexName, array $columns): static
+	public function addFulltextIndex(string $mysqlIndexName, array $columns): self
 	{
-		$columns = IndexColumn::normalizeList($columns);
-		$indexName = $this->prepareIndexName('fulltext', $indexName, $columns);
-		$this->addedIndexes[$indexName] = [
+		$this->addedIndexes[$mysqlIndexName] = [
 			'type' => 'fulltext',
-			'columns' => $columns,
+			'columns' => IndexColumn::normalizeList($columns),
 		];
 
 		return $this;
-	}
-
-	/**
-	 * @param IndexColumn[] $columns
-	 */
-	protected function prepareIndexName(string $type, string $indexName, array $columns): string
-	{
-		return $indexName;
 	}
 }

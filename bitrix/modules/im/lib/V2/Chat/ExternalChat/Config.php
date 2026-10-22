@@ -8,7 +8,5 @@ class Config
 		public readonly bool $hasOwnRecentSection = false,
 		public readonly array $permissions = [],
 		public readonly bool $isAutoJoinEnabled = false,
-		public readonly bool $requiresParentMembership = true,
-		public readonly bool $useDefaultRecentSection = false,
 	) {}
 }

@@ -1,0 +1,32 @@
+<?
+$MESS["GD_IBEL_ADDITIONAL_FIELDS"] = "フィールドとプロパティも表示する";
+$MESS["GD_IBEL_DATE_FIELD"] = "日付として使用";
+$MESS["GD_IBEL_DESCRIPTION_CUT"] = "説明を切り捨てる  最大文字数";
+$MESS["GD_IBEL_DESCRIPTION_FIELD"] = "説明として使用";
+$MESS["GD_IBEL_DONOTUSE"] = " - 使用しない - ";
+$MESS["GD_IBEL_EMPTY"] = " - 選択 - ";
+$MESS["GD_IBEL_IBLOCK_ID"] = "情報ブロック";
+$MESS["GD_IBEL_IBLOCK_TYPE"] = "情報ブロックのタイプ";
+$MESS["GD_IBEL_ITEMS_COUNT"] = "アイテム数";
+$MESS["GD_IBEL_PICTURE_FIELD"] = "画像として使用";
+$MESS["GD_IBEL_SELECT_DATE_ACTIVE_FROM"] = "アクティビティ開始日";
+$MESS["GD_IBEL_SELECT_DATE_CREATE"] = "作成日";
+$MESS["GD_IBEL_SELECT_DETAIL_PICTURE"] = "詳細画像";
+$MESS["GD_IBEL_SELECT_DETAIL_TEXT"] = "詳細な説明";
+$MESS["GD_IBEL_SELECT_ID"] = "ID";
+$MESS["GD_IBEL_SELECT_NAME"] = "名前";
+$MESS["GD_IBEL_SELECT_PREVIEW_PICTURE"] = "プレビュー画像";
+$MESS["GD_IBEL_SELECT_PREVIEW_TEXT"] = "プレビューテキスト";
+$MESS["GD_IBEL_SELECT_TIMESTAMP_X"] = "日付を変更";
+$MESS["GD_IBEL_SORT_BY"] = "並び替え";
+$MESS["GD_IBEL_SORT_BY_DATE_ACTIVE_FROM"] = "アクティビティ開始日";
+$MESS["GD_IBEL_SORT_BY_DATE_CREATE"] = "作成日";
+$MESS["GD_IBEL_SORT_BY_ID"] = "ID";
+$MESS["GD_IBEL_SORT_BY_NAME"] = "名前";
+$MESS["GD_IBEL_SORT_BY_TIMESTAMP_X"] = "日付を変更";
+$MESS["GD_IBEL_SORT_ORDER"] = "並べ替え";
+$MESS["GD_IBEL_SORT_ORDER_ASC"] = "昇順";
+$MESS["GD_IBEL_SORT_ORDER_DESC"] = "降順";
+$MESS["GD_IBEL_THUMBNAIL_SIZE"] = "画像サイズ";
+$MESS["GD_IBEL_TITLE_FIELD"] = "タイトルとして使用";
+?>

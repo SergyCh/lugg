@@ -51,7 +51,6 @@
 		BX.Calendar.Util.setAccessNames(config.accessNames);
 		BX.Calendar.Util.setEventWithEmailGuestEnabled(config.eventWithEmailGuestEnabled);
 		BX.Calendar.Util.setProjectFeatureEnabled(config.projectFeatureEnabled);
-		BX.Calendar.Util.setTeamsAsAttendeeEnabled(config.teamsAsAttendeeEnabled);
 		BX.Calendar.Util.setIsBitrix24Template(config.isBitrix24Template);
 
 		BX.Calendar.Util.setDayMonthFormat(config.dayMonthFormat);
@@ -76,7 +75,6 @@
 		this.keyHandlerEnabled = true;
 		this.isCollabUser = config.isCollabUser || false;
 		this.isCollabCalendar = config.isCollabCalendar || false;
-		this.isNewProjectsOn = config.isNewProjectsOn || false;
 		this.isCollabFeatureEnabled = config.isCollabFeatureEnabled || false;
 
 		// build basic DOM structure
@@ -212,7 +210,7 @@
 					this.syncInterface.showSyncButton();
 				}
 
-				if ((this.util.userIsOwner() && !this.util.isExtranetUser() && !this.isCollabUser) || this.isCollabCalendar)
+				if (this.util.userIsOwner() && !this.isCollabUser || this.isCollabCalendar)
 				{
 					this.sharingInterface = new BX.Calendar.Sharing.Interface({
 						buttonWrap: document.querySelector(`#${this.id}-sharing-container`),

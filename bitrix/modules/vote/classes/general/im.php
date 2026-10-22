@@ -17,16 +17,13 @@ class CVoteNotifySchema
 
 	public static function OnGetNotifySchema()
 	{
-		return [
-			"vote" => [
-				"NAME" => GetMessage("V_NS_GROUP"),
-				"NOTIFY" => [
-					"voting" => [
-						"NAME" => GetMessage("V_VOTING"),
-					],
-				],
-			],
-		];
+		return array(
+			"vote" => array(
+				"voting" => Array(
+					"NAME" => GetMessage('V_VOTING'),
+				)
+			)
+		);
 	}
 }
 ?>

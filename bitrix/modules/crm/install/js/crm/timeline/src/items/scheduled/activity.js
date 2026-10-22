@@ -90,8 +90,7 @@ export default class Activity extends Scheduled
 				this._detetionConfirmDlgId,
 				{
 					title: this.getMessage("removeConfirmTitle"),
-					content: this.getRemoveMessage(),
-					background: 'vibrant',
+					content: this.getRemoveMessage()
 				}
 			);
 		}

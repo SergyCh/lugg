@@ -6,12 +6,9 @@ use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Security;
 use Bitrix\Rest\Event\Sender;
 use Bitrix\Rest\EventTable;
-use Bitrix\Rest\Internal\Entity\Application\AppInstallCompletionMode;
 use Bitrix\Rest\Public;
 use Bitrix\Rest;
 use Bitrix\Main;
-use Bitrix\Main\Config\Option;
-use Bitrix\Main\Web\Uri;
 
 IncludeModuleLangFile(__FILE__);
 
@@ -186,7 +183,7 @@ class CRestUtil
 
 	public static function getInstallAccessList()
 	{
-		$accessList = Option::get('rest', 'install_access_list', '');
+		$accessList = \Bitrix\Main\Config\Option::get('rest', 'install_access_list', '');
 
 		return $accessList === '' ? array() : explode(",", $accessList);
 	}
@@ -202,7 +199,7 @@ class CRestUtil
 			$value = '';
 		}
 
-		Option::set('rest', 'install_access_list', $value);
+		\Bitrix\Main\Config\Option::set('rest', 'install_access_list', $value);
 	}
 
 	public static function notifyInstall($appInfo)
@@ -391,11 +388,11 @@ class CRestUtil
 				if($resizeParam !== false)
 				{
 					$resizeResult = \CFile::ResizeImageGet($file["ID"], $resizeParam, BX_RESIZE_IMAGE_PROPORTIONAL_ALT, false, false, false);
-					$fileSrc[$file['ID']] = (string)(new Uri($resizeResult['src']))->toAbsolute();
+					$fileSrc[$file['ID']] = \CHTTP::URN2URI($resizeResult['src']);
 				}
 				else
 				{
-					$fileSrc[$file['ID']] = (string)(new Uri(\CFile::GetFileSrc($file)))->toAbsolute();
+					$fileSrc[$file['ID']] = \CHTTP::URN2URI(\CFile::GetFileSrc($file));
 				}
 			}
 		}
@@ -583,7 +580,7 @@ class CRestUtil
 
 		static $cache = [];
 
-		$userId = (isset($USER) && ($USER instanceof CUser) && $USER->IsAuthorized() ? $USER->GetID() : 0);
+		$userId = $USER->GetID();
 		$accessRights = $appInfo['ACCESS'] ?? null;
 		$cacheKey = $appId . '_' . $userId . '_' . md5(serialize($accessRights));
 
@@ -771,15 +768,13 @@ class CRestUtil
 
 				if($installResult['result'])
 				{
-					$installCompletionMode = self::resolveInstallCompletionMode($appDetailInfo);
 					$appFields = array(
 						'CLIENT_ID' => $installResult['result']['client_id'],
 						'CODE' => $appDetailInfo['CODE'],
 						'ACTIVE' => \Bitrix\Rest\AppTable::ACTIVE,
-						'INSTALLED' => $installCompletionMode === AppInstallCompletionMode::Immediate
+						'INSTALLED' => ($appDetailInfo['OPEN_API'] === 'Y' || empty($appDetailInfo['INSTALL_URL']))
 							? \Bitrix\Rest\AppTable::INSTALLED
 							: \Bitrix\Rest\AppTable::NOT_INSTALLED,
-						'INSTALL_COMPLETION_MODE' => $installCompletionMode->value,
 						'URL' => $appDetailInfo['URL'],
 						'URL_DEMO' => $appDetailInfo['DEMO_URL'],
 						'URL_INSTALL' => $appDetailInfo['INSTALL_URL'],
@@ -804,41 +799,21 @@ class CRestUtil
 						$appFields['DATE_FINISH'] = '';
 					}
 
-					$shouldFinalizeInstallation = $appFields['INSTALLED'] === \Bitrix\Rest\AppTable::INSTALLED;
 					$existingApp = \Bitrix\Rest\AppTable::getByClientId($appFields['CLIENT_ID']);
-					$appFieldsToSave = $appFields;
-					$requiresFinalization = $shouldFinalizeInstallation
-						&& (!$existingApp || $existingApp['INSTALLED'] !== \Bitrix\Rest\AppTable::INSTALLED);
-					if ($requiresFinalization)
-					{
-						$appFieldsToSave['ACTIVE'] = \Bitrix\Rest\AppTable::INACTIVE;
-						$appFieldsToSave['INSTALLED'] = \Bitrix\Rest\AppTable::NOT_INSTALLED;
-					}
 
 					if($existingApp)
 					{
-						$addResult = \Bitrix\Rest\AppTable::update($existingApp['ID'], $appFieldsToSave);
+						$addResult = \Bitrix\Rest\AppTable::update($existingApp['ID'], $appFields);
 						\Bitrix\Rest\AppLangTable::deleteByApp($existingApp['ID']);
 					}
 					else
 					{
-						$addResult = \Bitrix\Rest\AppTable::add($appFieldsToSave);
-					}
-
-					$appId = $addResult->isSuccess() ? (int)$addResult->getId() : 0;
-					if ($appId > 0 && $requiresFinalization)
-					{
-						$addResult = (new \Bitrix\Rest\Internal\Service\Application\ApplicationInstallationFinalizer())
-							->finalize($appId, true)
-						;
-					}
-					if (!$addResult->isSuccess() && $requiresFinalization)
-					{
-						self::rollbackRemoteInstallation($appFields['CLIENT_ID']);
+						$addResult = \Bitrix\Rest\AppTable::add($appFields);
 					}
 
 					if($addResult->isSuccess())
 					{
+						$appId = $addResult->getId();
 						if(is_array($appDetailInfo['MENU_TITLE']))
 						{
 							foreach($appDetailInfo['MENU_TITLE'] as $lang => $langName)
@@ -851,16 +826,37 @@ class CRestUtil
 							}
 						}
 
-						\Bitrix\Rest\EventTable::syncInstallEventHandlers(
-							(int)$appId,
-							$installCompletionMode,
-							(string)($appFields['URL_INSTALL'] ?? '')
-						);
-
-						if ($installCompletionMode === AppInstallCompletionMode::Immediate)
+						if($appDetailInfo["OPEN_API"] === "Y" && !empty($appFields["URL_INSTALL"]))
 						{
-							\Bitrix\Rest\AppTable::install($appId);
+							// checkCallback is already called inside checkFields
+							$result = \Bitrix\Rest\EventTable::add(array(
+								"APP_ID" => $appId,
+								"EVENT_NAME" => "ONAPPINSTALL",
+								"EVENT_HANDLER" => $appFields["URL_INSTALL"],
+							));
+							if($result->isSuccess())
+							{
+								\Bitrix\Rest\Event\Sender::bind('rest', 'OnRestAppInstall');
+							}
 						}
+
+						if (!empty($appFields['URL_INSTALL']))
+						{
+							// checkCallback is already called inside checkFields
+							$result = EventTable::add(
+								[
+									'APP_ID' => $appId,
+									'EVENT_NAME' => 'ONAPPUSERREADY',
+									'EVENT_HANDLER' => $appFields['URL_INSTALL'],
+								]
+							);
+							if ($result->isSuccess())
+							{
+								Sender::bind('rest', 'OnRestAppUserReady');
+							}
+						}
+
+						\Bitrix\Rest\AppTable::install($appId);
 
 						$result = true;
 					}
@@ -869,19 +865,6 @@ class CRestUtil
 		}
 
 		return $result;
-	}
-
-	private static function rollbackRemoteInstallation(string $clientId): void
-	{
-		try
-		{
-			\Bitrix\Rest\OAuthService::getEngine()->getClient()->unInstallApplication([
-				'CLIENT_ID' => $clientId,
-			]);
-		}
-		catch (\Throwable)
-		{
-		}
 	}
 
 	/**
@@ -1077,7 +1060,7 @@ class CRestUtil
 
 	public static function getEndpoint()
 	{
-		return (string)(new Uri(Option::get('rest', 'rest_server_path', '/rest').'/'))->toAbsolute();
+		return \CHTTP::URN2URI(\Bitrix\Main\Config\Option::get('rest', 'rest_server_path', '/rest').'/');
 	}
 
 	public static function getAdministratorIdList()
@@ -1129,28 +1112,6 @@ class CRestUtil
 	public static function isSlider()
 	{
 		return (isset($_REQUEST['IFRAME']) && $_REQUEST['IFRAME'] === 'Y' && $_REQUEST['IFRAME_TYPE'] == 'SIDE_SLIDER');
-	}
-
-	private static function resolveInstallCompletionMode(array $appDetailInfo): AppInstallCompletionMode
-	{
-		// configurations and BIC dashboards are always completed by their own import flow
-		if (
-			(
-				($appDetailInfo['TYPE'] ?? null) === \Bitrix\Rest\AppTable::TYPE_CONFIGURATION
-				&& ($appDetailInfo['MODE'] ?? null) !== \Bitrix\Rest\AppTable::MODE_SITE
-			)
-			|| ($appDetailInfo['TYPE'] ?? null) === \Bitrix\Rest\AppTable::TYPE_BIC_DASHBOARD
-		)
-		{
-			return AppInstallCompletionMode::Deferred;
-		}
-
-		if ($appDetailInfo['OPEN_API'] === 'Y' || empty($appDetailInfo['INSTALL_URL']))
-		{
-			return AppInstallCompletionMode::Immediate;
-		}
-
-		return AppInstallCompletionMode::Deferred;
 	}
 
 }

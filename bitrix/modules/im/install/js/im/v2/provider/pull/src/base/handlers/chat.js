@@ -1,44 +1,42 @@
-import { type Store } from 'ui.vue3.vuex';
-import { EventEmitter } from 'main.core.events';
-
+import { LayoutManager } from 'im.v2.lib.layout';
 import { Messenger } from 'im.public';
+import { ChatType, UserRole } from 'im.v2.const';
 import { Core } from 'im.v2.application.core';
-import { ChatType, UserRole, type Relation, EventType } from 'im.v2.const';
-import { Analytics } from 'im.v2.lib.analytics';
+import { UserManager } from 'im.v2.lib.user';
 import { CallManager } from 'im.v2.lib.call';
 import { InputActionListener } from 'im.v2.lib.input-action';
 import { Logger } from 'im.v2.lib.logger';
-import { Notifier } from 'im.v2.lib.notifier';
 import { getChatRoleForUser } from 'im.v2.lib.role-manager';
-import { UserManager } from 'im.v2.lib.user';
-import { type ImModelChat } from 'im.v2.model';
-import { CommandService } from 'im.v2.provider.service.command';
+import { Analytics } from 'im.v2.lib.analytics';
+import { Notifier } from 'im.v2.lib.notifier';
 
-import {
-	type ChatOwnerParams,
-	type ChatManagersParams,
-	type ChatUserAddParams,
-	type ChatUserLeaveParams,
-	type InputActionNotifyParams,
-	type ChatUnreadParams,
-	type ChatMuteNotifyParams,
-	type ChatRenameParams,
-	type ChatAvatarParams,
-	type ChatConvertParams,
-	type ChatDeleteParams,
-	type MessagesAutoDeleteDelayParams,
+import type { Store } from 'ui.vue3.vuex';
+
+import type {
+	ChatOwnerParams,
+	ChatManagersParams,
+	ChatUserAddParams,
+	ChatUserLeaveParams,
+	InputActionNotifyParams,
+	ChatUnreadParams,
+	ChatMuteNotifyParams,
+	ChatRenameParams,
+	ChatAvatarParams,
+	ChatConvertParams,
+	ChatDeleteParams,
+	MessagesAutoDeleteDelayParams,
 } from '../../types/chat';
-import { type RawUser, type RawChat } from '../../types/common';
+import type { RawUser, RawChat } from '../../types/common';
+import type { ImModelChat } from 'im.v2.model';
+import type { Relation } from 'im.v2.const';
 
 export class ChatPullHandler
 {
 	#store: Store;
-	#commandService: CommandService;
 
 	constructor()
 	{
 		this.#store = Core.getStore();
-		this.#commandService = new CommandService();
 	}
 
 	handleChatOwner(params: ChatOwnerParams)
@@ -94,11 +92,6 @@ export class ChatPullHandler
 	{
 		Logger.warn('ChatPullHandler: handleChatUserAdd', params);
 		this.#updateChatUsers(params);
-		this.onChatMembershipChanged(
-			params.dialogId,
-			params.newUsers,
-			(userId: number): boolean => params.users?.[userId]?.bot === true,
-		);
 
 		const { newUsers, dialogId, relations } = params;
 
@@ -117,31 +110,12 @@ export class ChatPullHandler
 	{
 		Logger.warn('ChatPullHandler: handleChatUserLeave', params);
 		this.#updateChatUsers(params);
-		this.onChatMembershipChanged(
-			params.dialogId,
-			[params.userId],
-			// The leave payload carries no users, so the flag is read from the store. The bots
-			// sub-model only holds records that arrived with bot data, while the user type is
-			// filled for every hydrated participant - so ask the users model.
-			(userId: number): boolean => this.#store.getters['users/isBot'](userId),
-		);
 
 		// chatUserLeave is single user event, so we can safely use first (and only) relation from array
 		const { userId, dialogId, chatId, relations: [relation] } = params;
 		const currentUserIsKicked = userId === Core.getUserId();
 		if (relation?.isHidden || !currentUserIsKicked)
 		{
-			return;
-		}
-
-		// open channel and its comments stay readable after unsubscribe: keep them open and show the join CTA again
-		if (this.#staysReadableAfterLeave(dialogId))
-		{
-			void this.#store.dispatch('chats/update', {
-				dialogId,
-				fields: { role: UserRole.guest },
-			});
-
 			return;
 		}
 
@@ -152,7 +126,18 @@ export class ChatPullHandler
 		void this.#store.dispatch('messages/clearChatCollection', { chatId });
 		void this.#store.dispatch('counters/clearByParentId', { parentChatId: chatId });
 
-		this.#onChatAccessLost(dialogId);
+		const chatIsOpened = this.#store.getters['application/isChatOpen'](dialogId);
+		if (chatIsOpened)
+		{
+			void Messenger.openChat();
+		}
+
+		CallManager.getInstance().deleteRecentCall(dialogId);
+		const chatHasCall = CallManager.getInstance().getCurrentCallDialogId() === dialogId;
+		if (chatHasCall)
+		{
+			CallManager.getInstance().leaveCurrentCall();
+		}
 	}
 
 	handleInputActionNotify(params: InputActionNotifyParams)
@@ -258,21 +243,13 @@ export class ChatPullHandler
 
 	handleChatUpdate(params: {chat: RawChat})
 	{
-		const { dialogId, parent_chat_id: newParentChatId } = params.chat;
-		const { parentChatId: lastParentChatId }: ImModelChat = this.#store.getters['chats/get'](dialogId);
-
 		void this.#store.dispatch('chats/update', {
-			dialogId,
+			dialogId: params.chat.dialogId,
 			fields: {
 				role: getChatRoleForUser(params.chat),
 				...params.chat,
 			},
 		});
-
-		if (lastParentChatId !== newParentChatId)
-		{
-			void this.#store.dispatch('recent/hide', { dialogId });
-		}
 	}
 
 	handleChatFieldsUpdate(params: Partial<RawChat> & {dialogId: string, chatId: number})
@@ -303,13 +280,20 @@ export class ChatPullHandler
 		void this.#store.dispatch('recent/delete', { dialogId });
 		void this.#store.dispatch('messages/clearChatCollection', { chatId });
 
-		if (this.#isChatOpen(dialogId))
+		const chatIsOpened = this.#store.getters['application/isChatOpen'](dialogId);
+		if (chatIsOpened)
 		{
 			Analytics.getInstance().chatDelete.onChatDeletedNotification(dialogId);
 			Notifier.chat.onNotFoundError();
+			void LayoutManager.getInstance().clearCurrentLayoutEntityId();
+			void LayoutManager.getInstance().deleteLastOpenedElementById(dialogId);
 		}
 
-		this.#onChatAccessLost(dialogId);
+		const chatHasCall = CallManager.getInstance().getCurrentCallDialogId() === dialogId;
+		if (chatHasCall)
+		{
+			CallManager.getInstance().leaveCurrentCall();
+		}
 	}
 
 	handleMessagesAutoDeleteDelayChanged(params: MessagesAutoDeleteDelayParams)
@@ -322,63 +306,6 @@ export class ChatPullHandler
 			chatId,
 			delay,
 		});
-	}
-
-	// Command list depends only on the chat's bots, so rebuild the cached list (and close the open popup) only when a bot joins or leaves
-	onChatMembershipChanged(dialogId: string, changedUserIds: number[], isBot: (userId: number) => boolean): void
-	{
-		if (!this.#store.getters['commands/isCached'](dialogId))
-		{
-			return;
-		}
-
-		if (!changedUserIds.some(isBot))
-		{
-			return;
-		}
-
-		EventEmitter.emit(EventType.textarea.closeSlashCommandPopup, { dialogId });
-		void this.#commandService.loadCommands(dialogId, { silent: true });
-	}
-
-	#isChatOpen(dialogId: string): boolean
-	{
-		return this.#store.getters['application/isChatOpen'](dialogId);
-	}
-
-	#staysReadableAfterLeave(dialogId: string): boolean
-	{
-		const { type }: ImModelChat = this.#store.getters['chats/get'](dialogId, true);
-		if (type === ChatType.openChannel)
-		{
-			return true;
-		}
-
-		if (type === ChatType.comment)
-		{
-			const parentChat: ?ImModelChat = this.#store.getters['chats/getParent'](dialogId);
-
-			return parentChat?.type === ChatType.openChannel;
-		}
-
-		return false;
-	}
-
-	#onChatAccessLost(dialogId: string)
-	{
-		if (this.#isChatOpen(dialogId))
-		{
-			void Messenger.openChat();
-		}
-
-		EventEmitter.emit(EventType.recent.closeNestedList, { dialogId });
-
-		CallManager.getInstance().deleteRecentCall(dialogId);
-		const chatHasCall = CallManager.getInstance().getCurrentCallDialogId() === dialogId;
-		if (chatHasCall)
-		{
-			CallManager.getInstance().leaveCurrentCall();
-		}
 	}
 
 	#updateChatUsers(params: {

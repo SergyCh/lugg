@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_FORM_FIELDS_MAPPER_CHOOSE_FIELD"] = "Chọn trường";
+$MESS["CRM_FORM_FIELDS_MAPPER_NOT_SELECTED"] = "Trường CRM chưa được chọn";

@@ -2,7 +2,7 @@
 
 namespace Bitrix\Rest\V3\Exception;
 
-class UnknownDtoPropertyException extends RestException implements SkipWriteToLogException
+class UnknownDtoPropertyException extends RestException
 {
 	public function __construct(
 		public string $dtoShortName,

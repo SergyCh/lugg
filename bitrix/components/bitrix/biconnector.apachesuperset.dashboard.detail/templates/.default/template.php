@@ -11,9 +11,9 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
  * @var string $templateFolder
  */
 
-use Bitrix\BIConnector\Internal\Integration\AiAssistant\BitrixGptChat;
 use Bitrix\BIConnector\Manager;
 use Bitrix\BIConnector\Services\ApacheSuperset;
+use Bitrix\Main\Config\Option;
 use Bitrix\Main\Context;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
@@ -23,7 +23,6 @@ use Bitrix\BIConnector\Integration\Superset\Integrator\ServiceLocation;
 
 Loader::includeModule('biconnector');
 Loader::includeModule('ui');
-$isImModuleInstalled = Loader::includeModule('im');
 
 CJSCore::Init(['spotlight']);
 
@@ -67,7 +66,6 @@ Extension::load([
 	'biconnector.apache-superset-dashboard-selector',
 	'biconnector.apache-superset-feedback-form',
 	'biconnector.dashboard-export-master',
-	'biconnector.error-message',
 	'biconnector.share-popup',
 	'biconnector.aha-moment',
 	'ui.entity-selector',
@@ -82,19 +80,7 @@ Extension::load([
 	'main.core',
 	'ui.buttons',
 	'im.v2.lib.opener',
-	'im.v2.application.quick-access',
-	'aiassistant.marta',
 ]);
-
-// Ready render branch only: on the startup and error screens the key is absent, so the
-// announcement bundle never reaches those pages and never spends the single show.
-$bitrixGptAnnouncement = $arResult['BITRIXGPT_BI_ANNOUNCEMENT'] ?? [];
-$canShowBitrixGptAnnouncement = ($bitrixGptAnnouncement['canShow'] ?? false) === true;
-
-if ($canShowBitrixGptAnnouncement)
-{
-	Extension::load('biconnector.bitrixgpt-bi-announce');
-}
 
 $dashboardTitle = htmlspecialcharsbx($arResult['DASHBOARD_TITLE']);
 $APPLICATION->SetTitle($dashboardTitle);
@@ -120,9 +106,6 @@ if ($limitManager->isLimitByLicence() && !$limitManager->checkLimitWarning())
 		'SUPERSET_LIMIT' => 'Y',
 	]);
 }
-
-$isBitrixGptChatAvailable = BitrixGptChat::isAvailable();
-$bitrixGptName = $isBitrixGptChatAvailable ? BitrixGptChat::getName() : '';
 
 ?>
 
@@ -154,38 +137,33 @@ $bitrixGptName = $isBitrixGptChatAvailable ? BitrixGptChat::getName() : '';
 			</div>
 		</div>
 		<div class="dashboard-header-buttons">
+			<button id="edit-btn" class="ui-btn --air ui-btn-md --style-tinted ui-btn-no-caps --with-left-icon dashboard-header-buttons-edit">
+				<div class="ui-icon-set --edit-l"></div>
+				<?= Loc::getMessage('SUPERSET_DASHBOARD_DETAIL_HEADER_EDIT') ?>
+			</button>
 			<button id="info-btn" class="ui-btn --air ui-btn-md --style-outline ui-btn-no-caps dashboard-header-buttons-info">
 				<div class="ui-icon-set --o-info-circle"></div>
 				<?= Loc::getMessage('SUPERSET_DASHBOARD_DETAIL_HEADER_INFO') ?>
 			</button>
-			<button id="share-btn" class="ui-btn --air ui-btn-md --style-outline ui-btn-no-caps ui-btn-dropdown dashboard-header-buttons-share" data-compact-hint="<?= htmlspecialcharsbx(Loc::getMessage('SUPERSET_DASHBOARD_DETAIL_HEADER_SHARE_LINK')) ?>">
-				<div class="ui-icon-set --o-share"></div>
-				<?= Loc::getMessage('SUPERSET_DASHBOARD_DETAIL_HEADER_SHARE_LINK_MSGVER_1') ?>
-			</button>
-			<?php if ($isBitrixGptChatAvailable): ?>
-				<button
-					type="button"
-					data-bitrixgpt-trigger
-					class="dashboard-header-buttons-gpt"
-					title="<?= htmlspecialcharsbx($bitrixGptName) ?>"
-					aria-label="<?= htmlspecialcharsbx($bitrixGptName) ?>"
-				>
-					<span class="aiassistant-marta__avatar-wrapper --bitrixgpt">
-						<span class="aiassistant-marta__avatar"></span>
-					</span>
+			<?php if (Option::get('biconnector', 'bitrixgpt_bi_constructor', 'N') === 'Y'): ?>
+				<button id="bitrixgpt-btn" class="ui-btn --air ui-btn-md --style-outline ui-btn-no-caps dashboard-header-buttons-gpt">
+					<img src="<?= $templateFolder ?>/images/bitrixgpt.svg" class="dashboard-header-gpt-icon" alt="">
+					<?= Loc::getMessage('SUPERSET_DASHBOARD_DETAIL_BITRIXGPT_BUTTON') ?>
 				</button>
 			<?php endif; ?>
+			<button id="download-btn" class="ui-btn --air ui-btn-md --style-outline ui-btn-no-caps ui-btn-dropdown dashboard-header-buttons-download">
+				<div class="ui-icon-set --o-download"></div>
+				<?= Loc::getMessage('SUPERSET_DASHBOARD_DETAIL_HEADER_DOWNLOAD') ?>
+			</button>
+			<button id="share-btn" class="ui-btn --air ui-btn-md --style-outline ui-btn-no-caps ui-btn-dropdown dashboard-header-buttons-share">
+				<div class="ui-icon-set --o-share"></div>
+				<?= Loc::getMessage('SUPERSET_DASHBOARD_DETAIL_HEADER_SHARE_LINK') ?>
+			</button>
 			<div id="more-btn" class="ui-icon-set --more-l dashboard-header-buttons-more"></div>
 		</div>
 	</div>
 	<div class='dashboard-iframe'></div>
 </div>
-
-<?php if ($isImModuleInstalled): ?>
-<script>
-	<?= CIMMessenger::GetV2TemplateJS(['DESKTOP' => false]) ?>
-</script>
-<?php endif; ?>
 
 <script>
 	BX.message(<?= Json::encode(Loc::loadLanguageFile(__FILE__)) ?>);
@@ -200,7 +178,7 @@ $bitrixGptName = $isBitrixGptChatAvailable ? BitrixGptChat::getName() : '';
 		BX.ajax.runAction('biconnector.superset.onStartupMetricSend');
 		<?php endif; ?>
 
-		const detail = BX.BIConnector.ApacheSuperset.Dashboard.Detail.create(
+		BX.BIConnector.ApacheSuperset.Dashboard.Detail.create(
 			<?= Json::encode([
 				'appNodeId' => 'dashboard',
 				'canExport' => $arResult['CAN_EXPORT'],
@@ -236,13 +214,5 @@ $bitrixGptName = $isBitrixGptChatAvailable ? BitrixGptChat::getName() : '';
 			'isMarketInstalled' => Loader::includeModule('market'),
 			'dashboardUrlParams' => $arResult['URL_PARAMS'],
 		]) ?>);
-
-		<?php if ($canShowBitrixGptAnnouncement): ?>
-		BX.BIConnector.BitrixGptBiAnnounce.init({
-			...<?= Json::encode($bitrixGptAnnouncement) ?>,
-			isEmbedReady: () => detail.isEmbedReady(),
-			isHintShown: () => detail.isInfoHintShown(),
-		});
-		<?php endif; ?>
 	});
 </script>

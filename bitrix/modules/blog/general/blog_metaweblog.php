@@ -3,7 +3,6 @@
 IncludeModuleLangFile(__FILE__);
 
 use Bitrix\Main\Text\HtmlFilter;
-use Bitrix\Main\Web\Uri;
 
 class CBlogMetaWeblog
 {
@@ -538,7 +537,7 @@ class CBlogMetaWeblog
 									<member>
 									<name>url</name>
 									<value>
-									<string>' . (new Uri($path))->toAbsolute($serverName) . '</string>
+									<string>'.CHTTP::URN2URI($path, $serverName).'</string>
 									</value>
 									</member>
 									</struct>

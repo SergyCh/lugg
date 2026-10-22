@@ -5,14 +5,11 @@ namespace Bitrix\Im\V2\Controller;
 use Bitrix\Im\Dialog;
 use Bitrix\Im\Recent;
 use Bitrix\Im\V2\Chat\ChannelChat;
-use Bitrix\Im\V2\Common\Normalizer;
 use Bitrix\Im\V2\Folder\Pin\PinService;
 use Bitrix\Im\V2\Chat\ChatError;
 use Bitrix\Im\V2\Chat\Add\ChatCreateFields;
-use Bitrix\Im\V2\Chat\Tree\ChatTreeAttachmentManager;
 use Bitrix\Im\V2\Chat\ChatFactory;
 use Bitrix\Im\V2\Controller\Chat\Dto\ChatCreateFieldsDto;
-use Bitrix\Im\V2\Controller\Chat\Dto\ChatUpdateFieldsDto;
 use Bitrix\Im\V2\Chat\CollabChat;
 use Bitrix\Im\V2\Chat\CommentChat;
 use Bitrix\Im\V2\Chat\Copilot\CopilotTitle;
@@ -23,8 +20,8 @@ use Bitrix\Im\V2\Chat\GroupChat;
 use Bitrix\Im\V2\Chat\MessagesAutoDelete\MessagesAutoDeleteConfigs;
 use Bitrix\Im\V2\Chat\OpenChannelChat;
 use Bitrix\Im\V2\Chat\OpenChat;
-use Bitrix\Im\V2\Chat\OpenCollabChat;
 use Bitrix\Im\V2\Chat\OpenLineChat;
+use Bitrix\Im\V2\Chat\Type;
 use Bitrix\Im\V2\Chat\Type\TypeRegistry;
 use Bitrix\Im\V2\Common\FormatConverter;
 use Bitrix\Im\V2\Controller\Filter\DiskQuickAccessGrantor;
@@ -53,6 +50,7 @@ use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Engine\ActionFilter\Base;
 use Bitrix\Main\Engine\AutoWire\ExactParameter;
 use Bitrix\Main\Engine\CurrentUser;
+use Bitrix\Main\Engine\Response\Converter;
 
 class Chat extends BaseController
 {
@@ -68,22 +66,8 @@ class Chat extends BaseController
 				],
 			'update' => [
 				'+prefilters' => [
-					new CheckFileAccess(
-						extractor: fn(array $args) => ($args['updateFields'] ?? null)?->getAvatar()
-					),
+					new CheckFileAccess(['fields', 'avatar']),
 					new CheckActionAccess(Permission\Action::Update),
-					new ChatTypeFilter([GroupChat::class]),
-				],
-			],
-			'attachToParent' => [
-				'+prefilters' => [
-					new CheckActionAccess(Permission\Action::AttachToParent),
-					new ChatTypeFilter([GroupChat::class]),
-				],
-			],
-			'detachFromParent' => [
-				'+prefilters' => [
-					new CheckActionAccess(Permission\Action::DetachFromParent),
 					new ChatTypeFilter([GroupChat::class]),
 				],
 			],
@@ -216,14 +200,11 @@ class Chat extends BaseController
 				'+prefilters' => [
 					new ExtendPullWatchPrefilter(),
 					new DiskQuickAccessGrantor(),
-					new Filter\ExternalChatLoadedNotifier(),
 				],
 			],
 			'loadInContext' => [
 				'+prefilters' => [
 					new ExtendPullWatchPrefilter(),
-					new DiskQuickAccessGrantor(),
-					new Filter\ExternalChatLoadedNotifier(),
 				],
 			],
 			'join' => [
@@ -235,7 +216,6 @@ class Chat extends BaseController
 						OpenChannelChat::class,
 						CommentChat::class,
 						ExternalChat::class,
-						OpenCollabChat::class,
 					]),
 					new CheckActionAccess(Permission\GlobalAction::JoinChat),
 				],
@@ -247,7 +227,7 @@ class Chat extends BaseController
 			],
 			'extendPullWatch' => [
 				'+prefilters' => [
-					new ChatTypeFilter([OpenChat::class, OpenLineChat::class, ChannelChat::class, OpenCollabChat::class]),
+					new ChatTypeFilter([OpenChat::class, OpenLineChat::class, ChannelChat::class]),
 				],
 			],
 			'pin' => [
@@ -258,22 +238,6 @@ class Chat extends BaseController
 			'sortPin' => [
 				'+prefilters' => [
 					new CheckActionAccess(Permission\Action::PinChat),
-				],
-			],
-			'unpin' => [
-				'-prefilters' => [
-					CheckEntityAccess::class,
-				],
-				'+prefilters' => [
-					new CheckActionAccess(Permission\Action::UnpinChat),
-				],
-			],
-			'read' => [
-				'-prefilters' => [
-					CheckEntityAccess::class,
-				],
-				'+prefilters' => [
-					new CheckActionAccess(Permission\Action::ReadChat),
 				],
 			],
 		];
@@ -303,21 +267,21 @@ class Chat extends BaseController
 					}
 				),
 				new ExactParameter(
+					Type::class,
+					'chatType',
+					function($className, string $type) {
+						$type = FormatConverter::normalizeToUpperSnakeCase($type);
+
+						return ServiceLocator::getInstance()->get(TypeRegistry::class)->getByExtendedType($type);
+					}
+				),
+				new ExactParameter(
 					ChatCreateFields::class,
 					'createFields',
 					function ($className, array $fields) {
 						$dto = ChatCreateFieldsDto::create($fields);
 
 						return ChatCreateFields::fromDto($dto);
-					}
-				),
-				new ExactParameter(
-					UpdateFields::class,
-					'updateFields',
-					function ($className, array $fields) {
-						$dto = ChatUpdateFieldsDto::create($fields);
-
-						return UpdateFields::fromDto($dto);
 					}
 				),
 			]
@@ -393,9 +357,6 @@ class Chat extends BaseController
 		$userId = (int)$filter['userId'];
 		$chats = \Bitrix\Im\V2\Chat::getSharedChatsWithUser($userId, $this->getLimit($limit), $offset);
 		\Bitrix\Im\V2\Chat::fillSelfRelations($chats);
-		// Phase 0 (task 718250): superadmin project chat access.
-		// hasManageCapability = rights of the current viewer over the shared chat, not of $filter['userId'].
-		\Bitrix\Im\V2\Chat::fillManageCapability($chats);
 		$result = ['chats' => []];
 
 		foreach ($chats as $chat)
@@ -447,17 +408,12 @@ class Chat extends BaseController
 	}
 
 	/**
-	 * @restMethod im.v2.Chat.readByRecentSection
+	 * @restMethod im.v2.Chat.readByType
 	 */
-	public function readByRecentSectionAction(
-		CurrentUser $user,
-		Reader $reader,
-		string $recentSection,
-		?int $parentId = null
-	): ?array
+	public function readByTypeAction(CurrentUser $user, Reader $reader, Type $chatType): ?array
 	{
 		$userId = (int)$user->getId();
-		$reader->readAllByRecentSection($recentSection, $userId, $parentId);
+		$reader->readAllByType($chatType, $userId);
 
 		return ['result' => true];
 	}
@@ -511,43 +467,12 @@ class Chat extends BaseController
 	/**
 	 * @restMethod im.v2.Chat.update
 	 */
-	public function updateAction(GroupChat $chat, UpdateFields $updateFields)
+	public function updateAction(GroupChat $chat, array $fields)
 	{
-		$updateService = new UpdateService($chat, $updateFields);
+		$converter = new Converter(Converter::TO_SNAKE | Converter::TO_UPPER | Converter::KEYS);
+		$updateService = new UpdateService($chat, UpdateFields::create($converter->process($fields)));
 
 		$result = $updateService->updateChat();
-		if (!$result->isSuccess())
-		{
-			$this->addError($result->getErrors()[0]);
-
-			return null;
-		}
-
-		return ['result' => true];
-	}
-
-	/**
-	 * @restMethod im.v2.Chat.attachToParent
-	 */
-	public function attachToParentAction(CurrentUser $user, GroupChat $chat, int $parentChatId, ChatTreeAttachmentManager $attachmentManager): ?array
-	{
-		$result = $attachmentManager->attachToParent($chat, $parentChatId, (int)$user->getId());
-		if (!$result->isSuccess())
-		{
-			$this->addError($result->getErrors()[0]);
-
-			return null;
-		}
-
-		return ['result' => true];
-	}
-
-	/**
-	 * @restMethod im.v2.Chat.detachFromParent
-	 */
-	public function detachFromParentAction(CurrentUser $user, GroupChat $chat, ChatTreeAttachmentManager $attachmentManager): ?array
-	{
-		$result = $attachmentManager->detachFromParent($chat, (int)$user->getId());
 		if (!$result->isSuccess())
 		{
 			$this->addError($result->getErrors()[0]);
@@ -584,7 +509,6 @@ class Chat extends BaseController
 	 */
 	public function addUsersAction(\Bitrix\Im\V2\Chat $chat, array $userIds, ?string $hideHistory = null): ?array
 	{
-		$userIds = Normalizer::toUniquePositiveIntegers($userIds);
 		$hideHistoryBool = $hideHistory === null ? null : $this->convertCharToBool($hideHistory, true);
 		$chat->addUsers($userIds, new AddUsersConfig(hideHistory: $hideHistoryBool, skipAnalytics: false));
 
@@ -642,10 +566,7 @@ class Chat extends BaseController
 	 */
 	public function deleteUserAction(\Bitrix\Im\V2\Chat $chat, int $userId): ?array
 	{
-		$result = $chat->deleteUser(
-			$userId,
-			new \Bitrix\Im\V2\Relation\DeleteUserConfig(blockGuestRejoin: true),
-		);
+		$result = $chat->deleteUser($userId);
 
 		if (!$result->isSuccess())
 		{
@@ -691,8 +612,6 @@ class Chat extends BaseController
 			return $this->convertKeysToCamelCase($result->getErrors());
 		}
 
-		CopilotChat::activateDraftIfNeeded($chat);
-
 		return $result->isSuccess();
 	}
 
@@ -714,8 +633,6 @@ class Chat extends BaseController
 		{
 			return $this->convertKeysToCamelCase($result->getErrors());
 		}
-
-		CopilotChat::activateDraftIfNeeded($chat);
 
 		return $result->isSuccess();
 	}

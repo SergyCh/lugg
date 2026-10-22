@@ -1,0 +1,22 @@
+<?php
+$MESS["MOBILE_CALL_ALREADY_FINISHED"] = "通話已經結束";
+$MESS["MOBILE_CALL_ALREADY_JOINED"] = "您無法從多個裝置連線通話";
+$MESS["MOBILE_CALL_APP_REQUIRED"] = "需要應用程式";
+$MESS["MOBILE_CALL_ERROR"] = "錯誤";
+$MESS["MOBILE_CALL_INSTALL_JITSI_MEET"] = "需要Jitsi Meet應用程式，才能連線至會議";
+$MESS["MOBILE_CALL_INTERNAL_ERROR"] = "內部應用程式錯誤。錯誤代碼：#ERROR_CODE#";
+$MESS["MOBILE_CALL_JOIN_GROUP_CALL"] = "連線至群組通話";
+$MESS["MOBILE_CALL_MICROPHONE_ACCESS_DENIED"] = "已拒絕存取";
+$MESS["MOBILE_CALL_MICROPHONE_CAMERA_REQUIRED"] = "撥打電話需要使用麥克風和相機。您要開啟「設定」，以允許應用程式使用您的這些裝置嗎？";
+$MESS["MOBILE_CALL_MICROPHONE_CANCEL"] = "取消";
+$MESS["MOBILE_CALL_MICROPHONE_CAN_NOT_ACCESS_CAMERA"] = "您必須允許該應用程式存取您的相機，才能使用它";
+$MESS["MOBILE_CALL_MICROPHONE_REQUIRED"] = "撥打電話需要使用麥克風。您要開啟「設定」，以允許應用程式使用您的麥克風嗎？";
+$MESS["MOBILE_CALL_MICROPHONE_SETTINGS"] = "開啟設定";
+$MESS["MOBILE_CALL_NO_CAMERA_WITH_LEGACY_APP"] = "無法啟用或停用相機，因為聯絡人的應用程式版本過時，無法在通話過程中切換相機狀態。";
+$MESS["MOBILE_CALL_NO_MICROPHONE_ACCESS"] = "無法存取麥克風";
+$MESS["MOBILE_CALL_NO_MICROPHONE_CAMERA_ACCESS"] = "無法存取麥克風和相機";
+$MESS["MOBILE_CALL_OPEN_APP_STORE"] = "開啟應用程式商店";
+$MESS["MOBILE_CALL_OPEN_PLAY_MARKET"] = "開啟Play Market";
+$MESS["MOBILE_CALL_UNSUPPORTED_VERSION"] = "您的應用程式已過期。請更新以便撥打電話。";
+$MESS["MOBILE_CALL_WITHOUT_VIDEO"] = "沒有視訊";
+$MESS["MOBILE_CALL_WITH_VIDEO"] = "有視訊";

@@ -3,11 +3,10 @@
 namespace Bitrix\Rest\V3\Realisation\Exception;
 
 use Bitrix\Rest\V3\Exception\RestException;
-use Bitrix\Rest\V3\Exception\SkipWriteToLogException;
 
 use CRestServer;
 
-class FieldNotFoundException extends RestException implements SkipWriteToLogException
+class FieldNotFoundException extends RestException
 {
 	protected const STATUS = CRestServer::STATUS_NOT_FOUND;
 

@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_CATEGORY_LIST_NEW_CATEGORY"] = "ファネルを作成";
+$MESS["CRM_CATEGORY_LIST_TITLE"] = "ファネルとトンネル";
+$MESS["CRM_CATEGORY_LIST_TUNNEL_TITLE"] = "トンネル";

@@ -1,6 +1,6 @@
-import { HardwareManager } from 'call.lib.hardware'
+import { CallSettingsManager } from '../../lib/settings-manager/src/settings-manager';
+import { HardwareManager } from '../../lib/hardware/src/hardware.js'
 import { NoiseSuppressionService } from './noiseSuppressionService';
-import { LOCAL_STREAM_QUALITY_HEIGHT } from './stream_quality';
 
 const lsKey = {
 	enableMicAutoParameters: 'bx-im-settings-enable-mic-auto-parameters',
@@ -13,7 +13,6 @@ const CallEvents = {
 	onChangeCameraOn: 'onChangeCameraOn',
 	onChangeMicrophonePermission: 'onChangeMicrophonePermission',
 	onChangeCameraPermission: 'onChangeCameraPermission',
-	onChangeMaxLocalStreamQualityHeight: 'onChangeMaxLocalStreamQualityHeight',
 };
 
 const CALL_HARDWARE_PERMISSIONS_STATE = Object.freeze({
@@ -25,7 +24,6 @@ const CALL_HARDWARE_PERMISSIONS_STATE = Object.freeze({
 class CallHardwareManager extends HardwareManager
 {
 	#noiseSuppression: NoiseSuppressionService;
-	#maxLocalStreamQualityHeight: number = LOCAL_STREAM_QUALITY_HEIGHT.HIGH;
 	constructor()
 	{
 		super();
@@ -139,28 +137,18 @@ class CallHardwareManager extends HardwareManager
 	async getUserMedia(constraints)
 	{
 		const stream = await super.getUserMedia(constraints);
-		if (!stream || stream.getAudioTracks?.()?.length === 0)
+		if (!stream
+			|| stream.getAudioTracks?.()?.length === 0
+			|| !CallSettingsManager.noiseSuppressionEnabled)
 		{
 			return stream;
 		}
 
-		try
-		{
-			return await this.addNoiseSuppression(stream);
-		}
-		catch (error)
-		{
-			console.error('Call: noise suppression init failed, falling back to raw stream', error);
-			return stream;
-		}
+		return this.addNoiseSuppression(stream);
 	}
 
 	async addNoiseSuppression(stream)
 	{
-		// A new capture gets a graph of its own: the outgoing audio recovers from a device change only when
-		// the pipeline and the stream carrying it are renewed together, exactly as joining a call does.
-		// Keeping the graph and restarting only the stream (or the other way round) leaves the remote side
-		// mute.
 		if (this.noiseSuppressionInputStream !== stream)
 		{
 			this.stopNoiseSuppression();
@@ -199,28 +187,9 @@ class CallHardwareManager extends HardwareManager
 		return this.#noiseSuppression.inputStream;
 	}
 
-	get noiseSuppressionOutputStream(): ?MediaStream
+	async _checkPermissions()
 	{
-		return this.#noiseSuppression.destination?.stream ?? null;
-	}
-
-	get maxLocalStreamQualityHeight(): number
-	{
-		return this.#maxLocalStreamQualityHeight;
-	}
-
-	set maxLocalStreamQualityHeight(value: number)
-	{
-		if (this.#maxLocalStreamQualityHeight !== value)
-		{
-			this.#maxLocalStreamQualityHeight = value;
-			this.emit(this.Events.onChangeMaxLocalStreamQualityHeight, { maxLocalStreamQualityHeight: value });
-		}
-	}
-
-	async checkPermissions()
-	{
-		const permissions = await super.checkPermissions();
+		const permissions = await super._checkPermissions();
 		const { microphonePermission, cameraPermission } = permissions ?? {};
 
 		const parentMicHandler = microphonePermission.onchange;

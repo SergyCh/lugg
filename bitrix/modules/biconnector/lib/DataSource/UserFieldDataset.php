@@ -69,14 +69,20 @@ abstract class UserFieldDataset extends Dataset
 
 		foreach ($this->userFields as $userField)
 		{
+			$dbType = '';
+			if ($userField['USER_TYPE'] && is_callable([$userField['USER_TYPE']['CLASS_NAME'], 'getdbcolumntype']))
+			{
+				$dbType = call_user_func_array([$userField['USER_TYPE']['CLASS_NAME'], 'getdbcolumntype'], [$userField]);
+			}
+
 			$field =
 				($this->fieldTypeFabric($userField['USER_TYPE_ID'], $userField['MULTIPLE'] === 'Y', $userField['FIELD_NAME']))
 					->setCallback(
-						function($value, $dateFormats) use($userField)
+						function($value, $dateFormats) use($userField, $dbType)
 						{
 							global $USER_FIELD_MANAGER;
 
-							if (in_array($userField['USER_TYPE_ID'], ['date', 'datetime'], true))
+							if ($dbType === 'date' || $dbType === 'datetime')
 							{
 								if ($value === null || $value === '')
 								{
@@ -84,7 +90,7 @@ abstract class UserFieldDataset extends Dataset
 								}
 
 								$format =
-									$userField['USER_TYPE_ID'] === 'date'
+									$dbType === 'date'
 										? $dateFormats['date_format_php']
 										: $dateFormats['datetime_format_php']
 								;

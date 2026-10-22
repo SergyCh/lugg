@@ -147,7 +147,7 @@ jn.define('call/calls/layout/floor-requests-list', (require, exports, module) =>
 			const avatar = Avatar({
 				testId: 'floor-request-list-avatar',
 				uri: encodeURI(avatarPath),
-				name: Utils.htmlDecode(name),
+				name: BX.utils.html.htmlDecode(name),
 				size: 40,
 				backgroundColor: Utils.convertHexToColorEnum(CallUtil.userData[id].color),
 			});

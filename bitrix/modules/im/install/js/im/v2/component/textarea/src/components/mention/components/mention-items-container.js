@@ -3,7 +3,7 @@ import { type EventEmitter } from 'main.core.events';
 import { type BitrixVueComponentProps } from 'ui.vue3';
 import { PopupManager } from 'main.popup';
 
-import { EventType, PopupType, SpecialMentionDialogId, TextareaTarget } from 'im.v2.const';
+import { EventType, PopupType, SpecialMentionDialogId } from 'im.v2.const';
 import { ScrollWithGradient } from 'im.v2.component.elements.scroll-with-gradient';
 import { Utils } from 'im.v2.lib.utils';
 import { Core } from 'im.v2.application.core';
@@ -22,12 +22,6 @@ const GRADIENT_HEIGHT = 13;
 export const MentionItemsContainer = {
 	name: 'MentionItemsContainer',
 	components: { AllParticipantsItem, CopilotItem, DefaultItem, ScrollWithGradient },
-	provide(): JsonObject
-	{
-		return {
-			mentionInsertTarget: this.target,
-		};
-	},
 	props: {
 		dialogId: {
 			type: String,
@@ -39,47 +33,22 @@ export const MentionItemsContainer = {
 		},
 		participantsIds: {
 			type: Set,
-			default: () => new Set(),
+			required: true,
 		},
 		query: {
 			type: String,
 			default: '',
-		},
-		target: {
-			type: String,
-			default: TextareaTarget.main,
-		},
-		resolveItemComponent: {
-			type: Function,
-			default: null,
-		},
-		onItemSelect: {
-			type: Function,
-			default: null,
-		},
-		selectEventType: {
-			type: String,
-			default: EventType.mention.selectItem,
 		},
 	},
 	emits: ['close'],
 	data(): JsonObject
 	{
 		return {
-			// the highlight holds a person, not a row number: the result is rebuilt while the pointer
-			// stands still, and a kept number would point at somebody else
-			selectedItemId: null,
+			selectedIndex: 0,
 		};
 	},
 	computed: {
 		GRADIENT_HEIGHT: () => GRADIENT_HEIGHT,
-		// a person gone from the result leaves no row to highlight, so the first one takes the highlight
-		selectedIndex(): number
-		{
-			const index = this.items.findIndex((item) => item.id === this.selectedItemId);
-
-			return index === -1 ? 0 : index;
-		},
 		preparedQuery(): string
 		{
 			return this.query.trim().toLowerCase();
@@ -92,17 +61,17 @@ export const MentionItemsContainer = {
 	watch: {
 		preparedQuery()
 		{
-			this.selectedItemId = null;
+			this.selectedIndex = 0;
 		},
 	},
 	created() {
 		Event.bind(window, 'keydown', this.onKeyDown);
-		this.getEmitter().subscribe(this.selectEventType, this.onInsertMentionText);
+		this.getEmitter().subscribe(EventType.mention.selectItem, this.onInsertMentionText);
 	},
 	beforeUnmount()
 	{
 		Event.unbind(window, 'keydown', this.onKeyDown);
-		this.getEmitter().unsubscribe(this.selectEventType, this.onInsertMentionText);
+		this.getEmitter().unsubscribe(EventType.mention.selectItem, this.onInsertMentionText);
 	},
 	methods: {
 		isParticipant(id: string): boolean
@@ -117,11 +86,6 @@ export const MentionItemsContainer = {
 		},
 		getComponentToShow(id: string): BitrixVueComponentProps
 		{
-			if (this.resolveItemComponent)
-			{
-				return this.resolveItemComponent(id);
-			}
-
 			const components = {
 				[SpecialMentionDialogId.allParticipants]: AllParticipantsItem,
 				[this.copilotBotDialogId]: CopilotItem,
@@ -141,54 +105,43 @@ export const MentionItemsContainer = {
 				return;
 			}
 
-			const isStepDown = Utils.key.isCombination(event, 'ArrowDown');
-			const isStepUp = Utils.key.isCombination(event, 'ArrowUp');
-			// a key that moves nothing in the list leaves the highlight alone: pinning it to a person on
-			// every keydown would stop it from following the first row, and the lookup of the row below
-			// would force a layout on every character typed
-			if (!isStepDown && !isStepUp)
-			{
-				return;
-			}
-
 			const lastIndex = this.items.length - 1;
 			let nextIndex = this.selectedIndex;
 
-			if (isStepDown)
+			if (Utils.key.isCombination(event, 'ArrowDown'))
 			{
 				nextIndex = nextIndex === lastIndex ? 0 : nextIndex + 1;
 			}
 
-			if (isStepUp)
+			if (Utils.key.isCombination(event, 'ArrowUp'))
 			{
 				nextIndex = nextIndex === 0 ? lastIndex : nextIndex - 1;
 			}
 
-			this.selectedItemId = this.items[nextIndex].id;
+			this.selectedIndex = nextIndex;
 
-			this.scrollToSelectedItem();
-		},
-		// the row is looked up after the highlight is settled: a person gone from the result has no row
-		scrollToSelectedItem()
-		{
 			const element = this.getDomElementByIndex(this.selectedIndex);
 			if (!element)
 			{
-				return;
+				this.selectedIndex = 0;
 			}
 
-			const scrollContainer = this.$refs['scroll-gradient'].getContainer();
-			const marginTop = getMarginTop(this.$refs['popup-items']);
-
-			scrollContainer.scrollTop = getNewScrollPosition(element, scrollContainer, marginTop);
+			this.scrollToItem(element);
 		},
 		getDomElementByIndex(index: number): ?HTMLElement
 		{
 			return this.$refs['popup-items'].querySelector(`[data-index="${index}"]`);
 		},
-		onItemHover(id: string)
+		scrollToItem(element: HTMLElement)
 		{
-			this.selectedItemId = id;
+			const scrollContainer = this.$refs['scroll-gradient'].getContainer();
+			const marginTop = getMarginTop(this.$refs['popup-items']);
+
+			scrollContainer.scrollTop = getNewScrollPosition(element, scrollContainer, marginTop);
+		},
+		onItemHover(index: string)
+		{
+			this.selectedIndex = index;
 		},
 		onInsertMentionText()
 		{
@@ -197,34 +150,19 @@ export const MentionItemsContainer = {
 				return;
 			}
 
-			this.insertMentionText(this.items[this.selectedIndex].id);
+			this.insertMentionText();
 		},
-		onItemClick(id: string)
+		onItemClick()
 		{
-			this.insertMentionText(id);
+			this.insertMentionText();
 			this.$emit('close');
 		},
-		insertMentionText(id: string)
+		insertMentionText()
 		{
-			if (this.onItemSelect)
-			{
-				const selectedItem = this.items.find((item) => item.id === id);
-				if (selectedItem)
-				{
-					this.onItemSelect(selectedItem);
-				}
-
-				return;
-			}
+			const { id } = this.items[this.selectedIndex];
 
 			const insertManager = new MentionInsertManager({ emitter: this.getEmitter() });
-			insertManager.insert({
-				id,
-				dialogId: this.dialogId,
-				query: this.query,
-				target: this.target,
-				isParticipant: this.isParticipant(id),
-			});
+			insertManager.insert({ id, dialogId: this.dialogId, query: this.query });
 		},
 		getEmitter(): EventEmitter
 		{
@@ -248,10 +186,9 @@ export const MentionItemsContainer = {
 					:query="query"
 					:dialogId="dialogId"
 					:selected="index === selectedIndex"
-					data-testid="im-mention-item"
-					@click="onItemClick(item.id)"
+					@click="onItemClick"
 					@close="$emit('close')"
-					@mouseover="onItemHover(item.id)"
+					@mouseover="onItemHover(index)"
 				/>
 			</div>
 		</ScrollWithGradient>

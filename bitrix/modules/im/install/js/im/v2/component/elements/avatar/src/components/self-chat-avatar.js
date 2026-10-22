@@ -1,6 +1,4 @@
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
-
-import { AvatarSize, getAvatarPixelSize } from '../const/const';
+import { AvatarSize, AvatarSizeMap } from '../const/const';
 
 import '../css/self-chat-avatar.css';
 
@@ -15,17 +13,11 @@ export const SelfChatAvatar = {
 		},
 	},
 	computed: {
-		isAirDesignEnabled(): boolean
-		{
-			return FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
-		},
 		sizeStyles(): { width: string, height: string }
 		{
-			const pixelSize = getAvatarPixelSize(this.size, this.isAirDesignEnabled);
-
 			return {
-				width: `${pixelSize}px`,
-				height: `${pixelSize}px`,
+				width: `${AvatarSizeMap[this.size]}px`,
+				height: `${AvatarSizeMap[this.size]}px`,
 			};
 		},
 	},

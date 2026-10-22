@@ -1,0 +1,27 @@
+<?php
+$MESS["TSM_CHATS_CREATE_BUTTON"] = "建立";
+$MESS["TSM_CHATS_EMPTY_TEXT"] = "建立團隊會議，將自動建立會議聊天";
+$MESS["TSM_CHATS_EMPTY_TITLE"] = "該項目沒有聊天";
+$MESS["TSM_CHATS_HEADER_TITLE"] = "聊天";
+$MESS["TSM_MEETINGS_CREATE_BUTTON"] = "建立";
+$MESS["TSM_MEETINGS_CREATE_ONE_CLICK"] = "立即建立";
+$MESS["TSM_MEETINGS_EMPTY_TEXT"] = "建立常規團隊會議";
+$MESS["TSM_MEETINGS_EMPTY_TITLE"] = "此專案沒有會議";
+$MESS["TSM_MEETINGS_ERROR_POPUP_TITLE"] = "這是錯誤。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATES_INFO"] = "只需輕輕點按一下，即可為您的團隊建立常規會議。將為每個會議建立會議聊天室，以供參與者進行交流。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_BLANK"] = "SCRUM 會議範本";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_DAILY"] = "<b>每日 Scrum</b> 是一項 15 分鐘的活動，它能讓 Scrum 團隊成員檢查 Sprint 目標的進度，並視需要修改 Sprint 待辦項目，調整即將到來的計劃工作。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_PLANNING"] = "<b>衝刺計劃</b> 會議是 Scrum 架構中的一項活動，團隊會在該會議上確定他們將在該衝刺期間執行的產品待辦項目。衝刺計劃可能需要幾個小時。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_RETROSPECTIVE"] = "<b>衝刺回顧</b> 是在衝刺結束時定期舉行的會議，目的是討論上一個衝刺週期哪些方面做得很好，以及在下一個衝刺週期時可以改善哪些方面。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_REVIEW"] = "<b>衝刺審查</b>是 Scrum 團隊展示他們工作結果並討論實現產品目標進展的活動。";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_DAILY"] = "每日 SCRUM";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_PLANNING"] = "計劃衝刺";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_RETROSPECTIVE"] = "衝刺回顧";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_REVIEW"] = "回顧衝刺";
+$MESS["TSM_MEETINGS_HEADER_TITLE"] = "團隊會議";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON"] = "計劃的會議";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON_HIDE"] = "隱藏";
+$MESS["TSM_PLANNING_EVENTS_TITLE"] = "計劃的會議";
+$MESS["TSM_REPETITION_TITLE"] = "定期活動";
+$MESS["TSM_TODAY_EVENT_TITLE"] = "今天";
+$MESS["TSM_VIDEO_CALL_BUTTON"] = "HD 視訊通話";

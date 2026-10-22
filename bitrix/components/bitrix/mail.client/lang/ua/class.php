@@ -9,7 +9,6 @@ $MESS["MAIL_CLIENT_ELEMENT_DENIED"] = "Доступ заборонений";
 $MESS["MAIL_CLIENT_ELEMENT_NOT_FOUND"] = "Елемент не знайдений";
 $MESS["MAIL_CLIENT_FORM_ERROR"] = "Помилка при обробці форми";
 $MESS["MAIL_CLIENT_HOME_TITLE"] = "Пошта";
-$MESS["MAIL_CLIENT_HOME_TITLE_MSGVER_1"] = "Пошта";
 $MESS["MAIL_CLIENT_MAILBOX_ADD"] = "Підключити нову";
 $MESS["MAIL_CLIENT_MAILBOX_INDEX_BAR"] = "Індексація";
 $MESS["MAIL_CLIENT_MAILBOX_SYNC_BAR"] = "Синхронізація";
@@ -23,8 +22,6 @@ $MESS["MAIL_FOLDER_SORT_BTN_HINT"] = "Сортування папок";
 $MESS["MAIL_FOLDER_SORT_DEFAULT"] = "Як усталено";
 $MESS["MAIL_FOLDER_SORT_GUIDE_DESCRIPTION"] = "Відсортуйте папки за алфавітом або залиште порядок, як у вашій поштовій скриньці.";
 $MESS["MAIL_FOLDER_SORT_GUIDE_TITLE"] = "Виберіть порядок папок";
-$MESS["MAIL_FOLDER_SORT_MANUAL"] = "Вручну";
-$MESS["MAIL_FOLDER_SORT_MODE_SAVE_ERROR"] = "Не вдалося зберегти режим сортування папок. Спробуйте ще раз.";
 $MESS["MAIL_MAILBOX_LICENSE_CONNECTED_MAILBOXES_LIMIT_BODY"] = "Кількість поштових скриньок на співробітника залежить від тарифного плану Бітрікс24.
 <br><br>
 На вашому тарифі доступно поштових скриньок для кожного співробітника: #LIMIT#
@@ -74,7 +71,6 @@ $MESS["MAIL_MESSAGE_ICAL_NOTIFY_ERROR"] = "Помилка при обробці 
 $MESS["MAIL_MESSAGE_ICAL_NOTIFY_REJECT"] = "Приглашение відхилено";
 $MESS["MAIL_MESSAGE_ICAL_REJECT"] = "Відмовитися";
 $MESS["MAIL_MESSAGE_LIST_ADDRESSBOOK_LINK"] = "Адресна книга";
-$MESS["MAIL_MESSAGE_LIST_ADDRESSBOOK_LINK_MSGVER_1"] = "Адресна книга";
 $MESS["MAIL_MESSAGE_LIST_ATTACH_ICON_HINT"] = "Лист із вкладеннями";
 $MESS["MAIL_MESSAGE_LIST_BLACKLIST_LINK"] = "Чорний список";
 $MESS["MAIL_MESSAGE_LIST_BTN_DELETE"] = "Видалити";

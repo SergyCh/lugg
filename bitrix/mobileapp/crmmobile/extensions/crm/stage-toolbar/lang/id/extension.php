@@ -1,0 +1,3 @@
+<?php
+$MESS["MCRM_STAGE_TOOLBAR_ALL_STAGES"] = "Semua tahap";
+$MESS["MCRM_STAGE_TOOLBAR_CATEGORY_NAME2"] = "Rantai elemen \"#CATEGORY_NAME#\"";

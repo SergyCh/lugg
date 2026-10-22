@@ -6,20 +6,21 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 }
 
 use Bitrix\Intranet\CurrentUser;
-use Bitrix\Intranet\Entity\User;
 use Bitrix\Intranet\Entity\UserOtp;
 use Bitrix\Intranet\Internal\Enum\Otp\OtpBannerType;
 use Bitrix\Intranet\Internal\Enum\Otp\PromoteMode;
 use Bitrix\Intranet\Internal\Factory\Otp\BannerTypeFactory;
-use Bitrix\Intranet\Internal\Integration\Security\PersonalOtp;
 use Bitrix\Intranet\Internal\Integration\Security\OtpSettings;
-use Bitrix\Intranet\Internal\Service\Otp\OtpBannerSessionDelay;
 use Bitrix\Intranet\Internal\Service\Otp\MobilePush;
 use Bitrix\Intranet\Portal;
+use Bitrix\Main\Application;
 use Bitrix\Security\Mfa\OtpType;
 
 class CIntranetOtpInfoComponent extends CBitrixComponent
 {
+	private const SESSION_BANNER_TTL = 900;
+	private const SESSION_BANNER_KEY = 'otp_banner_type';
+
 	private CurrentUser $currentUser;
 	private OtpSettings $otpSettings;
 
@@ -79,7 +80,6 @@ class CIntranetOtpInfoComponent extends CBitrixComponent
 						->getPersonalSettingsByUserId((int)$this->currentUser->getId())
 						?->getInitParams()['deviceInfo']['platform'] ?? null,
 					...($this->otpSettings->getPersonalSettingsByUserId((int)$this->currentUser->getId())?->getOtpConfig() ?? []),
-					'canSkipDeviceConnect' => (new PersonalOtp(new User((int)$this->currentUser->getId())))->getOtpConfig()['canSkipDeviceConnect'],
 				];
 			}
 		}
@@ -95,40 +95,34 @@ class CIntranetOtpInfoComponent extends CBitrixComponent
 
 			$otpPersonal = $this->otpSettings->getPersonalSettingsByUserId((int)$this->currentUser->getId());
 
-			if (!$this->shouldShowMandatoryPopup($otpPersonal))
-			{
+			if (
+				$otpPersonal?->isActivated()
+				|| !$otpPersonal?->isRequired()
+			) {
 				return;
 			}
 
 			$this->arResult['PATH_TO_PROFILE_SECURITY'] = $this->getPathToProfileSecurity();
 			$this->arResult['POPUP_NAME'] = 'otp_mandatory_info';
-			$this->arResult['USER']['OTP_DAYS_LEFT'] = $this->getFormattedOtpDaysLeft($otpPersonal->getOtpInfo());
+			$this->arResult['USER']['OTP_DAYS_LEFT'] = $otpPersonal ? $this->getFormattedOtpDaysLeft($otpPersonal->getOtpInfo()) : null;
 			$this->saveLocalStorageInfo();
 		}
 
 		$this->includeComponentTemplate();
 	}
 
-	private function shouldShowMandatoryPopup(?PersonalOtp $otpPersonal): bool
-	{
-		return $otpPersonal !== null
-			&& !$otpPersonal->isActivated()
-			&& $otpPersonal->isRequired()
-			&& !$otpPersonal->isMandatorySkippedIndefinitely()
-		;
-	}
-
 	private function getBannerType(): ?OtpBannerType
 	{
-		$otpBannerSessionDelay = new OtpBannerSessionDelay();
+		$session = Application::getInstance()->getLocalSession(self::SESSION_BANNER_KEY);
+		$lastCheckTime = $session->get('lastCheckTime');
 
-		if ($otpBannerSessionDelay->isPostponed())
+		if ($lastCheckTime !== null && (time() - $lastCheckTime) < self::SESSION_BANNER_TTL)
 		{
 			return null;
 		}
 
 		$type = (new BannerTypeFactory())->create();
-		$otpBannerSessionDelay->postpone();
+		$session->set('lastCheckTime', time());
 
 		return $type;
 	}

@@ -4,17 +4,17 @@
 /** @var array<string, mixed> $arResult */
 
 use Bitrix\Main\Loader;
+use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Web\Json;
+use Bitrix\UI\Buttons\Button;
+use Bitrix\UI\Buttons\Color;
+use Bitrix\UI\Buttons\Size;
 use Bitrix\Disk\Document\Flipchart\Configuration;
 
 if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true) die;
 
-/** @global CMain $APPLICATION */
-global $APPLICATION;
-
 $containerId = 'flipchart-wrapper';
-$boardContainerId = 'flipchart-editor';
 
 Loader::includeModule('socialnetwork');
 
@@ -24,9 +24,7 @@ Extension::load([
 	'ui.buttons',
 	'popup',
 	'main.core',
-	// The shared header of the viewer: the page renders only its container and hands over the
-	// context of the opening.
-	'disk.document-header',
+	'disk.sharing-legacy-popup',
 	'disk.external-link',
 	'loader',
 	'socnetlogdest',
@@ -36,41 +34,92 @@ Extension::load([
 $APPLICATION->SetTitle($arResult['DOCUMENT_NAME']);
 
 $isMobile = $arResult['DISPLAY_VARIANT'] === 'mobile';
-$tasksEnabled = (bool)($arResult['TASKS_ENABLED'] ?? false);
-// Stage 3 (spec 2): the option gate does not check the module, but without
-// tasks the task-with-id entity config is empty and the pick dialog would
-// hang forever - so the pick capability requires the module on top of the gate.
-$tasksPickEnabled = $tasksEnabled && Loader::includeModule('tasks');
-// Stage 4 (spec 2): the same reinforced gate - without the tasks module the
-// action controllers and the tasks.v2.lib.* extension configs are absent.
-$tasksActionsEnabled = $tasksPickEnabled;
-$appOrigin = '';
-if ($tasksEnabled)
+
+$sharingButtonHtml = '';
+if (!$isMobile && $arResult['SHOULD_SHOW_SHARING_BUTTON'])
 {
-	Extension::load(['disk.board-tasks']);
+	$setupSharingButton = Button::create();
+	$wayToSharing = [
+		[
+			'id' => 'ext-link',
+			'html' => '<div class="disk-fe-office-access-setting-popup-icon-box">'
+				. '<div class="ui-icon-set --share-1"></div>'
+				. '<div> ' . Loc::getMessage("DISK_BOARDS_HEADER_BTN_SHARING_EXT_LINK_MSGVER_1") . ' </div>'
+				. '</div>',
+			'dataset' => [
+				'shouldBlockExternalLinkFeature' => (int)$arResult['SHOULD_BLOCK_EXTERNAL_LINK_FEATURE'],
+				'blockerExternalLinkFeature' => $arResult['BLOCKER_EXTERNAL_LINK_FEATURE'] ?: '',
+			],
+		],
+		[
+			'id' => 'sharing',
+			'html' => '<div class="disk-fe-office-access-setting-popup-icon-box">'
+				. '<div class="ui-icon-set --person-plus-3"></div>'
+				. '<div> ' . Loc::getMessage('DISK_BOARDS_HEADER_BTN_SHARING_SHARE_MSGVER_1') . ' </div>'
+				. '</div>',
+		],
+	];
 
-	// disk.board-tasks does not depend on the vendored SDK (it is overwritten wholesale on
-	// vendor updates) and pins its own trusted origin from APP_URL, the same source the SDK
-	// derives its origin from client-side.
-	$appUri = new \Bitrix\Main\Web\Uri((string)$arResult['APP_URL']);
-	$appOrigin = $appUri->getScheme() . '://' . $appUri->getHost();
-	$defaultPort = $appUri->getScheme() === 'https' ? 443 : 80;
-	if ($appUri->getPort() !== null && $appUri->getPort() !== $defaultPort)
-	{
-		$appOrigin .= ':' . $appUri->getPort();
-	}
+	$setupSharingButton
+		->setText(Loc::getMessage('DISK_FLIPCHART_EDITOR_ACCESS_RIGHTS_MSGVER_1'))
+		->addClass('disk-fe-flipchart-btn-access-setting')
+		->setSize(Size::SMALL)
+		->setColor(Color::PRIMARY)
+		->setRound()
+		->setDropdown()
+		->setMenu([
+			'className' => 'disk-fe-flipchart__popup',
+			'autoHide' => true,
+			'closeEsc' => true,
+			'offsetTop' => 5,
+			'offsetLeft' => 0,
+			'animation' => 'fading-slide',
+			'overlay' => [
+				'opacity' => 0,
+			],
+			'disableScroll' => true,
+			'items' => $wayToSharing,
+		])
+	;
+
+	$sharingButtonHtml = $setupSharingButton->render(false);
 }
-
-$helpUrl = \Bitrix\UI\InfoHelper::getUrl('/widget2/', byLang: true);
-$frameOpenUrl = (new Bitrix\Main\Web\Uri($helpUrl))->addParams(['action' => 'open'])->getUri();
 ?>
 
 <div data-id="<?= $containerId ?>-wrapper">
-	<?php if (!$isMobile): ?>
-		<div data-id="<?= $containerId ?>-header"></div>
-	<?php endif ?>
-	<div data-id="<?= $containerId ?>" class="disk-fe-flipchart-editor-box<?= $isMobile ? ' --without-header' : '' ?>">
-		<div class="boards-editor-wrapper" id="<?= $boardContainerId ?>" style="height: 100%"></div>
+	<?php if (!$isMobile)
+		{ ?>
+	<div class="disk-fe-office-header">
+		<div class="disk-fe-office-header-left">
+			<div class="disk-fe-flipchart-header-logo-box">
+				<?php
+				if ($arResult['LANGUAGE'] === 'ru')
+				{
+				?>
+					<a href="<?= $arResult['HEADER_LOGO_URL'] ?>" class="disk-fe-flipchart-header-logo" target="_blank"></a>
+				<?php
+				}
+				else
+				{
+				?>
+					<a href="<?= $arResult['HEADER_LOGO_URL'] ?>" class="disk-fe-flipchart-header-logo --eng" target="_blank"></a>
+				<?php
+				}
+				?>
+				<span class="disk-fe-flipchart-header-logo-name"><?= Loc::getMessage('DISK_FLIPCHART_EDITOR_HEADER_BOARDS') ?></span>
+			</div>
+			<div class="disk-fe-office-header-mode">
+				<span class="disk-fe-office-header-mode-text"><?= htmlspecialcharsbx($arResult['DOCUMENT_NAME']) ?></span>
+			</div>
+		</div>
+		<div class="disk-fe-office-header-right">
+			<div class="disk-fe-office-header-online"><?= Loc::getMessage('DISK_FLIPCHART_EDITOR_AUTOSAVE') ?></div>
+			<?= $sharingButtonHtml?>
+		</div>
+	</div>
+	<?php } ?>
+	<div data-id="<?= $containerId ?>" style="height: calc(<?=$isMobile ? '100dvh' : '100vh - 70px' ?>);">
+		<div class="boards-editor-wrapper" id="flipchart-editor" style="height: 100%"></div>
 	</div>
 </div>
 
@@ -100,6 +149,13 @@ if (Configuration::isReloadBoardAfterInactivityEnabled())
 		lastActiveTime = Date.now();
 	});
 
+	window.addEventListener("message", e => {
+		if (e.data?.event === "boardChanged" && document.visibilityState === "visible")
+		{
+			lastActiveTime = Date.now();
+		}
+	})
+
 </script>
 <?php
 }
@@ -117,7 +173,7 @@ if ($isMobile)
 		m.name = 'viewport';
 		document.querySelector('head').append(m);
 	}
-	m.content = 'width=device-width, initial-scale=1';
+	m.content = 'width=400px, initial-scale=0.8';
 </script>
 <?php } ?>
 
@@ -130,21 +186,23 @@ if ($isMobile)
 	history.replaceState(null, '', url.toString());
 
 	new BX.Disk.Flipchart.Board({
-		// The header draws itself from the composition the server describes; the shell gives it the
-		// container and the part of the context of the opening the composition does not carry.
-		headerContainerNode: document.querySelector('[data-id="<?= $containerId ?>-header"]'),
-		documentSessionHash: '<?= \CUtil::JSEscape($arResult['SESSION_ID']) ?>',
-		logoUrl: '<?= \CUtil::JSEscape($arResult['HEADER_LOGO_URL']) ?>',
-		headerComposition: <?= Json::encode($arResult['HEADER_COMPOSITION'] ?? null) ?>,
-		// what the board says is accepted only from the frame it was opened in
-		boardContainerId: '<?= $boardContainerId ?>',
+		panelButtonUniqIds: {
+			setupSharing: '<?= isset($setupSharingButton) ? $setupSharingButton->getUniqId() : '' ?>',
+		},
+		boardData: {
+			id: <?= $arResult['ORIGINAL_DOCUMENT_ID'] ?>,
+			name: '<?= \CUtil::JSEscape($arResult['DOCUMENT_NAME']) ?>',
+			uniqueCode: '<?= \CUtil::JSEscape($arResult['FILE_UNIQUE_CODE']) ?>',
+		},
+		sharingControlType: '<?= $arResult['SHARING_CONTROL_TYPE'] ?>',
+		unifiedLinkAccessOnly: <?= Json::encode($arResult['UNIFIED_LINK_ACCESS_ONLY']) ?>,
 	})
 
 	BX.ready(() => {
 		const sdk = new BX.Disk.Flipchart.SDK({
-			containerId: '<?= $boardContainerId ?>',
-			appUrl: '<?= \CUtil::JSEscape((string)$arResult['APP_URL']) ?>',
-			token: '<?= \CUtil::JSEscape((string)$arResult['TOKEN']) ?>',
+			containerId: 'flipchart-editor',
+			appUrl: '<?= $arResult['APP_URL'] ?>',
+			token: '<?= $arResult['TOKEN'] ?>',
 			lang: '<?= $arResult['LANGUAGE'] ?>',
 			boardUrl: window.location.origin + window.location.pathname,
 			ui: {
@@ -159,11 +217,10 @@ if ($isMobile)
 					elementLink: true,
 					shareInBitrix: true,
 					shareElementInSocials: true,
-					bitrixTasks: <?= Json::encode($tasksEnabled) ?>,
-					bitrixTasksPick: <?= Json::encode($tasksPickEnabled) ?>,
-					bitrixTasksActions: <?= Json::encode($tasksActionsEnabled) ?>,
 				},
-				shareElementInBitrix: <?= Json::encode($tasksEnabled ? [] : ['createTask']) ?>,
+				shareElementInBitrix: [
+					'createTask',
+				],
 			},
 			permissions: {
 				accessLevel: '<?= $arResult['ACCESS_LEVEL'] ?>',
@@ -176,9 +233,6 @@ if ($isMobile)
 				fileName: '<?= CUtil::JSEscape($arResult['DOCUMENT_NAME_WITHOUT_EXTENSION']) ?>',
 			},
 			events: {
-<?php if ($isMobile): ?>
-				// This variant renders no header, so the page keeps renaming the object itself; where
-				// the header is mounted, the same event goes to the server through it.
 				onBoardRenamed(newName) {
 
 					notifyMobileApp({ boardName: newName });
@@ -191,7 +245,6 @@ if ($isMobile)
 					});
 
 				},
-<?php endif ?>
 				onShareElementWithBitrix(event) {
 
 					if (event.actionType === "createTask")
@@ -209,51 +262,7 @@ if ($isMobile)
 				},
 			}
 		});
-
-<?php if ($tasksEnabled): ?>
-		// Task logic lives entirely in the extension (spec 2.2); this is wiring only.
-		// Attached before sdk.init() (spec 4.3): the extension must be listening
-		// before the SDK starts emitting/consuming task-related messages.
-		const detachTasks = BX.Disk.BoardTasks.attach({
-			containerId: 'flipchart-editor',
-			appOrigin: '<?= \CUtil::JSEscape($appOrigin) ?>',
-		});
-		const onTasksPageHide = (event) => {
-			if (event.persisted) return; // bfcache: the page will come back alive (spec 4.3)
-			detachTasks();
-			window.removeEventListener('pagehide', onTasksPageHide);
-		};
-		window.addEventListener('pagehide', onTasksPageHide);
-<?php endif; ?>
-
 		sdk.init();
-
-		// Both handlers reuse the SDK trust predicate: the expected origin is derived once, in the SDK.
-		window.addEventListener("message", e => {
-			if (!sdk.isTrustedMessage(e))
-			{
-				return;
-			}
-
-			if (e.data?.event === "waitSDKParams")
-			{
-				loader.hide();
-			}
-		});
-<?php if (Configuration::isReloadBoardAfterInactivityEnabled()) { ?>
-
-		window.addEventListener("message", e => {
-			if (!sdk.isTrustedMessage(e))
-			{
-				return;
-			}
-
-			if (e.data?.event === "boardChanged" && document.visibilityState === "visible")
-			{
-				lastActiveTime = Date.now();
-			}
-		});
-<?php } ?>
 
 		notifyMobileApp({boardName: '<?= CUtil::JSEscape($arResult['DOCUMENT_NAME_WITHOUT_EXTENSION']) ?>'});
 	})
@@ -270,11 +279,11 @@ if ($isMobile)
 
 	loader.show();
 
-</script>
-<script>
-	BX.Helper.init({
-		frameOpenUrl: '<?=$frameOpenUrl?>',
-		langId: '<?=LANGUAGE_ID?>',
-		isNewHelpdesk: '<?= \Bitrix\Main\Config\Option::get('intranet', 'isNewHelpdesk', 'N') === 'Y' ? 'Y' : 'N' ?>',
-	});
+	window.addEventListener("message", e => {
+		if (e.data?.event === "waitSDKParams")
+		{
+			loader.hide();
+		}
+	})
+
 </script>

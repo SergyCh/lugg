@@ -16,7 +16,6 @@ use Bitrix\ImOpenLines\Model\SessionTable;
 use Bitrix\ImOpenLines\Model\SessionCheckTable;
 use Bitrix\Imopenlines\Model\UserRelationTable;
 
-use Bitrix\ImOpenLines\V2\Analytics\Bot\EndBotSessionEventContext;
 use Bitrix\Main;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Config\Option;
@@ -126,14 +125,7 @@ class Agent
 				}
 				else
 				{
-					$context = (new EndBotSessionEventContext())
-						->setMode(EndBotSessionEventContext::MODE_AUTO)
-					;
-
-					Queue::transferToNextSession(
-						limitTime: self::getTimeOutTransferToNextInQueue(),
-						endBotSessionContext: $context,
-					);
+					Queue::transferToNextSession(self::getTimeOutTransferToNextInQueue());
 				}
 			}
 		}

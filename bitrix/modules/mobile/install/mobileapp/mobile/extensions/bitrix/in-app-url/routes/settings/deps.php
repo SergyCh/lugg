@@ -1,14 +1,14 @@
 <?php
 
 return [
-	'components' => [
-		'settings', //@keep
-		'tab.presets', //@keep
-	],
 	'extensions' => [
+		'require-lazy',
 		'feature',
 		'feature-flag',
-		'in-app-url/widget-presenter',
-		'require-lazy',
+	],
+	'components' => [
+		'tab.presets',
+		'settings',
+		'qrauth',
 	],
 ];

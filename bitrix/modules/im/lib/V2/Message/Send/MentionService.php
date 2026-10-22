@@ -4,7 +4,6 @@ namespace Bitrix\Im\V2\Message\Send;
 
 use Bitrix\Im\Bot;
 use Bitrix\Im\Text;
-use Bitrix\Im\V2\Entity\User\Data\BotData;
 use Bitrix\Im\V2\Anchor\AnchorFeature;
 use Bitrix\Im\V2\Anchor\DI\AnchorContainer;
 use Bitrix\Im\V2\Entity\User\User;
@@ -287,7 +286,7 @@ class MentionService
 	{
 		$relation = $chat->getRelationByUserId($userId);
 
-		return $chat instanceof Chat\GroupChat && $chat->isOpen() && !$relation;
+		return ($chat instanceof Chat\OpenChannelChat || $chat instanceof Chat\OpenChat) && !$relation;
 	}
 
 	private function deleteMentionNotifications(Message $message, array $unmentionedUserIds): void
@@ -300,15 +299,7 @@ class MentionService
 
 	private function processBotExternalMention(Message $message): void
 	{
-		$botsInChat = $message->getChat()->getBotInChat();
-		$mentionedBotIds = $this->getExternalMentionedBotIds($message, $botsInChat);
-		$replyBotId = $this->getExternalReplyBotId($message, $botsInChat);
-
-		if ($replyBotId !== null)
-		{
-			$mentionedBotIds[$replyBotId] = $replyBotId;
-		}
-
+		$mentionedBotIds = $this->getExternalMentionedBotIds($message);
 		if (empty($mentionedBotIds))
 		{
 			return;
@@ -321,29 +312,7 @@ class MentionService
 		Bot::onExternalMention($message->getId(), $fields);
 	}
 
-	private function getExternalReplyBotId(Message $message, array $botsInChat): ?int
-	{
-		$replyMessage = $message->getReplyMessage();
-		if ($replyMessage === null)
-		{
-			return null;
-		}
-
-		$replyAuthorId = $replyMessage->getAuthorId();
-
-		if (!BotData::getInstance($replyAuthorId)->exists())
-		{
-			return null;
-		}
-		if (isset($botsInChat[$replyAuthorId]))
-		{
-			return null;
-		}
-
-		return $replyAuthorId;
-	}
-
-	private function getExternalMentionedBotIds(Message $message, array $botsInChat): array
+	private function getExternalMentionedBotIds(Message $message): array
 	{
 		$mentionedUsers = $message->getMentionedUserIds();
 		if (empty($mentionedUsers))
@@ -357,7 +326,9 @@ class MentionService
 			return [];
 		}
 
-		return array_diff_key($mentionedBots, $botsInChat);
+		$botInChat = $message->getChat()->getBotInChat();
+
+		return array_diff_key($mentionedBots, $botInChat);
 	}
 
 	private function addAnchors(Message $message, array $mentionedUserIds): void

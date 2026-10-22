@@ -159,18 +159,3 @@
 	height: 0;
 	margin-bottom: 0 !important;
 }
-
-.tasks-check-list-close-icon {
-	appearance: none;
-	-webkit-appearance: none;
-	background: none;
-	border: none;
-	padding: 0;
-	color: inherit;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 24px;
-	height: 24px;
-	line-height: 0;
-}

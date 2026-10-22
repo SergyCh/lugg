@@ -1,5 +1,4 @@
-import { resolveErrorHtml } from 'biconnector.error-message';
-import { FileExport } from 'biconnector.file-export';
+import { FileExport } from 'biconnector.dataset-import.file-export';
 import { LoadingPopup } from 'biconnector.loading-popup';
 import { Popup as MainPopup } from 'main.popup';
 import { Reflection, Loc, Text, ajax as Ajax, Tag } from 'main.core';
@@ -163,10 +162,10 @@ class ExternalDatasetManager
 							})
 							.catch((response) => {
 								deleteDatasetPopupInstance.hide();
-								this.#notifyError(
-									response,
-									Loc.getMessage('BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_DELETE_ERROR'),
-								);
+								if (response.errors)
+								{
+									this.#notifyErrors(response.errors);
+								}
 							})
 						;
 					},
@@ -218,10 +217,10 @@ class ExternalDatasetManager
 			})
 			.catch((response) => {
 				this.#grid.tableUnfade();
-				this.#notifyError(
-					response,
-					Loc.getMessage('BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_ERROR_SUPERSET_MSGVER_1'),
-				);
+				if (response.errors)
+				{
+					this.#notifyErrors(response.errors);
+				}
 			})
 		;
 	}
@@ -247,10 +246,10 @@ class ExternalDatasetManager
 			})
 			.catch((response) => {
 				this.#grid.tableUnfade();
-				this.#notifyError(
-					response,
-					Loc.getMessage('BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_ERROR_SUPERSET_MSGVER_1'),
-				);
+				if (response.errors)
+				{
+					this.#notifyErrors(response.errors);
+				}
 			})
 		;
 	}
@@ -262,11 +261,14 @@ class ExternalDatasetManager
 		});
 	}
 
-	#notifyError(response: Object, fallbackMessage: string): void
+	#notifyErrors(errors: Array): void
 	{
-		BX.UI.Notification.Center.notify({
-			content: resolveErrorHtml(response, fallbackMessage),
-		});
+		if (errors[0] && errors[0].message)
+		{
+			BX.UI.Notification.Center.notify({
+				content: Text.encode(errors[0].message),
+			});
+		}
 	}
 
 	#checkRelatedDatasets(datasetId: number): Promise<Array>
@@ -299,7 +301,7 @@ class ExternalDatasetManager
 					style: AirButtonStyle.PLAIN,
 					useAirDesign: true,
 					onclick: () => {
-						BX.BIConnector.DatasetImportV2.Slider.open(datasetType, datasetId, {}, {
+						BX.BIConnector.DatasetImport.Slider.open(datasetType, datasetId, {}, {
 							properties: {
 								isOpenInitially: false,
 								isOpenOnLoadData: false,

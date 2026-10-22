@@ -31,6 +31,6 @@ class TranslateDescriptionRepository extends BaseRepository
 			return;
 		}
 
-		RoleTranslateDescriptionTable::addMergeMulti($data, ignoreEvents: true);
+		RoleTranslateDescriptionTable::addMergeMulti($data);
 	}
 }

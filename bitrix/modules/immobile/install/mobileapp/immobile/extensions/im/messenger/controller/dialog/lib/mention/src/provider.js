@@ -3,13 +3,7 @@
  */
 jn.define('im/messenger/controller/dialog/lib/mention/provider', (require, exports, module) => {
 	const { Type } = require('type');
-	const {
-		ChatSearchProvider,
-		DialogLocalSearchStrategy,
-		DefaultServerSearchStrategy,
-		getWordsFromText,
-	} = require('im/messenger/lib/chat-search');
-	const { MentionConfig } = require('im/messenger/controller/dialog/lib/mention/config');
+	const { ChatSearchProvider, getWordsFromText } = require('im/messenger/lib/chat-search');
 	const { ChatService } = require('im/messenger/provider/services/chat');
 	const { Logger } = require('im/messenger/lib/logger');
 	const { UserType, DialogType } = require('im/messenger/const');
@@ -18,45 +12,18 @@ jn.define('im/messenger/controller/dialog/lib/mention/provider', (require, expor
 
 	const LIMIT_LOCAL_SEARCH_USERS = 100;
 
-	const DEFAULT_EXCEPT_DIALOG_TYPES = [
-		DialogType.copilot,
-		DialogType.lines,
-		DialogType.comment,
-		DialogType.tasksTask,
-	];
-
 	class MentionProvider extends ChatSearchProvider
 	{
 		/** @type {Record<string, boolean>} */
 		#membershipMap;
 		/** @type {boolean} */
 		#isMembershipMapLoaded;
-		/** @type {Promise<Array<string>>|null} */
-		#membershipLoadPromise = null;
 		/** @type {() => boolean} */
 		#canAddParticipants;
 
 		constructor(params)
 		{
-			const config = new MentionConfig();
-			const filter = params.filter ?? {};
-			const dialogTypes = filter.dialogTypes ?? [];
-			const exceptDialogTypes = Type.isArrayFilled(dialogTypes)
-				? []
-				: filter.exceptDialogTypes ?? DEFAULT_EXCEPT_DIALOG_TYPES;
-
-			super({
-				localStrategy: new DialogLocalSearchStrategy({ dialogTypes, exceptDialogTypes }),
-				serverStrategy: new DefaultServerSearchStrategy({ config }),
-			});
-			this.setCallbacks(params);
-
-			/**
-			 * @protected
-			 * @type {MentionConfig}
-			 */
-			this.config = config;
-
+			super(params);
 			this.dialogId = params.dialogId;
 			this.chatParticipants = [];
 			this.isChatParticipantsLoaded = false;
@@ -96,6 +63,7 @@ jn.define('im/messenger/controller/dialog/lib/mention/provider', (require, expor
 		 * @param {number} chatId
 		 */
 		initConfig({ chatId } = {}) {
+			super.initConfig();
 			if (chatId)
 			{
 				this.setOptionConfig(chatId);
@@ -147,9 +115,7 @@ jn.define('im/messenger/controller/dialog/lib/mention/provider', (require, expor
 				return false;
 			}
 
-			return userItem.type === UserType.user
-			&& Number(item.id) !== MessengerParams.getUserId()
-			&& userItem.active !== false;
+			return userItem.type === UserType.user && Number(item.id) !== MessengerParams.getUserId();
 		}
 
 		/**
@@ -187,7 +153,7 @@ jn.define('im/messenger/controller/dialog/lib/mention/provider', (require, expor
 				return;
 			}
 
-			await this.serverStrategy.storeUpdater.setUsersToModel(users);
+			await this.serverService.storeUpdater.setUsersToModel(users);
 
 			users.forEach((user) => {
 				const userId = user.id;
@@ -213,78 +179,21 @@ jn.define('im/messenger/controller/dialog/lib/mention/provider', (require, expor
 				return [];
 			}
 
-			if (this.#membershipLoadPromise)
-			{
-				return this.#membershipLoadPromise;
-			}
+			/** @type {DialoguesFilter} */
+			const filter = {
+				dialogTypes: [
+					DialogType.private,
+					DialogType.user,
+				],
+			};
 
-			this.#membershipLoadPromise = this.#loadChatUsersMembership(dialogHelper)
-				.finally(() => {
-					this.#membershipLoadPromise = null;
-				});
-
-			return this.#membershipLoadPromise;
-		}
-
-		/**
-		 * @param {DialogHelper} dialogHelper
-		 * @return {Promise<Array<string>>}
-		 */
-		async #loadChatUsersMembership(dialogHelper)
-		{
-			const localUsers = await this.localStrategy.preload({
-				types: [DialogType.private, DialogType.user],
-				limit: LIMIT_LOCAL_SEARCH_USERS,
-			});
-
+			const localUsers = await this.localService.search({ searchText: '', limit: LIMIT_LOCAL_SEARCH_USERS }, filter);
 			for (const userId of localUsers)
 			{
 				this.#membershipMap[userId] = false;
 			}
 
 			return this.#loadMembershipDataFromServer(localUsers, dialogHelper);
-		}
-
-		/**
-		 * Resolves chat membership for a single user: waits for the membership map
-		 * if it is still loading, falls back to a targeted server check for users
-		 * that did not get into the preloaded map (e.g. found via server search).
-		 * @param {string|number} userId
-		 * @return {Promise<boolean|null>} null when membership could not be resolved
-		 */
-		async resolveUserMembership(userId)
-		{
-			const dialogHelper = DialogHelper.createByDialogId(this.dialogId);
-			if (!dialogHelper)
-			{
-				return null;
-			}
-
-			if (!this.#isMembershipMapLoaded)
-			{
-				await this.loadChatUsersMembership();
-			}
-
-			const id = String(userId);
-			if (Type.isBoolean(this.#membershipMap[id]))
-			{
-				return this.#membershipMap[id];
-			}
-
-			try
-			{
-				const verifiedMembers = await this.chatService.verifyUsersChatMembership(dialogHelper.chatId, [id]);
-				const isMember = verifiedMembers.relations.some((member) => String(member.userId) === id);
-				this.#membershipMap[id] = isMember;
-
-				return isMember;
-			}
-			catch (error)
-			{
-				Logger.error(`${this.constructor.name}.resolveUserMembership error`, error);
-
-				return null;
-			}
 		}
 
 		/**
@@ -325,7 +234,7 @@ jn.define('im/messenger/controller/dialog/lib/mention/provider', (require, expor
 		 */
 		searchOnServer(searchingWords, originalQuery, localSearchingIds)
 		{
-			void this.serverStrategy.search(searchingWords, originalQuery)
+			void this.serverService.search(searchingWords, originalQuery, this.recentTab)
 				.then((response) => {
 					const { items } = response.dialog;
 
@@ -394,13 +303,15 @@ jn.define('im/messenger/controller/dialog/lib/mention/provider', (require, expor
 		{
 			try
 			{
-				return await this.localStrategy.search({
+				const searchParams = {
 					searchText: wordsFromText.join(' '),
-				});
+				};
+
+				return await this.localService.search(searchParams, this.filter);
 			}
 			catch (error)
 			{
-				this.logger.error(`${this.constructor.name}.#localSearch error:`, error);
+				this.logger.error(`${this.constructor.name}.#localSearchResult error:`, error);
 
 				return [];
 			}
@@ -413,13 +324,6 @@ jn.define('im/messenger/controller/dialog/lib/mention/provider', (require, expor
 		 */
 		async #loadMembershipDataFromServer(users, dialogHelper)
 		{
-			if (!Type.isArrayFilled(users))
-			{
-				this.#isMembershipMapLoaded = true;
-
-				return [];
-			}
-
 			const notParticipantsIds = new Set(users);
 
 			try

@@ -6,12 +6,6 @@
 	margin-bottom: 4px;
 }
 
-/* Matches the round player width so the quote neither widens nor shrinks the circle column */
-.bx-im-video-note__reply {
-	max-width: 260px;
-	margin-top: 0;
-}
-
 .bx-im-video-note__status_container {
 	position: absolute;
 	bottom: 0;

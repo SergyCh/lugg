@@ -1,5 +1,4 @@
 /* eslint-disable */
-
 BX.namespace("BX.Crm");
 
 //region EDITOR
@@ -30,8 +29,6 @@ if(typeof BX.Crm.EntityEditor === "undefined")
 
 		this._modeChangeNotifier = null;
 		this._controlChangeNotifier = null;
-
-		this._unavailableFieldsChecker = null;
 
 		this._entityCreateHandler = BX.delegate(this.onCreateHandler, this);
 		this._entityUpdateHandler = BX.delegate(this.onEntityUpdate, this);
@@ -74,15 +71,7 @@ if(typeof BX.Crm.EntityEditor === "undefined")
 				: null
 		;
 
-		const unavailableFields = settings.restrictions?.unavailableRequiredFields ?? {};
-		this._unavailableFieldsChecker = new BX.Crm.UnavailableFieldsChecker(unavailableFields);
-
 		BX.Crm.EntityEditor.superclass.initialize.apply(this, [id, settings]);
-
-		if (this._enableAjaxForm)
-		{
-			this.bindControllersToAjaxForms(this._ajaxForms);
-		}
 
 		this._modeChangeNotifier.notify([ this ]);
 
@@ -145,11 +134,6 @@ if(typeof BX.Crm.EntityEditor === "undefined")
 			'BX.UI.EntityEditor:onUserFieldFileUploadComplete',
 			this.onUploaderUploadComplete.bind(this),
 		);
-		BX.Event.EventEmitter.subscribe(
-			this,
-			'onControlChanged',
-			this.onControlChanged.bind(this),
-		);
 	};
 	BX.Crm.EntityEditor.prototype.deattachFromEvents = function()
 	{
@@ -172,10 +156,6 @@ if(typeof BX.Crm.EntityEditor === "undefined")
 		BX.Event.EventEmitter.unsubscribe(
 			'BX.UI.EntityEditor:onUserFieldFileUploadComplete',
 			this.onUploaderUploadComplete,
-		);
-		BX.Event.EventEmitter.unsubscribe(
-			'onControlChanged',
-			this.onControlChanged,
 		);
 	};
 	BX.Crm.EntityEditor.prototype.onUploaderUploadStart = function(event)
@@ -221,63 +201,31 @@ if(typeof BX.Crm.EntityEditor === "undefined")
 			}
 		}
 	};
-
-	BX.Crm.EntityEditor.prototype.onControlChanged = function(event)
-	{
-		if (this._mode !== BX.UI.EntityEditorMode.edit)
-		{
-			return;
-		}
-
-		const control = event.getData()[1]?.control;
-
-		if (control?.getId() !== 'STAGE_ID' && control?.getId() !== 'STATUS_ID')
-		{
-			return;
-		}
-
-		const stageId = control.getRuntimeValue() ?? null;
-
-		if (
-			this._unavailableFieldsChecker.hasUnavailableFieldsByStage(stageId)
-			|| (stageId === null && this._unavailableFieldsChecker.hasUnavailableFields())
-		)
-		{
-			this._toolPanel?.disableSaveButton();
-
-			this.showUnavailableFieldsPopup(this._toolPanel?._editButton, stageId);
-		}
-		else
-		{
-			this._toolPanel?.enableSaveButton();
-
-			this.hideUnavailableFieldsPopup();
-		}
-	}
-
 	BX.Crm.EntityEditor.prototype.enableQuickFormSaveButton = function()
 	{
 		if (
 			BX.Type.isNull(this.hostColumnForQuickEditor)
-			|| !this.hostColumnForQuickEditor.quickFormSaveButtonInstance
+			|| !BX.Type.isElementNode(this.hostColumnForQuickEditor.quickFormSaveButton)
 		)
 		{
 			return;
 		}
 
-		this.hostColumnForQuickEditor.quickFormSaveButtonInstance.setDisabled(false);
+		this.hostColumnForQuickEditor.quickFormSaveButton.classList.remove('ui-btn-disabled');
+		this.hostColumnForQuickEditor.quickFormSaveButton.disabled = false;
 	};
 	BX.Crm.EntityEditor.prototype.disableQuickFormSaveButton = function()
 	{
 		if (
 			BX.Type.isNull(this.hostColumnForQuickEditor)
-			|| !this.hostColumnForQuickEditor.quickFormSaveButtonInstance
+			|| !BX.Type.isElementNode(this.hostColumnForQuickEditor.quickFormSaveButton)
 		)
 		{
 			return;
 		}
 
-		this.hostColumnForQuickEditor.quickFormSaveButtonInstance.setDisabled(true);
+		this.hostColumnForQuickEditor.quickFormSaveButton.classList.add('ui-btn-disabled');
+		this.hostColumnForQuickEditor.quickFormSaveButton.disabled = true;
 	};
 	BX.Crm.EntityEditor.prototype.enableSaveButton = function()
 	{
@@ -437,34 +385,14 @@ if(typeof BX.Crm.EntityEditor === "undefined")
 	BX.Crm.EntityEditor.prototype.initializeAjaxForm = function()
 	{
 		BX.Crm.EntityEditor.superclass.initializeAjaxForm.apply(this);
-
 		BX.addCustomEvent(this._ajaxForm, "onAfterSubmit", this._afterFormSubmitHandler);
 		BX.addCustomEvent(this._ajaxForm, "onSubmitCancel", this._cancelFormSubmitHandler);
-
-		this.bindControllersToAjaxForms(this._ajaxForms);
-	};
-	BX.Crm.EntityEditor.prototype.bindControllersToAjaxForms = function(ajaxForms)
-	{
-		if (!BX.Type.isArray(this._controllers) || this._controllers.length === 0)
-		{
-			return;
-		}
-
-		this._controllers.forEach(
-			function(controller) {
-				if (BX.Type.isFunction(controller.bindToAjaxForms))
-				{
-					controller.bindToAjaxForms(ajaxForms || this._ajaxForms || this._ajaxForm);
-				}
-			},
-			this,
-		);
 	};
 	BX.Crm.EntityEditor.prototype.getAjaxFormConfigData = function()
 	{
 		return {
-			ACTION_ENTITY_TYPE: this.getEntityTypeForAction(),
-			ACTION_ENTITY_ID: this._entityId,
+			'ACTION_ENTITY_TYPE': this.getEntityTypeForAction(),
+			'ACTION_ENTITY_ID': this._entityId
 		};
 	};
 	BX.Crm.EntityEditor.prototype.releaseAjaxForm = function()
@@ -820,76 +748,6 @@ if(typeof BX.Crm.EntityEditor === "undefined")
 		BX.onCustomEvent(window, this.eventsNamespace + ":onLayout", [ this ]);
 	};
 	//endregion
-
-	BX.Crm.EntityEditor.prototype.showToolPanel = function()
-	{
-		BX.Crm.EntityEditor.superclass.showToolPanel.apply(this);
-
-		if (this._mode !== BX.UI.EntityEditorMode.edit)
-		{
-			return;
-		}
-
-		const stageControl = this.getControlById('STAGE_ID') ?? this.getControlById('STATUS_ID');
-		let stageId = stageControl?.getRuntimeValue() ?? null;
-
-		// Kanban quick form has no stage control: the stage is fixed by the host column
-		if (stageId === null && this.hostColumnForQuickEditor)
-		{
-			stageId = this.hostColumnForQuickEditor.getId()?.toString() ?? null;
-		}
-
-		if (!this.hasUnavailableFieldsByStage(stageId))
-		{
-			return;
-		}
-
-		// Kanban quick form: tool panel is disabled, popup must be anchored to the column's save button
-		const quickFormSaveButton = this.hostColumnForQuickEditor?.editorNodeCreate?.firstChild ?? null;
-		if (quickFormSaveButton)
-		{
-			// Do not (re)show the popup for a quick editor that is closing:
-			// cleanEditor() -> refreshLayout() -> showToolPanel() fires after cancel
-			if (!this.hostColumnForQuickEditor.isEditorOpen())
-			{
-				return;
-			}
-
-			this.disableQuickFormSaveButton();
-			BX.Dom.addClass(quickFormSaveButton, 'ui-btn-disabled');
-			this.showUnavailableFieldsPopup(quickFormSaveButton, stageId);
-
-			return;
-		}
-
-		if (this._toolPanel)
-		{
-			this._toolPanel.disableSaveButton();
-			this.showUnavailableFieldsPopup(this._toolPanel._editButton, stageId);
-		}
-	};
-
-	BX.Crm.EntityEditor.prototype.hasUnavailableFieldsByStage = function(stageId)
-	{
-		return this._unavailableFieldsChecker.hasUnavailableFieldsByStage(stageId);
-	}
-
-	BX.Crm.EntityEditor.prototype.showUnavailableFieldsPopup = function(target, stageId)
-	{
-		this._unavailableFieldsChecker.showPopup(target, stageId);
-	}
-
-	BX.Crm.EntityEditor.prototype.hideUnavailableFieldsPopup = function()
-	{
-		this._unavailableFieldsChecker.hidePopup()
-	}
-
-	BX.Crm.EntityEditor.prototype.hideToolPanel = function()
-	{
-		this.hideUnavailableFieldsPopup();
-		BX.Crm.EntityEditor.superclass.hideToolPanel.apply(this);
-	}
-
 	BX.Crm.EntityEditor.prototype.adjustTitle = function()
 	{
 		BX.Crm.EntityEditor.superclass.adjustTitle.apply(this);
@@ -920,9 +778,29 @@ if(typeof BX.Crm.EntityEditor === "undefined")
 		var wrapper = this._pageTitle.parentNode ? this._pageTitle.parentNode : this._pageTitle;
 		BX.addClass(wrapper, "crm-pagetitle");
 	};
-	// Suppress parent behavior: when bottom panel is hidden (kanban quick-form / popup),
-	// the parent injects a config-icon into the last section. CRM quick-form has no config control.
-	BX.Crm.EntityEditor.prototype.adjustButtons = function() {};
+	BX.Crm.EntityEditor.prototype.adjustButtons = function()
+	{
+		//Move configuration menu button to last section if bottom panel is hidden.
+		if(this._config.isScopeToggleEnabled() && !this._enableBottomPanel && this._controls.length > 0)
+		{
+			var lastSection = this._controls[this._controls.length - 1];
+			var sectionControls = lastSection.getChildren();
+			var lastSectionControl = sectionControls[sectionControls.length - 1];
+			lastSectionControl.ensureButtonPanelWrapperCreated().appendChild(
+				BX.create(
+					"span",
+					{
+						props:
+							{
+								className: this._config.getScope() === BX.UI.EntityConfigScope.common
+									? "crm-entity-card-common" : "crm-entity-card-private"
+							},
+						events: { click: BX.delegate(this.onConfigMenuButtonClick, this) }
+					}
+				)
+			);
+		}
+	};
 	BX.Crm.EntityEditor.prototype.addModeChangeListener = function(listener)
 	{
 		this._modeChangeNotifier.addListener(listener);

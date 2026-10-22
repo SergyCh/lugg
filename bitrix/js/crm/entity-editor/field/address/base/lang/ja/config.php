@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_ADDRESS_ADD"] = "追加";
+$MESS["CRM_ADDRESS_MODE_DETAILED"] = "詳細";
+$MESS["CRM_ADDRESS_MODE_SHORT"] = "短縮";
+$MESS["CRM_ADDRESS_SHOW_ALL"] = "詳細";
+$MESS["CRM_ADDRESS_TYPE"] = "アドレスタイプ";

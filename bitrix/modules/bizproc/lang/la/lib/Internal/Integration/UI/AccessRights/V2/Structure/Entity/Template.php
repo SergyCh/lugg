@@ -1,2 +1,0 @@
-<?php
-$MESS["BIZPROC_ACCESS_ENTITY_TEMPLATE_ALL_SELECTED_TITLE"] = "Todas las plantillas";

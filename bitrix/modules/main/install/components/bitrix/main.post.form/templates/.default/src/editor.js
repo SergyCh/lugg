@@ -759,14 +759,10 @@ export default class Editor
 		EventEmitter.emit(this.getEventObject(), 'onShowControllers', status === 'hide' ? 'hide' : 'show');
 	}
 
-	showCopilot(copilot: HTMLElement): void
+	showCopilot(): void
 	{
-		const editor = this.getEditor();
-		editor.SetView('wysiwyg');
-		if (editor.ShowCopilotAtTheBottom(copilot))
-		{
-			editor.iframeView.GetSelection().removeAllRanges();
-		}
+		this.getEditor().SetView('wysiwyg');
+		this.getEditor().ShowCopilotAtTheBottom();
 	}
 
 	isTextCopilotEnabledBySettings()

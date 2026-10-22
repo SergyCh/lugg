@@ -1,23 +1,19 @@
 import { type JsonObject } from 'main.core';
 import { type EventEmitter } from 'main.core.events';
 
-import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
+import { BaseRecentList } from 'im.v2.component.list.items.base';
 import { RecentType } from 'im.v2.const';
 import { DraftManager } from 'im.v2.lib.draft';
-import { CollabManager } from 'im.v2.lib.collab';
 import { type ImModelRecentItem } from 'im.v2.model';
-import { RecentEmptyState } from 'im.v2.component.list.items.elements.empty-state';
 
 import { CollabService } from '../classes/services/collab';
-import { CollabRecentMenu } from '../classes/context-menu';
-
-export { CollabUnreadList } from './unread/list';
+import { CollabRecentMenu } from '../classes/context-menu-manager';
+import { EmptyState } from './empty-state';
 
 // @vue/component
 export const CollabList = {
 	name: 'CollabList',
-	components: { BaseRecentList, RecentEmptyState },
-	mixins: [ItemContextMenuMixin],
+	components: { EmptyState, BaseRecentList },
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -28,18 +24,9 @@ export const CollabList = {
 		};
 	},
 	computed: {
-		RecentType: () => RecentType,
 		collection(): ImModelRecentItem[]
 		{
 			return this.$store.getters['recent/getSortedCollection']({ type: RecentType.collab });
-		},
-		emptyStateTitle(): string
-		{
-			return CollabManager.getListEmptyStateText();
-		},
-		emptyStateSubtitle(): string
-		{
-			return CollabManager.getListEmptyStateSubtitleText();
 		},
 	},
 	async created()
@@ -122,16 +109,11 @@ export const CollabList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>
 			<template #empty-state>
-				<RecentEmptyState 
-					:title="emptyStateTitle"
-					:subtitle="emptyStateSubtitle"
-					:recentSection="RecentType.collab"
-				/>
+				<EmptyState />
 			</template>
 		</BaseRecentList>
 	`,

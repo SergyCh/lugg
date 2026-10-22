@@ -276,19 +276,12 @@ class MemberService
 		return new Main\Result();
 	}
 
-	/**
-	 * @param bool $keepSavedReminderTypes members are recreated here, so a member that comes without a
-	 * reminder frequency inherits the one its role already has on the document. Only the parties step
-	 * of the wizard asks for it: it edits a document whose settings the user has already seen, while
-	 * sending a document composes its members anew and starts from the defaults.
-	 */
 	public function setupB2eMembers(
 		string $documentUid,
 		Item\MemberCollection $memberCollection,
 		int $representativeId,
 		bool $skipPermissionCheck = false,
 		bool $excludeRejected = true,
-		bool $keepSavedReminderTypes = false,
 	): Main\Result
 	{
 		$document = $this->documentRepository->getByUid($documentUid);
@@ -403,11 +396,6 @@ class MemberService
 			$assignee->presetId ??= $savedAssignee->presetId;
 		}
 
-		if ($keepSavedReminderTypes)
-		{
-			$this->applySavedReminderTypes($document->id, $memberCollection);
-		}
-
 		$result = $this->cleanByDocumentId($document->id);
 		if (!$result->isSuccess())
 		{
@@ -498,38 +486,6 @@ class MemberService
 		}
 
 		return new Main\Result();
-	}
-
-	/**
-	 * Setting up the parties recreates the members, and the wizard sends no reminder frequency with
-	 * them: it is chosen per role on a later step. Without carrying the stored frequency over, a
-	 * document that already has one (a copy of a template) loses it. A frequency that did come from
-	 * the wizard is an explicit choice and stays untouched.
-	 */
-	private function applySavedReminderTypes(int $documentId, Item\MemberCollection $memberCollection): void
-	{
-		$savedReminderTypes = $this->memberRepository->listReminderTypesByDocumentIdIndexedByRole($documentId);
-		if ($savedReminderTypes === [])
-		{
-			return;
-		}
-
-		foreach ($memberCollection as $member)
-		{
-			if (
-				$member->role === null
-				|| $member->reminder->type !== Type\Member\Notification\ReminderType::NONE
-			)
-			{
-				continue;
-			}
-
-			$savedReminderType = $savedReminderTypes[$member->role] ?? null;
-			if ($savedReminderType !== null)
-			{
-				$member->reminder->type = $savedReminderType;
-			}
-		}
 	}
 
 	public function getUniqueSignersCount(Item\Hr\EntitySelector\EntityCollection $entityCollection, bool $excludeRejected = true): Main\Result
@@ -1064,24 +1020,6 @@ class MemberService
 		;
 	}
 
-	public function getMemberRepresentedNameForTriggerPayload(
-		Item\Member $member,
-		?Item\Document $document = null,
-		?int $userId = null,
-	): ?string
-	{
-		$userId ??= $this->getUserIdForMember($member, $document);
-
-		if ($userId)
-		{
-			return $this->getUserRepresentedName($userId);
-		}
-
-		return MemberDataPicker::createByMember($member)
-			->getName()
-		;
-	}
-
 	public function getUserRepresentedName(int $userId): string
 	{
 		$name = $this->profileProvider->loadFieldData($userId, 'UF_LEGAL_NAME')->value;
@@ -1219,15 +1157,6 @@ class MemberService
 		)->isEmpty();
 	}
 
-	/**
-	 * @param list<int> $documentIds
-	 * @return list<int> ids of documents having at least one signer in DONE status
-	 */
-	public function listDocumentIdsWithSuccessfulSigners(array $documentIds): array
-	{
-		return $this->memberRepository->listDocumentIdsWithSuccessfulSigners($documentIds);
-	}
-
 	public function getByDocumentIdWithRole(int $documentId, string $role): ?Item\Member
 	{
 		return $this->memberRepository->getByDocumentIdWithRole($documentId, $role);
@@ -1314,22 +1243,5 @@ class MemberService
 	public function listAssigneesWithResultFileMissing(): Item\MemberCollection
 	{
 		return $this->memberRepository->listDoneAssigneesWithoutResultFile();
-	}
-
-	/**
-	 *@param int[] $documentIds
-	 *@return int[]
-	 */
-	public function getDocumentIdsForEntityTypeWithRole(array $documentIds, string $entityType, string $role): array
-	{
-		if (
-			!in_array($entityType, EntityType::getAll(), true) ||
-			!in_array($role, Role::getAll(), true)
-		)
-		{
-			return [];
-		}
-
-		return $this->memberRepository->getDocumentIdsForEntityTypeWithRole($documentIds, $entityType, $role);
 	}
 }

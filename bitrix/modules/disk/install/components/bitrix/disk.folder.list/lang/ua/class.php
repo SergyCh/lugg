@@ -1,13 +1,11 @@
 <?php
 $MESS["DISK_ACTION_SAVE_TO_OWN_FILES"] = "Зберегти на Бітрікс24.Диск";
 $MESS["DISK_FOLDER_FILTER_CREATED_BY"] = "Хто створив";
-$MESS["DISK_FOLDER_LIST_ACCESS_BY_LINK"] = "Доступ за посиланням";
 $MESS["DISK_FOLDER_LIST_ACT_BIZPROC_OLD_TEMPLATE"] = "(Старий шаблон)";
 $MESS["DISK_FOLDER_LIST_ACT_CONNECT"] = "Підключити до Диску";
 $MESS["DISK_FOLDER_LIST_ACT_COPIED_INTERNAL_LINK"] = "Посилання скопійованo в буфер";
 $MESS["DISK_FOLDER_LIST_ACT_COPY"] = "Копіювати";
 $MESS["DISK_FOLDER_LIST_ACT_COPY_INTERNAL_LINK"] = "Скопіювати внутрішнє посилання";
-$MESS["DISK_FOLDER_LIST_ACT_COPY_LINK"] = "Копіювати посилання";
 $MESS["DISK_FOLDER_LIST_ACT_DETAILS"] = "Детальніше";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD"] = "Завантажити";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD_ERROR"] = "Не вдалося створити архів для завантаження. Можливо, папка надто велика або ви вибрали забагато файлів. Спробуйте зменшити обсяг даних і повторіть спробу.";
@@ -19,7 +17,7 @@ $MESS["DISK_FOLDER_LIST_ACT_MOVE"] = "Перемістити";
 $MESS["DISK_FOLDER_LIST_ACT_OPEN"] = "Відкрити";
 $MESS["DISK_FOLDER_LIST_ACT_RENAME"] = "Перейменувати";
 $MESS["DISK_FOLDER_LIST_ACT_RIGHTS_SETTINGS"] = "Права доступу";
-$MESS["DISK_FOLDER_LIST_ACT_SHARE_COMPLEX"] = "Доступ за посиланням";
+$MESS["DISK_FOLDER_LIST_ACT_SHARE_COMPLEX"] = "Поділитись";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_HISTORY"] = "Історія змін";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL"] = "Параметри спільного доступу";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL_2"] = "Загальний доступ";

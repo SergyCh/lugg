@@ -12,7 +12,6 @@ $MESS["TASK_LIST_ACCESS_DENIED"] = "Sie können die Aufgabenliste nicht anzeigen
 $MESS["TASK_LIST_ACCESS_DENIED_V2"] = "Sie haben nicht genügend Rechte, um die Aufgabenliste anzuzeigen. Bitte wenden Sie sich an Ihren Vorgesetzten oder Bitrix24 Administrator.";
 $MESS["TASK_LIST_ACCESS_TO_GROUP_DENIED"] = "Sie können die Aufgabenliste für diese Gruppe nicht anzeigen, weil Sie nicht genügend Rechte haben.";
 $MESS["TASK_LIST_ACCESS_TO_GROUP_DENIED_V2"] = "Sie haben nicht genügend Rechte, um die Aufgabenliste der Arbeitsgruppe anzuzeigen. Bitte wenden Sie sich an Ihren Vorgesetzten oder Bitrix24 Administrator.";
-$MESS["TASK_LIST_ACCESS_TO_GROUP_DENIED_V3"] = "Sie haben nicht genügend Rechte, um Aufgaben in diesem Projekt anzuzeigen.";
 $MESS["TASK_LIST_COLUMN_NOT_EMPTY"] = "Es gibt Aufgaben in dieser Phase. Sie sollen diese Aufgaben verschieben, bevor Sie die Phase löschen.";
 $MESS["TASK_LIST_COLUMN_TITLE_EMPTY"] = "Phasenname kann nicht leer sein.";
 $MESS["TASK_LIST_ERROR_CHANGE_DEADLINE"] = "Aufgabenfrist kann nicht geändert werden.";

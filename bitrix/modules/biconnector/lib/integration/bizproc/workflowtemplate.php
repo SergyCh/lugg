@@ -54,13 +54,10 @@ class WorkflowTemplate extends Dataset
 
 	protected function getFields(): array
 	{
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
-		$helper = $this->getSqlHelper();
-
 		$userJoin = $this->createJoin(
-			'BP_USER',
-			"INNER JOIN b_user BP_USER ON BP_USER.ID = {$this->getAliasFieldName('USER_ID')}",
-			"LEFT JOIN b_user BP_USER ON BP_USER.ID = {$this->getAliasFieldName('USER_ID')}"
+			'USER',
+			"INNER JOIN b_user USER ON USER.ID = {$this->getAliasFieldName('USER_ID')}",
+			"LEFT JOIN b_user USER ON USER.ID = {$this->getAliasFieldName('USER_ID')}"
 		);
 
 		return [
@@ -69,13 +66,15 @@ class WorkflowTemplate extends Dataset
 			,
 			(new StringField('WORKFLOW_TEMPLATE'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('ID'), "']'")},
+							' ', 
+							concat('[', {$this->getAliasFieldName('ID')}, ']'), 
 							nullif({$this->getAliasFieldName('NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 			,
 			(new StringField('MODULE_ID')),
@@ -94,44 +93,60 @@ class WorkflowTemplate extends Dataset
 			,
 			(new StringField('IS_MODIFIED'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('IS_MODIFIED')} = 'Y' THEN 'Y' ELSE 'N' END"
+					if(
+						{$this->getAliasFieldName('IS_MODIFIED')} = 'Y',
+						'Y',
+						'N'
+					)"
 				)
 			,
 			(new IntegerField('USER_ID')),
 			(new StringField('USER_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('USER_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('USER_ID')} > 0,
 						concat_ws(
-							' ',
-							nullif({$userJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$userJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$userJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($userJoin)
 			,
 			(new StringField('USER'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('USER_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('USER_ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('USER_ID'), "']'")},
-							nullif({$userJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							concat('[', {$this->getAliasFieldName('USER_ID')}, ']'), 
+							nullif({$userJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$userJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($userJoin)
 			,
 			(new StringField('SYSTEM_CODE')),
 			(new StringField('IS_SYSTEM'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('IS_SYSTEM')} = 'Y' THEN 'Y' ELSE 'N' END"
+					if(
+						{$this->getAliasFieldName('IS_SYSTEM')} = 'Y',
+						'Y',
+						'N'
+					)"
 				)
 			,
 			(new StringField('ACTIVE'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('ACTIVE')} = 'Y' THEN 'Y' ELSE 'N' END"
+					if(
+						{$this->getAliasFieldName('ACTIVE')} = 'Y',
+						'Y',
+						'N'
+					)"
 				)
 			,
 			(new StringField('TYPE')),

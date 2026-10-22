@@ -28,7 +28,6 @@ jn.define('im/messenger/const/dialog-type', (require, exports, module) => {
 		generalChannel: 'generalChannel',
 		collab: 'collab',
 		tasksTask: 'tasksTask', // task comment chat
-		vibecodeApp: 'vibecodeApp',
 		aiAssistant: 'aiAssistant',
 	});
 

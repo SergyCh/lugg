@@ -1,5 +1,8 @@
 <?php
 
+use Bitrix\Main\Config\Option;
+use Bitrix\Main\Loader;
+
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 {
 	die();
@@ -9,16 +12,15 @@ return [
 	'css' => 'dist/transfer-to-intranet.bundle.css',
 	'js' => 'dist/transfer-to-intranet.bundle.js',
 	'rel' => [
-		'intranet.department-control',
-		'intranet.user.department-popup',
-		'main.core',
-		'main.core.events',
 		'main.popup',
-		'ui.avatar',
-		'ui.buttons',
-		'ui.confetti',
-		'ui.fonts.inter',
 		'ui.lottie',
+		'ui.confetti',
+		'main.core',
+		'ui.buttons',
+		'intranet.department-control',
+		'ui.avatar',
+		'main.core.events',
+		'ui.fonts.inter',
 	],
 	'skip_core' => false,
 ];

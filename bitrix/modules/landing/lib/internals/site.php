@@ -331,10 +331,11 @@ class SiteTable extends Entity\DataManager
 		//$tasks = Rights::getAccessTasksReferences();
 		//$readCode = Rights::ACCESS_TYPES['denied'];
 		$extendedRights = Rights::isExtendedMode();
-		// no local cache of the ids: the scope is switched per command inside a single process
-		// (REST / AJAX batch), and a method-static copy would survive the switch and join the next
-		// section against the role ids of the previous one. Role keeps its own cache per type.
-		$expectedRoles = Role::getExpectedRoleIds();
+		static $expectedRoles = null;
+		if ($expectedRoles === null)
+		{
+			$expectedRoles = Role::getExpectedRoleIds();
+		}
 
 		// create runtime fields
 		$runtimeParams = [];
@@ -746,17 +747,6 @@ class SiteTable extends Entity\DataManager
 					new Entity\EntityError(
 						Loc::getMessage('LANDING_TABLE_ERROR_SITE_SLASH_IS_NOT_ALLOWED'),
 						'SLASH_IS_NOT_ALLOWED'
-					)
-				));
-				return $result;
-			}
-			if (!\Bitrix\Landing\Security\SyspageUrl::isSafeCode((string)$fields['CODE']))
-			{
-				$result->unsetFields($unsetFields);
-				$result->setErrors(array(
-					new Entity\EntityError(
-						'Site address contains forbidden characters.',
-						'WRONG_CODE_CHARS'
 					)
 				));
 				return $result;
@@ -1648,7 +1638,6 @@ class SiteTable extends Entity\DataManager
 			\Bitrix\Landing\Folder::deleteForSite($primary['ID']);
 			\Bitrix\Landing\Site\Cookies::removeAgreementsForSite($primary['ID']);
 			BindingTable::siteClear($primary['ID']);
-			Site\Scope\Group::resetRuntimeCache((int)$primary['ID']);
 
 			if (\Bitrix\Main\Loader::includeModule('ai'))
 			{

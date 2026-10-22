@@ -24,10 +24,9 @@ jn.define('im/messenger/controller/navigation/src/nested/opener', (require, expo
 		/**
 		 * Opens the nested tab widget for the given parent chat.
 		 * @param {number} chatId — chatId of the parent chat
-		 * @param code
 		 * @returns {Promise<{widget: object, title: string}>}
 		 */
-		async open(chatId, code)
+		async open(chatId)
 		{
 			const store = serviceLocator.get('core').getStore();
 			const dialog = store.getters['dialoguesModel/getByChatId'](chatId);
@@ -56,7 +55,6 @@ jn.define('im/messenger/controller/navigation/src/nested/opener', (require, expo
 					type: 'common',
 					avatar,
 				},
-				code,
 				rightButtons: rightButtonsStub,
 				grabTitle: false,
 				tabs: {

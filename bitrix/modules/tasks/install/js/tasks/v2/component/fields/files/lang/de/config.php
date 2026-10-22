@@ -1,9 +1,7 @@
 <?php
 $MESS["TASKS_V2_FILES_ADD"] = "Hinzufügen";
-$MESS["TASKS_V2_FILES_ARIA_LABEL"] = "Dateien hochladen";
 $MESS["TASKS_V2_FILES_CLEAR"] = "Alle löschen";
 $MESS["TASKS_V2_FILES_COUNT"] = "Dateien: #COUNT#";
-$MESS["TASKS_V2_FILES_COUNT_ARIA_LABEL"] = "Dateien hochladen: #COUNT#";
 $MESS["TASKS_V2_FILES_DOWNLOAD_ARCHIVE"] = "Alles herunterladen (#FILES_SIZE#)";
 $MESS["TASKS_V2_FILES_LOADING"] = "Dateien werden geladen";
 $MESS["TASKS_V2_FILES_MORE"] = "mehr";

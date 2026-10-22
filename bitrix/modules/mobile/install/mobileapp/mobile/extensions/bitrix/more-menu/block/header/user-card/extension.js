@@ -41,7 +41,6 @@ jn.define('more-menu/block/header/user-card', (require, exports, module) => {
 					{
 						style: {
 							marginTop: Indent.XL2.toNumber(),
-							alignSelf: 'stretch',
 						},
 					},
 					this.renderDetails(),
@@ -97,8 +96,7 @@ jn.define('more-menu/block/header/user-card', (require, exports, module) => {
 						style: {
 							flexDirection: 'row',
 							alignItems: 'center',
-							alignSelf: 'stretch',
-							justifyContent: 'center',
+							flexShrink: 2,
 						},
 					},
 					Text2({

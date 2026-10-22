@@ -3,7 +3,6 @@
 return [
 	'extensions' => [
 		'tokens',
-		'ui-system/typography/text',
 		'bottom-sheet',
 		'ui-system/form/inputs/string',
 		'ui-system/form/buttons/button',

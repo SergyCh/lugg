@@ -1,7 +1,5 @@
 <?php
 
-use Bitrix\Main\Web\Uri;
-
 IncludeModuleLangFile(__FILE__);
 
 /**
@@ -200,12 +198,12 @@ class CCatalogMenu extends CAdminMenu
 				if ($tmp[0] == "find_section_section")
 					$tmp[0] = "filter_section";
 
-				$urlCurrent = (string)(new Uri($urlCurrent))->deleteParams([$tmp[0]]);
+				$urlCurrent = CHTTP::urlDeleteParams($urlCurrent, array($tmp[0]));
 				$arUrlAdd[$tmp[0]] = $tmp[1];
 			}
 		}
 
-		$url = (string)(new Uri($urlCurrent))->addParams($arUrlAdd);
+		$url = CHTTP::urlAddParams($urlCurrent, $arUrlAdd, array("encode", "skip_empty"));
 		$submenu["url"] = $url;
 
 		if (isset($submenu["items"]) && count($submenu["items"]) > 0)

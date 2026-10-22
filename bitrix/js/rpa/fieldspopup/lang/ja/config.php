@@ -1,0 +1,4 @@
+<?
+$MESS["RPA_POPUP_CANCEL_BUTTON"] = "キャンセル";
+$MESS["RPA_POPUP_SAVE_BUTTON"] = "保存";
+?>

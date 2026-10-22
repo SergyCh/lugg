@@ -15,7 +15,6 @@ use Bitrix\ImOpenLines\Common;
 use Bitrix\ImOpenLines\Config;
 use Bitrix\ImOpenlines\Security\Permissions;
 use Bitrix\ImOpenLines\V2\Queue\Queue;
-use Bitrix\ImOpenLines\V2\Queue\QueueItem;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
@@ -229,9 +228,8 @@ final class CBPImOpenLinesBotSettingsActivity extends BaseActivity implements IB
 		}
 
 		$botId = OpenLinesBizprocBot::registerOrUpdate(
-			$this->getBotCode(),
-			$botName,
-			(int)$this->getWorkflowTemplateId(),
+			botCode: $this->getBotCode(),
+			botName: $botName,
 		);
 
 		if ($botId === null)
@@ -319,9 +317,9 @@ final class CBPImOpenLinesBotSettingsActivity extends BaseActivity implements IB
 			{
 				$error = new Error(
 					Loc::getMessage(
-						'IMOL_BOT_SETTINGS_ACTIVITY_ERROR_QUEUE_CONFIG_NOT_FOUND_MSGVER_1',
+						'IMOL_BOT_SETTINGS_ACTIVITY_ERROR_QUEUE_CONFIG_NOT_FOUND',
 						[
-							'#LINE#' => $this->formatOpenLineName($queue),
+							'#LINE#' => htmlspecialcharsbx($queue->getName()),
 						],
 					)
 				);
@@ -344,7 +342,7 @@ final class CBPImOpenLinesBotSettingsActivity extends BaseActivity implements IB
 					Loc::getMessage(
 						'IMOL_BOT_SETTINGS_ACTIVITY_ERROR_QUEUE_HAS_WELCOME_BOT',
 						[
-							'#LINE#' => $this->formatOpenLineName($queue),
+							'#LINE#' => htmlspecialcharsbx($queue->getName()),
 							'[link]' => "<a href='{$queueUrl}'>",
 							'[/link]' => '</a>',
 						],
@@ -368,9 +366,9 @@ final class CBPImOpenLinesBotSettingsActivity extends BaseActivity implements IB
 			{
 				$error = new Error(
 					Loc::getMessage(
-						'IMOL_BOT_SETTINGS_ACTIVITY_ERROR_CANNOT_QUEUE_UPDATE_MSGVER_1',
+						'IMOL_BOT_SETTINGS_ACTIVITY_ERROR_CANNOT_QUEUE_UPDATE',
 						[
-							'#LINE#' => $this->formatOpenLineName($queue),
+							'#LINE#' => htmlspecialcharsbx($queue->getName()),
 							'[link]' => '<a href="/crm">',
 							'[/link]' => '</a>',
 						],
@@ -382,12 +380,7 @@ final class CBPImOpenLinesBotSettingsActivity extends BaseActivity implements IB
 				continue;
 			}
 
-			$connectedQueues[] = Loc::getMessage(
-				'IMOL_BOT_SETTINGS_ACTIVITY_OPENLINE_NAME_WITH_QUOTE',
-				[
-					'#LINE#' => $this->formatOpenLineName($queue),
-				],
-			);
+			$connectedQueues[] = htmlspecialcharsbx($queue->getName());
 		}
 
 		$this->{self::RETURN_PARAM_SUCCESS_QUEUE_CONNECTED_LIST} = implode(', ', $connectedQueues);
@@ -581,10 +574,5 @@ final class CBPImOpenLinesBotSettingsActivity extends BaseActivity implements IB
 	protected static function getFileName(): string
 	{
 		return __FILE__;
-	}
-
-	private function formatOpenLineName(QueueItem $queue): string
-	{
-		return htmlspecialcharsbx(trim((string)$queue->getName(), ' '));
 	}
 }

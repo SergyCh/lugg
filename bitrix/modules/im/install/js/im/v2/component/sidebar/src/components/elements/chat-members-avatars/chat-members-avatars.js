@@ -1,17 +1,16 @@
-import { type JsonObject } from 'main.core';
-import { type EventEmitter } from 'main.core.events';
-import { type BitrixVueComponentProps } from 'ui.vue3';
-
-import { ChatAvatar, AvatarSize } from 'im.v2.component.elements.avatar';
-import { ChatButton, ButtonSize, ButtonColor } from 'im.v2.component.elements.button';
-import { AddToChat, AddToCollab } from 'im.v2.component.entity-selector';
-import { ActionByRole, ChatType, EventType, SidebarDetailBlock } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { PermissionManager } from 'im.v2.lib.permission';
-import { CollabManager } from 'im.v2.lib.collab';
-import { type ImModelChat } from 'im.v2.model';
+import { AddToChat, AddToCollab } from 'im.v2.component.entity-selector';
+import { ActionByRole, ChatType, EventType, SidebarDetailBlock } from 'im.v2.const';
+import { ChatButton, ButtonSize, ButtonColor } from 'im.v2.component.elements.button';
+import { ChatAvatar, AvatarSize } from 'im.v2.component.elements.avatar';
 
 import './chat-members-avatars.css';
+
+import type { JsonObject } from 'main.core';
+import type { EventEmitter } from 'main.core.events';
+import type { ImModelChat } from 'im.v2.model';
+import type { BitrixVueComponentProps } from 'ui.vue3';
 
 // @vue/component
 export const ChatMembersAvatars = {
@@ -60,7 +59,10 @@ export const ChatMembersAvatars = {
 		},
 		canInviteMembers(): boolean
 		{
-			return PermissionManager.getInstance().canManageUsersAdd(this.dialogId);
+			return PermissionManager.getInstance().canPerformActionByRole(
+				ActionByRole.extend,
+				this.dialogId,
+			);
 		},
 		usersInChatCount(): number
 		{
@@ -76,7 +78,7 @@ export const ChatMembersAvatars = {
 		},
 		addUsersButtonColor(): ButtonColor
 		{
-			if (this.isCollab && CollabManager.shouldUseAccentColor(this.dialog))
+			if (this.isCollab)
 			{
 				return this.ButtonColor.Collab;
 			}
@@ -85,7 +87,7 @@ export const ChatMembersAvatars = {
 		},
 		addMembersPopupComponent(): BitrixVueComponentProps
 		{
-			return this.isCollab ? AddToCollab : AddToChat;
+			return this.dialog.type === ChatType.collab ? AddToCollab : AddToChat;
 		},
 	},
 	methods:

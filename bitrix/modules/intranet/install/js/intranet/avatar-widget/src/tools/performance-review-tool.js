@@ -7,9 +7,9 @@ export class PerformanceReviewTool extends BaseSecondaryTool
 		return '--o-feedback';
 	}
 
-	getHref(): string
+	onClick(): void
 	{
-		return this.options.path;
+		document.location.href = this.options.path;
 	}
 
 	getId(): string

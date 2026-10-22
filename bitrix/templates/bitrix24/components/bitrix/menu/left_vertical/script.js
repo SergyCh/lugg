@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, ui_cnt, main_core_events, main_popup, ui_buttons, main_loader, ui_dialogs_messagebox, main_core_event, ui_bannerDispatcher, main_core_cache, main_sidepanel) {
+(function (exports, main_core, ui_cnt, main_core_events, main_popup, ui_buttons, ui_dialogs_messagebox, main_core_event, ui_bannerDispatcher, main_core_cache, main_sidepanel) {
 	'use strict';
 
 	class Options {
@@ -22,7 +22,7 @@ this.BX = this.BX || {};
 	}
 
 	class DefaultController {
-		popup = null;
+		#popup = null;
 		constructor(container, {
 			events
 		}) {
@@ -38,29 +38,26 @@ this.BX = this.BX || {};
 		}
 		createPopup() {}
 		getPopup() {
-			return this.popup;
-		}
-		bindPopupEvents() {
-			main_core_events.EventEmitter.subscribe(this.popup, 'onClose', () => {
-				main_core_events.EventEmitter.emit(this, Options.eventName('onClose'));
-			});
-			main_core_events.EventEmitter.subscribe(this.popup, 'onShow', () => {
-				main_core_events.EventEmitter.emit(this, Options.eventName('onShow'));
-			});
-			main_core_events.EventEmitter.subscribe(this.popup, 'onDestroy', () => {
-				this.popup = null;
-			});
+			return this.#popup;
 		}
 		show() {
-			if (this.popup === null) {
-				this.popup = this.createPopup(...arguments);
-				this.bindPopupEvents();
+			if (this.#popup === null) {
+				this.#popup = this.createPopup(...arguments);
+				main_core_events.EventEmitter.subscribe(this.#popup, 'onClose', () => {
+					main_core_events.EventEmitter.emit(this, Options.eventName('onClose'));
+				});
+				main_core_events.EventEmitter.subscribe(this.#popup, 'onShow', () => {
+					main_core_events.EventEmitter.emit(this, Options.eventName('onShow'));
+				});
+				main_core_events.EventEmitter.subscribe(this.#popup, 'onDestroy', () => {
+					this.#popup = null;
+				});
 			}
-			this.popup.show();
+			this.#popup.show();
 		}
 		hide() {
-			if (this.popup) {
-				this.popup.close();
+			if (this.#popup) {
+				this.#popup.close();
 			}
 		}
 	}
@@ -182,26 +179,13 @@ this.BX = this.BX || {};
 		isReady = true;
 		#unavailableToolPopup;
 		#mode;
-		constructor(container, {
-			events
-		}, currentPresetId) {
-			super(container, {
-				events
-			});
-			this.currentPresetId = currentPresetId;
-		}
 		createPopup(mode) {
-			this.#mode = mode;
 			let button;
-			const content = main_core.Tag.render`
-			<div class="left-menu-popup-wrapper-skeleton"><div>
-		`;
-			new main_loader.Loader({
-				size: 100
-			}).show(content);
-			const popup = main_popup.PopupManager.create(this.constructor.name.toString(), null, {
+			this.#mode = mode;
+			const content = document.querySelector('#left-menu-preset-popup').cloneNode(true);
+			return main_popup.PopupManager.create(this.constructor.name.toString(), null, {
 				overlay: true,
-				contentColor: 'white',
+				contentColor: "white",
 				contentNoPaddings: true,
 				lightShadow: true,
 				draggable: {
@@ -212,7 +196,22 @@ this.BX = this.BX || {};
 				offsetLeft: 20,
 				cacheable: false,
 				closeIcon: true,
-				content,
+				content: content,
+				events: {
+					onFirstShow: () => {
+						[...content.querySelectorAll('.js-left-menu-preset-item')].forEach(node => {
+							node.addEventListener('click', () => {
+								const radio = node.querySelector('input[type="radio"]');
+								if (radio) {
+									radio.checked = true;
+								}
+								[...content.querySelectorAll('.js-left-menu-preset-item')].forEach(otherNode => {
+									otherNode.classList[otherNode === node ? 'add' : 'remove']('left-menu-popup-selected');
+								});
+							});
+						});
+					}
+				},
 				buttons: [button = new ui_buttons.CreateButton({
 					text: main_core.Loc.getMessage('MENU_CONFIRM_BUTTON'),
 					onclick: () => {
@@ -233,7 +232,7 @@ this.BX = this.BX || {};
 							promise.then(response => {
 								button.setWaiting(false);
 								this.hide();
-								if (response.data.hasOwnProperty('url')) {
+								if (response.data.hasOwnProperty("url")) {
 									document.location.href = response.data.url;
 								} else {
 									document.location.reload();
@@ -251,22 +250,6 @@ this.BX = this.BX || {};
 					}
 				})]
 			});
-			main_core.Runtime.loadExtension('intranet.menu-preset').then(exports => {
-				const menuPreset = new exports.MenuPreset({
-					containerNode: document.querySelector('#left-menu-preset-popup'),
-					currentPresetId: this.currentPresetId
-				});
-				popup.setContent(menuPreset.getContent());
-				popup.adjustPosition();
-			}).catch(() => {});
-			return popup;
-		}
-		show(mode) {
-			if (this.popup === null) {
-				this.popup = this.createPopup(mode);
-				this.bindPopupEvents();
-			}
-			this.popup.show();
 		}
 		getMode() {
 			return this.#mode;
@@ -588,7 +571,6 @@ this.BX = this.BX || {};
 	class Item {
 		static code = 'abstract';
 		links = [];
-		counterValues = null;
 		isDraggable = true;
 		storage = [];
 		constructor(parentContainer, container) {
@@ -621,17 +603,6 @@ this.BX = this.BX || {};
 		}
 		init() {
 			this.links = [];
-			this.counterValues = null;
-			if (main_core.Type.isStringFilled(this.container.dataset.counterValues)) {
-				try {
-					const counterValues = JSON.parse(this.container.dataset.counterValues);
-					if (main_core.Type.isPlainObject(counterValues)) {
-						this.counterValues = new Map(Object.entries(counterValues).map(([counterId, counterValue]) => [counterId === '**' ? 'live-feed' : counterId, parseInt(counterValue, 10) || 0]));
-					}
-				} catch {
-					this.counterValues = null;
-				}
-			}
 			if (this.container.hasAttribute('data-link') && main_core.Type.isStringFilled(this.container.getAttribute("data-link"))) {
 				this.links.push(this.container.getAttribute("data-link"));
 			}
@@ -698,42 +669,19 @@ this.BX = this.BX || {};
 				icon.textContent = getShortName(text.textContent);
 			}
 		}
-		hasCounterId(counterId) {
-			if (this.counterValues !== null) {
-				return this.counterValues.has(counterId);
-			}
-			const counter = this.getCounter();
-			return Boolean(counter && counter.getId().includes(counterId));
-		}
-		getCounter() {
-			return ui_cnt.Counter.initFromCounterNode(this.container.querySelector(`.${ui_cnt.Counter.BaseClassname}`));
-		}
-		getCounterValue(counterId = null) {
-			if (this.counterValues !== null && main_core.Type.isStringFilled(counterId)) {
-				return this.counterValues.get(counterId) ?? null;
-			}
-			const counter = this.getCounter();
+		getCounterValue() {
+			const counter = ui_cnt.Counter.initFromCounterNode(this.container.querySelector(`.${ui_cnt.Counter.BaseClassname}`));
 			if (!counter) {
 				return null;
 			}
 			return counter.getRealValue();
 		}
-		updateCounter(counterValue, counterId = null) {
-			const counter = this.getCounter();
+		updateCounter(counterValue) {
+			const counter = ui_cnt.Counter.initFromCounterNode(this.container.querySelector(`.${ui_cnt.Counter.BaseClassname}`));
 			if (!counter) {
 				return;
 			}
 			const oldValue = counter.getRealValue() || 0;
-			if (this.counterValues !== null && main_core.Type.isStringFilled(counterId) && this.counterValues.has(counterId)) {
-				this.counterValues.set(counterId, parseInt(counterValue, 10) || 0);
-				const serializedCounterValues = {};
-				counterValue = 0;
-				this.counterValues.forEach((value, id) => {
-					serializedCounterValues[id] = value;
-					counterValue += value;
-				});
-				this.container.dataset.counterValues = JSON.stringify(serializedCounterValues);
-			}
 			counter.update(parseInt(counterValue, 10));
 			if (counterValue > 0) {
 				main_core.Dom.addClass(this.container, 'menu-item-with-index');
@@ -761,9 +709,6 @@ this.BX = this.BX || {};
 			title = title ? main_core.Text.encode(title) : '';
 			const node = main_core.Tag.render`<span class="menu-post-warn-icon" role="img" title="${title}" aria-label="${title}"></span>`;
 			if (events) {
-				if (main_core.Type.isFunction(events.click)) {
-					main_core.Dom.attr(node, 'data-slider-ignore-autobinding', '');
-				}
 				Object.keys(events).forEach(key => {
 					main_core.Event.bind(node, key, events[key]);
 				});
@@ -853,9 +798,7 @@ this.BX = this.BX || {};
 			openInNewPage,
 			counterId,
 			counterValue,
-			topMenuId,
-			iconClass,
-			bindSlider
+			topMenuId
 		}) {
 			id = main_core.Text.encode(id);
 			text = main_core.Text.encode(text);
@@ -863,9 +806,6 @@ this.BX = this.BX || {};
 			counterId = counterId ? main_core.Text.encode(counterId) : '';
 			counterValue = counterValue ? parseInt(counterValue) : 0;
 			openInNewPage = openInNewPage === 'Y' ? 'Y' : 'N';
-			bindSlider = bindSlider === 'Y' ? 'Y' : 'N';
-			iconClass = main_core.Type.isStringFilled(iconClass) ? main_core.Text.encode(iconClass) : '';
-			const sliderAttribute = bindSlider === 'Y' && openInNewPage !== 'Y' ? 'data-slider-bind="Y"' : 'data-slider-ignore-autobinding="true"';
 			const counter = new ui_cnt.Counter({
 				size: ui_cnt.Counter.Size.SMALL,
 				style: ui_cnt.Counter.Style.FILLED_ALERT,
@@ -874,7 +814,7 @@ this.BX = this.BX || {};
 				id: `menu-counter-${counterId}`
 			});
 			const ariaLabel = this.getItemAriaLabel(text, counterValue);
-			const node = main_core.Tag.render`<li
+			return main_core.Tag.render`<li 
 			id="bx_left_menu_${id}" 
 			data-status="show" 
 			data-id="${id}" 
@@ -887,13 +827,13 @@ this.BX = this.BX || {};
 			data-delete-perm="Y" 
 			${topMenuId ? `data-top-menu-id="${main_core.Text.encode(topMenuId)}"` : ""}
 			data-new-page="${openInNewPage}" 
-			class="menu-item-block ${iconClass === '' ? 'menu-item-no-icon-state' : iconClass}">
+			class="menu-item-block menu-item-no-icon-state">
 				<span class="menu-favorites-btn menu-favorites-draggable" aria-hidden="true">
 					<span class="menu-fav-draggable-icon"></span>
 				</span>
-				<a class="menu-item-link" aria-label="${ariaLabel}" ${sliderAttribute} href="${link}" target="${openInNewPage === 'Y' ? '_blank' : '_self'}">
+				<a class="menu-item-link" aria-label="${ariaLabel}" data-slider-ignore-autobinding="true" href="${link}" target="${openInNewPage === 'Y' ? '_blank' : '_self'}">
 					<span class="menu-item-icon-box" aria-hidden="true">
-						<span class="menu-item-icon">${iconClass === '' ? 'W' : ''}</span>
+						<span class="menu-item-icon">W</span>
 					</span>
 					<span class="menu-item-link-text " data-role="item-text">${text}</span>
 					${counterId ? `<span class="menu-item-index-wrap">
@@ -904,10 +844,6 @@ this.BX = this.BX || {};
 					<span class="menu-favorites-btn-icon"></span>
 				</span>
 			</li>`;
-			if (this.code === 'standard') {
-				main_core.Dom.attr(node, 'data-testid', `intranet-left-menu-favorite-${id}`);
-			}
-			return node;
 		}
 
 		// region Edition for siblings
@@ -1074,121 +1010,8 @@ this.BX = this.BX || {};
 		return shortName.toUpperCase();
 	}
 
-	const ITEM_CODE_ADMIN_SHARED = 'admin';
-	const ITEM_CODE_USER_FAVORITES = 'standard';
-	const ITEM_CODE_USER_SELF = 'self';
-
-	class ItemAdminShared extends Item {
-		static code = 'admin';
-		canDelete() {
-			return this.container.dataset.deletePerm === 'Y';
-		}
-		delete() {
-			Backend.deleteAdminSharedItemMenu(this.getId()).then(() => {
-				if (this.storage.indexOf(ITEM_CODE_USER_FAVORITES) >= 0) {
-					Backend.deleteFavoritesItemMenu({
-						id: this.getId()
-					});
-				}
-				if (this.storage.indexOf(ITEM_CODE_USER_SELF) >= 0) {
-					Backend.deleteSelfITem(this.getId());
-				}
-				main_core_events.EventEmitter.emit(this, Options.eventName('onItemDelete'), {
-					animate: true
-				});
-			}).catch(this.showError);
-		}
-		getDropDownActions() {
-			if (!this.canDelete()) {
-				return [];
-			}
-			const contextMenuItems = [];
-			/*		contextMenuItems.push({
-						text: Loc.getMessage("MENU_RENAME_ITEM"),
-						onclick: () => {
-							this.constructor
-								.showUpdate(this)
-								.then(this.update.bind(this))
-								.catch(this.showError.bind(this));
-						}
-					});
-			*/
-
-			if (this.storage.filter(value => {
-				return value === ITEM_CODE_USER_FAVORITES || value === ITEM_CODE_USER_SELF;
-			}).length > 0) {
-				contextMenuItems.push({
-					text: main_core.Loc.getMessage('MENU_REMOVE_STANDARD_ITEM'),
-					onclick: this.delete.bind(this)
-				});
-				contextMenuItems.push({
-					text: main_core.Loc.getMessage('MENU_DELETE_CUSTOM_ITEM_FROM_ALL'),
-					onclick: () => {
-						Backend.deleteAdminSharedItemMenu(this.getId()).then(() => {
-							this.showMessage(main_core.Loc.getMessage('MENU_ITEM_WAS_DELETED_FROM_ALL'));
-							const codeToConvert = this.storage.indexOf(ITEM_CODE_USER_SELF) >= 0 ? ITEM_CODE_USER_SELF : ITEM_CODE_USER_FAVORITES;
-							this.container.dataset.type = codeToConvert;
-							this.container.dataset.storage = this.storage.filter(v => {
-								return v !== codeToConvert;
-							}).join(',');
-							main_core_events.EventEmitter.emit(this, Options.eventName('onItemConvert'), this);
-						}).catch(this.showError);
-					}
-				});
-			} else {
-				contextMenuItems.push({
-					text: main_core.Loc.getMessage("MENU_DELETE_CUSTOM_ITEM_FROM_ALL"),
-					onclick: this.delete.bind(this)
-				});
-			}
-			return contextMenuItems;
-		}
-	}
-
-	class ItemAdminCustom extends Item {
-		static code = 'custom';
-		canDelete() {
-			return this.container.dataset.deletePerm === 'Y';
-		}
-		delete() {
-			if (this.canDelete()) {
-				Backend.deleteCustomItem(this.getId()).then(() => {
-					if (this.storage.indexOf(ITEM_CODE_USER_FAVORITES) >= 0) {
-						Backend.deleteFavoritesItemMenu({
-							id: this.getId()
-						});
-					}
-					main_core_events.EventEmitter.emit(this, Options.eventName('onItemDelete'), {
-						animate: true
-					});
-				}).catch(this.showError);
-			}
-		}
-		getDropDownActions() {
-			const actions = [];
-			if (this.canDelete()) {
-				actions.push({
-					text: main_core.Loc.getMessage("MENU_DELETE_ITEM_FROM_ALL"),
-					onclick: this.delete.bind(this)
-				});
-			}
-			return actions;
-		}
-	}
-
-	class ItemMainPage extends Item {
-		static code = 'main';
-		canDelete() {
-			return false;
-		}
-		openSettings() {
-			const url = `${main_core.Loc.getMessage('mainpage_settings_path')}&analyticContext=left_menu`;
-			BX.SidePanel.Instance.open(url);
-		}
-	}
-
 	class ItemUserFavorites extends Item {
-		static code = ITEM_CODE_USER_FAVORITES;
+		static code = 'standard';
 		static #currentPageInTopMenu = null;
 		canDelete() {
 			return true;
@@ -1241,8 +1064,8 @@ this.BX = this.BX || {};
 							openInNewPage: itemLinkNode && itemLinkNode.getAttribute("target") === "_blank" ? "Y" : "N"
 						}).then(() => {
 							this.showMessage(main_core.Loc.getMessage('MENU_ITEM_WAS_ADDED_TO_ALL'));
-							this.container.dataset.type = ITEM_CODE_ADMIN_SHARED;
-							this.storage.push(ITEM_CODE_USER_FAVORITES);
+							this.container.dataset.type = ItemAdminShared.code;
+							this.storage.push(ItemUserFavorites.code);
 							this.container.dataset.storage = this.storage.join(',');
 							main_core_events.EventEmitter.emit(this, Options.eventName('onItemConvert'), this);
 						}).catch(this.showError);
@@ -1253,15 +1076,6 @@ this.BX = this.BX || {};
 		}
 		static backendSaveItem(itemInfoToSave) {
 			return Backend.updateFavoritesItemMenu(itemInfoToSave);
-		}
-		static applyAddResponseData(itemInfo, responseData) {
-			itemInfo.id = responseData.itemId;
-			itemInfo.topMenuId = itemInfo.id;
-			itemInfo.iconClass = responseData.iconClass;
-			itemInfo.bindSlider = responseData.bindSlider;
-			if (main_core.Type.isStringFilled(responseData.canonicalLink)) {
-				itemInfo.link = responseData.canonicalLink;
-			}
 		}
 		static getActiveTopMenuItem() {
 			if (this.#currentPageInTopMenu) {
@@ -1304,13 +1118,11 @@ this.BX = this.BX || {};
 			pageLink
 		}) {
 			const topMenuPoint = this.getActiveTopMenuItem();
-			let itemInfo, animateFromPoint;
+			let itemInfo, startX, startY;
 			if (topMenuPoint && topMenuPoint.NODE && this.isCurrentPageStandard(topMenuPoint) && (pageLink === Utils.getCurPage() || pageLink === topMenuPoint.URL || !pageLink)) {
 				const menuNodeCoord = topMenuPoint.NODE.getBoundingClientRect();
-				animateFromPoint = {
-					startX: menuNodeCoord.left,
-					startY: menuNodeCoord.top
-				};
+				startX = menuNodeCoord.left;
+				startY = menuNodeCoord.top;
 				itemInfo = {
 					id: topMenuPoint.DATA_ID,
 					text: pageTitle || topMenuPoint.TEXT,
@@ -1321,28 +1133,29 @@ this.BX = this.BX || {};
 					subLink: topMenuPoint.SUB_LINK
 				};
 			} else {
-				const titleNode = BX('pagetitle');
 				itemInfo = {
-					text: pageTitle || titleNode?.innerText || '',
+					text: pageTitle || document.getElementById('pagetitle').innerText,
 					link: pageLink || Utils.getCurPage(),
 					isStandardItem: pageLink === Utils.getCurPage()
 				};
-				if (titleNode) {
-					const titleCoord = titleNode.getBoundingClientRect();
-					animateFromPoint = {
-						startX: titleCoord.left,
-						startY: titleCoord.top
-					};
-				}
+				const titleCoord = BX("pagetitle").getBoundingClientRect();
+				startX = titleCoord.left;
+				startY = titleCoord.top;
 			}
 			return Backend.addFavoritesItemMenu(itemInfo).then(({
-				data
+				data: {
+					itemId
+				}
 			}) => {
-				this.applyAddResponseData(itemInfo, data);
+				itemInfo.id = itemId;
+				itemInfo.topMenuId = itemInfo.id;
 				return {
 					node: this.createNode(itemInfo),
-					animateFromPoint,
-					itemInfo
+					animateFromPoint: {
+						startX,
+						startY
+					},
+					itemInfo: itemInfo
 				};
 			});
 		}
@@ -1351,24 +1164,18 @@ this.BX = this.BX || {};
 		}) {
 			const topPoint = this.getActiveTopMenuItem();
 			var itemInfo = {},
-				animateToPoint;
+				startX,
+				startY;
 			if (topPoint && this.isCurrentPageStandard(topPoint)) {
 				itemInfo['id'] = topPoint.DATA_ID;
 				const menuNodeCoord = topPoint.NODE.getBoundingClientRect();
-				animateToPoint = {
-					startX: menuNodeCoord.left,
-					startY: menuNodeCoord.top
-				};
+				startX = menuNodeCoord.left;
+				startY = menuNodeCoord.top;
 			} else {
 				itemInfo['link'] = pageLink || Utils.getCurPage();
-				const titleNode = BX('pagetitle');
-				if (titleNode) {
-					const titleCoord = titleNode.getBoundingClientRect();
-					animateToPoint = {
-						startX: titleCoord.left,
-						startY: titleCoord.top
-					};
-				}
+				const titleCoord = BX("pagetitle").getBoundingClientRect();
+				startX = titleCoord.left;
+				startY = titleCoord.top;
 			}
 			return Backend.deleteFavoritesItemMenu(itemInfo).then(({
 				data
@@ -1380,8 +1187,11 @@ this.BX = this.BX || {};
 					id: itemInfo.id
 				});
 				return {
-					itemInfo,
-					animateToPoint
+					itemInfo: itemInfo,
+					animateToPoint: {
+						startX,
+						startY
+					}
 				};
 			});
 		}
@@ -1406,9 +1216,12 @@ this.BX = this.BX || {};
 			const startX = pos.left;
 			const startY = pos.top;
 			return Backend.addFavoritesItemMenu(itemInfo).then(({
-				data
+				data: {
+					itemId
+				}
 			}) => {
-				this.applyAddResponseData(itemInfo, data);
+				itemInfo.id = itemId;
+				itemInfo.topMenuId = itemInfo.id;
 				const topPoint = this.getActiveTopMenuItem();
 				BX.onCustomEvent("BX.Bitrix24.LeftMenuClass:onMenuItemAdded", [itemInfo, this]);
 				BX.onCustomEvent('BX.Bitrix24.LeftMenuClass:onStandardItemChangedSuccess', [{
@@ -1446,13 +1259,13 @@ this.BX = this.BX || {};
 	}
 
 	class ItemUserSelf extends Item {
-		static code = ITEM_CODE_USER_SELF;
+		static code = 'self';
 		canDelete() {
 			return true;
 		}
 		delete() {
 			return Backend.deleteSelfITem(this.getId()).then(() => {
-				if (this.storage.indexOf(ITEM_CODE_USER_FAVORITES) >= 0) {
+				if (this.storage.indexOf(ItemUserFavorites.code) >= 0) {
 					Backend.deleteFavoritesItemMenu({
 						id: this.getId()
 					});
@@ -1492,8 +1305,8 @@ this.BX = this.BX || {};
 							openInNewPage: itemLinkNode && itemLinkNode.getAttribute("target") === "_blank" ? "Y" : "N"
 						}).then(() => {
 							this.showMessage(main_core.Loc.getMessage('MENU_ITEM_WAS_ADDED_TO_ALL'));
-							this.container.dataset.type = ITEM_CODE_ADMIN_SHARED;
-							this.storage.push(ITEM_CODE_USER_SELF);
+							this.container.dataset.type = ItemAdminShared.code;
+							this.storage.push(ItemUserSelf.code);
 							this.container.dataset.storage = this.storage.join(',');
 							main_core_events.EventEmitter.emit(this, Options.eventName('onItemConvert'), this);
 						}).catch(this.showError);
@@ -1533,6 +1346,115 @@ this.BX = this.BX || {};
 					node: this.createNode(itemInfo)
 				};
 			});
+		}
+	}
+
+	class ItemAdminShared extends Item {
+		static code = 'admin';
+		canDelete() {
+			return this.container.dataset.deletePerm === 'Y';
+		}
+		delete() {
+			Backend.deleteAdminSharedItemMenu(this.getId()).then(() => {
+				if (this.storage.indexOf(ItemUserFavorites.code) >= 0) {
+					Backend.deleteFavoritesItemMenu({
+						id: this.getId()
+					});
+				}
+				if (this.storage.indexOf(ItemUserSelf.code) >= 0) {
+					Backend.deleteSelfITem(this.getId());
+				}
+				main_core_events.EventEmitter.emit(this, Options.eventName('onItemDelete'), {
+					animate: true
+				});
+			}).catch(this.showError);
+		}
+		getDropDownActions() {
+			if (!this.canDelete()) {
+				return [];
+			}
+			const contextMenuItems = [];
+			/*		contextMenuItems.push({
+						text: Loc.getMessage("MENU_RENAME_ITEM"),
+						onclick: () => {
+							this.constructor
+								.showUpdate(this)
+								.then(this.update.bind(this))
+								.catch(this.showError.bind(this));
+						}
+					});
+			*/
+
+			if (this.storage.filter(value => {
+				return value === ItemUserFavorites.code || value === ItemUserSelf.code;
+			}).length > 0) {
+				contextMenuItems.push({
+					text: main_core.Loc.getMessage('MENU_REMOVE_STANDARD_ITEM'),
+					onclick: this.delete.bind(this)
+				});
+				contextMenuItems.push({
+					text: main_core.Loc.getMessage('MENU_DELETE_CUSTOM_ITEM_FROM_ALL'),
+					onclick: () => {
+						Backend.deleteAdminSharedItemMenu(this.getId()).then(() => {
+							this.showMessage(main_core.Loc.getMessage('MENU_ITEM_WAS_DELETED_FROM_ALL'));
+							const codeToConvert = this.storage.indexOf(ItemUserSelf.code) >= 0 ? ItemUserSelf.code : ItemUserFavorites.code;
+							this.container.dataset.type = codeToConvert;
+							this.container.dataset.storage = this.storage.filter(v => {
+								return v !== codeToConvert;
+							}).join(',');
+							main_core_events.EventEmitter.emit(this, Options.eventName('onItemConvert'), this);
+						}).catch(this.showError);
+					}
+				});
+			} else {
+				contextMenuItems.push({
+					text: main_core.Loc.getMessage("MENU_DELETE_CUSTOM_ITEM_FROM_ALL"),
+					onclick: this.delete.bind(this)
+				});
+			}
+			return contextMenuItems;
+		}
+	}
+
+	class ItemAdminCustom extends Item {
+		static code = 'custom';
+		canDelete() {
+			return this.container.dataset.deletePerm === 'Y';
+		}
+		delete() {
+			if (this.canDelete()) {
+				Backend.deleteCustomItem(this.getId()).then(() => {
+					if (this.storage.indexOf(ItemUserFavorites.code) >= 0) {
+						Backend.deleteFavoritesItemMenu({
+							id: this.getId()
+						});
+					}
+					main_core_events.EventEmitter.emit(this, Options.eventName('onItemDelete'), {
+						animate: true
+					});
+				}).catch(this.showError);
+			}
+		}
+		getDropDownActions() {
+			const actions = [];
+			if (this.canDelete()) {
+				actions.push({
+					text: main_core.Loc.getMessage("MENU_DELETE_ITEM_FROM_ALL"),
+					onclick: this.delete.bind(this)
+				});
+			}
+			return actions;
+		}
+	}
+
+	class ItemMainPage extends Item {
+		static code = 'main';
+		canDelete() {
+			return false;
+		}
+		openSettings() {
+			const url = `${main_core.Loc.getMessage('mainpage_settings_path')}&analyticContext=left_menu`;
+			BX.SidePanel.Instance.open(url);
 		}
 	}
 
@@ -1902,52 +1824,6 @@ this.BX = this.BX || {};
 		}
 	}
 
-	const isStringFilled = value => {
-		return typeof value === 'string' && value.trim() !== '';
-	};
-	const isCollaborationMenuItem = node => {
-		return node?.dataset.collaborationMenu === 'Y';
-	};
-	const handleCollaborationMenuItemClick = (itemNode, linkNode, event) => {
-		if (!isCollaborationMenuItem(itemNode) || !linkNode.matches('a.menu-item-link')) {
-			return false;
-		}
-		if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-			return false;
-		}
-		const menuId = itemNode.dataset.topMenuId;
-		const entryUrl = itemNode.dataset.collaborationEntryUrl;
-		if (!isStringFilled(menuId) || !isStringFilled(entryUrl)) {
-			return false;
-		}
-		const bitrix = globalThis;
-		const collaborationMenu = bitrix.BX?.Intranet?.Bitrix24?.Template?.getCollaborationMenu();
-		if (collaborationMenu?.openFirstItem(menuId, entryUrl) !== true) {
-			return false;
-		}
-		event.preventDefault();
-		event.stopPropagation();
-		return true;
-	};
-	const resolveFirstPageLink = (firstPageLink, node) => {
-		if (firstPageLink !== null || isCollaborationMenuItem(node)) {
-			return firstPageLink;
-		}
-		return isStringFilled(node.dataset.link) ? node.dataset.link : null;
-	};
-	const canApplyTopMenuFirstItem = node => {
-		return !isCollaborationMenuItem(node);
-	};
-	const resolveLinkedTopMenuId = (menuId, collaborationItem, collaborationMenuId, legacyMenuId) => {
-		if (collaborationItem?.dataset.topMenuId === menuId) {
-			return menuId;
-		}
-		if (isStringFilled(collaborationMenuId) && isStringFilled(legacyMenuId) && menuId === collaborationMenuId) {
-			return legacyMenuId;
-		}
-		return menuId;
-	};
-
 	class ItemsController extends DefaultController {
 		items = new Map();
 		#activeItem = new ItemActive();
@@ -1998,7 +1874,6 @@ this.BX = this.BX || {};
 						event.stopPropagation();
 						return false;
 					}
-					handleCollaborationMenuItemClick(item.container, node, event);
 				}, true);
 			});
 			item.container.querySelector('[data-role="item-edit-control"]')?.addEventListener('click', event => {
@@ -2236,7 +2111,7 @@ this.BX = this.BX || {};
 					const {
 						oldValue,
 						newValue
-					} = item.updateCounter(counterValue, counterId);
+					} = item.updateCounter(counterValue);
 					const state = item.container.getAttribute('data-status');
 					if ((counterId.indexOf('crm_') < 0 || counterId.indexOf('crm_all') >= 0) && (counterId.indexOf('tasks_') < 0 || counterId.indexOf('tasks_total') >= 0)) {
 						countersDynamic[state] = countersDynamic[state] || 0;
@@ -2305,7 +2180,7 @@ this.BX = this.BX || {};
 			[...Object.entries(counters)].forEach(([counterId, counterValue]) => {
 				const item = this.#getItemsByCounterId(counterId).shift();
 				if (item) {
-					const value = item.getCounterValue(counterId);
+					const value = item.getCounterValue();
 					counters[counterId] = value > counterValue ? value - counterValue : 0;
 				} else {
 					delete counters[counterId];
@@ -2316,7 +2191,8 @@ this.BX = this.BX || {};
 		#getItemsByCounterId(counterId) {
 			const result = [];
 			[...this.items.values()].forEach(item => {
-				if (item.hasCounterId(counterId)) {
+				const counter = ui_cnt.Counter.initFromCounterNode(item.container.querySelector(`.${ui_cnt.Counter.BaseClassname}`));
+				if (counter && counter.getId().includes(counterId)) {
 					result.push(item);
 				}
 			});
@@ -2365,7 +2241,9 @@ this.BX = this.BX || {};
 							}
 							customItems.push(item);
 						}
-						firstItemLink = resolveFirstPageLink(firstItemLink, node);
+						if (firstItemLink === null && main_core.Type.isStringFilled(node.getAttribute("data-link"))) {
+							firstItemLink = node.getAttribute("data-link");
+						}
 						if (node.closest(`[data-group-id="${currentGroupId}"][data-role="group-content"]`)) {
 							items.push(node.dataset.id);
 						} else {
@@ -3318,7 +3196,6 @@ this.BX = this.BX || {};
 			Options.showLicenseButton = params.showLicenseButton;
 			Options.licenseButtonPath = params.licenseButtonPath;
 			Options.isMessengerEmbedded = params.isMessengerEmbedded === 'Y';
-			Options.currentPresetId = params.currentPresetId;
 			this.isCollapsedMode = params.isCollapsedMode;
 			this.analytics = new Analytics(params.isAdmin);
 			this.initAndBindNodes();
@@ -3512,7 +3389,7 @@ this.BX = this.BX || {};
 							closeEventWasProcessed = false;
 						}
 					}
-				}, Options.currentPresetId);
+				});
 				return presetController;
 			});
 		}
@@ -3559,11 +3436,8 @@ this.BX = this.BX || {};
 				if (!firstPageLink || !main_core.Type.isDomNode(firstNode)) {
 					return;
 				}
-				const topMenuId = this.#getLinkedTopMenuId(firstNode.getAttribute('data-top-menu-id'));
+				const topMenuId = firstNode.getAttribute('data-top-menu-id');
 				const leftMenuNode = this.menuBody.querySelector(`[data-top-menu-id="${topMenuId}"]`);
-				if (!canApplyTopMenuFirstItem(leftMenuNode)) {
-					return;
-				}
 				if (leftMenuNode) {
 					leftMenuNode.setAttribute('data-link', firstPageLink);
 					const leftMenuLink = leftMenuNode.querySelector('a.menu-item-link');
@@ -3698,6 +3572,25 @@ this.BX = this.BX || {};
 		showError(bindElement) {
 			this.showMessage(bindElement, main_core.Loc.getMessage('edit_error'));
 		}
+		showGlobalPreset() {
+			const BannerDispatcher = main_core.Reflection.getClass('BX.UI.BannerDispatcher');
+			if (BannerDispatcher) {
+				this.addGlobalPresetToBannerDispatcher(BannerDispatcher);
+			} else {
+				main_core.Runtime.loadExtension('ui.banner-dispatcher').then(exports => {
+					this.addGlobalPresetToBannerDispatcher(exports.BannerDispatcher);
+				}).catch(() => {});
+			}
+		}
+		addGlobalPresetToBannerDispatcher(BannerDispatcher) {
+			BannerDispatcher.high.toQueue(onDone => {
+				const presetController = this.getDefaultPresetController();
+				presetController.show('global');
+				presetController.getPopup().subscribe('onAfterClose', event => {
+					onDone();
+				});
+			});
+		}
 		handleShowHiddenClick() {
 			this.getItemsController().toggleHiddenContainer(true);
 		}
@@ -3774,19 +3667,13 @@ this.BX = this.BX || {};
 				data: {}
 			});
 		}
-		#getLinkedTopMenuId(menuId) {
-			const collaborationItem = this.menuBody.querySelector('[data-collaboration-menu="Y"]');
-			const collaborationMenuId = main_core.Loc.hasMessage('INTRANET_COLLABORATION_MENU_ID') ? main_core.Loc.getMessage('INTRANET_COLLABORATION_MENU_ID') : null;
-			const legacyMenuId = main_core.Loc.hasMessage('INTRANET_COLLABORATION_MENU_LEGACY_ID') ? main_core.Loc.getMessage('INTRANET_COLLABORATION_MENU_LEGACY_ID') : null;
-			return resolveLinkedTopMenuId(menuId, collaborationItem, collaborationMenuId, legacyMenuId);
-		}
 		#getLeftMenuItemByTopMenuItem({
 			DATA_ID,
 			NODE
 		}) {
 			let item = this.getItemsController().items.get(DATA_ID);
 			if (!item) {
-				const topMenuId = this.#getLinkedTopMenuId(NODE.getAttribute('data-top-menu-id'));
+				const topMenuId = NODE.getAttribute('data-top-menu-id');
 				if (NODE === NODE.parentNode.querySelector('[data-top-menu-id]')) {
 					const leftMenuNode = this.menuItemsBlock.querySelector(`[data-top-menu-id="${topMenuId}"]`);
 					if (leftMenuNode) {
@@ -4485,6 +4372,7 @@ this.BX = this.BX || {};
 				className: 'menu-license-all-button',
 				onclick: () => {
 					BX.SidePanel.Instance.open(Options.licenseButtonPath, {
+						width: 1250,
 						cacheable: false
 					});
 				}
@@ -4494,5 +4382,5 @@ this.BX = this.BX || {};
 
 	exports.Menu = Menu;
 
-})(this.BX.Intranet = this.BX.Intranet || {}, BX, BX.UI, BX.Event, BX.Main, BX.UI, BX, BX.UI.Dialogs, BX, BX.UI, BX.Cache, BX.SidePanel);
+})(this.BX.Intranet = this.BX.Intranet || {}, BX, BX.UI, BX.Event, BX.Main, BX.UI, BX.UI.Dialogs, BX, BX.UI, BX.Cache, BX.SidePanel);
 //# sourceMappingURL=script.js.map

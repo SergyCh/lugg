@@ -7,11 +7,12 @@ use Bitrix\Main\SystemException;
 
 class MetadataProvider
 {
-	const PARSED_METADATA_FILENAME = 'metadata.php';
-
 	protected $metadata;
 	protected $codeToCountries;
+
 	protected static $instance;
+
+	const PARSED_METADATA_FILENAME = 'metadata.php';
 
 	protected function __construct()
 	{
@@ -24,7 +25,7 @@ class MetadataProvider
 	 */
 	public static function getInstance()
 	{
-		if (is_null(static::$instance))
+		if(is_null(static::$instance))
 		{
 			static::$instance = new static();
 		}
@@ -39,7 +40,7 @@ class MetadataProvider
 	 */
 	public function getCountriesByCode($countryCode)
 	{
-		return is_array($this->codeToCountries[$countryCode]) ? $this->codeToCountries[$countryCode] : [];
+		return is_array($this->codeToCountries[$countryCode]) ? $this->codeToCountries[$countryCode] : array();
 	}
 
 	public function isValidCountryCode($countryCode)
@@ -60,10 +61,10 @@ class MetadataProvider
 
 	public function toArray()
 	{
-		return [
+		return array(
 			'codeToCountries' => $this->codeToCountries,
-			'metadata' => $this->metadata,
-		];
+			'metadata' => $this->metadata
+		);
 	}
 
 	/**
@@ -77,30 +78,26 @@ class MetadataProvider
 		$metadataBuilder = new \Bitrix\Main\PhoneNumber\Tools\MetadataBuilder($fileName);
 
 		$metadata = $metadataBuilder->build();
-		$codeToCountries = [];
+		$codeToCountries = array();
 
 		foreach ($metadata as $metadataRecord)
 		{
 			$country = mb_strtoupper($metadataRecord['id']);
-			if (!is_array($codeToCountries[$metadataRecord['countryCode']]))
+			if(!is_array($codeToCountries[$metadataRecord['countryCode']]))
 			{
-				$codeToCountries[$metadataRecord['countryCode']] = [];
+				$codeToCountries[$metadataRecord['countryCode']] = array();
 			}
 
-			if ($metadataRecord['mainCountryForCode'])
-			{
+			if($metadataRecord['mainCountryForCode'])
 				array_unshift($codeToCountries[$metadataRecord['countryCode']], $country);
-			}
 			else
-			{
 				$codeToCountries[$metadataRecord['countryCode']][] = $country;
-			}
 		}
 
-		return [
+		return array(
 			'codeToCountries' => $codeToCountries,
-			'metadata' => $metadata,
-		];
+			'metadata' => $metadata
+		);
 	}
 
 	/**
@@ -110,14 +107,10 @@ class MetadataProvider
 	 */
 	protected function loadMetadata()
 	{
-		$dataFile = __DIR__ . '/' . static::PARSED_METADATA_FILENAME;
-
-		if (!File::isFileExists($dataFile))
-		{
+		if(File::isFileExists(static::PARSED_METADATA_FILENAME))
 			throw new SystemException("Metadata file is not found");
-		}
 
-		$parsedMetadata = include($dataFile);
+		$parsedMetadata = include(static::PARSED_METADATA_FILENAME);
 
 		$this->codeToCountries = $parsedMetadata['codeToCountries'];
 		foreach ($parsedMetadata['metadata'] as $metadataRecord)

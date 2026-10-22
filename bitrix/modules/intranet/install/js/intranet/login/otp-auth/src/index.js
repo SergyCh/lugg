@@ -5,30 +5,26 @@ import { Main } from './app';
 import './style.css';
 
 export type SystemAuthOtpParamsType = {
+	signedUserId: string,
 	containerNode: HTMLElement,
 	pushOtpConfig?: Object,
 	authUrl: string,
 	authOtpHelpLink?: string,
-	helpButtonConfigByStep?: {[step: string]: {articleId?: number, anchor?: string}},
 	authLoginUrl?: string,
 	rememberOtp?: boolean,
 	captchaCode?: string,
 	notShowLinks?: boolean,
+	isBitrix24?: boolean,
 	canLoginBySms?: boolean,
-	canLoginByEmail?: boolean,
 	isRecoveryCodesEnabled?: boolean,
-	isDeviceConnectSkipped?: boolean,
 	maskedUserAuthPhoneNumber?: string,
-	maskedUserAuthEmail?: string,
 	userDevice?: Object,
 	userData?: Object,
 	currentStep?: string,
-	showPushOtpFailureDetails?: boolean,
 	accountChangeUrl?: string,
 	recoveryCodesHelpLink: string,
 	errorMessage?: HTMLElement,
 	canSendRequestRecoverAccess?: boolean,
-	userId?: number,
 }
 
 export class OtpAuth
@@ -46,30 +42,25 @@ export class OtpAuth
 		}
 
 		this.#application = BitrixVue.createApp(Main, {
+			signedUserId: params.signedUserId,
 			rootNode: this.#rootNode,
 			pushOtpConfig: params.pushOtpConfig,
 			authUrl: params.authUrl,
 			authOtpHelpLink: params.authOtpHelpLink,
-			helpButtonConfigByStep: params.helpButtonConfigByStep,
 			authLoginUrl: params.authLoginUrl,
 			rememberOtp: params.rememberOtp,
 			captchaCode: params.captchaCode,
 			notShowLinks: params.notShowLinks,
 			canLoginBySms: params.canLoginBySms,
-			canLoginByEmail: params.canLoginByEmail,
 			isRecoveryCodesEnabled: params.isRecoveryCodesEnabled,
-			isDeviceConnectSkipped: params.isDeviceConnectSkipped,
 			maskedUserAuthPhoneNumber: params.maskedUserAuthPhoneNumber,
-			maskedUserAuthEmail: params.maskedUserAuthEmail,
-			recoveryCodesHelpLink: params.recoveryCodesHelpLink,
 			userDevice: params.userDevice,
 			userData: params.userData,
 			accountChangeUrl: params.accountChangeUrl,
 			currentStep: params.currentStep,
-			showPushOtpFailureDetails: params.showPushOtpFailureDetails,
+			recoveryCodesHelpLink: params.recoveryCodesHelpLink,
 			errorMessageText: params.errorMessage,
 			canSendRequestRecoverAccess: params.canSendRequestRecoverAccess,
-			userId: params.userId,
 		});
 
 		const pinia = createPinia();

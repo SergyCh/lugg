@@ -138,14 +138,14 @@ final class EngineSettings
 	{
 		self::getEngineSettingsService()->resetToBitrixGPTInCloud();
 
-		return __METHOD__ . '();';
+		return '\Bitrix\AI\Agents\EngineSettings::resetToBitrixGPTInCloudAgent();';
 	}
 
 	public static function resetToBitrixAudioInCloudAgent(): string
 	{
 		self::getEngineSettingsService()->resetToBitrixAudioInCloud();
 
-		return __METHOD__ . '();';
+		return '\Bitrix\AI\Agents\EngineSettings::resetToBitrixAudioInCloudAgent();';
 	}
 
 	public static function resetFollowUpTextStepsToBGPTAgent(): string

@@ -4635,8 +4635,6 @@ select:not(:-internal-list-box) {
 }
 
 .calendar-settings-control-name {
-	display: flex;
-	align-items: center;
 	margin: 0 0 8px;
 }
 
@@ -4657,8 +4655,7 @@ select:not(:-internal-list-box) {
 	color: #a9adb2;
 }
 
-.calendar-settings-question-timezone .ui-hint-icon,
-.calendar-settings-question-email .ui-hint-icon {
+.calendar-settings-question .ui-hint-icon {
 	width: 16px;
 	height: 16px;
 	margin-top: 0;
@@ -5922,7 +5919,6 @@ select:not(:-internal-list-box) {
 	right: 0;
 	z-index: 1;
 	height: 32px;
-	min-height: auto;
 	background: none;
 }
 
@@ -9224,6 +9220,19 @@ input.calendar-field.calendar-field-select.calendar-field-location-select-border
 .calendar-category-form-room-tag-selector .ui-tag-selector-add-button,
 .calendar-room-form-category-selector-container-with-change-button .ui-tag-selector-add-button {
 	width: 1000px;
+}
+
+.calendar-list-slider-messagebox-text {
+	text-align: center;
+	font-size: 13px;
+	margin: 20px 20px 10px 20px;
+	line-height: 17px;
+}
+
+.calendar-list-slider-messagebox-text-with-title {
+	font-size: 13px;
+	margin: 20px 20px 10px 20px;
+	line-height: 17px;
 }
 
 /** endregion **/

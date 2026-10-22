@@ -7,11 +7,12 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 
 use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
-use Bitrix\BIConnector\Integration\Superset\Integrator\IntegratorFactory;
+use Bitrix\BIConnector\ExternalSource\DatasetManager;
+use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
+use Bitrix\BIConnector\Integration\Superset\Model\SupersetUserTable;
 use Bitrix\BIConnector\Integration\Superset\SupersetController;
 use Bitrix\BIConnector\Superset\ActionFilter;
 use Bitrix\BIConnector\Superset\Grid\UnusedElementsGrid;
-use Bitrix\Biconnector\Internal\Grid\GridStubRenderer;
 use Bitrix\Intranet;
 use Bitrix\Main\Engine\Contract\Controllerable;
 use Bitrix\Main;
@@ -134,7 +135,7 @@ class UnusedElementsComponent extends CBitrixComponent implements Controllerable
 			return;
 		}
 
-		$integrator = IntegratorFactory::getInstance();
+		$integrator = Bitrix\BIConnector\Integration\Superset\Integrator\Integrator::getInstance();
 		$pagination = $this->grid->getPagination();
 		$page = $pagination?->getCurrentPage();
 		$pageSize = $pagination?->getPageSize();
@@ -232,11 +233,21 @@ class UnusedElementsComponent extends CBitrixComponent implements Controllerable
 
 	private function getStub(): ?string
 	{
-		return GridStubRenderer::render(
-			'/bitrix/images/biconnector/workspace-analytic-grid/unused-elements-empty-state.png',
-			Loc::getMessage('BI_UNUSED_ELEMENTS_STUB_TITLE_MSGVER_1') ?? '',
-		);
+		$iconPath = '/bitrix/images/biconnector/workspace-analytic-grid/empty-state-icon.svg';
+		$title = Loc::getMessage('BI_UNUSED_ELEMENTS_STUB_TITLE');
+
+		return <<<HTML
+			<div class="biconnector-dataset-grid-stub-container">
+				<div class="biconnector-dataset-grid-stub-logo">
+					<img src="{$iconPath}" alt="No unused elements">
+				</div>
+				<div class="main-grid-empty-block-title">
+					{$title}
+				</div>
+			</div>
+		HTML;
 	}
+
 	public function deleteAction(array $elements): ?bool
 	{
 		foreach ($elements as $element)
@@ -278,7 +289,7 @@ class UnusedElementsComponent extends CBitrixComponent implements Controllerable
 
 		if ($elements)
 		{
-			$response = IntegratorFactory::getInstance()->deleteUnusedElements($elements);
+			$response = Integrator::getInstance()->deleteUnusedElements($elements);
 			if ($response->hasErrors())
 			{
 				$this->errorCollection->add($response->getErrors());
@@ -292,7 +303,7 @@ class UnusedElementsComponent extends CBitrixComponent implements Controllerable
 
 	public function getOpenUrlAction(string $openUrl): ?string
 	{
-		$loginUrl = (new SupersetController())->getLoginUrl();
+		$loginUrl = (new SupersetController(Integrator::getInstance()))->getLoginUrl();
 
 		if ($loginUrl)
 		{

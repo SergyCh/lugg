@@ -70,19 +70,6 @@ class AppRepository implements RepositoryInterface
 		);
 	}
 
-	public function isVersionInstalledByCode(string $code, string $version): bool
-	{
-		return AppTable::query()
-			->setSelect(['ID'])
-			->where('CODE', $code)
-			->where('VERSION', $version)
-			->where('ACTIVE', AppTable::ACTIVE)
-			->where('INSTALLED', AppTable::INSTALLED)
-			->setLimit(1)
-			->fetch() !== false
-		;
-	}
-
 	public function getByCode(string $code): ?App
 	{
 		$ormModel = AppTable::query()
@@ -236,35 +223,14 @@ class AppRepository implements RepositoryInterface
 		;
 	}
 
-	public function getCount(AppFilter $filter, int $cacheTtl = 0): int
+	public function getCount(AppFilter $filter): int
 	{
-		$query = $this->buildFilterQuery($filter)
+		return (int)$this->buildFilterQuery($filter)
 			->addSelect('ID')
 			->countTotal(true)
-		;
-		if ($cacheTtl > 0)
-		{
-			$query->setCacheTtl($cacheTtl);
-		}
-
-		return (int)$query->exec()
+			->exec()
 			->getCount()
 		;
-	}
-
-	/**
-	 * @return array<int, array{ID: int, CODE: ?string}>
-	 */
-	public function getCodePage(AppFilter $filter, int $afterId, int $limit): array
-	{
-		$query = $this->buildFilterQuery($filter)
-			->setSelect(['ID', 'CODE'])
-			->where('ID', '>', $afterId)
-			->addOrder('ID', 'ASC')
-			->setLimit($limit)
-		;
-
-		return $query->fetchAll();
 	}
 
 	public function getInstalledList(int $offset = 0, int $limit = 50): AppCollection
@@ -307,14 +273,6 @@ class AppRepository implements RepositoryInterface
 				->origin(AppOrigin::Marketplace)
 			,
 		);
-	}
-
-	public function exists(AppFilter $filter): bool
-	{
-		return $this->buildFilterQuery($filter)
-			->setSelect(['ID'])
-			->setLimit(1)
-			->fetch() !== false;
 	}
 
 	private function createAttributeLoader(): \Closure

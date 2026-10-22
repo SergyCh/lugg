@@ -1,0 +1,22 @@
+<?php
+$MESS["CANCEL_CONDUCT_BUTTON"] = "ยกเลิกการประมวลผล";
+$MESS["CONDUCT_BUTTON"] = "ประมวลผล";
+$MESS["DOCUMENT_ADD_CONTRACTOR"] = "สร้างผู้ขาย:";
+$MESS["DOCUMENT_ADD_CONTRACTOR_ERROR"] = "เกิดข้อผิดพลาดในการสร้างผู้ขาย";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL"] = "รายการดำเนินการเสร็จเรียบร้อยแล้ว";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL_VIEW"] = "ดู";
+$MESS["DOCUMENT_CONTRACTOR_FIELD_PLACEHOLDER"] = "ค้นหาหรือสร้างผู้ขาย";
+$MESS["DOCUMENT_CONTRACTOR_NOT_FILLED"] = "ว่างเปล่า";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TEXT"] = "เริ่มต้นด้วยการสร้างใบปรับปรุงสต็อกใหม่ สำหรับสินค้าที่จัดเก็บอยู่ที่คลังสินค้าในปัจจุบัน ลงทะเบียนผลิตภัณฑ์และสต็อกปัจจุบัน คุณสามารถเปลี่ยนประเภทการปฏิบัติการได้ที่นี่ หากคุณต้องการสร้างใบรับสต็อกใหม่";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TITLE"] = "ประเภทเอกสาร";
+$MESS["DOCUMENT_LINK_COPIED"] = "ลิงก์วัตถุสินค้าคงคลังคัดลอกไปยังคลิปบอร์ดแล้ว";
+$MESS["DOCUMENT_PRODUCTS_ADD_PRODUCT"] = "เพิ่มผลิตภัณฑ์แล้ว";
+$MESS["DOCUMENT_PRODUCTS_NOT_SHOWN"] = "อีก #COUNT# รายการ";
+$MESS["DOCUMENT_PRODUCTS_TOTAL"] = "ทั้งหมด";
+$MESS["FEEDBACK_BUTTON_TITLE"] = "ข้อเสนอแนะ";
+$MESS["SAVE_AND_CONDUCT_BUTTON"] = "บันทึกและประมวลผล";
+$MESS["SLIDER_LABEL_A"] = "ใบรับสต็อก";
+$MESS["SLIDER_LABEL_D"] = "การตัดจำหน่าย";
+$MESS["SLIDER_LABEL_M"] = "การโอน";
+$MESS["SLIDER_LABEL_S"] = "การปรับสต็อก";
+$MESS["SLIDER_LABEL_W"] = "ใบสั่งขาย";

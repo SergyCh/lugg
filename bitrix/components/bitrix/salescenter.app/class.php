@@ -12,12 +12,13 @@ use Bitrix\Catalog\v2\Integration\JS\ProductForm;
 use Bitrix\Catalog\v2\Integration\JS\ProductForm\BasketItem;
 use Bitrix\Catalog\VatTable;
 use Bitrix\Crm;
+use Bitrix\Crm\Feature;
+use Bitrix\Crm\Feature\MessageSenderEditor;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Currency\CurrencyManager;
 use Bitrix\Main;
 use Bitrix\Main\Application;
 use Bitrix\Main\Engine\Contract\Controllerable;
-use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Web\Uri;
 use Bitrix\Rest;
@@ -26,8 +27,7 @@ use Bitrix\Sale\Cashbox;
 use Bitrix\Sale\Internals\SiteCurrencyTable;
 use Bitrix\Sale\PaySystem;
 use Bitrix\Sale\PaySystem\ClientType;
-use Bitrix\Main\DI\ServiceLocator;
-use Bitrix\Salescenter\Internal\Service\DiscountFormatter;
+use Bitrix\Sale\Tax\VatCalculator;
 use Bitrix\SalesCenter;
 use Bitrix\SalesCenter\Component\PaymentSlip;
 use Bitrix\SalesCenter\Component\ReceivePaymentHelper;
@@ -437,10 +437,16 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 		$this->arResult['urlSettingsCompanyContacts'] = $this->getComponentSliderPath('bitrix:salescenter.company.contacts');
 		$this->fillSendersData($this->arResult);
 		$this->arResult['mostPopularProducts'] = $this->getMostPopularProducts();
-		$this->arResult['vatRateList'] = $this->getProductVatRateList();
+		$this->arResult['vatList'] = $this->getProductVatList();
 		$this->arResult['catalogIblockId'] = (int)Crm\Product\Catalog::getDefaultId();
 		$this->arResult['basePriceId'] = Catalog\GroupTable::getBasePriceTypeId();
-		$this->arResult['showCompilationModeSwitcher'] = 'Y';
+		$notificationCenterEnabled = $this->arResult['currentSenderCode'] === \Bitrix\Crm\Integration\NotificationsManager::getSenderCode();
+		$this->arResult['showCompilationModeSwitcher'] =
+			Feature::enabled(MessageSenderEditor::class)
+			|| (!$notificationCenterEnabled && !$this->arResult['compilation'])
+				? 'Y'
+				: 'N'
+		;
 		$this->arResult['showProductDiscounts'] = \CUserOptions::GetOption('catalog.product-form', 'showDiscountBlock', 'Y');
 		$this->arResult['showProductTaxes'] = \CUserOptions::GetOption('catalog.product-form', 'showTaxBlock', 'Y');
 		$collapseOptions = $this->getCollapseOptions();
@@ -477,11 +483,6 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 			}
 			$this->arResult['currencyCode'] = $baseCurrency;
 		}
-
-		$this->arResult = array_merge(
-			$this->arResult,
-			$this->getPrecisionOptions((string)$this->arResult['currencyCode']),
-		);
 
 		//@TODO get rid of it
 		$clientInfo = (new SalesCenter\Controller\Order())->getClientInfo([
@@ -569,7 +570,11 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 			);
 		}
 
-		$this->arResult['messageSenderData'] = $this->getMessageSenderData();
+		$this->arResult['messageSenderData'] =
+			Feature::enabled(MessageSenderEditor::class)
+				? $this->getMessageSenderData()
+				: null
+		;
 
 		$this->arResult['isAutomationAvailable'] = Crm\Automation\Factory::isAutomationAvailable($ownerTypeId);
 		$this->arResult['entityStageList'] = $this->getEntityStageList($ownerId, $ownerTypeId);
@@ -854,7 +859,6 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 			'discount' => 0,
 			'result' => 0,
 			'sum' => 0,
-			'taxSum' => 0,
 		];
 
 		foreach ($products as $product)
@@ -862,7 +866,6 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 			$result['discount'] += $product['discount'] * $product['quantity'];
 			$result['result'] += $product['price'] * $product['quantity'];
 			$result['sum'] += $product['basePrice'] * $product['quantity'];
-			$result['taxSum'] += (float)($product['taxSum'] ?? 0);
 		}
 
 		return $result;
@@ -953,18 +956,10 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 			if ($product['DISCOUNT_PRICE'] > 0)
 			{
 				$discountRate = $product['DISCOUNT_PRICE'] / $product['BASE_PRICE'] * 100;
-				$discountNet = DiscountFormatter::grossToNet(
-					(float)$product['DISCOUNT_PRICE'],
-					(float)($product['VAT_RATE'] ?? 0) * 100,
-					($product['VAT_INCLUDED'] ?? 'N') === 'Y',
-				);
 				$item
 					->setDiscountType(Crm\Discount::MONETARY)
-					->setDiscountValue(ServiceLocator::getInstance()->get('sale.priceRounder')->roundByFormatCurrency(
-						$discountNet,
-						(string)$this->arResult['currencyCode'],
-					))
-					->setDiscountRate(round($discountRate, 4))
+					->setDiscountValue($product['DISCOUNT_PRICE'])
+					->setDiscountRate(round($discountRate, 2))
 				;
 			}
 
@@ -1332,16 +1327,6 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 				$originBasketCode = $product['BASKET_CODE'];
 			}
 
-			$discountNet = DiscountFormatter::grossToNet(
-				(float)$product['DISCOUNT_SUM'],
-				(float)($product['VAT_RATE'] ?? 0) * 100,
-				($product['VAT_INCLUDED'] ?? 'N') === 'Y',
-			);
-			$discountNet = ServiceLocator::getInstance()->get('sale.priceRounder')->roundByFormatCurrency(
-				$discountNet,
-				(string)$this->arResult['currencyCode'],
-			);
-
 			$item
 				->setDetailUrlManagerType(Crm\Product\Url\ProductBuilder::TYPE_ID)
 				->addAdditionalField('originProductId', $product['PRODUCT_ID'] ?? 0)
@@ -1354,7 +1339,7 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 				->setQuantity((float)$product['QUANTITY'])
 				->setDiscountType((int)$product['DISCOUNT_TYPE_ID'])
 				->setDiscountRate((float)$product['DISCOUNT_RATE'])
-				->setDiscountValue($discountNet)
+				->setDiscountValue((float)$product['DISCOUNT_SUM'])
 				->setMeasureCode((int)$product['MEASURE_CODE'])
 				->setMeasureName($product['MEASURE_NAME'])
 			;
@@ -1415,44 +1400,16 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 		$vatIncluded = $basketItemFields['VAT_INCLUDED'] ?? 'Y';
 		$basketItem->setTaxIncluded($vatIncluded);
 
-		if (isset($vatRate))
-		{
-			$basketItem->setTaxRate($vatRate * 100);
-		}
-
-		$inputFactory = ServiceLocator::getInstance()->get('sale.basketItemInputFactory');
-		$basketItemCalculator = ServiceLocator::getInstance()->get('sale.basketItemCalculator');
-
-		$taxSumInput = $inputFactory->createFromArray([
-			'basePrice' => (float)($basketItemFields['PRICE'] ?? 0),
-			'quantity' => (float)($basketItemFields['QUANTITY'] ?? 0),
-			'vatRate' => isset($vatRate) ? (float)$vatRate * 100 : 0,
-			'vatIncluded' => $vatIncluded === 'Y',
-		]);
-		$basketItem->setTaxSum(
-			$basketItemCalculator->calculate($taxSumInput)->totalCalculation->totalVatValue
-		);
-
 		if ($vatIncluded === 'N' && $vatRate > 0)
 		{
 			$price = (float)$basketItemFields['PRICE'];
 
-			$input = $inputFactory->createFromArray([
-				'basePrice' => $price,
-				'vatRate' => $vatRate * 100,
-				'vatIncluded' => false,
-			]);
-			$vatCalculator = ServiceLocator::getInstance()->get('sale.vatCalculator');
-			$priceWithVat = $vatCalculator->accrueVat($input);
+			$vatCalculator = new VatCalculator($vatRate);
+			$priceWithVat = $vatCalculator->accrue($price);
 
-			// `price` is the gross (with-tax) value shown to the user, but `priceExclusive`
-			// must stay in netto coordinates for taxIncluded='N': the builder converter
-			// (CatalogJSProductForm::resolvePriceInBaseCoords) treats priceExclusive as the
-			// tax-free base and accrues VAT once. Forwarding the gross value here applied VAT
-			// twice (100 -> 122 shown -> 148.84 charged).
 			$basketItem
 				->setPrice($priceWithVat)
-				->setPriceExclusive($price)
+				->setPriceExclusive($priceWithVat)
 			;
 		}
 	}
@@ -1555,7 +1512,6 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 				}
 
 				$img = '/bitrix/components/bitrix/salescenter.paysystem.panel/templates/.default/images/' . $systemHandler;
-				$imageExtension = ($systemHandler === 'platon') ? 'webp' : 'svg';
 				$queryParams['ACTION_FILE'] = $systemHandler;
 
 				[$handlerClass] = PaySystem\Manager::includeHandler($systemHandler);
@@ -1572,10 +1528,10 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 						$queryParams['PS_MODE'] = $psMode;
 						$paySystemPath->addParams($queryParams);
 
-						$psModeImage = $img . '_' . $psMode . '.' . $imageExtension;
+						$psModeImage = $img . '_' . $psMode . '.svg';
 						if (!Main\IO\File::isFileExists(Application::getDocumentRoot().$psModeImage))
 						{
-							$psModeImage = $img . '.' . $imageExtension;
+							$psModeImage = $img . '.svg';
 						}
 
 						$result['items'][] = [
@@ -1601,7 +1557,7 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 
 					$result['items'][] = [
 						'name' => $handlerDescription['NAME'] ?? $handlerList['SYSTEM'][$systemHandler],
-						'img' => $img . '.' . $imageExtension,
+						'img' => $img.'.svg',
 						'info' => Loc::getMessage(
 							'SALESCENTER_APP_PAYSYSTEM_INFO',
 							[
@@ -1914,7 +1870,7 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 										? ' (' . Loc::getMessage('SALESCENTER_APP_CASHBOX_FFD_12_SUPPORT') . ')'
 										: ''
 								),
-							'img' => '/bitrix/components/bitrix/salescenter.cashbox.panel/templates/.default/images/businessru_'.$kkm.'.webp',
+							'img' => '/bitrix/components/bitrix/salescenter.cashbox.panel/templates/.default/images/businessru_'.$kkm.'.svg',
 							'link' => $cashboxPath->getLocator(),
 							'info' => Loc::getMessage(
 								'SALESCENTER_APP_CASHBOX_INFO',
@@ -2269,72 +2225,17 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 	/**
 	 * @return array
 	 */
-	private function getProductVatRateList(): array
+	private function getProductVatList(): array
 	{
-		return static::prepareProductVatRateList(CCrmTax::GetVatRateInfos());
-	}
-
-	private static function prepareProductVatRateList(array $vatRows): array
-	{
-		$vatRates = [];
-		$position = 0;
-		foreach ($vatRows as $vatRow)
+		$productVatList = [];
+		$vatList = CCrmTax::GetVatRateInfos();
+		foreach ($vatList as $vatRow)
 		{
-			$vatRates[] = [
-				'taxId' => (int)$vatRow['ID'],
-				'value' => $vatRow['VALUE'],
-				'position' => $position,
-			];
-			$position++;
+			$productVatList[] = $vatRow['VALUE'];
 		}
-
-		usort($vatRates, static function (array $firstVatRate, array $secondVatRate): int {
-			$valueComparison = (float)$firstVatRate['value'] <=> (float)$secondVatRate['value'];
-
-			return $valueComparison !== 0
-				? $valueComparison
-				: $firstVatRate['position'] <=> $secondVatRate['position']
-			;
-		});
-
-		$vatRateList = [];
-		foreach ($vatRates as $vatRate)
-		{
-			$vatRateList[] = [
-				'taxId' => $vatRate['taxId'],
-				'value' => $vatRate['value'],
-			];
-		}
-
-		return $vatRateList;
-	}
-
-	/**
-	 * Resolve `pricePrecision` (compute), `displayPrecision` (render) and the
-	 * full currency format block for the currency used by this slider. Compute
-	 * precision comes from the `sale.priceRounder` service ({@see Sale\Public\Service\PriceRounder::getPrecision()});
-	 * display precision comes from CurrencyLang.DECIMALS.
-	 *
-	 * @param string $currencyCode Currency ISO code.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function getPrecisionOptions(string $currencyCode): array
-	{
-		$currencyFormat = \CCurrencyLang::GetFormatDescription($currencyCode);
-		$displayPrecision = (int)($currencyFormat['DECIMALS'] ?? 2);
-
-		return [
-			'pricePrecision' => ServiceLocator::getInstance()->get('sale.priceRounder')->getPrecision(),
-			'displayPrecision' => $displayPrecision,
-			'currencyFormat' => [
-				'FORMAT_STRING' => (string)($currencyFormat['FORMAT_STRING'] ?? '#'),
-				'DEC_POINT' => (string)($currencyFormat['DEC_POINT'] ?? '.'),
-				'THOUSANDS_SEP' => (string)($currencyFormat['THOUSANDS_SEP'] ?? ' '),
-				'DECIMALS' => $displayPrecision,
-				'HIDE_ZERO' => (string)($currencyFormat['HIDE_ZERO'] ?? 'N'),
-			],
-		];
+		unset($vatRow, $vatList);
+		sort($productVatList, SORT_NUMERIC);
+		return $productVatList;
 	}
 
 	/**
@@ -2422,7 +2323,7 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 			: 'N';
 	}
 
-	private function getMessageSenderData(): ?\Bitrix\MessageService\Public\UI\MessageEditor\Editor
+	private function getMessageSenderData(): ?\Bitrix\Crm\MessageSender\UI\Editor
 	{
 		if (
 			$this->arResult['context'] !== SalesCenter\Component\ContextDictionary::DEAL
@@ -2433,22 +2334,15 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 			return null;
 		}
 
-		if (!Loader::includeModule('messageservice'))
-		{
-			return null;
-		}
-
 		$isSmsContext = $this->arResult['context'] === SalesCenter\Component\ContextDictionary::SMS;
-		$context = new \Bitrix\MessageService\Public\UI\MessageEditor\Context(
-			customData: [
-				'entityTypeId' => (int)($this->arParams['ownerTypeId'] ?? 0),
-				'entityId' => (int)($this->arParams['ownerId'] ?? 0),
-			],
+		$context = new \Bitrix\Crm\MessageSender\UI\Editor\Context(
+			(int)($this->arParams['ownerTypeId'] ?? 0),
+			(int)($this->arParams['ownerId'] ?? 0),
 		);
 		$editor =
 			$isSmsContext
-				? new \Bitrix\MessageService\Public\UI\MessageEditor\Editor(
-					new \Bitrix\MessageService\Public\UI\MessageEditor\Scene\NullScene(),
+				? new \Bitrix\Crm\MessageSender\UI\Editor(
+					new \Bitrix\Crm\MessageSender\UI\Editor\Scene\NullScene(),
 					$context
 				)
 				: \Bitrix\Crm\MessageSender\UI\Factory::getInstance()->createEditor(
@@ -2466,17 +2360,17 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 
 		if (!$isSmsContext)
 		{
-			$template = (new \Bitrix\MessageService\Public\UI\MessageEditor\NotificationTemplate('ORDER_LINK'))
-				->setPlaceholder(
-					(new \Bitrix\MessageService\Public\UI\MessageEditor\NotificationTemplate\Placeholder('URL'))
-						->setCaption(Loc::getMessage('SALESCENTER_APP_NOTIFICATION_CAPTION_URL'))
-				)
-				->setPlaceholder(
-					(new \Bitrix\MessageService\Public\UI\MessageEditor\NotificationTemplate\Placeholder('NAME'))
-						->setCaption(Loc::getMessage('SALESCENTER_APP_NOTIFICATION_CAPTION_NAME'))
-				);
-
-			$editor->setNotificationTemplates([$template]);
+			$editor->setNotificationTemplate(
+				(new \Bitrix\Crm\MessageSender\UI\Editor\NotificationTemplate('ORDER_LINK'))
+					->setPlaceholder(
+						(new \Bitrix\Crm\MessageSender\UI\Editor\NotificationTemplate\Placeholder('URL'))
+							->setCaption(Loc::getMessage('SALESCENTER_APP_NOTIFICATION_CAPTION_URL'))
+					)
+					->setPlaceholder(
+						(new \Bitrix\Crm\MessageSender\UI\Editor\NotificationTemplate\Placeholder('NAME'))
+							->setCaption(Loc::getMessage('SALESCENTER_APP_NOTIFICATION_CAPTION_NAME'))
+					)
+			);
 		}
 
 		$editorLayout = $editor->getLayout();
@@ -2494,19 +2388,9 @@ class CSalesCenterAppComponent extends CBitrixComponent implements Controllerabl
 			;
 		}
 
-		$isCrmAdmin = Container::getInstance()->getUserPermissions()->isCrmAdmin();
-		if (!$isCrmAdmin)
+		if (!Container::getInstance()->getUserPermissions()->isCrmAdmin())
 		{
 			$editorLayout->setMessageTextReadOnly(true);
-		}
-
-		// Both setters ship together in messageservice; older versions hide the selector by default.
-		if (!$isSmsContext && method_exists($editorLayout, 'setCustomTemplateSelectorShown'))
-		{
-			$editorLayout
-				->setCustomTemplateSelectorShown($isCrmAdmin)
-				->setCustomTemplateCreateInSelectorShown($isCrmAdmin)
-			;
 		}
 
 		return $editor;

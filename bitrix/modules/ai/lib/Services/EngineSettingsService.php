@@ -8,6 +8,7 @@ use Bitrix\AI\Engine;
 use Bitrix\AI\Engine\ThirdParty;
 use Bitrix\AI\Facade\Bitrix24;
 use Bitrix\AI\Tuning\Manager;
+use Bitrix\Main\Web\Json;
 use Bitrix\Bitrix24\Integration\AI\Engine as CloudEngine;
 
 class EngineSettingsService
@@ -34,24 +35,30 @@ class EngineSettingsService
 
 	public function resetToBitrixGPTInCloud(): void
 	{
-		$options = Config::getValue('bitrixgpt_portalSettingsItemsToForceReset');
+		$options = Config::getValue('bitrixgpt_options');
 		if (is_null($options))
 		{
 			return;
 		}
 
-		$itemsToForceChange = json_decode($options, true);
-		$preferredEngine = Engine::getByCode(CloudEngine\Bitrix24::ENGINE_CODE, Context::getFake());
+		$decodedOptions = json_decode($options, true);
+		$itemsToForceChange = $decodedOptions['portalSettingsItemsToForceReset'];
 		if (
 			empty($itemsToForceChange)
-			|| is_null($preferredEngine)
-			|| !$preferredEngine->getIEngine()->isAvailable()
+			|| Config::getValue('bitrixgpt_enabled') !== 'Y'
+			|| !Bitrix24::shouldUseB24()
 		)
 		{
 			return;
 		}
 
 		$manager = new Manager();
+
+		$preferredEngine = Engine::getByCode(CloudEngine\Bitrix24::ENGINE_CODE, Context::getFake());
+		if (is_null($preferredEngine))
+		{
+			return;
+		}
 
 		$preferredCode = $preferredEngine->getIEngine()->getCode();
 
@@ -62,7 +69,8 @@ class EngineSettingsService
 
 		$manager->save();
 
-		Config::setOptionsValue('bitrixgpt_portalSettingsItemsToForceReset', json_encode([]));
+		$decodedOptions['portalSettingsItemsToForceReset'] = [];
+		Config::setOptionsValue('bitrixgpt_options', Json::encode($decodedOptions));
 	}
 
 	public function resetToBitrixAudioInCloud(): void
@@ -182,11 +190,6 @@ class EngineSettingsService
 		}
 
 		$engineCode = $item->getValue();
-		if (!is_string($engineCode) || $engineCode === '')
-		{
-			return;
-		}
-
 		$engine = Engine::getByCode($engineCode, Context::getFake());
 		if (is_null($engine))
 		{

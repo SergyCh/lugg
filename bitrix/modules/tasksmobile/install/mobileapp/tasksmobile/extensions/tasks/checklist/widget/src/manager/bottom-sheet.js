@@ -1,4 +1,6 @@
-/** @module tasks/checklist/widget/src/manager/bottom-sheet */
+/**
+ * @module tasks/checklist/widget/src/manager/bottom-sheet
+ */
 jn.define('tasks/checklist/widget/src/manager/bottom-sheet', (require, exports, module) => {
 	const { Color } = require('tokens');
 	const { Haptics } = require('haptics');
@@ -7,9 +9,11 @@ jn.define('tasks/checklist/widget/src/manager/bottom-sheet', (require, exports, 
 	const { PropTypes } = require('utils/validation');
 	const { ChecklistBaseLayout } = require('tasks/checklist/widget/src/manager/base-layout');
 
+	/**
+	 * @class ChecklistBottomSheet
+	 */
 	class ChecklistBottomSheet extends ChecklistBaseLayout
 	{
-		/** @param {ChecklistBottomSheetProps} props */
 		constructor(props)
 		{
 			super(props);
@@ -17,7 +21,13 @@ jn.define('tasks/checklist/widget/src/manager/bottom-sheet', (require, exports, 
 			this.handleOnPreventDismiss = this.handleOnPreventDismiss.bind(this);
 		}
 
-		/** @return {Promise<Object>} */
+		/**
+		 * @public
+		 * @param {object} props
+		 * @param {LayoutComponent} [props.component]
+		 * @param {LayoutWidget} [props.parentWidget]
+		 * @return {Promise<LayoutWidget>}
+		 */
 		async open(props)
 		{
 			const checklistBottomSheet = new BottomSheet({
@@ -45,7 +55,6 @@ jn.define('tasks/checklist/widget/src/manager/bottom-sheet', (require, exports, 
 
 		/**
 		 * @private
-		 * @return {void}
 		 */
 		initialPreventDismiss()
 		{
@@ -55,7 +64,6 @@ jn.define('tasks/checklist/widget/src/manager/bottom-sheet', (require, exports, 
 
 		/**
 		 * @private
-		 * @return {void}
 		 */
 		handleOnPreventDismiss()
 		{
@@ -67,14 +75,10 @@ jn.define('tasks/checklist/widget/src/manager/bottom-sheet', (require, exports, 
 			}
 			else
 			{
-				void this.handleOnClose();
+				this.handleOnClose();
 			}
 		}
 
-		/**
-		 * @private
-		 * @return {void}
-		 */
 		openAlert()
 		{
 			const { params } = this.alert;
@@ -82,7 +86,6 @@ jn.define('tasks/checklist/widget/src/manager/bottom-sheet', (require, exports, 
 			Alert.alert('', params?.title);
 		}
 
-		/** @return {void} */
 		close()
 		{
 			this.layoutWidget.close();

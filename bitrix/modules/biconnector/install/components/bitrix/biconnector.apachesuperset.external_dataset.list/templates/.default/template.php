@@ -15,13 +15,10 @@ use Bitrix\Main\Web\Json;
  */
 
 Extension::load([
-	'biconnector.grid',
-	'biconnector.dataset-import-v2',
-	'biconnector.error-message',
-	'biconnector.file-export',
+	'biconnector.dataset-import',
+	'biconnector.dataset-import.file-export',
 	'biconnector.loading-popup',
 	'ui.hint',
-	'ui.notification',
 	'ui.buttons',
 	'ui.icons',
 	'ui.system.dialog',
@@ -54,7 +51,7 @@ if (!empty($arResult['ERROR_MESSAGE']))
 			$grid,
 			[
 				'CURRENT_PAGE' => $grid->getPagination()?->getCurrentPage(),
-				'STUB' => $arResult['GRID_STUB'] ?? null,
+				'STUB' => $arResult['GRID_STUB'],
 			])
 	);
 	?>

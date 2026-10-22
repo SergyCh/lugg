@@ -65,14 +65,14 @@ class StartWorkflowActivity
 		const preselectedItems = [];
 		if (this.#templateId)
 		{
-			preselectedItems.push(['bizproc-start-workflow-template', this.#templateId]);
+			preselectedItems.push(['bizproc-template', this.#templateId]);
 		}
 
 		const selector = new TagSelector({
 			dialogOptions: {
 				entities: [
 					{
-						id: 'bizproc-start-workflow-template',
+						id: 'bizproc-template',
 					}
 				],
 				multiple: false,

@@ -1,2 +1,3 @@
-<?php
-$MESS['SEARCH_NOTHING_TO_FOUND'] = "Tags not found";
+<?
+$MESS ['SEARCH_NOTHING_TO_FOUND'] = "Tags not found";
+?>

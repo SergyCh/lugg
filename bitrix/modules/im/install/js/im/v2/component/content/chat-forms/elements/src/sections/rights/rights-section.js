@@ -1,12 +1,11 @@
 import { UserRole, PopupType, ChatType, ChatActionGroup } from 'im.v2.const';
-import { type DropdownItem } from 'im.v2.component.elements.dropdown';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 
 import { CreateChatSection } from '../section/section';
 import { RoleSelector } from './components/role-selector';
-import { ManagersSelector } from './components/user-selector/managers';
-import { OwnerSelector } from './components/user-selector/owner';
 import { UserSelector } from './components/user-selector/user-selector';
+import { OwnerSelector } from './components/user-selector/owner';
+import { ManagersSelector } from './components/user-selector/managers';
+import { rightsDropdownItems } from './const/dropdown-items';
 import {
 	BlocksByChatType,
 	CanAddUsersCaptionByChatType,
@@ -19,7 +18,8 @@ import {
 	ManageUiHintByChatType,
 	SendMessagesHintByChatType,
 } from './const/config';
-import { getDropdownItemsWithDefault } from './helpers/get-dropdown-items-with-default.js';
+
+import type { DropdownItem } from 'im.v2.component.elements.dropdown';
 
 type UserRoleItem = $Keys<typeof UserRole>;
 
@@ -52,53 +52,30 @@ export const RightsSection = {
 			type: String,
 			required: true,
 		},
-		manageGuestInvites: {
-			type: String,
-			default: '',
-		},
 		chatType: {
 			type: String,
 			default: ChatType.chat,
 		},
 	},
-	emits: ['ownerChange', 'managersChange', 'rightChange'],
-	computed: {
+	emits: ['ownerChange', 'managersChange', 'manageUsersAddChange', 'manageUsersDeleteChange', 'manageUiChange', 'manageMessagesChange'],
+	computed:
+	{
 		PopupType: () => PopupType,
 		manageUsersAddItems(): DropdownItem[]
 		{
-			return getDropdownItemsWithDefault(this.manageUsersAdd);
+			return this.prepareDropdownItems(this.manageUsersAdd);
 		},
 		manageUsersDeleteItems(): DropdownItem[]
 		{
-			return getDropdownItemsWithDefault(this.manageUsersDelete);
+			return this.prepareDropdownItems(this.manageUsersDelete);
 		},
 		manageUiItems(): DropdownItem[]
 		{
-			return getDropdownItemsWithDefault(this.manageUi);
+			return this.prepareDropdownItems(this.manageUi);
 		},
 		manageMessagesItems(): DropdownItem[]
 		{
-			return getDropdownItemsWithDefault(this.manageMessages);
-		},
-		manageGuestInvitesItems(): DropdownItem[]
-		{
-			return getDropdownItemsWithDefault(this.manageGuestInvites);
-		},
-		showManageGuestInvitesBlock(): boolean
-		{
-			if (!FeatureManager.isFeatureAvailable(Feature.isChatWithGuestsAvailable))
-			{
-				return false;
-			}
-
-			if (!this.manageGuestInvites)
-			{
-				return false;
-			}
-
-			const blocksByType = BlocksByChatType[this.chatType] ?? BlocksByChatType.default;
-
-			return blocksByType.has(ChatActionGroup.manageGuestInvites);
+			return this.prepareDropdownItems(this.manageMessages);
 		},
 		showManageUiBlock(): boolean
 		{
@@ -143,7 +120,17 @@ export const RightsSection = {
 			return SendMessagesHintByChatType[this.chatType] ?? SendMessagesHintByChatType.default;
 		},
 	},
-	methods: {
+	methods:
+	{
+		prepareDropdownItems(defaultValue: UserRoleItem): DropdownItem[]
+		{
+			return rightsDropdownItems.map((item) => {
+				return {
+					...item,
+					default: item.value === defaultValue,
+				};
+			});
+		},
 		onOwnerChange(ownerId: number)
 		{
 			this.$emit('ownerChange', ownerId);
@@ -152,9 +139,21 @@ export const RightsSection = {
 		{
 			this.$emit('managersChange', managerIds);
 		},
-		emitRight(name: string, value: UserRoleItem)
+		onManageUsersAddChange(newValue: UserRoleItem)
 		{
-			this.$emit('rightChange', { name, value });
+			this.$emit('manageUsersAddChange', newValue);
+		},
+		onManageUsersDeleteChange(newValue: UserRoleItem)
+		{
+			this.$emit('manageUsersDeleteChange', newValue);
+		},
+		onManageUiChange(newValue: UserRoleItem)
+		{
+			this.$emit('manageUiChange', newValue);
+		},
+		onManageMessagesChange(newValue: UserRoleItem)
+		{
+			this.$emit('manageMessagesChange', newValue);
 		},
 		loc(phraseCode: string, replacements: {[p: string]: string} = {}): string
 		{
@@ -163,75 +162,40 @@ export const RightsSection = {
 	},
 	template: `
 		<CreateChatSection name="rights" :title="loc('IM_CREATE_CHAT_RIGHTS_SECTION')">
-			<UserSelector
-				name="owner"
-				:title="loc('IM_CREATE_CHAT_SETTINGS_SECTION_OWNER')"
-				:hintText="ownerHint"
-				v-slot="{ controlId, labelId }"
-			>
-				<OwnerSelector
-					:id="controlId"
-					:aria-labelledby="labelId"
-					role="group"
-					:ownerId="ownerId"
-					@ownerChange="onOwnerChange"
-				/>
+			<UserSelector :title="loc('IM_CREATE_CHAT_SETTINGS_SECTION_OWNER')" :hintText="ownerHint">
+				<OwnerSelector :ownerId="ownerId" @ownerChange="onOwnerChange" />
 			</UserSelector>
-			<UserSelector
-				name="managers"
-				:title="loc('IM_CREATE_CHAT_RIGHTS_SECTION_MANAGERS_MSGVER_1')"
-				:hintText="managerHint"
-				v-slot="{ controlId, labelId }"
-			>
-				<ManagersSelector
-					:id="controlId"
-					:aria-labelledby="labelId"
-					role="group"
-					:managerIds="managerIds"
-					@managersChange="onManagersChange"
-				/>
+			<UserSelector :title="loc('IM_CREATE_CHAT_RIGHTS_SECTION_MANAGERS')" :hintText="managerHint">
+				<ManagersSelector :managerIds="managerIds" @managersChange="onManagersChange" />
 			</UserSelector>
 			<RoleSelector
-				name="manage-users-add"
 				:title="canAddUsersCaption"
 				:hintText="addUsersHint"
 				:dropdownId="PopupType.createChatManageUsersAddMenu"
 				:dropdownItems="manageUsersAddItems"
-				@itemChange="emitRight('manageUsersAdd', $event)"
+				@itemChange="onManageUsersAddChange"
 			/>
 			<RoleSelector
-				v-if="showManageGuestInvitesBlock"
-				name="manage-guest-invites"
-				:title="loc('IM_CREATE_CHAT_RIGHTS_SECTION_MANAGE_GUEST_INVITES')"
-				:hintText="loc('IM_CREATE_CHAT_MANAGE_GUEST_INVITES_HINT')"
-				:dropdownId="PopupType.createChatManageGuestInvitesMenu"
-				:dropdownItems="manageGuestInvitesItems"
-				@itemChange="emitRight('manageGuestInvites', $event)"
-			/>
-			<RoleSelector
-				name="manage-users-delete"
 				:title="canKickUsersCaption"
 				:hintText="deleteUsersHint"
 				:dropdownId="PopupType.createChatManageUsersDeleteMenu"
 				:dropdownItems="manageUsersDeleteItems"
-				@itemChange="emitRight('manageUsersDelete', $event)"
+				@itemChange="onManageUsersDeleteChange"
 			/>
 			<RoleSelector
 				v-if="showManageUiBlock"
-				name="manage-ui"
 				:title="loc('IM_CREATE_CHAT_RIGHTS_SECTION_MANAGE_UI_MSGVER_2')"
 				:hintText="manageUiHint"
 				:dropdownId="PopupType.createChatManageUiMenu"
 				:dropdownItems="manageUiItems"
-				@itemChange="emitRight('manageUi', $event)"
+				@itemChange="onManageUiChange"
 			/>
 			<RoleSelector
-				name="manage-messages"
 				:title="canSendCaption"
 				:hintText="sendMessagesHint"
 				:dropdownId="PopupType.createChatManageMessagesMenu"
 				:dropdownItems="manageMessagesItems"
-				@itemChange="emitRight('manageMessages', $event)"
+				@itemChange="onManageMessagesChange"
 			/>
 		</CreateChatSection>
 	`,

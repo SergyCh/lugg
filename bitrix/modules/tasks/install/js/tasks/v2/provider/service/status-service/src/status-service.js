@@ -1,4 +1,4 @@
-import { Event, Loc, Runtime } from 'main.core';
+import { Event, Loc } from 'main.core';
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
 
 import { Core } from 'tasks.v2.core';
@@ -7,12 +7,11 @@ import { analytics } from 'tasks.v2.lib.analytics';
 import { ScrumManager } from 'tasks.v2.lib.scrum-manager';
 import { apiClient } from 'tasks.v2.lib.api-client';
 import { idUtils } from 'tasks.v2.lib.id-utils';
-import { deadlineService } from 'tasks.v2.provider.service.deadline-service';
 import { taskService } from 'tasks.v2.provider.service.task-service';
 import { resultService } from 'tasks.v2.provider.service.result-service';
-import { type TaskModel } from 'tasks.v2.model.tasks';
+import type { TaskModel } from 'tasks.v2.model.tasks';
 
-export class StatusService
+export const statusService = new class
 {
 	async start(id: number): Promise<void>
 	{
@@ -98,7 +97,7 @@ export class StatusService
 
 	async pauseTimer(id: number): Promise<void>
 	{
-		await this.#updateStatus(id, Endpoint.TaskTrackingTimerStop);
+		await this.#updateStatus(id, Endpoint.TaskTrackingTimerStop, TaskStatus.Pending);
 	}
 
 	async complete(
@@ -135,38 +134,23 @@ export class StatusService
 			groupId: task.groupId,
 		});
 
-		const status = task.needsControl ? TaskStatus.SupposedlyCompleted : TaskStatus.Completed;
-		try
+		let canComplete = true;
+		if (scrumManager.isScrum(group?.type))
 		{
-			const { checkListCompletionService, isCompletionSuccessful } = await Runtime.loadExtension(
-				'tasks.v2.lib.check-list-completion',
-			);
-			// V2 always delegates checklist completion to the server, even for an empty client snapshot
-			const completeTask = () => this.#updateStatus(
-				id,
-				Endpoint.TaskStatusComplete,
-				status,
-				true,
-				{ completeWithChecklist: true },
-			);
-			const completionResult = await checkListCompletionService.run({
-				taskId: id,
-				complete: completeTask,
-				completeWithChecklist: completeTask,
-				beforeComplete: () => (scrumManager.isScrum(group?.type)
-					? scrumManager.handleDodDisplay()
-					: Promise.resolve(true)),
-			});
-
-			if (!isCompletionSuccessful(completionResult))
-			{
-				return completionResult.error;
-			}
+			canComplete = await scrumManager.handleDodDisplay();
 		}
-		catch (error)
-		{
-			console.error('StatusService: complete error', error);
 
+		if (!canComplete)
+		{
+			return null;
+		}
+
+		const status = task.needsControl ? TaskStatus.SupposedlyCompleted : TaskStatus.Completed;
+
+		const error = await this.#updateStatus(id, Endpoint.TaskStatusComplete, status, true);
+
+		if (error)
+		{
 			return error;
 		}
 
@@ -181,11 +165,6 @@ export class StatusService
 
 		void resultService.closeResults(id);
 
-		if (task.maxDeadlineChanges)
-		{
-			await deadlineService.updateDeadlineChangeCount(id);
-		}
-
 		return null;
 	}
 
@@ -194,34 +173,22 @@ export class StatusService
 		await this.#updateStatus(id, Endpoint.TaskStatusRenew, TaskStatus.Pending);
 	}
 
-	async #updateStatus(
-		id: number,
-		action: string,
-		status: ?string = null,
-		silent: boolean = false,
-		actionData: Object = {},
-	): Promise<?Error>
+	async #updateStatus(id: number, action: string, status: string, silent: boolean = false): Promise<{ error: ?Error }>
 	{
 		const taskBeforeUpdate = taskService.getStoreTask(id);
 
 		if (!idUtils.isReal(id))
 		{
-			if (status !== null)
-			{
-				taskService.updateStoreTask(id, { status });
-			}
+			taskService.updateStoreTask(id, { status });
 
 			return null;
 		}
 
 		try
 		{
-			const data = await apiClient.post(action, { task: { id }, ...actionData });
+			const data = await apiClient.post(action, { task: { id } });
 
-			if (status !== null)
-			{
-				taskService.updateStoreTask(id, { status });
-			}
+			taskService.updateStoreTask(id, { status });
 
 			taskService.extractTask(data);
 
@@ -229,10 +196,7 @@ export class StatusService
 		}
 		catch (error)
 		{
-			if (status !== null)
-			{
-				taskService.updateStoreTask(id, taskBeforeUpdate);
-			}
+			taskService.updateStoreTask(id, taskBeforeUpdate);
 
 			if (!silent)
 			{
@@ -242,6 +206,4 @@ export class StatusService
 			return new Error(error.errors?.[0]?.message);
 		}
 	}
-}
-
-export const statusService = new StatusService();
+}();

@@ -1,5 +1,5 @@
 /* eslint-disable */
-(function (biconnector_errorMessage, biconnector_fileExport, biconnector_loadingPopup, main_popup, main_core, main_core_events, ui_buttons, ui_system_dialog) {
+(function (biconnector_datasetImport_fileExport, biconnector_loadingPopup, main_popup, main_core, main_core_events, ui_buttons, ui_system_dialog) {
 	'use strict';
 
 	/**
@@ -71,7 +71,7 @@
 		}
 		exportDataset(id) {
 			this.#grid.tableFade();
-			biconnector_fileExport.FileExport.getInstance().downloadOnce(id).then(() => {
+			biconnector_datasetImport_fileExport.FileExport.getInstance().downloadOnce(id).then(() => {
 				this.#grid.tableUnfade();
 			}).catch(() => {
 				this.#grid.tableUnfade();
@@ -115,7 +115,9 @@
 							deleteDatasetPopupInstance.hide();
 						}).catch(response => {
 							deleteDatasetPopupInstance.hide();
-							this.#notifyError(response, main_core.Loc.getMessage('BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_DELETE_ERROR'));
+							if (response.errors) {
+								this.#notifyErrors(response.errors);
+							}
 						});
 					}
 				})],
@@ -152,7 +154,9 @@
 				this.#grid.tableUnfade();
 			}).catch(response => {
 				this.#grid.tableUnfade();
-				this.#notifyError(response, main_core.Loc.getMessage('BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_ERROR_SUPERSET_MSGVER_1'));
+				if (response.errors) {
+					this.#notifyErrors(response.errors);
+				}
 			});
 		}
 		createExternalDatasetByName(tableName) {
@@ -169,7 +173,9 @@
 				this.#grid.tableUnfade();
 			}).catch(response => {
 				this.#grid.tableUnfade();
-				this.#notifyError(response, main_core.Loc.getMessage('BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_ERROR_SUPERSET_MSGVER_1'));
+				if (response.errors) {
+					this.#notifyErrors(response.errors);
+				}
 			});
 		}
 		showSupersetError() {
@@ -177,10 +183,12 @@
 				content: main_core.Text.encode(main_core.Loc.getMessage('BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_ERROR_SUPERSET_MSGVER_1'))
 			});
 		}
-		#notifyError(response, fallbackMessage) {
-			BX.UI.Notification.Center.notify({
-				content: biconnector_errorMessage.resolveErrorHtml(response, fallbackMessage)
-			});
+		#notifyErrors(errors) {
+			if (errors[0] && errors[0].message) {
+				BX.UI.Notification.Center.notify({
+					content: main_core.Text.encode(errors[0].message)
+				});
+			}
 		}
 		#checkRelatedDatasets(datasetId) {
 			return main_core.ajax.runAction('biconnector.externalsource.dataset.getRelatedSupersetDatasets', {
@@ -206,7 +214,7 @@
 					style: ui_buttons.AirButtonStyle.PLAIN,
 					useAirDesign: true,
 					onclick: () => {
-						BX.BIConnector.DatasetImportV2.Slider.open(datasetType, datasetId, {}, {
+						BX.BIConnector.DatasetImport.Slider.open(datasetType, datasetId, {}, {
 							properties: {
 								isOpenInitially: false,
 								isOpenOnLoadData: false
@@ -234,5 +242,5 @@
 	}
 	main_core.Reflection.namespace('BX.BIConnector').ExternalDatasetManager = ExternalDatasetManager;
 
-})(BX.BIConnector, BX.BIConnector.FileExport, BX.BIConnector, BX.Main, BX, BX.Event, BX.UI, BX.UI.System);
+})(BX.BIConnector.DatasetImport, BX.BIConnector, BX.Main, BX, BX.Event, BX.UI, BX.UI.System);
 //# sourceMappingURL=script.js.map

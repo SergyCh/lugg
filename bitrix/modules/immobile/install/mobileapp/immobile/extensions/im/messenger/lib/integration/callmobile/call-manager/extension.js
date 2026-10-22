@@ -15,15 +15,6 @@ jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, expo
 	const { ChatDataProvider } = require('im/messenger/provider/data');
 
 	/**
-	 * A call answers to every identifier it has: an event about the same call may carry only the
-	 * id or only the uuid, whichever its producer had at hand.
-	 *
-	 * @param {RecentCallData} call
-	 * @return {Array<string>}
-	 */
-	const getCallKeys = (call) => [call.id, call.uuid].filter(Boolean).map(String);
-
-	/**
 	 * @class CallManager
 	 */
 	class CallManager
@@ -48,99 +39,17 @@ jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, expo
 			this.messengerInitService = serviceLocator.get('messenger-init-service');
 			this.chatDataProvider = new ChatDataProvider();
 
-			/** @type {Map<string, { keys: Array<string>, dialogId: DialogId }>} a call in progress, by each key */
-			this.activeCalls = new Map();
-
 			this.bindMethods();
 		}
 
 		bindMethods()
 		{
 			this.messengerInitHandler = this.messengerInitHandler.bind(this);
-			this.onCallActive = this.onCallActive.bind(this);
-			this.onCallInactive = this.onCallInactive.bind(this);
 		}
 
 		subscribeMessengerInitEvent()
 		{
 			this.messengerInitService.onInit(this.messengerInitHandler);
-			BX.addCustomEvent(EventType.call.active, this.onCallActive);
-			BX.addCustomEvent(EventType.call.inactive, this.onCallInactive);
-		}
-
-		/**
-		 * Every call in progress is tracked, not only the joined one: a tap on a call message
-		 * joins the call the dialog already has. The previous registration is dropped first, so
-		 * a key the call no longer answers to cannot outlive it.
-		 *
-		 * @param {RecentCallData} call
-		 * @return {void}
-		 */
-		onCallActive(call)
-		{
-			const keys = getCallKeys(call);
-			const activeCall = { keys, dialogId: String(call.associatedEntity.id) };
-
-			this.#forgetCall(keys);
-			for (const key of keys)
-			{
-				this.activeCalls.set(key, activeCall);
-			}
-		}
-
-		/**
-		 * Only the finished call is dropped, so a parallel call in the recent list cannot erase
-		 * the dialog of the call still in progress.
-		 *
-		 * @param {RecentCallData} call
-		 * @return {void}
-		 */
-		onCallInactive(call)
-		{
-			this.#forgetCall(getCallKeys(call));
-		}
-
-		/**
-		 * An event may name the call by a single identifier, so the call is looked up by any of
-		 * the given keys and forgotten by all of its own.
-		 *
-		 * @param {Array<string>} keys
-		 * @return {void}
-		 */
-		#forgetCall(keys)
-		{
-			for (const key of keys)
-			{
-				const activeCall = this.activeCalls.get(key);
-				if (!activeCall)
-				{
-					continue;
-				}
-
-				for (const activeCallKey of activeCall.keys)
-				{
-					this.activeCalls.delete(activeCallKey);
-				}
-			}
-		}
-
-		/**
-		 * @param {DialogId} dialogId
-		 * @return {boolean}
-		 */
-		hasActiveCallInDialog(dialogId)
-		{
-			const targetDialogId = String(dialogId);
-
-			for (const activeCall of this.activeCalls.values())
-			{
-				if (activeCall.dialogId === targetDialogId)
-				{
-					return true;
-				}
-			}
-
-			return false;
 		}
 
 		/**
@@ -398,6 +307,5 @@ jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, expo
 
 	module.exports = {
 		CallManager,
-		getCallKeys,
 	};
 });

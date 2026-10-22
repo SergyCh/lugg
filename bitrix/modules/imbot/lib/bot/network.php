@@ -21,7 +21,6 @@ use Bitrix\ImBot;
 use Bitrix\ImBot\Log;
 use Bitrix\ImBot\DialogSession;
 use Bitrix\Imopenlines\MessageParameter;
-use Bitrix\Main\Web\Uri;
 
 class Network extends Base implements NetworkBot
 {
@@ -854,7 +853,7 @@ class Network extends Base implements NetworkBot
 			return false;
 		}
 
-		$error = (new Uri($publicUrl))->convertToPunycode();
+		$error = (new \Bitrix\Main\Web\Uri($publicUrl))->convertToPunycode();
 		if ($error instanceof \Bitrix\Main\Error)
 		{
 			$message = Loc::getMessage('IMBOT_NETWORK_ERROR_CONVERTING_PUNYCODE', ['#HOST#' => $host, '#ERROR#' => $error->getMessage()]);
@@ -1109,15 +1108,6 @@ class Network extends Base implements NetworkBot
 		// operator OL session start
 		else if($command === self::COMMAND_START_DIALOG_SESSION)
 		{
-			if (!Im\Common::isDialogId($params['DIALOG_ID'] ?? ''))
-			{
-				return new ImBot\Error(
-					__METHOD__,
-					'INVALID_DIALOG_ID',
-					'Invalid dialog ID'
-				);
-			}
-
 			Log::write($params, 'NETWORK: startDialogSession');
 
 			static::startDialogSession([
@@ -1132,15 +1122,6 @@ class Network extends Base implements NetworkBot
 		// operator OL session finish
 		else if($command === self::COMMAND_FINISH_DIALOG_SESSION)
 		{
-			if (!Im\Common::isDialogId($params['DIALOG_ID'] ?? ''))
-			{
-				return new ImBot\Error(
-					__METHOD__,
-					'INVALID_DIALOG_ID',
-					'Invalid dialog ID'
-				);
-			}
-
 			Log::write($params, 'NETWORK: finishDialogSession');
 
 			static::finishDialogSession([
@@ -1376,8 +1357,7 @@ class Network extends Base implements NetworkBot
 	{
 		$messageFields['MESSAGE'] = self::removeMentions($messageFields['MESSAGE'] ?? '');
 
-		$historyUserId = (int)($messageFields['FROM_USER_ID'] ?? $messageFields['AUTHOR_ID']);
-		if ($relatedMessages = (new \CIMHistory($historyUserId))->getRelatedMessages($messageId, 1, 0, false, false))
+		if ($relatedMessages = (new \CIMHistory)->getRelatedMessages($messageId, 1, 0, false, false))
 		{
 			$relatedMessageText = '';
 			foreach ($relatedMessages['message'] as $message)
@@ -2386,8 +2366,7 @@ class Network extends Base implements NetworkBot
 
 		$messageParams = $messageFields['PARAMS'] ?? [];
 
-		$historyUserId = (int)($messageFields['FROM_USER_ID'] ?? $messageFields['AUTHOR_ID']);
-		if ($relatedMessages = (new \CIMHistory($historyUserId))->getRelatedMessages($messageId, 1, 0, false, false))
+		if ($relatedMessages = (new \CIMHistory)->getRelatedMessages($messageId, 1, 0, false, false))
 		{
 			foreach ($relatedMessages['message'] as $message)
 			{
@@ -3005,6 +2984,7 @@ class Network extends Base implements NetworkBot
 		$activeChats = [];
 		$botData = self::getBotSessionData($botId);
 
+		$chats[] = \Bitrix\Im\V2\Chat::getInstance($botData['chatId']);
 		$botData['statusSort'] = ($botData['status'] == mb_strtolower(self::MULTIDIALOG_STATUS_CLOSE)) ? 0 : 1;
 		foreach ($sessions as $session)
 		{
@@ -3019,12 +2999,6 @@ class Network extends Base implements NetworkBot
 			}
 		}
 		$result['multidialogs'][] = $botData;
-
-		if (!empty($botData['chatId']))
-		{
-			$result['chats'][(int)$botData['chatId']] = \Bitrix\Im\V2\Chat::getInstance($botData['chatId'])
-				->toRestFormat(['CHAT_SHORT_FORMAT' => true]);
-		}
 
 		foreach ($chats as $key => $chat)
 		{
@@ -3530,7 +3504,7 @@ class Network extends Base implements NetworkBot
 						? $fileTmp['src']
 						: ImBot\Http::getServerAddress(). $fileTmp['src'];
 
-					$avatarUrl = Uri::urnEncode($avatarUrl);
+					$avatarUrl = \CHTTP::urnEncode($avatarUrl);
 				}
 			}
 
@@ -4227,7 +4201,7 @@ class Network extends Base implements NetworkBot
 				$send['AVATAR'] = mb_substr($fileTmp['src'], 0, 4) == 'http'
 					? $fileTmp['src']
 					: ImBot\Http::getServerAddress().$fileTmp['src'];
-				$send['AVATAR'] = Uri::urnEncode($send['AVATAR']);
+				$send['AVATAR'] = Main\Web\Uri::urnEncode($send['AVATAR']);
 			}
 		}
 
@@ -4325,7 +4299,7 @@ class Network extends Base implements NetworkBot
 					$update['FIELDS']['AVATAR'] = mb_substr($fileTmp['src'], 0, 4) == 'http'
 						? $fileTmp['src']
 						: ImBot\Http::getServerAddress(). $fileTmp['src'];
-					$update['FIELDS']['AVATAR'] = Uri::urnEncode($update['FIELDS']['AVATAR']);
+					$update['FIELDS']['AVATAR'] = Main\Web\Uri::urnEncode($update['FIELDS']['AVATAR']);
 				}
 			}
 		}
@@ -4442,19 +4416,7 @@ class Network extends Base implements NetworkBot
 			return false;
 		}
 
-		$result = self::instanceDialogSession((int)$params['BOT_ID'], $params['DIALOG_ID'])->start($params);
-
-		if ($result && !empty($params['SESSION_ID']) && (int)$params['SESSION_ID'] > 0)
-		{
-			ImBot\Pull::changeMultidialogStatus(
-				$params['DIALOG_ID'],
-				ImBot\Bot\Network::MULTIDIALOG_STATUS_OPEN,
-				(int)$params['SESSION_ID'],
-				(int)$params['BOT_ID']
-			);
-		}
-
-		return $result;
+		return self::instanceDialogSession((int)$params['BOT_ID'], $params['DIALOG_ID'])->start($params);
 	}
 
 	/**
@@ -4900,10 +4862,7 @@ class Network extends Base implements NetworkBot
 	 */
 	public static function scheduleAction($target, $action, $code = '', $delayMinutes = 1): void
 	{
-		$escapedTarget = EscapePHPString($target, "'");
-		$escapedAction = EscapePHPString($action, "'");
-		$escapedCode = EscapePHPString($code, "'");
-		$agentName = "scheduledActionAgent('{$escapedTarget}', '{$escapedAction}', '{$escapedCode}')";
+		$agentName = "scheduledActionAgent('{$target}', '{$action}', '{$code}')";
 		self::deleteAgent(['agent' => $agentName]);
 		self::addAgent([
 			'class' => $params['class'] ?? static::class,
@@ -4930,21 +4889,17 @@ class Network extends Base implements NetworkBot
 		}
 		else
 		{
-			$escapedTarget = EscapePHPString($target, "'");
-			$escapedAction = EscapePHPString($action, "'");
-			$escapedCode = EscapePHPString($code, "'");
-
 			if ($action && $code)
 			{
-				$filter['agent'] = "scheduledActionAgent('{$escapedTarget}', '{$escapedAction}', '{$escapedCode}')";
+				$filter['agent'] = "scheduledActionAgent('{$target}', '{$action}', '{$code}')";
 			}
 			else if ($action)
 			{
-				$filter['mask'] = "scheduledActionAgent('{$escapedTarget}', '{$escapedAction}',";
+				$filter['mask'] = "scheduledActionAgent('{$target}', '{$action}',";
 			}
 			else
 			{
-				$filter['mask'] = "scheduledActionAgent('{$escapedTarget}',";
+				$filter['mask'] = "scheduledActionAgent('{$target}',";
 			}
 		}
 

@@ -2,7 +2,6 @@
 
 return [
 	'extensions' => [
-		'animation',
 		'apptheme',
 		'feature',
 		'haptics',
@@ -18,18 +17,14 @@ return [
 		'more-menu/ui/panel',
 		'more-menu/utils',
 		'more-menu/ref-registry',
-		'require-lazy',
 		'rest/run-action-executor',
 		'statemanager/redux/slices/users',
 		'statemanager/redux/store',
 		'tokens',
 		'type',
-		'user/theme',
 		'utils/function',
 		'utils/object',
 		'utils/test',
 		'utils/validation',
-		'more-menu/ref-registry',
-		'stafftrack:statemanager/redux/slices/check-in',
 	],
 ];

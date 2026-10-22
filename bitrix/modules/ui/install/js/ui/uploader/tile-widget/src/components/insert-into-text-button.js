@@ -2,7 +2,6 @@ import { Loc } from 'main.core';
 import { Popup } from 'main.popup';
 import type { BaseEvent } from 'main.core.events';
 
-import { LiveAnnouncer } from 'ui.a11y';
 import { BIcon } from 'ui.icon-set.api.vue';
 import { Outline } from 'ui.icon-set.api.core';
 import 'ui.icon-set.outline';
@@ -16,13 +15,7 @@ export const InsertIntoTextButton: BitrixVueComponentProps = {
 	components: {
 		BIcon,
 	},
-	inject: {
-		emitter: {},
-		// the tile owns the hidden status and tells whether it was rendered at all
-		tileInsertedStatus: {
-			default: null,
-		},
-	},
+	inject: ['emitter'],
 	props: {
 		item: {
 			type: Object,
@@ -40,21 +33,11 @@ export const InsertIntoTextButton: BitrixVueComponentProps = {
 		{
 			return this.item.customData?.tileSelected === true;
 		},
-		buttonLabel(): string
-		{
-			return Loc.getMessage('TILE_UPLOADER_INSERT_INTO_THE_TEXT');
-		},
-		insertedStatusId(): ?string
-		{
-			return this.tileInsertedStatus?.getId() ?? null;
-		},
 	},
 	methods: {
 		handleClick(): void
 		{
 			this.emitter.emit('onInsertIntoText', { item: this.item });
-
-			LiveAnnouncer.announce(Loc.getMessage('TILE_UPLOADER_FILE_INSERTED_STATUS'));
 		},
 		handleMouseEnter(event: MouseEvent): void
 		{
@@ -67,9 +50,8 @@ export const InsertIntoTextButton: BitrixVueComponentProps = {
 			const targetNodeWidth: number = targetNode.offsetWidth;
 
 			this.hintPopup = new Popup({
-				content: this.buttonLabel,
+				content: Loc.getMessage('TILE_UPLOADER_INSERT_INTO_THE_TEXT'),
 				cacheable: false,
-				closeByEsc: true,
 				animation: 'fading-slide',
 				bindElement: targetNode,
 				targetContainer: document.body,
@@ -108,18 +90,13 @@ export const InsertIntoTextButton: BitrixVueComponentProps = {
 		},
 	},
 	template: `
-		<button
-			type="button"
+		<BIcon
 			class="ui-tile-uploader-insert-into-text-button"
-			data-testid="ui-tile-uploader-item-insert-btn"
 			:class="{ '--inserted': isInserted }"
-			:aria-label="buttonLabel"
-			:aria-describedby="insertedStatusId"
+			:name="Outline.PROMPT_VAR"
 			@click="handleClick"
 			@mouseenter="handleMouseEnter"
 			@mouseleave="handleMouseLeave"
-		>
-			<BIcon :name="Outline.PROMPT_VAR" aria-hidden="true"/>
-		</button>
+		/>
 	`,
 };

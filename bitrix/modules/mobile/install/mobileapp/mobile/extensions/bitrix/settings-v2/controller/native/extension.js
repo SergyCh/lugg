@@ -62,7 +62,7 @@ jn.define('settings-v2/controller/native', (require, exports, module) => {
 
 		async getCurrentSetting()
 		{
-			const settingsList = await appConfig.getSettings() ?? [];
+			const settingsList = await appConfig.getSettings();
 
 			return settingsList.find((setting) => setting.id === this.settingId);
 		}

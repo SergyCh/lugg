@@ -1,5 +1,5 @@
-import { confirm } from 'crm.timeline.dialog';
-import { Loc, Tag, Text } from 'main.core';
+import { Loc } from 'main.core';
+import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
 
 export async function tryToResendWithMessage(params): Promise<boolean>
 {
@@ -15,16 +15,10 @@ export async function tryToResendWithMessage(params): Promise<boolean>
 		return false;
 	}
 
-	if (await messageItem.shouldConfirmStateChange(params))
+	if (messageItem.shouldConfirmStateChange(params))
 	{
-		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
-		const result = await confirm({
-			title: Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_MESSAGE_RESEND_CONFIRM_DIALOG_TITLE'),
-			content: Tag.render`<div>${Text.encode(Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_MESSAGE_RESEND_CONFIRM_DIALOG_MESSAGE'))}</div>`,
-			preset: 'OK_CANCEL',
-			confirmText: Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_OK_BTN'),
-		});
-		if (result !== 'confirm')
+		const { isCancelled } = await confirmStateChange();
+		if (isCancelled)
 		{
 			return true;
 		}
@@ -35,4 +29,25 @@ export async function tryToResendWithMessage(params): Promise<boolean>
 	void messageItem.tryToResend(params);
 
 	return true;
+}
+
+function confirmStateChange(): Promise<{ isCancelled: boolean }>
+{
+	return new Promise((resolve) => {
+		MessageBox.show({
+			modal: true,
+			title: Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_MESSAGE_RESEND_CONFIRM_DIALOG_TITLE'),
+			message: Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_MESSAGE_RESEND_CONFIRM_DIALOG_MESSAGE'),
+			buttons: MessageBoxButtons.OK_CANCEL,
+			okCaption: Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_OK_BTN'),
+			onOk: (messageBox) => {
+				messageBox.close();
+				resolve({ isCancelled: false });
+			},
+			onCancel: (messageBox) => {
+				messageBox.close();
+				resolve({ isCancelled: true });
+			},
+		});
+	});
 }

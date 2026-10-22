@@ -2,8 +2,15 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, im_v2_const, ui_notification, im_v2_lib_collab) {
+(function (exports, main_core, im_v2_const, ui_notification, im_public, im_v2_application_core) {
 	'use strict';
+
+	const showNotification = (text, params) => {
+		BX.UI.Notification.Center.notify({
+			content: text,
+			...params
+		});
+	};
 
 	const extractRestErrorCode = error => {
 		const {
@@ -14,15 +21,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		return errorCode;
 	};
 
-	const showNotification = (text, params) => {
-		BX.UI.Notification.Center.notify({
-			content: text,
-			blinkOnUpdate: false,
-			...params
-		});
-	};
-
-	const CHAT_ACCESS_ERROR_NOTIFICATION_ID = 'im-chat-access-error';
 	const ChatNotifier = {
 		handleLoadError(error) {
 			// eslint-disable-next-line unicorn/prefer-switch
@@ -43,13 +41,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const notificationText = NotificationTextByErrorCode[errorCode] ?? NotificationTextByErrorCode.default;
 			showNotification(notificationText);
 		},
-		handleJoinError(isChannel = false) {
-			const notificationText = isChannel ? main_core.Loc.getMessage('IM_NOTIFIER_CHANNEL_SUBSCRIBE_ERROR') : main_core.Loc.getMessage('IM_NOTIFIER_CHAT_JOIN_ERROR');
-			showNotification(notificationText);
-		},
-		onChannelSubscribeComplete() {
-			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_CHANNEL_SUBSCRIBE_COMPLETE'));
-		},
 		handleUserKickError(error) {
 			const errorCode = extractRestErrorCode(error);
 			const NotificationTextByErrorCode = {
@@ -63,9 +54,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_CHAT_ACCESS_ERROR'));
 		},
 		onAccessDeniedError() {
-			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_CHAT_ACCESS_ERROR'), {
-				id: CHAT_ACCESS_ERROR_NOTIFICATION_ID
-			});
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_CHAT_ACCESS_ERROR'));
 		},
 		onContextMessageNotFoundError() {
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_CONTEXT_MESSAGE_NOT_FOUND_ERROR'));
@@ -124,20 +113,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		onAddToFavoriteComplete() {
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_FAVORITE_ADD_COMPLETE'));
 		},
-		onForwardComplete(messagesIds, openChat) {
+		onForwardSelfChatComplete(messagesIds) {
 			const text = messagesIds.length > 1 ? main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_SEVERAL_MESSAGES_COMPLETE') : main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_COMPLETE');
-			const openChatAction = {
+			const dialogId = im_v2_application_core.Core.getUserId().toString();
+			const selfChatOpeningAction = {
 				title: main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_OPEN_COMPLETE'),
 				events: {
-					click: openChat
+					click: () => im_public.Messenger.openChat(dialogId)
 				}
 			};
 			showNotification(text, {
-				actions: [openChatAction]
+				actions: [selfChatOpeningAction]
 			});
-		},
-		onSelectMainReaction() {
-			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_SELECT_MAIN_REACTION_COMPLETE'));
 		},
 		handleLoadContextError(error) {
 			if (error.code === im_v2_const.ErrorCode.message.notFound) {
@@ -149,9 +136,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		onSelectLimitError() {
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_SELECT_LIMIT_ERROR'));
-		},
-		onAiTaskCreateError() {
-			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_AI_TASK_CREATE_ERROR'));
 		}
 	};
 
@@ -166,39 +150,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const NotEmptyCollabErrorCodes = new Set([CollabErrorCode.tasksNotEmpty, CollabErrorCode.diskNotEmpty, CollabErrorCode.calendarNotEmpty]);
 	const CollabNotifier = {
 		onBeforeDelete() {
-			showNotification(im_v2_lib_collab.CollabManager.getBeforeDeleteText());
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_COLLAB_DELETE_PROGRESS'));
 		},
 		onUpdateLinkComplete() {
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_LINK_UPDATE_COMPLETE'));
-		},
-		handleDeleteError(error) {
-			if (NotEmptyCollabErrorCodes.has(error.code)) {
-				showNotification(im_v2_lib_collab.CollabManager.getNotEmptyDeleteErrorText());
-				return;
-			}
-			showNotification(im_v2_lib_collab.CollabManager.getDeleteErrorText());
-		},
-		onLeaveError(error) {
-			const NotificationTextByErrorCode = {
-				[im_v2_const.ErrorCode.collab.leaveFromStructure]: im_v2_lib_collab.CollabManager.getLeaveFromStructureErrorText(),
-				default: im_v2_lib_collab.CollabManager.getLeaveErrorText()
-			};
-			const notificationText = NotificationTextByErrorCode[error?.code] ?? NotificationTextByErrorCode.default;
-			showNotification(notificationText);
-		},
-		onKickUserError(error) {
-			const NotificationTextByErrorCode = {
-				[im_v2_const.ErrorCode.collab.excludeFromStructure]: main_core.Loc.getMessage('IM_NOTIFIER_KICK_CHAT_STRUCTURE_ERROR'),
-				default: im_v2_lib_collab.CollabManager.getKickErrorText()
-			};
-			const notificationText = NotificationTextByErrorCode[error?.code] ?? NotificationTextByErrorCode.default;
-			showNotification(notificationText);
-		},
-		onCollaberNotAcceptInvitation() {
-			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_COLLAB_COLLABER_NOT_ACCEPT_INVITATION'));
-		},
-		onCopyLinkError() {
-			showNotification(im_v2_lib_collab.CollabManager.getCopyLinkError());
 		},
 		handleCreateError(error) {
 			const NotificationTextByErrorCode = {
@@ -219,6 +174,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 			const notificationText = NotificationTextByErrorCode[error.code] ?? NotificationTextByErrorCode.default;
 			showNotification(notificationText);
+		},
+		handleDeleteError(error) {
+			if (NotEmptyCollabErrorCodes.has(error.code)) {
+				showNotification(main_core.Loc.getMessage('IM_NOTIFIER_COLLAB_DELETE_ENTITIES_ERROR'));
+				return;
+			}
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_COLLAB_DELETE_ERROR'));
+		},
+		onLeaveError() {
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_COLLAB_LEAVE_ERROR'));
+		},
+		onKickUserError() {
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_COLLAB_KICK_ERROR'));
+		},
+		onCollaberNotAcceptInvitation() {
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_COLLAB_COLLABER_NOT_ACCEPT_INVITATION'));
+		},
+		onCopyLinkError() {
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_COLLAB_COPY_LINK_FORBIDDEN_ERROR'));
 		}
 	};
 
@@ -237,12 +211,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (error.getCode() === im_v2_const.ErrorCode.file.maxFileSize) {
 				showNotification(`${error.getMessage()}<br>${error.getDescription()}`);
 			}
-		},
-		showValidationError(text) {
-			if (!text) {
-				return;
-			}
-			showNotification(text);
 		}
 	};
 
@@ -256,9 +224,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_INVITE_CANCEL_COMPLETE'), {
 				autoHideDelay: 2000
 			});
-		},
-		onPartialError() {
-			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_INVITE_PARTIAL_ERROR'));
 		}
 	};
 
@@ -380,43 +345,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	const SharedLinkNotifier = {
-		onCopyIndividualLinkComplete(chatType) {
-			const NotificationTextByChatType = {
-				[im_v2_const.ChatType.collab]: main_core.Loc.getMessage('IM_NOTIFIER_SHARED_LINK_COPY_INDIVIDUAL_COMPLETE_COLLAB'),
-				default: main_core.Loc.getMessage('IM_NOTIFIER_SHARED_LINK_COPY_INDIVIDUAL_COMPLETE')
-			};
-			const notificationText = NotificationTextByChatType[chatType] ?? NotificationTextByChatType.default;
-			showNotification(notificationText);
+		onCopyIndividualLinkComplete() {
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_SHARED_LINK_COPY_INDIVIDUAL_COMPLETE'));
 		},
 		onClickInvalidLinkError() {
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_SHARED_LINK_CLICK_INVALID_ERROR'));
 		},
-		onChangeLinkComplete(chatType) {
-			const NotificationTextByChatType = {
-				[im_v2_const.ChatType.collab]: main_core.Loc.getMessage('IM_NOTIFIER_SHARED_LINK_CHANGE_COMPLETE_COLLAB'),
-				default: main_core.Loc.getMessage('IM_NOTIFIER_SHARED_LINK_CHANGE_COMPLETE')
-			};
-			const notificationText = NotificationTextByChatType[chatType] ?? NotificationTextByChatType.default;
-			showNotification(notificationText);
+		onChangeLinkComplete() {
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_SHARED_LINK_CHANGE_COMPLETE'));
 		},
 		onChangeLinkError() {
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_SHARED_LINK_CHANGE_ERROR'));
-		}
-	};
-
-	const FolderNotifier = {
-		onFolderLimitError(maxFolders) {
-			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_FOLDER_LIMIT_ERROR', {
-				'#LIMIT#': maxFolders
-			}));
-		},
-		onChatLimitError(maxChats) {
-			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_FOLDER_CHAT_LIMIT_ERROR', {
-				'#LIMIT#': maxChats
-			}));
-		},
-		onAddChatComplete() {
-			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_FOLDER_CHAT_ADD_COMPLETE'));
 		}
 	};
 
@@ -434,7 +373,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		sharedLink: SharedLinkNotifier,
 		notification: NotificationNotifier,
 		sticker: StickerNotifier,
-		folder: FolderNotifier,
 		onCopyTextComplete() {
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_TEXT_COPY_COMPLETE'));
 		},
@@ -454,5 +392,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	exports.Notifier = Notifier;
 
-})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Messenger.v2.Const, BX.UI.Notification, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Messenger.v2.Const, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Application);
 //# sourceMappingURL=notifier.bundle.js.map

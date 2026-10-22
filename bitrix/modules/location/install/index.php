@@ -39,6 +39,7 @@ Class location extends CModule
 
 		$this->InstallFiles();
 		$this->InstallDB();
+		$this->InstallEvents();
 
 		$GLOBALS["errors"] = $this->errors;
 		$APPLICATION->IncludeAdminFile(Loc::getMessage("LOCATION_INSTALL_TITLE"), $_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/location/install/step1.php");
@@ -151,6 +152,46 @@ Class location extends CModule
 		", true);
 	}
 
+	public function installAreas()
+	{
+		\CTimeZone::Disable();
+
+		/**
+		 * @see \Bitrix\Location\Infrastructure\DataInstaller::installAreasAgent()
+		 */
+		CAgent::AddAgent(
+			"\\Bitrix\\Location\\Infrastructure\\DataInstaller::installAreasAgent();",
+			"location",
+			"N",
+			2,
+			'',
+			'Y',
+			\ConvertTimeStamp(time() + \CTimeZone::GetOffset() + 2, 'FULL')
+		);
+
+		\CTimeZone::Enable();
+	}
+
+	public function installRecentAddressesCleaner()
+	{
+		\CTimeZone::Disable();
+
+		/**
+		 * @see \Bitrix\Location\Infrastructure\Service\RecentAddressesService::cleanUp()
+		 */
+		CAgent::AddAgent(
+			"\\Bitrix\\Location\\Infrastructure\\Service\\RecentAddressesService::cleanUp();",
+			'location',
+			'N',
+			86400,
+			'',
+			'Y',
+			\ConvertTimeStamp(time() + \CTimeZone::GetOffset() + 3600, 'FULL')
+		);
+
+		\CTimeZone::Enable();
+	}
+
 	public function DoUninstall()
 	{
 		global $APPLICATION, $step;
@@ -167,6 +208,8 @@ Class location extends CModule
 			));
 
 			$this->UnInstallFiles();
+			$this->UnInstallEvents();
+			\CAgent::RemoveModuleAgents('location');
 
 			$GLOBALS["errors"] = $this->errors;
 			$APPLICATION->IncludeAdminFile(Loc::getMessage("LOCATION_UNINSTALL_TITLE"), $_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/location/install/unstep2.php");
@@ -177,14 +220,17 @@ Class location extends CModule
 
 	public function InstallDB()
 	{
-		global $APPLICATION;
+		global $DB, $APPLICATION;
+		$connection = \Bitrix\Main\Application::getConnection();
 		$this->errors = false;
 
-		$migrationResult = $this->installMigrations();
-
-		if (!$migrationResult->isSuccess())
+		if (!$DB->TableExists('b_location'))
 		{
-			$this->errors = $migrationResult->getErrorMessages();
+			$this->errors = $DB->RunSQLBatch($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/location/install/db/' . $connection->getType() . '/install.sql');
+		}
+
+		if($this->errors !== false)
+		{
 			$APPLICATION->ThrowException(implode("", $this->errors));
 			return false;
 		}
@@ -199,6 +245,8 @@ Class location extends CModule
 		}
 
 		$this->installSources();
+		$this->installAreas();
+		$this->installRecentAddressesCleaner();
 		$this->setDefaultFormatCode();
 
 		return true;
@@ -206,16 +254,17 @@ Class location extends CModule
 
 	public function UnInstallDB($arParams = Array())
 	{
-		global $APPLICATION;
+		global $DB, $APPLICATION;
+		$connection = \Bitrix\Main\Application::getConnection();
 		$this->errors = false;
 
-		$dropTables = array_key_exists('savedata', $arParams) && $arParams['savedata'] !== 'Y';
-
-		$migrationResult = $this->uninstallMigrations($dropTables);
-
-		if (!$migrationResult->isSuccess())
+		if (array_key_exists('savedata', $arParams) && $arParams['savedata'] !== 'Y')
 		{
-			$this->errors = $migrationResult->getErrorMessages();
+			$this->errors = $DB->RunSQLBatch($_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/location/install/db/".$connection->getType()."/uninstall.sql");
+		}
+
+		if ($this->errors !== false)
+		{
 			$APPLICATION->ThrowException(implode('', $this->errors));
 			return false;
 		}
@@ -235,6 +284,22 @@ Class location extends CModule
 	public function UnInstallFiles()
 	{
 		DeleteDirFilesEx('/bitrix/js/location/');
+
+		return true;
+	}
+
+	public function InstallEvents()
+	{
+		$eventManager = \Bitrix\Main\EventManager::getInstance();
+		$eventManager->registerEventHandler("ui", "onUIFormInitialize", "location", "\\Bitrix\\Location\\Infrastructure\\EventHandler", "onUIFormInitialize");
+
+		return true;
+	}
+
+	public function UnInstallEvents()
+	{
+		$eventManager = \Bitrix\Main\EventManager::getInstance();
+		$eventManager->unRegisterEventHandler("ui", "onUIFormInitialize", "location", "\\Bitrix\\Location\\Infrastructure\\EventHandler", "onUIFormInitialize");
 
 		return true;
 	}

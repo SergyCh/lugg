@@ -16,8 +16,7 @@ class UpdateServerDataParser
 		$strServerOutput = $this->text;
 		$arRes = [];
 		$strError = '';
-
-		\CUpdateClient::ParseServerData($strServerOutput, $arRes, $strError);
+		\CUpdateSystem::ParseServerData($strServerOutput, $arRes, $strError);
 
 		if (!isset($arRes[self::WRAPER_TAG]) || !is_array($arRes[self::WRAPER_TAG]['#']))
 		{
@@ -31,7 +30,7 @@ class UpdateServerDataParser
 			foreach ($items as $item)
 			{
 				$result[$tag] = array_merge($result[$tag], $item['@']);
-				if (!empty($item['#']))
+				if (isset($item['#']) && !empty($item['#']))
 				{
 					$result[$tag]['_VALUE'] = $item['#'];
 				}

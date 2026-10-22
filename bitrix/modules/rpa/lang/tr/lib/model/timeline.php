@@ -1,0 +1,7 @@
+<?
+$MESS["RPA_TIMELINE_TITLE_COMMENT"] = "Yorum";
+$MESS["RPA_TIMELINE_TITLE_FIELDS_CHANGE"] = "Alanlar değiştirildi";
+$MESS["RPA_TIMELINE_TITLE_ITEM_CREATE"] = "Öğe eklendi";
+$MESS["RPA_TIMELINE_TITLE_STAGE_CHANGE"] = "Aşama değiştirildi";
+$MESS["RPA_TIMELINE_TITLE_TASK_COMPLETE"] = "Atama tamamlandı";
+?>

@@ -4,6 +4,7 @@ namespace Bitrix\Intranet\Integration\Templates\Air;
 
 use Bitrix\Intranet\Integration\Templates\Bitrix24\ThemePicker;
 use Bitrix\Intranet\Internal\Integration;
+use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
 use Bitrix\UI\Buttons;
@@ -164,26 +165,22 @@ final class AirTemplate
 		?>
 		<script data-skip-moving="true">
 		try {
-			const ss = sessionStorage;
-			const expanded = ss.getItem('b24_right_panel_expanded');
-			if (expanded === 'Y' && !document.body.classList.contains('--right-panel-expanded'))
+			const _ss = sessionStorage;
+			const _expanded = _ss.getItem('b24_right_panel_expanded');
+			if (_expanded === 'Y' && !BX.Dom.hasClass(document.body, '--right-panel-expanded'))
 			{
-				document.body.classList.add('--right-panel-expanded', '--right-panel-no-transition');
+				BX.Dom.addClass(document.body, ['--right-panel-expanded', '--right-panel-no-transition']);
 			}
-
-			if (expanded === 'N' && document.body.classList.contains('--right-panel-expanded'))
+			if (_expanded === 'N' && document.body.classList.contains('--right-panel-expanded'))
 			{
-				document.body.classList.remove('--right-panel-expanded', '--right-panel-no-transition');
+				BX.Dom.removeClass(document.body, ['--right-panel-expanded', '--right-panel-no-transition']);
 			}
-
-			const width = ss.getItem('b24_right_panel_width');
-			if (width && parseInt(width, 10) > 0)
+			const _width = _ss.getItem('b24_right_panel_width');
+			if (_width && parseInt(_width, 10) > 0)
 			{
-				document.body.style.setProperty('--air-right-panel-width', `${width}px`);
+				BX.Dom.style(document.body, '--air-right-panel-width', `${_width}px`);
 			}
-		} catch(e) {
-			console.log('Error restoring right panel state', e);
-		}
+		} catch(e) {}
 		</script>
 		<?php
 	}
@@ -221,6 +218,11 @@ final class AirTemplate
 			$bodyClasses .= ' im-bar-mode-off';
 		}
 
+		if (self::isRightPanelExpanded())
+		{
+			$bodyClasses .= ' --right-panel-expanded --right-panel-no-transition';
+		}
+
 		return $bodyClasses;
 	}
 
@@ -228,11 +230,30 @@ final class AirTemplate
 	{
 		$attributes = [];
 
-		$savedWidth = (int)\CUserOptions::GetOption('intranet', 'right_panel_width', '360');
+		$savedWidth = (int)\CUserOptions::GetOption('intranet', 'right_panel_width', '380');
 
 		$attributes[] = 'style="--air-right-panel-width: ' . $savedWidth . 'px"';
 
 		return implode(' ', $attributes);
+	}
+
+	public static function isRightPanelExpanded(): bool
+	{
+		$isRightPanelEnabled = \CUserOptions::GetOption('aiassistant', 'show_chat_in_right_panel', 'N') === 'Y';
+
+		if (Loader::includeModule('aiassistant'))
+		{
+			$feature = \Bitrix\AIAssistant\Config\Feature::getInstance();
+			if (method_exists($feature, 'isBitrixGptV2Available'))
+			{
+				$isRightPanelEnabled = $feature->isBitrixGptV2Available();
+			}
+		}
+
+		return (
+			\CUserOptions::GetOption('aiassistant', 'marta_is_open', 'N') === 'Y'
+			&& $isRightPanelEnabled
+		);
 	}
 
 	public static function getCompositeBodyClasses(): string

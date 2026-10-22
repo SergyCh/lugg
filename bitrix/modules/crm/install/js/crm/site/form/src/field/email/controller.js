@@ -35,5 +35,4 @@ class Controller extends StringField.Controller
 	}
 }
 
-export {Controller}
-export type {Options}
+export {Controller, Options}

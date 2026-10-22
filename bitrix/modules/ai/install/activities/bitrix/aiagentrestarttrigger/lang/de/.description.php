@@ -1,8 +1,0 @@
-<?php
-$MESS["AI_ACTIVITY_AGENT_RESTART_TRIGGER_DESCRIPTION"] = "Ein Nutzer startet den KI-Agenten erneut auf der Seite der KI-Agenten.";
-$MESS["AI_ACTIVITY_AGENT_RESTART_TRIGGER_INITIATOR_ID"] = "ID des initiierenden Nutzers";
-$MESS["AI_ACTIVITY_AGENT_RESTART_TRIGGER_MSGVER_1"] = "Neustart des KI-Agenten";
-$MESS["AI_ACTIVITY_AGENT_RESTART_TRIGGER_PREVIOUS_RUN_ID"] = "ID der vorherigen Instanz";
-$MESS["AI_ACTIVITY_AGENT_RESTART_TRIGGER_RESTART_RUN_ID"] = "ID der neu gestarteten Instanz";
-$MESS["AI_ACTIVITY_AGENT_RESTART_TRIGGER_RUN_TYPE"] = "Instanztyp";
-$MESS["AI_ACTIVITY_AGENT_RESTART_TRIGGER_TIMESTAMP"] = "Uhrzeit des Neustarts";

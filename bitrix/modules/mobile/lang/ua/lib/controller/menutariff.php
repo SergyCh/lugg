@@ -1,3 +1,0 @@
-<?php
-$MESS["MOBILE_MENU_TARIFF_SUBSCRIPTION_ACTIVATION_ERROR"] = "Помилка активації підписки.";
-$MESS["MOBILE_MENU_TARIFF_SUBSCRIPTION_NOT_AVAILABLE"] = "Підписка недоступна.";

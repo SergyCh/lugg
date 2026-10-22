@@ -18,7 +18,6 @@ import { BannerDispatcher } from 'ui.banner-dispatcher';
 import { Analytics, AnalyticActions } from './analytics';
 import { GroupPanel } from './group-panel';
 import Utils from './utils';
-import { canApplyTopMenuFirstItem, resolveLinkedTopMenuId } from './collaboration-menu-item';
 
 export default class Menu
 {
@@ -66,7 +65,6 @@ export default class Menu
 		Options.showLicenseButton = params.showLicenseButton;
 		Options.licenseButtonPath = params.licenseButtonPath;
 		Options.isMessengerEmbedded = params.isMessengerEmbedded === 'Y';
-		Options.currentPresetId = params.currentPresetId;
 
 		this.isCollapsedMode = params.isCollapsedMode;
 		this.analytics = new Analytics(params.isAdmin);
@@ -287,7 +285,6 @@ export default class Menu
 						},
 					},
 				},
-				Options.currentPresetId,
 			);
 
 			return presetController;
@@ -336,13 +333,8 @@ export default class Menu
 				return;
 			}
 
-			const topMenuId = this.#getLinkedTopMenuId(firstNode.getAttribute('data-top-menu-id'));
+			const topMenuId = firstNode.getAttribute('data-top-menu-id');
 			const leftMenuNode = this.menuBody.querySelector(`[data-top-menu-id="${topMenuId}"]`);
-			if (!canApplyTopMenuFirstItem(leftMenuNode))
-			{
-				return;
-			}
-
 			if (leftMenuNode)
 			{
 				leftMenuNode.setAttribute('data-link', firstPageLink);
@@ -507,6 +499,33 @@ export default class Menu
 		this.showMessage(bindElement, Loc.getMessage('edit_error'));
 	}
 
+	showGlobalPreset()
+	{
+		const BannerDispatcher = Reflection.getClass('BX.UI.BannerDispatcher');
+
+		if (BannerDispatcher)
+		{
+			this.addGlobalPresetToBannerDispatcher(BannerDispatcher);
+		}
+		else
+		{
+			Runtime.loadExtension('ui.banner-dispatcher').then((exports) => {
+				this.addGlobalPresetToBannerDispatcher(exports.BannerDispatcher);
+			}).catch(() => {});
+		}
+	}
+
+	addGlobalPresetToBannerDispatcher(BannerDispatcher: BannerDispatcher)
+	{
+		BannerDispatcher.high.toQueue((onDone) => {
+			const presetController = this.getDefaultPresetController();
+			presetController.show('global');
+			presetController.getPopup().subscribe('onAfterClose', (event) => {
+				onDone();
+			});
+		});
+	}
+
 	handleShowHiddenClick()
 	{
 		this.getItemsController().toggleHiddenContainer(true);
@@ -620,25 +639,12 @@ export default class Menu
 		ajax.runAction('intranet.leftmenu.clearCache', {data: {}});
 	}
 
-	#getLinkedTopMenuId(menuId: string | null): string | null
-	{
-		const collaborationItem = this.menuBody.querySelector('[data-collaboration-menu="Y"]');
-		const collaborationMenuId = Loc.hasMessage('INTRANET_COLLABORATION_MENU_ID')
-			? Loc.getMessage('INTRANET_COLLABORATION_MENU_ID')
-			: null;
-		const legacyMenuId = Loc.hasMessage('INTRANET_COLLABORATION_MENU_LEGACY_ID')
-			? Loc.getMessage('INTRANET_COLLABORATION_MENU_LEGACY_ID')
-			: null;
-
-		return resolveLinkedTopMenuId(menuId, collaborationItem, collaborationMenuId, legacyMenuId);
-	}
-
 	#getLeftMenuItemByTopMenuItem({DATA_ID, NODE}): ?Item
 	{
 		let item = this.getItemsController().items.get(DATA_ID);
 		if (!item)
 		{
-			const topMenuId = this.#getLinkedTopMenuId(NODE.getAttribute('data-top-menu-id'));
+			const topMenuId = NODE.getAttribute('data-top-menu-id');
 			if (NODE === NODE.parentNode.querySelector('[data-top-menu-id]'))
 			{
 				const leftMenuNode = this.menuItemsBlock.querySelector(`[data-top-menu-id="${topMenuId}"]`);
@@ -1664,7 +1670,7 @@ export default class Menu
 			icon: 'o-rocket',
 			className: 'menu-license-all-button',
 			onclick: () => {
-				BX.SidePanel.Instance.open(Options.licenseButtonPath, { cacheable: false });
+				BX.SidePanel.Instance.open(Options.licenseButtonPath, { width: 1250, cacheable: false });
 			},
 		});
 	}

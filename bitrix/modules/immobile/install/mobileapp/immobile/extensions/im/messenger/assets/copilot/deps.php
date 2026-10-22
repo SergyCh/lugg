@@ -2,6 +2,6 @@
 
 return [
 	'extensions' => [
-		'im:messenger/assets',
+		'im:messenger/lib/feature',
 	],
 ];

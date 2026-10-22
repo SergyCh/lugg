@@ -7,13 +7,13 @@ use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Access\Model\DashboardAccessItem;
 use Bitrix\BIConnector\Configuration\DashboardTariffConfigurator;
 use Bitrix\BIConnector\Configuration\Feature;
+use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardGroupTable;
 use Bitrix\BIConnector\Integration\Superset\Repository\DashboardGroupRepository;
 use Bitrix\BIConnector\Integration\Superset\SupersetController;
 use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
 use Bitrix\BIConnector\Superset\Grid\Row\Assembler\Field\Base\DetailLinkFieldAssembler;
 use Bitrix\BIConnector\Superset\MarketAccessManager;
-use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseLock;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Web\Json;
@@ -113,24 +113,6 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 				</a>
 				HTML;
 		}
-		elseif (SelfHostedLicenseLock::isDashboardLocked())
-		{
-			$openSlider = SelfHostedLicenseLock::getOpenSliderScript();
-			// A button and not a link: the padlock opens the restriction and navigates nowhere. The padlock itself
-			// carries the reason as text, otherwise the report would read as an ordinary one to a screen reader.
-			$lockLabel = htmlspecialcharsbx((string)Loc::getMessage('BI_DASHBOARD_NAME_LOCKED'));
-			$link = <<<HTML
-				<button
-					type="button"
-					class="biconnector-grid-name-link biconnector-grid-name-link-button"
-					data-testid="biconnector-selfhost-license-locked-dashboard"
-					onclick="{$openSlider}"
-				>
-					<span class="ui-icon-set --lock-m" role="img" aria-label="{$lockLabel}"></span>
-					{$title}
-				</button>
-				HTML;
-		}
 		else
 		{
 			$value['DETAIL_URL'] .=
@@ -138,7 +120,7 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 				. 'openFrom=grid'
 			;
 
-			if (!MarketAccessManager::getInstance()->isDashboardAvailableByType($value['TYPE'] ?? ''))
+			if (!MarketAccessManager::getInstance()->isDashboardAvailableByType($value['TYPE']))
 			{
 				$link = "
 					<div style='display: flex; align-items: center;'>
@@ -172,9 +154,7 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 		return <<<HTML
 			<div class="{$classTypePrefix}-title-wrapper">
 				<div class="{$classTypePrefix}-title-wrapper__item {$classTypePrefix}-title-preview">
-					<div class="biconnector-grid-title">
-						{$link}
-					</div>
+					{$link}
 					{$buttons}
 				</div>
 			</div>
@@ -190,7 +170,7 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 				onclick="event.stopPropagation(); BX.BIConnector.SupersetDashboardGridManager.Instance.renameDashboard({$dashboardId})"
 			>
 				<i
-					class="ui-icon-set --edit-l dashboard-edit-icon"
+					class="ui-icon-set --pencil-60 dashboard-edit-icon"
 				></i>
 			</a>
 		HTML;
@@ -198,12 +178,12 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 
 	protected function getPinButton(int $dashboardId, bool $isPinned): string
 	{
-		if (!Feature::isBuilderEnabled() || SelfHostedLicenseLock::isDashboardLocked())
+		if (!Feature::isBuilderEnabled())
 		{
 			return '';
 		}
 
-		$iconClass = $isPinned ? '--pin-2 dashboard-unpin-icon' : '--o-pin-list dashboard-pin-icon';
+		$iconClass = $isPinned ? '--pin-2 dashboard-unpin-icon' : '--pin-1 dashboard-pin-icon';
 		$method =
 			$isPinned
 				? 'BX.BIConnector.SupersetDashboardGridManager.Instance.unpin'
@@ -228,12 +208,12 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 	 */
 	protected function canEditTitle(array $dashboardData): bool
 	{
-		if (!Feature::isBuilderEnabled() || SelfHostedLicenseLock::isDashboardLocked())
+		if (!Feature::isBuilderEnabled())
 		{
 			return false;
 		}
 
-		$supersetController = new SupersetController();
+		$supersetController = new SupersetController(Integrator::getInstance());
 		if (
 			!$supersetController->isSupersetEnabled()
 			|| SupersetInitializer::isSupersetUnavailable()

@@ -1,6 +1,6 @@
 <?php
 $MESS["BIZPROC_CMP_WORKFLOW_START_CONSTANTS_ACCESS_DENIED"] = "Әкімші ғана константтарды баптай алады";
-$MESS["BIZPROC_CMP_WORKFLOW_START_CONSTANTS_NOT_FOUND"] = "Бизнес-процесс үлгісінде константтар жоқ";
+$MESS["BIZPROC_CMP_WORKFLOW_START_CONSTANTS_NOT_FOUND"] = "Бизнес-процесс қалыбында константтар жоқ";
 $MESS["BIZPROC_CMP_WORKFLOW_START_TEMPLATE_NOT_FOUND"] = "Бизнес-процесс қолжетімсіз. Ол жойылған болуы мүмкін немесе процесті қолмен бастау мүмкін емес";
 $MESS["BIZPROC_CMP_WORKFLOW_START_TEMPLATE_NO_PERMISSIONS"] = "Бизнес-процесті бастау үшін жеткілікті құқықтар жоқ. Битрикс24 басшысына немесе әкімшісіне хабарласыңыз";
 $MESS["BPABS_EMPTY_DOC_ID"] = "Бизнес-процесс басталатын құжаттың коды көрсетілмеген.";

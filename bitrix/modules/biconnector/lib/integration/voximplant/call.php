@@ -34,7 +34,6 @@ class Call
 		}
 
 		$connection = $manager->getDatabaseConnection();
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
 		$helper = $connection->getSqlHelper();
 
 		$viHistoryMessages = Loc::loadLanguageFile($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/voximplant/classes/general/vi_history.php', $languageId);
@@ -63,7 +62,7 @@ class Call
 				],
 				'PORTAL_USER' => [
 					'IS_METRIC' => 'N',
-					'FIELD_NAME' => 'concat_ws(\' \', ' . $helper->getConcatFunction("'['", 'S.PORTAL_USER_ID', "']'") . ', nullif(U.NAME, \'\'), nullif(U.LAST_NAME, \'\'))',
+					'FIELD_NAME' => 'concat_ws(\' \', concat(\'[\', S.PORTAL_USER_ID, \']\'), nullif(U.NAME, \'\'), nullif(U.LAST_NAME, \'\'))',
 					'FIELD_TYPE' => 'string',
 					'TABLE_ALIAS' => 'U',
 					'JOIN' => 'INNER JOIN b_user U ON U.ID = S.PORTAL_USER_ID',
@@ -243,13 +242,13 @@ class Call
 		$result['telephony_call']['TABLE_DESCRIPTION_FULL'] = $messages['VI_BIC_CALL_TABLE_DESCRIPTION_FULL'] ?? '';
 		foreach ($result['telephony_call']['FIELDS'] as $fieldCode => &$fieldInfo)
 		{
-			$fieldInfo['FIELD_DESCRIPTION'] = !empty($messages['VI_BIC_CALL_FIELD_' . $fieldCode]) ? $messages['VI_BIC_CALL_FIELD_' . $fieldCode] : $fieldCode;
+			$fieldInfo['FIELD_DESCRIPTION'] = $messages['VI_BIC_CALL_FIELD_' . $fieldCode];
 			if (!$fieldInfo['FIELD_DESCRIPTION'])
 			{
 				$fieldInfo['FIELD_DESCRIPTION'] = $fieldCode;
 			}
 
-			$fieldInfo['FIELD_DESCRIPTION_FULL'] = !empty($messages['VI_BIC_CALL_FIELD_' . $fieldCode . '_FULL']) ? $messages['VI_BIC_CALL_FIELD_' . $fieldCode . '_FULL'] : '';
+			$fieldInfo['FIELD_DESCRIPTION_FULL'] = $messages['VI_BIC_CALL_FIELD_' . $fieldCode . '_FULL'] ?? '';
 		}
 		unset($fieldInfo);
 	}
@@ -274,7 +273,7 @@ class Call
 		}
 
 		$otherStatusName = $viHistoryMessages['VI_STATUS_OTHER'] ? " {$viHistoryMessages['VI_STATUS_OTHER']}" : '';
-		$otherCase = $helper->getConcatFunction("'['", 'S.CALL_FAILED_CODE', "']'", $helper->convertToDbString($otherStatusName));
+		$otherCase = "concat('[', S.CALL_FAILED_CODE, ']', {$helper->convertToDbString($otherStatusName)})";
 
 		if (!empty($cases))
 		{

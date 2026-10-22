@@ -1,7 +1,5 @@
 import { EventEmitter } from 'main.core.events';
-
 import { SlideAnimation } from 'im.v2.component.animation';
-import { Analytics } from 'im.v2.lib.analytics';
 
 import { CopilotWidgetChatContent } from './components/chat-content';
 import { CopilotWidgetRecentList } from './components/list';
@@ -14,6 +12,7 @@ const MINIMIZE_EVENT_NAME = 'IM.AiAssistantWidget:minimize';
 export const CopilotWidgetLayout = {
 	name: 'CopilotWidgetLayout',
 	components: { SlideAnimation, CopilotWidgetRecentList, CopilotWidgetChatContent },
+	emits: ['select', 'createChat', 'recentVisibilityChanged'],
 	props: {
 		dialogId: {
 			type: String,
@@ -24,22 +23,18 @@ export const CopilotWidgetLayout = {
 			default: false,
 		},
 	},
-	emits: ['select', 'createChat', 'recentVisibilityChanged', 'selectSuggestion'],
 	data(): { isPanelOpen: boolean }
 	{
 		return {
 			isPanelOpen: false,
 		};
 	},
-	mounted()
-	{
-		Analytics.getInstance().aiAssistant.onOpenMiniChat();
-	},
+
 	methods: {
 		togglePanel()
 		{
 			this.isPanelOpen = !this.isPanelOpen;
-			this.$emit('recentVisibilityChanged', this.isPanelOpen);
+			this.$emit('recentVisibilityChanged', this.isPanelOpen )
 		},
 		closePanel()
 		{
@@ -71,21 +66,20 @@ export const CopilotWidgetLayout = {
 		<div class="bx-im-ai-assistant-widget-layout__container">
 			<main class="bx-im-ai-assistant-widget-layout__content">
 				<CopilotWidgetChatContent
+					v-if="dialogId"
 					:dialogId="dialogId"
 					:withSidebar="false"
-					:isCreatingChat="isCreatingChat"
 					@toggleList="togglePanel"
-					@createChat="onCreateChat"
-					@selectSuggestion="$emit('selectSuggestion', $event)"
 				/>
 			</main>
 
 			<SlideAnimation>
-				<aside class="bx-im-ai-assistant-widget-layout__panel-container --ui-context-content-light" v-if="isPanelOpen">
+				<aside class="bx-im-ai-assistant-widget-layout__panel-container" v-if="isPanelOpen">
 					<CopilotWidgetRecentList
+						:isCreating="isCreatingChat"
 						@chatSelect="selectDialog"
-						@createChat="onCreateChat"
 						@close="onHeaderClose"
+						@newChat="onCreateChat"
 					/>
 				</aside>
 			</SlideAnimation>

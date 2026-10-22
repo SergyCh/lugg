@@ -13,7 +13,6 @@ use Bitrix\Tasks\Access;
 use Bitrix\Tasks\Helper\RestrictionUrl;
 use Bitrix\Tasks\Integration\Bitrix24\FeatureDictionary;
 use Bitrix\Tasks\Integration\Bizproc\Automation\Factory;
-use Bitrix\Tasks\Promotion\ConsultationButton;
 use Bitrix\Tasks\Promotion\TasksNewCard;
 use Bitrix\Tasks\Promotion\TasksNewChatButton;
 use Bitrix\Tasks\Slider\Factory\SliderFactory;
@@ -24,7 +23,6 @@ use Bitrix\Tasks\Util\Restriction\Bitrix24Restriction\Limit;
 use Bitrix\Tasks\Util\View;
 use Bitrix\Tasks\V2\FormV2Feature;
 use Bitrix\Tasks\V2\Internal\DI\Container;
-use Bitrix\Tasks\V2\Internal\Service\Feedback\FeedbackSource;
 use Bitrix\UI\Buttons;
 
 /**
@@ -53,20 +51,7 @@ $showChatButton = FormV2Feature::isOn() && $showNavigation && $arResult['SHOW_CO
 $isBitrix24Template = (SITE_TEMPLATE_ID === 'bitrix24' || SITE_TEMPLATE_ID === 'air');
 $isExtranetUser = (bool)Bitrix\Tasks\Integration\Extranet\User::isExtranet();
 $viewState = \Bitrix\Tasks\Helper\Analytics::getInstance((int)$arResult['USER_ID'], (int)($arParams['GROUP_ID'] ?? 0))->getViewStateName();
-$isProjectContext =
-	((int)($arParams['GROUP_ID'] ?? 0) > 0)
-	|| (($arParams['PROJECT_VIEW'] ?? '') === 'Y')
-	|| in_array(
-		($arParams['SCOPE'] ?? ''),
-		[
-			ScopeDictionary::SCOPE_PROJECTS_GRID,
-			ScopeDictionary::SCOPE_SCRUM_PROJECTS_GRID,
-		],
-		true,
-	)
-;
-$feedbackSource = $isProjectContext ? FeedbackSource::PROJECTS : FeedbackSource::TASKS;
-$feedbackParams = Json::encode(Container::getInstance()->getFeedbackService()->getParams($feedbackSource));
+$feedbackParams = Json::encode(Container::getInstance()->getFeedbackService()->getParams());
 
 if ($isBitrix24Template)
 {
@@ -93,19 +78,9 @@ $pathToList = (new TaskPathMaker(
 $tasksChatUri = null;
 if ($showChatButton)
 {
-	if ((int)$arParams['GROUP_ID'] > 0)
-	{
-		$tasksChatUri = (new \Bitrix\Main\Web\Uri('/online/'))->addParams([
-			'IM_COLLAB' => 'sg' . (int)$arParams['GROUP_ID'],
-			'IM_RECENT_TYPE' => 'tasksTask',
-		])->getUri();
-	}
-	else
-	{
-		$tasksChatUri = (new \Bitrix\Main\Web\Uri($pathToList))->addParams([
-			View::STATE_PARAMETER => View::CHAT->value,
-		])->getUri();
-	}
+	$tasksChatUri = (new \Bitrix\Main\Web\Uri($pathToList))->addParams([
+		View::STATE_PARAMETER => View::CHAT->value,
+	])->getUri();
 }
 
 
@@ -119,7 +94,6 @@ if ($showNewTaskChatButtonPopup)
 {
 	Extension::load(['tasks.v2.component.onboarding.new-chat-button-popup']);
 }
-$showConsultationAha = $isBitrix24Template && (new ConsultationButton())->shouldShow((int)$arResult['USER_ID']);
 
 ?>
 
@@ -426,12 +400,6 @@ if ($arResult['SPOTLIGHT_SIMPLE_COUNTERS'])
 
 		<?php if ($showNewTaskChatButtonPopup): ?>
 			BX.Tasks.V2.Component.Onboarding.NewChatButtonPopup.show();
-		<?php endif; ?>
-
-		<?php if ($showConsultationAha): ?>
-			BX.Runtime.loadExtension('tasks.v2.component.onboarding.consultation-button').then((exports) => {
-					exports.ConsultationButton.show();
-				});
 		<?php endif; ?>
 	});
 </script>

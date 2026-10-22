@@ -1,5 +1,4 @@
 <?php
-$MESS["DISK_FILE_TRANSFORM_VIDEO_DOWNLOAD"] = "Бастапқы файлды жүктеп алу";
 $MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_DESC"] = "Түрлендіру кезінде қате пайда болды";
 $MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TITLE"] = "Бірдеңе дұрыс емес сияқты...";
 $MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM"] = "Түрлендіруді қайталау";
@@ -11,4 +10,3 @@ $MESS["DISK_FILE_TRANSFORM_VIDEO_IN_PROCESS_TITLE"] = "Видео  түрлен�
 $MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_DESC"] = "Сіз оны түрлендіруге жібере аласыз";
 $MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_TITLE"] = "Бұл видео әлі түрлендірілген жоқ";
 $MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_TRANSFORM"] = "Түрлендіруге жіберу";
-$MESS["DISK_FILE_TRANSFORM_VIDEO_WAIT_TIMEOUT_DESC"] = "Конвертацияның аяқталуын күту мүмкін болмады. Ол фондық режимде жалғасуы мүмкін";

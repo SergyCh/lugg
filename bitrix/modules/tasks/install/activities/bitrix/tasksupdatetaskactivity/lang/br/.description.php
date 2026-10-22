@@ -1,5 +1,4 @@
 <?php
-$MESS["TASKS_ACTIVITY_OBJECT_TASK"] = "Tarefa";
 $MESS["TASKS_UTA_CATEGORY"] = "Tarefas";
 $MESS["TASKS_UTA_DESC"] = "Editar tarefa";
 $MESS["TASKS_UTA_DESC_1"] = "Modifica a tarefa especificada ou adiciona dados especificados a ela.";

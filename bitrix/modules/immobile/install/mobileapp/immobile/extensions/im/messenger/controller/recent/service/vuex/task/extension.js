@@ -159,9 +159,6 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 			}
 
 			this.#updateItems(recentItems);
-			// the add mutation only fires for records new to the model, and the items are already
-			// filtered by the tab collection: a chat appeared in the tab set
-			this.recentLocator.get('render')?.markCompositionChanged();
 		};
 
 		/**
@@ -225,33 +222,11 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 				return;
 			}
 
-			this.#setFirstPageToRender();
-		};
-
-		/**
-		 * @desc Puts the set in the render queue without an immediate pass: the delivery is kept, the
-		 * immediacy is not. The immediate pass is added by the caller only when the user changed the
-		 * filter, so under an active filter a live event reaches the screen on the next queue tick.
-		 */
-		#setFirstPageToRender()
-		{
 			const firstPageItems = this.storeManager.store.getters['recentModel/getTaskFirstPage']();
 
 			this.recentLocator.get('render').setItems(firstPageItems);
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		#isFilterChangedBySelf()
-		{
-			if (!this.recentLocator.has('filter'))
-			{
-				return false;
-			}
-
-			return this.recentLocator.get('filter').consumeChangedBySelf();
-		}
+			void this.recentLocator.get('render').renderInstant();
+		};
 
 		/**
 		 * @param {MutationPayload<RecentDeleteData>} payload
@@ -305,7 +280,7 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 				return;
 			}
 
-			if (!this.recentLocator.get('render').hasItemPending(itemId))
+			if (!this.recentLocator.get('render').hasItemRendered(itemId))
 			{
 				this.logger.log('recentDeleteFromIdCollectionHandler: deleting an item not from the Task tab, skipping', itemId);
 
@@ -380,7 +355,7 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 		/**
 		 * @param {Array<RecentModelState>} items
 		 * @param {Set<string>} collection
-		 * @param {IRenderService} render
+		 * @param {object} render
 		 * @returns {{ toUpsert: Array<RecentModelState>, toDelete: Array<RecentModelState> }}
 		 */
 		#partitionItemsForUpdate(items, collection, render)
@@ -399,7 +374,7 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 				{
 					toUpsert.push(item);
 				}
-				else if (render.hasItemPending(id))
+				else if (render.hasItemRendered(id))
 				{
 					toDelete.push({ id });
 				}
@@ -422,14 +397,6 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 			}
 
 			serviceLocator.get('messenger-header-manager').redrawRightButtonsIfNeeded(NavigationTabId.task);
-
-			// the filtered item list is recalculated by the sync subscribed to this mutation before this handler
-			if (this.#isFilterChangedBySelf())
-			{
-				this.#setFirstPageToRender();
-				// an explicit filter change is a direct user action: the call goes through a scope
-				void this.recentLocator.get('render').renderInstant({ force: true });
-			}
 		};
 
 		/**

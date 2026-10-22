@@ -71,12 +71,7 @@ class ProjectTagProvider extends BaseProvider
 			$query->where('GROUP_ID', $options['groupId']);
 		}
 
-		$searchQuery = is_string($options['searchQuery'] ?? null)
-			? WorkgroupTagTable::prepareNameForSearch($options['searchQuery'])
-			: ''
-		;
-
-		if ($searchQuery !== '')
+		if (!empty($options['searchQuery'] ?? null) && is_string($options['searchQuery']))
 		{
 			$query
 				->setDistinct(true)
@@ -108,7 +103,7 @@ class ProjectTagProvider extends BaseProvider
 								->whereIn('UG.ROLE', UserToGroupTable::getRolesMember())
 						)
 				)
-				->whereLike('NAME', "{$searchQuery}%")
+				->whereLike('NAME', "{$options['searchQuery']}%")
 			;
 		}
 
@@ -130,11 +125,6 @@ class ProjectTagProvider extends BaseProvider
 		$result = [];
 		foreach ($tags as $tag)
 		{
-			if (trim((string)$tag->getName()) === '')
-			{
-				continue;
-			}
-
 			$result[] = self::makeItem($tag, $options);
 		}
 
@@ -195,17 +185,12 @@ class ProjectTagProvider extends BaseProvider
 		foreach ($recentItems as $item)
 		{
 			/** @var RecentItem $item */
-			$name = trim((string)$item->getId());
-			if ($name === '')
+			if ($dialog->getItemCollection()->get(self::$entityId, $item->getId()))
 			{
 				continue;
 			}
 
-			if ($dialog->getItemCollection()->get(self::$entityId, $name))
-			{
-				continue;
-			}
-
+			$name = (string)$item->getId();
 			$dialog->addItem(
 				new Item([
 					'id' => $name,

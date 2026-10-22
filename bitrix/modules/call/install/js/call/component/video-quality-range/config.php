@@ -8,8 +8,8 @@ return [
 	'css' => 'dist/video-quality-range.bundle.css',
 	'js' => 'dist/video-quality-range.bundle.js',
 	'rel' => [
-		'main.core',
+		'main.polyfill.core',
 		'ui.vue3',
 	],
-	'skip_core' => false,
+	'skip_core' => true,
 ];

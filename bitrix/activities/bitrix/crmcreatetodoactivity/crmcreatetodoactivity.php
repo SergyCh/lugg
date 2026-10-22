@@ -6,8 +6,6 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 }
 
 use Bitrix\Bizproc;
-use Bitrix\Bizproc\Activity\Mixins\ChecksResolvedTargetAccessTrait;
-use Bitrix\Bizproc\Activity\Mixins\TargetDocumentResolverTrait;
 use Bitrix\Crm;
 use Bitrix\Crm\Activity\Provider\ToDo\BlocksManager;
 use Bitrix\Crm\Entity\MessageBuilder\ProcessToDoActivityResponsible;
@@ -21,8 +19,6 @@ use Bitrix\Main\Localization\Loc;
 
 class CBPCrmCreateToDoActivity extends CBPActivity
 {
-	use TargetDocumentResolverTrait;
-	use ChecksResolvedTargetAccessTrait;
 
 	private const ATTACHMENT_TYPE_FILE = 'file';
 	private const ATTACHMENT_TYPE_DISK = 'disk';
@@ -61,17 +57,9 @@ class CBPCrmCreateToDoActivity extends CBPActivity
 			return CBPActivityExecutionStatus::Closed;
 		}
 
-		$documentId = $this->resolveTargetDocumentId();
-		if (!$this->canUpdateResolvedTarget($documentId))
-		{
-			$this->logResolvedTargetAccessDenied();
+		[$ownerTypeId, $ownerId] = \CCrmBizProcHelper::resolveEntityId($this->getDocumentId());
 
-			return CBPActivityExecutionStatus::Closed;
-		}
-
-		[$ownerTypeId, $ownerId] = \CCrmBizProcHelper::resolveEntityId($documentId);
-
-		$responsibleId = $this->getResponsibleId($ownerTypeId, $ownerId, $documentId);
+		$responsibleId = $this->getResponsibleId($ownerTypeId, $ownerId);
 		$deadline = $this->getDateTimeObjectFromProperty($this->Deadline, $responsibleId);
 		$description = CBPHelper::stringify($this->Description);
 		$subject =
@@ -83,7 +71,7 @@ class CBPCrmCreateToDoActivity extends CBPActivity
 		$address = CBPHelper::stringify($this->Address);
 		$link = CBPHelper::stringify($this->Link);
 		$locationId = $this->getNumFromProperty($this->LocationId);
-		$colleaguesIds = (array)CBPHelper::extractUsers($this->Colleagues, $documentId);
+		$colleaguesIds = (array)CBPHelper::extractUsers($this->Colleagues, $this->getDocumentId());
 		$colleaguesIds[] = (string)$responsibleId;
 		$duration = $this->getNumFromProperty($this->Duration);
 		$notification = !is_null($this->Notification) ? $this->getIntValuesArray($this->Notification) : null;
@@ -153,7 +141,7 @@ class CBPCrmCreateToDoActivity extends CBPActivity
 
 		if ($this->Client === 'Y')
 		{
-			$clientSettings = $this->prepareClientSettings($documentId);
+			$clientSettings = $this->prepareClientSettings();
 			if ($clientSettings)
 			{
 				$settings[] = $clientSettings;
@@ -216,7 +204,7 @@ class CBPCrmCreateToDoActivity extends CBPActivity
 		return CBPActivityExecutionStatus::Closed;
 	}
 
-	private function getResponsibleId($ownerTypeId, $ownerId, array $documentId)
+	private function getResponsibleId($ownerTypeId, $ownerId)
 	{
 		$id = $this->Responsible;
 		if (!$id)
@@ -224,7 +212,7 @@ class CBPCrmCreateToDoActivity extends CBPActivity
 			return CCrmOwnerType::GetResponsibleID($ownerTypeId, $ownerId, false);
 		}
 
-		return CBPHelper::ExtractUsers($id, $documentId, true);
+		return CBPHelper::ExtractUsers($id, $this->GetDocumentId(), true);
 	}
 
 	private function getDateTimeObjectFromProperty($property, $userId): \Bitrix\Main\Type\DateTime
@@ -324,9 +312,9 @@ class CBPCrmCreateToDoActivity extends CBPActivity
 		return $calendarSettings;
 	}
 
-	private function prepareClientSettings(array $documentId): ?array
+	private function prepareClientSettings(): ?array
 	{
-		[$entityTypeId, $entityId] = CCrmBizProcHelper::resolveEntityId($documentId);
+		[$entityTypeId, $entityId] = CCrmBizProcHelper::resolveEntityId($this->getDocumentId());
 		$factory = \Bitrix\Crm\Service\Container::getInstance()->getFactory($entityTypeId);
 		$entity = $factory?->getItem($entityId);
 		$clients = $this->getClients($entity);

@@ -144,7 +144,7 @@ class WorktimeAgentManager
 		}
 		if (isset($params['PARAMS']))
 		{
-			$params['NAME'] = $this->buildAgentName($params['NAME'], $params['PARAMS']);
+			$params['NAME'] .= '(\'' . implode("','", $params['PARAMS']) . '\');';
 			unset($params['PARAMS']);
 		}
 		if (isset($params['NEXT_EXEC']) && $params['NEXT_EXEC'] instanceof \DateTime)
@@ -153,18 +153,6 @@ class WorktimeAgentManager
 		}
 		$resId = \CAgent::add($params);
 		return $resId === false ? 0 : $resId;
-	}
-
-	private function buildAgentName(string $name, array $parameters): string
-	{
-		$exportedParameters = array_map(
-			static function (mixed $parameter): string {
-				return var_export((string)$parameter, true);
-			},
-			$parameters
-		);
-
-		return $name . '(' . implode(',', $exportedParameters) . ');';
 	}
 
 	/**
@@ -461,7 +449,26 @@ class WorktimeAgentManager
 			return;
 		}
 
-		$nextExec = $this->buildNextExecForAutoClosingAgent($recordManager, $recordStopUtcTimestamp);
+		$nextExec = TimeHelper::getInstance()->createUserDateTimeFromFormat(
+			'U',
+			$recordStopUtcTimestamp,
+			$recordManager->getRecord()->getUserId()
+		);
+
+		if (\Bitrix\Timeman\Integration\Stafftrack\CheckIn::isCheckInStartEnabled())
+		{
+			$startDateTime = (new \DateTimeImmutable())->setTimestamp(
+				$recordManager->getRecord()->getRecordedStartTimestamp()
+			);
+			$startOfDay = $startDateTime->setTime(0, 0);
+			$startOfNextDay = $startOfDay->modify('+1 day');
+
+			$nextExec = TimeHelper::getInstance()->createUserDateTimeFromFormat(
+				'U',
+				$startOfNextDay->getTimestamp(),
+				$recordManager->getRecord()->getUserId()
+			);
+		}
 
 		$agentId = $this->addAgent([
 			'PARAMS' => [
@@ -478,49 +485,6 @@ class WorktimeAgentManager
 		{
 			$recordManager->getRecord()->setAutoClosingAgentId($agentId);
 		}
-	}
-
-	private function buildNextExecForAutoClosingAgent(WorktimeRecordManager $recordManager, $recordStopUtcTimestamp)
-	{
-		$schedule = $recordManager->getSchedule();
-		if (
-			\Bitrix\Timeman\Integration\Stafftrack\CheckIn::isCheckInStartEnabled()
-			&& ($schedule->isFixed() || $schedule->isFlextime())
-		)
-		{
-			return $this->buildStartOfNextDayByUserTime(
-				$this->buildAutoClosingAgentAnchor($schedule, $recordManager->getRecord(), $recordStopUtcTimestamp),
-				$recordManager->getRecord()->getUserId()
-			);
-		}
-
-		// The absolute stop instant fires NEXT_EXEC as-is; read it in the employee's real IANA zone
-		// (date-aware), not the legacy "offset as of now" synthetic zone.
-		return (new \DateTime('@' . $recordStopUtcTimestamp))
-			->setTimezone(TimeHelper::getInstance()->getUserDateTimeZone($recordManager->getRecord()->getUserId()));
-	}
-
-	private function buildAutoClosingAgentAnchor(Schedule $schedule, WorktimeRecord $record, $recordStopUtcTimestamp): int
-	{
-		// Flextime anchors midnight on the target stop (openTime + 12h) shifted back one second, so a
-		// 12:00 start whose 12h elapse exactly at midnight lands on THAT midnight, not the next one.
-		// Fixed keeps anchoring on the start of day.
-		return $schedule->isFlextime()
-			? $recordStopUtcTimestamp - 1
-			: (int)$record->getRecordedStartTimestamp();
-	}
-
-	private function buildStartOfNextDayByUserTime($timestamp, $userId)
-	{
-		// Start of the next LOCAL day in the employee's real IANA zone on the event date (date-aware):
-		// midnight is resolved through the live DST-aware zone, so the boundary does not drift by an hour
-		// across a DST transition.
-		$startOfNextDay = (new \DateTime('@' . $timestamp))
-			->setTimezone(TimeHelper::getInstance()->getUserDateTimeZone((int)$userId));
-		$startOfNextDay->setTime(0, 0, 0);
-		$startOfNextDay->add(new \DateInterval('P1D'));
-
-		return $startOfNextDay;
 	}
 
 	public function createAutoClosingAgentForRecords(\Bitrix\Timeman\Model\Worktime\Record\WorktimeRecordCollection $records)

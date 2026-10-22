@@ -9,8 +9,9 @@ return [
 		'./dist/notifier.bundle.js',
 	],
 	'rel' => [
+		'im.public',
+		'im.v2.application.core',
 		'im.v2.const',
-		'im.v2.lib.collab',
 		'main.core',
 		'ui.notification',
 	],

@@ -97,5 +97,4 @@ class Controller extends ListField.Controller
 	}
 }
 
-export {Controller, DefaultOptions}
-export type {Options}
+export {Controller, Options, DefaultOptions}

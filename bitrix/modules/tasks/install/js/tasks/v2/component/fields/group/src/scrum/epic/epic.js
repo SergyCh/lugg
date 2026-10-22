@@ -33,8 +33,6 @@ export const Epic = {
 	{
 		return {
 			hasScrumInfo: groupService.hasScrumInfo(this.taskId),
-			isDialogShown: false,
-			returnFocusElement: null,
 		};
 	},
 	computed: {
@@ -79,31 +77,15 @@ export const Epic = {
 	methods: {
 		showDialog(): void
 		{
-			this.returnFocusElement = document.activeElement;
-			this.isDialogShown = true;
 			epicDialog.show({
 				targetNode: this.$el,
 				taskId: this.taskId,
-				onClose: this.handleDialogClose,
 			});
-		},
-		handleDialogClose(): void
-		{
-			this.isDialogShown = false;
-
-			const element = this.returnFocusElement;
-			this.returnFocusElement = null;
-
-			if (element?.isConnected)
-			{
-				element.focus?.();
-			}
 		},
 	},
 	template: `
-		<button
+		<div
 			v-if="hasScrumInfo"
-			type="button"
 			class="tasks-field-epic print-background-white"
 			:class="{ '--dark': isDarkColor, '--filled': epic }"
 			:style="{
@@ -111,16 +93,13 @@ export const Epic = {
 				'--epic-background': backgroundColor,
 			}"
 			:title="epic?.title"
-			:aria-label="loc('TASKS_V2_GROUP_EPIC_ARIA_LABEL')"
-			aria-haspopup="dialog"
-			:aria-expanded="isDialogShown"
 			@click="showDialog"
 		>
 			<TextXs className="tasks-field-epic-title">
 				{{ epic?.title || loc('TASKS_V2_GROUP_CHOOSE_EPIC') }}
 			</TextXs>
-			<BIcon :name="Outline.CHEVRON_DOWN_S" class="print-ignore" aria-hidden="true"/>
-		</button>
+			<BIcon :name="Outline.CHEVRON_DOWN_S" class="print-ignore"/>
+		</div>
 		<div v-else class="tasks-field-epic-loader">
 			<BLine :width="80" :height="10"/>
 		</div>

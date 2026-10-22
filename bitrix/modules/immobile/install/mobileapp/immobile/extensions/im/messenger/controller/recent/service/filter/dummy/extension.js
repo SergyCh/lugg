@@ -22,19 +22,10 @@ jn.define('im/messenger/controller/recent/service/filter/dummy', (require, expor
 
 		/**
 		 * @param {FilterId} filterId
-		 * @param {{ bySelf?: boolean }} [options]
 		 */
-		async applyFilter(filterId, options = {})
+		async applyFilter(filterId)
 		{
-			this.logger.log('applyFilter', filterId, options);
-		}
-
-		/**
-		 * @returns {boolean}
-		 */
-		consumeChangedBySelf()
-		{
-			return false;
+			this.logger.log('applyFilter', filterId);
 		}
 
 		/**

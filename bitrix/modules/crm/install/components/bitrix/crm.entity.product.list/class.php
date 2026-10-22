@@ -23,7 +23,6 @@ use Bitrix\Crm;
 use Bitrix\Crm\Component\EntityDetails\ProductList;
 use Bitrix\Crm\Discount;
 use Bitrix\Crm\Product\Url\ProductBuilder;
-use Bitrix\Crm\Service\Accounting;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Service\Sale\Reservation\ReservationService;
 use Bitrix\Iblock;
@@ -205,8 +204,6 @@ final class CCrmEntityProductListComponent
 		{
 			return null;
 		}
-
-		$this->crmSettings['PRICE_PRECISION'] = Accounting::getPricePublicPrecision($currencyId);
 
 		$totalDiscount = 0;
 
@@ -673,7 +670,6 @@ final class CCrmEntityProductListComponent
 		$this->defaultSettings['PAGE_SIZES'] = [5, 10, 20, 50, 100];
 		$this->defaultSettings['NEW_ROW_POSITION'] = CUserOptions::GetOption('crm.entity.product.list', 'new.row.position', 'top');
 		$this->defaultSettings['SHOW_PRODUCT_IMAGES'] = CUserOptions::GetOption('crm.entity.product.list', 'show.product.images', 'Y');
-		$this->defaultSettings['SHOW_TAX_NAME'] = CUserOptions::GetOption('crm.entity.product.list', 'show.tax.name', 'N');
 		$this->defaultSettings['ALLOW_CATALOG_PRICE_EDIT'] = true;
 		$this->defaultSettings['ALLOW_DISCOUNT_CHANGE'] = true;
 		$this->defaultSettings['ALLOW_RESERVATION'] = false;
@@ -730,7 +726,6 @@ final class CCrmEntityProductListComponent
 				'AJAX_ID',
 				'NEW_ROW_POSITION',
 				'SHOW_PRODUCT_IMAGES',
-				'SHOW_TAX_NAME',
 			],
 		];
 		foreach ($paramsList as $entity => $list)
@@ -941,43 +936,10 @@ final class CCrmEntityProductListComponent
 	{
 		foreach (CCrmTax::GetVatRateInfos() as $vatRow)
 		{
-			$this->productVatList[$vatRow['ID']] = [
-				'ID' => $vatRow['ID'],
-				'NAME' => $vatRow['NAME'],
-				'VALUE' => $vatRow['VALUE'],
-			];
+			$this->productVatList[$vatRow['ID']] = $vatRow['VALUE'];
 		}
 
-		$this->productVatList = $this->sortProductVatList($this->productVatList);
-	}
-
-	/**
-	 * @param array $productVatList
-	 * @return array
-	 */
-	public function sortProductVatList(array $productVatList): array
-	{
-		uasort($productVatList, static function (array $a, array $b): int
-		{
-			if ($a['VALUE'] === $b['VALUE'])
-			{
-				return 0;
-			}
-
-			if ($a['VALUE'] === null)
-			{
-				return -1;
-			}
-
-			if ($b['VALUE'] === null)
-			{
-				return 1;
-			}
-
-			return $a['VALUE'] <=> $b['VALUE'];
-		});
-
-		return $productVatList;
+		asort($this->productVatList, SORT_NUMERIC);
 	}
 
 	/**
@@ -1144,10 +1106,7 @@ final class CCrmEntityProductListComponent
 				{
 					$row['TAX_RATE'] = ($row['TAX_RATE'] === '') ? null : (float)$row['TAX_RATE'];
 				}
-
-				$row = $this->setTaxIdTaxNameByRate($row);
 			}
-
 			unset($row);
 		}
 		elseif ($this->entity['ID'] > 0)
@@ -1158,31 +1117,32 @@ final class CCrmEntityProductListComponent
 				$this->arParams['IS_COPY_MODE'] && !$this->crmSettings['ALLOW_CATALOG_PRICE_EDIT']
 			;
 			$shouldResetReservationData = $this->arParams['IS_COPY_MODE'] && !$isReservationAllowed;
-			foreach ($this->rows as $rowIndex => $row)
+			if ($isReservationAllowed || $shouldUpdateCatalogPrices || $shouldResetReservationData)
 			{
-				if ($isReservationAllowed)
+				foreach ($this->rows as $rowIndex => $row)
 				{
-					$this->rows[$rowIndex]['INPUT_RESERVE_QUANTITY'] = $row['RESERVE_QUANTITY'];
-				}
+					if ($isReservationAllowed)
+					{
+						$this->rows[$rowIndex]['INPUT_RESERVE_QUANTITY'] = $row['RESERVE_QUANTITY'];
+					}
 
-				if ($shouldUpdateCatalogPrices)
-				{
-					$this->rows[$rowIndex] =
-						Container::getInstance()->getProductRowChecker()->updateCatalogPrice(
-							$this->rows[$rowIndex],
-							$this->currency['ID'],
-						);
-				}
+					if ($shouldUpdateCatalogPrices)
+					{
+						$this->rows[$rowIndex] =
+							Container::getInstance()->getProductRowChecker()->updateCatalogPrice(
+								$this->rows[$rowIndex],
+								$this->currency['ID'],
+							);
+					}
 
-				if ($shouldResetReservationData)
-				{
-					$this->rows[$rowIndex]['RESERVE_QUANTITY'] = null;
-					$this->rows[$rowIndex]['RESERVE_ID'] = null;
-					$this->rows[$rowIndex]['STORE_ID'] = null;
-					$this->rows[$rowIndex]['DATE_RESERVE_END'] = null;
+					if ($shouldResetReservationData)
+					{
+						$this->rows[$rowIndex]['RESERVE_QUANTITY'] = null;
+						$this->rows[$rowIndex]['RESERVE_ID'] = null;
+						$this->rows[$rowIndex]['STORE_ID'] = null;
+						$this->rows[$rowIndex]['DATE_RESERVE_END'] = null;
+					}
 				}
-
-				$this->rows[$rowIndex] = $this->setTaxIdTaxNameByRate($this->rows[$rowIndex]);
 			}
 		}
 
@@ -1209,35 +1169,6 @@ final class CCrmEntityProductListComponent
 
 			$this->rows = \Bitrix\Crm\Service\Sale\Reservation\ReservationService::getInstance()->fillBasketReserves($this->rows);
 		}
-	}
-
-	private function setTaxIdTaxNameByRate(array $row): array
-	{
-		foreach ($this->productVatList as $vat)
-		{
-			if ($vat['VALUE'] === $row['TAX_RATE'])
-			{
-				if (!$row['TAX_NAME'])
-				{
-					$row['TAX_NAME'] = $vat['NAME'];
-					$row['TAX_ID'] = $vat['ID'];
-
-					break;
-				}
-				elseif ($row['TAX_NAME'] === $vat['NAME'])
-				{
-					$row['TAX_ID'] = $vat['ID'];
-
-					break;
-				}
-			}
-		}
-		if (!isset($row['TAX_ID']))
-		{
-			$row['TAX_ID'] = 0;
-		}
-
-		return $row;
 	}
 
 	/**
@@ -1338,7 +1269,6 @@ final class CCrmEntityProductListComponent
 
 		$this->arResult['RESTRICTED_PRODUCT_TYPES'] = $this->getRestrictedProductTypes();
 		$this->arResult['IS_SHOW_PRODUCT_IMAGES'] = $this->isShowProductImages();
-		$this->arResult['SHOW_TAX_NAME'] = $this->isShowTaxName();
 	}
 
 	protected function getGridActionPanel(): array
@@ -2182,9 +2112,8 @@ final class CCrmEntityProductListComponent
 			}
 		}
 
-		$currencyPricision = (int)($this->currency['FORMAT']['DECIMALS'] ?? 2);
-		$this->crmSettings['PRICE_PRECISION'] = $currencyPricision;
-		$this->crmSettings['PRICE_CALCULATION_PRECISION'] = Accounting::getPricePrecision();
+		$this->crmSettings['PRICE_PRECISION'] = 2;
+		$this->crmSettings['PRICE_CALCULATION_PRECISION'] = 8;
 		$this->crmSettings['QUANTITY_PRECISION'] = 4;
 		$this->crmSettings['COMMON_PRECISION'] = 2;
 
@@ -3210,14 +3139,6 @@ final class CCrmEntityProductListComponent
 		}
 
 		$items[] = [
-			'id' => 'SHOW_TAX_NAME',
-			'checked' => $this->defaultSettings['SHOW_TAX_NAME'] === 'Y',
-			'title' => Loc::getMessage('CRM_ENTITY_PRODUCT_LIST_SETTING_SHOW_TAX_NAME_TITLE'),
-			'desc' => '',
-			'action' => 'grid',
-		];
-
-		$items[] = [
 			'id' => 'SHOW_PRODUCT_IMAGES',
 			'checked' =>
 				$this->defaultSettings['SHOW_PRODUCT_IMAGES'] === 'Y'
@@ -3273,10 +3194,6 @@ final class CCrmEntityProductListComponent
 			{
 				$headers = ['MAIN_INFO'];
 			}
-		}
-		elseif ($settingId === 'SHOW_TAX_NAME')
-		{
-			\CUserOptions::SetOption('crm.entity.product.list', 'show.tax.name', $isTrue ? 'Y' : 'N');
 		}
 		elseif ($settingId === 'WAREHOUSE')
 		{
@@ -3572,10 +3489,5 @@ final class CCrmEntityProductListComponent
 	protected function isShowProductImages(): bool
 	{
 		return $this->getStorageItem(self::STORAGE_GRID, 'SHOW_PRODUCT_IMAGES') === 'Y';
-	}
-
-	protected function isShowTaxName(): bool
-	{
-		return $this->getStorageItem(self::STORAGE_GRID, 'SHOW_TAX_NAME') === 'Y';
 	}
 }

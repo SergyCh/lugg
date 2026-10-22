@@ -12,11 +12,7 @@ class InMemoryDiskFileRepository implements DiskFileRepositoryInterface
 	private DiskFileRepositoryInterface $diskFileRepository;
 
 	private DiskFileCollection $cache;
-
-	/** @var array<int, int> objectId => attachmentId */
 	private array $objectToAttachmentCache = [];
-
-	/** @var array<int, int> fileId => ownerId */
 	private array $ownerToAttachmentCache = [];
 
 	public function __construct(DiskFileRepository $diskFileRepository)
@@ -41,7 +37,7 @@ class InMemoryDiskFileRepository implements DiskFileRepositoryInterface
 
 		$this->cache->merge($files);
 
-		return $this->cache->findAllByIds($ids);
+		return $files;
 	}
 
 	public function getObjectIdsByAttachmentIds(array $attachmentIds): array
@@ -64,18 +60,14 @@ class InMemoryDiskFileRepository implements DiskFileRepositoryInterface
 
 	public function getOwnerIdsByFileIds(array $fileIds, int $taskId): array
 	{
-		$allStoredFileIds = array_keys($this->ownerToAttachmentCache);
+		$notStored = array_diff($fileIds, $this->ownerToAttachmentCache);
 
-		$notStoredFileIds = array_values(array_diff($fileIds, $allStoredFileIds));
-
-		if (!empty($notStoredFileIds))
+		if (!empty($notStored))
 		{
-			$attachmentMap = $this->diskFileRepository->getOwnerIdsByFileIds($notStoredFileIds, $taskId);
+			$attachmentMap = $this->diskFileRepository->getOwnerIdsByFileIds($notStored, $taskId);
 			$this->ownerToAttachmentCache += $attachmentMap;
 		}
 
-		$fileIdMap = array_flip($fileIds);
-
-		return array_intersect_key($this->ownerToAttachmentCache, $fileIdMap);
+		return $this->ownerToAttachmentCache;
 	}
 }

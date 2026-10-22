@@ -1,10 +1,8 @@
 <?php
-
 namespace Bitrix\Landing\Internals;
 
-use Bitrix\Main\Localization\Loc;
-use Bitrix\Main\ORM\Data\DataManager;
-use Bitrix\Main\ORM\Fields;
+use \Bitrix\Main\Localization\Loc;
+use \Bitrix\Main\Entity;
 
 Loc::loadMessages(__FILE__);
 
@@ -24,7 +22,7 @@ Loc::loadMessages(__FILE__);
  * @method static \Bitrix\Landing\Internals\EO_HookData wakeUpObject($row)
  * @method static \Bitrix\Landing\Internals\EO_HookData_Collection wakeUpCollection($rows)
  */
-class HookDataTable extends DataManager
+class HookDataTable extends Entity\DataManager
 {
 	/**
 	 * Returns DB table name for entity.
@@ -41,37 +39,37 @@ class HookDataTable extends DataManager
 	 */
 	public static function getMap()
 	{
-		return [
-			'ID' => new Fields\IntegerField('ID', [
+		return array(
+			'ID' => new Entity\IntegerField('ID', array(
 				'primary' => true,
 				'autocomplete' => true,
-				'title' => 'ID',
-			]),
-			'ENTITY_ID' => new Fields\IntegerField('ENTITY_ID', [
+				'title' => 'ID'
+			)),
+			'ENTITY_ID' => new Entity\IntegerField('ENTITY_ID', array(
 				'title' => Loc::getMessage('LANDING_TABLE_FIELD_ENTITY_ID'),
-				'required' => true,
-			]),
-			'ENTITY_TYPE' => new Fields\StringField('ENTITY_TYPE', [
+				'required' => true
+			)),
+			'ENTITY_TYPE' => new Entity\StringField('ENTITY_TYPE', array(
 				'title' => Loc::getMessage('LANDING_TABLE_FIELD_ENTITY_TYPE'),
-				'required' => true,
-			]),
-			'HOOK' => new Fields\StringField('HOOK', [
+				'required' => true
+			)),
+			'HOOK' => new Entity\StringField('HOOK', array(
 				'title' => Loc::getMessage('LANDING_TABLE_FIELD_HOOK'),
-				'required' => true,
-			]),
-			'CODE' => new Fields\StringField('CODE', [
+				'required' => true
+			)),
+			'CODE' => new Entity\StringField('CODE', array(
 				'title' => Loc::getMessage('LANDING_TABLE_FIELD_CODE'),
-				'required' => true,
-			]),
-			'VALUE' => new Fields\StringField('VALUE', [
+				'required' => true
+			)),
+			'VALUE' => new Entity\StringField('VALUE', array(
 				'title' => Loc::getMessage('LANDING_TABLE_FIELD_VALUE'),
-				'save_data_modification' => ['\Bitrix\Main\Text\Emoji', 'getSaveModificator'],
-				'fetch_data_modification' => ['\Bitrix\Main\Text\Emoji', 'getFetchModificator'],
-			]),
-			'PUBLIC' => new Fields\StringField('PUBLIC', [
+				'save_data_modification' => array('\Bitrix\Main\Text\Emoji', 'getSaveModificator'),
+				'fetch_data_modification' => array('\Bitrix\Main\Text\Emoji', 'getFetchModificator')
+			)),
+			'PUBLIC' => new Entity\StringField('PUBLIC', array(
 				'title' => Loc::getMessage('LANDING_TABLE_FIELD_PUBLIC'),
-				'default_value' => 'N',
-			]),
-		];
+				'default_value' => 'N'
+			))
+		);
 	}
 }

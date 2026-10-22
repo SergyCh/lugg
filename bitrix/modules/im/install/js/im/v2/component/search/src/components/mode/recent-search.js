@@ -30,16 +30,8 @@ export const RecentSearch = {
 			default: true,
 		},
 		recentSectionType: {
-			type: String || null,
+			type: String,
 			default: RecentType.default,
-		},
-		parentChatId: {
-			type: Number || null,
-			default: 0,
-		},
-		additionalSearchParams: {
-			type: Object,
-			default: () => ({}),
 		},
 	},
 	emits: ['loading', 'openItem', 'closeSearch'],
@@ -91,13 +83,7 @@ export const RecentSearch = {
 	},
 	created()
 	{
-		const searchParams = {
-			searchRecentSection: this.recentSectionType,
-			parentId: this.parentChatId,
-			...this.additionalSearchParams,
-		};
-
-		this.searchService = new SearchService(searchParams);
+		this.searchService = new SearchService({ searchRecentSection: this.recentSectionType });
 		this.runServerSearch = Runtime.debounce(this.searchOnServer, SEARCH_DEBOUNCE_MS, this);
 		this.initContextMenu();
 
@@ -133,7 +119,7 @@ export const RecentSearch = {
 			}
 
 			this.sendSearchResultAnalytics();
-			Analytics.getInstance().recentSearch.onStart(this.layoutName, this.parentChatId);
+			Analytics.getInstance().recentSearch.onStart(this.layoutName);
 		},
 		cleanSearchResult()
 		{
@@ -162,12 +148,12 @@ export const RecentSearch = {
 		{
 			if (this.searchResult.length === 0)
 			{
-				Analytics.getInstance().recentSearch.onShowNotFoundResult(this.layoutName, this.parentChatId);
+				Analytics.getInstance().recentSearch.onShowNotFoundResult(this.layoutName);
 
 				return;
 			}
 
-			Analytics.getInstance().recentSearch.onShowSuccessResult(this.layoutName, this.parentChatId);
+			Analytics.getInstance().recentSearch.onShowSuccessResult(this.layoutName);
 		},
 		stopLoader()
 		{
@@ -219,7 +205,6 @@ export const RecentSearch = {
 			:isRecentLoading="isRecentLoading"
 			:query="query"
 			:showUsersCarousel="showUsersCarousel"
-			:parentChatId="parentChatId"
 			@clickItem="onClickItem"
 			@openItem="onOpenItem"
 			@closeSearch="onCloseSearch"

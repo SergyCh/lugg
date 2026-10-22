@@ -11,4 +11,4 @@ type B24Options = {
 	usedBySiteButton: boolean;
 };
 
-export type {B24Options};
+export {B24Options};

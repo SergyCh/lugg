@@ -1,6 +1,5 @@
 <?php
 $MESS["BPCGWTL_CANT_DELETE"] = "Não foi possível excluir o modelo de fluxo de trabalho porque um ou mais fluxo(s) de trabalho existentes estão usando este modelo.";
-$MESS["BPCGWTL_DUPLICATE_ACTIVITY_NAME"] = "O ID \"#NAME#\" tem uma duplicata.";
 $MESS["BPCGWTL_EMPTY_TEMPLATE"] = "O modelo de fluxo de trabalho '#ID#' está vazio.";
 $MESS["BPCGWTL_INVALID1"] = "O valor de '#NAME#' não é um inteiro.";
 $MESS["BPCGWTL_INVALID2"] = "O valor de '#NAME#' não é um número real.";

@@ -1,7 +1,7 @@
 import { Type } from 'main.core';
 import { AirButtonStyle, Button } from 'ui.buttons';
 import { Dialog } from 'ui.system.dialog';
-import { mapActions, mapState } from 'ui.vue3.pinia';
+import { mapActions, mapWritableState } from 'ui.vue3.pinia';
 import { diagramStore as useDiagramStore } from '../../../../entities/blocks';
 import './style.css';
 
@@ -10,9 +10,8 @@ export const EditTemplateSettingsDialog = {
 	name: 'EditTemplateSettingsDialog',
 	emits: ['close'],
 	computed: {
-		...mapState(useDiagramStore, [
+		...mapWritableState(useDiagramStore, [
 			'template',
-			'isWriteLocked',
 		]),
 	},
 	beforeMount(): void
@@ -31,7 +30,7 @@ export const EditTemplateSettingsDialog = {
 	},
 	methods: {
 		...mapActions(useDiagramStore, [
-			'applyTemplateMetadata',
+			'updateTemplateData',
 		]),
 		loc(locString: string): string
 		{
@@ -77,20 +76,15 @@ export const EditTemplateSettingsDialog = {
 				dialog.hide();
 			});
 			confirm.bindEvent('click', () => {
-				if (this.isWriteLocked)
-				{
-					dialog.hide();
-
-					return;
-				}
-
-				const templateName = Type.isStringFilled(this.localName)
-					? this.localName
-					: this.loc('BIZPROCDESIGNER_EDITOR_DEFAULT_TITLE')
+				this.template.NAME =
+					Type.isStringFilled(this.localName)
+						? this.localName
+						: this.loc('BIZPROCDESIGNER_EDITOR_DEFAULT_TITLE')
 				;
-				this.applyTemplateMetadata({
-					NAME: templateName,
-					DESCRIPTION: this.localDescription,
+				this.template.DESCRIPTION = this.localDescription;
+				this.updateTemplateData({
+					NAME: this.template.NAME,
+					DESCRIPTION: this.template.DESCRIPTION,
 				});
 
 				dialog.hide();
@@ -112,7 +106,6 @@ export const EditTemplateSettingsDialog = {
 				<div class="ui-ctl ui-ctl-textbox">
 					<input
 						v-model="localName"
-						:disabled="isWriteLocked"
 						:placeholder="$Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_DEFAULT_TITLE')"
 						class="ui-ctl-element"
 					>
@@ -122,7 +115,6 @@ export const EditTemplateSettingsDialog = {
 				<div class="ui-ctl ui-ctl-textarea">
 					<textarea
 						v-model="localDescription"
-						:disabled="isWriteLocked"
 						:placeholder="$Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_DESCRIPTION_PLACEHOLDER')"
 						class="ui-ctl-element"
 					/>

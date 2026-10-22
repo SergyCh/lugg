@@ -50,7 +50,7 @@ class Common
 	{
 		$ranges = \Bitrix\Main\Config\Option::get('timeman', 'intranet_network_range', 'a:0:{}');
 
-		return unserialize($ranges, ['allowed_classes' => false]);
+		return unserialize($ranges);
 	}
 
 	public static function isNetworkRange($userIp = '')

@@ -1,5 +1,5 @@
 import { BaseMessage } from 'im.v2.component.message.base';
-import { BaseFileItem, DefaultMessageContent, MessageHeader, MessageFooter, Reply } from 'im.v2.component.message.elements';
+import { BaseFileItem, DefaultMessageContent, MessageHeader, MessageFooter } from 'im.v2.component.message.elements';
 import { FileType } from 'im.v2.const';
 import { type ImModelMessage, type ImModelFile } from 'im.v2.model';
 
@@ -16,7 +16,6 @@ export const BaseFileMessage = {
 		BaseFileItem,
 		MessageHeader,
 		MessageFooter,
-		Reply,
 	},
 	props: {
 		item: {
@@ -46,14 +45,6 @@ export const BaseFileMessage = {
 
 			return this.$store.getters['files/get'](firstFileId, true);
 		},
-		isReply(): boolean
-		{
-			return this.message.replyId !== 0;
-		},
-		isForward(): boolean
-		{
-			return this.$store.getters['messages/isForward'](this.message.id);
-		},
 	},
 	created()
 	{
@@ -77,13 +68,8 @@ export const BaseFileMessage = {
 	},
 	template: `
 		<BaseMessage :item="item" :dialogId="dialogId">
-			<template #before-message>
-				<slot name="before-message"/>
-				<Reply v-if="isReply && !isForward" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
-			</template>
 			<div class="bx-im-message-base-file__container">
 				<MessageHeader :withTitle="withTitle" :item="item" class="bx-im-message-base-file__author-title" />
-				<Reply v-if="isReply && isForward" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
 				<BaseFileItem
 					:key="messageFile.id"
 					:id="messageFile.id"
@@ -91,7 +77,7 @@ export const BaseFileMessage = {
 					@openContextMenu="onOpenContextMenu"
 					@cancelClick="onCancel"
 				/>
-				<DefaultMessageContent :item="item" :dialogId="dialogId" :withReply="false" />
+				<DefaultMessageContent :item="item" :dialogId="dialogId" />
 			</div>
 			<MessageFooter :item="item" :dialogId="dialogId" />
 		</BaseMessage>

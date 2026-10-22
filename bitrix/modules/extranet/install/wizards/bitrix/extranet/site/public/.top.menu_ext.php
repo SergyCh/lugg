@@ -83,7 +83,6 @@ if (
 	&& Collab\CollabFeature::isOn()
 	&& Collab\CollabFeature::isFeatureEnabled()
 	&& Collab\Requirement::check()->isSuccess()
-	&& !\Bitrix\Socialnetwork\V2\Feature::isNewProjectsOn()
 )
 {
 	$menuItems[] = [
@@ -200,24 +199,14 @@ if ($USER->IsAuthorized())
 	}
 }
 
-$isNewProjectsOn = (
-	class_exists(\Bitrix\Socialnetwork\V2\Feature::class)
-	&& \Bitrix\Socialnetwork\V2\Feature::isNewProjectsOn()
-);
-if (
-	(!$isCollaber || $isNewProjectsOn)
-	&& CBXFeatures::IsFeatureEnabled('Workgroups')
-	&& CBXFeatures::IsFeatureEnabled('Extranet')
-)
+if (!$isCollaber && CBXFeatures::IsFeatureEnabled('Workgroups') && CBXFeatures::IsFeatureEnabled('Extranet'))
 {
-	$messageKey = ($isNewProjectsOn ? 'EXTRANET_LEFT_MENU_PROJECTS' : 'EXTRANET_LEFT_MENU_GROUPS');
-
 	$menuItems[] = array(
-		Loc::getMessage($messageKey),
+		Loc::getMessage('EXTRANET_LEFT_MENU_GROUPS'),
 		SITE_DIR . 'workgroups/',
 		[],
 		[
-			'class' => $isNewProjectsOn ? 'menu-all-projects' : 'menu-groups-extranet',
+			'class' => 'menu-groups-extranet',
 			'real_link' => getLeftMenuItemLink(
 				'sonetgroups_panel_menu',
 				SITE_DIR . 'workgroups/'

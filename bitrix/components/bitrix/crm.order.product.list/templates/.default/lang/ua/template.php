@@ -1,8 +1,9 @@
-<?
+<?php
 $MESS["CRM_ORDER_PL_ADD"] = "Додати";
 $MESS["CRM_ORDER_PL_ADD_PRODUCT"] = "Додати товар";
 $MESS["CRM_ORDER_PL_APPLY"] = "Застосувати";
 $MESS["CRM_ORDER_PL_AVAILABLE"] = "Доступно";
+$MESS["CRM_ORDER_PL_CATALOG_DENIED_HINT"] = "Недостатньо прав для перегляду каталогу.";
 $MESS["CRM_ORDER_PL_CHANGE"] = "Змінити";
 $MESS["CRM_ORDER_PL_CHANGE_ITEM_IN_SHOPPING_CART"] = "Змінити товар в кошику";
 $MESS["CRM_ORDER_PL_CHOOSE_ACTION"] = "Оберіть дію";
@@ -16,12 +17,12 @@ $MESS["CRM_ORDER_PL_DELIVERY_PRICE"] = "Вартість доставки";
 $MESS["CRM_ORDER_PL_DISCOUNT"] = "знижка";
 $MESS["CRM_ORDER_PL_DISCOUNTS_ABSENT"] = "Підходящі знижки відсутні";
 $MESS["CRM_ORDER_PL_DISCOUNT_PRICE"] = "Вартість товарів з урахуванням знижок та націнок";
-$MESS["CRM_ORDER_PL_NO"] = "Ні";
+$MESS["CRM_ORDER_PL_NO_2"] = "Без ПДВ";
 $MESS["CRM_ORDER_PL_ORDER_DISCOUNT"] = "Знижки на замовлення";
 $MESS["CRM_ORDER_PL_PAID"] = "Вже оплачено";
 $MESS["CRM_ORDER_PL_PROD_EXIST_DLG_BUTT_ADD"] = "Додати";
 $MESS["CRM_ORDER_PL_PROD_EXIST_DLG_BUTT_CANCEL"] = "Скасувати";
-$MESS["CRM_ORDER_PL_PROD_EXIST_DLG_TEXT"] = "Товар \"#NAME#\" вже є у списку товарів. Ви хочете додати ще одну одиницю товару?";
+$MESS["CRM_ORDER_PL_PROD_EXIST_DLG_TEXT_FOR_DOUBLE"] = "Товар \"#NAME#\"\ вже є у списку. Ви бажаєте додати ще одну позицію?";
 $MESS["CRM_ORDER_PL_PROD_EXIST_DLG_TITLE"] = "Даний товар вже доданий";
 $MESS["CRM_ORDER_PL_PROMO_CODE"] = "Промокод";
 $MESS["CRM_ORDER_PL_RECALCULATE_ORDER"] = "Перерахувати замовлення";
@@ -33,7 +34,6 @@ $MESS["CRM_ORDER_PL_TOTAL"] = "Всього до сплати";
 $MESS["CRM_ORDER_PL_TOTAL_PRICE"] = "Загальна вартість товарів";
 $MESS["CRM_ORDER_PL_TO_REMOVE"] = "Видалити";
 $MESS["CRM_ORDER_PL_TUNE"] = "Додати";
-$MESS["CRM_ORDER_PL_VAT"] = "ПДВ";
+$MESS["CRM_ORDER_PL_VAT_2"] = "ПДВ #VAT_RATE#%";
 $MESS["CRM_ORDER_PL_WEIGHT"] = "Вага";
 $MESS["CRM_ORDER_PL_YES"] = "Так";
-?>

@@ -2,7 +2,6 @@
 
 namespace Bitrix\Rest\Engine;
 
-use Bitrix\Bitrix24\Feature;
 use Bitrix\Main\Application;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Config\Option;
@@ -10,11 +9,9 @@ use Bitrix\Main\ModuleManager;
 use Bitrix\Main\Type\Date;
 use Bitrix\Main\Web\Json;
 use Bitrix\Rest\AppTable;
-use Bitrix\Rest\Internal\Service\Admission\APAuthAdmissionGate;
-use Bitrix\Rest\Internal\Service\Admission\OAuthAdmissionGate;
-use Bitrix\Rest\Internal\Service\Admission\PortalAdmissionGate;
-use Bitrix\Rest\Internal\Service\Admission\Strategy\OAuth\MarketSubscriptionStrategy as OAuthMarketSubscriptionStrategy;
-use Bitrix\Rest\Internal\Service\Admission\Strategy\Portal\MarketSubscriptionStrategy as PortalMarketSubscriptionStrategy;
+use Bitrix\Rest\Infrastructure\Market\MarketSubscription;
+use Bitrix\Rest\Internal\Exception\Payment\MarketSubscriptionRequiredException;
+use Bitrix\Rest\Internal\Exception\Payment\RestUnavailableException;
 use Bitrix\Rest\Marketplace\Client;
 use Bitrix\Rest\Marketplace\Immune;
 use Bitrix\Rest\Service\ServiceContainer;
@@ -46,45 +43,24 @@ class Access
 	private const OPTION_HOLD_CHECK_COUNT_APP = '~hold_check_count_app';
 	private const DEFAULT_AVAILABLE_COUNT = -1;
 	private const DEFAULT_AVAILABLE_COUNT_DEMO = 10;
-	private const MARKETPLACE_APP_STATUSES = [
-		AppTable::STATUS_FREE,
-		AppTable::STATUS_PAID,
-		AppTable::STATUS_DEMO,
-		AppTable::STATUS_TRIAL,
-		AppTable::STATUS_SUBSCRIPTION,
-	];
+	private const SYSTEM_METHODS = ['crm.automation.trigger'];
+	private const ALWAYS_AVAILABLE_METHODS = ['rest.portal.license.get'];
 
+	private static $appDeniedException = [];
 	private static $availableAppCount = [];
 
 	/**
 	 * @return bool
 	 */
-	public static function isFeatureEnabled(): bool
+	public static function isFeatureEnabled()
 	{
-		if (!ModuleManager::isModuleInstalled('bitrix24'))
-		{
-			return true;
-		}
-
-		if (!Loader::includeModule('bitrix24'))
-		{
-			return false;
-		}
-
-		$serviceContainer = ServiceContainer::getInstance();
-		if (!$serviceContainer->has('vibe_plus.tariff_access'))
-		{
-			return Feature::isFeatureEnabled('rest_access');
-		}
-
-		$tariffAccessService = $serviceContainer->getVibePlusTariffAccessService();
-		$tariffAvailability = $tariffAccessService->getRestAccessAvailability();
-		if ($tariffAvailability !== null)
-		{
-			return $tariffAvailability;
-		}
-
-		return $tariffAccessService->isRestAccessAvailableByTariffFeatures();
+		return
+			!ModuleManager::isModuleInstalled('bitrix24')
+			|| (
+				Loader::includeModule('bitrix24')
+				&& \Bitrix\Bitrix24\Feature::isFeatureEnabled('rest_access')
+			)
+		;
 	}
 
 	/**
@@ -109,9 +85,65 @@ class Access
 
 	public static function ensureIsAvailable($app = ''): void
 	{
-		$app = (string)$app;
-		$gate = $app === '' ? new PortalAdmissionGate() : new OAuthAdmissionGate($app);
-		$gate->ensureAdmitted();
+		if (!static::isActiveRules())
+		{
+			return;
+		}
+
+		if (static::isRequestedMethodAlwaysAvailable())
+		{
+			return;
+		}
+
+		if (!array_key_exists($app, static::$appDeniedException))
+		{
+			static::$appDeniedException[$app] = false;
+
+			if (Client::isSubscriptionAvailable())
+			{
+				static::$appDeniedException[$app] = null;
+			}
+			elseif (
+				!MarketSubscription::createByDefault()->isRequiredSubscriptionModelStarted()
+				&& self::isFeatureEnabled()
+			)
+			{
+				static::$appDeniedException[$app] = null;
+			}
+			elseif ($app !== '')
+			{
+				if (in_array($app, Immune::getList(), true))
+				{
+					static::$appDeniedException[$app] = null;
+				}
+				elseif ($appInfo = AppTable::getByClientId($app))
+				{
+					if ($appInfo['CODE'] && in_array($appInfo['CODE'], Immune::getList(), true))
+					{
+						static::$appDeniedException[$app] = null;
+					}
+					elseif ($appInfo['STATUS'] === AppTable::STATUS_FREE && self::isFeatureEnabled())
+					{
+						static::$appDeniedException[$app] = null;
+					}
+				}
+			}
+
+			if (static::$appDeniedException[$app] === false)
+			{
+				static::$appDeniedException[$app] = self::isFeatureEnabled()
+					? MarketSubscriptionRequiredException::class
+					: RestUnavailableException::class
+				;
+			}
+		}
+
+		/** @var null|class-string<MarketSubscriptionRequiredException|RestUnavailableException> $exceptionClass */
+		$exceptionClass = static::$appDeniedException[$app] ?? null;
+		if ($exceptionClass !== null)
+		{
+			throw new $exceptionClass();
+		}
 	}
 
 	public static function canInstallApp(array $installAppData): bool
@@ -122,56 +154,9 @@ class Access
 			return false;
 		}
 
-		return static::canInstallMarketApplication(
-			$appCode,
-			static::isAllowFreeApp($installAppData),
-		);
-	}
-
-	public static function canInstallAppById(int $appId, bool $force = false): bool
-	{
-		$appInfo = AppTable::getByClientId($appId);
-		$appCode = $appInfo['CODE'] ?? null;
-		if (!is_string($appCode) || $appCode === '')
-		{
-			return false;
-		}
-
-		return static::canInstallMarketApplication(
-			$appCode,
-			static::isAllowFreeApp([
-				'FREE' => ($appInfo['STATUS'] ?? null) === AppTable::STATUS_FREE ? 'Y' : 'N',
-			]),
-			$force,
-		);
-	}
-
-	private static function canInstallMarketApplication(
-		string $appCode,
-		bool $isFreeApplicationAllowed,
-		bool $force = false,
-	): bool
-	{
-		$tariffAccessService = ServiceContainer::getInstance()->getVibePlusTariffAccessService();
-		$marketApplicationLimit = $tariffAccessService->getMarketApplicationLimit();
-		if ($marketApplicationLimit !== null)
-		{
-			return $tariffAccessService->canInstallMarketApplication(
-				$marketApplicationLimit,
-				true,
-				static::isAvailableCount(static::ENTITY_TYPE_APP, $appCode, $force),
-				$isFreeApplicationAllowed,
-			);
-		}
-
-		$isApplicationAvailable = static::isAvailable($appCode);
-
-		return $tariffAccessService->canInstallMarketApplication(
-			$marketApplicationLimit,
-			$isApplicationAvailable,
-			$isApplicationAvailable && static::isAvailableCount(static::ENTITY_TYPE_APP, $appCode, $force),
-			$isFreeApplicationAllowed,
-		);
+		return static::isAvailable($appCode)
+			&& static::isAvailableCount(static::ENTITY_TYPE_APP, $appCode)
+			|| static::isAllowFreeApp($installAppData);
 	}
 
 	public static function isAllowFreeApp(array $freeAppData): bool
@@ -197,7 +182,41 @@ class Access
 
 	public static function ensureIsAvailableAPAuthByPasswordId(int $passwordId): void
 	{
-		(new APAuthAdmissionGate($passwordId))->ensureAdmitted();
+		if (!ModuleManager::isModuleInstalled('bitrix24'))
+		{
+			return;
+		}
+
+		if (static::isRequestedMethodAlwaysAvailable())
+		{
+			return;
+		}
+
+		if (Client::isSubscriptionAvailable())
+		{
+			return;
+		}
+
+		if (self::isFeatureEnabled() && !MarketSubscription::createByDefault()->isRequiredSubscriptionModelStarted())
+		{
+			return;
+		}
+
+		if (
+			self::isFeatureEnabled()
+			&& ServiceContainer::getInstance()->getAPAuthPasswordService()->isSystemPasswordById($passwordId)
+			&& (!\CRestServer::instance() || in_array(\CRestServer::instance()?->getMethod(), static::SYSTEM_METHODS, true))
+		)
+		{
+			return;
+		}
+
+		if (!self::isFeatureEnabled())
+		{
+			throw new RestUnavailableException();
+		}
+
+		throw new MarketSubscriptionRequiredException();
 	}
 
 	/**
@@ -207,7 +226,7 @@ class Access
 	 * @return bool
 	 * @throws \Bitrix\Main\LoaderException
 	 */
-	public static function isAvailableCount(string $entityType, $entity = 0, bool $force = false) : bool
+	public static function isAvailableCount(string $entityType, $entity = 0) : bool
 	{
 		if (!static::isActiveRules())
 		{
@@ -215,19 +234,11 @@ class Access
 		}
 
 		$key = $entityType . $entity;
-		if ($force)
-		{
-			unset(static::$availableAppCount[$key]);
-		}
 		if (!array_key_exists($key, static::$availableAppCount))
 		{
 			static::$availableAppCount[$key] = true;
 			if ($entityType === static::ENTITY_TYPE_APP)
 			{
-				$marketApplicationLimit = ServiceContainer::getInstance()
-					->getVibePlusTariffAccessService()
-					->getMarketApplicationLimit()
-				;
 				$maxCount = static::getAvailableCount();
 				if ($maxCount >= 0)
 				{
@@ -240,24 +251,13 @@ class Access
 						}
 
 						$entityList = static::getActiveEntity(true);
-						$isInstalledApplication = in_array($entity, $entityList[$entityType], true);
-						if (
-							$marketApplicationLimit !== null
-							&& !$isInstalledApplication
-							&& $entityList[static::ENTITY_COUNT] >= $maxCount
-						)
+						if ($entityList[static::ENTITY_COUNT] > $maxCount)
 						{
 							static::$availableAppCount[$key] = false;
 						}
 						elseif (
-							$marketApplicationLimit === null
-							&& (
-								$entityList[static::ENTITY_COUNT] > $maxCount
-								|| (
-									$entityList[static::ENTITY_COUNT] === $maxCount
-									&& !$isInstalledApplication
-								)
-							)
+							$entityList[static::ENTITY_COUNT] === $maxCount
+							&& !in_array($entity, $entityList[$entityType], true)
 						)
 						{
 							static::$availableAppCount[$key] = false;
@@ -268,9 +268,8 @@ class Access
 							&& (
 								in_array($entity, Immune::getList(), true)
 								|| (
-									$marketApplicationLimit === null
-									&& !static::needCheckCount()
-									&& $isInstalledApplication
+									!static::needCheckCount()
+									&& in_array($entity, $entityList[$entityType], true)
 								)
 							)
 						)
@@ -291,15 +290,6 @@ class Access
 	 */
 	public static function getAvailableCount() : int
 	{
-		$tariffLimit = ServiceContainer::getInstance()
-			->getVibePlusTariffAccessService()
-			->getMarketApplicationLimit()
-		;
-		if ($tariffLimit !== null)
-		{
-			return $tariffLimit;
-		}
-
 		$result = -1;
 		$subscriptionActive = Client::isSubscriptionAvailable();
 		if (!$subscriptionActive)
@@ -367,8 +357,6 @@ class Access
 
 	private static function calcUsageEntity()
 	{
-		$tariffAccessService = ServiceContainer::getInstance()->getVibePlusTariffAccessService();
-		$marketApplicationLimit = $tariffAccessService->getMarketApplicationLimit();
 		$result = [
 			static::ENTITY_TYPE_APP => [],
 			static::ENTITY_TYPE_APP_STATUS => [
@@ -383,25 +371,17 @@ class Access
 		];
 		$immuneList = Immune::getList();
 
-		$query = AppTable::query()
-			->setSelect([
-				'CODE',
-				'STATUS',
-			])
-		;
-		if ($marketApplicationLimit !== null)
-		{
-			$query
-				->where('INSTALLED', AppTable::INSTALLED)
-				->whereIn('STATUS', static::MARKETPLACE_APP_STATUSES)
-			;
-		}
-		else
-		{
-			$query->where('ACTIVE', AppTable::ACTIVE);
-		}
-
-		$res = $query->exec();
+		$res = AppTable::getList(
+			[
+				'filter' => [
+					'=ACTIVE' => AppTable::ACTIVE,
+				],
+				'select' => [
+					'CODE',
+					'STATUS',
+				],
+			]
+		);
 		while ($item = $res->fetch())
 		{
 			if (!in_array($item['CODE'], $immuneList, true))
@@ -417,11 +397,7 @@ class Access
 					$result[static::ENTITY_TYPE_APP][] = $item['CODE'];
 				}
 
-				if ($tariffAccessService->shouldCountMarketApplication(
-					$marketApplicationLimit,
-					$item['STATUS'] === AppTable::STATUS_LOCAL,
-					$item['STATUS'] === AppTable::STATUS_FREE,
-				))
+				if ($item['STATUS'] === AppTable::STATUS_FREE)
 				{
 					$result[static::ENTITY_TYPE_APP][] = $item['CODE'];
 					$result[static::ENTITY_COUNT]++;
@@ -833,10 +809,18 @@ class Access
 	 */
 	public static function reset() : bool
 	{
-		OAuthMarketSubscriptionStrategy::resetCache();
-		PortalMarketSubscriptionStrategy::resetCache();
+		static::$appDeniedException = [];
 		static::$availableAppCount = [];
 
 		return true;
+	}
+
+	private static function isRequestedMethodAlwaysAvailable(): bool
+	{
+		return in_array(
+			\CRestServer::instance()?->getMethod() ?? null,
+			static::ALWAYS_AVAILABLE_METHODS,
+			true,
+		);
 	}
 }

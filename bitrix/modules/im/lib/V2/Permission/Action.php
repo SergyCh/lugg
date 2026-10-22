@@ -24,7 +24,6 @@ enum Action: string
 	case CreateMeeting = 'CREATE_MEETING';
 	case DeleteOthersMessage = 'DELETE_OTHERS_MESSAGE';
 	case DeleteCompleteOwnMessage = 'DELETE_COMPLETE_OWN_MESSAGE';
-	case DeleteOwnMessage = 'DELETE_OWN_MESSAGE';
 	case Update = 'UPDATE';
 	case Delete = 'DELETE';
 	case UpdateInviteLink = 'UPDATE_INVITE_LINK';
@@ -37,19 +36,14 @@ enum Action: string
 	case UpdateSharingLink = 'UPDATE_SHARING_LINK';
 	case CreateChildChat = 'CREATE_CHILD_CHAT';
 	case AttachToParent = 'ATTACH_TO_PARENT';
-	case DetachFromParent = 'DETACH_FROM_PARENT';
 	case ManageGuestLink = 'MANAGE_GUEST_LINK';
-	case UnpinChat = 'UNPIN_CHAT';
-	case ReadChat = 'READ_CHAT';
-	case OpenSidebarMenu = 'OPEN_SIDEBAR_MENU';
+	case UpdateGuestLink = 'UPDATE_GUEST_LINK';
 
 	public function getRelatedGlobalAction(): ?GlobalAction
 	{
 		return match ($this)
 		{
 			self::ChangeMessagesAutoDeleteDelay => GlobalAction::ChangeMessagesAutoDeleteDelay,
-			self::Extend => GlobalAction::Extend,
-			self::ManageGuestLink => GlobalAction::ManageGuestLink,
 			default => null
 		};
 	}

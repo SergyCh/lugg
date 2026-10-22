@@ -31,75 +31,48 @@ BX.ready(
 				}
 			},
 			delete: function (id, code) {
-				var messageBox = BX.UI.Dialogs.MessageBox.create({
-					message: BX.message('REST_INTEGRATION_GRID_CONFIRM_DELETE_POPUP_TEXT'),
-					title: BX.message('REST_INTEGRATION_GRID_CONFIRM_DELETE_POPUP_TITLE'),
-					okCaption: BX.message('REST_INTEGRATION_GRID_CONFIRM_DELETE_POPUP_OK_BUTTON_TEXT'),
-					buttons: BX.UI.Dialogs.MessageBoxButtons.OK_CANCEL,
-					onOk: function(messageBox) {
-						return BX.ajax.runComponentAction(
-							'bitrix:rest.integration.grid',
-							'delete',
+				BX.ajax.runComponentAction(
+					'bitrix:rest.integration.grid',
+					'delete',
+					{
+						mode: 'class',
+						signedParameters: restIntegrationGridComponent.signetParameters,
+						data:
 							{
-								mode: 'class',
-								signedParameters: restIntegrationGridComponent.signetParameters,
-								data:
-									{
-										id: id
-									},
-								analyticsLabel:
-									{
-										type: 'integrationDelete',
-										integrationCode: code
-									}
+								id: id
+							},
+						analyticsLabel:
+							{
+								type: 'integrationDelete',
+								integrationCode: code
 							}
-						).then(
-							function (response)
+					}
+				).then(
+					function (response)
+					{
+						if (!!response.data && !!response.data.result)
+						{
+							if (response.data.result === 'success')
 							{
-								messageBox.close();
-								if (!!response.data && !!response.data.result)
+								BX.rest.integration.grid.reloadData();
+							}
+							else if (!!response.data.errors)
+							{
+								var key;
+								for(key in response.data.errors)
 								{
-									if (response.data.result === 'success')
-									{
-										BX.rest.integration.grid.reloadData();
-									}
-									else if (!!response.data.errors)
-									{
-										var key;
-										for(key in response.data.errors)
+									BX.UI.Notification.Center.notify(
 										{
-											BX.UI.Notification.Center.notify(
-												{
-													content: response.data.errors[key]
-												}
-											);
+											content: response.data.errors[key]
 										}
-									}
+									);
 								}
 							}
-						);
-					},
-				});
-				messageBox.getOkButton().setColor(BX.UI.Button.Color.DANGER);
-				messageBox.getOkButton().getContainer().setAttribute('data-test-id', 'rest-integration-grid-confirm-delete-ok');
-				messageBox.getCancelButton().getContainer().setAttribute('data-test-id', 'rest-integration-grid-confirm-delete-cancel');
-				messageBox.getPopupWindow().getPopupContainer().setAttribute('data-test-id', 'rest-integration-grid-confirm-delete-popup');
-				messageBox.show();
+						}
+					}
+				);
 			}
 		};
 		BX.rest.integration.grid = new Grid();
-
-		try {
-			const url = new URL(window.location.href);
-			if (url.searchParams.has('by') || url.searchParams.has('order'))
-			{
-				url.searchParams.delete('by');
-				url.searchParams.delete('order');
-				window.history.replaceState({}, '', url.toString());
-			}
-		}
-		catch (error)
-		{
-		}
 	}
 );

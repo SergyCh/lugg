@@ -8,10 +8,10 @@ return [
 	'css' => 'dist/task.status.bundle.css',
 	'js' => 'dist/task.status.bundle.js',
 	'rel' => [
-		'main.core',
-		'tasks.scrum.dod',
-		'ui.dialogs.messagebox',
 		'ui.notification',
+		'tasks.scrum.dod',
+		'main.core',
+		'ui.dialogs.messagebox',
 	],
 	'skip_core' => false,
 ];

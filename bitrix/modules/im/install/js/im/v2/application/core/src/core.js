@@ -4,7 +4,6 @@ import { Builder } from 'ui.vue3.vuex';
 
 import 'pull.client';
 import 'rest.client';
-import 'ui.design-tokens.air';
 
 import 'im.v2.application.launch';
 
@@ -21,15 +20,12 @@ import {
 	CountersModel,
 	CopilotModel,
 	AiAssistantModel,
-	AiTaskModel,
 	StickersModel,
-	CommandsModel,
 } from 'im.v2.model';
 import {
 	BasePullHandler,
 	RecentPullHandler,
 	RecentUnreadPullHandler,
-	FolderPullHandler,
 	NotificationPullHandler,
 	NotifierPullHandler,
 	OnlinePullHandler,
@@ -239,8 +235,6 @@ class CoreApplication
 			.addModel(CopilotModel.create())
 			.addModel(StickersModel.create())
 			.addModel(AiAssistantModel.create())
-			.addModel(AiTaskModel.create())
-			.addModel(CommandsModel.create())
 		;
 
 		if (OpenLinesLaunchResources)
@@ -269,7 +263,6 @@ class CoreApplication
 		this.#pullClient.subscribe(new OnlinePullHandler());
 		this.#pullClient.subscribe(new CounterPullHandler());
 		this.#pullClient.subscribe(new RecentUnreadPullHandler());
-		this.#pullClient.subscribe(new FolderPullHandler());
 		this.#pullClient.subscribe(new AnchorPullHandler());
 		this.#pullClient.subscribe(new SidebarPullHandler());
 		this.#pullClient.subscribe(new StickersPullHandler());
@@ -305,4 +298,3 @@ class CoreApplication
 const Core = new CoreApplication();
 
 export { Core, CoreApplication };
-export type { FolderLimits } from './types/types';

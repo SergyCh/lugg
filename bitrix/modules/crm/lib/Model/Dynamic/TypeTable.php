@@ -27,7 +27,6 @@ use Bitrix\Crm\Service\Factory\Dynamic;
 use Bitrix\Crm\Service\Timeline\Monitor;
 use Bitrix\Crm\StatusTable;
 use Bitrix\Crm\Timeline\TimelineEntry;
-use Bitrix\Crm\V2\Internal\Integration\Rest\V3\SchemaCacheInvalidator;
 use Bitrix\Main\Application;
 use Bitrix\Main\ArgumentNullException;
 use Bitrix\Main\Config\Option;
@@ -260,11 +259,6 @@ class TypeTable extends UserField\Internal\TypeDataManager
 			->configureStorageValues('N', 'Y')
 			->configureDefaultValue('N')
 		;
-		$fieldsMap[] = (new ORM\Fields\IntegerField('DAYS_BEFORE_CLOSE'))
-			->configureNullable()
-			->configureDefaultValue(null)
-			->addValidator([static::class, 'validateDaysBeforeClose'])
-		;
 
 		return $fieldsMap;
 	}
@@ -402,7 +396,6 @@ class TypeTable extends UserField\Internal\TypeDataManager
 			$factory?->createDefaultCategoryIfNotExist();
 
 			static::clearBindingMenuCache();
-			static::clearRestCache();
 		}
 
 		return $result;
@@ -473,7 +466,6 @@ class TypeTable extends UserField\Internal\TypeDataManager
 		Container::getInstance()->getRestEventManager()->deleteDynamicItemEventsByEntityTypeId($type->getEntityTypeId());
 		Integration\Rest\AppPlacementManager::deleteAllHandlersForType($type->getEntityTypeId());
 		static::clearBindingMenuCache();
-		static::clearRestCache();
 		Monitor::getInstance()->onEntityTypeDelete($type->getEntityTypeId());
 		Container::getInstance()->getPullEventsQueue()->onEntityTypeDelete($type->getEntityTypeId());
 
@@ -792,7 +784,6 @@ class TypeTable extends UserField\Internal\TypeDataManager
 		}
 
 		static::clearBindingMenuCache();
-		static::clearRestCacheIfSchemaAffected($data, $oldData);
 
 		return parent::onAfterUpdate($event);
 	}
@@ -1136,20 +1127,6 @@ class TypeTable extends UserField\Internal\TypeDataManager
 		Integration\Intranet\BindingMenu::clearCache();
 	}
 
-	protected static function clearRestCache(): void
-	{
-		SchemaCacheInvalidator::invalidate();
-	}
-
-	/**
-	 * Dropping the REST schema clears the cache of every module, so a save of a type row pays for it
-	 * only when it changed something the schema is built from.
-	 */
-	protected static function clearRestCacheIfSchemaAffected(array $newFields, array $oldFields): void
-	{
-		SchemaCacheInvalidator::invalidateIfSchemaAffected($newFields, $oldFields);
-	}
-
 	public static function getFieldsInfo(): array
 	{
 		Container::getInstance()->getLocalization()->loadMessages();
@@ -1182,10 +1159,6 @@ class TypeTable extends UserField\Internal\TypeDataManager
 				'TYPE' => Field::TYPE_INTEGER,
 				'ATTRIBUTES' => [\CCrmFieldInfoAttr::Immutable],
 				'TITLE' => Loc::getMessage('CRM_TYPE_CUSTOM_SECTION_ID_TITLE'),
-			],
-			'DAYS_BEFORE_CLOSE' => [
-				'TYPE' => Field::TYPE_INTEGER,
-				'TITLE' => Loc::getMessage('CRM_TYPE_DAYS_BEFORE_CLOSE_TITLE'),
 			],
 			'IS_CATEGORIES_ENABLED' => [
 				'TYPE' => Field::TYPE_BOOLEAN,
@@ -1276,29 +1249,6 @@ class TypeTable extends UserField\Internal\TypeDataManager
 		}
 
 		return 'EntityTypeId should be more or equal than 128 and less than 192';
-	}
-
-	public static function validateDaysBeforeClose(mixed $value): true|string
-	{
-		if (
-			(
-				is_numeric($value)
-				&& (int)$value >= Field\CloseDate::MIN_DAYS_BEFORE_CLOSE
-				&& (int)$value <= Field\CloseDate::MAX_DAYS_BEFORE_CLOSE
-			)
-			|| $value === null
-		)
-		{
-			return true;
-		}
-
-		return Loc::getMessage(
-			'CRM_TYPE_TABLE_FIELD_DAYS_BEFORE_CLOSE_VALIDATION_ERROR',
-			[
-				'#MIN_DAYS_BEFORE_CLOSE#' => Field\CloseDate::MIN_DAYS_BEFORE_CLOSE,
-				'#MAX_DAYS_BEFORE_CLOSE#' => Field\CloseDate::MAX_DAYS_BEFORE_CLOSE,
-			],
-		);
 	}
 
 	private static function wereLastActivityColumnsAddedSuccessfullyOnModuleUpdate(int $entityTypeId): bool

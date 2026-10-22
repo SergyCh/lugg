@@ -1,20 +1,19 @@
 import { type JsonObject } from 'main.core';
 import { type EventEmitter } from 'main.core.events';
 
-import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
+import { BaseRecentList } from 'im.v2.component.list.items.base';
 import { RecentType } from 'im.v2.const';
 import { DraftManager } from 'im.v2.lib.draft';
 import { type ImModelRecentItem } from 'im.v2.model';
-import { CopilotRecentService } from 'im.v2.provider.service.copilot';
 
 import { CopilotRecentMenu } from './classes/context-menu-manager';
-import { EmptyState } from './components/empty-state.js';
+import { CopilotRecentService } from 'im.v2.provider.service.copilot';
+import { EmptyState } from './components/empty-state';
 
 // @vue/component
 export const CopilotList = {
 	name: 'CopilotList',
 	components: { BaseRecentList, EmptyState },
-	mixins: [ItemContextMenuMixin],
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -110,7 +109,6 @@ export const CopilotList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>

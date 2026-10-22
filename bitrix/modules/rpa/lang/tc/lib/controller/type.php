@@ -1,0 +1,3 @@
+<?
+$MESS["RPA_CONTROLLER_TYPE_MODIFY_PERMISSIONS_EMPTY"] = "您必須選擇受允許編輯此工作流程的用戶。";
+?>

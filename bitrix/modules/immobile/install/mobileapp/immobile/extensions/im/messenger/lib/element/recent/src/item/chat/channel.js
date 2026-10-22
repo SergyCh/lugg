@@ -3,6 +3,9 @@
  */
 jn.define('im/messenger/lib/element/recent/item/chat/channel', (require, exports, module) => {
 	const { Theme } = require('im/lib/theme');
+	const {
+		AnchorType,
+	} = require('im/messenger/const');
 	const { ChatItem } = require('im/messenger/lib/element/recent/item/chat');
 	const { RecentItemSectionCode } = require('im/messenger/lib/element/recent/item/base');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
@@ -43,7 +46,7 @@ jn.define('im/messenger/lib/element/recent/item/chat/channel', (require, exports
 
 			this.params.model = {
 				...this.params.model,
-				childrenCounter: channelCounters,
+				commentsCounter: channelCounters,
 			};
 
 			return this;
@@ -82,9 +85,9 @@ jn.define('im/messenger/lib/element/recent/item/chat/channel', (require, exports
 			{
 				this.messageCount = counter;
 			}
-			else if (this.getChildrenCounter())
+			else if (this.getCommentsCounterItem())
 			{
-				this.messageCount = this.getChildrenCounter();
+				this.messageCount = this.getCommentsCounterItem();
 			}
 
 			return this;
@@ -120,7 +123,7 @@ jn.define('im/messenger/lib/element/recent/item/chat/channel', (require, exports
 				return this;
 			}
 
-			if (this.getChildrenCounter() > 0 && !counter)
+			if (this.getCommentsCounterItem() > 0 && !counter)
 			{
 				this.styles.counter.backgroundColor = Theme.colors.accentMainSuccess;
 
@@ -140,10 +143,11 @@ jn.define('im/messenger/lib/element/recent/item/chat/channel', (require, exports
 		 */
 		createCounterTestId()
 		{
-			const childrenCounter = this.getChildrenCounter();
-			const dialogCounters = this.getCounter();
+			const commentCounters = this.getCommentsCounterItem();
+			const dialog = this.getDialogItem();
+			const dialogCounters = dialog.counter;
 
-			if (this.messageCount === 0 && !this.unread && childrenCounter === 0)
+			if (this.messageCount === 0 && !this.unread && commentCounters === 0)
 			{
 				this.counterTestId = null;
 
@@ -151,7 +155,7 @@ jn.define('im/messenger/lib/element/recent/item/chat/channel', (require, exports
 			}
 
 			const prefix = CounterPrefix.listItemCounter;
-			const value = dialogCounters > 0 || childrenCounter > 0 ? dialogCounters || childrenCounter : CounterValue.unread;
+			const value = dialogCounters > 0 || commentCounters > 0 ? dialogCounters || commentCounters : CounterValue.unread;
 
 			let postfix = '';
 			if (this.isMute)
@@ -168,7 +172,7 @@ jn.define('im/messenger/lib/element/recent/item/chat/channel', (require, exports
 			}
 
 			const dialogId = this.getModelItem().id;
-			const suffix = (this.getChildrenCounter() > 0 && !dialogCounters)
+			const suffix = (this.getCommentsCounterItem() > 0 && !dialog.counter)
 				? CounterSuffix.comments
 				: CounterSuffix.posts;
 
@@ -201,17 +205,19 @@ jn.define('im/messenger/lib/element/recent/item/chat/channel', (require, exports
 		/**
 		 * @return {number}
 		 */
-		getChildrenCounter()
+		getCommentsCounterItem()
 		{
-			return this.params.model.childrenCounter;
+			return this.params.model.commentsCounter;
 		}
 
 		createCommentsStyle()
 		{
+			const hasMention = serviceLocator.get('core').getStore().getters['anchorModel/hasAnchorsByType'](this.dialog?.chatId, AnchorType.mention);
+
 			if (
-				this.getChildrenCounter()
+				this.getCommentsCounterItem()
 				&& this.getCounter()
-				&& !this.hasMention()
+				&& !hasMention
 			)
 			{
 				this.styles.comments = {
@@ -253,9 +259,9 @@ jn.define('im/messenger/lib/element/recent/item/chat/channel', (require, exports
 
 		needShowLikes()
 		{
-			const hasMention = this.hasMention();
+			const hasMention = serviceLocator.get('core').getStore().getters['anchorModel/hasAnchorsByType'](this.dialog?.chatId, AnchorType.mention);
 			const showCounter = Boolean(this.getDialogItem().counter);
-			const showComments = this.getChildrenCounter() && showCounter && !hasMention;
+			const showComments = this.getCommentsCounterItem() && showCounter && !hasMention;
 
 			let entitiesCount = 0;
 			entitiesCount = showCounter ? entitiesCount + 1 : entitiesCount;

@@ -93,14 +93,14 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/menu/base', 
 			};
 		}
 
-		isTargetCurrentUser()
+		isYou()
 		{
 			const { isYou } = this.props;
 
 			return Boolean(isYou);
 		}
 
-		isTargetAdmin()
+		isAdmin()
 		{
 			const { isAdmin } = this.props;
 

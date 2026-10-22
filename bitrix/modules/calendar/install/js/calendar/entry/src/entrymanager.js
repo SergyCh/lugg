@@ -1,7 +1,7 @@
 import { Entry } from './entry';
 import { SectionManager } from 'calendar.sectionmanager';
 import { Util } from 'calendar.util';
-import { Event, Loc, Type } from 'main.core';
+import { Event, Loc, Tag, Type } from 'main.core';
 import { EventEmitter } from 'main.core.events';
 import { CompactEventForm } from 'calendar.compacteventform';
 import 'ui.notification';
@@ -396,7 +396,7 @@ export class EntryManager
 
 	static setMeetingStatus(entry, status, params = {})
 	{
-		return new Promise((resolve, reject) => {
+		return new Promise(resolve => {
 			if (!Type.isPlainObject(params))
 			{
 				params = {};
@@ -407,8 +407,8 @@ export class EntryManager
 			{
 				if (entry.isRecursive() && !entry.isOpenEvent())
 				{
-					this.showConfirmStatusDialog(entry, resolve, reject);
-					return;
+					this.showConfirmStatusDialog(entry, resolve);
+					return false;
 				}
 			}
 
@@ -447,13 +447,11 @@ export class EntryManager
 						currentDateFrom: entry.from
 					});
 				}
-			).catch((error) => {
-				reject(error);
-			});
+			);
 		});
 	}
 
-	static showConfirmStatusDialog(entry, resolvePromiseCallback = null, rejectPromiseCallback = null)
+	static showConfirmStatusDialog(entry, resolvePromiseCallback = null)
 	{
 		if (!this.confirmDeclineDialog)
 		{
@@ -462,7 +460,6 @@ export class EntryManager
 
 		this.confirmDeclineDialog.show();
 		this.confirmDeclineDialog.unsubscribeAll('onDecline');
-		this.confirmDeclineDialog.unsubscribeAll('onCancel');
 		this.confirmDeclineDialog.subscribe('onDecline', function(event)
 		{
 			if (event && Type.isFunction(event.getData))
@@ -471,27 +468,12 @@ export class EntryManager
 					entry,
 					'N',
 					{recursionMode: event.getData().recursionMode, confirmed: true}
-				).then(
-					() => {
-						if (Type.isFunction(resolvePromiseCallback))
-						{
-							resolvePromiseCallback();
-						}
-					},
-					(error) => {
-						if (Type.isFunction(rejectPromiseCallback))
-						{
-							rejectPromiseCallback(error);
-						}
+				).then(() => {
+					if (Type.isFunction(resolvePromiseCallback))
+					{
+						resolvePromiseCallback();
 					}
-				);
-			}
-		});
-		this.confirmDeclineDialog.subscribe('onCancel', function()
-		{
-			if (Type.isFunction(rejectPromiseCallback))
-			{
-				rejectPromiseCallback(new Error('cancelled'));
+				});
 			}
 		});
 	}
@@ -562,9 +544,12 @@ export class EntryManager
 	static getLocationRepeatBusyErrorPopup(options = {})
 	{
 		return new MessageBox({
-			useAirDesign: true,
 			title: Loc.getMessage('EC_LOCATION_REPEAT_BUSY_POPUP_TITLE'),
-			message: options.message,
+			message: Tag.render`
+				<div class="calendar-list-slider-messagebox-text-with-title">
+					${options.message}
+				</div>
+			`,
 			minHeight: 100,
 			minWidth: 300,
 			maxWidth: 690,
@@ -573,11 +558,14 @@ export class EntryManager
 			onCancel: options.onCancelCallback,
 			yesCaption: Loc.getMessage('EC_LOCATION_REPEAT_BUSY_POPUP_SAVE_WITHOUT_ROOM'),
 			cancelCaption: Loc.getMessage('EC_LOCATION_REPEAT_BUSY_POPUP_RETURN_TO_EDIT'),
+			mediumButtonSize: false,
 			popupOptions: {
 				events: {
 					onPopupClose: options.onPopupCloseCallback,
 				},
 				closeByEsc: true,
+				padding: 0,
+				contentPadding: 0,
 				animation: 'fading-slide',
 			},
 		});

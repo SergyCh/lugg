@@ -44,5 +44,5 @@
 	`
 	});
 
-})(window, BX, BX.Messenger.Lib);
+})(BX, BX, BX.Messenger.Lib);
 //# sourceMappingURL=chatteaser.bundle.js.map

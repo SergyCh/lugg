@@ -7,7 +7,6 @@ use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Service\Display\Field;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Crm\Service\UserPermissions;
-use Bitrix\Main\Web\Uri;
 
 abstract class ClientDataProvider
 {
@@ -692,7 +691,7 @@ abstract class ClientDataProvider
 		{
 			if ($arFile = \CFile::GetFileArray($value))
 			{
-				return (string)(new Uri($arFile['SRC']))->toAbsolute();
+				return \CHTTP::URN2URI($arFile['SRC']);
 			}
 		}
 		else

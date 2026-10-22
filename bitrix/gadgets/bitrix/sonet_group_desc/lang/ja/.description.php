@@ -1,0 +1,4 @@
+<?
+$MESS["GD_SONET_GROUP_DESC_DESC"] = "グループ説明";
+$MESS["GD_SONET_GROUP_DESC_NAME"] = "説明";
+?>

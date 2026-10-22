@@ -230,15 +230,8 @@ class CleanEthalon
 	private function cleanLangFile($relLangPath): void
 	{
 		$currentLang = Loc::getCurrentLang();
-		$pathResult = Translate\IO\Path::resolveAllowedLangFile($relLangPath, $currentLang);
-		if (!$pathResult->isSuccess())
-		{
-			$this->addError(new Main\Error(Loc::getMessage('TR_CLEAN_FILE_NOT_LANG', ['#FILE#' => $relLangPath])));
-
-			return;
-		}
-
-		$langFullPath = self::$documentRoot. $pathResult->getData()['path'];
+		$langPath = Translate\IO\Path::replaceLangId($relLangPath, $currentLang);
+		$langFullPath = Translate\IO\Path::tidy(self::$documentRoot. '/'. $langPath);
 		$langFullPath = Main\Localization\Translation::convertLangPath($langFullPath, $currentLang);
 
 		// settings
@@ -287,13 +280,8 @@ class CleanEthalon
 					continue;
 				}
 
-				$langPathResult = Translate\IO\Path::resolveAllowedLangFile($relLangPath, $langId);
-				if (!$langPathResult->isSuccess())
-				{
-					continue;
-				}
-
-				$langFullPath = self::$documentRoot. $langPathResult->getData()['path'];
+				$langPath = Translate\IO\Path::replaceLangId($relLangPath, $langId);
+				$langFullPath = Translate\IO\Path::tidy(self::$documentRoot.'/'.$langPath);
 				$langFullPath = Main\Localization\Translation::convertLangPath($langFullPath, $langId);
 
 				try

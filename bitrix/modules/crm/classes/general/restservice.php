@@ -37,6 +37,7 @@ use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\Text\StringHelper;
 use Bitrix\Rest\AccessException;
 use Bitrix\Rest\RestException;
 use Bitrix\Rest\UserFieldProxy;
@@ -438,9 +439,6 @@ final class CCrmRestService extends IRestService
 	);
 	private static $DESCRIPTION = null;
 	private static $PROXIES = array();
-	private const SYSTEM_FILE_FIELDS = array(
-		CCrmOwnerType::Contact => array('PHOTO'),
-	);
 
 	public static function onRestServiceBuildDescription()
 	{
@@ -453,10 +451,6 @@ final class CCrmRestService extends IRestService
 			{
 				$bindings[$name] = $callback;
 			}
-			$bindings[\CRestUtil::METHOD_DOWNLOAD] = array(
-				'CCrmRestService',
-				'onRestServiceDownload',
-			);
 
 			$allActivityPlacementsCodes = AppPlacement::getAllDetailActivityCodes();
 			$bindings[\CRestUtil::PLACEMENTS] = [];
@@ -519,81 +513,6 @@ final class CCrmRestService extends IRestService
 
 		return self::$DESCRIPTION;
 	}
-
-	public static function onRestServiceDownload(array $params, $nav, CRestServer $server): never
-	{
-		$entityTypeId = self::parseDownloadPositiveInteger($params['entityTypeId'] ?? null);
-		$entityId = self::parseDownloadPositiveInteger($params['entityId'] ?? null);
-		$fileId = self::parseDownloadPositiveInteger($params['fileId'] ?? null);
-		$fieldName = $params['fieldName'] ?? null;
-		$isSystemFile = self::isSystemFileField($entityTypeId, $fieldName);
-
-		if (
-			$entityTypeId === null
-			|| $entityId === null
-			|| $fileId === null
-			|| !is_string($fieldName)
-			|| (!$isSystemFile && preg_match('/\AUF_[A-Z0-9_]+\z/', $fieldName) !== 1)
-		)
-		{
-			throw new RestException(
-				'File not found',
-				RestException::ERROR_NOT_FOUND,
-				CRestServer::STATUS_NOT_FOUND,
-			);
-		}
-
-		$errors = array();
-		$errorCodes = array();
-		if (
-			CCrmFileProxy::WriteFileToResponse(
-				$entityTypeId,
-				$entityId,
-				$fieldName,
-				$fileId,
-				$errors,
-				array(
-					'strict_view_result' => true,
-					'is_dynamic' => !$isSystemFile,
-					'error_codes' => &$errorCodes,
-				),
-			)
-		)
-		{
-			exit;
-		}
-
-		$isAccessDenied = in_array(CCrmFileProxy::ERROR_ACCESS_DENIED, $errorCodes, true);
-		throw new RestException(
-			$isAccessDenied ? 'Access denied.' : 'File not found',
-			$isAccessDenied ? 'ACCESS_DENIED' : RestException::ERROR_NOT_FOUND,
-			$isAccessDenied ? CRestServer::STATUS_FORBIDDEN : CRestServer::STATUS_NOT_FOUND,
-		);
-	}
-
-	private static function isSystemFileField(?int $entityTypeId, mixed $fieldName): bool
-	{
-		return is_string($fieldName)
-			&& in_array($fieldName, self::SYSTEM_FILE_FIELDS[$entityTypeId] ?? array(), true)
-		;
-	}
-
-	private static function parseDownloadPositiveInteger(mixed $value): ?int
-	{
-		if (!is_string($value) || preg_match('/\A[1-9][0-9]*\z/', $value) !== 1)
-		{
-			return null;
-		}
-
-		$result = filter_var(
-			$value,
-			FILTER_VALIDATE_INT,
-			array('options' => array('min_range' => 1)),
-		);
-
-		return $result === false ? null : $result;
-	}
-
 	public static function onRestServiceMethod($arParams, $nav, CRestServer $server)
 	{
 		if(!Service\Container::getInstance()->getUserPermissions()->entityType()->canReadSomeItemsInCrmOrAutomatedSolutions())
@@ -810,26 +729,13 @@ final class CCrmRestService extends IRestService
 			}
 			$proxy->setServer($server);
 		}
-		try
-		{
-			return $proxy->processMethodRequest(
-				$parts[2],
-				$partCount > 3 ? array_slice($parts, 3) : array(),
-				$arParams,
-				$nav,
-				$server
-			);
-		}
-		catch (\TypeError | \ValueError $e)
-		{
-			// CRestServer catches only \Exception, so engine errors caused by malformed
-			// request params would end up as a fatal error instead of a REST error response
-			throw new RestException(
-				'Wrong params.',
-				RestException::ERROR_ARGUMENT,
-				CRestServer::STATUS_WRONG_REQUEST
-			);
-		}
+		return $proxy->processMethodRequest(
+			$parts[2],
+			$partCount > 3 ? array_slice($parts, 3) : array(),
+			$arParams,
+			$nav,
+			$server
+		);
 	}
 	public static function getNavData($start, $isOrm = false)
 	{
@@ -1391,16 +1297,6 @@ abstract class CCrmRestProxyBase implements ICrmRestProxy
 		];
 		$this->internalizeFields($fields, $fieldsInfo, array());
 
-		Container::getInstance()
-			->getContext()
-			->setAnalytics(
-				[
-					'event' => Dictionary::EVENT_ENTITY_CREATE,
-					'c_section' => Dictionary::SECTION_REST,
-				],
-			)
-		;
-
 		$errors = array();
 		$result = $this->innerAdd($fields, $errors, $params);
 		if(!$this->isValidID($result))
@@ -1438,14 +1334,6 @@ abstract class CCrmRestProxyBase implements ICrmRestProxy
 	}
 	public function getList($order, $filter, $select, $start)
 	{
-		// Field names in select must be strings. Malformed REST requests (e.g. SELECT[][]=ID)
-		// may pass nested arrays, which crash later on array_key_exists() in
-		// CUserTypeSQL::SetSelect() with "Illegal offset type".
-		if (is_array($select))
-		{
-			$select = array_values(array_filter($select, 'is_string'));
-		}
-
 		$this->prepareListParams($order, $filter, $select);
 
 		$navigation = CCrmRestService::getNavData($start);
@@ -1490,75 +1378,6 @@ abstract class CCrmRestProxyBase implements ICrmRestProxy
 		}
 
 		throw new RestException(implode("\n", $errors));
-	}
-
-	/**
-	 * Performance-oriented list helper shared by REST proxies that bypass innerGetList.
-	 *
-	 * @param callable(array): array $accessCallback Performs access check and returns possibly mutated filter; throws RestException on access denied.
-	 * @param callable(array): mixed $listCallback Receives params array (order/filter/select/limit/offset) and returns an iterator with fetch().
-	 * @param callable(array): int $countCallback Receives the final filter and returns the total row count.
-	 */
-	protected function getListInternal(
-		$order,
-		$filter,
-		$select,
-		$start,
-		callable $accessCallback,
-		callable $listCallback,
-		callable $countCallback
-	)
-	{
-		$this->prepareListParams($order, $filter, $select);
-		$navigation = CCrmRestService::getNavData($start, true);
-
-		$fieldsInfo = $this->getFieldsInfo();
-		$this->internalizeFilterFields($filter, $fieldsInfo);
-
-		if (!is_array($filter))
-		{
-			$filter = [];
-		}
-
-		$filter = $accessCallback($filter);
-
-		$limit = (int)($navigation['limit'] ?? CCrmRestService::LIST_LIMIT);
-		$offset = (int)($navigation['offset'] ?? 0);
-
-		if (!is_array($select))
-		{
-			$select = [];
-		}
-
-		if (empty($select))
-		{
-			$select = array_keys($fieldsInfo);
-		}
-
-		$iterator = $listCallback([
-			'order' => $order,
-			'filter' => $filter,
-			'select' => $select,
-			'limit' => $limit,
-			'offset' => $offset,
-		]);
-
-		$result = [];
-		while ($item = $iterator->fetch())
-		{
-			$this->externalizeFields($item, $fieldsInfo);
-			$result[] = $item;
-		}
-
-		if ($start < 0)
-		{
-			return $result;
-		}
-
-		return CCrmRestService::setNavData(
-			$result,
-			['offset' => $offset, 'count' => $countCallback($filter)]
-		);
 	}
 
 	private function findSelectedFmTypeIds(array $select): array
@@ -1791,31 +1610,6 @@ abstract class CCrmRestProxyBase implements ICrmRestProxy
 	{
 		return $this->getCurrentUser()->GetID();
 	}
-
-	protected function runRestBizProc(int $ownerTypeID, int $entityID, int $bizProcEventType): array
-	{
-		if (\CCrmBizProcHelper::ResolveDocumentName($ownerTypeID) === '')
-		{
-			return [];
-		}
-
-		$bizProcResult = (
-			new \Bitrix\Crm\Integration\BizProc\Starter\CrmStarter(
-				new \Bitrix\Crm\Integration\BizProc\Starter\Dto\DocumentDto($ownerTypeID, $entityID)
-			)
-		)
-			->runProcess(
-				new \Bitrix\Crm\Integration\BizProc\Starter\Dto\RunDataDto(
-					userId: (int)$this->getCurrentUserID(),
-					scope: \Bitrix\Crm\Integration\BizProc\Starter\CrmStarter::REST_SCOPE,
-				),
-				$bizProcEventType
-			)
-		;
-
-		return $bizProcResult->getErrorMessages();
-	}
-
 	public function getServer()
 	{
 		return $this->server;
@@ -5767,10 +5561,8 @@ class CCrmProductRowRestProxy extends CCrmRestProxyBase
 			return false;
 		}
 
-		$ownerTypeName = CCrmProductRow::ResolveOwnerTypeName($ownerType);
-		$ownerTypeID = CCrmOwnerType::ResolveID($ownerTypeName);
-
-		if(!EntityAuthorization::checkUpdatePermission($ownerTypeID, $ownerID))
+		if(!CCrmAuthorizationHelper::CheckCreatePermission(
+			CCrmProductRow::ResolveOwnerTypeName($ownerType)))
 		{
 			$errors[] = 'Access denied.';
 			return false;
@@ -6072,13 +5864,11 @@ class CCrmLeadRestProxy extends CCrmRestProxyBase
 			self::traceEntity(\CCrmOwnerType::Lead, $result, $fields);
 			if (self::isBizProcEnabled() && !$isImportMode)
 			{
-				$errors = array_merge(
-					$errors,
-					$this->runRestBizProc(
-						\CCrmOwnerType::Lead,
-						(int)$result,
-						\CCrmBizProcEventType::Create
-					)
+				CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Lead,
+					$result,
+					CCrmBizProcEventType::Create,
+					$errors
 				);
 			}
 			//Region automation
@@ -6239,13 +6029,11 @@ class CCrmLeadRestProxy extends CCrmRestProxyBase
 			self::traceEntity(\CCrmOwnerType::Lead, $ID, $fields, true);
 			if(self::isBizProcEnabled())
 			{
-				$errors = array_merge(
-					$errors,
-					$this->runRestBizProc(
-						\CCrmOwnerType::Lead,
-						(int)$ID,
-						\CCrmBizProcEventType::Edit
-					)
+				CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Lead,
+					$ID,
+					CCrmBizProcEventType::Edit,
+					$errors
 				);
 			}
 			//Region automation
@@ -6504,13 +6292,11 @@ class CCrmDealRestProxy extends CCrmRestProxyBase
 			self::traceEntity(\CCrmOwnerType::Deal, $result, $fields);
 			if (self::isBizProcEnabled())
 			{
-				$errors = array_merge(
-					$errors,
-					$this->runRestBizProc(
-						\CCrmOwnerType::Deal,
-						(int)$result,
-						\CCrmBizProcEventType::Create
-					)
+				CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Deal,
+					$result,
+					CCrmBizProcEventType::Create,
+					$errors
 				);
 			}
 			//Region automation
@@ -6669,13 +6455,11 @@ class CCrmDealRestProxy extends CCrmRestProxyBase
 			self::traceEntity(\CCrmOwnerType::Deal, $ID, $fields, true);
 			if(self::isBizProcEnabled())
 			{
-				$errors = array_merge(
-					$errors,
-					$this->runRestBizProc(
-						\CCrmOwnerType::Deal,
-						(int)$ID,
-						\CCrmBizProcEventType::Edit
-					)
+				CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Deal,
+					$ID,
+					CCrmBizProcEventType::Edit,
+					$errors
 				);
 			}
 			//Region automation
@@ -6925,23 +6709,6 @@ class CCrmDealCategoryProxy extends CCrmRestProxyBase
 		}
 		return $this->FIELDS_INFO;
 	}
-
-	protected function prepareListParams(&$order, &$filter, &$select)
-	{
-		$fieldsInfo = $this->getFieldsInfo();
-		if(!is_array($order) || empty($order))
-		{
-			return;
-		}
-		foreach ($order as $field => $value)
-		{
-			if (!isset($fieldsInfo[$field]))
-			{
-				unset($order[$field]);
-			}
-		}
-	}
-
 	protected function innerGet($ID, &$errors)
 	{
 		if(!CCrmDeal::CheckReadPermission(0))
@@ -8246,17 +8013,14 @@ class CCrmCompanyRestProxy extends CCrmRestProxyBase
 			self::traceEntity(\CCrmOwnerType::Company, $result, $fields);
 			if (self::isBizProcEnabled() && !$isImportMode)
 			{
-				$errors = array_merge(
-					$errors,
-					$this->runRestBizProc(
-						\CCrmOwnerType::Company,
-						(int)$result,
-						\CCrmBizProcEventType::Create
-					)
+				CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Company,
+					$result,
+					CCrmBizProcEventType::Create,
+					$errors
 				);
 			}
 		}
-
 		return $result;
 	}
 	protected function innerGet($ID, &$errors)
@@ -8405,13 +8169,11 @@ class CCrmCompanyRestProxy extends CCrmRestProxyBase
 			self::traceEntity(\CCrmOwnerType::Company, $ID, $fields, true);
 			if(self::isBizProcEnabled())
 			{
-				$errors = array_merge(
-					$errors,
-					$this->runRestBizProc(
-						\CCrmOwnerType::Company,
-						(int)$ID,
-						\CCrmBizProcEventType::Edit
-					)
+				CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Company,
+					$ID,
+					CCrmBizProcEventType::Edit,
+					$errors
 				);
 			}
 		}
@@ -8563,13 +8325,11 @@ class CCrmContactRestProxy extends CCrmRestProxyBase
 			self::traceEntity(\CCrmOwnerType::Contact, $result, $fields);
 			if (self::isBizProcEnabled() && !$isImportMode)
 			{
-				$errors = array_merge(
-					$errors,
-					$this->runRestBizProc(
-						\CCrmOwnerType::Contact,
-						(int)$result,
-						\CCrmBizProcEventType::Create
-					)
+				CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Contact,
+					$result,
+					CCrmBizProcEventType::Create,
+					$errors
 				);
 			}
 		}
@@ -8716,13 +8476,11 @@ class CCrmContactRestProxy extends CCrmRestProxyBase
 			self::traceEntity(\CCrmOwnerType::Contact, $ID, $fields, true);
 			if(self::isBizProcEnabled())
 			{
-				$errors = array_merge(
-					$errors,
-					$this->runRestBizProc(
-						\CCrmOwnerType::Contact,
-						(int)$ID,
-						\CCrmBizProcEventType::Edit
-					)
+				CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Contact,
+					$ID,
+					CCrmBizProcEventType::Edit,
+					$errors
 				);
 			}
 		}
@@ -10315,13 +10073,6 @@ class CCrmActivityRestProxy extends CCrmRestProxyBase
 				$errors[] = 'Access denied.';
 				return false;
 			}
-		}
-
-		if (\Bitrix\Crm\Activity\CallDeletionRestriction::isDeletionRestricted(
-			$ID, $currentFields, (int)$this->getCurrentUserID()))
-		{
-			$errors[] = 'Access denied.';
-			return false;
 		}
 
 		$result = CCrmActivity::Delete($ID, false, true, array());
@@ -12715,31 +12466,51 @@ class CCrmRequisitePresetRestProxy extends CCrmRestProxyBase
 
 		return $r;
 	}
-
-	public function getList($order, $filter, $select, $start)
+	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
+		if(!EntityPreset::checkReadPermissionOwnerEntity())
+		{
+			$errors[] = 'Access denied.';
+			return false;
+		}
+
 		$entity = self::getEntity();
 
-		return $this->getListInternal(
-			$order,
-			$filter,
-			$select,
-			$start,
-			static function (array $filter): array {
-				if (!EntityPreset::checkReadPermissionOwnerEntity())
-				{
-					throw new RestException('Access denied.');
-				}
+		$filter['=ENTITY_TYPE_ID'] = EntityPreset::Requisite;
 
-				$filter['=ENTITY_TYPE_ID'] = EntityPreset::Requisite;
+		$page = isset($navigation['iNumPage']) ? (int)$navigation['iNumPage'] : 1;
+		$limit = isset($navigation['nPageSize']) ? (int)$navigation['nPageSize'] : CCrmRestService::LIST_LIMIT;
+		$offset = $limit * $page;
 
-				return $filter;
-			},
-			static fn (array $params) => $entity->getList($params),
-			static fn (array $filter) => $entity->getCountByFilter($filter),
+		if(!is_array($select))
+			$select = array();
+
+		if(empty($select))
+			$select = array_keys($this->getFieldsInfo());
+
+		$result = $entity->getList(
+			array(
+				'order' => $order,
+				'filter' => $filter,
+				'select' => $select,
+				'offset' => $offset,
+				'count_total' => true
+			)
 		);
-	}
 
+		if (is_object($result))
+		{
+			$dbResult = new CDBResult($result);
+		}
+		else
+		{
+			$dbResult = new CDBResult();
+			$dbResult->InitFromArray(array());
+		}
+		$dbResult->NavStart($limit, false, $page);
+
+		return $dbResult;
+	}
 	protected function innerUpdate($ID, &$fields, &$errors, array $params = null)
 	{
 		$r = $this->getById($ID);
@@ -13472,13 +13243,11 @@ class CCrmRequisiteRestProxy extends CCrmRestProxyBase
 
 			if(self::isBizProcEnabled())
 			{
-				$errors = array_merge(
-					$errors,
-					$this->runRestBizProc(
-						\CCrmOwnerType::Requisite,
-						(int)($result?->getId()),
-						\CCrmBizProcEventType::Create
-					)
+				CCrmBizProcHelper::AutoStartWorkflows(
+						CCrmOwnerType::Requisite,
+						$result->getId(),
+						CCrmBizProcEventType::Create,
+						$errors
 				);
 			}
 		}
@@ -13502,61 +13271,70 @@ class CCrmRequisiteRestProxy extends CCrmRestProxyBase
 
 		return $r;
 	}
-
-	public function getList($order, $filter, $select, $start)
+	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
+		$permissionOwner = false;
+
+		if(!isset($filter['ENTITY_TYPE_ID']))
+		{
+			if(EntityRequisite::checkReadPermissionOwnerEntity())
+			{
+				$permissionOwner = true;
+				//Required for prevent selection of the suspended entities (SuspendedContact, SuspendedCompany)
+				$filter['@ENTITY_TYPE_ID'] = [CCrmOwnerType::Company, CCrmOwnerType::Contact];
+			}
+			else
+			{
+				if(EntityRequisite::checkReadPermissionOwnerEntity(CCrmOwnerType::Company))
+				{
+					$permissionOwner = true;
+					$filter['ENTITY_TYPE_ID'] = CCrmOwnerType::Company;
+				}
+				elseif(EntityRequisite::checkReadPermissionOwnerEntity(CCrmOwnerType::Contact))
+				{
+					$permissionOwner = true;
+					$filter['ENTITY_TYPE_ID'] = CCrmOwnerType::Contact;
+				}
+			}
+		}
+		else
+		{
+			$permissionOwner = EntityRequisite::checkReadPermissionOwnerEntity($filter['ENTITY_TYPE_ID']);
+		}
+
+		if($permissionOwner == false)
+		{
+			$errors[] = 'Access denied.';
+			return false;
+		}
+
 		$entity = self::getEntity();
 
-		return $this->getListInternal(
-			$order,
-			$filter,
-			$select,
-			$start,
-			static function (array $filter): array {
-				$permissionOwner = false;
+		$page = isset($navigation['iNumPage']) ? (int)$navigation['iNumPage'] : 1;
+		$limit = isset($navigation['nPageSize']) ? (int)$navigation['nPageSize'] : CCrmRestService::LIST_LIMIT;
+		$offset = $limit * $page;
 
-				if (!isset($filter['ENTITY_TYPE_ID']))
-				{
-					if (EntityRequisite::checkReadPermissionOwnerEntity())
-					{
-						$permissionOwner = true;
-						$filter['@ENTITY_TYPE_ID'] = [CCrmOwnerType::Company, CCrmOwnerType::Contact];
-					}
-					else
-					{
-						if (EntityRequisite::checkReadPermissionOwnerEntity(CCrmOwnerType::Company))
-						{
-							$permissionOwner = true;
-							$filter['=ENTITY_TYPE_ID'] = CCrmOwnerType::Company;
-						}
-						elseif (EntityRequisite::checkReadPermissionOwnerEntity(CCrmOwnerType::Contact))
-						{
-							$permissionOwner = true;
-							$filter['=ENTITY_TYPE_ID'] = CCrmOwnerType::Contact;
-						}
-					}
-				}
-				else
-				{
-					$permissionOwner = EntityRequisite::checkReadPermissionOwnerEntity($filter['ENTITY_TYPE_ID']);
-				}
+		if(!is_array($select))
+			$select = array();
 
-				if ($permissionOwner === false)
-				{
-					throw new RestException('Access denied.');
-				}
+		if(empty($select))
+			$select = array_keys($this->getFieldsInfo());
 
-				return $filter;
-			},
-			static function (array $params) use ($entity) {
-				$params['checkOwnerPermissions'] = true;
-
-				return $entity->getList($params);
-			},
-			static fn (array $filter) => $entity->getCountByFilter($filter, ['checkOwnerPermissions' => true]),
+		$result = $entity->getList(
+				array(
+						'order' => $order,
+						'filter' => $filter,
+						'select' => $select,
+						'offset' => $offset,
+						'count_total' => true
+				)
 		);
-	}
 
+		$dbResult = new CDBResult($result);
+		$dbResult->NavStart($limit, false, $page);
+
+		return $dbResult;
+	}
 	protected function innerUpdate($ID, &$fields, &$errors, array $params = null)
 	{
 		$r = $this->getById($ID);
@@ -13613,13 +13391,11 @@ class CCrmRequisiteRestProxy extends CCrmRestProxyBase
 			CCrmEntityHelper::NormalizeUserFields($fields, EntityRequisite::$sUFEntityID, $GLOBALS['USER_FIELD_MANAGER'], array('IS_NEW' => false));
 			$GLOBALS['USER_FIELD_MANAGER']->Update(EntityRequisite::$sUFEntityID, $ID, $fields);
 
-			$errors = array_merge(
-				$errors,
-				$this->runRestBizProc(
-					\CCrmOwnerType::Company,
-					(int)($result?->getId()),
-					\CCrmBizProcEventType::Edit
-				)
+			CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Company,
+					$result->getId(),
+					CCrmBizProcEventType::Edit,
+					$errors
 			);
 		}
 		return $result->isSuccess();
@@ -13807,13 +13583,11 @@ class CCrmRequisiteBankDetailRestProxy extends CCrmRestProxyBase
 		}
 		elseif(self::isBizProcEnabled())
 		{
-			$errors = array_merge(
-				$errors,
-				$this->runRestBizProc(
-					\CCrmOwnerType::Requisite,
-					(int)($result?->getId()),
-					\CCrmBizProcEventType::Create
-				)
+			CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Requisite,
+					$result->getId(),
+					CCrmBizProcEventType::Create,
+					$errors
 			);
 		}
 		return $result->getId();
@@ -13835,30 +13609,40 @@ class CCrmRequisiteBankDetailRestProxy extends CCrmRestProxyBase
 
 		return $r;
 	}
-	public function getList($order, $filter, $select, $start)
+	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
+		if(!EntityBankDetail::checkReadPermissionOwnerEntity())
+		{
+			$errors[] = 'Access denied.';
+			return false;
+		}
+
 		$entity = self::getEntity();
 
-		return $this->getListInternal(
-			$order,
-			$filter,
-			$select,
-			$start,
-			static function (array $filter): array {
-				if (!EntityBankDetail::checkReadPermissionOwnerEntity())
-				{
-					throw new RestException('Access denied.');
-				}
+		$page = isset($navigation['iNumPage']) ? (int)$navigation['iNumPage'] : 1;
+		$limit = isset($navigation['nPageSize']) ? (int)$navigation['nPageSize'] : CCrmRestService::LIST_LIMIT;
+		$offset = $limit * $page;
 
-				return $filter;
-			},
-			static function (array $params) use ($entity) {
-				$params['checkOwnerPermissions'] = true;
+		if(!is_array($select))
+			$select = array();
 
-				return $entity->getList($params);
-			},
-			static fn (array $filter) => $entity->getCountByFilter($filter, ['checkOwnerPermissions' => true]),
+		if(empty($select))
+			$select = array_keys($this->getFieldsInfo());
+
+		$result = $entity->getList(
+				array(
+						'order' => $order,
+						'filter' => $filter,
+						'select' => $select,
+						'offset' => $offset,
+						'count_total' => true
+				)
 		);
+
+		$dbResult = new CDBResult($result);
+		$dbResult->NavStart($limit, false, $page);
+
+		return $dbResult;
 	}
 	protected function innerUpdate($ID, &$fields, &$errors, array $params = null)
 	{
@@ -13907,13 +13691,11 @@ class CCrmRequisiteBankDetailRestProxy extends CCrmRestProxyBase
 		}
 		elseif(self::isBizProcEnabled())
 		{
-			$errors = array_merge(
-				$errors,
-				$this->runRestBizProc(
-					\CCrmOwnerType::Company,
-					(int)($result->getId()),
-					\CCrmBizProcEventType::Edit
-				)
+			CCrmBizProcHelper::AutoStartWorkflows(
+					CCrmOwnerType::Company,
+					$result->getId(),
+					CCrmBizProcEventType::Edit,
+					$errors
 			);
 		}
 		return $result->isSuccess();
@@ -14032,47 +13814,62 @@ class CCrmRequisiteLinkRestProxy extends CCrmRestProxyBase
 		return true;
 	}
 
-	public function getList($order, $filter, $select, $start)
+	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
-		return $this->getListInternal(
-			$order,
-			$filter,
-			$select,
-			$start,
-			static function (array $filter): array {
-				$entityTypeId = 0;
-				$entityId = 0;
+		$entityTypeId = 0;
+		$entityId = 0;
 
-				if (isset($filter['=ENTITY_TYPE_ID']))
-				{
-					$entityTypeId = (int)$filter['=ENTITY_TYPE_ID'];
-				}
-				elseif (isset($filter['ENTITY_TYPE_ID']))
-				{
-					$entityTypeId = (int)$filter['ENTITY_TYPE_ID'];
-				}
+		if (is_array($filter))
+		{
+			if (isset($filter['=ENTITY_TYPE_ID']))
+			{
+				$entityTypeId = (int)$filter['=ENTITY_TYPE_ID'];
+			}
+			else if (isset($filter['ENTITY_TYPE_ID']))
+			{
+				$entityTypeId = (int)$filter['ENTITY_TYPE_ID'];
+			}
 
-				if (isset($filter['=ENTITY_ID']))
-				{
-					$entityId = (int)$filter['=ENTITY_ID'];
-				}
-				elseif (isset($filter['ENTITY_ID']))
-				{
-					$entityId = (int)$filter['ENTITY_ID'];
-				}
+			if (isset($filter['=ENTITY_ID']))
+			{
+				$entityId = (int)$filter['=ENTITY_ID'];
+			}
+			else if (isset($filter['ENTITY_ID']))
+			{
+				$entityId = (int)$filter['ENTITY_ID'];
+			}
+		}
 
-				if (!Requisite\EntityLink::checkReadPermissionOwnerEntity($entityTypeId, $entityId))
-				{
-					throw new RestException('Access denied.');
-				}
+		if (!Requisite\EntityLink::checkReadPermissionOwnerEntity($entityTypeId, $entityId))
+		{
+			$errors[] = 'Access denied.';
+			return false;
+		}
 
-				return $filter;
-			},
-			static fn (array $params) => Requisite\EntityLink::getList($params),
-			static fn (array $filter) => Requisite\LinkTable::getCount($filter),
+		unset($entityTypeId, $entityId);
+
+		$page = isset($navigation['iNumPage']) ? (int)$navigation['iNumPage'] : 1;
+		$limit = isset($navigation['nPageSize']) ? (int)$navigation['nPageSize'] : CCrmRestService::LIST_LIMIT;
+		$offset = $limit * $page;
+
+		if(empty($select))
+			$select = array_keys($this->getFieldsInfo());
+
+		$result = Requisite\EntityLink::getList(
+			array(
+				'order' => $order,
+				'filter' => $filter,
+				'select' => $select,
+				'offset' => $offset,
+				'count_total' => true
+			)
 		);
-	}
 
+		$dbResult = new CDBResult($result);
+		$dbResult->NavStart($limit, false, $page);
+
+		return $dbResult;
+	}
 	protected function innerRegister(&$fields, &$errors, array $params = null)
 	{
 		$entityTypeId = $this->resolveParam($fields, 'ENTITY_TYPE_ID');
@@ -14302,45 +14099,345 @@ class CCrmAddressRestProxy extends CCrmRestProxyBase
 
 	}
 
+	private function parseEntityTypeIdElement(array $filter, string $entityTypeIdKey, string $resultName): Main\Result
+	{
+		$result = new Main\Result();
+
+		if (isset($filter[$entityTypeIdKey]))
+		{
+			$id = CCrmOwnerType::Undefined;
+			$value = $filter[$entityTypeIdKey];
+			if (is_int($value))
+			{
+				$id = $value;
+			}
+			elseif (is_string($value))
+			{
+				$id = (int)$value;
+			}
+			else // array
+			{
+				$result->addError(new Main\Error('Multiple value', 'MULTIPLE_VALUE'));
+			}
+
+			if ($result->isSuccess())
+			{
+				$validEntityTypeIds = [
+					CCrmOwnerType::Lead,
+					CCrmOwnerType::Contact,
+					CCrmOwnerType::Company,
+					CCrmOwnerType::Requisite,
+				];
+
+				if (in_array($id, $validEntityTypeIds, true))
+				{
+					$result->setData([$resultName => $id]);
+				}
+				else
+				{
+					$result->addError(new Main\Error('Invalid value', 'INVALID_VALUE'));
+				}
+			}
+		}
+		else
+		{
+			$result->addError(new Main\Error('Value is not set', 'VALUE_IS_NOT_SET'));
+		}
+
+		return $result;
+	}
+
+	private function parseEntityIdElement(array $filter, string $entityIdKey, string $resultName): Main\Result
+	{
+		$result = new Main\Result();
+
+		if (isset($filter[$entityIdKey]))
+		{
+			$id = 0;
+			$value = $filter[$entityIdKey];
+			if (is_int($value))
+			{
+				$id = $value;
+			}
+			elseif (is_string($value))
+			{
+				$id = (int)$value;
+			}
+			else // array
+			{
+				$result->addError(new Main\Error('Multiple value', 'MULTIPLE_VALUE'));
+			}
+
+			if ($result->isSuccess())
+			{
+				if ($id > 0)
+				{
+					$result->setData([$resultName => $id]);
+				}
+				else
+				{
+					$result->addError(new Main\Error('Invalid value', 'INVALID_VALUE'));
+				}
+			}
+		}
+		else
+		{
+			$result->addError(new Main\Error('Value is not set', 'VALUE_IS_NOT_SET'));
+		}
+
+		return $result;
+	}
+
+	private function parseIdent(array $filter, callable $identMethod, string $identName): Main\Result
+	{
+		$result = new Main\Result();
+
+		$resultName = lcfirst(StringHelper::snake2camel($identName));
+		$idResult1 = $identMethod($filter, '=' . $identName, $resultName);
+		$isSetId1 = $idResult1->isSuccess();
+		$idResult2 = $identMethod($filter, $identName, $resultName);
+		$isSetId2 = $idResult2->isSuccess();
+		$id = 0;
+
+		if ($isSetId1 && !$isSetId2)
+		{
+			$id = $idResult1->getData()[$resultName];
+		}
+		elseif (!$isSetId1 && $isSetId2)
+		{
+			$id = $idResult2->getData()[$resultName];
+		}
+		elseif ($isSetId1 && $isSetId2)
+		{
+			$id1 = $idResult1->getData()[$resultName];
+			$id2 = $idResult2->getData()[$resultName];
+
+			if ($id1 === $id2)
+			{
+				$id = $id1;
+			}
+			else
+			{
+				$result->addError(new Main\Error('Invalid value', 'INVALID_VALUE'));
+			}
+		}
+		else
+		{
+			$result->addError(new Main\Error('Value is not set', 'VALUE_IS_NOT_SET'));
+		}
+
+		if ($result->isSuccess())
+		{
+			if ($id > 0)
+			{
+				$result->setData([$resultName => $id]);
+			}
+			else
+			{
+				$result->addError(new Main\Error('Invalid value', 'INVALID_VALUE'));
+			}
+		}
+
+		return $result;
+	}
+
+	private function parseEntityTypeId(array $filter): Main\Result
+	{
+		return $this->parseIdent($filter, [$this, 'parseEntityTypeIdElement'], 'ENTITY_TYPE_ID');
+	}
+
+	private function parseEntityId(array $filter): Main\Result
+	{
+		return $this->parseIdent($filter, [$this, 'parseEntityIdElement'], 'ENTITY_ID');
+	}
+
+	private function parseAnchorTypeId(array $filter): Main\Result
+	{
+		return $this->parseIdent($filter, [$this, 'parseEntityTypeIdElement'], 'ANCHOR_TYPE_ID');
+	}
+
+	private function parseAnchorId(array $filter): Main\Result
+	{
+		return $this->parseIdent($filter, [$this, 'parseEntityIdElement'], 'ANCHOR_ID');
+	}
+
+	private function parseIdents(
+		array $filter,
+		callable $parseTypeId,
+		callable $parseId,
+		string $typeIdKey,
+		string $idKey,
+		string $errorMessage,
+		string $errorCode
+	): Main\Result
+	{
+		$result = new Main\Result();
+
+		$typeId = 0;
+		$typeIdResult = $parseTypeId($filter);
+		$isTypeIdParsed = $typeIdResult->isSuccess();
+		if ($isTypeIdParsed)
+		{
+			$typeId = $typeIdResult->getData()[$typeIdKey];
+		}
+
+		$id = 0;
+		$idResult = $parseId($filter);
+		$isIdParsed = $idResult->isSuccess();
+		if ($isIdParsed)
+		{
+			$id = $idResult->getData()[$idKey];
+		}
+
+		if ($isTypeIdParsed && $isIdParsed)
+		{
+			$result->setData(
+				[
+					$typeIdKey => $typeId,
+					$idKey => $id,
+				]
+			);
+		}
+		else
+		{
+			$result->addError(new Main\Error($errorMessage, $errorCode));
+		}
+
+		return $result;
+	}
+
+	private function parseEntityIdents(array $filter): Main\Result
+	{
+		return $this->parseIdents(
+			$filter,
+			[$this, 'parseEntityTypeId'],
+			[$this, 'parseEntityId'],
+			'entityTypeId',
+			'entityId',
+			'Entity idents is not parsed',
+			'ENTITY_IDENTS_IS_NOT_PARSED',
+		);
+	}
+
+	private function parseAnchorIdents(array $filter): Main\Result
+	{
+		return $this->parseIdents(
+			$filter,
+			[$this, 'parseAnchorTypeId'],
+			[$this, 'parseAnchorId'],
+			'anchorTypeId',
+			'anchorId',
+			'Anchor idents is not parsed',
+			'ANCHOR_IDENTS_IS_NOT_PARSED',
+		);
+	}
+
+	private function getIdents(array $filter): Main\Result
+	{
+		$result = new Main\Result();
+
+		$entityIdentsResult = $this->parseEntityIdents($filter);
+		$isEntityIdentsParsed = $entityIdentsResult->isSuccess();
+		$isEntityIdentsAbsent = !(
+			array_key_exists('=ENTITY_TYPE_ID', $filter)
+			|| array_key_exists('ENTITY_TYPE_ID', $filter)
+		);
+		$anchorIdentsResult = $this->parseAnchorIdents($filter);
+		$isAnchorIdentsParsed = $anchorIdentsResult->isSuccess();
+		$isAnchorIdentsAbsent = !(
+			array_key_exists('=ANCHOR_TYPE_ID', $filter)
+			|| array_key_exists('ANCHOR_TYPE_ID', $filter)
+		);
+		if ($isEntityIdentsParsed && $isAnchorIdentsAbsent && !$isAnchorIdentsParsed)
+		{
+			$result->setData(
+				[
+					'entityTypeId' => $entityIdentsResult->getData()['entityTypeId'],
+					'entityId' => $entityIdentsResult->getData()['entityId'],
+				]
+			);
+		}
+		elseif ($isAnchorIdentsParsed && $isEntityIdentsAbsent && !$isEntityIdentsParsed)
+		{
+			$result->setData(
+				[
+					'entityTypeId' => $anchorIdentsResult->getData()['anchorTypeId'],
+					'entityId' => $anchorIdentsResult->getData()['anchorId'],
+				]
+			);
+		}
+		else
+		{
+			$result->addError(new Main\Error('Identifiers is not parsed', 'IDENTS_IN_NOT_PARSED'));
+		}
+
+		return $result;
+	}
+
 	public function getList($order, $filter, $select, $start)
 	{
+		$this->prepareListParams($order, $filter, $select);
+
+		$navigation = CCrmRestService::getNavData($start, true);
+
+		$fieldsInfo = $this->getFieldsInfo();
+		$this->internalizeFilterFields($filter, $fieldsInfo);
+
+		if(!EntityAddress::checkReadPermissionOwnerEntity())
+		{
+			throw new RestException('Access denied.');
+		}
+
 		$entity = self::getEntity();
 
-		return $this->getListInternal(
-			$order,
-			$filter,
-			$select,
-			$start,
-			static function (array $filter): array {
-				if (!EntityAddress::checkReadPermissionOwnerEntity())
-				{
-					throw new RestException('Access denied.');
-				}
+		$limit = (int)($navigation['limit'] ?? CCrmRestService::LIST_LIMIT);
+		$offset = (int)($navigation['offset'] ?? 0);
 
-				//For backward compatibility only
-				if (isset($filter['ENTITY_TYPE_ID'])
-					&& ($filter['ENTITY_TYPE_ID'] == CCrmOwnerType::Company
-						|| $filter['ENTITY_TYPE_ID'] == CCrmOwnerType::Contact))
-				{
-					$filter['=ANCHOR_TYPE_ID'] = $filter['ENTITY_TYPE_ID'];
-					unset($filter['ENTITY_TYPE_ID']);
+		if(!is_array($select))
+		{
+			$select = [];
+		}
 
-					if (isset($filter['ENTITY_ID']))
-					{
-						$filter['=ANCHOR_ID'] = $filter['ENTITY_ID'];
-						unset($filter['ENTITY_ID']);
-					}
-				}
+		if(empty($select))
+		{
+			$select = array_keys($this->getFieldsInfo());
+		}
 
-				return $filter;
-			},
-			static function (array $params) use ($entity) {
-				$params['checkOwnerPermissions'] = true;
+		//For backward compatibility only
+		if(isset($filter['ENTITY_TYPE_ID']) &&
+			($filter['ENTITY_TYPE_ID'] == CCrmOwnerType::Company || $filter['ENTITY_TYPE_ID'] == CCrmOwnerType::Contact))
+		{
+			$filter['ANCHOR_TYPE_ID'] = $filter['ENTITY_TYPE_ID'];
+			unset($filter['ENTITY_TYPE_ID']);
 
-				return $entity->getList($params);
-			},
-			static fn (array $filter) => $entity->getCount($filter, ['checkOwnerPermissions' => true]),
-		);
+			if(isset($filter['ENTITY_ID']))
+			{
+				$filter['ANCHOR_ID'] = $filter['ENTITY_ID'];
+				unset($filter['ENTITY_ID']);
+			}
+		}
+
+		$iterator = $entity->getList([
+			'order' => $order,
+			'filter' => $filter,
+			'select' => $select,
+			'limit' => $limit,
+			'offset' => $offset,
+		]);
+
+		$result = [];
+		while ($item = $iterator->fetch())
+		{
+			$this->externalizeFields($item, $fieldsInfo);
+			$result[] = $item;
+		}
+
+		if ($start < 0)
+		{
+			return $result;
+		}
+
+		return CCrmRestService::setNavData($result, ['offset' => $offset, 'count' => $entity->getCount($filter)]);
 	}
 
 	public function processMethodRequest($name, $nameDetails, $arParams, $nav, $server)
@@ -14730,19 +14827,39 @@ class CCrmExternalChannelConnectorRestProxy  extends CCrmRestProxyBase
 		return $this->FIELDS_INFO;
 	}
 
-	public function getList($order, $filter, $select, $start)
+	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		$entity = self::getEntity();
 
-		return $this->getListInternal(
-			$order,
-			$filter,
-			$select,
-			$start,
-			static fn (array $filter): array => $filter,
-			static fn (array $params) => $entity->getList($params),
-			static fn (array $filter) => \Bitrix\Crm\ExternalChannelConnectorTable::getCount($filter),
+		$page = isset($navigation['iNumPage']) ? (int)$navigation['iNumPage'] : 1;
+		$limit = isset($navigation['nPageSize']) ? (int)$navigation['nPageSize'] : CCrmRestService::LIST_LIMIT;
+		$offset = $limit * $page;
+
+		if(empty($select))
+			$select = array_keys($this->getFieldsInfo());
+
+		$result = $entity->getList(
+				array(
+						'order' => $order,
+						'filter' => $filter,
+						'select' => $select,
+						'offset' => $offset,
+						'count_total' => true
+				)
 		);
+
+		if (is_object($result))
+		{
+			$dbResult = new CDBResult($result);
+		}
+		else
+		{
+			$dbResult = new CDBResult();
+			$dbResult->InitFromArray(array());
+		}
+		$dbResult->NavStart($limit, false, $page);
+
+		return $dbResult;
 	}
 
 	public function processMethodRequest($name, $nameDetails, $arParams, $nav, $server)

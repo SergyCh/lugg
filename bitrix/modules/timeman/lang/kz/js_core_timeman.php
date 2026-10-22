@@ -1,6 +1,6 @@
 <?php
 $MESS["JS_CORE_CL"] = "Уақытты таңдаңыз";
-$MESS["JS_CORE_EMPTYTPL"] = "(бос үлгі)";
+$MESS["JS_CORE_EMPTYTPL"] = "(бос қалып)";
 $MESS["JS_CORE_HINT_EVENTS"] = "Жақындағы оқиға";
 $MESS["JS_CORE_HINT_STATE"] = "Ағымдағы жұмыс күнінің ағымдағы уақыты мен ұзақтығы";
 $MESS["JS_CORE_HINT_TASKS"] = "Бүгінгі күні атап өтілген шешілмеген міндеттер саны";
@@ -56,7 +56,7 @@ $MESS["JS_CORE_TMR_REPORT_FULL_WEEK"] = "Апта бойынша есеп";
 $MESS["JS_CORE_TMR_REPORT_INC"] = "есепке қосу";
 $MESS["JS_CORE_TMR_REPORT_ORIG"] = "Бұрын болды";
 $MESS["JS_CORE_TMR_REPORT_START"] = "Себеп (басы)";
-$MESS["JS_CORE_TMR_REPORT_TPL"] = "үлгілер";
+$MESS["JS_CORE_TMR_REPORT_TPL"] = "қалыптар";
 $MESS["JS_CORE_TMR_REPORT_WEEKLY"] = "Жұмыс есебі";
 $MESS["JS_CORE_TMR_SEND_COMMENT"] = "Жіберу";
 $MESS["JS_CORE_TMR_SN"] = "параметрлерді баптау үшін жұмыс уақытын есепке алуды қосыңыз.";

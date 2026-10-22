@@ -4,42 +4,30 @@
 	BX.namespace("BX.Landing.UI.Tool");
 
 
-	function createPopup(options = {})
+	function createPopup()
 	{
-		return new BX.UI.Dialogs.MessageBox({
-			title: options.title || BX.Landing.Loc.getMessage("LANDING_ACTION_DIALOG_TITLE"),
-			message: options.content || "",
-			useAirDesign: true,
-			modal: true,
-			popupOptions: {
-				autoHide: true,
-				...options.popupOptions,
-			},
+		return new BX.PopupWindow("action_dialog_" + (+new Date()), null, {
+			titleBar: BX.Landing.Loc.getMessage("LANDING_ACTION_DIALOG_TITLE"),
+			overlay: 0.5
 		});
 	}
 
-	function createConfirmButton(text, callback, options = {})
+	function createConfirmButton(text, callback)
 	{
-		return new BX.UI.Button({
+		return new BX.PopupWindowButton({
 			id: "action_dialog_confirm",
-			props: {id: 'action_dialog_confirm'},
+			className: "popup-window-button-accept",
 			text: text || BX.Landing.Loc.getMessage("LANDING_ACTION_DIALOG_CONFIRM_BUTTON"),
-			events: {click: callback},
-			useAirDesign: true,
-			style: BX.UI.Button.AirStyle.FILLED,
-			wide: options.wide === true,
+			events: {click: callback}
 		});
 	}
 
 	function createCancelButton(text, callback)
 	{
-		return new BX.UI.Button({
+		return new BX.PopupWindowButtonLink({
 			id: "action_dialog_cancel",
-			props: {id: 'action_dialog_cancel'},
 			text: text || BX.Landing.Loc.getMessage("LANDING_ACTION_DIALOG_CANCEL_BUTTON"),
-			events: {click: callback},
-			useAirDesign: true,
-			style: BX.UI.Button.AirStyle.OUTLINE,
+			events: {click: callback}
 		});
 	}
 
@@ -48,8 +36,10 @@
 	 * Implements interface of confirm / alert dialog
 	 * @constructor
 	 */
-	BX.Landing.UI.Tool.ActionDialog = function() {
-		this.popup = null;
+	BX.Landing.UI.Tool.ActionDialog = function()
+	{
+		this.popup = createPopup();
+		this.popup.popupContainer.classList.add("landing-ui-dialog-action");
 	};
 
 
@@ -94,15 +84,32 @@
 			options = typeof options === "object" ? options : {};
 			options.title = options.title || BX.Landing.Loc.getMessage("LANDING_ACTION_DIALOG_TITLE");
 			options.content = options.content || BX.Landing.Loc.getMessage("LANDING_ACTION_DIALOG_CONTENT");
-			this.popup = createPopup(options);
+
+			if (BX.type.isNotEmptyString(options.content))
+			{
+				options.content = BX.create("div", {
+					props: {className: "landing-ui-dialog-action-content"},
+					html: options.content
+				});
+			}
+			else if (BX.type.isDomNode(options.content))
+			{
+				options.content.style.display = null;
+				options.content = BX.create("div", {
+					props: {className: "landing-ui-dialog-action-content"},
+					children: [options.content]
+				});
+			}
+
+			this.popup.setTitleBar(options.title);
+			this.popup.setContent(options.content);
+
 			return new Promise(function(resolve, reject) {
 				this.popup.setButtons([
 					createConfirmButton(options.confirm, function() {
 						resolve();
 						this.close();
-					}.bind(this), {
-						wide: options.type === 'alert',
-					}),
+					}.bind(this)),
 					options.type !== "alert" ?
 						createCancelButton(options.cancel, function() {
 							reject();
@@ -120,11 +127,7 @@
 		 */
 		close: function()
 		{
-			if (this.popup)
-			{
-				this.popup.close();
-			}
+			this.popup.close();
 		}
-
 	};
 })();

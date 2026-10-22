@@ -117,16 +117,7 @@ class StorageItemFilter implements FilterInterface
 			}
 		}
 
-		// (DOCUMENT_ID → MODULE_ID/ENTITY/DOCUMENT_TYPE, *_WITHIN → CREATED_TIME/UPDATED_TIME).
-
-		$generalFilter = $this->filter;
-		unset(
-			$generalFilter['DOCUMENT_ID'],
-			$generalFilter['CREATED_WITHIN'],
-			$generalFilter['UPDATED_WITHIN'],
-		);
-
-		$this->appendConditions($result, $generalFilter, $lowerFieldMap);
+		$this->appendConditions($result, $this->filter, $lowerFieldMap);
 
 		return $result;
 	}
@@ -181,17 +172,6 @@ class StorageItemFilter implements FilterInterface
 					$sub->logic('or');
 					$sub->whereNull($alias);
 					$sub->where($alias, '=', '');
-					$node->where($sub);
-
-					return;
-				}
-
-				if ($value !== null && \CBPHelper::isEmptyValue($value) && in_array($operator, ['!', '!='], true))
-				{
-					$sub = new ConditionTree();
-					$sub->logic('and');
-					$sub->whereNotNull($alias);
-					$sub->where($alias, '!=', '');
 					$node->where($sub);
 
 					return;

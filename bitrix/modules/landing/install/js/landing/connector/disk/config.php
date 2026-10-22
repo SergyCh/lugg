@@ -8,7 +8,7 @@ return [
 	'css' => 'dist/connector.disk.bundle.css',
 	'js' => 'dist/connector.disk.bundle.js',
 	'rel' => [
-		'main.core',
+		'main.polyfill.core',
 	],
-	'skip_core' => false,
+	'skip_core' => true,
 ];

@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, im_v2_component_animation, im_v2_const, im_v2_lib_feature, im_v2_lib_menu, im_v2_lib_messageComponent, im_v2_lib_permission, im_v2_lib_quote, im_v2_lib_utils, im_v2_application_core, im_v2_lib_dateFormatter, main_polyfill_intersectionobserver, im_v2_component_elements_avatar, im_v2_lib_copilot, main_core, im_v2_lib_notifier, ui_lottie, im_v2_lib_inputAction, im_v2_component_elements_userListPopup, im_v2_provider_service_user, ui_vue3_components_richLoc, im_v2_lib_analytics, imopenlines_v2_component_message_feedbackForm, imopenlines_v2_component_message_hidden, imopenlines_v2_component_message_networkSticker, imopenlines_v2_component_message_startDialog, im_v2_component_message_admin, im_v2_component_message_aiAssistant_answer, im_v2_component_message_aiBizproc, im_v2_component_message_call, im_v2_component_message_callInvite, im_v2_component_message_checkIn, im_v2_component_message_collab_convert, im_v2_component_message_copilot_addedUsers, im_v2_component_message_copilot_answer, im_v2_component_message_copilot_creation, im_v2_component_message_creation_channel, im_v2_component_message_creation_chat, im_v2_component_message_creation_collab, im_v2_component_message_creation_conference, im_v2_component_message_creation_generalChannel, im_v2_component_message_creation_generalChat, im_v2_component_message_creation_ownChat, im_v2_component_message_creation_taskChat, im_v2_component_message_default, im_v2_component_message_deleted, im_v2_component_message_error, im_v2_component_message_file, im_v2_component_message_sign, im_v2_component_message_smile, im_v2_component_message_sticker, im_v2_component_message_supervisor_enableFeature, im_v2_component_message_supervisor_updateFeature, im_v2_component_message_support_chatCreation, im_v2_component_message_support_sessionNumber, im_v2_component_message_support_vote, im_v2_component_message_unsupported, im_v2_component_message_vote, im_v2_component_message_zoomInvite) {
+(function (exports, im_v2_component_animation, im_v2_const, im_v2_lib_feature, im_v2_lib_menu, im_v2_lib_messageComponent, im_v2_lib_permission, im_v2_lib_quote, im_v2_lib_utils, im_v2_application_core, im_v2_lib_dateFormatter, main_polyfill_intersectionobserver, im_v2_component_elements_avatar, im_v2_lib_copilot, main_core, im_v2_lib_notifier, ui_lottie, im_v2_lib_inputAction, im_v2_component_elements_userListPopup, im_v2_provider_service_user, ui_vue3_components_richLoc, im_v2_lib_analytics, im_v2_component_message_file, im_v2_component_message_default, im_v2_component_message_error, im_v2_component_message_callInvite, im_v2_component_message_deleted, im_v2_component_message_unsupported, im_v2_component_message_smile, im_v2_component_message_sticker, im_v2_component_message_creation_chat, im_v2_component_message_copilot_creation, im_v2_component_message_copilot_answer, im_v2_component_message_copilot_addedUsers, im_v2_component_message_support_vote, im_v2_component_message_support_sessionNumber, im_v2_component_message_support_chatCreation, im_v2_component_message_creation_conference, im_v2_component_message_supervisor_updateFeature, im_v2_component_message_supervisor_enableFeature, im_v2_component_message_sign, im_v2_component_message_admin, im_v2_component_message_checkIn, im_v2_component_message_creation_ownChat, im_v2_component_message_zoomInvite, im_v2_component_message_creation_generalChat, im_v2_component_message_creation_generalChannel, im_v2_component_message_creation_channel, imopenlines_v2_component_message_startDialog, imopenlines_v2_component_message_hidden, imopenlines_v2_component_message_feedbackForm, im_v2_component_message_call, im_v2_component_message_vote, im_v2_component_message_creation_taskChat, im_v2_component_message_collab_convert, im_v2_component_message_aiAssistant_answer, im_v2_component_message_aiBizproc, im_v2_component_message_builder) {
 	'use strict';
 
 	class AvatarMenu extends im_v2_lib_menu.UserMenu {
@@ -448,11 +448,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				if (isBotChat) {
 					return false;
 				}
-				const isCurrentUserGuest = this.$store.getters['users/isGuest'](im_v2_application_core.Core.getUserId());
-				const isGuest = this.$store.getters['users/isGuest'](this.authorDialogId);
-				if (isCurrentUserGuest && isGuest) {
-					return false;
-				}
 				const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
 				return permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.openAvatarMenu, this.contextDialogId);
 			},
@@ -496,7 +491,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				</Transition>
 				<div v-if="isAvatarNeeded(index)" class="bx-im-message-list-author-group__avatar">
 					<MessageAvatar
-						:contextDialogId="contextDialogId"
 						:messageId="firstMessageIdInAuthorGroup"
 						:authorId="authorGroup.avatar.avatarId"
 						:size="AvatarSize.L"
@@ -31825,19 +31819,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const InputActions = {
 		name: 'InputActions',
 		props: {
+			dialogId: {
+				required: true,
+				type: String
+			},
 			enterAnimationFinished: {
 				required: true,
 				type: Boolean
-			},
-			inputActions: {
-				required: true,
-				type: Array
 			}
 		},
 		computed: {
+			chatInputActions() {
+				return this.$store.getters['chats/inputActions/getByDialogId'](this.dialogId);
+			},
 			uniqueUserRecords() {
 				const uniqueUserRecords = {};
-				this.inputActions.forEach(userRecord => {
+				this.chatInputActions.forEach(userRecord => {
 					uniqueUserRecords[userRecord.userId] = userRecord.userName;
 				});
 				return Object.entries(uniqueUserRecords).map(([userId, userName]) => {
@@ -31848,7 +31845,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				});
 			},
 			isSingleUserActive() {
-				const userIds = this.inputActions.map(element => element.userId);
+				const userIds = this.chatInputActions.map(element => element.userId);
 				const uniqueUsers = new Set(userIds);
 				return uniqueUsers.size === 1;
 			},
@@ -31877,7 +31874,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			animationName() {
 				if (this.isSingleUserActive) {
-					const [firstUserRecord] = this.inputActions;
+					const [firstUserRecord] = this.chatInputActions;
 					const {
 						type
 					} = firstUserRecord;
@@ -31909,7 +31906,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		methods: {
 			getActionTextForSingleUser() {
-				const [firstUserRecord] = this.inputActions;
+				const [firstUserRecord] = this.chatInputActions;
 				const {
 					type,
 					userName,
@@ -32243,22 +32240,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			chatInputActions() {
 				return this.$store.getters['chats/inputActions/getByDialogId'](this.dialogId);
 			},
-			visibleInputActions() {
-				return (this.chatInputActions ?? []).filter(userRecord => {
-					return !this.getCopilotManager().isCopilotBot(userRecord.userId);
-				});
-			},
 			showInputStatus() {
-				return this.dialog.inited && this.visibleInputActions.length > 0;
+				return this.dialog.inited && this.chatInputActions;
 			},
 			showReadStatus() {
 				return this.dialog.inited && this.dialog.lastMessageViews.countOfViewers > 0;
-			}
-		},
-		methods: {
-			getCopilotManager() {
-				this.copilotManager ??= new im_v2_lib_copilot.CopilotManager();
-				return this.copilotManager;
 			}
 		},
 		template: `
@@ -32269,7 +32255,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				@before-enter="enterAnimationFinished = false"
 				@enter="enterAnimationFinished = true"
 			>
-				<InputActions v-if="showInputStatus" :inputActions="visibleInputActions" :enterAnimationFinished="enterAnimationFinished" />
+				<InputActions v-if="showInputStatus" :dialogId="dialogId" :enterAnimationFinished="enterAnimationFinished" />
 				<ReadStatus v-else-if="showReadStatus" :dialogId="dialogId" />
 			</Transition>
 		</div>
@@ -32339,13 +32325,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		computed: {
 			title() {
-				return im_v2_lib_feature.TariffManager.chatHistory.getLimitTitle();
+				return im_v2_lib_feature.FeatureManager.chatHistory.getLimitTitle();
 			},
 			subtitle() {
-				return im_v2_lib_feature.TariffManager.chatHistory.getLimitSubtitle();
+				return im_v2_lib_feature.FeatureManager.chatHistory.getLimitSubtitle();
 			},
 			buttonText() {
-				return im_v2_lib_feature.TariffManager.chatHistory.getLearnMoreText();
+				return im_v2_lib_feature.FeatureManager.chatHistory.getLearnMoreText();
 			}
 		},
 		mounted() {
@@ -32356,7 +32342,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				im_v2_lib_analytics.Analytics.getInstance().historyLimit.onDialogBannerClick({
 					dialogId: this.dialogId
 				});
-				im_v2_lib_feature.TariffManager.chatHistory.openFeatureSlider();
+				im_v2_lib_feature.FeatureManager.chatHistory.openFeatureSlider();
 			},
 			sendAnalytics() {
 				im_v2_lib_analytics.Analytics.getInstance().historyLimit.onDialogLimitExceeded({
@@ -32419,13 +32405,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		CallMessage: im_v2_component_message_call.CallMessage,
 		StartDialogMessage: imopenlines_v2_component_message_startDialog.StartDialogMessage,
 		FeedbackFormMessage: imopenlines_v2_component_message_feedbackForm.FeedbackFormMessage,
-		NetworkStickerMessage: imopenlines_v2_component_message_networkSticker.NetworkStickerMessage,
 		HiddenMessage: imopenlines_v2_component_message_hidden.HiddenMessage,
 		VoteMessage: im_v2_component_message_vote.VoteMessage,
 		TaskChatCreationMessage: im_v2_component_message_creation_taskChat.TaskChatCreationMessage,
 		ConvertToCollabMessage: im_v2_component_message_collab_convert.ConvertToCollabMessage,
-		CollabCreationMessage: im_v2_component_message_creation_collab.CollabCreationMessage,
-		AiBizprocMessage: im_v2_component_message_aiBizproc.AiBizprocMessage
+		AiBizprocMessage: im_v2_component_message_aiBizproc.AiBizprocMessage,
+		BuilderMessage: im_v2_component_message_builder.BuilderMessage
 	};
 
 	// @vue/component
@@ -32461,21 +32446,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			containerHeight: {
 				type: [Number, null],
 				default: null
-			},
-			scrollPinEnabled: {
-				type: Boolean,
-				default: false
-			},
-			spacerHeight: {
-				type: Number,
-				default: 0
-			},
-			spacerAnimated: {
-				type: Boolean,
-				default: false
 			}
 		},
-		emits: ['spacerRiseEnd'],
 		data() {
 			return {
 				windowFocused: false
@@ -32507,15 +32479,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.formattedCollection.length === 0;
 			},
 			isHistoryLimitExceeded() {
-				return !im_v2_lib_feature.TariffManager.chatHistory.isAvailable() && this.dialog.tariffRestrictions.isHistoryLimitExceeded;
+				return !im_v2_lib_feature.FeatureManager.chatHistory.isAvailable() && this.dialog.tariffRestrictions.isHistoryLimitExceeded;
 			},
 			showDialogStatus() {
-				// DialogStatus renders inside the scroll content below the spacer; its height and
-				// late appearance disturb scroll-pin geometry (jerk the pinned question), so it is
-				// hidden in pin chats (ERR-007).
-				if (this.scrollPinEnabled) {
-					return false;
-				}
 				return this.messageCollection.some(message => {
 					return message.id === this.dialog.lastMessageId;
 				});
@@ -32594,7 +32560,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				if (!permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.openMessageMenu, this.dialogId)) {
 					return;
 				}
-				if (im_v2_lib_utils.Utils.key.isCombination(event, im_v2_const.HotkeyCombination.messageMenu.quote)) {
+				if (im_v2_lib_utils.Utils.key.isCombination(event, ['Alt+Ctrl'])) {
 					this.insertTextQuote(message);
 					return;
 				}
@@ -32641,11 +32607,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			getEmitter() {
 				return this.$Bitrix.eventEmitter;
-			},
-			onSpacerTransitionEnd(event) {
-				if (event.propertyName === 'height') {
-					this.$emit('spacerRiseEnd');
-				}
 			}
 		},
 		template: `
@@ -32653,7 +32614,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			<DialogLoader />
 		</slot>
 		<FadeAnimation :duration="200">
-			<div v-if="dialogInited" class="bx-im-message-list__container" data-testid="im-message-list">
+			<div v-if="dialogInited" class="bx-im-message-list__container">
 				<EmptyState v-if="showEmptyState" :dialogId="dialogId" />
 				<slot name="before-messages" :getMessageComponentName="getMessageComponentName"></slot>
 				<HistoryLimitBanner v-if="isHistoryLimitExceeded" :dialogId="dialogId" :noMessages="noMessages" />
@@ -32685,15 +32646,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						</AuthorGroup>
 					</template>
 				</DateGroup>
-				<div
-					v-if="scrollPinEnabled"
-					class="bx-im-dialog-chat__scroll-pin-spacer"
-					:class="{ '--rising': spacerAnimated }"
-					:style="{ height: spacerHeight + 'px' }"
-					data-testid="im-dialog-scroll-pin-spacer"
-					aria-hidden="true"
-					@transitionend="onSpacerTransitionEnd"
-				></div>
 				<DialogStatus v-if="showDialogStatus" :dialogId="dialogId" />
 			</div>
 		</FadeAnimation>
@@ -32705,5 +32657,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.CollectionManager = CollectionManager;
 	exports.MessageComponents = MessageComponents;
 	exports.MessageList = MessageList;
-})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX?.Messenger?.v2?.Component?.Animation??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Application??{}, BX?.Messenger?.v2?.Lib??{}, BX??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Service??{}, BX?.UI?.Vue3?.Components??{}, BX?.Messenger?.v2?.Lib??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.IM?.V2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.IM?.V2?.Component?.Message?.Collab??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{});;
+
+})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX?.Messenger?.v2?.Component?.Animation??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Application??{}, BX?.Messenger?.v2?.Lib??{}, BX??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Service??{}, BX?.UI?.Vue3?.Components??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.IM?.V2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.IM?.V2?.Component?.Message?.Collab??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{});
 //# sourceMappingURL=message-list.bundle.js.map

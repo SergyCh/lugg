@@ -101,6 +101,7 @@
 .bx-im-message-keyboard__container {
 	display: flex;
 	flex-wrap: wrap;
+	width: fit-content;
 }
 
 .bx-im-content-chat__container.--center-align .bx-im-message-base__wrap.--self .bx-im-keyboard__container {
@@ -227,16 +228,12 @@
 	color: var(--im-reaction-list__font-color_counter-selected);
 }
 /* end external reaction list */
-.bx-im-message-base__wrap:hover {
-	z-index: 1;
-}
-
 .bx-im-reaction-selector__container {
 	position: absolute;
-	bottom: -12px;
-	right: -25px;
-	width: 37px;
-	height: 36px;
+	bottom: -3px;
+	right: -21px;
+	width: 28px;
+	height: 24px;
 	opacity: 0;
 	transition: opacity .3s;
 	z-index: 3;
@@ -244,7 +241,6 @@
 
 .bx-im-message-base__container:hover .bx-im-reaction-selector__container {
 	opacity: 1;
-	transition: opacity 0.3s ease-in-out;
 }
 
 .bx-im-reaction-selector__selector {
@@ -257,347 +253,20 @@
 	background-color: rgb(255 255 255 / 80%);
 	cursor: pointer;
 	box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
-	opacity: 0.6;
-	transition: opacity 0.3s;
 }
 
 .bx-im-reaction-selector__icon {
-	width: 20px;
-	height: 20px;
+	width: 18px;
+	height: 18px;
 	border-radius: 50%;
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%23edeef0'/%3E%3Cpath fill='%23b9bfc3' fill-rule='evenodd' d='M14.567 8.253H12.06a.18.18 0 0 1-.169-.107c-.113-.283-.108-.6.015-.88a3.24 3.24 0 0 0 .069-1.876c-.17-.425-.216-1.202-1.002-1.238a.81.81 0 0 0-.584.4.26.26 0 0 0-.031.127s.036.754 0 1.278c-.037.525-1.04 1.86-1.677 2.708a.25.25 0 0 1-.164.1c-.239.035-.695.096-.86.117-.038.005-.06.054-.06.077v4.756c0 .017.02.055.058.061.129.022.451.08.776.185.409.131.749.441 1.43.671a.4.4 0 0 0 .113.019h3.197a.906.906 0 0 0 .742-.85 1.6 1.6 0 0 0-.138-.685c-.014-.03.004-.063.037-.07.41-.074.923-.852.292-1.48-.017-.015-.014-.037.009-.043a.96.96 0 0 0 .696-.714.77.77 0 0 0-.02-.4c-.046-.154-.12-.3-.217-.43-.025-.032-.01-.074.028-.087a.86.86 0 0 0 .583-.825c.04-.37-.257-.813-.617-.814m-7.952.2H4.803a.15.15 0 0 0-.15.175l1.053 5.913c.016.09.096.157.19.157h.67a.185.185 0 0 0 .188-.183l.014-5.911a.15.15 0 0 0-.153-.15' clip-rule='evenodd'/%3E%3C/svg%3E");
 	background-position: center;
 	background-repeat: no-repeat;
 }
 
-.bx-im-reaction-selector__selector .ui-reaction {
-	--ui-reaction-size: 20px;
-	width: 20px;
-	height: 20px;
+.bx-im-reaction-selector__icon.--active {
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%2300ace3'/%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M14.567 8.253H12.06a.18.18 0 0 1-.169-.107c-.113-.283-.108-.6.015-.88a3.24 3.24 0 0 0 .069-1.876c-.17-.425-.216-1.202-1.002-1.238a.81.81 0 0 0-.584.4.26.26 0 0 0-.031.127s.036.754 0 1.278c-.037.525-1.04 1.86-1.677 2.708a.25.25 0 0 1-.164.1c-.239.035-.695.096-.86.117-.038.005-.06.054-.06.077v4.756c0 .017.02.055.058.061.129.022.451.08.776.185.409.131.749.441 1.43.671a.4.4 0 0 0 .113.019h3.197a.906.906 0 0 0 .742-.85 1.6 1.6 0 0 0-.138-.685c-.014-.03.004-.063.037-.07.41-.074.923-.852.292-1.48-.017-.015-.014-.037.009-.043a.96.96 0 0 0 .696-.714.77.77 0 0 0-.02-.4c-.046-.154-.12-.3-.217-.43-.025-.032-.01-.074.028-.087a.86.86 0 0 0 .583-.825c.04-.37-.257-.813-.617-.814m-7.952.2H4.803a.15.15 0 0 0-.15.175l1.053 5.913c.016.09.096.157.19.157h.67a.185.185 0 0 0 .188-.183l.014-5.911a.15.15 0 0 0-.153-.15' clip-rule='evenodd'/%3E%3C/svg%3E");
 }
-
-.bx-im-reaction-selector__selector .ui-reaction__inner {
-	transform: scale(1.4);
-	transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.bx-im-reaction-selector__selector:hover .ui-reaction__inner {
-	transform: scale(1.85);
-	transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.bx-im-reaction-selector__selector:hover {
-	opacity: 1;
-}
-
-.bx-im-main-reaction-onboarding-popup {
-	background: var(--ui-color-accent-soft-element-blue);
-}
-
-.bx-im-main-reaction-onboarding-popup.popup-window .popup-window-angly--arrow {
-	border-radius: 4px;
-	background: var(--ui-color-accent-soft-element-blue);
-}
-
-.bx-im-main-reaction-onboarding-popup__container {
-	display: flex;
-	padding-bottom: var(--ui-space-inset-2xs);
-	padding-left: var(--ui-space-inset-2xs);
-}
-
-.bx-im-main-reaction-onboarding-popup__content-title {
-	padding-right: var(--ui-space-inset-xs);
-	line-height: var(--ui-font-line-height-2xl);
-	font-weight: var(--ui-font-weight-medium);
-	font-size: var(--ui-font-size-2xl);
-	color: var(--ui-color-base-white-fixed);
-	letter-spacing: -0.1px;
-}
-
-.bx-im-main-reaction-onboarding-popup__content-description {
-	color: var(--ui-color-base-7);
-	padding-right: var(--ui-space-inset-md2);
-	line-height: var(--ui-font-line-height-sm);
-	font-weight: var(--ui-font-weight-normal);
-	font-size: var(--ui-font-size-lg);
-	letter-spacing: -0.05px;
-}
-
-.bx-im-main-reaction-onboarding-popup__close {
-	position: absolute;
-	top: 2px;
-	right: 2px;
-	padding: 0;
-	background: transparent;
-	cursor: pointer;
-	border: none;
-}
-.bx-im-message-quote__name:focus-visible {
-	outline: 2px solid Highlight;
-	outline: 2px solid -webkit-focus-ring-color;
-	border-radius: 2px;
-}
-
-.bx-im-message-base__body.--transparent .bx-im-message-quote,
-.bx-im-message-base__content-main > .bx-im-message-quote {
-	--bx-im-message-quote__background: rgba(var(--ui-color-palette-white-base-rgb), 0.2);
-	--bx-im-message-quote-with-context__background: rgba(var(--ui-color-palette-white-base-rgb), 0.2);
-	--bx-im-message-quote__color: var(--ui-color-base-1);
-}
-
-/*
- * The toggle button variables resolve to `absolute` from the parser scope even when
- * overridden here (equal specificity), leaving the "Expand" button as an overlay above
- * the collapsed quote text. Set the properties directly on the button (0,3,0 beats the
- * base .bx-im-message-quote__toggle 0,1,0) so it flows inline and stops covering the text.
- */
-.bx-im-message-base__body.--transparent .bx-im-message-quote .bx-im-message-quote__toggle,
-.bx-im-message-base__content-main > .bx-im-message-quote .bx-im-message-quote__toggle {
-	position: static;
-	background: none;
-}
-
-/*
- * Quotes rendered outside the message bubble sit on a semi-transparent background,
- * where the gray-60 muted captions fail contrast (a11y). Lift them to base-2.
- * In-bubble quotes keep the base gray-60 definitions below.
- */
-.bx-im-message-base__body.--transparent .bx-im-message-quote .bx-im-message-quote__file-size,
-.bx-im-message-base__body.--transparent .bx-im-message-quote .bx-im-message-quote__gallery-caption-count,
-.bx-im-message-base__content-main > .bx-im-message-quote .bx-im-message-quote__file-size,
-.bx-im-message-base__content-main > .bx-im-message-quote .bx-im-message-quote__gallery-caption-count {
-	color: var(--ui-color-base-2);
-}
-
-.bx-im-message-base__content-main > .bx-im-message-quote {
-	max-width: 460px;
-	margin-bottom: 4px;
-}
-
-.bx-im-message-quote__preview {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding-left: 10px;
-	margin-bottom: 2px;
-	min-width: 0;
-}
-
-/*
- * File chip / gallery stack need 8px between the author name and the preview content per Figma.
- * The shared .bx-im-message-quote__name adds 4px (padding-bottom); this adds the remaining 4px.
- * Single media thumbnail / sticker / media-icon / text / forward keep the base 4px.
- */
-.bx-im-message-quote__preview--media-offset {
-	margin-top: 4px;
-}
-
-/* File chip: file-type icon + name + size */
-.bx-im-message-quote__file-icon {
-	display: flex;
-	align-items: center;
-	flex-shrink: 0;
-}
-
-.bx-im-message-quote__file-icon .ui-icon {
-	width: 36px;
-	height: 36px;
-}
-
-.bx-im-message-quote__file-icon .ui-icon i {
-	width: 36px;
-	height: 36px;
-	background-size: 36px;
-}
-
-.bx-im-message-quote__file-caption {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
-
-.bx-im-message-quote__file-name {
-	max-width: 340px;
-	overflow: hidden;
-	color: var(--ui-color-base-1);
-	font: var(--im-font-weight-medium) 13px/17px var(--im-font-family-system);
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-
-.bx-im-message-quote__file-size {
-	color: var(--ui-color-chat-other-base-1_1, rgba(51, 51, 51, 0.5));
-	font: 13px/17px var(--im-font-family-system);
-	white-space: nowrap;
-}
-
-.bx-im-message-quote__preview-image {
-	position: relative;
-	width: 40px;
-	height: 28px;
-	border-radius: 4px;
-	overflow: hidden;
-	flex-shrink: 0;
-	background-color: var(--im-color-palette-gray-03);
-}
-
-.bx-im-message-quote__preview-image_img {
-	position: absolute;
-	width: 100%;
-	height: 100%;
-	left: 0;
-	top: 0;
-	object-fit: cover;
-}
-
-/* Video note: round thumbnail of the poster (no background — the poster fills the circle) */
-.bx-im-message-quote__preview-video-note {
-	width: 72px;
-	height: 72px;
-	border-radius: 50%;
-	overflow: hidden;
-	flex-shrink: 0;
-}
-
-.bx-im-message-quote__preview-video-note_img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-
-.bx-im-message-quote__preview-sticker {
-	width: 80px;
-	height: 80px;
-	flex-shrink: 0;
-}
-
-.bx-im-message-quote__preview-sticker_img {
-	width: 100%;
-	height: 100%;
-	object-fit: contain;
-}
-
-.bx-im-message-quote__preview-file-icon {
-	display: flex;
-	align-items: center;
-	flex-shrink: 0;
-}
-
-.bx-im-message-quote__preview-file-icon .ui-icon {
-	width: 24px;
-	height: 24px;
-}
-
-.bx-im-message-quote__preview-file-icon .ui-icon i {
-	width: 24px;
-	height: 24px;
-	background-size: 24px;
-}
-
-/* Gallery: overlapped stack of thumbnails */
-.bx-im-message-quote__gallery-stack {
-	position: relative;
-	width: 57px;
-	height: 47px;
-	flex-shrink: 0;
-}
-
-/*
- * The stack items are absolutely positioned and therefore do not stretch the container.
- * The width must be set per shown-thumbnail count so it hugs the actual right edge of the
- * last (rotated) thumbnail; otherwise the flex gap to the caption grows and the stack↔text
- * spacing differs between 2- and 3-media quotes. Widths are the rotated bounding-box right
- * edges: item1 -> 39, item2 (8deg) -> ~47, item3 (12deg)/badge -> 57 (unchanged base layout).
- */
-.bx-im-message-quote__gallery-stack.--count-2 {
-	width: 47px;
-}
-
-.bx-im-message-quote__gallery-stack.--count-3 {
-	width: 57px;
-}
-
-.bx-im-message-quote__gallery-stack-item {
-	position: absolute;
-	overflow: hidden;
-	background-color: var(--im-color-palette-gray-03);
-}
-
-.bx-im-message-quote__gallery-stack-item:nth-child(1) {
-	left: 0;
-	top: 3px;
-	width: 39px;
-	height: 38px;
-	border-radius: 8px;
-	z-index: 3;
-}
-
-.bx-im-message-quote__gallery-stack-item:nth-child(2) {
-	left: 6px;
-	top: 1px;
-	width: 38px;
-	height: 38px;
-	border-radius: 7px;
-	transform: rotate(8deg);
-	z-index: 2;
-}
-
-.bx-im-message-quote__gallery-stack-item:nth-child(3) {
-	left: 15px;
-	top: 4px;
-	width: 36px;
-	height: 36px;
-	border-radius: 6px;
-	transform: rotate(12deg);
-	z-index: 1;
-}
-
-.bx-im-message-quote__gallery-stack-img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-
-.bx-im-message-quote__gallery-badge {
-	position: absolute;
-	left: 35px;
-	top: 26px;
-	z-index: 4;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	box-sizing: border-box;
-	min-height: 14px;
-	padding: 0 4px;
-	border: 1px solid var(--ui-color-palette-white-base, #fff);
-	border-radius: 14px;
-	background-color: var(--ui-color-accent-main-primary);
-	color: var(--ui-color-palette-white-base, #fff);
-	font: var(--im-font-weight-medium) 10px/12px var(--im-font-family-system);
-	white-space: nowrap;
-}
-
-.bx-im-message-quote__gallery-caption {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
-
-.bx-im-message-quote__gallery-caption-title {
-	max-width: 136px;
-	overflow: hidden;
-	color: var(--ui-color-base-1);
-	font: var(--im-font-weight-medium) 13px/17px var(--im-font-family-system);
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-
-.bx-im-message-quote__gallery-caption-count {
-	color: var(--ui-color-chat-other-base-1_1, rgba(51, 51, 51, 0.5));
-	font: 13px/17px var(--im-font-family-system);
-	white-space: nowrap;
-}
-
 .bx-im-message-author-title__container {
 	align-self: flex-start;
 	-webkit-user-select: none;
@@ -897,6 +566,122 @@
 	margin: 10px 8px 0 0;
 }
 
+.bx-im-message-compact-comments-panel__container {
+	--im-message-compact-comments-panel__background-color_container: rgba(var(--im-color-palette-black-solid-rgb), 0.3);
+	--im-message-compact-comments-panel__background-color_container-hover: rgba(var(--im-color-palette-black-solid-rgb), 0.4);
+	--im-message-compact-comments-panel__color_unread-counter: var(--im-color-palette-white-base);
+	--im-message-compact-comments-panel__background-color_unread-counter: #1bce7b;
+	--im-message-compact-comments-panel__border-color_unread-counter: var(--im-color-palette-white-base-rgb, 0.7);
+
+	display: flex;
+	height: 28px;
+	padding: 4px;
+	justify-content: center;
+	align-items: center;
+	gap: 2px;
+	border-radius: 98px;
+	background-color: var(--im-message-compact-comments-panel__background-color_container);
+	width: fit-content;
+	cursor: pointer;
+}
+
+.bx-im-message-compact-comments-panel__container:hover {
+	background-color: var(--im-message-compact-comments-panel__background-color_container-hover);
+}
+
+.bx-im-message-compact-comments-panel__container.--has-comments {
+	padding: 4px 6px;
+}
+
+.bx-im-message-compact-comments-panel__icon {
+	width: 20px;
+	height: 20px;
+	background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' viewBox='0 0 20 20'%3E%3Cpath fill='%23fff' d='M10 3.584c3.88 0 7.25 2.551 7.25 5.949s-3.37 5.95-7.25 5.95a9 9 0 0 1-1.65-.154 31 31 0 0 1-2.901 1.426c-.85.365-1.608-.494-1.33-1.272.19-.527.414-1.216.571-1.894-1.186-1.046-1.94-2.468-1.94-4.056 0-3.398 3.37-5.95 7.25-5.95m0 1.166c-3.484 0-6.083 2.253-6.083 4.783 0 1.222.588 2.36 1.6 3.23.265.227.42.596.334.979-.14.63-.333 1.264-.511 1.787.686-.305 1.58-.731 2.485-1.243a1 1 0 0 1 .697-.112 7.7 7.7 0 0 0 1.478.143c3.484 0 6.084-2.254 6.084-4.784S13.484 4.75 10 4.75'/%3E%3C/svg%3E") center center no-repeat;
+}
+
+.bx-im-message-compact-comments-panel__counter-container {
+	font-size: var(--im-font-size-xs);
+	font-weight: var(--im-font-weight-medium);
+	line-height: 15px;
+	color: var(--im-message-compact-comments-panel__color_unread-counter);
+	display: flex;
+	align-items: center;
+}
+
+.bx-im-message-compact-comments-panel__unread-counter {
+	border-radius: 44px;
+	border: 1px solid var(--im-message-compact-comments-panel__border-color_unread-counter);
+	background: var(--im-message-compact-comments-panel__background-color_unread-counter);
+	display: flex;
+	height: 18px;
+	padding: 2px 6px;
+	justify-content: center;
+	align-items: center;
+	margin-left: 7px;
+}
+
+.bx-im-message-block-base__container .--color-base {
+	--im-message-builder-color: var(--ui-color-base-1);
+
+	color: var(--im-message-builder-color);
+}
+
+.bx-im-message-block-base__container .--color-primary {
+	--im-message-builder-color: var(--ui-color-accent-main-primary);
+
+	color: var(--im-message-builder-color);
+}
+
+.bx-im-message-block-base__container .--color-secondary {
+	--im-message-builder-color: var(--ui-color-base-2);
+
+	color: var(--im-message-builder-color);
+}
+
+.bx-im-message-block-base__container .--color-alert {
+	--im-message-builder-color: var(--ui-color-accent-main-alert);
+
+	color: var(--im-message-builder-color);
+}
+
+.bx-im-message-block-base__container .--color-success {
+	--im-message-builder-color: var(--ui-color-accent-soft-element-green);
+
+	color: var(--im-message-builder-color);
+}
+
+.bx-im-message-block-base__container .--color-tertiary {
+	--im-message-builder-color: var(--ui-color-base-3);
+
+	color: var(--im-message-builder-color);
+}
+
+.bx-im-message-block-base__container .bx-im-message-text-content__container {
+	color: var(--im-message-builder-color, inherit);
+}
+
+.bx-im-message-source-item__container {
+	display: inline-flex;
+	max-width: 122px;
+	padding: 1px 8px 2px;
+	border-radius: 512px;
+	margin-left: 3px;
+	background-color: var(--ui-color-chat-other-citation);
+	color: var(--ui-color-chat-my-base-0_2);
+	cursor: pointer;
+	font: var(--ui-font-size-xs)/15px var(--ui-font-family-primary);
+	vertical-align: baseline;
+}
+
+.bx-im-message-source-item__container + .bx-im-message-source-item__container {
+	margin-left: 2px;
+}
+
+.bx-im-message-base__wrap.--self .bx-im-message-source-item__container {
+	background-color: var(--ui-color-chat-my-channel-cmnt);
+	color: var(--ui-color-chat-my-base-0_2);
+}
+
 .bx-im-message-source-list-button__container {
 	--ui-color: var(--ui-color-chat-other-citation);
 	--ui-icon-set__icon-color: var(--ui-color-chat-my-base-1_2);
@@ -959,266 +744,6 @@
 	font: var(--ui-font-size-xs)/15px var(--ui-font-family-primary);
 }
 
-/*
-	No explicit width — the container stretches to the bubble. Its preferred width
-	(<= 354px) comes from the invisible width-anchor below; `contain` on the text keeps
-	long text from stretching the bubble. So the block grows the bubble up to 354px,
-	follows the bubble when a sibling widened it, and shrinks in a narrow chat panel.
-*/
-.bx-im-message-block-ai-assistant-search__container {
-	padding: 6px 0;
-	font: var(--ui-font-size-lg)/20px var(--ui-font-family-primary);
-}
-
-/*
-	Invisible (height: 0) width anchor: gives the container max-content = 354px, while
-	overflow: hidden + min-width: 0 keep its min-content = 0 — so the block shrinks in a
-	narrow panel and never pushes the bubble past 354px.
-*/
-.bx-im-message-block-ai-assistant-search__width-anchor {
-	height: 0;
-	min-width: 0;
-	overflow: hidden;
-}
-
-.bx-im-message-block-ai-assistant-search__width-anchor::after {
-	content: '';
-	display: block;
-	width: 354px;
-}
-
-.bx-im-message-block-ai-assistant-search__title-container {
-	display: flex;
-	align-items: center;
-	padding: 2px 0;
-	gap: 2px;
-}
-
-.bx-im-message-block-ai-assistant-search__icon {
-	width: 18px;
-	height: 18px;
-	flex-shrink: 0;
-}
-
-.bx-im-message-block-ai-assistant-search__title {
-	color: var(--ui-color-base-1);
-}
-
-.bx-im-message-block-ai-assistant-search__text-container {
-	display: flex;
-	align-items: flex-end;
-	padding: 2px 0;
-	/* excludes text from the bubble width calc so long text can't stretch the block past 354px */
-	contain: inline-size;
-}
-
-.bx-im-message-block-ai-assistant-search__text {
-	flex: 1;
-	min-width: 0;
-	color: var(--ui-color-base-4);
-}
-
-.bx-im-message-block-ai-assistant-search__text.--has-chevron {
-	-webkit-mask-image: linear-gradient(to right, black calc(100% - 42px), transparent 100%);
-	mask-image: linear-gradient(to right, black calc(100% - 42px), transparent 100%);
-}
-
-.bx-im-message-block-ai-assistant-search__text.--expanded {
-	white-space: normal;
-	overflow: visible;
-	text-overflow: clip;
-	overflow-wrap: anywhere;
-}
-
-.bx-im-message-block-ai-assistant-search__chevron {
-	--ui-icon-set__icon-size: 20px;
-	--ui-icon-set__icon-color: var(--ui-color-base-2);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex-shrink: 0;
-	padding: 0;
-	border: none;
-	background: none;
-	cursor: pointer;
-	width: 20px;
-	height: 20px;
-}
-
-.bx-im-message-block-ai-assistant-search__chevron:focus-visible {
-	outline: 2px solid var(--ui-color-accent-main-link);
-	outline-offset: 2px;
-}
-
-.bx-im-message-block-card__container {
-	display: flex;
-	overflow: hidden;
-	max-width: 550px;
-	padding: 8px 12px 0 4px;
-	gap: 14px;
-}
-
-.bx-im-message-block-card__image {
-	width: 108px;
-	height: 108px;
-	flex-shrink: 0;
-	object-fit: contain;
-}
-
-.bx-im-message-block-card__content {
-	display: flex;
-	flex-direction: column;
-	gap: 18px;
-}
-
-.bx-im-message-block-card__text {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
-.bx-im-message-block-card__title {
-	padding: 10px 0 0;
-	color: var(--ui-color-base-1);
-	font: var(--ui-font-size-lg)/20px var(--ui-font-family-primary);
-	font-weight: var(--ui-font-weight-semi-bold);
-}
-
-.bx-im-message-block-card__description {
-	display: -webkit-box;
-	overflow: hidden;
-	padding: 2px 0;
-	-webkit-box-orient: vertical;
-	color: var(--ui-color-base-1);
-	font: var(--ui-font-size-lg)/20px var(--ui-font-family-primary);
-	-webkit-line-clamp: 8;
-	text-overflow: ellipsis;
-	word-break: break-word;
-}
-
-.bx-im-message-block-card__buttons {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 8px;
-}
-
-.bx-im-message-block-card__buttons-row {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-}
-
-.bx-im-message-block-form__container {
-	display: flex;
-	flex-direction: column;
-	max-width: 460px;
-	padding: 8px 4px 0;
-	gap: 12px;
-}
-
-.bx-im-message-block-form__fields {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
-.bx-im-message-block-form__field {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-}
-
-.bx-im-message-block-form__field--group {
-	gap: 6px;
-}
-
-.bx-im-message-block-form__field-label {
-	color: var(--ui-color-base-3);
-	font-size: var(--ui-font-size-sm);
-	font-weight: var(--ui-font-weight-normal);
-}
-
-.bx-im-message-block-form__options {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
-.bx-im-message-block-form__option {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-
-.bx-im-message-block-form__option-label {
-	color: var(--ui-color-base-1);
-	font-size: var(--ui-font-size-lg);
-	padding-top: 2px;
-	word-break: break-word;
-}
-
-.bx-im-message-block-form__buttons {
-	display: flex;
-	flex-direction: column;
-	align-items: stretch;
-	gap: 8px;
-	padding-top: 10px;
-}
-
-.bx-im-message-block-form__buttons-row {
-	display: flex;
-	flex-wrap: wrap;
-	width: 100%;
-	gap: 8px;
-}
-
-.bx-im-message-block-form__error {
-	color: var(--ui-color-accent-main-alert);
-	font-size: var(--ui-font-size-sm);
-	word-break: break-word;
-}
-
-.bx-im-message-gallery-card__container {
-	padding: 2px 0;
-}
-
-.bx-im-message-block-line-divider__container {
-	padding: 5px 0 6px;
-}
-
-.bx-im-message-block-line-divider__line {
-	height: 1px;
-	background: var(--ui-color-divider-default);
-}
-
-.bx-im-message-block-list-fold__header {
-	display: flex;
-	align-items: end;
-	padding: 4px 0;
-	cursor: pointer;
-	gap: 2px;
-	-webkit-user-select: none;
-	        user-select: none;
-}
-
-.bx-im-message-block-list-fold__title {
-	color: var(--ui-color-base-3);
-	font: var(--ui-font-size-lg)/20px var(--ui-font-family-primary);
-}
-
-.bx-im-message-block-list-fold__icon {
-	--ui-icon-set__icon-color: var(--ui-color-base-3);
-	--ui-icon-set__icon-size: 18px;
-
-	flex-shrink: 0;
-	transition: transform 0.2s ease;
-}
-
-.bx-im-message-block-list-fold__icon.--folded {
-	transform: rotate(-90deg);
-}
-
 .bx-im-source-popup__container {
 	min-width: 200px;
 	max-width: 400px;
@@ -1249,286 +774,6 @@
 	font: var(--ui-font-size-xs)/15px var(--ui-font-family-primary);
 }
 
-.bx-im-message-block-unordered-list__container {
-	display: flex;
-	flex-direction: column;
-	padding: 2px 0;
-	margin: 0;
-	gap: 10px;
-	list-style: none;
-}
-
-.bx-im-message-block-unordered-list-item__container {
-	display: flex;
-	align-items: flex-start;
-	gap: 2px;
-}
-
-.bx-im-message-block-unordered-list-item__icon {
-	--ui-icon-set__icon-size: 20px;
-	--ui-icon-set__icon-color: var(--im-message-builder-color);
-
-	flex-shrink: 0;
-}
-
-.bx-im-message-block-unordered-list-item__marker {
-	flex-shrink: 0;
-}
-
-.bx-im-message-block-unordered-list-item__bullet {
-	display: inline-block;
-	width: 20px;
-	line-height: 20px;
-	text-align: center;
-}
-
-.bx-im-message-block-base__container .--color-base {
-	--im-message-builder-color: var(--ui-color-base-1);
-
-	color: var(--im-message-builder-color);
-}
-
-.bx-im-message-block-base__container .--color-primary {
-	--im-message-builder-color: var(--ui-color-accent-main-primary);
-
-	color: var(--im-message-builder-color);
-}
-
-.bx-im-message-block-base__container .--color-secondary {
-	--im-message-builder-color: var(--ui-color-base-2);
-
-	color: var(--im-message-builder-color);
-}
-
-.bx-im-message-block-base__container .--color-alert {
-	--im-message-builder-color: var(--ui-color-accent-main-alert);
-
-	color: var(--im-message-builder-color);
-}
-
-.bx-im-message-block-base__container .--color-success {
-	--im-message-builder-color: var(--ui-color-accent-soft-element-green);
-
-	color: var(--im-message-builder-color);
-}
-
-.bx-im-message-block-base__container .--color-tertiary {
-	--im-message-builder-color: var(--ui-color-base-3);
-
-	color: var(--im-message-builder-color);
-}
-
-.bx-im-message-block-base__container .bx-im-message-text-content__container {
-	color: var(--im-message-builder-color, inherit);
-}
-
-.bx-im-message-block-ordered-list__container {
-	display: flex;
-	flex-direction: column;
-	padding: 2px 0;
-	margin: 0;
-	gap: 10px;
-	list-style: none;
-}
-
-.bx-im-message-block-ordered-list__item {
-	display: flex;
-	align-items: flex-start;
-	gap: 2px;
-}
-
-.bx-im-message-block-ordered-list__marker {
-	display: inline-block;
-	width: 20px;
-	flex-shrink: 0;
-	line-height: 20px;
-	text-align: center;
-}
-
-.bx-im-message-block-map__container {
-	display: flex;
-	max-width: 332px;
-	flex-direction: column;
-	padding: 2px 0;
-	font: var(--ui-font-size-xs)/15px var(--ui-font-family-primary);
-	gap: 8px;
-}
-
-.bx-im-message-block-map__image-container {
-	position: relative;
-	border: 1px solid var(--ui-color-divider-vibrant-default);
-	border-radius: 12px;
-}
-
-.bx-im-message-block-map__image {
-	display: block;
-	width: 100%;
-	height: 100px;
-	border-radius: inherit;
-	object-fit: cover;
-}
-
-.bx-im-message-block-map__location {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-}
-
-.bx-im-message-block-map__location-icon {
-	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary-alt);
-	--ui-icon-set__icon-size: 18px;
-
-	flex-shrink: 0;
-	align-self: flex-start;
-}
-
-.bx-im-message-block-map__location-text {
-	color: var(--ui-color-accent-main-primary-alt);
-}
-
-.bx-im-message-block-map__location-status {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	width: fit-content;
-	max-width: 300px;
-	padding: 3px 12px 4px;
-	border-radius: 13px;
-	background: rgb(0, 0, 0, 20%);
-	color: var(--ui-color-base-white-fixed);
-	transform: translate(-50%, -50%);
-}
-
-.bx-im-message-block-space-divider__container.--size-s {
-	height: 10px;
-}
-
-.bx-im-message-block-space-divider__container.--size-m {
-	height: 16px;
-}
-
-.bx-im-message-block-space-divider__container.--size-l {
-	height: 24px;
-}
-
-.bx-im-message-block-table__container {
-	--im-message-builder-table-cols: 1;
-
-	width: 100%;
-	min-width: 0;
-	max-width: 100%;
-}
-
-.bx-im-message-block-table__table {
-	display: block;
-	width: 100%;
-	border-collapse: collapse;
-}
-
-.bx-im-message-block-table__table tbody {
-	display: grid;
-	grid-template-columns: repeat(var(--im-message-builder-table-cols), max-content);
-	column-gap: 10px;
-	row-gap: 4px;
-}
-
-.bx-im-message-block-table__table tr {
-	display: contents;
-}
-
-.bx-im-message-block-table__table td {
-	max-width: 332px;
-}
-
-.bx-im-message-block-table__container.--narrow .bx-im-message-block-table__table tbody {
-	grid-template-columns: 1fr;
-}
-
-.bx-im-message-block-table__container.--narrow .bx-im-message-block-table__table td {
-	max-width: 100%;
-}
-
-.bx-im-message-block-header__container {
-	padding: 10px 0 8px;
-}
-
-.bx-im-message-block-header__container.--size-2 {
-	padding: 8px 0 6px;
-}
-
-.bx-im-message-block-header__text {
-	overflow: hidden;
-	font: var(--ui-font-size-lg)/20px var(--ui-font-family-primary);
-	font-weight: var(--ui-font-weight-semi-bold);
-	overflow-wrap: break-word;
-}
-
-.bx-im-message-block-header__container.--size-2 .bx-im-message-block-header__text {
-	font-weight: var(--ui-font-weight-medium);
-}
-
-.bx-im-message-block-header__container.--color-ai-assistant .bx-im-message-block-header__text {
-	background: linear-gradient(264deg, #F96269 1.67%, #F046B7 21.82%, #9D48FF 52.44%, #3F68FF 76.41%, #0098EA 97.21%);
-	-webkit-background-clip: text;
-	        background-clip: text;
-	color: transparent;
-	-webkit-text-fill-color: transparent;
-}
-
-.bx-im-message-compact-comments-panel__container {
-	--im-message-compact-comments-panel__background-color_container: rgba(var(--im-color-palette-black-solid-rgb), 0.3);
-	--im-message-compact-comments-panel__background-color_container-hover: rgba(var(--im-color-palette-black-solid-rgb), 0.4);
-	--im-message-compact-comments-panel__color_unread-counter: var(--im-color-palette-white-base);
-	--im-message-compact-comments-panel__background-color_unread-counter: #1bce7b;
-	--im-message-compact-comments-panel__border-color_unread-counter: var(--im-color-palette-white-base-rgb, 0.7);
-
-	display: flex;
-	height: 28px;
-	padding: 4px;
-	justify-content: center;
-	align-items: center;
-	gap: 2px;
-	border-radius: 98px;
-	background-color: var(--im-message-compact-comments-panel__background-color_container);
-	width: fit-content;
-	cursor: pointer;
-}
-
-.bx-im-message-compact-comments-panel__container:hover {
-	background-color: var(--im-message-compact-comments-panel__background-color_container-hover);
-}
-
-.bx-im-message-compact-comments-panel__container.--has-comments {
-	padding: 4px 6px;
-}
-
-.bx-im-message-compact-comments-panel__icon {
-	width: 20px;
-	height: 20px;
-	background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' viewBox='0 0 20 20'%3E%3Cpath fill='%23fff' d='M10 3.584c3.88 0 7.25 2.551 7.25 5.949s-3.37 5.95-7.25 5.95a9 9 0 0 1-1.65-.154 31 31 0 0 1-2.901 1.426c-.85.365-1.608-.494-1.33-1.272.19-.527.414-1.216.571-1.894-1.186-1.046-1.94-2.468-1.94-4.056 0-3.398 3.37-5.95 7.25-5.95m0 1.166c-3.484 0-6.083 2.253-6.083 4.783 0 1.222.588 2.36 1.6 3.23.265.227.42.596.334.979-.14.63-.333 1.264-.511 1.787.686-.305 1.58-.731 2.485-1.243a1 1 0 0 1 .697-.112 7.7 7.7 0 0 0 1.478.143c3.484 0 6.084-2.254 6.084-4.784S13.484 4.75 10 4.75'/%3E%3C/svg%3E") center center no-repeat;
-}
-
-.bx-im-message-compact-comments-panel__counter-container {
-	font-size: var(--im-font-size-xs);
-	font-weight: var(--im-font-weight-medium);
-	line-height: 15px;
-	color: var(--im-message-compact-comments-panel__color_unread-counter);
-	display: flex;
-	align-items: center;
-}
-
-.bx-im-message-compact-comments-panel__unread-counter {
-	border-radius: 44px;
-	border: 1px solid var(--im-message-compact-comments-panel__border-color_unread-counter);
-	background: var(--im-message-compact-comments-panel__background-color_unread-counter);
-	display: flex;
-	height: 18px;
-	padding: 2px 6px;
-	justify-content: center;
-	align-items: center;
-	margin-left: 7px;
-}
-
 .bx-im-media-audio__container {
 	position: relative;
 }
@@ -1547,8 +792,7 @@
 
 	display: flex;
 	cursor: pointer;
-	min-width: 261px;
-	width: 100%;
+	width: 261px;
 	font-family: var(--im-font-family-system);
 	line-height: var(--im-font-line-height-2xs);
 }

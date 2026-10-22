@@ -192,7 +192,7 @@ final class OpenLine extends AIActivity
 		{
 			$tags['processedByAiAgent'] = new Tag(
 				title: Loc::getMessage('CRM_TIMELINE_TAG_PROCESSED_BY_AI_AGENT'),
-				type: Tag::TYPE_AI,
+				type: Tag::TYPE_LAVENDER,
 				tagId: OpenLineStatus::PROCESSED_BY_AI_AGENT,
 			);
 		}
@@ -222,20 +222,20 @@ final class OpenLine extends AIActivity
 	{
 		if ($this->isAIScope() && $this->getAIService()->isFieldsFillingWrong())
 		{
-			return $this->limitScenariosForExtendedEntityTypes([
+			return [
 				Scenario::CONFIRM_FIELDS_SCENARIO,
 				Scenario::SUMMARIZE_SCENARIO, // in menu only
 				Scenario::ANALYZE_COMMUNICATION_SCENARIO, // in menu only
 				Scenario::FULL_SCENARIO, // in menu only
-			]);
+			];
 		}
 
-		return $this->limitScenariosForExtendedEntityTypes([
+		return [
 			Scenario::SUMMARIZE_SCENARIO, // in menu only
 			Scenario::FILL_FIELDS_SCENARIO,
 			Scenario::ANALYZE_COMMUNICATION_SCENARIO, // in menu only
 			Scenario::FULL_SCENARIO, // in menu only
-		]);
+		];
 	}
 
 	protected function canShowAIActions(): bool
@@ -245,11 +245,6 @@ final class OpenLine extends AIActivity
 
 	protected function createViewCopilotSummaryItem(array $list): ?ActionBarItem
 	{
-		if (AIManager::isCallScoringV2Enabled())
-		{
-			return null;
-		}
-
 		$activityId = $this->getActivityId();
 		$languageTitle = $this->getAIService()->getAILanguage(SummarizeCallTranscription::TYPE_ID);
 		$barItemAction = (new JsEvent('Openline:ShowCopilotSummary'))
@@ -261,7 +256,7 @@ final class OpenLine extends AIActivity
 		;
 		$barItem = (new ActionBarItem())
 			->setSize(ActionBarItem::SIZE_SM)
-			->setDesign(ActionBarItem::DESIGN_AI)
+			->setDesign(ActionBarItem::DESIGN_COPILOT)
 			->setAction($barItemAction)
 			->setText(
 				Loc::getMessage(
@@ -276,32 +271,6 @@ final class OpenLine extends AIActivity
 		}
 
 		return $barItem;
-	}
-
-	protected function createViewCopilotSummaryDrawerItem(array $list): ?ActionBarItem
-	{
-		if (!AIManager::isCallScoringV2Enabled() || empty($list))
-		{
-			return null;
-		}
-
-		$barItemAction = (new JsEvent('Openline:ShowCopilotSummaryDrawer'))
-			->addActionParamInt('activityId', $this->getActivityId())
-			->addActionParamInt('ownerTypeId', $this->getContext()->getEntityTypeId())
-			->addActionParamInt('ownerId', $this->getContext()->getEntityId())
-		;
-
-		return (new ActionBarItem())
-			->setSize(ActionBarItem::SIZE_SM)
-			->setDesign(ActionBarItem::DESIGN_AI)
-			->setAction($barItemAction)
-			->setText(
-				Loc::getMessage(
-					'CRM_TIMELINE_BLOCK_OPEN_LINE_ACTION_BAR_COPILOT_SUMMARY',
-					['#COPILOT_NAME#' => AIManager::getCopilotName()]
-				)
-			)
-		;
 	}
 
 	protected function getOpenChatAction(): ?Action

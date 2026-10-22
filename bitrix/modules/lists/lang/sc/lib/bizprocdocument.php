@@ -1,0 +1,6 @@
+<?
+$MESS["LISTS_BIZPROC_ENTITY_NAME"] = "工作流";
+$MESS["LISTS_BIZPROC_INVALID_DATE"] = "字段值不是有效的日期。";
+$MESS["LISTS_BIZPROC_INVALID_INT"] = "字段值不是整数。";
+$MESS["LISTS_BIZPROC_INVALID_SELECT"] = "无效的列表项值。";
+?>

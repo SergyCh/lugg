@@ -1,0 +1,4 @@
+<?
+$MESS["GD_SONET_GROUP_LINKS_DESC"] = "グループの管理";
+$MESS["GD_SONET_GROUP_LINKS_NAME"] = "管理";
+?>

@@ -6,7 +6,6 @@ use Bitrix\Main;
 use Bitrix\Catalog\Product;
 use Bitrix\Catalog\VatTable;
 use Bitrix\Sale\Internals;
-use Bitrix\Sale\PriceMaths;
 
 class CatalogJSProductForm
 {
@@ -30,26 +29,41 @@ class CatalogJSProductForm
 	}
 
 	/**
-	 * Pick the JS field that already lives in the same coordinate system as
-	 * `basePrice` (= Sale's BasketItem.PRICE coords).
+	 * Brings the fields to a consistent state.
 	 *
-	 * - taxIncluded='Y': basePrice and `price` are gross.
-	 * - taxIncluded='N': basePrice and `priceExclusive` are net (calculator's
-	 *   `price` for vatIncluded=N is brutto and does NOT match basePrice coords).
+	 * Checks:
+	 * - discount price - must be equals difference base price and price;
+	 *
+	 * @param array $fields
+	 *
+	 * @return array
 	 */
-	private static function resolvePriceInBaseCoords(array $fields)
+	private static function consistentFields(array $fields): array
 	{
-		$taxIncluded = isset($fields['taxIncluded'])
-			? ($fields['taxIncluded'] === 'N' ? 'N' : 'Y')
-			: 'Y'
-		;
-
-		if ($taxIncluded === 'Y')
+		// prices
+		if (!empty($fields['discount']))
 		{
-			return $fields['price'] ?? $fields['priceExclusive'] ?? 0;
+			$price = (float)($fields['priceExclusive'] ?? $fields['price']);
+			$basePrice = (float)$fields['basePrice'];
+			$discountPrice = (float)$fields['discount'];
+
+			$realDiscountPrice = $basePrice - $price;
+			if ($discountPrice !== $realDiscountPrice)
+			{
+				$fields['discount'] = $realDiscountPrice;
+
+				if (isset($fields['discountRate']))
+				{
+					$fields['discountRate'] =
+						$basePrice > 0
+							? $realDiscountPrice / $basePrice * 100
+							: 0
+					;
+				}
+			}
 		}
 
-		return $fields['priceExclusive'] ?? $fields['price'] ?? 0;
+		return $fields;
 	}
 
 	/**
@@ -59,8 +73,10 @@ class CatalogJSProductForm
 	 */
 	protected static function obtainProductFields($fields) : array
 	{
-		$priceInBaseCoords = (float)self::resolvePriceInBaseCoords($fields);
-		$basePrice = (float)($fields['basePrice'] ?? 0);
+		$fields = self::consistentFields($fields);
+
+		$priceExclusive = $fields['priceExclusive'] ?? $fields['price'] ?? 0;
+		$basePrice = $fields['basePrice'] ?? 0;
 
 		$item = [
 			'QUANTITY' => (float)$fields['quantity'] > 0 ? (float)$fields['quantity'] : 1,
@@ -68,7 +84,7 @@ class CatalogJSProductForm
 			'BASKET_CODE' => $fields['code'] ?? '',
 			'PRODUCT_ID' => $fields['skuId'] ?? $fields['productId'] ?? 0,
 			'BASE_PRICE' => $basePrice,
-			'PRICE' => $priceInBaseCoords,
+			'PRICE' => $priceExclusive,
 			'DISCOUNT_PRICE' => 0,
 			'ORIGIN_BASKET_ID' => (int)($fields['additionalFields']['originBasketId'] ?? 0),
 			'ORIGIN_PRODUCT_ID' => (int)($fields['additionalFields']['originProductId'] ?? 0),
@@ -152,11 +168,20 @@ class CatalogJSProductForm
 			$item['PRODUCT_PROVIDER_CLASS'] = Product\Basket::getDefaultProviderName();
 		}
 
-		$realDiscountPrice = PriceMaths::roundPrecision($basePrice - $priceInBaseCoords);
-		if ($realDiscountPrice > 0 && $basePrice > 0)
+		if (
+			empty($fields['discount'])
+			&& abs($priceExclusive - $basePrice) > 1e-10
+			&& (float)$basePrice > 0
+		)
 		{
+			$fields['discount'] = $basePrice - $priceExclusive;
+		}
+
+		if ($fields['discount'] > 0)
+		{
+			$item['DISCOUNT_PRICE'] = $fields['discount'];
 			$item['CUSTOM_PRICE'] = 'Y';
-			$item['DISCOUNT_PRICE'] = $realDiscountPrice;
+			$item['PRICE'] = $item['BASE_PRICE'] - $item['DISCOUNT_PRICE'];
 		}
 
 		if (isset($fields['properties']))

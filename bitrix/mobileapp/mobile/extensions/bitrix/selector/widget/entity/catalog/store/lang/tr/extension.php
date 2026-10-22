@@ -1,0 +1,5 @@
+<?php
+$MESS["SELECTOR_COMPONENT_CREATE_STORE"] = "Depo oluştur";
+$MESS["SELECTOR_COMPONENT_CREATING_STORE"] = "Depo oluşturuluyor...";
+$MESS["SELECTOR_COMPONENT_PICK_STORE_2"] = "Depo";
+$MESS["SELECTOR_COMPONENT_START_TYPING_TO_SEARCH_STORE"] = "Depo bulmak için yazmaya başlayın";

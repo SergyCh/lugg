@@ -32,13 +32,7 @@ class TaskMapper
 	{
 	}
 
-	public function convertFromTranscribedMessage(
-		array $taskData,
-		Message $message,
-		string $transcribedText,
-		int $initiatorId,
-		bool $isMultipleMessages = false,
-	): ?Task
+	public function convertFromTranscribedMessage(array $taskData, Message $message, string $transcribedText): ?Task
 	{
 		if (!Loader::includeModule('tasks'))
 		{
@@ -51,27 +45,29 @@ class TaskMapper
 			return null;
 		}
 
-		$this->taskService->setContextUser($initiatorId);
+		$authorId = $message->getAuthorId();
 
-		$creator = new User($initiatorId);
+		$this->taskService->setContextUser($authorId);
+
+		$author = new User($authorId);
 
 		$chat = $message->getChat();
 
-		$responsible = $this->participantResolver->resolveResponsible($taskData['responsible'] ?? '', $chat, $initiatorId);
+		$responsible = $this->participantResolver->resolveResponsible($taskData['responsible'] ?? '', $chat, $authorId);
 
 		return new Task(
 			title: $title,
 			description: $this->prepareDescription($taskData['description'] ?? '', $message, $transcribedText),
-			creator: $creator,
+			creator: $author,
 			responsible: $responsible,
-			deadlineTs: $this->prepareDeadline($taskData['deadline'] ?? '', \Bitrix\Im\V2\Entity\User\User::getInstance($initiatorId)->getTimezone()),
+			deadlineTs: $this->prepareDeadline($taskData['deadline'] ?? '', $message->getAuthor()->getTimeZone()),
 			fileIds: !FormV2Feature::isOn() ? $this->taskService->getFileIdsByMessage($message) : [],
 			group: $this->prepareGroup($chat),
 			priority: ($taskData['importance'] ?? false) ? Priority::High : Priority::Average,
 			accomplices: $this->participantResolver->resolveAccomplices($taskData['accomplices'] ?? [], $chat),
 			auditors: $this->prepareAuditors($chat),
 			dependsOn: $this->prepareRelatedTasks($chat),
-			scenarios: $this->prepareScenarios($message, $isMultipleMessages),
+			scenarios: $this->prepareScenarios($message),
 		);
 	}
 
@@ -155,14 +151,8 @@ class TaskMapper
 		return [$taskId];
 	}
 
-	private function prepareScenarios(Message $message, bool $isMultipleMessages = false): ?Task\ScenarioCollection
+	private function prepareScenarios(Message $message): ?Task\ScenarioCollection
 	{
-		if ($isMultipleMessages)
-		{
-			// multiselect: the anchor message type must not mark the task as a voice/video one
-			return null;
-		}
-
 		if ($message->isVoiceNote())
 		{
 			return new Task\ScenarioCollection(Task\Scenario::Voice);

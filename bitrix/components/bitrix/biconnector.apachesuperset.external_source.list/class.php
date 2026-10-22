@@ -3,7 +3,6 @@
 use Bitrix\BIConnector\Superset\Grid\ExternalSourceRepository;
 use Bitrix\BIConnector\Superset\Grid\ExternalSourceGrid;
 use Bitrix\BIConnector\Superset\Grid\Settings\ExternalSourceSettings;
-use Bitrix\Biconnector\Internal\Grid\GridStubRenderer;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\UI\Filter\Options;
 use Bitrix\UI\Toolbar\Facade\Toolbar;
@@ -182,24 +181,26 @@ class ApacheSupersetExternalSourceListComponent extends CBitrixComponent
 		{
 			return null;
 		}
-		$button = new Buttons\CreateButton([
-			'text' => Loc::getMessage('BICONNECTOR_SUPERSET_EXTERNAL_SOURCE_GRID_STUB_BUTTON'),
-			'color' => Buttons\Color::PRIMARY,
-			'icon' => Buttons\Icon::ADD,
-			'air' => true,
-		]);
 
-		$button->getAttributeCollection()['onclick'] =
-			'BX.BIConnector.ExternalSourceManager.Instance.openCreateSourceSlider()'
-		;
+		$iconPath = $this->getPath() . '/images/not-found.svg';
+		$title = Loc::getMessage('BICONNECTOR_SUPERSET_EXTERNAL_SOURCE_GRID_STUB_TITLE_MSGVER_1') ?? '';
+		$description = Loc::getMessage('BICONNECTOR_SUPERSET_EXTERNAL_SOURCE_GRID_STUB_DESCRIPTION_MSGVER_1') ?? '';
 
-		return GridStubRenderer::render(
-			'/bitrix/images/biconnector/workspace-analytic-grid/source-empty-state.png',
-			Loc::getMessage('BICONNECTOR_SUPERSET_EXTERNAL_SOURCE_GRID_STUB_TITLE_MSGVER_2') ?? '',
-			Loc::getMessage('BICONNECTOR_SUPERSET_EXTERNAL_SOURCE_GRID_STUB_DESCRIPTION_MSGVER_2'),
-			$button,
-		);
+		return <<<HTML
+			<div class="biconnector-dataset-grid-stub-container">
+				<div class="biconnector-dataset-grid-stub-logo">
+					<img src="{$iconPath}" alt="Not Found">
+				</div>
+				<div class="main-grid-empty-block-title">
+					{$title}
+				</div>
+				<div class="main-grid-empty-block-description document-list-stub-description" style="width: 100%;">
+					{$description}
+				</div>
+			</div>
+		HTML;
 	}
+
 	private function prepareFilterOption(string $filterId): void
 	{
 		$existOptions = new Options($filterId);

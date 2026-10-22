@@ -72,7 +72,7 @@ export const DeadlineDefaultView = {
 			required: true,
 		},
 	},
-	emits: ['click', 'clear', 'settingsClick', 'update:isExceededHintShown'],
+	emits: ['click', 'clear', 'keydown', 'settingsClick', 'update:isExceededHintShown'],
 	computed: {
 		task(): TaskModel
 		{
@@ -110,14 +110,13 @@ export const DeadlineDefaultView = {
 		},
 		focusDeadline(): void
 		{
-			this.$refs.deadline?.$el?.querySelector('.b24-hover-pill-content')?.focus();
+			this.$refs.deadline?.$el?.focus();
 		},
 	},
 	template: `
 		<div
 			class="tasks-field-deadline"
 			:class="{ '--expired': isExpired }"
-			data-testid="tasks-deadline"
 		>
 			<div class="tasks-field-deadline-inner">
 				<HoverPill
@@ -127,15 +126,11 @@ export const DeadlineDefaultView = {
 					:noOffset="false"
 					:active="isPopupShown"
 					:alert="isExpired"
-					:ariaLabel="readonly ? '' : loc('TASKS_V2_DEADLINE_ARIA_LABEL')"
-					:ariaHaspopup="readonly ? '' : 'dialog'"
-					:ariaExpanded="readonly ? null : isPopupShown"
-					:clearAriaLabel="loc('TASKS_V2_DEADLINE_CLEAR_ARIA_LABEL')"
 					@click="$emit('click')"
 					@clear="$emit('clear')"
+					@keydown="$emit('keydown', $event)"
 					@mouseover="$emit('update:isExceededHintShown', true)"
 					@mouseleave="$emit('update:isExceededHintShown', false)"
-					data-testid="tasks-deadline-field-btn"
 					ref="deadline"
 				>
 					<BIcon
@@ -159,14 +154,11 @@ export const DeadlineDefaultView = {
 				<div
 					v-if="!isFlowFilledOnAdd"
 					class="tasks-field-deadline-settings-label"
-					:class="{ '--visible': isHovered || isFieldHovered || isSettingsPopupShown }"
 					ref="settings"
 				>
 					<SettingsLabel
-						v-if="canChangeSettings"
+						v-if="canChangeSettings && (isHovered || isFieldHovered || isSettingsPopupShown)"
 						data-settings-label
-						data-testid="tasks-deadline-settings-btn"
-						:ariaLabel="loc('TASKS_V2_DEADLINE_SETTINGS_ARIA_LABEL')"
 						@click="$emit('settingsClick')"
 					/>
 				</div>

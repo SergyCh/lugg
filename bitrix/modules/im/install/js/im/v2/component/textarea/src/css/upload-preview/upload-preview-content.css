@@ -1,37 +1,22 @@
 .bx-im-upload-preview__scope {
+	--im-upload-preview__color_title: var(--im-color-palette-gray-90);
 	--im-upload-preview__border-color_delimeter: #f1f2f3;
 	--im-upload-preview__border-color_message-input: var(--im-color-palette-gray-10);
 	--im-upload-preview__border-color_message-input-focused: var(--im-color-accent-blue);
 	--bx-im-elements-dynamic-gallery__item-cursor: default;
-	--bx-im-elements-dynamic-gallery__item-border-radius: var(--ui-border-radius-xs);
 }
 
 .bx-im-upload-preview__container {
 	display: flex;
 	flex-direction: column;
-	gap: var(--ui-space-stack-sm);
 	box-sizing: border-box;
 	overflow: hidden;
 	width: 400px;
-	/* the window bounds the height: 40px go to the dialog header above this container, and
-	   16px to the gap that centering splits into 8px above and below */
-	max-height: calc(100vh - 56px);
-	padding: var(--ui-space-stack-sm) var(--ui-space-inset-md2) var(--ui-space-stack-lg);
+	padding-bottom: 12px;
 }
 
 .bx-im-upload-preview__container * {
 	box-sizing: border-box;
-}
-
-.bx-im-upload-preview__preview {
-	/* positioning context for the drop zone overlay, and the radius it is clipped by */
-	position: relative;
-	overflow: hidden;
-	border-radius: var(--ui-border-radius-lg);
-	display: flex;
-	flex-direction: column;
-	flex: 1 1 auto;
-	min-height: 0;
 }
 
 .bx-im-upload-preview__items-container {
@@ -40,10 +25,19 @@
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	flex: 1 1 auto;
-	min-height: 0;
-	/* balances the always reserved scrollbar gutter, so the media stays centered in the popup */
-	padding-left: 6px;
+	margin: 0 6px 0 12px;
+}
+
+@media (max-height: 750px) {
+	.bx-im-upload-preview__items-container {
+		max-height: 400px;
+	}
+}
+
+@media (max-height: 650px) {
+	.bx-im-upload-preview__items-container {
+		max-height: 300px;
+	}
 }
 
 .bx-im-upload-preview__upper-delimiter {
@@ -56,36 +50,37 @@
 	margin: 11px 20px 0;
 }
 
+.bx-im-upload-preview__control-form {
+	display: flex;
+	align-items: flex-end;
+	margin-top: 23px;
+}
+
+.bx-im-upload-preview__control-compress-image + .bx-im-upload-preview__control-form {
+	margin-top: 15px;
+}
+
 .bx-im-upload-preview__controls-container {
 	display: flex;
 	flex-direction: column;
-	gap: var(--ui-space-stack-xs);
-}
-
-.bx-im-upload-preview__add-more {
-	display: flex;
-	padding-left: var(--ui-space-inset-3xs);
-}
-
-.bx-im-upload-preview__add-more-input {
-	display: none;
+	margin: 0 12px;
 }
 
 .bx-im-upload-preview__control-compress-image {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
-	gap: var(--ui-space-inline-xs);
-	/* its own 6px turn the 8px gap of the controls container into the 14px above and 18px below of the mockup */
-	padding: var(--ui-space-inset-2xs2) 0 var(--ui-space-inset-2xs2) var(--ui-space-inset-2xs2);
-}
-
-.bx-im-upload-preview__control-compress-image-label {
-	color: var(--ui-color-base-1);
-	cursor: pointer;
+	margin: 23px 0 0 2px;
+	font: var(--im-font-size-md) var(--im-font-family-system);
+	color: var(--im-color-palette-gray-80);
 	max-width: 360px;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+.bx-im-upload-preview__control-compress-image-checkbox {
+	margin-right: 8px;
+	margin-bottom: 1px;
 }
 
 .bx-im-upload-preview__controls-buttons {
@@ -108,6 +103,20 @@
 	border-radius: 32px;
 }
 
+.bx-im-upload-preview__scope .popup-window-titlebar {
+	height: 72px;
+	padding-top: 5px;
+}
+
+.bx-im-upload-preview__scope .popup-window-titlebar-text {
+	font-size: var(--ui-font-size-xl);
+	font-weight: var(--im-font-weight-semi-bold);
+	color: var(--im-upload-preview__color_title);
+	width: 100%;
+	padding-left: 20px;
+	text-align: center;
+}
+
 .bx-im-upload-preview__container .bx-im-elements-spinner__spinner {
 	margin-bottom: 0;
 }
@@ -123,8 +132,13 @@
 	color: var(--ui-color-palette-orange-90);
 	font-size: var(--im-font-size-sm);
 	padding: 4px 8px;
-	margin: 0;
+	margin-top: 24px;
+	margin-bottom: 0;
 	border-radius: var(--im-border-radius-xs);
+}
+
+.bx-im-upload-preview__controls-files-limit-message {
+	margin-top: var(--ui-space-inline-2xs);
 }
 
 .bx-im-upload-preview__controls-files-limit-message::before {
@@ -137,12 +151,17 @@
 }
 
 .bx-im-upload-preview__message-text {
+	flex-grow: 1;
 	font: var(--im-font-size-lg)/var(--im-font-line-height-3xs) var(--im-font-family-system);
 	color: var(--im-textarea__font-color_primary);
 	outline: none;
 	resize: none;
 	border: none;
-	padding: var(--ui-space-inset-2xs2) var(--ui-space-inset-2xs) var(--ui-space-inset-2xs2) var(--ui-space-inset-3xs);
+	padding-left: 13px;
+	padding-top: 10px;
+	padding-right: 10px;
+	margin-top: 3px;
+	margin-right: 3px;
 }
 
 .bx-im-upload-preview__message-text:focus {
@@ -151,22 +170,15 @@
 
 .bx-im-upload-preview__message-text__wrapper {
 	display: flex;
-	flex-direction: column;
-	gap: var(--ui-space-stack-3xs);
+	flex-grow: 1;
 	position: relative;
-	/* on top of the 8px gap of the controls container it makes the 12px the mockup keeps here */
-	margin-top: var(--ui-space-stack-2xs);
-	padding: var(--ui-space-inset-xs) var(--ui-space-inset-xs) var(--ui-space-inset-xs) var(--ui-space-inset-xs2);
+	min-height: 46px;
+	max-height: 232px;
+	margin-right: 8px;
+	border-radius: 8px;
 	border: 1px solid var(--im-upload-preview__border-color_message-input);
-	border-radius: var(--ui-border-radius-lg);
+	padding-bottom: 19px;
 	overflow: hidden;
-}
-
-.bx-im-upload-preview__message-text__actions {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: var(--ui-space-inline-2xs);
 }
 
 .bx-im-upload-preview__message-text__drag-handle {
@@ -186,6 +198,9 @@
 }
 
 .bx-im-upload-preview__message-text__counter {
+	position: absolute;
+	bottom: 4px;
+	right: 17px;
 	font-size: var(--ui-font-size-sm);
 	color: var(--ui-color-palette-gray-50);
 }

@@ -50,11 +50,11 @@ $isFeatureAvailable = $arResult['IS_VIBE_FEATURE_AVAILABLE'] || $arResult['IS_VI
 if (!$isFeatureAvailable || !$arResult['IS_VIBE_CREATED'])
 {
 ?>
-	<div class="landing-mainpage-disabled-container" data-testid="mainpage-pub-disabled">
+	<div class="landing-mainpage-disabled-container">
 		<div class="landing-mainpage-disabled-icon"></div>
-		<h1 class="landing-mainpage-disabled-title" data-testid="mainpage-pub-disabled-title">
+		<div class="landing-mainpage-disabled-title">
 			<?= Loc::getMessage('LANDING_TPL_MAINPAGE_DISABLED_TITLE'); ?>
-		</h1>
+		</div>
 		<div class="landing-mainpage-disabled-text">
 			<?= Loc::getMessage('LANDING_TPL_MAINPAGE_DISABLED_TEXT'); ?>
 		</div>
@@ -122,10 +122,7 @@ if ($component->request('IFRAME'))
 ?>
 
 <?php if (!$isPublished):?>
-	<div
-		class="ui-alert ui-alert-warning ui-alert-icon-info ui-alert-close-animate landing-mainpage-alert"
-		data-testid="mainpage-pub-alert"
-	>
+	<div class="ui-alert ui-alert-warning ui-alert-icon-info ui-alert-close-animate">
 		<span class="ui-alert-message"><?= Loc::getMessage('LANDING_TPL_MAINPAGE_ALERT_TEXT'); ?>
 			<?php if (isset($arResult['VIBE_SETTINGS_LINK'])): ?>
 				<?= Loc::getMessage(
@@ -134,12 +131,7 @@ if ($component->request('IFRAME'))
 				) ?>
 			<?php endif; ?>
 		</span>
-		<button
-			type="button"
-			class="ui-alert-close-btn"
-			aria-label="<?= \htmlspecialcharsbx(Loc::getMessage('LANDING_TPL_MAINPAGE_ALERT_CLOSE'));?>"
-			data-testid="mainpage-pub-alert-close"
-		></button>
+		<span class="ui-alert-close-btn" onclick="this.parentNode.style.display = 'none';"></span>
 	</div>
 <?php endif;?>
 
@@ -177,15 +169,11 @@ if (isset($arResult['VIBE_TITLE']))
 		<?php if ($isAnalyticsEnabled): ?>
 			void new BX.Landing.Pub.Analytics({
 				isPublished: <?= $isPublished ? 'true' : 'false' ?>,
-				templateCode: '<?= CUtil::JSEscape((string)($landing->getMeta()['TPL_CODE'] ?? '')) ?>',
+				templateCode: '<?= $landing->getMeta()['TPL_CODE'] ?? '' ?>',
 			});
 		<?php endif; ?>
 
 		void new BX.Landing.Pub.Pseudolinks();
-
-		<?php if (!$isPublished): ?>
-			void new BX.Landing.Pub.Alert();
-		<?php endif; ?>
 	});
 </script>
 

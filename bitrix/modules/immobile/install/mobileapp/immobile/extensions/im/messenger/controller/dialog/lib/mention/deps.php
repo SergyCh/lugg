@@ -3,7 +3,6 @@
 return [
 	'extensions' => [
 		'type',
-		'utils/array',
 		'device/connection',
 		'assets/icons',
 		'im:messenger/const',
@@ -18,7 +17,6 @@ return [
 		'im:messenger/lib/emitter',
 		'im:messenger/lib/di/service-locator',
 		'im:messenger/lib/permission-manager',
-		'im:messenger/lib/project-access-guard',
 		'im:messenger/provider/services/chat',
 		'im:messenger/provider/services/analytics',
 		'im:messenger/lib/element/chat-avatar',

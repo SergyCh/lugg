@@ -1,0 +1,2 @@
+<?php
+$MESS["MOBILE_EXT_LAYOUT_POSTFORM_KEYBOARD_SELECTOR_TITLE"] = "Boleh dilihat kepada:";

@@ -145,7 +145,7 @@ class TariffService
 
 	public function isProjectAvailable(int $groupId = 0): bool
 	{
-		return ProjectLimit::isFeatureEnabledOrTrial($groupId);
+		return ProjectLimit::isFeatureEnabled($groupId);
 	}
 
 	public function isLimitExceed(): bool

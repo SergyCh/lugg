@@ -9,9 +9,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/items/user',
 
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { Loc } = require('im/messenger/loc');
-	const { ActionByUserType } = require('im/messenger/const');
 	const { UserHelper } = require('im/messenger/lib/helper');
-	const { UserPermission } = require('im/messenger/lib/permission-manager');
 	const { ParticipantBaseItem } = require('im/messenger/controller/sidebar-v2/tabs/participants/src/items/base');
 	const { PositionEnum } = require('im/messenger/controller/sidebar-v2/ui/sidebar-avatar');
 
@@ -31,7 +29,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/items/user',
 		createTitle()
 		{
 			const title = this.chatTitle.getTitle({ isNotes: false });
-			const text = this.isTargetCurrentUser()
+			const text = this.isYou()
 				? `${title} [COLOR=${Color.base4.toHex()}]${Loc.getMessage('IMMOBILE_SIDEBAR_V2_PARTICIPANTS_IS_YOU')}[/COLOR]`
 				: title;
 
@@ -129,13 +127,11 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/items/user',
 		 */
 		getCrownStatusIcon()
 		{
-			if (this.isTargetAdmin() || this.isTargetManager())
+			if (this.isAdmin() || this.isManager())
 			{
 				return {
 					named: Icon.SMALL_CROWN.getIconName(),
-					tintColor: this.isTargetAdmin()
-						? Color.accentMainWarningSolid.toHex()
-						: Color.accentMainSuccess.toHex(),
+					tintColor: Color.accentMainWarningSolid.toHex(),
 					position: PositionEnum.TOP_RIGHT,
 				};
 			}
@@ -148,19 +144,13 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/items/user',
 			return 'sidebar-tab-participant-item';
 		}
 
-		canHandleClick()
+		handleOnClick()
 		{
 			if (this.userHelper.isBot)
 			{
-				return false;
+				return;
 			}
 
-			return UserPermission.canPerformActionByUserType(ActionByUserType.openProfile)
-				&& UserPermission.canPerformActionByUserType(ActionByUserType.openProfile, this.getUserId());
-		}
-
-		handleOnClick()
-		{
 			void UserProfile.open({
 				ownerId: this.getUserId(),
 				analyticsSection: 'im_sidebar_participants',
@@ -174,7 +164,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/items/user',
 			return userId;
 		}
 
-		isTargetManager()
+		isManager()
 		{
 			const { isManager } = this.props;
 

@@ -43,14 +43,12 @@
 				typeFile: this.typeFile,
 				targetFolderId: this.targetFolderId,
 				analytics: this.analytics,
-				_uls: this.uls ?? '',
 			}, this.additionalQueryParameters)
 		},
 
 		openInNewTab: function ()
 		{
 			const newTab = window.open('', '_blank');
-			let hasNavigated = false;
 
 			const data = {
 				serviceCode: this.serviceCode,
@@ -61,35 +59,12 @@
 			};
 
 			BX.ajax.runAction('disk.api.documentService.goToCreate', {
-				getParameters: {
-					_uls: this.uls ?? '',
-				},
 				data,
 			}).then((response) => {
-				const openUrl = response?.data?.openUrl;
-				if (!openUrl)
-				{
-					newTab?.close();
+				newTab.location.href = response.data.openUrl;
 
-					return;
-				}
-
-				if (newTab && !newTab.closed)
-				{
-					newTab.location.href = new URL(openUrl, window.location.href).href;
-					hasNavigated = true;
-				}
-
-				if (BX.type.isFunction(this.onAfterCreateFile))
-				{
-					this.onAfterCreateFile(response);
-				}
+				this.onAfterCreateFile(response);
 			}).catch((error) => {
-				if (!hasNavigated)
-				{
-					newTab?.close();
-				}
-
 				console.error(error);
 			});
 		},
@@ -119,7 +94,6 @@
 		{
 			return this.commit().then(function(response){
 				this.objectId = response.objectId;
-				this.objectUls = response.uls || null;
 				this.showSaveFileDialog(response);
 			}.bind(this));
 		},
@@ -187,13 +161,6 @@
 									oldName: nameWithoutExtension,
 									extension: extension
 								}).then(function(response){
-									response.uls = this.objectUls;
-
-									if (BX.type.isPlainObject(response.object))
-									{
-										response.object.uls = this.objectUls;
-									}
-
 									this.onAfterSave.call(this, response, {
 										object: {
 											id: params.objectId,
@@ -249,13 +216,9 @@
 				return promise;
 			}
 
-			let renameUrl = this.urlHelper().getUrlRenameFile(
+			var renameUrl = this.urlHelper().getUrlRenameFile(
 				BX.Disk.Document.EditProcess.prototype.buildLinkToCommit.apply(this)
 			);
-
-			renameUrl = BX.Uri.addParam(renameUrl, {
-				_uls: this.objectUls ?? '',
-			});
 
 			return BX.ajax.promise({
 				method: 'POST',
@@ -278,15 +241,11 @@
 
 		buildLinkToCommit: function ()
 		{
-			const url = this.urlHelper().getUrlCommitBlank(
+			return this.urlHelper().getUrlCommitBlank(
 				BX.Disk.Document.EditProcess.prototype.buildLinkToCommit.apply(this),
 				this.typeFile,
 				this.targetFolderId
 			);
-
-			return BX.Uri.addParam(url, {
-				_uls: this.uls ?? '',
-			});
 		},
 
 		buildLinkToDiscard: function ()

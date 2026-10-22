@@ -11,33 +11,16 @@ use Bitrix\BizprocDesigner\Internal\Entity\DocumentFieldOptionCollection;
 use Bitrix\BizprocDesigner\Internal\Entity\DocumentDescription;
 use Bitrix\BizprocDesigner\Internal\Service\Container;
 use Bitrix\Main\ArgumentException;
-use Bitrix\Main\Config\Configuration;
 use Bitrix\Main\Loader;
 use Bitrix\Main\LoaderException;
 
-final class DocumentFieldService
+class DocumentFieldService
 {
-	private ?SemanticSearch\SemanticSearchInterface $semanticSearch = null;
+	private SemanticSearch\SemanticSearchInterface $semanticSearch;
 
-	/**
-	 * Fields closest to the search phrase, or the whole set when there is nothing to search by or the
-	 * semantic search service is not configured.
-	 *
-	 * @throws LoaderException|ArgumentException
-	 */
-	public function findFields(DocumentDescription $documentType, string $search = ''): ?DocumentFieldCollection
+	public function __construct()
 	{
-		if ($search !== '' && $this->isSemanticSearchConfigured())
-		{
-			return $this->getFields($documentType, $search);
-		}
-
-		return $this->getDocumentFieldsCollection($documentType);
-	}
-
-	private function isSemanticSearchConfigured(): bool
-	{
-		return !empty(Configuration::getValue('semantic_search')['url']);
+		$this->semanticSearch = new SemanticSearch\SemanticSearchService();
 	}
 
 	/**
@@ -93,9 +76,8 @@ final class DocumentFieldService
 
 		try
 		{
-			$this->semanticSearch ??= new SemanticSearch\SemanticSearchService();
-			$result
-				= $this->semanticSearch->search(
+			$result =
+				$this->semanticSearch->search(
 					$searchField,
 					new SemanticSearch\Scope(
 						SemanticSearch\ScopeType::Fields,
@@ -133,7 +115,7 @@ final class DocumentFieldService
 		catch (\Exception $e)
 		{
 			Container::getDefaultLogger()->error(
-				'Error while searching document fields of {documentType} by "{searchField}": ' . $e->getMessage(),
+				'Error while searching document fields: ' . $e->getMessage(),
 				[
 					'documentType' => $documentType->toArray(),
 					'searchField' => $searchField,
@@ -172,6 +154,7 @@ final class DocumentFieldService
 
 		return $collection;
 	}
+
 
 	/**
 	 * @param DocumentDescription $documentType

@@ -17,11 +17,10 @@ final class Entry extends TimelineEntry
 		$ownerTypeId = $params['OWNER_TYPE_ID'] ?? null;
 		$ownerId = $params['OWNER_ID'] ?? null;
 
-		$entryCreated = new DateTime();
 		$result = TimelineTable::add([
 			'TYPE_ID' => self::getTypeId(),
 			'TYPE_CATEGORY_ID' => self::getTypeCategoryId(),
-			'CREATED' => $entryCreated,
+			'CREATED' => new DateTime(),
 			'AUTHOR_ID' => $authorId,
 			'ASSOCIATED_ENTITY_TYPE_ID' => self::getOwnerTypeId(),
 			'ASSOCIATED_ENTITY_ID' => $activityId,
@@ -39,7 +38,7 @@ final class Entry extends TimelineEntry
 				'ENTITY_ID' => $ownerId,
 			]
 		];
-		TimelineEntry::registerBindings($id, $bindings, $entryCreated);
+		TimelineEntry::registerBindings($id, $bindings);
 
 		return $id;
 	}

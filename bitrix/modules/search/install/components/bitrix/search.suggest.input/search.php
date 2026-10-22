@@ -37,7 +37,7 @@ if (CModule::IncludeModule('search'))
 	}
 }
 
-echo \Bitrix\Main\Web\Json::encode($arResult);
+echo CUtil::PhpToJSObject($arResult);
 
 CMain::FinalActions();
 die();

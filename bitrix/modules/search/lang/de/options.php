@@ -1,9 +1,7 @@
 <?php
 $MESS["SEARCH_OPTIONS_AGENT_DURATION"] = "Maximale Ausführungsdauer des Agenten (Sek.):";
 $MESS["SEARCH_OPTIONS_AGENT_STEMMING"] = "Stemming an den Agenten weiterleiten:";
-$MESS["SEARCH_OPTIONS_DELAY_INDEX_NOTE"] = "Es wird empfohlen, diese Option nur dann zu aktivieren, wenn der Index-Server nicht verfügbar ist.";
 $MESS["SEARCH_OPTIONS_FULL_REINDEX"] = "Der Volltextsuchmodus wurde geändert. Verwenden Sie das Modul Suche, um <a href=\"#LINK#\">den Suchindex vollständig neu zu erstellen</a>.";
-$MESS["SEARCH_OPTIONS_FULL_TEXT_DELAY_INDEX"] = "Verzögerte Indexierung über Warteschleife:";
 $MESS["SEARCH_OPTIONS_FULL_TEXT_ENGINE"] = "Volltextsuche nutzen mithilfe von:";
 $MESS["SEARCH_OPTIONS_FULL_TEXT_ENGINE_BITRIX"] = "Bitrix";
 $MESS["SEARCH_OPTIONS_FULL_TEXT_ENGINE_MYSQL"] = "MySql Volltextsuche";

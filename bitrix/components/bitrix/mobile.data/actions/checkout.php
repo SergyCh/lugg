@@ -16,7 +16,6 @@ use Bitrix\Intranet\Enum\UserRole;
 use Bitrix\Main;
 use Bitrix\Main\Application;
 use Bitrix\Main\Loader;
-use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Context;
 use Bitrix\Main\ModuleManager;
 use Bitrix\Main\EventManager;
@@ -24,7 +23,6 @@ use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Web\Uri;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Authentication\ApplicationPasswordTable;
-use Bitrix\ImMobile\Public\Feature\AudioPlayerV2Flag;
 use Bitrix\Security\Mfa\Otp;
 use Bitrix\Security\Mfa\OtpType;
 use Bitrix\Security\Controller\PushOtp;
@@ -41,7 +39,6 @@ use Bitrix\Mobile\Auth;
 use Bitrix\Mobile\AvaMenu;
 use Bitrix\Mobile\Config\Feature;
 use Bitrix\Mobile\Feature\MenuFeature;
-use Bitrix\Mobile\Auth\GuestCheckout;
 
 if ($_SERVER["REQUEST_METHOD"] == "OPTIONS")
 {
@@ -98,19 +95,6 @@ if (array_key_exists("servercheck", $_REQUEST))
 	return $data;
 }
 
-$guestCode = $_REQUEST['guest_code'] ?? null;
-if (is_string($guestCode) && $guestCode !== '' && Loader::includeModule('im'))
-{
-	$guestName = is_string($_REQUEST['guest_name'] ?? null) ? $_REQUEST['guest_name'] : null;
-
-	// Guest checkout (warm-start same-chat validation / join-by-code). Returns the native
-	// response, or null for a PORTAL_USER who followed a guest link — fall through to standard auth.
-	$guestResponse = (new GuestCheckout($USER))->handle($guestCode, $guestName);
-	if ($guestResponse !== null)
-	{
-		return $guestResponse;
-	}
-}
 
 $isAlreadyAuthorized = $USER->IsAuthorized();
 
@@ -488,10 +472,6 @@ else
 		"isCollabToolEnabled" => $isCollabToolEnabled,
 		'featureFlags' => [
 			'disableAvaMenu' => Feature::isEnabled(MenuFeature::class),
-			// The flag lives in immobile, and an unresolvable flag class reads as enabled, so a
-			// portal without that module would advertise the audio panel instead of hiding it.
-			'global_audio_player' => ModuleManager::isModuleInstalled('immobile')
-				&& Main\Config\Feature::isEnabled(AudioPlayerV2Flag::class),
 		],
 	];
 

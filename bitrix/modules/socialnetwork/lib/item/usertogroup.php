@@ -21,9 +21,6 @@ use Bitrix\Socialnetwork\Internals\Registry\GroupRegistry;
 use Bitrix\Socialnetwork\WorkgroupTable;
 use Bitrix\Socialnetwork\UserToGroupTable;
 use Bitrix\Socialnetwork\Integration;
-use Bitrix\Socialnetwork\V2\Internal\DI\Container;
-use Bitrix\Socialnetwork\V2\Internal\Service\Notification\CounterDecision;
-use Bitrix\Socialnetwork\V2\Internal\Service\Notification\CounterPolicyResolver;
 
 Loc::loadMessages(__FILE__);
 
@@ -365,8 +362,7 @@ class UserToGroup
 					'=USER_ID' => (int)$userFields['ID'],
 					'@GROUP_ID' => $groupListMinus,
 					'@ROLE' => [ UserToGroupTable::ROLE_OWNER, UserToGroupTable::ROLE_MODERATOR, UserToGroupTable::ROLE_USER ],
-					'AUTO_MEMBER' => 'Y',
-					'!INITIATED_BY_TYPE' => UserToGroupTable::INITIATED_BY_STRUCTURE,
+					'AUTO_MEMBER' => 'Y'
 				],
 				'select' => [ 'ID' ],
 			]);
@@ -547,6 +543,11 @@ class UserToGroup
 			return false;
 		}
 
+		if (!$group->isCollab() && !Integration\Im\Chat\Workgroup::getUseChat())
+		{
+			return false;
+		}
+
 		if ($group->isCollab() && ActionType::isValid($action))
 		{
 			$factory = ActionMessageFactory::getInstance();
@@ -650,34 +651,12 @@ class UserToGroup
 
 		if ($sendMessage)
 		{
-			$legacyActionType = ($action === self::CHAT_ACTION_IN)
-				? ActionType::JoinUser
-				: ActionType::LeaveUser
-			;
-
-			$counterDecision = static::resolveCounterDecisionForLegacyAction($legacyActionType, $groupId);
-
-			if ($counterDecision === CounterDecision::CounterOn)
-			{
-				$chatMessageFields = [
-					'MESSAGE' => $chatMessage,
-					'SYSTEM' => 'Y',
-					'PUSH' => 'Y',
-				];
-			}
-			else
-			{
-				$chatMessageFields = [
-					'MESSAGE' => $chatMessage,
-					'SYSTEM' => 'Y',
-					'INCREMENT_COUNTER' => 'N',
-					'SKIP_COUNTER_INCREMENTS' => 'Y',
-					'PUSH' => 'N',
-					'PARAMS' => [
-						'NOTIFY' => 'N',
-					],
-				];
-			}
+			$chatMessageFields = [
+				"MESSAGE" => $chatMessage,
+				"SYSTEM" => "Y",
+				"INCREMENT_COUNTER" => "N",
+				"PUSH" => "N"
+			];
 
 			$availableChatData = Integration\Im\Chat\Workgroup::getChatData([
 				'group_id' => $groupId,
@@ -716,18 +695,6 @@ class UserToGroup
 	private static function getChatActionList(): array
 	{
 		return [self::CHAT_ACTION_IN, self::CHAT_ACTION_OUT];
-	}
-
-	private static function resolveCounterDecisionForLegacyAction(ActionType $actionType, int $groupId): CounterDecision
-	{
-		try
-		{
-			return Container::getInstance()->get(CounterPolicyResolver::class)->resolveByActionType($actionType, $groupId);
-		}
-		catch (\Throwable)
-		{
-			return CounterDecision::Passthrough;
-		}
 	}
 
 	public static function addModerators($params = []): bool

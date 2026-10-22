@@ -490,6 +490,12 @@ export const App = {
 					>
 						<FieldTitle :disabled="isCheckListPopupShown"/>
 						<Importance/>
+						<BIcon
+							class="tasks-compact-card-fields-close"
+							:name="Outline.CROSS_L"
+							data-task-button-id="close"
+							@click="close"
+						/>
 					</div>
 					<DescriptionInline ref="description"/>
 					<div class="tasks-compact-card-fields-list">
@@ -534,15 +540,6 @@ export const App = {
 						<FullCardButton v-model:isOpening="openingFullCard"/>
 					</div>
 				</div>
-				<button
-					type="button"
-					class="tasks-compact-card-fields-close"
-					:aria-label="loc('TASKS_V2_TCC_CLOSE_BTN')"
-					data-task-button-id="close"
-					@click="close"
-				>
-					<BIcon :name="Outline.CROSS_L" aria-hidden="true"/>
-				</button>
 			</div>
 			<DropZone
 				v-if="isDiskModuleInstalled && !isCheckListPopupShown"

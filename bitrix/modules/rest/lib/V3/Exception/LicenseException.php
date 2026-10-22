@@ -2,7 +2,7 @@
 
 namespace Bitrix\Rest\V3\Exception;
 
-class LicenseException extends RestException implements SkipWriteToLogException
+class LicenseException extends RestException
 {
 	protected function getMessagePhraseCode(): string
 	{

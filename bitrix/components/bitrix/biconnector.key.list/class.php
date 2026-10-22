@@ -203,7 +203,9 @@ class KeyListComponent extends CBitrixComponent implements Controllerable
 	{
 		if ($this->canWrite && Loader::includeModule('biconnector'))
 		{
-			return BIConnector\KeyManager::deleteKey($id)->isSuccess();
+			BIConnector\KeyUserTable::deleteByFilter(['=KEY_ID' => $id]);
+
+			return BIConnector\KeyTable::delete($id)->isSuccess();
 		}
 
 		return false;

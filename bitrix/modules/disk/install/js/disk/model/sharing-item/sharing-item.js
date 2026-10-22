@@ -18,9 +18,6 @@
 		BX.Disk.Model.Item.apply(this, arguments);
 
 		this.templateId = this.templateId || 'sharing-item';
-		this.surfaceId = parameters.surfaceId || '';
-		this.selectorId = parameters.selectorId || '';
-		this.rightsMenu = null;
 	};
 
 	BX.Disk.Model.SharingItem.prototype =
@@ -41,17 +38,7 @@
 			var changeRightButton = this.getEntity(container, 'sharing-item-change-right');
 			if (changeRightButton)
 			{
-				var openRightsMenu = this.handleChangeRight.bind(this);
-
-				BX.bind(changeRightButton, 'click', openRightsMenu);
-				// role="button" carries no native activation, so the keys are served here
-				BX.bind(changeRightButton, 'keydown', function(event) {
-					if (event.key === 'Enter' || event.key === ' ')
-					{
-						event.preventDefault();
-						openRightsMenu(event);
-					}
-				});
+				BX.bind(changeRightButton, 'click', this.handleChangeRight.bind(this));
 			}
 
 			BX.addCustomEvent("Disk.FileView:onUnSelectSelectorItem", this.removeOnUnSelect.bind(this));
@@ -78,7 +65,7 @@
 
 					if (BX.UI.SelectorManager)
 					{
-						var selectorInstance = BX.UI.SelectorManager.instances[this.selectorId];
+						var selectorInstance = BX.UI.SelectorManager.instances['disk-file-add-sharing'];
 						if (selectorInstance)
 						{
 							selectorInstance.getRenderInstance().deleteItem({
@@ -89,7 +76,7 @@
 					}
 					else
 					{
-						BX.SocNetLogDestination.deleteItem(this.state.entity.id, this.state.entity.type, this.selectorId);
+						BX.SocNetLogDestination.deleteItem(this.state.entity.id, this.state.entity.type, 'disk-file-add-sharing');
 					}
 				}.bind(this));
 			}
@@ -101,108 +88,64 @@
 			this.deleteSharing();
 		},
 
-		changeRight: function(taskName)
+		changeRight: function(event, item)
 		{
-			// render() replaces the container the menu is bound to, so it closes first
-			this.rightsMenu.close();
+			item.getMenuWindow().close();
 
-			// close() has just put the focus back on the trigger render() is about to drop
-			var hadFocusInside = this.hasFocusInside();
-
-			this.state.sharing.taskName = taskName;
-			this.state.sharing.name = BX.Disk.getRightLabelByTaskName(taskName);
+			this.state.sharing.taskName = item.taskName;
+			this.state.sharing.name = BX.Disk.getRightLabelByTaskName(item.taskName);
 
 			this.render();
-
-			if (hadFocusInside)
-			{
-				this.focusChangeRightTrigger();
-			}
-
 			this.save();
-		},
-
-		hasFocusInside: function()
-		{
-			var container = this.getContainer();
-			var active = document.activeElement;
-
-			return !!container && !!active && container.contains(active);
-		},
-
-		focusChangeRightTrigger: function()
-		{
-			var trigger = this.getEntity(this.getContainer(), 'sharing-item-change-right');
-			if (trigger)
-			{
-				trigger.focus({preventScroll: true});
-			}
-		},
-
-		buildRightItems: function()
-		{
-			var sharing = this.state.sharing;
-			var self = this;
-
-			return RIGHTS
-				.filter(function(right) {
-					return pseudoCompareTaskName(sharing.maxTaskName, right.taskName) >= 0;
-				})
-				.map(function(right) {
-					return {
-						title: BX.message(right.message),
-						isSelected: sharing.taskName === right.taskName,
-						onClick: function() {
-							self.changeRight(right.taskName);
-						}
-					};
-				});
 		},
 
 		handleChangeRight: function(event)
 		{
-			if (this.rightsMenu)
-			{
-				// the instance still closing keeps the items of the first show, the mark included
-				this.rightsMenu.updateItems(this.buildRightItems());
-			}
-			else
-			{
-				this.rightsMenu = new BX.UI.System.Menu({
-					// the sharing id keeps the layer of a second recipient apart, the id of the
-					// surface root - the one of a second surface in the same document
-					id: 'disk-file-view-rights-' + this.surfaceId + '-' + this.state.sharing.id,
-					items: this.buildRightItems(),
+			var target = BX.getEventTarget(event);
+			var popupMenuId = 'menu-rights' + this.state.id;
+			var onclick = this.changeRight.bind(this);
+
+			BX.PopupMenu.show(popupMenuId, BX(target), [
+					(pseudoCompareTaskName(this.state.sharing.maxTaskName, 'disk_access_read') >= 0? {
+						text: BX.message('DISK_JS_SHARING_LABEL_RIGHT_READ'),
+						className: 'disk-detail-user-access',
+						taskName: 'disk_access_read',
+						onclick: onclick
+					} : null),
+					(pseudoCompareTaskName(this.state.sharing.maxTaskName, 'disk_access_add') >= 0? {
+						text: BX.message('DISK_JS_SHARING_LABEL_RIGHT_ADD'),
+						className: 'disk-detail-user-access',
+						taskName: 'disk_access_add',
+						onclick: onclick
+					} : null),
+					(pseudoCompareTaskName(this.state.sharing.maxTaskName, 'disk_access_edit') >= 0? {
+						text: BX.message('DISK_JS_SHARING_LABEL_RIGHT_EDIT'),
+						className: 'disk-detail-user-access',
+						taskName: 'disk_access_edit',
+						onclick: onclick
+					} : null),
+					(pseudoCompareTaskName(this.state.sharing.maxTaskName, 'disk_access_full') >= 0? {
+						text: BX.message('DISK_JS_SHARING_LABEL_RIGHT_FULL'),
+						className: 'disk-detail-user-access',
+						taskName: 'disk_access_full',
+						onclick: onclick
+					} : null)
+				],
+				{
 					angle: true,
+					autoHide : true,
+					className: 'disk-detail-user-access-popup',
 					offsetLeft: 20,
-					// the panel is injected anew on every open and the layer lives in the body,
-					// outside the slider: it is not kept past its closing
-					cacheable: false,
 					overlay: {
 						opacity: 0.01
 					},
-					// closing belongs to changeRight, before render() drops the trigger node
-					closeOnItemClick: false,
+					zIndex: (BX.getClass('BX.SidePanel.Instance') && BX.SidePanel.Instance.isOpen())? BX.SidePanel.Instance.getTopSlider().getZindex() : null,
 					events: {
-						onDestroy: function() {
-							this.rightsMenu = null;
-						}.bind(this)
+						onPopupClose: function() {BX.PopupMenu.destroy(popupMenuId);}
 					}
-				});
-			}
+				}
+			);
 
-			this.rightsMenu.show(BX.getEventTarget(event));
-		},
-
-		remove: function()
-		{
-			if (this.rightsMenu)
-			{
-				this.rightsMenu.destroy();
-				this.rightsMenu = null;
-			}
-
-			BX.Disk.Model.Item.prototype.remove.apply(this, arguments);
 		},
 
 		save: function ()
@@ -279,9 +222,6 @@
 		replaceByRealItem: function()
 		{
 			var savedSharingItem = new BX.Disk.Model.SharingItem({
-				templateId: this.templateId,
-				surfaceId: this.surfaceId,
-				selectorId: this.selectorId,
 				state: this.state
 			});
 
@@ -290,13 +230,6 @@
 			this.remove();
 		}
 	};
-
-	var RIGHTS = [
-		{taskName: 'disk_access_read', message: 'DISK_JS_SHARING_LABEL_RIGHT_READ'},
-		{taskName: 'disk_access_add', message: 'DISK_JS_SHARING_LABEL_RIGHT_ADD'},
-		{taskName: 'disk_access_edit', message: 'DISK_JS_SHARING_LABEL_RIGHT_EDIT'},
-		{taskName: 'disk_access_full', message: 'DISK_JS_SHARING_LABEL_RIGHT_FULL'}
-	];
 
 	function pseudoCompareTaskName(taskName1, taskName2)
 	{

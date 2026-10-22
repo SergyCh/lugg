@@ -2,16 +2,15 @@
 
 namespace Bitrix\Crm\Service\Timeline\Item\Activity;
 
-use Bitrix\Crm\Activity\CallDeletionRestriction;
 use Bitrix\Crm\Copilot\AiQualityAssessment\Controller\AiQualityAssessmentController;
 use Bitrix\Crm\Format\Duration;
 use Bitrix\Crm\Integration\AI\AIManager;
 use Bitrix\Crm\Integration\AI\Dto\Scoring\ScoreCallPayload;
-use Bitrix\Crm\Integration\AI\Dto\Scoring\ScoreCallV2Payload;
 use Bitrix\Crm\Integration\AI\Operation\Scenario;
-use Bitrix\Crm\Integration\AI\Operation\ScoreCallV2;
+use Bitrix\Crm\Integration\AI\Operation\ScoreCall;
 use Bitrix\Crm\Integration\AI\Operation\SummarizeCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
+use Bitrix\Crm\Integration\AI\Result;
 use Bitrix\Crm\Integration\VoxImplantManager;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Service\Timeline\Item\AIActivity;
@@ -290,15 +289,10 @@ class Call extends AIActivity
 		$callInfo = $this->fetchInfo();
 		if ($this->isTranscribed($callInfo))
 		{
-			return (new IconButton(
-				IconButton::ICON_SCRIPT,
-				Loc::getMessage('CRM_TIMELINE_BUTTON_TIP_TRANSCRIPT')
-			))
+			return (new IconButton('script', Loc::getMessage('CRM_TIMELINE_BUTTON_TIP_TRANSCRIPT')))
 				->setScopeWeb()
-				->setAction(
-					(new JsEvent('Call:OpenTranscript'))
-						->addActionParamString('callId', $callInfo['CALL_ID'])
-				)
+				->setAction((new JsEvent('Call:OpenTranscript'))
+					->addActionParamString('callId', $callInfo['CALL_ID']))
 			;
 		}
 
@@ -354,24 +348,6 @@ class Call extends AIActivity
 		;
 
 		return array_merge($items, $aiMenuItems);
-	}
-
-	protected function createDeleteMenuItem(int $activityId): ?Layout\Menu\MenuItem
-	{
-		$model = $this->getAssociatedEntityModel();
-		$activityFields = [
-			'PROVIDER_ID' => $model?->get('PROVIDER_ID'),
-			'ORIGIN_ID' => $model?->get('ORIGIN_ID'),
-			'OWNER_TYPE_ID' => $this->getContext()->getEntityTypeId(),
-			'OWNER_ID' => $this->getContext()->getEntityId(),
-		];
-
-		if (CallDeletionRestriction::isDeletionRestricted($activityId, $activityFields, $this->getContext()->getUserId()))
-		{
-			return null;
-		}
-
-		return parent::createDeleteMenuItem($activityId);
 	}
 
 	final public function getTags(): ?array
@@ -434,24 +410,24 @@ class Call extends AIActivity
 	{
 		if ($this->isAIScope() && $this->getAIService()->isFieldsFillingWrong())
 		{
-			return $this->limitScenariosForExtendedEntityTypes([
+			return [
 				Scenario::CONFIRM_FIELDS_SCENARIO,
 				Scenario::TRANSCRIBE_RECORD_SCENARIO, // in menu only
 				Scenario::SUMMARIZE_SCENARIO, // in menu only
 				Scenario::CALL_SCORING_SCENARIO,
 				Scenario::ANALYZE_COMMUNICATION_SCENARIO, // in menu only
 				Scenario::FULL_SCENARIO, // in menu only
-			]);
+			];
 		}
 
-		return $this->limitScenariosForExtendedEntityTypes([
+		return [
 			Scenario::TRANSCRIBE_RECORD_SCENARIO, // in menu only
 			Scenario::SUMMARIZE_SCENARIO, // in menu only
 			Scenario::FILL_FIELDS_SCENARIO,
 			Scenario::CALL_SCORING_SCENARIO,
 			Scenario::ANALYZE_COMMUNICATION_SCENARIO, // in menu only
 			Scenario::FULL_SCENARIO, // in menu only
-		]);
+		];
 	}
 
 	final protected function canShowAIActions(): bool
@@ -477,7 +453,7 @@ class Call extends AIActivity
 
 		return (new ActionBarItem())
 			->setSize(ActionBarItem::SIZE_SM)
-			->setDesign(ActionBarItem::DESIGN_AI)
+			->setDesign(ActionBarItem::DESIGN_COPILOT)
 			->setAction($barItemAction)
 			->setText(
 				Loc::getMessage(
@@ -638,7 +614,7 @@ class Call extends AIActivity
 			;
 		}
 
-		// duration is visible only in the mobile client
+		// длительность видна только в мобильном клиенте
 		$duration = (int)($callInfo['DURATION'] ?? 0);
 		if ($duration > 0)
 		{
@@ -788,7 +764,6 @@ class Call extends AIActivity
 			->addActionParamString('userPhotoUrl', $userData['PHOTO_URL'] ?? '')
 			->addActionParamInt('jobId', $jobId)
 			->addActionParamInt('assessmentSettingsId', $scriptData['ASSESSMENT_SETTING_ID'] ?? null)
-			->addActionParamBoolean('isV2', AIManager::isCallScoringV2Enabled())
 		;
 
 		return (new ContentBlock\Copilot\CallScoringV2())
@@ -887,31 +862,22 @@ class Call extends AIActivity
 
 	private function fetchScoringDescription(?int $jobId): ?string
 	{
-		// ScoreCallV2::TYPE_ID and ScoreCall::TYPE_ID are routed identically through
-		// AIActivityService::getAIJobResult — both return the latest scoring job of either generation.
-		$result = $this->getAIService()->getAIJobResult(ScoreCallV2::TYPE_ID, $jobId);
-		if (!$result?->isSuccess())
+		/** @var Result<ScoreCallPayload>|null $result */
+		$result = $this->getAIService()->getAIJobResult(ScoreCall::TYPE_ID, $jobId);
+		if ($result?->isSuccess())
 		{
-			return null;
-		}
+			$description = empty($result?->getPayload()?->overallSummary)
+				? $result?->getPayload()?->recommendations
+				: $result?->getPayload()?->overallSummary
+			;
+			if (empty($description))
+			{
+				return null;
+			}
 
-		$payload = $result->getPayload();
-		$description = $this->extractScoringDescription($payload);
-		if (empty($description))
-		{
-			return null;
-		}
+			$sentences = preg_split('/(?<=[.?!])\s+/u', $description, 3, PREG_SPLIT_NO_EMPTY) ?: [];
 
-		$sentences = preg_split('/(?<=[.?!])\s+/u', $description, 3, PREG_SPLIT_NO_EMPTY) ?: [];
-
-		return implode(' ', array_slice($sentences, 0, 1));
-	}
-
-	private function extractScoringDescription(mixed $payload): ?string
-	{
-		if ($payload instanceof ScoreCallV2Payload || $payload instanceof ScoreCallPayload)
-		{
-			return $payload->recommendations;
+			return implode(' ', array_slice($sentences, 0, 1));
 		}
 
 		return null;
@@ -1006,7 +972,7 @@ class Call extends AIActivity
 
 	private function fetchTranscriptionState(): ?string
 	{
-		if (!$this->areAIActionsAvailable() || $this->isMissedCall())
+		if (!$this->isAIScope() || $this->isMissedCall())
 		{
 			return null;
 		}

@@ -1,7 +1,7 @@
 import { type JsonObject } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 
-import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
+import { BaseRecentList } from 'im.v2.component.list.items.base';
 import { CreateChatStatus } from 'im.v2.component.list.items.elements.create-chat-status';
 import { RecentType } from 'im.v2.const';
 import { CreateChatManager } from 'im.v2.lib.create-chat';
@@ -20,7 +20,6 @@ export { RecentUnreadList } from './components/modes/unread-recent-list';
 export const RecentList = {
 	name: 'RecentList',
 	components: { ActiveCallList, CreateChatStatus, EmptyState, BaseRecentList },
-	mixins: [ItemContextMenuMixin],
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -98,9 +97,9 @@ export const RecentList = {
 			const context = {
 				dialogId: item.dialogId,
 				recentItem: item,
+				compactMode: false,
 			};
 
-			// Mouse: anchor the menu at the cursor coordinates.
 			this.contextMenuManager.openMenu(context, {
 				left: event.pageX,
 				top: event.pageY,
@@ -112,7 +111,7 @@ export const RecentList = {
 		},
 		onCallClick({ item })
 		{
-			this.onSelectChat(item.dialogId);
+			this.onClick(item);
 		},
 		initLikeManager()
 		{
@@ -172,13 +171,10 @@ export const RecentList = {
 			@loadNextPage="onLoadNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 		>
-			<template #before-scroll>
-				<ActiveCallList :listIsScrolled="listIsScrolled" @onCallClick="onCallClick" />
-			</template>
 			<template #before-list>
+				<ActiveCallList :listIsScrolled="listIsScrolled" @onCallClick="onCallClick" />
 				<CreateChatStatus v-if="isCreatingChat" />
 			</template>
 			<template #empty-state>

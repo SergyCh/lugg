@@ -11,8 +11,8 @@ $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_NOTIFY_MESSAGE_F"] = "conectó 
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_NOTIFY_MESSAGE_M"] = "conectó un buzón #EMAIL# para usted.";
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_SUBJECT_F"] = "#AUTHOR# conectó un buzón [URL=#LINK#]#EMAIL#[/URL] para usted.";
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_SUBJECT_M"] = "#AUTHOR# conectó un buzón [URL=#LINK#]#EMAIL#[/URL] para usted.";
-$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_F"] = "le concedió acceso a #EMAIL#. Puede leer y enviar correos electrónicos utilizando este buzón.<br/><br/><a target=\"_blank\" href=\"#VIEW_URL#\">Más información</a>";
-$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_M"] = "le concedió acceso a #EMAIL#. Puede leer y enviar correos electrónicos utilizando este buzón.<br/><br/><a target=\"_blank\" href=\"#VIEW_URL#\">Más información</a>";
+$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_F"] = "le concedió acceso a #EMAIL#. Puede leer y enviar correos electrónicos utilizando este buzón.";
+$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_M"] = "le concedió acceso a #EMAIL#. Puede leer y enviar correos electrónicos utilizando este buzón.";
 $MESS["MAIL_NOTIFY_ACCESS_GRANTED_SUBJECT_F"] = "#AUTHOR# le concedió acceso a #EMAIL#. Puede leer y enviar correos electrónicos utilizando este buzón.";
 $MESS["MAIL_NOTIFY_ACCESS_GRANTED_SUBJECT_M"] = "#AUTHOR# le concedió acceso a #EMAIL#. Puede leer y enviar correos electrónicos utilizando este buzón.";
 $MESS["MAIL_NOTIFY_ACCESS_REVOKED_MESSAGE_F"] = "revocó su acceso a #EMAIL#. No puede leer ni enviar correos electrónicos utilizando este buzón.";

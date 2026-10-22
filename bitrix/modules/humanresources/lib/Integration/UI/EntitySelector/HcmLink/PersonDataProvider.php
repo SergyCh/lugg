@@ -52,14 +52,7 @@ class PersonDataProvider extends EntitySelector\BaseProvider
 
 	public function isAvailable(): bool
 	{
-		try
-		{
-			return Container::getHcmLinkAccessService()->canRead();
-		}
-		catch (\Throwable)
-		{
-			return false;
-		}
+		return true;
 	}
 
 	/**

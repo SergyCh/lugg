@@ -64,10 +64,8 @@ export const ChatPreview = {
 				<ChatMembersAvatars :showMembers="areChatMembersEnabled" :dialogId="dialogId" />
 			</div>
 			<div class="bx-im-sidebar-main-preview-group-chat__settings">
-				<template v-if="isSharedLinkCopyAllowed">
-					<SharedLink :dialogId="dialogId" />
-					<SettingsSeparator />
-				</template>
+				<SharedLink v-if="isSharedLinkCopyAllowed" :dialogId="dialogId" />
+				<SettingsSeparator />
 				<MuteChat :dialogId="dialogId" />
 				<AutoDelete v-if="isAutoDeleteEnabled" :dialogId="dialogId" />
 			</div>

@@ -1,2 +1,0 @@
-<?php
-$MESS["CRM_RESERVATION_DEAL_CLOSE_ERROR"] = "Der Auftrag konnte nicht geschlossen werden, weil einige Produkte nicht auf Lager sind, oder Sie haben ein falsches Lager ausgewählt. Deswegen kann entsprechender Vertriebsprozess nicht in der Lagerverwaltung registriert werden. Sie sollten die Produkte aus dem Auftrag entfernen, die Sie nicht liefern können, oder wählen Sie ein Lager mit ausreichendem Bestand.";

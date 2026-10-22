@@ -3,83 +3,67 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, ui_iconSet_api_vue) {
+(function (exports, main_core_events, ui_iconSet_api_vue, im_v2_const, im_v2_component_animation, im_v2_lib_escManager) {
 	'use strict';
-
-	// @vue/component
-	const CloseIcon = {
-		name: 'CloseIcon',
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
-		},
-		computed: {
-			OutlineIcons: () => ui_iconSet_api_vue.Outline
-		},
-		methods: {
-			loc(phraseCode) {
-				return this.$Bitrix.Loc.getMessage(phraseCode);
-			}
-		},
-		template: `
-		<button
-			type="button"
-			class="bx-im-list-container-slider__close-container"
-			data-testid="im-list-slider-close"
-			:aria-label="loc('IM_LIST_SLIDER_CLOSE_BUTTON_ARIA_LABEL')"
-		>
-			<BIcon
-				:name="OutlineIcons.CHEVRON_LEFT_L"
-				class="bx-im-list-container-slider__close-icon"
-				aria-hidden="true"
-			/>
-		</button>
-	`
-	};
 
 	// @vue/component
 	const RecentListSlider = {
 		name: 'RecentListSlider',
 		components: {
-			CloseIcon
+			SlideAnimation: im_v2_component_animation.SlideAnimation,
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
-		props: {
-			compactMode: {
-				type: Boolean,
-				default: false
-			}
+		emits: ['beforeClose', 'afterClose'],
+		data() {
+			return {
+				showSlider: true
+			};
 		},
-		emits: ['close'],
 		computed: {
-			containerClasses() {
-				return {
-					'--compact-mode': this.compactMode
-				};
-			}
+			OutlineIcons: () => ui_iconSet_api_vue.Outline
+		},
+		created() {
+			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.recent.closeListSlider, this.onCloseSliderEvent);
+		},
+		beforeUnmount() {
+			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.recent.closeListSlider, this.onCloseSliderEvent);
 		},
 		methods: {
-			onClose() {
-				this.$emit('close');
+			onCloseSlider() {
+				this.$emit('beforeClose');
+				this.showSlider = false;
+			},
+			onCloseSliderEvent() {
+				this.onCloseSlider();
+				return im_v2_lib_escManager.EscEventAction.handled;
 			}
 		},
 		template: `
-		<div class="bx-im-list-container-slider" :class="containerClasses">
-			<div class="bx-im-list-container-slider__header">
-				<div class="bx-im-list-container-slider__header_content">
-					<CloseIcon @click="onClose" />
-					<slot name="header"></slot>
+		<SlideAnimation appear @after-leave="$emit('afterClose')">
+			<div v-if="showSlider" class="bx-im-list-container-slider">
+				<div class="bx-im-list-container-slider__header">
+					<div class="bx-im-list-container-slider__header_content">
+						<BIcon
+							:name="OutlineIcons.CHEVRON_LEFT_L"
+							:hoverable="true"
+							class="bx-im-list-container-slider__back-icon"
+							@click="onCloseSlider"
+						/>
+						<slot name="header"></slot>
+					</div>
+					<div v-if="$slots['subheader']" class="bx-im-list-container-slider__subheader_content">
+						<slot name="subheader"></slot>
+					</div>
 				</div>
-				<div v-if="$slots['subheader']" class="bx-im-list-container-slider__subheader_content">
-					<slot name="subheader"></slot>
+				<div class="bx-im-list-container-slider__content">
+					<slot name="content"></slot>
 				</div>
 			</div>
-			<div class="bx-im-list-container-slider__content">
-				<slot name="content"></slot>
-			</div>
-		</div>
+		</SlideAnimation>
 	`
 	};
 
 	exports.RecentListSlider = RecentListSlider;
 
-})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.UI.IconSet);
+})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Event, BX.UI.IconSet, BX.Messenger.v2.Const, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib);
 //# sourceMappingURL=list-slider.bundle.js.map

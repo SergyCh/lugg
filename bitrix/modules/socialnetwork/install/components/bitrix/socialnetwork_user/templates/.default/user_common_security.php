@@ -1,14 +1,9 @@
-<?php
-
-if(!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true)
-	die();
-
-use Bitrix\Main\Web\Uri;
-
+<?if(!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true)die();?>
+<?
 $pageId = "user";
 
 $path = CComponentEngine::MakePathFromTemplate($arResult["PATH_TO_USER"], array("user_id" => $arResult["VARIABLES"]["user_id"]));
-$path = (string)(new Uri($path))->addParams(["otp" => "Y"]);
+$path = CHTTP::urlAddParams($path, array("otp" => "Y"));
 
 if (
 	\Bitrix\Main\Context::getCurrent()->getRequest()->get('IFRAME') === 'Y'

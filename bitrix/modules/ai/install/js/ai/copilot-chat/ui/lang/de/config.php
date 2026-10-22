@@ -1,6 +1,6 @@
 <?php
 $MESS["AI_COPILOT_CHAT_ANSWER_WARNING_MSGVER_1"] = "Antworten von #COPILOT_NAME# sind nicht immer sachlich korrekt. Überprüfen Sie immer die Informationen, die Sie erhalten. #LINK_START#Mehr#LINK_END#";
-$MESS["AI_COPILOT_CHAT_INPUT_PLACEHOLDER"] = "Fragen Sie mich";
+$MESS["AI_COPILOT_CHAT_INPUT_PLACEHOLDER"] = "Geben Sie Ihre Anfrage ein";
 $MESS["AI_COPILOT_CHAT_LOAD_HISTORY_ERROR_RETRY"] = "Erneut versuchen";
 $MESS["AI_COPILOT_CHAT_LOAD_HISTORY_ERROR_TEXT"] = "Versuchen Sie die History später zu laden, oder klicken Sie auf \"Erneut versuchen\".";
 $MESS["AI_COPILOT_CHAT_LOAD_HISTORY_ERROR_TITLE"] = "Nachrichten-History konnte nicht geladen werden";

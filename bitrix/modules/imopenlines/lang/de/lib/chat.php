@@ -49,7 +49,6 @@ $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_4"] = "4";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_5"] = "5";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_DISLIKE"] = "negativ";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_LIKE"] = "positiv";
-$MESS["IMOL_CHAT_NOTIFY_SCHEMA_GROUP"] = "Kommunikationskanäle";
 $MESS["IMOL_CHAT_NOTIFY_SCHEMA_RATING_CLIENT_new"] = "Benachrichtigung über eine Bewertung durch Kunden";
 $MESS["IMOL_CHAT_NOTIFY_SCHEMA_RATING_HEAD"] = "Benachrichtigung über eine Bewertung durch Vorgesetzten";
 $MESS["IMOL_CHAT_NO_OPERATOR_AVAILABLE_IN_QUEUE_NEW"] = "Die Anfrage wurde zurück in die Warteschleife gesendet, da es keine verfügbaren Mitarbeiter gibt.";

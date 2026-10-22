@@ -1,5 +1,4 @@
 <?php
-$MESS["CRM_SIGNDOCUMENT_VIEW_ACCESS_DENIED"] = "Құжатты қарауға құқықтар жеткіліксіз";
 $MESS["CRM_SIGNDOCUMENT_VIEW_DOCUMENT_DOWNLOAD"] = "Құжатты жүктеп алу";
 $MESS["CRM_SIGNDOCUMENT_VIEW_DOCUMENT_INITIATOR_NOT_FOUND"] = "Құжаттың бастамашысы табылмады";
 $MESS["CRM_SIGNDOCUMENT_VIEW_DOCUMENT_NOT_FOUND"] = "Құжат табылмады";

@@ -1,19 +1,16 @@
-import { type JsonObject } from 'main.core';
 import { CloseIconSize } from 'main.popup';
 import { Tooltip } from 'ui.dialogs.tooltip';
-import { BIcon, Outline } from 'ui.icon-set.api.vue';
-
 import { AddToCollab } from 'im.v2.component.entity-selector';
 import { PromoId } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { PromoManager } from 'im.v2.lib.promo';
-import { type ImModelChat } from 'im.v2.model';
-import { type PromoParams } from 'im.v2.provider.pull';
 
-import { IconKey } from '../classes/tooltip-content/icon-key';
 import { CollabTooltipContent } from '../classes/tooltip-content/tooltip-content';
+import { IconKey } from '../classes/tooltip-content/icon-key';
 
-const ICON_SIZE = 24;
+import type { ImModelChat } from 'im.v2.model';
+import type { PromoParams } from 'im.v2.provider.pull';
+import type { JsonObject } from 'main.core';
 
 const PromoMessages = {
 	[PromoId.membersNotInvitedOneDayToCollab]: {
@@ -29,12 +26,16 @@ const PromoMessages = {
 // @vue/component
 export const AddToChatButton = {
 	name: 'AddToChatButton',
-	components: { AddToCollab, BIcon },
+	components: { AddToCollab },
 	props:
 	{
 		dialogId: {
 			type: String,
 			default: '',
+		},
+		withAnimation: {
+			type: Boolean,
+			default: false,
 		},
 	},
 	emits: ['close'],
@@ -46,18 +47,9 @@ export const AddToChatButton = {
 	},
 	computed:
 	{
-		Outline: () => Outline,
-		ICON_SIZE: () => ICON_SIZE,
 		dialog(): ImModelChat
 		{
 			return this.$store.getters['chats/get'](this.dialogId, true);
-		},
-		iconClasses(): Record<string, boolean>
-		{
-			return {
-				'--active': this.showAddToChatPopup,
-				'--with-guest': this.dialog.containsCollaber,
-			};
 		},
 	},
 	mounted(): void
@@ -125,14 +117,11 @@ export const AddToChatButton = {
 	template: `
 		<div
 			:title="loc('IM_CONTENT_CHAT_HEADER_OPEN_INVITE_POPUP_TITLE')"
-			:class="iconClasses"
+			:class="{'--active': showAddToChatPopup}"
 			class="bx-im-collab-header__add-people-icon"
-			data-testid="im-collab-header-add-btn"
 			@click="openAddToChatPopup"
 			ref="add-members"
-		>
-			<BIcon :name="Outline.ADD_PERSON" :size="ICON_SIZE" />
-		</div>
+		></div>
 		<AddToCollab
 			v-if="showAddToChatPopup"
 			:bindElement="$refs['add-members'] ?? {}"

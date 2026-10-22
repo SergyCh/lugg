@@ -14,7 +14,6 @@ use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\ChatService;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Dto\SendChatMessageDto;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Exception\DtoValidationException;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\SchemaBuilder\ChatSchemaBuilder;
-use Bitrix\Tasks\V2\Internal\Integration\Intranet\Service\ToolService;
 
 class SendChatMessageTool extends BaseTool
 {
@@ -22,18 +21,20 @@ class SendChatMessageTool extends BaseTool
 
 	public function __construct(
 		private readonly ChatService $chatService,
-		ToolService $toolService,
 		ChatSchemaBuilder $schemaBuilder,
 		ValidationService $validationService,
 		TracedLogger $tracedLogger,
 	)
 	{
-		parent::__construct($toolService, $schemaBuilder, $validationService, $tracedLogger);
+		parent::__construct($schemaBuilder, $validationService, $tracedLogger);
 	}
 
 	public function getDescription(): string
 	{
-		return "Sends a free‐form message in the task's chat on behalf of the current user";
+		return
+			'Sends a free‐form message in the task\'s chat on behalf of the current user. '
+			. 'Also can be used to leave a comment on a task.'
+		;
 	}
 
 	public function canList(int $userId): bool

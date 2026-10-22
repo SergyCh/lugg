@@ -6,7 +6,7 @@
 jn.define('im/messenger/model/messages/builder/model', (require, exports, module) => {
 	const { Type } = require('type');
 
-	const { normalize, isBlockValid } = require('im/messenger/model/messages/builder/normalizer');
+	const { validateBlock, validateBlocks } = require('im/messenger/model/messages/builder/validator');
 
 	const { getLogger } = require('im/messenger/lib/logger');
 	const logger = getLogger('model--messages-builder');
@@ -42,17 +42,18 @@ jn.define('im/messenger/model/messages/builder/model', (require, exports, module
 			set: (store, payload) => {
 				const { messageId, builder, actionName } = payload;
 
-				const normalizedBuilder = normalize(builder);
-				if (!normalizedBuilder)
+				if (!builder?.blocks)
 				{
 					return;
 				}
+
+				const blocks = validateBlocks(builder.blocks);
 
 				store.commit('set', {
 					actionName: actionName ?? 'set',
 					data: {
 						messageId,
-						...normalizedBuilder,
+						blocks,
 					},
 				});
 			},
@@ -68,15 +69,20 @@ jn.define('im/messenger/model/messages/builder/model', (require, exports, module
 				const builderList = [];
 				for (const message of messages)
 				{
-					const normalizedBuilder = normalize(message.builder);
-					if (!normalizedBuilder)
+					if (!message.builder?.blocks)
+					{
+						continue;
+					}
+
+					const blocks = validateBlocks(message.builder.blocks);
+					if (blocks.length === 0)
 					{
 						continue;
 					}
 
 					builderList.push({
 						messageId: message.id,
-						...normalizedBuilder,
+						blocks,
 					});
 				}
 
@@ -101,7 +107,7 @@ jn.define('im/messenger/model/messages/builder/model', (require, exports, module
 			appendBlock: (store, payload) => {
 				const { messageId, block, text } = payload;
 
-				if (!isBlockValid(block))
+				if (!validateBlock(block))
 				{
 					logger.warn('builderModel.appendBlock: invalid block', block);
 
@@ -143,7 +149,7 @@ jn.define('im/messenger/model/messages/builder/model', (require, exports, module
 					return;
 				}
 
-				if (!isBlockValid(block))
+				if (!validateBlock(block))
 				{
 					logger.warn('builderModel.updateBlock: invalid block', block);
 
@@ -205,15 +211,6 @@ jn.define('im/messenger/model/messages/builder/model', (require, exports, module
 					text,
 				}, { root: true });
 
-				const deletedBlock = current.blocks.find((existingBlock) => existingBlock.id === blockId);
-				if (deletedBlock?.fileIds)
-				{
-					for (const fileId of deletedBlock.fileIds)
-					{
-						store.dispatch('filesModel/delete', { id: fileId }, { root: true });
-					}
-				}
-
 				const blocks = current.blocks.filter((existingBlock) => existingBlock.id !== blockId);
 
 				store.commit('update', {
@@ -271,25 +268,6 @@ jn.define('im/messenger/model/messages/builder/model', (require, exports, module
 			},
 
 			/**
-			 * @function messagesModel/builderModel/updateWithId
-			 * @param store
-			 * @param {{ oldId: number|string, newId: number|string }} payload
-			 */
-			updateWithId: (store, payload) => {
-				const { oldId, newId } = payload;
-
-				if (!store.state.collection[oldId])
-				{
-					return;
-				}
-
-				store.commit('updateWithId', {
-					actionName: 'updateWithId',
-					data: { oldId, newId },
-				});
-			},
-
-			/**
 			 * @function messagesModel/builderModel/deleteByChatId
 			 * @param store
 			 * @param {BuilderModelDeleteByChatIdPayload} payload
@@ -322,8 +300,8 @@ jn.define('im/messenger/model/messages/builder/model', (require, exports, module
 			set: (state, payload) => {
 				logger.log('builderModel: set mutation', payload);
 
-				const { messageId, ...builderState } = payload.data;
-				state.collection[messageId] = builderState;
+				const { messageId, blocks } = payload.data;
+				state.collection[messageId] = { blocks };
 			},
 
 			/**
@@ -334,9 +312,11 @@ jn.define('im/messenger/model/messages/builder/model', (require, exports, module
 				logger.log('builderModel: setList mutation', payload);
 
 				const { builderList } = payload.data;
-				for (const { messageId, ...builderState } of builderList)
+				for (const item of builderList)
 				{
-					state.collection[messageId] = builderState;
+					state.collection[item.messageId] = {
+						blocks: item.blocks,
+					};
 				}
 			},
 
@@ -348,11 +328,7 @@ jn.define('im/messenger/model/messages/builder/model', (require, exports, module
 				logger.log('builderModel: update mutation', payload);
 
 				const { messageId, blocks } = payload.data;
-				const current = state.collection[messageId];
-				state.collection[messageId] = {
-					...current,
-					blocks,
-				};
+				state.collection[messageId] = { blocks };
 			},
 
 			/**
@@ -364,18 +340,6 @@ jn.define('im/messenger/model/messages/builder/model', (require, exports, module
 
 				const { messageId } = payload.data;
 				delete state.collection[messageId];
-			},
-
-			/**
-			 * @param state
-			 * @param {MutationPayload<{oldId: number|string, newId: number|string}>} payload
-			 */
-			updateWithId: (state, payload) => {
-				logger.log('builderModel: updateWithId mutation', payload);
-
-				const { oldId, newId } = payload.data;
-				state.collection[newId] = state.collection[oldId];
-				delete state.collection[oldId];
 			},
 
 			/**

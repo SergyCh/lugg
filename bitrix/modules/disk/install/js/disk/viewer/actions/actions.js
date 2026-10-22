@@ -35,8 +35,6 @@
 	{
 		additionalParams = additionalParams || {};
 
-		const uls = params.uls || item.uls || item.sourceNode?.dataset?.uls;
-
 		if (BX.Disk.Viewer.Actions.checkFirstRun())
 		{
 			if (additionalParams.modalWindow)
@@ -65,32 +63,17 @@
 			serviceCode: BX.Disk.getDocumentService(),
 			modalWindow: additionalParams.modalWindow,
 			checkPromoBoost: additionalParams.checkPromoBoost || false,
-			uls,
 		};
 
 		BX.Disk.Viewer.Actions.runActionEdit(paramsToEdit);
 	};
 
-	BX.Disk.Viewer.Actions.openUnifiedLink = function(item, params, additionalParams)
+	BX.Disk.Viewer.Actions.openUnifiedLink = function(item, params)
 	{
-		additionalParams = additionalParams || {};
-
 		if (item instanceof BX.Disk.Viewer.UnifiedLinkItem)
 		{
 			if (params && params.unifiedLinkToOpen)
 			{
-				if (additionalParams.modalWindow)
-				{
-					additionalParams.modalWindow.location = params.unifiedLinkToOpen;
-
-					if (additionalParams.modalWindow.focus)
-					{
-						additionalParams.modalWindow.focus();
-					}
-
-					return;
-				}
-
 				item.setUnifiedLink(params.unifiedLinkToOpen);
 			}
 			const index = BX.UI.Viewer.Instance.getIndexByNode(item.sourceNode);
@@ -104,26 +87,7 @@
 
 	BX.Disk.Viewer.Actions.openInNewTab = function (item, params, additionalParams)
 	{
-		additionalParams = additionalParams || {};
-
-		if (additionalParams.modalWindow)
-		{
-			additionalParams.modalWindow.location = params.url;
-
-			if (additionalParams.modalWindow.focus)
-			{
-				additionalParams.modalWindow.focus();
-			}
-
-			return;
-		}
-
-		const newWindow = window.open(params.url, '_blank');
-
-		if (newWindow)
-		{
-			newWindow.focus();
-		}
+		window.open(params.url, '_blank').focus();
 	};
 
 	BX.Disk.Viewer.Actions.runActionEdit = function (params)
@@ -159,7 +123,6 @@
 				serviceCode: params.serviceCode,
 				modalWindow: params.modalWindow,
 				checkPromoBoost: params.checkPromoBoost,
-				uls: params.uls,
 				onAfterSave: function(response) {
 					if (response.status === 'success' && BX.getClass('BX.UI.Viewer.Instance'))
 					{
@@ -184,19 +147,6 @@
 	{
 		var fileId = params.objectId;
 
-		const request = {
-			data: {
-				fileId,
-			},
-		};
-
-		if (BX.type.isStringFilled(params.uls))
-		{
-			request.getParameters = {
-				_uls: params.uls,
-			};
-		}
-
 		if (BX.SidePanel.Instance.isOpen() && BX.SidePanel.Instance.getTopSlider().getUrl() === "widget:file-props-" + fileId)
 		{
 			BX.SidePanel.Instance.getTopSlider().close();
@@ -208,7 +158,9 @@
 			cacheable: false,
 			contentCallback: function (slider) {
 				var promise = new BX.Promise();
-				BX.ajax.runAction('disk.file.showProperties', request).then(function(response){
+				BX.ajax.runAction('disk.file.showProperties', {data: {
+						fileId: fileId
+					}}).then(function(response){
 					slider.getData().set("configurationFormContent", response.data.html);
 					promise.fulfill(response.data);
 				});
@@ -228,10 +180,6 @@
 
 	BX.Disk.Viewer.Actions.runActionCopyToMe = function(item, params)
 	{
-		params = params || {};
-
-		const uls = params.uls || item.uls || item.sourceNode?.dataset?.uls;
-
 		BX.Disk.showActionModal({
 			html: BX.message('DISK_VIEWER_DESCR_PROCESS_SAVE_FILE_TO_OWN_FILES').replace('#NAME#', '<a href="#" class="bx-viewer-file-link">' + item.title +'</a>'),
 			showLoaderIcon: true,
@@ -250,21 +198,12 @@
 		}
 		else if(params.objectId)
 		{
-			const request = {
+			promise = BX.ajax.runAction('disk.api.file.copyTome', {
 				analyticsLabel: 'folder.list.copyTome',
 				data: {
 					fileId: params.objectId
 				}
-			};
-
-			if (BX.type.isStringFilled(uls))
-			{
-				request.getParameters = {
-					_uls: uls,
-				};
-			}
-
-			promise = BX.ajax.runAction('disk.api.file.copyTome', request);
+			});
 		}
 
 		if(promise)

@@ -117,10 +117,7 @@ class GroupProvider
 			return Type::tryFrom($fields['TYPE']);
 		}
 
-		// The marker counts only while it is positive, the way the scrum grid reads it
-		// (ScrumRepository::applyTypeFilter()): a stored zero puts the row in no scrum list, so it must not
-		// be classified as a scrum here either
-		if ((int)($fields['SCRUM_MASTER_ID'] ?? 0) > 0)
+		if (isset($fields['SCRUM_MASTER_ID']))
 		{
 			return Type::Scrum;
 		}

@@ -1,12 +1,12 @@
-import { type Store } from 'ui.vue3.vuex';
-
 import { Core } from 'im.v2.application.core';
 import { RestMethod } from 'im.v2.const';
-import { type ImModelSidebarSharedLinkItem } from 'im.v2.model';
 
-import { isGuestLinkCopyAllowed, isSharedLinkCopyAllowed } from '../../helpers/shared-link';
+import { isSharedLinkCopyAllowed } from '../../helpers/shared-link';
 
-type LinkResult = {
+import type { Store } from 'ui.vue3.vuex';
+import type { ImModelSidebarSharedLinkItem } from 'im.v2.model';
+
+type GetIndividualLinkResult = {
 	sharingLink: ImModelSidebarSharedLinkItem,
 };
 
@@ -21,51 +21,39 @@ export class SharedLink
 		this.dialogId = dialogId;
 	}
 
-	getInitialQuery(): { [$Values<typeof RestMethod>]: { dialogId: string } }
+	getInitialQuery(): ?{ [$Values<typeof RestMethod>]: { dialogId: string } }
 	{
-		const query = {};
-
-		if (isSharedLinkCopyAllowed(this.dialogId))
+		if (!isSharedLinkCopyAllowed(this.dialogId))
 		{
-			query[RestMethod.imV2ChatSharedLinkGetIndividual] = { dialogId: this.dialogId };
+			return null;
 		}
 
-		if (isGuestLinkCopyAllowed(this.dialogId))
-		{
-			query[RestMethod.imV2GuestLinkGenerate] = { dialogId: this.dialogId };
-		}
-
-		return query;
-	}
-
-	getResponseHandler(): () => Promise<void>
-	{
-		return (response) => {
-			const updateStorePromise = [];
-			if (!response)
-			{
-				return Promise.all(updateStorePromise);
-			}
-
-			const individualResponse: LinkResult = response[RestMethod.imV2ChatSharedLinkGetIndividual];
-			if (individualResponse)
-			{
-				updateStorePromise.push(this.updateModels(individualResponse));
-			}
-
-			const guestResponse: LinkResult = response[RestMethod.imV2GuestLinkGenerate];
-			if (guestResponse)
-			{
-				updateStorePromise.push(this.updateModels(guestResponse));
-			}
-
-			return Promise.all(updateStorePromise);
+		return {
+			[RestMethod.imV2ChatSharedLinkGetIndividual]: { dialogId: this.dialogId },
 		};
 	}
 
-	updateModels(resultData: LinkResult): Promise<void>
+	getResponseHandler(): () => Promise
+	{
+		return (response) => {
+			if (!this.getInitialQuery())
+			{
+				return Promise.resolve();
+			}
+
+			if (!response[RestMethod.imV2ChatSharedLinkGetIndividual])
+			{
+				return Promise.reject(new Error('SidebarChat service error: no response'));
+			}
+
+			return this.updateModels(response[RestMethod.imV2ChatSharedLinkGetIndividual]);
+		};
+	}
+
+	updateModels(resultData: GetIndividualLinkResult): Promise
 	{
 		const { sharingLink } = resultData;
+
 		if (!sharingLink)
 		{
 			return Promise.resolve();

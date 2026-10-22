@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bitrix\Im\V2\Public\Provider\MessageHistory;
 
-use Bitrix\Im\V2\Application\Features;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Chat\ChatError;
 use Bitrix\Im\V2\Chat\CommentChat;
@@ -43,8 +42,7 @@ final class MessageHistoryProvider
 	 * Returns a list of chat messages as lightweight DTOs.
 	 *
 	 * Messages are returned in chronological order (oldest first).
-	 * System messages are excluded unless MessageHistoryFilter::shouldIncludeSystem() is set.
-	 * Deleted, welcome and error service messages are always excluded.
+	 * System messages are excluded.
 	 *
 	 * @param MessageHistoryFilter $filter Query parameters.
 	 * @return MessageHistoryResult Messages, chat context and pagination metadata.
@@ -112,16 +110,6 @@ final class MessageHistoryProvider
 		$messages = new MessageCollection();
 		$cursor = $filter->getBeforeMessageId();
 
-		// In CopilotChat the legacy context drops messages that mention other (non-bot) users.
-		// While the V2 feature is enabled they are kept so the mention reaches the assistant (task 708783).
-		// The gate is invariant within a single getList(), so resolve it once here instead of reading
-		// the feature flag for every message inside the loop below.
-		$cutForeignMention = $chat instanceof CopilotChat && !Features::isBitrixGptV2Available();
-
-		// Opt-in flag: when true, system messages are kept instead of being skipped.
-		// Resolved once per getList() and passed into shouldSkip(), mirroring $cutForeignMention.
-		$includeSystem = $filter->shouldIncludeSystem();
-
 		while ($messages->count() < $filter->getLimit())
 		{
 			$fetched = $this->fetchMessages($filter->getChatId(), $this->startId, $cursor, $filter->getLimit());
@@ -139,7 +127,7 @@ final class MessageHistoryProvider
 			{
 				$cursor = $message->getId();
 
-				if ($this->shouldSkip($message, $cutForeignMention, $includeSystem))
+				if ($this->shouldSkip($chat, $message))
 				{
 					continue;
 				}
@@ -231,27 +219,14 @@ final class MessageHistoryProvider
 		return $result;
 	}
 
-	private function shouldSkip(Message $message, bool $cutForeignMention, bool $includeSystem = false): bool
+	private function shouldSkip(Chat $chat, Message $message): bool
 	{
-		return (!$includeSystem && $message->isSystem())
+		return $message->isSystem()
 			|| $message->getParams()->isSet(Params::IS_DELETED)
-			|| (!$includeSystem && $this->isWelcomeMessage($message))
+			|| $this->isWelcomeMessage($message)
 			|| $this->isErrorMessage($message)
-			|| (!$message->isSystem() && $this->shouldCutForeignMention($message, $cutForeignMention))
+			|| ($chat instanceof CopilotChat && $this->hasMentionOtherUser($message))
 		;
-	}
-
-	/**
-	 * Whether a message must be excluded because it mentions other (non-bot) users.
-	 *
-	 * Whether the cut applies at all (CopilotChat with the V2 feature flag off) is resolved
-	 * once per getList() in loadMessages() and passed in as $cutForeignMention; here it is just
-	 * combined with the per-message mention check. When V2 is enabled such messages are kept so
-	 * the mention reaches the model.
-	 */
-	private function shouldCutForeignMention(Message $message, bool $cutForeignMention): bool
-	{
-		return $cutForeignMention && $this->hasMentionOtherUser($message);
 	}
 
 	private function isWelcomeMessage(Message $message): bool

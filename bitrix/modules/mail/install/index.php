@@ -1,6 +1,5 @@
 <?php
 
-use Bitrix\Main\Config\Option;
 use Bitrix\Main\Localization\Loc;
 Loc::loadMessages(__FILE__);
 
@@ -32,14 +31,18 @@ Class mail extends CModule
 	function InstallDB($arParams = array())
 	{
 		global $DB, $APPLICATION;
+		$connection = \Bitrix\Main\Application::getConnection();
 		$this->errors = false;
 
-		$isFreshInstall = !$DB->TableExists('b_mail_mailbox');
-
-		$migrationResult = $this->installMigrations();
-		if (!$migrationResult->isSuccess())
+		// Database tables creation
+		if (!$DB->TableExists('b_mail_mailbox'))
 		{
-			$this->errors = $migrationResult->getErrorMessages();
+			$this->errors = $DB->RunSQLBatch($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/mail/install/db/' . $connection->getType() . '/install.sql');
+
+			if (\Bitrix\Main\Entity\CryptoField::cryptoAvailable())
+			{
+				\Bitrix\Main\ORM\Data\DataManager::enableCrypto('TOKENS', 'b_mail_oauth', true);
+			}
 		}
 
 		if($this->errors !== false)
@@ -49,17 +52,47 @@ Class mail extends CModule
 		}
 		else
 		{
-			if ($isFreshInstall && \Bitrix\Main\Entity\CryptoField::cryptoAvailable())
-			{
-				\Bitrix\Main\ORM\Data\DataManager::enableCrypto('TOKENS', 'b_mail_oauth', true);
-			}
+			$eventManager = \Bitrix\Main\EventManager::getInstance();
+
+			$eventManager->registerEventHandlerCompatible('rest', 'OnRestServiceBuildDescription', 'mail', 'CMailRestService', 'OnRestServiceBuildDescription');
+
+			$eventManager->registerEventHandlerCompatible('main', 'OnAfterUserUpdate', 'mail', 'CMail', 'onUserUpdate');
+			$eventManager->registerEventHandlerCompatible('main', 'OnAfterUserDelete', 'mail', 'CMail', 'onUserDelete');
+
+			$eventManager->registerEventHandlerCompatible('main', 'OnBeforeSiteUpdate', 'mail', 'Bitrix\Mail\User', 'handleSiteUpdate');
+			$eventManager->registerEventHandler('main', 'OnAfterSetOption_server_name', 'mail', 'Bitrix\Mail\User', 'handleServerNameUpdate');
+
+			$eventManager->registerEventHandlerCompatible('main', 'OnUserTypeBuildList', 'mail', 'Bitrix\Mail\MessageUserType', 'getUserTypeDescription');
+			$eventManager->registerEventHandlerCompatible('main', 'OnMailEventMailRead', 'mail', 'Bitrix\Mail\Helper\MessageEventManager', 'onMailEventMailRead');
+
+			$eventManager->registerEventHandler('main', 'OnUISelectorGetProviderByEntityType', 'mail', '\Bitrix\Mail\Integration\Main\UISelector\Handler', 'OnUISelectorGetProviderByEntityType');
+			$eventManager->registerEventHandler('main', 'OnUISelectorFillLastDestination', 'mail', '\Bitrix\Mail\Integration\Main\UISelector\Handler', 'OnUISelectorFillLastDestination');
+
+			$eventManager->registerEventHandler('mail', 'onMailMessageNew', 'mail', '\Bitrix\Mail\Integration\Calendar\ICal\ICalMailEventManager', 'onMailMessageNew');
+			$eventManager->registerEventHandlerCompatible('im', 'OnGetNotifySchema', 'mail', '\Bitrix\Mail\Integration\Im\Notification', 'getSchema');
+
+			$eventManager->registerEventHandler('mail', 'onMailMessageNew', 'mail', '\Bitrix\Mail\Integration\Calendar\ICal\ICalMailEventManager', 'onMailMessageNew');
+
+			$eventManager->registerEventHandler('mobile', 'onRequestSyncMail', 'mail', '\Bitrix\Mail\Integration\SyncRequest', 'onRequestSyncMail');
+
+			$eventManager->registerEventHandler('calendar', 'OnAfterCalendarEventDelete', 'mail', '\Bitrix\Mail\Integration\Calendar\ICal\ICalMailEventManager', 'onUnbindEvent');
+
+			$eventManager->registerEventHandler('ai', 'onTuningLoad', 'mail', '\Bitrix\Mail\Integration\AI\EventHandler', 'onTuningLoad');
+			$eventManager->registerEventHandler('ai', 'onContextGetMessages', 'mail', '\Bitrix\Mail\Integration\AI\Controller', 'onContextGetMessages');
+
+			$eventManager->registerEventHandler('humanresources', 'OnMemberUpdated', 'mail', '\Bitrix\Mail\Integration\HumanResources\StructureEventHandler', 'onMemberUpdated');
+			$eventManager->registerEventHandler('humanresources', 'OnMemberAdded', 'mail', '\Bitrix\Mail\Integration\HumanResources\StructureEventHandler', 'onMemberAdded');
+			$eventManager->registerEventHandler('humanresources', 'OnMemberDeleted', 'mail', '\Bitrix\Mail\Integration\HumanResources\StructureEventHandler', 'onMemberDeleted');
 
 			RegisterModule("mail");
 
 			if (CModule::IncludeModule("mail"))
 			{
-				\Bitrix\Mail\Internal\Service\SourceGeneration\MigrationOperationSchema::clearCache();
-				\Bitrix\Mail\Internal\Service\SourceGeneration\ManualMigrationControlSchema::clearCache();
+				$errors = $DB->runSqlBatch($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/mail/install/db/' . $connection->getType() . '/install_ft.sql');
+				if ($errors === false)
+				{
+					\Bitrix\Mail\MailMessageTable::getEntity()->enableFullTextIndex('SEARCH_CONTENT');
+				}
 
 				$result = \Bitrix\Main\SiteTable::getList();
 				while (($site = $result->fetch()) !== false)
@@ -154,6 +187,20 @@ Class mail extends CModule
 				}
 			}
 
+			RegisterModuleDependences("pull", "OnGetDependentModule", "mail", "\\Bitrix\\Mail\\MailPullSchema", "OnGetDependentModule" );
+			RegisterModuleDependences('tasks', 'OnTaskDelete', 'mail', '\\Bitrix\\Mail\\Integration\\Intranet\\Secretary', 'onTaskDelete');
+
+			CAgent::AddAgent("CMailbox::CleanUp();", "mail", "N", 60*60*24);
+
+			$startTime = \ConvertTimeStamp(time() + \CTimeZone::GetOffset() + 600, 'FULL');
+			CAgent::AddAgent(
+				name: "\Bitrix\Mail\Access\Install\AccessInstaller::install();",
+				module: $this->MODULE_ID,
+				interval: 60,
+				next_exec: $startTime,
+				existError: false,
+			);
+
 			return true;
 		}
 	}
@@ -200,13 +247,17 @@ Class mail extends CModule
 	function UnInstallDB($arParams = array())
 	{
 		global $DB, $APPLICATION;
+		$connection = \Bitrix\Main\Application::getConnection();
 		$this->errors = false;
 
-		$dropTables = !array_key_exists("savedata", $arParams) || $arParams["savedata"] != "Y";
-
-		if($dropTables)
+		if(!array_key_exists("savedata", $arParams) || $arParams["savedata"] != "Y")
 		{
-			$this->deleteOptions();
+			$this->errors = $DB->RunSQLBatch($_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/mail/install/db/".$connection->getType()."/uninstall.sql");
+
+			if (\Bitrix\Main\Loader::includeModule('mail'))
+			{
+				\Bitrix\Mail\MailMessageTable::getEntity()->enableFullTextIndex('SEARCH_CONTENT', false);
+			}
 
 			if ($DB->TableExists('b_main_mail_sender') && $DB->Query("SELECT PARENT_MODULE_ID FROM b_main_mail_sender WHERE 1=0", true))
 			{
@@ -222,11 +273,40 @@ Class mail extends CModule
 			}
 		}
 
-		$migrationResult = $this->uninstallMigrations($dropTables);
-		if (!$migrationResult->isSuccess())
-		{
-			$this->errors = $migrationResult->getErrorMessages();
-		}
+		$eventManager = \Bitrix\Main\EventManager::getInstance();
+
+		$eventManager->unRegisterEventHandler('rest', 'OnRestServiceBuildDescription', 'mail', 'CMailRestService', 'OnRestServiceBuildDescription');
+
+		$eventManager->unRegisterEventHandler('main', 'OnAfterUserUpdate', 'mail', 'CMail', 'onUserUpdate');
+		$eventManager->unRegisterEventHandler('main', 'OnAfterUserDelete', 'mail', 'CMail', 'onUserDelete');
+
+		$eventManager->unRegisterEventHandler('main', 'OnBeforeSiteUpdate', 'mail', 'Bitrix\\Mail\\User', 'handleSiteUpdate');
+		$eventManager->unRegisterEventHandler('main', 'OnAfterSetOption_server_name', 'mail', 'Bitrix\\Mail\\User', 'handleServerNameUpdate');
+
+		$eventManager->unRegisterEventHandler('main', 'OnUserTypeBuildList', 'mail', 'Bitrix\\Mail\\MessageUserType', 'getUserTypeDescription');
+		$eventManager->unRegisterEventHandler('main', 'OnMailEventMailRead', 'mail', 'Bitrix\\Mail\\Helper\\MessageEventManager', 'onMailEventMailRead');
+
+		$eventManager->unRegisterEventHandler('main', 'OnUISelectorGetProviderByEntityType', 'mail', '\Bitrix\Mail\Integration\Main\UISelector\Handler', 'OnUISelectorGetProviderByEntityType');
+		$eventManager->unRegisterEventHandler('main', 'OnUISelectorFillLastDestination', 'mail', '\Bitrix\Mail\Integration\Main\UISelector\Handler', 'OnUISelectorFillLastDestination');
+
+		$eventManager->unRegisterEventHandler('mail', 'onMailMessageNew', 'mail', '\Bitrix\Mail\Integration\Calendar\ICal\ICalMailEventManager', 'onMailMessageNew');
+
+		$eventManager->unRegisterEventHandler('im', 'OnGetNotifySchema', 'mail', '\Bitrix\Mail\Integration\Im\Notification', 'getSchema');
+
+		$eventManager->unRegisterEventHandler('mail', 'onMailMessageNew', 'mail', '\Bitrix\Mail\Integration\Calendar\ICal\ICalMailEventManager', 'onMailMessageNew');
+		$eventManager->unRegisterEventHandler('calendar', 'OnAfterCalendarEventDelete', 'mail', '\Bitrix\Mail\Integration\Calendar\ICal\ICalMailEventManager', 'onUnbindEvent');
+
+		$eventManager->unRegisterEventHandler('mobile', 'onRequestSyncMail', 'mail', '\Bitrix\Mail\Integration\SyncRequest', 'onRequestSyncMail');
+
+		$eventManager->unRegisterEventHandler('ai', 'onTuningLoad', 'mail', '\Bitrix\Mail\Integration\AI\EventHandler', 'onTuningLoad');
+		$eventManager->unRegisterEventHandler('ai', 'onContextGetMessages', 'mail', '\Bitrix\Mail\Integration\AI\Controller', 'onContextGetMessages');
+
+		$eventManager->unRegisterEventHandler('humanresources', 'OnMemberUpdated', 'mail', '\Bitrix\Mail\Integration\HumanResources\StructureEventHandler', 'onMemberUpdated');
+		$eventManager->unRegisterEventHandler('humanresources', 'OnMemberAdded', 'mail', '\Bitrix\Mail\Integration\HumanResources\StructureEventHandler', 'onMemberAdded');
+		$eventManager->unRegisterEventHandler('humanresources', 'OnMemberDeleted', 'mail', '\Bitrix\Mail\Integration\HumanResources\StructureEventHandler', 'onMemberDeleted');
+
+		//delete agents
+		CAgent::RemoveModuleAgents("mail");
 
 		UnRegisterModule("mail");
 
@@ -305,12 +385,8 @@ Class mail extends CModule
 			$GLOBALS["errors"] = $this->errors;
 			$APPLICATION->IncludeAdminFile(Loc::getMessage("MAIL_INSTALL_TITLE"), $_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/mail/install/unstep2.php");
 		}
-	}
 
-	function deleteOptions(): void
-	{
-		Option::delete('mail', ['name' => 'mail_access_version']);
-		Option::delete('mail', ['name' => 'passwordless_sent_total_count']);
-		Option::delete('mail', ['name' => 'mailbox_connection_request_pending_count']);
+		UnRegisterModuleDependences("pull", "OnGetDependentModule", "mail", "\\Bitrix\\Mail\\MailPullSchema", "OnGetDependentModule" );
+		UnRegisterModuleDependences('tasks', 'OnTaskDelete', 'mail', '\\Bitrix\\Mail\\Integration\\Intranet\\Secretary', 'onTaskDelete');
 	}
 }

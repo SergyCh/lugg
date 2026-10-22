@@ -31,7 +31,7 @@ class BlocksBuilderParam extends Param
 		if (isset($this->builder))
 		{
 			$this->value = $this->builder->toArray();
-			$this->jsonValue = $this->builder->getJson();
+			$this->jsonValue = Common::jsonEncode($this->value);
 		}
 
 		return $this;
@@ -83,7 +83,7 @@ class BlocksBuilderParam extends Param
 			return $this->builder;
 		}
 
-		$builderResult = ServiceLocator::getInstance()->get(BuilderService::class)->get($this->value);
+		$builderResult = ServiceLocator::getInstance()->get(BuilderService::class)->create($this->value);
 		if (!$builderResult->isSuccess())
 		{
 			return null;

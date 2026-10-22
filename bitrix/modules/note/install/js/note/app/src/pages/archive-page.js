@@ -1,5 +1,4 @@
 import { NoteArchivePageComponent } from 'note.archive';
-import { NoteAnalytics } from 'note.analytics';
 import { ROUTE_NAME_DOCUMENT } from '../router/route-names';
 
 export const ArchivePage = {
@@ -16,7 +15,6 @@ export const ArchivePage = {
 				return;
 			}
 
-			NoteAnalytics.documentViewed('docs_list');
 			this.$router.push({
 				name: ROUTE_NAME_DOCUMENT,
 				params: { id: documentId },

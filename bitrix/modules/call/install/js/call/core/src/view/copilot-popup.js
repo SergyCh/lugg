@@ -42,7 +42,7 @@ export class CopilotPopup
 
 				return {
 					props: { className: 'bx-call-copilot-popup__button bx-call-copilot-popup__button_transparent' },
-					text: Loc.getMessage('CALL_COPILOT_POPUP_SETTINGS_DISABLED_MSGVER_1'),
+					text: Loc.getMessage('CALL_COPILOT_POPUP_SETTINGS_DISABLED'),
 				};
 			}
 
@@ -173,13 +173,13 @@ export class CopilotPopup
 								}),
 								Dom.create("div", {
 									props: { className: 'bx-call-copilot-popup__title-text' },
-									text: BX.message('CALL_COPILOT_POPUP_TITLE_MSGVER_1'),
+									text: BX.message('CALL_COPILOT_POPUP_TITLE'),
 								}),
 							],
 						}),
 						Dom.create("div", {
 							props: { className: 'bx-call-copilot-popup__description' },
-							text: BX.message('CALL_COPILOT_POPUP_LIST_TITLE_MSGVER_1'),
+							text: BX.message('CALL_COPILOT_POPUP_LIST_TITLE'),
 						}),
 						Dom.create("ul", {
 							props: { className: 'bx-call-copilot-popup__list' },

@@ -1,2 +1,0 @@
-<?php
-$MESS["MAIL_SIGNATURE_MIGRATION_STEPPER_TITLE"] = "Migrar assinaturas de e-mail";

@@ -10,31 +10,8 @@ class Factory
 {
 	public function create(
 		Row $row,
-		?string $textForActionColumn,
-		bool $isAnnulMarkEnabled = false
+		?string $textForActionColumn
 	): ActionCellTemplate
-	{
-		// Only a completed signer member can be annulled, so the mark always joins
-		// a finished state and never an active signing action.
-		$isAnnulled = $isAnnulMarkEnabled && $row->document->isAnnulled;
-		$templates = $this->createStateTemplates($row, $textForActionColumn, $isAnnulled);
-
-		if ($isAnnulled)
-		{
-			$templates = $this->withAnnulledLabel($templates);
-		}
-
-		return new CompositeTemplate($templates);
-	}
-
-	/**
-	 * @return ActionCellTemplate[]
-	 */
-	private function createStateTemplates(
-		Row $row,
-		?string $textForActionColumn,
-		bool $isAnnulled
-	): array
 	{
 		$action = $row->action;
 		$document = $row->document;
@@ -57,74 +34,45 @@ class Factory
 			{
 				if ($isDocumentStatusStoppedForEmployeeScenario && $downloadFileLink !== null)
 				{
-					return [
-						new RefusedDocumentTemplate($actionDate, $isAnnulled),
+					return new CompositeTemplate([
+						new RefusedDocumentTemplate($actionDate),
 						new DownloadLinkTemplate(
 							$downloadFileLink,
 							$textForActionColumn,
 						)
-					];
+					]);
 				}
 
 				if ($myMember->isDone())
 				{
-					return [
-						new SignedDocumentTemplate($document->signDate, $isAnnulled),
+					return new CompositeTemplate([
+						new SignedDocumentTemplate($document->signDate),
 						new DownloadLinkTemplate(
 							$downloadFileLink,
 							$textForActionColumn,
 						)
-					];
+					]);
 				}
 			}
 
 			if ($downloadFileLink !== null && $action === Action::VIEW)
 			{
-				return [
-					new ViewCellTemplate(
-						$document->sendDate,
-						$downloadFileLink,
-						$textForActionColumn,
-					)
-				];
+				return new ViewCellTemplate(
+					$document->sendDate,
+					$downloadFileLink,
+					$textForActionColumn,
+				);
 			}
 
-			return [
-				new CompletedActionTextTemplate(
-					$row,
-					$actionDate,
-				)
-			];
-		}
-
-		return [
-			new DefaultCompletedActionTextTemplate(
-				$textForActionColumn,
+			return new CompletedActionTextTemplate(
+				$row,
 				$actionDate,
-			)
-		];
-	}
-
-	/**
-	 * The mark belongs right under the state it comments on and above the download
-	 * link that closes the cell.
-	 *
-	 * @param ActionCellTemplate[] $templates
-	 * @return ActionCellTemplate[]
-	 */
-	private function withAnnulledLabel(array $templates): array
-	{
-		$label = new AnnulledLabelTemplate();
-		$lastTemplate = end($templates);
-		if ($lastTemplate instanceof DownloadLinkTemplate)
-		{
-			array_splice($templates, -1, 0, [$label]);
-
-			return $templates;
+			);
 		}
 
-		$templates[] = $label;
-
-		return $templates;
+		return new DefaultCompletedActionTextTemplate(
+			$textForActionColumn,
+			$actionDate,
+		);
 	}
 }

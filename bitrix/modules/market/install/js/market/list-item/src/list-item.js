@@ -1,3 +1,4 @@
+import { PopupInstall } from "market.popup-install";
 import { PopupUninstall } from "market.popup-uninstall";
 import { mapActions } from "ui.vue3.pinia";
 import { marketInstallState } from "market.install-store";
@@ -6,16 +7,13 @@ import { RatingStars } from "market.rating-stars";
 import { BIcon, Set } from 'ui.icon-set.api.vue';
 import { MenuManager } from "main.popup";
 import { MarketLinks } from "market.market-links";
-import { Extension, Runtime } from 'main.core';
-import { markRaw, nextTick } from 'ui.vue3';
+import { Extension } from 'main.core';
 
 import "./list-item.css";
 
-let popupInstallLoadingPromise = null;
-
 export const ListItem = {
 	components: {
-		PopupUninstall, BIcon, RatingStars
+		PopupInstall, PopupUninstall, BIcon, RatingStars
 	},
 	props: [
 		'item', 'params', 'index',
@@ -31,7 +29,6 @@ export const ListItem = {
 			favoriteProcess: false,
 			favoriteProcessStart: false,
 			MarketLinks: MarketLinks,
-			popupInstallComponent: null,
 		}
 	},
 	computed: {
@@ -93,7 +90,7 @@ export const ListItem = {
 				return name;
 			}
 
-			return name.replace(/CoPilot|Copilot|BitrixGPT/gi, copilotName);
+			return name.replace(/CoPilot/g, copilotName);
 		},
 	},
 	mounted: function() {
@@ -281,42 +278,10 @@ export const ListItem = {
 			});
 		},
 		updateApp: function () {
-			void this.showInstallPopupOnDemand(true);
+			this.setAppInfo(this.item);
+			this.showInstallPopup(true);
 		},
-		showInstallPopupOnDemand(isUpdate = false) {
-			if (popupInstallLoadingPromise)
-			{
-				return popupInstallLoadingPromise;
-			}
-
-			this.prepareInstallContext(this.item, this.item.LICENSE);
-
-			if (this.popupInstallComponent)
-			{
-				this.showInstallPopup(isUpdate);
-
-				return Promise.resolve();
-			}
-
-			popupInstallLoadingPromise = Promise.resolve()
-				.then(() => Runtime.loadExtension('market.popup-install'))
-				.then(({ PopupInstall }) => {
-					this.popupInstallComponent = markRaw(PopupInstall);
-
-					return nextTick();
-				})
-				.then(() => this.showInstallPopup(isUpdate))
-				.catch(() => {
-					this.showError(this.$Bitrix.Loc.getMessage('MARKET_INSTALL_POPUP_LOAD_ERROR'));
-				})
-				.finally(() => {
-					popupInstallLoadingPromise = null;
-				})
-			;
-
-			return popupInstallLoadingPromise;
-		},
-		...mapActions(marketInstallState, ['showInstallPopup', 'prepareInstallContext', 'showError']),
+		...mapActions(marketInstallState, ['showInstallPopup', 'setAppInfo',]),
 		...mapActions(marketUninstallState, ['deleteAction', 'setDeleteActionInfo']),
 	},
 	template: `
@@ -497,9 +462,8 @@ export const ListItem = {
 		</template>
 		<div v-if="$parent.isInstalledList">
 			<div style="display: none">
-				<component
-					:is="popupInstallComponent"
-					v-if="popupInstallComponent && item.BUTTONS.UPDATE === 'Y'"
+				<PopupInstall
+					v-if="item.BUTTONS.UPDATE === 'Y'"
 					:appInfo="item"
 					:licenseInfo="item.LICENSE"
 				/>

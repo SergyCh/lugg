@@ -26,10 +26,7 @@ final class FillPreliminarySegments
 
 		$addedSegments = [];
 
-		$collection = $controller->getList([
-			'select' => ['CODE'],
-			'limit' => 0,
-		]);
+		$collection = $controller->getList();
 		$codes = $collection->getCodeList();
 
 		foreach ($this->getData() as $data)

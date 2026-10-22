@@ -14,4 +14,3 @@ $MESS["CRM_AI_FORM_FILL_MERGER_TRANSCRIPTION"] = "Transkription";
 $MESS["CRM_AI_FORM_FILL_TOOLBAR_BUTTON_APPLY_ALL"] = "Alle Vorschläge anwenden";
 $MESS["CRM_AI_FORM_FILL_TOOLBAR_BUTTON_ROLLBACK"] = "Vorherige Werte wiederherstellen";
 $MESS["CRM_AI_FORM_FILL_TOOLBAR_CONFLICT_COUNT_TITLE"] = "Schlägt neue Feldwerte vor:";
-$MESS["CRM_AI_FORM_FILL_MERGER_LOAD_ERROR"] = "Die Felder konnten nicht geladen werden.";

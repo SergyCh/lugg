@@ -6,11 +6,10 @@ use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Access\Model\DashboardAccessItem;
 use Bitrix\BIConnector\Access\Service\DashboardGroupService;
-use Bitrix\BIConnector\Public\Command\Dashboard\InstallDashboardCommand;
 use Bitrix\BIConnector\Public\Command\DashboardChat\DashboardDiscussionChatResult;
 use Bitrix\BIConnector\Public\Command\DashboardChat\GetOrCreateDashboardDiscussionChatCommand;
 use Bitrix\BIConnector\Integration\Superset\Integrator\Request\IntegratorResponse;
-use Bitrix\BIConnector\Integration\Superset\Integrator\IntegratorFactory;
+use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
 use Bitrix\BIConnector\Integration\Superset\Model;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardGroupBindingTable;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardGroupTable;
@@ -18,20 +17,15 @@ use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardTable;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardTagTable;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetTagTable;
 use Bitrix\BIConnector\Integration\Superset\SupersetController;
-use Bitrix\BIConnector\Internal\Integration\AiAssistant\BitrixGptBiAnnouncement;
 use Bitrix\BIConnector\Superset\ActionFilter\BIConstructorAccess;
 use Bitrix\BIConnector\Superset\Dashboard\EmbeddedFilter;
 use Bitrix\BIConnector\Superset\Dashboard\ExternalFilter\RlsRuleBuilder;
-use Bitrix\BIConnector\Superset\Demo\DemoService;
 use Bitrix\BIConnector\Public\Command\Share\CreateShareCommand;
 use Bitrix\BIConnector\Public\Command\Share\DeactivateShareCommand;
 use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
 use Bitrix\BIConnector\Superset\Dashboard\ScreenshotExporter;
 use Bitrix\BIConnector\Superset\Grid\DashboardGrid;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\Dashboard\DemoAction;
 use Bitrix\BIConnector\Superset\Dashboard\UrlParameter;
-use Bitrix\BIConnector\Superset\Error\IntegrationErrorPresenter;
-use Bitrix\BIConnector\Superset\Error\UserFacingError;
 use Bitrix\BIConnector\Superset\Logger\Logger;
 use Bitrix\BIConnector\Superset\MarketAccessManager;
 use Bitrix\BIConnector\Superset\MarketDashboardManager;
@@ -56,11 +50,6 @@ class Dashboard extends Controller
 {
 	private const TOP_MENU_DASHBOARDS_OPTION_NAME = 'top_menu_dashboards';
 	private const PINNED_DASHBOARDS_OPTION_NAME = 'grid_pinned_dashboards';
-	private const DEMO_ERROR_UNAVAILABLE = 'DEMO_UNAVAILABLE';
-	private const DEMO_ERROR_INVALID_REPORT_CODE = 'DEMO_INVALID_REPORT_CODE';
-	private const DEMO_REPORT_CODE_MAX_LENGTH = 128;
-	private const BITRIXGPT_BI_ANNOUNCE_LOCK_PREFIX = 'biconnector.bitrixgpt-bi-announce.';
-	private const CONSTRUCTOR_WORKSPACE_PATH = '/dashboard/list/';
 
 	/**
 	 * @return array
@@ -90,11 +79,6 @@ class Dashboard extends Controller
 				BIConstructorAccess::class
 			],
 		];
-		$configureActions['getDemoEmbeddedCredentials'] = [
-			'-prefilters' => [
-				BIConstructorAccess::class,
-			],
-		];
 
 		return $configureActions;
 	}
@@ -109,16 +93,16 @@ class Dashboard extends Controller
 				$dashboardId = (int)$id;
 				if ($dashboardId <= 0)
 				{
-					$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ERROR_NOT_FOUND')));
+					$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ERROR_NOT_FOUND')));
 
 					return null;
 				}
 
-				$superset = new SupersetController();
+				$superset = new SupersetController(Integrator::getInstance());
 				$dashboard = $superset->getDashboardRepository()->getById($dashboardId);
 				if (!$dashboard)
 				{
-					$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ERROR_NOT_FOUND')));
+					$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ERROR_NOT_FOUND')));
 
 					return null;
 				}
@@ -132,35 +116,35 @@ class Dashboard extends Controller
 	{
 		if (!AccessController::getCurrent()->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_COPY, $dashboard))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_COPY')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_COPY')));
 
 			return null;
 		}
 
-		$superset = new SupersetController();
-		$integrator = $superset->getIntegrator();
-		$externalId = (int)$dashboard->getExternalId();
+		$integrator = Integrator::getInstance();
+		$superset = new SupersetController($integrator);
+		$externalId = $dashboard->getExternalId();
 
-		if ($externalId <= 0)
+		if ((int)$externalId <= 0)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ERROR_NOT_FOUND')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ERROR_NOT_FOUND')));
 
 			return null;
 		}
 		$newTitle = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_COPIED_DASHBOARD_TITLE', [
 			'#DASHBOARD_TITLE#' => $dashboard->getTitle(),
-		])  ?? '';
+		]);
 		$response = $integrator->copyDashboard($externalId, $newTitle);
 		/** @var array $data */
 		$data = $response->getData();
 		if (!$data)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_COPY_ERROR')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_COPY_ERROR')));
 
 			return null;
 		}
 
-		$copiedDashboardExternalId = (int)($data['id'] ?? 0);
+		$copiedDashboardExternalId = (int)$data['id'];
 		$title = $data['title'] ?? '';
 		$filter = new EmbeddedFilter\DateTime($dashboard);
 
@@ -188,7 +172,7 @@ class Dashboard extends Controller
 		$addResult = SupersetDashboardTable::add($addData);
 		if (!$addResult->isSuccess())
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_COPY_ERROR')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_COPY_ERROR')));
 
 			return null;
 		}
@@ -240,7 +224,6 @@ class Dashboard extends Controller
 			$groupIds = $dashboard->getOrmObject()->getGroups()?->getIdList() ?? [];
 			DashboardGroupService::saveDashboardGroupBindings($newDashboard->getId(), $groupIds);
 			$newDashboard->getOrmObject()->unsetGroups();
-			DashboardManager::notifyDashboardListChanged();
 
 			$gridRow = DashboardGrid::prepareDashboardRowData($newDashboard, ['IS_ACCESS_ALLOWED' => true]);
 			$data['id'] = $copiedDashboardId;
@@ -258,23 +241,23 @@ class Dashboard extends Controller
 	{
 		if (!MarketDashboardManager::getInstance()->isExportEnabled())
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EXPORT')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EXPORT')));
 
 			return null;
 		}
 
 		if (!AccessController::getCurrent()->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_EXPORT, $dashboard))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EXPORT')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EXPORT')));
 
 			return null;
 		}
 
-		$integrator = IntegratorFactory::getInstance();
-		$externalDashboardId = (int)$dashboard->getExternalId();
-		if ($externalDashboardId <= 0)
+		$integrator = Integrator::getInstance();
+		$externalDashboardId = $dashboard->getExternalId();
+		if ((int)$externalDashboardId <= 0)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ERROR_NOT_FOUND')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ERROR_NOT_FOUND')));
 
 			return null;
 		}
@@ -325,7 +308,7 @@ class Dashboard extends Controller
 		$response = $integrator->exportDashboard($externalDashboardId, $dashboardSettings);
 		if ($response->hasErrors())
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_EXPORT_ERROR')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_EXPORT_ERROR')));
 
 			return null;
 		}
@@ -334,11 +317,11 @@ class Dashboard extends Controller
 		$data = $response->getData();
 		if ($data)
 		{
-			$contentSize = $data['contentSize'] ?? 0;
-			$filePath = $data['filePath'] ?? '';
+			$contentSize = $data['contentSize'];
+			$filePath = $data['filePath'];
 			if ((int)$contentSize <= 0)
 			{
-				$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_EXPORT_ERROR')));
+				$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_EXPORT_ERROR')));
 
 				return null;
 			}
@@ -353,7 +336,7 @@ class Dashboard extends Controller
 	{
 		if (!AccessController::getCurrent()->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_DELETE, $dashboard))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_DELETE')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_DELETE')));
 
 			return null;
 		}
@@ -368,7 +351,7 @@ class Dashboard extends Controller
 
 		if ($hasCopiedDashboards)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DELETE_ERROR_COPIED')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DELETE_ERROR_COPIED')));
 
 			return null;
 		}
@@ -378,7 +361,7 @@ class Dashboard extends Controller
 			&& $dashboard->isSystemDashboard()
 		)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DELETE_ERROR_SYSTEM')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DELETE_ERROR_SYSTEM')));
 
 			return null;
 		}
@@ -389,10 +372,7 @@ class Dashboard extends Controller
 			$relatedItemsResult = MarketDashboardManager::getInstance()->getMarketDashboardReusedEntities([$dashboardId]);
 			if (!$relatedItemsResult->isSuccess())
 			{
-				$this->addError(IntegrationErrorPresenter::present(
-					$relatedItemsResult->getErrors(),
-					Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RELATED_ITEMS_ERROR'),
-				));
+				$this->addErrors($relatedItemsResult->getErrors());
 
 				return null;
 			}
@@ -400,7 +380,7 @@ class Dashboard extends Controller
 			$relatedItems = $relatedItemsResult->getData();
 			if (!empty($relatedItems[$dashboardId]))
 			{
-				$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DELETE_ERROR_HAS_RELATED_ENTITIES')));
+				$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DELETE_ERROR_HAS_RELATED_ENTITIES')));
 
 				return null;
 			}
@@ -428,7 +408,7 @@ class Dashboard extends Controller
 		if ($dashboard->isCustomDashboard())
 		{
 			$externalDashboardId = $dashboard->getExternalId();
-			$response = IntegratorFactory::getInstance()->deleteDashboard([$externalDashboardId], $dashboard->isMarketDashboard());
+			$response = Integrator::getInstance()->deleteDashboard([$externalDashboardId], $dashboard->isMarketDashboard());
 			if ($response->hasErrors())
 			{
 				if ($response->getStatus() === IntegratorResponse::STATUS_NOT_FOUND)
@@ -437,7 +417,7 @@ class Dashboard extends Controller
 
 					return true;
 				}
-				$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DELETE_ERROR')));
+				$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DELETE_ERROR')));
 
 				return null;
 			}
@@ -459,10 +439,7 @@ class Dashboard extends Controller
 		$relatedItemsResult = MarketDashboardManager::getInstance()->getMarketDashboardReusedEntities([$dashboardId]);
 		if (!$relatedItemsResult->isSuccess())
 		{
-			$this->addError(IntegrationErrorPresenter::present(
-				$relatedItemsResult->getErrors(),
-				Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RELATED_ITEMS_ERROR'),
-			));
+			$this->addErrors($relatedItemsResult->getErrors());
 
 			return null;
 		}
@@ -480,7 +457,7 @@ class Dashboard extends Controller
 	{
 		if (!AccessController::getCurrent()->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW, $dashboard))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
 
 			return null;
 		}
@@ -488,7 +465,7 @@ class Dashboard extends Controller
 		$currentUserId = (int)$user->getId();
 		if ($currentUserId <= 0)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DISCUSSION_CHAT_OPEN_ERROR')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DISCUSSION_CHAT_OPEN_ERROR')));
 
 			return null;
 		}
@@ -509,7 +486,7 @@ class Dashboard extends Controller
 
 		if (!$commandResult instanceof DashboardDiscussionChatResult)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DISCUSSION_CHAT_OPEN_ERROR')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DISCUSSION_CHAT_OPEN_ERROR')));
 
 			return null;
 		}
@@ -517,7 +494,7 @@ class Dashboard extends Controller
 		$chatId = (int)$commandResult->getChatId();
 		if ($chatId <= 0)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DISCUSSION_CHAT_OPEN_ERROR')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DISCUSSION_CHAT_OPEN_ERROR')));
 
 			return null;
 		}
@@ -564,7 +541,7 @@ class Dashboard extends Controller
 		$accessController = AccessController::getCurrent();
 		if (!$accessController->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW, $dashboard))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
 
 			return null;
 		}
@@ -646,51 +623,6 @@ class Dashboard extends Controller
 		];
 	}
 
-	public function getDemoEmbeddedCredentialsAction(string $reportCode): ?array
-	{
-		$demoService = new DemoService();
-		if (!$demoService->isAvailable())
-		{
-			$this->addError(new UserFacingError(
-				Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DEMO_ERROR_UNAVAILABLE'),
-				self::DEMO_ERROR_UNAVAILABLE
-			));
-
-			return null;
-		}
-
-		$reportCode = trim($reportCode);
-		if (
-			mb_strlen($reportCode) > self::DEMO_REPORT_CODE_MAX_LENGTH
-			|| !DemoAction::isReportCodeRoutable($reportCode)
-		)
-		{
-			$this->addError(new UserFacingError(
-				Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_DEMO_ERROR_INVALID_REPORT_CODE'),
-				self::DEMO_ERROR_INVALID_REPORT_CODE
-			));
-
-			return null;
-		}
-
-		$result = $demoService->getCredentials($reportCode);
-
-		$credentials = null;
-		if ($result->credentials !== null)
-		{
-			$credentials = [
-				'uuid' => $result->credentials->uuid,
-				'guestToken' => $result->credentials->guestToken,
-				'supersetDomain' => $result->credentials->supersetDomain,
-			];
-		}
-
-		return [
-			'state' => $result->state->value,
-			'credentials' => $credentials,
-		];
-	}
-
 	/**
 	 * @param Model\Dashboard $dashboard
 	 *
@@ -707,7 +639,7 @@ class Dashboard extends Controller
 		$accessController = AccessController::getCurrent();
 		if (!$accessController->check(ActionDictionary::ACTION_BIC_DASHBOARD_EDIT, $accessItem))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
 
 			return null;
 		}
@@ -733,10 +665,57 @@ class Dashboard extends Controller
 	 */
 	public function installDashboardAction(Model\Dashboard $dashboard): ?bool
 	{
-		$result = (new InstallDashboardCommand($dashboard->getId()))->run();
-		if (!$result->isSuccess())
+		if ($dashboard->getStatus() !== SupersetDashboardTable::DASHBOARD_STATUS_NOT_INSTALLED)
 		{
-			$this->addErrors($result->getErrors());
+			return true;
+		}
+
+		if (!AccessController::getCurrent()->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW, $dashboard))
+		{
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
+
+			return null;
+		}
+
+		if ($dashboard->isCustomDashboard())
+		{
+			$response = Integrator::getInstance()->createEmptyDashboard([
+				'name' => $dashboard->getTitle(),
+			]);
+
+			if ($response->getErrors())
+			{
+				$this->addError(new Error('Error creating dashboard'));
+
+				return null;
+			}
+
+			$responseData = $response->getData();
+
+			$dashboard
+				->getOrmObject()
+				->setExternalId((int)$responseData['body']['id'])
+				->setStatus(SupersetDashboardTable::DASHBOARD_STATUS_DRAFT)
+				->save()
+			;
+
+			DashboardManager::notifyDashboardStatus($dashboard->getId(), SupersetDashboardTable::DASHBOARD_STATUS_DRAFT);
+
+			return true;
+		}
+
+		$appId = $dashboard->getAppId();
+		if (!$appId)
+		{
+			$this->addError(new Error('No app id in dashboard to install'));
+
+			return null;
+		}
+
+		$installResult = MarketDashboardManager::getInstance()->installApplication($appId);
+		if (!$installResult->isSuccess())
+		{
+			$this->addErrors($installResult->getErrors());
 
 			return null;
 		}
@@ -748,7 +727,7 @@ class Dashboard extends Controller
 	{
 		if (!AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_DASHBOARD_TAG_MODIFY))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_TAG_MODIFY')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_TAG_MODIFY')));
 
 			return null;
 		}
@@ -807,7 +786,7 @@ class Dashboard extends Controller
 	 */
 	public function getSupersetEntityLoginUrlAction(string $entityUrl): ?string
 	{
-		$loginUrl = (new SupersetController())->getLoginUrl();
+		$loginUrl = (new SupersetController(Integrator::getInstance()))->getLoginUrl();
 
 		if ($loginUrl)
 		{
@@ -822,47 +801,17 @@ class Dashboard extends Controller
 		return $entityUrl;
 	}
 
-	public function getConstructorUrlAction(): ?string
-	{
-		$canEdit = AccessController::getCurrent()->check(
-			ActionDictionary::ACTION_BIC_DASHBOARD_EDIT,
-		);
-
-		if (!$canEdit)
-		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_CONSTRUCTOR')));
-
-			return null;
-		}
-
-		$loginUrl = (new SupersetController())->getLoginUrl();
-
-		if (!$loginUrl)
-		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_OPEN_CONSTRUCTOR_ERROR')));
-
-			return null;
-		}
-
-		$url = new Uri($loginUrl);
-		$url->addParams([
-			'next' => self::CONSTRUCTOR_WORKSPACE_PATH,
-		]);
-
-		return $url->getLocator();
-	}
-
 	public function getEditUrlAction(Model\Dashboard $dashboard, string $editUrl): ?string
 	{
 		$canEdit = AccessController::getCurrent()->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_EDIT, $dashboard);
 		if (!$canEdit)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EDIT')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EDIT')));
 
 			return null;
 		}
 
-		$loginUrl = (new SupersetController())->getLoginUrl();
+		$loginUrl = (new SupersetController(Integrator::getInstance()))->getLoginUrl();
 
 		if ($loginUrl)
 		{
@@ -882,15 +831,15 @@ class Dashboard extends Controller
 		$canEdit = AccessController::getCurrent()->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_EDIT, $dashboard);
 		if (!$canEdit)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EDIT')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EDIT')));
 
 			return;
 		}
 
-		$supersetController = new SupersetController();
+		$supersetController = new SupersetController(Integrator::getInstance());
 		if (!$supersetController->isSupersetEnabled() || SupersetInitializer::isSupersetUnavailable())
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_UNAVAILABLE')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_UNAVAILABLE')));
 
 			return;
 		}
@@ -910,30 +859,30 @@ class Dashboard extends Controller
 
 		if (empty($dashboard->getEditUrl()))
 		{
-			$errorMsg = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_CANNOT_EDIT_TITLE_NOT_FOUND') ?? '';
+			$errorMsg = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_CANNOT_EDIT_TITLE_NOT_FOUND');
 
-			return $result->addError(new UserFacingError($errorMsg));
+			return $result->addError(new Error($errorMsg));
 		}
 
 		if (empty($newTitle))
 		{
-			$errorMsg = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_CANNOT_EDIT_TITLE_NOT_EMPTY') ?? '';
+			$errorMsg = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_CANNOT_EDIT_TITLE_NOT_EMPTY');
 
-			return $result->addError(new UserFacingError($errorMsg));
+			return $result->addError(new Error($errorMsg));
 		}
 
 		if (!$dashboard->isAvailableDashboard())
 		{
-			$errorMsg = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_CANNOT_EDIT_TITLE_NOT_READY') ?? '';
+			$errorMsg = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_CANNOT_EDIT_TITLE_NOT_READY');
 
-			return $result->addError(new UserFacingError($errorMsg));
+			return $result->addError(new Error($errorMsg));
 		}
 
 		if ($dashboard->getType() !== SupersetDashboardTable::DASHBOARD_TYPE_CUSTOM)
 		{
-			$errorMsg = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_CANNOT_EDIT_TITLE_ONLY_CUSTOM_MSGVER_1') ?? '';
+			$errorMsg = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_CANNOT_EDIT_TITLE_ONLY_CUSTOM_MSGVER_1');
 
-			return $result->addError(new UserFacingError($errorMsg));
+			return $result->addError(new Error($errorMsg));
 		}
 
 		$changeResult = $dashboard->changeTitle($newTitle);
@@ -948,9 +897,9 @@ class Dashboard extends Controller
 			$errorMsgDesc = htmlspecialcharsbx(implode(', ', $errorsMsg));
 			Logger::logErrors([new Error("Unhandled error while change dashboard (ID: {$dashboard->getId()}) title: {$errorMsgDesc}")]);
 
-			$errorMsg = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_CANNOT_EDIT_TITLE_UNHANDLED') ?? '';
+			$errorMsg = Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_RENAME_ERROR_CANNOT_EDIT_TITLE_UNHANDLED');
 
-			return $result->addError(new UserFacingError($errorMsg));
+			return $result->addError(new Error($errorMsg));
 		}
 
 		return $result;
@@ -1001,7 +950,7 @@ class Dashboard extends Controller
 		$accessController = AccessController::getCurrent();
 		if (!$accessController->check(ActionDictionary::ACTION_BIC_DASHBOARD_EDIT, $accessItem))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EDIT')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EDIT')));
 
 			return null;
 		}
@@ -1119,7 +1068,7 @@ class Dashboard extends Controller
 	{
 		if (!AccessController::getCurrent()->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_EXPORT, $dashboard))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EXPORT')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_EXPORT')));
 
 			return null;
 		}
@@ -1194,21 +1143,21 @@ class Dashboard extends Controller
 		$accessController = AccessController::getCurrent();
 		if (!$accessController->check(ActionDictionary::ACTION_BIC_DASHBOARD_SHARE))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_SHARE')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_SHARE')));
 
 			return null;
 		}
 
 		if (!$accessController->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW, $dashboard))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
 
 			return null;
 		}
 
 		if (mb_strlen($password) < 8 || mb_strlen($password) > 32)
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_SHARE_PASSWORD_LENGTH_ERROR')));
+			$this->addError(new Error('Password must be 8-32 characters.'));
 
 			return null;
 		}
@@ -1229,7 +1178,7 @@ class Dashboard extends Controller
 		// Extract defaults from dashboard's native filter config in Superset.
 		if ($externalFilterValues === null)
 		{
-			$superset = new SupersetController();
+			$superset = new SupersetController(Integrator::getInstance());
 			$proxyDashboard = $superset->getDashboardRepository()->getById($dashboard->getId(), true);
 			if ($proxyDashboard)
 			{
@@ -1278,14 +1227,14 @@ class Dashboard extends Controller
 		$accessController = AccessController::getCurrent();
 		if (!$accessController->check(ActionDictionary::ACTION_BIC_DASHBOARD_SHARE))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_SHARE')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_SHARE')));
 
 			return null;
 		}
 
 		if (!$accessController->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW, $dashboard))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
 
 			return null;
 		}
@@ -1312,14 +1261,14 @@ class Dashboard extends Controller
 		$accessController = AccessController::getCurrent();
 		if (!$accessController->check(ActionDictionary::ACTION_BIC_DASHBOARD_SHARE))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_SHARE')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_SHARE')));
 
 			return null;
 		}
 
 		if (!$accessController->checkByEntity(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW, $dashboard))
 		{
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_ACCESS_ERROR_VIEW')));
 
 			return null;
 		}
@@ -1341,11 +1290,7 @@ class Dashboard extends Controller
 		}
 		catch (\Exception $e)
 		{
-			Logger::logErrors(
-				[new Error($e->getMessage())],
-				['EXCEPTION_CODE' => $e->getCode()],
-			);
-			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_DASHBOARD_SHARE_REVOKE_ERROR')));
+			$this->addError(new Error($e->getMessage(), $e->getCode()));
 
 			return null;
 		}
@@ -1369,54 +1314,5 @@ class Dashboard extends Controller
 		return [
 			'filePath' => $filePath,
 		];
-	}
-
-	/**
-	 * Spends the single show of the BitrixGPT announcement for the current user.
-	 * Parallel tabs race for the same personal mark, so the check and the write go under a user lock.
-	 */
-	public function claimBitrixGptBiAnnouncementAction(CurrentUser $user): array
-	{
-		$userId = (int)$user->getId();
-		if ($userId <= 0)
-		{
-			return ['claimed' => false];
-		}
-
-		// A page rendered before the campaign ended could still be open: the server has the final
-		// say on the date, so a stale tab neither shows the announcement nor spends the show.
-		if (BitrixGptBiAnnouncement::isTerminated())
-		{
-			return ['claimed' => false];
-		}
-
-		$connection = Application::getConnection();
-		$lockKey = self::BITRIXGPT_BI_ANNOUNCE_LOCK_PREFIX . $userId;
-		if (!$connection->lock($lockKey, 0))
-		{
-			return ['claimed' => false];
-		}
-
-		try
-		{
-			if (BitrixGptBiAnnouncement::isShownForUser($userId))
-			{
-				return ['claimed' => false];
-			}
-
-			$saved = \CUserOptions::setOption(
-				category: BitrixGptBiAnnouncement::USER_OPTION_CATEGORY,
-				name: BitrixGptBiAnnouncement::USER_OPTION_NAME,
-				value: time(),
-				bCommon: false,
-				user_id: $userId,
-			);
-
-			return ['claimed' => $saved === true];
-		}
-		finally
-		{
-			$connection->unlock($lockKey);
-		}
 	}
 }

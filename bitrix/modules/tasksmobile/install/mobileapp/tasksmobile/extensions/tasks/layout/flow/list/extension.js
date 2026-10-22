@@ -5,7 +5,6 @@ jn.define('tasks/layout/flow/list', (require, exports, module) => {
 	const { Loc } = require('loc');
 	const { RunActionExecutor } = require('rest/run-action-executor');
 	const { StatusBlock } = require('ui-system/blocks/status-block');
-	const { UnsupportedFeature, UnsupportedFeaturePreset } = require('tasks/unsupported-feature');
 	const { StatefulList } = require('layout/ui/stateful-list');
 	const { TypeGenerator } = require('layout/ui/stateful-list/type-generator');
 	const { batchActions } = require('statemanager/redux/batched-actions');
@@ -184,8 +183,7 @@ jn.define('tasks/layout/flow/list', (require, exports, module) => {
 		prefetchAssets()
 		{
 			void downloadImages([
-				this.getFlowStatusBlockEmptyStateImage(),
-				this.getFlowUnsupportedFeatureImage(),
+				this.getEmptyListImage(),
 			]);
 		}
 
@@ -357,19 +355,16 @@ jn.define('tasks/layout/flow/list', (require, exports, module) => {
 		};
 
 		onItemClick = (flowId) => {
-			if (flowId === FLOWS_INFO_ITEM_ID)
+			const flow = selectById(getState(), flowId);
+			if (!flow)
 			{
 				return;
 			}
 
-			const flow = selectById(getState(), flowId);
-			if (flow)
+			const type = this.getItemType(flow);
+			if (type === ListItemType.SIMILAR_FLOW || type === ListItemType.PROMO_FLOW)
 			{
-				const type = this.getItemType(flow);
-				if (type === ListItemType.SIMILAR_FLOW || type === ListItemType.PROMO_FLOW)
-				{
-					return;
-				}
+				return;
 			}
 
 			void requireLazy('tasks:layout/flow/detail').then(({ FlowDetail }) => {
@@ -672,77 +667,66 @@ jn.define('tasks/layout/flow/list', (require, exports, module) => {
 			return [];
 		}
 
-		getFlowStatusBlockEmptyStateImage()
+		getEmptyListImage()
 		{
-			return makeLibraryImagePath('zefir-flow-search.png', 'empty-states', 'tasks');
-		}
-
-		getFlowUnsupportedFeatureImage()
-		{
-			return makeLibraryImagePath('zefir-flow-list.png', 'empty-states', 'tasks');
+			return makeLibraryImagePath('flow-list.svg', 'empty-states', 'tasks');
 		}
 
 		getEmptyListComponent()
 		{
-			if (this.shouldRenderUnsupportedFeature())
-			{
-				return new UnsupportedFeature({
-					layout: this.layout,
-					type: UnsupportedFeaturePreset.FLOWS,
-				});
-			}
+			const { title, description, uri } = this.getEmptyListProps();
 
-			const { title, description, image } = this.getStatusBlockEmptyListProps();
+			const imageParams = {
+				resizeMode: 'contain',
+				style: {
+					width: 327,
+					height: 140,
+				},
+				svg: { uri },
+			};
 
 			return StatusBlock({
 				testId: 'flow-status-block',
 				title,
 				description,
 				emptyScreen: true,
-				image: Image(image),
+				image: Image(imageParams),
 				onRefresh: this.onPullToRefresh,
 			});
 		}
 
-		shouldRenderUnsupportedFeature()
+		getEmptyListProps()
 		{
-			return this.isFlowsList()
-				&& this.flowListFilter.isSearchStringEmpty()
-				&& this.flowListFilter.isEmptyCounter()
-				&& this.flowListFilter.isRoleForAll()
-				&& this.flowListFilter.isEmptyPreset();
-		}
+			let title = '';
+			let description = '';
+			const uri = this.getEmptyListImage();
 
-		getStatusBlockEmptyListProps()
-		{
 			if (this.isFlowsList())
 			{
-				return {
-					title: Loc.getMessage('M_TASKS_FLOW_LIST_SEARCH_EMPTY_TITLE_MSGVER_1'),
-					description: Loc.getMessage('M_TASKS_FLOW_LIST_SEARCH_EMPTY_DESCRIPTION_MSGVER_1'),
-					image: {
-						resizeMode: 'contain',
-						style: {
-							width: 199,
-							height: 158,
-						},
-						uri: this.getFlowStatusBlockEmptyStateImage(),
-					},
-				};
+				const isEmptySearch = (
+					this.flowListFilter.isSearchStringEmpty()
+					&& this.flowListFilter.isEmptyCounter()
+					&& this.flowListFilter.isRoleForAll()
+					&& this.flowListFilter.isEmptyPreset()
+				);
+				if (isEmptySearch)
+				{
+					title = Loc.getMessage('M_TASKS_FLOW_LIST_EMPTY_TITLE');
+					description = Loc.getMessage('M_TASKS_FLOW_LIST_EMPTY_DESCRIPTION');
+				}
+				else
+				{
+					title = Loc.getMessage('M_TASKS_FLOW_LIST_TITLE');
+					description = Loc.getMessage('M_TASKS_FLOW_LIST_DESCRIPTION');
+				}
+			}
+			else
+			{
+				title = Loc.getMessage('M_TASKS_FLOW_LIST_SIMILAR_EMPTY_TITLE');
+				description = Loc.getMessage('M_TASKS_FLOW_LIST_SIMILAR_EMPTY_DESCRIPTION');
 			}
 
-			return {
-				title: Loc.getMessage('M_TASKS_FLOW_LIST_SIMILAR_EMPTY_TITLE'),
-				description: Loc.getMessage('M_TASKS_FLOW_LIST_SIMILAR_EMPTY_DESCRIPTION'),
-				image: {
-					resizeMode: 'contain',
-					style: {
-						width: 156,
-						height: 140,
-					},
-					uri: this.getFlowStatusBlockEmptyStateImage(),
-				},
-			};
+			return { title, description, uri };
 		}
 	}
 

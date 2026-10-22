@@ -1,6 +1,5 @@
 <?php
 $MESS["IMOL_OPERATOR_ERROR_ACCESS_DENIED"] = "Сіз бұл сөйлесуді аша алмайсыз, өйткені сіздің құқықтарыңыз жеткіліксіз.";
-$MESS["IMOL_OPERATOR_ERROR_ANSWER_ALREADY_TAKEN"] = "Диалогты басқа оператор қабылдады";
 $MESS["IMOL_OPERATOR_ERROR_CANT_OPEN_NEW_DIALOG"] = "Параллель диалогты бастау мүмкін болмады.
 Сіз бұл диалогты жауып, жаңасын бастай аласыз";
 $MESS["IMOL_OPERATOR_ERROR_CANT_OPEN_NEW_DIALOG_MSGVER_1"] = "Параллель диалогты бастау мүмкін болмады. Сіз бұл диалогты жауып, жаңасын бастай аласыз";

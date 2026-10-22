@@ -7,9 +7,6 @@ use Bitrix\Main\Localization\Loc;
 use Bitrix\Landing\Restriction;
 use Bitrix\Main\Security\Random;
 
-// renderer is included from other components templates, its phrases are not loaded automatically
-Loc::loadMessages(__DIR__ . '/template.php');
-
 class Template
 {
 	/**
@@ -81,7 +78,6 @@ class Template
 	{
 		$type = $field->getType();
 		$code = $field->getCode();
-		$fieldId = $this->getFieldId($code);
 		$additional = $params['additional'] ?? '';
 		$disabled = $params['disabled'] ?? false;
 		$readonly = $params['readonly'] ?? false;
@@ -96,22 +92,9 @@ class Template
 		}
 
 		$fieldWrapperTag = ($isTitle && $type === 'checkbox') ? 'label' : 'div';
-		$fieldWrapperFor = $fieldWrapperTag === 'label' ? ' for="' . $fieldId . '"' : '';
 		$help = $field->getHelpValue();
 		$htmlHelp = $field->isHtmlHelp();
 		$isHelpLink = $help && strpos($help, '<a href=') !== false;
-		// checkbox without title is the only branch printing no hint node at all
-		$hasHintNode = $help && !$isHelpLink && ($isTitle || $type !== 'checkbox');
-		$hintId = $fieldId . '-hint';
-
-		if (!$isTitle && trim((string)$title) !== '')
-		{
-			$additional .= ' aria-label="' . \htmlspecialcharsbx($title) . '"';
-		}
-		if ($hasHintNode)
-		{
-			$additional .= ' aria-describedby="' . $hintId . '"';
-		}
 
 		?>
 		<?php if ($needWrapper): ?>
@@ -119,35 +102,35 @@ class Template
 		<?php endif; ?>
  		<?php if ($isTitle && $type !== 'checkbox'): ?>
 			<div class="ui-form-label">
-				<label class="ui-ctl-label-text" for="<?=$fieldId?>"><?=$title?></label>
-				<?php if ($hasHintNode): ?>
+				<label class="ui-ctl-label-text" for="<?=$this->getFieldId($code)?>"><?=$title?></label>
+				<?php if ($help && !$isHelpLink): ?>
 					<?php if ($htmlHelp): ?>
-						<span id="<?= $hintId ?>" data-hint="<?= $help ?>" data-hint-html class="ui-hint">
+						<span data-hint="<?= $help ?>" data-hint-html class="ui-hint">
 							<span class="ui-hint-icon"></span>
 						</span>
 					<?php else:?>
-						<span id="<?= $hintId ?>" data-hint="<?= $help ?>" class="ui-hint">
+						<span data-hint="<?= $help ?>" class="ui-hint">
 							<span class="ui-hint-icon"></span>
 						</span>
 					<?php endif; ?>
 				<?php endif; ?>
 			</div>
 		<?php elseif (!$isTitle  && $type !== 'checkbox'): ?>
-			<?php if ($hasHintNode): ?>
-				<div id="<?= $hintId ?>" class="landing-form-control-label-help"><?= $help ?></div>
+			<?php if ($help && !$isHelpLink): ?>
+				<div class="landing-form-control-label-help"><?= $help ?></div>
 			<?php endif; ?>
 		<?php endif; ?>
 
-		<<?= $fieldWrapperTag ?> class="<?= self::getCssByType($type) ?>"<?= $fieldWrapperFor ?>>
+		<<?= $fieldWrapperTag ?> class="<?= self::getCssByType($type) ?>">
 			<?php if (
 				$code === 'THEMEFONTS_CODE'
 				|| $code === 'THEMEFONTS_CODE_H'
 				|| ($type === 'select' && !$field->isMulti())
 			): ?>
-				<div class="ui-ctl-after ui-ctl-icon-angle " aria-hidden="true"></div>
+				<div class="ui-ctl-after ui-ctl-icon-angle "></div>
 			<?php endif; ?>
 			<?=$field->viewForm([
-				'id' => $fieldId,
+				'id' => $this->getFieldId($code),
 				'additional' => $additional,
 				'class' => 'ui-ctl-element ui-field-'.strtolower($code),
 				'disabled' => $disabled,
@@ -155,20 +138,16 @@ class Template
 				'name_format' => 'fields[ADDITIONAL_FIELDS][#field_code#]'
 			])?>
 			<?php if ($isTitle && $type === 'checkbox'): ?>
-				<div class="ui-ctl-label-text"><?=$title?></div>
-				<?php if ($hasHintNode): ?>
-					<span id="<?= $hintId ?>" data-hint="<?= $help ?>" class="ui-hint">
+				<div class="ui-ctl-label-text" for="<?=$this->getFieldId($code)?>"><?=$title?></div>
+				<?php if ($help && !$isHelpLink): ?>
+					<span data-hint="<?= $help ?>" class="ui-hint">
 						<span class="ui-hint-icon"></span>
 					</span>
 				<?php endif; ?>
 			<?php endif; ?>
 			<?php if (in_array('copilot', $buttons, true)): ?>
 				<div class="landing-editable-field-buttons">
-					<button
-						type="button"
-						class="landing-editable-field-button --copilot"
-						aria-label="<?= \htmlspecialcharsbx(Loc::getMessage('LANDING_TPL_FIELD_COPILOT')) ?>"
-					></button>
+					<div class="landing-editable-field-button --copilot"></div>
 				</div>
 			<?php endif; ?>
 		</<?= $fieldWrapperTag ?>>
@@ -358,13 +337,11 @@ class Template
 				id="<?= $this->getFieldId($codeHoverEditWrapper) ?>"
 				class="landing-form-social-img-hover-edit"
 			>
-				<button
-					type="button"
+				<div
 					id="<?= $this->getFieldId($codeHoverEdit) ?>"
 					class="landing-form-social-img-edit"
-					aria-label="<?= \htmlspecialcharsbx(Loc::getMessage('LANDING_TPL_FIELD_PICTURE_EDIT')) ?>"
 				>
-				</button>
+				</div>
 			</div>
 		<?php endif; ?>
 		<?php

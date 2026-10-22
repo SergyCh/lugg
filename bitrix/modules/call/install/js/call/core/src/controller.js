@@ -1,35 +1,26 @@
-import { Loc, Browser, Dom, Type, Text, Tag, Reflection, ZIndexManager, Extension } from 'main.core';
-import { EventEmitter } from 'main.core.events';
-import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
-import { Center as NotificationCenter } from 'ui.notification';
-
-import { LocalStorage } from 'im.lib.localstorage';
-import { SoundType, DesktopBroadcastAction } from 'im.v2.const';
-import { DesktopBroadcastManager } from 'im.v2.lib.desktop';
+import { Loc, Browser, Dom, Type, Text, Reflection, ZIndexManager } from 'main.core';
+import {EventEmitter} from 'main.core.events';
+import {Popup, Menu} from 'main.popup';
+import {MessageBox, MessageBoxButtons} from 'ui.dialogs.messagebox';
+import {Button} from 'ui.buttons';
+import {LocalStorage} from 'im.lib.localstorage';
 import { DesktopApi, DesktopFeature } from 'im.v2.lib.desktop-api';
+import { DesktopBroadcastManager } from 'im.v2.lib.desktop';
+import { SoundType, DesktopBroadcastAction } from 'im.v2.const';
+import {DesktopDownload} from 'intranet.desktop-download';
+import { getUnknownErrorType, accidentLogger } from 'call.lib.accident-logger';
 
-import { resolveCallWindowName } from 'call.lib.a11y';
-import { Analytics } from 'call.lib.analytics';
-import { CallTokenManager } from 'call.lib.call-token-manager';
-import { CallLogContextRegistry, CallSettingsManager, type CallLogContext } from 'call.lib.settings-manager';
-import { createPinia, setActivePinia } from 'ui.vue3.pinia';
-import { useCallStore } from 'call.store';
-
-import { CallAI } from './call_ai';
-import {
-	MediaStreamsKinds,
-	RecorderStatus,
-	CloudRecordKind,
-	CloudRecordStatus,
-	JoinResponseError,
-} from './call_api.js';
-import { CallCloudRecord, CallCommonRecordState, CallCommonRecordType } from './call_common_record';
-import { Hardware } from './call_hardware';
-import { BroadcastRequestChannel } from 'call.infrastructure.broadcast-channel';
-import { BackgroundDialog } from './dialogs/background_dialog';
-import { ConferenceNotifications } from './dialogs/conference-notification';
-import { IncomingNotification } from './dialogs/incoming-notification';
-import { BitrixCallLegacy } from './engine/bitrix_call_legacy';
+import {BackgroundDialog} from './dialogs/background_dialog'
+import {PromoPopup, PromoPopup3D} from './dialogs/promo_popup';
+import {IncomingNotification} from './dialogs/incoming_notification';
+import {ConferenceNotifications} from './dialogs/conference_notification';
+import {CallHint} from './call_hint_popup';
+import { UnsupportedBrowserFeatures } from './engine/unsupported_features_in_browsers';
+import { CallStreamManager } from './media-stream-manager';
+import {Sidebar} from './sidebar';
+import { CopilotNotifyType } from './view/copilot-notify';
+import {WebScreenSharePopup} from './web_screenshare_popup';
+import {FloatingScreenShare} from './floating_screenshare';
 import {
 	CallEngine,
 	UserState,
@@ -40,44 +31,27 @@ import {
 	CallScheme,
 	StartCallErrorCode,
 } from './engine/engine';
-import { CallEngineLegacy } from './engine/engine_legacy';
-import { PlainCall } from './engine/plain_call';
-import { SimpleVAD } from './engine/simple_vad';
-import { UnsupportedBrowserFeatures } from './engine/unsupported_features_in_browsers';
-import { VoximplantCall } from './engine/voximplant_call';
-import { CallStreamManager } from './media-stream-manager';
-import { ButtonStateService } from './services/button-state-service';
-import { decideSlotAction, SlotDecision } from './services/call-slot-policy';
-import { CopilotUiService } from './services/copilot-ui-service';
-import { DocumentEditorService } from './services/document-editor-service';
-import { FeedbackUiService } from './services/feedback-ui-service';
-import { FloatingWindowService } from './services/floating-window-service';
-import { HangupOptionsUiService } from './services/hangup-options-ui-service';
-import { LayoutService } from './services/layout-service';
-import { NotificationService } from './services/notification-service';
-import { PictureInPictureService } from './services/picture-in-picture-service';
-import { PromoService } from './services/promo-service';
-import { RecordingUiService } from './services/recording-ui-service';
-import { TabBlinker } from './services/tab-blinker.js';
-import { CallTabNotifier } from './services/call-tab-notifier.js';
-import Util, { CALL_ALREADY_FINISHED_EVENT } from './util';
-import { getUnknownErrorType } from './utils/get-unknown-error-type';
-import { isBusinessLeaveReason } from './utils/is-business-leave-reason';
-import { VideoStrategy } from './video_strategy';
-import { type CallView } from 'call.lib.view-contract';
-import { CopilotNotifyType } from './view/copilot-notify';
-import { CopilotPopup } from './view/copilot-popup';
-import {
-	ViewEvent,
-	ViewLayout,
-	ViewSize,
-	ViewRoomState,
-} from 'call.mapping';
+import {CallEngineLegacy} from './engine/engine_legacy';
+import {BitrixCall} from './engine/bitrix_call_legacy'
+import {VoximplantCall} from './engine/voximplant_call'
+import {PlainCall} from './engine/plain_call';
+import {SimpleVAD} from './engine/simple_vad';
+import {Hardware} from './call_hardware';
+import {View} from './view/view';
+import {VideoStrategy} from './video_strategy';
+import Util from './util';
+import { Utils } from 'im.v2.lib.utils';
+import { Analytics } from 'call.lib.analytics';
+import { CallTokenManager } from 'call.lib.call-token-manager';
+import { CopilotPopup, CopilotPopupType } from './view/copilot-popup';
+import { CallAI } from './call_ai';
+import { MediaStreamsKinds, RecorderStatus, CloudRecordKind, CloudRecordStatus, JoinResponseError } from './call_api.js';
 import { MediaRenderer } from './view/media-renderer';
 import { ParticipantsPermissionPopup } from './view/participants-permission-popup';
-// TODO: [call-vue] revisit lobby orchestration placement during the Vue call card iteration
-import { LobbyManager } from 'call.component.lobby';
-import { WebScreenSharePopup } from './web_screenshare_popup';
+import {PictureInPictureWindow} from './view/pictureInPictureWindow';
+import { CallSettingsManager } from 'call.lib.settings-manager';
+import { CallMultiChannel } from './call_multi_channel';
+import { CallCloudRecord, CallCommonRecordState, CallCommonRecordType } from './call_common_record';
 
 import './css/call-overlay.css';
 
@@ -93,27 +67,37 @@ const Events = {
 const ViewState = {
 	Opened: 'Opened',
 	Closed: 'Closed',
-	Folded: 'Folded',
+	Folded: 'Folded'
 };
 
 const DocumentType = {
 	Resume: 'resume',
-	Blank: 'blank',
+	Blank: 'blank'
 };
 
 const FeatureState = {
 	Enabled: 'enabled',
 	Disabled: 'disabled',
 	Limited: 'limited',
-};
+}
 
+const DOC_EDITOR_WIDTH = 961;
+const DOC_TEMPLATE_WIDTH = 328;
 const DOC_CREATED_EVENT = 'CallController::documentCreated';
+const DOCUMENT_PROMO_CODE = 'im:call-document:16102021:web';
+const DOCUMENT_PROMO_DELAY = 5 * 60 * 1000; // 5 minutes
+const FILE_TYPE_DOCX = 'docx';
+const FILE_TYPE_XLSX = 'xlsx';
+const FILE_TYPE_PPTX = 'pptx';
+
+const BALLOON_OFFSET_CLASS_NAME = 'bx-call-control-notification-right-offset';
+
+const MASK_PROMO_CODE = 'im:mask:06122022:desktop';
+const MASK_PROMO_DELAY = 5 * 60 * 1000; // 5 minutes
 
 const DEFAULT_GENDER = 'M';
 
-// Suppress per-user state notifications (declined/busy/failed) in large chats
-// to avoid spamming the screen on group calls.
-const LARGE_CHAT_NOTIFICATION_THRESHOLD = 20;
+const CLOUD_RECORD_PROMO_CODE = 'call:cloud-record-info-popup:09092025:all';
 
 type UserData = {
 	id: number,
@@ -121,8 +105,8 @@ type UserData = {
 	avatar: string,
 	avatar_hr: string,
 	role: string,
-	gender: string,
-};
+	gender: string
+}
 
 type InviteParams = {
 	viewElement: HTMLElement,
@@ -132,12 +116,12 @@ type InviteParams = {
 	idleUsers: number[],
 	allowNewUsers: boolean,
 	onDestroy: () => void,
-	onSelect: ({ user: UserData }) => void,
-};
+	onSelect: ({user: UserData}) => void
+}
 
 type Closer = {
-	close: () => void,
-};
+	close: () => void
+}
 
 type MessengerFacade = {
 	getDefaultZIndex: () => number,
@@ -156,17 +140,16 @@ type MessengerFacade = {
 	getCurrentDialogId: () => string,
 
 	repeatSound: (string, number, boolean) => void,
-	stopRepeatSound: (string) => void,
-};
+	stopRepeatSound: (string) => void
+}
 
 export class CallController extends EventEmitter
 {
-	currentCall: BitrixCallLegacy | PlainCall | VoximplantCall | null;
+	currentCall: BitrixCall | PlainCall | VoximplantCall | null;
 	currentCallIsNew: false;
 	callNotification: ?IncomingNotification;
-	viewPort: ?CallView;
-	pinia: null;
-	callStore: null;
+	floatingScreenShareWindow: ?FloatingScreenShare;
+	callView: ?View;
 	language: string;
 	incomingVideoStrategyType: string;
 	formatRecordDate: string;
@@ -180,100 +163,12 @@ export class CallController extends EventEmitter
 	#onFullScreenChangeHandler;
 	#onChangeMicrophonePermissionHandler;
 
-	// True while a plain-JWT createCall is in flight; keeps leaveCurrentCall from aborting v2/join.
-	#pendingCreateCallIsPlainJwt = false;
-
-	// The element that held focus when the call gesture happened; the window returns focus to it on close.
-	#pendingOpener = null;
-
-	#onCallFailureHandler;
-	#onCommonRecordMenuHandler;
-	#onPiPViewBodyClickHandler;
-
-	#onHardwareMicrophoneMutedChangeHandler;
-	#onHardwareCameraOnChangeHandler;
-
-	// Calls where the user explicitly picked a microphone; hot-plug must not override that choice.
-	#callsWithManualMicrophone = new WeakSet();
-
-	#tabBlinker = new TabBlinker();
-	#callTabNotifier = new CallTabNotifier(this.#tabBlinker, {
-		blinkTitle: (name) => Loc.getMessage('CALL_MULTI_TAB_BLINK_TITLE', { '#CALL_NAME#': name }),
-		notificationTitle: (name) => Loc.getMessage('CALL_MULTI_TAB_NOTIFICATION_TITLE', { '#CALL_NAME#': name }),
-		notificationBody: Loc.getMessage('CALL_MULTI_TAB_NOTIFICATION_BODY'),
-	});
-
-	#loadAccidentLogger = () => BX.Runtime.loadExtension('call.lib.accident-logger');
-
-	#alreadyFinishedShownUuids = new Set();
-
-	#onCallAlreadyFinished = (event) => {
-		const { callUuid } = event.getData() || {};
-		if (!callUuid || this.#alreadyFinishedShownUuids.has(callUuid))
-		{
-			return;
-		}
-		this.#alreadyFinishedShownUuids.add(callUuid);
-		// Bound the dedup set so it cannot grow unbounded over a long session.
-		if (this.#alreadyFinishedShownUuids.size > 100)
-		{
-			const oldest = this.#alreadyFinishedShownUuids.values().next().value;
-			this.#alreadyFinishedShownUuids.delete(oldest);
-		}
-
-		// If the dead call is the one currently ringing, drop it synchronously:
-		// mark it answered/declined, close its card, tear down its connection and
-		// clear currentCall. Closing the card alone leaves currentCall set, which
-		// makes prepareIncomingCall reject the next incoming call until a deferred
-		// Pull finish clears it — or forever if the recovery request fails.
-		if (this.currentCall?.uuid === callUuid)
-		{
-			this.answeredOrDeclinedCalls.add(Util.getCallIdentifier(this.currentCall));
-			this.closeCallNotification();
-			this.#teardownCallConnection();
-			this.currentCall = null;
-		}
-
-		NotificationCenter.notify({
-			content: Text.encode(Loc.getMessage('CALL_ALREADY_FINISHED_NOTIFICATION')),
-			position: 'top-right',
-			autoHideDelay: 5000,
-			closeButton: true,
-		});
-	};
-
-	#startingCallLogContext: ?CallLogContext = null;
-
-	// Live snapshot for accident log records; must stay cheap and exception-free
-	#provideCallLogContext = (): CallLogContext => {
-		const call = this.currentCall;
-		const startingContext = this.#startingCallLogContext;
-
-		// During a call switch the previous call lingers in currentCall (hangup is async),
-		// so a mid-join to a different room must win over the stale live call
-		if (Type.isStringFilled(startingContext?.roomId) && call?.uuid !== startingContext.roomId)
-		{
-			return startingContext;
-		}
-
-		if (call)
-		{
-			return {
-				roomId: Type.isStringFilled(call.uuid) ? call.uuid : undefined,
-				callId: this.#toCallLogNumber(call.id),
-				chatId: this.#toCallLogNumber(call.associatedEntity?.chatId),
-			};
-		}
-
-		return startingContext ?? {};
-	};
-
 	constructor(config)
 	{
 		super();
 		this.setEventNamespace('BX.Call.Controller');
 
-		const needInit = BX.prop.getBoolean(config, 'init', true);
+		const needInit = BX.prop.getBoolean(config, "init", true);
 
 		this.language = config.language || 'en';
 		this.incomingVideoStrategyType = config.incomingVideoStrategyType || VideoStrategy.Type.AllowAll;
@@ -284,10 +179,13 @@ export class CallController extends EventEmitter
 		this.inited = false;
 		this.debug = false;
 
-		this.pinia = null;
-		this.callStore = null;
-
 		this.container = null;
+		this.docEditor = null;
+		this.docEditorIframe = null;
+		this.maxEditorWidth = DOC_TEMPLATE_WIDTH;
+		this.docCreatedForCurrentCall = false;
+
+		this.folded = false;
 
 		this.localStream = null;
 		this.audioRingtone = SoundType.ringtoneModern;
@@ -301,9 +199,8 @@ export class CallController extends EventEmitter
 		/** @var {VideoStrategy} this.currentCall */
 		this.videoStrategy = null;
 
-		this.isHttps = window.location.protocol === 'https:';
+		this.isHttps = window.location.protocol === "https:";
 		this.callWithLegacyMobile = false;
-		this.cameraBlockedForLegacyMobile = false;
 
 		this.featureScreenSharing = FeatureState.Enabled;
 
@@ -323,40 +220,63 @@ export class CallController extends EventEmitter
 		this._callViewState = ViewState.Closed;
 
 		this.answeredOrDeclinedCalls = new Set();
-		this.answeredElsewhereCalls = new Set();
 
-		this.#initHandlers();
-
-		this.hideIncomingCallTimeout = 0;
-		this.ignoreDeclinedCallsTimeout = {};
-		this.ignoreIncomingNotificationTimeouts = {};
-
-		this.resizeObserver = new BX.ResizeObserver(this._onResize.bind(this));
-
-		this.loopTimers = {};
-
-		this.lastCalledChangeSettingsUserName = BX.message('CALL_DEFAULT_NAME_OF_MODERATOR');
-
-		this.isCallHangupButtonPressed = false;
-
-		this.callMultiBroadcastClient = null;
-
-		this.savedScreenStream = null;
-
-		CallLogContextRegistry.registerProvider(this.#provideCallLogContext);
-
-		if (needInit)
-		{
-			this.init();
-			this.#subscribeEvents(config);
-			EventEmitter.subscribe(CALL_ALREADY_FINISHED_EVENT, this.#onCallAlreadyFinished);
-		}
-	}
-
-	#initHandlers()
-	{
-		this.#initCallHandlers();
-		this.#initViewHandlers();
+		// event handlers
+		this._onCallUserInvitedHandler = this._onCallUserInvited.bind(this);
+		this._onCallUserJoinedHandler = this._onCallUserJoined.bind(this);
+		this._onCallDestroyHandler = this._onCallDestroy.bind(this);
+		this._onCallUserStateChangedHandler = this._onCallUserStateChanged.bind(this);
+		this._onCallUserMicrophoneStateHandler = this._onCallUserMicrophoneState.bind(this);
+		this._onCallUserCameraStateHandler = this._onCallUserCameraState.bind(this);
+		this._onNeedResetMediaDevicesStateHandler = this._onNeedResetMediaDevicesState.bind(this);
+		this._onCameraPublishingHandler = this._onCameraPublishing.bind(this);
+		this._onMicrophonePublishingdHandler = this._onMicrophonePublishingd.bind(this);
+		this._onCallUserVideoPausedHandler = this._onCallUserVideoPaused.bind(this);
+		this._onCallLocalMediaReceivedHandler = this._onCallLocalMediaReceived.bind(this);
+		this._onCallLocalMediaStoppedHandler = this._onCallLocalMediaStopped.bind(this);
+		this._onCallLocalScreenUpdatedHandler = this._onCallLocalScreenUpdated.bind(this);
+		this._onCallLocalCameraFlipHandler = this._onCallLocalCameraFlip.bind(this);
+		this._onCallLocalCameraFlipInDesktopHandler = this._onCallLocalCameraFlipInDesktop.bind(this);
+		this._onCallRemoteMediaReceivedHandler = this._onCallRemoteMediaReceived.bind(this);
+		this._onCallRemoteMediaStoppedHandler = this._onCallRemoteMediaStopped.bind(this);
+		this._onCallBadNetworkIndicatorHandler = this._onCallBadNetworkIndicator.bind(this);
+		this._onCallConnectionQualityChangedHandler = this._onCallConnectionQualityChanged.bind(this);
+		this._onCallToggleRemoteParticipantVideoHandler = this._onCallToggleRemoteParticipantVideo.bind(this);
+		this._onCallUserVoiceStartedHandler = this._onCallUserVoiceStarted.bind(this);
+		this._onCallUserVoiceStoppedHandler = this._onCallUserVoiceStopped.bind(this);
+		this._onAllParticipantsAudioMutedHandler = this._onAllParticipantsAudioMuted.bind(this);
+		this._onAllParticipantsVideoMutedHandler = this._onAllParticipantsVideoMuted.bind(this);
+		this._onTurnOnCameraHandler = this._onTurnOnCamera.bind(this);
+		this._onAllParticipantsScreenshareHandler = this._onAllParticipantsScreenshareMuted.bind(this);
+		this._onYouMuteAllParticipantsHandler = this._onYouMuteAllParticipants.bind(this);
+		this._onRoomSettingsChangedHandler = this._onRoomSettingsChanged.bind(this);
+		this._onUserPermissionsChangedHandler = this._onUserPermissionsChanged.bind(this);
+		this._onUserRoleChangedHandler = this._onUserRoleChanged.bind(this);
+		this._onParticipantMutedHandler = this._onParticipantMuted.bind(this);
+		this._onUserStatsReceivedHandler = this._onUserStatsReceived.bind(this);
+		this._onTrackSubscriptionFailedHandler = this._onTrackSubscriptionFailed.bind(this);
+		this._onCallUserScreenStateHandler = this._onCallUserScreenState.bind(this);
+		this.#onCallUserCommonRecordStateHandler = this.#onCallUserCommonRecordState.bind(this);
+		this.#onCloudRecordStatusChangedHandler = this.#onCloudRecordStatusChanged.bind(this);
+		this.onCallUserFloorRequestHandler = this._onCallUserFloorRequest.bind(this);
+		this._onCallFailureHandler = this._onCallFailure.bind(this);
+		this._onNetworkProblemHandler = this._onNetworkProblem.bind(this);
+		this._onMicrophoneLevelHandler = this._onMicrophoneLevel.bind(this);
+		this._onReconnectingHandler = this._onReconnecting.bind(this);
+		this._onReconnectedHandler = this._onReconnected.bind(this);
+		this._onReconnectingFailedHandler = this._onReconnectingFailed.bind(this);
+		this._onCustomMessageHandler = this._onCustomMessage.bind(this);
+		this._onJoinRoomOfferHandler = this._onJoinRoomOffer.bind(this);
+		this._onJoinRoomHandler = this._onJoinRoom.bind(this);
+		this._onLeaveRoomHandler = this._onLeaveRoom.bind(this);
+		this._onTransferRoomSpeakerHandler = this._onTransferRoomSpeaker.bind(this);
+		this._onCallLeaveHandler = this._onCallLeave.bind(this);
+		this._onCallJoinHandler = this._onCallJoin.bind(this);
+		this._onGetUserMediaEndedHandler = this.#onGetUserMediaEnded.bind(this);
+		this._onGetUserMediaFailedHandler = this.#onGetUserMediaFailed.bind(this);
+		this._onUpdateLastUsedCameraIdHandler = this._onUpdateLastUsedCameraId.bind(this);
+		this.#onSwitchTrackRecordStatusHandler = this.#onSwitchTrackRecordStatus.bind(this);
+		this.#onRecorderStatusChangedHandler = this.#onRecorderStatusChanged.bind(this);
 
 		this._onBeforeUnloadHandler = this._onBeforeUnload.bind(this);
 		this._onImTabChangeHandler = this._onImTabChange.bind(this);
@@ -370,134 +290,81 @@ export class CallController extends EventEmitter
 		this._onDocumentBodyClickHandler = this._onDocumentBodyClick.bind(this);
 
 		this.#onFullScreenChangeHandler = this.#onFullScreenChange.bind(this);
+
 		this.#onChangeMicrophonePermissionHandler = this.#onChangeMicrophonePermission.bind(this);
-		this.#onHardwareMicrophoneMutedChangeHandler = this.#onHardwareMicrophoneMutedChange.bind(this);
-		this.#onHardwareCameraOnChangeHandler = this.#onHardwareCameraOnChange.bind(this);
-	}
 
-	#initCallHandlers()
-	{
-		this._onCallDestroyHandler = this._onCallDestroy.bind(this);
-		this._onCallUserStateChangedHandler = this._onCallUserStateChanged.bind(this);
-		this._onNeedResetMediaDevicesStateHandler = this._onNeedResetMediaDevicesState.bind(this);
-		this._onRemoteMediaAvailableHandler = this._onRemoteMediaAvailable.bind(this);
-		this._onRemoteMediaUnavailableHandler = this._onRemoteMediaUnavailable.bind(this);
-		this._onCameraPublishingHandler = this._onCameraPublishing.bind(this);
-		this._onMicrophonePublishingdHandler = this._onMicrophonePublishingd.bind(this);
-		this._onCallLocalMediaReceivedHandler = this._onCallLocalMediaReceived.bind(this);
-		this._onCallLocalMediaStoppedHandler = this._onCallLocalMediaStopped.bind(this);
-		this._onCallLocalScreenUpdatedHandler = this._onCallLocalScreenUpdated.bind(this);
-		this._onCallLocalCameraFlipHandler = this._onCallLocalCameraFlip.bind(this);
-		this._onCallLocalCameraFlipInDesktopHandler = this._onCallLocalCameraFlipInDesktop.bind(this);
-		this._onCallToggleRemoteParticipantVideoHandler = this._onCallToggleRemoteParticipantVideo.bind(this);
-		this._onTurnOnCameraHandler = this._onTurnOnCamera.bind(this);
-		this._onYouMuteAllParticipantsHandler = this._onYouMuteAllParticipants.bind(this);
-		this._onRoomSettingsChangedHandler = this._onRoomSettingsChanged.bind(this);
-		this._onUserPermissionsChangedHandler = this._onUserPermissionsChanged.bind(this);
-		this._onUserRoleChangedHandler = this._onUserRoleChanged.bind(this);
-		this._onUserStatsReceivedHandler = this._onUserStatsReceived.bind(this);
-		this._onNetworkProblemHandler = this._onNetworkProblem.bind(this);
-		this._onReconnectingHandler = this._onReconnecting.bind(this);
-		this._onReconnectedHandler = this._onReconnected.bind(this);
-		this._onReconnectingFailedHandler = this._onReconnectingFailed.bind(this);
-		this._onParticipantReconnectingHandler = this._onParticipantReconnecting.bind(this);
-		this._onParticipantReconnectedHandler = this._onParticipantReconnected.bind(this);
-		this._onCustomMessageHandler = this._onCustomMessage.bind(this);
-		this._onCallLeaveHandler = this._onCallLeave.bind(this);
-		this._onCallJoinHandler = this._onCallJoin.bind(this);
-		this._onGetUserMediaEndedHandler = this.#onGetUserMediaEnded.bind(this);
-		this._onGetUserMediaFailedHandler = this.#onGetUserMediaFailed.bind(this);
-		this._onUpdateLastUsedCameraIdHandler = this._onUpdateLastUsedCameraId.bind(this);
-		this.#onSwitchTrackRecordStatusHandler = this.#onSwitchTrackRecordStatus.bind(this);
-		this.#onRecorderStatusChangedHandler = this.#onRecorderStatusChanged.bind(this);
-		this._onSpeakerDeviceChangedHandler = this._onSpeakerDeviceChanged.bind(this);
-		this.#onCallUserCommonRecordStateHandler = this.#onCallUserCommonRecordState.bind(this);
-		this.#onCloudRecordStatusChangedHandler = this.#onCloudRecordStatusChanged.bind(this);
+		if (DesktopApi.isDesktop() && false)
+		{
+			this.floatingWindow = new FloatingVideo({
+				onMainAreaClick: this._onFloatingVideoMainAreaClick.bind(this),
+				onButtonClick: this._onFloatingVideoButtonClick.bind(this)
+			});
+			this.floatingWindowUser = 0;
+		}
+		this.showFloatingWindowTimeout = 0;
+		this.hideIncomingCallTimeout = 0;
+		this.ignoreDeclinedCallsTimeout = {};
+		this.ignoreIncomingNotificationTimeouts = {};
 
-		this._onCallUserInvitedHandler = this._onCallUserInvited.bind(this);
-		this._onCallUserJoinedHandler = this._onCallUserJoined.bind(this);
-		this._onCallUserMicrophoneStateHandler = this._onCallUserMicrophoneState.bind(this);
-		this._onCallUserCameraStateHandler = this._onCallUserCameraState.bind(this);
-		this._onCallUserVideoPausedHandler = this._onCallUserVideoPaused.bind(this);
-		this._onCallUserScreenStateHandler = this._onCallUserScreenState.bind(this);
-		this._onCallUserFloorRequestHandler = this._onCallUserFloorRequest.bind(this);
-		this._onCallRemoteMediaReceivedHandler = this._onCallRemoteMediaReceived.bind(this);
-		this._onCallRemoteMediaStoppedHandler = this._onCallRemoteMediaStopped.bind(this);
-		this._onCallBadNetworkIndicatorHandler = this._onCallBadNetworkIndicator.bind(this);
-		this._onCallConnectionQualityChangedHandler = this._onCallConnectionQualityChanged.bind(this);
-		this._onCallUserVoiceStartedHandler = this._onCallUserVoiceStarted.bind(this);
-		this._onCallUserVoiceStoppedHandler = this._onCallUserVoiceStopped.bind(this);
-		this._onAllParticipantsAudioMutedHandler = this._onAllParticipantsAudioMuted.bind(this);
-		this._onAllParticipantsVideoMutedHandler = this._onAllParticipantsVideoMuted.bind(this);
-		this._onAllParticipantsScreenshareMutedHandler = this._onAllParticipantsScreenshareMuted.bind(this);
-		this._onCallTrackSubscriptionFailedHandler = this._onCallTrackSubscriptionFailed.bind(this);
-		this.#onCallFailureHandler = this.#onCallFailure.bind(this);
-		this._onCallMicrophoneLevelHandler = this._onCallMicrophoneLevel.bind(this);
-		this._onCallJoinRoomOfferHandler = this._onCallJoinRoomOffer.bind(this);
-		this._onCallJoinRoomHandler = this._onCallJoinRoom.bind(this);
-		this._onCallLeaveRoomHandler = this._onCallLeaveRoom.bind(this);
-		this._onCallTransferRoomSpeakerHandler = this._onCallTransferRoomSpeaker.bind(this);
-	}
+		if (DesktopApi.isDesktop())
+		{
+			this.floatingScreenShareWindow = new FloatingScreenShare({
+				darkMode: this.messengerFacade.isThemeDark(),
+				onBackToCallClick: this._onFloatingScreenShareBackToCallClick.bind(this),
+				onStopSharingClick: this._onFloatingScreenShareStopClick.bind(this),
+				onChangeScreenClick: this._onFloatingScreenShareChangeScreenClick.bind(this)
+			});
+		}
+		this.showFloatingScreenShareWindowTimeout = 0;
 
-	#initViewHandlers()
-	{
-		this._onCallViewShowHandler = this._onCallViewShow.bind(this);
-		this._onCallViewCloseHandler = this._onCallViewClose.bind(this);
-		this._onCallViewButtonClickHandler = this._onCallViewButtonClick.bind(this);
-		this._onCallViewBodyClickHandler = this._onCallViewBodyClick.bind(this);
-		this._onCallViewReplaceCameraHandler = this._onCallViewReplaceCamera.bind(this);
-		this._onCallViewReplaceMicrophoneHandler = this._onCallViewReplaceMicrophone.bind(this);
-		this._onCallViewSetCentralUserHandler = this._onCallViewSetCentralUser.bind(this);
-		this._onCallViewChangeNoiseSuppressionHandler = this._onCallViewChangeNoiseSuppression.bind(this);
-		this._onCallViewChangeMicAutoParamsHandler = this._onCallViewChangeMicAutoParams.bind(this);
-		this._onCallViewChangeFaceImproveHandler = this._onCallViewChangeFaceImprove.bind(this);
-		this._onCallViewOpenAdvancedSettingsHandler = this._onCallViewOpenAdvancedSettings.bind(this);
-		this._onCallViewReplaceSpeakerHandler = this._onCallViewReplaceSpeaker.bind(this);
-		this._onCallViewHasMainStreamHandler = this._onCallViewHasMainStream.bind(this);
-		this._onCallViewTurnOffParticipantMicHandler = this._onCallViewTurnOffParticipantMic.bind(this);
-		this._onCallViewTurnOffParticipantCamHandler = this._onCallViewTurnOffParticipantCam.bind(this);
-		this._onCallViewTurnOffParticipantScreenshareHandler = this._onCallViewTurnOffParticipantScreenshare.bind(this);
-		this._onCallViewAllowSpeakPermissionHandler = this._onCallViewAllowSpeakPermission.bind(this);
-		this._onCallViewDisallowSpeakPermissionHandler = this._onCallViewDisallowSpeakPermission.bind(this);
-		this._onCallToggleSubscribeHandler = this._onCallToggleSubscribe.bind(this);
-		this._onCallUserClickHandler = this._onCallUserClick.bind(this);
-		this._onPipCloseHandler = this._onPipClose.bind(this);
-		this.#onCommonRecordMenuHandler = this.#onCommonRecordMenu.bind(this);
-		this.#onPiPViewBodyClickHandler = this.#onPiPViewBodyClick.bind(this);
-		this._onChangeVideoQualityHandler = this._onChangeVideoQuality.bind(this);
-		this._onAudioElementCreatedHandler = this._onAudioElementCreated.bind(this);
+		this.mutePopup = null;
+		this.riseYouHandToTalkPopup = null;
+		this.allowMutePopup = true;
+
+		this.webScreenSharePopup = null;
+
+		this.feedbackPopup = null;
+
+		this.resizeObserver = new BX.ResizeObserver(this._onResize.bind(this));
+
+		this.loopTimers = {};
+
+		this.lastCalledChangeSettingsUserName = BX.message('CALL_DEFAULT_NAME_OF_MODERATOR');
+		this.isFileChooserActive = false;
+		this.pictureInPictureDebounceForOpen = null;
+		this.isWindowFocus = true;
+
+		this.isCallHangupButtonPressed = false;
+
+		this.callMultiBroadcastClient = null;
+
+		if (needInit)
+		{
+			this.init();
+			this.#subscribeEvents(config);
+		}
 	}
 
 	#subscribeEvents(config)
 	{
 		const eventKeys = Object.keys(Events);
-		for (const eventName of eventKeys)
+		for (let eventName of eventKeys)
 		{
 			if (Type.isFunction(config.events[eventName]))
 			{
-				this.subscribe(Events[eventName], config.events[eventName]);
+				this.subscribe(Events[eventName], config.events[eventName])
 			}
 		}
 	}
 
 	get userId()
 	{
-		return Number(BX.message('USER_ID'));
-	}
-
-	get activeSpeakerManager()
-	{
-		if (this.currentCall?.provider === Provider.Bitrix && this.currentCall.speakerManager)
-		{
-			return this.currentCall.speakerManager;
-		}
-
-		return null;
+		return Number(BX.message('USER_ID'))
 	}
 
 	get callViewState()
 	{
-		return this._callViewState;
+		return this._callViewState
 	}
 
 	set callViewState(newState)
@@ -508,27 +375,27 @@ export class CallController extends EventEmitter
 		}
 		this._callViewState = newState;
 		this.emit(Events.onViewStateChanged, {
-			callViewState: newState,
-		});
+			callViewState: newState
+		})
 	}
 
 	init()
 	{
-		BX.addCustomEvent(window, 'CallEvents::incomingCall', this.onIncomingCall.bind(this));
-		BX.addCustomEvent('onPullEvent-call', this.#onPullSelfAnswerElsewhere.bind(this));
+		BX.addCustomEvent(window, "CallEvents::incomingCall", this.onIncomingCall.bind(this));
 		Hardware.subscribe(Hardware.Events.deviceChanged, this._onDeviceChange.bind(this));
 		Hardware.subscribe(Hardware.Events.onChangeMirroringVideo, this._onCallLocalCameraFlipHandler);
 		Hardware.subscribe(Hardware.Events.onChangeMicrophonePermission, this.#onChangeMicrophonePermissionHandler);
-		Hardware.subscribe(Hardware.Events.onChangeMicrophoneMuted, this.#onHardwareMicrophoneMutedChangeHandler);
-		Hardware.subscribe(Hardware.Events.onChangeCameraOn, this.#onHardwareCameraOnChangeHandler);
 
-		window.addEventListener('blur', this._onWindowBlurHandler);
-		window.addEventListener('focus', this._onWindowFocusHandler);
-		document.body.addEventListener('click', this._onDocumentBodyClickHandler);
+		window.addEventListener("blur", this._onWindowBlurHandler);
+		window.addEventListener("focus", this._onWindowFocusHandler);
+		document.body.addEventListener('click',this._onDocumentBodyClickHandler);
 
-		if (DesktopApi.isDesktop())
+		if (DesktopApi.isDesktop() && this.floatingWindow)
 		{
-			DesktopApi.subscribe('BXForegroundChanged', (focus) => {
+			window.addEventListener("blur", this._onWindowBlurHandler);
+			window.addEventListener("focus", this._onWindowFocusHandler);
+			DesktopApi.subscribe("BXForegroundChanged", (focus) =>
+			{
 				if (focus)
 				{
 					this._onWindowDesktopFocus();
@@ -538,83 +405,96 @@ export class CallController extends EventEmitter
 					this._onWindowDesktopBlur();
 				}
 			});
+		}
 
-			DesktopApi.subscribe('BXScreenMediaSharing', (id, title, x, y, width, height, app) => {
-				this.floatingWindowService?.showScreenShareWindow({ title, x, y, width, height, app });
+		if (DesktopApi.isDesktop() && this.floatingScreenShareWindow)
+		{
+			DesktopApi.subscribe("BXScreenMediaSharing", (id, title, x, y, width, height, app) =>
+			{
+				this.floatingScreenShareWindow.close();
+
+				this.floatingScreenShareWindow.setSharingData({
+					title: title,
+					x: x,
+					y: y,
+					width: width,
+					height: height,
+					app: app
+				}).then(() =>
+				{
+					this.floatingScreenShareWindow.show();
+				}).catch((error) =>
+				{
+					console.error('setSharingData error', error);
+				});
 			});
 
-			DesktopApi.subscribe(Hardware.Events.onChangeMirroringVideo, this._onCallLocalCameraFlipInDesktopHandler);
+			window.addEventListener("blur", this._onWindowBlurHandler);
+			window.addEventListener("focus", this._onWindowFocusHandler);
 
-			DesktopApi.subscribe('BXVpnStatusChange', (status) => {
-				if (status)
+			DesktopApi.subscribe("BXForegroundChanged", (focus) =>
+			{
+				if (focus)
 				{
-					this.notificationService?.showVpnIsActiveNotification();
+					this._onWindowDesktopFocus();
+				}
+				else
+				{
+					this._onWindowDesktopBlur();
 				}
 			});
 		}
 
-		if (window.VoxImplant)
+		if (DesktopApi.isDesktop())
 		{
-			VoxImplant.getInstance().addEventListener(
-				VoxImplant.Events.MicAccessResult,
-				this.voxMicAccessResult.bind(this),
-			);
+			DesktopApi.subscribe(Hardware.Events.onChangeMirroringVideo, this._onCallLocalCameraFlipInDesktopHandler);
 		}
 
-		window.addEventListener('beforeunload', this._onBeforeUnloadHandler);
-		BX.addCustomEvent('OnDesktopTabChange', this._onImTabChangeHandler);
+		if (DesktopApi.isDesktop())
+		{
+			DesktopApi.subscribe('BXVpnStatusChange', (status) =>
+			{
+				if (status)
+				{
+					this.showVpnIsActiveNotification();
+				}
+			});
+		}
 
-		BX.addCustomEvent(window, 'onImUpdateCounterMessage', this._onUpdateChatCounter.bind(this));
+		if (window['VoxImplant'])
+		{
+			VoxImplant.getInstance().addEventListener(VoxImplant.Events.MicAccessResult, this.voxMicAccessResult.bind(this));
+		}
+
+		window.addEventListener("beforeunload", this._onBeforeUnloadHandler);
+		BX.addCustomEvent("OnDesktopTabChange", this._onImTabChangeHandler);
+
+		BX.addCustomEvent(window, "onImUpdateCounterMessage", this._onUpdateChatCounter.bind(this));
 
 		BX.garbage(this.destroy, this);
 
-		this.callMultiBroadcastClient = new BroadcastRequestChannel('call_controller_multi_channel');
+		if (DesktopApi.isDesktop())
+		{
+			this.callMultiBroadcastClient = new CallMultiChannel('call_controller_multi_channel');
 
-		this.callMultiBroadcastClient.executer(({ callUuid, silent }) => {
-			const hasActiveCall = this.currentCall?.uuid === callUuid && Boolean(this.viewPort);
+			this.callMultiBroadcastClient.executer((callUuid) => {
+				const currentCallUuid = this.currentCall?.uuid;
+				const hasView = Boolean(this.callView);
 
-			if (hasActiveCall && !silent)
-			{
-				if (DesktopApi.isDesktop())
+				const hasActiveCall = currentCallUuid === callUuid && hasView;
+
+				if (hasActiveCall)
 				{
 					BXDesktopSystem.SetActiveTab();
-
-					return true;
 				}
 
-				const isPlainCall = this.currentCall.provider === Provider.Plain;
+				return hasActiveCall;
+			});
+		}
 
-				if (isPlainCall)
-				{
-					this.#callTabNotifier.notify(Text.decode(this.currentCall?.associatedEntity.name ?? ''));
-
-					return true;
-				}
-
-				return false;
-			}
-
-			if (hasActiveCall)
-			{
-				return true;
-			}
-
-			if (silent)
-			{
-				return this.messengerFacade?.isCallJoinedOnDevice?.(callUuid) ?? false;
-			}
-
-			return false;
-		});
-
-		CallEngine.multiBroadcastClient.executer(() => Boolean(this.viewPort));
+		CallEngine.multiBroadcastClient.executer(() => Boolean(this.callView));
 
 		this.inited = true;
-	}
-
-	sendBroadcastRequest(callUuid, { silent = false, timeout = 100 } = {})
-	{
-		return this.callMultiBroadcastClient.broadcastRequest({ callUuid, silent }, { timeout });
 	}
 
 	/**
@@ -623,9 +503,9 @@ export class CallController extends EventEmitter
 	 */
 	voxMicAccessResult(e)
 	{
-		if (e.stream && e.stream.getAudioTracks().length > 0 && this.viewPort)
+		if (e.stream && e.stream.getAudioTracks().length > 0 && this.callView)
 		{
-			this.viewPort.microphoneId = e.stream.getAudioTracks()[0].getSettings().deviceId;
+			this.callView.microphoneId = e.stream.getAudioTracks()[0].getSettings().deviceId
 		}
 	}
 
@@ -638,7 +518,10 @@ export class CallController extends EventEmitter
 			return;
 		}
 
-		return currentProvider === Provider.Plain ? Analytics.AnalyticsType.private : Analytics.AnalyticsType.group;
+		return currentProvider === Provider.Plain
+			? Analytics.AnalyticsType.private
+			: Analytics.AnalyticsType.group
+		;
 	}
 
 	getCallUsers(includeSelf)
@@ -655,55 +538,54 @@ export class CallController extends EventEmitter
 	getActiveCallUsers()
 	{
 		const userStates = this.currentCall.getUsers();
-		const activeUsers = [];
+		let activeUsers = [];
 
-		for (const userId in userStates)
+		for (let userId in userStates)
 		{
-			if (userStates.hasOwnProperty(userId) && (
-				userStates[userId] === UserState.Connected
-				|| userStates[userId] === UserState.Connecting
-				|| userStates[userId] === UserState.Calling
-			))
+			if (userStates.hasOwnProperty(userId))
 			{
-				activeUsers.push(userId);
+				if (userStates[userId] === UserState.Connected || userStates[userId] === UserState.Connecting || userStates[userId] === UserState.Calling)
+				{
+					activeUsers.push(userId);
+				}
 			}
 		}
-
 		return activeUsers;
 	}
 
 	getMaxActiveCallUsers()
 	{
 		const userStates = this.currentCall.getUsers();
-		const activeUsers = [];
+		let activeUsers = [];
 
-		for (const userId in userStates)
+		for (let userId in userStates)
 		{
-			if (userStates.hasOwnProperty(userId)
-				&& userStates[userId] !== UserState.Declined
-				&& userStates[userId] !== UserState.Busy
-				&& userStates[userId] !== UserState.Unavailable
-			)
+			if (userStates.hasOwnProperty(userId))
 			{
-				activeUsers.push(userId);
+				if (
+					userStates[userId] !== UserState.Declined
+					&& userStates[userId] !== UserState.Busy
+					&& userStates[userId] !== UserState.Unavailable
+				)
+				{
+					activeUsers.push(userId);
+				}
 			}
 		}
-
 		return activeUsers;
 	}
 
 	updateFloatingWindowContent()
 	{
-		if (!this.floatingWindowService?.hasFloatingVideo() || !this.currentCall)
+		if (!this.floatingWindow || !this.currentCall)
 		{
 			return;
 		}
+		this.floatingWindow.setTitle(this.currentCall.associatedEntity.name);
 
-		Util.getUserAvatars(this.currentCall.id, this.getActiveCallUsers()).then((result) => {
-			this.floatingWindowService?.show({
-				title: this.currentCall?.associatedEntity.name,
-				avatars: result,
-			});
+		Util.getUserAvatars(this.currentCall.id, this.getActiveCallUsers()).then((result) =>
+		{
+			this.floatingWindow.setAvatars(result);
 		});
 	}
 
@@ -727,52 +609,97 @@ export class CallController extends EventEmitter
 
 	onIncomingCall(e)
 	{
-		console.warn('incoming.call', e);
+		console.warn("incoming.call", e);
 		/** @var {BitrixCall|PlainCall|VoximplantCall} newCall */
 		const newCall = e.call;
-		const isCurrentCallActive = this.currentCall && (this.viewPort || this.callNotification);
+		const isCurrentCallActive = this.currentCall && (this.callView || this.callNotification);
 
-		this.callWithLegacyMobile = e.isLegacyMobile === true;
+		this.callWithLegacyMobile = (e.isLegacyMobile === true);
 
-		const newCallId = Util.getCallIdentifier(newCall);
-		const currentCallId = Util.getCallIdentifier(this.currentCall);
+		const newCallId = this._getCallIdentifier(newCall);
+		const currentCallId = this._getCallIdentifier(this.currentCall);
 
-		if (isCurrentCallActive)
+		if (!isCurrentCallActive)
+		{
+			if ((newCall.initiatorId == this.userId) || CallEngineLegacy.calls[newCall.parentId])
+			{
+				return;
+			}
+
+			if (this.ignoreDeclinedCallsTimeout[newCallId])
+			{
+				clearTimeout(this.ignoreDeclinedCallsTimeout[newCallId]);
+				this.ignoreDeclinedCallsTimeout[newCallId] = setTimeout(
+					() => this.answeredOrDeclinedCalls.delete(newCallId),
+					15000
+				);
+			}
+
+			if (
+				this.callView
+				|| this.answeredOrDeclinedCalls.has(newCallId)
+				|| window.BXShowedIncomingCallNotification === newCallId
+			)
+			{
+				return;
+			}
+
+			this.checkDesktop()
+			.then(() => {
+				this.prepareIncomingCall(e);
+			},
+			(error) =>
+			{
+				if (this.currentCall)
+				{
+					this.removeVideoStrategy();
+					this.removeCallEvents();
+					this.currentCall = null;
+				}
+
+				if (this.promotedToAdminTimeout)
+				{
+					clearTimeout(this.promotedToAdminTimeout);
+				}
+
+				console.error(error);
+				this.log(error);
+				if (!this.isHttps)
+				{
+					this.showNotification(BX.message("IM_CALL_INCOMING_ERROR_HTTPS_REQUIRED"))
+				}
+				else
+				{
+					this.showNotification(BX.message("IM_CALL_INCOMING_UNSUPPORTED_BROWSER"))
+				}
+			});
+		}
+		else
 		{
 			if (newCallId === currentCallId)
 			{
 				// ignoring
 			}
-			else if (
-				newCall.parentUuid === this.currentCall.uuid
-				|| (this.currentCall.id && newCall.parentId === this.currentCall.id)
-			)
+			else if (newCall.parentUuid === this.currentCall.uuid || (this.currentCall.id && (newCall.parentId === this.currentCall.id)))
 			{
 				if (this.currentCall.isScreenSharingStarted())
 				{
-					if (this.currentCall.transferScreenStream)
-					{
-						this.savedScreenStream = this.currentCall.transferScreenStream();
-					}
-					else
-					{
-						this.currentCall.stopScreenSharing();
-					}
+					this.currentCall.stopScreenSharing();
 				}
 
 				if (!this.childCall)
 				{
 					this.childCall = newCall;
 				}
-				this.viewPort.removeScreenUsers();
+				this.callView.removeScreenUsers();
 
-				if (Util.isLegacyCall(this.childCall.provider, this.childCall.scheme))
+				if (this.isLegacyCall(this.childCall.provider, this.childCall.scheme))
 				{
-					this.childCall.users.forEach((userId) => this.viewPort.addUser(userId, UserState.Calling));
+					this.childCall.users.forEach((userId) => this.callView.addUser(userId, UserState.Calling));
 					this.updateCallViewUsers(newCall.id, this.childCall.users);
 				}
 
-				this.viewPort.updateCopilotFeatureState(this.childCall?.isCopilotFeaturesEnabled);
+				this.callView.updateCopilotFeatureState(this.childCall?.isCopilotFeaturesEnabled);
 				this.updateDeviceIdInChildCall();
 				this.answerChildCall();
 			}
@@ -780,11 +707,15 @@ export class CallController extends EventEmitter
 			{
 				// send busy
 				newCall.decline(486);
-				const isVideoconf = newCall.associatedEntity.type === 'chat'
-					&& newCall.associatedEntity.advanced.chatType === 'videoconf';
+				const isVideoconf =
+					newCall.associatedEntity.type === 'chat'
+					&& newCall.associatedEntity.advanced['chatType'] === 'videoconf'
+				;
 				const newCallType = newCall.provider === Provider.Plain
 					? Analytics.AnalyticsType.private
-					: Analytics.AnalyticsType.group;
+					: Analytics.AnalyticsType.group
+				;
+
 				Analytics.getInstance().onJoinCall({
 					callId: newCallId,
 					callType: isVideoconf ? Analytics.AnalyticsType.videoconf : newCallType,
@@ -796,94 +727,13 @@ export class CallController extends EventEmitter
 				return false;
 			}
 		}
-		else
-		{
-			if (newCall.initiatorId == this.userId || CallEngineLegacy.calls[newCall.parentId])
-			{
-				return;
-			}
-
-			if (this.answeredElsewhereCalls.has(newCallId))
-			{
-				return;
-			}
-
-			// `isRepeated: true` marks an auto-retry from the inviter's repeatInviteUsers() timer
-			// explicit invites (initial and the user-clicked re-invite from the UI) arrive with `isRepeated:false`
-			if (e.isRepeated !== true)
-			{
-				if (this.ignoreDeclinedCallsTimeout[newCallId])
-				{
-					clearTimeout(this.ignoreDeclinedCallsTimeout[newCallId]);
-					delete this.ignoreDeclinedCallsTimeout[newCallId];
-				}
-				if (this.ignoreIncomingNotificationTimeouts[newCallId])
-				{
-					clearTimeout(this.ignoreIncomingNotificationTimeouts[newCallId]);
-					delete this.ignoreIncomingNotificationTimeouts[newCallId];
-				}
-				if (window.BXShowedIncomingCallNotification === newCallId)
-				{
-					window.BXShowedIncomingCallNotification = null;
-				}
-				this.answeredOrDeclinedCalls.delete(newCallId);
-			}
-			else if (this.ignoreDeclinedCallsTimeout[newCallId])
-			{
-				clearTimeout(this.ignoreDeclinedCallsTimeout[newCallId]);
-				this.ignoreDeclinedCallsTimeout[newCallId] = setTimeout(
-					() => this.answeredOrDeclinedCalls.delete(newCallId),
-					15000,
-				);
-			}
-
-			if (
-				this.viewPort
-				|| this.answeredOrDeclinedCalls.has(newCallId)
-				|| window.BXShowedIncomingCallNotification === newCallId
-			)
-			{
-				return;
-			}
-
-			this.checkDesktop().then(
-				(showIncomingCallNotification) => {
-					this.prepareIncomingCall(e, showIncomingCallNotification);
-				},
-				(error) => {
-					if (this.currentCall)
-					{
-						this.#teardownCallConnection();
-						this.currentCall = null;
-					}
-
-					this.#clearPromotedAdminTimeout();
-
-					console.error(error);
-					this.log(error);
-					if (this.isHttps)
-					{
-						this.notificationService?.showNotification(BX.message('IM_CALL_INCOMING_UNSUPPORTED_BROWSER'));
-					}
-					else
-					{
-						this.notificationService?.showNotification(BX.message('IM_CALL_INCOMING_ERROR_HTTPS_REQUIRED'));
-					}
-				},
-			);
-		}
 	}
 
-	prepareIncomingCall(callData, showIncomingCallNotification)
+	prepareIncomingCall(e)
 	{
 		/** @var {BitrixCall|PlainCall|VoximplantCall} newCall */
-		const newCall = callData.call;
-		const newCallId = Util.getCallIdentifier(newCall);
-
-		if (this.answeredElsewhereCalls.has(newCallId))
-		{
-			return;
-		}
+		const newCall = e.call;
+		const newCallId = this._getCallIdentifier(newCall);
 
 		// don't wait for init here to speedup process
 		Hardware.init();
@@ -896,21 +746,18 @@ export class CallController extends EventEmitter
 		if (!(this.currentCall instanceof PlainCall))
 		{
 			const currentUser = BX.Messenger.v2.Lib.CallManager.getInstance().getCurrentUser();
-			Util.setUserData({ [this.userId]: currentUser });
+			Util.setUserData({[this.userId] : currentUser});
 		}
 
 		this.bindCallEvents();
 		this.updateFloatingWindowContent();
 		window.BXShowedIncomingCallNotification = newCallId;
 		this.ignoreIncomingNotificationTimeouts[newCallId] = setTimeout(
-			() => (window.BXShowedIncomingCallNotification = null),
-			10000,
+			() => window.BXShowedIncomingCallNotification = null,
+			10000
 		);
 
-		if (
-			this.currentCall.associatedEntity.type === 'chat'
-			&& this.currentCall.associatedEntity.advanced.chatType === 'videoconf'
-		)
+		if (this.currentCall.associatedEntity.type === 'chat' && this.currentCall.associatedEntity.advanced['chatType'] === 'videoconf')
 		{
 			if (this.isConferencePageOpened(this.currentCall.associatedEntity.id))
 			{
@@ -918,33 +765,30 @@ export class CallController extends EventEmitter
 				this.removeCallEvents();
 				this.currentCall = null;
 			}
-			else if (showIncomingCallNotification)
+			else
 			{
 				this.showIncomingConference();
 			}
 		}
 		else
 		{
-			const video = callData.video === true;
-			if (showIncomingCallNotification)
-			{
-				this.showIncomingCall({ video });
-			}
+			let video = e.video === true;
+			this.showIncomingCall({ video: video });
 
-			Hardware.init().then(() => {
+			Hardware.init().then(() =>
+			{
 				if (!Hardware.hasCamera())
 				{
 					if (video)
 					{
-						this.notificationService?.showNotification(BX.message('IM_CALL_ERROR_NO_CAMERA'));
+						this.showNotification(BX.message('IM_CALL_ERROR_NO_CAMERA'));
 					}
-
 					if (this.callNotification)
 					{
 						this.callNotification.setHasCamera(false);
 					}
 				}
-			});
+			})
 		}
 	}
 
@@ -957,15 +801,13 @@ export class CallController extends EventEmitter
 		this.currentCall.addEventListener(CallEvent.onUserMicrophoneState, this._onCallUserMicrophoneStateHandler);
 		this.currentCall.addEventListener(CallEvent.onUserCameraState, this._onCallUserCameraStateHandler);
 		this.currentCall.addEventListener(CallEvent.onNeedResetMediaDevicesState, this._onNeedResetMediaDevicesStateHandler);
-		this.currentCall.addEventListener(CallEvent.onRemoteMediaAvailable, this._onRemoteMediaAvailableHandler);
-		this.currentCall.addEventListener(CallEvent.onRemoteMediaUnavailable, this._onRemoteMediaUnavailableHandler);
 		this.currentCall.addEventListener(CallEvent.onCameraPublishing, this._onCameraPublishingHandler);
 		this.currentCall.addEventListener(CallEvent.onMicrophonePublishing, this._onMicrophonePublishingdHandler);
 		this.currentCall.addEventListener(CallEvent.onUserVideoPaused, this._onCallUserVideoPausedHandler);
 		this.currentCall.addEventListener(CallEvent.onUserScreenState, this._onCallUserScreenStateHandler);
 		this.currentCall.addEventListener(CallEvent.onUserCommonRecordState, this.#onCallUserCommonRecordStateHandler);
 		this.currentCall.addEventListener(CallEvent.onCloudRecordStatusChanged, this.#onCloudRecordStatusChangedHandler);
-		this.currentCall.addEventListener(CallEvent.onUserFloorRequest, this._onCallUserFloorRequestHandler);
+		this.currentCall.addEventListener(CallEvent.onUserFloorRequest, this.onCallUserFloorRequestHandler);
 		this.currentCall.addEventListener(CallEvent.onLocalMediaReceived, this._onCallLocalMediaReceivedHandler);
 		this.currentCall.addEventListener(CallEvent.onLocalMediaStopped, this._onCallLocalMediaStoppedHandler);
 		this.currentCall.addEventListener(CallEvent.onLocalScreenUpdated, this._onCallLocalScreenUpdatedHandler);
@@ -979,27 +821,25 @@ export class CallController extends EventEmitter
 		this.currentCall.addEventListener(CallEvent.onTurnOnCamera, this._onTurnOnCameraHandler);
 		this.currentCall.addEventListener(CallEvent.onAllParticipantsAudioMuted, this._onAllParticipantsAudioMutedHandler);
 		this.currentCall.addEventListener(CallEvent.onAllParticipantsVideoMuted, this._onAllParticipantsVideoMutedHandler);
-		this.currentCall.addEventListener(CallEvent.onAllParticipantsScreenshareMuted, this._onAllParticipantsScreenshareMutedHandler);
+		this.currentCall.addEventListener(CallEvent.onAllParticipantsScreenshareMuted, this._onAllParticipantsScreenshareHandler);
 		this.currentCall.addEventListener(CallEvent.onRoomSettingsChanged, this._onRoomSettingsChangedHandler);
 		this.currentCall.addEventListener(CallEvent.onUserPermissionsChanged, this._onUserPermissionsChangedHandler);
 		this.currentCall.addEventListener(CallEvent.onUserRoleChanged, this._onUserRoleChangedHandler);
 		this.currentCall.addEventListener(CallEvent.onYouMuteAllParticipants, this._onYouMuteAllParticipantsHandler);
-		this.currentCall.addEventListener(CallEvent.onParticipantMuted, this.#onCallParticipantMuted);
+		this.currentCall.addEventListener(CallEvent.onParticipantMuted, this._onParticipantMutedHandler);
 		this.currentCall.addEventListener(CallEvent.onUserStatsReceived, this._onUserStatsReceivedHandler);
-		this.currentCall.addEventListener(CallEvent.onTrackSubscriptionFailed, this._onCallTrackSubscriptionFailedHandler);
-		this.currentCall.addEventListener(CallEvent.onCallFailure, this.#onCallFailureHandler);
+		this.currentCall.addEventListener(CallEvent.onTrackSubscriptionFailed, this._onTrackSubscriptionFailedHandler);
+		this.currentCall.addEventListener(CallEvent.onCallFailure, this._onCallFailureHandler);
 		this.currentCall.addEventListener(CallEvent.onNetworkProblem, this._onNetworkProblemHandler);
-		this.currentCall.addEventListener(CallEvent.onMicrophoneLevel, this._onCallMicrophoneLevelHandler);
+		this.currentCall.addEventListener(CallEvent.onMicrophoneLevel, this._onMicrophoneLevelHandler);
 		this.currentCall.addEventListener(CallEvent.onReconnecting, this._onReconnectingHandler);
 		this.currentCall.addEventListener(CallEvent.onReconnected, this._onReconnectedHandler);
 		this.currentCall.addEventListener(CallEvent.onReconnectingFailed, this._onReconnectingFailedHandler);
-		this.currentCall.addEventListener(CallEvent.onParticipantReconnecting, this._onParticipantReconnectingHandler);
-		this.currentCall.addEventListener(CallEvent.onParticipantReconnected, this._onParticipantReconnectedHandler);
 		this.currentCall.addEventListener(CallEvent.onCustomMessage, this._onCustomMessageHandler);
-		this.currentCall.addEventListener(CallEvent.onJoinRoomOffer, this._onCallJoinRoomOfferHandler);
-		this.currentCall.addEventListener(CallEvent.onJoinRoom, this._onCallJoinRoomHandler);
-		this.currentCall.addEventListener(CallEvent.onLeaveRoom, this._onCallLeaveRoomHandler);
-		this.currentCall.addEventListener(CallEvent.onTransferRoomSpeaker, this._onCallTransferRoomSpeakerHandler);
+		this.currentCall.addEventListener(CallEvent.onJoinRoomOffer, this._onJoinRoomOfferHandler);
+		this.currentCall.addEventListener(CallEvent.onJoinRoom, this._onJoinRoomHandler);
+		this.currentCall.addEventListener(CallEvent.onLeaveRoom, this._onLeaveRoomHandler);
+		this.currentCall.addEventListener(CallEvent.onTransferRoomSpeaker, this._onTransferRoomSpeakerHandler);
 		this.currentCall.addEventListener(CallEvent.onJoin, this._onCallJoinHandler);
 		this.currentCall.addEventListener(CallEvent.onLeave, this._onCallLeaveHandler);
 		this.currentCall.addEventListener(CallEvent.onGetUserMediaEnded, this._onGetUserMediaEndedHandler);
@@ -1007,30 +847,6 @@ export class CallController extends EventEmitter
 		this.currentCall.addEventListener(CallEvent.onUpdateLastUsedCameraId, this._onUpdateLastUsedCameraIdHandler);
 		this.currentCall.addEventListener(CallEvent.onSwitchTrackRecordStatus, this.#onSwitchTrackRecordStatusHandler);
 		this.currentCall.addEventListener(CallEvent.onRecorderStatusChanged, this.#onRecorderStatusChangedHandler);
-		this.currentCall.addEventListener(CallEvent.onSpeakerConfirmed, this._onSpeakerDeviceChangedHandler);
-		this.currentCall.addEventListener(CallEvent.onSpeakerFallback, this._onSpeakerDeviceChangedHandler);
-
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.initCall({
-					callId: this.currentCall.id,
-					callUuid: this.currentCall.uuid,
-					callProvider: this.currentCall.provider,
-					callScheme: this.currentCall.scheme,
-					callType: this.currentCall.type,
-					associatedEntityId: this.currentCall.associatedEntity?.id,
-					associatedEntityType: this.currentCall.associatedEntity?.type,
-					isIncoming: this.currentCall.direction === 'Incoming',
-					localUserId: this.userId,
-				});
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in bindCallEvents:', error);
-			}
-		}
 	}
 
 	removeCallEvents()
@@ -1042,15 +858,13 @@ export class CallController extends EventEmitter
 		this.currentCall.removeEventListener(CallEvent.onUserMicrophoneState, this._onCallUserMicrophoneStateHandler);
 		this.currentCall.removeEventListener(CallEvent.onUserCameraState, this._onCallUserCameraStateHandler);
 		this.currentCall.removeEventListener(CallEvent.onNeedResetMediaDevicesState, this._onNeedResetMediaDevicesStateHandler);
-		this.currentCall.removeEventListener(CallEvent.onRemoteMediaAvailable, this._onRemoteMediaAvailableHandler);
-		this.currentCall.removeEventListener(CallEvent.onRemoteMediaUnavailable, this._onRemoteMediaUnavailableHandler);
 		this.currentCall.removeEventListener(CallEvent.onCameraPublishing, this._onCameraPublishingHandler);
 		this.currentCall.removeEventListener(CallEvent.onMicrophonePublishing, this._onMicrophonePublishingdHandler);
 		this.currentCall.removeEventListener(CallEvent.onUserVideoPaused, this._onCallUserVideoPausedHandler);
 		this.currentCall.removeEventListener(CallEvent.onUserScreenState, this._onCallUserScreenStateHandler);
 		this.currentCall.removeEventListener(CallEvent.onUserCommonRecordState, this.#onCallUserCommonRecordStateHandler);
 		this.currentCall.removeEventListener(CallEvent.onCloudRecordStatusChanged, this.#onCloudRecordStatusChangedHandler);
-		this.currentCall.removeEventListener(CallEvent.onUserFloorRequest, this._onCallUserFloorRequestHandler);
+		this.currentCall.removeEventListener(CallEvent.onUserFloorRequest, this.onCallUserFloorRequestHandler);
 		this.currentCall.removeEventListener(CallEvent.onLocalMediaReceived, this._onCallLocalMediaReceivedHandler);
 		this.currentCall.removeEventListener(CallEvent.onLocalMediaStopped, this._onCallLocalMediaStoppedHandler);
 		this.currentCall.removeEventListener(CallEvent.onLocalScreenUpdated, this._onCallLocalScreenUpdatedHandler);
@@ -1069,22 +883,16 @@ export class CallController extends EventEmitter
 		this.currentCall.removeEventListener(CallEvent.onUserPermissionsChanged, this._onUserPermissionsChangedHandler);
 		this.currentCall.removeEventListener(CallEvent.onUserRoleChanged, this._onUserRoleChangedHandler);
 		this.currentCall.removeEventListener(CallEvent.onYouMuteAllParticipants, this._onYouMuteAllParticipantsHandler);
-		this.currentCall.removeEventListener(CallEvent.onParticipantMuted, this.#onCallParticipantMuted);
+		this.currentCall.removeEventListener(CallEvent.onParticipantMuted, this._onParticipantMutedHandler);
 		this.currentCall.removeEventListener(CallEvent.onUserStatsReceived, this._onUserStatsReceivedHandler);
-		this.currentCall.removeEventListener(CallEvent.onTrackSubscriptionFailed, this._onCallTrackSubscriptionFailedHandler);
-		this.currentCall.removeEventListener(CallEvent.onCallFailure, this.#onCallFailureHandler);
+		this.currentCall.removeEventListener(CallEvent.onTrackSubscriptionFailed, this._onTrackSubscriptionFailedHandler);
+		this.currentCall.removeEventListener(CallEvent.onCallFailure, this._onCallFailureHandler);
 		this.currentCall.removeEventListener(CallEvent.onNetworkProblem, this._onNetworkProblemHandler);
-		this.currentCall.removeEventListener(CallEvent.onMicrophoneLevel, this._onCallMicrophoneLevelHandler);
+		this.currentCall.removeEventListener(CallEvent.onMicrophoneLevel, this._onMicrophoneLevelHandler);
 		this.currentCall.removeEventListener(CallEvent.onReconnecting, this._onReconnectingHandler);
 		this.currentCall.removeEventListener(CallEvent.onReconnected, this._onReconnectedHandler);
 		this.currentCall.removeEventListener(CallEvent.onReconnectingFailed, this._onReconnectingFailedHandler);
-		this.currentCall.removeEventListener(CallEvent.onParticipantReconnecting, this._onParticipantReconnectingHandler);
-		this.currentCall.removeEventListener(CallEvent.onParticipantReconnected, this._onParticipantReconnectedHandler);
 		this.currentCall.removeEventListener(CallEvent.onCustomMessage, this._onCustomMessageHandler);
-		this.currentCall.removeEventListener(CallEvent.onJoinRoomOffer, this._onCallJoinRoomOfferHandler);
-		this.currentCall.removeEventListener(CallEvent.onJoinRoom, this._onCallJoinRoomHandler);
-		this.currentCall.removeEventListener(CallEvent.onLeaveRoom, this._onCallLeaveRoomHandler);
-		this.currentCall.removeEventListener(CallEvent.onTransferRoomSpeaker, this._onCallTransferRoomSpeakerHandler);
 		this.currentCall.removeEventListener(CallEvent.onJoin, this._onCallJoinHandler);
 		this.currentCall.removeEventListener(CallEvent.onLeave, this._onCallLeaveHandler);
 		this.currentCall.removeEventListener(CallEvent.onGetUserMediaEnded, this._onGetUserMediaEndedHandler);
@@ -1092,613 +900,67 @@ export class CallController extends EventEmitter
 		this.currentCall.removeEventListener(CallEvent.onUpdateLastUsedCameraId, this._onUpdateLastUsedCameraIdHandler);
 		this.currentCall.removeEventListener(CallEvent.onSwitchTrackRecordStatus, this.#onSwitchTrackRecordStatusHandler);
 		this.currentCall.removeEventListener(CallEvent.onRecorderStatusChanged, this.#onRecorderStatusChangedHandler);
-		this.currentCall.removeEventListener(CallEvent.onSpeakerConfirmed, this._onSpeakerDeviceChangedHandler);
-		this.currentCall.removeEventListener(CallEvent.onSpeakerFallback, this._onSpeakerDeviceChangedHandler);
-	}
-
-	#bindChildCallEvents(call, addStateListener: Boolean = false): void
-	{
-		call.addEventListener(CallEvent.onUserJoined, this._onChildCallFirstUserJoinedHandler);
-		call.addEventListener(CallEvent.onRemoteMediaReceived, this._onChildCallFirstMediaHandler);
-		call.addEventListener(CallEvent.onLocalMediaReceived, this._onCallLocalMediaReceivedHandler);
-
-		if (addStateListener)
-		{
-			call.addEventListener(CallEvent.onUserStateChanged, this._onCallUserStateChangedHandler);
-		}
-	}
-
-	#removeChildCallEvents(call): void
-	{
-		call.removeEventListener(CallEvent.onUserJoined, this._onChildCallFirstUserJoinedHandler);
-		call.removeEventListener(CallEvent.onRemoteMediaReceived, this._onChildCallFirstMediaHandler);
-		call.removeEventListener(CallEvent.onLocalMediaReceived, this._onCallLocalMediaReceivedHandler);
-		call.removeEventListener(CallEvent.onUserStateChanged, this._onCallUserStateChangedHandler);
 	}
 
 	bindCallViewEvents()
 	{
-		// The destroy event carries no view, so the view is captured here: teardown of an old window
-		// must not wipe the window of the call that has already taken the slot.
-		const boundViewPort = this.viewPort;
-
-		this.viewPort.setCallback(ViewEvent.onShow, this._onCallViewShowHandler);
-		this.viewPort.setCallback(ViewEvent.onClose, this._onCallViewCloseHandler);
-		this.viewPort.setCallback(ViewEvent.onDestroy, () => this._onCallViewDestroy(boundViewPort));
-		this.viewPort.setCallback(ViewEvent.onButtonClick, this._onCallViewButtonClickHandler);
-		this.viewPort.setCallback(ViewEvent.onBodyClick, this._onCallViewBodyClickHandler);
-		this.viewPort.setCallback(ViewEvent.onReplaceCamera, this._onCallViewReplaceCameraHandler);
-		this.viewPort.setCallback(ViewEvent.onReplaceMicrophone, this._onCallViewReplaceMicrophoneHandler);
-		this.viewPort.setCallback(ViewEvent.onSetCentralUser, this._onCallViewSetCentralUserHandler);
-		this.viewPort.setCallback(ViewEvent.onChangeNoiseSuppression, this._onCallViewChangeNoiseSuppressionHandler);
-		this.viewPort.setCallback(ViewEvent.onChangeMicAutoParams, this._onCallViewChangeMicAutoParamsHandler);
-		this.viewPort.setCallback(ViewEvent.onChangeFaceImprove, this._onCallViewChangeFaceImproveHandler);
-		this.viewPort.setCallback(ViewEvent.onOpenAdvancedSettings, this._onCallViewOpenAdvancedSettingsHandler);
-		this.viewPort.setCallback(ViewEvent.onReplaceSpeaker, this._onCallViewReplaceSpeakerHandler);
-		this.viewPort.setCallback(ViewEvent.onHasMainStream, this._onCallViewHasMainStreamHandler);
-		this.viewPort.setCallback(ViewEvent.onTurnOffParticipantMic, this._onCallViewTurnOffParticipantMicHandler);
-		this.viewPort.setCallback(ViewEvent.onTurnOffParticipantCam, this._onCallViewTurnOffParticipantCamHandler);
-		this.viewPort.setCallback(ViewEvent.onTurnOffParticipantScreenshare, this._onCallViewTurnOffParticipantScreenshareHandler);
-		this.viewPort.setCallback(ViewEvent.onAllowSpeakPermission, this._onCallViewAllowSpeakPermissionHandler);
-		this.viewPort.setCallback(ViewEvent.onDisallowSpeakPermission, this._onCallViewDisallowSpeakPermissionHandler);
-		this.viewPort.setCallback(ViewEvent.onToggleSubscribe, this._onCallToggleSubscribeHandler);
-		this.viewPort.setCallback(ViewEvent.onUserClick, this._onCallUserClickHandler);
-		this.viewPort.setCallback(ViewEvent.onPiPClose, this._onPipCloseHandler);
-		this.viewPort.setCallback(ViewEvent.onCommonRecordMenu, this.#onCommonRecordMenuHandler);
-		this.viewPort.setCallback(ViewEvent.onPiPBodyClick, this.#onPiPViewBodyClickHandler);
-		this.viewPort.setCallback(ViewEvent.onChangeVideoQuality, this._onChangeVideoQualityHandler);
-		this.viewPort.setCallback(ViewEvent.onFullScreenChange, this.#onFullScreenChangeHandler);
-		this.viewPort.setCallback(ViewEvent.onAudioElementCreated, this._onAudioElementCreatedHandler);
-
-		this._initUiServices();
-	}
-
-	initSpeakerManager()
-	{
-		const speakerManager = this.activeSpeakerManager;
-		if (!speakerManager)
-		{
-			return;
-		}
-
-		if (speakerManager.requiresUserGesture && !navigator.userActivation?.isActive)
-		{
-			console.warn('initSpeakerManager skipped (requires user gesture)');
-
-			return;
-		}
-
-		const savedSpeaker = Hardware.defaultSpeaker;
-
-		if (savedSpeaker)
-		{
-			speakerManager.onDeviceAdded(savedSpeaker, false);
-		}
-	}
-
-	async #buildCallViewPort(extraOptions)
-	{
-		// Released right away: an opener outliving its gesture would stick to the next window.
-		const focusOpener = this.#pendingOpener;
-		this.#pendingOpener = null;
-
-		if (Util.isVueEnabled())
-		{
-			this.pinia = createPinia();
-			setActivePinia(this.pinia);
-			this.callStore = useCallStore();
-			this.callStore.setMediaState({
-				isMicrophoneMuted: Hardware.isMicrophoneMuted,
-				isCameraOn: Hardware.isCameraOn,
-			});
-
-			const { VueCallViewAdapter } = await BX.Runtime.loadExtension('call.vue');
-
-			return new VueCallViewAdapter({
-				container: this.container,
-				pinia: this.pinia,
-				...extraOptions,
-			});
-		}
-
-		const { View: LegacyView, LegacyCallViewAdapter } = await BX.Runtime.loadExtension('call.view');
-
-		return new LegacyCallViewAdapter(
-			new LegacyView({
-				container: this.container,
-				baseZIndex: this.messengerFacade.getDefaultZIndex(),
-				showChatButtons: true,
-				showUsersButton: false,
-				showRecordButton: true,
-				userLimit: Util.getUserLimit(),
-				language: this.language,
-				microphoneId: Hardware.defaultMicrophone,
-				isWindowFocus: this.layoutService?.isWindowFocus ?? true,
-				...extraOptions,
-				focusOpener,
-				getCurrentCall: () => this.currentCall,
-			}),
-		);
-	}
-
-	#getHiddenCallButtons(isPlainCall)
-	{
-		const hiddenButtons = [];
-		if (isPlainCall)
-		{
-			hiddenButtons.push('floorRequest', 'hangupOptions', 'callconrol');
-		}
-
-		if (!Util.shouldShowDocumentButton())
-		{
-			hiddenButtons.push('document');
-		}
-
-		return hiddenButtons;
-	}
-
-	/**
-	 * Starts local stream preparation without blocking the call start chain.
-	 * A denied permission rejects here and must not surface as an unhandled rejection.
-	 */
-	#prepareLocalStreamInBackground(provider)
-	{
-		this.layoutService?.prepareLocalStream({
-			provider,
-			Hardware,
-			CallStreamManager,
-			UnsupportedBrowserFeatures,
-			MediaRenderer,
-		}).catch((error) => {
-			console.error('Can\'t prepare local stream for a prepared call', error);
-		});
-	}
-
-	#getAnalyticsCallParams()
-	{
-		return {
-			callId: Util.getCallIdentifier(this.currentCall),
-			callType: this.getCallType(),
-		};
-	}
-
-	_initUiServices()
-	{
-		this.buttonStateService = new ButtonStateService({
-			viewPort: this.viewPort,
-			callStore: this.callStore,
-		});
-
-		this.layoutService = new LayoutService({
-			viewPort: this.viewPort,
-			container: this.container,
-			resizeObserver: this.resizeObserver,
-			callStore: this.callStore,
-		});
-
-		this.notificationService = new NotificationService({
-			viewPort: this.viewPort,
-			container: this.container,
-			callStore: this.callStore,
-			onAskSpeakButtonClicked: () => this._onCallViewFloorRequestButtonClick(),
-			onUnmuteMicButtonClicked: () => this._onCallViewToggleMuteButtonClick({ muted: false }),
-		});
-
-		this.promoService = new PromoService({
-			viewPort: this.viewPort,
-			container: this.container,
-			isPromoRequired: (code) => this.messengerFacade.isPromoRequired(code),
-			callStore: this.callStore,
-		});
-
-		this.promoService.subscribe('PromoService::onPromoViewed', ({ data }) => {
-			this.emit(Events.onPromoViewed, { code: data.code });
-		});
-
-		this.promoService.subscribe('PromoService::onDocumentPromoActionClicked', () => {
-			this.promoService?.closeAll();
-
-			const articleCode = Util.getResumesArticleCode();
-			if (articleCode)
-			{
-				BX.UI.InfoHelper.show(articleCode);
-
-				return;
-			}
-
-			this.showDocumentEditor({
-				type: DocumentType.Resume,
-			});
-		});
-
-		this.layoutService.subscribe('LayoutService::onFold', () => {
-			this.promoService?.closeAll();
-			this.copilotUiService?.closeNotify();
-			this.pipService?.toggle({
-				hasActiveCall: Boolean(this.currentCall),
-				isFolded: this.layoutService.isFolded,
-				isScreenSharing: this.currentCall?.isScreenSharingStarted() ?? false,
-				enableAutoPip: this.viewPort?.enableAutoPip,
-			});
-			this.documentEditorService?.toggleHidden(true);
-			this.notificationService?.onFolded();
-		});
-
-		this.layoutService.subscribe('LayoutService::onUnfold', ({ data }) => {
-			const { fromPiP } = data;
-			ZIndexManager.getStack(document.body).bringToFront(this.container);
-			this.documentEditorService?.toggleHidden(false);
-			if (this.documentEditorService?.hasSidebar())
-			{
-				this.resizeObserver.observe(this.container);
-			}
-			this.pipService?.toggle({
-				isForceClose: fromPiP,
-				hasActiveCall: Boolean(this.currentCall),
-				isFolded: false,
-				isScreenSharing: false,
-			});
-			// Forced entry only for an explicit "return to call" gesture, which must reach the window
-			// wherever the focus stands. Unforced it yields to a focus outside the window - the chat,
-			// a promo - but still takes it from the elements of the window itself.
-			this.viewPort?.focusWindow({ force: this.#unfoldIsReturnGesture(data) });
-		});
-
-		this.layoutService.subscribe('LayoutService::onUnfoldDetached', ({ data }) => {
-			this.floatingWindowService?.hide();
-			this.floatingWindowService?.hideScreenShareWindow();
-			// A detached window is shown again instead of unfolded, so the entry above never runs for it.
-			this.viewPort?.focusWindow({ force: this.#unfoldIsReturnGesture(data) });
-		});
-
-		this.layoutService.subscribe('LayoutService::onShowChat', () => {
-			if (DesktopApi.isDesktop() && this.floatingWindowService?.hasFloatingVideo())
-			{
-				this.layoutService.setDetached(
-					this.currentCall.associatedEntity.name,
-					this.currentCall.id,
-					this.getActiveCallUsers(),
-				);
-				this.floatingWindowService.show({
-					title: this.currentCall.associatedEntity.name,
-				});
-			}
-			else
-			{
-				this.layoutService.fold(Text.decode(this.currentCall?.associatedEntity.name));
-			}
-		});
-
-		this.layoutService.subscribe('LayoutService::onShowWebScreenSharePopup', () => {
-			this.layoutService?.showWebScreenSharePopup(
-				WebScreenSharePopup,
-				this.viewPort?.getButtonElement('screen'),
-				() => this._onCallViewToggleScreenSharingButtonClick(),
-			);
-		});
-
-		this.layoutService.subscribe('LayoutService::onHideScreenShare', () => {
-			this.floatingWindowService?.hideScreenShareWindow();
-			if (this.#isCommonRecordStarted() && this.#canLocalRecord())
-			{
-				BXDesktopSystem.CallRecordStopSharing();
-			}
-		});
-
-		this.layoutService.subscribe('LayoutService::onTogglePiP', () => {
-			this.togglePictureInPictureCallWindow();
-		});
-
-		this.hangupOptionsUiService = new HangupOptionsUiService({
-			viewPort: this.viewPort,
-			container: this.container,
-			callStore: this.callStore,
-		});
-
-		this.feedbackUiService = new FeedbackUiService({
-			viewPort: this.viewPort,
-			container: this.container,
-			darkMode: this.messengerFacade.isThemeDark(),
-			callStore: this.callStore,
-		});
-
-		this.hangupOptionsUiService.subscribe('HangupOptionsUiService::onFinishForAll', ({ data }) => {
-			const { callId, callType, chatId, callUsersCount, callLength } = data;
-			Analytics.getInstance().onFinishCall({
-				callId,
-				callType,
-				status: Analytics.AnalyticsStatus.finishedForAll,
-				chatId,
-				callUsersCount,
-				callLength,
-			});
-			this.isCallHangupButtonPressed = true;
-			this.leaveCurrentCall(false, true);
-		});
-
-		this.hangupOptionsUiService.subscribe('HangupOptionsUiService::onLeaveCall', ({ data }) => {
-			const { callId, callType } = data;
-			Analytics.getInstance().onDisconnectCall({
-				callId,
-				callType,
-				subSection: Analytics.AnalyticsSubSection.contextMenu,
-				mediaParams: {
-					video: Hardware.isCameraOn,
-					audio: !Hardware.isMicrophoneMuted,
-				},
-			});
-			this.leaveCurrentCall();
-		});
-
-		this.documentEditorService = new DocumentEditorService({
-			viewPort: this.viewPort,
-			container: this.container,
-			resizeObserver: this.resizeObserver,
-			messengerFacade: this.messengerFacade,
-			callStore: this.callStore,
-		});
-
-		this.documentEditorService.subscribe('DocumentEditorService::onOpen', () => {
-			if (this.viewPort)
-			{
-				this.buttonStateService?.activateDocumentButton(true);
-			}
-			this.promoService?.closeAll();
-		});
-
-		this.documentEditorService.subscribe('DocumentEditorService::onClose', ({ data }) => {
-			if (data.needsContainerRemoval)
-			{
-				this.removeContainer();
-			}
-		});
-
-		this.documentEditorService.subscribe('DocumentEditorService::onResize', () => {
-			// Coordinate resize with LayoutService if needed
-			this._onResize();
-		});
-
-		this.documentEditorService.subscribe('DocumentEditorService::onDocumentCreated', (event) => {
-			const data = event.getData();
-
-			if (this.currentCall)
-			{
-				this.currentCall.sendCustomMessage(DOC_CREATED_EVENT, true);
-			}
-
-			Analytics.getInstance().onDocumentUpload({
-				...this.#getAnalyticsCallParams(),
-				type: data.documentType,
-			});
-
-			BX.onCustomEvent(this, DOC_CREATED_EVENT, data);
-		});
-
-		this.documentEditorService.subscribe('DocumentEditorService::onDocumentMenuAction', (event) => {
-			Analytics.getInstance().onDocumentCreate({
-				...this.#getAnalyticsCallParams(),
-				type: event.getData().documentType,
-			});
-		});
-
-		this.documentEditorService.subscribe('DocumentEditorService::onLastResumeOpen', () => {
-			Analytics.getInstance().onLastResumeOpen({
-				...this.#getAnalyticsCallParams(),
-			});
-		});
-
-		this.pipService = new PictureInPictureService({
-			viewPort: this.viewPort,
-			callStore: this.callStore,
-		});
-
-		this.recordingUiService = new RecordingUiService({
-			viewPort: this.viewPort,
-			callStore: this.callStore,
-		});
-
-		this.recordingUiService.subscribe('RecordingUiService::onStartRecord', ({ data }) => {
-			const { recordType, isCloud } = data;
-
-			this.commonRecord.type = recordType;
-
-			if (isCloud)
-			{
-				const kind = recordType === CallCommonRecordType.Audio ? CloudRecordKind.AUDIO : CloudRecordKind.VIDEO;
-				this.buttonStateService?.blockRecordButton();
-				this.currentCall.setCloudRecordState(CloudRecordStatus.STARTED, kind);
-			}
-			else
-			{
-				this.commonRecord.state = CallCommonRecordState.Started;
-				this.buttonStateService?.activateRecordButton(true);
-				this.currentCall.sendLocalRecordState({
-					action: CallCommonRecordState.Started,
-					type: this.commonRecord.type,
-					date: new Date(),
-				});
-			}
-		});
-
-		this.recordingUiService.subscribe('RecordingUiService::onStopRecord', ({ data }) => {
-			const { state, isCloud } = data;
-
-			if (isCloud)
-			{
-				const cloudStatusMap = {
-					[CallCommonRecordState.Paused]: CloudRecordStatus.PAUSED,
-					[CallCommonRecordState.Resumed]: CloudRecordStatus.STARTED,
-					[CallCommonRecordState.Stopped]: CloudRecordStatus.STOPPED,
-				};
-				this.currentCall.setCloudRecordState(cloudStatusMap[state]);
-				this.commonRecord.state = state;
-
-				return;
-			}
-
-			if (state === CallCommonRecordState.Paused && this.#canLocalRecord())
-			{
-				BXDesktopSystem.CallRecordPause(true);
-			}
-			else if (state === CallCommonRecordState.Resumed && this.#canLocalRecord())
-			{
-				BXDesktopSystem.CallRecordPause(false);
-			}
-
-			this.currentCall.sendLocalRecordState({
-				action: state,
-				type: this.commonRecord.type,
-				date: new Date(),
-			});
-
-			this.commonRecord.state = state;
-		});
-
-		this.recordingUiService.subscribe('RecordingUiService::onDestroyRecord', ({ data }) => {
-			const { isCloud } = data;
-
-			if (isCloud)
-			{
-				this.currentCall.setCloudRecordState(CloudRecordStatus.DESTROYED);
-				this.commonRecord.state = CallCommonRecordState.Destroyed;
-
-				return;
-			}
-
-			this.currentCall.sendLocalRecordState({
-				action: CallCommonRecordState.Destroyed,
-				type: this.commonRecord.type,
-				date: new Date(),
-			});
-
-			this.commonRecord.state = CallCommonRecordState.Destroyed;
-		});
-
-		this.recordingUiService.subscribe('RecordingUiService::onLocalRecordStartFailed', () => {
-			this.notificationService?.showLocalRecordStartFailed();
-			this.#stopCommonRecord();
-		});
-
-		this.copilotUiService = new CopilotUiService({
-			viewPort: this.viewPort,
-			container: this.container,
-			CopilotPopupClass: CopilotPopup,
-			onTariffGate: () => Util.openArticle(CallAI.helpSlider),
-			callStore: this.callStore,
-			copilotModelName: Extension.getSettings('call.core').ai?.copilotModelName ?? null,
-		});
-
-		this.copilotUiService.subscribe('CopilotUiService::onChangeStateCopilot', ({ data }) => {
-			const { desiredState } = data;
-			const stateMap = {
-				enabled: RecorderStatus.ENABLED,
-				paused: RecorderStatus.PAUSED,
-				destroyed: RecorderStatus.DESTROYED,
-			};
-			const recorderStatus = stateMap[desiredState];
-
-			if (recorderStatus !== undefined)
-			{
-				if (desiredState === 'paused')
-				{
-					Analytics.getInstance().copilot.onSelectAIOff({
-						...this.#getAnalyticsCallParams(),
-					});
-				}
-
-				if (desiredState === 'destroyed')
-				{
-					Analytics.getInstance().copilot.onSelectAIDelete({
-						...this.#getAnalyticsCallParams(),
-					});
-				}
-
-				this.#onChangeStateCopilotAction(recorderStatus);
-			}
-		});
-
-		if (DesktopApi.isDesktop())
-		{
-			this.floatingWindowService = new FloatingWindowService({
-				floatingVideo: false,
-				floatingScreenShare: true,
-				darkMode: this.messengerFacade.isThemeDark(),
-				callStore: this.callStore,
-			});
-
-			this.floatingWindowService.subscribe('FloatingWindowService::onMainAreaClick', () => {
-				this.layoutService?.unfold({ isReturnGesture: true });
-			});
-
-			this.floatingWindowService.subscribe('FloatingWindowService::onButtonClick', ({ data }) => {
-				this._onFloatingVideoButtonClick(data);
-			});
-
-			this.floatingWindowService.subscribe('FloatingWindowService::onBackToCall', () => {
-				DesktopApi.activateWindow();
-				DesktopApi.changeTab('im');
-				this.layoutService?.unfold({ isReturnGesture: true });
-			});
-
-			this.floatingWindowService.subscribe('FloatingWindowService::onStopSharing', () => {
-				DesktopApi.activateWindow();
-				DesktopApi.changeTab('im');
-				this.floatingWindowService?.hideScreenShareWindow();
-				this.currentCall?.stopScreenSharing();
-
-				if (this.#isCommonRecordStarted() && this.#canLocalRecord())
-				{
-					BXDesktopSystem.CallRecordStopSharing();
-				}
-			});
-
-			this.floatingWindowService.subscribe('FloatingWindowService::onChangeScreen', () => {
-				this._onFloatingScreenShareChangeScreenClick();
-			});
-		}
+		this.callView.setCallback(View.Event.onShow, this._onCallViewShow.bind(this));
+		this.callView.setCallback(View.Event.onClose, this._onCallViewClose.bind(this));
+		this.callView.setCallback(View.Event.onDestroy, this._onCallViewDestroy.bind(this));
+		this.callView.setCallback(View.Event.onButtonClick, this._onCallViewButtonClick.bind(this));
+		this.callView.setCallback(View.Event.onBodyClick, this._onCallViewBodyClick.bind(this));
+		this.callView.setCallback(View.Event.onReplaceCamera, this._onCallViewReplaceCamera.bind(this));
+		this.callView.setCallback(View.Event.onReplaceMicrophone, this._onCallViewReplaceMicrophone.bind(this));
+		this.callView.setCallback(View.Event.onSetCentralUser, this._onCallViewSetCentralUser.bind(this));
+		this.callView.setCallback(View.Event.onChangeNoiseSuppression, this._onCallViewChangeNoiseSuppression.bind(this));
+		this.callView.setCallback(View.Event.onChangeMicAutoParams, this._onCallViewChangeMicAutoParams.bind(this));
+		this.callView.setCallback(View.Event.onChangeFaceImprove, this._onCallViewChangeFaceImprove.bind(this));
+		this.callView.setCallback(View.Event.onOpenAdvancedSettings, this._onCallViewOpenAdvancedSettings.bind(this));
+		this.callView.setCallback(View.Event.onReplaceSpeaker, this._onCallViewReplaceSpeaker.bind(this));
+		this.callView.setCallback(View.Event.onHasMainStream, this._onCallViewHasMainStream.bind(this));
+		this.callView.setCallback(View.Event.onTurnOffParticipantMic, this._onCallViewTurnOffParticipantMic.bind(this));
+		this.callView.setCallback(View.Event.onTurnOffParticipantCam, this._onCallViewTurnOffParticipantCam.bind(this));
+		this.callView.setCallback(View.Event.onTurnOffParticipantScreenshare, this._onCallViewTurnOffParticipantScreenshare.bind(this));
+		this.callView.setCallback(View.Event.onAllowSpeakPermission, this._onCallViewAllowSpeakPermission.bind(this));
+		this.callView.setCallback(View.Event.onDisallowSpeakPermission, this._onCallViewDisallowSpeakPermission.bind(this));
+		this.callView.setCallback(View.Event.onToggleSubscribe, this._onCallToggleSubscribe.bind(this));
+		this.callView.setCallback(View.Event.onUserClick, this._onCallUserClick.bind(this));
+		this.callView.setCallback(View.Event.onPiPClose, this._onPipClose.bind(this));
+		this.callView.setCallback(View.Event.onCommonRecordMenu, this.#onCommonRecordMenu.bind(this));
+		this.callView.setCallback(View.Event.onPiPBodyClick, this.#onPiPViewBodyClick.bind(this));
+		this.callView.setCallback(View.Event.onChangeVideoQuality, this._onChangeVideoQuality.bind(this));
+		this.callView.setCallback(View.Event.onFullScreenChange, this.#onFullScreenChangeHandler);
 	}
 
 	updateCallViewUsers(callId, userList)
 	{
-		if (!this.viewPort)
+		if (!this.callView)
 		{
 			return;
 		}
 
-		const convertAllItemsToInt = (arr) => Array.from(arr, (item) => parseFloat(item));
-		const userListInt = convertAllItemsToInt(userList);
+		const convertAllItemsToInt = (arr) => Array.from(arr, (item) => parseFloat(item))
+		const userListInt = convertAllItemsToInt(userList)
 
-		let userDataInt = [];
-		let notIncludedEl = [];
+		let userDataInt = []
+		let notIncludedEl = []
 
 		if (this.currentCall.userData)
 		{
-			this.layoutService?.updateUsers(
-				this.currentCall,
-				this.currentCall.userData,
-				Object.keys(this.currentCall.userData),
-				{ forceFetch: true },
-			) ?? this.viewPort.updateUserData(this.currentCall.userData);
+			this.callView.updateUserData(this.currentCall.userData);
 
 			userDataInt = convertAllItemsToInt(Object.keys(this.currentCall.userData));
-			notIncludedEl = userListInt.filter((id) => !userDataInt.includes(id));
+			notIncludedEl = userListInt.filter((id) => userDataInt.indexOf(id) === -1);
 		}
 
-		if (this.currentCall.userData && notIncludedEl.length === 0)
+		if (this.currentCall.userData && !notIncludedEl.length)
 		{
-			this.layoutService?.refreshUsers(this.currentCall, userListInt, { force: true });
-
 			return;
 		}
 
 		Util.getUsers(callId, userListInt).then((userData) =>
 		{
-			this.layoutService?.updateUsers(
-				this.currentCall,
-				userData,
-				userListInt,
-				{ forceFetch: true },
-			) ?? this.viewPort.updateUserData(userData);
+			this.callView.updateUserData(userData);
 		});
 	}
 
@@ -1713,8 +975,8 @@ export class CallController extends EventEmitter
 
 		this.videoStrategy = new VideoStrategy({
 			call: this.currentCall,
-			callView: this.viewPort,
-			strategyType,
+			callView: this.callView,
+			strategyType: strategyType
 		});
 	}
 
@@ -1736,7 +998,7 @@ export class CallController extends EventEmitter
 	{
 		if (this.videoStrategy)
 		{
-			this.videoStrategy.setType(type);
+			this.videoStrategy.setType(type)
 		}
 	}
 
@@ -1750,23 +1012,20 @@ export class CallController extends EventEmitter
 				props: { className: BX.Messenger.v2.Lib.CallManager.viewContainerClass },
 			});
 
+			externalContainer.setAttribute('data-a11y-ignore-inert', 'true');
 			document.body.appendChild(externalContainer);
 		}
-
-		// A modal focus trap marks body siblings inert; the call window opts out on every call,
-		// not only when this container happens to be created here.
-		externalContainer.setAttribute('data-a11y-ignore-inert', 'true');
 
 		return externalContainer;
 	}
 
 	createContainer()
 	{
-		this.container = BX.create('div', {
+		this.container = BX.create("div", {
 			props: { className: `bx-messenger-call-overlay ${Util.isChatMountInPage() ? '--fixed' : ''}` },
 			events: {
 				click: (event) => event.stopPropagation(),
-			}
+			},
 		});
 
 		const externalContainer = this.getExternalContainer();
@@ -1774,7 +1033,7 @@ export class CallController extends EventEmitter
 
 		ZIndexManager.getOrAddStack(document.body).register(this.container);
 
-		externalContainer.classList.add('bx-messenger-call');
+		externalContainer.classList.add("bx-messenger-call");
 	}
 
 	removeContainer()
@@ -1784,83 +1043,39 @@ export class CallController extends EventEmitter
 			ZIndexManager.getStack(document.body).unregister(this.container);
 			Dom.remove(this.container);
 			this.container = null;
-			this.getExternalContainer().classList.remove('bx-messenger-call');
+			this.getExternalContainer().classList.remove("bx-messenger-call");
 		}
 	}
 
 	answerChildCall()
 	{
-		this.#teardownCallConnection();
-		this.#bindChildCallEvents(this.childCall);
-
-		const provider = this.childCall.provider;
-		const uuid = this.childCall.uuid;
-
-		const isLegacyCall = Util.isLegacyCall(provider, this.childCall.scheme);
-
-		this.initCallPromise = isLegacyCall
-			? Promise.resolve()
-			: CallTokenManager.getToken(this.childCall.associatedEntity.chatId);
-		const thisPromise = this.initCallPromise;
-
-		this.initCallPromise
-			.then((token) => {
-				const config = {
-					provider,
-					token,
-					entityType: 'chat',
-					entityId: this.childCall.associatedEntity.id,
-					videoEnabled: Hardware.isCameraOn,
-					enableMicAutoParameters: Hardware.enableMicAutoParameters,
-					joinExisting: true,
-					roomId: uuid,
-					debug: this.debug,
-					chatInfo: this.childCall.associatedEntity,
-				};
-
-				return isLegacyCall
-					? CallEngineLegacy.getCallWithId(this.childCall.id)
-					: CallEngine.getCallWithId(uuid, config);
-			})
-			.then(() => {
-				if (this.initCallPromise !== thisPromise)
-				{
-					return Promise.reject({ code: 'CALL_CANCELLED' });
-				}
-
-				this.childCall.answer();
-			})
-			.catch((error) => {
-				if (error?.code === 'CALL_CANCELLED')
-				{
-					return;
-				}
-
-				// todo: We probably need to add hangup from current call and show a notification with error message
-				console.error('Can\'t answer a child call', error);
-			});
+		this.removeCallEvents();
+		this.removeVideoStrategy();
+		this.childCall.addEventListener(CallEvent.onUserJoined, this._onChildCallFirstUserJoinedHandler);
+		this.childCall.addEventListener(CallEvent.onRemoteMediaReceived, this._onChildCallFirstMediaHandler);
+		this.childCall.addEventListener(CallEvent.onLocalMediaReceived, this._onCallLocalMediaReceivedHandler);
+		this.childCall.answer();
 	}
 
 	setReconnectingCameraId(id)
 	{
 		this.reconnectingCameraId = id;
 
-		if (id)
-		{
-			this.updateCameraSettingsInCurrentCallAfterReconnecting(id);
+		if (id) {
+			this.updateCameraSettingsInCurrentCallAfterReconnecting(id)
 		}
 	}
 
 	updateCameraSettingsInCurrentCallAfterReconnecting(cameraId)
 	{
-		if (this.currentCall.cameraId === cameraId)
-		{
+
+		if (this.currentCall.cameraId === cameraId) {
 			return;
 		}
 
 		const devicesList = Hardware.getCameraList();
 
-		if (!devicesList.find((device) => device.deviceId === cameraId))
+		if (!devicesList.find(device => device.deviceId === cameraId))
 		{
 			return;
 		}
@@ -1877,7 +1092,7 @@ export class CallController extends EventEmitter
 		}
 
 		this.#switchToChildCall();
-		this.layoutService?.handleMediaEvent(e);
+		this.#setUserMedia(e);
 	}
 
 	#onChildCallFirstUserJoined(e)
@@ -1888,16 +1103,7 @@ export class CallController extends EventEmitter
 		}
 
 		this.#switchToChildCall();
-		this.layoutService?.handleUserJoinEvent('onUserJoined', e, this.currentCall);
-	}
-
-	#clearSavedScreenStream()
-	{
-		if (this.savedScreenStream)
-		{
-			Util.stopMediaStream(this.savedScreenStream);
-			this.savedScreenStream = null;
-		}
+		this._onCallUserJoined(e);
 	}
 
 	#switchToChildCall()
@@ -1920,57 +1126,36 @@ export class CallController extends EventEmitter
 			this.#stopCommonRecord();
 		}
 
-		this.viewPort.showButtons(['floorRequest', 'hangupOptions']);
+		this.callView.showButtons(['floorRequest', 'hangupOptions']);
 
-		this.#removeChildCallEvents(newCall);
+		newCall.removeEventListener(CallEvent.onUserJoined, this._onChildCallFirstMediaHandler);
+		newCall.removeEventListener(CallEvent.onRemoteMediaReceived, this._onChildCallFirstUserJoinedHandler);
+		newCall.removeEventListener(CallEvent.onLocalMediaReceived, this._onCallLocalMediaReceivedHandler);
+		newCall.removeEventListener(CallEvent.onUserStateChanged, this._onCallUserStateChangedHandler);
 
 		this.removeCallEvents();
 		const oldCall = this.currentCall;
 
 		Analytics.getInstance().onFinishCall({
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 			status: Analytics.AnalyticsStatus.privateToGroup,
 			chatId: this.currentCall.associatedEntity.id,
 			callUsersCount: this.getMaxActiveCallUsers().length,
 			callLength: Util.getTimeInSeconds(this.currentCall.startDate),
 		});
 
-		oldCall.keepStreams = true;
-
-		if (this.savedScreenStream && oldCall.clearScreenStream)
-		{
-			oldCall.clearScreenStream();
-		}
-
 		oldCall.hangup();
 
 		this.currentCall = newCall;
 
-		if (this.currentCall.associatedEntity && this.currentCall.associatedEntity.id && this.layoutService?.isFolded)
+		if (this.currentCall.associatedEntity && this.currentCall.associatedEntity.id && this.folded)
 		{
 			this.messengerFacade.openMessenger(this.currentCall.associatedEntity.id);
 		}
 
 		this.bindCallEvents();
-		this.initSpeakerManager();
 		this.createVideoStrategy();
-
-		if (this.savedScreenStream)
-		{
-			const stream = this.savedScreenStream;
-
-			if (this.currentCall.startScreenSharingWithStream)
-			{
-				this.currentCall.startScreenSharingWithStream(stream);
-			}
-			else
-			{
-				this.#clearSavedScreenStream();
-				console.log('try to start screensharing, there is no startScreenSharingWithStream method in:', this.currentCall);
-			}
-
-			this.savedScreenStream = null;
-		}
 
 		// restart Follow-Up if it was started in one-to-one call
 		if (oldCall.isCopilotActive && oldCall.isCopilotInitiator)
@@ -1991,9 +1176,13 @@ export class CallController extends EventEmitter
 		{
 			return new Promise((resolve) => {
 				const desktop = BX.Messenger.v2.Lib.DesktopManager.getInstance();
-				desktop.checkStatusInDifferentContext().then((result) => {
-					resolve(result === false);
-				});
+				desktop.checkStatusInDifferentContext()
+					.then((result) => {
+						if (result === false)
+						{
+							resolve();
+						}
+					});
 			});
 		}
 
@@ -2001,24 +1190,23 @@ export class CallController extends EventEmitter
 		{
 			return new Promise((resolve) => {
 				BX.desktopUtils.runningCheck(
-					() => resolve(false),
-					() => resolve(true),
+					() => {},
+					() => resolve()
 				);
 			});
 		}
 
-		return Promise.resolve(true);
+		return Promise.resolve();
 	}
 
 	isMutedPopupAllowed()
 	{
-		if (!this.notificationService?.allowMutePopup || !this.currentCall)
+		if (!this.allowMutePopup || !this.currentCall)
 		{
 			return false;
 		}
 
 		const currentRoom = this.currentCall.currentRoom && this.currentCall.currentRoom();
-
 		return !currentRoom || currentRoom.speaker == this.userId;
 	}
 
@@ -2028,7 +1216,7 @@ export class CallController extends EventEmitter
 			CallEngine.getSiteId(),
 			CallEngine.getCurrentUserId(),
 			CallEngine.getConferencePageTag(dialogId),
-			'N',
+			'N'
 		);
 
 		return tagPresent === 'Y';
@@ -2046,7 +1234,10 @@ export class CallController extends EventEmitter
 		}
 		params.video = params.video === true;
 
-		this.feedbackUiService?.destroy();
+		if (this.feedbackPopup)
+		{
+			this.feedbackPopup.close();
+		}
 
 		const allowVideo = this.callWithLegacyMobile ? params.video === true : true;
 
@@ -2081,7 +1272,7 @@ export class CallController extends EventEmitter
 			callerColor: this.currentCall.associatedEntity.avatarColor,
 			onClose: this._onCallNotificationClose.bind(this),
 			onDestroy: this._onCallNotificationDestroy.bind(this),
-			onButtonClick: this._onCallConferenceNotificationButtonClick.bind(this),
+			onButtonClick: this._onCallConferenceNotificationButtonClick.bind(this)
 		});
 
 		this.callNotification.show();
@@ -2093,9 +1284,10 @@ export class CallController extends EventEmitter
 	scheduleCancelNotification(isIncomingConference = false)
 	{
 		clearTimeout(this.hideIncomingCallTimeout);
-		this.hideIncomingCallTimeout = setTimeout(() => {
+		this.hideIncomingCallTimeout = setTimeout(() =>
+		{
 			Analytics.getInstance().onJoinCall({
-				callId: Util.getCallIdentifier(this.currentCall),
+				callId: this._getCallIdentifier(this.currentCall),
 				callType: isIncomingConference ? Analytics.AnalyticsType.videoconf : this.getCallType(),
 				status: Analytics.AnalyticsStatus.noAnswer,
 				associatedEntity: this.currentCall.associatedEntity,
@@ -2106,36 +1298,121 @@ export class CallController extends EventEmitter
 			{
 				this.callNotification.close();
 			}
-
 			if (this.currentCall)
 			{
-				this.#teardownCallConnection();
+				this.removeVideoStrategy();
+				this.removeCallEvents();
 				this.currentCall = null;
 			}
-			this.#clearPromotedAdminTimeout();
+			if (this.promotedToAdminTimeout)
+			{
+				clearTimeout(this.promotedToAdminTimeout);
+			}
 		}, 30 * 1000);
+	}
+
+	showNotification(notificationText, actions)
+	{
+		if (!actions)
+		{
+			actions = [];
+		}
+		BX.UI.Notification.Center.notify({
+			content: Text.encode(notificationText),
+			position: "top-right",
+			autoHideDelay: 5000,
+			closeButton: true,
+			actions: actions
+		});
 	}
 
 	#isVpnConnected()
 	{
-		if (
-			DesktopApi.isDesktop()
-			&& typeof BXDesktopSystem?.IsVpnConnected === 'function'
-			&& BXDesktopSystem.IsVpnConnected()
-		)
+		if (DesktopApi.isDesktop() && typeof BXDesktopSystem?.IsVpnConnected === 'function' && BXDesktopSystem.IsVpnConnected())
 		{
 			return true;
 		}
-
-		return false;
+		else
+		{
+			return false;
+		}
 	}
 
 	checkVpnStatus()
 	{
 		if (this.#isVpnConnected())
 		{
-			this.notificationService?.showVpnIsActiveNotification();
+			this.showVpnIsActiveNotification()
 		}
+	}
+
+	showVpnIsActiveNotification()
+	{
+		if (this.callView)
+		{
+			BX.UI.Notification.Center.notify({
+				content: Text.encode(Loc.getMessage('CALL_MESSAGE_VPN_IS_ACTIVE')),
+				position: 'top-right',
+				autoHideDelay: 10000,
+				closeButton: true,
+				category: 'vpnIsActive',
+			});
+		}
+	}
+
+	showNetworkProblemNotification(notificationText)
+	{
+		BX.UI.Notification.Center.notify({
+			content: Text.encode(notificationText),
+			position: "top-right",
+			autoHideDelay: 5000,
+			closeButton: true,
+			actions: [{
+				title: BX.message("IM_M_CALL_HELP"),
+				events: {
+					click: (event, balloon) =>
+					{
+						top.BX.Helper.show('redirect=detail&code=12723718');
+						balloon.close();
+					}
+				}
+			}]
+		});
+	}
+
+	showUnsupportedNotification()
+	{
+		let messageBox;
+		if (DesktopApi.isDesktop())
+		{
+			messageBox = new MessageBox({
+				message: BX.message('IM_CALL_DESKTOP_TOO_OLD'),
+				buttons: MessageBoxButtons.OK_CANCEL,
+				okCaption: BX.message('IM_M_CALL_BTN_UPDATE'),
+				cancelCaption: BX.message('IM_NOTIFY_CONFIRM_CLOSE'),
+				onOk: () =>
+				{
+					const url = DesktopDownload.getLinkForCurrentUser();
+					window.open(url, "desktopApp");
+					return true;
+				},
+			})
+		}
+		else
+		{
+			messageBox = new MessageBox({
+				message: BX.message('IM_CALL_WEBRTC_USE_CHROME_OR_DESKTOP'),
+				buttons: MessageBoxButtons.OK_CANCEL,
+				okCaption: BX.message("IM_CALL_DETAILS"),
+				cancelCaption: BX.message('IM_NOTIFY_CONFIRM_CLOSE'),
+				onOk: () =>
+				{
+					top.BX.Helper.show("redirect=detail&code=11387752");
+					return true;
+				},
+			})
+		}
+		messageBox.show();
 	}
 
 	isUserAgentSupported()
@@ -2144,21 +1421,19 @@ export class CallController extends EventEmitter
 		{
 			return DesktopApi.getApiVersion() > 48;
 		}
-
 		if ('VoxImplant' in window)
 		{
 			return VoxImplant.getInstance().isRTCsupported();
 		}
-
 		return Util.isWebRTCSupported();
 	}
 
-	getBlockedButtons(needBlockAddButton = false): string[]
+	getBlockedButtons(needBlockAddButton = false) :string[]
 	{
-		const result = ['camera', 'record', 'copilot'];
+		let result = ['record', 'copilot'];
 		if (!this.messengerFacade.showUserSelector || needBlockAddButton)
 		{
-			result.push('add');
+			result.push('add')
 		}
 
 		return result;
@@ -2169,133 +1444,137 @@ export class CallController extends EventEmitter
 		this.preparedCall = callData;
 	}
 
-	startCall(dialogId, video, chatInfo, options = {})
+	startCall(dialogId, video, chatInfo)
 	{
 		if (!this.isUserAgentSupported())
 		{
-			this.notificationService?.showUnsupportedNotification();
-
+			this.showUnsupportedNotification();
 			return;
 		}
 
-		// The guard goes first: while another call is being initialized this click is ignored and the slot
-		// stays untouched. Releasing it here would decline the ringing call without entering anywhere.
+		if (this.callView || this.currentCall)
+		{
+			this.unfold();
+			return;
+		}
+
 		if (this.initCallPromise)
 		{
 			return;
 		}
 
+		this.onConnectToCallClick = Date.now();
+
+		if (this.feedbackPopup)
+		{
+			this.feedbackPopup.close();
+		}
+
 		const call = CallEngineLegacy.getCallWithDialogId(dialogId) || CallEngine.getCallWithDialogId(dialogId);
 		if (call)
 		{
-			// The addressed dialog already has a call: the decision about the slot belongs to the entry that
-			// actually enters it, so joinCall() takes its own snapshot, captures its own opener and releases
-			// the slot on its own.
 			this.joinCall(call.id, call.uuid, video, { chatInfo: call.associatedEntity, mustCreate: true });
 
 			return;
 		}
 
-		// Captured before the slot is released: tearing the previous call down moves the focus away from the
-		// element that started this gesture. By the time the window is built the chat header may be redrawn.
-		this.#pendingOpener = document.activeElement;
-
-		// A new call is being created. A target without a call key never matches the slot, so the decision is
-		// Enter or a release — never Unfold: an explicit call must not turn into "show the ringing call".
-		this.#releaseCallSlot(decideSlotAction(this.#getSlotSnapshot(), { callKey: null, dialogId }));
-
-		this.onConnectToCallClick = Date.now();
-
-		this.feedbackUiService?.destroy();
-
 		let provider = Provider.Plain;
-		if (dialogId.toString().startsWith('chat'))
+		if (dialogId.toString().startsWith("chat"))
 		{
 			provider = Util.getConferenceProvider();
 		}
 
 		const isPlainCall = provider === Provider.Plain;
-		const isLegacyCall = Util.isLegacyCall(provider);
+		const isLegacyCall = this.isLegacyCall(provider);
 
-		const callTokenPromise = isLegacyCall ? Promise.resolve() : CallTokenManager.getToken(chatInfo.chatId);
+		const callTokenPromise = isLegacyCall
+			? Promise.resolve()
+			: CallTokenManager.getToken(chatInfo.chatId);
 
 		const isCallPrepared = this.preparedCall?.dialogId === dialogId;
 
-		const startingCallLogContext = this.#beginStartingCallLogContext({
-			chatId: this.#toCallLogNumber(chatInfo?.chatId),
-		});
-		let callLogContextHandedOver = false;
-		let createdCall = null;
-
-		const debug1 = Date.now();
-		this.initCallPromise = this.messengerFacade.openMessenger(dialogId);
-		const thisPromise = this.initCallPromise;
-		this.#pendingCreateCallIsPlainJwt = isPlainCall && !isLegacyCall;
-
-		this.initCallPromise
-			.then(() => {
+		const debug1 = +(new Date());
+		this.initCallPromise = this.messengerFacade.openMessenger(dialogId)
+			.then(() =>
+			{
 				return Hardware.init();
 			})
-			.then(async () => {
+			.then(() =>
+			{
 				if (video && isCallPrepared)
 				{
-					this.#prepareLocalStreamInBackground(provider);
+					this.#prepareLocalStream(provider);
 				}
 
 				this.createContainer();
-				const hiddenButtons = this.#getHiddenCallButtons(isPlainCall);
+				let hiddenButtons = [];
+				if (isPlainCall)
+				{
+					hiddenButtons.push('floorRequest');
+					hiddenButtons.push('callconrol');
+					hiddenButtons.push('hangupOptions');
+				}
+
+				if (!Util.shouldShowDocumentButton())
+				{
+					hiddenButtons.push('document');
+				}
 
 				Hardware.isCameraOn = video;
 
-				const isCopilotFeaturesEnabled = (!isLegacyCall && isPlainCall && CallSettingsManager.plainCallFollowUpEnabled) || !isPlainCall;
+				const isCopilotFeaturesEnabled = (isPlainCall && CallSettingsManager.plainCallFollowUpEnabled) || !isPlainCall;
 				const isCloudRecordFeaturesEnabled = DesktopApi.isDesktop()
 					|| (isPlainCall && CallSettingsManager.plainCallCloudRecordingEnabled)
 					|| !isPlainCall;
 
-				const isBitrixProvider = provider === Provider.Bitrix;
-				this.viewPort = await this.#buildCallViewPort({
+				this.callView = new View({
 					hiddenButtons,
 					isCopilotFeaturesEnabled,
 					isCloudRecordFeaturesEnabled,
-					layout: dialogId.toString().startsWith('chat') ? ViewLayout.Grid : ViewLayout.Centered,
+					container: this.container,
+					baseZIndex: this.messengerFacade.getDefaultZIndex(),
+					showChatButtons: true,
+					showUsersButton: false,
+					userLimit: Util.getUserLimit(),
+					language: this.language,
+					layout: dialogId.toString().startsWith('chat') ? View.Layout.Grid : View.Layout.Centered,
+					microphoneId: Hardware.defaultMicrophone,
 					showShareButton: this.featureScreenSharing !== FeatureState.Disabled,
+					showRecordButton: true,
 					blockedButtons: this.getBlockedButtons(isPlainCall),
 					showAddUserButtonInList: isPlainCall,
 					isCopilotActive: false,
-					externalSpeakerManagement: isBitrixProvider,
+					isWindowFocus: this.isWindowFocus,
 				});
 
 				this.bindCallViewEvents();
 
 				if (isCallPrepared)
 				{
-					this.viewPort.isPreparing = true;
+					this.callView.isPreparing = true;
 					if (this.preparedCall.user)
 					{
-						this.viewPort.appendUsers({
+						this.callView.appendUsers({
 							[this.preparedCall.user]: UserState.Calling,
 						});
 					}
-					this.viewPort.updateUserData(this.preparedCall.userData);
+					this.callView.updateUserData(this.preparedCall.userData);
 					Util.setUserData(this.preparedCall.userData);
 					if (this.localStream)
 					{
-						this.layoutService?.setLocalStream(provider, MediaRenderer, Hardware);
+						this.#setLocalStream(provider);
 					}
 
-					const style = 'background-color: #AA00AA; color: white;';
-					console.log(
-						`%c[debug] Time from click 'Start call' to show call card: ${Date.now() - this.onConnectToCallClick} ms`,
-						style,
-					);
+					const style = 'background-color: #AA00AA; color: white;'
+					console.log(`%c[debug] Time from click 'Start call' to show call card: ${Date.now() - this.onConnectToCallClick} ms`, style);
 					this.onCallViewRenderToMediaReceived = Date.now();
 
-					this.viewPort.show();
+					this.callView.show();
 				}
 
 				if (video && !Hardware.hasCamera())
 				{
-					this.notificationService?.showNotification(BX.message('IM_CALL_ERROR_NO_CAMERA'));
+					this.showNotification(BX.message('IM_CALL_ERROR_NO_CAMERA'));
 					video = false;
 				}
 
@@ -2303,63 +1582,46 @@ export class CallController extends EventEmitter
 			})
 			.then((callToken) =>
 			{
-				if (!isPlainCall)
-				{
-					return callToken;
-				}
-
-				return Hardware.checkMicrophonePermission().then(() => callToken);
-			})
-			.then((callToken) => {
-				if (!Util.isLegacyCall(provider) && !callToken)
+				if (!this.isLegacyCall(provider) && !callToken)
 				{
 					throw new Error('Empty callToken');
 				}
 
-				const callEngine = isLegacyCall ? CallEngineLegacy : CallEngine;
+				const callEngine = isLegacyCall
+					? CallEngineLegacy
+					: CallEngine;
 
-				const createCall = () => callEngine.createCall({
+				return callEngine.createCall({
 					entityType: 'chat',
 					entityId: dialogId,
-					provider,
-					videoEnabled: Boolean(video),
+					provider: provider,
+					videoEnabled: !!video,
 					enableMicAutoParameters: Hardware.enableMicAutoParameters,
-					joinExisting: false,
+					joinExisting: true,
 					debug: this.debug,
 					token: callToken,
-					chatInfo,
-					invitePeriod: options.invitePeriod,
+					chatInfo: chatInfo,
 				});
-
-				return createCall().then((result) => this.#recoverFromZombieRoom(result, createCall));
 			})
 			.then((e) => {
-				if (this.initCallPromise !== thisPromise)
+				if (!this.initCallPromise)
 				{
-					// This tab created the room and then abandoned it, so finish it instead of
-					// leaving a zombie. Only a fresh 1-1 room (isNew, numeric dialogId): a group
-					// room or one we merely joined may already hold other participants.
-					const isGroupRoom = dialogId.toString().startsWith('chat');
-					if (e?.call && isPlainCall && e.isNew && !isGroupRoom)
-					{
-						e.call.hangup(true, '', true)?.catch?.(() => {});
-					}
-
 					return;
 				}
 
 				const debug2 = Date.now();
 				this.currentCall = e.call;
 				this.currentCallIsNew = e.isNew;
-				createdCall = e.call;
 
-				this.#clearPromotedAdminTimeout();
+				if (this.promotedToAdminTimeout)
+				{
+					clearTimeout(this.promotedToAdminTimeout);
+				}
 
-				if (!this.viewPort)
+				if (!this.callView)
 				{
 					this.leaveCurrentCall(true);
-
-					return;
+					return
 				}
 
 				if (isLegacyCall)
@@ -2367,65 +1629,57 @@ export class CallController extends EventEmitter
 					this.#onUpdateCallCopilotState(this.currentCall.isCopilotActive);
 				}
 
-				this.log(`Call creation time: ${(debug2 - debug1) / 1000} seconds`);
+				this.log("Call creation time: " + (debug2 - debug1) / 1000 + " seconds");
 
 				if (this.currentCall.isCopilotActive && isLegacyCall)
 				{
 					this.sendStartCopilotRecordAnalytics({ isAutostart: true });
 				}
 
-				this.#applyDefaultDevicesToCurrentCall();
+				if (Hardware.defaultMicrophone)
+				{
+					this.currentCall.setMicrophoneId(Hardware.defaultMicrophone);
+				}
+				if (Hardware.defaultCamera)
+				{
+					this.currentCall.setCameraId(Hardware.defaultCamera);
+				}
 
 				this.autoCloseCallView = true;
 				this.bindCallEvents();
-				this.#fetchAndSetGuestLink();
-				this.initSpeakerManager();
 				this.createVideoStrategy();
 
 				if (isCallPrepared)
 				{
-					this.viewPort.isPreparing = false;
+					this.callView.isPreparing = false;
 				}
 
-				if (Util.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
+				if (this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
 				{
-					this.viewPort.appendUsers(this.currentCall.getUsers());
+					this.callView.appendUsers(this.currentCall.getUsers());
 					this.updateCallViewUsers(this.currentCall.id, this.getCallUsers(true));
 				}
 
 				if (!isCallPrepared)
 				{
-					const style = 'background-color: #AA00AA; color: white;';
-					console.log(
-						`%c[debug] Time from click 'Start call' to show call card: ${Date.now() - this.onConnectToCallClick} ms`,
-						style,
-					);
+					const style = 'background-color: #AA00AA; color: white;'
+					console.log(`%c[debug] Time from click 'Start call' to show call card: ${Date.now() - this.onConnectToCallClick} ms`, style);
 					this.onCallViewRenderToMediaReceived = Date.now();
 				}
 
-				this.viewPort.show();
+				this.callView.show();
+				this.showCopilotNotify(true);
 
-				this.copilotUiService?.showNotify({
-					isCopilotActive: this.currentCall.isCopilotActive,
-					provider: this.currentCall.provider,
-					callId: Util.getCallIdentifier(this.currentCall),
-					force: true,
-				});
-
-				this.promoService?.showDocumentPromo(
-					this.viewPort?.buttons?.document?.elements?.root?.querySelector(
-						'.bx-messenger-videocall-panel-icon',
-					),
-					{ isFolded: this.layoutService?.isFolded },
-				);
-				this.promoService?.showMaskPromo();
+				this.showDocumentPromo();
+				this.showMaskPromo();
 				this.#showCloudRecordPromo();
 
 				if (this.currentCallIsNew)
 				{
-					this.log('Inviting users');
+					this.log("Inviting users");
 					Analytics.getInstance().onStartCall({
-						...this.#getAnalyticsCallParams(),
+						callId: this._getCallIdentifier(this.currentCall),
+						callType: this.getCallType(),
 						mediaParams: {
 							video: Hardware.isCameraOn,
 							audio: !Hardware.isMicrophoneMuted,
@@ -2436,15 +1690,16 @@ export class CallController extends EventEmitter
 						isVpnActive: this.#isVpnConnected(),
 					});
 
-					this.currentCall.inviteUsers({ users: isLegacyCall ? this.getCallUsers() : [] });
+					this.currentCall.inviteUsers({users: isLegacyCall ? this.getCallUsers() : []});
 
 					this.messengerFacade.repeatSound('dialtone', 5000, true);
 				}
 				else
 				{
-					this.log('Joining existing call');
+					this.log("Joining existing call");
 					Analytics.getInstance().onJoinCall({
-						...this.#getAnalyticsCallParams(),
+						callId: this._getCallIdentifier(this.currentCall),
+						callType: this.getCallType(),
 						mediaParams: {
 							video: Hardware.isCameraOn,
 							audio: !Hardware.isMicrophoneMuted,
@@ -2459,9 +1714,7 @@ export class CallController extends EventEmitter
 					if (this.currentCall.associatedEntity.userCounter > this.getMaxActiveMicrophonesCount())
 					{
 						Hardware.isMicrophoneMuted = true;
-						this.notificationService?.showAutoMicMuteNotification(
-							this.layoutService?.isFolded ? null : this.viewPort?.buttons?.microphone?.elements?.icon,
-						);
+						this.showAutoMicMuteNotification();
 					}
 					this.currentCall.answer();
 				}
@@ -2470,7 +1723,7 @@ export class CallController extends EventEmitter
 				this._onUpdateLastUsedCameraId();
 			})
 			.catch(async (error) => {
-				if (this.initCallPromise !== thisPromise)
+				if (!this.initCallPromise)
 				{
 					return;
 				}
@@ -2480,61 +1733,38 @@ export class CallController extends EventEmitter
 				let errorCode = Util.getCallConnectionErrorCode(error);
 				const errorMessage = Util.getCallConnectionErrorMessage(error);
 
-				// Business outcome, not a start failure: skip accidentLogger and onStartCallError.
-				if (isBusinessLeaveReason(errorCode))
+				if (errorCode === 'user_is_busy')
 				{
-					this.#finishCallOnBusinessLeave(errorCode);
-					EventEmitter.emit('CallEvents::callStartFailed', { errorCode });
+					this.leaveCurrentCall();
 				}
 				else
 				{
-					if (errorCode === 'CLIENT_UNCLASSIFIED' && error?.message)
+					if (errorCode === 'UNKNOWN_ERROR' && error?.message)
 					{
 						errorCode = getUnknownErrorType(error?.message);
 					}
 
-					// The log entry captures the call context on addLog, after the extension
-					// loads, so the starting context is released by this chain, not by finally.
-					callLogContextHandedOver = true;
-					this.#loadAccidentLogger()
-						.then(({ accidentLogger }) => accidentLogger?.addLog(error, errorCode))
-						.catch(() => {})
-						.finally(() => this.#endStartingCallLogContext(startingCallLogContext));
+					await accidentLogger.addLog(error, errorCode);
 
 					Analytics.getInstance().onStartCallError({
 						callType: this.getCallType(provider),
-						// The room of this attempt, not this.currentCall: a failure before the room
-						// exists sends no identifier rather than the one of a call still running.
-						callId: Util.getCallIdentifier(createdCall),
 						errorCode,
 						errorMessage,
 						isVpnActive: this.#isVpnConnected(),
-						isOffline: Util.isOfflineJoinFailure(errorCode, navigator.onLine),
 					});
 
-					this.#onCallFailure({
+					this._onCallFailure({
 						code: errorCode,
 						message: error.message || '',
 					});
 
-					this.layoutService?.stopLocalStream();
+					this.#stopLocalStream();
 				}
 			})
 			.finally(() =>
 			{
-				if (this.initCallPromise === thisPromise)
-				{
-					this.initCallPromise = null;
-					this.#pendingCreateCallIsPlainJwt = false;
-					// Every refusal of this chain lands here; the ownership check keeps a newer gesture intact.
-					this.#pendingOpener = null;
-				}
+				this.initCallPromise = null;
 				this.preparedCall = null;
-
-				if (!callLogContextHandedOver)
-				{
-					this.#endStartingCallLogContext(startingCallLogContext);
-				}
 			});
 	}
 
@@ -2553,230 +1783,189 @@ export class CallController extends EventEmitter
 		options: { joinAsViewer?: boolean, chatInfo: {}, mustCreate?: Boolean },
 	)
 	{
-		const joinAsViewer = BX.prop.getBoolean(options, 'joinAsViewer', false);
+		const joinAsViewer = BX.prop.getBoolean(options, "joinAsViewer", false);
 
 		if (!this.isUserAgentSupported())
 		{
-			this.notificationService?.showUnsupportedNotification();
-
+			this.showUnsupportedNotification();
 			return;
 		}
 
-		// The guard goes first: while another call is being initialized this click is ignored and the slot
-		// stays untouched. Releasing it here would decline the ringing call without entering anywhere.
+		const hasActiveCall = this.callView && this.currentCall;
+
+		if (hasActiveCall && this.currentCall.uuid === callUuid)
+		{
+			this.unfold();
+			return;
+		}
+
+		if (hasActiveCall && this.currentCall.uuid !== callUuid)
+		{
+			this.leaveCurrentCall();
+		}
+
 		if (this.initCallPromise)
 		{
 			return;
 		}
 
-		// Captured before the slot is released: tearing the previous call down moves the focus away from the
-		// element that started this gesture. By the time the window is built the chat header may be redrawn.
-		this.#pendingOpener = document.activeElement;
-
-		const call = CallEngineLegacy.calls[callId] || CallEngine.calls[callUuid];
-		const decision = decideSlotAction(this.#getSlotSnapshot(), {
-			callKey: call ? Util.getCallIdentifier(call) : (callUuid || callId),
-		});
-
-		if (decision === SlotDecision.Unfold)
-		{
-			this.unfold({ isReturnGesture: true });
-			this.#pendingOpener = null;
-
-			return;
-		}
-
-		this.#releaseCallSlot(decision);
-
 		this.onConnectToCallClick = Date.now();
 
 		const isCallPrepared = this.preparedCall?.dialogId === options.chatInfo.id;
 		const isGroupCall = options.chatInfo.id.toString().startsWith('chat');
+		const call = CallEngineLegacy.calls[callId] || CallEngine.calls[callUuid];
 		const defaultProvider = isGroupCall ? Util.getConferenceProvider() : Provider.Plain;
 		const provider = call?.provider || defaultProvider;
-		const isLegacyCall = Util.isLegacyCall(provider, call?.scheme);
-		const joinAttempt = { provider, callId: isLegacyCall ? callId : callUuid };
+		const isLegacyCall = this.isLegacyCall(provider, call?.scheme);
 
-		this.log(`Joining call ${callUuid}`);
+		this.log("Joining call " + callUuid);
 
-		const startingCallLogContext = this.#beginStartingCallLogContext({
-			roomId: Type.isStringFilled(callUuid) ? callUuid : undefined,
-			callId: this.#toCallLogNumber(callId),
-			chatId: this.#toCallLogNumber(options.chatInfo?.chatId),
-		});
-
-		this.initCallPromise = isLegacyCall ? Promise.resolve() : CallTokenManager.getToken(options.chatInfo.chatId);
-		const thisPromise = this.initCallPromise;
-
-		let joinConfig = null;
-		const getCallForJoin = () => (isLegacyCall
-			? CallEngineLegacy.getCallWithId(callId)
-			: CallEngine.getCallWithId(callUuid, joinConfig));
+		this.initCallPromise = isLegacyCall
+			? Promise.resolve()
+			: CallTokenManager.getToken(options.chatInfo.chatId);
 
 		this.initCallPromise
 			.then((callToken) => {
-				joinConfig = {
-					provider,
-					entityType: 'chat',
-					entityId: options.chatInfo.id,
-					videoEnabled: Boolean(video),
-					enableMicAutoParameters: Hardware.enableMicAutoParameters,
-					joinExisting: true,
-					roomId: callUuid,
-					debug: this.debug,
-					token: callToken,
-					chatInfo: options.chatInfo,
-				};
-
-				// Guests defer the join until the lobby has persisted the new name,
-				// so the first /v2/join carries the fresh guest token.
-				if (this.#isGuestUser())
+				let config = null;
+				if (options?.mustCreate)
 				{
-					return null;
+					config = {
+						provider,
+						entityType: 'chat',
+						entityId: options.chatInfo.id,
+						videoEnabled: Boolean(video),
+						enableMicAutoParameters: Hardware.enableMicAutoParameters,
+						joinExisting: true,
+						roomId: callUuid,
+						debug: this.debug,
+						token: callToken,
+						chatInfo: options.chatInfo,
+					};
 				}
 
-				return getCallForJoin();
+				return isLegacyCall
+					? CallEngineLegacy.getCallWithId(callId)
+					: CallEngine.getCallWithId(callUuid, config);
 			})
 			.then((result) => {
-				if (this.initCallPromise !== thisPromise)
+				if (!this.currentCall || (this.currentCall.uuid !== callUuid))
 				{
-					return Promise.reject({ code: 'CALL_CANCELLED' });
+					Util.setUserData(result.call.userData);
+					this.currentCall = result.call;
 				}
 
-				// Guests arrive here with result === null: their join is deferred until after the lobby.
-				this.#adoptCurrentCall(result, callUuid);
-
-				this.#clearPromotedAdminTimeout();
+				if (this.promotedToAdminTimeout)
+				{
+					clearTimeout(this.promotedToAdminTimeout);
+				}
 
 				return this.messengerFacade.openMessenger(options.chatInfo.id);
 			})
-			.then(() => {
+			.then(() =>
+			{
 				return Hardware.init();
 			})
-			.then(async () => {
-				let withVideo = Boolean(video);
-
-				if (this.#isGuestUser())
-				{
-					const lobbyResult = await this.#runGuestLobbyAndPersistName(options.chatInfo?.name);
-					if (lobbyResult === null)
-					{
-						// Call not created yet — nothing to decline. Release the lock so the guest can retry the join.
-						this.#releaseEntryLock(thisPromise);
-
-						return;
-					}
-
-					const guestJoinResult = await getCallForJoin();
-					if (this.initCallPromise !== thisPromise)
-					{
-						return Promise.reject({ code: 'CALL_CANCELLED' });
-					}
-
-					this.#adoptCurrentCall(guestJoinResult, callUuid);
-
-					withVideo = Boolean(lobbyResult.video);
-					Hardware.isMicrophoneMuted = !lobbyResult.audio;
-				}
-
-				if (!this.currentCall)
-				{
-					this.log('The call was destroyed while being answered');
-
-					return;
-				}
-
+			.then(() =>
+			{
 				this.createContainer();
 
-				const hiddenButtons = this.#getHiddenCallButtons(this.currentCall.provider === Provider.Plain);
+				let hiddenButtons = [];
+				if (this.currentCall.provider === Provider.Plain)
+				{
+					hiddenButtons.push('floorRequest');
+					hiddenButtons.push('hangupOptions');
+					hiddenButtons.push('callconrol');
+				}
+				if (!Util.shouldShowDocumentButton())
+				{
+					hiddenButtons.push('document');
+				}
 
-				Hardware.isCameraOn = withVideo;
+				Hardware.isCameraOn = !!video;
 
-				const isBitrixCall = this.currentCall.provider === Provider.Bitrix;
-				this.viewPort = await this.#buildCallViewPort({
-					layout: isGroupCall ? ViewLayout.Grid : ViewLayout.Centered,
-					hiddenButtons,
+				this.callView = new View({
+					container: this.container,
+					baseZIndex: this.messengerFacade.getDefaultZIndex(),
+					showChatButtons: true,
+					showUsersButton: false,
+					userLimit: Util.getUserLimit(),
+					language: this.language,
+					layout: isGroupCall ? View.Layout.Grid : View.Layout.Centered,
+					showRecordButton: true,
+					microphoneId: Hardware.defaultMicrophone,
+					hiddenButtons: hiddenButtons,
 					blockedButtons: this.getBlockedButtons(this.currentCall.provider === Provider.Plain),
 					showAddUserButtonInList: this.currentCall.provider === Provider.Plain,
 					isCloudRecordFeaturesEnabled: this.currentCall.isCloudRecordFeaturesEnabled,
 					isCopilotFeaturesEnabled: this.currentCall.isCopilotFeaturesEnabled,
 					isCopilotActive: this.currentCall.isCopilotActive,
-					externalSpeakerManagement: isBitrixCall,
+					isWindowFocus: this.isWindowFocus,
 				});
-
 				this.autoCloseCallView = true;
 				this.bindCallViewEvents();
-				this.initSpeakerManager();
 
 				if (isCallPrepared)
 				{
-					this.viewPort.isPreparing = true;
+					this.callView.isPreparing = true;
 					if (this.preparedCall.user)
 					{
-						this.viewPort.appendUsers({
+						this.callView.appendUsers({
 							[this.preparedCall.user]: UserState.Calling,
 						});
 					}
-					this.viewPort.updateUserData(this.preparedCall.userData);
+					this.callView.updateUserData(this.preparedCall.userData);
 					Util.setUserData(this.preparedCall.userData);
 				}
 
-				if (Util.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
+				if (this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
 				{
-					this.viewPort.appendUsers(this.currentCall.getUsers());
+					this.callView.appendUsers(this.currentCall.getUsers());
 					this.updateCallViewUsers(this.currentCall.id, this.getCallUsers(true));
 				}
 
-				const style = 'background-color: #AA00AA; color: white;';
-				console.log(
-					`%c[debug] Time from click 'Join call' to show call card: ${Date.now() - this.onConnectToCallClick} ms`,
-					style,
-				);
+				const style = 'background-color: #AA00AA; color: white;'
+				console.log(`%c[debug] Time from click 'Join call' to show call card: ${Date.now() - this.onConnectToCallClick} ms`, style);
 				this.onCallViewRenderToMediaReceived = Date.now();
 
-				this.viewPort.show();
-				this.promoService?.showDocumentPromo(
-					this.viewPort?.buttons?.document?.elements?.root?.querySelector(
-						'.bx-messenger-videocall-panel-icon',
-					),
-					{ isFolded: this.layoutService?.isFolded },
-				);
-				this.copilotUiService?.showNotify({
-					isCopilotActive: this.currentCall.isCopilotActive,
-					provider: this.currentCall.provider,
-					callId: Util.getCallIdentifier(this.currentCall),
-				});
+				this.callView.show();
+				this.showDocumentPromo();
+				this.showCopilotNotify();
 				this.#showCloudRecordPromo();
 				this.checkVpnStatus();
 
-				this.#applyDefaultDevicesToCurrentCall();
+				if (Hardware.defaultMicrophone)
+				{
+					this.currentCall.setMicrophoneId(Hardware.defaultMicrophone);
+				}
+				if (Hardware.defaultCamera)
+				{
+					this.currentCall.setCameraId(Hardware.defaultCamera);
+				}
 
 				this.bindCallEvents();
-				this.#fetchAndSetGuestLink();
 				this.createVideoStrategy();
 
-				if (withVideo && !Hardware.hasCamera())
+				if (video && !Hardware.hasCamera())
 				{
-					this.notificationService?.showNotification(BX.message('IM_CALL_ERROR_NO_CAMERA'));
-					withVideo = false;
+					this.showNotification(BX.message('IM_CALL_ERROR_NO_CAMERA'));
+					video = false;
 				}
 
 				if (this.currentCall.associatedEntity.userCounter > this.getMaxActiveMicrophonesCount())
 				{
 					Hardware.isMicrophoneMuted = true;
-					this.notificationService?.showAutoMicMuteNotification(
-						this.layoutService?.isFolded ? null : this.viewPort?.buttons?.microphone?.elements?.icon,
-					);
+					this.showAutoMicMuteNotification();
 				}
 
 				this.currentCall.answer({
-					joinAsViewer,
+					joinAsViewer: joinAsViewer
 				});
 
 				this._onUpdateLastUsedCameraId();
 
 				Analytics.getInstance().onJoinCall({
-					...this.#getAnalyticsCallParams(),
+					callId: this._getCallIdentifier(this.currentCall),
+					callType: this.getCallType(),
 					mediaParams: {
 						video: Hardware.isCameraOn,
 						audio: !Hardware.isMicrophoneMuted,
@@ -2788,354 +1977,106 @@ export class CallController extends EventEmitter
 					isVpnActive: this.#isVpnConnected(),
 				});
 
-				if (isCallPrepared && this.viewPort)
+				if (isCallPrepared && this.callView)
 				{
-					this.viewPort.isPreparing = false;
+					this.callView.isPreparing = false;
 				}
 
-				this.#releaseEntryLock(thisPromise);
+				this.initCallPromise = null;
 			})
 			.catch(async (error) => {
-				if (error?.code === 'CALL_CANCELLED')
+				this.initCallPromise = null;
+				let errorCode = Util.getCallConnectionErrorCode(error);
+				const errorMessage = Util.getCallConnectionErrorMessage(error);
+
+				if (errorCode === 'UNKNOWN_ERROR' && error?.message)
 				{
-					return;
+					errorCode = getUnknownErrorType(error?.message);
 				}
 
-				this.#releaseEntryLock(thisPromise);
-				await this.#handleJoinCallError(error, joinAttempt);
-			})
-			// #handleJoinCallError resolves after the accident log entry is created,
-			// so the starting context is still available for it here.
-			.finally(() => this.#endStartingCallLogContext(startingCallLogContext));
-	}
+				await accidentLogger.addLog(error, errorCode);
 
-	/**
-	 * Snapshot of the call slot for the slot policy.
-	 *
-	 * The slot is taken by `currentCall` — including a ringing incoming call, which has no window yet.
-	 * That is why "the slot is taken" and "the call is answered" are two different questions.
-	 *
-	 * @return {{hasCall: boolean, isAnswered: boolean, callKey: ?(string|number)}}
-	 */
-	#getSlotSnapshot()
-	{
-		return {
-			hasCall: Boolean(this.currentCall),
-			isAnswered: Boolean(this.viewPort),
-			callKey: this.currentCall ? Util.getCallIdentifier(this.currentCall) : null,
-		};
-	}
-
-	/**
-	 * The single place where the slot is released. Called by every entry point before it enters
-	 * the addressed call, and only after the `initCallPromise` guard: a call that is not going to be
-	 * entered must never release the slot, otherwise the user loses both calls.
-	 *
-	 * The slot is emptied synchronously — `leaveCurrentCall()` alone does not clear it and waits for
-	 * an async hangup confirmation, so an entry started meanwhile would grab the same busy slot.
-	 *
-	 * @param {string} decision — SlotDecision
-	 */
-	#releaseCallSlot(decision)
-	{
-		if (!this.currentCall)
-		{
-			return;
-		}
-
-		if (decision === SlotDecision.ReleaseRingingAndEnter)
-		{
-			const callId = Util.getCallIdentifier(this.currentCall);
-
-			// Mark the call as handled, otherwise a repeated invitation pops the incoming notification up again.
-			this.answeredOrDeclinedCalls.add(callId);
-			this.ignoreDeclinedCallsTimeout[callId] = setTimeout(
-				() => this.answeredOrDeclinedCalls.delete(callId),
-				15000,
-			);
-
-			clearTimeout(this.hideIncomingCallTimeout);
-			this.closeCallNotification();
-			this.messengerFacade.stopRepeatSound(this.audioRingtone);
-
-			Analytics.getInstance().onJoinCall({
-				callId,
-				callType: this.getCallType(),
-				mediaParams: {
-					video: Hardware.isCameraOn,
-					audio: !Hardware.isMicrophoneMuted,
-				},
-				status: Analytics.AnalyticsStatus.decline,
-				associatedEntity: this.currentCall.associatedEntity,
-				isVpnActive: this.#isVpnConnected(),
+				Analytics.getInstance().onJoinCallError({
+					callType: this.getCallType(),
+					errorCode,
+					callId: this._getCallIdentifier(this.currentCall),
+					errorMessage,
+					isVpnActive: this.#isVpnConnected(),
+				});
 			});
-
-			// Listeners first: removeCallEvents() reads this.currentCall directly and would throw on an empty slot.
-			this.#teardownCallConnection();
-			// 603 (Decline), not 486 (Busy): at this moment the user is not in another call yet.
-			this.currentCall.decline(603);
-			this.currentCall = null;
-
-			this.#clearPromotedAdminTimeout();
-
-			return;
-		}
-
-		if (decision === SlotDecision.LeaveAnsweredAndEnter)
-		{
-			// leaveCurrentCall() releases media, stops the recording and closes the window on its own.
-			this.leaveCurrentCall();
-
-			if (this.currentCall)
-			{
-				this.#teardownCallConnection();
-				this.currentCall = null;
-			}
-		}
 	}
 
-	/**
-	 * Public entry for consumers that enter a call bypassing the controller (a conference is opened by the
-	 * messenger itself). Releases the slot only when it is taken by a ringing incoming call — an answered
-	 * call is never dropped silently.
-	 */
-	releaseRingingCallSlot()
+	leaveCurrentCall(force, finishCall = false)
 	{
-		if (!this.currentCall || this.viewPort)
-		{
-			return;
-		}
-
-		this.#releaseCallSlot(SlotDecision.ReleaseRingingAndEnter);
-	}
-
-	// A repeated dial can land into a zombie media room: the balancer keeps the
-	// room of an already finished call when nobody had joined it before a fast
-	// hangup (an empty room cannot be closed from the portal side). Detect this
-	// by asking the portal for the call state and recover by closing the room
-	// and re-creating the call. The retry result is returned as is, so at most
-	// one recovery attempt happens per dial. The whole chain is bound to the
-	// dial it started for: a cancelled or restarted dial stops the recovery.
-	async #recoverFromZombieRoom(createResult, createCall)
-	{
-		const dialPromise = this.initCallPromise;
-		const call = createResult?.call;
-		if (
-			!dialPromise
-			|| !call
-			|| createResult.isNew !== false
-			|| call.provider !== Provider.Plain
-			|| Util.isLegacyCall(call.provider, call.scheme)
-		)
-		{
-			return createResult;
-		}
-
-		let callState = await this.#getCallStateForRecovery(call.uuid);
-		if (!callState || this.initCallPromise !== dialPromise)
-		{
-			return createResult;
-		}
-
-		if (callState.exists && callState.state !== 'finished')
-		{
-			return createResult;
-		}
-
-		if (!callState.exists)
-		{
-			// A missing record does not prove a zombie: the room may belong to a
-			// counter dial whose startCall webhook is still in flight (~2 sec).
-			// Give the webhook its delivery window and re-check before killing
-			// the room; a live call showing up means a legitimate join.
-			await new Promise((resolve) => setTimeout(resolve, 2500));
-			if (this.initCallPromise !== dialPromise)
-			{
-				return createResult;
-			}
-
-			callState = await this.#getCallStateForRecovery(call.uuid);
-			if (!callState || this.initCallPromise !== dialPromise)
-			{
-				return createResult;
-			}
-
-			if (callState.exists && callState.state !== 'finished')
-			{
-				return createResult;
-			}
-		}
-
-		this.log(`Zombie room detected (uuid: ${call.uuid}), closing the room and recreating the call`);
-		try
-		{
-			await call.destroyZombieRoom();
-		}
-		catch (error)
-		{
-			this.log('Zombie room close failed, joining the existing room', error);
-
-			return createResult;
-		}
-
-		call.destroy();
-
-		// The balancer learns about the closed room asynchronously: an
-		// immediate re-join may still return the dying room. Poll a few times
-		// until a fresh room is created.
-		const retryDelays = [0, 1500, 3000];
-		let retried = null;
-		let lastError = null;
-		for (const delay of retryDelays)
-		{
-			if (delay > 0)
-			{
-				await new Promise((resolve) => setTimeout(resolve, delay));
-			}
-			if (this.initCallPromise !== dialPromise)
-			{
-				return retried ?? createResult;
-			}
-
-			retried?.call?.destroy();
-			try
-			{
-				retried = await createCall();
-			}
-			catch (error)
-			{
-				this.log('Zombie room recovery join attempt failed, retrying', error);
-				lastError = error;
-				retried = null;
-				continue;
-			}
-
-			if (retried?.isNew !== false)
-			{
-				return retried;
-			}
-			this.log('Zombie room recovery got the same room again, retrying');
-		}
-
-		// The only room the balancer keeps offering is the one we just closed;
-		// joining it would fail with an obscure media error, so fail the dial
-		// honestly and let the user retry.
-		retried?.call?.destroy();
-		if (lastError)
-		{
-			throw lastError;
-		}
-		const recoveryError = new Error('Could not recreate the call after closing a zombie room');
-		recoveryError.name = 'ZOMBIE_ROOM_RECOVERY_FAILED';
-		throw recoveryError;
-	}
-
-	async #getCallStateForRecovery(callUuid)
-	{
-		try
-		{
-			const response = await BX.ajax.runAction('call.CallManager.getCallState', {
-				data: { callUuid },
-			});
-
-			return response?.data ?? null;
-		}
-		catch (error)
-		{
-			this.log('Zombie room check failed, joining the existing room', error);
-
-			return null;
-		}
-	}
-
-	leaveCurrentCall(force, finishCall = false) {
-		// Let a pending plain-JWT createCall complete: its response carries the room UUID the
-		// stale branch needs to finish the abandoned room.
-		if (this.currentCall || !this.#pendingCreateCallIsPlainJwt)
-		{
-			Util.abortGetCallConnectionData();
-		}
-
 		this.initCallPromise = null;
-		this.#pendingCreateCallIsPlainJwt = false;
+		Util.abortGetCallConnectionData();
 
 		if (this.#isLocalRecordStarted())
 		{
 			Analytics.getInstance().onRecordStop({
-				...this.#getAnalyticsCallParams(),
-				subSection: finishCall
-					? Analytics.AnalyticsSubSection.contextMenu
-					: Analytics.AnalyticsSubSection.window,
-				element: finishCall
-					? Analytics.AnalyticsElement.finishForAllButton
-					: Analytics.AnalyticsElement.disconnectButton,
+				callId: this._getCallIdentifier(this.currentCall),
+				callType: this.getCallType(),
+				subSection: finishCall ? Analytics.AnalyticsSubSection.contextMenu : Analytics.AnalyticsSubSection.window,
+				element: finishCall ? Analytics.AnalyticsElement.finishForAllButton : Analytics.AnalyticsElement.disconnectButton,
 				recordTime: Util.getRecordTimeText(this.commonRecord.info, true),
-				storageType: Analytics.AnalyticsStorageType.local,
 			});
-		}
-		else if (this.#canCloudRecord() && this.#isCommonRecordStarted())
-		{
-			// Cloud recording is shared and server-side: leaving a multi-user call does not stop it.
-			// Send record_stop on disconnect only when this exit actually ends the recording:
-			// finish-for-all, or a 1-on-1 (Plain) call where only the record initiator reports it.
-			const isOneOnOneInitiator = this.currentCall.provider === Provider.Plain
-				&& this.commonRecord.initiatorId === this.userId;
-			if (finishCall || isOneOnOneInitiator)
-			{
-				const { callId, callType } = this.#getAnalyticsCallParams();
-				this.recordingUiService?.trackCloudRecordStopOnDisconnect(
-					callId,
-					callType,
-					this.commonRecord.info,
-					finishCall,
-				);
-			}
+
 		}
 
 		this.#stopCommonRecord();
 
-		if (this.viewPort)
+		if (this.callView)
 		{
-			this.viewPort.releaseLocalMedia();
+			this.callView.releaseLocalMedia();
 		}
 
 		if (this.currentCall)
 		{
-			this.answeredOrDeclinedCalls.delete(Util.getCallIdentifier(this.currentCall));
+			this.answeredOrDeclinedCalls.delete(this._getCallIdentifier(this.currentCall));
 			this.currentCall.hangup(force, '', finishCall);
 			if (force)
 			{
 				this.currentCall = null;
 			}
 
-			this.#clearPromotedAdminTimeout();
+			if (this.promotedToAdminTimeout)
+			{
+				clearTimeout(this.promotedToAdminTimeout);
+			}
 		}
 
 		if (this.childCall)
 		{
-			this.#removeChildCallEvents(this.childCall);
+			this.childCall.removeEventListener(CallEvent.onUserJoined, this._onChildCallFirstMediaHandler);
+			this.childCall.removeEventListener(CallEvent.onRemoteMediaReceived, this._onChildCallFirstUserJoinedHandler);
+			this.childCall.removeEventListener(CallEvent.onLocalMediaReceived, this._onCallLocalMediaReceivedHandler);
+			this.childCall.removeEventListener(CallEvent.onUserStateChanged, this._onCallUserStateChangedHandler);
 			this.childCall.hangup(force, '', finishCall);
 			this.childCall = null;
 		}
 
-		this.#clearSavedScreenStream();
-
-		if (this.viewPort)
+		if (this.callView)
 		{
-			this.viewPort.close();
+			this.callView.close();
 		}
 
-		this.#stopAllMediaStreams();
+		for (const mediaStreamKind of Object.values(MediaStreamsKinds))
+		{
+			CallStreamManager.stopStream(mediaStreamKind);
+		}
+
+		this.hasStreamFromCall = false;
+		this.#stopLocalStream();
 	}
 
 	hasActiveCall()
 	{
-		return Boolean((this.currentCall && this.currentCall.isAnyoneParticipating()) || this.viewPort);
+		return !!((this.currentCall && this.currentCall.isAnyoneParticipating()) || (this.callView));
 	}
 
 	hasVisibleCall()
 	{
-		return Boolean(this.viewPort && this.viewPort.visible && this.viewPort.size == ViewSize.Full);
+		return !!(this.callView && this.callView.visible && this.callView.size == View.Size.Full);
 	}
 
 	/**
@@ -3143,11 +2084,6 @@ export class CallController extends EventEmitter
 	 */
 	#canLocalRecord(): boolean
 	{
-		if (!this.currentCall)
-		{
-			return false;
-		}
-
 		const isDesktop = DesktopApi.isDesktop();
 		const isValidApi = DesktopApi.getApiVersion() >= 54;
 
@@ -3178,21 +2114,19 @@ export class CallController extends EventEmitter
 	 */
 	#canCloudRecord(): boolean
 	{
-		if (!this.currentCall)
-		{
-			return false;
-		}
-
 		const isPlainCall = this.currentCall.provider === Provider.Plain;
-		const cloudRecordingEnabled =			(isPlainCall && CallSettingsManager.plainCallCloudRecordingEnabled) || !isPlainCall;
+		const cloudRecordingEnabled = ((isPlainCall && CallSettingsManager.plainCallCloudRecordingEnabled) || !isPlainCall);
 
-		return CallCloudRecord.serviceEnabled && CallCloudRecord.tariffAvailable && cloudRecordingEnabled;
+		return CallCloudRecord.serviceEnabled
+			&& CallCloudRecord.tariffAvailable
+			&& cloudRecordingEnabled;
 	}
 
 	/**
 	 * @group CommonRecord
 	 */
-	#canCommonRecord(): boolean {
+	#canCommonRecord(): boolean
+	{
 		return this.#canLocalRecord() || this.#canCloudRecord();
 	}
 
@@ -3201,11 +2135,9 @@ export class CallController extends EventEmitter
 	 */
 	#isLocalRecordStarted(): boolean
 	{
-		return (
-			this.#canLocalRecord()
+		return this.#canLocalRecord()
 			&& this.commonRecord.state != CallCommonRecordState.Stopped
-			&& this.commonRecord.state != CallCommonRecordState.Destroyed
-		);
+			&& this.commonRecord.state != CallCommonRecordState.Destroyed;
 	}
 
 	/**
@@ -3213,11 +2145,9 @@ export class CallController extends EventEmitter
 	 */
 	#isCommonRecordStarted(): boolean
 	{
-		return (
-			this.#canCommonRecord()
+		return this.#canCommonRecord()
 			&& this.commonRecord.state != CallCommonRecordState.Stopped
-			&& this.commonRecord.state != CallCommonRecordState.Destroyed
-		);
+			&& this.commonRecord.state != CallCommonRecordState.Destroyed;
 	}
 
 	useDevicesInCurrentCall(deviceList, isForceUse = false)
@@ -3227,24 +2157,22 @@ export class CallController extends EventEmitter
 			return;
 		}
 
-		for (const deviceInfo of deviceList)
+		for (let i = 0; i < deviceList.length; i++)
 		{
+			const deviceInfo = deviceList[i];
+
 			switch (deviceInfo.kind)
 			{
-				case 'audioinput':
-				{
-					// Pick up any plugged-in microphone, but never override an explicit manual choice.
-					const microphoneManuallySelected = this.#callsWithManualMicrophone.has(this.currentCall);
-					if (isForceUse || !microphoneManuallySelected)
+				case "audioinput":
+					if (deviceInfo.deviceId === 'default' || isForceUse)
 					{
 						const newDeviceId = Hardware.getDefaultDeviceIdByGroupId(deviceInfo.groupId, 'audioinput');
 						this.currentCall.setMicrophoneId(newDeviceId);
-						this.viewPort.setMicrophoneId(newDeviceId);
+						this.callView.setMicrophoneId(newDeviceId);
 					}
 
 					break;
-				}
-				case 'videoinput':
+				case "videoinput":
 					if (deviceInfo.deviceId === 'default' || isForceUse)
 					{
 						this.currentCall.setCameraId(deviceInfo.deviceId);
@@ -3252,39 +2180,15 @@ export class CallController extends EventEmitter
 
 					if (this.reconnectingCameraId === deviceInfo.deviceId && !Hardware.isCameraOn)
 					{
-						this.updateCameraSettingsInCurrentCallAfterReconnecting(deviceInfo.deviceId);
+						this.updateCameraSettingsInCurrentCallAfterReconnecting(deviceInfo.deviceId)
 					}
 
 					break;
-				case 'audiooutput':
-					if (!this.viewPort)
-					{
-						break;
-					}
-					if (this.activeSpeakerManager)
-					{
-						const newDeviceId = (deviceInfo.deviceId === 'default' || isForceUse)
-							? Hardware.getDefaultDeviceIdByGroupId(deviceInfo.groupId, 'audiooutput')
-							: deviceInfo.deviceId;
-
-						if (newDeviceId)
-						{
-							const audioOutputCount = deviceList.filter((device) => device.kind === 'audiooutput').length;
-
-							this.activeSpeakerManager.onDeviceAdded(newDeviceId, audioOutputCount === 1);
-						}
-
-						break;
-					}
-
-					if (deviceInfo.deviceId === 'default' || isForceUse)
+				case "audiooutput":
+					if (this.callView && deviceInfo.deviceId === 'default' || isForceUse)
 					{
 						const newDeviceId = Hardware.getDefaultDeviceIdByGroupId(deviceInfo.groupId, 'audiooutput');
-						this.viewPort.setSpeakerId(newDeviceId);
-					}
-					else if (!this.viewPort.speakerId)
-					{
-						this.viewPort.setSpeakerId(deviceInfo.deviceId);
+						this.callView.setSpeakerId(newDeviceId);
 					}
 
 					break;
@@ -3299,11 +2203,13 @@ export class CallController extends EventEmitter
 			return;
 		}
 
-		for (const deviceInfo of deviceList)
+		for (let i = 0; i < deviceList.length; i++)
 		{
+			const deviceInfo = deviceList[i];
+
 			switch (deviceInfo.kind)
 			{
-				case 'audioinput':
+				case "audioinput":
 					if (this.currentCall.microphoneId == deviceInfo.deviceId)
 					{
 						const microphoneIds = Object.keys(Hardware.microphoneList);
@@ -3317,32 +2223,28 @@ export class CallController extends EventEmitter
 
 						if (!deviceId)
 						{
-							deviceId = microphoneIds.length > 0 ? microphoneIds[0] : '';
+							deviceId = microphoneIds.length > 0 ? microphoneIds[0] : "";
 						}
 
 						this.currentCall.setMicrophoneId(deviceId);
 
 						if (this.currentCall.provider === Provider.Bitrix)
 						{
-							this.viewPort.setMicrophoneId(deviceId);
+							this.callView.setMicrophoneId(deviceId);
 						}
 					}
 
 					break;
-				case 'videoinput':
+				case "videoinput":
 					if (this.currentCall.cameraId == deviceInfo.deviceId)
 					{
 						const cameraIds = Object.keys(Hardware.cameraList);
-						this.currentCall.setCameraId(cameraIds.length > 0 ? cameraIds[0] : '');
+						this.currentCall.setCameraId(cameraIds.length > 0 ? cameraIds[0] : "");
 					}
 
 					break;
-				case 'audiooutput':
-					if (this.activeSpeakerManager)
-					{
-						this.activeSpeakerManager.onDeviceLost(deviceInfo.deviceId);
-					}
-					else if (this.viewPort && this.viewPort.speakerId == deviceInfo.deviceId)
+				case "audiooutput":
+					if (this.callView && this.callView.speakerId == deviceInfo.deviceId)
 					{
 						const speakerIds = Object.keys(Hardware.audioOutputList);
 						let deviceId;
@@ -3355,10 +2257,10 @@ export class CallController extends EventEmitter
 
 						if (!deviceId)
 						{
-							deviceId = speakerIds.length > 0 ? speakerIds[0] : '';
+							deviceId = speakerIds.length > 0 ? speakerIds[0] : "";
 						}
 
-						this.viewPort.setSpeakerId(deviceId);
+						this.callView.setSpeakerId(deviceId);
 					}
 
 					break;
@@ -3368,131 +2270,572 @@ export class CallController extends EventEmitter
 
 	showChat()
 	{
-		this.layoutService.showChat();
+		if (DesktopApi.isDesktop() && this.floatingWindow)
+		{
+			this.detached = true;
+			this.callView.hide();
+			this.floatingWindow.setTitle(this.currentCall.associatedEntity.name);
+			Util.getUserAvatars(this.currentCall.id, this.getActiveCallUsers()).then((result) => {
+				this.floatingWindow.setAvatars(result);
+				this.floatingWindow.show();
+			});
+
+			this.container.style.width = 0;
+		}
+		else
+		{
+			this.fold(Text.decode(this.currentCall.associatedEntity.name));
+		}
 	}
 
-	togglePictureInPictureCallWindow(config = {})
+	togglePictureInPictureCallWindow(config: { isForceOpen?: boolean, isForceClose?: boolean, mediaReceived?: boolean } = {})
 	{
-		this.pipService?.toggle({
-			...config,
-			hasActiveCall: Boolean(this.currentCall),
-			isFolded: this.layoutService.isFolded,
-			isScreenSharing: this.currentCall?.isScreenSharingStarted() ?? false,
-			enableAutoPip: this.viewPort?.enableAutoPip,
-		});
-	}
+		const hasActiveCall = Boolean(this.currentCall);
+		const isFolded = this.folded;
+		const isScreenSharing = hasActiveCall && this.currentCall.isScreenSharingStarted();
+		const isForceOpen = config.isForceOpen;
+		const isForceClose = config.isForceClose;
+		const isMediaReceived = config.mediaReceived;
 
-	fold(foldedCallTitle)
-	{
-		if (this.layoutService.isFolded || (DesktopApi.isDesktop() && this.floatingWindowService?.hasFloatingVideo()))
+		const shouldSkipPiPToggle = isMediaReceived && isScreenSharing;
+		if (shouldSkipPiPToggle)
 		{
 			return;
 		}
 
-		if (!foldedCallTitle && this.currentCall)
-		{
-			foldedCallTitle = Text.decode(this.currentCall.associatedEntity.name);
-		}
-		this.callViewState = ViewState.Folded;
-		this.layoutService.fold(foldedCallTitle);
+		const shouldOpenPiP = isFolded || isScreenSharing || isForceOpen || this.callView?.enableAutoPip;
+		const canStayOpen = shouldOpenPiP && !isForceClose;
 
-		if (this.callStore)
+		const isActiveStatePictureInPictureCallWindow = hasActiveCall && canStayOpen;
+
+		if (!this.callView)
 		{
-			try
-			{
-				this.callStore.setViewState('Folded');
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in fold:', error);
-			}
+			return;
 		}
 
-		BX.onCustomEvent(this, 'CallController::onFold', {});
+		this.callView.talkingService.refreshQueue();
+
+		this.callView.isActivePiPFromController = isActiveStatePictureInPictureCallWindow;
+		this.callView.toggleStatePictureInPictureCallWindow(isActiveStatePictureInPictureCallWindow);
 	}
 
-	setCallEditorMaxWidth(maxWidth) {
-		this.documentEditorService?.setMaxWidth(maxWidth);
+	fold(foldedCallTitle)
+	{
+		if (this.folded || (DesktopApi.isDesktop() && this.floatingWindow))
+		{
+			return;
+		}
+		if (!foldedCallTitle && this.currentCall)
+		{
+			foldedCallTitle = Text.decode(this.currentCall.associatedEntity.name)
+		}
+
+		this.folded = true;
+		if (this.resizeObserver)
+		{
+			this.resizeObserver.unobserve(this.container);
+		}
+		this.container.classList.add('bx-messenger-call-overlay-folded');
+		this.callView.setTitle(foldedCallTitle);
+		this.callView.setSize(View.Size.Folded);
+		this.callViewState = ViewState.Folded;
+		if (this.sidebar)
+		{
+			this.sidebar.toggleHidden(true);
+		}
+		this.closePromo();
+		this.callView.closeCopilotNotify();
+
+		BX.onCustomEvent(this, "CallController::onFold", {});
+
+		this.togglePictureInPictureCallWindow();
+	}
+
+	setCallEditorMaxWidth(maxWidth)
+	{
+		if (maxWidth != this.maxEditorWidth)
+		{
+			this.maxEditorWidth = maxWidth;
+			this._onResize();
+		}
+	}
+
+	findCallEditorWidth()
+	{
+		const containerWidth = this.container.clientWidth;
+		const editorWidth = containerWidth < (this.maxEditorWidth + View.MIN_WIDTH) ? containerWidth - View.MIN_WIDTH : this.maxEditorWidth;
+		const callWidth = containerWidth - editorWidth;
+
+		return {callWidth: callWidth, editorWidth: editorWidth};
 	}
 
 	showDocumentsMenu()
 	{
+		if (this.documentsMenu)
+		{
+			this.documentsMenu.destroy();
+			return;
+		}
+
 		Analytics.getInstance().onDocumentBtnClick({
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 		});
 
-		const bindElement = this.viewPort?.buttons?.document?.elements?.root;
-		const callContext = {
-			callId: this.currentCall?.id,
-			callUuid: this.currentCall?.uuid,
-			associatedEntityId: this.currentCall?.associatedEntity?.id,
+		const targetNodeWidth = this.callView.buttons.document.elements.root.offsetWidth;
+		const resumesArticleCode = Util.getResumesArticleCode();
+		const documentsArticleCode = Util.getDocumentsArticleCode();
+
+		const menuItems = [];
+		if (!this.callView.isFullScreen || !resumesArticleCode)
+		{
+			menuItems.push({
+				text: Loc.getMessage('IM_M_CALL_MENU_CREATE_RESUME_MSGVER_2'),
+				onclick: () => {
+					this.documentsMenu.close();
+					this.onDocumentCreateAnalyticsEvent(Analytics.AnalyticsType.resume);
+					this.maybeShowDocumentEditor({
+						type: DocumentType.Resume,
+					}, resumesArticleCode);
+				},
+			});
+		}
+
+		if (!this.callView.isFullScreen || !documentsArticleCode)
+		{
+			menuItems.push({
+				text: Loc.getMessage('IM_M_CALL_MENU_CREATE_FILE'),
+				items: [
+					{
+						text: Loc.getMessage('IM_M_CALL_MENU_CREATE_FILE_DOC'),
+						onclick: () => {
+							this.documentsMenu.close();
+							this.onDocumentCreateAnalyticsEvent(Analytics.AnalyticsType.doc);
+							this.maybeShowDocumentEditor({
+								type: DocumentType.Blank,
+								typeFile: FILE_TYPE_DOCX,
+							}, documentsArticleCode);
+						},
+					},
+					{
+						text: Loc.getMessage('IM_M_CALL_MENU_CREATE_FILE_XLS'),
+						onclick: () => {
+							this.documentsMenu.close();
+							this.onDocumentCreateAnalyticsEvent(Analytics.AnalyticsType.sheet);
+							this.maybeShowDocumentEditor({
+								type: DocumentType.Blank,
+								typeFile: FILE_TYPE_XLSX,
+							}, documentsArticleCode);
+						},
+					},
+					{
+						text: Loc.getMessage('IM_M_CALL_MENU_CREATE_FILE_PPT'),
+						onclick: () => {
+							this.documentsMenu.close();
+							this.onDocumentCreateAnalyticsEvent(Analytics.AnalyticsType.presentation);
+							this.maybeShowDocumentEditor({
+								type: DocumentType.Blank,
+								typeFile: FILE_TYPE_PPTX,
+							}, documentsArticleCode);
+						},
+					},
+				],
+			});
+		}
+
+		if (!this.callView.isFullScreen || !resumesArticleCode)
+		{
+			menuItems.push({
+				text: Loc.getMessage('IM_M_CALL_MENU_OPEN_LAST_RESUME_MSGVER_2'),
+				cacheable: true,
+				items: [
+					{
+						id: 'loading',
+						text: Loc.getMessage('IM_M_CALL_MENU_LOADING_RESUME_LIST'),
+					},
+				],
+				events: {
+					onSubMenuShow: (e) => this.buildPreviousResumesSubmenu(e.target),
+				},
+			});
+		}
+
+		let newStyleOptions = {
+			className: 'bx-messenger-videocall-document-options-container',
+			background: '#00428F',
+			contentBackground: '#00428F',
+			borderRadius: '6px',
+			darkMode: true,
+			contentBorderRadius: '6px',
 		};
 
-		this.documentEditorService?.showDocumentsMenu(bindElement, callContext);
-	}
-
-	maybeShowDocumentEditor(params, articleCode)
-	{
-		this.documentEditorService?.maybeShowDocumentEditor(
-			{
-				callId: this.currentCall?.id,
-				callUuid: this.currentCall?.uuid,
-				associatedEntityId: this.currentCall?.associatedEntity?.id,
-				...params,
+		this.documentsMenu = new BX.PopupMenuWindow({
+			...newStyleOptions,
+			angle: false,
+			bindElement: this.callView.buttons.document.elements.root,
+			targetContainer: this.container,
+			offsetTop: -15,
+			bindOptions: {position: "top"},
+			cacheable: false,
+			subMenuOptions: {
+				maxWidth: 450
 			},
-			articleCode,
-		);
+			events: {
+				onShow: (event) =>
+				{
+					const popup = event.getTarget();
+					popup.getPopupContainer().style.display = 'block'; // bad hack
+
+					const offsetLeft = (targetNodeWidth / 2) - popup.getPopupContainer().offsetWidth / 2;
+					popup.setOffset({offsetLeft: offsetLeft + 40, offsetTop: 0});
+					popup.setAngle({offset: popup.getPopupContainer().offsetWidth / 2 - 17});
+				},
+				onDestroy: () => this.documentsMenu = null
+			},
+			items: menuItems,
+		});
+
+		this.documentsMenu.show();
 	}
 
-	showDocumentEditor(params)
+	onDocumentCreateAnalyticsEvent(documentType)
 	{
-		this.documentEditorService?.showDocumentEditor({
-			callId: this.currentCall?.id,
-			callUuid: this.currentCall?.uuid,
-			associatedEntityId: this.currentCall?.associatedEntity?.id,
-			...params,
+		Analytics.getInstance().onDocumentCreate({
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
+			type: documentType,
 		});
+	}
+
+	buildPreviousResumesSubmenu(menuItem)
+	{
+		// todo: check if it's correct
+		BX.ajax.runAction('disk.api.integration.messengerCall.listResumesInChatByCall', {
+			data: {
+				callUuid: this.currentCall.uuid,
+			}
+		}).then((response) =>
+		{
+			const resumeList = response.data.resumes;
+
+			if (resumeList.length > 0)
+			{
+				resumeList.forEach((resume) =>
+				{
+					menuItem.getSubMenu().addMenuItem({
+						id: resume.id,
+						text: resume.object.createDate + ': ' + resume.object.name,
+						onclick: () =>
+						{
+							this.documentsMenu.close();
+							Analytics.getInstance().onLastResumeOpen({
+								callId: this._getCallIdentifier(this.currentCall),
+								callType: this.getCallType(),
+							});
+							this.viewDocumentByLink(resume.links.view);
+						}
+					});
+				})
+			}
+			else
+			{
+				menuItem.getSubMenu().addMenuItem({
+					id: 'nothing',
+					text: BX.message('IM_M_CALL_MENU_NO_RESUME_MSGVER_2'),
+					disabled: true
+				});
+			}
+
+			menuItem.getSubMenu().removeMenuItem('loading');
+			menuItem.adjustSubMenu();
+		})
+	}
+
+	maybeShowDocumentEditor(options, articleCode)
+	{
+		if (articleCode)
+		{
+			if (articleCode)
+			{
+				BX.UI.InfoHelper.show(articleCode);
+				return;
+			}
+		}
+		this.showDocumentEditor(options);
+	}
+
+	showDocumentEditor(options)
+	{
+		options = options || {};
+		let openAnimation = true;
+		if (this.sidebar)
+		{
+			if (options.force)
+			{
+				this.sidebar.close(false);
+				this.sidebar.destroy();
+				this.sidebar = null;
+				openAnimation = false;
+			}
+			else
+			{
+				return;
+			}
+		}
+
+		if (this.callView)
+		{
+			this.callView.setButtonActive('document', true);
+		}
+		clearTimeout(this.showPromoPopupTimeout);
+
+		this._createAndOpenSidebarWithIframe("about:blank", openAnimation);
+
+		BX.loadExt('disk.onlyoffice-im-integration')
+			.then(() =>
+			{
+				// todo: check if it's correct
+				const docEditor = new BX.Disk.OnlyOfficeImIntegration.CreateDocument({
+					dialog: {
+						id: this.currentCall.associatedEntity.id,
+					},
+					call: {
+						uuid: this.currentCall.uuid,
+					},
+					delegate: {
+						setMaxWidth: this.setCallEditorMaxWidth.bind(this),
+						onDocumentCreated: this._onDocumentCreated.bind(this),
+					},
+					type: options.type,
+					typeFile: options?.typeFile,
+				});
+
+				let promiseGetUrl;
+				if (options.type === DocumentType.Resume)
+				{
+					promiseGetUrl = docEditor.getIframeUrlForTemplates();
+				}
+				else if (options.type === DocumentType.Blank)
+				{
+					promiseGetUrl = docEditor.getIframeUrlForCreate({
+						typeFile: options.typeFile
+					});
+				}
+				else
+				{
+					promiseGetUrl = docEditor.getIframeUrl({
+						viewerItem: options.viewerItem
+					});
+				}
+
+				promiseGetUrl
+					.then((url) =>
+					{
+						this.docEditorIframe.src = url;
+					})
+					.catch((e) =>
+					{
+						console.error(e)
+						this.closeDocumentEditor()
+						alert(BX.message("IM_F_ERROR"));
+					});
+
+				this.docEditor = docEditor;
+			})
+			.catch((error) =>
+			{
+				console.error(error);
+				this.closeDocumentEditor()
+				alert(BX.message("IM_F_ERROR"));
+			});
+
+		if (this.resizeObserver)
+		{
+			this.resizeObserver.observe(this.container);
+		}
 	}
 
 	closeDocumentEditor()
 	{
 		Analytics.getInstance().onDocumentClose({
-			...this.#getAnalyticsCallParams(),
-			type: this.documentEditorService?.getDocumentType() ?? '',
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
+			type: this.getDocumentType(),
 		});
 
-		if (this.viewPort)
+		return new Promise((resolve) =>
 		{
-			this.buttonStateService?.activateDocumentButton(false);
-		}
-
-		return this.documentEditorService?.closeDocumentEditor();
+			if (this.docEditor && this.docEditorIframe)
+			{
+				this.docEditor.onCloseIframe(this.docEditorIframe);
+			}
+			if (this.container && this.resizeObserver)
+			{
+				this.resizeObserver.unobserve(this.container);
+			}
+			if (this.callView)
+			{
+				this.callView.setButtonActive('document', false);
+				this.callView.removeMaxWidth();
+			}
+			if (!this.sidebar)
+			{
+				return resolve();
+			}
+			const oldSidebar = this.sidebar;
+			this.sidebar = null;
+			oldSidebar.close().then(() =>
+			{
+				this.docEditor = null;
+				this.docEditorIframe = null;
+				oldSidebar.destroy();
+				this.maxEditorWidth = this.docCreatedForCurrentCall ? DOC_EDITOR_WIDTH : DOC_TEMPLATE_WIDTH;
+				if (!this.callView)
+				{
+					this.removeContainer();
+					resolve();
+				}
+			});
+		});
 	}
 
 	clearPictureInPictureDebounceForOpen()
 	{
-		this.pipService?.clearDebounceForOpen();
+		if (this.pictureInPictureDebounceForOpen)
+		{
+			clearTimeout(this.pictureInPictureDebounceForOpen);
+			this.pictureInPictureDebounceForOpen = null;
+		}
 	}
 
 	onInputFileOpenedStateUpdate(isActive)
 	{
-		this.pipService?.onInputFileOpenedStateUpdate(isActive, {
-			hasActiveCall: Boolean(this.currentCall),
-			isFolded: this.layoutService.isFolded,
-			isScreenSharing: this.currentCall?.isScreenSharingStarted() ?? false,
-			enableAutoPip: this.viewPort?.enableAutoPip,
-		});
+		if (isActive)
+		{
+			this.clearPictureInPictureDebounceForOpen();
+			this.togglePictureInPictureCallWindow({ isForceClose: true });
+			this.isFileChooserActive = true;
+		}
+
+		if (!isActive && !this.pictureInPictureDebounceForOpen)
+		{
+			this.pictureInPictureDebounceForOpen = setTimeout(() => {
+				this.togglePictureInPictureCallWindow();
+				this.isFileChooserActive = false;
+				this.pictureInPictureDebounceForOpen = null;
+			}, 1000);
+		}
 	}
 
 	updateWindowFocusState(isActive)
 	{
-		this.layoutService?.updateWindowFocusState(isActive);
+		if (isActive === this.isWindowFocus)
+		{
+			return;
+		}
+
+		this.isWindowFocus = isActive;
+
+		if (this.callView)
+		{
+			this.callView.setWindowFocusState(this.isWindowFocus);
+		}
+	}
+
+	viewDocumentByLink(url)
+	{
+		if (this.sidebar)
+		{
+			return;
+		}
+		if (this.callView)
+		{
+			this.callView.setButtonActive('document', true);
+		}
+
+		this.maxEditorWidth = DOC_EDITOR_WIDTH;
+		this._createAndOpenSidebarWithIframe(url);
+	}
+
+	_createAndOpenSidebarWithIframe(url, animation)
+	{
+		animation = animation === true;
+		const result = this.findCallEditorWidth();
+		const callWidth = result.callWidth;
+		const editorWidth = result.editorWidth;
+
+		this.callView.setMaxWidth(callWidth);
+		this.sidebar = new Sidebar({
+			container: this.container,
+			width: editorWidth,
+			events: {
+				onCloseClicked: this.onSideBarCloseClicked.bind(this)
+			}
+		});
+		this.sidebar.open(animation);
+
+		const loader = new BX.Loader({
+			target: this.sidebar.elements.contentContainer
+		});
+		loader.show();
+
+		const docEditorIframe = BX.create("iframe", {
+			attrs: {
+				src: url,
+				frameborder: "0"
+			},
+			style: {
+				display: "none",
+				border: "0",
+				margin: "0",
+				width: "100%",
+				height: "100%",
+			}
+		});
+
+		docEditorIframe.addEventListener('load',
+			() =>
+			{
+				loader.destroy();
+				docEditorIframe.style.display = 'block';
+			},
+			{once: true}
+		);
+		docEditorIframe.addEventListener('error', (error) =>
+		{
+			console.error(error);
+			this.closeDocumentEditor()
+			alert(BX.message("IM_F_ERROR"));
+		})
+		this.sidebar.elements.contentContainer.appendChild(docEditorIframe);
+		this.docEditorIframe = docEditorIframe;
+	}
+
+	_onDocumentCreated()
+	{
+		this.docCreatedForCurrentCall = true;
+		if (this.currentCall)
+		{
+			this.currentCall.sendCustomMessage(DOC_CREATED_EVENT, true)
+		}
+
+		Analytics.getInstance().onDocumentUpload({
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
+			type: this.getDocumentType(),
+		});
+	}
+
+	onSideBarCloseClicked()
+	{
+		this.closeDocumentEditor();
 	}
 
 	_ensureDocumentEditorClosed()
 	{
-		return new Promise((resolve, reject) => {
-			if (!this.documentEditorService?.hasSidebar())
+		return new Promise((resolve, reject) =>
+		{
+			if (!this.sidebar)
 			{
 				return resolve();
 			}
@@ -3502,97 +2845,305 @@ export class CallController extends EventEmitter
 				buttons: MessageBoxButtons.OK_CANCEL,
 				okCaption: BX.message('IM_CALL_CLOSE_DOCUMENT_EDITOR_YES'),
 				cancelCaption: BX.message('IM_CALL_CLOSE_DOCUMENT_EDITOR_NO'),
-				onOk: () => {
+				onOk: () =>
+				{
 					this.closeDocumentEditor().then(() => resolve());
-
 					return true;
 				},
-				onCancel: () => {
+				onCancel: () =>
+				{
 					reject();
-
 					return true;
-				},
+				}
 			});
 			messageBox.show();
+		})
+	}
+
+	onDocumentPromoActionClicked()
+	{
+		this.closePromo();
+
+		const articleCode = Util.getResumesArticleCode();
+		if (articleCode)
+		{
+			BX.UI.InfoHelper.show(articleCode); //@see \Bitrix\Disk\Integration\MessengerCall::getInfoHelperCodeForDocuments()
+			return;
+		}
+
+		this.showDocumentEditor({
+			type: DocumentType.Resume,
 		});
+	}
+
+	onDocumentPromoClosed(e)
+	{
+		const data = e.getData();
+		if (data.dontShowAgain)
+		{
+			this.emit(Events.onPromoViewed, {
+				code: DOCUMENT_PROMO_CODE
+			})
+		}
+
+		this.documentPromoPopup = null;
+	}
+
+	getDocumentType()
+	{
+		if (this.docEditor?.options?.type === DocumentType.Resume)
+		{
+			return Analytics.AnalyticsType.resume;
+		}
+
+		switch (this.docEditor?.options?.typeFile)
+		{
+			case FILE_TYPE_DOCX:
+				return Analytics.AnalyticsType.doc;
+			case FILE_TYPE_XLSX:
+				return Analytics.AnalyticsType.sheet;
+			case FILE_TYPE_PPTX:
+				return Analytics.AnalyticsType.presentation;
+		}
+
+		return '';
 	}
 
 	unfold(options = {})
 	{
-		this.layoutService.unfold(options);
-		this.callViewState = ViewState.Opened;
+		const { fromPiP = false } = options;
 
-		if (this.callStore)
+		if (this.detached)
 		{
-			try
+			this.container.style.removeProperty('width');
+			this.callView.show();
+
+			this.detached = false;
+			if (this.floatingWindow)
 			{
-				this.callStore.setViewState('Opened');
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in unfold:', error);
+				this.floatingWindow.hide();
 			}
 		}
 
-		BX.onCustomEvent(this, 'CallController::onUnfold', {});
-	}
+		if (this.folded)
+		{
+			this.folded = false;
+			this.container.classList.remove('bx-messenger-call-overlay-folded');
+			this.callView.setSize(View.Size.Full);
+			this.callViewState = ViewState.Opened;
+			ZIndexManager.getStack(document.body).bringToFront(this.container);
+			if (this.sidebar)
+			{
+				this.sidebar.toggleHidden(false);
+				if (this.resizeObserver)
+				{
+					this.resizeObserver.observe(this.container);
+				}
+			}
+			this.togglePictureInPictureCallWindow({ isForceClose: fromPiP });
+		}
 
-	/**
-	 * The unfold event carries no trace of what caused it, so the gesture is declared by the caller
-	 * that knows it: controls whose only meaning is "put me into the call window" pass the flag,
-	 * unfolds triggered from inside the window do not.
-	 */
-	#unfoldIsReturnGesture(data): boolean
-	{
-		return data?.isReturnGesture === true;
+		BX.onCustomEvent(this, "CallController::onUnfold", {});
 	}
 
 	isFullScreen()
 	{
-		return this.layoutService.isFullScreen();
+		if ("webkitFullscreenElement" in document)
+		{
+			return (!!document.webkitFullscreenElement);
+		}
+		else if ("fullscreenElement" in document)
+		{
+			return (!!document.fullscreenElement);
+		}
+		return false;
 	}
 
 	toggleFullScreen()
 	{
-		this.layoutService.toggleFullScreen();
+		if (this.isFullScreen())
+		{
+			this.exitFullScreen();
+		}
+		else
+		{
+			this.enterFullScreen();
+		}
 	}
 
 	#onFullScreenChange(event)
 	{
+		const buttons = ['feedback'];
+
+		if (!CallCloudRecord.tariffAvailable)
+		{
+			buttons.push('record');
+		}
+
 		const isPlainCall = this.currentCall?.provider === Provider.Plain;
 		const isBitrixCall = this.currentCall?.provider === Provider.Bitrix;
-		const isLegacyCall = Util.isLegacyCall(this.currentCall?.provider, this.currentCall?.scheme);
-		const isCopilotFeaturesEnabled = (!isLegacyCall && isPlainCall && this.currentCall?.isCopilotFeaturesEnabled) || isBitrixCall;
-		const shouldBlockCopilot = isCopilotFeaturesEnabled && CallAI.settingsEnabled && !CallAI.tariffAvailable;
+		const isCopilotFeaturesEnabled = (isPlainCall && this.currentCall?.isCopilotFeaturesEnabled)
+			|| isBitrixCall;
 
-		this.buttonStateService?.updateForFullScreenChange(event.isFullScreen, {
-			provider: this.currentCall?.provider,
-			isCopilotFeaturesEnabled: shouldBlockCopilot,
-			isCloudRecordFeaturesEnabled: !CallCloudRecord.tariffAvailable,
-			hasDocumentButton: Boolean(Util.getResumesArticleCode() && Util.getDocumentsArticleCode()),
-		});
+		const resumesArticleCode = Util.getResumesArticleCode();
+		const documentsArticleCode = Util.getDocumentsArticleCode();
 
-		if (this.callStore)
+		if (resumesArticleCode && documentsArticleCode)
 		{
-			try
-			{
-				this.callStore.setFullScreen(event.isFullScreen);
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in #onFullScreenChange:', error);
-			}
+			buttons.push('document');
+		}
+
+		if (isCopilotFeaturesEnabled && CallAI.settingsEnabled && !CallAI.tariffAvailable)
+		{
+			buttons.push('copilot');
+		}
+
+		if (buttons.length > 0 && event.isFullScreen)
+		{
+			this.callView?.blockButtons(buttons);
+		}
+		else if (buttons.length > 0)
+		{
+			this.callView?.unblockButtons(buttons);
 		}
 	}
 
 	enterFullScreen()
 	{
-		this.layoutService.enterFullScreen();
+		if (!this.callView)
+		{
+			return;
+		}
+
+		const element = this.container;
+
+		try
+		{
+			const requestFullscreen = element.requestFullscreen
+				|| element.webkitRequestFullscreen
+				|| element.mozRequestFullScreen
+				|| element.msRequestFullscreen
+			;
+
+			if (requestFullscreen)
+			{
+				requestFullscreen.call(element)
+					.catch((error) => {
+						console.error('Failed to enter fullscreen mode:', error);
+					});
+			}
+			else
+			{
+				console.warn('Fullscreen API is not supported in this browser');
+			}
+		}
+		catch (e)
+		{
+			console.error('Error attempting to enable fullscreen mode:', e);
+		}
 	}
 
 	exitFullScreen()
 	{
-		this.layoutService.exitFullScreen();
+		try
+		{
+			const exitFullscreen = document.exitFullscreen
+				|| document.mozCancelFullScreen
+				|| document.webkitExitFullscreen
+				|| document.msExitFullscreen
+				|| document.cancelFullScreen
+			;
+
+			if (exitFullscreen)
+			{
+				exitFullscreen.call(document)
+					.catch((error) => {
+						console.error('Failed to exit fullscreen mode:', error);
+					});
+			}
+			else
+			{
+				console.warn('Fullscreen API is not fully supported in this browser');
+			}
+		}
+		catch (e)
+		{
+			console.error('Error attempting to exit fullscreen mode:', e);
+		}
+	}
+
+	showDocumentPromo()
+	{
+		if (!this.callView || !this.currentCall || !Util.shouldShowDocumentButton())
+		{
+			return false;
+		}
+
+		if (!this.messengerFacade.isPromoRequired(DOCUMENT_PROMO_CODE))
+		{
+			return false;
+		}
+
+		const documentButton = this.callView.buttons.document.elements.root;
+		const bindElement = documentButton.querySelector('.bx-messenger-videocall-panel-icon');
+		if (!bindElement)
+		{
+			return false;
+		}
+		this.documentPromoPopup = new PromoPopup({
+			bindElement,
+			promoCode: DOCUMENT_PROMO_CODE,
+			targetContainer: this.container,
+			events: {
+				onActionClick: this.onDocumentPromoActionClicked.bind(this),
+				onClose: this.onDocumentPromoClosed.bind(this),
+			},
+		});
+		this.showPromoPopupTimeout = setTimeout(() =>
+		{
+			if (this.folded)
+			{
+				return false;
+			}
+			this.documentPromoPopup.show();
+		}, DOCUMENT_PROMO_DELAY);
+	}
+
+	showMaskPromo()
+	{
+		if (!this.callView || !this.currentCall || !BackgroundDialog.isMaskAvailable())
+		{
+			return false;
+		}
+
+		if (!this.messengerFacade.isPromoRequired(MASK_PROMO_CODE))
+		{
+			return false;
+		}
+
+		this.maskPromoPopup = new PromoPopup3D({
+			callView: this.callView,
+			targetContainer: this.container,
+			events: {
+				onClose: (e) => {
+					this.emit(Events.onPromoViewed, {
+						code: MASK_PROMO_CODE,
+					});
+					this.maskPromoPopup = null;
+				},
+			},
+		});
+
+		this.showPromoPopup3dTimeout = setTimeout(
+			() =>
+			{
+				if (!this.folded)
+				{
+					this.maskPromoPopup.show();
+				}
+			},
+			MASK_PROMO_DELAY
+		);
 	}
 
 	/**
@@ -3600,17 +3151,30 @@ export class CallController extends EventEmitter
 	 */
 	#showCloudRecordPromo()
 	{
-		const isPlainCall = this.currentCall?.provider === Provider.Plain;
-		const isBitrixCall = this.currentCall?.provider === Provider.Bitrix;
-		const cloudRecordingEnabled = (isPlainCall && this.currentCall?.isCloudRecordFeaturesEnabled) || isBitrixCall;
+		const isPlainCall = this.currentCall.provider === Provider.Plain;
+		const isBitrixCall = this.currentCall.provider === Provider.Bitrix;
+		const cloudRecordingEnabled = (isPlainCall && this.currentCall.isCloudRecordFeaturesEnabled) || isBitrixCall;
 
 		if (this.hasActiveCall() && CallCloudRecord.serviceEnabled && cloudRecordingEnabled)
 		{
-			this.recordingUiService?.showCloudRecordPromo(
-				this.currentCall.isCloudRecordFeaturesEnabled,
-				this.currentCall.id,
-			);
+			this.callView.showCloudRecordPromo(this.currentCall.isCloudRecordFeaturesEnabled, this.currentCall.id);
 		}
+	}
+
+	closePromo()
+	{
+		if (this.documentPromoPopup)
+		{
+			this.documentPromoPopup.close();
+		}
+
+		if (this.maskPromoPopup)
+		{
+			this.maskPromoPopup.close();
+		}
+
+		clearTimeout(this.showPromoPopupTimeout);
+		clearTimeout(this.showPromoPopup3dTimeout);
 	}
 
 	/**
@@ -3623,6 +3187,7 @@ export class CallController extends EventEmitter
 			type: CallCommonRecordType.None,
 			initiatorId: null,
 			info: null,
+			notifyShowed: false,
 		};
 	}
 
@@ -3640,13 +3205,13 @@ export class CallController extends EventEmitter
 		if (CallCloudRecord.serviceEnabled && cloudRecordingEnabled)
 		{
 			const kind = type === 'audio' ? CloudRecordKind.AUDIO : CloudRecordKind.VIDEO;
-			this.buttonStateService?.blockRecordButton();
+			this.callView.blockButtons(['record']);
 			this.currentCall.setCloudRecordState(CloudRecordStatus.STARTED, kind);
 
 			return;
 		}
 
-		this.buttonStateService?.activateRecordButton(true);
+		this.callView.setButtonActive('record', true);
 
 		this.currentCall.sendLocalRecordState({
 			action: CallCommonRecordState.Started,
@@ -3667,24 +3232,21 @@ export class CallController extends EventEmitter
 
 		this.commonRecord = this.#getDefaultCommonRecord();
 
-		// The desktop gate says nothing about the record commands: a client without them refuses
-		// the start, and the rollback has to survive that instead of failing on the same absence.
-		if (this.#canLocalRecord() && Type.isFunction(window.BXDesktopSystem?.CallRecordStop))
+		if (this.#canLocalRecord())
 		{
-			window.BXDesktopSystem.CallRecordStop();
+			BXDesktopSystem.CallRecordStop();
 		}
 
-		if (this.viewPort)
+		if (this.callView)
 		{
-			this.viewPort.setCommonRecordState(this.viewPort.getDefaultCommonRecordState());
-			this.buttonStateService?.activateRecordButton(false);
+			this.callView.setCommonRecordState(this.callView.getDefaultCommonRecordState());
+			this.callView.setButtonActive('record', false);
 		}
 
 		if (
 			state !== CallCommonRecordState.Stopped
 			&& initiatorId === this.userId
-			&& this.currentCall
-			&& this.currentCall.isAnyoneParticipating()
+			&& (this.currentCall && this.currentCall.isAnyoneParticipating())
 		)
 		{
 			this.currentCall.sendLocalRecordState({
@@ -3719,10 +3281,10 @@ export class CallController extends EventEmitter
 		this.callNotification.close();
 		switch (data.button)
 		{
-			case 'answer':
-				if (this.currentCall && !this.answeredOrDeclinedCalls.has(Util.getCallIdentifier(this.currentCall)))
+			case "answer":
+				if (this.currentCall && !this.answeredOrDeclinedCalls.has(this._getCallIdentifier(this.currentCall)))
 				{
-					this.answeredOrDeclinedCalls.add(Util.getCallIdentifier(this.currentCall));
+					this.answeredOrDeclinedCalls.add(this._getCallIdentifier(this.currentCall));
 					const callParams = {
 						id: this.currentCall?.id,
 						uuid: this.currentCall?.uuid,
@@ -3757,19 +3319,20 @@ export class CallController extends EventEmitter
 					});
 				}
 				break;
-			case 'decline':
+			case "decline":
 				if (this.currentCall)
 				{
-					const callId = Util.getCallIdentifier(this.currentCall);
+					const callId = this._getCallIdentifier(this._getCallIdentifier(this.currentCall));
 					this.answeredOrDeclinedCalls.add(callId);
 					this.ignoreDeclinedCallsTimeout[callId] = setTimeout(
 						() => this.answeredOrDeclinedCalls.delete(callId),
-						15000,
+						15000
 					);
-					this.#teardownCallConnection();
+					this.removeVideoStrategy();
+					this.removeCallEvents();
 
 					Analytics.getInstance().onJoinCall({
-						callId,
+						callId: callId,
 						callType: this.getCallType(),
 						mediaParams: {
 							video: Hardware.isCameraOn,
@@ -3785,7 +3348,10 @@ export class CallController extends EventEmitter
 					this.currentCall.decline(603);
 					this.currentCall = null;
 
-					this.#clearPromotedAdminTimeout();
+					if (this.promotedToAdminTimeout)
+					{
+						clearTimeout(this.promotedToAdminTimeout);
+					}
 				}
 				break;
 		}
@@ -3793,334 +3359,242 @@ export class CallController extends EventEmitter
 
 	onAnswerButtonClick(mediaParams, callParams)
 	{
-		// On desktop this method is invoked through a broadcast from the window that shows the incoming
-		// notification, so the answered call may be a different one than the call in this window's slot.
-		// Everything below must therefore address the call from callParams, not the slot content.
-		if (this.initCallPromise)
-		{
-			return;
-		}
-
-		// The incoming popup is already closed here and its focus trap has put the focus back where it
-		// stood before the call rang, so the candidate is that element and never the answer button. It
-		// serves as a return target at the end of the call; the entry cannot lean on it.
-		this.#pendingOpener = document.activeElement;
-
-		const isLegacyCall = callParams.scheme === CallScheme.classic;
-		const targetCall = isLegacyCall
-			? CallEngineLegacy.calls[callParams.id]
-			: CallEngine.calls[callParams.uuid];
-
-		if (!targetCall)
-		{
-			this.log(`Can not answer an unknown call ${callParams.uuid || callParams.id}`);
-			this.#pendingOpener = null;
-
-			return;
-		}
-
-		const joinAttempt = { provider: targetCall.provider, callId: Util.getCallIdentifier(targetCall) };
-
-		const decision = decideSlotAction(this.#getSlotSnapshot(), {
-			callKey: joinAttempt.callId,
-		});
-
-		if (decision === SlotDecision.Unfold)
-		{
-			this.unfold({ isReturnGesture: true });
-			this.#pendingOpener = null;
-
-			return;
-		}
-
-		this.#releaseCallSlot(decision);
-
-		if (this.currentCall !== targetCall)
-		{
-			// This window has never held the answered call in its slot, so it has no listeners bound to it.
-			this.currentCall = targetCall;
-			this.bindCallEvents();
-		}
-
+		const isLegacyCall= callParams.scheme === CallScheme.classic;
 		const currentCallPromise = isLegacyCall
-			? Promise.resolve()
-			: CallTokenManager.getToken(this.currentCall.associatedEntity.chatId);
-
-		// Take the shared entry lock only now: leaveCurrentCall() inside #releaseCallSlot() resets it.
-		this.initCallPromise = currentCallPromise;
-
-		let answerConfig = null;
-		const getCallForAnswer = () => (isLegacyCall
 			? CallEngineLegacy.getCallWithId(callParams.id)
-			: CallEngine.getCallWithId(callParams.uuid, answerConfig));
+			: CallEngine.getCallWithId(callParams.uuid)
+		;
 
-		currentCallPromise
-			.then((callToken) => {
-				answerConfig = {
-					provider: this.currentCall.provider,
-					entityType: 'chat',
-					entityId: this.currentCall.associatedEntity.id,
-					videoEnabled: Boolean(mediaParams.video),
-					enableMicAutoParameters: Hardware.enableMicAutoParameters,
-					joinExisting: true,
-					roomId: callParams.uuid,
-					debug: this.debug,
-					token: callToken,
-					chatInfo: this.currentCall.associatedEntity,
-				};
+		currentCallPromise.then(result => {
+			if (!this.currentCall)
+			{
+				this.currentCall = result.call;
+				this.bindCallEvents();
+			}
 
-				// Q-F1: for incoming, /v2/join fires here (getCallWithId -> createCall).
-				// Guests defer it until the lobby has persisted the new name, so the
-				// first /v2/join carries the fresh guest token.
-				if (this.#isGuestUser())
+			if (DesktopApi.isDesktop())
+			{
+				DesktopApi.activateWindow();
+			}
+
+			if (!this.isUserAgentSupported())
+			{
+				this.log("Error: unsupported user agent");
+				this.removeVideoStrategy();
+				this.removeCallEvents();
+				this.currentCall.decline();
+				this.currentCall = null;
+
+				if (this.promotedToAdminTimeout)
 				{
-					return null;
+					clearTimeout(this.promotedToAdminTimeout);
 				}
 
-				return getCallForAnswer();
-			})
-			.then((result) => {
-				if (DesktopApi.isDesktop())
+				this.showUnsupportedNotification();
+				return;
+			}
+
+			Analytics.getInstance().onJoinCall({
+				callId: this._getCallIdentifier(this.currentCall),
+				callType: this.getCallType(),
+				mediaParams,
+				section: Analytics.AnalyticsSection.callPopup,
+				element: Analytics.AnalyticsElement.answerButton,
+				status: Analytics.AnalyticsStatus.success,
+				associatedEntity: this.currentCall.associatedEntity,
+				isVpnActive: this.#isVpnConnected(),
+			});
+
+			if (this.callView)
+			{
+				this.callView.destroy();
+			}
+
+			const dialogId = this.currentCall.associatedEntity && this.currentCall.associatedEntity.id ? this.currentCall.associatedEntity.id : false;
+			let isGroupCall = dialogId.toString().startsWith("chat");
+			this._ensureDocumentEditorClosed()
+				.then(() =>
 				{
-					DesktopApi.activateWindow();
+					return this.messengerFacade.openMessenger(dialogId, true);
+				})
+				.then(() =>
+				{
+					return Hardware.init();
+				})
+				.then(() =>
+				{
+					if (!this.currentCall)
+					{
+						this.log('The call was destroyed while being answered');
+						return;
+					}
+
+					this.createContainer();
+					let hiddenButtons = [];
+					if (this.currentCall.provider === Provider.Plain)
+					{
+						hiddenButtons.push('floorRequest');
+						hiddenButtons.push('hangupOptions');
+						hiddenButtons.push('callconrol');
+					}
+					if (!Util.shouldShowDocumentButton())
+					{
+						hiddenButtons.push('document');
+					}
+					Hardware.isCameraOn = mediaParams.video && Hardware.hasCamera();
+					this.callView = new View({
+						container: this.container,
+						baseZIndex: this.messengerFacade.getDefaultZIndex(),
+						users: this.currentCall.users,
+						userStates: this.currentCall.getUsers(),
+						showChatButtons: true,
+						showUsersButton: false,
+						showRecordButton: true,
+						userLimit: Util.getUserLimit(),
+						layout: isGroupCall ? View.Layout.Grid : View.Layout.Centered,
+						microphoneId: Hardware.defaultMicrophone,
+						blockedButtons: this.getBlockedButtons(this.currentCall.provider === Provider.Plain),
+						hiddenButtons: hiddenButtons,
+						language: this.language,
+						showAddUserButtonInList: this.currentCall.provider === Provider.Plain,
+						isCloudRecordFeaturesEnabled: this.currentCall.isCloudRecordFeaturesEnabled,
+						isCopilotFeaturesEnabled: this.currentCall.isCopilotFeaturesEnabled,
+						isCopilotActive: this.currentCall.isCopilotActive,
+						isWindowFocus: this.isWindowFocus,});
+					this.autoCloseCallView = true;
+					if (this.callWithLegacyMobile)
+					{
+						this.callView.blockAddUser();
+					}
+
+					this.bindCallViewEvents();
+
+					if (this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
+					{
+						this.updateCallViewUsers(this.currentCall.id, this.getCallUsers(true));
+					}
+					else
+					{
+						if (Reflection.getClass('BX.Messenger.v2.Lib.CallManager'))
+						{
+							const currentUser = BX.Messenger.v2.Lib.CallManager.getInstance().getCurrentUser();
+							this.callView.updateUserData({ [this.userId]: currentUser });
+						}
+
+						if (!isGroupCall)
+						{
+							const { id, name, avatar } = this.currentCall.associatedEntity;
+							const user = { name, avatar_hr: avatar };
+							this.callView.updateUserData({ [id]: user });
+							this.callView.addUser(id, UserState.Connected);
+						}
+					}
+
+					this.callView.show();
+					this.showDocumentPromo();
+					this.showMaskPromo();
+					this.showCopilotNotify();
+					this.#showCloudRecordPromo();
+					this.checkVpnStatus();
+
+					if (Hardware.defaultMicrophone)
+					{
+						this.currentCall.setMicrophoneId(Hardware.defaultMicrophone);
+					}
+					if (Hardware.defaultCamera)
+					{
+						this.currentCall.setCameraId(Hardware.defaultCamera);
+					}
+
+					Hardware.isMicrophoneMuted = !mediaParams.audio;
+
+					this.currentCall.answer({
+						enableMicAutoParameters: Hardware.enableMicAutoParameters
+					});
+
+					this.createVideoStrategy();
+
+					this._onUpdateLastUsedCameraId();
+				})
+				.catch(async (error) => {
+					let errorCode = Util.getCallConnectionErrorCode(error);
+					const errorMessage = Util.getCallConnectionErrorMessage(error);
+
+					if (errorCode === 'UNKNOWN_ERROR' && error?.message)
+					{
+						errorCode = getUnknownErrorType(error?.message);
+					}
+
+					await accidentLogger.addLog(error, errorCode);
+
+					Analytics.getInstance().onJoinCallError({
+						callType: this.getCallType(),
+						errorCode,
+						callId: this._getCallIdentifier(this.currentCall),
+						errorMessage,
+						isVpnActive: this.#isVpnConnected(),
+					});
+				});
+		})
+			.catch(async (error) => {
+				let errorCode = Util.getCallConnectionErrorCode(error);
+				const errorMessage = Util.getCallConnectionErrorMessage(error);
+
+				if (errorCode === 'UNKNOWN_ERROR' && error?.message)
+				{
+					errorCode = getUnknownErrorType(error?.message);
 				}
 
-				if (!this.isUserAgentSupported())
-				{
-					this.log('Error: unsupported user agent');
-					this.#teardownCallConnection();
-					this.currentCall.decline();
-					this.currentCall = null;
+				await accidentLogger.addLog(error, errorCode);
 
-					this.#clearPromotedAdminTimeout();
-
-					this.notificationService?.showUnsupportedNotification();
-					this.#releaseEntryLock(currentCallPromise);
-
-					return;
-				}
-
-				Analytics.getInstance().onJoinCall({
-					...this.#getAnalyticsCallParams(),
-					mediaParams,
-					section: Analytics.AnalyticsSection.callPopup,
-					element: Analytics.AnalyticsElement.answerButton,
-					status: Analytics.AnalyticsStatus.success,
-					associatedEntity: this.currentCall.associatedEntity,
+				Analytics.getInstance().onJoinCallError({
+					callType: this.getCallType(),
+					errorCode,
+					callId: this._getCallIdentifier(this.currentCall),
+					errorMessage,
 					isVpnActive: this.#isVpnConnected(),
 				});
-
-				if (this.viewPort)
-				{
-					this.viewPort.destroy();
-				}
-
-				const dialogId = this.currentCall.associatedEntity && this.currentCall.associatedEntity.id
-					? this.currentCall.associatedEntity.id
-					: false;
-				const isGroupCall = dialogId.toString().startsWith('chat');
-
-				this._ensureDocumentEditorClosed()
-					.then(() => {
-						return this.messengerFacade.openMessenger(dialogId, true);
-					})
-					.then(() => {
-						return Hardware.init();
-					})
-					.then(async () => {
-						const isGuest = this.#isGuestUser();
-						if (isGuest)
-						{
-							const lobbyResult = await this.#runGuestLobbyAndPersistName();
-							if (lobbyResult === null)
-							{
-								this.currentCall?.decline();
-
-								return;
-							}
-
-							mediaParams = lobbyResult;
-						}
-
-						if (!this.currentCall)
-						{
-							this.log('The call was destroyed while being answered');
-
-							return;
-						}
-
-						if (isGuest)
-						{
-							// Deferred join: /v2/join now carries the fresh guest token (Q-F1).
-							await getCallForAnswer();
-						}
-
-						this.createContainer();
-						const hiddenButtons = this.#getHiddenCallButtons(this.currentCall.provider === Provider.Plain);
-						Hardware.isCameraOn = mediaParams.video && Hardware.hasCamera();
-
-						const isBitrixCall = this.currentCall.provider === Provider.Bitrix;
-
-						this.viewPort = await this.#buildCallViewPort({
-							users: this.currentCall.users,
-							userStates: this.currentCall.getUsers(),
-							layout: isGroupCall ? ViewLayout.Grid : ViewLayout.Centered,
-							hiddenButtons,
-							blockedButtons: this.getBlockedButtons(this.currentCall.provider === Provider.Plain),
-							showAddUserButtonInList: this.currentCall.provider === Provider.Plain,
-							isCloudRecordFeaturesEnabled: this.currentCall.isCloudRecordFeaturesEnabled,
-							isCopilotFeaturesEnabled: this.currentCall.isCopilotFeaturesEnabled,
-							isCopilotActive: this.currentCall.isCopilotActive,
-							externalSpeakerManagement: isBitrixCall,
-						});
-
-						this.autoCloseCallView = true;
-						if (this.callWithLegacyMobile)
-						{
-							this.viewPort.blockAddUser();
-						}
-
-						if (this.callStore)
-						{
-							try
-							{
-								this.callStore.initCall({
-									callId: this.currentCall.id,
-									callUuid: this.currentCall.uuid,
-									callProvider: this.currentCall.provider,
-									callScheme: this.currentCall.scheme,
-									callType: this.currentCall.type,
-									associatedEntityId: this.currentCall.associatedEntity?.id,
-									associatedEntityType: this.currentCall.associatedEntity?.type,
-									isIncoming: this.currentCall.direction === 'Incoming',
-									localUserId: this.userId,
-								});
-								this.callStore.setUiState('Connected');
-							}
-							catch (error)
-							{
-								console.error('[call.store] Pinia write failed in onAnswerButtonClick:', error);
-							}
-						}
-
-						this.bindCallViewEvents();
-						this.initSpeakerManager();
-
-						if (Util.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
-						{
-							this.updateCallViewUsers(this.currentCall.id, this.getCallUsers(true));
-						}
-						else
-						{
-							if (Reflection.getClass('BX.Messenger.v2.Lib.CallManager'))
-							{
-								const currentUser = BX.Messenger.v2.Lib.CallManager.getInstance().getCurrentUser();
-								this.viewPort.updateUserData({ [this.userId]: currentUser });
-							}
-
-							if (!isGroupCall)
-							{
-								const { id, name, avatar } = this.currentCall.associatedEntity;
-								const user = { name, avatar_hr: avatar };
-								this.viewPort.updateUserData({ [id]: user });
-								this.viewPort.addUser(id, UserState.Connected);
-							}
-						}
-
-						this.viewPort.show();
-						// Answering is an explicit gesture, so the entry must reach the window wherever the
-						// focus stands: opening the chat moves it into the message input, and on desktop the
-						// gesture happened in the notification window altogether.
-						this.viewPort.focusWindow({ force: true });
-						this.promoService?.showDocumentPromo(
-							this.viewPort?.buttons?.document?.elements?.root?.querySelector(
-								'.bx-messenger-videocall-panel-icon',
-							),
-							{ isFolded: this.layoutService?.isFolded },
-						);
-						this.promoService?.showMaskPromo();
-						this.copilotUiService?.showNotify({
-							isCopilotActive: this.currentCall.isCopilotActive,
-							provider: this.currentCall.provider,
-							callId: Util.getCallIdentifier(this.currentCall),
-						});
-						this.#showCloudRecordPromo();
-						this.checkVpnStatus();
-
-						this.#applyDefaultDevicesToCurrentCall();
-
-						Hardware.isMicrophoneMuted = !mediaParams.audio;
-
-						this.currentCall.answer({
-							enableMicAutoParameters: Hardware.enableMicAutoParameters,
-						});
-
-						this.createVideoStrategy();
-
-						this._onUpdateLastUsedCameraId();
-					})
-					.catch(async (error) => {
-						await this.#handleJoinCallError(error, joinAttempt);
-					})
-					.finally(() => {
-						this.#releaseEntryLock(currentCallPromise);
-					});
-			})
-			.catch(async (error) => {
-				await this.#handleJoinCallError(error, joinAttempt);
-				this.#releaseEntryLock(currentCallPromise);
 			});
 	}
 
-	/**
-	 * Releases the shared entry lock taken by an entry point, together with the focus opener that entry
-	 * captured. Called in every outcome, including failures: a single failed answer must not block every
-	 * entry forever, and an opener no window consumed must not reach the next one.
-	 *
-	 * @param {Promise} entryPromise — the chain that took the lock
-	 */
-	#releaseEntryLock(entryPromise)
+	_onCallConferenceNotificationButtonClick(e)
 	{
-		if (this.initCallPromise === entryPromise)
-		{
-			this.initCallPromise = null;
-			this.#pendingOpener = null;
-		}
-	}
-
-	_onCallConferenceNotificationButtonClick(e) {
 		clearTimeout(this.hideIncomingCallTimeout);
 		this.callNotification.close();
 		switch (e.button)
 		{
-			case 'answerConference':
+			case "answerConference":
 				if (this.currentCall && 'id' in this.currentCall.associatedEntity)
 				{
 					Analytics.getInstance().onAnswerConference({
-						callId: Util.getCallIdentifier(this.currentCall),
+						callId: this._getCallIdentifier(this.currentCall),
 					});
 
-					this.answeredOrDeclinedCalls.add(Util.getCallIdentifier(this.currentCall));
+					this.answeredOrDeclinedCalls.add(this._getCallIdentifier(this.currentCall));
 					let dialogId = this.currentCall.associatedEntity.id.toString();
 					if (dialogId.startsWith('chat'))
 					{
-						dialogId = dialogId.slice(4);
+						dialogId = dialogId.substring(4);
 					}
-					this.emit(Events.onOpenVideoConference, { dialogId });
+					this.emit(Events.onOpenVideoConference, {dialogId: dialogId});
 				}
 				break;
-			case 'skipConference':
+			case "skipConference":
 				if (this.currentCall)
 				{
 					Analytics.getInstance().onDeclineConference({
-						callId: Util.getCallIdentifier(this.currentCall),
+						callId: this._getCallIdentifier(this.currentCall),
 					});
 
-					this.answeredOrDeclinedCalls.add(Util.getCallIdentifier(this.currentCall));
-					this.#teardownCallConnection();
+					this.answeredOrDeclinedCalls.add(this._getCallIdentifier(this.currentCall));
+					this.removeVideoStrategy();
+					this.removeCallEvents();
 					this.currentCall.decline();
 					this.currentCall = null;
-					this.#clearPromotedAdminTimeout();
+					if (this.promotedToAdminTimeout)
+					{
+						clearTimeout(this.promotedToAdminTimeout);
+					}
 				}
 				break;
 		}
@@ -4132,158 +3606,96 @@ export class CallController extends EventEmitter
 
 		if (Number.isNaN(parseInt(this.messengerFacade.getMessageCount(), 10)))
 		{
-			Util.sendLog(
-				`[call] setButtonCounter chat: this.messengerFacade.getMessageCount() = ${this.messengerFacade.getMessageCount()} (NaN)`,
-			);
+			Util.sendLog(`[call] setButtonCounter chat: this.messengerFacade.getMessageCount() = ${this.messengerFacade.getMessageCount()} (NaN)`);
 		}
-		this.buttonStateService?.setChatCounter(this.messengerFacade.getMessageCount());
+		this.callView.setButtonCounter("chat", this.messengerFacade.getMessageCount());
 		this.callViewState = ViewState.Opened;
-
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setViewState('Opened');
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallViewShow:', error);
-			}
-		}
-
-		this.#applyCallViewAccessibleName();
-	}
-
-	#applyCallViewAccessibleName()
-	{
-		// On a prepared start the first onShow fires before currentCall is assigned, and it is that
-		// show the screen reader announces: the prepared payload names the window until the second
-		// show overwrites it with the call itself.
-		const windowName = resolveCallWindowName({
-			entity: this.currentCall?.associatedEntity,
-			preparedCall: this.preparedCall,
-		});
-
-		if (!windowName)
-		{
-			return;
-		}
-
-		this.viewPort?.setAccessibleName?.(windowName.name, windowName.type);
 	}
 
 	_onCallViewClose()
 	{
-		this.viewPort.destroy();
+		this.callView.destroy();
 		this.callViewState = ViewState.Closed;
-
-		if (this.callStore)
+		if (this.floatingWindow)
 		{
-			try
-			{
-				this.callStore.setViewState('Closed');
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallViewClose:', error);
-			}
+			this.floatingWindow.close();
 		}
-
-		this.floatingWindowService?.hide();
-		this.floatingWindowService?.hideScreenShareWindow();
-
+		if (this.floatingScreenShareWindow)
+		{
+			this.floatingScreenShareWindow.close();
+		}
+		if (this.documentsMenu)
+		{
+			this.documentsMenu.close();
+		}
 		if (DesktopApi.isDesktop())
 		{
 			DesktopApi.closeWindow(DesktopApi.findWindow('callBackground'));
 		}
-		this.promoService?.closeAll();
+		this.closePromo();
 
-		this.notificationService?.closeMediaDevicesResetStateHint();
-		this.notificationService?.closeReconnectingBalloon();
-		this.notificationService?.closeRemoteVideoMutedBalloon();
-		this.notificationService?.closeRiseYouHandToTalkPopup();
-	}
-
-	_onCallViewDestroy(destroyedViewPort)
-	{
-		if (destroyedViewPort && this.viewPort && destroyedViewPort !== this.viewPort)
+		if (this.mediaDevicesResetStateHintBaloon)
 		{
-			return;
+			this.mediaDevicesResetStateHintBaloon.close();
+			this.mediaDevicesResetStateHintBaloon = null;
+		}
+		this._closeReconnectionBaloon();
+		this._closeParticipantsVideoBaloon();
+
+		if (this.copilotPopup)
+		{
+			this.copilotPopup.close();
 		}
 
-		this.buttonStateService?.destroy();
-		this.buttonStateService = null;
-		this.layoutService?.destroy();
-		this.layoutService = null;
-		this.notificationService?.destroy();
-		this.notificationService = null;
-		this.promoService?.destroy();
-		this.promoService = null;
-		this.hangupOptionsUiService?.destroy();
-		this.hangupOptionsUiService = null;
+		if (this.riseYouHandToTalkPopup)
+		{
+			this.riseYouHandToTalkPopup.close();
+			this.riseYouHandToTalkPopup = null;
+		}
+	}
 
-		this.feedbackUiService?.destroy();
-		this.feedbackUiService = null;
-
-		const hasSidebar = this.documentEditorService?.hasSidebar();
-		this.documentEditorService?.destroy();
-		this.documentEditorService = null;
-
-		this.pipService?.destroy();
-		this.pipService = null;
-
-		this.recordingUiService?.destroy();
-		this.recordingUiService = null;
-
-		this.copilotUiService?.destroy();
-		this.copilotUiService = null;
-
-		this.floatingWindowService?.destroy();
-		this.floatingWindowService = null;
-
-		this.viewPort = null;
-		this.callStore = null;
-		this.pinia = null;
+	_onCallViewDestroy()
+	{
+		this.callView = null;
+		this.folded = false;
 		this.autoCloseCallView = true;
-
-		if (hasSidebar)
+		if (this.sidebar)
 		{
 			BX.adjust(this.container, {
 				style: {
-					backgroundColor: 'rgba(0, 0, 0, 0.5)',
-					backdropFilter: 'blur(5px)',
-				},
-			});
+					backgroundColor: "rgba(0, 0, 0, 0.5)",
+					backdropFilter: "blur(5px)"
+				}
+			})
 		}
 		else
 		{
 			this.removeContainer();
+			this.maxEditorWidth = DOC_TEMPLATE_WIDTH;
 		}
 	}
 
 	_onCallViewBodyClick()
 	{
-		if (this.layoutService?.isFolded)
+		if (this.folded)
 		{
-			this.unfold({ isReturnGesture: true });
+			this.unfold();
 		}
 	}
 
 	#onPiPViewBodyClick()
 	{
 		this.togglePictureInPictureCallWindow({ isForceClose: false });
-		if (this.layoutService?.isFolded)
+		if (this.folded)
 		{
-			// No return gesture: PiP is the call window in another shape, not a control that only means
-			// "put me into the call window", so the entry stays yielding.
 			this.unfold();
 		}
 	}
 
 	_onPipClose()
 	{
-		const isViewHidden = this.viewPort.isHidden();
-		if (this.layoutService?.isFolded && isViewHidden)
+		const isViewHidden = this.callView.viewVisibility.getCurrentVisibility() === View.DocumentVisibilityState.hidden;
+		if (this.folded && isViewHidden)
 		{
 			this.unfold({ fromPiP: true });
 		}
@@ -4296,47 +3708,19 @@ export class CallController extends EventEmitter
 		const handlers = {
 			hangup: this._onCallViewHangupButtonClick.bind(this),
 			hangupOptions: this._onCallViewHangupOptionsButtonClick.bind(this),
-			close: () => this.viewPort?.close(),
+			close: this._onCallViewCloseButtonClick.bind(this),
+			toggleUsers: this._onCallViewUsersListButtonClick.bind(this),
 			inviteUser: this._onCallViewInviteUserButtonClick.bind(this),
 			toggleMute: this._onCallViewToggleMuteButtonClick.bind(this),
 			toggleScreenSharing: this._onCallViewToggleScreenSharingButtonClick.bind(this),
 			record: this.#onCallViewRecordButtonClick.bind(this),
 			toggleVideo: this._onCallViewToggleVideoButtonClick.bind(this),
 			toggleSpeaker: this._onCallViewToggleSpeakerButtonClick.bind(this),
-			showChat: () => {
-				if (!this.currentCall)
-				{
-					return;
-				}
-				Analytics.getInstance().onShowChat({
-					callId: Util.getCallIdentifier(this.currentCall),
-					callType: this.getCallType(),
-				});
-				this.messengerFacade.openMessenger(this.currentCall.associatedEntity.id);
-				this.showChat();
-			},
+			showChat: this._onCallViewShowChatButtonClick.bind(this),
 			floorRequest: this._onCallViewFloorRequestButtonClick.bind(this),
-			showHistory: () => this.messengerFacade.openHistory(this.currentCall?.associatedEntity?.id),
-			fullscreen: () => {
-				if (this.layoutService?.isFolded)
-				{
-					// Unfolding here is a side effect of the fullscreen toggle, not a return gesture: the
-					// unforced entry yields to a focus outside the window, and takes it from the pressed
-					// button, which lives inside.
-					this.unfold();
-				}
-				this.toggleFullScreen();
-			},
-			document: () => {
-				if (this.documentEditorService?.hasSidebar())
-				{
-					this.closeDocumentEditor();
-				}
-				else
-				{
-					this.showDocumentsMenu();
-				}
-			},
+			showHistory: this._onCallViewShowHistoryButtonClick.bind(this),
+			fullscreen: this._onCallViewFullScreenButtonClick.bind(this),
+			document: this._onCallViewDocumentButtonClick.bind(this),
 			microphoneSideIcon: this._onCallViewMicrophoneSideIconClick.bind(this),
 			feedback: this._onCallViewFeedbackButtonClick.bind(this),
 			callcontrol: this._onCallcontrolButtonClick.bind(this),
@@ -4352,7 +3736,8 @@ export class CallController extends EventEmitter
 	_onCallViewHangupButtonClick()
 	{
 		Analytics.getInstance().onDisconnectCall({
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 			subSection: Analytics.AnalyticsSubSection.finishButton,
 			mediaParams: {
 				video: Hardware.isCameraOn,
@@ -4365,23 +3750,122 @@ export class CallController extends EventEmitter
 
 	_onCallViewHangupOptionsButtonClick()
 	{
-		this.hangupOptionsUiService.show(this.viewPort.getButtonElement('hangupOptions'), {
-			...this.#getAnalyticsCallParams(),
-			chatId: this.currentCall.associatedEntity.id,
-			callUsersCount: this.getMaxActiveCallUsers().length,
-			callLength: Util.getTimeInSeconds(this.currentCall.startDate),
+		if (this.hangupOptionsMenu)
+		{
+			this.hangupOptionsMenu.destroy();
+			return;
+		}
+
+		const targetNodeWidth = this.callView.buttons.hangupOptions.elements.root.offsetWidth;
+
+		let menuItems = [
+			{
+				text: BX.message("CALL_M_BTN_HANGUP_OPTION_FINISH"),
+				onclick: () => {
+					Analytics.getInstance().onFinishCall({
+						callId: this._getCallIdentifier(this.currentCall),
+						callType: this.getCallType(),
+						status: Analytics.AnalyticsStatus.finishedForAll,
+						chatId: this.currentCall.associatedEntity.id,
+						callUsersCount: this.getMaxActiveCallUsers().length,
+						callLength: Util.getTimeInSeconds(this.currentCall.startDate),
+					});
+
+					this.isCallHangupButtonPressed = true;
+
+					this.hangupOptionsMenu?.destroy();
+
+					this.leaveCurrentCall(false, true);
+				},
+			},
+			{
+				text: BX.message("CALL_M_BTN_HANGUP_OPTION_LEAVE"),
+				onclick: () => {
+					Analytics.getInstance().onDisconnectCall({
+						callId: this._getCallIdentifier(this.currentCall),
+						callType: this.getCallType(),
+						subSection: Analytics.AnalyticsSubSection.contextMenu,
+						mediaParams: {
+							video: Hardware.isCameraOn,
+							audio: !Hardware.isMicrophoneMuted,
+						},
+					});
+
+					this.hangupOptionsMenu?.destroy();
+
+					this.leaveCurrentCall();
+				},
+			},
+		];
+
+		this.hangupOptionsMenu = new BX.PopupMenuWindow({
+			className: 'bx-messenger-videocall-hangup-options-container',
+			background: '#00428F',
+			contentBackground: '#00428F',
+			darkMode: true,
+			contentBorderRadius: '6px',
+			borderRadius: '6px',
+			angle: false,
+			bindElement: this.callView.buttons.hangupOptions.elements.root,
+			targetContainer: this.container,
+			offsetTop: -15,
+			bindOptions: {position: "top"},
+			cacheable: false,
+			subMenuOptions: {
+				maxWidth: 450
+			},
+			events: {
+				onShow: (event) =>
+				{
+					const popup = event.getTarget();
+					popup.getPopupContainer().style.display = 'block'; // bad hack
+
+					const offsetLeft = (targetNodeWidth / 2) - popup.getPopupContainer().offsetWidth / 2;
+					popup.setOffset({offsetLeft: offsetLeft + 40, offsetTop: 0});
+					popup.setAngle({offset: popup.getPopupContainer().offsetWidth / 2 - 17});
+				},
+				onDestroy: () => this.hangupOptionsMenu = null
+			},
+			items: menuItems,
 		});
+
+		this.hangupOptionsMenu.show();
+	}
+
+	_onCallViewCloseButtonClick()
+	{
+		if (this.callView)
+		{
+			this.callView.close();
+		}
+	}
+
+	_onCallViewShowChatButtonClick()
+	{
+		if (!this.currentCall)
+		{
+			return;
+		}
+
+		Analytics.getInstance().onShowChat({
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
+		});
+
+		this.messengerFacade.openMessenger(this.currentCall.associatedEntity.id);
+		this.showChat();
 	}
 
 	_onCallViewFloorRequestButtonClick()
 	{
 		Analytics.getInstance().onFloorRequest({
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 		});
 
-		const floorState = this.viewPort.getUserFloorRequestState(CallEngine.getCurrentUserId());
-		const talkingState = this.viewPort.getUserTalking(CallEngine.getCurrentUserId());
-		this.viewPort.setUserFloorRequestState(CallEngine.getCurrentUserId(), !floorState);
+		const floorState = this.callView.getUserFloorRequestState(CallEngine.getCurrentUserId());
+		const talkingState = this.callView.getUserTalking(CallEngine.getCurrentUserId());
+		this.callView.setUserFloorRequestState(CallEngine.getCurrentUserId(), !floorState);
 
 		if (this.currentCall)
 		{
@@ -4391,7 +3875,8 @@ export class CallController extends EventEmitter
 		clearTimeout(this.callViewFloorRequestTimeout);
 		if (talkingState && !floorState)
 		{
-			this.callViewFloorRequestTimeout = setTimeout(() => {
+			this.callViewFloorRequestTimeout = setTimeout(() =>
+			{
 				if (this.currentCall)
 				{
 					this.currentCall.requestFloor(false);
@@ -4399,9 +3884,10 @@ export class CallController extends EventEmitter
 			}, 1500);
 		}
 
-		if (!floorState)
+		if (this.riseYouHandToTalkPopup && !floorState)
 		{
-			this.notificationService?.closeRiseYouHandToTalkPopup();
+			this.riseYouHandToTalkPopup.close();
+			this.riseYouHandToTalkPopup = null;
 		}
 	}
 
@@ -4418,6 +3904,40 @@ export class CallController extends EventEmitter
 	 * @return {Array}
 	 * @private
 	 */
+	_getDisconnectedUsers()
+	{
+		const result = [];
+		const userStates = this.currentCall.getUsers();
+
+		for (let userId in userStates)
+		{
+			if (userStates[userId] !== UserState.Connected)
+			{
+				const userData = Util.getUserCached(userId)
+				if (userData)
+				{
+					result.push(userData);
+				}
+			}
+		}
+
+		return result;
+	}
+
+	_closeReconnectionBaloon()
+	{
+		if (this.reconnectionBaloon)
+		{
+			this.reconnectionBaloon.close();
+			this.reconnectionBaloon = null;
+		}
+	}
+
+	_onCallViewUsersListButtonClick(e)
+	{
+
+	}
+
 	_onCallcontrolButtonClick(e)
 	{
 		if (!Util.canControlChangeSettings())
@@ -4428,7 +3948,6 @@ export class CallController extends EventEmitter
 		if (this.participantsPermissionPopup)
 		{
 			this.participantsPermissionPopup.close();
-
 			return;
 		}
 
@@ -4438,18 +3957,19 @@ export class CallController extends EventEmitter
 				this._onCallViewTurnOffAllParticipansStreamButtonClick(options);
 
 				Analytics.getInstance().onTurnOffAllParticipansStream({
-					...this.#getAnalyticsCallParams(),
+					callId: this._getCallIdentifier(this.currentCall),
+					callType: this.getCallType(),
 					typeOfStream: options.data?.typeOfStream,
 				});
 			},
 			onPermissionChanged: (options) => {
 				this.currentCall.changeSettings(options);
 
-				if (!options.settingEnabled)
+				if (!options.settingEnabled) // send only when it turned off
 				{
-					// send only when it turned off
 					Analytics.getInstance().onCallSettingsChanged({
-						...this.#getAnalyticsCallParams(),
+						callId: this._getCallIdentifier(this.currentCall),
+						callType: this.getCallType(),
 						typeOfSetting: options.typeOfSetting,
 						settingEnabled: options.settingEnabled,
 					});
@@ -4457,13 +3977,14 @@ export class CallController extends EventEmitter
 			},
 			onClose: () => {
 				this.participantsPermissionPopup = null;
-				this.notificationService?.setCallControlPanelOpen(false);
+				this._afterCloseParticipantsPermissionPopup();
 			},
 			onOpen: () => {
-				this.notificationService?.setCallControlPanelOpen(true);
+				this._afterOpenParticipantsPermissionPopup();
 
 				Analytics.getInstance().onOpenCallSettings({
-					...this.#getAnalyticsCallParams(),
+					callId: this._getCallIdentifier(this.currentCall),
+					callType: this.getCallType(),
 				});
 			},
 		});
@@ -4482,30 +4003,27 @@ export class CallController extends EventEmitter
 		}
 
 		const userStates = this.currentCall ? this.currentCall.getUsers() : {};
-		const idleUsers = Util.getDisconnectedUsers(this.currentCall);
+		const idleUsers = this.currentCall ? this._getDisconnectedUsers() : [];
 
 		this.messengerFacade.showUserSelector({
 			idleUsers,
 			targetContainer: this.container,
-			viewElement: this.viewPort?.container,
+			viewElement: this.callView.container,
 			bindElement: e.node,
 			zIndex: this.messengerFacade.getDefaultZIndex() + 200,
 			darkMode: this.messengerFacade.isThemeDark(),
 			allowNewUsers: Object.keys(userStates).length < Util.getUserLimit() - 1,
-			dialogId: this.currentCall.associatedEntity.id,
 			onDestroy: this._onInvitePopupDestroy.bind(this),
 			onSelect: this._onInvitePopupSelect.bind(this),
 		}).then((inviteCloser) => {
 			this.invitePopup = inviteCloser;
-			this.viewPort?.setHotKeyTemporaryBlock(true);
+			this.callView.setHotKeyTemporaryBlock(true);
 		});
 	}
 
 	_onCallViewToggleMuteHandler(e)
 	{
-		// Skip the device getters while Hardware is not initialized (they throw),
-		// so the mute intent is still recorded via setIsMicrophoneMuted below.
-		if (!e.muted && Hardware?.initialized && !Hardware.hasMicrophone())
+		if (!e.muted && !Hardware?.hasMicrophone())
 		{
 			return;
 		}
@@ -4518,39 +4036,33 @@ export class CallController extends EventEmitter
 			return;
 		}
 
-		// same as the camera: a pick made while muted or unauthorised reaches the call on unmute
-		if (this.currentCall && !e.muted && Hardware.defaultMicrophone)
+		if (this.currentCall && !this.currentCall.microphoneId && !e.muted)
 		{
 			this.currentCall.setMicrophoneId(Hardware.defaultMicrophone);
 		}
 
-		Hardware.setIsMicrophoneMuted({
-			isMicrophoneMuted: e.muted,
-			calledProgrammatically: Boolean(e.calledProgrammatically),
-		});
+		Hardware.setIsMicrophoneMuted({isMicrophoneMuted: e.muted, calledProgrammatically: !!e.calledProgrammatically});
 
-		this.notificationService?.closeMutePopup();
+		if (this.floatingWindow)
+		{
+			this.floatingWindow.setAudioMuted(e.muted);
+		}
 
+		if (this.mutePopup)
+		{
+			this.mutePopup.close();
+		}
 		if (!e.muted)
 		{
-			if (Util.havePermissionToBroadcast('mic'))
+			if (!Util.havePermissionToBroadcast('mic'))
 			{
-				if (this.notificationService)
-				{
-					this.notificationService.allowMutePopup = true;
-				}
+				this.showRiseYouHandToTalkNotification({initiatorName: this.lastCalledChangeSettingsUserName});
 			}
 			else
 			{
-				this.notificationService?.showRiseYouHandToTalkNotification({
-					initiatorName: this.lastCalledChangeSettingsUserName,
-					bindElement: this.layoutService?.isFolded
-						? null
-						: this.viewPort?.buttons?.microphone?.elements?.icon,
-				});
+				this.allowMutePopup = true;
 			}
 		}
-
 		if (this.currentCall && this.#isCommonRecordStarted() && this.#canLocalRecord())
 		{
 			BXDesktopSystem.CallRecordMute(e.muted);
@@ -4561,7 +4073,8 @@ export class CallController extends EventEmitter
 	{
 		Analytics.getInstance().onToggleMicrophone({
 			muted: e.muted,
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 		});
 
 		this._onCallViewToggleMuteHandler(e);
@@ -4569,23 +4082,144 @@ export class CallController extends EventEmitter
 
 	/**
 	 * @group CommonRecord
-	 * @param { Object } menuAction
-	 * @param { string } menuAction.state
-	 * @param { string } menuAction.kind
-	 * @param { boolean } menuAction.hotkey
+	 * @param { Object } event
+	 * @param { string } event.state
+	 * @param { string } event.kind
+	 * @param { boolean } event.hotkey
 	 */
-	#onCommonRecordMenu(menuAction)
+	#onCommonRecordMenu({ state, kind, hotkey })
 	{
-		const isPlainCall = this.currentCall?.provider === Provider.Plain;
-		const isBitrixCall = this.currentCall?.provider === Provider.Bitrix;
+		// Recording state (Started, Paused, Stopped, etc.)
+		switch (state)
+		{
+			case CallCommonRecordState.Started:
+			{
+				// If forced recording → start immediately
+				if (hotkey)
+				{
+					this.#startCommonRecord(CallCommonRecordType.Video);
 
-		this.recordingUiService?.onCommonRecordMenu(menuAction, {
-			commonRecordState: this.commonRecord,
-			cloudRecordEnabled: (isPlainCall && this.currentCall?.isCloudRecordFeaturesEnabled) || isBitrixCall,
-			isCloudRecordFeaturesEnabled: this.currentCall?.isCloudRecordFeaturesEnabled ?? false,
-			callId: this.currentCall?.id,
-			isCopilotActive: this.currentCall?.isCopilotActive ?? false,
+					return;
+				}
+
+				if (kind === CallCommonRecordType.Audio)
+				{
+					// If copilot is active → ask if recording is needed
+					if (this.currentCall && this.currentCall.isCopilotActive)
+					{
+						this.callView
+							.showConfirmModal({
+								title: Loc.getMessage('CALL_RECORD_AUDIO_WITH_COPILOT_TITLE'),
+								message: Loc.getMessage('CALL_RECORD_AUDIO_WITH_COPILOT_MESSAGE'),
+								yesButtonText: Loc.getMessage('CALL_RECORD_AUDIO_WITH_COPILOT_YES_BUTTON'),
+								noButtonText: Loc.getMessage('CALL_RECORD_AUDIO_WITH_COPILOT_NO_BUTTON'),
+							})
+							.then((choice) => {
+								if (choice === 'no')
+								{
+									this.#startCommonRecord(CallCommonRecordType.Audio);
+								}
+							})
+							.catch((error) => console.error('Unspecified error in callView.showConfirmModal:', error));
+
+						return;
+					}
+					// Else start audio recording immediately
+					this.#startCommonRecord(CallCommonRecordType.Audio);
+				}
+
+				// Start video recording
+				if (kind === CallCommonRecordType.Video)
+				{
+					this.#startCommonRecord(CallCommonRecordType.Video);
+				}
+
+				return;
+			}
+
+			case CallCommonRecordState.Paused:
+			case CallCommonRecordState.Resumed:
+			{
+				// For cloud recording → change recorder state
+				if (this.#canCloudRecord())
+				{
+					const status = (state === CallCommonRecordState.Paused ? CloudRecordStatus.PAUSED : CloudRecordStatus.STARTED);
+					this.currentCall.setCloudRecordState(status);
+					this.commonRecord.state = state;
+
+					return;
+				}
+
+				// For desktop → pause / resume recording
+				if (this.#canLocalRecord())
+				{
+					BXDesktopSystem.CallRecordPause(state === CallCommonRecordState.Paused);
+				}
+
+				break;
+			}
+
+			case CallCommonRecordState.Stopped:
+			{
+				// For cloud recording → block button and stop recording
+				if (this.#canCloudRecord())
+				{
+					this.callView.blockButtons(['record']);
+					this.currentCall.setCloudRecordState(CloudRecordStatus.STOPPED);
+					this.commonRecord.state = CallCommonRecordState.Stopped;
+
+					return;
+				}
+
+				// For desktop → just deactivate the recording button
+				this.callView.setButtonActive('record', false);
+
+				break;
+			}
+
+			case CallCommonRecordState.Destroyed:
+			{
+				// For cloud recording → confirm recording deletion
+				if (this.#canCloudRecord())
+				{
+					this.callView
+						.showConfirmModal({
+							title: Loc.getMessage('CALL_CLOUD_RECORD_DESTROY_TITLE'),
+							message: Loc.getMessage('CALL_CLOUD_RECORD_DESTROY_MESSAGE'),
+							yesButtonText: Loc.getMessage('CALL_CLOUD_RECORD_DESTROY_RESUME_BUTTON'),
+							noButtonText: Loc.getMessage('CALL_CLOUD_RECORD_DESTROY_DELETE_BUTTON'),
+						})
+						.then((choice) => {
+							if (choice === 'no')
+							{
+								this.callView.blockButtons(['record']);
+								this.currentCall.setCloudRecordState(CloudRecordStatus.DESTROYED);
+								this.commonRecord.state = CallCommonRecordState.Destroyed;
+							}
+						})
+						.catch((error) => console.error('Unspecified error in callView.showConfirmModal:', error));
+
+					return;
+				}
+				break;
+			}
+
+			default:
+			{
+				console.error('Unknown recording state', state);
+				break;
+			}
+		}
+
+		// Send current recording state
+		this.currentCall.sendLocalRecordState({
+			action: state,
+			type: this.commonRecord.type,
+			date: new Date(),
 		});
+
+		// Save current recording state locally
+		this.commonRecord.state = state;
 	}
 
 	/**
@@ -4596,21 +4230,91 @@ export class CallController extends EventEmitter
 		if (Util.isCommonRecordStateInactive(this.commonRecord.state))
 		{
 			Analytics.getInstance().onRecordBtnClick({
-				...this.#getAnalyticsCallParams(),
+				callId: this._getCallIdentifier(this.currentCall),
+				callType: this.getCallType(),
 			});
 		}
 
-		const isPlainCall = this.currentCall?.provider === Provider.Plain;
-		const isBitrixCall = this.currentCall?.provider === Provider.Bitrix;
+		if (CallCloudRecord.serviceEnabled)
+		{
+			if (!CallCloudRecord.tariffAvailable)
+			{
+				Util.openArticle(CallCloudRecord.tariffSlider);
 
-		this.recordingUiService?.onRecordButtonClick({
-			commonRecordState: this.commonRecord,
-			cloudRecordEnabled: (isPlainCall && this.currentCall?.isCloudRecordFeaturesEnabled) || isBitrixCall,
-			isCloudRecordFeaturesEnabled: this.currentCall?.isCloudRecordFeaturesEnabled ?? false,
-			callId: this.currentCall?.id,
-			isServiceEnabled: CallCloudRecord.serviceEnabled,
-			canRecord: this.#canCommonRecord(),
-		});
+				return;
+			}
+
+			const isLegacyCall = this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme);
+			const isCloudRecordFeaturesEnabled = this.currentCall.isCloudRecordFeaturesEnabled && !isLegacyCall;
+
+			if (!isCloudRecordFeaturesEnabled && !DesktopApi.isDesktop())
+			{
+				this.callView.showCloudRecordInfoPopup(this.currentCall.isCloudRecordFeaturesEnabled, this.currentCall.id);
+
+				return;
+			}
+
+			this.callView.showCommonRecordMenuPopup(isCloudRecordFeaturesEnabled && DesktopApi.isDesktop());
+
+			return;
+		}
+
+		if (!this.#canCommonRecord())
+		{
+			if (window.BX.Helper)
+			{
+				window.BX.Helper.show('redirect=detail&code=22079566');
+			}
+
+			return;
+		}
+
+		this.callView.showCommonRecordMenuPopup(true);
+	}
+
+	_onChangeStateCopilot()
+	{
+		if (this.currentCall.isCopilotActive)
+		{
+			Analytics.getInstance().copilot.onClickAIOff({
+				callId: this._getCallIdentifier(this.currentCall),
+				callType: this.getCallType(),
+			});
+
+			this.callView
+				.showConfirmModal({
+					title: Loc.getMessage('CALL_AI_RECORD_STOP_TITLE'),
+					message: Loc.getMessage('CALL_AI_RECORD_STOP_MESSAGE'),
+					yesButtonText: Loc.getMessage('CALL_AI_RECORD_STOP_YES_BUTTON'),
+					noButtonText: Loc.getMessage('CALL_AI_RECORD_STOP_NO_BUTTON'),
+				})
+				.then((choice) => {
+					if (choice === 'yes')
+					{
+						Analytics.getInstance().copilot.onSelectAIOff({
+							callId: this._getCallIdentifier(this.currentCall),
+							callType: this.getCallType(),
+						});
+
+						this.#onChangeStateCopilotAction(RecorderStatus.PAUSED);
+					}
+
+					if (choice === 'no')
+					{
+						Analytics.getInstance().copilot.onSelectAIDelete({
+							callId: this._getCallIdentifier(this.currentCall),
+							callType: this.getCallType(),
+						});
+
+						this.#onChangeStateCopilotAction(RecorderStatus.DESTROYED);
+					}
+				})
+				.catch((error) => console.error('Unspecified error in callView.showConfirmModal:', error));
+
+			return;
+		}
+
+		this.#onChangeStateCopilotAction(RecorderStatus.ENABLED);
 	}
 
 	#onChangeStateCopilotAction(state)
@@ -4633,48 +4337,47 @@ export class CallController extends EventEmitter
 			default:
 		}
 
-		if (Util.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
+		if (this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
 		{
-			BX.ajax
-				.runAction(url, {
-					data: { callId: this.currentCall.id, callUuid: this.currentCall.uuid },
-				})
-				.then(() => {
-					const newCopilotState = !this.currentCall.isCopilotActive;
-					this.#onUpdateCallCopilotState(newCopilotState);
+			BX.ajax.runAction(url, {
+				data: { callId: this.currentCall.id, callUuid: this.currentCall.uuid },
+			}).then(() => {
+				const newCopilotState = !this.currentCall.isCopilotActive;
+				this.#onUpdateCallCopilotState(newCopilotState);
 
-					Analytics.getInstance().copilot.onAIRecordStatusChanged({
-						isAIOn: newCopilotState,
-						...this.#getAnalyticsCallParams(),
-					});
-
-					if (newCopilotState)
-					{
-						this.sendStartCopilotRecordAnalytics({ isAutostart: false });
-					}
-					else
-					{
-						this.copilotUiService?.showResultNotify();
-					}
-				})
-				.catch((error) => {
-					const errorCode = error.errors[0].code;
-					CallAI.handleCopilotError(errorCode);
-
-					if (this.viewPort)
-					{
-						this.viewPort.showCopilotErrorNotify(errorCode);
-					}
-
-					const newCopilotState = !this.currentCall.isCopilotActive;
-
-					Analytics.getInstance().copilot.onAIRecordStatusChanged({
-						isAIOn: newCopilotState,
-						...this.#getAnalyticsCallParams(),
-						error: errorCode,
-					});
-					this.sendStartCopilotRecordAnalytics({ errorCode, isAutostart: false });
+				Analytics.getInstance().copilot.onAIRecordStatusChanged({
+					isAIOn: newCopilotState,
+					callId: this._getCallIdentifier(this.currentCall),
+					callType: this.getCallType(),
 				});
+
+				if (newCopilotState)
+				{
+					this.sendStartCopilotRecordAnalytics({ isAutostart: false });
+				}
+				else
+				{
+					this.showCopilotResultNotify();
+				}
+			}).catch((error) => {
+				const errorCode = error.errors[0].code;
+				CallAI.handleCopilotError(errorCode);
+
+				if (this.callView)
+				{
+					this.callView.showCopilotErrorNotify(errorCode);
+				}
+
+				const newCopilotState = !this.currentCall.isCopilotActive;
+
+				Analytics.getInstance().copilot.onAIRecordStatusChanged({
+					isAIOn: newCopilotState,
+					callId: this._getCallIdentifier(this.currentCall),
+					callType: this.getCallType(),
+					error: errorCode,
+				});
+				this.sendStartCopilotRecordAnalytics({ errorCode, isAutostart: false });
+			});
 		}
 		else
 		{
@@ -4692,42 +4395,61 @@ export class CallController extends EventEmitter
 			}
 			else
 			{
-				this.copilotUiService?.showResultNotify();
+				this.showCopilotResultNotify();
 			}
 		}
 	}
 
 	_onCallViewCopilotButtonClick()
 	{
-		const isPlainCall = this.currentCall?.provider === Provider.Plain;
-		const isBitrixCall = this.currentCall?.provider === Provider.Bitrix;
-		const isLegacyCall = Util.isLegacyCall(this.currentCall?.provider, this.currentCall?.scheme);
-
-		if (this.currentCall?.isCopilotActive)
+		if (this.copilotPopup)
 		{
-			Analytics.getInstance().copilot.onClickAIOff({
-				...this.#getAnalyticsCallParams(),
-			});
+			this.copilotPopup.close();
+
+			return;
 		}
 
-		this.copilotUiService?.onButtonClick({
-			isCopilotActive: this.currentCall?.isCopilotActive ?? false,
-			isCopilotFeaturesEnabled:
-				(!isLegacyCall && isPlainCall && (this.currentCall?.isCopilotFeaturesEnabled ?? false)) || isBitrixCall,
-			callId: this.currentCall?.id,
+		const isPlainCall = this.currentCall.provider === Provider.Plain;
+		const isBitrixCall = this.currentCall.provider === Provider.Bitrix;
+		const isCopilotFeaturesEnabled = (isPlainCall && this.currentCall.isCopilotFeaturesEnabled) || isBitrixCall;
+
+		if (isCopilotFeaturesEnabled && CallAI.settingsEnabled && !CallAI.tariffAvailable)
+		{
+			Util.openArticle(CallAI.helpSlider);
+
+			return;
+		}
+
+		this.copilotPopup = new CopilotPopup({
+			targetContainer: this.container,
+			isCopilotActive: this.currentCall.isCopilotActive,
+			isCopilotFeaturesEnabled: this.currentCall.isCopilotFeaturesEnabled,
+			callId: this.currentCall.id,
+			updateCopilotState: () => {
+				this._onChangeStateCopilot();
+			},
+			onClose: () => {
+				this.copilotPopup = null;
+			},
 		});
+
+		if (this.copilotPopup)
+		{
+			this.callView.closeCopilotNotify();
+			this.copilotPopup.toggle();
+		}
 	}
 
 	#onUpdateCallCopilotState(state)
 	{
-		if (Util.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
+		if (this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
 		{
 			this.currentCall.isCopilotActive = state;
 		}
 
-		if (this.viewPort)
+		if (this.callView)
 		{
-			this.viewPort.updateCopilotState(state);
+			this.callView.updateCopilotState(state);
 		}
 	}
 
@@ -4737,29 +4459,19 @@ export class CallController extends EventEmitter
 
 		if (errorCode)
 		{
-			this.copilotUiService?.showNotify({
-				isCopilotActive: this.currentCall.isCopilotActive,
-				provider: this.currentCall.provider,
-				callId: Util.getCallIdentifier(this.currentCall),
-				force: true,
-				errorCode,
-			});
+			this.showCopilotNotify(true, errorCode);
 
 			return;
 		}
 
 		if (isTrackRecordOn)
 		{
-			this.copilotUiService?.showNotify({
-				isCopilotActive: this.currentCall.isCopilotActive,
-				provider: this.currentCall.provider,
-				callId: Util.getCallIdentifier(this.currentCall),
-			});
+			this.showCopilotNotify();
 		}
 		else
 		{
-			this.copilotUiService?.closeNotify();
-			this.copilotUiService?.showResultNotify();
+			this.closeCopilotNotify();
+			this.showCopilotResultNotify();
 		}
 	}
 
@@ -4775,7 +4487,7 @@ export class CallController extends EventEmitter
 
 		if (!CallAI.tariffAvailable)
 		{
-			this.copilotUiService?.unblockCopilotButton();
+			this.callView.unblockButtons(['copilot']);
 
 			return;
 		}
@@ -4786,37 +4498,33 @@ export class CallController extends EventEmitter
 			{
 				this.sendStartCopilotRecordAnalytics({ isAutostart: true });
 			}
-			this.copilotUiService?.unblockCopilotButton();
+			this.callView.unblockButtons(['copilot']);
 		}
 
 		if (error)
 		{
 			CallAI.handleCopilotError(error);
 
-			if (this.viewPort)
+			if (this.callView)
 			{
 				const errorType = isCopilotActive
 					? CopilotNotifyType.DISABLE_AI_INTERNAL_ERROR
 					: CopilotNotifyType.ENABLE_AI_INTERNAL_ERROR;
-				this.viewPort.showCopilotErrorNotify(errorType);
+				this.callView.showCopilotErrorNotify(errorType);
 			}
 			this.sendStartCopilotRecordAnalytics({ error, isAutostart: false });
 		}
 
 		if (code === RecorderStatus.DISABLED)
 		{
-			this.copilotUiService?.showResultNotify();
+			this.showCopilotResultNotify();
 
 			return;
 		}
 
 		if (![RecorderStatus.PAUSED, RecorderStatus.DESTROYED].includes(code))
 		{
-			this.copilotUiService?.showNotify({
-				isCopilotActive: this.currentCall.isCopilotActive,
-				provider: this.currentCall.provider,
-				callId: Util.getCallIdentifier(this.currentCall),
-			});
+			this.showCopilotNotify();
 		}
 	}
 
@@ -4832,17 +4540,99 @@ export class CallController extends EventEmitter
 	 */
 	#onCloudRecordStatusChanged(event)
 	{
-		this.recordingUiService?.trackCloudRecordStateChange({
-			currentUserId: this.userId,
-			eventUserId: event.userId,
-			newState: event.commonRecordState.state,
-			recordType: event.commonRecordState.type,
-			previousState: this.commonRecord.state,
-			commonRecordInfo: this.commonRecord.info,
-			...this.#getAnalyticsCallParams(),
-		});
+		if (this.userId === event.userId)
+		{
+			const state = event.commonRecordState.state;
+			const callId = this._getCallIdentifier(this.currentCall);
+			const callType = this.getCallType();
+
+			switch (state)
+			{
+				case CallCommonRecordState.Started: {
+					if (this.commonRecord.state === CallCommonRecordState.Resumed)
+					{
+						Analytics.getInstance().onRecordResumed({
+							callId,
+							callType,
+							errorCode: null,
+						});
+					}
+					else
+					{
+						Analytics.getInstance().onRecordStart({
+							callId,
+							callType,
+							recordType: event.commonRecordState.type,
+							errorCode: null,
+						});
+					}
+
+					break;
+				}
+
+				case CallCommonRecordState.Paused: {
+					Analytics.getInstance().onRecordPaused({
+						callId,
+						callType,
+						errorCode: null,
+					});
+					break;
+				}
+
+				case CallCommonRecordState.Stopped: {
+					Analytics.getInstance().onRecordStop({
+						callId,
+						callType,
+						subSection: Analytics.AnalyticsSubSection.window,
+						element: Analytics.AnalyticsElement.recordButton,
+						recordTime: Util.getRecordTimeText(this.commonRecord.info, true),
+					});
+
+					break;
+				}
+
+				case CallCommonRecordState.Destroyed: {
+					Analytics.getInstance().onRecordDelete({
+						callId,
+						callType,
+						errorCode: null,
+					});
+					break;
+				}
+
+				default: {
+					if (Util.isCloudRecordLogEnabled())
+					{
+						console.error(`Unknown record state: ${status}`);
+					}
+				}
+			}
+		}
+
+		if (event.userId && event.userId !== this.userId)
+		{
+			if (event.justJoined)
+			{
+				if (event.commonRecordState.state === CallCommonRecordState.Started)
+				{
+					if (CallCloudRecord.isCisRegion)
+					{
+						this.callView.showCommonRecordStartNotify(event.userId, CallCommonRecordState.Started);
+					}
+					else
+					{
+						this.callView.showCommonRecordStartModal();
+					}
+				}
+			}
+			else
+			{
+				this.callView.showCommonRecordStartNotify(event.userId, event.commonRecordState.state);
+			}
+		}
 
 		this.commonRecord.state = event.commonRecordState.state;
+		this.callView.setCommonRecordState(event.commonRecordState);
 		this.commonRecord.initiatorId = event.initiatorId;
 
 		if (Util.isCommonRecordStateInactive(event.commonRecordState.state))
@@ -4855,36 +4645,44 @@ export class CallController extends EventEmitter
 			this.commonRecord.info = structuredClone(event.commonRecordState);
 		}
 
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setRecordState({
-					state: this.commonRecord.state,
-					type: this.commonRecord.type ?? null,
-					initiatorId: this.commonRecord.initiatorId ?? null,
-				});
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in recording handler:', error);
-			}
-		}
+		this.callView.unblockButtons(['record']);
+		this.callView.setButtonActive('record', [CloudRecordStatus.STARTED, CloudRecordStatus.PAUSED].includes(event.code));
+	}
 
-		this.recordingUiService?.updateView(event.commonRecordState, {
-			type: 'cloudRecord',
-			userId: event.userId,
-			currentUserId: this.userId,
-			justJoined: event.justJoined,
-			eventRecordState: event.commonRecordState,
-		});
+	showCopilotNotify(force = false, errorCode = '')
+	{
+		if (
+			(this.currentCall.isCopilotActive || force)
+			&& this.currentCall.provider !== Provider.Plain
+			&& this.callView
+		)
+		{
+			this.callView.showCopilotNotify(this._getCallIdentifier(this.currentCall), errorCode)
+		}
+	}
+
+	showCopilotResultNotify()
+	{
+		if (this.callView)
+		{
+			this.callView.showCopilotResultNotify();
+		}
+	}
+
+	closeCopilotNotify()
+	{
+		if (this.callView)
+		{
+			this.callView.closeCopilotNotify();
+		}
 	}
 
 	sendStartCopilotRecordAnalytics({ errorCode = null, isAutostart })
 	{
 		const params = {
-			...this.#getAnalyticsCallParams(),
-			errorCode,
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
+			errorCode: errorCode,
 			chatUserCount: this.currentCall?.associatedEntity.userCounter,
 			isAutostart,
 		};
@@ -4900,13 +4698,13 @@ export class CallController extends EventEmitter
 	_onCallViewToggleScreenSharingButtonClick()
 	{
 		Analytics.getInstance().onScreenShareBtnClick({
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 		});
 
 		if (this.featureScreenSharing === FeatureState.Limited)
 		{
 			this.messengerFacade.openHelpArticle('call_screen_sharing');
-
 			return;
 		}
 
@@ -4917,9 +4715,18 @@ export class CallController extends EventEmitter
 
 		if (this.currentCall.isScreenSharingStarted())
 		{
-			this.floatingWindowService?.hideScreenShareWindow();
-			this.layoutService?.closeWebScreenSharePopup();
-			this.promoService?.closeAll();
+			if (this.floatingScreenShareWindow)
+			{
+				this.floatingScreenShareWindow.close();
+			}
+			if (this.webScreenSharePopup)
+			{
+				this.webScreenSharePopup.close();
+			}
+			if (this.documentPromoPopup)
+			{
+				this.documentPromoPopup.close();
+			}
 			this.currentCall.stopScreenSharing();
 
 			if (this.#isCommonRecordStarted() && this.#canLocalRecord())
@@ -4930,10 +4737,8 @@ export class CallController extends EventEmitter
 		else
 		{
 			this.currentCall.startScreenSharing();
-			this.togglePictureInPictureCallWindow({ isForceOpen: true });
-			BX.ajax.runAction('call.Call.onShareScreen', {
-				data: { callId: this.currentCall.id, callUuid: this.currentCall.uuid },
-			});
+			this.togglePictureInPictureCallWindow();
+			BX.ajax.runAction('call.Call.onShareScreen', { data: { callId: this.currentCall.id, callUuid: this.currentCall.uuid } });
 		}
 	}
 
@@ -4949,16 +4754,14 @@ export class CallController extends EventEmitter
 			return;
 		}
 
-		Hardware.setIsCameraOn({ isCameraOn: e.video, calledProgrammatically: Boolean(e.calledProgrammatically) });
+		Hardware.setIsCameraOn({isCameraOn: e.video, calledProgrammatically: !!e.calledProgrammatically});
 
 		if (!e.video && !this.currentCall.isScreenSharingStarted())
 		{
-			this.viewPort.releaseLocalMedia();
+			this.callView.releaseLocalMedia();
 		}
 
-		// a pick made without the right to broadcast waits in Hardware until the camera goes on;
-		// the engine ignores an id it already holds, so an unchanged device costs nothing here
-		if (e.video && Hardware.defaultCamera)
+		if (!this.currentCall.cameraId && e.video)
 		{
 			this.currentCall.setCameraId(Hardware.defaultCamera);
 		}
@@ -4966,11 +4769,10 @@ export class CallController extends EventEmitter
 
 	_onCallViewToggleVideoButtonClick(e)
 	{
-		e.video = Boolean(e.video);
-
 		Analytics.getInstance().onToggleCamera({
 			video: e.video,
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 		});
 
 		this._onCallViewToggleVideoButtonClickHandler(e);
@@ -4981,22 +4783,19 @@ export class CallController extends EventEmitter
 		const currentRoom = this.currentCall?.currentRoom?.();
 		if (currentRoom && currentRoom.speaker != this.userId)
 		{
-			alert('only room speaker can turn on sound');
-
+			alert("only room speaker can turn on sound");
 			return;
 		}
 
-		this.viewPort.muteSpeaker(!e.speakerMuted);
+		this.callView.muteSpeaker(!e.speakerMuted);
 
 		if (e.fromHotKey)
 		{
 			BX.UI.Notification.Center.notify({
-				content: BX.message(
-					this.viewPort.speakerMuted ? 'IM_M_CALL_MUTE_SPEAKERS_OFF' : 'IM_M_CALL_MUTE_SPEAKERS_ON',
-				),
-				position: 'top-right',
+				content: BX.message(this.callView.speakerMuted ? 'IM_M_CALL_MUTE_SPEAKERS_OFF' : 'IM_M_CALL_MUTE_SPEAKERS_ON'),
+				position: "top-right",
 				autoHideDelay: 3000,
-				closeButton: true,
+				closeButton: true
 			});
 		}
 	}
@@ -5006,141 +4805,86 @@ export class CallController extends EventEmitter
 		const currentRoom = this.currentCall?.currentRoom?.();
 		if (currentRoom)
 		{
-			this.layoutService?.toggleRoomMenu(this.viewPort.getButtonElement('microphone', 'icon'), this.currentCall);
+			this.toggleRoomMenu(this.callView.buttons.microphone.elements.icon);
 		}
 		else
 		{
-			this.layoutService?.toggleRoomListMenu(this.viewPort.getButtonElement('microphone', 'icon'), this.currentCall);
+			this.toggleRoomListMenu(this.callView.buttons.microphone.elements.icon);
 		}
 	}
 
 	_onCallViewFeedbackButtonClick()
 	{
-		this.feedbackUiService?.onButtonClick({
-			callId: Util.getCallIdentifier(this.currentCall),
-			instanceId: this.currentCall?.instanceId,
-			provider: this.currentCall?.provider,
-			userCount: this.getMaxActiveCallUsers().length,
-			userId: this.params?.userId,
-		});
+		BX.loadExt('ui.feedback.form').then(() => {
+			BX.UI.Feedback.Form.open({
+				id: `call_feedback_${this._getCallIdentifier(this.currentCall)}-${this.currentCall.instanceId}-${Math.random()}`,
+				forms: [
+					{ zones: ['ru', 'by', 'kz'], id: 406, sec: '9lhjhn', lang: 'ru' },
+					{ zones: ['de'], id: 754, sec: '6upe49', lang: 'de' },
+					{ zones: ['es'], id: 750, sec: 'whk4la', lang: 'es' },
+					{ zones: ['com.br'], id: 752, sec: 'is01cs', lang: 'com.br' },
+					{ zones: ['en'], id: 748, sec: 'pds0h6', lang: 'en' },
+				],
+				presets: {
+					sender_page: 'call',
+					call_type: this.currentCall.provider,
+					call_amount: this.currentCall.users.length + 1,
+					call_id: `id: ${this._getCallIdentifier(this.currentCall)}, instanceId: ${this.currentCall.instanceId}`,
+					id_of_user: this.currentCall.userId,
+					from_domain: location.origin
+				},
+			});
+		})
+	}
+
+	_onCallViewShowHistoryButtonClick()
+	{
+		this.messengerFacade.openHistory(this.currentCall.associatedEntity.id);
+	}
+
+	_onCallViewFullScreenButtonClick()
+	{
+		if (this.folded)
+		{
+			this.unfold();
+		}
+		this.toggleFullScreen();
+	}
+
+	_onCallViewDocumentButtonClick()
+	{
+		this.sidebar ? this.closeDocumentEditor() : this.showDocumentsMenu();
 	}
 
 	_onCallViewReplaceCamera(e)
 	{
-		if (this.reconnectingCameraId)
-		{
+		if (this.reconnectingCameraId) {
 			this.setReconnectingCameraId(null);
 		}
-
-		// the pick is remembered regardless of the right to broadcast, applying it to the call is not
-		Hardware.defaultCamera = e.deviceId;
-
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setDeviceIds({
-					cameraId: Hardware.defaultCamera,
-				});
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallViewReplaceCamera:', error);
-			}
-		}
-
-		if (this.currentCall && Util.havePermissionToBroadcast('cam'))
+		if (this.currentCall)
 		{
 			this.currentCall.setCameraId(e.deviceId);
 		}
+
+		// update default camera
+		Hardware.defaultCamera = e.deviceId;
 	}
 
 	_onCallViewReplaceMicrophone(e)
 	{
-		// the pick is remembered regardless of the right to broadcast, applying it to the call is not
-		Hardware.defaultMicrophone = e.deviceId;
-
 		if (this.currentCall)
 		{
-			this.#callsWithManualMicrophone.add(this.currentCall);
-			// the view only mirrors the pick for the selector, the device is re-captured by the engine
-			this.viewPort.setMicrophoneId(e.deviceId);
-
-			if (Util.havePermissionToBroadcast('mic'))
-			{
-				this.currentCall.setMicrophoneId(e.deviceId);
-			}
+			this.currentCall.setMicrophoneId(e.deviceId)
+			this.callView.setMicrophoneId(e.deviceId);
 		}
 
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setDeviceIds({
-					microphoneId: Hardware.defaultMicrophone,
-				});
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallViewReplaceMicrophone:', error);
-			}
-		}
+		// update default microphone
+		Hardware.defaultMicrophone = e.deviceId;
 	}
 
 	_onCallViewReplaceSpeaker(e)
 	{
-		if (this.activeSpeakerManager)
-		{
-			this.activeSpeakerManager.setSpeakerId(e.deviceId);
-
-			return;
-		}
-
 		Hardware.defaultSpeaker = e.deviceId;
-
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setDeviceIds({
-					speakerId: this.viewPort?.speakerId ?? null,
-				});
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallViewReplaceSpeaker:', error);
-			}
-		}
-	}
-
-	_onAudioElementCreated(e)
-	{
-		if (this.activeSpeakerManager)
-		{
-			this.activeSpeakerManager.registerAudioElement(e.userId, e.audioElement);
-		}
-	}
-
-	_onSpeakerDeviceChanged(e)
-	{
-		if (this.viewPort)
-		{
-			this.viewPort.confirmSpeakerSelection(e.deviceId);
-		}
-
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setDeviceIds({
-					speakerId: e.deviceId ?? null,
-				});
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onSpeakerDeviceChanged:', error);
-			}
-		}
 	}
 
 	_onCallViewHasMainStream(event): void
@@ -5153,7 +4897,7 @@ export class CallController extends EventEmitter
 		const provider = this.currentCall.provider;
 		const isBitrixCall = provider === Provider.Bitrix;
 		const isPlainCall = provider === Provider.Plain;
-		const isJwtInPlainCallsEnabled = isPlainCall && !Util.isLegacyCall(provider, this.currentCall.scheme);
+		const isJwtInPlainCallsEnabled = isPlainCall && !this.isLegacyCall(provider, this.currentCall.scheme);
 
 		if (isBitrixCall || isJwtInPlainCallsEnabled)
 		{
@@ -5161,46 +4905,56 @@ export class CallController extends EventEmitter
 		}
 	}
 
-	#turnOffParticipantStream(userId, typeOfStream)
-	{
-		this.currentCall.turnOffParticipantStream({ typeOfStream, userId, fromUserId: CallEngine.getCurrentUserId() });
-
-		Analytics.getInstance().onTurnOffParticipantStream({
-			...this.#getAnalyticsCallParams(),
-			typeOfSetting: typeOfStream,
-		});
-	}
-
 	_onCallViewTurnOffParticipantMic(e)
 	{
-		this.#turnOffParticipantStream(e.userId, 'mic');
+		this.currentCall.turnOffParticipantStream({typeOfStream: 'mic', userId: e.userId, fromUserId: CallEngine.getCurrentUserId()});
+
+		Analytics.getInstance().onTurnOffParticipantStream({
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
+			typeOfSetting: 'mic',
+		});
 	}
 
 	_onCallViewTurnOffParticipantCam(e)
 	{
-		this.#turnOffParticipantStream(e.userId, 'cam');
+		this.currentCall.turnOffParticipantStream({typeOfStream: 'cam', userId: e.userId, fromUserId: CallEngine.getCurrentUserId()});
+
+		Analytics.getInstance().onTurnOffParticipantStream({
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
+			typeOfSetting: 'cam',
+		});
 	}
 
 	_onCallViewTurnOffParticipantScreenshare(e)
 	{
-		this.#turnOffParticipantStream(e.userId, 'screenshare');
+		this.currentCall.turnOffParticipantStream({typeOfStream: 'screenshare', userId: e.userId, fromUserId: CallEngine.getCurrentUserId()});
+
+		Analytics.getInstance().onTurnOffParticipantStream({
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
+			typeOfSetting: 'screenshare',
+		});
 	}
 
 	_onCallViewAllowSpeakPermission(e)
 	{
-		this.currentCall.allowSpeakPermission({ allow: true, userId: e.userId });
+		this.currentCall.allowSpeakPermission({allow: true, userId: e.userId});
 
 		Analytics.getInstance().onAllowPermissionToSpeakResponse({
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 		});
 	}
 
 	_onCallViewDisallowSpeakPermission(e)
 	{
-		this.currentCall.allowSpeakPermission({ allow: false, userId: e.userId });
+		this.currentCall.allowSpeakPermission({allow: false, userId: e.userId});
 
 		Analytics.getInstance().onDisallowPermissionToSpeakResponse({
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 		});
 	}
 
@@ -5227,680 +4981,147 @@ export class CallController extends EventEmitter
 
 	_onCallViewOpenAdvancedSettings()
 	{
-		this.messengerFacade.openSettings({ onlyPanel: 'hardware' });
+		this.messengerFacade.openSettings({onlyPanel: 'hardware'});
 	}
 
 	_onCallViewSetCentralUser(e)
 	{
-		if (e.stream && this.floatingWindowService?.hasFloatingVideo())
+		if (e.stream && this.floatingWindow)
 		{
-			this.floatingWindowService.updateContent({ userId: e.userId, stream: e.stream });
-		}
-
-		if (this.callStore)
-		{
-			try
-			{
-				if (e.userId !== null && e.userId !== undefined)
-				{
-					this.callStore.pinUser(e.userId);
-				}
-				else
-				{
-					this.callStore.unpinUser();
-				}
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallViewSetCentralUser:', error);
-			}
+			this.floatingWindowUser = e.userId;
+			//this.floatingWindow.setStream(e.stream);
 		}
 	}
 
 	_onCallUserInvited(e)
 	{
-		this.layoutService?.handleUserJoinEvent('onUserInvited', e, this.currentCall);
+		if (this.callView)
+		{
+			if (this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
+			{
+				this.updateCallViewUsers(this.currentCall.id, [e.userId]);
+			}
+			else
+			{
+				Util.setUserData(e.userData);
+				this.callView.updateUserData(e.userData);
+			}
+			this.callView.addUser(e.userId);
+		}
 	}
 
-	_onCallUserJoined(e)
-	{
-		const resolvedUserData = this.layoutService?.handleUserJoinEvent('onUserJoined', e, this.currentCall) ?? e.userData;
-		if (this.callStore)
-		{
-			try
-			{
-				const userFields = { state: 'Connecting' };
-
-				if (resolvedUserData && resolvedUserData[e.userId])
-				{
-					const userData = resolvedUserData[e.userId];
-
-					if (userData.name !== undefined)
-					{
-						userFields.name = userData.name;
-					}
-
-					if (userData.avatar_hr !== undefined)
-					{
-						userFields.avatar = userData.avatar_hr;
-					}
-					else if (userData.avatar !== undefined)
-					{
-						userFields.avatar = userData.avatar;
-					}
-				}
-
-				this.callStore.updateUser(e.userId, userFields);
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallUserJoined:', error);
-			}
-		}
-
+	_onCallUserJoined(e) {
+		Util.setUserData(e.userData);
 		setTimeout(this.updateFloatingWindowContent.bind(this), 100);
-
-		if (this.viewPort)
+		if (this.callView)
 		{
-			this.viewPort.updateUserData(resolvedUserData);
-			this.viewPort.addUser(e.userId, UserState.Connected);
+			this.callView.updateUserData(e.userData);
+			this.callView.addUser(e.userId, UserState.Connected);
 		}
 	}
 
-	#isGuestUser()
+	_onCallDestroy()
 	{
-		return this.messengerFacade.getCurrentUser?.()?.externalAuthId === 'im_guest';
-	}
-
-	#adoptCurrentCall(result, callUuid)
-	{
-		if (result && (!this.currentCall || this.currentCall.uuid !== callUuid))
-		{
-			Util.setUserData(result.call.userData);
-			this.currentCall = result.call;
-		}
-	}
-
-	#createLobbyContainer()
-	{
-		this.lobbyContainer = Tag.render`<div class="call-lobby-overlay"></div>`;
-		Dom.append(this.lobbyContainer, this.getExternalContainer());
-	}
-
-	#destroyLobbyContainer()
-	{
-		if (this.lobbyContainer)
-		{
-			Dom.remove(this.lobbyContainer);
-			this.lobbyContainer = null;
-		}
-	}
-
-	async #runGuestLobbyAndPersistName(callerName)
-	{
-		const lobbyResult = await this.#showCallLobby(callerName);
-		if (lobbyResult === null)
-		{
-			return null;
-		}
-
-		const currentUser = this.messengerFacade.getCurrentUser?.();
-		if (lobbyResult.userName && lobbyResult.userName !== currentUser?.name)
-		{
-			try
-			{
-				// Contract API-01: paired with im GuestService#applyUserToken (guest-name-popup) — keep both in sync.
-				const response = await BX.ajax.runAction('im.v2.Guest.setName', {
-					data: { name: lobbyResult.userName },
-				});
-				const userToken = response.data?.userToken;
-				if (userToken)
-				{
-					CallTokenManager.setUserToken(userToken);
-				}
-			}
-			catch (error)
-			{
-				// Soft-fail: keep the previous name/token, do not block joining the call.
-				this.log('Guest setName failed, keeping previous name', error);
-			}
-		}
-
-		return lobbyResult;
-	}
-
-	async #showCallLobby(callerName = this.currentCall?.associatedEntity?.name || '')
-	{
-		this.#createLobbyContainer();
-
-		const currentUser = this.messengerFacade.getCurrentUser?.();
-		const userName = currentUser?.name || '';
-		const userAvatar = currentUser?.avatar || '';
-
-		this.lobbyManager = new LobbyManager();
-
-		try
-		{
-			const result = await this.lobbyManager.show({
-				container: this.lobbyContainer,
-				userName,
-				userAvatar,
-				callerName,
-			});
-
-			this.#destroyLobbyContainer();
-			this.lobbyManager?.destroy();
-			this.lobbyManager = null;
-
-			// decline resolves with accepted=false; only a real join returns the lobby params
-			return result.accepted ? result : null;
-		}
-		catch
-		{
-			this.#destroyLobbyContainer();
-			this.lobbyManager?.destroy();
-			this.lobbyManager = null;
-
-			return null;
-		}
-	}
-
-	_onCallUserMicrophoneState(e)
-	{
-		if (e.userId === this.userId)
-		{
-			Hardware.isMicrophoneMuted = !e.microphoneState;
-			if (this.callStore)
-			{
-				try
-				{
-					this.callStore.setMediaState({ isMicrophoneMuted: !e.microphoneState });
-					this.callStore.setUserMicrophoneState(e.userId, e.microphoneState);
-				}
-				catch (error)
-				{
-					console.error('[call.store] Pinia write failed in _onCallUserMicrophoneState (local):', error);
-				}
-			}
-		}
-		else
-		{
-			this.layoutService?.handleUserEvent('onUserMicrophoneState', e);
-			if (this.callStore)
-			{
-				try
-				{
-					this.callStore.setUserMicrophoneState(e.userId, e.microphoneState);
-				}
-				catch (error)
-				{
-					console.error('[call.store] Pinia write failed in _onCallUserMicrophoneState (remote):', error);
-				}
-			}
-		}
-	}
-
-	_onCallUserCameraState(e)
-	{
-		this.layoutService?.handleUserEvent('onUserCameraState', e);
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setUserCameraState(e.userId, e.cameraState);
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallUserCameraState:', error);
-			}
-		}
-	}
-
-	_onCallUserVideoPaused(e)
-	{
-		this.layoutService?.handleUserEvent('onUserVideoPaused', e);
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setUserVideoPaused(e.userId, e.videoPaused);
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallUserVideoPaused:', error);
-			}
-		}
-	}
-
-	_onCallUserScreenState(e)
-	{
-		this.layoutService?.handleScreenStateEvent(e, this.currentCall);
-	}
-
-	_onCallUserFloorRequest(e)
-	{
-		this.layoutService?.handleUserEvent('onUserFloorRequest', e);
-	}
-
-	_onCallRemoteMediaReceived(e)
-	{
-		this.layoutService?.handleMediaEvent(e);
-	}
-
-	_onCallRemoteMediaStopped(e)
-	{
-		this.layoutService?.handleMediaEvent({ ...e, kind: e.kind, local: false, stopped: true });
-	}
-
-	_onCallBadNetworkIndicator(e)
-	{
-		this.layoutService?.handleUserEvent('onBadNetworkIndicator', e);
-	}
-
-	_onCallConnectionQualityChanged(e)
-	{
-		this.layoutService?.handleUserEvent('onConnectionQualityChanged', e);
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setUserConnectionQuality(e.userId, e.quality);
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallConnectionQualityChanged:', error);
-			}
-		}
-	}
-
-	_onCallUserVoiceStarted(e)
-	{
-		if (e.local)
-		{
-			if (this.currentCall.muted && this.isMutedPopupAllowed())
-			{
-				this.notificationService?.showMicMutedNotification(
-					this.layoutService?.isFolded ? null : this.viewPort?.buttons?.microphone?.elements?.icon,
-				);
-			}
-
-			if (this.currentCall.muted)
-			{
-				return;
-			}
-		}
-
-		this.talkingUsers[e.userId] = true;
-		this.layoutService?.handleUserEvent('onUserVoiceStarted', e);
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setUserTalking(e.userId, true);
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallUserVoiceStarted:', error);
-			}
-		}
-
-		if (e.userId === this.viewPort?.localUser?.id)
-		{
-			this.viewPort?.setUserFloorRequestState(e.userId, false);
-		}
-	}
-
-	_onCallUserVoiceStopped(e)
-	{
-		if (this.talkingUsers[e.userId])
-		{
-			delete this.talkingUsers[e.userId];
-		}
-
-		this.layoutService?.handleUserEvent('onUserVoiceStopped', e);
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setUserTalking(e.userId, false);
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallUserVoiceStopped:', error);
-			}
-		}
-	}
-
-	_onAllParticipantsAudioMuted(e)
-	{
-		this.notificationService?.showAllParticipantsMutedNotification(e, 'audio');
-
-		if (Util.isRegularUser(Util.getCurrentUserRole()))
-		{
-			this._onCallViewToggleMuteHandler({ muted: true, calledProgrammatically: true });
-		}
-	}
-
-	_onAllParticipantsVideoMuted(e)
-	{
-		this.notificationService?.showAllParticipantsMutedNotification(e, 'video');
-
-		if (Util.isRegularUser(Util.getCurrentUserRole()))
-		{
-			this._onCallViewToggleVideoButtonClickHandler({ video: false, calledProgrammatically: true });
-		}
-	}
-
-	_onAllParticipantsScreenshareMuted(e)
-	{
-		this.notificationService?.showAllParticipantsMutedNotification(e, 'screenshare');
-
-		if (this.currentCall?.isScreenSharingStarted() && Util.isRegularUser(Util.getCurrentUserRole()))
-		{
-			this._onCallViewToggleScreenSharingButtonClick();
-		}
-	}
-
-	#onCallParticipantMuted = (e) => {
-		const currentUserId = CallEngine.getCurrentUserId();
-		this.notificationService?.showParticipantMutedNotification(e.data, currentUserId);
-
-		if (e.data?.toUserId == currentUserId && e.data?.track?.muted === true)
-		{
-			if (e.data.track?.type === 0)
-			{
-				this._onCallViewToggleMuteHandler({ muted: true, calledProgrammatically: true });
-			}
-			else if (e.data.track?.type === 1)
-			{
-				this._onCallViewToggleVideoButtonClickHandler({ video: false, calledProgrammatically: true });
-			}
-			else if (e.data.track?.type === 2 && this.currentCall?.isScreenSharingStarted())
-			{
-				this.floatingWindowService?.hideScreenShareWindow();
-				this.layoutService?.closeWebScreenSharePopup();
-				this.promoService?.closeAll();
-				this.currentCall.stopScreenSharing();
-
-				if (this.#isCommonRecordStarted() && this.#canLocalRecord())
-				{
-					BXDesktopSystem.CallRecordStopSharing();
-				}
-			}
-		}
-	};
-
-	_onCallTrackSubscriptionFailed(e)
-	{
-		this.layoutService?.handleUserEvent('onTrackSubscriptionFailed', e);
-	}
-
-	#onCallFailure(e)
-	{
-		if (!this.#isEventFromSlotCall(e?.call))
-		{
-			return;
-		}
-
-		const errorCode = e.code || e.name || e.error;
-
-		EventEmitter.emit('CallEvents::callStartFailed', {
-			callUuid: this.currentCall?.uuid,
-			errorCode,
-		});
-
-		if (errorCode === DisconnectReason.SignalingReconnectCooldown)
-		{
-			this.messengerFacade.stopRepeatSound('dialtone');
-			this.leaveCurrentCall();
-			Hardware.isMicrophoneMuted = false;
-
-			return;
-		}
-
-		if (isBusinessLeaveReason(errorCode))
-		{
-			this.#finishCallOnBusinessLeave(errorCode);
-
-			return;
-		}
-
-		if (e.name === 'VoxConnectionError' || e.name === 'AuthResult')
-		{
-			Util.reportConnectionResult(e.call.id, false);
-		}
-
-		this.notificationService?.handleCallFailure({ errorCode, isHttps: this.isHttps, viewPort: this.viewPort });
-		this.messengerFacade.stopRepeatSound('dialtone');
-		this.autoCloseCallView = false;
-
-		if (this.currentCall)
-		{
-			this.#teardownCallConnection();
-
-			if (this.currentCallIsNew && Util.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
-			{
-				BX.ajax.runAction('call.CallManager.interrupt', { data: { callId: this.currentCall.id } });
-			}
-
-			this.currentCall.destroy();
-			this.currentCall = null;
-			this.currentCallIsNew = false;
-		}
-
-		this.#clearPromotedAdminTimeout();
-		Hardware.isMicrophoneMuted = false;
-	}
-
-	#finishCallOnBusinessLeave(errorCode)
-	{
-		// Server business outcome, not a connection failure: finish the call the regular way.
-		this.log('Business leave', errorCode);
-		this.messengerFacade.stopRepeatSound('dialtone');
-
-		if (this.currentCall)
-		{
-			// Keep listeners: destroy() must reach the regular teardown.
-			// BitrixCall emits onLeave, so _onCallLeave closes the view unconditionally.
-			// BitrixCallLegacy.destroy() emits onDestroy only, so the view is closed by
-			// _onCallDestroy — and solely because autoCloseCallView is still true.
-			// Never reset that flag here: on the classic scheme it is the only way out.
-			this.currentCall.destroy();
-			this.currentCall = null;
-			this.currentCallIsNew = false;
-		}
-		else
-		{
-			// The call rejected inside createCall(), so currentCall was never assigned,
-			// while the view port already exists. leaveCurrentCall() closes it and frees media.
-			this.leaveCurrentCall();
-		}
-
-		this.#clearPromotedAdminTimeout();
-		Hardware.isMicrophoneMuted = false;
-	}
-
-	_onCallMicrophoneLevel(e)
-	{
-		this.layoutService?.handleUserEvent('onMicrophoneLevel', e);
-	}
-
-	_onCallJoinRoomOffer(e)
-	{
-		if (!e.initiator && !this.currentCall.currentRoom())
-		{
-			this.currentCall.joinRoom(e.roomId);
-			this.notificationService?.showRoomJoinedPopup({
-				isSpeaker: e.speaker === this.userId,
-				userIdList: e.users,
-				localUserId: this.userId,
-				isFolded: this.layoutService?.isFolded,
-				bindElement: this.viewPort?.buttons?.microphone?.elements?.icon,
-				externalContainer: this.getExternalContainer(),
-				onLeaveRoom: () => this.currentCall.leaveCurrentRoom(),
-			});
-		}
-	}
-
-	_onCallJoinRoom(e)
-	{
-		if (e.speaker === this.userId)
-		{
-			this.viewPort?.setRoomState(ViewRoomState.Speaker);
-		}
-		else
-		{
-			Hardware.isMicrophoneMuted = true;
-			this.viewPort?.muteSpeaker(true);
-			this.viewPort?.setRoomState(ViewRoomState.NonSpeaker);
-		}
-	}
-
-	_onCallLeaveRoom()
-	{
-		this.viewPort?.setRoomState(ViewRoomState.Speaker);
-		this.viewPort?.muteSpeaker(false);
-	}
-
-	_onCallTransferRoomSpeaker(e)
-	{
-		const isSpeaker = e.speaker === this.userId;
-
-		this.notificationService?.handleTransferRoomSpeaker({
-			event: e,
-			userId: this.userId,
-			isFolded: this.layoutService?.isFolded,
-			bindElement: this.viewPort?.buttons?.microphone?.elements?.icon,
-			externalContainer: this.getExternalContainer(),
-		});
-
-		if (isSpeaker)
-		{
-			Hardware.isMicrophoneMuted = false;
-			this.viewPort?.setRoomState(ViewRoomState.Speaker);
-
-			if (e.initiator === this.userId)
-			{
-				this.viewPort?.muteSpeaker(false);
-			}
-		}
-		else
-		{
-			Hardware.isMicrophoneMuted = true;
-			this.viewPort?.muteSpeaker(true);
-			this.viewPort?.setRoomState(ViewRoomState.NonSpeaker);
-		}
-	}
-
-	/**
-	 * Every call event carries its own call (see AbstractCall.runCallback). A call that has already left
-	 * the slot must not tear down the call that took it — so the destructive handlers check the source.
-	 *
-	 * @param {?object} call — call from the event payload
-	 * @return {boolean}
-	 */
-	#isEventFromSlotCall(call)
-	{
-		if (!call || !this.currentCall)
-		{
-			return true;
-		}
-
-		return Util.getCallIdentifier(call) === Util.getCallIdentifier(this.currentCall);
-	}
-
-	_onCallDestroy(e)
-	{
-		if (!this.#isEventFromSlotCall(e?.call))
-		{
-			return;
-		}
-
-		// Best-effort record_stop for cloud recording when the call is destroyed externally.
-		// Must run before currentCall is cleared, as helpers depend on it.
-		if (
-			this.#canCloudRecord()
-			&& this.#isCommonRecordStarted()
-			&& this.commonRecord.initiatorId === this.userId
-		)
-		{
-			const { callId, callType } = this.#getAnalyticsCallParams();
-			this.recordingUiService?.trackCloudRecordStopOnDisconnect(
-				callId,
-				callType,
-				this.commonRecord.info,
-				false,
-			);
-		}
-
-		if (this.lobbyManager && this.lobbyManager.isShown())
-		{
-			this.lobbyManager.destroy();
-			this.#destroyLobbyContainer();
-			this.lobbyManager = null;
-		}
-
 		let callDetails;
 		if (this.currentCall)
 		{
-			this.#teardownCallConnection();
+			this.removeVideoStrategy();
+			this.removeCallEvents();
 			callDetails = this.#getCallDetail(this.currentCall);
 			this.currentCall = null;
 		}
 
-		this.#clearPromotedAdminTimeout();
+		if (this.promotedToAdminTimeout)
+		{
+			clearTimeout(this.promotedToAdminTimeout);
+		}
 
 		if (this.childCall)
 		{
-			this.#removeChildCallEvents(this.childCall);
+			this.childCall.removeEventListener(CallEvent.onUserJoined, this._onChildCallFirstMediaHandler);
+			this.childCall.removeEventListener(CallEvent.onRemoteMediaReceived, this._onChildCallFirstUserJoinedHandler);
+			this.childCall.removeEventListener(CallEvent.onLocalMediaReceived, this._onCallLocalMediaReceivedHandler);
+			this.childCall.removeEventListener(CallEvent.onUserStateChanged, this._onCallUserStateChangedHandler);
 			this.childCall.hangup(false, '', true);
 			this.childCall = null;
 		}
 
-		this.#clearSavedScreenStream();
-
 		this.callWithLegacyMobile = false;
-		this.cameraBlockedForLegacyMobile = false;
 
-		this.#closeCallPopups();
+		if (this.callNotification)
+		{
+			this.callNotification.close();
+		}
+		if (this.participantsPermissionPopup)
+		{
+			this.participantsPermissionPopup.close();
+		}
+		if (this.invitePopup)
+		{
+			this.invitePopup.close();
+		}
 
 		this.#stopCommonRecord();
 
-		if (this.viewPort && this.autoCloseCallView)
+		if (this.callView && this.autoCloseCallView)
 		{
-			this.viewPort.close();
+			this.callView.close();
 		}
 
-		this.#stopAllMediaStreams();
-
-		this.notificationService?.closeRiseYouHandToTalkPopup();
-		this.documentEditorService?.resetDocumentCreated();
-
-		this.#teardownCallUi();
-
-		if (this.callStore)
+		for (const mediaStreamKind of Object.values(MediaStreamsKinds))
 		{
-			try
-			{
-				this.callStore.resetCall();
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallDestroy:', error);
-			}
+			CallStreamManager.stopStream(mediaStreamKind);
 		}
+
+		this.hasStreamFromCall = false;
+		this.#stopLocalStream();
+
+		if (this.floatingWindow)
+		{
+			this.floatingWindow.close();
+		}
+		if (this.floatingScreenShareWindow)
+		{
+			this.floatingScreenShareWindow.close();
+		}
+		if (this.webScreenSharePopup)
+		{
+			this.webScreenSharePopup.close();
+		}
+		if (this.mutePopup)
+		{
+			this.mutePopup.close();
+		}
+		if (DesktopApi.isDesktop())
+		{
+			DesktopApi.closeWindow(DesktopApi.findWindow('callBackground'));
+		}
+		if (this.riseYouHandToTalkPopup)
+		{
+			this.riseYouHandToTalkPopup.close();
+			this.riseYouHandToTalkPopup = null;
+		}
+		this.closePromo();
+
+		this.allowMutePopup = true;
+		this.docCreatedForCurrentCall = false;
+		this._closeReconnectionBaloon();
+		this._closeParticipantsVideoBaloon();
+
+		this.messengerFacade.stopRepeatSound('dialtone');
+		this.messengerFacade.stopRepeatSound(this.audioRingtone);
 
 		this.emit(Events.onCallDestroyed, {
-			callDetails,
-		});
+			callDetails: callDetails
+		})
 	}
 
 	loopConnectionQuality(userId, quality, timeout = 200)
 	{
 		this.loopTimers[userId] = setTimeout(() => {
-			if (this.viewPort)
+			if (this.callView)
 			{
-				this.viewPort.setUserConnectionQuality(userId, quality);
+				this.callView.setUserConnectionQuality(userId, quality);
 				const newQuality = quality >= 4 ? 1 : quality + 1;
 				this.loopConnectionQuality(userId, newQuality, timeout);
 			}
@@ -5914,32 +5135,21 @@ export class CallController extends EventEmitter
 			clearTimeout(this.loopTimers[userId]);
 			delete this.loopTimers[userId];
 		}
-	}
+	};
 
 	_onCallUserStateChanged(e)
 	{
 		setTimeout(this.updateFloatingWindowContent.bind(this), 100);
-		if (this.viewPort)
+		if (this.callView)
 		{
-			this.viewPort.setUserState(e.userId, e.state);
+			this.callView.setUserState(e.userId, e.state);
 			if (e.isLegacyMobile)
 			{
-				this.buttonStateService?.blockForLegacyMobile();
-				this.cameraBlockedForLegacyMobile = true;
-			}
-		}
-
-		this.#syncUserStateToPinia(e.userId, e.state);
-
-		if (this.callStore && e.direction !== undefined)
-		{
-			try
-			{
-				this.callStore.updateUser(e.userId, { direction: e.direction });
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallUserStateChanged (M1 direction):', error);
+				this.callView.blockAddUser();
+				this.callView.blockSwitchCamera();
+				this.callView.blockScreenSharing();
+				this.callView.disableMediaSelection();
+				this.callView.updateButtons();
 			}
 		}
 
@@ -5956,120 +5166,139 @@ export class CallController extends EventEmitter
 		if (e.state == UserState.Connected)
 		{
 			this.clearConnectionQualityTimer(e.userId);
-			this.viewPort.setUserConnectionQuality(e.userId, 5);
-			this.viewPort?.notifyUserJoined(e.userId);
+			this.callView.setUserConnectionQuality(e.userId, 5);
 
-			const isNeedUnblockCameraButton = Hardware.hasCamera()
-				&& (
-					(this.currentCall.provider === Provider.Bitrix && !Hardware.isCameraOn)
-					|| this.currentCall.provider === Provider.Plain
-				);
-			const isCopilotFeaturesEnabled = Util.isLegacyCall(this.currentCall.provider, this.currentCall.scheme)
-				&& CallAI.serviceEnabled;
+			const unblockButtonsList = [];
+			const isNeedUnblockCameraButton = ((this.currentCall.provider === Provider.Bitrix && this.currentCall.isGetUserMediaFulfilled()) || this.currentCall.provider === Provider.Plain) && Hardware.hasCamera();
 
-			this.buttonStateService?.unblockOnUserConnected({
-				isLegacyMobile: e.isLegacyMobile,
-				isNeedUnblockCameraButton,
-				isCopilotFeaturesEnabled,
-				isCommonRecordStateInactive: Util.isCommonRecordStateInactive(this.commonRecord.state),
-			});
+			if (!e.isLegacyMobile)
+			{
+				unblockButtonsList.push('floorRequest', 'screen');
+			}
+
+			if (
+				!e.isLegacyMobile
+				&& this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme)
+				&& CallAI.serviceEnabled
+			)
+			{
+				unblockButtonsList.push('copilot');
+			}
 
 			if (!e.isLegacyMobile && isNeedUnblockCameraButton)
 			{
-				this.cameraBlockedForLegacyMobile = false;
+				unblockButtonsList.push('camera');
 			}
 
-			if (this.currentCall.provider === Provider.Plain)
+			if (!!unblockButtonsList.length)
 			{
-				this.viewPort.unblockAddUser();
+				this.callView.unblockButtons(unblockButtonsList);
 			}
+
+			if (Util.isCommonRecordStateInactive(this.commonRecord.state))
+			{
+				this.callView.unblockButtons(['record']);
+			}
+
+			if (this.currentCall.provider === Provider.Plain) {
+				this.callView.unblockAddUser();
+			}
+
+			/*Util.getUser(e.userId).then(function(userData)
+				{
+					this.showNotification(Util.getCustomMessage("IM_M_CALL_USER_CONNECTED", {
+						gender: (userData.gender || DEFAULT_GENDER),
+						name: userData.name
+					}));
+				}.bind(this));*/
 		}
 		else if (e.state == UserState.Idle && e.previousState == UserState.Connected)
 		{
+			/*Util.getUser(e.userId).then(function(userData)
+				{
+					this.showNotification(Util.getCustomMessage("IM_M_CALL_USER_DISCONNECTED", {
+						gender: (userData.gender || DEFAULT_GENDER),
+						name: userData.name
+					}));
+				}.bind(this));*/
+
 			if (!this.#canCloudRecord() && e.userId === this.commonRecord.initiatorId)
 			{
 				this.#stopCommonRecord();
 			}
-
-			this.viewPort?.notifyUserLeft(e.userId);
-			this.layoutService?.handleUserEvent('onUserLeft', e);
-			this.activeSpeakerManager?.unregisterAudioElement(e.userId);
 		}
 		else if (e.state == UserState.Failed && this.currentCall instanceof PlainCall)
 		{
-			this.notificationService?.showUserCallStateNotification(
-				'IM_M_CALL_USER_FAILED',
-				this.currentCall.id,
-				e.userId,
-				DEFAULT_GENDER,
-			);
-		}
-		else if (e.state == UserState.Declined && this.viewPort)
-		{
-			const chatUserCount = this.currentCall?.associatedEntity?.userCounter ?? 0;
-			if (chatUserCount <= LARGE_CHAT_NOTIFICATION_THRESHOLD)
+			Util.getUser(this.currentCall.id, e.userId).then((userData) =>
 			{
-				const isLegacyCall = Util.isLegacyCall(this.currentCall.provider, this.currentCall.scheme);
-				const isBitrixCall = this.currentCall.provider === Provider.Bitrix;
-				const callId = isLegacyCall || !isBitrixCall ? this.currentCall.id : e.callId;
-				this.notificationService?.showUserCallStateNotification(
-					'IM_M_CALL_USER_DECLINED',
-					callId,
-					e.userId,
-					DEFAULT_GENDER,
-				);
+				this.showNotification(Util.getCustomMessage("IM_M_CALL_USER_FAILED", {
+					gender: (userData.gender || DEFAULT_GENDER),
+					name: userData.name
+				}));
+			});
+		}
+		else if (e.state == UserState.Declined)
+		{
+			const isLegacyCall = this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme);
+			const isBitrixCall = this.currentCall.provider === Provider.Bitrix;
+			const callId = isLegacyCall || !isBitrixCall ? this.currentCall.id : e.callId;
+			if (this.callView)
+			{
+				(async () => {
+					try
+					{
+						const userData = await Util.getUser(callId, e.userId);
+						const notyText = Util.getCustomMessage('IM_M_CALL_USER_DECLINED', {
+							gender: (userData.gender || DEFAULT_GENDER),
+							name: userData.name,
+						});
+						this.showNotification(notyText);
+					}
+					catch (error)
+					{
+						console.warn('not found userData:', error);
+					}
+				})();
 			}
 		}
-		else if (
-			e.state === UserState.Busy
-			&& Util.isLegacyCall(this.currentCall.provider, this.currentCall.scheme)
-		)
+		else if (e.state === UserState.Busy && this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
 		{
-			this.notificationService?.showUserCallStateNotification(
-				'IM_M_CALL_USER_BUSY',
-				this.currentCall.id,
-				e.userId,
-				DEFAULT_GENDER,
-			);
-		}
-
-		// If a peer leaves Declined/Busy/Failed (e.g. after a re-invite the
-		// user has just accepted), dismiss the matching "user declined|busy|
-		// failed" balloon so it does not linger on screen for the remaining
-		// autoHide window of the previously shown notification.
-		if (
-			e.previousState === UserState.Declined
-			|| e.previousState === UserState.Busy
-			|| e.previousState === UserState.Failed
-		)
-		{
-			if (e.state !== e.previousState)
+			Util.getUser(this.currentCall.id, e.userId).then((userData) =>
 			{
-				this.notificationService?.closeUserCallStateNotification(e.userId);
-			}
+				this.showNotification(Util.getCustomMessage("IM_M_CALL_USER_BUSY", {
+					gender: (userData.gender || DEFAULT_GENDER),
+					name: userData.name
+				}));
+			});
 		}
 	}
 
-	#syncUserStateToPinia(userId, state)
+	_onCallUserMicrophoneState(e)
 	{
-		if (!this.callStore)
+		if (!this.callView)
 		{
 			return;
 		}
-
-		try
+		if (e.userId == this.userId)
 		{
-			this.callStore.setUserState(userId, state);
-
-			if (state === UserState.Connected)
-			{
-				this.callStore.setUserConnectionQuality(userId, 5);
-			}
+			Util.sendLog({
+				description: `Set microphone muted ${!e.microphoneState} on MicrophoneState event`,
+			});
+			Hardware.isMicrophoneMuted = !e.microphoneState;
 		}
-		catch (error)
+		else
 		{
-			console.error('[call.store] Pinia write failed in _onCallUserStateChanged:', error);
+			this.callView.setUserMicrophoneState(e.userId, e.microphoneState);
 		}
+	}
+
+	_onCallUserCameraState(e)
+	{
+		if (!this.callView)
+		{
+			return;
+		}
+		this.callView.setUserCameraState(e.userId, e.cameraState);
 	}
 
 	_onNeedResetMediaDevicesState(e)
@@ -6081,105 +5310,149 @@ export class CallController extends EventEmitter
 		Hardware.isMicrophoneMuted = true;
 		Hardware.isCameraOn = false;
 
-		this.notificationService?.showMediaDevicesResetStateHint();
-	}
-
-	_onRemoteMediaAvailable(e)
-	{
-		this.viewPort?.trackAvailabilityChanged(e.userId, e.kind, e.available);
-	}
-
-	_onRemoteMediaUnavailable(e)
-	{
-		this.viewPort?.trackAvailabilityChanged(e.userId, e.kind, e.available);
-	}
-
-	// Publishing holds the button for as long as the track is being sent. It is a state of the
-	// transport, not a change of what the user is allowed to do, so the picture-in-picture window
-	// is told to stay quiet about it: otherwise every own switch of a device is spoken twice.
-	_onCameraPublishing(e)
-	{
-		if (!this.viewPort)
+		if (this.mediaDevicesResetStateHintBaloon)
 		{
 			return;
 		}
 
-		if (e.publishing)
+		this.mediaDevicesResetStateHintBaloon = BX.UI.Notification.Center.notify({
+			content: Text.encode(BX.message('CALL_MEDIA_DEVICES_RESET_STATE_HINT')),
+			autoHide: false,
+			position: "top-right",
+			closeButton: true,
+		});
+	}
+
+	_onBlockCameraButton()
+	{
+		if (!this.callView)
 		{
-			this.viewPort.blockSwitchCamera({ announce: false });
-		}
-		// The view keeps one blocked flag per button, so releasing our hold must not lift a block another
-		// reason still holds: the right to broadcast video and a legacy mobile participant share this button.
-		else if (Util.havePermissionToBroadcast('cam') && !this.cameraBlockedForLegacyMobile)
-		{
-			this.viewPort.unblockSwitchCamera({ announce: false });
+			return;
 		}
 
-		this.viewPort.updateButtons();
+		this.callView.blockSwitchCamera();
+	}
+
+	_onUnblockCameraButton()
+	{
+		if (!this.callView) {
+			return;
+		}
+
+		this.callView.unblockSwitchCamera();
+	}
+
+	_onBlockMicrophoneButton()
+	{
+		if (!this.callView) {
+			return;
+		}
+
+		this.callView.blockSwitchMicrophone();
+	}
+
+	_onUnblockMicrophoneButton()
+	{
+		if (!this.callView) {
+			return;
+		}
+
+		this.callView.unblockSwitchMicrophone();
+	}
+
+	_onCameraPublishing(e)
+	{
+		if (e.publishing)
+		{
+			this._onBlockCameraButton();
+		}
+		else
+		{
+			this._onUnblockCameraButton();
+		}
+
+		if (this.callView)
+		{
+			this.callView.updateButtons();
+		}
 	}
 
 	_onMicrophonePublishingd(e)
 	{
-		if (!this.viewPort)
+		if (!this.callView)
 		{
 			return;
 		}
 
 		if (e.publishing)
 		{
-			this.viewPort.blockSwitchMicrophone({ announce: false });
+			this._onBlockMicrophoneButton();
 		}
 		else
 		{
-			this.viewPort.unblockSwitchMicrophone({ announce: false });
+			this._onUnblockMicrophoneButton();
 		}
 
-		this.viewPort.updateButtons();
+		if (this.callView)
+		{
+			this.callView.updateButtons();
+		}
+	}
+
+	_onCallUserVideoPaused(e)
+	{
+		if (!this.callView)
+		{
+			return;
+		}
+		this.callView.setUserVideoPaused(e.userId, e.videoPaused);
 	}
 
 	_onCallLocalScreenUpdated(e)
 	{
 		const { track } = e;
-		if (this.viewPort)
+		if (this.callView)
 		{
-			this.viewPort.setLocalStreamVideoTrack(track);
+			this.callView.setLocalStreamVideoTrack(track)
 		}
 	}
 
 	_onCallLocalMediaReceived(e)
 	{
-		this.log(`Received local media stream ${e.tag}`);
+		this.log("Received local media stream " + e.tag);
 
 		this.hasStreamFromCall = true;
 
-		if (this.viewPort)
+		if (this.callView)
 		{
-			const flipVideo = e.tag === 'main' || e.mediaRenderer ? Hardware.enableMirroring : false;
+			const flipVideo = (e.tag === "main" || e.mediaRenderer) ? Hardware.enableMirroring : false;
 
-			this.viewPort.setLocalStream(e);
-			this.viewPort.flipLocalVideo(flipVideo);
+			this.callView.setLocalStream(e);
+			this.callView.flipLocalVideo(flipVideo);
 
-			this.viewPort.setButtonActive('screen', this.currentCall.isScreenSharingStarted());
+			this.callView.setButtonActive("screen", this.currentCall.isScreenSharingStarted());
 			if (this.currentCall.isScreenSharingStarted())
 			{
 				this.screenShareStartTime = new Date();
 				Analytics.getInstance().onScreenShareStarted({
-					...this.#getAnalyticsCallParams(),
+					callId: this._getCallIdentifier(this.currentCall),
+					callType: this.getCallType(),
 				});
 
 				this.togglePictureInPictureCallWindow({ mediaReceived: true });
 
 				if (!DesktopApi.isDesktop())
 				{
-					this.layoutService?.showWebScreenSharePopup(WebScreenSharePopup, this.viewPort.getButtonElement('screen'), () => this._onCallViewToggleScreenSharingButtonClick());
+					this.showWebScreenSharePopup();
 				}
 
-				this.viewPort.updateButtons();
+				this.callView.updateButtons();
 			}
 			else
 			{
 				Analytics.getInstance().onScreenShareStopped({
-					...this.#getAnalyticsCallParams(),
+					callId: this._getCallIdentifier(this.currentCall),
+					callType: this.getCallType(),
 					status: Analytics.AnalyticsStatus.success,
 					screenShareLength: Util.getTimeInSeconds(this.screenShareStartTime),
 				});
@@ -6187,8 +5460,14 @@ export class CallController extends EventEmitter
 
 				this.togglePictureInPictureCallWindow({ mediaReceived: true });
 
-				this.floatingWindowService?.hideScreenShareWindow();
-				this.layoutService?.closeWebScreenSharePopup();
+				if (this.floatingScreenShareWindow)
+				{
+					this.floatingScreenShareWindow.close();
+				}
+				if (this.webScreenSharePopup)
+				{
+					this.webScreenSharePopup.close();
+				}
 				if (this.#isCommonRecordStarted() && this.#canLocalRecord())
 				{
 					BXDesktopSystem.CallRecordStopSharing();
@@ -6197,28 +5476,17 @@ export class CallController extends EventEmitter
 
 			if (!this.currentCall.callFromMobile)
 			{
-				this.viewPort.unblockSwitchCamera();
-				this.viewPort.updateButtons();
+				this.callView.unblockSwitchCamera();
+				this.callView.updateButtons();
 			}
 		}
 
-		if (this.callStore)
-		{
-			try
-			{
-				this.callStore.setMediaState({
-					isScreenSharingActive: Boolean(this.currentCall?.isScreenSharingStarted()),
-				});
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in _onCallLocalMediaReceived:', error);
-			}
-		}
-
-		const hasNoVideoTrack = !e.stream || e.stream?.getVideoTracks().length === 0;
-
-		if (this.currentCall && Hardware.isCameraOn && e.tag === 'main' && hasNoVideoTrack)
+		if (
+			this.currentCall
+			&& Hardware.isCameraOn
+			&& e.tag === 'main'
+			&& e.stream?.getVideoTracks().length === 0
+		)
 		{
 			Hardware.isCameraOn = false;
 		}
@@ -6232,75 +5500,488 @@ export class CallController extends EventEmitter
 	_onCallLocalCameraFlipInDesktop(e)
 	{
 		console.error('FLIPPING LOCAL VIDEO');
-		if (this.viewPort)
+		if (this.callView)
 		{
-			this.viewPort.flipLocalVideo(e);
+			this.callView.flipLocalVideo(e);
 		}
 	}
 
 	_onCallLocalMediaStopped(e)
 	{
-		if (this.viewPort && e.kind === 'audio')
+		if (this.callView && e.kind === 'audio')
 		{
 			Hardware.isMicrophoneMuted = true;
 		}
+	}
 
-		if (this.callStore)
+	#setUserMedia(e)
+	{
+		if (!this.callView)
 		{
-			try
+			Util.sendLog({
+				description: 'trying to do #setUserMedia, but callView is not initialized yet',
+				userId: e.userId,
+				kind: e.kind,
+			});
+			return;
+		}
+
+		if ('track' in e)
+		{
+			this.callView.setUserMedia(e.userId, e.kind, e.track);
+
+			return;
+		}
+
+		if ('mediaRenderer' in e)
+		{
+			const kind = e.mediaRenderer.kind;
+			const audioTrack = e.mediaRenderer.stream?.getAudioTracks()?.[0];
+			const videoTrack = e.mediaRenderer.stream?.getVideoTracks()?.[0];
+
+			if ((kind === 'audio' || kind === 'sharingAudio') && audioTrack)
 			{
-				this.callStore.setMediaState({
-					isScreenSharingActive: Boolean(this.currentCall?.isScreenSharingStarted()),
-				});
+				this.callView.setUserMedia(e.userId, kind, audioTrack);
 			}
-			catch (error)
+			else if ((kind === 'video' || kind === 'sharing') && videoTrack)
 			{
-				console.error('[call.store] Pinia write failed in _onCallLocalMediaStopped:', error);
+				this.callView.setVideoRenderer(e.userId, e.mediaRenderer);
 			}
 		}
 	}
 
+	_onCallRemoteMediaReceived(e)
+	{
+		if (this.onCallViewRenderToMediaReceived)
+		{
+			const style = 'background-color: #00F; color: white;'
+			console.log(`%c[debug] Time from view render to the first media received: ${Date.now() - this.onCallViewRenderToMediaReceived} ms`, style);
+
+			this.onCallViewRenderToMediaReceived = null;
+		}
+
+		if (this.onConnectToCallClick)
+		{
+			const style = 'background-color: #AA00AA; color: white;'
+			console.log(`%c[debug] Time from click to the first media received: ${Date.now() - this.onConnectToCallClick} ms`, style);
+
+			this.onConnectToCallClick = null;
+		}
+
+		this.#setUserMedia(e);
+	}
+
+	_onCallRemoteMediaStopped(e)
+	{
+		if (this.callView)
+		{
+			if ('mediaRenderer' in e)
+			{
+				if (e.kind === 'video' || e.kind === 'sharing')
+				{
+					e.mediaRenderer.stream = null;
+					this.callView.setVideoRenderer(e.userId, e.mediaRenderer);
+				}
+			}
+			else
+			{
+				this.callView.setUserMedia(e.userId, e.kind, null);
+			}
+		}
+	}
+
+	isLegacyCall(provider, scheme = null): boolean
+	{
+		if (scheme)
+		{
+			return scheme === CallScheme.classic;
+		}
+
+		const isLegacyPlainCall = provider === Provider.Plain && !CallSettingsManager.isJwtInPlainCallsEnabled();
+		const isLegacyBitrixCall = provider === Provider.Bitrix && !CallSettingsManager.jwtCallsEnabled;
+
+		return isLegacyPlainCall || isLegacyBitrixCall;
+	}
+
+	_getCallIdentifier(call)
+	{
+		if (!call)
+		{
+			return null;
+		}
+
+		return this.isLegacyCall(call.provider, call.scheme) ? call.id : call.uuid;
+	}
+
+	#prepareLocalStream(provider, fallback = false)
+	{
+		const video = {};
+
+		if (Hardware.defaultCamera)
+		{
+			video.deviceId = { exact: Hardware.defaultCamera };
+		}
+
+		if (!fallback)
+		{
+			video.width = { ideal: 1280 };
+			video.height = { ideal: 720 };
+		}
+
+		const isNotSupportDevicesListBeforeStream = UnsupportedBrowserFeatures.isNotSupportDevicesListBeforeStream;
+		const constraints = { audio: isNotSupportDevicesListBeforeStream, video };
+		CallStreamManager.getUserMedia(constraints).then((stream) => {
+			this.localStream = stream;
+
+			if (!this.currentCall && !this.initCallPromise)
+			{
+				this.#stopLocalStream();
+			}
+			else if (this.callView)
+			{
+				this.#setLocalStream(provider);
+			}
+
+			if (isNotSupportDevicesListBeforeStream)
+			{
+				this.#onGetUserMediaEnded();
+			}
+		}).catch((error) => {
+			this.log(`Attempt to get video (fallback: ${Boolean(fallback)}) for call before it has been created failed`, error);
+			if (!fallback)
+			{
+				this.#prepareLocalStream(provider, true);
+			}
+		});
+	}
+
+	#setLocalStream(provider)
+	{
+		const isLegacyCall = this.isLegacyCall(provider);
+		const streamData = {
+			stream: this.localStream,
+			tag: 'main',
+			flipVideo: Hardware.enableMirroring,
+		};
+
+		if (provider !== Provider.Plain || !isLegacyCall)
+		{
+			const mediaRenderer = new MediaRenderer({
+				track: this.localStream.getVideoTracks()[0],
+				kind: 'video',
+			});
+			streamData.mediaRenderer = mediaRenderer;
+			streamData.stream = mediaRenderer.stream;
+		}
+
+		this.callView.setLocalStream(streamData);
+	}
+
+	#stopLocalStream()
+	{
+		if (this.localStream)
+		{
+			Util.sendLog({ description: 'Stop local media stream' });
+			Util.stopMediaStream(this.localStream);
+			this.localStream = null;
+		}
+	}
+
+	_onCallBadNetworkIndicator(e)
+	{
+		if (this.callView)
+		{
+			this.callView.setBadNetworkIndicator(e.userId, e.badNetworkIndicator);
+		}
+	}
+
+	_onCallConnectionQualityChanged(e)
+	{
+		this.clearConnectionQualityTimer(e.userId);
+
+		this.callView.setUserConnectionQuality(e.userId, e.score);
+	}
+
 	_onCallToggleRemoteParticipantVideo(e)
 	{
-		this.notificationService?.handleRemoteParticipantVideoToggle(e.isVideoShown);
+		if (this.toogleParticipantsVideoBaloon)
+		{
+			if (e.isVideoShown)
+			{
+				this._closeParticipantsVideoBaloon();
+			}
+
+			return;
+		}
+
+		if (!e.isVideoShown)
+		{
+			this.toogleParticipantsVideoBaloon = BX.UI.Notification.Center.notify({
+				content: Text.encode(BX.message('IM_M_CALL_REMOTE_PARTICIPANTS_VIDEO_MUTED')),
+				autoHide: false,
+				position: "top-right",
+				closeButton: false,
+			})
+		}
+	}
+
+	_closeParticipantsVideoBaloon()
+	{
+		if (this.toogleParticipantsVideoBaloon)
+		{
+			this.toogleParticipantsVideoBaloon.close();
+			this.toogleParticipantsVideoBaloon = null;
+		}
+	}
+
+	_onCallUserVoiceStarted(e)
+	{
+		if (e.local)
+		{
+			if (this.currentCall.muted && this.isMutedPopupAllowed())
+			{
+				this.showMicMutedNotification();
+			}
+
+			if (this.currentCall.muted)
+			{
+				return;
+			}
+		}
+
+		this.talkingUsers[e.userId] = true;
+		if (this.callView)
+		{
+			this.callView.setUserTalking(e.userId, true);
+			if (e.userId == this.callView.localUser.id)
+			{
+				this.callView.setUserFloorRequestState(e.userId, false);
+			}
+
+		}
+		if (this.floatingWindow)
+		{
+			this.floatingWindow.setTalking(Object.keys(this.talkingUsers).map(function (id)
+			{
+				return Number(id);
+			}));
+		}
+	}
+
+	_onCallUserVoiceStopped(e)
+	{
+		if (this.talkingUsers[e.userId])
+		{
+			delete this.talkingUsers[e.userId];
+		}
+		if (this.callView)
+		{
+			this.callView.setUserTalking(e.userId, false);
+		}
+		if (this.floatingWindow)
+		{
+			this.floatingWindow.setTalking(Object.keys(this.talkingUsers).map(function (id)
+			{
+				return Number(id);
+			}));
+		}
 	}
 
 	_onBlockUnblockCamMicButtons()
 	{
 		if (Util.havePermissionToBroadcast('cam'))
 		{
-			this.buttonStateService?.unblockCameraButton();
+			this._onUnblockCameraButton();
 		}
 		else
 		{
-			this.buttonStateService?.blockCameraButton();
+			this._onBlockCameraButton();
 		}
 
 		if (Util.havePermissionToBroadcast('mic'))
 		{
-			this.buttonStateService?.unblockMicrophoneButton();
+			this._onUnblockMicrophoneButton();
 		}
 		else
 		{
-			this.buttonStateService?.blockMicrophoneButton();
+			this._onBlockMicrophoneButton();
 		}
 	}
 
 	_onTurnOnCamera(e)
 	{
-		this._onCallViewToggleVideoButtonClickHandler({ video: true, calledProgrammatically: true });
+		this._onCallViewToggleVideoButtonClickHandler({video: true, calledProgrammatically: true});
+	}
+
+	_onAllParticipantsAudioMuted(e)
+	{
+		const userModel = this.callView.userRegistry.get(e.userId);
+
+		let content = '<div class = "bx-call-view-participants-control-stream-notify-icon bx-call-view-mic-muted"></div>'
+			+ (Text.encode(Util.getCustomMessage("CALL_USER_TURNED_OFF_MIC_FOR_ALL_MSGVER_1", {
+				gender: (userModel.data.gender? userModel.data.gender.toUpperCase() : DEFAULT_GENDER),
+				name: userModel.data.name
+			})));
+
+		if (content && (!e.reason || e.reason !== 'settings'))
+		{
+			this.createCallControlNotify({content: content, isAllow: false});
+		}
+
+		if (Util.isRegularUser(Util.getCurrentUserRole()))
+		{
+			this._onCallViewToggleMuteHandler({muted: true, calledProgrammatically: true});
+		}
+	}
+
+	_onAllParticipantsVideoMuted(e)
+	{
+
+		const userModel = this.callView.userRegistry.get(e.userId);
+
+		let content = '<div class = "bx-call-view-participants-control-stream-notify-icon bx-call-view-cam-muted"></div>'
+			+ (Text.encode(Util.getCustomMessage("CALL_USER_TURNED_OFF_CAM_FOR_ALL_MSGVER_1", {
+				gender: (userModel.data.gender? userModel.data.gender.toUpperCase() : DEFAULT_GENDER),
+				name: userModel.data.name
+			})));
+
+		if (content && (!e.reason || e.reason !== 'settings'))
+		{
+			this.createCallControlNotify({content: content, isAllow: false});
+		}
+
+		if (Util.isRegularUser(Util.getCurrentUserRole()))
+		{
+			this._onCallViewToggleVideoButtonClickHandler({video: false, calledProgrammatically: true});
+		}
+	}
+
+	_onAllParticipantsScreenshareMuted(e)
+	{
+		const userModel = this.callView.userRegistry.get(e.userId);
+
+		let content = '<div class = "bx-call-view-participants-control-stream-notify-icon bx-call-view-cam-muted"></div>'
+			+ (Text.encode(Util.getCustomMessage("CALL_USER_TURNED_OFF_SCREENSHARE_FOR_ALL_MSGVER_1", {
+				gender: (userModel.data.gender? userModel.data.gender.toUpperCase() : DEFAULT_GENDER),
+				name: userModel.data.name
+			})));
+
+		if (content && (!e.reason || e.reason !== 'settings'))
+		{
+			this.createCallControlNotify({content: content, isAllow: false});
+		}
+
+		if (this.currentCall.isScreenSharingStarted() && Util.isRegularUser(Util.getCurrentUserRole()))
+		{
+			this._onCallViewToggleScreenSharingButtonClick();
+		}
+	}
+
+	_onParticipantMuted(e)
+	{
+		if (e.data?.track.muted) // tbh always should be in "true"..
+		{
+			let contentIcon = 'mic';
+			let contentPhrase = '';
+			const initiatorUserModel = this.callView.userRegistry.get(e.data.fromUserId);
+			const targetUserModel = this.callView.userRegistry.get(e.data.toUserId);
+			const initiatorGender = (initiatorUserModel.data.gender ? initiatorUserModel.data.gender.toUpperCase() : DEFAULT_GENDER);
+
+			if (e.data.toUserId == CallEngine.getCurrentUserId())
+			{
+				if (e.data.track.type === 0)
+				{
+					contentPhrase = 'CALL_CONTROL_MODERATOR_TURNED_OFF_YOUR_MIC_MSGVER_1' + '_' + initiatorGender;
+					this._onCallViewToggleMuteHandler({muted: true, calledProgrammatically: true});
+				}
+				else if (e.data.track.type === 1)
+				{
+					contentIcon = 'cam';
+					contentPhrase = 'CALL_CONTROL_MODERATOR_TURNED_OFF_YOUR_CAM_MSGVER_1' + '_' + initiatorGender;
+					this._onCallViewToggleVideoButtonClickHandler({video: false, calledProgrammatically: true});
+				}
+				else if (e.data.track.type === 2)
+				{
+					contentIcon = 'screenshare';
+					contentPhrase = 'CALL_CONTROL_MODERATOR_TURNED_OFF_YOUR_SCREENSHARE' + '_' + initiatorGender;
+					if (this.currentCall.isScreenSharingStarted())
+					{
+						this._onCallViewToggleScreenSharingButtonClick();
+					}
+				}
+			}
+			else
+			{
+				if (e.data.fromUserId == CallEngine.getCurrentUserId())
+				{
+					if (e.data.track.type === 0)
+					{
+						contentPhrase = 'CALL_CONTROL_YOU_TURNED_OFF_USER_MIC';
+					}
+					else if (e.data.track.type === 1)
+					{
+						contentIcon = 'cam';
+						contentPhrase = 'CALL_CONTROL_YOU_TURNED_OFF_USER_CAM';
+					}
+					else if (e.data.track.type === 2)
+					{
+						contentIcon = 'screenshare';
+						contentPhrase = 'CALL_CONTROL_YOU_TURNED_OFF_USER_SCREENSHARE';
+					}
+				}
+				else
+				{
+					if (e.data.track.type === 0)
+					{
+						contentPhrase = 'CALL_CONTROL_MODERATOR_TURNED_OFF_USER_MIC_MSGVER_1' + '_' + initiatorGender;
+					}
+					else if (e.data.track.type === 1)
+					{
+						contentIcon = 'cam';
+						contentPhrase = 'CALL_CONTROL_MODERATOR_TURNED_OFF_USER_CAM_MSGVER_1' + '_' + initiatorGender;
+					}
+					else if (e.data.track.type === 2)
+					{
+						contentIcon = 'screenshare';
+						contentPhrase = 'CALL_CONTROL_MODERATOR_TURNED_OFF_USER_SCREENSHARE' + '_' + initiatorGender;
+					}
+				}
+			}
+
+			let content =
+				'<div class = "bx-call-view-participants-control-stream-notify-icon bx-call-view-'+contentIcon+'-muted"></div>'
+				+ (Text.encode(Util.getCustomMessage(contentPhrase, {
+					gender: initiatorGender,
+					initiator_name: initiatorUserModel.data.name,
+					target_name: targetUserModel.data.name,
+				})));
+
+			this.createCallControlNotify({content: content, isAllow: false});
+		}
 	}
 
 	_onYouMuteAllParticipants(e)
 	{
-		this.notificationService?.showYouMuteAllNotification(e);
+		let typesOfMute = {0: 'mic', 1: 'cam', 2: 'screenshare'};
+		let typesOfMuteMessage = {0: 'CALL_YOU_TURNED_OFF_MIC_FOR_ALL_MSGVER_1', 1: 'CALL_YOU_TURNED_OFF_CAM_FOR_ALL_MSGVER_1', 2: 'CALL_YOU_TURNED_OFF_SCREENSHARE_FOR_ALL_MSGVER_1'};
+
+		let content = '<div class = "bx-call-view-participants-control-stream-notify-icon bx-call-view-'+(typesOfMute[e.data.track.type])+'-muted"></div>'
+		+ (BX.message[(typesOfMuteMessage[e.data.track.type])]);
+
+		this.createCallControlNotify({content: content, isAllow: false});
 	}
 
 	_onUserPermissionsChanged(e)
 	{
+		const initiatorUserModel = this.callView.userRegistry.get(e.data.fromUserId);
+		const initiatorGender = (initiatorUserModel.data.gender ? initiatorUserModel.data.gender.toUpperCase() : DEFAULT_GENDER);
+
+		let contentPhrase = 'CALL_ADMIN_ALLOWED_TURN_ON_ALL_FOR_YOU_BY_HANDRAISE_' + initiatorGender;
+
 		if (!e.data.allow)
 		{
-			const floorState = this.viewPort.getUserFloorRequestState(CallEngine.getCurrentUserId());
+			contentPhrase = 'CALL_ADMIN_NOT_ALLOWED_TURN_ON_ALL_FOR_YOU_BY_HANDRAISE_' + initiatorGender;
+			const floorState = this.callView.getUserFloorRequestState(CallEngine.getCurrentUserId());
 
 			if (floorState)
 			{
@@ -6308,47 +5989,56 @@ export class CallController extends EventEmitter
 			}
 		}
 
-		this.notificationService?.showPermissionsChangedNotification(e.data);
+		const content = Text.encode(Util.getCustomMessage(contentPhrase, {
+			gender: initiatorGender,
+			initiator_name: initiatorUserModel.data.name,
+		}));
 
-		if (this.viewPort)
+		if (content)
 		{
-			this.viewPort.setUserPermissionToSpeakState(e.data.toUserId, e.data.allow);
+			this.createCallControlNotify({content: content, isAllow: e.data.allow});
 		}
 
-		this.viewPort.updateButtons();
+		if (this.callView)
+		{
+			this.callView.setUserPermissionToSpeakState(e.data.toUserId, e.data.allow);
+		}
+
+		this.callView.updateButtons();
 		this._onBlockUnblockCamMicButtons();
 	}
 
 	_onUserRoleChanged(e)
 	{
-		const currentUserId = CallEngine.getCurrentUserId();
-		const content = this.notificationService?.getRoleChangedNotificationContent(e.data, currentUserId);
-
-		if (content !== null && content !== undefined)
+		if (e.data.toUserId == CallEngine.getCurrentUserId())
 		{
 			const newRole = e.data.role.toUpperCase();
 
 			if (newRole === Util.UsersRoles.ADMIN || newRole === Util.UsersRoles.MANAGER)
 			{
+				const content = BX.message('CALL_YOU_HAVE_BEEN_APPOINTED_AS_ADMIN');
+
 				this.promotedToAdminTimeout = setTimeout(
-					() => this.notificationService?.createCallControlNotify(
-						{ content, isAllow: true }
-					),
-					this.promotedToAdminTimeoutValue,
+					() => this.createCallControlNotify({content: content, isAllow: true}),
+					this.promotedToAdminTimeoutValue
 				);
-				this.notificationService?.closeRiseYouHandToTalkPopup();
+
+				if (this.riseYouHandToTalkPopup)
+				{
+					this.riseYouHandToTalkPopup.close();
+					this.riseYouHandToTalkPopup = null;
+				}
 			}
-			else
+			else if (newRole === Util.UsersRoles.USER)
 			{
-				this.notificationService?.createCallControlNotify(
-					{ content }
-				);
+				const content = BX.message('CALL_YOU_HAVE_BEEN_APPOINTED_AS_USER');
+				this.createCallControlNotify({content: content});
 			}
 
-			if (this.viewPort)
+			if (this.callView)
 			{
-				this.viewPort.updateButtons();
-				this.viewPort.updateFloorRequestNotification();
+				this.callView.updateButtons();
+				this.callView.updateFloorRequestNotification();
 			}
 
 			this._onBlockUnblockCamMicButtons();
@@ -6357,11 +6047,101 @@ export class CallController extends EventEmitter
 
 	_onRoomSettingsChanged(e)
 	{
-		const result = this.notificationService?.showRoomSettingsChangedNotification(e.data, this.currentCall.userId);
+		let typesOfMute = {'audio': 'mic', 'video': 'cam', 'screen_share': 'screenshare'};
 
-		if (this.viewPort && !result?.isAllow)
+		let content = '';
+		let isAllow = false;
+
+		const initiatorUserModel = this.callView.userRegistry.get(e.data.fromUserId);
+		const initiatorGender = (initiatorUserModel.data.gender ? initiatorUserModel.data.gender.toUpperCase() : DEFAULT_GENDER);
+
+		if (e.data.eft === true)
 		{
-			this.viewPort.setAllUserPermissionToSpeakState(false);
+			if (e.data.fromUserId == this.currentCall.userId)
+			{
+				const typesOfMuteMessage =
+				{
+					'audio': 'CALL_YOU_PROHIBITED_MIC_FOR_ALL_BY_SETTINGS',
+					'video': 'CALL_YOU_PROHIBITED_CAM_FOR_ALL_BY_SETTINGS',
+					'screen_share': 'CALL_YOU_PROHIBITED_SCREENSHARE_FOR_ALL_BY_SETTINGS',
+				};
+
+				content = '<div class = "bx-call-view-participants-control-stream-notify-icon bx-call-view-'+(typesOfMute[e.data.act])+'-muted"></div>'
+				+ (BX.message[(typesOfMuteMessage[e.data.act])]);
+
+			}
+			else
+			{
+				const typesOfMuteMessage =
+				{
+					'audio': 'CALL_ADMIN_PROHIBITED_MIC_FOR_ALL_BY_SETTINGS',
+					'video': 'CALL_ADMIN_PROHIBITED_CAM_FOR_ALL_BY_SETTINGS',
+					'screen_share': 'CALL_ADMIN_PROHIBITED_SCREENSHARE_FOR_ALL_BY_SETTINGS',
+				};
+
+				let contentPhrase = typesOfMuteMessage[e.data.act] + '_' + initiatorGender;
+
+				content = '<div class = "bx-call-view-participants-control-stream-notify-icon bx-call-view-'+(typesOfMute[e.data.act])+'-muted"></div>'
+				+ (Text.encode(Util.getCustomMessage(contentPhrase, {
+					gender: initiatorGender,
+					initiator_name: initiatorUserModel.data.name,
+				})));
+			}
+		}
+		else
+		{
+			isAllow = true;
+			if (e.data.fromUserId == this.currentCall.userId)
+			{
+				if (this.riseYouHandToTalkPopup)
+				{
+					this.riseYouHandToTalkPopup.close();
+					this.riseYouHandToTalkPopup = null;
+				}
+				const typesOfMuteMessage =
+				{
+					'audio': 'CALL_YOU_ALLOWED_MIC_FOR_ALL_BY_SETTINGS',
+					'video': 'CALL_YOU_ALLOWED_CAM_FOR_ALL_BY_SETTINGS',
+					'screen_share': 'CALL_YOU_ALLOWED_SCREENSHARE_FOR_ALL_BY_SETTINGS',
+				};
+
+				content = '<div class = "bx-call-view-participants-control-stream-notify-icon bx-call-view-'+(typesOfMute[e.data.act])+'-unmuted"></div>'
+				+ (BX.message[(typesOfMuteMessage[e.data.act])]);
+			}
+			else
+			{
+				const typesOfMuteMessage =
+				{
+					'audio': 'CALL_ADMIN_ALLOWED_MIC_FOR_ALL_BY_SETTINGS',
+					'video': 'CALL_ADMIN_ALLOWED_CAM_FOR_ALL_BY_SETTINGS',
+					'screen_share': 'CALL_ADMIN_ALLOWED_SCREENSHARE_FOR_ALL_BY_SETTINGS',
+				};
+
+				let contentPhrase = typesOfMuteMessage[e.data.act] + '_' + initiatorGender;
+
+				content = '<div class = "bx-call-view-participants-control-stream-notify-icon bx-call-view-'+(typesOfMute[e.data.act])+'-unmuted"></div>'
+				+ (Text.encode(Util.getCustomMessage(contentPhrase, {
+					gender: initiatorGender,
+					initiator_name: initiatorUserModel.data.name,
+				})));
+
+				if (this.riseYouHandToTalkPopup && e.data.act === 'audio')
+				{
+					this.riseYouHandToTalkPopup.close();
+					this.riseYouHandToTalkPopup = null;
+				}
+
+			}
+		}
+
+		if (this.callView && !isAllow)
+		{
+			this.callView.setAllUserPermissionToSpeakState(false);
+		}
+
+		if (content)
+		{
+			this.createCallControlNotify({content: content, isAllow: isAllow});
 		}
 
 		if (this.participantsPermissionPopup)
@@ -6371,22 +6151,148 @@ export class CallController extends EventEmitter
 
 		if (e.data.eft === true && e.data.act === 'audio' && !Util.havePermissionToBroadcast('mic'))
 		{
-			this.lastCalledChangeSettingsUserName = result?.initiatorName ?? '';
-			this.notificationService?.showRiseYouHandToTalkNotification({
-				initiatorName: this.lastCalledChangeSettingsUserName,
-				bindElement: this.layoutService?.isFolded ? null : this.viewPort?.buttons?.microphone?.elements?.icon,
-			});
+			this.lastCalledChangeSettingsUserName = initiatorUserModel.data.name;
+			this.showRiseYouHandToTalkNotification({initiatorName: this.lastCalledChangeSettingsUserName});
 		}
 
-		this.viewPort.updateButtons();
+		this.callView.updateButtons();
 		this._onBlockUnblockCamMicButtons();
+	}
+
+	_afterOpenParticipantsPermissionPopup()
+	{
+		if (this.participantsPermissionPopup)
+			{
+			let balloons = BX.UI.Notification.Center.balloons;
+
+			for (let baloonId in balloons)
+			{
+				balloons[baloonId].container?.classList.add(BALLOON_OFFSET_CLASS_NAME);
+				balloons[baloonId].offsetClassNameSetted = true;
+			}
+		}
+	}
+
+	_afterCloseParticipantsPermissionPopup()
+	{
+		let balloons = BX.UI.Notification.Center.balloons;
+
+		for (let baloonId in balloons)
+		{
+			balloons[baloonId].container?.classList.remove(BALLOON_OFFSET_CLASS_NAME);
+			balloons[baloonId].offsetClassNameSetted = false;
+		}
+	}
+
+	createCallControlNotify(_p)
+	{
+		if (!this.callView)
+		{
+			return;
+		}
+
+		let balloonClassName = 'ui-notification-balloon-content bx-call-control-notification ';
+
+		if (_p.isAllow === false)
+		{
+			balloonClassName += 'bx-call-control-notification-disallow ';
+		}
+		else if (_p.isAllow === true)
+		{
+			balloonClassName += 'bx-call-control-notification-allow ';
+		}
+
+		BX.UI.Notification.Center.notify({
+			content: _p.content,
+			position: "top-right",
+			autoHideDelay: 8000,
+			category: _p.category || '',
+			closeButton: true,
+			render: function() {
+
+				const actions = this.getActions().map(action => action.getContainer());
+
+				return BX.create("div", {
+					props: {
+						className: balloonClassName,
+					},
+					children: [
+						BX.create("div", {
+							props: {
+								className: "ui-notification-balloon-message",
+							},
+							html: this.getContent(),
+						}),
+						BX.create("div", {
+							props: {
+								className: "ui-notification-balloon-actions"
+							},
+							children: actions
+						}),
+						this.isCloseButtonVisible() ?  this.getCloseButton(): null
+					]
+				});
+			},
+		});
+
+		this._afterOpenParticipantsPermissionPopup();
 	}
 
 	_onUserStatsReceived(e)
 	{
-		if (this.viewPort)
+		if (this.callView)
 		{
-			this.viewPort.setUserStats(e.userId, e.report, e.mediaServerId);
+			this.callView.setUserStats(e.userId, e.report);
+		}
+	}
+
+	_onTrackSubscriptionFailed(e)
+	{
+		if (this.callView)
+		{
+			this.callView.setTrackSubscriptionFailed(e);
+		}
+	}
+
+	_onCallUserScreenState(e)
+	{
+		if (this.callView)
+		{
+			this.callView.setUserScreenState(e.userId, e.screenState);
+		}
+		if (e.userId == CallEngine.getCurrentUserId())
+		{
+			this.callView.setButtonActive("screen", e.screenState);
+
+			if (e.screenState)
+			{
+				if (!DesktopApi.isDesktop())
+				{
+					this.showWebScreenSharePopup();
+				}
+			}
+			else
+			{
+				if (this.floatingScreenShareWindow)
+				{
+					this.floatingScreenShareWindow.close();
+				}
+				if (this.webScreenSharePopup)
+				{
+					this.webScreenSharePopup.close();
+				}
+				if (this.#isCommonRecordStarted() && this.#canLocalRecord())
+				{
+					BXDesktopSystem.CallRecordStopSharing();
+				}
+			}
+
+			if (this.currentCall && this.currentCall.provider === 'Plain')
+			{
+				this.togglePictureInPictureCallWindow();
+			}
+
+			this.callView.updateButtons();
 		}
 	}
 
@@ -6402,7 +6308,7 @@ export class CallController extends EventEmitter
 	 * @param { string } event.commonRecordState.date.start
 	 * @param { Array } event.commonRecordState.date.pause
 	 * @param { number } event.userId
-	 */
+ 	 */
 
 	#onCallUserCommonRecordState(event)
 	{
@@ -6415,6 +6321,7 @@ export class CallController extends EventEmitter
 		const { state, userId: initiatorId } = commonRecordState;
 
 		this.commonRecord.state = state;
+		this.callView.setCommonRecordState(commonRecordState);
 		this.commonRecord.initiatorId = initiatorId;
 
 		if (Util.isCommonRecordStateInactive(state))
@@ -6427,28 +6334,26 @@ export class CallController extends EventEmitter
 			this.commonRecord.info = commonRecordState;
 		}
 
-		if (this.callStore)
+		// if (CallCloudRecord.serviceEnabled)
+		// {
+		// 	if (state === CallCommonRecordState.Started && initiatorId !== this.userId)
+		// 	{
+		// 		this.callView.showCommonRecordStartModal();
+		// 	}
+		//
+		// 	return;
+		// }
+
+		if (!this.commonRecord.notifyShowed && state === CallCommonRecordState.Started && initiatorId !== this.userId)
 		{
-			try
-			{
-				this.callStore.setRecordState({
-					state: this.commonRecord.state,
-					type: this.commonRecord.type ?? null,
-					initiatorId: this.commonRecord.initiatorId ?? null,
-				});
-			}
-			catch (error)
-			{
-				console.error('[call.store] Pinia write failed in recording handler:', error);
-			}
+			this.commonRecord.notifyShowed = true;
+			this.callView.showCommonRecordStartNotify(initiatorId);
 		}
 
-		this.recordingUiService?.updateView(commonRecordState, {
-			type: 'localRecord',
-			initiatorId,
-			currentUserId: this.userId,
-			state,
-		});
+		if (Util.isCommonRecordStateInactive(state) && initiatorId !== this.userId)
+		{
+			this.commonRecord.notifyShowed = false;
+		}
 
 		if (!this.#canLocalRecord() || userId !== this.userId)
 		{
@@ -6456,71 +6361,243 @@ export class CallController extends EventEmitter
 		}
 
 		const isStartedByMe = state === CallCommonRecordState.Started && initiatorId === this.userId;
+		const isStopped = state === CallCommonRecordState.Stopped;
 
 		if (isStartedByMe)
 		{
-			this.recordingUiService?.handleLocalRecordStart({
-				...this.#getAnalyticsCallParams(),
-				callApiId: this.currentCall.id,
-				callUuid: this.currentCall.uuid,
-				dialogId: this.currentCall.associatedEntity.id,
-				dialogName: this.currentCall.associatedEntity.name,
-				formatRecordDate: this.formatRecordDate,
-				recordType: this.commonRecord.type,
-				isMicrophoneMuted: Hardware.isMicrophoneMuted,
+			const callType = this.getCallType();
+			const callId = this._getCallIdentifier(this.currentCall);
+			const { id: dialogId, name: dialogName } = this.currentCall.associatedEntity;
+
+			const callDate = BX?.date.format(this.formatRecordDate) || BX.Main.Date.format(this.formatRecordDate);
+
+			let fileName = Loc.getMessage('IM_CALL_RECORD_NAME');
+			if (fileName)
+			{
+				fileName = fileName
+					.replace('#CHAT_TITLE#', dialogName)
+					.replace('#CALL_ID#', callId)
+					.replace('#DATE#', callDate)
+				;
+			}
+			else
+			{
+				fileName = `call_record_${callId}`;
+			}
+
+			BX.ajax.runAction('call.Call.onStartRecord', { data: { callId: this.currentCall.id, callUuid: this.currentCall.uuid } });
+
+			Analytics.getInstance().onRecordStart({ callId, callType, recordType: this.commonRecord.type, errorCode: null });
+
+			BXDesktopSystem.CallRecordStart({
+				windowId: View.RecordSource.Chat,
+				fileName,
+				callId,
+				callDate,
+				dialogId,
+				dialogName,
+				video: this.commonRecord.type !== CallCommonRecordType.Audio,
+				muted: Hardware.isMicrophoneMuted,
+				cropTop: 72,
+				cropBottom: 90,
+				shareMethod: 'im.disk.record.share',
+				callType,
 			});
 
 			return;
 		}
 
-		if (state === CallCommonRecordState.Stopped)
+		if (isStopped)
 		{
-			this.recordingUiService?.trackLocalRecordStop(
-				Util.getCallIdentifier(this.currentCall),
-				this.getCallType(),
-				this.commonRecord.info,
-			);
+			Analytics.getInstance().onRecordStop({
+				callId: this._getCallIdentifier(this.currentCall),
+				callType: this.getCallType(),
+				subSection: Analytics.AnalyticsSubSection.window,
+				element: Analytics.AnalyticsElement.recordButton,
+				recordTime: Util.getRecordTimeText(this.commonRecord.info, true),
+			});
 
 			this.#stopCommonRecord();
 		}
 	}
 
-	_onNetworkProblem() {}
+	_onCallUserFloorRequest(e)
+	{
+		if (this.callView)
+		{
+			this.callView.setUserFloorRequestState(e.userId, e.requestActive);
+		}
+	}
+
+	_onCallFailure(e)
+	{
+		const errorCode = e.code || e.name || e.error;
+
+		let errorMessage = '';
+		let isUnknownError = false;
+
+		if (e.name === 'VoxConnectionError' || e.name === 'AuthResult')
+		{
+			Util.reportConnectionResult(e.call.id, false);
+		}
+
+		switch (errorCode)
+		{
+			case StartCallErrorCode.ErrorUnexpectedAnswer:
+				errorMessage = Loc.getMessage('IM_CALL_ERROR_UNEXPECTED_ANSWER');
+				break;
+
+			case StartCallErrorCode.BlankAnswerWithErrorCode:
+				errorMessage = Loc.getMessage('IM_CALL_ERROR_BLANK_ANSWER');
+				break;
+
+			case StartCallErrorCode.BlankAnswer:
+				errorMessage = Loc.getMessage('IM_CALL_ERROR_BLANK_ANSWER');
+				break;
+
+			case StartCallErrorCode.AccessDenied:
+				errorMessage = Loc.getMessage('IM_CALL_ERROR_ACCESS_DENIED');
+				break;
+
+			case StartCallErrorCode.NoWebrtc:
+				errorMessage = Loc.getMessage(this.isHttps ? 'IM_CALL_NO_WEBRT' : 'IM_CALL_ERROR_HTTPS_REQUIRED');
+				break;
+
+			case StartCallErrorCode.UnknownError:
+				isUnknownError = true;
+				errorMessage = Loc.getMessage('IM_CALL_ERROR_UNKNOWN');
+				break;
+
+			case StartCallErrorCode.NetworkError:
+				errorMessage = Loc.getMessage('IM_CALL_ERROR_NETWORK');
+				break;
+
+			case StartCallErrorCode.NotAllowedError:
+				errorMessage = Loc.getMessage('IM_CALL_ERROR_HARDWARE_ACCESS_DENIED');
+				break;
+
+			case StartCallErrorCode.NotReadableError:
+				errorMessage = Loc.getMessage('IM_CALL_ERROR_HARDWARE');
+				break;
+
+			default:
+				if (errorCode === StartCallErrorCode.AuthorizeError || e.name === 'AuthResult')
+				{
+					errorMessage = Loc.getMessage('IM_CALL_ERROR_AUTHORIZATION');
+				}
+				else if (errorCode == 403 && e.name === 'Failed')
+				{
+					errorMessage = Loc.getMessage('IM_CALL_ERROR_HARDWARE_ACCESS_DENIED');
+				}
+				else
+				{
+					isUnknownError = true;
+					errorMessage = Loc.getMessage('IM_CALL_ERROR_UNKNOWN_WITH_CODE', { '#ERROR_CODE#': errorCode });
+				}
+		}
+
+		if (this.callView)
+		{
+			if (isUnknownError)
+			{
+				this.callView.showSelfTest();
+			}
+			else if (errorCode === DisconnectReason.SecurityKeyChanged)
+			{
+				this.callView.showSecurityKeyError();
+			}
+			else
+			{
+				this.callView.showFatalError({ text: errorMessage });
+			}
+		}
+		else
+		{
+			this.showNotification(errorMessage);
+		}
+
+		this.messengerFacade.stopRepeatSound('dialtone');
+		this.autoCloseCallView = false;
+		if (this.currentCall)
+		{
+			this.removeVideoStrategy();
+			this.removeCallEvents();
+
+			if (this.currentCallIsNew && this.isLegacyCall(this.currentCall.provider, this.currentCall.scheme))
+			{
+				BX.ajax.runAction('call.CallManager.interrupt', { data: { callId: this.currentCall.id } });
+			}
+
+			this.currentCall.destroy();
+			this.currentCall = null;
+			this.currentCallIsNew = false;
+		}
+
+		if (this.promotedToAdminTimeout)
+		{
+			clearTimeout(this.promotedToAdminTimeout);
+		}
+
+		Hardware.isMicrophoneMuted = false;
+	}
+
+	_onNetworkProblem()
+	{
+
+	}
+
+	_onMicrophoneLevel(e)
+	{
+		if (this.callView)
+		{
+			this.callView.setMicrophoneLevel(e.level)
+		}
+	}
 
 	_onReconnecting(e)
 	{
+		// todo: restore after fixing balloon resurrection issue
+		// related to multiple simultaneous calls to the balloon manager
+		// now it's enabled for calls as a temp solution
+
 		Analytics.getInstance().onReconnect({
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 			reconnectionReason: e.reconnectionReason,
 			reconnectionReasonInfo: e.reconnectionReasonInfo,
 			reconnectionEventCount: e.reconnectionEventCount,
 			isVpnActive: this.#isVpnConnected(),
 		});
 
-		this.notificationService?.showReconnectingBalloon();
+		// noinspection UnreachableCodeJS
+		if (this.reconnectionBaloon)
+		{
+			return;
+		}
+
+		this.reconnectionBaloon = BX.UI.Notification.Center.notify({
+			content: Text.encode(BX.message('IM_CALL_RECONNECTING')),
+			autoHide: false,
+			position: "top-right",
+			closeButton: false,
+		})
 	}
 
 	_onReconnected()
 	{
-		this.setReconnectingCameraId(this.lastUsedCameraId);
+		this.setReconnectingCameraId(this.lastUsedCameraId)
 		// todo: restore after fixing balloon resurrection issue
 		// related to multiple simultaneous calls to the balloon manager
 		// now it's enabled for calls as a temp solution
 
 		// noinspection UnreachableCodeJS
-		this.notificationService?.closeReconnectingBalloon();
-
-		if (this.viewPort)
-		{
-			this.viewPort.resetTalkingUsers();
-			this.talkingUsers = {};
-		}
+		this._closeReconnectionBaloon();
 	}
 
 	_onReconnectingFailed(e)
 	{
 		Analytics.getInstance().onReconnectError({
-			callId: Util.getCallIdentifier(this.currentCall),
+			callId:  this._getCallIdentifier(this.currentCall),
 			callType: this.getCallType(),
 			errorCode: e?.error?.code,
 			errorMessage: e?.error?.message,
@@ -6528,175 +6605,133 @@ export class CallController extends EventEmitter
 		});
 	}
 
-	_onParticipantReconnecting(e)
-	{
-	}
-
-	_onParticipantReconnected(e)
-	{
-		if (e?.participant?.userId && this.viewPort?.wrappedView?.users)
-		{
-			const callUser = this.viewPort.wrappedView.users[e.participant.userId];
-			if (callUser)
-			{
-				callUser.showLastVideoFrame();
-			}
-		}
-	}
-
 	_onCustomMessage(event)
 	{
 		// there will be no more template selector in this call
 		if (event.message === DOC_CREATED_EVENT)
 		{
-			this.documentEditorService?.setDocumentCreated();
+			this.docCreatedForCurrentCall = true;
+			this.maxEditorWidth = DOC_EDITOR_WIDTH;
 		}
 	}
 
-	// Closes the incoming-call popup when the same user answered on another device.
-	// Reacts at controller level (not inside the call object) so the close fires even if
-	// Call::answer / Call::usersAnswered arrives in the race window between
-	// engine creating `this.calls[uuid]` and controller binding `onJoin` via prepareIncomingCall.
-	// Also handles the earlier race window: Pull can arrive before controller sets
-	// `this.currentCall` (engine awaits broadcastRequest + controller awaits checkDesktop).
-	// In that case we just record the answered-elsewhere mark — onIncomingCall will skip the modal.
-	#onPullSelfAnswerElsewhere(command, params)
+	_onJoinRoomOffer(event)
 	{
-		if (command !== 'Call::answer' && command !== 'Call::usersAnswered')
+		console.log("_onJoinRoomOffer", event)
+		if (!event.initiator && !this.currentCall.currentRoom())
 		{
-			return;
+			this.currentCall.joinRoom(event.roomId);
+			this.showRoomJoinedPopup(true, event.speaker == this.userId, event.users);
 		}
+	}
 
-		if (this.currentCall?.ready)
+	_onJoinRoom(event)
+	{
+		console.log("_onJoinRoom", event)
+		if (event.speaker == this.userId)
 		{
-			return;
+			this.callView.setRoomState(View.RoomState.Speaker);
 		}
-
-		const eventCallId = params?.call?.ID || params?.call?.id || params?.callId;
-		const eventCallUuid = params?.call?.UUID || params?.call?.uuid || params?.callUuid;
-
-		if (!eventCallId && !eventCallUuid)
+		else
 		{
-			return;
+			Hardware.isMicrophoneMuted = true;
+			this.callView.muteSpeaker(true);
+
+			this.callView.setRoomState(View.RoomState.NonSpeaker);
 		}
+	}
 
-		// If currentCall is already set, react only to events for that very call.
-		// If it's not set yet, fall through — we'll mark the elsewhere answer by event ids.
-		if (this.currentCall)
+	_onLeaveRoom()
+	{
+		// this.callView.setRoomState(View.RoomState.None);
+		this.callView.setRoomState(View.RoomState.Speaker);
+		this.callView.muteSpeaker(false);
+	}
+
+	_onTransferRoomSpeaker(event)
+	{
+		console.log("_onTransferRoomSpeaker", event);
+		if (event.speaker == this.userId)
 		{
-			const currentCallId = this.currentCall.id;
-			const currentCallUuid = this.currentCall.uuid;
-			const matchesCurrentCall = (currentCallUuid && eventCallUuid && currentCallUuid === eventCallUuid)
-				|| (currentCallId && eventCallId && String(currentCallId) === String(eventCallId));
-			if (!matchesCurrentCall)
+			Hardware.isMicrophoneMuted = false;
+			this.callView.setRoomState(View.RoomState.Speaker);
+
+			if (event.initiator == this.userId)
 			{
-				return;
+				this.callView.muteSpeaker(false);
+				this.showMicTakenFromPopup(event.previousSpeaker);
 			}
 		}
-
-		const myInstanceId = this.currentCall?.instanceId;
-		const candidates = command === 'Call::usersAnswered'
-			? (Array.isArray(params?.senders) ? params.senders : [])
-			: [params];
-
-		// Without a local instanceId yet (currentCall not created here), any self-answer
-		// with a non-empty callInstanceId is by definition elsewhere — we just haven't
-		// created our local call object on this device.
-		const elsewhere = candidates.some((entry) =>
-			Number(entry?.senderId) === this.userId
-			&& entry?.callInstanceId
-			&& (!myInstanceId || entry.callInstanceId !== myInstanceId),
-		);
-		if (!elsewhere)
+		else
 		{
-			return;
+			Hardware.isMicrophoneMuted = true;
+			this.callView.muteSpeaker(true);
+			this.callView.setRoomState(View.RoomState.NonSpeaker);
+
+			this.showMicTakenByPopup(event.speaker);
 		}
-
-		// Record by both forms — onIncomingCall uses Util.getCallIdentifier which returns
-		// id (Number) for legacy/classic and uuid (String) for jwt. Without currentCall we
-		// don't know the scheme.
-		// TTL ~5s separates race (initial invite right after self-answer, comes in <1s)
-		// from manual re-invite into the same callUuid (user-driven, much later).
-		const markKeys = [];
-		if (eventCallUuid)
-		{
-			this.answeredOrDeclinedCalls.add(eventCallUuid);
-			this.answeredElsewhereCalls.add(eventCallUuid);
-			markKeys.push(eventCallUuid);
-		}
-		if (eventCallId)
-		{
-			const normalizedId = Number.isNaN(Number(eventCallId)) ? eventCallId : Number(eventCallId);
-			this.answeredOrDeclinedCalls.add(normalizedId);
-			this.answeredElsewhereCalls.add(normalizedId);
-			markKeys.push(normalizedId);
-		}
-		setTimeout(() => {
-			markKeys.forEach((key) => {
-				this.answeredElsewhereCalls.delete(key);
-				this.answeredOrDeclinedCalls.delete(key);
-			});
-		}, 7000);
-
-		if (!this.currentCall)
-		{
-			// No UI to tear down on this device — mark is enough to block upcoming onIncomingCall.
-			return;
-		}
-
-		clearTimeout(this.hideIncomingCallTimeout);
-		this.messengerFacade.stopRepeatSound(this.audioRingtone);
-		this.#closeCallPopups();
-
-		this.#teardownCallConnection();
-		this.currentCall = null;
-
-		this.#clearPromotedAdminTimeout();
 	}
 
 	_onCallJoin(e)
 	{
-		if (!this.#isEventFromSlotCall(e?.call))
+		if (this.callView && !this.clickLinkInterceptor)
 		{
-			return;
-		}
-
-		if (this.viewPort && !this.clickLinkInterceptor)
-		{
-			this.clickLinkInterceptor = Util.getClickLinkInterceptor();
+			this.clickLinkInterceptor = this.getClickLinkInterceptor();
 			this.clickLinkInterceptor.startIntercepting();
 		}
 
 		if (e.local)
 		{
 			// self answer
-			if (this.currentCall && this.currentCall instanceof VoximplantCall)
+			if (this.currentCall && (this.currentCall instanceof VoximplantCall))
 			{
 				Util.reportConnectionResult(this.currentCall.id, true);
 			}
 
 			return;
 		}
-
 		// remote answer, stop ringing and hide incoming cal notification
 		if (this.currentCall)
 		{
-			this.#teardownCallConnection();
+			this.removeVideoStrategy();
+			this.removeCallEvents();
 			this.currentCall = null;
 		}
 
-		this.#clearPromotedAdminTimeout();
-
-		if (this.viewPort)
+		if (this.promotedToAdminTimeout)
 		{
-			this.viewPort.close();
+			clearTimeout(this.promotedToAdminTimeout);
 		}
 
-		this.#closeCallPopups();
+		if (this.callView)
+		{
+			this.callView.close();
+		}
 
-		this.floatingWindowService?.hide();
+		if (this.callNotification)
+		{
+			this.callNotification.close();
+		}
 
-		this.notificationService?.closeMutePopup();
+		if (this.participantsPermissionPopup)
+		{
+			this.participantsPermissionPopup.close();
+		}
+
+		if (this.invitePopup)
+		{
+			this.invitePopup.close();
+		}
+
+		if (this.floatingWindow)
+		{
+			this.floatingWindow.close();
+		}
+
+		if (this.mutePopup)
+		{
+			this.mutePopup.close();
+		}
 
 		this.messengerFacade.stopRepeatSound('dialtone');
 		this.messengerFacade.stopRepeatSound(this.audioRingtone);
@@ -6704,62 +6739,25 @@ export class CallController extends EventEmitter
 
 	_onCallLeave(e)
 	{
-		if (!this.#isEventFromSlotCall(e?.call))
-		{
-			return;
-		}
-
-		if (this.lobbyManager && this.lobbyManager.isShown())
-		{
-			this.lobbyManager.destroy();
-			this.#destroyLobbyContainer();
-			this.lobbyManager = null;
-		}
-
-		console.log('_onCallLeave', e);
+		console.log("_onCallLeave", e);
 		if (!e.local && this.currentCall && this.currentCall.ready)
 		{
-			this.log(new Error('received remote leave with active call!'));
-
+			this.log(new Error("received remote leave with active call!"));
 			return;
 		}
 
 		Hardware.isMicrophoneMuted = false;
 
-		// Best-effort record_stop for cloud recording when this leave actually ends the call:
-		// on last-user-left the engine auto-hangups and emits onLeave (onDestroy sees no record state).
-		// viewPort limits reporting to the tab hosting the call UI (mirrors the call_finish guard below).
-		if (
-			this.currentCall
-			&& !this.#isLocalRecordStarted()
-			&& this.#canCloudRecord()
-			&& this.#isCommonRecordStarted()
-			&& Boolean(this.viewPort)
-			&& this.getActiveCallUsers().length === 0
-			&& (
-				this.currentCall.provider !== Provider.Plain
-				|| this.commonRecord.initiatorId === this.userId
-			)
-		)
-		{
-			const { callId, callType } = this.#getAnalyticsCallParams();
-			this.recordingUiService?.trackCloudRecordStopOnDisconnect(
-				callId,
-				callType,
-				this.commonRecord.info,
-				false,
-			);
-		}
-
 		this.#stopCommonRecord();
 
-		this.documentEditorService?.resetDocumentCreated();
+		this.docCreatedForCurrentCall = false;
 		let callDetails;
 
-		if (this.getActiveCallUsers().length === 0 && Boolean(this.viewPort) && !this.isCallHangupButtonPressed)
+		if (!this.getActiveCallUsers().length && Boolean(this.callView) && !this.isCallHangupButtonPressed)
 		{
 			Analytics.getInstance().onFinishCall({
-				...this.#getAnalyticsCallParams(),
+				callId: this._getCallIdentifier(this.currentCall),
+				callType: this.getCallType(),
 				status: Analytics.AnalyticsStatus.lastUserLeft,
 				chatId: this.currentCall.associatedEntity.id,
 				callUsersCount: this.getMaxActiveCallUsers().length,
@@ -6771,38 +6769,99 @@ export class CallController extends EventEmitter
 
 		if (this.currentCall && this.currentCall.associatedEntity)
 		{
-			this.#teardownCallConnection();
+			this.removeVideoStrategy();
+			this.removeCallEvents();
 
 			callDetails = this.#getCallDetail(this.currentCall);
 			this.currentCall = null;
 		}
 
-		this.#clearPromotedAdminTimeout();
+		if (this.promotedToAdminTimeout)
+		{
+			clearTimeout(this.promotedToAdminTimeout);
+		}
 
 		if (this.childCall)
 		{
-			this.#removeChildCallEvents(this.childCall);
+			this.childCall.removeEventListener(CallEvent.onUserJoined, this._onChildCallFirstMediaHandler);
+			this.childCall.removeEventListener(CallEvent.onRemoteMediaReceived, this._onChildCallFirstUserJoinedHandler);
+			this.childCall.removeEventListener(CallEvent.onLocalMediaReceived, this._onCallLocalMediaReceivedHandler);
+			this.childCall.removeEventListener(CallEvent.onUserStateChanged, this._onCallUserStateChangedHandler);
 			this.childCall.hangup(false, '', true);
 			this.childCall = null;
 		}
 
-		this.#clearSavedScreenStream();
-
-		if (this.viewPort)
+		if (this.callView)
 		{
-			this.viewPort.close();
+			this.callView.close();
 		}
 
-		this.#stopAllMediaStreams();
+		for (const mediaStreamKind of Object.values(MediaStreamsKinds))
+		{
+			CallStreamManager.stopStream(mediaStreamKind);
+		}
 
-		this.#closeCallPopups();
+		this.hasStreamFromCall = false;
+		this.#stopLocalStream();
+
+		if (this.invitePopup)
+		{
+			this.invitePopup.close();
+		}
+
+		if (this.floatingWindow)
+		{
+			this.floatingWindow.close();
+		}
+
+		if (this.floatingScreenShareWindow)
+		{
+			this.floatingScreenShareWindow.close();
+		}
+
+		if (this.webScreenSharePopup)
+		{
+			this.webScreenSharePopup.close();
+		}
+
+		if (this.callNotification)
+		{
+			this.callNotification.close();
+		}
+
+		if (this.participantsPermissionPopup)
+		{
+			this.participantsPermissionPopup.close();
+		}
+
+		if (this.mutePopup)
+		{
+			this.mutePopup.close();
+		}
+
+		if (this.webScreenSharePopup)
+		{
+			this.webScreenSharePopup.close();
+		}
 
 		this.togglePictureInPictureCallWindow({ isForceClose: true });
 
-		this.#teardownCallUi();
+		this.allowMutePopup = true;
 
-		this.hangupOptionsUiService?.destroy();
-		this.hangupOptionsUiService = null;
+		if (DesktopApi.isDesktop())
+		{
+			DesktopApi.closeWindow(DesktopApi.findWindow('callBackground'));
+		}
+
+		this.closePromo();
+
+		this._closeReconnectionBaloon();
+		this._closeParticipantsVideoBaloon();
+
+		this.messengerFacade.stopRepeatSound('dialtone');
+		this.messengerFacade.stopRepeatSound(this.audioRingtone);
+
+		this.hangupOptionsMenu?.destroy();
 
 		if (this.clickLinkInterceptor)
 		{
@@ -6811,7 +6870,7 @@ export class CallController extends EventEmitter
 		}
 
 		this.emit(Events.onCallLeft, {
-			callDetails,
+			callDetails: callDetails
 		});
 	}
 
@@ -6822,7 +6881,59 @@ export class CallController extends EventEmitter
 
 	#onGetUserMediaFailed(data)
 	{
-		this.notificationService?.showGetUserMediaFailedNotification(data);
+		let contentPhrase = '';
+
+		if (!data.fallbackMode)
+		{
+			if (data.error.name === 'PermissionDeniedError' || data.error.name === 'NotAllowedError')
+			{
+				if (data.options.audio && data.options.video)
+				{
+					contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_ALLOW_MIC_AND_CAM';
+				}
+				else if (data.options.audio && !data.options.video)
+				{
+					contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_ALLOW_MIC';
+				}
+				else if (data.options.video && !data.options.audio)
+				{
+					contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_ALLOW_CAM';
+				}
+			}
+			else if (data.error.name === 'OverconstrainedError')
+			{
+				if (data.options.audio && !data.options.video)
+				{
+					contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_USING_DEFAULT_MIC';
+				}
+				else if (data.options.video && !data.options.audio)
+				{
+					contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_USING_DEFAULT_CAM';
+				}
+			}
+			else if
+			(data.error.name === 'NotReadableError'
+			|| (data.error.name === 'AbortError' && data.error.message === 'Starting videoinput failed'))
+			{
+				if (data.options.audio && !data.options.video)
+				{
+					contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_MIC_IN_USE';
+				}
+				else if (data.options.video && !data.options.audio)
+				{
+					contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_CAM_IN_USE';
+				}
+			}
+		}
+
+		if (contentPhrase)
+		{
+			BX.UI.Notification.Center.notify({
+				content: Text.encode(Loc.getMessage(contentPhrase)),
+				position: 'top-right',
+				closeButton: true,
+			});
+		}
 	}
 
 	_onUpdateLastUsedCameraId()
@@ -6838,26 +6949,26 @@ export class CallController extends EventEmitter
 	#getCallDetail(call)
 	{
 		return {
-			id: Util.getCallIdentifier(call),
+			id: this._getCallIdentifier(call),
 			provider: call.provider,
 			chatId: call.associatedEntity.id,
 			userCount: call.users.length,
 			browser: Util.getBrowserForStatistics(),
 			isMobile: Browser.isMobile(),
 			isConference: false,
-			wasConnected: call.wasConnected,
+			wasConnected: call.wasConnected
 		};
 	}
 
 	_onInvitePopupDestroy()
 	{
 		this.invitePopup = null;
-		this.viewPort?.setHotKeyTemporaryBlock(false);
+		this.callView.setHotKeyTemporaryBlock(false);
 	}
 
-	_onInvitePopupSelect(e: { users: UserData })
+	_onInvitePopupSelect(e: {users: UserData})
 	{
-		this.invitePopup?.close();
+		this.invitePopup.close();
 
 		if (!this.currentCall || !e.users.length)
 		{
@@ -6865,7 +6976,8 @@ export class CallController extends EventEmitter
 		}
 
 		Analytics.getInstance().onInviteUser({
-			...this.#getAnalyticsCallParams(),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
 			chatId: this.currentCall.associatedEntity.id,
 		});
 
@@ -6875,7 +6987,7 @@ export class CallController extends EventEmitter
 		let totalUsers = Object.keys(currentUsers).length;
 
 		const newProvider = Util.getConferenceProvider();
-		const isLegacyCall = Util.isLegacyCall(newProvider);
+		const isLegacyCall = this.isLegacyCall(newProvider);
 
 		e.users.forEach((user) =>
 		{
@@ -6886,35 +6998,29 @@ export class CallController extends EventEmitter
 			{
 				totalUsers++;
 				usersToInvite.push(userId);
-				this.viewPort?.addUser(userId, UserState.Calling);
-				// Drop any stale "user declined|busy|failed" balloon for the
-				// invitee — a manual re-invite means the previous post-decline
-				// notification is no longer relevant.
-				this.notificationService?.closeUserCallStateNotification(userId);
+				this.callView.addUser(userId, UserState.Calling);
 			}
 		});
 
 		Util.setUserData(userData);
-		this.viewPort?.updateUserData(userData);
+		this.callView.updateUserData(userData);
 
 		if (Util.isCallServerAllowed() && this.currentCall.provider === Provider.Plain)
 		{
-			this.#teardownCallConnection();
+			// trying to switch to the server version of the call
+			this.removeVideoStrategy();
+			this.removeCallEvents();
 			if (this.currentCall.isScreenSharingStarted())
 			{
-				if (this.currentCall.transferScreenStream)
-				{
-					this.savedScreenStream = this.currentCall.transferScreenStream();
-				}
-				else
-				{
-					this.currentCall.stopScreenSharing();
-				}
+				this.currentCall.stopScreenSharing();
 			}
 
 			const onInviteSuccess = (call) => {
 				this.childCall = call;
-				this.#bindChildCallEvents(this.childCall, true);
+				this.childCall.addEventListener(CallEvent.onUserJoined, this._onChildCallFirstUserJoinedHandler);
+				this.childCall.addEventListener(CallEvent.onRemoteMediaReceived, this._onChildCallFirstMediaHandler);
+				this.childCall.addEventListener(CallEvent.onLocalMediaReceived, this._onCallLocalMediaReceivedHandler);
+				this.childCall.addEventListener(CallEvent.onUserStateChanged, this._onCallUserStateChangedHandler);
 
 				this.updateDeviceIdInChildCall();
 
@@ -6925,7 +7031,7 @@ export class CallController extends EventEmitter
 
 				this.childCall.inviteUsers(options);
 
-				this.viewPort?.updateCopilotFeatureState(this.childCall?.isCopilotFeaturesEnabled);
+				this.callView.updateCopilotFeatureState(this.childCall?.isCopilotFeaturesEnabled);
 			};
 
 			const onInviteFailure = (error) => {
@@ -6933,7 +7039,7 @@ export class CallController extends EventEmitter
 				this.bindCallEvents();
 
 				usersToInvite.forEach((userId) => {
-					this.viewPort?.setUserState(userId, UserState.Idle);
+					this.callView.setUserState(userId, UserState.Idle);
 				});
 			};
 
@@ -6955,7 +7061,7 @@ export class CallController extends EventEmitter
 				.then((callData) => onInviteSuccess(callData.call))
 				.catch((error) => onInviteFailure(error));
 
-			this.viewPort?.removeScreenUsers();
+			this.callView.removeScreenUsers();
 		}
 		else if (usersToInvite.length > 0)
 		{
@@ -6984,13 +7090,14 @@ export class CallController extends EventEmitter
 			this._onWindowDesktopFocus();
 		}
 
-		if (DesktopApi.isDesktop() && this.pipService?.isFileChooserActive)
+		if (DesktopApi.isDesktop() && this.isFileChooserActive)
 		{
 			this.onInputFileOpenedStateUpdate(false);
 		}
 
 		this.updateWindowFocusState(true);
 	}
+
 
 	_onWindowBlur()
 	{
@@ -7004,34 +7111,71 @@ export class CallController extends EventEmitter
 
 	_onWindowDesktopFocus()
 	{
-		if (!this.layoutService?.isDetached)
+		if (!this.detached)
 		{
-			this.floatingWindowService?.hide();
-			this.floatingWindowService?.hideScreenShareWindow();
+			clearTimeout(this.showFloatingWindowTimeout);
+			clearTimeout(this.showFloatingScreenShareWindowTimeout);
+			if (this.floatingWindow)
+			{
+				this.floatingWindow.hide();
+			}
+			if (this.floatingScreenShareWindow)
+			{
+				this.floatingScreenShareWindow.hide();
+			}
 		}
 	}
 
 	_onWindowDesktopBlur()
 	{
-		if (this.currentCall && this.viewPort)
+		clearTimeout(this.showFloatingWindowTimeout);
+		clearTimeout(this.showFloatingScreenShareWindowTimeout);
+		if (this.currentCall && this.floatingWindow && this.callView)
 		{
-			this.floatingWindowService?.show({
-				title: this.currentCall.associatedEntity.name,
-			});
+			this.showFloatingWindowTimeout = setTimeout(() =>
+			{
+				if (this.currentCall && this.floatingWindow && this.callView)
+				{
+					this.floatingWindow.setTitle(this.currentCall.associatedEntity.name);
+					Util.getUserAvatars(this.currentCall.id, this.getActiveCallUsers()).then((result) =>
+					{
+						this.floatingWindow.setAvatars(result);
+						this.floatingWindow.show();
+					});
+				}
+			}, 300);
 		}
 
-		if (this.currentCall && this.viewPort && this.currentCall.isScreenSharingStarted())
+		if (this.currentCall && this.floatingScreenShareWindow && this.callView && this.currentCall.isScreenSharingStarted())
 		{
-			this.floatingWindowService?.showScreenShareWindow(null);
+			this.showFloatingScreenShareWindowTimeout = setTimeout(() =>
+			{
+				if (this.currentCall && this.floatingScreenShareWindow && this.callView && this.currentCall.isScreenSharingStarted())
+				{
+					this.floatingScreenShareWindow.show();
+				}
+			}, 300);
 		}
 	}
 
 	_onBeforeUnload(e)
 	{
-		this.floatingWindowService?.destroy();
-
-		this.#closeCallPopups();
-
+		if (this.floatingWindow)
+		{
+			this.floatingWindow.close();
+		}
+		if (this.callNotification)
+		{
+			this.callNotification.close();
+		}
+		if (this.floatingScreenShareWindow)
+		{
+			this.floatingScreenShareWindow.close();
+		}
+		if (this.participantsPermissionPopup)
+		{
+			this.participantsPermissionPopup.close();
+		}
 		if (this.hasActiveCall())
 		{
 			e.preventDefault();
@@ -7041,7 +7185,7 @@ export class CallController extends EventEmitter
 
 	_onImTabChange(currentTab)
 	{
-		if (currentTab === 'notify' && this.currentCall && this.viewPort)
+		if (currentTab === "notify" && this.currentCall && this.callView)
 		{
 			this.fold(Text.decode(this.currentCall.associatedEntity.name));
 		}
@@ -7049,12 +7193,7 @@ export class CallController extends EventEmitter
 
 	_onUpdateChatCounter(counter)
 	{
-		if (
-			!this.currentCall
-			|| !this.currentCall.associatedEntity
-			|| !this.currentCall.associatedEntity.id
-			|| !this.viewPort
-		)
+		if (!this.currentCall || !this.currentCall.associatedEntity || !this.currentCall.associatedEntity.id || !this.callView)
 		{
 			return;
 		}
@@ -7063,7 +7202,7 @@ export class CallController extends EventEmitter
 		{
 			Util.sendLog(`[call] setButtonCounter chat: counter = ${counter} (NaN)`);
 		}
-		this.buttonStateService?.setChatCounter(counter);
+		this.callView.setButtonCounter("chat", counter);
 	}
 
 	_onDeviceChange(e)
@@ -7075,23 +7214,48 @@ export class CallController extends EventEmitter
 
 		const allAddedDevice = e.data.added;
 		const allRemovedDevice = e.data.removed;
-		const removed = Hardware.getRemovedUsedDevices(e.data.removed, {
-			microphoneId: this.currentCall.microphoneId,
-			cameraId: this.currentCall.cameraId,
-			speakerId: this.viewPort.speakerId,
-		});
+		const removed = Hardware.getRemovedUsedDevices(
+			e.data.removed,
+			{
+				microphoneId: this.currentCall.microphoneId,
+				cameraId: this.currentCall.cameraId,
+				speakerId: this.callView.speakerId,
+			}
+		);
 
-		this.log('New devices: ', allAddedDevice);
+		this.log("New devices: ", allAddedDevice);
 		if (allAddedDevice)
 		{
 			setTimeout(() => this.useDevicesInCurrentCall(allAddedDevice), 500);
 		}
 
-		this.log('Removed devices: ', allRemovedDevice);
+		this.log("Removed devices: ", allRemovedDevice);
 
-		const removedWithLabels = removed.filter((d) => d.label && d.label.trim() !== '');
-		this.log('Removed devices: ', removedWithLabels);
-		this.notificationService?.showDevicesDetachedNotification(removedWithLabels);
+		const removedWithLabels = removed.filter(d => d.label && d.label.trim() !== '');
+
+		if (removedWithLabels.length > 0)
+		{
+			this.log("Removed devices: ", removedWithLabels);
+			BX.UI.Notification.Center.notify({
+				content: BX.message("IM_CALL_DEVICES_DETACHED") + "<br><ul>" + removedWithLabels.map(function (deviceInfo)
+				{
+					return "<li>" + deviceInfo.label
+				}) + "</ul>",
+				position: "top-right",
+				autoHideDelay: 10000,
+				closeButton: true,
+				//category: "call-device-change",
+				actions: [{
+					title: BX.message("IM_CALL_DEVICES_CLOSE"),
+					events: {
+						click: function (event, balloon)
+						{
+							balloon.close();
+						}
+					}
+				}]
+			});
+		}
 
 		if (allRemovedDevice)
 		{
@@ -7099,16 +7263,71 @@ export class CallController extends EventEmitter
 		}
 	}
 
+	_onFloatingVideoMainAreaClick()
+	{
+		DesktopApi.activateWindow();
+		DesktopApi.changeTab("im");
+
+		if (!this.currentCall)
+		{
+			return;
+		}
+
+		if (this.currentCall.associatedEntity && this.currentCall.associatedEntity.id)
+		{
+			this.messengerFacade.openMessenger(this.currentCall.associatedEntity.id);
+		}
+		else if (!this.messengerFacade.isMessengerOpen())
+		{
+			this.messengerFacade.openMessenger();
+		}
+
+		if (this.detached)
+		{
+			this.container.style.removeProperty('width');
+			this.callView.show();
+			this.detached = false;
+		}
+	}
+
 	_onFloatingVideoButtonClick(e)
 	{
 		switch (e.buttonName)
 		{
-			case 'toggleMute':
+			case "toggleMute":
 				this._onCallViewToggleMuteButtonClick(e);
 				break;
-			case 'hangup':
+			case "hangup":
 				this._onCallViewHangupButtonClick();
 				break;
+		}
+	}
+
+	_onFloatingScreenShareBackToCallClick()
+	{
+		DesktopApi.activateWindow();
+		DesktopApi.changeTab("im");
+		if (this.floatingScreenShareWindow)
+		{
+			this.floatingScreenShareWindow.hide();
+		}
+	}
+
+	_onFloatingScreenShareStopClick()
+	{
+		DesktopApi.activateWindow();
+		DesktopApi.changeTab("im");
+
+		this.currentCall.stopScreenSharing();
+
+		if (this.floatingScreenShareWindow)
+		{
+			this.floatingScreenShareWindow.close();
+		}
+
+		if (this.#isCommonRecordStarted() && this.#canLocalRecord())
+		{
+			BXDesktopSystem.CallRecordStopSharing();
 		}
 	}
 
@@ -7122,215 +7341,46 @@ export class CallController extends EventEmitter
 
 	_onResize()
 	{
-		this.documentEditorService?._onResize();
-	}
-
-	#teardownCallConnection()
-	{
-		this.removeVideoStrategy();
-		this.removeCallEvents();
-	}
-
-	#stopAllMediaStreams()
-	{
-		for (const mediaStreamKind of Object.values(MediaStreamsKinds))
+		if (this.sidebar && this.callView)
 		{
-			CallStreamManager.stopStream(mediaStreamKind);
-		}
-		this.hasStreamFromCall = false;
-		this.layoutService?.stopLocalStream();
-	}
+			const result = this.findCallEditorWidth();
+			const callWidth = result.callWidth;
+			const editorWidth = result.editorWidth;
 
-	#applyDefaultDevicesToCurrentCall()
-	{
-		if (Hardware.defaultMicrophone)
-		{
-			this.currentCall.setMicrophoneId(Hardware.defaultMicrophone);
-		}
-
-		if (Hardware.defaultCamera)
-		{
-			this.currentCall.setCameraId(Hardware.defaultCamera);
-		}
-	}
-
-	#fetchAndSetGuestLink()
-	{
-		const isGroupCall = this.currentCall.provider !== Provider.Plain;
-
-		if (!isGroupCall)
-		{
-			this.viewPort.setGuestLink(null);
-
-			return;
-		}
-
-		const numericChatId = this.currentCall.associatedEntity?.chatId;
-
-		if (!numericChatId)
-		{
-			this.viewPort.setGuestLink(null);
-
-			return;
-		}
-
-		BX.ajax.runAction('call.Call.getGuestLink', { data: { chatId: numericChatId } })
-			.then((response) =>
-			{
-				const guestLink = response.data?.guestLink ?? null;
-
-				if (this.viewPort)
-				{
-					this.viewPort.setGuestLink(guestLink);
-				}
-			})
-			.catch(() =>
-			{
-				if (this.viewPort)
-				{
-					this.viewPort.setGuestLink(null);
-				}
-			})
-		;
-	}
-
-	/**
-	 * @param {Error|Object|string} error
-	 * @param {{provider: ?string, callId: ?(string|number)}} attempt - what the entry was aiming at.
-	 *   The call instance does not exist yet when an entry fails, so the type and the identifier of
-	 *   the event come from the attempt and not from `currentCall`.
-	 */
-	async #handleJoinCallError(error, attempt = {})
-	{
-		let errorCode = Util.getCallConnectionErrorCode(error);
-		const errorMessage = Util.getCallConnectionErrorMessage(error);
-
-		if (errorCode === 'CLIENT_UNCLASSIFIED' && error?.message)
-		{
-			errorCode = getUnknownErrorType(error?.message);
-		}
-
-		const accidentLogPromise = this.#loadAccidentLogger()
-			.then(({ accidentLogger }) => accidentLogger?.addLog(error, errorCode))
-			.catch(() => {});
-
-		Analytics.getInstance().onJoinCallError({
-			callType: this.getCallType(attempt.provider),
-			errorCode,
-			callId: attempt.callId,
-			errorMessage,
-			isVpnActive: this.#isVpnConnected(),
-			isRoomClosed: error?.isRoomClosed === true,
-			isOffline: Util.isOfflineJoinFailure(errorCode, navigator.onLine),
-		});
-
-		// Keep the starting call log context alive until the log entry captures it
-		await accidentLogPromise;
-	}
-
-	#toCallLogNumber(value): ?number
-	{
-		const numericValue = Number(value);
-
-		return Number.isFinite(numericValue) && numericValue > 0 ? numericValue : undefined;
-	}
-
-	#beginStartingCallLogContext(context: CallLogContext): CallLogContext
-	{
-		this.#startingCallLogContext = context;
-
-		return context;
-	}
-
-	#endStartingCallLogContext(context: CallLogContext)
-	{
-		if (this.#startingCallLogContext === context)
-		{
-			this.#startingCallLogContext = null;
-		}
-	}
-
-	#clearPromotedAdminTimeout()
-	{
-		if (this.promotedToAdminTimeout)
-		{
-			clearTimeout(this.promotedToAdminTimeout);
-		}
-	}
-
-	#teardownCallUi()
-	{
-		this.floatingWindowService?.hide();
-		this.floatingWindowService?.hideScreenShareWindow();
-		this.layoutService?.closeWebScreenSharePopup();
-		this.notificationService?.closeMutePopup();
-
-		if (DesktopApi.isDesktop())
-		{
-			DesktopApi.closeWindow(DesktopApi.findWindow('callBackground'));
-		}
-
-		this.promoService?.closeAll();
-
-		if (this.notificationService)
-		{
-			this.notificationService.allowMutePopup = true;
-		}
-
-		this.notificationService?.closeReconnectingBalloon();
-		this.notificationService?.closeRemoteVideoMutedBalloon();
-
-		this.messengerFacade.stopRepeatSound('dialtone');
-		this.messengerFacade.stopRepeatSound(this.audioRingtone);
-	}
-
-	#closeCallPopups()
-	{
-		if (this.callNotification)
-		{
-			this.callNotification.close();
-		}
-
-		if (this.participantsPermissionPopup)
-		{
-			this.participantsPermissionPopup.close();
-		}
-
-		if (this.invitePopup)
-		{
-			this.invitePopup.close();
+			this.callView.setMaxWidth(callWidth);
+			this.sidebar.setWidth(editorWidth);
 		}
 	}
 
 	destroy()
 	{
-		CallLogContextRegistry.unregisterProvider(this.#provideCallLogContext);
-
-		this.floatingWindowService?.destroy();
-		this.floatingWindowService = null;
-
+		if (this.floatingWindow)
+		{
+			this.floatingWindow.destroy();
+			this.floatingWindow = null;
+		}
+		if (this.floatingScreenShareWindow)
+		{
+			this.floatingScreenShareWindow.destroy();
+			this.floatingScreenShareWindow = null;
+		}
 		if (this.resizeObserver)
 		{
 			this.resizeObserver.disconnect();
 			this.resizeObserver = null;
 		}
 
-		this.callMultiBroadcastClient && this.callMultiBroadcastClient.destroy();
-		this.#callTabNotifier.stop();
+		this.callMultiBroadcastClient && this.callMultiBroadcastClient.destroy()
 
 		Hardware.unsubscribe(Hardware.Events.onChangeMirroringVideo, this._onCallLocalCameraFlipHandler);
 		Hardware.unsubscribe(Hardware.Events.onChangeMicrophonePermission, this.#onChangeMicrophonePermissionHandler);
-		Hardware.unsubscribe(Hardware.Events.onChangeMicrophoneMuted, this.#onHardwareMicrophoneMutedChangeHandler);
-		Hardware.unsubscribe(Hardware.Events.onChangeCameraOn, this.#onHardwareCameraOnChangeHandler);
-
-		EventEmitter.unsubscribe(CALL_ALREADY_FINISHED_EVENT, this.#onCallAlreadyFinished);
 	}
 
 	log()
 	{
 		if (this.currentCall)
 		{
-			const arr = [Util.getCallIdentifier(this.currentCall)];
+			let arr = [this._getCallIdentifier(this.currentCall)];
 
 			CallEngine.log.apply(CallEngine, arr.concat(Array.prototype.slice.call(arguments)));
 		}
@@ -7340,15 +7390,355 @@ export class CallController extends EventEmitter
 		}
 	}
 
+	test(users = [473, 464], videoOptions = {width: 320, height: 180}, audioOptions = false)
+	{
+		this.messengerFacade.openMessenger().then(() =>
+		{
+			return (videoOptions || audioOptions) ? Hardware.init() : null;
+		}).then(() =>
+		{
+			this.createContainer();
+			let hiddenButtons = ['floorRequest'];
+			if (!Util.shouldShowDocumentButton())
+			{
+				hiddenButtons.push('document');
+			}
+
+			this.callView = new View({
+				container: this.container,
+				baseZIndex: this.messengerFacade.getDefaultZIndex(),
+				showChatButtons: true,
+				showUsersButton: true,
+				userLimit: 48,
+				language: this.language,
+				layout: View.Layout.Grid,
+				hiddenButtons: hiddenButtons,
+				blockedButtons: this.getBlockedButtons(),
+				isWindowFocus: this.isWindowFocus,
+			});
+
+			this.lastUserId = 1;
+
+			this.callView.setCallback('onButtonClick', (e) => this._onTestCallViewButtonClick(e));
+			//this.callView.blockAddUser();
+			this.callView.setCallback(View.Event.onUserClick, (e) =>
+			{
+				if (!e.stream)
+				{
+					this.callView.setUserState(e.userId, UserState.Connected);
+					this.callView.setUserMedia(e.userId, 'video', this.stream2.getVideoTracks()[0]);
+				}
+			});
+			this.callView.setUiState(View.UiState.Connected);
+			this.callView.setCallback(View.Event.onBodyClick, this._onCallViewBodyClick.bind(this));
+			this.callView.setCallback('onShow', this._onCallViewShow.bind(this));
+			this.callView.setCallback('onClose', this._onCallViewClose.bind(this));
+			this.callView.setCallback('onReplaceMicrophone', function (e)
+			{
+				console.log("onReplaceMicrophone", e);
+			});
+			this.callView.setCallback('onReplaceCamera', function (e)
+			{
+				console.log("onReplaceCamera", e);
+			});
+			this.callView.setCallback('onReplaceSpeaker', function (e)
+			{
+				console.log("onReplaceSpeaker", e);
+			});
+			this.callView.setCallback(View.Event.onOpenAdvancedSettings,  (e) =>
+			{
+				console.log("onOpenAdvancedSettings", e);
+				this._onCallViewOpenAdvancedSettings()
+			});
+			this.callView.show();
+
+			if (audioOptions || videoOptions)
+			{
+				return CallStreamManager.getUserMedia({
+					audio: audioOptions,
+					video: videoOptions,
+				});
+			}
+
+			return new MediaStream();
+		}).then((s) =>
+		{
+			this.stream = s;
+			const streamData = {
+				stream: this.stream,
+			};
+			this.callView.setLocalStream(streamData);
+			users.forEach(userId => this.callView.addUser(userId, UserState.Connected));
+
+			if (audioOptions !== false)
+			{
+				this.vad = new SimpleVAD({
+					mediaStream: this.stream
+				});
+				setInterval(() => this.callView.setMicrophoneLevel(this.vad.currentVolume), 100)
+			}
+
+			if (videoOptions)
+			{
+				return CallStreamManager.getUserMedia({
+					audio: false,
+					video: {
+						width: 320,
+						height: 180,
+					},
+				});
+			}
+
+			return new MediaStream();
+		}).then((s2) =>
+		{
+			this.stream2 = s2;
+			/*users.forEach(function(userId)
+				 {
+					this.callView.setUserMedia(userId, 'video', stream2.getVideoTracks()[0]);
+				},this);*/
+
+			this.callView.setUserMedia(users[0], 'video', this.stream2.getVideoTracks()[0]);
+
+			BX.rest.callMethod('im.user.list.get', {
+				'ID': users.concat(this.userId),
+				'AVATAR_HR': 'Y'
+			}).then((response) => this.callView.updateUserData(response.data()));
+
+		});
+	}
+
+	_onTestCallViewButtonClick(e)
+	{
+		console.log(e.buttonName);
+		switch (e.buttonName)
+		{
+			case "hangup":
+			case "close":
+				this.callView.close();
+				break;
+			case "inviteUser":
+				/*this.lastUserId++;
+				BX.rest.callMethod('im.user.list.get', {
+					'ID': [this.lastUserId],
+					'AVATAR_HR': 'Y'
+				}).then((response) => this.callView.updateUserData(response.data()))
+
+				this.callView.addUser(this.lastUserId, UserState.Connecting);*/
+
+				this._onCallViewInviteUserButtonClick(e)
+				//this.callView.setStream(lastUserId, stream2);
+				break;
+			case "fullscreen":
+				this.toggleFullScreen();
+
+				break;
+			case 'record':
+				this.#onCallViewRecordButtonClick(e);
+
+				break;
+			case "floorRequest":
+				this._onCallViewFloorRequestButtonClick(e);
+				break;
+
+			case "showChat":
+				this.fold("asd \"asd\"");
+
+				break;
+
+			case "toggleScreenSharing":
+				this.callView.setUserMedia(464, 'screen', this.stream2.getVideoTracks()[0]);
+
+				/*setTimeout(function()
+					{
+						this.callView.setUserScreenState(464, true);
+					}.bind(this), 0);*/
+				break;
+
+			case "returnToCall":
+				break;
+
+			case "document":
+				this._onCallViewDocumentButtonClick();
+				break;
+		}
+	}
+
+	testIncoming(hasCamera)
+	{
+		this.callNotification = new IncomingNotification({
+			callerName: "this.currentCall.associatedEntity.name",
+			callerAvatar: "this.currentCall.associatedEntity.avatar",
+			callerType: "this.currentCall.associatedEntity.advanced.chatType",
+			callerColor: "",
+			video: true,
+			hasCamera: !!hasCamera,
+			zIndex: this.messengerFacade.getDefaultZIndex() + 200,
+			onClose: this._onCallNotificationClose.bind(this),
+			onDestroy: this._onCallNotificationDestroy.bind(this),
+			onButtonClick: (e) =>
+			{
+				console.log('button pressed', e.data);
+				this.callNotification.close()
+			}
+		});
+
+		this.callNotification.show();
+	}
+
 	getMaxActiveMicrophonesCount()
 	{
 		return 4;
 	}
 
+	showRiseYouHandToTalkNotification(params)
+	{
+		if (!this.callView)
+		{
+			return;
+		}
+
+		if (this.riseYouHandToTalkPopup)
+		{
+			return;
+		}
+
+		if (this.mutePopup)
+		{
+			this.mutePopup.close();
+			this.mutePopup = null;
+		}
+
+		this.riseYouHandToTalkPopup = new CallHint({
+			callFolded: this.folded,
+			bindElement: this.folded ? null : this.callView.buttons.microphone.elements.icon,
+			targetContainer: this.folded ? this.getExternalContainer() : this.callView.container,
+			icon: 'mic',
+			showAngle: false,
+			initiatorName: params.initiatorName,
+			customClassName: 'bx-call-view-popup-call-hint-rise-hand-to-talk',
+			autoCloseDelay: (30 * 60 * 1000), // show it 30 minutes
+			customRender: function(){
+				let handRaiseContentElement = Dom.create("div", {
+					props: {className: "bx-call-view-popup-call-hint-rise-block"},
+					children: [
+						Loc.getMessage('CALL_ADMIN_PROHIBITED_TURN_ON_PARTICIPANTS_MICROPHONES_HINT', {
+							'#INITIATOR_NAME#': this.initiatorName,
+							'[hint-label]': `<div class="bx-call-view-popup-call-hint-text">`,
+							'[/hint-label]': '</div>',
+							'#RISE_HAND_ICON#': `<div class="ui-btn bx-call-view-popup-call-hint-hand-raise-icon"></div>`,
+							'[label-or]': `<div class="bx-call-view-popup-call-hint-hand-raise-or-label">`,
+							'[/label-or]': '</div>',
+							'#REQUEST_NOW_BUTTON#': `<div class = "bx-call-view-popup-call-hint-button-placeholder"></div>`,
+						}),
+					],
+				});
+
+				let buttonPlaceholder = handRaiseContentElement.getElementsByClassName('bx-call-view-popup-call-hint-button-placeholder')[0];
+
+				buttonPlaceholder.replaceWith(this.createAskSpeakButton().render());
+
+				return handRaiseContentElement;
+			},
+			buttons: [],
+			onClose: () =>
+			{
+				this.riseYouHandToTalkPopup.close();
+				this.riseYouHandToTalkPopup = null;
+			},
+			onAskSpeakButtonClicked: () =>
+			{
+				this._onCallViewFloorRequestButtonClick();
+
+				if (this.riseYouHandToTalkPopup)
+				{
+					this.riseYouHandToTalkPopup.close();
+					this.riseYouHandToTalkPopup = null;
+				}
+			},
+		});
+		this.riseYouHandToTalkPopup.show();
+	}
+
+	showMicMutedNotification()
+	{
+		if (this.mutePopup || !this.callView || this.riseYouHandToTalkPopup || !Util.havePermissionToBroadcast('mic'))
+		{
+			return;
+		}
+
+		this.mutePopup = new CallHint({
+			callFolded: this.folded,
+			bindElement: this.callView.buttons.microphone.elements.icon,
+			targetContainer: this.folded ? this.getExternalContainer() : this.callView.container,
+			icon: 'mic-off',
+			buttons: [
+				this.createUnmuteButton()
+			],
+			onClose: () =>
+			{
+				this.allowMutePopup = false;
+				this.mutePopup.destroy();
+				this.mutePopup = null;
+			},
+		});
+		this.mutePopup.show();
+	}
+
+	showAutoMicMuteNotification()
+	{
+		if (this.mutePopup || !this.callView || this.riseYouHandToTalkPopup || !Util.havePermissionToBroadcast('mic'))
+		{
+			return;
+		}
+
+		this.mutePopup = new CallHint({
+			callFolded: this.folded,
+			bindElement: this.callView.buttons.microphone.elements.icon,
+			targetContainer: this.folded ? this.getExternalContainer() : this.callView.container,
+			title: Text.encode(BX.message("IM_CALL_MIC_AUTO_MUTED")),
+			icon: 'mic-off',
+			buttons: [
+				this.createUnmuteButton()
+			],
+			onClose: () =>
+			{
+				this.mutePopup.destroy();
+				this.mutePopup = null;
+			},
+		});
+		this.mutePopup.show();
+	}
+
+	createUnmuteButton()
+	{
+		return new BX.UI.Button({
+			baseClass: "ui-btn bx-call-view-popup-call-hint-unmute",
+			text: BX.message("IM_CALL_UNMUTE_MIC"),
+			size: BX.UI.Button.Size.EXTRA_SMALL,
+			color: BX.UI.Button.Color.LIGHT_BORDER,
+			noCaps: true,
+			round: true,
+			events: {
+				click: () =>
+				{
+					this._onCallViewToggleMuteButtonClick({
+						muted: false
+					});
+					if (this.mutePopup)
+					{
+						this.mutePopup.destroy();
+						this.mutePopup = null;
+					}
+				}
+			}
+		})
+	}
+
 	_onCallToggleSubscribe(e) {
 		if (this.currentCall && this.currentCall.provider === Provider.Bitrix)
 		{
-			this.currentCall.toggleRemoteParticipantVideo(e.participants, e.showVideo, true);
+			this.currentCall.toggleRemoteParticipantVideo(e.participants, e.showVideo, true)
 		}
 	}
 
@@ -7359,10 +7749,7 @@ export class CallController extends EventEmitter
 			const params = {
 				isCameraWasEnabledBeforeQualityChanged: event.isCameraWasEnabledBeforeQualityChanged,
 				videoQuality: event.videoQuality,
-				users: {
-					userId: event.userId,
-					otherUsers: this.currentCall.users,
-				},
+				otherUsers: this.currentCall.users,
 			};
 			this.currentCall.setVideoQualityForStreams(params);
 		}
@@ -7371,9 +7758,481 @@ export class CallController extends EventEmitter
 	_onCallUserClick(e)
 	{
 		Analytics.getInstance().onClickUser({
-			...this.#getAnalyticsCallParams(),
-			layout: Object.keys(ViewLayout).find((key) => ViewLayout[key] === e.layout),
+			callId: this._getCallIdentifier(this.currentCall),
+			callType: this.getCallType(),
+			layout: Object.keys(View.Layout).find(key => View.Layout[key] === e.layout),
 		});
+	}
+
+	toggleRoomMenu(bindElement)
+	{
+		if (this.roomMenu)
+		{
+			this.roomMenu.destroy();
+			return;
+		}
+
+		const roomSpeaker = this.currentCall.currentRoom().speaker;
+		const speakerModel = this.callView.userRegistry.get(roomSpeaker);
+		let avatarText = ''
+
+		if (!speakerModel)
+		{
+			avatarText = Utils.text.getFirstLetters(speakerModel.name).toUpperCase();
+		}
+
+		this.roomMenu = new Menu({
+			targetContainer: this.container,
+			bindElement: bindElement,
+			items: [
+				{text: BX.message("IM_CALL_SOUND_PLAYS_VIA"), disabled: true},
+				{html: `<div class="bx-messenger-videocall-room-menu-avatar" style="--avatar: url('${Text.encode(speakerModel.avatar)}')">${avatarText}</div>${Text.encode(speakerModel.name)}`},
+				{delimiter: true},
+				{
+					text: BX.message("IM_CALL_LEAVE_ROOM"),
+					onclick: () =>
+					{
+						this.currentCall.leaveCurrentRoom();
+						this.roomMenu.close();
+					}
+				},
+				{delimiter: true},
+				{
+					text: BX.message("IM_CALL_HELP"),
+					onclick: () =>
+					{
+						this.showRoomHelp();
+						this.roomMenu.close();
+					}
+				},
+
+			],
+			events: {
+				onDestroy: () => this.roomMenu = null
+			}
+		});
+		this.roomMenu.show();
+	}
+
+	toggleRoomListMenu(bindElement)
+	{
+		if (this.roomListMenu)
+		{
+			this.roomListMenu.destroy();
+
+			return;
+		}
+
+		if (this.currentCall?.listRooms)
+		{
+			return;
+		}
+
+		this.currentCall.listRooms().then((roomList) =>
+		{
+			this.roomListMenu = new BX.PopupMenuWindow({
+				className: 'bx-call-context-menu-options-container',
+				background: '#00428F',
+				contentBackground: '#00428F',
+				darkMode: true,
+				contentBorderRadius: '6px',
+				borderRadius: '6px',
+				targetContainer: this.container,
+				bindElement: bindElement,
+				items: this.prepareRoomListMenuItems(roomList),
+				events: {
+					onDestroy: () => this.roomListMenu = null
+				}
+			});
+			this.roomListMenu.show();
+		})
+	}
+
+	prepareRoomListMenuItems(roomList)
+	{
+		let menuItems = [
+			{text: BX.message("IM_CALL_JOIN_ROOM"), disabled: true},
+			{delimiter: true},
+		];
+		menuItems = menuItems.concat(...roomList.map(room =>
+		{
+			return {
+				text: this.getRoomDescription(room),
+				onclick: () =>
+				{
+					if (this.currentCall && this.currentCall.joinRoom)
+					{
+						this.currentCall.joinRoom(room.id);
+					}
+					this.roomListMenu.destroy();
+				}
+			}
+		}));
+
+		menuItems.push({delimiter: true});
+		menuItems.push({
+			text: BX.message("IM_CALL_HELP"),
+			onclick: () =>
+			{
+				this.showRoomHelp();
+				this.roomMenu.close();
+			}
+		})
+
+		return menuItems;
+	}
+
+	showRoomHelp()
+	{
+		BX.loadExt('ui.dialogs.messagebox').then(() =>
+		{
+			BX.UI.Dialogs.MessageBox.alert(
+				BX.message("IM_CALL_HELP_TEXT"),
+				BX.message("IM_CALL_HELP")
+			);
+		})
+	}
+
+	getRoomDescription(roomFields)
+	{
+		const userNames = roomFields.userList.map(userId =>
+		{
+			const userModel = this.callView.userRegistry.get(userId);
+			return userModel.name;
+		})
+
+		let result = BX.message("IM_CALL_ROOM_DESCRIPTION");
+		result = result.replace("#ROOM_ID#", roomFields.id)
+		result = result.replace("#PARTICIPANTS_LIST#", userNames.join(", "))
+		return result;
+	}
+
+	showRoomJoinedPopup(isAuto, isSpeaker, userIdList)
+	{
+		if (this.roomJoinedPopup || !this.callView)
+		{
+			return;
+		}
+
+		let title;
+		if (!isAuto)
+		{
+			title = BX.message("IM_CALL_ROOM_JOINED_MANUALLY") + "<p>" + BX.message("IM_CALL_ROOM_JOINED_P2") + "</p>";
+		}
+		else
+		{
+			const userNames = userIdList.filter(userId => userId != this.userId).map(userId =>
+			{
+				const userModel = this.callView.userRegistry.get(userId);
+				return userModel.name;
+			})
+
+			const usersInRoom = userNames.join(", ");
+			if (isSpeaker)
+			{
+				title = BX.Text.encode(BX.message("IM_CALL_ROOM_JOINED_AUTO_SPEAKER").replace("#PARTICIPANTS_LIST#", usersInRoom));
+			}
+			else
+			{
+				title = BX.Text.encode(BX.message("IM_CALL_ROOM_JOINED_AUTO").replace("#PARTICIPANTS_LIST#", usersInRoom));
+				title += "<p>" + BX.Text.encode(BX.message("IM_CALL_ROOM_JOINED_P2")) + "</p>";
+			}
+		}
+
+		this.roomJoinedPopup = new CallHint({
+			callFolded: this.folded,
+			bindElement: this.callView.buttons.microphone.elements.icon,
+			targetContainer: this.folded ? this.getExternalContainer() : this.callView.container,
+			title: title,
+			buttonsLayout: "bottom",
+			autoCloseDelay: 0,
+			buttons: [
+				new Button({
+					baseClass: "ui-btn",
+					text: BX.message("IM_CALL_ROOM_JOINED_UNDERSTOOD"),
+					size: Button.Size.EXTRA_SMALL,
+					color: Button.Color.LIGHT_BORDER,
+					noCaps: true,
+					round: true,
+					events: {
+						click: () =>
+						{
+							this.roomJoinedPopup.destroy();
+							this.roomJoinedPopup = null;
+						}
+					}
+				}),
+				new Button({
+					text: BX.message("IM_CALL_ROOM_WRONG_ROOM"),
+					size: Button.Size.EXTRA_SMALL,
+					color: Button.Color.LINK,
+					noCaps: true,
+					round: true,
+					events: {
+						click: () =>
+						{
+							this.roomJoinedPopup.destroy();
+							this.roomJoinedPopup = null;
+							this.currentCall.leaveCurrentRoom();
+						}
+					}
+				}),
+			],
+			onClose: () =>
+			{
+				this.roomJoinedPopup.destroy();
+				this.roomJoinedPopup = null;
+			},
+		});
+		this.roomJoinedPopup.show();
+	}
+
+	showMicTakenFromPopup(fromUserId)
+	{
+		if (this.micTakenFromPopup || !this.callView)
+		{
+			return;
+		}
+
+		const userModel = this.callView.userRegistry.get(fromUserId);
+		const title = BX.message("IM_CALL_ROOM_MIC_TAKEN_FROM").replace('#USER_NAME#', userModel.name);
+		this.micTakenFromPopup = new CallHint({
+			callFolded: this.folded,
+			bindElement: this.callView.buttons.microphone.elements.icon,
+			targetContainer: this.folded ? this.getExternalContainer() : this.callView.container,
+			title: BX.Text.encode(title),
+			buttonsLayout: "right",
+			autoCloseDelay: 5000,
+			buttons: [
+				/*new Button({
+						text: BX.message("IM_CALL_ROOM_DETAILS"),
+						size: Button.Size.SMALL,
+						color: Button.Color.LINK,
+						noCaps: true,
+						round: true,
+						events: {
+							click: () => {this.micTakenFromPopup.destroy(); this.micTakenFromPopup = null;}
+						}
+					}),*/
+			],
+			onClose: () =>
+			{
+				this.micTakenFromPopup.destroy();
+				this.micTakenFromPopup = null;
+			},
+		});
+		this.micTakenFromPopup.show();
+	}
+
+	showMicTakenByPopup(byUserId)
+	{
+		if (this.micTakenByPopup || !this.callView)
+		{
+			return;
+		}
+
+		const userModel = this.callView.userRegistry.get(byUserId);
+
+		this.micTakenByPopup = new CallHint({
+			callFolded: this.folded,
+			bindElement: this.callView.buttons.microphone.elements.icon,
+			targetContainer: this.folded ? this.getExternalContainer() : this.callView.container,
+			title: BX.Text.encode(BX.message("IM_CALL_ROOM_MIC_TAKEN_BY").replace('#USER_NAME#', userModel.name)),
+			buttonsLayout: "right",
+			autoCloseDelay: 5000,
+			buttons: [
+				/*new Button({
+						text: BX.message("IM_CALL_ROOM_DETAILS"),
+						size: Button.Size.SMALL,
+						color: Button.Color.LINK,
+						noCaps: true,
+						round: true,
+						events: {
+							click: () => {this.micTakenByPopup.destroy(); this.micTakenByPopup = null;}
+						}
+					}),*/
+			],
+			onClose: () =>
+			{
+				this.micTakenByPopup.destroy();
+				this.micTakenByPopup = null;
+			},
+		});
+		this.micTakenByPopup.show();
+	}
+
+	showWebScreenSharePopup()
+	{
+		if (this.webScreenSharePopup)
+		{
+			this.webScreenSharePopup.show();
+
+			return;
+		}
+
+		this.webScreenSharePopup = new WebScreenSharePopup({
+			bindElement: this.callView.buttons.screen.elements.root,
+			targetContainer: this.callView.container,
+			onClose: () =>
+			{
+				this.webScreenSharePopup?.destroy();
+				this.webScreenSharePopup = null;
+			},
+			onStopSharingClick: () =>
+			{
+				this._onCallViewToggleScreenSharingButtonClick();
+				this.webScreenSharePopup?.destroy();
+				this.webScreenSharePopup = null;
+			}
+		});
+		this.webScreenSharePopup.show();
+	}
+
+	showFeedbackPopup(callDetails)
+	{
+		if (!callDetails)
+		{
+			if (this.lastCallDetails)
+			{
+				callDetails = this.lastCallDetails;
+			}
+			else
+			{
+				console.error('Could not show feedback without call ')
+			}
+		}
+
+		BX.loadExt('ui.feedback.form').then(() =>
+		{
+			BX.UI.Feedback.Form.open({
+				id: 'call_feedback_' + Math.random(),
+				forms: [
+					{zones: ['ru'], id: 406, sec: '9lhjhn', lang: 'ru'},
+				],
+				presets: {
+					call_id: callDetails.id || 0,
+					call_amount: callDetails.userCount || 0,
+				},
+			});
+		})
+	}
+
+	showFeedbackPopup_(callDetails)
+	{
+		if (this.feedbackPopup)
+		{
+			return;
+		}
+		if (!callDetails)
+		{
+			callDetails = this.lastCallDetails;
+		}
+		const darkMode = this.messengerFacade.isThemeDark();
+		if (!Type.isPlainObject(callDetails))
+		{
+			return;
+		}
+
+		BX.loadExt('im.component.call-feedback').then(() =>
+		{
+			let vueInstance;
+			this.feedbackPopup = new Popup({
+				id: 'im-call-feedback',
+				content: '',
+				titleBar: BX.message('IM_CALL_QUALITY_FEEDBACK'),
+				closeIcon: true,
+				noAllPaddings: true,
+				cacheable: false,
+				background: darkMode ? '#3A414B' : null,
+				darkMode: darkMode,
+				closeByEsc: true,
+				autoHide: true,
+				events: {
+					onPopupDestroy: () =>
+					{
+						if (vueInstance)
+						{
+							vueInstance.$destroy();
+						}
+						this.feedbackPopup = null;
+					}
+				}
+			});
+
+			const template = '<bx-im-component-call-feedback ' +
+				'@feedbackSent="onFeedbackSent" ' +
+				':darkMode="darkMode" ' +
+				':callDetails="callDetails" />';
+
+			vueInstance = BX.Vue.createApp({
+				template: template,
+				data: function ()
+				{
+					return {
+						darkMode: darkMode,
+						callDetails: callDetails
+					}
+				},
+				methods: {
+					onFeedbackSent: () =>
+					{
+						setTimeout(
+							() =>
+							{
+								if (this.feedbackPopup)
+								{
+									this.feedbackPopup.close()
+								}
+							},
+							1500
+						)
+					}
+				}
+			});
+			vueInstance.mount('#' + this.feedbackPopup.getContentContainer().id);
+
+			this.feedbackPopup.show();
+
+		})
+	}
+
+	getClickLinkInterceptor()
+	{
+		const handleClick = (event) => {
+			const link = event.target.closest('a');
+
+			if (!link)
+			{
+				return;
+			}
+			const href = link.getAttribute('href');
+
+			if (!href)
+			{
+				return;
+			}
+
+			if (event.defaultPrevented)
+			{
+				return;
+			}
+
+			window.open(href, '_blank');
+			event.preventDefault();
+		};
+
+		const startIntercepting = () => {
+			document.addEventListener('click', handleClick, { capture: true });
+		};
+
+		const stopIntercepting = () => {
+			document.removeEventListener('click', handleClick, { capture: true });
+		};
+
+		return {
+			startIntercepting,
+			stopIntercepting,
+		};
 	}
 
 	#onChangeMicrophonePermission(event)
@@ -7388,29 +8247,18 @@ export class CallController extends EventEmitter
 		const isPlainCall = this.currentCall.provider === Provider.Plain;
 
 		// Firefox returns 'prompt' instead of 'denied' when permission is revoked
-		const isPermissionBlocked =			state === Hardware.CALL_HARDWARE_PERMISSIONS_STATE.DENIED
+		const isPermissionBlocked =
+			state === Hardware.CALL_HARDWARE_PERMISSIONS_STATE.DENIED
 			|| (BX.browser.IsFirefox() && state === Hardware.CALL_HARDWARE_PERMISSIONS_STATE.PROMPT);
 
-		if (isPlainCall && !Hardware.isMicrophoneMuted && isPermissionBlocked)
+		if (
+			isPlainCall
+			&& !Hardware.isMicrophoneMuted
+			&& isPermissionBlocked
+		)
 		{
 			Hardware.isMicrophoneMuted = true;
-			this.notificationService?.showNotification(Loc.getMessage('CALL_ERROR_MICROPHONE_STREAM_STOPPED'));
-		}
-	}
-
-	#onHardwareMicrophoneMutedChange(event)
-	{
-		if (this.callStore)
-		{
-			this.callStore.setMediaState({ isMicrophoneMuted: event.data.isMicrophoneMuted });
-		}
-	}
-
-	#onHardwareCameraOnChange(event)
-	{
-		if (this.callStore)
-		{
-			this.callStore.setMediaState({ isCameraOn: event.data.isCameraOn });
+			this.showNotification(Loc.getMessage('CALL_ERROR_MICROPHONE_STREAM_STOPPED'));
 		}
 	}
 

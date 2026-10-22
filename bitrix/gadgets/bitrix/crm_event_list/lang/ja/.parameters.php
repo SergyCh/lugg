@@ -1,0 +1,8 @@
+<?
+$MESS["GD_CRM_EVENT_LIST_EVENT_COUNT"] = "ページあたりのイベント";
+$MESS["GD_CRM_EVENT_TYPE"] = "リスト内のエンティティ";
+$MESS["GD_CRM_EVENT_TYPE_COMPANY"] = "企業";
+$MESS["GD_CRM_EVENT_TYPE_CONTACT"] = "連絡先";
+$MESS["GD_CRM_EVENT_TYPE_DEAL"] = "取引";
+$MESS["GD_CRM_EVENT_TYPE_LEAD"] = "リード";
+?>

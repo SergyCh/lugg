@@ -116,8 +116,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			commonAttributes() {
 				return {
 					class: ['bx-im-keyboard-button__container', this.buttonClasses],
-					style: this.buttonStyles,
-					title: this.button.text
+					style: this.buttonStyles
 				};
 			},
 			buttonClasses() {
@@ -199,14 +198,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			v-bind="commonAttributes"
 			@click="onClick"
 		>
-			<span class="bx-im-keyboard-button__text --ellipsis">{{ button.text }}</span>
+			{{ button.text }}
 		</a>
 		<div
 			v-else
 			v-bind="commonAttributes"
 			@click="onClick"
 		>
-			<span class="bx-im-keyboard-button__text --ellipsis">{{ button.text }}</span>
+			{{ button.text }}
 		</div>
 	`
 	};
@@ -263,11 +262,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		methods: {
 			onButtonActionClick(event) {
 				this.getActionManager().handleAction(event);
-				this.$emit('click', event);
 			},
 			onButtonCustomCommandClick(event) {
 				this.getBotService().sendCommand(event);
-				this.$emit('click', event);
 			},
 			getActionManager() {
 				if (!this.actionManager) {

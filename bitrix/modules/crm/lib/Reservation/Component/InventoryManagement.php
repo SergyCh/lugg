@@ -114,10 +114,7 @@ final class InventoryManagement
 		$processInventoryManagementResult = null;
 		if ($semanticId === Crm\PhaseSemantics::SUCCESS)
 		{
-			if (
-				EntityFactory::make(Deal::CODE)->getAutoWriteOffOnFinalize()
-				&& !\CCrmSaleHelper::isInventoryManagedExternally()
-			)
+			if (EntityFactory::make(Deal::CODE)->getAutoWriteOffOnFinalize())
 			{
 				$processInventoryManagementResult = $this->ship();
 				if ($processInventoryManagementResult->isSuccess())

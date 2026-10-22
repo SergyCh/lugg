@@ -1,4 +1,4 @@
-import type { MemberRoleType, ProviderCodeType, ReminderType } from 'sign.type';
+import type { ProviderCodeType } from 'sign.type';
 
 export type Provider = {
 	code: ProviderCodeType,
@@ -32,7 +32,6 @@ export type LoadedDocumentData = {
 	version: number;
 	providerCode: ProviderCodeType;
 	dateSignUntilUserTime: string | null;
-	inviteMessage: string | null;
 	previewUrl?: string;
 	externalDateCreateSourceType: SourceType;
 	externalIdSourceType: SourceType;
@@ -82,24 +81,12 @@ export type SetupMember = {
 	role?: Role;
 };
 
-export type LoadedMember = {
-	uid: string;
-	entityId: number;
-	entityType: string;
-	entityTypeId: number | null;
-	presetId: number | null;
-	party: number;
-	role: MemberRoleType;
-	reminderType: ReminderType;
-};
-
 export type Company = {
 	id: ?number,
 	title: ?string,
 	rqInn: ?number,
 	registerUrl: ?string,
 	providers: ?Array<Provider>,
-	goskeyLiteAvailable: ?boolean,
 };
 
 export type B2eCompanyList = { companies: Array<Company>, showTaxId: boolean };
@@ -151,37 +138,4 @@ export type Restrictions = {
 	newDocAllowed: boolean;
 	availableOnTariff: boolean;
 	b2bPhoneVerificationRequired: boolean;
-};
-
-/**
- * Per-file outcome of the batch document creation.
- */
-export type AddGroupDocumentsItem = {
-	fileId: string,
-	success: boolean,
-	uid: string | null,
-	documentId: number | null,
-	blankId: number | null,
-	/** Whether the blank of the file was created with placeholders; false for a failed file. */
-	hasPlaceholders: boolean,
-	errorCode: string | null,
-};
-
-export type AddGroupDocumentsResponse = {
-	groupId: number,
-	items: Array<AddGroupDocumentsItem>,
-};
-
-export type ModifyInviteMessageRequest = {
-	uid: string;
-	message: string | null;
-};
-
-export type ModifyDocumentsInviteMessageRequest = {
-	documentIds: Array<number>;
-	message: string | null;
-};
-
-export type ModifyInviteMessageResponse = {
-	success: boolean;
 };

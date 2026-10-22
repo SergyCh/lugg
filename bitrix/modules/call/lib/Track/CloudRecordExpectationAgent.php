@@ -10,7 +10,7 @@ use Bitrix\Call\CallChatMessage;
 use Bitrix\Call\Logger\Logger;
 use Bitrix\Call\Integration\AI\CallAISettings;
 use Bitrix\Call\Track\Downloader\DownloadAgent;
-use Bitrix\Call\Analytics\CloudRecordAnalytics;
+use Bitrix\Call\Analytics\FollowUpAnalytics;
 use Bitrix\Call\Call\Registry;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Message\Send\SendingConfig;
@@ -29,8 +29,8 @@ use Bitrix\Im\V2\Service\Context;
  */
 class CloudRecordExpectationAgent
 {
-	/** Initial wait time before first check (4 hours) */
-	public const INITIAL_WAIT_TIME = 14400;
+	/** Initial wait time before first check (3 hours) */
+	public const INITIAL_WAIT_TIME = 10800;
 
 	/** Reschedule delay when downloads are still in progress (1 hour) */
 	public const RESCHEDULE_DELAY = 3600;
@@ -40,6 +40,17 @@ class CloudRecordExpectationAgent
 
 	/**
 	 * Main agent callback
+	 *
+	 * Logic flow:
+	 * [1] Record track missing? -> sendErrorToChat() -> STOP
+	 * [2] Record track not downloaded?
+	 *     - Download agent exists? -> reschedule (1h) -> CONTINUE
+	 *     - No agent? -> sendErrorToChat() -> STOP
+	 * [3] Preview not downloaded?
+	 *     - Download agent exists? -> reschedule (1h) -> CONTINUE
+	 *     - No agent? -> delete preview, create default, link, notify -> STOP
+	 * [4] All good -> STOP (already processed by TrackService)
+	 *
 	 * @param int $callId Call ID
 	 * @param int $startTime Agent start timestamp
 	 * @return string Agent name to reschedule or empty string to stop
@@ -56,6 +67,7 @@ class CloudRecordExpectationAgent
 
 		$log && $logger->info("CloudRecordExpectationAgent::run: CallId: {$callId}, StartTime: {$startTime}");
 
+		// Telemetry: agent run started
 		$call = Registry::getCallWithId($callId);
 		if (!$call)
 		{
@@ -63,7 +75,12 @@ class CloudRecordExpectationAgent
 			return '';
 		}
 
-		self::sendTelemetry($call, 'success', 'run');
+		(new FollowUpAnalytics($call))
+			->sendTelemetry(
+				source: null,
+				status: 'success',
+				event: 'cloud_record_expectation_run'
+			);
 
 		// Check safety timeout
 		$elapsed = time() - $startTime;
@@ -71,59 +88,101 @@ class CloudRecordExpectationAgent
 		{
 			$log && $logger->error("CloudRecordExpectationAgent: Max wait time exceeded. CallId: {$callId}");
 
-			self::sendTelemetry($call, 'error', 'timeout', 'max_wait_time_exceeded');
+			(new FollowUpAnalytics($call))
+				->sendTelemetry(
+					source: null,
+					status: 'error',
+					errorCode: 'max_wait_time_exceeded',
+					event: 'cloud_record_expectation_timeout'
+					);
 
 			self::sendErrorToChat($callId);
 			return '';
 		}
 
-		$records = Track::getTracksForCall($callId, Track::TYPE_VIDEO_RECORD);
+		// Get tracks
+		$record = Track::getTrackForCall($callId, Track::TYPE_VIDEO_RECORD);
+		$preview = Track::getTrackForCall($callId, Track::TYPE_VIDEO_PREVIEW);
 
-		// [1] Record tracks missing?
-		if ($records->count() === 0)
+		// [1] Record track missing?
+		if (!$record)
 		{
-			$log && $logger->error("CloudRecordExpectationAgent: Record tracks not found. CallId: {$callId}");
+			$log && $logger->error("CloudRecordExpectationAgent: Record track not found. CallId: {$callId}");
 
-			self::sendTelemetry($call, 'error', 'record_not_found', 'record_not_found');
+			(new FollowUpAnalytics($call))
+				->sendTelemetry(
+					source: null,
+					status: 'success',
+					event: 'cloud_record_expectation_record_not_found'
+				);
 
 			self::sendErrorToChat($callId);
 			return '';
 		}
 
-		// Process each record track individually
-		$needsReschedule = false;
-		foreach ($records as $record)
+		// [2] Record track not downloaded?
+		if (!$record->getDownloaded())
 		{
-			$status = self::processRecordTrack($record, $callId);
-			if ($status === 'reschedule')
+			if (self::hasDownloadAgentForTrack($record->getId()))
 			{
-				$needsReschedule = true;
+				$log && $logger->info("CloudRecordExpectationAgent: Record download in progress. Rescheduling. CallId: {$callId}");
+				(new FollowUpAnalytics($call))
+					->sendTelemetry(
+						source: null,
+						status: 'success',
+						event: 'cloud_record_expectation_reschedule_' . $record->getId()
+					);
+
+				return self::buildAgentName($callId, $startTime);
 			}
+
+			$log && $logger->error("CloudRecordExpectationAgent: Record not downloaded and no download agent. CallId: {$callId}");
+			(new FollowUpAnalytics($call))
+				->sendTelemetry(
+					source: null,
+					status: 'success',
+					event: 'cloud_record_expectation_record_not_downloaded_' . $record->getId()
+				);
+
+			self::sendErrorToChat($callId);
+			return '';
 		}
 
-		// A record may be downloaded (and thus "processed") while its preview is still being
-		// downloaded — delivery to chat waits for the preview. Keep the agent alive until the
-		// preview download resolves, otherwise nobody falls back to a default preview if the
-		// preview download later gives up.
-		if (!$needsReschedule && self::hasActiveDownloadAgentsForCall($callId))
+		// Record is downloaded
+		// [3] Preview not downloaded?
+		if (
+			($preview && !$preview->getDownloaded())
+			|| (!$preview && str_starts_with($record->getFileMimeType(), 'video/'))
+		)
 		{
-			$log && $logger->info("CloudRecordExpectationAgent: Preview still downloading. Rescheduling. CallId: {$callId}");
-			$needsReschedule = true;
+			$log && $logger->warning("CloudRecordExpectationAgent: Preview failed. Creating default. CallId: {$callId}");
+			(new FollowUpAnalytics($call))
+				->sendTelemetry(
+					source: null,
+					status: 'success',
+					event: 'cloud_record_expectation_create_default_preview'
+				);
+
+			self::createDefaultPreviewAndNotify($callId, $record, $preview);
 		}
 
-		if ($needsReschedule)
-		{
-			$log && $logger->info("CloudRecordExpectationAgent: Some tracks still downloading. Rescheduling. CallId: {$callId}");
+		(new FollowUpAnalytics($call))
+			->sendTelemetry(
+				source: null,
+				status: 'success',
+				event: 'cloud_record_expectation_process_track'
+			);
+		TrackService::getInstance()->processCloudTrack($record);
 
-			self::sendTelemetry($call, 'success', 'reschedule');
+		// [4] Both downloaded - should already be processed by TrackService
+		$log && $logger->info("CloudRecordExpectationAgent: All tracks downloaded. CallId: {$callId}");
 
-			return self::buildAgentName($callId, $startTime);
-		}
-
-		// All tracks processed or failed — cleanup
-		$log && $logger->info("CloudRecordExpectationAgent: All tracks processed. CallId: {$callId}");
-
-		self::sendTelemetry($call, 'success', 'completed');
+		(new FollowUpAnalytics($call))
+			->sendTelemetry(
+				source: null,
+				status: 'success',
+				event: 'cloud_record_expectation_completed'
+			);
 
 		return '';
 	}
@@ -152,7 +211,12 @@ class CloudRecordExpectationAgent
 		$call = Registry::getCallWithId($callId);
 		if ($call)
 		{
-			self::sendTelemetry($call, 'success', 'scheduled');
+			(new FollowUpAnalytics($call))
+				->sendTelemetry(
+					source: null,
+					status: 'success',
+					event: 'cloud_record_expectation_scheduled'
+				);
 		}
 
 		\CAgent::AddAgent(
@@ -180,66 +244,6 @@ class CloudRecordExpectationAgent
 			'NAME' => $pattern,
 		]);
 		return (bool)$agents->fetch();
-	}
-
-	/**
-	 * Batched variant of {@see self::hasScheduledAgent()}. One SQL hit with an OR
-	 * of per-call LIKE patterns; each pattern is a fixed prefix into
-	 * ix_agent_name(NAME(100)), so the optimiser does N narrow range scans instead
-	 * of one broad scan over every active CloudRecordExpectationAgent::run(...)
-	 * row. The trailing comma in `'::run(<id>,%'` keeps id `1` from matching `10`.
-	 * Mirrors {@see DownloadAgent::hasScheduledAgentsForTracks()}.
-	 *
-	 * @param int[] $callIds
-	 * @return array<int,bool> Map [callId => hasAgent] for every input id.
-	 */
-	public static function hasScheduledAgents(array $callIds): array
-	{
-		$result = [];
-		foreach ($callIds as $id)
-		{
-			$result[(int)$id] = false;
-		}
-		if (!$result)
-		{
-			return $result;
-		}
-
-		$connection = \Bitrix\Main\Application::getConnection();
-		// LIKE pattern, not exact match — backslashes in the FQCN must be doubled
-		// for the LIKE escape layer first, then forSql doubles again for the string
-		// literal (mirrors CDatabase::ForSqlLike). Plain forSql would leave a single
-		// backslash that LIKE eats as an escape char and the pattern would match
-		// nothing.
-		$prefix = $connection->getSqlHelper()->forSql(
-			str_replace('\\', '\\\\', self::class . '::run(')
-		);
-
-		$likeClauses = [];
-		foreach (array_keys($result) as $callId)
-		{
-			$likeClauses[] = "NAME LIKE '" . $prefix . (int)$callId . ",%'";
-		}
-
-		$rs = $connection->query(
-			"SELECT NAME FROM b_agent
-			WHERE MODULE_ID = 'call'
-				AND ACTIVE = 'Y'
-				AND (" . implode(' OR ', $likeClauses) . ")"
-		);
-		while ($row = $rs->fetch())
-		{
-			if (preg_match('/::run\((\d+),/', $row['NAME'], $m))
-			{
-				$callId = (int)$m[1];
-				if (array_key_exists($callId, $result))
-				{
-					$result[$callId] = true;
-				}
-			}
-		}
-
-		return $result;
 	}
 
 	/**
@@ -283,7 +287,7 @@ class CloudRecordExpectationAgent
 	 * @param int $trackId Track ID
 	 * @return bool
 	 */
-	public static function hasDownloadAgentForTrack(int $trackId): bool
+	private static function hasDownloadAgentForTrack(int $trackId): bool
 	{
 		$pattern = DownloadAgent::class . "::run({$trackId},%";
 		$agents = \CAgent::getList([], [
@@ -294,38 +298,7 @@ class CloudRecordExpectationAgent
 	}
 
 	/**
-	 * Check if any download agent is active for any cloud recording track of the call
-	 *
-	 * @param int $callId Call ID
-	 * @return bool
-	 */
-	public static function hasActiveDownloadAgentsForCall(int $callId): bool
-	{
-		// Select only IDs — the full ORM objects aren't needed, just the agent check below.
-		$result = \Bitrix\Call\Model\CallTrackTable::query()
-			->setSelect(['ID'])
-			->where('CALL_ID', $callId)
-			->whereIn('TYPE', [Track::TYPE_VIDEO_RECORD, Track::TYPE_VIDEO_PREVIEW])
-			->exec()
-		;
-
-		while ($track = $result->fetch())
-		{
-			if (self::hasDownloadAgentForTrack((int)$track['ID']))
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	/**
-	 * Send error notification to chat.
-	 *
-	 * If the call has tracks with a non-empty DOWNLOAD_URL but not yet downloaded,
-	 * a "Request again" button is attached so the user can restart the cloud download.
-	 * Otherwise a fallback "contact support" message is sent.
+	 * Send error notification to chat
 	 *
 	 * @param int $callId Call ID
 	 */
@@ -348,17 +321,16 @@ class CloudRecordExpectationAgent
 			return;
 		}
 
-		if (self::hasRetryableTracks($callId))
-		{
-			self::sendTelemetry($call, 'error', 'failed_retryable', 'recording_download_failed');
-			$message = CallChatMessage::makeCloudRecordRetryableErrorMessage($call, $chat);
-		}
-		else
-		{
-			self::sendTelemetry($call, 'error', 'failed', 'recording_download_failed');
-			$errorText = Loc::getMessage('CALL_RECORDING_DOWNLOAD_ERROR', ['#CALL_ID#' => $callId]);
-			$message = CallChatMessage::makeCloudRecordErrorMessage($call, $chat, $errorText);
-		}
+		(new FollowUpAnalytics($call))
+			->sendTelemetry(
+				source: null,
+				status: 'error',
+				errorCode: 'recording_download_failed',
+				event: 'cloud_record_expectation_failed'
+			);
+
+		$errorText = Loc::getMessage('CALL_RECORDING_DOWNLOAD_ERROR', ['#CALL_ID#' => $callId]);
+		$message = CallChatMessage::makeCloudRecordErrorMessage($call, $chat, $errorText);
 
 		$sendingConfig = (new SendingConfig())
 			->enableSkipCounterIncrements()
@@ -372,89 +344,64 @@ class CloudRecordExpectationAgent
 	}
 
 	/**
-	 * Check if call has at least one track with a download URL that has not been downloaded yet
+	 * Create default preview and send recording ready notification
 	 *
 	 * @param int $callId Call ID
-	 * @return bool
+	 * @param Track $record Record track (must be downloaded)
+	 * @param Track|null $preview Existing preview track (will be deleted if exists)
 	 */
-	public static function hasRetryableTracks(int $callId): bool
-	{
-		foreach ([Track::TYPE_VIDEO_RECORD, Track::TYPE_VIDEO_PREVIEW] as $type)
-		{
-			foreach (Track::getTracksForCall($callId, $type) as $track)
-			{
-				if ($track->getDownloadUrl() && !$track->getDownloaded())
-				{
-					return true;
-				}
-			}
-		}
-
-		return false;
-	}
-
-	/**
-	 * Process a single record track.
-	 *
-	 * Checks download status per-track and processes downloaded tracks immediately.
-	 *
-	 * @param Track $record Record track to process
-	 * @param int $callId Call ID
-	 * @return string 'processed'|'reschedule'|'failed'
-	 */
-	private static function processRecordTrack(Track $record, int $callId): string
+	private static function createDefaultPreviewAndNotify(int $callId, Track $record, ?Track $preview): void
 	{
 		$log = CallAISettings::isLoggingEnable();
 		$logger = Logger::getInstance();
 
-		// Track not downloaded yet — check per-track download agent
-		if (!$record->getDownloaded())
+		$call = Registry::getCallWithId($callId);
+		if (!$call)
 		{
-			if (self::hasDownloadAgentForTrack($record->getId()))
-			{
-				$log && $logger->info("CloudRecordExpectationAgent: Record download in progress. TrackId: {$record->getId()}, CallId: {$callId}");
-				return 'reschedule';
-			}
-
-			$log && $logger->error("CloudRecordExpectationAgent: Record not downloaded and no download agent. TrackId: {$record->getId()}, CallId: {$callId}");
-
-			$call = Registry::getCallWithId($callId);
-			if ($call)
-			{
-				self::sendTelemetry($call, 'error', 'track_failed', 'track_download_stuck', $record);
-			}
-
-			return 'failed';
+			$log && $logger->error("CloudRecordExpectationAgent: Call not found. CallId: {$callId}");
+			return;
 		}
 
-		// Downloaded but no file — broken track
-		if (!$record->getFileId())
+		// Delete existing failed preview
+		if ($preview)
 		{
-			$log && $logger->error("CloudRecordExpectationAgent: Record downloaded but no file. TrackId: {$record->getId()}, CallId: {$callId}");
-			return 'failed';
+			$preview->delete();
 		}
 
-		// Track is downloaded and has a file — process it
-		$log && $logger->info("CloudRecordExpectationAgent: Processing record track. TrackId: {$record->getId()}, CallId: {$callId}");
+		// Create default preview
+		$result = TrackService::getInstance()->createDefaultPreview($callId);
+		if (!$result->isSuccess())
+		{
+			$errorCode = 'default_preview_creation_failed';
+			$errors = $result->getErrors();
+			if (!empty($errors))
+			{
+				$errorCode = $errors[0]->getCode();
+			}
 
-		TrackService::getInstance()->processCloudTrack($record);
+			$log && $logger->error("CloudRecordExpectationAgent: Could not create default preview. CallId: {$callId}, Error: {$errorCode}. Send record as a file.");
 
-		return 'processed';
-	}
+			(new FollowUpAnalytics($call))
+				->sendTelemetry(
+					source: null,
+					status: 'error',
+					errorCode: $errorCode,
+					event: 'cloud_preview_default_creation_failed'
+				);
 
-	private static function sendTelemetry(
-		?\Bitrix\Call\Call $call,
-		string $status,
-		string $event,
-		?string $errorCode = null,
-		?Track $track = null
-	): void
-	{
-		(new CloudRecordAnalytics($call))->sendTelemetry(
-			source: $track,
-			status: $status,
-			event: 'cloud_record_expectation_' . $event,
-			errorCode: $errorCode
-		);
+			// Send record without preview
+			NotifyService::getInstance()->sendRecordingReadyMessage($call, $record);
+			return;
+		}
+
+		$defaultPreview = $result->getData()['track'];
+		$log && $logger->info("CloudRecordExpectationAgent: Default preview created. CallId: {$callId}");
+
+		(new FollowUpAnalytics($call))
+			->sendTelemetry(
+				source: null,
+				status: 'success',
+				event: 'cloud_preview_default_created'
+			);
 	}
 }

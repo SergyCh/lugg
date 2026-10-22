@@ -15,6 +15,7 @@ jn.define('im/messenger/controller/dialog/ai-assistant/dialog', (require, export
 	const { Dialog } = require('im/messenger/controller/dialog/chat');
 	const { DialogTextHelper } = require('im/messenger/controller/dialog/lib/helper/text');
 	const { NotifyPanelManager } = require('im/messenger/controller/dialog/lib/notify-panel-manager');
+	const { MCPButton } = require('im/messenger/controller/dialog/lib/assistant-button-manager');
 	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
 
 	const { DialogConfigurator, configs } = require('im/messenger/controller/dialog/lib/configurator');
@@ -68,17 +69,16 @@ jn.define('im/messenger/controller/dialog/ai-assistant/dialog', (require, export
 		/**
 		 * @param {DialogOpenOptions} options
 		 * @param {PageManager} parentWidget
-		 * @param {PerfPoint} [openPerfPoint]
 		 * @return {Promise<void>}
 		 */
-		async open(options, parentWidget = PageManager, openPerfPoint = null)
+		async open(options, parentWidget = PageManager)
 		{
-			await super.open(options, parentWidget, openPerfPoint);
+			await super.open(options, parentWidget);
 
 			await this.notifyPanelManager.checkServiceHealthStatus();
 		}
 
-		getDialogWidgetType()
+		getDialogType()
 		{
 			return DialogWidgetType.aiAssistant;
 		}
@@ -159,6 +159,15 @@ jn.define('im/messenger/controller/dialog/ai-assistant/dialog', (require, export
 			helpdesk.openHelpArticle(articleCode, 'helpdesk');
 		}
 
+		getAssistantButtons()
+		{
+			if (Feature.isAiAssistantMCPSelectorAvailable)
+			{
+				return [MCPButton];
+			}
+
+			return [];
+		}
 
 		sendAnalyticsOpenDialog()
 		{

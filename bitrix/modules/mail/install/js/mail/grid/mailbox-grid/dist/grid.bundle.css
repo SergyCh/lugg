@@ -51,15 +51,6 @@
 	gap: 7px;
 }
 
-.mailbox-grid_last-sync-status-container {
-	display: flex;
-	gap: 7px;
-}
-
-.mailbox-grid_last-sync-status-container[hidden] {
-	display: none;
-}
-
 .mailbox-grid_last-sync-button {
 	background-color: var(--ui-color-gray-50);
 	height: 20px;
@@ -81,16 +72,6 @@
 	gap: 8px;
 	position: relative;
 	overflow: hidden;
-	min-width: 0;
-}
-
-.mailbox-grid_email-content {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-width: 0;
-	max-width: 100%;
-	overflow: hidden;
 }
 
 .mailbox-grid_email-text {
@@ -98,7 +79,7 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	min-width: 0;
-	flex: 0 1 auto;
+	flex: 1;
 }
 
 .mailbox-grid_counter-container {
@@ -175,13 +156,6 @@
 	background-size: 75%;
 	background-position: center;
 	background-repeat: no-repeat;
-}
-
-/* The icons of the other services come with ui.mail.provider-showcase, which the page loads next to
-   this grid. Our own mail hosting is hidden from that showcase, so its icon is drawn here, off the
-   same file the service row is shown by elsewhere. */
-.mail-provider-mailhost-img {
-	background-image: url('/bitrix/images/mail/mailservice-icon/post-mailhost-icon.svg');
 }
 
 .mailbox-grid_action-field-container

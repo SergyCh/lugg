@@ -10,20 +10,13 @@ use Bitrix\Mobile\Context;
 use Bitrix\Mobile\Tab\Tabable;
 use Bitrix\Mobile\Tab\Utils;
 use Bitrix\MobileApp\Janative\Manager;
-use Bitrix\StaffTrack\Feature as StaffTrackFeature;
-use Bitrix\StaffTrack\Public\Provider\CheckInSettingsProvider;
 use Bitrix\StaffTrackMobile\Public\Features\CheckInFeature;
 use Bitrix\Timeman\V2\Public\Provider\FullReportProvider;
 use Bitrix\TimemanMobile\Public\Features\WorkReportsFeature;
-use Bitrix\Main\Config\Option;
 
 class CheckInTab implements Tabable
 {
 	private Context $context;
-	private ?array $tabItems = null;
-	private ?array $timemanDependentTabs = null;
-	private ?bool $isTimemanAvailable = null;
-	private ?CheckInSettingsProvider $settingsProvider = null;
 
 	public static function onBeforeTabsGet(): array
 	{
@@ -82,8 +75,7 @@ class CheckInTab implements Tabable
 			Loader::includeModule('intranet')
 			&& Loader::includeModule('stafftrack')
 			&& Loader::includeModule('stafftrackmobile')
-			&& Feature::isEnabled(CheckInFeature::class)
-			&& $this->hasVisibleTabs();
+			&& Feature::isEnabled(CheckInFeature::class);
 	}
 
 	public function getId(): string
@@ -128,10 +120,6 @@ class CheckInTab implements Tabable
 	public function setContext($context): void
 	{
 		$this->context = $context;
-		$this->tabItems = null;
-		$this->timemanDependentTabs = null;
-		$this->isTimemanAvailable = null;
-		$this->settingsProvider = null;
 	}
 
 	public function getIconId(): string
@@ -152,21 +140,13 @@ class CheckInTab implements Tabable
 
 	private function getTabsComponent(): array
 	{
-		$items = $this->getTabItems();
-
-		$unavailableTabIds = $this->isTimemanAvailable()
-			? []
-			: array_column($this->getTimemanDependentTabs(), 'id');
-
-		$componentCode = StaffTrackFeature::isCheckInRolloutEnabled((int)$this->context->userId)
-			? 'stafftrack.check-in-v3.tabs'
-			: 'stafftrack.check-in-v2.tabs';
+		$hasPendingDraftReport = $this->hasPendingDraftReport();
 
 		return [
 			'name' => 'JSStackComponent',
 			'title' => $this->getTitle(),
-			'componentCode' => $componentCode,
-			'scriptPath' => Manager::getComponentPath('stafftrack:' . $componentCode),
+			'componentCode' => 'stafftrack.check-in-v2.tabs',
+			'scriptPath' => Manager::getComponentPath('stafftrack:stafftrack.check-in-v2.tabs'),
 			'rootWidget' => [
 				'name' => 'tabs',
 				'settings' => [
@@ -176,76 +156,21 @@ class CheckInTab implements Tabable
 					'grabSearch' => true,
 					'useLargeTitleMode' => true,
 					'tabs' => [
-						'items' => $items,
+						'items' => array_values(
+							array_filter([
+								$this->getShiftsTab(),
+								$this->getWorkReportsTab($hasPendingDraftReport),
+							]),
+						),
 					],
 				],
 			],
 			'params' => [
-				'COMPONENT_CODE' => $componentCode,
+				'COMPONENT_CODE' => 'stafftrack.check-in-v2.tabs',
 				'USER_ID' => $this->context->userId,
 				'SITE_ID' => $this->context->siteId,
-				'UNAVAILABLE_TAB_IDS' => $unavailableTabIds,
 			],
 		];
-	}
-
-	private function getTabItems(): array
-	{
-		if ($this->tabItems === null)
-		{
-			$this->tabItems = array_merge(
-				array_filter([$this->getShiftsTab()]),
-				$this->getTimemanDependentTabs()
-			);
-		}
-
-		return $this->tabItems;
-	}
-
-	private function hasVisibleTabs(): bool
-	{
-		return StaffTrackFeature::isGeoFeaturesAvailableByRegion()
-			|| $this->hasTimemanDependentTabs();
-	}
-
-	private function getTimemanDependentTabs(): array
-	{
-		if ($this->timemanDependentTabs === null)
-		{
-			$this->timemanDependentTabs = $this->hasTimemanDependentTabs()
-				? array_values(array_filter([
-					$this->getWorkDaysTab(),
-					$this->getWorkReportsTab($this->hasPendingDraftReport()),
-				]))
-				: [];
-		}
-
-		return $this->timemanDependentTabs;
-	}
-
-	private function hasTimemanDependentTabs(): bool
-	{
-		return $this->isTimemanAvailable()
-			|| $this->getSettingsProvider()->isTimemanAllowedByLicense();
-	}
-
-	private function isTimemanAvailable(): bool
-	{
-		if ($this->isTimemanAvailable === null)
-		{
-			$settingsProvider = $this->getSettingsProvider();
-
-			$this->isTimemanAvailable = $settingsProvider->isTimemanAvailable()
-				&& Loader::includeModule('timemanmobile')
-				&& $settingsProvider->isWorkTimeToolAvailable();
-		}
-
-		return $this->isTimemanAvailable;
-	}
-
-	private function getSettingsProvider(): CheckInSettingsProvider
-	{
-		return $this->settingsProvider ??= new CheckInSettingsProvider();
 	}
 
 	private function hasPendingDraftReport(): bool
@@ -258,29 +183,14 @@ class CheckInTab implements Tabable
 			return false;
 		}
 
-		$provider = new FullReportProvider();
-		if (!method_exists($provider, 'getReportToSend'))
-		{
-			return false;
-		}
-
-		return $provider
-			->getReportToSend($this->context->userId, true, true)
-			->isReadyForSubmit === true
-		;
+		return (new FullReportProvider())->getPendingDraft($this->context->userId) !== null;
 	}
 
 	private function getShiftsTab(): array
 	{
-		if (!StaffTrackFeature::isGeoFeaturesAvailableByRegion())
-		{
-			return [];
-		}
-
 		return [
 			'id' => 'shifts',
 			'title' => Loc::getMessage('STAFFTRACKMOBILE_TAB_NAVIGATION_TAB_SHIFTS'),
-			'spotlightId' => 'stafftrack-aha-shifts-tab',
 			'disableScroll' => true,
 			'widget' => [
 				'name' => 'layout',
@@ -294,7 +204,7 @@ class CheckInTab implements Tabable
 
 	private function getWorkReportsTab(bool $hasPendingDraftReport = false): array
 	{
-		if (Option::get('timemanmobile', 'work_reports_enabled', 'N') !== 'Y')
+		if (!Feature::isEnabled(WorkReportsFeature::class))
 		{
 			return [];
 		}
@@ -303,26 +213,9 @@ class CheckInTab implements Tabable
 			'id' => 'work-reports',
 			'title' => Loc::getMessage('STAFFTRACKMOBILE_TAB_NAVIGATION_TAB_WORK_REPORTS'),
 			'label' => $hasPendingDraftReport ? '1' : '',
-			'spotlightId' => 'stafftrack-aha-work-reports-tab',
 			'widget' => [
 				'name' => 'layout',
 				'code' => 'work-reports',
-				'settings' => [
-					'objectName' => 'layout',
-				],
-			],
-		];
-	}
-
-	private function getWorkDaysTab(): array
-	{
-		return [
-			'id' => 'work-days',
-			'title' => Loc::getMessage('STAFFTRACKMOBILE_TAB_NAVIGATION_TAB_WORK_DAYS'),
-			'spotlightId' => 'stafftrack-aha-work-days-tab',
-			'widget' => [
-				'name' => 'layout',
-				'code' => 'work-days',
 				'settings' => [
 					'objectName' => 'layout',
 				],

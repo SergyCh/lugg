@@ -14,7 +14,6 @@ use Bitrix\Rest\V3\Documentation\Attributes\Hidden;
 use Bitrix\Rest\V3\Dto\Dto;
 use Bitrix\Rest\V3\Dto\DtoCollection;
 use Bitrix\Rest\V3\Dto\DtoField;
-use Bitrix\Rest\V3\Dto\DynamicEnum\DynamicEnumRegistry;
 use Bitrix\Rest\V3\Interaction\Request\Request;
 use Bitrix\Rest\V3\Interaction\Response\AddResponse;
 use Bitrix\Rest\V3\Interaction\Response\AggregateResponse;
@@ -23,8 +22,6 @@ use Bitrix\Rest\V3\Interaction\Response\BooleanResponse;
 use Bitrix\Rest\V3\Interaction\Response\DeleteResponse;
 use Bitrix\Rest\V3\Interaction\Response\GetResponse;
 use Bitrix\Rest\V3\Interaction\Response\ListResponse;
-use Bitrix\Rest\V3\Interaction\Response\Response;
-use Bitrix\Rest\V3\Interaction\Response\TailResponse;
 use Bitrix\Rest\V3\Interaction\Response\UpdateResponse;
 use Bitrix\Rest\V3\Schema\MethodDescription;
 use Bitrix\Rest\V3\Schema\TypeAliasRegistry;
@@ -134,18 +131,9 @@ class DocumentationManager
 
 				foreach ($controllerData->getMethods() as $controllerMethodDescription)
 				{
-					if (!$controllerMethodDescription->isEnabled || $controllerMethodDescription->isHidden)
+					if (!$controllerMethodDescription->isEnabled)
 					{
 						continue;
-					}
-					$methodDto = $this->getDtoByClass($controllerMethodDescription->dtoFqcn);
-					if ($methodDto !== null)
-					{
-						$this->collectDtoSchemas(
-							$methodDto,
-							$customModuleSchemas[$moduleId] ?? [],
-							$dtoSchemas,
-						);
 					}
 					if (isset($customModuleMethods[$controllerData->module][$controllerMethodDescription->actionUri]))
 					{
@@ -325,38 +313,15 @@ class DocumentationManager
 				],
 				ListResponse::class => call_user_func(function () use ($dto) {
 					$result = [
-						'type' => 'object',
-						'properties' => [
-							'items' => [
-								'type' => 'array',
-								'items' => $dto ? [
-									'$ref' => '#/components/schemas/' . TypeAliasRegistry::toPublicType($dto),
-								] : [],
-							],
-						],
+						'type' => 'array',
 					];
+					if ($dto !== null)
+					{
+						$result['items'] = ['$ref' => '#/components/schemas/' . TypeAliasRegistry::toPublicType($dto)];
+					}
 
 					return $result;
 				}),
-				TailResponse::class => [
-					'type' => 'object',
-					'properties' => [
-						'items' => [
-							'type' => 'array',
-							'items' => $dto ? [
-								'$ref' => '#/components/schemas/' . TypeAliasRegistry::toPublicType($dto),
-							] : [],
-						],
-						'hasMore' => [
-							'type' => 'boolean',
-						],
-						'cursor' => [
-							'$ref' => '#/components/schemas/' . TypeAliasRegistry::toPublicType(
-								$this->getDtoByClass(\Bitrix\Rest\V3\Interaction\Response\CursorResponseDto::class)
-							),
-						],
-					],
-				],
 				AddResponse::class => [
 					'type' => 'object',
 					'properties' => [
@@ -401,11 +366,6 @@ class DocumentationManager
 			return $baseResponse($getResponseByClass($returnTypeClass));
 		}
 
-		if ($returnTypeClass === TailResponse::class)
-		{
-			return $baseResponse($getResponseByClass($returnTypeClass));
-		}
-
 		foreach (self::AVAILABLE_DEFAULT_RESPONSES as $responseClass)
 		{
 			if (is_subclass_of($returnTypeClass, $responseClass))
@@ -419,57 +379,30 @@ class DocumentationManager
 					return $base;
 				}
 
-				foreach ($this->buildOpenApiPropertiesFromExtras($extraProperties) as $name => $schema)
+				foreach ($extraProperties as $extraPropertyName => $extraPropertyType)
 				{
-					$base['properties'][$name] = $schema;
+					if (is_subclass_of($extraPropertyType, Dto::class))
+					{
+						$extraProperty = $this->getDtoByClass($extraPropertyType);
+						if ($extraProperty === null)
+						{
+							continue;
+						}
+						$base['properties'][$extraPropertyName] = [
+							'$ref' => '#/components/schemas/' . TypeAliasRegistry::toPublicType($extraProperty),
+						];
+					}
+					elseif (isset($this->formatTypes[$extraPropertyType]))
+					{
+						$base['properties'][$extraPropertyName] = $this->formatTypes[$extraPropertyType];
+					}
 				}
 
 				return $baseResponse($base);
 			}
 		}
 
-		// Custom Response subclasses (e.g. DownloadResultResponse): describe public properties.
-		if (is_subclass_of($returnTypeClass, Response::class))
-		{
-			return $baseResponse([
-				'type' => 'object',
-				'properties' => $this->buildOpenApiPropertiesFromExtras(
-					$this->getExtraResponseProperties($returnTypeClass),
-				),
-			]);
-		}
-
 		return $baseResponse();
-	}
-
-	/**
-	 * @param array<string, string> $extras property name => PHP type
-	 * @return array<string, array>
-	 */
-	private function buildOpenApiPropertiesFromExtras(array $extras): array
-	{
-		$properties = [];
-
-		foreach ($extras as $extraPropertyName => $extraPropertyType)
-		{
-			if (is_subclass_of($extraPropertyType, Dto::class))
-			{
-				$extraProperty = $this->getDtoByClass($extraPropertyType);
-				if ($extraProperty === null)
-				{
-					continue;
-				}
-				$properties[$extraPropertyName] = [
-					'$ref' => '#/components/schemas/' . TypeAliasRegistry::toPublicType($extraProperty),
-				];
-			}
-			elseif (isset($this->formatTypes[$extraPropertyType]))
-			{
-				$properties[$extraPropertyName] = $this->formatTypes[$extraPropertyType];
-			}
-		}
-
-		return $properties;
 	}
 
 	private function getExtraResponseProperties(string $returnTypeClass): array
@@ -539,16 +472,6 @@ class DocumentationManager
 
 	private function getFormatByType(DtoField $field): array
 	{
-		if ($field->getDynamicEnumProvider() !== null)
-		{
-			$definition = DynamicEnumRegistry::resolve($field->getDynamicEnumProvider());
-
-			return [
-				'type' => $definition->type->toOpenApiType(),
-				'enum' => $definition->values,
-			];
-		}
-
 		if (isset($this->formatTypes[$field->getPropertyType()]))
 		{
 			return $this->formatTypes[$field->getPropertyType()];

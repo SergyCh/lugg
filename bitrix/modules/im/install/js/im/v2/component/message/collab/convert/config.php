@@ -9,10 +9,8 @@ return [
 	'js' => 'dist/convert.bundle.js',
 	'rel' => [
 		'im.v2.component.message.base',
-		'im.v2.lib.copilot',
-		'im.v2.lib.feature',
 		'main.core',
-		'ui.icon-set.api.vue',
+		'ui.vue3.components.rich-loc',
 	],
 	'skip_core' => false,
 ];

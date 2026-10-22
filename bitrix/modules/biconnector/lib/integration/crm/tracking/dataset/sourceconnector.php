@@ -38,7 +38,7 @@ class SourceConnector extends Base
 		}
 
 		$dto = $dataResult->getConnectorData();
-		if ($dto === null || empty($dto->getColumns()))
+		if (empty($dto?->getColumns()))
 		{
 			$result->addError(new Error('QUERY_ERROR', 0, ['description' => 'No column selected']));
 

@@ -2,6 +2,7 @@ import { type JsonObject } from 'main.core';
 import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { MenuManager } from 'main.popup';
 
+import { Messenger } from 'im.public';
 import {
 	TitleInput,
 	ChatAvatar,
@@ -10,9 +11,9 @@ import {
 	CreateChatHeading,
 	SettingsSection,
 	RightsSection,
-	checkParentAccess,
+	AppearanceSection,
 } from 'im.v2.component.content.chat-forms.elements';
-import { PopupType, EventType, Layout, type UserRole, type OnLayoutChangeEvent, ChatType, type SelectorEntityItem } from 'im.v2.const';
+import { PopupType, EventType, Layout, type UserRole, type OnLayoutChangeEvent } from 'im.v2.const';
 import { CreateChatManager, CreatableChatType } from 'im.v2.lib.create-chat';
 import { PermissionManager } from 'im.v2.lib.permission';
 import { ChatService } from 'im.v2.provider.service.chat';
@@ -30,6 +31,7 @@ export const CollabChatCreation = {
 		ChatMembersSelector,
 		SettingsSection,
 		RightsSection,
+		AppearanceSection,
 		ButtonPanel,
 		CreateChatHeading,
 		DescriptionBanner,
@@ -55,9 +57,6 @@ export const CollabChatCreation = {
 				manageMessages: '',
 			},
 		};
-	},
-	computed: {
-		ChatType: () => ChatType,
 	},
 	watch: {
 		chatTitle(newValue)
@@ -92,7 +91,7 @@ export const CollabChatCreation = {
 		this.saveFields();
 	},
 	methods: {
-		onMembersChange(currentTags: SelectorEntityItem[])
+		onMembersChange(currentTags: [string, number | string][])
 		{
 			this.chatMembers = currentTags;
 		},
@@ -112,27 +111,25 @@ export const CollabChatCreation = {
 		{
 			this.settings.description = description;
 		},
-		onRightChange({ name, value }: { name: string, value: UserRoleItem })
+		onManageUsersAddChange(newValue: UserRoleItem)
 		{
-			this.rights[name] = value;
+			this.rights.manageUsersAdd = newValue;
+		},
+		onManageUsersDeleteChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUsersDelete = newValue;
+		},
+		onManageUiChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUi = newValue;
+		},
+		onManageMessagesChange(newValue: UserRoleItem)
+		{
+			this.rights.manageMessages = newValue;
 		},
 		async onCreateClick()
 		{
 			this.isCreating = true;
-
-			const canAddToParent = await checkParentAccess({
-				parentChatId: this.parentChatId,
-				memberEntities: this.chatMembers,
-				managerIds: this.rights.managerIds,
-				ownerId: this.rights.ownerId,
-			});
-
-			if (!canAddToParent)
-			{
-				this.isCreating = false;
-
-				return;
-			}
 
 			const { newDialogId } = await this.getChatService().createChat({
 				parentChatId: this.parentChatId,
@@ -153,12 +150,14 @@ export const CollabChatCreation = {
 
 			this.isCreating = false;
 			this.exitByCreation = true;
-			void CreateChatManager.getInstance().completeChatCreation(newDialogId);
+			CreateChatManager.getInstance().setCreationStatus(false);
+			void Messenger.openChat(newDialogId);
 		},
 		onCancelClick()
 		{
 			this.exitByCancel = true;
-			void CreateChatManager.getInstance().cancelChatCreation();
+			CreateChatManager.getInstance().setCreationStatus(false);
+			void Messenger.openChat();
 		},
 		onAvatarChange(newAvatarFile: File)
 		{
@@ -236,11 +235,7 @@ export const CollabChatCreation = {
 		},
 	},
 	template: `
-		<div
-			class="bx-im-content-chat-forms__content --chat"
-			data-testid="im-chat-form-create-collab-chat"
-			@scroll="onScroll"
-		>
+		<div class="bx-im-content-chat-forms__content --chat" @scroll="onScroll">
 			<div class="bx-im-content-chat-forms__header">
 				<ChatAvatar :avatarFile="avatarFile" :chatTitle="chatTitle" @avatarChange="onAvatarChange" />
 				<TitleInput v-model="chatTitle" :placeholder="loc('IM_CREATE_CHAT_TITLE_PLACEHOLDER')" />
@@ -269,10 +264,12 @@ export const CollabChatCreation = {
 				:manageUsersDelete="rights.manageUsersDelete"
 				:manageUi="rights.manageUi"
 				:manageMessages="rights.manageMessages"
-				:chatType="ChatType.collab"
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
-				@rightChange="onRightChange"
+				@manageUsersAddChange="onManageUsersAddChange"
+				@manageUsersDeleteChange="onManageUsersDeleteChange"
+				@manageUiChange="onManageUiChange"
+				@manageMessagesChange="onManageMessagesChange"
 			/>
 		</div>
 		<ButtonPanel

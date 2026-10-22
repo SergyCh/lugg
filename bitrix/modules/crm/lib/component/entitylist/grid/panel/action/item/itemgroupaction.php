@@ -36,14 +36,6 @@ final class ItemGroupAction extends BaseItemGroupAction
 		{
 			$actions = array_merge($actions, $this->getActionsForUserWithUpdateAccess());
 		}
-		else
-		{
-			$setCategoryAction = $this->getSetCategoryAction();
-			if ($setCategoryAction !== null)
-			{
-				$actions[] = $setCategoryAction;
-			}
-		}
 
 		if (
 			Exclusion\Manager::isEntityTypeSupported($this->factory->getEntityTypeId())
@@ -88,10 +80,12 @@ final class ItemGroupAction extends BaseItemGroupAction
 				$actions[] = new SetStageChildAction($this->factory, $this->gridSettings->getCategoryId());
 			}
 
-			$setCategoryAction = $this->getSetCategoryAction();
-			if ($setCategoryAction !== null)
+			if (
+				$this->factory->isCategoriesEnabled()
+				&& !$this->isInSystemCategory() // don't show on sign contr-agents and catalog suppliers
+			)
 			{
-				$actions[] = $setCategoryAction;
+				$actions[] = new SetCategoryChildAction($this->factory);
 			}
 		}
 
@@ -150,20 +144,6 @@ final class ItemGroupAction extends BaseItemGroupAction
 		}
 
 		return $actions;
-	}
-
-	private function getSetCategoryAction(): ?SetCategoryChildAction
-	{
-		if (
-			$this->gridSettings->isAllItemsCategory()
-			|| !$this->factory->isCategoriesEnabled()
-			|| $this->isInSystemCategory() // don't show on sign contr-agents and catalog suppliers
-		)
-		{
-			return null;
-		}
-
-		return new SetCategoryChildAction($this->factory, $this->gridSettings->getCategoryId());
 	}
 
 	private function isInSystemCategory(): bool

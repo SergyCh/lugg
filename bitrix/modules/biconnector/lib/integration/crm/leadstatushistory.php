@@ -33,7 +33,6 @@ class LeadStatusHistory
 		}
 
 		$connection = $manager->getDatabaseConnection();
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
 		$helper = $connection->getSqlHelper();
 
 		$statusSemanticsForSql = [];
@@ -93,7 +92,7 @@ class LeadStatusHistory
 				],
 				'ASSIGNED_BY_NAME' => [
 					'IS_METRIC' => 'N', // 'Y'
-					'FIELD_NAME' => 'CASE WHEN LSH.RESPONSIBLE_ID is null THEN null ELSE concat_ws(\' \', nullif(UR.NAME, \'\'), nullif(UR.LAST_NAME, \'\')) END',
+					'FIELD_NAME' => 'if(LSH.RESPONSIBLE_ID is null, null, concat_ws(\' \', nullif(UR.NAME, \'\'), nullif(UR.LAST_NAME, \'\')))',
 					'FIELD_TYPE' => 'string',
 					'TABLE_ALIAS' => 'UR',
 					'JOIN' => 'INNER JOIN b_user UR ON UR.ID = LSH.RESPONSIBLE_ID',
@@ -101,7 +100,7 @@ class LeadStatusHistory
 				],
 				'ASSIGNED_BY' => [
 					'IS_METRIC' => 'N', // 'Y'
-					'FIELD_NAME' => 'CASE WHEN LSH.RESPONSIBLE_ID is null THEN null ELSE concat_ws(\' \', ' . $helper->getConcatFunction("'['", 'LSH.RESPONSIBLE_ID', "']'") . ', nullif(UR.NAME, \'\'), nullif(UR.LAST_NAME, \'\')) END',
+					'FIELD_NAME' => 'if(LSH.RESPONSIBLE_ID is null, null, concat_ws(\' \', concat(\'[\', LSH.RESPONSIBLE_ID, \']\'), nullif(UR.NAME, \'\'), nullif(UR.LAST_NAME, \'\')))',
 					'FIELD_TYPE' => 'string',
 					'TABLE_ALIAS' => 'UR',
 					'JOIN' => 'INNER JOIN b_user UR ON UR.ID = LSH.RESPONSIBLE_ID',
@@ -142,7 +141,7 @@ class LeadStatusHistory
 				],
 				'STATUS' => [
 					'IS_METRIC' => 'N', // 'Y'
-					'FIELD_NAME' => 'CASE WHEN LSH.STATUS_ID is null THEN null ELSE concat_ws(\' \', ' . $helper->getConcatFunction("'['", 'LSH.STATUS_ID', "']'") . ', nullif(S.NAME, \'\')) END',
+					'FIELD_NAME' => 'if(LSH.STATUS_ID is null, null, concat_ws(\' \', concat(\'[\', LSH.STATUS_ID, \']\'), nullif(S.NAME, \'\')))',
 					'FIELD_TYPE' => 'string',
 					'TABLE_ALIAS' => 'S',
 					'JOIN' => 'INNER JOIN b_crm_status S ON S.ENTITY_ID = \'STATUS\' and S.STATUS_ID = LSH.STATUS_ID',
@@ -169,13 +168,13 @@ class LeadStatusHistory
 		$result['crm_lead_status_history']['TABLE_DESCRIPTION_FULL'] = $messages['CRM_BIC_LSH_TABLE_DESCRIPTION_FULL'] ?? '';
 		foreach ($result['crm_lead_status_history']['FIELDS'] as $fieldCode => &$fieldInfo)
 		{
-			$fieldInfo['FIELD_DESCRIPTION'] = !empty($messages['CRM_BIC_LSH_FIELD_' . $fieldCode]) ? $messages['CRM_BIC_LSH_FIELD_' . $fieldCode] : $fieldCode;
+			$fieldInfo['FIELD_DESCRIPTION'] = $messages['CRM_BIC_LSH_FIELD_' . $fieldCode];
 			if (!$fieldInfo['FIELD_DESCRIPTION'])
 			{
 				$fieldInfo['FIELD_DESCRIPTION'] = $fieldCode;
 			}
 
-			$fieldInfo['FIELD_DESCRIPTION_FULL'] = !empty($messages['CRM_BIC_LSH_FIELD_' . $fieldCode . '_FULL']) ? $messages['CRM_BIC_LSH_FIELD_' . $fieldCode . '_FULL'] : '';
+			$fieldInfo['FIELD_DESCRIPTION_FULL'] = $messages['CRM_BIC_LSH_FIELD_' . $fieldCode . '_FULL'] ?? '';
 		}
 		unset($fieldInfo);
 	}

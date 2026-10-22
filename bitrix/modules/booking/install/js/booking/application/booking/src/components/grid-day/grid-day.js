@@ -5,7 +5,7 @@ import { Ears } from 'ui.ears';
 
 import { AhaMoment, DraggedElementKind, Model } from 'booking.const';
 import { ahaMoments } from 'booking.lib.aha-moments';
-import { GridFactory, type GridBase } from 'booking.lib.grid';
+import { gridFactory } from 'booking.lib.grid';
 import { type BookingModel } from 'booking.model.bookings';
 
 import { LeftPanel } from './left-panel/left-panel';
@@ -43,19 +43,19 @@ export const GridDay = {
 	},
 	computed: {
 		...mapGetters({
+			resourcesIds: `${Model.Interface}/resourcesIds`,
 			scroll: `${Model.Interface}/scroll`,
 			editingBookingId: `${Model.Interface}/editingBookingId`,
 			editingWaitListItemId: `${Model.Interface}/editingWaitListItemId`,
 			isFeatureEnabled: `${Model.Interface}/isFeatureEnabled`,
 			isLoaded: `${Model.Interface}/isLoaded`,
 			selectedDateTs: `${Model.Interface}/selectedDateTs`,
-			resourcesIds: `${Model.Interface}/resourcesIds`,
 			filteredBookingsIds: `${Model.Filter}/filteredBookingsIds`,
 			isFilterMode: `${Model.Filter}/isFilterMode`,
 		}),
 		grid(): GridBase
 		{
-			return GridFactory.getGrid();
+			return gridFactory.getGrid();
 		},
 		editingBooking(): BookingModel | null
 		{

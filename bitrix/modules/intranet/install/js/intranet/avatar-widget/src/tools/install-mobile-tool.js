@@ -9,11 +9,9 @@ export class InstallMobileTool extends BaseSecondaryTool
 		return '--o-mobile';
 	}
 
-	onClick(event: MouseEvent): void
+	onClick(): void
 	{
 		Analytics.send(Analytics.EVENT_CLICK_INSTALL_MOBILE_APP);
-		EventEmitter.emit('BX.Intranet.AvatarWidget.FastMobileAuthTool:onClick', {
-			focusTarget: event.currentTarget,
-		});
+		EventEmitter.emit('BX.Intranet.AvatarWidget.FastMobileAuthTool:onClick');
 	}
 }

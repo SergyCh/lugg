@@ -37,7 +37,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	legacyMessenger.openVideoconfByUrl = function (link) {
 		console.warn("Developer: method BXIM.openVideoconfByUrl is deprecated. Use method 'Messenger.openConference' from 'im.public' or 'im.public.iframe' extension.");
 		const Utils = main_core.Reflection.getClass('BX.Messenger.v2.Lib.Utils');
-		if (Utils && main_core.Type.isStringFilled(link) && !Utils.conference.isCurrentPortal(link)) {
+		if (Utils && main_core.Type.isStringFilled(url) && !Utils.conference.isCurrentPortal(url)) {
 			return false;
 		}
 		messenger.openConference({
@@ -139,7 +139,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const result = await main_core_events.EventEmitter.emitAsync(EventType.textarea.getText, {
 				dialogId
 			});
-			return result.find(text => text !== '') ?? '';
+			if (result.length === 0) {
+				return '';
+			}
+			return result[0];
 		}
 		insertQuote(chatId, text, options = {}) {
 			const {
@@ -268,13 +271,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return getOpener()?.openCopilot(dialogId, contextId);
 		}
-		async openCollab(dialogId = '', options = {}) {
+		async openCollab(dialogId = '') {
 			const DesktopManager = main_core.Reflection.getClass('BX.Messenger.v2.Lib.DesktopManager');
 			const isRedirectAllowed = await DesktopManager?.getInstance().checkForRedirect();
 			if (isRedirectAllowed) {
-				return DesktopManager?.getInstance().redirectToCollab(dialogId, options);
+				return DesktopManager?.getInstance().redirectToCollab(dialogId);
 			}
-			return getOpener()?.openCollab(dialogId, options);
+			return getOpener()?.openCollab(dialogId);
 		}
 		async openChannel(dialogId = '') {
 			const DesktopManager = main_core.Reflection.getClass('BX.Messenger.v2.Lib.DesktopManager');
@@ -380,19 +383,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		async openChatCreation(chatType, params = {}) {
 			const DesktopManager = main_core.Reflection.getClass('BX.Messenger.v2.Lib.DesktopManager');
-			const isRedirectAllowed = !params.onCreate && (await DesktopManager?.getInstance().checkForRedirect());
+			const isRedirectAllowed = await DesktopManager?.getInstance().checkForRedirect();
 			if (isRedirectAllowed) {
 				return DesktopManager?.getInstance().redirectToChatCreation(chatType);
 			}
 			return getOpener()?.openChatCreation(chatType, params);
-		}
-		async openChatUpdate(dialogId) {
-			const DesktopManager = main_core.Reflection.getClass('BX.Messenger.v2.Lib.DesktopManager');
-			const isRedirectAllowed = await DesktopManager?.getInstance().checkForRedirect();
-			if (isRedirectAllowed) {
-				return DesktopManager?.getInstance().redirectToChatUpdate(dialogId);
-			}
-			return getOpener()?.openChatUpdate(dialogId);
 		}
 		async startVideoCall(dialogId = '', withVideo = true) {
 			if (!this.v2enabled) {
@@ -498,13 +493,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				});
 			}
 			return getOpener()?.openNavigationItem(payload);
-		}
-		getNavigationItemId(layoutName) {
-			const NavigationManager = main_core.Reflection.getClass('BX.Messenger.v2.Lib.NavigationManager');
-			if (!NavigationManager) {
-				return '';
-			}
-			return NavigationManager.getNavigationItemId(layoutName);
 		}
 		isEmbeddedMode() {
 			const LayoutManager = main_core.Reflection.getClass('BX.Messenger.v2.Lib.LayoutManager');

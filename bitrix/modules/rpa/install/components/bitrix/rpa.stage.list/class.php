@@ -84,7 +84,7 @@ class RpaStageListComponent extends Bitrix\Rpa\Components\Base
 		$this->arResult['messages'] = static::loadBaseLanguageMessages();
 		$this->arResult['params'] = [
 			'analyticsLabel' => 'rpaStagesSave',
-			'method' => 'rpa.Stage.saveAll',
+			'method' => 'rpa.stage.saveAll',
 			'typeId' => $this->type->getId(),
 			'stages' => [],
 		];

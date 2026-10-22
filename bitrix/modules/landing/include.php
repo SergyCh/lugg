@@ -63,11 +63,13 @@ $jsConfig = [
 		'js' => [
 			$pathJS . '/ui/tool/action_dialog.js'
 		],
+		'css' => [
+			$pathCSS . '/ui/tool/action_dialog.css',
+		],
 		'rel' => [
 			'polyfill',
+			'popup',
 			'landing.loc',
-			'ui.dialogs.messagebox',
-			'ui.buttons'
 		],
 		'lang' => $pathLang . '/js/action_dialog.php'
 	],
@@ -84,14 +86,6 @@ $jsConfig = [
 			'landing_event_tracker',
 			'polyfill',
 			'landing.utils',
-		],
-	],
-
-	// Framework-independent responder for the sandboxed editor device preview.
-	// No 'rel' on purpose: it must not pull main.core (runs in an opaque-origin frame).
-	'landing_device_preview_responder' => [
-		'js' => [
-			$pathJS . '/device_preview/responder.js',
 		],
 	],
 

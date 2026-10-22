@@ -5,10 +5,8 @@
 	const namespace$3 = main_core.Reflection.namespace('BX.Crm.Copilot.CallAssessmentList');
 	class ActionButton {
 		#isActive;
-		#sliderWidth;
-		constructor(isActiveCopilot = true, sliderWidth = 700) {
+		constructor(isActiveCopilot = true) {
 			this.#isActive = isActiveCopilot;
-			this.#sliderWidth = sliderWidth;
 		}
 		execute() {
 			if (this.#isActive) {
@@ -18,7 +16,7 @@
 				}
 				ui_sidepanel.SidePanel.Instance.open(`/crm/copilot-call-assessment/details/0/`, {
 					cacheable: false,
-					//width: this.#sliderWidth,
+					width: 700,
 					allowChangeHistory: false
 				});
 				return;
@@ -46,17 +44,13 @@
 			this.#readOnly = readOnly;
 		}
 		init() {
-			void main_core.Runtime.loadExtension('ui.switcher').then(exports => {
+			void main_core.Runtime.loadExtension('ui.switcher').then(exports$1 => {
 				const {
-					Switcher,
-					AirSwitcherStyle
-				} = exports;
+					Switcher
+				} = exports$1;
 				this.switcher = new Switcher({
 					checked: this.#checked,
 					disabled: this.#readOnly,
-					size: 'large',
-					useAirDesign: true,
-					style: AirSwitcherStyle.SOLID,
 					handlers: {
 						checked: event => {
 							event.stopPropagation();
@@ -121,7 +115,6 @@
 	class Grid {
 		#grid = null;
 		#reloadGridTimeoutId = null;
-		static #SETTINGS_MENU_ID = 'crm-copilot-call-assessment-list-settings-menu';
 		constructor(gridId) {
 			this.#grid = BX.Main.gridManager.getInstanceById(gridId);
 		}
@@ -130,35 +123,6 @@
 		}
 		#bindEvents() {
 			main_core_events.EventEmitter.subscribe('BX.Crm.Copilot.CallAssessment:onClickDelete', this.#handleItemDelete.bind(this));
-			main_core_events.EventEmitter.subscribe('BX.Main.Popup:onShow', this.#handleSettingsMenuShow.bind(this));
-			BX.addCustomEvent('SidePanel.Slider:onCloseComplete', this.#handleSliderClose.bind(this));
-		}
-		#handleSettingsMenuShow(event) {
-			const popup = event.getTarget();
-			if (popup?.getId?.() !== Grid.#SETTINGS_MENU_ID) {
-				return;
-			}
-			Promise.resolve().then(() => {
-				const popupContainer = popup.popupContainer;
-				const button = popup.bindElement;
-				const angle = popupContainer?.querySelector?.('.popup-window-angly');
-				if (!popupContainer || !button || !angle) {
-					return;
-				}
-				const btnRect = button.getBoundingClientRect();
-				const popupRect = popupContainer.getBoundingClientRect();
-				const angleWidth = angle.getBoundingClientRect().width || 16;
-				const btnCenterX = btnRect.left + btnRect.width / 2;
-				const desiredLeft = Math.max(8, btnCenterX - popupRect.left - angleWidth / 2);
-				angle.style.left = `${desiredLeft}px`;
-			});
-		}
-		#handleSliderClose(sliderEvent) {
-			const url = sliderEvent?.slider?.getUrl?.();
-			if (typeof url !== 'string' || !url.includes('/crm/copilot-call-assessment/details/')) {
-				return;
-			}
-			this.#reloadGridAfterTimeout();
 		}
 		#handleItemDelete(event) {
 			const id = main_core.Text.toInteger(event.data.id);
@@ -302,5 +266,5 @@
 	exports.Grid = Grid;
 	exports.RoundChartField = RoundChartField;
 
-})(this.window = this.window || {}, BX, BX, BX.UI.Dialogs, BX.UI.Notification, BX.Event, BX.UI);
+})(this.window = this.window || {}, BX, BX, BX.UI.Dialogs, BX, BX.Event, BX.UI);
 //# sourceMappingURL=script.js.map

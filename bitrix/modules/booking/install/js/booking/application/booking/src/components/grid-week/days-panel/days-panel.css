@@ -4,7 +4,7 @@
 	width: max-content;
 	position: sticky;
 	top: 0;
-	padding-right: var(--booking-sidebar-zone-width);
+	padding-right: 260px;
 	background: var(--ui-color-base-8);
 }
 
@@ -13,11 +13,11 @@
 	gap: 3px;
 	align-items: center;
 	justify-content: flex-end;
-	width: calc(var(--booking-week-cell-width) * var(--zoom));
-	min-width: calc(var(--booking-week-cell-width) * var(--zoom));
-	height: var(--booking-week-days-panel-height);
+	width: var(--booking-resource-item-width);
+	min-width: var(--booking-resource-item-width);
+	height: var(--booking-height-second-row-week-grid);
 	box-sizing: border-box;
-	padding: var(--booking-week-cell-padding);
+	padding: var(--booking-resource-item-padding);
 	font-size: var(--ui-font-size-lg);
 	letter-spacing: var(--ui-letter-spacing-l);
 	white-space: nowrap;

@@ -9,8 +9,6 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 	const { SpinnerLoaderItem } = require('im/messenger/lib/ui/base/loader');
 	const { SidebarBaseTabContent } = require('im/messenger/controller/sidebar-v2/tabs/base/src/content');
 
-	const ROWS_ANIMATION_NONE = 'none';
-
 	/**
 	 * @abstract class SidebarBaseTabListContent
 	 */
@@ -41,11 +39,6 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 
 			this.bindMethods();
 			this.subscribeStoreEvents();
-		}
-
-		getListViewRef()
-		{
-			return this.listViewRef;
 		}
 
 		/**
@@ -112,7 +105,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 
 			if (newItems.length > 0)
 			{
-				await this.insertNewRows(items, newItems, existingItems);
+				await this.appendRows(newItems);
 			}
 
 			if (removedItems.length > 0)
@@ -128,57 +121,16 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 
 		/**
 		 * @protected
-		 * @param {SidebarTabListItemModel[]} targetItems
-		 * @param {SidebarTabListItemModel[]} newItems
-		 * @param {Map<number, SidebarTabListItemModel>} existingItems
-		 * @return {Promise<void>}
-		 */
-		async insertNewRows(targetItems, newItems, existingItems)
-		{
-			const position = targetItems.findIndex((item) => !existingItems.has(item.getId()));
-			if (position === 0)
-			{
-				await this.prependRows(newItems);
-
-				return;
-			}
-
-			if (position + newItems.length === targetItems.length)
-			{
-				await this.appendRows(newItems);
-
-				return;
-			}
-
-			const rows = newItems.map((item) => item.toListView());
-			await this.listViewRef.insertRows(rows, 0, position, ROWS_ANIMATION_NONE);
-			this.state.items.splice(position, 0, ...newItems);
-		}
-
-		/**
-		 * @protected
 		 * @param {Array<SidebarTabListItemModel>} newItems
 		 * @return {Promise<void>}
 		 */
 		async appendRows(newItems = [])
 		{
 			const rows = newItems.map((item) => item.toListView());
+			const animation = 'none';
 
-			await this.listViewRef.appendRows(rows, ROWS_ANIMATION_NONE);
+			await this.listViewRef.appendRows(rows, animation);
 			this.state.items.push(...newItems);
-		}
-
-		/**
-		 * @protected
-		 * @param {Array<SidebarTabListItemModel>} newItems
-		 * @return {Promise<void>}
-		 */
-		async prependRows(newItems = [])
-		{
-			const rows = newItems.map((item) => item.toListView());
-
-			await this.listViewRef.prependRows(rows, ROWS_ANIMATION_NONE);
-			this.state.items.unshift(...newItems);
 		}
 
 		/**
@@ -187,7 +139,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 		 * @param {string} [animation='none']
 		 * @return {Promise<void>}
 		 */
-		async removeRows(removedItems, animation = ROWS_ANIMATION_NONE)
+		async removeRows(removedItems, animation = 'none')
 		{
 			return new Promise((resolve) => {
 				const rowKeys = new Set(removedItems.map((item) => item.getKey()));
@@ -216,7 +168,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 		 * @param {string} [animation='none']
 		 * @return {Promise<void>}
 		 */
-		async deleteAllData(animation = ROWS_ANIMATION_NONE)
+		async deleteAllData(animation = 'none')
 		{
 			return new Promise((resolve) => {
 				const rowKeys = new Set(this.getItems().map((item) => item.getKey()));
@@ -231,7 +183,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 		 * @param {string} animation
 		 * @returns {Promise<void>}
 		 */
-		async updateRows(items, animation = ROWS_ANIMATION_NONE)
+		async updateRows(items, animation = 'none')
 		{
 			const rows = items.map((item) => item.toListView());
 
@@ -241,15 +193,6 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 			this.state.items = this.state.items.map((existingItem) => {
 				return updatedItemsMap.get(existingItem.getId()) || existingItem;
 			});
-		}
-
-		/**
-		 * @param {SidebarTabListItemModel} item
-		 * @returns {Promise<*>}
-		 */
-		async updateRowByKey(item)
-		{
-			return this.listViewRef.updateRowByKey(item.getKey(), item.toListView());
 		}
 
 		/**
@@ -423,7 +366,6 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 					onOverscrollBottom,
 					onScrollBeginDrag,
 					onScrollEndDrag,
-					onViewableItemsChanged: this.onViewableItemsChanged,
 					testId: `${testId}-items-container-grid`,
 					ref: (ref) => {
 						this.listViewRef = ref;

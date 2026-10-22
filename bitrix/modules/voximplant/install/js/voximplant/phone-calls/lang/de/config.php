@@ -56,6 +56,7 @@ $MESS["IM_PHONE_CALL_VIEW_FOLDED_CALL_LIST_TO_NUMBER"] = "Anruf auf Nummer";
 $MESS["IM_PHONE_CALL_VIEW_INTERCEPT"] = "Übernehmen";
 $MESS["IM_PHONE_CALL_VIEW_MORE"] = "Mehr";
 $MESS["IM_PHONE_CALL_VIEW_NUMBER_UNKNOWN"] = "Keine Nummer angegeben";
+$MESS["IM_PHONE_CALL_VIEW_RATE_QUALITY"] = "Bewerten Sie die Verbindungsqualität";
 $MESS["IM_PHONE_CALL_VIEW_SAVE"] = "Speichern";
 $MESS["IM_PHONE_CALL_VIEW_UNFOLD"] = "Maximieren";
 $MESS["IM_PHONE_CALL_VIEW_WEBFORM_TITLE"] = "Formular";

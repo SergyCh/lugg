@@ -1,8 +1,10 @@
-import { Loc, Tag, Type } from 'main.core';
+import { Dom, Loc, Tag, Type } from 'main.core';
 import { AirButtonStyle, Button, ButtonSize } from 'ui.buttons';
+import { TagSelector } from 'ui.entity-selector';
 import { Dialog } from 'ui.system.dialog';
 import { NoteThemeContext } from 'note.ui.theme-context';
-import { createCollectionSelector } from 'note.ui.collection-picker';
+
+const ENTITY_ID = 'note-collection';
 
 export type BulkRestorePopupResult = {
 	confirmed: boolean,
@@ -12,8 +14,6 @@ export type BulkRestorePopupResult = {
 export type BulkRestorePopupOptions = {
 	total: number,
 	orphanCount: number,
-	canCreateCollection?: boolean,
-	onCreateCollection?: (name: string) => Promise<{ id: number, title: string } | null>,
 };
 
 export function openBulkRestorePopup(options: BulkRestorePopupOptions): Promise<BulkRestorePopupResult>
@@ -21,12 +21,11 @@ export function openBulkRestorePopup(options: BulkRestorePopupOptions): Promise<
 	const total = Math.max(0, Number(options?.total) || 0);
 	const orphanCount = Math.max(0, Number(options?.orphanCount) || 0);
 	const hasOrphans = orphanCount > 0;
-	const onCreateCollection = Type.isFunction(options?.onCreateCollection) ? options.onCreateCollection : null;
-	const canCreateCollection = Boolean(options?.canCreateCollection && onCreateCollection);
 
 	return new Promise((resolve) => {
 		let isResolved = false;
 		let restoreButton = null;
+		let selector = null;
 
 		const finish = (value) => {
 			if (isResolved)
@@ -52,10 +51,34 @@ export function openBulkRestorePopup(options: BulkRestorePopupOptions): Promise<
 			orphanHintNode.textContent = buildOrphanHint(orphanCount);
 		}
 
-		const getSelectedCollectionId = (): number => {
-			const selected = picker ? picker.getSelectedCollection() : null;
+		const selectorContainer = hasOrphans
+			? Tag.render`<div class="note-recyclebin-bulk-popup-selector"></div>`
+			: null
+		;
 
-			return selected ? selected.id : 0;
+		const content = Tag.render`
+			<div class="note-recyclebin-bulk-popup-content">
+				${headlineNode}
+				${orphanHintNode}
+				${selectorContainer}
+			</div>
+		`;
+
+		const getSelectedCollectionId = (): number => {
+			if (!selector || !Type.isFunction(selector.getTags))
+			{
+				return 0;
+			}
+
+			const tags = selector.getTags();
+			if (!Array.isArray(tags) || tags.length !== 1)
+			{
+				return 0;
+			}
+
+			const tag = tags[0];
+			const id = Number(tag?.id ?? tag?.entityId ?? 0);
+			return Number.isInteger(id) && id > 0 ? id : 0;
 		};
 
 		const updateRestoreState = () => {
@@ -67,39 +90,14 @@ export function openBulkRestorePopup(options: BulkRestorePopupOptions): Promise<
 			if (!hasOrphans)
 			{
 				restoreButton.setDisabled(false);
-
 				return;
 			}
 
 			restoreButton.setDisabled(getSelectedCollectionId() <= 0);
 		};
 
-		// Selector is only shown when part of the selection has lost its source collection.
-		const picker = hasOrphans
-			? createCollectionSelector({
-				placeholder: Loc.getMessage('NOTE_RECYCLEBIN_ORPHAN_POPUP_PLACEHOLDER') || '',
-				accessLevel: 'manage',
-				mobileDropdownHeight: 240,
-				allowCreateItem: canCreateCollection,
-				createFooterLabel: Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_FOOTER_CREATE') || '',
-				onItemCreateAsync: onCreateCollection,
-				confirmAfterCreate: true,
-				onSelectionChange: () => updateRestoreState(),
-			})
-			: null
-		;
-
-		const content = Tag.render`
-			<div class="note-recyclebin-bulk-popup-content">
-				${headlineNode}
-				${orphanHintNode}
-				${picker ? picker.node : ''}
-			</div>
-		`;
-
 		restoreButton = new Button({
 			text: Loc.getMessage('NOTE_RECYCLEBIN_PAGE_RESTORE_ALL') || '',
-			dataset: { testid: 'note-dialog-confirm' },
 			size: ButtonSize.LARGE,
 			style: AirButtonStyle.FILLED,
 			useAirDesign: true,
@@ -125,7 +123,6 @@ export function openBulkRestorePopup(options: BulkRestorePopupOptions): Promise<
 
 		const cancelButton = new Button({
 			text: Loc.getMessage('NOTE_RECYCLEBIN_PAGE_CONFIRM_CANCEL') || '',
-			dataset: { testid: 'note-dialog-cancel' },
 			size: ButtonSize.LARGE,
 			style: AirButtonStyle.PLAIN,
 			useAirDesign: true,
@@ -144,18 +141,51 @@ export function openBulkRestorePopup(options: BulkRestorePopupOptions): Promise<
 			centerButtons: [restoreButton, cancelButton],
 			events: {
 				onAfterShow: () => {
-					if (picker)
+					if (!hasOrphans || !selectorContainer)
 					{
-						picker.applyTheme();
+						return;
+					}
+
+					const isMobile = document.documentElement.classList.contains('note-mobile');
+					selector = new TagSelector({
+						multiple: false,
+						tagLimit: 1,
+						placeholder: Loc.getMessage('NOTE_RECYCLEBIN_ORPHAN_POPUP_PLACEHOLDER') || '',
+						dialogOptions: {
+							height: isMobile ? 240 : 340,
+							entities: [
+								{
+									id: ENTITY_ID,
+									dynamicLoad: true,
+									dynamicSearch: true,
+									options: {},
+								},
+							],
+						},
+						events: {
+							onAfterTagAdd: () => updateRestoreState(),
+							onAfterTagRemove: () => updateRestoreState(),
+							onAfterTagsClear: () => updateRestoreState(),
+						},
+					});
+					selector.renderTo(selectorContainer);
+					const outer = selector.getOuterContainer?.();
+					if (outer)
+					{
+						Dom.removeClass(outer, '--ui-context-content-light');
+						Dom.removeClass(outer, '--ui-context-content-dark');
+						Dom.addClass(outer, NoteThemeContext.getDesignSystemContext());
 					}
 					updateRestoreState();
 				},
 				onHide: () => {
-					if (picker)
-					{
-						picker.destroy();
-					}
 					finish({ confirmed: false, orphanTargetCollectionId: null });
+				},
+				onDestroy: () => {
+					if (selector && Type.isFunction(selector.destroy))
+					{
+						selector.destroy();
+					}
 				},
 			},
 		});

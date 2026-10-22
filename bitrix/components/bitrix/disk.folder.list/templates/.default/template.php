@@ -38,8 +38,6 @@ use Bitrix\UI\Buttons\Tag;
 $documentRoot = Application::getDocumentRoot();
 $isBitrix24Template = (SITE_TEMPLATE_ID === 'bitrix24');
 $isInIframe = Main\Context::getCurrent()->getRequest()->get('IFRAME') === 'Y';
-$componentId = (string)$component->getComponentId();
-$actionPanelContainerId = 'disk-folder-list-toolbar-' . $componentId;
 
 CJSCore::Init(array(
 	'ui.design-tokens',
@@ -51,13 +49,14 @@ CJSCore::Init(array(
 	'disk_folder_tree',
 	'disk_information_popups',
 	'socnetlogdest',
+	'access',
 	'bp_starter',
 	'ui.buttons',
 	'ui.buttons.icons',
 	'ui.tilegrid',
 	'ui.icons',
 	'ui.avatar',
-	'ui.action-panel',
+	'ui.actionpanel',
 	'ui.avatar',
 	'sidepanel',
 	'tooltip',
@@ -75,7 +74,6 @@ CJSCore::Init(array(
 	'ui.hint',
 	'ui.tour',
 	'main.core',
-	'disk.url-cleaner',
 ));
 
 Asset::getInstance()->addCss('/bitrix/components/bitrix/disk.interface.grid/templates/.default/bitrix/main.interface.grid/.default/style.css');
@@ -279,7 +277,7 @@ if (empty($arResult['IS_TRASH_MODE']))
 
 	Toolbar::addButton($addBtn, ButtonLocation::AFTER_TITLE);
 }
-elseif (empty($arResult['IS_VIEW_BY_UNIFIED_LINK']))
+else
 {
 	Toolbar::addButton([
 		"color" => Color::PRIMARY,
@@ -293,7 +291,7 @@ elseif (empty($arResult['IS_VIEW_BY_UNIFIED_LINK']))
 ?>
 
 <? $isBitrix24Template && $this->setViewTarget('below_pagetitle'); ?>
-<div class="disk-folder-list-toolbar" id="<?= htmlspecialcharsbx($actionPanelContainerId) ?>">
+<div class="disk-folder-list-toolbar" id="disk-folder-list-toolbar">
 	<?
 	$APPLICATION->IncludeComponent(
 		'bitrix:disk.breadcrumbs',
@@ -445,6 +443,7 @@ BX.message({
 	DISK_FOLDER_LIST_RIGHTS_TITLE_MODAL_WITH_NAME: '<?= GetMessageJS('DISK_FOLDER_LIST_RIGHTS_TITLE_MODAL_WITH_NAME') ?>',
 	DISK_FOLDER_LIST_BIZPROC_TITLE_MODAL: '<?= GetMessageJS('DISK_FOLDER_LIST_BIZPROC_TITLE_MODAL') ?>',
 	DISK_FOLDER_LIST_BIZPROC_LABEL: '<?= GetMessageJS('DISK_FOLDER_LIST_BIZPROC_LABEL') ?>',
+	DISK_FOLDER_LIST_SHARING_TITLE_MODAL_3: '<?= GetMessageJS('DISK_FOLDER_LIST_SHARING_TITLE_MODAL_3') ?>',
 	DISK_FOLDER_LIST_SHARING_LABEL_RIGHTS_FOLDER: '<?= GetMessageJS('DISK_FOLDER_LIST_SHARING_LABEL_RIGHTS_FOLDER') ?>',
 	DISK_FOLDER_LIST_SHARING_LABEL_NAME_RIGHTS_USER: '<?= GetMessageJS('DISK_FOLDER_LIST_SHARING_LABEL_NAME_RIGHTS_USER') ?>',
 	DISK_FOLDER_LIST_SHARING_LABEL_NAME_RIGHTS: '<?= GetMessageJS('DISK_FOLDER_LIST_SHARING_LABEL_NAME_RIGHTS') ?>',
@@ -454,6 +453,7 @@ BX.message({
 	DISK_FOLDER_LIST_SHARING_LABEL_RIGHT_EDIT: '<?= GetMessageJS('DISK_FOLDER_LIST_SHARING_LABEL_RIGHT_EDIT') ?>',
 	DISK_FOLDER_LIST_SHARING_LABEL_RIGHT_FULL: '<?= GetMessageJS('DISK_FOLDER_LIST_SHARING_LABEL_RIGHT_FULL') ?>',
 	DISK_FOLDER_LIST_SHARING_LABEL_TOOLTIP_SHARING: '<?= GetMessageJS('DISK_FOLDER_LIST_SHARING_LABEL_TOOLTIP_SHARING') ?>',
+	DISK_FOLDER_LIST_SHARING_LABEL_OWNER: '<?= GetMessageJS('DISK_FOLDER_LIST_SHARING_LABEL_OWNER') ?>',
 	DISK_FOLDER_LIST_BTN_CLOSE: '<?= GetMessageJS('DISK_FOLDER_LIST_BTN_CLOSE') ?>',
 	DISK_FOLDER_LIST_BTN_SAVE: '<?= GetMessageJS('DISK_FOLDER_LIST_BTN_SAVE') ?>',
 	DISK_FOLDER_LIST_ACT_COPY_INTERNAL_LINK: '<?=GetMessageJS("DISK_FOLDER_LIST_ACT_COPY_INTERNAL_LINK")?>',
@@ -471,7 +471,6 @@ BX.message({
 	DISK_FOLDER_LABEL_NAME_CREATE_FOLDER: '<?= GetMessageJS('DISK_FOLDER_LABEL_NAME_CREATE_FOLDER') ?>',
 	DISK_FOLDER_TITLE_CREATE_FOLDER: '<?= GetMessageJS('DISK_FOLDER_TITLE_CREATE_FOLDER') ?>',
 	DISK_FOLDER_BTN_CREATE_FOLDER: '<?= GetMessageJS('DISK_FOLDER_BTN_CREATE_FOLDER') ?>',
-	DISK_FOLDER_ERROR_EMPTY_NAME_CREATE_FOLDER: '<?= GetMessageJS('DISK_FOLDER_ERROR_EMPTY_NAME_CREATE_FOLDER') ?>',
 	DISK_FOLDER_MW_CREATE_FILE_TITLE: '<?= GetMessageJS('DISK_FOLDER_MW_CREATE_FILE_TITLE') ?>',
 	DISK_FOLDER_MW_CREATE_FILE_TEXT: '<?= GetMessageJS('DISK_FOLDER_MW_CREATE_FILE_TEXT') ?>',
 	DISK_FOLDER_MW_CREATE_TYPE_DOC: '<?= GetMessageJS('DISK_FOLDER_MW_CREATE_TYPE_DOC') ?>',
@@ -491,11 +490,14 @@ BX.message({
 	DISK_FOLDER_LIST_OK_FILE_MOVED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_FILE_MOVED')?>',
 	DISK_FOLDER_LIST_OK_FILE_COPIED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_FILE_COPIED')?>',
 	DISK_FOLDER_LIST_OK_FILE_DELETED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_FILE_DELETED')?>',
+	DISK_FOLDER_LIST_OK_FILE_SHARE_MODIFIED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_FILE_SHARE_MODIFIED')?>',
+	DISK_FOLDER_LIST_OK_BOARD_SHARE_MODIFIED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_BOARD_SHARE_MODIFIED')?>',
 	DISK_FOLDER_LIST_OK_FOLDER_MOVED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_FOLDER_MOVED')?>',
 	DISK_FOLDER_LIST_OK_FOLDER_COPIED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_FOLDER_COPIED')?>',
 	DISK_FOLDER_LIST_OK_FOLDER_DELETED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_FOLDER_DELETED')?>',
 	DISK_FOLDER_LIST_OK_FILE_RIGHTS_MODIFIED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_FILE_RIGHTS_MODIFIED')?>',
 	DISK_FOLDER_LIST_OK_FOLDER_RIGHTS_MODIFIED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_FOLDER_RIGHTS_MODIFIED')?>',
+	DISK_FOLDER_LIST_OK_FOLDER_SHARE_MODIFIED: '<?= GetMessageJS('DISK_FOLDER_LIST_OK_FOLDER_SHARE_MODIFIED')?>',
 	DISK_FOLDER_LIST_SEARCH_INDEX_NOTICE_1: '<?= GetMessageJS('DISK_FOLDER_LIST_SEARCH_INDEX_NOTICE_1')?>',
 	DISK_TRASHCAN_TRASH_RESTORE_DESCR_MULTIPLE: '<?= GetMessageJS('DISK_TRASHCAN_TRASH_RESTORE_DESCR_MULTIPLE')?>',
 	DISK_TRASHCAN_TRASH_RESTORE_SUCCESS: '<?= GetMessageJS('DISK_TRASHCAN_TRASH_RESTORE_SUCCESS')?>',
@@ -504,10 +506,8 @@ BX.message({
 	DISK_FOLDER_LIST_COLLABER_TOUR_ON_ADD_BUTTON_TITLE: '<?= GetMessageJS('DISK_FOLDER_LIST_COLLABER_TOUR_ON_ADD_BUTTON_TITLE')?>',
 	DISK_FOLDER_LIST_ACT_DOWNLOAD_ERROR: '<?=GetMessageJS("DISK_FOLDER_LIST_ACT_DOWNLOAD_ERROR")?>',
 	DISK_FOLDER_LIST_COLLABER_TOUR_ON_ADD_BUTTON_TEXT: '<?= GetMessageJS('DISK_FOLDER_LIST_COLLABER_TOUR_ON_ADD_BUTTON_TEXT')?>',
+	DISK_FOLDER_LIST_UNIFIED_RIGHT_USERS: '<?= GetMessageJS('DISK_FOLDER_LIST_UNIFIED_RIGHT_USERS')?>',
 	DISK_FOLDER_LIST_COLLABER_HINT_FOR_READONLY_FOLDER_IN_COLLAB: '<?= GetMessageJS('DISK_FOLDER_LIST_COLLABER_HINT_FOR_READONLY_FOLDER_IN_COLLAB')?>',
-	DISK_FOLDER_LIST_RIGHTS_ANNOUNCE_ADDED: '<?= GetMessageJS('DISK_FOLDER_LIST_RIGHTS_ANNOUNCE_ADDED')?>',
-	DISK_FOLDER_LIST_RIGHTS_ANNOUNCE_REMOVED: '<?= GetMessageJS('DISK_FOLDER_LIST_RIGHTS_ANNOUNCE_REMOVED')?>',
-	DISK_FOLDER_LIST_RIGHTS_SELECTOR_LOAD_ERROR: '<?= GetMessageJS('DISK_FOLDER_LIST_RIGHTS_SELECTOR_LOAD_ERROR')?>',
 });
 </script>
 
@@ -531,11 +531,8 @@ BX(function () {
 		showSearchNotice: <?= empty($arResult['SHOW_SEARCH_NOTICE'])? 0 : 1 ?>,
 		isTrashMode: <?= empty($arResult['IS_TRASH_MODE'])? 0 : 1 ?>,
 		relativePath: '<?= $arResult['RELATIVE_PATH_ENCODED'] ?>',
-		actionPanel: {
-			renderTo: document.getElementById('<?= CUtil::JSEscape($actionPanelContainerId) ?>'),
-			groupActions: <?= Json::encode($arResult['GRID']['ACTION_PANEL'] ?? null) ?>
-		},
 		layout: {
+			fileListContainer: document.querySelector('.bx-disk-interface-filelist'),
 			trashCanButton: document.querySelector('.js-disk-trashcan-button'),
 			changeViewButtons: document.querySelectorAll('.js-disk-change-view'),
 			createItemsButton: document.querySelector('.js-disk-add-button'),
@@ -547,13 +544,10 @@ BX(function () {
 			canAdd: <?= $arResult['STORAGE']['CAN_ADD']? 1 : 0 ?>,
 			name: '<?= CUtil::JSEscape($arResult['BREADCRUMBS_ROOT']['NAME']) ?>'
 		},
-		destinationRootObject: <?= Bitrix\Main\Web\Json::encode($arResult['DESTINATION_ROOT_OBJECT']) ?>,
 		currentFolder: {
 			id: <?= (int)$arResult['FOLDER']['ID'] ?>,
 			name: '<?= CUtil::JSEscape($arResult['FOLDER']['NAME']) ?>',
-			uniqueCode: '<?= CUtil::JSEscape($arResult['FOLDER']['UNIQUE_CODE']) ?>',
-			canAdd: <?= $arResult['FOLDER']['CAN_ADD']? 1 : 0 ?>,
-			uls: '<?= htmlspecialcharsbx($arResult['FOLDER']['ULS']) ?>',
+			canAdd: <?= $arResult['FOLDER']['CAN_ADD']? 1 : 0 ?>
 		},
 		sortFields: <?= CUtil::PhpToJSObject($jsSortFields) ?>,
 		sort: {
@@ -610,8 +604,6 @@ BX(function () {
 		isCollaberTourOnAddButtonViewed: <?= $arResult['IS_COLLABER_TOUR_ON_ADD_BUTTON_VIEWED']? 'true' : 'false' ?>,
 		readonlyCollabFolderStateCookieName: '<?= CUtil::JSEscape($arResult['READONLY_COLLAB_FOLDER_STATE_COOKIE_NAME']) ?>',
 		analytics: <?= Bitrix\Main\Web\Json::encode($arResult['ANALYTICS'] ?? null) ?>,
-		showObject: <?= Bitrix\Main\Web\Json::encode($arResult['SHOW_OBJECT'] ?? null) ?>,
-		isViewByUnifiedLink: <?= Bitrix\Main\Web\Json::encode($arResult['IS_VIEW_BY_UNIFIED_LINK'] ?? false) ?>,
 	});
 
 	var btnSettings = document.querySelector('.js-disk-settings-button');
@@ -860,25 +852,3 @@ $APPLICATION->includeComponent("bitrix:spotlight", "", array(
 	)
 ));
 ?>
-
-<?php
-$showObject = $arResult['SHOW_OBJECT'] ?? null;
-$showObjectType = $showObject['type'] ?? null;
-
-if ($showObjectType === 'file')
-{
-	$attributes = $showObject['attributes'] ?? null;
-
-	if (is_string($attributes) && $attributes !== '')
-	{?>
-		<span id="showObject" <?= $attributes ?>></span>
-		<?php
-	}
-}
-?>
-
-<script>
-	BX.Disk.UrlCleaner.cleanUrl(window.location, window.history, [
-		/^show_object_code$/,
-	]);
-</script>

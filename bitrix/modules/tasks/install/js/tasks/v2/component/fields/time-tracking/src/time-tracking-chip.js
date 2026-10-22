@@ -145,10 +145,6 @@ export const TimeTrackingChip = {
 		{
 			void fieldHighlighter.setContainer(this.$root.$el).highlight(timeTrackingMeta.id);
 		},
-		getChipElement(): ?HTMLElement
-		{
-			return this.$refs.chip?.$el ?? null;
-		},
 		canOnlyAddFirstElapsedTime(): boolean
 		{
 			return (
@@ -172,8 +168,8 @@ export const TimeTrackingChip = {
 			@click="handleClick"
 		/>
 		<TaskTrackingPopup
-			v-if="isPopupShown && getChipElement()"
-			:bindElement="getChipElement()"
+			v-if="isPopupShown"
+			:bindElement="$refs.chip.$el"
 			:timeSpent="localTimeSpent"
 			@close="handleClosePopup"
 		/>

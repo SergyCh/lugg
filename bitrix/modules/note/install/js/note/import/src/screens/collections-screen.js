@@ -1,7 +1,6 @@
-import { Loc, Tag, Text } from 'main.core';
+import { Loc, Tag } from 'main.core';
 import type { CollectionsScreenState } from '../type';
 import { createErrorBlock, renderBulletLoader, renderCollectionCard } from './parts/collection-card';
-import { importTermMessageCode } from '../constants';
 
 export function renderCollectionsScreen(
 	state: CollectionsScreenState,
@@ -10,20 +9,18 @@ export function renderCollectionsScreen(
 		onToggleCollectionExpanded: (collectionId: string) => void,
 		onRetryCollectionsLoad: () => void,
 		onRetryTreeLoad: (collectionId: string) => void,
-		sourceType?: string,
 	},
 ): HTMLElement
 {
 	const container = Tag.render`<div class="note-import-screen note-import-screen-collections"></div>`;
-	const hint = Loc.getMessage(importTermMessageCode('NOTE_IMPORT_COLLECTIONS_HINT', handlers.sourceType ?? ''));
 	container.append(Tag.render`
-		<div class="note-import-subtitle">${Text.encode(hint)}</div>
+		<div class="note-import-subtitle">${Loc.getMessage('NOTE_IMPORT_COLLECTIONS_HINT')}</div>
 	`);
 
 	if (state.isLoading)
 	{
 		container.append(Tag.render`
-			<div class="note-import-screen-loading">${renderBulletLoader(Loc.getMessage('NOTE_IMPORT_LOADING'))}</div>
+			<div class="note-import-screen-loading">${renderBulletLoader()}</div>
 		`);
 
 		return container;
@@ -38,8 +35,7 @@ export function renderCollectionsScreen(
 
 	if (state.collections.length === 0)
 	{
-		const empty = Loc.getMessage(importTermMessageCode('NOTE_IMPORT_EMPTY_COLLECTIONS', handlers.sourceType ?? ''));
-		container.append(Tag.render`<div class="note-import-muted">${Text.encode(empty)}</div>`);
+		container.append(Tag.render`<div class="note-import-muted">${Loc.getMessage('NOTE_IMPORT_EMPTY_COLLECTIONS')}</div>`);
 
 		return container;
 	}

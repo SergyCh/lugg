@@ -49,7 +49,6 @@ $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_4"] = "4";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_5"] = "5";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_DISLIKE"] = "нашар";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_LIKE"] = "жақсы";
-$MESS["IMOL_CHAT_NOTIFY_SCHEMA_GROUP"] = "Ашық желілер";
 $MESS["IMOL_CHAT_NOTIFY_SCHEMA_RATING_CLIENT_new"] = "Клиенттен сапаны бағалау туралы мәлімдеме ";
 $MESS["IMOL_CHAT_NOTIFY_SCHEMA_RATING_HEAD"] = "Жетекшіден сапаны бағалау туралы мәлімдеме ";
 $MESS["IMOL_CHAT_NO_OPERATOR_AVAILABLE_IN_QUEUE_NEW"] = "Жүгіну кезекке қайтарылды. Бос операторлар жоқ  ";

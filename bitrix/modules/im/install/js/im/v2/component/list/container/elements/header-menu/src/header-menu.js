@@ -4,25 +4,15 @@ import { BIcon, Outline as OutlineIcons } from 'ui.icon-set.api.vue';
 import { BaseMenu } from 'im.v2.lib.menu';
 import { RecentType } from 'im.v2.const';
 
-import { RecentHeaderMenu } from './classes/recent';
-import { TaskHeaderMenu } from './classes/task';
-import { CollabHeaderMenu } from './classes/collab/collab';
-import { BaseRecentHeaderMenu } from './classes/base';
-import { CollabDefaultHeaderMenu } from './classes/collab/default';
-import { CollabChatHeaderMenu } from './classes/collab/chat';
-import { CollabCalendarHeaderMenu } from './classes/collab/calendar';
-import { CollabCopilotHeaderMenu } from './classes/collab/copilot';
+import { RecentHeaderMenu } from './classes/recent-header-menu';
+import { TaskHeaderMenu } from './classes/task-header-menu';
+import { BaseRecentHeaderMenu } from './classes/base-header-menu';
 
 import './css/header-menu.css';
 
 const MenuClass = {
 	[RecentType.taskComments]: TaskHeaderMenu,
-	[RecentType.collab]: CollabHeaderMenu,
 	[RecentType.default]: RecentHeaderMenu,
-	[RecentType.collabDefault]: CollabDefaultHeaderMenu,
-	[RecentType.collabChat]: CollabChatHeaderMenu,
-	[RecentType.calendar]: CollabCalendarHeaderMenu,
-	[RecentType.copilot]: CollabCopilotHeaderMenu,
 };
 
 // @vue/component
@@ -37,10 +27,6 @@ export const HeaderMenu = {
 		recentSection: {
 			type: String,
 			required: true,
-		},
-		parentChatId: {
-			type: Number,
-			default: 0,
 		},
 	},
 	emits: ['toggleUnreadMode'],
@@ -65,22 +51,13 @@ export const HeaderMenu = {
 		this.contextMenuManager.destroy();
 	},
 	methods: {
-		loc(phraseCode: string): string
-		{
-			return this.$Bitrix.Loc.getMessage(phraseCode);
-		},
 		onToggleUnreadMode()
 		{
 			this.$emit('toggleUnreadMode');
 		},
 		openMenu(event: PointerEvent)
 		{
-			const context = {
-				unreadMode: this.unreadMode,
-				parentChatId: this.parentChatId,
-			};
-
-			this.contextMenuManager.openMenu(context, event.currentTarget);
+			this.contextMenuManager.openMenu({ unreadMode: this.unreadMode }, event.currentTarget);
 
 			this.showMenu = true;
 		},
@@ -111,7 +88,6 @@ export const HeaderMenu = {
 		<button
 			class="bx-im-list-container-header-menu__container"
 			:class="{'--active': unreadMode, '--menu-opened': showMenu }" 
-			:aria-label="loc('IM_LIST_CONTAINER_HEADER_MENU_FILTER_ARIA')"
 			:aria-pressed="unreadMode"
 			@click="onClick"
 		>

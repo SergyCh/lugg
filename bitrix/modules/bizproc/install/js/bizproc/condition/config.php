@@ -9,17 +9,8 @@ return [
 	'css' => 'dist/condition.bundle.css',
 	'js' => 'dist/condition.bundle.js',
 	'rel' => [
-		'bp_field_type',
 		'main.core',
-		'main.core.events',
-		'main.date',
-		'main.popup',
-		'ui.buttons',
-		'ui.draganddrop.draggable',
-		'ui.forms',
-		'ui.hint',
-		'ui.icon-set.actions',
-		'ui.icon-set.main',
+		'bp_field_type',
 	],
 	'skip_core' => false,
 ];

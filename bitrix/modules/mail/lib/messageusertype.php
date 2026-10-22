@@ -92,7 +92,7 @@ class MessageUserType
 		}
 	}
 
-	public static function onBeforeSave($userField, $mailMessageId, $userId = null)
+	public static function onBeforeSave($userField, $mailMessageId, $userId)
 	{
 		$previousMailsIds = (array) $userField['VALUE'];
 		if (!in_array($mailMessageId, $previousMailsIds))

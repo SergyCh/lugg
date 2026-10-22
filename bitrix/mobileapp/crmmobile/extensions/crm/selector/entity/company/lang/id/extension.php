@@ -1,0 +1,8 @@
+<?php
+$MESS["SELECTOR_COMPONENT_CREATE_COMPANY"] = "Buat perusahaan";
+$MESS["SELECTOR_COMPONENT_CREATE_TEXT"] = "Buat item";
+$MESS["SELECTOR_COMPONENT_CREATE_TITLE_COMPANY"] = "Perusahaan baru";
+$MESS["SELECTOR_COMPONENT_CREATING_COMPANY"] = "Buat perusahaan...";
+$MESS["SELECTOR_COMPONENT_SEARCH_PLACEHOLDER_COMPANY"] = "Nama, nomor telepon, atau email perusahaan";
+$MESS["SELECTOR_COMPONENT_START_TYPING_TO_SEARCH_COMPANY2"] = "Mulai mengetik untuk mencari perusahaan item";
+$MESS["SELECTOR_COMPONENT_TITLE_COMPANY"] = "Perusahaan";

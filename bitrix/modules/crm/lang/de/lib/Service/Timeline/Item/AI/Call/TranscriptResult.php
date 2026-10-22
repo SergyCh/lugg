@@ -1,3 +1,0 @@
-<?php
-$MESS["CRM_TIMELINE_ACTIVITY_AI_TRANSCRIPT_RESULT"] = "Transkription des Anrufs ist fertig";
-$MESS['CRM_TIMELINE_ACTIVITY_AI_TRANSCRIPT_OPEN_BTN'] = 'Anzeigen';

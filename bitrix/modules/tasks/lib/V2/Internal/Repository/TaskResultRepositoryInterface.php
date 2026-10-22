@@ -31,8 +31,6 @@ interface TaskResultRepositoryInterface
 
 	public function getResultMessageMap(int $taskId): array;
 
-	public function getCurrentUserResultMessageMap(int $taskId, int $userId, int $limit): array;
-
 	public function save(Entity\Result $entity, int $userId): int;
 
 	public function delete(int $id, int $userId): void;
@@ -48,6 +46,4 @@ interface TaskResultRepositoryInterface
 	public function getLast(int $taskId): ?Entity\Result;
 
 	public function containsResults(int $taskId): bool;
-
-	public function getTasksResultsExistenceMap(array $taskIds): array;
 }

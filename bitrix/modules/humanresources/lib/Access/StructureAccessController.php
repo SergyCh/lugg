@@ -14,8 +14,6 @@ use Bitrix\HumanResources\Access\Rule\StructureBaseRule;
 
 final class StructureAccessController extends BaseAccessController
 {
-	private array $ruleHandlers = [];
-
 	public function __construct(int $userId)
 	{
 		parent::__construct($userId);
@@ -39,12 +37,14 @@ final class StructureAccessController extends BaseAccessController
 	{
 		$params[StructureBaseRule::PERMISSION_ID_KEY] = StructureActionDictionary::getActionPermissionMap()[$action] ?? null;
 
-		if (!isset($this->ruleHandlers[$action]))
+		static $ruleHandler = [];
+
+		if (!isset($ruleHandler[$action]))
 		{
-			$this->ruleHandlers[$action] = $this->ruleFactory->createFromAction($action, $this);
+			$ruleHandler[$action] = $this->ruleFactory->createFromAction($action, $this);
 		}
 
-		$rule = $this->ruleHandlers[$action] ?? null;
+		$rule = $ruleHandler[$action] ?? null;
 
 		if (!$rule)
 		{

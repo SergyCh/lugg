@@ -62,11 +62,10 @@ this.BX.Note = this.BX.Note || {};
 			const iconElement = item?.iconElement instanceof HTMLElement ? item.iconElement : null;
 			const danger = Boolean(item?.danger);
 			const onClick = main_core.Type.isFunction(item?.onClick) ? item.onClick : () => {};
-			const testId = main_core.Type.isStringFilled(item?.testId) ? String(item.testId) : '';
 			const baseClass = `${popupClass}-item`;
 			const className = danger ? `${baseClass} ${baseClass}--danger` : baseClass;
 			return {
-				html: this.#renderItem(text, iconModifier, iconColor, iconElement, popupClass, testId),
+				html: this.#renderItem(text, iconModifier, iconColor, iconElement, popupClass),
 				className,
 				onclick: () => {
 					this.destroy();
@@ -74,21 +73,15 @@ this.BX.Note = this.BX.Note || {};
 				}
 			};
 		}
-		#renderItem(text, iconModifier, iconColor, iconElement, popupClass, testId) {
+		#renderItem(text, iconModifier, iconColor, iconElement, popupClass) {
 			const safeText = String(text || '');
 			const iconNode = iconElement ?? this.#renderIconSetIcon(iconModifier, iconColor, popupClass);
-			// Identity for tests: an item is otherwise reachable only by its icon modifier
-			// or its localised label, both of which drift.
-			const row = main_core.Tag.render`
+			return main_core.Tag.render`
 			<span class="${popupClass}-row">
 				<span class="${popupClass}-text">${safeText}</span>
 				${iconNode}
 			</span>
 		`;
-			if (testId !== '') {
-				row.dataset.testid = testId;
-			}
-			return row;
 		}
 		#renderIconSetIcon(iconModifier, iconColor, popupClass) {
 			const iconClass = iconModifier ? `ui-icon-set --${iconModifier} ${popupClass}-icon` : '';

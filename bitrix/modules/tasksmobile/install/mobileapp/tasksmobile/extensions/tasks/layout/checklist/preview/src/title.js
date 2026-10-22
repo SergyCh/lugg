@@ -8,8 +8,9 @@ jn.define('tasks/layout/checklist/preview/src/title', (require, exports, module)
 	const text = Loc.getMessage('TASKS_FIELDS_CHECKLIST_AIR_TITLE');
 
 	/**
-	 * @param {TitleParams} params
-	 * @return {Object}
+	 * @param {boolean} loading
+	 * @param {number} count
+	 * @param {string} testId
 	 */
 	const Title = ({ count = 0, testId, loading = false }) => {
 		const shouldShowCounter = count > 0 && !loading;

@@ -1,8 +1,4 @@
-<?php
-
-if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
-
-use Bitrix\Main\Web\Uri;
+<?if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -169,16 +165,22 @@ foreach($allTaxies as $k => $v)
 		);
 
 	$tax['PATH_TO_TAX_SHOW_RATES'] =
-		(string)(new Uri($tax['PATH_TO_TAX_EDIT']))->addParams(array(
+		CHTTP::urlAddParams(
+			$tax['PATH_TO_TAX_EDIT'],
+			array(
 				"FORM_ID" => $arResult['EDIT_FORM_ID'],
 				$arResult['EDIT_FORM_ID']."_active_tab" => 'tab_rateslist'
-				));
+				)
+		);
 
 	$tax['PATH_TO_TAX_DELETE'] =
-		(string)(new Uri(CComponentEngine::MakePathFromTemplate(
+		CHTTP::urlAddParams(
+			CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_TAX_LIST'],
 				array('tax_id' => $k)
-			)))->addParams(array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $k, 'sessid' => bitrix_sessid()));
+			),
+			array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $k, 'sessid' => bitrix_sessid())
+		);
 
 	$rateNum = 0;
 	$dbRes = CSaleTaxRate::GetList(array(), array("TAX_ID" => $tax['ID']));

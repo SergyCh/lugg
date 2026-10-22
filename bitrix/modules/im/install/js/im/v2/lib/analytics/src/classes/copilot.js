@@ -1,11 +1,8 @@
-import { Text, Type } from 'main.core';
+import { Text } from 'main.core';
 import { sendData } from 'ui.analytics';
-import { PageContext } from 'ui.page-context';
 
 import { Core } from 'im.v2.application.core';
 import { ChatType } from 'im.v2.const';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
-import { type ImModelCopilotMcpAuth } from 'im.v2.model';
 
 import {
 	AnalyticsCategory,
@@ -16,11 +13,7 @@ import {
 	CopilotChatType,
 	AnalyticsType,
 } from '../const';
-import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
 import { getChatType } from '../helpers/get-chat-type';
-import { getCopilotContext } from '../helpers/get-copilot-context';
-import { getLayoutName } from '../helpers/get-layout-name';
-import { getUserType } from '../helpers/get-user-type';
 
 const CopilotEntryPoint = Object.freeze({
 	create_menu: 'create_menu',
@@ -29,34 +22,16 @@ const CopilotEntryPoint = Object.freeze({
 
 export class Copilot
 {
-	#isBitrixGptV2Available = FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available);
-	#shownSuggestsMessageIds: Set<number> = new Set();
-
-	onCreateChat(dialogId: string): void
+	onCreateChat(chatId: number): void
 	{
-		if (!Type.isStringFilled(dialogId))
-		{
-			return;
-		}
-
-		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
-
-		this.#sendCreateChatData({
-			dialogId,
-			context: `${currentLayout}_tab`,
-		});
-	}
-
-	onCreateChatFromWidget(dialogId: string): void
-	{
-		if (!Type.isStringFilled(dialogId))
-		{
-			return;
-		}
-
-		this.#sendCreateChatData({
-			dialogId,
-			context: AnalyticsSection.miniChat,
+		sendData({
+			event: AnalyticsEvent.createNewChat,
+			tool: AnalyticsTool.ai,
+			category: AnalyticsCategory.chatOperations,
+			c_section: AnalyticsSection.copilotTab,
+			type: AnalyticsType.ai,
+			p3: CopilotChatType.private,
+			p5: `chatId_${chatId}`,
 		});
 	}
 
@@ -74,13 +49,12 @@ export class Copilot
 	{
 		const dialog = Core.getStore().getters['chats/get'](dialogId);
 		const copilotChatType = dialog.userCounter <= 2 ? CopilotChatType.private : CopilotChatType.multiuser;
-		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
 
 		sendData({
 			event: AnalyticsEvent.openChat,
 			tool: AnalyticsTool.ai,
 			category: AnalyticsCategory.chatOperations,
-			c_section: `${currentLayout}_tab`,
+			c_section: AnalyticsSection.copilotTab,
 			type: AnalyticsType.ai,
 			p3: copilotChatType,
 			p5: `chatId_${dialog.chatId}`,
@@ -109,28 +83,22 @@ export class Copilot
 			return;
 		}
 
-		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
+		const currentLayout = Core.getStore().getters['application/getLayout'].name;
 		const role = Core.getStore().getters['copilot/chats/getRole'](dialogId);
 		const aiModel = Core.getStore().getters['copilot/chats/getAIModel'](dialogId);
 		const aiModelName = aiModel.name ?? aiModel;
 		const copilotChatType = dialog.userCounter <= 2 ? CopilotChatType.private : CopilotChatType.multiuser;
 
-		const params = {
+		sendData({
 			event: AnalyticsEvent.audioUse,
 			tool: AnalyticsTool.ai,
 			category: AnalyticsCategory.chatOperations,
 			c_section: `${currentLayout}_tab`,
+			p2: `provider_${aiModelName}`,
 			p3: copilotChatType,
 			p4: `role_${Text.toCamelCase(role.code)}`,
 			p5: `chatId_${dialog.chatId}`,
-		};
-
-		if (!this.#isBitrixGptV2Available)
-		{
-			params.p2 = `provider_${aiModelName}`;
-		}
-
-		sendData(params);
+		});
 	}
 
 	onToggleReasoning(dialogId: string): void
@@ -139,237 +107,27 @@ export class Copilot
 		const event = isReasoningEnabled ? AnalyticsEvent.modeOn : AnalyticsEvent.modeOff;
 
 		const chat = Core.getStore().getters['chats/get'](dialogId);
-		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
+		const currentLayout = Core.getStore().getters['application/getLayout'].name;
 		const role = Core.getStore().getters['copilot/chats/getRole'](dialogId);
 		const aiModel = Core.getStore().getters['copilot/chats/getAIModel'](dialogId);
 		const aiModelName = aiModel.name ?? aiModel;
 
-		const params = {
+		sendData({
 			event,
 			tool: AnalyticsTool.im,
 			category: AnalyticsCategory.copilot,
 			type: AnalyticsType.think,
 			c_section: `${currentLayout}_tab`,
 			p1: getChatType(chat),
+			p2: `provider_${aiModelName}`,
 			p4: `role_${Text.toCamelCase(role.code)}`,
 			p5: `chatId_${chat.chatId}`,
-		};
-
-		if (!this.#isBitrixGptV2Available)
-		{
-			params.p2 = `provider_${aiModelName}`;
-		}
-
-		sendData(params);
-	}
-
-	onShowSuggestedPrompts(dialogId: string, messageId: number, suggestsCount: number): void
-	{
-		if (!this.#isBitrixGptV2Available)
-		{
-			return;
-		}
-
-		if (this.#shownSuggestsMessageIds.has(messageId))
-		{
-			return;
-		}
-		this.#shownSuggestsMessageIds.add(messageId);
-
-		const chat = Core.getStore().getters['chats/get'](dialogId);
-		const params = {
-			event: AnalyticsEvent.suggestsShow,
-			tool: AnalyticsTool.ai,
-			category: AnalyticsCategory.chatOperations,
-			p4: getCopilotContext(dialogId, suggestsCount),
-			p5: `chatId_${chat.chatId}`,
-			...this.#getModuleSection(),
-		};
-
-		sendData(params);
-	}
-
-	onClickSuggestedPrompt(dialogId: string, suggestsCount: number): void
-	{
-		if (!this.#isBitrixGptV2Available)
-		{
-			return;
-		}
-
-		const chat = Core.getStore().getters['chats/get'](dialogId);
-		const params = {
-			event: AnalyticsEvent.suggestsClick,
-			tool: AnalyticsTool.ai,
-			category: AnalyticsCategory.chatOperations,
-			p4: getCopilotContext(dialogId, suggestsCount),
-			p5: `chatId_${chat.chatId}`,
-			...this.#getModuleSection(),
-		};
-
-		sendData(params);
-	}
-
-	onChangeForceSearch(dialogId: string): void
-	{
-		if (!this.#isBitrixGptV2Available)
-		{
-			return;
-		}
-
-		const isEnabled = Core.getStore().getters['copilot/chats/isForceSearchEnabled'](dialogId);
-		const chat = Core.getStore().getters['chats/get'](dialogId);
-
-		const params = {
-			event: AnalyticsEvent.modeChange,
-			tool: AnalyticsTool.ai,
-			category: AnalyticsCategory.chatOperations,
-			p1: isEnabled ? 'webSearch_on' : 'webSearch_off',
-			p4: getCopilotContext(dialogId),
-			p5: `chatId_${chat.chatId}`,
-			...this.#getModuleSection(),
-		};
-
-		sendData(params);
-	}
-
-	onChangeMCP(dialogId: string): void
-	{
-		if (!this.#isBitrixGptV2Available)
-		{
-			return;
-		}
-
-		const chat = Core.getStore().getters['chats/get'](dialogId);
-		const mcpAuth: ?ImModelCopilotMcpAuth = Core.getStore().getters['copilot/chats/getMcpAuth'](dialogId);
-		const isEnabled = Boolean(mcpAuth);
-
-		const params = {
-			event: AnalyticsEvent.modeChange,
-			tool: AnalyticsTool.ai,
-			category: AnalyticsCategory.chatOperations,
-			p1: isEnabled ? 'mcp_on' : 'mcp_off',
-			p4: getCopilotContext(dialogId),
-			p5: `chatId_${chat.chatId}`,
-			...this.#getModuleSection(),
-		};
-
-		sendData(params);
-	}
-
-	onChangeReasoning(dialogId: string): void
-	{
-		if (!this.#isBitrixGptV2Available)
-		{
-			return;
-		}
-
-		const chat = Core.getStore().getters['chats/get'](dialogId);
-		const isEnabled = Core.getStore().getters['copilot/chats/isReasoningEnabled'](dialogId);
-
-		const params = {
-			event: AnalyticsEvent.modeChange,
-			tool: AnalyticsTool.ai,
-			category: AnalyticsCategory.chatOperations,
-			p1: isEnabled ? 'reasoning_on' : 'reasoning_off',
-			p4: getCopilotContext(dialogId),
-			p5: `chatId_${chat.chatId}`,
-			...this.#getModuleSection(),
-		};
-
-		sendData(params);
-	}
-
-	onChangeAgentMode(dialogId: string): void
-	{
-		if (!this.#isBitrixGptV2Available)
-		{
-			return;
-		}
-
-		const chat = Core.getStore().getters['chats/get'](dialogId);
-		const isEnabled = Core.getStore().getters['copilot/chats/isAgentModeEnabled'](dialogId);
-
-		const params = {
-			event: AnalyticsEvent.modeChange,
-			tool: AnalyticsTool.ai,
-			category: AnalyticsCategory.chatOperations,
-			p1: isEnabled ? 'agentMode_on' : 'agentMode_off',
-			p4: getCopilotContext(dialogId),
-			p5: `chatId_${chat.chatId}`,
-			...this.#getModuleSection(),
-		};
-
-		sendData(params);
-	}
-
-	onMcpIntegrationClick(dialogId: string): void
-	{
-		const dialog = Core.getStore().getters['chats/get'](dialogId);
-		if (!dialog)
-		{
-			return;
-		}
-
-		const chatType = getChatType(dialog);
-
-		sendData({
-			tool: AnalyticsTool.im,
-			category: AnalyticsCategory.copilot,
-			event: AnalyticsEvent.clickMcpIntegrations,
-			c_section: AnalyticsSection.chatTextarea,
-			p1: `chatType_${chatType}`,
-		});
-	}
-
-	onClickStopGeneration(dialogId: string): void
-	{
-		const chat = Core.getStore().getters['chats/get'](dialogId);
-		if (!chat)
-		{
-			return;
-		}
-
-		const generationState = Core.getStore().getters['copilot/chats/getGenerationState'](dialogId);
-		if (generationState?.initiatorId !== Core.getUserId())
-		{
-			return;
-		}
-
-		sendData({
-			tool: AnalyticsTool.im,
-			category: getCategoryByChatType(chat.type),
-			event: AnalyticsEvent.clickStopGeneration,
-			c_section: AnalyticsSection.chatTextarea,
-			p1: `chatType_${getChatType(chat)}`,
-			p2: getUserType(),
-		});
-	}
-
-	#getModuleSection(): { c_section: string } | {}
-	{
-		const module = PageContext.getModule();
-
-		return module ? { c_section: module } : {};
-	}
-
-	#sendCreateChatData({ dialogId, context }: { dialogId: string, context: string }): void
-	{
-		const dialog = Core.getStore().getters['chats/get'](dialogId);
-
-		sendData({
-			event: AnalyticsEvent.createNewChat,
-			tool: AnalyticsTool.ai,
-			category: AnalyticsCategory.chatOperations,
-			c_section: context,
-			type: AnalyticsType.ai,
-			p3: CopilotChatType.private,
-			p5: `chatId_${dialog.chatId}`,
 		});
 	}
 
 	#sendDataForCopilotCreation(params: { c_sub_section: string }): void
 	{
-		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
+		const currentLayout = Core.getStore().getters['application/getLayout'].name;
 
 		sendData({
 			event: AnalyticsEvent.clickCreateNew,

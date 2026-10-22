@@ -4,8 +4,8 @@ import {ReactionsModelState, MessageId} from '../reactions/types';
 import {KeyboardButtonConfig} from './keyboard';
 import {AttachConfig} from './attach';
 import {VoteModelState} from '../vote/types';
-import {StickerPackId, StickerPackType} from "../../../sticker-pack/src/types";
-import {BlockConfig} from "./block";
+import {FullStickerData, StickerPackId, StickerPackType} from "../../../sticker-pack/src/types";
+import {BuilderConfig} from "./builder";
 
 declare type MessagesModelCollection = {
 	collection: Record<number | string, MessagesModelState>,
@@ -60,7 +60,7 @@ export type MessagesModelState = {
 		aiTaskStatus?: string | null,
 		type?: string | null,
 	},
-	block: BlockConfig | null,
+	builder: BuilderConfig | null,
 }
 
 declare type MessageParams = {
@@ -80,12 +80,6 @@ declare type MessageParams = {
 	},
 	replyId: number,
 	AI_TASK_TRIGGER_MESSAGE_ID: number,
-	/**
-	 * Reasoning plan of a BitrixGPT simple-mode turn. The server name is kept: unknown params reach
-	 * the model as they come. An explicit null clears a plan already shown.
-	 */
-	COPILOT_SIMPLE_REASONING_PLAN?: CopilotSimpleReasoningPlan | null,
-	IS_DELETED?: 'Y' | 'N',
 }
 
 export type MessagesModelActions =

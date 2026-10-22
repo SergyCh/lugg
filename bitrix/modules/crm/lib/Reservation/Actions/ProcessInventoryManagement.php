@@ -25,10 +25,7 @@ abstract class ProcessInventoryManagement extends Base
 
 		if ($semanticId === Crm\PhaseSemantics::SUCCESS)
 		{
-			if (
-				EntityFactory::make(Deal::CODE)->getAutoWriteOffOnFinalize()
-				&& !\CCrmSaleHelper::isInventoryManagedExternally()
-			)
+			if (EntityFactory::make(Deal::CODE)->getAutoWriteOffOnFinalize())
 			{
 				$processInventoryManagementResult = $this->ship($item);
 				if ($processInventoryManagementResult->isSuccess())

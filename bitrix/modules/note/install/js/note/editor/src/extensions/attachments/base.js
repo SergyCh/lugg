@@ -1,5 +1,4 @@
 import { Node, mergeAttributes } from '@tiptap/core';
-import { Plugin, NodeSelection } from '@tiptap/pm/state';
 import { Loc, Type } from 'main.core';
 import { VueAttachmentNodeView } from './node-view';
 import { normalizeFileSize } from '../../utils/file-size';
@@ -13,13 +12,11 @@ type NodeConfig = {
 	defaultNameMessage: string,
 	defaultTypeMessage: string,
 	assetType: AssetType,
-	inline?: boolean,
 	commandName?: string,
 	nodeViewComponent?: Object | null,
 	extraAttrs?: (() => Object) | Object,
 	dataAttributes?: ((attrs: Object) => Object) | Object,
 	parseHTMLTags?: string[],
-	resizable?: boolean,
 };
 
 type BaseAttrs = {
@@ -48,12 +45,6 @@ function buildBaseAttributes(config: NodeConfig): Object
 		fileId: {
 			default: null,
 		},
-		// Disk object behind the attachment, filled instead of fileId when the file was picked from
-		// Disk rather than uploaded here. Exactly one of the two is set; that choice decides both how
-		// the node resolves and which token it serializes into. A node with neither is invalid.
-		diskObjectId: {
-			default: null,
-		},
 		documentId: {
 			default: null,
 		},
@@ -70,27 +61,6 @@ function buildBaseAttributes(config: NodeConfig): Object
 		// Session-transient: cleared on a successful re-resolve, so access granted later recovers.
 		unavailable: {
 			default: false,
-		},
-		// NOTE: what the server says about a Disk file — name, size, links, trash state — is NOT a
-		// node attribute. It is per-reader data and lives in DiskAttachmentStore; the node view merges
-		// it in when it draws. Putting it here would share one reader's answer with every co-editor.
-		// Rendered width as a percentage of the container (image resize), >0..100, fractional
-		// allowed (0.01% steps). null = natural size. Persisted in markdown as `width=N` (bare
-		// number = percent).
-		width: {
-			default: null,
-		},
-		// Float-based image alignment: 'left' | 'right'. null = center (default, no float).
-		// Persisted in markdown as `align=left|right` (center is never serialized).
-		align: {
-			default: null,
-		},
-		// [version-diff] 'added' | 'removed' | null. Set only inside the read-only version preview to
-		// tag the node in the diff; the NodeView turns it into a CSS class. Not serialized to markdown
-		// (renderMarkdown emits only fileId/width/align) and preserved across resolve (see
-		// resolve-file-nodes.js), so it rides along like width/align.
-		diffState: {
-			default: null,
 		},
 	};
 }
@@ -127,7 +97,7 @@ function resolveParseHtml(config: NodeConfig): Object[]
 
 function renderFallback(config: NodeConfig, attrs: Object): Array<mixed>
 {
-	return [config.inline === true ? 'span' : 'div', { class: `${config.className}-fallback` },
+	return ['div', { class: `${config.className}-fallback` },
 		attrs.name || Loc.getMessage(config.defaultNameMessage),
 		' · ',
 		attrs.mimeType || Loc.getMessage(config.defaultTypeMessage),
@@ -163,12 +133,9 @@ export class FileAssetNodeFactory
 
 	static createNode(config: NodeConfig): Object
 	{
-		const isInline = config.inline === true;
-
 		return Node.create({
 			name: config.name,
-			group: isInline ? 'inline' : 'block',
-			inline: isInline,
+			group: 'block',
 			atom: true,
 			selectable: true,
 			draggable: true,
@@ -186,13 +153,12 @@ export class FileAssetNodeFactory
 			renderHTML({ HTMLAttributes, node })
 			{
 				return [
-					isInline ? 'span' : 'div',
+					'div',
 					mergeAttributes(HTMLAttributes, {
 						'data-type': config.dataType,
 						class: config.className,
 						contenteditable: 'false',
 						'data-file-id': node.attrs.fileId || '',
-						'data-disk-object-id': node.attrs.diskObjectId || '',
 						'data-document-id': node.attrs.documentId || '',
 						'data-download-url': node.attrs.downloadUrl || '',
 						'data-show-url': node.attrs.showUrl || '',
@@ -205,13 +171,7 @@ export class FileAssetNodeFactory
 			{
 				return {
 					nodeViewComponent: config.nodeViewComponent || null,
-					// Injected for image replace (see media-extensions/registry). null for file/video.
-					uploadService: null,
-					// Disk attachments resolve per reader, outside the shared model — the node view
-					// needs the document to look its data up (see DiskAttachmentStore).
-					getDocumentId: () => 0,
-					// Enables resize/align/float-stacking for this node type (image, video).
-					resizable: config.resizable === true,
+					defaultTypeMessage: config.defaultTypeMessage,
 				};
 			},
 			addNodeView()
@@ -223,74 +183,18 @@ export class FileAssetNodeFactory
 					extension: this,
 					dataType: config.dataType,
 					className: config.className,
-					inline: isInline,
-					uploadService: this.options.uploadService,
-					getDocumentId: this.options.getDocumentId,
 				});
-			},
-			addProseMirrorPlugins()
-			{
-				const nodeName = config.name;
-
-				return [
-					new Plugin({
-						props: {
-							// Deterministic click-to-select: PM's native click handling leaves inline atoms
-							// selected-or-not depending on click x-position. Force a NodeSelection instead.
-							handleClickOn(view, pos, node, nodePos, event, direct)
-							{
-								if (!direct || node.type.name !== nodeName || !view.editable)
-								{
-									return false;
-								}
-
-								if (event.target instanceof Element
-									&& event.target.closest('.note-editor-media-resize-handle'))
-								{
-									return false;
-								}
-
-								// Already selected: let the click pass through natively (link → viewer),
-								// and don't block ProseMirror's drag-and-drop of the selected node.
-								const { selection } = view.state;
-								if (selection instanceof NodeSelection && selection.from === nodePos)
-								{
-									return false;
-								}
-
-								view.dispatch(view.state.tr.setSelection(
-									NodeSelection.create(view.state.doc, nodePos),
-								));
-
-								return true;
-							},
-						},
-					}),
-				];
 			},
 			addCommands: createCommandFactory(config),
 			renderMarkdown(node)
 			{
-				// width is a percentage (>0..100, fractional allowed); serialize as a bare number.
-				const width = Number(node?.attrs?.width);
-				const widthAttr = (Number.isFinite(width) && width > 0 && width <= 100) ? ` width=${width}` : '';
-
-				const align = node?.attrs?.align;
-				const alignAttr = (align === 'left' || align === 'right') ? ` align=${align}` : '';
-
-				const diskObjectId = Number(node?.attrs?.diskObjectId);
-				if (Number.isInteger(diskObjectId) && diskObjectId > 0)
-				{
-					return `[[disk ${config.assetType} objectId=${diskObjectId}${widthAttr}${alignAttr}]]`;
-				}
-
 				const fileId = Number(node?.attrs?.fileId);
 				if (!Number.isInteger(fileId) || fileId <= 0)
 				{
 					return '';
 				}
 
-				return `[[${config.assetType} fileId=${fileId}${widthAttr}${alignAttr}]]`;
+				return `[[${config.assetType} fileId=${fileId}]]`;
 			},
 		});
 	}

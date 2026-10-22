@@ -1,5 +1,6 @@
 <?php
 
+use Bitrix\Main\EventManager;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
 
@@ -12,6 +13,8 @@ class IntranetMobile extends CModule
 	public $MODULE_VERSION_DATE;
 	public $MODULE_NAME;
 	public $MODULE_DESCRIPTION;
+
+	private $workspaceClass = \Bitrix\IntranetMobile\Workspace::class;
 
 	public function __construct()
 	{
@@ -30,32 +33,66 @@ class IntranetMobile extends CModule
 
 	public function installDB(): bool
 	{
-		$migrationResult = $this->installMigrations();
-		if (!$migrationResult->isSuccess())
-		{
-			$this->errors = $migrationResult->getErrorMessages();
-
-			return false;
-		}
-
 		ModuleManager::registerModule($this->MODULE_ID);
+
+		$eventManager = EventManager::getInstance();
+
+		$eventManager->registerEventHandler(
+			'mobileapp',
+			'onJNComponentWorkspaceGet',
+			$this->MODULE_ID,
+			$this->workspaceClass,
+			'getPath'
+		);
+
+		$eventManager->registerEventHandler(
+			'main',
+			'OnAfterUserAuthorize',
+			$this->MODULE_ID,
+			'\Bitrix\IntranetMobile\Integration\Main\Event',
+			'onAfterUserAuthorizeHandler'
+		);
+
+		$eventManager->registerEventHandler(
+			'mobile',
+			'onMobileMenuStructureBuilt',
+			'intranetmobile',
+			'Bitrix\IntranetMobile\MobileMenuManager',
+			'onMobileMenuStructureBuilt',
+		);
 
 		return true;
 	}
 
-	public function uninstallDB($arParams = []): bool
+	public function uninstallDB($arParams = []): void
 	{
-		$migrationResult = $this->uninstallMigrations(false);
-		if (!$migrationResult->isSuccess())
-		{
-			$this->errors = $migrationResult->getErrorMessages();
+		$eventManager = EventManager::getInstance();
 
-			return false;
-		}
+		$eventManager->unRegisterEventHandler(
+			'mobileapp',
+			'onJNComponentWorkspaceGet',
+			$this->MODULE_ID,
+			$this->workspaceClass,
+			'getPath'
+		);
+
+		$eventManager->unRegisterEventHandler(
+			'main',
+			'OnAfterUserAuthorize',
+			$this->MODULE_ID,
+			'\Bitrix\IntranetMobile\Integration\Main\Event',
+			'onAfterUserAuthorizeHandler'
+		);
+
+		$eventManager->unRegisterEventHandler(
+			'mobile',
+			'onMobileMenuStructureBuilt',
+			'intranetmobile',
+			'Bitrix\IntranetMobile\MobileMenuManager',
+			'onMobileMenuStructureBuilt',
+		);
 
 		ModuleManager::unRegisterModule($this->MODULE_ID);
-
-		return true;
 	}
 
 	public function installFiles(): bool
@@ -113,14 +150,7 @@ class IntranetMobile extends CModule
 		}
 		else
 		{
-			if (!$this->installDB())
-			{
-				$APPLICATION->throwException(implode('<br>', $this->errors));
-				$this->showInstallStep(2);
-
-				return;
-			}
-
+			$this->installDB();
 			$this->installFiles();
 			$this->installEvents();
 			$this->installDependencies();
@@ -158,15 +188,9 @@ class IntranetMobile extends CModule
 		}
 		elseif($step === 2)
 		{
-			if (!$this->uninstallDB())
-			{
-				$APPLICATION->throwException(implode('<br>', $this->errors));
-			}
-			else
-			{
-				$this->uninstallFiles();
-				$this->uninstallEvents();
-			}
+			$this->uninstallDB();
+			$this->uninstallFiles();
+			$this->uninstallEvents();
 
 			$APPLICATION->IncludeAdminFile(
 				Loc::getMessage('INTRANETMOBILE_UNINSTALL_TITLE'),

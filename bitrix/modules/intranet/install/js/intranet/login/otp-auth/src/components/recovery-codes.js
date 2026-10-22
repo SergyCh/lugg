@@ -1,7 +1,7 @@
 import { Headline } from 'ui.system.typography.vue';
 import { RecoveryCodeInput } from './recovery-code-input';
 import { Captcha } from './captcha';
-import { sendOtpAnalytics } from '../analytics';
+import { sendData } from 'ui.analytics';
 import { useOtpCaptchaFlow } from '../composables/use-otp-captcha-flow';
 
 // @vue/component
@@ -45,7 +45,9 @@ export const RecoveryCodes = {
 	mounted()
 	{
 		BX.UI.Hint.init(this.rootNode);
-		sendOtpAnalytics({
+		sendData({
+			tool: 'security',
+			category: 'fa_auth_form',
 			event: 'form_code_show',
 		});
 	},
@@ -76,7 +78,6 @@ export const RecoveryCodes = {
 		<form ref="authForm" name="form_auth" method="post" target="_top" :action="authUrl">
 			<input type="hidden" name="AUTH_FORM" value="Y" />
 			<input type="hidden" name="TYPE" value="OTP"/>
-			<input type="hidden" name="OTP_AUTHENTICATION_METHOD" value="recoveryCodes"/>
 			<input type="hidden" name="USER_OTP" :value="recoveryCode"/>
 			<input type="hidden" name="CURRENT_STEP" value="recoveryCodes"/>
 			<input type="hidden" name="sessid" :value="this.$Bitrix.Loc.getMessage('bitrix_sessid')"/>

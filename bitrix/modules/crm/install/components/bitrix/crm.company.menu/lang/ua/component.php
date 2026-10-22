@@ -34,6 +34,7 @@ $MESS["COMPANY_DELETE_DLG_BTNTITLE"] = "Видалити";
 $MESS["COMPANY_DELETE_DLG_MESSAGE"] = "Ви впевнені, що хочете видалити?";
 $MESS["COMPANY_DELETE_DLG_TITLE"] = "Видалення компанії";
 $MESS["COMPANY_DELETE_TITLE"] = "Видалити компанію";
+$MESS["COMPANY_DETACH_OPEN_LINE"] = "Відкріпити компанію від усіх чатів";
 $MESS["COMPANY_EDIT"] = "Редагувати";
 $MESS["COMPANY_EDIT_TITLE"] = "Редагувати компанію";
 $MESS["COMPANY_EXPORT"] = "Експорт компаній";

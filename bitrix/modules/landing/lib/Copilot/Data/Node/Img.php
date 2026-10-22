@@ -336,8 +336,7 @@ class Img extends Node
 			$newFile = Landing\Manager::savePicture(
 				$fileArray,
 				false,
-				$params,
-				true
+				$params
 			);
 
 			if ($newFile)

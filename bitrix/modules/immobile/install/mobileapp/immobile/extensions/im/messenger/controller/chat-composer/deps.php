@@ -42,7 +42,6 @@ return [
 		'im:messenger/lib/params',
 		'im:messenger/lib/emitter',
 		'im:messenger/lib/helper',
-		'im:messenger/lib/project-access-guard',
 		'im:messenger/lib/rest',
 		'im:messenger/lib/ui/notification',
 		'im:messenger/lib/ui/base/item',
@@ -56,6 +55,7 @@ return [
 	'bundle' => [
 		'./src/create/channel',
 		'./src/create/group-chat',
+		'./src/create/picker',
 		'./src/update/channel',
 		'./src/update/group-chat',
 		'./src/lib/user-list-builder',
@@ -65,6 +65,7 @@ return [
 		'./src/lib/view/managers',
 		'./src/lib/view/dialog-type',
 		'./src/lib/view/rules-list',
+		'./src/lib/view/rule-type',
 		'./src/lib/area/dialog-info',
 		'./src/lib/area/settings-panel',
 		'./src/lib/area/participants-list',

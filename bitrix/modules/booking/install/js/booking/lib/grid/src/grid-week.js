@@ -1,23 +1,17 @@
-import { Grid } from 'booking.const';
+import { Core } from 'booking.core';
+import { Grid, Model } from 'booking.const';
 import { Duration } from 'booking.lib.duration';
 
 import { GridBase } from './grid-base';
-import { gridTokens } from './grid-tokens';
-import { GridTokenKey } from './const';
-
-export class GridWeek extends GridBase
+class GridWeek extends GridBase
 {
 	calculateLeft(dayIndex: number, fromTs: number): number
 	{
-		const dayOffset = dayIndex * gridTokens.get(GridTokenKey.WeekCellWidth) * this.#zoom;
+		const dayOffset = dayIndex * Grid.SizeElement.WeekCellWidth;
 		const weekStartTs = this.bookingWeekStartTs;
 		const dayMs = Duration.getUnitDurations().d;
 		const dayStartTs = weekStartTs + dayIndex * dayMs;
-		const hourOffset = (fromTs - dayStartTs)
-			/ Duration.getUnitDurations().H
-			* gridTokens.get(GridTokenKey.WeekHourWidth)
-			* this.#zoom
-		;
+		const hourOffset = (fromTs - dayStartTs) / Duration.getUnitDurations().H * Grid.SizeElement.WeekHourWidth;
 
 		return dayOffset + hourOffset;
 	}
@@ -26,35 +20,31 @@ export class GridWeek extends GridBase
 	{
 		const index = this.#resourcesIds.indexOf(resourceId);
 
-		return gridTokens.get(GridTokenKey.WeekDaysPanelHeight) + index * gridTokens.get(GridTokenKey.WeekCellHeight);
+		return Grid.SizeElement.WeekDaysPanelHeight + index * Grid.SizeElement.WeekCellHeight;
 	}
 
 	calculateHeight(): number
 	{
-		return gridTokens.get(GridTokenKey.WeekCellHeight);
+		return Grid.SizeElement.WeekCellHeight;
 	}
 
 	calculateWidth(fromTs: number, toTs: number): number
 	{
 		const weekStartTs = this.bookingWeekStartTs;
-
-		return this.#msToPixels(toTs - weekStartTs) - this.#msToPixels(fromTs - weekStartTs);
-	}
-
-	#msToPixels(ms: number): number
-	{
 		const dayMs = Duration.getUnitDurations().d;
-		const dayIndex = Math.floor(ms / dayMs);
-		const msWithinDay = ms - dayIndex * dayMs;
 
-		const dayPixels = dayIndex * gridTokens.get(GridTokenKey.WeekCellWidth) * this.#zoom;
-		const hourPixels = msWithinDay
+		const fromRelMs = fromTs - weekStartTs;
+		const toRelMs = toTs - weekStartTs;
+
+		const fromDayIndex = Math.floor(fromRelMs / dayMs);
+		const toDayIndex = Math.floor(toRelMs / dayMs);
+
+		const fromHourOffset = (fromRelMs - fromDayIndex * dayMs)
 			/ Duration.getUnitDurations().H
-			* gridTokens.get(GridTokenKey.WeekHourWidth)
-			* this.#zoom
-		;
+			* Grid.SizeElement.WeekHourWidth;
+		const toHourOffset = (toRelMs - toDayIndex * dayMs) / Duration.getUnitDurations().H * Grid.SizeElement.WeekHourWidth;
 
-		return dayPixels + hourPixels;
+		return (toDayIndex - fromDayIndex) * Grid.SizeElement.WeekCellWidth + (toHourOffset - fromHourOffset);
 	}
 
 	getDayIndex(dateTs: number): number
@@ -83,21 +73,18 @@ export class GridWeek extends GridBase
 
 	get #weekStartTs(): number
 	{
-		return this.getParamValue('selectedFirstDayPeriodTs') + this.#offset;
+		return Core.getStore().getters[`${Model.Interface}/selectedFirstDayPeriodTs`] + this.#offset;
 	}
 
 	get #offset(): number
 	{
-		return this.getParamValue('offset');
-	}
-
-	get #zoom(): number
-	{
-		return this.getParamValue('zoom');
+		return Core.getStore().getters[`${Model.Interface}/offset`];
 	}
 
 	get #resourcesIds(): number[]
 	{
-		return this.getParamValue('resourcesIds');
+		return Core.getStore().getters[`${Model.Interface}/resourcesIds`];
 	}
 }
+
+export const gridWeek = new GridWeek();

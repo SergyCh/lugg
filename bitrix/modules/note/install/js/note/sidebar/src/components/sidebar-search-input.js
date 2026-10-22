@@ -1,6 +1,5 @@
 import { ajax, Loc } from 'main.core';
 import 'ui.icon-set.outline';
-import { NoteAnalytics } from 'note.analytics';
 import { syncIMEModel } from '../utils/sync-ime-model';
 
 const ACTION_QUICK_SEARCH = 'note.infrastructure.SearchController.quickSearch';
@@ -18,7 +17,6 @@ export const SidebarSearchInput = {
 			status: 'idle', // idle | loading | results | empty | error
 			dropdownVisible: false,
 			focusedIndex: -1,
-			analyticsClickTracked: false,
 		};
 	},
 	computed: {
@@ -145,23 +143,6 @@ export const SidebarSearchInput = {
 				this.focusedIndex = -1;
 			}
 		},
-		// Called from the sidebar root when the collapsed rail's search entry expands the panel:
-		// the entry means "search", so the caret has to land in the field, not just open the panel.
-		focusInput(): void
-		{
-			this.$refs.input?.focus();
-		},
-		onSearchRowClick(): void
-		{
-			this.$refs.input?.focus();
-			// Emit click_search once per search session; the flag resets on resetSearch(),
-			// not on blur/tab-switch, so re-focus/tab changes never re-fire it.
-			if (!this.analyticsClickTracked)
-			{
-				NoteAnalytics.searchClicked(false);
-				this.analyticsClickTracked = true;
-			}
-		},
 		onFocus(): void
 		{
 			if (this.results.length > 0 || this.status === 'empty')
@@ -171,8 +152,6 @@ export const SidebarSearchInput = {
 		},
 		onBlur(): void
 		{
-			// Re-arm click_search: leaving the field and clicking back in counts as a new search.
-			this.analyticsClickTracked = false;
 			setTimeout(() => {
 				this.dropdownVisible = false;
 			}, 150);
@@ -229,7 +208,6 @@ export const SidebarSearchInput = {
 			this.results = [];
 			this.status = 'idle';
 			this.dropdownVisible = false;
-			this.analyticsClickTracked = false;
 		},
 		selectResult(item): void
 		{
@@ -251,7 +229,7 @@ export const SidebarSearchInput = {
 	// language=Vue
 	template: `
 		<div class="note-sidebar-search">
-			<div class="note-sidebar-search-row" @click="onSearchRowClick">
+			<div class="note-sidebar-search-row" @click="$refs.input.focus()">
 				<div class="note-sidebar-search-bg"></div>
 				<div class="note-sidebar-search-border"></div>
 				<span v-if="!hasQuery" class="note-sidebar-search-icon" aria-hidden="true">
@@ -287,7 +265,7 @@ export const SidebarSearchInput = {
 					...
 				</div>
 				<div v-else-if="status === 'empty'" class="note-kb-search-empty">
-					<img class="note-kb-search-empty-mascot" src="/bitrix/js/note/sidebar/src/images/empty-search.webp" srcset="/bitrix/js/note/sidebar/src/images/empty-search.webp 1x, /bitrix/js/note/sidebar/src/images/empty-search@2x.webp 2x" alt="" />
+					<img class="note-kb-search-empty-mascot" src="/bitrix/js/note/sidebar/src/images/empty-search.png" alt="" />
 					<div class="note-kb-search-empty-caption">{{ emptyText }}</div>
 				</div>
 				<div v-else-if="status === 'error'" class="note-kb-search-status note-kb-search-status--error">

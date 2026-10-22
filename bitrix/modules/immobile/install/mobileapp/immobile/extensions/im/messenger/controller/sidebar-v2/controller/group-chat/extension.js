@@ -5,8 +5,7 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 	const { Type } = require('type');
 	const { inAppUrl } = require('in-app-url');
 	const { isOnline } = require('device/connection');
-	const { requireLazy } = require('require-lazy');
-	const { ChatEntityType } = require('im/messenger/const');
+	const { DialogType } = require('im/messenger/const');
 	const { Loc } = require('im/messenger/controller/sidebar-v2/loc');
 	const { SidebarBaseController } = require('im/messenger/controller/sidebar-v2/controller/base');
 	const { GroupChatSidebarView } = require('im/messenger/controller/sidebar-v2/controller/group-chat/src/view');
@@ -25,7 +24,6 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 	const { onAddParticipants } = require('im/messenger/controller/sidebar-v2/user-actions/participants');
 	const { onLeaveChat } = require('im/messenger/controller/sidebar-v2/user-actions/user');
 	const { onDeleteChat, onClearHistoryChat } = require('im/messenger/controller/sidebar-v2/user-actions/chat');
-	const { getAttachChatMenuItem } = require('im/messenger/controller/sidebar-v2/user-actions/attach-chat');
 	const {
 		createEntityButton,
 		createSearchButton,
@@ -35,7 +33,6 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 		createAutoDeleteButton,
 	} = require('im/messenger/controller/sidebar-v2/ui/primary-button/factory');
 
-	const VIBECODE_APP_PAGE_PATH = '/mobile/vibecode/open-app/';
 
 	class GroupChatSidebarController extends SidebarBaseController
 	{
@@ -53,12 +50,8 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 
 		getHeaderContextMenuItems()
 		{
-			const dialog = this.store.getters['dialoguesModel/getById'](this.dialogId);
-			const items = [];
-
-			if (this.permissionManager.canAddParticipants())
-			{
-				items.push({
+			return [
+				{
 					id: SidebarContextMenuActionId.ADD_PARTICIPANTS,
 					title: Loc.getMessage('IMMOBILE_SIDEBAR_V2_COMMON_ACTION_ADD_PARTICIPANTS'),
 					icon: Icon.ADD_PERSON,
@@ -72,14 +65,9 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 							this.logger.error('onAddParticipants', error);
 						});
 					},
-				});
-			}
-
-			items.push(getAttachChatMenuItem(dialog, this.widget));
-
-			items.push(...super.getHeaderContextMenuItems());
-
-			return items.filter(Boolean);
+				},
+				...super.getHeaderContextMenuItems(),
+			];
 		}
 
 		handleDeleteDialogAction()
@@ -166,8 +154,7 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 				return null;
 			}
 
-			const { entityLink } = dialog;
-			const { type: entityType, url: entityUrl } = entityLink;
+			const { type: entityType, url: entityUrl } = dialog.entityLink;
 
 			if (!Type.isStringFilled(entityType) || !Type.isStringFilled(entityUrl))
 			{
@@ -176,19 +163,16 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 
 			return createEntityButton({
 				entityType,
-				onClick: () => this.handleOpenEntityAction(entityLink, dialog.name),
+				onClick: () => this.handleOpenEntityAction(entityUrl),
 				separatorAfter: true,
 			});
 		}
 
 		/**
-		 * @param {{type?: string, url?: string, id?: string}} entityLink chat entity link in the REST format
-		 * @param {string} entityTitle
+		 * @param {string} entityUrl
 		 */
-		async handleOpenEntityAction(entityLink, entityTitle)
+		handleOpenEntityAction(entityUrl)
 		{
-			// REST format of the entity link (EntityLink::toRestFormat): the entity id travels under `id`
-			const { type: entityType, url: entityUrl, id: entityId } = entityLink ?? {};
 			if (!Type.isStringFilled(entityUrl))
 			{
 				return;
@@ -197,22 +181,6 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 			if (!isOnline())
 			{
 				Notification.showOfflineToast({ offset: SIDEBAR_DEFAULT_TOAST_OFFSET });
-
-				return;
-			}
-
-			const catalogItemId = Number(entityId);
-			if (
-				entityType === ChatEntityType.vibecodeApp
-				&& Number.isSafeInteger(catalogItemId)
-				&& catalogItemId > 0
-			)
-			{
-				const { openInApp } = await requireLazy('vibecode/catalog');
-				openInApp(`${VIBECODE_APP_PAGE_PATH}?catalogItemId=${catalogItemId}`, {
-					title: entityTitle,
-					componentCode: `vibecode-app-${catalogItemId}`,
-				});
 
 				return;
 			}

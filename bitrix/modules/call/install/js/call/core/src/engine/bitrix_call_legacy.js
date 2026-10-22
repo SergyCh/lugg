@@ -1,10 +1,18 @@
 import {Type} from 'main.core';
 
 import {AbstractCall} from './abstract_call';
-import { EndpointDirection, UserState, Quality, UserMnemonic, CallEvent, CallState, CallType, Provider } from './types';
-import { getLegacy } from './engine-registry';
-import { CALL_STATE, MediaStreamsKinds } from '../call_api.js';
-import { CallLegacy } from '../call-api-legacy.js';
+import {
+	EndpointDirection,
+	UserState,
+	Quality,
+	UserMnemonic,
+	CallEvent,
+	CallState,
+	CallType,
+	Provider
+} from './engine';
+import { CallEngineLegacy } from './engine_legacy';
+import {Call, CALL_STATE, MediaStreamsKinds} from '../call_api.js';
 import { MediaRenderer } from '../view/media-renderer';
 import {SimpleVAD} from './simple_vad'
 import {Hardware} from '../call_hardware';
@@ -13,7 +21,6 @@ import Util from '../util'
 import {Event} from 'main.core';
 import { CallCommonRecordState } from '../call_common_record';
 import { CallStreamManager } from '../media-stream-manager';
-import { ReconnectTarget } from 'call.lib.reconnect-history';
 
 /**
  * Implements Call interface
@@ -72,6 +79,13 @@ const BitrixCallEvent = {
 	onCallConference: 'BitrixCall::onCallConference'
 };
 
+const MediaKinds = {
+	[MediaStreamsKinds.Camera]: 'video',
+	[MediaStreamsKinds.Microphone]: 'audio',
+	[MediaStreamsKinds.Screen]: 'sharing',
+	[MediaStreamsKinds.ScreenAudio]: 'sharingAudio',
+};
+
 const pingPeriod = 5000;
 const backendPingPeriod = 25000;
 const reinvitePeriod = 5500;
@@ -88,11 +102,9 @@ export class BitrixCallLegacy extends AbstractCall
 	{
 		super(config);
 
-		this.invitePeriod = config.invitePeriod > 0 ? config.invitePeriod : Util.getCallInvitePeriod();
-
 		this.videoQuality = Quality.VeryHigh; // initial video quality. will drop on new peers connecting
 
-		this.CallApi = null;
+		this.BitrixCall = null;
 
 		this.signaling = new Signaling({
 			call: this
@@ -109,12 +121,6 @@ export class BitrixCallLegacy extends AbstractCall
 		this.videoAllowedFrom = UserMnemonic.all;
 		this.direction = EndpointDirection.SendRecv;
 		this.floorRequestActive = false;
-
-		this.vads = {};
-		this.getUserMediaFulfilled = {
-			video: true,
-			audio: true,
-		};
 
 		this.microphoneLevelInterval = null;
 
@@ -366,7 +372,7 @@ export class BitrixCallLegacy extends AbstractCall
 
 	canChangeMediaDevices()
 	{
-		return !this.CallApi?.isMediaMutedBySystem;
+		return !this.BitrixCall?.isMediaMutedBySystem;
 	};
 
 	setMuted = (event) =>
@@ -378,7 +384,7 @@ export class BitrixCallLegacy extends AbstractCall
 
 		this.muted = event.data.isMicrophoneMuted;
 
-		if (this.CallApi)
+		if (this.BitrixCall)
 		{
 			if (!event.data.calledProgrammatically)
 			{
@@ -387,15 +393,15 @@ export class BitrixCallLegacy extends AbstractCall
 
 			if (this.muted)
 			{
-				this.CallApi.disableAudio({ calledFrom: 'setMuted' });
+				this.BitrixCall.disableAudio({ calledFrom: 'setMuted' });
 			}
 			else
 			{
-				if (!this.CallApi.isAudioPublished())
+				if (!this.BitrixCall.isAudioPublished())
 				{
 					this.#setPublishingState(MediaStreamsKinds.Microphone, true);
 				}
-				this.CallApi.enableAudio({ calledFrom: 'setMuted' });
+				this.BitrixCall.enableAudio({ calledFrom: 'setMuted' });
 			}
 		}
 	};
@@ -409,7 +415,7 @@ export class BitrixCallLegacy extends AbstractCall
 
 		this.videoEnabled = event.data.isCameraOn;
 
-		if (this.CallApi)
+		if (this.BitrixCall)
 		{
 			if (!event.data.calledProgrammatically)
 			{
@@ -418,19 +424,19 @@ export class BitrixCallLegacy extends AbstractCall
 
 			if (this.videoEnabled)
 			{
-				if (!this.CallApi.isVideoPublished())
+				if (!this.BitrixCall.isVideoPublished())
 				{
 					this.#setPublishingState(MediaStreamsKinds.Camera, true);
 				}
 				this.localVideoShown = true;
-				this.CallApi.enableVideo();
+				this.BitrixCall.enableVideo();
 			}
 			else
 			{
 				if (this.localVideoShown)
 				{
 					this.localVideoShown = false;
-					this.CallApi.disableVideo();
+					this.BitrixCall.disableVideo();
 				}
 			}
 		}
@@ -444,7 +450,7 @@ export class BitrixCallLegacy extends AbstractCall
 		}
 		this.cameraId = cameraId;
 
-		if (this.CallApi)
+		if (this.BitrixCall)
 		{
 			if (!cameraId)
 			{
@@ -452,18 +458,18 @@ export class BitrixCallLegacy extends AbstractCall
 				return;
 			}
 
-			if (this.CallApi.isVideoPublished())
+			if (this.BitrixCall.isVideoPublished())
 			{
 				this.#setPublishingState(MediaStreamsKinds.Camera, true);
 			}
 
-			this.CallApi.switchActiveVideoDevice(this.cameraId)
+			this.BitrixCall.switchActiveVideoDevice(this.cameraId)
 				.then(() => {
 					if (Hardware.isCameraOn)
 					{
 						this.runCallback('onUpdateLastUsedCameraId');
 
-						if (this.CallApi.isVideoPublished() && this.canChangeMediaDevices())
+						if (this.BitrixCall.isVideoPublished() && this.canChangeMediaDevices())
 						{
 							const track = CallStreamManager.getLocalStream(MediaStreamsKinds.Camera);
 							const kind = Util.MediaKind[MediaStreamsKinds.Camera];
@@ -475,7 +481,7 @@ export class BitrixCallLegacy extends AbstractCall
 								stream: mediaRenderer.stream,
 							});
 
-							if (this.CallApi.isVideoPublished())
+							if (this.BitrixCall.isVideoPublished())
 							{
 								this.#setPublishingState(MediaStreamsKinds.Camera, false);
 							}
@@ -488,7 +494,7 @@ export class BitrixCallLegacy extends AbstractCall
 						{
 							this.#setPublishingState(MediaStreamsKinds.Camera, true);
 							this.localVideoShown = true;
-							this.CallApi.enableVideo({calledFrom: 'switchActiveVideoDevice', skipUnpause: true});
+							this.BitrixCall.enableVideo({calledFrom: 'switchActiveVideoDevice', skipUnpause: true});
 						}
 					}
 					else
@@ -514,7 +520,7 @@ export class BitrixCallLegacy extends AbstractCall
 
 		this.microphoneId = microphoneId;
 
-		if (this.CallApi)
+		if (this.BitrixCall)
 		{
 			if (!microphoneId)
 			{
@@ -525,7 +531,7 @@ export class BitrixCallLegacy extends AbstractCall
 			this.#setPublishingState(MediaStreamsKinds.Microphone, true);
 			this.#onEndpointVoiceEnd({ userId: this.userId });
 
-			this.CallApi.switchActiveAudioDevice(this.microphoneId)
+			this.BitrixCall.switchActiveAudioDevice(this.microphoneId)
 				.then(() => {
 					const track = CallStreamManager.getLocalStream(MediaStreamsKinds.Microphone);
 					this.#onMicAccessResult({
@@ -546,7 +552,7 @@ export class BitrixCallLegacy extends AbstractCall
 
 					if (Hardware.isMicrophoneMuted && !this.canChangeMediaDevices())
 					{
-						this.CallApi.disableAudio({ calledFrom: 'setMicrophoneId' });
+						this.BitrixCall.disableAudio({ calledFrom: 'setMicrophoneId' });
 					}
 				});
 		}
@@ -568,22 +574,17 @@ export class BitrixCallLegacy extends AbstractCall
 		}
 	}
 
-	setMainStream(users)
+	setMainStream(userId)
 	{
-		if (!this.CallApi)
+		if (userId && userId !== this.userId)
 		{
-			return;
-		}
-
-		if (users.userId && users.userId !== this.userId)
-		{
-			const participant = this.peers[users.userId]?.participant;
+			const participant = this.peers[userId]?.participant;
 			const kind = participant?.screenSharingEnabled ? MediaStreamsKinds.Screen : MediaStreamsKinds.Camera;
-			this.CallApi.setMainStream(users, kind);
+			this.BitrixCall.setMainStream(userId, kind);
 		}
 		else
 		{
-			this.CallApi.resetMainStream(users);
+			this.BitrixCall.resetMainStream();
 		}
 	}
 
@@ -594,27 +595,27 @@ export class BitrixCallLegacy extends AbstractCall
 			return;
 		}
 		this.floorRequestActive = requestActive;
-		this.CallApi.raiseHand(requestActive);
+		this.BitrixCall.raiseHand(requestActive);
 	};
 
 	turnOffAllParticipansStream(options)
 	{
-		this.CallApi.turnOffAllParticipansStream(options);
+		this.BitrixCall.turnOffAllParticipansStream(options);
 	};
 
 	turnOffParticipantStream(options)
 	{
-		this.CallApi.turnOffParticipantStream(options);
+		this.BitrixCall.turnOffParticipantStream(options);
 	};
 
 	allowSpeakPermission(options)
 	{
-		this.CallApi.allowSpeakPermission(options);
+		this.BitrixCall.allowSpeakPermission(options);
 	};
 
 	changeSettings(options)
 	{
-		this.CallApi.changeSettings(options);
+		this.BitrixCall.changeSettings(options);
 	};
 
 	sendLocalRecordState(commonRecordState, force = false)
@@ -684,7 +685,7 @@ export class BitrixCallLegacy extends AbstractCall
 
 	startScreenSharing()
 	{
-		if (!this.CallApi)
+		if (!this.BitrixCall)
 		{
 			return;
 		}
@@ -695,7 +696,7 @@ export class BitrixCallLegacy extends AbstractCall
 			screenState: true,
 		});
 
-		this.CallApi.startScreenShare();
+		this.BitrixCall.startScreenShare();
 	};
 
 	stopScreenSharing()
@@ -708,10 +709,10 @@ export class BitrixCallLegacy extends AbstractCall
 		return this.screenShared || this.waitingLocalScreenShare;
 	};
 
-	isGetUserMediaFulfilled(kind: string): Boolean
+	isGetUserMediaFulfilled()
 	{
-		return Boolean(this.getUserMediaFulfilled[kind]);
-	}
+		return this.getUserMediaFulfilled;
+	};
 
 	/**
 	 * Invites users to participate in the call.
@@ -853,7 +854,7 @@ export class BitrixCallLegacy extends AbstractCall
 			data.code = code
 		}
 
-		getLegacy().getRestClient().callMethod(ajaxActions.decline, data);
+		CallEngineLegacy.getRestClient().callMethod(ajaxActions.decline, data);
 	};
 
 	hangup(code, reason, finishCall = false)
@@ -909,16 +910,16 @@ export class BitrixCallLegacy extends AbstractCall
 			this.reinitPeers();
 		}
 
-		if (this.CallApi)
+		if (this.BitrixCall)
 		{
-			this.CallApi._replaceVideoSharing = false;
-			this.CallApi.hangup();
-			this.CallApi = null;
+			this.BitrixCall._replaceVideoSharing = false;
+			this.BitrixCall.hangup();
+			this.BitrixCall = null;
 		}
 		else
 		{
-			this.log("Tried to hangup, but this.CallApi points nowhere");
-			console.error("Tried to hangup, but this.CallApi points nowhere");
+			this.log("Tried to hangup, but this.BitrixCall points nowhere");
+			console.error("Tried to hangup, but this.BitrixCall points nowhere");
 		}
 
 		this.screenShared = false;
@@ -929,7 +930,7 @@ export class BitrixCallLegacy extends AbstractCall
 	attachToConference(options: { joinAsViewer: ?boolean } = {})
 	{
 		const joinAsViewer = options.joinAsViewer === true;
-		if (this.CallApi && this.CallApi.getState() === CALL_STATE.CONNECTED)
+		if (this.BitrixCall && this.BitrixCall.getState() === CALL_STATE.CONNECTED)
 		{
 			if (this.joinedAsViewer === joinAsViewer)
 			{
@@ -949,7 +950,7 @@ export class BitrixCallLegacy extends AbstractCall
 			try
 			{
 				this.localUserState = UserState.Connecting;
-				this.CallApi = new CallLegacy(this.userId);
+				this.BitrixCall = new Call(this.userId);
 
 				/*if (Hardware.isCameraOn) // transfered to #onCallConnected
 				{
@@ -958,7 +959,7 @@ export class BitrixCallLegacy extends AbstractCall
 
 				this.joinedAsViewer = joinAsViewer;
 
-				if (!this.CallApi)
+				if (!this.BitrixCall)
 				{
 					this.log("Error: could not create Bitrix call");
 					return reject({code: "BITRIX_NO_CALL"});
@@ -971,11 +972,11 @@ export class BitrixCallLegacy extends AbstractCall
 				this.bindCallEvents();
 				this.subscribeHardwareChanges();
 
-				this.CallApi.on('Connected', () => {
+				this.BitrixCall.on('Connected', () => {
 					this.#onCallConnected();
 					resolve();
 				})
-				this.CallApi.on('Failed', (e) =>
+				this.BitrixCall.on('Failed', (e) =>
 				{
 					this.#onCallFailed(e);
 					reject(e);
@@ -987,7 +988,7 @@ export class BitrixCallLegacy extends AbstractCall
 					return reject({code: "BITRIX_NO_CALL"});
 				}
 
-				this.CallApi.connect({
+				this.BitrixCall.connect({
 					roomId: this.id,
 					userId: this.userId,
 					isLegacy: true,
@@ -1015,30 +1016,30 @@ export class BitrixCallLegacy extends AbstractCall
 
 		const MAX_USERS_WITH_VIDEO = Util.countDisableCameraNewJoinedUsersFeature();
 
-		if (Util.isDisableCameraNewJoinedUsersFeatureEnabled() && this.CallApi.remoteParticipantsCount >= MAX_USERS_WITH_VIDEO) // task-596223
+		if (Util.isDisableCameraNewJoinedUsersFeatureEnabled() && this.BitrixCall.remoteParticipantsCount >= MAX_USERS_WITH_VIDEO) // task-596223
 		{
 			Hardware.isCameraOn = false;
 		}
 
-		this.CallApi.on('Failed', this.#onCallDisconnected);
+		this.BitrixCall.on('Failed', this.#onCallDisconnected);
 
 		this.signaling.sendMicrophoneState(!Hardware.isMicrophoneMuted);
 		this.signaling.sendCameraState(Hardware.isCameraOn);
 
-		if (!this.CallApi.isAudioPublished())
+		if (!this.BitrixCall.isAudioPublished())
 		{
 			this.#setPublishingState(MediaStreamsKinds.Microphone, true);
 		}
-		this.CallApi.enableAudio({ calledFrom: 'onCallConnected', disabled: Hardware.isMicrophoneMuted });
+		this.BitrixCall.enableAudio({ calledFrom: 'onCallConnected', disabled: Hardware.isMicrophoneMuted });
 
 		if (Hardware.isCameraOn)
 		{
 			this.localVideoShown = true;
-			if (!this.CallApi.isVideoPublished())
+			if (!this.BitrixCall.isVideoPublished())
 			{
 				this.#setPublishingState(MediaStreamsKinds.Camera, true);
 			}
-			this.CallApi.enableVideo({ calledFrom: 'onCallConnected' });
+			this.BitrixCall.enableVideo({ calledFrom: 'onCallConnected' });
 		}
 
 		if (this.videoAllowedFrom == UserMnemonic.none)
@@ -1057,93 +1058,88 @@ export class BitrixCallLegacy extends AbstractCall
 		this.sendTelemetryEvent("connect_failure");
 		this.localUserState = UserState.Failed;
 
-		this.CallApi.enableSilentLogging(false);
-		this.CallApi.setLoggerCallback(null);
+		this.BitrixCall.enableSilentLogging(false);
+		this.BitrixCall.setLoggerCallback(null);
 	};
 
 	bindCallEvents()
 	{
-		this.CallApi.on('PublishSucceed', this.#onLocalMediaRendererAdded);
-		this.CallApi.on('PublishPaused', this.#onLocalMediaRendererMuteToggled);
-		this.CallApi.on('MediaMutedBySystem', this.#onMediaMutedBySystem);
-		this.CallApi.on('PublishFailed', this.#onLocalMediaRendererEnded);
-		this.CallApi.on('PublishEnded', this.#onLocalMediaRendererEnded);
-		this.CallApi.on('GetUserMediaStarted', this.#onGetUserMediaStarted.bind(this));
-		this.CallApi.on('GetUserMediaEnded', this.#onGetUserMediaEnded);
-		this.CallApi.on('GetUserMediaSuccess', this.#onGetUserMediaSuccess.bind(this));
-		this.CallApi.on('GetUserMediaFailed', this.#onGetUserMediaFailed);
-		this.CallApi.on('RemoteMediaAvailable', this.#onRemoteMediaAvailable);
-		this.CallApi.on('RemoteMediaUnavailable', this.#onRemoteMediaUnavailable);
-		this.CallApi.on('RemoteMediaAdded', this.#onRemoteMediaAdded);
-		this.CallApi.on('RemoteMediaRemoved', this.#onRemoteMediaRemoved);
-		this.CallApi.on('RemoteMediaMuted', this.#onRemoteMediaMuteToggled);
-		this.CallApi.on('RemoteMediaUnmuted', this.#onRemoteMediaMuteToggled);
-		this.CallApi.on('ParticipantJoined', this.#onParticipantJoined);
-		this.CallApi.on('ParticipantStateUpdated', () => console.log('handleParticipantStateUpdated'));
-		this.CallApi.on('ParticipantLeaved', this.#onParticipantLeaved);
-		this.CallApi.on('MessageReceived', this.#onCallMessageReceived);
-		this.CallApi.on('HandRaised', this.#onCallHandRaised);
-		this.CallApi.on('VoiceStarted', this.#onEndpointVoiceStart);
-		this.CallApi.on('AllParticipantsAudioMuted', this.#onAllParticipantsAudioMuted);
-		this.CallApi.on('AllParticipantsVideoMuted', this.#onAllParticipantsVideoMuted);
-		this.CallApi.on('AllParticipantsScreenshareMuted', this.#onAllParticipantsScreenshareMuted);
-		this.CallApi.on('YouMuteAllParticipants', this.#onYouMuteAllParticipants);
-		this.CallApi.on('RoomSettingsChanged', this.#onRoomSettingsChanged);
-		this.CallApi.on('UserPermissionsChanged', this.#onUserPermissionsChanged);
-		this.CallApi.on('UserRoleChanged', this.#onUserRoleChanged);
-		this.CallApi.on('ParticipantMuted', this.#onParticipantMuted);
-		this.CallApi.on('VoiceEnded', this.#onEndpointVoiceEnd);
-		this.CallApi.on('Reconnecting', this.#onCallReconnecting);
-		this.CallApi.on('Reconnected', this.#onCallReconnected);
-		this.CallApi.on('Disconnected', this.#onCallDisconnected);
+		this.BitrixCall.on('PublishSucceed', this.#onLocalMediaRendererAdded);
+		this.BitrixCall.on('PublishPaused', this.#onLocalMediaRendererMuteToggled);
+		this.BitrixCall.on('MediaMutedBySystem', this.#onMediaMutedBySystem);
+		this.BitrixCall.on('PublishFailed', this.#onLocalMediaRendererEnded);
+		this.BitrixCall.on('PublishEnded', this.#onLocalMediaRendererEnded);
+		this.BitrixCall.on('GetUserMediaStarted', this.#onGetUserMediaStarted.bind(this));
+		this.BitrixCall.on('GetUserMediaEnded', this.#onGetUserMediaEnded);
+		this.BitrixCall.on('GetUserMediaSuccess', this.#onGetUserMediaSuccess.bind(this));
+		this.BitrixCall.on('RemoteMediaAdded', this.#onRemoteMediaAdded);
+		this.BitrixCall.on('RemoteMediaRemoved', this.#onRemoteMediaRemoved);
+		this.BitrixCall.on('RemoteMediaMuted', this.#onRemoteMediaMuteToggled);
+		this.BitrixCall.on('RemoteMediaUnmuted', this.#onRemoteMediaMuteToggled);
+		this.BitrixCall.on('ParticipantJoined', this.#onParticipantJoined);
+		this.BitrixCall.on('ParticipantStateUpdated', () => console.log('handleParticipantStateUpdated'));
+		this.BitrixCall.on('ParticipantLeaved', this.#onParticipantLeaved);
+		this.BitrixCall.on('MessageReceived', this.#onCallMessageReceived);
+		this.BitrixCall.on('HandRaised', this.#onCallHandRaised);
+		this.BitrixCall.on('VoiceStarted', this.#onEndpointVoiceStart);
+		this.BitrixCall.on('AllParticipantsAudioMuted', this.#onAllParticipantsAudioMuted);
+		this.BitrixCall.on('AllParticipantsVideoMuted', this.#onAllParticipantsVideoMuted);
+		this.BitrixCall.on('AllParticipantsScreenshareMuted', this.#onAllParticipantsScreenshareMuted);
+		this.BitrixCall.on('YouMuteAllParticipants', this.#onYouMuteAllParticipants);
+		this.BitrixCall.on('RoomSettingsChanged', this.#onRoomSettingsChanged);
+		this.BitrixCall.on('UserPermissionsChanged', this.#onUserPermissionsChanged);
+		this.BitrixCall.on('UserRoleChanged', this.#onUserRoleChanged);
+		this.BitrixCall.on('ParticipantMuted', this.#onParticipantMuted);
+		this.BitrixCall.on('VoiceEnded', this.#onEndpointVoiceEnd);
+		this.BitrixCall.on('Reconnecting', this.#onCallReconnecting);
+		this.BitrixCall.on('Reconnected', this.#onCallReconnected);
+		this.BitrixCall.on('Disconnected', this.#onCallDisconnected);
 		// if (Util.shouldCollectStats())
 		// {
-		this.CallApi.on('CallStatsReceived', this.#onCallStatsReceived);
+		this.BitrixCall.on('CallStatsReceived', this.#onCallStatsReceived);
 		// }
-		this.CallApi.on('UpdatePacketLoss', this.#onUpdatePacketLoss);
-		this.CallApi.on('ConnectionQualityChanged', this.#onConnectionQualityChanged);
-		this.CallApi.on('ToggleRemoteParticipantVideo', this.#onToggleRemoteParticipantVideo);
-		this.CallApi.on('TrackSubscriptionFailed', this.#onTrackSubscriptionFailed);
+		this.BitrixCall.on('UpdatePacketLoss', this.#onUpdatePacketLoss);
+		this.BitrixCall.on('ConnectionQualityChanged', this.#onConnectionQualityChanged);
+		this.BitrixCall.on('ToggleRemoteParticipantVideo', this.#onToggleRemoteParticipantVideo);
+		this.BitrixCall.on('TrackSubscriptionFailed', this.#onTrackSubscriptionFailed);
 	};
 
 	removeCallEvents()
 	{
-		if (this.CallApi)
+		if (this.BitrixCall)
 		{
-			this.CallApi.on('Failed', BX.DoNothing);
-			this.CallApi.on('PublishSucceed', BX.DoNothing);
-			this.CallApi.on('PublishFailed', BX.DoNothing);
-			this.CallApi.on('PublishEnded', BX.DoNothing);
-			this.CallApi.on('GetUserMediaEnded', BX.DoNothing);
-			this.CallApi.on('RemoteMediaAvailable',  BX.DoNothing);
-			this.CallApi.on('RemoteMediaUnavailable',  BX.DoNothing);
-			this.CallApi.on('RemoteMediaAdded', BX.DoNothing);
-			this.CallApi.on('RemoteMediaRemoved', BX.DoNothing);
-			this.CallApi.on('ParticipantJoined', BX.DoNothing);
-			this.CallApi.on('ParticipantStateUpdated', BX.DoNothing);
-			this.CallApi.on('ParticipantLeaved', BX.DoNothing);
-			this.CallApi.on('MessageReceived', BX.DoNothing);
-			this.CallApi.on('HandRaised', BX.DoNothing);
-			this.CallApi.on('AllParticipantsAudioMuted', BX.DoNothing);
-			this.CallApi.on('AllParticipantsVideoMuted', BX.DoNothing);
-			this.CallApi.on('AllParticipantsScreenshareMuted', BX.DoNothing);
-			this.CallApi.on('YouMuteAllParticipants', BX.DoNothing);
-			this.CallApi.on('RoomSettingsChanged', BX.DoNothing);
-			this.CallApi.on('UserPermissionsChanged', BX.DoNothing);
-			this.CallApi.on('ParticipantMuted', BX.DoNothing);
-			this.CallApi.on('VoiceStarted', BX.DoNothing);
-			this.CallApi.on('VoiceEnded', BX.DoNothing);
-			this.CallApi.on('Reconnecting', BX.DoNothing);
-			this.CallApi.on('Reconnected', BX.DoNothing);
-			this.CallApi.on('Disconnected', BX.DoNothing);
+			this.BitrixCall.on('Failed', BX.DoNothing);
+			this.BitrixCall.on('PublishSucceed', BX.DoNothing);
+			this.BitrixCall.on('PublishFailed', BX.DoNothing);
+			this.BitrixCall.on('PublishEnded', BX.DoNothing);
+			this.BitrixCall.on('GetUserMediaEnded', BX.DoNothing);
+			this.BitrixCall.on('RemoteMediaAdded', BX.DoNothing);
+			this.BitrixCall.on('RemoteMediaRemoved', BX.DoNothing);
+			this.BitrixCall.on('ParticipantJoined', BX.DoNothing);
+			this.BitrixCall.on('ParticipantStateUpdated', BX.DoNothing);
+			this.BitrixCall.on('ParticipantLeaved', BX.DoNothing);
+			this.BitrixCall.on('MessageReceived', BX.DoNothing);
+			this.BitrixCall.on('HandRaised', BX.DoNothing);
+			this.BitrixCall.on('AllParticipantsAudioMuted', BX.DoNothing);
+			this.BitrixCall.on('AllParticipantsVideoMuted', BX.DoNothing);
+			this.BitrixCall.on('AllParticipantsScreenshareMuted', BX.DoNothing);
+			this.BitrixCall.on('YouMuteAllParticipants', BX.DoNothing);
+			this.BitrixCall.on('RoomSettingsChanged', BX.DoNothing);
+			this.BitrixCall.on('UserPermissionsChanged', BX.DoNothing);
+			this.BitrixCall.on('ParticipantMuted', BX.DoNothing);
+			this.BitrixCall.on('VoiceStarted', BX.DoNothing);
+			this.BitrixCall.on('VoiceEnded', BX.DoNothing);
+			this.BitrixCall.on('Reconnecting', BX.DoNothing);
+			this.BitrixCall.on('Reconnected', BX.DoNothing);
+			this.BitrixCall.on('Disconnected', BX.DoNothing);
 			// if (Util.shouldCollectStats())
 			// {
-			this.CallApi.on('CallStatsReceived', BX.DoNothing);
+			this.BitrixCall.on('CallStatsReceived', BX.DoNothing);
 			// }
-			this.CallApi.on('UpdatePacketLoss', BX.DoNothing);
-			this.CallApi.on('ConnectionQualityChanged', BX.DoNothing);
-			this.CallApi.on('ToggleRemoteParticipantVideo', BX.DoNothing);
-			this.CallApi.on('TrackSubscriptionFailed', BX.DoNothing);
+			this.BitrixCall.on('UpdatePacketLoss', BX.DoNothing);
+			this.BitrixCall.on('ConnectionQualityChanged', BX.DoNothing);
+			this.BitrixCall.on('ToggleRemoteParticipantVideo', BX.DoNothing);
+			this.BitrixCall.on('TrackSubscriptionFailed', BX.DoNothing);
 		}
 	};
 
@@ -1217,11 +1213,9 @@ export class BitrixCallLegacy extends AbstractCall
 		}
 	};
 
-	toggleRemoteParticipantVideo(participants, showVideo, isPaginateToggle = false)
-	{
-		if (this.CallApi)
-		{
-			this.CallApi.toggleRemoteParticipantVideo(participants, showVideo, isPaginateToggle);
+	toggleRemoteParticipantVideo(participantIds, showVideo, isPaginateToggle = false) {
+		if (this.BitrixCall) {
+			this.BitrixCall.toggleRemoteParticipantVideo(participantIds, showVideo, isPaginateToggle)
 		}
 	}
 
@@ -1466,7 +1460,7 @@ export class BitrixCallLegacy extends AbstractCall
 	}
 
 	#onLocalMediaRendererAdded = (mediaStreamsKind) => {
-		const kind = Util.MediaKind[mediaStreamsKind];
+		const kind = MediaKinds[mediaStreamsKind];
 		if (!kind)
 		{
 			this.log(`Wrong kind for local mediaRenderer: ${mediaStreamsKind}`);
@@ -1550,14 +1544,14 @@ export class BitrixCallLegacy extends AbstractCall
 
 	#onLocalMediaRendererEnded = (e, interrupted) =>
 	{
-		const kind = Util.MediaKind[e];
+		const kind = MediaKinds[e];
 		if (!kind)
 		{
 			this.log(`Wrong kind for mediaRenderer: ${e}`);
 			return;
 		}
 
-		if (!this.CallApi)
+		if (!this.BitrixCall)
 		{
 			return;
 		}
@@ -1577,73 +1571,49 @@ export class BitrixCallLegacy extends AbstractCall
 		}
 	}
 
-	#onGetUserMediaStarted = (options) => {
+	#onGetUserMediaStarted = (options) =>
+	{
+		this.getUserMediaFulfilled = false;
+
 		if (options.video)
 		{
-			this.getUserMediaFulfilled.video = false;
 			this.signaling.sendCameraState(false);
 		}
 
 		if (options.audio)
 		{
-			this.getUserMediaFulfilled.audio = false;
 			this.signaling.sendMicrophoneState(false);
 		}
 	};
 
-	#onGetUserMediaSuccess = (options) => {
-		if (options.video && Hardware.isCameraOn)
+	#onGetUserMediaSuccess = (options) =>
+	{
+		if (options.video)
 		{
-			this.getUserMediaFulfilled.video = false;
 			this.signaling.sendCameraState(true);
 		}
 
 		if (options.audio)
 		{
-			this.getUserMediaFulfilled.audio = false;
-			if (!Hardware.isMicrophoneMuted)
-			{
-				this.signaling.sendMicrophoneState(true);
-			}
+			this.signaling.sendMicrophoneState(!Hardware.isMicrophoneMuted);
 		}
-	};
+	}
 
-	#onGetUserMediaEnded = (options) => {
-		if (options.video)
-		{
-			this.#setPublishingState(MediaStreamsKinds.Camera, false);
-			this.getUserMediaFulfilled.video = true;
-		}
-
-		if (options.audio)
-		{
-			this.getUserMediaFulfilled.audio = true;
-		}
-	};
-
-	#onGetUserMediaFailed = (data: any): void => {
-		this.runCallback(CallEvent.onGetUserMediaFailed, data);
-		if (data.options.video)
-		{
-			this.getUserMediaFulfilled.video = true;
-		}
-
-		if (data.options.audio)
-		{
-			this.getUserMediaFulfilled.audio = true;
-		}
+	#onGetUserMediaEnded = () =>
+	{
+		this.getUserMediaFulfilled = true;
 	};
 
 	#onBeforeLocalMediaRendererRemoved = (e) =>
 	{
-		const kind = Util.MediaKind[e];
+		const kind = MediaKinds[e];
 		if (!kind)
 		{
 			this.log(`Wrong kind for mediaRenderer: ${e}`);
 			return;
 		}
 
-		if (!this.CallApi)
+		if (!this.BitrixCall)
 		{
 			return;
 		}
@@ -1668,7 +1638,7 @@ export class BitrixCallLegacy extends AbstractCall
 				this.signaling.sendMicrophoneState(false);
 				break;
 			case MediaStreamsKinds.Screen:
-				this.CallApi.stopScreenShare();
+				this.BitrixCall.stopScreenShare();
 				this.log("Screen is no longer shared");
 				this.runCallback(CallEvent.onUserScreenState, {
 					userId: this.userId,
@@ -1686,43 +1656,9 @@ export class BitrixCallLegacy extends AbstractCall
 		}
 	};
 
-	#onRemoteMediaAvailable = (p, t) =>
-	{
-		const kind = Util.MediaKind[t.source];
-		if (!kind)
-		{
-			this.log(`Wrong kind for mediaRenderer: ${t.source}`);
-			return;
-
-		}
-
-		this.runCallback(CallEvent.onRemoteMediaAvailable, {
-			userId: parseInt(p.userId),
-			kind: kind,
-			available: true,
-		});
-	}
-
-	#onRemoteMediaUnavailable = (p, t) =>
-	{
-		const kind = Util.MediaKind[t.source];
-		if (!kind)
-		{
-			this.log(`Wrong kind for mediaRenderer: ${t.source}`);
-			return;
-
-		}
-
-		this.runCallback(CallEvent.onRemoteMediaUnavailable, {
-			userId: parseInt(p.userId),
-			kind: kind,
-			available: false,
-		});
-	}
-
 	#onRemoteMediaAdded = (p, t) =>
 	{
-		const kind = Util.MediaKind[t.source];
+		const kind = MediaKinds[t.source];
 		if (!kind)
 		{
 			this.log(`Wrong kind for mediaRenderer: ${t.source}`);
@@ -1739,27 +1675,6 @@ export class BitrixCallLegacy extends AbstractCall
 		const peer = this.peers[p.userId];
 		if (peer)
 		{
-
-			if (kind === 'audio')
-			{
-				if (this.vads[p.userId])
-				{
-					this.vads[p.userId].destroy();
-				}
-
-				this.vads[p.userId] = new SimpleVAD({
-					mediaStream: e.mediaRenderer.stream,
-					onVoiceStarted: () =>
-					{
-						this.#onEndpointVoiceStart({userId: p.userId});
-					},
-					onVoiceStopped: () =>
-					{
-						this.#onEndpointVoiceEnd({userId: p.userId});
-					},
-				});
-			}
-
 			// temporary solution to play new streams
 			// todo: need to find what cause the problem itself
 			if (!peer.participant)
@@ -1787,25 +1702,16 @@ export class BitrixCallLegacy extends AbstractCall
 				break;
 		}
 
-		console.log(`[RemoteMediaAdded]: UserId: ${p.userId}, source: ${kind}`)
+		console.log(`[RemoteMediaAdded]: UserId: ${p.userId}, source: ${MediaKinds[t.source]}`)
 	};
 
 	#onRemoteMediaRemoved = (p, t) =>
 	{
-		const kind = Util.MediaKind[t.source];
+		const kind = MediaKinds[t.source];
 		if (!kind)
 		{
 			this.log(`Wrong kind for mediaRenderer: ${t.source}`);
 			return;
-		}
-
-		if (kind === 'audio')
-		{
-			if (this.vads[p.userId])
-			{
-				this.vads[p.userId].destroy();
-				delete this.vads[p.userId];
-			}
 		}
 
 		const e = {
@@ -1829,23 +1735,13 @@ export class BitrixCallLegacy extends AbstractCall
 			});
 		}
 
-		console.log(`[RemoteMediaRemoved]: UserId: ${p.userId}, source: ${kind}`)
+		console.log(`[RemoteMediaRemoved]: UserId: ${p.userId}, source: ${MediaKinds[t.source]}`)
 	};
 
 	#onRemoteMediaMuteToggled = (p, t) =>
 	{
 		if (t.source === MediaStreamsKinds.Microphone)
 		{
-			const vad = this.vads[p.userId];
-			if (vad && p.isMutedAudio)
-			{
-				vad.pause();
-			}
-			else if (vad && !p.isMutedAudio)
-			{
-				vad.resume();
-			}
-
 			this.runCallback(CallEvent.onUserMicrophoneState, {
 				userId: p.userId,
 				microphoneState: !p.isMutedAudio
@@ -1883,7 +1779,7 @@ export class BitrixCallLegacy extends AbstractCall
 			}
 
 			peer.participant = p;
-			peer.setReady(true);
+			peer.updateCalculatedState();
 
 			if (this.commonRecordState.state !== CallCommonRecordState.Stopped
 				&& this.commonRecordState.userId === this.userId)
@@ -1902,7 +1798,7 @@ export class BitrixCallLegacy extends AbstractCall
 			for (let type in MediaStreamsKinds)
 			{
 				const source = MediaStreamsKinds[type];
-				const kind = Util.MediaKind[source];
+				const kind = MediaKinds[source];
 				const e = {
 					mediaRenderer: new MediaRenderer({
 						kind,
@@ -1949,12 +1845,8 @@ export class BitrixCallLegacy extends AbstractCall
 		}
 	};
 
-	#onCallReconnecting = (params): void => {
-		this.isReconnecting = true;
-
-		const data = Type.isObject(params) ? params : {};
-		this.reconnectHistory.startEntry(data.reconnectionReason ?? null, ReconnectTarget.Sdk);
-
+	#onCallReconnecting = () =>
+	{
 		if (this.reconnectionEventCount++)
 		{
 			return;
@@ -1967,7 +1859,7 @@ export class BitrixCallLegacy extends AbstractCall
 				for (let type in MediaStreamsKinds)
 				{
 					const source = MediaStreamsKinds[type];
-					const kind = Util.MediaKind[source];
+					const kind = MediaKinds[source];
 					const e = {
 						mediaRenderer: new MediaRenderer({
 							kind,
@@ -1979,34 +1871,33 @@ export class BitrixCallLegacy extends AbstractCall
 		}
 	}
 
-	#onCallReconnected = (): void => {
-		this.isReconnecting = false;
+	#onCallReconnected = () =>
+	{
 		this.reconnectionEventCount = 0;
-		this.reconnectHistory.updateLastEntry(ReconnectTarget.Sdk, true);
 		this.log("Call reconnected");
 		this.sendTelemetryEvent("reconnect");
 		this.localUserState = UserState.Connected;
 
 		this.signaling.sendMicrophoneState(!Hardware.isMicrophoneMuted);
-		if (!this.CallApi.isAudioPublished())
+		if (!this.BitrixCall.isAudioPublished())
 		{
 			this.#setPublishingState(MediaStreamsKinds.Microphone, true);
 		}
-		this.CallApi.enableAudio({ calledFrom: 'onCallReconnected', disabled: Hardware.isMicrophoneMuted });
+		this.BitrixCall.enableAudio({ calledFrom: 'onCallReconnected', disabled: Hardware.isMicrophoneMuted });
 
 		this.signaling.sendCameraState(Hardware.isCameraOn);
 		if (Hardware.isCameraOn)
 		{
-			if (!this.CallApi.isVideoPublished())
+			if (!this.BitrixCall.isVideoPublished())
 			{
 				this.#setPublishingState(MediaStreamsKinds.Camera, true);
 			}
-			this.CallApi.enableVideo();
+			this.BitrixCall.enableVideo();
 		}
 
 		if (this.screenShared || this.waitingLocalScreenShare)
 		{
-			this.CallApi.startScreenShare();
+			this.BitrixCall.startScreenShare();
 		}
 
 		if (this.videoAllowedFrom == UserMnemonic.none)
@@ -2023,7 +1914,7 @@ export class BitrixCallLegacy extends AbstractCall
 			this.sendLocalRecordState({ action: this.commonRecordState.state, userId: this.userId }, true);
 		}
 
-		this.CallApi.raiseHand(this.floorRequestActive);
+		this.BitrixCall.raiseHand(this.floorRequestActive);
 	};
 
 	#onCallDisconnected = (e) =>
@@ -2073,7 +1964,7 @@ export class BitrixCallLegacy extends AbstractCall
 
 	#onWindowUnload = () =>
 	{
-		if (this.ready && this.CallApi)
+		if (this.ready && this.BitrixCall)
 		{
 			this.signaling.sendHangup({
 				userId: this.users
@@ -2094,13 +1985,13 @@ export class BitrixCallLegacy extends AbstractCall
 		this.reinitPeers();
 
 		this.localVideoShown = false;
-		if (this.CallApi)
+		if (this.BitrixCall)
 		{
 			this.removeCallEvents();
 			this.unsubscribeHardwareChanges();
 			try
 			{
-				this.CallApi.hangup({
+				this.BitrixCall.hangup({
 					'X-Reason': 'Fatal error',
 					'X-Error': typeof (error) === 'string' ? error : error.code || error.name
 				})
@@ -2109,7 +2000,7 @@ export class BitrixCallLegacy extends AbstractCall
 				this.log("Bitrix hangup error: ", e);
 				console.error("Bitrix hangup error: ", e);
 			}
-			this.CallApi = null;
+			this.BitrixCall = null;
 		}
 
 		if (typeof (error) === "string")
@@ -2134,9 +2025,8 @@ export class BitrixCallLegacy extends AbstractCall
 		const usersToSendReports = {};
 		// to order local stats by track quality
 		const statsIndexByRid = { f: 2, h: 1, q: 0 };
-		const mediaServers = {};
 
-		stats.publisher?.forEach((report) =>
+		stats.sender.forEach((report) =>
 		{
 			if (report.userId && (report.kind === 'video' || report.kind === 'audio'))
 			{
@@ -2159,11 +2049,10 @@ export class BitrixCallLegacy extends AbstractCall
 				{
 					usersToSendReports[report.userId][report.source] = report;
 				}
-				mediaServers[report.userId] = report.mediaServerId;
 			}
 		});
 
-		stats?.subscriber?.forEach((report) =>
+		stats.recipient.forEach((report) =>
 		{
 			if (report.userId && (report.kind === 'video' || report.kind === 'audio'))
 			{
@@ -2172,7 +2061,6 @@ export class BitrixCallLegacy extends AbstractCall
 					usersToSendReports[report.userId] = {};
 				}
 				usersToSendReports[report.userId][report.source] = report;
-				mediaServers[report.userId] = report.mediaServerId;
 			}
 		});
 
@@ -2180,15 +2068,14 @@ export class BitrixCallLegacy extends AbstractCall
 		{
 			this.runCallback(CallEvent.onUserStatsReceived, {
 				userId,
-				report: usersToSendReports[userId],
-				mediaServerId: mediaServers[userId],
+				report: usersToSendReports[userId]
 			});
 		}
 
 		// todo: need to correct stats format
 		// if (this.logger)
 		// {
-		// 	this.logger.sendStat(transformVoxStats(e.stats, this.CallApi));
+		// 	this.logger.sendStat(transformVoxStats(e.stats, this.BitrixCall));
 		// }
 	}
 
@@ -2233,10 +2120,19 @@ export class BitrixCallLegacy extends AbstractCall
 		);
 	}
 
-	#onCallMessageReceived = (event) =>
+	#onCallMessageReceived = (e) =>
 	{
-		const message = event.content;
+		let message;
 		let peer;
+
+		try
+		{
+			message = JSON.parse(e.text);
+		} catch (err)
+		{
+			this.log("Could not parse scenario message.", err);
+			return;
+		}
 
 		const eventName = message.eventName;
 		if (eventName === clientEvents.cameraState)
@@ -2415,16 +2311,6 @@ export class BitrixCallLegacy extends AbstractCall
 		})
 	};
 
-	testReconnect(): void
-	{
-		if (!this.CallApi)
-		{
-			return;
-		}
-
-		this.CallApi.testReconnect();
-	}
-
 	destroy()
 	{
 		this.ready = false;
@@ -2437,23 +2323,13 @@ export class BitrixCallLegacy extends AbstractCall
 			this.localVAD.destroy();
 			this.localVAD = null;
 		}
-
-		for (let userId in this.vads)
-		{
-			if (this.vads[userId])
-			{
-				this.vads[userId].destroy();
-				delete this.vads[userId];
-			}
-		}
-
 		clearInterval(this.microphoneLevelInterval);
-		if (this.CallApi)
+		if (this.BitrixCall)
 		{
 			this.removeCallEvents();
 			this.unsubscribeHardwareChanges();
-			this.CallApi.hangup();
-			this.CallApi = null;
+			this.BitrixCall.hangup();
+			this.BitrixCall = null;
 		}
 
 		for (let userId in this.peers)
@@ -2488,7 +2364,7 @@ class Signaling
 
 	sendAnswer(data, repeated)
 	{
-		if (repeated && getLegacy().getPullClient().isPublishingEnabled())
+		if (repeated && CallEngineLegacy.getPullClient().isPublishingEnabled())
 		{
 			this.#sendPullEvent(pullEvents.answer, data);
 		}
@@ -2500,7 +2376,7 @@ class Signaling
 
 	sendHangup(data)
 	{
-		if (getLegacy().getPullClient().isPublishingEnabled())
+		if (CallEngineLegacy.getPullClient().isPublishingEnabled())
 		{
 			this.#sendPullEvent(pullEvents.hangup, data);
 			data.retransmit = false;
@@ -2515,7 +2391,7 @@ class Signaling
 
 	sendFinish(data)
 	{
-		if (getLegacy().getPullClient().isPublishingEnabled())
+		if (CallEngineLegacy.getPullClient().isPublishingEnabled())
 		{
 			this.#sendPullEvent(pullEvents.hangup, data);
 			data.retransmit = false;
@@ -2591,7 +2467,7 @@ class Signaling
 
 	sendPingToUsers(data)
 	{
-		if (getLegacy().getPullClient().isPublishingEnabled())
+		if (CallEngineLegacy.getPullClient().isPublishingEnabled())
 		{
 			this.#sendPullEvent(pullEvents.ping, data, 0);
 		}
@@ -2604,7 +2480,7 @@ class Signaling
 
 	sendUserInviteTimeout(data)
 	{
-		if (getLegacy().getPullClient().isPublishingEnabled())
+		if (CallEngineLegacy.getPullClient().isPublishingEnabled())
 		{
 			this.#sendPullEvent(pullEvents.userInviteTimeout, data, 0);
 		}
@@ -2634,12 +2510,12 @@ class Signaling
 		data.requestId = Util.getUuidv4();
 
 		this.call.log('Sending p2p signaling event ' + eventName + '; ' + JSON.stringify(data));
-		getLegacy().getPullClient().sendMessage(data.userId, 'im', eventName, data, expiry);
+		CallEngineLegacy.getPullClient().sendMessage(data.userId, 'im', eventName, data, expiry);
 	};
 
 	#sendMessage(eventName, data)
 	{
-		if (!this.call.CallApi)
+		if (!this.call.BitrixCall)
 		{
 			return;
 		}
@@ -2652,7 +2528,7 @@ class Signaling
 		data.requestId = Util.getUuidv4();
 		data.senderId = this.call.userId;
 
-		this.call.CallApi.sendMessage(JSON.stringify(data));
+		this.call.BitrixCall.sendMessage(JSON.stringify(data));
 	};
 
 	#runRestAction(signalName, data)
@@ -2665,7 +2541,7 @@ class Signaling
 		data.callId = this.call.id;
 		data.callInstanceId = this.call.instanceId;
 		data.requestId = Util.getUuidv4();
-		return getLegacy().getRestClient().callMethod(signalName, data);
+		return CallEngineLegacy.getRestClient().callMethod(signalName, data);
 	};
 }
 
@@ -2891,7 +2767,7 @@ class Peer
 		{
 			clearTimeout(this.callingTimeout);
 		}
-		this.callingTimeout = setTimeout(() => this.onInviteTimeout(true), this.call.invitePeriod);
+		this.callingTimeout = setTimeout(() => this.onInviteTimeout(true), 30000);
 		this.updateCalculatedState();
 	}
 
@@ -2937,7 +2813,7 @@ class Peer
 	}
 }
 
-const transformVoxStats = function (s, CallApi)
+const transformVoxStats = function (s, BitrixCall)
 {
 	let result = {
 		connection: s.connection,
@@ -2948,9 +2824,9 @@ const transformVoxStats = function (s, CallApi)
 	}
 
 	let endpoints = {};
-	if (CallApi.getEndpoints)
+	if (BitrixCall.getEndpoints)
 	{
-		CallApi.getEndpoints().forEach(endpoint => endpoints[endpoint.id] = endpoint)
+		BitrixCall.getEndpoints().forEach(endpoint => endpoints[endpoint.id] = endpoint)
 	}
 
 	if (!result.connection.timestamp)

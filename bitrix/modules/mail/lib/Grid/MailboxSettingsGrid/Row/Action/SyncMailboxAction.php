@@ -24,7 +24,7 @@ class SyncMailboxAction extends JsGridAction
 
 	public function isEnabled(array $rawFields): bool
 	{
-		return !($rawFields['MIGRATION_ACTIVE'] ?? false);
+		return true;
 	}
 
 	public function getActionId(): string

@@ -1692,8 +1692,7 @@ class Support24 extends Network implements MenuBot, SupportBot, SupportQuestion
 		}
 
 		// add menu action
-		$historyUserId = (int)($messageFields['FROM_USER_ID'] ?? $messageFields['AUTHOR_ID']);
-		if ($relatedMessages = (new \CIMHistory($historyUserId))->getRelatedMessages($messageId, 1, 0, false, false))
+		if ($relatedMessages = (new \CIMHistory)->getRelatedMessages($messageId, 1, 0, false, false))
 		{
 			foreach ($relatedMessages['message'] as $message)
 			{
@@ -2734,7 +2733,7 @@ class Support24 extends Network implements MenuBot, SupportBot, SupportQuestion
 	 */
 	public static function onAfterUserAuthorize($params)
 	{
-		$auth = Main\Context::getCurrent()->getServer()->parseAuthRequest();
+		$auth = \CHTTP::parseAuthRequest();
 		if (
 			isset($auth["basic"])
 			&& $auth["basic"]["username"] <> ''

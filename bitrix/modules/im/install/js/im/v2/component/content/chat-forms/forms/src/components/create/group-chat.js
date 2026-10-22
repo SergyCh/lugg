@@ -2,6 +2,7 @@ import { type JsonObject } from 'main.core';
 import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { MenuManager } from 'main.popup';
 
+import { Messenger } from 'im.public';
 import {
 	TitleInput,
 	ChatAvatar,
@@ -10,8 +11,9 @@ import {
 	CreateChatHeading,
 	SettingsSection,
 	RightsSection,
+	AppearanceSection,
 } from 'im.v2.component.content.chat-forms.elements';
-import { PopupType, EventType, Layout, type UserRole, type OnLayoutChangeEvent, type SelectorEntityItem } from 'im.v2.const';
+import { PopupType, EventType, Layout, type UserRole, type OnLayoutChangeEvent } from 'im.v2.const';
 import { CreateChatManager, CreatableChatType } from 'im.v2.lib.create-chat';
 import { PermissionManager } from 'im.v2.lib.permission';
 import { ChatService } from 'im.v2.provider.service.chat';
@@ -27,6 +29,7 @@ export const GroupChatCreation = {
 		ChatMembersSelector,
 		SettingsSection,
 		RightsSection,
+		AppearanceSection,
 		ButtonPanel,
 		CreateChatHeading,
 	},
@@ -50,7 +53,6 @@ export const GroupChatCreation = {
 				manageUsersDelete: '',
 				manageUi: '',
 				manageMessages: '',
-				manageGuestInvites: '',
 			},
 		};
 	},
@@ -87,7 +89,7 @@ export const GroupChatCreation = {
 	},
 	methods:
 	{
-		onMembersChange(currentTags: SelectorEntityItem[])
+		onMembersChange(currentTags: [string, number | string][])
 		{
 			this.chatMembers = currentTags;
 		},
@@ -111,9 +113,21 @@ export const GroupChatCreation = {
 		{
 			this.settings.description = description;
 		},
-		onRightChange({ name, value }: { name: string, value: UserRoleItem })
+		onManageUsersAddChange(newValue: UserRoleItem)
 		{
-			this.rights[name] = value;
+			this.rights.manageUsersAdd = newValue;
+		},
+		onManageUsersDeleteChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUsersDelete = newValue;
+		},
+		onManageUiChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUi = newValue;
+		},
+		onManageMessagesChange(newValue: UserRoleItem)
+		{
+			this.rights.manageMessages = newValue;
 		},
 		async onCreateClick()
 		{
@@ -132,19 +146,20 @@ export const GroupChatCreation = {
 				manageUi: this.rights.manageUi,
 				manageMessages: this.rights.manageMessages,
 				messagesAutoDeleteDelay: this.settings.autoDeleteDelay,
-				manageGuestInvites: this.rights.manageGuestInvites,
 			}).catch(() => {
 				this.isCreating = false;
 			});
 
 			this.isCreating = false;
 			this.exitByCreation = true;
-			void CreateChatManager.getInstance().completeChatCreation(newDialogId);
+			CreateChatManager.getInstance().setCreationStatus(false);
+			void Messenger.openChat(newDialogId);
 		},
 		onCancelClick()
 		{
 			this.exitByCancel = true;
-			void CreateChatManager.getInstance().cancelChatCreation();
+			CreateChatManager.getInstance().setCreationStatus(false);
+			Messenger.openChat();
 		},
 		onAvatarChange(newAvatarFile: File)
 		{
@@ -157,7 +172,6 @@ export const GroupChatCreation = {
 			MenuManager.getMenuById(PopupType.createChatManageUsersDeleteMenu)?.close();
 			MenuManager.getMenuById(PopupType.createChatManageUiMenu)?.close();
 			MenuManager.getMenuById(PopupType.createChatManageMessagesMenu)?.close();
-			MenuManager.getMenuById(PopupType.createChatManageGuestInvitesMenu)?.close();
 		},
 		onLayoutChange(event: BaseEvent<OnLayoutChangeEvent>)
 		{
@@ -199,14 +213,12 @@ export const GroupChatCreation = {
 				manageUsersDelete,
 				manageUi,
 				manageMessages,
-				manageGuestInvites,
 			} = PermissionManager.getInstance().getDefaultRolesForActionGroups();
 
 			this.rights.manageUsersAdd = manageUsersAdd;
 			this.rights.manageUsersDelete = manageUsersDelete;
 			this.rights.manageUi = manageUi;
 			this.rights.manageMessages = manageMessages;
-			this.rights.manageGuestInvites = manageGuestInvites;
 		},
 		getChatService(): ChatService
 		{
@@ -223,11 +235,7 @@ export const GroupChatCreation = {
 		},
 	},
 	template: `
-		<div
-			class="bx-im-content-chat-forms__content --chat"
-			data-testid="im-chat-form-create-chat"
-			@scroll="onScroll"
-		>
+		<div class="bx-im-content-chat-forms__content --chat" @scroll="onScroll">
 			<div class="bx-im-content-chat-forms__header">
 				<ChatAvatar :avatarFile="avatarFile" :chatTitle="chatTitle" @avatarChange="onAvatarChange" />
 				<TitleInput v-model="chatTitle" :placeholder="loc('IM_CREATE_CHAT_TITLE_PLACEHOLDER')" />
@@ -256,11 +264,13 @@ export const GroupChatCreation = {
 				:manageUsersDelete="rights.manageUsersDelete"
 				:manageUi="rights.manageUi"
 				:manageMessages="rights.manageMessages"
-				:manageGuestInvites="rights.manageGuestInvites"
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
-				@rightChange="onRightChange"
-			/>
+				@manageUsersAddChange="onManageUsersAddChange"
+				@manageUsersDeleteChange="onManageUsersDeleteChange"
+				@manageUiChange="onManageUiChange"
+				@manageMessagesChange="onManageMessagesChange"
+			/> 
 		</div>
 		<ButtonPanel
 			:isCreating="isCreating"

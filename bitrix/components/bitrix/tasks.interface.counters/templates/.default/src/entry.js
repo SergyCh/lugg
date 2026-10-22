@@ -1,6 +1,6 @@
-import { Dom, Loc, Runtime, Event, ajax as Ajax } from 'main.core';
+import { Loc, Runtime, Event, ajax as Ajax } from 'main.core';
 import { BaseEvent, EventEmitter } from 'main.core.events';
-import { Button, ButtonManager, AirButtonStyle, ButtonSize, ButtonCounterStyle, ButtonIcon } from 'ui.buttons';
+import { Button, AirButtonStyle, ButtonSize, ButtonCounterStyle } from 'ui.buttons';
 import { CounterItem, CounterPanel } from 'ui.counterpanel';
 import { Filter } from './counters-helper';
 import { Controller as Viewed } from 'tasks.viewed';
@@ -113,8 +113,6 @@ export class Counters extends CounterPanel
 
 	static timeoutTTL = 5000;
 	#filterId: string;
-	#pendingCounterSync: boolean = false;
-	#pendingCounterSyncTimeout: ?number = null;
 
 	constructor(options)
 	{
@@ -171,10 +169,6 @@ export class Counters extends CounterPanel
 			moduleId: 'tasks',
 			callback: data => this.processPullEvent(data),
 		});
-		BX.PULL.subscribe({
-			moduleId: 'im',
-			callback: data => this.processImPullEvent(data),
-		});
 
 		this.extendWatch();
 	}
@@ -212,26 +206,6 @@ export class Counters extends CounterPanel
 				method.apply(this, [params]);
 			}
 		}
-	}
-
-	processImPullEvent(data)
-	{
-		const { command, params } = data;
-		if (
-			command !== 'readAllChatsByRecentSection'
-			|| params?.recentSection !== 'tasksTask'
-		)
-		{
-			return;
-		}
-
-		const isGlobalTaskChatScope = params?.parentChatId === 0 || params?.parentChatId === null;
-		if (isGlobalTaskChatScope)
-		{
-			this.updateChatButtonCounter(0);
-		}
-
-		this.scheduleCounterSync();
 	}
 
 	bindEvents()
@@ -461,60 +435,17 @@ export class Counters extends CounterPanel
 
 	onCommentReadAll(data)
 	{
-		if (this.userId !== Number(data.USER_ID))
-		{
-			return;
-		}
-
-		const taskIds = Array.isArray(data.TASK_IDS) ? data.TASK_IDS : [];
-		const readsTaskSubset = Number(data.TASK_ID) > 0 || taskIds.length > 0;
-		const matchesGroup = this.groupId === Number(data.GROUP_ID ?? 0);
-		const readsAllRoles = data.ROLE === null;
-
-		if (matchesGroup && readsAllRoles && !readsTaskSubset)
-		{
-			this.updateChatButtonCounter(0);
-		}
-
-		this.scheduleCounterSync();
-	}
-
-	scheduleCounterSync()
-	{
-		if (this.#pendingCounterSync)
-		{
-			return;
-		}
-
-		this.#pendingCounterSync = true;
-		this.#pendingCounterSyncTimeout = setTimeout(() => {
-			this.#pendingCounterSync = false;
-			this.#pendingCounterSyncTimeout = null;
-			this.updateCountersData();
-		}, Counters.timeoutTTL);
+		this.updateCountersData();
 	}
 
 	onUserCounter(data)
 	{
 		const has = Object.prototype.hasOwnProperty;
-		const matchesUser = this.userId === Number(data.userId);
-		const matchesGroup = has.call(data, this.groupId);
-
-		if (this.#pendingCounterSync && matchesUser && matchesGroup)
-		{
-			this.#pendingCounterSync = false;
-			clearTimeout(this.#pendingCounterSyncTimeout);
-			this.#pendingCounterSyncTimeout = null;
-			this.updateCountersData();
-
-			return;
-		}
-
 		if (
 			!this.isUserTaskList()
 			|| !this.isMyTaskList()
-			|| !matchesGroup
-			|| !matchesUser
+			|| !has.call(data, this.groupId)
+			|| this.userId !== Number(data.userId)
 		)
 		{
 			// most likely project counters were updated, but due to 'isSonetEnable' flag only user counters are comming
@@ -676,18 +607,11 @@ export class Counters extends CounterPanel
 
 	readAllByRole()
 	{
-		const reading = (new Viewed()).userComments({
+		(new Viewed()).userComments({
 			groupId: this.groupId,
 			userId: this.userId,
 			role: this.role,
 		});
-
-		if (this.role === 'view_all')
-		{
-			this.updateChatButtonCounter(0);
-		}
-
-		reading.catch(() => this.updateCountersData());
 	}
 
 	readAllForProjects()
@@ -791,11 +715,9 @@ export class Counters extends CounterPanel
 		this.chatButton = new Button({
 			text: Loc.getMessage('TASKS_COUNTERS_CHAT_BUTTON'),
 			onclick: () => this.handleChatButtonClick(),
-			collapsedIcon: ButtonIcon.CHATS,
 			style: AirButtonStyle.OUTLINE,
 			size: ButtonSize.SMALL,
 			useAirDesign: true,
-			dataset: { testid: 'tasks-counters-chat-button' },
 		});
 
 		this.initChatButtonCounter();
@@ -807,33 +729,14 @@ export class Counters extends CounterPanel
 	{
 		const { Messenger } = await top.BX.Runtime.loadExtension('im.public');
 
-		const isChatOpen = Boolean(Messenger?.isEmbeddedMode() || Messenger?.isMessengerSliderOpened());
-
-		if (this.isProjectsTaskList())
-		{
-			if (isChatOpen)
-			{
-				top.BX.Event.EventEmitter.emit('IM.Recent:closeNestedList');
-				top.BX.Event.EventEmitter.emit('IM.Recent:openNestedList', {
-					parentDialogId: `sg${this.groupId}`,
-					options: { recentType: 'tasksTask', compactMode: true },
-				});
-
-				BX.SidePanel.Instance.getSliderByWindow(window)?.close();
-			}
-			else
-			{
-				await Messenger?.openCollab(`sg${this.groupId}`, { recentType: 'tasksTask', compactMode: true });
-			}
-		}
-		else if (isChatOpen)
+		if (Messenger?.isEmbeddedMode() || Messenger?.isMessengerSliderOpened())
 		{
 			BX.SidePanel.Instance.emulateAnchorClick('/online/?IM_TASK');
+
+			return;
 		}
-		else
-		{
-			BX.SidePanel.Instance.emulateAnchorClick(this.tasksChatUri);
-		}
+
+		BX.SidePanel.Instance.emulateAnchorClick(this.tasksChatUri);
 
 		sendData({
 			tool: 'tasks',
@@ -848,60 +751,23 @@ export class Counters extends CounterPanel
 
 	initChatButtonCounter(): void
 	{
-		if (!this.chatButton)
+		if (this.counters.new_comments_total && this.chatButton)
 		{
-			return;
+			const value = Number(this.counters.new_comments_total.VALUE);
+
+			if (this.chatButton.getLeftCounter())
+			{
+				this.chatButton.getLeftCounter().setValue(value);
+				this.chatButton.getLeftCounter().setColor(this.getChatButtonCounterColor(value));
+
+				return;
+			}
+
+			this.chatButton.setLeftCounter({
+				value,
+				color: this.getChatButtonCounterColor(value),
+			});
 		}
-
-		const counterData = this.isProjectsTaskList()
-			? this.counters.new_comments
-			: this.counters.new_comments_total;
-
-		if (!counterData)
-		{
-			return;
-		}
-
-		const value = Number(counterData.VALUE);
-		this.updateChatButtonCounter(value);
-	}
-
-	updateChatButtonCounter(value: number): void
-	{
-		if (!this.chatButton)
-		{
-			return;
-		}
-
-		this.restoreVisibleChatButton();
-
-		if (this.chatButton.getRightCounter())
-		{
-			this.chatButton.getRightCounter().setValue(value);
-			this.chatButton.getRightCounter().setColor(this.getChatButtonCounterColor(value));
-
-			return;
-		}
-
-	// The name is built from the count the button actually shows because the counter clips values at its max.
-	getChatButtonDrawnCount(): ?string
-	{
-		const counter = this.chatButton.getContainer().querySelector('.ui-counter');
-
-		return counter ? counter.textContent.replace(/\s+/g, '') : null;
-	}
-
-	updateChatButtonAccessibleName(drawnCount: number | string): void
-	{
-		const count = Number.parseInt(drawnCount, 10);
-		const accessibleName = count > 0
-			? [
-				Loc.getMessage('TASKS_COUNTERS_CHAT_BUTTON'),
-				Loc.getMessagePlural('TASKS_COUNTERS_CHAT_BUTTON_UNREAD', count, { '#COUNT#': drawnCount }),
-			].filter(Boolean).join(', ')
-			: null;
-
-		Dom.attr(this.chatButton.getContainer(), 'aria-label', accessibleName);
 	}
 
 	getChatButtonCounterColor(value): String

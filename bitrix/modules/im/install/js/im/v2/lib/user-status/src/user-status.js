@@ -15,9 +15,7 @@ export class UserStatusManager
 	static #instance: UserStatusManager;
 
 	#absentList: Set<UserId> = new Set();
-	#absentCheckTimeout: number | null = null;
 	#absentCheckInterval: number | null = null;
-	#birthdayLoadTimeout: number | null = null;
 	#birthdayLoadInterval: number | null = null;
 
 	static getInstance(): UserStatusManager
@@ -57,13 +55,9 @@ export class UserStatusManager
 	clear(): void
 	{
 		this.#absentList = new Set();
-		clearTimeout(this.#absentCheckTimeout);
-		clearInterval(this.#absentCheckInterval);
-		this.#absentCheckTimeout = null;
+		clearTimeout(this.#absentCheckInterval);
 		this.#absentCheckInterval = null;
-		clearTimeout(this.#birthdayLoadTimeout);
-		clearInterval(this.#birthdayLoadInterval);
-		this.#birthdayLoadTimeout = null;
+		clearTimeout(this.#birthdayLoadInterval);
 		this.#birthdayLoadInterval = null;
 	}
 
@@ -86,15 +80,14 @@ export class UserStatusManager
 	#startAbsentCheckInterval(userId: number): void
 	{
 		this.#absentList.add(userId);
-		if (this.#absentCheckTimeout || this.#absentCheckInterval)
+		if (this.#absentCheckInterval)
 		{
 			return;
 		}
 
-		this.#absentCheckTimeout = setTimeout(() => {
-			this.#absentCheckTimeout = null;
+		this.#absentCheckInterval = setTimeout(() => {
 			this.#checkAbsentList();
-			this.#absentCheckInterval = setInterval(() => {
+			setInterval(() => {
 				this.#checkAbsentList();
 			}, DAY);
 		}, Utils.date.getTimeToNextMidnight());
@@ -128,15 +121,14 @@ export class UserStatusManager
 
 	#startBirthdayLoadInterval()
 	{
-		if (this.#birthdayLoadTimeout || this.#birthdayLoadInterval)
+		if (this.#birthdayLoadInterval)
 		{
 			return;
 		}
 
-		this.#birthdayLoadTimeout = setTimeout(() => {
-			this.#birthdayLoadTimeout = null;
+		this.#birthdayLoadInterval = setTimeout(() => {
 			void LegacyRecentService.getInstance().loadFirstPage();
-			this.#birthdayLoadInterval = setInterval(() => {
+			setInterval(() => {
 				void LegacyRecentService.getInstance().loadFirstPage();
 			}, DAY);
 		}, Utils.date.getTimeToNextMidnight());

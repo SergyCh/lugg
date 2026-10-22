@@ -92,7 +92,7 @@ BX.CrmElementEntitySelector = (function ()
 	{
 		var key = BX.type.isNotEmptyString(params['key']) ? params['key'] : '';
 		var value = BX.type.isPlainObject(params['value']) ? params['value'] : {};
-		var typeName = BX.type.isNotEmptyString(value['entityTypeName']) ? value['entityTypeName'].toUpperCase() : '';
+		var typeName = BX.type.isNotEmptyString(value['entityTypeName']) ? value['entityTypeName'] : '';
 		var context = BX.type.isNotEmptyString(value['context']) ? value['context'] : '';
 
 		if(
@@ -102,15 +102,11 @@ BX.CrmElementEntitySelector = (function ()
 			BX.type.isPlainObject(this.externalRequestData[context])
 		)
 		{
-			var isCanceled =
-				(BX.type.isBoolean(value['isCanceled']) && value['isCanceled'])
-				|| (BX.type.isBoolean(value['isCancelled']) && value['isCancelled'])
-			;
-			var entityInfo = BX.type.isPlainObject(value['entityInfo']) ? value['entityInfo'] : {};
-			var valueEntityId = value.entityId || entityInfo.id || entityInfo.ENTITY_ID;
-			if(!isCanceled && valueEntityId)
+			var isCanceled = BX.type.isBoolean(value['isCanceled']) ? value['isCanceled'] : false;
+			if(!isCanceled && BX.type.isPlainObject(value['entityInfo']))
 			{
 				var selector = BX.UI.SelectorManager.instances[this.fieldUid];
+				var valueEntityType = value.entityInfo.type.toUpperCase();
 
 				if (BX.type.isNotEmptyObject(selector))
 				{
@@ -126,7 +122,7 @@ BX.CrmElementEntitySelector = (function ()
 							selectedItems[code] = selector.itemsSelected[code];
 						}
 					}
-					selectedItems[this.listPrefix[typeName] + '_' + valueEntityId] = this.selectorEntityTypes[typeName];
+					selectedItems[this.listPrefix[valueEntityType] + '_' + value.entityInfo.id] = this.selectorEntityTypes[valueEntityType];
 
 					BX.onCustomEvent("BX.Main.SelectorV2:reInitDialog", [ {
 						selectorId: this.fieldUid,
@@ -140,8 +136,7 @@ BX.CrmElementEntitySelector = (function ()
 				var slider = BX.SidePanel.Instance.getSlider(this.externalRequestData[context]['url']);
 				if (slider)
 				{
-					slider.setCacheable(false);
-					slider.close();
+					slider.destroy();
 				}
 			}
 

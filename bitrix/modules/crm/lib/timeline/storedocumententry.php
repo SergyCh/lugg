@@ -40,7 +40,7 @@ class StoreDocumentEntry extends TimelineEntry
 		{
 			$bindings[] = ['ENTITY_TYPE_ID' => \CCrmOwnerType::StoreDocument, 'ENTITY_ID' => $entityId];
 		}
-		self::registerBindings($createdId, $bindings, $created);
+		self::registerBindings($createdId, $bindings);
 
 		return $createdId;
 	}

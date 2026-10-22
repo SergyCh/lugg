@@ -1,16 +1,30 @@
 .sign-b2e-document-filling__item-text {
+	display: -webkit-box;
+	display: -ms-flexbox;
 	display: flex;
-	flex-flow: row;
-	align-items: center;
+	-webkit-box-orient: horizontal;
+	-webkit-box-direction: normal;
+	    -ms-flex-flow: row;
+	        flex-flow: row;
+	-webkit-box-align: center;
+	    -ms-flex-align: center;
+	        align-items: center;
 	font: 13px / 15.51px var(--ui-font-family-system);
 	color: var(--ui-color-palette-gray-60);
 	margin: 18px 0 4px 0;
 }
 
 .sign-b2e-document-filling__item-text-date {
+	display: -webkit-box;
+	display: -ms-flexbox;
 	display: flex;
-	flex-flow: row;
-	align-items: center;
+	-webkit-box-orient: horizontal;
+	-webkit-box-direction: normal;
+	    -ms-flex-flow: row;
+	        flex-flow: row;
+	-webkit-box-align: center;
+	    -ms-flex-align: center;
+	        align-items: center;
 	font: 13px / 15.51px var(--ui-font-family-system);
 	color: var(--ui-color-palette-gray-60);
 }
@@ -24,19 +38,34 @@
 }
 
 .sign-b2e-settings__date-row {
+	display: -webkit-box;
+	display: -ms-flexbox;
 	display: flex;
-	flex-direction: row;
+	-webkit-box-orient: horizontal;
+	-webkit-box-direction: normal;
+	    -ms-flex-direction: row;
+	        flex-direction: row;
 	gap: 16px;
 	margin-top: 10px;
-	align-items: center;
-	flex-wrap: wrap;
+	-webkit-box-align: center;
+	    -ms-flex-align: center;
+	        align-items: center;
+	-ms-flex-wrap: wrap;
+	    flex-wrap: wrap;
 }
 
 .sign-b2e-settings__date-item {
+	display: -webkit-box;
+	display: -ms-flexbox;
 	display: flex;
-	flex-direction: row;
+	-webkit-box-orient: horizontal;
+	-webkit-box-direction: normal;
+	    -ms-flex-direction: row;
+	        flex-direction: row;
 	gap: 5px;
-	justify-content: center;
+	-webkit-box-pack: center;
+	    -ms-flex-pack: center;
+	        justify-content: center;
 }
 
 .sign-b2e-settings__date-selector {
@@ -59,13 +88,19 @@
 }
 
 .sign-b2e-document-filling__item-container {
+	display: -webkit-box;
+	display: -ms-flexbox;
 	display: flex;
 	gap: 20px;
-	align-items: flex-start;
+	-webkit-box-align: start;
+	    -ms-flex-align: start;
+	        align-items: flex-start;
 }
 
 .sign-b2e-document-filling__item-preview {
-	flex: 0 0 auto;
+	-webkit-box-flex: 0;
+	    -ms-flex: 0 0 auto;
+	        flex: 0 0 auto;
 }
 
 .sign-b2e-document-filling__item {
@@ -92,6 +127,8 @@
 	text-align: center;
 	cursor: not-allowed;
 	-webkit-user-select: none;
+	   -moz-user-select: none;
+	    -ms-user-select: none;
 	        user-select: none;
 }
 
@@ -103,7 +140,8 @@
 	font-size: var(--ui-font-size-sm);
 	line-height: var(--ui-font-line-height-2xs);
 	padding: 12px;
-	box-sizing: border-box;
+	-webkit-box-sizing: border-box;
+	        box-sizing: border-box;
 }
 
 .sign-b2e-settings__date-error.--individual {
@@ -136,7 +174,7 @@
 	padding: 0;
 	z-index: 1;
 	background-color: transparent;
-	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' viewBox='0 0 24 24'%3E%3Cpath fill='%23a8adb4' d='M8.461 7.54a.65.65 0 0 0-.92.92L11.083 12l-3.54 3.54a.65.65 0 1 0 .92.92l3.54-3.541 3.54 3.54a.65.65 0 1 0 .919-.92L12.92 12l3.54-3.54a.65.65 0 1 0-.92-.919L12 11.081z'/%3E%3C/svg%3E");
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='24' height='24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M8.461 7.54a.65.65 0 00-.92.92L11.083 12l-3.54 3.54a.65.65 0 10.92.92l3.54-3.541 3.54 3.54a.65.65 0 10.919-.92L12.92 12l3.54-3.54a.65.65 0 10-.92-.919l-3.54 3.54-3.54-3.54z' fill='%23A8ADB4'/%3E%3C/svg%3E");
 	background-repeat: no-repeat;
 	background-position: center;
 }
@@ -146,38 +184,10 @@
 }
 
 .sign-b2e-document-filling__header {
+	display: -webkit-box;
+	display: -ms-flexbox;
 	display: flex;
 }
-
-.sign-b2e-document-filling__message .sign-b2e-document-filling__item-text {
-	margin-top: 0;
-}
-
-.sign-b2e-document-filling__message-counter {
-	margin-top: var(--ui-space-stack-2xs);
-	text-align: right;
-	color: var(--ui-color-base-4);
-	font-size: var(--ui-font-size-xs);
-	line-height: var(--ui-font-line-height-md);
-}
-
-.sign-b2e-document-filling__message-counter.--error {
-	color: var(--ui-color-accent-main-alert);
-}
-
-/* the error text is shown by the field itself; this node exists only to announce it */
-.sign-b2e-document-filling__message-error {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	margin: -1px;
-	padding: 0;
-	overflow: hidden;
-	clip: rect(0, 0, 0, 0);
-	white-space: nowrap;
-	border: 0;
-}
-
 .sign-b2e-regional-settings_apply_for_all_list {
 	padding: 8px 5px 8px 5px !important;
 }
@@ -218,10 +228,12 @@
 	margin-top: 5px;
 	white-space: nowrap;
 	overflow: hidden;
-	text-overflow: ellipsis;
+	-o-text-overflow: ellipsis;
+	   text-overflow: ellipsis;
 	width: 100%;
 	padding: 0 2px;
-	box-sizing: border-box;
+	-webkit-box-sizing: border-box;
+	        box-sizing: border-box;
 }
 
 .sign-b2e-regional-settings_apply_for_all_settings_more_less_button {

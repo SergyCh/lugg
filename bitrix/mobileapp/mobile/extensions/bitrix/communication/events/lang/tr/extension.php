@@ -1,0 +1,4 @@
+<?php
+$MESS["COMMUNICATION_EVENTS_CONFIRM_CALL_OK"] = "Çağrı";
+$MESS["COMMUNICATION_EVENTS_CONFIRM_CALL_TITLE"] = "#PHONE_NUMBER# numarasını aramak istiyor musunuz?";
+$MESS["COMMUNICATION_EVENTS_UNKNOWN_LINK"] = "Geçersiz site adresi";

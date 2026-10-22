@@ -5,28 +5,18 @@ jn.define('im/messenger/lib/read-all-chats', (require, exports, module) => {
 	const { isOnline } = require('device/connection');
 	const {
 		NavigationTabId,
-		RecentTab,
+		DialogType,
 	} = require('im/messenger/const');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { Notification } = require('im/messenger/lib/ui/notification');
 	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
-	const { getLogger } = require('im/messenger/lib/logger');
-
-	const logger = getLogger('recent--read-all-chats');
 
 	const readAllChatsCollection = {
-		[NavigationTabId.chats]: () => readAllChats(),
-		[NavigationTabId.copilot]: () => readAllChats(),
-		[NavigationTabId.channel]: () => readAllChats(),
-		[NavigationTabId.collab]: () => readAllChats(),
-		[NavigationTabId.task]: (parentChatId) => readAllByRecentSection(RecentTab.tasksTask, parentChatId),
-		[NavigationTabId.vibecodeApp]: (parentChatId) => readAllByRecentSection(RecentTab.vibecodeApp, parentChatId),
-		[NavigationTabId.collabDefault]: (parentChatId) => readChatWithChildren(parentChatId),
-		[NavigationTabId.collabChat]: (parentChatId) => readAllByRecentSection(RecentTab.collabChat, parentChatId),
-		// The project BitrixGPT tab shares recentSection 'copilot' with the root one; the project scope
-		// is set by parentChatId, so the server reads only the project's copilot chats.
-		[NavigationTabId.collabCopilot]: (parentChatId) => readAllByRecentSection(RecentTab.copilot, parentChatId),
-		[NavigationTabId.calendar]: (parentChatId) => readAllByRecentSection(RecentTab.calendar, parentChatId),
+		[NavigationTabId.chats]: readAllChats,
+		[NavigationTabId.copilot]: readAllChats,
+		[NavigationTabId.channel]: readAllChats,
+		[NavigationTabId.collab]: readAllChats,
+		[NavigationTabId.task]: readAllByDialogType.bind(this, DialogType.tasksTask),
 	};
 
 	async function readAllChatsByActiveRecentTab()
@@ -36,22 +26,13 @@ jn.define('im/messenger/lib/read-all-chats', (require, exports, module) => {
 		return readAllChatsByRecentTab(tabId);
 	}
 
-	async function readAllChatsByRecentTab(tabId, parentChatId = null)
+	async function readAllChatsByRecentTab(tabId)
 	{
 		AnalyticsService.getInstance().recentAnalytics.sendTapReadAll(tabId);
 
 		if (readAllChatsCollection[tabId])
 		{
-			return readAllChatsCollection[tabId](parentChatId);
-		}
-
-		// A nested tab is always scoped to its parent, so the read-everything fallback is wrong for it:
-		// an unmapped nested tab must not silently read the whole portal.
-		if (parentChatId)
-		{
-			logger.error('readAllChatsByRecentTab: nested tab is not mapped, read skipped', tabId);
-
-			return Promise.resolve({});
+			return readAllChatsCollection[tabId]();
 		}
 
 		return readAllChatsCollection[NavigationTabId.chats]();
@@ -69,7 +50,7 @@ jn.define('im/messenger/lib/read-all-chats', (require, exports, module) => {
 		return serviceLocator.get('read-service').readAllMessages();
 	}
 
-	async function readAllByRecentSection(recentSection, parentChatId = null)
+	async function readAllByDialogType(dialogType)
 	{
 		if (!isOnline())
 		{
@@ -78,19 +59,7 @@ jn.define('im/messenger/lib/read-all-chats', (require, exports, module) => {
 			return;
 		}
 
-		await serviceLocator.get('read-service').readAllMessagesByRecentSection(recentSection, parentChatId);
-	}
-
-	async function readChatWithChildren(parentChatId)
-	{
-		if (!isOnline())
-		{
-			Notification.showOfflineToast();
-
-			return;
-		}
-
-		await serviceLocator.get('read-service').readChatWithChildren(parentChatId);
+		await serviceLocator.get('read-service').readAllMessagesByDialogType(dialogType);
 	}
 
 	module.exports = {

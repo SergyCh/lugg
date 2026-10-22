@@ -1,20 +1,7 @@
 <?
 if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true)die();
 
-if (!CBXFeatures::IsFeatureEnabled('timeman') || !CModule::IncludeModule('timeman'))
-{
-	return false;
-}
-
-$toolId = \Bitrix\Timeman\Integration\Intranet\Settings::TOOLS['worktime'];
-if (!(new \Bitrix\Timeman\Integration\Intranet\Settings())->isToolAvailable($toolId))
-{
-	$this->IncludeComponentTemplate('tool-disabled');
-
-	return true;
-}
-
-if (CTimeMan::CanUse())
+if (CBXFeatures::IsFeatureEnabled('timeman')&&CModule::IncludeModule('timeman')&&CTimeMan::CanUse())
 {
 	if (abs(CTimeZone::GetOffset()) > BX_TIMEMAN_WRONG_DATE_CHECK)
 	{
@@ -38,5 +25,8 @@ if (CTimeMan::CanUse())
 	$this->IncludeComponentTemplate();
 	return true;
 }
-return false;
+else
+{
+	return false;
+}
 ?>

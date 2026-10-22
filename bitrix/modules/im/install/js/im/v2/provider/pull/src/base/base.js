@@ -9,7 +9,6 @@ import { CommentsPullHandler } from './handlers/comments';
 import { ApplicationPullHandler } from './handlers/application';
 import { CollabPullHandler } from './handlers/collab';
 import { AiPullHandler } from './handlers/ai';
-import { type AiAssistantTitleParams } from '../types/ai';
 
 export class BasePullHandler
 {
@@ -121,19 +120,19 @@ export class BasePullHandler
 		this.#messageHandler.handlePinDelete(params);
 	}
 
-	handleMessageBlockElementAppend(params)
+	handleBuilderBlockAppend(params)
 	{
-		this.#messageHandler.handleMessageBlockElementAppend(params);
+		this.#messageHandler.handleBuilderBlockAppend(params);
 	}
 
-	handleMessageBlockElementUpdate(params)
+	handleBuilderBlockUpdate(params)
 	{
-		this.#messageHandler.handleMessageBlockElementUpdate(params);
+		this.#messageHandler.handleBuilderBlockUpdate(params);
 	}
 
-	handleMessageBlockElementDelete(params)
+	handleBuilderBlockDelete(params)
 	{
-		this.#messageHandler.handleMessageBlockElementDelete(params);
+		this.#messageHandler.handleBuilderBlockDelete(params);
 	}
 	// endregion 'message'
 
@@ -219,11 +218,6 @@ export class BasePullHandler
 	{
 		this.#userHandler.handleUserShowInRecent(params);
 	}
-
-	handleUserLogout(params)
-	{
-		this.#userHandler.handleUserLogout(params);
-	}
 	// endregion 'user'
 
 	// region 'desktop'
@@ -304,21 +298,6 @@ export class BasePullHandler
 	handleChatCopilotRoleUpdate(params)
 	{
 		this.#aiPullHandler.handleChatCopilotRoleUpdate(params);
-	}
-
-	handleSetCopilotTitle(params: AiAssistantTitleParams)
-	{
-		this.#aiPullHandler.handleSetCopilotTitle(params);
-	}
-
-	handleCopilotGenerationState(params)
-	{
-		this.#aiPullHandler.handleCopilotGenerationState(params);
-	}
-
-	handleAutoTaskStatus(params, extra)
-	{
-		this.#aiPullHandler.handleAutoTaskStatus(params, extra);
 	}
 	// endregion 'ai'
 }

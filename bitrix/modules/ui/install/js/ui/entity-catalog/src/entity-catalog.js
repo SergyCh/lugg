@@ -65,7 +65,6 @@ export class EntityCatalog extends EventEmitter
 	#items: Array<Item> = [];
 	#showEmptyGroups: boolean = false;
 	#showSearch: boolean = false;
-	#canDeselectGroups: ?boolean = null;
 	#filterOptions: {
 		filterItems: Array<FilterData>,
 		multiple: boolean,
@@ -107,13 +106,21 @@ export class EntityCatalog extends EventEmitter
 		super();
 		this.setEventNamespace('BX.UI.EntityCatalog');
 
-		this.#canDeselectGroups = Type.isBoolean(props.canDeselectGroups) ? props.canDeselectGroups : null;
 		this.setGroups(Type.isArray(props.groups) ? props.groups : []);
 		this.setItems(Type.isArray(props.items) ? props.items : []);
 
 		// backward compatibility
 		this.#recentGroupData = props.recentGroupData ?? null;
 		this.#showRecentGroup = Type.isBoolean(props.showRecentGroup) ? props.showRecentGroup : false;
+
+		if (Type.isBoolean(props.canDeselectGroups))
+		{
+			this.#groups.forEach((groupList) => {
+				groupList.forEach((group) => {
+					group.deselectable = props.canDeselectGroups;
+				});
+			});
+		}
 
 		this.#showEmptyGroups = Type.isBoolean(props.showEmptyGroups) ? props.showEmptyGroups : false;
 		this.#showSearch = Type.isBoolean(props.showSearch) ? props.showSearch : false;
@@ -137,40 +144,29 @@ export class EntityCatalog extends EventEmitter
 
 	setGroups(groups: Array<Array<GroupData> | GroupData>): this
 	{
-		const normalizedGroups = groups.map((groupList) => {
+		this.#groups = groups.map((groupList) => {
 			if (!Type.isArray(groupList))
 			{
 				groupList = [groupList];
 			}
-			return groupList.map((group) => {
-				const normalizedGroup = { selected: false, deselectable: true, ...group };
-				if (Type.isBoolean(this.#canDeselectGroups))
-				{
-					normalizedGroup.deselectable = this.#canDeselectGroups;
-				}
-
-				return normalizedGroup;
-			});
+			return groupList.map(group => ({ selected: false, deselectable: true, ...group }));
 		});
-		const isStructureChanged = this.isGroupsStructureChanged(normalizedGroups);
-		this.#groups = normalizedGroups;
 
 		if (!this.#vueInstance || !this.#vueInstance.localGroups)
 		{
 			return this;
 		}
 
-		if (isStructureChanged)
+		if (this.isGroupsStructureChanged(this.#groups))
 		{
-			const groupsForRefresh = this.#resolveGroupsForTemplate();
 			try
 			{
-				this.#vueInstance.refreshGroups(groupsForRefresh);
+				this.#vueInstance.refreshGroups(this.#groups);
 			}
 			catch (e)
 			{
 				console.error(e);
-				this.#vueInstance.localGroups = groupsForRefresh;
+				this.#vueInstance.localGroups = this.#groups;
 			}
 		}
 		else
@@ -641,14 +637,16 @@ export class EntityCatalog extends EventEmitter
 
 	close()
 	{
-		const application = this.#application;
-		const popup = this.#popup;
-
 		try
 		{
-			if (application && typeof application.unmount === 'function')
+			if (this.#application && typeof this.#application.unmount === 'function')
 			{
-				application.unmount();
+				this.#application.unmount();
+			}
+
+			if (this.#popup)
+			{
+				this.#popup.close();
 			}
 		}
 		catch (e)
@@ -656,22 +654,8 @@ export class EntityCatalog extends EventEmitter
 			console.error(e);
 		}
 
-		try
-		{
-			if (popup)
-			{
-				popup.close();
-			}
-		}
-		catch (e)
-		{
-			console.error(e);
-		}
-		finally
-		{
-			this.#application = null;
-			this.#vueInstance = null;
-			this.#popup = null;
-		}
+		this.#application = null;
+		this.#vueInstance = null;
+		this.#popup = null;
 	}
 }

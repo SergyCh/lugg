@@ -25,9 +25,6 @@ class RecentCollab extends Recent
 		);
 
 		$recentEntities = static::getRecentEntities($recentParams);
-		$collection = static::initByArray($recentEntities);
-		$collection->enrichCollabPreviewSources($userId);
-
-		return $collection;
+		return static::initByArray($recentEntities);
 	}
 }

@@ -87,9 +87,10 @@ class ScheduleRunnerService
 		}
 
 		$message = new ScheduledTriggerMessage(
+			scheduleId: $schedule->getId(),
 			templateId: $schedule->getTemplateId(),
 			triggerName: $schedule->getTriggerName(),
-			scheduledAt: $scheduledAt->format(DATE_ATOM),
+			scheduledAt: $scheduledAt->format(DateTime::getFormat()),
 		);
 
 		try

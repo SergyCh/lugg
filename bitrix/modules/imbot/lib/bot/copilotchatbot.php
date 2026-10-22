@@ -6,7 +6,6 @@ use Bitrix\AI\Context;
 use Bitrix\Ai\Services\MarkdownToBBCodeTranslationService;
 use Bitrix\AiAssistant\Config\Feature;
 use Bitrix\AiAssistant\Core\Dto\MessageDto;
-use Bitrix\AiAssistant\Core\Im\ImBot as AiAssistantImBot;
 use Bitrix\AiAssistant\Core\Enum\MessageType;
 use Bitrix\AiAssistant\Core\Enum\UserPlatform;
 use Bitrix\AiAssistant\Core\Repository\MessageParamsRepository;
@@ -70,12 +69,7 @@ class CopilotChatBot extends Base
 		MESSAGE_COMPONENT_START = 'ChatCopilotCreationMessage',
 		MESSAGE_COMPONENT_COLLECTIVE = 'ChatCopilotAddedUsersMessage',
 		MESSAGE_PARAMS_ERROR = 'COPILOT_ERROR',
-		MESSAGE_PARAMS_MORE = 'COPILOT_HAS_MORE',
-		// Mirrors aiassistant \Bitrix\AiAssistant\Core\Im\ImBot::PARAM_SCHEDULED_TASK_RUN_ID as a
-		// literal on purpose: the marker is read on every incoming copilot message, and aiassistant
-		// is installed and updated on its own schedule - a portal without it, or with a version that
-		// predates the marker, must not get a fatal error out of this check.
-		MESSAGE_PARAMS_SCHEDULED_TASK_RUN_ID = 'SCHEDULED_TASK_RUN_ID'
+		MESSAGE_PARAMS_MORE = 'COPILOT_HAS_MORE'
 	;
 
 	public const ALL_COPILOT_MESSAGE_COMPONENTS = [
@@ -282,24 +276,9 @@ class CopilotChatBot extends Base
 	 */
 	public static function refreshAgent(bool $regular = false): string
 	{
-		if (!$regular)
-		{
-			self::updateBotProperties();
-
-			return '';
-		}
-
-		if (
-			!Loader::includeModule('im')
-			|| !Im\V2\Application\Features::isBitrixGptV2Available()
-		)
-		{
-			return '\\' . __METHOD__ . '(true);';
-		}
-
 		self::updateBotProperties();
 
-		return '';
+		return $regular ? __METHOD__.'();' : '';
 	}
 
 	/**
@@ -346,27 +325,6 @@ class CopilotChatBot extends Base
 		Im\Bot::update(['BOT_ID' => self::getBotId()], $newData);
 
 		return true;
-	}
-
-	public static function uploadAvatar($lang = LANGUAGE_ID): array|bool|string
-	{
-		if (
-			Loader::includeModule('im')
-			&& Im\V2\Application\Features::isBitrixGptV2Available()
-		)
-		{
-			$avatarPath =
-				Main\Application::getDocumentRoot()
-				. '/bitrix/modules/imbot/install/avatar/' . self::BOT_CODE . '/ai-v2.png'
-			;
-
-			if (Main\IO\File::isFileExists($avatarPath))
-			{
-				return \CFile::makeFileArray($avatarPath);
-			}
-		}
-
-		return parent::uploadAvatar($lang);
 	}
 
 	//endregion
@@ -452,11 +410,7 @@ class CopilotChatBot extends Base
 			return false;
 		}
 
-		if (
-			$chat->getType() !== Chat::IM_TYPE_COPILOT
-			&& !self::checkBotMention($originalMessage)
-			&& !self::checkBotReply($messageFields)
-		)
+		if ($chat->getType() !== Chat::IM_TYPE_COPILOT && !self::checkBotMention($originalMessage))
 		{
 			return false;
 		}
@@ -477,7 +431,8 @@ class CopilotChatBot extends Base
 
 
 		$reasoningIsEnabled = (
-			$targetMessage->getParams()->get(Message\Params::COPILOT_REASONING)->getValue()
+			Im\V2\Application\Features::get()->isCopilotReasoningAvailable
+			&& $targetMessage->getParams()->get(Message\Params::COPILOT_REASONING)->getValue()
 			&& $engine?->supportsReasoning()
 		);
 
@@ -512,7 +467,7 @@ class CopilotChatBot extends Base
 						],
 					],
 				];
-				self::sendMessage((int)$messageFields['TO_CHAT_ID'], $message, true, $messageId);
+				self::sendMessage((int)$messageFields['TO_CHAT_ID'], $message);
 
 				if (
 					strlen($messageFields['MESSAGE']) >= 30
@@ -604,7 +559,7 @@ class CopilotChatBot extends Base
 			->setChat($chat)
 		;
 
-		if (!self::checkBotMention($originalMessage) && !self::checkBotReply($messageFields))
+		if (!self::checkBotMention($originalMessage))
 		{
 			return false;
 		}
@@ -623,25 +578,24 @@ class CopilotChatBot extends Base
 		// Strip bot mention markup [USER=botId]Name[/USER] from the message text
 		$rawContent = $messageFields['MESSAGE_ORIGINAL'] ?? $messageFields['MESSAGE'];
 		$content = trim(preg_replace('/\[USER=' . self::getBotId() . '\][^\[]*\[\/USER\]\s*/u', '', $rawContent));
-		$targetMessage->setMessage($content);
 
 		$params = [
 			'messageType' => MessageType::Default->value,
 			'senderBotId' => self::getBotId(),
 			'beforeMessageId' => $messageId,
 			'chatMode' => 'inline',
-			'agentMode' => ($messageFields['PARAMS']['COPILOT_AGENT_MODE'] ?? null) === 'Y',
 			'userPlatform' => ($messageFields['PLATFORM_CONTEXT'] === Bot::PLATFORM_CONTEXT_MOBILE)
 				? UserPlatform::Mobile->value
 				: UserPlatform::Web->value
 			,
-		] + self::buildAiAssistantParams($messageFields);
+			'mcpAuthId' => $messageFields['PARAMS']['COPILOT_MCP_AUTH_ID'] ?? null,
+		];
 		$messageDto = new MessageDto(
 			id: $messageId,
 			chatId: $chatId,
 			authorId: $userId,
 			type: MessageType::Default,
-			content: AiAssistantImBot::buildMessageTextWithReply($targetMessage),
+			content: $content,
 			params: $params,
 			dateCreate: $targetMessage->getDateCreate()?->format(\DateTimeInterface::ATOM),
 		);
@@ -652,8 +606,8 @@ class CopilotChatBot extends Base
 		);
 
 		ServiceLocator::getInstance()
-			->get(AiBot::class)
-			->handleIncomingMessage($messageDto)
+					  ->get(AiBot::class)
+					  ->handleIncomingMessage($messageDto)
 		;
 
 		return true;
@@ -665,23 +619,18 @@ class CopilotChatBot extends Base
 		$userId = (int)$messageFields['FROM_USER_ID'];
 		self::sendTyping($chatId);
 
-		// In a private 1-on-1 chat with the bot there are exactly 2 participants (user + bot) and the
-		// bot answers every message in default mode. Once other people are added (collective copilot
-		// chat or any non-private chat with the bot) it must switch to inline mode.
-		$chatMode = Im\V2\Chat::getInstance($chatId)->getUserCount() > 2 ? 'inline' : 'default';
-
 		$persistentParams = [
 			'messageType' => MessageType::Default->value,
 			'senderBotId' => self::getBotId(),
 			'beforeMessageId' => $messageId,
-			'chatMode' => $chatMode,
+			'chatMode' => 'default',
 			'forceSearch' => ($messageFields['PARAMS']['COPILOT_FORCE_SEARCH'] ?? null) === 'Y',
-			'agentMode' => ($messageFields['PARAMS']['COPILOT_AGENT_MODE'] ?? null) === 'Y',
 			'userPlatform' => ($messageFields['PLATFORM_CONTEXT'] === Bot::PLATFORM_CONTEXT_MOBILE)
 				? UserPlatform::Mobile->value
 				: UserPlatform::Web->value
 			,
-		] + self::buildAiAssistantParams($messageFields);
+			'mcpAuthId' => $messageFields['PARAMS']['COPILOT_MCP_AUTH_ID'] ?? null,
+		];
 
 		$params = $persistentParams + [
 			'pageContext' => $messageFields['PARAMS']['COPILOT_PAGE_CONTEXT'] ?? null,
@@ -697,7 +646,7 @@ class CopilotChatBot extends Base
 			chatId: $chatId,
 			authorId: $userId,
 			type: MessageType::Default,
-			content: AiAssistantImBot::buildMessageTextWithReply($targetMessage),
+			content: $messageFields['MESSAGE'],
 			params: $params,
 			dateCreate: $targetMessage->getDateCreate()?->format(\DateTimeInterface::ATOM),
 		);
@@ -713,76 +662,6 @@ class CopilotChatBot extends Base
 		;
 
 		return true;
-	}
-
-	/**
-	 * A scheduled task run publishes its request as the task owner and submits that request to the
-	 * service itself, so the chat shows what was asked. Answering it here would put a second,
-	 * independent answer in the chat: the marker travels with the message and keeps this bot silent.
-	 */
-	private static function isScheduledTaskRequest(array $params): bool
-	{
-		return (int)($params[self::MESSAGE_PARAMS_SCHEDULED_TASK_RUN_ID] ?? 0) > 0;
-	}
-
-	/**
-	 * The params whose names belong to aiassistant: which MCP servers the message carries and
-	 * whether it was typed by a person or created by the server. Both handlers merge the same set,
-	 * so neither path can drift away from the other. `generationSource` is not decoration here:
-	 * without it a server created message looks to `AiBot::carriesClientChatSelection()` like a
-	 * fresh choice from the chat selector and overwrites the stored one.
-	 */
-	private static function buildAiAssistantParams(array $messageFields): array
-	{
-		return [
-			'generationSource' => $messageFields['PARAMS'][AiAssistantImBot::PARAM_GENERATION_SOURCE] ?? null,
-		] + self::buildMcpSelectionParams($messageFields);
-	}
-
-	/**
-	 * aiassistant is installed and updated on its own schedule, so having the module loaded does not
-	 * mean the operation is already published: in the version this bot was built against it is still
-	 * private, and `method_exists()` says yes to a private method too. Hence the callability check:
-	 * it answers the question that matters, whether this class may call it. On an older aiassistant
-	 * the transport keeps the behaviour that version has always had instead of a fatal error on
-	 * every incoming copilot message.
-	 *
-	 * Only the copilot source is accepted in scalar form. The other one, `AI_ASSISTANT_MCP_AUTH_ID`,
-	 * belongs to the selector of the assistant chat and reaches the message bypassing the rollout
-	 * flag that guards the copilot selector, so this chat must not become a way around that flag.
-	 */
-	private static function buildMcpSelectionParams(array $messageFields): array
-	{
-		if (!is_callable([AiAssistantImBot::class, 'extractMcpAuthParams']))
-		{
-			return self::buildSelectionParamsOfOlderAssistant($messageFields);
-		}
-
-		return AiAssistantImBot::extractMcpAuthParams(
-			$messageFields['PARAMS'] ?? [],
-			[AiAssistantImBot::MCP_AUTH_SOURCE_COPILOT],
-		);
-	}
-
-	/**
-	 * The set this transport built before the operation was published, and the only place where it
-	 * reads a param name of aiassistant itself. This is not a second reader of the current contract:
-	 * an assistant without the operation knows no plural param either, so the scalar name repeated
-	 * here is the whole contract of the version actually installed. Dropping it would make a staged
-	 * update, imbot ahead of aiassistant, silently lose the server from a message typed by hand —
-	 * the very thing this fix is about.
-	 */
-	private static function buildSelectionParamsOfOlderAssistant(array $messageFields): array
-	{
-		$mcpAuthId = $messageFields['PARAMS']['COPILOT_MCP_AUTH_ID'] ?? null;
-
-		return [
-			'mcpAuthId' => $mcpAuthId,
-			AiAssistantImBot::PARAM_MCP_AUTH_SOURCE => is_numeric($mcpAuthId) && (int)$mcpAuthId > 0
-				? AiAssistantImBot::MCP_AUTH_SOURCE_COPILOT
-				: null
-			,
-		];
 	}
 
 	private static function replaceAiMentions(?string $messageText, ?int $chatId): ?string
@@ -801,8 +680,6 @@ class CopilotChatBot extends Base
 
 		return
 			!($chat instanceof Chat\ChannelChat)
-			&& !($chat instanceof Chat\OpenLineChat)
-			&& !($chat instanceof Chat\OpenLineLiveChat)
 			&& Loader::includeModule('im')
 			&& Im\V2\Application\Features::isCopilotMentionAvailable()
 		;
@@ -829,14 +706,6 @@ class CopilotChatBot extends Base
 	{
 		$mentionedUserIds = $message->getMentionedUserIds();
 		return in_array(self::getBotId(), $mentionedUserIds, true);
-	}
-
-	private static function checkBotReply(array $messageFields): bool
-	{
-		return
-			($messageFields['REPLY_MESSAGE'] ?? null) !== null
-			&& ($messageFields['REPLY_MESSAGE']['AUTHOR_ID'] ?? null) === self::getBotId()
-		;
 	}
 
 	/**
@@ -899,7 +768,8 @@ class CopilotChatBot extends Base
 			}
 
 			if (
-				$params['MESSAGE']->getParams()->get(Message\Params::COPILOT_REASONING)->getValue()
+				Im\V2\Application\Features::get()->isCopilotReasoningAvailable
+				&& $params['MESSAGE']->getParams()->get(Message\Params::COPILOT_REASONING)->getValue()
 				&& $engine->supportsReasoning()
 			)
 			{
@@ -911,7 +781,7 @@ class CopilotChatBot extends Base
 				->setHistoryState(false)
 				->onSuccess(function (AI\Result $queueResult, ?string $queueHash = null) use($engine, &$result) {
 					$isQueueable = $engine instanceof AI\Engine\IQueue;
-					$message = $isQueueable ? $queueResult->getRawData() : ($queueResult?->getBBCodeData() ?? $queueResult->getPrettifiedData());
+					$message = $isQueueable ? $queueResult->getRawData() : $queueResult->getPrettifiedData();
 
 					$rawData = $queueResult->getRawData();
 					$hasMore =
@@ -1002,7 +872,7 @@ class CopilotChatBot extends Base
 					->setHistoryState(false)
 					->onSuccess(function (AI\Result $queueResult, ?string $queueHash = null) use($engine, &$result) {
 						$isQueueable = $engine instanceof AI\Engine\IQueue;
-						$message = $isQueueable ? $queueResult->getRawData() : ($queueResult?->getPlainTextData() ?? $queueResult->getPrettifiedData());
+						$message = $isQueueable ? $queueResult->getRawData() : $queueResult->getPrettifiedData();
 
 						$result->setData([
 							'SUMMARY' => $message,
@@ -1109,17 +979,12 @@ class CopilotChatBot extends Base
 
 			if ($contextId == self::CONTEXT_SUMMARY)
 			{
-				self::renameChat($chat, ($result->getPlainTextData() ?? $result->getPrettifiedData()));
+				self::renameChat($chat, $result->getPrettifiedData());
 
 				return;
 			}
 
-			self::sendMessage(
-				$chatId,
-				($result?->getBBCodeData() ?? $result->getPrettifiedData()),
-				true,
-				(int)$messageId
-			);
+			self::sendMessage($chatId, $result->getPrettifiedData());
 			$message = new Message((int)$messageId);
 			$messageText = $message->getMessage();
 
@@ -1253,14 +1118,6 @@ class CopilotChatBot extends Base
 
 	public static function getEngineByChat(Im\V2\Chat $chat, ?Context $context = null): ?AI\Engine
 	{
-		if (
-			Loader::includeModule('im')
-			&& Im\V2\Application\Features::isBitrixGptV2Available()
-		)
-		{
-			return Im\V2\Integration\AI\EngineManager::getDefaultEngine($context);
-		}
-
 		$engine = null;
 
 		if ($chat instanceof Im\V2\Chat\GroupChat)
@@ -1420,13 +1277,7 @@ class CopilotChatBot extends Base
 			return false;
 		}
 
-		if (!empty($messageFields['MESSAGE']))
-		{
-			return true;
-		}
-
-		// file-only message: allow it only for the AiAssistant branch, which can process attachments
-		return self::isBgptV2Enabled() && !empty($messageFields['FILES']);
+		return !empty($messageFields['MESSAGE']);
 	}
 
 	//endregion
@@ -1520,15 +1371,9 @@ class CopilotChatBot extends Base
 	 * @param int $chatId
 	 * @param array|string $message
 	 * @param bool $needToReplaceAiMentions
-	 * @param int|null $triggerMessageId
 	 * @return void
 	 */
-	protected static function sendMessage(
-		int $chatId,
-		$message,
-		bool $needToReplaceAiMentions = true,
-		?int $triggerMessageId = null
-	): void
+	protected static function sendMessage(int $chatId, $message, bool $needToReplaceAiMentions = true): void
 	{
 		if (!is_array($message))
 		{
@@ -1548,10 +1393,6 @@ class CopilotChatBot extends Base
 
 		$message['PARAMS'][Im\V2\Message\Params::COMPONENT_ID] = self::MESSAGE_COMPONENT_ID;
 		$message['PARAMS'][Im\V2\Message\Params::COPILOT_ROLE] = (new Im\V2\Integration\AI\RoleManager())->getMainRole($chatId);
-		if ($triggerMessageId !== null)
-		{
-			$message['PARAMS'][Im\V2\Message\Params::COPILOT_TRIGGER_MESSAGE_ID] = $triggerMessageId;
-		}
 		if (!$chat->getRelationByUserId(self::getBotId()))
 		{
 			$message['SKIP_USER_CHECK'] = 'Y';

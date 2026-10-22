@@ -30,7 +30,7 @@ final class MyCompany extends Company
 
 		$items = $crmContainer->getFactory(\CCrmOwnerType::Company)?->getItems(
 			[
-				'select' => ['ID', 'TITLE'],
+				'select' => ['ID'],
 				'filter' => $filter,
 			] + $limitFilter,
 		);
@@ -38,10 +38,13 @@ final class MyCompany extends Company
 		$items ??= [];
 		foreach ($items as $item)
 		{
-			$result->add(new Item\Integration\Crm\MyCompany(
-				name: (string)$item->getTitle(),
-				id: $item->getId(),
-			));
+			$id = $item->getId();
+
+			$myCompany = self::getById($id);
+			if ($myCompany !== null)
+			{
+				$result->add(self::getById($id));
+			}
 		}
 
 		return $result;

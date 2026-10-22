@@ -22,14 +22,11 @@ export class ActiveField
 	init(): void
 	{
 		void Runtime.loadExtension('ui.switcher').then((exports) => {
-			const { Switcher, AirSwitcherStyle } = exports;
+			const { Switcher } = exports;
 
 			this.switcher = new Switcher({
 				checked: this.#checked,
 				disabled: this.#readOnly,
-				size: 'large',
-				useAirDesign: true,
-				style: AirSwitcherStyle.SOLID,
 				handlers: {
 					checked: (event: PointerEvent) => {
 						event.stopPropagation();

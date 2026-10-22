@@ -10,7 +10,6 @@ use Bitrix\Disk\FileLink;
 use Bitrix\Disk\Folder;
 use Bitrix\Disk\FolderLink;
 use Bitrix\Disk\Integration\Bitrix24Manager;
-use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkAccessService;
 use Bitrix\Disk\Internals\Error\Error;
 use Bitrix\Disk\Internals\ExternalLinkTable;
 use Bitrix\Disk\Internals\FolderTable;
@@ -20,7 +19,6 @@ use Bitrix\Disk\Internals\SharingTable;
 use Bitrix\Disk\BaseObject;
 use Bitrix\Disk\Internals\SimpleRightTable;
 use Bitrix\Disk\ProxyType;
-use Bitrix\Disk\Public\Provider\ExternalLinkProvider;
 use Bitrix\Disk\Security\SecurityContext;
 use Bitrix\Disk\Sharing;
 use Bitrix\Disk\Storage;
@@ -28,7 +26,6 @@ use Bitrix\Disk\TypeFile;
 use Bitrix\Disk\Internal\Access\UnifiedLink\UnifiedLinkAccessCheckHandler;
 use Bitrix\Disk\Internal\Access\UnifiedLink\UnifiedLinkAccessLevel;
 use Bitrix\Disk\Internal\Command\UnifiedLink\SetAccessCommand;
-use Bitrix\Disk\Internal\Service\ExternalLink\ExternalLinkAccessService;
 use Bitrix\Disk\User;
 use Bitrix\Disk\Ui;
 use Bitrix\Main\Analytics\AnalyticsEvent;
@@ -71,18 +68,11 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 
 	private ?array $prevRightsOnStorage = null;
 	private ServiceLocator $serviceLocator;
-	private ExternalLinkProvider $externalLinkProvider;
-	private UnifiedLinkAccessService $unifiedLinkAccessService;
-	private ExternalLinkAccessService $externalLinkAccessService;
 
 	public function __construct()
 	{
 		$this->serviceLocator = ServiceLocator::getInstance();
 		parent::__construct();
-
-		$this->externalLinkProvider = $this->serviceLocator->get(ExternalLinkProvider::class);
-		$this->unifiedLinkAccessService = $this->serviceLocator->get(UnifiedLinkAccessService::class);
-		$this->externalLinkAccessService = $this->serviceLocator->get(ExternalLinkAccessService::class);
 	}
 
 	protected function listActions()
@@ -110,6 +100,9 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 				'method' => array('POST'),
 			),
 			'saveRightsOnObject' => array(
+				'method' => array('POST'),
+			),
+			'showRightsDetail' => array(
 				'method' => array('POST'),
 			),
 			'showSharingDetail' => array(
@@ -945,6 +938,41 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 		return $changedDomainRights;
 	}
 
+	protected function processActionShowRightsDetail($objectId)
+	{
+		/** @var \Bitrix\Disk\File|\Bitrix\Disk\Folder $object */
+		$object = BaseObject::loadById((int)$objectId, array('STORAGE'));
+		if(!$object)
+		{
+			$this->errorCollection[] = new Error(Loc::getMessage('DISK_FOLDER_LIST_ERROR_COULD_NOT_FIND_OBJECT'), self::ERROR_COULD_NOT_FIND_OBJECT);
+			$this->sendJsonErrorResponse();
+		}
+
+		$rightsManager = Driver::getInstance()->getRightsManager();
+		$securityContext = $object->getStorage()->getCurrentUserSecurityContext();
+		if(!$object->canChangeRights($securityContext))
+		{
+			$this->sendJsonAccessDeniedResponse();
+		}
+
+		$rightsByAccessCode = array();
+		foreach($rightsManager->getAllListNormalizeRights($object->getRealObject()) as $rightOnObject)
+		{
+			if(empty($rightOnObject['NEGATIVE']))
+			{
+				$rightOnObject['TASK'] = $rightsManager->getTaskById($rightOnObject['TASK_ID']);
+				$rightsByAccessCode[$rightOnObject['ACCESS_CODE']][] = $rightOnObject;
+			}
+		}
+		$access  = new CAccess();
+		$names = $access->getNames(array_keys($rightsByAccessCode));
+
+		$this->sendJsonSuccessResponse(array(
+			'rights' => $rightsByAccessCode,
+			'accessCodeNames' => $names,
+		));
+	}
+
 	protected function processActionShowSharingDetail($objectId)
 	{
 		/** @var \Bitrix\Disk\File|\Bitrix\Disk\Folder $object */
@@ -957,7 +985,14 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 
 		$rightsManager = Driver::getInstance()->getRightsManager();
 		$securityContext = $object->getStorage()->getCurrentUserSecurityContext();
-		if(!$object->canRead($securityContext))
+
+		$isAccessDeniedByUnifiedLink = false;
+		if ($object instanceof File)
+		{
+			$accessByUnifiedLink = $this->getUnifiedLinkCurrentAccessLevel($object);
+			$isAccessDeniedByUnifiedLink = $accessByUnifiedLink === UnifiedLinkAccessLevel::Denied;
+		}
+		if($isAccessDeniedByUnifiedLink && !$object->canRead($securityContext))
 		{
 			$this->sendJsonAccessDeniedResponse();
 		}
@@ -1485,7 +1520,7 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 		$sessionTerminationService->terminateSessionsWithInsufficientRights();
 	}
 
-	protected function processActionCopyTo($objectId, $targetObjectId, ?string $uls = null)
+	protected function processActionCopyTo($objectId, $targetObjectId)
 	{
 		/** @var \Bitrix\Disk\File|\Bitrix\Disk\Folder $object */
 		$object = BaseObject::loadById((int)$objectId, array('STORAGE'));
@@ -1495,15 +1530,7 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 			$this->sendJsonErrorResponse();
 		}
 
-		$shouldCheckUnifiedLink =
-			is_string($uls)
-			&& $this->unifiedLinkAccessService->validateUlsForObjectId(
-				objectId: $object->getId(),
-				uls: $uls,
-			)
-		;
-
-		$securityContext = $object->getStorage()->getCurrentUserSecurityContext($shouldCheckUnifiedLink);
+		$securityContext = $object->getStorage()->getCurrentUserSecurityContext();
 		if(!$object->canRead($securityContext))
 		{
 			$this->sendJsonAccessDeniedResponse();
@@ -1587,7 +1614,7 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 		return !Bitrix24Manager::isFeatureEnabled('disk_common_storage');
 	}
 
-	protected function processActionMoveTo($objectId, $targetObjectId, ?string $uls = null)
+	protected function processActionMoveTo($objectId, $targetObjectId)
 	{
 		/** @var \Bitrix\Disk\File|\Bitrix\Disk\Folder $object */
 		$object = BaseObject::loadById((int)$objectId, array('STORAGE'));
@@ -1597,15 +1624,7 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 			$this->sendJsonErrorResponse();
 		}
 
-		$shouldCheckUnifiedLink =
-			is_string($uls)
-			&& $this->unifiedLinkAccessService->validateUlsForObjectId(
-				objectId: $object->getId(),
-				uls: $uls,
-			)
-		;
-
-		$securityContext = $object->getStorage()->getCurrentUserSecurityContext($shouldCheckUnifiedLink);
+		$securityContext = $object->getStorage()->getCurrentUserSecurityContext();
 		if(!$object->canRead($securityContext))
 		{
 			$this->sendJsonAccessDeniedResponse();
@@ -1730,20 +1749,23 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 		{
 			$this->sendJsonAccessDeniedResponse();
 		}
+		$extLinks = $object->getExternalLinks(array(
+			'filter' => array(
+				'OBJECT_ID' => $object->getId(),
+				'CREATED_BY' => $this->getUser()->getId(),
+				'TYPE' => \Bitrix\Disk\Internals\ExternalLinkTable::TYPE_MANUAL,
+				'IS_EXPIRED' => false,
+			),
+			'limit' => 1,
+		));
 
-		return [$object, $this->externalLinkProvider->getForUse($object->getRealObjectId())];
+		return array($object, array_pop($extLinks));
 	}
 
 	protected function processActionDisableExternalLink($objectId)
 	{
-		/** @var File|Folder $object */
 		/** @var ExternalLink $extLink */
-		[$object, $extLink] = $this->getObjectAndExternalLink($objectId);
-		if($extLink && !$this->externalLinkAccessService->canManageExternalLink($object))
-		{
-			$this->sendJsonAccessDeniedResponse();
-		}
-
+		[, $extLink] = $this->getObjectAndExternalLink($objectId);
 		if(!$extLink || $extLink->delete())
 		{
 			$this->sendJsonSuccessResponse();
@@ -1754,7 +1776,7 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 	protected function processActionGetExternalLink($objectId)
 	{
 		/** @var ExternalLink $extLink */
-		[$object, $extLink] = $this->getObjectAndExternalLink($objectId);
+		[, $extLink] = $this->getObjectAndExternalLink($objectId);
 
 		if(!$extLink)
 		{
@@ -1765,10 +1787,10 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 		}
 		$this->sendJsonSuccessResponse(array(
 			'hash' => $extLink->getHash(),
-			'link' => Driver::getInstance()->getUrlManager()->getPublicExternalLink(
-				object: $object,
-				hash: $extLink->getHash(),
-			),
+			'link' => Driver::getInstance()->getUrlManager()->getShortUrlExternalLink(array(
+				'hash' => $extLink->getHash(),
+				'action' => 'default',
+			), true),
 		));
 	}
 
@@ -1785,12 +1807,7 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 
 		if($forceCreate && !$extLink)
 		{
-			if(!$this->externalLinkAccessService->canManageExternalLink($object))
-			{
-				$this->sendJsonAccessDeniedResponse();
-			}
-
-			$extLink = $object->getRealObject()->addExternalLink(array(
+			$extLink = $object->addExternalLink(array(
 				'CREATED_BY' => $this->getUser()->getId(),
 				'TYPE' => ExternalLinkTable::TYPE_MANUAL,
 			));
@@ -1820,13 +1837,12 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 			'linkData' => array(
 				'hasPassword' => $extLink->hasPassword(),
 				'hasDeathTime' => $extLink->hasDeathTime(),
-				'canEditSettings' => $extLink->canEditSettings(),
 				'deathTime' => $extLink->hasDeathTime()? (string)$extLink->getDeathTime() : null,
 				'hash' => $extLink->getHash(),
-				'link' => Driver::getInstance()->getUrlManager()->getPublicExternalLink(
-					object: $object,
-					hash: $extLink->getHash(),
-				),
+				'link' => Driver::getInstance()->getUrlManager()->getShortUrlExternalLink(array(
+					'hash' => $extLink->getHash(),
+					'action' => 'default',
+				), true),
 			),
 		));
 	}
@@ -1840,16 +1856,6 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 		if(!$extLink)
 		{
 			$this->sendJsonErrorResponse();
-		}
-
-		if (!$extLink->canEditSettings())
-		{
-			$this->sendJsonErrorResponse();
-		}
-
-		if (!$this->externalLinkAccessService->canManageExternalLink($object))
-		{
-			$this->sendJsonAccessDeniedResponse();
 		}
 
 		if($this->request->getPost('deathTime'))
@@ -1880,12 +1886,11 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 			'linkData' => array(
 				'hasPassword' => $extLink->hasPassword(),
 				'hasDeathTime' => $extLink->hasDeathTime(),
-				'canEditSettings' => $extLink->canEditSettings(),
 				'hash' => $extLink->getHash(),
-				'link' => Driver::getInstance()->getUrlManager()->getPublicExternalLink(
-					object: $object,
-					hash: $extLink->getHash(),
-				),
+				'link' => Driver::getInstance()->getUrlManager()->getShortUrlExternalLink(array(
+					'hash' => $extLink->getHash(),
+					'action' => 'default',
+				), true),
 			),
 		));
 	}
@@ -1916,12 +1921,7 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 		[$object, $extLink] = $this->getObjectAndExternalLink($objectId);
 		if(!$extLink)
 		{
-			if(!$this->externalLinkAccessService->canManageExternalLink($object))
-			{
-				$this->sendJsonAccessDeniedResponse();
-			}
-
-			$extLink = $object->getRealObject()->addExternalLink(array(
+			$extLink = $object->addExternalLink(array(
 				'CREATED_BY' => $this->getUser()->getId(),
 				'TYPE' => ExternalLinkTable::TYPE_MANUAL,
 			));
@@ -1935,7 +1935,10 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 
 		$this->sendJsonSuccessResponse(array(
 			'hash' => $extLink->getHash(),
-			'link' => Driver::getInstance()->getUrlManager()->getPublicExternalLink($object, $extLink->getHash()),
+			'link' => Driver::getInstance()->getUrlManager()->getShortUrlExternalLink(array(
+				'hash' => $extLink->getHash(),
+				'action' => 'default',
+			), true),
 		));
 	}
 
@@ -1988,8 +1991,6 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 
 		$securityContext = $folder->getStorage()->getCurrentUserSecurityContext();
 		$parameters = array(
-			//TYPE and REAL_OBJECT_ID choose the model class, the rest is read while building an item
-			'select' => array('ID', 'TYPE', 'NAME', 'PARENT_ID', 'STORAGE_ID', 'REAL_OBJECT_ID'),
 			'filter' => array(
 				'TYPE' => FolderTable::TYPE,
 				'=IS_LINK' => true,
@@ -2004,12 +2005,6 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 			),
 		);
 
-		//the filter narrows candidates by TYPE alone, which beats the join only when the subtree is the whole storage
-		if ((int)$folder->getStorage()->getRootObjectId() === (int)$folder->getId())
-		{
-			$parameters['subtree_check'] = ObjectTable::SUBTREE_CHECK_EXISTS;
-		}
-
 		$subSymlinks = $folder->getDescendants(
 			$securityContext,
 			$parameters
@@ -2017,17 +2012,12 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 
 		$urlManager = Driver::getInstance()->getUrlManager();
 
-		$crumbStorage = \Bitrix\Disk\CrumbStorage::getInstance();
-		//the loop below asks for the path of every symlink, which is a query per chain of parents unless
-		//the crumbs of the whole answer are read ahead of it in one
-		$crumbStorage->preloadByObjects($subSymlinks);
-
 		$items = array();
 		foreach ($subSymlinks as $symlink)
 		{
 			if($symlink instanceof Folder)
 			{
-				$distance = $crumbStorage->calculateDistance($folder, $symlink)?: array();
+				$distance = \Bitrix\Disk\CrumbStorage::getInstance()->calculateDistance($folder, $symlink)?: array();
 				$distance[] = $symlink->getName();
 
 				$pathFromFolder = trim(implode('/', $distance), '/');
@@ -2039,10 +2029,6 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 				);
 			}
 		}
-		//the two modes of the subtree check answer in orders of their own, so the list is put in one here on
-		//both of them: the option switching the mode off returns the form of the query and not the order,
-		//the same way it returns the form and not the fields the query reads
-		\Bitrix\Main\Type\Collection::sortByColumn($items, array('name' => SORT_ASC, 'id' => SORT_ASC));
 
 		$this->sendJsonSuccessResponse(array(
 			'items' => $items,
@@ -2404,7 +2390,7 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 		$this->sendJsonSuccessResponse();
 	}
 
-	protected function processActionAddFolder($targetFolderId, $name, ?string $uls = null)
+	protected function processActionAddFolder($targetFolderId, $name)
 	{
 		/** @var Folder $folder */
 		$folder = Folder::loadById((int)$targetFolderId, array('STORAGE'));
@@ -2417,16 +2403,7 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 			$this->sendJsonErrorResponse();
 		}
 
-		$shouldCheckUnifiedLink =
-			is_string($uls)
-			&& $this->unifiedLinkAccessService->validateUlsForObjectId(
-				objectId: $folder->getId(),
-				uls: $uls,
-			)
-		;
-
-		$securityContext = $folder->getStorage()->getCurrentUserSecurityContext($shouldCheckUnifiedLink);
-
+		$securityContext = $folder->getStorage()->getCurrentUserSecurityContext();
 		if (!$folder->canAdd($securityContext))
 		{
 			$this->sendJsonAccessDeniedResponse();
@@ -2452,8 +2429,6 @@ class DiskFolderListAjaxController extends \Bitrix\Disk\Internals\Controller
 			array(
 				'folder' => array(
 					'id' => $subFolderModel->getId(),
-					'uniqueCode' => $subFolderModel->getUniqueCode(),
-					'uls' => $this->unifiedLinkAccessService->getUlsForObjectId($subFolderModel->getId()),
 				),
 			)
 		);

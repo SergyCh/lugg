@@ -13,8 +13,6 @@ use Bitrix\Main\Engine\Response\Converter;
 
 class EventPayload
 {
-	protected ?Message $message = null;
-
 	public function messageAdd(int $messageId, array $messageFields): array
 	{
 		$chatId = $this->resolveChatId($messageFields);
@@ -26,7 +24,6 @@ class EventPayload
 				(int)($messageFields['FROM_USER_ID'] ?? $messageFields['AUTHOR_ID'] ?? 0)
 			),
 			'language' => $this->getLanguage(),
-			'additionalMessages' => $this->loadAdditionalMessagesRest($messageId),
 		];
 	}
 
@@ -101,7 +98,6 @@ class EventPayload
 				(int)($messageFields['FROM_USER_ID'] ?? $messageFields['AUTHOR_ID'] ?? 0)
 			),
 			'language' => $this->getLanguage(),
-			'additionalMessages' => $this->loadAdditionalMessagesRest($messageId),
 		];
 	}
 
@@ -132,30 +128,6 @@ class EventPayload
 			'chat' => $chatId > 0 ? $this->loadChatRest($chatId) : [],
 			'user' => $this->loadUserRest($userId),
 			'language' => $this->getLanguage(),
-			'additionalMessages' => $this->loadAdditionalMessagesRest($messageId),
-		];
-	}
-
-	public function formSubmit(int $messageId, array $params, ?Message $message = null): array
-	{
-		// Reuse the message the caller already loaded (the controller passes the full domain
-		// Message into Bot::onFormSubmit) instead of re-hydrating it by id in loadMessageRest /
-		// loadAdditionalMessagesRest. getMessage() self-corrects if the id does not match.
-		if ($message !== null && $message->getId() === $messageId)
-		{
-			$this->message = $message;
-		}
-
-		return [
-			'actionId' => $params['ACTION_ID'] ?? '',
-			'blockId' => $params['BLOCK_ID'] ?? '',
-			'buttonId' => $params['BUTTON_ID'] ?? '',
-			'values' => $params['VALUES'] ?? [],
-			'message' => $this->loadMessageRest($messageId),
-			'chat' => $this->loadChatRest((int)($params['CHAT_ID'] ?? 0)),
-			'user' => $this->loadUserRest((int)($params['USER_ID'] ?? 0)),
-			'language' => $this->getLanguage(),
-			'additionalMessages' => $this->loadAdditionalMessagesRest($messageId),
 		];
 	}
 
@@ -182,47 +154,13 @@ class EventPayload
 			return [];
 		}
 
-		$message = $this->getMessage($messageId);
+		$message = new Message($messageId);
 		if ($message->getId() === null)
 		{
 			return ['id' => $messageId];
 		}
 
 		return $message->toRestFormat(['MESSAGE_ONLY_COMMON_FIELDS' => true]);
-	}
-
-	public function loadAdditionalMessagesRest(int $messageId): array
-	{
-		if ($messageId <= 0)
-		{
-			return [];
-		}
-
-		$originalMessage = $this->getMessage($messageId);
-		if (!$originalMessage->hasReply())
-		{
-			return [];
-		}
-
-		$replyMessage = $originalMessage->getReplyMessage();
-		if ($replyMessage?->getId() === null)
-		{
-			return [];
-		}
-
-		return [
-			$replyMessage->toRestFormat(['MESSAGE_ONLY_COMMON_FIELDS' => true]),
-		];
-	}
-
-	protected function getMessage(int $messageId): Message
-	{
-		if ($this->message === null || $this->message->getId() !== $messageId)
-		{
-			$this->message = new Message($messageId);
-		}
-
-		return $this->message;
 	}
 
 	public function resolveChatId(array $messageFields): int

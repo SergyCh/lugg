@@ -5,7 +5,6 @@ use Bitrix\Mail\Helper\Dto\MailboxConnect\MailboxConnectDTO;
 use Bitrix\Mail\Helper\Enum\MailboxStatus;
 use Bitrix\Mail\Helper\Enum\MailboxConnectionRequestStatus;
 use Bitrix\Mail\Helper\Mailbox;
-use Bitrix\Mail\Helper\Mailbox\MailboxGridCounterAggregator;
 use Bitrix\Mail\Helper\Mailbox\MailboxConnector;
 use Bitrix\Mail\Helper\Mailbox\MailboxSettingsConfig;
 use Bitrix\Mail\Helper\MailAccess;
@@ -48,17 +47,6 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 		return [];
 	}
 
-	public function getMailboxGridButtonCounterAction(): array
-	{
-		$userId = (int)CurrentUser::get()->getId();
-		if ($userId <= 0 || !Mail\Helper\MailAccess::hasCurrentUserAccessToMailboxGrid())
-		{
-			return ['count' => 0];
-		}
-
-		return ['count' => $this->getMailboxGridButtonCounter($userId)];
-	}
-
 	public function executeComponent()
 	{
 		global $USER, $APPLICATION;
@@ -76,7 +64,7 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 			\Bitrix\Mail\Internals\MailServiceInstaller::checkInstallComplete($site["LID"]);
 		}
 
-		switch ($this->arParams['VARIABLES']['act'] ?? null)
+		switch ($this->arParams['VARIABLES']['act'])
 		{
 			case 'new':
 				$this->editAction(true);
@@ -84,10 +72,6 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 				break;
 			case 'edit':
 				$this->editAction(false);
-
-				break;
-			case 'crm-mass':
-				$this->crmMassAction();
 
 				break;
 			default:
@@ -125,7 +109,6 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 		$APPLICATION->setTitle(Loc::getMessage($new ? 'MAIL_CLIENT_CONFIG_TITLE' : 'MAIL_CLIENT_CONFIG_EDIT_TITLE'));
 
 		$this->setIsSmtpAvailable();
-		$mailbox = [];
 
 		if ($new)
 		{
@@ -239,10 +222,11 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 			&& !MailboxAccess::hasCurrentUserAccessToEditMailboxAccess(
 				$mailbox['ID'] ?? 0,
 				$mailbox['USER_ID'] ?? 0,
-			);
+			)
+		;
 
 		$this->arParams['IS_CALENDAR_AVAILABLE'] = \Bitrix\Main\Loader::includeModule('calendar');
-		$this->arParams['IS_ICAL_CHECK'] = ($mailbox['OPTIONS']['ical_access'] ?? null) === self::POSITIVE_ANSWER;
+		$this->arParams['IS_ICAL_CHECK'] = $mailbox['OPTIONS']['ical_access'] === self::POSITIVE_ANSWER;
 
 
 		$res = Mail\MailServicesTable::getList([
@@ -292,10 +276,9 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 
 		if (!$new)
 		{
-			// Only the helper, never the profile of the OAuth account: reading the profile goes to the
-			// provider, and this runs before the template is included. The form asks for the profile
-			// separately, once it is drawn.
 			$this->arParams['SERVICE']['oauth'] = Mail\Helper\OAuth::getInstanceByMeta($mailbox['PASSWORD']);
+			$this->arParams['SERVICE']['oauth_user'] = Mail\Helper\OAuth::getUserDataByMeta($mailbox['PASSWORD']);
+			$this->arParams['SERVICE']['oauth_user']['email'] = $mailbox['EMAIL'];
 		}
 
 		if (empty($this->arParams['SERVICE']['oauth']))
@@ -469,13 +452,10 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 		}
 		$this->arResult['FORBIDDEN_TO_SHARE_MAILBOX'] = false;
 		$sharedMailboxesLimit = LicenseManager::getSharedMailboxesLimit();
-		$this->arResult['SHARED_MAILBOXES_COUNT'] = 0;
 		if ($sharedMailboxesLimit >= 0)
 		{
 			$sharedMailboxesIds = Mail\Helper\Mailbox\SharedMailboxesManager::getSharedMailboxesIds();
-			$sharedMailboxesCount = count($sharedMailboxesIds);
-			$this->arResult['SHARED_MAILBOXES_COUNT'] = $sharedMailboxesCount;
-			if ($sharedMailboxesCount >= $sharedMailboxesLimit
+			if (count($sharedMailboxesIds) >= $sharedMailboxesLimit
 				&& (!empty($mailbox) ? (!in_array((int)$mailbox['ID'], $sharedMailboxesIds, true)) : true))
 			{
 				$this->arResult['FORBIDDEN_TO_SHARE_MAILBOX'] = true;
@@ -485,7 +465,7 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 		{
 			$mailboxSyncManager = new Mail\Helper\Mailbox\MailboxSyncManager($mailbox['USER_ID']);
 			$this->arResult['LAST_MAIL_CHECK_DATE'] = $mailboxSyncManager->getLastMailboxSyncTime($mailbox['ID']);
-			$this->arResult['LAST_MAIL_CHECK_STATUS'] = $mailboxSyncManager->getStoredConnectionStatus((int)$mailbox['ID']);
+			$this->arResult['LAST_MAIL_CHECK_STATUS'] = $mailboxSyncManager->getCachedConnectionStatus($mailbox['ID']);
 		}
 
 		$this->arResult['MICROSOFT_SERVICE_NAMES'] = $this->getMicrosoftServiceNames();
@@ -497,65 +477,15 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 
 		$this->arParams['SERVICE']['IS_SMTP_SWITCHER_CHECKED'] = $this->arResult['LOCK_SMTP'] === true || $this->isSmtpSwitcherChecked();
 		$this->arParams['SENDER_NAME'] = $this->getSenderName($mailbox['USERNAME'] ?? '', $mailbox['USER_ID'] ?? null);
-		$this->arParams['USE_SENDER_NAME'] = ($mailbox['USE_SENDER_NAME'] ?? null) === 'Y';
+		$this->arParams['USE_SENDER_NAME'] = $mailbox['USE_SENDER_NAME'] === 'Y';
 
 		$this->arParams['OWNER_ACCESS_CODE']
 			= !empty($mailbox['USER_ID'])
 				? self::ACCESS_CODE_USER_PREFIX . (int)$mailbox['USER_ID']
-				: '';
-
-		if (Feature::isMailboxConfigRedesignAvailable())
-		{
-			$this->includeComponentTemplate('mailbox_config');
-
-			return;
-		}
+				: ''
+		;
 
 		$this->includeComponentTemplate('edit');
-	}
-
-	protected function crmMassAction(): void
-	{
-		if (!Feature::isMailboxGridBulkActionsAvailable())
-		{
-			$this->includeComponentTemplate('access_denied');
-
-			return;
-		}
-
-		global $APPLICATION;
-
-		if (!MailboxAccess::hasCurrentUserAccessToViewMailboxIntegrationCrm())
-		{
-			$this->includeComponentTemplate('access_denied');
-
-			return;
-		}
-
-		$APPLICATION->setTitle(Loc::getMessage('MAIL_CLIENT_CRM_MASS_TITLE'));
-
-		$rawIds = (string)($this->request->getQuery('ids') ?? '');
-		$mailboxIds = [];
-		if ($rawIds !== '')
-		{
-			foreach (explode(',', $rawIds) as $idStr)
-			{
-				$id = (int)trim($idStr);
-				if ($id > 0)
-				{
-					$mailboxIds[] = $id;
-				}
-			}
-		}
-
-		$settingsConfig = MailboxSettingsConfig::getClientConfig();
-
-		$this->arParams['CRM_MASS_MAILBOX_IDS'] = $mailboxIds;
-		$this->arParams['CRM_AVAILABLE'] = $settingsConfig['crmAvailable'];
-		$this->arParams['CAN_EDIT_CRM_INTEGRATION'] = $settingsConfig['canEditCrmIntegration'];
-		$this->arParams['CRM_SETTINGS_CONFIG'] = $settingsConfig;
-
-		$this->includeComponentTemplate('crm_mass_config');
 	}
 
 	public function checkAvailabilityEMailAction($serviceId,$email,$oauthUid)
@@ -719,32 +649,8 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 			$dto->skipConnectionValidation = true;
 		}
 
-		$request = Main\Context::getCurrent()->getRequest();
-		$parameters = $request->getPostList()->toArray() + $request->getJsonList()->toArray();
-		$hasExpectedGeneration = array_key_exists('expectedSourceGenerationId', $parameters);
-		$expectedGeneration = $parameters['expectedSourceGenerationId'] ?? null;
-		if (is_string($expectedGeneration) && preg_match('/^(0|[1-9][0-9]*)$/D', $expectedGeneration))
-		{
-			$expectedGeneration = filter_var($expectedGeneration, FILTER_VALIDATE_INT);
-		}
-		if ($expectedGeneration !== null && (!is_int($expectedGeneration) || $expectedGeneration < 0))
-		{
-			$this->error(new Main\Error(
-				(string)Loc::getMessage('MAIL_CLIENT_FORM_ERROR'),
-				Mail\Helper\Dto\MailboxConnect\GeneralSettingsPatch::ERROR_INVALID_PATCH,
-			));
-
-			return;
-		}
-
 		$mailboxConnector = new MailboxConnector();
-		$result = $mailboxConnector->updateMailbox(
-			$mailboxId,
-			$dto,
-			expectedSourceGenerationId: $expectedGeneration,
-			hasExpectedSourceGenerationId: $hasExpectedGeneration,
-			requestedFields: $fields,
-		);
+		$result = $mailboxConnector->updateMailbox($mailboxId, $dto);
 
 		if (!$mailboxConnector->getSuccess())
 		{
@@ -764,11 +670,39 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 	 */
 	public function deleteAction($id)
 	{
-		$result = MailboxConnector::deleteMailbox((int)$id);
-		if (!$result->isSuccess())
+		global $USER;
+
+		$mailbox = Mail\MailboxTable::getList([
+			'filter' => [
+				'=ID' => $id,
+				'=ACTIVE' => 'Y',
+				'=SERVER_TYPE' => 'imap',
+			],
+		])->fetch();
+
+		if (empty($mailbox))
 		{
-			$this->error($result->getErrors()[0]);
+			$this->error(Loc::getMessage('MAIL_CLIENT_ELEMENT_NOT_FOUND'));
+
+			return;
 		}
+
+		$canManage = Mail\Helper\MailboxAccess::hasCurrentUserAccessToEditMailbox($mailbox['ID']);
+		if (!$canManage)
+		{
+			$this->error(Loc::getMessage('MAIL_CLIENT_DENIED'));
+
+			return;
+		}
+
+		\CMailbox::update($mailbox['ID'], ['ACTIVE' => 'N']);
+		self::deleteMailboxSender((int)$mailbox['ID'], $mailbox['EMAIL']);
+
+		\CUserCounter::clear($USER->getId(), 'mail_unseen', $mailbox['LID']);
+		$mailboxSyncManager = new \Bitrix\Mail\Helper\Mailbox\MailboxSyncManager($mailbox['USER_ID']);
+		$mailboxSyncManager->deleteSyncData($mailbox['ID']);
+
+		\CAgent::addAgent(sprintf('Bitrix\Mail\Helper::deleteMailboxAgent(%u);', $mailbox['ID']), 'mail', 'N', 60);
 	}
 
 	protected function error($error, $isOAuth = false, $isSender = false)
@@ -828,10 +762,6 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 			}
 
 		}
-		elseif ($error instanceof Main\Error)
-		{
-			$this->errorCollection[] = $error;
-		}
 		else
 		{
 			$this->errorCollection[] = new Main\Error($error);
@@ -888,7 +818,6 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 				'mail.ru' => Loc::getMessage('MAIL_MAILBOX_SERVICE_NAME_MAILRU'),
 				'office365' => Loc::getMessage('MAIL_MAILBOX_SERVICE_NAME_OFFICE365'),
 				'other' => Loc::getMessage('MAIL_MAILBOX_SERVICE_NAME_IMAP_MSGVER_1'),
-				'mailhost' => Loc::getMessage('MAIL_MAILBOX_SERVICE_NAME_MAILHOST'),
 				default => ucfirst($mailbox['name']),
 			};
 		}
@@ -1001,20 +930,10 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 				continue;
 			}
 
-			$parentId = (int)($sender['PARENT_ID'] ?? 0);
-			if (
-				$sender['PARENT_MODULE_ID'] === 'mail'
-				&& $parentId > 0
-				&& $parentId !== $mailboxId
-			)
-			{
-				continue;
-			}
-
 			if ($sender['PARENT_MODULE_ID'] !== 'mail' || (int)$sender['PARENT_ID'] !== $mailboxId)
 			{
-				Main\Mail\Internal\SenderTable::update(
-					(int)$sender['ID'],
+				Sender::updateSender(
+					$sender['ID'],
 					[
 						'PARENT_MODULE_ID' => 'mail',
 						'PARENT_ID' => $mailboxId,
@@ -1043,17 +962,43 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 		return Sender\UserSenderDataProvider::getUserFormattedName($userId) ?? '';
 	}
 
+	private static function deleteMailboxSender(int $mailboxId): void
+	{
+		$senders = Sender::getByParentId($mailboxId);
+		$senderIds = [];
+		$emails = [];
+		foreach ($senders as $sender)
+		{
+			$senderIds[] = (int)$sender['ID'];
+			if (!in_array($sender['EMAIL'], $emails, true))
+			{
+				$emails[] = $sender['EMAIL'];
+			}
+		}
+
+		if (!empty($senderIds))
+		{
+			Main\Mail\Sender::delete($senderIds);
+		}
+
+		foreach ($emails as $email)
+		{
+			Main\Mail\Sender::clearCustomSmtpCache($email);
+		}
+	}
+
 	private function prepareToolbarButton(bool $isMainMailPage = true): void
 	{
 		$button = $this->createMailboxGridButton()
 			?? $this->createMassConnectButton()
-			?? $this->createConnectionRequestButton();
+			?? $this->createConnectionRequestButton()
+		;
 
 		$isConnectionRequest = $this->arParams['IS_CONNECTION_REQUEST_BUTTON'] ?? false;
 
 		if (!$isConnectionRequest && !$isMainMailPage)
 		{
-			return;
+			$button = $this->createConnectionRequestButton();
 		}
 
 		if ($isConnectionRequest)
@@ -1097,23 +1042,13 @@ class CMailClientConfigComponent extends CBitrixComponent implements Main\Engine
 			'limit_v2_mail_mailboxes_management_grid',
 		);
 
-		$buttonCounter = $this->getMailboxGridButtonCounter((int)CurrentUser::get()->getId());
-		if ($buttonCounter > 0)
+		$pendingCount = (new Mail\Helper\Mailbox\MailboxConnectionRequestService())->getPendingCount();
+		if ($pendingCount > 0)
 		{
-			$button->setCounter($buttonCounter);
+			$button->setCounter($pendingCount);
 		}
 
 		return $button;
-	}
-
-	private function getMailboxGridButtonCounter(int $userId): int
-	{
-		if ($userId <= 0)
-		{
-			return 0;
-		}
-
-		return (new MailboxGridCounterAggregator())->getButtonCounter($userId);
 	}
 
 	private function createMassConnectButton(): ?Button

@@ -22,7 +22,6 @@ export const ChatType = Object.freeze({
 	generalChannel: 'generalChannel',
 	comment: 'comment',
 	collab: 'collab',
-	vibecodeApp: 'vibecodeApp',
 });
 
 export type ChatTypeItem = $Values<typeof ChatType>;
@@ -46,5 +45,3 @@ export const DialogAlignment = Object.freeze({
 });
 
 export const DialogIdChatPrefix = 'chat';
-
-export const TempAiAssistantPrefix = 'temp-ai-assistant';

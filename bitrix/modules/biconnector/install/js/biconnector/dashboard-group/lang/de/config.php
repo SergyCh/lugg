@@ -6,7 +6,6 @@ $MESS["BI_GROUP_EMPTY_TITLE"] = "In dieser Gruppe gibt es keine Dashboards.";
 $MESS["BI_GROUP_NAME_NEW"] = "Neue Gruppe";
 $MESS["BI_GROUP_SAVE"] = "Speichern";
 $MESS["BI_GROUP_SAVE_CANCEL_MSGVER_1"] = "Abbrechen";
-$MESS["BI_GROUP_SAVE_ERROR"] = "Die Gruppe konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.";
 $MESS["BI_GROUP_SAVE_WARN_DONT_SHOW"] = "Nicht mehr anzeigen";
 $MESS["BI_GROUP_SAVE_WARN_NO"] = "Nein";
 $MESS["BI_GROUP_SAVE_WARN_TEXT_MSGVER_1"] = "Möchten Sie dieses Dashboard wirklich aus der Gruppe entfernen? Sie können dabei den Zugriff auf das Dashboard verlieren.";

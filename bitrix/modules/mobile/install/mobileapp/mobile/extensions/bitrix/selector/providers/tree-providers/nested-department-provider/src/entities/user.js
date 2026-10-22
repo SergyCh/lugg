@@ -15,13 +15,6 @@ jn.define('selector/providers/tree-providers/nested-department-provider/src/enti
 	 */
 	class UserEntity extends BaseEntity
 	{
-		constructor(options = {})
-		{
-			super();
-
-			this.options = options;
-		}
-
 		static getId()
 		{
 			return 'user';
@@ -32,7 +25,6 @@ jn.define('selector/providers/tree-providers/nested-department-provider/src/enti
 			return {
 				emailUsers: true,
 				inviteEmployeeLink: false,
-				...this.options,
 			};
 		}
 

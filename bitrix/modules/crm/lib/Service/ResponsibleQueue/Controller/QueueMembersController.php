@@ -290,10 +290,10 @@ final class QueueMembersController
 	private function getDepartmentUsersList(int $departmentId): array
 	{
 		$subDepartments = DepartmentQueries::getInstance()
-			->getIntranetSubDepartmentsAccessCodesIds($departmentId)
+			->getSubDepartmentsAccessCodesIds($departmentId)
 		;
 
-		return DepartmentQueries::getInstance()->getUserIdsByIntranetDepartmentsAccessCodes(
+		return DepartmentQueries::getInstance()->queryUserIdsByDepartments(
 			[...[$departmentId], ...$subDepartments],
 			true
 		);

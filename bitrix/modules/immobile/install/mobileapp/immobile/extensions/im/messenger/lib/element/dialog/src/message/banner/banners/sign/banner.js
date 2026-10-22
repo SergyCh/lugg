@@ -8,89 +8,19 @@ jn.define('im/messenger/lib/element/dialog/message/banner/banners/sign/banner', 
 	const { MessageComponent } = require('im/messenger/const');
 	const { Theme } = require('im/lib/theme');
 	const { transparent } = require('utils/color');
-	const { Type } = require('type');
-	const { Loc } = require('im/messenger/loc');
-
-	// Same value as the parser's NEW_LINE, kept local: that one lives inside another extension's bundle.
-	const NEW_LINE = '\n';
 
 	class SignMessage extends BannerMessage
 	{
-		/**
-		 * @throws {Error} when the message carries no text element to fill
-		 */
 		prepareTextMessage()
 		{
-			if (!Type.isArrayFilled(this.message))
-			{
-				// CreateBannerFactory catches this and renders a plain text message instead
-				throw new Error('SignMessage: the message has no text element to fill.');
-			}
+			const description = this.replacePhrase(this.metaData.description);
 
-			const description = this.replacePhrase(this.resolvePhrase(this.metaData.description));
-			let text = `[color=${Theme.colors.base3}]${description}[/color]`;
-
-			const { userMessage } = this.getMessageComponentParams();
-			if (Type.isStringFilled(userMessage))
-			{
-				text += NEW_LINE + NEW_LINE + this.getUserMessageHeader() + this.styleUserMessage(userMessage);
-			}
-
-			this.message[0].text = text;
+			this.message[0].text = `[color=${Theme.colors.base3}]${description}[/color]`;
 		}
 
-		/**
-		 * Marks where the system text ends and the sender's own text begins. On a portal whose
-		 * language has no such phrase the header is dropped and the text stays visible, the way
-		 * the web card does it: a raw phrase code must never reach the user.
-		 *
-		 * @return {string} the header followed by a line break, or an empty string
-		 */
-		getUserMessageHeader()
-		{
-			const headerCode = 'IMMOBILE_MESSAGE_SIGN_USER_MESSAGE_HEADER';
-			if (!Loc.hasMessage(headerCode))
-			{
-				return '';
-			}
-
-			const header = Loc.getMessage(headerCode);
-
-			return `[b][color=${Theme.colors.base1}]${header}[/color][/b]${NEW_LINE}`;
-		}
-
-		/**
-		 * A card whose text depends on the number of annulled signings declares the
-		 * phrase as a function of that number and picks the plural form itself; every
-		 * other card is a plain string. A message written before the number existed
-		 * carries none, and such an action affected a single signing.
-		 *
-		 * @param {SignBannerPhrase} phrase
-		 * @return {string}
-		 */
-		resolvePhrase(phrase)
-		{
-			if (!Type.isFunction(phrase))
-			{
-				return phrase ?? '';
-			}
-
-			const { annulledCount } = this.getMessageComponentParams();
-
-			return phrase(Type.isNumber(annulledCount) ? annulledCount : 1) ?? '';
-		}
-
-		/**
-		 * The params come from a store getter and every method of the card needs them. A card element
-		 * is built anew on each render, so reading them once per element is enough.
-		 *
-		 * @return {SignBannerComponentParams}
-		 */
 		getMessageComponentParams()
 		{
-			this.componentParams ??= super.getComponentParams();
-
-			return this.componentParams;
+			return super.getComponentParams();
 		}
 
 		setBannerProp()
@@ -98,7 +28,7 @@ jn.define('im/messenger/lib/element/dialog/message/banner/banners/sign/banner', 
 			const { title, buttons, imageName } = this.metaData;
 
 			this.banner = {
-				title: this.resolvePhrase(title),
+				title,
 				imageName,
 				backgroundColor: Theme.colors.chatOtherMessage1,
 				picBackgroundColor: transparent(Theme.colors.accentMainPrimaryalt, 0.2),
@@ -144,42 +74,18 @@ jn.define('im/messenger/lib/element/dialog/message/banner/banners/sign/banner', 
 			return text;
 		}
 
-		/**
-		 * The sender's own words are set in italic to read as a quotation next to the system text.
-		 *
-		 * @param {string} text
-		 * @return {string}
-		 */
-		styleUserMessage(text)
-		{
-			const color = Theme.colors.base1;
-
-			return this.decorateOutsideUrlTags(text, (part) => `[i][color=${color}]${part}[/color][/i]`);
-		}
-
 		static getComponentId()
 		{
 			return MessageComponent.sign;
 		}
 
-		/**
-		 * @return {SignBannerProps}
-		 * @throws {Error} when the bundle has no configuration for the incoming stage
-		 */
 		get metaData()
 		{
 			const configuration = new BannerMessageConfiguration(this.id);
 			const { stageId } = this.getMessageComponentParams();
 			const data = configuration.getMetaData(SignMessage.getComponentId());
-			const stageMetaData = data?.[stageId];
 
-			if (!stageMetaData)
-			{
-				// CreateBannerFactory catches this and renders a plain text message instead
-				throw new Error(`SignMessage: no configuration for stageId "${stageId}".`);
-			}
-
-			return stageMetaData.banner;
+			return data[stageId].banner;
 		}
 	}
 

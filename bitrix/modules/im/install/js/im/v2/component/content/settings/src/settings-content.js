@@ -1,5 +1,5 @@
 import { Logger } from 'im.v2.lib.logger';
-import { SettingsSection } from 'im.v2.const';
+import { Settings } from 'im.v2.const';
 import { Messenger } from 'im.public';
 
 import { SectionList } from './components/section-list';
@@ -18,20 +18,17 @@ export const SettingsContent = {
 			required: true,
 		},
 	},
-	watch:
+	computed:
 	{
-		// layout can be reopened without a section - restore it on every empty entityId
-		entityId: {
-			immediate: true,
-			handler(): void
-			{
-				this.setInitialSection();
-			},
+		sections(): string[]
+		{
+			return Object.keys(Settings);
 		},
 	},
 	created()
 	{
 		Logger.warn('Content: Settings created');
+		this.setInitialSection();
 	},
 	methods:
 	{
@@ -39,7 +36,8 @@ export const SettingsContent = {
 		{
 			if (!this.entityId)
 			{
-				void Messenger.openSettings({ onlyPanel: SettingsSection.appearance });
+				const [firstSection] = this.sections;
+				void Messenger.openSettings({ onlyPanel: firstSection });
 			}
 		},
 		onSectionClick(sectionId: string)

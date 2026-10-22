@@ -200,17 +200,21 @@ abstract class Base extends Crm\Security\Controller
 	protected function preparePermissionAttributes(array $fields): array
 	{
 		$results = [];
-		$assignedByID = $this->extractAssignedByFromFields($fields);
-
+		$assignedByID = isset($fields['ASSIGNED_BY_ID']) ? (int)$fields['ASSIGNED_BY_ID'] : 0;
 		if ($assignedByID > 0)
 		{
-			$assignedBasedEntityAttributes = \Bitrix\Crm\Service\Container::getInstance()
+			$results[] = "U{$assignedByID}";
+
+			$userAttrs = \Bitrix\Crm\Service\Container::getInstance()
 				->getUserPermissions($assignedByID)
 				->getAttributesProvider()
 				->getEntityAttributes()
 			;
 
-			$results = array_merge($results, $assignedBasedEntityAttributes);
+			if (isset($userAttrs['INTRANET']) && is_array($userAttrs['INTRANET']))
+			{
+				$results = array_merge($results, $userAttrs['INTRANET']);
+			}
 		}
 
 		if (isset($fields['OPENED']) && $fields['OPENED'] === 'Y')

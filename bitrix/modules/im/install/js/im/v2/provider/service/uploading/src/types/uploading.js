@@ -1,3 +1,26 @@
+export type FileFromDisk = {
+	id: string;
+	name: string;
+	type: string;
+	size: string;
+	sizeInt: string;
+	modifyBy: string;
+	modifyDate: string;
+	modifyDateInt: number;
+	ext: string;
+	fileType: string;
+};
+
+export type MessageWithFile = {
+	tempMessageId?: string,
+	tempFileId: string,
+	file: FileFromDisk | File,
+	dialogId: string,
+	chatId?: number,
+	uploaderId: string,
+	sendAsFile: boolean,
+}
+
 export type FileCommitParams = {
 	temporaryFileId: string,
 	tempMessageId: string,
@@ -5,8 +28,7 @@ export type FileCommitParams = {
 	realFileId: number,
 	fromDisk: boolean,
 	sendAsFile: boolean,
-	messageText: string,
-	replyId?: number,
+	messageText: string
 }
 
 export type UploadFilesParams = {
@@ -18,32 +40,9 @@ export type UploadFilesParams = {
 	maxParallelUploads: number,
 }
 
-export type AddFilesResult = {
-	uploaderFiles: Array<Object>,
-	uploaderId: string,
-	loadAllComplete: Promise<any>,
-	uploadAllComplete: Promise<any>,
-}
-
-export type PreviewSessionOrigin = 'local' | 'disk';
-
-export type PreviewSession = {
-	uploaderId: string,
-	origin: PreviewSessionOrigin,
-}
-
-export type CreatePreviewSessionParams = {
+export type UploadParams = {
+	files: Array<File | Blob>,
 	dialogId: string,
-	origin?: PreviewSessionOrigin,
-}
-
-export type AddFilesToPreviewSessionParams = {
-	sessionId: string,
-	files: File[],
-	sendAsFile?: boolean,
-}
-
-export type RemoveFileFromPreviewSessionParams = {
-	sessionId: string,
-	fileId: string,
+	autoUpload: boolean,
+	sendAsFile: boolean,
 }

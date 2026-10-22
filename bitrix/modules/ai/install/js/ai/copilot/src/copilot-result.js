@@ -3,13 +3,11 @@ import { Tag } from 'main.core';
 export class CopilotResult
 {
 	#container: HTMLElement;
-	#contentContainer: HTMLElement;
 	#rawResult: string;
 
 	render(): HTMLElement
 	{
-		this.#contentContainer = Tag.render`<div class="ai__copilot-result-content"></div>`;
-		this.#container = Tag.render`<div class="ai__copilot-result">${this.#contentContainer}</div>`;
+		this.#container = Tag.render`<div class="ai__copilot-result"></div>`;
 		this.#rawResult = '';
 
 		return this.#container;
@@ -18,15 +16,13 @@ export class CopilotResult
 	addResult(result: string, resultPreview: ?string): void
 	{
 		this.#rawResult = result;
-		this.#contentContainer.innerHTML += resultPreview ?? result;
-		this.#container.classList.toggle('--has-content', this.#contentContainer.hasChildNodes());
+		this.#container.innerHTML += resultPreview ?? result;
 	}
 
 	clearResult(): void
 	{
 		this.#rawResult = '';
-		this.#contentContainer.innerHTML = '';
-		this.#container.classList.remove('--has-content');
+		this.#container.innerHTML = '';
 	}
 
 	getResult(): string

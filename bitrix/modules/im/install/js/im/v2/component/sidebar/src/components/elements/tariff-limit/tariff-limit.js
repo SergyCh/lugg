@@ -1,8 +1,9 @@
-import { TariffManager } from 'im.v2.lib.feature';
+import { FeatureManager } from 'im.v2.lib.feature';
 import { Analytics } from 'im.v2.lib.analytics';
-import { type ImModelChat } from 'im.v2.model';
 
 import './tariff-limit.css';
+
+import type { ImModelChat } from 'im.v2.model';
 
 // @vue/component
 export const TariffLimit = {
@@ -26,17 +27,17 @@ export const TariffLimit = {
 		},
 		title(): string
 		{
-			return TariffManager.chatHistory.getLimitTitle();
+			return FeatureManager.chatHistory.getLimitTitle();
 		},
 		preparedDescription(): string
 		{
-			return TariffManager.chatHistory.getLimitSubtitle(true)
+			return FeatureManager.chatHistory.getLimitSubtitle(true)
 				.replace('[action_emphasis]', '<em class="bx-im-sidebar-elements-tariff-limit__description-accent">')
 				.replace('[/action_emphasis]', '</em>');
 		},
 		tooltipText(): string
 		{
-			return TariffManager.chatHistory.getTooltipText();
+			return FeatureManager.chatHistory.getTooltipText();
 		},
 	},
 	watch:
@@ -59,7 +60,7 @@ export const TariffLimit = {
 		onDetailClick()
 		{
 			this.sendAnalyticsOnClick();
-			TariffManager.chatHistory.openFeatureSlider();
+			FeatureManager.chatHistory.openFeatureSlider();
 		},
 		loc(phraseCode: string): string
 		{

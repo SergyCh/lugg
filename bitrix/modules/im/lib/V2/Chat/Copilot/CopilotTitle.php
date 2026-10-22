@@ -26,26 +26,19 @@ class CopilotTitle
 
 	public function markAsCustom(): void
 	{
-		if (!$this->chatId)
-		{
-			return;
-		}
-
-		$chat = Chat::getInstance($this->chatId);
-		Chat\CopilotChat::activateDraftIfNeeded($chat);
-
-		if ($this->isCustom())
+		if (!$this->chatId || $this->isCustom())
 		{
 			return;
 		}
 
 		$this->params->addParamByName(Params::COPILOT_TITLE_IS_CUSTOM, true);
 
-		$this->sendPush($chat);
+		$this->sendPush();
 	}
 
-	protected function sendPush(Chat $chat): void
+	protected function sendPush(): void
 	{
+		$chat = Chat::getInstance($this->chatId);
 		(new SetCopilotTitle($chat))->send();
 	}
 }

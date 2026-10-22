@@ -1,14 +1,7 @@
 export { RestMethod } from './rest';
 export { EventType } from './events';
-export { ChatType, DialogBlockType, DialogScrollThreshold, DialogAlignment, DialogIdChatPrefix, TempAiAssistantPrefix } from './chat';
-export {
-	CopilotRole,
-	CopilotGenerationStatus,
-	AiAssistantSearchBlockName,
-	CopilotSimpleReasoningPlanField,
-	CopilotSimpleReasoningStalePlanLimit,
-} from './copilot';
-export { FileStatus, FileType, FileIconType, FileViewerContext, AudioPlaybackRate, AudioPlaybackState, PlaylistScope } from './file';
+export { ChatType, DialogBlockType, DialogScrollThreshold, DialogAlignment, DialogIdChatPrefix } from './chat';
+export { FileStatus, FileType, FileIconType, FileViewerContext, AudioPlaybackRate, AudioPlaybackState } from './file';
 export {
 	MessageType,
 	MessageComponent,
@@ -28,7 +21,6 @@ export { SidebarDetailBlock, SidebarFileGroups, SidebarFileTabGroups, SidebarMai
 export { Color, ColorToken } from './color';
 export { AttachType, AttachDescription } from './attach';
 export { KeyboardButtonType, KeyboardButtonAction, KeyboardButtonDisplay, KeyboardButtonContext } from './keyboard';
-export { HotkeyCombination } from './hotkey';
 export { DesktopBxLink, LegacyDesktopBxLink, DesktopBroadcastAction, WINDOW_ACTIVATION_DELAY } from './desktop';
 export { LocalStorageKey } from './local-storage';
 export { PlacementType } from './market';
@@ -40,7 +32,7 @@ export { ActionByRole, ChatActionGroup, ActionByUserType } from './chat-action';
 export { BotType, RawBotType, BotCode, BotCommand } from './bot';
 export { Path } from './path';
 export { GetParameter } from './get-params';
-export { TextareaPanelType, TextareaTarget } from './textarea';
+export { TextareaPanelType } from './textarea';
 export { ChatEntityLinkType } from './chat-entity-link';
 export { MultidialogStatus } from './multidialog';
 export { SliderCode } from './slider-code';
@@ -54,11 +46,7 @@ export { DataAttribute } from './data-attributе';
 export { StickerPackType, StickerType } from './sticker';
 export { TabId } from './tab';
 export { SelectorEntity } from './entity-selector';
-export { MessageBuilderPlainColorToken, MessageBuilderBackgroundPlainToken, MessageBuilderGradientColorToken, FormFieldType, AiAssistantThinkingBlockId } from './message-builder';
-export { ParentChatScope } from './parent-chat-scope';
-export { FolderType } from './folder';
-export { AiTaskStatus, AiTaskContentType } from './ai-task';
-export type { AiTaskStatusValue, AiTaskContentTypeValue } from './ai-task';
+export { MessageBuilderPlainColorToken, MessageBuilderGradientColorToken } from './message-builder.js';
 
 export type {
 	OnLayoutChangeEvent,
@@ -88,7 +76,6 @@ export type { RawSettings, RawNotificationSettingsBlock, NotificationSettingsBlo
 
 export type { SidebarMainPanelBlockType } from './sidebar';
 export type { LayoutType } from './layout';
-export type { NavigationMenuItemType } from './navigation';
 export type { RecentTypeItem } from './recent';
 export type { ApplicationContext } from './application';
 export type { ChatTypeItem } from './chat';
@@ -104,20 +91,5 @@ export type {
 	SpaceDividerBlockType,
 	TableBlockType,
 	AiAssistantSearchBlockType,
-	CardBlockType,
-	EventButtonBlockType,
-	LinkButtonBlockType,
-	RequestButtonBlockType,
-	AnyButtonBlock,
-	GalleryBlockType,
-	FormBlockType,
-	FormFieldBlockType,
-	FormFieldOption,
 	AnyBlockType,
 } from './message-builder';
-
-export type { CopilotSimpleReasoningPlan, CopilotSimpleReasoningStep } from './copilot';
-export type { SelectorEntityItem } from './entity-selector';
-export type { FolderTypeItem } from './folder';
-export type { ParentChatIdType } from './parent-chat-scope';
-export type { OpenCollabOptions } from './collab';

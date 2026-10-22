@@ -23,7 +23,7 @@ final class ByUser extends Base
 	{
 		if (empty($this->assignmentIds))
 		{
-			return null;
+			return 1;
 		}
 
 		$indexedArray = array_values($this->assignmentIds);

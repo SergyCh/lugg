@@ -28,11 +28,11 @@ return [
 	'css' => 'dist/copilot-promo-popup.bundle.css',
 	'js' => 'dist/copilot-promo-popup.bundle.js',
 	'rel' => [
-		'main.core',
+		'ui.promo-video-popup',
 		'ui.buttons',
 		'ui.icon-set.api.core',
 		'ui.icon-set.main',
-		'ui.promo-video-popup',
+		'main.core',
 	],
 	'skip_core' => false,
 	'settings' => [

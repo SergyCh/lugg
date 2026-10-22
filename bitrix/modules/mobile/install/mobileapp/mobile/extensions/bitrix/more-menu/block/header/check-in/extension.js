@@ -6,7 +6,6 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 	const { Loc } = require('loc');
 	const { Indent, Color } = require('tokens');
 	const { inAppUrl } = require('in-app-url');
-	const { requireLazy } = require('require-lazy');
 
 	const { Text3, Text4 } = require('ui-system/typography/text');
 	const { IconView, Icon } = require('ui-system/blocks/icon');
@@ -20,17 +19,15 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 	const { createTestIdGenerator } = require('utils/test');
 	const { isEqual } = require('utils/object');
 
-	const CHECK_IN_ANALYTICS_EXTENSION = 'stafftrack:check-in-v3/analytics';
-
 	let StatusEnum = null;
-	let store = null;
-	let selectCurrentUserManualCount = null;
+	let PullCommand = null;
+	let CheckInTypeEnum = null;
 
 	try
 	{
 		StatusEnum = require('stafftrack/model/shift').StatusEnum;
-		store = require('statemanager/redux/store');
-		selectCurrentUserManualCount = require('stafftrack/statemanager/redux/slices/check-in')?.selectCurrentUserManualCount;
+		PullCommand = require('stafftrack/check-in-v2/enums').PullCommand;
+		CheckInTypeEnum = require('stafftrack/check-in-v2/enums').CheckInTypeEnum;
 	}
 	catch (error)
 	{
@@ -49,6 +46,7 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 		 * @param {string} props.testId
 		 * @param {object} props.currentShift
 		 * @param {boolean} props.isNewCheckInEnabled
+		 * @param {number} props.checkInAmount
 		 */
 		constructor(props)
 		{
@@ -56,13 +54,11 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 			this.state = {
 				currentShift: props.currentShift,
 				isNewCheckInEnabled: props.isNewCheckInEnabled,
-				checkInAmount: props.isNewCheckInEnabled ? this.readManualCount() : 0,
+				checkInAmount: props.checkInAmount,
 			};
 
 			this.subscribeToPullEvent = this.subscribeToPullEvent.bind(this);
-			this.handleStoreChange = this.handleStoreChange.bind(this);
 			this.timeUpdateInterval = null;
-			this.unsubscribeStore = null;
 
 			this.getTestId = createTestIdGenerator({
 				prefix: props.testId,
@@ -73,41 +69,25 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 		{
 			BX.addCustomEvent('onPullEvent-stafftrack', this.subscribeToPullEvent);
 			this.startTimeUpdateInterval();
-			if (this.state.isNewCheckInEnabled)
-			{
-				this.unsubscribeStore = store.subscribe(this.handleStoreChange);
-			}
 		}
 
 		componentWillReceiveProps(props)
 		{
+			const nextState = {};
+
 			if (!isEqual(props?.currentShift, this.state.currentShift))
 			{
-				this.setState({ currentShift: props?.currentShift });
+				nextState.currentShift = props?.currentShift;
 			}
 
-			if (props?.isNewCheckInEnabled !== this.state.isNewCheckInEnabled)
+			if (props?.checkInAmount !== this.state.checkInAmount)
 			{
-				if (props?.isNewCheckInEnabled)
-				{
-					if (!this.unsubscribeStore)
-					{
-						this.unsubscribeStore = store.subscribe(this.handleStoreChange);
-					}
-					this.setState({
-						isNewCheckInEnabled: true,
-						checkInAmount: this.readManualCount(),
-					});
-				}
-				else
-				{
-					this.unsubscribeStore?.();
-					this.unsubscribeStore = null;
-					this.setState({
-						isNewCheckInEnabled: false,
-						checkInAmount: 0,
-					});
-				}
+				nextState.checkInAmount = props?.checkInAmount;
+			}
+
+			if (Object.keys(nextState).length > 0)
+			{
+				this.setState(nextState);
 			}
 		}
 
@@ -115,22 +95,6 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 		{
 			BX.removeCustomEvent('onPullEvent-stafftrack', this.subscribeToPullEvent);
 			this.stopTimeUpdateInterval();
-			this.unsubscribeStore?.();
-			this.unsubscribeStore = null;
-		}
-
-		readManualCount()
-		{
-			return selectCurrentUserManualCount(store.getState(), Math.floor(Date.now() / 1000));
-		}
-
-		handleStoreChange()
-		{
-			const count = this.readManualCount();
-			if (count !== this.state.checkInAmount)
-			{
-				this.setState({ checkInAmount: count });
-			}
 		}
 
 		startTimeUpdateInterval()
@@ -157,6 +121,19 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 		 */
 		subscribeToPullEvent(command, params, extra, moduleId)
 		{
+			if (command === PullCommand?.CHECK_IN_ADD.getValue())
+			{
+				const checkIn = params?.checkIn;
+				if (checkIn?.userId === Number(env.userId) && CheckInTypeEnum?.isManual(checkIn?.entityType))
+				{
+					this.setState({
+						checkInAmount: (this.state.checkInAmount || 0) + 1,
+					});
+				}
+
+				return;
+			}
+
 			const shift = params?.shift;
 
 			if (shift?.userId === Number(env.userId))
@@ -205,7 +182,9 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 								flexShrink: 2,
 								marginRight: Indent.XS.toNumber(),
 							},
-							onClick: this.#openCheckIn,
+							onClick: () => {
+								inAppUrl.open('/check-in', {});
+							},
 						},
 						this.renderHeader(),
 						!isNewCheckInEnabled && this.renderStatus(),
@@ -217,28 +196,6 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 					this.renderActions(),
 				),
 			);
-		}
-
-		#openCheckIn = () => {
-			this.#sendDrawerOpen().catch(console.error);
-			inAppUrl.open('/check-in', {});
-		};
-
-		/**
-		 * Analytics ships with stafftrackmobile, so it may be absent while modules are updated independently.
-		 */
-		async #sendDrawerOpen()
-		{
-			const {
-				CheckInV3Analytics,
-				DrawerOpenSectionEnum,
-				DrawerOpenElementEnum,
-			} = await requireLazy(CHECK_IN_ANALYTICS_EXTENSION, false) || {};
-
-			if (CheckInV3Analytics)
-			{
-				CheckInV3Analytics.sendDrawerOpen(DrawerOpenSectionEnum.AVA_MENU, DrawerOpenElementEnum.WORKDAY_WIDGET);
-			}
 		}
 
 		renderIcon()
@@ -255,7 +212,9 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 						height: 40,
 						marginRight: Indent.XS.toNumber(),
 					},
-					onClick: this.#openCheckIn,
+					onClick: () => {
+						inAppUrl.open('/check-in', {});
+					},
 				},
 				Image({
 					testId: this.getTestId('image'),
@@ -409,7 +368,9 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 					text: Loc.getMessage('MORE_MENU_HEADER_CHECK_IN_BUTTON_DEFAULT'),
 					size: ButtonSize.M,
 					design: ButtonDesign.OUTLINE_ACCENT_2,
-					onClick: this.#openCheckIn,
+					onClick: () => {
+						inAppUrl.open('/check-in', {});
+					},
 				});
 			}
 
@@ -419,7 +380,9 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 				leftIcon: Icon.LOCATION,
 				size: ButtonSize.M,
 				design: ButtonDesign.OUTLINE_ACCENT_2,
-				onClick: this.#openCheckIn,
+				onClick: () => {
+					inAppUrl.open('/check-in', {});
+				},
 			});
 		}
 
@@ -441,6 +404,7 @@ jn.define('more-menu/block/header/check-in', (require, exports, module) => {
 		testId: PropTypes.string,
 		currentShift: PropTypes.object,
 		isNewCheckInEnabled: PropTypes.bool,
+		checkInAmount: PropTypes.number,
 	};
 
 	module.exports = {

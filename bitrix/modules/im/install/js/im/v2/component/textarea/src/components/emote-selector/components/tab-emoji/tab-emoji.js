@@ -1,10 +1,9 @@
-import { Extension, Loc, Type } from 'main.core';
+import { Loc } from 'main.core';
 
 import { EventType } from 'im.v2.const';
 import { SmileManager } from 'im.v2.lib.smile-manager';
 
 import { emoji } from './const/emoji';
-import { normalizeRecentEmoji } from './helpers/helpers';
 
 import './css/tab-emoji.css';
 
@@ -23,9 +22,7 @@ export const TabEmoji = {
 	data(): JsonObject
 	{
 		return {
-			excludedEmoji: new Set(),
 			recentEmoji: new Set(),
-			recentEmojiNeedsResave: false,
 		};
 	},
 	computed: {
@@ -41,33 +38,15 @@ export const TabEmoji = {
 
 			return categoryTitles;
 		},
-		visibleEmoji(): Array<JsonObject>
+		visibleRecentEmoji(): Array<String>
 		{
-			return this.emoji.map((category) => {
-				return {
-					...category,
-					emoji: category.emoji.filter((element) => !this.excludedEmoji.has(element.symbol)),
-				};
-			});
-		},
-		visibleRecentEmoji(): Array<string>
-		{
-			const visibleEmoji = [...this.recentEmoji]
-				.filter((symbol) => !this.excludedEmoji.has(symbol))
-			;
+			const visibleEmoji = [...this.recentEmoji];
 
 			return visibleEmoji.slice(0, this.maxRecentEmoji);
 		},
 	},
 	created()
 	{
-		const settings = Extension.getSettings('im.v2.component.textarea');
-		const excludedEmoji = settings.get('emojiPickerExcluded');
-		if (Type.isArray(excludedEmoji) && excludedEmoji.every((symbol) => Type.isString(symbol)))
-		{
-			this.excludedEmoji = new Set(excludedEmoji);
-		}
-
 		const smileManager = SmileManager.getInstance();
 		if (!smileManager.recentEmoji)
 		{
@@ -76,18 +55,15 @@ export const TabEmoji = {
 
 		this.emojiSetTitle = 'emoji';
 		this.emoji = emoji;
-		const { recentEmoji, changed } = normalizeRecentEmoji(smileManager.recentEmoji);
-		this.recentEmoji = recentEmoji;
-		this.recentEmojiNeedsResave = changed;
+		this.recentEmoji = new Set(smileManager.recentEmoji);
 		this.maxRecentEmoji = 18;
 		this.frequentlyUsedLoc = 'IM_TEXTAREA_EMOJI_CATEGORY_FREQUENTLY';
 	},
 	beforeUnmount()
 	{
 		const smileManager = SmileManager.getInstance();
-		const hasNewEmoji = this.recentEmoji.size > smileManager.recentEmoji.size;
 
-		if (this.recentEmojiNeedsResave || hasNewEmoji)
+		if (this.visibleRecentEmoji.length > smileManager.recentEmoji.size)
 		{
 			smileManager.updateRecentEmoji(new Set(this.recentEmoji));
 		}
@@ -111,11 +87,6 @@ export const TabEmoji = {
 		},
 		addEmojiToRecent(symbol: string)
 		{
-			if (this.recentEmoji.size >= this.maxRecentEmoji)
-			{
-				return;
-			}
-
 			this.recentEmoji.add(symbol);
 		},
 		getEmitter(): EventEmitter
@@ -127,7 +98,7 @@ export const TabEmoji = {
 		<div class="bx-im-emoji-content__scope">
 			<div class="bx-im-emoji-content__box">
 				<div
-					v-if="visibleRecentEmoji.length > 0"
+					v-if="recentEmoji.size > 0"
 					class="bx-im-emoji-content__box_category"
 					key="frequently-used"
 				>
@@ -145,7 +116,7 @@ export const TabEmoji = {
 					</span>
 				</div>
 				<div
-					v-for="category in visibleEmoji"
+					v-for="category in emoji"
 					:key="category.id"
 					class="bx-im-emoji-content__box_category"
 				>

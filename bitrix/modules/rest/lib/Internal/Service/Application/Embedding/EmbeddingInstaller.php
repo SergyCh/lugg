@@ -20,18 +20,18 @@ class EmbeddingInstaller
 	/**
 	 * @throws PersistenceException
 	 */
-	public function install(App $app, Embedding $embedding, int $userId = 0): bool
+	public function install(App $app, Embedding $embedding): bool
 	{
-		return $this->installLegacy($app, $embedding, $userId);
+		return $this->installLegacy($app, $embedding);
 	}
 
-	private function installLegacy(App $app, Embedding $embedding, int $userId): bool
+	private function installLegacy(App $app, Embedding $embedding): bool
 	{
 		$server = new CRestServer([]);
 		$reflectedServer = new ReflectionClass($server);
 
 		$this->setServerServiceDescription($server, $reflectedServer);
-		$this->setServerAuthData($server, $reflectedServer, $app->getScope(), $userId);
+		$this->setServerAuthData($server, $reflectedServer, $app->getScope());
 		$this->setServerClientId($server, $reflectedServer, $app->getClientId());
 
 		$convertedParams = $this->convertParams($embedding);

@@ -3,59 +3,32 @@ import 'main.date';
 import { ChatAvatar, AvatarSize, ChatAvatarType } from 'im.v2.component.elements.avatar';
 import { ChatTitle, ChatTitleType } from 'im.v2.component.elements.chat-title';
 import { InputActionIndicator } from 'im.v2.component.list.items.elements.input-action-indicator';
-import { ActionByRole, Settings, Layout, ChatType, ChatEntityLinkType } from 'im.v2.const';
-import 'im.v2.css.classes';
+import { Settings, Layout } from 'im.v2.const';
 import { DateFormatter, DateTemplate } from 'im.v2.lib.date-formatter';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { RecentManager } from 'im.v2.lib.recent';
 import { LayoutManager } from 'im.v2.lib.layout';
-import { PermissionManager } from 'im.v2.lib.permission';
 import { type ImModelRecentItem, type ImModelChat, type ImModelLayout } from 'im.v2.model';
 
-import { AvatarCounter } from './components/avatar-counter';
 import { ItemCounters } from './components/item-counter';
 import { MessageStatus } from './components/message-status';
 import { MessageText } from './components/message-text/message-text';
-import { OpenAppButton } from './components/open-app-button';
 
 import './css/recent-item.css';
 
 // @vue/component
 export const BaseRecentItem = {
 	name: 'BaseRecentItem',
-	components: {
-		ChatAvatar,
-		ChatTitle,
-		MessageText,
-		MessageStatus,
-		AvatarCounter,
-		ItemCounters,
-		InputActionIndicator,
-		OpenAppButton,
-	},
-	inject: {
-		avatarsOnly: {
-			default: false,
-		},
-	},
+	components: { ChatAvatar, ChatTitle, MessageText, MessageStatus, ItemCounters, InputActionIndicator },
 	props: {
 		item: {
 			type: Object,
 			required: true,
 		},
-		withCounter: {
-			type: Boolean,
-			default: true,
-		},
-		withChildrenCounter: {
+		withCounters: {
 			type: Boolean,
 			default: true,
 		},
 		withMessageStatus: {
-			type: Boolean,
-			default: true,
-		},
-		withPinStatus: {
 			type: Boolean,
 			default: true,
 		},
@@ -66,10 +39,6 @@ export const BaseRecentItem = {
 		withDraft: {
 			type: Boolean,
 			default: true,
-		},
-		forceOwnMessage: {
-			type: Boolean,
-			default: false,
 		},
 	},
 	computed: {
@@ -122,22 +91,6 @@ export const BaseRecentItem = {
 
 			return this.layout.entityId === this.recentItem.dialogId;
 		},
-		accessibleName(): string
-		{
-			// Explicit accessible name = chat title only, so the screen reader announces the
-			// chat instead of reading the whole row (unread counter, indicators, preview).
-			if (this.isSelfChat)
-			{
-				return this.loc('IM_CHAT_TITLE_MY_NOTES');
-			}
-
-			if (this.dialog.type === ChatType.user)
-			{
-				return this.$store.getters['users/get'](this.recentItem.dialogId, true).name;
-			}
-
-			return this.dialog.name;
-		},
 		hasActiveInputAction(): boolean
 		{
 			return this.$store.getters['chats/inputActions/isChatActive'](this.recentItem.dialogId);
@@ -154,39 +107,9 @@ export const BaseRecentItem = {
 		{
 			return this.$store.getters['application/settings/get'](Settings.recent.showLastMessage);
 		},
-		canSend(): boolean
-		{
-			if (this.dialog.isTextareaEnabled === false)
-			{
-				return false;
-			}
-
-			return PermissionManager.getInstance().canPerformActionByRole(
-				ActionByRole.send,
-				this.dialog.dialogId,
-			);
-		},
-		isDraftActive(): boolean
-		{
-			return this.withDraft && this.canSend && Boolean(this.recentItem.draft.text);
-		},
 		invitation(): { isActive: boolean, originator: number, canResend: boolean }
 		{
 			return this.recentItem.invitation;
-		},
-		openAppUrl(): string
-		{
-			if (!FeatureManager.isFeatureAvailable(Feature.isVibecodeAppOpenButtonAvailable))
-			{
-				return '';
-			}
-
-			if (this.avatarsOnly || this.dialog.entityLink?.type !== ChatEntityLinkType.vibecodeApp)
-			{
-				return '';
-			}
-
-			return this.dialog.entityLink.url ?? '';
 		},
 		wrapClasses(): { [string]: boolean }
 		{
@@ -198,14 +121,8 @@ export const BaseRecentItem = {
 		},
 	},
 	methods: {
-		formatDate(date: ?Date): string
+		formatDate(date): string
 		{
-			// у элемента может не быть даты вовсе (например, канал без сообщений и активности)
-			if (!date)
-			{
-				return '';
-			}
-
 			return DateFormatter.formatByTemplate(date, DateTemplate.recent);
 		},
 		loc(phraseCode: string): string
@@ -214,35 +131,20 @@ export const BaseRecentItem = {
 		},
 	},
 	template: `
-		<div
-			:data-id="recentItem.dialogId"
-			:data-testid="'im-recent-item-' + recentItem.dialogId"
-			:class="wrapClasses"
-			class="bx-im-list-recent-item__wrap --focus-visible"
-			role="button"
-			tabindex="-1"
-			:aria-current="isChatSelected"
-			:aria-label="accessibleName"
-		>
+		<div :data-id="recentItem.dialogId" :class="wrapClasses" class="bx-im-list-recent-item__wrap">
 			<div class="bx-im-list-recent-item__container">
 				<div class="bx-im-list-recent-item__avatar_container">
 					<div v-if="invitation.isActive" class="bx-im-list-recent-item__avatar_invitation"></div>
 					<div v-else class="bx-im-list-recent-item__avatar_content">
-						<ChatAvatar
-							:avatarDialogId="recentItem.dialogId"
-							:contextDialogId="recentItem.dialogId"
-							:size="AvatarSize.XL"
+						<ChatAvatar 
+							:avatarDialogId="recentItem.dialogId" 
+							:contextDialogId="recentItem.dialogId" 
+							:size="AvatarSize.XL" 
 							:withSpecialTypeIcon="!hasActiveInputAction"
 							:customType="avatarType"
 						/>
 						<InputActionIndicator v-if="showActiveInputAction" />
 					</div>
-					<AvatarCounter
-						v-if="avatarsOnly"
-						:item="recentItem"
-						:isChatMuted="dialog.isMuted"
-						:isSelected="isChatSelected"
-					/>
 				</div>
 				<div class="bx-im-list-recent-item__content_container">
 					<div class="bx-im-list-recent-item__content_header">
@@ -256,41 +158,17 @@ export const BaseRecentItem = {
 							/>
 						</slot>
 						<div class="bx-im-list-recent-item__date">
-							<MessageStatus 
-								v-if="withMessageStatus" 
-								:item="item" 
-								:isDraftActive="isDraftActive" 
-								:isSelected="isChatSelected" 
-							/>
+							<MessageStatus v-if="withMessageStatus" :item="item" />
 							<span>{{ formattedDate }}</span>
 						</div>
 					</div>
 					<div class="bx-im-list-recent-item__content_bottom">
-						<MessageText
-							:item="recentItem"
-							:isDraftActive="isDraftActive"
-							:forceOwnMessage="forceOwnMessage"
-						/>
+						<MessageText :item="recentItem" :withDraft="withDraft" />
 						<ItemCounters
-							v-if="withCounter || openAppUrl"
-							:withCounter="withCounter"
-							:compactMode="Boolean(openAppUrl)"
-							:withPinStatus="withPinStatus && !openAppUrl"
-							:withChildrenCounter="withChildrenCounter"
+							v-if="withCounters"
 							:item="recentItem"
 							:isChatMuted="dialog.isMuted"
-							:isSelected="isChatSelected"
-						>
-							<template #default="{ withUnreadBadge }">
-								<OpenAppButton
-									v-if="openAppUrl"
-									:url="openAppUrl"
-									:dialogId="recentItem.dialogId"
-									:withUnreadBadge="withUnreadBadge"
-									:isChatMuted="dialog.isMuted"
-								/>
-							</template>
-						</ItemCounters>
+						/>
 					</div>
 				</div>
 			</div>

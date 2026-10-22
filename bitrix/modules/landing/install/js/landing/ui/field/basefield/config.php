@@ -8,10 +8,10 @@ return [
 	'css' => 'dist/basefield.bundle.css',
 	'js' => 'dist/basefield.bundle.js',
 	'rel' => [
-		'landing.ui.component.internal',
+		'ui.design-tokens',
 		'main.core',
 		'main.core.events',
-		'ui.design-tokens',
+		'landing.ui.component.internal',
 	],
 	'skip_core' => false,
 ];

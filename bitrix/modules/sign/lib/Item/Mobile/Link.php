@@ -65,7 +65,7 @@ class Link implements Item
 
 	public function isGoskey(): bool
 	{
-		return ProviderCode::isGoskeyProvider($this->providerCode);
+		return $this->providerCode === ProviderCode::GOS_KEY;
 	}
 
 	public function isExternal(): bool

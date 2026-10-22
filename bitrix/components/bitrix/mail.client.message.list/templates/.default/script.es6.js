@@ -3,7 +3,6 @@ import { EventEmitter } from 'main.core.events';
 import { Button, AirButtonStyle } from 'ui.buttons';
 
 import { Avatar } from 'mail.avatar';
-import { getMigrationState } from 'mail.migration-state';
 import { MessageGrid } from 'mail.messagegrid';
 
 import { Counters } from './src/js/counters.es6';
@@ -31,57 +30,6 @@ let errorBox;
 let syncButtonWrapper;
 let sortButtonWrapper;
 let currentFolderSortMode = 'default';
-
-const MIGRATION_BLOCKED_ERROR_CODE = 'MAILBOX_MIGRATION_ACTION_BLOCKED';
-
-function hasErrorCode(error, code)
-{
-	const errors = Type.isArray(error?.errors) ? error.errors : [error];
-
-	return errors.some((item) => item?.code === code);
-}
-
-export function changeFolderSortMode({
-	mailboxId,
-	mode,
-	getCurrentMode,
-	applyMode,
-	closeMenu,
-	request,
-	notify,
-})
-{
-	const previousMode = getCurrentMode();
-	closeMenu();
-
-	if (mailboxId > 0 && getMigrationState(mailboxId).isActive())
-	{
-		notify(Loc.getMessage('MAIL_MIGRATION_ACTION_UNAVAILABLE'));
-
-		return Promise.resolve(false);
-	}
-
-	applyMode(mode);
-
-	return request('mail.mailboxsettings.saveFolderSortMode', {
-		data: { mailboxId, mode },
-	}).then(() => true).catch((error) => {
-		notify(Loc.getMessage(
-			hasErrorCode(error, MIGRATION_BLOCKED_ERROR_CODE)
-				? 'MAIL_MIGRATION_ACTION_UNAVAILABLE'
-				: 'MAIL_FOLDER_SORT_MODE_SAVE_ERROR',
-		));
-
-		// A later switch to another mode superseded this request: keep the
-		// newer choice instead of rolling back to the stale mode.
-		if (getCurrentMode() === mode)
-		{
-			applyMode(previousMode);
-		}
-
-		return false;
-	});
-}
 
 let selectedIdsForRecovery = {};
 
@@ -113,24 +61,9 @@ Event.ready(() => {
 		},
 	});
 
-	syncButtonWrapper?.replaceChildren(syncButton.getContainer());
+	syncButtonWrapper.replaceChildren(syncButton.getContainer());
 
 	sortButtonWrapper = document.querySelector('[data-role="mail-folder-sort-button-wrapper"]');
-
-	// Reflect the active sort mode on the button (a drag switches it to 'manual').
-	EventEmitter.subscribe('BX.Mail.FolderSort:onChange', (event) => {
-		const mode = event.data?.mode;
-		if (!mode)
-		{
-			return;
-		}
-
-		currentFolderSortMode = mode;
-		if (sortButtonWrapper)
-		{
-			sortButtonWrapper.dataset.sortMode = mode;
-		}
-	});
 
 	const sortButton = new Button({
 		className: 'mail-folder-sort-button',
@@ -149,11 +82,6 @@ Event.ready(() => {
 				{ id: 'alpha_desc', text: Loc.getMessage('MAIL_FOLDER_SORT_ALPHA_DESC') },
 			];
 
-			if (Loc.getMessage('MAIL_FOLDER_MANUAL_SORTING_AVAILABLE') === 'Y')
-			{
-				sortModes.push({ id: 'manual', text: Loc.getMessage('MAIL_FOLDER_SORT_MANUAL') });
-			}
-
 			const menuItems = [
 				{
 					delimiter: true,
@@ -164,22 +92,17 @@ Event.ready(() => {
 					dataset: { testId: `mail_sort-menu__item_${mode.id}` },
 					className: currentFolderSortMode === mode.id ? 'menu-popup-item-accept' : '',
 					onclick() {
-						const mailboxId = parseInt(Loc.getMessage('MAIL_MAILBOX_ID'), 10);
-						void changeFolderSortMode({
-							mailboxId,
-							mode: mode.id,
-							getCurrentMode: () => currentFolderSortMode,
-							applyMode: (nextMode) => {
-								currentFolderSortMode = nextMode;
-								if (sortButtonWrapper)
-								{
-									sortButtonWrapper.dataset.sortMode = nextMode;
-								}
-								EventEmitter.emit('BX.Mail.FolderSort:onChange', { mode: nextMode });
+						currentFolderSortMode = mode.id;
+						sortButtonWrapper.dataset.sortMode = mode.id;
+						BX.Main.MenuManager.destroy(sortMenuId);
+						EventEmitter.emit('BX.Mail.FolderSort:onChange', { mode: mode.id });
+						BX.ajax.runAction('mail.mailboxsettings.saveFolderSortMode', {
+							data: {
+								mailboxId: parseInt(Loc.getMessage('MAIL_MAILBOX_ID'), 10),
+								mode: mode.id,
 							},
-							closeMenu: () => BX.Main.MenuManager.destroy(sortMenuId),
-							request: (...args) => BX.ajax.runAction(...args),
-							notify: (content) => BX.UI?.Notification?.Center?.notify({ content }),
+						}).catch((response) => {
+							console.error('Failed to save folder sort mode', response);
 						});
 					},
 				})),
@@ -211,28 +134,25 @@ Event.ready(() => {
 		},
 	});
 
-	if (sortButtonWrapper)
+	sortButtonWrapper.replaceChildren(sortButton.getContainer());
+
+	if (currentFolderSortMode !== 'default')
 	{
-		sortButtonWrapper.replaceChildren(sortButton.getContainer());
+		sortButtonWrapper.dataset.sortMode = currentFolderSortMode;
+		EventEmitter.emit('BX.Mail.FolderSort:onChange', { mode: currentFolderSortMode });
+	}
 
-		if (currentFolderSortMode !== 'default')
-		{
-			sortButtonWrapper.dataset.sortMode = currentFolderSortMode;
-			EventEmitter.emit('BX.Mail.FolderSort:onChange', { mode: currentFolderSortMode });
-		}
-
-		if (Loc.getMessage('MAIL_NEED_SHOW_FOLDER_SORT_GUIDE') === 'Y')
-		{
-			(new BX.Mail.MailGuide({
-				id: 'mail-folder-sort-guide',
-				title: Loc.getMessage('MAIL_FOLDER_SORT_GUIDE_TITLE'),
-				description: Loc.getMessage('MAIL_FOLDER_SORT_GUIDE_DESCRIPTION'),
-				bindElement: sortButton.getContainer(),
-				addHighlighter: true,
-				showImage: false,
-				userOptionName: 'folder_sort_guide_shown',
-			})).show();
-		}
+	if (Loc.getMessage('MAIL_NEED_SHOW_FOLDER_SORT_GUIDE') === 'Y')
+	{
+		(new BX.Mail.MailGuide({
+			id: 'mail-folder-sort-guide',
+			title: Loc.getMessage('MAIL_FOLDER_SORT_GUIDE_TITLE'),
+			description: Loc.getMessage('MAIL_FOLDER_SORT_GUIDE_DESCRIPTION'),
+			bindElement: sortButton.getContainer(),
+			addHighlighter: true,
+			showImage: false,
+			userOptionName: 'folder_sort_guide_shown',
+		})).show();
 	}
 
 	EventEmitter.subscribe('BX.Main.Grid:onBeforeReload', (event) => {
@@ -262,10 +182,7 @@ Event.ready(() => {
 			{
 				setTimeout(
 					() => {
-						if (grid.getRows().getSelected().length > 0)
-						{
-							EventEmitter.emit(window, 'Grid::thereSelectedRows');
-						}
+						EventEmitter.emit(window, 'Grid::thereSelectedRows');
 					},
 					0,
 				);
@@ -279,19 +196,16 @@ Event.ready(() => {
 
 	sliderPage = document.getElementsByClassName('ui-slider-page')[0];
 	progressBar = document.querySelector('[data-role="mail-progress-bar"]');
-	if (sliderPage && progressBar)
-	{
-		sliderPage.insertBefore(progressBar, sliderPage.firstChild);
-		errorBox = document.querySelector('[data-role="error-box"]');
+	sliderPage.insertBefore(progressBar, sliderPage.firstChild);
+	errorBox = document.querySelector('[data-role="error-box"]');
 
-		namespaceMailHome.ProgressBar = new ProgressBar(progressBar);
+	namespaceMailHome.ProgressBar = new ProgressBar(progressBar);
 
-		namespaceMailHome.ProgressBar.setSyncButton(syncButton);
-		namespaceMailHome.ProgressBar.setErrorBoxNode(document.querySelector('[data-role="error-box"]'));
-		namespaceMailHome.ProgressBar.setErrorTextNode(document.querySelector('[data-role="error-box-text"]'));
-		namespaceMailHome.ProgressBar.setErrorHintNode(document.querySelector('[data-role="error-box-hint"]'));
-		namespaceMailHome.ProgressBar.setErrorTitleNode(document.querySelector('[data-role="error-box-title"]'));
-	}
+	namespaceMailHome.ProgressBar.setSyncButton(syncButton);
+	namespaceMailHome.ProgressBar.setErrorBoxNode(document.querySelector('[data-role="error-box"]'));
+	namespaceMailHome.ProgressBar.setErrorTextNode(document.querySelector('[data-role="error-box-text"]'));
+	namespaceMailHome.ProgressBar.setErrorHintNode(document.querySelector('[data-role="error-box-hint"]'));
+	namespaceMailHome.ProgressBar.setErrorTitleNode(document.querySelector('[data-role="error-box-title"]'));
 });
 
 BX.ready(() => {

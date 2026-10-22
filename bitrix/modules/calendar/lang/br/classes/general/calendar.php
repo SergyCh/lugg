@@ -116,7 +116,6 @@ $MESS["EC_CALENDAR_DEL_ERROR"] = "Erro ao excluir do calendário.";
 $MESS["EC_CALENDAR_ERROR_CHAT_USER_NOT_FOUND"] = "Erro! Apenas um participante do evento pode criar um bate-papo";
 $MESS["EC_CALENDAR_IM_NOT_FOUND"] = "O módulo Web Messenger não está instalado.";
 $MESS["EC_CALENDAR_SAVE_ERROR"] = "Erro ao salvar o calendário.";
-$MESS["EC_CALENDAR_TIMEZONE_SETTINGS_HINT"] = "Abra seu perfil do usuário para alterar o fuso horário.";
 $MESS["EC_CALENDAR_TO_EXCH"] = "Sincronizar o Calendário com o Microsoft Exchange";
 $MESS["EC_CALS_ARE_ABSENT"] = "Nenhum calendário disponível";
 $MESS["EC_CAL_ACCESS_SETTINGS"] = "Permissões de acesso";

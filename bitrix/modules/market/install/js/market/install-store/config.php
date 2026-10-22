@@ -8,9 +8,9 @@ return [
 	'css' => 'dist/install-store.bundle.css',
 	'js' => 'dist/install-store.bundle.js',
 	'rel' => [
-		'main.core',
-		'ui.vue3',
+		'main.polyfill.core',
 		'ui.vue3.pinia',
+		'ui.vue3',
 	],
-	'skip_core' => false,
+	'skip_core' => true,
 ];

@@ -2,6 +2,7 @@ import { type JsonObject } from 'main.core';
 import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { MenuManager } from 'main.popup';
 
+import { Messenger } from 'im.public';
 import { Core } from 'im.v2.application.core';
 import {
 	TitleInput,
@@ -11,10 +12,11 @@ import {
 	CreateChatHeading,
 	SettingsSection,
 	RightsSection,
+	AppearanceSection,
 	ConferenceSection,
 } from 'im.v2.component.content.chat-forms.elements';
 import { EmptyAvatarType } from 'im.v2.component.elements.avatar';
-import { PopupType, ChatType, EventType, Layout, type UserRole, type OnLayoutChangeEvent, type SelectorEntityItem } from 'im.v2.const';
+import { PopupType, ChatType, EventType, Layout, type UserRole, type OnLayoutChangeEvent } from 'im.v2.const';
 import { CreateChatManager, CreatableChatType } from 'im.v2.lib.create-chat';
 import { Notifier } from 'im.v2.lib.notifier';
 import { PermissionManager } from 'im.v2.lib.permission';
@@ -31,6 +33,7 @@ export const ConferenceCreation = {
 		ChatMembersSelector,
 		SettingsSection,
 		RightsSection,
+		AppearanceSection,
 		ConferenceSection,
 		ButtonPanel,
 		CreateChatHeading,
@@ -59,11 +62,12 @@ export const ConferenceCreation = {
 			},
 		};
 	},
-	computed: {
-		ChatType: () => ChatType,
+	computed:
+	{
 		EmptyAvatarType: () => EmptyAvatarType,
 	},
-	watch: {
+	watch:
+	{
 		chatTitle(newValue)
 		{
 			CreateChatManager.getInstance().setChatTitle(newValue);
@@ -89,8 +93,9 @@ export const ConferenceCreation = {
 		}
 		this.saveFields();
 	},
-	methods: {
-		onMembersChange(currentTags: SelectorEntityItem[])
+	methods:
+	{
+		onMembersChange(currentTags: [string, number | string][])
 		{
 			this.chatMembers = currentTags;
 		},
@@ -106,9 +111,21 @@ export const ConferenceCreation = {
 		{
 			this.settings.description = description;
 		},
-		onRightChange({ name, value }: { name: string, value: UserRoleItem })
+		onManageUsersAddChange(newValue: UserRoleItem)
 		{
-			this.rights[name] = value;
+			this.rights.manageUsersAdd = newValue;
+		},
+		onManageUsersDeleteChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUsersDelete = newValue;
+		},
+		onManageUiChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUi = newValue;
+		},
+		onManageMessagesChange(newValue: UserRoleItem)
+		{
+			this.rights.manageMessages = newValue;
 		},
 		onAvatarChange(newAvatarFile: File)
 		{
@@ -158,12 +175,14 @@ export const ConferenceCreation = {
 
 			const { newDialogId } = result;
 			this.isCreating = false;
-			void CreateChatManager.getInstance().completeChatCreation(newDialogId);
+			CreateChatManager.getInstance().setCreationStatus(false);
+			void Messenger.openChat(newDialogId);
 		},
 		onCancelClick()
 		{
 			this.exitByCancel = true;
-			void CreateChatManager.getInstance().cancelChatCreation();
+			CreateChatManager.getInstance().setCreationStatus(false);
+			Messenger.openChat();
 		},
 		onScroll()
 		{
@@ -247,11 +266,7 @@ export const ConferenceCreation = {
 		},
 	},
 	template: `
-		<div
-			class="bx-im-content-chat-forms__content --conference"
-			data-testid="im-chat-form-create-videoconf"
-			@scroll="onScroll"
-		>
+		<div class="bx-im-content-chat-forms__content --conference" @scroll="onScroll">
 			<div class="bx-im-content-chat-forms__header">
 				<ChatAvatar 
 					:avatarFile="avatarFile" 
@@ -284,10 +299,12 @@ export const ConferenceCreation = {
 				:manageUsersDelete="rights.manageUsersDelete"
 				:manageUi="rights.manageUi"
 				:manageMessages="rights.manageMessages"
-				:chatType="ChatType.videoconf"
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
-				@rightChange="onRightChange"
+				@manageUsersAddChange="onManageUsersAddChange"
+				@manageUsersDeleteChange="onManageUsersDeleteChange"
+				@manageUiChange="onManageUiChange"
+				@manageMessagesChange="onManageMessagesChange"
 			/>
 		</div>
 		<ButtonPanel

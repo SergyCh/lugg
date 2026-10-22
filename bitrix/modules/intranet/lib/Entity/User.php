@@ -21,10 +21,6 @@ use Bitrix\Socialnetwork\Collab\CollabFeature;
 
 class User
 {
-	public const EXTERNAL_AUTH_ID_SYSTEM = 'rest_system';
-
-	private array $changedFields = [];
-
 	public function __construct(
 		private ?int $id = null,
 		private ?string $login = null,
@@ -42,7 +38,6 @@ class User
 		private ?string $lid = null,
 		private ?string $languageId = null,
 		private ?string $personalMobile = null,
-		private ?string $personalGender = null,
 		private ?string $workPosition = null,
 		private ?string $password = null,
 		private mixed $ufCrmEntity = null, //UF_USER_CRM_ENTITY
@@ -69,7 +64,7 @@ class User
 
 	public function setUfCrmEntity(mixed $ufCrmEntity): void
 	{
-		$this->setValue('ufCrmEntity', 'UF_USER_CRM_ENTITY', $ufCrmEntity);
+		$this->ufCrmEntity = $ufCrmEntity;
 	}
 
 	public function getLanguageId(): ?string
@@ -79,7 +74,7 @@ class User
 
 	public function setLanguageId(?string $languageId): void
 	{
-		$this->setValue('languageId', 'LANGUAGE_ID', $languageId);
+		$this->languageId = $languageId;
 	}
 
 	public function getLid(): ?string
@@ -89,7 +84,7 @@ class User
 
 	public function setLid(?string $lid): void
 	{
-		$this->setValue('lid', 'LID', $lid);
+		$this->lid = $lid;
 	}
 
 	public function getAuthPhoneNumber(): ?string
@@ -99,7 +94,7 @@ class User
 
 	public function setAuthPhoneNumber(?string $authPhoneNumber): void
 	{
-		$this->setValue('authPhoneNumber', 'PHONE_NUMBER', $authPhoneNumber);
+		$this->authPhoneNumber = $authPhoneNumber;
 	}
 
 	public function getPersonalMobile(): ?string
@@ -109,17 +104,7 @@ class User
 
 	public function setPersonalMobile(?string $personalMobile): void
 	{
-		$this->setValue('personalMobile', 'PERSONAL_MOBILE', $personalMobile);
-	}
-
-	public function getGender(): ?string
-	{
-		return $this->personalGender;
-	}
-
-	public function setGender(?string $personalGender): void
-	{
-		$this->personalGender = $personalGender;
+		$this->personalMobile = $personalMobile;
 	}
 
 	public function getInviteStatus(): InvitationStatus
@@ -244,11 +229,6 @@ class User
 		return in_array($this->externalAuthId, ['shop', 'sale', 'saleanonymous']);
 	}
 
-	public function isSystemUser(): bool
-	{
-		return $this->externalAuthId === self::EXTERNAL_AUTH_ID_SYSTEM;
-	}
-
 	public function isExternal(): bool
 	{
 		return in_array($this->externalAuthId, UserTable::getExternalUserTypes());
@@ -261,7 +241,7 @@ class User
 
 	public function setExternalAuthId(?string $externalAuthId): void
 	{
-		$this->setValue('externalAuthId', 'EXTERNAL_AUTH_ID', $externalAuthId);
+		$this->externalAuthId = $externalAuthId;
 	}
 
 	public function getActive(): ?bool
@@ -271,7 +251,7 @@ class User
 
 	public function setActive(?bool $active): void
 	{
-		$this->setValue('active', 'ACTIVE', $active);
+		$this->active = $active;
 	}
 
 	public function getXmlId(): ?string
@@ -281,7 +261,7 @@ class User
 
 	public function setXmlId(?string $xmlId): void
 	{
-		$this->setValue('xmlId', 'XML_ID', $xmlId);
+		$this->xmlId = $xmlId;
 	}
 
 	public function getPhoneNumber(): ?string
@@ -301,7 +281,7 @@ class User
 
 	public function setGroupIds(?array $groupIds): void
 	{
-		$this->setValue('groupIds', 'GROUP_ID', $groupIds);
+		$this->groupIds = $groupIds;
 	}
 
 	public function getConfirmCode(): ?string
@@ -311,7 +291,7 @@ class User
 
 	public function setConfirmCode(?string $confirmCode): void
 	{
-		$this->setValue('confirmCode', 'CONFIRM_CODE', $confirmCode);
+		$this->confirmCode = $confirmCode;
 	}
 
 	public function getId(): ?int
@@ -331,7 +311,7 @@ class User
 
 	public function setLogin(?string $login): void
 	{
-		$this->setValue('login', 'LOGIN', $login);
+		$this->login = $login;
 	}
 
 	public function getEmail(): ?string
@@ -341,7 +321,7 @@ class User
 
 	public function setEmail(?string $email): void
 	{
-		$this->setValue('email', 'EMAIL', $email);
+		$this->email = $email;
 	}
 
 	public function getName(): ?string
@@ -351,7 +331,7 @@ class User
 
 	public function setName(?string $name): void
 	{
-		$this->setValue('name', 'NAME', $name);
+		$this->name = $name;
 	}
 
 	public function getLastName(): ?string
@@ -361,7 +341,7 @@ class User
 
 	public function setLastName(?string $lastName): void
 	{
-		$this->setValue('lastName', 'LAST_NAME', $lastName);
+		$this->lastName = $lastName;
 	}
 
 	public function getSecondName(): ?string
@@ -393,7 +373,7 @@ class User
 
 	public function setPassword(string $password): void
 	{
-		$this->setValue('password', 'PASSWORD', $password);
+		$this->password = $password;
 	}
 
 	public function getPassword(): ?string
@@ -408,7 +388,7 @@ class User
 
 	public function setPersonalPhoto(?int $personalPhoto): void
 	{
-		$this->setValue('personalPhoto', 'PERSONAL_PHOTO', $personalPhoto);
+		$this->personalPhoto = $personalPhoto;
 	}
 
 	public function getLastLogin(): ?Date
@@ -418,7 +398,7 @@ class User
 
 	public function setLastLogin(?Date $lastLogin): void
 	{
-		$this->setValue('lastLogin', 'LAST_LOGIN', $lastLogin);
+		$this->lastLogin = $lastLogin;
 	}
 
 	public function isCurrent(): bool
@@ -435,7 +415,7 @@ class User
 
 	public function setWorkPosition(?string $workPosition): void
 	{
-		$this->setValue('workPosition', 'WORK_POSITION', $workPosition);
+		$this->workPosition = $workPosition;
 	}
 
 	/**
@@ -452,36 +432,5 @@ class User
 	public function setInvitedVia(?InvitationType $invitedVia): void
 	{
 		$this->invitedVia = $invitedVia;
-	}
-
-	public function getChangedFields(): array
-	{
-		return array_keys($this->changedFields);
-	}
-
-	public function clearChangedFields(): void
-	{
-		$this->changedFields = [];
-	}
-
-	private function setValue(string $propertyName, string $fieldName, mixed $value): void
-	{
-		if ($this->valuesAreEqual($this->{$propertyName}, $value))
-		{
-			return;
-		}
-
-		$this->{$propertyName} = $value;
-		$this->changedFields[$fieldName] = true;
-	}
-
-	private function valuesAreEqual(mixed $currentValue, mixed $newValue): bool
-	{
-		if ($currentValue instanceof Date && $newValue instanceof Date)
-		{
-			return $currentValue->getTimestamp() === $newValue->getTimestamp();
-		}
-
-		return $currentValue === $newValue;
 	}
 }

@@ -15,7 +15,6 @@ use Bitrix\HumanResources\Builder\Structure\Sort\NodeMemberSort;
 use Bitrix\HumanResources\Enum\EventName;
 use Bitrix\HumanResources\Enum\NodeActiveFilter;
 use Bitrix\HumanResources\Enum\SortDirection;
-use Bitrix\HumanResources\Internals\Repository\Query\RealUserFilter;
 use Bitrix\HumanResources\Item\Collection\NodeMemberCollection;
 use Bitrix\HumanResources\Item\NodeMember;
 use Bitrix\HumanResources\Item\Role;
@@ -50,7 +49,7 @@ final class NodeMemberRepository
 		?StructureAction $structureAction = null,
 		NodeActiveFilter $nodeActiveFilter = NodeActiveFilter::ONLY_GLOBAL_ACTIVE,
 		?int $userId = null,
-		bool $withVirtualUsers = true,
+
 	): NodeMemberCollection
 	{
 		$entityIds = array_map('intval', array_filter($entityIds, 'is_numeric'));
@@ -77,7 +76,6 @@ final class NodeMemberRepository
 						entityIdFilter: EntityIdFilter::fromEntityIds($entityIds),
 						entityType: $memberEntityType,
 						nodeFilter: $nodeFilter,
-						withVirtualUsers: $withVirtualUsers,
 					),
 				)
 				->getAll()
@@ -95,8 +93,7 @@ final class NodeMemberRepository
 	 */
 	public function getMultipleNodeMembers(
 		NodeEntityType $nodeType,
-		bool $active = true,
-		bool $withVirtualUsers = false,
+		bool $active = true
 	): array
 	{
 		$subQuery = NodeMemberTable::query()
@@ -110,11 +107,6 @@ final class NodeMemberRepository
 			->setGroup(['ENTITY_ID'])
 			->where('MEMBER_CNT', '>=', 2)
 		;
-
-		if (!$withVirtualUsers)
-		{
-			RealUserFilter::applyToMemberQuery($subQuery);
-		}
 
 		$nodeMemberQuery = NodeMemberTable::query()
 			->setSelect(['ENTITY_ID', 'NODE_ID'])
@@ -172,38 +164,11 @@ final class NodeMemberRepository
 		return $result;
 	}
 
-	/**
-	 * Returns USER entity IDs of all members in the given node — one SELECT
-	 * without ORM hydration. Suitable for snapshots and broadcast recipient
-	 * lists on large nodes.
-	 *
-	 * @param int[] $excludeUserIds entity IDs to skip (NOT IN at the SQL level).
-	 * @return int[]
-	 */
-	public function getUserIdsByNodeId(int $nodeId, array $excludeUserIds = []): array
-	{
-		$query = NodeMemberTable::query()
-			->setSelect(['ENTITY_ID'])
-			->where('NODE_ID', $nodeId)
-			->where('ENTITY_TYPE', MemberEntityType::USER->value)
-		;
-
-		if (!empty($excludeUserIds))
-		{
-			$query->whereNotIn('ENTITY_ID', $excludeUserIds);
-		}
-
-		$rows = $query->fetchAll();
-
-		return array_map(static fn (array $row): int => (int)$row['ENTITY_ID'], $rows);
-	}
-
-	public function countUniqueUsersByNodeIdWithSubNodes(int $nodeId, bool $withVirtualUsers = false): int
+	public function countUniqueUsersByNodeIdWithSubNodes(int $nodeId): int
 	{
 		$cacheManager = Container::getCacheManager();
 
-		$cacheId = 'node_with_subnodes_member_unique_user_count_' . $nodeId
-			. RealUserFilter::cacheKeySuffix($withVirtualUsers);
+		$cacheId = 'node_with_subnodes_member_unique_user_count_' . $nodeId;
 		$cacheDir = NodeMemberRepository::NODE_MEMBER_CACHE_DIR;
 
 		$result = $cacheManager->getData($cacheId, $cacheDir);
@@ -239,11 +204,6 @@ final class NodeMemberRepository
 					->cacheJoins(true)
 			;
 
-			if (!$withVirtualUsers)
-			{
-				RealUserFilter::applyToMemberQuery($countQuery);
-			}
-
 			$result = $countQuery->fetch();
 		}
 		catch (\Exception $e)
@@ -263,7 +223,6 @@ final class NodeMemberRepository
 		?int $limit = null,
 		?int $offset = null,
 		bool $ascendingSort = true,
-		bool $withVirtualUsers = false,
 	): NodeMemberCollection
 	{
 		$nodeMemberCollection = new NodeMemberCollection();
@@ -286,7 +245,6 @@ final class NodeMemberRepository
 			. "_limit_{$limit}"
 			. "_offset_{$offset}"
 			. "_sort_{$ascendingSort}"
-			. RealUserFilter::cacheKeySuffix($withVirtualUsers)
 		;
 
 		$cacheData = $cacheManager->getData($cacheKey, $cacheDir);
@@ -318,7 +276,6 @@ final class NodeMemberRepository
 					new NodeMemberFilter(
 						entityType: $memberEntityType,
 						nodeFilter: $nodeFilter,
-						withVirtualUsers: $withVirtualUsers,
 					),
 				)
 				->addStructureRole($structureRole)

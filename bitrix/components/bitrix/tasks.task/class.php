@@ -16,7 +16,7 @@ use Bitrix\AI;
 use Bitrix\Disk\Driver;
 use Bitrix\Main;
 use Bitrix\Main\ArgumentException;
-use Bitrix\Main\DB\SqlQueryException;
+use Bitrix\Main\Db\SqlQueryException;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Engine\Contract\Controllerable;
 use Bitrix\Main\Engine\Response\Component;
@@ -109,9 +109,6 @@ use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Tasks\Helper\Analytics;
 use Bitrix\Tasks\V2\Internal\DI\Container;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Ping\PingActionInterface;
-use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\Config\UpdateConfig;
-use Bitrix\Tasks\V2\Internal\Service\Task\Completion\CheckListCompletionService;
-use Bitrix\Tasks\V2\Internal\Service\Task\Completion\TaskCompletionService;
 
 Loc::loadMessages(__FILE__);
 
@@ -473,7 +470,7 @@ class TasksTaskComponent extends TasksBaseComponent implements Errorable, Contro
 		TasksTaskFormState::set($state);
 	}
 
-	public function moveStageAction($taskId, $stageId, $before = 0, $after = 0, bool $completeWithChecklist = false)
+	public function moveStageAction($taskId, $stageId, $before = 0, $after = 0)
 	{
 		$taskId = (int)$taskId;
 		if (!$taskId)
@@ -522,9 +519,6 @@ class TasksTaskComponent extends TasksBaseComponent implements Errorable, Contro
 		$isScrumTask = ($group && $group->isScrumProject());
 		if ($isScrumTask)
 		{
-			$kanbanService = new KanbanService();
-			$isFinishStage = $stage['SYSTEM_TYPE'] === StagesTable::SYS_TYPE_FINISH;
-
 			$featurePerms = CSocNetFeaturesPerms::currentUserCanPerformOperation(
 				SONET_ENTITY_GROUP,
 				[$task['GROUP_ID']],
@@ -538,44 +532,23 @@ class TasksTaskComponent extends TasksBaseComponent implements Errorable, Contro
 			);
 			if (!$isAccess)
 			{
-				$this->addForbiddenError();
-
 				return false;
 			}
 
-			if (
-				$completeWithChecklist
-				&& $isFinishStage
-				&& $this->getTaskCompletionService()->hasFinalStatus($taskId)
-			)
+			$kanbanService = new KanbanService();
+
+			$result = $kanbanService->moveTask($taskId, $stage['ID']);
+
+			if ($stage['SYSTEM_TYPE'] === StagesTable::SYS_TYPE_FINISH)
 			{
-				return $this->moveCompletedScrumTask($kanbanService, $taskId, (int)$stage['ID']);
+				$this->completeTask($taskId);
+			}
+			else
+			{
+				$this->renewTask($taskId);
 			}
 
-			if ($completeWithChecklist && $isFinishStage)
-			{
-				if (!$this->canCompleteTaskWithChecklist($taskId))
-				{
-					$this->addForbiddenError();
-
-					return $result;
-				}
-
-				$completionResult = Container::getInstance()
-					->get(CheckListCompletionService::class)
-					->completeForTask($taskId, $this->userId)
-				;
-				if (!$completionResult->isSuccess())
-				{
-					$this->copyErrors($completionResult->getErrors());
-
-					return $result;
-				}
-
-				return $this->moveAndCompleteScrumTask($kanbanService, $taskId, (int)$stage['ID']);
-			}
-
-			return $this->moveScrumTaskLegacy($kanbanService, $taskId, (int)$stage['ID'], $isFinishStage);
+			return $result;
 		}
 
 		if (
@@ -5013,198 +4986,16 @@ class TasksTaskComponent extends TasksBaseComponent implements Errorable, Contro
 	 * @throws CTaskAssertException
 	 * @throws TasksException
 	 */
-	protected function completeTask(int $taskId): bool
+	private function completeTask(int $taskId)
 	{
-		if (!$this->canCompleteOrApproveTask($taskId))
+		$task = CTaskItem::getInstance($taskId, User::getId());
+		if (
+			$task->checkAccess(ActionDictionary::ACTION_TASK_COMPLETE)
+			|| $task->checkAccess(ActionDictionary::ACTION_TASK_APPROVE)
+		)
 		{
-			return false;
+			$task->complete();
 		}
-
-		CTaskItem::getInstance($taskId, User::getId())->complete();
-
-		return true;
-	}
-
-	protected function completeTaskStrict(int $taskId): bool
-	{
-		$result = $this->getTaskCompletionService()->complete(
-			$taskId,
-			new UpdateConfig(
-				userId: $this->userId,
-				useConsistency: true,
-			),
-			withCheckList: false,
-		);
-
-		if (!$result->isSuccess())
-		{
-			$this->copyErrors($result->getErrors());
-
-			return false;
-		}
-
-		return true;
-	}
-
-	protected function copyErrors(array $errors): void
-	{
-		foreach ($errors as $error)
-		{
-			$this->errorCollection->add($error);
-		}
-	}
-
-	protected function moveAndCompleteScrumTask(
-		KanbanService $kanbanService,
-		int $taskId,
-		int $stageId,
-	): bool
-	{
-		$previousStageId = $kanbanService->getTaskStageId($taskId);
-		if (!$kanbanService->moveTask($taskId, $stageId))
-		{
-			$this->addScrumStageMoveError();
-
-			return false;
-		}
-
-		try
-		{
-			if ($this->completeTaskStrict($taskId))
-			{
-				return true;
-			}
-		}
-		catch (\Throwable $completionException)
-		{
-			try
-			{
-				$this->rollbackScrumTaskStage($kanbanService, $taskId, $previousStageId);
-			}
-			catch (\Throwable)
-			{
-				$this->addScrumStageRollbackError();
-			}
-
-			throw $completionException;
-		}
-
-		$this->rollbackScrumTaskStage($kanbanService, $taskId, $previousStageId);
-
-		return false;
-	}
-
-	/**
-	 * @throws CTaskAssertException
-	 * @throws TasksException
-	 */
-	protected function moveScrumTaskLegacy(
-		KanbanService $kanbanService,
-		int $taskId,
-		int $stageId,
-		bool $isFinishStage,
-	): bool
-	{
-		$previousStageId = $isFinishStage ? $kanbanService->getTaskStageId($taskId) : 0;
-
-		$result = $kanbanService->moveTask($taskId, $stageId);
-
-		if ($isFinishStage)
-		{
-			if (
-				!$this->getTaskCompletionService()->hasFinalStatus($taskId)
-				&& !$this->completeTask($taskId)
-			)
-			{
-				$this->addForbiddenError();
-				$this->rollbackScrumTaskStage($kanbanService, $taskId, $previousStageId);
-
-				return false;
-			}
-		}
-		else
-		{
-			$this->renewTask($taskId);
-		}
-
-		return $result;
-	}
-
-	protected function rollbackScrumTaskStage(
-		KanbanService $kanbanService,
-		int $taskId,
-		int $previousStageId,
-	): void
-	{
-		if ($previousStageId <= 0)
-		{
-			return;
-		}
-
-		if (!$kanbanService->moveTask($taskId, $previousStageId))
-		{
-			$this->addScrumStageRollbackError();
-		}
-	}
-
-	protected function addScrumStageMoveError(): void
-	{
-		$this->errorCollection->add(new Error(
-			Loc::getMessage('TASKS_TT_STAGE_MOVE_FAILED'),
-			'TASK_STAGE_MOVE_FAILED',
-		));
-	}
-
-	protected function addScrumStageRollbackError(): void
-	{
-		$this->errorCollection->add(new Error(
-			Loc::getMessage('TASKS_TT_STAGE_ROLLBACK_FAILED'),
-			'TASK_STAGE_ROLLBACK_FAILED',
-		));
-	}
-
-	protected function canCompleteOrApproveTask(int $taskId): bool
-	{
-		$userId = User::getId();
-
-		return $this->canPerformTaskAction($userId, ActionDictionary::ACTION_TASK_COMPLETE, $taskId)
-			|| $this->canPerformTaskAction($userId, ActionDictionary::ACTION_TASK_APPROVE, $taskId);
-	}
-
-	protected function canCompleteTaskWithChecklist(int $taskId): bool
-	{
-		return $this->getTaskCompletionService()->canCompleteWithChecklist($taskId, User::getId());
-	}
-
-	protected function canPerformTaskAction(int $userId, string $action, int $taskId): bool
-	{
-		return CTaskItem::getInstance($taskId, $userId)->checkAccess($action);
-	}
-
-	protected function moveCompletedScrumTask(
-		KanbanService $kanbanService,
-		int $taskId,
-		int $stageId,
-	): bool
-	{
-		if ($kanbanService->getTaskStageId($taskId) === $stageId)
-		{
-			return true;
-		}
-
-		if (!$kanbanService->moveTask($taskId, $stageId))
-		{
-			$this->addScrumStageMoveError();
-
-			return false;
-		}
-
-		return true;
-	}
-
-	protected function getTaskCompletionService(): TaskCompletionService
-	{
-		return Container::getInstance()->get(TaskCompletionService::class);
 	}
 
 	/**

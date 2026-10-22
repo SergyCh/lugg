@@ -19,7 +19,7 @@ class BizprocGlobalFieldEditComponent extends CBitrixComponent
 
 	public function onPrepareComponentParams($arParams): array
 	{
-		if (is_string($arParams['DOCUMENT_TYPE_SIGNED'] ?? null) && \Bitrix\Main\Loader::includeModule('bizproc'))
+		if (isset($arParams['DOCUMENT_TYPE_SIGNED']) && \Bitrix\Main\Loader::includeModule('bizproc'))
 		{
 			$arParams['DOCUMENT_TYPE_SIGNED'] = htmlspecialcharsback($arParams['DOCUMENT_TYPE_SIGNED']);
 			$arParams['DOCUMENT_TYPE'] = CBPDocument::unSignDocumentType($arParams['DOCUMENT_TYPE_SIGNED']);
@@ -130,11 +130,7 @@ HTML;
 	private function getFieldsTypes(): array
 	{
 		$baseTypes = Bizproc\FieldType::getBaseTypesMap();
-		unset(
-			$baseTypes[Bizproc\FieldType::INTERNALSELECT],
-			$baseTypes[Bizproc\FieldType::FILE],
-			$baseTypes[Bizproc\FieldType::CONDITIONGROUP],
-		);
+		unset($baseTypes[Bizproc\FieldType::INTERNALSELECT], $baseTypes[Bizproc\FieldType::FILE]);
 
 		$documentService = CBPRuntime::getRuntime()->getDocumentService();
 		$documentType = $this->arParams['DOCUMENT_TYPE'];

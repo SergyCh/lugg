@@ -165,7 +165,6 @@ if ($diskEnabled === "Y" && \Bitrix\Main\Config\Option::get('disk', 'boards_enab
 		[],
 		array(
 			"menu_item_id" => "menu_boards",
-			"sub_link_onclick" => "var t = window.open('', '_blank'); BX.Runtime.loadExtension('disk.board-create').then(function(exports){ exports.createBoard({ newTab: t, analyticsElement: 'left_menu' }); }).catch(function(){ if (t) { t.close(); } });",
 		),
 		""
 	);
@@ -357,7 +356,7 @@ if
 )
 {
 	$arMenu[] = [
-		CopilotService::getName(),
+		(new CopilotService())->getName(),
 		'/online/?IM_COPILOT',
 		[
 			'/desktop_app/?IM_COPILOT',
@@ -383,20 +382,6 @@ if (
 		],
 		[
 			'menu_item_id' => 'menu_im_collab',
-			'can_be_first_item' => false
-		],
-		''
-	];
-}
-
-if (Loader::includeModule('call') && \Bitrix\Call\Settings::isSyncPresetEnabled())
-{
-	$arMenu[] = [
-		Loc::getMessage('MENU_SYNC'),
-		'/sync/',
-		[],
-		[
-			'menu_item_id' => 'menu_sync',
 			'can_be_first_item' => false
 		],
 		''
@@ -496,13 +481,7 @@ if (CModule::IncludeModule("intranet") && CIntranetUtils::IsExternalMailAvailabl
 
 if ($isNewProjectsOn)
 {
-	$trackCreateStart = "BX.Socialnetwork.V2.Lib.trackProjectCreateStart({ element: 'left_menu', kind: 'project' });";
-
-	$projectSubLink = 'javascript:'
-		. " BX.Runtime.loadExtension('socialnetwork.v2.lib.event-sender')"
-		. ' .then(function() { ' . $trackCreateStart . ' })'
-		. ' .catch(function() {});'
-		. " BX.Messenger.Public.openChatCreation('collab');";
+	$projectSubLink = "javascript: BX.Messenger.Public.openChatCreation('collab');";
 }
 else
 {
@@ -576,7 +555,7 @@ if (Loader::includeModule('intranet') && AutomationSection::isAvailable())
 
 if (
 	Loader::includeModule('bizproc')
-	&& \Bitrix\Main\Config\Feature::isEnabled(\Bitrix\Bizproc\Public\Feature\AiAgent\AiAgentSectionFlag::class)
+	&& \Bitrix\Main\Config\Option::get('bizproc', 'feature_ai_agents', 'N') === 'Y'
 )
 {
 	$arMenu[] = [

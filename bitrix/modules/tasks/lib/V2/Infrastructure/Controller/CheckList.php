@@ -6,6 +6,7 @@ namespace Bitrix\Tasks\V2\Infrastructure\Controller;
 
 use Bitrix\Main\Engine\ActionFilter\Attribute\Rule\CloseSession;
 use Bitrix\Main\Error;
+use Bitrix\Main\Type\Contract\Arrayable;
 use Bitrix\Tasks\Access\ActionDictionary;
 use Bitrix\Tasks\Access\TaskAccessController;
 use Bitrix\Tasks\V2\Public\Command\CheckList\CollapseCheckListCommand;
@@ -16,7 +17,6 @@ use Bitrix\Tasks\V2\Public\Command\CheckList\SaveCheckListCommand;
 use Bitrix\Tasks\V2\Internal\Access\CheckList\Permission;
 use Bitrix\Tasks\V2\Internal\Access\Task;
 use Bitrix\Tasks\V2\Internal\Entity;
-use Bitrix\Tasks\V2\Internal\Service\CheckList\CheckListRevisionService;
 use Bitrix\Tasks\V2\Public\Provider\CheckListProvider;
 
 class CheckList extends BaseController
@@ -29,30 +29,13 @@ class CheckList extends BaseController
 		#[Task\Permission\Read]
 		Entity\Task $task,
 		CheckListProvider $checkListProvider,
-		CheckListRevisionService $checkListRevisionService,
-	): ?array
+	): ?Arrayable
 	{
-		$attemptsLeft = 3;
-
-		do
-		{
-			$revision = $checkListRevisionService->getRevision($task->getId(), Entity\CheckList\Type::Task);
-
-			$checkList = $checkListProvider->getByEntity(
-				$task->getId(),
-				$this->userId,
-				Entity\CheckList\Type::Task
-			);
-
-			$revisionAfter = $checkListRevisionService->getRevision($task->getId(), Entity\CheckList\Type::Task);
-		}
-		while ($revision !== $revisionAfter && --$attemptsLeft > 0);
-
-		return [
-			'status' => 'success',
-			'revision' => $revision,
-			'checklist' => $checkList->toArray(),
-		];
+		return $checkListProvider->getByEntity(
+			$task->getId(),
+			$this->userId,
+			Entity\CheckList\Type::Task
+		);
 	}
 
 	/**
@@ -63,8 +46,7 @@ class CheckList extends BaseController
 		Entity\Task $task,
 		CheckListProvider $checkListProvider,
 		bool $skipNotification = false,
-		?string $baseRevision = null,
-	): ?array
+	): ?Arrayable
 	{
 		if (
 			empty($task->checklist)
@@ -83,21 +65,7 @@ class CheckList extends BaseController
 			updatedBy: $this->userId,
 			useConsistency: true,
 			skipNotification: $skipNotification,
-			baseRevision: $baseRevision,
 		))->run();
-
-		if ((bool)$result->getDataByKey('conflict'))
-		{
-			/** @var Entity\CheckList $conflictCheckList */
-			$conflictCheckList = $result->getDataByKey('conflictCheckList');
-			$conflictRevision = (string)$result->getDataByKey('conflictRevision');
-
-			return [
-				'status' => 'conflict',
-				'revision' => $conflictRevision,
-				'checklist' => $conflictCheckList->toArray(),
-			];
-		}
 
 		if (!$result->isSuccess())
 		{
@@ -106,29 +74,11 @@ class CheckList extends BaseController
 			return null;
 		}
 
-		$nodeIdByServerId = [];
-		foreach (($result->getObject()?->checklist ?? []) as $mergedItem)
-		{
-			$serverId = (int)($mergedItem['id'] ?? 0);
-			$nodeId = (string)($mergedItem['nodeId'] ?? '');
-			if ($serverId > 0 && $nodeId !== '')
-			{
-				$nodeIdByServerId[$serverId] = $nodeId;
-			}
-		}
-
-		$savedCheckList = $checkListProvider->getByEntity(
+		return $checkListProvider->getByEntity(
 			$task->getId(),
 			$this->userId,
-			Entity\CheckList\Type::Task,
-			$nodeIdByServerId,
+			Entity\CheckList\Type::Task
 		);
-
-		return [
-			'status' => 'success',
-			'revision' => (string)$result->getDataByKey('revision'),
-			'checklist' => $savedCheckList->toArray(),
-		];
 	}
 
 	/**
@@ -137,7 +87,7 @@ class CheckList extends BaseController
 	public function completeAction(
 		#[Permission\Toggle]
 		Entity\Task $task,
-	): ?array
+	): bool
 	{
 		$result = (new CompleteCheckListItemsCommand(
 			ids: array_column($task->checklist, 'id'),
@@ -148,12 +98,10 @@ class CheckList extends BaseController
 		{
 			$this->addErrors($result->getErrors());
 
-			return null;
+			return false;
 		}
 
-		return [
-			'status' => 'success',
-		];
+		return true;
 	}
 
 	/**
@@ -162,7 +110,7 @@ class CheckList extends BaseController
 	public function renewAction(
 		#[Permission\Toggle]
 		Entity\Task $task,
-	): ?array
+	): bool
 	{
 		$result = (new RenewCheckListItemsCommand(
 			ids: array_column($task->checklist, 'id'),
@@ -173,12 +121,10 @@ class CheckList extends BaseController
 		{
 			$this->addErrors($result->getErrors());
 
-			return null;
+			return false;
 		}
 
-		return [
-			'status' => 'success',
-		];
+		return true;
 	}
 
 	/**

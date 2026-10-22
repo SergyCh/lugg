@@ -38,8 +38,6 @@ final class UpdateObserver implements UpdateObserverInterface
 			return;
 		}
 
-		$initiatorId = $command->ownerId ?? $flowEntityBeforeUpdate->getOwnerId();
-
-		$this->addUsersToGroup($flowEntity->getGroupId(), $userIds, $initiatorId);
+		$this->addUsersToGroup($flowEntity->getGroupId(), $userIds);
 	}
 }

@@ -3,10 +3,7 @@
 namespace Bitrix\ImMobile;
 
 use Bitrix\Im\V2\Application\Features;
-use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Loader;
-use Bitrix\Vibecodeconnector\Public\Service\AvailabilityService;
-use Bitrix\Vibecodeconnector\Public\Service\NewAppsBadgeAvailability;
 
 class Settings
 {
@@ -77,61 +74,19 @@ class Settings
 	}
 
 
-	public static function isMarketAvailable(): bool
+	public static function isCopilotMCPButtonAvailable(): bool
 	{
-		return \Bitrix\Main\Config\Option::get('immobile', 'is_market_available', 'N') === 'Y';
+		return \Bitrix\Main\Config\Option::get('immobile', 'is_copilot_mcp_button_available', 'N') === 'Y';
 	}
 
-	public static function isVibecodeButtonAvailable(): bool
+	public static function isSearchModeAvailable(): bool
 	{
-		if (!Loader::includeModule('vibecodeconnector'))
-		{
-			return false;
-		}
-
-		if (!class_exists(AvailabilityService::class))
-		{
-			// TODO: remove this legacy fallback once vibecodeconnector ships the availability predicate everywhere.
-			return \Bitrix\Main\Config\Option::get('immobile', 'is_vibecode_button_available', 'N') === 'Y';
-		}
-
-		$currentUserId = (int)CurrentUser::get()->getId();
-
-		return (new AvailabilityService())->isAvailableForUser($currentUserId);
+		return \Bitrix\Main\Config\Option::get('immobile', 'is_search_mode_button_available', 'N') === 'Y';
 	}
 
-	public static function isVibecodeRecentActionAvailable(): bool
+	public static function isAgentButtonAvailable(): bool
 	{
-		return \Bitrix\Main\Config\Option::get('immobile', 'vibecode_recent_action_available', 'N') === 'Y';
-	}
-
-	/**
-	 * Whether the Vibe button carries the counter of the user's new apps. The connector decides:
-	 * the counter gives way to the app chats once they are on, the messenger folder announces the
-	 * novelties instead. A connector without the predicate knows no app chats, so the counter stays.
-	 */
-	public static function isVibecodeNewAppsBadgeAvailable(): bool
-	{
-		if (!Loader::includeModule('vibecodeconnector'))
-		{
-			return false;
-		}
-
-		if (!class_exists(NewAppsBadgeAvailability::class))
-		{
-			return true;
-		}
-
-		return (new NewAppsBadgeAvailability())->isAvailable();
-	}
-
-	public static function isVibecodeAppChatSendPermissionAvailable(): bool
-	{
-		return \Bitrix\Main\Config\Option::get(
-			'immobile',
-			'vibecode_app_chat_send_permission_available',
-			'Y',
-		) === 'Y';
+		return \Bitrix\Main\Config\Option::get('immobile', 'is_agent_button_available', 'N') === 'Y';
 	}
 
 	public static function isCopilotSelectModelEnabled(): bool
@@ -139,20 +94,29 @@ class Settings
 		return true;
 	}
 
+	public static function isAiAssistantMcpSelectorAvailable(): bool
+	{
+		return \Bitrix\Main\Config\Option::get('immobile', 'ai_assistant_mcp_selector_available', 'N') === 'Y';
+	}
+
 	public static function isMarkdownParserEnabled(): bool
 	{
-		// Unified flag with the web messenger: im.markdown_available (see Im\V2\Application\Features)
-		if (!\Bitrix\Main\Loader::includeModule('im'))
-		{
-			return false;
-		}
-
-		return Features::isMarkdownAvailable();
+		return \Bitrix\Main\Config\Option::get('immobile', 'markdown_parser_enabled', 'N') === 'Y';
 	}
 
 	public static function isOpenlinesInMessengerV2Available(): bool
 	{
 		return \Bitrix\Main\Config\Option::get('immobile', 'openlines_in_messenger_v2_available', 'Y') === 'Y';
+	}
+
+	public static function isRecentFilterAvailable(): bool
+	{
+		return \Bitrix\Main\Config\Option::get('immobile', 'recent_filter_available', 'N') === 'Y';
+	}
+
+	public static function isExternalChatMessageForwardingAvailable(): bool
+	{
+		return \Bitrix\Main\Config\Option::get('immobile', 'external_chat_message_forwarding_available', 'N') === 'Y';
 	}
 
 	public static function isAutoTaskEnabled(): bool
@@ -168,22 +132,5 @@ class Settings
 	public static function isAutoTaskUIAvailable(): bool
 	{
 		return true;
-	}
-
-	public static function isVideoNotePlaybackRateAvailable(): bool
-	{
-		// Unified flag with the web messenger: im.video_note_playback_rate_available (see Im\V2\Application\Features)
-		if (!Loader::includeModule('im'))
-		{
-			return false;
-		}
-
-		// im and immobile are updated independently, so an older im may not ship the predicate yet
-		if (!method_exists(Features::class, 'isVideoNotePlaybackRateAvailable'))
-		{
-			return false;
-		}
-
-		return Features::isVideoNotePlaybackRateAvailable();
 	}
 }

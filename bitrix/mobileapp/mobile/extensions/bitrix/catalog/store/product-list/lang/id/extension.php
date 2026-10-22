@@ -1,0 +1,22 @@
+<?php
+$MESS["CSPL_CREATE_PRODUCT_IN_DESKTOP_VERSION"] = "Buat produk dalam versi lengkap";
+$MESS["CSPL_DOCUMENT_HAS_NO_PRODUCTS_V2"] = "Objek inventaris tidak memiliki produk";
+$MESS["CSPL_MENU"] = "Menu";
+$MESS["CSPL_MENU_ADD_NEW_PRODUCT_TITLE"] = "Produk baru";
+$MESS["CSPL_MENU_CHOOSE_FROM_DB"] = "Pilih dari katalog";
+$MESS["CSPL_MENU_CREATE_ARTNUMBER"] = "Buat produk dengan S/N";
+$MESS["CSPL_MENU_CREATE_PRODUCT"] = "Buat Produk";
+$MESS["CSPL_MENU_CREATE_SKU"] = "Buat SKU";
+$MESS["CSPL_MENU_SEARCH_PRODUCT_BY_BARCODE"] = "Temukan melalu kode batang";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_EDIT"] = "Edit";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_OPEN"] = "Buka";
+$MESS["CSPL_PRODUCT_CONTEXT_MENU_REMOVE"] = "Hapus";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION"] = "Anda yakin ingin menghapus rekaman ini dari objek inventaris?";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION_CANCEL"] = "Batal";
+$MESS["CSPL_PRODUCT_DELETE_CONFIRMATION_OK"] = "Hapus";
+$MESS["CSPL_PRODUCT_DETAIL_BACKDROP_TITLE"] = "Data produk";
+$MESS["CSPL_PRODUCT_NOT_FOUND_BY_BARCODE"] = "Tidak ada produk dengan kode batang ini yang ditemukan di katalog";
+$MESS["CSPL_REMOVE_PRODUCT_ERROR"] = "Tidak dapat menghapus produk dari objek inventaris";
+$MESS["CSPL_UNKNOWN_ERROR"] = "Ada yang salah...";
+$MESS["CSPL_UPDATE_TAB_ERROR"] = "Kesalahan saat memuat data";
+$MESS["CSPL_VALIDATION_ERROR_EMPTY_NAME"] = "Item ##NUM# tidak memiliki nama produk";

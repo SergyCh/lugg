@@ -25,7 +25,6 @@ class TaskResultParamsFromRequestBuilder implements TaskResultParamsBuilderInter
 
 	public function __construct(
 		public readonly ListRequest $request,
-		public readonly int $taskId,
 	)
 	{
 	}
@@ -54,24 +53,15 @@ class TaskResultParamsFromRequestBuilder implements TaskResultParamsBuilderInter
 	 */
 	public function buildFilter(): ?TaskResultFilter
 	{
-		$userFilterCondition = null;
+		$filterCondition = new ConditionTree();
 
 		$filter = $this->request?->filter;
 		if ($filter !== null)
 		{
-			$userFilterCondition = $this->convertFilterStructure($filter);
+			$filterCondition = $this->convertFilterStructure($filter);
 		}
 
-		$rootCondition = (new ConditionTree())->logic(ConditionTree::LOGIC_AND);
-
-		if ($userFilterCondition !== null)
-		{
-			$rootCondition->where($userFilterCondition);
-		}
-
-		$rootCondition->where('taskId', '=', $this->taskId);
-
-		return new TaskResultFilter($rootCondition);
+		return new TaskResultFilter($filterCondition);
 	}
 
 	/**

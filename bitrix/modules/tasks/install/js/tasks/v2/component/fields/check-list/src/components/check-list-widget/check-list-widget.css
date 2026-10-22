@@ -107,10 +107,6 @@
 	gap: 3px
 }
 
-.check-list-widget-item-attach-users-print {
-	display: none;
-}
-
 .check-list-widget-item-attach-files {
 	display: flex;
 	flex-direction: column;
@@ -248,8 +244,7 @@
 	min-height: 24px;
 }
 
-.check-list-widget-parent-item.--preview.--editable .check-list-widget-parent-item-title .b24-growing-text-area-edit,
-.check-list-widget-parent-item.--preview.--editable .check-list-widget-parent-item-title .tasks-check-list-formatting-layer-display {
+.check-list-widget-parent-item.--preview.--editable .check-list-widget-parent-item-title .b24-growing-text-area-edit {
 	cursor: pointer;
 }
 
@@ -383,8 +378,7 @@
 	flex: 1;
 }
 
-.check-list-widget-child-item.--preview.--toggleable .check-list-widget-child-item-title .b24-growing-text-area-edit,
-.check-list-widget-child-item.--preview.--toggleable .check-list-widget-child-item-title .tasks-check-list-formatting-layer-display {
+.check-list-widget-child-item.--preview.--toggleable .check-list-widget-child-item-title .b24-growing-text-area-edit {
 	cursor: pointer;
 }
 
@@ -566,24 +560,4 @@
 
 .ui-draggable--draggable .check-list-draggable-item .check-list-widget-checkbox {
 	margin-top: 1px;
-}
-
-@media print {
-	.tasks-full-card .check-list-widget-item-attach-users {
-		display: none;
-	}
-
-	.tasks-full-card .check-list-widget-item-attach-users-print {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		width: 100%;
-		color: var(--ui-color-base-1);
-	}
-
-	.tasks-full-card .check-list-widget-item-attach-users-print-group {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px;
-	}
 }

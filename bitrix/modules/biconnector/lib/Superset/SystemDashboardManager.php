@@ -226,10 +226,10 @@ final class SystemDashboardManager
 		{
 			if ($dashboardRow->getStatus() === SupersetDashboardTable::DASHBOARD_STATUS_NOT_INSTALLED)
 			{
-				$appId = $dashboardRow->getAppId();
-				$mappedCode = $oldVendorCodes[$appId] ?? $appId; //hack for apps from `alaio` vendor
-				$appData = $apps[$mappedCode] ?? null;
-
+				$appData = $apps[$oldVendorCodes[$dashboardRow->getAppId()]] //hack for apps from `alaio` vendor
+					?? $apps[$dashboardRow->getAppId()]
+					?? null
+				;
 				if ($appData)
 				{
 					$dashboardRow->setAppId($appData['code']);
@@ -296,13 +296,7 @@ final class SystemDashboardManager
 	public static function tryToGetAdditionalSystemVendorByAppCode(string $appCode): null|string
 	{
 		$vendors = self::getAdditionalSystemVendors();
-		$dotPos = strpos($appCode, '.');
-		if ($dotPos === false)
-		{
-			return null;
-		}
-
-		$currentVendor = substr($appCode, 0, $dotPos);
+		$currentVendor = substr($appCode, 0, strpos($appCode, '.'));
 		$index = array_search($currentVendor, $vendors);
 
 		return is_int($index) ? $vendors[$index] : null;

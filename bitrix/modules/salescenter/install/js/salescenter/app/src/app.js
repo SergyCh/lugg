@@ -1,5 +1,4 @@
 import { ajax as Ajax, Event, Loc, Tag, Text, Type } from 'main.core';
-import { replaceCustomMessagePlaceholders } from 'crm.messagesender.editor';
 import { EventEmitter } from 'main.core.events';
 import { Loader } from 'main.loader';
 import { MenuManager, Popup } from 'main.popup';
@@ -19,6 +18,7 @@ import './css/component.css';
 import Deal from './deal';
 import { ApplicationModel } from './models/application';
 import { Backend } from 'landing.backend';
+import { PageObject } from 'landing.pageobject';
 import { DocumentSelectorModel } from './models/document-selector';
 import { OrderCreationModel } from './models/ordercreation';
 import 'ui.icon-set.actions';
@@ -649,8 +649,6 @@ export class App
 			return;
 		}
 
-		this.emitGlobalEvent('salescenter.app:onbeforepaymentsend');
-
 		this.startProgress(buttonEvent);
 
 		let options = {
@@ -663,7 +661,7 @@ export class App
 			sessionId: this.sessionId,
 			compilationId: this.newCompilationId,
 			editable: this.options.templateMode === 'create',
-			messageData: this.getMessageDataForBackend(),
+			messageData: this.store.getters['orderCreation/getMessageData'],
 		};
 
 		if (this.stageOnOrderPaid !== null)
@@ -911,11 +909,6 @@ export class App
 			return null;
 		}
 
-		// Trigger the message-editor save-flow while the editor is still alive:
-		// payment send closes the slider (and destroys the editor) before the
-		// `onpaymentcreated` event, so the snapshot must be captured up front.
-		this.emitGlobalEvent('salescenter.app:onbeforepaymentsend');
-
 		this.startProgress(buttonEvent);
 
 		const data = {
@@ -941,7 +934,7 @@ export class App
 			context: this.context,
 			currency: this.currencyCode,
 			assignedById: this.assignedById,
-			messageData: this.getMessageDataForBackend(),
+			messageData: this.store.getters['orderCreation/getMessageData'],
 		};
 
 		if (this.documentSelector)
@@ -1272,8 +1265,6 @@ export class App
 			return null;
 		}
 
-		this.emitGlobalEvent('salescenter.app:onbeforepaymentsend');
-
 		this.startProgress(buttonEvent);
 
 		const options = {
@@ -1282,7 +1273,7 @@ export class App
 			stageOnOrderPaid: this.stageOnOrderPaid,
 			ownerTypeId: this.ownerTypeId,
 			ownerId: this.ownerId,
-			messageData: this.getMessageDataForBackend(),
+			messageData: this.store.getters['orderCreation/getMessageData'],
 		};
 		if (this.documentSelector)
 		{
@@ -1370,34 +1361,6 @@ export class App
 	isPaymentMode(): boolean
 	{
 		return this.context === ContextDictionary.deal || this.context === ContextDictionary.smartInvoice || this.context === ContextDictionary.terminalList;
-	}
-
-	getMessageDataForBackend(): ?Object
-	{
-		const messageData = this.store.getters['orderCreation/getMessageData'];
-		if (!messageData?.body)
-		{
-			return messageData;
-		}
-
-		let body = messageData.body;
-		// in case of double patterns like #LINK#LINK#
-		while (body.includes('#LINK#'))
-		{
-			body = body.replace('#LINK#', '# LINK#');
-		}
-
-		return {
-			...messageData,
-			body: replaceCustomMessagePlaceholders(body, (code) => {
-				if (code === 'LINK')
-				{
-					return '#LINK#';
-				}
-
-				return null;
-			}),
-		};
 	}
 }
 

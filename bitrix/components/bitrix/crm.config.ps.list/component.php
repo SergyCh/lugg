@@ -1,11 +1,8 @@
-<?php
+<?if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 
-if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
-
-use Bitrix\Sale\PaySystem;
-use Bitrix\Main\IO;
-use Bitrix\Main\Application;
-use Bitrix\Main\Web\Uri;
+use \Bitrix\Sale\PaySystem;
+use \Bitrix\Main\IO;
+use \Bitrix\Main\Application;
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -207,10 +204,13 @@ while ($paySystem = $dbPaySystems->fetch())
 		);
 
 	$tmpPS['PATH_TO_PS_DELETE'] =
-		(string)(new Uri(CComponentEngine::MakePathFromTemplate(
+		CHTTP::urlAddParams(
+			CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_PS_LIST'],
 				array('ps_id' => $paySystem['ID'])
-			)))->addParams(array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $paySystem['ID'], 'sessid' => bitrix_sessid()));
+			),
+			array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $paySystem['ID'], 'sessid' => bitrix_sessid())
+		);
 
 	$arResult['PAY_SYSTEMS'][$tmpPS['ID']] = $tmpPS;
 }
@@ -219,3 +219,4 @@ $arResult['ROWS_COUNT'] = count($arResult['PAY_SYSTEMS']);
 $arResult['PERSON_TYPE_LIST'] = CCrmPaySystem::getPersonTypesList();
 
 $this->IncludeComponentTemplate();
+?>

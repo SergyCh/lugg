@@ -13,7 +13,6 @@ $MESS["ISL_NAME"] = "Аты";
 $MESS["ISL_PERSONAL_BIRTHDAY"] = "Туған күні";
 $MESS["ISL_PERSONAL_CITY"] = "Қала";
 $MESS["ISL_PERSONAL_COUNTRY"] = "Мемлекет";
-$MESS["ISL_PERSONAL_COUNTRY_MSGVER_1"] = "Мемлекет/Аймақ";
 $MESS["ISL_PERSONAL_FAX"] = "Факс";
 $MESS["ISL_PERSONAL_GENDER"] = "Жынысы";
 $MESS["ISL_PERSONAL_ICQ"] = "ICQ";

@@ -2,7 +2,7 @@
 
 namespace Bitrix\StaffTrack\Infrastructure\Agent\CheckIn;
 
-use Bitrix\Main\Application;
+use Bitrix\StaffTrack\Internal\Geo\Geohash;
 use Bitrix\StaffTrack\Internal\Integration\Pull;
 use Bitrix\StaffTrack\Internal\Repository\AddressQueueRepository;
 use Bitrix\StaffTrack\Internal\Repository\AddressRepository;
@@ -13,8 +13,6 @@ use Bitrix\StaffTrack\Public\Services\MapDataCache;
 
 class AddressResolveAgent
 {
-	public const QUEUE_LOCK_NAME = 'stafftrack_address_resolve';
-
 	private const BATCH_SIZE = 50;
 	private const CONTINUATION_DELAY = 5;
 
@@ -37,36 +35,8 @@ class AddressResolveAgent
 		return '';
 	}
 
-	/**
-	 * Caller MUST hold the QUEUE_LOCK_NAME lock.
-	 */
-	public static function runOnceLocked(): bool
-	{
-		try
-		{
-			if (self::processBatch())
-			{
-				self::scheduleContinuation();
-			}
-
-			return true;
-		}
-		catch (\Throwable $e)
-		{
-			AddMessage2Log('AddressResolveAgent::runOnceLocked error: ' . $e->getMessage());
-
-			return false;
-		}
-	}
-
 	private static function processAndContinueIfNeeded(): bool
 	{
-		$connection = Application::getConnection();
-		if (!$connection->lock(self::QUEUE_LOCK_NAME, 0))
-		{
-			return false;
-		}
-
 		$hasMore = false;
 
 		try
@@ -82,73 +52,64 @@ class AddressResolveAgent
 		{
 			AddMessage2Log('AddressResolveAgent error: ' . $e->getMessage());
 		}
-		finally
-		{
-			$connection->unlock(self::QUEUE_LOCK_NAME);
-		}
 
 		return $hasMore;
 	}
 
 	private static function processBatch(): bool
 	{
-		$rows = AddressQueueRepository::getUniqueKeysWithSampleCoords(self::BATCH_SIZE);
-		if (empty($rows))
+		$geohashes = AddressQueueRepository::getUniqueGeohashes(self::BATCH_SIZE);
+		if (empty($geohashes))
 		{
 			return false;
 		}
 
 		$repository = new CheckInRepository();
 
-		foreach ($rows as $row)
+		foreach ($geohashes as $geohash)
 		{
-			$key = (string)$row['GEOHASH_KEY'];
-			$lat = $row['LATITUDE'];
-			$lon = $row['LONGITUDE'];
-
 			try
 			{
-				if ($lat === null || $lon === null)
-				{
-					AddMessage2Log('AddressResolveAgent: missing coords for key [' . $key . ']');
-					AddressQueueRepository::deleteByGeohashKey($key);
-					continue;
-				}
-
-				$address = self::resolveByCoords($key, (float)$lat, (float)$lon);
+				$address = self::resolveGeohash($geohash);
 
 				if ($address !== null)
 				{
-					$userCheckIns = self::applyAddressFromQueue($repository, $key, $address);
+					$userCheckIns = self::applyAddressFromQueue($repository, $geohash, $address);
 					self::sendPushToUsers($userCheckIns);
 				}
 				else
 				{
-					AddressQueueRepository::deleteByGeohashKey($key);
+					AddressQueueRepository::deleteByGeohash($geohash);
 				}
 			}
 			catch (\Throwable $e)
 			{
-				AddMessage2Log('AddressResolveAgent resolve error [' . $key . ']: ' . $e->getMessage());
-				AddressQueueRepository::deleteByGeohashKey($key);
+				AddMessage2Log('AddressResolveAgent resolve error [' . $geohash . ']: ' . $e->getMessage());
+				AddressQueueRepository::deleteByGeohash($geohash);
 			}
 		}
 
-		return count($rows) >= self::BATCH_SIZE;
+		return count($geohashes) >= self::BATCH_SIZE;
 	}
 
-	private static function resolveByCoords(string $key, float $lat, float $lon): ?string
+	private static function resolveGeohash(string $geohash): ?string
 	{
-		$existing = AddressRepository::findByKey($key);
+		$existing = AddressRepository::findByGeohash($geohash);
 		if ($existing !== null && ($existing['ADDRESS'] ?? '') !== '')
 		{
 			return $existing['ADDRESS'];
 		}
 
-		$geoProvider = new GeoProvider($lat, $lon);
+		$decoded = Geohash::decode($geohash);
+		if ($decoded['latErr'] >= 90.0 || $decoded['lonErr'] >= 180.0)
+		{
+			return null;
+		}
+
+		$geoProvider = new GeoProvider($decoded['lat'], $decoded['lon']);
 		$result = $geoProvider->generateAddress();
 
-		$address = '';
+		$address =  '';
 		if ($result->isSuccess())
 		{
 			$address = $result->getData()['address'] ?? '';
@@ -157,22 +118,22 @@ class AddressResolveAgent
 		if ($address === '')
 		{
 			$existing !== null
-				? AddressRepository::markFailedByKey($key)
-				: AddressRepository::createFailedByKey($key);
+				? AddressRepository::markFailed($geohash)
+				: AddressRepository::createFailed($geohash);
 
 			return null;
 		}
 
 		$saveResult = $existing !== null
-			? AddressRepository::markResolvedByKey($key, $address)
-			: AddressRepository::createResolvedByKey($key, $address);
+			? AddressRepository::markResolved($geohash, $address)
+			: AddressRepository::createResolved($geohash, $address);
 
 		if (!$saveResult->isSuccess())
 		{
 			return null;
 		}
 
-		AddressCache::setByKey($key, $address);
+		AddressCache::set($geohash, $address);
 
 		return $address;
 	}
@@ -180,9 +141,9 @@ class AddressResolveAgent
 	/**
 	 * @return array<int, array<int, string>> recipientId => [checkinId => address]
 	 */
-	private static function applyAddressFromQueue(CheckInRepository $repository, string $key, string $address): array
+	private static function applyAddressFromQueue(CheckInRepository $repository, string $geohash, string $address): array
 	{
-		$queueItems = AddressQueueRepository::getByGeohashKey($key);
+		$queueItems = AddressQueueRepository::getByGeohash($geohash);
 		if (empty($queueItems))
 		{
 			return [];
@@ -206,7 +167,7 @@ class AddressResolveAgent
 
 		$repository->updateAddressByIds(array_keys($checkInIds), $address);
 
-		AddressQueueRepository::deleteByGeohashKey($key);
+		AddressQueueRepository::deleteByGeohash($geohash);
 
 		MapDataCache::invalidateForEmployees(array_keys($authorIds));
 

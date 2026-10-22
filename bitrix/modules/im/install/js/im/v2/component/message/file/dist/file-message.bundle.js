@@ -14,8 +14,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			MessageHeader: im_v2_component_message_elements.MessageHeader,
 			MessageFooter: im_v2_component_message_elements.MessageFooter,
 			DefaultMessageContent: im_v2_component_message_elements.DefaultMessageContent,
-			AudioItem: im_v2_component_message_elements.AudioItem,
-			Reply: im_v2_component_message_elements.Reply
+			AudioItem: im_v2_component_message_elements.AudioItem
 		},
 		props: {
 			item: {
@@ -43,12 +42,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			canSetReactions() {
 				return main_core.Type.isNumber(this.message.id);
-			},
-			isReply() {
-				return this.message.replyId !== 0;
-			},
-			isForward() {
-				return this.$store.getters['messages/isForward'](this.message.id);
 			}
 		},
 		methods: {
@@ -58,12 +51,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<BaseMessage :item="item" :dialogId="dialogId">
-			<template #before-message>
-				<slot name="before-message"/>
-			</template>
 			<div class="bx-im-message-audio__container">
 				<MessageHeader :withTitle="withTitle" :item="item" class="bx-im-message-audio__header"/>
-				<Reply v-if="isReply" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
 				<AudioItem
 					:key="messageFile.id"
 					:item="messageFile"
@@ -72,7 +61,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				/>
 			</div>
 			<div class="bx-im-message-audio__default-message-container">
-				<DefaultMessageContent :item="item" :dialogId="dialogId" :withReply="false" />
+				<DefaultMessageContent :item="item" :dialogId="dialogId" />
 			</div>
 			<MessageFooter :item="item" :dialogId="dialogId" />
 		</BaseMessage>
@@ -132,8 +121,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			DefaultMessageContent: im_v2_component_message_elements.DefaultMessageContent,
 			BaseFileItem: im_v2_component_message_elements.BaseFileItem,
 			MessageHeader: im_v2_component_message_elements.MessageHeader,
-			MessageFooter: im_v2_component_message_elements.MessageFooter,
-			Reply: im_v2_component_message_elements.Reply
+			MessageFooter: im_v2_component_message_elements.MessageFooter
 		},
 		props: {
 			item: {
@@ -158,12 +146,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			messageFile() {
 				const firstFileId = this.message.files[0];
 				return this.$store.getters['files/get'](firstFileId, true);
-			},
-			isReply() {
-				return this.message.replyId !== 0;
-			},
-			isForward() {
-				return this.$store.getters['messages/isForward'](this.message.id);
 			}
 		},
 		created() {
@@ -190,13 +172,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<BaseMessage :item="item" :dialogId="dialogId">
-			<template #before-message>
-				<slot name="before-message"/>
-				<Reply v-if="isReply && !isForward" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
-			</template>
 			<div class="bx-im-message-base-file__container">
 				<MessageHeader :withTitle="withTitle" :item="item" class="bx-im-message-base-file__author-title" />
-				<Reply v-if="isReply && isForward" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
 				<BaseFileItem
 					:key="messageFile.id"
 					:id="messageFile.id"
@@ -204,7 +181,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					@openContextMenu="onOpenContextMenu"
 					@cancelClick="onCancel"
 				/>
-				<DefaultMessageContent :item="item" :dialogId="dialogId" :withReply="false" />
+				<DefaultMessageContent :item="item" :dialogId="dialogId" />
 			</div>
 			<MessageFooter :item="item" :dialogId="dialogId" />
 		</BaseMessage>
@@ -221,8 +198,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			DefaultMessageContent: im_v2_component_message_elements.DefaultMessageContent,
 			BaseFileItem: im_v2_component_message_elements.BaseFileItem,
 			MessageHeader: im_v2_component_message_elements.MessageHeader,
-			MessageFooter: im_v2_component_message_elements.MessageFooter,
-			Reply: im_v2_component_message_elements.Reply
+			MessageFooter: im_v2_component_message_elements.MessageFooter
 		},
 		props: {
 			item: {
@@ -249,12 +225,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			fileIds() {
 				return this.message.files.slice(0, FILES_LIMIT);
-			},
-			isReply() {
-				return this.message.replyId !== 0;
-			},
-			isForward() {
-				return this.$store.getters['messages/isForward'](this.message.id);
 			}
 		},
 		created() {
@@ -281,13 +251,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<BaseMessage :item="item" :dialogId="dialogId">
-			<template #before-message>
-				<slot name="before-message"/>
-				<Reply v-if="isReply && !isForward" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
-			</template>
 			<div class="bx-im-message-file-collection__container">
 				<MessageHeader :withTitle="withTitle" :item="item" class="bx-im-message-file-collection__author-title" />
-				<Reply v-if="isReply && isForward" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
 				<div class="bx-im-message-file-collection__items">
 					<BaseFileItem
 						v-for="fileId in fileIds"
@@ -298,11 +263,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						@cancelClick="onCancel"
 					/>
 				</div>
-				<DefaultMessageContent
-					:item="item"
+				<DefaultMessageContent 
+					:item="item" 
 					:dialogId="dialogId"
-					:withReply="false"
-					class="bx-im-message-file-collection__default-content"
+					class="bx-im-message-file-collection__default-content" 
 				/>
 			</div>
 			<MessageFooter :item="item" :dialogId="dialogId" />
@@ -500,8 +464,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			DefaultMessageContent: im_v2_component_message_elements.DefaultMessageContent,
 			MessageHeader: im_v2_component_message_elements.MessageHeader,
 			MessageFooter: im_v2_component_message_elements.MessageFooter,
-			MediaContent,
-			Reply: im_v2_component_message_elements.Reply
+			MediaContent
 		},
 		props: {
 			item: {
@@ -548,15 +511,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return this.onlyImage;
 			},
 			showBottomContainer() {
-				return this.hasText || this.hasAttach;
+				return this.hasText || this.hasAttach || this.hasReply;
 			},
 			isForward() {
 				return main_core.Type.isStringFilled(this.message.forward.id);
 			},
 			needBackground() {
-				// A reply with media (image/gallery) renders without the common bubble — like a sticker reply:
-				// the quote is a self-contained chip above the media, the media sits below with no background.
-				// The bubble is still needed for a caption/attach (showBottomContainer), a channel post or a forward.
 				return this.showBottomContainer || this.isChannelPost || this.isForward;
 			},
 			isChannelPost() {
@@ -578,22 +538,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<BaseMessage
-			:item="item"
-			:dialogId="dialogId"
+		<BaseMessage 
+			:item="item" 
+			:dialogId="dialogId" 
 			:withBackground="needBackground"
 		>
-			<template #before-message>
-				<slot name="before-message"/>
-				<Reply
-					v-if="hasReply && !isForward"
-					class="bx-im-message-image__quote"
-					:dialogId="dialogId"
-					:replyId="message.replyId"
-					:isForward="isForward"
-				/>
-			</template>
-			<div
+			<div 
 				class="bx-im-message-image__container"
 				:class="{
 					'--has-text': hasText,
@@ -601,8 +551,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:style="imageContainerStyles"
 			>
 				<MessageHeader :withTitle="false" :item="item" class="bx-im-message-image__header" />
-				<Reply v-if="hasReply && isForward" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
-				<MediaContent
+				<MediaContent 
 					:item="message"
 					:containerHeight="containerHeight"
 					@cancelClick="onCancel"
@@ -613,7 +562,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						:dialogId="dialogId"
 						:withText="hasText"
 						:withAttach="hasAttach"
-						:withReply="false"
 					/>
 				</div>
 				<MessageFooter :item="item" :dialogId="dialogId" />
@@ -637,8 +585,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			ReactionList: im_v2_component_message_elements.ReactionList,
 			MessageStatus: im_v2_component_message_elements.MessageStatus,
 			MessageHeader: im_v2_component_message_elements.MessageHeader,
-			CompactCommentsPanel: im_v2_component_message_elements.CompactCommentsPanel,
-			Reply: im_v2_component_message_elements.Reply
+			CompactCommentsPanel: im_v2_component_message_elements.CompactCommentsPanel
 		},
 		props: {
 			item: {
@@ -669,12 +616,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			message() {
 				return this.item;
-			},
-			hasReply() {
-				return this.message.replyId !== 0;
-			},
-			isForward() {
-				return this.$store.getters['messages/isForward'](this.message.id);
 			}
 		},
 		template: `
@@ -684,13 +625,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					<MessageHeader :item="message" :isOverlay="true" />
 				</div>
 			</template>
-			<Reply
-				v-if="hasReply"
-				class="bx-im-video-note__reply"
-				:dialogId="dialogId"
-				:replyId="message.replyId"
-				:isForward="isForward"
-			/>
 			<div class="bx-im-video-note__container">
 				<ProgressBar
 					:item="file"
@@ -919,8 +853,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				const file = this.messageFiles[0];
 				const hasPreview = Boolean(file.image);
 				if (file.isVideoNote) {
-					// VideoNoteMessage does not accept the before-message slot (it uses BaseMessage's
-					// before-message for its own overlay header), so forwarded slot content is dropped here.
 					return FileMessageType.videoNote;
 				}
 				if (file.type === im_v2_const.FileType.image && hasPreview) {
@@ -990,11 +922,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:containerHeight="containerHeight"
 			:withContextMenu="isRealMessage"
 			@cancelClick="onCancel"
-		>
-			<template v-if="$slots['before-message']" #before-message>
-				<slot name="before-message"/>
-			</template>
-		</component>
+		/>
 	`
 	};
 

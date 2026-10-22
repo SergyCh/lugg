@@ -13,7 +13,6 @@ use Bitrix\Sign\Service\B2e\MyDocumentsGrid;
 use Bitrix\Sign\Service\HrBotMessageService;
 use Bitrix\Sign\Service\Container;
 use Bitrix\Sign\Service\Integration\HumanResources\HcmLinkService;
-use Bitrix\Sign\Service\Integration\Im\InviteCardService;
 use Bitrix\Sign\Service\Sign\Document\ProviderCodeService;
 use Bitrix\Sign\Service\Sign\LegalLogService;
 use Bitrix\Sign\Service\Sign\MemberService;
@@ -25,7 +24,6 @@ use Bitrix\Sign\Service\Integration\Crm\EventHandlerService;
 use Bitrix\Sign\Service\PullService;
 use Bitrix\Sign\Type\Integration\Rest\EventType;
 use Bitrix\Sign\Type\Integration\Rest\RestDocumentStatus;
-use Psr\Log\LoggerInterface;
 use Throwable;
 
 final class ChangeMemberStatus implements Contract\Operation
@@ -42,15 +40,12 @@ final class ChangeMemberStatus implements Contract\Operation
 	private readonly MyDocumentsGrid\EventService $myDocumentGridService;
 	private readonly AnalyticService $analyticService;
 	private readonly HcmLinkService $hcmLinkService;
-	private readonly InviteCardService $inviteCardService;
-	private readonly LoggerInterface $logger;
 
 	public function __construct(
 		private readonly Item\Member $member,
 		private readonly Item\Document $document,
 		private readonly string $status,
 		?ProviderCodeService $providerService = null,
-		?LoggerInterface $logger = null,
 	)
 	{
 		$this->eventHandlerService = Container::instance()->getEventHandlerService();
@@ -63,8 +58,6 @@ final class ChangeMemberStatus implements Contract\Operation
 		$this->myDocumentGridService = Container::instance()->getMyDocumentGridEventService();
 		$this->analyticService = Container::instance()->getAnalyticService();
 		$this->hcmLinkService = Container::instance()->getHcmLinkService();
-		$this->inviteCardService = Container::instance()->getInviteCardService();
-		$this->logger = $logger ?? Container::instance()->getLogger('Operation');
 	}
 
 	public function setMessage(MemberStatusChanged $message): self
@@ -111,9 +104,6 @@ final class ChangeMemberStatus implements Contract\Operation
 			$this->member->dateStatusChanged =  new Main\Type\DateTime();
 		}
 		$oldStatus = $this->member->status;
-		// Whether this participant was expected to act as things stood, taken while the object still
-		// carries the old status. Read below, where the card is marked.
-		$actionWasOver = InviteCardService::isActionOver($this->member, $this->document);
 		$this->member->status = $this->status;
 		if ($this->member->dateSigned === null && $this->status === Type\MemberStatus::DONE)
 		{
@@ -124,26 +114,6 @@ final class ChangeMemberStatus implements Contract\Operation
 		if (!$updateResult->isSuccess())
 		{
 			return $result->addErrors($updateResult->getErrors());
-		}
-
-		// Right here on purpose, and not at the end of the method: the status is already committed,
-		// while the B2E block below can still return early. The call is subordinate to signing. It
-		// never throws and its failure never reaches this result, which the callers read as the
-		// outcome of the signing itself. B2E only: HR bot cards exist nowhere else.
-		//
-		// And only where this very change ends the action. The operation runs on every status change,
-		// and most of them are steps between two states that both expect an action - the card is the
-		// same before and after, and asking for it would cost a lookup over the whole parameter table
-		// of the chat. What the participant is left holding does not depend on this: a card leaves
-		// already carrying the state of the domain, and a document that ends without moving its
-		// participants is caught where it is stopped.
-		if (
-			Type\DocumentScenario::isB2EScenario($this->document->scenario ?? '')
-			&& !$actionWasOver
-			&& InviteCardService::isActionOver($this->member, $this->document)
-		)
-		{
-			$this->inviteCardService->markCompletedForMember($this->member);
 		}
 
 		$this->processMemberStatusChange($this->member, $this->document, $oldStatus);
@@ -182,20 +152,6 @@ final class ChangeMemberStatus implements Contract\Operation
 				$this->onStatusChangedMessageTimelineEvent();
 			}
 
-			// The code itself says the preparation failed: it is minted by one operation on the safe side
-			// and always arrives with the member sent back to waiting. Matching an exact status here
-			// would instead depend on how the safe computes the web status of a member, which is its
-			// own business and can change without a word. A member who already finished signing is
-			// the one case worth skipping: the callback queue delivers with a delay of minutes, and by
-			// then a repeated attempt could have carried the member past this failure.
-			if (
-				Type\B2eErrorCode::isDocumentPreparationFailure($this->message->getErrorCode())
-				&& !Type\MemberStatus::isFinishForSigning($this->member->status)
-			)
-			{
-				$this->notifyDocumentPreparationFailed();
-			}
-
 			$this->pullService->sendMemberStatusChanged($this->document, $this->member);
 		}
 
@@ -208,29 +164,6 @@ final class ChangeMemberStatus implements Contract\Operation
 		$this->saveAnalytics();
 
 		return $result;
-	}
-
-	/**
-	 * An undelivered notice must not fail the callback: the service redelivers it on failure,
-	 * and a repeated callback duplicates the legal log record and the timeline event.
-	 */
-	private function notifyDocumentPreparationFailed(): void
-	{
-		$notifyResult = $this->hrBotMessageService->notifyDocumentPreparationFailed($this->document);
-
-		if ($notifyResult->isSuccess())
-		{
-			return;
-		}
-
-		$this->logger->error(
-			'Failed to notify about document preparation failure for member {memberUid}: {errorsText}',
-			[
-				'memberUid' => $this->member->uid,
-				'documentUid' => $this->document->uid,
-				'errorsText' => implode('; ', $notifyResult->getErrorMessages()),
-			],
-		);
 	}
 
 	private function onStatusChangedMessageTimelineEvent(): void
@@ -377,7 +310,6 @@ final class ChangeMemberStatus implements Contract\Operation
 		$eventData = new EventData();
 		$eventData->setEventType($eventType);
 		$eventData->setDocumentItem($this->document);
-		$eventData->setInitiatorUserId($this->memberService->getUserIdForMember($this->member, $this->document));
 		$result = false;
 
 		try
@@ -412,7 +344,6 @@ final class ChangeMemberStatus implements Contract\Operation
 			Type\ProviderCode::SES_COM,
 			Type\ProviderCode::SES_RU_EXPRESS => 'integration_bitrix24KEDO',
 			Type\ProviderCode::GOS_KEY => 'integration_Goskluch',
-			Type\ProviderCode::GOS_KEY_LITE => 'integration_Goskluch_Light',
 			Type\ProviderCode::EXTERNAL => 'integration_external',
 			default => 'integration_N',
 		};

@@ -5,8 +5,6 @@ BX.Tasks.GridActions = {
 	gridId: null,
 	groupSelector: null,
 	registeredTimerNodes: {},
-	expandedDeadlineTrigger: null,
-	deadlineCalendarCloseBound: false,
 	defaultPresetId: '',
 	getTotalCountProceed: false,
 	currentGroupAction: null,
@@ -26,39 +24,9 @@ BX.Tasks.GridActions = {
 	{
 		this.groupSelector = null;
 		this.flowSelectorDialog = null;
-		this.crmSelectorDialog = null;
 
 		BX.bind(BX(searchField + '_control'), 'click', BX.delegate(function() {
-				if (mode === 'crm')
-				{
-					if (!this.crmSelectorDialog)
-					{
-						this.crmSelectorDialog = new BX.UI.EntitySelector.Dialog({
-							targetNode: BX(searchField + '_control'),
-							width: 350,
-							height: 400,
-							multiple: false,
-							dropdownMode: true,
-							enableSearch: true,
-							context: 'tasks-list-crm-bind',
-							entities: this.getCrmSelectorEntities(),
-							events: {
-								'Item:onBeforeSelect': (baseEvent) => {
-									const item = baseEvent.getData().item;
-									// getTitle() returns '' safely; item.title is null for a title-less
-									// CRM element, so reading item.title.text would throw.
-									BX(searchField + '_control').value =
-										BX.util.htmlspecialcharsback(item.getTitle()) || '';
-									BX(groupIdField + '_control').value =
-										BX.Tasks.GridActions.mapCrmItemId(item.getEntityId(), item.getId());
-								},
-							},
-						});
-					}
-
-					this.crmSelectorDialog.show();
-				}
-				else if (mode === 'flow')
+				if (mode === 'flow')
 				{
 					if (!this.flowSelectorDialog)
 					{
@@ -85,21 +53,6 @@ BX.Tasks.GridActions = {
 									const data = baseEvent.getData();
 									BX(searchField + '_control').value = BX.util.htmlspecialcharsback(data.item.title.text) || '';
 									BX(groupIdField + '_control').value = data.item.id || '';
-								},
-								'onHide': (baseEvent) => {
-									const dialog = baseEvent.getTarget();
-									const targetNode = dialog.getTargetNode();
-									const activeNode = document.activeElement;
-									if (
-										targetNode
-										&& (
-											activeNode === document.body
-											|| dialog.getContainer().contains(activeNode)
-										)
-									)
-									{
-										targetNode.focus();
-									}
 								},
 							},
 							recentTabOptions: {
@@ -144,67 +97,6 @@ BX.Tasks.GridActions = {
 					this.groupSelector.show();
 				}
 		}, this));
-	},
-
-	setTriggerExpandedIfPresent: function(triggerNode, expanded)
-	{
-		if (
-			triggerNode
-			&& typeof triggerNode.hasAttribute === 'function'
-			&& triggerNode.hasAttribute('aria-expanded')
-		)
-		{
-			triggerNode.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-		}
-	},
-
-	expandDeadlineTrigger: function(triggerNode)
-	{
-		this.collapseDeadlineTrigger();
-		this.expandedDeadlineTrigger = triggerNode;
-		this.setTriggerExpandedIfPresent(triggerNode, true);
-	},
-
-	collapseDeadlineTrigger: function()
-	{
-		this.setTriggerExpandedIfPresent(this.expandedDeadlineTrigger, false);
-		this.expandedDeadlineTrigger = null;
-	},
-
-	bindDeadlineCalendarClose: function(calendar)
-	{
-		if (this.deadlineCalendarCloseBound || !calendar || !calendar.popup)
-		{
-			return;
-		}
-
-		this.deadlineCalendarCloseBound = true;
-		BX.addCustomEvent(calendar.popup, 'onPopupClose', function() {
-			var triggerNode = BX.Tasks.GridActions.expandedDeadlineTrigger;
-			var popupContainer = (typeof calendar.popup.getPopupContainer === 'function')
-				? calendar.popup.getPopupContainer()
-				: null;
-			var isTriggerFocusable = (
-				triggerNode
-				&& document.body.contains(triggerNode)
-				&& (triggerNode.offsetParent !== null || triggerNode.getClientRects().length > 0)
-			);
-			var activeNode = document.activeElement;
-			var shouldRestoreFocus = (
-				isTriggerFocusable
-				&& (
-					activeNode === document.body
-					|| (popupContainer && popupContainer.contains(activeNode))
-				)
-			);
-
-			BX.Tasks.GridActions.collapseDeadlineTrigger();
-
-			if (shouldRestoreFocus)
-			{
-				triggerNode.focus();
-			}
-		});
 	},
 
 	onTagUpdateClick: function(taskId, groupId, event)
@@ -280,22 +172,14 @@ BX.Tasks.GridActions = {
 			}
 			var alert = document.createElement('div');
 			alert.className = className;
-
-			var alertInner = document.createElement('div');
-			alertInner.className = 'ui-alert ui-alert-xs ui-alert-danger';
-
-			var alertMessage = document.createElement('span');
-			alertMessage.className = 'ui-alert-message';
-			alertMessage.textContent = error;
-
-			alertInner.appendChild(alertMessage);
-			alert.appendChild(alertInner);
+			alert.innerHTML = `
+				<div class='ui-alert ui-alert-xs ui-alert-danger'  
+					<span class='ui-alert-message'>
+						${error}
+					</span> 
+				</div>
+			`;
 			dialog.getFooterContainer().before(alert);
-
-			if (BX.UI.Accessibility && BX.UI.Accessibility.LiveAnnouncer)
-			{
-				BX.UI.Accessibility.LiveAnnouncer.announce(error, 'assertive');
-			}
 		};
 
 		var onTagsLoad = function()
@@ -440,12 +324,10 @@ BX.Tasks.GridActions = {
 				}.bind(this),
 				'onShow': function() {
 					BX.addCustomEvent('Tasks.Tasks.Grid:RowUpdate', onRowUpdate);
-					BX.Tasks.GridActions.setTriggerExpandedIfPresent(eventData.button, true);
 				}.bind(this),
 				'onHide': function() {
 					BX.removeCustomEvent('Tasks.Tasks.Grid:RowUpdate', onRowUpdate);
 					BX.removeCustomEvent('Tasks.Tasks.Grid:RowRemove', onRowRemove);
-					BX.Tasks.GridActions.setTriggerExpandedIfPresent(eventData.button, false);
 				}.bind(this),
 				'onSearch': function(event){
 					onSearch(event)
@@ -481,159 +363,9 @@ BX.Tasks.GridActions = {
 					BX.Tasks.GridActions.action('setGroup', taskId, { groupId: item.getId() });
 					event.getTarget().hide();
 				},
-				'onShow': function() {
-					BX.Tasks.GridActions.setTriggerExpandedIfPresent(target, true);
-				},
-				'onHide': function() {
-					BX.Tasks.GridActions.setTriggerExpandedIfPresent(target, false);
-				},
 			},
 		});
 		dialog.show();
-	},
-
-	// Same CRM entity set as the task card CRM field (see tasks.v2 crm-dialog).
-	// dynamicTypeIds mirrors the portal CRM UF settings when the card field
-	// extension is on the page; otherwise the selector shows all SPA types.
-	getCrmSelectorEntities: function() {
-		var crmSettings = (BX.Extension && BX.Extension.getSettings)
-			? BX.Extension.getSettings('tasks.v2.component.fields.crm')
-			: null;
-		var taskCrmSettings = (crmSettings && crmSettings.crmIntegration)
-			? crmSettings.crmIntegration.task
-			: null;
-
-		// null (not []) when the card field extension is absent: the dynamic-multiple provider auto-loads
-		// all smart processes only when dynamicTypeIds is missing/not an array; an empty array would be a
-		// valid filter that loads nothing, hiding smart processes from the picker.
-		var dynamicTypeIds = taskCrmSettings === null
-			? null
-			: Object.entries(taskCrmSettings)
-				.filter(function([entityId, enabled]) {
-					return enabled === 'Y' && entityId.indexOf('DYNAMIC_') === 0;
-				})
-				.map(function([entityId]) {
-					return Number(entityId.slice('DYNAMIC_'.length));
-				});
-
-		return ['deal', 'contact', 'company', 'lead', 'smart_invoice', 'dynamic_multiple']
-			.map(function(entityId) {
-				return {
-					id: entityId,
-					dynamicLoad: true,
-					dynamicSearch: true,
-					options: {
-						dynamicTypeIds: dynamicTypeIds,
-						showTab: true,
-						allowAllCategories: true,
-					},
-					dynamicSearchMatchMode: 'all',
-				};
-			});
-	},
-
-	// Encodes a selected entity-selector item as the DTO-01 crmItemId
-	// ({ABBR}_{id}; SPA => T{hex(typeId)}_{itemId}). Mirrors tasks.v2 CrmMappers.mapId.
-	mapCrmItemId: function(entityId, id) {
-		var prefixMap = {
-			deal: 'D',
-			contact: 'C',
-			company: 'CO',
-			lead: 'L',
-			smart_invoice: 'SI',
-		};
-
-		if (!prefixMap[entityId])
-		{
-			var parts = String(id).split(':');
-
-			return 'T' + Number(parts[0]).toString(16) + '_' + parts[1];
-		}
-
-		return prefixMap[entityId] + '_' + id;
-	},
-
-	getCrmSelectedItemsFromCell: function(target) {
-		var container = target.closest('.tasks-list-crm');
-		if (!container)
-		{
-			return [];
-		}
-
-		return [].slice.call(container.querySelectorAll('[data-crm-filter-value]'))
-			.map(function(chip) {
-				try
-				{
-					var item = JSON.parse(chip.getAttribute('data-crm-filter-value') || '');
-
-					return BX.Type.isArray(item) && item.length === 2 ? item : null;
-				}
-				catch (error)
-				{
-					return null;
-				}
-			})
-			.filter(function(item) {
-				return item !== null;
-			});
-	},
-
-	onCrmBindAddClick: function(taskId, target) {
-		var selectedItems = this.getCrmSelectedItemsFromCell(target);
-
-		// cacheable:false so the dialog is destroyed on close instead of piling up in the selector's
-		// instance registry; a new dialog is created for every "+" click.
-		var dialog = new BX.UI.EntitySelector.Dialog({
-			targetNode: target,
-			enableSearch: true,
-			multiple: true,
-			compactView: true,
-			tagSelectorOptions: {
-				maxHeight: 68,
-				textBoxWidth: '50%',
-			},
-			cacheable: false,
-			context: 'tasks-list-crm-bind',
-			entities: this.getCrmSelectorEntities(),
-			preselectedItems: selectedItems,
-			undeselectedItems: selectedItems,
-			events: {
-				'Item:onSelect': function(event) {
-					var item = event.getData().item;
-					var crmItemId = BX.Tasks.GridActions.mapCrmItemId(item.getEntityId(), item.getId());
-
-					BX.Tasks.GridActions.bindCrmItem(taskId, crmItemId);
-					event.getTarget().hide();
-				},
-			},
-		});
-		dialog.show();
-	},
-
-	bindCrmItem: function(taskId, crmItemId) {
-		return BX.ajax.runAction('tasks.task.bindCrmItem', {
-			data: {
-				taskId: Number(taskId),
-				crmItemId: crmItemId,
-			},
-		}).then(function() {
-			BX.Tasks.GridActions.reloadRow(taskId);
-		}).catch(function(response) {
-			BX.UI.Notification.Center.notify({
-				content: BX.message('TASKS_LIST_CRM_BIND_ERROR'),
-				actions: [{
-					title: BX.message('TASKS_LIST_CRM_BIND_RETRY'),
-					events: {
-						click: function(event, balloon) {
-							balloon.close();
-							BX.Tasks.GridActions.bindCrmItem(taskId, crmItemId);
-						},
-					},
-				}],
-			});
-
-			return Promise.reject(response);
-		});
 	},
 
 	toggleFilter: function(options, selected, extendable) {
@@ -759,114 +491,6 @@ BX.Tasks.GridActions = {
 		filterApi.apply();
 	},
 
-	// Toggles the chip's element in the CRM_ITEM filter: an active chip is removed, an inactive one added.
-	toggleCrmItemFilter: function(chip) {
-		var value = chip.getAttribute('data-crm-filter-value');
-		var label = chip.getAttribute('data-crm-filter-label');
-
-		if (chip.classList.contains('tasks-grid-filter-active'))
-		{
-			this.unfilterByCrmItem(value, label);
-		}
-		else
-		{
-			this.filterByCrmItem(value, label);
-		}
-	},
-
-	// crmItemId is the entity-selector filter value (e.g. '["deal","15"]'), matching what the CRM_ITEM
-	// filter field stores when the element is picked in the dialog, so add/remove are symmetric.
-	filterByCrmItem: function(crmItemId, crmItemLabel) {
-		if (!crmItemId)
-		{
-			return;
-		}
-
-		var filterManager = BX.Main.filterManager.getById(this.gridId);
-		if (!filterManager)
-		{
-			console.log('BX.Main.filterManager not initialised');
-			return;
-		}
-
-		// entity_selector filter field needs the value and its label in parallel
-		// arrays; without the label the chip is not rendered.
-		this.extendFilter(
-			filterManager,
-			{
-				CRM_ITEM: [crmItemId],
-				CRM_ITEM_label: [crmItemLabel || crmItemId],
-			},
-			true,
-		);
-	},
-
-	unfilterByCrmItem: function(crmItemId, crmItemLabel) {
-		if (!crmItemId)
-		{
-			return;
-		}
-
-		var filterManager = BX.Main.filterManager.getById(this.gridId);
-		if (!filterManager)
-		{
-			console.log('BX.Main.filterManager not initialised');
-			return;
-		}
-
-		// Mirror of filterByCrmItem: drop this element's value/label from the CRM_ITEM
-		// filter set. reduceFilter clears the field entirely when the last value is removed.
-		this.reduceFilter(
-			filterManager,
-			{
-				CRM_ITEM: [crmItemId],
-				CRM_ITEM_label: [crmItemLabel || crmItemId],
-			},
-			true,
-		);
-	},
-
-	// Binds a hover CRM mini-card (crm.mini-card) to each accessible CRM chip. The chip title is plain
-	// text now, so the card is reachable only by hovering the chip. Chips are re-created on every grid
-	// reload, so this runs on init and on Grid::updated; chips are marked to avoid double-binding.
-	initCrmMiniCards: function() {
-		var chips = [].slice.call(
-			document.querySelectorAll('.tasks-list-crm [data-crm-mini-card-id]:not([data-crm-mini-card-bound])'),
-		);
-		if (!chips.length)
-		{
-			return;
-		}
-
-		// Mark synchronously so a concurrent init (rapid Grid::updated) never binds the same chip twice.
-		chips.forEach(function(chip) {
-			chip.setAttribute('data-crm-mini-card-bound', '1');
-		});
-
-		BX.Runtime.loadExtension('crm.mini-card').then(function(exports) {
-			var EntityMiniCard = exports.EntityMiniCard;
-			if (!EntityMiniCard)
-			{
-				return;
-			}
-
-			chips.forEach(function(chip) {
-				var entityTypeId = parseInt(chip.getAttribute('data-crm-mini-card-type-id'), 10);
-				var entityId = parseInt(chip.getAttribute('data-crm-mini-card-id'), 10);
-				if (!entityTypeId || !entityId)
-				{
-					return;
-				}
-
-				new EntityMiniCard({
-					bindElement: chip,
-					entityTypeId: entityTypeId,
-					entityId: entityId,
-				});
-			});
-		});
-	},
-
 	changePin: function(taskId, groupId, event) {
 		var eventData = event.getData();
 		var button = eventData.button;
@@ -936,31 +560,6 @@ BX.Tasks.GridActions = {
 			}
 
 			case 'complete':
-			{
-				const completion = this.prepareCompletion();
-
-				BX.ajax.runAction(
-					'bitrix:tasks.scrum.task.isScrumTask',
-					{
-						mode: 'class',
-						data: { taskId: taskId },
-					},
-				).then(function(response) {
-					if (response.data === true)
-					{
-						this.doScrumAction(code, taskId, args, completion);
-					}
-					else
-					{
-						this.doCompleteAction(taskId, undefined, completion);
-					}
-				}.bind(this)).catch(function(error) {
-					this.notifyActionError(error);
-				}.bind(this));
-
-				break;
-			}
-
 			case 'renew':
 			{
 				BX.ajax.runAction(
@@ -978,8 +577,6 @@ BX.Tasks.GridActions = {
 					{
 						this.doAction(code, taskId, args);
 					}
-				}.bind(this)).catch(function(error) {
-					this.notifyActionError(error);
 				}.bind(this));
 
 				break;
@@ -1097,134 +694,6 @@ BX.Tasks.GridActions = {
 		);
 	},
 
-	prepareCompletion: function()
-	{
-		return {
-			apiClient: this.loadCompletionExtension('tasks.v2.lib.api-client'),
-			prompt: this.loadCompletionExtension('tasks.v2.lib.check-list-completion-prompt'),
-		};
-	},
-
-	loadCompletionExtension: function(extension)
-	{
-		const loading = top.BX.Runtime.loadExtension(extension);
-		// the action may end before the extension is awaited, so a failure must not stay unhandled
-		loading.catch(function() {
-			return null;
-		});
-
-		return loading;
-	},
-
-	completeWithPrompt: function(prompt, taskId, complete, beforeComplete)
-	{
-		return prompt.then(function(extension) {
-			return extension.checkListCompletionPromptRunner.runForTask(taskId, {
-				complete: () => complete(true),
-				completeWithChecklist: () => complete(true),
-			}, {
-				beforeComplete: beforeComplete,
-			}).then(function(result) {
-				return {
-					success: result.state === extension.CompletionStates.Success,
-					error: result.state === extension.CompletionStates.Failed ? result.error : null,
-				};
-			});
-		});
-	},
-
-	completeWithoutPrompt: function(complete, beforeComplete)
-	{
-		return Promise.resolve(beforeComplete ? beforeComplete() : true).then(function(confirmed) {
-			if (!confirmed)
-			{
-				return { success: false, error: null };
-			}
-
-			return complete(true).then(function(error) {
-				return { success: !error, error: error };
-			});
-		});
-	},
-
-	doCompleteAction: function(taskId, beforeComplete, completion)
-	{
-		const context = completion || this.prepareCompletion();
-		const complete = function(completeWithChecklist) {
-			return context.apiClient.then(function(extension) {
-				return extension.apiClient.post('Task.Status.complete', {
-					task: { id: taskId },
-					completeWithChecklist: completeWithChecklist,
-				});
-			}).then(
-				function(response) {
-					if (response?.errors?.length > 0)
-					{
-						return this.normalizeActionError(response);
-					}
-
-					return null;
-				}.bind(this),
-				function(error) {
-					return this.normalizeActionError(error);
-				}.bind(this),
-			);
-		}.bind(this);
-
-		const completed = context.prompt
-			? this.completeWithPrompt(context.prompt, taskId, complete, beforeComplete)
-			: this.completeWithoutPrompt(complete, beforeComplete)
-		;
-
-		return completed.then(function(result) {
-			if (!result.success)
-			{
-				if (result.error)
-				{
-					this.notifyActionError(result.error);
-				}
-
-				return false;
-			}
-
-			this.sendAnalytics(taskId, 'task_complete');
-			if (!this.gridId)
-			{
-				window.location.reload();
-
-				return false;
-			}
-			if (!this.checkCanMove())
-			{
-				this.reloadRow(taskId);
-			}
-
-			return true;
-		}.bind(this)).catch(function(error) {
-			this.notifyActionError(error);
-
-			return false;
-		}.bind(this));
-	},
-
-	normalizeActionError: function(error)
-	{
-		if (error instanceof Error)
-		{
-			return error;
-		}
-
-		const message = error?.errors?.[0]?.message || error?.errors?.[0]?.MESSAGE || String(error);
-
-		return new Error(message);
-	},
-
-	notifyActionError: function(error)
-	{
-		const normalizedError = this.normalizeActionError(error);
-		BX.UI.Notification.Center.notify({ content: normalizedError.message });
-	},
-
 	doTakeAction: function(taskId, args)
 	{
 		if (!args.allowTimeTracking)
@@ -1263,12 +732,13 @@ BX.Tasks.GridActions = {
 		);
 	},
 
-	doScrumAction(action, taskId, args, completion)
+	doScrumAction(action, taskId, args)
 	{
+		const promise = new BX.Promise();
 		let taskStatus = null;
 		let isParentScrumTask = false;
 
-		return Promise.resolve(top.BX.loadExt('tasks.scrum.task-status'))
+		top.BX.loadExt('tasks.scrum.task-status')
 		.then(function() {
 			if (
 				!BX.type.isUndefined(top.BX.Tasks.Scrum)
@@ -1280,47 +750,54 @@ BX.Tasks.GridActions = {
 					action: action,
 					performActionOnParentTask: true,
 				});
-				return taskStatus.updateState()
+				taskStatus.updateState()
 				.then(function() {
-					return taskStatus.isParentScrumTask()
+					taskStatus.isParentScrumTask()
 					.then(function(result) {
 						isParentScrumTask = result;
+						if (isParentScrumTask)
+						{
+							promise.fulfill();
+						}
+						else
+						{
+							if (action === 'complete')
+							{
+								return taskStatus.showDod(taskId)
+								.then(function() {
+									promise.fulfill();
+								}.bind(this))
+								.catch(function() {
+									promise.reject();
+								}.bind(this))
+									;
+							}
+							else
+							{
+								promise.fulfill();
+							}
+						}
 					}.bind(this))
 					;
 				}.bind(this))
 				;
 			}
-
-			return null;
+			else
+			{
+				promise.fulfill();
+			}
 		}.bind(this))
-		.then(function() {
-			const beforeComplete = (
-				action === 'complete'
-				&& taskStatus
-				&& !isParentScrumTask
-			)
-				? () => taskStatus.showDodConfirmation(taskId)
-				: undefined
-			;
-			const actionPromise = action === 'complete'
-				? this.doCompleteAction(taskId, beforeComplete, completion)
-				: this.doAction(action, taskId, args)
-			;
+		;
 
-			return actionPromise.then(function(success) {
-				if (success !== false && taskStatus && isParentScrumTask)
+		promise.then(function() {
+			this.doAction(action, taskId, args)
+			.then(function() {
+				if (taskStatus && isParentScrumTask)
 				{
 					taskStatus.update();
 				}
-
-				return success;
 			}.bind(this))
 			;
-		}.bind(this))
-		.catch(function(error) {
-			this.notifyActionError(error);
-
-			return false;
 		}.bind(this));
 	},
 
@@ -1333,15 +810,7 @@ BX.Tasks.GridActions = {
 		this.getTotalCountProceed = true;
 
 		var container = document.getElementById(prefix + '_row_count_wrapper');
-		var countButton = container.querySelector('.tasks-list-row-count-link');
-		var restoreFocus = !!(countButton && document.activeElement === countButton);
-
 		this.showCountLoader(container);
-
-		if (restoreFocus)
-		{
-			this.focusCountWrapper(container);
-		}
 
 		BX.ajax.runComponentAction('bitrix:tasks.task.list', 'getTotalCount', {
 			mode: 'class',
@@ -1356,22 +825,12 @@ BX.Tasks.GridActions = {
 				if (response.data)
 				{
 					response.data = (typeof response.data == 'number') ? response.data : 0;
-					var button = container.querySelector('.tasks-list-row-count-link');
+					var button = container.querySelector('a');
 					if (button)
 					{
 						button.remove();
 					}
 					container.append(response.data);
-
-					if (restoreFocus)
-					{
-						var activeNode = document.activeElement;
-						if (activeNode === container || activeNode === document.body)
-						{
-							this.focusCountWrapper(container);
-						}
-						this.announceTotalCount(container);
-					}
 				}
 				this.getTotalCountProceed = false;
 			}.bind(this),
@@ -1387,7 +846,7 @@ BX.Tasks.GridActions = {
 	},
 
 	showCountLoader: function(container) {
-		var button = container.querySelector('.tasks-list-row-count-link');
+		var button = container.querySelector('a');
 		if (button)
 		{
 			button.style.display = 'none';
@@ -1405,31 +864,6 @@ BX.Tasks.GridActions = {
 		if (loader)
 		{
 			loader.style.display = 'none';
-		}
-	},
-
-	focusCountWrapper: function(container) {
-		if (!container)
-		{
-			return;
-		}
-		if (!container.hasAttribute('tabindex'))
-		{
-			container.setAttribute('tabindex', '-1');
-		}
-		container.focus();
-	},
-
-	announceTotalCount: function(container) {
-		if (!container || !(BX.UI.Accessibility && BX.UI.Accessibility.LiveAnnouncer))
-		{
-			return;
-		}
-
-		var text = container.textContent.replace(/\s+/g, ' ').trim();
-		if (text !== '')
-		{
-			BX.UI.Accessibility.LiveAnnouncer.announce(text);
 		}
 	},
 
@@ -1551,21 +985,12 @@ BX.Tasks.GridActions = {
 			data.flowId = Number(gridActions.flowId);
 		}
 
-		if (action === 'bindcrm')
-		{
-			data.crmItemId = gridActions.crmItemId;
-		}
-
 		return data;
 	},
 
 	onDeadlineChangeClick: function(taskId, node, curDeadline, event) {
 		curDeadline = curDeadline || (new Date).getDate();
 		node = node || event.getData().button;
-
-		this.expandDeadlineTrigger(node);
-
-		var wasTriggerFocused = (document.activeElement === node);
 
 		var calendar = BX.calendar({
 			node: node,
@@ -1599,14 +1024,15 @@ BX.Tasks.GridActions = {
 							},
 						],
 						{
-							callbackOnSuccess: (function(taskId) {
+							callbackOnSuccess: (function(node, taskId, value) {
 								return function(reply) {
-									if (!BX.Tasks.GridActions.checkCanMove())
-									{
-										BX.Tasks.GridActions.reloadRow(taskId);
-									}
+									// if (node.parentNode.parentNode.tagName === 'TD')
+									//     node.parentNode.parentNode.innerHTML = tasksListNS.renderDeadline(taskId, value, true);
+									// else
+									//     node.parentNode.innerHTML = tasksListNS.renderDeadline(taskId, value, true);
+
 								};
-							})(taskId),
+							})(node, taskId, value),
 							callbackOnFailure: (response) => {
 								const data = response.rawReply;
 								if (data.message)
@@ -1619,16 +1045,13 @@ BX.Tasks.GridActions = {
 						},
 					);
 					BX.CJSTask.ajaxUrl = path;
+					if (!BX.Tasks.GridActions.checkCanMove())
+					{
+						BX.Tasks.GridActions.reloadRow(taskId);
+					}
 				};
 			})(node, taskId),
 		});
-
-		if (wasTriggerFocused)
-		{
-			node.focus();
-		}
-
-		this.bindDeadlineCalendarClose(calendar);
 
 		var guide = BX.Tasks.TourGuideController.getGuide();
 		if (guide && guide.setCalendarPopup && guide.isCorrectRow(taskId) && !guide.getIsStopped())
@@ -1650,14 +1073,12 @@ BX.Tasks.GridActions = {
 			},
 		);
 		BX.addClass(bindElement, 'task-grade-and-report-selected');
-		this.setTriggerExpandedIfPresent(bindElement, true);
 
 		return false;
 	},
 
 	__onGradePopupClose: function() {
 		BX.removeClass(this.bindElement, 'task-grade-and-report-selected');
-		BX.Tasks.GridActions.setTriggerExpandedIfPresent(this.bindElement, false);
 	},
 
 	__onGradePopupChange: function() {
@@ -1673,25 +1094,23 @@ BX.Tasks.GridActions = {
 		});
 	},
 
-	__getTimerState: function(timeSpentInLogs, timeEstimate, isRunning, taskTimersTotalValue, canStartTimeTracking) {
+	renderTimerItem: function(taskId, timeSpentInLogs, timeEstimate, isRunning, taskTimersTotalValue, canStartTimeTracking) {
+		canStartTimeTracking = canStartTimeTracking || false;
+
 		var className = 'task-timer-inner';
 		var timeSpent = timeSpentInLogs + taskTimersTotalValue;
-		var ariaLabel;
 
 		if (isRunning)
 		{
 			className = className + ' task-timer-play';
-			ariaLabel = BX.message('TASKS_TIMER_STOP');
 		}
 		else if (canStartTimeTracking)
 		{
 			className = className + ' task-timer-pause';
-			ariaLabel = BX.message('TASKS_TIMER_START');
 		}
 		else
 		{
 			className = className + ' task-timer-clock';
-			ariaLabel = BX.message('TASKS_TIMER_TRACKING');
 		}
 
 		if (timeEstimate > 0 && timeSpent > timeEstimate)
@@ -1699,74 +1118,33 @@ BX.Tasks.GridActions = {
 			className = className + ' task-timer-overdue';
 		}
 
-		return {
-			className: className,
-			ariaLabel: ariaLabel,
-			text: BX.Tasks.GridActions.renderTimerTimes(timeSpent, timeEstimate, isRunning),
-		};
-	},
-
-	__updateTimerNode: function(taskId, timerState) {
-		var innerTimerBlock = BX('task-timer-block-inner-' + taskId);
-		if (innerTimerBlock)
-		{
-			innerTimerBlock.className = timerState.className;
-		}
-
-		var outerTimerBlock = BX('task-timer-block-' + taskId);
-		if (outerTimerBlock)
-		{
-			outerTimerBlock.setAttribute('aria-label', timerState.ariaLabel);
-		}
-
-		var valueBlock = BX('task-timer-block-value-' + taskId);
-		if (valueBlock)
-		{
-			valueBlock.textContent = timerState.text;
-		}
-	},
-
-	renderTimerItem: function(taskId, timeSpentInLogs, timeEstimate, isRunning, taskTimersTotalValue, canStartTimeTracking) {
-		canStartTimeTracking = canStartTimeTracking || false;
-
-		var timerState = BX.Tasks.GridActions.__getTimerState(
-			timeSpentInLogs,
-			timeEstimate,
-			isRunning,
-			taskTimersTotalValue,
-			canStartTimeTracking,
-		);
-
 		return (
-			BX.create('button', {
+			BX.create('span', {
 				props: {
 					id: 'task-timer-block-' + taskId,
 					className: 'task-timer-block',
 				},
-				attrs: {
-					type: 'button',
-					'aria-label': timerState.ariaLabel,
-				},
 				events: {
-					click: function() {
-						var innerTimerBlock = BX('task-timer-block-inner-' + taskId);
-						if (BX.hasClass(innerTimerBlock, 'task-timer-play'))
-						{
-							BX.Tasks.GridInstance.stopTimerPull();
-							BX.TasksTimerManager.stop(taskId);
-						}
-						else if (BX.hasClass(innerTimerBlock, 'task-timer-pause'))
-						{
-							BX.Tasks.GridInstance.stopTimerPull();
-							BX.TasksTimerManager.start(taskId);
-						}
-					},
+					click: (function(taskId, canStartTimeTracking) {
+						return function() {
+							if (BX.hasClass(BX('task-timer-block-inner-' + taskId), 'task-timer-play'))
+							{
+								BX.Tasks.GridInstance.stopTimerPull();
+								BX.TasksTimerManager.stop(taskId);
+							}
+							else if (canStartTimeTracking)
+							{
+								BX.Tasks.GridInstance.stopTimerPull();
+								BX.TasksTimerManager.start(taskId);
+							}
+						};
+					})(taskId, canStartTimeTracking),
 				},
 				children: [
 					BX.create('span', {
 						props: {
 							id: 'task-timer-block-inner-' + taskId,
-							className: timerState.className,
+							className: className,
 						},
 						children: [
 							BX.create('span', {
@@ -1779,7 +1157,7 @@ BX.Tasks.GridActions = {
 									id: 'task-timer-block-value-' + taskId,
 									className: 'task-timer-time',
 								},
-								text: timerState.text,
+								text: BX.Tasks.GridActions.renderTimerTimes(timeSpent, timeEstimate, isRunning),
 							}),
 						],
 					}),
@@ -1832,34 +1210,24 @@ BX.Tasks.GridActions = {
 
 	redrawTimerNode: function(taskId, timeSpentInLogs, timeEstimate, isRunning, taskTimersTotalValue, canStartTimeTracking) {
 		var taskTimerBlock = BX('task-timer-block-' + taskId);
+		var newTaskTimerBlock = BX.Tasks.GridActions.renderTimerItem(
+			taskId,
+			timeSpentInLogs,
+			timeEstimate,
+			isRunning,
+			taskTimersTotalValue,
+			canStartTimeTracking,
+		);
 
 		if (taskTimerBlock)
 		{
-			BX.Tasks.GridActions.__updateTimerNode(
-				taskId,
-				BX.Tasks.GridActions.__getTimerState(
-					timeSpentInLogs,
-					timeEstimate,
-					isRunning,
-					taskTimersTotalValue,
-					canStartTimeTracking,
-				),
-			);
+			taskTimerBlock.parentNode.replaceChild(newTaskTimerBlock, taskTimerBlock);
 		}
 		else
 		{
 			var container = BX('task-timer-block-container-' + taskId);
 			if (container)
 			{
-				var newTaskTimerBlock = BX.Tasks.GridActions.renderTimerItem(
-					taskId,
-					timeSpentInLogs,
-					timeEstimate,
-					isRunning,
-					taskTimersTotalValue,
-					canStartTimeTracking,
-				);
-
 				// Unregister callback function for this item (if it exists)
 				if (this.registeredTimerNodes[taskId])
 				{
@@ -1968,16 +1336,10 @@ BX.Tasks.GridActions = {
 				innerTimerBlock = BX('task-timer-block-inner-' + selfTaskId);
 				if (innerTimerBlock && !BX.hasClass(innerTimerBlock, 'task-timer-clock'))
 				{
-					var outerTimerBlock = BX('task-timer-block-' + selfTaskId);
-
 					if (switchStateTo === 'paused')
 					{
 						BX.removeClass(innerTimerBlock, 'task-timer-play');
 						BX.addClass(innerTimerBlock, 'task-timer-pause');
-						if (outerTimerBlock)
-						{
-							outerTimerBlock.setAttribute('aria-label', BX.message('TASKS_TIMER_START'));
-						}
 						const valueBlock = BX('task-timer-block-value-' + selfTaskId);
 						if (valueBlock && valueBlock.textContent)
 						{
@@ -1990,10 +1352,6 @@ BX.Tasks.GridActions = {
 					{
 						BX.removeClass(innerTimerBlock, 'task-timer-pause');
 						BX.addClass(innerTimerBlock, 'task-timer-play');
-						if (outerTimerBlock)
-						{
-							outerTimerBlock.setAttribute('aria-label', BX.message('TASKS_TIMER_STOP'));
-						}
 					}
 				}
 
@@ -2192,7 +1550,6 @@ BX(function() {
 			this.colorPinnedRows();
 			this.showStub();
 			this.clearAnalyticsParams();
-			BX.Tasks.GridActions.initCrmMiniCards();
 
 			if (options.arParams && options.arParams['LAZY_LOAD'])
 			{
@@ -2972,7 +2329,6 @@ BX(function() {
 			{
 				var rowData = item[rowId];
 				var row = this.getRowById(rowId);
-				var focusDescriptor = this.captureRowFocus(row.getNode());
 				row.setCellsContent(rowData.content);
 				row.setActions(rowData.actions);
 				row.setCellActions(rowData.cellActions);
@@ -2991,8 +2347,6 @@ BX(function() {
 
 				this.getGrid().bindOnRowEvents();
 
-				this.restoreRowFocus(rowId, focusDescriptor);
-
 				BX.onCustomEvent('Tasks.Tasks.Grid:RowUpdate', { id: rowId });
 			}
 			else
@@ -3008,19 +2362,8 @@ BX(function() {
 				return;
 			}
 
-			var neighbourFocus = this.moveFocusFromRow(id);
-
 			this.removeTaskListItem(id);
-			this.getGrid().removeRow(id, undefined, undefined, function() {
-				if (
-					neighbourFocus
-					&& neighbourFocus.id
-					&& document.activeElement === document.body
-				)
-				{
-					this.restoreRowFocus(neighbourFocus.id, neighbourFocus.descriptor);
-				}
-			}.bind(this));
+			this.getGrid().removeRow(id);
 
 			BX.onCustomEvent('Tasks.Tasks.Grid:RowRemove', { id: id });
 		},
@@ -3059,196 +2402,6 @@ BX(function() {
 				const firstRow = this.getGrid().getRows().getBodyFirstChild();
 				this.getGrid().getRows().insertBefore(rowId, firstRow.getId());
 			}
-		},
-
-		moveFocusFromRow: function(rowId) {
-			var row = this.getRowById(rowId);
-			if (!row)
-			{
-				return null;
-			}
-
-			var rowNode = row.getNode();
-			if (!rowNode || !rowNode.contains(document.activeElement))
-			{
-				return null;
-			}
-
-			return this.focusNeighbourRow(rowId);
-		},
-
-		focusNeighbourRow: function(rowId) {
-			var row = this.getRowById(rowId);
-			if (!row)
-			{
-				return null;
-			}
-
-			var rows = this.getRows();
-			var currentId = row.getId();
-			var currentIndex = -1;
-			for (var i = 0; i < rows.length; i++)
-			{
-				if (rows[i].getId() === currentId)
-				{
-					currentIndex = i;
-					break;
-				}
-			}
-
-			if (currentIndex === -1)
-			{
-				return null;
-			}
-
-			var neighbours = [];
-			for (var offset = 1; offset < rows.length; offset++)
-			{
-				if (rows[currentIndex + offset])
-				{
-					neighbours.push(rows[currentIndex + offset]);
-				}
-				if (rows[currentIndex - offset])
-				{
-					neighbours.push(rows[currentIndex - offset]);
-				}
-			}
-
-			for (var j = 0; j < neighbours.length; j++)
-			{
-				if (this.focusNode(this.getFocusableNode(neighbours[j].getNode())))
-				{
-					return {
-						id: neighbours[j].getId(),
-						descriptor: this.captureRowFocus(neighbours[j].getNode()),
-					};
-				}
-			}
-
-			this.focusGridFallback();
-
-			return null;
-		},
-
-		captureRowFocus: function(rowNode) {
-			if (!rowNode || !rowNode.contains(document.activeElement))
-			{
-				return null;
-			}
-
-			var active = document.activeElement;
-			var candidates = this.getRowFocusables(rowNode);
-			var index = -1;
-			for (var i = 0; i < candidates.length; i++)
-			{
-				if (candidates[i] === active)
-				{
-					index = i;
-					break;
-				}
-			}
-
-			return {
-				id: (active.id || null),
-				index: index,
-			};
-		},
-
-		restoreRowFocus: function(rowId, descriptor) {
-			if (!descriptor)
-			{
-				return;
-			}
-
-			var row = this.getRowById(rowId);
-			var rowNode = (row ? row.getNode() : null);
-			if (!rowNode)
-			{
-				this.focusNeighbourRow(rowId);
-				return;
-			}
-
-			if (descriptor.id)
-			{
-				var byId = document.getElementById(descriptor.id);
-				if (byId && rowNode.contains(byId) && this.focusNode(byId))
-				{
-					return;
-				}
-			}
-
-			var candidates = this.getRowFocusables(rowNode);
-			if (
-				descriptor.index >= 0
-				&& descriptor.index < candidates.length
-				&& this.focusNode(candidates[descriptor.index])
-			)
-			{
-				return;
-			}
-
-			if (this.focusNode(this.getFocusableNode(rowNode)))
-			{
-				return;
-			}
-
-			this.focusNeighbourRow(rowId);
-		},
-
-		getRowFocusables: function(container) {
-			if (!container)
-			{
-				return [];
-			}
-
-			return container.querySelectorAll(
-				'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-			);
-		},
-
-		getFocusableNode: function(container) {
-			var candidates = this.getRowFocusables(container);
-
-			for (var i = 0; i < candidates.length; i++)
-			{
-				if (this.isNodeVisible(candidates[i]))
-				{
-					return candidates[i];
-				}
-			}
-
-			return null;
-		},
-
-		isNodeVisible: function(node) {
-			return !!node && (node.offsetParent !== null || node.getClientRects().length > 0);
-		},
-
-		focusNode: function(node) {
-			if (!this.isNodeVisible(node))
-			{
-				return false;
-			}
-
-			node.focus();
-
-			return document.activeElement === node;
-		},
-
-		focusGridFallback: function() {
-			var gridId = this.getGrid().containerId;
-			if (this.focusNode(document.getElementById(gridId + '_check_all')))
-			{
-				return;
-			}
-
-			var container = this.getGrid().getContainer();
-			if (container && !container.hasAttribute('tabindex'))
-			{
-				container.setAttribute('tabindex', '-1');
-			}
-
-			this.focusNode(container);
 		},
 
 		getLastPinnedRowId: function() {
@@ -3428,77 +2581,6 @@ BX(function() {
 			BX.Tasks.GridActions.reloadGrid();
 		}
 	}, this));
-
-	// Delegated click inside the CRM cell. The chip body adds its element to the CRM_ITEM filter; the
-	// remove button (shown by CSS only while the chip is active) removes it; the card link opens the CRM
-	// card and must not filter. Capture phase + stopPropagation: the click must not bubble to the grid's
-	// row-select handler, so filtering by a chip does not tick the row checkbox. The handler is a no-op
-	// when the feature is off (no matching nodes in the DOM), so it registers unconditionally.
-	document.addEventListener('click', function(event) {
-		var removeButton = event.target.closest('[data-crm-filter-remove]');
-		if (removeButton)
-		{
-			var activeChip = removeButton.closest('[data-crm-filter-value]');
-			if (activeChip)
-			{
-				event.stopPropagation();
-				BX.PreventDefault(event);
-				BX.Tasks.GridActions.unfilterByCrmItem(
-					activeChip.getAttribute('data-crm-filter-value'),
-					activeChip.getAttribute('data-crm-filter-label'),
-				);
-			}
-
-			return;
-		}
-
-		var chip = event.target.closest('.tasks-list-crm [data-crm-filter-value]');
-		if (chip)
-		{
-			event.stopPropagation();
-			BX.PreventDefault(event);
-			BX.Tasks.GridActions.toggleCrmItemFilter(chip);
-
-			return;
-		}
-
-		// Delegated click on the empty CRM cell "+" button: opens the CRM selector and binds the chosen
-		// element to the task. Backend renders the button only when allowed.
-		var addButton = event.target.closest('[data-crm-bind-add]');
-		if (addButton)
-		{
-			event.stopPropagation();
-			BX.PreventDefault(event);
-			BX.Tasks.GridActions.onCrmBindAddClick(addButton.getAttribute('data-task-id'), addButton);
-		}
-	}, true);
-
-	// Keyboard path for the focusable chip (role="button", tabindex=0): Enter/Space toggles the filter.
-	// The remove button is a native <button>, so it keeps its own Enter/Space handling via the click above.
-	document.addEventListener('keydown', function(event) {
-		if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar')
-		{
-			return;
-		}
-
-		if (event.target.closest('[data-crm-filter-remove]'))
-		{
-			return;
-		}
-
-		var chip = event.target.closest('.tasks-list-crm [data-crm-filter-value]');
-		if (chip)
-		{
-			event.stopPropagation();
-			BX.PreventDefault(event);
-			BX.Tasks.GridActions.toggleCrmItemFilter(chip);
-		}
-	}, true);
-
-	// CRM chips are re-rendered on every grid reload; re-bind their hover mini-cards each time.
-	BX.addCustomEvent('Grid::updated', function() {
-		BX.Tasks.GridActions.initCrmMiniCards();
-	});
 
 	BX.addCustomEvent('BX.Main.Filter:apply', function(filterId, data, ctx) {
 		var stringUrl = window.location.href;
@@ -4192,424 +3274,547 @@ BX(function() {
 
 
 this.BX = this.BX || {};
-(function (exports, main_core_events, main_core, tasks_taskModel, ui_entitySelector) {
+(function (exports,main_core,tasks_taskModel,ui_entitySelector,main_core_events) {
 	'use strict';
 
-	const Action = Object.freeze({
-		COMMENT_ADD: 'comment_add',
-		TASK_ADD: 'task_add',
-		TASK_UPDATE: 'task_update',
-		TASK_VIEW: 'task_view',
-		TASK_REMOVE: 'task_remove',
-		TASK_TIMER_START: 'task_timer_start',
-		TASK_TIMER_STOP: 'task_timer_stop',
-		USER_OPTION_CHANGED: 'user_option_changed'
+	var Action = Object.freeze({
+	  COMMENT_ADD: 'comment_add',
+	  TASK_ADD: 'task_add',
+	  TASK_UPDATE: 'task_update',
+	  TASK_VIEW: 'task_view',
+	  TASK_REMOVE: 'task_remove',
+	  TASK_TIMER_START: 'task_timer_start',
+	  TASK_TIMER_STOP: 'task_timer_stop',
+	  USER_OPTION_CHANGED: 'user_option_changed'
 	});
 
-	class ControllerTaskEvent {
-		#timeout = 0;
-		constructor(options = {}) {
-			options = main_core.Type.isPlainObject(options) ? options : {};
-			this.#timeout = options.timeout ?? 100;
-		}
-		resolveIdByParam(cmd, params) {
-			if (this.#isDefinedAction(cmd)) {
-				const inx = this.#resolveIndexByEvent(cmd, params);
-				if (inx > 0) {
-					return inx;
-				} else {
-					throw new Error("Index is not resolved for command: " + cmd);
-				}
-			}
-		}
-		#resolveIndexByEvent(cmd, params) {
-			let result = '';
-			if ([Action.TASK_ADD, Action.TASK_UPDATE, Action.TASK_REMOVE, Action.TASK_VIEW, Action.USER_OPTION_CHANGED].includes(cmd)) {
-				result = params.TASK_ID;
-			} else {
-				result = params.taskId;
-			}
-			return result;
-		}
-		#isDefinedAction(value) {
-			const types = Object.values(Action);
-			return types.includes(value);
-		}
-		intervalEmitByParams(params) {
-			return new Promise((resolve, reject) => {
-				const items = Object.values(params);
-				const tm = setInterval(() => {
-					if (items.length === 0) {
-						clearTimeout(tm);
-						resolve();
-						return;
-					}
-					const item = items.shift();
-					const {
-						poolItem,
-						repository
-					} = item;
+	function _classPrivateMethodInitSpec(obj, privateSet) { _checkPrivateRedeclaration(obj, privateSet); privateSet.add(obj); }
+	function _classPrivateFieldInitSpec(obj, privateMap, value) { _checkPrivateRedeclaration(obj, privateMap); privateMap.set(obj, value); }
+	function _checkPrivateRedeclaration(obj, privateCollection) { if (privateCollection.has(obj)) { throw new TypeError("Cannot initialize the same private elements twice on an object"); } }
+	function _classPrivateMethodGet(receiver, privateSet, fn) { if (!privateSet.has(receiver)) { throw new TypeError("attempted to get private field on non-instance"); } return fn; }
+	var _timeout = /*#__PURE__*/new WeakMap();
+	var _resolveIndexByEvent = /*#__PURE__*/new WeakSet();
+	var _isDefinedAction = /*#__PURE__*/new WeakSet();
+	var _emit = /*#__PURE__*/new WeakSet();
+	var ControllerTaskEvent = /*#__PURE__*/function () {
+	  function ControllerTaskEvent() {
+	    var _options$timeout;
+	    var options = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+	    babelHelpers.classCallCheck(this, ControllerTaskEvent);
+	    _classPrivateMethodInitSpec(this, _emit);
+	    _classPrivateMethodInitSpec(this, _isDefinedAction);
+	    _classPrivateMethodInitSpec(this, _resolveIndexByEvent);
+	    _classPrivateFieldInitSpec(this, _timeout, {
+	      writable: true,
+	      value: 0
+	    });
+	    options = main_core.Type.isPlainObject(options) ? options : {};
+	    babelHelpers.classPrivateFieldSet(this, _timeout, (_options$timeout = options.timeout) !== null && _options$timeout !== void 0 ? _options$timeout : 100);
+	  }
+	  babelHelpers.createClass(ControllerTaskEvent, [{
+	    key: "resolveIdByParam",
+	    value: function resolveIdByParam(cmd, params) {
+	      if (_classPrivateMethodGet(this, _isDefinedAction, _isDefinedAction2).call(this, cmd)) {
+	        var inx = _classPrivateMethodGet(this, _resolveIndexByEvent, _resolveIndexByEvent2).call(this, cmd, params);
+	        if (inx > 0) {
+	          return inx;
+	        } else {
+	          throw new Error("Index is not resolved for command: " + cmd);
+	        }
+	      }
+	    }
+	  }, {
+	    key: "intervalEmitByParams",
+	    value: function intervalEmitByParams(params) {
+	      var _this = this;
+	      return new Promise(function (resolve, reject) {
+	        var items = Object.values(params);
+	        var tm = setInterval(function () {
+	          if (items.length === 0) {
+	            clearTimeout(tm);
+	            resolve();
+	            return;
+	          }
+	          var item = items.shift();
+	          var poolItem = item.poolItem,
+	            repository = item.repository;
 
-					// console.log('poolItemsShift', items);
-					this.#emit(poolItem, repository);
-				}, this.#timeout);
-			});
-		}
-		batchEmitByParams(params) {
-			return new Promise((resolve, reject) => {
-				const items = Object.values(params);
-				// console.log('poolItemsShift', items);
-				for (let inx in items) {
-					if (!items.hasOwnProperty(inx)) {
-						continue;
-					}
-					const item = items[inx];
-					const {
-						poolItem,
-						repository
-					} = item;
-					this.#emit(poolItem, repository);
-				}
-				resolve();
-			});
-		}
-		#emit(item, repository) {
-			let [param] = Object.values(item);
-			let [command] = Object.keys(item);
-			let params = param.fields.params;
-			// console.log('repository', repository);
-			main_core_events.EventEmitter.emit('BX.Tasks.Event:onEmit', {
-				command,
-				params,
-				repository
-			});
-		}
+	          // console.log('poolItemsShift', items);
+	          _classPrivateMethodGet(_this, _emit, _emit2).call(_this, poolItem, repository);
+	        }, babelHelpers.classPrivateFieldGet(_this, _timeout));
+	      });
+	    }
+	  }, {
+	    key: "batchEmitByParams",
+	    value: function batchEmitByParams(params) {
+	      var _this2 = this;
+	      return new Promise(function (resolve, reject) {
+	        var items = Object.values(params);
+	        // console.log('poolItemsShift', items);
+	        for (var inx in items) {
+	          if (!items.hasOwnProperty(inx)) {
+	            continue;
+	          }
+	          var item = items[inx];
+	          var poolItem = item.poolItem,
+	            repository = item.repository;
+	          _classPrivateMethodGet(_this2, _emit, _emit2).call(_this2, poolItem, repository);
+	        }
+	        resolve();
+	      });
+	    }
+	  }]);
+	  return ControllerTaskEvent;
+	}();
+	function _resolveIndexByEvent2(cmd, params) {
+	  var result = '';
+	  if ([Action.TASK_ADD, Action.TASK_UPDATE, Action.TASK_REMOVE, Action.TASK_VIEW, Action.USER_OPTION_CHANGED].includes(cmd)) {
+	    result = params.TASK_ID;
+	  } else {
+	    result = params.taskId;
+	  }
+	  return result;
+	}
+	function _isDefinedAction2(value) {
+	  var types = Object.values(Action);
+	  return types.includes(value);
+	}
+	function _emit2(item, repository) {
+	  var _Object$values = Object.values(item),
+	    _Object$values2 = babelHelpers.slicedToArray(_Object$values, 1),
+	    param = _Object$values2[0];
+	  var _Object$keys = Object.keys(item),
+	    _Object$keys2 = babelHelpers.slicedToArray(_Object$keys, 1),
+	    command = _Object$keys2[0];
+	  var params = param.fields.params;
+	  // console.log('repository', repository);
+	  main_core_events.EventEmitter.emit('BX.Tasks.Event:onEmit', {
+	    command: command,
+	    params: params,
+	    repository: repository
+	  });
 	}
 
-	class ControllerTaskRepository {
-		#repository = {
-			collectionNear: new Map(),
-			collectionGrid: new Map(),
-			collection: new tasks_taskModel.TaskCollection(),
-			collectionSiftThroughFilter: new tasks_taskModel.TaskCollection()
-		};
-		#internalize(fields, params) {
-			const result = {};
-			const items = {
-				collectionSiftThroughFilter: {
-					cmd: 'tasks.task.list',
-					filter: {
-						id: fields.id,
-						returnAccess: fields.returnAccess,
-						siftThroughFilter: {
-							userId: fields.siftThroughFilter.userId,
-							groupId: fields.siftThroughFilter.groupId
-						}
-					}
-				},
-				collection: {
-					cmd: 'tasks.task.list',
-					filter: {
-						id: fields.id,
-						returnAccess: fields.returnAccess
-					}
-				},
-				collectionGrid: {
-					cmd: 'tasks.task.getGridRows',
-					filter: {
-						id: fields.id
-					},
-					params: params.arParams
-				},
-				collectionNear: {
-					cmd: 'tasks.task.getNearTasks',
-					filter: {
-						id: fields.id
-					},
-					navigation: params.navigation,
-					params: params.arParams
-				}
-			};
-			Object.keys(items).forEach(type => {
-				const item = items[type];
-				switch (type) {
-					case 'collection':
-					case 'collectionSiftThroughFilter':
-						result[type] = {
-							cmd: item.cmd,
-							param: tasks_taskModel.TaskCollection.internalize(item.filter)
-						};
-						break;
-					case 'collectionGrid':
-					case 'collectionNear':
-						result[type] = {
-							cmd: item.cmd,
-							param: {
-								taskIds: main_core.Type.isArrayFilled(item.filter.id) ? item.filter.id : [item.filter.id],
-								navigation: main_core.Type.isUndefined(item?.navigation) ? null : item.navigation,
-								arParams: item.params
-							}
-						};
-						break;
-				}
-			});
-			return result;
-		}
-		#buildQuery(items) {
-			const result = {};
-			Object.keys(items).forEach(inx => {
-				const item = items[inx];
-				result[inx] = [item.cmd, item.param];
-			});
-			return result;
-		}
-		#init(type, items) {
-			if (Object.keys(this.#repository).includes(type)) {
-				switch (type) {
-					case 'collection':
-					case 'collectionSiftThroughFilter':
-						this.#repository[type].init(items.tasks);
-						break;
-					case 'collectionNear':
-					case 'collectionGrid':
-						Object.keys(items).forEach(id => {
-							if (id > 0) {
-								const row = {};
-								row[id] = items[id];
-								this.#repository[type].set(main_core.Text.toNumber(id), row);
-							}
-						});
-						break;
-				}
-			}
-		}
-		callByFilter(fields, params) {
-			return new Promise((resolve, reject) => {
-				const items = this.#internalize(fields, params);
-				const sets = this.#buildQuery(items);
-				if (Object.keys(sets).length > 0) {
-					BX.rest.callBatch(sets, result => {
-						Object.keys(sets).forEach(type => {
-							let set = result[type] ?? null;
-							if (main_core.Type.isNull(set) === false) {
-								let items = set.answer.result;
-								this.#init(type, items);
-							}
-						});
-						resolve(this.get());
-					});
-				}
-			});
-		}
-		get() {
-			return this.#repository;
-		}
+	function _classPrivateMethodInitSpec$1(obj, privateSet) { _checkPrivateRedeclaration$1(obj, privateSet); privateSet.add(obj); }
+	function _classPrivateFieldInitSpec$1(obj, privateMap, value) { _checkPrivateRedeclaration$1(obj, privateMap); privateMap.set(obj, value); }
+	function _checkPrivateRedeclaration$1(obj, privateCollection) { if (privateCollection.has(obj)) { throw new TypeError("Cannot initialize the same private elements twice on an object"); } }
+	function _classPrivateMethodGet$1(receiver, privateSet, fn) { if (!privateSet.has(receiver)) { throw new TypeError("attempted to get private field on non-instance"); } return fn; }
+	var _repository = /*#__PURE__*/new WeakMap();
+	var _internalize = /*#__PURE__*/new WeakSet();
+	var _buildQuery = /*#__PURE__*/new WeakSet();
+	var _init = /*#__PURE__*/new WeakSet();
+	var ControllerTaskRepository = /*#__PURE__*/function () {
+	  function ControllerTaskRepository() {
+	    babelHelpers.classCallCheck(this, ControllerTaskRepository);
+	    _classPrivateMethodInitSpec$1(this, _init);
+	    _classPrivateMethodInitSpec$1(this, _buildQuery);
+	    _classPrivateMethodInitSpec$1(this, _internalize);
+	    _classPrivateFieldInitSpec$1(this, _repository, {
+	      writable: true,
+	      value: {
+	        collectionNear: new Map(),
+	        collectionGrid: new Map(),
+	        collection: new tasks_taskModel.TaskCollection(),
+	        collectionSiftThroughFilter: new tasks_taskModel.TaskCollection()
+	      }
+	    });
+	  }
+	  babelHelpers.createClass(ControllerTaskRepository, [{
+	    key: "callByFilter",
+	    value: function callByFilter(fields, params) {
+	      var _this = this;
+	      return new Promise(function (resolve, reject) {
+	        var items = _classPrivateMethodGet$1(_this, _internalize, _internalize2).call(_this, fields, params);
+	        var sets = _classPrivateMethodGet$1(_this, _buildQuery, _buildQuery2).call(_this, items);
+	        if (Object.keys(sets).length > 0) {
+	          BX.rest.callBatch(sets, function (result) {
+	            Object.keys(sets).forEach(function (type) {
+	              var _result$type;
+	              var set = (_result$type = result[type]) !== null && _result$type !== void 0 ? _result$type : null;
+	              if (main_core.Type.isNull(set) === false) {
+	                var _items = set.answer.result;
+	                _classPrivateMethodGet$1(_this, _init, _init2).call(_this, type, _items);
+	              }
+	            });
+	            resolve(_this.get());
+	          });
+	        }
+	      });
+	    }
+	  }, {
+	    key: "get",
+	    value: function get() {
+	      return babelHelpers.classPrivateFieldGet(this, _repository);
+	    }
+	  }]);
+	  return ControllerTaskRepository;
+	}();
+	function _internalize2(fields, params) {
+	  var result = {};
+	  var items = {
+	    collectionSiftThroughFilter: {
+	      cmd: 'tasks.task.list',
+	      filter: {
+	        id: fields.id,
+	        returnAccess: fields.returnAccess,
+	        siftThroughFilter: {
+	          userId: fields.siftThroughFilter.userId,
+	          groupId: fields.siftThroughFilter.groupId
+	        }
+	      }
+	    },
+	    collection: {
+	      cmd: 'tasks.task.list',
+	      filter: {
+	        id: fields.id,
+	        returnAccess: fields.returnAccess
+	      }
+	    },
+	    collectionGrid: {
+	      cmd: 'tasks.task.getGridRows',
+	      filter: {
+	        id: fields.id
+	      },
+	      params: params.arParams
+	    },
+	    collectionNear: {
+	      cmd: 'tasks.task.getNearTasks',
+	      filter: {
+	        id: fields.id
+	      },
+	      navigation: params.navigation,
+	      params: params.arParams
+	    }
+	  };
+	  Object.keys(items).forEach(function (type) {
+	    var item = items[type];
+	    switch (type) {
+	      case 'collection':
+	      case 'collectionSiftThroughFilter':
+	        result[type] = {
+	          cmd: item.cmd,
+	          param: tasks_taskModel.TaskCollection.internalize(item.filter)
+	        };
+	        break;
+	      case 'collectionGrid':
+	      case 'collectionNear':
+	        result[type] = {
+	          cmd: item.cmd,
+	          param: {
+	            taskIds: main_core.Type.isArrayFilled(item.filter.id) ? item.filter.id : [item.filter.id],
+	            navigation: main_core.Type.isUndefined(item === null || item === void 0 ? void 0 : item.navigation) ? null : item.navigation,
+	            arParams: item.params
+	          }
+	        };
+	        break;
+	    }
+	  });
+	  return result;
+	}
+	function _buildQuery2(items) {
+	  var result = {};
+	  Object.keys(items).forEach(function (inx) {
+	    var item = items[inx];
+	    result[inx] = [item.cmd, item.param];
+	  });
+	  return result;
+	}
+	function _init2(type, items) {
+	  var _this2 = this;
+	  if (Object.keys(babelHelpers.classPrivateFieldGet(this, _repository)).includes(type)) {
+	    switch (type) {
+	      case 'collection':
+	      case 'collectionSiftThroughFilter':
+	        babelHelpers.classPrivateFieldGet(this, _repository)[type].init(items.tasks);
+	        break;
+	      case 'collectionNear':
+	      case 'collectionGrid':
+	        Object.keys(items).forEach(function (id) {
+	          if (id > 0) {
+	            var row = {};
+	            row[id] = items[id];
+	            babelHelpers.classPrivateFieldGet(_this2, _repository)[type].set(main_core.Text.toNumber(id), row);
+	          }
+	        });
+	        break;
+	    }
+	  }
 	}
 
-	class ControllerTask {
-		static getRepository(items, context) {
-			const taskRepository = new ControllerTaskRepository();
-			const taskIds = [];
-			items.forEach(item => {
-				taskIds.push(item.data.id);
-			});
-			return new Promise((resolve, reject) => {
-				// eslint-disable-next-line promise/catch-or-return
-				taskRepository.callByFilter({
-					id: taskIds,
-					returnAccess: 'Y',
-					siftThroughFilter: {
-						userId: context.ownerId,
-						groupId: context.groupId
-					}
-				}, {
-					arParams: context.arParams,
-					navigation: {
-						pageNumber: context.getPageNumber(),
-						pageSize: context.getPageSize()
-					}
-				}).then(() => {
-					resolve(taskRepository.get());
-				});
-			});
-		}
-		static getRepositoryByCollectionPushEventsAsync(items, context) {
-			const taskRepository = new ControllerTaskRepository();
-			const id = ControllerTask.getValuesId(items);
-			return new Promise((resolve, reject) => {
-				taskRepository.callByFilter({
-					id,
-					returnAccess: 'Y',
-					siftThroughFilter: {
-						userId: context.ownerId,
-						groupId: context.groupId
-					}
-				}, {
-					arParams: context.arParams,
-					navigation: {
-						pageNumber: context.getPageNumber(),
-						pageSize: context.getPageSize()
-					}
-				}).then(() => {
-					const repository = taskRepository.get();
-					main_core_events.EventEmitter.emit('BX.Tasks.ControllerTask:onGetRepository', {
-						params: {
-							items,
-							repository
-						}
-					});
-					resolve();
-				});
-			});
-		}
-		static emitByCollectionEventImitterEventsAsync(items) {
-			const eventLib = new ControllerTaskEvent();
-			const params = ControllerTask.prepareByPoolToEmit(items);
-			return new Promise((resolve, reject) => {
-				eventLib.batchEmitByParams(params).then(() => resolve());
-			});
-		}
-		static getValuesId(collection) {
-			const result = [];
-			try {
-				for (let inx in collection) {
-					if (!collection.hasOwnProperty(inx)) {
-						continue;
-					}
-					let [cmd] = Object.keys(collection[inx]);
-					let [params] = Object.values(collection[inx]);
-					let id = params.fields.id;
-					if (result.includes(id) === false) {
-						result.push(id);
-					}
-				}
-			} catch (e) {}
-			return result;
-		}
-		static getItemsByType(poolItems, type) {
-			const result = [];
-			Object.keys(poolItems).forEach(key => {
-				const poolItem = poolItems[key];
-				if (Object.keys(poolItem)[0] === type) {
-					result.push(poolItem[type].fields);
-				}
-			});
-			return result;
-		}
-		static sortedById(items) {
-			items.sort((l, r) => l.id > r.id ? 1 : r.id < r.id ? -1 : 0);
-			return items;
-		}
-		static prepareByPoolToEmit(items) {
-			const result = [];
-			const action = Action.USER_OPTION_CHANGED;
-			Object.keys(items).forEach(key => {
-				const item = items[key];
-				const poolItems = item['default'].fields.params.items;
-				const repository = item['default'].fields.params.repository;
-				let poolItem = {};
-				const sortedItems = ControllerTask.sortedById(ControllerTask.getItemsByType(poolItems, action));
-				Object.keys(poolItems).forEach(key => {
-					if (Object.keys(poolItems[key])[0] === action) {
-						// ORDER actions user_option_changed BY ASC
-						poolItem = {
-							[action]: {
-								fields: sortedItems.shift()
-							}
-						};
-					} else {
-						poolItem = poolItems[key];
-					}
-					result.push({
-						poolItem,
-						repository
-					});
-				});
-			});
-			// console.log('collection', result);
-			return result;
-		}
-	}
+	var ControllerTask = /*#__PURE__*/function () {
+	  function ControllerTask() {
+	    babelHelpers.classCallCheck(this, ControllerTask);
+	  }
+	  babelHelpers.createClass(ControllerTask, null, [{
+	    key: "getRepository",
+	    value: function getRepository(items, context) {
+	      var taskRepository = new ControllerTaskRepository();
+	      var taskIds = [];
+	      items.forEach(function (item) {
+	        taskIds.push(item.data.id);
+	      });
+	      return new Promise(function (resolve, reject) {
+	        // eslint-disable-next-line promise/catch-or-return
+	        taskRepository.callByFilter({
+	          id: taskIds,
+	          returnAccess: 'Y',
+	          siftThroughFilter: {
+	            userId: context.ownerId,
+	            groupId: context.groupId
+	          }
+	        }, {
+	          arParams: context.arParams,
+	          navigation: {
+	            pageNumber: context.getPageNumber(),
+	            pageSize: context.getPageSize()
+	          }
+	        }).then(function () {
+	          resolve(taskRepository.get());
+	        });
+	      });
+	    }
+	  }, {
+	    key: "getRepositoryByCollectionPushEventsAsync",
+	    value: function getRepositoryByCollectionPushEventsAsync(items, context) {
+	      var taskRepository = new ControllerTaskRepository();
+	      var id = ControllerTask.getValuesId(items);
+	      return new Promise(function (resolve, reject) {
+	        taskRepository.callByFilter({
+	          id: id,
+	          returnAccess: 'Y',
+	          siftThroughFilter: {
+	            userId: context.ownerId,
+	            groupId: context.groupId
+	          }
+	        }, {
+	          arParams: context.arParams,
+	          navigation: {
+	            pageNumber: context.getPageNumber(),
+	            pageSize: context.getPageSize()
+	          }
+	        }).then(function () {
+	          var repository = taskRepository.get();
+	          main_core_events.EventEmitter.emit('BX.Tasks.ControllerTask:onGetRepository', {
+	            params: {
+	              items: items,
+	              repository: repository
+	            }
+	          });
+	          resolve();
+	        });
+	      });
+	    }
+	  }, {
+	    key: "emitByCollectionEventImitterEventsAsync",
+	    value: function emitByCollectionEventImitterEventsAsync(items) {
+	      var eventLib = new ControllerTaskEvent();
+	      var params = ControllerTask.prepareByPoolToEmit(items);
+	      return new Promise(function (resolve, reject) {
+	        eventLib.batchEmitByParams(params).then(function () {
+	          return resolve();
+	        });
+	      });
+	    }
+	  }, {
+	    key: "getValuesId",
+	    value: function getValuesId(collection) {
+	      var result = [];
+	      try {
+	        for (var inx in collection) {
+	          if (!collection.hasOwnProperty(inx)) {
+	            continue;
+	          }
+	          var _Object$keys = Object.keys(collection[inx]),
+	            _Object$keys2 = babelHelpers.slicedToArray(_Object$keys, 1),
+	            cmd = _Object$keys2[0];
+	          var _Object$values = Object.values(collection[inx]),
+	            _Object$values2 = babelHelpers.slicedToArray(_Object$values, 1),
+	            params = _Object$values2[0];
+	          var id = params.fields.id;
+	          if (result.includes(id) === false) {
+	            result.push(id);
+	          }
+	        }
+	      } catch (e) {}
+	      return result;
+	    }
+	  }, {
+	    key: "getItemsByType",
+	    value: function getItemsByType(poolItems, type) {
+	      var result = [];
+	      Object.keys(poolItems).forEach(function (key) {
+	        var poolItem = poolItems[key];
+	        if (Object.keys(poolItem)[0] === type) {
+	          result.push(poolItem[type].fields);
+	        }
+	      });
+	      return result;
+	    }
+	  }, {
+	    key: "sortedById",
+	    value: function sortedById(items) {
+	      items.sort(function (l, r) {
+	        return l.id > r.id ? 1 : r.id < r.id ? -1 : 0;
+	      });
+	      return items;
+	    }
+	  }, {
+	    key: "prepareByPoolToEmit",
+	    value: function prepareByPoolToEmit(items) {
+	      var result = [];
+	      var action = Action.USER_OPTION_CHANGED;
+	      Object.keys(items).forEach(function (key) {
+	        var item = items[key];
+	        var poolItems = item['default'].fields.params.items;
+	        var repository = item['default'].fields.params.repository;
+	        var poolItem = {};
+	        var sortedItems = ControllerTask.sortedById(ControllerTask.getItemsByType(poolItems, action));
+	        Object.keys(poolItems).forEach(function (key) {
+	          if (Object.keys(poolItems[key])[0] === action) {
+	            // ORDER actions user_option_changed BY ASC
+	            poolItem = babelHelpers.defineProperty({}, action, {
+	              fields: sortedItems.shift()
+	            });
+	          } else {
+	            poolItem = poolItems[key];
+	          }
+	          result.push({
+	            poolItem: poolItem,
+	            repository: repository
+	          });
+	        });
+	      });
+	      // console.log('collection', result);
+	      return result;
+	    }
+	  }]);
+	  return ControllerTask;
+	}();
 
-	class GroupSelector extends main_core_events.EventEmitter {
-		#userEntities = [{
-			id: 'user',
-			options: {
-				emailUsers: true,
-				inviteGuestLink: true
-			},
-			filters: [{
-				id: 'tasks.distributedUserDataFilter'
-			}]
-		}, {
-			id: 'department',
-			options: {
-				selectMode: 'usersOnly'
-			}
-		}];
-		#projectEntities = [{
-			id: 'project',
-			filters: [{
-				id: 'tasks.projectDataFilter'
-			}]
-		}];
-		#entitiesByMode = {
-			['user']: this.#userEntities,
-			['group']: this.#projectEntities,
-			['project']: this.#projectEntities,
-			['all']: this.#userEntities.concat(this.#projectEntities)
-		};
-		#mode = 'user';
-		#targetNodeId = null;
-		#showAvatars = false;
-		#enableSearch = false;
-		#multiple = false;
-		#context = 'TASKS';
-		#dialog = null;
-		constructor(data) {
-			super(data);
-			this.setEventNamespace('BX.Tasks.GroupSelector');
-			this.#mode = data.mode;
-			this.#targetNodeId = data.targetNodeId;
-			this.#showAvatars = data.showAvatars;
-			this.#enableSearch = data.enableSearch;
-			this.#multiple = data.multiple;
-			this.#context = data.context;
-		}
-		getDialog() {
-			if (!this.#dialog) {
-				this.#dialog = new ui_entitySelector.Dialog({
-					targetNode: document.getElementById(this.#targetNodeId),
-					showAvatars: this.#showAvatars,
-					enableSearch: this.#enableSearch,
-					multiple: this.#multiple,
-					context: this.#context,
-					entities: this.#entitiesByMode[this.#mode],
-					events: {
-						'Item:onSelect': event => this.onItemSelect(event),
-						'onHide': event => {
-							const dialog = event.getTarget();
-							const targetNode = dialog.getTargetNode();
-							const activeNode = document.activeElement;
-							if (targetNode && (activeNode === document.body || dialog.getContainer().contains(activeNode))) {
-								targetNode.focus();
-							}
-						}
-					}
-				});
-			}
-			return this.#dialog;
-		}
-		show() {
-			if (this.#dialog === null) {
-				this.getDialog();
-			}
-			this.#dialog.show();
-		}
-		onItemSelect(event) {
-			this.emit('itemSelected', event.getData());
-		}
-	}
+	function _classPrivateFieldInitSpec$2(obj, privateMap, value) { _checkPrivateRedeclaration$2(obj, privateMap); privateMap.set(obj, value); }
+	function _checkPrivateRedeclaration$2(obj, privateCollection) { if (privateCollection.has(obj)) { throw new TypeError("Cannot initialize the same private elements twice on an object"); } }
+	var _userEntities = /*#__PURE__*/new WeakMap();
+	var _projectEntities = /*#__PURE__*/new WeakMap();
+	var _entitiesByMode = /*#__PURE__*/new WeakMap();
+	var _mode = /*#__PURE__*/new WeakMap();
+	var _targetNodeId = /*#__PURE__*/new WeakMap();
+	var _showAvatars = /*#__PURE__*/new WeakMap();
+	var _enableSearch = /*#__PURE__*/new WeakMap();
+	var _multiple = /*#__PURE__*/new WeakMap();
+	var _context = /*#__PURE__*/new WeakMap();
+	var _dialog = /*#__PURE__*/new WeakMap();
+	var GroupSelector = /*#__PURE__*/function (_EventEmitter) {
+	  babelHelpers.inherits(GroupSelector, _EventEmitter);
+	  function GroupSelector(data) {
+	    var _value;
+	    var _this;
+	    babelHelpers.classCallCheck(this, GroupSelector);
+	    _this = babelHelpers.possibleConstructorReturn(this, babelHelpers.getPrototypeOf(GroupSelector).call(this, data));
+	    _classPrivateFieldInitSpec$2(babelHelpers.assertThisInitialized(_this), _userEntities, {
+	      writable: true,
+	      value: [{
+	        id: 'user',
+	        options: {
+	          emailUsers: true,
+	          inviteGuestLink: true
+	        },
+	        filters: [{
+	          id: 'tasks.distributedUserDataFilter'
+	        }]
+	      }, {
+	        id: 'department',
+	        options: {
+	          selectMode: 'usersOnly'
+	        }
+	      }]
+	    });
+	    _classPrivateFieldInitSpec$2(babelHelpers.assertThisInitialized(_this), _projectEntities, {
+	      writable: true,
+	      value: [{
+	        id: 'project',
+	        filters: [{
+	          id: 'tasks.projectDataFilter'
+	        }]
+	      }]
+	    });
+	    _classPrivateFieldInitSpec$2(babelHelpers.assertThisInitialized(_this), _entitiesByMode, {
+	      writable: true,
+	      value: (_value = {}, babelHelpers.defineProperty(_value, 'user', babelHelpers.classPrivateFieldGet(babelHelpers.assertThisInitialized(_this), _userEntities)), babelHelpers.defineProperty(_value, 'group', babelHelpers.classPrivateFieldGet(babelHelpers.assertThisInitialized(_this), _projectEntities)), babelHelpers.defineProperty(_value, 'project', babelHelpers.classPrivateFieldGet(babelHelpers.assertThisInitialized(_this), _projectEntities)), babelHelpers.defineProperty(_value, 'all', babelHelpers.classPrivateFieldGet(babelHelpers.assertThisInitialized(_this), _userEntities).concat(babelHelpers.classPrivateFieldGet(babelHelpers.assertThisInitialized(_this), _projectEntities))), _value)
+	    });
+	    _classPrivateFieldInitSpec$2(babelHelpers.assertThisInitialized(_this), _mode, {
+	      writable: true,
+	      value: 'user'
+	    });
+	    _classPrivateFieldInitSpec$2(babelHelpers.assertThisInitialized(_this), _targetNodeId, {
+	      writable: true,
+	      value: null
+	    });
+	    _classPrivateFieldInitSpec$2(babelHelpers.assertThisInitialized(_this), _showAvatars, {
+	      writable: true,
+	      value: false
+	    });
+	    _classPrivateFieldInitSpec$2(babelHelpers.assertThisInitialized(_this), _enableSearch, {
+	      writable: true,
+	      value: false
+	    });
+	    _classPrivateFieldInitSpec$2(babelHelpers.assertThisInitialized(_this), _multiple, {
+	      writable: true,
+	      value: false
+	    });
+	    _classPrivateFieldInitSpec$2(babelHelpers.assertThisInitialized(_this), _context, {
+	      writable: true,
+	      value: 'TASKS'
+	    });
+	    _classPrivateFieldInitSpec$2(babelHelpers.assertThisInitialized(_this), _dialog, {
+	      writable: true,
+	      value: null
+	    });
+	    _this.setEventNamespace('BX.Tasks.GroupSelector');
+	    babelHelpers.classPrivateFieldSet(babelHelpers.assertThisInitialized(_this), _mode, data.mode);
+	    babelHelpers.classPrivateFieldSet(babelHelpers.assertThisInitialized(_this), _targetNodeId, data.targetNodeId);
+	    babelHelpers.classPrivateFieldSet(babelHelpers.assertThisInitialized(_this), _showAvatars, data.showAvatars);
+	    babelHelpers.classPrivateFieldSet(babelHelpers.assertThisInitialized(_this), _enableSearch, data.enableSearch);
+	    babelHelpers.classPrivateFieldSet(babelHelpers.assertThisInitialized(_this), _multiple, data.multiple);
+	    babelHelpers.classPrivateFieldSet(babelHelpers.assertThisInitialized(_this), _context, data.context);
+	    return _this;
+	  }
+	  babelHelpers.createClass(GroupSelector, [{
+	    key: "getDialog",
+	    value: function getDialog() {
+	      var _this2 = this;
+	      if (!babelHelpers.classPrivateFieldGet(this, _dialog)) {
+	        babelHelpers.classPrivateFieldSet(this, _dialog, new ui_entitySelector.Dialog({
+	          targetNode: document.getElementById(babelHelpers.classPrivateFieldGet(this, _targetNodeId)),
+	          showAvatars: babelHelpers.classPrivateFieldGet(this, _showAvatars),
+	          enableSearch: babelHelpers.classPrivateFieldGet(this, _enableSearch),
+	          multiple: babelHelpers.classPrivateFieldGet(this, _multiple),
+	          context: babelHelpers.classPrivateFieldGet(this, _context),
+	          entities: babelHelpers.classPrivateFieldGet(this, _entitiesByMode)[babelHelpers.classPrivateFieldGet(this, _mode)],
+	          events: {
+	            'Item:onSelect': function ItemOnSelect(event) {
+	              return _this2.onItemSelect(event);
+	            }
+	          }
+	        }));
+	      }
+	      return babelHelpers.classPrivateFieldGet(this, _dialog);
+	    }
+	  }, {
+	    key: "show",
+	    value: function show() {
+	      if (babelHelpers.classPrivateFieldGet(this, _dialog) === null) {
+	        this.getDialog();
+	      }
+	      babelHelpers.classPrivateFieldGet(this, _dialog).show();
+	    }
+	  }, {
+	    key: "onItemSelect",
+	    value: function onItemSelect(event) {
+	      this.emit('itemSelected', event.getData());
+	    }
+	  }]);
+	  return GroupSelector;
+	}(main_core_events.EventEmitter);
 
 	exports.Action = Action;
 	exports.ControllerTask = ControllerTask;
@@ -4617,7 +3822,7 @@ this.BX = this.BX || {};
 	exports.ControllerTaskRepository = ControllerTaskRepository;
 	exports.GroupSelector = GroupSelector;
 
-})(this.BX.Tasks = this.BX.Tasks || {}, BX.Event, BX, BX.Tasks.TaskModel, BX.UI.EntitySelector);
+}((this.BX.Tasks = this.BX.Tasks || {}),BX,BX.Tasks.TaskModel,BX.UI.EntitySelector,BX.Event));
 
 
 //# sourceMappingURL=script.js.map

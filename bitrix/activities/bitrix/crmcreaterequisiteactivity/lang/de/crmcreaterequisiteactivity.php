@@ -1,0 +1,31 @@
+<?php
+
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_AUTHOR_NOT_FOUND'] = 'Der Autor der Informationen konnte nicht ermittelt werden, daher wurden die Informationen im Namen des Systemnutzers erstellt.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_DESCRIPTION'] = 'Erstellt Informationen mit der ausgewählten Vorlage. Wenn solche Informationen bereits existieren, werden sie unverändert zurückgegeben.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_ADDRESS_TYPE'] = 'Wählen Sie den Adressentyp aus.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_BANK_DETAIL_NAME_EMPTY'] = 'Geben Sie den Namen der Bankverbindung an.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_BANK_DETAIL_NAME_NOT_CONFIGURED'] = 'Geben Sie den Namen der Bankverbindung an, wenn Felder der Bankverbindung konfiguriert sind.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_CLIENT_NOT_FOUND'] = 'Es wurde kein Kunde gefunden, für den Informationen erstellt werden können.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_LOCK'] = 'Informationen konnten nicht erstellt werden. Versuchen Sie es erneut.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_MODULES'] = 'Erforderliche Module sind nicht installiert.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_NAME_EMPTY'] = 'Geben Sie den Namen der Informationen an.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_PRESET_NOT_FOUND'] = 'Vorlage für Informationen ist für den ausgewählten Kunden nicht verfügbar.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_REQUIRED_FIELD_NOT_CONFIGURED'] = 'Konfigurieren Sie das erforderliche Feld "#FIELD#".';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_REQUISITE_ID'] = 'ID der erstellten Informationen konnte nicht abgerufen werden.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_SET_DEFAULT'] = 'Die Informationen wurden erstellt, konnten aber nicht als Standard festgelegt werden.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_UNEXPECTED'] = 'Informationen konnten nicht erstellt werden. Versuchen Sie es erneut.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_UNKNOWN'] = 'Informationen konnten nicht erstellt werden. Versuchen Sie es erneut.';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_ADDRESS_TYPE'] = 'Adressentyp';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_BANK_DETAIL_NAME'] = 'Name der Bankverbindung';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_CLIENT_TYPE'] = 'Kundentyp';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_COUNTRY'] = 'Land';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_MODIFIED_BY'] = 'Autor der Informationen';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_REQUISITE_NAME'] = 'Name der neuen Informationen';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_REQUISITE_PRESET'] = 'Vorlage für Informationen';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_NAME'] = 'Informationen erstellen';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_RETURN_ERROR_MESSAGE'] = 'Fehlermeldung';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_RETURN_REQUISITE_ID'] = 'ID der Informationen';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_RETURN_STATUS'] = 'Status';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_STATUS_CREATED'] = 'Neue Informationen erstellt';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_STATUS_ERROR'] = 'Fehler beim Erstellen der Informationen';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_STATUS_FOUND'] = 'Vorhandene Informationen gefunden';

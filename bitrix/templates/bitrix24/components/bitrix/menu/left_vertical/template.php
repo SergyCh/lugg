@@ -2,7 +2,6 @@
 
 use Bitrix\Intranet\Integration\Templates\Air\AirTemplate;
 use Bitrix\Intranet\UI\LeftMenu\Menu;
-use Bitrix\Intranet\UI\LeftMenu\MenuItem\ItemUserFavorites;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
@@ -18,7 +17,6 @@ CJSCore::Init([
 	'intranet.menu.analytics',
 	'ui.icon-set',
 	'ui.icon-set.outline',
-	'main.loader',
 ]);
 $isCompositeMode = defined("USE_HTML_STATIC_CACHE") ? true : false;
 $this->setFrameMode(true);
@@ -88,7 +86,6 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 
 					$counterId = "";
 					$counter = 0;
-					$counterValues = [];
 					if (array_key_exists("counter_id", $item["PARAMS"]) && $item["PARAMS"]["counter_id"] <> '')
 					{
 						switch ($item['PARAMS']['counter_id'])
@@ -102,32 +99,10 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 
 						$counter = array_key_exists($counterId, $arResult["COUNTERS"]) ? $arResult["COUNTERS"][$counterId] : 0;
 					}
-					foreach ($item['PARAMS']['aggregate_counter_ids'] ?? [] as $aggregateCounterId)
-					{
-						if ($aggregateCounterId === 'live-feed')
-						{
-							$aggregateCounterId = \CUserCounter::LIVEFEED_CODE;
-						}
-						$counterValues[$aggregateCounterId] = $arResult['COUNTERS'][$aggregateCounterId] ?? 0;
-					}
-					if ($counterValues !== [])
-					{
-						$counter = array_sum($counterValues);
-					}
 
 					if ($counterId)
 					{
-						if ($counterValues !== [])
-						{
-							foreach ($counterValues as $aggregateCounterId => $aggregateCounterValue)
-							{
-								if ($aggregateCounterValue > 0)
-								{
-									$arAllItemsCounters[$aggregateCounterId] = $aggregateCounterValue;
-								}
-							}
-						}
-						elseif ($counter > 0)
+						if ($counter > 0)
 						{
 							$arAllItemsCounters[$counterId] = $counter;
 						}
@@ -169,10 +144,7 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 						$curLink = "";
 					}
 
-					if (
-						$curLink === $GLOBALS['APPLICATION']->getCurPage(false)
-						&& ($item['PARAMS'][ItemUserFavorites::PARAM_IS_NEW_PROJECT_SECTION] ?? 'N') !== 'Y'
-					)
+					if ($curLink === $GLOBALS['APPLICATION']->getCurPage(false))
 					{
 						\Bitrix\UI\Toolbar\Facade\Toolbar::deleteFavoriteStar();
 					}
@@ -221,10 +193,7 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 					{
 						$itemClass .= " menu-item-group";
 					}
-					elseif (
-						(!in_array($item["ITEM_TYPE"], ['default', 'main']) || $isCustomItem || $isCustomSection)
-						&& empty($customClasses)
-					)
+					elseif (!in_array($item["ITEM_TYPE"], ['default', 'main']) || $isCustomItem || $isCustomSection)
 					{
 						$itemClass .= " menu-item-no-icon-state";
 					}
@@ -243,18 +212,12 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 					?><li id="bx_left_menu_<?=$itemId?>"
 						data-status="<?=$status?>"
 						data-id="<?=$item["PARAMS"]["menu_item_id"]?>"
-						<? if ($item['ITEM_TYPE'] === 'standard'):?>
-							data-testid="<?=htmlspecialcharsbx('intranet-left-menu-favorite-' . $item['ID'])?>"
-						<?endif ?>
 						data-role="<?= isset($item['IS_GROUP']) && $item['IS_GROUP'] === 'Y' ? 'group' : 'item' ?>"
 						<? if (isset($item['IS_GROUP']) && $item['IS_GROUP'] === 'Y'):?>
 							data-collapse-mode="<?=$item['PARAMS']['collapse_mode']?>"
 						<?endif ?>
 						data-storage="<?= $item['PARAMS']['storage'] ?? '' ?>"
 						data-counter-id="<?=$counterId?>"
-						<?php if ($counterValues !== []): ?>
-							data-counter-values="<?=htmlspecialcharsbx(\Bitrix\Main\Web\Json::encode($counterValues))?>"
-						<?php endif ?>
 						data-link="<?=htmlspecialcharsbx($curLink)?>"
 						data-all-links="<?=$addLinks?>"
 						data-type="<?=$item["ITEM_TYPE"]?>"
@@ -265,10 +228,6 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 						<? if (isset($item["PARAMS"]["top_menu_id"])):?>
 							data-top-menu-id="<?=$item["PARAMS"]["top_menu_id"]?>"
 						<?endif ?>
-						<?php if ($item['PARAMS']['is_collaboration_menu'] ?? false): ?>
-							data-collaboration-menu="Y"
-							data-collaboration-entry-url="<?= htmlspecialcharsbx($item['PARAMS']['collaboration_entry_url']) ?>"
-						<?php endif ?>
 						data-new-page="<?=(isset($item["OPEN_IN_NEW_PAGE"]) && $item["OPEN_IN_NEW_PAGE"] === "Y" ? "Y" : "N")?>"
 						<? if (array_key_exists("can_be_first_item", $item["PARAMS"]) && !$item["PARAMS"]["can_be_first_item"]) :?>
 						data-disable-first-item="Y"
@@ -319,10 +278,6 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 							<?if (isset($item["OPEN_IN_NEW_PAGE"]) && ($item["OPEN_IN_NEW_PAGE"] === "Y")):?>
 								target="_blank"
 								data-slider-ignore-autobinding="true"
-							<?elseif (($item["PARAMS"][ItemUserFavorites::PARAM_BIND_SLIDER] ?? '') === 'N'):?>
-								data-slider-ignore-autobinding="true"
-							<?elseif (($item["PARAMS"][ItemUserFavorites::PARAM_BIND_SLIDER] ?? '') === 'Y'):?>
-								data-slider-bind="Y"
 							<?endif?>
 							onclick="<?if (isset($item["PARAMS"]["onclick"])):?>
 								<?=htmlspecialcharsbx($item["PARAMS"]["onclick"])?>
@@ -470,7 +425,7 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 					<?=Loc::getMessage("MENU_EDIT_READY_FULL_MSGVER_1")?>
 				</button>
 			</div>
-			<?php if ($arResult['SHOW_SETTINGS_BUTTON']): ?>
+			<?php if ($arResult['CURRENT_PRESET_ID'] !== 'collab'): ?>
 			<button class="menu-item-block menu-settings --footer"
 				data-role="menu-settings-item"
 				data-storage=""
@@ -489,10 +444,10 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 		</div>
 	</div>
 </nav>
-<div class="left-menu-popup-wrapper" id="left-menu-preset-popup" style="display: none"></div>
 
 <div class="menu-items-stub menu-items-block__scope"></div>
 <?
+include($_SERVER["DOCUMENT_ROOT"] . $this->GetFolder() . "/menu_popup.php");
 
 $arJSParams = array(
 	"ajaxPath" => $this->GetFolder() . "/ajax.php",
@@ -515,7 +470,6 @@ $arJSParams = array(
 	'showLicenseButton' => $arResult['SHOW_LICENSE_BUTTON'] ?? false,
 	'licenseButtonPath' => $arResult['B24_LICENSE_PATH'] ?? '',
 	'isMessengerEmbedded' => AirTemplate::isMessengerEmbedded() ? 'Y' : 'N',
-	'currentPresetId' => $arResult['CURRENT_PRESET_ID'],
 );
 ?>
 
@@ -606,10 +560,30 @@ BX.message({
 	MENU_LICENSE_ALL: '<?=GetMessageJS("MENU_LICENSE_ALL")?>',
 });
 BX.Intranet.LeftMenu = new BX.Intranet.Menu(<?=CUtil::PhpToJSObject($arJSParams)?>);
+<?
 
-<?php if (isset($arResult["SHOW_IMPORT_CONFIGURATION"])):?>
+if ($arResult["SHOW_PRESET_POPUP"] === true)
+{
+?>
+	BX.ready(() => {
+		setTimeout(() => {
+			BX.Intranet.LeftMenu.showGlobalPreset();
+		}, 0);
+	});
+<?
+	if (isset($arResult["SHOW_IMPORT_CONFIGURATION"]))
+	{
+	?>
+BX.addCustomEvent(BX.Intranet.LeftMenu, 'BX.Intranet.LeftMenu::onPresetIsPostponed', function() {
 	BX.SidePanel.Instance.open('<?=\CUtil::JSEscape($arResult["URL_IMPORT_CONFIGURATION"])?>');
-<?php endif;?>
+});<?
+	}
+}
+elseif (isset($arResult["SHOW_IMPORT_CONFIGURATION"]))
+{
+?>BX.SidePanel.Instance.open('<?=\CUtil::JSEscape($arResult["URL_IMPORT_CONFIGURATION"])?>');<?
+}
+?>
 </script>
 <?php
 $frame = $this->createFrame()->begin('');

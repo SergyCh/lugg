@@ -3,7 +3,6 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED!==true)die();
 
 use Bitrix\Crm;
 use Bitrix\Crm\Agent\Search\InvoiceSearchContentRebuildAgent;
-use Bitrix\Main\Web\Uri;
 
 /**
  * @global \CMain $APPLICATION
@@ -67,12 +66,6 @@ if (!empty($sExportType))
 $isStExportAllFields = (isset($arParams['STEXPORT_INITIAL_OPTIONS']['EXPORT_ALL_FIELDS'])
 						&& $arParams['STEXPORT_INITIAL_OPTIONS']['EXPORT_ALL_FIELDS'] === 'Y');
 $arResult['STEXPORT_EXPORT_ALL_FIELDS'] = ($isStExport && $isStExportAllFields) ? 'Y' : 'N';
-
-$isStExportProductsFields = (
-	isset($arParams['STEXPORT_INITIAL_OPTIONS']['EXPORT_PRODUCT_FIELDS'])
-	&& $arParams['STEXPORT_INITIAL_OPTIONS']['EXPORT_PRODUCT_FIELDS'] === 'Y'
-);
-$arResult['STEXPORT_EXPORT_PRODUCT_FIELDS'] = ($isStExport && $isStExportProductsFields) ? 'Y' : 'N';
 
 $arResult['STEXPORT_MODE'] = $isStExport ? 'Y' : 'N';
 $arResult['STEXPORT_TOTAL_ITEMS'] = isset($arParams['STEXPORT_TOTAL_ITEMS']) ?
@@ -935,19 +928,6 @@ if(!in_array('ID', $arSelect))
 if ($isInExportMode)
 {
 	$arResult['SELECTED_HEADERS'] = $arSelectedHeaders;
-	// ID column must be present in export so the importer can group product rows
-	// of one invoice back into a single entity (same behaviour as deals export)
-	if (!in_array('ID', $arResult['SELECTED_HEADERS'], true))
-	{
-		$arResult['SELECTED_HEADERS'][] = 'ID';
-	}
-	if ($isStExportProductsFields)
-	{
-		if (!in_array('PRODUCT_ID', $arResult['SELECTED_HEADERS'], true))
-		{
-			$arResult['SELECTED_HEADERS'][] = 'PRODUCT_ID';
-		}
-	}
 	$arFilter['PERMISSION'] = 'EXPORT';
 }
 
@@ -1329,7 +1309,7 @@ if ($arResult['GADGET'] != 'Y' && !$isInExportMode)
 
 while($arInvoice = $obRes->GetNext())
 {
-	$entityID = (int)$arInvoice['ID'];
+	$entityID = $arInvoice['ID'];
 
 	// urls for row actions
 	$showLink = ($arParams['IS_RECURRING']  !== "Y") ? $arParams['PATH_TO_INVOICE_SHOW'] : $arParams['PATH_TO_INVOICE_RECUR_SHOW'];
@@ -1357,11 +1337,16 @@ while($arInvoice = $obRes->GetNext())
 			'user_id' => $arInvoice['RESPONSIBLE_ID']
 		)
 	);
-	$arInvoice['PATH_TO_INVOICE_COPY'] =  (string)(new Uri(CComponentEngine::makePathFromTemplate($arParams['PATH_TO_INVOICE_EDIT'],
+	$arInvoice['PATH_TO_INVOICE_COPY'] =  CHTTP::urlAddParams(CComponentEngine::makePathFromTemplate($arParams['PATH_TO_INVOICE_EDIT'],
 		array(
 			'invoice_id' => $entityID
-		))))->addParams(array('copy' => 1));
-	$arInvoice['PATH_TO_INVOICE_DELETE'] =  (string)(new Uri($bInternal ? $APPLICATION->GetCurPage() : $arResult['PATH_TO_CURRENT_LIST']))->addParams(array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $entityID, 'sessid' => bitrix_sessid()));
+		)),
+		array('copy' => 1)
+	);
+	$arInvoice['PATH_TO_INVOICE_DELETE'] =  CHTTP::urlAddParams(
+		$bInternal ? $APPLICATION->GetCurPage() : $arResult['PATH_TO_CURRENT_LIST'],
+		array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $entityID, 'sessid' => bitrix_sessid())
+	);
 
 	if (empty($arInvoice['~CURRENCY']))
 	{
@@ -1718,52 +1703,14 @@ $arResult['DB_LIST'] = $obRes;
 
 if (isset($arResult['INVOICE_ID']) && !empty($arResult['INVOICE_ID']))
 {
-	// Batch-load product rows when product export is enabled
-	if ($isInExportMode && $isStExportProductsFields)
-	{
-		$allProductRows = CCrmInvoice::GetProductRows(array_keys($arResult['INVOICE_ID']));
-		foreach ($allProductRows as $productRow)
-		{
-			$ownerID = (int)$productRow['ORDER_ID'];
-			if (!isset($arResult['INVOICE'][$ownerID]))
-			{
-				continue;
-			}
-			// Export the tax-inclusive price, the same basis the reference Deal export uses.
-			// The legacy Invoice basket keeps the tax-exclusive price when tax is not
-			// included in the price; exporting it as-is drops the tax on re-import and
-			// changes the sum (bug 0248111). This adjusts the value for export only - the
-			// stored basket price is left untouched.
-			if (
-				($productRow['VAT_INCLUDED'] ?? 'N') !== 'Y'
-				&& (float)($productRow['VAT_RATE'] ?? 0) > 0
-			)
-			{
-				$productRow['PRICE'] = \Bitrix\Crm\Service\Accounting::calculatePriceIncludingTax(
-					(float)$productRow['PRICE'],
-					(float)$productRow['VAT_RATE'] * 100
-				);
-			}
-			if (!isset($arResult['INVOICE'][$ownerID]['PRODUCT_ROWS']))
-			{
-				$arResult['INVOICE'][$ownerID]['PRODUCT_ROWS'] = [];
-			}
-			$arResult['INVOICE'][$ownerID]['PRODUCT_ROWS'][] = $productRow;
-		}
-	}
+	// try to load product rows
+	$arProductRows = array();
 
-	$userPermissionsService->item()->preloadPermissionAttributes(
-		CCrmOwnerType::Invoice,
-		$arResult['INVOICE_ID']
-	);
+	$userPermissionsService->item()->preloadPermissionAttributes(CCrmOwnerType::Invoice, $arResult['INVOICE_ID']);
 	foreach ($arResult['INVOICE_ID'] as $iInvoiceId)
 	{
-		$arResult['INVOICE'][$iInvoiceId]['EDIT'] =
-			$userPermissionsService->item()->canUpdate(CCrmOwnerType::Invoice, $iInvoiceId)
-		;
-		$arResult['INVOICE'][$iInvoiceId]['DELETE'] =
-			$userPermissionsService->item()->canDelete(CCrmOwnerType::Invoice, $iInvoiceId)
-		;
+		$arResult['INVOICE'][$iInvoiceId]['EDIT'] = $userPermissionsService->item()->canUpdate(CCrmOwnerType::Invoice, $iInvoiceId);
+		$arResult['INVOICE'][$iInvoiceId]['DELETE'] = $userPermissionsService->item()->canDelete(CCrmOwnerType::Invoice, $iInvoiceId);
 	}
 }
 

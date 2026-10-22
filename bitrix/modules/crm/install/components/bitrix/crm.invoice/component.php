@@ -7,7 +7,6 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 
 use Bitrix\Crm;
 use Bitrix\Crm\Restriction\AvailabilityManager;
-use Bitrix\Main\Web\Uri;
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -196,7 +195,11 @@ if(isset($_GET['redirect_to']))
 	$pathKey = "PATH_TO_INVOICE_{$viewName}";
 	if(isset($arResult[$pathKey]))
 	{
-		$redirectUrl = (string)(new Uri($arResult[$pathKey]))->addParams(array_diff_key($_GET, array_flip(array('redirect_to'))));
+		$redirectUrl = CHTTP::urlAddParams(
+			$arResult[$pathKey],
+			array_diff_key($_GET, array_flip(array('redirect_to'))),
+			array('encode' => true)
+		);
 		LocalRedirect($redirectUrl);
 	}
 }

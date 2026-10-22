@@ -60,11 +60,12 @@ class ItemRelations
 			 *
 			 * @noinspection PhpUnhandledExceptionInspection
 			 */
-			$relation = $this->relationManager->getRelation(
-				new RelationIdentifier($parentTypeId, $this->item->getEntityTypeId())
-			);
-
-			return $relation ? $relation->getParentElements($this->item) : [];
+			return
+				$this
+					->relationManager
+					->getRelation(new RelationIdentifier($parentTypeId, $this->item->getEntityTypeId()))
+					->getParentElements($this->item)
+			;
 		}
 		else
 		{

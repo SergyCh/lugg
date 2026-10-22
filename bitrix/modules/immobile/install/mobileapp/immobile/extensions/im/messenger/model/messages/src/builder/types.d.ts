@@ -1,4 +1,4 @@
-import {BaseBuilderBlockType, BuilderBackgroundType} from '../types/builder';
+import {BaseBuilderBlockType} from '../types/builder';
 import {MessengerModel} from "../../../base";
 import {MessageId} from "../../../../types/common";
 
@@ -10,12 +10,11 @@ declare type BuilderModelCollection = {
 
 declare type BuilderModelState = {
 	blocks: Array<BaseBuilderBlockType>,
-	background?: BuilderBackgroundType,
 }
 
 declare type BuilderModelSetPayload = {
 	messageId: number | string,
-	builder: { blocks: Array<BaseBuilderBlockType>, background?: BuilderBackgroundType },
+	builder: { blocks: Array<BaseBuilderBlockType> },
 	actionName?: string,
 }
 
@@ -23,7 +22,6 @@ declare type BuilderModelAppendBlockPayload = {
 	messageId: number | string,
 	block: BaseBuilderBlockType,
 	text: string,
-	files?: Array<number>,
 }
 
 declare type BuilderModelUpdateBlockPayload = {
@@ -31,7 +29,6 @@ declare type BuilderModelUpdateBlockPayload = {
 	blockId: string,
 	block: BaseBuilderBlockType,
 	text: string,
-	files?: Array<number>,
 }
 
 declare type BuilderModelDeleteBlockPayload = {
@@ -41,7 +38,7 @@ declare type BuilderModelDeleteBlockPayload = {
 }
 
 declare type BuilderModelSetListPayload = {
-	messages: Array<{ id: number | string, builder?: { blocks: Array<BaseBuilderBlockType>, background?: BuilderBackgroundType } | null }>,
+	messages: Array<{ id: number | string, builder?: { blocks: Array<BaseBuilderBlockType> } | null }>,
 	actionName?: string,
 }
 
@@ -52,7 +49,6 @@ declare type BuilderModelDeleteByChatIdPayload = {
 declare type BuilderSetData = {
 	messageId: number | string,
 	blocks: Array<BaseBuilderBlockType>,
-	background?: BuilderBackgroundType,
 }
 
 declare type BuilderUpdateData = BuilderSetData;
@@ -62,7 +58,7 @@ declare type BuilderDeleteData = {
 }
 
 declare type BuilderSetListData = {
-	builderList: Array<{ messageId: number | string, blocks: Array<BaseBuilderBlockType>, background?: BuilderBackgroundType }>,
+	builderList: Array<{ messageId: number | string, blocks: Array<BaseBuilderBlockType> }>,
 }
 
 declare type BuilderDeleteByChatIdData = {
@@ -77,13 +73,11 @@ export type BuilderMessengerModelActions =
 	| 'messagesModel/builderModel/deleteBlock'
 	| 'messagesModel/builderModel/delete'
 	| 'messagesModel/builderModel/deleteByIdList'
-	| 'messagesModel/builderModel/deleteByChatId'
-	| 'messagesModel/builderModel/updateWithId';
+	| 'messagesModel/builderModel/deleteByChatId';
 
 export type BuilderMessengerModelMutation =
 	'messagesModel/builderModel/set'
 	| 'messagesModel/builderModel/setList'
 	| 'messagesModel/builderModel/update'
 	| 'messagesModel/builderModel/delete'
-	| 'messagesModel/builderModel/deleteByIdList'
-	| 'messagesModel/builderModel/updateWithId';
+	| 'messagesModel/builderModel/deleteByIdList';

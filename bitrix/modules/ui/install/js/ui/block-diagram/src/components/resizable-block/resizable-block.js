@@ -41,12 +41,7 @@ export const ResizableBlock = {
 	{
 		const { block, minWidth, minHeight } = toRefs(props);
 		const blockRef = useTemplateRef('blockEl');
-		const {
-			isHiglitedBlock,
-			isDisabled,
-			onMountedBlock,
-			onUnmountedBlock,
-		} = useBlockState({
+		const { isHiglitedBlock, isDisabled } = useBlockState({
 			block,
 			blockRef,
 		});
@@ -61,7 +56,6 @@ export const ResizableBlock = {
 		const {
 			isResize,
 			sizeBlockStyle,
-			blockDimensions,
 			onMounted: onMountedResizableBlock,
 			onUnmounted: onUnmountedResizableBlock,
 		} = useResizableBlock({
@@ -105,12 +99,11 @@ export const ResizableBlock = {
 		});
 
 		onMounted(() => {
-			onMountedBlock();
 			onMountedResizableBlock();
 		});
 
 		onUnmounted(() => {
-			onUnmountedBlock();
+			highlightedBlocks.remove(props.block.id);
 			onUnmountedResizableBlock();
 		});
 
@@ -126,7 +119,6 @@ export const ResizableBlock = {
 			isResize,
 			isDragged,
 			blockStyle,
-			blockDimensions,
 			onMouseDownSelectBlock,
 		};
 	},
@@ -177,8 +169,8 @@ export const ResizableBlock = {
 					:isDragged="isDragged"
 					:isResize="isResize"
 					:isDisabled="isDisabled"
-					:width="blockDimensions.width"
-					:height="blockDimensions.height"
+					:width="block.dimensions.width"
+					:height="block.dimensions.height"
 				/>
 			</div>
 		</div>

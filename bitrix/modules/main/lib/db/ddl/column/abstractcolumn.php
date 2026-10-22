@@ -24,13 +24,13 @@ abstract class AbstractColumn implements ColumnInterface
 		);
 	}
 
-	public function notNull(): static
+	public function notNull(): self
 	{
 		$this->notNull = true;
 		return $this;
 	}
 
-	public function default(?string $defaultValue): static
+	public function default(?string $defaultValue): self
 	{
 		$this->defaultValue = $defaultValue;
 		return $this;

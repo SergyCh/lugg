@@ -85,7 +85,7 @@ jn.define('im/messenger/lib/parser/parser', (require, exports, module) => {
 
 			if (Feature.isMarkdownParserEnabled)
 			{
-				text = markdownConverter.decode(text);
+				text = markdownConverter.decode(text, options.messageId, options.dialogCode);
 			}
 			text = parserDate.decode(text);
 
@@ -160,11 +160,6 @@ jn.define('im/messenger/lib/parser/parser', (require, exports, module) => {
 			if (!messageFiles)
 			{
 				messageFiles = serviceLocator.get('core').getStore().getters['messagesModel/getMessageFiles'](modelMessage.id);
-			}
-
-			if (this.isBlockWithoutText(modelMessage))
-			{
-				return `[${Loc.getMessage('IMMOBILE_PARSER_EMOJI_TYPE_ATTACH')}]`;
 			}
 
 			return this.simplify({
@@ -286,11 +281,6 @@ jn.define('im/messenger/lib/parser/parser', (require, exports, module) => {
 
 			const attach = params.ATTACH || false;
 			const files = serviceLocator.get('core').getStore().getters['messagesModel/getMessageFiles'](id);
-
-			if (this.isBlockWithoutText(modelMessage))
-			{
-				return `[${Loc.getMessage('IMMOBILE_PARSER_EMOJI_TYPE_ATTACH')}]`;
-			}
 			text = text.trim();
 
 			text = parserMention.simplify(text);
@@ -330,17 +320,6 @@ jn.define('im/messenger/lib/parser/parser', (require, exports, module) => {
 		isUrlTag(part)
 		{
 			return parserUrl.isUrlTag(part);
-		},
-
-		/**
-		 * @param {MessagesModelState} modelMessage
-		 * @return {boolean}
-		 */
-		isBlockWithoutText(modelMessage)
-		{
-			return Type.isPlainObject(modelMessage.block)
-				&& Type.isArrayFilled(modelMessage.block?.elements)
-				&& !Type.isStringFilled(modelMessage.text);
 		},
 	};
 

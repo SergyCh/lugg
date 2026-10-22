@@ -17,7 +17,21 @@ if (\Bitrix\Main\Loader::includeModule("bitrix24"))
 }
 ?><?
 
-if (!\Bitrix\Intranet\Settings\Tools\ToolsManager::getInstance()->checkAvailabilityByToolId('worktime'))
+if (ModuleManager::isModuleInstalled("timeman"))
+{
+	try
+	{
+		$APPLICATION->IncludeComponent("bitrix:timeman.schedules", "", []);
+	}
+	catch (\Bitrix\Main\AccessDeniedException $e)
+	{
+		echo $e->getMessage();
+	}
+}
+elseif (
+	!\Bitrix\Intranet\Settings\Tools\ToolsManager::getInstance()->checkAvailabilityByToolId('worktime')
+	&& (!\Bitrix\Main\Loader::includeModule('bitrix24') || \Bitrix\Bitrix24\Feature::isFeatureEnabled('timeman'))
+)
 {
 	$APPLICATION->IncludeComponent(
 		'bitrix:intranet.settings.tool.stub',
@@ -28,17 +42,6 @@ if (!\Bitrix\Intranet\Settings\Tools\ToolsManager::getInstance()->checkAvailabil
 			'SOURCE' => 'schedules'
 		],
 	);
-}
-elseif (ModuleManager::isModuleInstalled("timeman"))
-{
-	try
-	{
-		$APPLICATION->IncludeComponent("bitrix:timeman.schedules", "", []);
-	}
-	catch (\Bitrix\Main\AccessDeniedException $e)
-	{
-		echo $e->getMessage();
-	}
 }
 elseif (!(!ModuleManager::isModuleInstalled("timeman") && in_array($licenseType, ["company", "edu", "nfr"])))
 {

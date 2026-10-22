@@ -6,9 +6,9 @@ use Bitrix\AI\Engine;
 use Bitrix\AI\Quality;
 use Bitrix\AI\Tuning\Defaults;
 use Bitrix\AI\Tuning\Manager;
-use Bitrix\Im\V2\Application\Features;
 use Bitrix\Im\V2\Integration\AI\Restriction\Type;
 use Bitrix\Main\Application;
+use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ORM\EventResult;
@@ -36,7 +36,6 @@ class Restriction
 	private static ?bool $isTranscriptionActive = null;
 	private static ?bool $isTranscriptionEmotionsActive = null;
 	private static ?bool $isAutoTaskActive = null;
-	private static ?bool $isAiTaskCreationActive = null;
 	private static ?bool $isAvailable = null;
 
 	public function isCopilotActive(): bool
@@ -58,17 +57,6 @@ class Restriction
 		self::$isAutoTaskActive ??= $this->isActiveInternal(Type::AutoTask);
 
 		return self::$isAutoTaskActive;
-	}
-
-	/**
-	 * Доступность создания AI-задачи по явному действию пользователя:
-	 * не зависит от настройки автосоздания задач после расшифровки.
-	 */
-	public function isAiTaskCreationActive(): bool
-	{
-		self::$isAiTaskCreationActive ??= $this->isAiTaskCreationActiveInternal();
-
-		return self::$isAiTaskCreationActive;
 	}
 
 	public function isTranscriptionEmotionsActive(): bool
@@ -128,19 +116,16 @@ class Restriction
 				'sort' => 100,
 			];
 
-			if (!Features::isBitrixGptV2Available())
-			{
-				$items[self::SETTING_COPILOT_CHAT_PROVIDER] = array_merge(
-					[
-						'group' => 'im_copilot_chat',
-						'title' => Loc::getMessage('IM_RESTRICTION_COPILOT_PROVIDER_TITLE'),
-						'sort' => 120,
-					],
-					Defaults::getProviderSelectFieldParams(self::AI_TEXT_CATEGORY)
-				);
+			$items[self::SETTING_COPILOT_CHAT_PROVIDER] = array_merge(
+				[
+					'group' => 'im_copilot_chat',
+					'title' => Loc::getMessage('IM_RESTRICTION_COPILOT_PROVIDER_TITLE'),
+					'sort' => 120,
+				],
+				Defaults::getProviderSelectFieldParams(self::AI_TEXT_CATEGORY)
+			);
 
-				$itemRelations[self::SETTING_COPILOT_CHAT] = [self::SETTING_COPILOT_CHAT_PROVIDER];
-			}
+			$itemRelations[self::SETTING_COPILOT_CHAT] = [self::SETTING_COPILOT_CHAT_PROVIDER];
 
 			$items[self::SETTING_TRANSCRIPTION] = [
 				'group' => 'im_copilot_chat',
@@ -286,19 +271,6 @@ class Restriction
 		$settings = Manager::getTuningStorage();
 
 		return (bool)($settings[self::SETTING_AUTO_TASK_CREATION] ?? self::DEFAULT_AUTO_TASK_CREATION_ENABLED);
-	}
-
-	private function isAiTaskCreationActiveInternal(): bool
-	{
-		if (
-			!Loader::includeModule('ai')
-			|| !$this->isAvailable()
-		)
-		{
-			return false;
-		}
-
-		return !empty(Engine::getListAvailable(self::AI_TEXT_CATEGORY));
 	}
 
 	private function isAvailableInternal(): bool

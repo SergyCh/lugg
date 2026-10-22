@@ -3,16 +3,13 @@ use Bitrix\Disk\Configuration;
 use Bitrix\Disk\Document\LocalDocumentController;
 use Bitrix\Disk\Driver;
 use Bitrix\Disk\Integration\Bitrix24Manager;
-use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkAccessService;
-use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkUrl;
 use Bitrix\Disk\Internals\DiskComponent;
 use Bitrix\Disk\Internals\Engine\Contract\SidePanelWrappable;
-use Bitrix\Disk\Public\Provider\ExternalLinkProvider;
+use Bitrix\Disk\Internals\ExternalLinkTable;
 use Bitrix\Disk\TypeFile;
 use Bitrix\Disk\Ui\FileAttributes;
 use Bitrix\Disk\Ui\Icon;
 use Bitrix\Disk\Uf;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Engine\Contract\Controllerable;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Disk\ProxyType;
@@ -29,9 +26,6 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 	const ERROR_COULD_NOT_SAVE_FILE    = 'DISK_FV_22002';
 	const ERROR_COULD_NOT_FIND_VERSION = 'DISK_FV_22003';
 
-	protected ExternalLinkProvider $externalLinkProvider;
-	protected UnifiedLinkAccessService $unifiedLinkAccessService;
-	protected UnifiedLinkUrl $unifiedLinkUrl;
 	/** @var \Bitrix\Disk\File */
 	protected $file;
 	/** @var  array */
@@ -40,17 +34,6 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 	protected $imageSize = array('width' => 600, 'height' => 800);
 
 	protected $componentId = 'file_view_with_version';
-	protected bool $isViewByUnifiedLink = false;
-
-	public function __construct($component = null)
-	{
-		parent::__construct($component);
-
-		$serviceLocator = ServiceLocator::getInstance();
-		$this->externalLinkProvider = $serviceLocator->get(ExternalLinkProvider::class);
-		$this->unifiedLinkAccessService = $serviceLocator->get(UnifiedLinkAccessService::class);
-		$this->unifiedLinkUrl = $serviceLocator->get(UnifiedLinkUrl::class);
-	}
 
 	protected function listActions()
 	{
@@ -88,9 +71,7 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 			return false;
 		}
 
-		$this->isViewByUnifiedLink = $this->isViewByUnifiedLink();
-
-		$securityContext = $this->storage->getCurrentUserSecurityContext($this->isViewByUnifiedLink);
+		$securityContext = $this->storage->getCurrentUserSecurityContext();
 		if(!$this->file->canRead($securityContext))
 		{
 			$this->showAccessDenied();
@@ -149,8 +130,7 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 			$this->setTemplateName('properties');
 		}
 
-		$securityContext = $this->storage->getCurrentUserSecurityContext($this->isViewByUnifiedLink);
-		$uls = $this->unifiedLinkAccessService->getUlsForObjectId($this->file->getId());
+		$securityContext = $this->storage->getCurrentUserSecurityContext();
 		$urlManager = Driver::getInstance()->getUrlManager();
 
 		$this->application->setTitle($this->file->getName());
@@ -159,24 +139,6 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 		$externalLinkData = array(
 			'ENABLED' => Configuration::isEnabledExternalLink(),
 		);
-
-		if ($externalLinkData['ENABLED'])
-		{
-			$realFile = $this->file->getRealObject();
-
-			$securityContextForRealFile = $realFile
-				->getStorage()
-				?->getCurrentUserSecurityContext($this->isViewByUnifiedLink)
-			;
-
-			if ($securityContextForRealFile)
-			{
-				$externalLinkData['ENABLED'] = $realFile->canManageExternalLink($securityContextForRealFile);
-			}
-		}
-
-		$externalLinkData['SUPPORTS_SHARING_ACCESS_POPUP'] = $this->file->supportsUnifiedLink();
-
 		$externalLink = $this->getExternalLink();
 		if($externalLink)
 		{
@@ -184,25 +146,13 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 			$externalLinkData['OBJECT_ID'] = $externalLink->getObjectId();
 			$externalLinkData['DOWNLOAD_COUNT'] = $externalLink->getDownloadCount();
 			$externalLinkData['HAS_PASSWORD'] = $externalLink->hasPassword();
-			$externalLinkData['CAN_EDIT_SETTINGS'] = $externalLink->canEditSettings();
-			$externalLinkData['AVAILABLE_EDIT'] = $externalLink->availableEdit();
-			$externalLinkData['CAN_EDIT_DOCUMENT'] = null;
-			$externalLinkData['IS_BOARD'] = false;
-
-			if ($externalLinkData['AVAILABLE_EDIT'])
-			{
-				$externalLinkData['CAN_EDIT_DOCUMENT'] = $externalLink->getAccessRight() === $externalLink::ACCESS_RIGHT_EDIT;
-				$externalLinkData['IS_BOARD'] = (int)$this->file->getTypeFile() === TypeFile::FLIPCHART;
-			}
-
 			$externalLinkData['HAS_DEATH_TIME'] = $externalLink->hasDeathTime();
 			$externalLinkData['DEATH_TIME_TIMESTAMP'] = $externalLink->hasDeathTime()? $externalLink->getDeathTime()->getTimestamp() : null;
 			$externalLinkData['DEATH_TIME'] = $externalLink->hasDeathTime()? $externalLink->getDeathTime()->toString() : null;
-
-			$externalLinkData['LINK'] = Driver::getInstance()->getUrlManager()->getPublicExternalLink(
-				object: $this->file,
-				hash: $externalLink->getHash(),
-			);
+			$externalLinkData['LINK'] = Driver::getInstance()->getUrlManager()->getShortUrlExternalLink(array(
+				'hash' => $externalLink->getHash(),
+				'action' => 'default',
+			), true);
 		}
 
 		$createdByLink = \CComponentEngine::makePathFromTemplate($this->arParams['PATH_TO_USER'], array("user_id" => $this->file->getCreatedBy()));
@@ -220,11 +170,6 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 			$viewFile = $urlManager->getPathFileDetail($this->file);
 		}
 
-		if ($this->isViewByUnifiedLink)
-		{
-			$viewFile = $this->unifiedLinkUrl->addUlsToUrl($viewFile, $uls);
-		}
-
 		$isEnabledObjectLock = Configuration::isEnabledObjectLock();
 		$additionalParams = array('canUpdate' => $canUpdate);
 
@@ -239,14 +184,7 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 			$previewImage = $urlManager->getUrlForShowPreview($this->file, $this->imageSize);
 		}
 
-		$downloadUrl = $urlManager->getUrlForDownloadFile($this->file);
-
-		if ($this->isViewByUnifiedLink)
-		{
-			$downloadUrl = $this->unifiedLinkUrl->addUlsToUrl($downloadUrl, $uls);
-		}
-
-		$attr = FileAttributes::buildByFileId($this->file->getFileId(), new Uri($downloadUrl), $this->file)
+		$attr = FileAttributes::buildByFileId($this->file->getFileId(), new Uri($urlManager->getUrlForDownloadFile($this->file)), $this->file)
 			->setObjectId($this->file->getId())
 			->setTitle($this->file->getName())
 			->addAction([
@@ -296,49 +234,6 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 			}
 		}
 
-		if ($this->file->supportsUnifiedLink())
-		{
-			$showFileAbsoluteUrl =
-				Driver::getInstance()
-					->getUrlManager()
-					->getUnifiedLink($this->file, [
-						'absolute' => true,
-					])
-			;
-		}
-		else
-		{
-			$showFileAbsoluteUrl =
-				Driver::getInstance()
-					->getUrlManager()
-					->getUrlForShowFile($this->file, array(), true)
-			;
-		}
-
-		$previewUrl = $urlManager->getUrlForShowFile(
-			file: $this->file,
-			params: [
-				'width' => $this->imageSize['width'],
-				'height' => $this->imageSize['height'],
-			],
-		);
-
-		$showFileUrl = $urlManager->getUrlForShowFile($this->file);
-
-		$historyUrl = CComponentEngine::makePathFromTemplate(
-			template: $this->arParams['PATH_TO_FILE_HISTORY'],
-			arParams: [
-				'FILE_ID' => $this->file->getId(),
-			],
-		);
-
-		if ($this->isViewByUnifiedLink)
-		{
-			$previewUrl = $this->unifiedLinkUrl->addUlsToUrl($previewUrl, $uls);
-			$showFileUrl = $this->unifiedLinkUrl->addUlsToUrl($showFileUrl, $uls);
-			$historyUrl = $this->unifiedLinkUrl->addUlsToUrl($historyUrl, $uls);
-		}
-
 		$this->arResult = array(
 			'STORAGE' => $this->storage,
 			'USE_IN_ENTITIES' => false,
@@ -349,13 +244,11 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 			'EXTERNAL_LINK' => $externalLinkData,
 			'FILE' => array(
 				'ID' => $this->file->getId(),
-				'UNIQUE_CODE' => $this->file->getUniqueCode(),
-				'ULS' => $this->isViewByUnifiedLink ? $uls : null,
 				'IS_DELETED' => $this->file->isDeleted(),
 				'IS_IMAGE' => TypeFile::isImage($this->file),
 				'IS_VIDEO' => TypeFile::isVideo($this->file),
 				'IS_EDITABLE' => \Bitrix\Disk\Document\DocumentHandler::isEditable($this->file->getExtension()),
-				'VIEWER' => $this->getViewerHtml($uls),
+				'VIEWER' => $this->getViewerHtml(),
 				'CREATE_USER' => array(
 					'LINK' => $createdByLink,
 					'NAME' => $this->file->getCreateUser()->getFormattedName(),
@@ -374,11 +267,11 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 					'IS_LOCKED_BY_SELF' => false,
 				),
 				'FOLDER_LIST_WEBDAV' => rtrim(end($breadcrumbs), '/') . '/' . $this->file->getName(),
-				'DOWNLOAD_URL' => $downloadUrl,
+				'DOWNLOAD_URL' => $urlManager->getUrlForDownloadFile($this->file),
 
-				'SHOW_PREVIEW_URL' => $previewUrl,
-				'SHOW_FILE_URL' => $showFileUrl,
-				'SHOW_FILE_ABSOLUTE_URL' => $showFileAbsoluteUrl,
+				'SHOW_PREVIEW_URL' => \Bitrix\Disk\Driver::getInstance()->getUrlManager()->getUrlForShowFile($this->file, array('width' => $this->imageSize['width'], 'height' => $this->imageSize['height'],)),
+				'SHOW_FILE_URL' => \Bitrix\Disk\Driver::getInstance()->getUrlManager()->getUrlForShowFile($this->file),
+				'SHOW_FILE_ABSOLUTE_URL' => \Bitrix\Disk\Driver::getInstance()->getUrlManager()->getUrlForShowFile($this->file, array(), true),
 				'SHOW_PREVIEW_IMAGE_URL' => $previewImage,
 			),
 			'CAN_UPDATE' => $canUpdate,
@@ -388,8 +281,12 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 			'CAN_CHANGE_RIGHTS' => $this->file->canChangeRights($securityContext),
 			'PATH_TO_FILE_VIEW' => $viewFile,
 			'PATH_TO_TRASHCAN_LIST' => $this->file->getStorage()->getProxyType()->getBaseUrlTashcanList(),
-			'PATH_TO_FILE_HISTORY' => $historyUrl,
-			'IS_VIEW_BY_UNIFIED_LINK' => $this->isViewByUnifiedLink,
+			'PATH_TO_FILE_HISTORY' => CComponentEngine::makePathFromTemplate(
+				$this->arParams['PATH_TO_FILE_HISTORY'],
+				[
+					'FILE_ID' => $this->file->getId(),
+				]
+			),
 			//'BREADCRUMBS' => $breadcrumbs,
 		);
 
@@ -478,24 +375,15 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 		$this->includeComponentTemplate($this->arParams['SUBTEMPLATE_NAME'] ?? '');
 	}
 
-	protected function getViewerHtml(string $uls)
+	protected function getViewerHtml()
 	{
 		$urlManager = $this->getUrlManager();
 		$viewerHtml = $previewPath = $transformInfoUrl = null;
 		if (TypeFile::isVideo($this->file) && $this->file->getView()->isHtmlAvailable())
 		{
-			$showViewUrl = $urlManager->getUrlForShowView($this->file);
-			$showFileUrl = $urlManager->getUrlForShowFile($this->file);
-
-			if ($this->isViewByUnifiedLink)
-			{
-				$showViewUrl = $this->unifiedLinkUrl->addUlsToUrl($showViewUrl, $uls);
-				$showFileUrl = $this->unifiedLinkUrl->addUlsToUrl($showFileUrl, $uls);
-			}
-
 			$viewPath = [
-				$showViewUrl,
-				$showFileUrl,
+				$urlManager->getUrlForShowView($this->file),
+				$urlManager->getUrlForShowFile($this->file),
 			];
 			if ($this->file->getPreviewId())
 			{
@@ -642,7 +530,17 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 	 */
 	protected function getExternalLink()
 	{
-		return $this->externalLinkProvider->getForUse($this->file->getRealObjectId());
+		$extLinks = $this->file->getExternalLinks(array(
+			'filter' => array(
+				'OBJECT_ID' => $this->file->getId(),
+				'CREATED_BY' => $this->getUser()->getId(),
+				'TYPE' => ExternalLinkTable::TYPE_MANUAL,
+				'IS_EXPIRED' => false,
+			),
+			'limit' => 1,
+		));
+
+		return array_pop($extLinks);
 	}
 
 	protected function getBreadcrumbs()
@@ -1106,7 +1004,7 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 
 	protected function fillUserFieldForFile()
 	{
-		$userFieldsObject = Driver::getInstance()->getUserFieldManager()->getFieldsForObject($this->file);
+		$userFieldsObject = \Bitrix\Disk\Driver::getInstance()->getUserFieldManager()->getFieldsForObject($this->file);
 		if($userFieldsObject)
 		{
 			$this->arResult['SHOW_USER_FIELDS'] = true;
@@ -1181,17 +1079,16 @@ class CDiskFileViewComponent extends DiskComponent implements Controllerable, Si
 			return array();
 		}
 
-		return array_values(Driver::getInstance()->getDocumentHandlersManager()->getHandlersForCreatingFile());
+		$list = array();
+		$documentHandlersManager = Driver::getInstance()->getDocumentHandlersManager();
+		foreach ($documentHandlersManager->getHandlers() as $handler)
+		{
+			if ($handler instanceof \Bitrix\Disk\Document\Contract\FileCreatable)
+			{
+				$list[] = $handler;
+			}
+		}
+
+		return $list;
 	}
-
-	private function isViewByUnifiedLink(): bool
-	{
-		$uls = $this->unifiedLinkUrl->getUlsFromRequest($this->request);
-
-		return
-			is_string($uls)
-			&& $this->unifiedLinkAccessService->validateUlsForObjectId($this->file->getId(), $uls)
-		;
-	}
-
 }

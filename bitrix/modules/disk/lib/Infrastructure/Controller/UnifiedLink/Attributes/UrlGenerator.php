@@ -1,21 +1,22 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bitrix\Disk\Infrastructure\Controller\UnifiedLink\Attributes;
 
 use Attribute;
-use Bitrix\Disk\BaseObject;
+use Bitrix\Disk\File;
 
 #[Attribute]
 class UrlGenerator
 {
 	/**
-	 * @var callable(BaseObject): string
+	 * @var callable(File): string
 	 */
 	public $generator;
 
 	/**
-	 * @param callable(BaseObject): string $generator
+	 * @param callable(File): string $generator
 	 */
 	public function __construct(callable $generator)
 	{

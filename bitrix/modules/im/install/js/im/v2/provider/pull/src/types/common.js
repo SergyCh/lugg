@@ -1,9 +1,8 @@
-import { type JsonObject } from 'main.core';
+import type { StatusGroupName } from 'imopenlines.v2.const';
 
-import { type StatusGroupName } from 'imopenlines.v2.const';
-
-import { type BotType, type UserType } from 'im.v2.const';
-import { type RawReaction, type RawShortUser, type RawSticker } from 'im.v2.provider.service.types';
+import type { BotType, UserType } from 'im.v2.const';
+import type { RawReaction, RawShortUser, RawSticker } from 'im.v2.provider.service.types';
+import type { JsonObject } from 'main.core';
 
 export type PullExtraParams = {
 	im_revision: number,
@@ -144,7 +143,7 @@ export type RawMessage = {
 	textLegacy: string,
 	isImportant: boolean,
 	importantFor: number[],
-	block: RawBlock,
+	builder: RawBuilder,
 	additionalEntities: {
 		additionalMessages: RawMessage[],
 		files: RawFile[],
@@ -184,11 +183,6 @@ export type RawLines = {
 	isClosed: boolean,
 }
 
-export type RawBlockConfig = {
-	background?: string | null,
-}
-
-export type RawBlock = {
-	config: RawBlockConfig,
-	elements: JsonObject[],
+export type RawBuilder = {
+	blocks: JsonObject[],
 }

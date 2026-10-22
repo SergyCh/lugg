@@ -11,13 +11,11 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 	const { NestedDepartmentSelector } = require('selector/widget/entity/tree-selectors/nested-department-selector');
 	const { MemberSelector } = require('im/messenger/controller/selector/member');
 
-	const { WidgetTitleParamsType, DialogType } = require('im/messenger/const');
+	const { WidgetTitleParamsType } = require('im/messenger/const');
 	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
 	const { Notification } = require('im/messenger/lib/ui/notification');
 	const { ChatPermission } = require('im/messenger/lib/permission-manager');
 	const { EntitySelectorHelper } = require('im/messenger/lib/helper');
-	const { ChatTitle } = require('im/messenger/lib/element/chat-title');
-	const { ProjectAccessGuard } = require('im/messenger/lib/project-access-guard');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { ChatService } = require('im/messenger/provider/services/chat');
 	const { LoggerManager } = require('im/messenger/lib/logger');
@@ -188,7 +186,7 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 		{
 			return {
 				dialogId: this.dialogId,
-				title: this.#getEditableTitle(),
+				title: this.dialogModel.name,
 				description: this.dialogModel.description,
 				avatar: this.dialogModel.avatar,
 				type: this.dialogModel.type,
@@ -210,22 +208,6 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 		}
 
 		/**
-		 * @desc For a CoPilot chat use the same value as the header (agentName for the universal role),
-		 * not the hidden auto-generated dialog name.
-		 * @return {string}
-		 * @private
-		 */
-		#getEditableTitle()
-		{
-			if (this.dialogModel.type === DialogType.copilot)
-			{
-				return ChatTitle.createFromDialogId(this.dialogId).getTitle();
-			}
-
-			return this.dialogModel.name;
-		}
-
-		/**
 		 * @protected
 		 * @param {{ titleType?: string }} [params]
 		 */
@@ -235,7 +217,7 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 				'layout',
 				{
 					titleParams: {
-						text: Loc.getMessage('IMMOBILE_CHAT_COMPOSER_MANAGERS_TITLE_MSGVER_1'),
+						text: Loc.getMessage('IMMOBILE_CHAT_COMPOSER_MANAGERS_TITLE'),
 						type: titleType,
 					},
 				},
@@ -265,22 +247,13 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 		 * @param {Array<Number>} addManagersIds
 		 * @void
 		 */
-		onSelectManagers = async (addManagersIds) => {
+		onSelectManagers = (addManagersIds) => {
 			const currentManagersIdsList = new Set(this.managersView.state.users.map((user) => user.id));
 			const uniqueId = addManagersIds.filter((id) => !currentManagersIdsList.has(id));
-			if (uniqueId.length === 0)
+			if (uniqueId.length > 0)
 			{
-				return;
+				this.onClickManagersSelectorDoneButton(uniqueId);
 			}
-
-			const parentChatId = this.getDialogModel()?.parentChatId ?? 0;
-			const canAdd = await ProjectAccessGuard.canAddUsersToProjectChildChat(parentChatId, uniqueId);
-			if (!canAdd)
-			{
-				return;
-			}
-
-			this.onClickManagersSelectorDoneButton(uniqueId);
 		};
 
 		/**
@@ -306,13 +279,6 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 		{
 			const initSelectedIds = await this.getCurrentMemberIds();
 			logger.log(`${this.constructor.name}.onClickParticipantAction.initSelectedIds`, initSelectedIds);
-
-			// Capture the selection in onClose, but defer the access guard / REST update
-			// until the selector widget is fully removed from the stack. Showing the
-			// native confirm while the host widget is being dismissed causes it to be
-			// auto-dismissed by the platform.
-			let pendingSelectedEntity = null;
-
 			const selector = new NestedDepartmentSelector({
 				initSelectedIds,
 				undeselectableIds: EntitySelectorHelper.createUserList([serviceLocator.get('core').getUserId()]),
@@ -328,16 +294,6 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 				closeOnSelect: true,
 				events: {
 					onClose: (selectedEntity) => {
-						pendingSelectedEntity = selectedEntity;
-					},
-					onViewRemoved: () => {
-						if (pendingSelectedEntity === null)
-						{
-							return;
-						}
-
-						const selectedEntity = pendingSelectedEntity;
-						pendingSelectedEntity = null;
 						this.onCloseParticipantSelector(selectedEntity, initSelectedIds);
 					},
 				},
@@ -577,38 +533,29 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 		 * @param {Array<Array>} initSelectedIds
 		 * @void
 		 */
-		async onCloseParticipantSelector(selectedEntity, initSelectedIds)
+		onCloseParticipantSelector(selectedEntity, initSelectedIds)
 		{
 			const initTupleSet = new Set(initSelectedIds.map(([type, id]) => `${type}-${id}`));
-			const addedEntities = selectedEntity
-				.filter(({ type, id }) => !initTupleSet.has(`${type}-${id}`));
-			const addedMemberEntities = addedEntities.map(({ type, id }) => [type, id]);
+			const addedMemberEntities = selectedEntity
+				.filter(({ type, id }) => !initTupleSet.has(`${type}-${id}`))
+				.map(({ type, id }) => [type, id]);
 
 			const selectedSet = new Set(selectedEntity.map(({ type, id }) => `${type}-${id}`));
 			const deletedMemberEntities = initSelectedIds.filter(([type, id]) => !selectedSet.has(`${type}-${id}`));
 
-			if (addedMemberEntities.length === 0 && deletedMemberEntities.length === 0)
+			if (addedMemberEntities.length > 0 || deletedMemberEntities.length > 0)
 			{
-				return;
+				this.restChatUpdate({ addedMemberEntities, deletedMemberEntities })
+					.then((result) => {
+						if (result !== true)
+						{
+							return;
+						}
+						this.showSuccessfullyToast();
+						// the repository is not updated by server because we do not save departments in the model
+					})
+					.catch((error) => logger.log(`${this.constructor.name}.onCloseParticipantSelector.catch:`, error));
 			}
-
-			const parentChatId = this.getDialogModel()?.parentChatId ?? 0;
-			const canAdd = await ProjectAccessGuard.canAddEntitiesToProjectChildChat(parentChatId, addedEntities);
-			if (!canAdd)
-			{
-				return;
-			}
-
-			this.restChatUpdate({ addedMemberEntities, deletedMemberEntities })
-				.then((result) => {
-					if (result !== true)
-					{
-						return;
-					}
-					this.showSuccessfullyToast();
-					// the repository is not updated by server because we do not save departments in the model
-				})
-				.catch((error) => logger.log(`${this.constructor.name}.onCloseParticipantSelector.catch:`, error));
 		}
 
 		/**

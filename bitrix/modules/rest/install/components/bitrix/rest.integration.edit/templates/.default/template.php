@@ -6,16 +6,11 @@
 use Bitrix\Rest\Marketplace\Url;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Web\Json;
-use Bitrix\Rest\Internal\Entity\Application\AppInstallCompletionMode;
 
 Loc::loadMessages(__FILE__);
 
 \Bitrix\UI\Toolbar\Facade\Toolbar::deleteFavoriteStar();
-\Bitrix\Main\UI\Extension::load(['ui.design-tokens', 'ui.forms']);
-
-$installCompletionMode = $arResult['APPLICATION_INSTALL_COMPLETION_MODE']
-	?? AppInstallCompletionMode::Immediate->value;
-$applicationMode = $arResult['APPLICATION_MODE_SAVED'];
+\Bitrix\Main\UI\Extension::load('ui.design-tokens');
 ?>
 <form method="post" id="rest-integration-form">
 	<div class="integration" id="rest-integration-form-block">
@@ -455,15 +450,13 @@ $applicationMode = $arResult['APPLICATION_MODE_SAVED'];
 							<div class="integration-tab-wrapper">
 								<div class="integration-tab-container integration-no-padding">
 									<? if ($arResult['ALLOW_ZIP_APPLICATION']): ?>
-										<div id="applicationType" data-testid="rest-integration-app-mode">
+										<div id="applicationType">
 											<label>
 												<input
 													type="radio"
 													name="APPLICATION_MODE"
 													value="<?=$arResult['APPLICATION_MODE']['SERVER'];?>"
-													data-testid="rest-integration-app-mode-server"
-													<?=($applicationMode === $arResult['APPLICATION_MODE']['SERVER'])
-														? 'checked' : ''?>
+													checked
 												>
 												<?=Loc::getMessage(
 													"REST_INTEGRATION_EDIT_TAB_APPLICATION_MODE_SERVER_LABEL"
@@ -473,9 +466,6 @@ $applicationMode = $arResult['APPLICATION_MODE_SAVED'];
 												<input
 													type="radio" name="APPLICATION_MODE"
 													value="<?=$arResult['APPLICATION_MODE']['ZIP'];?>"
-													data-testid="rest-integration-app-mode-zip"
-													<?=($applicationMode === $arResult['APPLICATION_MODE']['ZIP'])
-														? 'checked' : ''?>
 												>
 												<?=Loc::getMessage(
 													"REST_INTEGRATION_EDIT_TAB_APPLICATION_MODE_ZIP_LABEL"
@@ -483,55 +473,7 @@ $applicationMode = $arResult['APPLICATION_MODE_SAVED'];
 											</label>
 										</div>
 									<? endif; ?>
-									<div id="applicationServer" data-testid="rest-integration-app-server">
-										<div class="integration-row  integration-row-no-margin">
-											<div class="integration-row-input-title">
-												<?=Loc::getMessage(
-													'REST_INTEGRATION_EDIT_TAB_' . $block . '_URL_INSTALL'
-												)?>
-											</div>
-											<div class="integration-row integration-row-padding-right integration-row-no-margin">
-												<div class="ui-ctl ui-ctl-textbox ui-ctl-w100">
-													<input
-														type="url"
-														name="<?=$block?>_URL_INSTALL"
-														class="ui-ctl-element"
-														data-testid="rest-integration-app-url-install"
-														placeholder="https://example.com/install.php"
-														value="<?=htmlspecialcharsbx($arResult[$block . '_DATA_URL_INSTALL'])?>"
-													>
-												</div>
-											</div>
-										</div>
-										<div
-											id="applicationInstallCompletionMode"
-											data-testid="rest-integration-app-install-completion"
-											class="integration-row integration-row-padding-right integration-row-no-margin"
-										>
-											<input
-												type="hidden"
-												name="APPLICATION_INSTALL_COMPLETION_MODE"
-												value="<?=AppInstallCompletionMode::Immediate->value?>"
-											>
-											<label class="ui-ctl ui-ctl-checkbox ui-ctl-w100">
-												<input
-													type="checkbox"
-													name="APPLICATION_INSTALL_COMPLETION_MODE"
-													class="ui-ctl-element"
-													data-testid="rest-integration-app-install-completion-deferred"
-													value="<?=AppInstallCompletionMode::Deferred->value?>"
-													<?=(
-														$installCompletionMode
-														=== AppInstallCompletionMode::Deferred->value
-													) ? 'checked' : ''?>
-												>
-												<span class="ui-ctl-label-text integration-row-text-data">
-													<?=Loc::getMessage(
-														'REST_INTEGRATION_EDIT_TAB_APPLICATION_INSTALL_COMPLETION_MODE'
-													)?>
-												</span>
-											</label>
-										</div>
+									<div id="applicationServer">
 										<div class="integration-row  integration-row-no-margin">
 											<div class="integration-row-input-title">
 												<?=Loc::getMessage(
@@ -545,29 +487,42 @@ $applicationMode = $arResult['APPLICATION_MODE_SAVED'];
 														type="url"
 														name="<?=$block?>_URL_HANDLER"
 														class="ui-ctl-element integration-required"
-														data-testid="rest-integration-app-url-handler"
 														placeholder="https://example.com/handler.php"
 														value="<?=htmlspecialcharsbx($arResult[$block . '_DATA_URL'])?>"
 													>
 												</div>
 											</div>
 										</div>
+										<div class="integration-row  integration-row-no-margin">
+											<div class="integration-row-input-title">
+												<?=Loc::getMessage(
+													'REST_INTEGRATION_EDIT_TAB_' . $block . '_URL_INSTALL'
+												)?>
+											</div>
+											<div class="integration-row integration-row-padding-right integration-row-no-margin">
+												<div class="ui-ctl ui-ctl-textbox ui-ctl-w100">
+													<input
+														type="url"
+														name="<?=$block?>_URL_INSTALL"
+														class="ui-ctl-element"
+														placeholder="https://example.com/install.php"
+														value="<?=htmlspecialcharsbx($arResult[$block . '_DATA_URL_INSTALL'])?>"
+													>
+												</div>
+											</div>
+										</div>
 									</div>
 									<? if ($arResult['ALLOW_ZIP_APPLICATION']): ?>
-										<div id="applicationZip" data-testid="rest-integration-app-zip">
+										<div id="applicationZip">
 											<div class="integration-row  integration-row-no-margin">
 												<label class="ui-ctl ui-ctl-file-btn">
 													<input
 														type="file"
 														name="APP_ZIP"
 														class="ui-ctl-element"
-														data-testid="rest-integration-app-zip-input"
 														accept=".zip"
 													>
-													<span
-														class="ui-ctl-label-text"
-														data-testid="rest-integration-app-zip-label"
-													>
+													<span class="ui-ctl-label-text">
 														<?=Loc::getMessage(
 															"REST_INTEGRATION_EDIT_TAB_APPLICATION_ZIP_INPUT_LABEL"
 														)?>
@@ -627,6 +582,19 @@ $applicationMode = $arResult['APPLICATION_MODE_SAVED'];
 											</a>
 										</div>
 									<? endif; ?>
+									<div class="integration-row integration-row-padding-right integration-row-no-margin">
+										<label class="ui-ctl ui-ctl-checkbox ui-ctl-w100">
+											<input
+												type="checkbox"
+												name="<?=$block?>_ONLY_API"
+												class="ui-ctl-element"
+												value="Y"
+												<?=($arResult[$block . '_ONLY_API'] !== 'N') ? ' checked' : ''?>>
+											<span class="ui-ctl-label-text integration-row-text-data">
+												<?=Loc::getMessage('REST_INTEGRATION_EDIT_TAB_APPLICATION_ONLY_API')?>
+											</span>
+										</label>
+									</div>
 									<div
 										id="applicationLang"
 										class="integration-row integration-row-padding-right integration-row-no-margin"
@@ -658,7 +626,7 @@ $applicationMode = $arResult['APPLICATION_MODE_SAVED'];
 												<div class="integration-row-input-title">
 													<?=Loc::getMessage(
 														'REST_INTEGRATION_EDIT_TAB_APPLICATION_MENU_NAME'
-													)?> <?=$lang?> (<?=$lid?>)
+													)?> <?=$lang?> (<?=$lid?>)<?=$required ? ' *' : ''?>
 												</div>
 												<div class="ui-ctl ui-ctl-textbox ui-ctl-w100">
 													<input
@@ -695,7 +663,7 @@ $applicationMode = $arResult['APPLICATION_MODE_SAVED'];
 									<? endif; ?>
 									<? if ($arResult['APPLICATION_DATA_ID'] > 0):?>
 										<div class="integration-row">
-											<? if (!empty($arResult['HAS_APPLICATION_PAGE'])): ?>
+											<? if ($arResult['APPLICATION_ONLY_API'] === 'N'): ?>
 												<a
 													href="<?=Url::getApplicationUrl($arResult['APPLICATION_DATA_ID'])?>"
 													class="ui-btn ui-btn-primary"
@@ -703,10 +671,7 @@ $applicationMode = $arResult['APPLICATION_MODE_SAVED'];
 													<?=Loc::getMessage('REST_INTEGRATION_EDIT_APPLICATION_OPEN')?>
 												</a>
 											<? endif; ?>
-											<? if (
-												!empty($arResult[$block . '_DATA_URL_INSTALL'])
-												|| !empty($arResult['APPLICATION_MODE_MISMATCH'])
-											): ?>
+											<? if (!empty($arResult[$block . '_DATA_URL_INSTALL'])): ?>
 												<span
 													onclick="BX.rest.Marketplace.reinstall('<?=$arResult['APPLICATION_DATA_ID']?>')"
 													class="ui-btn ui-btn-primary"
@@ -935,10 +900,7 @@ else
 {
 	$actionBtn[] = [
 		'TYPE' => 'save',
-		'ONCLICK' => 'BX.rest.integration.edit.actionSaveBtnClick()',
-		'CAPTION' => ($arResult['IS_NEW_OPEN'] ?? false)
-			? Loc::getMessage('REST_INTEGRATION_EDIT_BTN_CREATE')
-			: null,
+		'ONCLICK' => 'BX.rest.integration.edit.actionSaveBtnClick()'
 	];
 }
 $actionBtn[] = 'close';
@@ -973,7 +935,6 @@ $actionBtn[] = 'close';
 			'REST_INTEGRATION_EDIT_CLOSE_SLIDER_CLOSE' => Loc::getMessage("REST_INTEGRATION_EDIT_CLOSE_SLIDER_CLOSE"),
 			'REST_INTEGRATION_EDIT_CLOSE_SLIDER_YES' => Loc::getMessage("REST_INTEGRATION_EDIT_CLOSE_SLIDER_YES"),
 			'REST_INTEGRATION_EDIT_CLOSE_SLIDER_CANCEL' => Loc::getMessage("REST_INTEGRATION_EDIT_CLOSE_SLIDER_CANCEL"),
-			'REST_INTEGRATION_EDIT_SAVE_SUCCESS' => Loc::getMessage("REST_INTEGRATION_EDIT_SAVE_SUCCESS"),
 		]
 	);?>);
 	var restIntegrationEditComponent = <?=Json::encode(
@@ -985,9 +946,7 @@ $actionBtn[] = 'close';
 			'pathToGrid' => $arParams['PATH_TO_GRID'],
 			'uriToMethodInfo' => $arResult['URI_METHOD_INFO'],
 			'integrationCode' => $arParams['ELEMENT_CODE'],
-			'needConfirmCloseSliderWithDelete' => $arResult['IS_NEW_OPEN'],
-			'applicationMode' => $applicationMode,
-			'applicationHasUrl' => !empty($arResult['APPLICATION_DATA_URL'])
+			'needConfirmCloseSliderWithDelete' => $arResult['IS_NEW_OPEN']
 		]
 	);?>;
 </script>

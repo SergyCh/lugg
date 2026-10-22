@@ -1,54 +1,100 @@
 import {Type} from 'main.core'
 import {DesktopApi} from 'im.v2.lib.desktop-api';
-import { JoinResponseError } from '../sdk/errors';
-import { ClientPlatform } from '../sdk/const';
+import { JoinResponseError } from '../call_api';
 import {ServerPlainCall} from './server_plain_call'
 import {BitrixCall} from './bitrix_call'
 import {CallStub} from './stub'
 import {Hardware} from '../call_hardware';
 import Util from '../util'
-import { stuckCallFinishTracker } from 'call.lib.stuck-call-finish-tracker';
 import {AbstractCall} from './abstract_call';
-import { setPrimary } from './engine-registry';
 import { CallTokenManager } from 'call.lib.call-token-manager';
 import {CallAI} from '../call_ai';
-import { BroadcastRequestChannel } from 'call.infrastructure.broadcast-channel';
+import { CallMultiChannel } from '../call_multi_channel';
 import { CallCloudRecord } from '../call_common_record';
 import { CallSettingsManager } from 'call.lib.settings-manager';
 
-import {
-	CallState,
-	UserState,
-	EndpointDirection,
-	CallType,
-	RoomType,
-	Provider,
-	StreamTag,
-	Direction,
-	Quality,
-	StartCallErrorCode,
-	DisconnectReason,
-	UserMnemonic,
-	CallEvent,
-	CallScheme,
-} from './types';
+export const CallState = {
+	Idle: 'Idle',
+	Proceeding: 'Proceeding',
+	Connected: 'Connected',
+	Finished: 'Finished'
+};
 
-export {
-	CallState,
-	UserState,
-	EndpointDirection,
-	CallType,
-	RoomType,
-	Provider,
-	StreamTag,
-	Direction,
-	Quality,
-	StartCallErrorCode,
-	DisconnectReason,
-	UserMnemonic,
-	CallEvent,
-	CallScheme,
-} from './types';
+export const UserState = {
+	Idle: 'Idle',
+	Busy: 'Busy',
+	Calling: 'Calling',
+	Unavailable: 'Unavailable',
+	Declined: 'Declined',
+	Ready: 'Ready',
+	Connecting: 'Connecting',
+	Connected: 'Connected',
+	Failed: 'Failed'
+};
+
+export const EndpointDirection = {
+	SendOnly: 'send',
+	RecvOnly: 'recv',
+	SendRecv: 'sendrecv',
+};
+
+export const CallType = {
+	Instant: 1,
+	Permanent: 2
+};
+
+export const RoomType = {
+	Small: 1,
+	Conference: 2,
+	Large: 3,
+	Personal: 4,
+};
+
+export const Provider = {
+	Plain: 'Plain',
+	Bitrix: 'Bitrix',
+};
+
+export const StreamTag = {
+	Main: 'main',
+	Screen: 'screen'
+};
+
+export const Direction = {
+	Incoming: 'Incoming',
+	Outgoing: 'Outgoing'
+};
+
+export const Quality = {
+	VeryHigh: "very_high",
+	High: "high",
+	Medium: "medium",
+	Low: "low",
+	VeryLow: "very_low"
+};
+
+export const StartCallErrorCode = {
+	AuthorizeError: 'AUTHORIZE_ERROR',
+	BlankAnswer: 'BLANK_ANSWER',
+	BlankAnswerWithErrorCode: 'BLANK_ANSWER_WITH_ERROR_CODE',
+	ErrorUnexpectedAnswer: 'ERROR_UNEXPECTED_ANSWER',
+	AccessDenied: 'ACCESS_DENIED',
+	NetworkError: 'NETWORK_ERROR',
+	NoWebrtc: 'NO_WEBRTC',
+	NotAllowedError: 'NotAllowedError',
+	NotReadableError: 'NotReadableError',
+	UnknownError: 'UNKNOWN_ERROR',
+};
+
+export const DisconnectReason = {
+	SecurityKeyChanged: 'SECURITY_KEY_CHANGED',
+	RoomClosed: 'ROOM_CLOSED',
+};
+
+export const UserMnemonic = {
+	all: 'all',
+	none: 'none'
+};
 
 type CreateCallOptions = {
 	type: number,
@@ -59,15 +105,81 @@ type CreateCallOptions = {
 	userIds?: number[],
 	videoEnabled?: boolean,
 	enableMicAutoParameters?: boolean,
-	debug?: boolean,
-	invitePeriod?: number,
+	debug?: boolean
 }
+
+export const CallEvent = {
+	onUserInvited: 'onUserInvited',
+	onUserJoined: 'onUserJoined',
+	onUserStateChanged: 'onUserStateChanged',
+	onUserMicrophoneState: 'onUserMicrophoneState',
+	onUserCameraState: 'onUserCameraState',
+	onCameraPublishing: 'onCameraPublishing',
+	onMicrophonePublishing: 'onMicrophonePublishing',
+	onNeedResetMediaDevicesState: 'onNeedResetMediaDevicesState',
+	onUserVideoPaused: 'onUserVideoPaused',
+	onUserScreenState: 'onUserScreenState',
+	onUserCommonRecordState: 'onUserCommonRecordState',
+	onUserVoiceStarted: 'onUserVoiceStarted',
+	onUserVoiceStopped: 'onUserVoiceStopped',
+	onUserFloorRequest: 'onUserFloorRequest', // request for a permission to speak
+	onTurnOnCamera: 'onTurnOnCamera',
+	onAllParticipantsAudioMuted: 'onAllParticipantsAudioMuted',
+	onAllParticipantsVideoMuted: 'onAllParticipantsVideoMuted',
+	onAllParticipantsScreenshareMuted: 'onAllParticipantsScreenshareMuted',
+	onYouMuteAllParticipants: 'onYouMuteAllParticipants',
+	onRoomSettingsChanged: 'onRoomSettingsChanged',
+	onUserPermissionsChanged: 'onUserPermissionsChanged',
+	onUserRoleChanged: 'onUserRoleChanged',
+	onParticipantMuted: 'onParticipantMuted',
+	onUserEmotion: 'onUserEmotion',
+	onTrackSubscriptionFailed: 'onTrackSubscriptionFailed',
+	onUserStatsReceived: 'onUserStatsReceived',
+	onCustomMessage: 'onCustomMessage',
+	onLocalMediaReceived: 'onLocalMediaReceived',
+	onLocalMediaStopped: 'onLocalMediaStopped',
+	onLocalScreenUpdated: 'onLocalScreenUpdated',
+	onMicrophoneLevel: 'onMicrophoneLevel',
+	onDeviceListUpdated: 'onDeviceListUpdated',
+	onRTCStatsReceived: 'onRTCStatsReceived',
+	onCallFailure: 'onCallFailure',
+	onRemoteMediaReceived: 'onRemoteMediaReceived',
+	onRemoteMediaStopped: 'onRemoteMediaStopped',
+	onBadNetworkIndicator: 'onBadNetworkIndicator',
+	onConnectionQualityChanged: 'onConnectionQualityChanged',
+	onNetworkProblem: 'onNetworkProblem',
+	onReconnecting: 'onReconnecting',
+	onReconnected: 'onReconnected',
+	onReconnectingFailed: 'onReconnectingFailed',
+	onJoin: 'onJoin',
+	onLeave: 'onLeave',
+	onJoinRoomOffer: 'onJoinRoomOffer',
+	onJoinRoom: 'onJoinRoom',
+	onLeaveRoom: 'onLeaveRoom',
+	onListRooms: 'onListRooms',
+	onUpdateRoom: 'onUpdateRoom',
+	onTransferRoomSpeakerRequest: 'onTransferRoomSpeakerRequest',
+	onTransferRoomSpeaker: 'onTransferRoomSpeaker',
+	onDestroy: 'onDestroy',
+	onGetUserMediaEnded: 'onGetUserMediaEnded',
+	onGetUserMediaFailed: 'onGetUserMediaFailed',
+	onUpdateLastUsedCameraId: 'onUpdateLastUsedCameraId',
+	onToggleRemoteParticipantVideo: 'onToggleRemoteParticipantVideo',
+	onSwitchTrackRecordStatus: 'onSwitchTrackRecordStatus',
+	onRecorderStatusChanged: 'onRecorderStatusChanged',
+	onCloudRecordStatusChanged: 'onCloudRecordStatusChanged',
+};
 
 const ajaxActions = {
 	createCall: 'call.CallManager.create',
 	createChatForChildCall: 'call.Call.createChatForChildCall',
 	getPublicChannels: 'pull.channel.public.list',
 	getCall: 'call.CallManager.get'
+};
+
+export const CallScheme = {
+	classic: 1,
+	jwt: 2,
 };
 
 class Engine
@@ -98,7 +210,7 @@ class Engine
 
 		this.finishedCalls = new Set();
 
-		this.multiBroadcastClient = new BroadcastRequestChannel('call_engine_channel');
+		this.multiBroadcastClient = new CallMultiChannel('call_engine_channel');
 
 		this.init();
 	};
@@ -165,7 +277,8 @@ class Engine
 	{
 		return new Promise(async (resolve, reject) =>
 		{
-			let instanceId = Util.getUuidv4();
+			const callType = config.type || CallType.Instant;
+			const callProvider = config.provider || this.getDefaultProvider();
 
 			if (config.joinExisting)
 			{
@@ -185,40 +298,26 @@ class Engine
 
 							Hardware.isCameraOn = config.videoEnabled === true;
 
-							if (call.hasConnectionData)
-							{
-								return resolve({
-									call,
-									isNew: false,
-								});
-							}
-							else
-							{
-								instanceId = call.instanceId;
-							}
+							return resolve({
+								call: call,
+								isNew: false
+							});
 						}
 					}
 				}
 			}
 
-			const chatId = config.chatInfo.chatId;
-			const callProvider = config.provider || this.getDefaultProvider();
-			const callType = config.type || CallType.Instant;
-			const roomType = Util.getRoomType(chatId);
-
-			let data = null;
-
+			let data;
+			const instanceId = Util.getUuidv4();
 			try
 			{
 				data = await Util.getCallConnectionData({
-					callType,
-					roomType,
-					instanceId,
 					callToken: config.token,
+					callType: callType,
 					provider: callProvider,
+					instanceId: instanceId,
 					isVideo: config.videoEnabled,
-					callUuid: config.roomId,
-				}, chatId, !config.joinExisting, true);
+				}, config.chatInfo.chatId);
 			}
 			catch(error)
 			{
@@ -253,8 +352,6 @@ class Engine
 				CallAI.setup(aiSettings);
 			}
 
-			const connectionData = this.#getFormattedConnectionData(data.result);
-
 			if (this.calls[data.result.roomId])
 			{
 				if (this.calls[data.result.roomId] instanceof CallStub)
@@ -265,8 +362,6 @@ class Engine
 				{
 					console.warn(`Call ${data.result.roomId} already exists, returning it instead of creating a new one`);
 
-					this.calls[data.result.roomId].connectionData = connectionData;
-
 					return resolve({
 						call: this.calls[data.result.roomId],
 						isNew: false,
@@ -276,33 +371,29 @@ class Engine
 
 			Hardware.isCameraOn = config.videoEnabled === true;
 			const callFactory = this.#getCallFactory(callProvider);
-			// Seed initiatorId only when the media-balancer actually created a
-			// brand-new room for this client (data.result.isNew === true).
-			// On race-y joins that fall through to this branch (joinExisting
-			// with no local registry entry) the room already exists on the
-			// balancer, isNew is false, and we must NOT mark every joiner as
-			// initiator — that would break role-aware auto-hangup. For the
-			// genuine "start" case (isNew=true) the local user is by
-			// construction the call session creator and matches the
-			// server-side INITIATOR_ID.
-			const isNewRoom = data.result?.isNew === true;
 			const call = callFactory.createCall({
-				instanceId,
-				connectionData,
 				uuid: data.result.roomId,
-				initiatorId: isNewRoom ? this.userId : '',
+				instanceId: instanceId,
 				direction: Direction.Outgoing,
 				enableMicAutoParameters: (config.enableMicAutoParameters !== false),
 				associatedEntity: config.chatInfo,
 				type: callType,
-				roomType: data.result.roomType,
 				startDate: new Date(data.result.startDate * 1000),
 				events: {
-					onDestroy: this.#onCallDestroy.bind(this),
+					onDestroy: this.#onCallDestroy.bind(this)
 				},
 				debug: config.debug === true,
+				connectionData: {
+					mediaServerUrl: data.result.mediaServerUrl,
+					roomData: data.result.roomData,
+					roomType: data.result.roomType,
+					monitoringServerUrl: data.result.monitoring?.metricsServerUrl,
+					monitoringLogsServerUrl: data.result.monitoring?.logsServerUrl,
+					monitoringJwtToken: data.result.monitoring?.token,
+					monitoringEnvironment: data.result.monitoring?.env,
+					monitoringRegion: data.result.monitoring?.region,
+				},
 				scheme: data.result.scheme,
-				invitePeriod: config.invitePeriod,
 			});
 
 			this.calls[call.uuid] = call;
@@ -330,22 +421,20 @@ class Engine
 					const createCallResponse = response.data;
 					const token = createCallResponse.token;
 					const chatId = createCallResponse.chatId;
+					const callType = CallType.Instant;
 					const callFactory = this.#getCallFactory(newProvider);
 					const instanceId = Util.getUuidv4();
-					const callType = CallType.Instant;
-					const roomType = Util.getRoomType(chatId);
 
 					CallTokenManager.setToken(chatId, token);
 
 					Util.getCallConnectionData({
 						instanceId,
 						callType,
-						roomType,
 						callToken: token,
 						provider: newProvider,
 						isVideo: config.videoEnabled,
 						parentUuid: parentCall.uuid,
-					}, chatId, true, true)
+					}, chatId)
 						.then((data) => {
 							if (!data?.result?.mediaServerUrl || !data?.result?.roomData)
 							{
@@ -360,12 +449,20 @@ class Engine
 								direction: Direction.Outgoing,
 								enableMicAutoParameters: parentCall.enableMicAutoParameters !== false,
 								type: callType,
-								roomType: data.result.roomType,
 								startDate: data.result.startDate,
 								events: {
 									onDestroy: this.#onCallDestroy.bind(this),
 								},
-								connectionData: this.#getFormattedConnectionData(data.result),
+								connectionData: {
+									mediaServerUrl: data.result.mediaServerUrl,
+									roomData: data.result.roomData,
+									roomType: data.result.roomType,
+									monitoringServerUrl: data.result.monitoring?.metricsServerUrl,
+									monitoringLogsServerUrl: data.result.monitoring?.logsServerUrl,
+									monitoringJwtToken: data.result.monitoring?.token,
+									monitoringEnvironment: data.result.monitoring?.env,
+									monitoringRegion: data.result.monitoring?.region,
+								},
 								debug: config.debug,
 								scheme: data.result.scheme,
 							});
@@ -406,19 +503,6 @@ class Engine
 			CallTokenManager.setToken(associatedEntity.chatId, callToken);
 		}
 
-		// Bulk-seed Util.userData with the call participants' profile + role
-		// returned by call.Call.tryJoinCall. Without this the role-aware
-		// fallback in BitrixCall.#isPrivilegedUser (Util.getUserRoleByUserId)
-		// stays empty for every JWT joiner — onUserJoined / onUserInvited
-		// payloads from the media-server carry no role, and we deliberately
-		// avoid per-user dozenfetches in big chats. One bulk write at join
-		// time is enough; pull events keep it fresh through the JWT
-		// __onPullEvent handler.
-		if (Type.isPlainObject(userData))
-		{
-			Util.setUserData(userData);
-		}
-
 		const callFactory = this.#getCallFactory(callFields.PROVIDER);
 		const call = callFactory.createCall({
 			uuid,
@@ -452,7 +536,10 @@ class Engine
 		return new Promise((resolve, reject) => {
 			const call = this.calls[uuid];
 
-			if (call?.hasConnectionData)
+			if (
+				(call && call.hasConnectionData)
+				|| (call && !config)
+			)
 			{
 				resolve({ call, isNew: false });
 			}
@@ -485,32 +572,6 @@ class Engine
 
 	#onPullEvent(command: string, params, extra)
 	{
-		// Cancel any pending stuck-call recovery finish for this callUuid before
-		// dispatching: if the backend already finished the call, the engine layer
-		// will clean up the UI from this pull event, so a client-side
-		// CallManager.finish REST call is redundant.
-		if (command === 'Call::finish')
-		{
-			const finishedCallUuid = params?.call?.UUID || params?.call?.uuid;
-			if (finishedCallUuid)
-			{
-				// getCallConnectionData() in util.js schedules recovery as
-				// (null, callUuid) — it does not know the callId at that point.
-				// Cancel both (null, uuid) and (callId, uuid) so the debounced
-				// REST call never fires regardless of which key was used to
-				// schedule it.
-				const finishedCallId = params?.callId || params?.call?.ID || params?.call?.id || null;
-				stuckCallFinishTracker.cancelPending(null, finishedCallUuid);
-				if (finishedCallId)
-				{
-					stuckCallFinishTracker.cancelPending(finishedCallId, finishedCallUuid);
-				}
-				this.finishedCalls.add(finishedCallUuid);
-				// Bounded by the CallStub lifetime so the set does not grow for the whole session.
-				setTimeout(() => this.finishedCalls.delete(finishedCallUuid), 120 * 1000);
-			}
-		}
-
 		if (this.jwtPullHandlers[command])
 		{
 			this.jwtPullHandlers[command].call(this, params, extra);
@@ -523,11 +584,6 @@ class Engine
 		if (callScheme !== CallScheme.jwt)
 		{
 			return;
-		}
-
-		if (params.userData && Type.isPlainObject(params.userData))
-		{
-			Util.setUserData(params.userData);
 		}
 
 		if (this.handlers[command])
@@ -548,17 +604,11 @@ class Engine
 			{
 				this.log(callUuid, 'Got "Call::finish" before "Call::incoming"');
 				this.finishedCalls.add(callUuid);
-				setTimeout(() => this.finishedCalls.delete(callUuid), 120 * 1000);
 
 				return;
 			}
 
-			if (call
-				&& !this.#callHasAssociatedEntity(call)
-				&& command === 'Call::usersInvited'
-				&& !this.finishedCalls.has(callUuid)
-				&& !(call instanceof CallStub)
-			)
+			if (call && !this.#callHasAssociatedEntity(call) && command === 'Call::usersInvited' && !this.finishedCalls.has(callUuid))
 			{
 				call.addDialogInfo(params.call.ASSOCIATED_ENTITY);
 				this.onCallCreated(call);
@@ -645,15 +695,13 @@ class Engine
 
 		const broadcastResponse = await this.multiBroadcastClient.broadcastRequest(uuid, { timeout: 100 });
 		const hasActiveCalls = broadcastResponse.some((res) => res);
-		const canProcessEvent = !params.isAlreadyInCall
-			|| (params.activeCallPlatform !== 'any' && ClientPlatform === params.activeCallPlatform);
-		if (call && !hasActiveCalls && canProcessEvent)
+
+		if (call && !hasActiveCalls)
 		{
 			BX.onCustomEvent(window, 'CallEvents::incomingCall', [{
 				call,
 				video: params.video === true,
 				isLegacyMobile: params.isLegacyMobile === true,
-				isRepeated: params.isRepeated === true,
 			}]);
 		}
 		this.log(call.uuid, `Incoming call ${call.uuid}`);
@@ -662,10 +710,7 @@ class Engine
 	#onLogTokenUpdate(params): void
 	{
 		const call = this.calls[params.uuid];
-		if (call && !(call instanceof CallStub))
-		{
-			call.addLogToken?.(params.logToken);
-		}
+		call?.addLogToken(params.logToken);
 	}
 
 	#onCallTokenUpdate(params, extra)
@@ -752,20 +797,6 @@ class Engine
 		return Type.isObject(call?.associatedEntity) && Object.keys(call.associatedEntity).length > 0;
 	}
 
-	#getFormattedConnectionData(data: any): any
-	{
-		return {
-			mediaServerUrl: data.mediaServerUrl,
-			roomData: data.roomData,
-			roomType: data.roomType,
-			monitoringServerUrl: data.monitoring?.metricsServerUrl,
-			monitoringLogsServerUrl: data.monitoring?.logsServerUrl,
-			monitoringJwtToken: data.monitoring?.token,
-			monitoringEnvironment: data.monitoring?.env,
-			monitoringRegion: data.monitoring?.region,
-		};
-	}
-
 	debug(debugFlag: boolean = true): boolean
 	{
 		this.debugFlag = !!debugFlag;
@@ -831,5 +862,3 @@ class BitrixCallFactory
 }
 
 export const CallEngine = new Engine();
-Util.registerEngine(CallEngine, true);
-setPrimary(CallEngine);

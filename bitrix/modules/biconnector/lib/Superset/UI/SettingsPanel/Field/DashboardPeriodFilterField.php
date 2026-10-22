@@ -6,9 +6,8 @@ use Bitrix\BIConnector\Integration\Superset\Model\Dashboard;
 use Bitrix\BIConnector\Superset\Dashboard\EmbeddedFilter;
 use Bitrix\BIConnector\Superset\UI\Period\DefaultPeriodLabelBuilder;
 
-final class DashboardPeriodFilterField extends EntityEditorField
+final class DashboardPeriodFilterField extends PeriodFilterField
 {
-	public const FIELD_NAME = 'FILTER_PERIOD';
 	public const FIELD_ENTITY_EDITOR_TYPE = 'dashboardTimePeriod';
 
 	private Dashboard $dashboard;
@@ -18,16 +17,6 @@ final class DashboardPeriodFilterField extends EntityEditorField
 		parent::__construct($id);
 
 		$this->dashboard = $dashboard;
-	}
-
-	public function getName(): string
-	{
-		return self::FIELD_NAME;
-	}
-
-	public function getType(): string
-	{
-		return self::FIELD_ENTITY_EDITOR_TYPE;
 	}
 
 	public function getFieldInitialData(): array
@@ -47,56 +36,38 @@ final class DashboardPeriodFilterField extends EntityEditorField
 		];
 	}
 
-	protected function getFieldInfoData(): array
+	protected static function getPeriodList(): array
 	{
-		return [
-			'items' => self::getPeriodList(),
-			'dateStartFieldName' => 'DATE_FILTER_START',
-			'dateEndFieldName' => 'DATE_FILTER_END',
-			'isHtml' => true,
-		];
-	}
-
-	private static function getPeriodList(): array
-	{
-		$periods = [
-			EmbeddedFilter\DateTime::PERIOD_LAST_7,
-			EmbeddedFilter\DateTime::PERIOD_LAST_30,
-			EmbeddedFilter\DateTime::PERIOD_LAST_90,
-			EmbeddedFilter\DateTime::PERIOD_LAST_180,
-			EmbeddedFilter\DateTime::PERIOD_LAST_365,
-			EmbeddedFilter\DateTime::PERIOD_CURRENT_WEEK,
-			EmbeddedFilter\DateTime::PERIOD_CURRENT_MONTH,
-			EmbeddedFilter\DateTime::PERIOD_CURRENT_YEAR,
-			EmbeddedFilter\DateTime::PERIOD_RANGE,
-			EmbeddedFilter\DateTime::PERIOD_NONE,
+		$commonList = parent::getPeriodList();
+		$commonList[] = [
+			'NAME' => EmbeddedFilter\DateTime::getPeriodName(EmbeddedFilter\DateTime::PERIOD_NONE),
+			'VALUE' => EmbeddedFilter\DateTime::PERIOD_NONE,
 		];
 
-		$items = [];
-		foreach ($periods as $period)
-		{
-			$items[] = [
-				'NAME' => EmbeddedFilter\DateTime::getPeriodName($period),
-				'VALUE' => $period,
-			];
-		}
-
-		$items[] = self::getDefaultPeriodItem();
-
-		return $items;
-	}
-
-	private static function getDefaultPeriodItem(): array
-	{
 		$defaultPeriodLabel = (new DefaultPeriodLabelBuilder())->build();
-		$defaultFilterName = $defaultPeriodLabel['prefixText']
-			. "<span class='ui-color-light biconnector-default-filter-prefix'>{$defaultPeriodLabel['valueText']}</span>"
-			. $defaultPeriodLabel['suffixText']
+		$defaultFilterName = htmlspecialcharsbx($defaultPeriodLabel['prefixText'])
+			. "<span class='ui-color-light biconnector-default-filter-prefix'>"
+			. htmlspecialcharsbx($defaultPeriodLabel['valueText'])
+			. '</span>'
+			. htmlspecialcharsbx($defaultPeriodLabel['suffixText'])
 		;
 
-		return [
+		$defaultFilter = [
 			'NAME' => $defaultFilterName,
 			'VALUE' => EmbeddedFilter\DateTime::PERIOD_DEFAULT,
 		];
+
+		return [
+			...$commonList,
+			$defaultFilter,
+		];
+	}
+
+	public function getFieldInfoData(): array
+	{
+		$infoData = parent::getFieldInfoData();
+		$infoData['isHtml'] = true;
+
+		return $infoData;
 	}
 }

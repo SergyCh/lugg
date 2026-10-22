@@ -1,5 +1,4 @@
 <?php
-$MESS["KANBAN_CHECKLIST_COMPLETE_RETURN_BUTTON"] = "Aufgabe öffnen";
 $MESS["KANBAN_COLUMN_TITLE_PLACEHOLDER"] = "Name";
 $MESS["KANBAN_ITEM_TITLE_PLACEHOLDER"] = "Name #Tag";
 $MESS["KANBAN_NO_ACTIVE_SPRINT"] = "Sie haben noch keinen aktiven Sprint. Erstellen Sie jetzt einen aus der Ansicht Planer.";

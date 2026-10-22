@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, im_v2_application_core, im_v2_const, im_v2_lib_channel, im_v2_lib_collab, ui_dialogs_messagebox) {
+(function (exports, main_core, im_v2_application_core, im_v2_const, im_v2_lib_channel, ui_dialogs_messagebox) {
 	'use strict';
 
 	const MESSENGER_CLASS = 'bx-im-messenger__scope';
@@ -104,8 +104,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		if (isCollab$2(dialogId)) {
 			return {
-				title: im_v2_lib_collab.CollabManager.getDeleteConfirmTitleText(),
-				text: im_v2_lib_collab.CollabManager.getDeleteConfirmText(),
+				title: main_core.Loc.getMessage('IM_LIB_CONFIRM_DELETE_COLLAB_TITLE'),
+				text: main_core.Loc.getMessage('IM_LIB_CONFIRM_DELETE_COLLAB_TEXT'),
 				firstButtonCaption: main_core.Loc.getMessage('IM_LIB_EXIT_DELETE_CHAT_TEXT_CONFIRM')
 			};
 		}
@@ -135,8 +135,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const getPhrases$2 = dialogId => {
 		if (isCollab$1(dialogId)) {
 			return {
-				title: im_v2_lib_collab.CollabManager.getLeaveConfirmTitleText(),
-				text: im_v2_lib_collab.CollabManager.getLeaveConfirmText(),
+				title: main_core.Loc.getMessage('IM_LIB_CONFIRM_LEAVE_COLLAB_TITLE'),
+				text: main_core.Loc.getMessage('IM_LIB_CONFIRM_LEAVE_COLLAB_TEXT'),
 				firstButtonCaption: main_core.Loc.getMessage('IM_LIB_CONFIRM_LEAVE_CHAT_YES_MSGVER_1')
 			};
 		}
@@ -154,14 +154,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const isCollab$1 = dialogId => {
 		const chat = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId, true);
 		return chat.type === im_v2_const.ChatType.collab;
-	};
-
-	const showUpdateGuestLinkConfirm = () => {
-		return showTwoButtonConfirm({
-			title: main_core.Loc.getMessage('IM_LIB_CONFIRM_UPDATE_GUEST_LINK_TITLE'),
-			text: main_core.Loc.getMessage('IM_LIB_CONFIRM_UPDATE_GUEST_LINK_TEXT'),
-			firstButtonCaption: main_core.Loc.getMessage('IM_LIB_CONFIRM_UPDATE_GUEST_LINK_CONFIRM')
-		});
 	};
 
 	const showExitUpdateChatConfirm = dialogId => {
@@ -14246,23 +14238,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		});
 	};
 
-	const showKickUserConfirm = (dialogId, userId) => {
+	const showKickUserConfirm = dialogId => {
 		const {
 			title,
 			text,
 			firstButtonCaption
-		} = getPhrases(dialogId, userId);
+		} = getPhrases(dialogId);
 		return showTwoButtonConfirm({
 			title,
 			text,
 			firstButtonCaption
 		});
 	};
-	const getPhrases = (dialogId, userId) => {
+	const getPhrases = dialogId => {
 		if (isCollab(dialogId)) {
 			return {
-				title: im_v2_lib_collab.CollabManager.getKickConfirmTitleText(),
-				text: im_v2_lib_collab.CollabManager.getKickConfirmText(),
+				title: main_core.Loc.getMessage('IM_LIB_CONFIRM_USER_KICK_FROM_COLLAB_TITLE'),
+				text: main_core.Loc.getMessage('IM_LIB_CONFIRM_USER_KICK_FROM_COLLAB_TEXT'),
 				firstButtonCaption: main_core.Loc.getMessage('IM_LIB_CONFIRM_USER_KICK_YES')
 			};
 		}
@@ -14270,14 +14262,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		if (isChannel) {
 			return {
 				text: main_core.Loc.getMessage('IM_LIB_CONFIRM_USER_CHANNEL_KICK'),
-				firstButtonCaption: main_core.Loc.getMessage('IM_LIB_CONFIRM_USER_KICK_YES')
-			};
-		}
-		const isGuest = im_v2_application_core.Core.getStore().getters['users/isGuest'](userId);
-		if (isGuest) {
-			return {
-				title: main_core.Loc.getMessage('IM_LIB_CONFIRM_GUEST_KICK_TITLE'),
-				text: main_core.Loc.getMessage('IM_LIB_CONFIRM_GUEST_KICK_TEXT'),
 				firstButtonCaption: main_core.Loc.getMessage('IM_LIB_CONFIRM_USER_KICK_YES')
 			};
 		}
@@ -14326,7 +14310,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.showNotificationsModeSwitchConfirm = showNotificationsModeSwitchConfirm;
 	exports.showStickerPackDeleteConfirm = showStickerPackDeleteConfirm;
 	exports.showStickerPackUnlinkConfirm = showStickerPackUnlinkConfirm;
-	exports.showUpdateGuestLinkConfirm = showUpdateGuestLinkConfirm;
 
-})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.Dialogs);
+})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.UI.Dialogs);
 //# sourceMappingURL=registry.bundle.js.map

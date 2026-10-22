@@ -11,15 +11,7 @@ use Bitrix\Disk\Realtime\Tags\AvailableDocumentSessionCountTag;
 $tag = new AvailableDocumentSessionCountTag();
 $tag->subscribe();
 
-$availableDocumentSessionCount = null;
-try
-{
-	$availableDocumentSessionCount = (new RestrictionManager())->getAvailableDocumentSessionCount();
-}
-catch (RuntimeException)
-{
-	$availableDocumentSessionCount = null;
-}
+$availableDocumentSessionCount = (new RestrictionManager())->getAvailableDocumentSessionCount();
 
 return [
 	'css' => 'dist/onlyoffice-session-restrictions.bundle.css',

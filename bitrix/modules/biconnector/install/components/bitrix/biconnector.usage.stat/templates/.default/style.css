@@ -13,27 +13,13 @@
 	margin: 0;
 	border: none;
 	border-bottom: 1px dashed;
-	color: var(--ui-color-link-primary-base);
+	color: #2066B0;
 	cursor: pointer;
 	transition: 170ms linear all;
 }
 
 .biconnector-usage-stat-action-link:hover {
-	border-bottom: 1px dashed;
-	text-decoration: none !important;
-}
-
-.biconnector-usage-stat-link {
-	color: var(--ui-color-link-primary-base);
-	cursor: pointer;
-	border: none;
-}
-
-.biconnector-usage-stat-link__icon {
-	display: inline-block;
-	vertical-align: top;
-	margin-right: 4px;
-	--ui-icon-set__icon-size: 18px;
+	border-bottom-color: transparent;
 }
 
 .ui-page-slider-wrapper{
@@ -52,17 +38,4 @@
 
 .ui-btn-icon-reload.ui-btn-primary {
 	--ui-btn-icon: url(/bitrix/js/ui/buttons/icons/images/ui-reload.svg);
-}
-
-#biconnector_usage_stat_superset_table .main-grid-row-head {
-	background-color: var(--ui-color-bg-vibrant-default);
-}
-
-#biconnector_usage_stat_superset_table .main-grid-cell-head {
-	background-color: transparent;
-}
-
-#ui-page-slider-content .ui-page-slider-workarea
-{
-	margin-top: var(--ui-space-stack-xs);
 }

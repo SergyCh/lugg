@@ -40,7 +40,7 @@ class Csv extends Base
 	/**
 	 * @inheritDoc
 	 */
-	public function getEntityList(?string $searchString = null): Main\Result
+	public function getEntityList(): Main\Result
 	{
 		$result = new Main\Result;
 
@@ -74,11 +74,7 @@ class Csv extends Base
 
 		$fullTableName = self::getFullTableName($entityName);
 
-		$query = sprintf(
-			'SELECT * FROM %s LIMIT %d',
-			$this->connection->getSqlHelper()->quote($fullTableName),
-			$n
-		);
+		$query = sprintf('SELECT * FROM %s LIMIT %d', $fullTableName, $n);
 		try
 		{
 			$queryResult = $this->connection->query($query);
@@ -123,9 +119,7 @@ class Csv extends Base
 		$connection = Main\Application::getInstance()->getConnection();
 		try
 		{
-			$connection->query(
-				sprintf('DROP TABLE IF EXISTS %s;', $connection->getSqlHelper()->quote(self::getFullTableName($name)))
-			);
+			$connection->query(sprintf('DROP TABLE IF EXISTS `%s`;', self::getFullTableName($name)));
 		}
 		catch (Main\DB\SqlQueryException $exception)
 		{
@@ -172,7 +166,7 @@ class Csv extends Base
 							[
 								'#FIELD_NAME#' => $field['NAME'],
 							]
-						) ?? ''
+						)
 					)
 				);
 			}
@@ -220,7 +214,7 @@ class Csv extends Base
 			return new Main\EventResult(
 				Main\EventResult::ERROR,
 				new Main\Error(
-					Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_SOURCE_CSV_UPDATE_ERROR_MSGVER_1') ?? ''
+					Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_SOURCE_CSV_UPDATE_ERROR_MSGVER_1')
 				)
 			);
 		}
@@ -235,7 +229,7 @@ class Csv extends Base
 			return new Main\EventResult(
 				Main\EventResult::ERROR,
 				new Main\Error(
-					Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_SOURCE_CSV_UPDATE_ERROR_MSGVER_1') ?? ''
+					Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_SOURCE_CSV_UPDATE_ERROR_MSGVER_1')
 				)
 			);
 		}
@@ -266,7 +260,7 @@ class Csv extends Base
 				return new Main\EventResult(
 					Main\EventResult::ERROR,
 					new Main\Error(
-						Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_SOURCE_CSV_UPDATE_ERROR_MSGVER_1') ?? ''
+						Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_SOURCE_CSV_UPDATE_ERROR_MSGVER_1')
 					)
 				);
 			}

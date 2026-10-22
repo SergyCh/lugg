@@ -2,10 +2,9 @@
 
 namespace Bitrix\Crm\Ads;
 
-use Bitrix\Crm\Integration\Bitrix24\Product;
-use Bitrix\Main\Context;
 use Bitrix\Main\Loader;
-use Bitrix\Seo\Retargeting\Service;
+use Bitrix\Main\Context;
+use \Bitrix\Seo\Retargeting\Service;
 
 /**
  * Class AdsService.
@@ -136,7 +135,7 @@ abstract class AdsService
 
 		$service = static::getService();
 		$types = $service->getTypes();
-		if (Product::isVkAvailable())
+		if (!Loader::includeModule('bitrix24') || in_array(\CBitrix24::getPortalZone(), ['ru', 'kz', 'by', 'uz']))
 		{
 			return $types;
 		}

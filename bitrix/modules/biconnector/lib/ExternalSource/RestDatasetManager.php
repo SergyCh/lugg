@@ -20,17 +20,13 @@ final class RestDatasetManager extends DatasetManager
 			return $result;
 		}
 
-		$datasetId = $result->getData()['id'] ?? null;
-		if ($datasetId === null)
-		{
-			return $result;
-		}
+		$datasetId = $result->getData()['id'];
 
 		$event = new Event(
 			'biconnector',
 			self::EVENT_ON_AFTER_ADD_DATASET,
 			[
-				'dataset' => self::getById((int)$datasetId),
+				'dataset' => self::getById($datasetId),
 			]
 		);
 		$event->send();

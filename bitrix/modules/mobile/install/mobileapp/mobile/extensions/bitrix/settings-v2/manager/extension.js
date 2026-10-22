@@ -5,8 +5,7 @@ jn.define('settings-v2/manager', (require, exports, module) => {
 	const { Pages } = require('settings-v2/structure');
 	const { SettingsPageId } = require('settings-v2/const');
 	const { SettingsPage } = require('settings-v2/ui/page');
-	const { Presentation } = require('in-app-url/presentation');
-	const { WidgetPresenter } = require('in-app-url/widget-presenter');
+	const { Type } = require('type');
 
 	/**
 	 * @class SettingsManager
@@ -17,14 +16,8 @@ jn.define('settings-v2/manager', (require, exports, module) => {
 		 * @param {SettingsPageId} settingsPageId
 		 * @param {PageManager} parentWidget
 		 * @param {Object} pageParams
-		 * @param {?Presentation} presentation
 		 */
-		async open({
-			settingsPageId = SettingsPageId.ROOT,
-			pageParams = {},
-			parentWidget = PageManager,
-			presentation = null,
-		})
+		async open({ settingsPageId = SettingsPageId.ROOT, pageParams = {}, parentWidget = PageManager })
 		{
 			if (!Pages[settingsPageId])
 			{
@@ -36,7 +29,6 @@ jn.define('settings-v2/manager', (require, exports, module) => {
 			return this.#openWidget({
 				parentWidget,
 				settingsPage,
-				presentation,
 			});
 		}
 
@@ -48,22 +40,22 @@ jn.define('settings-v2/manager', (require, exports, module) => {
 			};
 		}
 
-		#openWidget({ settingsPage, parentWidget = PageManager, presentation = null })
+		async #openWidget({ settingsPage, parentWidget = PageManager })
 		{
 			const { title } = settingsPage;
-
-			return new WidgetPresenter()
-				.setPresentation(Presentation.resolve(presentation, Presentation.LAYOUT))
-				.setParentWidget(parentWidget)
-				.setTitleParams({
+			const currentWidget = await parentWidget.openWidget('layout', {
+				titleParams: {
 					text: title,
 					type: 'dialog',
-				})
-				.setComponent((currentWidget) => new SettingsPage({
+				},
+			});
+
+			currentWidget.showComponent(
+				new SettingsPage({
 					...settingsPage,
 					openPage: this.openPage(currentWidget),
-				}))
-				.open();
+				}),
+			);
 		}
 
 		openPage = (currentWidget) => (settingsPageId, pageParams) => {
@@ -76,10 +68,9 @@ jn.define('settings-v2/manager', (require, exports, module) => {
 	}
 
 	module.exports = {
-		openSettings: ({ settingsPageId, parentWidget, presentation }) => (new SettingsManager()).open({
+		openSettings: ({ settingsPageId, parentWidget }) => (new SettingsManager()).open({
 			settingsPageId,
 			parentWidget,
-			presentation,
 		}),
 	};
 });

@@ -21,13 +21,11 @@ abstract class BaseAnalyticEvent
 
 	abstract public function getEventName(): string;
 
-	public function send(Status $status, int $userId): void
+	public function send(Status $status)
 	{
 		$event = $this->getAnalyticEvent()
 			->setSection($this->category->value)
-			->setStatus($status->value)
-			->setUserId($userId)
-		;
+			->setStatus($status->value);
 
 		if (!empty($this->shareType))
 		{

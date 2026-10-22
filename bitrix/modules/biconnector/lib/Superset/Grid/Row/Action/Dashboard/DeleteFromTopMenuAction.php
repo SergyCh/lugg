@@ -3,13 +3,12 @@
 namespace Bitrix\BIConnector\Superset\Grid\Row\Action\Dashboard;
 
 use Bitrix\BIConnector\Superset\MarketAccessManager;
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-
-final class DeleteFromTopMenuAction extends FormatMenuAction
+final class DeleteFromTopMenuAction extends BaseAction
 {
 	public static function getId(): string
 	{
@@ -52,8 +51,6 @@ final class DeleteFromTopMenuAction extends FormatMenuAction
 
 		$result = parent::getControl($rawFields);
 		$result['ACTION_ID'] = self::getId();
-
-		$result['html'] = $this->getMenuItem('--o-unpin');
 
 		return $result;
 	}

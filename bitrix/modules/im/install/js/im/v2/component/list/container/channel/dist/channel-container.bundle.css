@@ -15,11 +15,11 @@
 /* Header */
 .bx-im-list-container-channel__header_container {
 	width: 100%;
-	height: var(--im-messenger__list-header_height);
+	height: 65px;
 	display: flex;
 	justify-content: flex-end;
 	align-items: center;
-	padding: var(--im-messenger__list-header_padding);
+	padding: 16px 13px 14px 13px;
 	border-bottom: 1px solid var(--im-list-container-channel__background-color_separator);
 }
 

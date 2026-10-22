@@ -167,12 +167,9 @@ abstract class CBPActivityCondition
 			}
 			else
 			{
-				$conditionValue = $condition['value'];
 				$multiple = $fieldType->isMultiple();
 				$fieldType->setMultiple(true);
-				$formattedValue = $fieldType->formatValue(
-					is_array($conditionValue) ? $conditionValue : [$conditionValue]
-				);
+				$formattedValue = $fieldType->formatValue($condition['value']);
 				$fieldType->setMultiple($multiple);
 			}
 

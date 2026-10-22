@@ -4,8 +4,7 @@
 
 	display: flex;
 	cursor: pointer;
-	min-width: 261px;
-	width: 100%;
+	width: 261px;
 	font-family: var(--im-font-family-system);
 	line-height: var(--im-font-line-height-2xs);
 }

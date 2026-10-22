@@ -1,6 +1,5 @@
-import { SectionRecentValue } from '../base/types/recent';
+import { DialogType } from '../../../../messenger/model/dialogues/src/types';
 
-declare type ReadAllChatsByRecentSectionParams = {
-    recentSection: SectionRecentValue,
-    parentChatId: ?number,
+declare type ReadAllChatsByTypeParams = {
+    type: DialogType,
 };

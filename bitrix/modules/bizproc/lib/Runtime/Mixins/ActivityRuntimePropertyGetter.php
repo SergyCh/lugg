@@ -257,11 +257,7 @@ trait ActivityRuntimePropertyGetter
 
 		$result = $activity->__get($field);
 
-		if (
-			($property['Type'] ?? '') === Bizproc\FieldType::DOCUMENT
-			&& $documentFieldName
-			&& is_array($result)
-		)
+		if (($property['Type'] ?? '') === Bizproc\FieldType::DOCUMENT && $documentFieldName)
 		{
 			$docId = CBPHelper::normalizeComplexDocumentId($result);
 			if ($docId)
@@ -273,6 +269,7 @@ trait ActivityRuntimePropertyGetter
 					$docId,
 					$documentFieldName,
 					$documentType,
+					[$documentFieldName]
 				);
 				$documentFields = $documentService->getDocumentFields($documentType);
 

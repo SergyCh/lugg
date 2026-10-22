@@ -1,5 +1,9 @@
 <?php
+$MESS["BI_CONNECTOR_CONFIGURATION_ACTION_CONNECT_BTN"] = 'Під\'єднати';
+$MESS["BI_CONNECTOR_CONFIGURATION_ACTION_DASHBOARD_IMPORT_ERROR"] = "Не вдалося імпортувати звіт. Спробуйте ще раз.";
+$MESS["BI_CONNECTOR_CONFIGURATION_ACTION_DASHBOARD_IMPORT_FINISH_BUTTON"] = "Відкрити в BI Конструкторі";
 $MESS["BI_CONNECTOR_CONFIGURATION_ACTION_DOWNLOAD_BTN"] = "Завантажити";
 $MESS["BI_CONNECTOR_CONFIGURATION_ACTION_ERROR_DATA_STUDIO_SAVE_KEY"] = "Помилка створення ключа доступу.";
 $MESS["BI_CONNECTOR_CONFIGURATION_ACTION_EXPORT_HOLD"] = "Експорт недоступний.";
-$MESS['BI_CONNECTOR_CONFIGURATION_ACTION_CONNECT_BTN'] = 'Підключити';
+$MESS["BI_CONNECTOR_CONFIGURATION_ACTION_SUPERSET_TARIFF_ERROR"] = "BI Конструктор недоступний на вашому тарифі. Зверніться до адміністратора вашого Бітрікс24.";
+$MESS["BI_CONNECTOR_CONFIGURATION_ACTION_SUPERSET_TOOL_DISABLED"] = "BI-конструктор вимкнено. Зверніться до вашого керівника або адміністратора Бітрікс24.";

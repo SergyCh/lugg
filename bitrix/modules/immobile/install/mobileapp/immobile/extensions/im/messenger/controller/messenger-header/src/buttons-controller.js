@@ -6,22 +6,7 @@ jn.define('im/messenger/controller/messenger-header/src/buttons-controller', (re
 
 	const { resolveFolderHeaderConfig } = require('im/messenger/controller/messenger-header/src/config');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
-
-	/**
-	 * @type {Readonly<Record<string, keyof HeaderButtonsConfig>>}
-	 */
-	const ButtonsSide = Object.freeze({
-		right: 'rightButtons',
-		left: 'leftButtons',
-	});
-
-	/**
-	 * @type {Record<keyof HeaderButtonsConfig, string>}
-	 */
-	const WidgetButtonsSetter = Object.freeze({
-		[ButtonsSide.right]: 'setRightButtons',
-		[ButtonsSide.left]: 'setLeftButtons',
-	});
+	const { PopupCreateButton } = require('im/messenger/lib/widget/header-button');
 
 	/**
 	 * @class HeaderButtonsController
@@ -43,8 +28,6 @@ jn.define('im/messenger/controller/messenger-header/src/buttons-controller', (re
 
 			/** @private */
 			this.rightButtons = null;
-			/** @private */
-			this.leftButtons = null;
 		}
 
 		/**
@@ -53,65 +36,46 @@ jn.define('im/messenger/controller/messenger-header/src/buttons-controller', (re
 		 */
 		async redrawRightButtonsIfNeeded(tabId)
 		{
-			const rightButtons = await this.getButtons(tabId, ButtonsSide.right);
+			const rightButtons = await this.getRightButtons(tabId);
 			if (isEqual(this.rightButtons, rightButtons))
 			{
 				return;
 			}
 
-			this.redrawButtons(rightButtons, ButtonsSide.right);
-		}
-
-		/**
-		 * @param {string} tabId
-		 * @return {Promise<void>}
-		 */
-		async redrawLeftButtonsIfNeeded(tabId)
-		{
-			const leftButtons = await this.getButtons(tabId, ButtonsSide.left);
-			if (isEqual(this.leftButtons, leftButtons))
-			{
-				return;
-			}
-
-			this.redrawButtons(leftButtons, ButtonsSide.left);
+			this.redrawRightButtons(rightButtons);
 		}
 
 		/**
 		 * @protected
-		 * @param {Array<object>} buttons
-		 * @param {keyof HeaderButtonsConfig} side
+		 * @param {Array<object>} rightButtons
 		 */
-		redrawButtons(buttons, side)
+		redrawRightButtons(rightButtons)
 		{
 			const activeRecentId = serviceLocator.get('recent-manager').getActiveRecentId();
-			const setter = WidgetButtonsSetter[side];
 
-			this.#ui.nestedWidgets()[activeRecentId]?.[setter]?.(buttons);
+			this.#ui.nestedWidgets()[activeRecentId]?.setRightButtons(rightButtons);
 		}
 
 		/**
 		 * @protected
 		 * @param {string} tabId
-		 * @param {keyof HeaderButtonsConfig} side
 		 * @return {Promise<Array<object>>}
 		 */
-		async getButtons(tabId, side)
+		async getRightButtons(tabId)
 		{
 			const config = this.#config[tabId] ?? resolveFolderHeaderConfig(tabId);
-			const buttons = config?.[side];
-			if (!buttons)
+			if (config)
 			{
-				return [];
+				const filterResults = await Promise.all(
+					config.rightButtons.map((button) => button.shouldShow()),
+				)
+
+				return config.rightButtons
+					.filter((button, index) => filterResults[index])
+					.map((button) => button.toWidgetHeaderButton());
 			}
 
-			const filterResults = await Promise.all(
-				buttons.map((button) => button.shouldShow()),
-			);
-
-			return buttons
-				.filter((button, index) => filterResults[index])
-				.map((button) => button.toWidgetHeaderButton());
+			return [];
 		}
 	}
 

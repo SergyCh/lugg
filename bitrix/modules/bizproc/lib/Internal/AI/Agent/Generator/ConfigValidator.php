@@ -27,11 +27,9 @@ final class ConfigValidator
 
 		foreach ($config->flows as $flow)
 		{
-			// Reserved keys are cut out by FlowConfig, so triggerProps hold activity properties only.
-			$this->validateActivityProperties($flow->trigger, $flow->triggerProps, "{$flow->name} (trigger)");
+			$this->validateTrigger($flow->trigger, $flow->triggerProps, $flow->name);
 
-			// The trigger output leads either into one chain of steps or into fanout branches.
-			foreach (self::collectSteps(array_merge($flow->steps, ...$flow->fanout)) as $step)
+			foreach ($flow->steps as $step)
 			{
 				$this->validateStep($step, $flow->name);
 			}
@@ -40,77 +38,34 @@ final class ConfigValidator
 		return $this->warnings;
 	}
 
-	/**
-	 * Every step of the flow, whatever construct it lies in: an activity is checked the same way wherever
-	 * its step is written, and a flow described by 'fanout' has no steps of its own at the top level.
-	 *
-	 * @param StepConfig[] $steps
-	 * @return StepConfig[]
-	 */
-	private static function collectSteps(array $steps): array
+	private function validateTrigger(string $triggerType, array $props, string $flowName): void
 	{
-		$collected = [];
-
-		foreach ($steps as $step)
-		{
-			// A reference creates no node and carries no properties: the node it points at is declared,
-			// and checked, where it stands.
-			if ($step->refId !== null)
-			{
-				continue;
-			}
-
-			$collected[] = $step;
-			foreach (self::chainsOf($step) as $chain)
-			{
-				$collected = array_merge($collected, self::collectSteps($chain));
-			}
-		}
-
-		return $collected;
-	}
-
-	/**
-	 * The chains of steps a step opens: the branches of a condition, the body of a composite step, one
-	 * branch per output port ('branches') or several ('fanout'), and the nodes 'attachments' bind to the
-	 * aux ports. A construct nests chains but never itself, so the walk is finite.
-	 *
-	 * @return StepConfig[][]
-	 */
-	private static function chainsOf(StepConfig $step): array
-	{
-		return [
-			$step->trueBranch,
-			$step->falseBranch,
-			$step->childSteps,
-			...array_values($step->branches),
-			...array_merge([], ...array_values($step->fanout)),
-			...array_values($step->attachments),
-		];
+		$filteredProps = array_diff_key($props, ['_id' => true]);
+		$this->validateActivityProperties($triggerType, $filteredProps, "{$flowName} (trigger)");
 	}
 
 	private function validateStep(StepConfig $step, string $flowName): void
 	{
 		if ($step->isCondition)
 		{
-			// Only the branches of a condition carry activity properties: its own body is 'conditions',
-			// and ConditionConfig parses it.
+			foreach ($step->trueBranch as $child)
+			{
+				$this->validateStep($child, $flowName);
+			}
+			foreach ($step->falseBranch as $child)
+			{
+				$this->validateStep($child, $flowName);
+			}
+
 			return;
 		}
 
 		if ($step->isComposite)
 		{
 			$this->validateActivityProperties($step->type, $step->props, $flowName);
-
-			return;
-		}
-
-		$resolvedType = $this->registry->resolveActivityType($step->type);
-		if ($this->registry->isComplexWrapper($resolvedType))
-		{
-			if (!empty($step->props) && $step->innerType !== null)
+			foreach ($step->childSteps as $child)
 			{
-				$this->validateActivityProperties($step->innerType, $step->props, $flowName);
+				$this->validateStep($child, $flowName);
 			}
 
 			return;

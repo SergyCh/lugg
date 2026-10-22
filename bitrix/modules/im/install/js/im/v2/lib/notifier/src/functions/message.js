@@ -1,5 +1,7 @@
 import { Loc } from 'main.core';
 
+import { Messenger } from 'im.public';
+import { Core } from 'im.v2.application.core';
 import { ErrorCode } from 'im.v2.const';
 import { type CallBatchError } from 'im.v2.lib.rest';
 
@@ -21,27 +23,24 @@ export const MessageNotifier = {
 		showNotification(Loc.getMessage('IM_NOTIFIER_MESSAGE_FAVORITE_ADD_COMPLETE'));
 	},
 
-	onForwardComplete(messagesIds: number[], openChat: () => void): void
+	onForwardSelfChatComplete(messagesIds: number[]): void
 	{
 		const text = messagesIds.length > 1
 			? Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_SEVERAL_MESSAGES_COMPLETE')
 			: Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_COMPLETE');
 
-		const openChatAction: NotificationAction = {
+		const dialogId = Core.getUserId().toString();
+
+		const selfChatOpeningAction: NotificationAction = {
 			title: Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_OPEN_COMPLETE'),
 			events: {
-				click: openChat,
+				click: () => Messenger.openChat(dialogId),
 			},
 		};
 
 		showNotification(text, {
-			actions: [openChatAction],
+			actions: [selfChatOpeningAction],
 		});
-	},
-
-	onSelectMainReaction(): void
-	{
-		showNotification(Loc.getMessage('IM_NOTIFIER_MESSAGE_SELECT_MAIN_REACTION_COMPLETE'));
 	},
 
 	handleLoadContextError(error: CallBatchError): void
@@ -60,10 +59,5 @@ export const MessageNotifier = {
 	onSelectLimitError(): void
 	{
 		showNotification(Loc.getMessage('IM_NOTIFIER_MESSAGE_SELECT_LIMIT_ERROR'));
-	},
-
-	onAiTaskCreateError(): void
-	{
-		showNotification(Loc.getMessage('IM_NOTIFIER_MESSAGE_AI_TASK_CREATE_ERROR'));
 	},
 };

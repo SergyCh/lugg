@@ -43,7 +43,7 @@ class EventResponse
 			$data['@odata.etag'],
 			$data['changeKey'] ?? null,
 			$data['seriesMasterId'] ?? null,
-			new DateTimeDto($data['start'] ?? []),
+			new DateTimeDto($item['start'] ?? []),
 			static::prepareCustomData($data),
 		);
 	}

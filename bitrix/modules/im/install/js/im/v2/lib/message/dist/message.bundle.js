@@ -28,13 +28,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return message.componentId === im_v2_const.MessageComponent.checkIn;
 		},
-		isCallMessage(id) {
-			const message = im_v2_application_core.Core.getStore().getters['messages/getById'](id);
-			if (!message) {
-				return false;
-			}
-			return message.componentId === im_v2_const.MessageComponent.callMessage;
-		},
 		isTodayMessage(id) {
 			const message = im_v2_application_core.Core.getStore().getters['messages/getById'](id);
 			if (!message) {
@@ -59,11 +52,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	function isEditableMessageType(id) {
 		const isSticker = im_v2_application_core.Core.getStore().getters['stickers/messages/isSticker'](id);
 		const isCheckIn = MessageManager.isCheckInMessage(id);
-		const isCall = MessageManager.isCallMessage(id);
 		const isBuilder = im_v2_application_core.Core.getStore().getters['messages/builder/hasBlocks'](id);
 		const isForward = im_v2_application_core.Core.getStore().getters['messages/isForward'](id);
 		const isVideoNote = im_v2_application_core.Core.getStore().getters['messages/isVideoNote'](id);
-		return !isSticker && !isCheckIn && !isCall && !isBuilder && !isForward && !isVideoNote;
+		return !isSticker && !isCheckIn && !isBuilder && !isForward && !isVideoNote;
 	}
 	function isExistingOwnMessage(id) {
 		const isRealMessage = im_v2_application_core.Core.getStore().getters['messages/isRealMessage'](id);

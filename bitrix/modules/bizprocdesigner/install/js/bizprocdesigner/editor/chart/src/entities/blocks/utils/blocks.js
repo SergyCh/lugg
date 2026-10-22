@@ -1,33 +1,20 @@
-import { type Block, type BlockId } from '../../../shared/types';
-import { deepEqual } from '../../../shared/utils/object';
+import type { Block, BlockId } from '../../../shared/types';
+import { deepEqual } from '../../../shared/utils';
 import { BLOCK_TOP_CONTEXT_MENU_PREFIX_NAME } from '../constants';
 
 export function isBlockPropertiesDifferent(currentBlock: Block, newBlock: Block): boolean
 {
-	// Defensive invariant: block.id and activity.Name are identical by construction.
-	if (currentBlock?.activity?.Name !== newBlock?.activity?.Name)
+	if (currentBlock.node.title !== newBlock.node.title)
 	{
 		return true;
 	}
 
-	if (currentBlock?.activity?.Type !== newBlock?.activity?.Type)
+	for (const [key: string] of Object.entries(newBlock?.activity?.Properties ?? {}))
 	{
-		return true;
-	}
+		const currentBlockProperty = currentBlock?.activity?.Properties?.[key] ?? null;
+		const newBlockProperty = newBlock.activity.Properties[key];
 
-	if (currentBlock?.node?.title !== newBlock?.node?.title)
-	{
-		return true;
-	}
-
-	const currentProperties = currentBlock?.activity?.Properties ?? {};
-	const newProperties = newBlock?.activity?.Properties ?? {};
-
-	// Union of both key sets: detects properties removed in the new block too.
-	const keys: Set<string> = new Set([...Object.keys(currentProperties), ...Object.keys(newProperties)]);
-	for (const key: string of keys)
-	{
-		if (!deepEqual(currentProperties[key] ?? null, newProperties[key] ?? null))
+		if (!deepEqual(currentBlockProperty, newBlockProperty))
 		{
 			return true;
 		}

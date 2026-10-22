@@ -112,31 +112,6 @@ export const NoteThemeContext = {
 	},
 
 	/**
-	 * One-shot pre-paint theme application for a `ui.entity-selector` TagSelector.
-	 * Swaps the design-system context class on the outer container without
-	 * subscribing to future theme changes — use this when the live-change path is
-	 * already covered elsewhere (e.g. themeEntitySelector) to avoid leaked
-	 * subscriptions on repeated opens.
-	 */
-	applyToTagSelectorOnce(selector: Object): void
-	{
-		if (!selector || typeof selector.getOuterContainer !== 'function')
-		{
-			return;
-		}
-
-		const outer = selector.getOuterContainer();
-		if (!outer)
-		{
-			return;
-		}
-
-		Dom.removeClass(outer, DESIGN_CONTEXT_CLASS[NoteTheme.LIGHT]);
-		Dom.removeClass(outer, DESIGN_CONTEXT_CLASS[NoteTheme.DARK]);
-		Dom.addClass(outer, DESIGN_CONTEXT_CLASS[currentTheme]);
-	},
-
-	/**
 	 * Apply the active design-system context class to a `ui.entity-selector`
 	 * TagSelector. The selector hardcodes `--ui-context-content-light` on its
 	 * outer container; call this AFTER `new TagSelector(...)` but BEFORE
@@ -164,39 +139,6 @@ export const NoteThemeContext = {
 
 		apply(currentTheme);
 		this.subscribe(({ data }) => apply(data?.theme));
-	},
-
-	/**
-	 * Theme a foreign popup by its content container — used for Disk's file picker, which hands its
-	 * container back through an `onOpen` callback and knows nothing about the document theme (the
-	 * theme is a module setting, invisible to the portal). Its styles are built on design tokens, so
-	 * scoping the context class over the popup is enough; its own CSS is never touched.
-	 *
-	 * @returns A detach function. Call it when the popup closes — otherwise every reopen would leave
-	 *          another live theme subscription behind.
-	 */
-	themeForeignContainer(container: HTMLElement): () => void
-	{
-		const popupEl = container?.closest?.('.popup-window') ?? container ?? null;
-		if (!popupEl)
-		{
-			return () => {};
-		}
-
-		const apply = (theme: string): void => {
-			Dom.removeClass(popupEl, DESIGN_CONTEXT_CLASS[NoteTheme.LIGHT]);
-			Dom.removeClass(popupEl, DESIGN_CONTEXT_CLASS[NoteTheme.DARK]);
-			Dom.addClass(popupEl, DESIGN_CONTEXT_CLASS[normalize(theme)]);
-		};
-
-		apply(currentTheme);
-		const unsubscribe = this.subscribe(({ data }) => apply(data?.theme));
-
-		return () => {
-			unsubscribe();
-			Dom.removeClass(popupEl, DESIGN_CONTEXT_CLASS[NoteTheme.LIGHT]);
-			Dom.removeClass(popupEl, DESIGN_CONTEXT_CLASS[NoteTheme.DARK]);
-		};
 	},
 
 	/**
@@ -234,21 +176,9 @@ export const NoteThemeContext = {
 			{
 				return;
 			}
-			const ctxClass = DESIGN_CONTEXT_CLASS[normalize(theme)];
-
 			Dom.removeClass(popupEl, DESIGN_CONTEXT_CLASS[NoteTheme.LIGHT]);
 			Dom.removeClass(popupEl, DESIGN_CONTEXT_CLASS[NoteTheme.DARK]);
-			Dom.addClass(popupEl, ctxClass);
-
-			// entity-selector hardcodes `--ui-context-content-light` on the inner
-			// tag-selector outer container (the search field wrapper), which re-scopes
-			// `--ui-color-*` tokens back to light and seals the search field from the
-			// popup's dark context. Re-scope it to the active theme so search themes too.
-			popupEl.querySelectorAll('.ui-tag-selector-outer-container').forEach((el) => {
-				Dom.removeClass(el, DESIGN_CONTEXT_CLASS[NoteTheme.LIGHT]);
-				Dom.removeClass(el, DESIGN_CONTEXT_CLASS[NoteTheme.DARK]);
-				Dom.addClass(el, ctxClass);
-			});
+			Dom.addClass(popupEl, DESIGN_CONTEXT_CLASS[normalize(theme)]);
 		};
 
 		const onShow = (): void => {

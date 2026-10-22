@@ -1,8 +1,6 @@
 <?php
-$MESS["DISK_DOCUMENTS_ACT_ACCESS_BY_LINK"] = "Mais opções de compartilhamento";
 $MESS["DISK_DOCUMENTS_ACT_COPIED_INTERNAL_LINK"] = "Link copiado para a Área de Transferência";
 $MESS["DISK_DOCUMENTS_ACT_COPY_INTERNAL_LINK"] = "Copiar link interno";
-$MESS["DISK_DOCUMENTS_ACT_COPY_LINK"] = "Copiar link";
 $MESS["DISK_DOCUMENTS_ACT_DELETE"] = "Excluir";
 $MESS["DISK_DOCUMENTS_ACT_DETAILS"] = "Informações";
 $MESS["DISK_DOCUMENTS_ACT_DOWNLOAD"] = "Baixar";

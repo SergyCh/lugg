@@ -12,7 +12,6 @@ use Bitrix\Im\V2\Integration\Tasks\Service\Transcription\Mapper\CheckListMapper;
 use Bitrix\Im\V2\Integration\Tasks\Service\Transcription\Mapper\TaskMapper;
 use Bitrix\Im\V2\Link\Task\TaskType;
 use Bitrix\Im\V2\Message;
-use Bitrix\Im\V2\MessageCollection;
 use Bitrix\Main\Loader;
 use Bitrix\Main\SystemException;
 use Bitrix\Tasks\V2\FormV2Feature;
@@ -32,35 +31,20 @@ class TranscribedTaskHandler
 	{
 	}
 
-	/**
-	 * @param MessageCollection|null $messagesToForward when set (multiselect flow), the whole
-	 *        selection is forwarded to the task chat instead of the single source message
-	 */
-	public function handle(
-		array $taskData,
-		Message $message,
-		string $transcribedText,
-		int $initiatorId,
-		?MessageCollection $messagesToForward = null,
-	): bool
+	public function handle(array $taskData, Message $message, string $transcribedText): bool
 	{
 		if (empty($taskData) || !Loader::includeModule('tasks'))
 		{
 			return false;
 		}
 
-		if ($initiatorId <= 0)
+		$authorId = $message->getAuthorId();
+		if ($authorId <= 0)
 		{
 			return false;
 		}
 
-		$taskToAdd = $this->taskMapper->convertFromTranscribedMessage(
-			$taskData,
-			$message,
-			$transcribedText,
-			$initiatorId,
-			$messagesToForward !== null,
-		);
+		$taskToAdd = $this->taskMapper->convertFromTranscribedMessage($taskData, $message, $transcribedText);
 		if ($taskToAdd === null)
 		{
 			return false;
@@ -68,13 +52,13 @@ class TranscribedTaskHandler
 
 		try
 		{
-			$addedTask = $this->taskService->add($taskToAdd, $initiatorId);
+			$addedTask = $this->taskService->add($taskToAdd, $authorId);
 
 			$checkListsToAdd = $this->checkListMapper->convertFromTranscribedMessage($taskData['checklists'] ?? []);
 
 			if (!empty($checkListsToAdd))
 			{
-				$this->checkListService->add($addedTask, $checkListsToAdd, $initiatorId);
+				$this->checkListService->add($addedTask, $checkListsToAdd, $authorId);
 			}
 		}
 		catch (SystemException)
@@ -85,31 +69,22 @@ class TranscribedTaskHandler
 		$this->chatTaskLinkService->linkFromMessage(
 			taskId: $addedTask->getId(),
 			message: $message,
-			userId: $initiatorId,
-			taskType: $this->getTaskType($addedTask, $messagesToForward !== null),
+			userId: $authorId,
+			taskType: $this->getTaskType($addedTask),
 		);
 
-		$this->unresolvedFieldsNotifier->notify($addedTask, $taskData, $initiatorId);
+		$this->unresolvedFieldsNotifier->notify($addedTask, $taskData, $authorId);
 
 		if (FormV2Feature::isOn())
 		{
-			$messagesToForward === null
-				? $this->forwardService->forwardMessageToTask($message, $addedTask->getId(), $initiatorId)
-				: $this->forwardService->forwardMessagesToTask($messagesToForward, $addedTask->getId(), $initiatorId);
+			$this->forwardService->forwardMessageToTask($message, $addedTask->getId(), $authorId);
 		}
 
 		return true;
 	}
 
-	private function getTaskType(Task $task, bool $isMultipleMessages): TaskType
+	private function getTaskType(Task $task): TaskType
 	{
-		// multiselect context wins over the anchor message type: the anchor can be
-		// a voice/video note, but the task is still a multiple-messages auto task
-		if ($isMultipleMessages)
-		{
-			return TaskType::MultipleMessagesAutoTask;
-		}
-
 		if ($task->scenarios?->contains(Task\Scenario::Voice))
 		{
 			return TaskType::VoiceNoteAutoTask;
@@ -120,6 +95,6 @@ class TranscribedTaskHandler
 			return TaskType::VideoNoteAutoTask;
 		}
 
-		return TaskType::SingleMessageAutoTask;
+		return TaskType::Task;
 	}
 }

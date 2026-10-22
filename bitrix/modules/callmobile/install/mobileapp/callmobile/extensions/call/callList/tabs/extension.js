@@ -4,10 +4,8 @@
 jn.define('call/callList/tabs', (require, exports, module) => {
 	const { UIScrollView } = require('layout/ui/scroll-view');
 	const { ChipInnerTab, BadgeCounterDesign } = require('ui-system/blocks/chips/chip-inner-tab');
+	const { BadgeCounter, BadgeCounterSize } = require('ui-system/blocks/badges/counter');
 	const { CallLogType } = require('call/const');
-	const { Color } = require('tokens');
-
-	const TABS_HEIGHT = 44;
 
 	class TabsComponent extends LayoutComponent
 	{
@@ -48,13 +46,11 @@ jn.define('call/callList/tabs', (require, exports, module) => {
 					horizontal: true,
 					showsHorizontalScrollIndicator: false,
 					style: {
-						height: TABS_HEIGHT,
-						marginBottom: 7,
+						height: 52,
 						flexDirection: 'row',
-						alignItems: 'flex-start',
+						alignItems: 'center',
 						justifyContent: 'flex-start',
 						width: '100%',
-						overflow: 'visible',
 					},
 				},
 				View({
@@ -68,7 +64,10 @@ jn.define('call/callList/tabs', (require, exports, module) => {
 				...items.map((tab) => View(
 					{
 						style: {
+							position: 'relative',
+							paddingRight: 3,
 							marginRight: 7,
+							paddingTop: BadgeCounterSize.S.getHeight() / 2,
 							display: 'flex',
 							overflow: 'visible',
 						},
@@ -77,11 +76,28 @@ jn.define('call/callList/tabs', (require, exports, module) => {
 						testId: `call-tab-${tab.id}`,
 						text: tab.title,
 						selected: tab.id === selectedScopeId,
-						counterValue: tab.count > 0 ? Number(tab.count) : null,
-						counterDesign: tab.design || null,
-						accentBorderColor: Color.base4,
 						onClick: () => onChange?.(tab.id),
 					}),
+					(tab.count > 0
+						? View(
+							{
+								style: {
+									position: 'absolute',
+									right: 0,
+									top: 0,
+									zIndex: 1000,
+									overflow: 'visible',
+								},
+							},
+							BadgeCounter({
+								testId: `call-tab-${tab.id}-badge`,
+								value: String(tab.count > 99 ? '99+' : tab.count),
+								size: BadgeCounterSize.S,
+								design: tab.design || null,
+							}),
+						)
+						: null
+					),
 				)),
 			);
 		}

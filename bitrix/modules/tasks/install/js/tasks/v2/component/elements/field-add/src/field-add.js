@@ -27,25 +27,13 @@ export const FieldAdd = {
 			type: Boolean,
 			default: false,
 		},
-		ariaLabel: {
-			type: String,
-			default: '',
-		},
-		ariaHaspopup: {
-			type: String,
-			default: '',
-		},
-		ariaExpanded: {
-			type: Boolean,
-			default: null,
-		},
 	},
 	template: `
-		<HoverPill :ariaLabel :ariaHaspopup :ariaExpanded>
+		<HoverPill>
 			<div :class="['b24-field-add', { '--disabled': disabled }]">
-				<BIcon :name="icon" aria-hidden="true"/>
+				<BIcon :name="icon"/>
 				<div>{{ loc('TASKS_V2_FIELD_ADD') }}</div>
-				<BIcon v-if="isLocked" :name="Outline.LOCK_L" class="b24-field-add__lock" aria-hidden="true"/>
+				<BIcon v-if="isLocked" :name="Outline.LOCK_L" class="b24-field-add__lock"/>
 			</div>
 		</HoverPill>
 	`,

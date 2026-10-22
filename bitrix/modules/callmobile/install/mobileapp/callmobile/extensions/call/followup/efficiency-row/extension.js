@@ -1,8 +1,6 @@
 jn.define('call:followup/efficiency-row', (require, exports, module) => {
 
 	const { getScoreColor } = require('call:followup/util');
-	const { Color } = require('tokens');
-	const { Avatar } = require('ui-system/blocks/avatar');
 
 	class EfficiencyRow extends LayoutComponent
 	{
@@ -13,7 +11,7 @@ jn.define('call:followup/efficiency-row', (require, exports, module) => {
 			this.state = {
 				avatarPath: props.avatarPath,
 				name: props.name,
-				score: props.score ?? 0,
+				score: props.score,
 				isWide: props.isWide,
 			};
 		}
@@ -41,7 +39,7 @@ jn.define('call:followup/efficiency-row', (require, exports, module) => {
 						backgroundColor: '#000',
 					}),
 					Text({
-						style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '400', marginLeft: 10, marginRight: 15 },
+						style: { fontSize: 15, color: '#555', fontWeight: '400', marginLeft: 10, marginRight: 15 },
 						text: this.state.name,
 					}),
 				),
@@ -99,7 +97,6 @@ jn.define('call:followup/efficiency-row', (require, exports, module) => {
 					Text({
 						style: {
 							fontSize: 17,
-							color: Color.base2.toHex(),
 						},
 						ref: (ref) => {
 							// this.textRef = ref

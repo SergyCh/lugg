@@ -1,0 +1,4 @@
+<?php
+$MESS["MAIL_FILTER_NOT_READ"] = "未讀取";
+$MESS["MAIL_FILTER_READ_ALL"] = "全部標記為已讀取";
+$MESS["MAIL_FILTER_TOOLBAR_TITLE"] = "電子郵件：";

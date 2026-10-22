@@ -11,8 +11,7 @@ jn.define('im/messenger/db/table/dialog', (require, exports, module) => {
 		FieldType,
 		FieldDefaultValue,
 	} = require('im/messenger/db/table/table');
-	const { Query } = require('im/messenger/db/query-builder/builder');
-	const { DialogSchema } = require('im/messenger/db/table-schema');
+	const { getStartWordsSearchVariants } = require('im/messenger/db/helper/start-words');
 	const { getLogger } = require('im/messenger/lib/logger');
 	const logger = getLogger('database-table--dialog');
 
@@ -74,7 +73,6 @@ jn.define('im/messenger/db/table/dialog', (require, exports, module) => {
 				{ name: 'entityLink', type: FieldType.object, defaultValue: FieldDefaultValue.emptyObject },
 				{ name: 'parentChatId', type: FieldType.integer, defaultValue: FieldDefaultValue.zeroInteger },
 				{ name: 'parentMessageId', type: FieldType.integer, defaultValue: FieldDefaultValue.zeroInteger },
-				{ name: 'guestCount', type: FieldType.integer, defaultValue: FieldDefaultValue.zeroInteger },
 			];
 		}
 
@@ -151,25 +149,77 @@ jn.define('im/messenger/db/table/dialog', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {Array<number>} chatIds
-		 * @return {Promise<Array<string>>}
+		 * @param {string} searchText
+		 * @param {'asc'|'desc'} order='asc'
+		 * @param {number} limit=25
+		 * @param {DialoguesFilter | {}} filter
+		 * @param {boolean} shouldRestoreRows
+		 *
+		 * @returns {Promise<{items: *[]}>}
 		 */
-		async getDialogIdsByParentChatIds(chatIds)
+		async searchByText(
+			searchText,
+			order = 'desc',
+			limit = 25,
+			filter = {},
+			shouldRestoreRows = true,
+		)
 		{
-			if (!this.isSupported || !Feature.isLocalStorageEnabled || !Type.isArrayFilled(chatIds))
+			if (!this.isSupported || !Feature.isLocalStorageEnabled)
 			{
-				return [];
+				return {
+					items: [],
+				};
 			}
 
-			const result = await Query.select()
-				.from(DialogSchema)
-				.setSelect(DialogSchema.dialogId)
-				.where(DialogSchema.parentChatId.in(chatIds))
-				.execute();
+			const filterString = this.createFilter(filter);
+			const { sqlCondition, values } = getStartWordsSearchVariants('name', searchText);
+			const result = await this.executeSql({
+				query: `
+					SELECT ${this.getName()}.*
+					FROM ${this.getName()}
+					LEFT JOIN b_im_recent ON ${this.getName()}.dialogId = b_im_recent.id
+					${filterString} AND ${sqlCondition} 
+					ORDER BY id ${order}
+					LIMIT ${limit}
+				`,
+				values: [
+					...values,
+				],
+			});
 
-			return result.map((row) => row.dialogId);
+			return this.prepareListResult(result, shouldRestoreRows);
 		}
 
+		/**
+		 * @param {DialoguesFilter['dialogTypes']} dialogTypes
+		 * @param {DialoguesFilter['exceptDialogTypes']} exceptDialogTypes
+		 * @return {string}
+		 */
+		createFilter({ dialogTypes = [], exceptDialogTypes = [] })
+		{
+			let filterString = '';
+			if (dialogTypes.length > 0)
+			{
+				const types = dialogTypes.map((item) => `'${item}'`);
+				filterString = `WHERE ${this.getName()}.type IN (${types})`;
+			}
+
+			if (exceptDialogTypes.length > 0)
+			{
+				const types = exceptDialogTypes.map((item) => `'${item}'`);
+				if (filterString.length > 0)
+				{
+					filterString += ` AND ${this.getName()}.type NOT IN (${types})`;
+				}
+				else
+				{
+					filterString = `WHERE ${this.getName()}.type NOT IN (${types})`;
+				}
+			}
+
+			return filterString;
+		}
 	}
 
 	module.exports = {

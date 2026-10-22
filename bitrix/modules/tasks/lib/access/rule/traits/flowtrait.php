@@ -30,7 +30,7 @@ trait FlowTrait
 			return true;
 		}
 
-		if ($flowModel->isInFlowDepartments($this->user->getUserId()))
+		if (!empty(array_intersect($this->user->getUserDepartments(), $flowModel->getDepartments())))
 		{
 			return true;
 		}

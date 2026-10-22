@@ -6,10 +6,8 @@ import { type Store } from 'ui.vue3.vuex';
 import { Core } from 'tasks.v2.core';
 import { Model, EventName, Endpoint } from 'tasks.v2.const';
 import { idUtils } from 'tasks.v2.lib.id-utils';
-import { calendar } from 'tasks.v2.lib.calendar';
 import { apiClient } from 'tasks.v2.lib.api-client';
 import { templateService } from 'tasks.v2.provider.service.template-service';
-import { replicationService } from 'tasks.v2.provider.service.replication-service';
 import { fileService } from 'tasks.v2.provider.service.file-service';
 import { subTasksService, relatedTasksService, ganttService } from 'tasks.v2.provider.service.relation-service';
 import { checkListService } from 'tasks.v2.provider.service.check-list-service';
@@ -35,10 +33,6 @@ type propsTaskServiceCopy = {
 	task: TaskModel,
 	withSubTasks: boolean,
 	view?: boolean,
-};
-
-type SetStageOptions = {
-	completeWithChecklist?: boolean,
 };
 
 const separateFields: SeparateFieldsMeta[] = [
@@ -193,8 +187,6 @@ export const taskService = new class
 			userFields: task.userFields,
 			epicId: task.epicId,
 			storyPoints: task.storyPoints,
-			replicate: task.replicate,
-			replicateParams: task.replicateParams,
 		};
 
 		if (Type.isArrayFilled(fields.userFields))
@@ -341,11 +333,6 @@ export const taskService = new class
 			subTasksService.addStore(initialTask.parentId, [data.id]);
 		}
 
-		if (initialTask.replicate && Type.isObject(initialTask.replicateParams))
-		{
-			void replicationService.add(data.id, initialTask);
-		}
-
 		this.deleteStore(initialTask.id);
 	}
 
@@ -430,8 +417,6 @@ export const taskService = new class
 
 		const taskBeforeUpdate = this.getStoreTask(id);
 
-		this.#recalculateReplicationDeadlineOffset(taskBeforeUpdate, fields);
-
 		this.updateStoreTask(id, fields);
 
 		if (!idUtils.isReal(id))
@@ -476,31 +461,21 @@ export const taskService = new class
 		}
 	}
 
-	async setStage(taskId: number, stageId: number, options: SetStageOptions = {}): Promise<?Error>
+	async setStage(taskId: number, stageId: number): Promise<void>
 	{
-		const previousStageId = this.getStoreTask(taskId)?.stageId;
 		this.updateStoreTask(taskId, { stageId });
 
 		try
 		{
-			const response = await apiClient.postComponent(
-				'bitrix:tasks.task',
-				'moveStage',
-				{ taskId, stageId, ...options },
-			);
-			if (options.completeWithChecklist && response === false)
-			{
-				throw new Error('The task stage was not moved');
-			}
+			await apiClient.postComponent('bitrix:tasks.task', 'moveStage', { taskId, stageId });
 
-			return null;
+			return true;
 		}
 		catch (error)
 		{
-			this.updateStoreTask(taskId, { stageId: previousStageId });
 			console.error('bitrix:tasks.task.moveStage', error);
 
-			return new Error(error.errors?.[0]?.message ?? error.message);
+			return false;
 		}
 	}
 
@@ -688,44 +663,7 @@ export const taskService = new class
 			mergedTask[field] = { ...mergedTask?.[field], ...currentTask?.[field] };
 		});
 
-		const deadlineFields = ['maxDeadlineChanges', 'deadlineChangeCount'];
-		deadlineFields.forEach((field: string) => {
-			if (!Type.isUndefined(currentTask?.[field]))
-			{
-				mergedTask[field] = currentTask[field];
-			}
-		});
-
 		return mergedTask;
-	}
-
-	#recalculateReplicationDeadlineOffset(taskBeforeUpdate: ?TaskModel, fields: TaskModel): void
-	{
-		if (
-			Type.isNil(fields.matchesWorkTime)
-			|| taskBeforeUpdate?.matchesWorkTime === fields.matchesWorkTime
-		)
-		{
-			return;
-		}
-
-		const replicateParams = fields.replicateParams ?? taskBeforeUpdate?.replicateParams;
-		const deadlineOffset = replicateParams?.deadlineOffset;
-		if (!Type.isObject(replicateParams) || !deadlineOffset)
-		{
-			return;
-		}
-
-		const recalculatedOffsetMs = calendar.recalculateDurationByMatchWorkTime(
-			deadlineOffset * 1000,
-			taskBeforeUpdate.matchesWorkTime,
-			fields.matchesWorkTime,
-		);
-
-		fields.replicateParams = {
-			...replicateParams,
-			deadlineOffset: Math.round(recalculatedOffsetMs / 1000),
-		};
 	}
 
 	deleteStore(id: number): void
@@ -849,12 +787,7 @@ export const taskService = new class
 
 	hasChanges(task: TaskModel, fields: TaskModel): boolean
 	{
-		if (Type.isObject(task))
-		{
-			return Object.entries(fields).some(([field, value]) => JSON.stringify(task[field]) !== JSON.stringify(value));
-		}
-
-		return false;
+		return Object.entries(fields).some(([field, value]) => JSON.stringify(task[field]) !== JSON.stringify(value));
 	}
 
 	async insertStoreTask(task: TaskModel): Promise<void>

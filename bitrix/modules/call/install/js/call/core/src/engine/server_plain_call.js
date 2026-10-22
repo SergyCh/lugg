@@ -1,8 +1,8 @@
 import { Event, Loc, Type, Runtime } from 'main.core';
 
 import {AbstractCall} from './abstract_call';
-import { CallState, CallEvent, UserState, Provider, DisconnectReason } from './types';
-import { getPrimary } from './engine-registry';
+import { CallEngine, CallState, CallEvent, UserState, Provider, DisconnectReason } from './engine';
+import {View} from '../view/view';
 import { MediaRenderer } from '../view/media-renderer';
 import {SimpleVAD} from './simple_vad';
 import {Hardware} from '../call_hardware';
@@ -15,15 +15,12 @@ import {
 	CloudRecordStatus,
 	ConnectionType,
 } from '../call_api.js';
-import { CallLegacy } from '../call-api-legacy.js';
-import { CallStreamManager, STREAM_MANAGER_SUPERSEDED } from '../media-stream-manager';
+import { CallStreamManager } from '../media-stream-manager';
 import { CallCommonRecordState, CallCommonRecordType } from '../call_common_record';
 import { CallSettingsManager } from 'call.lib.settings-manager';
-import { ReconnectTarget } from 'call.lib.reconnect-history';
 
 const ajaxActions = {
 	decline: 'call.Call.decline',
-	finish: 'call.CallManager.finish',
 };
 
 const clientEvents = {
@@ -50,6 +47,7 @@ const defaultConnectionOptions = {
 const signalingConnectionRefreshPeriod = 30000;
 const signalingWaitReplyPeriod = 10000;
 //var signalingWaitReplyPeriod = 5000;
+const invitePeriod = 30000;
 const reinvitePeriod = 5500;
 
 /**
@@ -90,25 +88,7 @@ export class ServerPlainCall extends AbstractCall
 
 	#connectionType: boolean;
 
-	#keepStreams: boolean;
-
 	#screenShared: boolean;
-
-	// Set while this engine keeps the camera button held for its own publishing. The button block is a
-	// plain flag without a hold counter, so a release must be addressed: an unconditional one would also
-	// clear blocks set for other reasons (legacy mobile peer, no access to the camera).
-	#cameraPublishingHold: boolean;
-
-	// Number of camera captures started by replaceLocalMediaStream() that have not settled yet. The captures
-	// own the hold and give it up only when the last of them is over. They are not serialized - setCameraId()
-	// on a device list change and onLocalVideoTrackUnmute() start their own - so counting them keeps the one
-	// that finishes first from unblocking the button while another capture is still running.
-	#cameraCaptureCount: number;
-
-	// Per tag: the shared capture the published audio track was cloned from. A capture handing the same
-	// source back leaves the publication alone, so a request that changed nothing about audio costs neither
-	// a new track nor a swap in the sender.
-	#publishedAudioSource: { [tag: string]: MediaStreamTrack };
 
 	#onUnloadHandler: Function;
 	#onOnlineHandler: Function;
@@ -116,8 +96,6 @@ export class ServerPlainCall extends AbstractCall
 	constructor(params)
 	{
 		super(params)
-
-		this.invitePeriod = params.invitePeriod > 0 ? params.invitePeriod : Util.getCallInvitePeriod();
 
 		this.callFromMobile = params.callFromMobile;
 		this.state = params.state || '';
@@ -156,12 +134,9 @@ export class ServerPlainCall extends AbstractCall
 
 		this.CallApi = null;
 		this.#connectionType = ConnectionType.PeerToPeer;
-		this.#keepStreams = false;
-		this.#publishedAudioSource = {};
 
 		this._reconnectionEventCount = 0;
 		this.waitForAnswerTimeout = null;
-		this.iceConnectionStateTimer = null;
 
 		this.#isCloudRecordFeaturesEnabled = CallSettingsManager.plainCallCloudRecordingEnabled;
 
@@ -174,8 +149,6 @@ export class ServerPlainCall extends AbstractCall
 		this._isCopilotFeaturesEnabled = CallSettingsManager.plainCallFollowUpEnabled;
 
 		this.#screenShared = false;
-		this.#cameraPublishingHold = false;
-		this.#cameraCaptureCount = 0;
 
 		Event.bind(window, 'unload', this.#onUnloadHandler);
 		Event.bind(window, 'online', this.#onOnlineHandler);
@@ -249,11 +222,6 @@ export class ServerPlainCall extends AbstractCall
 	get useMediaServer(): boolean
 	{
 		return this.#connectionType === ConnectionType.MediaServer;
-	}
-
-	set keepStreams(keepStreams): void
-	{
-		this.#keepStreams = Boolean(keepStreams);
 	}
 
 	initPeers(userIds)
@@ -367,29 +335,17 @@ export class ServerPlainCall extends AbstractCall
 		return !this.mediaMutedBySystem && !this.CallApi?.isMediaMutedBySystem;
 	}
 
-	setMuted = async (event) => {
+	setMuted = (event) => {
 		if (this.muted === event.data.isMicrophoneMuted)
 		{
 			return;
 		}
 
+		this.muted = event.data.isMicrophoneMuted;
 		const tag = 'main';
 		const audioTrack = this.localStreams[tag]?.getAudioTracks()?.[0];
 
-		if (!event.data.isMicrophoneMuted)
-		{
-			const permission = await navigator.permissions.query({ name: 'microphone' });
-			if (permission.state !== 'granted' || !audioTrack || audioTrack?.readyState === 'ended')
-			{
-				await this.#tryUnmute(tag);
-
-				return;
-			}
-		}
-
-		this.muted = event.data.isMicrophoneMuted;
-
-		if (this.muted && this.CallApi && this.CallApi.isAudioPublished())
+		if (this.muted && this.CallApi.isAudioPublished())
 		{
 			this.CallApi.disableAudio({ calledFrom: 'setMuted' });
 		}
@@ -406,35 +362,6 @@ export class ServerPlainCall extends AbstractCall
 		this.signaling.sendMicrophoneState(this.users, !this.muted);
 		this.sendTalkingState();
 	};
-
-	async #tryUnmute(tag)
-	{
-		try
-		{
-			await this.replaceLocalAudioStream(tag);
-			this.muted = false;
-
-			const audioTrack = this.localStreams[tag]?.getAudioTracks()?.[0];
-
-			if (audioTrack)
-			{
-				audioTrack.enabled = true;
-			}
-
-			if (this.useMediaServer)
-			{
-				await this.CallApi.enableAudio({ calledFrom: 'setMuted' });
-			}
-
-			this.signaling.sendMicrophoneState(this.users, true);
-			this.sendTalkingState();
-		}
-		catch (error)
-		{
-			Hardware.isMicrophoneMuted = true;
-		}
-	}
-
 
 	setCameraId(cameraId)
 	{
@@ -480,7 +407,6 @@ export class ServerPlainCall extends AbstractCall
 
 	setUseMediaServer(useMediaServer)
 	{
-		clearTimeout(this.iceConnectionStateTimer);
 		if (useMediaServer && !this.useMediaServer)
 		{
 			this.#connectionType = ConnectionType.MediaServer;
@@ -494,33 +420,11 @@ export class ServerPlainCall extends AbstractCall
 			return;
 		}
 
-		if (useMediaServer)
-		{
-			for (const peer of Object.values(this.peers))
-			{
-				peer._destroyPeerConnection();
-			}
-
-			// The negotiation that would have released a pending camera hold dies with these connections:
-			// an answer to an already sent offer is dropped by the connection id guard.
-			this.#releaseCameraPublishingHold();
-		}
-
 		if (this.CallApi)
 		{
 			this.CallApi.switchConnectionType(this.#connectionType);
 		}
 		this.#updateOutgoingTracks();
-
-		if (useMediaServer && this.CallApi && !Hardware.isMicrophoneMuted && this.CallApi.isAudioPublished())
-		{
-			// On P2P->MediaServer switch the microphone was already published to CallApi during the P2P phase,
-			// so isAudioPublished() stays true and #updateMediaServerTracks skips it. Republish it proactively;
-			// otherwise it recovers only reactively after the peer's ~7.5s subscription timeout, delaying audio.
-			// Gate on isAudioPublished(): if audio is not yet published, #updateMediaServerTracks->enableAudio()
-			// establishes it, and a parallel republish would race that publication over the same source/cid.
-			this.CallApi.republishTrack(MediaStreamsKinds.Microphone);
-		}
 
 		if (!useMediaServer)
 		{
@@ -607,7 +511,7 @@ export class ServerPlainCall extends AbstractCall
 				this.waitForAnswerTimeout = setTimeout(() =>
 				{
 					this.#onNoAnswer();
-				}, this.invitePeriod);
+				}, invitePeriod);
 
 				for (let i = 0; i < users.length; i++)
 				{
@@ -645,14 +549,7 @@ export class ServerPlainCall extends AbstractCall
 		{
 			try
 			{
-				if (Util.canUseNewCallApi(this.connectionData.roomType))
-				{
-					this.CallApi = new Call(this.userId);
-				}
-				else
-				{
-					this.CallApi = new CallLegacy(this.userId);
-				}
+				this.CallApi = new Call(this.userId);
 				this.CallApi.needToStopStreams = false;
 
 				if (!this.CallApi)
@@ -663,11 +560,8 @@ export class ServerPlainCall extends AbstractCall
 
 				this.bindCallEvents();
 
-				this.CallApi.on('Connected', () => {
-					if (this.isReconnecting && !this.#isAnyOneReconnecting())
-					{
-						this.isReconnecting = false;
-					}
+				this.CallApi.on('Connected', () =>
+				{
 					this.CallApi.on('Failed', this.#onCallDisconnected);
 
 					this.state = CallState.Connected;
@@ -695,7 +589,6 @@ export class ServerPlainCall extends AbstractCall
 					videoSimulcast: true,
 					audioDeviceId: this.microphoneId,
 					videoDeviceId: this.cameraId,
-					autoSubscribe: true,
 					...this.connectionData,
 				});
 			}
@@ -705,71 +598,6 @@ export class ServerPlainCall extends AbstractCall
 			}
 		});
 	};
-
-	/**
-	 * Kills a zombie media room whose call is already finished on the portal.
-	 * An empty room is invisible to the call controller until someone joins,
-	 * so the only reliable way to close it is to connect with a bare data
-	 * channel and ask the media server to close the whole room.
-	 */
-	destroyZombieRoom(): Promise<void>
-	{
-		return new Promise((resolve, reject) =>
-		{
-			let closeTimeout = null;
-			const finish = (error) =>
-			{
-				if (!closeTimeout)
-				{
-					return;
-				}
-				clearTimeout(closeTimeout);
-				closeTimeout = null;
-
-				if (this.CallApi)
-				{
-					try
-					{
-						// true asks the media server to close the whole room,
-						// false just disconnects a half-established session
-						this.CallApi.hangup(!error);
-					}
-					catch (hangupError)
-					{
-						this.log('Zombie room hangup error', hangupError);
-					}
-					this.CallApi.releaseGlobalSubscriptions?.();
-					this.CallApi = null;
-				}
-
-				error ? reject(error) : resolve();
-			};
-
-			closeTimeout = setTimeout(() => finish(new Error('Zombie room close timeout')), 5000);
-
-			try
-			{
-				this.CallApi = Util.canUseNewCallApi(this.connectionData.roomType)
-					? new Call(this.userId)
-					: new CallLegacy(this.userId);
-				this.CallApi.needToStopStreams = false;
-
-				this.CallApi.on('Connected', () => finish(null));
-				this.CallApi.on('Failed', (error) => finish(error || new Error('Zombie room connect failed')));
-
-				this.CallApi.connect({
-					roomId: this.uuid,
-					userId: this.userId,
-					autoSubscribe: false,
-					...this.connectionData,
-				});
-			}
-			catch (error)
-			{
-				finish(error);
-			}
-		});
-	}
 
 	bindCallEvents(): void
 	{
@@ -847,32 +675,29 @@ export class ServerPlainCall extends AbstractCall
 
 	getMediaConstraints(options = {})
 	{
-		const audio = options.audioEnabled === false ? false :  {};
+		const audio = {};
 		const video = options.videoEnabled ? {} : false;
 		const hdVideo = !!options.hdVideo;
 		const supportedConstraints = navigator.mediaDevices.getSupportedConstraints ? navigator.mediaDevices.getSupportedConstraints() : {};
 
-		if (audio)
+		if (this.microphoneId)
 		{
-			if (this.microphoneId)
-			{
-				audio.deviceId = { exact: this.microphoneId };
-			}
+			audio.deviceId = { exact: this.microphoneId };
+		}
 
-			if (!this.enableMicAutoParameters)
+		if (!this.enableMicAutoParameters)
+		{
+			if (supportedConstraints.echoCancellation)
 			{
-				if (supportedConstraints.echoCancellation)
-				{
-					audio.echoCancellation = false;
-				}
-				if (supportedConstraints.noiseSuppression)
-				{
-					audio.noiseSuppression = false;
-				}
-				if (supportedConstraints.autoGainControl)
-				{
-					audio.autoGainControl = false;
-				}
+				audio.echoCancellation = false;
+			}
+			if (supportedConstraints.noiseSuppression)
+			{
+				audio.noiseSuppression = false;
+			}
+			if (supportedConstraints.autoGainControl)
+			{
+				audio.autoGainControl = false;
 			}
 		}
 
@@ -898,35 +723,24 @@ export class ServerPlainCall extends AbstractCall
 	 * Recursively tries to get user media stream with array of constraints
 	 *
 	 * @param constraintsArray array of constraints objects
-	 * @param lastError error from navigator.mediaDevices.getUserMedia
 	 * @returns {Promise}
 	 */
-	async getUserMedia(constraintsArray, lastError): Promise<{stream: MediaStream, error: ?Error}>
+	async getUserMedia(constraintsArray): Promise<MediaStream>
 	{
 		const currentConstraints = constraintsArray[0];
 
 		try
 		{
-			const stream = await CallStreamManager.getUserMedia(currentConstraints);
-
-			return { stream, error: lastError };
+			return await CallStreamManager.getUserMedia(currentConstraints);
 		}
 		catch (error)
 		{
-			if (error?.name === STREAM_MANAGER_SUPERSEDED)
-			{
-				// Superseded by a newer device selection - not a media failure. Don't fall back through the
-				// remaining constraints; a fallback capture would register after the newest request and
-				// unseat the selected device. Rethrow: callers already handle a getUserMedia rejection.
-				throw error;
-			}
-
 			this.log('getUserMedia error: ', error);
 			this.log('Current constraints', currentConstraints);
 
 			if (constraintsArray.length > 1)
 			{
-				return this.getUserMedia(constraintsArray.slice(1), error);
+				return this.getUserMedia(constraintsArray.slice(1));
 			}
 
 			this.log('Last fallback constraints used, failing');
@@ -959,141 +773,36 @@ export class ServerPlainCall extends AbstractCall
 		this.log('Requesting access to media devices');
 
 		return new Promise((resolve, reject) => {
-			if (!Hardware.isCameraOn)
+			const constraintsArray = [];
+			if (Hardware.isCameraOn)
 			{
-				const constraintsArray = [this.getMediaConstraints({ videoEnabled: false })];
+				constraintsArray.push(
+					this.getMediaConstraints({ videoEnabled: true, hdVideo: true }),
+					this.getMediaConstraints({ videoEnabled: true, hdVideo: false }),
+				);
 
-				this.getUserMedia(constraintsArray).then((result) => {
-					this.log('Local media stream received');
-					const stream = new MediaStream(result.stream.getVideoTracks().map((track) => track.clone()));
-					this.localStreams[tag] = stream;
-
-					// Audio goes through the single publication path: the call publishes a clone of its own, so a
-					// local teardown never reaches the shared capture.
-					result.stream.getAudioTracks().forEach((track) => this.#publishAudioTrack(tag, track));
-
-					const track = CallStreamManager.getLocalStream(MediaStreamsKinds.Camera);
-					const kind = Util.MediaKind[MediaStreamsKinds.Camera];
-					const mediaRenderer = new MediaRenderer({ kind, track });
-
-					this.runCallback(CallEvent.onLocalMediaReceived, {
-						tag,
-						mediaRenderer,
-						stream: mediaRenderer.stream,
-					});
-					this.setPublishingState(MediaStreamsKinds.Camera, true);
-
-					if (tag === 'main')
-					{
-						this.attachVoiceDetection();
-						if (Hardware.isMicrophoneMuted)
-						{
-							const audioTracks = stream.getAudioTracks();
-							if (audioTracks[0])
-							{
-								audioTracks[0].enabled = false;
-							}
-						}
-					}
-
-					if (this.deviceList.length === 0)
-					{
-						Hardware.getCurrentDeviceList().then((deviceList) => {
-							this.deviceList = deviceList;
-							this.runCallback(CallEvent.onDeviceListUpdated, {
-								deviceList: this.deviceList,
-							});
-						});
-					}
-
-					resolve(this.localStreams[tag]);
-				}).catch((error) => {
-					this.log('Could not get local media stream.', error);
-					this.log('Request constraints: .', constraintsArray);
-					this.runCallback('onLocalMediaError', { tag, error });
-
-					if (fallbackToAudio)
-					{
-						this.runCallback(CallEvent.onGetUserMediaFailed, {
-							error,
-							options: { audio: true },
-						});
-
-						reject(error);
-
-						return;
-					}
-
-					const track = CallStreamManager.getLocalStream(MediaStreamsKinds.Camera);
-					const kind = Util.MediaKind[MediaStreamsKinds.Camera];
-					const mediaRenderer = new MediaRenderer({ kind, track });
-
-					this.localStreams[tag] = mediaRenderer.stream;
-
-					this.runCallback(CallEvent.onLocalMediaReceived, {
-						tag,
-						mediaRenderer,
-						stream: mediaRenderer.stream,
-					});
-
-					resolve(mediaRenderer.stream);
-				}).finally(() => {
-					if (!this.isAnyoneParticipating())
-					{
-						this.setPublishingState(MediaStreamsKinds.Camera, false);
-					}
-				});
-
-				return;
+				if (fallbackToAudio)
+				{
+					constraintsArray.push(this.getMediaConstraints({ videoEnabled: false }));
+				}
+			}
+			else
+			{
+				constraintsArray.push(this.getMediaConstraints({ videoEnabled: false }));
 			}
 
-			const videoConstraintsArray = [
-				this.getMediaConstraints({ videoEnabled: true, hdVideo: true, audioEnabled: false }),
-				this.getMediaConstraints({ videoEnabled: true, hdVideo: false, audioEnabled: false }),
-			];
-			const audioConstraintsArray = [this.getMediaConstraints({ videoEnabled: false })];
-
-			const videoPromise = this.getUserMedia(videoConstraintsArray)
-				.catch((error) => ({ stream: null, error }));
-			const audioPromise = this.getUserMedia(audioConstraintsArray)
-				.catch((error) => ({ stream: null, error }));
-
-			Promise.all([videoPromise, audioPromise]).then(([videoResult, audioResult]) => {
-				if (!videoResult.stream && !audioResult.stream)
-				{
-					const error = videoResult.error || audioResult.error;
-					this.log('Could not get local media stream.', error);
-					this.runCallback('onLocalMediaError', { tag, error });
-					this.runCallback(CallEvent.onGetUserMediaFailed, { error, options: { video: true } });
-					if (fallbackToAudio)
-					{
-						this.runCallback(CallEvent.onGetUserMediaFailed, { error, options: { audio: true } });
-					}
-					reject(error);
-					return;
-				}
-
+			this.getUserMedia(constraintsArray).then((mediaStream) => {
 				this.log('Local media stream received');
-				const stream = new MediaStream();
-
-				if (videoResult.stream)
-				{
-					videoResult.stream.getVideoTracks().forEach((track) => stream.addTrack(track.clone()));
-				}
-
+				const stream = mediaStream.clone();
 				this.localStreams[tag] = stream;
-
-				// Audio goes through the single publication path: the call publishes a clone of its own, so a
-				// local teardown never reaches the shared capture.
-				if (audioResult.stream)
-				{
-					audioResult.stream.getAudioTracks().forEach((track) => this.#publishAudioTrack(tag, track));
-				}
-
 				stream.getVideoTracks().forEach((track) => {
-					track.addEventListener('ended', () => this.onLocalVideoTrackEnded(), { once: true });
+					track.addEventListener('ended', () => this.onLocalVideoTrackEnded());
 					track.addEventListener('mute', () => this.onLocalVideoTrackMute());
 					track.addEventListener('unmute', () => this.onLocalVideoTrackUnmute());
+				});
+
+				stream.getAudioTracks().forEach((track) => {
+					track.addEventListener('ended', () => this.onLocalAudioTrackEnded());
 				});
 
 				const track = CallStreamManager.getLocalStream(MediaStreamsKinds.Camera);
@@ -1130,62 +839,25 @@ export class ServerPlainCall extends AbstractCall
 					});
 				}
 
-				const hasActiveVideoTrack = stream.getVideoTracks()[0]?.readyState === 'live';
-				if (!hasActiveVideoTrack && videoResult.error)
-				{
-					this.runCallback(CallEvent.onGetUserMediaFailed, {
-						error: videoResult.error,
-						options: { video: true },
-					});
-				}
-
 				resolve(this.localStreams[tag]);
 			}).catch((error) => {
 				this.log('Could not get local media stream.', error);
+				this.log('Request constraints: .', constraintsArray);
 				this.runCallback('onLocalMediaError', { tag, error });
-
-				this.runCallback(CallEvent.onGetUserMediaFailed, {
-					error,
-					options: { video: true },
-				});
-
-				if (fallbackToAudio)
-				{
-					this.runCallback(CallEvent.onGetUserMediaFailed, {
-						error,
-						options: { audio: true },
-					});
-				}
-
 				reject(error);
-			}).finally(() => {
-				if (!this.isAnyoneParticipating())
-				{
-					this.setPublishingState(MediaStreamsKinds.Camera, false);
-				}
 			});
 		});
 	}
 
-	getLocalAudioStream(tag, forceCapture = false)
+	getLocalAudioStream(tag, fallbackToAudio)
 	{
 		if (!Type.isStringFilled(tag))
 		{
 			tag = 'main';
 		}
-
-		if (!forceCapture)
+		if (this.localStreams[tag] && this.localStreams[tag].getAudioTracks().length)
 		{
-			const currentAudioTrack = this.localStreams[tag]?.getAudioTracks()?.[0];
-			if (currentAudioTrack?.readyState === 'live')
-			{
-				return Promise.resolve(this.localStreams[tag]);
-			}
-
-			if (this.localStreams[tag] && this.localStreams[tag].getAudioTracks().length > 0)
-			{
-				Util.stopMediaStreamAudioTracks(this.localStreams[tag]);
-			}
+			return Promise.resolve(this.localStreams[tag]);
 		}
 
 		this.log("Requesting access to audio devices");
@@ -1194,7 +866,7 @@ export class ServerPlainCall extends AbstractCall
 		{
 			let constraintsArray = [this.getMediaConstraints({videoEnabled: false})];
 
-			this.getUserMedia(constraintsArray).then(({ stream }) =>
+			this.getUserMedia(constraintsArray).then((stream) =>
 			{
 				this.log("Local audio stream received");
 
@@ -1202,17 +874,24 @@ export class ServerPlainCall extends AbstractCall
 					this.localStreams[tag] = new MediaStream();
 				}
 
-				const publishedTrack = this.#publishAudioTrack(tag, stream.getAudioTracks()[0]);
+				this.localStreams[tag].addTrack(stream.getAudioTracks()[0]);
+				stream.getAudioTracks().forEach((track) =>
+				{
+					track.addEventListener("ended", () => this.onLocalAudioTrackEnded())
+				});
 
 				if (tag === 'main')
 				{
 					this.attachVoiceDetection();
 					if (this.muted)
 					{
-						publishedTrack.enabled = false;
+						const audioTracks = stream.getAudioTracks();
+						if (audioTracks[0])
+						{
+							audioTracks[0].enabled = false;
+						}
 					}
 				}
-
 				if (this.deviceList.length === 0)
 				{
 					Hardware.getCurrentDeviceList().then((deviceList) =>
@@ -1225,57 +904,18 @@ export class ServerPlainCall extends AbstractCall
 				}
 
 				resolve(this.localStreams[tag]);
-			}).catch((error) => {
-				this.log("Could not get local audio stream.", error);
+			}).catch((e) =>
+			{
+				this.log("Could not get local audio stream.", e);
 				this.log("Request constraints: .", constraintsArray);
-				this.runCallback("onLocalMediaError", { tag, error });
-				this.runCallback(CallEvent.onGetUserMediaFailed, {
-					error,
-					options: { audio: true },
+				this.runCallback("onLocalMediaError", {
+					tag: tag,
+					error: e
 				});
-				reject(error);
+				reject(e);
 			});
-		});
-	}
-
-	/**
-	 * Puts the capture into localStreams and returns the track the call publishes from it. The published
-	 * track belongs to the call, not to the capture: it is a clone, so tearing a local stream down never
-	 * reaches the shared track StreamManager and the noise suppression graph hand out.
-	 *
-	 * A capture that brings the same shared source back changes nothing - the clone already published stays.
-	 * A device change does rebuild the audio pipeline, so its capture is a different source: a new track is
-	 * published and the peer hands it to the sender it already has.
-	 */
-	#publishAudioTrack(tag: string, capturedTrack: MediaStreamTrack): MediaStreamTrack
-	{
-		const stream = this.localStreams[tag];
-		const publishedTrack = stream.getAudioTracks()[0];
-
-		if (publishedTrack?.readyState === 'live' && this.#publishesCapture(tag, publishedTrack, capturedTrack))
-		{
-			return publishedTrack;
-		}
-
-		// Only now, with the new capture in hand, is the previous track released: a stopped track cannot be
-		// revived, so tearing it down before the capture would leave the call mute on any failure.
-		stream.getAudioTracks().forEach((track) => {
-			track.stop();
-			stream.removeTrack(track);
-		});
-
-		const trackToPublish = capturedTrack.clone();
-		stream.addTrack(trackToPublish);
-		this.#publishedAudioSource[tag] = capturedTrack;
-		trackToPublish.addEventListener('ended', () => this.onLocalAudioTrackEnded(), { once: true });
-
-		return trackToPublish;
-	}
-
-	#publishesCapture(tag: string, publishedTrack: MediaStreamTrack, capturedTrack: MediaStreamTrack): boolean
-	{
-		return publishedTrack === capturedTrack || this.#publishedAudioSource[tag] === capturedTrack;
-	}
+		})
+	};
 
 	setRecorderState(state)
 	{
@@ -1323,7 +963,6 @@ export class ServerPlainCall extends AbstractCall
 	{
 		if (deviceType === MediaStreamsKinds.Camera)
 		{
-			this.#cameraPublishingHold = publishing;
 			this.runCallback(CallEvent.onCameraPublishing, {
 				publishing
 			});
@@ -1333,14 +972,6 @@ export class ServerPlainCall extends AbstractCall
 			this.runCallback(CallEvent.onMicrophonePublishing, {
 				publishing
 			});
-		}
-	}
-
-	#releaseCameraPublishingHold(): void
-	{
-		if (this.#cameraPublishingHold && this.#cameraCaptureCount === 0)
-		{
-			this.setPublishingState(MediaStreamsKinds.Camera, false);
 		}
 	}
 
@@ -1416,54 +1047,31 @@ export class ServerPlainCall extends AbstractCall
 		}
 
 		this.getDisplayMedia().then((mediaStream) => {
-			this.#applyScreenStream(mediaStream.clone());
+			this.#screenShared = true;
+			const stream = mediaStream.clone();
+			this.localStreams.screen = stream;
+
+			stream.getVideoTracks().forEach((track) => {
+				Event.bind(track, 'ended', () => this.stopScreenSharing());
+			});
+
+			this.runCallback(CallEvent.onUserScreenState, {
+				userId: this.userId,
+				screenState: true,
+			});
+
+			if (this.ready)
+			{
+				const peers = Object.values(this.peers);
+				peers.forEach((peer) => {
+					if (peer.calculatedState === UserState.Connected)
+					{
+						peer.sendMedia();
+					}
+				});
+			}
 		}).catch((error) => {
 			this.log(error);
-		});
-	}
-
-	#applyScreenStream(stream: MediaStream): void
-	{
-		this.#screenShared = true;
-		this.localStreams.screen = stream;
-
-		stream.getVideoTracks().forEach((track) => {
-			Event.bind(track, 'ended', () => this.stopScreenSharing());
-		});
-
-		this.runCallback(CallEvent.onUserScreenState, {
-			userId: this.userId,
-			screenState: true,
-		});
-
-		const screenTrack = stream.getVideoTracks()?.[0] || null;
-
-		if (screenTrack)
-		{
-			this.#notifyScreenStreamChanged(screenTrack);
-		}
-
-		if (this.ready)
-		{
-			const peers = Object.values(this.peers);
-			peers.forEach((peer) => {
-				if (peer.calculatedState === UserState.Connected)
-				{
-					peer.sendMedia();
-				}
-			});
-		}
-	}
-
-	#notifyScreenStreamChanged(track = null)
-	{
-		const kind = Util.MediaKind[MediaStreamsKinds.Screen];
-		const mediaRenderer = new MediaRenderer({ kind, track });
-
-		this.runCallback(CallEvent.onLocalMediaReceived, {
-			mediaRenderer,
-			tag: 'screen',
-			stream: mediaRenderer.stream,
 		});
 	}
 
@@ -1576,34 +1184,6 @@ export class ServerPlainCall extends AbstractCall
 		this.#onMediaMutedBySystem(muted);
 	}
 
-	transferScreenStream(): ?MediaStream
-	{
-		const tag = 'screen';
-		const stream = this.localStreams[tag];
-
-		if (!stream)
-		{
-			return null;
-		}
-
-		this.#screenShared = false;
-		this.localStreams[tag] = null;
-
-		return stream;
-	}
-
-	clearScreenStream(): void
-	{
-		this.localStreams.screen = null;
-
-		if (this.CallApi)
-		{
-			this.CallApi.clearScreenStream();
-		}
-		CallStreamManager.clearStream(MediaStreamsKinds.Screen);
-		CallStreamManager.clearStream(MediaStreamsKinds.ScreenAudio);
-	}
-
 	stopScreenSharing()
 	{
 		const tag = 'screen';
@@ -1624,8 +1204,6 @@ export class ServerPlainCall extends AbstractCall
 			userId: this.userId,
 			screenState: false,
 		});
-
-		this.#notifyScreenStreamChanged();
 
 		Object.values(this.peers).forEach((peer: Peer) => {
 			if (peer.calculatedState === UserState.Connected)
@@ -1774,13 +1352,13 @@ export class ServerPlainCall extends AbstractCall
 			data.reason = reason;
 		}
 
-		getPrimary().getRestClient().callMethod(ajaxActions.decline, data).then(() =>
+		CallEngine.getRestClient().callMethod(ajaxActions.decline, data).then(() =>
 		{
 			this.destroy();
 		});
 	};
 
-	hangup(force: boolean = false, _reason: string = '', finishCall: boolean = false): Promise<void>
+	hangup(force: boolean = false): Promise<void>
 	{
 		if (!this.ready && !force)
 		{
@@ -1799,42 +1377,15 @@ export class ServerPlainCall extends AbstractCall
 		this.connectionData = {};
 		this.#screenShared = false;
 
-		// Explicitly finish the call on the backend when "finish for all" was
-		// requested, or when there is at most one remote participant (typical
-		// 1-on-1 Plain call — a fast cancel before the callee answers must
-		// end the call rather than leave a zombie that the backend only
-		// cleans up by the long-running stale-call agent). Legacy multi-user
-		// Plain calls (3+ participants over TURN mesh) must NOT be escalated
-		// to finish-for-all on a plain leave. Kept out of #beforeLeaveCall()
-		// to avoid a duplicate on Call::finish pull event, which also funnels
-		// through #beforeLeaveCall() via destroy().
-		if (this.uuid && (finishCall || this.users.length <= 1))
-		{
-			BX.ajax.runAction(ajaxActions.finish, {
-				data: {
-					callUuid: this.uuid,
-				},
-			});
-		}
-
 		return new Promise((resolve, reject) => {
 			const peers = Object.values(this.peers);
 			peers.forEach((peer) => {
 				peer.disconnect();
 			});
 
-			// Propagate finishCall so CallApi.hangup(finishCall) asks the media
-			// server to close the whole room instead of just leaving.
-			this.#beforeLeaveCall(finishCall);
+			this.#beforeLeaveCall();
 
-			// Finalize locally instead of waiting for Call::finish pull. That pull
-			// may never arrive (e.g. finishAction hit an already-finished call and
-			// early-returned without broadcasting, or the balancer returned stale
-			// data and the "call" was a zombie from the start). destroy() is
-			// idempotent, so the pull-driven #onPullEventFinish will no-op later.
-			this.destroy(finishCall);
-
-			resolve();
+			this.runCallback(CallEvent.onLeave, { local: true });
 		});
 	}
 
@@ -1846,7 +1397,6 @@ export class ServerPlainCall extends AbstractCall
 	replaceLocalMediaStream(tag: string = "main")
 	{
 		this.setPublishingState(MediaStreamsKinds.Camera, true);
-		this.#cameraCaptureCount++;
 		if (this.localStreams[tag])
 		{
 			Util.stopMediaStream(this.localStreams[tag]);
@@ -1871,32 +1421,25 @@ export class ServerPlainCall extends AbstractCall
 						}
 					}
 				}
-
 				resolve();
-			}).catch((error) => {
-				console.error('Could not get access to hardware; don\'t really know what to do. error:', error);
-				reject(error);
-			}).finally(() => {
-				this.#cameraCaptureCount--;
-
-				// Publishing through the media server sends no offer, so no answer ever arrives to release
-				// the hold taken for this replacement - it would stay on the camera button until the call ends.
-				if (this.useMediaServer)
-				{
-					this.#releaseCameraPublishingHold();
-				}
+			}).catch((e) =>
+			{
+				console.error('Could not get access to hardware; don\'t really know what to do. error:', e);
+				reject(e);
 			});
-		});
-	}
+		})
+	};
 
 	replaceLocalAudioStream(tag: string = "main")
 	{
+		if (this.localStreams[tag])
+		{
+			Util.stopMediaStreamAudioTracks(this.localStreams[tag]);
+		}
+
 		return new Promise((resolve, reject) =>
 		{
-			// Nothing is torn down up front: a stopped track cannot be revived, so a failed capture would
-			// leave the call without audio for good. getLocalAudioStream drops the previous track once the
-			// new one is in hand - and only when it is a different one.
-			this.getLocalAudioStream(tag, true).then(() =>
+			this.getLocalAudioStream(tag).then(() =>
 			{
 				if (this.ready)
 				{
@@ -1909,12 +1452,13 @@ export class ServerPlainCall extends AbstractCall
 					}
 				}
 				resolve();
-			}).catch((error) => {
-				console.error('Could not get access to hardware; don\'t really know what to do. error:', error);
-				reject(error);
+			}).catch((e) =>
+			{
+				console.error('Could not get access to hardware; don\'t really know what to do. error:', e);
+				reject(e);
 			});
-		});
-	}
+		})
+	};
 
 	sendAllStreams(userId)
 	{
@@ -1946,11 +1490,6 @@ export class ServerPlainCall extends AbstractCall
 
 		for (const peer of Object.values(this.peers))
 		{
-			if (this.useMediaServer && peer.calculatedState === UserState.Connecting)
-			{
-				peer.updateCalculatedState();
-			}
-
 			if (peer.calculatedState === UserState.Connected)
 			{
 				peer.sendMedia();
@@ -1970,11 +1509,6 @@ export class ServerPlainCall extends AbstractCall
 
 		return false;
 	};
-
-	#isAnyOneReconnecting()
-	{
-		return Object.values(this.peers).some((peer) => peer.isReconnecting);
-	}
 
 	getParticipatingUsers()
 	{
@@ -2058,7 +1592,6 @@ export class ServerPlainCall extends AbstractCall
 	{
 		const handlers = {
 			'Call::answer': this.#onPullEventAnswer.bind(this),
-			'Call::usersAnswered': this.#onPullEventUsersAnswered.bind(this),
 			'Call::hangup': this.#onPullEventHangup.bind(this),
 			'Call::usersJoined': this.#onPullEventUsersJoined.bind(this),
 			'Call::associatedEntityReplaced': this.#onPullEventAssociatedEntityReplaced.bind(this),
@@ -2096,26 +1629,6 @@ export class ServerPlainCall extends AbstractCall
 		const users = params.users;
 
 		this.addInvitedUsers(users);
-	};
-
-	// Aggregated counterpart of Call::answer — server emits one Pull event for
-	// a batch of senders (userStatusAction connectedUsers path) instead of N
-	// per-user events. Reuses the existing per-sender pipeline so no behavior
-	// diverges between the two paths.
-	#onPullEventUsersAnswered(params)
-	{
-		const senders = Array.isArray(params?.senders) ? params.senders : [];
-		const sharedCall = params?.call;
-		const callId = params?.callId;
-		senders.forEach((sender) => {
-			this.#onPullEventAnswer({
-				call: sharedCall,
-				callId,
-				senderId: sender.senderId,
-				callInstanceId: sender.callInstanceId,
-				isLegacyMobile: sender.isLegacyMobile,
-			});
-		});
 	};
 
 	#onPullEventAnswer(params)
@@ -2181,23 +1694,13 @@ export class ServerPlainCall extends AbstractCall
 		{
 			if (this.instanceId != params.callInstanceId)
 			{
-				if (this.ready)
-				{
-					return;
-				}
 				// self hangup elsewhere
 				this.runCallback(CallEvent.onLeave, {local: false});
 			}
 			return;
 		}
 
-		if (!this.peers[senderId])
-		{
-			this.hangup().then(() => this.destroy()).catch(() => this.destroy());
-			return;
-		}
-
-		if (this.peers[senderId].participant && params.code != 603)
+		if (!this.peers[senderId] || this.peers[senderId].participant)
 		{
 			return;
 		}
@@ -2212,7 +1715,7 @@ export class ServerPlainCall extends AbstractCall
 
 		if (!this.isAnyoneParticipating() && this.ready)
 		{
-			this.hangup().then(() => this.destroy()).catch(() => this.destroy());
+			this.hangup();
 		}
 	};
 
@@ -2295,8 +1798,8 @@ export class ServerPlainCall extends AbstractCall
 			{
 				peer.addIceCandidate(params.connectionId, candidates[i]);
 				this.log("User: " + params.senderId + "; Added remote ICE candidate: ", JSON.stringify(candidates[i]));
-			}
-
+			}		
+			
 		} catch (e)
 		{
 			this.log('Error parsing serialized candidate: ', e);
@@ -2401,12 +1904,6 @@ export class ServerPlainCall extends AbstractCall
 			this.signaling.sendMicrophoneState([e.userId], !Hardware.isMicrophoneMuted);
 			this.signaling.sendCameraState(e.userId, Hardware.isCameraOn);
 			this.wasConnected = true;
-
-			// media server publication is not a part of the P2P handshake, so it must not depend on isInitiator()
-			if (this.useMediaServer)
-			{
-				this.peers[e.userId]?.sendMedia();
-			}
 		}
 	};
 
@@ -2516,13 +2013,6 @@ export class ServerPlainCall extends AbstractCall
 		peer.setSignalingConnected(true);
 		peer.setReady(true);
 
-		// A peer of an incoming call is born ready, so in media server mode it is already Connected
-		// and setReady() produces no state transition - #onPeerStateChanged never fires for it.
-		if (this.useMediaServer && peer.calculatedState === UserState.Connected)
-		{
-			peer.sendMedia();
-		}
-
 		if (this.ready && !peer.isInitiator())
 		{
 			this.log('waiting for the other side to send connection offer');
@@ -2533,14 +2023,6 @@ export class ServerPlainCall extends AbstractCall
 		{
 			this.signaling.sendLocalRecordState(this.userId, this.commonRecordState);
 		}
-
-		this.iceConnectionStateTimer = setTimeout(() => {
-			const state = peer.peerConnection?.iceConnectionState;
-			if (state === 'new')
-			{
-				this.setUseMediaServer(true);
-			}
-		}, 4000);
 	};
 
 	#onParticipantLeaved = (participant) => {
@@ -2560,8 +2042,6 @@ export class ServerPlainCall extends AbstractCall
 			peer.reconnecting = true;
 			peer.updateCalculatedState();
 		}
-
-		this.runCallback(CallEvent.onParticipantReconnecting, { participant });
 	};
 
 	#onParticipantReconnected = (participant) => {
@@ -2573,14 +2053,22 @@ export class ServerPlainCall extends AbstractCall
 			peer.participant = participant;
 			peer.updateCalculatedState();
 		}
-
-		this.#onEndpointVoiceEnd({ userId: participant.userId });
-
-		this.runCallback(CallEvent.onParticipantReconnected, { participant });
 	};
 
 	#onCallMessageReceived = (event) => {
-		const message = Util.deepParseJSON(event.content);
+		let message = '';
+
+		try
+		{
+			message = JSON.parse(event.text);
+			message = Util.deepParseJSON(message);
+		}
+		catch (error)
+		{
+			this.log('Could not parse scenario message.', error);
+
+			return;
+		}
 
 		const eventName = message.eventName;
 
@@ -2898,25 +2386,9 @@ export class ServerPlainCall extends AbstractCall
 		}
 	};
 
-	#onCallReconnecting = (event): void => {
-		this.isReconnecting = true;
+	#onCallReconnecting = (event) => {
 		this._reconnectionEventCount++;
 		const data = Type.isObject(event) ? event : {};
-
-		if (data.userId !== undefined)
-		{
-			// Reconnecting from Provider (Peer)
-			this.reconnectHistory.startEntry(
-				data.reconnectionReason ?? null,
-				ReconnectTarget.Provider,
-				data.userId,
-			);
-		}
-		else
-		{
-			// Reconnecting from SDK
-			this.reconnectHistory.startEntry(data.reconnectionReason ?? null, ReconnectTarget.Sdk);
-		}
 
 		this.runCallback(CallEvent.onReconnecting, {
 			reconnectionEventCount: this._reconnectionEventCount,
@@ -2925,14 +2397,8 @@ export class ServerPlainCall extends AbstractCall
 		});
 	};
 
-	#onCallReconnected = (): void => {
-		if (this.CallApi.isConnected() || !this.#isAnyOneReconnecting())
-		{
-			this.isReconnecting = false;
-		}
+	#onCallReconnected = () => {
 		this._reconnectionEventCount = 0;
-		this.reconnectHistory.updateLastEntry(ReconnectTarget.Sdk, !this.isReconnecting);
-		this.reconnectHistory.updateLastEntry(ReconnectTarget.Provider, !this.isReconnecting);
 		this.runCallback(CallEvent.onReconnected);
 
 		if (this.useMediaServer)
@@ -2998,11 +2464,11 @@ export class ServerPlainCall extends AbstractCall
 			usersToSendReports[userId][source][index] = report;
 		};
 
-		stats.publisher?.forEach((report) => {
+		stats.sender.forEach((report) => {
 			processReport(report);
 		});
 
-		stats.subscriber?.forEach((report) => {
+		stats.recipient.forEach((report) => {
 			processReport(report);
 		});
 
@@ -3025,7 +2491,6 @@ export class ServerPlainCall extends AbstractCall
 	};
 
 	#onConnectionTypeChanged = (event) => {
-		clearTimeout(this.iceConnectionStateTimer);
 		const userId = Number(event.fromUserId);
 		const connectionType = Number(event.type);
 
@@ -3036,25 +2501,7 @@ export class ServerPlainCall extends AbstractCall
 
 		this.#connectionType = connectionType;
 
-		// A camera hold taken before the switch can no longer be released by the P2P negotiation it was
-		// waiting for, so drop it here as well.
-		this.#releaseCameraPublishingHold();
-
 		this.#updateOutgoingTracks();
-
-		if (
-			connectionType === ConnectionType.MediaServer
-			&& this.CallApi
-			&& !Hardware.isMicrophoneMuted
-			&& this.CallApi.isAudioPublished()
-		)
-		{
-			// The receiving side transitions to MediaServer here (not via setUseMediaServer), so its microphone
-			// is not proactively republished either; do it so the peer hears it without the ~7.5s reactive delay.
-			// Gate on isAudioPublished(): #updateOutgoingTracks() above runs enableAudio() when audio is not yet
-			// published, so republishing here too would race that fresh publication over the same source/cid.
-			this.CallApi.republishTrack(MediaStreamsKinds.Microphone);
-		}
 
 		if (this.#recorderState === RecorderStatus.ENABLED && !this.useMediaServer)
 		{
@@ -3110,14 +2557,6 @@ export class ServerPlainCall extends AbstractCall
 			this.prevMainStream = null;
 		}
 
-		if (!this.#keepStreams)
-		{
-			CallStreamManager.stopStream(MediaStreamsKinds.Microphone);
-			CallStreamManager.stopStream(MediaStreamsKinds.Camera);
-			CallStreamManager.stopStream(MediaStreamsKinds.Screen);
-			CallStreamManager.stopStream(MediaStreamsKinds.ScreenAudio);
-		}
-
 		if (this.voiceDetection)
 		{
 			this.voiceDetection.destroy();
@@ -3128,27 +2567,12 @@ export class ServerPlainCall extends AbstractCall
 		Event.unbind(window, 'unload', this.#onUnloadHandler);
 		Event.unbind(window, 'online', this.#onOnlineHandler);
 
-		clearTimeout(this.iceConnectionStateTimer);
 		clearInterval(this.statsInterval);
 		clearInterval(this.microphoneLevelInterval);
 	}
 
-	testReconnect(): void
-	{
-		const peer: Peer = Object.values(this.peers)[0];
-		peer?.reconnect({ reconnectionReason: 'TEST_RECONNECTION' });
-	}
-
 	destroy(finishCall)
 	{
-		// Idempotent: hangup() also triggers destroy locally so that engine.calls
-		// gets a CallStub even if the Call::finish pull never reaches us.
-		if (this.destroyed)
-		{
-			return;
-		}
-		this.destroyed = true;
-
 		this.ready = false;
 		const tempError = new Error();
 		tempError.name = "Call stack:";
@@ -3179,7 +2603,7 @@ class Signaling
 
 	isIceTricklingAllowed()
 	{
-		return getPrimary().getPullClient().isPublishingSupported();
+		return CallEngine.getPullClient().isPublishingSupported();
 	};
 
 	sendUsersInvited(data)
@@ -3291,7 +2715,7 @@ class Signaling
 		data.requestId = Util.getUuidv4();
 
 		this.call.log('Sending ajax-based signaling event ' + signalName + '; ' + JSON.stringify(data));
-		return getPrimary().getRestClient().callMethod(signalName, data).catch(function (e) {console.error(e)});
+		return CallEngine.getRestClient().callMethod(signalName, data).catch(function (e) {console.error(e)});
 	};
 }
 
@@ -3317,11 +2741,8 @@ class Peer
 		this.declined = false;
 		this.busy = false;
 		this.reconnecting = false;
-		this.isCreatingOffer = false;
-		this.pendingLocalOfferConfig = null;
 		this.signalingConnected = params.signalingConnected === true;
 		this.failureReason = '';
-		this.isReconnecting = false;
 
 		this.userAgent = '';
 		this.isFirefox = false;
@@ -3494,25 +2915,26 @@ class Peer
 		}.bind(this)
 	};
 
-	sendMedia(skipOffer: boolean): void
+	sendMedia(skipOffer)
 	{
-		if (!this.peerConnection && !this.call.useMediaServer)
+		if (!this.peerConnection)
 		{
 			if (!this.isInitiator())
 			{
 				this.log('waiting for the other side to send connection offer');
 				this.sendNegotiationNeeded(false);
-
 				return;
 			}
+		}
 
+		if (!this.peerConnection)
+		{
 			const connectionId = Util.getUuidv4();
 			this.#createPeerConnection(connectionId);
 		}
-
 		this.updateOutgoingTracks();
 
-		if (!skipOffer && !this.call.useMediaServer)
+		if (!skipOffer)
 		{
 			this.applyResolutionScale();
 			this.createAndSendOffer();
@@ -3638,11 +3060,7 @@ class Peer
 
 	#updateMediaServerTracks(): void
 	{
-		// Without a media server the room publication is idle: the peer connection carries the media, while
-		// publishing here starts a second capture of the same devices and a publish/unpublish loop on every
-		// update. Only the disable branches stay unconditional - they take the publication down when the call
-		// falls back from the media server to a direct connection.
-		if (Hardware.isCameraOn && this.call.useMediaServer && !this.call.CallApi.isVideoPublished())
+		if (Hardware.isCameraOn && !this.call.CallApi.isVideoPublished())
 		{
 			void this.call.CallApi.enableVideo({ calledFrom: 'updateOutgoingTracks' });
 		}
@@ -3651,7 +3069,7 @@ class Peer
 			void this.call.CallApi.disableVideo({ calledFrom: 'updateOutgoingTracks' });
 		}
 
-		if (!Hardware.isMicrophoneMuted && this.call.useMediaServer && !this.call.CallApi.isAudioPublished())
+		if (!Hardware.isMicrophoneMuted && !this.call.CallApi.isAudioPublished())
 		{
 			void this.call.CallApi.enableAudio({ calledFrom: 'updateOutgoingTracks' });
 		}
@@ -3787,7 +3205,7 @@ class Peer
 		this.callingTimeout = setTimeout(function ()
 		{
 			this.onInviteTimeout(true);
-		}.bind(this), this.call.invitePeriod);
+		}.bind(this), invitePeriod);
 		this.updateCalculatedState();
 	};
 
@@ -3820,7 +3238,7 @@ class Peer
 
 	isParticipating()
 	{
-		if (this.calling || this.calculatedState === UserState.Connected)
+		if (this.calling)
 		{
 			return true;
 		}
@@ -3913,11 +3331,7 @@ class Peer
 			return UserState.Connecting;
 		}
 
-		if (this.call.useMediaServer && this.ready)
-		{
-			return UserState.Connected;
-		}
-		else if (this.peerConnection)
+		if (this.peerConnection)
 		{
 			if (this.failureReason !== '')
 			{
@@ -4186,10 +3600,6 @@ class Peer
 
 	#createPeerConnection(id)
 	{
-		if (this.call.useMediaServer)
-		{
-			return;
-		}
 
 		const iceServers = this.call.CallApi?.iceServers || this.call.iceServers;
 		const connectionConfig = { iceServers };
@@ -4286,7 +3696,6 @@ class Peer
 
 		if (this.peerConnection.connectionState === "connected" || this.peerConnection.connectionState === "completed")
 		{
-			this.isReconnecting = false;
 			this.connectionAttempt = 0;
 			this.callbacks.onReconnected();
 			clearTimeout(this.reconnectAfterDisconnectTimeout);
@@ -4612,46 +4021,27 @@ class Peer
 		this.applyOfferAndSendAnswer(sdp);
 	};
 
-	createAndSendOffer(config: any): void
+	createAndSendOffer(config)
 	{
-		if (this.isCreatingOffer || this.peerConnection.signalingState === 'have-local-offer')
-		{
-			this.pendingLocalOfferConfig = Type.isPlainObject(config) ? config : {};
-
-			return;
-		}
-
-		this.isCreatingOffer = true;
-
-		const connectionConfig = defaultConnectionOptions;
-		const configKeys = Type.isPlainObject(config) ? Object.keys(config) : [];
-
-		for (const key of configKeys)
+		let connectionConfig = defaultConnectionOptions;
+		for (let key in config)
 		{
 			connectionConfig[key] = config[key];
 		}
 
 		this.peerConnection.createOffer(connectionConfig)
-			.then((offer) => {
-				this.log(`User ${this.userId}: Created connection offer.`);
-				this.log('Applying local description');
-
+			.then((offer) =>
+			{
+				this.log("User " + this.userId + ": Created connection offer.");
+				this.log("Applying local description");
 				return this.peerConnection.setLocalDescription(offer);
 			})
-			.then(() => {
+			.then(() =>
+			{
 				this.sendOffer();
 			})
-			.catch((error) => {
-				this.failureReason = error.toString();
-				const logMessage = `Could not create offer: ${this.failureReason}`;
-				this.log(logMessage);
-				Util.sendLog(`[call] ${logMessage}`);
-				this.reconnect({ reconnectionReasonInfo: logMessage });
-			})
-			.finally(() => {
-				this.isCreatingOffer = false;
-			});
-	}
+		;
+	};
 
 	sendOffer()
 	{
@@ -4836,13 +4226,6 @@ class Peer
 			.then(() =>
 			{
 				this.applyPendingIceCandidates();
-
-				if (this.pendingLocalOfferConfig)
-				{
-					const config = this.pendingLocalOfferConfig;
-					this.pendingLocalOfferConfig = null;
-					this.createAndSendOffer(config);
-				}
 			})
 			.catch((error) => {
 				this.failureReason = error.toString();
@@ -4937,18 +4320,11 @@ class Peer
 
 	reconnect(event): void
 	{
-		if (this.call.useMediaServer)
-		{
-			return;
-		}
 		clearTimeout(this.reconnectAfterDisconnectTimeout);
 
-		this.isReconnecting = true;
 		this.connectionAttempt++;
 		const maxConnectionAttempt = 3;
 		const connectionAttempt = this.call.CallApi?.isConnected() ? 0 : this.connectionAttempt;
-		this.pendingLocalOfferConfig = null;
-		this.isCreatingOffer = false;
 
 		if (connectionAttempt > maxConnectionAttempt)
 		{
@@ -4959,10 +4335,7 @@ class Peer
 			return;
 		}
 
-		this.callbacks.onReconnecting({
-			...event,
-			userId: this.userId,
-		});
+		this.callbacks.onReconnecting(event);
 
 		this.log(`Trying to restore ICE connection. Attempt ${this.connectionAttempt}`);
 		if (this.isInitiator())

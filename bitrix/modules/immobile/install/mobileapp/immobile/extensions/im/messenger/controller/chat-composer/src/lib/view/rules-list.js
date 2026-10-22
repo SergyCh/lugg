@@ -13,7 +13,6 @@ jn.define('im/messenger/controller/chat-composer/lib/view/rules-list', (require,
 	const { DialogPermissions } = require('im/messenger/const');
 	const { DialogType } = require('im/messenger/const');
 	const { LoggerManager } = require('im/messenger/lib/logger');
-	const { Feature } = require('im/messenger/lib/feature');
 	const logger = LoggerManager.getInstance().getLogger('chat-composer--managers-rules-list');
 
 	/**
@@ -46,7 +45,6 @@ jn.define('im/messenger/controller/chat-composer/lib/view/rules-list', (require,
 					{ border: true, excludePaddingSide: { all: true } },
 					this.renderAddUserRuleSelector(),
 					this.renderDivider(),
-					...this.renderManageGuestInvitesRuleSelectorWithDivider(),
 					this.renderRemoveUserRuleSelector(),
 					this.renderDivider(),
 					...this.renderEntityRuleSelectors(),
@@ -178,44 +176,6 @@ jn.define('im/messenger/controller/chat-composer/lib/view/rules-list', (require,
 			);
 		}
 
-		renderManageGuestInvitesRuleSelectorWithDivider()
-		{
-			if (!Feature.isChatWithGuestsAvailable || !this.isChatType())
-			{
-				return [];
-			}
-
-			return [
-				this.renderManageGuestInvitesRuleSelector(),
-				this.renderDivider(),
-			];
-		}
-
-		renderManageGuestInvitesRuleSelector()
-		{
-			return View(
-				{
-					ref: (ref) => {
-						if (ref)
-						{
-							this.selectorManageGuestInvitesRef = ref;
-						}
-					},
-				},
-				StageSelector({
-					title: Loc.getMessage('IMMOBILE_CHAT_COMPOSER_RULES_LIST_MANAGE_GUEST_INVITES_RULE_TITLE'),
-					subtitle: this.getLocByPermissions(this.state.manageGuestInvites),
-					leftIconColor: '',
-					rightIcon: Icon.CHEVRON_DOWN_SIZE_M,
-					onClick: () => this.onRuleClick(
-						DialogPermissions.manageGuestInvites,
-						this.state.manageGuestInvites,
-						this.selectorManageGuestInvitesRef,
-					),
-				}),
-			);
-		}
-
 		renderAddPublicationRuleSelector()
 		{
 			return View(
@@ -289,7 +249,7 @@ jn.define('im/messenger/controller/chat-composer/lib/view/rules-list', (require,
 						? Loc.getMessage('IMMOBILE_CHAT_COMPOSER_RULES_LIST_ROLE_ALL_PARTICIPANTS')
 						: Loc.getMessage('IMMOBILE_CHAT_COMPOSER_RULES_LIST_ROLE_ALL_SUBSCRIBERS');
 				case UserRole.manager:
-					return Loc.getMessage('IMMOBILE_CHAT_COMPOSER_RULES_LIST_ROLE_OWNER_AND_MANAGERS_MSGVER_1');
+					return Loc.getMessage('IMMOBILE_CHAT_COMPOSER_RULES_LIST_ROLE_OWNER_AND_MANAGERS');
 				case UserRole.owner:
 					return Loc.getMessage('IMMOBILE_CHAT_COMPOSER_RULES_LIST_ROLE_ONLY_OWNER');
 				default:
@@ -340,7 +300,7 @@ jn.define('im/messenger/controller/chat-composer/lib/view/rules-list', (require,
 				},
 				{
 					id: UserRole.manager,
-					title: Loc.getMessage('IMMOBILE_CHAT_COMPOSER_RULES_LIST_ROLE_OWNER_AND_MANAGERS_MSGVER_1'),
+					title: Loc.getMessage('IMMOBILE_CHAT_COMPOSER_RULES_LIST_ROLE_OWNER_AND_MANAGERS'),
 					onItemSelected: () => this.changeUserRoleHandler(rule, UserRole.manager),
 					showIcon: false,
 					testId: 'CHAT_COMPOSER_RULES_LIST_CONTEXT_MENU_OWNER_AND_MANAGERS',

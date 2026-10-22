@@ -47,8 +47,6 @@ class HumanResourcesConfigPermissionsAjaxController extends \Bitrix\Main\Engine\
 		{
 			$permissionService = Container::getAccessRolePermissionService();
 			$permissionService->setCategory($category);
-			$deletedRoleIds = $this->normalizeDeletedUserGroups($deletedUserGroups);
-			$permissionService->validateRolesCanBeDeleted($deletedRoleIds);
 
 			if (!empty($userGroups))
 			{
@@ -64,23 +62,19 @@ class HumanResourcesConfigPermissionsAjaxController extends \Bitrix\Main\Engine\
 				Container::getAccessRoleRelationService()->saveRoleRelation($userGroups);
 			}
 
-			if (!empty($deletedRoleIds))
+			if (is_array($deletedUserGroups))
 			{
-				$permissionService->deleteRoles($deletedRoleIds);
+				$this->deleteUserGroups($deletedUserGroups);
 			}
 
 			return [
 				'USER_GROUPS' => $permissionService->getUserGroups(),
 			];
 		}
-		catch (\DomainException $exception)
-		{
-			$this->addError(new Main\Error($exception->getMessage(), 'ROLE_DOMAIN_ERROR'));
-		}
 		catch (\Exception)
 		{
 			$this->errorCollection[] = new \Bitrix\Main\Error(
-				Loc::getMessage('HUMAN_RESOURCES_CONFIG_PERMISSIONS_DB_ERROR') ?? '',
+				Loc::getMessage('HUMAN_RESOURCES_CONFIG_PERMISSIONS_DB_ERROR') ?? ''
 			);
 		}
 
@@ -153,16 +147,15 @@ class HumanResourcesConfigPermissionsAjaxController extends \Bitrix\Main\Engine\
 		return true;
 	}
 
-	private function normalizeDeletedUserGroups(?array $deletedUserGroups): array
+	private function deleteUserGroups(array $deletedUserGroups): void
 	{
-		if (!is_array($deletedUserGroups))
-		{
-			return [];
-		}
-
 		$deletedUserGroups = array_filter($deletedUserGroups, is_numeric(...));
 		$deletedUserGroups = array_map(static fn($groupId) => (int)$groupId, $deletedUserGroups);
+		if (empty($deletedUserGroups))
+		{
+			return;
+		}
 
-		return array_values(array_unique($deletedUserGroups));
+		Container::getAccessRolePermissionService()->deleteRoles($deletedUserGroups);
 	}
 }

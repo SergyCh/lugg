@@ -18,10 +18,10 @@ class BuilderFactory
 
 	public function create(array $builderData): BlocksBuilder
 	{
-		$config = Config::create($builderData['config'] ?? []);
+		$config = Config::create($builderData);
 		$blockCollection = new BlockCollection();
 
-		foreach ($builderData['elements'] ?? [] as $blockData)
+		foreach ($builderData['blocks'] ?? [] as $blockData)
 		{
 			if (!isset($blockData['id']) || !$this->isUniqueId((string)$blockData['id'], $blockCollection))
 			{

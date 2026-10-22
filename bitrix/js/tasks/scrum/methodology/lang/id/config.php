@@ -1,0 +1,19 @@
+<?php
+$MESS["TSF_DOD_CREATE_BUTTON"] = "Buat";
+$MESS["TSF_DOD_HINT"] = "Daftar periksa menunjukkan kriteria untuk menentukan status penyelesaian";
+$MESS["TSF_DOD_HINT_NEW"] = "Daftar periksa yang berisi daftar aktivitas yang diperlukan untuk menetapkan sebuah tugas sebagai selesai.";
+$MESS["TSF_DOD_OPEN_BUTTON"] = "Buka";
+$MESS["TSF_DOD_TITLE"] = "DOD";
+$MESS["TSF_DOD_TITLE_NEW"] = "DoD";
+$MESS["TSF_EPIC_CREATE_BUTTON"] = "Buat";
+$MESS["TSF_EPIC_HINT"] = "Tujuan penting dan rencana global ditetapkan pada tugas backlog";
+$MESS["TSF_EPIC_OPEN_BUTTON"] = "Buka";
+$MESS["TSF_EPIC_TITLE"] = "Epic";
+$MESS["TSF_MIGRATION_LABEL"] = "Migrasikan";
+$MESS["TSF_MIGRATION_TITLE"] = "Migrasikan data dari sistem lain";
+$MESS["TSF_TEAM_SPEED_BUTTON"] = "Kecepatan tim";
+$MESS["TSF_TEAM_SPEED_DIAGRAM"] = "Grafik burndown tugas";
+$MESS["TSF_TEAM_SPEED_LABEL"] = "Segera";
+$MESS["TSF_TUTORIAL_TEXT"] = "Tutorial gratis";
+$MESS["TSF_TUTORIAL_TITLE"] = "Cara menggunakan SCRUM";
+$MESS["TSM_ERROR_POPUP_TITLE"] = "Itu kesalahan.";

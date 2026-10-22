@@ -14,7 +14,7 @@ $isCheckinEnabled = false;
 if (Main\Loader::includeModule('timeman'))
 {
 	$counter = Counter::get();
-	$isCheckinEnabled = CheckIn::isGeoAvailable();
+	$isCheckinEnabled = CheckIn::isEnabled();
 }
 
 return [

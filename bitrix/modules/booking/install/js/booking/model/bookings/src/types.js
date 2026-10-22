@@ -31,7 +31,7 @@ export type BookingModel = {
 	visitStatus: string,
 	note: string | null,
 	externalData: DealData[],
-	isConfirmationSent: boolean,
+	messages: MessageModel[],
 	skus: SkuModel[],
 	payment: PaymentModel,
 	source: $Values<typeof BookingSource>,

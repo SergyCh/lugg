@@ -1,34 +1,24 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bitrix\Disk\Public\Service\UnifiedLink;
 
 
-use Bitrix\Disk\BaseObject;
 use Bitrix\Disk\File;
-use Bitrix\Disk\Folder;
 use Bitrix\Main\Web\Uri;
 
 class UrlGenerator
 {
-	public const PREFIX = UnifiedLinkPrefix::Default->value;
+	public const PREFIX = '/disk/file/';
 	public const EDIT_SUFFIX = '/edit';
-	public const EXTENSIONS_TO_OPEN_WITHOUT_EDIT_SUFFIX = [
-		'board',
-		'flp',
-		'htm',
-		'html',
-		'pdf',
-	];
 	public const QUERY_PARAM_NO_REDIRECT = 'no_redirect';
-	public const QUERY_PARAM_EXACT_MODE = 'exact_mode';
 	public const QUERY_PARAM_ATTACHED_ID = 'attachedId';
 	public const QUERY_PARAM_VERSION_ID = 'versionId';
 
 	private bool $absolute = false;
 	private bool $editMode = false;
 	private bool $withoutRedirect = false;
-	private bool $exactMode = false;
 	private array $additionalQueryParams = [];
 
 	public function __construct(
@@ -37,31 +27,18 @@ class UrlGenerator
 	{
 	}
 
-	public function build(BaseObject $baseObject, ?int $attachedId = null, ?int $versionId = null): string
+	public function build(File $file, ?int $attachedId = null, ?int $versionId = null): string
 	{
-		$uniqueCode = (string)$baseObject->getRealObject()?->getUniqueCode();
-		$prefix = static::PREFIX;
-		$suffix = '';
+		$uniqueCode = (string)$file->getRealObject()?->getUniqueCode();
 
-		if ($baseObject instanceof File)
-		{
-			$fileType = FileExtensionMap::getByExtension($baseObject->getExtension());
-			$prefix = UnifiedLinkPrefix::getByFileExtensionMap($fileType)->value;
-			$ext = strtolower($baseObject->getExtension());
+		$path = self::PREFIX . $uniqueCode;
 
-			if ($this->editMode && !in_array($ext, self::EXTENSIONS_TO_OPEN_WITHOUT_EDIT_SUFFIX))
-			{
-				$suffix = self::EDIT_SUFFIX;
-			}
-		}
-		elseif ($baseObject instanceof Folder)
+		if ($this->editMode)
 		{
-			$prefix = UnifiedLinkPrefix::Folder->value;
+			$path .= self::EDIT_SUFFIX;
 		}
 
-		$path = $prefix . $uniqueCode . $suffix;
-
-		$uri = (new Uri($this->absolute ? $this->hostUrl : '/'))
+		$uri = (new Uri($this->hostUrl))
 			->setPath($path)
 			->addParams(array_filter([
 				self::QUERY_PARAM_ATTACHED_ID => $attachedId,
@@ -74,19 +51,14 @@ class UrlGenerator
 			$uri->addParams([self::QUERY_PARAM_NO_REDIRECT => 'Y']);
 		}
 
-		if ($this->exactMode)
+		if ($this->absolute)
 		{
-			$uri->addParams([self::QUERY_PARAM_EXACT_MODE => 'Y']);
+			$uri->toAbsolute();
 		}
 
 		if (!empty($this->additionalQueryParams))
 		{
 			$uri->addParams($this->additionalQueryParams);
-		}
-
-		if ($this->absolute)
-		{
-			$uri->toAbsolute();
 		}
 
 		$this->resetState();
@@ -115,13 +87,6 @@ class UrlGenerator
 		return $this;
 	}
 
-	public function withExactMode(bool $exactMode): static
-	{
-		$this->exactMode = $exactMode;
-
-		return $this;
-	}
-
 	public function setAdditionalQueryParams(array $additionalQueryParams): static
 	{
 		$this->additionalQueryParams = $additionalQueryParams;
@@ -134,7 +99,6 @@ class UrlGenerator
 		$this->absolute = false;
 		$this->editMode = false;
 		$this->withoutRedirect = false;
-		$this->exactMode = false;
 		$this->additionalQueryParams = [];
 	}
 }

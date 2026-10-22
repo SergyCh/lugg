@@ -1,11 +1,12 @@
 import {AdjustFieldController} from "./adjustfieldcontroller";
 import {EditFieldController} from "./editfieldcontroller";
 import {Type} from "main.core";
+import {Resourcebooking, BookingUtil} from "calendar.resourcebooking";
 import {customizeCrmEntityEditor} from "./customizecrmentityeditor"
 import {CalendarViewSettingsSlider} from "./calendarviewsettingsslider"
 import {AdminSettingsViewer} from "./adminsettingsviewer"
 
-export {AdminSettingsViewer};
+export {Resourcebooking, BookingUtil, AdminSettingsViewer};
 export class ResourcebookingUserfield
 {
 	static fieldParamsCache = {};

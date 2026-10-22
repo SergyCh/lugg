@@ -23,11 +23,6 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 	const ASSET_PATH = '/bitrix/mobileapp/immobile/extensions/im/messenger/assets/common/';
 
-	const SUBTITLE_AVATAR_INITIALS_FONT_SIZE = 8;
-	const SIDEBAR_TAB_ITEM_AVATAR_INITIALS_FONT_SIZE = 8;
-	const SIDEBAR_TITLE_AVATAR_INITIALS_FONT_SIZE = 30;
-	const DEFAULT_AVATAR_INITIALS_FONT_SIZE = 20;
-
 	const AvatarDetailFields = Object.freeze({
 		accentType: {
 			orange: 'orange',
@@ -46,7 +41,6 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 	const themeId = AppTheme.id;
 	const DefaultUserNamedIcon = {
 		[UserType.collaber]: `collab_user_${themeId}`,
-		[UserType.guest]: `collab_user_${themeId}`,
 		[UserType.extranet]: `extranet_user_${themeId}`,
 		[UserType.user]: `default_user_${themeId}`,
 	};
@@ -106,10 +100,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			this.type = null;
 			this.dialogId = dialogId;
 			this.extranet = false;
-			this.containsCollaber = false;
 			this.isCurrentUser = UserHelper.isCurrentUser(dialogId);
-			this.useCopilotRadialGradient = false;
-			this.useCopilotStarAvatar = false;
 
 			if (DialogHelper.isDialogId(dialogId))
 			{
@@ -130,7 +121,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		{
 			const { accentType, placeholderType } = AvatarDetailFields;
 
-			const avatarFields = {
+			return {
 				type: AvatarShape.CIRCLE.value,
 				polygonAngle: 30, // only IOS
 				radius: 0,
@@ -151,40 +142,23 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 					},
 				},
 			};
-
-			if (!Feature.isBitrixGptV2Available)
-			{
-				return avatarFields;
-			}
-
-			// The star image carries its own theme background, so the placeholder takes the same
-			// background and the icon under it switches to the accent color to stay visible.
-			avatarFields.uri = CopilotAsset.starPngUrl;
-			avatarFields.placeholder.backgroundColor = Color.bgContentPrimary.toHex();
-			avatarFields.placeholder.svg.tintColor = Color.accentSoftElementViolet.toHex();
-
-			return avatarFields;
 		}
 
 		static createOptimisticCopilotAvatar(title)
 		{
 			const defaultFields = ChatAvatar.#defaultAvatarFields;
-			defaultFields.uri = ChatAvatar.#copilotDefaultAvatarUrl;
+			const avatarPng = Feature.isBitrixGptV2Available ? 'avatar_copilot_v2.png' : 'avatar_copilot_assistant.png';
+			defaultFields.uri = `${ChatAvatar.getImagePath()}${avatarPng}`;
 			defaultFields.title = title;
 
 			defaultFields.radius = Theme.corner.S.toNumber();
-			defaultFields.placeholder.letters.fontSize = Typography.text6.getValue().fontSize;
+			defaultFields.placeholder.letters.fontSize = 12;
 
 			if (Feature.isChatAvatarAccentTypePurpleAvailable && !Feature.isBitrixGptV2Available)
 			{
 				defaultFields.accentType = AvatarDetailFields.accentType.purple;
 				defaultFields.hideOutline = false;
 				defaultFields.backBorderWidth = 2;
-			}
-
-			if (Feature.isBitrixGptV2Available)
-			{
-				return ChatAvatar.#withCopilotStarBackground(defaultFields);
 			}
 
 			return defaultFields;
@@ -222,17 +196,12 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			this.type = dialogModel.type;
 			this.extranet = dialogModel.extranet;
 
-			if (Feature.isNestedChatAvailable)
-			{
-				this.containsCollaber = dialogModel.containsCollaber === true;
-			}
-
 			if (this.extranet)
 			{
 				this.color = Theme.colors.accentExtraOrange;
 			}
 
-			if (this.type === DialogType.collab && (!Feature.isNestedChatAvailable || this.containsCollaber))
+			if (this.type === DialogType.collab)
 			{
 				this.color = Theme.colors.collabAccentPrimary;
 			}
@@ -265,30 +234,8 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 			if (this.type === DialogType.copilot)
 			{
-				const mainRole = this.store.getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](dialogModel.dialogId);
-				const defaultAvatar = ChatAvatar.#copilotDefaultAvatarUrl;
-
-				const isNotUniversalRole = mainRole?.code !== CopilotRoleType.copilotUniversalRole;
-				if (isNotUniversalRole)
-				{
-					// A profile role may have no picture of its own, then the star is shown as well.
-					const roleAvatar = this.getCopilotMainRoleAvatar(dialogModel.dialogId);
-					this.avatar = roleAvatar || defaultAvatar;
-					this.useCopilotStarAvatar = Feature.isBitrixGptV2Available && !roleAvatar;
-
-					return;
-				}
-
-				if (this.#isCopilotChatTitleCustom() && Feature.isAvatarRadialGradientEnabled)
-				{
-					this.avatar = null;
-					this.useCopilotRadialGradient = true;
-
-					return;
-				}
-
-				this.avatar = defaultAvatar;
-				this.useCopilotStarAvatar = Feature.isBitrixGptV2Available;
+				const avatarPng = Feature.isBitrixGptV2Available ? 'avatar_copilot_v2.png' : 'avatar_copilot_assistant.png';
+				this.avatar = this.getCopilotMainRoleAvatar(dialogModel.dialogId) || `${ChatAvatar.getImagePath()}${avatarPng}`;
 			}
 		}
 
@@ -297,14 +244,6 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			const user = this.getUserById(userId);
 			if (!user)
 			{
-				return;
-			}
-
-			if (Feature.isChatWithGuestsAvailable && user.type === UserType.guest)
-			{
-				this.avatar = `${ChatAvatar.getImagePath()}guest.png`;
-				this.color = user.color;
-
 				return;
 			}
 
@@ -318,7 +257,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 			this.avatar = Type.isStringFilled(user.avatar) ? user.avatar : null;
 			this.color = user.color;
-			if (user.type === UserType.collaber || user.type === UserType.guest)
+			if (user.type === UserType.collaber)
 			{
 				this.color = Theme.colors.collabAccentPrimary;
 			}
@@ -377,7 +316,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		{
 			const avatarProps = this.#getAvatarProps();
 			avatarProps.radius = Theme.corner.S.toNumber();
-			avatarProps.placeholder.letters.fontSize = Typography.text5.getValue().fontSize;
+			avatarProps.placeholder.letters.fontSize = 13;
 
 			return avatarProps;
 		}
@@ -411,53 +350,12 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		}
 
 		/**
-		 * @return {AvatarDetail} Invisible placeholder-row avatar for the slash-command panel empty state.
-		 */
-		static createMentionEmptyStateAvatar()
-		{
-			return ChatAvatar.#createMentionInvisibleAvatar();
-		}
-
-		/**
-		 * @return {AvatarDetail} Invisible placeholder-row avatar for the slash-command panel error state.
-		 */
-		static createMentionErrorStateAvatar()
-		{
-			return ChatAvatar.#createMentionInvisibleAvatar();
-		}
-
-		/**
-		 * @desc An intentionally invisible avatar (no image, no placeholder circle) for the
-		 * slash-command panel placeholder rows. The shared mention panel does not render a row
-		 * without an avatar, so a valid-but-empty AvatarDetail keeps the row and its text visible
-		 * while showing nothing on the left. A truly avatar-less / centered empty state would need
-		 * native panel support and is out of scope here.
-		 * @private
-		 * @return {AvatarDetail}
-		 */
-		static #createMentionInvisibleAvatar()
-		{
-			const { placeholderType } = AvatarDetailFields;
-
-			return {
-				type: AvatarShape.CIRCLE.value,
-				radius: 0,
-				backBorderWidth: 0,
-				hideOutline: true,
-				uri: null,
-				placeholder: {
-					type: placeholderType.none,
-				},
-			};
-		}
-
-		/**
 		 * @return {AvatarDetail}
 		 */
 		getMessageAvatarProps()
 		{
 			const avatarProps = this.#getAvatarProps();
-			avatarProps.placeholder.letters.fontSize = Typography.h5.getValue().fontSize;
+			avatarProps.placeholder.letters.fontSize = 15;
 
 			return avatarProps;
 		}
@@ -468,13 +366,6 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		getMessageCopilotPromptAvatarUrl()
 		{
 			const roleData = this.#getCopilotRoleData();
-
-			// The server hands out an opaque icon for the universal role, so the prompt avatar
-			// reuses the same themed star as the copilot chat avatar.
-			if (Feature.isBitrixGptV2Available && ChatAvatar.#isUniversalCopilotRole(roleData))
-			{
-				return ChatAvatar.#copilotDefaultAvatarUrl;
-			}
 
 			return withCurrentDomain(roleData?.avatar?.medium || roleData?.avatar?.small);
 		}
@@ -498,23 +389,11 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		/**
 		 * @return {AvatarDetail}
 		 */
-		getRecentItemSubtitleAvatarProps()
-		{
-			const avatarProps = this.#getAvatarProps();
-			avatarProps.radius = Theme.corner.S.toNumber();
-			avatarProps.placeholder.letters.fontSize = SUBTITLE_AVATAR_INITIALS_FONT_SIZE;
-
-			return avatarProps;
-		}
-
-		/**
-		 * @return {AvatarDetail}
-		 */
 		getNavigationHeaderAvatarProps()
 		{
 			const avatarProps = this.#getAvatarProps();
 			avatarProps.radius = Theme.corner.S.toNumber();
-			avatarProps.placeholder.letters.fontSize = Typography.text6.getValue().fontSize;
+			avatarProps.placeholder.letters.fontSize = 12;
 
 			return avatarProps;
 		}
@@ -531,7 +410,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 			const avatarProps = this.#getAvatarProps();
 			avatarProps.radius = Theme.corner.S.toNumber();
-			avatarProps.placeholder.letters.fontSize = Typography.text6.getValue().fontSize;
+			avatarProps.placeholder.letters.fontSize = 12;
 
 			return avatarProps;
 		}
@@ -552,7 +431,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			{
 				avatarProps = this.#getAvatarProps();
 				avatarProps.radius = Theme.corner.L.toNumber();
-				avatarProps.placeholder.letters.fontSize = SIDEBAR_TITLE_AVATAR_INITIALS_FONT_SIZE;
+				avatarProps.placeholder.letters.fontSize = 30;
 			}
 
 			avatarProps.style = this.#getSizeStyle(72);
@@ -570,7 +449,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 				backBorderWidth: 1,
 				placeholder: {
 					letters: {
-						fontSize: SIDEBAR_TAB_ITEM_AVATAR_INITIALS_FONT_SIZE,
+						fontSize: 8,
 					},
 				},
 				style: this.#getSizeStyle(18),
@@ -597,7 +476,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 			const avatarProps = this.#getAvatarProps();
 			avatarProps.radius = Theme.corner.S.toNumber();
-			avatarProps.placeholder.letters.fontSize = Typography.h5.getValue().fontSize;
+			avatarProps.placeholder.letters.fontSize = 15;
 
 			return avatarProps;
 		}
@@ -704,13 +583,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		getUserAvatarProps()
 		{
 			const user = this.getUserById(this.dialogId);
-
-			if (!user || !(user.id > 0))
-			{
-				return this.#getAvatarUserFields();
-			}
-
-			const userHelper = UserHelper.createByUserId(user.id);
+			const userHelper = UserHelper.createByUserId(user?.id);
 
 			if (!userHelper)
 			{
@@ -719,12 +592,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 			if (userHelper.isCollaber)
 			{
-				return this.#getAvatarCollaberOrGuestFields();
-			}
-
-			if (Feature.isChatWithGuestsAvailable && userHelper.isGuest)
-			{
-				return this.#getAvatarCollaberOrGuestFields();
+				return this.#getAvatarCollaberFields();
 			}
 
 			if (userHelper.isExtranet)
@@ -806,81 +674,11 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		 */
 		#getAvatarMainRoleCopilotFields()
 		{
-			if (this.useCopilotRadialGradient)
-			{
-				return this.#getAvatarRadialGradientCopilotFields();
-			}
-
-			const copilotFields = {
-				...this.#getAvatarDefaultFields(),
-				...this.#getCopilotFields(),
-			};
-
-			return this.useCopilotStarAvatar
-				? ChatAvatar.#withCopilotStarBackground(copilotFields)
-				: copilotFields
-			;
-		}
-
-		/**
-		 * @private
-		 * @return {string}
-		 */
-		static get #copilotDefaultAvatarUrl()
-		{
-			return Feature.isBitrixGptV2Available
-				? CopilotAsset.starPngUrl
-				: `${ChatAvatar.getImagePath()}avatar_copilot_assistant.png`
-			;
-		}
-
-		/**
-		 * @private
-		 * @param {AvatarDetail} avatarFields
-		 * @return {AvatarDetail}
-		 */
-		static #withCopilotStarBackground(avatarFields)
-		{
-			// The star image carries its own theme background, the placeholder only has to
-			// match it while the image is still loading.
-			return {
-				...avatarFields,
-				placeholder: {
-					...avatarFields.placeholder,
-					backgroundColor: Color.bgContentPrimary.toHex(),
-				},
-			};
-		}
-
-		/**
-		 * @private
-		 * @param {?CopilotRoleData} roleData missing role data means the universal role
-		 * @return {boolean}
-		 */
-		static #isUniversalCopilotRole(roleData)
-		{
-			return !roleData || roleData.code === CopilotRoleType.copilotUniversalRole;
-		}
-
-		/**
-		 * @private
-		 * @return {AvatarDetail}
-		 */
-		#getAvatarRadialGradientCopilotFields()
-		{
 			const defaultFields = this.#getAvatarDefaultFields();
-			const radialGradient = this.#copilotRadialGradient;
 
 			return {
 				...defaultFields,
-				uri: null,
-				hideOutline: false,
-				backBorderWidth: 2,
-				accentColorRadialGradient: radialGradient,
-				placeholder: {
-					...defaultFields.placeholder,
-					backgroundColorRadialGradient: radialGradient,
-				},
+				...this.#getCopilotFields(),
 			};
 		}
 
@@ -890,42 +688,19 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		 */
 		#getAvatarCopilotFields()
 		{
-			const copilotRoleData = this.#getCopilotRoleData() ?? this.#getCopilotMainRoleData();
-
-			// For a bot avatar the role of a specific message (messageId) wins over the chat's main role.
-			// The universal-role check lives here (not in #getCopilotFields) because that branch
-			// always uses the chat's main role and doesn't consider per-message roles.
-			if (Feature.isBitrixGptV2Available && ChatAvatar.#isUniversalCopilotRole(copilotRoleData))
-			{
-				// The server hands out an opaque icon for the universal role, so the bot avatar
-				// reuses the same themed star as the copilot chat avatar.
-				this.avatar = ChatAvatar.#copilotDefaultAvatarUrl;
-
-				return ChatAvatar.#withCopilotStarBackground(this.#getAvatarDefaultFields());
-			}
-
-			// A role without picture files leaves the opaque server star of the bot in place,
-			// so the themed one takes over; the outline of the role is not affected.
+			const copilotRoleData = this.#getCopilotRoleData();
 			const smallRoleAvatar = copilotRoleData?.avatar?.small;
-			const useStarAvatar = !smallRoleAvatar && Feature.isBitrixGptV2Available;
 			if (smallRoleAvatar)
 			{
 				this.avatar = encodeURI(smallRoleAvatar);
 			}
-			else if (useStarAvatar)
-			{
-				this.avatar = ChatAvatar.#copilotDefaultAvatarUrl;
-			}
 
-			const copilotFields = {
-				...this.#getAvatarDefaultFields(),
+			const defaultFields = this.#getAvatarDefaultFields();
+
+			return {
+				...defaultFields,
 				...this.#getCopilotFields(),
 			};
-
-			return useStarAvatar
-				? ChatAvatar.#withCopilotStarBackground(copilotFields)
-				: copilotFields
-			;
 		}
 
 		/**
@@ -936,30 +711,18 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		{
 			const defaultFields = this.#getAvatarDefaultFields();
 
-			const result = {
+			return {
 				...defaultFields,
 				...this.#getCollabFields(),
 				type: AvatarShape.HEXAGON.value,
 			};
-
-			if (Feature.isNestedChatAvailable)
-			{
-				delete result.accentType;
-
-				result.accentColor = this.containsCollaber
-					? Color.collabAccentPrimary.toHex()
-					: Color.accentMainPrimaryalt.toHex()
-				;
-			}
-
-			return result;
 		}
 
 		/**
 		 * @private
 		 * @return {AvatarDetail}
 		 */
-		#getAvatarCollaberOrGuestFields()
+		#getAvatarCollaberFields()
 		{
 			const defaultFields = this.#getAvatarDefaultFields();
 
@@ -1021,8 +784,9 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 				return {};
 			}
 
-			const copilotMainRole = this.store.getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](this.#getCopilotChatDialogId());
-			if (Feature.isBitrixGptV2Available && ChatAvatar.#isUniversalCopilotRole(copilotMainRole))
+			const copilotMainRole = this.store.getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](this.dialogId);
+			const isUniversalRole = copilotMainRole?.code === CopilotRoleType.copilotUniversalRole;
+			if (Feature.isBitrixGptV2Available && isUniversalRole)
 			{
 				return {};
 			}
@@ -1182,18 +946,6 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		/**
 		 * @return {object}
 		 */
-		get #copilotRadialGradient()
-		{
-			return {
-				colors: ['#0098EA', '#3F68FF', '#9D48FF', '#F046B7', '#F96269', '#FFB61A', '#0098EA'],
-				angularColorPositions: [7.2, 54, 126, 180, 234, 288, 352.8],
-				rotationAngle: 42,
-			};
-		}
-
-		/**
-		 * @return {object}
-		 */
 		static get #defaultAvatarFields()
 		{
 			const { accentType, placeholderType } = AvatarDetailFields;
@@ -1212,7 +964,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 					type: placeholderType.auto,
 					backgroundColor: '#ffffff',
 					letters: {
-						fontSize: DEFAULT_AVATAR_INITIALS_FONT_SIZE,
+						fontSize: 20,
 					},
 				},
 			};
@@ -1272,49 +1024,6 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 				.getStore().getters['dialoguesModel/copilotModel/getRoleByMessageId'](`chat${this.options?.chatId}`, this.options?.messageId);
 		}
 
-		/**
-		 * @private
-		 * @return {object|null}
-		 */
-		#getCopilotMainRoleData()
-		{
-			const chatId = this.options?.chatId;
-			if (!chatId)
-			{
-				return null;
-			}
-
-			return serviceLocator.get('core')
-				.getStore().getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](`chat${chatId}`);
-		}
-
-		/**
-		 * @private
-		 * @return {boolean}
-		 */
-		#isCopilotChatTitleCustom()
-		{
-			const copilotData = this.store.getters['dialoguesModel/copilotModel/getByDialogId'](this.dialogId);
-
-			return copilotData?.chats?.[0]?.titleIsCustom === true;
-		}
-
-		/**
-		 * @private
-		 * @return {?DialogId}
-		 */
-		#getCopilotChatDialogId()
-		{
-			if (!this.options?.chatId)
-			{
-				return this.dialogId;
-			}
-
-			const dialogModel = this.store.getters['dialoguesModel/getByChatId'](this.options.chatId);
-
-			return dialogModel?.dialogId || this.dialogId;
-		}
-
 		#getDefaultUserNamedIcon()
 		{
 			const user = this.store.getters['usersModel/getById'](this.dialogId);
@@ -1323,7 +1032,6 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			{
 				case UserType.extranet:
 				case UserType.collaber:
-				case UserType.guest:
 				{
 					return DefaultUserNamedIcon[user.type];
 				}

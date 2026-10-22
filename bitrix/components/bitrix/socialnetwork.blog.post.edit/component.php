@@ -26,7 +26,6 @@ use Bitrix\Socialnetwork\Helper\Mention;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Config\Option;
 use Bitrix\Socialnetwork\Integration;
-use Bitrix\Main\Web\Uri;
 
 global $CACHE_MANAGER, $USER_FIELD_MANAGER;
 
@@ -213,7 +212,7 @@ if ($arParams["PATH_TO_BLOG"] == '')
 	$arParams["PATH_TO_BLOG"] = htmlspecialcharsbx($applicationCurPage."?".$arParams["PAGE_VAR"]."=blog&".$arParams["BLOG_VAR"]."=#blog#");
 }
 
-$arParams["PATH_TO_BLOG"] = (string)(new Uri($arParams["PATH_TO_BLOG"]))->deleteParams(["WFILES"]);
+$arParams["PATH_TO_BLOG"] = CHTTP::urlDeleteParams($arParams["PATH_TO_BLOG"], array("WFILES"));
 
 $arParams["PATH_TO_POST"] = trim($arParams["PATH_TO_POST"]);
 if ($arParams["PATH_TO_POST"] == '')

@@ -13,17 +13,8 @@ if ($arResult['isMobile'])
 	]);
 	?>
 	<script>
-		let mobilePopupRegistrationPromise = new Promise((resolve) => {
-			BX.ready(() => {
-				try
-				{
-					(new BX.Intranet.MobilePopup()).show().then(resolve, () => resolve(true));
-				}
-				catch
-				{
-					resolve(true);
-				}
-			});
+		BX.ready(() => {
+			(new BX.Intranet.MobilePopup()).show();
 		});
 	</script>
 <?php
@@ -32,13 +23,11 @@ else
 {
 ?>
 	<script>
-		let mobilePopupRegistrationPromise = Promise.resolve(true);
 		if (BX.browser.IsMobile())
 		{
-			mobilePopupRegistrationPromise = BX.Runtime.loadExtension('intranet.mobile-popup')
-				.then((exports) => (new exports.MobilePopup()).show())
-				.catch(() => true)
-			;
+			BX.Runtime.loadExtension('intranet.mobile-popup').then((exports) => {
+				(new exports.MobilePopup()).show();
+			});
 		}
 	</script>
 <?php

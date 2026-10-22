@@ -6,7 +6,6 @@
 
 	BX.Call.AI.Tabs = {
 		callId: null,
-		callUuid: null,
 		tabsList: [],
 		tabTitle: [],
 		tabContents: [],
@@ -27,7 +26,6 @@
 		{
 			this.tabsList = document.getElementsByClassName('bx-call-component-call-ai__tab-content');
 			this.callId = document.getElementsByClassName('bx-call-component-call-ai')[0]?.dataset.callId;
-			this.callUuid = document.getElementsByClassName('bx-call-component-call-ai')[0]?.dataset.callUuid;
 			this.hideAllTabs();
 			this.initEvents();
 			this.initAudioPlayer();
@@ -39,7 +37,7 @@
 			this.initScrollEventForInsights();
 
 			Analytics.getInstance().copilot.onOpenFollowUpSlider({
-				callId: this.callUuid,
+				callId: this.callId,
 			});
 		},
 		onTabClick: function(e)
@@ -64,7 +62,7 @@
 		},
 		onCreateTaskClick: function(e)
 		{
-			Analytics.getInstance().copilot.onFollowUpCreateTaskClick({ callId: this.callUuid });
+			Analytics.getInstance().copilot.onFollowUpCreateTaskClick({ callId: this.callId });
 
 			const { userId, description, auditors } = e.target.dataset;
 			const taskUrl = `/company/personal/user/${userId}/tasks/task/edit/0/`;
@@ -81,7 +79,7 @@
 		},
 		onCreateMeetingClick: function(e)
 		{
-			Analytics.getInstance().copilot.onFollowUpCreateEventClick({ callId: this.callUuid });
+			Analytics.getInstance().copilot.onFollowUpCreateEventClick({ callId: this.callId });
 
 			const { meetingDescription, meetingId, meetingIdType } = e.target.dataset;
 			new (window.top.BX || window.BX).Calendar.SliderLoader(0, {
@@ -158,7 +156,7 @@
 				return;
 			}
 
-			const callUuid = this.callUuid;
+			const callId = this.callId;
 
 			for (let i = 0; i < audioRecordContainer.length; i++) {
 				const { audioSrc, audioId } = audioRecordContainer[i].dataset;
@@ -176,7 +174,7 @@
 						return {
 							audioSrc,
 							analyticsCallback: () => {
-								Analytics.getInstance().copilot.onAIPlayRecord({ callId: callUuid });
+								Analytics.getInstance().copilot.onAIPlayRecord({ callId });
 							},
 						};
 					},
@@ -258,7 +256,7 @@
 					}
 
 					this.playbackMarks[i].addEventListener('click', () => {
-						Analytics.getInstance().copilot.onAIRecordTimeCodeClick({ callId: this.callUuid });
+						Analytics.getInstance().copilot.onAIRecordTimeCodeClick({ callId: this.callId });
 						this.audioPlayerInstance[key].$refs.AudioPlayerRef.choosePlaybackTime(this.getTimeInSeconds(i));
 					});
 				}
@@ -377,7 +375,7 @@
 		sendOpenFollowUpTabAnalytics: function(tabName)
 		{
 			Analytics.getInstance().copilot.onOpenFollowUpTab({
-				callId: this.callUuid,
+				callId: this.callId,
 				tabName: tabName,
 			});
 		},

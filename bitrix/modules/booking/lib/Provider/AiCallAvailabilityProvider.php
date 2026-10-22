@@ -10,6 +10,6 @@ class AiCallAvailabilityProvider
 {
 	public static function isAvailable(): bool
 	{
-		return Container::getAiCallAvailabilityService()->isAvailable();
+		return Container::getAiCallMessageSender()->canUse();
 	}
 }

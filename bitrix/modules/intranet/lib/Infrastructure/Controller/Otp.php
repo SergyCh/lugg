@@ -6,42 +6,26 @@ namespace Bitrix\Intranet\Infrastructure\Controller;
 
 use Bitrix\Intranet\ActionFilter\AdminUser;
 use Bitrix\Intranet\CurrentUser;
-use Bitrix\Intranet\Entity\Type\Email;
 use Bitrix\Intranet\Entity\Type\Phone;
 use Bitrix\Intranet\Exception\UpdateFailedException;
 use Bitrix\Intranet\Internal\Access\Otp\UserPermission;
 use Bitrix\Intranet\Internal\Exception\SendException;
 use Bitrix\Intranet\Internal\Integration\Main\LogoutService;
-use Bitrix\Intranet\Internal\Integration\Main\Context\DomainProvider;
-use Bitrix\Intranet\Internal\Integration\Bitrix24\NetworkLogoutUrlProvider;
 use Bitrix\Intranet\Internal\Integration\Main\OtpSigner;
-use Bitrix\Intranet\Internal\Integration\Main\VerifyEmailService;
 use Bitrix\Intranet\Internal\Integration\Main\VerifyPhoneService;
 use Bitrix\Intranet\Internal\Integration\Security\PersonalOtp;
 use Bitrix\Intranet\Internal\Integration\Security\RecoveryCodes;
 use Bitrix\Intranet\Internal\Service\Otp\MobilePush;
 use Bitrix\Intranet\Internal\Service\Otp\PersonalMobilePush;
-use Bitrix\Intranet\Internal\Service\Otp\RecoverAccessRequestService;
-use Bitrix\Intranet\Internal\Service\Otp\SkipDeviceConnect;
-use Bitrix\Intranet\Internal\Service\Otp\SkipDeviceConnectLockException;
-use Bitrix\Intranet\Internal\Service\Otp\TrustedDeviceCheckService;
 use Bitrix\Intranet\Public\Command\Otp\Notification\SendRequestRecoverAccessCommand;
 use Bitrix\Intranet\Public\Command\Otp\SetLegacyOtpAllowedCommand;
-use Bitrix\Intranet\Public\Provider\Otp\DayListProvider;
 use Bitrix\Intranet\Repository\UserRepository;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\ArgumentTypeException;
-use Bitrix\Main\Application;
-use Bitrix\Main\Analytics\AnalyticsEvent;
 use Bitrix\Main\Command\Exception\CommandException;
 use Bitrix\Main\Command\Exception\CommandValidationException;
-use Bitrix\Main\Config\Option;
-use Bitrix\Main\Data\Storage\Exception\StorageException;
-use Bitrix\Main\Data\Storage\PersistentStorageInterface;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Engine\AutoWire\BinderArgumentException;
 use Bitrix\Main\Engine\AutoWire\ExactParameter;
-use Bitrix\Main\Engine\ActionFilter\HttpMethod;
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Error;
 use Bitrix\Main\HttpResponse;
@@ -71,32 +55,12 @@ class Otp extends Controller
 					'\Bitrix\Main\Engine\ActionFilter\Authentication',
 				],
 			],
-			'sendAuthEmail' => [
-				'-prefilters' => [
-					'\Bitrix\Main\Engine\ActionFilter\Authentication',
-				],
-			],
 			'sendMobilePush' => [
 				'-prefilters' => [
 					'\Bitrix\Main\Engine\ActionFilter\Authentication',
 				],
 			],
 			'sendRequestRecoverAccess' => [
-				'-prefilters' => [
-					'\Bitrix\Main\Engine\ActionFilter\Authentication',
-				],
-			],
-			'isRequestRecoverAccessSent' => [
-				'-prefilters' => [
-					'\Bitrix\Main\Engine\ActionFilter\Authentication',
-				],
-			],
-			'canSendRequestRecoverAccess' => [
-				'-prefilters' => [
-					'\Bitrix\Main\Engine\ActionFilter\Authentication',
-				],
-			],
-			'getRequestRecoverAccessStatus' => [
 				'-prefilters' => [
 					'\Bitrix\Main\Engine\ActionFilter\Authentication',
 				],
@@ -110,41 +74,7 @@ class Otp extends Controller
 				'-prefilters' => [
 					'\Bitrix\Main\Engine\ActionFilter\Csrf',
 				],
-			],
-			'logoutAll' => [
-				'+prefilters' => [
-					new HttpMethod([HttpMethod::METHOD_POST]),
-				],
-			],
-			'startSkipDeviceConnect' => [
-				'-prefilters' => [
-					'\\Bitrix\\Main\\Engine\\ActionFilter\\Authentication',
-				],
-				'+prefilters' => [
-					new HttpMethod([HttpMethod::METHOD_POST]),
-				],
-			],
-			'completeSkipDeviceConnect' => [
-				'-prefilters' => [
-					'\\Bitrix\\Main\\Engine\\ActionFilter\\Authentication',
-				],
-				'+prefilters' => [
-					new HttpMethod([HttpMethod::METHOD_POST]),
-				],
-			],
-			'cancelSkipDeviceConnect' => [
-				'-prefilters' => [
-					'\\Bitrix\\Main\\Engine\\ActionFilter\\Authentication',
-				],
-				'+prefilters' => [
-					new HttpMethod([HttpMethod::METHOD_POST]),
-				],
-			],
-			'isTrusted' => [
-				'+prefilters' => [
-					new HttpMethod([HttpMethod::METHOD_POST]),
-				],
-			],
+			]
 		];
 	}
 
@@ -182,13 +112,6 @@ class Otp extends Controller
 					return new Phone($phoneNumber);
 				},
 			),
-			new ExactParameter(
-				Email::class,
-				'email',
-				function ($className, $email) {
-					return new Email($email);
-				},
-			),
 		];
 	}
 
@@ -202,283 +125,6 @@ class Otp extends Controller
 		MobilePush::createByDefault()->makeMandatory();
 
 		return new Result();
-	}
-
-	public function startSkipDeviceConnectAction(): ?array
-	{
-		$skipDeviceConnect = $this->createSkipDeviceConnectService();
-
-		if (!$this->isSkipDeviceConnectAllowed())
-		{
-			$this->addError(new Error('Skipping device connection is disabled', 'SKIP_DEVICE_CONNECT_DISABLED'));
-
-			return null;
-		}
-
-		$user = $this->getCurrentIntranetUser();
-		if (!$user || !$this->canCurrentUserEditOtp($user))
-		{
-			$this->addError(new Error('No rights', 'SKIP_DEVICE_CONNECT_ACCESS_DENIED'));
-
-			return null;
-		}
-
-		if (!$this->isSecurityModuleAvailable())
-		{
-			$this->addError(new Error('Module Security is not installed', 'SKIP_DEVICE_CONNECT_UNAVAILABLE'));
-
-			return null;
-		}
-
-		$personalOtp = $this->createPersonalOtp($user);
-		if ($personalOtp->isInitialized())
-		{
-			$this->addError(new Error('OTP is already initialized', 'SKIP_DEVICE_CONNECT_OTP_INITIALIZED'));
-
-			return null;
-		}
-
-		if (!$this->isPushOtpAvailable())
-		{
-			$this->addError(new Error('Push OTP is not available', 'SKIP_DEVICE_CONNECT_PUSH_UNAVAILABLE'));
-
-			return null;
-		}
-
-		try
-		{
-			$flow = $skipDeviceConnect->start(
-				$user,
-				$this->isPhoneChannelAvailable($user),
-				$this->isEmailChannelAvailable($user),
-			);
-		}
-		catch (SkipDeviceConnectLockException)
-		{
-			$this->addError(new Error('Unable to start OTP setup', 'SKIP_DEVICE_CONNECT_LOCK_FAILED'));
-
-			return null;
-		}
-
-		if ($flow === null)
-		{
-			$this->sendSkipDeviceConnectEvent('channel_unavailable');
-			$this->addError(new Error('No confirmation channel is available', 'SKIP_DEVICE_CONNECT_NO_CHANNEL'));
-
-			return null;
-		}
-
-		$this->sendSkipDeviceConnectEvent('started');
-
-		return $flow;
-	}
-
-	public function completeSkipDeviceConnectAction(string $flowId): ?array
-	{
-		$skipDeviceConnect = $this->createSkipDeviceConnectService();
-		$user = $this->getCurrentIntranetUser();
-
-		if (!$user || !$this->canCurrentUserEditOtp($user))
-		{
-			$this->addError(new Error('No rights', 'SKIP_DEVICE_CONNECT_ACCESS_DENIED'));
-
-			return null;
-		}
-
-		try
-		{
-			return $skipDeviceConnect->runLocked(
-				$user,
-				function () use ($skipDeviceConnect, $user, $flowId): ?array {
-					$availableChannels = $skipDeviceConnect->getAvailableChannels($user, $flowId);
-					if ($availableChannels === [])
-					{
-						$this->sendSkipDeviceConnectEvent('callback_rejected');
-						$this->addError(new Error('Skip device connection intent was not found', 'SKIP_DEVICE_CONNECT_NO_INTENT'));
-
-						return null;
-					}
-
-					if ($skipDeviceConnect->isCompleted($user, $flowId))
-					{
-						return ['activated' => true];
-					}
-
-					if (!$this->isSkipDeviceConnectAllowed())
-					{
-						$skipDeviceConnect->cancel($user, $flowId);
-						$this->addError(new Error('Skipping device connection is disabled', 'SKIP_DEVICE_CONNECT_DISABLED'));
-
-						return null;
-					}
-
-					if (!$this->isSecurityModuleAvailable() || !$this->isPushOtpAvailable())
-					{
-						$this->addError(new Error('Push OTP is not available', 'SKIP_DEVICE_CONNECT_PUSH_UNAVAILABLE'));
-
-						return null;
-					}
-
-					$confirmedChannel = $skipDeviceConnect->getConfirmedChannel($user, $flowId);
-					if ($confirmedChannel === null)
-					{
-						$this->sendSkipDeviceConnectEvent('callback_rejected');
-						$this->addError(new Error('The selected contact was not confirmed for this flow', 'SKIP_DEVICE_CONNECT_CHANNEL_NOT_CONFIRMED'));
-
-						return null;
-					}
-
-					if (!$this->canLoginByChannel($user, $confirmedChannel))
-					{
-						$this->sendSkipDeviceConnectEvent('callback_rejected');
-						$this->addError(new Error('The selected contact is not confirmed', 'SKIP_DEVICE_CONNECT_CHANNEL_UNCONFIRMED'));
-
-						return null;
-					}
-
-					$connection = Application::getConnection();
-					$connection->startTransaction();
-					try
-					{
-						$personalOtp = $this->createPersonalOtp($user);
-						if ($personalOtp->isInitialized())
-						{
-							$connection->commitTransaction();
-
-							if (
-								$personalOtp->isActivated()
-								&& $personalOtp->isPushType()
-								&& $personalOtp->isDeviceConnectSkipped()
-							)
-							{
-								$skipDeviceConnect->complete($user, $flowId);
-
-								return ['activated' => true];
-							}
-
-							$skipDeviceConnect->cancel($user, $flowId);
-							$this->addError(new Error('OTP was initialized in another mode', 'SKIP_DEVICE_CONNECT_OTP_CONFLICT'));
-
-							return null;
-						}
-
-						$personalOtp->setupSkipDeviceConnect();
-						$personalOtp->activate();
-						if (!$personalOtp->isActivated())
-						{
-							throw new OtpException('Unable to activate Push OTP');
-						}
-
-						$connection->commitTransaction();
-					}
-					catch (OtpException $exception)
-					{
-						$connection->rollbackTransaction();
-						$this->addError(new Error($exception->getMessage(), 'SKIP_DEVICE_CONNECT_ACTIVATION_FAILED'));
-
-						return null;
-					}
-					catch (\Throwable $exception)
-					{
-						$connection->rollbackTransaction();
-
-						throw $exception;
-					}
-
-					$skipDeviceConnect->complete($user, $flowId);
-					$this->sendSkipDeviceConnectEvent('activated');
-
-					return ['activated' => true];
-				},
-			);
-		}
-		catch (SkipDeviceConnectLockException)
-		{
-			$this->addError(new Error('Unable to complete OTP setup', 'SKIP_DEVICE_CONNECT_LOCK_FAILED'));
-
-			return null;
-		}
-	}
-
-	public function cancelSkipDeviceConnectAction(string $flowId): void
-	{
-		$user = $this->getCurrentIntranetUser();
-		if ($user !== null)
-		{
-			try
-			{
-				$this->createSkipDeviceConnectService()->cancel($user, $flowId);
-			}
-			catch (SkipDeviceConnectLockException)
-			{
-				$this->addError(new Error('Unable to cancel OTP setup', 'SKIP_DEVICE_CONNECT_LOCK_FAILED'));
-			}
-		}
-	}
-
-	protected function createSkipDeviceConnectService(): SkipDeviceConnect
-	{
-		return new SkipDeviceConnect(
-			ServiceLocator::getInstance()->get(PersistentStorageInterface::class),
-			(new DomainProvider())->getDomain(),
-		);
-	}
-
-	protected function getCurrentIntranetUser(): ?User
-	{
-		$currentUserId = (int)CurrentUser::get()->getId();
-
-		return $currentUserId > 0 ? (new UserRepository())->getUserById($currentUserId) : null;
-	}
-
-	protected function canCurrentUserEditOtp(User $user): bool
-	{
-		return (new UserPermission($user))->canEdit();
-	}
-
-	protected function isSkipDeviceConnectAllowed(): bool
-	{
-		return Option::get('intranet', 'allow_skip_device_connect', 'Y') === 'Y';
-	}
-
-	protected function isPushOtpAvailable(): bool
-	{
-		return \Bitrix\Security\Mfa\Otp::isPushPossible();
-	}
-
-	protected function isSecurityModuleAvailable(): bool
-	{
-		return Loader::includeModule('security');
-	}
-
-	protected function createPersonalOtp(User $user): PersonalOtp
-	{
-		return new PersonalOtp($user);
-	}
-
-	protected function sendSkipDeviceConnectEvent(string $event): void
-	{
-		(new AnalyticsEvent($event, 'skip_device_connect', 'security'))->send();
-	}
-
-	protected function isPhoneChannelAvailable(User $user): bool
-	{
-		return (new VerifyPhoneService($user))->canSendSms();
-	}
-
-	protected function isEmailChannelAvailable(User $user): bool
-	{
-		return (new VerifyEmailService($user))->canSendEmail();
-	}
-
-	protected function canLoginByChannel(User $user, string $channel): bool
-	{
-		return match ($channel)
-		{
-			SkipDeviceConnect::CHANNEL_PHONE => (new VerifyPhoneService($user))->canLoginBySms(),
-			SkipDeviceConnect::CHANNEL_EMAIL => (new VerifyEmailService($user))->canLoginByEmail(),
-			default => false,
-		};
 	}
 
 	public function setupPushOtpAction(User $user, string $secret, string $sync1, array $initParams = []): bool
@@ -566,23 +212,6 @@ class Otp extends Controller
 				return false;
 			}
 
-			$dayListProvider = new DayListProvider();
-			$rawDays = $this->getRequest()->get('days');
-
-			if ($rawDays !== null && !$dayListProvider->isAllowedRawPeriod($user, $rawDays))
-			{
-				$this->addError(new Error("Invalid period"));
-
-				return false;
-			}
-
-			if (!$dayListProvider->isAllowedPeriod($user, $days))
-			{
-				$this->addError(new Error("Invalid period"));
-
-				return false;
-			}
-
 			(new PersonalOtp($user))->deactivate($days);
 
 			return true;
@@ -599,7 +228,7 @@ class Otp extends Controller
 	 * @throws CommandValidationException
 	 * @throws CommandException
 	 */
-	public function sendRequestRecoverAccessAction(): void
+	public function sendRequestRecoverAccessAction(User $user): void
 	{
 		if (!Loader::includeModule('security'))
 		{
@@ -608,115 +237,15 @@ class Otp extends Controller
 			return;
 		}
 
-		$user = $this->getOtpSessionUser();
-		if (!$user)
+		$currentUserId = (int)CurrentUser::get()->getId();
+		if ($currentUserId > 0 && !(new UserPermission($user))->canEdit())
 		{
-			return;
-		}
+			$this->addError(new Error("No rights"));
 
-		if (!$this->canUseRecoverAccessRequest($user))
-		{
 			return;
 		}
 
 		(new SendRequestRecoverAccessCommand($user))->run();
-	}
-
-	public function isRequestRecoverAccessSentAction(): ?bool
-	{
-		if (!Loader::includeModule('security'))
-		{
-			$this->addError(new Error('Module Security is not installed'));
-
-			return null;
-		}
-
-		$user = $this->getOtpSessionUser();
-		if (!$user || !$this->canUseRecoverAccessRequest($user))
-		{
-			return null;
-		}
-
-		return (new RecoverAccessRequestService())->isSent($user);
-	}
-
-	public function canSendRequestRecoverAccessAction(): ?bool
-	{
-		if (!Loader::includeModule('security'))
-		{
-			$this->addError(new Error('Module Security is not installed'));
-
-			return null;
-		}
-
-		$user = $this->getOtpSessionUser();
-		if (!$user || !$this->canUseRecoverAccessRequest($user))
-		{
-			return null;
-		}
-
-		return (new RecoverAccessRequestService())->canSend($user);
-	}
-
-	public function getRequestRecoverAccessStatusAction(): array
-	{
-		if (!Loader::includeModule('security'))
-		{
-			$this->addError(new Error('Module Security is not installed'));
-
-			return [];
-		}
-
-		$user = $this->getOtpSessionUser();
-		if (!$user || !$this->canUseRecoverAccessRequest($user))
-		{
-			return [];
-		}
-
-		$recoverAccessRequestService = new RecoverAccessRequestService();
-
-		return $recoverAccessRequestService->getStatus($user);
-	}
-
-	protected function getOtpSessionUser(): ?User
-	{
-		if (!Loader::includeModule('security'))
-		{
-			return null;
-		}
-
-		$otpParams = \Bitrix\Security\Mfa\Otp::getDeferredParams();
-		$userId = (int)($otpParams['USER_ID'] ?? 0);
-
-		if ($userId <= 0)
-		{
-			$this->addError(new Error('User not found'));
-
-			return null;
-		}
-
-		$user = (new UserRepository())->getUserById($userId);
-		if (!$user)
-		{
-			$this->addError(new Error('User not found'));
-
-			return null;
-		}
-
-		return $user;
-	}
-
-	private function canUseRecoverAccessRequest(User $user): bool
-	{
-		$currentUserId = (int)CurrentUser::get()->getId();
-		if ($currentUserId > 0 && !(new UserPermission($user))->canEdit())
-		{
-			$this->addError(new Error('No rights'));
-
-			return false;
-		}
-
-		return true;
 	}
 
 	/**
@@ -793,7 +322,7 @@ class Otp extends Controller
 	/**
 	 * @throws SystemException|LoaderException
 	 */
-	public function confirmationPhoneNumberAction(User $user, string $code, ?string $flowId = null): ?bool
+	public function confirmationPhoneNumberAction(User $user, string $code): ?bool
 	{
 		if (!Loader::includeModule('security'))
 		{
@@ -811,126 +340,21 @@ class Otp extends Controller
 				return false;
 			}
 
-			$confirmation = function () use ($user, $code): bool
+			$confirmed = (new VerifyPhoneService($user))->confirmPhoneNumber($code);
+
+			if ($confirmed)
 			{
-				$confirmed = (new VerifyPhoneService($user))->confirmPhoneNumber($code);
-				if ($confirmed)
-				{
-					PersonalMobilePush::createByUser($user)->clearPhoneConfirmationRequirement();
-				}
+				$personalMobilePush = PersonalMobilePush::createByUser($user);
+				$personalMobilePush->clearPhoneConfirmationRequirement();
 
-				return $confirmed;
-			};
+				return true;
+			}
 
-			return $flowId === null
-				? $confirmation()
-				: $this->runSkipDeviceConnectConfirmation(
-					$user,
-					$flowId,
-					SkipDeviceConnect::CHANNEL_PHONE,
-					$confirmation,
-				)
-			;
+			return false;
 		}
 		catch (SendException $exception)
 		{
 			$this->addErrors($exception->getErrors()->getValues());
-
-			return false;
-		}
-	}
-
-	public function changeAuthEmailAction(Email $email)
-	{
-		if (!Loader::includeModule('security'))
-		{
-			$this->addError(new Error('Module Security is not installed'));
-
-			return false;
-		}
-
-		return $this->forward(PushOtp::class, 'sendConfirmationEmail', ['email' => $email->getValue()]);
-	}
-
-	public function sendEmailConfirmationAction(Email $email)
-	{
-		if (!Loader::includeModule('security'))
-		{
-			$this->addError(new Error('Module Security is not installed'));
-
-			return [];
-		}
-
-		return $this->forward(PushOtp::class, 'sendConfirmationEmail', ['email' => $email->getValue()]);
-	}
-
-	/**
-	 * @throws SystemException|LoaderException
-	 */
-	public function confirmationEmailAction(string $code, string $signedData, ?string $flowId = null)
-	{
-		if (!Loader::includeModule('security'))
-		{
-			$this->addError(new Error('Module Security is not installed'));
-
-			return false;
-		}
-
-		$user = $this->getCurrentIntranetUser();
-		$confirmation = function () use ($code, $signedData): bool
-		{
-			$this->forward(PushOtp::class, 'confirmEmail', [
-				'code' => $code,
-				'signedData' => $signedData,
-			]);
-
-			return !$this->hasErrors();
-		};
-
-		return $user !== null && $flowId !== null
-			? $this->runSkipDeviceConnectConfirmation(
-				$user,
-				$flowId,
-				SkipDeviceConnect::CHANNEL_EMAIL,
-				$confirmation,
-			)
-			: $confirmation()
-		;
-	}
-
-	private function runSkipDeviceConnectConfirmation(
-		User $user,
-		string $flowId,
-		string $channel,
-		callable $confirmation,
-	): bool
-	{
-		$skipDeviceConnect = $this->createSkipDeviceConnectService();
-		try
-		{
-			return $skipDeviceConnect->runLocked(
-				$user,
-				function () use ($skipDeviceConnect, $user, $flowId, $channel, $confirmation): bool {
-					if (!$confirmation())
-					{
-						return false;
-					}
-
-					$skipDeviceConnect->confirmChannel($user, $flowId, $channel);
-
-					return true;
-				},
-			);
-		}
-		catch (SkipDeviceConnectLockException)
-		{
-			$this->addError(new Error('Unable to confirm OTP setup channel', 'SKIP_DEVICE_CONNECT_LOCK_FAILED'));
-
-			return false;
-		}
-		catch (StorageException)
-		{
-			$this->addError(new Error('Unable to save OTP setup channel', 'SKIP_DEVICE_CONNECT_STORAGE_FAILED'));
 
 			return false;
 		}
@@ -949,21 +373,6 @@ class Otp extends Controller
 		}
 
 		return $this->forward(PushOtp::class, 'sendSms');
-	}
-
-	/**
-	 * @throws SystemException|LoaderException
-	 */
-	public function sendAuthEmailAction(): ?array
-	{
-		if (!Loader::includeModule('security'))
-		{
-			$this->addError(new Error('Module Security is not installed'));
-
-			return [];
-		}
-
-		return $this->forward(PushOtp::class, 'sendEmail');
 	}
 
 	/**
@@ -1040,98 +449,25 @@ class Otp extends Controller
 		return (new PersonalOtp($user))->getOtpConfig();
 	}
 
-	public function logoutAllAction(
-		User $user,
-		string $keepTrustedDevice = 'N',
-		?string $backurl = null,
-	): ?array
+	public function logoutAllAction(User $user, string $keepTrustedDevice = 'N'): void
 	{
 		if (!$user->isCurrent())
 		{
 			$this->addError(new Error("No rights"));
 
-			return null;
+			return;
 		}
 
-		$logoutService = $this->createLogoutService($user);
+		$logoutService = new LogoutService($user);
 
 		if ($keepTrustedDevice === 'Y')
 		{
-			$logoutResult = $logoutService->logoutAllExceptTrustedDeviceWithResult();
+			$logoutService->logoutAllExceptTrustedDevice();
 		}
 		else
 		{
-			$logoutResult = $logoutService->logoutAllWithResult();
+			$logoutService->logoutAll();
 		}
-
-		if (!$logoutResult->isSuccess())
-		{
-			$this->addErrors($logoutResult->getErrors());
-
-			return null;
-		}
-
-		return [
-			'networkLogoutUrl' => $this->createNetworkLogoutUrlProvider()->getUrl(
-				(int)$user->getId(),
-				$backurl,
-			),
-		];
-	}
-
-	public function isTrustedAction(string $secretFingerprint): ?array
-	{
-		if ($this->getScope() !== Controller::SCOPE_REST)
-		{
-			$this->addError(new Error('The method is available over REST only', 'REST_ONLY'));
-
-			return null;
-		}
-
-		if (preg_match('/^[0-9a-fA-F]{64}$/D', $secretFingerprint) !== 1)
-		{
-			$this->addError(new Error('Malformed secret fingerprint', 'INVALID_FINGERPRINT'));
-
-			return null;
-		}
-
-		$user = $this->getCurrentIntranetUser();
-		if ($user === null)
-		{
-			$this->addError(new Error('Authentication is required', 'NOT_AUTHENTICATED'));
-
-			return null;
-		}
-
-		$result = $this->createTrustedDeviceCheckService()
-			->check($user, $secretFingerprint)
-		;
-
-		if (!$result->isSuccess())
-		{
-			$this->addErrors($result->getErrors());
-
-			return null;
-		}
-
-		return [
-			'isTrusted' => $result->getData()['isTrusted'],
-		];
-	}
-
-	protected function createTrustedDeviceCheckService(): TrustedDeviceCheckService
-	{
-		return new TrustedDeviceCheckService();
-	}
-
-	protected function createLogoutService(User $user): LogoutService
-	{
-		return new LogoutService($user);
-	}
-
-	protected function createNetworkLogoutUrlProvider(): NetworkLogoutUrlProvider
-	{
-		return new NetworkLogoutUrlProvider();
 	}
 
 	public function resetOtpSessionAction(): void

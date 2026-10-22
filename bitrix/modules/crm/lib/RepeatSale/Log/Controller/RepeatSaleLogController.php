@@ -8,8 +8,6 @@ use Bitrix\Crm\PhaseSemantics;
 use Bitrix\Crm\RepeatSale\Log\Entity\RepeatSaleLog;
 use Bitrix\Crm\RepeatSale\Log\Entity\RepeatSaleLogTable;
 use Bitrix\Crm\RepeatSale\Log\LogItem;
-use Bitrix\Crm\RepeatSale\Segment\Controller\RepeatSaleSegmentController;
-use Bitrix\Crm\RepeatSale\Segment\SegmentCode;
 use Bitrix\Crm\Traits\Singleton;
 use Bitrix\Main\Analytics\AnalyticsEvent;
 use Bitrix\Main\Application;
@@ -55,10 +53,10 @@ class RepeatSaleLogController
 		$repeatSaleLogItem->setUpdatedAt(new DateTime());
 		$repeatSaleLogItem->save();
 
-		$this->sendAnalytics($stageSemanticId, $repeatSaleLogItem->getSegmentId());
+		$this->sendAnalytics($stageSemanticId);
 	}
 
-	private function sendAnalytics(string $stageSemanticId, int $segmentId): void
+	private function sendAnalytics(string $stageSemanticId): void
 	{
 		$availableIds = [PhaseSemantics::SUCCESS, PhaseSemantics::FAILURE];
 		if (!in_array($stageSemanticId, $availableIds, true))
@@ -74,36 +72,15 @@ class RepeatSaleLogController
 
 		try
 		{
-			$event->setElement($stageSemanticId === PhaseSemantics::SUCCESS ? 'won' : 'lose');
-
-			$segmentAlias = $this->getSegmentAnalyticsAlias($segmentId);
-			if ($segmentAlias !== null)
-			{
-				$event->setP5('segment_' . $segmentAlias);
-			}
-
-			$event->send();
+			$event
+				->setElement($stageSemanticId === PhaseSemantics::SUCCESS ? 'won' : 'lose')
+				->send()
+			;
 		}
 		catch (\Exception $e)
 		{
 
 		}
-	}
-
-	private function getSegmentAnalyticsAlias(int $segmentId): ?string
-	{
-		if ($segmentId <= 0)
-		{
-			return null;
-		}
-
-		$code = RepeatSaleSegmentController::getInstance()->getById($segmentId)?->getCode();
-		if ($code === null || $code === '')
-		{
-			return null;
-		}
-
-		return SegmentCode::tryFrom($code)?->toAnalyticsAlias();
 	}
 
 	private function getFields(LogItem $logItem): array

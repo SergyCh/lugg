@@ -20,7 +20,6 @@ if (IsModuleInstalled('bizproc'))
 
 use Bitrix\Crm\Conversion\LeadConversionDispatcher;
 use Bitrix\Crm\Integrity\DuplicateControl;
-use Bitrix\Main\Web\Uri;
 
 global $USER_FIELD_MANAGER, $DB, $USER, $APPLICATION;
 $CCrmLead = new CCrmLead();
@@ -802,10 +801,13 @@ elseif(isset($_GET['delete']) && check_bitrix_sessid())
 		$_SESSION[$errorID] = $arResult['ERROR_MESSAGE'];
 
 		LocalRedirect(
-			(string)(new Uri(CComponentEngine::MakePathFromTemplate(
+			CHTTP::urlAddParams(
+				CComponentEngine::MakePathFromTemplate(
 					$arParams['PATH_TO_LEAD_EDIT'],
 					array('lead_id' => $arResult['ELEMENT']['ID'])
-				)))->addParams(array('error' => $errorID))
+				),
+				array('error' => $errorID)
+			)
 		);
 	}
 }

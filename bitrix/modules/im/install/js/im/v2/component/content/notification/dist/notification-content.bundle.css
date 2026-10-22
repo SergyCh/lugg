@@ -462,34 +462,6 @@
 	color: var(--im-color-accent-main-primary);
 }
 
-.bx-im-content-notification-item-content__links {
-	display: flex;
-	gap: 18px;
-	margin-top: 8px;
-}
-
-.bx-im-content-notification-item-content__link {
-	font-size: var(--im-font-size-lg);
-	line-height: var(--im-font-line-height-sm);
-	text-decoration: underline;
-	text-decoration-style: dashed;
-	text-underline-offset: 4px;
-}
-
-.bx-im-content-notification-item-content__link.--accent {
-	color: var(--im-color-accent-main-primary);
-	text-decoration-color: rgb(from var(--im-color-accent-main-primary) r g b / 0.4);
-}
-
-.bx-im-content-notification-item-content__link.--muted {
-	color: var(--im-notification-item-details__color_name);
-	text-decoration-color: rgb(from var(--im-notification-item-details__color_name) r g b / 0.4);
-}
-
-.bx-im-content-notification-item-content__link:hover {
-	text-decoration-style: solid;
-}
-
 .bx-im-content-notification-item-content__reaction {
 	width: 20px;
 	height: 20px;
@@ -752,7 +724,7 @@
 }
 
 
-.bx-im-content-notification-item-avatar__container .bx-im-legacy-avatar__container.--user .bx-im-legacy-avatar__icon {
+.bx-im-content-notification-item-avatar__container .bx-im-avatar__container.--user .bx-im-avatar__icon {
 	background-size: 28px 28px;
 	background-position: center;
 }
@@ -868,50 +840,6 @@
 	white-space: nowrap;
 }
 
-
-.bx-im-content-notification-market-app-install__tile {
-	display: flex;
-	align-items: center;
-	gap: var(--ui-space-inline-xs2);
-	padding: var(--ui-space-inset-xs);
-	border: 1px solid var(--ui-color-divider-default);
-	border-radius: var(--ui-border-radius-sm);
-	margin-top: var(--ui-space-stack-xs);
-}
-
-.bx-im-content-notification-market-app-install__tile-icon {
-	flex-shrink: 0;
-}
-
-.bx-im-content-notification-market-app-install__tile-info {
-	display: flex;
-	flex-direction: column;
-	gap: var(--ui-space-stack-3xs);
-	min-width: 0;
-}
-
-.bx-im-content-notification-market-app-install__tile-status {
-	display: flex;
-	align-items: center;
-	gap: var(--ui-space-inline-2xs);
-}
-
-.bx-im-content-notification-market-app-install__footer-text {
-	margin-top: var(--ui-space-stack-xs);
-	color: var(--ui-color-base-2);
-}
-
-.bx-im-content-notification-market-app-install__buttons {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--ui-space-inline-xs);
-	margin-top: var(--ui-space-stack-sm2);
-}
-
-.bx-im-content-notification-market-app-install__footer-text + .bx-im-content-notification-market-app-install__buttons
-{
-	margin-top: var(--ui-space-stack-xs);
-}
 
 :root {
 	--bx-im-content-notification-placeholder__avatar-background-color: #dfe0e3;

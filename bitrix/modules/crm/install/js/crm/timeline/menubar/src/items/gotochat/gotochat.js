@@ -1,14 +1,13 @@
+import { Button } from 'ui.buttons';
 import { ClientSelector, type Communication, type CommunicationItem } from 'crm.client-selector';
 import { Builder, Dictionary } from 'crm.integration.analytics';
 import { ConditionChecker, Types as SenderTypes } from 'crm.messagesender';
-import { ajax, Dom, Event, Loc, Tag, Text, Type } from 'main.core';
+import { ajax, Dom, Event, Loc, Runtime, Tag, Text, Type } from 'main.core';
 import { type BaseEvent, EventEmitter } from 'main.core.events';
 import { Loader } from 'main.loader';
 import { type Menu, type MenuItem, type MenuItemOptions, MenuManager } from 'main.popup';
 import { sendData } from 'ui.analytics';
-import { Button } from 'ui.buttons';
 import { Dialog } from 'ui.entity-selector';
-import { Dialog as EditorUnsavedChangesDialog, DialogBackground } from 'ui.system.dialog';
 import 'ui.icon-set.actions';
 import 'ui.icon-set.main';
 import 'ui.icon-set.social';
@@ -213,6 +212,14 @@ export default class GoToChat extends Item
 
 	createLayout(): HTMLElement
 	{
+		for (const tourString of this.getSetting('tours', []))
+		{
+			if (Type.isStringFilled(tourString))
+			{
+				Runtime.html(null, tourString);
+			}
+		}
+
 		return Tag.render`<div class="crm-entity-stream-content-new-detail crm-entity-stream-content-new-detail-gotochat --hidden --skeleton">
 			<div class="crm-entity-stream-content-new-detail-gotochat-container hidden">
 				<div class="crm-entity-stream-content-gotochat-settings-container">
@@ -830,11 +837,7 @@ export default class GoToChat extends Item
 
 		if (this.#isEntityInEditorMode())
 		{
-			const shouldContinueToChat = await this.#showEditorInEditModePopup();
-			if (!shouldContinueToChat)
-			{
-				return;
-			}
+			await this.#showEditorInEditModePopup();
 		}
 
 		if (!this.selectedClient && !this.hasClients)
@@ -912,7 +915,7 @@ export default class GoToChat extends Item
 		return (this.#getEntityEditor().getMode() === BX.UI.EntityEditorMode.edit);
 	}
 
-	async #showEditorInEditModePopup(): Promise<boolean>
+	async #showEditorInEditModePopup(): Promise
 	{
 		const { entityTypeId } = this.#getOwnerEntity();
 		const entityType = BX.CrmEntityType.resolveName(entityTypeId);
@@ -923,49 +926,24 @@ export default class GoToChat extends Item
 				: Loc.getMessage('CRM_TIMELINE_GOTOCHAT_EDITOR_HAVE_UNSAVED_CHANGES_TEXT')
 		);
 
-		const outcome = await new Promise((resolve) => {
-			const dialog = new EditorUnsavedChangesDialog({
-				content: Tag.render`<div data-testid="crm-timeline-gotochat-unsaved-dialog">${message}</div>`,
-				hasOverlay: true,
-				background: DialogBackground.vibrant,
-				centerButtons: [
-					new Button({
-						text: Loc.getMessage('CRM_TIMELINE_GOTOCHAT_EDITOR_HAVE_UNSAVED_CHANGES_SAVE_AND_CONTINUE'),
-						size: Button.Size.LARGE,
-						useAirDesign: true,
-						style: Button.AirStyle.FILLED,
-						dataset: { testid: 'crm-timeline-gotochat-save-continue-btn' },
-						onclick: () => {
-							resolve('saveAndLeave');
-							dialog.hide();
-						},
-					}),
-					new Button({
-						text: Loc.getMessage('CRM_TIMELINE_GOTOCHAT_EDITOR_HAVE_UNSAVED_CHANGES_FORCE_CONTINUE'),
-						size: Button.Size.LARGE,
-						useAirDesign: true,
-						style: Button.AirStyle.OUTLINE,
-						dataset: { testid: 'crm-timeline-gotochat-leave-without-saving-btn' },
-						onclick: () => {
-							resolve('leaveWithoutSaving');
-							dialog.hide();
-						},
-					}),
-				],
-				events: {
-					onHide: () => resolve('stay'),
+		return new Promise((resolve) => {
+			BX.UI.Dialogs.MessageBox.show({
+				modal: true,
+				message,
+				buttons: BX.UI.Dialogs.MessageBoxButtons.OK_CANCEL,
+				okCaption: Loc.getMessage('CRM_TIMELINE_GOTOCHAT_EDITOR_HAVE_UNSAVED_CHANGES_SAVE_AND_CONTINUE'),
+				onOk: (messageBox) => {
+					this.saveEntityEditor();
+					messageBox.close();
+					resolve();
+				},
+				cancelCaption: Loc.getMessage('CRM_TIMELINE_GOTOCHAT_EDITOR_HAVE_UNSAVED_CHANGES_FORCE_CONTINUE'),
+				onCancel: function(messageBox) {
+					messageBox.close();
+					resolve();
 				},
 			});
-
-			dialog.show();
 		});
-
-		if (outcome === 'saveAndLeave')
-		{
-			this.saveEntityEditor();
-		}
-
-		return (outcome !== 'stay');
 	}
 
 	saveEntityEditor(): void

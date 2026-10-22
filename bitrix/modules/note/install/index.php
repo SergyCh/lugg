@@ -1,6 +1,5 @@
 <?php
 
-use Bitrix\Main\Application;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Loader;
 use Bitrix\Main\ModuleManager;
@@ -95,16 +94,21 @@ class note extends CModule
 
 	public function InstallDB(): bool
 	{
-		global $APPLICATION;
+		global $DB, $APPLICATION;
 
-		$freshSchema = !Application::getConnection()->isTableExists('b_note_collection');
-
-		$migrationResult = $this->installMigrations();
-		if (!$migrationResult->isSuccess())
+		$freshSchema = false;
+		$installSqlFile = $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/' . $this->MODULE_ID . '/install/db/mysql/install.sql';
+		if (is_file($installSqlFile))
 		{
-			$APPLICATION->ThrowException(implode('<br>', $migrationResult->getErrorMessages()));
+			$errors = $DB->RunSQLBatch($installSqlFile);
+			if ($errors !== false)
+			{
+				$APPLICATION->ThrowException(implode('<br>', $errors));
 
-			return false;
+				return false;
+			}
+
+			$freshSchema = true;
 		}
 
 		ModuleManager::registerModule($this->MODULE_ID);
@@ -112,39 +116,89 @@ class note extends CModule
 		{
 			\Bitrix\Note\Internal\Access\Install\AccessInstaller::install();
 
-			// Before the welcome content, so that the head the cursors are parked at is the one the
-			// portal had before the install - the same baseline the updater writes. Nothing of the
-			// welcome content is stepped over by that order: it is written straight through the
-			// repositories and records no journal event at all, and an article that has only just
-			// appeared has no subscribers to deliver to in any case.
-			(new \Bitrix\Note\Internal\Setup\NotificationCursorInstaller())->install();
-
 			if ($freshSchema)
 			{
 				(new \Bitrix\Note\Internal\Setup\WelcomeContentInstaller())->install();
 			}
 		}
 
+		$eventManager = \Bitrix\Main\EventManager::getInstance();
+		$eventManager->registerEventHandler(
+			'pull',
+			'onGetDependentModule',
+			$this->MODULE_ID,
+			'\Bitrix\Note\Internal\Integration\Pull\PullSchema',
+			'onGetDependentModule',
+		);
+		$eventManager->registerEventHandler(
+			'mobile',
+			'onMobileMenuStructureBuilt',
+			$this->MODULE_ID,
+			'\Bitrix\Note\Infrastructure\Connector\Mobile',
+			'onMobileMenuStructureBuilt',
+		);
+
 		$this->InstallTemplateRules();
+		$this->InstallAgents();
+
+		return true;
+	}
+
+	public function InstallAgents(): bool
+	{
+		\CAgent::AddAgent(
+			name: 'Bitrix\Note\Infrastructure\Agent\RecycleBin\RecycleBinCleanupAgent::run();',
+			module: 'note',
+			interval: 7200,
+			next_exec: \ConvertTimeStamp(time() + \CTimeZone::GetOffset() + 600, 'FULL'),
+		);
+
+		return true;
+	}
+
+	public function UnInstallAgents(): bool
+	{
+		\CAgent::RemoveModuleAgents($this->MODULE_ID);
 
 		return true;
 	}
 
 	public function UnInstallDB(array $arParams = []): bool
 	{
-		global $APPLICATION;
+		global $DB, $APPLICATION;
 
-		$dropTables = (($arParams['save_tables'] ?? 'N') !== 'Y');
-
-		$migrationResult = $this->uninstallMigrations($dropTables);
-		if (!$migrationResult->isSuccess())
+		if (
+			(!array_key_exists('save_tables', $arParams) || $arParams['save_tables'] !== 'Y')
+			&& is_file(__DIR__ . '/db/mysql/uninstall.sql')
+		)
 		{
-			$APPLICATION->ThrowException(implode('<br>', $migrationResult->getErrorMessages()));
+			$errors = $DB->RunSQLBatch(__DIR__ . '/db/mysql/uninstall.sql');
+			if ($errors !== false)
+			{
+				$APPLICATION->ThrowException(implode('<br>', $errors));
 
-			return false;
+				return false;
+			}
 		}
 
+		$eventManager = \Bitrix\Main\EventManager::getInstance();
+		$eventManager->unregisterEventHandler(
+			'pull',
+			'onGetDependentModule',
+			$this->MODULE_ID,
+			'\Bitrix\Note\Internal\Integration\Pull\PullSchema',
+			'onGetDependentModule',
+		);
+		$eventManager->unregisterEventHandler(
+			'mobile',
+			'onMobileMenuStructureBuilt',
+			$this->MODULE_ID,
+			'\Bitrix\Note\Infrastructure\Connector\Mobile',
+			'onMobileMenuStructureBuilt',
+		);
+
 		$this->UnInstallTemplateRules();
+		$this->UnInstallAgents();
 
 		ModuleManager::unRegisterModule($this->MODULE_ID);
 

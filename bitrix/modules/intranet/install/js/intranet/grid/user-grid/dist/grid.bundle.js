@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Intranet = this.BX.Intranet || {};
-(function (exports, main_core, ui_avatar, ui_label, ui_dialogs_messagebox, ui_formElements_field, bitrix24_firstAdminGuard, intranet_fireEmployeeWizard, intranet_fireSystemUserWizard, ui_cnt, intranet_reinvite, ui_iconSet_main, ui_entitySelector, ui_hint, ui_iconSet_api_core, ui_system_chip, im_public) {
+(function (exports, main_core, ui_avatar, ui_label, ui_dialogs_messagebox, ui_formElements_field, bitrix24_firstAdminGuard, intranet_fireEmployeeWizard, ui_cnt, intranet_reinvite, ui_iconSet_main, ui_entitySelector, im_public) {
 	'use strict';
 
 	class BaseField {
@@ -54,7 +54,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 	class FullNameField extends BaseField {
 		render(params) {
 			const fullNameContainer = main_core.Tag.render`
-			<div class="user-grid_full-name-container">${this.#getFullNameLink(params.fullName, params.profileLink, params.userId)}</div>
+			<div class="user-grid_full-name-container">${this.#getFullNameLink(params.fullName, params.profileLink)}</div>
 		`;
 			if (params.position) {
 				main_core.Dom.append(this.#getPositionLabelContainer(main_core.Text.encode(params.position)), fullNameContainer);
@@ -73,9 +73,6 @@ this.BX.Intranet = this.BX.Intranet || {};
 					main_core.Dom.append(this.#getCollaberBalloonContainer(), fullNameContainer);
 					break;
 			}
-			if (params.isSystemUser === true) {
-				main_core.Dom.append(this.#getSystemUserLabelContainer(), fullNameContainer);
-			}
 			switch (params.inviteStatus) {
 				case 'INVITE_AWAITING_APPROVE':
 					main_core.Dom.append(this.#getWaitingConfirmationLabelContainer(), fullNameContainer);
@@ -86,15 +83,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 			}
 			this.appendToFieldNode(fullNameContainer);
 		}
-		#getFullNameLink(fullName, profileLink, userId) {
+		#getFullNameLink(fullName, profileLink) {
 			return main_core.Tag.render`
-			<a 
-				class="user-grid_full-name-label" 
-				href="${profileLink}" 
-				bx-tooltip-user-id="${userId}" 
-				bx-tooltip-context="b24"
-				bx-tooltip-mini-profile-direction="viewport"
-			>
+			<a class="user-grid_full-name-label" href="${profileLink}">
 				${fullName}
 			</a>
 		`;
@@ -118,18 +109,6 @@ this.BX.Intranet = this.BX.Intranet || {};
 				customClass: 'user-grid_label'
 			});
 			return label.render();
-		}
-		#getSystemUserLabelContainer() {
-			const label = new ui_label.Label({
-				text: main_core.Loc.getMessage('INTRANET_JS_CONTROL_BALLOON_SYSTEM_USER'),
-				color: ui_label.LabelColor.LIGHT,
-				fill: true,
-				size: ui_label.Label.Size.MD,
-				customClass: 'user-grid_label user-grid_system-user-label'
-			});
-			const node = label.render();
-			node.dataset.testid = 'intranet-user-grid-system-user-badge';
-			return node;
 		}
 		#getPositionLabelContainer(position) {
 			return main_core.Tag.render`<div class="user-grid_position-label">${position}</div>`;
@@ -202,18 +181,6 @@ this.BX.Intranet = this.BX.Intranet || {};
 		}
 	}
 
-	function showFireConfigFailure() {
-		ui_dialogs_messagebox.MessageBox.show({
-			title: main_core.Loc.getMessage('INTRANET_USER_LIST_GROUP_ACTION_FIRE_CONFIG_ERROR_TITLE'),
-			message: main_core.Loc.getMessage('INTRANET_USER_LIST_GROUP_ACTION_FIRE_CONFIG_ERROR_MESSAGE'),
-			buttons: ui_dialogs_messagebox.MessageBoxButtons.YES,
-			yesCaption: main_core.Loc.getMessage('INTRANET_USER_LIST_ACTION_UNDERSTOOD_BUTTON'),
-			onYes: messageBox => {
-				messageBox.close();
-			}
-		});
-	}
-
 	class GridManager {
 		static instances = [];
 		#grid;
@@ -260,11 +227,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 				}
 				return response;
 			}, response => {
-				const errors = (response?.errors ?? []).map(error => error.message);
-				if (errors.length > 0) {
-					ui_formElements_field.ErrorCollection.showSystemError(errors.join('<br>'));
-				}
-				throw response;
+				const errors = response.errors.map(error => error.message);
+				ui_formElements_field.ErrorCollection.showSystemError(errors.join('<br>'));
+				return response;
 			});
 		}
 		static reinviteAction(userId, isExtranetUser) {
@@ -284,12 +249,6 @@ this.BX.Intranet = this.BX.Intranet || {};
 					InviteAccessPopup.show();
 				}
 				return response;
-			}, response => {
-				const errors = (response?.errors ?? []).map(error => error.message);
-				if (errors.length > 0) {
-					ui_formElements_field.ErrorCollection.showSystemError(errors.join('<br>'));
-				}
-				throw response;
 			});
 		}
 		getGrid() {
@@ -339,73 +298,26 @@ this.BX.Intranet = this.BX.Intranet || {};
 				this.#grid.getLoader().show();
 				this.runFireWizard(userId).then(response => {
 					this.#grid.getLoader().hide();
-					this.showFireWizard(userId, action, params, response.data);
-				}).catch(() => {
-					this.#grid.getLoader().hide();
-					showFireConfigFailure();
-				});
-			} else if (action === 'restore' && params.requiresDepartmentSelection) {
-				this.#grid.getLoader().show();
-				main_core.ajax.runAction('intranet.v2.User.getVisitorData', {
-					data: {
-						userId
-					}
-				}).then(response => {
-					if (main_core.Type.isObjectLike(response.data)) {
-						return this.loadUserDepartmentPopup(userId, action, response.data).then(() => {
-							this.#grid.getLoader().hide();
-						});
-					}
-					this.#grid.getLoader().hide();
-					return null;
+					const wizard = new intranet_fireEmployeeWizard.FireEmployeeWizard({
+						...response.data,
+						onConfirm: data => {
+							intranet_fireEmployeeWizard.MoveWebhookRequest.send(userId, data).then(() => {
+								this.handleFirstAdminFireSingle(userId, params.userFullName, params.currentUserId, () => {
+									this.executeUserAction(userId, action, data);
+								});
+							}).catch(error => console.warn(error));
+						}
+					});
+					wizard.show();
 				}).catch(response => {
 					this.#grid.getLoader().hide();
-					const errors = response.errors?.map(error => error.message) ?? [];
-					if (errors.length > 0) {
-						ui_formElements_field.ErrorCollection.showSystemError(errors.join('<br>'));
-					}
+					console.warn(response);
 				});
 			} else {
 				this.confirmUser(action, () => {
 					this.executeUserAction(userId, action);
 				});
 			}
-		}
-		loadUserDepartmentPopup(userId, action, data) {
-			return main_core.Runtime.loadExtension('intranet.user.department-popup').then(exports => {
-				const departmentPopup = new exports.UserDepartmentPopup({
-					...data,
-					userType: 'visitor',
-					sendButtonCallback: departmentIds => this.executeUserAction(userId, action, {
-						departmentIds
-					})
-				});
-				departmentPopup.show();
-			});
-		}
-		showFireWizard(userId, action, params, config) {
-			const fireWithFirstAdminGuard = options => {
-				this.handleFirstAdminFireSingle(userId, params.userFullName, params.currentUserId, () => {
-					this.executeUserAction(userId, action, options);
-				});
-			};
-			intranet_fireSystemUserWizard.FireSystemUserWizard.showForConfig(config, {
-				onConfirm: () => {
-					fireWithFirstAdminGuard({
-						disableIntegrations: true
-					});
-				},
-				onFallback: () => {
-					new intranet_fireEmployeeWizard.FireEmployeeWizard({
-						...config,
-						onConfirm: data => {
-							intranet_fireEmployeeWizard.MoveWebhookRequest.send(userId, data).then(() => {
-								fireWithFirstAdminGuard(data);
-							}).catch(error => console.warn(error));
-						}
-					}).show();
-				}
-			});
 		}
 		handleFirstAdminFireSingle(userId, userFullName, currentUserId, fallbackAction) {
 			if (!this.isCloud || !this.isFirstAdminConfirmationEnabled) {
@@ -414,8 +326,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 			}
 			this.checkIfFirstAdmin(userId).then(isFirstAdmin => {
 				if (!isFirstAdmin) {
-					fallbackAction();
-					return;
+					throw new Error('User is not first admin');
 				}
 				const guard = new bitrix24_firstAdminGuard.FirstAdminGuard(userFullName || '', currentUserId || 0, userId);
 				guard.confirmAction('bitrix24.v2.FirstAdmin.FirstAdminRightsController.sendFireRequest', () => {
@@ -463,43 +374,34 @@ this.BX.Intranet = this.BX.Intranet || {};
 				}
 			});
 		}
-		executeFireAction(userId, action, options = {}) {
+		executeFireAction(userId, action) {
 			const row = this.#grid.getRows().getById(userId);
 			row?.stateLoad();
 			main_core.ajax.runAction(`intranet.v2.User.${action}`, {
 				data: {
-					userId,
-					disableIntegrations: options.disableIntegrations === true
+					userId
 				}
 			}).then(() => {
 				row?.update();
 			}).catch(response => {
 				row?.stateUnload();
-				const errors = (response?.errors ?? []).map(error => error.message);
-				if (errors.length > 0) {
-					ui_formElements_field.ErrorCollection.showSystemError(errors.join('<br>'));
-				}
+				const errors = response.errors.map(error => error.message);
+				ui_formElements_field.ErrorCollection.showSystemError(errors.join('<br>'));
 			});
 		}
-		executeRestoreAction(userId, action, options = {}) {
+		executeRestoreAction(userId, action) {
 			const row = this.#grid.getRows().getById(userId);
 			row?.stateLoad();
-			const data = {
-				userId
-			};
-			if (main_core.Type.isArray(options?.departmentIds)) {
-				data.departmentIds = options.departmentIds;
-			}
 			main_core.ajax.runAction('intranet.v2.User.restore', {
-				data
+				data: {
+					userId
+				}
 			}).then(() => {
 				row?.update();
 			}).catch(response => {
 				row?.stateUnload();
-				const errors = (response?.errors ?? []).map(error => error.message);
-				if (errors.length > 0) {
-					ui_formElements_field.ErrorCollection.showSystemError(errors.join('<br>'));
-				}
+				const errors = response.errors.map(error => error.message);
+				ui_formElements_field.ErrorCollection.showSystemError(errors.join('<br>'));
 			});
 		}
 		createHandlerByAction(action) {
@@ -631,7 +533,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 			button.renderTo(this.getFieldNode());
 		}
 		#updateData(data) {
-			if (!main_core.Type.isStringFilled(data.get('newEmail')) && !main_core.Type.isStringFilled(data.get('newPhone'))) {
+			if (!main_core.Type.isStringFilled(data.get('newEmail')) && !main_core.Type.isBoolean(data.get('newPhone'))) {
 				top.console.error('Empty new email or phone');
 				return;
 			}
@@ -639,8 +541,6 @@ this.BX.Intranet = this.BX.Intranet || {};
 			row?.stateLoad();
 			GridManager.reinviteCloudAction(data).then(response => {
 				row?.update();
-				row?.stateUnload();
-			}).catch(() => {
 				row?.stateUnload();
 			});
 		}
@@ -688,8 +588,6 @@ this.BX.Intranet = this.BX.Intranet || {};
 				button.setWaiting(true);
 				GridManager.reinviteAction(params.userId, params.isExtranet).then(() => {
 					button.setWaiting(false);
-				}).catch(() => {
-					button.setWaiting(false);
 				});
 			}
 		}
@@ -736,54 +634,6 @@ this.BX.Intranet = this.BX.Intranet || {};
 					}
 					this.appendToFieldNode(button);
 				});
-			}
-		}
-	}
-
-	const StatusDesign = {
-		enabled: ui_system_chip.ChipDesign.TintedSuccess,
-		update_required: ui_system_chip.ChipDesign.TintedWarning,
-		update_recommended: ui_system_chip.ChipDesign.Filled,
-		enable_required: ui_system_chip.ChipDesign.TintedAlert,
-		disabled: ui_system_chip.ChipDesign.TintedNoAccent
-	};
-	const otpHint = ui_hint.Hint.createInstance({
-		popupParameters: {
-			maxWidth: 350,
-			offsetLeft: 9,
-			offsetTop: 2,
-			bindOptions: {
-				forceBindPosition: true
-			}
-		}
-	});
-	class OtpStatusField extends BaseField {
-		render(params) {
-			const {
-				status,
-				label,
-				hint
-			} = params;
-			const design = StatusDesign[status] || StatusDesign.disabled;
-			const testId = `intranet-otp-user-list-otp-status-${status ?? 'disabled'}`;
-			const chip = new ui_system_chip.Chip({
-				text: label,
-				design,
-				size: ui_system_chip.ChipSize.Sm,
-				icon: ui_iconSet_api_core.Outline.QUESTION,
-				rounded: true
-			});
-			const chipElement = chip.render();
-			chipElement.setAttribute('data-testid', testId);
-			this.appendToFieldNode(chipElement);
-			if (hint) {
-				const iconElement = chipElement.querySelector('.ui-chip-icon');
-				if (iconElement) {
-					iconElement.setAttribute('data-hint', hint);
-					iconElement.setAttribute('data-hint-no-icon', '');
-					main_core.Event.bind(chipElement, 'mouseenter', () => otpHint.show(iconElement, hint, false, true));
-					main_core.Event.bind(chipElement, 'mouseleave', () => otpHint.hide(iconElement));
-				}
 			}
 		}
 	}
@@ -847,26 +697,17 @@ this.BX.Intranet = this.BX.Intranet || {};
 		}
 		handleSuccess(result) {
 			this.grid.reload();
-			const {
-				skippedActiveUsers,
-				skippedFiredUsers,
-				failedIntegrationUsers
-			} = result.data;
-			const showSkippedUsersPopup = () => {
-				if (!this.showPopups) {
-					return;
-				}
+			if (this.showPopups) {
+				const {
+					skippedActiveUsers,
+					skippedFiredUsers
+				} = result.data;
 				if (skippedActiveUsers && Object.keys(skippedActiveUsers).length > 0) {
 					this.showActiveUsersPopup(skippedActiveUsers);
 				} else if (skippedFiredUsers && Object.keys(skippedFiredUsers).length > 0) {
 					this.showFiredUsersPopup(skippedFiredUsers);
 				}
-			};
-			if (failedIntegrationUsers && Object.keys(failedIntegrationUsers).length > 0) {
-				this.showFailedIntegrationUsersPopup(failedIntegrationUsers, showSkippedUsersPopup);
-				return;
 			}
-			showSkippedUsersPopup();
 		}
 		handleError(result) {
 			this.grid.tableUnfade();
@@ -908,24 +749,10 @@ this.BX.Intranet = this.BX.Intranet || {};
 				}
 			});
 		}
-		showFailedIntegrationUsersPopup(failedUsers, onClose = null) {
-			ui_dialogs_messagebox.MessageBox.show({
-				title: main_core.Loc.getMessage('INTRANET_USER_LIST_GROUP_ACTION_INTEGRATION_FAILED_TITLE'),
-				message: this.getMessageWithProfileNames('INTRANET_USER_LIST_GROUP_ACTION_INTEGRATION_FAILED_MESSAGE', failedUsers),
-				buttons: ui_dialogs_messagebox.MessageBoxButtons.YES,
-				yesCaption: main_core.Loc.getMessage('INTRANET_USER_LIST_ACTION_UNDERSTOOD_BUTTON'),
-				onYes: messageBox => {
-					messageBox.close();
-					onClose?.();
-				}
-			});
-		}
 		getMessageWithProfileNames(messageCode, users) {
 			const maxDisplayCount = 5;
 			const userValues = Object.values(users);
-			const displayedNames = userValues.slice(0, maxDisplayCount).map(user => {
-				return main_core.Type.isString(user) ? user : user.fullName;
-			});
+			const displayedNames = userValues.slice(0, maxDisplayCount);
 			const remainingCount = userValues.length - maxDisplayCount;
 			const namesString = displayedNames.join(', ');
 			if (displayedNames.length < 2 && remainingCount < 1) {
@@ -963,70 +790,29 @@ this.BX.Intranet = this.BX.Intranet || {};
 			return 'fire';
 		}
 		execute() {
-			this.grid.tableFade();
-			intranet_fireSystemUserWizard.SystemUserConfigProvider.fetchForList(this.collectFireFields()).then(response => {
-				this.grid.tableUnfade();
-				this.showConfirmation(response?.data);
-			}).catch(() => {
-				this.grid.tableUnfade();
-				this.showConfigFailure();
-			});
-		}
-		showConfirmation(config) {
-			if (!this.showPopups) {
-				this.executeAfterConfirmation(intranet_fireSystemUserWizard.FireSystemUserWizard.hasSystemUsers(config));
-				return;
+			const confirmationPopup = this.showPopups ? this.getConfirmationPopup() : null;
+			if (confirmationPopup) {
+				confirmationPopup.setOkCallback(() => {
+					confirmationPopup.close();
+					this.executeAfterConfirmation();
+				});
+				confirmationPopup.show();
+			} else {
+				this.executeAfterConfirmation();
 			}
-			intranet_fireSystemUserWizard.FireSystemUserWizard.showForListConfig(config, {
-				onConfirm: () => {
-					this.executeAfterConfirmation(true);
-				},
-				onFallback: () => {
-					this.showDefaultConfirmation();
-				}
-			});
 		}
-		showDefaultConfirmation() {
-			const confirmationPopup = this.getConfirmationPopup();
-			confirmationPopup.setOkCallback(() => {
-				confirmationPopup.close();
-				this.executeAfterConfirmation(false);
-			});
-			confirmationPopup.show();
-		}
-		showConfigFailure() {
-			showFireConfigFailure();
-		}
-		collectFireFields() {
-			const selectedRows = this.selectedUsers ?? this.grid.getRows().getSelectedIds();
-			const isSelectedAllRows = this.grid.getRows().isAllSelected() ? 'Y' : 'N';
-			return {
-				userIds: selectedRows,
-				isSelectedAllRows,
-				filter: this.userFilter
-			};
-		}
-		sendActionRequest(disableIntegrations = false) {
-			this.grid.tableFade();
-			main_core.ajax.runAction(this.getAjaxMethod(), {
-				data: {
-					fields: this.collectFireFields(),
-					disableIntegrations: disableIntegrations === true
-				}
-			}).then(result => this.handleSuccess(result)).catch(result => this.handleError(result));
-		}
-		executeAfterConfirmation(disableIntegrations = false) {
+		executeAfterConfirmation() {
 			if (this.firstAdminId) {
 				const selectedRows = this.selectedUsers ?? this.grid.getRows().getSelectedIds();
 				const isFirstAdminSelected = selectedRows.some(userId => Number(userId) === Number(this.firstAdminId));
 				if (isFirstAdminSelected) {
-					this.handleFirstAdminFire(disableIntegrations);
+					this.handleFirstAdminFire();
 					return;
 				}
 			}
-			this.sendActionRequest(disableIntegrations);
+			this.sendActionRequest();
 		}
-		handleFirstAdminFire(disableIntegrations = false) {
+		handleFirstAdminFire() {
 			const guard = new bitrix24_firstAdminGuard.FirstAdminGuard(this.currentUserName || '', this.currentUserId || 0, this.firstAdminId);
 			guard.confirmAction('bitrix24.v2.FirstAdmin.FirstAdminRightsController.sendFireRequest', () => {
 				main_core.ajax.runAction('bitrix24.v2.FirstAdmin.FirstAdminRightsController.sendFireRequest', {
@@ -1054,14 +840,14 @@ this.BX.Intranet = this.BX.Intranet || {};
 				const nonFirstAdminUsers = selectedRows.filter(userId => Number(userId) !== Number(this.firstAdminId));
 				if (nonFirstAdminUsers.length > 0) {
 					this.selectedUsers = nonFirstAdminUsers;
-					this.sendActionRequest(disableIntegrations);
+					this.sendActionRequest();
 				} else {
 					this.grid.reload();
 				}
 			}, () => {
 				const selectedRows = this.selectedUsers ?? this.grid.getRows().getSelectedIds();
 				this.selectedUsers = selectedRows.filter(id => Number(id) !== Number(this.firstAdminId));
-				this.sendActionRequest(disableIntegrations);
+				this.sendActionRequest();
 			});
 		}
 		getConfirmationPopup() {
@@ -1264,15 +1050,6 @@ this.BX.Intranet = this.BX.Intranet || {};
 			}
 			this.unselectRows(this.grid);
 		}
-		handleError(result) {
-			this.grid.tableUnfade();
-			this.unselectRows(this.grid);
-			console.error(result);
-			if (this.showPopups && Type.isArrayFilled(result.errors)) {
-				const errors = result.errors.map(error => error.message);
-				ui_formElements_field.ErrorCollection.showSystemError(errors.join('<br>'));
-			}
-		}
 		showWaitingUsersPopup(waitingUsers) {
 			ui_dialogs_messagebox.MessageBox.show({
 				title: main_core.Loc.getMessage('INTRANET_USER_LIST_GROUP_ACTION_ALREADY_ACCEPT_INVITE_TITLE'),
@@ -1457,9 +1234,8 @@ this.BX.Intranet = this.BX.Intranet || {};
 	exports.EmployeeField = EmployeeField;
 	exports.FullNameField = FullNameField;
 	exports.GridManager = GridManager;
-	exports.OtpStatusField = OtpStatusField;
 	exports.Panel = Panel;
 	exports.PhotoField = PhotoField;
 
-})(this.BX.Intranet.UserList = this.BX.Intranet.UserList || {}, BX, BX.UI, BX.UI, BX.UI.Dialogs, BX.UI.FormElements, BX.Bitrix24, BX.Intranet, BX.Intranet, BX.UI, BX.Intranet.Reinvite, window, BX.UI.EntitySelector, BX.UI, BX.UI.IconSet, BX.UI.System.Chip, BX.Messenger.v2.Lib);
+})(this.BX.Intranet.UserList = this.BX.Intranet.UserList || {}, BX, BX.UI, BX.UI, BX.UI.Dialogs, BX.UI.FormElements, BX.Bitrix24, BX.Intranet, BX.UI, BX.Intranet.Reinvite, window, BX.UI.EntitySelector, BX.Messenger.v2.Lib);
 //# sourceMappingURL=grid.bundle.js.map

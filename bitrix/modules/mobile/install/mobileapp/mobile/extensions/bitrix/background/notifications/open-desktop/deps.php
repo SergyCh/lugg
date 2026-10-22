@@ -3,10 +3,9 @@
 return [
 	'extensions' => [
 		'analytics',
-		'background/notifications/base',
-		'loc',
 		'push/listener',
+		'background/notifications/base',
 		'qrauth',
-		'qrauth/utils',
+		'loc',
 	],
 ];

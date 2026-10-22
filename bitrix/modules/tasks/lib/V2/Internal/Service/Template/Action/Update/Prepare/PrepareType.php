@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Bitrix\Tasks\V2\Internal\Service\Template\Action\Update\Prepare;
 
-use Bitrix\Main\Localization\Loc;
 use Bitrix\Tasks\Control\Handler\Exception\TemplateFieldValidateException;
-use Bitrix\Tasks\V2\Internal\Entity\Template\TypeDictionary;
+use CTaskTemplates;
 
 class PrepareType implements PrepareFieldInterface
 {
@@ -17,27 +16,18 @@ class PrepareType implements PrepareFieldInterface
 			return $fields;
 		}
 
-		$newTemplateType = (int)$fields['TPARAM_TYPE'];
-		$currentTemplateType = $fullTemplateData['TPARAM_TYPE'] ?? null;
-		if ($newTemplateType !== (int)$currentTemplateType)
+		if ((int)$fields['TPARAM_TYPE'] !== (int)$fullTemplateData['TPARAM_TYPE'])
 		{
 			throw new TemplateFieldValidateException('You can not change TYPE of an existing template');
 		}
 
-		if (!in_array($newTemplateType, [TypeDictionary::USUAL, TypeDictionary::NEW_USERS], true))
+		if ((int)$fields['TPARAM_TYPE'] !== CTaskTemplates::TYPE_FOR_NEW_USER)
 		{
 			throw new TemplateFieldValidateException('Unknown template type id passed');
 		}
 
-		if ((int)$currentTemplateType === TypeDictionary::NEW_USERS)
+		if ((int)($fullTemplateData['TPARAM_TYPE'] ?? null) === CTaskTemplates::TYPE_FOR_NEW_USER)
 		{
-			if ((int)($fields['BASE_TEMPLATE_ID'] ?? 0) > 0)
-			{
-				throw new TemplateFieldValidateException(
-					Loc::getMessage('TASKS_TEMPLATE_FOR_NEW_USER_CANNOT_BE_SUBTEMPLATE'),
-				);
-			}
-
 			$fields['BASE_TEMPLATE_ID'] = '';
 			$fields['REPLICATE_PARAMS'] = [];
 			$fields['RESPONSIBLE_ID'] = '0';

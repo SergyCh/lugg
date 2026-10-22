@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_TIMELINE_OPEN_LINE_NAME"] = "Buka Saluran";
+$MESS["CRM_TIMELINE_SCHEDULED_TITLE2"] = "Perkara untuk dilakukan";
+$MESS["CRM_TIMELINE_TIME_JUST_NOW"] = "Baru tadi";
+$MESS["M_CRM_TIMELINE_CANCEL"] = "Batal";
+$MESS["M_CRM_TIMELINE_COMMON_ERROR_OK_BUTTON"] = "OK";
+$MESS["M_CRM_TIMELINE_SAVE"] = "Simpan";
+$MESS["M_CRM_TIMELINE_SAVING"] = "Menyimpan...";

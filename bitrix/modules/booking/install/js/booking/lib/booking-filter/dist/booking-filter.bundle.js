@@ -4,76 +4,45 @@ this.BX.Booking = this.BX.Booking || {};
 (function (exports, main_core, booking_const, booking_core) {
 	'use strict';
 
-	var CounterDictionary;
-	(function (CounterDictionary) {
-		CounterDictionary["D"] = "booking_delayed";
-		CounterDictionary["AC"] = "booking_unconfirmed";
-	})(CounterDictionary || (CounterDictionary = {}));
-	var ConfirmedFilterValue;
-	(function (ConfirmedFilterValue) {
-		ConfirmedFilterValue[ConfirmedFilterValue["Y"] = 1] = "Y";
-		ConfirmedFilterValue[ConfirmedFilterValue["N"] = 0] = "N";
-	})(ConfirmedFilterValue || (ConfirmedFilterValue = {}));
-
+	const CounterDictionary = Object.freeze({
+		BookingDelayed: 'booking_delayed',
+		BookingUnconfirmed: 'booking_unconfirmed'
+	});
 	class BookingFilter {
-		store = null;
-		get $store() {
-			if (!this.store) {
-				this.store = booking_core.Core.getStore();
-			}
-			return this.store;
-		}
 		prepareFilter(fields, withinMonth = false) {
-			const isWeekMode = this.$store.getters[`${booking_const.Model.Interface}/isWeekMode`];
-			const periodStartTs = this.getPeriodStartTs(withinMonth, isWeekMode);
-			const periodEndTs = this.getPeriodEndTs(periodStartTs, withinMonth, isWeekMode);
+			const dateTs = booking_core.Core.getStore().getters[`${booking_const.Model.Interface}/${withinMonth ? 'viewDateTs' : 'selectedDateTs'}`];
+			const date = new Date(dateTs);
 			const filter = {
 				WITHIN: {
-					DATE_FROM: periodStartTs / 1000,
-					DATE_TO: periodEndTs / 1000
+					DATE_FROM: date.getTime() / 1000,
+					DATE_TO: withinMonth ? date.setMonth(date.getMonth() + 1) / 1000 : date.setDate(date.getDate() + 1) / 1000
 				}
 			};
-			return this.appendEntityFilters(filter, fields);
-		}
-		getPeriodStartTs(withinMonth, isWeekMode) {
-			if (withinMonth) {
-				return this.$store.getters[`${booking_const.Model.Interface}/viewDateTs`];
+			if (main_core.Type.isArrayFilled(fields.CREATED_BY)) {
+				filter.CREATED_BY = fields.CREATED_BY.map(id => Number(id));
 			}
-			if (isWeekMode) {
-				return this.$store.getters[`${booking_const.Model.Interface}/selectedFirstDayPeriodTs`];
+			if (main_core.Type.isArrayFilled(fields.CONTACT)) {
+				filter.CRM_CONTACT_ID = fields.CONTACT.map(id => Number(id));
 			}
-			return this.$store.getters[`${booking_const.Model.Interface}/selectedDateTs`];
-		}
-		getPeriodEndTs(periodStartTs, withinMonth, isWeekMode) {
-			const periodEndDate = new Date(periodStartTs);
-			if (withinMonth) {
-				return periodEndDate.setMonth(periodEndDate.getMonth() + 1);
+			if (main_core.Type.isArrayFilled(fields.COMPANY)) {
+				filter.CRM_COMPANY_ID = fields.COMPANY.map(id => Number(id));
 			}
-			return periodEndDate.setDate(periodEndDate.getDate() + (isWeekMode ? booking_const.Grid.Duration.Week : booking_const.Grid.Duration.Day));
-		}
-		appendEntityFilters(filter, fields) {
-			const result = {
-				...filter
-			};
-			if (main_core.Type.isArrayFilled(fields.CREATED_BY) && fields.CREATED_BY) {
-				result.CREATED_BY = fields.CREATED_BY.map(id => Number(id));
-			}
-			if (main_core.Type.isArrayFilled(fields.CONTACT) && fields.CONTACT) {
-				result.CRM_CONTACT_ID = fields.CONTACT.map(id => Number(id));
-			}
-			if (main_core.Type.isArrayFilled(fields.COMPANY) && fields.COMPANY) {
-				result.CRM_COMPANY_ID = fields.COMPANY.map(id => Number(id));
-			}
-			if (main_core.Type.isArrayFilled(fields.RESOURCE) && fields.RESOURCE) {
-				result.RESOURCE_ID = fields.RESOURCE.map(id => Number(id));
+			if (main_core.Type.isArrayFilled(fields.RESOURCE)) {
+				filter.RESOURCE_ID = fields.RESOURCE.map(id => Number(id));
 			}
 			if (fields.CONFIRMED) {
-				result.IS_CONFIRMED = ConfirmedFilterValue[fields.CONFIRMED];
+				filter.IS_CONFIRMED = {
+					Y: 1,
+					N: 0
+				}[fields.CONFIRMED];
 			}
 			if (fields.REQUIRE_ATTENTION) {
-				result.HAS_COUNTER_OF_TYPE = CounterDictionary[fields.REQUIRE_ATTENTION];
+				filter.HAS_COUNTER_OF_TYPE = {
+					D: CounterDictionary.BookingDelayed,
+					AC: CounterDictionary.BookingUnconfirmed
+				}[fields.REQUIRE_ATTENTION];
 			}
-			return result;
+			return filter;
 		}
 	}
 	const bookingFilter = new BookingFilter();

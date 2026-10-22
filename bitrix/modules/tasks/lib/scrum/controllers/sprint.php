@@ -65,24 +65,6 @@ class Sprint extends Controller
 			return false;
 		}
 
-		$sprintId = (int)($post['sprintId'] ?? 0);
-		if ($sprintId)
-		{
-			$sprintService = new SprintService();
-			$sprint = $sprintService->getSprintById($sprintId);
-			if ($sprint->getGroupId() !== $groupId)
-			{
-				$this->errorCollection->setError(
-					new Error(
-						Loc::getMessage('TSSC_ERROR_ACCESS_DENIED'),
-						self::ERROR_ACCESS_DENIED
-					)
-				);
-
-				return false;
-			}
-		}
-
 		return parent::processBeforeAction($action);
 	}
 
@@ -360,7 +342,7 @@ class Sprint extends Controller
 
 		$groupId = (is_numeric($post['groupId']) ? (int) $post['groupId'] : 0);
 
-		$sprintService = new SprintService($userId);
+		$sprintService = new SprintService();
 
 		if (!$sprintService->canStartSprint($userId, $groupId))
 		{

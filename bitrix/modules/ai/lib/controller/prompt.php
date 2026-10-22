@@ -136,7 +136,7 @@ class Prompt extends Controller
 
 		if (!$promptCreateResult->isSuccess())
 		{
-			$event->send(Status::ERROR, $requestDTO->userCreatorId);
+			$event->send(Status::ERROR);
 			$this->addErrors($promptCreateResult->getErrors());
 
 			return [];
@@ -147,13 +147,13 @@ class Prompt extends Controller
 		$shareCreateResult = $shareService->create($requestDTO);
 		if (!$shareCreateResult->isSuccess())
 		{
-			$event->send(Status::ERROR, $requestDTO->userCreatorId);
+			$event->send(Status::ERROR);
 			$this->addErrors($shareCreateResult->getErrors());
 
 			return [];
 		}
 
-		$event->send(Status::SUCCESS, $requestDTO->userCreatorId);
+		$event->send(Status::SUCCESS);
 
 		return [
 			"code" => $requestDTO->promptCode
@@ -184,7 +184,7 @@ class Prompt extends Controller
 
 		if (!$updateResult->isSuccess())
 		{
-			$event->send(Status::ERROR, $requestDTO->userCreatorId);
+			$event->send(Status::ERROR);
 
 			return;
 		}
@@ -194,14 +194,14 @@ class Prompt extends Controller
 
 		if (!$createResult->isSuccess())
 		{
-			$event->send(Status::ERROR, $requestDTO->userCreatorId);
+			$event->send(Status::ERROR);
 
 			return;
 		}
 
 		$ownerService->unsetDeletedFlagsForUsers($requestDTO->usersIdsInAccessCodes, $requestDTO->promptId);
 
-		$event->send(Status::SUCCESS, $requestDTO->userCreatorId);
+		$event->send(Status::SUCCESS);
 	}
 
 	/**

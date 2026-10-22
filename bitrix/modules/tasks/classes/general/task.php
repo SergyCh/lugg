@@ -3764,9 +3764,9 @@ class CTasks
 						$scrumJoin = " INNER JOIN {$scrumEntityTableName} {$joinAlias}BTSE
 							ON {$joinAlias}BTSE.GROUP_ID = {$sourceAlias}.GROUP_ID
 						";
-						if (!empty($filter['SCRUM_ENTITY_IDS']) && is_array($filter['SCRUM_ENTITY_IDS']))
+						if (isset($filter['SCRUM_ENTITY_IDS']))
 						{
-							$entityIds = array_map('intval', $filter['SCRUM_ENTITY_IDS']);
+							$entityIds = $filter['SCRUM_ENTITY_IDS'];
 							$scrumJoin .= "AND {$joinAlias}BTSE.ID IN (" . implode(', ', $entityIds) . ")";
 						}
 
@@ -5391,7 +5391,7 @@ class CTasks
 	{
 		global $DB;
 
-		if (!CModule::IncludeModule('forum') || !CModule::IncludeModule('search'))
+		if (!CModule::IncludeModule('forum'))
 		{
 			return;
 		}
@@ -5404,6 +5404,14 @@ class CTasks
 			return;
 		}
 
+		CSearch::ChangePermission('forum', $permissions, false, $forumTopic['FORUM_ID'], $topicId);
+
+		$forumMessageResult = $DB->Query("SELECT ID FROM b_forum_message WHERE TOPIC_ID = {$topicId}");
+		while ($message = $forumMessageResult->Fetch())
+		{
+			CSearch::ChangeSite('forum', [$siteId => $path], $message['ID']);
+		}
+
 		$params = [
 			'feature_id' => "S{$entityType}_{$entityId}_{$feature}_{$operation}",
 			'socnet_user' => $entityId,
@@ -5411,11 +5419,7 @@ class CTasks
 
 		CSearch::ChangeIndex(
 			'forum',
-			[
-				'PERMISSIONS' => $permissions,
-				'SITE_ID' => [$siteId => $path],
-				'PARAMS' => $params,
-			],
+			['PARAMS' => $params],
 			false,
 			$forumTopic['FORUM_ID'],
 			$topicId

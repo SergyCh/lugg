@@ -1,16 +1,8 @@
 <?php
 
-use Bitrix\Main\Application;
-use Bitrix\Main\UserTable;
-use Bitrix\Main\Result;
 use Bitrix\Main\Security\Sign;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Main\Web\HttpClient;
-use Bitrix\Main\Web\Uri;
-use Bitrix\Pull\Config;
-use Bitrix\Pull\JsonRpcTransport;
-use Bitrix\Pull\ProtobufTransport;
-use Bitrix\Pull\Model\ChannelTable;
+use Bitrix\Main\UserTable;
 
 class CPullChannel
 {
@@ -65,7 +57,7 @@ class CPullChannel
 		$channelType = (string)$channelType ?: self::TYPE_PRIVATE;
 		$lockId = self::getLockKey($userId, $channelType);
 
-		$cached = self::$staticCache[$lockId] ?? null;
+		$cached = self::$staticCache[$lockId];
 		if ($cached && !self::isExpired($cached['CHANNEL_DT']))
 		{
 			return $cached;
@@ -86,7 +78,7 @@ class CPullChannel
 			return $result;
 		}
 
-		$connection = Application::getConnection();
+		$connection = \Bitrix\Main\Application::getConnection();
 		if (!$connection->lock($lockId, 2))
 		{
 			trigger_error("Could not get lock for creating a new channel", E_USER_WARNING);
@@ -153,10 +145,10 @@ class CPullChannel
 	 * and warms self::$staticCache with the results so subsequent per-user Get() calls in the same request are cache-hits.
 	 *
 	 * @param int[] $userIds
-	 * @param string|null $channelType
+	 * @param string $channelType
 	 * @return array<int, array{CHANNEL_ID: string, CHANNEL_PUBLIC_ID: ?string, CHANNEL_TYPE: string, CHANNEL_DT: int, LAST_ID: int}>
 	 */
-	public static function getMany(array $userIds, ?string $channelType = self::TYPE_PRIVATE): array
+	public static function getMany(array $userIds, string $channelType = self::TYPE_PRIVATE): array
 	{
 		if (!CPullOptions::GetQueueServerStatus())
 		{
@@ -195,7 +187,7 @@ class CPullChannel
 		// per-user Get(), which knows how to issue/renew shared channels.
 		$realUsers = array_values(array_filter($missing, static fn (int $uid): bool => $uid > 0));
 
-		$rows = $realUsers === [] ? [] : ChannelTable::getList([
+		$rows = $realUsers === [] ? [] : \Bitrix\Pull\Model\ChannelTable::getList([
 			'select' => [
 				'USER_ID',
 				'CHANNEL_ID',
@@ -308,7 +300,7 @@ class CPullChannel
 
 	public static function SignChannel($channelId)
 	{
-		$signatureKey = Config::getSignatureKey();
+		$signatureKey = \Bitrix\Pull\Config::getSignatureKey();
 		if (!is_string($channelId))
 		{
 			trigger_error("Channel ID must be the string", E_USER_WARNING);
@@ -325,7 +317,7 @@ class CPullChannel
 
 	public static function SignPublicChannel($channelId)
 	{
-		$signatureKey = Config::getSignatureKey();
+		$signatureKey = \Bitrix\Pull\Config::getSignatureKey();
 		if ($signatureKey === "" || !is_string($channelId))
 		{
 			return "";
@@ -343,7 +335,7 @@ class CPullChannel
 	{
 		if(!$signatureKey)
 		{
-			$signatureKey = Config::getSignatureKey();
+			$signatureKey = \Bitrix\Pull\Config::getSignatureKey();
 		}
 		$signatureAlgo = \CPullOptions::GetSignatureAlgorithm();
 		$hmac = new Sign\HmacAlgorithm();
@@ -355,9 +347,9 @@ class CPullChannel
 	}
 
 	// create a channel for the user
-	public static function Add(int $userId, string $channelId, string $publicChannelId, string $channelType = self::TYPE_PRIVATE): Result
+	public static function Add(int $userId, string $channelId, string $publicChannelId, string $channelType = self::TYPE_PRIVATE): \Bitrix\Main\Result
 	{
-		$result = new Result();
+		$result = new \Bitrix\Main\Result();
 
 		$channelFields = [
 			'USER_ID' => $userId,
@@ -377,9 +369,9 @@ class CPullChannel
 		return $result;
 	}
 
-	private static function Update(int $userId, string $prevChannelId, string $channelId, string $publicChannelId, string $channelType = self::TYPE_PRIVATE) : Result
+	private static function Update(int $userId, string $prevChannelId, string $channelId, string $publicChannelId, string $channelType = self::TYPE_PRIVATE) :\Bitrix\Main\Result
 	{
-		$result = new Result();
+		$result = new \Bitrix\Main\Result();
 		$updateResult = \Bitrix\Pull\ChannelTable::updateByFilter(
 			[
 				'=USER_ID' => $userId,
@@ -409,7 +401,7 @@ class CPullChannel
 	// before removing need to send a message to change channel
 	public static function Delete($channelId)
 	{
-		global $DB;
+		global $DB, $CACHE_MANAGER;
 
 		$strSql = "SELECT ID, USER_ID, CHANNEL_TYPE FROM b_pull_channel WHERE CHANNEL_ID = '".$DB->ForSQL($channelId)."'";
 		$res = $DB->Query($strSql);
@@ -454,7 +446,7 @@ class CPullChannel
 
 	public static function DeleteByUser($userId, $channelId = null, $channelType = self::TYPE_PRIVATE)
 	{
-		global $DB;
+		global $DB, $CACHE_MANAGER;
 
 		$userId = intval($userId);
 		if ($userId == 0 && $channelType == self::TYPE_PRIVATE)
@@ -511,46 +503,6 @@ class CPullChannel
 		CPullStack::AddByChannel($channelId, $arMessage);
 
 		return true;
-	}
-
-	/**
-	 * Terminates the users' channels in bulk: one chunked DELETE, no per-user `channel_expire`
-	 * (that command accompanies rotation, not termination). Delivery stops with the rows;
-	 * callers must notify clients BEFORE calling if they need an immediate reaction.
-	 *
-	 * User channels only: USER_ID=0 (shared channel) is skipped — a shared channel needs a
-	 * replacement on removal, use {@see self::DeleteByUser()} for it. An empty $channelType
-	 * matches legacy ''/NULL rows, mirroring DeleteByUser().
-	 *
-	 * @param int[] $userIds
-	 */
-	public static function DeleteByUsers(array $userIds, string $channelType = self::TYPE_PRIVATE): void
-	{
-		$userIds = array_values(array_unique(array_filter(
-			array_map('intval', $userIds),
-			static fn (int $userId): bool => $userId > 0,
-		)));
-		if ($userIds === [])
-		{
-			return;
-		}
-
-		$connection = Application::getConnection();
-		$channelTypeSql = $channelType === ''
-			? "(CHANNEL_TYPE = '' OR CHANNEL_TYPE IS NULL)"
-			: "CHANNEL_TYPE = '" . $connection->getSqlHelper()->forSql($channelType) . "'";
-		foreach (array_chunk($userIds, 500) as $chunk)
-		{
-			$ids = implode(',', $chunk);
-			$connection->queryExecute(
-				"DELETE FROM b_pull_channel WHERE USER_ID IN ({$ids}) AND {$channelTypeSql}"
-			);
-		}
-
-		foreach ($userIds as $userId)
-		{
-			unset(self::$staticCache[self::getLockKey($userId, $channelType)]);
-		}
 	}
 
 	public static function Send($channelId, $message, $options = array())
@@ -659,7 +611,9 @@ class CPullChannel
 			}
 		}
 
-		$httpClient = new HttpClient([
+		$postdata = CHTTP::PrepareData($message);
+
+		$httpClient = new \Bitrix\Main\Web\HttpClient([
 			"socketTimeout" => (int)$options["timeout"],
 			"streamTimeout" => (int)$options["timeout"],
 			"waitResponse" => !$options["dont_wait_answer"]
@@ -668,16 +622,16 @@ class CPullChannel
 		{
 			$httpClient->setHeader("Message-Expiry", (int)$options["expiry"]);
 		}
-		$url = Config::getPublishUrl($channelId);
+		$url = \Bitrix\Pull\Config::getPublishUrl($channelId);
 		if(CPullOptions::IsServerShared())
 		{
-			$signature = static::GetSignature($message);
-			$url = (string)(new Uri($url))->addParams(["signature" => $signature]);
+			$signature = static::GetSignature($postdata);
+			$url = \CHTTP::urlAddParams($url, ["signature" => $signature]);
 		}
 
 		$httpClient->disableSslVerification();//todo: remove
 
-		$sendResult = $httpClient->query($options["method"], $url, $message);
+		$sendResult = $httpClient->query($options["method"], $url, $postdata);
 
 		if ($sendResult)
 		{
@@ -729,7 +683,7 @@ class CPullChannel
 	{
 		global $DB;
 
-		$connection = Application::getConnection();
+		$connection = \Bitrix\Main\Application::getConnection();
 		$sqlHelper = $connection->getSqlHelper();
 		$sqlDateFunction = $sqlHelper->addSecondsToDateTime(-13 * 3600);
 
@@ -743,7 +697,7 @@ class CPullChannel
 		{
 			$lockId = self::getLockKey((int)$arRes['USER_ID'], $arRes['CHANNEL_TYPE']);
 
-			if ($connection->lock($lockId))
+			if ($connection->lock($lockId, 0))
 			{
 				self::DeleteByUser($arRes['USER_ID'], $arRes['CHANNEL_ID'], $arRes['CHANNEL_TYPE']);
 				$connection->unlock($lockId);
@@ -810,10 +764,10 @@ class CPullChannel
 			$arOnline[$agentUserId] = $agentUserId;
 		}
 
-		if (Config::isJsonRpcUsed())
+		if (\Bitrix\Pull\Config::isJsonRpcUsed())
 		{
 			$userList = array_map("intval", array_values($channels));
-			$result = (new JsonRpcTransport())->getUsersLastSeen($userList);
+			$result = (new \Bitrix\Pull\JsonRpcTransport())->getUsersLastSeen($userList);
 			if (!$result->isSuccess())
 			{
 				return [];
@@ -828,9 +782,9 @@ class CPullChannel
 		}
 		else
 		{
-			if (Config::isProtobufUsed())
+			if (\Bitrix\Pull\Config::isProtobufUsed())
 			{
-				$channelsStatus = ProtobufTransport::getOnlineChannels(array_keys($channels));
+				$channelsStatus = \Bitrix\Pull\ProtobufTransport::getOnlineChannels(array_keys($channels));
 			}
 			else
 			{
@@ -860,7 +814,7 @@ class CPullChannel
 	 * Deprecated method, use \Bitrix\Pull\Config::get() insted.
 	 *
 	 * @deprecated
-	 * @see Config::get
+	 * @see \Bitrix\Pull\Config::get()
 	 */
 	public static function GetConfig($userId, $cache = true, $reopen = false, $mobile = false)
 	{

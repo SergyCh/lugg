@@ -126,7 +126,9 @@ class AttributesManager
 	{
 		if (!isset($this->attributesCache[$userId]))
 		{
-			$attributes = [];
+			$attributes = [
+				UserPermissions::ATTRIBUTES_USER_PREFIX . $userId, // U123 for example
+			];
 
 			if (!empty($this->isOpened))
 			{
@@ -148,13 +150,12 @@ class AttributesManager
 				$attributes[] = UserPermissions::ATTRIBUTES_CONCERNED_USER_PREFIX . $concernedUserId;  // CU123 for example
 			}
 
-			$assignedBasedEntityAttributes = \Bitrix\Crm\Service\Container::getInstance()
+			$userAttributes = \Bitrix\Crm\Service\Container::getInstance()
 				->getUserPermissions($userId)
 				->getAttributesProvider()
-				->getEntityAttributes()
-			;
+				->getEntityAttributes();
 
-			$this->attributesCache[$userId] = array_merge($attributes, $assignedBasedEntityAttributes);
+			$this->attributesCache[$userId] = array_merge($attributes, $userAttributes['INTRANET']);
 		}
 
 		return $this->attributesCache[$userId];

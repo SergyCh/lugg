@@ -10,17 +10,20 @@ use Bitrix\Ui\Public\Services\Copilot\CopilotNameService;
 
 class CopilotService
 {
-	public static function getName(): string
-	{
-		if (
-			Loader::includeModule('ui')
-			&& class_exists(CopilotNameService::class)
-		)
-		{
-			return (new CopilotNameService())->getCopilotName();
-		}
+	private bool $isAvailable;
 
-		return Application::getInstance()->getLicense()->isCis() ? 'BitrixGPT' : 'CoPilot';
+	public function __construct()
+	{
+		$this->isAvailable = Loader::includeModule('ui');
+	}
+
+	public function getName(): string
+	{
+		return
+			$this->isAvailable
+			? (new CopilotNameService())->getCopilotName()
+			: ''
+		;
 	}
 
 	public static function shouldShowInLeftMenu(): bool

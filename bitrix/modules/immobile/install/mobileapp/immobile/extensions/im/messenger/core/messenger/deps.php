@@ -4,7 +4,6 @@ return [
 	'extensions' => [
 		'im:messenger/const',
 		'im:messenger/core/base',
-		'im:messenger/lib/di/service-locator',
 		'im:messenger/model',
 		'entity-ready',
 	],

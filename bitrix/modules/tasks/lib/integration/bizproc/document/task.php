@@ -273,10 +273,6 @@ class Task implements \IBPWorkflowDocument
 				'Name' => Loc::getMessage('TASKS_BP_DOCUMENT_CHANGED_DATE'),
 				'Type' => 'datetime',
 			],
-			'ACTIVITY_DATE' => [
-				'Name' => Loc::getMessage('TASKS_BP_DOCUMENT_ACTIVITY_DATE'),
-				'Type' => 'datetime',
-			],
 			'CLOSED_BY' => [
 				'Name' => Loc::getMessage('TASKS_BP_DOCUMENT_CLOSED_BY'),
 				'Type' => 'user',
@@ -650,29 +646,7 @@ class Task implements \IBPWorkflowDocument
 		$documentFields = self::getDocumentFields(null);
 		foreach ($fields as $fieldsName => $fieldValue)
 		{
-			$property = $documentFields[$fieldsName] ?? null;
-			if (!$property)
-			{
-				continue;
-			}
-
-			if (
-				is_array($fieldValue)
-				&& !\CBPHelper::getBool($property['Multiple'] ?? false)
-				&& in_array($property['Type'] ?? null, ['string', 'text'], true)
-			)
-			{
-				$fieldValue = \CBPHelper::stringify($fieldValue);
-				if ($fieldValue === '')
-				{
-					unset($fields[$fieldsName]);
-					continue;
-				}
-
-				$fields[$fieldsName] = $fieldValue;
-			}
-
-			if($property['Type'] === 'bool')
+			if($documentFields[$fieldsName]['Type'] === 'bool')
 			{
 				$isUf = mb_strpos($fieldsName, 'UF_') === 0;
 				$fieldValue = \CBPHelper::getBool($fieldValue);
@@ -843,11 +817,6 @@ class Task implements \IBPWorkflowDocument
 	public static function resolveDocumentId($taskId)
 	{
 		return ['tasks', __CLASS__, $taskId];
-	}
-
-	public static function resolveDocumentType(): array
-	{
-		return ['tasks', static::class, self::getDocumentType(null)];
 	}
 
 	public static function getAllowableOperations($documentType)

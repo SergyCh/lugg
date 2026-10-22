@@ -104,15 +104,8 @@ class FlowDialog
 			return null;
 		}
 
-		const flowId = Number(item.getId()) || 0;
-
-		if (flowId <= 0)
-		{
-			return null;
-		}
-
 		const flow = {
-			id: flowId,
+			id: item.getId(),
 			name: item.getTitle(),
 			groupId: item.getCustomData().get('groupId'),
 			templateId: item.getCustomData().get('templateId'),
@@ -128,7 +121,7 @@ class FlowDialog
 
 	get #items(): ItemId[]
 	{
-		return this.#flowId > 0 ? [[EntitySelectorEntity.Flow, this.#flowId]] : [];
+		return [[EntitySelectorEntity.Flow, this.#flowId]];
 	}
 
 	get #flowId(): TaskModel

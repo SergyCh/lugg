@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, ui_designTokens, ui_fonts_opensans, im_v2_component_elements_loader, im_v2_component_elements_scrollWithGradient, im_v2_const, im_v2_lib_analytics, im_v2_lib_utils, im_v2_lib_search, im_v2_application_core, main_core, im_v2_lib_menu, im_v2_provider_service_chat, im_v2_component_elements_avatar, im_v2_component_elements_chatTitle, im_v2_component_elements_searchItemLayout, im_v2_lib_dateFormatter, im_v2_lib_textHighlighter, im_v2_lib_collab, im_v2_provider_service_search, im_v2_component_elements_searchInput) {
+(function (exports, ui_designTokens, ui_fonts_opensans, im_v2_component_elements_loader, im_v2_component_elements_scrollWithGradient, im_v2_const, im_v2_lib_analytics, im_v2_lib_utils, im_v2_lib_search, im_v2_application_core, main_core, im_v2_lib_menu, im_v2_provider_service_chat, im_v2_component_elements_avatar, im_v2_component_elements_chatTitle, im_v2_lib_dateFormatter, im_v2_lib_textHighlighter, im_v2_provider_service_search, im_v2_component_elements_searchInput) {
 	'use strict';
 
 	const getFirstItemFromSearchResults = ({
@@ -19,16 +19,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	// @vue/component
-	const BaseEmptyState = {
-		name: 'BaseEmptyState',
-		props: {
-			title: {
-				type: String,
-				required: true
+	const EmptyState = {
+		name: 'EmptyState',
+		computed: {
+			title() {
+				return this.$Bitrix.Loc.getMessage('IM_SEARCH_RESULT_NOT_FOUND');
 			},
-			subtitle: {
-				type: String,
-				default: ''
+			subTitle() {
+				return this.$Bitrix.Loc.getMessage('IM_SEARCH_RESULT_NOT_FOUND_DESCRIPTION');
 			}
 		},
 		template: `
@@ -37,45 +35,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			<div class="bx-im-search-empty-state__title">
 				{{ title }}
 			</div>
-			<div v-if="subtitle" class="bx-im-search-empty-state__subtitle">
-				{{ subtitle }}
+			<div class="bx-im-search-empty-state__subtitle">
+				{{ subTitle }}
 			</div>
 		</div>
-	`
-	};
-
-	// @vue/component
-	const SearchEmptyState = {
-		name: 'SearchEmptyState',
-		components: {
-			BaseEmptyState
-		},
-		methods: {
-			loc(phraseCode) {
-				return this.$Bitrix.Loc.getMessage(phraseCode);
-			}
-		},
-		template: `
-		<BaseEmptyState
-			:title="loc('IM_SEARCH_RESULT_NOT_FOUND')"
-			:subtitle="loc('IM_SEARCH_RESULT_NOT_FOUND_DESCRIPTION')"
-		/>
-	`
-	};
-
-	// @vue/component
-	const RecentEmptyState = {
-		name: 'RecentEmptyState',
-		components: {
-			BaseEmptyState
-		},
-		methods: {
-			loc(phraseCode) {
-				return this.$Bitrix.Loc.getMessage(phraseCode);
-			}
-		},
-		template: `
-		<BaseEmptyState :title="loc('IM_SEARCH_RESULT_NO_RECENT')" />
 	`
 	};
 
@@ -110,12 +73,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (!this.isGuestRole()) {
 				return null;
 			}
-			let title = main_core.Loc.getMessage('IM_SEARCH_ITEM_JOIN_TO_CHAT');
-			if (this.isChannel()) {
-				title = main_core.Loc.getMessage('IM_SEARCH_ITEM_JOIN_TO_CHANNEL');
-			}
 			return {
-				title,
+				title: this.isOpenChat() ? main_core.Loc.getMessage('IM_SEARCH_ITEM_JOIN_TO_CHAT') : main_core.Loc.getMessage('IM_SEARCH_ITEM_JOIN_TO_CHANNEL'),
 				onClick: () => {
 					this.chatService.joinChat(dialogId);
 					this.menuInstance.close();
@@ -292,12 +251,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	const ItemTextByChatType = {
-		[im_v2_const.ChatType.openChannel]: () => main_core.Loc.getMessage('IM_SEARCH_ITEM_OPEN_CHANNEL_TYPE_GROUP'),
-		[im_v2_const.ChatType.generalChannel]: () => main_core.Loc.getMessage('IM_SEARCH_ITEM_OPEN_CHANNEL_TYPE_GROUP'),
-		[im_v2_const.ChatType.channel]: () => main_core.Loc.getMessage('IM_SEARCH_ITEM_PRIVATE_CHANNEL_TYPE_GROUP'),
-		[im_v2_const.ChatType.collab]: () => im_v2_lib_collab.CollabManager.getSearchItemSubtitleText(),
-		[im_v2_const.ChatType.taskComments]: () => main_core.Loc.getMessage('IM_SEARCH_ITEM_TASK_COMMENTS_TYPE'),
-		default: () => main_core.Loc.getMessage('IM_SEARCH_ITEM_CHAT_TYPE_GROUP_V2')
+		[im_v2_const.ChatType.openChannel]: main_core.Loc.getMessage('IM_SEARCH_ITEM_OPEN_CHANNEL_TYPE_GROUP'),
+		[im_v2_const.ChatType.generalChannel]: main_core.Loc.getMessage('IM_SEARCH_ITEM_OPEN_CHANNEL_TYPE_GROUP'),
+		[im_v2_const.ChatType.channel]: main_core.Loc.getMessage('IM_SEARCH_ITEM_PRIVATE_CHANNEL_TYPE_GROUP'),
+		[im_v2_const.ChatType.collab]: main_core.Loc.getMessage('IM_SEARCH_ITEM_COLLAB_TYPE'),
+		[im_v2_const.ChatType.taskComments]: main_core.Loc.getMessage('IM_SEARCH_ITEM_TASK_COMMENTS_TYPE'),
+		default: main_core.Loc.getMessage('IM_SEARCH_ITEM_CHAT_TYPE_GROUP_V2')
 	};
 
 	// @vue/component
@@ -305,8 +264,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		name: 'SearchItem',
 		components: {
 			ChatAvatar: im_v2_component_elements_avatar.ChatAvatar,
-			ChatTitleWithHighlighting: im_v2_component_elements_chatTitle.ChatTitleWithHighlighting,
-			SearchItemLayout: im_v2_component_elements_searchItemLayout.SearchItemLayout
+			ChatTitleWithHighlighting: im_v2_component_elements_chatTitle.ChatTitleWithHighlighting
 		},
 		props: {
 			dialogId: {
@@ -381,8 +339,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return im_v2_lib_textHighlighter.highlightText(main_core.Text.encode(this.position), this.query);
 			},
 			chatItemText() {
-				const handler = ItemTextByChatType[this.dialog.type] ?? ItemTextByChatType.default;
-				return handler();
+				return ItemTextByChatType[this.dialog.type] ?? ItemTextByChatType.default;
 			},
 			itemText() {
 				if (this.needToReplaceSelfChat) {
@@ -431,36 +388,37 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<SearchItemLayout
-			:selected="selected"
-			:centered="selfChatReplace"
-			@click="onClick"
-			@contextmenu="onRightClick"
+		<div 
+			@click="onClick" 
+			@click.right.prevent="onRightClick" 
+			class="bx-im-search-item__container bx-im-search-item__scope"
+			:class="{'--selected': selected}"
 		>
-			<template #avatar>
+			<div class="bx-im-search-item__avatar-container">
 				<ChatAvatar
-					:avatarDialogId="dialogId"
-					:contextDialogId="dialogId"
+					:avatarDialogId="dialogId" 
+					:contextDialogId="dialogId" 
 					:size="AvatarSize.XL"
 					:customType="avatarType"
 				/>
-			</template>
-			<template #header>
-				<ChatTitleWithHighlighting
-					:dialogId="dialogId"
-					:textToHighlight="query"
-					:customType="titleType"
-					:showItsYou="!selfChatReplace"
-					:twoLine="titleTwoLine"
-				/>
-				<div v-if="withDate && formattedDate" class="bx-im-search-item__date">
-					<span>{{ formattedDate }}</span>
+			</div>
+			<div class="bx-im-search-item__content-container" :class="{'--centered': selfChatReplace}">
+				<div class="bx-im-search-item__content_header">
+					<ChatTitleWithHighlighting
+						:dialogId="dialogId"
+						:textToHighlight="query"
+						:customType="titleType"
+						:showItsYou="!selfChatReplace"
+						:twoLine="titleTwoLine"
+					/>
+					<div v-if="withDate && formattedDate" class="bx-im-search-item__date">
+						<span>{{ formattedDate }}</span>
+					</div>
 				</div>
-			</template>
-			<template #subtitle>
-				<span v-if="itemText" :title="itemTextForTitle" v-html="itemText"></span>
-			</template>
-		</SearchItemLayout>
+				<div v-if="itemText" class="bx-im-search-item__item-text" :title="itemTextForTitle" v-html="itemText"></div>
+			</div>
+			<div v-if="selected" class="bx-im-chat-search-item__selected"></div>
+		</div>
 	`
 	};
 
@@ -470,8 +428,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		components: {
 			ScrollWithGradient: im_v2_component_elements_scrollWithGradient.ScrollWithGradient,
 			SearchItem,
-			SearchEmptyState,
-			RecentEmptyState,
+			EmptyState,
 			RecentUsersCarousel,
 			Loader: im_v2_component_elements_loader.Loader
 		},
@@ -499,10 +456,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			showUsersCarousel: {
 				type: Boolean,
 				default: true
-			},
-			parentChatId: {
-				type: Number,
-				default: 0
 			}
 		},
 		emits: ['openItem', 'closeSearch', 'clickItem', 'openContextMenu', 'closeContextMenu'],
@@ -521,12 +474,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			isEmptyState() {
 				return this.searchResult.length === 0;
-			},
-			isEmptyRecentState() {
-				return this.recentItems.length === 0;
-			},
-			hasRecentSearchSection() {
-				return this.recentItems.length > 0 || this.isRecentLoading;
 			}
 		},
 		created() {
@@ -553,15 +500,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.$emit('closeContextMenu');
 			},
 			onClickRecentChatItem(event) {
-				im_v2_lib_analytics.Analytics.getInstance().recentSearch.onSelectFromRecentChats(this.layoutName, event.dialogId, this.parentChatId);
+				im_v2_lib_analytics.Analytics.getInstance().recentSearch.onSelectFromRecentChats(this.layoutName, event.dialogId);
 				this.onClickItem(event);
 			},
 			onClickRecentSearchItem(event) {
-				im_v2_lib_analytics.Analytics.getInstance().recentSearch.onSelectFromRecentSearch(this.layoutName, event.dialogId, this.parentChatId);
+				im_v2_lib_analytics.Analytics.getInstance().recentSearch.onSelectFromRecentSearch(this.layoutName, event.dialogId);
 				this.onClickItem(event);
 			},
 			onClickSearchResultItem(event, itemIndex) {
-				im_v2_lib_analytics.Analytics.getInstance().recentSearch.onSelectFromSearchResult(this.layoutName, itemIndex + 1, this.parentChatId);
+				im_v2_lib_analytics.Analytics.getInstance().recentSearch.onSelectFromSearchResult(this.layoutName, itemIndex + 1);
 				this.onClickItem(event);
 			},
 			onClickItem(event) {
@@ -619,19 +566,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						@clickItem="onClickRecentChatItem"
 						@openContextMenu="onOpenContextMenu"
 					/>
-					<template v-if="hasRecentSearchSection">
-						<div class="bx-im-chat-search__title">{{ loc('IM_SEARCH_SECTION_RECENT') }}</div>
-						<SearchItem
-							v-for="item in recentItems"
-							:key="item.dialogId"
-							:dialogId="item.dialogId"
-							:titleTwoLine="true"
-							@clickItem="onClickRecentSearchItem"
-							@openContextMenu="onOpenContextMenu"
-						/>
-						<Loader v-if="isRecentLoading" class="bx-im-chat-search__loader" />
-					</template>
-					<RecentEmptyState v-else-if="isEmptyRecentState" />
+					<div class="bx-im-chat-search__title">{{ loc('IM_SEARCH_SECTION_RECENT') }}</div>
+					<SearchItem
+						v-for="item in recentItems"
+						:key="item.dialogId"
+						:dialogId="item.dialogId"
+						:titleTwoLine="true"
+						@clickItem="onClickRecentSearchItem"
+						@openContextMenu="onOpenContextMenu"
+					/>
+					<Loader v-if="isRecentLoading" class="bx-im-chat-search__loader" />
 				</template>
 				<template v-else>
 					<SearchItem
@@ -645,7 +589,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						@clickItem="onClickSearchResultItem($event, index)"
 						@openContextMenu="onOpenContextMenu"
 					/>
-					<SearchEmptyState v-if="isEmptyState" />
+					<EmptyState v-if="isEmptyState" />
 				</template>
 			</div>
 		</ScrollWithGradient>
@@ -680,16 +624,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				default: true
 			},
 			recentSectionType: {
-				type: String || null,
+				type: String,
 				default: im_v2_const.RecentType.default
-			},
-			parentChatId: {
-				type: Number || null,
-				default: 0
-			},
-			additionalSearchParams: {
-				type: Object,
-				default: () => ({})
 			}
 		},
 		emits: ['loading', 'openItem', 'closeSearch'],
@@ -730,12 +666,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		created() {
-			const searchParams = {
-				searchRecentSection: this.recentSectionType,
-				parentId: this.parentChatId,
-				...this.additionalSearchParams
-			};
-			this.searchService = new im_v2_provider_service_search.SearchService(searchParams);
+			this.searchService = new im_v2_provider_service_search.SearchService({
+				searchRecentSection: this.recentSectionType
+			});
 			this.runServerSearch = main_core.Runtime.debounce(this.searchOnServer, SEARCH_DEBOUNCE_MS, this);
 			this.initContextMenu();
 			void this.loadLatestSearchResults();
@@ -763,7 +696,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					this.runServerSearch(query);
 				}
 				this.sendSearchResultAnalytics();
-				im_v2_lib_analytics.Analytics.getInstance().recentSearch.onStart(this.layoutName, this.parentChatId);
+				im_v2_lib_analytics.Analytics.getInstance().recentSearch.onStart(this.layoutName);
 			},
 			cleanSearchResult() {
 				this.searchResult = [];
@@ -783,10 +716,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			sendSearchResultAnalytics() {
 				if (this.searchResult.length === 0) {
-					im_v2_lib_analytics.Analytics.getInstance().recentSearch.onShowNotFoundResult(this.layoutName, this.parentChatId);
+					im_v2_lib_analytics.Analytics.getInstance().recentSearch.onShowNotFoundResult(this.layoutName);
 					return;
 				}
-				im_v2_lib_analytics.Analytics.getInstance().recentSearch.onShowSuccessResult(this.layoutName, this.parentChatId);
+				im_v2_lib_analytics.Analytics.getInstance().recentSearch.onShowSuccessResult(this.layoutName);
 			},
 			stopLoader() {
 				this.currentServerQueries--;
@@ -832,7 +765,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			:isRecentLoading="isRecentLoading"
 			:query="query"
 			:showUsersCarousel="showUsersCarousel"
-			:parentChatId="parentChatId"
 			@clickItem="onClickItem"
 			@openItem="onOpenItem"
 			@closeSearch="onCloseSearch"
@@ -868,10 +800,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			placeholder: {
 				type: String,
 				default: main_core.Loc.getMessage('IM_SEARCH_INPUT_PLACEHOLDER_V2')
-			},
-			activateOnEnter: {
-				type: Boolean,
-				default: false
 			}
 		},
 		emits: ['closeSearch', 'openSearch', 'updateSearch'],
@@ -902,7 +830,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			:withLoader="true"
 			:delayForFocusOnStart="delayForFocusOnStart"
 			:withIcon="withIcon"
-			:activateOnEnter="activateOnEnter"
 			@inputFocus="onInputFocus"
 			@queryChange="onInputUpdate"
 			@keyPressed="onKeyPressed"
@@ -916,29 +843,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		addToChat: 'addToChat',
 		messageForward: 'messageForward'
 	};
-
-	// pseudo-section of the forward picker: search runs across all recent sections at once
-	const ForwardAllSection = 'all';
 	const EntitySearchConfig = {
 		[EntitySearchType.addToChat]: {
-			exclude: [im_v2_lib_search.EntitySearch.chats],
-			excludeGuests: true
+			exclude: [im_v2_lib_search.EntitySearch.chats]
 		},
 		[EntitySearchType.messageForward]: {
-			exclude: [],
-			onlyWithManageMessagesRight: true,
-			fillDialogByRecent: true,
-			// entityConfig holds fields of the ui.EntitySelector entity itself, not provider options;
-			// getSearchConfig lifts them onto the entity, while everything else goes to entity.options.
-			entityConfig: {
-				// The forward picker shows "Recent" strictly by chat activity, not by the EntitySelector
-				// usage history (the IM_CHAT_SEARCH context is shared with the regular messenger search).
-				// Otherwise items previously picked in search float up as pseudo-pinned and push active
-				// task chats past the recent limit. Read on the server in ui/lib/entityselector/entity.php.
-				fillRecentItems: false
-			}
+			exclude: []
 		}
 	};
+	({
+		[im_v2_const.RecentType.taskComments]: {
+			searchRecentSection: im_v2_const.RecentType.taskComments
+		},
+		[im_v2_const.RecentType.default]: {
+			searchRecentSection: im_v2_const.RecentType.default
+		}
+	});
 
 	const mergeSearchItems = (originalItems, newItems) => {
 		const mergedItems = [...originalItems, ...newItems].map(item => {
@@ -954,7 +874,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		components: {
 			ScrollWithGradient: im_v2_component_elements_scrollWithGradient.ScrollWithGradient,
 			SearchItem,
-			SearchEmptyState
+			EmptyState
 		},
 		props: {
 			query: {
@@ -999,8 +919,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.searchService = new im_v2_provider_service_search.SearchService(EntitySearchConfig[EntitySearchType.addToChat]);
 			this.searchOnServerDelayed = main_core.Runtime.debounce(this.searchOnServer, 400, this);
 			this.recentSearchItems = im_v2_lib_search.getUsersFromRecentItems({
-				withFakeUsers: true,
-				withGuests: false
+				withFakeUsers: true
 			});
 			this.getEmitter().subscribe(im_v2_const.EventType.search.keyPressed, this.onKeyPressed);
 		},
@@ -1116,15 +1035,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						:selfChatReplace="false"
 						@clickItem="onClickItem($event, index)"
 					/>
-					<SearchEmptyState v-if="isEmptyState" />
+					<EmptyState v-if="isEmptyState" />
 				</template>
 			</div>
 		</ScrollWithGradient> 
 	`
 	};
-
-	const SectionsWithNotes = new Set([ForwardAllSection, im_v2_const.RecentType.default]);
-	const SectionsWithNestedChats = new Set([ForwardAllSection, im_v2_const.RecentType.taskComments]);
 
 	// @vue/component
 	const ForwardSearch = {
@@ -1132,9 +1048,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		components: {
 			ScrollWithGradient: im_v2_component_elements_scrollWithGradient.ScrollWithGradient,
 			SearchItem,
-			RecentEmptyState,
-			SearchEmptyState,
-			Loader: im_v2_component_elements_loader.Loader
+			EmptyState
 		},
 		props: {
 			query: {
@@ -1144,19 +1058,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			dialogId: {
 				type: String,
 				required: true
-			},
-			recentSection: {
-				type: String,
-				default: null
 			}
 		},
 		emits: ['clickItem', 'loading'],
 		data() {
 			return {
 				isLoading: false,
-				isRecentLoading: false,
 				currentServerQueries: 0,
-				recentItemsBySection: {},
 				searchResult: []
 			};
 		},
@@ -1164,33 +1072,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			showLatestSearchResult() {
 				return this.query.length === 0;
 			},
-			currentSection() {
-				return this.recentSection ?? im_v2_const.RecentType.default;
-			},
-			needShowNotes() {
-				return SectionsWithNotes.has(this.currentSection);
-			},
-			recentItems() {
-				return this.recentItemsBySection[this.currentSection] ?? [];
-			},
 			recentSearchItems() {
-				const selfChatId = im_v2_application_core.Core.getUserId().toString();
-				const filteredRecent = this.recentItems.filter(({
+				const filteredRecent = this.recentListItems.filter(({
 					dialogId
-				}) => dialogId !== selfChatId);
-				if (this.needShowNotes) {
-					filteredRecent.unshift({
-						dialogId: selfChatId,
-						dateMessage: ''
-					});
-				}
+				}) => {
+					return dialogId !== im_v2_application_core.Core.getUserId().toString();
+				});
+				filteredRecent.unshift({
+					dialogId: im_v2_application_core.Core.getUserId().toString(),
+					dateMessage: ''
+				});
 				return filteredRecent;
 			},
 			isEmptyState() {
 				return this.searchResult.length === 0;
-			},
-			showRecentEmptyState() {
-				return this.showLatestSearchResult && !this.isRecentLoading && this.recentSearchItems.length === 0;
 			}
 		},
 		watch: {
@@ -1200,65 +1095,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 				this.startSearch(newQuery);
 			},
-			recentSection() {
-				this.switchSearchService();
-				void this.loadRecentItems();
-			},
 			isLoading(newValue) {
 				this.$emit('loading', newValue);
 			}
 		},
 		created() {
-			this.searchServices = {};
-			this.searchService = this.getSearchService(this.currentSection);
+			this.searchService = new im_v2_provider_service_search.SearchService(EntitySearchConfig[EntitySearchType.messageForward]);
 			this.searchOnServerDelayed = main_core.Runtime.debounce(this.searchOnServer, 400, this);
+			this.recentListItems = im_v2_lib_search.getRecentListItems({
+				withFakeUsers: true
+			});
 			this.getEmitter().subscribe(im_v2_const.EventType.search.keyPressed, this.onKeyPressed);
-			void this.loadRecentItems();
 		},
 		beforeUnmount() {
 			this.getEmitter().unsubscribe(im_v2_const.EventType.search.keyPressed, this.onKeyPressed);
 		},
 		methods: {
-			getSearchService(section) {
-				this.searchServices[section] ??= new im_v2_provider_service_search.SearchService(this.getSectionSearchConfig(section));
-				return this.searchServices[section];
-			},
-			getSectionSearchConfig(section) {
-				const withNestedChats = SectionsWithNestedChats.has(section);
-				const searchConfig = {
-					...EntitySearchConfig[EntitySearchType.messageForward],
-					parentId: withNestedChats ? im_v2_const.ParentChatScope.all : im_v2_const.ParentChatScope.topLevel
-				};
-				if (section === ForwardAllSection) {
-					return {
-						...searchConfig,
-						searchAllChats: true
-					};
-				}
-				return {
-					...searchConfig,
-					searchRecentSection: section
-				};
-			},
-			async loadRecentItems() {
-				const requestedSection = this.currentSection;
-				if (this.recentItemsBySection[requestedSection]) {
-					this.isRecentLoading = false;
-					return;
-				}
-				this.isRecentLoading = true;
-				this.recentItemsBySection[requestedSection] = await this.getSearchService(requestedSection).loadLatestResults();
-				if (requestedSection === this.currentSection) {
-					this.isRecentLoading = false;
-				}
-			},
-			switchSearchService() {
-				this.searchService = this.getSearchService(this.currentSection);
-				this.cleanSearchResult();
-				if (this.query.length > 0) {
-					this.startSearch(this.query);
-				}
-			},
 			startSearch(query) {
 				if (query.length > 0) {
 					const result = this.searchService.searchLocal(query);
@@ -1304,8 +1156,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			async onClickRecentItem(event, itemIndex) {
 				im_v2_lib_analytics.Analytics.getInstance().messageForward.onSelectRecipientFromRecent({
 					dialogId: this.dialogId,
-					position: itemIndex + 1,
-					section: this.currentSection
+					position: itemIndex + 1
 				});
 				this.$emit('clickItem', event);
 			},
@@ -1338,9 +1189,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<ScrollWithGradient>
+		<ScrollWithGradient> 
 			<div class="bx-im-chat-search__container">
-				<div v-if="!showRecentEmptyState" class="bx-im-chat-search__title">
+				<div class="bx-im-chat-search__title">
 					{{ loc('IM_SEARCH_SECTION_RECENT_CHATS') }}
 				</div>
 				<template v-if="showLatestSearchResult">
@@ -1350,8 +1201,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						:dialogId="item.dialogId"
 						@clickItem="onClickRecentItem($event, index)"
 					/>
-					<Loader v-if="isRecentLoading" class="bx-im-chat-search__loader" />
-					<RecentEmptyState v-if="showRecentEmptyState" />
 				</template>
 				<template v-else>
 					<SearchItem
@@ -1363,19 +1212,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						:query="query"
 						@clickItem="onClickItem($event, index)"
 					/>
-					<SearchEmptyState v-if="isEmptyState" />
+					<EmptyState v-if="isEmptyState" />
 				</template>
 			</div>
-		</ScrollWithGradient>
+		</ScrollWithGradient> 
 	`
 	};
 
 	exports.AddToChatSearch = AddToChatSearch;
 	exports.ChatSearchInput = ChatSearchInput;
-	exports.ForwardAllSection = ForwardAllSection;
 	exports.ForwardSearch = ForwardSearch;
 	exports.RecentSearch = RecentSearch;
 	exports.RecentSearchView = RecentSearchView;
 
-})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, window, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements);
+})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements);
 //# sourceMappingURL=registry.bundle.js.map

@@ -1,0 +1,4 @@
+<?
+$MESS["GD_SONET_GROUP_WIKI_DESC"] = "Wikiグループ";
+$MESS["GD_SONET_GROUP_WIKI_NAME"] = "ウィキ";
+?>

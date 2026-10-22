@@ -346,7 +346,7 @@ class CDiskUfFileComponent extends BaseComponent implements \Bitrix\Main\Engine\
 			$securityContext = $fileModel->getStorage()->getCurrentUserSecurityContext();
 			$name = $fileModel->getName();
 
-			$quickAccessGetParam = [];
+			$accessInfo = ['encryptedScope' => ''];
 			if ($attachedModel)
 			{
 				$scope = $scopeTokenService->getTokenScopeByAttachedObject($attachedModel);
@@ -357,7 +357,7 @@ class CDiskUfFileComponent extends BaseComponent implements \Bitrix\Main\Engine\
 
 				if ($result !== null)
 				{
-					$quickAccessGetParam['_esd'] = $result['encryptedScope'];
+					$accessInfo = $result;
 				}
 			}
 
@@ -381,7 +381,7 @@ class CDiskUfFileComponent extends BaseComponent implements \Bitrix\Main\Engine\
 
 				'VIEW_URL' => $urlManager->getUrlToShowAttachedFileByService($id, 'gvdrive'),
 				'EDIT_URL' => $urlManager->getUrlToStartEditUfFileByService($id, 'gdrive'),
-				'DOWNLOAD_URL' => $urlManager->getUrlUfController('download', ['attachedId' => $id, ...$quickAccessGetParam]),
+				'DOWNLOAD_URL' => $urlManager->getUrlUfController('download', ['attachedId' => $id, '_esd' => $accessInfo['encryptedScope']]),
 				'COPY_TO_ME_URL' => $urlManager->getUrlUfController('copyToMe', ['attachedId' => $id]),
 
 				'DELETE_URL' => ''
@@ -392,7 +392,7 @@ class CDiskUfFileComponent extends BaseComponent implements \Bitrix\Main\Engine\
 				$data['PREVIEW_URL'] = (
 					$attachedModel === null ?
 						$urlManager->getUrlForShowFile($fileModel) :
-						$urlManager->getUrlUfController('show', ['attachedId' => $id, ...$quickAccessGetParam])
+						$urlManager->getUrlUfController('show', ['attachedId' => $id, '_esd' => $accessInfo['encryptedScope']])
 				);
 
 				$data['IMAGE'] = $fileModel->getFile();
@@ -426,7 +426,7 @@ class CDiskUfFileComponent extends BaseComponent implements \Bitrix\Main\Engine\
 								'attachedId' => $id,
 								'filename' => $fileModel->getName(),
 								'viewId' => $fileModel->getView()->getId(),
-								...$quickAccessGetParam,
+								'_esd' => $accessInfo['encryptedScope'],
 							];
 
 							$viewPath = [
@@ -500,7 +500,7 @@ class CDiskUfFileComponent extends BaseComponent implements \Bitrix\Main\Engine\
 
 				$sourceUri = new Uri($urlManager->getUrlUfController('download', [
 					'attachedId' => $attachedModel->getId(),
-					...$quickAccessGetParam,
+					'_esd' => $accessInfo['encryptedScope'],
 				]));
 
 				$groupId = $this->componentId;
@@ -552,30 +552,13 @@ class CDiskUfFileComponent extends BaseComponent implements \Bitrix\Main\Engine\
 
 					if ($isBoard)
 					{
+						$unifiedLinkOptions['noRedirect'] = true;
 						$unifiedLinkOptions['additionalQueryParams'] = ['c_element' => 'docs_attach'];
 					}
 
 					$attr->setUnifiedLinkOptions($unifiedLinkOptions);
 
-					if ($isBoard && $canUpdate)
-					{
-						$openUrl = $this->getUrlManager()->getUrlForViewAttachedBoard(
-							file: $file,
-							attachedFileId: (int)$attachedModel->getId(),
-							c_element: 'docs_attach',
-						);
-
-						$attr->addAction([
-							'type' => 'edit',
-							'buttonIconClass' => ' ',
-							'action' => 'BX.Disk.Viewer.Actions.openInNewTab',
-							'params' => [
-								'attachedObjectId' => $attachedModel->getId(),
-								'url' => $openUrl,
-							],
-						]);
-					}
-					elseif ($canUpdate && $data['EDITABLE'])
+					if ($canUpdate)
 					{
 						$editUnifiedLink = $urlManager->getUnifiedEditLink($file, [
 							'attachedId' => $attachedModel->getId(),
@@ -698,7 +681,17 @@ class CDiskUfFileComponent extends BaseComponent implements \Bitrix\Main\Engine\
 			return array();
 		}
 
-		return array_values(Driver::getInstance()->getDocumentHandlersManager()->getHandlersForCreatingFile());
+		$list = array();
+		$documentHandlersManager = Driver::getInstance()->getDocumentHandlersManager();
+		foreach ($documentHandlersManager->getHandlers() as $handler)
+		{
+			if ($handler instanceof \Bitrix\Disk\Document\Contract\FileCreatable)
+			{
+				$list[] = $handler;
+			}
+		}
+
+		return $list;
 	}
 
 	private function getDocumentHandlersForEditingFile()

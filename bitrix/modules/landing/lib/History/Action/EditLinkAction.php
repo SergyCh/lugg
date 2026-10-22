@@ -15,7 +15,7 @@ class EditLinkAction extends BaseAction
 		return ['valueBefore', 'valueAfter'];
 	}
 
-	protected function doExecute(bool $undo = true): bool
+	public function execute(bool $undo = true): bool
 	{
 		$block = new Block((int)$this->params['block']);
 		$selector = $this->params['selector'] ?: '';

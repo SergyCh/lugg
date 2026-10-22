@@ -1,7 +1,7 @@
 import { Loc, Type } from 'main.core';
 import { type EventEmitter } from 'main.core.events';
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
-import { MenuItemDesign, type MenuItemOptions, type MenuSectionOptions, type MenuOptions } from 'ui.system.menu';
+import { type MenuItemOptions, type MenuSectionOptions, type MenuOptions } from 'ui.system.menu';
 
 import { Messenger } from 'im.public';
 import { Core } from 'im.v2.application.core';
@@ -13,21 +13,18 @@ import {
 	UserType,
 	ActionByUserType,
 	UserRole,
-	FolderType,
 	type ApplicationContext,
+	type RecentTypeItem,
 } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { CallManager } from 'im.v2.lib.call';
 import { ChannelManager } from 'im.v2.lib.channel';
 import { showLeaveChatConfirm } from 'im.v2.lib.confirm';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
-import { FolderManager } from 'im.v2.lib.folder';
 import { InviteManager } from 'im.v2.lib.invite';
 import { PermissionManager } from 'im.v2.lib.permission';
 import { Utils } from 'im.v2.lib.utils';
-import { type ImModelRecentItem, type ImModelUser, type ImModelChat, type ImModelFolder } from 'im.v2.model';
+import { type ImModelRecentItem, type ImModelUser, type ImModelChat } from 'im.v2.model';
 import { ChatService } from 'im.v2.provider.service.chat';
-import { FolderService } from 'im.v2.provider.service.folder';
 import { LegacyRecentService } from 'im.v2.provider.service.recent';
 
 import { BaseMenu } from '../base/base';
@@ -36,6 +33,7 @@ type MenuItemContext = {
 	dialogId: string,
 	compactMode?: boolean,
 	recentItem?: ImModelRecentItem,
+	recentSection?: RecentTypeItem,
 }
 
 const MenuSectionCode = {
@@ -43,8 +41,6 @@ const MenuSectionCode = {
 	second: 'second',
 	third: 'third',
 };
-
-const FOLDER_SUBMENU_MAX_HEIGHT = 380;
 
 export class RecentMenu extends BaseMenu
 {
@@ -98,7 +94,6 @@ export class RecentMenu extends BaseMenu
 		return [
 			this.getUnreadMessageItem(),
 			this.getPinMessageItem(),
-			this.getAddToFolderItem(),
 			this.getMuteItem(),
 			this.getOpenProfileItem(),
 			this.getChatsWithUserItem(),
@@ -143,12 +138,16 @@ export class RecentMenu extends BaseMenu
 	getUnreadMessageItem(): ?MenuItemOptions
 	{
 		const { recentItem, dialogId } = this.context;
-		if (!recentItem || this.isGuestRole())
+		if (!recentItem)
 		{
 			return null;
 		}
 
-		const showReadOption = this.hasCounter();
+		const { chatId }: ImModelChat = this.store.getters['chats/get'](dialogId, true);
+		const chatCounter = this.store.getters['counters/getCounterByChatId'](chatId);
+		const childrenCounter = this.store.getters['counters/getChildrenTotalCounter'](chatId);
+		const isChatMarkedUnread = this.store.getters['counters/getUnreadStatus'](chatId);
+		const showReadOption = isChatMarkedUnread || chatCounter > 0 || childrenCounter > 0;
 
 		return {
 			title: showReadOption ? Loc.getMessage('IM_LIB_MENU_READ') : Loc.getMessage('IM_LIB_MENU_UNREAD'),
@@ -198,32 +197,6 @@ export class RecentMenu extends BaseMenu
 		};
 	}
 
-	getAddToFolderItem(): ?MenuItemOptions
-	{
-		if (!FeatureManager.isFeatureAvailable(Feature.isChatFoldersWebAvailable))
-		{
-			return null;
-		}
-
-		const { chatId }: ImModelChat = this.store.getters['chats/get'](this.context.dialogId, true);
-		if (!chatId)
-		{
-			return null;
-		}
-
-		const personalFolders: ImModelFolder[] = this.store.getters['recent/folders/getList']
-			.filter((folder) => folder.type === FolderType.personal);
-
-		const items = personalFolders.length === 0
-			? [this.#getCreateFolderMenuItem()]
-			: personalFolders.map((folder) => this.#getFolderTargetMenuItem(folder, chatId));
-
-		return {
-			title: Loc.getMessage('IM_LIB_MENU_ADD_TO_FOLDER'),
-			subMenu: { items, maxHeight: FOLDER_SUBMENU_MAX_HEIGHT },
-		};
-	}
-
 	getMuteItem(): ?MenuItemOptions
 	{
 		const { dialogId } = this.context;
@@ -255,7 +228,7 @@ export class RecentMenu extends BaseMenu
 
 	getOpenProfileItem(): ?MenuItemOptions
 	{
-		if (!this.isUser() || this.isBot() || this.isCurrentUserGuest() || this.isGuest())
+		if (!this.isUser() || this.isBot())
 		{
 			return null;
 		}
@@ -418,21 +391,6 @@ export class RecentMenu extends BaseMenu
 		return user.type === UserType.bot;
 	}
 
-	isGuest(): boolean
-	{
-		if (!this.isUser())
-		{
-			return false;
-		}
-
-		return this.store.getters['users/isGuest'](this.context.dialogId);
-	}
-
-	isCurrentUserGuest(): boolean
-	{
-		return this.store.getters['users/isGuest'](this.getCurrentUserId());
-	}
-
 	isChannel(): boolean
 	{
 		return ChannelManager.isChannel(this.context.dialogId);
@@ -462,18 +420,6 @@ export class RecentMenu extends BaseMenu
 	isChatWithCurrentUser(): boolean
 	{
 		return this.getCurrentUserId() === Number.parseInt(this.context.dialogId, 10);
-	}
-
-	hasCounter(): boolean
-	{
-		const { dialogId } = this.context;
-		const { chatId }: ImModelChat = this.store.getters['chats/get'](dialogId, true);
-
-		const chatCounter = this.store.getters['counters/getCounterByChatId'](chatId);
-		const childrenCounter = this.store.getters['counters/getChildrenTotalCounter'](chatId);
-		const isChatMarkedUnread = this.store.getters['counters/getUnreadStatus'](chatId);
-
-		return isChatMarkedUnread || chatCounter > 0 || childrenCounter > 0;
 	}
 
 	#leaveChat(): ?MenuItemOptions
@@ -537,9 +483,8 @@ export class RecentMenu extends BaseMenu
 		const isInvitation = this.#isInvitationActive();
 		const isFakeUser = recentItem.isFakeElement;
 		const isAiAssistantBot = this.store.getters['users/bots/isAiAssistant'](dialogId);
-		const isGuest = this.store.getters['users/isGuest'](Core.getUserId());
 
-		return !isInvitation && !isFakeUser && !isAiAssistantBot && !isGuest;
+		return !isInvitation && !isFakeUser && !isAiAssistantBot;
 	}
 
 	#getRecentItem(): ?ImModelRecentItem
@@ -567,62 +512,5 @@ export class RecentMenu extends BaseMenu
 		}
 
 		return recentItem.invitation.canResend;
-	}
-
-	#getCreateFolderMenuItem(): MenuItemOptions
-	{
-		return {
-			title: Loc.getMessage('IM_LIB_MENU_CREATE_FOLDER'),
-			onClick: () => {
-				FolderManager.startCreation();
-				this.menuInstance.close();
-			},
-		};
-	}
-
-	#getFolderTargetMenuItem(folder: ImModelFolder, chatId: number): MenuItemOptions
-	{
-		const { definition: { chats } } = folder;
-
-		if (chats.some((chat) => chat.chatId === chatId))
-		{
-			return this.#getSelectedFolderMenuItem(folder);
-		}
-
-		if (chats.length >= FolderManager.getMaxChatsPerFolder())
-		{
-			return this.#getFullFolderMenuItem(folder);
-		}
-
-		return this.#getAvailableFolderMenuItem(folder, chatId);
-	}
-
-	#getSelectedFolderMenuItem(folder: ImModelFolder): MenuItemOptions
-	{
-		return {
-			title: folder.title,
-			isSelected: true,
-			design: MenuItemDesign.Disabled,
-		};
-	}
-
-	#getFullFolderMenuItem(folder: ImModelFolder): MenuItemOptions
-	{
-		return {
-			title: folder.title,
-			design: MenuItemDesign.Disabled,
-			subtitle: Loc.getMessage('IM_LIB_MENU_FOLDER_FULL'),
-		};
-	}
-
-	#getAvailableFolderMenuItem(folder: ImModelFolder, chatId: number): MenuItemOptions
-	{
-		return {
-			title: folder.title,
-			onClick: () => {
-				void (new FolderService()).addChats(folder.id, [{ chatId, dialogId: this.context.dialogId }]);
-				this.menuInstance.close();
-			},
-		};
 	}
 }

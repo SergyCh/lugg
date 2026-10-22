@@ -11,6 +11,6 @@ $MESS["REST_CONFIGURATION_EXPORT_FINISH_DESCRIPTION"] = "Las configuraciones se 
 $MESS["REST_CONFIGURATION_EXPORT_FINISH_ERROR_DESCRIPTION"] = "No se exportaron todas las configuraciones requeridas. Puede descargar el archivo ahora o revisar los errores e intentar nuevamente.";
 $MESS["REST_CONFIGURATION_EXPORT_INSTALL_PROGRESSBAR_TITLE"] = "Exportando configuraciones";
 $MESS["REST_CONFIGURATION_EXPORT_START_BTN"] = "Exportar";
-$MESS["REST_CONFIGURATION_EXPORT_START_DESCRIPTION"] = "Exportando configuraciones...";
+$MESS["REST_CONFIGURATION_EXPORT_START_DESCRIPTION"] = "Exportando configuraciones…";
 $MESS["REST_CONFIGURATION_EXPORT_TITLE_BLOCK"] = "Exportación de configuraciones";
 ?>

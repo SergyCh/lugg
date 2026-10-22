@@ -6,12 +6,14 @@ import { Utils } from 'im.v2.lib.utils';
 import { EventType } from 'im.v2.const';
 import { BeforeSendMessageAction } from 'im.v2.component.textarea';
 
-import { QuickCommand, COMMAND_PREFIX } from './commands';
-
-export { QuickCommand };
-export type { QuickCommandItem } from './commands';
-
+const COMMAND_PREFIX = '/';
 const AUTO_HIDE_DELAY = 5000;
+
+const QuickCommand = {
+	getDialogId: 'getDialogId',
+	getChatId: 'getChatId',
+	rename: 'rename',
+};
 
 export class QuickCommandManager
 {
@@ -49,8 +51,6 @@ export class QuickCommandManager
 		{
 			return BeforeSendMessageAction.cancel;
 		}
-
-		return null;
 	}
 
 	#getText(): string
@@ -75,9 +75,9 @@ export class QuickCommandManager
 	#getCommandMap(): { [string]: Function }
 	{
 		return {
-			[QuickCommand.getDialogId.id]: this.#executeGetDialogId.bind(this),
-			[QuickCommand.getChatId.id]: this.#executeGetDialogId.bind(this),
-			[QuickCommand.rename.id]: this.#executeRename.bind(this),
+			[QuickCommand.getDialogId]: this.#executeGetDialogId.bind(this),
+			[QuickCommand.getChatId]: this.#executeGetDialogId.bind(this),
+			[QuickCommand.rename]: this.#executeRename.bind(this),
 		};
 	}
 

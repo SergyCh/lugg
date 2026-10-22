@@ -22,5 +22,4 @@ class ArrayParser
 
 		return $value;
 	}
-
 }

@@ -1,15 +1,17 @@
 import { Loc } from 'main.core';
-import { type MenuItemOptions } from 'ui.system.menu';
 
-import { Core } from 'im.v2.application.core';
-import { ActionByRole, ActionByUserType, UserType, type ApplicationContext } from 'im.v2.const';
-import { CallManager } from 'im.v2.lib.call';
-import { showLeaveChatConfirm } from 'im.v2.lib.confirm';
 import { UserMenu } from 'im.v2.lib.menu';
-import { PermissionManager } from 'im.v2.lib.permission';
+import { Core } from 'im.v2.application.core';
 import { Utils } from 'im.v2.lib.utils';
-import { type ImModelUser, type ImModelChat } from 'im.v2.model';
+import { CallManager } from 'im.v2.lib.call';
 import { ChatService } from 'im.v2.provider.service.chat';
+import { ActionByRole, ActionByUserType, UserType } from 'im.v2.const';
+import { PermissionManager } from 'im.v2.lib.permission';
+import { showLeaveChatConfirm } from 'im.v2.lib.confirm';
+
+import type { MenuItemOptions } from 'ui.system.menu';
+import type { ImModelUser, ImModelChat } from 'im.v2.model';
+import type { ApplicationContext } from 'im.v2.const';
 
 type MembersMenuContext = {
 	dialog: ImModelChat,
@@ -56,11 +58,6 @@ export class MembersMenu extends UserMenu
 
 	getManagerItem(): ?MenuItemOptions
 	{
-		if (this.isGuest())
-		{
-			return null;
-		}
-
 		const isOwner = this.context.user.id === this.context.dialog.ownerId;
 		const canChangeManagers = PermissionManager.getInstance().canPerformActionByRole(
 			ActionByRole.changeManagers,
@@ -75,7 +72,7 @@ export class MembersMenu extends UserMenu
 		const isManager = this.context.dialog.managerList.includes(this.context.user.id);
 
 		return {
-			title: isManager ? Loc.getMessage('IM_SIDEBAR_MENU_MANAGER_REMOVE_MSGVER_1') : Loc.getMessage('IM_SIDEBAR_MENU_MANAGER_ADD_MSGVER_1'),
+			title: isManager ? Loc.getMessage('IM_SIDEBAR_MENU_MANAGER_REMOVE') : Loc.getMessage('IM_SIDEBAR_MENU_MANAGER_ADD'),
 			onClick: () => {
 				if (isManager)
 				{
@@ -112,7 +109,7 @@ export class MembersMenu extends UserMenu
 
 	getOpenUserCalendarItem(): ?MenuItemOptions
 	{
-		if (this.isBot() || this.isGuest() || this.isCurrentUserGuest())
+		if (this.isBot())
 		{
 			return null;
 		}

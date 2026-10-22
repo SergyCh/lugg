@@ -1,30 +1,32 @@
 import { Loc, Type } from 'main.core';
-import { type EventEmitter } from 'main.core.events';
 import { Outline as OutlineIcons } from 'ui.icon-set.api.core';
-import { MenuItemDesign, type MenuItemOptions, type MenuOptions, type MenuSectionOptions } from 'ui.system.menu';
+import { MenuItemDesign } from 'ui.system.menu';
 
 import { Core } from 'im.v2.application.core';
-import { EventType, PlacementType, ActionByRole, PromoId, MessageComponent, type ApplicationContext } from 'im.v2.const';
+import { EventType, PlacementType, ActionByRole, PromoId } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { ChannelManager } from 'im.v2.lib.channel';
 import { ChatManager } from 'im.v2.lib.chat';
-import { showDeleteChannelPostConfirm, showDownloadAllFilesConfirm } from 'im.v2.lib.confirm';
-import { CopilotManager } from 'im.v2.lib.copilot';
 import { EntityCreator } from 'im.v2.lib.entity-creator';
-import { FeatureManager, Feature } from 'im.v2.lib.feature';
 import { MarketManager } from 'im.v2.lib.market';
 import { MessageManager } from 'im.v2.lib.message';
-import { Notifier } from 'im.v2.lib.notifier';
 import { Parser } from 'im.v2.lib.parser';
-import { PermissionManager } from 'im.v2.lib.permission';
 import { PromoManager } from 'im.v2.lib.promo';
 import { Utils } from 'im.v2.lib.utils';
-import { type ImModelMessage, type ImModelChat, type ImModelFile } from 'im.v2.model';
-import { AiTaskService } from 'im.v2.provider.service.ai-task';
+import { PermissionManager } from 'im.v2.lib.permission';
+import { showDeleteChannelPostConfirm, showDownloadAllFilesConfirm } from 'im.v2.lib.confirm';
+import { Notifier } from 'im.v2.lib.notifier';
+import { FeatureManager, Feature } from 'im.v2.lib.feature';
+import { CopilotManager } from 'im.v2.lib.copilot';
 import { DiskService } from 'im.v2.provider.service.disk';
 import { MessageService } from 'im.v2.provider.service.message';
 
 import { BaseMenu } from '../../base/base';
+
+import type { EventEmitter } from 'main.core.events';
+import type { MenuItemOptions, MenuOptions, MenuSectionOptions } from 'ui.system.menu';
+import type { ImModelMessage, ImModelChat, ImModelFile } from 'im.v2.model';
+import type { ApplicationContext } from 'im.v2.const';
 
 export type MessageMenuContext = ImModelMessage & { dialogId: string };
 
@@ -80,8 +82,7 @@ export class MessageMenu extends BaseMenu
 			this.getDownloadFileItem(),
 			this.getForwardItem(),
 			this.getAskCopilotItem(),
-			this.getCreateAiTaskItem(),
-			this.isAiTaskFromMessageAvailable() ? null : this.getCreateTaskItem(),
+			this.getCreateTaskItem(),
 			...this.getAdditionalItems(),
 		];
 
@@ -339,7 +340,7 @@ export class MessageMenu extends BaseMenu
 
 	getCreateTaskItem(): ?MenuItemOptions
 	{
-		if (this.isDeletedMessage() || this.#isStickerMessage() || this.#isCurrentUserGuest())
+		if (this.isDeletedMessage() || this.#isStickerMessage())
 		{
 			return null;
 		}
@@ -356,52 +357,9 @@ export class MessageMenu extends BaseMenu
 		};
 	}
 
-	isAiTaskFromMessageAvailable(): boolean
-	{
-		return FeatureManager.isFeatureAvailable(Feature.isAiTaskFromMessageAvailable);
-	}
-
-	getCreateAiTaskItem(): ?MenuItemOptions
-	{
-		if (!this.isAiTaskFromMessageAvailable())
-		{
-			return null;
-		}
-
-		if (
-			this.isDeletedMessage()
-			|| this.#isStickerMessage()
-			|| this.#isSystemMessage()
-			|| this.#isCurrentUserGuest()
-		)
-		{
-			return null;
-		}
-
-		if (ChannelManager.isChannel(this.context.dialogId))
-		{
-			return null;
-		}
-
-		const isBGPTv2 = FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available);
-
-		return {
-			title: Loc.getMessage('IM_LIB_MENU_CREATE_AI_TASK'),
-			icon: OutlineIcons.AI_STARS,
-			design: isBGPTv2 ? MenuItemDesign.BitrixGPT : MenuItemDesign.Copilot,
-			onClick: () => {
-				Analytics.getInstance().messageContextMenu.onCreateTask(this.context.dialogId);
-
-				const messageId = this.context.id;
-				const chatId = this.context.chatId;
-				void (new AiTaskService()).createForMessage(messageId, { chatId });
-			},
-		};
-	}
-
 	getCreateMeetingItem(): ?MenuItemOptions
 	{
-		if (this.isDeletedMessage() || this.#isStickerMessage() || this.#isCurrentUserGuest())
+		if (this.isDeletedMessage() || this.#isStickerMessage())
 		{
 			return null;
 		}
@@ -463,14 +421,10 @@ export class MessageMenu extends BaseMenu
 			'#COPILOT_NAME#': (new CopilotManager()).getName(),
 		});
 
-		const isBGPTv2 = FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available);
-		const icon = isBGPTv2 ? OutlineIcons.BITRIX_GPT : OutlineIcons.COPILOT;
-		const design = isBGPTv2 ? MenuItemDesign.BitrixGPT : MenuItemDesign.Copilot;
-
 		return {
 			title,
-			icon,
-			design,
+			icon: OutlineIcons.COPILOT,
+			design: MenuItemDesign.Copilot,
 			onClick: () => {
 				Analytics.getInstance().messageContextMenu.onAskCopilot(this.context.dialogId);
 				this.emitter.emit(EventType.textarea.insertMention, {
@@ -495,17 +449,12 @@ export class MessageMenu extends BaseMenu
 		}
 
 		const permissionManager = PermissionManager.getInstance();
-
-		const canDeleteOwn = !this.isOwnMessage() || permissionManager.canPerformActionByRole(
-			ActionByRole.deleteOwnMessage,
-			this.context.dialogId,
-		);
-		const canDeleteOthers = this.isOwnMessage() || permissionManager.canPerformActionByRole(
+		const canDeleteOthersMessage = permissionManager.canPerformActionByRole(
 			ActionByRole.deleteOthersMessage,
 			this.context.dialogId,
 		);
 
-		if (!canDeleteOwn || !canDeleteOthers)
+		if (!this.isOwnMessage() && !canDeleteOthersMessage)
 		{
 			return null;
 		}
@@ -608,7 +557,6 @@ export class MessageMenu extends BaseMenu
 			this.getMarkItem(),
 			this.getFavoriteItem(),
 			this.getSaveToDiskItem(),
-			this.isAiTaskFromMessageAvailable() ? this.getCreateTaskItem() : null,
 			this.getCreateMeetingItem(),
 		];
 
@@ -647,15 +595,7 @@ export class MessageMenu extends BaseMenu
 
 	#isStickerMessage(): boolean
 	{
-		// A network sticker has no local pack, so it never gets a record in the sticker store.
-		return this.store.getters['stickers/messages/isSticker'](this.context.id)
-			|| this.context.componentId === MessageComponent.NetworkStickerMessage
-		;
-	}
-
-	#isSystemMessage(): boolean
-	{
-		return this.context.authorId === 0;
+		return this.store.getters['stickers/messages/isSticker'](this.context.id);
 	}
 
 	#needNestedMenu(additionalItems: MenuItemOptions[]): boolean
@@ -758,10 +698,5 @@ export class MessageMenu extends BaseMenu
 		const pins = this.store.getters['messages/pin/getPinned'](this.context.chatId);
 
 		return pins.length >= this.maxPins;
-	}
-
-	#isCurrentUserGuest(): boolean
-	{
-		return this.store.getters['users/isGuest'](this.getCurrentUserId());
 	}
 }

@@ -2,12 +2,11 @@
  * @module im/messenger/lib/element/dialog/message/video-note
  */
 jn.define('im/messenger/lib/element/dialog/message/video-note', (require, exports, module) => {
-	const { Type } = require('type');
 	const { Color } = require('tokens');
 	const { Icon } = require('assets/icons');
 
 	const { Loc } = require('im/messenger/loc');
-	const { MessageType, TranscriptStatus, AiTasksStatusType, FileStatus } = require('im/messenger/const');
+	const { MessageType, TranscriptStatus, AiTasksStatusType } = require('im/messenger/const');
 	const { Message } = require('im/messenger/lib/element/dialog/message/base');
 	const { Video } = require('im/messenger/lib/element/dialog/message/element/video/video');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
@@ -59,14 +58,6 @@ jn.define('im/messenger/lib/element/dialog/message/video-note', (require, export
 			this.fileModel = firstFile;
 			this.transcriptModel = serviceLocator.get('core').getStore().getters['filesModel/transcriptModel/getById'](firstFile?.id);
 			this.videoNote = this.getVideoNote(modelMessage, options, { ...firstFile });
-
-			// A video note can be a reply: the quote is delivered as encoded text (validateQuote).
-			// Parse it so the quote element reaches native alongside the round video (reply-with-media).
-			// setMessage strips the quote's trailing empty node, so native keeps a bare quote.
-			if (Feature.isReplyWithMediaAvailable && modelMessage.text)
-			{
-				this.setMessage(modelMessage.text, { dialogId: options.dialogId });
-			}
 		}
 
 		/**
@@ -91,8 +82,7 @@ jn.define('im/messenger/lib/element/dialog/message/video-note', (require, export
 			const video = Video.createByFileModel(file).toMessageFormat();
 			const { isPlaying, playingTime } = serviceLocator.get('core').getStore().getters['messagesModel/playbackModel/getPlayback'](options.dialogId, modelMessage.id);
 
-			/** @type {MessageVideoNote} */
-			const videoNote = {
+			return {
 				id: video.id,
 				localUrl: video.localUrl,
 				url: video.url,
@@ -102,13 +92,6 @@ jn.define('im/messenger/lib/element/dialog/message/video-note', (require, export
 				speech2text: this.#prepareTranscriptProps(),
 				aiAnimation: this.#prepareAiAnimation(modelMessage),
 			};
-
-			if (this.#shouldSendRate(options, video.status))
-			{
-				videoNote.rate = options.audioRate;
-			}
-
-			return videoNote;
 		}
 
 		setPlayVideoNote(isPlaying, playingTime)
@@ -120,22 +103,6 @@ jn.define('im/messenger/lib/element/dialog/message/video-note', (require, export
 		getType()
 		{
 			return MessageType.videoNote;
-		}
-
-		/**
-		 * Native shows the rate control by the presence of the field, so unlike the audio element
-		 * the rate is sent only for a video note the user can act on: shared options exist in the
-		 * message list only, and the tap is handled there as well.
-		 *
-		 * @param {CreateMessageOptions|{}} options
-		 * @param {FileStatus} fileStatus
-		 * @return {boolean}
-		 */
-		#shouldSendRate(options, fileStatus)
-		{
-			return Feature.isVideoNotePlaybackRateAvailable
-				&& Type.isNumber(options.audioRate)
-				&& fileStatus === FileStatus.done;
 		}
 
 		/**
@@ -186,13 +153,7 @@ jn.define('im/messenger/lib/element/dialog/message/video-note', (require, export
 		 */
 		#canAiAnimation()
 		{
-			// When the AI-task panel is actually available on the portal, AI-task indication lives on the
-			// chat-level panel, so the per-bubble animation is disabled to avoid double indication.
-			// Otherwise (panel not available on the portal) the per-bubble animation stays as a fallback,
-			// so messages that still carry aiTaskStatus keep showing indication instead of losing it.
-			return !Feature.isAiTaskCreationFromMessagesAvailable
-				&& Feature.isAiTaskCreationUISupported
-				&& Feature.isAiTaskCreationUIAvailable;
+			return Feature.isAiTaskCreationUISupported && Feature.isAiTaskCreationUIAvailable;
 		}
 	}
 

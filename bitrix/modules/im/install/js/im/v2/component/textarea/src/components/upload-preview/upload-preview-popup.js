@@ -1,9 +1,8 @@
+import { PopupManager, type PopupOptions } from 'main.popup';
 import { type UploaderFile } from 'ui.uploader.core';
-import { mapState } from 'ui.vue3.vuex';
 
-import { Spinner } from 'im.v2.component.elements.loader';
-import { MessengerAirPopup } from 'im.v2.component.elements.air-popup';
-import { Utils } from 'im.v2.lib.utils';
+import { Loader, Spinner } from 'im.v2.component.elements.loader';
+import { MessengerPopup } from 'im.v2.component.elements.popup';
 import { type ImModelFile } from 'im.v2.model';
 import { UploadingService } from 'im.v2.provider.service.uploading';
 
@@ -12,20 +11,27 @@ import { UploadPreviewContent } from './upload-preview-content';
 import '../../css/upload-preview/upload-preview-popup.css';
 
 const POPUP_ID = 'im-chat-upload-preview-popup';
-const POPUP_WIDTH = 400;
 
 // @vue/component
 export const UploadPreviewPopup = {
 	name: 'UploadPreviewPopup',
-	components: { MessengerAirPopup, UploadPreviewContent, Spinner },
+	components: { MessengerPopup, UploadPreviewContent, Loader, Spinner },
 	props:
 	{
 		dialogId: {
 			type: String,
 			required: true,
 		},
-		sessionId: {
-			type: String,
+		uploaderIds: {
+			type: Array,
+			required: true,
+		},
+		uploadingId: {
+			type: String || null,
+			default: null,
+		},
+		sourceFilesCount: {
+			type: Number,
 			required: true,
 		},
 		textareaValue: {
@@ -33,52 +39,45 @@ export const UploadPreviewPopup = {
 			required: false,
 			default: '',
 		},
-		draftKey: {
-			type: String,
-			required: true,
-		},
-		mentionReplacementMap: {
-			/** @type MentionReplacementMap | null */
-			type: Object,
-			default: null,
-		},
-		withCopilot: {
-			type: Boolean,
-			default: true,
-		},
 	},
 	emits: ['close', 'sendFiles'],
 	data()
 	{
 		return {
-			isContentReady: false,
-			// a shared DOM id would collide the teleport targets of two mounted textareas
-			popupId: `${POPUP_ID}-${Utils.text.getUuidV4()}`,
+			allowAdjustPosition: true,
 		};
 	},
 	computed:
 	{
 		POPUP_ID: () => POPUP_ID,
-		POPUP_WIDTH: () => POPUP_WIDTH,
-		// the session keeps its files outside Vue reactivity, so the store keys are what
-		// makes the batch composition reactive: a file joining it adds a key here
-		...mapState({
-			storeFileIds: (state) => Object.keys(state.files.collection),
-		}),
+		config(): PopupOptions
+		{
+			return {
+				width: 400,
+				targetContainer: document.body,
+				fixed: true,
+				draggable: { restrict: true },
+				titleBar: ' ',
+				offsetTop: 0,
+				padding: 0,
+				closeIcon: true,
+				contentColor: 'transparent',
+				contentPadding: 0,
+				className: 'bx-im-upload-preview__scope',
+				autoHide: true,
+				closeByEsc: false,
+				overlay: true,
+			};
+		},
 		files(): Array<ImModelFile>
 		{
-			const knownFileIds: Set<string> = new Set(this.storeFileIds);
+			const uploadingService: UploadingService = this.getUploadingService();
 
-			return this.getUploadingService().getPreviewSessionFiles(this.sessionId)
-				.filter((file: UploaderFile) => knownFileIds.has(file.getId()))
-				.map((file: UploaderFile) => this.$store.getters['files/get'](file.getId()));
-		},
-		title(): string
-		{
-			return this.$Bitrix.Loc.getMessage(
-				'IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_COMPUTED_TITLE',
-				{ '#COUNT#': this.files.length },
-			);
+			return this.uploaderIds.flatMap((uploaderId: string) => {
+				return uploadingService.getFiles(uploaderId).map((file: UploaderFile) => {
+					return this.$store.getters['files/get'](file.getId());
+				});
+			});
 		},
 		isReady(): boolean
 		{
@@ -89,19 +88,18 @@ export const UploadPreviewPopup = {
 	},
 	watch:
 	{
-		isReady(isReady: boolean)
+		isReady()
 		{
-			if (isReady)
+			if (this.isReady)
 			{
-				this.isContentReady = true;
+				queueMicrotask(() => {
+					PopupManager.getPopupById(POPUP_ID)?.adjustPosition({
+						forceBindPosition: true,
+						position: 'bottom',
+					});
+				});
 			}
 		},
-	},
-	created()
-	{
-		// once shown, the content stays: a file joining the batch later must not swap it
-		// back to the spinner and reset the composition being edited
-		this.isContentReady = this.isReady;
 	},
 	methods:
 	{
@@ -110,38 +108,42 @@ export const UploadPreviewPopup = {
 			this.$emit('sendFiles', event);
 			this.$emit('close');
 		},
+		onUpdateTitle(title: string)
+		{
+			PopupManager.getPopupById(POPUP_ID)?.setTitleBar(title);
+		},
 		getUploadingService(): UploadingService
 		{
 			return UploadingService.getInstance();
 		},
+		onDragStart()
+		{
+			this.allowAdjustPosition = false;
+		},
 	},
 	template: `
-		<MessengerAirPopup
-			:id="popupId"
-			:testId="POPUP_ID"
-			:title="title"
-			:width="POPUP_WIDTH"
-			className="bx-im-upload-preview__scope"
-			hasOverlay
-			:hasHorizontalPadding="false"
-			:hasVerticalPadding="false"
-			:closeByEsc="false"
+		<MessengerPopup
+			:config="config"
 			@close="$emit('close')"
+			@popupDragStart="onDragStart"
+			:id="POPUP_ID"
 		>
 			<UploadPreviewContent
-				v-if="isContentReady"
+				v-if="isReady"
 				:dialogId="dialogId"
-				:sessionId="sessionId"
+				:uploaderIds="uploaderIds"
+				:uploadingId="uploadingId"
+				:sourceFilesCount="sourceFilesCount"
 				:textareaValue="textareaValue"
-				:draftKey="draftKey"
-				:mentionReplacementMap="mentionReplacementMap"
-				:withCopilot="withCopilot"
+				:popupId="POPUP_ID"
+				:allowAdjustPosition="allowAdjustPosition"
 				@close="$emit('close')"
 				@sendFiles="onSendFiles"
+				@updateTitle="onUpdateTitle"
 			/>
-			<div v-else class="bx-im-upload-preview-popup-preparing" data-testid="im-upload-preview-preparing">
+			<div v-else class="bx-im-upload-preview-popup-preparing">
 				<Spinner></Spinner>
 			</div>
-		</MessengerAirPopup>
+		</MessengerPopup>
 	`,
 };

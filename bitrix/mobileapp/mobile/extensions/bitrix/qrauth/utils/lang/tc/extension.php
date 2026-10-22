@@ -1,0 +1,3 @@
+<?php
+$MESS["LOGIN_ON_DESKTOP_DEFAULT_TITLE"] = "開啟完整版";
+$MESS["QR_EXTERNAL_AUTH"] = "使用QR代碼登入";

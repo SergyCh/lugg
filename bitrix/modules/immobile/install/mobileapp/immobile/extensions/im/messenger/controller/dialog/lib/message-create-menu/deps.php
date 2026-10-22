@@ -6,7 +6,6 @@ return [
 		'module',
 		'layout/ui/context-menu',
 		'im:messenger/loc',
-		'im:messenger/const',
 		'im:messenger/lib/logger',
 		'im:messenger/lib/rest',
 		'im:messenger/lib/params',

@@ -1,0 +1,5 @@
+<?php
+$MESS["APP_UPDATE_NOTIFIER_CLOSE"] = "关闭";
+$MESS["APP_UPDATE_NOTIFIER_NEED_UPDATE"] = "您的 Bitrix24 应用程序必须更新才能使用此部分。";
+$MESS["APP_UPDATE_NOTIFIER_OPEN_APP_STORE"] = "打开 App Store";
+$MESS["APP_UPDATE_NOTIFIER_OPEN_PLAY_MARKET"] = "打开 Play Market";

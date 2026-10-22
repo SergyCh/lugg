@@ -41,27 +41,13 @@ class UpdateInviteHandler implements UpdateHandlerInterface
 
 		$add = array_diff($membersByCommand, $this->getMemberIds($command->getId()));
 
-		[$employeeIds, $guestIds, $botIds] = EmployeeProvider::getInstance()->splitIntoEmployeesGuestsAndBots($add);
+		[$employeeIds, $guestIds] = EmployeeProvider::getInstance()->splitIntoEmployeesAndGuests($add);
 
-		$nonBotIds = array_merge($employeeIds, $guestIds);
-
-		$inviteResult = $this->inviteMembers(
+		$handlerResult = $this->inviteMembers(
 			$command->getId(),
 			$command->getInitiatorId(),
-			...$nonBotIds,
+			...$add
 		);
-
-		$handlerResult->merge($inviteResult);
-
-		$botResult = $this->addMembers(
-			$command->getId(),
-			$command->getInitiatorId(),
-			UserToGroupTable::ROLE_USER,
-			UserToGroupTable::INITIATED_BY_GROUP,
-			...$botIds,
-		);
-
-		$handlerResult->merge($botResult);
 
 		if (!$handlerResult->isSuccess())
 		{
@@ -79,31 +65,15 @@ class UpdateInviteHandler implements UpdateHandlerInterface
 
 		ActionMessageBuffer::getInstance()
 			->put(ActionType::InviteGuest, $command->getId(), $command->getInitiatorId(), $guestIds, $parameters)
-			->put(ActionType::InviteUser, $command->getId(), $command->getInitiatorId(), $employeeIds, $parameters)
-			->put(ActionType::AddBot, $command->getId(), $command->getInitiatorId(), $botIds)
-		;
+			->put(ActionType::InviteUser, $command->getId(), $command->getInitiatorId(), $employeeIds, $parameters);
 
-		$writeInviteLogResult = $this->writeAddMemberLog(
-			$nonBotIds,
+		$writeToLogResult = $this->writeAddMemberLog(
+			$add,
 			$command->getId(),
 			$command->getInitiatorId(),
 			UserToGroupTable::ROLE_REQUEST
 		);
 
-		$handlerResult->merge($writeInviteLogResult);
-
-		if (!empty($botIds))
-		{
-			$writeBotLogResult = $this->writeAddMemberLog(
-				$botIds,
-				$command->getId(),
-				$command->getInitiatorId(),
-				UserToGroupTable::ROLE_USER,
-			);
-
-			$handlerResult->merge($writeBotLogResult);
-		}
-
-		return $handlerResult;
+		return $handlerResult->merge($writeToLogResult);
 	}
 }

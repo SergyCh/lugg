@@ -1,0 +1,4 @@
+<?php
+$MESS["FIELDS_PRODUCT_ADD_PRODUCT"] = "商品を追加";
+$MESS["FIELDS_PRODUCT_COUNT"] = "項目数";
+$MESS["FIELDS_PRODUCT_PRICE"] = "金額";

@@ -4,10 +4,6 @@ namespace Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\InputScheme\Propert
 
 final class ObjectProperty extends AbstractProperty
 {
-	use Validation\DependentRequiredValidationTrait;
-	use Validation\MaxPropertiesValidationTrait;
-	use Validation\MinPropertiesValidationTrait;
-
 	/** @var AbstractProperty[] */
 	private array $properties = [];
 	private bool $isAdditionalProperties = false;
@@ -21,14 +17,14 @@ final class ObjectProperty extends AbstractProperty
 	 * @param AbstractProperty[] $properties
 	 * @return $this
 	 */
-	public function setProperties(array $properties): static
+	public function setProperties(array $properties): self
 	{
 		$this->properties = $properties;
 
 		return $this;
 	}
 
-	public function setIsAdditionalProperties(bool $isAdditionalProperties): static
+	public function setIsAdditionalProperties(bool $isAdditionalProperties): self
 	{
 		$this->isAdditionalProperties = $isAdditionalProperties;
 
@@ -50,14 +46,10 @@ final class ObjectProperty extends AbstractProperty
 		}
 
 		return [
-			...$this->getBaseSchema(),
+			...parent::toArray(),
 			'properties' => $properties,
 			'required' => $required,
 			'additionalProperties' => $this->isAdditionalProperties,
-			...$this->getCommonValidationSchema(),
-			...$this->getMinPropertiesValidationSchema(),
-			...$this->getMaxPropertiesValidationSchema(),
-			...$this->getDependentRequiredValidationSchema(),
 		];
 	}
 }

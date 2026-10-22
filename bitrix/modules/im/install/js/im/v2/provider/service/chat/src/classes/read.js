@@ -2,13 +2,12 @@ import { type Store } from 'ui.vue3.vuex';
 import { type RestClient } from 'rest.client';
 
 import { Core } from 'im.v2.application.core';
-import { RestMethod, type RecentTypeItem, type ParentChatIdType } from 'im.v2.const';
+import { RestMethod, type ChatTypeItem } from 'im.v2.const';
 import { Logger } from 'im.v2.lib.logger';
 import { UuidManager } from 'im.v2.lib.uuid';
 import { runAction } from 'im.v2.lib.rest';
-import { CounterManager } from 'im.v2.lib.counter';
+import { CounterManager, CounterClearHandlersByChatType, CounterClearActions } from 'im.v2.lib.counter';
 import { type ImModelChat } from 'im.v2.model';
-import { UnreadModeManager } from 'im.v2.lib.unread-mode';
 
 type ReadResult = {
 	chatId: number,
@@ -32,23 +31,30 @@ export class ReadService
 		this.#restClient = Core.getRestClient();
 	}
 
-	readAllByRecentType(recentType: RecentTypeItem, parentChatId: ParentChatIdType): void
+	readAllByType(type: ChatTypeItem)
 	{
-		CounterManager.clearCountersByRecentType(recentType, parentChatId);
+		const counterClearHandlers = CounterClearHandlersByChatType[type];
 
-		UnreadModeManager.removeClosedChats(recentType, parentChatId);
+		if (counterClearHandlers)
+		{
+			counterClearHandlers.forEach((handler) => {
+				handler(type);
+			});
+		}
 
-		runAction(RestMethod.imV2ChatReadByRecentType, {
-			data: { recentSection: recentType, parentId: parentChatId },
+		runAction(RestMethod.imV2ChatReadAllByType, {
+			data: { type },
 		}).catch(([error]) => {
-			console.error('ReadService: readAllByRecentType error', error);
+			console.error('ReadService: readAllByType error', error);
 		});
 	}
 
 	readAll(): void
 	{
 		Logger.warn('ReadService: readAll');
-		CounterManager.clearAllCounters();
+		CounterClearActions.forEach((actionHandler) => {
+			void actionHandler();
+		});
 
 		runAction(RestMethod.imV2ChatReadAll)
 			.catch(([error]) => {

@@ -10,13 +10,10 @@ use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Socialnetwork\Item\Workgroup;
-use Bitrix\Tasks\Integration;
-use Bitrix\Tasks\Integration\IM;
 use Bitrix\Tasks\Integration\SocialNetwork\Group;
 use Bitrix\Tasks\Scrum\Service\BacklogService;
 use Bitrix\Tasks\Scrum\Service\UserService;
 use Bitrix\Tasks\Util\User;
-use Bitrix\Main\Web\Uri;
 
 class Calendar extends Controller
 {
@@ -138,49 +135,24 @@ class Calendar extends Controller
 			return null;
 		}
 
-		if ($chatId <= 0)
+		$userId = User::getId();
+
+		if ($chatId > 0)
 		{
-			return $chatId;
+			$chatData = \CIMChat::getChatData(['ID' => $chatId]);
+			if ($chatData)
+			{
+				$userIds = $chatData['userInChat'][$chatId];
+
+				if (!in_array($userId, $userIds))
+				{
+					$chat = new \CIMChat(0);
+					$chat->addUser($chatId, $userId);
+				}
+			}
 		}
-
-		$chatEntity = IM::getChatEntity($chatId);
-
-		// The chat has not been created yet: read access to the scrum (checked in processBeforeAction)
-		// is enough, the chat is created in the regular flow — keep backward compatibility.
-		if ($chatEntity === null)
-		{
-			return $chatId;
-		}
-
-		// The chat already exists: it must belong to this project — either the project group chat
-		// itself or a calendar chat of one of its meetings.
-		$groupId = $this->getRequestGroupId();
-		$belongsToProject =
-			Integration\SocialNetwork::isGroupChat($chatEntity->type, $chatEntity->id, $groupId)
-			|| Integration\Calendar::isGroupEventChat($chatEntity->type, $chatEntity->id, $groupId);
-
-		if (!$belongsToProject)
-		{
-			$this->errorCollection->setError(
-				new Error(
-					Loc::getMessage('TASKS_CC_ERROR_ACCESS_DENIED'),
-					self::ERROR_ACCESS_DENIED
-				)
-			);
-
-			return null;
-		}
-
-		IM::joinUserToChat($chatId, User::getId());
 
 		return $chatId;
-	}
-
-	private function getRequestGroupId(): int
-	{
-		$groupId = $this->request->getPost('groupId');
-
-		return is_numeric($groupId) ? (int)$groupId : 0;
 	}
 
 	/**
@@ -352,7 +324,7 @@ class Calendar extends Controller
 		}
 
 		$pathToCalendar = \CCalendar::getPathForCalendarEx($userId);
-		$pathToEvent = (string)(new Uri($pathToCalendar))->addParams(['EVENT_ID' => $event['ID']]);
+		$pathToEvent = \CHTTP::urlAddParams($pathToCalendar, ['EVENT_ID' => $event['ID']]);
 
 		$data = [
 			'ID' => $event['ID'],
@@ -447,7 +419,7 @@ class Calendar extends Controller
 		{
 			$pathToCalendar = \CCalendar::getPathForCalendarEx($userId);
 
-			$pathToEvent = (string)(new Uri($pathToCalendar))->addParams(['EVENT_ID' => $eventData['ID']]);
+			$pathToEvent = \CHTTP::urlAddParams($pathToCalendar, ['EVENT_ID' => $eventData['ID']]);
 
 			$chatMessageFields = [
 				'FROM_USER_ID' => $userId,

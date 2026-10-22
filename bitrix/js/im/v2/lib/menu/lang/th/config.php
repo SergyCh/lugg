@@ -1,0 +1,19 @@
+<?php
+$MESS["IM_RECENT_CONTEXT_MENU_CALL"] = "วิดีโอคอล HD";
+$MESS["IM_RECENT_CONTEXT_MENU_HIDE"] = "ซ่อนแชท";
+$MESS["IM_RECENT_CONTEXT_MENU_HISTORY"] = "ดูล็อกข้อความ";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL"] = "ยกเลิกคำเชิญ";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL_CONFIRM"] = "คุณแน่ใจหรือไม่ ว่าต้องการยกเลิกคำเชิญ?";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_CANCEL_DONE"] = "คำเชิญถูกยกเลิกแล้ว";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_RESEND"] = "เชิญอีกครั้ง";
+$MESS["IM_RECENT_CONTEXT_MENU_INVITE_RESEND_DONE"] = "คำเชิญได้รับการส่งไปเรียบร้อยแล้ว";
+$MESS["IM_RECENT_CONTEXT_MENU_LEAVE"] = "ออกจากแชท";
+$MESS["IM_RECENT_CONTEXT_MENU_LOADING"] = "กำลังโหลดเมนู...";
+$MESS["IM_RECENT_CONTEXT_MENU_MUTE"] = "ปิดใช้งานการแจ้งเตือน";
+$MESS["IM_RECENT_CONTEXT_MENU_PIN"] = "ปักหมุดการสนทนา";
+$MESS["IM_RECENT_CONTEXT_MENU_PROFILE"] = "ดูโปรไฟล์";
+$MESS["IM_RECENT_CONTEXT_MENU_READ"] = "ทำเครื่องหมายว่าอ่านแล้ว";
+$MESS["IM_RECENT_CONTEXT_MENU_UNMUTE"] = "เปิดใช้งานการแจ้งเตือน";
+$MESS["IM_RECENT_CONTEXT_MENU_UNPIN"] = "ถอนหมุดการสนทนา";
+$MESS["IM_RECENT_CONTEXT_MENU_UNREAD"] = "ทำเครื่องหมายว่ายังไม่ได้อ่าน";
+$MESS["IM_RECENT_CONTEXT_MENU_WRITE"] = "ส่งข้อความ";

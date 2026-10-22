@@ -1,130 +1,92 @@
-import { Event, Type } from 'main.core';
-import { DocumentHeader } from 'disk.document-header';
-import SaveAdapter from './save-adapter';
-
-/** The container of the boost button the header expects; the board carries no boosts, so it stays empty. */
-const BOOST_BUTTON_CONTAINER_ID = 'flipchart-boost-button-container';
-
-/** The node the board is opened in: the SDK puts the frame of the board inside it. */
-const DEFAULT_BOARD_CONTAINER_ID = 'flipchart-editor';
-
-/** Messages the board posts to the page it is opened on. */
-const BoardMessage = Object.freeze({
-	Renamed: 'successBoardRenamed',
-});
+import { ButtonManager, Button } from 'ui.buttons';
+import { MenuItem } from 'main.popup';
+import { ExternalLink, ExternalLinkForUnifiedLink } from 'disk.external-link';
+import { LegacyPopup, SharingControlType } from 'disk.sharing-legacy-popup';
+import type { BoardData } from './types';
 
 export default class Board
 {
-	saveAdapter: SaveAdapter = null;
-	documentHeader: ?DocumentHeader = null;
-	documentSessionHash: string = '';
-	boardContainerId: string = DEFAULT_BOARD_CONTAINER_ID;
+	setupSharingButton: Button = null;
+	data: BoardData = null;
+	sharingControlType: SharingControlType;
+	unifiedLinkAccessOnly: boolean = false;
 
 	constructor(options)
 	{
-		this.saveAdapter = new SaveAdapter();
+		this.setupSharingButton = ButtonManager.createByUniqId(options.panelButtonUniqIds.setupSharing);
+		this.data = options.boardData;
+		this.sharingControlType = options.sharingControlType;
+		this.unifiedLinkAccessOnly = options.unifiedLinkAccessOnly;
 
-		this.mountDocumentHeader(options);
+		this.bindEvents();
 	}
 
-	/**
-	 * The header of the opened board. It draws itself from the composition the server describes, and
-	 * the page has nothing to do after the mount. Until the shell of the page renders the container,
-	 * the page works without a header - and keeps the name synchronisation of the board it has today,
-	 * which the same phase of the page takes away together with the old markup.
-	 */
-	mountDocumentHeader(options): void
+	bindEvents(): void
 	{
-		if (!Type.isElementNode(options.headerContainerNode))
+		if (this.setupSharingButton)
 		{
+			const menuWindow = this.setupSharingButton.getMenuWindow();
+			const extLinkOptions = menuWindow.getMenuItem('ext-link').options;
+			extLinkOptions.onclick = this.handleClickSharingByExternalLink.bind(this);
+
+			menuWindow.removeMenuItem('ext-link');
+			menuWindow.addMenuItem(extLinkOptions);
+
+			const sharingOptions = menuWindow.getMenuItem('sharing').options;
+			sharingOptions.onclick = this.handleClickSharing.bind(this);
+
+			menuWindow.removeMenuItem('sharing');
+			menuWindow.addMenuItem(sharingOptions);
+		}
+	}
+
+	handleClickSharingByExternalLink(event, menuItem: MenuItem): void
+	{
+		this.setupSharingButton.getMenuWindow().close();
+		if (menuItem.dataset.shouldBlockExternalLinkFeature)
+		{
+			eval(menuItem.dataset.blockerExternalLinkFeature);
+
 			return;
 		}
 
-		this.documentSessionHash = Type.isStringFilled(options.documentSessionHash)
-			? options.documentSessionHash
-			: ''
-		;
-
-		if (Type.isStringFilled(options.boardContainerId))
+		if (this.unifiedLinkAccessOnly)
 		{
-			this.boardContainerId = options.boardContainerId;
+			ExternalLinkForUnifiedLink.showPopup(this.data.uniqueCode);
 		}
-
-		this.documentHeader = this.createDocumentHeader(options.headerContainerNode, {
-			documentSessionHash: this.documentSessionHash,
-			adapter: this.saveAdapter,
-			boostContainerId: BOOST_BUTTON_CONTAINER_ID,
-			logoUrl: Type.isString(options.logoUrl) ? options.logoUrl : '',
-			// the board is opened in the mode it was opened in: there is no transition to editing
-			editUrl: '',
-			sessionBoost: null,
-			shouldShowPromoImmediately: false,
-			composition: options.headerComposition ?? null,
-		});
-
-		// a header which was not given the opening it belongs to reports so itself and draws nothing;
-		// what the board says would then have nowhere to go
-		if (this.documentSessionHash !== '')
+		else
 		{
-			Event.bind(window, 'message', this.handleBoardMessage);
-			Event.bind(window, 'beforeunload', this.destroy);
+			ExternalLink.showPopup(this.data.id);
 		}
 	}
 
-	/** Which header the opening gets is decided in one place of its own. */
-	createDocumentHeader(container: HTMLElement, context): DocumentHeader
+	handleClickSharing(): void
 	{
-		return new DocumentHeader(container, context);
+		this.setupSharingButton.getMenuWindow().close();
+		this.showSharingRightsPopup();
 	}
 
-	/**
-	 * The page of the board is left behind together with the board: the header is unmounted and what
-	 * the board says is no longer listened to, the way both neighbouring shells take themselves down.
-	 */
-	destroy = (): void => {
-		Event.unbind(window, 'message', this.handleBoardMessage);
-		Event.unbind(window, 'beforeunload', this.destroy);
-
-		const header = this.documentHeader;
-		this.documentHeader = null;
-		header?.unmount();
-	};
-
-	/**
-	 * The board talks to the page from its own frame, and anything else on the page can post the very
-	 * same message: what the board says is accepted only from the frame it was opened in.
-	 */
-	handleBoardMessage = (event: MessageEvent): void => {
-		if (!this.isSentByBoard(event))
-		{
-			return;
-		}
-
-		if (event.data?.event === BoardMessage.Renamed)
-		{
-			void this.applyNameFromBoard(event.data?.data?.name);
-		}
-	};
-
-	isSentByBoard(event: MessageEvent): boolean
+	showSharingRightsPopup(): void
 	{
-		const frame = document.getElementById(this.boardContainerId)?.querySelector('iframe');
+		const popup = new LegacyPopup();
+		const popupOptions = {
+			object: {
+				id: this.data.id,
+				name: this.data.name,
+			},
+		};
 
-		return Boolean(frame) && event.source === frame.contentWindow;
-	}
-
-	/**
-	 * The board was renamed on its own side, so the object is renamed after it: the name goes to the
-	 * server through the header, which renames by the same action and shows what was stored. The
-	 * extension of the object is none of the concern of the board - the server keeps it.
-	 */
-	async applyNameFromBoard(name: string): Promise<void>
-	{
-		if (!Type.isStringFilled(name))
+		switch (this.sharingControlType)
 		{
-			return;
+			case SharingControlType.WITH_CHANGE_RIGHTS:
+			case SharingControlType.WITH_SHARING:
+				popup.showSharingDetailWithChangeRights(popupOptions);
+				break;
+			case SharingControlType.WITHOUT_EDIT:
+				popup.showSharingDetailWithoutEdit(popupOptions);
+				break;
+			default:
+				break;
 		}
-
-		await this.documentHeader?.rename(name);
 	}
 }

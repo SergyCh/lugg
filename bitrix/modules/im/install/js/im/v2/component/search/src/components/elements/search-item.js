@@ -2,29 +2,27 @@ import { Text, Loc } from 'main.core';
 
 import { ChatAvatar, AvatarSize, ChatAvatarType } from 'im.v2.component.elements.avatar';
 import { ChatTitleWithHighlighting, ChatTitleType } from 'im.v2.component.elements.chat-title';
-import { SearchItemLayout } from 'im.v2.component.elements.search-item-layout';
 import { ChatType } from 'im.v2.const';
 import { DateFormatter, DateTemplate } from 'im.v2.lib.date-formatter';
 import { highlightText } from 'im.v2.lib.text-highlighter';
 import { Utils } from 'im.v2.lib.utils';
-import { CollabManager } from 'im.v2.lib.collab';
 import { type ImModelChat } from 'im.v2.model';
 
 import '../css/search-item.css';
 
-const ItemTextByChatType: Record<string, () => string> = {
-	[ChatType.openChannel]: () => Loc.getMessage('IM_SEARCH_ITEM_OPEN_CHANNEL_TYPE_GROUP'),
-	[ChatType.generalChannel]: () => Loc.getMessage('IM_SEARCH_ITEM_OPEN_CHANNEL_TYPE_GROUP'),
-	[ChatType.channel]: () => Loc.getMessage('IM_SEARCH_ITEM_PRIVATE_CHANNEL_TYPE_GROUP'),
-	[ChatType.collab]: () => CollabManager.getSearchItemSubtitleText(),
-	[ChatType.taskComments]: () => Loc.getMessage('IM_SEARCH_ITEM_TASK_COMMENTS_TYPE'),
-	default: () => Loc.getMessage('IM_SEARCH_ITEM_CHAT_TYPE_GROUP_V2'),
+const ItemTextByChatType = {
+	[ChatType.openChannel]: Loc.getMessage('IM_SEARCH_ITEM_OPEN_CHANNEL_TYPE_GROUP'),
+	[ChatType.generalChannel]: Loc.getMessage('IM_SEARCH_ITEM_OPEN_CHANNEL_TYPE_GROUP'),
+	[ChatType.channel]: Loc.getMessage('IM_SEARCH_ITEM_PRIVATE_CHANNEL_TYPE_GROUP'),
+	[ChatType.collab]: Loc.getMessage('IM_SEARCH_ITEM_COLLAB_TYPE'),
+	[ChatType.taskComments]: Loc.getMessage('IM_SEARCH_ITEM_TASK_COMMENTS_TYPE'),
+	default: Loc.getMessage('IM_SEARCH_ITEM_CHAT_TYPE_GROUP_V2'),
 };
 
 // @vue/component
 export const SearchItem = {
 	name: 'SearchItem',
-	components: { ChatAvatar, ChatTitleWithHighlighting, SearchItemLayout },
+	components: { ChatAvatar, ChatTitleWithHighlighting },
 	props: {
 		dialogId: {
 			type: String,
@@ -118,9 +116,7 @@ export const SearchItem = {
 		},
 		chatItemText(): string
 		{
-			const handler = ItemTextByChatType[this.dialog.type] ?? ItemTextByChatType.default;
-
-			return handler();
+			return ItemTextByChatType[this.dialog.type] ?? ItemTextByChatType.default;
 		},
 		itemText(): string
 		{
@@ -183,35 +179,36 @@ export const SearchItem = {
 		},
 	},
 	template: `
-		<SearchItemLayout
-			:selected="selected"
-			:centered="selfChatReplace"
-			@click="onClick"
-			@contextmenu="onRightClick"
+		<div 
+			@click="onClick" 
+			@click.right.prevent="onRightClick" 
+			class="bx-im-search-item__container bx-im-search-item__scope"
+			:class="{'--selected': selected}"
 		>
-			<template #avatar>
+			<div class="bx-im-search-item__avatar-container">
 				<ChatAvatar
-					:avatarDialogId="dialogId"
-					:contextDialogId="dialogId"
+					:avatarDialogId="dialogId" 
+					:contextDialogId="dialogId" 
 					:size="AvatarSize.XL"
 					:customType="avatarType"
 				/>
-			</template>
-			<template #header>
-				<ChatTitleWithHighlighting
-					:dialogId="dialogId"
-					:textToHighlight="query"
-					:customType="titleType"
-					:showItsYou="!selfChatReplace"
-					:twoLine="titleTwoLine"
-				/>
-				<div v-if="withDate && formattedDate" class="bx-im-search-item__date">
-					<span>{{ formattedDate }}</span>
+			</div>
+			<div class="bx-im-search-item__content-container" :class="{'--centered': selfChatReplace}">
+				<div class="bx-im-search-item__content_header">
+					<ChatTitleWithHighlighting
+						:dialogId="dialogId"
+						:textToHighlight="query"
+						:customType="titleType"
+						:showItsYou="!selfChatReplace"
+						:twoLine="titleTwoLine"
+					/>
+					<div v-if="withDate && formattedDate" class="bx-im-search-item__date">
+						<span>{{ formattedDate }}</span>
+					</div>
 				</div>
-			</template>
-			<template #subtitle>
-				<span v-if="itemText" :title="itemTextForTitle" v-html="itemText"></span>
-			</template>
-		</SearchItemLayout>
+				<div v-if="itemText" class="bx-im-search-item__item-text" :title="itemTextForTitle" v-html="itemText"></div>
+			</div>
+			<div v-if="selected" class="bx-im-chat-search-item__selected"></div>
+		</div>
 	`,
 };

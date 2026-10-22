@@ -10,7 +10,7 @@ import { analytics } from 'tasks.v2.lib.analytics';
 import { Core } from 'tasks.v2.core';
 import { idUtils } from 'tasks.v2.lib.id-utils';
 import { ahaMoments } from 'tasks.v2.lib.aha-moments';
-import { CardType, ChatAction, EventName, Model, TaskField, Option, GroupType, Analytics } from 'tasks.v2.const';
+import { CardType, EventName, Model, TaskField, Option, GroupType, Analytics } from 'tasks.v2.const';
 import { FieldList } from 'tasks.v2.component.elements.field-list';
 import { ContentResizer } from 'tasks.v2.component.elements.content-resizer';
 import { DropZone } from 'tasks.v2.component.drop-zone';
@@ -50,12 +50,12 @@ import { templateService } from 'tasks.v2.provider.service.template-service';
 import { deadlineService } from 'tasks.v2.provider.service.deadline-service';
 import { timeTrackingService } from 'tasks.v2.provider.service.time-tracking-service';
 import { viewersService } from 'tasks.v2.provider.service.viewers-service';
-import { type TaskModel, type TimerModel } from 'tasks.v2.model.tasks';
-import { type GroupModel } from 'tasks.v2.model.groups';
-import { type CheckListModel } from 'tasks.v2.model.check-list';
-import { type SheetBindProps } from 'tasks.v2.component.elements.bottom-sheet';
-import { type AppField, type AppChip } from 'tasks.v2.application.task-card';
-import { type UserFieldScheme } from 'tasks.v2.model.interface';
+import type { TaskModel, TimerModel } from 'tasks.v2.model.tasks';
+import type { GroupModel } from 'tasks.v2.model.groups';
+import type { CheckListModel } from 'tasks.v2.model.check-list';
+import type { SheetBindProps } from 'tasks.v2.component.elements.bottom-sheet';
+import type { AppField, AppChip } from 'tasks.v2.application.task-card';
+import type { UserFieldScheme } from 'tasks.v2.model.interface';
 
 import { TaskHeader } from './task-header/task-header';
 import { TaskSettingsHint } from './aha/task-settings-hint';
@@ -64,14 +64,9 @@ import { Chips } from './chips/chips';
 import { FooterCreate } from './footer-create/footer-create';
 import { FooterEdit } from './footer-edit/footer-edit';
 import { Placeholder } from './placeholder/placeholder';
-import { MuteStoreMixin } from '../lib/mute-store-mixin';
-import iconUrl from '../images/marshmallow_sad_pink_with_orange_lock.png';
-import notFoundUrl from '../images/marshmallow_confused_pink_with_blue_magnifier.png';
 import './app.css';
 
 const UserOptions = Reflection.namespace('BX.userOptions');
-
-const TEMPLATE_UNAVAILABLE_ERROR_CODE = 'access_denied';
 
 // @vue/component
 export const App = {
@@ -105,15 +100,12 @@ export const App = {
 		UserFields,
 		CreatedDate,
 	},
-	mixins: [MuteStoreMixin],
 	provide(): Object
 	{
 		return {
 			settings: Core.getParams(),
 			analytics: this.analytics,
 			embedded: this.embedded,
-			onCloseEmbedded: this.onCloseEmbedded,
-			popupTeleportTarget: this.popupTeleportTarget,
 			cardType: CardType.Full,
 			/** @type { TaskModel } */
 			task: computed((): TaskModel => taskService.getStoreTask(this.taskId)),
@@ -142,14 +134,6 @@ export const App = {
 		embedded: {
 			type: Boolean,
 			default: false,
-		},
-		onCloseEmbedded: {
-			type: Function,
-			default: null,
-		},
-		popupTeleportTarget: {
-			type: [HTMLElement, String],
-			default: null,
 		},
 	},
 	setup(): Object
@@ -528,23 +512,6 @@ export const App = {
 					},
 					printIgnore: !this.task.relatedTaskIds || this.task.relatedTaskIds.length === 0,
 				},
-				{
-					chip: {
-						component: ReplicationChip,
-						props: {
-							isSheetShown: this.isReplicationSheetShown,
-							sheetBindProps: this.sheetBindProps,
-						},
-						isEnabled: this.wasFilled(TaskField.Replication)
-							|| this.task.rights.saveAsTemplate
-							|| Core.getParams().rights.templates.create,
-						events: {
-							'update:isSheetShown': (isShown: boolean): void => {
-								this.isReplicationSheetShown = isShown;
-							},
-						},
-					},
-				},
 				!this.isTemplate && {
 					chip: {
 						component: GanttChip,
@@ -565,6 +532,21 @@ export const App = {
 						events: {
 							'update:isSheetShown': (isShown: boolean): void => {
 								this.isDatePlanSheetShown = isShown;
+							},
+						},
+					},
+				},
+				this.isTemplate && {
+					chip: {
+						component: ReplicationChip,
+						props: {
+							isSheetShown: this.isReplicationSheetShown,
+							sheetBindProps: this.sheetBindProps,
+						},
+						isEnabled: this.wasFilled(TaskField.Replication) || this.task.rights.edit,
+						events: {
+							'update:isSheetShown': (isShown: boolean): void => {
+								this.isReplicationSheetShown = isShown;
 							},
 						},
 					},
@@ -610,15 +592,13 @@ export const App = {
 				[Creator, true],
 				[Responsible, true],
 				[Deadline, true],
-				[
-					TimeTracking, (
-						this.task.allowsTimeTracking
-						|| (
-							this.task.rights.elapsedTime
-							&& this.task.numberOfElapsedTimes
-						)
-					),
-				],
+				[TimeTracking, (
+					this.task.allowsTimeTracking
+					|| (
+						this.task.rights.elapsedTime
+						&& this.task.numberOfElapsedTimes
+					)
+				)],
 				[Status, this.isEdit],
 				[CreatedDate, this.isEdit],
 			]));
@@ -649,7 +629,7 @@ export const App = {
 				[Tags, this.wasFilled(TaskField.Tags)],
 			]));
 		},
-		emailFields(): AppField[]
+		emailFields(): Object[]
 		{
 			return this.getFields(new WeakMap([
 				[Email, this.wasFilled(TaskField.Email)],
@@ -823,13 +803,11 @@ export const App = {
 				initialTemplate.allowsChangeDeadline = false;
 			}
 
-			const responsibleIds = this.initialTask.responsibleIds;
-
 			await taskService.insertStoreTask({
 				...this.initialTask,
 				id: this.taskId,
 				creatorId: Core.getParams().currentUser.id,
-				responsibleIds: responsibleIds?.length > 0 ? responsibleIds : [Core.getParams().currentUser.id],
+				responsibleIds: [Core.getParams().currentUser.id],
 				deadlineTs: this.initialTask.deadlineTs ?? this.defaultDeadlineTs,
 				needsControl: flags.needsControl ?? null,
 				matchesWorkTime: flags.matchesWorkTime ?? null,
@@ -934,8 +912,8 @@ export const App = {
 		this.subscribeEvents();
 
 		this.renderSkeleton();
-		this.iconUrl = iconUrl;
-		this.notFoundUrl = notFoundUrl;
+		this.iconUrl = (await import('../images/marshmallow_sad_pink_with_orange_lock.png')).default;
+		this.notFoundUrl = (await import('../images/marshmallow_confused_pink_with_blue_magnifier.png')).default;
 	},
 	unmounted(): void
 	{
@@ -955,53 +933,14 @@ export const App = {
 		subscribeEvents(): void
 		{
 			EventEmitter.subscribe(EventName.FullCardHasChanges, this.handleHasChanges);
-			EventEmitter.subscribe(EventName.CloseAllBottomSheets, this.closeAllSheets);
 			EventEmitter.subscribe('BX.Main.Popup:onShow', this.handlePopupShow);
 			Event.bind(document, 'keydown', this.handleKeyDown, { capture: true });
 		},
 		unsubscribeEvents(): void
 		{
 			EventEmitter.unsubscribe(EventName.FullCardHasChanges, this.handleHasChanges);
-			EventEmitter.unsubscribe(EventName.CloseAllBottomSheets, this.closeAllSheets);
 			EventEmitter.unsubscribe('BX.Main.Popup:onShow', this.handlePopupShow);
 			Event.unbind(document, 'keydown', this.handleKeyDown, { capture: true });
-		},
-		closeAllSheets(event: BaseEvent): void
-		{
-			const { actionName } = event.getData();
-
-			const sheetsByAction = {
-				[ChatAction.OpenResult]: ['isResultListSheetShown', 'isResultEditorSheetShown', 'isResultChipSheetShown'],
-				[ChatAction.ShowCheckList]: ['isCheckListSheetShown'],
-				[ChatAction.ShowCheckListItems]: ['isCheckListSheetShown'],
-				[ChatAction.OpenTimeTracking]: ['isTimeTrackingSheetShown', 'isTimeTrackingChipSheetShown'],
-			};
-
-			const preserved = new Set(sheetsByAction[actionName] || []);
-
-			const allSheets = [
-				'isFilesSheetShown',
-				'isDescriptionSheetShown',
-				'isCheckListSheetShown',
-				'isDatePlanSheetShown',
-				'isTimeTrackingSheetShown',
-				'isTimeTrackingChipSheetShown',
-				'isResultListSheetShown',
-				'isResultEditorSheetShown',
-				'isResultChipSheetShown',
-				'isReminderSheetShown',
-				'isRemindersSheetShown',
-				'isReplicationSheetShown',
-				'isReplicationHistorySheetShown',
-			];
-
-			for (const sheet of allSheets)
-			{
-				if (!preserved.has(sheet))
-				{
-					this[sheet] = false;
-				}
-			}
 		},
 		handlePopupShow(event): void
 		{
@@ -1116,15 +1055,6 @@ export const App = {
 
 			if (!id)
 			{
-				if (error?.code === TEMPLATE_UNAVAILABLE_ERROR_CODE)
-				{
-					taskService.updateStoreTask(this.taskId, { templateId: 0 });
-
-					await this.addTask();
-
-					return;
-				}
-
 				this.handleCreationError(error);
 
 				this.sendAddTaskFromTemplateAnalytics(false);
@@ -1138,7 +1068,8 @@ export const App = {
 
 			await viewersService.count(this.taskId);
 
-			fileService.delete(this.id, EntityTypes.Task, false);
+			fileService.delete(this.id);
+			await fileService.get(this.taskId).list(this.task.fileIds);
 
 			entityTextEditor.replace(this.id, id);
 
@@ -1340,9 +1271,7 @@ export const App = {
 			const { accessRequest, error } = await taskService.requestAccess(this.taskId);
 
 			this.isAccessRequested = true;
-			this.accessRequestError = error?.message || Loc.getMessage(
-				'TASKS_V2_TASK_FULL_CARD_PLACEHOLDER_ACCESS_ALREADY_REQUESTED',
-			);
+			this.accessRequestError = error?.message || Loc.getMessage('TASKS_V2_TASK_FULL_CARD_PLACEHOLDER_ACCESS_ALREADY_REQUESTED');
 
 			Notifier.notifyViaBrowserProvider({
 				id: 'tasks-request-accessed',
@@ -1357,7 +1286,6 @@ export const App = {
 			class="tasks-full-card print-fit-height"
 			:class="{ '--blur': isDescriptionSheetShown }"
 			:data-task-id="taskId"
-			:aria-busy="embedded && isLoading ? 'true' : null"
 			data-task-full
 		>
 			<template v-if="task && !isPartiallyLoaded && !isLoading">
@@ -1415,7 +1343,6 @@ export const App = {
 									<Results
 										v-model:isSheetShown="isResultEditorSheetShown"
 										v-model:isListSheetShown="isResultListSheetShown"
-										:isAnySheetShown="isBottomSheetShown"
 										:sheetBindProps
 									/>
 								</div>
@@ -1507,17 +1434,6 @@ export const App = {
 									<RelatedTasks/>
 								</div>
 								<div
-									v-if="wasFilled(TaskField.Replication)"
-									class="tasks-full-card-field-container --custom print-ignore"
-									data-field-container
-								>
-									<Replication
-										v-model:isSheetShown="isReplicationSheetShown"
-										v-model:isHistorySheetShown="isReplicationHistorySheetShown"
-										:sheetBindProps
-									/>
-								</div>
-								<div
 									v-if="!isTemplate && wasFilled(TaskField.Gantt)"
 									class="tasks-full-card-field-container print-before-divider-accent --custom --task-list print-background-white"
 									:class="{ 'print-ignore': shouldIgnoreGanttPrint }"
@@ -1532,6 +1448,17 @@ export const App = {
 									data-field-container
 								>
 									<DatePlan v-model:isSheetShown="isDatePlanSheetShown" :sheetBindProps/>
+								</div>
+								<div
+									v-if="isTemplate && wasFilled(TaskField.Replication)"
+									class="tasks-full-card-field-container print-before-divider-accent --custom tasks-full-card-field-container-replication"
+									data-field-container
+								>
+									<Replication
+										v-model:isSheetShown="isReplicationSheetShown"
+										v-model:isHistorySheetShown="isReplicationHistorySheetShown"
+										:sheetBindProps
+									/>
 								</div>
 								<div
 									v-if="shouldShowUserFields"

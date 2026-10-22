@@ -1,8 +1,6 @@
 <?php
-use Bitrix\Timeman\Integration\Intranet\Settings;
 use Bitrix\Timeman\Model\Schedule\ScheduleTable;
 use Bitrix\Timeman\Monitor\Report\Status;
-use Bitrix\Timeman\V2\Infrastructure\Controller\ActionFilter\ToolEnabledFilter;
 
 define('BX_SECURITY_SHOW_MESSAGE', 1);
 if (!defined('NO_KEEP_STATISTIC'))
@@ -31,16 +29,6 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 	}
 	else
 	{
-		if (!(new Settings())->isToolAvailable(Settings::TOOLS['worktime']))
-		{
-			$APPLICATION->RestartBuffer();
-			echo CUtil::PhpToJsObject([
-				'error' => ToolEnabledFilter::getErrorMessage(),
-				'error_id' => ToolEnabledFilter::ERROR_CODE,
-			]);
-			\Bitrix\Main\Application::getInstance()->end();
-		}
-
 		$device = null;
 		if (!empty($_REQUEST['mobile_action']) && $_REQUEST['mobile_action'] === 'timeman')
 		{
@@ -77,7 +65,6 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 					'view' => 'inline',
 					'showIcon' => false,
 					'initTime' => $start_time,
-					'step' => 1,
 				]
 			);
 
@@ -105,7 +92,6 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 						'view' => 'inline',
 						'showIcon' => false,
 						'initTime' => $start_time_1,
-						'step' => 1,
 					]
 				);
 				$clock2 = ob_get_contents();
@@ -221,34 +207,36 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 		{
 			$report = null;
 			$report_id = intval($_POST["report_id"]);
-			$bCanManageAttachments = $report_id <= 0;
 			if ($report_id > 0)
 			{
-				$dbReport = CTimeManReportFull::GetByID($report_id);
-				$report = $dbReport->fetch();
-				if ($report)
+				$user_id = intval($_REQUEST['user_id'] ?? null);
+				if ($user_id <= 0)
 				{
-					$reportOwnerId = (int)$report['USER_ID'];
-					$currentUserId = (int)$USER->GetID();
-					$writeAccess = [];
-					if ($reportOwnerId !== $currentUserId)
-					{
-						$arAccessUsers = CTimeMan::GetAccess();
-						$writeAccess = $arAccessUsers['WRITE'] ?? [];
-					}
+					$user_id = $USER->GetID();
+				}
 
-					$bCanManageAttachments = (new \Bitrix\Timeman\Security\ReportAttachmentPermission())->canManage(
-						$reportOwnerId,
-						$currentUserId,
-						$writeAccess,
+				$bCanReadUser = $user_id == $USER->GetID();
+				if (!$bCanReadUser)
+				{
+					$arAccessUsers = CTimeMan::GetAccess();
+					$bCanReadAll = in_array('*', $arAccessUsers['READ']);
+					$bCanReadUser = $bCanReadAll || in_array($user_id, $arAccessUsers["READ"]);
+				}
+
+				if ($bCanReadUser)
+				{
+					$dbreport = CTimeManReportFull::GetList(
+						["ID" => "asc"],
+						["ID" => $report_id, "USER_ID" => $user_id]
 					);
+					$report = $dbreport->fetch();
 				}
 			}
 
 			if ($_POST["mode"] == "upload")
 			{
 				$arResult = [];
-				$count = $bCanManageAttachments ? sizeof($_FILES["report-attachments"]["name"]) : 0;
+				$count = sizeof($_FILES["report-attachments"]["name"]);
 
 				for ($i = 0; $i < $count; $i++)
 				{
@@ -294,7 +282,7 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 				</script>
 				<?
 			}
-			elseif ($_POST["mode"] == "delete" && $bCanManageAttachments)
+			elseif ($_POST["mode"] == "delete")
 			{
 				$reportFiles = CUserReportFull::getReportFiles();
 
@@ -703,11 +691,8 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 									$res["INFO"]["TEXT_TITLE"] = FormatDate($dayMonthFormat, MakeTimeStamp($report["DATE_TO"]));
 								}
 
-								$res["INFO"]["REPORT"] = CUserReportFull::renderReportHtml((string)($res["INFO"]["REPORT"] ?? ''));
-								$res["INFO"]["PLANS"] = CUserReportFull::renderReportHtml((string)($res["INFO"]["PLANS"] ?? ''));
-
-								$res["INFO"]["REPORT_STRIP_TAGS"] = strip_tags($res["INFO"]["REPORT"]);
-								$res["INFO"]["PLAN_STRIP_TAGS"] = strip_tags($res["INFO"]["PLANS"]);
+								$res["INFO"]["REPORT_STRIP_TAGS"] = strip_tags(nl2br($res["INFO"]["REPORT"]));
+								$res["INFO"]["PLAN_STRIP_TAGS"] = strip_tags(nl2br($res["INFO"]["PLANS"]));
 								$res["INFO"]["APPROVER_INFO"] = [];
 
 								if (intval($res["INFO"]["APPROVER"]) > 0)
@@ -1111,12 +1096,7 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 						$longDateFormat = $culture->getLongDateFormat();
 						$arInfo = CTimeMan::GetRuntimeInfo(true);
 						$arInfo['DATE_TEXT'] = FormatDate($longDateFormat, $arInfo['INFO']['DATE_START']);
-						// TIME_OFFSET must be reconstructed from the TRUE absolute start instant, which
-						// GetCurrentInfo() carries in RECORDED_START_TIMESTAMP (getDayStartOffset prefers that
-						// column over the site-shifted DATE_START display string): on a DST transition an instant
-						// shifted by the site offset lands in the neighbouring period and yields a wrong offset.
-						$tmUser = CTimeManUser::instance();
-						$arInfo['INFO']['TIME_OFFSET'] = $tmUser->getDayStartOffset($tmUser->GetCurrentInfo());
+						$arInfo['INFO']['TIME_OFFSET'] = CTimeManUser::instance()->getDayStartOffset($arInfo['INFO'], true);
 
 
 						if ($arInfo['PLANNER'])
@@ -1245,10 +1225,6 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 									$res['REPORT'] = $arReport['REPORT'];
 							}
 						}
-
-						$reportRaw = (string)($res['REPORT'] ?? '');
-						$res['REPORT_HTML'] = CUserReportFull::renderReportHtml($reportRaw);
-						$res['REPORT'] = CUserReportFull::renderReportPlain($reportRaw);
 
 						if (count($arUserIDs) > 0)
 						{
@@ -1494,7 +1470,7 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 
 							$bReturnRes = true;
 							$res = [
-								'REPORT' => CUserReportFull::renderReportPlain((string)$arReport['REPORT']),
+								'REPORT' => $arReport['REPORT'],
 								'REPORT_TS' => MakeTimeStamp($arReport['TIMESTAMP_X']),
 							];
 						}
@@ -2317,11 +2293,8 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 										];
 									}
 
-									// Both offsets cancel: the read added the site offset, GetOffset() takes it back.
 									$arRes['DATE_START'] = MakeTimeStamp($arRes['DATE_START']) - CTimeZone::GetOffset();
-									$arRes['DATE_FINISH'] = $arRes['DATE_FINISH']
-										? MakeTimeStamp($arRes['DATE_FINISH']) - CTimeZone::GetOffset()
-										: '';
+									$arRes['DATE_FINISH'] = MakeTimeStamp($arRes['DATE_FINISH']) - CTimeZone::GetOffset();
 
 									$culture = \Bitrix\Main\Application::getInstance()->getContext()->getCulture();
 									$longDateFormat = $culture->getLongDateFormat();
@@ -2436,7 +2409,7 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 												break;
 
 											case 'REPORT':
-												$res['REPORT'] = CUserReportFull::renderReportHtml((string)$arReport['REPORT']);
+												$res['REPORT'] = nl2br(htmlspecialcharsbx($arReport['REPORT']));
 										}
 									}
 
@@ -2467,7 +2440,7 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 									$dbRes = CTimeManReportDaily::GetList(['ID' => 'DESC'], ['ENTRY_ID' => $arInfo['INFO']['ID']]);
 									if ($arRes = $dbRes->Fetch())
 									{
-										$res['REPORT'] = CUserReportFull::renderReportHtml((string)$arRes['REPORT']);
+										$res['REPORT'] = nl2br(htmlspecialcharsEx($arRes['REPORT']));
 
 										if ($res['INFO']['TASKS_ENABLED'])
 										{
@@ -2542,7 +2515,7 @@ if (check_bitrix_sessid() && $USER->IsAuthorized())
 					$arReport = $obUser->SetReport('', 0, $info['ID']);
 					if (is_array($arReport))
 					{
-						$info['REPORT'] = CUserReportFull::renderReportPlain((string)$arReport['REPORT']);
+						$info['REPORT'] = $arReport['REPORT'];
 						$info['REPORT_TS'] = MakeTimeStamp($arReport['TIMESTAMP_X']);
 					}
 					echo CUtil::PhpToJsObject($info);

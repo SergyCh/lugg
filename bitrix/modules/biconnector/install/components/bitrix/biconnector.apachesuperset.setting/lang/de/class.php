@@ -1,5 +1,4 @@
 <?php
-$MESS["BICONNECTOR_SUPERSET_ACTION_SETTINGS_DATASET_TYPING_SAVE_ERROR"] = "Die Datensatz-Einstellungen konnten nicht gespeichert werden. Bitte versuchen Sie es später erneut.";
 $MESS["BICONNECTOR_SUPERSET_ACTION_SETTINGS_SAVE_ERROR_INVALID_RANGE"] = "Zeitspanne ist nicht korrekt";
 $MESS["BICONNECTOR_SUPERSET_ACTION_SETTINGS_SAVE_ERROR_NO_RIGHTS_MSGVER_1"] = "Sie haben nicht genügend Rechte, um BI-Builder zu nutzen.";
 $MESS["BICONNECTOR_SUPERSET_ACTION_SETTINGS_SAVE_ERROR_NO_RIGHTS_SETTINGS"] = "Sie haben nicht genügend Rechte, um die Einstellungen von BI-Builder zu bearbeiten.";

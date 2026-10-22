@@ -18,7 +18,7 @@ export const DashboardItem: BitrixVueComponentProps = {
 		{
 			if (this.dashboard.type === DashboardType.system)
 			{
-				return '/bitrix/images/biconnector/database-connections/system.svg';
+				return '/bitrix/images/biconnector/superset-dashboard-selector/icon-type-system.png';
 			}
 
 			if (this.dashboard.type === DashboardType.market)

@@ -15,12 +15,10 @@ use Bitrix\Main\SystemException;
 use Bitrix\Main\LoaderException;
 use Bitrix\Main\Web\Json;
 use Bitrix\Rest\Internal\Integration\UI\CopilotService;
-use Bitrix\Rest\Internal\Service\VibePlus\IntegrationUpsellHelperCodeProvider;
 use Bitrix\Rest\Preset\Data\Placement;
 use Bitrix\Rest\Preset\Data\Webhook;
 use Bitrix\Rest\Preset\IntegrationTable;
 use Bitrix\Rest\Preset\Provider;
-use Bitrix\Rest\AppLangTable;
 use Bitrix\Rest\Marketplace\Url;
 
 Loc::loadMessages(__FILE__);
@@ -106,13 +104,6 @@ class RestIntegrationGridComponent extends CBitrixComponent implements Controlle
 		$result = [];
 		$gridOption = new Grid\Options($this->arParams["GRID_ID"]);
 
-		$orderParamsFromRequest = $this->getOrderParamsFromRequest();
-		if ($orderParamsFromRequest !== null)
-		{
-			$gridOption->SetSorting($orderParamsFromRequest['by'], $orderParamsFromRequest['order']);
-			$gridOption->save();
-		}
-
 		if ($option = $gridOption->GetOptions())
 		{
 			if (!empty($option['views'][$option['current_view']]['last_sort_by']))
@@ -131,34 +122,6 @@ class RestIntegrationGridComponent extends CBitrixComponent implements Controlle
 				$result['limit'] = $option['views'][$option['current_view']]['page_size'];
 			}
 		}
-
-		return $result;
-	}
-
-	protected function getOrderParamsFromRequest(): ?array
-	{
-		$request = Application::getInstance()->getContext()->getRequest();
-		$sortBy = (string)$request->getQuery('by');
-		if (empty($sortBy))
-		{
-			return null;
-		}
-
-		$allowedSortFields = array_filter(array_column($this->getGridHeader(), 'sort'));
-
-		if (!in_array($sortBy, $allowedSortFields, true))
-		{
-			return null;
-		}
-
-		$result = [
-			'by' => $sortBy,
-		];
-
-		$order = mb_strtolower((string)$request->getQuery('order'));
-		$order = in_array($order, ['asc', 'desc'], true) ? $order : 'asc';
-
-		$result['order'] = $order;
 
 		return $result;
 	}
@@ -246,7 +209,6 @@ class RestIntegrationGridComponent extends CBitrixComponent implements Controlle
 				],
 			]
 		);
-
 		$paramsGetList = [
 			'order' => ['ID'],
 			'filter' => $this->getFilter(),
@@ -273,47 +235,14 @@ class RestIntegrationGridComponent extends CBitrixComponent implements Controlle
 		$res = IntegrationTable::getList($paramsGetList);
 
 		$nav->setRecordCount($res->getCount());
-		$itemList = $res->fetchAll();
-		$appIds = array_values(
-			array_unique(
-				array_filter(
-					array_map(
-						static fn(array $item): int => (int)($item['APP_ID'] ?? 0),
-						$itemList
-					)
-				)
-			)
-		);
-		$appIdsWithPage = [];
-		if ($isAdmin && !empty($appIds))
-		{
-			$appLangResult = AppLangTable::getList([
-				'select' => [
-					'APP_ID',
-					'MENU_NAME',
-				],
-				'filter' => [
-					'@APP_ID' => $appIds,
-				],
-			]);
-			while ($appLang = $appLangResult->fetch())
-			{
-				if (trim((string)$appLang['MENU_NAME']) !== '')
-				{
-					$appIdsWithPage[(int)$appLang['APP_ID']] = true;
-				}
-			}
-		}
-
 		$eventList = array_column(Webhook::getList(), 'name', 'id');
 		$widgetList = array_column(Placement::getList(), 'name', 'id');
 
 		$availabilityTool = \Bitrix\Rest\Infrastructure\IntegrationAvailabilityTool::createByDefault();
-		$upsellHelperCodeProvider = new IntegrationUpsellHelperCodeProvider();
 		$mapper = new Bitrix\Rest\Model\Mapper\Integration();
 		$items = [];
 
-		foreach ($itemList as $item)
+		while ($item = $res->Fetch())
 		{
 			$integrationEntity = $mapper->mapArrayToEntity($item);
 			$item['TITLE'] = htmlspecialcharsbx($item['TITLE']);
@@ -399,10 +328,7 @@ class RestIntegrationGridComponent extends CBitrixComponent implements Controlle
 			}
 			else
 			{
-				$helperCode = $upsellHelperCodeProvider->getHelperCode(
-					'limit_subscription_market_access_buy_marketplus',
-				);
-				$click = 'top.BX.UI.InfoHelper.show(' . Json::encode($helperCode) . ');';
+				$click = 'top.BX.UI.InfoHelper.show("limit_subscription_market_access_buy_marketplus");';
 			}
 			$actions[] = [
 				'TEXT' => Loc::getMessage('REST_INTEGRATION_GRID_ACTION_EDIT'),
@@ -418,7 +344,7 @@ class RestIntegrationGridComponent extends CBitrixComponent implements Controlle
 					'DEFAULT' => false,
 				];
 
-				if (!empty($appIdsWithPage[(int)$item['APP_ID']]))
+				if ($item['APPLICATION_ONLY_API'] === 'N')
 				{
 					$actions[] = [
 						'TEXT' => Loc::getMessage('REST_INTEGRATION_GRID_ACTION_APP_OPEN'),
@@ -428,7 +354,7 @@ class RestIntegrationGridComponent extends CBitrixComponent implements Controlle
 				}
 			}
 
-			if ($isAdmin || $userId === $item['USER_ID'])
+			if ($isAdmin || $userId == $item['ID'])
 			{
 				$actions[] = [
 					'TEXT' => Loc::getMessage('REST_INTEGRATION_GRID_ACTION_DELETE'),

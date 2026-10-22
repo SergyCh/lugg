@@ -1,3 +1,0 @@
-<?php
-$MESS["BP_CRM_ENTITY_EDIT_TRIGGER_RETURN_EVENT_DATE_TIME"] = "Änderungsdatum und -uhrzeit";
-$MESS["BP_CRM_ENTITY_EDIT_TRIGGER_RETURN_INITIATOR"] = "Geändert von";

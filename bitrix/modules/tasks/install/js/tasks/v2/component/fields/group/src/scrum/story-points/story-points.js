@@ -61,16 +61,12 @@ export const StoryPoints = {
 				v-if="isFocused"
 				class="tasks-field-story-points-input"
 				:value="storyPoints"
-				:aria-label="loc('TASKS_V2_GROUP_STORY_POINTS_ARIA_LABEL')"
 				ref="input"
 				@blur="handleBlur"
 			/>
 			<TextXs
 				v-else
-				tag="button"
-				type="button"
 				className="tasks-field-story-points-text print-background-white print-font-color-base-1"
-				:aria-label="loc('TASKS_V2_GROUP_STORY_POINTS_ARIA_LABEL')"
 				@click="handleClick"
 			>
 				{{ storyPoints || '-' }}

@@ -1,0 +1,3 @@
+<?php
+$MESS["MCRM_STAGE_TOOLBAR_ALL_STAGES"] = "Tất cả các giai đoạn";
+$MESS["MCRM_STAGE_TOOLBAR_CATEGORY_NAME2"] = "Đường ống \"#CATEGORY_NAME#\"";

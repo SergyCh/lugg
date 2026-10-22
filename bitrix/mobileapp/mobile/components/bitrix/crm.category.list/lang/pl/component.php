@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_CATEGORY_LIST_NEW_CATEGORY"] = "Utwórz lejek";
+$MESS["CRM_CATEGORY_LIST_TITLE"] = "Lejki i tunele";
+$MESS["CRM_CATEGORY_LIST_TUNNEL_TITLE"] = "Tunel";

@@ -30,7 +30,6 @@ $MESS["CRM_KANBAN_ERROR_STAGE_IS_SYSTEM"] = "La etapa del sistema no puede ser e
 $MESS["CRM_KANBAN_ERROR_STAGE_IS_WIN"] = "La etapa final no puede ser eliminada.";
 $MESS["CRM_KANBAN_FIELD"] = "Observadores";
 $MESS["CRM_KANBAN_HEADER_OTHER_FIELDS"] = "Otro";
-$MESS["CRM_KANBAN_MODE_NOT_AVAILABLE"] = "El modo de vista de \"Actividades\" fue desactivado por su administrador de Bitrix24.";
 $MESS["CRM_KANBAN_NOT_SUPPORTED"] = "Este tipo de entidad no se puede mostrar en Kanban";
 $MESS["CRM_KANBAN_OPEN_ITEM"] = "Abrir";
 $MESS["CRM_KANBAN_ORDER_TITLE"] = "Pedido ##ACCOUNT_NUMBER#";

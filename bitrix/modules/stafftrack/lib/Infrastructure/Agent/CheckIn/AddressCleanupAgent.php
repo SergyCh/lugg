@@ -58,30 +58,30 @@ class AddressCleanupAgent
 	{
 		$rows = AddressRepository::getStaleResolved(self::STALE_RESOLVED_DAYS, self::BATCH_SIZE);
 
-		$geohashKeys = array_column($rows, 'GEOHASH_KEY');
-		if (empty($geohashKeys))
+		$geohashes = array_column($rows, 'GEOHASH');
+		if (empty($geohashes))
 		{
 			return 0;
 		}
 
-		AddressRepository::deleteByGeohashKeys($geohashKeys);
+		AddressRepository::deleteByGeohashes($geohashes);
 
-		return count($geohashKeys);
+		return count($geohashes);
 	}
 
 	private static function deleteStaleFailed(): int
 	{
 		$rows = AddressRepository::getStaleFailed(self::STALE_FAILED_DAYS, self::BATCH_SIZE);
 
-		$geohashKeys = array_column($rows, 'GEOHASH_KEY');
-		if (empty($geohashKeys))
+		$geohashes = array_column($rows, 'GEOHASH');
+		if (empty($geohashes))
 		{
 			return 0;
 		}
 
-		AddressRepository::deleteByGeohashKeys($geohashKeys);
+		AddressRepository::deleteByGeohashes($geohashes);
 
-		return count($geohashKeys);
+		return count($geohashes);
 	}
 
 	private static function scheduleContinuation(): void

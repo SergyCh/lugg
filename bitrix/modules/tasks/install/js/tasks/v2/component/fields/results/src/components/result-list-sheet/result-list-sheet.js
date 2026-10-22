@@ -222,7 +222,7 @@ export const ResultListSheet = {
 		{
 			const { taskId, resultId } = event.getData();
 
-			if (this.taskId !== taskId)
+			if (this.taskId !== taskId || !this.isShown)
 			{
 				return;
 			}

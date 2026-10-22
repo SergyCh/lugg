@@ -17,7 +17,8 @@ import Util from '../util';
 import { CallAI } from '../call_ai';
 import { CopilotNotify, CopilotNotifyType } from './copilot-notify';
 import { MediaRenderer } from './media-renderer';
-import { PictureInPictureWindow } from './picture-in-picture-window';
+import { PictureInPictureWindow } from './pictureInPictureWindow';
+import { Utils } from 'im.v2.lib.utils';
 import {UserSelector} from './user-selector';
 import { checkAndEncodeURI } from './tools';
 
@@ -34,7 +35,6 @@ import { CallCommonRecordState, CallCommonRecordType, CallCloudRecord } from '..
 import { TalkingService } from './talking-service';
 
 import { CallSettingsManager } from 'call.lib.settings-manager';
-import { UnsupportedBrowserFeatures } from '../engine/unsupported_features_in_browsers';
 
 const Layouts = {
 	Grid: 1,
@@ -46,7 +46,6 @@ const RerenderReason = {
 	VideoEnabled: 'videoEnabled',
 	VideoDisabled: 'videoDisabled',
 	UserDisconnected: 'userDisconnected',
-	VoiceStarted: 'voiceStarted',
 };
 
 const SwapType = {
@@ -179,7 +178,6 @@ export class View
 
 	constructor(config: ViewOptions)
 	{
-		this.destroyed = false;
 		this.title = config.title;
 		this.container = config.container;
 		this.baseZIndex = config.baseZIndex;
@@ -199,10 +197,12 @@ export class View
 		this.preferInitialWindowPlacementPictureInPicture = true;
 
 		this.limitation = null;
-		this.activeUsers = new Set();
+		this.inactiveUsers = [];
+		this.activeUsers = [];
 		this.rerenderTimeout = null;
 		this.waitingForUserMediaTimeouts = new Map();
 		this.rerenderQueue = new Map();
+		this.shelvedRerenderQueue = new Map();
 
 		this.broadcastingMode = BX.prop.getBoolean(config, "broadcastingMode", false);
 		this.broadcastingPresenters = BX.prop.getArray(config, "broadcastingPresenters", []);
@@ -395,29 +395,6 @@ export class View
 		this._onKeyDownHandler = this._onKeyDown.bind(this);
 		this._onKeyUpHandler = this._onKeyUp.bind(this);
 
-		this._onAddUser = BX.throttle(() => {
-			if (this.destroyed)
-			{
-				return;
-			}
-
-			this.updateUserList();
-			this.updateButtons();
-			this.updateUserButtons();
-			this.muteSpeaker(this.speakerMuted);
-		}, 500);
-
-		this._onUserStateUpdated = BX.throttle((skippedElementsList) => {
-			if (this.destroyed)
-			{
-				return;
-			}
-
-			this.updateUserList();
-			this.updateButtons(skippedElementsList);
-			this.updateUserButtons();
-		}, 500);
-
 		this.resizeObserver = new BX.ResizeObserver(this._onResizeHandler);
 		this.intersectionObserver = null;
 
@@ -505,7 +482,6 @@ export class View
 		};
 
 		this.viewVisibility = this.#getViewVisibilityChange([pictureInPictureUpdateButtonHandler, openPiPHandler]);
-		this.macDesktopPipBlur = this.#getMacDesktopPipBlur([() => this.toggleStatePictureInPictureCallWindow(true)]);
 
 		this.init();
 		this.subscribeEvents(config);
@@ -719,8 +695,7 @@ export class View
 		this.container.appendChild(this.elements.audioContainer);
 		this.container.appendChild(this.elements.screenAudioContainer);
 
-		this.viewVisibility.startViewVisibilityChange();
-		this.macDesktopPipBlur.start();
+		this.viewVisibility.startViewVisibilityChange()
 	};
 
 	get isActivePiPFromController()
@@ -1149,7 +1124,6 @@ export class View
 		{
 			this.eventEmitter.emit(EventName.onHasMainStream, {
 				userId: this.centralUser.id,
-				otherUsers: [currentPresenterId],
 			});
 		}
 	}
@@ -1192,6 +1166,8 @@ export class View
 			return;
 		}
 
+		let useShelvedRerenderQueue = this.layout === Layouts.Centered && newLayout === Layouts.Grid;
+
 		this.layout = newLayout;
 
 		if (this.layout == Layouts.Centered || this.layout == Layouts.Mobile)
@@ -1204,13 +1180,6 @@ export class View
 			if (this.layout != Layouts.Mobile)
 			{
 				this.elements.userBlock.appendChild(this.elements.userList.container);
-			}
-
-			if (this.layout === Layouts.Centered)
-			{
-				this.eventEmitter.emit(EventName.onHasMainStream, {
-					userId: this.centralUser.id,
-				});
 			}
 
 			this.centralUser.playVideo();
@@ -1243,7 +1212,7 @@ export class View
 
 		this.elements.root.classList.toggle("bx-messenger-videocall-fullscreen-mobile", (this.layout == Layouts.Mobile));
 
-		this.updateUserList();
+		this.updateUserList(useShelvedRerenderQueue);
 		this.toggleEars();
 		this.updateButtons();
 
@@ -1581,9 +1550,23 @@ export class View
 
 		this.userRegistry.push(userModel);
 
+		if (!this.elements.audio[userId])
+		{
+			this.elements.audio[userId] = Dom.create('audio');
+			Dom.append(this.elements.audio[userId], this.elements.audioContainer);
+		}
+
+		if (!this.elements.screenAudio[userId])
+		{
+			this.elements.screenAudio[userId] = Dom.create('audio');
+			Dom.append(this.elements.screenAudio[userId], this.elements.screenAudioContainer);
+		}
+
 		this.users[userId] = new CallUser({
-			userModel,
 			parentContainer: this.container,
+			userModel: userModel,
+			audioElement: this.elements.audio[userId],
+			screenAudioElement: this.elements.screenAudio[userId],
 			allowPinButton: this.getConnectedUserCount() > 1,
 			onClick: this._onUserClick.bind(this),
 			onPin: this._onUserPin.bind(this),
@@ -1610,7 +1593,10 @@ export class View
 				this.cache.delete('activeUsers');
 			}
 
-			this._onAddUser();
+			this.updateUserList();
+			this.updateButtons();
+			this.updateUserButtons();
+			this.muteSpeaker(this.speakerMuted);
 		}
 	};
 
@@ -1643,6 +1629,14 @@ export class View
 			return;
 		}
 
+		if (
+			(user.state === UserState.Connected || user.state === UserState.Connecting)
+			&& newState === UserState.Declined
+		)
+		{
+			return;
+		}
+
 		if ((user.state === UserState.Connected || newState === UserState.Connected))
 		{
 			this.cache.set('previousConnectedUserCount', this.cache.get('currentConnectedUser')?.length || 0);
@@ -1650,12 +1644,12 @@ export class View
 			this.cache.delete('activeUsers');
 		}
 
-		user.state = newState;
-
 		if (newState == UserState.Idle && user.screenState)
 		{
 			user.prevScreenState = user.screenState;
 		}
+
+		user.state = newState;
 
 		if (newState === UserState.Connected && this.uiState === UiState.Calling)
 		{
@@ -1696,6 +1690,7 @@ export class View
 				}
 			}
 		}
+
 
 		if (newState === UserState.Connected)
 		{
@@ -1752,7 +1747,9 @@ export class View
 			this.switchPresenter();
 		}
 
-		this._onUserStateUpdated(skippedElementsList);
+		this.updateUserList();
+		this.updateButtons(skippedElementsList);
+		this.updateUserButtons();
 	};
 
 	setTitle(title)
@@ -1796,27 +1793,23 @@ export class View
 		}
 	}
 
-	setUserStats(userId, stats, mediaServerId): void
+	setUserStats(userId, stats)
 	{
-		this.pictureInPictureCallWindow?.setStats(userId, stats);
-
+		if (this.users[userId])
+		{
+			this.users[userId].showStats(stats);
+		}
+		if (this.screenUsers[userId])
+		{
+			this.screenUsers[userId].showStats(stats);
+		}
 		if (userId == this.localUser.id)
 		{
-			this.localUser.showStats(stats, mediaServerId);
+			this.localUser.showStats(stats);
 			this.localUserReceivedStats = true;
-
-			return;
 		}
 
-		if (this.users[userId]?.isMounted())
-		{
-			this.users[userId].showStats(stats, mediaServerId);
-		}
-
-		if (this.screenUsers[userId]?.isMounted())
-		{
-			this.screenUsers[userId].showStats(stats, mediaServerId);
-		}
+		this.pictureInPictureCallWindow?.setStats(userId, stats);
 
 		this.updateButtons()
 	}
@@ -1922,17 +1915,6 @@ export class View
 
 		if (user.permissionToSpeak !== permissionToSpeakState)
 		{
-			const userState = user?.state;
-			const userActive = (userState !== UserState.Idle
-				&& userState !== UserState.Declined
-				&& userState !== UserState.Unavailable
-				&& userState !== UserState.Busy
-			);
-			if (!userActive)
-			{
-				return
-			}
-
 			user.permissionToSpeak = permissionToSpeakState;
 		}
 	};
@@ -1962,7 +1944,6 @@ export class View
 
 		this.eventEmitter.emit(EventName.onHasMainStream, {
 			userId: this.centralUser.id,
-			otherUsers: [...this.activeUsers],
 		});
 	}
 
@@ -1980,7 +1961,6 @@ export class View
 
 		this.eventEmitter.emit(EventName.onHasMainStream, {
 			userId: null,
-			otherUsers: [...this.activeUsers],
 		});
 		this.switchPresenterDeferred();
 	}
@@ -2083,9 +2063,9 @@ export class View
 				this.returnToGridAfterScreenStopped = false;
 				this.setLayout(Layouts.Grid);
 			}
-
+			
 			const newPresenterId = screenState ? userId : null;
-
+			
 			this.switchPresenter(newPresenterId);
 		}
 	};
@@ -2300,129 +2280,80 @@ export class View
 		}
 	}
 
-	trackAvailabilityChanged(userId, kind, available)
+	setVideoRenderer(userId, mediaRenderer)
 	{
 		const user = this.users[userId];
 		if (!user)
 		{
-			console.warn(`User ${userId} is not a part of this call`);
-
-			return;
-		}
-
-		const userModel = this.userRegistry.get(userId);
-
-		if (kind === 'video' && available)
-		{
-			userModel.cameraState = true;
-			this.updateRerenderQueue(userId, RerenderReason.VideoEnabled);
-		}
-		else if (kind === 'video' && !available)
-		{
-			userModel.cameraState = false;
-			this.updateRerenderQueue(userId, RerenderReason.VideoDisabled);
-		}
-	}
-
-	setVideoRenderer(userId: number, mediaRenderer: MediaRenderer): void
-	{
-		const user: CallUser = this.users[userId];
-		if (!user)
-		{
-			throw Error(`User ${userId} is not a part of this call`);
+			throw Error("User " + userId + " is not a part of this call");
 		}
 
 		this.cache.delete('usersWithVideo');
 
-		const userModel: UserModel = this.userRegistry.get(userId);
-		const userHasCameraVideo: boolean = userModel.cameraState;
-
-		if (!('render' in mediaRenderer) || !Type.isFunction(mediaRenderer.render))
+		if (mediaRenderer === null)
 		{
-			throw Error('mediaRenderer should have method render');
+			if (user.hasCameraVideo())
+			{
+				this.updateRerenderQueue(userId, RerenderReason.VideoDisabled);
+			}
+			user.videoRenderer = null;
+			this.pictureInPictureCallWindow?.setVideoRenderer(userId, null);
+			return;
 		}
 
-		if (!('kind' in mediaRenderer) || (mediaRenderer.kind !== 'video' && mediaRenderer.kind !== 'sharing'))
+		if (!("render" in mediaRenderer) || !Type.isFunction(mediaRenderer.render))
 		{
-			throw Error('mediaRenderer should be of video kind');
+			throw Error("mediaRenderer should have method render");
+		}
+		if (!("kind" in mediaRenderer) || (mediaRenderer.kind !== "video" && mediaRenderer.kind !== "sharing"))
+		{
+			throw Error("mediaRenderer should be of video kind");
 		}
 
+		const userHasCameraVideo = user.hasCameraVideo();
 		user.videoRenderer = mediaRenderer;
 		this.pictureInPictureCallWindow?.setVideoRenderer(userId, mediaRenderer);
 
-		if (mediaRenderer.stream && mediaRenderer.kind === 'video' && !userHasCameraVideo)
+		if (mediaRenderer.stream && mediaRenderer.kind === 'video')
 		{
-			userModel.cameraState = true;
 			this.updateRerenderQueue(userId, RerenderReason.VideoEnabled);
 		}
-		else if (!mediaRenderer.stream && mediaRenderer.kind === 'video' && userHasCameraVideo)
+		else if (mediaRenderer.kind === 'video')
 		{
-			userModel.cameraState = false;
+			if (!userHasCameraVideo)
+			{
+				return;
+			}
 			this.updateRerenderQueue(userId, RerenderReason.VideoDisabled);
 		}
-
-		if (this.centralUser.id == userId)
-		{
-			this.eventEmitter.emit(EventName.onHasMainStream, {
-				userId: this.centralUser.id,
-			});
-		}
-	}
+	};
 
 	setUserMedia(userId, kind, track)
 	{
-		const user = this.users[userId];
-
-		if (!user)
+		if (kind === 'audio')
 		{
-			return;
+			this.users[userId].audioTrack = track;
 		}
 
 		switch (kind)
 		{
-			case 'audio':
-				if (!this.elements.audio[userId])
-				{
-					this.elements.audio[userId] = Dom.create('audio');
-					Dom.append(this.elements.audio[userId], this.elements.audioContainer);
-					user.audioElement = this.elements.audio[userId];
-				}
-
-				user.audioTrack = track;
-
-				// todo: Check this logick later. For now it's disabled
-				// to avoid conflicts with another render RerenderReason.VideoEnabled
-				// this.rerenderQueue.set(userId, {
-				// 	userId,
-				// 	reason: RerenderReason.VoiceStarted,
-				// });
-				// this.renderUserList();
-				break;
-
 			case 'sharingAudio':
-				if (!this.elements.screenAudio[userId])
-				{
-					this.elements.screenAudio[userId] = Dom.create('audio');
-					Dom.append(this.elements.screenAudio[userId], this.elements.audioContainer);
-					user.screenAudioElement = this.elements.screenAudio[userId];
-				}
-
-				user.screenAudioTrack = track;
+				this.users[userId].screenAudioTrack = track;
 				break;
 
 			case 'video':
-				user.videoTrack = track;
+				this.users[userId].videoTrack = track;
 				this.pictureInPictureCallWindow?.setVideoRenderer(userId, new MediaRenderer({
-					track,
 					kind: 'video',
+					track: track,
 				}));
 				break;
 
 			case 'screen':
 				this.screenUsers[userId].videoTrack = track;
 				this.pictureInPictureCallWindow?.setVideoRenderer(userId, new MediaRenderer({
-					track,
 					kind: 'sharing',
+					track: track,
 				}));
 				this.updateUserList();
 				this.setUserScreenState(userId, track !== null);
@@ -2470,35 +2401,35 @@ export class View
 		}
 	};
 
-	applyIncomingVideoConstraints(activeUsers, inactiveUsers)
+	applyIncomingVideoConstraints()
 	{
-		let users = [];
-		let videoWidth = this.userSize.width;
-
+		let userId;
+		let user: CallUser;
 		if (this.layout === Layouts.Grid)
 		{
-			users = activeUsers.map((userId) => {
-				return { userId, videoWidth };
-			});
+			for (userId in this.users)
+			{
+				user = this.users[userId];
+				user.setIncomingVideoConstraints(this.userSize.width, this.userSize.height);
+			}
 		}
 		else if (this.layout === Layouts.Centered)
 		{
-			const containerSize = this.elements.center.getBoundingClientRect();
-			users = [];
-
-			activeUsers.forEach((userId) => {
-				videoWidth = this.centralUser.id == userId ? Math.floor(containerSize.width) : SIDE_USER_WIDTH;
-
-				users.push({ userId, videoWidth });
-			});
+			for (userId in this.users)
+			{
+				user = this.users[userId];
+				if (userId == this.centralUser.id)
+				{
+					const containerSize = this.elements.center.getBoundingClientRect();
+					user.setIncomingVideoConstraints(Math.floor(containerSize.width), Math.floor(containerSize.height));
+				}
+				else
+				{
+					user.setIncomingVideoConstraints(SIDE_USER_WIDTH, SIDE_USER_HEIGHT);
+				}
+			}
 		}
-		this.toggleSubscribingVideoInRenderUserList(users, true);
-
-		users = inactiveUsers.map((userId) => {
-			return { userId };
-		});
-		this.toggleSubscribingVideoInRenderUserList(users, false);
-	}
+	};
 
 	getDefaultCommonRecordState()
 	{
@@ -3152,8 +3083,9 @@ export class View
 		const noCamPermission = !Util.havePermissionToBroadcast('cam');
 		const isUserConnecting = this.localUser.userModel.state === UserState.Connecting;
 		const hasStream = this.localUser.hasVideo() || this.localUser.hasAudio();
+		const localUserReceivedStats = (this.isVideoconf || this.localUserReceivedStats || !hasStream);
 
-		return isUiBlocked || isForceBlock || noCamPermission || isUserConnecting;
+		return isUiBlocked || isForceBlock || noCamPermission || isUserConnecting || !localUserReceivedStats;
 	}
 
 	/**
@@ -3762,7 +3694,6 @@ export class View
 			this.centralUser.mount(this.elements.center);
 			this.eventEmitter.emit(EventName.onHasMainStream, {
 				userId: this.centralUser.id,
-				otherUsers: [...this.activeUsers],
 			});
 			this.elements.root.classList.add('bx-messenger-videocall-centered');
 			if (this.layout !== Layouts.Mobile)
@@ -3797,7 +3728,6 @@ export class View
 		const rules = {
 			[RerenderReason.VideoEnabled]: [],
 			[RerenderReason.VideoDisabled]: [],
-			[RerenderReason.VoiceStarted]: [],
 			[RerenderReason.UserDisconnected]: null,
 		};
 
@@ -3813,7 +3743,6 @@ export class View
 
 				case RerenderReason.VideoEnabled:
 				case RerenderReason.VideoDisabled:
-				case RerenderReason.VoiceStarted:
 					rules[el.reason].push({
 						id: el.userId,
 						order: this.userRegistry.get(el.userId).order,
@@ -3863,68 +3792,6 @@ export class View
 			&& userModel.direction !== EndpointDirection.RecvOnly
 		);
 	};
-
-	processVoiceRules(rules, params): void
-	{
-		if (rules[RerenderReason.VoiceStarted].length === 0)
-		{
-			return;
-		}
-
-		params.activeUsers = this.getActiveUsers();
-		const firstPageUsers = params.activeUsers.slice(0, this.usersPerPage).reverse();
-		let firstPageUsersStartIndex = 0;
-
-		rules[RerenderReason.VoiceStarted].forEach((rule) => {
-			const fromUser = this.userRegistry.get(rule.id);
-
-			if (firstPageUsers.includes(fromUser))
-			{
-				return;
-			}
-
-			let toUser;
-
-			for (; firstPageUsersStartIndex < firstPageUsers.length; firstPageUsersStartIndex++)
-			{
-				toUser = this.userRegistry.get(firstPageUsers[firstPageUsersStartIndex]);
-				if (toUser.wasTalkingAgo() > 60 * 1000)
-				{
-					break;
-				}
-
-				toUser = null;
-			}
-
-			if (toUser)
-			{
-				// todo: looks not optimal
-				for (let i = 0; i < rules[RerenderReason.VideoDisabled].length; i++)
-				{
-					if (rules[RerenderReason.VideoDisabled][i].id === rule.id)
-					{
-						rules[RerenderReason.VideoDisabled].splice(i, 1);
-						break;
-					}
-				}
-
-				params.orderChanges.push({
-					type: SwapType.Replace,
-					to: {
-						userModel: fromUser,
-						order: fromUser.order,
-					},
-					from: {
-						userModel: toUser,
-						order: toUser.order,
-					},
-				});
-			}
-		});
-
-		this.applyOrderChanges(params.orderChanges);
-		params.orderChanges.length = 0;
-	}
 
 	processVideoRules(rules, params): void
 	{
@@ -4000,46 +3867,46 @@ export class View
 		}
 	}
 
-	completeVideoEnableSwap(userModel: UserModel, params: any): void
+	completeVideoEnableSwap(userModel, rules, params): void
 	{
-		const swapRemains: number = params.incompleteSwaps.length;
+		const swapRemains = params.incompleteSwaps.length;
 
 		if (userModel.state === UserState.Calling)
 		{
 			return;
 		}
 
-		const userAlreadyProcessed = params.usersToKeepActive.includes(userModel.id);
-
-		if (params.usersWithEnabledVideo.includes(userModel.id) && !userAlreadyProcessed)
+		if (params.usersWithEnabledVideo.includes(userModel.id))
 		{
-			params.incompleteSwaps.shift();
+			params.incompleteSwaps.pop();
+			params.usersWithEnabledVideo.splice(params.usersWithEnabledVideo.indexOf(userModel.id), 1);
 			params.usersToKeepActive.push(userModel.id);
 		}
 		else if (!userModel.cameraState)
 		{
-			const index: number = params.incompleteSwaps[swapRemains - 1] - 1;
-			const userEnabledVideo: number = params.orderChanges[index].from.userModel.id;
-			const currenUserFromCurrentPage: boolean = params.possibleActiveUsers?.includes(userModel.id);
-			const changedUserFromCurrentPage: boolean = params.possibleActiveUsers?.includes(userEnabledVideo);
+			const index = params.incompleteSwaps[swapRemains - 1] - 1;
+			const userEnabledVideo = params.orderChanges[index].from;
+			const currenUserFromCurrentPage = params.possibleActiveUsers?.includes(userModel.id);
+			const changedUserFromCurrentPage = params.possibleActiveUsers?.includes(userEnabledVideo.userModel.id);
+			const skipDeactivation = changedUserFromCurrentPage || (currenUserFromCurrentPage && changedUserFromCurrentPage);
 
 			params.orderChanges[index].to = {
 				userModel,
 				order: userModel.order,
 			};
 
-			if (currenUserFromCurrentPage && !changedUserFromCurrentPage)
+			if (!skipDeactivation)
 			{
-				params.currentPageUsers--;
+				params.currentPageUsers.pop();
 				params.usersToDeactivate++;
 			}
 			else if (changedUserFromCurrentPage && !currenUserFromCurrentPage)
 			{
-				params.usersToForceDeactivation.push(userEnabledVideo);
+				params.usersToForceDeactivation.push(userEnabledVideo.userModel.id);
 			}
 			else if (currenUserFromCurrentPage && changedUserFromCurrentPage)
 			{
-				params.usersToKeepActive.push(userEnabledVideo);
+				params.usersToKeepActive.push(userModel.id);
 			}
 
 			params.incompleteSwaps.pop();
@@ -4057,8 +3924,6 @@ export class View
 			const skipUsers = (userWithoutVideoPage - 1) * this.usersPerPage;
 			const numberOfUsersWithVideoForSwap = params.usersWithVideo.length - skipUsers;
 			const userToSwap = params.usersWithVideo[params.usersWithVideo.length - 1 - usersProcessed];
-			// we should add '&& (userWithoutVideo.wasTalkingAgo() <= 60 * 1000)' below
-			// to prevent speaking users swap
 			const canCompleteVideoSwap = userToSwap && userToSwap.order > el.order;
 
 			if (canCompleteVideoSwap && (numberOfUsersWithVideoForSwap - usersProcessed >= 0))
@@ -4097,25 +3962,22 @@ export class View
 		this.applyOrderChanges(params.orderChanges);
 	}
 
-	calculateUserActive(userId: number, currentStatus: boolean, userSkipped: boolean, params: any): boolean
+	calculateUserActive(userModel, status, userSkipped, params)
 	{
-		if (params.usersWithEnabledVideo.includes(userId) && !userSkipped && !params.possibleActiveUsers.includes(userId))
+		if (params.usersWithEnabledVideo.includes(userModel.id) && !userSkipped && !params.possibleActiveUsers.includes(userModel.id))
 		{
-			params.currentPageUsers++;
+			params.currentPageUsers.push(userModel);
 			params.usersToDeactivate--;
-
-			return true;
+			status = true;
 		}
-
-		if (params.currentPageUsers + params.usersToDeactivate > this.usersPerPage)
+		else if (params.currentPageUsers.length + params.usersToDeactivate > this.usersPerPage)
 		{
-			params.currentPageUsers--;
-
-			return false;
+			params.currentPageUsers.pop();
+			status = false;
 		}
 
-		return currentStatus;
-	}
+		return status;
+	};
 
 	completeDisconnectSwap(rules, params): void
 	{
@@ -4190,9 +4052,8 @@ export class View
 	{
 		clearTimeout(this.rerenderTimeout);
 		this.rerenderTimeout = null;
-		const prevActiveUsers = new Set(this.activeUsers);
-
-		this.activeUsers.clear();
+		this.activeUsers = [];
+		this.inactiveUsers = [];
 
 		const showLocalUser = this.shouldShowLocalUser();
 		let userCount = 0;
@@ -4208,7 +4069,7 @@ export class View
 			possibleActiveUsers: null,
 			usersToKeepActive: [],
 			usersToForceDeactivation: [],
-			currentPageUsers: 0,
+			currentPageUsers: [],
 			orderChanges: [],
 			incompleteSwaps: [],
 			disconnectedUserHadVideo: false,
@@ -4221,21 +4082,36 @@ export class View
 			skipUsers = (this.currentPage - 1) * this.usersPerPage;
 		}
 
-		// this.processVoiceRules(orderingRules, orderingParams); // not ready to use
-		this.processVideoRules(orderingRules, orderingParams);
-		this.processDisconnectRules(orderingRules, orderingParams);
-		orderingParams.usersWithEnabledVideo = orderingRules[RerenderReason.VideoEnabled].map((el) => el.id);
-		orderingParams.usersWithDisabledVideo = orderingRules[RerenderReason.VideoDisabled].map((el) => el.id);
+		if (this.layout === Layouts.Grid)
+		{
+			this.processVideoRules(orderingRules, orderingParams);
+			this.processDisconnectRules(orderingRules, orderingParams);
+			orderingParams.usersWithEnabledVideo = orderingRules[RerenderReason.VideoEnabled].map((el) => el.id);
+			orderingParams.usersWithDisabledVideo = orderingRules[RerenderReason.VideoDisabled].map((el) => el.id);
 
-		orderingParams.activeUsers = this.getActiveUsers();
-		orderingParams.possibleActiveUsers = orderingParams.activeUsers.slice(skipUsers, skipUsers + this.usersPerPage);
-		orderingParams.usersWithVideo = this.getUsersWithCamera();
+			orderingParams.activeUsers = this.getActiveUsers();
+			orderingParams.possibleActiveUsers = orderingParams.activeUsers.slice(skipUsers, skipUsers + this.usersPerPage);
+			orderingParams.usersWithVideo = this.getUsersWithCamera();
 
-		this.completeVideoDisabledSwap(orderingRules, orderingParams);
-		this.completeDisconnectSwap(orderingRules, orderingParams);
+			this.completeVideoDisabledSwap(orderingRules, orderingParams);
+			this.completeDisconnectSwap(orderingRules, orderingParams);
 
-		orderingParams.activeUsers = this.getActiveUsers();
-		orderingParams.possibleActiveUsers = orderingParams.activeUsers.slice(skipUsers, skipUsers + this.usersPerPage);
+			orderingParams.activeUsers = this.getActiveUsers();
+			orderingParams.possibleActiveUsers = orderingParams.activeUsers.slice(skipUsers, skipUsers + this.usersPerPage);
+		}
+		else if (this.layout === Layouts.Centered)
+		{
+			// new grid logic is applied only in the Layouts.Grid layout
+			// so we need to save some rules for later
+			orderingRules[RerenderReason.VideoEnabled].forEach((user) => this.shelvedRerenderQueue.set(user.id, {
+				userId: user.id,
+				reason: RerenderReason.VideoEnabled,
+			}));
+			orderingRules[RerenderReason.VideoDisabled].forEach((user) => this.shelvedRerenderQueue.set(user.id, {
+				userId: user.id,
+				reason: RerenderReason.VideoDisabled,
+			}));
+		}
 
 		const userModels: UserModel[] = [...this.userRegistry.users.values()];
 		for (const userModel: UserModel of userModels)
@@ -4248,15 +4124,11 @@ export class View
 
 			const user: CallUser = this.users[userId];
 			const screenUser: CallUser = this.screenUsers[userId];
-			if (userId == this.centralUser.id && (this.layout === Layouts.Centered || this.layout === Layouts.Mobile))
+			if (userId == this.centralUser.id && (this.layout == Layouts.Centered || this.layout == Layouts.Mobile))
 			{
-				if (this.layout === Layouts.Centered)
+				if (this.layout == Layouts.Centered)
 				{
-					this.activeUsers.add(userId);
-					if (orderingParams.usersWithEnabledVideo.includes(userId) && prevActiveUsers.has(userId))
-					{
-						prevActiveUsers.delete(userId);
-					}
+					this.activeUsers.push(userId);
 				}
 				this.unobserveIntersections(user);
 				if (screenUser.hasVideo())
@@ -4287,7 +4159,7 @@ export class View
 
 			if (userActive && this.layout === Layouts.Grid && this.usersPerPage > 0 && renderedUsers < this.usersPerPage)
 			{
-				orderingParams.currentPageUsers++;
+				orderingParams.currentPageUsers.push(userModel);
 			}
 
 			if (this.layout === Layouts.Grid)
@@ -4297,15 +4169,12 @@ export class View
 					if ((userActive || userSkipped) && orderingParams.incompleteSwaps.length > 0)
 					{
 						const previousIncompleteSwaps = orderingParams.incompleteSwaps.length;
-						const index: number = orderingParams.incompleteSwaps[previousIncompleteSwaps - 1] - 1;
+						const index = orderingParams.incompleteSwaps[0] - 1;
 						const userEnabledVideo = orderingParams.orderChanges[index].from;
 						const currentUserFromCurrentPage = orderingParams.possibleActiveUsers?.includes(userModel.id);
 						const changedUserFromCurrentPage = orderingParams.possibleActiveUsers?.includes(userEnabledVideo.userModel.id);
 
-						// code below should be wrapped in condition like
-						// !(this.currentPage === 1 && userModel.wasTalkingAgo() <= 60 * 1000))
-						// to prevent speaking users swap
-						this.completeVideoEnableSwap(userModel, orderingParams);
+						this.completeVideoEnableSwap(userModel, orderingRules, orderingParams);
 						const swapCompleted = previousIncompleteSwaps !== orderingParams.incompleteSwaps.length;
 
 						if (swapCompleted && userActive && !changedUserFromCurrentPage && !orderingParams.usersToKeepActive.includes(userModel.id))
@@ -4320,7 +4189,7 @@ export class View
 
 					if (orderingParams.usersToDeactivate)
 					{
-						userActive = this.calculateUserActive(userModel.id, userActive, userSkipped, orderingParams);
+						userActive = this.calculateUserActive(userModel, userActive, userSkipped, orderingParams);
 					}
 
 					if (orderingParams.usersToForceDeactivation.includes(userModel.id))
@@ -4336,11 +4205,11 @@ export class View
 						orderingParams.usersToDeactivate--;
 					}
 					else if (orderingParams.usersToForceDeactivation.includes(userModel.id)
-						|| (orderingParams.currentPageUsers + orderingParams.usersToDeactivate > this.usersPerPage)
+						|| (orderingParams.currentPageUsers.length + orderingParams.usersToDeactivate > this.usersPerPage)
 					)
 					{
 						userActive = false;
-						orderingParams.currentPageUsers--;
+						orderingParams.currentPageUsers.pop();
 					}
 				}
 				else if (orderingRules[RerenderReason.UserDisconnected])
@@ -4350,10 +4219,10 @@ export class View
 						userActive = true;
 						orderingParams.usersToDeactivate--;
 					}
-					else if (orderingParams.currentPageUsers + orderingParams.usersToDeactivate > this.usersPerPage)
+					else if (orderingParams.currentPageUsers.length + orderingParams.usersToDeactivate > this.usersPerPage)
 					{
 						userActive = false;
-						orderingParams.currentPageUsers--;
+						orderingParams.currentPageUsers.pop();
 					}
 				}
 			}
@@ -4366,11 +4235,11 @@ export class View
 
 			if (userActive)
 			{
-				this.activeUsers.add(userId);
-				if (orderingParams.usersWithEnabledVideo.includes(userId) && prevActiveUsers.has(userId))
-				{
-					prevActiveUsers.delete(userId);
-				}
+				this.activeUsers.push(userId)
+			}
+			else
+			{
+				this.inactiveUsers.push(userId)
 			}
 
 			if (!userActive)
@@ -4431,9 +4300,7 @@ export class View
 			// this.unobserveIntersections(this.localUser);
 		}
 
-		const prevUserWidth = this.userSize.width;
-
-		if (this.layout === Layouts.Grid)
+		if (this.layout == Layouts.Grid)
 		{
 			this.updateGridUserSize(userCount);
 		}
@@ -4444,52 +4311,32 @@ export class View
 			this.elements.userList.container.style.removeProperty('--avatar-text-size');
 			this.updateCentralUserAvatarSize();
 		}
+		this.applyIncomingVideoConstraints();
 
 		this.renderAddUserButtonInList();
 
 		this.elements.root.classList.toggle("bx-messenger-videocall-user-list-empty", (this.elements.userList.container.childElementCount === 0));
 		this.localUser.updatePanelDeferred();
 
-		const { usersToActivate, usersToDeactivate } = this.#getUserChangesAfterRendering(prevActiveUsers, prevUserWidth);
+		const currentActiveUsers = this.currentPiPUserId ? [...this.activeUsers, this.currentPiPUserId] : this.activeUsers;
+		const currentInactiveUsers = [...this.inactiveUsers];
+		const currentPiPUserIndexInInactiveUsers = this.currentPiPUserId ? currentInactiveUsers.indexOf(this.currentPiPUserId) : -1;
 
-		this.applyIncomingVideoConstraints(usersToActivate, usersToDeactivate);
-	}
-
-	#getUserChangesAfterRendering(
-		prevActiveUsers: Set<number>,
-		prevVideoWidth: number,
-	): {
-		usersToActivate: number[],
-		usersToDeactivate: number[]
-	}
-	{
-		const usersToDeactivate = [];
-		const activeUsers = new Set(this.activeUsers);
-		const videoWidth = this.userSize.width;
-
-		if (this.currentPiPUserId && !activeUsers.has(this.currentPiPUserId))
+		if (currentPiPUserIndexInInactiveUsers !== -1)
 		{
-			activeUsers.add(this.currentPiPUserId);
+			currentInactiveUsers.splice(currentPiPUserIndexInInactiveUsers, 1);
 		}
 
-		prevActiveUsers.forEach((userId) => {
-			if (activeUsers.has(userId))
-			{
-				if (videoWidth === prevVideoWidth)
-				{
-					activeUsers.delete(userId);
-				}
-			}
-			else
-			{
-				usersToDeactivate.push(userId);
-			}
+		const activeUsers = currentActiveUsers.map((userId) => {
+			return { userId };
 		});
 
-		const usersToActivate = [...activeUsers];
-
-		return { usersToActivate, usersToDeactivate };
-	}
+		this.toggleSubscribingVideoInRenderUserList(activeUsers, true)
+		const inactiveUsers = currentInactiveUsers.map((userId) => {
+			return { userId };
+		});
+		this.toggleSubscribingVideoInRenderUserList(inactiveUsers, false)
+	};
 
 	shouldShowLocalUser()
 	{
@@ -5383,18 +5230,17 @@ export class View
 		const currentUser = isLocalUser ? this.localUser : this.users[currentUserId];
 
 		const isCurrentPiPUser = !!this.currentPiPUserId && currentUserId === this.currentPiPUserId;
-
 		if (isCurrentPiPUser)
 		{
 			return;
 		}
 
-		if (!this.activeUsers.has(currentUserId) && !isLocalUser)
+		if (!this.activeUsers.includes(currentUserId) && !isLocalUser)
 		{
 			this.toggleSubscribingVideoInRenderUserList([{ userId: currentUserId }], true);
 		}
 
-		if (this.currentPiPUserId && +this.userId !== +this.currentPiPUserId && !this.activeUsers.has(this.currentPiPUserId))
+		if (this.currentPiPUserId && +this.userId !== +this.currentPiPUserId && !this.activeUsers.includes(this.currentPiPUserId))
 		{
 			this.toggleSubscribingVideoInRenderUserList([{ userId: this.currentPiPUserId }], false);
 		}
@@ -5435,11 +5281,11 @@ export class View
 		return modifiedCurrentUser;
 	}
 
-	getAnyOtherUserId(): number
+	getAnyOtherUserId()
 	{
 		const myId = String(this.userId);
 
-		const anyActiveUser = [...this.activeUsers].find((id) => String(id) !== myId);
+		const anyActiveUser = (this.activeUsers || []).find(id => String(id) !== myId);
 		if (anyActiveUser)
 		{
 			return anyActiveUser;
@@ -5486,7 +5332,7 @@ export class View
 
 	toggleStatePictureInPictureCallWindow(isActive)
 	{
-		const isPiPAvailable = UnsupportedBrowserFeatures.isPiPAvailable;
+		const isPiPAvailable = PictureInPictureWindow.isAvailable;
 		if (isActive && !this.pictureInPictureCallWindow && isPiPAvailable && Util.isPictureInPictureFeatureEnabled())
 		{
 			this.pictureInPictureCallWindow = new PictureInPictureWindow({
@@ -5499,10 +5345,6 @@ export class View
 				allowMaskItem: BackgroundDialog.isMaskAvailable() && this.isIntranetOrExtranet,
 				preferInitialWindowPlacement: this.preferInitialWindowPlacementPictureInPicture,
 				floorRequestNotifications: this.floorRequestNotifications,
-				hardwareState: Hardware,
-				Buttons,
-				CallUser,
-				FloorRequest,
 				onClose: (isProgrammaticClose) =>
 				{
 					this.pictureInPictureCallWindow = null;
@@ -5579,7 +5421,7 @@ export class View
 		this.buttons[buttonName].setCounter(counter);
 	};
 
-	updateUserList()
+	updateUserList(useShelvedRerenderQueue)
 	{
 		if (this.layout == Layouts.Mobile)
 		{
@@ -5598,7 +5440,6 @@ export class View
 				this.centralUser.mount(this.elements.center);
 				this.eventEmitter.emit(EventName.onHasMainStream, {
 					userId: this.centralUser.id,
-					otherUsers: [...this.activeUsers],
 				});
 				this.centralUser.visible = true;
 			}
@@ -5612,6 +5453,23 @@ export class View
 		if ((this.layout == Layouts.Grid || this.layout == Layouts.Centered) && this.size == Size.Full)
 		{
 			this.recalculatePages();
+		}
+
+		if (useShelvedRerenderQueue)
+		{
+			this.shelvedRerenderQueue.forEach((el) =>
+			{
+				if (el.reason === RerenderReason.VideoEnabled)
+				{
+					this.updateRerenderQueue(el.userId, el.reason);
+				}
+				else if (el.reason === RerenderReason.VideoDisabled)
+				{
+					this.updateRerenderQueue(el.userId, el.reason);
+				}
+			});
+
+			this.shelvedRerenderQueue.clear();
 		}
 
 		this.renderUserList();
@@ -6571,17 +6429,14 @@ export class View
 		this.pinUser(e.userId);
 	};
 
-	_onUserUnPin(): void
+	_onUserUnPin()
 	{
-		if (this.layout === Layouts.Centered)
+		if (this.layout == Layouts.Centered)
 		{
 			this.setLayout(Layouts.Grid);
 		}
-		else
-		{
-			this.unpinUser();
-		}
-	}
+		this.unpinUser();
+	};
 
 	_onTurnOffParticipantMic(e)
 	{
@@ -6651,6 +6506,12 @@ export class View
 	_onGridButtonClick()
 	{
 		this.setLayout(this.layout == Layouts.Centered ? Layouts.Grid : Layouts.Centered);
+		if (this.layout == Layouts.Centered && this.localUser.id !== this.centralUser.id)
+		{
+			this.eventEmitter.emit(EventName.onHasMainStream, {
+				userId: this.centralUser.id,
+			});
+		}
 	};
 
 	_onAddButtonClick(e)
@@ -7200,11 +7061,11 @@ export class View
 
 	}
 
-	#getViewVisibilityChange(listeners = []) {
+	#getViewVisibilityChange(listners = []) {
 		const handler = (event) => {
-			for (const listener of listeners)
+			for (const listner of listners)
 			{
-				listener(event, document.visibilityState)
+				listner(event, document.visibilityState)
 			}
 		};
 
@@ -7221,37 +7082,6 @@ export class View
 			stopViewVisibilityChange,
 			getCurrentVisibility: () => document.visibilityState,
 		};
-	}
-
-	#getMacDesktopPipBlur(listeners = [])
-	{
-		if (!DesktopApi.isDesktop() || !Browser.isMac())
-		{
-			return { start: () => {}, stop: () => {} };
-		}
-
-		const handler = (event) => {
-			for (const listener of listeners)
-			{
-				listener(event)
-			}
-		};
-
-		return {
-			start: () => window.addEventListener('blur', handler),
-			stop:  () => window.removeEventListener('blur', handler),
-		};
-	}
-
-
-	resetTalkingUsers()
-	{
-		this.userRegistry.users.forEach((userModel) => {
-			if (!userModel.localUser && userModel.talking)
-			{
-				this.setUserTalking(userModel.id, false);
-			}
-		});
 	}
 
 	destroy()
@@ -7326,7 +7156,6 @@ export class View
 		this.clearCallcontrolPromo();
 
 		this.viewVisibility.stopViewVisibilityChange();
-		this.macDesktopPipBlur.stop();
 
 		if (this.deviceSelector)
 		{

@@ -2,7 +2,7 @@ import { EventEmitter } from 'main.core.events';
 
 import { Core } from 'im.v2.application.core';
 import { LayoutManager } from 'im.v2.lib.layout';
-import { Layout, type SelectorEntityItem } from 'im.v2.const';
+import { Layout } from 'im.v2.const';
 
 import { type CreateChatFields, type PreselectedMemberItem, type OpenChatCreationParams } from './types/types';
 
@@ -38,7 +38,6 @@ export class CreateChatManager extends EventEmitter
 	#preselectedMembers: PreselectedMemberItem[] = [];
 	#includeCurrentUser: boolean = true;
 	#ownerId: number;
-	#onCreate: ?Function = null;
 
 	static getInstance(): CreateChatManager
 	{
@@ -64,42 +63,22 @@ export class CreateChatManager extends EventEmitter
 			includeCurrentUser = true,
 			ownerId = null,
 			parentChatId = 0,
-			onCreate = null,
 		} = params;
 
 		if (clearCurrentCreation)
 		{
 			this.setCreationStatus(false);
 		}
+
 		this.#parentChatId = parentChatId;
 		this.#preselectedMembers = preselectedMembers;
 		this.#includeCurrentUser = includeCurrentUser;
 		this.#ownerId = ownerId;
-		this.#onCreate = onCreate;
 
 		return LayoutManager.getInstance().setLayout({
 			name: Layout.createChat,
 			entityId: chatTypeToCreate,
 		});
-	}
-
-	cancelChatCreation(): Promise
-	{
-		this.setCreationStatus(false);
-
-		return LayoutManager.getInstance().restoreOriginLayout();
-	}
-
-	completeChatCreation(newDialogId?: string): Promise
-	{
-		this.setCreationStatus(false);
-
-		if (!newDialogId)
-		{
-			return Promise.resolve();
-		}
-
-		return LayoutManager.getInstance().restoreOriginLayout(newDialogId);
 	}
 
 	isCreating(): boolean
@@ -176,7 +155,7 @@ export class CreateChatManager extends EventEmitter
 		this.setChatAvatar(null);
 	}
 
-	getChatMembers(): SelectorEntityItem[]
+	getChatMembers(): [[string, number | string]]
 	{
 		const mappedMembers = this.#preselectedMembers.map((item) => [item.type, item.id]);
 		if (this.#includeCurrentUser)
@@ -192,12 +171,7 @@ export class CreateChatManager extends EventEmitter
 		return this.#ownerId ?? Core.getUserId();
 	}
 
-	getOnCreate(): ?Function
-	{
-		return this.#onCreate;
-	}
-
-	getUndeselectedItems(): SelectorEntityItem[]
+	getUndeselectedItems(): [[string, number | string]]
 	{
 		if (this.#includeCurrentUser)
 		{
@@ -212,7 +186,5 @@ export class CreateChatManager extends EventEmitter
 		this.#ownerId = null;
 		this.#includeCurrentUser = true;
 		this.#preselectedMembers = [];
-		this.#onCreate = null;
 	}
-
 }

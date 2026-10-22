@@ -143,9 +143,7 @@ class RoleManager
 	{
 		return [
 			'code' => $role['code'],
-			'name' => $role['code'] === self::getDefaultRoleCode()
-				? CopilotNameResolver::getInstance()->getName()
-				: $role['name'],
+			'name' => $role['name'],
 			'desc' => $role['description'],
 			'avatar' => $role['avatar'],
 			'default' => $role['code'] === self::getDefaultRoleCode(),
@@ -226,9 +224,7 @@ class RoleManager
 
 		if ($chat instanceof Chat\CopilotChat)
 		{
-			// The role is resolved for the actor who changes it. The boundary of that rule is a system
-			// context (user 0): it names no actor, and sendBanner falls back to the chat author there.
-			$chat->sendBanner($this->getContext()->getUserId(), false, $roleData[$roleCode]['name'], true);
+			$chat->sendBanner(null, $roleData[$roleCode]['name'], true);
 		}
 
 		return $result;

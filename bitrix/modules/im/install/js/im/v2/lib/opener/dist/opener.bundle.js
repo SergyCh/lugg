@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, main_core_events, im_v2_const, im_v2_lib_call, im_v2_lib_createChat, im_v2_lib_desktopApi, im_v2_lib_feature, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_navigation, im_v2_lib_phone, im_v2_lib_slider, im_v2_lib_utils, im_v2_provider_service_bot, im_v2_provider_service_chat, im_v2_application_core, main_sidepanel, im_v2_lib_recent) {
+(function (exports, main_core, main_core_events, im_v2_const, im_v2_lib_call, im_v2_lib_createChat, im_v2_lib_desktopApi, im_v2_lib_feature, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_navigation, im_v2_lib_phone, im_v2_lib_slider, im_v2_lib_utils, im_v2_provider_service_bot, im_v2_application_core, main_sidepanel) {
 	'use strict';
 
 	class LinesService {
@@ -19,17 +19,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
-	const isChatNestedInCollab = async dialogId => {
-		if (!im_v2_lib_utils.Utils.dialog.isChatDialogId(dialogId)) {
-			return false;
-		}
-		const store = im_v2_application_core.Core.getStore();
-		if (!store.getters['chats/get'](dialogId)) {
-			await new im_v2_provider_service_chat.ChatService().loadChat(dialogId).catch(() => {});
-		}
-		const chat = store.getters['chats/get'](dialogId);
-		return Boolean(chat) && chat.parentChatId > 0 && !im_v2_lib_recent.RecentManager.isTypeWithNestedChats(chat.type);
-	};
 	const checkHistoryDialogId = dialogId => {
 		return im_v2_lib_utils.Utils.dialog.isLinesHistoryId(dialogId) || im_v2_lib_utils.Utils.dialog.isLinesExternalId(dialogId);
 	};
@@ -41,15 +30,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		});
 		return `${im_v2_const.Path.history}?${getParams.toString()}`;
 	};
-	const openHistoryInSidePanel = dialogId => {
-		const sidePanelManager = main_sidepanel.SidePanel.Instance;
-		sidePanelManager.open(prepareHistorySliderLink(dialogId), {
-			width: im_v2_lib_utils.Utils.dialog.isLinesExternalId(dialogId) ? 700 : 1000,
-			allowChangeHistory: false,
-			allowChangeTitle: false,
-			cacheable: false
-		});
-	};
 	const normalizeEntityId = entityId => {
 		if (main_core.Type.isString(entityId)) {
 			return entityId;
@@ -58,20 +38,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return entityId.toString();
 		}
 		return '';
-	};
-	const handleOpenTarget = async config => {
-		if (shouldOpenNewTab()) {
-			openChatInNewTab(config);
-			return;
-		}
-		await openChatInSlider(config);
-	};
-	const shouldOpenNewTab = () => {
-		if (isEmbeddedModeWithActiveSlider()) {
-			return true;
-		}
-		const messengerSlider = im_v2_lib_slider.MessengerSlider.getInstance();
-		return messengerSlider.isOpened() && !messengerSlider.isFocused();
 	};
 	const isEmbeddedModeWithActiveSlider = () => {
 		const sidePanelManager = main_sidepanel.SidePanel.Instance;
@@ -92,30 +58,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		im_v2_lib_utils.Utils.browser.openLink(`${im_v2_const.Path.online}?${getParams.toString()}`);
 	};
-	const openChatInSlider = async ({
-		navigationItem,
-		dialogId,
-		messageId
-	}) => {
-		await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
-		const layoutParams = {
-			name: navigationItem,
-			entityId: dialogId
-		};
-		if (messageId > 0) {
-			layoutParams.contextId = messageId;
-		}
-		await im_v2_lib_layout.LayoutManager.getInstance().setLayout(layoutParams);
-	};
 	const getUrlParameterForNavigation = navigationItem => {
 		const navigationToGetParameterMap = {
 			[im_v2_const.NavigationMenuItem.chat]: im_v2_const.GetParameter.openChat,
-			[im_v2_const.NavigationMenuItem.openlines]: im_v2_const.GetParameter.openLines,
-			[im_v2_const.NavigationMenuItem.openlinesV2]: im_v2_const.GetParameter.openLines,
-			[im_v2_const.NavigationMenuItem.copilot]: im_v2_const.GetParameter.openCopilotChat,
-			[im_v2_const.NavigationMenuItem.channel]: im_v2_const.GetParameter.openChannel,
-			[im_v2_const.NavigationMenuItem.collab]: im_v2_const.GetParameter.openCollab,
-			[im_v2_const.NavigationMenuItem.tasksTask]: im_v2_const.GetParameter.openTaskComments
+			[im_v2_const.NavigationMenuItem.openlines]: im_v2_const.GetParameter.openLines
 		};
 		return navigationToGetParameterMap[navigationItem] ?? im_v2_const.GetParameter.openChat;
 	};
@@ -126,12 +72,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (im_v2_lib_utils.Utils.dialog.isLinesExternalId(preparedDialogId)) {
 				return this.openLines(preparedDialogId);
 			}
-			const config = {
-				navigationItem: im_v2_const.NavigationMenuItem.chat,
-				dialogId: preparedDialogId,
-				messageId
+			if (isEmbeddedModeWithActiveSlider()) {
+				openChatInNewTab({
+					navigationItem: im_v2_const.NavigationMenuItem.chat,
+					dialogId: preparedDialogId,
+					messageId
+				});
+				return Promise.resolve();
+			}
+			await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
+			const layoutParams = {
+				name: im_v2_const.Layout.chat,
+				entityId: preparedDialogId
 			};
-			await handleOpenTarget(config);
+			if (messageId > 0) {
+				layoutParams.contextId = messageId;
+			}
+			await im_v2_lib_layout.LayoutManager.getInstance().setLayout(layoutParams);
 			return Promise.resolve();
 		},
 		async openChatWithBotContext(dialogId, context) {
@@ -146,78 +103,74 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				const linesService = new LinesService();
 				preparedDialogId = await linesService.getDialogIdByUserCode(preparedDialogId);
 			}
-			const optionOpenLinesV2Activated = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.openLinesV2);
-			const navigationItem = optionOpenLinesV2Activated ? im_v2_const.NavigationMenuItem.openlinesV2 : im_v2_const.NavigationMenuItem.openlines;
-			const config = {
-				navigationItem,
-				dialogId: preparedDialogId
-			};
-			await handleOpenTarget(config);
-			return Promise.resolve();
-		},
-		async openCopilot(dialogId = '', contextId = 0) {
-			const config = {
-				navigationItem: im_v2_const.NavigationMenuItem.copilot,
-				dialogId: dialogId.toString(),
-				messageId: contextId
-			};
-			await handleOpenTarget(config);
-			return Promise.resolve();
-		},
-		async openCollab(dialogId = '', options = {}) {
-			const preparedDialogId = dialogId.toString();
-			if (!im_v2_lib_feature.TariffManager.collab.isAvailable()) {
-				im_v2_lib_feature.TariffManager.collab.openFeatureSlider();
-				return null;
-			}
-			if (shouldOpenNewTab()) {
+			if (isEmbeddedModeWithActiveSlider()) {
 				openChatInNewTab({
-					navigationItem: im_v2_const.NavigationMenuItem.collab,
+					navigationItem: im_v2_const.NavigationMenuItem.openlines,
 					dialogId: preparedDialogId
 				});
 				return Promise.resolve();
 			}
 			await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
-			if (await isChatNestedInCollab(preparedDialogId)) {
-				return im_v2_lib_layout.LayoutManager.getInstance().setLayout({
-					name: im_v2_const.Layout.collab,
-					entityId: preparedDialogId
-				});
+			const optionOpenLinesV2Activated = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.openLinesV2);
+			return im_v2_lib_layout.LayoutManager.getInstance().setLayout({
+				name: optionOpenLinesV2Activated ? im_v2_const.Layout.openlinesV2 : im_v2_const.Layout.openlines,
+				entityId: preparedDialogId
+			});
+		},
+		async openCopilot(dialogId = '', contextId = 0) {
+			const preparedDialogId = dialogId.toString();
+			await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
+			return im_v2_lib_layout.LayoutManager.getInstance().setLayout({
+				name: im_v2_const.Layout.copilot,
+				entityId: preparedDialogId,
+				contextId
+			});
+		},
+		async openCollab(dialogId = '') {
+			const preparedDialogId = dialogId.toString();
+			if (!im_v2_lib_feature.FeatureManager.collab.isAvailable()) {
+				im_v2_lib_feature.FeatureManager.collab.openFeatureSlider();
+				return null;
 			}
+			await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
 			const withCollabId = main_core.Type.isStringFilled(preparedDialogId);
-			const isCollabV2Available = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCollabV2Available);
-			if (!withCollabId || !isCollabV2Available) {
+			const isNestedListAvailable = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isNestedListAvailable);
+			if (!withCollabId || !isNestedListAvailable) {
 				return im_v2_lib_layout.LayoutManager.getInstance().setLayout({
 					name: im_v2_const.Layout.collab,
 					entityId: preparedDialogId
 				});
 			}
-			if (!im_v2_lib_utils.Utils.dialog.isChatDialogId(dialogId) && !im_v2_lib_utils.Utils.dialog.isGroupExternalId(dialogId)) {
+			if (!im_v2_lib_utils.Utils.dialog.isChatDialogId(dialogId)) {
 				return Promise.resolve();
 			}
-			await this.openCollab();
+			const chatId = im_v2_lib_utils.Utils.dialog.getChatIdFromDialogId(dialogId);
+			await this.openChat();
 			main_core_events.EventEmitter.emit(im_v2_const.EventType.recent.openNestedList, {
-				parentDialogId: dialogId,
-				options
+				chatType: im_v2_const.ChatType.collab,
+				parentChatId: chatId
 			});
 			return Promise.resolve();
 		},
 		async openChannel(dialogId = '') {
-			const config = {
-				navigationItem: im_v2_const.NavigationMenuItem.channel,
-				dialogId: dialogId.toString()
-			};
-			await handleOpenTarget(config);
-			return Promise.resolve();
+			const preparedDialogId = dialogId.toString();
+			await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
+			return im_v2_lib_layout.LayoutManager.getInstance().setLayout({
+				name: im_v2_const.Layout.channel,
+				entityId: preparedDialogId
+			});
 		},
 		async openTaskComments(dialogId = '', messageId = 0) {
-			const config = {
-				navigationItem: im_v2_const.NavigationMenuItem.tasksTask,
-				dialogId: dialogId.toString(),
-				messageId
+			const preparedDialogId = dialogId.toString();
+			await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
+			const layoutParams = {
+				name: im_v2_const.Layout.taskComments,
+				entityId: preparedDialogId
 			};
-			await handleOpenTarget(config);
-			return Promise.resolve();
+			if (messageId > 0) {
+				layoutParams.contextId = messageId;
+			}
+			return im_v2_lib_layout.LayoutManager.getInstance().setLayout(layoutParams);
 		},
 		openHistory(dialogId = '') {
 			if (im_v2_lib_utils.Utils.dialog.isDialogId(dialogId)) {
@@ -226,23 +179,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (!checkHistoryDialogId(dialogId)) {
 				return Promise.reject();
 			}
-			if (im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.openLinesV2) && im_v2_lib_utils.Utils.dialog.isLinesHistoryId(dialogId)) {
-				// history app ships with imopenlines, fall back to the legacy slider while that module lags behind
-				void main_core.Runtime.loadExtension('imopenlines.v2.application.history').then(({
-					LinesHistoryApplication
-				}) => {
-					if (!LinesHistoryApplication) {
-						openHistoryInSidePanel(dialogId);
-						return;
-					}
-					LinesHistoryApplication.openInSlider(dialogId);
-				}).catch(error => {
-					im_v2_lib_logger.Logger.error('Opener: openHistory V2 delegation failed', error);
-					openHistoryInSidePanel(dialogId);
-				});
-				return Promise.resolve();
-			}
-			openHistoryInSidePanel(dialogId);
+			const sliderLink = prepareHistorySliderLink(dialogId);
+			BX.SidePanel.Instance.open(sliderLink, {
+				width: im_v2_lib_utils.Utils.dialog.isLinesExternalId(dialogId) ? 700 : 1000,
+				allowChangeHistory: false,
+				allowChangeTitle: false,
+				cacheable: false
+			});
 			return Promise.resolve();
 		},
 		async openNotifications() {
@@ -283,15 +226,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			im_v2_lib_logger.Logger.warn('Slider: openChatCreation', chatType);
 			await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
 			return im_v2_lib_createChat.CreateChatManager.getInstance().startChatCreation(chatType, params);
-		},
-		async openChatUpdate(dialogId) {
-			im_v2_lib_logger.Logger.warn('Slider: openChatUpdate', dialogId);
-			await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
-			await new im_v2_provider_service_chat.ChatService().loadChat(dialogId);
-			return im_v2_lib_layout.LayoutManager.getInstance().setLayout({
-				name: im_v2_const.Layout.updateChat,
-				entityId: dialogId
-			});
 		},
 		startVideoCall(dialogId = '', withVideo = true) {
 			im_v2_lib_logger.Logger.warn('Slider: onStartVideoCall', dialogId, withVideo);
@@ -348,5 +282,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	exports.Opener = Opener;
 
-})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Event, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX.SidePanel, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Event, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX.SidePanel);
 //# sourceMappingURL=opener.bundle.js.map

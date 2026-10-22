@@ -287,7 +287,7 @@ if ($arResult["MODE"] === "AJAX")
 					description1: '<?=GetMessageJS("SONET_C30_F_EXPERT_MODE_POPUP_TEXT1B")?>',
 					description2: '<?=GetMessageJS("SONET_C30_F_EXPERT_MODE_POPUP_TEXT2B")?>',
 					descriptionImage: {
-						src: '<?=CUtil::JSEscape($this->GetFolder())?>/images/expert_mode/<?=GetMessageJS("SONET_C30_F_EXPERT_MODE_IMAGENAME")?>.webp',
+						src: '<?=CUtil::JSEscape($this->GetFolder())?>/images/expert_mode/<?=GetMessageJS("SONET_C30_F_EXPERT_MODE_IMAGENAME")?>.png',
 						width: 354,
 						height: 201
 					}

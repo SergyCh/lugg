@@ -1,5 +1,4 @@
-import { Text, Type } from 'main.core';
-import { Center } from 'ui.notification';
+import { Type } from 'main.core';
 
 const ENTITY_TYPE = 'mail';
 
@@ -40,7 +39,7 @@ export class Secretary
 			(response) => {
 				if (top.window.BXIM && response.data)
 				{
-					top.BXIM.openMessenger(`chat${parseInt(response.data, 10)}`);
+					top.BXIM.openMessenger(`chat${parseInt(response.data)}`);
 				}
 			},
 			(response) => {
@@ -86,8 +85,6 @@ export class Secretary
 						},
 					});
 				}
-
-				return null;
 			},
 			(response) => {
 				this.#displayErrors(response.errors);
@@ -138,26 +135,17 @@ export class Secretary
 
 	#displayErrors(errors: Array)
 	{
-		let errorMessages = [];
 		if (Type.isArray(errors))
 		{
+			const errorMessages = [];
 			errors.forEach((error) => {
-				if (Type.isStringFilled(error?.message))
-				{
-					errorMessages.push(error.message);
-				}
+				errorMessages.push(error.message);
 			});
+			alert(errorMessages.join('\n'));
 		}
-
-		if (errorMessages.length === 0)
+		else
 		{
-			errorMessages = ["action can't be performed"];
+			alert("action can't be performed");
 		}
-
-		const notificationCenter = this.contextBx.UI?.Notification?.Center ?? Center;
-		notificationCenter.notify({
-			autoHideDelay: 5000,
-			content: errorMessages.map((message) => Text.encode(message)).join('<br>'),
-		});
 	}
 }

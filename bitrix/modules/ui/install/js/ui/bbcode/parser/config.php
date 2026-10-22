@@ -8,11 +8,11 @@ return [
 	'css' => 'dist/parser.bundle.css',
 	'js' => 'dist/parser.bundle.js',
 	'rel' => [
-		'main.core',
 		'ui.bbcode.ast-processor',
 		'ui.bbcode.encoder',
-		'ui.bbcode.model',
 		'ui.linkify',
+		'ui.bbcode.model',
+		'main.core',
 	],
 	'skip_core' => false,
 ];

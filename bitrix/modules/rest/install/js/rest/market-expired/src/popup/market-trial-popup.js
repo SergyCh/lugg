@@ -19,10 +19,7 @@ export class MarketTrialPopup extends MarketExpiredPopup
 				<p class="rest-market-expired-popup__description-text">
 					${
 						this.isRenamedMarket
-							? Loc.getMessage('REST_MARKET_EXPIRED_POPUP_DESCRIPTION_TRIAL_BITRIX_GPT_MSGVER_1', {
-								...this.getCopilotReplacements(),
-								'[br]': '<br>',
-							})
+							? Loc.getMessage('REST_MARKET_EXPIRED_POPUP_DESCRIPTION_TRIAL_BITRIX_GPT', this.getCopilotReplacements())
 							: Loc.getMessage('REST_MARKET_EXPIRED_POPUP_DESCRIPTION_TRIAL_MARKET_PLUS')
 					}
 				</p>
@@ -42,7 +39,7 @@ export class MarketTrialPopup extends MarketExpiredPopup
 		}
 
 		return this.isRenamedMarket
-			? Loc.getMessage('REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_WARNING_BITRIX_GPT_MSGVER_1', replacements)
+			? Loc.getMessage('REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_WARNING_BITRIX_GPT', replacements)
 			: Loc.getMessage('REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_WARNING_MARKET_PLUS', replacements);
 	}
 
@@ -112,4 +109,3 @@ export class MarketTrialPopup extends MarketExpiredPopup
 		});
 	}
 }
-

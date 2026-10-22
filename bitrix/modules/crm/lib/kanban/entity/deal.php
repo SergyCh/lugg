@@ -277,12 +277,6 @@ class Deal extends Entity
 
 		foreach($ids as $id)
 		{
-			$id = (int)$id;
-			if ($id > 0 && \CCrmDeal::GetCategoryID($id) === $categoryId)
-			{
-				continue;
-			}
-
 			if (!(
 				$id > 0
 				&& $this->userPermissions->item()->canUpdate(\CCrmOwnerType::Deal, $id)
@@ -397,9 +391,6 @@ class Deal extends Entity
 				&& in_array(
 					$field['NAME'],
 					[
-						Item::FIELD_NAME_MOVED_BY,
-						'MOVED_BY_ID',
-						Item::FIELD_NAME_MOVED_TIME,
 						'ORDER_STAGE',
 						'PREVIOUS_STAGE_ID',
 						'DELIVERY_STAGE',
@@ -408,8 +399,7 @@ class Deal extends Entity
 						'ORDER_SOURCE',
 						'IS_PRODUCT_RESERVED',
 						'ROBOT_DEBUGGER',
-					],
-					true
+					]
 				)
 			)
 			{

@@ -1,13 +1,10 @@
 <?php
 namespace Bitrix\Intranet\Controller;
 
-use Bitrix\Bitrix24\Integration\Network\Errors\InviteLimitError;
 use Bitrix\Bitrix24\Integration\Network\RegisterSettingsSynchronizer;
 use Bitrix\Bitrix24\Portal\Settings\EmailConfirmationRequirements\Type;
 use Bitrix\Intranet\Infrastructure\Controller\ActionFilter\InviteLimitControl;
 use Bitrix\Intranet\Infrastructure\Controller\ActionFilter\PortalCreatorEmailConfirmationControl;
-use Bitrix\Intranet\Internal\Service\Invitation\AllowedDepartmentResolver;
-use Bitrix\Intranet\Internal\Service\Invitation\RegisterFieldsFilter;
 use Bitrix\Intranet\Service\InviteLinkGenerator;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Config\Option;
@@ -31,8 +28,6 @@ use CIntranetInviteDialog;
 
 class Invite extends Main\Engine\Controller
 {
-	private const INVITE_LIMIT_ERROR_CODE = 'invite_limit';
-
 	/**
 	 * @throws BinderArgumentException
 	 */
@@ -205,9 +200,7 @@ class Invite extends Main\Engine\Controller
 			],
 			'regenerateLinkByCollabId' => [
 				'+prefilters' => [
-					new Main\Engine\ActionFilter\HttpMethod([Main\Engine\ActionFilter\HttpMethod::METHOD_POST]),
 					new Intranet\ActionFilter\InviteToCollabAccessControl(),
-					new Intranet\ActionFilter\CollabInvitationLinkAccessControl(),
 				],
 				'-prefilters' => [
 					Intranet\Infrastructure\Controller\ActionFilter\InviteIntranetAccessControl::class,
@@ -254,21 +247,6 @@ class Invite extends Main\Engine\Controller
 
 	public function registerAction(array $fields)
 	{
-		$fields = RegisterFieldsFilter::filter($fields);
-
-		if (array_key_exists('DEPARTMENT_ID', $fields) || !\CIntranetInviteDialog::isExtranetInvitationAvailable())
-		{
-			$departmentResult = $this->resolveAllowedDepartments($fields['DEPARTMENT_ID'] ?? null);
-			if (!$departmentResult->isSuccess())
-			{
-				$this->addErrors($departmentResult->getErrors());
-
-				return null;
-			}
-
-			$fields['DEPARTMENT_ID'] = $departmentResult->getData()[AllowedDepartmentResolver::DEPARTMENT_IDS_KEY];
-		}
-
 		$result = \Bitrix\Intranet\Invitation::inviteUsers($fields);
 
 		if (!$result->isSuccess())
@@ -277,16 +255,6 @@ class Invite extends Main\Engine\Controller
 		}
 
 		return $result->getData();
-	}
-
-	private function resolveAllowedDepartments(mixed $departmentId): Main\Result
-	{
-		if (!Loader::includeModule('humanresources'))
-		{
-			return AllowedDepartmentResolver::createStructureUnavailableResult();
-		}
-
-		return AllowedDepartmentResolver::createByCurrentUser()->resolve($departmentId);
 	}
 
 	private function inviteUsers(
@@ -465,17 +433,12 @@ class Invite extends Main\Engine\Controller
 
 			foreach ($result->getErrors() as $error)
 			{
-				$errorKey = $this->getReInviteErrorKey($error);
-				$messageCode = match($errorKey) {
+				$messageCode = match($error->getMessage()) {
 					'user_is_not_employee' => 'INTRANET_CONTROLLER_INVITE_ERROR_USER_IS_NOT_EMPLOYEE',
 					'user_not_found' => 'INTRANET_CONTROLLER_INVITE_ERROR_USER_NOT_FOUND',
 					'user_already_confirmed' => 'INTRANET_CONTROLLER_INVITE_ERROR_USER_ALREADY_CONFIRMED',
-					'user_login_already_exists' => 'INTRANET_CONTROLLER_INVITE_ERROR_USER_LOGIN_ALREADY_EXISTS',
 					'invalid_response' => 'INTRANET_CONTROLLER_INVITE_ERROR_INVALID_RESPONSE',
-					'profile_add_check_invalid_response' => 'INTRANET_CONTROLLER_INVITE_ERROR_INVALID_RESPONSE',
-					self::INVITE_LIMIT_ERROR_CODE => $this->getInviteLimitMessageCode(
-						$error instanceof InviteLimitError ? $error->getInviteLimitType() : null,
-					),
+					'invite_limit' => 'INTRANET_CONTROLLER_INVITE_ERROR_INVITE_LIMIT',
 					default => null,
 				};
 
@@ -494,7 +457,7 @@ class Invite extends Main\Engine\Controller
 
 				if (isset($messageCode))
 				{
-					$errorCode = $errorKey;
+					$errorCode = $error->getMessage();
 					$errorMessage = Loc::getMessage($messageCode);
 
 					break;
@@ -539,16 +502,14 @@ class Invite extends Main\Engine\Controller
 	{
 		$res = UserTable::getList([
 			'filter' => [
-				'=ID' => $userId,
+				'=ID' => $userId
 			],
 			'select' => [
 				'EMAIL',
 				'CONFIRM_CODE',
 				'PHONE' => 'PHONE_AUTH.PHONE_NUMBER',
-				'PERSONAL_MOBILE',
-			],
+			]
 		]);
-
 		$userFields = $res->fetch();
 		if (
 			!$userFields
@@ -559,111 +520,45 @@ class Invite extends Main\Engine\Controller
 			return null;
 		}
 
-		$phone = $userFields['PHONE'] ?: $userFields['PERSONAL_MOBILE'];
-		if (empty($userFields['EMAIL']) && empty($phone))
+		if (empty($userFields['EMAIL']) && empty($userFields['PHONE']))
 		{
 			$this->addError(new Error(Loc::getMessage('INTRANET_CONTROLLER_INVITE_FAILED'), 'INTRANET_CONTROLLER_INVITE_FAILED'));
 			return null;
 		}
 
-		if (empty($userFields['EMAIL']))
+		$isEmployee = (new Intranet\Integration\HumanResources\HrUserService)->isEmployee(new Entity\User(id: $userId));
+		$extranet = Loader::includeModule('extranet') && !$isEmployee;
+		if (!$extranet)
 		{
-			$reInviteResult = CIntranetInviteDialog::reinviteUserByPhone($userId);
-			if (!$reInviteResult->isSuccess())
+			if ($userFields['EMAIL'])
 			{
-				$hasError = false;
-				foreach ($reInviteResult->getErrors() as $error)
-				{
-					if ($error->getMessage() === '')
-					{
-						continue;
-					}
-
-					$this->addReInviteError($error);
-					$hasError = true;
-				}
-
-				if (!$hasError)
-				{
-					$this->addError(new Error(Loc::getMessage('INTRANET_CONTROLLER_INVITE_FAILED'), 'INTRANET_CONTROLLER_INVITE_FAILED'));
-				}
-
-				return null;
+				$result = \CIntranetInviteDialog::reinviteUser(SITE_ID, $userId);
 			}
-
-			return [
-				'result' => true,
-			];
-		}
-
-		$invitationCollection = new Intranet\Public\Type\Collection\InvitationCollection();
-		$invitationCollection->add(
-			new Intranet\Public\Type\EmailInvitation($userFields['EMAIL']),
-		);
-
-		try
-		{
-			(new Intranet\Public\Facade\Invitation\ReInvitationFacade())
-				->inviteByCollection($invitationCollection)
-			;
-		}
-		catch (Intranet\Exception\ErrorCollectionException $exception)
-		{
-			foreach ($exception->getErrors() as $error)
+			else
 			{
-				$this->addReInviteError($error);
+				$reinviteResult = \CIntranetInviteDialog::reinviteUserByPhone($userId);
+				$result = $reinviteResult->isSuccess();
+				if (!$result && !empty($reinviteResult->getError()?->getMessage()))
+				{
+					$this->addError($reinviteResult->getError());
+					return null;
+				}
 			}
-
-			return null;
 		}
-		catch (\Exception $exception)
+		else
 		{
-			$this->addError(new Error($exception->getMessage()));
+			$result = \CIntranetInviteDialog::reinviteExtranetUser(SITE_ID, $userId);
+		}
 
+		if (!$result)
+		{
+			$this->addError(new Error(Loc::getMessage('INTRANET_CONTROLLER_INVITE_USER_NOT_FOUND'), 'INTRANET_CONTROLLER_INVITE_USER_NOT_FOUND'));
 			return null;
 		}
 
 		return [
-			'result' => true,
+			'result' => $result
 		];
-	}
-
-	private function addReInviteError(Error $error): void
-	{
-		if ($error instanceof InviteLimitError)
-		{
-			$this->addError(
-				new Error(
-					Loc::getMessage($this->getInviteLimitMessageCode($error->getInviteLimitType())),
-					self::INVITE_LIMIT_ERROR_CODE,
-				)
-			);
-
-			return;
-		}
-
-		$this->addError($error);
-	}
-
-	private function getReInviteErrorKey(Error $error): string
-	{
-		$code = $error->getCode();
-		if (is_string($code) && $code !== '')
-		{
-			return $code;
-		}
-
-		return $error->getMessage();
-	}
-
-	private function getInviteLimitMessageCode(?string $inviteLimitType): string
-	{
-		return match ($inviteLimitType)
-		{
-			'by_sms' => 'INTRANET_CONTROLLER_INVITE_ERROR_INVITE_LIMIT_SMS',
-			'by_email' => 'INTRANET_CONTROLLER_INVITE_ERROR_INVITE_LIMIT_EMAIL',
-			default => 'INTRANET_CONTROLLER_INVITE_ERROR_INVITE_LIMIT',
-		};
 	}
 
 	public function deleteInvitationAction(array $params = [])

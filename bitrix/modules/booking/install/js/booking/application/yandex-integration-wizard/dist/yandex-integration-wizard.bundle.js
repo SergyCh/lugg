@@ -67,11 +67,7 @@ this.BX.Booking = this.BX.Booking || {};
 			integrationMapsImageUrl() {
 				const languageId = this.loc('LANGUAGE_ID') ?? 'en';
 				const imageLanguageId = languageId === 'ru' ? 'ru' : 'en';
-				return `/bitrix/js/booking/application/yandex-integration-wizard/images/integrations-maps-${imageLanguageId}.webp`;
-			},
-			integrationMapsImageSrcSet() {
-				const imageUrl = this.integrationMapsImageUrl;
-				return `${imageUrl} 1x, ${imageUrl.replace('.webp', '-2x.webp')} 2x`;
+				return `/bitrix/js/booking/application/yandex-integration-wizard/images/integrations-maps-${imageLanguageId}.png`;
 			}
 		},
 		template: `
@@ -133,7 +129,6 @@ this.BX.Booking = this.BX.Booking || {};
 			<img 
 				class="booking-yiw__info-map"
 				:src="integrationMapsImageUrl"
-				:srcset="integrationMapsImageSrcSet"
 				:alt="loc('YANDEX_WIZARD_TITLE')"
 				draggable="false"
 			/>
@@ -365,8 +360,7 @@ this.BX.Booking = this.BX.Booking || {};
 					description: this.loc('YANDEX_WIZARD_POPUP_RESOURCE_POPUP_DESCRIPTION'),
 					options: {
 						editMode: true,
-						catalogSkuEntityOptions: this.getCatalogSkuEntityOptions(),
-						shortSlotsOnly: true
+						catalogSkuEntityOptions: this.getCatalogSkuEntityOptions()
 					},
 					loadData: () => this.getResources(),
 					save: data => this.saveResources(data)
@@ -399,17 +393,15 @@ this.BX.Booking = this.BX.Booking || {};
 						skus: booking_lib_deepToRaw.deepToRaw(notConnected && resource.skusYandex.length === 0 ? resource.skus : resource.skusYandex)
 					};
 				});
-				const mainResources = await booking_provider_service_resourceDialogService.resourceDialogService.getMainResources({
-					shortSlotsOnly: true
-				});
-				const mainResourcesWithoutSkus = mainResources.map(resource => {
+				await booking_provider_service_resourceDialogService.resourceDialogService.getMainResources();
+				const mainResources = (this.$store.getters[`${booking_const.Model.Resources}/get`] || []).map(resource => {
 					return {
 						...resource,
 						skus: [],
 						skusYandex: []
 					};
 				});
-				return [...mainResourcesWithoutSkus, ...resources];
+				return [...mainResources, ...resources];
 			}
 		},
 		template: `
@@ -512,11 +504,7 @@ this.BX.Booking = this.BX.Booking || {};
 			cabinetLinkImageUrl() {
 				const languageId = this.loc('LANGUAGE_ID') ?? 'en';
 				const imageLanguageId = languageId === 'ru' ? 'ru' : 'en';
-				return `/bitrix/js/booking/application/yandex-integration-wizard/images/yandex-cabinet-link-guide-${imageLanguageId}.webp`;
-			},
-			cabinetLinkImageSrcSet() {
-				const imageUrl = this.cabinetLinkImageUrl;
-				return `${imageUrl} 1x, ${imageUrl.replace('.webp', '-2x.webp')} 2x`;
+				return `/bitrix/js/booking/application/yandex-integration-wizard/images/yandex-cabinet-link-guide-${imageLanguageId}.png`;
 			},
 			yandexBusinessLink() {
 				const integrationSettings = this.$store.getters[`${booking_const.Model.YandexIntegrationWizard}/getIntegrationSettings`];
@@ -606,7 +594,6 @@ this.BX.Booking = this.BX.Booking || {};
 					<img 
 						class="booking-yiw-cabinet-link__guide-image"
 						:src="cabinetLinkImageUrl"
-						:srcset="cabinetLinkImageSrcSet"
 						:alt="loc('YANDEX_WIZARD_CABINET_LINK_GUIDE_TITLE')"
 						draggable="false"
 					/>

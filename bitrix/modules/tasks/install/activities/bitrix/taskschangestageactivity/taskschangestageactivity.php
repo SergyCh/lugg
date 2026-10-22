@@ -1,6 +1,5 @@
 <?php
 
-use Bitrix\Tasks\Integration\BizProc\NodeFilter\TargetDocumentResolverTrait;
 use Bitrix\Tasks;
 
 use Bitrix\Main\Loader;
@@ -12,12 +11,8 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED!==true)
 	die();
 }
 
-\Bitrix\Main\Loader::includeModule('tasks');
-
 class CBPTasksChangeStageActivity extends CBPActivity
 {
-	use TargetDocumentResolverTrait;
-
 	private static $cycleCounter = [];
 
 	public function __construct($name)
@@ -36,8 +31,8 @@ class CBPTasksChangeStageActivity extends CBPActivity
 			return CBPActivityExecutionStatus::Closed;
 		}
 
-		$documentId = $this->resolveTargetDocumentId();
-		$documentType = $this->resolveTargetDocumentType($documentId);
+		$documentId = $this->getDocumentId();
+		$documentType = $this->getDocumentType();
 		$targetStage = (int) $this->TargetStage;
 
 		$target = Tasks\Integration\Bizproc\Automation\Factory::createTarget($documentType[2], $documentId[2]);
@@ -78,11 +73,6 @@ class CBPTasksChangeStageActivity extends CBPActivity
 
 	private function endExecution($message = null)
 	{
-		if ($this->getRootActivity() instanceof \CBPNodeWorkflowActivity)
-		{
-			return CBPActivityExecutionStatus::Closed;
-		}
-
 		if (!$message)
 		{
 			$message = GetMessage('TASKS_CHANGE_STAGE_TERMINATED');
@@ -90,7 +80,7 @@ class CBPTasksChangeStageActivity extends CBPActivity
 
 		CBPDocument::TerminateWorkflow(
 			$this->GetWorkflowInstanceId(),
-			$this->resolveTargetDocumentId(),
+			$this->GetDocumentId(),
 			$errors,
 			$message
 		);
@@ -102,8 +92,7 @@ class CBPTasksChangeStageActivity extends CBPActivity
 
 	private function checkCycling($targetStage)
 	{
-		$documentId = $this->resolveTargetDocumentId();
-		$documentTag = $this->resolveTargetDocumentType($documentId)[2] .'|'. $documentId[2];
+		$documentTag = $this->GetDocumentType()[2] .'|'. $this->GetDocumentId()[2];
 
 		if (!isset(self::$cycleCounter[$documentTag]))
 		{

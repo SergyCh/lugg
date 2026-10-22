@@ -1,0 +1,32 @@
+<?
+$MESS["STRESS_CANCEL_MEASURE_RESULT"] = "Hủy bỏ";
+$MESS["STRESS_DO_MEASURE_RIGHT_NOW"] = "Đo mức độ căng thẳng ngay";
+$MESS["STRESS_HOW_IT_WORKS"] = "Nguyên lý hoạt động là gì?";
+$MESS["STRESS_INFLUENT_STRESS_LEVEL"] = "Tìm hiểu cách mức độ căng thẳng và tải công việc ảnh hưởng đến sức khỏe của bạn.";
+$MESS["STRESS_LEVEL_GREEN"] = "Tuyệt vời";
+$MESS["STRESS_LEVEL_GREEN_21-30"] = "Thấp";
+$MESS["STRESS_LEVEL_GREEN_31-44"] = "Nhẹ";
+$MESS["STRESS_LEVEL_GREEN_45-55"] = "Tối ưu";
+$MESS["STRESS_LEVEL_RED"] = "Tồi tệ";
+$MESS["STRESS_LEVEL_RED_0-9"] = "Cạn kiệt";
+$MESS["STRESS_LEVEL_RED_10-20"] = "Mệt mỏi";
+$MESS["STRESS_LEVEL_RED_61-69"] = "Mệt mỏi";
+$MESS["STRESS_LEVEL_RED_70-80"] = "Áp lực";
+$MESS["STRESS_LEVEL_RED_81-89"] = "Cao";
+$MESS["STRESS_LEVEL_RED_90-98"] = "Quá căng thẳng";
+$MESS["STRESS_LEVEL_RED_99-100"] = "Cực đại";
+$MESS["STRESS_LEVEL_TITLE"] = "Mức độ căng thẳng";
+$MESS["STRESS_LEVEL_UNKNOWN"] = "Chưa xác định";
+$MESS["STRESS_LEVEL_YELLOW"] = "OK";
+$MESS["STRESS_LEVEL_YELLOW_10-20"] = "Người như mượn";
+$MESS["STRESS_LEVEL_YELLOW_56-60"] = "Hơi cao";
+$MESS["STRESS_LEVEL_YELLOW_61-69"] = "Tăng";
+$MESS["STRESS_MAKE_ANOTHER_ONE_MEASURE"] = "Đo lại";
+$MESS["STRESS_MAKE_MEASURE"] = "Đo";
+$MESS["STRESS_SAVE_PRIVATE"] = "Lưu riêng tư";
+$MESS["STRESS_SHARE"] = "Chia sẻ";
+$MESS["STRESS_SHARE_TO_PROFILE"] = "Hiển thị trong hồ sơ";
+$MESS["STRESS_WHAT_DOES_IT_MEAN"] = "Nó có nghĩa gì?";
+$MESS["WELLTORY_PROVIDED"] = "Tính năng đo căng thẳng được cung cấp bởi ứng dụng Welltory";
+$MESS["WELLTORY_SPOTLIGHT"] = "Đo cấp độ căng thẳng của bạn";
+?>

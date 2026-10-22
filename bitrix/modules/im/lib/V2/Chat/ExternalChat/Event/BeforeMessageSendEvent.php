@@ -6,11 +6,11 @@ use Bitrix\Im\V2\Chat\ExternalChat;
 use Bitrix\Im\V2\Message;
 use Bitrix\Im\V2\Message\Send\SendingConfig;
 
-class BeforeMessageSendEvent extends ChatEvent implements InitiatedByUserInterface
+class BeforeMessageSendEvent extends ChatEvent
 {
-	public function __construct(ExternalChat $chat, int $initiatorId, Message $message)
+	public function __construct(ExternalChat $chat, Message $message)
 	{
-		$parameters = ['initiatorId' => $initiatorId, 'message' => $message];
+		$parameters = ['message' => $message];
 
 		parent::__construct($chat, $parameters);
 	}
@@ -18,11 +18,6 @@ class BeforeMessageSendEvent extends ChatEvent implements InitiatedByUserInterfa
 	protected function getActionName(): string
 	{
 		return 'BeforeSendMessage';
-	}
-
-	public function getInitiatorId(): int
-	{
-		return $this->parameters['initiatorId'];
 	}
 
 	public function getMessage(): Message

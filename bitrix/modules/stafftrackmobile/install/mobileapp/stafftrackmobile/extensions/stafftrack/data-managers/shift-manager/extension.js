@@ -70,7 +70,6 @@ jn.define('stafftrack/data-managers/shift-manager', (require, exports, module) =
 				SettingsManager.setEnabledBySettings(this.mainData.config.enabledBySettings);
 				SettingsManager.setGeoEnabled(this.mainData.config.isCheckInGeoEnabled);
 				SettingsManager.setTimemanAvailable(this.mainData.config.timemanAvailable);
-				SettingsManager.setAvailableByRegion(this.mainData.config.isGeoFeaturesAvailableByRegion);
 			}
 
 			return this.mainData;
@@ -95,30 +94,14 @@ jn.define('stafftrack/data-managers/shift-manager', (require, exports, module) =
 		 * @param shiftDto {ShiftDto}
 		 * @param departments {Department[]}
 		 * @return {Promise<ShiftDto>}
-		 * @throws {Error} when the shift was not saved: the optimistic state is rolled back first,
-		 * so the caller can tell the user instead of leaving a success toast over a lost check-in
 		 */
 		async addShift(shiftDto, departments)
 		{
-			const previousShift = this.mainData?.currentShift ?? null;
+			this.mainData.currentShift = shiftDto;
 
-			if (this.mainData)
-			{
-				this.mainData.currentShift = shiftDto;
-			}
+			const { data } = await ShiftAjax.add(shiftDto);
 
-			const response = await ShiftAjax.add(shiftDto);
-
-			if (!response?.data?.shift)
-			{
-				this.rollbackCurrentShift(shiftDto, previousShift);
-
-				throw this.createRequestError(response, 'Shift add failed');
-			}
-
-			const { data } = response;
-
-			this.addShiftToCache(data.shift, this.getDepartmentIds(departments));
+			this.addShiftToCache(data.shift, departments.map((department) => department.id));
 
 			return data;
 		}
@@ -166,102 +149,18 @@ jn.define('stafftrack/data-managers/shift-manager', (require, exports, module) =
 		 * @param shiftDto {ShiftDto}
 		 * @param departments {Department[]}
 		 * @return {Promise<ShiftDto>}
-		 * @throws {Error} when the shift was not updated: the optimistic cache is rolled back first
 		 */
 		async updateShift(shiftDto, departments)
 		{
-			const departmentIds = this.getDepartmentIds(departments);
-			const previousShiftDto = this.getShiftDto(shiftDto.id);
+			const departmentIds = departments.map((department) => department.id);
 
 			this.updateShiftCache(shiftDto, departmentIds);
 
-			const response = await ShiftAjax.update(shiftDto.id, shiftDto);
-
-			if (!response?.data?.shift)
-			{
-				this.rollbackShiftCache(shiftDto, previousShiftDto, departmentIds);
-
-				throw this.createRequestError(response, 'Shift update failed');
-			}
-
-			const { data } = response;
+			const { data } = await ShiftAjax.update(shiftDto.id, shiftDto);
 
 			this.updateShiftCache(data.shift, departmentIds);
 
 			return data;
-		}
-
-		/**
-		 * @private
-		 * Restores the previous shift only while the optimistic one is still the stored one. The
-		 * server notifies the author of the shift as well, so a pull event may have already put
-		 * the saved shift here while the answer was on its way, and that shift has to survive.
-		 * @param optimisticShiftDto {ShiftDto}
-		 * @param previousShiftDto {ShiftDto|null}
-		 */
-		rollbackCurrentShift(optimisticShiftDto, previousShiftDto)
-		{
-			if (this.mainData?.currentShift === optimisticShiftDto)
-			{
-				this.mainData.currentShift = previousShiftDto;
-			}
-		}
-
-		/**
-		 * @private
-		 * @see rollbackCurrentShift for why the stored shift is compared by reference
-		 * @param optimisticShiftDto {ShiftDto}
-		 * @param previousShiftDto {ShiftDto|null}
-		 * @param departmentIds {number[]}
-		 */
-		rollbackShiftCache(optimisticShiftDto, previousShiftDto, departmentIds)
-		{
-			const isOptimisticShiftStored = this.mainData?.currentShift === optimisticShiftDto
-				|| this.getCachedShiftById(optimisticShiftDto.id)?.getDto() === optimisticShiftDto
-			;
-
-			if (previousShiftDto && isOptimisticShiftStored)
-			{
-				this.updateShiftCache(previousShiftDto, departmentIds);
-			}
-		}
-
-		/**
-		 * @private
-		 * @param shiftId {number}
-		 * @return {ShiftDto|null}
-		 */
-		getShiftDto(shiftId)
-		{
-			if (this.mainData?.currentShift?.id === shiftId)
-			{
-				return this.mainData.currentShift;
-			}
-
-			return this.getCachedShiftById(shiftId)?.getDto() ?? null;
-		}
-
-		/**
-		 * @private
-		 * @param departments {Department[]}
-		 * @return {number[]}
-		 */
-		getDepartmentIds(departments)
-		{
-			return (departments ?? []).map((department) => department.id);
-		}
-
-		/**
-		 * @private
-		 * @param response {Object}
-		 * @param fallbackMessage {string}
-		 * @return {Error}
-		 */
-		createRequestError(response, fallbackMessage)
-		{
-			const [firstError] = response?.errors ?? [];
-
-			return new Error(firstError?.message || fallbackMessage);
 		}
 
 		updateShiftCache(shiftDto, departmentIds)

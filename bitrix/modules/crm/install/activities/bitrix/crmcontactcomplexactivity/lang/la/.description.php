@@ -1,7 +1,0 @@
-<?php
-$MESS["CRM_COMPLEX_ACTIVITY_CONTACT_DESCRIPTION"] = "Crea y modifica contactos, agrega observadores y lleva a cabo otras acciones relacionadas con el contacto.";
-$MESS["CRM_COMPLEX_ACTIVITY_CONTACT_DESCRIPTION_NODE_ACTION_ADD_COMMENT"] = "Agregar un comentario";
-$MESS["CRM_COMPLEX_ACTIVITY_CONTACT_DESCRIPTION_NODE_ACTION_CHANGE"] = "Modificar contacto";
-$MESS["CRM_COMPLEX_ACTIVITY_CONTACT_DESCRIPTION_NODE_ACTION_DELETE"] = "Eliminar contacto";
-$MESS["CRM_COMPLEX_ACTIVITY_CONTACT_DESCRIPTION_NODE_ACTION_SET_COMPANY"] = "Cambiar la compañía asociada";
-$MESS["CRM_COMPLEX_ACTIVITY_CONTACT_NAME"] = "Contacto";

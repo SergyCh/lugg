@@ -1,4 +1,4 @@
-import { Type } from 'main.core';
+import { Dom, Type } from 'main.core';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 
 import { mapGetters } from 'ui.vue3.vuex';
@@ -8,6 +8,7 @@ import { highlighter } from 'tasks.v2.lib.highlighter';
 import type { TaskModel } from 'tasks.v2.model.tasks';
 import type { CheckListModel } from 'tasks.v2.model.check-list';
 
+import { Context } from '../../lib/check-list-const';
 import { CheckListItemDragManager } from '../../lib/check-list-item-drag-manager';
 import { CheckListListDragManager } from '../../lib/check-list-list-drag-manager';
 import { CheckListManager } from '../../lib/check-list-manager';
@@ -37,6 +38,10 @@ export const CheckListWidget = {
 		taskId: {},
 	},
 	props: {
+		context: {
+			type: String,
+			required: true,
+		},
 		checkListId: {
 			type: [Number, String],
 			default: 0,
@@ -56,12 +61,9 @@ export const CheckListWidget = {
 		'addItem',
 		'addItemFromBtn',
 		'removeItem',
-		'indent',
-		'outdent',
 		'focus',
 		'blur',
 		'emptyBlur',
-		'formattingSelectionChange',
 		'startGroupMode',
 		'toggleGroupModeSelected',
 		'openCheckList',
@@ -184,7 +186,6 @@ export const CheckListWidget = {
 	},
 	beforeUnmount(): void
 	{
-		this.listDragManager?.destroy();
 		this.itemDragManager?.destroy();
 		this.unsubscribeFromEvents();
 	},
@@ -347,15 +348,30 @@ export const CheckListWidget = {
 		},
 		initDragManager(): void
 		{
-			this.listDragManager.init(this.scrollContainer);
+			let offsetX = 0;
+			if (
+				this.context !== Context.Popup
+				&& Type.isElementNode(this.$root.$el)
+			)
+			{
+				const parentRect = Dom.getPosition(this.$el);
+				const parentRelativeRect = Dom.getRelativePosition(
+					this.$el,
+					this.$root.$el,
+				);
+
+				offsetX = parentRelativeRect.left - parentRect.left;
+			}
+
+			this.listDragManager.init(this.scrollContainer, offsetX);
 
 			const listDropzone = this.canAddItem ? this.$refs.parentComponents?.map((parent) => parent.$el) : [];
 
-			this.itemDragManager.init(this.scrollContainer, listDropzone);
+			this.itemDragManager.init(this.scrollContainer, offsetX, listDropzone);
 		},
 	},
 	template: `
-		<div class="check-list-widget-container" data-testid="tasks-check-list-widget">
+		<div class="check-list-widget-container">
 			<TransitionGroup
 				:css="!disableCheckListAnimations"
 				name="check-list"
@@ -390,12 +406,9 @@ export const CheckListWidget = {
 							:positionIndex="parentItemIndex"
 							@update="(id) => $emit('update', id)"
 							@removeItem="(id) => $emit('removeItem', id)"
-							@indent="(id) => $emit('indent', id)"
-							@outdent="(id) => $emit('outdent', id)"
 							@focus="(id) => $emit('focus', id)"
 							@blur="(id) => $emit('blur', id)"
 							@emptyBlur="(id) => $emit('emptyBlur', id)"
-							@formattingSelectionChange="(itemId, actions) => $emit('formattingSelectionChange', itemId, actions)"
 							@startGroupMode="(id) => $emit('startGroupMode', id)"
 							@openCheckList="(id) => $emit('openCheckList', id)"
 						/>
@@ -429,12 +442,9 @@ export const CheckListWidget = {
 									@update="(id) => $emit('update', id)"
 									@addItem="(data) => $emit('addItem', data)"
 									@removeItem="(id) => $emit('removeItem', id)"
-									@indent="(id) => $emit('indent', id)"
-									@outdent="(id) => $emit('outdent', id)"
 									@focus="(id) => $emit('focus', id)"
 									@blur="(id) => $emit('blur', id)"
 									@emptyBlur="(id) => $emit('emptyBlur', id)"
-									@formattingSelectionChange="(itemId, actions) => $emit('formattingSelectionChange', itemId, actions)"
 									@toggleGroupModeSelected="(id) => $emit('toggleGroupModeSelected', id)"
 									@openCheckList="(id) => $emit('openCheckList', id)"
 								/>

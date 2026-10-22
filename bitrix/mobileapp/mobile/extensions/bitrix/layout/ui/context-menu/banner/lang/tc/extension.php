@@ -1,0 +1,3 @@
+<?php
+$MESS["CONTEXT_MENU_BANNER_BUTTON"] = "開啟延伸參數";
+$MESS["CONTEXT_MENU_BANNER_TITLE"] = "延伸參數";

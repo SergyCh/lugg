@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_FORM_FIELDS_MAPPER_CHOOSE_FIELD"] = "เลือกฟิลด์";
+$MESS["CRM_FORM_FIELDS_MAPPER_NOT_SELECTED"] = "ไม่ได้เลือกฟิลด์ CRM";

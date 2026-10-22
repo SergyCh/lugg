@@ -1,5 +1,5 @@
-import { Tag, Runtime, Extension, Loc } from 'main.core';
-import { EventEmitter, type BaseEvent } from 'main.core.events';
+import { Tag, Runtime, Extension } from 'main.core';
+import { BaseEvent, EventEmitter } from 'main.core.events';
 import { FeaturePromotersRegistry } from 'ui.info-helper';
 import { MarketContent } from './market-content';
 
@@ -32,14 +32,7 @@ export class BaasContent extends MarketContent
 	{
 		if (this.getOptions().isActive)
 		{
-			return Tag.render`
-				<button
-					type="button"
-					class="license-widget-item-help"
-					aria-label="${Loc.getMessage('INTRANET_LICENSE_WIDGET_BAAS_HELP_BUTTON')}"
-					onclick="${() => this.#showHelper()}"
-				></button>
-			`;
+			return Tag.render`<span class="license-widget-item-help" onclick="${() => this.#showHelper()}"></span>`;
 		}
 
 		return '';
@@ -65,23 +58,23 @@ export class BaasContent extends MarketContent
 		return this.cache.remember('description-link', () => {
 			return Tag.render`
 				<div class="license-widget-item-link">
-					<button type="button" class="license-widget-item-link-text" onclick="${() => this.#showHelper()}">
+					<span class="license-widget-item-link-text" onclick="${() => this.#showHelper()}">
 						${this.getOptions().description.text}
-					</button>
+					</span>
 				</div>
 			`;
 		});
 	}
 
-	getReminderMessage(): ?HTMLButtonElement
+	getReminderMessage(): ?HTMLDivElement
 	{
 		return this.cache.remember('reminder-message', () => {
 			const node = Tag.render`
-				<button type="button" class="license-widget-item-link" onclick="${this.#showBaasWidget.bind(this)}">
+				<div class="license-widget-item-link" onclick="${this.#showBaasWidget.bind(this)}">
 					<span class="license-widget-item-link-text --active">
 						${this.getOptions().messages.remainder}
 					</span>
-				</button>
+				</div>
 			`;
 
 			if (BX.PULL && Extension.getSettings('baas.store').pull)
@@ -106,12 +99,12 @@ export class BaasContent extends MarketContent
 		return 'license-widget-block-baas';
 	}
 
-	getButton(): HTMLButtonElement
+	getButton(): HTMLLinkElement
 	{
 		return Tag.render`
-			<button type="button" class="license-widget-item-btn" onclick="${this.#showBaasWidget.bind(this)}">
+			<a class="license-widget-item-btn" onclick="${this.#showBaasWidget.bind(this)}">
 				${this.getOptions().button.text}
-			</button>
+			</a>
 		`;
 	}
 
@@ -134,7 +127,7 @@ export class BaasContent extends MarketContent
 	{
 		return this.cache.remember('icon', () => {
 			return Tag.render`
-				<div class="license-widget-item-icon license-widget-item-icon--baas" aria-hidden="true"/>
+				<div class="license-widget-item-icon license-widget-item-icon--baas"/>
 			`;
 		});
 	}

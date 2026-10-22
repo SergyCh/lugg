@@ -126,6 +126,21 @@ class CVoxImplantHistory
 			// infocalls have no responsible
 			$arFields["PORTAL_USER_ID"] = null;
 		}
+		elseif (
+			($params['IS_AI_CALL'] ?? 'N') === 'Y'
+			&& $call->getPrimaryEntityType() != ''
+			&& $call->getPrimaryEntityId() > 0
+			&& ($crmResponsibleId = CVoxImplantCrmHelper::getResponsible($call->getPrimaryEntityType(), $call->getPrimaryEntityId()))
+		)
+		{
+			// AI call with CRM binding: assign to CRM responsible so the activity has an owner.
+			$arFields["PORTAL_USER_ID"] = $crmResponsibleId;
+		}
+		elseif (($params['IS_AI_CALL'] ?? 'N') === 'Y')
+		{
+			// AI calls without CRM binding have no responsible
+			$arFields["PORTAL_USER_ID"] = null;
+		}
 		elseif ($arFields["CALL_FAILED_CODE"] == 304 && (int)$params["PORTAL_USER_ID"] > 0)
 		{
 			$arFields["PORTAL_USER_ID"] = (int)$params["PORTAL_USER_ID"];
@@ -166,14 +181,11 @@ class CVoxImplantHistory
 
 			if ($call->getUserId())
 			{
-				$leadRegistrationResult = static::registerCallInCrmWithLeadLock($call, false);
-				if (
-					($leadRegistrationResult->getData()['outcome'] ?? null)
-						=== CVoxImplantCrmHelper::CRM_LEAD_OUTCOME_NOT_REQUIRED
-					&& static::isLeadWorkflowImmediate()
-				)
+				CVoxImplantCrmHelper::registerCallInCrm($call);
+
+				if(\CVoxImplantConfig::GetLeadWorkflowExecution() == \CVoxImplantConfig::WORKFLOW_START_IMMEDIATE)
 				{
-					static::startCallTrigger($call);
+					\CVoxImplantCrmHelper::StartCallTrigger($call);
 				}
 			}
 		}
@@ -465,21 +477,6 @@ class CVoxImplantHistory
 		return true;
 	}
 
-	protected static function registerCallInCrmWithLeadLock(VI\Call $call, bool $onlyCreated): Result
-	{
-		return CVoxImplantCrmHelper::registerCallInCrmWithLeadLock($call, $onlyCreated);
-	}
-
-	protected static function isLeadWorkflowImmediate(): bool
-	{
-		return \CVoxImplantConfig::GetLeadWorkflowExecution() === \CVoxImplantConfig::WORKFLOW_START_IMMEDIATE;
-	}
-
-	protected static function startCallTrigger(VI\Call $call): void
-	{
-		CVoxImplantCrmHelper::StartCallTrigger($call);
-	}
-
 	/**
 	 * @param int $historyID
 	 * @param string|null $recordUrl deprecated. Base64 encoded url
@@ -527,29 +524,17 @@ class CVoxImplantHistory
 			$tempPath = \CFile::GetTempName('', bx_basename($recordUrl));
 		}
 
+		$http = VI\HttpClientFactory::create(array(
+			"disableSslVerification" => true
+		));
+
 		try
 		{
-			\Bitrix\Main\IO\Directory::createDirectory(\Bitrix\Main\IO\Path::getDirectory($tempPath));
+			$isDownloadSuccess = $http->download($recordUrl, $tempPath);
 
-			$file = new \Bitrix\Main\IO\File($tempPath);
-			$handler = $file->open('w+');
-
-			$downloadResult = VI\Security\RecordDownloader::downloadToStream($recordUrl, $handler);
-			$file->close();
-
-			$http = $downloadResult->getData()['httpClient'];
-
-			if (!$downloadResult->isSuccess())
+			if (!$isDownloadSuccess)
 			{
-				self::DownloadAgentRequestErrorHandler(
-					$historyID,
-					$recordUrl,
-					$attachToCrm,
-					$retryOnFailure && !self::hasTerminalDownloadError($downloadResult),
-					$http,
-					"Call record download unsuccessful. Url: ",
-					self::formatResultErrors($downloadResult)
-				);
+				self::DownloadAgentRequestErrorHandler($historyID, $recordUrl, $attachToCrm, $retryOnFailure, $http, "Call record download unsuccessful. Url: ");
 
 				return false;
 			}
@@ -596,8 +581,7 @@ class CVoxImplantHistory
 		bool $attachToCrm,
 		bool $retryOnFailure,
 		\Bitrix\Main\Web\HttpClient $httpClient,
-		string $logMessage,
-		array $resultErrors = []
+		string $logMessage
 	)
 	{
 		if($retryOnFailure)
@@ -614,48 +598,14 @@ class CVoxImplantHistory
 			);
 		}
 
-		$errors = $resultErrors;
-		if (empty($errors))
+		$errors = [];
+		foreach($httpClient->getError() as $code => $message)
 		{
-			foreach($httpClient->getError() as $code => $message)
-			{
-				$errors[] = $code . ": " . $message;
-			}
+			$errors[] = $code . ": " . $message;
 		}
 		$error = !empty($errors) ? implode("; " , $errors) : $httpClient->getStatus();
 
 		static::WriteToLog($logMessage . $recordUrl . "; Error: " . $error);
-	}
-
-	/**
-	 * @return string[] Result errors as "CODE: message" strings.
-	 */
-	private static function formatResultErrors(Result $result): array
-	{
-		$errors = [];
-		foreach ($result->getErrors() as $error)
-		{
-			$errors[] = $error->getCode() . ": " . $error->getMessage();
-		}
-
-		return $errors;
-	}
-
-	/**
-	 * Tells whether the download failed with a deterministic error, so
-	 * scheduling a retry agent would only reproduce the same failure.
-	 */
-	private static function hasTerminalDownloadError(Result $result): bool
-	{
-		foreach ($result->getErrors() as $error)
-		{
-			if (in_array($error->getCode(), VI\Security\RecordDownloader::TERMINAL_ERROR_CODES, true))
-			{
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	public static function AttachRecord($callId, array $recordFileFields)
@@ -1142,13 +1092,12 @@ class CVoxImplantHistory
 	{
 		CVoxImplantHistory::WriteToLog($call->toArray(), "detectResponsible");
 		$config = $call->getConfig();
-		$checkTimeman = is_array($config) && $config['TIMEMAN'] == 'Y';
 		if($call->getQueueId() > 0)
 		{
 			$queue = VI\Queue::createWithId($call->getQueueId());
 			if($queue instanceof VI\Queue)
 			{
-				$queueUser = $queue->getFirstUserId($checkTimeman);
+				$queueUser = $queue->getFirstUserId();
 				if ($queueUser > 0)
 				{
 					$queue->touchUser($queueUser);
@@ -1161,26 +1110,28 @@ class CVoxImplantHistory
 		{
 			if($call->getPrimaryEntityType() != '' && $call->getPrimaryEntityId() > 0)
 			{
-				$responsibleId = (int)CVoxImplantCrmHelper::getResponsible($call->getPrimaryEntityType(), $call->getPrimaryEntityId());
+				$responsibleId = CVoxImplantCrmHelper::getResponsible($call->getPrimaryEntityType(), $call->getPrimaryEntityId());
+				if($responsibleId > 0)
+				{
+					return $responsibleId;
+				}
 			}
 			else
 			{
 				$responsibleInfo = CVoxImplantIncoming::getCrmResponsible($call, false);
-				$responsibleId = $responsibleInfo ? (int)$responsibleInfo['USER_ID'] : 0;
-			}
-
-			if($responsibleId > 0 && (!$checkTimeman || CVoxImplantUser::GetActiveStatusByTimeman($responsibleId)))
-			{
-				return $responsibleId;
+				if($responsibleInfo)
+				{
+					return $responsibleInfo['USER_ID'];
+				}
 			}
 		}
 
-		if(is_array($config) && $config['QUEUE_ID'] > 0 && (int)$config['QUEUE_ID'] !== $call->getQueueId())
+		if(is_array($config) && $config['QUEUE_ID'] > 0)
 		{
 			$queue = VI\Queue::createWithId($config['QUEUE_ID']);
 			if($queue instanceof VI\Queue)
 			{
-				$queueUser = $queue->getFirstUserId($checkTimeman);
+				$queueUser = $queue->getFirstUserId();
 				if ($queueUser > 0)
 				{
 					$queue->touchUser($queueUser);

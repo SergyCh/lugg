@@ -7,14 +7,14 @@ export class PerformanUserProfileTool extends BaseSecondaryTool
 		return '--o-achievement';
 	}
 
-	getHref(): string
+	onClick(): void
 	{
-		return this.options.path || '/performan/';
-	}
+		const userId = this.options.userId;
 
-	getTarget(): string
-	{
-		return '_blank';
+		BX.Runtime.loadExtension('performan.application.user-profile')
+			.then(() => {
+				(new BX.Performan.Application.UserProfile({ userId })).show();
+			});
 	}
 
 	getId(): string

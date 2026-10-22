@@ -1,3 +1,4 @@
+/* global BXMobileApp */
 import {
 	CheckInMapServiceBase,
 	CheckInMapEventType,
@@ -209,11 +210,7 @@ export default class CheckInMapService extends CheckInMapServiceBase
 			});
 
 			marker.on('add', () => {
-				const element = marker.getElement();
-				// Same value under both names: `testId` is the historical map attribute,
-				// `data-testid` is what Playwright's getByTestId() reads.
-				element?.setAttribute('testId', id);
-				element?.setAttribute('data-testid', id);
+				marker.getElement()?.setAttribute('testId', id);
 			});
 
 			marker.on('click', () => {
@@ -421,17 +418,7 @@ export default class CheckInMapService extends CheckInMapServiceBase
 			const paddingOffset = paddingBottomRight.subtract(paddingTopLeft).divideBy(2);
 			const projected = this.mapInstance.project(L.latLng(bounds[0]), finalZoom);
 			const center = this.mapInstance.unproject(projected.add(paddingOffset), finalZoom);
-
-			if (options.animate)
-			{
-				this.mapInstance.flyTo(center, finalZoom, {
-					duration: options.duration ?? 0.5,
-				});
-			}
-			else
-			{
-				this.mapInstance.setView(center, finalZoom);
-			}
+			this.mapInstance.setView(center, finalZoom);
 
 			return;
 		}
@@ -449,8 +436,6 @@ export default class CheckInMapService extends CheckInMapServiceBase
 			paddingTopLeft,
 			paddingBottomRight,
 			maxZoom,
-			animate: options.animate === true,
-			duration: options.duration,
 		});
 	}
 
@@ -641,20 +626,6 @@ export default class CheckInMapService extends CheckInMapServiceBase
 	setClusterIcon(markerIds, iconConfig)
 	{
 		this.clustering.setClusterIcon(markerIds, iconConfig);
-	}
-
-	setGrayscale(enabled)
-	{
-		if (!this.mapInstance)
-		{
-			return;
-		}
-
-		const tilePane = this.mapInstance.getPane('tilePane');
-		if (tilePane)
-		{
-			tilePane.style.filter = enabled ? 'grayscale(1)' : '';
-		}
 	}
 
 	#fitToLayersInFlight = false;

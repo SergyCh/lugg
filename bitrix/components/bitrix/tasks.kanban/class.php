@@ -41,7 +41,9 @@ use \Bitrix\Tasks\Integration\SocialNetwork;
 use Bitrix\Tasks\Onboarding\DI\OnboardingContainer;
 use Bitrix\Tasks\Promotion\TasksNewCard;
 use Bitrix\Tasks\Promotion\TasksNewChatButton;
+use Bitrix\Tasks\Scrum\Form\EpicForm;
 use Bitrix\Tasks\Scrum\Form\ItemForm;
+use Bitrix\Tasks\Scrum\Service\EpicService;
 use Bitrix\Tasks\Scrum\Service\ItemService;
 use Bitrix\Tasks\Scrum\Service\PushService;
 use Bitrix\Tasks\Scrum\Service\SprintService;
@@ -49,7 +51,6 @@ use Bitrix\Tasks\Scrum\Service\TaskService;
 use Bitrix\Tasks\Scrum\Service\KanbanService;
 use Bitrix\Tasks\Scrum\Utility\ViewHelper;
 
-use Bitrix\Tasks\V2\Internal\Integration\Socialnetwork\Service\FeatureService;
 use Bitrix\Tasks\V2\Internal\Service\Kanban\Display\Service\Display\AbstractDisplayService;
 use Bitrix\Tasks\V2\Internal\Service\Kanban\Display\DisplayFactory;
 use Bitrix\Tasks\V2\Internal\Service\Kanban\Display\Service\MemberService;
@@ -60,8 +61,6 @@ use Bitrix\Tasks\V2\Internal\Service\Kanban\Display\Service\LogService;
 use Bitrix\Tasks\V2\Internal\Service\Kanban\Display\Service\TimeService;
 use Bitrix\Tasks\V2\Internal\Service\Kanban\Display\Service\CounterService;
 use Bitrix\Tasks\V2\Internal\Service\Kanban\Display\ViewModeType;
-use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\Config\UpdateConfig;
-use Bitrix\Tasks\V2\Internal\Service\Task\Completion\TaskCompletionService;
 
 use Bitrix\Tasks\TourGuide;
 use Bitrix\Tasks\V2\Internal\DI\Container;
@@ -150,8 +149,6 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 			return $init;
 		}
 
-		$projectFeatureService = new FeatureService();
-
 		$this->initVars();
 
 		// get data of user or group
@@ -175,13 +172,7 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 			// check sonet perms
 			elseif (!$this->canReadGroupTasks($params['GROUP_ID']))
 			{
-				$messageAccessDeniedSuffix = (
-					$projectFeatureService->isNewProjectsOn()
-						? '_V3'
-						: '_V2'
-				);
-
-				$this->addError('TASK_LIST_ACCESS_TO_GROUP_DENIED' . $messageAccessDeniedSuffix);
+				$this->addError('TASK_LIST_ACCESS_TO_GROUP_DENIED_V2');
 				$init = false;
 			}
 		}
@@ -1460,8 +1451,14 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 				// get other data
 				$task = $this->getUsers($task);
 				$task = $this->getNewLog($task);
+				$task = $this->getFiles($task);
+				$task = $this->getCheckList($task);
+				$task = $this->getTags($task);
 				$task = $this->getCounters($task);
-				$task = $this->displayService->fillBatch($task);
+				if ($this->arParams['SPRINT_ID'] > 0)
+				{
+					$task = $this->getScrumData($task);
+				}
 
 				$task = $this->sendEvent('TimelineComponentGetItems', $task);
 
@@ -1749,6 +1746,56 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 	protected function getCounters(array $items): array
 	{
 		return $this->countersService->getCounters($items);
+	}
+
+	private function getScrumData(array $items): array
+	{
+		$itemService = new ItemService();
+		$epicService = new EpicService(\Bitrix\Tasks\Util\User::getId());
+
+		$scrumItems = $itemService->getItemsBySourceIds(array_keys($items));
+
+		$epicIds = [];
+		foreach ($scrumItems as $item)
+		{
+			$items[$item->getSourceId()]['data']['storyPoints'] = $item->getStoryPoints();
+			$items[$item->getSourceId()]['isVisibilitySubtasks'] = $item->getInfo()->isVisibilitySubtasks() ? 'Y' : 'N';
+
+			$epicIds[] = $item->getEpicId();
+		}
+
+		$epicIds = array_filter(array_unique($epicIds));
+
+		$epicsList = [];
+		if ($epicIds)
+		{
+			$queryResult = $epicService->getList(
+				[],
+				['ID' => $epicIds],
+				['ID' => 'ASC'],
+			);
+			if ($queryResult)
+			{
+				while ($data = $queryResult->fetch())
+				{
+					$epic = new EpicForm();
+
+					$epic->fillFromDatabase($data);
+
+					$epicsList[$epic->getId()] = $epic->toArray();
+				}
+			}
+		}
+
+		foreach ($scrumItems as $item)
+		{
+			$items[$item->getSourceId()]['data']['epic'] = array_key_exists($item->getEpicId(), $epicsList)
+				? $epicsList[$item->getEpicId()]
+				: []
+			;
+		}
+
+		return $items;
 	}
 
 	/**
@@ -2617,7 +2664,7 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 	 * Move item from one stage to another.
 	 * @return array
 	 */
-	public function moveTaskAction(bool $completeWithChecklist = false): array
+	public function moveTaskAction(): array
 	{
 		if (!$this->checkBeforeAction())
 		{
@@ -2630,16 +2677,6 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 		{
 			$taskId = $this->request('taskId');
 		}
-		if (
-			$completeWithChecklist
-			&& (!$taskId || !$columnId || !$this->canSortTasks())
-		)
-		{
-			$this->addError('TASK_LIST_TASK_ACTION_DENIED_V2');
-
-			return [];
-		}
-
 		if ($taskId && $columnId && $this->canSortTasks())
 		{
 			$groupAction = $this->request('groupAction') === 'Y';
@@ -2677,11 +2714,6 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 						{
 							continue;
 						}
-
-						$isFinishingScrumTask = (
-							$this->arParams['SPRINT_ID'] > 0
-							&& $stages[$columnId]['SYSTEM_TYPE'] === StagesTable::SYS_TYPE_FINISH
-						);
 
 						// update some fields, if fields is exists
 						if (isset($stages[$columnId]['TO_UPDATE']))
@@ -2742,55 +2774,30 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 									'STAGE.ENTITY_ID' => $this->arParams['STAGES_ENTITY_ID']
 								)
 							));
-							$taskStageRelations = [];
 							while ($rowStg = $resStg->fetch())
 							{
-								$taskStageRelations[] = $rowStg;
-							}
+								(new MoveTaskCommand(
+									relationId: (int)$rowStg['ID'],
+									stageId: (int)$columnId
+								))->run();
 
-							if ($completeWithChecklist && $isFinishingScrumTask)
-							{
 								if (
-									!$this->moveScrumTaskStageRelationsAndComplete(
-										(int)$taskId,
-										$taskStageRelations,
-										(int)$columnId,
-									)
+									$this->arParams['PERSONAL'] === 'Y'
+									&& $columnId !== $rowStg['STAGE_ID']
 								)
 								{
-									return [];
-								}
-							}
-							else
-							{
-								foreach ($taskStageRelations as $rowStg)
-								{
-									$this->moveTaskStageRelation(
-										(int)$rowStg['ID'],
-										(int)$columnId,
+									Listener::onPlanTaskStageUpdate(
+										$this->arParams['STAGES_ENTITY_ID'],
+										$rowStg['TASK_ID'],
+										$columnId
 									);
-
-									if (
-										$this->arParams['PERSONAL'] === 'Y'
-										&& $columnId !== $rowStg['STAGE_ID']
-									)
-									{
-										Listener::onPlanTaskStageUpdate(
-											$this->arParams['STAGES_ENTITY_ID'],
-											$rowStg['TASK_ID'],
-											$columnId
-										);
-									}
 								}
 							}
 							if (StagesTable::getWorkMode() === StagesTable::WORK_MODE_ACTIVE_SPRINT)
 							{
 								if ($stages[$columnId]['SYSTEM_TYPE'] === StagesTable::SYS_TYPE_FINISH)
 								{
-									if (!$completeWithChecklist)
-									{
-										$this->completeTask($taskId);
-									}
+									$this->completeTask($taskId);
 								}
 								else
 								{
@@ -2897,7 +2904,7 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 			))->run();
 		}
 
-		$this->completeParentTask($taskId);
+		$this->completeTask($taskId);
 
 		// bizproc set with mode to another value...
 		StagesTable::setWorkMode(StagesTable::WORK_MODE_ACTIVE_SPRINT);
@@ -3667,10 +3674,7 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 				}
 				else if ($subAction === 'addAuditor')
 				{
-					if ($task->isActionAllowed(CTaskItem::ACTION_EDIT))
-					{
-						\CTasks::addAuditors($taskId, [$userId]);
-					}
+					\CTasks::addAuditors($taskId, [$userId]);
 				}
 			}
 		}
@@ -4065,129 +4069,6 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 		{
 			$this->addError($exception->getMessage());
 		}
-	}
-
-	private function completeParentTask(int $taskId): void
-	{
-		try
-		{
-			if ($this->getTaskCompletionService()->hasFinalStatus($taskId))
-			{
-				return;
-			}
-		}
-		catch (Exception $exception)
-		{
-			$this->addError($exception->getMessage());
-
-			return;
-		}
-
-		$this->completeTask($taskId);
-	}
-
-	protected function completeTaskWithChecklist(int $taskId): bool
-	{
-		$result = $this->getTaskCompletionService()->complete(
-			$taskId,
-			new UpdateConfig(
-				userId: $this->userId,
-				useConsistency: true,
-			),
-		);
-		if (!$result->isSuccess())
-		{
-			$this->copyError($result->getErrors());
-
-			return false;
-		}
-
-		return true;
-	}
-
-	protected function moveScrumTaskStageRelationsAndComplete(
-		int $taskId,
-		array $taskStageRelations,
-		int $stageId,
-	): bool
-	{
-		if ($taskStageRelations === [])
-		{
-			$this->addError('TASK_LIST_TASK_ACTION_DENIED_V2');
-
-			return false;
-		}
-
-		$movedStageRelations = [];
-		try
-		{
-			foreach ($taskStageRelations as $taskStageRelation)
-			{
-				$moveResult = $this->moveTaskStageRelation(
-					(int)$taskStageRelation['ID'],
-					$stageId,
-				);
-				if (!$moveResult->isSuccess())
-				{
-					$this->copyError($moveResult->getErrors());
-					$this->rollbackTaskStageRelations($movedStageRelations);
-
-					return false;
-				}
-
-				$movedStageRelations[] = $taskStageRelation;
-			}
-
-			if ($this->completeTaskWithChecklist($taskId))
-			{
-				return true;
-			}
-		}
-		catch (\Throwable $operationException)
-		{
-			$this->rollbackTaskStageRelations($movedStageRelations);
-
-			throw $operationException;
-		}
-
-		$this->rollbackTaskStageRelations($movedStageRelations);
-
-		return false;
-	}
-
-	protected function rollbackTaskStageRelations(array $taskStageRelations): void
-	{
-		foreach (array_reverse($taskStageRelations) as $taskStageRelation)
-		{
-			try
-			{
-				$rollbackResult = $this->moveTaskStageRelation(
-					(int)$taskStageRelation['ID'],
-					(int)$taskStageRelation['STAGE_ID'],
-				);
-				if (!$rollbackResult->isSuccess())
-				{
-					$this->copyError($rollbackResult->getErrors());
-				}
-			}
-			catch (\Throwable)
-			{
-				$this->addError('TASK_LIST_TASK_ACTION_DENIED_V2');
-			}
-		}
-	}
-
-	protected function moveTaskStageRelation(int $relationId, int $stageId): \Bitrix\Main\Result
-	{
-		return (new MoveTaskCommand(
-			relationId: $relationId,
-			stageId: $stageId,
-		))->run();
-	}
-
-	protected function getTaskCompletionService(): TaskCompletionService
-	{
-		return Container::getInstance()->get(TaskCompletionService::class);
 	}
 
 	private function renewTask(int $taskId): void

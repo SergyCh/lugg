@@ -2,44 +2,8 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, main_core_events, ui_pageContext, im_v2_application_core, im_v2_const, im_v2_lib_logger, im_v2_lib_rest, im_v2_lib_utils, im_v2_provider_service_message, im_v2_lib_feature) {
+(function (exports, main_core, main_core_events, im_v2_application_core, im_v2_const, im_v2_lib_logger, im_v2_lib_rest, im_v2_lib_utils, im_v2_provider_service_message) {
 	'use strict';
-
-	/**
-	 * Mirrors the canonical scroll-pin policy (im.v2.component.dialog.chat/scroll-pin-policy).
-	 * Kept here inline because the sending service cannot import the dialog.chat extension
-	 * without creating a dependency cycle (dialog.chat -> entity-selector -> sending).
-	 */
-	function isQuestionPinApplicable(dialogId) {
-		if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptScrollPinAvailable) || !im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available)) {
-			return false;
-		}
-		const dialog = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId, true);
-		return dialog?.type === im_v2_const.ChatType.copilot;
-	}
-
-	/**
-	 * Starts pinning of a just-sent question for applicable chats (EVENT-01).
-	 * Returns whether the pin event was emitted, so callers can fall back to the
-	 * legacy scroll-to-bottom for non-applicable chats.
-	 *
-	 * Contract: only genuine send/retry paths call this. A future answer-regeneration
-	 * method must NOT emit pinQuestion — a regenerated answer is not a question.
-	 */
-	function emitQuestionPin(params) {
-		const {
-			dialogId,
-			messageId
-		} = params;
-		if (!isQuestionPinApplicable(dialogId)) {
-			return false;
-		}
-		main_core_events.EventEmitter.emit(im_v2_const.EventType.dialog.pinQuestion, {
-			dialogId,
-			messageId
-		});
-		return true;
-	}
 
 	class SendingService {
 		#store;
@@ -78,7 +42,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			await this.#addLoadingMessage(message);
 			await this.#addMessageToRecent(message);
 			await this.#clearLastMessageViews(message.dialogId);
-			this.#emitSendScroll(message.dialogId, message.temporaryId);
+			this.#sendScrollEvent({
+				force: true,
+				dialogId: message.dialogId
+			});
 			return Promise.resolve();
 		}
 		async sendMessageWithSticker(params) {
@@ -148,13 +115,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					dialogId
 				});
 			}
-
-			// AC-018: retrying a question re-pins it (applicable chats only); other
-			// chats keep the prior behaviour of not emitting a scroll event on retry.
-			emitQuestionPin({
-				dialogId,
-				messageId: message.temporaryId
-			});
 			return this.#sendAndProcessMessage(message);
 		}
 		async sendCopilotPrompt(copilotPromptMessageParams) {
@@ -180,7 +140,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		async #handleAddingMessageToModels(message) {
 			await this.#handlePagination(message.dialogId);
 			await this.#addMessageToModels(message);
-			this.#emitSendScroll(message.dialogId, message.temporaryId);
+			this.#sendScrollEvent({
+				force: true,
+				dialogId: message.dialogId
+			});
 		}
 		async #sendAndProcessMessage(message) {
 			const sendResult = await this.#sendMessageToServer(message).catch(errors => {
@@ -370,10 +333,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					id: newId
 				}
 			});
-			void this.#store.dispatch('messages/builder/updateWithId', {
-				oldId,
-				newId
-			});
 			void this.#store.dispatch('chats/update', {
 				dialogId,
 				fields: {
@@ -420,21 +379,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			main_core_events.EventEmitter.emit(im_v2_const.EventType.dialog.scrollToBottom, {
 				chatId: this.#getDialog(dialogId).chatId,
 				threshold: force ? im_v2_const.DialogScrollThreshold.none : im_v2_const.DialogScrollThreshold.halfScreenUp
-			});
-		}
-
-		// Pin the just-sent question for applicable chats, otherwise fall back to the
-		// legacy force scroll-to-bottom. The question keeps its own scroll behaviour.
-		#emitSendScroll(dialogId, messageId) {
-			if (emitQuestionPin({
-				dialogId,
-				messageId
-			})) {
-				return;
-			}
-			this.#sendScrollEvent({
-				force: true,
-				dialogId
 			});
 		}
 		#getDialog(dialogId) {
@@ -522,24 +466,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				if (isSticker) {
 					prepared.stickerParams = this.#store.getters['stickers/messages/getStickerByMessageId'](messageId);
 				}
-				this.#copyBuilderBlocks(messageId, uuid);
 				preparedMessages.push(prepared);
 			});
 			return preparedMessages;
-		}
-		#copyBuilderBlocks(sourceMessageId, targetMessageId) {
-			const originalBlocks = this.#store.getters['messages/builder/getBlocks'](sourceMessageId);
-			if (!main_core.Type.isArrayFilled(originalBlocks)) {
-				return;
-			}
-			const originalParams = this.#store.getters['messages/builder/getParams'](sourceMessageId);
-			void this.#store.dispatch('messages/builder/set', {
-				id: targetMessageId,
-				block: {
-					config: originalParams,
-					elements: originalBlocks
-				}
-			});
 		}
 		#prepareForwardParams(messageId) {
 			const message = this.#store.getters['messages/getById'](messageId);
@@ -634,14 +563,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return Promise.resolve();
 		}
 		#prepareCopilotMessageParams(dialogId) {
-			const isAiAssistantChat = this.#getDialog(dialogId).type === im_v2_const.ChatType.copilot;
-			if (!isAiAssistantChat) {
-				return {};
-			}
 			const store = im_v2_application_core.Core.getStore();
 			const isReasoningEnabled = store.getters['copilot/chats/isReasoningEnabled'](dialogId);
 			const isForceSearchEnabled = store.getters['copilot/chats/isForceSearchEnabled'](dialogId);
-			const isAgentModeEnabled = store.getters['copilot/chats/isAgentModeEnabled'](dialogId);
 			const mcpAuthId = store.getters['copilot/chats/getMcpAuth'](dialogId)?.id;
 			const copilot = {};
 			if (isReasoningEnabled) {
@@ -650,13 +574,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (isForceSearchEnabled) {
 				copilot.forceSearch = 'Y';
 			}
-			if (isAgentModeEnabled) {
-				copilot.agentMode = 'Y';
-			}
 			if (mcpAuthId) {
 				copilot.mcpAuthId = mcpAuthId;
 			}
-			copilot.pageContext = ui_pageContext.PageContext.getAll();
 			return {
 				copilot
 			};
@@ -680,5 +600,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	exports.SendingService = SendingService;
 
-})(this.BX.Messenger.v2.Service = this.BX.Messenger.v2.Service || {}, BX, BX.Event, BX.UI.PageContext, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Service = this.BX.Messenger.v2.Service || {}, BX, BX.Event, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service);
 //# sourceMappingURL=sending.bundle.js.map

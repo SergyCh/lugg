@@ -8,6 +8,4 @@ $MESS["MAIL_MESSAGE_BAD_SENDER"] = "Жарамсыз жіберуші";
 $MESS["MAIL_MESSAGE_EMPTY_RCPT"] = "Алушыларды көрсетіңіз";
 $MESS["MAIL_MESSAGE_EMPTY_SENDER"] = "Жіберушіні көрсетіңіз";
 $MESS["MAIL_MESSAGE_SEND_ERROR"] = "Хат жіберу мүмкін болмады";
-$MESS['MAIL_MESSAGE_SEND_INVALID_AUTHOR'] = 'Хат авторын анықтау мүмкін болмады. Бетті жаңартып, қайталап көріңіз';
-$MESS['MAIL_MESSAGE_SEND_INVALID_HEADER'] = 'Тақырыпта, мекенжайда немесе файл атауында жарамсыз таңбалар бар. Оларды алып тастап, қайталап көріңіз';
 $MESS["MAIL_MESSAGE_TO_MANY_RECIPIENTS"] = "Алушылар саны 10-нан аспауы керек";

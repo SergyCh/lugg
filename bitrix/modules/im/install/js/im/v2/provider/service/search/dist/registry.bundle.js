@@ -11,7 +11,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	class SearchService {
 		#localSearch;
 		#localCollection = new Map();
-		#recentCollection = new Map();
 		#searchConfig;
 		#storeUpdater;
 		constructor(searchConfig) {
@@ -31,14 +30,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const itemsFromRecentItems = this.#getItemsFromRecentItems(recentItems, items);
 			await this.#storeUpdater.update(itemsFromRecentItems);
 			await this.updateCustomStore(itemsFromRecentItems);
-			const recentResult = this.#getDialogIdAndDate(itemsFromRecentItems);
-			recentResult.forEach(recentItem => {
-				this.#recentCollection.set(recentItem.dialogId, recentItem);
-			});
-			return recentResult;
+			return this.#getDialogIdAndDate(itemsFromRecentItems);
 		}
 		searchLocal(query) {
-			const localCollection = [...this.#recentCollection.values(), ...this.#localCollection.values()];
+			const localCollection = [...this.#localCollection.values()];
 			return this.#localSearch.search(query, localCollection);
 		}
 		async search(query) {

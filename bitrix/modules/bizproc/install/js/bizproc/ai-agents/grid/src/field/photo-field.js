@@ -1,7 +1,7 @@
 import { Dom } from 'main.core';
 import { AvatarRound } from 'ui.avatar';
 
-import type { EmployeeFieldType } from '../types';
+import { EmployeeFieldType } from '../types';
 import { BaseField } from './base-field';
 
 export class PhotoField extends BaseField
@@ -20,9 +20,6 @@ export class PhotoField extends BaseField
 		avatar?.renderTo(this.getFieldNode());
 
 		Dom.addClass(this.getFieldNode(), 'agent-grid_user-photo');
-
-		// decorative: avatar is not a real trigger (hover-only mini-profile), profile is reachable via the adjacent name link / used-by popup
-		Dom.attr(this.getFieldNode(), 'aria-hidden', 'true');
 
 		if (!params?.user?.id)
 		{

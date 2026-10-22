@@ -40,10 +40,10 @@ jn.define('im/messenger/provider/services/analytics/src/sticker', (require, expo
 					return;
 				}
 
-				const category = AnalyticsHelper.getCategoryByChat(dialog);
+				const dialogType = dialog.type;
 				const analytics = new AnalyticsEvent()
 					.setTool(Analytics.Tool.im)
-					.setCategory(category)
+					.setCategory(AnalyticsHelper.getCategoryByChatType(dialogType))
 					.setEvent(Analytics.Event.openStickerTab)
 					.setP1(AnalyticsHelper.getP1ByDialog(dialog));
 

@@ -9,8 +9,6 @@ use Bitrix\Main\Localization\Loc;
 
 class AccessDirector extends EntityBase
 {
-	use HrStructureModelTrait;
-
 	public function getType(): string
 	{
 		return AccessCode::TYPE_GROUP;
@@ -31,8 +29,13 @@ class AccessDirector extends EntityBase
 		return '';
 	}
 
+	protected function loadModel()
+	{
+		return null;
+	}
+
 	public function exists(): bool
 	{
-		return !$this->getId() || $this->model;
+		return true;
 	}
 }

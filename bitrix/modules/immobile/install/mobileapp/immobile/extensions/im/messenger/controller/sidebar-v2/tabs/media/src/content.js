@@ -4,13 +4,13 @@
 jn.define('im/messenger/controller/sidebar-v2/tabs/media/src/content', (require, exports, module) => {
 	const { Color } = require('tokens');
 	const { uniqBy } = require('utils/array');
-	const { Moment } = require('utils/date');
+	const { Moment } = require('utils/date/moment');
 	const { monthYear } = require('utils/date/formats');
 	const { assertDefined } = require('utils/validation');
 	const { Loc } = require('im/messenger/controller/sidebar-v2/loc');
 	const { FileType } = require('im/messenger/const');
 	const { DialogMediaGallery } = require('im/messenger/controller/dialog/lib/media-gallery');
-	const { SidebarBaseTabContent } = require('im/messenger/controller/sidebar-v2/tabs/base');
+	const { SidebarBaseTabContent } = require('im/messenger/controller/sidebar-v2/tabs/base/src/content');
 	const { SidebarTabMediaItemModel } = require('im/messenger/controller/sidebar-v2/tabs/media/src/items/model');
 
 	const isMediaGridAvailable = Boolean(MediaGrid);
@@ -166,14 +166,14 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/media/src/content', (require,
 		 */
 		onDeleteSidebarFilesStore(mutation)
 		{
-			const { id, chatId: eventChatId } = mutation.payload.data;
+			const { fileId, chatId: eventChatId } = mutation.payload.data;
 
 			if (String(eventChatId) !== String(this.chatId))
 			{
 				return;
 			}
 
-			this.mediaGridRef?.delete([id]);
+			this.mediaGridRef?.delete([fileId]);
 		}
 
 		onDeleteAllDataSidebarFilesStore(mutation)
@@ -185,7 +185,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/media/src/content', (require,
 				return;
 			}
 
-			const fileIds = this.getItems().map((item) => item.data.id);
+			const fileIds = this.getItems().map((item) => item.data.fileId);
 			this.mediaGridRef?.delete(fileIds);
 			this.setState({
 				hasNextPage: false,
@@ -288,21 +288,17 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/media/src/content', (require,
 
 		onItemClick = ({ fileId, type, customData }) => {
 			const mediaList = this.getItems().map((item) => {
-				const author = this.store.getters['usersModel/getById'](item.data.authorId);
-
 				return {
 					...item.file,
 					id: item.data.fileId,
 					messageId: item.data.messageId,
-					date: item.data.dateCreate,
-					authorName: author?.name || item.file?.authorName,
 				};
 			}).reverse();
 
 			DialogMediaGallery.open({
 				messageId: customData.messageId,
 				direction: 'right',
-				mediaId: customData.mediaId,
+				mediaId: fileId,
 				mediaType: type,
 				forceDelete: true,
 				dialogLocator: this.dialogLocator,
@@ -366,9 +362,9 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/media/src/content', (require,
 			return uniqBy(
 				[...map]
 					.map(([_, value]) => (value))
-					.sort((a, b) => b.id - a.id)
+					.sort((a, b) => new Date(b.dateCreate).getTime() - new Date(a.dateCreate).getTime())
 					.map((data) => new SidebarTabMediaItemModel(this.store, data)),
-				(item) => `${item.getId()}-${item.getMessageId()}`,
+				(item) => item.getId(),
 			);
 		}
 

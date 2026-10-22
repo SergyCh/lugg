@@ -64,25 +64,17 @@ class BitrixCall extends \Bitrix\Call\Call
 		parent::initCall();
 	}
 
-	protected function getControllerClient(): ControllerClient
+	public function finish(): void
 	{
-		return new ControllerClient();
-	}
-
-	protected function finishOnController(): \Bitrix\Main\Result
-	{
-		// finishCall() tears the room down by UUID and does not need the endpoint, so
-		// gate only on the classic scheme. Keying on $this->endpoint would leak a room
-		// on the controller when createCall() succeeded but the endpoint was never
-		// persisted — the empty-endpoint response branch in initCall(), or a crash
-		// between createCall() and setEndpoint()/save(). The Result is returned so
-		// finishSideEffects() can retry a failed teardown.
-		if ($this->scheme !== self::SCHEME_JWT)
+		if (
+			$this->scheme !== self::SCHEME_JWT
+			&& $this->getState() != static::STATE_FINISHED
+		)
 		{
-			return $this->getControllerClient()->finishCall($this);
+			(new ControllerClient())->finishCall($this);
 		}
 
-		return new \Bitrix\Main\Result();
+		parent::finish();
 	}
 
 	protected function generateJwt(int $userId): string
@@ -104,8 +96,23 @@ class BitrixCall extends \Bitrix\Call\Call
 		];
 	}
 
+	public function inviteUsers(int $senderId, array $toUserIds, $isLegacyMobile, $video = false, $sendPush = true): void
+	{
+		foreach ($toUserIds as $toUserId)
+		{
+			$this->getSignaling()->sendInviteToUser(
+				$senderId,
+				$toUserId,
+				$toUserIds,
+				$isLegacyMobile,
+				$video,
+				$sendPush
+			);
+		}
+	}
+
 	public function getMaxUsers(): int
 	{
-		return \Bitrix\Call\Settings::getMaxCallServerParticipants();
+		return parent::getMaxCallServerParticipants();
 	}
 }

@@ -1,8 +1,5 @@
 (() => {
 	const require = (ext) => jn.require(ext);
-
-	BX.message(result.PHRASES || {});
-
 	const {
 		Button,
 		ButtonSize,
@@ -10,7 +7,7 @@
 		Icon,
 		Ellipsize,
 	} = require('ui-system/form/buttons/button');
-	const { AvatarShape } = require('ui-system/blocks/avatar');
+	const { Avatar, AvatarShape, AvatarEntityType } = require('ui-system/blocks/avatar');
 	const { AvatarStack } = require('ui-system/blocks/avatar-stack');
 	const { Entry } = require('tasks/entry');
 	const { EfficiencyRow } = require('call:followup/efficiency-row');
@@ -20,24 +17,25 @@
 	const { getScoreColor, getTimeInSeconds, formatTimeRange, getFullDuration, formatDateForFollowup } = require('call:followup/util');
 	const { Color, Indent } = require('tokens');
 	const { Alert } = require('alert');
+	const { Loc } = require('loc');
 	const { BottomSheet } = require('bottom-sheet');
 		const DialogOpener = () => {
-			try
-			{
-				const { DialogOpener } = require('im/messenger/api/dialog-opener');
+				try
+				{
+						const { DialogOpener } = require('im/messenger/api/dialog-opener');
 
-				return DialogOpener;
-			}
-			catch (e)
-			{
-				console.log(e, 'DialogOpener not found');
+						return DialogOpener;
+				}
+				catch (e)
+				{
+						console.log(e, 'DialogOpener not found');
 
-				return null;
-			}
+						return null;
+				}
 		};
 
 	const { AnalyticsEvent } = require('analytics');
-	const { Analytics } = require('call/const');
+	const { Analytics, DialogType, EventType } = require('call/const');
 
 	const icons = {
 		crossIcon: '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0.614216 8.60998C0.399428 8.82477 0.399428 9.17301 0.614216 9.3878C0.829004 9.60259 1.17725 9.60259 1.39203 9.3878L5.00297 5.77686L8.61432 9.38822C8.82911 9.603 9.17735 9.603 9.39214 9.38822C9.60693 9.17343 9.60693 8.82519 9.39214 8.6104L5.78079 4.99904L9.3917 1.38813C9.60649 1.17334 9.60649 0.825098 9.3917 0.61031C9.17691 0.395522 8.82867 0.395522 8.61388 0.61031L5.00297 4.22123L1.39254 0.610793C1.17775 0.396004 0.829508 0.396004 0.614719 0.610793C0.399931 0.825581 0.399931 1.17382 0.614719 1.38861L4.22515 4.99905L0.614216 8.60998Z" fill="#FF5752"/></svg>',
@@ -103,7 +101,7 @@
 
 			this.tabs = new Map([
 				[BX.message('CALL_COMPONENT_ABOUT'), { ref: null, isActive: true, name: 'about' }],
-				[BX.message('CALL_COMPONENT_EFFICIENCY_RECOMMENDATIONS_MSGVER_1'), { ref: null, isActive: false, name: 'efficiency' }],
+				[BX.message('CALL_COMPONENT_EFFICIENCY_RECOMMENDATIONS'), { ref: null, isActive: false, name: 'efficiency' }],
 				[BX.message('CALL_COMPONENT_AGREEMENTS'), { ref: null, isActive: false, name: 'agreements' }],
 				[BX.message('CALL_COMPONENT_INSIGHTS'), { ref: null, isActive: false, name: 'insights' }],
 				[BX.message('CALL_COMPONENT_SUMMARY'), { ref: null, isActive: false, name: 'summary' }],
@@ -138,7 +136,7 @@
 			return Text({
 				style: { fontSize: 19, color: Color.base0.toHex(), fontWeight: '500', marginBottom: 20 },
 				text: title,
-			});
+			})
 		}
 
 		renderSubtitle(text)
@@ -165,7 +163,7 @@
 					style: { fontSize: 15, color: isChecked ? Color.base2.toHex() : '#909090', fontWeight: '400' },
 					text,
 				}),
-			);
+			)
 		}
 
 		renderHeader()
@@ -174,12 +172,14 @@
 			const score = aiOutcome?.evaluation?.efficiencyValue ?? aiOutcome?.overview?.efficiencyValue;
 			const date = new Date(this.state.result.call.startDate);
 
-			const entities = Object.values(this.state.users).map((user) => ({
-				id: user.id,
-				name: user.name,
-				testId: `AvatarStackItem-${user.id}`,
-				uri: user.avatar,
-			}));
+			const entities = Object.values(this.state.users).map((user) => (
+				{
+					id: user.id,
+					name: user.name,
+					testId: `AvatarStackItem-${user.id}`,
+					uri: user.avatar,
+				})
+			);
 
 			return View(
 				{
@@ -228,7 +228,7 @@
 							}),
 							Text({
 								style: { fontSize: 15, color: Color.base1.toHex(), fontWeight: '600', marginRight: 5 },
-								text: String(BX.message(`CALL_COMPONENT_EFFICIENCY_${score < 50 ? 0 : score}`)),
+								text: `${BX.message(`CALL_COMPONENT_EFFICIENCY_${score < 50 ? 0 : score}`)}`,
 							}),
 						),
 						View(
@@ -294,7 +294,7 @@
 									width: '100%',
 									marginTop: 15,
 									height: 40,
-								},
+								}
 							},
 
 							View(
@@ -324,8 +324,8 @@
 									design: ButtonDesign.OUTLINE,
 									ellipsize: Ellipsize.END,
 								}),
-							),
-						),
+							)
+						)
 					),
 				),
 			);
@@ -336,7 +336,7 @@
 			const component = new ParticipantsList({ users: this.state.users });
 			const bottomSheet = new BottomSheet({ component })
 				.setBackgroundColor(Color.bgContentPrimary.toHex())
-				.setTopPosition(100);
+				.setTopPosition(100)
 
 			bottomSheet.open();
 		}
@@ -344,15 +344,11 @@
 		prepareEfficiencyViews()
 		{
 			const aiOutcome = this.state?.result?.aiOutcome;
-			if (!aiOutcome)
-			{
-				return [];
-			}
+			if (!aiOutcome) return [];
 
 			if (aiOutcome.version === 1)
 			{
 				const efficiency = aiOutcome.overview?.efficiency;
-
 				return Object.entries(efficiency ?? {})
 					.filter(([key, value]) => key !== 'type')
 					.map(([key, value]) => (
@@ -360,14 +356,13 @@
 					));
 			}
 
-			if (aiOutcome.version >= 2)
+			if (aiOutcome.version === 2)
 			{
 				const efficiency = aiOutcome.evaluation;
-
 				return Object.entries(efficiency ?? {})
 					.filter(([key, value]) => key !== 'efficiencyValue')
 					.map(([key, item]) => (
-						item.title ? this.renderCheckRow(item.value, item.title) : null
+						this.renderCheckRow(item.value, item.title)
 					));
 			}
 
@@ -391,13 +386,13 @@
 					},
 					ref: (ref) => {
 						this.copilotScoreBlockRef = ref;
-						this.tabs.set(BX.message('CALL_COMPONENT_EFFICIENCY_RECOMMENDATIONS_MSGVER_1'), { ...this.tabs.get(BX.message('CALL_COMPONENT_EFFICIENCY_RECOMMENDATIONS_MSGVER_1')), ref: this.copilotScoreBlockRef });
+						this.tabs.set(BX.message('CALL_COMPONENT_EFFICIENCY_RECOMMENDATIONS'), { ...this.tabs.get(BX.message('CALL_COMPONENT_EFFICIENCY_RECOMMENDATIONS')), ref: this.copilotScoreBlockRef });
 					},
 					onLayout: (params) => {
 						this.positions['efficiency'] = { y: params.y, height: params.height };
-					},
+					}
 				},
-				this.renderTitle(BX.message('CALL_COMPONENT_EFFICIENCY_RECOMMENDATIONS_MSGVER_1')),
+				this.renderTitle(BX.message('CALL_COMPONENT_EFFICIENCY_RECOMMENDATIONS')),
 				View(
 					{
 						style: { display: 'flex', flexDirection: 'row', justifyContent: 'space-between' },
@@ -413,7 +408,7 @@
 							style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '400' },
 							text: `${BX.message('CALL_COMPONENT_MEETING_TYPE')} — ${meetingType}. ${BX.message(`CALL_COMPONENT_EFFICIENCY_RECOMMENDATIONS_${score < 75 ? 0 : score}`)}`,
 						}),
-					),
+					)
 				),
 				...efficiencyViews,
 			);
@@ -433,47 +428,7 @@
 			});
 		}
 
-		renderSummary(agreements, tasks, meetings, actionItems)
-		{
-			const hasContent = agreements || tasks || meetings || actionItems;
-
-			return View(
-				{
-					style: {
-						...styles.container,
-					},
-					ref: (ref) => {
-						this.summaryBlockRef = ref;
-						this.tabs.set(BX.message('CALL_COMPONENT_AGREEMENTS'), {
-							...this.tabs.get(BX.message('CALL_COMPONENT_AGREEMENTS')),
-							ref: this.summaryBlockRef,
-						});
-					},
-					onLayout: (params) => {
-						this.positions['agreements'] = { y: params.y, height: params.height };
-					},
-				},
-				this.renderTitle(BX.message('CALL_COMPONENT_AGREEMENTS')),
-				hasContent ? this.renderSummaryContent(agreements, tasks, meetings, actionItems) : this.renderEmptyState(),
-			);
-		}
-
-		renderEmptyState()
-		{
-			return View(
-				{
-					style: {
-						marginTop: 18,
-					},
-				},
-				BBCodeText({
-					style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '400' },
-					value: BX.message('CALL_COMPONENT_EMPTY_AGREEMENTS'),
-				}),
-			);
-		}
-
-		renderSummaryContent(agreements, tasks, meetings, actionItems)
+		renderSummary(agreements, tasks, meetings)
 		{
 			const agreementsViews = agreements?.map((item, index) => (
 				BBCodeText({
@@ -482,52 +437,22 @@
 					value: `${index + 1}. ${item.agreement}`,
 				})
 			));
-
 			const tasksViews = tasks?.map((item, index) => (
 				View(
 					{},
 					BBCodeText({
 						onUserClick: ({ userId }) => DialogOpener().open({ dialogId: userId }),
 						style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '400', marginTop: 12 },
-						value: `${index + 1}. ${item.taskMentionLess}`,
+						value: `${index + 1}. ${item.task}`,
 					}),
 					View(
 						{
-							style: { marginTop: 14 },
+							style: { marginTop: 14 }
 						},
 						Button({
 							testId: 'Button',
 							onClick: () => {
-								Entry.openTaskCreation({ title: item.taskMentionLess });
-							},
-							disabled: false,
-							text: BX.message('CALL_COMPONENT_TASK_CREATE'),
-							leftIcon: Icon.PLUS,
-							size: ButtonSize.M,
-							design: ButtonDesign.OUTLINE_ACCENT_2,
-							ellipsize: Ellipsize.END,
-							onDisabledClick: this.onDisabledClick,
-						}),
-					),
-				)
-			));
-
-			const actionItemsViews = actionItems?.map((item, index) => (
-				View(
-					{},
-					BBCodeText({
-						onUserClick: ({ userId }) => DialogOpener().open({ dialogId: userId }),
-						style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '400', marginTop: 12 },
-						value: `${index + 1}. ${item.actionItemMentionLess}`,
-					}),
-					View(
-						{
-							style: { marginTop: 14 },
-						},
-						Button({
-							testId: 'Button',
-							onClick: () => {
-								Entry.openTaskCreation({ title: item.actionItemMentionLess });
+								Entry.openTaskCreation({ title: item.task });
 							},
 							disabled: false,
 							text: BX.message('CALL_COMPONENT_TASK_CREATE'),
@@ -551,7 +476,7 @@
 					}),
 					View(
 						{
-							style: { marginTop: 14 },
+							style: { marginTop: 14 }
 						},
 						Button({
 							testId: 'Button',
@@ -569,59 +494,93 @@
 			));
 
 			return View(
-				{},
-				this.renderSectionWithBar(
-					'#1F86FF',
-					agreements,
-					BX.message('CALL_COMPONENT_AGREEMENTS_COMMON'),
-					agreementsViews,
-				),
-				this.renderSectionWithBar(
-					'#1BCE7B',
-					tasks || actionItems,
-					BX.message('CALL_COMPONENT_AGREEMENTS_TASKS'),
-					tasksViews || actionItemsViews,
-				),
-				this.renderSectionWithBar(
-					'#1BCE7B',
-					meetings,
-					BX.message('CALL_COMPONENT_AGREEMENTS_MEETINGS'),
-					meetingsViews,
-				),
-			);
-		}
-
-		renderSectionWithBar(color, data, subtitle, views)
-		{
-			if (!data)
-			{
-				return null;
-			}
-
-			return View(
 				{
 					style: {
-						display: 'flex',
-						flexDirection: 'row',
-						marginTop: 18,
+						...styles.container,
+					},
+					ref: (ref) =>{
+						this.summaryBlockRef = ref;
+						this.tabs.set(BX.message('CALL_COMPONENT_AGREEMENTS'), { ...this.tabs.get(BX.message('CALL_COMPONENT_AGREEMENTS')), ref: this.summaryBlockRef });
+					},
+					onLayout: (params) => {
+						this.positions['agreements'] = { y: params.y, height: params.height };
 					},
 				},
+				// TODO: make renderView
+				this.renderTitle(BX.message('CALL_COMPONENT_AGREEMENTS')),
 				View(
 					{
 						style: {
-							width: 2,
-							height: '100%',
-							backgroundColor: color,
-							marginRight: 14,
-						},
+							display: 'flex',
+							flexDirection: 'row',
+							marginTop: 18,
+						}
 					},
+					View(
+						{
+							style: {
+								width: 2,
+								height: '100%',
+								backgroundColor: '#1F86FF',
+								marginRight: 14,
+							}
+						}
+					),
+					agreements && View(
+						{},
+						this.renderSubtitle(BX.message('CALL_COMPONENT_AGREEMENTS_COMMON')),
+						...agreementsViews,
+					)
 				),
 				View(
-					{},
-					this.renderSubtitle(subtitle),
-					...views,
+					{
+						style: {
+							display: 'flex',
+							flexDirection: 'row',
+							marginTop: 18,
+						}
+					},
+					View(
+						{
+							style: {
+								width: 2,
+								height: '100%',
+								backgroundColor: '#1BCE7B',
+								marginRight: 14,
+							}
+						}
+					),
+					tasks && View(
+						{},
+						this.renderSubtitle(BX.message('CALL_COMPONENT_AGREEMENTS_TASKS')),
+						...tasksViews,
+					),
 				),
-			);
+				View(
+					{
+						style: {
+							display: 'flex',
+							flexDirection: 'row',
+							marginTop: 18,
+						},
+					},
+					View(
+						{
+							style: {
+								width: 2,
+								height: '100%',
+								backgroundColor: '#1BCE7B',
+								marginRight: 14,
+							}
+						}
+					),
+					meetings && View(
+						{},
+						this.renderSubtitle(BX.message('CALL_COMPONENT_AGREEMENTS_MEETINGS')),
+						...meetingsViews,
+					)
+				)
+			)
 		}
 
 		renderAgreement()
@@ -637,7 +596,7 @@
 					},
 					onLayout: (params) => {
 						this.positions['about'] = { y: params.y, height: params.height };
-					},
+					}
 				},
 				this.renderTitle(BX.message('CALL_COMPONENT_ABOUT')),
 				BBCodeText({
@@ -648,9 +607,9 @@
 			);
 		}
 
-		renderOldInsightsView(insights)
+		renderAnalysis(insights)
 		{
-			return insights.map((item, index) => (
+			const insightsView = insights.map((item, index) => (
 				View(
 					{},
 					BBCodeText({
@@ -659,130 +618,7 @@
 						value: item.detailedInsight,
 					}),
 				)
-			));
-		}
-
-		renderNewInsightsView(insights)
-		{
-			const analysisGraph = View(
-				{},
-				View(
-					{
-						style: { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 },
-					},
-					Text({
-						style: { fontSize: 15, color: '#909090', fontWeight: '400' },
-						text: BX.message('CALL_COMPONENT_ANALYSIS_EMPLOYEES'),
-					}),
-					Text({
-						style: { fontSize: 15, color: '#909090', fontWeight: '400' },
-						text: BX.message('CALL_COMPONENT_ANALYSIS_EFFICIENCY'),
-					}),
-				),
-				...insights.map((item) => (
-					new EfficiencyRow({
-						avatarPath: this.state.users[item.userId]?.avatar,
-						name: this.state.users[item.userId].name,
-						score: item.efficiencyValue,
-						isWide: true,
-					})
-				)),
-			);
-
-			return View(
-				{},
-				analysisGraph,
-				View(
-					{ style: { marginTop: 20 } },
-					this.renderSubtitle(BX.message('CALL_COMPONENT_ANALYSIS_INVOLVEMENT')),
-				),
-				...insights.map((item) => (
-					View(
-						{ style: { marginTop: 20 } },
-						new EfficiencyRow({
-							avatarPath: this.state.users[item.userId]?.avatar,
-							name: this.state.users[item.userId].name,
-							score: item.efficiencyValue,
-							isWide: false,
-						}),
-						...Object.entries(item.evaluationCriteria).map(([key, value]) => (
-							this.renderCheckRow(value.value, value.title)
-						)),
-						BBCodeText({
-							onUserClick: ({ userId }) => DialogOpener().open({ dialogId: userId }),
-							style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '400', marginTop: 15 },
-							value: item.detailedInsight,
-						}),
-					)
-				)),
-			);
-		}
-
-		renderStrengthsAndWeaknesses(insights)
-		{
-			const recommendationFields = ['speechStyleInfluence', 'engagementLevel', 'areasOfResponsibility'];
-
-			return View(
-				{},
-				insights?.meetingStrengths?.length > 0 && View(
-					{},
-					View(
-						{ style: { marginTop: 20 } },
-						this.renderSubtitle(BX.message('CALL_COMPONENT_INSIGHTS_STRENGTH')),
-					),
-					View(
-						{},
-						...insights?.meetingStrengths?.map((item) => (
-							BBCodeText({
-								onUserClick: ({ userId }) => DialogOpener().open({ dialogId: userId }),
-								style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '400', marginTop: 15 },
-								value: `${item.strengthTitle ?? ''}. ${item.strengthExplanation ?? ''}`.trim(),
-							})
-						)),
-					),
-				),
-				insights?.meetingWeaknesses?.length > 0 && View(
-					{},
-					View(
-						{ style: { marginTop: 20 } },
-						this.renderSubtitle(BX.message('CALL_COMPONENT_INSIGHTS_WEAKNESS')),
-					),
-					View(
-						{},
-						...insights?.meetingWeaknesses?.map((item) => (
-							BBCodeText({
-								onUserClick: ({ userId }) => DialogOpener().open({ dialogId: userId }),
-								style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '400', marginTop: 15 },
-								value: `${item.weaknessTitle ?? ''}. ${item.weaknessExplanation ?? ''}`.trim(),
-							})
-						)),
-					),
-					...recommendationFields.map((field) => (
-						insights?.[field] && BBCodeText({
-							onUserClick: ({ userId }) => DialogOpener().open({ dialogId: userId }),
-							style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '400', marginTop: 15 },
-							value: String(insights?.[field] ?? ''),
-						})
-					)),
-				),
-				insights?.finalRecommendations && View(
-					{},
-					View(
-						{ style: { marginTop: 20 } },
-						this.renderSubtitle(BX.message('CALL_COMPONENT_INSIGHTS_FINAL_RECOMMENDATIONS')),
-					),
-					BBCodeText({
-						onUserClick: ({ userId }) => DialogOpener().open({ dialogId: userId }),
-						style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '400', marginTop: 15 },
-						value: String(insights?.finalRecommendations ?? ''),
-					}),
-				),
-			);
-		}
-
-		renderAnalysis(insights, speakerEvaluationAvailable)
-		{
-			const version = this.state.result?.aiOutcome?.version;
+			))
 
 			return View(
 				{
@@ -798,10 +634,7 @@
 					},
 				},
 				this.renderTitle(BX.message('CALL_COMPONENT_INSIGHTS')),
-				...(!speakerEvaluationAvailable
-						? [this.renderStrengthsAndWeaknesses(insights)]
-						: insights[0]?.evaluationCriteria ? [this.renderNewInsightsView(insights)] : this.renderOldInsightsView(insights)
-				),
+				...insightsView,
 			);
 		}
 
@@ -858,9 +691,7 @@
 						},
 						Text({
 							style: { fontSize: 15, color: '#007bff' },
-							text: item.end && item.start
-								? `${item.start} - ${item.end}`
-								: item.start || '',
+							text: `${item.start} - ${item.end}`,
 						}),
 						Text({
 							style: { fontSize: 15, color: Color.base2.toHex(), fontWeight: '500' },
@@ -890,13 +721,10 @@
 					},
 				},
 				this.renderTitle(BX.message('CALL_COMPONENT_SUMMARY')),
-				trackUrl && (this.summaryPlayer ??= new Audioplayer({
-					ref: (ref) => {
-						this.summaryPlayerRef = ref;
-					},
+				trackUrl && new Audioplayer({
+					ref: (ref) => this.summaryPlayerRef = ref,
 					trackUrl,
-					trackTitle: BX.message('CALL_COMPONENT_FOLLOWUP_AUDIO_TITLE_MSGVER_1'),
-				})),
+				}),
 				BBCodeText({
 					onUserClick: ({ userId }) => DialogOpener().open({ dialogId: userId }),
 					style: { fontSize: 15, padding: 15, paddingBottom: 0, color: Color.base2.toHex(), fontWeight: '500' },
@@ -956,20 +784,21 @@
 				)
 			));
 
+
 			const timeLine = View(
 				{
 					style: {
 						padding: 15,
 					},
 				},
-				...summaryViews,
-			);
+				...summaryViews
+			)
 
 			return View(
 				{
 					style: {
 						...styles.container,
-						height: 'auto',
+						height: 'auto'
 					},
 					ref: (ref) => {
 						this.transcribationBlockRef = ref;
@@ -977,18 +806,15 @@
 					},
 					onLayout: (params) => {
 						this.positions['transcribation'] = { y: params.y, height: params.height };
-					},
+					}
 				},
 				this.renderTitle(BX.message('CALL_COMPONENT_TRANSCRIPTIONS')),
-				trackUrl && (this.transcribationPlayer ??= new Audioplayer({
-					ref: (ref) => {
-						this.transcribationPlayerRef = ref;
-					},
+					trackUrl && new Audioplayer({
+					ref: (ref) => this.transcribationPlayerRef = ref,
 					trackUrl,
-					trackTitle: BX.message('CALL_COMPONENT_FOLLOWUP_AUDIO_TITLE_MSGVER_1'),
-				})),
+				}),
 				timeLine,
-			);
+			)
 		}
 
 		scrollFeed(ref)
@@ -1005,19 +831,18 @@
 					this.setState({
 						result: { ...response.data.result },
 					});
-
-					const callUuid = response.data.result?.call?.uuid;
-					const analytics = new AnalyticsEvent()
-						.setTool(Analytics.AnalyticsTool.im)
-						.setCategory(Analytics.AnalyticsCategory.callFollowup)
-						.setEvent(Analytics.AnalyticsEvent.openSlider)
-						.setP5(`callId_${callUuid}`);
-
-					analytics.send();
 				})
 				.catch((error) => {
 					Alert.alert(error);
 				});
+
+			const analytics = new AnalyticsEvent()
+				.setTool(Analytics.AnalyticsTool.im)
+				.setCategory(Analytics.AnalyticsCategory.callFollowup)
+				.setEvent(Analytics.AnalyticsEvent.openSlider)
+				.setP5(`callId_${callId}`);
+
+			analytics.send();
 		}
 
 		getUsersData()
@@ -1058,17 +883,18 @@
 
 			if (!this.viewedTabs.includes(this.activeTab))
 			{
-				const callUuid = this.state.result?.call?.uuid;
+				const callId = BX.componentParameters.get('callId');
 				const analytics = new AnalyticsEvent()
 					.setTool(Analytics.AnalyticsTool.im)
 					.setCategory(Analytics.AnalyticsCategory.callFollowup)
 					.setEvent(Analytics.AnalyticsEvent.openTab)
 					.setType(Analytics.AnalyticsType[activeName])
-					.setP5(`callId_${callUuid}`);
+					.setP5(`callId_${callId}`);
 
 				this.viewedTabs.push(this.activeTab);
 
 				analytics.send();
+
 			}
 		}
 
@@ -1085,10 +911,11 @@
 			const agreements = overview?.agreements;
 			const tasks = overview?.tasks;
 			const meetings = overview?.meetings;
-			const insights = insightsData?.insights ?? (insightsData?.speakerAnalysis ?? insightsData);
-			const actionItems = overview?.actionItems;
+			const insights = version === 1
+				? insightsData?.insights
+				: insightsData?.speakerAnalysis;
 			const trackUrl = tracks?.[0]?.url;
-			const shouldRenderAnalysis = (insights?.length > 0 || (!insights?.speakerEvaluationAvailable && !Array.isArray(insights)));
+			const hasSummary = agreements || tasks || meetings;
 
 			const tabs = ScrollView(
 				{
@@ -1113,7 +940,6 @@
 						{
 							return;
 						}
-
 						return View(
 							{
 								style: { marginRight: 10 },
@@ -1129,9 +955,9 @@
 								design: isActive ? ButtonDesign.OUTLINE : ButtonDesign.OUTLINE_NO_ACCENT,
 								ellipsize: Ellipsize.END,
 							}),
-						);
-					}),
-				),
+						)
+					})
+				)
 			);
 
 			const feed = ScrollView(
@@ -1163,34 +989,33 @@
 								activeTabName = name;
 							}
 						}
-
 						if (activeTabName)
 						{
 							this.setActiveTab(activeTabName);
 						}
-					},
+					}
 				},
 				View(
 					{
 						style: {
 							minHeight: device.screen.height,
-						},
+						}
 					},
 					this.renderHeader(),
 					this.renderAgreement(),
 					this.renderCopilotScore(),
-					this.renderSummary(agreements, tasks, meetings, actionItems),
-					shouldRenderAnalysis && this.renderAnalysis(insights, insightsData.speakerEvaluationAvailable),
+					hasSummary && this.renderSummary(agreements, tasks, meetings),
+					insights?.length > 0 && this.renderAnalysis(insights),
 					this.renderResume(trackUrl),
 					this.renderTranscribation(trackUrl),
-				),
+				)
 			);
 
 			const FollowUp = View(
 				{
 					style: {
 						paddingBottom: 100,
-					},
+					}
 				},
 				tabs,
 				feed,

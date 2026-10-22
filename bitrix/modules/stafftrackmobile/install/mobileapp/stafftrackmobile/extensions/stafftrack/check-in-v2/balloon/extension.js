@@ -36,7 +36,7 @@ jn.define('stafftrack/check-in-v2/balloon', (require, exports, module) => {
 		return View(
 			{
 				style: {
-					marginTop: Indent.XS2.toNumber(),
+					marginTop: 2,
 					width,
 					height: BALLOON_HEIGHT,
 					alignItems: 'center',

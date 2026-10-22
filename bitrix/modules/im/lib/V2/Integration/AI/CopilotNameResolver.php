@@ -51,24 +51,10 @@ class CopilotNameResolver implements NameResolverInterface
 			return (new CopilotNameService())->getCopilotName();
 		}
 
-		/** @see \Bitrix\Ui\Public\Enum\Copilot\CopilotName */
+		/** @see \Bitrix\AI\Enum\CopilotName */
 		return $this->isWestZone()
 			? 'CoPilot'
 			: 'BitrixGPT'
-		;
-	}
-
-	public function getAgentName(): string
-	{
-		if (Loader::includeModule('ui'))
-		{
-			return (new CopilotNameService())->getCopilotAgentName();
-		}
-
-		/** @see \Bitrix\Ui\Public\Enum\Copilot\CopilotName */
-		return $this->isWestZone()
-			? 'CoPilot Agent'
-			: 'BitrixGPT 5.6 Agent 1M'
 		;
 	}
 

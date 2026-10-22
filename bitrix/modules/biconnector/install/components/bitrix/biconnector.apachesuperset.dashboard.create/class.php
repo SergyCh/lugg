@@ -8,7 +8,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Access\Service\DashboardGroupService;
-use Bitrix\BIConnector\Integration\Superset\Integrator\IntegratorFactory;
+use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardTable;
 use Bitrix\BIConnector\Integration\Superset\SupersetController;
 use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
@@ -17,7 +17,6 @@ use Bitrix\BIConnector\Superset\Dashboard\Metadata\MetadataSection\NativeFilterC
 use Bitrix\BIConnector\Superset\Dashboard\UrlParameter;
 use Bitrix\BIConnector\Superset\Grid\DashboardGrid;
 use Bitrix\BIConnector\Superset\Scope\ScopeService;
-use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseLock;
 use Bitrix\BIConnector\Configuration\Feature;
 use Bitrix\Main;
 use Bitrix\Main\Error;
@@ -125,13 +124,6 @@ class ApacheSupersetDashboardCreateComponent
 	{
 		$result = new Main\Result();
 
-		if (SelfHostedLicenseLock::isDashboardLocked())
-		{
-			$result->addError(new Error(SelfHostedLicenseLock::getRestrictionMessage()));
-
-			return $result;
-		}
-
 		if (!Feature::isBuilderEnabled())
 		{
 			$result->addError(new Error(Loc::getMessage('DASHBOARD_CREATE_FORM_OPEN_BIC_UNAVAILABLE_ERROR')));
@@ -186,7 +178,7 @@ class ApacheSupersetDashboardCreateComponent
 
 		if (SupersetInitializer::isSupersetReady())
 		{
-			$integrator = IntegratorFactory::getInstance();
+			$integrator = Integrator::getInstance();
 			$response = $integrator->createEmptyDashboard([
 				'name' => $title,
 				'json_metadata' => $jsonMetadata,
@@ -252,7 +244,7 @@ class ApacheSupersetDashboardCreateComponent
 		}
 
 		$data = [];
-		$superset = new SupersetController();
+		$superset = new SupersetController(Integrator::getInstance());
 		$dashboard = $superset->getDashboardRepository()->getById($saveResult->getId(), true);
 		if ($dashboard)
 		{

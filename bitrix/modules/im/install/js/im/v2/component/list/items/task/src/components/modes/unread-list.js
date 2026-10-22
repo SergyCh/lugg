@@ -1,12 +1,12 @@
 import { type JsonObject } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 
-import { BaseRecentItem, BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
+import { BaseRecentItem, BaseRecentList } from 'im.v2.component.list.items.base';
 import { RecentEmptyState } from 'im.v2.component.list.items.elements.empty-state';
-import { EventType, ParentChatScope, RecentType } from 'im.v2.const';
+import { EventType, RecentType } from 'im.v2.const';
 import { DraftManager } from 'im.v2.lib.draft';
 import { type ImModelRecentItem } from 'im.v2.model';
-import { TaskRecentService } from 'im.v2.provider.service.recent';
+import { TaskRecentService, ParentChatScope } from 'im.v2.provider.service.recent';
 import { UnreadModeManager } from 'im.v2.lib.unread-mode';
 
 import { TaskRecentMenu } from '../../classes/context-menu-manager';
@@ -15,7 +15,6 @@ import { TaskRecentMenu } from '../../classes/context-menu-manager';
 export const TaskUnreadList = {
 	name: 'TaskUnreadList',
 	components: { BaseRecentList, BaseRecentItem, RecentEmptyState },
-	mixins: [ItemContextMenuMixin],
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -35,8 +34,8 @@ export const TaskUnreadList = {
 	{
 		this.contextMenuManager = new TaskRecentMenu({ emitter: this.getEmitter() });
 
-		this.clearCollection();
 		await this.loadInitialItems();
+
 		void DraftManager.getInstance().initDraftHistory();
 
 		this.getEmitter().subscribe(EventType.dialog.onCloseChat, this.onCloseChat);
@@ -48,18 +47,11 @@ export const TaskUnreadList = {
 		this.getEmitter().unsubscribe(EventType.dialog.onCloseChat, this.onCloseChat);
 	},
 	methods: {
-		clearCollection()
-		{
-			this.$store.dispatch('recent/clearUnreadCollection', { type: RecentType.taskComments });
-		},
 		onCloseChat(event: BaseEvent<{ dialogId: string }>)
 		{
 			const { dialogId } = event.getData();
 
-			UnreadModeManager.removeItemFromList({
-				recentSections: [RecentType.taskComments],
-				dialogId,
-			});
+			UnreadModeManager.removeItemFromList(RecentType.taskComments, dialogId);
 		},
 		async loadInitialItems()
 		{
@@ -96,6 +88,8 @@ export const TaskUnreadList = {
 			const context = {
 				dialogId: item.dialogId,
 				recentItem: item,
+				compactMode: false,
+				recentSection: RecentType.taskComments,
 			};
 
 			this.contextMenuManager.openMenu(context, {
@@ -132,16 +126,11 @@ export const TaskUnreadList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
-			data-test-id="im_container-recent__unread-list"
 		>
 			<template #empty-state>
-				<RecentEmptyState 
-					:title="loc('IM_LIST_TASK_UNREAD_EMPTY_STATE_TITLE_MSGVER_1')"
-					:subtitle="loc('IM_LIST_TASK_UNREAD_EMPTY_STATE_SUBTITLE')"
-				/>
+				<RecentEmptyState :title="loc('IM_LIST_TASK_UNREAD_EMPTY_STATE_TITLE')" />
 			</template>
 		</BaseRecentList>
 	`,

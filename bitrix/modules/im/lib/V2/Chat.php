@@ -16,7 +16,6 @@ use Bitrix\Im\V2\Entity\User\UserType;
 use Bitrix\Im\V2\Folder\FolderCascadeHandler;
 use Bitrix\Im\V2\Integration\AI\AIHelper;
 use Bitrix\Im\V2\Integration\Call\CallToken;
-use Bitrix\Im\V2\Integration\HumanResources\Structure;
 use Bitrix\Im\Recent;
 use Bitrix\Im\V2\Integration\AI\Restriction;
 use Bitrix\Im\V2\Integration\Socialnetwork\Group;
@@ -43,7 +42,6 @@ use Bitrix\Main;
 use Bitrix\Main\Application;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\DI\ServiceLocator;
-use Bitrix\Main\Diag\LoggerFactory;
 use Bitrix\Main\Engine\Response\Converter;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ORM\Data\DataManager;
@@ -60,8 +58,6 @@ use Bitrix\Im\V2\Service\Locator;
 use Bitrix\Im\V2\Service\Context;
 use Bitrix\Im\V2\Chat\ChatFactory;
 use Bitrix\Im\V2\Chat\ChatError;
-use Bitrix\Im\V2\Chat\Event\AfterDeleteEvent;
-use Bitrix\Im\V2\Chat\Event\Dto\ChatDto;
 use Bitrix\Im\V2\Chat\Access\ParentChainFilterFactory;
 use Bitrix\Im\V2\Chat\Tree\TreeOrigin;
 use Bitrix\Im\V2\Common\ContextCustomer;
@@ -69,7 +65,6 @@ use Bitrix\Im\V2\Common\ActiveRecordImplementation;
 use Bitrix\Im\V2\Common\RegistryEntryImplementation;
 use Bitrix\Im\V2\Message\MessageError;
 use Bitrix\Im\V2\Message\Send\SendingConfig;
-use Bitrix\Im\V2\Recent\AncestorContextSender;
 use Bitrix\Im\V2\Chat\Param\Params;
 use Bitrix\Pull\Event;
 use CGlobalCounter;
@@ -108,7 +103,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		IM_TYPE_OPEN = 'O',
 		IM_TYPE_COPILOT = 'A',
 		IM_TYPE_COLLAB = 'B',
-		IM_TYPE_OPEN_COLLAB = 'E',
 		IM_TYPE_EXTERNAL = 'X'
 	;
 
@@ -123,7 +117,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		self::IM_TYPE_OPEN,
 		self::IM_TYPE_COPILOT,
 		self::IM_TYPE_COLLAB,
-		self::IM_TYPE_OPEN_COLLAB,
 		self::IM_TYPE_EXTERNAL,
 	];
 
@@ -139,7 +132,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		'OPEN' => self::IM_TYPE_OPEN,
 		'COPILOT' => self::IM_TYPE_COPILOT,
 		'COLLAB' => self::IM_TYPE_COLLAB,
-		'OPEN_COLLAB' => self::IM_TYPE_OPEN_COLLAB,
 		'EXTERNAL' => self::IM_TYPE_EXTERNAL
 	];
 
@@ -165,12 +157,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 	];
 
 	public const NON_CACHED_FIELDS = ['MESSAGE_COUNT', 'USER_COUNT', 'LAST_MESSAGE_ID'];
-
-	// Backed by chat params (see Chat\Param\Params), which maintains its own cache.
-	// Keeping them in the Chat cache lets fill() rerun their side-effecting setters on
-	// cache-load and, if the cached value is stale, wipes the param from the shared
-	// Params singleton. Access is served lazily from Params.
-	private const CHAT_PARAM_BACKED_FIELDS = ['MANAGE_MESSAGES_AUTO_DELETE', 'MANAGE_GUEST_INVITES', 'MANAGE_DELETE'];
 
 	public const
 		MANAGE_RIGHTS_NONE = 'NONE',
@@ -225,18 +211,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 	protected int $parentMessageId = 0;
 
 	protected ?bool $extranet = null;
-
-	// Phase 0 (task 718250): superadmin project chat access
-	protected ?bool $hasManageCapability = null;
-
-	/**
-	 * Request-scoped cache for the lazy {@see self::getHasManageCapability()} path, keyed by
-	 * "chatId:viewerId". Collapses repeated lazy resolutions of the same chat for the same viewer
-	 * (e.g. the same chat re-serialized through several instances) into a single event dispatch.
-	 * @var array<string, bool>
-	 */
-	// Phase 0 (task 718250): superadmin project chat access
-	private static array $manageCapabilityCache = [];
 
 	protected ?int $avatarId = null;
 
@@ -375,12 +349,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 			return $result;
 		}
 
-		if ($id === null && $this->getChatId() !== null)
-		{
-			// The id may have been asked for before the chat existed, and the cache keeps that absence
-			self::cleanCache($this->getChatId());
-		}
-		elseif ($id !== null && ($result->getResult()['IS_CHANGES'] ?? true) === true)
+		if ($id !== null && ($result->getResult()['IS_CHANGES'] ?? true) === true)
 		{
 			self::cleanCache($id, false);
 		}
@@ -471,7 +440,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 
 	public function getAllUserIdsForMention(): array
 	{
-		return $this->getRelations()->filterActiveMembers()->getUserIds();
+		return $this->getRelations()->getUserIds();
 	}
 
 	public function getAliasName(): ?string
@@ -570,7 +539,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 
 	//region Access & Permissions
 
-	final public function checkAccess(?int $userId = null): Im\V2\AccessCheckResult
+	final public function checkAccess(?int $userId = null): Result
 	{
 		$userId = $this->getUserId($userId);
 
@@ -581,22 +550,14 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 
 		if (!$userId || !$this->getChatId())
 		{
-			$this->accessCache[$userId] = Im\V2\AccessCheckResult::denied(new Im\V2\AccessError(ChatError::NOT_FOUND));
+			$this->accessCache[$userId] = (new Result())->addError(new ChatError(ChatError::NOT_FOUND));
 
 			return $this->accessCache[$userId];
 		}
 
-		$access = Im\V2\AccessCheckResult::fromResult($this->checkAccessInternal($userId));
-		if ($this->hasParent() && $this->requiresParentMembership())
-		{
-			$parentAccess = $this->getParentChat()?->checkAccess($userId);
-			if ($parentAccess !== null && !$parentAccess->isSuccess())
-			{
-				$access = $parentAccess;
-			}
-		}
+		$this->accessCache[$userId] = $this->checkAccessInternal($userId);
 
-		return $this->accessCache[$userId] = $access;
+		return $this->accessCache[$userId];
 	}
 
 	protected function checkAccessInternal(int $userId): Result
@@ -734,54 +695,18 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 
 	public function onAfterMessagesDelete(MessageCollection $messages, DeletionMode $deletionMode): Result
 	{
-		$this->recomputeCollabPreviewSourceAfterMessagesDelete($messages);
-
 		return new Result();
-	}
-
-	protected function recomputeCollabPreviewSourceAfterMessagesDelete(MessageCollection $messages): void
-	{
-		if ($this->getCollabAncestorIdForPreviewSource() === null)
-		{
-			return;
-		}
-
-		$deletedMessageIds = $messages->getIds();
-		if (empty($deletedMessageIds))
-		{
-			return;
-		}
-
-		ServiceLocator::getInstance()
-			->get(Im\V2\Recent\PreviewSource\CollabPreviewSourcePointerService::class)
-			->recomputeForDeletedMessages((int)$this->getChatId(), $deletedMessageIds)
-		;
 	}
 
 	public function onAfterMessagesRead(MessageCollection $messages, int $readerId): Result
-	{
-		$this->logReadToSync($readerId);
-
-		return new Result();
-	}
-
-	/**
-	 * Writes a read sync record (Sync\Event ADD_EVENT / CHAT_ENTITY) for catch-up sync
-	 * of clients — including the mobile app local DB via im.v2.Sync.list (an offline
-	 * device that missed the pull restores state on the next sync session).
-	 *
-	 * Extracted from {@see onAfterMessagesRead} so that programmatic event-free read
-	 * primitives ({@see \Bitrix\Im\V2\Reading\Reader::readExactly}) can give a durable
-	 * sync signal WITHOUT publishing a typed read event (loop-safety: the typed event is
-	 * sent by {@see \Bitrix\Im\V2\Chat\ExternalChat::onAfterMessagesRead}).
-	 */
-	public function logReadToSync(int $readerId): void
 	{
 		Sync\Logger::getInstance()->add(
 			new Sync\Event(Sync\Event::ADD_EVENT, Sync\Event::CHAT_ENTITY, $this->getChatId()),
 			$readerId,
 			$this
 		);
+
+		return new Result();
 	}
 
 	public function onAfterAllMessagesRead(int $readerId): Result
@@ -793,14 +718,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		);
 
 		return new Result();
-	}
-
-	/**
-	 * @see \Bitrix\Im\V2\Chat\Cleanup\ChatContentCollector::cleanupChatBasics
-	 */
-	public function onAfterDelete(): void
-	{
-		(new AfterDeleteEvent(ChatDto::fromChat($this)))->send();
 	}
 
 	protected function onBeforeMessageSend(Message $message, SendingConfig $config): Result
@@ -827,6 +744,13 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		return $this->getRelations()->filterActiveMembers();
 	}
 
+	protected function getRelationsForParentRaise(): RelationCollection
+	{
+		return $this->getParentChat()->getRelationsByUserIds(
+			$this->getUsersToNotify()->getUserIds()
+		);
+	}
+
 	protected function onAfterMessageSend(Message $message, SendingService $sendingService): void
 	{
 		$authorContext = $message->getContext();
@@ -844,10 +768,13 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 
 		$this->getMentionService($sendingConfig)->setContext($authorContext)->onMessageSend($message);
 		$counters = $this->updateCountersAfterMessageSend($message, $sendingConfig);
-
-		if ($this->hasParent())
+		if ($this->hasParent() && !$sendingConfig->skipCounterIncrements())
 		{
-			$this->updateParentStateAfterMessageSend($message, $sendingConfig);
+			Recent::raiseChat(
+				$this->getParentChat(),
+				$this->getRelationsForParentRaise(),
+				new DateTime()
+			);
 		}
 		$this->getPushService($message, $sendingConfig)->setContext($authorContext)->sendPush($counters);
 		$sendingService->fireEventAfterMessageSend($this, $message);
@@ -932,83 +859,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		return $result;
 	}
 
-	protected function updateParentStateAfterMessageSend(Message $message, SendingConfig $sendingConfig): Result
-	{
-		$counterRecipientRelations =
-			$this
-				->getUsersToNotify()
-				->filterByUserIds($this->getCounterRecipients($sendingConfig))
-		;
-		$raiseUserIds = $counterRecipientRelations->filterNotifySubscribed()->getUserIds();
-		$metaUserIds = $counterRecipientRelations->filterExcludingUserIds($raiseUserIds)->getUserIds();
-
-		$parentChat = $this->getParentChat();
-		Recent::raiseChat(
-			$parentChat,
-			$parentChat->getRelationsByUserIds($raiseUserIds),
-			new DateTime(),
-			previewSource: $this->buildCollabPreviewSourcePiggyback($message),
-		);
-
-		ServiceLocator::getInstance()->get(AncestorContextSender::class)->send($this, $metaUserIds);
-
-		return new Result();
-	}
-
-	protected function buildCollabPreviewSourcePiggyback(Message $message): ?Im\V2\Recent\PreviewSource\CollabPreviewSourcePiggyback
-	{
-		if (!Im\V2\Application\Features::isCollabPreviewSourceEnabled())
-		{
-			return null;
-		}
-
-		$newMessageId = (int)$message->getId();
-		if ($newMessageId <= 0)
-		{
-			return null;
-		}
-
-		$parentChat = $this->getParentChat();
-		if ($parentChat === null)
-		{
-			return null;
-		}
-
-		// Direct send into a collab direct child: this chat is the source, the new message is the winner.
-		// Attach the message as an in-process hint so the realtime update builds the preview directly,
-		// skipping the per-recipient pointer read and Message re-hydration.
-		if ($this->isCollabType($parentChat->getType()))
-		{
-			return Im\V2\Recent\PreviewSource\CollabPreviewSourcePiggyback::forNewMessage(
-				(int)$parentChat->getId(),
-				(int)$this->getChatId(),
-				$newMessageId,
-				$message,
-			);
-		}
-
-		// Thread send: the winner is the parent channel; displayed is the channel's own last message,
-		// since thread replies do not change the channel's own messages (uniform across recipients).
-		$collabChat = $parentChat->getParentChat();
-		if ($collabChat !== null && $this->isCollabType($collabChat->getType()))
-		{
-			$channelLastOwnMessageId = (int)($parentChat->getLastMessageId() ?? 0);
-
-			return Im\V2\Recent\PreviewSource\CollabPreviewSourcePiggyback::forChannelRollup(
-				(int)$collabChat->getId(),
-				(int)$parentChat->getId(),
-				$channelLastOwnMessageId,
-			);
-		}
-
-		return null;
-	}
-
-	protected function isCollabType(string $type): bool
-	{
-		return $type === self::IM_TYPE_COLLAB || $type === self::IM_TYPE_OPEN_COLLAB;
-	}
-
 	protected function updateChatAfterMessageSend(Message $message): Result
 	{
 		$countMessageBeforeUpdate = $this->getMessageCount();
@@ -1038,10 +888,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 	protected function updateStaticCacheInstance(array $fields): void
 	{
 		$id = $this->getChatId();
-		if ($id)
-		{
-			self::getFromStaticCache($id)?->onAfterOrmUpdate($fields);
-		}
+		self::getFromStaticCache($id)?->onAfterOrmUpdate($fields);
 	}
 
 	protected function updateRecentAfterMessageSend(Message $message, SendingConfig $config): Result
@@ -1278,107 +1125,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		foreach ($chats as $chat)
 		{
 			$chat->getRelationFacade()?->preloadUserRelation($userId, $relations->getByUserId($userId, $chat->getId()));
-		}
-	}
-
-	// Phase 0 (task 718250): superadmin project chat access
-	public function setManageCapability(bool $hasManageCapability): self
-	{
-		$this->hasManageCapability = $hasManageCapability;
-
-		return $this;
-	}
-
-	// Phase 0 (task 718250): superadmin project chat access
-	public function getHasManageCapability(): bool
-	{
-		if ($this->hasManageCapability !== null)
-		{
-			return $this->hasManageCapability;
-		}
-
-		if (!($this instanceof Chat\ExternalChat))
-		{
-			$this->hasManageCapability = false;
-
-			return $this->hasManageCapability;
-		}
-
-		// capability = rights of the current viewer, i.e. the chat context user
-		$viewerId = $this->getContext()->getUserId();
-		$cacheKey = $this->getId() . ':' . $viewerId;
-		if (isset(self::$manageCapabilityCache[$cacheKey]))
-		{
-			$this->hasManageCapability = self::$manageCapabilityCache[$cacheKey];
-
-			return $this->hasManageCapability;
-		}
-
-		$event = new Chat\ExternalChat\Event\ResolveManageCapabilityEvent(
-			$this->getEntityType() ?? '',
-			$viewerId,
-			[$this->getId()],
-		);
-		$event->send();
-
-		$this->hasManageCapability = $event->getCapabilities()[$this->getId()] ?? false;
-		self::$manageCapabilityCache[$cacheKey] = $this->hasManageCapability;
-
-		return $this->hasManageCapability;
-	}
-
-	/**
-	 * Batch-fill {@see self::getHasManageCapability()} for a list of chats: one event dispatch
-	 * per entity type and viewer, so serialization of chat lists does not degrade into N+1.
-	 *
-	 * The viewer defaults to each chat's own context user, matching the lazy
-	 * {@see self::getHasManageCapability()} path, so both resolve the capability for the
-	 * same "current viewer". An explicit $userId overrides this for every chat.
-	 *
-	 * @param static[] $chats
-	 */
-	// Phase 0 (task 718250): superadmin project chat access
-	public static function fillManageCapability(array $chats, ?int $userId = null): void
-	{
-		$chatIdsByEntityTypeAndViewer = [];
-		$externalChats = [];
-		foreach ($chats as $chat)
-		{
-			if (!($chat instanceof Chat\ExternalChat))
-			{
-				continue;
-			}
-
-			$entityType = $chat->getEntityType();
-			if ($entityType === null || $entityType === '')
-			{
-				continue;
-			}
-
-			$viewerId = $userId ?? $chat->getContext()->getUserId();
-			$chatIdsByEntityTypeAndViewer[$entityType][$viewerId][] = $chat->getId();
-			$externalChats[$chat->getId()] = $chat;
-		}
-
-		if ($externalChats === [])
-		{
-			return;
-		}
-
-		$capabilities = [];
-		foreach ($chatIdsByEntityTypeAndViewer as $entityType => $chatIdsByViewer)
-		{
-			foreach ($chatIdsByViewer as $viewerId => $chatIds)
-			{
-				$event = new Chat\ExternalChat\Event\ResolveManageCapabilityEvent($entityType, (int)$viewerId, $chatIds);
-				$event->send();
-				$capabilities += $event->getCapabilities();
-			}
-		}
-
-		foreach ($externalChats as $chatId => $chat)
-		{
-			$chat->setManageCapability($capabilities[$chatId] ?? false);
 		}
 	}
 
@@ -1773,12 +1519,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 				'default' => 'getDefaultManageGuestInvites', /** @see Chat::getDefaultManageGuestInvites */
 				'skipSave' => true,
 			],
-			'MANAGE_DELETE' => [
-				'get' => 'getManageDelete',  /** @see Chat::getManageDelete */
-				'set' => 'setManageDelete',  /** @see Chat::setManageDelete */
-				'default' => 'getDefaultManageDelete', /** @see Chat::getDefaultManageDelete */
-				'skipSave' => true,
-			],
 			'USERS' => [
 				'get' => 'getUserIds',  /** @see Chat::getUserIds */
 				'set' => 'setUserIds',  /** @see Chat::setUserIds */
@@ -1953,7 +1693,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 			self::IM_TYPE_CHANNEL,
 			self::IM_TYPE_OPEN_CHANNEL,
 			self::IM_TYPE_COLLAB,
-			self::IM_TYPE_OPEN_COLLAB,
 		];
 
 		$query = Im\Model\RecentTable::query()
@@ -2165,11 +1904,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		;
 	}
 
-	public function requiresParentMembership(): bool
-	{
-		return $this->getChatType()->requiresParentMembership;
-	}
-
 	public function getCounterType(): string
 	{
 		return
@@ -2303,24 +2037,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 	public function canHaveChild(Chat $child): bool
 	{
 		return false;
-	}
-
-	public function onBeforeAttachChild(Chat\GroupChat $childChat, int $userId): Result
-	{
-		return new Result();
-	}
-
-	public function onAfterAttachChild(Chat\GroupChat $childChat, int $userId): void
-	{
-	}
-
-	public function onBeforeDetachChild(Chat\GroupChat $childChat, int $userId): Result
-	{
-		return new Result();
-	}
-
-	public function onAfterDetachChild(Chat\GroupChat $childChat, int $userId): void
-	{
 	}
 
 	// parent message
@@ -2783,7 +2499,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 	public function getBotInChat(): array
 	{
 		$botInChat = [];
-		$relations = $this->getRelations()->filterActiveMembers();
+		$relations = $this->getRelations();
 		foreach ($relations as $relation)
 		{
 			if ($relation->getUser()->getExternalAuthId() === Im\Bot::EXTERNAL_AUTH_ID)
@@ -3036,68 +2752,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		return self::MANAGE_RIGHTS_MANAGERS;
 	}
 
-	/**
-	 * @param string $manageDelete NONE|MEMBER|OWNER|MANAGER
-	 * @return self
-	 */
-	public function setManageDelete(string $manageDelete): self
-	{
-		$manageDelete = mb_strtoupper($manageDelete);
-
-		if (!in_array(
-			$manageDelete,
-			[
-				self::MANAGE_RIGHTS_NONE,
-				self::MANAGE_RIGHTS_MEMBER,
-				self::MANAGE_RIGHTS_OWNER,
-				self::MANAGE_RIGHTS_MANAGERS,
-			],
-			true
-		))
-		{
-			return $this;
-		}
-
-		$manageDelete === $this->getDefaultManageDelete()
-			? $this->getChatParams()?->deleteParam(Params::MANAGE_DELETE, false)
-			: $this->getChatParams()?->addParamByName(Params::MANAGE_DELETE, $manageDelete, false)
-		;
-
-		return $this;
-	}
-
-	public function getManageDelete(): ?string
-	{
-		$manageDelete = $this->getChatParams()?->get(Params::MANAGE_DELETE);
-
-		return
-			isset($manageDelete)
-			? (string)$manageDelete->getValue()
-			: $this->getDefaultManageDelete()
-		;
-	}
-
-	public function getDefaultManageDelete(): string
-	{
-		return self::MANAGE_RIGHTS_MEMBER;
-	}
-
-	/**
-	 * Whether the new chat manage-rights value is stricter than the old one.
-	 * Lattice (low → high strictness): MEMBER < MANAGER < OWNER < NONE.
-	 */
-	public static function isManageRightsTightened(string $oldRights, string $newRights): bool
-	{
-		static $order = [
-			self::MANAGE_RIGHTS_MEMBER => 1,
-			self::MANAGE_RIGHTS_MANAGERS => 2,
-			self::MANAGE_RIGHTS_OWNER => 3,
-			self::MANAGE_RIGHTS_NONE => 4,
-		];
-
-		return ($order[$newRights] ?? 0) > ($order[$oldRights] ?? 0);
-	}
-
 	public function setManageMessagesAutoDelete(string $manageMessagesAutoDelete): self
 	{
 		$manageMessagesAutoDelete = mb_strtoupper($manageMessagesAutoDelete);
@@ -3163,7 +2817,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 			self::MANAGE_RIGHTS_NONE => Loc::getMessage('IM_CHAT_CAN_POST_NONE'),
 			self::MANAGE_RIGHTS_MEMBER => Loc::getMessage('IM_CHAT_CAN_POST_ALL_MSGVER_1'),
 			self::MANAGE_RIGHTS_OWNER => Loc::getMessage('IM_CHAT_CAN_POST_OWNER_MSGVER_1'),
-			self::MANAGE_RIGHTS_MANAGERS => Loc::getMessage('IM_CHAT_CAN_POST_MANAGERS_MSGVER_2')
+			self::MANAGE_RIGHTS_MANAGERS => Loc::getMessage('IM_CHAT_CAN_POST_MANAGERS_MSGVER_1')
 		];
 	}
 
@@ -3215,22 +2869,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 			return $this;
 		}
 
-		$this->addUsersToParentCascade($userIds, $config);
-
-		// The HR structure sync is the authoritative source of a chat's department membership, so it is not
-		// subject to the parent-membership gate: every ancestor receives the same department (tree invariant,
-		// see ChatTreeDepartmentSynchronizer) and adds those members through its own structure sync, so the
-		// "child members ⊆ parent members" requirement holds without an add-time ordering dependency.
-		// Display still respects it via the query-time ParentChainFor*Filter.
-		if ($this->hasParent() && $this->requiresParentMembership() && $config->reason !== Reason::STRUCTURE)
-		{
-			$userIds = $this->getParentChat()->getRelationsByUserIds($userIds)->getUserIds();
-			if (empty($userIds))
-			{
-				return $this;
-			}
-		}
-
 		$validUsers = $this->getValidUsersToAdd($userIds);
 		$changes = $this->resolveRelationConflicts($validUsers, $config);
 
@@ -3243,7 +2881,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		if (!$config->isFakeAdd)
 		{
 			$this->addUsersToRelation($changes->getNewRelations(), $config);
-			$this->processUpdateStateOnRelationsChanged($changes, $config);
+			$this->processUpdateStateOnRelationsChanged($changes);
 		}
 
 		$this->sendPushUsersAdd($changes->getAll(), $relations);
@@ -3259,44 +2897,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		return $this;
 	}
 
-	protected function addUsersToParentCascade(array $userIds, AddUsersConfig $config): void
-	{
-		if (!$this->shouldAddUsersToParentCascade($config))
-		{
-			return;
-		}
-
-		$userIds = array_map('intval', $userIds);
-		$cascadeUserIds = array_filter($userIds, static fn(int $id) => $id > 0 && !$config->isHidden($id));
-		if (empty($cascadeUserIds))
-		{
-			return;
-		}
-
-		$parentConfig = $this->getConfigForCascadeAddUsers($config);
-		$this->getParentChat()->withContext($this->getContext())->addUsers($cascadeUserIds, $parentConfig);
-	}
-
-	protected function getConfigForCascadeAddUsers(AddUsersConfig $config): AddUsersConfig
-	{
-		return $config->addVisitedChatId($this->getChatId() ?? 0)->withOriginChat($this)->setManagerIds([]);
-	}
-
-	private function shouldAddUsersToParentCascade(AddUsersConfig $config): bool
-	{
-		// Structure (department/team) members are not pushed up the tree: each ancestor chat receives them
-		// through its own mirrored department link + HR sync, which also removes them on department leave.
-		// Pushing them up here would double-add with a conflicting reason and leave them stuck on ancestors.
-		return $config->cascadeToParent
-			&& $config->reason !== Reason::STRUCTURE
-			&& $this->hasParent()
-			&& $this->requiresParentMembership()
-			&& !$config->isFakeAdd
-			&& !$config->hasVisited($this->getParentChatId())
-		;
-	}
-
-	protected function processUpdateStateOnRelationsChanged(RelationChangeSet $changes, ?AddUsersConfig $config = null): Result
+	protected function processUpdateStateOnRelationsChanged(RelationChangeSet $changes): Result
 	{
 		$this->updateStateAfterRelationsAdd($changes->getNewRelations());
 		$this->updateStateAfterMembersAdd($changes->getNewMembers());
@@ -3561,6 +3162,12 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 			}
 		}
 
+		if ($this->hasParent() && !empty($usersToAdd))
+		{
+			$parentUserIds = $this->getParentChat()->getRelationsByUserIds(array_values($usersToAdd))->getUserIds();
+			$usersToAdd = array_intersect_key($usersToAdd, array_flip($parentUserIds));
+		}
+
 		return $usersToAdd;
 	}
 
@@ -3590,7 +3197,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		$allUserIds = $this->getRelations()->getUserIds();
 
 		$eventPayloads = [];
-		$botSetChanged = false;
 
 		foreach ($usersToAdd as $userId)
 		{
@@ -3618,15 +3224,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 					"CHAT_ENTITY_ID" => $this->getEntityId(),
 					"ACCESS_HISTORY" => (int)$relation->getStartCounter() === 0,
 				]);
-
-				$botSetChanged = true;
 			}
-		}
-
-		if ($botSetChanged)
-		{
-			// bot set changed: per-chat command list cache is stale
-			Im\V2\Entity\Command\ChatCommandList::cleanCache((int)$chatId);
 		}
 
 		try
@@ -3680,27 +3278,12 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 			return (new Result())->addError(new UserError(UserError::NOT_FOUND));
 		}
 
-		// Whoever asked the structure verifies the answer afterwards, so a caller that asked in batch is
-		// not made to pay for a question per member - see restoreMembersHeldByStructure().
-		$verifyStructureAfterDelete = false;
-
 		if (!$config->skipCheckReason && $userRelation->getReason() !== Reason::DEFAULT)
 		{
-			// The mark outlives the membership that created it, so it cannot be the whole answer: keep the
-			// restriction unless the structure states the user is no longer held.
-			$holdsUser = $config->structureHoldsUser ?? (new Structure($this))->holdsUser($userId);
-
-			if ($holdsUser !== false)
-			{
-				return (new Result())->addError(new UserError(UserError::DELETE_FROM_STRUCTURE_SYNC));
-			}
-
-			$verifyStructureAfterDelete = $config->structureHoldsUser === null;
+			return (new Result())->addError(new UserError(UserError::DELETE_FROM_STRUCTURE_SYNC));
 		}
 
-		$deletedAuthorId = $this->getAuthorId() === $userId ? $userId : null;
-
-		if ($deletedAuthorId !== null)
+		if ($this->getAuthorId() === $userId)
 		{
 			$this->changeAuthor();
 		}
@@ -3708,427 +3291,16 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		$userRelation->delete();
 		$this->getRelationFacade()?->onAfterRelationDelete($userId);
 
-		try
-		{
-			$this->processUpdateStateAfterUserDelete($userId, $config)->save();
-			$this->sendPushUserDelete($userId, $relations);
-			$this->sendEventUserDelete($userId);
-			$this->disableUserDeleteMessage($config->skipRecent);
-			$this->sendMessageUserDelete($userId, $config);
-			$this->sendNotificationUserDelete($userId, $config);
+		$this->processUpdateStateAfterUserDelete($userId, $config)->save();
+		$this->sendPushUserDelete($userId, $relations);
+		$this->sendEventUserDelete($userId);
+		$this->disableUserDeleteMessage($config->skipRecent);
+		$this->sendMessageUserDelete($userId, $config);
+		$this->sendNotificationUserDelete($userId, $config);
 
-			(new Im\V2\Analytics\ChatAnalytics($this))->addDeleteUser();
-
-			$this->cleanupGuestAfterUserDelete($userId, $config);
-			$this->onUserDeleteCompleted($userId, $config);
-		}
-		catch (\Throwable $deletionError)
-		{
-			// The relation is gone and the steps above are the ones that tell anyone about it, so the
-			// verification is owed to the deletion that happened, not to the call that reached its end.
-			if ($verifyStructureAfterDelete)
-			{
-				$this->restoreMembersHeldByStructureQuietly([$userId], $deletedAuthorId);
-			}
-
-			throw $deletionError;
-		}
-
-		if ($verifyStructureAfterDelete)
-		{
-			$this->restoreMembersHeldByStructure([$userId], $deletedAuthorId);
-		}
+		(new Im\V2\Analytics\ChatAnalytics($this))->addDeleteUser();
 
 		return new Result();
-	}
-
-	/**
-	 * The last step of a completed deletion, and the place for whatever a chat type does once a member
-	 * has left. It runs before the verification below on purpose: the verification can put the member
-	 * back, and a collab would otherwise take them out of its project while the chat holds them again.
-	 */
-	protected function onUserDeleteCompleted(int $userId, DeleteUserConfig $config): void
-	{
-	}
-
-	/**
-	 * The answer that allowed a deletion was true of the moment it was read, and a change that holds the
-	 * user again right after it starts an addition sync that adds nobody - the user is still in the chat
-	 * at that point. Asking once more after the deletion closes the window from both sides: an earlier
-	 * change is answered here, a later one meets a chat the user has left. An unanswered question
-	 * restores nobody.
-	 *
-	 * The restoration is a write on an answer of a moment too, so verifyRestoredMembers() checks it the
-	 * same way. Both writes belong to the sync, so both are made as the system: in a collab the right to
-	 * exclude a member is not the right to invite them back.
-	 *
-	 * @param list<int> $userIds members deleted on an answer of "not held"
-	 * @param int|null $deletedAuthorId the author among them, if the deletion took the author out
-	 */
-	public function restoreMembersHeldByStructure(array $userIds, ?int $deletedAuthorId = null): void
-	{
-		if (empty($userIds))
-		{
-			return;
-		}
-
-		if ($this->getContext()->getUserId() !== 0)
-		{
-			// On this instance and not on a copy: the verification goes on working with the chat after
-			// both writes, and a copy would answer from a state those writes left behind here.
-			$callerContext = $this->context;
-			$this->setContext((new Context())->setUserId(0));
-
-			try
-			{
-				$this->restoreMembersHeldByStructure($userIds, $deletedAuthorId);
-			}
-			finally
-			{
-				$this->setContext($callerContext);
-			}
-
-			return;
-		}
-
-		$heldAgain = $this->filterHeldByStructure($userIds, true);
-
-		if (empty($heldAgain))
-		{
-			return;
-		}
-
-		try
-		{
-			$restored = $this->addMembersHeldByStructure($heldAgain);
-		}
-		catch (\Throwable $restorationError)
-		{
-			// Relations are saved before everything the addition does about them, so a failure among
-			// those steps leaves members back in the chat with a mark the structure may no longer
-			// justify. What did come back is read from the relations and gets the check it is owed.
-			$this->verifyRestoredMembersQuietly($this->membersOfTheChat($heldAgain), $deletedAuthorId);
-
-			throw $restorationError;
-		}
-
-		$this->verifyRestoredMembers($restored, $deletedAuthorId);
-	}
-
-	/**
-	 * The other half of the verification: what came back is asked about once more, and whoever the
-	 * structure has released since is taken out again - with the author put back first, because the
-	 * deletion handed the chat to a stand-in before any of this.
-	 *
-	 * @param list<int> $restored members the chat did take back
-	 */
-	private function verifyRestoredMembers(array $restored, ?int $deletedAuthorId): void
-	{
-		if (empty($restored))
-		{
-			return;
-		}
-
-		if ($deletedAuthorId !== null)
-		{
-			$this->restoreAuthor($deletedAuthorId);
-		}
-
-		$removedAgain = [];
-		$keptByTheChat = [];
-
-		foreach ($this->filterHeldByStructure($restored, false) as $userId)
-		{
-			// The answer was asked for here, so the removal carries it instead of asking per member.
-			// What verifies it is the question below, asked once for the whole set.
-			$this->deleteUser(
-				$userId,
-				new DeleteUserConfig(withMessage: false, withNotification: false, structureHoldsUser: false),
-			);
-
-			// A removal is a request too: a chat type that cancels it, or narrows it down to other
-			// members, answers with an empty success. Taken for a removal, that would end the recursion
-			// on a member who is still in the chat.
-			if ($this->getRelations()->hasUser($userId, $this->getId()))
-			{
-				$keptByTheChat[] = $userId;
-			}
-			else
-			{
-				$removedAgain[] = $userId;
-			}
-		}
-
-		if (!empty($keptByTheChat))
-		{
-			$this->reportRefusedRemoval($keptByTheChat);
-		}
-
-		$this->restoreMembersHeldByStructure($removedAgain, $deletedAuthorId);
-	}
-
-	/**
-	 * The same check while the restoration that called for it is already failing: its own failure is a
-	 * trace and not an exception, or the caller would hear about the compensation instead of the cause.
-	 */
-	private function verifyRestoredMembersQuietly(array $restored, ?int $deletedAuthorId): void
-	{
-		try
-		{
-			$this->verifyRestoredMembers($restored, $deletedAuthorId);
-		}
-		catch (\Throwable $verificationError)
-		{
-			$this->reportFailedVerification($restored, $verificationError);
-		}
-	}
-
-	/**
-	 * @param list<int> $userIds
-	 * @return list<int> those of them the chat holds a relation for
-	 */
-	private function membersOfTheChat(array $userIds): array
-	{
-		$relations = $this->getRelations();
-
-		return array_values(array_filter(
-			$userIds,
-			fn (int $userId): bool => $relations->hasUser($userId, $this->getId()),
-		));
-	}
-
-	/**
-	 * Adding is a request, not a fact: a chat type can refuse it or narrow it down. Counting a member it
-	 * turned away as restored would be worse than losing them - the check that follows would take out of
-	 * the chat a member who is not in it, and report it as a restoration.
-	 *
-	 * @param list<int> $userIds
-	 * @return list<int> the members the chat did take back
-	 */
-	private function addMembersHeldByStructure(array $userIds): array
-	{
-		$this->addUsers(
-			$userIds,
-			new AddUsersConfig(hideHistory: false, withMessage: false, reason: Reason::STRUCTURE),
-		);
-
-		$restored = $this->membersOfTheChat($userIds);
-		$refused = array_values(array_diff($userIds, $restored));
-
-		if (!empty($refused))
-		{
-			$this->reportRefusedRestoration($refused);
-		}
-
-		return $restored;
-	}
-
-	/**
-	 * The verification of a membership change that already landed, run while the call that made it is
-	 * failing: its own failure is reported and not thrown, or the caller would hear about it instead of
-	 * the cause. Public because the owner of the verification is whoever asked the structure, which on
-	 * the batch path is the caller.
-	 */
-	public function restoreMembersHeldByStructureQuietly(array $userIds, ?int $deletedAuthorId): void
-	{
-		try
-		{
-			$this->restoreMembersHeldByStructure($userIds, $deletedAuthorId);
-		}
-		catch (\Throwable $verificationError)
-		{
-			$this->reportFailedVerification($userIds, $verificationError);
-		}
-	}
-
-	private function reportFailedVerification(array $userIds, \Throwable $error): void
-	{
-		try
-		{
-			$this->writeFailedVerificationWarning($userIds, $error);
-		}
-		catch (\Throwable)
-		{
-			// There is nowhere left to report a broken logger to.
-		}
-	}
-
-	protected function writeFailedVerificationWarning(array $userIds, \Throwable $error): void
-	{
-		(new LoggerFactory())->createById('im.HumanResources.RestoreMembers')?->warning(
-			'The membership the company structure owns was left unverified after a failed change',
-			[
-				'chatId' => (int)$this->getId(),
-				'userIds' => $userIds,
-				'error' => $error->getMessage(),
-			],
-		);
-	}
-
-	/**
-	 * A refusal is the end of the road for such a member: both syncs of the change have run and no event
-	 * is left to notice the gap. The chat cannot overrule the refusal, so it leaves a trace - and the
-	 * trace is diagnostics, so a broken logger must not undo a restoration that did succeed.
-	 *
-	 * @param list<int> $userIds
-	 */
-	private function reportRefusedRestoration(array $userIds): void
-	{
-		try
-		{
-			$this->writeRefusedRestorationWarning($userIds);
-		}
-		catch (\Throwable)
-		{
-			// There is nowhere left to report a broken logger to.
-		}
-	}
-
-	/**
-	 * @param list<int> $userIds
-	 */
-	protected function writeRefusedRestorationWarning(array $userIds): void
-	{
-		(new LoggerFactory())->createById('im.HumanResources.RestoreMembers')?->warning(
-			'The chat refused to take back members the company structure holds',
-			[
-				'chatId' => (int)$this->getId(),
-				'userIds' => $userIds,
-			],
-		);
-	}
-
-	/**
-	 * The mirror of the refusal above: the structure released the member, the chat will not let them go,
-	 * and the sync of that release has run. The mark left behind is harmless now that the deletion
-	 * decides by the structure - and clearing it would put the member out of the structure's reach.
-	 *
-	 * @param list<int> $userIds
-	 */
-	private function reportRefusedRemoval(array $userIds): void
-	{
-		try
-		{
-			$this->writeRefusedRemovalWarning($userIds);
-		}
-		catch (\Throwable)
-		{
-			// There is nowhere left to report a broken logger to.
-		}
-	}
-
-	/**
-	 * @param list<int> $userIds
-	 */
-	protected function writeRefusedRemovalWarning(array $userIds): void
-	{
-		(new LoggerFactory())->createById('im.HumanResources.RestoreMembers')?->warning(
-			'The chat refused to take out members the company structure has released',
-			[
-				'chatId' => (int)$this->getId(),
-				'userIds' => $userIds,
-			],
-		);
-	}
-
-	/**
-	 * A deletion that takes the author out hands the chat to a stand-in, and the restoration returns an
-	 * ordinary member, so a chat whose owner the structure still holds would keep an owner nobody chose.
-	 *
-	 * Only the hand-over is undone, and only while the chat is still where it left it: an owner chosen
-	 * meanwhile - by an owner change, or by the agent that reassigns the chats of a fired employee - is
-	 * a decision of its own. The condition travels with the write because none of those paths locks.
-	 *
-	 * The stand-in keeps the manager flag: nothing here can tell a granted flag from a borrowed one.
-	 */
-	private function restoreAuthor(int $authorId): void
-	{
-		$standInAuthorId = $this->getAuthorId();
-
-		if ($standInAuthorId === $authorId)
-		{
-			return;
-		}
-
-		$relation = $this->getRelations()->getByUserId($authorId, $this->getId());
-
-		if ($relation === null)
-		{
-			return;
-		}
-
-		if (!ChatTable::updateAuthorIdIfUnchanged((int)$this->getId(), (int)$standInAuthorId, $authorId))
-		{
-			return;
-		}
-
-		// The write went by filter, so the update event did not refresh this instance: left looking
-		// unsaved, the field would be written again, and unconditionally, by the next save.
-		$this->onAfterOrmUpdate(['AUTHOR_ID' => $authorId]);
-		$relation->setManager(true);
-		$this->getRelations()->save(true);
-		$this->announceRestoredAuthor($authorId);
-	}
-
-	/**
-	 * The chat has an owner again and nothing has said so yet: both pushes are formed before this point
-	 * - the addition even names the stand-in as the owner - and neither save announces a field. So the
-	 * field goes out as a field, and the role event the way the owner change of the module sends it.
-	 */
-	private function announceRestoredAuthor(int $authorId): void
-	{
-		(new Im\V2\Pull\Event\ChatFieldsUpdate($this, ['ownerId' => $authorId]))->send();
-
-		(new Main\Event('im', 'OnChangeUserRoles', [
-			'chatId' => $this->getChatId(),
-			'userIds' => [$authorId],
-			'role' => self::ROLE_OWNER,
-		]))->send();
-	}
-
-	/**
-	 * The users the structure answered $expected about. Only an explicit answer counts on either side:
-	 * unknown neither restores anybody nor takes anybody back out.
-	 *
-	 * @param list<int> $userIds
-	 * @return list<int>
-	 */
-	private function filterHeldByStructure(array $userIds, bool $expected): array
-	{
-		$matched = [];
-
-		foreach ((new Structure($this))->holdsUsers($userIds) as $userId => $holdsUser)
-		{
-			if ($holdsUser === $expected)
-			{
-				$matched[] = $userId;
-			}
-		}
-
-		return $matched;
-	}
-
-	/**
-	 * Guest-link side effects of a member removal: drop the user's bindings, optionally block
-	 * re-entry via the kicker's links, revoke the leaver's authored links, tear the guest
-	 * session down when no valid access remains. Harmless for plain members.
-	 */
-	protected function cleanupGuestAfterUserDelete(int $userId, DeleteUserConfig $config): void
-	{
-		$memberService = Im\V2\SharingLink\SharingLinkMemberService::getInstance();
-
-		if ($config->blockGuestRejoin)
-		{
-			$actorId = $this->getContext()->getUserId();
-			if ($actorId > 0 && $actorId !== $userId && Entity\User\User::getInstance($userId)->isGuest())
-			{
-				$memberService->blockGuestForChatLinksOfAuthor($userId, $this->getId() ?? 0, $actorId);
-			}
-		}
-
-		$memberService->deleteByChatAndUser($this->getId() ?? 0, $userId);
-		Im\V2\Guest\Auth\AuthorizationService::getInstance()->invalidateGuestUser($userId);
-		Im\V2\Guest\GuestLinkService::getInstance()->onChatMemberDeleted($this, $userId);
 	}
 
 	public function hideUser(int $userId): Result
@@ -4137,7 +3309,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		$relation = $relations->getByUserId($userId, $this->getId());
 		if ($relation === null)
 		{
-			return (new Result())->addError(new UserError(UserError::NOT_FOUND));
+			return new Result();
 		}
 
 		$relation->markAsHidden(true)->save();
@@ -4331,9 +3503,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 				"CHAT_ENTITY_TYPE" => $this->getEntityType(),
 				"CHAT_ENTITY_ID" => $this->getEntityId(),
 			]);
-
-			// bot set changed: per-chat command list cache is stale
-			Im\V2\Entity\Command\ChatCommandList::cleanCache((int)$this->getId());
 		}
 
 		if (!empty($this->getEntityType()))
@@ -4537,33 +3706,27 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 			'manageMessages' => mb_strtolower($this->getManageMessages()),
 			'manageMessagesAutoDelete' => mb_strtolower($this->getManageMessagesAutoDelete()),
 			'manageGuestInvites' => mb_strtolower($this->getManageGuestInvites()),
-			'manageDelete' => mb_strtolower($this->getManageDelete()),
 			'canPost' => mb_strtolower($this->getManageMessages()),
 		];
 	}
 
 	public function getPopupData(array $excludedList = []): PopupData
 	{
-		return new PopupData([
-			$this->getRecentConfig(),
-			(new Im\V2\Chat\Tree\ParentChatPopupItem($this))->setContext($this->getContext()),
-		], $excludedList);
+		return new PopupData([$this->getRecentConfig()], $excludedList);
 	}
 
 	public function toRestFormat(array $option = []): array
 	{
-		$isGuest = $this->getContext()->getUser()->isGuest();
-
 		$commonFields = [
 			'avatar' => $this->getAvatar(),
 			'color' => $this->getColor(true),
 			'description' => $this->getDescription() ?? '',
 			'dialogId' => $this->getDialogId(),
 			'diskFolderId' => $this->getDiskFolderId(),
-			'entityData1' => $isGuest ? '' : ($this->getEntityData1() ?? ''),
-			'entityData2' => $isGuest ? '' : ($this->getEntityData2() ?? ''),
-			'entityData3' => $isGuest ? '' : ($this->getEntityData3() ?? ''),
-			'entityId' => $isGuest ? '' : ($this->getEntityId() ?? ''),
+			'entityData1' => $this->getEntityData1() ?? '',
+			'entityData2' => $this->getEntityData2() ?? '',
+			'entityData3' => $this->getEntityData3() ?? '',
+			'entityId' => $this->getEntityId() ?? '',
 			'entityType' => $this->getEntityType() ?? '',
 			'extranet' => $this->getExtranet() ?? false,
 			'containsCollaber' => (bool)$this->getChatParams()->get(Params::CONTAINS_COLLABER)?->getValue(),
@@ -4578,8 +3741,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 			'type' => $this->getExtendedType(),
 			'entityLink' => $this->getEntityLink()->toRestFormat($option),
 			'permissions' => $this->getPermissions(),
-			// Phase 0 (task 718250): superadmin project chat access
-			'hasManageCapability' => $this->getHasManageCapability(),
 			'isNew' => $this->isNew(),
 			'textFieldEnabled' => $this->getTextFieldEnabled()->get(),
 			'backgroundId' => $this->getBackground()->get(),
@@ -4814,41 +3975,7 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 		(new Im\V2\Pull\Event\ChatMute($this, $userId, $isMuted, $counter))->send();
 		(new Im\V2\Chat\Event\Legacy\AfterChatMuteNotifyEvent($this, $userId, $isMuted))->send();
 
-		$this->recomputeCollabPreviewSourceAfterMute($userId);
-
 		return new Result();
-	}
-
-	protected function recomputeCollabPreviewSourceAfterMute(int $userId): void
-	{
-		$collabChatId = $this->getCollabAncestorIdForPreviewSource();
-		if ($collabChatId === null)
-		{
-			return;
-		}
-
-		ServiceLocator::getInstance()
-			->get(Im\V2\Recent\PreviewSource\CollabPreviewSourcePointerService::class)
-			->recomputeForUser($collabChatId, $userId)
-		;
-	}
-
-	// Collab ancestor for the preview-source pointer: this chat if it is a collab, or its direct parent if
-	// that is a collab (collab direct children hang directly off the collab); null otherwise.
-	protected function getCollabAncestorIdForPreviewSource(): ?int
-	{
-		if ($this instanceof Im\V2\Chat\CollabChat)
-		{
-			return (int)$this->getChatId();
-		}
-
-		$parent = $this->getParentChat();
-		if ($parent instanceof Im\V2\Chat\CollabChat)
-		{
-			return (int)$parent->getChatId();
-		}
-
-		return null;
 	}
 
 	/**
@@ -4948,13 +4075,28 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 
 	public function canDo(Action $action, mixed $target = null): bool
 	{
+		$userRights = $this->getRole();
 		$userId = $this->getContext()->getUserId();
 		$action = Im\V2\Permission::specifyAction($action, $this, $target);
 
-		return ServiceLocator::getInstance()
-			->get(Im\V2\Permission\Policy\ActionAccessPolicyRegistry::class)
-			->getPolicy($action)
-			->check($this, $userId, $action, $target) ?? false
+		$rightByType = Im\V2\Permission::getRoleForActionByType($this->getExtendedType(false), $action);
+		$actionGroup = Im\V2\Permission\ActionGroup::tryFromAction($action);
+
+		$manageRights = match ($actionGroup)
+		{
+			Permission\ActionGroup::ManageUi => $this->getManageUI(),
+			Permission\ActionGroup::ManageUsersAdd => $this->getManageUsersAdd(),
+			Permission\ActionGroup::ManageUsersDelete => $this->getManageUsersDelete(),
+			Permission\ActionGroup::ManageSettings => $this->getManageSettings(),
+			Permission\ActionGroup::ManageMessages => $this->getManageMessages(),
+			Permission\ActionGroup::ManageMessagesAutoDelete => $this->getManageMessagesAutoDelete(),
+			Permission\ActionGroup::ManageGuestInvites => $this->getManageGuestInvites(),
+			default => Chat::ROLE_GUEST,
+		};
+
+		return Im\V2\Permission::compareRole($userRights, $manageRights)
+			&& Im\V2\Permission::compareRole($userRights, $rightByType)
+			&& Im\V2\Permission::canDoActionByUserType($userId, $action, $target)
 		;
 	}
 
@@ -4972,10 +4114,6 @@ abstract class Chat implements RegistryEntry, ActiveRecord, RestEntity, PopupDat
 	{
 		$result = $this->toArray();
 		foreach (self::NON_CACHED_FIELDS as $key)
-		{
-			unset($result[$key]);
-		}
-		foreach (self::CHAT_PARAM_BACKED_FIELDS as $key)
 		{
 			unset($result[$key]);
 		}

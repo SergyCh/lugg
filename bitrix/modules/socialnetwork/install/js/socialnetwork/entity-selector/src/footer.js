@@ -1,7 +1,7 @@
-import { Type, Tag, Loc, Runtime, Dom, Validation, Extension } from 'main.core';
-import { EventEmitter, type BaseEvent } from 'main.core.events';
-import { DefaultFooter, type Dialog, type TabOptions } from 'ui.entity-selector';
-import { Messenger } from 'im.public';
+import { Type, Tag, Loc, Runtime, Dom, Validation } from 'main.core';
+import { EventEmitter, BaseEvent } from 'main.core.events';
+import { DefaultFooter } from 'ui.entity-selector';
+import type { Dialog, TabOptions } from 'ui.entity-selector';
 
 export default class Footer extends DefaultFooter
 {
@@ -11,10 +11,6 @@ export default class Footer extends DefaultFooter
 
 		this.handleDialogDestroy = this.handleDialogDestroy.bind(this);
 		this.handleSliderMessage = this.handleSliderMessage.bind(this);
-
-		const settings = Extension.getSettings('socialnetwork.entity-selector');
-
-		this.features = settings.get('features');
 
 		this.bindEvents();
 	}
@@ -35,7 +31,7 @@ export default class Footer extends DefaultFooter
 			const createProjectLink = this.getOption('createProjectLink');
 			const lockProjectLink = this.getOption('lockProjectLink', false);
 			const lockProjectLinkFeatureId = this.getOption('lockProjectLinkFeatureId', '');
-			const isProject = this.getOption('isProject', this.features.isNewProjectsOn);
+			const isProject = this.getOption('isProject', false);
 
 			const complexPhrases = {
 				'111': 'SOCNET_ENTITY_SELECTOR_EMPLOYEE_OR_PROJECT_OR_GUEST',
@@ -203,12 +199,7 @@ export default class Footer extends DefaultFooter
 		const className = `ui-selector-footer-link${icon ? ' ui-selector-footer-link-add' : ''}`;
 
 		return Tag.render`
-			<button
-				type="button"
-				tabindex="0"
-				class="${className}" 
-				onclick="${this.handleInviteEmployeeClick.bind(this)}"
-			>${text}</button>
+			<span class="${className}" onclick="${this.handleInviteEmployeeClick.bind(this)}">${text}</span>
 		`;
 	}
 
@@ -217,12 +208,7 @@ export default class Footer extends DefaultFooter
 		const className = `ui-selector-footer-link${icon ? ' ui-selector-footer-link-add' : ''}`;
 
 		return Tag.render`
-			<button
-				type="button"
-				tabindex="0" 
-				class="${className}" 
-				onclick="${this.handleInviteGuestClick.bind(this)}"
-			>${text}</button>
+			<span class="${className}" onclick="${this.handleInviteGuestClick.bind(this)}">${text}</span>
 		`;
 	}
 
@@ -231,12 +217,10 @@ export default class Footer extends DefaultFooter
 		const className = `ui-selector-footer-link${icon ? ' ui-selector-footer-link-add' : ''}`;
 
 		return Tag.render`
-			<button
-				type="button"
-				tabindex="0"
+			<span
 				class="${className}"
 				onclick="${(event) => this.handleLockedClick(event, featureId)}"
-			>${text}</button>
+			>${text}</span>
 		`;
 	}
 
@@ -245,12 +229,7 @@ export default class Footer extends DefaultFooter
 		const className = `ui-selector-footer-link${icon ? ' ui-selector-footer-link-add' : ''}`;
 
 		return Tag.render`
-			<button 
-				type="button"
-				tabindex="0" 
-				class="${className}" 
-				onclick="${this.handleCreateProjectClick.bind(this)}"
-			>${text}</button>
+			<span class="${className}" onclick="${this.handleCreateProjectClick.bind(this)}">${text}</span>
 		`;
 	}
 
@@ -259,12 +238,10 @@ export default class Footer extends DefaultFooter
 		const className = `ui-selector-footer-link${icon ? ' ui-selector-footer-link-add' : ''}`;
 
 		return Tag.render`
-			<button
-				type="button"
-				tabindex="0"
+			<span
 				class="${className}"
 				onclick="${(event) => this.handleLockedClick(event, featureId)}"
-			>${text}</button>
+			>${text}</span>
 		`;
 	}
 
@@ -374,17 +351,6 @@ export default class Footer extends DefaultFooter
 
 	handleCreateProjectClick(): void
 	{
-		if (this.features.isNewProjectsOn)
-		{
-			Messenger.openChatCreation('collab', {
-				onCreate: ({ id, name }) => {
-					this.addProjects([{ id, entityId: 'project', title: name }]);
-				},
-			});
-
-			return;
-		}
-
 		const createProjectLink = this.getOption('createProjectLink');
 
 		if (Type.isStringFilled(createProjectLink))

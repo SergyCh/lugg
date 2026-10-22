@@ -76,49 +76,27 @@ class CDiskCommonStoragePageTemplate
 		}
 		$driver = \Bitrix\Disk\Driver::getInstance();
 		$title = $_POST['library_TITLE'];
-		$mountPoint = \Bitrix\Disk\Integration\Fileman\CommonStoragePathNormalizer::normalizeCommonStorageMountPoint(
-			(string)$arParams['path'],
-			(string)($arParams['siteDir'] ?? '/'),
-			(bool)($arParams['allowLegacyDuplicateCollapse'] ?? false),
-		);
-		$pieces = explode('/', trim($mountPoint, '/'));
+		$pieces = explode('/', rtrim($arParams['path'], '/'));
 		$entityId = array_pop($pieces);
-		$storageEntityId = mb_substr($entityId.'_'.$arParams['site'], 0, 32);
-		$commonStorageCreation = $driver->addCommonStorageWithCreationStatus(array(
+		$commonStorage = $driver->addCommonStorage(array(
 			'NAME' => $title,
-			'ENTITY_ID' => $storageEntityId,
+			'ENTITY_ID' => mb_substr($entityId.'_'.$arParams['site'], 0, 32),
 			'SITE_ID' => $arParams['site'],
 		), array());
-		if(!$commonStorageCreation || !$commonStorageCreation['storage'])
+		if(!$commonStorage)
 		{
 			return false;
 		}
-		$commonStorage = $commonStorageCreation['storage'];
-		if(!$commonStorage->changeBaseUrl($mountPoint))
-		{
-			if($commonStorageCreation['created'])
-			{
-				$commonStorage->delete(\Bitrix\Disk\SystemUser::SYSTEM_USER_ID);
-			}
-
-			return false;
-		}
-		if($commonStorageCreation['created'])
-		{
-			\Bitrix\Disk\Integration\Fileman\CommonStorageCreationContext::remember(
-				(int)$commonStorage->getId(),
-				$commonStorage->getProxyType()->getStorageBaseUrl(),
-			);
-		}
+		$commonStorage->changeBaseUrl($arParams['path']);
 
 		return '<?require($_SERVER["DOCUMENT_ROOT"]."/bitrix/header.php");
 IncludeModuleLangFile($_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/intranet/public/docs/shared/index.php");
 $APPLICATION->SetTitle("'.EscapePHPString($title).'");
-$APPLICATION->AddChainItem($APPLICATION->GetTitle(), "'.EscapePHPString($mountPoint).'");
+$APPLICATION->AddChainItem($APPLICATION->GetTitle(), "'.EscapePHPString($arParams["path"]).'");
 ?>
 <?$APPLICATION->IncludeComponent("bitrix:disk.common", ".default", Array(
 		"SEF_MODE" => "Y",
-		"SEF_FOLDER" => "'.EscapePHPString($mountPoint).'",
+		"SEF_FOLDER" => "'.EscapePHPString($arParams["path"]).'",
 		"STORAGE_ID" => "'.$commonStorage->getId().'",
 	)
 );?>

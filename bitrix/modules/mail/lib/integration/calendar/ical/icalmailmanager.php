@@ -35,11 +35,6 @@ class ICalMailManager
 	 */
 	public static function parseRequest(string $content): ?Calendar
 	{
-		if (!Loader::includeModule('calendar'))
-		{
-			return null;
-		}
-
 		return InboxManager::createInstance($content)
 			->parseContent()
 			->getComponent();
@@ -102,11 +97,6 @@ class ICalMailManager
 
 	public static function handleCancel(Calendar $icalComponent, $userId)
 	{
-		if ($userId === null)
-		{
-			return false;
-		}
-
 		return IncomingInvitationCancelHandler::createWithComponent($userId, $icalComponent)
 			->handle();
 	}

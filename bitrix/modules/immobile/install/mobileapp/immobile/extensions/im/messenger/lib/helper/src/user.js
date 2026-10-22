@@ -6,7 +6,6 @@ jn.define('im/messenger/lib/helper/user', (require, exports, module) => {
 	const { Type } = require('type');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { LoggerManager } = require('im/messenger/lib/logger');
-	const { MessengerParams } = require('im/messenger/lib/params');
 	const { UserType, BotCode } = require('im/messenger/const');
 
 	const logger = LoggerManager.getInstance().getLogger('helpers--user');
@@ -71,14 +70,6 @@ jn.define('im/messenger/lib/helper/user', (require, exports, module) => {
 		}
 
 		/**
-		 * @return {boolean}
-		 */
-		static isCurrentUserGuest()
-		{
-			return MessengerParams.getUserInfo()?.type === UserType.guest;
-		}
-
-		/**
 		 * @param {UsersModelState} userModel
 		 */
 		constructor(userModel)
@@ -96,26 +87,9 @@ jn.define('im/messenger/lib/helper/user', (require, exports, module) => {
 			return this.userModel.type === UserType.collaber;
 		}
 
-		get isGuest()
-		{
-			return this.userModel.type === UserType.guest;
-		}
-
 		get isExtranet()
 		{
 			return this.userModel.type === UserType.extranet;
-		}
-
-		/**
-		 * @desc The server-side extranet flag, which is not the same as the extranet user type: a
-		 * collaber is typed `collaber` while carrying the flag. Both the server and the web client
-		 * key their external-user rules off this flag, so a check that must agree with them reads it
-		 * instead of `isExtranet`.
-		 * @return {boolean}
-		 */
-		get hasExtranetFlag()
-		{
-			return this.userModel.extranet === true;
 		}
 
 		get isExtranetOrCollaber()

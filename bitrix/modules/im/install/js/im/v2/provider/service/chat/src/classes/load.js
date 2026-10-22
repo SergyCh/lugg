@@ -5,9 +5,9 @@ import { CallTokenManager } from 'call.lib.call-token-manager';
 
 import { Messenger } from 'im.public';
 import { Core } from 'im.v2.application.core';
-import { RestMethod, Layout, ErrorCode } from 'im.v2.const';
+import { RestMethod, Layout } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
-import { Feature, FeatureManager, TariffManager } from 'im.v2.lib.feature';
+import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { LayoutManager } from 'im.v2.lib.layout';
 import { Notifier } from 'im.v2.lib.notifier';
 import { runAction, type RunActionError } from 'im.v2.lib.rest';
@@ -25,8 +25,6 @@ type UpdateModelsResult = {
 	dialogId: string,
 	chatId: number,
 };
-
-type ChatActionResult = RunActionError | ChatLoadRestResult;
 
 export class LoadService
 {
@@ -63,13 +61,6 @@ export class LoadService
 		const method = this.getLoadRestMethodName();
 
 		return this.#requestChat(method, params);
-	}
-
-	loadCopilotDraftChat(): Promise<{ dialogId: string, chatId: number }>
-	{
-		return this.#requestChat(RestMethod.imV2CopilotDraftChatGet, {
-			messageLimit: MessageService.getMessageRequestLimit(),
-		});
 	}
 
 	loadChatWithContext(dialogId: string, messageId: number): Promise
@@ -159,21 +150,13 @@ export class LoadService
 	async #requestChat(actionName: string, params: Object<string, any>): Promise<{ dialogId: string, chatId: number }>
 	{
 		const { dialogId, messageId } = params;
-		if (this.#affectsDialogLoadingState(actionName))
-		{
-			this.#markDialogAsLoading(dialogId);
-		}
+		this.#markDialogAsLoading(dialogId);
 
 		const actionResult = await runAction(actionName, { data: params })
 			.catch(([error]: RunActionError[]) => {
 				console.error('ChatService: Load: error loading chat', error);
-				if (this.#isTariffError(error))
-				{
-					return error;
-				}
-
-				this.#markDialogAsNotLoaded(dialogId);
 				Notifier.chat.handleLoadError(error);
+				this.#markDialogAsNotLoaded(dialogId);
 				throw error;
 			});
 
@@ -202,7 +185,7 @@ export class LoadService
 			CallTokenManager.setToken(callInfo.chatId, callInfo.token);
 		}
 
-		if (this.#affectsDialogLoadingState(actionName))
+		if (this.#isDialogLoadedMarkNeeded(actionName))
 		{
 			await this.#markDialogAsLoaded(loadedDialogId);
 		}
@@ -237,7 +220,7 @@ export class LoadService
 		});
 	}
 
-	#affectsDialogLoadingState(actionName: string): boolean
+	#isDialogLoadedMarkNeeded(actionName: string): boolean
 	{
 		return actionName !== RestMethod.imV2ChatShallowLoad;
 	}
@@ -270,20 +253,7 @@ export class LoadService
 		]);
 
 		const copilotManager = new CopilotManager();
-		const dialogId = extractor.getDialogId();
-		const copilotGenerationState = extractor.getCopilotGenerationState();
-		// chat-load is the source of truth for the generation state, but there is nothing to sync when
-		// the server sends none and the store has none either — skip the dispatch on every regular chat load
-		const hasStoredGenerationState = this.#store.getters['copilot/chats/getGenerationState'](dialogId) !== null;
-		const copilotPromise = Promise.all([
-			copilotManager.handleChatLoadResponse(extractor.getCopilot()),
-			(copilotGenerationState || hasStoredGenerationState)
-				? this.#store.dispatch('copilot/chats/setGenerationState', {
-					dialogId,
-					generationState: copilotGenerationState,
-				})
-				: null,
-		]);
+		const copilotPromise = copilotManager.handleChatLoadResponse(extractor.getCopilot());
 
 		const collabPromise = this.#store.dispatch('chats/collabs/set', {
 			chatId: extractor.getChatId(),
@@ -346,34 +316,23 @@ export class LoadService
 		return extractor.isOpenlinesChat() && Type.isStringFilled(extractor.getDialogId());
 	}
 
-	#isTariffError(actionResult: ChatActionResult): boolean
+	#checkFeatureDisabled(actionResult: ChatLoadRestResult): boolean
 	{
-		const errors = new Set([ErrorCode.collabV2.tariffRestricted]);
-
-		return errors.has(actionResult.code);
+		return this.#checkCollabFeatureDisabled(actionResult);
 	}
 
-	#checkCollabFeatureDisabled(actionResult: ChatActionResult): boolean
+	#checkCollabFeatureDisabled(actionResult: ChatLoadRestResult): boolean
 	{
 		const extractor = new ChatDataExtractor(actionResult);
 
-		return extractor.isCollabChat() && !TariffManager.collab.isAvailable();
+		return extractor.isCollabChat() && !FeatureManager.collab.isAvailable();
 	}
 
-	#checkFeatureDisabled(actionResult: ChatActionResult): boolean
+	#openFeatureSlider(actionResult: ChatLoadRestResult)
 	{
-		return this.#isTariffError(actionResult) || this.#checkCollabFeatureDisabled(actionResult);
-	}
-
-	#openFeatureSlider(actionResult: ChatActionResult)
-	{
-		if (actionResult.code === ErrorCode.collabV2.tariffRestricted)
+		if (this.#checkCollabFeatureDisabled(actionResult))
 		{
-			TariffManager.collabV2.openFeatureSlider();
-
-			return;
+			FeatureManager.collab.openFeatureSlider();
 		}
-
-		TariffManager.collab.openFeatureSlider();
 	}
 }

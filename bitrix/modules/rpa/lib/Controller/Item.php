@@ -46,7 +46,7 @@ class Item extends Base
 				continue;
 			}
 
-			if($userField->isValueEmpty($fields[$userField->getName()]))
+			if(empty($fields[$userField->getName()]))
 			{
 				$item->set($userField->getName(), null);
 				continue;
@@ -166,7 +166,7 @@ class Item extends Base
 		{
 			if($fileId > 0)
 			{
-				\CFile::delete($fileId);
+				\CFile::Delete($fileId);
 			}
 		}
 	}
@@ -372,7 +372,7 @@ class Item extends Base
 				unset($filter[$name]);
 				continue;
 			}
-			if(is_numeric($name) && is_array($filter[$name]))
+			if(is_numeric($name))
 			{
 				$filter[$name] = $this->prepareFilter($type, $filter[$name]);
 			}

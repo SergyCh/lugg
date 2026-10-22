@@ -1,0 +1,14 @@
+<?
+$MESS["RPA_BP_DOCUMENT_ITEM_CREATED_BY"] = "Dibuat oleh";
+$MESS["RPA_BP_DOCUMENT_ITEM_CREATED_TIME"] = "Dibuat pada";
+$MESS["RPA_BP_DOCUMENT_ITEM_MOVED_BY"] = "Dipindahkan oleh";
+$MESS["RPA_BP_DOCUMENT_ITEM_MOVED_TIME"] = "Dipindahkan pada";
+$MESS["RPA_BP_DOCUMENT_ITEM_NAME"] = "Nama";
+$MESS["RPA_BP_DOCUMENT_ITEM_PREVIOUS_STAGE_ID"] = "Tahap sebelumnya";
+$MESS["RPA_BP_DOCUMENT_ITEM_STAGE_ID"] = "Tahap";
+$MESS["RPA_BP_DOCUMENT_ITEM_UPDATED_BY"] = "Dimodifikasi oleh";
+$MESS["RPA_BP_DOCUMENT_ITEM_UPDATED_TIME"] = "Terakhir diperbarui pada";
+$MESS["RPA_BP_DOCUMENT_ITEM_USER_GROUP_HEAD"] = "Supervisor pencipta alur kerja";
+$MESS["RPA_BP_DOCUMENT_ITEM_XML_ID"] = "ID Eksternal";
+$MESS["RPA_BP_ITEM_ENTITY_NAME"] = "Alur kerja";
+?>

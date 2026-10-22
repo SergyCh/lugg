@@ -20,15 +20,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isDisabled: {
 				type: Boolean,
 				default: false
-			},
-			isStopGenerationState: {
-				type: Boolean,
-				default: false
 			}
 		},
-		// `click` is a semantic "send" emit (not the native DOM click event):
-		// handleClick routes to `stop` while generating, otherwise emits `click`
-		emits: ['click', 'stop'],
 		computed: {
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
@@ -40,9 +33,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return this.dialog.type === im_v2_const.ChatType.copilot && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available);
 			},
 			buttonHint() {
-				if (this.isStopGenerationState) {
-					return this.loc('IM_ELEMENTS_SEND_BUTTON_STOP_GENERATION');
-				}
 				const sendByEnter = this.$store.getters['application/settings/get'](im_v2_const.Settings.hotkey.sendByEnter);
 				const ctrlKey = im_v2_lib_utils.Utils.platform.isMac() ? 'Cmd' : 'Ctrl';
 				const sendCombination = sendByEnter ? 'Enter' : `${ctrlKey} + Enter`;
@@ -52,16 +42,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		methods: {
-			handleClick(event) {
-				if (this.isStopGenerationState) {
-					this.$emit('stop');
-					return;
-				}
-				if (this.isDisabled) {
-					return;
-				}
-				this.$emit('click', event);
-			},
 			loc(phraseCode, replacements = {}) {
 				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
 			}
@@ -69,16 +49,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		template: `
 		<div
 			:title="buttonHint"
-			:aria-label="buttonHint"
-			:data-testid="isStopGenerationState ? 'copilot-generation-stop-btn' : 'im-elements-send-btn'"
 			class="bx-im-elements-send-button"
-			:class="[{
-				'--edit': editMode,
-				'--disabled': isDisabled && !isStopGenerationState,
-				'--copilot-2026': hasCopilot2026Styles,
-				'--stop': isStopGenerationState,
-			}, dialogTypeClass]"
-			@click="handleClick"
+			:class="[{'--edit': editMode, '--disabled': isDisabled, '--copilot-2026': hasCopilot2026Styles}, dialogTypeClass]"
 		></div>
 	`
 	};

@@ -39,25 +39,16 @@ export const MenuCell = {
 				offsetLeft: -Math.floor(width / 2) + 9,
 			};
 		},
-		applyTargetUserGroups(): UserGroupsCollection {
+		shownUserGroupsWithoutCurrent(): UserGroupsCollection {
 			const shown: UserGroupsCollection = this.$store.getters['userGroups/shown'];
 
-			const targets: UserGroupsCollection = new Map();
-			for (const [userGroupId, userGroup] of shown)
-			{
-				if (userGroupId !== this.userGroup.id && !userGroup.isReadOnly)
-				{
-					targets.set(userGroupId, userGroup);
-				}
-			}
+			const shownWithoutCurrent: UserGroupsCollection = Runtime.clone(shown);
+			shownWithoutCurrent.delete(this.userGroup.id);
 
-			return Runtime.clone(targets);
+			return shownWithoutCurrent;
 		},
 		applyDialogItems(): ItemOptions[] {
-			return ItemsMapper.mapUserGroups(this.applyTargetUserGroups);
-		},
-		isReadOnly(): boolean {
-			return this.userGroup.isReadOnly === true;
+			return ItemsMapper.mapUserGroups(this.shownUserGroupsWithoutCurrent);
 		},
 	},
 	methods: {
@@ -123,7 +114,7 @@ export const MenuCell = {
 					:popup-options="menuPopupOptions"
 				>
 					<RichMenuItem
-						v-if="isMaxValueSetForAny && !isReadOnly"
+						v-if="isMaxValueSetForAny"
 						:icon="RichMenuItemIcon.check"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MAX_ACCESS_RIGHTS')"
 						:subtitle="$Bitrix.Loc.getMessage(
@@ -135,7 +126,7 @@ export const MenuCell = {
 						@click="setMaxValuesInSection"
 					/>
 					<RichMenuItem
-						v-if="isMinValueSetForAny && !isReadOnly"
+						v-if="isMinValueSetForAny"
 						:icon="RichMenuItemIcon['red-lock']"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MIN_ACCESS_RIGHTS')"
 						:subtitle="$Bitrix.Loc.getMessage(

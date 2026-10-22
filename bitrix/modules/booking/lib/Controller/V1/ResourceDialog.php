@@ -37,18 +37,13 @@ class ResourceDialog extends BaseController
 		$this->resourceProvider = new Provider\ResourceProvider();
 	}
 
-	public function getMainResourcesAction(bool $shortSlotsOnly = false): ResourceCollection|null
+	public function getMainResourcesAction(): ResourceCollection|null
 	{
 		try
 		{
-			$filter = [
-				'IS_MAIN' => true,
-				'SHORT_SLOTS_ONLY' => $shortSlotsOnly,
-			];
-
 			$resourceCollection = $this->resourceProvider->getList(
 				gridParams: new Provider\Params\GridParams(
-					filter: new Provider\Params\Resource\ResourceFilter($filter),
+					filter: new Provider\Params\Resource\ResourceFilter(['IS_MAIN' => true]),
 				),
 				userId: $this->userId,
 			);

@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, ui_fonts_opensans, main_polyfill_intersectionobserver, im_v2_component_animation, im_v2_lib_utils, im_v2_lib_analytics, im_v2_lib_feature, ui_iconSet_api_vue, im_v2_const, im_v2_lib_localStorage, ui_iconSet_smallOutline, im_v2_component_elements_loader, im_v2_provider_service_message, im_v2_component_elements_avatar, ui_infoHelper, ui_vue3_components_richLoc, im_v2_lib_parser, im_v2_lib_copilot) {
+(function (exports, ui_fonts_opensans, main_polyfill_intersectionobserver, im_v2_component_animation, im_v2_lib_utils, im_v2_lib_analytics, im_v2_lib_feature, ui_iconSet_api_vue, im_v2_const, ui_iconSet_smallOutline, im_v2_component_elements_loader, im_v2_provider_service_message, im_v2_component_elements_avatar, im_v2_lib_localStorage, ui_infoHelper, ui_vue3_components_richLoc, im_v2_lib_parser, im_v2_lib_copilot) {
 	'use strict';
 
 	const State = Object.freeze({
@@ -277,61 +277,23 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
-	class PlaybackRate {
-		static get() {
-			const storedRate = im_v2_lib_localStorage.LocalStorageManager.getInstance().get(im_v2_const.LocalStorageKey.audioPlaybackRate);
-			// the storage is shared, so the stored value is checked against the catalogue of known-good
-			// ones: a media element throws on a non-numeric rate and on one outside the range it supports
-			const isKnownRate = Object.values(im_v2_const.AudioPlaybackRate).includes(storedRate);
-			return isKnownRate ? storedRate : im_v2_const.AudioPlaybackRate['1'];
-		}
-
-		// the emitter is required so that a write cannot leave the players that are already running behind:
-		// they take the new value from this broadcast, not from a re-read of the storage
-		static set(rate, emitter) {
-			im_v2_lib_localStorage.LocalStorageManager.getInstance().set(im_v2_const.LocalStorageKey.audioPlaybackRate, rate);
-			emitter.emit(im_v2_const.EventType.player.rateChange, {
-				rate
-			});
-		}
-		static getNext(rate) {
-			// integer-like keys come first in Object.values, so the raw order is [1, 2, 1.5] - keep the cycle ascending
-			const rates = Object.values(im_v2_const.AudioPlaybackRate).sort((a, b) => a - b);
-			const currentIndex = rates.indexOf(rate);
-			const nextIndex = (currentIndex + 1) % rates.length;
-			return rates[nextIndex];
-		}
-	}
-
-	const Direction = {
-		asc: 'asc',
-		desc: 'desc'
-	};
-	const ScopeDirection = {
-		[im_v2_const.PlaylistScope.chat]: Direction.asc,
-		[im_v2_const.PlaylistScope.sidebar]: Direction.desc
-	};
 	class Playlist {
-		static #instances = new Map();
-		#scope;
+		static #instance;
 		#files = {};
-		constructor(scope) {
-			this.#scope = scope;
-		}
-		static getInstance(scope) {
-			if (!this.#instances.has(scope)) {
-				this.#instances.set(scope, new this(scope));
+		static getInstance() {
+			if (!this.#instance) {
+				this.#instance = new this();
 			}
-			return this.#instances.get(scope);
+			return this.#instance;
 		}
 		register(file) {
 			if (!this.#files[file.chatId]) {
-				this.#files[file.chatId] = new Map();
+				this.#files[file.chatId] = new Set();
 			}
-			this.#files[file.chatId].set(file.id, file);
+			this.#files[file.chatId].add(file);
 		}
 		unregister(file) {
-			this.#files[file.chatId]?.delete(file.id);
+			this.#files[file.chatId].delete(file);
 		}
 		onFileEnded(payload) {
 			const {
@@ -344,26 +306,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			if (!nextFile) {
 				return;
 			}
-			emitter.emit(im_v2_const.EventType.player.playNext, {
-				fileId: nextFile.id,
-				scope: this.#scope
+			emitter.emit(im_v2_const.EventType.roundVideoPlayer.playNext, {
+				fileId: nextFile.id
 			});
 		}
 		#getNextFile(file) {
-			const chat = this.#files[file.chatId];
-			if (!chat) {
-				return null;
-			}
-			const direction = ScopeDirection[this.#scope];
-			if (!direction) {
-				return null;
-			}
-			const sortCallback = direction === Direction.desc ? (a, b) => b.date - a.date : (a, b) => a.date - b.date;
-			const chatFiles = [...chat.values()].sort(sortCallback);
-			const currentIndex = chatFiles.findIndex(chatFile => chatFile.id === file.id);
-			if (currentIndex === -1) {
-				return null;
-			}
+			const chatFiles = [...this.#files[file.chatId]];
+			chatFiles.sort((a, b) => a.date - b.date);
+			const currentIndex = chatFiles.indexOf(file);
 			return chatFiles[currentIndex + 1];
 		}
 	}
@@ -566,8 +516,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				currentTime: 0,
 				duration: 0,
 				animationFrameId: null,
-				currentTimeSmoothed: 0,
-				currentRate: im_v2_const.AudioPlaybackRate['1']
+				currentTimeSmoothed: 0
 			};
 		},
 		computed: {
@@ -605,33 +554,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			isTranscriptionAvailable() {
 				return this.file.isTranscribable && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.videoNoteTranscriptionAvailable) && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.copilotAvailable);
-			},
-			isPlaybackRateFeatureAvailable() {
-				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isVideoNotePlaybackRateAvailable);
-			},
-			isPlaybackRateAvailable() {
-				return this.file.status === im_v2_const.FileStatus.done && this.isPlaybackRateFeatureAvailable;
-			},
-			currentRateLabel() {
-				return `${this.currentRate}x`;
-			},
-			rateControlAriaLabel() {
-				return this.loc('IM_ELEMENTS_PLAYER_ROUND_VIDEO_RATE_ARIA', {
-					'#RATE#': this.currentRateLabel
-				});
 			}
 		},
 		created() {
-			Playlist.getInstance(im_v2_const.PlaylistScope.chat).register(this.file);
+			Playlist.getInstance().register(this.file);
 		},
 		mounted() {
 			this.getObserver().observe(this.$refs.body);
-			this.getEmitter().subscribe(im_v2_const.EventType.player.playNext, this.handlePlayNextRequest);
+			this.getEmitter().subscribe(im_v2_const.EventType.roundVideoPlayer.playNext, this.handlePlayNextRequest);
 			this.getEmitter().subscribe(im_v2_const.EventType.roundVideoPlayer.onClickPlay, this.handleOtherVideoStarted);
-			this.getEmitter().subscribe(im_v2_const.EventType.audioPlayer.pause, this.handleOtherPlayerStarted);
-			if (this.isPlaybackRateFeatureAvailable) {
-				this.getEmitter().subscribe(im_v2_const.EventType.player.rateChange, this.handleRateChange);
-			}
 			if (this.startWithSound) {
 				this.switchToManualMode();
 			}
@@ -639,14 +570,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		beforeUnmount() {
 			this.stopProgressAnimation();
 			this.getObserver().unobserve(this.$refs.body);
-			Playlist.getInstance(im_v2_const.PlaylistScope.chat).unregister(this.file);
-			this.getEmitter().unsubscribe(im_v2_const.EventType.player.playNext, this.handlePlayNextRequest);
+			Playlist.getInstance().unregister(this.file);
+			this.getEmitter().unsubscribe(im_v2_const.EventType.roundVideoPlayer.playNext, this.handlePlayNextRequest);
 			this.getEmitter().unsubscribe(im_v2_const.EventType.roundVideoPlayer.onClickPlay, this.handleOtherVideoStarted);
-			this.getEmitter().unsubscribe(im_v2_const.EventType.audioPlayer.pause, this.handleOtherPlayerStarted);
-			// Unconditionally: the guard on the subscribe is enough, and unsubscribing a listener that was
-			// never subscribed is a no-op. A condition here would leak the listener the moment it names the
-			// neighbouring isPlaybackRateAvailable, which is reactive and can read differently than at mount.
-			this.getEmitter().unsubscribe(im_v2_const.EventType.player.rateChange, this.handleRateChange);
 		},
 		methods: {
 			togglePlayMode() {
@@ -667,44 +593,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 			},
 			playVideo() {
-				if (this.isPlaybackRateFeatureAvailable) {
-					// every start goes through here, so the common rate is re-read at each of them, not kept from the mount
-					this.updateRate(PlaybackRate.get());
-				}
-
-				// Only a start with sound claims the audible channel: a muted preview leaves the voice
-				// messages alone. The circle owns no file the voice players know, so their own guard by
-				// initiator keeps them from answering their own request - and keeps this one out of it.
-				if (!this.isAutoplay) {
-					this.getEmitter().emit(im_v2_const.EventType.audioPlayer.pause, {
-						initiator: this.file.id
-					});
-				}
 				void this.videoElement.play();
 			},
 			pauseVideo() {
 				this.videoElement.pause();
-			},
-			handleRateControlClick() {
-				// the new value comes back through the broadcast, so this player applies it the same way as the others
-				PlaybackRate.set(PlaybackRate.getNext(PlaybackRate.get()), this.getEmitter());
-			},
-			handleRateChange(event) {
-				this.updateRate(event.getData().rate);
-			},
-			// A voice message has taken the audible channel, so this circle goes back to the muted preview -
-			// the same retreat as when another circle starts. Without it both play at once, and the chat
-			// playlist holds files of both kinds: the one that ends first sends playNext into the other,
-			// interrupting a play() with a pause() on a live element.
-			handleOtherPlayerStarted(event) {
-				if (event.getData().initiator === this.file.id || this.isAutoplay) {
-					return;
-				}
-				this.switchToAutoplayMode();
-			},
-			updateRate(newRate) {
-				this.currentRate = newRate;
-				this.videoElement.playbackRate = newRate;
 			},
 			handleLoadedMetaData() {
 				this.duration = this.videoElement.duration;
@@ -725,7 +617,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			handleEnded() {
 				this.switchToAutoplayMode();
-				Playlist.getInstance(im_v2_const.PlaylistScope.chat).onFileEnded({
+				Playlist.getInstance().onFileEnded({
 					file: this.file,
 					context: {
 						emitter: this.getEmitter()
@@ -743,10 +635,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			handlePlayNextRequest(event) {
 				const {
-					fileId,
-					scope
+					fileId
 				} = event.getData();
-				if (fileId !== this.file.id || scope !== im_v2_const.PlaylistScope.chat) {
+				if (fileId !== this.file.id) {
 					return;
 				}
 				this.$refs.body.scrollIntoView({
@@ -765,7 +656,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.switchToAutoplayMode();
 			},
 			switchToAutoplayMode() {
-				this.keepFocusInsidePlayer();
 				this.playbackMode = PlaybackMode.autoplay;
 				this.videoElement.loop = true;
 				this.videoElement.muted = true;
@@ -777,18 +667,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.videoElement.loop = false;
 				this.videoElement.muted = false;
 				this.playVideo();
-			},
-			// autoplay unmounts the rate control, so the focus it holds is moved to the circle before that happens
-			keepFocusInsidePlayer() {
-				if (document.activeElement !== this.$refs.rateControl) {
-					return;
-				}
-
-				// preventScroll is deliberate: moving the focus must not pull the feed back to a circle
-				// the user has already scrolled away from
-				this.$refs.body.focus({
-					preventScroll: true
-				});
 			},
 			getObserver() {
 				if (this.observer) {
@@ -829,9 +707,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			getEmitter() {
 				return this.$Bitrix.eventEmitter;
-			},
-			loc(code, replacements = {}) {
-				return this.$Bitrix.Loc.getMessage(code, replacements);
 			}
 		},
 		template: `
@@ -844,15 +719,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						:size="MUTE_ICON_SIZE"
 					/>
 				</div>
-				<button
-					v-else-if="isPlaybackRateAvailable"
-					type="button"
-					class="bx-im-round-video-player__rate-button --focus-visible"
-					data-testid="im-round-video-player-rate-btn"
-					:aria-label="rateControlAriaLabel"
-					ref="rateControl"
-					@click="handleRateControlClick"
-				>{{ currentRateLabel }}</button>
 			</FadeAnimation>
 			<div v-if="isTranscriptionAvailable" class="bx-im-round-video-player__transcribe-button">
 				<TranscriptionButton
@@ -866,13 +732,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			<div class="bx-im-round-video-player__time-container">
 				<div class="bx-im-round-video-player__time">{{ formattedTime }}</div>
 			</div>
-			<div
-				class="bx-im-round-video-player__video-container"
-				data-testid="im-round-video-player-video-container"
-				ref="body"
-				tabindex="-1"
-				@click.stop="togglePlayMode"
-			>
+			<div class="bx-im-round-video-player__video-container" ref="body" @click.stop="togglePlayMode">
 				<FadeAnimation :duration="200">
 					<div v-if="isPaused" class="bx-im-round-video-player__start-play_button"></div>
 				</FadeAnimation>
@@ -1118,6 +978,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	const ID_KEY = 'im:audioplayer:id';
+
 	// @vue/component
 	const AudioPlayer = {
 		name: 'AudioPlayer',
@@ -1128,6 +990,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			TranscriptionText
 		},
 		props: {
+			id: {
+				type: Number,
+				default: 0
+			},
 			src: {
 				type: String,
 				default: ''
@@ -1159,10 +1025,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			withTranscription: {
 				type: Boolean,
 				default: true
-			},
-			playlistScope: {
-				type: String,
-				default: im_v2_const.PlaylistScope.chat
 			}
 		},
 		data() {
@@ -1199,6 +1061,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			fileSize() {
 				return im_v2_lib_utils.Utils.file.formatFileSize(this.file.size);
 			},
+			getAudioPlayerIds() {
+				return this.$Bitrix.Data.get(ID_KEY, []);
+			},
 			currentRateLabel() {
 				return `${this.currentRate}x`;
 			},
@@ -1209,21 +1074,37 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return this.withTranscription && this.file.isTranscribable && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.aiFileTranscriptionAvailable) && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.copilotAvailable);
 			}
 		},
+		watch: {
+			id(value) {
+				this.registerPlayer(value);
+			},
+			timeCurrent(value) {
+				const progress = Math.round(100 / this.timeTotal * value);
+				if (progress > 70) {
+					this.preloadNext();
+				}
+			}
+		},
 		created() {
-			this.currentRate = PlaybackRate.get();
-			Playlist.getInstance(this.playlistScope).register(this.file);
+			this.localStorageInst = im_v2_lib_localStorage.LocalStorageManager.getInstance();
+			this.currentRate = this.getRateFromLS();
+			this.preloadRequestSent = false;
+			this.registeredId = 0;
+			this.registerPlayer(this.id);
+			this.getEmitter().subscribe(im_v2_const.EventType.audioPlayer.play, this.onPlay);
+			this.getEmitter().subscribe(im_v2_const.EventType.audioPlayer.stop, this.onStop);
 			this.getEmitter().subscribe(im_v2_const.EventType.audioPlayer.pause, this.onPause);
-			this.getEmitter().subscribe(im_v2_const.EventType.player.playNext, this.onPlayNext);
-			this.getEmitter().subscribe(im_v2_const.EventType.player.rateChange, this.onRateChange);
+			this.getEmitter().subscribe(im_v2_const.EventType.audioPlayer.preload, this.onPreload);
 		},
 		mounted() {
 			this.getObserver().observe(this.$refs.body);
 		},
 		beforeUnmount() {
-			Playlist.getInstance(this.playlistScope).unregister(this.file);
+			this.unregisterPlayer();
+			this.getEmitter().unsubscribe(im_v2_const.EventType.audioPlayer.play, this.onPlay);
+			this.getEmitter().unsubscribe(im_v2_const.EventType.audioPlayer.stop, this.onStop);
 			this.getEmitter().unsubscribe(im_v2_const.EventType.audioPlayer.pause, this.onPause);
-			this.getEmitter().unsubscribe(im_v2_const.EventType.player.playNext, this.onPlayNext);
-			this.getEmitter().unsubscribe(im_v2_const.EventType.player.rateChange, this.onRateChange);
+			this.getEmitter().unsubscribe(im_v2_const.EventType.audioPlayer.preload, this.onPreload);
 			this.getObserver().unobserve(this.$refs.body);
 		},
 		methods: {
@@ -1251,7 +1132,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 			},
 			play() {
-				this.updateRate(PlaybackRate.get());
+				this.updateRate(this.getRateFromLS());
 				if (!this.loaded) {
 					this.loadFile(true);
 					return;
@@ -1265,43 +1146,102 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.state = im_v2_const.AudioPlaybackState.stop;
 				this.source().pause();
 			},
+			getRateFromLS() {
+				return this.localStorageInst.get(im_v2_const.LocalStorageKey.audioPlaybackRate) || im_v2_const.AudioPlaybackRate['1'];
+			},
+			setRateInLS(newRate) {
+				this.localStorageInst.set(im_v2_const.LocalStorageKey.audioPlaybackRate, newRate);
+			},
+			getNextPlaybackRate(currentRate) {
+				const rates = Object.values(im_v2_const.AudioPlaybackRate).sort();
+				const currentIndex = rates.indexOf(currentRate);
+				const nextIndex = (currentIndex + 1) % rates.length;
+				return rates[nextIndex];
+			},
 			changeRate() {
 				if ([im_v2_const.AudioPlaybackState.pause, im_v2_const.AudioPlaybackState.none].includes(this.state)) {
 					return;
 				}
-				const commonCurrentRate = PlaybackRate.get();
-				const newRate = PlaybackRate.getNext(commonCurrentRate);
+				const commonCurrentRate = this.getRateFromLS();
+				const newRate = this.getNextPlaybackRate(commonCurrentRate);
 				im_v2_lib_analytics.Analytics.getInstance().player.onChangeRate(this.file.chatId, newRate);
-				// the new value comes back through the broadcast, so this player applies it the same way as the others
-				PlaybackRate.set(newRate, this.getEmitter());
+				this.setRateInLS(newRate);
+				this.updateRate(newRate);
 			},
 			updateRate(newRate) {
 				this.currentRate = newRate;
-				// a player mounted without a source has no media element to carry the rate
-				if (this.source()) {
-					this.source().playbackRate = newRate;
+				this.source().playbackRate = newRate;
+			},
+			registerPlayer(id) {
+				if (id <= 0) {
+					return;
+				}
+				this.unregisterPlayer();
+				const audioIdArray = [...new Set([...this.getAudioPlayerIds, id])];
+				this.$Bitrix.Data.set(ID_KEY, audioIdArray.sort((a, b) => a - b));
+				this.registeredId = id;
+			},
+			unregisterPlayer() {
+				if (!this.registeredId) {
+					return;
+				}
+				this.$Bitrix.Data.get(ID_KEY, this.getAudioPlayerIds.filter(id => id !== this.registeredId));
+				this.registeredId = 0;
+			},
+			playNext() {
+				if (!this.registeredId) {
+					return;
+				}
+				const nextId = this.getAudioPlayerIds.filter(id => id > this.registeredId).slice(0, 1)[0];
+				if (nextId) {
+					this.getEmitter().emit(im_v2_const.EventType.audioPlayer.play, {
+						id: nextId,
+						start: true
+					});
 				}
 			},
-			onRateChange(event) {
-				this.updateRate(event.getData().rate);
+			preloadNext() {
+				if (this.preloadRequestSent || !this.registeredId) {
+					return;
+				}
+				this.preloadRequestSent = true;
+				const nextId = this.getAudioPlayerIds.filter(id => id > this.registeredId).slice(0, 1)[0];
+				if (nextId) {
+					this.getEmitter().emit(im_v2_const.EventType.audioPlayer.preload, {
+						id: nextId
+					});
+				}
+			},
+			onPlay(event) {
+				const data = event.getData();
+				if (data.id !== this.id) {
+					return;
+				}
+				if (data.start) {
+					this.stop();
+				}
+				this.play();
+			},
+			onStop(event) {
+				const data = event.getData();
+				if (data.initiator === this.id) {
+					return;
+				}
+				this.stop();
 			},
 			onPause(event) {
 				const data = event.getData();
-				if (data.initiator === this.file.id) {
+				if (data.initiator === this.id) {
 					return;
 				}
 				this.pause();
 			},
-			onPlayNext(event) {
+			onPreload(event) {
 				const data = event.getData();
-				if (data.fileId !== this.file.id || data.scope !== this.playlistScope) {
+				if (data.id !== this.id) {
 					return;
 				}
-				this.$refs.body?.scrollIntoView({
-					behavior: 'smooth',
-					block: 'center'
-				});
-				this.play();
+				this.loadFile();
 			},
 			source() {
 				return this.$refs.source;
@@ -1319,7 +1259,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						break;
 					case 'abort':
 					case 'error':
-						console.error('BxAudioPlayer: load failed', this.file.id, event);
+						console.error('BxAudioPlayer: load failed', this.id, event);
 						this.loading = false;
 						this.state = im_v2_const.AudioPlaybackState.none;
 						this.timeTotal = 0;
@@ -1334,17 +1274,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 							return;
 						}
 						this.timeCurrent = this.source().currentTime;
-						break;
-					case 'ended':
-						this.timeCurrent = 0;
-						this.source().currentTime = 0;
-						this.state = im_v2_const.AudioPlaybackState.stop;
-						Playlist.getInstance(this.playlistScope).onFileEnded({
-							file: this.file,
-							context: {
-								emitter: this.getEmitter()
-							}
-						});
+						if (this.isPlaying && this.timeCurrent >= this.timeTotal) {
+							this.playNext();
+						}
 						break;
 					case 'pause':
 						im_v2_lib_analytics.Analytics.getInstance().player.onPause(this.file.id);
@@ -1355,9 +1287,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					case 'play':
 						im_v2_lib_analytics.Analytics.getInstance().player.onPlay(this.file.id);
 						this.state = im_v2_const.AudioPlaybackState.play;
-						this.getEmitter().emit(im_v2_const.EventType.audioPlayer.pause, {
-							initiator: this.file.id
-						});
+						if (this.state === im_v2_const.AudioPlaybackState.stop) {
+							this.timeCurrent = 0;
+						}
+						if (this.id > 0) {
+							this.getEmitter().emit(im_v2_const.EventType.audioPlayer.pause, {
+								initiator: this.id
+							});
+						}
 						break;
 					// No default
 				}
@@ -1388,8 +1325,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<div class="bx-im-audio-player__scope">
-			<div
-				class="bx-im-audio-player__container"
+			<div 
+				class="bx-im-audio-player__container" 
 				ref="body"
 				@mouseover="showContextButton = true"
 				@mouseleave="showContextButton = false"
@@ -1408,13 +1345,13 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						<MessageAvatar
 							:messageId="messageId"
 							:authorId="authorId"
-							:size="AvatarSize.XS"
+							:size="AvatarSize.XS" 
 						/>
 					</div>
 				</div>
 				<div class="bx-im-audio-player__content-container">
 					<div class="bx-im-audio-player__timeline-container">
-						<Timeline
+						<Timeline 
 							:loaded="loaded"
 							:timeCurrent="timeCurrent"
 							:timeTotal="timeTotal"
@@ -1449,11 +1386,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						@click="$emit('contextMenuClick', $event)"
 					></button>
 				</div>
-				<audio
-					v-if="src"
-					:src="src"
-					class="bx-im-audio-player__audio-source"
-					ref="source"
+				<audio 
+					v-if="src" 
+					:src="src" 
+					class="bx-im-audio-player__audio-source" 
+					ref="source" 
 					:preload="preload"
 					@abort="audioEventRouter('abort', $event)"
 					@error="audioEventRouter('error', $event)"
@@ -1467,7 +1404,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					@play="audioEventRouter('play', $event)"
 					@playing="audioEventRouter('playing', $event)"
 					@pause="audioEventRouter('pause', $event)"
-					@ended="audioEventRouter('ended', $event)"
 				></audio>
 			</div>
 			<TranscriptionText
@@ -1577,5 +1513,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.RoundVideoPlayer = RoundVideoPlayer;
 	exports.TranscribedVideoPlayer = TranscribedVideoPlayer;
 
-})(this.BX.Messenger.v2.Component.Elements = this.BX.Messenger.v2.Component.Elements || {}, BX, BX, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, window, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements, BX.UI, BX.UI.Vue3.Components, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component.Elements = this.BX.Messenger.v2.Component.Elements || {}, BX, BX, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Const, window, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI, BX.UI.Vue3.Components, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
 //# sourceMappingURL=registry.bundle.js.map

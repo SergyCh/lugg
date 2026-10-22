@@ -12,7 +12,6 @@ import {
 	type RawPin,
 	type RawReaction,
 	type RawCopilot,
-	type RawCopilotGenerationState,
 	type RawMessagesAutoDeleteConfig,
 	type RawStickerMessage,
 } from 'im.v2.provider.service.types';
@@ -53,11 +52,6 @@ export class ChatDataExtractor
 		return this.#restResult.chat.type === ChatType.collab;
 	}
 
-	getParentChat(): ?RawChat
-	{
-		return this.#restResult.parentChat;
-	}
-
 	getChats(): RawChat[]
 	{
 		const mainChat = {
@@ -66,11 +60,9 @@ export class ChatDataExtractor
 			hasNextPage: this.#restResult.hasNextPage,
 			tariffRestrictions: this.#restResult.tariffRestrictions,
 		};
-
 		const chats = {
 			[this.#restResult.chat.dialogId]: mainChat,
 		};
-
 		this.#restResult.users.forEach((user) => {
 			if (chats[user.id])
 			{
@@ -81,12 +73,6 @@ export class ChatDataExtractor
 				chats[user.id] = UserManager.getDialogForUser(user);
 			}
 		});
-
-		const parentChat = this.getParentChat();
-		if (parentChat)
-		{
-			chats[parentChat.dialogId] = parentChat;
-		}
 
 		return Object.values(chats);
 	}
@@ -174,11 +160,6 @@ export class ChatDataExtractor
 	getCopilot(): RawCopilot
 	{
 		return this.#restResult.copilot;
-	}
-
-	getCopilotGenerationState(): ?RawCopilotGenerationState
-	{
-		return this.#restResult.chat.copilotGenerationState ?? null;
 	}
 
 	getAutoDeleteConfig(): RawMessagesAutoDeleteConfig[]

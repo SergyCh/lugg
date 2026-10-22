@@ -30,6 +30,5 @@ return [
 		'./src/entity-selector',
 		'./src/counter',
 		'./src/sticker',
-		'./src/copilot-mention',
 	],
 ];

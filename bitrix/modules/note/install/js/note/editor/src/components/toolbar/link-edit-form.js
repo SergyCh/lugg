@@ -33,12 +33,8 @@ export const LinkEditFormComponent = {
 			type: Boolean,
 			default: false,
 		},
-		showApply: {
-			type: Boolean,
-			default: false,
-		},
 	},
-	emits: ['update:linkValue', 'apply', 'unset', 'field-focus'],
+	emits: ['update:linkValue', 'apply', 'unset'],
 	computed: {
 		safeLinkHref(): string
 		{
@@ -53,24 +49,9 @@ export const LinkEditFormComponent = {
 			return !this.linkValue && !this.linkIsActive;
 		},
 	},
-	watch: {
-		autofocus(value: boolean): void
-		{
-			if (value)
-			{
-				this.focusInput();
-			}
-		},
-	},
 	mounted()
 	{
 		if (this.autofocus)
-		{
-			this.focusInput();
-		}
-	},
-	methods: {
-		focusInput(): void
 		{
 			this.$nextTick(() => {
 				const input = this.$refs.input;
@@ -80,7 +61,9 @@ export const LinkEditFormComponent = {
 					input.select();
 				}
 			});
-		},
+		}
+	},
+	methods: {
 		emitValue(value: string): void
 		{
 			this.$emit('update:linkValue', value.trim());
@@ -111,14 +94,11 @@ export const LinkEditFormComponent = {
 				:value="linkValue"
 				class="note-editor-input note-editor-input-clamp"
 				placeholder="https://"
-				@focus="$emit('field-focus')"
 				@input="emitValue($event.target.value)"
 				@keydown="handleKeydown"
 			/>
-			<template v-if="showApply">
-				<button type="button" class="note-editor-popover-button" :disabled="linkActionDisabled" @click="$emit('apply')"><EnterIcon /></button>
-				<div class="note-editor-popover-separator"></div>
-			</template>
+			<button type="button" class="note-editor-popover-button" :disabled="linkActionDisabled" @click="$emit('apply')"><EnterIcon /></button>
+			<div class="note-editor-popover-separator"></div>
 			<button type="button" class="note-editor-popover-button" :disabled="!safeLinkHref" @click="openLink"><ExternalLinkIcon /></button>
 			<button type="button" class="note-editor-popover-button" :disabled="!linkIsActive" @click="$emit('unset')"><TrashIcon /></button>
 		</div>

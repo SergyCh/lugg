@@ -40,7 +40,7 @@ export default {
 
 		getIconByDesign(design: string): ?string
 		{
-			if (design === ChipDesign.OutlineBitrixGpt)
+			if (design === ChipDesign.OutlineCopilot)
 			{
 				return Outline.COPILOT;
 			}

@@ -1,5 +1,5 @@
 <?
-$MESS["LANDING_BLOCK_FORM_33.10"] = "Formular mit Text links, auf einem hellen Hintergrund";
+$MESS["LANDING_BLOCK_FORM_33.10"] = "Form mit Text links, auf einem hellen Hintergrund";
 $MESS["LANDING_BLOCK_FORM_33.10_NODE_CONTACT"] = "Kontakt";
 $MESS["LANDING_BLOCK_FORM_33.10_NODE_TITLE"] = "Überschrift";
 $MESS["LANDING_BLOCK_FORM_33.10_NODE_TEXT"] = "Text";

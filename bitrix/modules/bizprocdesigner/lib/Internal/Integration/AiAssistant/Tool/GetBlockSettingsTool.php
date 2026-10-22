@@ -58,19 +58,13 @@ class GetBlockSettingsTool extends BizprocDesignerTool
 
 	public function execute(int $userId, ...$args): string
 	{
-		$identifier = $this->lastWorkflowService->getUserLastWorkflowTemplateIdentifier($userId);
-		$documentType = $identifier?->documentDescription;
+		$documentType = $this->lastWorkflowService->getUserLastWorkflowTemplateIdentifier($userId)?->documentDescription;
 		if ($documentType === null)
 		{
 			return 'Error: No user saved document type';
 		}
 
-		if (!$this->documentAccessService->canManageDocument(
-			$userId,
-			$documentType,
-			(int)($identifier->templateId ?? 0),
-			(new \CBPWorkflowTemplateUser($userId))->isAdmin(),
-		))
+		if (!$this->documentAccessService->canCreate($userId, $documentType))
 		{
 			return 'Error: User access denied for this document type';
 		}

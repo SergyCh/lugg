@@ -6,7 +6,6 @@ use Bitrix\Main\Engine\UrlManager;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Im\V2\Chat;
-use Bitrix\Im\V2\Entity\File\FileItem;
 use Bitrix\Im\V2\Message;
 use Bitrix\Im\V2\Message\Params;
 use Bitrix\Call\Call;
@@ -17,7 +16,6 @@ use Bitrix\Call\Integration\AI\Outcome\Insights;
 use Bitrix\Call\Integration\AI\Outcome\Overview;
 use Bitrix\Call\Integration\AI\Outcome\Evaluation;
 use Bitrix\Call\Integration\AI\Outcome\OutcomeCollection;
-use Bitrix\Call\Integration\AI\Outcome\Transcription;
 use Bitrix\Call\Integration\Im\CallFollowupBot;
 
 /**
@@ -78,23 +76,23 @@ class ChatMessage extends CallChatMessage
 		switch ($errorCode)
 		{
 			case CallAIError::AI_MODULE_ERROR:
-				$errorMessage = static::getMessage('ERROR_AI_MODULE_ERROR_MSGVER_1');
+				$errorMessage = static::getMessage('ERROR_AI_MODULE_ERROR');
 				break;
 
 			case CallAIError::AI_UNAVAILABLE_ERROR:
 			case 'AI_ENGINE_ERROR_SERVICE_IS_NOT_AVAILABLE_BY_TARIFF':
-				$errorMessage = static::getMessage('CALL_NOTIFY_COPILOT_ERROR_TARIFF_RESTRICTION_MSGVER_1');
+				$errorMessage = static::getMessage('CALL_NOTIFY_COPILOT_ERROR_TARIFF_RESTRICTION');
 				break;
 
 			case CallAIError::AI_SETTINGS_ERROR:
-				$errorMessage = static::getMessage('CALL_NOTIFY_COPILOT_ERROR_SETTINGS_RESTRICTION_MSGVER_1', [
+				$errorMessage = static::getMessage('CALL_NOTIFY_COPILOT_ERROR_SETTINGS_RESTRICTION', [
 					'#LINK#' => CallAISettings::getHelpUrl(),
 				]);
 				break;
 
 			case CallAIError::AI_NOT_ENOUGH_BAAS_ERROR:
 			case 'AI_ENGINE_ERROR_LIMIT_IS_EXCEEDED':
-				$errorMessage = static::getMessage('CALL_NOTIFY_COPILOT_ERROR_ERROR_LIMIT_BAAS_MSGVER_1', [
+				$errorMessage = static::getMessage('CALL_NOTIFY_COPILOT_ERROR_ERROR_LIMIT_BAAS', [
 					'#LINK#' => CallAIBaasService::getBaasUrl(),
 				]);
 				break;
@@ -115,13 +113,13 @@ class ChatMessage extends CallChatMessage
 						}
 					}
 					$errorMessage = $hasAdmin
-						? static::getMessage('CALL_NOTIFY_COPILOT_ERROR_AGREEMENT_RESTRICTION_B24_ADMIN_MSGVER_1')
-						: static::getMessage('CALL_NOTIFY_COPILOT_ERROR_AGREEMENT_RESTRICTION_B24_MSGVER_1');
+						? static::getMessage('CALL_NOTIFY_COPILOT_ERROR_AGREEMENT_RESTRICTION_B24_ADMIN', ['#LINK#' => '/'])
+						: static::getMessage('CALL_NOTIFY_COPILOT_ERROR_AGREEMENT_RESTRICTION_B24');
 				}
 				else
 				{
 					//box
-					$errorMessage = static::getMessage('CALL_NOTIFY_COPILOT_ERROR_AGREEMENT_RESTRICTION_BOX_MSGVER_1', [
+					$errorMessage = static::getMessage('CALL_NOTIFY_COPILOT_ERROR_AGREEMENT_RESTRICTION_BOX', [
 						'#LINK#' => CallAISettings::getAgreementUrl(),
 					]);
 				}
@@ -133,40 +131,20 @@ class ChatMessage extends CallChatMessage
 
 	public static function generateOverviewMessage(int $callId, OutcomeCollection $outcomeCollection, Chat $chat): ?Message
 	{
-		// Pick the latest outcome with content per type
-		$overview = null;
-		$evaluation = null;
-		$insights = null;
-		foreach ($outcomeCollection as $outcome)
-		{
-			$content = $outcome->getSenseContent();
-			if ($overview === null && $content instanceof Overview && $content->hasContent())
-			{
-				$overview = $content;
-			}
-			elseif ($evaluation === null && $content instanceof Evaluation && $content->hasContent())
-			{
-				$evaluation = $content;
-			}
-			elseif ($insights === null && $content instanceof Insights && $content->hasContent())
-			{
-				$insights = $content;
-			}
-			if ($overview && $evaluation && $insights)
-			{
-				break;
-			}
-		}
+		/** @var Overview $overview */
+		$overview = $outcomeCollection->getOutcomeByType(SenseType::OVERVIEW->value)?->getSenseContent();
 		if (!$overview)
 		{
 			return null;
 		}
+		/** @var Evaluation $evaluation */
+		$evaluation = $outcomeCollection->getOutcomeByType(SenseType::EVALUATION->value)?->getSenseContent();
 
 		$hostUrl = UrlManager::getInstance()->getHostUrl();
 
 		$call = \Bitrix\Call\Call\Registry::getCallWithId($callId);
 
-		$message = self::makeMessageWithCallLink('CALL_NOTIFY_TASK_COMPLETE_MSGVER_1', $callId, $chat);
+		$message = self::makeMessageWithCallLink('CALL_NOTIFY_TASK_COMPLETE', $callId, $chat);
 
 		$attach = new \CIMMessageParamAttach();
 		$attach->SetColor(self::COPILOT_COLOR);
@@ -208,7 +186,7 @@ class ChatMessage extends CallChatMessage
 		}
 
 		$efficiencyValue = -1;
-		if ($evaluation instanceof Evaluation && $evaluation->hasContent() && $evaluation->efficiencyValue >= 0)
+		if ($evaluation && $evaluation->efficiencyValue >= 0)
 		{
 			$efficiencyValue = $evaluation->efficiencyValue;
 		}
@@ -231,7 +209,7 @@ class ChatMessage extends CallChatMessage
 			{
 				$efficiency .= " ($efficiencyDesc)";
 			}
-			$attach->AddMessage('[br][b]' . static::getMessage('CALL_NOTIFY_COPILOT_EFFICIENCY_MSGVER_1', ['#EFFICIENCY#' => $efficiency]) . '[/b]');
+			$attach->AddMessage('[br][b]' . static::getMessage('CALL_NOTIFY_COPILOT_EFFICIENCY', ['#EFFICIENCY#' => $efficiency]) . '[/b]');
 		}
 
 		if ($overview?->agenda)
@@ -311,73 +289,48 @@ class ChatMessage extends CallChatMessage
 			}
 		}
 
-		if ($insights instanceof Insights && $insights->hasContent())
+		/** @var Insights $insights */
+		$insights = $outcomeCollection->getOutcomeByType(SenseType::INSIGHTS->value)?->getSenseContent();
+		if ($insights)
 		{
-			$insightTexts = [];
-			if ($insights->getVersion() > 1)
-			{
-				$transcription = $outcomeCollection->getOutcomeByType(SenseType::TRANSCRIBE->value)?->getSenseContent();
-				$speakerList = $transcription instanceof Transcription
-					? $transcription->prepareSpeakersList(0)
-					: [];
-
-				$joinedUserIds = [];
-				foreach ($call->getCallUsers() as $userId => $callUser)
-				{
-					if ($callUser->getFirstJoined())
-					{
-						$joinedUserIds[$userId] = true;
-					}
-				}
-
-				foreach ($insights->speakerAnalysis as $analysis)
-				{
-					if (
-						!$analysis->userId
-						|| !isset($speakerList[$analysis->userId])
-						|| !isset($joinedUserIds[$analysis->userId])
-						|| empty($analysis->detailedInsight)
-					)
-					{
-						continue;
-					}
-					$insightTexts[] = $analysis->detailedInsight;
-				}
-			}
-			else
-			{
-				foreach ($insights->insights as $insight)
-				{
-					if (!empty($insight->detailedInsight))
-					{
-						$insightTexts[] = $insight->detailedInsight;
-					}
-				}
-			}
-
-			if (!empty($insightTexts))
+			if (!empty($insights->insights) || !empty($insights->speakerAnalysis))
 			{
 				$attach->AddDelimiter($delimiter);
 				$attach->AddUser([
 					'NAME' => static::getMessage('CALL_NOTIFY_COPILOT_INSIGHTS'),
 					'AVATAR' => $hostUrl.'/bitrix/js/call/images/copilot-message-insights.svg',
 				]);
-				foreach ($insightTexts as $text)
+				if ($insights->getVersion() > 1)
 				{
-					$attach->AddMessage($text . '[br][br]');
-					$attach->AddDelimiter($spacer);
+					foreach ($insights->speakerAnalysis as $analysis)
+					{
+						if (!empty($analysis->detailedInsight))
+						{
+							$attach->AddMessage($analysis->detailedInsight . '[br][br]');
+							$attach->AddDelimiter($spacer);
+						}
+					}
+				}
+				else
+				{
+					foreach ($insights->insights as $insight)
+					{
+						if (!empty($insight->detailedInsight))
+						{
+							$attach->AddMessage($insight->detailedInsight . '[br][br]');
+							$attach->AddDelimiter($spacer);
+						}
+					}
 				}
 			}
 		}
-
-		$transcribeOutcomeId = $outcomeCollection->getOutcomeByType(SenseType::TRANSCRIBE->value)->getId();
 
 		$link = Library::getCallSliderUrl($callId);
 		$attach->AddMessage('[br]'. static::getMessage('CALL_NOTIFY_COPILOT_DETAIL', ['#CALL_DETAIL#' => $link]). '[br]');
 
 		$attach->AddDelimiter(['COLOR' => '#00ace3', 'SIZE' => 400]);
 		$link = CallAISettings::getDisclaimerUrl();
-		$attach->AddMessage('[i]'. static::getMessage('CALL_NOTIFY_COPILOT_DISCLAIMER_MSGVER_1', ['#DISCLAIMER#' => $link]). '[/i]');
+		$attach->AddMessage('[i]'. static::getMessage('CALL_NOTIFY_COPILOT_DISCLAIMER', ['#DISCLAIMER#' => $link]). '[/i]');
 
 		$message
 			->setAttach($attach)
@@ -386,7 +339,6 @@ class ChatMessage extends CallChatMessage
 		$message->getParams()->get(Params::COMPONENT_PARAMS)->setValue([
 			'MESSAGE_TYPE' => NotifyService::MESSAGE_TYPE_AI_OVERVIEW,
 			'CALL_ID' => $callId,
-			'OUTCOME_ID' => $transcribeOutcomeId,
 		]);
 
 		return $message;
@@ -394,13 +346,13 @@ class ChatMessage extends CallChatMessage
 
 	public static function generateTaskCompleteMessage(Outcome $outcome, Chat $chat): ?Message
 	{
-		return self::makeMessageWithCallLink('CALL_NOTIFY_TASK_COMPLETE_MSGVER_1', $outcome->getCallId(), $chat);
+		return self::makeMessageWithCallLink('CALL_NOTIFY_TASK_COMPLETE', $outcome->getCallId(), $chat);
 	}
 
 	public static function generateCallFinishedMessage(Call $call, Chat $chat): ?Message
 	{
 		$callId = $call->getId();
-		$message = self::makeMessageWithCallLink('CALL_NOTIFY_TASK_START_V2_MSGVER_1', $callId, $chat);
+		$message = self::makeMessageWithCallLink('CALL_NOTIFY_TASK_START_V2', $callId, $chat);
 		$message->getParams()->get(Params::COMPONENT_PARAMS)->setValue([
 			'MESSAGE_TYPE' => NotifyService::MESSAGE_TYPE_AI_START,
 			'CALL_ID' => $callId,
@@ -412,7 +364,7 @@ class ChatMessage extends CallChatMessage
 	public static function generateWaitMessage(Call $call, Chat $chat): ?Message
 	{
 		$callId = $call->getId();
-		$message = self::makeMessageWithCallLink('CALL_NOTIFY_TASK_WAIT_MSGVER_1', $callId, $chat);
+		$message = self::makeMessageWithCallLink('CALL_NOTIFY_TASK_WAIT', $callId, $chat);
 		$message->getParams()->get(Params::COMPONENT_PARAMS)->setValue([
 			'MESSAGE_TYPE' => NotifyService::MESSAGE_TYPE_AI_WAIT,
 			'CALL_ID' => $callId,
@@ -423,7 +375,7 @@ class ChatMessage extends CallChatMessage
 
 	public static function generateTaskStartMessage(int $callId, Chat $chat): ?Message
 	{
-		$message = self::makeMessageWithCallLink('CALL_NOTIFY_TASK_START_V2_MSGVER_1', $callId, $chat);
+		$message = self::makeMessageWithCallLink('CALL_NOTIFY_TASK_START_V2', $callId, $chat);
 		$message->getParams()->get(Params::COMPONENT_PARAMS)->setValue([
 			'MESSAGE_TYPE' => NotifyService::MESSAGE_TYPE_AI_START,
 			'CALL_ID' => $callId,
@@ -434,7 +386,7 @@ class ChatMessage extends CallChatMessage
 
 	public static function generateTaskFailedMessage(int $callId, \Bitrix\Main\Error $error, Chat $chat): ?Message
 	{
-		$mess = self::getPhraseWithCallLink('CALL_NOTIFY_TASK_FAILED_MSGVER_1', $callId, $chat);
+		$mess = self::getPhraseWithCallLink('CALL_NOTIFY_TASK_FAILED', $callId, $chat);
 
 		if ($errorMessage = self::getErrorMessage($error, $chat))
 		{
@@ -457,7 +409,7 @@ class ChatMessage extends CallChatMessage
 
 		if (
 			$error instanceof CallAIError
-			&& ($error->recoverable() || $error->isAiGeneratedError())
+			&& $error->recoverable()
 			&& ($errorMessage = static::getMessage('CALL_NOTIFY_COPILOT_CONTINUE'))
 		)
 		{
@@ -549,13 +501,13 @@ class ChatMessage extends CallChatMessage
 		$messages = [];
 		foreach ($trackCollection as $track)
 		{
+			$messageText = $messageText0 . "\n[DISK={$track->getDiskFileId()}]";
+
 			$message = new Message();
-			$message->setMessage($messageText0);
-			$message->markAsSystem(true);
-
-			$file = new FileItem($track->getDiskFileId(), $chat->getId());
-			$message->addFile($file);
-
+			$message->setContextUser($call->getActionUserId() ?: $call->getInitiatorId());
+			$message->setAuthorId($call->getActionUserId() ?: $call->getInitiatorId());
+			$message->setMessage($messageText);
+			$message->uploadFileFromText();
 			$message->getParams()->get(Params::COMPONENT_PARAMS)->setValue([
 				'MESSAGE_TYPE' => NotifyService::MESSAGE_TYPE_AUDIO_RECORD,
 				'CALL_ID' => $callId,
@@ -570,7 +522,6 @@ class ChatMessage extends CallChatMessage
 	protected static function getMessage(string $code, ?array $replace = null): string
 	{
 		Loc::loadMessages(__FILE__);
-		$replace = ($replace ?? []) + ['#COPILOT_NAME#' => CallAISettings::getCopilotName()];
 		return parent::getMessage($code, $replace);
 	}
 }

@@ -1,18 +1,14 @@
 import { Text, Type } from 'main.core';
-import { type BaseEvent, EventEmitter } from 'main.core.events';
+import { BaseEvent, EventEmitter } from 'main.core.events';
 
 import { shallowRef } from 'ui.vue3';
 import { hint, type HintParams } from 'ui.vue3.directives.hint';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import { TextMd, TextXs, TextSm } from 'ui.system.typography.vue';
 import { BMenu, type MenuOptions, type MenuItemOptions } from 'ui.vue3.components.menu';
-import { type VueUploaderAdapter } from 'ui.uploader.vue';
+import type { VueUploaderAdapter } from 'ui.uploader.vue';
 
-import { type UserFieldWidgetOptions } from 'disk.uploader.user-field-widget';
-import {
-	TasksPopupButtonQuote,
-	TYPES_DEFAULT_QUOTE_ACTIONS,
-} from 'tasks.v2.component.tasks-popup-button-quote';
+import type { UserFieldWidgetOptions } from 'disk.uploader.user-field-widget';
 
 import { EventName, Model, Option } from 'tasks.v2.const';
 import { ahaMoments } from 'tasks.v2.lib.aha-moments';
@@ -24,17 +20,13 @@ import { DiskUserFieldWidgetComponent } from 'tasks.v2.component.elements.user-f
 import { userService } from 'tasks.v2.provider.service.user-service';
 import { EntityTypes, fileService, type FileService } from 'tasks.v2.provider.service.file-service';
 import { resultService } from 'tasks.v2.provider.service.result-service';
-import { type ResultModel } from 'tasks.v2.model.results';
-import { type UserModel } from 'tasks.v2.model.users';
+import type { ResultModel } from 'tasks.v2.model.results';
+import type { UserModel } from 'tasks.v2.model.users';
 
 import { resultsMeta } from '../../results-meta';
 
 import './result.css';
 import '../../results.css';
-
-const TYPES_QUOTE_ACTIONS = {
-	MESSAGE: TYPES_DEFAULT_QUOTE_ACTIONS.MESSAGE,
-};
 
 // @vue/component
 export const ResultCardItem = {
@@ -44,7 +36,6 @@ export const ResultCardItem = {
 		UserAvatar,
 		UserFieldWidgetComponent: DiskUserFieldWidgetComponent,
 		EntityCollapsibleText,
-		TasksPopupButtonQuote,
 		TextSm,
 		TextXs,
 		TextMd,
@@ -52,17 +43,12 @@ export const ResultCardItem = {
 	},
 	directives: { hint },
 	inject: {
-		task: {},
 		taskId: {},
 	},
 	props: {
 		resultId: {
 			type: [Number, String],
 			required: true,
-		},
-		isAnySheetShown: {
-			type: Boolean,
-			default: false,
 		},
 	},
 	emits: ['titleClick', 'edit', 'highlightField'],
@@ -84,8 +70,6 @@ export const ResultCardItem = {
 	data(): Object
 	{
 		return {
-			elementAnchorQuote: null,
-			elementScrollContainerQuote: null,
 			opened: false,
 			isMenuShown: false,
 			showResultFromMessageHint: false,
@@ -93,15 +77,6 @@ export const ResultCardItem = {
 		};
 	},
 	computed: {
-		actionsQuote(): []
-		{
-			const actionQuoteMessage = {
-				type: TYPES_QUOTE_ACTIONS.MESSAGE,
-				chatId: this.task.chatId,
-			};
-
-			return [actionQuoteMessage];
-		},
 		result(): ResultModel
 		{
 			return this.$store.getters[`${Model.Results}/getById`](this.resultId);
@@ -218,8 +193,6 @@ export const ResultCardItem = {
 	mounted(): void
 	{
 		EventEmitter.subscribe(EventName.ResultFromMessageAdded, this.handleResultFromMessageAdded);
-		this.elementAnchorQuote = this.$refs.collapsible.$el.parentNode?.querySelector('.tasks-card-entity-collapsible-text');
-		this.elementScrollContainerQuote = this.elementAnchorQuote?.closest('.tasks-full-card-content');
 	},
 	beforeUnmount(): void
 	{
@@ -248,11 +221,6 @@ export const ResultCardItem = {
 			}
 
 			this.$emit('highlightField');
-
-			if (this.isAnySheetShown || !this.hasMenuItems)
-			{
-				return;
-			}
 
 			if (!ahaMoments.shouldShow(Option.AhaResultFromMessagePopup))
 			{
@@ -305,21 +273,20 @@ export const ResultCardItem = {
 					/>
 					<BMenu v-if="isMenuShown" :options="menuOptions" @close="isMenuShown = false"/>
 					<Hint
-						v-if="showResultFromMessageHint && hasMenuItems"
+						v-if="showResultFromMessageHint"
 						:bindElement="$refs.moreIcon.$el"
 						:options="{
 							closeIcon: true,
 							offsetLeft: 10,
 							minWidth: 340,
 							maxWidth: 340,
-							focusTrap: { initialFocus: false },
 							bindOptions: {
 								forceBindPosition: true,
 							},
 						}"
 						@close="handleResultFromMessageHintClose"
 					>
-						<div class="tasks-field-results-hint-info --from-message">
+						<div class="tasks-field-results-hint-info">
 							<TextMd className="tasks-field-results-hint-info-text">
 								{{ loc('TASKS_V2_RESULT_AHA_RESULT_FROM_MESSAGE') }}
 							</TextMd>
@@ -367,13 +334,6 @@ export const ResultCardItem = {
 					<UserFieldWidgetComponent :uploaderAdapter :widgetOptions/>
 				</div>
 			</div>
-			<TasksPopupButtonQuote
-				v-if="elementAnchorQuote"
-				:isQuoteTrimmed="true"
-				:elementAnchor="elementAnchorQuote"
-				:elementScrollContainer="elementScrollContainerQuote"
-				:actions="actionsQuote"
-			/>
 		</div>
 	`,
 };

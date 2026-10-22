@@ -21,14 +21,12 @@ class StateService
 
 	}
 
-	public function set(State $state, int $userId): ?array
+	public function set(State $state, int $userId): void
 	{
-		$deadlineUserOption = null;
-
 		if ($state->defaultDeadline !== null)
 		{
 			$state->defaultDeadline->userId = $userId;
-			$deadlineUserOption = $this->defaultDeadlineService->set($state->defaultDeadline);
+			$this->defaultDeadlineService->set($state->defaultDeadline);
 		}
 
 		$flags = new StateFlags(
@@ -39,8 +37,6 @@ class StateService
 		);
 
 		$this->stateFlagsService->set($flags, OptionDictionary::StateFlags, $userId);
-
-		return $deadlineUserOption;
 	}
 
 	public function get(int $userId): ?State

@@ -4,25 +4,17 @@ declare(strict_types=1);
 
 namespace Bitrix\Crm\MessageSender\UI;
 
-use Bitrix\Crm\Integration\AI\AIManager;
-use Bitrix\Crm\Integration\AI\Enum\GlobalSetting;
-use Bitrix\Crm\Item;
-use Bitrix\Crm\ItemIdentifier;
-use Bitrix\Crm\MessageSender\Channel\Correspondents\ToRepository;
+use Bitrix\Crm\MessageSender\Channel;
+use Bitrix\Crm\MessageSender\SenderRepository;
+use Bitrix\Crm\MessageSender\UI\ConnectionsSlider\Section;
+use Bitrix\Crm\MessageSender\UI\Editor\ContentProvider;
+use Bitrix\Crm\MessageSender\UI\Editor\Context;
+use Bitrix\Crm\MessageSender\UI\Editor\Preferences;
+use Bitrix\Crm\MessageSender\UI\Editor\Scene;
+use Bitrix\Crm\MessageSender\UI\Editor\ViewChannel;
 use Bitrix\Crm\MessageSender\UI\Factory\Registry;
-use Bitrix\Crm\Multifield\Type\Phone;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Traits\Singleton;
-use Bitrix\Main\DI\ServiceLocator;
-use Bitrix\Main\Loader;
-use Bitrix\Main\ORM\Objectify\EntityObject;
-use Bitrix\MessageService\Public\UI\MessageEditor\Channel\To;
-use Bitrix\MessageService\Public\UI\MessageEditor\ContentProvider;
-use Bitrix\MessageService\Public\UI\MessageEditor\ContentProvider\Copilot;
-use Bitrix\MessageService\Public\UI\MessageEditor\ContentProvider\Files;
-use Bitrix\MessageService\Public\UI\MessageEditor\Context;
-use Bitrix\MessageService\Public\UI\MessageEditor\Scene;
-use Bitrix\MessageService\Public\UI\MessageEditor\ViewChannel;
 
 final class Factory
 {
@@ -32,29 +24,78 @@ final class Factory
 
 	private function __construct()
 	{
-		$this->registry = ServiceLocator::getInstance()->get(Registry::class);
+		$this->registry = Registry::getInstance();
 	}
 
-	public function createEditor(Scene $scene, Context $context): \Bitrix\MessageService\Public\UI\MessageEditor\Editor
+	public function createConnectionsSlider(?int $userId = null): ConnectionsSlider
 	{
-		$factory = ServiceLocator::getInstance()->get('messageservice.public.ui.factory');
-		$editor = $factory->createEditor($scene, $context);
+		$userId ??= Container::getInstance()->getContext()->getUserId();
 
-		$editor->setToList($this->getToList($context));
-		$editor->setContentProviders(
-			$this->getContentProviders($context, $editor->getViewChannels() ?? [])
+		$channels = $this->getAllGenericChannels($userId);
+		$sections = $this->getAllConnectionsSliderSections($channels);
+		$pages = $this->getAllConnectionsSliderPages($sections);
+
+		return new ConnectionsSlider($pages);
+	}
+
+	/**
+	 * Creates a fully loaded and ready to use Editor instance. You'll need to define only the renderTo element.
+	 *
+	 * @param Scene $scene Where the editor will be used
+	 * @param Context $context
+	 *
+	 * @return Editor
+	 */
+	public function createEditor(Scene $scene, Context $context): Editor
+	{
+		if ($context->getItemIdentifier())
+		{
+			$repo = Channel\ChannelRepository::createWithPermissions(
+				$context->getItemIdentifier(),
+				$context->getUserId(),
+			);
+
+			$channels = $repo->getAll();
+		}
+		else
+		{
+			$channels = $this->getAllGenericChannels($context->getUserId());
+		}
+
+		$viewChannels = $this->getAllEditorViewChannels($channels);
+
+		if ($context->getEntityTypeId() !== null && !Container::getInstance()->getFactory($context->getEntityTypeId())?->isDocumentGenerationSupported())
+		{
+			$viewChannels = array_filter(
+				$viewChannels,
+				static fn(ViewChannel $vc) => !$vc->getBackend()->isTemplatesBased(),
+			);
+		}
+
+		$sceneViewChannels = $scene->filterViewChannels($viewChannels);
+
+		$promoBanners = null;
+		if ($this->shouldShowPromoInEditor($viewChannels))
+		{
+			$promoBanners = $this->getAllEditorPromoBanners($sceneViewChannels);
+		}
+
+		$onlyConnectedViewChannels = array_filter(
+			$sceneViewChannels,
+			static fn(ViewChannel $vc) => $vc->isConnected(),
 		);
 
-		return $editor;
+		return (new Editor($scene, $context))
+			->setDynamicLoad(false)
+			->setViewChannels(array_values($onlyConnectedViewChannels))
+			->setPromoBanners($promoBanners)
+			->setContentProviders($this->getAllContentProviders($context))
+			->setPreferences($this->getPreferences($scene, $context))
+		;
 	}
 
 	public function getScene(string $sceneId): ?Scene
 	{
-		if (!Loader::includeModule('messageservice'))
-		{
-			return null;
-		}
-
 		foreach ($this->registry->getScenes() as $scene)
 		{
 			if ($scene->getId() === $sceneId)
@@ -67,133 +108,175 @@ final class Factory
 	}
 
 	/**
-	 * @param ViewChannel[] $viewChannels
-	 * @return ContentProvider[]
+	 * @param Channel[] $channels
+	 * @return Section[]
 	 */
-	private function getContentProviders(Context $context, array $viewChannels): array
+	private function getAllConnectionsSliderSections(array $channels): array
 	{
-		$canSendMessage = !empty(array_filter(
-			$viewChannels,
-			static fn(ViewChannel $vc): bool => $vc->isConnected()
-		));
+		$allSections = [];
 
-		return [
-			new Files(),
-			new Copilot([
-				'isLocked' => !AIManager::isEnabledInGlobalSettings(GlobalSetting::MessageSenderEditor),
-				'moduleId' => 'crm',
-				'category' => Loader::includeModule('ai') ? \Bitrix\AI\SharePrompt\Enums\Category::CRM_MESSAGE_EDITOR->value : null,
-				'contextId' => 'crm.messagesender.editor',
-			]),
-			new Editor\ContentProvider\CrmValues($context),
-			new Editor\ContentProvider\SalesCenter($context, $canSendMessage),
-			new Editor\ContentProvider\Documents($context),
-		];
-	}
-
-	private function getToList(Context $context): array
-	{
-		$entityTypeId = $context->getCustomDataInt('entityTypeId');
-		$entityId = $context->getCustomDataInt('entityId');
-		$categoryId = $context->getCustomDataInt('categoryId');
-
-		if ($entityTypeId === null || $entityId === null)
+		$remainingChannels = $channels;
+		foreach ($this->registry->getProviders() as $provider)
 		{
-			return [];
-		}
-
-		$itemIdentifier = ItemIdentifier::createByParams(
-			$entityTypeId,
-			$entityId,
-			$categoryId,
-		);
-
-		if (!$itemIdentifier)
-		{
-			return [];
-		}
-
-		$allCrmTo = ToRepository::create($itemIdentifier)
-			->setUserId($context->getUserId())
-			->getListByType(Phone::ID)
-		;
-
-		$titlesMap = $this->getTitleMap($allCrmTo);
-
-		$toList = [];
-		foreach ($allCrmTo as $crmTo)
-		{
-			$address = $crmTo->getAddress();
-			$addressSource = $crmTo->getAddressSource();
-
-			$title = $titlesMap[$addressSource->getEntityTypeId()][$addressSource->getEntityId()] ?? '';
-
-			$entityTypeName = (string)\CCrmOwnerType::ResolveName($addressSource->getEntityTypeId());
-			$avatar = '/bitrix/js/crm/messagesender/editor/images/' . strtolower($entityTypeName) . '.svg';
-
-			$to = To::fromArray([
-				'id' => (string)$address->getId(),
-				'value' => $address->getValue(),
-				'appearance' => [
-					'caption' => $title . ' ' . $address->getValueFormatted(),
-					'title' => $title,
-					'subtitle' => $address->getValueFormatted() . ', ' . $address->getValueTypeCaption(),
-					'avatar' => $avatar,
-				],
-				'customData' => [
-					'addressSource' => [
-						'entityTypeId' => $addressSource->getEntityTypeId(),
-						'entityId' => $addressSource->getEntityId(),
-					],
-				],
-			]);
-
-			if ($to !== null)
+			if (empty($remainingChannels))
 			{
-				$toList[] = $to;
+				break;
 			}
+
+			[$sections, $usedChannels] = $provider->createConnectionsSliderSections($remainingChannels);
+
+			$allSections = [...$allSections, ...$sections];
+			$remainingChannels = array_filter(
+				$remainingChannels,
+				static fn(Channel $channel) => !in_array($channel, $usedChannels, true),
+			);
 		}
 
-		return $toList;
+		return $allSections;
 	}
 
 	/**
-	 * @param \Bitrix\Crm\MessageSender\Channel\Correspondents\To[] $toList
-	 * @return array<int, array<int, string>> [entityTypeId => [entityId => title]]
+	 * @return Channel[]
 	 */
-	private function getTitleMap(array $toList): array
+	private function getAllGenericChannels(int $userId): array
 	{
-		$idMap = [];
-		foreach ($toList as $to)
+		$channels = [];
+		foreach (SenderRepository::getAllImplementationsList() as $sender)
 		{
-			$idMap[$to->getAddressSource()->getEntityTypeId()][$to->getAddressSource()->getEntityId()] = $to->getAddressSource()->getEntityId();
+			// todo hack? what if sender checks that To is not empty?
+			$channels = [
+				...$channels,
+				...$sender::getChannelsList([], $userId),
+			];
 		}
 
-		$addressSourcesData = [];
-		foreach ($idMap as $entityTypeId => $entityIds)
+		return $channels;
+	}
+
+	/**
+	 * @param Channel[] $channels
+	 * @return ViewChannel[]
+	 */
+	private function getAllEditorViewChannels(array $channels): array
+	{
+		$allViewChannels = [];
+
+		$remainingChannels = $channels;
+		foreach ($this->registry->getProviders() as $provider)
 		{
-			$broker = Container::getInstance()->getEntityBroker($entityTypeId);
-			$factory = Container::getInstance()->getFactory($entityTypeId);
-			if (!$broker || !$factory || !\CCrmOwnerType::isUseFactoryBasedApproach($entityTypeId))
+			if (empty($remainingChannels))
 			{
-				continue;
+				break;
 			}
 
-			foreach ($broker->getBunchByIds($entityIds) as $item)
-			{
-				if ($item instanceof EntityObject)
-				{
-					$item = $factory->getItemByEntityObject($item);
-				}
-				if (!($item instanceof Item))
-				{
-					continue;
-				}
+			[$viewChannels, $usedChannels] = $provider->createEditorViewChannels($remainingChannels);
 
-				$addressSourcesData[$entityTypeId][$item->getId()] = $item->getHeading();
+			$allViewChannels = [...$allViewChannels, ...$viewChannels];
+			$remainingChannels = array_filter(
+				$remainingChannels,
+				static fn(Channel $channel) => !in_array($channel, $usedChannels, true),
+			);
+		}
+
+		return $allViewChannels;
+	}
+
+	/**
+	 * @param ViewChannel[] $viewChannels
+	 *
+	 * @return bool
+	 */
+	private function shouldShowPromoInEditor(array $viewChannels): bool
+	{
+		foreach ($viewChannels as $viewChannel)
+		{
+			if ($viewChannel->isPromo() && $viewChannel->isConnected())
+			{
+				return false;
 			}
 		}
 
-		return $addressSourcesData;
+		return true;
+	}
+
+	private function getAllEditorPromoBanners(array $viewChannels): array
+	{
+		$promoBanners = [];
+		foreach ($this->registry->getProviders() as $handler)
+		{
+			$promoBanners = [
+				...$promoBanners,
+				...$handler->createEditorPromoBanners($viewChannels),
+			];
+		}
+
+		return $promoBanners;
+	}
+
+	private function getAllConnectionsSliderPages(array $sections): array
+	{
+		$pages = [];
+		foreach ($this->registry->getPageImplementations() as $pageClass)
+		{
+			/** @var class-string<ConnectionsSlider\Page> $pageClass */
+			$page = $pageClass::create($sections);
+			if ($page !== null)
+			{
+				$pages[] = $page;
+			}
+		}
+
+		return $pages;
+	}
+
+	/**
+	 * @return array<ContentProvider>
+	 */
+	private function getAllContentProviders(Context $context): array
+	{
+		$providers = [];
+		foreach ($this->registry->getContentProviderImplementations() as $class)
+		{
+			$providers[] = new $class($context);
+		}
+
+		return $providers;
+	}
+
+	private function getPreferences(Scene $scene, Context $context): ?Preferences
+	{
+		$preferences = \CUserOptions::GetOption('crm', 'crm.messagesender.editor', false, $context->getUserId());
+		if (empty($preferences) || !is_array($preferences))
+		{
+			return null;
+		}
+
+		$json = $preferences[$scene->getId()] ?? null;
+		if (!is_string($json))
+		{
+			return null;
+		}
+
+		try
+		{
+			$fields = \Bitrix\Main\Web\Json::decode($json);
+		}
+		catch (\Bitrix\Main\ArgumentException)
+		{
+			return null;
+		}
+
+		if (!is_array($fields))
+		{
+			return null;
+		}
+
+		$preferencesObject = new Preferences($fields);
+		if ($preferencesObject->hasValidationErrors())
+		{
+			return null;
+		}
+
+		return $preferencesObject;
 	}
 }

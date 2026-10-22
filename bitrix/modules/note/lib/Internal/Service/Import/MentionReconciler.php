@@ -88,7 +88,7 @@ class MentionReconciler
 				elseif ($replacement['targetCollectionId'] !== null)
 				{
 					$externalLink = "{$baseUrl}/collection/{$externalId}";
-					$internalLink = "/note/workspace/{$replacement['targetCollectionId']}/";
+					$internalLink = "/note/collection/{$replacement['targetCollectionId']}/";
 				}
 				else
 				{

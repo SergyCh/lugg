@@ -1,14 +1,8 @@
 type InternalNoteLink =
 	| { type: 'document', id: number, hash?: string }
-	| { type: 'collection', id: number, hash?: string }
 	| { type: 'anchor', hash: string };
 
-// `/note` prefix is optional: the SPA is mounted on base `/note/`, so `/document/{id}/` and
-// `/note/document/{id}/` denote the same internal document link (user-typed short form must not reload).
-const DOCUMENT_PATH_PATTERN = /^(?:\/note)?\/document\/(\d+)\/?$/;
-// Real collection route is `/workspace/{id}/` (app/src/router/routes.js); `/collection/{id}/` is a
-// dead route that never existed but is already saved in some documents, so it's kept as a legacy alias.
-const COLLECTION_PATH_PATTERN = /^(?:\/note)?\/(?:workspace|collection)\/(\d+)\/?$/;
+const DOCUMENT_PATH_PATTERN = /^\/note\/document\/(\d+)\/?$/;
 
 function resolveCurrentOrigin(): string | null
 {
@@ -20,28 +14,6 @@ function resolveCurrentOrigin(): string | null
 	const origin = window.location.origin;
 
 	return typeof origin === 'string' && origin !== '' ? origin : null;
-}
-
-export function buildInternalDocumentUrl(
-	documentId: mixed,
-	{ absolute = false, origin }: { absolute?: boolean, origin?: string | null } = {},
-): string
-{
-	const id = Number(documentId);
-	if (!Number.isInteger(id) || id <= 0)
-	{
-		return '';
-	}
-
-	const path = `/note/document/${id}/`;
-	if (!absolute)
-	{
-		return path;
-	}
-
-	const currentOrigin = origin === undefined ? resolveCurrentOrigin() : origin;
-
-	return currentOrigin ? `${currentOrigin}${path}` : '';
 }
 
 function extractPathname(href: string, currentOrigin: string | null): string | null
@@ -115,33 +87,19 @@ export function parseInternalNoteLink(href: mixed, origin?: string | null): Inte
 		return null;
 	}
 
-	const documentMatch = DOCUMENT_PATH_PATTERN.exec(pathname);
-	if (documentMatch)
+	const match = DOCUMENT_PATH_PATTERN.exec(pathname);
+	if (!match)
 	{
-		const id = Number(documentMatch[1]);
-		if (!Number.isInteger(id) || id <= 0)
-		{
-			return null;
-		}
-
-		const hash = extractHash(href);
-
-		return hash === '' ? { type: 'document', id } : { type: 'document', id, hash };
+		return null;
 	}
 
-	const collectionMatch = COLLECTION_PATH_PATTERN.exec(pathname);
-	if (collectionMatch)
+	const id = Number(match[1]);
+	if (!Number.isInteger(id) || id <= 0)
 	{
-		const id = Number(collectionMatch[1]);
-		if (!Number.isInteger(id) || id <= 0)
-		{
-			return null;
-		}
-
-		const hash = extractHash(href);
-
-		return hash === '' ? { type: 'collection', id } : { type: 'collection', id, hash };
+		return null;
 	}
 
-	return null;
+	const hash = extractHash(href);
+
+	return hash === '' ? { type: 'document', id } : { type: 'document', id, hash };
 }

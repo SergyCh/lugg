@@ -2,7 +2,6 @@ import { User } from '../user/user';
 
 // @vue/component
 export const Users = {
-	name: 'TaskUsers',
 	components: {
 		User,
 	},
@@ -51,22 +50,6 @@ export const Users = {
 			type: Boolean,
 			default: false,
 		},
-		ariaLabel: {
-			type: String,
-			default: '',
-		},
-		ariaHaspopup: {
-			type: String,
-			default: '',
-		},
-		ariaExpanded: {
-			type: Boolean,
-			default: null,
-		},
-		clearAriaLabel: {
-			type: String,
-			default: '',
-		},
 	},
 	emits: ['edit', 'remove'],
 	computed: {
@@ -83,25 +66,17 @@ export const Users = {
 				'--overflow': fromPopup,
 			}"
 		>
-			<template v-for="(userId, index) in userIds" :key="userId">
+			<template v-for="userId in userIds">
 				<User
 					:taskId
 					:userId
 					:forceEdit
 					:canAdd="canAdd && single"
 					:withClear="!single && !inline && (canRemove || userId === removableUserId)"
-					:clearAriaLabel
 					:withMenu="showMenu && isEdit && (canRemove || removableUserId === userId)"
-					:ariaLabel
-					:ariaHaspopup
-					:ariaExpanded
 					@edit="$emit('edit')"
 					@remove="$emit('remove', userId)"
-				>
-					<template v-slot="slotProps">
-						<slot name="user" :userId="userId" :index="index" v-bind="slotProps"/>
-					</template>
-				</User>
+				/>
 			</template>
 		</div>
 	`,

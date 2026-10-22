@@ -12,7 +12,7 @@ class Order implements PermissionEntity
 	private function permissions(): array
 	{
 		return array_merge(
-			PermissionAttrPresets::crmEntityPresetAutomation(\Bitrix\Crm\Security\Controller\Order::enabled()),
+			PermissionAttrPresets::crmEntityPresetAutomation(),
 			PermissionAttrPresets::crmEntityKanbanHideSum(),
 		);
 	}

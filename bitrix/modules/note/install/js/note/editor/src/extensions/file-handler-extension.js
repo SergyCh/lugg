@@ -36,21 +36,16 @@ function insertAttachmentNode(editor: Object, payload: Object, position: number 
 	}
 
 	const newNode = schemaNodeType.create(attrs);
-	// Inline result (image) must be wrapped in a paragraph to be legal at the document root.
-	const paragraphType = editor?.state?.schema?.nodes?.paragraph;
-	const nodeToInsert = (newNode.isInline && paragraphType)
-		? paragraphType.create(null, newNode)
-		: newNode;
 	if (Type.isNumber(position))
 	{
-		editor.view.dispatch(editor.state.tr.insert(position, nodeToInsert));
+		editor.view.dispatch(editor.state.tr.insert(position, newNode));
 
-		return nodeToInsert.nodeSize;
+		return newNode.nodeSize;
 	}
 
-	editor.chain().focus().insertContent(nodeToInsert.toJSON()).run();
+	editor.chain().focus().insertContent(newNode.toJSON()).run();
 
-	return nodeToInsert.nodeSize;
+	return newNode.nodeSize;
 }
 
 async function uploadOne(

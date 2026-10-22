@@ -2,9 +2,7 @@ import { ajax as Ajax, Runtime } from 'main.core';
 import { EventEmitter } from 'main.core.events';
 import { Popup, PopupManager } from 'main.popup';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
-import { Center as NotificationCenter } from 'ui.notification';
 import type { BitrixVueComponentProps } from 'ui.vue3';
-import { resolveErrorHtml } from 'biconnector.error-message';
 import { DashboardItem } from './components/dashboard-item';
 import { DashboardSelector } from './components/dashboard-selector';
 import { DeletionWarningPopup } from './components/deletion-warning-popup';
@@ -149,8 +147,8 @@ export const App: BitrixVueComponentProps = {
 					});
 				})
 				.catch((response) => {
-					NotificationCenter.notify({
-						content: resolveErrorHtml(response, this.$Bitrix.Loc.getMessage('BI_GROUP_SAVE_ERROR')),
+					BX.UI.Notification.Center.notify({
+						content: response.errors[0]?.message,
 					});
 					this.$store.commit('setIsLoading', false);
 				})

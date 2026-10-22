@@ -10,7 +10,6 @@ export type FullNameFieldType = {
 	role: string,
 	inviteStatus: string,
 	isFirstAdmin: ?boolean,
-	isSystemUser: ?boolean,
 }
 
 export class FullNameField extends BaseField
@@ -18,7 +17,7 @@ export class FullNameField extends BaseField
 	render(params: FullNameFieldType): void
 	{
 		const fullNameContainer = Tag.render`
-			<div class="user-grid_full-name-container">${this.#getFullNameLink(params.fullName, params.profileLink, params.userId)}</div>
+			<div class="user-grid_full-name-container">${this.#getFullNameLink(params.fullName, params.profileLink)}</div>
 		`;
 
 		if (params.position)
@@ -44,11 +43,6 @@ export class FullNameField extends BaseField
 				break;
 		}
 
-		if (params.isSystemUser === true)
-		{
-			Dom.append(this.#getSystemUserLabelContainer(), fullNameContainer);
-		}
-
 		switch (params.inviteStatus)
 		{
 			case 'INVITE_AWAITING_APPROVE':
@@ -64,16 +58,10 @@ export class FullNameField extends BaseField
 		this.appendToFieldNode(fullNameContainer);
 	}
 
-	#getFullNameLink(fullName: string, profileLink: string, userId: number): HTMLElement
+	#getFullNameLink(fullName: string, profileLink: string): HTMLElement
 	{
 		return Tag.render`
-			<a 
-				class="user-grid_full-name-label" 
-				href="${profileLink}" 
-				bx-tooltip-user-id="${userId}" 
-				bx-tooltip-context="b24"
-				bx-tooltip-mini-profile-direction="viewport"
-			>
+			<a class="user-grid_full-name-label" href="${profileLink}">
 				${fullName}
 			</a>
 		`;
@@ -103,22 +91,6 @@ export class FullNameField extends BaseField
 		});
 
 		return label.render();
-	}
-
-	#getSystemUserLabelContainer(): HTMLElement
-	{
-		const label = new Label({
-			text: Loc.getMessage('INTRANET_JS_CONTROL_BALLOON_SYSTEM_USER'),
-			color: LabelColor.LIGHT,
-			fill: true,
-			size: Label.Size.MD,
-			customClass: 'user-grid_label user-grid_system-user-label',
-		});
-
-		const node = label.render();
-		node.dataset.testid = 'intranet-user-grid-system-user-badge';
-
-		return node;
 	}
 
 	#getPositionLabelContainer(position: string): HTMLElement

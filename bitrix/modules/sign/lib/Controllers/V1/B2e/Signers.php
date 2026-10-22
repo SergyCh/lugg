@@ -3,18 +3,13 @@
 namespace Bitrix\Sign\Controllers\V1\B2e;
 
 use Bitrix\Main\Engine\CurrentUser;
-use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
-use Bitrix\Main\Localization\Loc;
 use Bitrix\Sign\Access\ActionDictionary;
-use Bitrix\Sign\Access\Service\SelectorSourceAccessService;
 use Bitrix\Sign\Attribute\ActionAccess;
 use Bitrix\Sign\Engine\Controller;
 use Bitrix\Sign\Operation;
 use Bitrix\Sign\Result\Operation\Member\ValidateEntitySelectorMembersResult;
-use Bitrix\Sign\Service\Integration\Socialnetwork\FeedPostService;
 use Bitrix\Sign\Service\Sign\SignersList\AccessService;
-use Bitrix\Sign\Service\Sign\SignersList\SignerEligibilityService;
 use Bitrix\Sign\Service\SignersListService;
 use Bitrix\Sign\Type\Hr\EntitySelector;
 use Bitrix\Sign\Type\Member\EntityType;
@@ -70,9 +65,7 @@ class Signers extends Controller
 		);
 		$this->addErrorsFromResult($result);
 
-		return [
-			'hasSigners' => !$signersListService->isListEmpty($listId),
-		];
+		return [];
 	}
 
 	public function addSignersToListAction(
@@ -80,7 +73,6 @@ class Signers extends Controller
 		array $members,
 		AccessService $accessService,
 		SignersListService $signersListService,
-		SelectorSourceAccessService $selectorSourceAccessService,
 		bool $excludeRejected = true,
 	): array
 	{
@@ -92,25 +84,15 @@ class Signers extends Controller
 			return [];
 		}
 
-		$validationResult = (new Operation\Member\Validation\ValidateEntitySelectorMembers($members))->launch();
-		if (!$validationResult instanceof ValidateEntitySelectorMembersResult)
+		$result = (new Operation\Member\Validation\ValidateEntitySelectorMembers($members))->launch();
+		if (!$result instanceof ValidateEntitySelectorMembersResult)
 		{
-			$this->addErrorsFromResult($validationResult);
+			$this->addErrorsFromResult($result);
 
 			return [];
 		}
 
-		// Expansion sources come from the request, so the right to read each source must be
-		// checked before its composition is revealed.
-		$sourceAccessResult = $selectorSourceAccessService->checkSelectorEntities($validationResult->entities);
-		if (!$sourceAccessResult->isSuccess())
-		{
-			$this->addAccessDeniedError();
-
-			return [];
-		}
-
-		$result = (new Operation\Member\GetMembersFromUserPartyEntities($validationResult->entities, $excludeRejected))->launch();
+		$result = (new Operation\Member\GetMembersFromUserPartyEntities($result->entities, $excludeRejected))->launch();
 
 		$userMembers = $result->members->filterByEntityTypes(EntityType::USER);
 		$userIds = [];
@@ -146,16 +128,6 @@ class Signers extends Controller
 
 		$userIds = array_keys($userIds);
 
-		// Check the fully expanded set (including users pulled in via signers-list and
-		// sign-document entities) so ineligible members cannot slip in through expansion.
-		$eligibility = (new SignerEligibilityService())->classify($userIds);
-		if ($eligibility->hasIneligibleUsers())
-		{
-			$this->addErrorByMessage(Loc::getMessage('SIGN_CONTROLLERS_V1_B2E_SIGNERS_ERROR_INELIGIBLE_USERS'));
-
-			return [];
-		}
-
 		$currentUserId = (int)CurrentUser::get()->getId();
 
 		if ($currentUserId < 1)
@@ -172,9 +144,7 @@ class Signers extends Controller
 			ignoreDuplicates: true,
 		);
 		$this->addErrorsFromResult($result);
-		return [
-			'hasSigners' => !$signersListService->isListEmpty($listId),
-		];
+		return [];
 	}
 
 	public function copyListAction(
@@ -267,105 +237,13 @@ class Signers extends Controller
 		return [];
 	}
 
-	public function pinListAction(
-		int $listId,
-		AccessService $accessService,
-		SignersListService $signersListService,
-	): ?array
+	private function addAccessDeniedError(): void
 	{
-		return $this->changeListPinState($listId, true, $accessService, $signersListService);
+		\Bitrix\Main\Context::getCurrent()->getResponse()->setStatus(401);
+		$this->addError(new \Bitrix\Main\Error(
+			\Bitrix\Main\Localization\Loc::getMessage('MAIN_ENGINE_FILTER_AUTHENTICATION_ERROR'),
+			'invalid_authentication',
+		));
 	}
 
-	public function unpinListAction(
-		int $listId,
-		AccessService $accessService,
-		SignersListService $signersListService,
-	): ?array
-	{
-		return $this->changeListPinState($listId, false, $accessService, $signersListService);
-	}
-
-	/**
-	 * Recipients of a post in the activity stream for the group. Read access to the list is
-	 * the right: its members are already visible to the user on this screen, and without that
-	 * access the composition of the group must not be given away.
-	 *
-	 * Which employees of the group can receive a post, and whether the group fits one at all,
-	 * is decided by the feed service; here the refusal only becomes an answer of the API.
-	 */
-	public function getFeedRecipientsAction(
-		int $listId,
-		AccessService $accessService,
-		FeedPostService $feedPostService,
-	): ?array
-	{
-		if (!$accessService->hasAccessToRead($listId))
-		{
-			$this->addAccessDeniedError();
-
-			return null;
-		}
-
-		$recipients = $feedPostService->getRecipientCodesForList($listId);
-
-		if ($recipients === null)
-		{
-			$this->addError(new Error(
-				Loc::getMessage(
-					'SIGN_CONTROLLERS_V1_B2E_SIGNERS_ERROR_FEED_RECIPIENTS_LIMIT',
-					['#LIMIT#' => FeedPostService::MAX_RECIPIENT_COUNT],
-				),
-				'FEED_RECIPIENTS_LIMIT_EXCEEDED',
-			));
-
-			return null;
-		}
-
-		return ['recipients' => $recipients];
-	}
-
-	/**
-	 * Pinning is a personal display setting, not a change of the group itself, so read
-	 * access to the list is enough. The user is always taken from the session: accepting
-	 * it from the request would let anyone rewrite another user's pins.
-	 */
-	private function changeListPinState(
-		int $listId,
-		bool $shouldBePinned,
-		AccessService $accessService,
-		SignersListService $signersListService,
-	): ?array
-	{
-		if (!$accessService->hasAccessToRead($listId))
-		{
-			$this->addAccessDeniedError();
-
-			return null;
-		}
-
-		$currentUserId = (int)CurrentUser::get()->getId();
-		if ($currentUserId < 1)
-		{
-			$this->addErrorByMessage('Current user is not authorized');
-
-			return null;
-		}
-
-		if ($shouldBePinned)
-		{
-			$result = $signersListService->pinList($listId, $currentUserId);
-			if (!$result->isSuccess())
-			{
-				$this->addErrorsFromResult($result);
-
-				return null;
-			}
-		}
-		else
-		{
-			$signersListService->unpinList($listId, $currentUserId);
-		}
-
-		return ['pinned' => $shouldBePinned];
-	}
 }

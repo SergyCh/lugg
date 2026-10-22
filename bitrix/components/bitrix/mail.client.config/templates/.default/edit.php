@@ -1,11 +1,5 @@
 <?php
 
-/**
- * @global CMain $APPLICATION
- * @var array $arParams
- * @var array $arResult
- */
-
 use Bitrix\Mail\Helper\LicenseManager;
 use Bitrix\Mail\Helper\Enum\MailboxStatus;
 use Bitrix\Mail\Helper\Mailbox\MailboxSettingsConfig;
@@ -13,15 +7,9 @@ use Bitrix\Main;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Web\Json;
 use Bitrix\Main\Web\Uri;
-use Bitrix\Main\UI\Extension;
-use Bitrix\Main\Loader;
-use Bitrix\Mail\Helper\MailAccess;
-use Bitrix\Mail\Helper\OrphanedMailboxLifecycle;
 
-Extension::load([
+\Bitrix\Main\UI\Extension::load([
 	'mail.setting-selector',
-	'mail.migration-state',
-	'main.loader',
 	'ui.info-helper',
 	'ui.alerts',
 	'ui.forms',
@@ -33,14 +21,14 @@ Extension::load([
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 
-if (CModule::includeModule('bitrix24'))
+if (\CModule::includeModule('bitrix24'))
 {
-	CBitrix24::initLicenseInfoPopupJS();
+	\CBitrix24::initLicenseInfoPopupJS();
 }
 
-Extension::load(['ui.buttons', 'ui.hint']);
-Loader::includeModule('socialnetwork');
-CJsCore::init(array('socnetlogdest', 'popup', 'fx'));
+\Bitrix\Main\UI\Extension::load(['ui.buttons', 'ui.hint']);
+\Bitrix\Main\Loader::includeModule('socialnetwork');
+\CJsCore::init(array('socnetlogdest', 'popup', 'fx'));
 $APPLICATION->setAdditionalCSS('/bitrix/components/bitrix/main.post.form/templates/.default/style.css');
 
 $bodyClass = $APPLICATION->GetPageProperty("BodyClass");
@@ -62,7 +50,7 @@ if ('N' == $_REQUEST['oauth'])
 	unset($settings['oauth']);
 }
 
-$baseUri = (new Uri(Main\Context::getCurrent()->getRequest()->getRequestUri()))->deleteParams(['oauth']);
+$baseUri = \CHTTP::urlDeleteParams(Main\Context::getCurrent()->getRequest()->getRequestUri(), array('oauth'));
 
 if (!empty($mailbox))
 {
@@ -115,7 +103,7 @@ $isCrmSwitcherChecked = !empty($mailbox['__crm']);
 $senderNameBlockHtml = '
 <div class="mail-connect-form-item ui-form-content">
 	<div class="ui-form-row">
-		<div class="ui-form-label">
+		<div class="ui-form-label" data-form-row-hidden="">
 			<label class="ui-ctl ui-ctl-checkbox ui-ctl-w100">
 				<input class="ui-ctl-element mail-connect-form-input mail-connect-form-input-check" type="checkbox"
 					name="fields[use_sender_name]" id="mail_connect_mb_use_sender_name_field" value="Y"
@@ -124,7 +112,7 @@ $senderNameBlockHtml = '
 				<div class="ui-ctl-label-text">' . htmlspecialcharsbx(Loc::getMessage('MAIL_CLIENT_CONFIG_MAILBOX_USE_SENDER_NAME')) . '</div>
 			</label>
 		</div>
-		<div class="mail-connect-form-limit-hidden-input" id="mail-connect-sender-name-fields">
+		<div class="mail-connect-form-limit-hidden-input ui-form-row-hidden">
 			<div class="mail-connect-form-limit-input ui-form-row">
 				<label class="mail-connect-form-label" for="mail_connect_mb_sender_field">' . Loc::getMessage('MAIL_CLIENT_CONFIG_MAILBOX_USERNAME') . '</label>
 				<input class="mail-connect-form-input ui-ctl-element" type="text"
@@ -140,7 +128,6 @@ $senderNameBlockHtml = '
 
 <div class="mail-connect mail-connect-slider">
 	<form id="mail_connect_form" method="POST"
-		<?php if (!empty($mailbox)): ?>style="visibility: hidden;"<?php endif; ?>
 		action="/bitrix/services/main/ajax.php?c=<?=rawurlencode($this->getComponent()->getName()) ?>&action=save&mode=class">
 
 		<?=bitrix_sessid_post() ?>
@@ -151,7 +138,6 @@ $senderNameBlockHtml = '
 			<input type="hidden" name="fields[pass_placeholder]" value="<?=htmlspecialcharsbx($arParams['PASSWORD_PLACEHOLDER']) ?>">
 		<? endif ?>
 
-		<div id="mail-migration-settings-notice" hidden></div>
 		<div class="ui-slider-section">
 			<div class="ui-slider-content-box">
 				<div class="ui-slider-paragraph-2">
@@ -193,7 +179,7 @@ $senderNameBlockHtml = '
 					</div>
 				<? endif ?>
 
-		<div class="mail-connect-section-block" data-mail-connection-settings>
+		<div class="mail-connect-section-block">
 			<? if (!empty($settings['oauth'])): ?>
 				<input type="hidden" name="fields[oauth_uid]" value="<?=htmlspecialcharsbx($settings['oauth']->getStoredUid()) ?>">
 				<input type="hidden" id="mail_connect_mb_oauth_url_field"
@@ -215,7 +201,7 @@ $senderNameBlockHtml = '
 					<div class="mail-connect-email-block" id="mail_connect_mb_oauth_status">
 						<div id="mail-connect-email-inner" class="mail-connect-email-inner">
 							<span class="mail-connect-email-img" id="mail_connect_mb_oauth_status_image"></span>
-							<a class="mail-connect-email-text" title="<?= htmlspecialcharsbx($settings['oauth_user']['email'] ?? ''); ?>" id="mail_connect_mb_oauth_status_email">
+							<a class="mail-connect-email-text" title="<?= htmlspecialcharsbx($settings['oauth_user']['email']); ?>" id="mail_connect_mb_oauth_status_email">
 								<? if (!empty($settings['oauth_user'])) echo htmlspecialcharsbx($settings['oauth_user']['email']); ?>
 							</a>
 						</div>
@@ -223,7 +209,7 @@ $senderNameBlockHtml = '
 							type="button" id="mail_connect_mb_oauth_cancel_btn"><?=Loc::getMessage('MAIL_CLIENT_CONFIG_OAUTH_DISCONNECT') ?></button>
 					</div>
 				</div>
-				<a href="<?= htmlspecialcharsbx((clone $baseUri)->addParams(['oauth' => 'N'])) ?>"
+				<a href="<?= htmlspecialcharsbx(\CHTTP::urlAddParams($baseUri, array('oauth' => 'N'))) ?>"
 					data-slider-ignore-autobinding="true" style="display: none; ">password mode</a>
 
 						<div id="mail-email-oauth" class="ui-alert ui-alert-warning mail-connect-form-item">
@@ -300,7 +286,7 @@ $senderNameBlockHtml = '
 							</div>
 						</div>
 						<? if (!empty($hiddenOAuth)): ?>
-							<a href="<?=htmlspecialcharsbx((clone $baseUri)->addParams(['oauth' => 'Y'])) ?>"
+							<a href="<?=htmlspecialcharsbx(\CHTTP::urlAddParams($baseUri, array('oauth' => 'Y'))) ?>"
 							   data-slider-ignore-autobinding="true" style="display: none; ">oauth mode</a>
 						<? endif ?>
 					<? endif ?>
@@ -331,7 +317,7 @@ $senderNameBlockHtml = '
 						</div>
 					</div>
 				<? elseif (!$isPasswordlessMailbox): ?>
-					<div class="mail-connect-section-block" data-mail-connection-settings>
+					<div class="mail-connect-section-block">
 						<a
 								class="mail-connect-dashed-switch"
 								href="<?=(new Uri($arParams['PATH_TO_MAIL_CONFIG_DIRS']))
@@ -374,39 +360,16 @@ $senderNameBlockHtml = '
 				</div>
 			</div>
 		</div>
-		<?php if (
-			!empty($mailbox)
-			&& MailAccess::hasCurrentUserAdminAccess()
-			&& OrphanedMailboxLifecycle::isOrphan($mailbox)
-		): ?>
-		<div class="ui-slider-section" data-mail-connection-settings>
-			<div class="mail-connect-section-block">
-				<div class="mail-connect-title-block">
-					<div class="mail-connect-title"><?=Loc::getMessage('MAIL_CLIENT_CONFIG_OWNER') ?></div>
-				</div>
-				<div class="mail-connect-option-email mail-connect-form-check-hidden">
-					<div id="mail-owner-selector-container"></div>
-				</div>
-				<input
-					type="hidden"
-					id="mail-owner-id-input"
-					name="fields[owner_id]"
-					value="<?= $arParams['OWNER_ACCESS_CODE'] ?>"
-				>
-			</div>
-		</div>
-		<?php endif; ?>
-
 		<? if (!empty($arParams['IS_SMTP_AVAILABLE'])): ?>
 			<div class="ui-slider-section">
 				<?php $hasSmtpFields = empty($settings['smtp']['server']) || !$settings['smtp']['login'] || !$settings['smtp']['password']; ?>
 				<div id="mail-connect-section-smtp-block" class="mail-connect-section-block mail-connect-section-block-with-switcher">
-					<div class="mail-connect-title-block mail-connect-title-block-with-switcher" data-mail-connection-settings>
+					<div class="mail-connect-title-block mail-connect-title-block-with-switcher">
 						<div class="mail-connect-title"><?=Loc::getMessage('MAIL_CLIENT_CONFIG_SMTP_MSGVER_1') ?></div>
 						<div id="mail-connect-smtp-settings-title"></div>
 					</div>
-					<?= $senderNameBlockHtml ?>
-					<div id="mail-connect-smtp-fields" class="mail-connect-form-items" data-mail-connection-settings>
+					<div class="mail-connect-form-items">
+						<?= $senderNameBlockHtml ?>
 						<div class="mail-connect-form-item ui-form-content">
 							<div class="ui-form-row">
 								<div class="ui-form-label" data-form-row-hidden="">
@@ -745,14 +708,37 @@ $senderNameBlockHtml = '
 			</div>
 		</div>
 
-		<div class="mail-connect-footer mail-connect-footer-fixed" style="visibility: visible;">
+		<?php if (
+			(\Bitrix\Main\Config\Option::get('mail', 'enable_mailbox_owner_change', 'N') === 'Y')
+		&& !empty($mailbox)
+		&& $USER->isAdmin()): ?>
+		<div class="ui-slider-section">
+			<div class="mail-connect-section-block">
+				<div class="mail-connect-title-block">
+					<div class="mail-connect-title"><?=Loc::getMessage('MAIL_CLIENT_CONFIG_OWNER') ?></div>
+				</div>
+				<div class="mail-connect-option-email mail-connect-form-check-hidden">
+					<div id="mail-owner-selector-container"></div>
+				</div>
+				<input
+					type="hidden"
+					id="mail-owner-id-input"
+					name="fields[owner_id]"
+					value="<?= $arParams['OWNER_ACCESS_CODE'] ?>"
+				>
+			</div>
+			</div>
+		</div>
+		<?php endif; ?>
+
+		<div class="mail-connect-footer mail-connect-footer-fixed">
 			<div id="mail_connect_form_error"></div>
 			<div class="mail-connect-footer-container">
 				<button class="ui-btn ui-btn-md ui-btn-success ui-btn-success mail-connect-btn-connect"
-					type="submit" id="mail_connect_save_btn" <?php if (!empty($mailbox)): ?>disabled<?php endif; ?>><?=Loc::getMessage(empty($mailbox) ? 'MAIL_CLIENT_CONFIG_BTN_CONNECT' : 'MAIL_CLIENT_CONFIG_BTN_SAVE') ?></button>
+					type="submit" id="mail_connect_save_btn"><?=Loc::getMessage(empty($mailbox) ? 'MAIL_CLIENT_CONFIG_BTN_CONNECT' : 'MAIL_CLIENT_CONFIG_BTN_SAVE') ?></button>
 				<? if (!empty($mailbox)): ?>
 					<button class="ui-btn ui-btn-md ui-btn ui-btn-danger mail-connect-btn-disconnect"
-						type="button" id="mail_connect_disconnect_btn" data-mail-connection-settings style="display: none;"><?=Loc::getMessage('MAIL_CLIENT_CONFIG_BTN_DISCONNECT') ?></button>
+						type="button" id="mail_connect_disconnect_btn"><?=Loc::getMessage('MAIL_CLIENT_CONFIG_BTN_DISCONNECT') ?></button>
 				<? endif ?>
 				<button class="ui-btn ui-btn-md ui-btn-link mail-connect-btn-cancel"
 					type="reset" id="mail_connect_cancel_btn"><?=Loc::getMessage('MAIL_CLIENT_CONFIG_BTN_CANCEL') ?></button>
@@ -820,7 +806,7 @@ if (empty($mailbox))
 $ownerData = null;
 if (!empty($mailbox['USER_ID']))
 {
-	$user = CUser::GetByID($mailbox['USER_ID'])->Fetch();
+	$user = \CUser::GetByID($mailbox['USER_ID'])->Fetch();
 	if ($user)
 	{
 		$avatarUrl = null;
@@ -836,7 +822,7 @@ if (!empty($mailbox['USER_ID']))
 		$ownerData = [
 			'id' => $user['ID'],
 			'entityId' => 'user',
-			'title' => CUser::FormatName(CSite::getNameFormat(false), $user, true, false),
+			'title' => \CUser::FormatName(\CSite::getNameFormat(false), $user, true, false),
 			'avatar' => $avatarUrl,
 		];
 	}
@@ -873,8 +859,6 @@ $arJsParams = [
 	'crmQueueValueContainerId' => $crmQueueValueContainerId,
 	'serviceName' => $settings['name'],
 	'isNewMailbox' => empty($mailbox),
-	'mailboxId' => (int)($mailbox['ID'] ?? 0),
-	'formError' => Loc::getMessage('MAIL_CLIENT_FORM_ERROR'),
 ];
 ?>
 <script>
@@ -919,7 +903,6 @@ $arJsParams = [
 				dialogOptions: {
 					context: 'MAIL_CLIENT_CONFIG_OWNER',
 					preselectedItems: preselectedItems,
-					undeselectedItems: preselectedItems,
 					entities: [{
 						id: 'user',
 						options: {
@@ -931,13 +914,16 @@ $arJsParams = [
 						'Item:onSelect': function (event) {
 							const selectedItem = event.getData().item;
 							ownerInputNode.value = 'U' + selectedItem.getId();
-							selectedItem.setDeselectable(false);
 						}
+					}
+				},
+				events: {
+					'onBeforeTagRemove': function () {
+						ownerInputNode.value = '';
 					}
 				}
 			});
 
-			BX.MailClientConfig.Edit.ownerSelector = tagSelector;
 			tagSelector.renderTo(ownerContainerNode);
 		};
 
@@ -947,8 +933,8 @@ $arJsParams = [
 
 			BX.MailClientConfig.Edit.init = (function(originalInit) {
 				return function(params) {
-					initOwnerSelector(params);
 					originalInit.apply(this, arguments);
+					initOwnerSelector(params);
 				};
 			})(BX.MailClientConfig.Edit.init);
 		}
@@ -960,21 +946,21 @@ $arJsParams = [
 
 
 	BX.message({
-		'MAIL_CLIENT_CONFIG_IMAP_DIRS_TITLE': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_TITLE')) ?>',
-		'MAIL_CLIENT_CONFIG_IMAP_DIRS_SYNC': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_SYNC')) ?>',
-		'MAIL_CLIENT_CONFIG_IMAP_DIRS_FOR': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_FOR')) ?>',
-		'MAIL_CLIENT_CONFIG_IMAP_DIRS_OUTCOME': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_OUTCOME')) ?>',
-		'MAIL_CLIENT_CONFIG_IMAP_DIRS_TRASH': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_TRASH')) ?>',
-		'MAIL_CLIENT_CONFIG_IMAP_DIRS_SPAM': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_SPAM')) ?>',
-		'MAIL_CLIENT_CONFIG_IMAP_DIRS_EMPTY_DEFAULT': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_EMPTY_DEFAULT')) ?>',
-		'MAIL_CLIENT_CONFIG_IMAP_DIRS_BTN_SAVE': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_BTN_SAVE')) ?>',
-		'MAIL_CLIENT_CONFIG_IMAP_DIRS_BTN_CANCEL': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_BTN_CANCEL')) ?>',
-		'MAIL_MAILBOX_LICENSE_SHARED_LIMIT_BODY': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_MAILBOX_LICENSE_SHARED_LIMIT_BODY', array('#LIMIT#' => LicenseManager::getSharedMailboxesLimit()))) ?>',
-		'MAIL_MAILBOX_LICENSE_SHARED_LIMIT_TITLE': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_MAILBOX_LICENSE_SHARED_LIMIT_TITLE')) ?>',
-		'MAIL_CONFIG_OAUTH_ERROR_TOUR_TITLE': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CONFIG_OAUTH_ERROR_TOUR_TITLE')) ?>',
-		'MAIL_CONFIG_OAUTH_ERROR_TOUR_TEXT': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CONFIG_OAUTH_ERROR_TOUR_TEXT')) ?>',
-		'MAIL_CONFIG_PASSWORD_ERROR_TOUR_TITLE': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CONFIG_PASSWORD_ERROR_TOUR_TITLE')) ?>',
-		'MAIL_CONFIG_PASSWORD_ERROR_TOUR_TEXT': '<?=CUtil::jsEscape(Loc::getMessage('MAIL_CONFIG_PASSWORD_ERROR_TOUR_TEXT')) ?>',
+		'MAIL_CLIENT_CONFIG_IMAP_DIRS_TITLE': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_TITLE')) ?>',
+		'MAIL_CLIENT_CONFIG_IMAP_DIRS_SYNC': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_SYNC')) ?>',
+		'MAIL_CLIENT_CONFIG_IMAP_DIRS_FOR': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_FOR')) ?>',
+		'MAIL_CLIENT_CONFIG_IMAP_DIRS_OUTCOME': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_OUTCOME')) ?>',
+		'MAIL_CLIENT_CONFIG_IMAP_DIRS_TRASH': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_TRASH')) ?>',
+		'MAIL_CLIENT_CONFIG_IMAP_DIRS_SPAM': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_SPAM')) ?>',
+		'MAIL_CLIENT_CONFIG_IMAP_DIRS_EMPTY_DEFAULT': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_EMPTY_DEFAULT')) ?>',
+		'MAIL_CLIENT_CONFIG_IMAP_DIRS_BTN_SAVE': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_BTN_SAVE')) ?>',
+		'MAIL_CLIENT_CONFIG_IMAP_DIRS_BTN_CANCEL': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CLIENT_CONFIG_IMAP_DIRS_BTN_CANCEL')) ?>',
+		'MAIL_MAILBOX_LICENSE_SHARED_LIMIT_BODY': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_MAILBOX_LICENSE_SHARED_LIMIT_BODY', array('#LIMIT#' => LicenseManager::getSharedMailboxesLimit()))) ?>',
+		'MAIL_MAILBOX_LICENSE_SHARED_LIMIT_TITLE': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_MAILBOX_LICENSE_SHARED_LIMIT_TITLE')) ?>',
+		'MAIL_CONFIG_OAUTH_ERROR_TOUR_TITLE': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CONFIG_OAUTH_ERROR_TOUR_TITLE')) ?>',
+		'MAIL_CONFIG_OAUTH_ERROR_TOUR_TEXT': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CONFIG_OAUTH_ERROR_TOUR_TEXT')) ?>',
+		'MAIL_CONFIG_PASSWORD_ERROR_TOUR_TITLE': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CONFIG_PASSWORD_ERROR_TOUR_TITLE')) ?>',
+		'MAIL_CONFIG_PASSWORD_ERROR_TOUR_TEXT': '<?=\CUtil::jsEscape(Loc::getMessage('MAIL_CONFIG_PASSWORD_ERROR_TOUR_TEXT')) ?>',
 	});
 
 
@@ -1003,11 +989,6 @@ $arJsParams = [
 
 			emailOauthField.onchange = function()
 			{
-				if (BX.MailClientConfig.Edit.isConnectionSettingsLocked())
-				{
-					return;
-				}
-				const revision = BX.MailClientConfig.Edit.migrationState?.getRevision();
 				BX.show(oauthWaitIcon);
 				BX.ajax.runComponentAction('bitrix:mail.client.config', 'checkAvailabilityEMail', {
 					mode: 'class',
@@ -1018,11 +999,6 @@ $arJsParams = [
 					}
 				}).then(
 					function(response) {
-						if (BX.MailClientConfig.Edit.isConnectionSettingsLocked()
-							|| revision !== BX.MailClientConfig.Edit.migrationState?.getRevision())
-						{
-							return;
-						}
 						BX.hide(oauthWaitIcon);
 						if (response['data'] === false)
 						{
@@ -1041,17 +1017,11 @@ $arJsParams = [
 
 		var oauthHandler = function(uid, url, user, init)
 		{
-			if (BX.MailClientConfig.Edit.settingsDisposed
-				|| (!init && BX.MailClientConfig.Edit.isConnectionSettingsLocked()))
-			{
-				return;
-			}
 			if (uid != form.elements['fields[oauth_uid]'].value)
 			{
 				return;
 			}
 
-			const revision = BX.MailClientConfig.Edit.migrationState?.getRevision();
 			if(user['emailIsIntended'])
 			{
 				BX.addClass(oauthBtn, 'ui-btn-wait');
@@ -1067,11 +1037,6 @@ $arJsParams = [
 					}
 				}).then(
 					function(response) {
-						if (BX.MailClientConfig.Edit.isConnectionSettingsLocked()
-							|| revision !== BX.MailClientConfig.Edit.migrationState?.getRevision())
-						{
-							return;
-						}
 
 						BX('mail_connect_mb_oauth_status').style.display = '';
 						oauthBtn.style.display = 'none';
@@ -1179,7 +1144,6 @@ $arJsParams = [
 			}
 		};
 
-		BX.MailClientConfig.Edit.settingsOauthHandler = oauthHandler;
 		BX.addCustomEvent('OnMailOAuthBCompleted', oauthHandler);
 
 		var changedDirs = false;
@@ -1198,11 +1162,6 @@ $arJsParams = [
 			'click',
 			function (e)
 			{
-				if (BX.MailClientConfig.Edit.isConnectionSettingsLocked())
-				{
-					return;
-				}
-
 				BX.util.popup(BX('mail_connect_mb_oauth_url_field').value, 500, 600);
 
 				e.preventDefault();
@@ -1316,22 +1275,11 @@ $arJsParams = [
 		const setSenderNameCheckbox = BX('mail_connect_mb_use_sender_name_field');
 		if (setSenderNameCheckbox)
 		{
-			const senderNameField = BX('mail_connect_mb_sender_field');
-			const senderNameFields = BX('mail-connect-sender-name-fields');
-			const updateSenderNameVisibility = () => {
-				senderNameField.disabled = !setSenderNameCheckbox.checked;
-				setSenderNameCheckbox.value = setSenderNameCheckbox.checked ? 'Y' : 'N';
-				if (setSenderNameCheckbox.checked)
-				{
-					BX.Dom.show(senderNameFields);
-				}
-				else
-				{
-					BX.Dom.hide(senderNameFields);
-				}
-			};
-			BX.bind(setSenderNameCheckbox, 'change', updateSenderNameVisibility);
-			updateSenderNameVisibility();
+			BX.bind(setSenderNameCheckbox, 'click', () => {
+				const limitSmtpField = BX('mail_connect_mb_sender_field');
+				limitSmtpField.disabled = !setLimitCheckbox.checked;
+				setLimitCheckbox.value = setLimitCheckbox.checked === true ? 'Y' : 'N';
+			});
 		}
 
 		const setSmtpCheckbox = BX('mail_connect_mb_server_smtp_switch');
@@ -1590,7 +1538,6 @@ $arJsParams = [
 
 		var closeForm = function (id)
 		{
-			BX.MailClientConfig.Edit.disposeMigrationSettings();
 			id = id > 0 ? id : <?=intval($mailbox['ID']) ?>;
 
 			var slider = top.BX.SidePanel.Instance.getSliderByWindow(window);
@@ -1620,19 +1567,6 @@ $arJsParams = [
 			if (e && e.preventDefault)
 			{
 				e.preventDefault();
-			}
-
-			if (form.elements['fields[mailbox_id]'])
-			{
-				BX.MailClientConfig.Edit.saveSettings(checkForm, function(id) {
-					top.BX.SidePanel.Instance.postMessage(window, 'mail-mailbox-config-success', {
-						id: id,
-						changed: changedDirs,
-					});
-					closeForm(id);
-				});
-
-				return false;
 			}
 
 			var button = BX('mail_connect_save_btn');
@@ -1851,7 +1785,6 @@ $arJsParams = [
 			'click',
 			function (e)
 			{
-				e.preventDefault();
 				closeForm();
 			}
 		);
@@ -1863,11 +1796,6 @@ $arJsParams = [
 				"SidePanel.Slider:onClose",
 				function (event)
 				{
-					if (event.getSlider() !== top.BX.SidePanel.Instance.getSliderByWindow(window))
-					{
-						return;
-					}
-					BX.MailClientConfig.Edit.disposeMigrationSettings();
 					top.BX.SidePanel.Instance.postMessage(
 						window,
 						'mail-mailbox-config-close',
@@ -1882,12 +1810,6 @@ $arJsParams = [
 		<? if (!empty($mailbox)): ?>
 
 		var deletePopup = false;
-		BX.MailClientConfig.Edit.onConnectionSettingsHidden = function() {
-			if (deletePopup)
-			{
-				deletePopup.close();
-			}
-		};
 		BX.bind(
 			BX('mail_connect_disconnect_btn'),
 			'click',
@@ -1895,7 +1817,7 @@ $arJsParams = [
 			{
 				var button = BX('mail_connect_disconnect_btn');
 
-				if (button.disabled || BX.MailClientConfig.Edit.isConnectionSettingsLocked())
+				if (button.disabled)
 				{
 					return false;
 				}
@@ -1910,12 +1832,6 @@ $arJsParams = [
 						closeByEsc: true,
 						overlay: true,
 						lightShadow: true,
-						events: {
-							onPopupClose: function() {
-								button.disabled = false;
-								BX.removeClass(button, 'ui-btn-wait');
-							},
-						},
 						titleBar: '<?=\CUtil::jsEscape(getMessage('MAIL_MAILBOX_REMOVE_CONFIRM')) ?>',
 						content: '<?=\CUtil::jsEscape(getMessage('MAIL_MAILBOX_REMOVE_CONFIRM_TEXT')) ?>',
 						buttons: [
@@ -1926,10 +1842,6 @@ $arJsParams = [
 									click: function()
 									{
 										this.popupWindow.close();
-										if (BX.MailClientConfig.Edit.isConnectionSettingsLocked())
-										{
-											return;
-										}
 
 										var pr = BX.ajax.runComponentAction(
 											'bitrix:mail.client.config',
@@ -1945,10 +1857,6 @@ $arJsParams = [
 										pr.then(
 											function (json)
 											{
-												if (BX.MailClientConfig.Edit.settingsDisposed)
-												{
-													return;
-												}
 												top.BX.SidePanel.Instance.postMessage(
 													window,
 													'mail-mailbox-config-delete',
@@ -1961,13 +1869,8 @@ $arJsParams = [
 											},
 											function (json)
 											{
-												if (BX.MailClientConfig.Edit.settingsDisposed)
-												{
-													return;
-												}
 												button.disabled = false;
 												BX.removeClass(button, 'ui-btn-wait');
-												BX.MailClientConfig.Edit.showSettingsError(json);
 											}
 										);
 									}
@@ -2015,21 +1918,19 @@ $arJsParams = [
 
 		<?php if (!empty($mailbox) && isset($_REQUEST['open_dirs'])): ?>
 
-		BX.MailClientConfig.Edit.onConnectionSettingsReady = function() {
-			top.BX.SidePanel.Instance.open(
-				BX.util.add_url_param(
-					'<?=\CUtil::jsEscape($arParams['PATH_TO_MAIL_CONFIG_DIRS'])?>',
-					{
-						mailboxId: <?= (int)$mailbox['ID'] ?>,
-						INIT: 'Y',
-					}
-				),
+		top.BX.SidePanel.Instance.open(
+			BX.util.add_url_param(
+				'<?=\CUtil::jsEscape($arParams['PATH_TO_MAIL_CONFIG_DIRS'])?>',
 				{
-					width: 640,
-					cacheable: false,
+					mailboxId: <?= (int)$mailbox['ID'] ?>,
+					INIT: 'Y',
 				}
-			);
-		};
+			),
+			{
+				width: 640,
+				cacheable: false,
+			}
+		);
 
 		<?php endif ?>
 

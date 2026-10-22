@@ -9,19 +9,17 @@ import type { ImModelChat, ImModelUser } from 'im.v2.model';
 
 type GetUsersFromRecentItemsParams = {
 	withFakeUsers: boolean,
-	withGuests?: boolean,
 	userLimit: number,
 }
 
 export function getUsersFromRecentItems(
-	{ withFakeUsers, withGuests = true, userLimit = MAX_USERS_IN_SEARCH_LIST_DEFAULT }: GetUsersFromRecentItemsParams,
+	{ withFakeUsers, userLimit = MAX_USERS_IN_SEARCH_LIST_DEFAULT }: GetUsersFromRecentItemsParams,
 ): SearchResultItem[]
 {
 	return getRecentListItems({ withFakeUsers }).filter(({ dialogId }) => {
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 		const user: ImModelUser = Core.getStore().getters['users/get'](dialogId, true);
 
-		return chat.type === ChatType.user && user.type !== UserType.bot && user.id !== Core.getUserId()
-			&& (withGuests || !Core.getStore().getters['users/isGuest'](dialogId));
+		return chat.type === ChatType.user && user.type !== UserType.bot && user.id !== Core.getUserId();
 	}).slice(0, userLimit);
 }

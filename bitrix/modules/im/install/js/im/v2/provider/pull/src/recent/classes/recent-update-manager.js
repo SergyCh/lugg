@@ -28,48 +28,23 @@ export class RecentUpdateManager
 			lastActivityDate: this.#params.lastActivityDate,
 		};
 		const sections = this.#params.recentConfig?.sections || [RecentType.default];
-
-		this.addItemToCollection(sections, newRecentItem, this.#getParentChatId());
+		this.applyRecentUpdateActions(sections, newRecentItem);
 	}
 
-	// Metadata-only variant for RecentUpdateMeta (lastActivityDate=null): hydrates the payload and
-	// re-targets the preview messageId of an already existing recent item. Never adds the item to
-	// sections or touches its lastActivityDate, so a hidden row is not surfaced and sort order keeps.
-	updateExistingItem(): void
-	{
-		if (!this.#params.message?.id)
-		{
-			return;
-		}
-
-		this.#setLastMessageInfo();
-
-		void Core.getStore().dispatch('recent/update', {
-			dialogId: this.#getDialogId(),
-			fields: { messageId: this.#params.message.id },
-		});
-	}
-
-	addItemToCollection(sections: RecentTypeItem[], recentItem: ImModelRecentItem, parentChatId: number): void
+	applyRecentUpdateActions(sections: RecentTypeItem[], recentItem: ImModelRecentItem): void
 	{
 		sections.forEach((recentSection) => {
 			void Core.getStore().dispatch('recent/setCollection', {
 				type: recentSection,
 				items: [recentItem],
-				parentChatId,
+				parentChatId: this.#getParentChatId(),
 			});
 		});
-	}
-
-	#getParentChatId(): number
-	{
-		return this.#params.chat.parent_chat_id;
 	}
 
 	#setLastMessageInfo(): void
 	{
 		this.#setMessageChat();
-		this.#setSourceChats();
 		this.#setUsers();
 		this.#setFiles();
 		this.#setMessage();
@@ -85,13 +60,13 @@ export class RecentUpdateManager
 		return this.#params.chat.id;
 	}
 
+	#getParentChatId(): number
+	{
+		return this.#params.chat.parent_chat_id;
+	}
+
 	#getLastMessageId(): number | string
 	{
-		if (this.#params.message?.id)
-		{
-			return this.#params.message.id;
-		}
-
 		const chat = Core.getStore().getters['chats/get'](this.#getDialogId());
 		const lastMessageId = Core.getStore().getters['messages/getLastId'](chat.chatId);
 
@@ -115,32 +90,10 @@ export class RecentUpdateManager
 		void Core.getStore().dispatch('chats/set', chat);
 	}
 
-	#setSourceChats(): void
-	{
-		if (!this.#params.chats)
-		{
-			return;
-		}
-
-		// Source chats already carry their own dialogId, so no normalization is needed (unlike #setMessageChat).
-		Object.values(this.#params.chats).forEach((sourceChat) => {
-			void Core.getStore().dispatch('chats/set', sourceChat);
-		});
-	}
-
 	#setMessage(): void
 	{
 		if (this.#params.message)
 		{
-			if (this.#isNestedPreview())
-			{
-				// Nested collab preview is a message of a child chat: keep it in the collection only,
-				// without chatCollection membership, so the following messageAdd sets its read state.
-				void Core.getStore().dispatch('messages/store', this.#params.message);
-
-				return;
-			}
-
 			void Core.getStore().dispatch('messages/setChatCollection', {
 				messages: this.#params.message,
 			});
@@ -156,10 +109,5 @@ export class RecentUpdateManager
 				chatId: this.#getChatId(),
 			},
 		});
-	}
-
-	#isNestedPreview(): boolean
-	{
-		return Number(this.#params.message.chatId) !== Number(this.#getChatId());
 	}
 }

@@ -36,7 +36,6 @@ $MESS["CRM_TIMELINE_ITEM_CALL_SCORING_DETAILS"] = "Detalhes";
 $MESS["CRM_TIMELINE_ITEM_CALL_SCORING_EDIT_PROMPT_HINT"] = "Este recurso estará disponível em breve. Edite o script na página \"Análise de conversa e scripts de vendas com IA \".";
 $MESS["CRM_TIMELINE_ITEM_CALL_SCORING_RESPONSIBLE_TITLE"] = "Pessoa responsável";
 $MESS["CRM_TIMELINE_ITEM_CALL_SCORING_SCRIPT_TITLE"] = "Pontuação de correspondência ao script";
-$MESS["CRM_TIMELINE_ITEM_DATE_PILL_CALENDAR_EVENT_ACCESS_DENIED"] = "Permissões insuficientes para alterar o evento de calendário da atividade.";
 $MESS["CRM_TIMELINE_ITEM_EDITABLE_DESCRIPTION_CANCEL"] = "Cancelar";
 $MESS["CRM_TIMELINE_ITEM_EDITABLE_DESCRIPTION_COPILOT_HEADER"] = "Recomendações do #COPILOT_NAME#";
 $MESS["CRM_TIMELINE_ITEM_EDITABLE_DESCRIPTION_COPILOT_HEADER_PENDING"] = "O #COPILOT_NAME# está criando recomendações";

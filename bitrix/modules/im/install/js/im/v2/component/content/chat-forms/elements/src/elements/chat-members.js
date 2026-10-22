@@ -6,11 +6,9 @@ import {
 	TagSelector,
 } from 'ui.entity-selector';
 
-import 'ui.design-tokens.air';
-
 import { Core } from 'im.v2.application.core';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
-import { SelectorEntity, type SelectorEntityItem } from 'im.v2.const';
+import { SelectorEntity } from 'im.v2.const';
 
 import './css/chat-members.css';
 
@@ -28,7 +26,7 @@ export const ChatMembersSelector = {
 		},
 		undeselectedItems: {
 			type: Array,
-			default(): SelectorEntityItem[] {
+			default(): [[string, number | string]] {
 				return [[SelectorEntity.user, Core.getUserId()]];
 			},
 		},
@@ -127,7 +125,7 @@ export const ChatMembersSelector = {
 			const selectedItems: SelectorItem[] = dialog.getSelectedItems();
 			this.$emit('membersChange', selectedItems.map((item) => this.prepareTag(item)));
 		},
-		prepareTag(tag: SelectorItem): SelectorEntityItem
+		prepareTag(tag: SelectorItem): [string, number | string]
 		{
 			return [tag.getEntityId(), tag.getId()];
 		},
@@ -137,10 +135,6 @@ export const ChatMembersSelector = {
 		},
 	},
 	template: `
-		<div
-			class="bx-im-chat-forms-chat-members__container"
-			data-testid="im-chat-form-members"
-			ref="members"
-		></div>
+		<div class="bx-im-chat-forms-chat-members__container" ref="members"></div>
 	`,
 };

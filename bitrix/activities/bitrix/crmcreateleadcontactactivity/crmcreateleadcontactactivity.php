@@ -1,13 +1,5 @@
-<?php
-
-if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
-{
-	die();
-}
-
-use Bitrix\Crm\Integration\BizProc\Starter\CrmStarter;
-use Bitrix\Crm\Integration\BizProc\Starter\Dto\DocumentDto;
-use Bitrix\Crm\Integration\BizProc\Starter\Dto\RunDataDto;
+<?
+if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED!==true)die();
 
 class CBPCrmCreateLeadContactActivity
 	extends CBPActivity
@@ -126,13 +118,14 @@ class CBPCrmCreateLeadContactActivity
 					]
 				]);
 
-			$starter = new CrmStarter(new DocumentDto(\CCrmOwnerType::Contact, (int)$id));
-			$starter
-				->setContextModuleId('bizproc')
-				->runOnInnerDocumentAdd(
-					new RunDataDto(actualFields: $contactFields),
-					runAutomation: false
-				);
+			if (\COption::GetOptionString("crm", "start_bp_within_bp", "N") == "Y")
+			{
+				$CCrmBizProc = new \CCrmBizProc('CONTACT');
+				if ($CCrmBizProc->CheckFields(false, true))
+				{
+					$CCrmBizProc->StartWorkflow($id);
+				}
+			}
 		}
 
 		return CBPActivityExecutionStatus::Closed;

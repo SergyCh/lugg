@@ -1,0 +1,6 @@
+<?php
+$MESS["CRM_STAGE_LIST_ALL_STAGES_TITLE"] = "すべてのステージ";
+$MESS["CRM_STAGE_LIST_FAILED_STAGE"] = "失敗ステージを作成";
+$MESS["CRM_STAGE_LIST_PROCESS_STAGE"] = "ステージを作成";
+$MESS["CRM_STAGE_LIST_STAGE_NAME"] = "名前";
+$MESS["CRM_STAGE_LIST_TITLE"] = "ステージとトンネル";

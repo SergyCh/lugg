@@ -3,12 +3,12 @@ import { BIcon, Outline as OutlineIcons } from 'ui.icon-set.api.vue';
 
 import { Core } from 'im.v2.application.core';
 import { ChatType, Settings, UserType, Color, BotCode } from 'im.v2.const';
-import { FeatureManager, Feature } from 'im.v2.lib.feature';
-import { type ImModelChat, type ImModelUser, type ImModelBot } from 'im.v2.model';
 
 import { DialogSpecialType, ChatTitleType, TitleIcons } from './const/const';
 
 import './css/chat-title.css';
+
+import type { ImModelChat, ImModelUser, ImModelBot } from 'im.v2.model';
 
 const ICON_SIZE = 18;
 
@@ -162,11 +162,6 @@ export const ChatTitle = {
 				return '';
 			}
 
-			if (this.isAiAssistantBot)
-			{
-				return DialogSpecialType.copilot;
-			}
-
 			if (this.isBot)
 			{
 				return this.botType;
@@ -182,11 +177,6 @@ export const ChatTitle = {
 				return DialogSpecialType.collaber;
 			}
 
-			if (this.isGuest)
-			{
-				return DialogSpecialType.guest;
-			}
-
 			if (this.isNetwork)
 			{
 				return DialogSpecialType.network;
@@ -196,7 +186,7 @@ export const ChatTitle = {
 		},
 		isDialogSpecialTypeWithLeftIcon(): boolean
 		{
-			if (this.isCollaberChatOrUser || this.isExtranet || this.isGuest)
+			if (this.isCollaberChatOrUser || this.isExtranet)
 			{
 				return false;
 			}
@@ -263,17 +253,6 @@ export const ChatTitle = {
 
 			return this.dialog.extranet;
 		},
-		isAiAssistantBot(): boolean
-		{
-			if (!this.isBot)
-			{
-				return false;
-			}
-
-			const bot = this.$store.getters['users/bots/getByUserId'](this.dialogId);
-
-			return bot?.code === BotCode.copilot;
-		},
 		isCollaberChatOrUser(): boolean
 		{
 			if (this.isUser)
@@ -295,15 +274,6 @@ export const ChatTitle = {
 			}
 
 			return false;
-		},
-		isGuest(): boolean
-		{
-			if (!this.isUser)
-			{
-				return false;
-			}
-
-			return this.$store.getters['users/isGuest'](this.dialogId);
 		},
 		isAutoDeleteEnabled(): boolean
 		{
@@ -332,10 +302,6 @@ export const ChatTitle = {
 		{
 			return this.$store.getters['application/settings/get'](Settings.recent.showBirthday);
 		},
-		isCopilot2026Styles(): boolean
-		{
-			return this.isAiAssistantBot && FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available);
-		},
 	},
 	methods: {
 		loc(phraseCode: string): string
@@ -348,7 +314,7 @@ export const ChatTitle = {
 			<span class="bx-im-chat-title__content">
 				<span v-if="leftIcon" :class="'--' + leftIcon" class="bx-im-chat-title__icon"></span>
 				<span
-					:class="[specialColor ? '--' + specialColor : '', {'--copilot2026': isCopilot2026Styles}]"
+					:class="[specialColor ? '--' + specialColor : '']"
 					:style="{color: color}"
 					:title="tooltipText"
 					class="bx-im-chat-title__text"

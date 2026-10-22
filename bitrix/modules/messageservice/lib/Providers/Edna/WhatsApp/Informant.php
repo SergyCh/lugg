@@ -49,7 +49,7 @@ class Informant extends \Bitrix\MessageService\Providers\Base\Informant
 			return '';
 		}
 
-		$contactCenterUrl = \Bitrix\MessageService\Integration\ImOpenLines::getContactCenterUrl();
+		$contactCenterUrl = \Bitrix\ImOpenLines\Common::getContactCenterPublicFolder();
 
 		return $contactCenterUrl . 'connector/?ID=' . Library::ID_EDNA_WHATSAPP_CONNECTOR;
 	}

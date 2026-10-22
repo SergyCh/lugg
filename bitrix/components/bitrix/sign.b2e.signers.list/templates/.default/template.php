@@ -36,7 +36,6 @@ $createButton = (new \Bitrix\UI\Buttons\CreateButton([]))
 	->setText(Loc::getMessage('SIGN_B2E_SIGNERS_LIST_ADD_NEW_TITLE') ?? '')
 	->setLink('#')
 	->addClass('sign-b2e-signers-list-add-button')
-	->addDataAttribute('testid', 'sign-b2e-signers-list-create')
 ;
 
 if ($arResult['CAN_ADD_LIST'] ?? false)
@@ -59,11 +58,7 @@ $getUserInfoTemplate = static function (
 			target="_top"
 			onclick="event.stopPropagation();"
 			href="/company/personal/user/<?= (int)$userId ?>/">
-			<div
-				id="<?= htmlspecialcharsbx($containerId) ?>"
-				data-testid="sign-b2e-signers-list-row-responsible-avatar"
-				style="display: inline-flex; align-items: center;"
-			></div>
+			<div id="<?= htmlspecialcharsbx($containerId) ?>" style="display: inline-flex; align-items: center;"></div>
 			<span class="sign-personal-grid-user-name">
 				<?= htmlspecialcharsbx($fullName) ?>
 			</span>
@@ -71,7 +66,7 @@ $getUserInfoTemplate = static function (
 				BX.ready(function() {
 					var container = document.getElementById('<?= CUtil::JSEscape($containerId) ?>');
 					if (container && !container.hasChildNodes()) {
-						BX.Sign.V2.Grid.B2e.Signers.renderResponsibleAvatar(
+						renderSignersListAvatar(
 							container,
 							'<?= CUtil::JSEscape($imagePath) ?>',
 							'<?= CUtil::JSEscape($fullName) ?>'
@@ -148,7 +143,6 @@ foreach ($signersLists as $listData)
 	;
 	$gridRow = [
 		'data' => [
-			'PIN' => '',
 			'ID' => $listId,
 			'TITLE' => $getLinkTemplate(
 				$listData['columns']['TITLE'],
@@ -162,29 +156,32 @@ foreach ($signersLists as $listData)
 				$listData['columns']['RESPONSIBLE']['AVATAR_PATH'],
 			),
 		],
-		'cellActions' => $listData['cellActions'] ?? [],
 	];
 
-	// the action set is fully decided by the component; here only its phrases are resolved
-	foreach ($listData['actions'] ?? [] as $action)
+	if ($listData['access']['canEdit'] ?? false)
 	{
-		if ($action['separator'] ?? false)
-		{
-			$gridRow['actions'][] = ['SEPARATOR' => true];
-
-			continue;
-		}
-
-		$gridAction = [
-			'text' => (string)Loc::getMessage($action['phrase']),
-			'onclick' => $action['handler'],
+        $oldTitle = CUtil::JSEscape($listData['columns']['TITLE']);
+        $oldTitle = htmlspecialcharsbx($oldTitle);
+		$gridRow['actions'][] = [
+			'text' => (string)Loc::getMessage('SIGN_B2E_SIGNERS_LIST_ACTION_RENAME'),
+			'onclick' => "listGrid.renameList({$listId}, '{$oldTitle}')",
 		];
-		if (isset($action['dataset']))
-		{
-			$gridAction['dataset'] = $action['dataset'];
-		}
+	}
 
-		$gridRow['actions'][] = $gridAction;
+	if ($listData['access']['canCopy'] ?? false)
+	{
+		$gridRow['actions'][] = [
+			'text' => (string)Loc::getMessage('SIGN_B2E_SIGNERS_LIST_ACTION_COPY'),
+			'onclick' => "listGrid.copyList({$listId})",
+		];
+	}
+
+	if ($listData['access']['canDelete'] ?? false)
+	{
+		$gridRow['actions'][] = [
+			'text' => (string)Loc::getMessage('SIGN_B2E_SIGNERS_LIST_ACTION_DELETE'),
+			'onclick' => "listGrid.deleteList({$listId})",
+		];
 	}
 
 	$gridRows[] = $gridRow;
@@ -196,7 +193,6 @@ $APPLICATION->IncludeComponent(
 	[
 		'GRID_ID' => $arParams['GRID_ID'] ?? '',
 		'COLUMNS' => $arParams['COLUMNS'] ?? '',
-		'SORT' => $arParams['SORT'] ?? [],
 		'ROWS' => $gridRows,
 		'NAV_OBJECT' => $arResult['PAGE_NAVIGATION'] ?? null,
 		'SHOW_ROW_CHECKBOXES' => false,
@@ -214,5 +210,25 @@ $APPLICATION->IncludeComponent(
 ?>
 
 <script>
-	BX.Sign.V2.Grid.B2e.Signers.getInstance().initListsPage();
+	const listGrid = new BX.Sign.V2.Grid.B2e.Signers();
+
+	BX.ready(function()
+	{
+		const addListButton = document.querySelector('.sign-b2e-signers-list-add-button');
+		if (addListButton)
+		{
+			BX.bind(addListButton, 'click', function()
+			{
+				listGrid.createList();
+			});
+		}
+	});
+
+	function renderSignersListAvatar(container, userpicPath, userName) {
+		new BX.UI.AvatarRound({
+			size: 26,
+			userpicPath: userpicPath,
+			userName: userName,
+		}).renderTo(container);
+	}
 </script>

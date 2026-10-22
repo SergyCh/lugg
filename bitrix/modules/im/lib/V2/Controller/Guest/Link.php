@@ -30,12 +30,12 @@ class Link extends BaseController
 			],
 			'regenerate' => [
 				'+prefilters' => [
-					new CheckActionAccess(Action::ManageGuestLink),
+					new CheckActionAccess(Action::UpdateGuestLink),
 				],
 			],
 			'revoke' => [
 				'+prefilters' => [
-					new CheckActionAccess(Action::ManageGuestLink),
+					new CheckActionAccess(Action::UpdateGuestLink),
 				],
 			],
 			'inviteByEmail' => [

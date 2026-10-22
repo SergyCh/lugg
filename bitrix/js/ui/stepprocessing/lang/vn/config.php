@@ -1,0 +1,11 @@
+<?php
+$MESS["UI_STEP_PROCESSING_AUTH_ERROR"] = "Phiên của bạn đã hết hạn. Hãy cấp phép một lần nữa.";
+$MESS["UI_STEP_PROCESSING_BTN_CLOSE"] = "Đóng";
+$MESS["UI_STEP_PROCESSING_BTN_START"] = "Chạy";
+$MESS["UI_STEP_PROCESSING_BTN_STOP"] = "Dừng";
+$MESS["UI_STEP_PROCESSING_CANCELED"] = "bị hủy bỏ";
+$MESS["UI_STEP_PROCESSING_COMPLETED"] = "Đã hoàn tất";
+$MESS["UI_STEP_PROCESSING_EMPTY_ERROR"] = "Trống";
+$MESS["UI_STEP_PROCESSING_FILE_DELETE"] = "Xóa tập tin";
+$MESS["UI_STEP_PROCESSING_FILE_DOWNLOAD"] = "Tải về tập tin";
+$MESS["UI_STEP_PROCESSING_WAITING"] = "Vui lòng đợi...";

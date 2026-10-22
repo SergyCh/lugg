@@ -28,7 +28,7 @@ export class AvailabilityManager
 
 	#matchDialogType(marketType: string, dialogType: ChatTypeItem): boolean
 	{
-		switch (String(marketType).toLowerCase())
+		switch (marketType)
 		{
 			case MarketTypes.user:
 				return this.#isUser(dialogType);

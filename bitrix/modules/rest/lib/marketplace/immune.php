@@ -5,7 +5,6 @@ namespace Bitrix\Rest\Marketplace;
 use Bitrix\Main\Data\Cache;
 use Bitrix\Main\DB\Exception;
 use Bitrix\Main\SystemException;
-use Bitrix\Rest\Internal\Integration\Bitrix24\LicenseScannerStateInvalidator;
 use Bitrix\Rest\Internals\FreeAppTable;
 
 /**
@@ -61,10 +60,8 @@ class Immune
 	{
 		$immuneAppList = Client::getImmuneApp();
 		FreeAppTable::updateFreeAppTable($immuneAppList);
-		static::$immuneAppList = $immuneAppList;
 		$cache = Cache::createInstance();
 		$cache->clean('immuneAppList', static::CACHE_DIR);
-		LicenseScannerStateInvalidator::reset();
 
 		return $immuneAppList;
 	}

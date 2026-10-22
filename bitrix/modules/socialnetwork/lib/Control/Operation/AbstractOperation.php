@@ -10,28 +10,22 @@ use Bitrix\Socialnetwork\Internals\Registry\GroupRegistry;
 
 abstract class AbstractOperation
 {
-	private ?Mapper $mapper = null;
-	private ?GroupRegistry $registry = null;
+	private Mapper $mapper;
+	private GroupRegistry $registry;
 
 	abstract public function run(): GroupResult;
 
 	protected function getMapper(): Mapper
 	{
-		return $this->mapper ??= $this->createMapper();
-	}
+		$this->mapper ??= new Mapper();
 
-	protected function createMapper(): Mapper
-	{
-		return new Mapper();
+		return $this->mapper;
 	}
 
 	protected function getRegistry(): GroupRegistry
 	{
-		return $this->registry ??= $this->createRegistry();
-	}
+		$this->registry ??= GroupRegistry::getInstance();
 
-	protected function createRegistry(): GroupRegistry
-	{
-		return GroupRegistry::getInstance();
+		return $this->registry;
 	}
 }

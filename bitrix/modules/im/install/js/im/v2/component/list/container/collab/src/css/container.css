@@ -15,17 +15,19 @@
 /* Header */
 .bx-im-list-container-collab__header_container {
 	width: 100%;
-	height: var(--im-messenger__list-header_height);
+	height: 65px;
 	display: flex;
 	justify-content: flex-end;
 	align-items: center;
-	padding: var(--im-messenger__list-header_padding);
+	padding: 16px 13px 14px 13px;
 	border-bottom: 1px solid var(--im-list-container-collab__background-color_separator);
 }
 
-.bx-im-list-container-collab__search-input_container {
-	flex-grow: 1;
-	margin-right: 16px;
+.bx-im-list-container-collab__header_title {
+	flex: 1;
+	font: var(--im-font-size-2xl) var(--im-font-family-system);
+	font-weight: var(--im-font-weight-medium);
+	color: var(--im-list-container-collab__font-color_header-title);
 }
 
 .bx-im-list-container-collab__header_create-collab {

@@ -3,7 +3,6 @@ import { CurrencyCore } from 'currency.currency-core';
 import { Loader } from 'main.loader';
 import { PopupManager } from 'main.popup';
 import { SidePanel } from 'main.sidepanel';
-import { AirButtonStyle, Button, ButtonSize } from 'ui.buttons';
 import 'main.kanban';
 
 /**
@@ -26,8 +25,8 @@ export class Column extends BX.Kanban.Column
 	editorNodeSelectPopup = null;
 	editorLoaded = false;
 	editorOpen = false;
-	quickFormSaveButtonInstance = null;
-	quickFormCancelButtonInstance = null;
+	quickFormSaveButton = null;
+	quickFormCancelButton = null;
 	editorId = null;
 	editor = null;
 	loader = null;
@@ -606,7 +605,7 @@ export class Column extends BX.Kanban.Column
 							'ENABLE_COMMON_CONFIGURATION_UPDATE': true,
 							'ENABLE_CONFIG_SCOPE_TOGGLE': true,
 							'ENABLE_SETTINGS_FOR_ALL': true,
-							'POST_FORM_ANALYTICS_DATA': analyticsConfig,
+							'ANALYTICS_CONFIG': analyticsConfig,
 							'HOST_COLUMN_FOR_QUICK_EDITOR_ID': this.getId().toString(),
 						}
 					}
@@ -668,7 +667,7 @@ export class Column extends BX.Kanban.Column
 						ENABLE_FIELDS_CONTEXT_MENU: "N",
 						FIELDS: formFields,
 						CONTEXT: context,
-						POST_FORM_ANALYTICS_DATA: analyticsConfig,
+						ANALYTICS_CONFIG: analyticsConfig,
 						HOST_COLUMN_FOR_QUICK_EDITOR_ID: this.getId().toString(),
 					},
 					(result) => {
@@ -779,7 +778,7 @@ export class Column extends BX.Kanban.Column
 				(errors) => {
 					if(this.editorOpen)
 					{
-						this.quickFormSaveButtonInstance.setWaiting(false);
+						this.quickFormSaveButton.classList.remove("ui-btn-wait");
 						this.editorNode.classList.remove("crm-kanban-quick-form-wait");
 
 						var message = '';
@@ -885,7 +884,6 @@ export class Column extends BX.Kanban.Column
 			});
 
 			BX.addCustomEvent(window, "BX.CRM.Kanban.Item.select", this.closeQuickFormEditor.bind(this));
-			BX.addCustomEvent(window, "BX.CRM.Kanban.Item.select", this.enabledAddButton.bind(this));
 			//BX.addCustomEvent(window, "Kanban.Column:render", this.hideQuickFormEditor.bind(this));
 			BX.addCustomEvent(window, "onCrmEntityCreate", this.hideQuickFormEditor.bind(this));
 			BX.addCustomEvent(window, "Kanban.Column:render", this.enabledAddButton.bind(this));
@@ -993,13 +991,13 @@ export class Column extends BX.Kanban.Column
 
 	showQuickEditorLoader()
 	{
-		this.quickFormSaveButtonInstance.setWaiting(true);
+		this.quickFormSaveButton.classList.add("ui-btn-wait");
 		this.editorNode.classList.add("crm-kanban-quick-form-wait");
 	}
 
 	hideQuickEditorLoader()
 	{
-		this.quickFormSaveButtonInstance.setWaiting(false);
+		this.quickFormSaveButton.classList.remove("ui-btn-wait");
 		this.editorNode.classList.remove("crm-kanban-quick-form-wait");
 	}
 
@@ -1144,7 +1142,7 @@ export class Column extends BX.Kanban.Column
 		{
 			this.editorNode = Dom.create("div", {
 				props: {
-					className: "crm-kanban-quick-form --ui-context-content-light"
+					className: "crm-kanban-quick-form"
 				},
 				style: {
 					height: "0px"
@@ -1158,40 +1156,39 @@ export class Column extends BX.Kanban.Column
 				]
 			});
 
-			this.quickFormSaveButtonInstance = new Button({
-				text: Loc.getMessage("CRM_KANBAN_POPUP_SAVE"),
-				size: ButtonSize.SMALL,
-				useAirDesign: true,
-				style: AirButtonStyle.FILLED,
-				onclick: () => {
-					if (!this.editor.hasUnavailableFieldsByStage(this.getId().toString()))
-					{
-						this.processQuickEditor();
-						this.showQuickEditorLoader();
-					}
-				},
-			});
-
-			this.quickFormCancelButtonInstance = new Button({
-				text: Loc.getMessage("CRM_KANBAN_CONFIRM_N"),
-				size: ButtonSize.SMALL,
-				useAirDesign: true,
-				style: AirButtonStyle.OUTLINE,
-				onclick: () => {
-					this.editor?.hideUnavailableFieldsPopup();
-					this.enabledAddButton();
-					this.hideQuickFormEditor();
-					this.cleanEditor();
-				},
-			});
-
 			this.editorNodeCreate = Dom.create("div", {
 				props: {
 					className: "crm-kanban-quick-form-buttons"
 				},
 				children: [
-					this.quickFormSaveButtonInstance.render(),
-					this.quickFormCancelButtonInstance.render(),
+					this.quickFormSaveButton = Dom.create("input", {
+						attrs: {
+							type: "button",
+							value: Loc.getMessage("CRM_KANBAN_POPUP_SAVE"),
+							className: "ui-btn ui-btn-xs ui-btn-primary"
+						},
+						events: {
+							click: (ev) => {
+								this.processQuickEditor();
+								this.showQuickEditorLoader();
+								BX.PreventDefault(ev);
+							}
+						}
+					}),
+					this.quickFormCancelButton = Dom.create("input", {
+						attrs: {
+							type: "button",
+							value: Loc.getMessage("CRM_KANBAN_CONFIRM_N"),
+							className: "ui-btn ui-btn-xs ui-btn-link"
+						},
+						events: {
+							click: () => {
+								this.enabledAddButton();
+								this.hideQuickFormEditor();
+								this.cleanEditor();
+							}
+						}
+					})
 				]
 			})
 		}
@@ -1251,7 +1248,6 @@ export class Column extends BX.Kanban.Column
 										{
 											if (columns[i].editor)
 											{
-												columns[i].editor.hideUnavailableFieldsPopup();
 												columns[i].editor.release();
 												columns[i].editor = null;
 												columns[i].editorOpen = false;
@@ -1284,7 +1280,6 @@ export class Column extends BX.Kanban.Column
 
 								releaseAllOtherColumns();
 								this.showQuickEditor();
-
 								return;
 							}
 
@@ -1307,16 +1302,6 @@ export class Column extends BX.Kanban.Column
 									const autoHideEditor = () => {
 										this.editorNode.style.height = null;
 										Event.unbind(this.editorNode, 'transitionend', autoHideEditor);
-
-										if (this.editor.hasUnavailableFieldsByStage(this.getId().toString()))
-										{
-											this.editor.showUnavailableFieldsPopup(
-												this.editorNodeCreate.firstChild,
-												this.getId().toString(),
-											);
-
-											Dom.addClass(this.editorNodeCreate.firstChild, 'ui-btn-disabled');
-										}
 									};
 
 									Event.bind(this.editorNode, 'transitionend', autoHideEditor);
@@ -1686,6 +1671,7 @@ export class Column extends BX.Kanban.Column
 	}
 
 	/**
+	 *
 	 * @param {BX.CRM.Kanban.Item} itemToRemove
 	 */
 	removeItem(itemToRemove)
@@ -1737,6 +1723,7 @@ export class Column extends BX.Kanban.Column
 	}
 
 	/**
+	 *
 	 * @param {BX.CRM.Kanban.Item} item
 	 * @param {string} backgroundColor
 	 */

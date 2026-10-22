@@ -1,4 +1,4 @@
-import { type RecentTypeItem, type ParentChatIdType } from 'im.v2.const';
+import { type ChatTypeItem } from 'im.v2.const';
 
 import { DeleteService } from './classes/delete';
 import { LoadService } from './classes/load';
@@ -56,11 +56,6 @@ export class ChatService
 		return this.#loadService.loadChatWithContext(dialogId, messageId);
 	}
 
-	loadCopilotDraftChat(): Promise<{ dialogId: string, chatId: number }>
-	{
-		return this.#loadService.loadCopilotDraftChat();
-	}
-
 	loadComments(postId: number): Promise
 	{
 		return this.#loadService.loadComments(postId);
@@ -116,29 +111,19 @@ export class ChatService
 		return this.#updateService.changeAvatar(chatId, avatarFile);
 	}
 
-	updateCollab(dialogId: string, collabConfig): Promise<boolean>
-	{
-		return this.#updateService.updateCollab(dialogId, collabConfig);
-	}
-
 	updateChat(chatId: number, chatConfig: ChatUpdateConfig): Promise<boolean>
 	{
 		return this.#updateService.updateChat(chatId, chatConfig);
 	}
 
+	updateCollab(dialogId: string, collabConfig): Promise<boolean>
+	{
+		return this.#updateService.updateCollab(dialogId, collabConfig);
+	}
+
 	getMemberEntities(chatId: number): Promise<GetMemberEntitiesConfig>
 	{
 		return this.#updateService.getMemberEntities(chatId);
-	}
-
-	detachToParent(dialogId: string)
-	{
-		return this.#updateService.detachToParent(dialogId);
-	}
-
-	attachToParent(dialogId: string, parentChatId: number)
-	{
-		return this.#updateService.attachToParent(dialogId, parentChatId);
 	}
 	// endregion 'update'
 
@@ -191,9 +176,9 @@ export class ChatService
 		this.#readService.readAll();
 	}
 
-	readAllByRecentType(recentType: RecentTypeItem, parentChatId: ParentChatIdType): void
+	readAllByType(type: ChatTypeItem): void
 	{
-		this.#readService.readAllByRecentType(recentType, parentChatId);
+		this.#readService.readAllByType(type);
 	}
 
 	readDialog(dialogId: string): void
@@ -248,9 +233,9 @@ export class ChatService
 		return this.#userService.addToChat(addConfig);
 	}
 
-	joinChat(dialogId: string): Promise<boolean>
+	joinChat(dialogId: string): void
 	{
-		return this.#userService.joinChat(dialogId);
+		this.#userService.joinChat(dialogId);
 	}
 
 	addManager(dialogId: string, userId: number): void

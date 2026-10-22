@@ -36,10 +36,9 @@ jn.define('im/messenger/provider/services/analytics/dialog-edit', (require, expo
 				return;
 			}
 
-			const category = AnalyticsHelper.getCategoryByChat(dialogModelState);
 			const analyticsEvent = new AnalyticsEvent()
 				.setTool(Analytics.Tool.im)
-				.setCategory(category)
+				.setCategory(AnalyticsHelper.getCategoryByChatType(dialogModelState.type))
 				.setEvent(Analytics.Event.clickEdit)
 				.setSection(Analytics.Section.sidebar)
 				.setSubSection(Analytics.SubSection.contextMenu)
@@ -47,13 +46,9 @@ jn.define('im/messenger/provider/services/analytics/dialog-edit', (require, expo
 				.setP5(AnalyticsHelper.getFormattedChatId(dialogModelState.chatId))
 			;
 
-			if (category === Analytics.Category.project)
+			if (dialogHelper.isCollab)
 			{
-				const projectId = AnalyticsHelper.getFormattedProjectId(dialogModelState);
-				if (projectId)
-				{
-					analyticsEvent.setP4(projectId);
-				}
+				analyticsEvent.setP4(AnalyticsHelper.getFormattedCollabIdByDialogId(dialogModelState.dialogId));
 			}
 
 			analyticsEvent.send();
@@ -80,10 +75,9 @@ jn.define('im/messenger/provider/services/analytics/dialog-edit', (require, expo
 				return;
 			}
 
-			const category = AnalyticsHelper.getCategoryByChat(dialogModelState);
 			const analyticsEvent = new AnalyticsEvent()
 				.setTool(Analytics.Tool.im)
-				.setCategory(category)
+				.setCategory(AnalyticsHelper.getCategoryByChatType(dialogModelState.type))
 				.setEvent(Analytics.Event.submitEdit)
 				.setSection(Analytics.Section.editor)
 				.setP1(AnalyticsHelper.getP1ByDialog(dialogModelState))
@@ -91,13 +85,9 @@ jn.define('im/messenger/provider/services/analytics/dialog-edit', (require, expo
 				.setP5(AnalyticsHelper.getFormattedChatId(dialogModelState?.chatId))
 			;
 
-			if (category === Analytics.Category.project)
+			if (dialogHelper.isCollab)
 			{
-				const projectId = AnalyticsHelper.getFormattedProjectId(dialogModelState);
-				if (projectId)
-				{
-					analyticsEvent.setP4(projectId);
-				}
+				analyticsEvent.setP4(AnalyticsHelper.getFormattedCollabIdByDialogId(dialogModelState.dialogId));
 			}
 
 			analyticsEvent.send();

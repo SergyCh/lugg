@@ -4,4 +4,3 @@ $MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_CONFIRM"] = "La plantilla será eliminad
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_MESSAGE"] = "Se ha eliminado la plantilla.";
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_CONFIRM"] = "¿Desea recuperar la plantilla seleccionada y volver a moverla a la lista?";
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_MESSAGE"] = "Se ha recuperado la plantilla.";
-$MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_RESTRICTED"] = "La recuperación de plantillas no está disponible en su plan.";

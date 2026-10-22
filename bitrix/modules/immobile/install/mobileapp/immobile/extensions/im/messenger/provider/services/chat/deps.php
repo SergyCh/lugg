@@ -26,7 +26,6 @@ return [
 	],
 	'bundle' => [
 		'./src/bot',
-		'./src/command',
 		'./src/comments',
 		'./src/get',
 		'./src/create',
@@ -38,7 +37,5 @@ return [
 		'./src/service',
 		'./src/update',
 		'./src/user',
-		'./src/member',
-		'./src/attach',
 	],
 ];

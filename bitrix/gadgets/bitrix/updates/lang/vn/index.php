@@ -1,0 +1,19 @@
+<?php
+$MESS["GD_LOG_ALL"] = "tất cả";
+$MESS["GD_LOG_BLOG"] = "blog / báo cáo";
+$MESS["GD_LOG_BLOG_GROUP"] = "các báo cáo";
+$MESS["GD_LOG_BLOG_USER"] = "blogs";
+$MESS["GD_LOG_CALENDAR"] = "lịch";
+$MESS["GD_LOG_FILES"] = "các tập tin";
+$MESS["GD_LOG_FORUM"] = "diễn đàn / thảo luận";
+$MESS["GD_LOG_FORUM_GROUP"] = "thảo luận";
+$MESS["GD_LOG_FORUM_USER"] = "diễn đàn";
+$MESS["GD_LOG_GROUP"] = "các nhóm";
+$MESS["GD_LOG_MORE"] = "Bản tin";
+$MESS["GD_LOG_PHOTO"] = "hình ảnh";
+$MESS["GD_LOG_SYSTEM"] = "hệ thống";
+$MESS["GD_LOG_SYSTEM_FRIENDS"] = "bạn bè";
+$MESS["GD_LOG_SYSTEM_GROUPS"] = "các nhóm";
+$MESS["GD_LOG_TASKS"] = "tác vụ";
+$MESS["GD_LOG_TITLE"] = "Bản tin";
+$MESS["GD_LOG_USER"] = "người dùng";

@@ -1,8 +1,6 @@
 import { MoveableBlock, PORT_POSITION } from 'ui.block-diagram';
 import { Outline } from 'ui.icon-set.api.vue';
-import { type MenuItemOptions } from 'ui.vue3.components.menu';
-import { mapState } from 'ui.vue3.pinia';
-
+import type { MenuItemOptions } from 'ui.vue3.components.menu';
 import { IconDivider, IconButton } from '../../../../shared/ui';
 import { PORT_TYPES } from '../../../../shared/constants';
 import {
@@ -13,11 +11,7 @@ import {
 	PortInout,
 	BlockContent,
 	BLOCK_LAYOUT_SLOT_NAMES,
-	shouldAnimateBlock,
-	diagramStore,
-	resolveConsumerContentBlock,
 } from '../../../../entities/blocks';
-import { useCatalogStore } from '../../../../entities/catalog/stores';
 import {
 	DeleteBlockIconBtn,
 	UpdatePublishedStatusLabel,
@@ -25,15 +19,11 @@ import {
 } from '../../../../features/blocks';
 import { BlockLayoutWidget } from '../block-layout/block-layout';
 import { BlockTopTitleWidget } from '../block-top-title/block-top-title';
-import { type Block } from '../../../../shared/types';
+import type { Block } from '../../../../shared/types';
 
 import { BlockMediator } from '../../lib';
 
-import './block-service.css';
-
-const SETUP_TEMPLATE_ACTIVITY = 'SetupTemplateActivity';
-
-type BlockServiceSetup = {
+type BlockSimpleSetup = {
 	iconSet: { [string]: string };
 	blockMediator: BlockMediator;
 };
@@ -68,7 +58,7 @@ export const BlockService = {
 			required: true,
 		},
 	},
-	setup(props: Props): BlockServiceSetup
+	setup(props: Props): BlockSimpleSetup
 	{
 		return {
 			iconSet: Outline,
@@ -76,29 +66,12 @@ export const BlockService = {
 			portPosition: PORT_POSITION,
 			blockMediator: new BlockMediator(),
 			blockLayoutSlotNames: BLOCK_LAYOUT_SLOT_NAMES,
-			shouldAnimateBlock,
 		};
 	},
 	computed: {
-		...mapState(diagramStore, ['contentBlockScope']),
-		...mapState(useCatalogStore, ['contentBlockConsumers']),
 		contextMenuItems(): Array<MenuItemOptions>
 		{
 			return this.blockMediator.getCommonBlockMenuOptions(this.block);
-		},
-		isSetupTemplateActivity(): boolean
-		{
-			return this.block.activity?.Type === SETUP_TEMPLATE_ACTIVITY;
-		},
-		contentBlock(): ?{ text: string }
-		{
-			const resolved = resolveConsumerContentBlock(
-				this.block,
-				this.contentBlockScope,
-				this.contentBlockConsumers,
-			);
-
-			return resolved ?? this.block.activity?.ContentBlock ?? null;
 		},
 	},
 	template: `
@@ -107,7 +80,7 @@ export const BlockService = {
 				<BlockContainer
 					:block="block"
 					:width="260"
-					:height="isSetupTemplateActivity ? 162 : 96"
+					:height="96"
 					:highlighted="isHighlighted && !isDragged"
 					:disabled="isDisabled"
 					:hoverable="!isMakeNewConnection"
@@ -172,8 +145,6 @@ export const BlockService = {
 													:iconName="block.node.icon"
 													:iconColorIndex="block.node.colorIndex"
 													:deactivated="!isBlockActivated"
-													:blockId="block.id"
-													:animate="shouldAnimateBlock(block)"
 												/>
 											</template>
 										</BlockHeader>
@@ -184,17 +155,8 @@ export const BlockService = {
 							<template #[blockLayoutSlotNames.DEFAULT]>
 								<BlockContent
 									:colorIndex="block.node.colorIndex"
-									:contentBlockColor="block.node.contentBlockColor"
 									:deactivated="!isBlockActivated"
-									:class="{ 'editor-chart-block-service__content--large': isSetupTemplateActivity }"
-								>
-									<span
-										v-if="contentBlock"
-										class="editor-chart-block-service__content-label"
-									>
-										{{ contentBlock.text }}
-									</span>
-								</BlockContent>
+								/>
 							</template>
 
 							<template #[blockLayoutSlotNames.STATUS]>

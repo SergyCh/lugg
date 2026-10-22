@@ -1,58 +1,43 @@
 import Type from '../type';
-import { type ICacheStorage } from './storage/i-cache-storage';
-import MemoryStorage from './storage/memory';
 
-/**
- * A string-keyed cache.
- *
- * The class parameter `T` is the default value type of the cache (defaults to `unknown`
- * so a plain `new MemoryCache()` accepts anything). Different keys may hold different
- * types, so each method also takes its own type parameter: `cache.get<Popup>('popup')`,
- * `cache.set('count', 1)`, inferred from the default value or factory when passed. When
- * a default (or factory) is provided, `get`/`remember` are guaranteed to return a value,
- * so the return type excludes `undefined`.
- */
-export default class BaseCache<T = unknown>
+export default class BaseCache<T>
 {
 	/**
 	 * @private
 	 */
-	storage: ICacheStorage = new MemoryStorage();
+	storage: Map<string, T> = new Map();
 
 	/**
-	 * Gets a cached value, falling back to the default value (or factory result) when
-	 * the key is missing. With a default the return type excludes `undefined`.
+	 * Gets cached value or default value
 	 */
-	get<V = T>(key: string): V | undefined;
-	get<V = T>(key: string, defaultValue: (() => V) | V): V;
-	get<V = T>(key: string, defaultValue?: (() => V) | V): V | undefined
+	get(key: string, defaultValue?: T | (() => T)): T | undefined
 	{
 		if (!this.storage.has(key))
 		{
 			if (Type.isFunction(defaultValue))
 			{
-				return (defaultValue as () => V)();
+				return defaultValue();
 			}
 
 			if (!Type.isUndefined(defaultValue))
 			{
-				return defaultValue as V;
+				return defaultValue as T;
 			}
 		}
 
-		return this.storage.get(key) as V | undefined;
+		return this.storage.get(key);
 	}
 
 	/**
-	 * Sets a cache entry.
+	 * Sets cache entry
 	 */
-	set<V = T>(key: string, value: V): void
+	set(key: string, value: T): void
 	{
 		this.storage.set(key, value);
 	}
 
 	/**
-	 * Deletes a cache entry.
+	 * Deletes cache entry
 	 */
 	delete(key: string): void
 	{
@@ -60,7 +45,7 @@ export default class BaseCache<T = unknown>
 	}
 
 	/**
-	 * Checks that the storage contains an entry with the specified key.
+	 * Checks that storage contains entry with specified key
 	 */
 	has(key: string): boolean
 	{
@@ -68,30 +53,27 @@ export default class BaseCache<T = unknown>
 	}
 
 	/**
-	 * Gets a cached value; when the key is missing, stores and returns the default value
-	 * (or factory result). With a default the return type excludes `undefined`.
+	 * Gets cached value if exists,
 	 */
-	remember<V = T>(key: string): V | undefined;
-	remember<V = T>(key: string, defaultValue: (() => V) | V): V;
-	remember<V = T>(key: string, defaultValue?: (() => V) | V): V | undefined
+	remember(key: string, defaultValue?: T | (() => T)): T | undefined
 	{
 		if (!this.storage.has(key))
 		{
 			if (Type.isFunction(defaultValue))
 			{
-				this.storage.set(key, (defaultValue as () => V)());
+				this.storage.set(key, defaultValue());
 			}
 			else if (!Type.isUndefined(defaultValue))
 			{
-				this.storage.set(key, defaultValue as V);
+				this.storage.set(key, defaultValue as T);
 			}
 		}
 
-		return this.storage.get(key) as V | undefined;
+		return this.storage.get(key);
 	}
 
 	/**
-	 * Gets the storage size.
+	 * Gets storage size
 	 */
 	size(): number
 	{
@@ -99,18 +81,18 @@ export default class BaseCache<T = unknown>
 	}
 
 	/**
-	 * Gets the storage keys.
+	 * Gets storage keys
 	 */
 	keys(): Array<string>
 	{
-		return this.storage.keys();
+		return [...this.storage.keys()];
 	}
 
 	/**
-	 * Gets the storage values.
+	 * Gets storage values
 	 */
-	values<V = T>(): Array<V>
+	values(): Array<T>
 	{
-		return this.storage.values() as Array<V>;
+		return [...this.storage.values()];
 	}
 }

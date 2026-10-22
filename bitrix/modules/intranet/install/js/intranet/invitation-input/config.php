@@ -14,8 +14,8 @@ return [
 	'js' => 'dist/invitation-input.bundle.js',
 	'rel' => [
 		'main.core',
+		'main.core.cache',
 		'main.core.events',
-		'phone_number',
 		'ui.entity-selector',
 	],
 	'skip_core' => false,

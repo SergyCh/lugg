@@ -1,8 +1,7 @@
-import { ajax, Event, Loc, Runtime, Type } from 'main.core';
+import { ajax, Event, Runtime, Type } from 'main.core';
 import { BaseCache, MemoryCache } from 'main.core.cache';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { Counter, CounterColor, CounterStyle } from 'ui.cnt';
-import { LiveAnnouncer } from 'ui.a11y';
 import { FeaturePromotersRegistry } from 'ui.info-helper';
 
 import { LicenseWidget as Bitrix24LicenseWidget } from 'bitrix24.license-widget';
@@ -11,7 +10,6 @@ import { WidgetLoader } from 'intranet.widget-loader';
 import { PULL } from 'pull.client';
 
 type LicenseButtonOptions = {
-	messages: { [key: string]: string },
 	counters: {
 		awaitingPayment: number,
 		failedPayment: number,
@@ -34,10 +32,6 @@ type LicenseButtonOptions = {
 		id: string,
 		secCode: string,
 	},
-	ordersPopup: {
-		signature: ?string,
-		shouldShow: ?boolean,
-	}
 };
 
 export class LicenseButton
@@ -45,17 +39,14 @@ export class LicenseButton
 	static #options: LicenseButtonOptions;
 	static #buttonWrapper: HTMLElement;
 	static #button: HTMLElement;
-	static #ordersCount: ?number = null;
 	static #cache: BaseCache<any> = new MemoryCache();
 
 	static init(options: LicenseButtonOptions): void
 	{
-		Loc.setMessage(options.messages);
 		this.#options = options;
 		this.#buttonWrapper = document.querySelector('[data-id="licenseWidgetWrapper"]');
 		this.#button = this.#buttonWrapper.querySelector('button');
-		this.#ordersCount = null;
-		this.#setEventHandlers(this.#button);
+		this.#setEventHandlers();
 
 		if (this.#options.isCloud)
 		{
@@ -162,11 +153,6 @@ export class LicenseButton
 				bindElement: this.#buttonWrapper,
 				width: 385,
 				id: 'bx-license-header-popup',
-				ariaLabel: Loc.getMessage('INTRANET_LICENSE_WIDGET_DIALOG_LABEL'),
-				focusTrap: {
-					initialFocus: 'container',
-					restoreFocus: () => this.#button,
-				},
 			});
 
 			const popup = loader.getPopup();
@@ -230,22 +216,7 @@ export class LicenseButton
 
 	static #setCounterValue(personalTotalCount: number, commonTotalCount: number, highlightIntegrator: number = 0)
 	{
-		const ordersCount = personalTotalCount + commonTotalCount;
-		const value = ordersCount + highlightIntegrator;
-		const previousOrdersCount = this.#ordersCount;
-
-		this.#ordersCount = ordersCount;
-		this.#updateAccessibleName(ordersCount, highlightIntegrator);
-
-		if (!Type.isNil(previousOrdersCount) && previousOrdersCount !== ordersCount)
-		{
-			LiveAnnouncer.announce(
-				Loc.getMessage('INTRANET_LICENSE_WIDGET_ORDERS_COUNT', {
-					'#COUNT#': ordersCount,
-				}),
-				'polite',
-			);
-		}
+		const value = personalTotalCount + commonTotalCount + highlightIntegrator;
 
 		if (value < 1)
 		{
@@ -260,33 +231,7 @@ export class LicenseButton
 		}
 	}
 
-	static #updateAccessibleName(ordersCount: number = 0, highlightIntegrator: number = 0): void
-	{
-		const tariffName = this.#button.querySelector('.air-header-button__text')?.textContent?.trim() ?? '';
-		const labelParts = [
-			Loc.getMessage('INTRANET_LICENSE_WIDGET_TRIGGER_LABEL', {
-				'#TARIFF#': tariffName,
-			}),
-		];
-
-		if (this.#options.isCloud)
-		{
-			labelParts.push(
-				Loc.getMessage('INTRANET_LICENSE_WIDGET_ORDERS_COUNT', {
-					'#COUNT#': ordersCount,
-				}),
-			);
-
-			if (highlightIntegrator > 0)
-			{
-				labelParts.push(Loc.getMessage('INTRANET_LICENSE_WIDGET_INTEGRATOR_NOTICE'));
-			}
-		}
-
-		this.#button.setAttribute('aria-label', labelParts.filter(Type.isStringFilled).join('. '));
-	}
-
-	static #setEventHandlers(licenseButton: HTMLElement): void
+	static #setEventHandlers(): void
 	{
 		if (this.#options.isCloud && this.#options.isSidePanelDemoLicense)
 		{
@@ -322,7 +267,10 @@ export class LicenseButton
 					this.#openWidget();
 				},
 			);
+		}
 
+		if (this.#options.isCloud)
+		{
 			PULL.subscribe({
 				moduleId: 'bitrix24',
 				command: 'updateCountOrdersAwaitingPayment',
@@ -330,12 +278,9 @@ export class LicenseButton
 					this.#updateOptionsFromPull(params);
 				},
 			});
-
 			EventEmitter.subscribe(EventEmitter.GLOBAL_TARGET, 'Bitrix24InfrastructureSlider:show', this.#showInfrastructureSlider.bind(this));
 			EventEmitter.subscribe(EventEmitter.GLOBAL_TARGET, 'BX.Bitrix24.LicenseWidget.InviteHintPopup:show', this.#resetHighlightIntegrator.bind(this));
 		}
-
-		this.#initUnpaidOrdersPopup(licenseButton);
 	}
 
 	static #resetHighlightIntegrator(): void
@@ -368,11 +313,7 @@ export class LicenseButton
 				this.#options.counters.failedPayment = params.orders.failedPayment;
 			}
 
-			this.#setCounterValue(
-				this.#options.personalTotalCount,
-				params.commonTotalCount,
-				this.#options.counters.highlightIntegrator,
-			);
+			this.#setCounterValue(this.#options.personalTotalCount, params.commonTotalCount);
 		}
 		else if (params.scope === 'personal')
 		{
@@ -384,11 +325,7 @@ export class LicenseButton
 				this.#options.counters.inCheckout = params.orders.inCheckout;
 			}
 
-			this.#setCounterValue(
-				params.personalTotalCount,
-				this.#options.commonTotalCount,
-				this.#options.counters.highlightIntegrator,
-			);
+			this.#setCounterValue(params.personalTotalCount, this.#options.commonTotalCount);
 		}
 
 		this.#emitOrdersUpdate();
@@ -455,55 +392,5 @@ export class LicenseButton
 		Runtime.loadExtension('ui.analytics').then(({ sendData }) => {
 			sendData(params);
 		});
-	}
-
-	static #initUnpaidOrdersPopup(licenseButton: HTMLElement)
-	{
-		if (
-			this.#options.ordersPopup?.shouldShow
-			&& this.#options.isCloud
-			&& (this.#options.personalTotalCount + this.#options.commonTotalCount) > 0
-		)
-		{
-			const orders = {
-				inCheckout: {
-					ordersCount: this.#options.counters.inCheckout,
-					path: this.#options.ordersInfo.checkoutPath,
-				},
-				awaitingPayment: {
-					ordersCount: this.#options.counters.awaitingPayment,
-					path: this.#options.ordersInfo.checkoutPath,
-				},
-				awaitingInvoice: {
-					ordersCount: this.#options.counters.awaitingInvoice,
-					path: this.#options.ordersInfo.invoicePath,
-				},
-				failedPayment: {
-					ordersCount: this.#options.counters.failedPayment,
-					path: this.#options.ordersInfo.checkoutPath,
-				},
-			};
-
-			Runtime.loadExtension(['bitrix24.unpaid-orders-popup', 'ui.banner-dispatcher'])
-				.then(({ BannerDispatcher } ) => {
-					BannerDispatcher.low.toQueue(async (onDone) => {
-						const popup = new BX.Bitrix24.UnpaidOrdersPopup().get(licenseButton, orders);
-						if (!popup)
-						{
-							onDone();
-
-							return;
-						}
-
-						popup.subscribe('onClose', () => {
-							BX.userOptions.save('bitrix24', 'show_unpaid_orders_popup', null, this.#options.ordersPopup?.signature);
-
-							onDone();
-						});
-
-						popup.show();
-					});
-				});
-		}
 	}
 }

@@ -14,7 +14,7 @@ use Bitrix\Main\Security\Random;
  */
 class UserCreator
 {
-	protected const NAME_MAX_LENGTH = 50;
+	protected const NAME_MAX_LENGTH = 100;
 
 	/**
 	 * Create a new guest user.
@@ -34,7 +34,7 @@ class UserCreator
 
 		if (!$userId)
 		{
-			return $result->addError(new AuthError(AuthError::GUEST_REGISTRATION_ERROR));
+			return $result->addError(new AuthError(AuthError::REGISTRATION_ERROR));
 		}
 
 		return $result

@@ -1,5 +1,5 @@
 import { Dom } from 'main.core';
-import { GridManager } from '../grid-manager';
+import { GridManager } from 'bizproc.ai-agents.grid';
 
 export class BaseField
 {

@@ -49,10 +49,6 @@ jn.define('im/messenger/controller/sidebar-v2/ui/primary-button/factory', (requi
 			title: Loc.getMessage('IMMOBILE_SIDEBAR_V2_COMMON_BUTTON_OPEN_COMPANY'),
 			icon: Icon.COMPANY_SEND,
 		},
-		[ChatEntityType.vibecodeApp]: {
-			title: Loc.getMessage('IMMOBILE_SIDEBAR_V2_COMMON_BUTTON_OPEN_VIBECODE_APP'),
-			icon: Icon.APPS,
-		},
 	});
 
 	const createSearchButton = ({ onClick, ...rest }) => ({
@@ -101,9 +97,7 @@ jn.define('im/messenger/controller/sidebar-v2/ui/primary-button/factory', (requi
 		};
 	};
 
-	const createCopilotRoleButton = ({
-		onClick, disabled, selected, dialogId, copilotBotId, chatId, ahaMoment, ...rest
-	}) => {
+	const createCopilotRoleButton = ({ onClick, disabled, selected, dialogId, ahaMoment, ...rest }) => {
 		const title = Loc.getMessage('IMMOBILE_SIDEBAR_V2_COMMON_BUTTON_COPILOT_ROLE_MSGVER_1');
 		const id = SidebarPrimaryActionButtonId.COPILOT_ROLE;
 
@@ -116,8 +110,7 @@ jn.define('im/messenger/controller/sidebar-v2/ui/primary-button/factory', (requi
 			ahaMoment,
 			renderCustomContent: () => [
 				SidebarAvatar({
-					dialogId: copilotBotId ?? dialogId,
-					options: { chatId },
+					dialogId,
 					size: 32,
 					isNotes: false,
 					style: {

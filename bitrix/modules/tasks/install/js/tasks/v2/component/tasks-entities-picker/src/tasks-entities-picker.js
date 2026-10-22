@@ -104,7 +104,6 @@ export const TasksEntitiesPicker = {
 		{
 			return {
 				className: 'tasks-entities-picker__entity-tooltip',
-				isHoverTooltip: true,
 				isWithPointer: true,
 				positioning: {
 					isOpenedUp: true,

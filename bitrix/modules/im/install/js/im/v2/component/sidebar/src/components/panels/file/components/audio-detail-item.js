@@ -1,5 +1,4 @@
 import { type ImModelSidebarFileItem, type ImModelFile } from 'im.v2.model';
-import { PlaylistScope } from 'im.v2.const';
 import { AudioPlayer } from 'im.v2.component.elements.player';
 
 import '../css/audio-detail-item.css';
@@ -9,14 +8,18 @@ export const AudioDetailItem = {
 	name: 'AudioDetailItem',
 	components: { AudioPlayer },
 	props: {
+		id: {
+			type: Number,
+			required: true,
+		},
 		fileItem: {
 			type: Object,
 			required: true,
 		},
 	},
 	emits: ['contextMenuClick'],
-	computed: {
-		PlaylistScope: () => PlaylistScope,
+	computed:
+	{
 		sidebarFileItem(): ImModelSidebarFileItem
 		{
 			return this.fileItem;
@@ -30,7 +33,8 @@ export const AudioDetailItem = {
 			return this.file.urlDownload;
 		},
 	},
-	methods: {
+	methods:
+	{
 		onContextMenuClick(event)
 		{
 			this.$emit('contextMenuClick', {
@@ -42,14 +46,14 @@ export const AudioDetailItem = {
 	},
 	template: `
 		<div class="bx-im-sidebar-file-audio-detail-item__container bx-im-sidebar-file-audio-detail-item__scope">
-			<AudioPlayer
-				:src="audioUrl"
-				:file="file"
+			<AudioPlayer 
+				:id="id"
+				:src="audioUrl" 
+				:file="file" 
 				:messageId="sidebarFileItem.messageId"
 				:authorId="sidebarFileItem.authorId"
 				:withPlaybackRateControl="true"
 				:withTranscription="false"
-				:playlistScope="PlaylistScope.sidebar"
 				@contextMenuClick="onContextMenuClick"
 			/>
 		</div>

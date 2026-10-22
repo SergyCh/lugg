@@ -122,7 +122,7 @@
 	cursor: pointer;
 }
 
-.bx-im-upload-preview-file-item__scope.--has-upload-error .bx-im-upload-preview-file-item__remove {
+.bx-im-upload-preview-file-item__item-error + .bx-im-upload-preview-file-item__remove {
 	top: 11px;
 	right: 3px;
 }
@@ -138,32 +138,6 @@
 .bx-im-upload-preview-file-item__scope:hover .bx-im-upload-preview-file-item__remove,
 .bx-im-upload-preview-file-item__remove:hover .bx-im-upload-preview-file-item__remove-icon {
 	opacity: 1;
-}
-
-.bx-im-upload-preview-file-item__content {
-	display: flex;
-	flex-direction: column;
-	flex: 1;
-	min-width: 0;
-}
-
-.bx-im-upload-preview-file-item__validation-error {
-	font-size: var(--ui-font-size-xs);
-	line-height: var(--ui-font-line-height-2xs);
-	color: var(--ui-color-accent-main-alert);
-	padding: 0 0 3px var(--ui-space-inline-2xs);
-}
-
-.bx-im-upload-preview-file-item__scope.--has-validation-error {
-	border: 1px solid var(--ui-color-accent-main-alert);
-	border-radius: var(--ui-border-radius-sm);
-	padding-right: 38px;
-	margin: var(--ui-space-stack-2xs2) 0;
-}
-
-.bx-im-upload-preview-file-item__scope.--has-validation-error .bx-im-upload-preview-file-item__remove {
-	opacity: 1;
-	right: 3px;
 }
 
 .bx-im-upload-preview-file-item__preview {

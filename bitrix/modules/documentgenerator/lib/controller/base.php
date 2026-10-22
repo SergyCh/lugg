@@ -117,25 +117,10 @@ abstract class Base extends Controller
 			new ExactParameter(
 				\Bitrix\Main\Numerator\Numerator::class,
 				'numerator',
-				function($className, $id) use ($controller)
+				function($className, $id)
 				{
-					if (!$controller)
-					{
-						$controller = $this;
-					}
 					/** @var \Bitrix\Main\Numerator\Numerator $className */
-					$numerator = $className::load($id);
-					if (
-						!$numerator
-						|| $numerator->getConfig()[$className::getType()]['type'] !== Driver::NUMERATOR_TYPE
-					)
-					{
-						$controller->addError(new Error('Numerator was not found.'));
-
-						return null;
-					}
-
-					return $numerator;
+					return $className::load($id);
 				}
 			),
 		];

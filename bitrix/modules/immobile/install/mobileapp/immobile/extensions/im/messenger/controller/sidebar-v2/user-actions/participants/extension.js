@@ -13,10 +13,7 @@ jn.define('im/messenger/controller/sidebar-v2/user-actions/participants', (requi
 	const { MemberSelector } = require('im/messenger/controller/selector/member');
 	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
 	const { DialogType } = require('im/messenger/const');
-	const { ProjectAccessGuard } = require('im/messenger/lib/project-access-guard');
 	const { Type } = require('type');
-	const { Feature } = require('im/messenger/lib/feature');
-	const { ChatPermission } = require('im/messenger/lib/permission-manager');
 
 	/**
 	 * @param {DialogId} dialogId
@@ -52,27 +49,13 @@ jn.define('im/messenger/controller/sidebar-v2/user-actions/participants', (requi
 			return Promise.resolve();
 		}
 
-		const isGuestInviteAvailableChat = dialog.type === DialogType.chat || dialog.type === DialogType.calendar;
-		if (isGuestInviteAvailableChat && Feature.isChatWithGuestsAvailable && ChatPermission.canInviteGuests(dialogId))
-		{
-			const { ChatInviteController } = await requireLazy('im:messenger/controller/chat-invite');
-			ChatInviteController.open({
-				dialogId,
-				store,
-			});
-
-			return Promise.resolve();
-		}
-
 		return new Promise((resolve, reject) => {
 			const memberSelector = new MemberSelector({
 				title: widgetTitle,
-				excludeGuests: true,
-				onSelectMembers: async (selectedUsersIds) => {
+				onSelectMembers: (selectedUsersIds) => {
 					try
 					{
-						const currentDialog = store.getters['dialoguesModel/getById'](dialogId);
-						const { participants } = currentDialog;
+						const { participants } = store.getters['dialoguesModel/getById'](dialogId);
 						const currentParticipantIds = unique(participants.filter(Boolean));
 						const uniqueIds = selectedUsersIds.filter((id) => !currentParticipantIds.includes(id));
 
@@ -91,19 +74,6 @@ jn.define('im/messenger/controller/sidebar-v2/user-actions/participants', (requi
 								.catch(reject);
 
 							return;
-						}
-
-						const dialogHelper = DialogHelper.createByModel(currentDialog);
-						if (dialogHelper?.inheritsParentChatMembership)
-						{
-							const parentChatId = currentDialog.parentChatId ?? 0;
-							const canAdd = await ProjectAccessGuard.canAddUsersToProjectChildChat(parentChatId, uniqueIds);
-							if (!canAdd)
-							{
-								resolve();
-
-								return;
-							}
 						}
 
 						addParticipants(dialogId, uniqueIds)

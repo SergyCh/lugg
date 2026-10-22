@@ -30,8 +30,8 @@ return [
 			'humanresources.internal.service.nodeMemberService' => [
 				'className' => \Bitrix\HumanResources\Internals\Service\Structure\NodeMemberService::class,
 			],
-			'humanresources.internal.service.nodeMemberNotificationService' => [
-				'className' => \Bitrix\HumanResources\Internals\Service\Structure\NodeMemberNotificationService::class,
+			'humanresources.service.internal.nodeCollabService' => [
+				'className' => \Bitrix\HumanResources\Internals\Service\Structure\NodeCollabService::class,
 			],
 			'humanresources.service.internal.nodeSettingsService' => [
 				'className' => \Bitrix\HumanResources\Internals\Service\Structure\NodeSettingsService::class,
@@ -241,12 +241,6 @@ return [
 			'humanresources.service.hcmlink.placement.salaryAndVacation' => [
 				'className' => \Bitrix\HumanResources\Service\HcmLink\Placement\SalaryVacationService::class,
 			],
-			'humanresources.service.hcmlink.salaryVacationApi' => [
-				'className' => \Bitrix\HumanResources\Service\HcmLink\SalaryVacationApiService::class,
-			],
-			'humanresources.service.hcmlink.pin' => [
-				'className' => \Bitrix\HumanResources\Service\HcmLink\PinService::class,
-			],
 			'humanresources.service.member.departmentUserSearchService' => [
 				'className' => \Bitrix\HumanResources\Service\Member\DepartmentUserSearchService::class,
 			],
@@ -267,9 +261,6 @@ return [
 			],
 			'humanresources.intergation.pull.pushMessageService' => [
 				'className' => \Bitrix\HumanResources\Integration\Pull\PushMessageService::class,
-			],
-			'humanresources.integration.bizproc.processLauncher' => [
-				'className' => \Bitrix\HumanResources\Integration\Bizproc\ProcessLauncher::class,
 			],
 			'humanresources.access.authProvider.structureAuthProvider' => [
 				'className' => \Bitrix\HumanResources\Access\AuthProvider\StructureAuthProvider::class,
@@ -312,9 +303,6 @@ return [
 			],
 			'humanresources.public.service.nodeService' => [
 				'className' => \Bitrix\HumanResources\Public\Service\NodeService::class,
-			],
-			'humanresources.public.service.access' => [
-				'className' => \Bitrix\HumanResources\Public\Service\AccessService::class,
 			],
 			'humanresources.private.internal.service.structure.roleService' => [
 				'className' => \Bitrix\HumanResources\Internals\Service\Structure\RoleService::class,
@@ -391,13 +379,11 @@ return [
 				Bitrix\HumanResources\Integration\AiAssistant\Agents\DepartmentAgent::class,
 				Bitrix\HumanResources\Integration\AiAssistant\Agents\TeamAgent::class,
 				Bitrix\HumanResources\Integration\AiAssistant\Agents\CompanyStructureAgent::class,
-				Bitrix\HumanResources\Integration\AiAssistant\Agents\AccessAgent::class,
 			],
 			'toolSets' => [
 				Bitrix\HumanResources\Integration\AiAssistant\ToolSets\DepartmentToolSet::class,
 				Bitrix\HumanResources\Integration\AiAssistant\ToolSets\TeamToolSet::class,
 				Bitrix\HumanResources\Integration\AiAssistant\ToolSets\CompanyStructureToolSet::class,
-				Bitrix\HumanResources\Integration\AiAssistant\ToolSets\AccessToolSet::class,
 			],
 		],
 		'readonly' => true,

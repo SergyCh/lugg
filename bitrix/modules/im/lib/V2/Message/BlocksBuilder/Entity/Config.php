@@ -6,29 +6,28 @@ namespace Bitrix\Im\V2\Message\BlocksBuilder\Entity;
 
 class Config implements \JsonSerializable
 {
-	protected ?string $background;
+	private function __construct()
+	{}
 
-	private function __construct(array $configData)
+	public static function create(array $builderData): self
 	{
-		$this->background = $configData[Field::Background->value] ?? null;
-	}
-
-	public static function create(array $configData): self
-	{
-		return new self($configData);
+		return new self();
 	}
 
 	public function jsonSerialize(): array
 	{
-		return [
-			Field::Background->value => $this->background,
-		];
+		return [];
 	}
 
 	public function toArray(): array
 	{
+		return [];
+	}
+
+	public static function getRequiredFields(): array
+	{
 		return [
-			Field::Background->value => $this->background,
+			Field::Blocks->value,
 		];
 	}
 }

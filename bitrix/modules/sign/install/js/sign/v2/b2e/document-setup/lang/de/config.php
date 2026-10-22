@@ -24,7 +24,6 @@ $MESS["SIGN_DOCUMENT_SETUP_TITLE_HINT"] = "Dokumentname ist für alle Vertragspa
 $MESS["SIGN_DOCUMENT_SETUP_TITLE_TEMPLATE_HEAD_LABEL"] = "Vorlagenname";
 $MESS["SIGN_DOCUMENT_SETUP_TYPE"] = "Dokument-ID";
 $MESS["SIGN_DOCUMENT_SETUP_TYPE_HINT"] = "Referenzcode des Dokuments";
-$MESS['SIGN_V2_B2E_DOCUMENT_SETUP_BATCH_COMMIT_ERROR'] = 'Die Dokumente konnten nicht hinzugefügt werden. Bitte versuchen Sie es erneut.';
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_BLOCK_EDITOR_UNAVAILABLE_HINT"] = "Wählen Sie in den nächsten Schritten den Unterzeichnungsanbieter sowie andere Einstellungen der Unterzeichnung, um mit dem Dokument und Feldeditor fortfahren zu können.";
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_COMPONENTS_POPUP_CANCEL"] = "Abbrechen";
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_COMPONENTS_POPUP_CONFIRM"] = "Ersetzen";

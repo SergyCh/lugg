@@ -93,7 +93,13 @@ export const ScriptSelector = {
 				return;
 			}
 
-			Router.Instance.openCallAssessmentSlider(this.assessmentSettingsId, { legacyWidth: 700 });
+			Router.openSlider(
+				`/crm/copilot-call-assessment/details/${this.assessmentSettingsId}/`,
+				{
+					width: 700,
+					cacheable: false,
+				},
+			);
 		},
 		onShowActualPrompt(): void
 		{

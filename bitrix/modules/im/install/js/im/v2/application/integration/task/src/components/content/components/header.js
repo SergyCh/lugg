@@ -1,7 +1,6 @@
 import { LineLoader } from 'im.v2.component.elements.loader';
 import { FadeAnimation } from 'im.v2.component.animation';
 import { ChatHeader, UserCounter } from 'im.v2.component.content.elements';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 
 import '../css/header.css';
 
@@ -28,14 +27,6 @@ export const TaskChatHeader = {
 		{
 			return this.dialog.inited;
 		},
-		isMuted(): boolean
-		{
-			return this.dialog.isMuted;
-		},
-		isMutedIconVisible(): boolean
-		{
-			return this.isMuted && FeatureManager.isFeatureAvailable(Feature.isTaskChatAutoUnmuteAvailable);
-		},
 	},
 	methods:
 	{
@@ -50,16 +41,7 @@ export const TaskChatHeader = {
 				<div class="bx-im-task-chat-header__left_container">
 					<div class="bx-im-task-chat-header__avatar"></div>
 					<div class="bx-im-task-chat-header__info">
-						<div class="bx-im-task-chat-header__title">
-							{{ loc('IM_TASK_CHAT_HEADER_TITLE') }}
-							<span
-								v-if="isMutedIconVisible"
-								class="bx-im-task-chat-header__muted-icon"
-								data-testid="task-chat-header-muted-icon"
-								role="img"
-								:aria-label="loc('IM_TASK_CHAT_HEADER_MUTED_ICON')"
-							></span>
-						</div>
+						<div class="bx-im-task-chat-header__title">{{ loc('IM_TASK_CHAT_HEADER_TITLE') }}</div>
 						<LineLoader v-if="!isInited" :width="50" :height="16" />
 						<FadeAnimation :duration="100">
 							<UserCounter v-if="isInited" :dialogId="dialogId" />

@@ -8,7 +8,6 @@ return [
 		'layout/ui/context-menu',
 		'loc',
 		'require-lazy',
-		'type',
 		'utils/object',
 		'haptics',
 		'user-profile',

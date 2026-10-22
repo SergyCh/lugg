@@ -32,13 +32,10 @@ class Task
 		}
 
 		$connection = $manager->getDatabaseConnection();
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
 		$helper = $connection->getSqlHelper();
 
 		$taskStatusesSql = static::mapDictionarytoSqlCase(static::getTaskStatuses(), $helper);
 		$taskIdsStatusesSql = static::mapDictionarytoSqlCase(static::getTaskIdsStatuses(), $helper);
-		$taskUserStatusesSql = static::mapDictionarytoSqlCase(static::getTaskUserStatuses($languageId), $helper);
-		$taskUserIdsStatusesSql = static::mapDictionarytoSqlCase(static::getTaskUserIdsStatuses($languageId), $helper);
 		$taskCodesSql = static::mapDictionarytoSqlCase(static::getTaskCodesNames(), $helper);
 		$taskIdsCodesSql = static::mapDictionarytoSqlCase(static::getTaskCodesIdsNames(), $helper);
 		$taskTypeIdsSql = static::mapSerializedDictionarytoSqlCase(static::getTaskApproveTypeIds(), $helper);
@@ -90,7 +87,7 @@ class Task
 				],
 				'DURATION' => [
 					'IS_METRIC' => 'Y',
-					'FIELD_NAME' => $helper->getDateDiffSecondsExpression('T.CREATED_DATE', 'T.MODIFIED'),
+					'FIELD_NAME' => 'TIMESTAMPDIFF(SECOND, T.CREATED_DATE, T.MODIFIED)',
 					'FIELD_TYPE' => 'int',
 				],
 				'APPROVE_TYPE' => [
@@ -142,7 +139,7 @@ class Task
 				],
 				'USER' => [
 					'IS_METRIC' => 'N',
-					'FIELD_NAME' => 'concat_ws(\' \', ' . $helper->getConcatFunction("'['", 'U.ID', "']'") . ', nullif(U.NAME, \'\'), nullif(U.LAST_NAME, \'\'))',
+					'FIELD_NAME' => 'concat_ws(\' \', concat(\'[\', U.ID, \']\'), nullif(U.NAME, \'\'), nullif(U.LAST_NAME, \'\'))',
 					'FIELD_TYPE' => 'string',
 					'TABLE_ALIAS' => 'U',
 					'JOIN' => [
@@ -154,30 +151,6 @@ class Task
 						'LEFT JOIN b_user U ON U.ID = TU.USER_ID',
 					],
 				],
-				'USER_STATUS_ID' => [
-					'IS_METRIC' => 'N',
-					'FIELD_NAME' => 'TU.STATUS',
-					'FIELD_TYPE' => 'int',
-					'TABLE_ALIAS' => 'TU',
-					'JOIN' => 'INNER JOIN b_bp_task_user TU ON TU.TASK_ID = T.ID',
-					'LEFT_JOIN' => 'LEFT JOIN b_bp_task_user TU ON TU.TASK_ID = T.ID',
-				],
-				'USER_STATUS_NAME' => [
-					'IS_METRIC' => 'N',
-					'FIELD_NAME' => str_replace('#FIELD_NAME#', 'TU.STATUS', $taskUserStatusesSql),
-					'FIELD_TYPE' => 'string',
-					'TABLE_ALIAS' => 'TU',
-					'JOIN' => 'INNER JOIN b_bp_task_user TU ON TU.TASK_ID = T.ID',
-					'LEFT_JOIN' => 'LEFT JOIN b_bp_task_user TU ON TU.TASK_ID = T.ID',
-				],
-				'USER_STATUS' => [
-					'IS_METRIC' => 'N',
-					'FIELD_NAME' => str_replace('#FIELD_NAME#', 'TU.STATUS', $taskUserIdsStatusesSql),
-					'FIELD_TYPE' => 'string',
-					'TABLE_ALIAS' => 'TU',
-					'JOIN' => 'INNER JOIN b_bp_task_user TU ON TU.TASK_ID = T.ID',
-					'LEFT_JOIN' => 'LEFT JOIN b_bp_task_user TU ON TU.TASK_ID = T.ID',
-				],
 			],
 		];
 
@@ -186,13 +159,13 @@ class Task
 		$result['bizproc_task']['TABLE_DESCRIPTION_FULL'] = $messages['BP_BIC_TASK_TABLE_DESCRIPTION_FULL'] ?? '';
 		foreach ($result['bizproc_task']['FIELDS'] as $fieldCode => &$fieldInfo)
 		{
-			$fieldInfo['FIELD_DESCRIPTION'] = !empty($messages['BP_BIC_TASK_FIELD_' . $fieldCode]) ? $messages['BP_BIC_TASK_FIELD_' . $fieldCode] : $fieldCode;
+			$fieldInfo['FIELD_DESCRIPTION'] = $messages['BP_BIC_TASK_FIELD_' . $fieldCode];
 			if (!$fieldInfo['FIELD_DESCRIPTION'])
 			{
 				$fieldInfo['FIELD_DESCRIPTION'] = $fieldCode;
 			}
 
-			$fieldInfo['FIELD_DESCRIPTION_FULL'] = !empty($messages['BP_BIC_TASK_FIELD_' . $fieldCode . '_FULL']) ? $messages['BP_BIC_TASK_FIELD_' . $fieldCode . '_FULL'] : '';
+			$fieldInfo['FIELD_DESCRIPTION_FULL'] = $messages['BP_BIC_TASK_FIELD_' . $fieldCode . '_FULL'] ?? '';
 		}
 		unset($fieldInfo);
 	}
@@ -238,13 +211,12 @@ class Task
 			if ($id === '')
 			{
 				$default = "'" . $helper->forSql($value) . "'";
-
 				continue;
 			}
 
 			$sqlId = $helper->forSql($id);
 			$sqlValue = $helper->forSql($value);
-			$dictionaryForSql[] = "when POSITION('{$sqlId}' IN #FIELD_NAME#) > 0 then '{$sqlValue}'";
+			$dictionaryForSql[] = "when LOCATE('{$sqlId}', #FIELD_NAME#) > 0 then '{$sqlValue}'";
 		}
 
 		return 'case ' . implode("\n", $dictionaryForSql) . ' else ' . $default . ' end';
@@ -265,29 +237,6 @@ class Task
 	public static function getTaskIdsStatuses()
 	{
 		$names = static::getTaskStatuses();
-
-		foreach ($names as $id => &$name)
-		{
-			$name = "[{$id}] {$name}";
-		}
-
-		return $names;
-	}
-
-	public static function getTaskUserStatuses(string $languageId): array
-	{
-		return [
-			0 => Loc::getMessage('BP_BIC_TASK_USER_STATUS_0', null, $languageId),
-			1 => Loc::getMessage('BP_BIC_TASK_USER_STATUS_1', null, $languageId),
-			2 => Loc::getMessage('BP_BIC_TASK_USER_STATUS_2', null, $languageId),
-			3 => Loc::getMessage('BP_BIC_TASK_USER_STATUS_3', null, $languageId),
-			4 => Loc::getMessage('BP_BIC_TASK_USER_STATUS_4', null, $languageId),
-		];
-	}
-
-	public static function getTaskUserIdsStatuses(string $languageId): array
-	{
-		$names = static::getTaskUserStatuses($languageId);
 
 		foreach ($names as $id => &$name)
 		{

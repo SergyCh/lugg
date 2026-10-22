@@ -8,10 +8,7 @@ return [
 	'css' => 'dist/massconnect-form.bundle.css',
 	'js' => 'dist/massconnect-form.bundle.js',
 	'rel' => [
-		'mail.connecting.calendar-integration',
-		'mail.connecting.crm-integration',
-		'mail.connecting.mail-sync-settings',
-		'mail.connecting.settings-config',
+		'mail.setting-selector',
 		'main.core',
 		'ui.analytics',
 		'ui.buttons',

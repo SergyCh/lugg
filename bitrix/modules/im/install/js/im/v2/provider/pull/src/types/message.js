@@ -1,16 +1,7 @@
 import { type JsonObject } from 'main.core';
 
-import { type RecentTypeItem } from 'im.v2.const';
-import {
-	type RawChat,
-	type RawFile,
-	type RawUser,
-	type RawMessage,
-	type RawMultidialog,
-	type RawLines,
-	type MultipleRawMessage,
-	type RawBlock,
-} from './common';
+import type { RecentTypeItem } from 'im.v2.const';
+import type { RawChat, RawFile, RawUser, RawMessage, RawMultidialog, RawLines, MultipleRawMessage, RawBuilder } from './common';
 
 export type MessageAddParams = {
 	chat?: {[chatId: string]: RawChat} | [],
@@ -43,7 +34,7 @@ export type MessageUpdateParams = {
 	text: string,
 	textLegacy: string,
 	type: string,
-	block: RawBlock | null,
+	builder: RawBuilder | null,
 };
 
 export type LastMessageViewsParams = {
@@ -132,9 +123,6 @@ export type ReadMessageParams = {
 	muted: boolean,
 	unread: boolean,
 	viewedMessages: number[],
-	// Exact read (Feed->IM sync): clear indication for EXACTLY viewedMessages, no sweep
-	// up to max(ID) and no cursor rollback by lastId. Old backend omits the flag (prior behavior).
-	exact?: boolean,
 	type: string,
 	parentChatId: number,
 	recentConfig: {
@@ -252,26 +240,24 @@ export type RawReaction = {
 	ownReactions?: string[]
 };
 
-export type MessageBlockElementAppendParams = {
+export type BuilderBlockAppendParams = {
 	chatId: number,
-	element: JsonObject,
+	block: JsonObject,
 	messageId: number,
-	text: string,
-	files: {[fileId: string]: RawFile} | [],
+	text: string
 };
 
-export type MessageBlockElementUpdateParams = {
+export type BuilderBlockUpdateParams = {
 	chatId: number,
-	element: JsonObject,
-	elementId: string,
+	block: JsonObject,
+	blockId: string,
 	messageId: number,
-	text: string,
-	files: {[fileId: string]: RawFile} | [],
+	text: string
 };
 
-export type MessageBlockElementDeleteParams = {
+export type BuilderBlockDeleteParams = {
 	chatId: number,
-	elementId: string,
+	blockId: string,
 	messageId: number,
 	text: string
 };

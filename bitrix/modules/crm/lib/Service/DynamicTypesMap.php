@@ -92,8 +92,7 @@ class DynamicTypesMap
 		if (!$this->isTypesLoaded)
 		{
 			$this->isTypesLoaded = true;
-			// iterate over a snapshot: the collection iterator is shared, and factories called below traverse it too
-			foreach ($this->getTypesCollection()->getAll() as $type)
+			foreach ($this->getTypesCollection() as $type)
 			{
 				$entityTypeId = $type->getEntityTypeId();
 

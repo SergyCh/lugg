@@ -21,6 +21,7 @@ use Bitrix\Crm\Activity\ToDo\ColorSettings\ColorSettingsProvider;
 use Bitrix\Crm\Activity\TodoPingSettingsProvider;
 use Bitrix\Crm\Restriction\AvailabilityManager;
 use Bitrix\Crm\Service\Container;
+use Bitrix\Crm\Tour\RepeatSale\OnboardingPopup;
 use Bitrix\Crm\Tracking;
 use Bitrix\Crm\UI\NavigationBarPanel;
 use Bitrix\Crm\UI\SettingsButtonExtender\SettingsButtonExtenderParams;
@@ -48,13 +49,14 @@ Bitrix\Main\UI\Extension::load(
 		'crm.entity-list.panel',
 		'crm.badge',
 		'ui.design-tokens',
+		'crm.template.editor',
 		'crm.entity-list.binder',
 	]
 );
 
 Bitrix\Main\Page\Asset::getInstance()->addJs('/bitrix/js/crm/activity.js');
 Bitrix\Main\Page\Asset::getInstance()->addJs('/bitrix/js/crm/interface_grid.js');
-\Bitrix\Main\UI\Extension::load('crm.dialog');
+Bitrix\Main\Page\Asset::getInstance()->addJs('/bitrix/js/crm/dialog.js');
 
 ?><div id="crm-company-list-progress-bar-container"></div><div id="batchDeletionWrapper"></div><?
 
@@ -232,7 +234,10 @@ foreach($arResult['COMPANY'] as $sKey =>  $arCompany)
 		if(!(isset($arCompany['IS_DEF_MYCOMPANY']) && $arCompany['IS_DEF_MYCOMPANY'] === 'Y'))
 		{
 			$arActions[] = array('SEPARATOR' => true);
-			$companySetDefMyCompany = (string)(new Uri($arParams['PATH_TO_COMPANY_LIST']))->addParams(array('action_'.$arResult['GRID_ID'] => 'set_def_mycompany', 'ID' => $sKey, 'sessid' => bitrix_sessid()));
+			$companySetDefMyCompany = CHTTP::urlAddParams(
+				$arParams['PATH_TO_COMPANY_LIST'],
+				array('action_'.$arResult['GRID_ID'] => 'set_def_mycompany', 'ID' => $sKey, 'sessid' => bitrix_sessid())
+			);
 			$arActions[] = array(
 				'TEXT' => Loc::getMessage('CRM_COMPANY_LIST_ACTION_MENU_SET_DEF_MYCOMPANY'),
 				'ONCLICK' => 'jsUtils.Redirect([], \''.CUtil::JSEscape($companySetDefMyCompany).'\');'
@@ -740,6 +745,13 @@ if ($isDefaultCategory)
 	$navigationBar->setItems([
 		NavigationBarPanel::ID_REPEAT_SALE,
 	]);
+
+	$analytics = [
+		'c_section' => \Bitrix\Crm\Integration\Analytics\Dictionary::SECTION_COMPANY,
+		'c_sub_section' => \Bitrix\Crm\Integration\Analytics\Dictionary::SUB_SECTION_LIST,
+	];
+
+	print OnboardingPopup::getInstance()->setAnalytics($analytics)->build();
 }
 
 $APPLICATION->IncludeComponent(

@@ -1,7 +1,6 @@
 <?php
 $MESS["DASHBOARD_EDIT_FORM_DASHBOARD_NOT_FOUND"] = "O painel não foi encontrado.";
 $MESS["DASHBOARD_EDIT_FORM_DEFAULT_TITLE"] = "Novo painel";
-$MESS["DASHBOARD_EDIT_FORM_DEFAULT_TITLE_NUMBER"] = "Novo painel (#NUMBER#)";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_CREATE_DASHBOARD_GROUP_ERROR"] = "Selecione um grupo para criar um painel.";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_DASHBOARD_GROUP_ERROR"] = "O painel deve ser adicionado a pelo menos um grupo.";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_TITLE_ERROR"] = "O nome do painel é obrigatório.";

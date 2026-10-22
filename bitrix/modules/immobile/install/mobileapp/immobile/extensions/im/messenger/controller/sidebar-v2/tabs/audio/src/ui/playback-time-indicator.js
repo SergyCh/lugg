@@ -1,17 +1,52 @@
 /**
  * @module im/messenger/controller/sidebar-v2/tabs/audio/src/ui/playback-time-indicator
  */
-jn.define(
-	'im/messenger/controller/sidebar-v2/tabs/audio/src/ui/playback-time-indicator',
-	(require, exports, module) => {
-		const { Text4 } = require('ui-system/typography/text');
-		const { Color } = require('tokens');
+jn.define('im/messenger/controller/sidebar-v2/tabs/audio/src/ui/playback-time-indicator', (require, exports, module) => {
+	const { Text4 } = require('ui-system/typography/text');
+	const { Color } = require('tokens');
+	const { PureComponent } = require('layout/pure-component');
+
+	class PlaybackTimeIndicator extends PureComponent
+	{
+		/**
+		 * @param props
+		 * @param {string} props.testId
+		 * @param {number} props.length
+		 * @param {number} props.timing
+		 * @param {Function} props.onRef
+		 */
+		constructor(props)
+		{
+			super(props);
+
+			this.testId = props.testId;
+
+			this.state = {
+				timing: 0,
+				length: props.length,
+			};
+		}
+
+		componentDidMount()
+		{
+			this.props.onRef?.(this);
+		}
 
 		/**
-		 * @param {{ currentTime?: number, duration?: number, testId: string }} props
+		 * @public
+		 * @param {number} timing
 		 */
-		const playbackTimeIndicator = (props) => {
-			const { currentTime, duration, testId } = props;
+		updateTiming(timing)
+		{
+			this.setState({ timing });
+		}
+
+		render()
+		{
+			const { timing, length } = this.state;
+
+			const roundedTiming = Math.floor(timing);
+			const roundedLength = Math.floor(length);
 
 			return View(
 				{
@@ -20,50 +55,39 @@ jn.define(
 					},
 				},
 				Text4({
-					text: toTimeText(currentTime),
+					text: this.toTimeText(roundedTiming),
 					color: Color.base3,
-					testId: `${testId}-timing`,
+					testId: `${this.testId}-timing`,
 				}),
 				Text4({
 					text: ' / ',
 					color: Color.base2,
-					testId: `${testId}-duration-divider`,
+					testId: `${this.testId}-duration-divider`,
 				}),
 				Text4({
-					text: toTimeText(duration),
+					text: this.toTimeText(roundedLength),
 					color: Color.base2,
-					testId: `${testId}-duration`,
+					testId: `${this.testId}-duration`,
 				}),
 			);
-		};
+		}
 
 		/**
 		 * @param {number} seconds
-		 * @returns {string} MM:SS, or HH:MM:SS for an hour and longer
+		 * @returns {string} - MM:SS
 		 */
-		const toTimeText = (seconds) => {
-			const total = Number(seconds);
-			if (!Number.isFinite(total) || total <= 0)
-			{
-				return '00:00';
-			}
+		toTimeText(seconds)
+		{
+			const minutes = Math.floor(seconds / 60);
+			seconds = seconds % 60;
+			const minutesText = minutes < 10 ? `0${minutes}` : minutes;
+			const secondsText = seconds < 10 ? `0${seconds}` : seconds;
 
-			const pad = (n) => String(n).padStart(2, '0');
-			const hours = Math.floor(total / 3600);
-			const minutes = Math.floor((total % 3600) / 60);
-			const secs = Math.floor(total % 60);
+			return `${minutesText}:${secondsText}`;
+		}
+	}
 
-			if (hours > 0)
-			{
-				return `${pad(hours)}:${pad(minutes)}:${pad(secs)}`;
-			}
-
-			return `${pad(minutes)}:${pad(secs)}`;
-		};
-
-		module.exports = {
-			playbackTimeIndicator,
-			toTimeText,
-		};
-	},
-);
+	module.exports = {
+		PlaybackTimeIndicator,
+	};
+});

@@ -7,11 +7,11 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 
 use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
+use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
 use Bitrix\BIConnector\Integration\Superset\Model\Dashboard;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardGroupBindingTable;
 use Bitrix\BIConnector\Superset\Dashboard\UrlParameter;
 use Bitrix\BIConnector\Superset\Scope\ScopeService;
-use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseLock;
 use Bitrix\BIConnector\Superset\UI\SettingsPanel\Controller\IconController;
 use Bitrix\BIConnector\Superset\UI\SettingsPanel\Section\EntityEditorSection;
 use Bitrix\BIConnector\Superset\UI\SettingsPanel\Controller\EntityEditorController;
@@ -35,12 +35,6 @@ use Bitrix\BIConnector\Configuration\Feature;
 
 Loader::includeModule('biconnector');
 
-/**
- * @todo Migrate to the biconnector.settings-panel (TS cards) extension and drop
- *       Bitrix\BIConnector\Superset\UI\SettingsPanel together with the biconnector.apachesuperset.settings.panel
- *       component. This component is the last consumer of the EntityEditor-based panel; all other panels have
- *       already moved to the new extension.
- */
 class ApacheSupersetDashboardSettingComponent
 	extends CBitrixComponent
 	implements Controllerable, Errorable
@@ -177,13 +171,6 @@ class ApacheSupersetDashboardSettingComponent
 			return $result;
 		}
 
-		if (SelfHostedLicenseLock::isDashboardLocked())
-		{
-			$result->addError(new Error(SelfHostedLicenseLock::getRestrictionMessage()));
-
-			return $result;
-		}
-
 		if (!Feature::isBuilderEnabled())
 		{
 			$result->addError(new Error(Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_SETTINGS_FEATURE_UNAVAILABLE')));
@@ -196,22 +183,34 @@ class ApacheSupersetDashboardSettingComponent
 
 	private function initDashboard(): void
 	{
-		$superset = new SupersetController();
+		$superset = new SupersetController(Integrator::getInstance());
 		$this->dashboard = $superset->getDashboardRepository()->getById((int)$this->arParams['DASHBOARD_ID']);
 	}
 
 	private function getFilterSection(): EntityEditorSection
 	{
-		return (new EntityEditorSection(
+		$dateFilterSection = (new EntityEditorSection(
 			name: 'DASHBOARD_FILTER',
 			title: Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_SETTINGS_SECTION_PERIOD_TITLE'),
 		))
-			->addField(new Field\DashboardPeriodFilterField(
-				id: 'DASHBOARD_FILTER',
-				dashboard: $this->dashboard,
-			))
 			->setIconClass('--calendar-1')
 		;
+
+		if ($this->dashboard !== null)
+		{
+			$dateFilterSection->addField(new Field\DashboardPeriodFilterField(
+				id: 'DASHBOARD_FILTER',
+				dashboard: $this->dashboard,
+			));
+		}
+		else
+		{
+			$dateFilterSection->addField(new Field\PeriodFilterField(
+				id: 'DASHBOARD_FILTER',
+			));
+		}
+
+		return $dateFilterSection;
 	}
 
 	private function getGroupsSection(): EntityEditorSection

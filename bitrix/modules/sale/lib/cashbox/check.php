@@ -920,25 +920,24 @@ abstract class Check extends AbstractCheck
 	 */
 	protected function getProductVatId(BasketItem $basketItem)
 	{
-		$vatRate = $basketItem->getVatRate();
-		if ($vatRate !== null)
+		static $vatList = array();
+
+		if (!isset($vatList[$basketItem->getProductId()]))
 		{
-			$vatId = $this->getVatIdByVatRate((float)$vatRate * 100);
-			if ($vatId !== 0)
+			$vatId = $this->getVatIdByProductId($basketItem->getProductId());
+			if ($vatId === 0)
 			{
-				return (int)$vatId;
+				$vatRate = (int)((float)$basketItem->getVatRate() * 100);
+				if ($vatRate > 0)
+				{
+					$vatId = $this->getVatIdByVatRate($vatRate);
+				}
 			}
+
+			$vatList[$basketItem->getProductId()] = (int)$vatId;
 		}
 
-		static $catalogVatList = [];
-
-		$productId = $basketItem->getProductId();
-		if (!isset($catalogVatList[$productId]))
-		{
-			$catalogVatList[$productId] = (int)$this->getVatIdByProductId($productId);
-		}
-
-		return $catalogVatList[$productId];
+		return $vatList[$basketItem->getProductId()];
 	}
 
 	/**

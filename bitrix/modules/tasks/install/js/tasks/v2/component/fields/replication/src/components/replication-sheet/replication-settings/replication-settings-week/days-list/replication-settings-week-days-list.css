@@ -6,7 +6,7 @@
 }
 
 .tasks-replication-sheet-action-row.--weekdays {
-	gap: var(--ui-space-inline-lg2);
+	justify-content: space-between;
 }
 
 .tasks-field-replication-weekday-text:not(.--checked) {

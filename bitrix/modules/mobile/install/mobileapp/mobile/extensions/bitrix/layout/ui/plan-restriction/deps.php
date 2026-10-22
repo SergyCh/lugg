@@ -1,25 +1,27 @@
 <?php
-
 return [
 	'components' => [
 		'tariff-plan-restriction',
 	],
 	'extensions' => [
-		'analytics',
-		'asset-manager',
-		'bottom-sheet',
-		'helpers/component',
-		'demo-activation/api',
-		'layout/ui/loading-screen',
 		'loc',
+		'analytics',
+		'utils/page-manager',
+		'helpers/component',
+		'layout/ui/loading-screen',
 		'qrauth/utils',
 		'require-lazy',
+		'rest/run-action-executor',
+		'storage-cache',
 		'tokens',
 		'type',
+		'bottom-sheet',
 		'ui-system/blocks/status-block',
 		'ui-system/form/buttons',
 		'ui-system/layout/box',
 		'ui-system/layout/dialog-footer',
-		'utils/page-manager',
+	],
+	'bundle' => [
+		'./src/provider',
 	],
 ];

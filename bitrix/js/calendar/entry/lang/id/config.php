@@ -1,0 +1,27 @@
+<?php
+$MESS["CALENDAR_DEFAULT_ENTRY_NAME"] = "Event Baru";
+$MESS["CALENDAR_DELETE_EVENT_NOTIFICATION"] = "Event dihapus";
+$MESS["CALENDAR_EVENT"] = "Event";
+$MESS["CALENDAR_EVENT_DO_ADD"] = "Buat";
+$MESS["CALENDAR_EVENT_DO_CANCEL"] = "Batal";
+$MESS["CALENDAR_EVENT_DO_DELETE"] = "Hapus";
+$MESS["CALENDAR_EVENT_DO_EDIT"] = "Edit";
+$MESS["CALENDAR_EVENT_DO_OPEN"] = "Buka";
+$MESS["CALENDAR_EVENT_DO_OPEN_PARENT"] = "Lihat event";
+$MESS["CALENDAR_EVENT_DO_RELEASE"] = "Batalkan reservasi";
+$MESS["CALENDAR_EVENT_DO_SAVE"] = "Simpan";
+$MESS["CALENDAR_EVENT_DO_VIEW"] = "Lihat";
+$MESS["CALENDAR_EVENT_FULL_FORM"] = "Editor penuh";
+$MESS["CALENDAR_EVENT_WAITING_CONVERSION"] = "Mengonversi";
+$MESS["CALENDAR_NEW_EVENT_NOTIFICATION"] = "Event telah berhasil dibuat";
+$MESS["CALENDAR_RELEASE_LOCATION_NOTIFICATION"] = "Anda telah berhasil membatalkan reservasi ruang rapat Anda.";
+$MESS["CALENDAR_SAVE_EVENT_NOTIFICATION"] = "Event telah disimpan";
+$MESS["CALENDAR_UPDATE"] = "Perbarui";
+$MESS["CALENDAR_UPDATE_PROGRESS"] = "Sedang diperbarui";
+$MESS["EC_BUSY_USERS_BACK2EDIT"] = "Edit";
+$MESS["EC_BUSY_USERS_CLOSE"] = "Batalkan dan Tutup";
+$MESS["EC_BUSY_USERS_EXCLUDE_PLURAL"] = "Tetap buat event";
+$MESS["EC_BUSY_USERS_EXCLUDE_SINGLE"] = "Tetap buat event";
+$MESS["EC_BUSY_USERS_PLURAL"] = "Beberapa dari pengguna tidak dapat hadir selama periode waktu yang Anda pilih (#USER_LIST#)";
+$MESS["EC_BUSY_USERS_SINGLE"] = "#USER_NAME# tidak dapat hadir selama periode waktu yang Anda pilih";
+$MESS["EC_BUSY_USERS_TITLE"] = "Peserta sibuk";

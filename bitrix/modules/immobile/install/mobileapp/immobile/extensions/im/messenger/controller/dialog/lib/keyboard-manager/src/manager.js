@@ -122,10 +122,7 @@ jn.define('im/messenger/controller/dialog/lib/keyboard-manager/manager', (requir
 
 			if (button.command)
 			{
-				await this.#store.dispatch('messagesModel/disableKeyboardByMessageId', {
-					id: messageId,
-					buttonId: button,
-				});
+				await this.#store.dispatch('messagesModel/disableKeyboardByMessageId', messageId);
 
 				const dialogId = this.#dialogLocator.get('dialogId');
 				const botCommandHandler = new BotCommandHandler(dialogId, messageId);

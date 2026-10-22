@@ -68,71 +68,15 @@ if ($arResult['FATAL'])
 Manager::setPageView(
 	'BodyClass',
 	'no-all-paddings landing-tile no-background'
-		. (
-			rtrim($request->getRequestedPageDirectory(), '/') === rtrim(SITE_DIR . 'sites/', '/')
-				? ' landing-sites-focus-visible-page'
-				: ''
-		)
 );
-
-// the portal is still deployed from a preset: show the placeholder instead of the (empty) site list.
-// the branch exits before the site list assets and before the section metrika: the section was not really opened
-if (($arParams['PRESET_SITES_EMPTY_STATE'] ?? false) && !$arResult['IS_DELETED'])
-{
-	Extension::load([
-		'ui.design-tokens',
-		'ui.fonts.opensans',
-		'landing.site-list.preset-empty-state',
-	]);
-	?>
-<div
-	class="landing-preset-empty"
-	data-testid="landing-sites-preset-empty"
-	data-preset-empty-state-remaining="<?= (int)($arParams['PRESET_SITES_EMPTY_STATE_REMAINING'] ?? 0) ?>"
->
-	<div class="landing-preset-empty__card">
-		<div class="landing-preset-empty__image" aria-hidden="true">
-			<img src="<?= $templateFolder ?>/image/preset-empty-marshmallow.webp" alt="">
-		</div>
-		<div class="landing-preset-empty__title" role="status">
-			<?= htmlspecialcharsbx(Loc::getMessage('LANDING_TPL_PRESET_EMPTY_STATE_TITLE') ?? '') ?>
-		</div>
-		<div class="landing-preset-empty__subtitle">
-			<?= htmlspecialcharsbx(Loc::getMessage('LANDING_TPL_PRESET_EMPTY_STATE_SUBTITLE') ?? '') ?>
-		</div>
-	</div>
-</div>
-<script>
-	BX.ready(() => {
-		// the extension loaded above starts the observer itself, reading the window off the container
-		if (BX.Landing?.SiteList?.bootstrapPresetEmptyState)
-		{
-			return;
-		}
-
-		// the bundle never reached the page: the placeholder has no way out of its own, and the user
-		// would stay on it until the page is navigated away by hand. The window is waited out by a
-		// plain timer instead - the deadline owes the user the reload the same way it does through
-		// every failure the observer handles itself
-		const container = document.querySelector('[data-preset-empty-state-remaining]');
-		const remainingSeconds = parseInt(container?.dataset.presetEmptyStateRemaining, 10) || 0;
-
-		setTimeout(() => document.location.reload(), remainingSeconds * 1000);
-	});
-</script>
-	<?php
-	return;
-}
 
 Extension::load([
 	'ui.design-tokens',
 	'ui.fonts.opensans',
 	'sidepanel',
 	'landing_master',
-	'landing.site-list.realtime',
 	'action_dialog',
 	'ui.buttons',
-	'ui.icon-set.outline',
 ]);
 
 \Bitrix\Main\Page\Asset::getInstance()->addCSS(
@@ -176,13 +120,13 @@ if (
 	}
 	?>
 	<div style="display: none">
-		<?php $APPLICATION->includeComponent(
+		<?$APPLICATION->includeComponent(
 			'bitrix:ui.feedback.form',
 			'',
 			$params
 		);?>
 	</div>
-	<?php
+	<?
 }
 
 // slider's script
@@ -222,7 +166,7 @@ $featureCode = $request->getQuery('feature_promoter');
 	</script>
 <?php endif; ?>
 
-<?php if ($request->get('IS_AJAX') != 'Y'):?>
+<?if ($request->get('IS_AJAX') != 'Y'):?>
 <script>
 	top.BX.addCustomEvent(
 		'BX.Rest.Configuration.Install:onFinish',
@@ -293,9 +237,9 @@ $featureCode = $request->getQuery('feature_promoter');
 		</script>
 	<?php endif; ?>
 
-<?php endif?>
+<?endif?>
 
-<?php
+<?
 if ($arParams['TYPE'] !== 'KNOWLEDGE' && $arParams['TYPE'] !== 'GROUP' && $isCrm && (($arParams['OLD_TILE'] ?? 'N') !== 'Y'))
 {
 	echo '<script>function openSettings(tool, id){
@@ -335,17 +279,15 @@ if ($arParams['TYPE'] !== 'KNOWLEDGE' && $arParams['TYPE'] !== 'GROUP' && $isCrm
 				'delimiter' => true
 			],
 			$arResult['EXPORT_DISABLED'] === 'Y'
-				? [
-					  'text' => $component->getMessageType('LANDING_TPL_ACTION_EXPORT'),
-					  'access' => 'export',
-					  'onclick' => 'landingExportDisabled();'
-				]
-				: [
-					'text' => $component->getMessageType('LANDING_TPL_ACTION_EXPORT'),
-					'access' => 'export',
-					'href' => $arParams['~PAGE_URL_SITE_EXPORT'],
-					'sidepanel' => true
-				],
+			? [
+				  'text' => $component->getMessageType('LANDING_TPL_ACTION_EXPORT'),
+				  'onclick' => 'landingExportDisabled();'
+			]
+			: [
+				'text' => $component->getMessageType('LANDING_TPL_ACTION_EXPORT'),
+				'href' => $arParams['~PAGE_URL_SITE_EXPORT'],
+				'sidepanel' => true
+			],
 			[
 				'text' => Loc::getMessage('LANDING_TPL_ACTION_PS'),
 				'href' => SITE_DIR . 'shop/settings/sale_pay_system/?lang=' . LANGUAGE_ID,
@@ -403,8 +345,7 @@ if ($arParams['TYPE'] !== 'KNOWLEDGE' && $arParams['TYPE'] !== 'GROUP' && $isCrm
 				'text' => Loc::getMessage('LANDING_TPL_ACTION_ADDPAGE2'),
 				'href' => $urlCreatePage,
 				'access' => 'edit',
-				'sidepanel' => true,
-				'code' => 'add-page',
+				'sidepanel' => true
 			],
 			[
 				'delimiter' => true
@@ -422,12 +363,11 @@ if ($arParams['TYPE'] !== 'KNOWLEDGE' && $arParams['TYPE'] !== 'GROUP' && $isCrm
 				'access' => 'export',
 				'onclick' => 'landingExportDisabled();'
 			]
-				: [
-					'text' => $component->getMessageType('LANDING_TPL_ACTION_EXPORT'),
-					'access' => 'export',
-					'href' => $arParams['~PAGE_URL_SITE_EXPORT'],
-					'sidepanel' => true
-				],
+			: [
+				'text' => $component->getMessageType('LANDING_TPL_ACTION_EXPORT'),
+				'href' => $arParams['~PAGE_URL_SITE_EXPORT'],
+				'sidepanel' => true
+			],
 			[
 				'delimiter' => true
 			],
@@ -475,7 +415,6 @@ if ($arParams['TYPE'] !== 'KNOWLEDGE' && $arParams['TYPE'] !== 'GROUP' && $isCrm
 		$urlAdd = $metrikaMarket->parametrizeUri($component->getUrlAdd(true, $urlAddParams));
 	}
 
-	$aiUrl = $arParams['~SEF']['ai'] ?? '';
 	$APPLICATION->includeComponent(
 		'bitrix:landing.site_tile',
 		'.default',
@@ -490,13 +429,9 @@ if ($arParams['TYPE'] !== 'KNOWLEDGE' && $arParams['TYPE'] !== 'GROUP' && $isCrm
 			'PAGE_URL_CONTACTS' => $arParams['~PAGE_URL_SITE_CONTACTS'],
 			'PAGE_URL_SITE_DOMAIN_SWITCH' => $arParams['~PAGE_URL_SITE_DOMAIN_SWITCH'],
 			'PAGE_URL_CRM_ORDERS' => $ordersLink ?? '',
-			'AI_URL' => $aiUrl,
-			'AI_SITE_CHAT_AVAILABLE' => $arParams['AI_SITE_CHAT_AVAILABLE'] ?? true,
 			'MENU_ITEMS' => $menuItems,
 			'AGREEMENT' => $arResult['AGREEMENT'],
 			'DELETE_LOCKED' => $arResult['DELETE_LOCKED'],
-			'IS_DELETED' => $arResult['IS_DELETED'],
-			'TOTAL_COUNT' => $navigation ? (int)$navigation->getRecordCount() : count($arResult['SITES']),
 		],
 		$component
 	);
@@ -504,7 +439,7 @@ if ($arParams['TYPE'] !== 'KNOWLEDGE' && $arParams['TYPE'] !== 'GROUP' && $isCrm
 	{
 		?>
 		<div class="landing-navigation --themes">
-			<?php $APPLICATION->IncludeComponent(
+			<?$APPLICATION->IncludeComponent(
 				'bitrix:main.pagenavigation',
 				'',
 				array(
@@ -515,50 +450,13 @@ if ($arParams['TYPE'] !== 'KNOWLEDGE' && $arParams['TYPE'] !== 'GROUP' && $isCrm
 				false
 			);?>
 		</div>
-		<?php
+		<?
 	}
 	return;
 }
 ?>
 
-<div class="landing-visually-hidden" role="status" aria-live="polite" id="landing-explorer-status-region"></div>
-<script>
-	BX.ready(function() {
-		var region = document.getElementById('landing-explorer-status-region');
-		var message = null;
-		try
-		{
-			message = sessionStorage.getItem('landingExplorerStatus');
-		}
-		catch (e) {}
-		if (region && message)
-		{
-			try
-			{
-				sessionStorage.removeItem('landingExplorerStatus');
-			}
-			catch (e) {}
-			setTimeout(function() {
-				region.textContent = message;
-			}, 100);
-		}
-	});
-</script>
-<?php
-$sitesTotalCount = $navigation ? (int)$navigation->getRecordCount() : count($arResult['SITES']);
-if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?>
-<div class="landing-trash-empty" data-testid="landing-sites-trash-empty">
-	<div class="landing-trash-empty__card">
-		<div class="landing-trash-empty__image" aria-hidden="true">
-			<span class="ui-icon-set --o-trashcan"></span>
-		</div>
-		<div class="landing-trash-empty__title" role="status">
-			<?= htmlspecialcharsbx(Loc::getMessage('LANDING_TPL_TRASH_EMPTY_TITLE')) ?>
-		</div>
-	</div>
-</div>
-<?php endif; ?>
-<div class="grid-tile-wrap" id="grid-tile-wrap" data-testid="landing-sites-list">
+<div class="grid-tile-wrap" id="grid-tile-wrap">
 	<div class="grid-tile-inner" id="grid-tile-inner">
 		<?php if ($arResult['ACCESS_SITE_NEW'] == 'Y' && $arParams['SHOW_MASTER_BUTTON'] == 'Y'):?>
 		<div class="landing-item landing-item-add-new landing-item-add-new-super">
@@ -568,26 +466,26 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 				['super' => 'Y']
 			);
 			?>
-			<button type="button" class="landing-item-inner" data-testid="landing-sites-site-add-btn" data-href="<?= \htmlspecialcharsbx($uriSuperStore) ?>">
+			<span class="landing-item-inner" data-href="<?= $uriSuperStore ?>">
 				<span class="landing-item-add-new-inner">
 					<span class="landing-item-add-icon landing-item-add-icon--new-store"></span>
 					<span class="landing-item-text">
 						<?= Loc::getMessage('LANDING_TPL_ACTION_ADD_PERSONAL_STORE') ?>
 					</span>
 				</span>
-			</button>
+			</span>
 		</div>
 		<?php elseif ($arResult['ACCESS_SITE_NEW'] === 'Y' && !$arResult['IS_DELETED']): ?>
 		<div class="landing-item landing-item-add-new">
 			<?php $urlEdit = str_replace('#site_edit#', 0, $arParams['PAGE_URL_SITE_EDIT']);?>
-			<button type="button" class="landing-item-inner" data-testid="landing-sites-site-add-btn" data-href="<?= \htmlspecialcharsbx($urlEdit) ?>">
+			<span class="landing-item-inner" data-href="<?= \htmlspecialcharsbx($urlEdit) ?>">
 				<span class="landing-item-add-new-inner">
 					<span class="landing-item-add-icon"></span>
 					<span class="landing-item-text">
 						<?= $component->getMessageType('LANDING_TPL_ACTION_ADD') ?>
 					</span>
 				</span>
-			</button>
+			</span>
 		</div>
 		<?php endif; ?>
 
@@ -612,16 +510,12 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 					?><?= $item['DELETED'] === 'Y' ? ' landing-item-deleted' : '' ?>">
 				<div class="landing-item-inner">
 					<div class="landing-title">
-						<button type="button" class="landing-title-btn"
-							 data-testid="landing-sites-site-menu-btn"
-							 aria-haspopup="menu"
-							 aria-expanded="false"
-							 aria-label="<?= htmlspecialcharsbx(Loc::getMessage('LANDING_TPL_ACTIONS_ARIA_SITE', ['#TITLE#' => $item['TITLE']])) ?>"
+						<div class="landing-title-btn"
 							 onclick="showTileMenu(this,{
-									ID: '<?= htmlspecialcharsbx(CUtil::jsEscape((string)$item['ID'])) ?>',
+									ID: '<?= $item['ID']?>',
 								 	siteType: '<?= Metrika\Tools::getBySiteType($arParams['TYPE'])->value?>',
-									domainId: '<?= htmlspecialcharsbx(CUtil::jsEscape((string)$item['DOMAIN_ID'])) ?>',
-									domainProvider: '<?= htmlspecialcharsbx(CUtil::jsEscape((string)$item['DOMAIN_PROVIDER'])) ?>',
+									domainId: '<?= $item['DOMAIN_ID']?>',
+									domainProvider: '<?= $item['DOMAIN_PROVIDER']?>',
 									domainName: '<?= htmlspecialcharsbx(CUtil::jsEscape($item['DOMAIN_NAME'])) ?>',
 									domainB24Name: '<?= htmlspecialcharsbx(CUtil::jsEscape($item['DOMAIN_B24_NAME'])) ?>',
 									publicUrl: '<?= htmlspecialcharsbx(CUtil::jsEscape($item['PUBLIC_URL'])) ?>',
@@ -635,33 +529,31 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 									publicPage: '#',
 								 	isActive: <?= ($item['ACTIVE'] === 'Y') ? 'true' : 'false' ?>,
 								 	isDeleted: <?= ($item['DELETED'] === 'Y') ? 'true' : 'false' ?>,
-								 	isCreatedByAiScenario: <?= ($item['IS_CREATED_BY_AI_SCENARIO'] ?? false) ? 'true' : 'false' ?>,
 								 	isEditDisabled: <?= ($item['ACCESS_EDIT'] !== 'Y') ? 'true' : 'false' ?>,
 								 	isSettingsDisabled: <?= ($item['ACCESS_SETTINGS'] !== 'Y') ? 'true' : 'false' ?>,
 								 	isPublicationDisabled: <?= ($item['ACCESS_PUBLICATION'] !== 'Y') ? 'true' : 'false' ?>,
 								 	isDeleteDisabled: <?= ($item['ACCESS_DELETE'] !== 'Y') ? 'true' : 'false' ?>
-								}, event
+								}
 							)">
 							<span class="landing-title-btn-inner"><?= Loc::getMessage('LANDING_TPL_ACTIONS')?></span>
-						</button>
+						</div>
 						<div class="landing-title-wrap">
 							<div class="landing-title-overflow"><?= htmlspecialcharsbx($item['TITLE'])?></div>
 						</div>
 					</div>
 					<span class="landing-item-cover"
-						<?php if ($item['PREVIEW']) {?> style="background-image: url(<?= htmlspecialcharsbx(\Bitrix\Landing\Sanitizer::sanitizeCssUrl($item['PREVIEW']))?>);"<?php }?>>
+						<?php if ($item['PREVIEW']) {?> style="background-image: url(<?= htmlspecialcharsbx($item['PREVIEW'])?>);"<?}?>>
 					</span>
 				</div>
 				<?php if ($item['DELETED'] === 'Y'):?>
 					<span class="landing-item-link"></span>
 				<?php elseif ($arParams['TILE_MODE'] === 'view' && $item['PUBLIC_URL']):?>
-					<a href="<?= htmlspecialcharsbx(\Bitrix\Landing\Sanitizer::sanitizeHrefScheme($item['PUBLIC_URL'])) ?>" class="landing-item-link" data-testid="landing-sites-site-link"><span class="landing-visually-hidden"><?= htmlspecialcharsbx($item['TITLE'])?></span></a>
+					<a href="<?= htmlspecialcharsbx($item['PUBLIC_URL']) ?>" class="landing-item-link"></a>
 				<?php elseif ($urlView):?>
-					<a href="<?= htmlspecialcharsbx(\Bitrix\Landing\Sanitizer::sanitizeHrefScheme($urlView)) ?>" class="landing-item-link" data-testid="landing-sites-site-link">
+					<a href="<?= $urlView ?>" class="landing-item-link">
 						<?php if ($arParams['OVER_TITLE']):?>
-							<span class="landing-item-btn"><?= $arParams['OVER_TITLE'];?></span>
+							<button class="landing-item-btn" type="button"><?= $arParams['OVER_TITLE'];?></button>
 						<?php endif;?>
-						<span class="landing-visually-hidden"><?= htmlspecialcharsbx($item['TITLE'])?></span>
 					</a>
 				<?php else:?>
 					<span class="landing-item-link"></span>
@@ -675,7 +567,7 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 							<span class="landing-item-status landing-item-status-unpublished"><?= Loc::getMessage('LANDING_TPL_UNPUBLIC');?></span>
 						<?php else:?>
 							<span class="landing-item-status landing-item-status-published">
-								<?= Loc::getMessage('LANDING_TPL_PUBLIC_URL', ['#LINK#' => '<a href="' . htmlspecialcharsbx(\Bitrix\Landing\Sanitizer::sanitizeHrefScheme($item['PUBLIC_URL'])) . '" target="_blank">' . htmlspecialcharsbx($item['DOMAIN_NAME']) . '</a>']);?>
+								<?= Loc::getMessage('LANDING_TPL_PUBLIC_URL', ['#LINK#' => '<a href="' . $item['PUBLIC_URL'] . '" target="_blank">' . $item['DOMAIN_NAME'] . '</a>']);?>
 							</span>
 						<?php endif; ?>
 						<?php if ($item['DELETED'] == 'Y'):?>
@@ -701,12 +593,9 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 				<div class="landing-item <?= $item['ACTIVE'] != 'Y' ? ' landing-item-unactive' : '';?>">
 					<div class="landing-item-inner">
 						<div class="landing-title">
-							<button type="button" class="landing-title-btn"
-								 aria-haspopup="menu"
-								 aria-expanded="false"
-								 aria-label="<?= htmlspecialcharsbx(Loc::getMessage('LANDING_TPL_ACTIONS_ARIA_SITE', ['#TITLE#' => $item['NAME']])) ?>"
+							<div class="landing-title-btn"
 								 onclick="showTileMenu(this,{
-									 ID: '<?= htmlspecialcharsbx(CUtil::jsEscape((string)$item['ID'])) ?>',
+									 ID: '<?= $item['ID']?>',
 									 siteType: '<?= Metrika\Tools::getBySiteType($arParams['TYPE'])->value?>',
 									 domainId: 0,
 									 domainName: '',
@@ -726,10 +615,10 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 									 isSettingsDisabled: false,
 									 isPublicationDisabled: true,
 									 isDeleteDisabled: true
-									 }, event
+									 }
 									 )">
 								<span class="landing-title-btn-inner"><?= Loc::getMessage('LANDING_TPL_ACTIONS')?></span>
-							</button>
+							</div>
 							<div class="landing-title-wrap">
 								<div class="landing-title-overflow"><?= htmlspecialcharsbx($item['NAME'])?></div>
 							</div>
@@ -737,24 +626,24 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 						<span class="landing-item-cover" style="background-image: url('/bitrix/images/landing/dev_site.png');">
 					</span>
 					</div>
-					<?php if ($item['PUBLIC_URL']):?>
-					<a href="<?= htmlspecialcharsbx(\Bitrix\Landing\Sanitizer::sanitizeHrefScheme($item['PUBLIC_URL'])) ?>" target="_blank" class="landing-item-link" data-testid="landing-sites-site-link"><span class="landing-visually-hidden"><?= htmlspecialcharsbx($item['NAME'])?></span></a>
-					<?php else:?>
+					<?if ($item['PUBLIC_URL']):?>
+					<a href="<?= htmlspecialcharsbx($item['PUBLIC_URL']);?>" target="_blank" class="landing-item-link"></a>
+					<?else:?>
 					<span class="landing-item-link"></span>
-					<?php endif;?>
+					<?endif;?>
 					<div class="landing-item-status-block">
 						<div class="landing-item-status-inner">
-							<?php if ($item['ACTIVE'] != 'Y'):?>
+							<?if ($item['ACTIVE'] != 'Y'):?>
 								<span class="landing-item-status landing-item-status-unpublished"><?= Loc::getMessage('LANDING_TPL_UNPUBLIC');?></span>
-							<?php else:?>
+							<?else:?>
 								<span class="landing-item-status landing-item-status-published">
-									<?= Loc::getMessage('LANDING_TPL_PUBLIC_URL', ['#LINK#' => '<a href="' . htmlspecialcharsbx(\Bitrix\Landing\Sanitizer::sanitizeHrefScheme($item['PUBLIC_URL'])) . '" target="_blank">' . htmlspecialcharsbx($item['DOMAIN_NAME']) . '</a>']);?>
+									<?= Loc::getMessage('LANDING_TPL_PUBLIC_URL', ['#LINK#' => '<a href="' . $item['PUBLIC_URL'] . '" target="_blank">' . $item['DOMAIN_NAME'] . '</a>']);?>
 								</span>
-							<?php endif;?>
+							<?endif;?>
 						</div>
 					</div>
 				</div>
-				<?php
+				<?
 			}
 		}
 		if (
@@ -780,16 +669,16 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 					<button class="ui-btn ui-btn-primary"><?= $component->getMessageType('LANDING_TPL_DEV_BTN');?></button>
 				</span>
 			</div>
-			<?php
+			<?
 		}
 		?>
 
 	</div>
 </div>
 
-<?php if ($navigation->getPageCount() > 1):?>
+<?if ($navigation->getPageCount() > 1):?>
 	<div class="<?= (defined('ADMIN_SECTION') && ADMIN_SECTION === true) ? '' : 'landing-navigation';?>">
-			<?php $APPLICATION->IncludeComponent(
+			<?$APPLICATION->IncludeComponent(
 				'bitrix:main.pagenavigation',
 				'',//grid
 				array(
@@ -800,7 +689,7 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 				false
 			);?>
 	</div>
-<?php endif;?>
+<?endif;?>
 
 <script>
 	if (
@@ -851,8 +740,8 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 		}
 	}
 
-	<?php if ($arResult['ACCESS_SITE_NEW'] == 'Y' && $arParams['SHOW_MASTER_BUTTON'] == 'Y'):?>
-	BX.bind(document.querySelector('.landing-item-add-new-super button.landing-item-inner'), 'click', function(event) {
+	<?if ($arResult['ACCESS_SITE_NEW'] == 'Y' && $arParams['SHOW_MASTER_BUTTON'] == 'Y'):?>
+	BX.bind(document.querySelector('.landing-item-add-new-super span.landing-item-inner'), 'click', function(event) {
 		BX.SidePanel.Instance.open(event.currentTarget.dataset.href, {
 			allowChangeHistory: false,
 			width: 1200,
@@ -862,7 +751,7 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 		});
 	});
 	<?php elseif ($arResult['ACCESS_SITE_NEW'] == 'Y'):?>
-	BX.bind(document.querySelector('.landing-item-add-new button.landing-item-inner'), 'click', function(event) {
+	BX.bind(document.querySelector('.landing-item-add-new span.landing-item-inner'), 'click', function(event) {
 		BX.SidePanel.Instance.open(event.currentTarget.dataset.href, {
 			allowChangeHistory: false
 		});
@@ -879,7 +768,7 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 		var title_list = Array.prototype.slice.call(wrapper.getElementsByClassName('landing-item'));
 		tileGrid = new BX.Landing.TileGrid({
 			wrapper: wrapper,
-			siteType: '<?= htmlspecialcharsbx(CUtil::jsEscape((string)$arParams['TYPE'])) ?>',
+			siteType: '<?= $arParams['TYPE'];?>',
 			inner: BX('grid-tile-inner'),
 			tiles: title_list,
 			sizeSettings : {
@@ -892,7 +781,7 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 		var createFolderEl = BX('landing-create-folder');
 		var createElement = BX('landing-create-element');
 
-		<?php if ($arResult['IS_DELETED']):?>
+		<?if ($arResult['IS_DELETED']):?>
 		if (createFolderEl)
 		{
 			BX.addClass(createFolderEl, 'ui-btn-disabled');
@@ -915,14 +804,13 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 
 	if (typeof showTileMenu === 'undefined')
 	{
-		function showTileMenu(node, params, event)
+		function showTileMenu(node, params)
 		{
 			if (typeof showTileMenuCustom === 'function')
 			{
 				showTileMenuCustom(node, params);
 				return;
 			}
-			var suppressTriggerRefocus = false;
 			var menuItems = [
 				{
 					text: '<?= CUtil::jsEscape(Loc::getMessage('LANDING_TPL_ACTION_VIEW'));?>',
@@ -962,7 +850,6 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 					disabled: !params.publicUrl || params.isDeleted || !params.isActive,
 				},
 				{
-					code: 'add-page',
 					text: '<?= CUtil::jsEscape(Loc::getMessage('LANDING_TPL_ACTION_ADDPAGE'));?>',
 					href: params.createPage,
 					disabled: params.isDeleted || params.isEditDisabled,
@@ -985,7 +872,6 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 							c_section: 'site_list',
 							p3: `siteID_${params.ID}`,
 						});
-						suppressTriggerRefocus = true;
 						this.popupWindow.close();
 					}
 				},
@@ -1034,7 +920,7 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 					? {
 						text: '<?= CUtil::jsEscape($component->getMessageType('LANDING_TPL_ACTION_EXPORT'));?>',
 						disabled: params.isExportSiteDisabled,
-						<?php if ($arResult['EXPORT_DISABLED'] == 'Y'):?>
+						<?if ($arResult['EXPORT_DISABLED'] == 'Y'):?>
 						onclick: function(event)
 						{
 							landingExportDisabled();
@@ -1059,7 +945,6 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 					onclick: function(event)
 					{
 						event.preventDefault();
-						suppressTriggerRefocus = true;
 						this.popupWindow.close();
 						menu.destroy();
 
@@ -1086,16 +971,7 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 											{
 												BX.Landing.UI.Tool.ActionDialog.getInstance()
 													.show({
-														content: '<?= CUtil::jsEscape(Loc::getMessage('LANDING_TPL_ACTION_DELETE_CONFIRM'));?>',
-														popupOptions: {
-															autoHide: true,
-															closeByEsc: true,
-															minHeight: false,
-															minWidth: 260,
-															maxWidth: 300,
-															width: false,
-															animation: 'fading-slide',
-														},
+														content: '<?= CUtil::jsEscape(Loc::getMessage('LANDING_TPL_ACTION_DELETE_CONFIRM'));?>'
 													})
 													.then(
 														function() {
@@ -1113,16 +989,7 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 						{
 							BX.Landing.UI.Tool.ActionDialog.getInstance()
 								.show({
-									content: '<?= CUtil::jsEscape(Loc::getMessage('LANDING_TPL_ACTION_DELETE_CONFIRM'));?>',
-									popupOptions: {
-										autoHide: true,
-										closeByEsc: true,
-										minHeight: false,
-										minWidth: 260,
-										maxWidth: 300,
-										width: false,
-										animation: 'fading-slide',
-									},
+									content: '<?= CUtil::jsEscape(Loc::getMessage('LANDING_TPL_ACTION_DELETE_CONFIRM'));?>'
 								})
 								.then(
 									function() {
@@ -1133,13 +1000,6 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 					}
 				}
 			];
-			if (params.isCreatedByAiScenario)
-			{
-				menuItems = menuItems.filter(function(item)
-				{
-					return item.code !== 'add-page';
-				});
-			}
 
 			if (!isMenuShown) {
 				menu = new BX.PopupMenuWindow(
@@ -1153,10 +1013,6 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 						className: 'landing-popup-menu',
 						events: {
 							onPopupClose: function onPopupClose() {
-								node.setAttribute('aria-expanded', 'false');
-								if (!suppressTriggerRefocus && node.isConnected) {
-									node.focus({ preventScroll: true });
-								}
 								menu.destroy();
 								isMenuShown = false;
 							},
@@ -1165,17 +1021,11 @@ if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?
 				);
 				menu.show();
 
-				node.setAttribute('aria-expanded', 'true');
-				var openedWithKeyboard = !!event && event.detail === 0;
-				if (openedWithKeyboard && typeof menu.getNavigation === 'function' && menu.getNavigation()) {
-					menu.getNavigation().focusFirst();
-				}
-
 				isMenuShown = true;
 			}
 			else
 			{
-				menu.close();
+				menu.destroy();
 				isMenuShown = false;
 			}
 

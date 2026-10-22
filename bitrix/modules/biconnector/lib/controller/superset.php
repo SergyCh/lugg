@@ -11,10 +11,9 @@ use Bitrix\BIConnector\Integration\Superset\Registrar;
 use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
 use Bitrix\BIConnector\Superset\Cache\CacheManager;
 use Bitrix\BIConnector\Superset\DomainLinkService;
-use Bitrix\BIConnector\Superset\Error\IntegrationErrorPresenter;
-use Bitrix\BIConnector\Superset\Error\UserFacingError;
 use Bitrix\BIConnector\Superset\KeyManager;
 use Bitrix\Main\Engine\Controller;
+use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 
@@ -47,8 +46,7 @@ class Superset extends Controller
 	{
 		if (!AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_SETTINGS_ACCESS))
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_CACHE_RIGHTS_ERROR');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_CACHE_RIGHTS_ERROR')));
 
 			return null;
 		}
@@ -56,12 +54,13 @@ class Superset extends Controller
 		$cacheManager = CacheManager::getInstance();
 		if (!$cacheManager->canClearCache())
 		{
-			$minutes = (int)ceil($cacheManager->getNextClearTimeout() / 60);
-			$this->addError(UserFacingError::fromPhrasePlural(
+			$time = $cacheManager->getNextClearTimeout();
+			$errorMessage = Loc::getMessagePlural(
 				'BICONNECTOR_CONTROLLER_SUPERSET_CACHE_TIMEOUT',
-				$minutes,
-				['#COUNT#' => $minutes],
-			));
+				ceil($time / 60),
+				['#COUNT#' => ceil($time / 60)],
+			);
+			$this->addError(new Error($errorMessage));
 
 			return null;
 		}
@@ -69,10 +68,7 @@ class Superset extends Controller
 		$clearResult = $cacheManager->clear();
 		if (!$clearResult->isSuccess())
 		{
-			$this->addError(IntegrationErrorPresenter::present(
-				$clearResult->getErrors(),
-				Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_CACHE_CLEAR_ERROR'),
-			));
+			$this->addErrors($clearResult->getErrors());
 
 			return null;
 		}
@@ -86,16 +82,14 @@ class Superset extends Controller
 	{
 		if (Loader::includeModule('bitrix24'))
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_DELETE_LOCAL_ERROR_ONLY_BOX');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_DELETE_LOCAL_ERROR_ONLY_BOX')));
 
 			return;
 		}
 
 		if (!AccessController::getCurrent()->getUser()->isAdmin())
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_DELETE_LOCAL_ERROR_RIGHTS');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_DELETE_LOCAL_ERROR_RIGHTS')));
 
 			return;
 		}
@@ -114,16 +108,14 @@ class Superset extends Controller
 	{
 		if (!AccessController::getCurrent()->getUser()->isAdmin())
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_REBIND_ERROR_RIGHTS');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_REBIND_ERROR_RIGHTS')));
 
 			return;
 		}
 
 		if (!SupersetInitializer::isRebindRequired())
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_REBIND_NOT_REQUIRED');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_REBIND_NOT_REQUIRED')));
 
 			return;
 		}
@@ -131,10 +123,7 @@ class Superset extends Controller
 		$rebindResult = Registrar::getRegistrar()->rebind();
 		if (!$rebindResult->isSuccess())
 		{
-			$this->addError(IntegrationErrorPresenter::present(
-				$rebindResult->getErrors(),
-				Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_REBIND_ERROR'),
-			));
+			$this->addErrors($rebindResult->getErrors());
 
 			return;
 		}
@@ -159,16 +148,14 @@ class Superset extends Controller
 	{
 		if (Loader::includeModule('bitrix24'))
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_LINK_ADDRESS_ERROR_ONLY_BOX');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_LINK_ADDRESS_ERROR_ONLY_BOX')));
 
 			return;
 		}
 
 		if (!AccessController::getCurrent()->getUser()->isAdmin())
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_LINK_ADDRESS_ERROR_RIGHTS');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_LINK_ADDRESS_ERROR_RIGHTS')));
 
 			return;
 		}
@@ -176,10 +163,7 @@ class Superset extends Controller
 		$result = DomainLinkService::getInstance()->linkAddress();
 		if (!$result->isSuccess())
 		{
-			$this->addError(IntegrationErrorPresenter::present(
-				$result->getErrors(),
-				Loc::getMessage('BICONNECTOR_CONTROLLER_SUPERSET_LINK_ADDRESS_ERROR'),
-			));
+			$this->addErrors($result->getErrors());
 		}
 	}
 }

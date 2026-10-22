@@ -1,12 +1,8 @@
-import { Type } from 'main.core';
 import { BIcon } from 'ui.icon-set.api.vue';
 import { Outline, Main } from 'ui.icon-set.api.core';
-import { parseValue } from 'bizproc.setup-template';
+import { EventEmitter } from 'main.core.events';
+import { EditConstantPopupForm } from '../edit-constant-popup-form/edit-constant-popup-form';
 import './constant-field.css';
-import { CONSTANT_TYPES } from '../../constants';
-import { buildUserPreselectedItems } from '../../lib/user-value';
-import { resolveUserNames } from '../../lib/user-name-resolver';
-import { getBoolValueLabel } from '../constant-value/bool';
 import type { ConstantConfiguration } from '../../types';
 
 // @vue/component
@@ -14,9 +10,11 @@ export const ConstantField = {
 	name: 'ConstantField',
 	components: {
 		BIcon,
+		EditConstantPopupForm,
 	},
+	inject: ['initEditSlider'],
 	props: {
-		/** @type ConstantItem */
+		/** @type TitleItem */
 		item: {
 			type: Object,
 			required: true,
@@ -27,7 +25,7 @@ export const ConstantField = {
 			required: true,
 		},
 	},
-	emits: ['delete', 'updateItemProperty', 'edit', 'itemDragStart'],
+	emits: ['delete', 'updateItemProperty', 'edit'],
 	setup(): { [string]: string }
 	{
 		return {
@@ -35,11 +33,10 @@ export const ConstantField = {
 			Main,
 		};
 	},
-	data(): Object
+	data(): { isEdit: boolean }
 	{
 		return {
-			// Human-readable names resolved from the user-constant default tokens (`user_5`, `group_hr3`).
-			resolvedUserNames: [],
+			isEdit: false,
 		};
 	},
 	computed: {
@@ -57,106 +54,19 @@ export const ConstantField = {
 				'#TYPE#': this.typeLabel,
 			});
 		},
-		isUserConstant(): boolean
-		{
-			return this.item.constantType === CONSTANT_TYPES.USER;
-		},
-		isBoolConstant(): boolean
-		{
-			return this.item.constantType === CONSTANT_TYPES.BOOL;
-		},
-		isDateConstant(): boolean
-		{
-			return [CONSTANT_TYPES.DATE, CONSTANT_TYPES.DATETIME].includes(this.item.constantType);
-		},
-		/**
-		 * User, date and bool values are not plain text: they carry preselected items, a timezone suffix
-		 * or the stored Y/N, so the card only shows them and the constant form owns editing. The input is
-		 * readonly rather than disabled: the value stays in the Tab order, is read out by a screen reader
-		 * and can be selected.
-		 */
-		isValueReadonly(): boolean
-		{
-			return this.isUserConstant || this.isDateConstant || this.isBoolConstant;
-		},
-		displayValue(): string
-		{
-			if (this.isUserConstant)
-			{
-				return this.resolvedUserNames.join(', ');
-			}
-
-			const value = this.item.default;
-			if (this.isBoolConstant)
-			{
-				// The stored value stays Y/N, the card shows the human-readable option.
-				return Type.isArray(value)
-					? value.map((item: string) => getBoolValueLabel(item)).join(', ')
-					: getBoolValueLabel(value);
-			}
-
-			// The timezone suffix stays in the stored value, the card shows the date only.
-			if (this.isDateConstant)
-			{
-				return Type.isArray(value)
-					? value.map((item: string) => parseValue(item).text).join(', ')
-					: parseValue(value).text;
-			}
-
-			if (Type.isArray(value))
-			{
-				return value.join(', ');
-			}
-
-			return value ?? '';
-		},
 	},
-	watch: {
-		'item.default': {
-			immediate: true,
-			deep: true,
-			handler(): void
-			{
-				this.resolveUserNames();
-			},
-		},
-	},
-	beforeUnmount(): void
+	created(): void
 	{
-		// Invalidate in-flight resolves so a late batch response cannot touch a destroyed component.
-		this.resolveGeneration = (this.resolveGeneration ?? 0) + 1;
+		EventEmitter.subscribe('Bitrix24.Slider:onClose', this.handleClosePopup);
+	},
+	unmounted(): void
+	{
+		EventEmitter.unsubscribe('Bitrix24.Slider:onClose', this.handleClosePopup);
 	},
 	methods: {
-		async resolveUserNames(): Promise<void>
+		handleClosePopup(): void
 		{
-			// Invalidate any in-flight resolve so a late response cannot overwrite fresh names.
-			// The counter is created lazily: the immediate watcher runs before created().
-			this.resolveGeneration = (this.resolveGeneration ?? 0) + 1;
-			const generation = this.resolveGeneration;
-
-			if (!this.isUserConstant)
-			{
-				this.resolvedUserNames = [];
-
-				return;
-			}
-
-			const preselectedItems = buildUserPreselectedItems(this.item.default, this.item.multiple);
-			if (preselectedItems.length === 0)
-			{
-				this.resolvedUserNames = [];
-
-				return;
-			}
-
-			// Shared resolver: all cards rendered in the same tick are served by a single dialog load.
-			const names = await resolveUserNames(preselectedItems);
-			if (generation !== this.resolveGeneration)
-			{
-				return;
-			}
-
-			this.resolvedUserNames = names;
+			this.isEdit = false;
 		},
 		onInput(event: Event): void
 		{
@@ -167,9 +77,16 @@ export const ConstantField = {
 			};
 			this.$emit('updateItemProperty', payload);
 		},
+		onUpdateItem(payload): void
+		{
+			this.$emit('updateItemProperty', payload);
+		},
 		onEdit(): void
 		{
-			this.$emit('edit');
+			this.initEditSlider().open();
+			this.$nextTick(() => {
+				this.isEdit = true;
+			});
 		},
 		handleDragStart(event: Event): void
 		{
@@ -180,10 +97,7 @@ export const ConstantField = {
 		},
 	},
 	template: `
-		<div
-			class="bizproc-setuptemplateactivity-field-wrapper"
-			:data-testid="'bizproc-setup-template-constant-field-' + item.id"
-		>
+		<div class="bizproc-setuptemplateactivity-field-wrapper">
 			<div
 				class="bizproc-setuptemplateactivity-field-drag-icon"
 				@mousedown.prevent="handleDragStart"
@@ -200,11 +114,9 @@ export const ConstantField = {
 						</div>
 						<div class="ui-ctl ui-ctl-w100">
 							<input
-								:value="displayValue"
+								:value="item.default"
 								class="ui-ctl-element"
 								type="text"
-								:readonly="isValueReadonly"
-								data-testid="bizproc-setup-template-constant-field-value"
 								@input="onInput"
 							/>
 						</div>
@@ -214,19 +126,29 @@ export const ConstantField = {
 							:name="Outline.EDIT_L"
 							:size="18"
 							class="bizproc-setuptemplateactivity-constant-edit__control-icon"
-							data-testid="bizproc-setup-template-constant-field-edit-btn"
 							@click="onEdit"
 						/>
 						<BIcon
 							:name="Outline.CROSS_L"
 							:size="18"
 							class="bizproc-setuptemplateactivity-constant-edit__control-icon"
-							data-testid="bizproc-setup-template-constant-field-delete-btn"
 							@click="$emit('delete')"
 						/>
 					</div>
 				</div>
 			</div>
+	
+			<Teleport
+				to="#bizproc-setuptemplateactivity-popup-content"
+			>
+				<EditConstantPopupForm
+					v-if="isEdit"
+					:item="item"
+					:constantConfigurationList="constantConfigurationList"
+					@update:item="onUpdateItem"
+					:isCreation="false"
+				/>
+			</Teleport>
 		</div>
 	`,
 };

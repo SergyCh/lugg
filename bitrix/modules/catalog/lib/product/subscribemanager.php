@@ -12,7 +12,6 @@ use Bitrix\Main\Security\Random;
 use Bitrix\Main\Event;
 use Bitrix\Main\EventManager;
 use Bitrix\Main\Entity;
-use Bitrix\Main\Web\Uri;
 
 Loc::loadMessages(__FILE__);
 
@@ -296,20 +295,18 @@ class SubscribeManager
 
 		/* Preparation of data for the mail template */
 		$dataSendToNotice = array();
-		$listSubscribesUrl = (new Uri('/personal/subscribe/'))->toAbsolute();
+		$listSubscribesUrl = \CHTTP::URN2URI('/personal/subscribe/');
 		$dataSendToNotice[$subscriberData['contactType']][$subscriberData['userContact']][] = array(
 			'EVENT_NAME' => 'CATALOG_PRODUCT_SUBSCRIBE_LIST_CONFIRM',
 			'EMAIL_TO' => $subscriberData['userContact'],
 			'SITE_ID' => $subscriberData['siteId'],
 			'USER_NAME' => Loc::getMessage('EMAIL_TEMPLATE_USER_NAME'),
 			'TOKEN' => $token,
-			'LIST_SUBSCRIBES' => (string)$listSubscribesUrl,
-			'TOKEN_URL' => (string)$listSubscribesUrl->addParams([
-				'accessCodeVerification' => 'Y',
-				'userContact' => $subscriberData['userContact'],
-				'subscribeToken' => $token,
-			]),
-			'URL_PARAMETERS' => $listSubscribesUrl->getQuery(),
+			'LIST_SUBSCRIBES' => $listSubscribesUrl,
+			'TOKEN_URL' => \CHTTP::urlAddParams($listSubscribesUrl, array('accessCodeVerification' => 'Y',
+				'userContact' => $subscriberData['userContact'], 'subscribeToken' => $token)),
+			'URL_PARAMETERS' => \CHTTP::urlAddParams('', array('accessCodeVerification' => 'Y',
+				'userContact' => $subscriberData['userContact'], 'subscribeToken' => $token))
 		);
 
 		foreach($this->contactTypes as $typeId => $typeData)

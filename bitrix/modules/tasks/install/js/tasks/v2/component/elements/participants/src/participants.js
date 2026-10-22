@@ -1,5 +1,5 @@
 import type { PopupOptions } from 'main.popup';
-
+import { showLimit } from 'tasks.v2.lib.show-limit';
 import { Popup } from 'ui.vue3.components.popup';
 import { RichLoc } from 'ui.vue3.components.rich-loc';
 import { Outline } from 'ui.icon-set.api.vue';
@@ -12,10 +12,8 @@ import { FieldHoverButton } from 'tasks.v2.component.elements.field-hover-button
 import { FieldAdd } from 'tasks.v2.component.elements.field-add';
 import { Hint } from 'tasks.v2.component.elements.hint';
 import { UserLabel } from 'tasks.v2.component.elements.user-label';
-import { showLimit } from 'tasks.v2.lib.show-limit';
 import { idUtils } from 'tasks.v2.lib.id-utils';
-import { usersDialog, type UserDialogItem } from 'tasks.v2.lib.user-selector-dialog';
-import { loadUsersAbsenceInfo } from 'tasks.v2.component.absence-popup';
+import { usersDialog } from 'tasks.v2.lib.user-selector-dialog';
 import { userService } from 'tasks.v2.provider.service.user-service';
 import type { UserModel } from 'tasks.v2.model.users';
 
@@ -24,11 +22,9 @@ import { More } from './more/more';
 import './participants.css';
 
 const maxUsers = 4;
-const hintActionPlaceholder = /\[\/?action]/g;
 
 // @vue/component
 export const Participants = {
-	name: 'TaskParticipants',
 	components: {
 		RichLoc,
 		Popup,
@@ -109,24 +105,8 @@ export const Participants = {
 			type: Boolean,
 			default: false,
 		},
-		warnAboutAbsence: {
-			type: [Boolean, String],
-			default: false,
-		},
-		ariaLabel: {
-			type: String,
-			default: '',
-		},
-		ariaHaspopup: {
-			type: String,
-			default: '',
-		},
-		clearAriaLabel: {
-			type: String,
-			default: '',
-		},
 	},
-	emits: ['update', 'hintClick', 'absenceLoaded'],
+	emits: ['update', 'hintClick'],
 	setup(): Object
 	{
 		return {
@@ -140,7 +120,6 @@ export const Participants = {
 			isMoreShown: false,
 			isHintShown: false,
 			isHovered: false,
-			returnFocusElement: null,
 		};
 	},
 	computed: {
@@ -170,18 +149,8 @@ export const Participants = {
 				maxWidth: 300,
 				maxHeight: 300,
 				offsetTop: 8,
-				focusTrap: true,
-				closeByEsc: true,
-				ariaLabel: this.loc('TASKS_V2_USERS_MORE_POPUP_ARIA_LABEL'),
 				targetContainer: document.body,
 			});
-		},
-		hintOptions(): PopupOptions
-		{
-			return {
-				focusTrap: { initialFocus: false },
-				ariaLabel: this.hintText.replaceAll(hintActionPlaceholder, ''),
-			};
 		},
 		bodyUserIds(): number[]
 		{
@@ -269,8 +238,6 @@ export const Participants = {
 				return;
 			}
 
-			this.returnFocusElement = document.activeElement;
-
 			if (this.withHint)
 			{
 				this.isHintShown = true;
@@ -291,103 +258,17 @@ export const Participants = {
 				isMultiple: !this.single && (!this.multipleOnPlus || plus),
 			});
 		},
-		async handleDialogClose(userIds: number[], items: UserDialogItem[]): Promise<void>
+		handleDialogClose(userIds: number[]): void
 		{
 			this.isDialogShown = false;
 			if (usersDialog.getDialog().isLoaded())
 			{
-				this.updateUsers(this.getUserIds(items));
-
-				if (this.warnAboutAbsence)
-				{
-					void this.loadUsersAbsenceInfo(items);
-				}
-			}
-
-			await this.focusTrigger();
-		},
-		async focusTrigger(): Promise<void>
-		{
-			const captured = this.returnFocusElement;
-			this.returnFocusElement = null;
-
-			await this.$nextTick();
-
-			if (captured?.isConnected)
-			{
-				captured.focus?.();
-
-				return;
-			}
-
-			const trigger = this.$refs.root?.querySelector('.b24-hover-pill-content');
-			if (trigger?.isConnected)
-			{
-				trigger.focus();
+				this.updateUsers(userIds);
 			}
 		},
-		getUserIds(items: UserDialogItem[]): number[]
+		removeUser(userId: number): void
 		{
-			if (!Array.isArray(items))
-			{
-				return [];
-			}
-
-			const itemsNew = [...items];
-			const itemsSorted = itemsNew.sort((a, b) => {
-				const getIsOnVacation = (item: UserDialogItem): boolean => {
-					return item.customData?.get?.('isOnVacation') === true;
-				};
-
-				const isOnVacationA = getIsOnVacation(a);
-				const isOnVacationB = getIsOnVacation(b);
-
-				if (isOnVacationA === isOnVacationB)
-				{
-					return 0;
-				}
-
-				return isOnVacationA ? 1 : -1;
-			});
-			const ids = itemsSorted.map(({ id }) => id);
-			const idsFiltered = ids.filter((id) => typeof id === 'number');
-
-			return idsFiltered;
-		},
-		async removeUser(userId: number): Promise<void>
-		{
-			const list = document.activeElement?.closest?.('.tasks-field-users') ?? null;
-			const index = this.userIds.indexOf(userId);
-
 			this.updateUsers(this.userIds.filter((id) => id !== userId));
-
-			await this.focusAfterRemove(list, index);
-		},
-		async removeAll(): Promise<void>
-		{
-			this.updateUsers([]);
-
-			await this.focusAfterRemove(null, 0);
-		},
-		async focusAfterRemove(list: ?HTMLElement, index: number): Promise<void>
-		{
-			await this.$nextTick();
-
-			const removers = list?.isConnected ? [...list.querySelectorAll('.b24-hover-pill-remover')] : [];
-			const neighbour = removers[index] ?? removers.at(-1);
-			if (neighbour)
-			{
-				neighbour.focus();
-
-				return;
-			}
-
-			const root = this.$refs.root;
-			const trigger = root?.querySelector('.b24-field-hover-button, .b24-hover-pill-content');
-			if (trigger?.isConnected)
-			{
-				trigger.focus();
-			}
 		},
 		updateUsers(userIds: number[]): void
 		{
@@ -407,36 +288,18 @@ export const Participants = {
 
 			this.isHintShown = false;
 		},
-		async loadUsersAbsenceInfo(items: UserDialogItem[] = []): Promise<void>
-		{
-			const loadedUserIds = await loadUsersAbsenceInfo(items);
-
-			if (loadedUserIds.length > 0)
-			{
-				this.$emit('absenceLoaded', loadedUserIds);
-			}
-		},
 	},
 	template: `
-		<div ref="root" v-bind="dataset" @mouseenter="isHovered = true" @mouseleave="isHovered = false">
-			<FieldAdd
+		<div v-bind="dataset" @mouseenter="isHovered = true" @mouseleave="isHovered = false">
+			<FieldAdd 
 				v-if="userCount === 0"
 				:icon="Outline.PERSON"
-				:ariaLabel
-				:ariaHaspopup
-				:ariaExpanded="ariaLabel ? isDialogShown : null"
 				:isLocked
 				@click="showDialog"
 			/>
 			<div v-else-if="inline && userCount > 1 || avatarOnly" class="tasks-field-users-inline">
-				<HoverPill
-					compact
-					:ariaLabel
-					:ariaHaspopup
-					:ariaExpanded="ariaLabel ? isDialogShown : null"
-					@click="handleClick"
-				>
-					<template v-for="userId in bodyUserIds" :key="userId">
+				<HoverPill compact @click="handleClick">
+					<template v-for="userId in bodyUserIds">
 						<UserLabel class="tasks-field-user --inline" :user="getUser(userId)" avatarOnly/>
 					</template>
 				</HoverPill>
@@ -445,7 +308,7 @@ export const Participants = {
 					:withRemove
 					inline
 					@showMore="handleMore"
-					@removeAll="removeAll"
+					@removeAll="updateUsers([])"
 				/>
 			</div>
 			<div v-else>
@@ -454,9 +317,6 @@ export const Participants = {
 					:icon="Outline.PLUS_L"
 					:isVisible="isDialogShown || isHovered"
 					:isLocked
-					:ariaLabel
-					:ariaHaspopup
-					:ariaExpanded="ariaLabel ? isDialogShown : null"
 					@click="showDialog(true)"
 				/>
 				<Users
@@ -470,22 +330,14 @@ export const Participants = {
 					:inline
 					:showMenu
 					:forceEdit
-					:ariaLabel
-					:ariaHaspopup
-					:ariaExpanded="ariaLabel ? isDialogShown : null"
-					:clearAriaLabel
 					@edit="showDialog"
 					@remove="removeUser"
-				>
-					<template #user="slotProps">
-						<slot name="user" v-bind="slotProps"/>
-					</template>
-				</Users>
+				/>
 				<More
 					:count="moreUserIds.length"
 					:withRemove
 					@showMore="handleMore"
-					@removeAll="removeAll"
+					@removeAll="updateUsers([])"
 				/>
 			</div>
 			<div ref="anchor"/>
@@ -501,17 +353,12 @@ export const Participants = {
 				:single
 				:showMenu
 				:forceEdit
-				:clearAriaLabel
 				fromPopup
 				@edit="showDialog"
 				@remove="removeUser"
-			>
-				<template #user="slotProps">
-					<slot name="user" v-bind="slotProps"/>
-				</template>
-			</Users>
+			/>
 		</Popup>
-		<Hint v-if="isHintShown" :bindElement="$refs.anchor" :options="hintOptions" @close="closeHint">
+		<Hint v-if="isHintShown" :bindElement="$refs.anchor" @close="closeHint">
 			<RichLoc class="tasks-field-users-hint" :text="hintText" placeholder="[action]">
 				<template #action="{ text }">
 					<span @click="handleHintClick">{{ text }}</span>

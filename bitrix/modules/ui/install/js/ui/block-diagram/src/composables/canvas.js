@@ -1,12 +1,11 @@
 import { toValue } from 'ui.vue3';
 import { useBlockDiagram } from './block-diagram';
-import type { DiagramBlock, DiagramBlockId } from '../types';
+import type { DiagramBlockId } from '../types';
 
 export type UseCanvas = {
 	zoomIn: (zoomStep: number) => void,
 	zoomOut: (zoomStep: number) => void,
 	setCamera: (params: { x: number, y: number, zoom: number}) => void,
-	goToBlock: (block: DiagramBlock) => void,
 	goToBlockById: (id: DiagramBlockId) => void,
 };
 
@@ -42,9 +41,11 @@ export function useCanvas(): UseCanvas
 		toValue(canvasInstance)?.setCamera(params);
 	}
 
-	function goToBlock(block: DiagramBlock): void
+	function goToBlockById(id: DiagramBlockId): void
 	{
-		if (!block?.position || !block?.dimensions)
+		const block = toValue(blocks).find((block) => block.id === id);
+
+		if (!block)
 		{
 			return;
 		}
@@ -60,17 +61,11 @@ export function useCanvas(): UseCanvas
 		});
 	}
 
-	function goToBlockById(id: DiagramBlockId): void
-	{
-		goToBlock(toValue(blocks).find((block) => block.id === id));
-	}
-
 	return {
 		zoomIn,
 		zoomOut,
 		setZoom,
 		setCamera,
-		goToBlock,
 		goToBlockById,
 	};
 }

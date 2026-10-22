@@ -67,14 +67,7 @@ export class Text extends Base
 
 		if (!preventAdjustPosition)
 		{
-			if (BX.Landing.Env.getInstance().isBlockControlsEnabled())
-			{
-				BX.Landing.UI.Panel.EditorPanel.getInstance().adjustPosition(this.node);
-			}
-			else
-			{
-				BX.Landing.UI.Panel.CompactEditorPanel.getInstance().adjustPosition(this.node);
-			}
+			BX.Landing.UI.Panel.EditorPanel.getInstance().adjustPosition(this.node);
 		}
 	}
 
@@ -157,15 +150,7 @@ export class Text extends Base
 		{
 			if (this === this.currentNode)
 			{
-				if (BX.Landing.Env.getInstance().isBlockControlsEnabled())
-				{
-					BX.Landing.UI.Panel.EditorPanel.getInstance().hide();
-				}
-				// do not instantiate the compact panel just to hide it
-				else if (BX.Landing.UI.Panel.CompactEditorPanel.instance)
-				{
-					BX.Landing.UI.Panel.CompactEditorPanel.instance.hide();
-				}
+				BX.Landing.UI.Panel.EditorPanel.getInstance().hide();
 			}
 
 			this.disableEdit();
@@ -222,15 +207,7 @@ export class Text extends Base
 	{
 		if (this.isEditable() && !this.fromNode)
 		{
-			if (BX.Landing.Env.getInstance().isBlockControlsEnabled())
-			{
-				BX.Landing.UI.Panel.EditorPanel.getInstance().hide();
-			}
-			// do not instantiate the compact panel just to hide it
-			else if (BX.Landing.UI.Panel.CompactEditorPanel.instance)
-			{
-				BX.Landing.UI.Panel.CompactEditorPanel.instance.hide();
-			}
+			BX.Landing.UI.Panel.EditorPanel.getInstance().hide();
 			this.disableEdit();
 		}
 
@@ -277,14 +254,7 @@ export class Text extends Base
 				{
 					if (!this.manifest.textOnly && !BX.Landing.UI.Panel.StylePanel.getInstance().isShown())
 					{
-						if (BX.Landing.Env.getInstance().isBlockControlsEnabled())
-						{
-							BX.Landing.UI.Panel.EditorPanel.getInstance().show(this.node, null, this.buttons);
-						}
-						else
-						{
-							BX.Landing.UI.Panel.CompactEditorPanel.getInstance().show(this.node);
-						}
+						BX.Landing.UI.Panel.EditorPanel.getInstance().show(this.node, null, this.buttons);
 					}
 
 					if (this.nodeTableContainerList)
@@ -411,15 +381,7 @@ export class Text extends Base
 				html: BX.Landing.Loc.getMessage('LANDING_TITLE_OF_EDITOR_ACTION_DESIGN'),
 				attrs: { title: BX.Landing.Loc.getMessage('LANDING_TITLE_OF_EDITOR_ACTION_DESIGN') },
 				onClick: function() {
-					if (BX.Landing.Env.getInstance().isBlockControlsEnabled())
-					{
-						BX.Landing.UI.Panel.EditorPanel.getInstance().hide();
-					}
-					// do not instantiate the compact panel just to hide it
-					else if (BX.Landing.UI.Panel.CompactEditorPanel.instance)
-					{
-						BX.Landing.UI.Panel.CompactEditorPanel.instance.hide();
-					}
+					BX.Landing.UI.Panel.EditorPanel.getInstance().hide();
 					this.disableEdit();
 					this.onDesignShow(this.manifest.code);
 				}.bind(this),

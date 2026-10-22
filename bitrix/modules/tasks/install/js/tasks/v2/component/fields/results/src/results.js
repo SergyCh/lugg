@@ -58,10 +58,6 @@ export const Results = {
 			type: Boolean,
 			default: false,
 		},
-		isAnySheetShown: {
-			type: Boolean,
-			default: false,
-		},
 		sheetBindProps: {
 			type: Object,
 			required: true,
@@ -333,7 +329,7 @@ export const Results = {
 		},
 		tryShowResultHints(): void
 		{
-			if (!this.requireResult || this.containsResults || this.isTemplate)
+			if (!this.requireResult || this.containsResults)
 			{
 				return;
 			}
@@ -359,9 +355,7 @@ export const Results = {
 				ahaMoments.setActive(Option.AhaRequiredResultResponsiblePopup);
 
 				setTimeout((): void => {
-					const event = new BaseEvent({ data: { taskId: this.taskId } });
-
-					this.showResponsibleHint(event);
+					this.showResponsibleHint();
 				}, 2000);
 			}
 		},
@@ -470,7 +464,6 @@ export const Results = {
 				<div ref="resultsContainer">
 					<ResultCardItem
 						:resultId="lastResultId"
-						:isAnySheetShown
 						@titleClick="openResultSheet"
 						@add="openAddResultSheet"
 						@edit="openEditSheet"

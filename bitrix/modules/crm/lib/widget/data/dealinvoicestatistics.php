@@ -64,7 +64,10 @@ class DealInvoiceStatistics extends DealDataSource
 			}
 		}
 
-		$name = $this->sanitizeSelectName($name, 'INVOICE_SUM');
+		if($name === '')
+		{
+			$name = 'INVOICE_SUM';
+		}
 
 		if($aggregate !== '' && !in_array($aggregate, array('SUM', 'COUNT', 'MAX', 'MIN')))
 		{
@@ -87,24 +90,20 @@ class DealInvoiceStatistics extends DealDataSource
 		$periodEndDate = $period['END'];
 
 		$query = new Query(DealInvoiceStatisticsTable::getEntity());
-		$nameAlias = $name;
+		$query->addSelect($name);
 
 		if($aggregate !== '')
 		{
 			if($aggregate === 'COUNT')
 			{
-				$query->registerRuntimeField('', new ExpressionField($nameAlias, "COUNT(*)"));
+				$query->registerRuntimeField('', new ExpressionField($name, "COUNT(*)"));
 			}
 			else
 			{
-				//An expression must not be named after the field it is built from: such a field
-				//shadows the original one and makes the expression refer to itself.
-				$nameAlias = "{$name}_R";
-				$query->registerRuntimeField('', new ExpressionField($nameAlias, "{$aggregate}(%s)", $name));
+				$query->registerRuntimeField('', new ExpressionField($name, "{$aggregate}({$name})"));
 			}
 		}
 
-		$query->addSelect($nameAlias);
 		$query->setTableAliasPostfix('_s2');
 
 		$subQuery = new Query(DealInvoiceStatisticsTable::getEntity());
@@ -156,12 +155,7 @@ class DealInvoiceStatistics extends DealDataSource
 			{
 				if(isset($sortItem['name']))
 				{
-					$sortName = $sortItem['name'];
-					if($sortName === $name)
-					{
-						$sortName = $nameAlias;
-					}
-					$query->addOrder($sortName, isset($sortItem['order']) ? $sortItem['order'] : 'asc');
+					$query->addOrder($sortItem['name'], isset($sortItem['order']) ? $sortItem['order'] : 'asc');
 				}
 			}
 		}
@@ -199,17 +193,10 @@ class DealInvoiceStatistics extends DealDataSource
 		$dbResult = $query->exec();
 		//Trace('sql', Query::getLastQuery(), 1);
 		$result = array();
-		$useAlias = $nameAlias !== $name;
 		if($group === self::GROUP_BY_DATE)
 		{
 			while($ary = $dbResult->fetch())
 			{
-				if($useAlias && array_key_exists($nameAlias, $ary))
-				{
-					$ary[$name] = $ary[$nameAlias];
-					unset($ary[$nameAlias]);
-				}
-
 				$ary['DATE'] = $ary['D']->format('Y-m-d');
 				unset($ary['D']);
 
@@ -227,12 +214,6 @@ class DealInvoiceStatistics extends DealDataSource
 			$userIDs = array();
 			while($ary = $dbResult->fetch())
 			{
-				if($useAlias && array_key_exists($nameAlias, $ary))
-				{
-					$ary[$name] = $ary[$nameAlias];
-					unset($ary[$nameAlias]);
-				}
-
 				$userID = $ary['RESPONSIBLE_ID'] = (int)$ary['RESPONSIBLE_ID'];
 				if($userID > 0 && !isset($userNames[$userID]))
 				{
@@ -246,12 +227,6 @@ class DealInvoiceStatistics extends DealDataSource
 		{
 			while($ary = $dbResult->fetch())
 			{
-				if($useAlias && array_key_exists($nameAlias, $ary))
-				{
-					$ary[$name] = $ary[$nameAlias];
-					unset($ary[$nameAlias]);
-				}
-
 				$result[] = $ary;
 			}
 		}
@@ -363,18 +338,6 @@ class DealInvoiceStatistics extends DealDataSource
 					'SQL' => 'INNER JOIN('.$query->getQuery().') DS ON DS.OWNER_ID = L.ID'
 				)
 			)
-		);
-	}
-
-	protected function getAllowedSelectNames()
-	{
-		return array(
-			'INVOICE_SUM',
-			'INVOICE_QTY',
-			'TOTAL_INVOICE_SUM',
-			'TOTAL_INVOICE_QTY',
-			'TOTAL_SUM',
-			'TOTAL_OWED',
 		);
 	}
 	/**

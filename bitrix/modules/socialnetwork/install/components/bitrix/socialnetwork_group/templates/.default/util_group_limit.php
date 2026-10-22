@@ -25,13 +25,7 @@ if ($group === null)
 $isScrumProject = $group->isScrumProject();
 if (
 	($isScrumProject && Feature::isFeatureEnabled(Feature::SCRUM_CREATE))
-	|| (
-		!$isScrumProject
-		&& (
-			Feature::isFeatureEnabled(Feature::PROJECTS_GROUPS, $groupId)
-			|| Feature::canTurnOnTrial(Feature::PROJECTS_GROUPS)
-		)
-	)
+	|| (!$isScrumProject && Feature::isFeatureEnabled(Feature::PROJECTS_GROUPS, $groupId))
 )
 {
 	return;

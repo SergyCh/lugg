@@ -2,12 +2,11 @@
 
 namespace Bitrix\Disk;
 
-use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkAccessService;
-use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkUrl;
+use Bitrix\Disk\Integration\TransformerManager;
 use Bitrix\Disk\Internals\Error\Error;
 use Bitrix\Disk\Security\ParameterSigner;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\EventResult;
+use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 
 Loc::loadMessages(__FILE__);
@@ -19,22 +18,12 @@ class DownloadController extends Internals\Controller
 	const ERROR_BAD_RIGHTS               = 'DISK_DC_22005';
 	const ERROR_COULD_NOT_FIND_REAL_FILE = 'DISK_DC_22006';
 
-	protected UnifiedLinkAccessService $unifiedLinkAccessService;
-	protected UnifiedLinkUrl $unifiedLinkUrl;
 	protected $fileId;
 	protected $versionId;
 	/** @var File */
 	protected $file;
 	/** @var Version */
 	protected $version;
-
-	public function __construct()
-	{
-		parent::__construct();
-		$serviceLocator = ServiceLocator::getInstance();
-		$this->unifiedLinkAccessService = $serviceLocator->get(UnifiedLinkAccessService::class);
-		$this->unifiedLinkUrl = $serviceLocator->get(UnifiedLinkUrl::class);
-	}
 
 	protected function listActions()
 	{
@@ -170,7 +159,7 @@ class DownloadController extends Internals\Controller
 
 	protected function checkPermissions()
 	{
-		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext($this->hasUnifiedLinkAccess());
+		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext();
 		if(!$this->file->canRead($securityContext))
 		{
 			$this->errorCollection->addOne(new Error(Loc::getMessage('DISK_DOWNLOAD_CONTROLLER_ERROR_BAD_RIGHTS'), self::ERROR_BAD_RIGHTS));
@@ -182,29 +171,6 @@ class DownloadController extends Internals\Controller
 			//general for user we show simple message
 			$this->sendResponse(Loc::getMessage('DISK_DOWNLOAD_CONTROLLER_ERROR_BAD_RIGHTS'));
 		}
-	}
-
-	protected function hasUnifiedLinkAccess(): bool
-	{
-		$uls = $this->unifiedLinkUrl->getUlsFromRequest($this->request);
-		if (!is_string($uls) || !$this->file->supportsUnifiedLink())
-		{
-			return false;
-		}
-
-		$isSignatureValid = $this->versionId
-			? $this->unifiedLinkAccessService->validateUlsForVersion(
-				objectId: $this->file->getId(),
-				versionId: $this->versionId,
-				uls: $uls,
-			)
-			: $this->unifiedLinkAccessService->validateUlsForObjectId(
-				objectId: $this->file->getId(),
-				uls: $uls,
-			)
-		;
-
-		return $isSignatureValid && $this->unifiedLinkAccessService->check($this->file)->canRead();
 	}
 
 	protected function processActionDownloadFile()
@@ -377,7 +343,7 @@ class DownloadController extends Internals\Controller
 
 		$fileData = $this->version->getFile();
 		\CFile::viewByUser($fileData, [
-			'force_download' => true,
+			'force_download' => false,
 			'cache_time' => Configuration::DEFAULT_CACHE_TIME,
 			'attachment_name' => $this->version->getName()
 		]);

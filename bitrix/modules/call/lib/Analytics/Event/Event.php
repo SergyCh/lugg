@@ -3,7 +3,6 @@
 namespace Bitrix\Call\Analytics\Event;
 
 use Bitrix\Call\Call;
-use Bitrix\Call\Settings;
 use Bitrix\Main\Analytics\AnalyticsEvent;
 use Bitrix\Main\Engine\Response\Converter;
 
@@ -37,21 +36,7 @@ abstract class Event
 		return $this->event;
 	}
 
-	private const PRESET_TOOL_MAP = ['sync' => 'sync'];
-
-	/**
-	 * Returns analytics tool identifier based on current intranet preset.
-	 * @return string
-	 */
-	public static function getAnalyticsTool(): string
-	{
-		return self::PRESET_TOOL_MAP[Settings::getActivePresetCode()] ?? 'im';
-	}
-
-	protected function getTool(): string
-	{
-		return self::getAnalyticsTool();
-	}
+	abstract protected function getTool(): string;
 
 	abstract protected function getCategory(string $eventName): string;
 
@@ -106,14 +91,6 @@ abstract class Event
 		if ($this->p5 !== null)
 		{
 			$this->event->setP5($this->p5);
-		}
-
-		// Background jobs have no current user, so bind the event to the call initiator.
-		// Zero initiator keeps the AnalyticsEvent fallback to the current user intact.
-		$initiatorId = $this->call->getInitiatorId();
-		if ($initiatorId > 0)
-		{
-			$this->event->setUserId($initiatorId);
 		}
 
 		$this->event->send();

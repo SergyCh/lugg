@@ -32,8 +32,7 @@ if (!empty($arResult['ERROR_MESSAGES']))
 }
 
 Extension::load([
-	'biconnector.dataset-import-v2',
-	'biconnector.error-message',
+	'biconnector.dataset-import',
 	'biconnector.popup',
 	'ui.buttons',
 	'ui.entity-selector',
@@ -56,7 +55,7 @@ $buttons = [
 		'TYPE' => 'save',
 		'ONCLICK' => 'BX.BIConnector.ExternalConnectionForm.Instance.onClickSave(); return false;',
 		'ID' => 'connection-button-save',
-		'CAPTION' => empty($arResult['SOURCE_FIELDS']['id']) ? Loc::getMessage('EXTERNAL_CONNECTION_SAVE') : null,
+		'CAPTION' => $arResult['SOURCE_FIELDS']['id'] ? null : Loc::getMessage('EXTERNAL_CONNECTION_SAVE'),
 	],
 	'cancel'
 ];

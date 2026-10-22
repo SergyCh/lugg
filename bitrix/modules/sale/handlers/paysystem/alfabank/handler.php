@@ -3,14 +3,15 @@
 namespace Sale\Handlers\PaySystem;
 
 use Bitrix\Sale\Payment;
+use Bitrix\Sale\PaySystem;
 
-require_once __DIR__ . '/legacyhandler.php';
+PaySystem\Manager::includeHandler('SberbankOnline');
 
 /**
  * Class AlfaBankHandler
  * @package Sale\Handlers\PaySystem
  */
-class AlfaBankHandler extends AlfabankLegacyHandler
+class AlfaBankHandler extends SberbankOnlineHandler
 {
 	/**
 	 * @return string[]

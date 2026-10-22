@@ -103,7 +103,6 @@ export const FilesSheet = {
 	template: `
 		<BottomSheet
 			:sheetBindProps
-			:ariaLabel="loc('TASKS_V2_FILES_TITLE')"
 			:padding="0"
 			:uniqueKey
 			@close="$emit('close')"
@@ -111,20 +110,13 @@ export const FilesSheet = {
 			<div class="tasks-field-files-sheet" :data-task-id="taskId" ref="content">
 				<div class="tasks-field-files-header">
 					<div class="tasks-field-files-title">{{ loc('TASKS_V2_FILES_TITLE') }}</div>
-					<button
-						type="button"
-						class="tasks-field-files-close-button"
-						:aria-label="loc('TASKS_V2_FILES_SHEET_CLOSE_ARIA_LABEL')"
+					<BIcon
 						data-task-files-close
+						class="tasks-field-files-close"
+						hoverable
+						:name="Outline.CROSS_L"
 						@click="$emit('close')"
-					>
-						<BIcon
-							class="tasks-field-files-close"
-							hoverable
-							:name="Outline.CROSS_L"
-							aria-hidden="true"
-						/>
-					</button>
+					/>
 				</div>
 				<div class="tasks-field-files-list">
 					<UserFieldWidgetComponent :uploaderAdapter :widgetOptions/>

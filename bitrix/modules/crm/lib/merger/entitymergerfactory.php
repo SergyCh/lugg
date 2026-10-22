@@ -55,7 +55,11 @@ class EntityMergerFactory
 		{
 			return new CompanyMerger($currentUserID, $enablePermissionCheck);
 		}
-		elseif (FactoryBasedMerger::shouldMergeClientBindingsFromAllItems($entityTypeID))
+		elseif (
+			$entityTypeID === \CCrmOwnerType::Quote
+			|| $entityTypeID === \CCrmOwnerType::SmartInvoice
+			|| \CCrmOwnerType::isPossibleDynamicTypeId($entityTypeID)
+		)
 		{
 			return new FactoryBasedMerger(
 				$entityTypeID,

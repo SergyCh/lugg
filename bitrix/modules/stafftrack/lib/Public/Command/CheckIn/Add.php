@@ -16,16 +16,14 @@ use Bitrix\StaffTrack\Internal\Entity\CheckInType;
 use Bitrix\StaffTrack\Internal\Integration\Im\MessageService;
 use Bitrix\StaffTrack\Internal\Integration\Pull;
 use Bitrix\StaffTrack\Internal\Integration\Timeman\WorkDayService;
+use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Text\Emoji;
 use Bitrix\StaffTrack\Internal\Geo\Geohash;
 use Bitrix\StaffTrack\Public\Services\AddressCache;
 use Bitrix\StaffTrack\Public\Services\DailyStatsUpdater;
-use Bitrix\StaffTrack\Public\Services\FirstManualCheckInCache;
 
 class Add extends AbstractCommand
 {
-	private array $addDelta = [];
-
 	public function execute(CheckInDto $checkInDto, array $uploadedFiles = []): Result
 	{
 		$result = new Result();
@@ -47,19 +45,14 @@ class Add extends AbstractCommand
 			return $result->addError(new Error($e->getMessage()));
 		}
 
-		// Before the message is sent and the files are saved: a point refused by the window must leave
-		// nothing behind.
-		$dateError = self::fitDateCreateToWindow($this->checkInDto);
-		if ($dateError !== null)
-		{
-			return $result->addError($dateError);
-		}
-
 		$this->normalizeFileIds();
 		$this->processUploadedFiles($uploadedFiles);
 		$this->fillAddressFromCache();
 
-		$this->checkInDto->messageIds = [];
+		if (empty(trim($this->checkInDto->description)))
+		{
+			$this->checkInDto->description = Loc::getMessage('STAFFTRACK_DEFAULT_CHECK_IN_DESCRIPTION');
+		}
 
 		if ($this->checkInDto->dialogIds && $this->checkInDto->snapshotUrl)
 		{
@@ -81,14 +74,11 @@ class Add extends AbstractCommand
 		}
 
 		MessageService::saveLastSelectedDialogId($this->checkInDto->userId, $this->checkInDto->dialogIds ?? []);
-		if (
-			$this->checkInDto->entityType === CheckInType::MANUAL->value
-			&& !$this->checkInDto->skipWorkDayStart
-		)
+		if ($this->checkInDto->entityType === CheckInType::MANUAL->value)
 		{
 			WorkDayService::startWorkDay();
 		}
-		$this->sendPushToDepartment(Pull\PushCommand::CHECK_IN_ADD, $this->addDelta);
+		$this->sendPushToDepartment(Pull\PushCommand::CHECK_IN_ADD);
 
 		return $result->setData([
 			'checkIn' => $this->prepareResult(),
@@ -160,10 +150,6 @@ class Add extends AbstractCommand
 			$this->checkInDto->setDateCreate(new DateTime());
 		}
 
-		// Resolving the rollout flags can walk the department tree, so it is done before the transaction.
-		$isDeltaNeeded = $this->isDeltaNeededByRecipients($this->checkInDto->userId);
-		$statsUpdater = new DailyStatsUpdater();
-
 		$connection = Application::getConnection();
 		$connection->startTransaction();
 
@@ -179,40 +165,24 @@ class Add extends AbstractCommand
 			}
 
 			$this->checkInDto->id = (int)$saveResult->getId();
-			$addState = $this->applyDailyStats($statsUpdater);
+			$this->updateDailyStats();
 			$connection->commitTransaction();
-
-			if ($this->checkInDto->entityType === CheckInType::MANUAL->value)
-			{
-				FirstManualCheckInCache::invalidate($this->checkInDto->userId);
-			}
 		}
-		catch (\Throwable $e)
+		catch (\Bitrix\Main\DB\SqlException $e)
 		{
-			// the daily-stats write fails a unique-index race with a SystemException, which is a parent
-			// of SqlException: a narrower catch would leave the transaction open and return no Result
 			$connection->rollbackTransaction();
 
-			AddMessage2Log('Add::saveCheckIn error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
-
 			return $result->addError(new Error('Failed to save check-in'));
-		}
-
-		// The delta only reads, and a rolled back check-in never reaches this point, so it is built
-		// after the commit: the transaction holds no day-wide read or aggregation.
-		if ($isDeltaNeeded)
-		{
-			$this->addDelta = $statsUpdater->buildAddDelta($addState);
 		}
 
 		return $result;
 	}
 
-	private function applyDailyStats(DailyStatsUpdater $statsUpdater): array
+	private function updateDailyStats(): void
 	{
 		$timestamp = $this->checkInDto->dateCreate?->getTimestamp() ?? time();
 
-		return $statsUpdater->applyAdd(
+		(new DailyStatsUpdater())->update(
 			$this->checkInDto->userId,
 			$this->checkInDto->id,
 			$this->checkInDto->entityType,

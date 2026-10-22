@@ -11,10 +11,7 @@ enum ConstructionType: string
 	case OR_CONDITION = 'condition:or';
 
 	case ACTION = 'action';
-	case FILTER = 'filter';
 	case OUTPUT = 'output';
-
-	case BASE_SETTINGS = 'base-settings';
 
 	public function isCondition(): bool
 	{

@@ -10,8 +10,9 @@ return [
 		'./dist/hardware.bundle.js',
 	],
 	'rel' => [
-		'main.core',
+		'main.polyfill.core',
 		'main.core.events',
+		'im.v2.lib.desktop-api',
 	],
-	'skip_core' => false,
+	'skip_core' => true,
 ];

@@ -6,15 +6,21 @@ jn.define('tasks/layout/checklist/list/src/checkbox/progress', (require, exports
 	const { PureComponent } = require('layout/pure-component');
 	const { CHECKBOX_SIZE } = require('tasks/layout/checklist/list/src/constants');
 
+	/**
+	 * @class ChecklistCheckboxProgress
+	 */
 	class ChecklistCheckboxProgress extends PureComponent
 	{
-		/** @param {ChecklistCheckboxProgressProps} props */
+		/**
+		 * @param {object} props
+		 * @param {function} [props.onClick]
+		 * @param {number} [props.totalCount]
+		 * @param {number} [props.completedCount]
+		 */
 		constructor(props)
 		{
 			super(props);
-			/** @type {Object|null} */
 			this.progressRef = null;
-			/** @type {number} */
 			this.currentProgress = 0;
 
 			this.handleOnClick = this.handleOnClick.bind(this);
@@ -38,8 +44,7 @@ jn.define('tasks/layout/checklist/list/src/checkbox/progress', (require, exports
 		}
 
 		/**
-		 * @param {ChecklistCheckboxProgressProps} props
-		 * @returns {Promise<void>}
+		 * @returns {Promise}
 		 */
 		setProgress(props)
 		{
@@ -81,7 +86,7 @@ jn.define('tasks/layout/checklist/list/src/checkbox/progress', (require, exports
 
 		/**
 		 * @private
-		 * @returns {Object}
+		 * @returns {ProgressView}
 		 */
 		render()
 		{

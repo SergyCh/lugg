@@ -2,7 +2,6 @@
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_BUTTON_ADD_NEW_ITEM"] = "Додати";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_BUTTON_SELECTOR_ADD"] = "Готово";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_DESCRIPTION_PROJECT"] = "Учаснику буде закрито доступ до чату, завдань, файлів та зустрічей проєкту.";
-$MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_GUEST_DESCRIPTION"] = "Гостя буде видалено з чату, але він зможе знову приєднатися до нього, доки діє його посилання для запрошення. Посилання дійсне протягом 24 годин.";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_TITLE"] = "Виключити учасника з чату?";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_TITLE_CHANNEL"] = "Виключити підписника з каналу?";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_TITLE_PROJECT"] = "Виключити учасника з проєкту?";

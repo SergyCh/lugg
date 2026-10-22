@@ -39,7 +39,7 @@ class RestorationEntry extends TimelineEntry
 			];
 		}
 
-		self::registerBindings($createdId, $bindings, $created);
+		self::registerBindings($createdId, $bindings);
 
 		if ($entityTypeId === CCrmOwnerType::Activity)
 		{

@@ -8,7 +8,6 @@ export const RecentType = {
 	copilot: 'copilot',
 	openChannel: 'openChannel',
 	collab: 'collab',
-	vibecodeApp: 'vibecodeApp',
 	taskComments: 'tasksTask',
 	openlines: 'lines',
 	calendar: 'calendar',

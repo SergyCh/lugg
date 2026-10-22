@@ -3,7 +3,6 @@
 namespace Bitrix\Tasks\Internals;
 
 use Bitrix\Main;
-use Bitrix\Main\Config\Option;
 use Bitrix\Socialnetwork\UserToGroupTable;
 use Bitrix\Tasks\Internals\Counter\CounterDictionary;
 use Bitrix\Tasks\Internals\Counter\CounterController;
@@ -25,7 +24,6 @@ class Counter
 {
 	private const FLAG_SONET_DISABLE = 'tasksSonetCountersDisable';
 	private const FLAG_SONET_ENABLE = 'tasksSonetCountersEnable';
-	private const FLAG_RECOUNT_ENABLE = 'tasks_recount_counters_enable';
 
 	private const DEFAULT_LIMIT = 4999;
 
@@ -41,11 +39,6 @@ class Counter
 	public static function isReady($userId): bool
 	{
 		return array_key_exists($userId, self::$instance);
-	}
-
-	public static function isRecountEnable(): bool
-	{
-		return Option::get('tasks', self::FLAG_RECOUNT_ENABLE, 'Y') === 'Y';
 	}
 
 	/**
@@ -377,7 +370,6 @@ class Counter
 
 			case CounterDictionary::COUNTER_SONET_TOTAL_EXPIRED:
 			case CounterDictionary::COUNTER_SONET_TOTAL_COMMENTS:
-			case CounterDictionary::COUNTER_SONET_MUTED_MENTIONED:
 				$counters = $this->getRawCounters();
 				$type = CounterDictionary::MAP_SONET_TOTAL[$name];
 				$value = (isset($counters[$type][0]) && $counters[$type][0]) ? $counters[$type][0] : 0;
@@ -532,15 +524,17 @@ class Counter
 	public function getCommentsCount(array $taskIds): array
 	{
 		$res = array_fill_keys($taskIds, 0);
-		$commentTypes = array_fill_keys(CounterDictionary::getCommentsCounterTypes(), true);
 
 		foreach ($this->getState() as $row)
 		{
-			if (!isset($res[$row['TASK_ID']]))
+			if (!in_array($row['TASK_ID'], $taskIds))
 			{
 				continue;
 			}
-			if (isset($commentTypes[$row['TYPE']]))
+			if (
+				in_array($row['TYPE'], CounterDictionary::MAP_COMMENTS)
+				|| in_array($row['TYPE'], CounterDictionary::MAP_MUTED_COMMENTS)
+			)
 			{
 				$res[$row['TASK_ID']] = (int)$row['VALUE'];
 			}

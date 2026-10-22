@@ -115,13 +115,8 @@ class CrmItemRepository implements CrmItemRepositoryInterface
 				continue;
 			}
 
-			$title = $this->getItemTitle($entityId, $typeId);
-			if ($title === '')
-			{
-				continue;
-			}
-
 			$typeName = $this->getTypeName($typeId);
+			$title = $this->getItemTitle($entityId, $typeId);
 			$url = $this->getItemUrl($entityId, $typeId);
 
 			$items[] = [

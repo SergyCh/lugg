@@ -1,8 +1,5 @@
 <?php
 $MESS["NOTE_ARCHIVE_BREADCRUMB_ROOT"] = "Мұрағат";
-$MESS["NOTE_ARCHIVE_BULK_CANCEL"] = "Болдырмау";
-$MESS["NOTE_ARCHIVE_BULK_DELETE_ACTION"] = "Жою";
-$MESS["NOTE_ARCHIVE_BULK_DELETE_TITLE"] = "Құжаттарды жою керек пе?";
 $MESS["NOTE_ARCHIVE_PAGE_CONFIRM_CANCEL"] = "Болдырмау";
 $MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL"] = "Барлығын жою";
 $MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_ACTION"] = "Барлығын жою";

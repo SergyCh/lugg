@@ -14,15 +14,12 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 		MessageType,
 		DialogType,
 		FileType,
-		AttachFileStatus,
 	} = require('im/messenger/const');
 	const {
 		InputQuoteType,
 	} = require('im/messenger/view/dialog');
 	const { getFileTypeByExtension, getFileExtension } = require('im/messenger/lib/helper');
 	const { parser } = require('im/messenger/lib/parser');
-	const { buildQuotePreview } = require('im/messenger/lib/parser/functions/quote');
-	const { Feature } = require('im/messenger/lib/feature');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { DateFormatter } = require('im/messenger/lib/date-formatter');
 	const { getLogger } = require('im/messenger/lib/logger');
@@ -116,11 +113,21 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 
 			const quoteMessage = this.dialogLocator.get('message-ui-converter').createMessage(modelMessage);
 			const isSystemMessage = modelMessage.authorId === 0;
+			// const isAudioMessage = message.type === MessageType.audio;
+			// const isEmptyText = !modelMessage.text || modelMessage.text === '';
 
 			if (isSystemMessage)
 			{
 				quoteMessage.username = Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_REPLY_MANAGER_QUOTE_DEFAULT_TITLE');
 			}
+
+			// if (isAudioMessage && isEmptyText)
+			// {
+			// 	quoteMessage.message = {
+			// 		type: 'text',
+			// 		text: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_REPLY_MANAGER_MESSAGE_FIELD_VOICE'),
+			// 	};
+			// }
 
 			quoteMessage.message = [
 				{
@@ -129,62 +136,12 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 				},
 			];
 
-			// Media preview for the reply plaque, consistent with the in-bubble quote (buildQuotePreview).
-			// Additive: native draws it only in reply-with-media builds; otherwise the text above stays as fallback.
-			this.#attachMediaPreview(quoteMessage, message.id);
-
 			this.quoteMessage = quoteMessage;
-		}
-
-		/**
-		 * @param {Object} quoteMessage
-		 * @param {number} messageId
-		 */
-		#attachMediaPreview(quoteMessage, messageId)
-		{
-			if (!Feature.isReplyWithMediaAvailable)
-			{
-				return;
-			}
-
-			const preview = buildQuotePreview(messageId);
-			// 'deleted_sticker' is an internal marker, not a contract type: don't attach it to the plaque.
-			// The text fallback set in setQuoteMessage stays (native would ignore the out-of-enum type anyway).
-			if (preview && preview.type !== 'deleted_sticker')
-			{
-				quoteMessage.preview = preview;
-			}
 		}
 
 		getQuoteMessage()
 		{
 			return this.quoteMessage;
-		}
-
-		/**
-		 * Rebuilds reply plaque media preview after chat history hydration.
-		 * Draft restore runs in initManagers before messages/files are in the store.
-		 */
-		refreshQuoteMediaPreviewIfNeeded()
-		{
-			if (!this.isQuoteInProcess || !this.quoteMessage?.id || this.quoteMessage.preview)
-			{
-				return Promise.resolve();
-			}
-
-			const quoteMessage = { ...this.quoteMessage };
-			this.#attachMediaPreview(quoteMessage, quoteMessage.id);
-			if (!quoteMessage.preview)
-			{
-				return Promise.resolve();
-			}
-
-			this.quoteMessage = quoteMessage;
-
-			return this.dialogView.setInputQuote(quoteMessage, {
-				type: InputQuoteType.reply,
-				openKeyboard: false,
-			});
 		}
 
 		/**
@@ -484,7 +441,6 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 			if (this.isForwardInProcess)
 			{
 				this.#isForwardInProcess = false;
-				this.#isForwardInBackground = false;
 				this.dialogView.enableAlwaysSendButtonMode(false);
 			}
 
@@ -542,7 +498,6 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 			if (this.isForwardInProcess)
 			{
 				this.#isForwardInProcess = false;
-				this.#isForwardInBackground = false;
 				this.dialogView.enableAlwaysSendButtonMode(false);
 			}
 
@@ -623,18 +578,15 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 				this.#resetEditingMessageProcess();
 			}
 
-			// Push active quote to background so it survives while attach is shown (AC-003/023/024).
-			// If quote is already in background (e.g. behind edit), keep it there.
-			if (this.isQuoteInProcess)
+			if (this.isQuoteInBackground || this.isQuoteInProcess)
 			{
 				this.#isQuoteInProcess = false;
-				this.#isQuoteInBackground = true;
+				this.#isQuoteInBackground = false;
 			}
 
 			if (this.isForwardInProcess)
 			{
 				this.#isForwardInProcess = false;
-				this.#isForwardInBackground = false;
 			}
 
 			this.#isAttachInProcess = true;
@@ -660,86 +612,12 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 			this.#isAttachInProcess = false;
 		}
 
-		/**
-		 * @desc Stable key of an attach file: disk id / url, name and size.
-		 * @param {DeviceFile} file
-		 * @return {string}
-		 */
-		#getAttachFileKey(file)
-		{
-			const id = file?.dataAttributes?.ID ?? file?.url ?? '';
-			const name = file?.name ?? '';
-			const size = file?.size ?? file?.dataAttributes?.SIZE ?? '';
-
-			return `${id}:${name}:${size}`;
-		}
-
-		/**
-		 * @desc Updates the client validation status of an attach file. Files without a status are
-		 * treated as valid, so non-copilot chats are unaffected.
-		 * @param {DeviceFile} file
-		 * @param {string} status — one of AttachFileStatus
-		 */
-		setAttachFileStatus(file, status)
-		{
-			if (!Type.isArrayFilled(this.attachFiles))
-			{
-				return;
-			}
-
-			const key = this.#getAttachFileKey(file);
-			const target = this.attachFiles.find((item) => this.#getAttachFileKey(item) === key);
-			if (target)
-			{
-				target.status = status;
-			}
-		}
-
-		/**
-		 * @desc True when any attach file is still being checked or has failed client validation.
-		 * Deliberate safety net: the copilot attach flow currently assigns only the valid status
-		 * (files are filtered before attaching), so this gate is a no-op until a flow sets
-		 * checking/error again.
-		 * @return {boolean}
-		 */
-		hasBlockingAttachFiles()
-		{
-			if (!Type.isArrayFilled(this.attachFiles))
-			{
-				return false;
-			}
-
-			return this.attachFiles.some(
-				(file) => file.status === AttachFileStatus.checking || file.status === AttachFileStatus.error,
-			);
-		}
-
-		/**
-		 * @param {boolean} restoreQuote — when true (default), restores a background quote after attach
-		 *   completes (cancel-reply path). When false (send path), discards the background quote so the
-		 *   next message is NOT accidentally sent as a reply to the same original message.
-		 */
-		finishAttachingFiles(restoreQuote = true)
+		finishAttachingFiles()
 		{
 			this.#resetAttachingFilesProcess();
 			this.dialogView.enableAlwaysSendButtonMode(false);
 
-			return this.dialogView.removeInputQuote().then(() => {
-				// Restore quote from background after attach completes (mirrors finishEditingMessage pattern).
-				// When restoreQuote=false (send path), background quote is discarded instead of restored.
-				if (this.isQuoteInBackground)
-				{
-					if (restoreQuote)
-					{
-						this.startQuotingMessage(this.getQuoteMessage());
-					}
-					else
-					{
-						this.#isQuoteInBackground = false;
-						this.quoteMessage = null;
-					}
-				}
-			});
+			return this.dialogView.removeInputQuote();
 		}
 
 		finishQuotingMessage()
@@ -790,7 +668,6 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 		finishForwardingMessage(shouldClearInputActions = true)
 		{
 			this.#isForwardInProcess = false;
-			this.#isForwardInBackground = false;
 			if (this.isQuoteInBackground)
 			{
 				this.#isQuoteInBackground = false;
@@ -822,9 +699,7 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 
 		initializeQuotingMessage(message, initWithForward)
 		{
-			const quoteMessage = { ...message };
-			this.#attachMediaPreview(quoteMessage, quoteMessage.id);
-			this.quoteMessage = quoteMessage;
+			this.quoteMessage = message;
 			if (initWithForward)
 			{
 				this.#isQuoteInBackground = true;
@@ -836,7 +711,7 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 				type: InputQuoteType.reply,
 				openKeyboard: false,
 			};
-			this.dialogView.setInputQuote(quoteMessage, params);
+			this.dialogView.setInputQuote(message, params);
 		}
 
 		/**

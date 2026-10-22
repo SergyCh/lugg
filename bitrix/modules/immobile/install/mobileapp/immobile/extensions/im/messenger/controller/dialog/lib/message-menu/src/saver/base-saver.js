@@ -80,13 +80,7 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/saver/base-saver'
 		 */
 		getFiles()
 		{
-			const files = this.messageHelper.files;
-			if (files.length > 0)
-			{
-				return files;
-			}
-
-			return this.messageHelper.getBlockMediaFiles();
+			return this.messageHelper.files;
 		}
 
 		showSuccessSaveToast()

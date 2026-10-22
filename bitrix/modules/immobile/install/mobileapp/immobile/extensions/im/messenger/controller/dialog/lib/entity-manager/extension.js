@@ -58,13 +58,7 @@ jn.define('im/messenger/controller/dialog/lib/entity-manager', (require, exports
 			});
 		}
 
-		/**
-		 * @param {object} params
-		 * @param {object} [options]
-		 * @param {boolean} [options.sendOpenAnalytics] - false when the creation starts from the
-		 *        message menu: that path reports itself, and chat_textarea would be a second label
-		 */
-		async #onCreateTask(params, { sendOpenAnalytics = true } = {})
+		async #onCreateTask(params)
 		{
 			logger.log(`${this.constructor.name}.onClickActionTask`);
 
@@ -73,10 +67,7 @@ jn.define('im/messenger/controller/dialog/lib/entity-manager', (require, exports
 				const { Entry } = await requireLazy('tasks:entry');
 				Entry.openTaskCreation(params);
 
-				if (sendOpenAnalytics)
-				{
-					AnalyticsService.getInstance().sendOpenCreateTask(this.dialogId);
-				}
+				AnalyticsService.getInstance().sendOpenCreateTask(this.dialogId);
 			}
 			catch (error)
 			{
@@ -208,16 +199,13 @@ jn.define('im/messenger/controller/dialog/lib/entity-manager', (require, exports
 				};
 			}
 
-			await this.#onCreateTask(openTaskCreateFormOptions, { sendOpenAnalytics: false });
+			await this.#onCreateTask(openTaskCreateFormOptions);
 		}
 
 		/**
 		 * @param {?number} messageId
-		 * @param {object} [options]
-		 * @param {boolean} [options.sendOpenAnalytics] - false when the creation starts from the
-		 *        message menu: that path reports itself, and chat_textarea would be a second label
 		 */
-		async createMeeting(messageId, { sendOpenAnalytics = true } = {})
+		async createMeeting(messageId)
 		{
 			if (!isModuleInstalled('calendar'))
 			{
@@ -258,10 +246,7 @@ jn.define('im/messenger/controller/dialog/lib/entity-manager', (require, exports
 						uuid,
 					});
 
-					if (sendOpenAnalytics)
-					{
-						AnalyticsService.getInstance().sendOpenCreateMeeting(this.dialogId);
-					}
+					AnalyticsService.getInstance().sendOpenCreateMeeting(this.dialogId);
 				}
 			}
 			catch (error)

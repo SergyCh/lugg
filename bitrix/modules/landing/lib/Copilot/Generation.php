@@ -1,38 +1,28 @@
 <?php
-
 declare(strict_types=1);
 
 namespace Bitrix\Landing\Copilot;
 
 use Bitrix\Landing;
 use Bitrix\Landing\Agent;
+use Bitrix\Landing\Copilot\Connector\Chat\ChatBotMessageDto;
 use Bitrix\Landing\Copilot\Generation\GenerationException;
-use Bitrix\Landing\Copilot\Generation\Scenario\CreateAiSite;
 use Bitrix\Landing\Copilot\Generation\Scenario\IScenario;
 use Bitrix\Landing\Copilot\Generation\Scenario\Scenarist;
 use Bitrix\Landing\Copilot\Generation\Timer;
 use Bitrix\Landing\Copilot\Generation\Type\GenerationErrors;
-use Bitrix\Landing\Copilot\Generation\Type\StepStatuses;
 use Bitrix\Landing\Copilot\Model\GenerationsTable;
-use Bitrix\Landing\Copilot\Model\StepsTable;
 use Bitrix\Landing\Copilot\Services\FirstSiteGenerationService;
-use Bitrix\Landing\Copilot\Services\GenerationErrorStatusMapper;
 use Bitrix\Landing\Metrika;
 use Bitrix\Main\Application;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\ORM\Query\Query;
 use Bitrix\Main\ORM\Query\Filter;
-use Bitrix\Main\Type\DateTime;
 use Bitrix\Main\Web\Json;
 
 /**
  * This class is responsible for generating site content using various managers and connectors.
  * It manages the generation process, scenario execution, metrika analytics, and error handling.
- *
- * An instance is either full or narrow: initByIdWithoutHtmlBlocks() skips HTML_BLOCKS, every other
- * initializer reads them. A narrow instance refuses getHtmlBlocks() with \LogicException and keeps
- * the stored blocks intact on save(), so it must stay inside the read path that asked for it -
- * re-read with initById() before handing it to code that works with the blocks.
  */
 class Generation
 {
@@ -43,26 +33,21 @@ class Generation
 	private const EVENT_GENERATION_FINISH = 'onGenerationFinish';
 
 	private const DATA_METRIKA_KEY = 'metrikaFields';
-	private const DATA_LAST_ERROR_KEY = 'lastError';
 
 	private int $id;
+	private ?int $chatId = null;
 	private IScenario $scenario;
 	private Data\Site $siteData;
 	private ?array $data = null;
-	/** @var list<Data\HtmlBlock> */
-	private array $htmlBlocks = [];
-	/** False when the instance was initialized without reading HTML_BLOCKS. */
-	private bool $htmlBlocksLoaded = true;
 	private int $step;
 	private int $authorId;
-	private ?DateTime $dateFinished = null;
 
 	private Scenarist $scenarist;
 	private Timer $timer;
 	private ?Generation\Event $event = null;
-	private bool $generationCreateEventSent = false;
 	private ?Metrika\FieldsDto $metrikaFields = null;
 	private Metrika\MetrikaProviderParamService $metrikaProviderParamService;
+
 
 	/**
 	 * Generation constructor.
@@ -89,23 +74,30 @@ class Generation
 	}
 
 	/**
-	 * Overrides the author id explicitly.
+	 * Sets the chat ID if generation is started by chat.
 	 *
-	 * Useful for runtimes where the effective tool caller user id
-	 * is passed separately from the current global Bitrix user.
-	 *
-	 * @param int $authorId
+	 * @param int $chatId Chat ID.
 	 *
 	 * @return Generation
 	 */
-	public function setAuthorId(int $authorId): self
+	public function setChatId(int $chatId): self
 	{
-		if ($authorId > 0)
+		if ($chatId > 0)
 		{
-			$this->authorId = $authorId;
+			$this->chatId = $chatId;
 		}
 
 		return $this;
+	}
+
+	/**
+	 * Gets the chat ID if generation is started by chat.
+	 *
+	 * @return int|null
+	 */
+	public function getChatId(): ?int
+	{
+		return $this->chatId;
 	}
 
 	/**
@@ -154,43 +146,6 @@ class Generation
 	public function getSiteData(): Data\Site
 	{
 		return $this->siteData;
-	}
-
-	/**
-	 * @return list<Data\HtmlBlock>
-	 *
-	 * @throws \LogicException When the instance is a narrow one (initByIdWithoutHtmlBlocks()) and the
-	 *   blocks were never read - a programmer error of the calling path, see the class docblock.
-	 */
-	public function getHtmlBlocks(): array
-	{
-		if (!$this->htmlBlocksLoaded)
-		{
-			// silent [] here would be indistinguishable from "there are none" and would let a
-			// read-modify-write of this instance erase the stored blocks
-			throw new \LogicException(
-				'Generation was initialized without HTML_BLOCKS: use initById() to read them.'
-			);
-		}
-
-		return $this->htmlBlocks;
-	}
-
-	/**
-	 * @param list<Data\HtmlBlock> $htmlBlocks
-	 */
-	public function setHtmlBlocks(array $htmlBlocks): void
-	{
-		foreach ($htmlBlocks as $htmlBlock)
-		{
-			if (!$htmlBlock instanceof Data\HtmlBlock)
-			{
-				throw new \InvalidArgumentException('Generation::setHtmlBlocks() accepts only HtmlBlock instances.');
-			}
-		}
-
-		$this->htmlBlocks = array_values($htmlBlocks);
-		$this->htmlBlocksLoaded = true;
 	}
 
 	/**
@@ -334,7 +289,7 @@ class Generation
 		$metrika = new Metrika\Metrika(
 			$this->scenario->getAnalyticCategory(),
 			$event,
-			Metrika\Tools::Ai,
+			Metrika\Tools::Ai
 		);
 
 		$this->metrikaProviderParamService->setParams($metrika, $event);
@@ -356,7 +311,7 @@ class Generation
 
 			if (isset($fields->subSection))
 			{
-				$metrika->setSubSection($fields->subSection);
+				$metrika->setSubSection($this->metrikaFields->subSection);
 			}
 		}
 
@@ -372,27 +327,6 @@ class Generation
 	 */
 	public function initById(int $generationId): bool
 	{
-		return $this->initByIdInternal($generationId, true);
-	}
-
-	/**
-	 * Answers like initById(), but skips HTML_BLOCKS - a heavy mediumtext that grows while the site
-	 * is being generated. For read paths that never call getHtmlBlocks(), status polling above all.
-	 *
-	 * The rest of the payload is still read, so this answers about a generation; whether the caller
-	 * may have one at all is findDescriptorById().
-	 *
-	 * @param int $generationId Generation ID.
-	 *
-	 * @return bool True if found and initialized, false otherwise.
-	 */
-	public function initByIdWithoutHtmlBlocks(int $generationId): bool
-	{
-		return $this->initByIdInternal($generationId, false);
-	}
-
-	private function initByIdInternal(int $generationId, bool $withHtmlBlocks): bool
-	{
 		if ($generationId <= 0)
 		{
 			return false;
@@ -405,7 +339,7 @@ class Generation
 				->where('ID', '=', $generationId)
 		;
 
-		return $this->initExists($filter, $withHtmlBlocks);
+		return $this->initExists($filter);
 	}
 
 	/**
@@ -428,120 +362,16 @@ class Generation
 	}
 
 	/**
-	 * Tells if a generation of the scenario exists for the site, without loading its data.
-	 * Answers like initBySiteId(), but does not read the heavy fields of the generation.
-	 *
-	 * @param int $siteId Site ID.
-	 * @param IScenario $scenario Scenario instance.
-	 *
-	 * @return bool True if such a generation exists, false otherwise.
-	 */
-	public static function existsBySiteId(int $siteId, IScenario $scenario): bool
-	{
-		$generation = GenerationsTable::query()
-			->where('SCENARIO', '=', $scenario::class)
-			->where('SITE_ID', '=', $siteId)
-			// SITE_DATA is written as a serialized array when the generation is created, so NULL there
-			// marks a record the initialization path cannot use: initExists() leaves siteData unset and
-			// initScenarist() gives up on it. The predicate keeps the answer of this method equal to the
-			// answer of initBySiteId() without reading the heavy fields of the generation
-			->whereNotNull('SITE_DATA')
-			->setSelect(['ID'])
-			->setLimit(1)
-			->fetch()
-		;
-
-		return (bool)$generation;
-	}
-
-	/**
-	 * Reads the identity of a generation without its payload.
-	 * Answers like initById() about existence, scenario, author and both terminal marks,
-	 * but does not read the heavy fields of the generation.
-	 *
-	 * Cheap enough to run on every request; once the job is known to be theirs,
-	 * initByIdWithoutHtmlBlocks() loads what the answer needs.
-	 *
-	 * @param int $generationId Generation ID.
-	 *
-	 * @return Generation\Descriptor|null Descriptor of the generation, or null when initById() would fail too.
-	 */
-	public static function findDescriptorById(int $generationId): ?Generation\Descriptor
-	{
-		if ($generationId <= 0)
-		{
-			return null;
-		}
-
-		$generation = GenerationsTable::query()
-			->where('ID', '=', $generationId)
-			// SITE_DATA is written as a serialized array when the generation is created, so NULL there
-			// marks a record the initialization path cannot use: initExists() leaves siteData unset and
-			// initScenarist() gives up on it. The predicate keeps the answer of this method equal to the
-			// answer of initById() without reading the heavy fields of the generation
-			->whereNotNull('SITE_DATA')
-			->setSelect(['ID', 'SCENARIO', 'CREATED_BY_ID', 'DATE_FINISHED'])
-			->setLimit(1)
-			->fetch()
-		;
-
-		if (!$generation || !class_exists($generation['SCENARIO']))
-		{
-			return null;
-		}
-
-		return new Generation\Descriptor(
-			id: (int)$generation['ID'],
-			scenarioClass: $generation['SCENARIO'],
-			authorId: (int)$generation['CREATED_BY_ID'],
-			isFinished: ($generation['DATE_FINISHED'] ?? null) instanceof DateTime,
-			hasError: self::hasErroredStep((int)$generation['ID']),
-		);
-	}
-
-	/**
-	 * Tells if a step of the generation ended with an error, without reading the generation itself.
-	 *
-	 * The mark is persisted per step in its own table, indexed by generation, so the answer costs
-	 * one light read. It is not the same predicate as Scenarist::isError(): a row whose step has
-	 * left the scenario map counts here and not there, and that direction only drops a wait for a
-	 * job nothing is going to advance.
-	 *
-	 * @param int $generationId Generation ID.
-	 *
-	 * @return bool True when at least one step of the generation is marked as errored.
-	 */
-	private static function hasErroredStep(int $generationId): bool
-	{
-		$step = StepsTable::query()
-			->setSelect(['ID'])
-			->where('GENERATION_ID', '=', $generationId)
-			->where('STATUS', '=', StepStatuses::Error->value)
-			->setLimit(1)
-			->fetch()
-		;
-
-		return (bool)$step;
-	}
-
-	/**
 	 * Initializes this instance with data from an existing generation matching the filter.
 	 * @param Filter\ConditionTree $filter ORM filter for the query.
-	 * @param bool $withHtmlBlocks False to skip the heavy HTML_BLOCKS field.
 	 *
 	 * @return bool True if found and initialized, false otherwise.
 	 */
-	private function initExists(Filter\ConditionTree $filter, bool $withHtmlBlocks = true): bool
+	private function initExists(Filter\ConditionTree $filter): bool
 	{
-		$select = ['ID', 'SCENARIO', 'STEP', 'SITE_DATA', 'DATA', 'CREATED_BY_ID', 'DATE_FINISHED'];
-		if ($withHtmlBlocks)
-		{
-			$select[] = 'HTML_BLOCKS';
-		}
-
 		$generation = GenerationsTable::query()
 			->where($filter)
-			->setSelect($select)
+			->setSelect(['ID', 'SCENARIO', 'STEP', 'CHAT_ID', 'SITE_DATA', 'DATA', 'CREATED_BY_ID'])
 			->fetch()
 		;
 
@@ -552,14 +382,15 @@ class Generation
 
 		$this->id = (int)$generation['ID'];
 		$this->authorId = (int)$generation['CREATED_BY_ID'];
-		$this->generationCreateEventSent = true;
-
-		$dateFinished = $generation['DATE_FINISHED'] ?? null;
-		$this->dateFinished = $dateFinished instanceof DateTime ? $dateFinished : null;
 
 		if (isset($generation['STEP']))
 		{
 			$this->step = (int)$generation['STEP'];
+		}
+
+		if (isset($generation['CHAT_ID']))
+		{
+			$this->setChatId((int)$generation['CHAT_ID']);
 		}
 
 		if (!class_exists($generation['SCENARIO']))
@@ -584,10 +415,6 @@ class Generation
 			$this->data = $generation['DATA'];
 		}
 
-		$this->htmlBlocksLoaded = $withHtmlBlocks;
-		$storedHtmlBlocks = $withHtmlBlocks ? ($generation['HTML_BLOCKS'] ?? null) : null;
-		$this->hydrateHtmlBlocks(is_array($storedHtmlBlocks) ? $storedHtmlBlocks : null);
-
 		if (!$this->initScenarist())
 		{
 			return false;
@@ -603,19 +430,6 @@ class Generation
 	 */
 	public function execute(): bool
 	{
-		if (!$this->prepareExecution())
-		{
-			return false;
-		}
-
-		return $this->executePreparedScenario();
-	}
-
-	/**
-	 * Persist/initialize and validate prerequisites before execution.
-	 */
-	private function prepareExecution(): bool
-	{
 		if (!isset($this->id) && !$this->save())
 		{
 			return false;
@@ -623,82 +437,59 @@ class Generation
 
 		FirstSiteGenerationService::setCurrentGenerationId($this->id ?? null);
 
-		return $this->isExecutable() && $this->initScenarist();
-	}
-
-	/**
-	 * Execute scenario under lock after prepare step has succeeded.
-	 */
-	private function executePreparedScenario(): bool
-	{
-		return $this->runWithLock(function (): bool
-		{
-			$isSuccess = true;
-
-			try
-			{
-				$this->runScenario();
-			}
-			catch (\Throwable $e)
-			{
-				$isSuccess = $this->handleExecutionException($e);
-			}
-
-			return $isSuccess;
-		});
-	}
-
-	/**
-	 * Run scenarist and finalize generation when all steps are completed.
-	 */
-	private function runScenario(): void
-	{
-		$this->timer->start();
-		$this->deleteAgent();
-
-		$this->scenarist
-			->onStepChange(fn(int $newStep) => $this->step = $newStep)
-			->onSave(fn() => $this->save())
-			->execute()
-		;
-
-		if ($this->scenarist->isFinished())
-		{
-			$this->onFinish();
-		}
-		elseif (!$this->scenarist->isError())
+		$connection = Application::getConnection();
+		if (!$connection->lock($this->getLockName()))
 		{
 			$this->setAgent();
-		}
-	}
-
-	/**
-	 * Map execution exceptions to side effects and final result status.
-	 */
-	private function handleExecutionException(\Throwable $e): bool
-	{
-		if ($e instanceof GenerationException)
-		{
-			$this->rememberLastError($e);
-			$this->sendMetrikaError($e);
-			// the scenario hook may mark the generation data (analytics idempotency across resumes),
-			// so the data is persisted after it, not before
-			$this->scenario->onGenerationError($this, $e);
-			$this->save(false);
-			$this->getEvent()->send(self::EVENT_GENERATION_ERROR);
 
 			return false;
 		}
 
-		if ($e instanceof \RuntimeException)
+		if (
+			!$this->isExecutable()
+			|| !$this->initScenarist()
+		)
+		{
+			return false;
+		}
+
+		$this->timer->start();
+		$this->deleteAgent();
+
+		try
+		{
+			$this->scenarist
+				->onStepChange(fn(int $newStep) => $this->step = $newStep)
+				->onSave(fn() => $this->save())
+				->execute()
+			;
+
+			if ($this->scenarist->isFinished())
+			{
+				$this->onFinish();
+			}
+		}
+		catch (GenerationException $e)
+		{
+			$this->sendMetrikaError($e);
+			$this->scenario->getChatbot()?->sendErrorMessage(new ChatBotMessageDto(
+				$this->getChatId() ?? 0,
+				$this->id,
+				$e->getCodeObject(),
+				$e->getParams(),
+			));
+			$this->getEvent()->send(self::EVENT_GENERATION_ERROR);
+
+			return false;
+		}
+		catch (\RuntimeException $e)
 		{
 			$this->setAgent();
 			$this->getEvent()->send(self::EVENT_TIMER);
 
 			return false;
 		}
-
-		if ($e instanceof \Exception)
+		catch (\Exception $e)
 		{
 			$this->getEvent()->sendError(
 				self::EVENT_ERROR,
@@ -708,30 +499,9 @@ class Generation
 			return false;
 		}
 
-		throw $e;
-	}
+		$connection->unlock($this->getLockName());
 
-	/**
-	 * Acquire lock, run operation, and always release lock in finally.
-	 */
-	private function runWithLock(callable $operation): bool
-	{
-		$connection = Application::getConnection();
-		if (!$connection->lock($this->getLockName()))
-		{
-			$this->setAgent();
-
-			return false;
-		}
-
-		try
-		{
-			return (bool)$operation();
-		}
-		finally
-		{
-			$connection->unlock($this->getLockName());
-		}
+		return true;
 	}
 
 	/**
@@ -795,17 +565,12 @@ class Generation
 	}
 
 	/**
-	 * Checks if the generation is finished: by the persisted finish mark or by scenario steps.
+	 * Checks if the scenario has executed all steps.
 	 *
 	 * @return bool
 	 */
 	public function isFinished(): bool
 	{
-		if ($this->dateFinished !== null)
-		{
-			return true;
-		}
-
 		if (!$this->initScenarist())
 		{
 			return false;
@@ -815,46 +580,13 @@ class Generation
 	}
 
 	/**
-	 * Tells if the finish mark was already in the base when this instance was initialized.
-	 * The mark is persisted after the hooks of the scenario are called, so during them the answer
-	 * is "yes" only for a repeated run of an already finished generation.
-	 *
-	 * @return bool
-	 */
-	public function isFinishedPersisted(): bool
-	{
-		return $this->dateFinished !== null;
-	}
-
-	/**
 	 * Handles actions to perform when the generation is finished.
 	 *
 	 * @return void
 	 */
 	private function onFinish(): void
 	{
-		$this->persistDateFinished();
 		$this->getEvent()->send(self::EVENT_GENERATION_FINISH);
-	}
-
-	/**
-	 * Persists the finish mark once; repeated calls keep the first value.
-	 *
-	 * @return void
-	 */
-	private function persistDateFinished(): void
-	{
-		if ($this->dateFinished !== null || !isset($this->id))
-		{
-			return;
-		}
-
-		$dateFinished = new DateTime();
-		$result = GenerationsTable::update($this->id, ['DATE_FINISHED' => $dateFinished]);
-		if ($result->isSuccess())
-		{
-			$this->dateFinished = $dateFinished;
-		}
 	}
 
 	/**
@@ -883,70 +615,8 @@ class Generation
 		{
 			$this->scenarist->clearErrors();
 		}
-		$this->clearLastError();
-		if (isset($this->id))
-		{
-			$this->save(false);
-		}
 
 		return $this;
-	}
-
-	private function rememberLastError(GenerationException $exception): void
-	{
-		if ($exception->getErrorCode() !== GenerationErrors::requestQuotaExceeded)
-		{
-			$this->clearLastError();
-
-			return;
-		}
-
-		$errorText = trim((string)($exception->getParams()['errorText'] ?? ''));
-		if ($errorText === '')
-		{
-			$this->clearLastError();
-
-			return;
-		}
-
-		$this->setData(self::DATA_LAST_ERROR_KEY, [
-			'type' => 'limit',
-			'text' => $errorText,
-			'sliderCode' => $this->extractFeaturePromoterSliderCode($errorText),
-			'metrikaStatus' => $this->normalizeMetrikaStatus($exception->getParams()['metrikaStatus'] ?? null),
-		]);
-	}
-
-	private function clearLastError(): void
-	{
-		$this->deleteData(self::DATA_LAST_ERROR_KEY);
-	}
-
-	private function normalizeMetrikaStatus(mixed $status): ?string
-	{
-		if ($status instanceof Metrika\Statuses)
-		{
-			return $status->value;
-		}
-
-		if (!is_scalar($status))
-		{
-			return null;
-		}
-
-		$status = trim((string)$status);
-
-		return $status !== '' ? $status : null;
-	}
-
-	private function extractFeaturePromoterSliderCode(string $text): ?string
-	{
-		if (preg_match('/[?&]FEATURE_PROMOTER=([a-z0-9_\\-]+)/i', $text, $matches) !== 1)
-		{
-			return null;
-		}
-
-		return (string)$matches[1];
 	}
 
 	/**
@@ -959,7 +629,7 @@ class Generation
 		if (!isset(
 			$this->id,
 			$this->scenario,
-			$this->siteData,
+			$this->siteData
 		))
 		{
 			return false;
@@ -977,54 +647,11 @@ class Generation
 	}
 
 	/**
-	 * Persists the current generation state immediately.
-	 *
-	 * Useful for steps that create external entities and must checkpoint
-	 * their identifiers before the step fully completes.
-	 */
-	public function persistState(): bool
-	{
-		return $this->save();
-	}
-
-	public function persistBeforeStart(bool $sendCreateEvent = false): bool
-	{
-		return $this->save($sendCreateEvent);
-	}
-
-	public function sendGenerationCreateEvent(): void
-	{
-		if (isset($this->id) && !$this->generationCreateEventSent)
-		{
-			$this->getEvent()->send(self::EVENT_GENERATION_CREATE);
-			$this->generationCreateEventSent = true;
-		}
-	}
-
-	public function discardBeforeStart(): bool
-	{
-		if (!isset($this->id) || $this->generationCreateEventSent)
-		{
-			return false;
-		}
-
-		$res = GenerationsTable::delete($this->id);
-		if (!$res->isSuccess())
-		{
-			return false;
-		}
-
-		unset($this->id);
-
-		return true;
-	}
-
-	/**
 	 * Saves the current generation state to the database.
 	 *
 	 * @return bool True on success, false otherwise.
 	 */
-	private function save(bool $sendCreateEvent = true): bool
+	private function save(): bool
 	{
 		if (!isset(
 			$this->scenario,
@@ -1034,32 +661,15 @@ class Generation
 			return false;
 		}
 
-		$siteData = $this->siteData->toArray();
-		if ($this->shouldStoreLeanSiteData())
-		{
-			unset(
-				$siteData['wishes'],
-				$siteData['blocks'],
-				$siteData['titleStyleClass'],
-				$siteData['colors'],
-				$siteData['fonts'],
-			);
-		}
-
 		$fields = [
 			'SCENARIO' => $this->scenario::class,
 			'STEP' => $this->step ?? null,
+			'CHAT_ID' => $this->getChatId(),
 			'SITE_ID' => $this->siteData->getSiteId(),
-			'SITE_DATA' => $siteData,
+			'SITE_DATA' => $this->siteData->toArray(),
 			'DATA' => $this->getData(),
 			'CREATED_BY_ID' => $this->getAuthorId(),
 		];
-
-		// an instance initialized without HTML_BLOCKS knows nothing about the stored blocks and must not erase them
-		if ($this->htmlBlocksLoaded)
-		{
-			$fields['HTML_BLOCKS'] = $this->serializeHtmlBlocks();
-		}
 
 		if (isset($this->id) && $this->id)
 		{
@@ -1075,21 +685,13 @@ class Generation
 			if ($res->isSuccess())
 			{
 				$this->id = $res->getId();
-				if ($sendCreateEvent)
-				{
-					$this->sendGenerationCreateEvent();
-				}
+				$this->getEvent()->send(self::EVENT_GENERATION_CREATE);
 
 				return true;
 			}
 		}
 
 		return false;
-	}
-
-	private function shouldStoreLeanSiteData(): bool
-	{
-		return $this->scenario instanceof CreateAiSite;
 	}
 
 	/**
@@ -1174,7 +776,6 @@ class Generation
 
 	/**
 	 * Sends metrika analytics for an error during generation.
-	 * Steps without an analytic event are not covered by analytics, errors included.
 	 *
 	 * @param GenerationException $e
 	 *
@@ -1182,48 +783,25 @@ class Generation
 	 */
 	private function sendMetrikaError(GenerationException $e): void
 	{
-		$analyticEvent = $this->scenarist->getCurrentStep()?->step->getAnalyticEvent();
-		if ($analyticEvent === null)
+		$errorCode = $e->getErrorCode();
+		/**
+		 * @var Metrika\Statuses $status
+		 */
+		$status = match ($errorCode)
 		{
-			return;
-		}
+			GenerationErrors::requestQuotaExceeded => $e->getParams()['metrikaStatus'] ?? Metrika\Statuses::ErrorB24,
+			GenerationErrors::restrictedRequest => Metrika\Statuses::ErrorContentPolicy,
+			GenerationErrors::notExistResponse,
+			GenerationErrors::notFullyResponse,
+			GenerationErrors::notCorrectResponse => Metrika\Statuses::ErrorProvider,
+			default => Metrika\Statuses::ErrorB24,
+		};
+
+		$step = $this->scenarist->getCurrentStep();
+		$analyticEvent = $step?->step->getAnalyticEvent() ?? Metrika\Events::unknown;
 
 		$metrika = $this->getMetrika($analyticEvent);
-		$metrika->setStatus(GenerationErrorStatusMapper::resolve($e));
+		$metrika->setStatus($status);
 		$metrika->send();
-	}
-
-	/**
-	 * @param list<array<string, mixed>>|null $stored
-	 */
-	private function hydrateHtmlBlocks(?array $stored): void
-	{
-		if ($stored === null)
-		{
-			$this->htmlBlocks = [];
-
-			return;
-		}
-
-		$htmlBlocks = [];
-		foreach ($stored as $item)
-		{
-			$htmlBlocks[] = Data\HtmlBlock::fromArray($item);
-		}
-
-		$this->htmlBlocks = $htmlBlocks;
-	}
-
-	/**
-	 * @return list<array<string, mixed>>|null
-	 */
-	private function serializeHtmlBlocks(): ?array
-	{
-		if ($this->htmlBlocks === [])
-		{
-			return null;
-		}
-
-		return array_map(static fn(Data\HtmlBlock $htmlBlock): array => $htmlBlock->toArray(), $this->htmlBlocks);
 	}
 }

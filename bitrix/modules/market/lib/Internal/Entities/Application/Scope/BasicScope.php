@@ -34,12 +34,12 @@ class BasicScope
 
 	public function getTitle(): string
 	{
-		return $this->title ??= $this->getLocMessage() ?? ($this->getName() ?: $this->getKey());
+		return $this->title ??= $this->getLocMessage();
 	}
 
 	public function getDescription(): string
 	{
-		return $this->description ??= $this->getLocMessage('_DESCRIPTION') ?? '';
+		return $this->description ??= $this->getLocMessage('_DESCRIPTION');
 	}
 
 	public function getIcon(): string
@@ -79,25 +79,10 @@ class BasicScope
 		}
 	}
 
-	protected function getLocMessage(?string $suffix = null): ?string
+	protected function getLocMessage(?string $suffix = null): string
 	{
-		$baseKey = mb_strtoupper('REST_SCOPE_' . $this->getKey() . ($suffix ?? ''));
-		$message = static::getLocMessageByKey($baseKey);
-		$version = 1;
+		$locKey = mb_strtoupper('REST_SCOPE_' . $this->getKey() . ($suffix ?? ''));
 
-		while (($versionedMessage = static::getLocMessageByKey($baseKey . '_MSGVER_' . $version)) !== null)
-		{
-			$message = $versionedMessage;
-			$version++;
-		}
-
-		return $message;
-	}
-
-	protected static function getLocMessageByKey(string $locKey): ?string
-	{
-		$message = Main\Localization\Loc::getMessage($locKey);
-
-		return ($message === null || $message === '') ? null : $message;
+		return Main\Localization\Loc::getMessage($locKey) ?? '';
 	}
 }

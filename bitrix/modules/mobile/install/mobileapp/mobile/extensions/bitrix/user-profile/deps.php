@@ -2,15 +2,20 @@
 
 return [
 	'components' => [
-		'user-profile-tabs', //@keep
-		'intranet:user.list', //@keep
+		'user-profile-tabs',
+		'intranet:user.list',
 	],
 	'extensions' => [
+		'apptheme',
+		'assets/icons',
+		'error',
 		'feature',
-		'in-app-url/presentation',
-		'in-app-url/widget-presenter',
 		'loc',
 		'notify-manager',
+		'require-lazy',
+		'toast',
+		'user-profile/analytics',
+		'user-profile/api',
 		'user-profile/const',
 		'user-profile/tabs-preparer',
 	],

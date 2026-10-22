@@ -115,48 +115,6 @@ class Imap
 		return $this->sessState;
 	}
 
-	/**
-	 * Returns the current timeout for reading an IMAP response.
-	 *
-	 * @return int
-	 */
-	public function getReadTimeout(): int
-	{
-		return (int)($this->options['timeout'] ?? B_MAIL_TIMEOUT);
-	}
-
-	/**
-	 * Runs an operation with a temporary timeout for reading an IMAP response.
-	 *
-	 * @param int $timeout Timeout in seconds.
-	 * @param \Closure(): mixed $callback
-	 * @return mixed
-	 */
-	public function withReadTimeout(int $timeout, \Closure $callback): mixed
-	{
-		$previousTimeout = $this->getReadTimeout();
-		$this->setReadTimeout($timeout);
-
-		try
-		{
-			return $callback();
-		}
-		finally
-		{
-			$this->setReadTimeout($previousTimeout);
-		}
-	}
-
-	protected function setReadTimeout(int $timeout): void
-	{
-		$this->options['timeout'] = max(0, $timeout);
-
-		if (isset($this->stream) && is_resource($this->stream))
-		{
-			stream_set_timeout($this->stream, $this->options['timeout']);
-		}
-	}
-
 	public function connect(&$error)
 	{
 		$error = null;
@@ -300,11 +258,8 @@ class Imap
 			{
 				$mech = 'oauth';
 			}
-			else if (Helper\OAuth::parseMeta($this->options['password']))
+			else if (false === $token)
 			{
-				// The password is OAuth metadata, so a missing token means the renewal failed -
-				// whatever shape the empty answer took. Falling through to PLAIN would report a
-				// missing mechanism and send diagnosis the wrong way.
 				$error = $this->errorMessage(array(Imap::ERR_AUTH, Imap::ERR_AUTH_OAUTH));
 				return false;
 			}
@@ -412,7 +367,6 @@ class Imap
 			'name'        => $mailbox,
 			'exists'      => null,
 			'uidvalidity' => null,
-			'uidnext'     => null,
 		);
 
 		$regex = '/^ \* \x20 ( \d+ ) \x20 EXISTS /ix';
@@ -422,10 +376,6 @@ class Imap
 		$regex = '/^ \* \x20 OK \x20 \[ UIDVALIDITY \x20 ( \d+ ) \] /ix';
 		foreach ($this->getUntagged($regex, true) as $item)
 			$this->sessMailbox['uidvalidity'] = $item[1][1];
-
-		$regex = '/^ \* \x20 OK \x20 \[ UIDNEXT \x20 ( \d+ ) \] /ix';
-		foreach ($this->getUntagged($regex, true) as $item)
-			$this->sessMailbox['uidnext'] = $item[1][1];
 
 		$regex = sprintf(
 			'/^ \* \x20 OK \x20 \[ PERMANENTFLAGS \x20 \( ( ( \x5c? %1$s | \x5c \* ) ( \x20 (?2) )* )? \) \] /ix',
@@ -709,25 +659,6 @@ class Imap
 					break;
 				}
 
-				$previous = $list[$data['id']] ?? null;
-
-				if ($previous !== null)
-				{
-					$previousUid = self::uidOfFetchItem($previous);
-					$uid = self::uidOfFetchItem($data);
-
-					/*
-						RFC 2683 3.4.4: the data of one message may arrive split across several untagged
-						FETCH responses, and unsolicited ones may arrive at any time. A repeated sequence
-						number therefore updates the entry instead of replacing it. Uids that disagree mean
-						the numbering shifted mid-command - there the newest response stands on its own.
-					*/
-					if ($previousUid === null || $uid === null || $previousUid === $uid)
-					{
-						$data = array_replace($previous, $data);
-					}
-				}
-
 				$list[$data['id']] = $data;
 			}
 		}
@@ -741,26 +672,6 @@ class Imap
 		}
 
 		return $list;
-	}
-
-	/**
-	 * The uid of a parsed untagged FETCH response, null when it carries none: RFC 3501 6.4.8 requires
-	 * the uid only in the answer to a UID command.
-	 *
-	 * @param array $item
-	 * @return string|null
-	 */
-	private static function uidOfFetchItem(array $item)
-	{
-		foreach ($item as $name => $value)
-		{
-			if (mb_strtoupper($name) === 'UID' && is_scalar($value))
-			{
-				return (string)$value;
-			}
-		}
-
-		return null;
 	}
 
 	public function getUIDsForSpecificDay($dirPath, $internalDate)
@@ -798,72 +709,6 @@ class Imap
 		}
 
 		return $UIDs[0];
-	}
-
-	/**
-	 * The uids of a folder, narrowed by the server itself.
-	 *
-	 * @param int $sinceTimestamp Lower bound by the date of a letter, 0 for none.
-	 * @param int|null $maximumUid Upper bound by number, null leaves the range open at the top.
-	 * @param int|null $minimumUid Lower bound by number, null leaves it open at the bottom.
-	 *        A caller walking a folder in several passes states here where it has come to, so
-	 *        the answer of the server is the part that is left and not the folder as a whole.
-	 */
-	public function getUidsSince(
-		string $dirPath,
-		int $sinceTimestamp,
-		?int $maximumUid = null,
-		?int $minimumUid = null,
-	): array|false
-	{
-		$error = [];
-
-		if (!$this->select($dirPath, $error))
-		{
-			return false;
-		}
-
-		// open upper bound of the period on purpose: the exact cutoff is applied on receive by INTERNALDATE
-		$keys = [];
-		if ($minimumUid !== null || $maximumUid !== null)
-		{
-			// One range of numbers, open at whichever end the caller left open
-			$keys[] = sprintf(
-				'UID %u:%s',
-				max(1, (int)$minimumUid),
-				$maximumUid === null ? '*' : sprintf('%u', $maximumUid),
-			);
-		}
-		if ($sinceTimestamp > 0)
-		{
-			$keys[] = 'SINCE '.gmdate('j-M-Y', $sinceTimestamp);
-		}
-
-		// Without a lower bound the folder is asked for as a whole, not since the epoch
-		$command = 'UID SEARCH '.($keys === [] ? 'ALL' : implode(' ', $keys));
-
-		$response = $this->executeCommand($command, $error);
-
-		if ($error)
-		{
-			$error = $error == Imap::ERR_COMMAND_REJECTED ? null : $error;
-			$error = $this->errorMessage(array(Imap::ERR_SEARCH, $error), $response);
-
-			return false;
-		}
-
-		// RFC 3501 allows the result to span several untagged SEARCH lines
-		$UIDs = [];
-		$regex = '/^ \* \x20 SEARCH \x20 ( .+ ) \r\n $ /ix';
-		foreach ($this->getUntagged($regex, true) as $item)
-		{
-			if (preg_match_all('/\d+/', $item[1][1], $matches))
-			{
-				$UIDs = array_merge($UIDs, $matches[0]);
-			}
-		}
-
-		return $UIDs;
 	}
 
 	/**
@@ -1444,48 +1289,6 @@ class Imap
 		}
 
 		return true;
-	}
-
-	/**
-	 * Creates one mailbox by its full name and reports the answer of the server as is.
-	 *
-	 * @param array{code: ?string, text: string}|null $refusal Filled when the server refused the
-	 *        command with a tagged NO or BAD; the code is the response code in brackets, if any.
-	 *        Null after a failure of the link, the authentication or an unparsed answer.
-	 */
-	public function createMailbox(string $mailbox, &$error, ?array &$refusal = null): bool
-	{
-		$error = null;
-		$refusal = null;
-
-		if (!$this->authenticate($error))
-		{
-			return false;
-		}
-
-		$response = $this->executeCommand(sprintf(
-			'CREATE "%s"',
-			static::escapeQuoted($this->encodeUtf7Imap($mailbox))
-		), $error);
-
-		if (!$error)
-		{
-			return true;
-		}
-
-		if ($error == Imap::ERR_COMMAND_REJECTED)
-		{
-			$refusal = [
-				'code' => preg_match('/^ (?: NO | BAD ) \x20 \[ ( [A-Z0-9-]+ ) [\]\x20] /ix', (string)$response, $matches)
-					? mb_strtoupper($matches[1])
-					: null,
-				'text' => (string)$response,
-			];
-		}
-
-		$error = $this->errorMessage(array($error), $response);
-
-		return false;
 	}
 
 	public function moveMails($ids, $folderFrom, $folderTo)

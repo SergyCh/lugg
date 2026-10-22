@@ -186,7 +186,7 @@ class Dynamic extends Kanban\Entity
 		return 'SUM';
 	}
 
-	protected function doGetDataToCalculateTotalSums(string $fieldSum, array $filter, array $runtime): array
+	protected function getDataToCalculateTotalSums(string $fieldSum, array $filter, array $runtime): array
 	{
 		if ($this->factory->isStagesEnabled())
 		{
@@ -574,11 +574,6 @@ class Dynamic extends Kanban\Entity
 		{
 			$item = $this->factory->getItem($id);
 			if(!$item)
-			{
-				continue;
-			}
-
-			if ($item->getCategoryId() === $categoryId)
 			{
 				continue;
 			}

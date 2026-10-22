@@ -25,11 +25,7 @@ class ProcessEntity extends BaseBuilder
 {
 	public const PROCESS_ADD = 'ADD';
 
-	protected string $type;
-	private ?string $postfix;
-	public const POSTFIX_SUBJECT = 'SUBJECT';
-	public const POSTFIX_PLAIN_TEXT = 'PLAIN_TEXT';
-
+	private string $type;
 
 	public function setType(string $type): self
 	{
@@ -38,43 +34,23 @@ class ProcessEntity extends BaseBuilder
 		return $this;
 	}
 
-	public function setPostfix(string $postfix): self
-	{
-		$this->postfix = $postfix;
-
-		return $this;
-	}
-
 	public function buildCode(): string
 	{
-		$parts = [
+		return sprintf(
+			"%s_%s_%s",
 			static::MESSAGE_BASE_PREFIX,
 			$this->fetchEntityTypeName(),
-			$this->type,
-		];
-
-		if (isset($this->postfix))
-		{
-			$parts[] = $this->postfix;
-		}
-
-		return implode('_', $parts);
+			$this->type
+		);
 	}
 
 	final protected function buildDefaultCode(): string
 	{
-		$parts = [
+		return sprintf(
+			"%s_DEFAULT_%s",
 			static::MESSAGE_BASE_PREFIX,
-			'DEFAULT',
-			$this->type,
-		];
-
-		if (isset($this->postfix))
-		{
-			$parts[] = $this->postfix;
-		}
-
-		return implode('_', $parts);
+			$this->type
+		);
 	}
 
 	public static function getFilePath(): string

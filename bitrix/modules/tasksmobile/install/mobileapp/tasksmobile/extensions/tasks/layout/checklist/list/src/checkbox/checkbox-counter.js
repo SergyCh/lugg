@@ -10,9 +10,11 @@ jn.define('tasks/layout/checklist/list/src/checkbox/checkbox-counter', (require,
 
 	const CHECKBOX_LAYOUT_SIZE = 28;
 
+	/**
+	 * @class CheckBoxCounter
+	 */
 	class CheckBoxCounter extends PureComponent
 	{
-		/** @param {CheckBoxCounterProps} props */
 		constructor(props)
 		{
 			super(props);
@@ -37,7 +39,7 @@ jn.define('tasks/layout/checklist/list/src/checkbox/checkbox-counter', (require,
 
 		/**
 		 * @private
-		 * @returns {Object}
+		 * @returns {View}
 		 */
 		render()
 		{
@@ -77,7 +79,7 @@ jn.define('tasks/layout/checklist/list/src/checkbox/checkbox-counter', (require,
 
 		/**
 		 * @private
-		 * @returns {Object}
+		 * @returns {ChecklistCheckboxProgress|CheckBox}
 		 */
 		renderProgressCheckbox()
 		{
@@ -105,7 +107,9 @@ jn.define('tasks/layout/checklist/list/src/checkbox/checkbox-counter', (require,
 			);
 		}
 
-		/** @private */
+		/**
+		 * @private
+		 */
 		#handleOnClick = () => {
 			const { disabled, checked, onClick, showToastNoRights } = this.props;
 

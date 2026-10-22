@@ -8,7 +8,6 @@ use Bitrix\HumanResources\Builder\Structure\Filter\Column\EntityIdFilter;
 use Bitrix\HumanResources\Builder\Structure\Filter\Column\RoleFilter;
 use Bitrix\HumanResources\Enum\DepthLevel;
 use Bitrix\HumanResources\Enum\Direction;
-use Bitrix\HumanResources\Internals\Repository\Query\RealUserFilter;
 use Bitrix\HumanResources\Model\NodeMemberTable;
 use Bitrix\HumanResources\Model\NodePathTable;
 use Bitrix\HumanResources\Type\MemberEntityType;
@@ -26,7 +25,6 @@ final class NodeMemberFilter extends BaseFilter
 		public bool $findRelatedMembers = false,
 		public ?bool $active = true,
 		public ?RoleFilter $roleFilter = null,
-		public bool $withVirtualUsers = false,
 	)
 	{}
 
@@ -61,13 +59,6 @@ final class NodeMemberFilter extends BaseFilter
 			);
 		}
 
-		if (!$this->withVirtualUsers && $this->entityType === MemberEntityType::USER)
-		{
-			$conditionTree->addCondition(
-				RealUserFilter::memberCondition($this->getFieldByQueryContext('ENTITY_ID')),
-			);
-		}
-
 		if ($this->active !== null)
 		{
 			$conditionTree->where($this->getFieldByQueryContext('ACTIVE'), $this->active);
@@ -99,20 +90,14 @@ final class NodeMemberFilter extends BaseFilter
 
 		if ($this->nodeFilter->depthLevel === DepthLevel::NONE)
 		{
-			$expression =
-				"SELECT 1 FROM ?#"
-				. " sub_hrm WHERE sub_hrm.NODE_ID = ?#.NODE_ID AND sub_hrm.ENTITY_ID = ?i";
-
-			$arguments = [
-				NodeMemberTable::getTableName(),
-				$query->getInitAlias(),
-				$this->entityIdFilter->entityIds->first(),
-			];
-
-			[$expression, $arguments] = $this->appendEntityTypeCondition($expression, $arguments);
-
 			$conditionTree->whereExists(
-				new SqlExpression($expression, ...$arguments),
+				new SqlExpression(
+					"SELECT 1 FROM ?#"
+					. " sub_hrm WHERE sub_hrm.NODE_ID = ?#.NODE_ID AND sub_hrm.ENTITY_ID = ?",
+					NodeMemberTable::getTableName(),
+					$query->getInitAlias(),
+					$this->entityIdFilter->entityIds->first(),
+				),
 			);
 		}
 
@@ -123,15 +108,7 @@ final class NodeMemberFilter extends BaseFilter
 				. " ?# sub_hrm "
 				. "LEFT JOIN ?# np "
 				. "ON np.CHILD_ID = sub_hrm.NODE_ID "
-				. "WHERE sub_hrm.ENTITY_ID = ?i";
-
-			$arguments = [
-				NodeMemberTable::getTableName(),
-				NodePathTable::getTableName(),
-				$this->entityIdFilter->entityIds->first(),
-			];
-
-			[$expression, $arguments] = $this->appendEntityTypeCondition($expression, $arguments);
+				. "WHERE sub_hrm.ENTITY_ID = ?";
 
 			$expression = match ($this->nodeFilter->depthLevel)
 			{
@@ -142,26 +119,14 @@ final class NodeMemberFilter extends BaseFilter
 
 			$conditionTree->whereIn(
 				'NODE_ID',
-				new SqlExpression($expression, ...$arguments),
+				new SqlExpression(
+					$expression,
+					NodeMemberTable::getTableName(),
+					NodePathTable::getTableName(),
+					$this->entityIdFilter->entityIds->first(),
+					$this->nodeFilter->depthLevel,
+				),
 			);
 		}
-	}
-
-	/**
-	 * @param string $expression
-	 * @param array $arguments
-	 *
-	 * @return array{0: string, 1: array} Expression and arguments, always extended together.
-	 */
-	private function appendEntityTypeCondition(string $expression, array $arguments): array
-	{
-		if ($this->entityType === null)
-		{
-			return [$expression, $arguments];
-		}
-
-		$arguments[] = $this->entityType->value;
-
-		return [$expression . " AND sub_hrm.ENTITY_TYPE = ?s", $arguments];
 	}
 }

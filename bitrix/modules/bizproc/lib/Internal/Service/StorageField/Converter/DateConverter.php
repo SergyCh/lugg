@@ -62,23 +62,10 @@ class DateConverter implements TypeConverterInterface
 			return $value;
 		}
 
-		$ts = $this->applyViewerOffset($ts);
+		$userOffset = \CTimeZone::GetOffset();
+		$ts += $userOffset;
 
 		return $this->createValueObject($ts);
-	}
-
-	/**
-	 * A pure date has no time-of-day (it is always 00:00:00 of the day), so the viewer
-	 * timezone must not shift it onto an adjacent day. Overridden for datetime values.
-	 */
-	protected function applyViewerOffset(int $timestamp): int
-	{
-		return $timestamp;
-	}
-
-	protected function getViewerOffset(): int
-	{
-		return (int)\CTimeZone::GetOffset();
 	}
 
 	protected function createValueObject(int $timestamp): Value\Date

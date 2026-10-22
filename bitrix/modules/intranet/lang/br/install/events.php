@@ -48,8 +48,6 @@ $MESS["INTRANET_MAILDOMAIN_NOREG_MESSAGE"] = "<p>Você foi registrar um domínio
 <p>Se você ainda tiver perguntas, entre em contato com o nosso <a href= \"#SUPPORT_LINK#\">suporte técnico</a>.</p>";
 $MESS["INTRANET_MAILDOMAIN_NOREG_NAME"] = "Registrar domínio de e-mail";
 $MESS["INTRANET_MAILDOMAIN_NOREG_SUBJECT"] = "Você não concluiu a adição do seu domínio";
-$MESS["INTRANET_OTP_AUTH_SUBJECT"] = "#CODE# é o seu código de confirmação de login.";
-$MESS["INTRANET_OTP_CONFIRM_SUBJECT"] = "#CODE# é o seu código de verificação.";
 $MESS["INTRANET_USER_ADD_DESC"] = "#EMAIL_TO# - endereços de e-mail de novos colaboradores
 #LINK# - intranet URL";
 $MESS["INTRANET_USER_ADD_MESSAGE"] = "#USER_TEXT#

@@ -1,0 +1,39 @@
+<?php
+$MESS["DESC_LOADING"] = "Đang tải...";
+$MESS["STRESS_GREEN_1"] = "Sự cân bằng hoàn hảo cho công việc-căng thẳng";
+$MESS["STRESS_GREEN_2"] = "Bận rộn, làm việc, vui vẻ";
+$MESS["STRESS_GREEN_3"] = "Tôi ổn. Bạn ổn.";
+$MESS["STRESS_GREEN_4"] = "Tôi đang ở trong guồng";
+$MESS["STRESS_GREEN_5"] = "Vẫn tốt!";
+$MESS["STRESS_HINT_ACCESS"] = "Bạn có thể che giấu mức độ căng thẳng của mình khỏi người khác";
+$MESS["STRESS_MENU_ACCESS_ACCEPT"] = "Hiển thị trong hồ sơ";
+$MESS["STRESS_MENU_ACCESS_DENIED"] = "Không hiển thị trong hồ sơ";
+$MESS["STRESS_MENU_SHOW_IN_PROFILE"] = "Hiển thị trong hồ sơ";
+$MESS["STRESS_RED_1"] = "Bạn thật sự cần thư giãn";
+$MESS["STRESS_RED_2"] = "Sắp đạt điểm gãy";
+$MESS["STRESS_RED_3"] = "Quá căng thẳng!";
+$MESS["STRESS_RED_4"] = "Đừng chạm vào tôi và tất cả sẽ sống sót";
+$MESS["STRESS_RED_5"] = "Bạn cần nghỉ ngơi. Thật đấy.";
+$MESS["STRESS_SAVING_DONE"] = "Xong";
+$MESS["STRESS_SAVING_RESULT"] = "Đang lưu...";
+$MESS["STRESS_SHARE_ALERT_GOTIT"] = "Đã hiểu!";
+$MESS["STRESS_SHARE_ALERT_TITLE"] = "Tính năng này chưa khả dụng";
+$MESS["STRESS_SHARE_CANCEL"] = "Hủy bỏ";
+$MESS["STRESS_SHARE_COMING_SOON"] = "Bạn sẽ sớm có thể chia sẻ kết quả của mình!";
+$MESS["STRESS_SHARE_NEWS"] = "Bản tin";
+$MESS["STRESS_SHARE_POST_MESSAGE"] = "Đây là mức độ căng thẳng của tôi
+";
+$MESS["STRESS_SHARE_POST_TITLE"] = "Mức độ căng thẳng của tôi!";
+$MESS["STRESS_SHARING_FAILED"] = "Chà! Có lỗi xảy ra.
+Không thể chia sẻ kết quả.";
+$MESS["STRESS_SHARING_RESULT"] = "Chia sẻ kết quả...";
+$MESS["STRESS_UNKNOWN_1"] = "Làm việc chăm chỉ hay lười biếng?";
+$MESS["STRESS_UNKNOWN_2"] = "Đừng lo lắng, hãy vui vẻ";
+$MESS["STRESS_UNKNOWN_3"] = "Cuộc sống không căng thẳng - đã kết thúc";
+$MESS["STRESS_UNKNOWN_4"] = "Không phải vấn đề của tôi";
+$MESS["STRESS_UNKNOWN_5"] = "Dị ứng với căng thẳng";
+$MESS["STRESS_YELLOW_1"] = "Tôi có thể xử lý việc đó. Chắc vậy.";
+$MESS["STRESS_YELLOW_2"] = "Nghỉ. Ngơi. Đi.";
+$MESS["STRESS_YELLOW_3"] = "Bao giờ là cuối tuần?";
+$MESS["STRESS_YELLOW_4"] = "Có thể có vấn đề";
+$MESS["STRESS_YELLOW_5"] = "Bạn có quá nhiều điều phải lo nghĩ?";

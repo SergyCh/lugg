@@ -171,10 +171,6 @@ export const DeadlinePopupContent = {
 
 			return this.loc('TASKS_V2_DEADLINE_CAN_MAX_CHANGE_DATE_HINT', { '#DATE#': date });
 		},
-		limitReasonId(): string
-		{
-			return `tasks-deadline-preset-limit-${this.taskId}`;
-		},
 	},
 	created(): void
 	{
@@ -211,7 +207,7 @@ export const DeadlinePopupContent = {
 
 						return compareDate > this.maxDeadlineDate;
 					},
-					textColor: 'var(--ui-color-base-6)',
+					textColor: '#DFE0E3',
 				});
 			}
 
@@ -378,22 +374,18 @@ export const DeadlinePopupContent = {
 			</div>
 			<div class="tasks-field-deadline-presets">
 				<template v-for="(preset, key) of presets" :key>
-					<button
-						type="button"
+					<div
 						:data-task-preset-id="preset.id"
 						:class="['tasks-field-deadline-preset', { '--disabled': preset.disabled }]"
-						:aria-disabled="preset.disabled ? 'true' : null"
-						:aria-describedby="preset.disabled && limitHintText ? limitReasonId : null"
 						@click="selectPresetDate(preset.timestamp, preset.disabled)"
 						@mouseenter="focusDate(preset.timestamp, preset.disabled, $event)"
 						@mouseleave="focusDate(null, preset.disabled, $event)"
 					>
 						<div class="tasks-field-deadline-preset-title">{{ preset.title }}</div>
 						<div class="tasks-field-deadline-preset-date">{{ preset.formatted }}</div>
-					</button>
+					</div>
 				</template>
 			</div>
-			<span v-if="limitHintText" :id="limitReasonId" class="tasks-field-deadline-preset-limit-reason">{{ limitHintText }}</span>
 			<div v-if="false" class="tasks-field-deadline-settings">
 			</div>
 			<Hint

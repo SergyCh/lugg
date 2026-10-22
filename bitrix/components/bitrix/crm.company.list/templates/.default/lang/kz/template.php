@@ -87,7 +87,7 @@ $MESS["CRM_COMPANY_REBUILD_SECURITY_ATTRS_DLG_TITLE"] = "Қолжетімділ�
 $MESS["CRM_COMPANY_RQ_TX"] = "Неғұрлым ыңғайлы жұмыс істеу үшін компаниядағы <a id=\"#ID#\" href=\"#URL#\">шоттарда толтырылған деректемелерін аудару</a> ұсынылады. Бұл компанияны таңдағаннан кейін оларды жаңа шоттарға автоматты түрде ауыстыруға мүмкіндік береді.";
 $MESS["CRM_COMPANY_RQ_TX_PROC_DLG_DLG_SUMMARY"] = "Компаниядағы шоттардан деректемелерді көшіру жүргізіледі. Бұл операцияны орындау ұзақ уақыт алуы мүмкін.";
 $MESS["CRM_COMPANY_RQ_TX_PROC_DLG_TITLE"] = "Деректемелерді тасымалдау";
-$MESS["CRM_COMPANY_RQ_TX_SELECTOR_FIELD"] = "Деректеме үлгісі";
+$MESS["CRM_COMPANY_RQ_TX_SELECTOR_FIELD"] = "Деректеме қалпы";
 $MESS["CRM_COMPANY_RQ_TX_SELECTOR_TITLE"] = "Деректемелерді тасымалдауды баптау";
 $MESS["CRM_COMPANY_SHOW"] = "Компанияны қарау";
 $MESS["CRM_COMPANY_SHOW_TEXT"] = "Қарау";

@@ -208,7 +208,7 @@ class CAllSocNetFeaturesPerms
 		return $bSuccess;
 	}
 
-	public static function Update($ID, $arFields, array $options = [])
+	public static function Update($ID, $arFields)
 	{
 		global $DB, $CACHE_MANAGER;
 
@@ -219,8 +219,7 @@ class CAllSocNetFeaturesPerms
 
 		$arFields1 = \Bitrix\Socialnetwork\Util::getEqualityFields($arFields);
 
-		$checkFields = (bool)($options['checkFields'] ?? true);
-		if ($checkFields && !CSocNetFeaturesPerms::CheckFields("UPDATE", $arFields, $ID))
+		if (!CSocNetFeaturesPerms::CheckFields("UPDATE", $arFields, $ID))
 			return false;
 
 		$db_events = GetModuleEvents("socialnetwork", "OnBeforeSocNetFeaturesPermsUpdate");
@@ -278,7 +277,7 @@ class CAllSocNetFeaturesPerms
 		return $ID;
 	}
 
-	public static function SetPerm($featureID, $operation, $perm, array $options = [])
+	public static function SetPerm($featureID, $operation, $perm)
 	{
 		global $APPLICATION;
 
@@ -301,11 +300,11 @@ class CAllSocNetFeaturesPerms
 
 		if ($arResult = $dbResult->Fetch())
 		{
-			$r = CSocNetFeaturesPerms::Update($arResult["ID"], array("ROLE" => $perm), $options);
+			$r = CSocNetFeaturesPerms::Update($arResult["ID"], array("ROLE" => $perm));
 		}
 		else
 		{
-			$r = CSocNetFeaturesPerms::Add(array("FEATURE_ID" => $featureID, "OPERATION_ID" => $operation, "ROLE" => $perm), $options);
+			$r = CSocNetFeaturesPerms::Add(array("FEATURE_ID" => $featureID, "OPERATION_ID" => $operation, "ROLE" => $perm));
 		}
 
 		if (!$r)

@@ -70,33 +70,16 @@ function createNameCell(array $data): string
 		? sprintf('<div class="%s">%s</div>', 'bizproc-template-processes-grid-description', htmlspecialcharsbx($data['description']))
 		: null;
 
-	$pilotHtml = !empty($data['pilotLabel'])
-		? sprintf(
-			'<span class="%1$s" data-testid="%1$s">%2$s</span>',
-			'bizproc-template-processes-grid-pilot',
-			$data['pilotLabel']
-		)
-		: null;
-
 	$html = <<< HTML
 		<div class="bizproc-template-processes-grid-document-name-wrapper">
-			<div class="bizproc-template-processes-grid-document-title">
-				<a class="ui-btn-link ui-typography-text-lg ui-typography-text-bold" href="/bizprocdesigner/editor/?ID=%s" target="_blank">
-					%s
-				</a>
+			<a class="ui-btn-link ui-typography-text-lg ui-typography-text-bold" href="/bizprocdesigner/editor/?ID=%s" target="_blank">
 				%s
-			</div>
+			</a>
 			%s
 		</div>
 	HTML;
 
-	return sprintf(
-		$html,
-		htmlspecialcharsbx($data['templateId']),
-		htmlspecialcharsbx($data['name']),
-		$pilotHtml,
-		$descriptionHtml
-	);
+	return sprintf($html, htmlspecialcharsbx($data['templateId']), htmlspecialcharsbx($data['name']), $descriptionHtml);
 }
 
 foreach ($templates as $row)

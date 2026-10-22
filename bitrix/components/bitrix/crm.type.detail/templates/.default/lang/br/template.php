@@ -18,7 +18,6 @@ $MESS["CRM_TYPE_DETAIL_DELETE_CONFIRM"] = "Tem certeza de que deseja excluir est
 $MESS["CRM_TYPE_DETAIL_FIELDS_SECTION_TITLE"] = "Campos da SPA";
 $MESS["CRM_TYPE_DETAIL_FIELD_CLIENT"] = "\"Cliente\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_DATES"] = "\"Data de início\" \"Data de término\"";
-$MESS["CRM_TYPE_DETAIL_FIELD_DAYS_BEFORE_CLOSE"] = "Duração planejada do ciclo do item SPA, dias";
 $MESS["CRM_TYPE_DETAIL_FIELD_MY_COMPANY"] = "\"Informações da empresa\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_OBSERVERS"] = "\"Observadores\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_RECURRING"] = "\"Item recorrente\"";

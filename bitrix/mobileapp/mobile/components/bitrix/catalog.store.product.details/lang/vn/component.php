@@ -1,0 +1,21 @@
+<?php
+$MESS["CSPD_ACCESS_DENIED"] = "Không đủ quyền";
+$MESS["CSPD_ACCESS_DENIED_NOTIFY_TEXT"] = "Vui lòng liên hệ với quản trị viên Bitrix24 của bạn";
+$MESS["CSPD_ADD_SKU_OR_SERIAL_NUMBER"] = "Thêm SKU hoặc số sê-ri";
+$MESS["CSPD_CLOSE"] = "Đóng";
+$MESS["CSPD_DONE"] = "Hoàn thành";
+$MESS["CSPD_FIELDS_BARCODE"] = "Mã vạch";
+$MESS["CSPD_FIELDS_MEASURES"] = "Đơn vị đo";
+$MESS["CSPD_FIELDS_PHOTOS"] = "Ảnh sản phẩm";
+$MESS["CSPD_FIELDS_PHOTOS_UPLOADING"] = "Tải lên ảnh sản phẩm";
+$MESS["CSPD_FIELDS_PHOTOS_UPLOADING_BUTTON"] = "OK";
+$MESS["CSPD_FIELDS_PHOTOS_UPLOADING_DESC"] = "Vui lòng chờ đến khi quy trình tải lên hoàn tất hoặc xóa các ảnh.";
+$MESS["CSPD_FIELDS_PRODUCT_NAME"] = "Tên sản phẩm";
+$MESS["CSPD_FIELDS_PRODUCT_SECTIONS"] = "Gán với phần";
+$MESS["CSPD_FIELDS_PURCHASING_PRICE"] = "Giá mua";
+$MESS["CSPD_FIELDS_SELLING_PRICE"] = "Giá bán";
+$MESS["CSPD_FIELDS_STORE"] = "Nhà kho";
+$MESS["CSPD_FIELDS_STORE_TO_AMOUNT"] = "Số lượng đã về";
+$MESS["CSPD_MORE_OPPORTUNITIES"] = "Các tùy chọn bổ sung";
+$MESS["CSPD_OPEN_PRODUCT_IN_DESKTOP_VERSION"] = "Mở sản phẩm trong phiên bản đầy đủ";
+$MESS["CSPD_READ_ACCESS_DENIED_NOTIFY_TITLE"] = "Bạn không có quyền xem.";

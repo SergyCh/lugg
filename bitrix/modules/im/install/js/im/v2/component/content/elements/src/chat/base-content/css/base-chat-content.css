@@ -24,9 +24,6 @@
 
 .bx-im-content-chat__dialog_container {
 	position: relative;
-	flex: 1 1 auto;
-	min-height: 0;
-	overflow: hidden;
 }
 
 .bx-im-content-chat__dialog_content {

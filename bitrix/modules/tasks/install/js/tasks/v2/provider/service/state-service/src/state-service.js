@@ -4,9 +4,9 @@ import { type State, type StateFlags } from './types';
 
 export class StateService
 {
-	async set(state: State): Promise<any>
+	async set(state: State): Promise<void>
 	{
-		return apiClient.post(Endpoint.TaskStateSet, { state });
+		await apiClient.post(Endpoint.TaskStateSet, { state });
 	}
 
 	async setTemplateFlags(flags: StateFlags): Promise<void>

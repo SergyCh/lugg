@@ -61,9 +61,6 @@ return [
 					);
 				},
 			],
-			'intranet.service.otp.scenario' => [
-				'className' => \Bitrix\Intranet\Public\Service\Otp\OtpScenarioService::class,
-			],
 			'intranet.repository.iblock.department' => [
 				'className' => \Bitrix\Intranet\Repository\IblockDepartmentRepository::class,
 			],
@@ -107,9 +104,6 @@ return [
 					'teamService' => new \Bitrix\Intranet\Internal\Integration\Humanresources\TeamRepository(),
 				],
 			],
-			'intranet.service.user.self-delete' => [
-				'className' => \Bitrix\Intranet\Public\Service\User\SelfDeleteService::class,
-			],
 			'intranet.service.invite.status' => [
 				'className' => \Bitrix\Intranet\Service\InviteStatusService::class
 			],
@@ -145,11 +139,6 @@ return [
 				'className' => \Bitrix\Intranet\Internal\Integration\IBlock\AbsenceRepository::class,
 				'constructorParams' => [],
 			],
-			'intranet.profile.view.resolver' => [
-				'constructor' => static fn() => new \Bitrix\Intranet\Profile\View\ProfileViewResolver(
-					new \Bitrix\Intranet\Profile\View\Rule\SystemUserProfileRule(),
-				),
-			],
 		],
 		'readonly' => true,
 	],
@@ -157,13 +146,11 @@ return [
 		'value' => [
 			'agents' => [
 				\Bitrix\Intranet\Internal\Integration\AiAssistant\Agents\UserInviteAgent::class,
-				\Bitrix\Intranet\Internal\Integration\AiAssistant\Agents\CollabInviteAgent::class
 			],
 			'toolSets' => [
 				\Bitrix\Intranet\Internal\Integration\AiAssistant\ToolSets\UserToolSet::class,
 				\Bitrix\Intranet\Internal\Integration\AiAssistant\ToolSets\DepartmentToolSet::class,
 				\Bitrix\Intranet\Internal\Integration\AiAssistant\ToolSets\InviteLinkToolSet::class,
-				\Bitrix\Intranet\Internal\Integration\AiAssistant\ToolSets\CollabToolSet::class,
 			],
 		],
 		'readonly' => true,

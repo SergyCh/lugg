@@ -62,7 +62,7 @@ class AddCommand extends InitiatedCommand implements DefaultValueCommandInterfac
 	#[PositiveNumber]
 	protected int $ownerId;
 
-	#[NotEmpty(allowZero: true)]
+	#[NotEmpty]
 	#[Map('NAME')]
 	protected string $name;
 

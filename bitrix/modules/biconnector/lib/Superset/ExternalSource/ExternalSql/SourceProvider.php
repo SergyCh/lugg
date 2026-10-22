@@ -3,11 +3,9 @@
 namespace Bitrix\BIConnector\Superset\ExternalSource\ExternalSql;
 
 use Bitrix\BIConnector\ExternalSource;
-use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceRestConnectorTable;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceTable;
 use Bitrix\BIConnector\ExternalSource\SourceManager;
 use Bitrix\BIConnector\Superset\ExternalSource\ExternalSql;
-use Bitrix\Main\Loader;
 
 final class SourceProvider
 {
@@ -16,12 +14,10 @@ final class SourceProvider
 		return [
 			ExternalSource\Type::Mysql->value,
 			ExternalSource\Type::Pgsql->value,
-			ExternalSource\Type::Clickhouse->value,
 		];
 	}
-
 	/**
-	 * @return ExternalSql\Mysql[]|ExternalSql\Pgsql[]|ExternalSql\Clickhouse[]
+	 * @return Source[]
 	 */
 	public static function getSources(): array
 	{
@@ -43,58 +39,9 @@ final class SourceProvider
 
 		$connections = array_flip(array_column($connections, 'TYPE'));
 
-		$sources = [
+		return [
 			ExternalSource\Type::Mysql->value => new ExternalSql\Mysql(isset($connections[ExternalSource\Type::Mysql->value])),
 			ExternalSource\Type::Pgsql->value => new ExternalSql\Pgsql(isset($connections[ExternalSource\Type::Pgsql->value])),
 		];
-
-		if (SourceManager::isClickhouseConnectionsAvailable())
-		{
-			$sources[ExternalSource\Type::Clickhouse->value] = new ExternalSql\Clickhouse(
-				isset($connections[ExternalSource\Type::Clickhouse->value]),
-			);
-		}
-
-		return $sources;
-	}
-
-	/**
-	 * Returns cloud placeholder sources for MySQL/PgSQL.
-	 * Shows helpdesk article block when no REST connector with matching SOURCE_CODE is registered.
-	 * ClickHouse has no cloud card yet: the source ships for the on-premise edition only.
-	 *
-	 * @return ExternalSql\CloudMysql[]|ExternalSql\CloudPgsql[]
-	 */
-	public static function getCloudSources(): array
-	{
-		if (!Loader::includeModule('bitrix24'))
-		{
-			return [];
-		}
-
-		$registeredSourceCodes = ExternalSourceRestConnectorTable::getList([
-				'select' => ['SOURCE_CODE'],
-				'filter' => [
-					'=SOURCE_CODE' => self::getExternalSqlTypes(),
-				],
-			])
-			->fetchAll()
-		;
-
-		$registeredSourceCodes = array_flip(array_column($registeredSourceCodes, 'SOURCE_CODE'));
-
-		$result = [];
-
-		if (!isset($registeredSourceCodes[ExternalSource\Type::Mysql->value]))
-		{
-			$result[ExternalSource\Type::Mysql->value] = new ExternalSql\CloudMysql();
-		}
-
-		if (!isset($registeredSourceCodes[ExternalSource\Type::Pgsql->value]))
-		{
-			$result[ExternalSource\Type::Pgsql->value] = new ExternalSql\CloudPgsql();
-		}
-
-		return $result;
 	}
 }

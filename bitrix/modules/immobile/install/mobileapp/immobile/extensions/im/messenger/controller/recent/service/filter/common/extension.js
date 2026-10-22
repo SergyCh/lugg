@@ -16,8 +16,6 @@ jn.define('im/messenger/controller/recent/service/filter/common', (require, expo
 	 */
 	class CommonFilterService extends BaseUiRecentService
 	{
-		#isChangedBySelf = false;
-
 		/**
 		 * @returns {MessengerCoreStore}
 		 */
@@ -34,26 +32,17 @@ jn.define('im/messenger/controller/recent/service/filter/common', (require, expo
 			return this.recentLocator.get('id');
 		}
 
-		/**
-		 * @returns {number}
-		 */
-		get parentChatId()
-		{
-			return this.recentLocator.get('parentChatId');
-		}
-
 		onInit()
 		{
 			this.logger.log('onInit');
 
 			const defaultFilterId = this.props?.defaultFilterId ?? RecentFilterId.all;
-			const currentFilterId = this.store.getters['recentModel/recentFilteredModel/getCurrentFilterId'](this.tabId, this.parentChatId);
+			const currentFilterId = this.store.getters['recentModel/recentFilteredModel/getCurrentFilterId'](this.tabId);
 
 			if (!currentFilterId || currentFilterId === RecentFilterId.all)
 			{
 				void this.store.dispatch('recentModel/recentFilteredModel/setCurrentFilter', {
 					tabId: this.tabId,
-					parentChatId: this.parentChatId,
 					filterId: defaultFilterId,
 				});
 			}
@@ -66,11 +55,10 @@ jn.define('im/messenger/controller/recent/service/filter/common', (require, expo
 
 		/**
 		 * @param {FilterId} filterId
-		 * @param {{ bySelf?: boolean }} [options] bySelf marks a filter change made by the user
 		 */
-		async applyFilter(filterId, options = {})
+		async applyFilter(filterId)
 		{
-			this.logger.log('applyFilter', filterId, options);
+			this.logger.log('applyFilter', filterId);
 
 			if (!Type.isStringFilled(filterId))
 			{
@@ -79,7 +67,7 @@ jn.define('im/messenger/controller/recent/service/filter/common', (require, expo
 				return;
 			}
 
-			const currentFilterId = this.store.getters['recentModel/recentFilteredModel/getCurrentFilterId'](this.tabId, this.parentChatId);
+			const currentFilterId = this.store.getters['recentModel/recentFilteredModel/getCurrentFilterId'](this.tabId);
 			let effectiveFilterId = filterId;
 
 			if (currentFilterId === filterId && filterId !== RecentFilterId.all)
@@ -94,11 +82,8 @@ jn.define('im/messenger/controller/recent/service/filter/common', (require, expo
 				return;
 			}
 
-			this.#isChangedBySelf = options.bySelf === true;
-
 			await this.store.dispatch('recentModel/recentFilteredModel/setCurrentFilter', {
 				tabId: this.tabId,
-				parentChatId: this.parentChatId,
 				filterId: effectiveFilterId,
 			});
 
@@ -106,26 +91,11 @@ jn.define('im/messenger/controller/recent/service/filter/common', (require, expo
 		}
 
 		/**
-		 * @param {{ bySelf?: boolean }} [options]
 		 * @returns {Promise<void>}
 		 */
-		async resetFilter(options = {})
+		async resetFilter()
 		{
-			await this.applyFilter(RecentFilterId.all, options);
-		}
-
-		/**
-		 * @desc Reads and drops the mark of a filter change made by the user. The mark is set by
-		 * applyFilter and consumed by the handler that puts the filtered item list into the render queue,
-		 * because the recalculation chain is not finished by the time applyFilter returns.
-		 * @returns {boolean}
-		 */
-		consumeChangedBySelf()
-		{
-			const isChangedBySelf = this.#isChangedBySelf;
-			this.#isChangedBySelf = false;
-
-			return isChangedBySelf;
+			await this.applyFilter(RecentFilterId.all);
 		}
 
 		/**
@@ -133,7 +103,7 @@ jn.define('im/messenger/controller/recent/service/filter/common', (require, expo
 		 */
 		getCurrentFilterId()
 		{
-			return this.store.getters['recentModel/recentFilteredModel/getCurrentFilterId'](this.tabId, this.parentChatId);
+			return this.store.getters['recentModel/recentFilteredModel/getCurrentFilterId'](this.tabId);
 		}
 
 		/**
@@ -141,7 +111,7 @@ jn.define('im/messenger/controller/recent/service/filter/common', (require, expo
 		 */
 		hasSelectedFilter()
 		{
-			return this.store.getters['recentModel/recentFilteredModel/hasSelectedFilter'](this.tabId, this.parentChatId);
+			return this.store.getters['recentModel/recentFilteredModel/hasSelectedFilter'](this.tabId);
 		}
 
 		/**

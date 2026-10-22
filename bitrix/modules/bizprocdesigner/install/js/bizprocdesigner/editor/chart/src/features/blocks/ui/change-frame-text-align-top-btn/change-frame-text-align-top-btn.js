@@ -4,9 +4,8 @@ import {
 	TextAlignMenuTopBtn,
 	diagramStore as useDiagramStore,
 	getContextMenuName,
-	FRAME_TEXT_ALIGN_OPTIONS,
 } from '../../../../entities/blocks';
-import { textEditorServices } from '../../../../shared/ui';
+
 import type { Block, BlockId } from '../../../../shared/types';
 
 type ChangeFrameTextAlignTopBtnSetup = {
@@ -26,14 +25,13 @@ export const ChangeFrameTextAlignTopBtn = {
 			required: true,
 		},
 	},
-	setup(props): ChangeFrameTextAlignTopBtnSetup
+	setup(): ChangeFrameTextAlignTopBtnSetup
 	{
 		const { updateBlock } = useBlockDiagram();
 
 		return {
 			getContextMenuName,
 			updateBlock,
-			textEditorService: textEditorServices.get(props.block.id),
 		};
 	},
 	computed: {
@@ -41,34 +39,14 @@ export const ChangeFrameTextAlignTopBtn = {
 		{
 			return this.block.node.frameTextAlign;
 		},
-		isEditFrameContent(): boolean
-		{
-			return this.textEditorService.isEdit.value;
-		},
 	},
 	methods: {
 		...mapActions(useDiagramStore, [
-			'beginSaveRun',
 			'publicDraft',
 			'updateStatus',
 		]),
 		async onUpdateFrameTextAlign(frameTextAlign: string): Promise<void>
 		{
-			if (this.isEditFrameContent && frameTextAlign === FRAME_TEXT_ALIGN_OPTIONS.NONE)
-			{
-				try
-				{
-					await this.textEditorService.onShowConfirmSave();
-				}
-				catch
-				{
-					return;
-				}
-			}
-
-			// Reserved after the confirm dialog and before the request: a save started after this
-			// one owns the status, so a late answer here must not overwrite it.
-			const runId = this.beginSaveRun();
 			try
 			{
 				this.updateBlock({
@@ -78,11 +56,12 @@ export const ChangeFrameTextAlignTopBtn = {
 						frameTextAlign,
 					},
 				});
-				this.updateStatus(await this.publicDraft(), runId);
+				await this.publicDraft();
+				this.updateStatus(true);
 			}
 			catch
 			{
-				this.updateStatus(false, runId);
+				this.updateStatus(false);
 			}
 		},
 	},

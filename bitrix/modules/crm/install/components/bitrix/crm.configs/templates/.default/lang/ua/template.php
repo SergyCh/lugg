@@ -37,7 +37,7 @@ $MESS["CRM_CONFIGS_DESCRIPTION_WORK_WITH_MAIL"] = "Для обробки лис�
 компанії до CRM. Всі вхідні листи будуть автоматично розподілені по контактам, компаніям і лидам, а
 відповідальні менеджери побачать їх у списку справ.";
 $MESS["CRM_CONFIGS_EXCH1C"] = "Інтеграція з «1С: Підприємство»";
-$MESS["CRM_CONFIGS_EXCLUSION"] = "Список виключень";
+$MESS["CRM_CONFIGS_EXCLUSION"] = "Стоп-лист";
 $MESS["CRM_CONFIGS_EXTERNAL_SALE"] = "CMS";
 $MESS["CRM_CONFIGS_EXTERNAL_SALE_BX"] = "Бітрікс";
 $MESS["CRM_CONFIGS_FACE_TRACER"] = "Face-трекер";
@@ -56,7 +56,7 @@ $MESS["CRM_CONFIGS_MYCOMPANY1"] = "Реквізити ваших компані�
 $MESS["CRM_CONFIGS_NO_ACCESS_ERROR"] = "Немає доступу";
 $MESS["CRM_CONFIGS_NUMERATOR_FOR_DOCUMENT"] = "Для документів";
 $MESS["CRM_CONFIGS_NUMERATOR_FOR_INVOICE"] = "Для рахунків";
-$MESS["CRM_CONFIGS_NUMERATOR_FOR_QUOTE"] = "Для пропозицій";
+$MESS["CRM_CONFIGS_NUMERATOR_FOR_QUOTE_MSGVER_1"] = "Для пропозицій";
 $MESS["CRM_CONFIGS_ORDER_FORM"] = "Форма оформлення замовлення";
 $MESS["CRM_CONFIGS_PERMS"] = "Права доступу";
 $MESS["CRM_CONFIGS_PRESET"] = "Шаблони реквізитів";
@@ -73,6 +73,7 @@ $MESS["CRM_CONFIGS_SMS_MARKETPLACE"] = "Застосунки для SMS";
 $MESS["CRM_CONFIGS_SMS_PROVIDER"] = "SMS сповіщення через #PROVIDER#";
 $MESS["CRM_CONFIGS_STATUS"] = "Довідники";
 $MESS["CRM_CONFIGS_TAB_APPS_2"] = "Бітрікс24.Маркет";
+$MESS["CRM_CONFIGS_TAB_APPS_2_MSGVER_1"] = "Маркет";
 $MESS["CRM_CONFIGS_TAB_AUTOMATION"] = "Роботи і Бізнес-процеси";
 $MESS["CRM_CONFIGS_TAB_CREATION_ON_THE_BASIS"] = "Створення на підставі";
 $MESS["CRM_CONFIGS_TAB_INTEGRATION"] = "Інтеграції";

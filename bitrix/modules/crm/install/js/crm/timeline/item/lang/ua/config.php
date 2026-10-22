@@ -36,7 +36,6 @@ $MESS["CRM_TIMELINE_ITEM_CALL_SCORING_DETAILS"] = "Докладніше";
 $MESS["CRM_TIMELINE_ITEM_CALL_SCORING_EDIT_PROMPT_HINT"] = "Ця можливість скоро буде доступна. Ви можете відредагувати скрипт у розділі «Скрипти й мовна аналітика з ШІ».";
 $MESS["CRM_TIMELINE_ITEM_CALL_SCORING_RESPONSIBLE_TITLE"] = "Відповідальна особа";
 $MESS["CRM_TIMELINE_ITEM_CALL_SCORING_SCRIPT_TITLE"] = "Відповідність скрипту";
-$MESS["CRM_TIMELINE_ITEM_DATE_PILL_CALENDAR_EVENT_ACCESS_DENIED"] = "Недостатньо прав на зміну події календаря, прив'язаної до справи.";
 $MESS["CRM_TIMELINE_ITEM_EDITABLE_DESCRIPTION_CANCEL"] = "Скасувати";
 $MESS["CRM_TIMELINE_ITEM_EDITABLE_DESCRIPTION_COPILOT_HEADER"] = "Рекомендації від #COPILOT_NAME#";
 $MESS["CRM_TIMELINE_ITEM_EDITABLE_DESCRIPTION_COPILOT_HEADER_PENDING"] = "#COPILOT_NAME# готує рекомендації";

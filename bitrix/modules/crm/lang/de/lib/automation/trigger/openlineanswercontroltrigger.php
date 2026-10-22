@@ -1,7 +1,6 @@
 <?php
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_CONDITION"] = "Chatfelder";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_DESCRIPTION"] = "Ändert die Phase, wenn die ursprüngliche Kundennachricht zu spät beantwortet wird.";
-$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_EVENT_DATE_TIME"] = "Datum und Uhrzeit der Chatannahme durch den Mitarbeiter";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_FIELD_ANSWER_TIME"] = "Antwortzeit (Sekunden)";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_FIELD_CONFIG_ID"] = "Kommunikationskanal";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_ANSWER_CTRL_NAME"] = "Mitarbeiter hat Chat angenommen (Reaktionszeit)";

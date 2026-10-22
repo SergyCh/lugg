@@ -4,7 +4,7 @@ import { Core } from 'im.v2.application.core';
 import { type ImModelChat } from 'im.v2.model';
 
 import { AnalyticsEvent, AnalyticsTool, AnalyticsStatus, AnalyticsSection, AnalyticsCategory } from '../const';
-import { getCategoryByChat } from '../helpers/get-category-by-chat-type';
+import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
 import { getChatType, type ExtendedChatType } from '../helpers/get-chat-type';
 
 export class MessageSearch
@@ -71,7 +71,7 @@ export class MessageSearch
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
 
-		return getCategoryByChat(chat);
+		return getCategoryByChatType(chat.type);
 	}
 
 	#getChatType(dialogId: string): ExtendedChatType

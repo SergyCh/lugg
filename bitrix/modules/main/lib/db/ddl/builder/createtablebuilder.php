@@ -50,14 +50,14 @@ class CreateTableBuilder
 		$this->addPrimaryKey('ID');
 	}
 
-	public function useDelayKeyWrite(): static
+	public function useDelayKeyWrite(): self
 	{
 		$this->delayKeyWrite = true;
 
 		return $this;
 	}
 
-	public function useDynamicRowType(): static
+	public function useDynamicRowType(): self
 	{
 		$this->dynamicRowFormat = true;
 

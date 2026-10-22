@@ -1,6 +1,4 @@
 .bx-im-emote-popup__container {
-	--im-emote-popup__footer_height: 48px;
-
 	border-radius: inherit;
 }
 
@@ -12,7 +10,7 @@
 	align-items: center;
 	gap: 8px;
 	width: 100%;
-	height: var(--im-emote-popup__footer_height);
+	height: 48px;
 	border-bottom-left-radius: inherit;
 	border-bottom-right-radius: inherit;
 	border-top: 1px solid var(--ui-color-divider-vibrant-less);

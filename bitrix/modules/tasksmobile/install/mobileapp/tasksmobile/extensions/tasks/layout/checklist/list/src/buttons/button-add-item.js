@@ -12,15 +12,19 @@ jn.define('tasks/layout/checklist/list/src/buttons/button-add-item', (require, e
 	const ICON_SIZE = 24;
 	const IS_IOS = Application.getPlatform() === 'ios';
 
-	/** @type {ButtonAddItemType} */
+	/**
+	 * @object buttonAddItem
+	 */
 	const buttonAddItemType = {
 		key: 'addChecklistItemButton',
 		type: 'checklist-addItem-btn',
 	};
 
 	/**
-	 * @param {ButtonAddProps} [props]
-	 * @returns {Object}
+	 * @function ButtonAdd
+	 * @param {Object} [props]
+	 * @param {function} [props.onClick]
+	 * @return View
 	 */
 	const ButtonAdd = (props = {}) => {
 		const { onClick } = props;

@@ -1,0 +1,27 @@
+<?php
+$MESS["CALENDAR_DEFAULT_ENTRY_NAME"] = "เหตุการณ์ใหม่";
+$MESS["CALENDAR_DELETE_EVENT_NOTIFICATION"] = "ลบเหตุการณ์แล้ว";
+$MESS["CALENDAR_EVENT"] = "เหตุการณ์";
+$MESS["CALENDAR_EVENT_DO_ADD"] = "สร้าง";
+$MESS["CALENDAR_EVENT_DO_CANCEL"] = "ยกเลิก";
+$MESS["CALENDAR_EVENT_DO_DELETE"] = "ลบ";
+$MESS["CALENDAR_EVENT_DO_EDIT"] = "แก้ไข";
+$MESS["CALENDAR_EVENT_DO_OPEN"] = "เปิด";
+$MESS["CALENDAR_EVENT_DO_OPEN_PARENT"] = "ดูเหตุการณ์";
+$MESS["CALENDAR_EVENT_DO_RELEASE"] = "ยกเลิกการสำรอง";
+$MESS["CALENDAR_EVENT_DO_SAVE"] = "บันทึก";
+$MESS["CALENDAR_EVENT_DO_VIEW"] = "ดู";
+$MESS["CALENDAR_EVENT_FULL_FORM"] = "เอดิเตอร์เต็มรูปแบบ";
+$MESS["CALENDAR_EVENT_WAITING_CONVERSION"] = "กำลังแปลง";
+$MESS["CALENDAR_NEW_EVENT_NOTIFICATION"] = "สร้างเหตุการณ์เรียบร้อยแล้ว";
+$MESS["CALENDAR_RELEASE_LOCATION_NOTIFICATION"] = "คุณยกเลิกการจองห้องประชุมของคุณเรียบร้อยแล้ว";
+$MESS["CALENDAR_SAVE_EVENT_NOTIFICATION"] = "เหตุการณ์ได้รับการบันทึกแล้ว";
+$MESS["CALENDAR_UPDATE"] = "อัปเดต";
+$MESS["CALENDAR_UPDATE_PROGRESS"] = "อยู่ระหว่างการอัปเดต";
+$MESS["EC_BUSY_USERS_BACK2EDIT"] = "แก้ไข";
+$MESS["EC_BUSY_USERS_CLOSE"] = "ยกเลิกและปิด";
+$MESS["EC_BUSY_USERS_EXCLUDE_PLURAL"] = "สร้างเหตุการณ์ต่อไป";
+$MESS["EC_BUSY_USERS_EXCLUDE_SINGLE"] = "สร้างเหตุการณ์ต่อไป";
+$MESS["EC_BUSY_USERS_PLURAL"] = "ผู้ใช้งานบางรายไม่สามารถเข้าร่วมในช่วงเวลาที่คุณเลือกได้ (#USER_LIST#)";
+$MESS["EC_BUSY_USERS_SINGLE"] = "#USER_NAME# ไม่สามารถเข้าร่วมในช่วงเวลาที่คุณเลือกได้";
+$MESS["EC_BUSY_USERS_TITLE"] = "ผู้เข้าร่วมไม่ว่าง";

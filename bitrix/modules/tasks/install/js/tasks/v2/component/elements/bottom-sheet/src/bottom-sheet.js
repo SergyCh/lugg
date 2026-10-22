@@ -41,14 +41,6 @@ export const BottomSheet = {
 			type: String,
 			default: '',
 		},
-		ariaLabel: {
-			type: String,
-			default: '',
-		},
-		ariaLabelledBy: {
-			type: String,
-			default: '',
-		},
 	},
 	emits: ['close'],
 	computed: {
@@ -75,13 +67,7 @@ export const BottomSheet = {
 					closeAnimationType: 'animation',
 				},
 				autoHide: false,
-				// main.popup gives neither Esc nor focus-trap by default: the built-in trap
-				// is gated behind the ui.a11y `useFocusTrapInDialogs` setting, which is on
-				// for dev environments only. Both options must be passed explicitly.
-				closeByEsc: true,
-				focusTrap: true,
-				ariaLabel: this.ariaLabel || null,
-				ariaLabelledBy: this.ariaLabelledBy || null,
+				closeByEsc: false,
 			};
 		},
 	},

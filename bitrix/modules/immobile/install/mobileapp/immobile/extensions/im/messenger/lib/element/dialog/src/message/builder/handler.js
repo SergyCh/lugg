@@ -11,7 +11,7 @@ jn.define('im/messenger/lib/element/dialog/message/builder/handler', (require, e
 	const { SourceViewer } = require('im/messenger/controller/dialog/lib/source');
 	const { Url } = require('im/messenger/lib/helper');
 
-	const logger = getLoggerWithContext('dialog-element--custom-message', 'BuilderMessageHandler');
+	const logger = getLoggerWithContext('dialog-element--customMessage', 'BuilderMessageHandler');
 
 	/**
 	 * @class BuilderMessageHandler
@@ -54,39 +54,23 @@ jn.define('im/messenger/lib/element/dialog/message/builder/handler', (require, e
 
 		/**
 		 * @param {string} messageId
-		 * @param {string} blockId
-		 * @param {string} buttonId
+		 * @param {string} actionId
 		 * @return {void}
 		 */
-		messageBuilderButtonTap(messageId, blockId, buttonId)
+		messageBuilderButtonTap(messageId, actionId)
 		{
-			logger.log(`${this.constructor.name}.messageBuilderButtonTap`, messageId, blockId, buttonId);
-
+			logger.log(`${this.constructor.name}.messageBuilderButtonTap messageId:`, messageId, actionId);
 			const message = this.getMessageModel(messageId);
 			if (!message.id)
 			{
 				return;
 			}
 
-			const button = this.getButton(message, blockId, buttonId);
-			if (!button)
-			{
-				logger.error('messageBuilderButtonTap: button not found', blockId, buttonId);
-
-				return;
-			}
-
 			try
 			{
-				const metaData = BuilderConfiguration.getButtonMetaData(messageId, button);
-				if (!metaData)
-				{
-					logger.error('messageBuilderButtonTap: no metaData found for button', button.type, buttonId);
+				const metaData = this.getButtonMetaData(messageId, actionId);
 
-					return;
-				}
-
-				metaData.callback({ messageId, dialogLocator: this.dialogLocator });
+				metaData.callback({ dialogLocator: this.dialogLocator });
 			}
 			catch (error)
 			{
@@ -194,41 +178,6 @@ jn.define('im/messenger/lib/element/dialog/message/builder/handler', (require, e
 		}
 
 		/**
-		 * @param {MessagesModelState} message
-		 * @param {string} blockId
-		 * @param {string} buttonId
-		 * @return {BuilderButtonTypeData|null}
-		 */
-		getButton(message, blockId, buttonId)
-		{
-			const blocks = message.builder?.blocks;
-			if (!Array.isArray(blocks))
-			{
-				return null;
-			}
-
-			const block = blocks.find((item) => String(item.id) === String(blockId));
-			if (!block || !Array.isArray(block.buttons))
-			{
-				return null;
-			}
-
-			for (let rowIndex = 0; rowIndex < block.buttons.length; rowIndex++)
-			{
-				const row = block.buttons[rowIndex];
-				for (let buttonIndex = 0; buttonIndex < row.length; buttonIndex++)
-				{
-					if (`${blockId}-${rowIndex}-${buttonIndex}` === String(buttonId))
-					{
-						return row[buttonIndex];
-					}
-				}
-			}
-
-			return null;
-		}
-
-		/**
 		 * @function messagesModel/getById
 		 * @return {MessagesModelState | {}}
 		 */
@@ -244,6 +193,16 @@ jn.define('im/messenger/lib/element/dialog/message/builder/handler', (require, e
 		getBuilder(messageId)
 		{
 			return this.serviceLocator.get('core').getStore().getters['messagesModel/builderModel/getByMessageId'](messageId);
+		}
+
+		/**
+		 * @param {string} messageId
+		 * @param {string} actionId
+		 * @return {SystemButtonMetaData|CustomButtonMetaData|null}
+		 */
+		getButtonMetaData(messageId, actionId)
+		{
+			return BuilderConfiguration.getButtonMetaData(messageId, actionId);
 		}
 	}
 

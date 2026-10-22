@@ -36,7 +36,6 @@ export const MentionItem = {
 					:text="title"
 					:withLeftIcon="false"
 					class="bx-im-mention-item__title"
-					data-testid="im-mention-item-title"
 				/>
 			</slot>
 			<slot name="subtitle">

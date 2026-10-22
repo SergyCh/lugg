@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_TIMELINE_OPEN_LINE_NAME"] = "Open Channel";
+$MESS["CRM_TIMELINE_SCHEDULED_TITLE2"] = "สิ่งที่ต้องทำ";
+$MESS["CRM_TIMELINE_TIME_JUST_NOW"] = "ตอนนี้";
+$MESS["M_CRM_TIMELINE_CANCEL"] = "ยกเลิก";
+$MESS["M_CRM_TIMELINE_COMMON_ERROR_OK_BUTTON"] = "ตกลง";
+$MESS["M_CRM_TIMELINE_SAVE"] = "บันทึก";
+$MESS["M_CRM_TIMELINE_SAVING"] = "กำลังบันทึก...";

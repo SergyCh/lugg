@@ -56,10 +56,8 @@ export class EventEditForm
 		this.emitter.setEventNamespace('BX.Calendar.EventEditForm');
 		this.BX = Util.getBX();
 		this.isCollabUser = options.calendarContext?.isCollabUser || false;
-		this.isNewProjectsOn = options.calendarContext?.isNewProjectsOn || false;
 		this.analyticsChatId = options.createChatId || null;
 		this.analyticsSubSection = options.analyticsSubSection || this.getFormAnalyticsContext();
-		this.eventType = options.formDataValue?.eventType || options.entry?.data?.EVENT_TYPE || null;
 
 		if (this.isCollabUser)
 		{
@@ -530,13 +528,6 @@ export class EventEditForm
 			);
 		}
 
-		if (this.eventType)
-		{
-			this.DOM.form.appendChild(
-				Tag.render`<input type="hidden" name="event_type" value="${this.eventType}">`,
-			);
-		}
-
 		this.DOM.form.doCheckOccupancy.value = options.doCheckOccupancy || 'Y';
 
 		const data = new FormData(this.DOM.form);
@@ -848,7 +839,6 @@ export class EventEditForm
 						});
 						this.setUserSettings(params.userSettings);
 						Util.setEventWithEmailGuestEnabled(params.eventWithEmailGuestEnabled);
-						Util.setTeamsAsAttendeeEnabled(params.teamsAsAttendeeEnabled);
 						Util.setTimezoneList(params.timezoneList);
 						Util.setAbsenceAvailable(params.absenceAvailable);
 						this.handleSections(params.sections, params.trackingUsersList);
@@ -1556,7 +1546,6 @@ export class EventEditForm
 				trackingUsersList: this.trackingUsersList,
 				isCollabUser: this.isCollabUser,
 				isCollabContext: this.isCollabContext(),
-				isNewProjectsOn: this.isNewProjectsOn,
 			}),
 			mode: 'full',
 			zIndex: this.zIndex,
@@ -1783,14 +1772,14 @@ export class EventEditForm
 				});
 			}
 
-			if (item.entityType === 'email')
+			if (!canEdit && item.entityType === 'email')
 			{
 				result.push({
 					id: item.id,
 					entityId: item.entityId,
 					entityType: 'email',
 					title: item.title,
-					deselectable: canEdit,
+					deselectable: false,
 				});
 			}
 		});
@@ -1835,12 +1824,6 @@ export class EventEditForm
 		this.planner.subscribe('onDateChange', this.handlePlannerSelectorChanges.bind(this));
 		this.planner.subscribe('onExpandTimeline', this.handleExpandPlannerTimeline.bind(this));
 		this.planner.subscribe('onDisplayAttendees', this.checkLocationForm.bind(this));
-
-		if (Type.isDate(this.entry.from))
-		{
-			this.planner.currentFromDate = new Date(this.entry.from.getTime());
-			this.planner.currentToDate = new Date(this.entry.from.getTime());
-		}
 
 		this.planner.show();
 		this.planner.showLoader();
@@ -2690,10 +2673,8 @@ export class EventEditForm
 		// Location
 		if (
 			!excludes.includes('location')
-			&& !Location.isSameLocation(
-				this.entry.getLocation(),
-				this.locationSelector.getTextValue(),
-			)
+			&& this.locationSelector.getTextLocation(Location.parseStringValue(this.entry.getLocation()))
+			!== this.locationSelector.getTextLocation(Location.parseStringValue(this.locationSelector.getTextValue()))
 		)
 		{
 			fields.push('location');
@@ -2823,10 +2804,7 @@ export class EventEditForm
 	{
 		const formData = new FormData(this.DOM.form);
 		const endsOn = formData.get('rrule_endson');
-
-		const rruleType = this.DOM.content.querySelector(`#${this.uid}_rrule_type`);
-		const FREQ = rruleType?.dataset?.value ?? 'NONE';
-
+		const FREQ = formData.get('EVENT_RRULE[FREQ]') ?? 'NONE';
 		let INTERVAL = parseInt(formData.get('EVENT_RRULE[INTERVAL]'), 10) || null;
 		let COUNT = null;
 		let UNTIL = null;
@@ -2845,9 +2823,7 @@ export class EventEditForm
 
 		if (FREQ === 'NONE')
 		{
-			INTERVAL = null;
-			COUNT = null;
-			UNTIL = null;
+			INTERVAL = COUNT = UNTIL = null;
 		}
 
 		if (FREQ === 'WEEKLY')
@@ -2966,27 +2942,6 @@ export class EventEditForm
 		{
 			entityList.push({
 				id: 'project',
-			});
-		}
-
-		if (Util.isTeamsAsAttendeeEnabled())
-		{
-			// HR `structure-node` provider; backend maps structure-node <-> SNT<id>.
-			// useMultipleTabs enables the team-fetch branch (flat, no depthLevel), otherwise
-			// teams are queried at depthLevel 1 and the list comes back empty.
-			entityList.push({
-				id: 'structure-node',
-				options: {
-					includedNodeEntityTypes: ['team'],
-					useMultipleTabs: true,
-					// departmentsOnly gives a single selectable "Select team" item with the simple
-					// (flat) access code SNT<id> and a numeric id — matches calendar's backend
-					// mapping (strict ^SNT[0-9]+$). usersAndDepartments would also add the
-					// recursive "team + subteams" option (SNTR<id>, ignored by calendar backend),
-					// and allowFlatDepartments appends a ':F' postfix that the mapping can't parse.
-					selectMode: 'departmentsOnly',
-					visual: { avatarMode: 'node', tagStyle: 'none' },
-				},
 			});
 		}
 

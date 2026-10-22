@@ -38,14 +38,14 @@ final class Source1C extends Base
 		$sourceId = $dataset->getSourceId();
 
 		/* @var ExternalSource\Source\Source1C $source */
-		$source = Source\Factory::getSource(ExternalSource\Type::Source1C, $sourceId ?? 0);
+		$source = Source\Factory::getSource(ExternalSource\Type::Source1C, $sourceId);
 
 		$fieldCodeMap = $this->getFieldCodesMap($dataset->getId());
-		$fields = $data->getConnectorData()?->schema;
+		$fields = $data->getConnectorData()->schema;
 		$queryFields = [
-			'select' => array_column($fields ?? [], 'NAME'),
+			'select' => array_column($fields, 'NAME'),
 			'columnNames' => $fieldCodeMap,
-			'filter' => $data->getConnectorData()?->filter ?? [],
+			'filter' => $data->getConnectorData()->filter,
 			'limit' => $limit,
 		];
 
@@ -147,15 +147,13 @@ final class Source1C extends Base
 	 * @param array $sqlWhere Modified where.
 	 * @param array $dateRange Filters from input.
 	 * @param string $timeFilterColumn Column from input.
-	 * @param bool &$canBeFiltered Cleared when a period was asked for and could not be applied.
 	 *
 	 * @return array
 	 */
 	protected function applyDateFilter(
 		array $sqlWhere,
 		array $dateRange,
-		string $timeFilterColumn = '',
-		bool &$canBeFiltered = true
+		string $timeFilterColumn = ''
 	): array
 	{
 		$tableFields = $this->rawInfo['FIELDS'] ?? [];
@@ -183,14 +181,6 @@ final class Source1C extends Base
 
 		if (!$filterColumnName)
 		{
-			// A period that was asked for and cannot be applied must not be reported as applied: this
-			// dataset has no date column to apply it to, and the caller has to know that the answer is
-			// wider than the request.
-			if (isset($dateRange['startDate']) || isset($dateRange['endDate']))
-			{
-				$canBeFiltered = false;
-			}
-
 			return $sqlWhere;
 		}
 

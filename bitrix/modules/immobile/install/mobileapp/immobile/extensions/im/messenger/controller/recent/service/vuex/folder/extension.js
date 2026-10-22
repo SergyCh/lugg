@@ -72,12 +72,7 @@ jn.define('im/messenger/controller/recent/service/vuex/folder', (require, export
 				return;
 			}
 
-			// the add mutation only fires for records new to the model, so an item that landed in
-			// the upsert bucket is a chat that appeared in this folder
-			if (this.#updateRecentItems(this.#getRecentItemsFromPayload(payload)))
-			{
-				this.#getRender()?.markCompositionChanged();
-			}
+			this.#updateRecentItems(this.#getRecentItemsFromPayload(payload));
 		};
 
 		recentUpdateHandler = ({ payload }) => {
@@ -94,7 +89,7 @@ jn.define('im/messenger/controller/recent/service/vuex/folder', (require, export
 
 		recentDeleteHandler = ({ payload }) => {
 			const itemId = String(payload?.data?.id ?? '');
-			if (!Type.isStringFilled(itemId) || !this.#getRender().hasItemPending(itemId))
+			if (!Type.isStringFilled(itemId) || !this.#getRender().hasItemRendered(itemId))
 			{
 				return;
 			}
@@ -134,13 +129,7 @@ jn.define('im/messenger/controller/recent/service/vuex/folder', (require, export
 				return;
 			}
 
-			const previousParentChatIdList = payload?.data?.previousParentChatIdList ?? [];
-			const chatIds = unique([
-				...this.#extractChatIdsFromCounters(counterList),
-				...previousParentChatIdList,
-			]);
-
-			const items = this.#getRecentItemsByChatIds(chatIds);
+			const items = this.#getRecentItemsByChatIds(this.#extractChatIdsFromCounters(counterList));
 			if (Type.isArrayFilled(items))
 			{
 				this.#updateRecentItems(items);
@@ -185,13 +174,12 @@ jn.define('im/messenger/controller/recent/service/vuex/folder', (require, export
 
 		/**
 		 * @param {Array<RecentModelState>} items
-		 * @return {boolean} true when at least one item was queued for upsert
 		 */
 		#updateRecentItems(items)
 		{
 			if (!Type.isArrayFilled(items) || !this.recentLocator.has('render'))
 			{
-				return false;
+				return;
 			}
 
 			const render = this.#getRender();
@@ -215,7 +203,7 @@ jn.define('im/messenger/controller/recent/service/vuex/folder', (require, export
 						toUpsert.push(recentItem);
 					}
 				}
-				else if (render.hasItemPending(id))
+				else if (render.hasItemRendered(id))
 				{
 					toDelete.push({ id });
 				}
@@ -230,8 +218,6 @@ jn.define('im/messenger/controller/recent/service/vuex/folder', (require, export
 			{
 				render.deleteItems(toDelete);
 			}
-
-			return Type.isArrayFilled(toUpsert);
 		}
 
 		/**

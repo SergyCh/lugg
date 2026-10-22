@@ -7,8 +7,8 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 return [
 	'js' => 'dist/backend.bundle.js',
 	'rel' => [
-		'landing.env',
 		'main.core',
+		'landing.env',
 	],
 	'skip_core' => false,
 ];

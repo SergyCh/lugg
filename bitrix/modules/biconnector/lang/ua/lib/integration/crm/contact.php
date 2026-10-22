@@ -57,3 +57,4 @@ $MESS["CRM_BIC_CONTACT_FIELD_UTM_SOURCE"] = "Рекламне джерело (ut
 $MESS["CRM_BIC_CONTACT_FIELD_UTM_TERM"] = "Рекламний термін (utm_term)";
 $MESS["CRM_BIC_CONTACT_FIELD_WEB"] = "URL (множ.)";
 $MESS["CRM_BIC_CONTACT_TABLE"] = "Контакт";
+$MESS["CRM_BIC_CONTACT_TABLE_DESCRIPTION_FULL"] = "Набір містить основні відомості із системних полів контактів.";

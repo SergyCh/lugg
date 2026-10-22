@@ -17,19 +17,7 @@ abstract class SocialNetwork extends \Bitrix\Tasks\Integration\Integration
 {
 	const MODULE_NAME = 'socialnetwork';
 
-	private const GROUP_CHAT_ENTITY_TYPE = 'SONET_GROUP';
-
 	private static $enabled = true;
-
-	/**
-	 * Checks that the chat entity points to the group's own chat.
-	 */
-	public static function isGroupChat(string $entityType, string $entityId, int $groupId): bool
-	{
-		return $groupId > 0
-			&& $entityType === self::GROUP_CHAT_ENTITY_TYPE
-			&& (int)$entityId === $groupId;
-	}
 
 	public static function enable()
 	{
@@ -146,20 +134,9 @@ abstract class SocialNetwork extends \Bitrix\Tasks\Integration\Integration
 		}
 	}
 
-	public static function getMemberList(int $groupId, int $userId): ?array
+	public static function getMemberList($groupId)
 	{
-		if (
-			!self::includeModule()
-			|| $groupId <= 0
-			|| $userId <= 0
-			|| !\Bitrix\Socialnetwork\Helper\Workgroup\Access::canView([
-				'groupId' => $groupId,
-				'userId' => $userId,
-			])
-		)
-		{
-			return null;
-		}
+		self::includeModule();
 
 		$out = array();
 		try
@@ -170,7 +147,7 @@ abstract class SocialNetwork extends \Bitrix\Tasks\Integration\Integration
 						'DATE_CREATE' => 'ASC'
 					),
 					'filter' => array(
-						'=GROUP_ID' => $groupId,
+						'GROUP_ID' => $groupId,
 						'USER.ACTIVE' => 'Y',
 						'@ROLE' => array(
 							\Bitrix\Socialnetwork\UserToGroupTable::ROLE_MODERATOR,
@@ -217,9 +194,9 @@ abstract class SocialNetwork extends \Bitrix\Tasks\Integration\Integration
 
 
 		}
-		catch (\Bitrix\Main\ArgumentException)
+		catch (\Bitrix\Main\ArgumentException $e)
 		{
-			return array();
+			dd($e);
 		}
 
 		return $out;

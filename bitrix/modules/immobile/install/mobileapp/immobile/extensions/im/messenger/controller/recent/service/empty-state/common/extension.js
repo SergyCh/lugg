@@ -6,7 +6,6 @@ jn.define('im/messenger/controller/recent/service/empty-state/common', (require,
 	const { isEqual } = require('utils/object');
 	const { RecentEventType } = require('im/messenger/controller/recent/const');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
-	const { Feature } = require('im/messenger/lib/feature');
 	const { BaseUiRecentService } = require('im/messenger/controller/recent/service/base');
 	const CommonFilterEmptyScreen = require('im/messenger/controller/recent/service/empty-state/lib/filter/common');
 
@@ -78,29 +77,7 @@ jn.define('im/messenger/controller/recent/service/empty-state/common', (require,
 		{
 			this.logger.log('show');
 			await this.uiReadyPromise;
-			this.renderWelcomeScreen();
-		}
-
-		/**
-		 * @desc Fires the optional onActivatedWhenEmpty callback if the recent list is currently
-		 * empty (the empty-state condition: no items and no selected filter). Called on tab
-		 * activation only — it does NOT render anything, so switching tabs does not re-render the
-		 * welcome screen, and a spontaneous size change (e.g. hiding the last chat) does not
-		 * trigger it. Used e.g. to auto-open the copilot draft chat when entering an empty tab.
-		 */
-		notifyActivatedWhenEmpty()
-		{
-			if (this.hasSelectedFilter || !Type.isFunction(this.props.onActivatedWhenEmpty))
-			{
-				return;
-			}
-
-			if (this.recentLocator.get('render').getItemCollectionSize() !== 0)
-			{
-				return;
-			}
-
-			void this.props.onActivatedWhenEmpty();
+			this.renderWelcomeScreenIfNeeded();
 		}
 
 		/**
@@ -171,49 +148,23 @@ jn.define('im/messenger/controller/recent/service/empty-state/common', (require,
 		/**
 		 * @private
 		 */
-		renderWelcomeScreen()
+		renderWelcomeScreenIfNeeded()
 		{
-			const welcomeScreen = this.#getWelcomeScreen();
+			const WelcomeScreenClass = this.hasSelectedFilter ? CommonFilterEmptyScreen : this.WelcomeScreenClass;
+			const welcomeScreen = new WelcomeScreenClass();
 
 			if (isEqual(welcomeScreen, this.renderedWelcomeScreen))
 			{
+				this.logger.log('renderWelcomeScreenIfNeeded skipped');
+
 				return;
 			}
 
-			this.ui.welcomeScreen.hide();
-			this.#showWelcomeScreen(welcomeScreen);
+			this.ui.welcomeScreen.hide(); // hide for show new welcomeScreen
+			this.ui.welcomeScreen.show(welcomeScreen.toChatRecentWidgetItem());
 
 			this.renderedWelcomeScreen = welcomeScreen;
-			this.logger.log('renderWelcomeScreen complete');
-		}
-
-		/**
-		 * @private
-		 */
-		#showWelcomeScreen(welcomeScreen)
-		{
-			const useLayout = Feature.isWelcomeScreenLayoutComponentSupported
-				&& welcomeScreen.isLayoutComponentSupported?.();
-
-			if (useLayout)
-			{
-				this.ui.welcomeScreen.showLayout(welcomeScreen.toLayoutComponent());
-
-				return;
-			}
-
-			this.ui.welcomeScreen.show(welcomeScreen.toChatRecentWidgetItem());
-		}
-
-		/**
-		 * @return {IWelcomeScreen}
-		 */
-		#getWelcomeScreen()
-		{
-			const WelcomeScreenClass = this.hasSelectedFilter ? CommonFilterEmptyScreen : this.WelcomeScreenClass;
-			const welcomeScreenProps = this.props.welcomeScreenProps ?? {};
-
-			return new WelcomeScreenClass(welcomeScreenProps);
+			this.logger.log('renderWelcomeScreenIfNeeded complete');
 		}
 	}
 

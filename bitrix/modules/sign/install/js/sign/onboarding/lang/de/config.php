@@ -2,7 +2,6 @@
 $MESS["SIGN_ONBOARDING_B2B_BTN_TEXT"] = "Sie können ein Dokument erstellen oder hochladen und es zum Unterschreiben senden. Sie können es an sich selbst senden, um zu sehen, wie das Ganze funktioniert.";
 $MESS["SIGN_ONBOARDING_B2B_BTN_TITLE"] = "Dokument zum Unterschreiben hinzufügen";
 $MESS["SIGN_ONBOARDING_B2E_BANNER_BTN_SIGN_TEST_TEXT"] = "Testdokument unterschreiben";
-$MESS["SIGN_ONBOARDING_B2E_BANNER_CLOSE_BTN_ARIA_LABEL"] = "Banner schließen";
 $MESS["SIGN_ONBOARDING_B2E_BANNER_DESCRIPTION_SIGN_TEST_TEXT"] = "Auf diese Weise erhalten Sie ein vollständiges Verständnis des gesamten Unterzeichnungsprozesses. Das unterschriebene Testdokument hat keine Rechtskraft und Wirkung.";
 $MESS["SIGN_ONBOARDING_B2E_BANNER_TITLE_SIGN_TEST_TEXT"] = "Elektronische Unterschrift jetzt testen";
 $MESS["SIGN_ONBOARDING_B2E_BY_EMPLOYEE_POPUP_BTN_TEXT"] = "Mehr";
@@ -21,8 +20,6 @@ $MESS["SIGN_ONBOARDING_B2E_STEP_ROUTE_TEXT"] = "Verwalten Sie Dokumente in der P
 $MESS["SIGN_ONBOARDING_B2E_STEP_ROUTE_TITLE"] = "Verfolgen Sie Ihre Dokumente";
 $MESS["SIGN_ONBOARDING_B2E_STEP_TEMPLATES_TEXT_V1"] = "Erstellen Sie Vorlagen für Dokumente, die Sie oft unterschreiben. Gruppieren Sie Vorlagen zu Paketen, damit das Unterschreiben noch schneller funktioniert.";
 $MESS["SIGN_ONBOARDING_B2E_STEP_TEMPLATES_TITLE_V1"] = "Vorlagen und Pakete";
-$MESS["SIGN_ONBOARDING_B2E_TEST_SIGNING_SETTINGS_AHA_TEXT"] = "Öffnen Sie die Kanban-Einstellungen, um ein Testdokument zu unterschreiben.";
-$MESS["SIGN_ONBOARDING_B2E_TEST_SIGNING_SETTINGS_AHA_TITLE"] = "Testdokument unterschreiben";
 $MESS["SIGN_ONBOARDING_B2E_WELCOME_POPUP_BTN_SIGN_TEST_TEXT"] = "Testdokument unterschreiben";
 $MESS["SIGN_ONBOARDING_B2E_WELCOME_POPUP_BTN_TEXT"] = "Starten";
 $MESS["SIGN_ONBOARDING_B2E_WELCOME_POPUP_BTN_TEXT_RU"] = "Elektronische Unterschrift für HR weiter kennenlernen";

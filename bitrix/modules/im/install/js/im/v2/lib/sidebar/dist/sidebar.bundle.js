@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, im_v2_application_core, im_v2_lib_feature, im_v2_const, im_v2_lib_channel, im_v2_lib_market, main_core, im_v2_lib_collab) {
+(function (exports, im_v2_application_core, im_v2_lib_feature, im_v2_const, im_v2_lib_channel, im_v2_lib_market, main_core) {
 	'use strict';
 
 	class BlockFilter {
@@ -27,10 +27,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (!this.#hasHistoryLimit()) {
 				blocksSet.delete(im_v2_const.SidebarMainPanelBlock.tariffLimit);
 			}
-			if (this.#isGuest()) {
-				blocksSet.delete(im_v2_const.SidebarMainPanelBlock.taskList);
-				blocksSet.delete(im_v2_const.SidebarMainPanelBlock.meetingList);
-			}
 			return [...blocksSet];
 		}
 		#isFileMigrationFinished() {
@@ -42,13 +38,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		#hasHistoryLimit() {
 			const isChannelCommentsChat = im_v2_const.ChatType.comment === this.#chat.type;
 			const isChannelChat = im_v2_lib_channel.ChannelManager.isChannel(this.#dialogId);
-			if (isChannelChat || isChannelCommentsChat || im_v2_lib_feature.TariffManager.chatHistory.isAvailable()) {
+			if (isChannelChat || isChannelCommentsChat || im_v2_lib_feature.FeatureManager.chatHistory.isAvailable()) {
 				return false;
 			}
 			return im_v2_application_core.Core.getStore().getters['sidebar/hasHistoryLimit'](this.#chat.chatId);
-		}
-		#isGuest() {
-			return im_v2_application_core.Core.getStore().getters['users/isGuest'](im_v2_application_core.Core.getUserId());
 		}
 	}
 
@@ -73,10 +66,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				areSharedChatsEnabled: () => true,
 				areChatMembersEnabled: () => true,
 				isAutoDeleteEnabled: () => true,
-				getCustomDescription: () => '',
-				getHeaderMenu: () => null,
-				getMembersMenu: () => null,
-				getCustomBlocks: () => []
+				getCustomDescription: () => ''
 			};
 		}
 	}
@@ -90,9 +80,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		#isHeaderMenuEnabled;
 		#areSharedChatsEnabled;
 		#isAutoDeleteEnabled;
-		#getHeaderMenu;
-		#getMembersMenu;
-		#getCustomBlocks;
 		constructor(dialogId, preset) {
 			const presetInstance = preset ?? new SidebarPreset();
 			const {
@@ -102,10 +89,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				getCustomDescription,
 				areSharedChatsEnabled,
 				areChatMembersEnabled,
-				isAutoDeleteEnabled,
-				getHeaderMenu,
-				getMembersMenu,
-				getCustomBlocks
+				isAutoDeleteEnabled
 			} = presetInstance.get();
 			this.#dialogId = dialogId;
 			this.#blocks = blocks;
@@ -115,9 +99,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.#getCustomDescription = getCustomDescription;
 			this.#isHeaderMenuEnabled = isHeaderMenuEnabled;
 			this.#isAutoDeleteEnabled = isAutoDeleteEnabled;
-			this.#getHeaderMenu = getHeaderMenu;
-			this.#getMembersMenu = getMembersMenu;
-			this.#getCustomBlocks = getCustomBlocks;
 		}
 		getBlocks() {
 			return new BlockFilter(this.#dialogId, this.#blocks).run();
@@ -140,24 +121,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		areChatMembersEnabled() {
 			return this.#areChatMembersEnabled(this.#dialogId);
 		}
-		getHeaderMenuClass() {
-			return this.#getHeaderMenu();
-		}
-		getMembersMenuClass() {
-			return this.#getMembersMenu();
-		}
-		getCustomBlocks() {
-			return this.#getCustomBlocks();
-		}
 	}
 
-	const isAiAssistantBot = chatContext => im_v2_application_core.Core.getStore().getters['users/bots/isAiAssistant'](chatContext.dialogId);
-	const aiAssistantBotPreset = new SidebarPreset({
-		blocks: [im_v2_const.SidebarMainPanelBlock.user, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.taskList, im_v2_const.SidebarMainPanelBlock.meetingList],
-		areSharedChatsEnabled: () => false,
-		getCustomDescription: () => {
-			return main_core.Loc.getMessage('IM_SIDEBAR_AI_ASSISTANT_DESCRIPTION');
-		}
+	const isChat = chatContext => chatContext.type === im_v2_const.ChatType.chat;
+	const chatPreset = new SidebarPreset({
+		blocks: [im_v2_const.SidebarMainPanelBlock.chat, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.fileUnsortedList, im_v2_const.SidebarMainPanelBlock.taskList, im_v2_const.SidebarMainPanelBlock.meetingList, im_v2_const.SidebarMainPanelBlock.marketAppList]
+	});
+
+	const isUser = chatContext => chatContext.type === im_v2_const.ChatType.user;
+	const userPreset = new SidebarPreset({
+		blocks: [im_v2_const.SidebarMainPanelBlock.user, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.fileUnsortedList, im_v2_const.SidebarMainPanelBlock.taskList, im_v2_const.SidebarMainPanelBlock.meetingList, im_v2_const.SidebarMainPanelBlock.marketAppList]
 	});
 
 	const isBot = chatContext => {
@@ -168,21 +141,37 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		blocks: [im_v2_const.SidebarMainPanelBlock.user, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.fileUnsortedList, im_v2_const.SidebarMainPanelBlock.marketAppList]
 	});
 
-	const isChannel = chatContext => im_v2_lib_channel.ChannelManager.isChannel(chatContext.dialogId);
-	const channelPreset = new SidebarPreset({
-		blocks: [im_v2_const.SidebarMainPanelBlock.chat, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.taskList, im_v2_const.SidebarMainPanelBlock.meetingList],
-		getHeaderTitle: () => main_core.Loc.getMessage('IM_SIDEBAR_CHANNEL_HEADER_TITLE')
+	const isSelfChat = chatContext => {
+		return im_v2_application_core.Core.getStore().getters['chats/isSelfChat'](chatContext.dialogId);
+	};
+	const selfChatPreset = new SidebarPreset({
+		blocks: [im_v2_const.SidebarMainPanelBlock.selfChat, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.fileUnsortedList]
 	});
 
-	const isChat = chatContext => chatContext.type === im_v2_const.ChatType.chat;
-	const chatPreset = new SidebarPreset({
-		blocks: [im_v2_const.SidebarMainPanelBlock.chat, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.fileUnsortedList, im_v2_const.SidebarMainPanelBlock.taskList, im_v2_const.SidebarMainPanelBlock.meetingList, im_v2_const.SidebarMainPanelBlock.marketAppList]
+	const isLines = chatContext => chatContext.type === im_v2_const.ChatType.lines;
+	const linesPreset = new SidebarPreset({
+		blocks: [im_v2_const.SidebarMainPanelBlock.chat, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList],
+		isHeaderMenuEnabled: () => false
 	});
 
 	const isCollab = chatContext => chatContext.type === im_v2_const.ChatType.collab;
 	const collabPreset = new SidebarPreset({
 		blocks: [im_v2_const.SidebarMainPanelBlock.chat, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.fileUnsortedList, im_v2_const.SidebarMainPanelBlock.collabHelpdesk],
-		getHeaderTitle: () => im_v2_lib_collab.CollabManager.getSidebarHeaderText()
+		getHeaderTitle: () => main_core.Loc.getMessage('IM_SIDEBAR_COLLAB_HEADER_TITLE')
+	});
+
+	const isSupport = chatContext => im_v2_application_core.Core.getStore().getters['sidebar/multidialog/isSupport'](chatContext.dialogId);
+	const supportPreset = new SidebarPreset({
+		blocks: [im_v2_const.SidebarMainPanelBlock.support, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.multidialog, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList]
+	});
+
+	const isAiAssistantBot = chatContext => im_v2_application_core.Core.getStore().getters['users/bots/isAiAssistant'](chatContext.dialogId);
+	const aiAssistantBotPreset = new SidebarPreset({
+		blocks: [im_v2_const.SidebarMainPanelBlock.user, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.taskList, im_v2_const.SidebarMainPanelBlock.meetingList],
+		areSharedChatsEnabled: () => false,
+		getCustomDescription: () => {
+			return main_core.Loc.getMessage('IM_SIDEBAR_AI_ASSISTANT_DESCRIPTION');
+		}
 	});
 
 	const isComment = chatContext => chatContext.type === im_v2_const.ChatType.comment;
@@ -192,21 +181,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		isHeaderMenuEnabled: () => false
 	});
 
+	const isChannel = chatContext => im_v2_lib_channel.ChannelManager.isChannel(chatContext.dialogId);
+	const channelPreset = new SidebarPreset({
+		blocks: [im_v2_const.SidebarMainPanelBlock.chat, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.taskList, im_v2_const.SidebarMainPanelBlock.meetingList],
+		getHeaderTitle: () => main_core.Loc.getMessage('IM_SIDEBAR_CHANNEL_HEADER_TITLE')
+	});
+
 	const isCopilot = chatContext => chatContext.type === im_v2_const.ChatType.copilot;
 	const copilotPreset = new SidebarPreset({
 		blocks: [im_v2_const.SidebarMainPanelBlock.copilot, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.copilotInfo, im_v2_const.SidebarMainPanelBlock.taskList, im_v2_const.SidebarMainPanelBlock.meetingList]
-	});
-
-	const isSelfChat = chatContext => {
-		return im_v2_application_core.Core.getStore().getters['chats/isSelfChat'](chatContext.dialogId);
-	};
-	const selfChatPreset = new SidebarPreset({
-		blocks: [im_v2_const.SidebarMainPanelBlock.selfChat, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.fileUnsortedList]
-	});
-
-	const isSupport = chatContext => im_v2_application_core.Core.getStore().getters['sidebar/multidialog/isSupport'](chatContext.dialogId);
-	const supportPreset = new SidebarPreset({
-		blocks: [im_v2_const.SidebarMainPanelBlock.support, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.multidialog, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList]
 	});
 
 	const isTaskComments = chatContext => chatContext.type === im_v2_const.ChatType.taskComments;
@@ -214,18 +197,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		blocks: [im_v2_const.SidebarMainPanelBlock.task, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.meetingList, im_v2_const.SidebarMainPanelBlock.taskCommentsHistory],
 		isHeaderMenuEnabled: () => false,
 		getHeaderTitle: () => main_core.Loc.getMessage('IM_SIDEBAR_TASK_COMMENTS_HEADER_TITLE')
-	});
-
-	const isUser = chatContext => chatContext.type === im_v2_const.ChatType.user;
-	const userPreset = new SidebarPreset({
-		blocks: [im_v2_const.SidebarMainPanelBlock.user, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.fileUnsortedList, im_v2_const.SidebarMainPanelBlock.taskList, im_v2_const.SidebarMainPanelBlock.meetingList, im_v2_const.SidebarMainPanelBlock.marketAppList]
-	});
-
-	const isGuest = chatContext => {
-		return im_v2_application_core.Core.getStore().getters['users/isGuest'](chatContext.dialogId);
-	};
-	const guestPreset = new SidebarPreset({
-		blocks: [im_v2_const.SidebarMainPanelBlock.user, im_v2_const.SidebarMainPanelBlock.tariffLimit, im_v2_const.SidebarMainPanelBlock.info, im_v2_const.SidebarMainPanelBlock.fileList, im_v2_const.SidebarMainPanelBlock.fileUnsortedList]
 	});
 
 	class SidebarManager {
@@ -243,9 +214,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.#registerDefaultConfigs();
 		}
 		registerConfig(callback, sidebarPreset) {
-			if (this.#customConfigMap.has(callback)) {
-				return;
-			}
 			this.#customConfigMap.set(callback, sidebarPreset);
 		}
 		getConfig(dialogId) {
@@ -274,8 +242,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.#defaultConfigMap.set(isAiAssistantBot, aiAssistantBotPreset);
 			this.#defaultConfigMap.set(isBot, botPreset);
 			this.#defaultConfigMap.set(isSelfChat, selfChatPreset);
+			this.#defaultConfigMap.set(isLines, linesPreset);
 			this.#defaultConfigMap.set(isCollab, collabPreset);
-			this.#defaultConfigMap.set(isGuest, guestPreset);
 			this.#defaultConfigMap.set(isUser, userPreset);
 			this.#defaultConfigMap.set(isChat, chatPreset);
 		}
@@ -285,5 +253,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.SidebarManager = SidebarManager;
 	exports.SidebarPreset = SidebarPreset;
 
-})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX);
 //# sourceMappingURL=sidebar.bundle.js.map

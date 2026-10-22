@@ -7,18 +7,15 @@ namespace Bitrix\Bizproc\Infrastructure\Controller;
 use Bitrix\Bizproc\Api\Enum\ErrorMessage;
 use Bitrix\Bizproc\Internal\Service\Feature\AiAgentsFeature;
 use Bitrix\Bizproc\Internal\Service\SetupTemplate\SetupTemplateService;
-use Bitrix\Bizproc\Public\Provider\WorkflowTemplate\AiAgentProvider;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Request;
-use CBPWorkflowTemplateUser;
 
 class SetupTemplate extends Controller
 {
 	private readonly SetupTemplateService $setupTemplateService;
 	private readonly AiAgentsFeature $aiAgentsFeature;
-	private readonly AiAgentProvider $aiAgentProvider;
 
 	public function __construct(?Request $request = null)
 	{
@@ -26,7 +23,13 @@ class SetupTemplate extends Controller
 
 		$this->setupTemplateService = new SetupTemplateService();
 		$this->aiAgentsFeature = ServiceLocator::getInstance()->get(AiAgentsFeature::class);
-		$this->aiAgentProvider = ServiceLocator::getInstance()->get(AiAgentProvider::class);
+	}
+
+	protected function processBeforeAction(\Bitrix\Main\Engine\Action $action): bool
+	{
+		parent::processBeforeAction($action);
+
+		return $this->isAgentsFeatureAvailable();
 	}
 
 	/**
@@ -42,21 +45,8 @@ class SetupTemplate extends Controller
 		array $constantValues = [],
 	): void
 	{
-		if (!$this->isFillAvailable($templateId))
-		{
-			return;
-		}
-
 		$userId = (int)CurrentUser::get()->getId();
 		if ($userId <= 0)
-		{
-			$this->addError(ErrorMessage::ACCESS_DENIED->getError());
-
-			return;
-		}
-
-		$currentUser = new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser);
-		if (!$this->aiAgentProvider->canManageLaunchedTemplate($templateId, $userId, $currentUser->isAdmin()))
 		{
 			$this->addError(ErrorMessage::ACCESS_DENIED->getError());
 
@@ -67,9 +57,9 @@ class SetupTemplate extends Controller
 		$this->addErrors($result->getErrors());
 	}
 
-	private function isFillAvailable(int $templateId): bool
+	private function isAgentsFeatureAvailable(): bool
 	{
-		$isAiAgentFeatureAvailable = $this->aiAgentsFeature->isRestartAvailable($templateId);
+		$isAiAgentFeatureAvailable = $this->aiAgentsFeature->isAvailable();
 
 		if ($isAiAgentFeatureAvailable)
 		{

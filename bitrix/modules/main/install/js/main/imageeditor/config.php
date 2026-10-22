@@ -8,9 +8,9 @@ return [
 	'css' => 'dist/imageeditor.bundle.css',
 	'js' => 'dist/imageeditor.bundle.js',
 	'rel' => [
-		'main.core',
-		'main.loader',
 		'main.popup',
+		'main.loader',
+		'main.core',
 	],
 	'skip_core' => false,
 ];

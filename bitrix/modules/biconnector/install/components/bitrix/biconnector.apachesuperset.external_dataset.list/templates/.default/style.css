@@ -94,24 +94,3 @@
 	color: #555555;
 }
 
-#biconnector-external-dataset-grid .main-grid-row-head {
-	background-color: var(--ui-color-bg-vibrant-default);
-}
-
-#biconnector-external-dataset-grid .main-grid-cell-head {
-	background-color: transparent;
-}
-
-#ui-page-slider-content .ui-page-slider-workarea
-{
-	margin-top: var(--ui-space-stack-xs);
-}
-
-#biconnector-external-dataset-grid td[data-column-id="DESCRIPTION"] .main-grid-cell-content
-{
-	width: 0;
-	min-width: 0;
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}

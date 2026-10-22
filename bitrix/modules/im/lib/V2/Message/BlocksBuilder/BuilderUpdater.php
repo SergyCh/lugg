@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace Bitrix\Im\V2\Message\BlocksBuilder;
 
-use Bitrix\Im\V2\Link\File\FileService;
 use Bitrix\Im\V2\Message;
-use Bitrix\Im\V2\Message\BlocksBuilder\Entity\Blocks\AbstractBlock;
-use Bitrix\Im\V2\Message\Update\UpdateService;
 use Bitrix\Main\DI\ServiceLocator;
 
 class BuilderUpdater
@@ -17,13 +14,12 @@ class BuilderUpdater
 		$builder = $message->getBlocksBuilder();
 		if ($builder === null)
 		{
-			return (new BuilderResult())->addError((new BuilderError(BuilderError::BLOCK_NOT_FOUND)));
+			return (new BuilderResult())->addError((new BuilderError(BuilderError::BUILDER_NOT_FOUND)));
 		}
 
-		$chat = $message->getChat();
 		$builderData = $builder->toArray();
-		$builderData['elements'][] = $blockData;
-		$builderResult = ServiceLocator::getInstance()->get(BuilderService::class)->create($builderData, $chat);
+		$builderData['blocks'][] = $blockData;
+		$builderResult = ServiceLocator::getInstance()->get(BuilderService::class)->create($builderData);
 		if (!$builderResult->isSuccess())
 		{
 			return $builderResult;
@@ -42,12 +38,9 @@ class BuilderUpdater
 			return $builderResult->addErrors($result->getErrors());
 		}
 
-		$this->saveFileLinks($lastBlock, $message);
+		(new Message\BlocksBuilder\Pull\BuilderBlockAppend($message, $lastBlock))->send();
 
-		(new Message\BlocksBuilder\Pull\MessageBlockElementAppend($message, $lastBlock))->send();
-		$this->onAfterMessageUpdate($message);
-
-		return $builderResult;
+		return $builderResult->setResult($lastBlock);
 	}
 
 	public function deleteBlock(Message $message, string $blockId): BuilderResult
@@ -55,28 +48,25 @@ class BuilderUpdater
 		$builder = $message->getBlocksBuilder();
 		if ($builder === null)
 		{
+			return (new BuilderResult())->addError((new BuilderError(BuilderError::BUILDER_NOT_FOUND)));
+		}
+		if ($builder->getBlockById($blockId) === null)
+		{
 			return (new BuilderResult())->addError((new BuilderError(BuilderError::BLOCK_NOT_FOUND)));
 		}
 
-		$deletedBlock = $builder->getBlockById($blockId);
-		if ($deletedBlock === null)
-		{
-			return (new BuilderResult())->addError((new BuilderError(BuilderError::ELEMENT_NOT_FOUND)));
-		}
-
 		$builderData = $builder->toArray();
-		foreach ($builderData['elements'] as $key => $block)
+		foreach ($builderData['blocks'] as $key => $block)
 		{
 			if ($block['id'] === $blockId)
 			{
-				unset($builderData['elements'][$key]);
+				unset($builderData['blocks'][$key]);
 
 				break;
 			}
 		}
 
-		$chat = $message->getChat();
-		$builderResult = ServiceLocator::getInstance()->get(BuilderService::class)->create($builderData, $chat);
+		$builderResult = ServiceLocator::getInstance()->get(BuilderService::class)->create($builderData);
 		if (!$builderResult->isSuccess())
 		{
 			return $builderResult;
@@ -93,10 +83,7 @@ class BuilderUpdater
 			return $builderResult->addErrors($result->getErrors());
 		}
 
-		$this->deleteFileLinks($deletedBlock, $message);
-
-		(new Message\BlocksBuilder\Pull\MessageBlockElementDelete($message, $blockId))->send();
-		$this->onAfterMessageUpdate($message);
+		(new Message\BlocksBuilder\Pull\BuilderBlockDelete($message, $blockId))->send();
 
 		return $builderResult;
 	}
@@ -106,29 +93,24 @@ class BuilderUpdater
 		$builder = $message->getBlocksBuilder();
 		if ($builder === null)
 		{
-			return (new BuilderResult())->addError((new BuilderError(BuilderError::BLOCK_NOT_FOUND)));
+			return (new BuilderResult())->addError((new BuilderError(BuilderError::BUILDER_NOT_FOUND)));
 		}
 		if ($builder->getBlockById($blockId) === null)
 		{
-			return (new BuilderResult())->addError((new BuilderError(BuilderError::ELEMENT_NOT_FOUND)));
+			return (new BuilderResult())->addError((new BuilderError(BuilderError::BLOCK_NOT_FOUND)));
 		}
 
-		$oldBlock = $builder->getBlockById($blockId);
-
 		$builderData = $builder->toArray();
-		foreach ($builderData['elements'] as $key => $block)
+		foreach ($builderData['blocks'] as $key => $block)
 		{
 			if ($block['id'] === $blockId)
 			{
 				$blockData['id'] = $blockId;
-				$builderData['elements'][$key] = $blockData;
-
-				break;
+				$builderData['blocks'][$key] = $blockData;
 			}
 		}
 
-		$chat = $message->getChat();
-		$builderResult = ServiceLocator::getInstance()->get(BuilderService::class)->create($builderData, $chat);
+		$builderResult = ServiceLocator::getInstance()->get(BuilderService::class)->create($builderData);
 		if (!$builderResult->isSuccess())
 		{
 			return $builderResult;
@@ -147,49 +129,8 @@ class BuilderUpdater
 			return $builderResult->addErrors($result->getErrors());
 		}
 
-		$this->deleteFileLinks($oldBlock, $message);
-		$this->saveFileLinks($block, $message);
+		(new Message\BlocksBuilder\Pull\BuilderBlockUpdate($message, $block, $blockId))->send();
 
-		(new Message\BlocksBuilder\Pull\MessageBlockElementUpdate($message, $block, $blockId))->send();
-		$this->onAfterMessageUpdate($message);
-
-		return $builderResult;
-	}
-
-	protected function saveFileLinks(?AbstractBlock $block, Message $message): void
-	{
-		if ($block === null)
-		{
-			return;
-		}
-
-		$fileIds = $block->getFiles();
-		if (empty($fileIds))
-		{
-			return;
-		}
-
-		(new FileService())->saveFilesFromMessage($fileIds, $message);
-	}
-
-	protected function deleteFileLinks(?AbstractBlock $block, Message $message): void
-	{
-		if ($block === null)
-		{
-			return;
-		}
-
-		$fileIds = $block->getFiles();
-		if (empty($fileIds))
-		{
-			return;
-		}
-
-		(new FileService())->deleteFilesByDiskFileIds($fileIds, $message);
-	}
-
-	protected function onAfterMessageUpdate(Message $message): void
-	{
-		(new UpdateService($message))->onAfterMessageUpdate();
+		return $builderResult->setResult($block);
 	}
 }

@@ -47,7 +47,6 @@ export class FileService extends EventEmitter
 	#browseElement: HTMLElement;
 	#saveAttachedFilesDebounced: Function;
 	#saveDetachedFilesDebounced: Function;
-	#isDraftActive: boolean = false;
 
 	constructor(entityId: number | string, entityType: EntityType = EntityTypes.Task)
 	{
@@ -245,12 +244,12 @@ export class FileService extends EventEmitter
 		this.#fileBrowserClosed = false;
 	}
 
-	destroy(removeFilesFromServer: boolean = true): void
+	destroy(): void
 	{
 		this.#adapter.unsubscribeAll('Item:onAdd');
 		this.#adapter.unsubscribeAll('Item:onComplete');
 		this.#adapter.unsubscribeAll('Item:onRemove');
-		this.#adapter.getUploader().destroy({ removeFilesFromServer });
+		this.#adapter.getUploader().destroy();
 
 		this.#unbindEvents();
 	}
@@ -274,67 +273,25 @@ export class FileService extends EventEmitter
 		this.#promises.push(promise);
 		this.#addLoadedIds(unloadedIds);
 
-		FileService.#enqueueListObjects(this, unloadedIds, promise);
-
-		await promise;
-		await Promise.all(this.#promises);
-
-		return this.getFileItems();
-	}
-
-	static #listObjectsBatch: { service: FileService, ids: FileId[], promise: Object }[] = [];
-	static #listObjectsScheduled: boolean = false;
-
-	static #enqueueListObjects(service: FileService, ids: FileId[], promise: Object): void
-	{
-		FileService.#listObjectsBatch.push({ service, ids, promise });
-
-		if (!FileService.#listObjectsScheduled)
-		{
-			FileService.#listObjectsScheduled = true;
-			queueMicrotask(() => {
-				void FileService.#flushListObjects();
-			});
-		}
-	}
-
-	static async #flushListObjects(): Promise<void>
-	{
-		const batch = FileService.#listObjectsBatch;
-		FileService.#listObjectsBatch = [];
-		FileService.#listObjectsScheduled = false;
-
-		const ids = [...new Set(batch.flatMap((entry) => entry.ids))];
-
 		try
 		{
-			const data = await apiClient.post(Endpoint.FileListObjects, { ids });
-
-			batch.forEach((entry) => {
-				const entryIds = new Set(entry.ids);
-				try
-				{
-					entry.service.#handleLoadedFiles(data.filter((fileDto: FileDto) => entryIds.has(fileDto.id)));
-				}
-				catch (error)
-				{
-					entry.service.#removeLoadedIds(entry.ids);
-					console.error(Endpoint.FileListObjects, error);
-				}
-				finally
-				{
-					entry.promise.resolve();
-				}
+			const data = await apiClient.post(Endpoint.FileListObjects, {
+				ids: unloadedIds,
 			});
+
+			this.#handleLoadedFiles(data);
+
+			promise.resolve();
+
+			await Promise.all(this.#promises);
+
+			return this.getFileItems();
 		}
 		catch (error)
 		{
-			batch.forEach((entry) => {
-				entry.service.#removeLoadedIds(entry.ids);
-				entry.promise.resolve();
-			});
-
 			console.error(Endpoint.FileListObjects, error);
+
+			return [];
 		}
 	}
 
@@ -372,38 +329,6 @@ export class FileService extends EventEmitter
 		return this.#filesToAttach.length > 0 || this.#filesToDetach.length > 0;
 	}
 
-	beginDraft(): void
-	{
-		if (
-			this.#entityType !== EntityTypes.Task
-			|| idUtils.isTemplate(this.#entityId)
-			|| this.isDraftActive()
-		)
-		{
-			return;
-		}
-
-		this.#isDraftActive = true;
-	}
-
-	isDraftActive(): boolean
-	{
-		return this.#isDraftActive;
-	}
-
-	async commitDraft(): Promise<void>
-	{
-		if (!this.isDraftActive())
-		{
-			return;
-		}
-
-		await this.#saveAttachedFilesDebounced();
-		await this.#saveDetachedFilesDebounced();
-
-		this.#endDraft();
-	}
-
 	#handleLoadedFiles(data: FileDto[]): void
 	{
 		const files = data.map((fileDto: FileDto) => mapDtoToModel(fileDto));
@@ -431,13 +356,6 @@ export class FileService extends EventEmitter
 		ids.forEach((id: FileId) => {
 			delete this.#objectsIds[id];
 		});
-
-		this.#removeLoadedIds(ids);
-	}
-
-	#removeLoadedIds(ids: FileId[]): void
-	{
-		ids.forEach((id: FileId): void => this.#loadedIds.delete(id));
 	}
 
 	#getIdsByObjectId(objectIdToFind: number): FileId[]
@@ -466,11 +384,7 @@ export class FileService extends EventEmitter
 				if (idUtils.isReal(id) && this.#isObjectId(attachedFile.serverFileId))
 				{
 					this.#filesToAttach.push(attachedFile);
-
-					if (!this.isDraftActive())
-					{
-						this.#saveAttachedFilesDebounced();
-					}
+					this.#saveAttachedFilesDebounced();
 				}
 
 				break;
@@ -506,16 +420,21 @@ export class FileService extends EventEmitter
 			{
 				const id = this.#entityId;
 
-				taskService.updateStoreTask(id, { fileIds });
+				void taskService.updateStoreTask(id, { fileIds });
 
 				if (idUtils.isReal(id))
 				{
-					this.#moveDetachedFileToQueue(
-						detachedFile,
-						this.#filesToAttach,
-						this.#filesToDetach,
-						this.isDraftActive() ? undefined : this.#saveDetachedFilesDebounced,
-					);
+					const detachedId = detachedFile.serverFileId;
+					const attachedIndex = this.#filesToAttach.findIndex((file) => file.serverFileId === detachedId);
+					if (attachedIndex === -1)
+					{
+						this.#filesToDetach.push(detachedFile);
+						this.#saveDetachedFilesDebounced();
+					}
+					else
+					{
+						this.#filesToAttach.splice(attachedIndex, 1);
+					}
 				}
 
 				break;
@@ -627,8 +546,6 @@ export class FileService extends EventEmitter
 			{
 				await apiClient.post(Endpoint.FileDetach, { task: { id }, ids });
 			}
-
-			this.emit('onFilesDetachComplete', { ids });
 		}
 		catch (error)
 		{
@@ -650,33 +567,6 @@ export class FileService extends EventEmitter
 			id: `file-service-error-${Text.getRandom()}`,
 			text,
 		});
-	}
-
-	#endDraft(): void
-	{
-		this.#isDraftActive = false;
-	}
-
-	#moveDetachedFileToQueue(
-		detachedFile: UploaderFileInfo,
-		filesToAttach: UploaderFileInfo[],
-		filesToDetach: UploaderFileInfo[],
-		onDetached?: Function,
-	): void
-	{
-		const attachedIndex = filesToAttach.findIndex((file: UploaderFileInfo) => {
-			return file.serverFileId === detachedFile.serverFileId;
-		});
-
-		if (attachedIndex === -1)
-		{
-			filesToDetach.push(detachedFile);
-			onDetached?.();
-
-			return;
-		}
-
-		filesToAttach.splice(attachedIndex, 1);
 	}
 
 	get #entityFileIds(): []
@@ -722,11 +612,11 @@ export const fileService = {
 
 		delete services[oldKey];
 	},
-	delete(entityId: number, entityType: EntityType = EntityTypes.Task, removeFilesFromServer: boolean = true): void
+	delete(entityId: number, entityType: EntityType = EntityTypes.Task): void
 	{
 		const key = getKey(entityId, entityType);
 
-		services[key]?.destroy(removeFilesFromServer);
+		services[key]?.destroy();
 
 		delete services[key];
 	},

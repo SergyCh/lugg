@@ -3,7 +3,7 @@ import { Event, type JsonObject } from 'main.core';
 import { TaskList, TaskUnreadList } from 'im.v2.component.list.items.task';
 import { CreateChatButton } from 'im.v2.component.list.container.elements.create-chat-button';
 import { ChatSearchInput, RecentSearch } from 'im.v2.component.search';
-import { Layout, RecentType, type LayoutType, ParentChatScope } from 'im.v2.const';
+import { Layout, RecentType, type LayoutType } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { EntityCreator } from 'im.v2.lib.entity-creator';
 import { Logger } from 'im.v2.lib.logger';
@@ -28,7 +28,6 @@ export const TaskListContainer = {
 	},
 	computed: {
 		RecentType: () => RecentType,
-		ParentChatScope: () => ParentChatScope,
 		layout(): ImModelLayout
 		{
 			return this.$store.getters['application/getLayout'];
@@ -103,6 +102,7 @@ export const TaskListContainer = {
 		},
 		onToggleUnreadMode()
 		{
+			this.$store.dispatch('recent/clearUnreadCollection', { type: RecentType.taskComments });
 			this.unreadMode = !this.unreadMode;
 		},
 		loc(phraseCode: string): string
@@ -111,7 +111,7 @@ export const TaskListContainer = {
 		},
 	},
 	template: `
-		<div class="bx-im-list-container-task__container" data-testid="im-list-task" ref="task-container">
+		<div class="bx-im-list-container-task__container" ref="task-container">
 			<div class="bx-im-list-container-task__header_container">
 				<HeaderMenu
 					:unreadMode="unreadMode"
@@ -123,7 +123,6 @@ export const TaskListContainer = {
 						:searchMode="searchMode"
 						:isLoading="searchMode && isSearchLoading"
 						:placeholder="loc('IM_LIST_CONTAINER_TASK_SEARCH_INPUT_PLACEHOLDER')"
-						:activateOnEnter="true"
 						@openSearch="onOpenSearch"
 						@closeSearch="onCloseRecentSearch"
 						@updateSearch="onUpdateSearch"
@@ -137,15 +136,14 @@ export const TaskListContainer = {
 						v-show="searchMode"
 						:searchMode="searchMode"
 						:query="searchQuery"
-						:parentChatId="ParentChatScope.all"
 						:showUsersCarousel="false"
 						:recentSectionType="RecentType.taskComments"
 						@loading="onLoading"
 						@openItem="onOpenSearchItem"
 						@closeSearch="onCloseSearch"
 					/>
-					<TaskList v-show="!searchMode && !unreadMode" @selectChat="onSelectChat" />
-					<TaskUnreadList v-if="unreadMode" @selectChat="onSelectChat" />
+					<TaskList v-if="!unreadMode" @selectChat="onSelectChat" />
+					<TaskUnreadList v-else @selectChat="onSelectChat" />
 				</div>
 			</div>
 		</div>

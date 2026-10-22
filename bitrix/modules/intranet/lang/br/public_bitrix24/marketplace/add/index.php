@@ -11,5 +11,5 @@ $MESS["MARKETPLACE_BUTTON"] = "Continuar";
 $MESS["MARKETPLACE_BUTTON_ADD"] = "Adicionar";
 $MESS["MARKETPLACE_OR"] = "ou";
 $MESS["MARKETPLACE_PAGE_TITLE"] = "Como você adiciona seu aplicativo ao Bitrix24?";
-$MESS["MARKETPLACE_PAGE_TITLE2"] = "O aplicativo pode ser criado por seus desenvolvedores ou você pode encomendá-lo a <a target='_blank' href=\"https://www.bitrix24.com.br/partners/\">um de nossos parceiros</a>.";
+$MESS["MARKETPLACE_PAGE_TITLE2"] = "Можна самостійно або замовити розробку у наших <a target='_blank' href=\"https://www.1c-bitrix.ua/partners/list.php?project_type=&level=&activ=&in_qc=&competence%5B%5D=b24&country%5B%5D=20\">партнерів</a>.";
 $MESS["MARKETPLACE_TITLE"] = "Adicionar Aplicativo";

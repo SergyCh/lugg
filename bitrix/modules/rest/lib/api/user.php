@@ -121,15 +121,6 @@ class User extends \IRestService
 	private static $entityUser = 'USER';
 	private static $nameFieldFullPrefix = 'UF_USR_';
 	private static $userUserFieldList;
-	private static ?array $userFieldDateTypes = null;
-	private const USER_FIELDS_REQUIRING_METADATA = [
-		'UF_EMPLOYMENT_DATE',
-	];
-
-	// Built-in user fields created by the intranet installer; their values need no metadata-based formatting.
-	private const ALWAYS_PRESENT_USER_FIELDS_WITHOUT_METADATA = [
-		'UF_DEPARTMENT',
-	];
 
 	protected static $allowedUserFields = array(
 		'ID',
@@ -232,7 +223,7 @@ class User extends \IRestService
 		];
 	}
 
-	private static function getAllowedUserFields($scopeList, bool $includeUserFields = true): array
+	private static function getAllowedUserFields($scopeList): array
 	{
 		$result = [];
 		if (in_array(static::SCOPE_USER, $scopeList))
@@ -255,7 +246,7 @@ class User extends \IRestService
 				$result[] = 'USER_TYPE';
 			}
 
-			if ($includeUserFields && in_array(UserField::SCOPE_USER_USERFIELD, $scopeList))
+			if (in_array(UserField::SCOPE_USER_USERFIELD, $scopeList))
 			{
 				$result = array_merge($result, static::getUserFields());
 			}
@@ -352,41 +343,6 @@ class User extends \IRestService
 		}
 
 		return static::$userUserFieldList;
-	}
-
-	/**
-	 * Map of USER user field code => USER_TYPE_ID for date/datetime fields.
-	 * Used to normalize filter values of custom UF date/datetime fields, which
-	 * prepareUserValue (a name-based switch) does not cover.
-	 */
-	private static function getUserFieldDateTypes(): array
-	{
-		if (static::$userFieldDateTypes === null)
-		{
-			static::$userFieldDateTypes = [];
-			global $USER_FIELD_MANAGER;
-
-			$fields = $USER_FIELD_MANAGER->GetUserFields(static::$entityUser);
-			foreach ($fields as $code => $field)
-			{
-				if (in_array($field['USER_TYPE_ID'], ['date', 'datetime'], true))
-				{
-					static::$userFieldDateTypes[$code] = $field['USER_TYPE_ID'];
-				}
-			}
-		}
-
-		return static::$userFieldDateTypes;
-	}
-
-	private static function unConvertDateValue(string $userTypeId, $value)
-	{
-		return match ($userTypeId)
-		{
-			'datetime' => \CRestUtil::unConvertDateTime($value),
-			'date' => \CRestUtil::unConvertDate($value),
-			default => $value,
-		};
 	}
 
 	protected static function checkAllowedFields()
@@ -555,6 +511,8 @@ class User extends \IRestService
 	{
 		global $USER;
 
+		static::checkAllowedFields();
+
 		static $moduleAdminList = false;
 
 		$query = array_change_key_case($query, CASE_UPPER);
@@ -563,12 +521,6 @@ class User extends \IRestService
 		$order = $query['ORDER'] ?? null;
 		$select = $query['SELECT'] ?? null;
 		$adminMode = false;
-		$shouldUseUserFieldMetadata = static::shouldCheckAllowedFieldsForUserGet($query, $select);
-
-		if ($shouldUseUserFieldMetadata)
-		{
-			static::checkAllowedFields();
-		}
 
 		//getting resize preset before user data preparing
 		$resizePresets = [
@@ -595,7 +547,7 @@ class User extends \IRestService
 			}
 		}
 
-		$allowedUserFields = static::getAllowedUserFields($server->getAuthScope(), $shouldUseUserFieldMetadata);
+		$allowedUserFields = static::getAllowedUserFields($server->getAuthScope());
 		$allowedUserFields[] = 'IS_ONLINE';
 		$allowedUserFields[] = 'HAS_DEPARTAMENT';
 		$allowedUserFields[] = 'NAME_SEARCH';
@@ -659,6 +611,8 @@ class User extends \IRestService
 			&& Loader::includeModule("extranet")
 		)
 		{
+			$filteredUserIDs = \CExtranet::getMyGroupsUsersSimple(\CExtranet::getExtranetSiteID());
+
 			if (\CExtranet::isIntranetUser())
 			{
 				if (
@@ -667,8 +621,6 @@ class User extends \IRestService
 					|| !\CSocNetUser::IsCurrentUserModuleAdmin(\CSite::getDefSite(), false)
 				)
 				{
-					$filteredUserIDs = \CExtranet::getMyGroupsUsersSimple(\CExtranet::getExtranetSiteID());
-
 					if (!empty($filteredUserIDs))
 					{
 						$filter[] = [
@@ -688,7 +640,6 @@ class User extends \IRestService
 			}
 			else
 			{
-				$filteredUserIDs = \CExtranet::getMyGroupsUsersSimple(\CExtranet::getExtranetSiteID());
 				$filteredUserIDs[] = $USER->getId();
 				$filter["ID"] = (isset($filter["ID"]) ? array_intersect((is_array($filter["ID"]) ? $filter["ID"] : array($filter["ID"])), $filteredUserIDs) : $filteredUserIDs);
 			}
@@ -712,45 +663,47 @@ class User extends \IRestService
 		{
 			$getListClassName = '\Bitrix\Intranet\UserTable';
 		}
+		$getListMethodName = 'getList';
 
 		$navParams = self::getNavData($nav, true);
 
 		$querySort = self::prepareUserGetOrder($sort, $order);
 
-		$allowedFields = static::getAllowedUserFields($server->getAuthScope(), $shouldUseUserFieldMetadata);
-		$allowedFields = static::prepareSelectedAllowedFields($allowedFields, $select);
-		$userFieldMetadata = static::getUserFieldMetadata($allowedFields);
+		$allowedFields = static::getAllowedUserFields($server->getAuthScope());
 
-		$exactUserIdCount = static::getExactUserIdCount($filter, $navParams);
-		$isSingleUserRequest = $exactUserIdCount === 1;
-		$canCountLocally = $exactUserIdCount !== null;
-		$countTotal = $nav !== -1 && !$canCountLocally;
+		if (is_array($select) && !empty($select) && !in_array('*',  $select, true))
+		{
+			if (in_array('UF_*', $select, true))
+			{
+				$allowedAllUF = array_filter(
+					$allowedFields,
+					static fn($value) => $value && str_starts_with($value, 'UF_'),
+				);
+			}
 
-		$userQuery = $getListClassName::query()
+			$allowedFields = array_merge(array_intersect($allowedFields, $select), $allowedAllUF ?? []);
+		}
+
+		$dbRes = $getListClassName::query()
 			->setSelect($allowedFields)
 			->setFilter($filter)
 			->where('REAL_USER', 'expr', true)
 			->setOrder($querySort)
-			->setLimit($isSingleUserRequest ? 1 : $navParams['limit'])
+			->setLimit($navParams['limit'])
+			->setOffset($navParams['offset'])
 			->disableDataDoubling()
-			->countTotal($countTotal)
+			->countTotal($nav !== -1)
+			->exec()
 		;
-
-		if (isset($navParams['offset']))
-		{
-			$userQuery->setOffset($navParams['offset']);
-		}
-
-		$dbRes = $userQuery->exec();
 
 		$result = [];
 		$files = [];
 
 		while ($userInfo = $dbRes->fetch())
 		{
-			$result[] = self::getUserData($userInfo, $allowedFields, $userFieldMetadata);
+			$result[] = self::getUserData($userInfo, $allowedFields);
 
-			if (!empty($userInfo['PERSONAL_PHOTO']))
+			if ($userInfo['PERSONAL_PHOTO'] > 0)
 			{
 				$files[] = $userInfo['PERSONAL_PHOTO'];
 			}
@@ -762,21 +715,17 @@ class User extends \IRestService
 
 			foreach ($result as $key => $userInfo)
 			{
-				if (!empty($userInfo['PERSONAL_PHOTO']))
+				if (isset($userInfo['PERSONAL_PHOTO']) && $userInfo['PERSONAL_PHOTO'] > 0)
 				{
 					$result[$key]['PERSONAL_PHOTO'] = $files[$userInfo['PERSONAL_PHOTO']];
 				}
 			}
 		}
 
-		$count = 0;
-		if ($nav !== -1)
+		if ($result)
 		{
-			if ($canCountLocally)
-			{
-				$count = count($result);
-			}
-			else
+			$count = 0;
+			if ($nav !== -1)
 			{
 				try
 				{
@@ -786,9 +735,17 @@ class User extends \IRestService
 				{
 				}
 			}
+
+			return self::setNavData(
+				$result,
+				[
+					'count' => $count,
+					'offset' => $navParams['offset'],
+				],
+			);
 		}
 
-		return self::prepareUserGetResult($result, $navParams, $count);
+		return $result;
 	}
 
 	public static function userOnline()
@@ -1046,8 +1003,10 @@ class User extends \IRestService
 		switch ($params['USER_TYPE_ID'])
 		{
 			case 'datetime':
+				$result = \CRestUtil::unConvertDateTime($data);
+				break;
 			case 'date':
-				$result = static::unConvertDateValue($params['USER_TYPE_ID'], $data);
+				$result = \CRestUtil::unConvertDate($data);
 				break;
 			case 'file':
 				if (is_array($data))
@@ -1154,12 +1113,6 @@ class User extends \IRestService
 			case 'AUTO_TIME_ZONE':
 				$value = $value === 'Y'? 'Y' : 'N';
 				break;
-			case 'TIMESTAMP_X':
-			case 'DATE_REGISTER':
-			case 'LAST_LOGIN':
-			case 'LAST_ACTIVITY_DATE':
-				$value = \CRestUtil::unConvertDateTime($value);
-				break;
 			case 'PERSONAL_BIRTHDAY':
 				$value = \CRestUtil::unConvertDate($value);
 				break;
@@ -1203,178 +1156,6 @@ class User extends \IRestService
 		return ['ID' => 'ASC'];
 	}
 
-	private static function prepareSelectedAllowedFields(array $allowedFields, $select): array
-	{
-		if (!is_array($select) || empty($select) || in_array('*', $select, true))
-		{
-			return $allowedFields;
-		}
-
-		$selectedFields = array_values(array_intersect($allowedFields, $select));
-
-		if (in_array('UF_*', $select, true))
-		{
-			$selectedFields = array_merge(
-				$selectedFields,
-				array_filter(
-					$allowedFields,
-					static fn($value) => $value && str_starts_with($value, 'UF_'),
-				),
-			);
-		}
-
-		return array_values(array_unique($selectedFields));
-	}
-
-	private static function shouldLoadUserFieldMetadata(array $allowedFields): bool
-	{
-		foreach ($allowedFields as $field)
-		{
-			if (
-				is_string($field)
-				&& (
-					in_array($field, self::USER_FIELDS_REQUIRING_METADATA, true)
-					|| str_starts_with($field, static::$nameFieldFullPrefix)
-					|| (
-						str_starts_with($field, 'UF_')
-						&& !in_array($field, self::ALWAYS_PRESENT_USER_FIELDS_WITHOUT_METADATA, true)
-					)
-				)
-			)
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	private static function getUserFieldMetadata(array $allowedFields): array
-	{
-		if (!static::shouldLoadUserFieldMetadata($allowedFields))
-		{
-			return [];
-		}
-
-		global $USER_FIELD_MANAGER;
-
-		// Only USER_TYPE_ID and MULTIPLE are read downstream; skipping the localized labels keeps
-		// this lookup on the same cache entry as the other user.get metadata reads.
-		return $USER_FIELD_MANAGER->getUserFields(static::$entityUser);
-	}
-
-	private static function shouldCheckAllowedFieldsForUserGet(array $query, $select): bool
-	{
-		if (!is_array($select) || empty($select) || in_array('*', $select, true))
-		{
-			return true;
-		}
-
-		foreach ($select as $field)
-		{
-			if (
-				is_string($field)
-				&& str_starts_with($field, 'UF_')
-				&& !in_array($field, self::ALWAYS_PRESENT_USER_FIELDS_WITHOUT_METADATA, true)
-			)
-			{
-				return true;
-			}
-		}
-
-		$sort = $query['SORT'] ?? null;
-		if (is_string($sort) && str_starts_with($sort, 'UF_'))
-		{
-			return true;
-		}
-
-		$filter = $query;
-		if (isset($query['FILTER']) && is_array($query['FILTER']))
-		{
-			$filter = array_change_key_case($query['FILTER'], CASE_UPPER);
-		}
-
-		foreach ($filter as $code => $value)
-		{
-			if (!is_string($code))
-			{
-				continue;
-			}
-
-			$matches = [];
-			if (preg_match('/^([\W]{1,2})(.+)/', $code, $matches) && $matches[2])
-			{
-				$code = $matches[2];
-			}
-
-			if (str_starts_with($code, 'UF_'))
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	/**
-	 * Returns how many users an exact ID filter pins the result set to, or null when the
-	 * filter does not narrow it down to an explicit ID list fitting into the first page.
-	 *
-	 * Such a result cannot be truncated by the query limit, so its total is already known
-	 * from the fetched rows and needs no separate COUNT query.
-	 */
-	private static function getExactUserIdCount(array $filter, array $navParams): ?int
-	{
-		if (($navParams['offset'] ?? 0) > 0)
-		{
-			return null;
-		}
-
-		foreach (['ID', '=ID'] as $field)
-		{
-			if (!array_key_exists($field, $filter))
-			{
-				continue;
-			}
-
-			$value = $filter[$field];
-			$ids = is_array($value) ? $value : [$value];
-
-			if (empty($ids) || count($ids) > ($navParams['limit'] ?? 0))
-			{
-				return null;
-			}
-
-			foreach ($ids as $id)
-			{
-				if ((int)$id <= 0)
-				{
-					return null;
-				}
-			}
-
-			return count($ids);
-		}
-
-		return null;
-	}
-
-	private static function prepareUserGetResult(array $result, array $navParams, int $count): array
-	{
-		if (!$result)
-		{
-			return $result;
-		}
-
-		return self::setNavData(
-			$result,
-			[
-				'count' => $count,
-				'offset' => $navParams['offset'] ?? 0,
-			],
-		);
-	}
-
 	private static function prepareUserFilter($query, $allowedUserFields = null, $clearFilterType = []): array
 	{
 		$filter = [];
@@ -1405,17 +1186,7 @@ class User extends \IRestService
 					$filterType = '=';
 				}
 
-				if (str_starts_with($code, 'UF_'))
-				{
-					$userFieldDateTypes = static::getUserFieldDateTypes();
-					$filter[$filterType . $code] = isset($userFieldDateTypes[$code])
-						? static::unConvertDateValue($userFieldDateTypes[$code], $value)
-						: static::prepareUserValue($code, $value);
-				}
-				else
-				{
-					$filter[$filterType . $code] = static::prepareUserValue($code, $value);
-				}
+				$filter[$filterType . $code] = static::prepareUserValue($code, $value);
 			}
 		}
 
@@ -1476,23 +1247,23 @@ class User extends \IRestService
 		return $user;
 	}
 
-	protected static function getUserData($userFields, $allowedFields = null, ?array $userFieldMetadata = null)
+	protected static function getUserData($userFields, $allowedFields = null)
 	{
 		static $extranetModuleInstalled = null;
 		if ($extranetModuleInstalled === null)
 		{
 			$extranetModuleInstalled = ModuleManager::isModuleInstalled('extranet');
 		}
+		global $USER_FIELD_MANAGER;
+		$fieldsList = $USER_FIELD_MANAGER->getUserFields(static::$entityUser, 0, LANGUAGE_ID);
+
+		$urlManager = \Bitrix\Main\Engine\UrlManager::getInstance();
 
 		$res = array();
 		if (is_null($allowedFields))
 		{
 			$allowedFields = static::getDefaultAllowedUserFields();
 		}
-
-		$fieldsList = $userFieldMetadata ?? static::getUserFieldMetadata($allowedFields);
-		$urlManager = null;
-
 		foreach ($allowedFields as $key)
 		{
 			switch ($key)
@@ -1545,11 +1316,6 @@ class User extends \IRestService
 						}
 						elseif ($fieldsList[$key]['USER_TYPE_ID'] === 'file')
 						{
-							if ($urlManager === null)
-							{
-								$urlManager = \Bitrix\Main\Engine\UrlManager::getInstance();
-							}
-
 							if ($fieldsList[$key]['MULTIPLE'] === 'Y' && is_array($userFields[$key]))
 							{
 								foreach ($userFields[$key] as $k => $value)

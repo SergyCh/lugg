@@ -39,12 +39,6 @@ class Booking extends BaseController
 		bool $withSkus = false,
 	): Entity\Booking\BookingCollection
 	{
-		if (isset($filter['WITHIN']['DATE_FROM'], $filter['WITHIN']['DATE_TO']))
-		{
-			$navigation->allowAllRecords(true);
-		}
-		$navigation->initFromUri();
-
 		$userId = (int)CurrentUser::get()->getId();
 		$provider = new BookingProvider();
 
@@ -170,7 +164,6 @@ class Booking extends BaseController
 	public function addListAction(array $bookingList): Entity\Booking\BookingCollection|null
 	{
 		$collection = new Entity\Booking\BookingCollection();
-		$errors = [];
 
 		foreach ($bookingList as $fields)
 		{
@@ -180,9 +173,7 @@ class Booking extends BaseController
 			}
 			catch (Exception $exception)
 			{
-				$errors[] = ErrorBuilder::buildFromException($exception);
-
-				continue;
+				$booking = null;
 			}
 
 			if (
@@ -190,39 +181,25 @@ class Booking extends BaseController
 				&& $booking->getResourceCollection()->count() > 1
 			)
 			{
-				$errors[] = new Error('Multi-resource booking feature is not available');
+				continue;
+			}
 
+			if ($booking === null)
+			{
 				continue;
 			}
 
 			$addBookingCommand = new AddBookingCommand(
 				createdBy: (int)CurrentUser::get()->getId(),
-				booking: $booking,
+				booking: Entity\Booking\Booking::mapFromArray($fields),
 				allowOverbooking: true,
 			);
 
 			$result = $addBookingCommand->run();
-			if (!$result->isSuccess())
+			if ($result->isSuccess() && $result->getBooking())
 			{
-				array_push($errors, ...$result->getErrors());
-
-				continue;
+				$collection->add($result->getBooking());
 			}
-
-			$createdBooking = $result->getBooking();
-			if ($createdBooking)
-			{
-				$collection->add($createdBooking);
-			}
-		}
-
-		/**
-		 * A batch where at least one booking was created stays a success: the client drops the data of
-		 * a response that carries errors, and the bookings already created would go with it.
-		 */
-		if ($collection->isEmpty() && !empty($errors))
-		{
-			$this->addErrors($errors);
 		}
 
 		return $collection;

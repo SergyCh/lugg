@@ -433,5 +433,5 @@
 	`
 	});
 
-})(window, BX, BX.Messenger.Lib, BX.Messenger.Lib, BX, BX, BX.Event, BX.Messenger.Const);
+})(BX, BX, BX.Messenger.Lib, BX.Messenger.Lib, BX, BX, BX.Event, BX.Messenger.Const);
 //# sourceMappingURL=textarea.bundle.js.map

@@ -5,24 +5,20 @@
  * do not write complex logic in them and do not store state.
  */
 jn.define('im/messenger/controller/messenger-header/src/button', (require, exports, module) => {
-	const { Type } = require('type');
 	const { Icon } = require('assets/icons');
 
 	const { Notification } = require('im/messenger/lib/ui/notification');
 	const { RecentFilterId, RecentMenuSection } = require('im/messenger/const');
 	const { Feature } = require('im/messenger/lib/feature');
-	const { UserHelper } = require('im/messenger/lib/helper');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { showNotificationList } = require('im/messenger/api/notifications-opener');
 	const { RecentActionsMenu, NestedRecentActionsMenu } = require('im/messenger/lib/popup-menu/recent-actions');
 	const { Button } = require('im/messenger/lib/widget/header-button');
-	const { onClick: onVibecodeClick } = require('im/messenger/lib/integration/mobile/vibecode');
 
 	const HeaderButtonId = Object.freeze({
 		search: 'search',
 		notification: 'notification',
 		more: 'more',
-		vibecode: 'vibecode',
 		nestedSearch: 'nested-search',
 		nestedFilter: 'nested-filter',
 		nestedMore: 'nested-more',
@@ -34,14 +30,20 @@ jn.define('im/messenger/controller/messenger-header/src/button', (require, expor
 		developerReload: 'developer-reload',
 	});
 
+	const ButtonType = Object.freeze({
+		search: 'search',
+		notification: 'notification',
+		more: 'more',
+		filter: 'filter_funnel',
+	});
+
 	const ButtonBadgeCode = Object.freeze({
 		notifications: 'notifications',
-		vibecode: 'vibecode',
 	});
 
 	const searchButton = Button.create({
 		id: HeaderButtonId.search,
-		iconName: Icon.SEARCH.getIconName(),
+		type: ButtonType.search,
 		callback: async () => {
 			serviceLocator.get('recent-manager').getActiveRecent().openSearch();
 		},
@@ -50,9 +52,8 @@ jn.define('im/messenger/controller/messenger-header/src/button', (require, expor
 	const notificationButton = Button.create({
 		id: HeaderButtonId.notification,
 		testId: 'notification_badge',
-		iconName: Icon.NOTIFICATION.getIconName(),
+		type: ButtonType.notification,
 		badgeCode: ButtonBadgeCode.notifications,
-		shouldShow: () => !UserHelper.isCurrentUserGuest(),
 		callback: async () => showNotificationList(),
 	});
 
@@ -92,28 +93,18 @@ jn.define('im/messenger/controller/messenger-header/src/button', (require, expor
 
 	const nestedSearchButton = Button.create({
 		id: HeaderButtonId.nestedSearch,
-		iconName: Icon.SEARCH.getIconName(),
+		type: ButtonType.search,
 		shouldShow: () => true,
 		callback: () => {
-			serviceLocator.get('recent-manager').getActiveRecent().openSearch();
+			Notification.showComingSoon();
 		},
 	});
 
 	const nestedFilterButton = Button.create({
 		id: HeaderButtonId.nestedFilter,
-		iconName: Icon.FILTER_FUNNEL.getIconName(),
-		isAccent: () => serviceLocator.get('recent-manager').getActiveNestedRecent()?.hasSelectedFilter() ?? false,
+		type: ButtonType.filter,
 		shouldShow: () => NestedRecentActionsMenu.hasVisibleItems(),
 		callback: async () => {
-			const recent = serviceLocator.get('recent-manager').getActiveNestedRecent();
-
-			if (recent?.hasSelectedFilter())
-			{
-				await recent.resetFilter();
-
-				return;
-			}
-
 			const menu = new NestedRecentActionsMenu({
 				sections: [RecentMenuSection.filter, RecentMenuSection.general],
 				cacheId: 'im-messenger-nested-recent-actions-menu:filter',
@@ -125,7 +116,7 @@ jn.define('im/messenger/controller/messenger-header/src/button', (require, expor
 
 	const nestedMoreButton = Button.create({
 		id: HeaderButtonId.nestedMore,
-		iconName: Icon.MORE.getIconName(),
+		type: ButtonType.more,
 		shouldShow: async () => {
 			if (NestedRecentActionsMenu.hasVisibleItems())
 			{
@@ -152,7 +143,7 @@ jn.define('im/messenger/controller/messenger-header/src/button', (require, expor
 
 	const moreButton = Button.create({
 		id: HeaderButtonId.more,
-		iconName: Icon.FILTER_FUNNEL.getIconName(),
+		type: ButtonType.filter,
 		isAccent: () => serviceLocator.get('recent-manager').getActiveRecent()?.hasSelectedFilter() ?? false,
 		shouldShow: async () => {
 			const recent = serviceLocator.get('recent-manager').getActiveRecent();
@@ -195,25 +186,10 @@ jn.define('im/messenger/controller/messenger-header/src/button', (require, expor
 		},
 	});
 
-	const vibecodeButton = Button.create({
-		id: HeaderButtonId.vibecode,
-		iconName: Icon.VIBECODE_CATALOG.getIconName(),
-		badgeCode: ButtonBadgeCode.vibecode,
-		isAccent: () => true,
-		shouldShow: async () => Feature.isVibecodeButtonAvailable,
-		callback: async () => {
-			if (Type.isFunction(onVibecodeClick))
-			{
-				await onVibecodeClick();
-			}
-		},
-	});
-
 	module.exports = {
 		searchButton,
 		notificationButton,
 		moreButton,
-		vibecodeButton,
 		nestedSearchButton,
 		nestedFilterButton,
 		nestedMoreButton,

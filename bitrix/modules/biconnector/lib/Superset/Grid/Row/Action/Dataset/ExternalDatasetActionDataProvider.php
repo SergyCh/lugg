@@ -22,14 +22,13 @@ class ExternalDatasetActionDataProvider extends DataProvider
 		$actions = [
 			new OpenDatasetAction(),
 			new ExportCsvDatasetAction(),
+			new DeleteDatasetAction(),
 		];
 
 		if (SupersetInitializer::isSupersetReady())
 		{
 			$actions[] = new CreateExternalDatasetAction();
 		}
-
-		$actions[] = new DeleteDatasetAction();
 
 		return $actions;
 	}
@@ -41,7 +40,7 @@ class ExternalDatasetActionDataProvider extends DataProvider
 		foreach ($this->prepareActions() as $actionsItem)
 		{
 			if (
-				($rawFields['TYPE'] ?? '') !== Type::Csv->value
+				$rawFields['TYPE'] !== Type::Csv->value
 				&& $actionsItem instanceof ExportCsvDatasetAction
 			)
 			{

@@ -2,12 +2,10 @@
  * @module user-profile
  */
 jn.define('user-profile', (require, exports, module) => {
-	const { Loc } = require('loc');
 	const { Feature } = require('feature');
-	const { TabType } = require('user-profile/const');
+	const { Loc } = require('loc');
+	const { TabType, closeIcon } = require('user-profile/const');
 	const { NotifyManager } = require('notify-manager');
-	const { Presentation } = require('in-app-url/presentation');
-	const { WidgetPresenter } = require('in-app-url/widget-presenter');
 	const {
 		getInitialTabs,
 		prepareParams,
@@ -24,6 +22,81 @@ jn.define('user-profile', (require, exports, module) => {
 	{
 		static isOpening = false;
 
+		static #buildTabsWidgetOptions(items)
+		{
+			return {
+				titleParams: {
+					text: Loc.getMessage('M_PROFILE_TITLE'),
+				},
+				grabTitle: false,
+				modal: true,
+				leftButtons: [
+					{
+						svg: {
+							content: closeIcon,
+						},
+						isCloseButton: true,
+					},
+				],
+				tabs: {
+					items,
+				},
+				backgroundLayout: {
+					mode: 'fixedHeight',
+					resizeMode: 'cover',
+				},
+			};
+		}
+
+		static #buildTabsComponentParams(items, params)
+		{
+			return {
+				// eslint-disable-next-line no-undef
+				scriptPath: availableComponents['user-profile-tabs'].publicUrl,
+				componentCode: 'user-profile-tabs',
+				canOpenInDefault: true,
+				rootWidget: {
+					name: 'tabs',
+					settings: {
+						objectName: 'tabs',
+						title: Loc.getMessage('M_PROFILE_TITLE'),
+						grabTitle: false,
+						modal: true,
+						leftButtons: [
+							{
+								svg: {
+									content: closeIcon,
+								},
+								isCloseButton: true,
+							},
+						],
+						tabs: {
+							items,
+						},
+						backgroundLayout: {
+							mode: 'fixedHeight',
+							resizeMode: 'cover',
+						},
+					},
+				},
+				params,
+			};
+		}
+
+		static #openTabsComponent(parentWidget, items, params)
+		{
+			PageManager.openComponent(
+				'JSStackComponent',
+				UserProfile.#buildTabsComponentParams(items, params),
+				parentWidget,
+			);
+		}
+
+		static #openTabsWidget(parentWidget, items)
+		{
+			return parentWidget.openWidget('tabs', UserProfile.#buildTabsWidgetOptions(items));
+		}
+
 		static async #loadPreparedTabs(options)
 		{
 			await NotifyManager.showLoadingIndicator();
@@ -37,76 +110,56 @@ jn.define('user-profile', (require, exports, module) => {
 			}
 		}
 
-		static #buildTabsOpener({ parentWidget, items, presentation })
+		static #openTabsWidgetAndInit(parentWidget, items, ownerId, params, initTabs)
 		{
-			return new WidgetPresenter()
-				.setPresentation(presentation)
-				.setParentWidget(parentWidget)
-				.setTitle(Loc.getMessage('M_PROFILE_TITLE'))
-				.setCanOpenInDefault(true)
-				.setTabs(
-					items,
-					{
-						backgroundLayout: {
-							mode: 'fixedHeight',
-							resizeMode: 'cover',
-						},
-						grabTitle: false,
-					},
-				);
+			return new Promise((resolve) => {
+				UserProfile.#openTabsWidget(parentWidget, items)
+					.then((widget) => {
+						bindEvents(widget, ownerId);
+						initTabs(widget, params);
+						resolve(widget);
+					})
+					.catch(console.error)
+				;
+			});
 		}
 
-		static #openTabsComponent({ parentWidget, items, ownerId, params, presentation })
+		static #openTabs({ parentWidget, items, ownerId, params, openInComponent, initTabs })
 		{
-			return UserProfile.#buildTabsOpener({ parentWidget, items, presentation })
-				.setComponentName('user-profile-tabs', {
-					componentParams: { ownerId, params },
-				})
-				.open();
-		}
+			if (openInComponent)
+			{
+				UserProfile.#openTabsComponent(parentWidget, items, {
+					ownerId,
+					params,
+				});
 
-		static #openTabsWidget({ parentWidget, items, ownerId, params, initTabs, presentation })
-		{
-			return UserProfile.#buildTabsOpener({ parentWidget, items, presentation })
-				.onReady((widget) => {
-					bindEvents(widget, ownerId);
-					initTabs(widget, params);
-				})
-				.open();
-		}
+				return null;
+			}
 
-		static #openTabs({ parentWidget, items, ownerId, params, openInComponent, initTabs, presentation })
-		{
-			return openInComponent
-				? UserProfile.#openTabsComponent({ parentWidget, items, ownerId, params, presentation })
-				: UserProfile.#openTabsWidget({ parentWidget, items, ownerId, params, initTabs, presentation });
+			return UserProfile.#openTabsWidgetAndInit(parentWidget, items, ownerId, params, initTabs);
 		}
 
 		/**
-		 * @param {UserProfileOpenParams} [params]
+		 * @param {Object} params
+		 * @param {number} [params.ownerId=env.userId]
+		 * @param {string} [params.selectedTabId=TabType.COMMON]
+		 * @param {boolean} [params.openInComponent=false]
+		 * @param {string} [params.analyticsSection='']
+		 * @param {PageManager} [params.parentWidget=PageManager]
 		 */
 		static async open({
 			ownerId = env.userId,
 			selectedTabId = TabType.COMMON,
 			openInComponent = false,
-			presentation = null,
 			parentWidget = PageManager,
 			analyticsSection = '',
 		} = {})
 		{
-			if (env.modulesData?.mobile?.isGuest === true)
-			{
-				return null;
-			}
-
 			if (UserProfile.isOpening)
 			{
 				return null;
 			}
 			UserProfile.isOpening = true;
-
-			const preparedPresentation = Presentation.resolve(presentation, Presentation.MODAL);
-			const shouldOpenInComponent = presentation?.isModal?.() ?? openInComponent;
 
 			try
 			{
@@ -129,9 +182,8 @@ jn.define('user-profile', (require, exports, module) => {
 						items: preparedTabs,
 						ownerId,
 						params: preparedParams,
-						openInComponent: shouldOpenInComponent,
+						openInComponent,
 						initTabs: initTabNestedWidgetsStatic,
-						presentation: preparedPresentation,
 					});
 				}
 
@@ -147,9 +199,8 @@ jn.define('user-profile', (require, exports, module) => {
 					items: initialTabs,
 					ownerId,
 					params,
-					openInComponent: shouldOpenInComponent,
+					openInComponent,
 					initTabs: initTabNestedWidgets,
-					presentation: preparedPresentation,
 				});
 			}
 			finally

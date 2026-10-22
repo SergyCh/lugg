@@ -4,10 +4,8 @@ namespace Bitrix\Socialnetwork;
 
 use Bitrix\Blog\Item\Post;
 use Bitrix\Crm\Activity\Provider\Tasks\Task;
-use Bitrix\Disk\Public\Provider\ExternalLinkProvider;
 use Bitrix\Main\Component\ParameterSigner;
 use Bitrix\Disk\Driver;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
 use Bitrix\Main\ModuleManager;
 use Bitrix\Main;
@@ -685,15 +683,6 @@ class ComponentHelper
 		$userFieldManager = Driver::getInstance()->getUserFieldManager();
 		[ $connectorClass, $moduleId ] = $userFieldManager->getConnectorDataByEntityType($entityType);
 
-		if (class_exists(ExternalLinkProvider::class))
-		{
-			$externalLinkProvider = ServiceLocator::getInstance()->get(ExternalLinkProvider::class);
-		}
-		else
-		{
-			$externalLinkProvider = null;
-		}
-
 		foreach($valueList as $value)
 		{
 			$attachedFileId = false;
@@ -742,30 +731,27 @@ class ComponentHelper
 					{
 						$file = $attachedObject->getFile();
 
-						if (!is_null($externalLinkProvider))
-						{
-							$externalLink = $externalLinkProvider->getForUse($file->getRealObjectId());
-						}
-						else
-						{
-							$extLinks = $file->getExternalLinks([
-								'filter' => [
-									'OBJECT_ID' => $file->getRealObjectId(),
-									'TYPE' => \Bitrix\Disk\Internals\ExternalLinkTable::TYPE_MANUAL,
-									'IS_EXPIRED' => false,
-								],
-								'limit' => 1,
-							]);
+						$extLinks = $file->getExternalLinks([
+							'filter' => [
+								'OBJECT_ID' => $file->getId(),
+								'CREATED_BY' => $authorId,
+								'TYPE' => \Bitrix\Disk\Internals\ExternalLinkTable::TYPE_MANUAL,
+								'IS_EXPIRED' => false,
+							],
+							'limit' => 1,
+						]);
 
-							$externalLink = array_pop($extLinks);
-						}
-
-						if (!$externalLink)
+						if (empty($extLinks))
 						{
-							$externalLink = $file->getRealObject()->addExternalLink([
+							$externalLink = $file->addExternalLink([
 								'CREATED_BY' => $authorId,
 								'TYPE' => \Bitrix\Disk\Internals\ExternalLinkTable::TYPE_MANUAL,
 							]);
+						}
+						else
+						{
+							/** @var \Bitrix\Disk\ExternalLink $externalLink */
+							$externalLink = reset($extLinks);
 						}
 
 						if ($externalLink)
@@ -3522,16 +3508,6 @@ class ComponentHelper
 		}
 
 		return $allowToAll;
-	}
-
-	/**
-	 * Marker of the post form accepting a recipient set chosen by the caller.
-	 * Modules are released independently, so a neighbouring module tells the feature apart
-	 * by the existence of this method, not by the signature of the form init action.
-	 */
-	public static function isPostFormPreselectedRecipientsSupported(): bool
-	{
-		return true;
 	}
 
 	public static function getLivefeedStepper()

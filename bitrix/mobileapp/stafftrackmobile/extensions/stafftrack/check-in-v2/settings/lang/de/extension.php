@@ -1,0 +1,18 @@
+<?php
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_ADMIN_SECTION_TITLE"] = "Alle Nutzer";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_ADMIN_ONLY"] = "Nur Ihr Bitrix24 Administrator kann diese Einstellungen ändern.";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLE"] = "Deaktivieren";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLED"] = "Sich melden für alle deaktiviert";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLE_CONFIRM_DESCRIPTION"] = "Die Nutzer werden sich nicht melden können, wenn sie ihren Arbeitstag starten. Möchten Sie die Funktion Sich melden deaktivieren?";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLE_CONFIRM_TITLE"] = "Sich melden deaktivieren";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLE_CONFIRM_YES"] = "Ja";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_ENABLE"] = "Aktivieren";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_ENABLED"] = "Sich melden für alle aktiviert";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_TITLE"] = "Meldungen";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_ERROR"] = "Die Aktion kann nicht ausgeführt werden. Bitte versuchen Sie es später erneut.";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_PERSONAL_SECTION_TITLE"] = "Persönliche Einstellungen";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_DESCRIPTION"] = "Ihr Arbeitstag wird gestartet, wenn Sie sich an diesem Tag zum ersten Mal melden.";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_DISABLED"] = "Automatische Meldung deaktiviert";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_ENABLED"] = "Automatische Meldung aktiviert";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_TITLE"] = "Arbeitstag starten, wenn ich mich zum ersten Mal melde";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_WIDGET_TITLE"] = "Einstellungen";

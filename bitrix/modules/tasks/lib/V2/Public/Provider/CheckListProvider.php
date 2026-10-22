@@ -23,39 +23,21 @@ class CheckListProvider
 	{
 	}
 
-	/**
-	 * @param array<int, string> $nodeIdByServerId
-	 */
-	public function getByEntity(
-		int $entityId,
-		int $userId,
-		Entity\CheckList\Type $type,
-		array $nodeIdByServerId = [],
-	): Entity\CheckList
+	public function getByEntity(int $entityId, int $userId, Entity\CheckList\Type $type): Entity\CheckList
 	{
-		$dataClass = $this->resolveDataClass($type);
+		// todo: provider
+		/** @var CheckListFacade $dataClass */
+		$dataClass = match ($type)
+		{
+			Entity\CheckList\Type::Task => TaskCheckListFacade::class,
+			Entity\CheckList\Type::Template => TemplateCheckListFacade::class,
+		};
 
 		$items = $dataClass::getByEntityId($entityId);
 
 		$items = $dataClass::fillActionsForItems($entityId, $userId, $items);
 
 		$items = $this->fillVisibilityStateForItems($userId, $items);
-
-		if (!empty($nodeIdByServerId))
-		{
-			$items = $this->injectNodeIds($items, $nodeIdByServerId);
-		}
-
-		$items = $this->treeService->buildTree($items);
-
-		return $this->checkListMapper->mapToEntity($items);
-	}
-
-	public function getByEntityWithoutUserState(int $entityId, Entity\CheckList\Type $type): Entity\CheckList
-	{
-		$dataClass = $this->resolveDataClass($type);
-
-		$items = $dataClass::getByEntityId($entityId);
 
 		$items = $this->treeService->buildTree($items);
 
@@ -64,9 +46,17 @@ class CheckListProvider
 
 	public function merge(int $entityId, int $userId, array $checkLists, Entity\CheckList\Type $type): ?Nodes
 	{
-		$dataClass = $this->resolveDataClass($type);
+		$result = null;
 
-		$result = $dataClass::merge($entityId, $userId, $checkLists);
+		if ($type === Entity\CheckList\Type::Task)
+		{
+			$result = TaskCheckListFacade::merge($entityId, $userId, $checkLists);
+		}
+		elseif ($type === Entity\CheckList\Type::Template)
+		{
+			$result = TemplateCheckListFacade::merge($entityId, $userId, $checkLists);
+		}
+
 		if (
 			!$result
 			|| !$result->isSuccess()
@@ -78,36 +68,6 @@ class CheckListProvider
 		$traversedItems = $result->getData()['TRAVERSED_ITEMS'] ?? [];
 
 		return Nodes::createFromArray($traversedItems);
-	}
-
-	/**
-	 * @return class-string<CheckListFacade>
-	 */
-	private function resolveDataClass(Entity\CheckList\Type $type): string
-	{
-		// todo: provider
-		return match ($type)
-		{
-			Entity\CheckList\Type::Task => TaskCheckListFacade::class,
-			Entity\CheckList\Type::Template => TemplateCheckListFacade::class,
-		};
-	}
-
-	/**
-	 * @param array<int, string> $nodeIdByServerId
-	 */
-	private function injectNodeIds(array $items, array $nodeIdByServerId): array
-	{
-		return array_map(static function (array $item) use ($nodeIdByServerId): array
-		{
-			$serverId = (int)($item['ID'] ?? 0);
-			if (isset($nodeIdByServerId[$serverId]))
-			{
-				$item['NODE_ID'] = $nodeIdByServerId[$serverId];
-			}
-
-			return $item;
-		}, $items);
 	}
 
 	private function fillVisibilityStateForItems(int $currentUserId, array $items): array
@@ -130,7 +90,7 @@ class CheckListProvider
 		);
 
 		return array_map(
-			function($item) use ($options)
+			function($item) use ($options, $currentUserId)
 			{
 				$itemId = (int)$item['ID'];
 

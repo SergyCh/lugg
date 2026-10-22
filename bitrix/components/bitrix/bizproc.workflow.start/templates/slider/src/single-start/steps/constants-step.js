@@ -27,7 +27,6 @@ export class ConstantsStep extends StepWithErrors
 
 	#body: HTMLElement;
 	#form: HTMLFormElement;
-	#saveButton: Button;
 
 	#isConstantsTuned: boolean = false;
 	#originalFormData: FormData = null;
@@ -85,18 +84,7 @@ export class ConstantsStep extends StepWithErrors
 
 	#renderConstants(): HTMLElement
 	{
-		this.#form = renderBpForm(
-			FORM_NAME,
-			this.name,
-			this.#constants,
-			this.#documentType,
-			{
-				signedDocumentId: this.#signedDocumentId,
-				onSubmit: () => this.#handleSaveClick(this.#saveButton),
-				// the step head already renders this.name as a heading
-				titleLevel: null,
-			},
-		);
+		this.#form = renderBpForm(FORM_NAME, this.name, this.#constants, this.#documentType, null, this.#signedDocumentId);
 		Dom.append(this.renderErrors(), this.#form);
 		Dom.append(this.#renderSaveButton(), this.#form);
 
@@ -128,27 +116,21 @@ export class ConstantsStep extends StepWithErrors
 
 	#renderSaveButton(): HTMLElement
 	{
-		this.#saveButton = new Button({
-			text: Text.encode(Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_BUTTON_SAVE')),
-			size: ButtonSize.EXTRA_SMALL,
-			color: ButtonColor.SECONDARY,
-			props: { type: 'button' },
-			dataset: { testid: 'bizproc-ws-start-save-constants-btn' },
-			onclick: this.#handleSaveClick.bind(this),
-		});
-
-		return this.#saveButton.render();
+		return (
+			(new Button({
+				text: Text.encode(Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_BUTTON_SAVE')),
+				size: ButtonSize.EXTRA_SMALL,
+				color: ButtonColor.SECONDARY,
+				onclick: this.#handleSaveClick.bind(this),
+			}))
+				.render()
+		);
 	}
 
 	#handleSaveClick(button: Button)
 	{
-		if (button.isWaiting())
-		{
-			return;
-		}
-
 		button.setWaiting(true);
-		this.cleanErrors(this.#form);
+		this.cleanErrors();
 
 		const data = new FormData(this.#form);
 		data.set('templateId', this.#templateId);
@@ -161,7 +143,7 @@ export class ConstantsStep extends StepWithErrors
 				button.setWaiting(false);
 			})
 			.catch((response) => {
-				this.showErrors(response.errors, this.#form);
+				this.showErrors(response.errors);
 				button.setWaiting(false);
 			})
 		;

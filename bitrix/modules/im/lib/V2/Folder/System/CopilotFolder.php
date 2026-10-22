@@ -28,12 +28,7 @@ final class CopilotFolder extends SystemFolder
 
 	public function getTitleLangKey(): string
 	{
-		return 'IM_FOLDER_SYSTEM_COPILOT_MSGVER_1';
-	}
-
-	public function getTitleReplacements(): array
-	{
-		return ['#COPILOT_NAME#' => CopilotNameResolver::getInstance()->getName()];
+		return 'IM_FOLDER_SYSTEM_COPILOT';
 	}
 
 	public function isAvailable(int $userId): bool
@@ -43,9 +38,8 @@ final class CopilotFolder extends SystemFolder
 
 	public function getTitle(): string
 	{
-		$title = parent::getTitle();
+		$name = CopilotNameResolver::getInstance()->getName();
 
-		// Safety net for a locale with no phrase file or key; every shipped locale declares the phrase.
-		return $title !== '' ? $title : CopilotNameResolver::getInstance()->getName();
+		return $name !== '' ? $name : parent::getTitle();
 	}
 }

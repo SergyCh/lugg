@@ -7,11 +7,6 @@ export class Ajax
 		return ajax.runAction('intranet.v2.Otp.sendAuthSms', {});
 	}
 
-	static sendAuthEmail(): Promise
-	{
-		return ajax.runAction('intranet.v2.Otp.sendAuthEmail', {});
-	}
-
 	static sendMobilePush(channelTag: string): Promise
 	{
 		return ajax.runAction('intranet.v2.Otp.sendMobilePush', {
@@ -21,18 +16,21 @@ export class Ajax
 		});
 	}
 
-	static sendRequestRecoverAccess(): Promise
+	static sendRequestRecoverAccess(signedUserId: string): Promise
 	{
-		return ajax.runAction('intranet.v2.Otp.sendRequestRecoverAccess', {});
+		return ajax.runAction('intranet.v2.Otp.sendRequestRecoverAccess', {
+			data: {
+				signedUserId,
+			},
+		});
 	}
 
-	static getRequestRecoverAccessStatus(): Promise
+	static resetOtpSession(signedUserId: string): Promise
 	{
-		return ajax.runAction('intranet.v2.Otp.getRequestRecoverAccessStatus', {});
-	}
-
-	static resetOtpSession(): Promise
-	{
-		return ajax.runAction('intranet.v2.Otp.resetOtpSession', {});
+		return ajax.runAction('intranet.v2.Otp.resetOtpSession', {
+			data: {
+				signedUserId,
+			},
+		});
 	}
 }

@@ -11,8 +11,8 @@ $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_NOTIFY_MESSAGE_F"] = "Під'є
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_NOTIFY_MESSAGE_M"] = "Під'єднав вам поштову скриньку #EMAIL#.";
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_SUBJECT_F"] = "#AUTHOR# під'єднала вам поштову скриньку [URL=#LINK#]#EMAIL#[/URL].";
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_SUBJECT_M"] = "#AUTHOR# під'єднав вам поштову скриньку [URL=#LINK#]#EMAIL#[/URL].";
-$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_F"] = "Надала вам доступ до пошти #EMAIL#. Тепер ви можете переглядати й писати листи з цієї скриньки.<br/><br/><a target=\"_blank\" href=\"#VIEW_URL#\">Докладніше</a>";
-$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_M"] = "Надав вам доступ до пошти #EMAIL#. Тепер ви можете переглядати й писати листи з цієї скриньки.<br/><br/><a target=\"_blank\" href=\"#VIEW_URL#\">Докладніше</a>";
+$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_F"] = "Надала вам доступ до пошти #EMAIL#. Тепер ви можете переглядати й писати листи з цієї скриньки.";
+$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_M"] = "Надав вам доступ до пошти #EMAIL#. Тепер ви можете переглядати й писати листи з цієї скриньки.";
 $MESS["MAIL_NOTIFY_ACCESS_GRANTED_SUBJECT_F"] = "#AUTHOR# надала вам доступ до пошти #EMAIL#. Тепер ви можете переглядати й писати листи із цієї скриньки.";
 $MESS["MAIL_NOTIFY_ACCESS_GRANTED_SUBJECT_M"] = "#AUTHOR# надав вам доступ до пошти #EMAIL#. Тепер ви можете переглядати й писати листи із цієї скриньки.";
 $MESS["MAIL_NOTIFY_ACCESS_REVOKED_MESSAGE_F"] = "Закрила вам доступ до пошти #EMAIL#. Ви більше не можете переглядати й писати листи із цієї скриньки.";

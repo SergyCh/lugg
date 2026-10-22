@@ -29,7 +29,7 @@ class Member extends Controller
 			|| empty(Storage::instance()->getClientToken())
 		)
 		{
-			$this->addAvatarAccessDeniedError();
+			$this->addAccessDeniedError();
 			return [];
 		}
 
@@ -41,13 +41,13 @@ class Member extends Controller
 			;
 			if ($unsignedUid !== $uid)
 			{
-				$this->addAvatarAccessDeniedError();
+				$this->addAccessDeniedError();
 				return [];
 			}
 		}
 		catch (Main\Security\Sign\BadSignatureException $e)
 		{
-			$this->addAvatarAccessDeniedError();
+			$this->addAccessDeniedError();
 			return [];
 		}
 
@@ -73,11 +73,7 @@ class Member extends Controller
 		];
 	}
 
-	/**
-	 * Deliberately not the inherited addAccessDeniedError(): this endpoint is anonymous
-	 * (token-based, CORS only) and consumed by the sign service, so it must stay on HTTP 200.
-	 */
-	private function addAvatarAccessDeniedError(): void
+	private function addAccessDeniedError(): void
 	{
 		$this->addError(new Main\Error('Access denied.'));
 	}

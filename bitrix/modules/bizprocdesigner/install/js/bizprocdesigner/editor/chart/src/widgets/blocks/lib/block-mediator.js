@@ -1,42 +1,26 @@
-import { Runtime, Browser } from 'main.core';
-import { useHistory, useHighlightedBlocks, useBlockDiagram } from 'ui.block-diagram';
-import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
 import { toValue } from 'ui.vue3';
-import { type MenuItemOptions } from 'ui.vue3.components.menu';
-
-import { useAgentHighlightStore } from '../../../entities/ai-assistant/stores/agent-highlight-store';
+import { Runtime, Browser } from 'main.core';
 import { useAppStore } from '../../../entities/app';
+import { useCommonNodeSettingsStore } from '../../../entities/common-node-settings';
+import { useNodeSettingsStore, generateNextInputPortId } from '../../../entities/node-settings';
 import {
 	diagramStore as useDiagramStore,
 	useBufferStore,
-	isBlockActivated,
-	nodeTitleEditServices,
 } from '../../../entities/blocks';
-import { useCommonNodeSettingsStore } from '../../../entities/common-node-settings';
-import { useNodeSettingsStore, generateNextInputPortId, areNodeSettingsDirty } from '../../../entities/node-settings';
 import { useLoc } from '../../../shared/composables';
-import { textEditorServices } from '../../../shared/ui';
 import {
 	PORT_TYPES,
 	COMPLEX_NODE_PORT_LABELS,
+	BLOCK_TYPES,
 	BLOCK_TYPES_WITHOUT_SETTINGS,
 } from '../../../shared/constants';
-import { useNodeDataInspectorStore } from '../../../shared/stores/node-data-inspector-store';
-import { FocusAnchor, rescueFocus } from '../../../shared/utils/focus-rescue';
-import { useDefaultTitle } from '../../../features/catalog';
-import { useDataViewDefinitionStore } from '../../../features/data-view-editor';
-import { type Block, type BlockId, type Port } from '../../../shared/types';
-import { getContextMenuItemHtml } from './get-context-menu-item-html';
+import { useHistory, useHighlightedBlocks, useBlockDiagram } from 'ui.block-diagram';
+import type { MenuItemOptions } from 'ui.vue3.components.menu';
+import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
+import type { Block, BlockId, Port } from '../../../shared/types';
 
 const HIDE_SETTINGS_DELAY = 300;
 const DRAG_THRESHOLD = 5;
-const RENAME_NODE_TITLE_TEST_ID = 'bizprocdesigner-block-menu-rename';
-
-// withTransition: play the content change of the settings panel with a transition. Off by default,
-// so a click on a node and the context menu keep showing the settings instantly.
-type ShowNodeSettingsOptions = {
-	withTransition?: boolean;
-};
 
 export class BlockMediator
 {
@@ -45,20 +29,14 @@ export class BlockMediator
 	#appStore = null;
 	#commonNodeSettingsStore = null;
 	#complexNodeSettingsStore = null;
-	#dataViewDefinitionStore = null;
 	#blockDiagram = null;
-	#nodeInspectorStore = null;
 	#diagramStore = null;
 	#bufferStore = null;
 	#highlightedBlocks = null;
-	#agentHighlightStore = null;
-	#isMac = false;
+	#contextMenuItems = null;
 	#clickStartX = 0;
 	#clickStartY = 0;
-	// The show in flight, as a promise settled the moment it ends. Doubles as the guard against a
-	// second show over the first one: while it is there the panel is being replaced already.
-	#showInFlight = null;
-	#clearSelectionTimeout = null;
+	#isShowingSettings = false;
 
 	constructor()
 	{
@@ -67,13 +45,21 @@ export class BlockMediator
 		this.#appStore = useAppStore();
 		this.#commonNodeSettingsStore = useCommonNodeSettingsStore();
 		this.#complexNodeSettingsStore = useNodeSettingsStore();
-		this.#dataViewDefinitionStore = useDataViewDefinitionStore();
 		this.#diagramStore = useDiagramStore();
 		this.#blockDiagram = useBlockDiagram();
 		this.#bufferStore = useBufferStore();
-		this.#isMac = Browser.isMac();
+		const isMac = Browser.isMac();
+		this.#contextMenuItems = {
+			deleteBlock: {
+				text: this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_DELETE'),
+				shortcut: isMac ? '⌫' : 'Del',
+			},
+			copyBlock: {
+				text: this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_COPY'),
+				shortcut: isMac ? '⌘ С' : 'Ctrl-C',
+			},
+		};
 		this.#highlightedBlocks = useHighlightedBlocks();
-		this.#agentHighlightStore = useAgentHighlightStore();
 
 		this.#blockDiagram.hooks.startDragBlock.on((block) => {
 			const settingsBlockId = this.#commonNodeSettingsStore.block?.id
@@ -85,7 +71,6 @@ export class BlockMediator
 				this.#highlightedBlocks.add(settingsBlockId);
 			}
 		});
-		this.#nodeInspectorStore = useNodeDataInspectorStore();
 	}
 
 	isCurrentBlock(blockId: BlockId): boolean
@@ -113,9 +98,6 @@ export class BlockMediator
 
 	#resetSettingsState(): void
 	{
-		// The form living in the panel goes away with the state, so a focus left inside it must not
-		// fall through to <body>.
-		rescueFocus(FocusAnchor.settingsPanel);
 		this.#commonNodeSettingsStore.hideSettings();
 		this.#complexNodeSettingsStore.toggleVisibility(false);
 		this.#complexNodeSettingsStore.reset();
@@ -129,67 +111,69 @@ export class BlockMediator
 		}
 	}
 
-	/**
-	 * The show in flight as a promise settled the moment it ends, and null when the mediator is free.
-	 * Meant for a caller that can afford to wait its turn — the automatic series over the nodes an
-	 * agent has just added: a step of it refused by the guard below is lost for good, and the last of
-	 * those steps is the result of the build the user is waiting for. A click of the user asks nothing
-	 * of this and keeps taking the refusal, the way it always did.
-	 */
-	getShowInFlight(): ?Promise<void>
-	{
-		return this.#showInFlight;
-	}
-
-	async showNodeSettings(block: Block, options: ShowNodeSettingsOptions): Promise<boolean>
+	async showNodeSettings(block: Block): void
 	{
 		if (BLOCK_TYPES_WITHOUT_SETTINGS.includes(toValue(block).type))
 		{
 			this.hideAllSettings();
 
-			return false;
+			return;
 		}
 
-		if (this.#showInFlight !== null)
+		if (this.#isShowingSettings)
 		{
-			return false;
+			return;
 		}
 
-		let settleShow = null;
-		this.#showInFlight = new Promise((resolve) => {
-			settleShow = resolve;
-		});
+		this.#isShowingSettings = true;
 
 		try
 		{
-			// The serving panel is declared by the server, never derived from the block type or
-			// from the set of its properties; an absent marker keeps the legacy form.
-			if (toValue(block).node?.servedByUnifiedPanel === true)
+			const blockActivities = ['StateInitializationActivity', 'StateFinalizationActivity', 'EventDrivenActivity'];
+
+			if (blockActivities.includes(block.activity.Type))
 			{
-				return await this.showComplexNodeSettings(block, options);
+				await Runtime.loadExtension('sidepanel');
+				const url = `/bizprocdesigner/editor/?ID=${this.#diagramStore.templateId}&editBlock=${block.id}`;
+				window.BX.SidePanel.Instance.open(
+					url,
+					{
+						customLeftBoundary: 50,
+						allowChangeHistory: false,
+						cacheable: false,
+					},
+				);
+
+				return;
 			}
 
-			const isCommonNodeSettingsShown = await this.showCommonNodeSettings(block, options);
-			if (isCommonNodeSettingsShown)
+			const notReallyComplexBlock = [
+				'ForEachActivity',
+				'WhileActivity',
+				'IfElseBranchActivity',
+			];
+
+			if (block.type === BLOCK_TYPES.COMPLEX && !notReallyComplexBlock.includes(block.activity.Type))
 			{
-				this.#nodeInspectorStore.setBlock(block);
+				await this.showComplexNodeSettings(block);
+
+				return;
 			}
 
-			return isCommonNodeSettingsShown;
+			await this.showCommonNodeSettings(block);
 		}
 		finally
 		{
-			this.#showInFlight = null;
-			settleShow();
+			this.#isShowingSettings = false;
 		}
 	}
 
-	async showCommonNodeSettings(block: Block, options: ShowNodeSettingsOptions): Promise<boolean>
+	async showCommonNodeSettings(block: Block): void
 	{
 		const shouldSwitch = await this.#shouldSwitchToBlock();
 		if (!shouldSwitch)
 		{
-			return false;
+			return;
 		}
 
 		if (!this.#commonNodeSettingsStore.isVisible)
@@ -198,57 +182,36 @@ export class BlockMediator
 			this.#appStore.showRightPanel();
 		}
 
-		await useDefaultTitle().waitForCatalog();
-		this.#commonNodeSettingsStore.showSettings(block, options);
-		this.#nodeInspectorStore.setBlock(block);
-
-		return true;
+		this.#commonNodeSettingsStore.showSettings(block);
 	}
 
-	async showComplexNodeSettings(block: Block, options: ShowNodeSettingsOptions): Promise<boolean>
+	async showComplexNodeSettings(block: Block): void
 	{
 		const shouldSwitch = await this.#shouldSwitchToBlock();
 		if (!shouldSwitch)
 		{
-			return false;
+			return;
 		}
 
-		if (this.#complexNodeSettingsStore.isShown)
-		{
-			// The load takes down the header, the tabs, the content and the footer at once, so a focus
-			// left inside them would land on <body>. Whoever asked for the show, the user working in
-			// the panel that is being replaced keeps a place to stand. The branch below replaces the
-			// state instead, and rescues the focus itself.
-			rescueFocus(FocusAnchor.settingsPanel);
-		}
-		else
+		if (!this.#complexNodeSettingsStore.isShown)
 		{
 			this.#resetSettingsState();
 			this.#appStore.showRightPanel();
 			this.#complexNodeSettingsStore.toggleVisibility(true);
 		}
 
-		this.#nodeInspectorStore.setBlock(block);
-
-		await this.#complexNodeSettingsStore.fetchNodeSettings(
-			block,
-			useDefaultTitle().resolveDefaultTitle(block.activity),
-			options,
-		);
-
-		return true;
+		await this.#complexNodeSettingsStore.fetchNodeSettings(block);
 	}
 
 	#areComplexNodeSettingsDirty(block: Block): boolean
 	{
-		const { ports, nodeSettings, prevSavedNodeSettings } = this.#complexNodeSettingsStore;
+		const { ports, nodeSettings } = this.#complexNodeSettingsStore;
+		const { title, description } = nodeSettings;
+		const blockDescription = block.activity.Properties.EditorComment ?? '';
 
-		return areNodeSettingsDirty({
-			nodeSettings,
-			prevSavedNodeSettings,
-			ports,
-			blockPorts: block.ports,
-		});
+		return ports.length !== block.ports.length
+			|| title.trim() !== block.node.title.trim()
+			|| description.trim() !== blockDescription.trim();
 	}
 
 	getCtxMenuItemShowSettings(block: Block): MenuItemOptions
@@ -260,31 +223,13 @@ export class BlockMediator
 		};
 	}
 
-	getCtxMenuItemToggleActivation(block: Block): MenuItemOptions
-	{
-		const isActivated = isBlockActivated(block);
-
-		return {
-			id: 'toggleActivation',
-			text: isActivated
-				? this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_DEACTIVATE')
-				: this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_ACTIVATE'),
-			onclick: () => {
-				this.#diagramStore.toggleBlockActivation(block.id);
-			},
-		};
-	}
-
 	getCtxMenuItemDeleteBlock(block: Block): MenuItemOptions
 	{
 		const itemId = 'deleteBlock';
 
 		return {
 			id: itemId,
-			html: getContextMenuItemHtml(
-				this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_DELETE'),
-				this.#isMac ? '⌫' : 'Del',
-			),
+			html: this.#getMenuItemHtml(itemId),
 			onclick: () => {
 				const isCurrentComplexBlock = this.isCurrentComplexBlock(block.id);
 				this.hideCurrentBlockSettings(block.id);
@@ -294,38 +239,15 @@ export class BlockMediator
 				}
 
 				this.#blockDiagram.deleteBlockById(block.id);
+				this.#history.makeSnapshot();
 			},
 		};
 	}
 
 	getCommonBlockMenuOptions(block: Block): Array<MenuItemOptions>
 	{
-		if (this.#diagramStore.isWriteLocked)
-		{
-			return [
-				this.getCtxMenuItemShowSettings(block),
-				this.getCtxMenuItemCopyBlock(block),
-			];
-		}
-
 		return [
 			this.getCtxMenuItemShowSettings(block),
-			this.getCtxMenuItemToggleActivation(block),
-			this.getCtxMenuItemCopyBlock(block),
-			this.getCtxMenuItemDeleteBlock(block),
-		];
-	}
-
-	getSettingsBlockMenuOptions(block: Block): Array<MenuItemOptions>
-	{
-		if (this.#diagramStore.isWriteLocked)
-		{
-			return [
-				this.getCtxMenuItemCopyBlock(block),
-			];
-		}
-
-		return [
 			this.getCtxMenuItemCopyBlock(block),
 			this.getCtxMenuItemDeleteBlock(block),
 		];
@@ -337,10 +259,7 @@ export class BlockMediator
 
 		return {
 			id: itemId,
-			html: getContextMenuItemHtml(
-				this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_COPY'),
-				this.#isMac ? '⌘ C' : 'Ctrl-C',
-			),
+			html: this.#getMenuItemHtml(itemId),
 			onclick: (): void => {
 				this.#bufferStore.setBufferContent({
 					blocks: [block],
@@ -349,39 +268,8 @@ export class BlockMediator
 			},
 		};
 	}
-	getCtxMenuItemEditFrameContent(blockId: BlockId): MenuItemOptions
-	{
-		const itemId = 'editFrameContent';
 
-		return {
-			id: itemId,
-			html: getContextMenuItemHtml(
-				this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_FRAME_ITEM_EDIT'),
-				this.#isMac ? '⌘ E' : 'Ctrl-E',
-			),
-			onclick: (): void => {
-				textEditorServices
-					.get(blockId)
-					.onEdit();
-			},
-		};
-	}
-
-	getCtxMenuItemRenameNodeTitle(blockId: BlockId): MenuItemOptions
-	{
-		return {
-			id: 'renameNodeTitle',
-			text: this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_FRAME_ITEM_RENAME'),
-			dataset: { testid: RENAME_NODE_TITLE_TEST_ID },
-			onclick: (): void => {
-				nodeTitleEditServices
-					.get(blockId)
-					.startEdit();
-			},
-		};
-	}
-
-	addComplexBlockPort(block: Block, title: string): ?string
+	addComplexBlockPort(block: Block, title: string): void
 	{
 		let portId = '';
 		const isRelationPort = `${title[0]}${title[1]}` === COMPLEX_NODE_PORT_LABELS.relation;
@@ -411,7 +299,7 @@ export class BlockMediator
 		const isPortExists = block.ports.some((port) => port.title === title);
 		if (isPortExists)
 		{
-			return block.ports.find((port) => port.title === title)?.id ?? null;
+			return;
 		}
 
 		this.#diagramStore.setPorts(block.id, [
@@ -423,10 +311,6 @@ export class BlockMediator
 				position: 'left',
 			},
 		]);
-
-		this.#history.makeSnapshot();
-
-		return portId;
 	}
 
 	addAuxPort(block: Block, title: string): void
@@ -456,8 +340,6 @@ export class BlockMediator
 				position: 'bottom',
 			},
 		]);
-
-		this.#history.makeSnapshot();
 	}
 
 	getComplexBlockPorts(block: Block): Array<Port>
@@ -485,6 +367,7 @@ export class BlockMediator
 		if (complexBlock && nodeSettings)
 		{
 			this.#complexNodeSettingsStore.discardFormSettings();
+			this.#diagramStore.updateNodeTitle(complexBlock, nodeSettings.title);
 		}
 
 		if (shouldHide)
@@ -519,11 +402,6 @@ export class BlockMediator
 		});
 	}
 
-	#closeTableSettings(): void
-	{
-		this.#dataViewDefinitionStore.close();
-	}
-
 	async #shouldSwitchToBlock(): Promise<boolean>
 	{
 		const { block: complexBlock } = this.#complexNodeSettingsStore;
@@ -536,7 +414,6 @@ export class BlockMediator
 		if (!areComplexNodeSettingsDirty)
 		{
 			this.resetComplexBlockSettings(false);
-			this.#closeTableSettings();
 
 			return true;
 		}
@@ -545,10 +422,23 @@ export class BlockMediator
 		if (!shouldStay)
 		{
 			this.resetComplexBlockSettings(false);
-			this.#closeTableSettings();
 		}
 
 		return !shouldStay;
+	}
+
+	#getMenuItemHtml(itemId: string): string
+	{
+		return `
+			<span class="editor-chart-block-control-menu-item">
+				${this.#contextMenuItems[itemId].text}
+				<span class="editor-chart-block-control-menu-item__action-code">
+					<span class="editor-chart-block-control-menu-item__action-code_text">
+						${this.#contextMenuItems[itemId].shortcut}
+					</span>
+				</span>
+			</span>
+		`;
 	}
 
 	syncSettingsWithDiagram(): void
@@ -582,28 +472,18 @@ export class BlockMediator
 			return;
 		}
 
-		// A click is told from a drag the way the editor has always told them apart: by the distance
-		// between the press and the release. The highlight rides on that same verdict instead of
-		// growing a second one of its own.
-		const delta = Math.hypot(event.clientX - this.#clickStartX, event.clientY - this.#clickStartY);
-		const isDrag = delta > DRAG_THRESHOLD;
-
-		// A click puts the agent highlight out whatever the handler does next: neither a group
-		// selection nor an already open settings panel makes the node any less clicked.
-		if (!isDrag)
-		{
-			this.#agentHighlightStore.dismiss(block.id);
-		}
-
 		const isGroupSelected = this.#highlightedBlocks.highlitedBlockIds.value.length > 1;
 		if (isGroupSelected)
 		{
 			return;
 		}
 
+		const delta = Math.hypot(event.clientX - this.#clickStartX, event.clientY - this.#clickStartY);
+		const isDrag = delta > DRAG_THRESHOLD;
+
 		if (isDrag && !this.isAnySettingsOpen())
 		{
-			this.#scheduleSelectionClear(block.id);
+			this.#highlightedBlocks.clear();
 
 			return;
 		}
@@ -624,36 +504,8 @@ export class BlockMediator
 		{
 			return;
 		}
-
-		this.#cancelSelectionClear();
 		this.#clickStartX = event.clientX;
 		this.#clickStartY = event.clientY;
-	}
-
-	#scheduleSelectionClear(blockId: BlockId): void
-	{
-		this.#cancelSelectionClear();
-		// A microtask can run before the document-level mouseup listener commits the drag.
-		this.#clearSelectionTimeout = setTimeout(() => {
-			this.#clearSelectionTimeout = null;
-			const selectedIds = this.#highlightedBlocks.highlitedBlockIds.value;
-
-			if (selectedIds.length === 1 && selectedIds[0] === blockId)
-			{
-				this.#highlightedBlocks.clear();
-			}
-		}, 0);
-	}
-
-	#cancelSelectionClear(): void
-	{
-		if (this.#clearSelectionTimeout === null)
-		{
-			return;
-		}
-
-		clearTimeout(this.#clearSelectionTimeout);
-		this.#clearSelectionTimeout = null;
 	}
 
 	isAnySettingsOpen(): boolean

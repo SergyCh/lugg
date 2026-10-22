@@ -1,6 +1,6 @@
 "use strict";
 
-let REVISION = 27; // api version - sync with im/lib/revision.php
+let REVISION = 24; // api version - sync with im/lib/revision.php
 
 /* Recent list API */
 let ChatDialog = {

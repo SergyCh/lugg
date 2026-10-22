@@ -275,10 +275,7 @@ class TrackedObject extends BaseObject
 			return null;
 		}
 
-		return $this->extendExternalLinkResponse(
-			$this->generateExternalLink($object->getFile()),
-			$object,
-		);
+		return $this->generateExternalLink($object->getFile());
 	}
 
 	public function disableExternalLinkAction(Disk\Document\TrackedObject $object)
@@ -288,22 +285,7 @@ class TrackedObject extends BaseObject
 
 	public function getExternalLinkAction(Disk\Document\TrackedObject $object)
 	{
-		return $this->extendExternalLinkResponse(
-			$this->getExternalLink($object->getFile()),
-			$object,
-		);
-	}
-
-	private function extendExternalLinkResponse(?array $result, Disk\Document\TrackedObject $object): ?array
-	{
-		if ($result === null)
-		{
-			return null;
-		}
-
-		$result['externalLink']['supportsSharingAccessPopup'] = $object->getFile()->supportsUnifiedLink();
-
-		return $result;
+		return $this->getExternalLink($object->getFile());
 	}
 
 	public function downloadAction(Disk\Document\TrackedObject $object)

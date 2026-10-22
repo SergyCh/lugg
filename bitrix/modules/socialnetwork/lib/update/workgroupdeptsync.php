@@ -18,11 +18,11 @@ final class WorkgroupDeptSync extends Stepper
 
 	protected static $moduleId = 'socialnetwork';
 
-	public static function getUsers($workgroupId, bool $useCache = true)
+	public static function getUsers($workgroupId)
 	{
 		static $cache = [];
 
-		if ($useCache && isset($cache[$workgroupId]))
+		if (isset($cache[$workgroupId]))
 		{
 			return $cache[$workgroupId];
 		}
@@ -84,7 +84,6 @@ final class WorkgroupDeptSync extends Stepper
 				'=GROUP_ID' => (int) ($groupFields['ID'] ?? 0),
 				'@ROLE' => UserToGroupTable::getRolesMember(),
 				'=AUTO_MEMBER' => 'Y',
-				'!=INITIATED_BY_TYPE' => UserToGroupTable::INITIATED_BY_STRUCTURE,
 			],
 			'select' => [ 'ID', 'USER_ID' ]
 		]);
@@ -113,10 +112,7 @@ final class WorkgroupDeptSync extends Stepper
 			'OLD_RELATIONS' => $oldRelationList,
 		];
 
-		if ($useCache)
-		{
-			$cache[$workgroupId] = $result;
-		}
+		$cache[$workgroupId] = $result;
 
 		return $result;
 	}

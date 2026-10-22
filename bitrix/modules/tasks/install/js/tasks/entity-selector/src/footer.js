@@ -34,54 +34,17 @@ export default class Footer extends DefaultFooter
 		return [...this.dialog.entities.values()][0].options.isFullListOpenable === true;
 	}
 
-	#handleClickOpenerAllTags(data): void
-	{
-		const {
-			userId,
-			taskId,
-			groupId,
-		} = data;
-
-		const queryGroup = groupId ? '?GROUP_ID=' + groupId : '';
-		const url = '/company/personal/user/' + userId + '/tasks/tags/' + queryGroup;
-
-		BX.SidePanel.Instance.open(
-			url,
-			{
-				width: 1000,
-				requestMethod: 'post',
-				requestParams: {
-					taskId,
-				},
-			},
-		);
-	}
-
-	#handleClickOpenerAllTemplates(data): void
-	{
-		const {
-			userId,
-		} = data;
-		const url = `/company/personal/user/${userId}/tasks/templates/`;
-
-		BX.SidePanel.Instance.open(
-			url,
-			{
-				newWindowLabel: false,
-				copyLinkLabel: false,
-			},
-		);
-	}
-
 	#renderTasksTagFooter(): HTMLElement
 	{
-		return this.cache.remember('content', () => {
-			const data = {
-				userId: this.userId,
-				taskId: this.taskId,
-				groupId: this.groupId,
-			};
+		let url = '/company/personal/user/' + this.userId + '/tasks/tags/';
+		const task = this.taskId;
+		const group = this.groupId;
+		if (group !== 0)
+		{
+			url = '/company/personal/user/' + this.userId + '/tasks/tags/?GROUP_ID=' + group;
+		}
 
+		return this.cache.remember('content', () => {
 			return Tag.render`
 				<div class="tags-widget-custom-footer">
 					<a class="ui-selector-footer-link ui-selector-footer-link-add"  
@@ -93,8 +56,17 @@ export default class Footer extends DefaultFooter
 							${Loc.getMessage('TASKS_ENTITY_SELECTOR_TAG_FOOTER_OR')}
 					</span>
 					<a
-						class="ui-selector-footer-link"
-						onclick="${() => this.#handleClickOpenerAllTags(data)}"
+						class="ui-selector-footer-link" 
+						onclick="BX.SidePanel.Instance.open(
+							\'${url}\',
+							{
+								width: 1000,
+								requestMethod: 'post',
+								requestParams: {
+									taskId: ${task},
+								},
+							}
+						)"
 					>
 							${Loc.getMessage('TASKS_ENTITY_SELECTOR_TAG_FOOTER_GET_TAG_SLIDER')}
 					</a>
@@ -105,14 +77,18 @@ export default class Footer extends DefaultFooter
 
 	#renderAllTemplateOpener(): HTMLElement | null
 	{
-		const data = {
-			userId: this.userId,
-		};
+		const url = `/company/personal/user/${this.userId}/tasks/templates/`;
 
 		return Tag.render`
 			<a
-				class="ui-selector-footer-link${this.options.canCreateTemplate ? ' ui-selector-footer-link_separated' : ''}"
-				onclick="${() => this.#handleClickOpenerAllTemplates(data)}"
+				class="ui-selector-footer-link ui-selector-footer-link_separated"
+				onclick="BX.SidePanel.Instance.open(
+					\'${url}\',
+					{
+						newWindowLabel: false,
+						copyLinkLabel: false,
+					}
+				)"
 			>
 				${Loc.getMessage('TASKS_ENTITY_SELECTOR_TEMPLATE_FOOTER_OPEN_ALL_TEMPLATES')}
 			</a>
@@ -121,19 +97,16 @@ export default class Footer extends DefaultFooter
 
 	#renderTasksTemplateFooter(): HTMLElement | null
 	{
-		const isFullListOpenable = this.#isFooterAllTemplates();
-		if (!this.options.canCreateTemplate && !isFullListOpenable)
+		if (!this.options.canCreateTemplate)
 		{
 			return null;
 		}
 
 		return Tag.render`
-			${this.options.canCreateTemplate && Tag.render`
-				<a class="ui-selector-footer-link ui-selector-footer-link-add" href="${this.options.templateAddUrl}">
-					${Loc.getMessage('TASKS_ENTITY_SELECTOR_TEMPLATE_FOOTER_CREATE_TEMPLATE')}
-				</a>
-			`}
-			${isFullListOpenable && this.#renderAllTemplateOpener()}
+			<a class="ui-selector-footer-link ui-selector-footer-link-add" href="${this.options.templateAddUrl}">
+				${Loc.getMessage('TASKS_ENTITY_SELECTOR_TEMPLATE_FOOTER_CREATE_TEMPLATE')}
+			</a>
+			${this.#isFooterAllTemplates() && this.#renderAllTemplateOpener()}
 		`;
 	}
 }

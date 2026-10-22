@@ -40,7 +40,7 @@ else
 $request = HttpContext::getCurrent()->getRequest();
 $isSlider = $request->get('IFRAME') === 'Y';
 
-if ($vibe->canCreate())
+if ($vibe->canEdit())
 {
 	$template = $request->get('tpl');
 	$notRedirectToEdit = ($request->get('no_redirect') === 'Y') ? 'Y' : 'N';

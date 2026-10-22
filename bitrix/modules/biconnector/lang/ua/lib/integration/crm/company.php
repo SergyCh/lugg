@@ -58,3 +58,4 @@ $MESS["CRM_BIC_COMPANY_FIELD_UTM_SOURCE"] = "Рекламне джерело (ut
 $MESS["CRM_BIC_COMPANY_FIELD_UTM_TERM"] = "Рекламний термін (utm_term)";
 $MESS["CRM_BIC_COMPANY_FIELD_WEB"] = "URL (множ.)";
 $MESS["CRM_BIC_COMPANY_TABLE"] = "Компанія";
+$MESS["CRM_BIC_COMPANY_TABLE_DESCRIPTION_FULL"] = "Набір містить основні дані про компанії: їхні назви, сфери діяльності, реквізити та інформацію про співробітників, які в них працюють.";

@@ -723,10 +723,8 @@
 	height: calc(100% - 34px);
 }
 
-@supports (scrollbar-gutter: stable) {
-	.bx-im-component-call-right-chat .bx-ui-smiles-elements-wrap {
-		scrollbar-gutter: stable;
-	}
+.bx-im-component-call-right-chat .bx-ui-smiles-elements-wrap {
+	scrollbar-gutter: stable;
 }
 
 .bx-im-component-call-right-chat ::-webkit-scrollbar {
@@ -1626,10 +1624,8 @@
 	z-index: 100;
 }
 
-@supports selector(:has(*)) {
-	.bx-im-application-call-mobile-state .bx-im-component-call-left-preparation:has(.bx-im-component-call-video-step-container) {
-		max-height: min(800px, calc(100% - 250px));
-	}
+.bx-im-application-call-mobile-state .bx-im-component-call-left-preparation:has(.bx-im-component-call-video-step-container){
+	max-height: min(800px, calc(100% - 250px));
 }
 
 .bx-im-application-call-mobile-state .bx-im-component-call-check-devices-camera-no-video {

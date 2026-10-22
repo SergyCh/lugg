@@ -1,7 +1,9 @@
 <?php
 use Bitrix\Disk\Configuration;
+use Bitrix\Disk\Driver;
 use Bitrix\Disk\Internals\BaseComponent;
 use Bitrix\Disk\Document\DocumentHandler;
+use Bitrix\Disk\Uf\LocalDocumentController;
 use Bitrix\Disk\Ui\FileAttributes;
 use Bitrix\Main\Localization\Loc;
 
@@ -105,7 +107,7 @@ class CDiskUfVersionComponent extends BaseComponent
 			}
 
 			$sourceUri = new \Bitrix\Main\Web\Uri($urlManager->getUrlUfController('download', array('attachedId' => $attachedModel->getId())));
-			$attr = FileAttributes::buildByFileId($attachedModel->getFileId(), $sourceUri, $file, $version)
+			$attr = FileAttributes::buildByFileId($attachedModel->getFileId(), $sourceUri, $file)
 				->setObjectId($attachedModel->getObjectId())
 				->setAttachedObjectId($attachedModel->getId())
 				->setVersionId($attachedModel->getVersionId())
@@ -125,6 +127,47 @@ class CDiskUfVersionComponent extends BaseComponent
 				])
 			;
 
+			if ($versionData['CAN_UPDATE'] && $versionData['EDITABLE'])
+			{
+				if ($file->supportsUnifiedLink())
+				{
+					$editUnifiedLink = $urlManager->getUnifiedEditLink($file, [
+						'versionId' => $attachedModel->getVersionId(),
+						'attachedId' => $attachedModel->getId(),
+					]);
+					$attr->addAction([
+						'type' => 'edit',
+						'buttonIconClass' => ' ',
+						'action' => "BX.Disk.Viewer.Actions.openUnifiedLink",
+						'params' => [
+							'unifiedLinkToOpen' => $editUnifiedLink,
+						],
+					]);
+				}
+				else
+				{
+					$documentName = \CUtil::JSEscape($version->getName());
+					$items = [];
+					foreach ($this->getDocumentHandlersForEditingFile() as $handlerData)
+					{
+						$items[] = [
+							'text' => $handlerData['name'],
+							'onclick' => "BX.Disk.Viewer.Actions.runActionEdit({name: '{$documentName}', attachedObjectId: {$attachedModel->getId()}, serviceCode: '{$handlerData['code']}'})",
+						];
+					}
+					$attr->addAction([
+						'type' => 'edit',
+						'buttonIconClass' => ' ',
+						'action' => 'BX.Disk.Viewer.Actions.runActionDefaultEdit',
+						'params' => [
+							'attachedObjectId' => $attachedModel->getId(),
+							'name' => $documentName,
+							'dependsOnService' => $items ? null : LocalDocumentController::getCode(),
+						],
+						'items' => $items,
+					]);
+				}
+			}
 			$versionData['ATTRIBUTES_FOR_VIEWER'] = $attr;
 
 
@@ -135,4 +178,43 @@ class CDiskUfVersionComponent extends BaseComponent
 		return $versions;
 	}
 
+	/**
+	 * @return \Bitrix\Disk\Document\DocumentHandler[]
+	 */
+	private function listCloudHandlersForCreatingFile()
+	{
+		if (!\Bitrix\Disk\Configuration::canCreateFileByCloud())
+		{
+			return array();
+		}
+
+		$list = array();
+		$documentHandlersManager = Driver::getInstance()->getDocumentHandlersManager();
+		foreach ($documentHandlersManager->getHandlers() as $handler)
+		{
+			if ($handler instanceof \Bitrix\Disk\Document\Contract\FileCreatable)
+			{
+				$list[] = $handler;
+			}
+		}
+
+		return $list;
+	}
+
+	private function getDocumentHandlersForEditingFile()
+	{
+		$handlers = [];
+		foreach ($this->listCloudHandlersForCreatingFile() as $handler)
+		{
+			$handlers[] = [
+				'code' => $handler::getCode(),
+				'name' => $handler::getName(),
+			];
+		}
+
+		return array_merge($handlers, [[
+			'code' => LocalDocumentController::getCode(),
+			'name' => LocalDocumentController::getName(),
+		]]);
+	}
 }

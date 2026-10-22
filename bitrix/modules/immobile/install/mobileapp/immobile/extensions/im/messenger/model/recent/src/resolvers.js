@@ -16,16 +16,9 @@ jn.define('im/messenger/model/recent/resolvers', (require, exports, module) => {
 	 * @param {Set<DialogId>} baseIds
 	 * @param {MessengerStore<RecentMessengerModel>['rootGetters']} rootGetters
 	 * @param {number} [parentChatId]
-	 * @param {SectionRecentValue|null} [recentSection]
 	 * @returns {Set<DialogId>}
 	 */
-	function resolveUnreadFilter(
-		tabId,
-		baseIds,
-		rootGetters,
-		parentChatId = ROOT_PARENT_CHAT_ID,
-		recentSection = null,
-	)
+	function resolveUnreadFilter(tabId, baseIds, rootGetters, parentChatId = ROOT_PARENT_CHAT_ID)
 	{
 		const result = new Set();
 		const getByChatId = rootGetters['counterModel/getByChatId'];
@@ -59,13 +52,7 @@ jn.define('im/messenger/model/recent/resolvers', (require, exports, module) => {
 		const counterMarkedAsUnread = rootGetters['counterModel/getCounterMarkedAsUnread']();
 		for (const counterModel of counterMarkedAsUnread)
 		{
-			if (counterModel?.isMuted)
-			{
-				continue;
-			}
-
-			const section = recentSection ?? RecentTabByNavigationTab[tabId];
-			if (!counterModel?.recentSections.includes(section))
+			if (!counterModel?.recentSections.includes(RecentTabByNavigationTab[tabId]))
 			{
 				continue;
 			}

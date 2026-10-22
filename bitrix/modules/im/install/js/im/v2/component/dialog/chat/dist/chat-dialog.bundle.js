@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, main_core, main_core_events, main_popup, pull_vue3_status, im_v2_application_core, im_v2_component_elements_guestNamePopup, im_v2_component_entitySelector, im_v2_component_messageList, im_v2_const, im_v2_lib_guest, im_v2_lib_access, im_v2_lib_analytics, im_v2_lib_call, im_v2_lib_feature, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_permission, im_v2_provider_service_chat, im_v2_provider_service_message, im_v2_lib_rest, im_v2_lib_channel, im_v2_lib_demo, im_v2_lib_animation, im_v2_lib_counter, im_v2_lib_parser, im_v2_component_elements_avatar, im_v2_lib_quote, im_v2_lib_utils, im_v2_component_elements_popup) {
+(function (exports, main_core, main_core_events, main_popup, pull_vue3_status, im_v2_component_entitySelector, im_v2_component_messageList, im_v2_const, im_v2_lib_access, im_v2_lib_analytics, im_v2_lib_call, im_v2_lib_feature, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_permission, im_v2_provider_service_chat, im_v2_provider_service_message, im_v2_application_core, im_v2_lib_rest, im_v2_lib_channel, im_v2_lib_demo, im_v2_lib_animation, im_v2_lib_counter, im_v2_lib_parser, im_v2_component_elements_avatar, im_v2_lib_quote, im_v2_lib_utils, im_v2_component_elements_popup) {
 	'use strict';
 
 	const DEBOUNCE_TIME = 50;
@@ -105,38 +105,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		}
 	}
 
-	// a position further than this from the one we wrote ourselves was set by someone else
-	const EXTERNAL_SCROLL_TOLERANCE = 1;
-
-	// handed to Animation in place of the element, so every animated write goes through here
-	class ProgrammaticScrollPosition {
-		#container;
-		#lastWritten = null;
-		constructor(container) {
-			this.#container = container;
-		}
-
-		// the browser clamps the write, so the value is read back rather than remembered as asked for
-		set scrollTop(value) {
-			this.#container.scrollTop = value;
-			this.#lastWritten = this.#container.scrollTop;
-		}
-		get scrollTop() {
-			return this.#container.scrollTop;
-		}
-		forget() {
-			this.#lastWritten = null;
-		}
-		wasMovedByOthers() {
-			if (this.#lastWritten === null) {
-				return false;
-			}
-			return Math.abs(this.#container.scrollTop - this.#lastWritten) > EXTERNAL_SCROLL_TOLERANCE;
-		}
-	}
-
 	const EVENT_NAMESPACE = 'BX.Messenger.v2.Dialog.ScrollManager';
-	const BOTTOM_POSITION_THRESHOLD = 40;
 	class ScrollManager extends main_core_events.EventEmitter {
 		isScrolling = false;
 		currentScroll = 0;
@@ -144,29 +113,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		chatIsScrolledUp = false;
 		scrollButtonClicked = false;
 		startScrollNeeded = true;
-		#resizeObserver = null;
-		#lastContainerHeight = 0;
-		#activeAnimation = null;
-		#resolveActiveScroll = null;
-		#animatingToBottom = false;
-		#programmaticPosition = null;
-		#clearScrollFlagFrameId = null;
-
-		// The scroll-pin spacer occupies the physical bottom of the container, so "bottom" is always
-		// measured without it. The spacer outlives an active pin, hence the height is read live.
-		#scrollPinHooks = {
-			getSpacerHeight: () => 0,
-			isPinActive: () => false,
-			onContainerHeightChange: () => {}
-		};
-		#userLeftBottom = false;
-
-		// The start scroll positions the feed once, on a chat nobody has scrolled yet, and the position
-		// it chooses is not "near the bottom" in the sense the stick-to-bottom guard means: a container
-		// shrinking in the same frame must not drag the feed off the New messages mark. Stays null
-		// until a start scroll actually moves the feed, and describes nothing once the user has moved
-		// away from it.
-		#startScrollPosition = null;
 		static events = {
 			onScrollTriggerUp: 'onScrollTriggerUp',
 			onScrollTriggerDown: 'onScrollTriggerDown',
@@ -177,131 +123,36 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			messageBottom: 'messageBottom',
 			messageCenter: 'messageCenter'
 		};
-		static FLOATING_DATE_OFFSET = 52;
 		constructor() {
 			super();
 			this.setEventNamespace(EVENT_NAMESPACE);
 		}
 		setContainer(container) {
 			this.container = container;
-			this.#programmaticPosition = new ProgrammaticScrollPosition(container);
-		}
-		setScrollPinHooks(hooks) {
-			this.#scrollPinHooks = hooks;
-		}
-		#contentScrollHeight() {
-			return this.container.scrollHeight - this.#scrollPinHooks.getSpacerHeight();
-		}
-		observeResize() {
-			if (this.#resizeObserver || !this.container) {
-				return;
-			}
-			this.#lastContainerHeight = this.container.clientHeight;
-			this.#resizeObserver = new ResizeObserver(this.#handleContainerResize);
-			this.#resizeObserver.observe(this.container);
-		}
-		destroy() {
-			this.cancelAnimatedScroll();
-			if (this.#clearScrollFlagFrameId !== null) {
-				cancelAnimationFrame(this.#clearScrollFlagFrameId);
-				this.#clearScrollFlagFrameId = null;
-			}
-			this.#resizeObserver?.disconnect();
-			this.#resizeObserver = null;
-		}
-		#handleContainerResize = () => {
-			const newHeight = this.container.clientHeight;
-			const heightDecreased = newHeight < this.#lastContainerHeight;
-			this.#lastContainerHeight = newHeight;
-			if (this.#scrollPinHooks.isPinActive()) {
-				this.#scrollPinHooks.onContainerHeightChange();
-				return;
-			}
-			if (!heightDecreased || !this.#shouldStickToBottomOnResize()) {
-				return;
-			}
-			this.scrollToBottom();
-		};
-
-		// The resize itself changes the geometry (a shrunk container, rewrapped text), so only state
-		// taken on the last gesture describes a position the user actually chose.
-		#shouldStickToBottomOnResize() {
-			if (this.#holdsStartScrollPosition()) {
-				return false;
-			}
-			return !this.chatIsScrolledUp && !this.#hasUserLeftBottom();
-		}
-		#holdsStartScrollPosition() {
-			return this.#startScrollPosition !== null && this.container.scrollTop === this.#startScrollPosition;
-		}
-
-		// Called once the start-scroll chain is through: a chain that found nothing to scroll to, or one
-		// whose write the browser clamped to the position already on screen, leaves the feed where it
-		// was and has no position to protect.
-		markStartScrollPosition(positionBeforeStartScroll) {
-			const position = this.container.scrollTop;
-			this.#startScrollPosition = position === positionBeforeStartScroll ? null : position;
 		}
 		onScroll(event) {
-			if (!event.target) {
+			if (this.isScrolling || !event.target) {
 				return;
 			}
 			this.currentScroll = event.target.scrollTop;
 			const isScrollingDown = this.lastScroll < this.currentScroll;
 			const isScrollingUp = !isScrollingDown;
-			if (!this.isScrolling) {
-				if (isScrollingUp) {
-					this.scrollButtonClicked = false;
-				}
-				const SCROLLING_THRESHOLD = 1500;
-				const leftSpaceBottom = event.target.scrollHeight - event.target.scrollTop - event.target.clientHeight;
-				if (isScrollingDown && this.isStartScrollCompleted() && leftSpaceBottom < SCROLLING_THRESHOLD) {
-					this.emit(ScrollManager.events.onScrollTriggerDown);
-				} else if (isScrollingUp && this.currentScroll <= SCROLLING_THRESHOLD) {
-					this.emit(ScrollManager.events.onScrollTriggerUp);
-				}
+			if (isScrollingUp) {
+				this.scrollButtonClicked = false;
+			}
+			const SCROLLING_THRESHOLD = 1500;
+			const leftSpaceBottom = event.target.scrollHeight - event.target.scrollTop - event.target.clientHeight;
+			if (isScrollingDown && this.isStartScrollCompleted() && leftSpaceBottom < SCROLLING_THRESHOLD) {
+				this.emit(ScrollManager.events.onScrollTriggerDown);
+			} else if (isScrollingUp && this.currentScroll <= SCROLLING_THRESHOLD) {
+				this.emit(ScrollManager.events.onScrollTriggerUp);
 			}
 			this.lastScroll = this.currentScroll;
 			this.checkIfChatIsScrolledUp();
 		}
-
-		// Called straight from the container's scroll event, before the debounced onScroll: the
-		// programmatic-scroll flag lives one animation frame, and by the time the debounced handler
-		// runs it is long cleared, so the pin's own positioning would read as a user gesture.
-		onRawScroll() {
-			const movedByOthers = this.#cancelAnimationIfMovedByOthers();
-
-			// while a question is pinned only the controller knows the intent behind the event and
-			// reports it through markUserScroll(); the pin has also just repositioned the viewport,
-			// so whatever was known about the user leaving the bottom no longer describes it
-			if (this.#scrollPinHooks.isPinActive()) {
-				this.#userLeftBottom = false;
-				return;
-			}
-
-			// a position the manager did not write is by definition not its own movement, and the
-			// cancel above keeps the programmatic flag up until the next frame
-			this.#syncUserLeftBottom(movedByOthers || !this.isProgrammaticScroll());
-		}
-
-		// The only way a gesture reaches the manager while a question is pinned: inside the pin's own
-		// animation the event reads as programmatic here, so the controller reports its own verdict.
-		markUserScroll() {
-			this.#syncUserLeftBottom(true);
-		}
-		#syncUserLeftBottom(movedByUser) {
-			if (this.#scrollPinHooks.getSpacerHeight() === 0 || this.isAtContentBottom()) {
-				this.#userLeftBottom = false;
-				return;
-			}
-			this.#userLeftBottom = this.#userLeftBottom || movedByUser;
-		}
-		isProgrammaticScroll() {
-			return this.isScrolling;
-		}
 		checkIfChatIsScrolledUp() {
 			const SCROLLED_UP_THRESHOLD = 400;
-			const availableScrollHeight = this.#contentScrollHeight() - this.container.clientHeight;
+			const availableScrollHeight = this.container.scrollHeight - this.container.clientHeight;
 			const newFlag = this.currentScroll + SCROLLED_UP_THRESHOLD < availableScrollHeight;
 			if (newFlag !== this.chatIsScrolledUp) {
 				this.emit(ScrollManager.events.onScrollThresholdPass, newFlag);
@@ -310,13 +161,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		}
 		scrollToBottom() {
 			im_v2_lib_logger.Logger.warn('Dialog: ScrollManager: scroll to bottom');
-			this.forceScrollTo(this.#contentScrollHeight() - this.container.clientHeight);
+			this.forceScrollTo(this.container.scrollHeight - this.container.clientHeight);
 		}
 		animatedScrollToBottom() {
 			im_v2_lib_logger.Logger.warn('Dialog: ScrollManager: animated scroll to bottom');
-			this.animatedScrollTo(this.#contentScrollHeight() - this.container.clientHeight, {
-				toBottom: true
-			});
+			this.animatedScrollTo(this.container.scrollHeight - this.container.clientHeight);
 		}
 		scrollToMessage(messageId, params = {}) {
 			im_v2_lib_logger.Logger.warn('Dialog: ScrollManager: scroll to message - ', messageId);
@@ -350,20 +199,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		forceScrollTo(position) {
 			im_v2_lib_logger.Logger.warn('Dialog: ScrollManager: Force scroll to - ', position);
 			this.cancelAnimatedScroll();
-			this.#markProgrammaticScrollStart();
 			this.container.scroll({
 				top: position,
 				behavior: 'instant'
 			});
-			this.#markProgrammaticScrollEnd();
-		}
-
-		// Programmatic relative scroll: shift scrollTop by delta under the programmatic-scroll flag, so the
-		// resulting scroll event is not misread as a user gesture (mirrors forceScrollTo's flag handling).
-		adjustScrollBy(delta) {
-			this.#markProgrammaticScrollStart();
-			this.container.scrollTop += delta;
-			this.#markProgrammaticScrollEnd();
 		}
 		adjustScrollOnHistoryAddition(oldContainerHeight) {
 			im_v2_lib_logger.Logger.warn('Dialog: ScrollManager: Adjusting scroll after history addition');
@@ -371,108 +210,37 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			const newScrollPosition = this.container.scrollTop + newContainerHeight - oldContainerHeight;
 			this.forceScrollTo(newScrollPosition);
 		}
-		animatedScrollTo(position, {
-			toBottom = false
-		} = {}) {
+		animatedScrollTo(position) {
 			im_v2_lib_logger.Logger.warn('Dialog: ScrollManager: Animated scroll to - ', position);
-			this.cancelAnimatedScroll();
-			if (this.prefersReducedMotion()) {
-				this.forceScrollTo(position);
-				return Promise.resolve();
-			}
 			return new Promise(resolve => {
-				this.#markProgrammaticScrollStart();
-				this.#animatingToBottom = toBottom;
-				this.#resolveActiveScroll = resolve;
-				this.#activeAnimation = im_v2_lib_animation.Animation.start({
+				im_v2_lib_animation.Animation.start({
 					start: this.container.scrollTop,
 					end: position,
-					element: this.#programmaticPosition,
+					element: this.container,
 					elementProperty: 'scrollTop',
 					callback: () => {
 						this.checkIfChatIsScrolledUp();
-						this.#finalizeScrollAnimation();
+						resolve();
 					}
 				});
 			});
 		}
 		cancelAnimatedScroll() {
-			if (!this.#activeAnimation) {
+			if (!this.isScrolling) {
 				return;
 			}
-			this.#activeAnimation.cancel();
-			this.#finalizeScrollAnimation();
-		}
-
-		// The cause of an outside move does not matter - the manager stops leading and lets geometry
-		// decide again.
-		#cancelAnimationIfMovedByOthers() {
-			if (!this.#animatingToBottom || !this.#programmaticPosition.wasMovedByOthers()) {
-				return false;
-			}
-			im_v2_lib_logger.Logger.warn('Dialog: ScrollManager: the feed was moved from outside, stopping the animated scroll');
-			this.cancelAnimatedScroll();
-			return true;
-		}
-		#finalizeScrollAnimation() {
-			const resolve = this.#resolveActiveScroll;
-			this.#activeAnimation = null;
-			this.#resolveActiveScroll = null;
-			this.#animatingToBottom = false;
-			this.#programmaticPosition.forget();
-			this.#markProgrammaticScrollEnd();
-			resolve?.();
-		}
-		#markProgrammaticScrollStart() {
-			if (this.#clearScrollFlagFrameId !== null) {
-				cancelAnimationFrame(this.#clearScrollFlagFrameId);
-				this.#clearScrollFlagFrameId = null;
-			}
-			this.isScrolling = true;
-		}
-		#markProgrammaticScrollEnd() {
-			if (this.#clearScrollFlagFrameId !== null) {
-				cancelAnimationFrame(this.#clearScrollFlagFrameId);
-			}
-			this.#clearScrollFlagFrameId = requestAnimationFrame(() => {
-				this.#clearScrollFlagFrameId = null;
-				this.isScrolling = false;
-			});
-		}
-		prefersReducedMotion() {
-			return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+			im_v2_lib_animation.Animation.cancel();
+			this.isScrolling = false;
 		}
 		isAtTheTop() {
 			return this.container.scrollTop === 0;
 		}
 		isAtTheBottom() {
-			return this.container.scrollTop + this.container.clientHeight >= this.#contentScrollHeight();
+			return this.container.scrollTop + this.container.clientHeight >= this.container.scrollHeight;
 		}
-		isAtOrBelowContentBottom() {
-			return this.#distanceToContentBottom() < BOTTOM_POSITION_THRESHOLD;
-		}
-		isAtContentBottom() {
-			return Math.abs(this.#distanceToContentBottom()) < BOTTOM_POSITION_THRESHOLD;
-		}
-
-		// A running animation to the bottom counts as being there: a block landing mid-flight retargets
-		// it instead of being dropped for the distance the animation has not covered yet.
-		shouldFollowNewContent() {
-			if (this.#hasUserLeftBottom()) {
-				return false;
-			}
-			return this.#animatingToBottom || this.isAtContentBottom();
-		}
-
-		// a view the spacer holds below the content bottom is the pin's position, not a chosen one
-		isAtBottomUnlessUserLeft() {
-			return !this.#hasUserLeftBottom() && this.isAtOrBelowContentBottom();
-		}
-		#hasUserLeftBottom() {
-			return this.#userLeftBottom && this.#scrollPinHooks.getSpacerHeight() > 0;
-		}
-		#distanceToContentBottom() {
-			return this.#contentScrollHeight() - this.container.scrollTop - this.container.clientHeight;
+		isAroundBottom() {
+			const POSITION_THRESHOLD = 40;
+			return this.container.scrollHeight - this.container.scrollTop - this.container.clientHeight < POSITION_THRESHOLD;
 		}
 		getDomElementById(id) {
 			return this.container.querySelector(`[data-id="${id}"]`);
@@ -481,12 +249,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			const MESSAGE_BOTTOM_OFFSET = 100;
 			const {
 				withDateOffset = true,
-				topOffset = null,
 				position = ScrollManager.scrollPosition.messageTop
 			} = params;
-			// an explicit topOffset pins the element that many px from the top (0 = top edge, used by scroll-pin);
-			// otherwise fall back to the floating-date reserve or the default small buffer
-			const offset = topOffset === null ? withDateOffset ? -ScrollManager.FLOATING_DATE_OFFSET : -10 : -topOffset;
+			const offset = withDateOffset ? -52 : -10;
 			let scrollPosition = element.offsetTop + offset;
 			if (position === ScrollManager.scrollPosition.messageBottom) {
 				scrollPosition += element.clientHeight - MESSAGE_BOTTOM_OFFSET;
@@ -495,721 +260,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 			return scrollPosition;
 		}
-	}
-
-	const ScrollPinConfig = {
-		topOffset: 12,
-		// gap above the pinned question at the top of the feed (per mockup)
-		pendingAnchorTtl: 15000,
-		// start-screen pending anchor lifetime, ms
-		retryRepinTtl: 4000 // ms to wait for the pull-recreated question before giving up the pin (copilot retry)
-	};
-
-	// Keys that move the scroll viewport: any of them means the user drives the scroll (ALG-02).
-	const NAVIGATION_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar']);
-	const ScrollPinRegion = {
-		aboveAnchor: 'aboveAnchor',
-		belowAnchor: 'belowAnchor',
-		container: 'container'
-	};
-
-	// Vue patches the DOM asynchronously, so pin() may run before the anchor element exists (I-4).
-	const PIN_ANCHOR_MAX_RETRIES = 30;
-
-	// lets the static listener know whether a mounted feed already owns the target dialog
-	const activeControllers = new Map();
-	let pendingAnchor = null;
-
-	// start-screen send: no feed is mounted yet, so the anchor waits for a freshly-mounted controller
-	const handlePinQuestionAtModuleLevel = event => {
-		const {
-			dialogId,
-			messageId
-		} = event.getData();
-		if (activeControllers.has(dialogId)) {
-			return;
-		}
-		pendingAnchor = {
-			dialogId,
-			messageId,
-			expiresAt: Date.now() + ScrollPinConfig.pendingAnchorTtl
-		};
-	};
-
-	// a stale im.v2.const must not crash the whole module at import time
-	if (im_v2_const.EventType.dialog?.pinQuestion) {
-		main_core_events.EventEmitter.subscribe(im_v2_const.EventType.dialog.pinQuestion, handlePinQuestionAtModuleLevel);
-	}
-	function consumePendingAnchor(dialogId) {
-		if (!pendingAnchor || pendingAnchor.dialogId !== dialogId) {
-			return null;
-		}
-		const expired = Date.now() > pendingAnchor.expiresAt;
-		const result = expired ? null : {
-			messageId: pendingAnchor.messageId
-		};
-		pendingAnchor = null;
-		return result;
-	}
-
-	/**
-	 * The anchor is a logical message reference — never a DOM node — so it survives
-	 * temporaryId -> server id swaps and message-list DOM re-creation.
-	 */
-	class ScrollPinController {
-		#dialogId;
-		#store;
-		#getContainer;
-		#getScrollManager;
-		#onSpacerHeightChange;
-		#anchor = null;
-		#active = false;
-		#spacerHeight = 0;
-		#anchorTop = 0;
-		#resizeObserver = null;
-		#storeUnsubscribe = null;
-
-		// ALG-02: input handlers arm it, the scroll handler tells a gesture from the pin's own movement
-		#manualIntent = false;
-		#manualIntentFrameId = null;
-		#inputListenersBound = false;
-
-		// I-4: pin() may run before Vue paints the anchor; these drive the bounded retry.
-		#pinRetryFrameId = null;
-		#pinRetriesLeft = 0;
-
-		// lands the real target one frame after the spacer is armed at 0, so CSS has a state to leave
-		#riseFrameId = null;
-
-		// ERR-007: the streaming answer grows scrollHeight, which no ResizeObserver watches - the anchor
-		// observer sees the question, the container observer sees clientHeight. Store mutations drive this.
-		#recalcFrameId = null;
-
-		// copilot retry deletes the anchor question and pushes a new one without a pinQuestion event, so
-		// the spacer is held while the recreated own question is awaited instead of dropping to the bottom
-		#pendingRepin = null;
-		#pendingRepinTimerId = null;
-
-		// while set, the spacer carries the `--rising` modifier and CSS owns its height; recalcs are
-		// suppressed so a mount reflow or a streaming answer cannot retarget it mid-transition
-		#spacerRising = false;
-
-		// captured at rise start: recomputing in the deferred frame reads mid-mount geometry and overshoots
-		#riseTarget = 0;
-		constructor(params) {
-			this.#dialogId = params.dialogId;
-			this.#store = params.store;
-			this.#getContainer = params.getContainer;
-			this.#getScrollManager = params.getScrollManager;
-			this.#onSpacerHeightChange = params.onSpacerHeightChange ?? (() => {});
-		}
-		attach() {
-			// a double mount must not leave the previous controller with live listeners and a spacer
-			const existing = activeControllers.get(this.#dialogId);
-			if (existing && existing !== this) {
-				existing.destroy();
-			}
-			activeControllers.set(this.#dialogId, this);
-			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.dialog.pinQuestion, this.#handlePinQuestion);
-			this.#storeUnsubscribe = this.#store.subscribe(this.#handleStoreMutation);
-			this.#bindInputListeners();
-		}
-		destroy() {
-			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.dialog.pinQuestion, this.#handlePinQuestion);
-			this.#storeUnsubscribe?.();
-			this.#storeUnsubscribe = null;
-			this.#unbindInputListeners();
-			this.#cancelManualIntentFrame();
-			this.#cancelPinRetry();
-			this.#cancelRiseFrame();
-			this.#cancelRecalcFrame();
-			this.#pendingRepin = null;
-			this.#clearPendingRepinTimer();
-			this.#spacerRising = false;
-			this.#disconnectResizeObserver();
-			activeControllers.delete(this.#dialogId);
-			this.#anchor = null;
-			this.#active = false;
-			this.#setSpacerHeight(0);
-		}
-		isActive() {
-			return this.#active;
-		}
-		getAnchor() {
-			return this.#anchor;
-		}
-		getSpacerHeight() {
-			return this.#spacerHeight;
-		}
-		pin(messageId, {
-			animate = true
-		} = {}) {
-			const dialog = this.#store.getters['chats/get'](this.#dialogId, true);
-			// a rapid second send supersedes the previous pin without an intermediate jump (AC-014/015)
-			this.#getScrollManager().cancelAnimatedScroll();
-			this.#cancelRiseFrame();
-			this.#spacerRising = false;
-			this.#cancelPinRetry();
-			this.#anchor = {
-				chatId: dialog.chatId,
-				messageId
-			};
-			this.#active = true;
-			this.#pinRetriesLeft = PIN_ANCHOR_MAX_RETRIES;
-			this.#applyPin(animate);
-		}
-
-		// On a normal send the anchor is not painted on the first pass, so the frame is retried until it
-		// appears or the budget runs out - otherwise the pin stays active but inert (I-4).
-		#applyPin(animate) {
-			if (!this.#active || !this.#anchor) {
-				return;
-			}
-			const anchorEl = this.#resolveAnchorElement();
-			if (!anchorEl) {
-				if (this.#pinRetriesLeft > 0) {
-					this.#pinRetriesLeft--;
-					this.#pinRetryFrameId = requestAnimationFrame(() => {
-						this.#pinRetryFrameId = null;
-						this.#applyPin(animate);
-					});
-					return;
-				}
-
-				// anchor never rendered within the retry budget: release so the pin never stays active-but-inert (I-4)
-				this.release({
-					compensate: false
-				});
-				return;
-			}
-			if (this.#tryAnimateSpacerRise(anchorEl, animate)) {
-				this.#observeAnchor();
-				return;
-			}
-			this.recalcSpacerHeight();
-			this.#observeAnchor();
-			this.#fixAnchorToTop(animate);
-		}
-
-		// First send in a fresh chat: the question already sits at the bottom, so an animated scroll has no
-		// range to move (ALG-01) and the rise has to come from the spacer growing instead. Any other case
-		// keeps the scroll-driven path.
-		#tryAnimateSpacerRise(anchor, animate) {
-			if (!animate || this.#spacerHeight !== 0) {
-				return false;
-			}
-			const container = this.#getContainer();
-			if (!container) {
-				return false;
-			}
-			const spacerTarget = this.#computeSpacerHeight(container, anchor);
-			const contentHeightWithoutSpacer = container.scrollHeight - this.#spacerHeight;
-			const fitsViewport = contentHeightWithoutSpacer <= container.clientHeight + ScrollPinConfig.topOffset;
-			// flex-end stretches short content, so geometry alone cannot tell an empty chat from an old one
-			if (spacerTarget <= 0 || !fitsViewport || !this.#isAnchorFirstMessage()) {
-				return false;
-			}
-			this.#anchorTop = anchor.offsetTop;
-
-			// IMP-01: reduced motion means no transition and therefore no transitionend, so #spacerRising
-			// would stay set and suppress every later recalc
-			if (this.#getScrollManager().prefersReducedMotion()) {
-				this.#setSpacerHeight(spacerTarget);
-				return true;
-			}
-			this.#spacerRising = true;
-			this.#riseTarget = spacerTarget;
-			// the browser needs a committed 0-height state to transition from, or the rise snaps
-			this.#setSpacerHeight(0, true);
-			this.#scheduleRiseTarget();
-			return true;
-		}
-
-		// getByChatId returns the collection oldest-first; at pin time the anchor may still carry its
-		// send-time temporaryId, and a missing one counts as NOT-first so the safe scroll path runs
-		#isAnchorFirstMessage() {
-			if (!this.#anchor) {
-				return false;
-			}
-			const messages = this.#store.getters['messages/getByChatId'](this.#anchor.chatId);
-			const anchorId = String(this.#anchor.messageId);
-			const anchorIndex = messages.findIndex(message => {
-				return String(message.id) === anchorId || String(message.temporaryId) === anchorId;
-			});
-			return anchorIndex === 0;
-		}
-		#scheduleRiseTarget() {
-			this.#cancelRiseFrame();
-			this.#riseFrameId = requestAnimationFrame(() => {
-				this.#riseFrameId = null;
-				if (!this.#active || !this.#spacerRising) {
-					return;
-				}
-				const container = this.#getContainer();
-				const spacer = container?.querySelector('.bx-im-dialog-chat__scroll-pin-spacer');
-				if (spacer) {
-					// force layout so the height:0 + --rising state is committed before the height changes
-					void spacer.offsetHeight;
-				}
-
-				// the captured target, not a fresh recalc: mid-mount geometry would overshoot
-				this.#setSpacerHeight(this.#riseTarget, true);
-			});
-		}
-		#cancelRiseFrame() {
-			if (this.#riseFrameId !== null) {
-				cancelAnimationFrame(this.#riseFrameId);
-				this.#riseFrameId = null;
-			}
-		}
-
-		// Coalesce answer-stream recalcs to one per frame and run after Vue has painted the mutation.
-		#scheduleRecalc() {
-			if (this.#recalcFrameId !== null) {
-				return;
-			}
-			this.#recalcFrameId = requestAnimationFrame(() => {
-				this.#recalcFrameId = null;
-				this.recalcSpacerHeight();
-			});
-		}
-		#cancelRecalcFrame() {
-			if (this.#recalcFrameId !== null) {
-				cancelAnimationFrame(this.#recalcFrameId);
-				this.#recalcFrameId = null;
-			}
-		}
-		#cancelPinRetry() {
-			if (this.#pinRetryFrameId !== null) {
-				cancelAnimationFrame(this.#pinRetryFrameId);
-				this.#pinRetryFrameId = null;
-			}
-		}
-
-		// First send from the draft empty state (AC-005/006): the feed is only now mounting,
-		// so the pin lands instantly. The stashed id is the send-time temporaryId; by mount it
-		// may already be swapped for the server id, hence the resolve.
-		pinFromStart(messageId) {
-			this.pin(this.#resolveSentMessageId(messageId), {
-				animate: false
-			});
-		}
-
-		// also disposes a spacer left frozen by a manual cancel (down-button, AC-008)
-		release({
-			compensate = true
-		} = {}) {
-			if (!this.#active && this.#spacerHeight === 0) {
-				return;
-			}
-			this.#active = false;
-			this.#anchor = null;
-			this.#cancelPinRetry();
-			this.#cancelRiseFrame();
-			this.#pendingRepin = null;
-			this.#clearPendingRepinTimer();
-			this.#spacerRising = false;
-			this.#disconnectResizeObserver();
-			if (compensate) {
-				this.#compensateOnRelease();
-			}
-			this.#setSpacerHeight(0);
-		}
-
-		// Soft cancel for a manual scroll or a message navigation (AC-008/AC-012/AC-013): unlike release,
-		// the spacer stays, so the content bottom holds until the next send.
-		freeze() {
-			if (!this.#active) {
-				return;
-			}
-			this.#getScrollManager().cancelAnimatedScroll();
-			this.#cancelPinRetry();
-			this.#cancelRiseFrame();
-			this.#spacerRising = false;
-			this.#active = false;
-			this.#anchor = null;
-			this.#disconnectResizeObserver();
-		}
-
-		// the anchor was deleted by a copilot retry: hold the spacer and wait for the recreated question,
-		// falling back to a compensated release when none arrives within the TTL
-		#beginPendingRepin() {
-			const chatId = this.#anchor?.chatId;
-			if (chatId == null) {
-				this.release({
-					compensate: true
-				});
-				return;
-			}
-			this.#active = false;
-			this.#anchor = null;
-			this.#cancelPinRetry();
-			this.#cancelRiseFrame();
-			this.#spacerRising = false;
-			this.#disconnectResizeObserver();
-			this.#pendingRepin = {
-				chatId,
-				expiresAt: Date.now() + ScrollPinConfig.retryRepinTtl
-			};
-			this.#clearPendingRepinTimer();
-			this.#pendingRepinTimerId = setTimeout(() => {
-				this.#pendingRepinTimerId = null;
-				this.#expirePendingRepin();
-			}, ScrollPinConfig.retryRepinTtl);
-		}
-
-		// the recreated question is the first stored message of the pending chat authored by the current
-		// user; the transient id-0 placeholder and the bot answer are skipped by the filter below
-		#tryConsumePendingRepin(payload) {
-			const pending = this.#pendingRepin;
-			if (!pending) {
-				return;
-			}
-			if (Date.now() > pending.expiresAt) {
-				this.#expirePendingRepin();
-				return;
-			}
-			const messages = Array.isArray(payload?.messages) ? payload.messages : [];
-			const currentUserId = im_v2_application_core.Core.getUserId();
-			const ownQuestion = messages.find(message => {
-				return Number(message.chatId) === pending.chatId && Number(message.authorId) === currentUserId && String(message.id) !== '0';
-			});
-			if (!ownQuestion) {
-				return;
-			}
-			this.#clearPendingRepinTimer();
-			this.#pendingRepin = null;
-			// the recreated question sits where the old one was, so pin instantly — an animated re-scroll
-			// would read as a jump.
-			this.pin(ownQuestion.id, {
-				animate: false
-			});
-		}
-		#expirePendingRepin() {
-			if (!this.#pendingRepin) {
-				return;
-			}
-			this.#pendingRepin = null;
-			this.#clearPendingRepinTimer();
-			// no recreated question arrived: fall back to the original anchor-delete behaviour.
-			this.release({
-				compensate: true
-			});
-		}
-		#clearPendingRepinTimer() {
-			if (this.#pendingRepinTimerId !== null) {
-				clearTimeout(this.#pendingRepinTimerId);
-				this.#pendingRepinTimerId = null;
-			}
-		}
-
-		// ALG-01: spacerHeight = max(0, containerHeight - topOffset - anchorHeight - contentBelowAnchorHeight)
-		recalcSpacerHeight() {
-			if (!this.#active || this.#spacerRising) {
-				// during the rise the height is owned by the captured target + CSS transition; a recalc here
-				// (mount ResizeObserver, streaming answer) would retarget and jitter. onSpacerRiseEnd settles.
-				return;
-			}
-			const container = this.#getContainer();
-			const anchor = this.#resolveAnchorElement();
-			if (!container || !anchor) {
-				return;
-			}
-			this.#setSpacerHeight(this.#computeSpacerHeight(container, anchor));
-		}
-		#computeSpacerHeight(container, anchor) {
-			const contentHeightWithoutSpacer = container.scrollHeight - this.#spacerHeight;
-			const contentBelowAnchor = contentHeightWithoutSpacer - (anchor.offsetTop + anchor.clientHeight);
-			return Math.max(0, container.clientHeight - ScrollPinConfig.topOffset - anchor.clientHeight - contentBelowAnchor);
-		}
-
-		// ALG-01 onHeightChange(region)
-		onHeightChange(region) {
-			// during the rise the captured target and CSS own the height, so reflows are ignored
-			if (!this.#active || this.#spacerRising) {
-				return;
-			}
-			if (region === ScrollPinRegion.belowAnchor) {
-				// ERR-007: only the spacer changes, scrollTop is untouched
-				this.recalcSpacerHeight();
-				return;
-			}
-			if (region === ScrollPinRegion.aboveAnchor) {
-				// media in history, resize above the anchor (ERR-004): keep the anchor visually fixed
-				const anchor = this.#resolveAnchorElement();
-				const container = this.#getContainer();
-				if (!anchor || !container) {
-					return;
-				}
-				const anchorTopNew = anchor.offsetTop;
-				const delta = anchorTopNew - this.#anchorTop;
-				// route through ScrollManager so the resulting scroll event is marked programmatic and not
-				// misread as a user "scrolled up" gesture (which would cancel the pin / trigger pagination)
-				this.#getScrollManager().adjustScrollBy(delta);
-				this.#anchorTop = anchorTopNew;
-				return;
-			}
-			if (region === ScrollPinRegion.container) {
-				// the container shrinks from the bottom, so the anchor stays pinned without a re-scroll -
-				// the one that used to run here jittered the feed on every autosize step (ERR-008)
-				this.recalcSpacerHeight();
-			}
-		}
-		#handlePinQuestion = event => {
-			const {
-				dialogId,
-				messageId
-			} = event.getData();
-			if (dialogId !== this.#dialogId) {
-				return;
-			}
-			this.pin(messageId);
-		};
-		#handleStoreMutation = mutation => {
-			if (this.#pendingRepin && mutation.type === 'messages/store') {
-				this.#tryConsumePendingRepin(mutation.payload);
-			}
-			if (!this.#anchor) {
-				return;
-			}
-			if (typeof mutation.type === 'string' && mutation.type.startsWith('messages/')) {
-				// ERR-007: the streaming answer resizes neither the anchor nor the container, so no observer
-				// fires and the spacer has to follow the mutations instead
-				this.#scheduleRecalc();
-			}
-			if (mutation.type === 'messages/updateWithId') {
-				const {
-					id,
-					fields
-				} = mutation.payload;
-				// rebind only when the swap targets our anchor AND the new server id stays in the
-				// anchor's chat (SEC-NIT-01: the logical anchor is chat + message, not message alone)
-				if (this.#isAnchorId(id) && fields?.id != null && this.#belongsToAnchorChat(fields.id)) {
-					// temporaryId -> server id: keep the logical anchor, rebind the observer
-					this.#anchor = {
-						...this.#anchor,
-						messageId: fields.id
-					};
-					this.#observeAnchor();
-				}
-				return;
-			}
-			if (mutation.type === 'messages/delete' && this.#isAnchorId(mutation.payload.id) && this.#belongsToAnchorChat(mutation.payload.id)) {
-				// the pair recreated by a copilot retry arrives by pull and emits no pinQuestion
-				this.#beginPendingRepin();
-			}
-		};
-		#isAnchorId(id) {
-			return this.#anchor !== null && String(id) === String(this.#anchor.messageId);
-		}
-
-		// SEC-NIT-01: the anchor is chat + message, so a mutated message is checked against the anchor's
-		// chat. A deleted one can no longer be checked, and a globally unique id rules out a collision.
-		#belongsToAnchorChat(messageId) {
-			if (this.#anchor === null) {
-				return false;
-			}
-			const message = this.#store.getters['messages/getById'](messageId);
-			if (!message) {
-				return true;
-			}
-			return Number(message.chatId) === Number(this.#anchor.chatId);
-		}
-		#resolveAnchorElement() {
-			if (!this.#anchor) {
-				return null;
-			}
-			return this.#getScrollManager().getDomElementById(this.#anchor.messageId);
-		}
-		#fixAnchorToTop(animate = true) {
-			const anchor = this.#resolveAnchorElement();
-			if (!anchor) {
-				return;
-			}
-			this.#anchorTop = anchor.offsetTop;
-			// let the reactive spacer height reach the DOM before scrolling the anchor to the top
-			requestAnimationFrame(() => {
-				if (!this.#active || !this.#anchor) {
-					return;
-				}
-				const params = {
-					position: ScrollManager.scrollPosition.messageTop,
-					topOffset: ScrollPinConfig.topOffset
-				};
-				if (animate) {
-					void this.#getScrollManager().animatedScrollToMessage(this.#anchor.messageId, params);
-					return;
-				}
-				this.#getScrollManager().scrollToMessage(this.#anchor.messageId, params);
-			});
-		}
-
-		// The stashed id was the send-time temporaryId; the message model keeps `temporaryId`
-		// through the server-id swap, so a swapped anchor is found by it.
-		#resolveSentMessageId(messageId) {
-			if (this.#store.getters['messages/getById'](messageId)) {
-				return messageId;
-			}
-			const dialog = this.#store.getters['chats/get'](this.#dialogId, true);
-			const messages = this.#store.getters['messages/getByChatId'](dialog.chatId);
-			const swapped = messages.find(message => String(message.temporaryId) === String(messageId));
-			return swapped ? swapped.id : messageId;
-		}
-		#observeAnchor() {
-			if (typeof ResizeObserver === 'undefined') {
-				return;
-			}
-			const anchor = this.#resolveAnchorElement();
-			if (!anchor) {
-				return;
-			}
-			this.#disconnectResizeObserver();
-			this.#resizeObserver = new ResizeObserver(this.#handleAnchorResize);
-			this.#resizeObserver.observe(anchor);
-		}
-		#handleAnchorResize = () => {
-			this.recalcSpacerHeight();
-		};
-		#disconnectResizeObserver() {
-			this.#resizeObserver?.disconnect();
-			this.#resizeObserver = null;
-		}
-		#bindInputListeners() {
-			const container = this.#getContainer();
-			if (!container || this.#inputListenersBound) {
-				return;
-			}
-			main_core.Event.bind(container, 'scroll', this.#handleContainerScroll);
-			main_core.Event.bind(container, 'wheel', this.#handleManualGesture);
-			main_core.Event.bind(container, 'touchmove', this.#handleManualGesture);
-			main_core.Event.bind(container, 'keydown', this.#handleKeydown);
-			main_core.Event.bind(container, 'mousedown', this.#handleMouseDown);
-			main_core.Event.bind(document, 'mouseup', this.#handleMouseUp);
-			this.#inputListenersBound = true;
-		}
-		#unbindInputListeners() {
-			if (!this.#inputListenersBound) {
-				return;
-			}
-
-			// mouseup is bound on document, not the container, so it must be released even when the
-			// container is already gone on destroy — otherwise the listener (and this controller) leaks.
-			const container = this.#getContainer();
-			if (container) {
-				main_core.Event.unbind(container, 'scroll', this.#handleContainerScroll);
-				main_core.Event.unbind(container, 'wheel', this.#handleManualGesture);
-				main_core.Event.unbind(container, 'touchmove', this.#handleManualGesture);
-				main_core.Event.unbind(container, 'keydown', this.#handleKeydown);
-				main_core.Event.unbind(container, 'mousedown', this.#handleMouseDown);
-			}
-			main_core.Event.unbind(document, 'mouseup', this.#handleMouseUp);
-			this.#inputListenersBound = false;
-		}
-		#handleManualGesture = () => {
-			this.#armManualIntent();
-		};
-		#handleKeydown = event => {
-			if (NAVIGATION_KEYS.has(event.key)) {
-				this.#armManualIntent();
-			}
-		};
-		#handleMouseDown = event => {
-			const container = this.#getContainer();
-			if (!container) {
-				return;
-			}
-
-			// the scrollbar zone starts to the right of the content box; event.offsetX is relative to the
-			// child under the cursor, so the container's own box is measured instead
-			const offsetX = event.clientX - container.getBoundingClientRect().left;
-			if (offsetX > container.clientWidth) {
-				this.#manualIntent = true;
-			}
-		};
-		#handleMouseUp = () => {
-			this.#cancelManualIntentFrame();
-			this.#manualIntent = false;
-		};
-
-		// one frame is long enough for the scroll event the gesture triggers
-		#armManualIntent() {
-			this.#manualIntent = true;
-			this.#cancelManualIntentFrame();
-			this.#manualIntentFrameId = requestAnimationFrame(() => {
-				this.#manualIntentFrameId = null;
-				this.#manualIntent = false;
-			});
-		}
-		#cancelManualIntentFrame() {
-			if (this.#manualIntentFrameId !== null) {
-				cancelAnimationFrame(this.#manualIntentFrameId);
-				this.#manualIntentFrameId = null;
-			}
-		}
-
-		// ALG-02: a user gesture cancels the pin for the current answer, an intent-less shift is a reflow
-		// the spacer absorbs. While the pin is active the scroll manager defers to this verdict entirely.
-		#handleContainerScroll = () => {
-			if (!this.#active) {
-				// a frozen spacer still holds the content bottom, and the manager cannot classify a gesture
-				// that lands inside an animation of its own
-				if (this.#manualIntent) {
-					this.#getScrollManager().markUserScroll();
-				}
-				return;
-			}
-			if (this.#getScrollManager().isProgrammaticScroll()) {
-				// the user fights the pin's own animation: kill it and treat as manual
-				if (this.#manualIntent) {
-					this.#getScrollManager().markUserScroll();
-					this.freeze();
-				}
-				return;
-			}
-			if (this.#manualIntent) {
-				this.#getScrollManager().markUserScroll();
-				this.freeze(); // AC-012
-
-				return;
-			}
-			this.recalcSpacerHeight();
-		};
-		#compensateOnRelease() {
-			const container = this.#getContainer();
-			if (!container) {
-				return;
-			}
-			const maxScroll = container.scrollHeight - this.#spacerHeight - container.clientHeight;
-			if (container.scrollTop > maxScroll) {
-				// programmatic absolute scroll so the clamp is not misread as a user gesture
-				this.#getScrollManager().forceScrollTo(Math.max(0, maxScroll));
-			}
-		}
-		#setSpacerHeight(height, animate = false) {
-			this.#spacerHeight = height;
-			this.#onSpacerHeightChange(height, animate);
-		}
-
-		// the answer may have reflowed during the rise, so the settled geometry is recomputed once here
-		onSpacerRiseEnd() {
-			this.#spacerRising = false;
-			this.recalcSpacerHeight();
-		}
-	}
-
-	/**
-	 * Canonical applicability rule for the BitrixGPT scroll-pin behaviour.
-	 * A dialog qualifies only when it is a Copilot chat and both server feature
-	 * flags are on. This is the single source of truth for the controller; the
-	 * sending service mirrors the same predicate inline (it cannot import this
-	 * extension without introducing a dependency cycle).
-	 */
-	function isScrollPinApplicable(dialogId) {
-		if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptScrollPinAvailable) || !im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available)) {
-			return false;
-		}
-		const dialog = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId, true);
-		return dialog?.type === im_v2_const.ChatType.copilot;
 	}
 
 	class VisibleMessagesManager {
@@ -1937,8 +987,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					width: CONTAINER_WIDTH,
 					height: CONTAINER_HEIGHT,
 					autoHide: true,
-					padding: 0,
-					focusTrap: false
+					padding: 0
 				};
 			}
 		},
@@ -2092,8 +1141,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			QuoteButton,
 			FloatButtons,
 			PullStatus: pull_vue3_status.PullStatus,
-			ForwardPopup: im_v2_component_entitySelector.ForwardPopup,
-			GuestNamePopup: im_v2_component_elements_guestNamePopup.GuestNamePopup
+			ForwardPopup: im_v2_component_entitySelector.ForwardPopup
 		},
 		props: {
 			dialogId: {
@@ -2109,10 +1157,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				default: true
 			},
 			clearOnExit: {
-				type: Boolean,
-				default: false
-			},
-			directForward: {
 				type: Boolean,
 				default: false
 			}
@@ -2133,11 +1177,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				isJumpingToAnchor: false,
 				messagesToRead: new Set(),
 				containerHeight: 0,
-				quoteButtonPosition: {},
-				shouldShowGuestNamePopup: false,
-				scrollPinEnabled: false,
-				scrollPinSpacerHeight: 0,
-				scrollPinSpacerAnimated: false
+				quoteButtonPosition: {}
 			};
 		},
 		computed: {
@@ -2146,12 +1186,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
-			},
-			isChatOpenedInWidget() {
-				return this.$store.getters['copilot/isChatOpenedInWidget'](this.dialogId);
-			},
-			shouldForwardDirectly() {
-				return this.directForward || this.isChatOpenedInWidget;
 			},
 			dialogInited() {
 				return this.dialog.inited;
@@ -2171,9 +1205,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			isGuest() {
 				return this.dialog.role === im_v2_const.UserRole.guest;
-			},
-			isCurrentUserGuest() {
-				return this.$store.getters['users/isGuest'](im_v2_application_core.Core.getUserId());
 			},
 			debouncedScrollHandler() {
 				const SCROLLING_DEBOUNCE_DELAY = 100;
@@ -2232,18 +1263,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		async mounted() {
 			await this.$nextTick();
 			this.containerHeight = this.$refs.container.clientHeight;
-			this.shouldShowGuestNamePopup = im_v2_lib_guest.GuestManager.getInstance().getGuestNamePopupState();
 			this.getScrollManager().setContainer(this.getContainer());
-			this.getScrollManager().observeResize();
-			if (isScrollPinApplicable(this.dialogId)) {
-				this.scrollPinEnabled = true;
-				this.getScrollPinController().attach();
-				this.getScrollManager().setScrollPinHooks({
-					getSpacerHeight: () => this.scrollPinController?.getSpacerHeight() ?? 0,
-					isPinActive: () => this.scrollPinController?.isActive() ?? false,
-					onContainerHeightChange: () => this.scrollPinController?.onHeightChange(ScrollPinRegion.container)
-				});
-			}
 			if (this.dialogInited) {
 				// second+ opening
 				this.getPullWatchManager().subscribe();
@@ -2258,14 +1278,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		beforeUnmount() {
 			this.unsubscribeFromEvents();
-			this.getScrollManager().destroy();
 			if (this.dialogInited) {
 				this.saveScrollPosition();
 				void this.handleMessagesOnExit();
 			}
-			// destroy the pin controller after saving: saveScrollPosition() reads its active
-			// state, and destroy() would reset it
-			this.scrollPinController?.destroy();
 			this.getPullWatchManager().unsubscribe();
 			this.closeDialogPopups();
 			this.forwardPopup.show = false;
@@ -2277,22 +1293,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		methods: {
 			async scrollOnStart() {
 				await this.$nextTick();
-				const positionBeforeStartScroll = this.getContainer()?.scrollTop ?? 0;
-				this.applyStartScroll();
-				// the feed holds the position the start scroll chose until the user moves it away, so a
-				// container shrinking in the same frame does not drag it off the New messages mark
-				this.getScrollManager().markStartScrollPosition(positionBeforeStartScroll);
-			},
-			applyStartScroll() {
-				// a question sent from the draft empty state before this feed mounted (AC-005/006):
-				// it takes priority over the whole start-scroll chain and pins instantly
-				if (this.scrollPinEnabled) {
-					const pending = consumePendingAnchor(this.dialogId);
-					if (pending) {
-						this.getScrollPinController().pinFromStart(pending.messageId);
-						return;
-					}
-				}
 
 				// we loaded chat with context
 				if (this.contextMode.active && this.contextMode.messageIsLoaded) {
@@ -2354,9 +1354,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				});
 			},
 			async goToMessageContext(messageId, params = {}) {
-				// an explicit navigation cancels the pin before its own scroll; the spacer stays
-				// frozen so the content bottom holds until the next send (AC-008)
-				this.scrollPinController?.freeze();
 				const {
 					position = ScrollManager.scrollPosition.messageTop
 				} = params;
@@ -2375,12 +1372,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				const {
 					hasAccess,
 					errorCode
-				} = await im_v2_lib_access.MessageAccessManager.checkMessageAccess(messageId);
+				} = await im_v2_lib_access.AccessManager.checkMessageAccess(messageId);
 				if (!hasAccess && errorCode === im_v2_const.ErrorCode.message.accessDeniedByTariff) {
 					im_v2_lib_analytics.Analytics.getInstance().historyLimit.onGoToContextLimitExceeded({
 						dialogId: this.dialogId
 					});
-					im_v2_lib_feature.TariffManager.chatHistory.openFeatureSlider();
+					im_v2_lib_feature.FeatureManager.chatHistory.openFeatureSlider();
 					return;
 				}
 				this.showLoadingBar();
@@ -2410,9 +1407,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					return;
 				}
 				let savedPositionMessageId = this.getVisibleMessagesManager().getFirstMessageId();
-				// an active pin sits at the content bottom; record "was at the bottom" so the chat
-				// reopens by the usual rules, not glued to a stale pinned message (AC-016)
-				if (this.getScrollManager().isAtBottomUnlessUserLeft() || this.isScrollPinActive()) {
+				if (this.getScrollManager().isAroundBottom()) {
 					savedPositionMessageId = 0;
 				}
 				this.$store.dispatch('chats/update', {
@@ -2478,8 +1473,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				void this.$nextTick(() => {
 					this.getChatService().clearDialogMark(this.dialogId);
 				});
-				this.sendInitEvents();
-				this.sendGuestIdentifiedEvent();
+				main_core_events.EventEmitter.emit(im_v2_const.EventType.dialog.onDialogInited, {
+					dialogId: this.dialogId
+				});
 			},
 			async onScrollTriggerUp() {
 				if (!this.dialogInited || !this.getContainer()) {
@@ -2533,7 +1529,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				await this.getMessageService().loadUnread();
 				this.hideLoadingBar();
 				// Messages loaded and we are at the bottom
-				if (this.getScrollManager().isAtOrBelowContentBottom()) {
+				if (this.getScrollManager().isAroundBottom()) {
 					im_v2_lib_logger.Logger.warn('Dialog: we are at the bottom after unread request, inserting messages');
 					await this.getMessageService().drawPreparedUnreadMessages();
 					this.getScrollManager().checkIfChatIsScrolledUp();
@@ -2548,12 +1544,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (this.dialog.chatId !== chatId) {
 					return;
 				}
-
-				// while a question is pinned every "to bottom" input is ignored (streaming,
-				// pull, force scroll, textarea growth); only the pin event changes the position
-				if (this.isScrollPinActive()) {
-					return;
-				}
 				if (!this.windowFocused || this.hasVisibleCall()) {
 					const firstUnreadId = this.$store.getters['messages/getFirstUnread'](this.dialog.chatId);
 					if (firstUnreadId) {
@@ -2566,7 +1556,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (threshold === im_v2_const.DialogScrollThreshold.halfScreenUp && this.isScrolledUp) {
 					return;
 				}
-				if (threshold === im_v2_const.DialogScrollThreshold.nearTheBottom && !this.getScrollManager().shouldFollowNewContent()) {
+				if (threshold === im_v2_const.DialogScrollThreshold.nearTheBottom && !this.getScrollManager().isAroundBottom()) {
 					return;
 				}
 				await this.$nextTick();
@@ -2597,21 +1587,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			onScroll(event) {
 				this.closeDialogPopups();
-				// the gesture is classified here, not in the debounced handler: 100ms later the
-				// programmatic-scroll flag is already cleared and the pin's own moves read as manual
-				this.getScrollManager().onRawScroll();
 				this.debouncedScrollHandler(event);
 			},
 			async onScrollButtonClick() {
-				// the down button is an explicit cancel: drop the spacer (with compensation) and
-				// scroll to the content bottom
-				if (this.scrollPinController && (this.scrollPinController.isActive() || this.scrollPinController.getSpacerHeight() > 0)) {
-					this.scrollPinController.release({
-						compensate: true
-					});
-					this.getScrollManager().scrollToBottom();
-					return;
-				}
 				if (this.getScrollManager().scrollButtonClicked) {
 					void this.handleSecondScrollButtonClick();
 					return;
@@ -2689,7 +1667,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.$refs.quoteButton.onMessageMouseUp(message, $event);
 			},
 			async handleSecondScrollButtonClick() {
-				this.scrollPinController?.freeze();
 				this.getScrollManager().scrollButtonClicked = false;
 				if (this.dialog.hasNextPage) {
 					this.showLoadingBar();
@@ -2805,30 +1782,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 				return this.scrollManager;
 			},
-			getScrollPinController() {
-				if (!this.scrollPinController) {
-					this.scrollPinController = new ScrollPinController({
-						dialogId: this.dialogId,
-						store: this.$store,
-						getContainer: () => this.getContainer(),
-						getScrollManager: () => this.getScrollManager(),
-						onSpacerHeightChange: (height, animate = false) => {
-							if (animate) {
-								this.scrollPinSpacerAnimated = true;
-							}
-							this.scrollPinSpacerHeight = height;
-						}
-					});
-				}
-				return this.scrollPinController;
-			},
-			isScrollPinActive() {
-				return this.scrollPinController?.isActive() === true;
-			},
-			onScrollPinSpacerRiseEnd() {
-				this.scrollPinSpacerAnimated = false;
-				this.scrollPinController?.onSpacerRiseEnd();
-			},
 			getPullWatchManager() {
 				if (!this.pullWatchManager) {
 					this.pullWatchManager = new PullWatchManager(this.dialogId);
@@ -2855,25 +1808,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				main_popup.PopupManager.getPopupById(im_v2_const.PopupType.dialogReactionUsers)?.close();
 				main_popup.PopupManager.getPopupById(im_v2_const.PopupType.dialogReadUsers)?.close();
 				main_popup.PopupManager.getPopupById(im_v2_const.PopupType.messageBaseFileMenu)?.close();
-			},
-			sendInitEvents() {
-				const payload = {
-					dialogId: this.dialogId,
-					chat: this.dialog
-				};
-				main_core_events.EventEmitter.emit(im_v2_const.EventType.dialog.onDialogInited, payload);
-				this.getEmitter().emit(im_v2_const.EventType.dialog.onDialogInited, payload);
-			},
-			sendGuestIdentifiedEvent() {
-				// The first-visit case is signalled by the guest-name popup itself
-				// via EventType.guest.onAfterGuestNamePopupClose; here we only handle
-				// an already identified guest, for whom the popup will not be shown.
-				if (!this.isCurrentUserGuest || im_v2_lib_guest.GuestManager.getInstance().getGuestNamePopupState()) {
-					return;
-				}
-				main_core_events.EventEmitter.emit(im_v2_const.EventType.guest.onInitialChatOpen, {
-					dialogId: this.dialogId
-				});
 			},
 			subscribeToEvents() {
 				main_core_events.EventEmitter.subscribe(im_v2_const.EventType.dialog.scrollToBottom, this.onScrollToBottom);
@@ -2902,10 +1836,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			getEmitter() {
 				return this.$Bitrix.eventEmitter;
-			},
-			closeGuestNamePopup() {
-				this.shouldShowGuestNamePopup = false;
-				im_v2_lib_guest.GuestManager.getInstance().setGuestNamePopupState(false);
 			}
 		},
 		template: `
@@ -2924,14 +1854,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			<!-- Message list -->
 			<div @scroll="onScroll" class="bx-im-dialog-chat__scroll-container" tabindex="-1" ref="container">
 				<slot name="message-list">
-					<MessageList
-						:dialogId="dialogId"
-						:containerHeight="containerHeight"
-						:scrollPinEnabled="scrollPinEnabled"
-						:spacerHeight="scrollPinSpacerHeight"
-						:spacerAnimated="scrollPinSpacerAnimated"
-						@spacerRiseEnd="onScrollPinSpacerRiseEnd"
-					/>
+					<MessageList :dialogId="dialogId" :containerHeight="containerHeight" />
 				</slot>
 			</div>
 			<FloatButtons
@@ -2948,13 +1871,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				v-if="forwardPopup.show"
 				:messagesIds="forwardPopup.messagesIds"
 				:dialogId="dialogId"
-				:directForward="shouldForwardDirectly"
 				@close="onCloseForwardPopup"
-			/>
-			<GuestNamePopup 
-				v-if="dialogInited && shouldShowGuestNamePopup" 
-				:dialogId="dialogId" 
-				@close="closeGuestNamePopup" 
 			/>
 			<QuoteButton
 				v-if="showQuoteButton"
@@ -2974,5 +1891,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.PinnedMessages = PinnedMessages;
 	exports.ScrollManager = ScrollManager;
 
-})(this.BX.Messenger.v2.Component.Dialog = this.BX.Messenger.v2.Component.Dialog || {}, BX, BX.Event, BX.Main, window, BX.Messenger.v2.Application, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.EntitySelector, BX.Messenger.v2.Component, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements);
+})(this.BX.Messenger.v2.Component.Dialog = this.BX.Messenger.v2.Component.Dialog || {}, BX, BX.Event, BX.Main, window, BX.Messenger.v2.Component.EntitySelector, BX.Messenger.v2.Component, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements);
 //# sourceMappingURL=chat-dialog.bundle.js.map

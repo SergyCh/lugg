@@ -1,4 +1,0 @@
-<?php
-$MESS['MAIL_COMPOSE_FORM_TITLE_FORWARD'] = 'Weiterleiten';
-$MESS['MAIL_COMPOSE_FORM_TITLE_NEW'] = 'Neue Nachricht';
-$MESS['MAIL_COMPOSE_FORM_TITLE_REPLY'] = 'Antworten';

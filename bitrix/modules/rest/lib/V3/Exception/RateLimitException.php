@@ -2,7 +2,7 @@
 
 namespace Bitrix\Rest\V3\Exception;
 
-class RateLimitException extends RestException implements SkipWriteToLogException
+class RateLimitException extends RestException
 {
 	protected const STATUS = \CRestServer::STATUS_TO_MANY_REQUESTS;
 

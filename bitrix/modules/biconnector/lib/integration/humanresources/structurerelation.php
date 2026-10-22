@@ -55,9 +55,6 @@ class StructureRelation extends Dataset
 
 	protected function getFields(): array
 	{
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
-		$helper = $this->getSqlHelper();
-
 		$childNodeJoin = $this->createJoin(
 			'CHILD_NODE',
 			"INNER JOIN b_hr_structure_node CHILD_NODE ON CHILD_NODE.ID = {$this->getAliasFieldName('CHILD_ID')}",
@@ -83,13 +80,15 @@ class StructureRelation extends Dataset
 			,
 			(new StringField('PARENT_NODE'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('PARENT_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('PARENT_ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('PARENT_ID'), "']'")},
+							' ', 
+							concat('[', {$this->getAliasFieldName('PARENT_ID')}, ']'), 
 							nullif({$parentNodeJoin->getJoinFieldName('NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($parentNodeJoin)
 			,
@@ -99,13 +98,15 @@ class StructureRelation extends Dataset
 			,
 			(new StringField('CHILD_NODE'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('CHILD_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('CHILD_ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('CHILD_ID'), "']'")},
+							' ', 
+							concat('[', {$this->getAliasFieldName('CHILD_ID')}, ']'), 
 							nullif({$childNodeJoin->getJoinFieldName('NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($childNodeJoin)
 			,

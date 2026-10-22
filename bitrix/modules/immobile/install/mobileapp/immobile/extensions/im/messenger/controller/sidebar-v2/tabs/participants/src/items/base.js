@@ -37,12 +37,8 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/items/base',
 				title: this.createTitle(),
 				subtitle: this.createSubtitle(),
 				leftIcon: this.createAvatar(),
+				onClick: this.handleOnClick,
 			};
-
-			if (this.canHandleClick())
-			{
-				listItemProps.onClick = this.handleOnClick;
-			}
 
 			if (this.shouldShowMenu())
 			{
@@ -50,11 +46,6 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/items/base',
 			}
 
 			return new ListItem(listItemProps);
-		}
-
-		canHandleClick()
-		{
-			return true;
 		}
 
 		/**
@@ -115,19 +106,19 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/items/base',
 		 */
 		getStatusCrownIcon()
 		{
-			return this.isTargetAdmin()
+			return this.isAdmin()
 				? UserStatus.getStatusCrown()
 				: UserStatus.getStatusGreenCrown();
 		}
 
-		isTargetAdmin()
+		isAdmin()
 		{
 			const { isAdmin } = this.props;
 
 			return Boolean(isAdmin);
 		}
 
-		isTargetCurrentUser()
+		isYou()
 		{
 			const { isYou } = this.props;
 

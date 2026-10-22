@@ -5,8 +5,7 @@ jn.define('ui-system/blocks/avatar-stack', (require, exports, module) => {
 	const { Type } = require('type');
 	const { inRange } = require('utils/number');
 	const { Color, Indent } = require('tokens');
-	const { isEmpty, isFunction } = require('utils/object');
-	const { PropTypes } = require('utils/validation');
+	const { isEmpty } = require('utils/object');
 	const { Text } = require('ui-system/typography/text');
 	const { PureComponent } = require('layout/pure-component');
 	const { ElementsStack, ElementsStackDirection } = require('elements-stack');
@@ -60,9 +59,9 @@ jn.define('ui-system/blocks/avatar-stack', (require, exports, module) => {
 		}
 
 		renderRestElement = (restCount) => {
-			const { restView } = this.props;
+			const { restView = {} } = this.props;
 
-			if (isFunction(restView))
+			if (restView)
 			{
 				return restView(restCount);
 			}
@@ -138,7 +137,10 @@ jn.define('ui-system/blocks/avatar-stack', (require, exports, module) => {
 
 		renderAvatar(params)
 		{
+			const { elementType } = this.props;
+
 			return Avatar({
+				elementType,
 				onClick: this.handleOnClick,
 				testId: this.getTestId(),
 				outline: this.getOutline(),
@@ -222,7 +224,7 @@ jn.define('ui-system/blocks/avatar-stack', (require, exports, module) => {
 		{
 			const { offset } = this.props;
 
-			return offset ?? 5;
+			return offset || 5;
 		}
 
 		getOutline()
@@ -290,7 +292,7 @@ jn.define('ui-system/blocks/avatar-stack', (require, exports, module) => {
 			]),
 		).isRequired,
 		style: PropTypes.object,
-		offset: PropTypes.oneOfType([PropTypes.number, PropTypes.instanceOf(Indent)]),
+		offset: PropTypes.instanceOf(Indent),
 		outline: PropTypes.instanceOf(Indent),
 		direction: PropTypes.instanceOf(ElementsStackDirection),
 		restView: PropTypes.func,

@@ -1,5 +1,5 @@
 import { Analytics } from 'im.v2.lib.analytics';
-import { TariffManager } from 'im.v2.lib.feature';
+import { FeatureManager } from 'im.v2.lib.feature';
 
 import '../css/history-limit-banner.css';
 
@@ -21,15 +21,15 @@ export const HistoryLimitBanner = {
 	{
 		title(): string
 		{
-			return TariffManager.chatHistory.getLimitTitle();
+			return FeatureManager.chatHistory.getLimitTitle();
 		},
 		subtitle(): string
 		{
-			return TariffManager.chatHistory.getLimitSubtitle();
+			return FeatureManager.chatHistory.getLimitSubtitle();
 		},
 		buttonText(): string
 		{
-			return TariffManager.chatHistory.getLearnMoreText();
+			return FeatureManager.chatHistory.getLearnMoreText();
 		},
 	},
 	mounted()
@@ -41,7 +41,7 @@ export const HistoryLimitBanner = {
 		onButtonClick(): void
 		{
 			Analytics.getInstance().historyLimit.onDialogBannerClick({ dialogId: this.dialogId });
-			TariffManager.chatHistory.openFeatureSlider();
+			FeatureManager.chatHistory.openFeatureSlider();
 		},
 		sendAnalytics()
 		{

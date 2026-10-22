@@ -24,7 +24,6 @@ use Bitrix\Main\Result;
 use Bitrix\Main\Web\MimeType;
 use Bitrix\StaffTrack\Internal\Geo\Geohash;
 use Bitrix\StaffTrack\Public\Services\AddressCache;
-use Bitrix\StaffTrack\Public\Services\SnapshotCache;
 
 class GeoProvider
 {
@@ -35,10 +34,9 @@ class GeoProvider
 	private const IMAGE_HEIGHT = 169;
 	private const IMAGE_ZOOM = 15;
 	private const ADDRESS_ZOOM = 18;
-	private const SNAPSHOT_COORD_PRECISION = 4;
 
-	private const DEFAULT_TEMPLATE = '[", ",[ADDRESS_LINE_1,LOCALITY]]';
-	private const DEFAULT_ADDRESS_LINE_TEMPLATE = '[" ",[STREET,BUILDING]]';
+	private const DEFAULT_TEMPLATE = '[", ",[STREET,BUILDING]]';
+	private const DEFAULT_ADDRESS_LINE_TEMPLATE = '[", ",[STREET,BUILDING]]';
 	private const SHORT_TEMPLATE = '[", ",[LOCALITY,ADM_LEVEL_1,COUNTRY]]';
 
 	public function __construct(
@@ -75,17 +73,7 @@ class GeoProvider
 			return $result->addError(new Error('Static map service is not supported by the source'));
 		}
 
-		$latitude = self::roundSnapshotCoordinate($this->latitude);
-		$longitude = self::roundSnapshotCoordinate($this->longitude);
-		$hash = self::buildSnapshotHash($source->getCode(), $latitude, $longitude);
-
-		$cachedPath = $this->resolveCachedSnapshot($hash);
-		if ($cachedPath !== null)
-		{
-			return $result->setData(['snapshotUrl' => $cachedPath]);
-		}
-
-		$point = new Point($latitude, $longitude);
+		$point = new Point($this->latitude, $this->longitude);
 		$snapshot = $sourceStaticMapService->getStaticMap(
 			$point,
 			self::IMAGE_ZOOM,
@@ -98,49 +86,17 @@ class GeoProvider
 			return $result->addErrors($snapshot->getErrors());
 		}
 
-		$fileId = $this->saveStaticMapToFile($snapshot, $hash);
-		if (!$fileId)
+		$filePath = $this->saveStaticMapToFile($snapshot, $source);
+		if (!$filePath)
 		{
 			return $result->addError(new Error('Failed to save static map image'));
 		}
 
-		SnapshotCache::setFileId($hash, $fileId);
+		$result->setData([
+			'snapshotUrl' => $filePath,
+		]);
 
-		$filePath = \CFile::GetPath($fileId);
-		if (!$filePath)
-		{
-			return $result->addError(new Error('Failed to resolve static map image path'));
-		}
-
-		return $result->setData(['snapshotUrl' => $filePath]);
-	}
-
-	private function resolveCachedSnapshot(string $hash): ?string
-	{
-		$fileId = SnapshotCache::getFileId($hash);
-		if ($fileId === null)
-		{
-			return null;
-		}
-
-		return \CFile::GetPath($fileId) ?: null;
-	}
-
-	private static function roundSnapshotCoordinate(float $coordinate): float
-	{
-		return round($coordinate, self::SNAPSHOT_COORD_PRECISION);
-	}
-
-	private static function buildSnapshotHash(string $sourceCode, float $latitude, float $longitude): string
-	{
-		return sha1(implode(';', [
-			$sourceCode,
-			$longitude,
-			$latitude,
-			self::IMAGE_ZOOM,
-			self::IMAGE_WIDTH,
-			self::IMAGE_HEIGHT,
-		]));
+		return $result;
 	}
 
 	public function getAddress(): Result
@@ -293,10 +249,19 @@ class GeoProvider
 		return $source;
 	}
 
-	private function saveStaticMapToFile(StaticMapResult $mapResult, string $hash): ?int
+	private function saveStaticMapToFile(StaticMapResult $mapResult, Source $source): ?string
 	{
 		$content = $mapResult->getContent();
 		$mimeType = $mapResult->getMimeType();
+
+		$hash = sha1(implode(';', [
+			$source->getCode(),
+			$this->longitude,
+			$this->latitude,
+			self::IMAGE_ZOOM,
+			self::IMAGE_WIDTH,
+			self::IMAGE_HEIGHT,
+		]));
 
 		$extension = '';
 		foreach (MimeType::getMimeTypeList() as $ext => $mime)
@@ -319,7 +284,12 @@ class GeoProvider
 			'stafftrack/static_map',
 		);
 
-		return $fileId ?: null;
+		if (!$fileId)
+		{
+			return null;
+		}
+
+		return \CFile::GetPath($fileId) ?: null;
 	}
 
 	/**

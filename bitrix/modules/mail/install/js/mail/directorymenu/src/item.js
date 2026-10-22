@@ -1,4 +1,4 @@
-import { Tag, Dom, Event, Type } from 'main.core';
+import { Tag, Dom, Event } from 'main.core';
 
 export class Item
 {
@@ -10,7 +10,6 @@ export class Item
 	#container: null;
 	#isActive: false;
 	#isExpanded = true;
-	#dragCollapsed = false;
 	#path : '';
 	#shiftWidthInPixels = 20;
 	#maxNestingLevel = 6;
@@ -151,43 +150,6 @@ export class Item
 		this.#menu.onToggleFolder(this.#path, this.#isExpanded);
 	}
 
-	// Collapse an expanded subtree just for the duration of a drag, without touching
-	// the persisted expand state: the source is measured at row height so neighbours
-	// shift by one row, not by the whole open subtree. Returns true when it collapsed.
-	collapseForDrag()
-	{
-		if (!this.#childrenContainer || !this.#isExpanded)
-		{
-			return false;
-		}
-
-		const container = this.#childrenContainer;
-		Dom.style(container, 'transition', 'none');
-		Dom.style(container, 'maxHeight', '0');
-		// Force a synchronous reflow so the collapsed height is committed before the
-		// drag mirror measures the source rect.
-		container.getBoundingClientRect();
-
-		this.#dragCollapsed = true;
-		Dom.attr(this.#itemElement, 'aria-expanded', 'false');
-
-		return true;
-	}
-
-	// Undo a collapseForDrag(): restore the transition and animate the subtree open
-	// again via the regular expand().
-	expandAfterDrag()
-	{
-		if (!this.#dragCollapsed)
-		{
-			return;
-		}
-
-		this.#dragCollapsed = false;
-		Dom.style(this.#childrenContainer, 'transition', '');
-		this.expand();
-	}
-
 	/**
 	 * So as not to break the menu with incorrectly synchronized directories.
 	 *
@@ -196,7 +158,12 @@ export class Item
 	 */
 	static checkProperties(directory)
 	{
-		return directory.path !== undefined && directory.name !== undefined;
+		if (directory.path === undefined || directory.name === undefined)
+		{
+			return false;
+		}
+
+		return true;
 	}
 
 	constructor(directory, menu, systemDirs, nestingLevel = 0)
@@ -242,25 +209,11 @@ export class Item
 			}
 		}
 
-		if (directory.icon === 'scheduled')
-		{
-			iconClass = 'scheduled';
-		}
-
 		this.#nameOriginal = directory.name;
 
 		this.#name = this.#nameOriginal.charAt(0).toUpperCase() + this.#nameOriginal.slice(1);
 
 		const itemContainer = Tag.render`<div title="${this.#name}" class="mail-menu-directory-item-container"></div>`;
-		if (directory.fixed === true)
-		{
-			Dom.addClass(itemContainer, 'mail-menu-directory-item-container--fixed');
-		}
-
-		if (Type.isNumber(directory.dirId))
-		{
-			Dom.attr(itemContainer, 'data-dir-id', directory.dirId);
-		}
 		const itemElement = Tag.render`
 			<li tabindex="0" class="ui-sidepanel-menu-item ui-sidepanel-menu-counter-white mail-menu-directory-item-${iconClass}">
 							<a class="ui-sidepanel-menu-link mail-menu-directory-link">
@@ -271,19 +224,8 @@ export class Item
 							</a>
 						</li>
 		`;
-		if (Type.isStringFilled(directory.dataTestId))
-		{
-			Dom.attr(itemElement, 'data-testid', directory.dataTestId);
-		}
 
 		const linkElement = itemElement.querySelector('.ui-sidepanel-menu-link');
-		if (Type.isStringFilled(directory.href))
-		{
-			Dom.attr(linkElement, 'href', directory.href);
-			// The item is the single Tab stop of the row, as in every other item of the menu; a link with an
-			// `href` inside it would add a second stop on the same row. Enter on the item still clicks the link.
-			Dom.attr(linkElement, 'tabindex', '-1');
-		}
 		const clampedLevel = Math.min(nestingLevel, this.#maxNestingLevel);
 		Dom.style(linkElement, 'marginLeft', `${this.#zeroLevelShiftWidth + (this.#shiftWidthInPixels * clampedLevel) + 5}px`);
 
@@ -293,7 +235,6 @@ export class Item
 			spam: '--o-alert',
 			trash: '--o-trashcan',
 			drafts: '--o-document-sign',
-			scheduled: '--o-clock',
 			default: '--o-folder',
 		};
 
@@ -307,18 +248,8 @@ export class Item
 
 		Dom.append(itemElement, itemContainer);
 
-		Event.bind(itemElement, 'click', (event) => {
-			if (Type.isStringFilled(directory.href))
-			{
-				if (this.isActive())
-				{
-					event.preventDefault();
-				}
-
-				return;
-			}
-
-			if (!this.isActive() || menu.hasDirectorySelectHandler())
+		Event.bind(itemElement, 'click', () => {
+			if (!this.isActive())
 			{
 				menu.chooseFunction(directory.path);
 				this.enableActivity();
@@ -330,14 +261,7 @@ export class Item
 			{
 				case 'Enter': {
 					event.preventDefault();
-					if (Type.isStringFilled(directory.href))
-					{
-						linkElement.click();
-					}
-					else
-					{
-						itemElement.click();
-					}
+					itemElement.click();
 					itemElement.focus();
 
 					break;
@@ -352,16 +276,7 @@ export class Item
 				case 'ArrowDown':
 				case 'ArrowUp': {
 					event.preventDefault();
-					const direction = event.key === 'ArrowDown' ? 1 : -1;
-					// Alt+Arrow reorders the item within its block; plain Arrow moves focus.
-					if (event.altKey)
-					{
-						menu.moveItemInBlock(itemElement, direction);
-					}
-					else
-					{
-						menu.moveFocus(itemElement, direction);
-					}
+					menu.moveFocus(itemElement, event.key === 'ArrowDown' ? 1 : -1);
 
 					break;
 				}
@@ -424,6 +339,6 @@ export class Item
 			}
 		}
 
-		menu.includeItem(this, this.#path, directory, nestingLevel);
+		menu.includeItem(this, this.#path);
 	}
 }

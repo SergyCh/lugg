@@ -1,4 +1,0 @@
-<?php
-$MESS['MAIL_COMPOSE_FORM_TITLE_FORWARD'] = 'Қайта жіберу';
-$MESS['MAIL_COMPOSE_FORM_TITLE_NEW'] = 'Жаңа хат';
-$MESS['MAIL_COMPOSE_FORM_TITLE_REPLY'] = 'Жауап';

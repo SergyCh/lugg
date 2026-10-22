@@ -4,12 +4,12 @@ import Type from '../../type';
 export default class LsStorage implements ICacheStorage
 {
 	stackKey: string = 'BX.Cache.Storage.LsStorage.stack';
-	stack: Record<string, unknown> | null = null;
+	stack: Record<string, any> | null = null;
 
 	/**
 	 * @private
 	 */
-	getStack(): Record<string, unknown>
+	getStack(): Record<string, any>
 	{
 		if (Type.isPlainObject(this.stack))
 		{
@@ -47,14 +47,14 @@ export default class LsStorage implements ICacheStorage
 		}
 	}
 
-	get(key: string): unknown
+	get(key: string): any
 	{
 		const stack = this.getStack();
 
 		return stack[key];
 	}
 
-	set(key: string, value: unknown): void
+	set(key: string, value: any): void
 	{
 		const stack = this.getStack();
 		stack[key] = value;
@@ -92,7 +92,7 @@ export default class LsStorage implements ICacheStorage
 		return Object.keys(stack);
 	}
 
-	values(): Array<unknown>
+	values(): Array<any>
 	{
 		const stack = this.getStack();
 

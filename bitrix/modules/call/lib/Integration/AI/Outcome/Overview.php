@@ -5,6 +5,7 @@ namespace Bitrix\Call\Integration\AI\Outcome;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Call\Integration;
 use Bitrix\Call\Integration\AI\MentionService;
+use Bitrix\Call\Integration\AI\Task\TranscriptionOverview;
 
 /*
 {
@@ -78,10 +79,6 @@ class Overview extends AISenseContent
 				if ($value)
 				{
 					$this->{$field} = $value->getContent();
-					if ($this->isEmpty && !empty($this->{$field}))
-					{
-						$this->isEmpty = false;
-					}
 				}
 			}
 
@@ -104,10 +101,6 @@ class Overview extends AISenseContent
 				if (is_array($value))
 				{
 					$this->{$field} = $this->convertObjectStructure($value);
-					if ($this->isEmpty && !empty($this->{$field}))
-					{
-						$this->isEmpty = false;
-					}
 				}
 			}
 
@@ -134,7 +127,6 @@ class Overview extends AISenseContent
 							if (!empty($obj))
 							{
 								$this->{$field}[] = $obj;
-								$this->isEmpty = false;
 							}
 						}
 					}
@@ -156,10 +148,18 @@ class Overview extends AISenseContent
 	/**
 	 * @return array
 	 */
-	public function toRestFormat(string $mentionFormat = MentionService::FORMAT_BB): array
+	public function toRestFormat(string $mentionFormat = 'bb'): array
 	{
-		$mentionService = $this->getMentionService();
-		$replaceMentions = fn (string $value): string => $this->applyMentionFormat($value, $mentionFormat);
+		$mentionService = MentionService::getInstance();
+		$replaceMentions = function (string $value) use ($mentionService, $mentionFormat)
+		{
+			return match ($mentionFormat)
+			{
+				'html' => $mentionService->replaceBBMentions($value),
+				'none' => $mentionService->removeBBMentions($value),
+				default => $value,//bb
+			};
+		};
 
 		$result = [];
 

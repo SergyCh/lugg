@@ -3,12 +3,12 @@
  */
 jn.define('im/messenger/controller/selector/forward', (require, exports, module) => {
 	const { openDialogSelector } = require('im/messenger/controller/selector/dialog/opener');
+	const { Feature } = require('im/messenger/lib/feature');
 	const { MessengerEmitter } = require('im/messenger/lib/emitter');
 	const { EventType } = require('im/messenger/const');
 	const { Loc } = require('im/messenger/loc');
-	const { DialogHelper, UserHelper } = require('im/messenger/lib/helper');
+	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { Notification, ToastType } = require('im/messenger/lib/ui/notification');
-	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
 
 	const REPLY_MANAGER_KEY = 'reply-manager';
 	const MESSAGE_SENDER_KEY = 'message-sender';
@@ -29,29 +29,15 @@ jn.define('im/messenger/controller/selector/forward', (require, exports, module)
 		 */
 		async open({ parentWidget })
 		{
-			// Tabbed forward selector requires lazy-loading additional extensions (tasks,
-			// channels, copilot list services) whose REST endpoints aren't whitelisted in
-			// the guest scope (`MobileGuestApplication`). Fall back to the simple
-			// openDialogSelector for guests — they only have access to one chat anyway.
-			const canUseTabbed = !UserHelper.isCurrentUserGuest();
-			const openSelector = canUseTabbed
+			const openSelector = Feature.isExternalChatMessageForwardingAvailable
 				? await this.#getForwardDialogSelector()
 				: openDialogSelector;
 
-			const providerOptions = {
-				withFavorite: true,
-			};
-			// Tabbed provider hardcodes guest filtering internally, so we only need to pass
-			// excludeGuests when falling back to the simple openDialogSelector.
-			if (!canUseTabbed)
-			{
-				providerOptions.excludeGuests = true;
-			}
-
 			return openSelector({
 				title: Loc.getMessage('IMMOBILE_MESSENGER_FORWARD_SELECTOR_TITLE'),
-				fromDialogId: this.props.fromDialogId,
-				providerOptions,
+				providerOptions: {
+					withFavorite: true,
+				},
 				onItemSelected: this.#onDialogSelected,
 				closeOnSelect: this.props.closeOnSelect ?? true,
 			}, parentWidget);
@@ -68,14 +54,10 @@ jn.define('im/messenger/controller/selector/forward', (require, exports, module)
 		}
 
 		/**
-		 * @param {{
-		 *     item: { id: string },
-		 *     text: string,
-		 *     scope: ?{ id: string },
-		 *     widgetEntity: EntitySelectorWidget,
-		 * }} params
+		 * @param {Object} item
+		 * @param {string} item.id
 		 */
-		#onDialogSelected = async ({ item, text, scope, widgetEntity }) => {
+		#onDialogSelected = async ({ item }) => {
 			const {
 				onDialogSelected,
 				messageIds,
@@ -85,16 +67,6 @@ jn.define('im/messenger/controller/selector/forward', (require, exports, module)
 
 			const dialogId = item.id;
 			const dialogHelper = DialogHelper.createByDialogId(dialogId);
-
-			// The picker without tabs (old app builds, guests) has neither scopes nor
-			// item positions, so the analytics service falls back to the legacy source.
-			AnalyticsService.getInstance().forwardAnalytics.sendSelectRecipient({
-				fromDialogId,
-				recipientDialogId: dialogId,
-				tab: scope?.id,
-				isSearchResult: Boolean(text) && text.trim().length > 0,
-				position: widgetEntity?.getProvider()?.getItemPosition?.(dialogId) ?? 0,
-			});
 
 			if (onDialogSelected)
 			{

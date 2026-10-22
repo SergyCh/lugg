@@ -56,9 +56,6 @@ class Flow extends Dataset
 
 	protected function getFields(): array
 	{
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
-		$helper = $this->getSqlHelper();
-
 		$creatorJoin = $this->createJoin(
 			'CREATOR',
 			"INNER JOIN b_user CREATOR ON CREATOR.ID = {$this->getAliasFieldName('CREATOR_ID')}",
@@ -106,13 +103,15 @@ class Flow extends Dataset
 			(new StringField('NAME')),
 			(new StringField('FLOW'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('ID'), "']'")},
+							' ', 
+							concat('[', {$this->getAliasFieldName('ID')}, ']'), 
 							nullif({$this->getAliasFieldName('NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 			,
 			(new IntegerField('CREATOR_ID'))
@@ -120,26 +119,30 @@ class Flow extends Dataset
 			,
 			(new StringField('CREATOR_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('CREATOR_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('CREATOR_ID')} > 0,
 						concat_ws(
-							' ',
-							nullif({$creatorJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$creatorJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$creatorJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($creatorJoin)
 			,
 			(new StringField('CREATOR'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('CREATOR_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('CREATOR_ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('CREATOR_ID'), "']'")},
-							nullif({$creatorJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							concat('[', {$this->getAliasFieldName('CREATOR_ID')}, ']'), 
+							nullif({$creatorJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$creatorJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($creatorJoin)
 			,
@@ -148,26 +151,30 @@ class Flow extends Dataset
 			,
 			(new StringField('OWNER_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('OWNER_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('OWNER_ID')} > 0,
 						concat_ws(
-							' ',
-							nullif({$ownerJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$ownerJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$ownerJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($ownerJoin)
 			,
 			(new StringField('OWNER'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('OWNER_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('OWNER_ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('OWNER_ID'), "']'")},
-							nullif({$ownerJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							concat('[', {$this->getAliasFieldName('OWNER_ID')}, ']'), 
+							nullif({$ownerJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$ownerJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($ownerJoin)
 			,
@@ -182,11 +189,19 @@ class Flow extends Dataset
 				]),
 			(new StringField('HAS_TEMPLATE'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('TEMPLATE_ID')} >= 1 THEN 'Y' ELSE 'N' END"
+					if(
+						{$this->getAliasFieldName('TEMPLATE_ID')} >= 1,
+						'Y',
+						'N'
+					)"
 				),
 			(new StringField('ACTIVE'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('ACTIVE')} >= 1 THEN 'Y' ELSE 'N' END"
+					if(
+						{$this->getAliasFieldName('ACTIVE')} >= 1,
+						'Y',
+						'N'
+					)"
 				),
 			(new IntegerField('GROUP_ID')),
 			(new StringField('GROUP_NAME'))
@@ -195,13 +210,15 @@ class Flow extends Dataset
 			,
 			(new StringField('GROUP_INFO'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('GROUP_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('GROUP_ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('GROUP_ID'), "']'")},
+							' ', 
+							concat('[', {$this->getAliasFieldName('GROUP_ID')}, ']'), 
 							nullif({$groupJoin->getJoinFieldName('NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($groupJoin)
 			,

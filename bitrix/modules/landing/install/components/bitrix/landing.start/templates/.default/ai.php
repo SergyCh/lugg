@@ -15,11 +15,10 @@ Loc::loadMessages(__FILE__);
 
 $APPLICATION->IncludeComponent(
 	'bitrix:landing.site_copilot',
-	'ai',
+	'.default',
 	[
 		'TYPE' => $arParams['TYPE'],
 		'PAGE_URL_SITES' => $arParams['PAGE_URL_SITES'],
-		'AGREEMENT_ACCEPTED' => empty($arResult['AGREEMENT']) || $arResult['AGREEMENT_ACCEPTED'],
 	],
 	$component
 );

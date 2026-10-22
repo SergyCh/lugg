@@ -307,16 +307,16 @@ export class ControlButton
 		});
 	}
 
-	async openChat()
+	openChat()
 	{
 		this.showLoader();
 
 		const analytics = this.analytics.openChat || {};
 
-		return ajax.runAction('intranet.controlbutton.getChat', this.getAjaxConfig(analytics)).then(async (response) => {
+		ajax.runAction('intranet.controlbutton.getChat', this.getAjaxConfig(analytics)).then((response) => {
 			if (response.data)
 			{
-				await Messenger.openChat(`chat${parseInt(response.data, 10)}`);
+				Messenger.openChat(`chat${parseInt(response.data, 10)}`);
 			}
 
 			this.chatLockCounter = 0;
@@ -325,7 +325,7 @@ export class ControlButton
 			if (response.errors[0].code === 'lock_error' && this.chatLockCounter < 4)
 			{
 				this.chatLockCounter++;
-				return this.openChat();
+				this.openChat();
 			}
 			else
 			{

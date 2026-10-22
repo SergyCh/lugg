@@ -1,12 +1,7 @@
 <?php
-
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\SystemException;
-use Bitrix\Main\Web\Uri;
 use Bitrix\Sale;
-use Bitrix\Sale\Discount\Gift\Manager;
-use Bitrix\Sale\Discount\Gift\RelatedDataTable;
-use Bitrix\Sale\Compatible\DiscountCompatibility;
 
 if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true) die();
 
@@ -19,7 +14,7 @@ CBitrixComponent::includeComponentClass("bitrix:catalog.viewed.products");
  */
 class CSaleGiftProductComponent extends CCatalogViewedProductsComponent
 {
-	/** @var Manager */
+	/** @var \Bitrix\Sale\Discount\Gift\Manager */
 	protected $giftManager;
 	/** @var array */
 	private $productIds;
@@ -48,7 +43,7 @@ class CSaleGiftProductComponent extends CCatalogViewedProductsComponent
 	{
 		global $USER;
 		$userId = $USER instanceof CUser? $USER->getId() : null;
-		$this->giftManager = Manager::getInstance()->setUserId($userId);
+		$this->giftManager = \Bitrix\Sale\Discount\Gift\Manager::getInstance()->setUserId($userId);
 	}
 
 	/**
@@ -126,7 +121,10 @@ class CSaleGiftProductComponent extends CCatalogViewedProductsComponent
 
 	private function recreateUrlTemplate($keyTemplate, $urlTemplate)
 	{
-		$this->arParams[$keyTemplate] = (string)(new Uri($urlTemplate))->deleteParams([$this->arParams['PRODUCT_ID_VARIABLE'], $this->arParams['ACTION_VARIABLE']]);
+		$this->arParams[$keyTemplate] = CHTTP::urlDeleteParams(
+			$urlTemplate,
+			array($this->arParams['PRODUCT_ID_VARIABLE'], $this->arParams['ACTION_VARIABLE'], '')
+		);
 		$this->arParams[$keyTemplate] .= (mb_stripos($this->arParams[$keyTemplate], '?') === false ? '?' : '&');
 
 		$this->urlTemplates['~' . $keyTemplate] = $this->arParams[$keyTemplate].$this->arParams['ACTION_VARIABLE'].'='.self::ACTION_BUY.'&'.$this->arParams['PRODUCT_ID_VARIABLE'].'=';
@@ -174,7 +172,7 @@ class CSaleGiftProductComponent extends CCatalogViewedProductsComponent
 	}
 
 	/**
-	 * Returns list of product ids which will be shown.
+	 * Returns list of product ids which will be showed.
 	 * @return array
 	 */
 	protected function getProductIds()
@@ -189,9 +187,9 @@ class CSaleGiftProductComponent extends CCatalogViewedProductsComponent
 			return array();
 		}
 
-		DiscountCompatibility::stopUsageCompatible();
+		\Bitrix\Sale\Compatible\DiscountCompatibility::stopUsageCompatible();
 		$collections = $this->getGiftCollections();
-		DiscountCompatibility::revertUsageCompatible();
+		\Bitrix\Sale\Compatible\DiscountCompatibility::revertUsageCompatible();
 
 		$this->productIds = array();
 		foreach($collections as $collection)
@@ -249,7 +247,7 @@ class CSaleGiftProductComponent extends CCatalogViewedProductsComponent
 		if(!empty($this->items[$offerId]['OFFERS']))
 		{
 			//positive search
-			foreach($this->items[$offerId]['OFFERS'] as $offer)
+			foreach($this->items[$offerId]['OFFERS'] as $i => $offer)
 			{
 				if($offer['ID'] == $offerId)
 				{
@@ -418,7 +416,7 @@ class CSaleGiftProductComponent extends CCatalogViewedProductsComponent
 			$elementIds[] = $product['ELEMENT']['ID'];
 		}
 
-		return (bool)RelatedDataTable::getRow(array(
+		return (bool)\Bitrix\Sale\Discount\Gift\RelatedDataTable::getRow(array(
 			'select' => array('ID'),
 			'filter' => array(
 				array(

@@ -9,12 +9,10 @@ namespace Bitrix\Crm;
 
 use Bitrix\Crm\History\Entity\DealStageHistoryTable;
 use Bitrix\Crm\History\Entity\DealStageHistoryWithSupposedTable;
-use Bitrix\Crm\Model\Field\DefaultValue\CloseDateConfigurator;
 use Bitrix\Crm\Model\FieldRepository\FieldCaptionGender;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Settings\DealSettings;
 use Bitrix\Main;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ORM\Event;
 use Bitrix\Main\ORM\EventResult;
@@ -66,9 +64,6 @@ class DealTable extends Main\ORM\Data\DataManager
 		Container::getInstance()->getLocalization()->loadMessages();
 
 		$fieldRepository = Main\DI\ServiceLocator::getInstance()->get('crm.model.fieldRepository');
-
-		$currencyIdField = $fieldRepository->getCurrencyId();
-		$accountCurrencyIdField = $fieldRepository->getAccountCurrencyId();
 
 		$map = [
 			//fields here are sorted by b_crm_deal columns order in install.sql. Please, keep it that way
@@ -269,31 +264,19 @@ class DealTable extends Main\ORM\Data\DataManager
 				->configureTitle(Loc::getMessage('CRM_DEAL_ENTITY_TYPE_BY_FIELD'))
 			,
 
-			$fieldRepository->withMoneyFieldNumberFormatFetchModifier(
-				$fieldRepository->getOpportunity(),
-				$currencyIdField
-			),
+			$fieldRepository->withNumberFormatFetchModifier($fieldRepository->getOpportunity()),
 
 			$fieldRepository->getIsManualOpportunity(),
 
-			$fieldRepository->withMoneyFieldNumberFormatFetchModifier(
-				$fieldRepository->getTaxValue(),
-				$currencyIdField
-			),
+			$fieldRepository->withNumberFormatFetchModifier($fieldRepository->getTaxValue()),
 
-			$currencyIdField,
+			$fieldRepository->getCurrencyId(),
 
-			$fieldRepository->withMoneyFieldNumberFormatFetchModifier(
-				$fieldRepository->getOpportunityAccount(),
-				$accountCurrencyIdField
-			),
+			$fieldRepository->withNumberFormatFetchModifier($fieldRepository->getOpportunityAccount()),
 
-			$fieldRepository->withMoneyFieldNumberFormatFetchModifier(
-				$fieldRepository->getTaxValueAccount(),
-				$accountCurrencyIdField
-			),
+			$fieldRepository->withNumberFormatFetchModifier($fieldRepository->getTaxValueAccount()),
 
-			$accountCurrencyIdField,
+			$fieldRepository->getAccountCurrencyId(),
 
 			(new IntegerField('PROBABILITY'))
 				->configureNullable()
@@ -311,14 +294,7 @@ class DealTable extends Main\ORM\Data\DataManager
 				->configureTitle(Loc::getMessage('CRM_DEAL_ENTITY_BEGINDATE_SHORT_FIELD'))
 			,
 
-			$fieldRepository
-				->getCloseDate(Item::FIELD_NAME_CLOSE_DATE)
-				->configureDefaultValue(
-					ServiceLocator::getInstance()
-						->get(CloseDateConfigurator::class)
-						?->getDefaultValue(\CCrmOwnerType::Deal)
-				)
-			,
+			$fieldRepository->getCloseDate(),
 
 			$fieldRepository->getShortDate(
 				'CLOSEDATE_SHORT',

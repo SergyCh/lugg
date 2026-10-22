@@ -7,18 +7,14 @@ use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\SiteTable;
 use Bitrix\Im\V2\Chat;
-use Bitrix\Im\V2\Entity\File\FileItem;
 use Bitrix\Im\V2\Message;
 use Bitrix\Im\V2\Message\Params;
-use Bitrix\Call\Integration\Im\CallFollowupBot;
 
 
 class CallChatMessage
 {
-	public static function makeCloudRecordReadyMessage(Call $call, Chat $chat, Track $track): ?Message
+	public static function makeCloudRecordReadyMessage(Call $call, Chat $chat, string $downloadUrl): ?Message
 	{
-		$downloadUrl = $track->getDownloadLink();
-
 		$phrase =
 			self::getPhraseWithCallLink('CALL_CLOUD_RECORDING_READY_MESSAGE', $call->getId(), $chat)
 			.' '. self::getMessage('CALL_CLOUD_RECORDING_READY_DOWNLOAD', ['#DOWNLOAD_URL#' => $downloadUrl]);
@@ -27,17 +23,10 @@ class CallChatMessage
 		$message->setMessage($phrase);
 		$message->markAsSystem(true);
 
-		if ($track->getDiskFileId())
-		{
-			$file = new FileItem($track->getDiskFileId(), $chat->getId());
-			$message->addFile($file);
-		}
-
 		$params = $message->getParams();
 		$params->get(Params::COMPONENT_PARAMS)->setValue([
 			'MESSAGE_TYPE' => NotifyService::MESSAGE_TYPE_CLOUD_RECORD_READY,
 			'CALL_ID' => $call->getId(),
-			'TRACK_ID' => $track->getId(),
 		]);
 
 		return $message;
@@ -46,7 +35,7 @@ class CallChatMessage
 	public static function makeCloudRecordPrepareMessage(Call $call, Chat $chat): ?Message
 	{
 		$message = new Message();
-		$message->setMessage(self::getPhraseWithCallLink('CALL_CLOUD_RECORDING_PREPARE_MESSAGE_LINK_MSGVER_1', $call->getId(), $chat));
+		$message->setMessage(self::getPhraseWithCallLink('CALL_CLOUD_RECORDING_PREPARE_MESSAGE_LINK', $call->getId(), $chat));
 		$message->markAsSystem(true);
 
 		$params = $message->getParams();
@@ -66,29 +55,6 @@ class CallChatMessage
 			$chat,
 			['#ERROR#' => $errorText]
 		);
-	}
-
-	public static function makeCloudRecordRetryableErrorMessage(Call $call, Chat $chat): Message
-	{
-		$message = self::makeMessageWithCallLink(
-			'CALL_CLOUD_RECORDING_RETRYABLE_ERROR_MESSAGE',
-			$call->getId(),
-			$chat
-		);
-
-		$buttonText = self::getMessage('CALL_RECORDING_RETRY_BUTTON');
-		if ($buttonText !== '')
-		{
-			$keyboard = new \Bitrix\Im\Bot\Keyboard(CallFollowupBot::getBotId());
-			$keyboard->addButton([
-				'COMMAND' => CallFollowupBot::COMMAND_RETRY_CLOUD_RECORDING,
-				'COMMAND_PARAMS' => 'CALL_ID:' . $call->getId(),
-				'TEXT' => $buttonText,
-			]);
-			$message->getParams()->get(Params::KEYBOARD)->setValue($keyboard);
-		}
-
-		return $message;
 	}
 
 	public static function generateOpponentBusyMessage(int $opponentUserId): ?Message
@@ -142,21 +108,6 @@ class CallChatMessage
 		$message = new Message();
 		$message->setMessage($phrase);
 		$message->markAsSystem(true);
-
-		return $message;
-	}
-
-	public static function makeNewUserLimitReachedMessage(int $newUserThreshold = 50): Message
-	{
-		$message = new Message();
-		$message->setMessage(static::getMessage('CALL_NEW_USER_MESSAGE_LIMIT_REACHED', ['#THRESHOLD#' => $newUserThreshold]));
-		$message->markAsSystem(true);
-
-		$params = $message->getParams();
-		$params->get(Params::COMPONENT_PARAMS)->setValue([
-			'MESSAGE_TYPE' => NotifyService::MESSAGE_TYPE_NEW_USER_LIMIT,
-			'CALL_ID' => 0,
-		]);
 
 		return $message;
 	}

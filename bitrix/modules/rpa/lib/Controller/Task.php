@@ -18,7 +18,7 @@ class Task extends Base
 		$isRobotDeleted = false;
 		$documentType = \Bitrix\Rpa\Integration\Bizproc\Document\Item::makeComplexType($typeId);
 
-		$canDelete = \CBPDocument::canUserOperateDocumentType(
+		$canDelete = \CBPDocument::CanUserOperateDocumentType(
 			\CBPCanUserOperateOperation::CreateAutomation,
 			$this->getCurrentUser()->getId(),
 			$documentType
@@ -64,7 +64,7 @@ class Task extends Base
 		$updatedRobot = null;
 		$documentType = \Bitrix\Rpa\Integration\Bizproc\Document\Item::makeComplexType($typeId);
 
-		$canModify = \CBPDocument::canUserOperateDocumentType(
+		$canModify = \CBPDocument::CanUserOperateDocumentType(
 			\CBPCanUserOperateOperation::CreateAutomation,
 			$this->getCurrentUser()->getId(),
 			$documentType

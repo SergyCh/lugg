@@ -6,9 +6,9 @@ namespace Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\Async\Receiver;
 
 use Bitrix\Main\Messenger\Entity\MessageInterface;
 use Bitrix\Main\Messenger\Receiver\AbstractReceiver;
+use Bitrix\Tasks\Integration\Search;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\Async\Message;
-use Bitrix\Tasks\V2\Internal\Service\Task\SearchIndexService;
-use Bitrix\Tasks\V2\Internal\Service\Task\SearchIndexWriter;
+use Bitrix\Tasks\Internals;
 
 class UpdateSearchIndex extends AbstractReceiver
 {
@@ -19,6 +19,12 @@ class UpdateSearchIndex extends AbstractReceiver
 			return;
 		}
 
-		(new SearchIndexService(new SearchIndexWriter()))->index((int)($message->task['ID'] ?? 0));
+		$task = $message->unSerialiseDateTime(
+			payload: $message->task,
+			dateTimeKeys: ['CHANGED_DATE', 'CREATED_DATE'],
+		);
+
+		Search\Task::index($task);
+		Internals\SearchIndex::setTaskSearchIndex((int)$message->task['ID']);
 	}
 }

@@ -1,5 +1,5 @@
-import { confirm } from 'crm.timeline.dialog';
-import { Loc, Tag, Text, Type } from 'main.core';
+import { Loc, Type } from 'main.core';
+import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
 
 import ConfigurableItem from '../configurable-item';
 import { type ActionParams, Base } from './base';
@@ -67,13 +67,17 @@ export class Sms extends Base
 		const { text, templateId } = smsItem.getSendData();
 		if (Type.isStringFilled(text) || templateId !== null)
 		{
-			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
-			confirm({
+			MessageBox.show({
+				modal: true,
 				title: Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_TITLE'),
-				content: Tag.render`<div>${Text.encode(Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_MESSAGE'))}</div>`,
-				preset: 'OK_CANCEL',
-				confirmText: Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_OK_BTN'),
-				onConfirm: () => goToEditor(),
+				message: Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_MESSAGE'),
+				buttons: MessageBoxButtons.OK_CANCEL,
+				okCaption: Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_OK_BTN'),
+				onOk: (messageBox) => {
+					messageBox.close();
+					goToEditor();
+				},
+				onCancel: (messageBox) => messageBox.close(),
 			});
 		}
 		else

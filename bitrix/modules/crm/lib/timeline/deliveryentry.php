@@ -24,7 +24,7 @@ class DeliveryEntry extends TimelineEntry
 			return null;
 		}
 
-		TimelineEntry::registerBindings($result->getId(), $bindings, $created);
+		TimelineEntry::registerBindings($result->getId(), $bindings);
 
 		return (int)$result->getId();
 	}

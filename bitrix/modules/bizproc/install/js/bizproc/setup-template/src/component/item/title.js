@@ -12,8 +12,8 @@ export const TitleComponent = {
 		},
 	},
 	template: `
-		<h2 class="bizproc-setup-template__heading">
+		<div class="bizproc-setup-template__heading">
 			{{ item.text }}
-		</h2>
+		</div>
 	`,
 };

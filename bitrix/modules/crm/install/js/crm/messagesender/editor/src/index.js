@@ -1,21 +1,18 @@
-import {
-	type Backend,
-	type Channel,
-	type From,
-	type To,
-	replaceCustomMessagePlaceholders,
-} from 'messageservice.message.editor';
+import type { Appearance, Backend, Channel, ChannelPosition, PromoBanner } from './editor';
+import { Editor } from './editor';
+// styles reused around all components
+import './css/base.css';
+import 'ui.design-tokens';
+import 'ui.design-tokens.air';
 
-import { Editor, type State, type EditorOptions, type Context } from './editor';
-
-export { Editor, replaceCustomMessagePlaceholders };
+export {
+	Editor,
+};
 
 export type {
-	State,
-	EditorOptions,
-	Context,
-	Backend,
+	Appearance,
+	PromoBanner,
 	Channel,
-	From,
-	To,
+	Backend,
+	ChannelPosition,
 };

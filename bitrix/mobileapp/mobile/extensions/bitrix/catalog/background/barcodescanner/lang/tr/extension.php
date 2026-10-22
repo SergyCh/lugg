@@ -1,0 +1,3 @@
+<?php
+$MESS["CATALOG_BACKGROUND_BARCODE_SCAN_TEXT"] = "Taramak için tıklayın";
+$MESS["CATALOG_BACKGROUND_BARCODE_SCAN_TITLE"] = "Barkod tarayıcısı";

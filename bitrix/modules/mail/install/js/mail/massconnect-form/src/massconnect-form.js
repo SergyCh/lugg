@@ -32,7 +32,7 @@ export class MassconnectForm
 
 	permissions: MassconnectPermissions = {
 		allowedLevels: null,
-		canViewMailboxList: false,
+		canEditCrmIntegration: null,
 	};
 
 	constructor(options: MassconnectFormOptions = {})

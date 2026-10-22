@@ -12,12 +12,10 @@ class Lead implements PermissionEntity
 {
 	private function permissions(): array
 	{
-		$inheritDescription = PermissionAttrPresets::stageInheritDescription(CCrmOwnerType::Lead, null, null);
-
 		return array_merge(
-			PermissionAttrPresets::crmEntityPresetAutomation(true, $inheritDescription),
+			PermissionAttrPresets::crmEntityPresetAutomation(),
 			PermissionAttrPresets::crmEntityKanbanHideSum(),
-			PermissionAttrPresets::crmStageTransition(CCrmStatus::GetStatusListEx('STATUS'), $inheritDescription)
+			PermissionAttrPresets::crmStageTransition(CCrmStatus::GetStatusListEx('STATUS'))
 		);
 	}
 

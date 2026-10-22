@@ -10,8 +10,8 @@ return [
 	'rel' => [
 		'main.core',
 		'main.core.events',
-		'main.polyfill.intersectionobserver',
 		'ui.buttons',
+		'main.polyfill.intersectionobserver',
 		'ui.icon-set.main',
 	],
 	'skip_core' => false,

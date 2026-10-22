@@ -12,15 +12,10 @@ class Quote implements PermissionEntity
 {
 	private function permissions(): array
 	{
-		$inheritDescription = PermissionAttrPresets::stageInheritDescription(CCrmOwnerType::Quote, null, null);
-
 		return array_merge(
-			\Bitrix\Crm\Security\Controller\Quote::enabled()
-				? PermissionAttrPresets::crmEntityPreset($inheritDescription)
-				: PermissionAttrPresets::crmEntityPresetWithoutTeams($inheritDescription)
-			,
+			PermissionAttrPresets::crmEntityPreset(),
 			PermissionAttrPresets::crmEntityKanbanHideSum(),
-			PermissionAttrPresets::crmStageTransition(CCrmStatus::GetStatusListEx('QUOTE_STATUS'), $inheritDescription)
+			PermissionAttrPresets::crmStageTransition(CCrmStatus::GetStatusListEx('QUOTE_STATUS'))
 		);
 	}
 

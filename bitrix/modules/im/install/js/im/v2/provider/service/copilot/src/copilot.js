@@ -1,21 +1,21 @@
-import { ChatType, CopilotRole } from 'im.v2.const';
-import { Logger } from 'im.v2.lib.logger';
+import { ChatType } from 'im.v2.const';
+import { Analytics } from 'im.v2.lib.analytics';
 import { ChatService } from 'im.v2.provider.service.chat';
 
 export class CopilotChatService
 {
-	async createChat({ roleCode, parentChatId }: { roleCode: string, parentChatId?: number }): Promise<string>
+	async createChat({ roleCode }: { roleCode: string }): Promise<string>
 	{
 		const chatService = new ChatService();
 
 		try
 		{
-			const config = { type: ChatType.copilot, copilotMainRole: roleCode };
-			if (parentChatId)
-			{
-				config.parentChatId = parentChatId;
-			}
-			const { newDialogId } = await chatService.createChat(config);
+			const { newDialogId, newChatId } = await chatService.createChat({
+				type: ChatType.copilot,
+				copilotMainRole: roleCode,
+			});
+
+			this.#sendAnalytics({ chatId: newChatId, dialogId: newDialogId });
 
 			await chatService.loadChatWithMessages(newDialogId);
 
@@ -28,21 +28,16 @@ export class CopilotChatService
 		}
 	}
 
-	createDefaultChat(parentChatId?: number): Promise<string>
+	createDefaultChat(): Promise<string>
 	{
-		return this.createChat({ roleCode: CopilotRole.universalCode, parentChatId });
+		const COPILOT_UNIVERSAL_ROLE = 'copilot_assistant';
+
+		return this.createChat({ roleCode: COPILOT_UNIVERSAL_ROLE });
 	}
 
-	async fetchDraftChat(): Promise<{ dialogId: string, chatId: number }>
+	#sendAnalytics({ chatId, dialogId })
 	{
-		try
-		{
-			return await new ChatService().loadCopilotDraftChat();
-		}
-		catch (error)
-		{
-			Logger.warn('CopilotChatService: fetchDraftChat failed', error);
-			throw error;
-		}
+		Analytics.getInstance().copilot.onCreateChat(chatId);
+		Analytics.getInstance().ignoreNextChatOpen(dialogId);
 	}
 }

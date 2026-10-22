@@ -1,4 +1,5 @@
 import { Loc } from 'main.core';
+import { Guide } from 'ui.tour';
 
 export default class BoardsGuide
 {
@@ -6,7 +7,7 @@ export default class BoardsGuide
 	targetSpotlight: HTMLElement | null = null;
 	isBoardsPage: boolean;
 
-	guide = null;
+	guide: Guide | null = null;
 
 	constructor(options)
 	{
@@ -33,22 +34,10 @@ export default class BoardsGuide
 			return;
 		}
 
-		BX.UI.BannerDispatcher.low.toQueue((done) => {
-			let isDone = false;
-			const complete = () => {
-				if (isDone)
-				{
-					return;
-				}
-
-				isDone = true;
-				done();
-			};
-
-			this.guide.subscribe('UI.Tour.Guide:onFinish', complete);
+		setTimeout(() => {
 			this.guide.scrollToTarget(this.target);
 			this.guide.start();
-		}, { id: this.guide.getId() });
+		}, 1000);
 	}
 
 	#checkParams(): boolean
@@ -56,11 +45,11 @@ export default class BoardsGuide
 		return this.target !== null && this.targetSpotlight !== null;
 	}
 
-	#createGuide(id: string)
+	#createGuide(id: string): Guide
 	{
 		const spotlight = this.#createSpotlight();
 
-		const guide = new BX.UI.Tour.Guide({
+		const guide = new Guide({
 			id,
 			simpleMode: true,
 			overlay: false,

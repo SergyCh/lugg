@@ -64,4 +64,3 @@ $MESS["TASKS_STATUS_5"] = "Abgeschlossen";
 $MESS["TASKS_STATUS_6"] = "Verschoben";
 $MESS["TASKS_STATUS_7"] = "Abgelehnt";
 $MESS["TASKS_STATUS_8"] = "Abgeschlossen im aktiven Sprint";
-$MESS['TASKS_FILTER_CRM_ITEM'] = 'CRM-Element';

@@ -1,6 +1,5 @@
 <?php
 $MESS["BIZPROC_JS_BP_FIELD_TYPE_ADD"] = "hinzufügen";
-$MESS["BIZPROC_JS_BP_FIELD_TYPE_CALENDAR"] = "Datum auswählen";
 $MESS["BIZPROC_JS_BP_FIELD_TYPE_CHOOSE_FILE"] = "Eine Datei auswählen";
 $MESS["BIZPROC_JS_BP_FIELD_TYPE_NO"] = "Nein";
 $MESS["BIZPROC_JS_BP_FIELD_TYPE_NOT_SELECTED"] = "[nicht definiert]";

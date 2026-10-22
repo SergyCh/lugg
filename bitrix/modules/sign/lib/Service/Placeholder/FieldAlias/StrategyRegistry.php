@@ -48,13 +48,13 @@ class StrategyRegistry
 	/**
 	 * @param string[] $fieldNames
 	 */
-	public function preloadForFieldNames(array $fieldNames, ?AliasContext $context = null): void
+	public function preloadForFieldNames(array $fieldNames): void
 	{
 		foreach ($this->allStrategies as $strategy)
 		{
 			if ($strategy instanceof PreloadableStrategyInterface)
 			{
-				$strategy->preloadForFieldNames($fieldNames, $context);
+				$strategy->preloadForFieldNames($fieldNames);
 			}
 		}
 	}

@@ -1,7 +1,6 @@
 <?php
 
 use Bitrix\Bizproc;
-use Bitrix\Bizproc\Public\Provider\PilotVisibilityProvider;
 use Bitrix\Bizproc\UI\WorkflowUserView;
 use Bitrix\Bizproc\Workflow\Template\Collection\Usages;
 use Bitrix\Bizproc\Workflow\Template\SourceType;
@@ -10,7 +9,6 @@ use Bitrix\Main\Config\Option;
 use Bitrix\Main\Event;
 use Bitrix\Main\EventManager;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Main\Web\Uri;
 
 /**
  * Bizproc API Helper for external usage.
@@ -27,9 +25,6 @@ class CBPDocument
 	public const PARAM_USED_DOCUMENT_FIELDS = 'UsedDocumentField';
 	public const PARAM_TRIGGER_EVENT= 'TriggerEvent';
 	public const PARAM_TRIGGER_EVENT_DATA = 'TriggerEventData';
-
-	// identifier of the surface a manual start came from; affects the version of the template only
-	public const PARAM_MANUAL_START_SURFACE = 'ManualStartSurface';
 
 	public const PARAM_START_WORKFLOW_DELAY = 'StartWorkflowDelay';
 
@@ -339,22 +334,6 @@ class CBPDocument
 		return in_array($operation, $operations);
 	}
 
-	private static function findActiveDebugSession(int $workflowTemplateId): ?Bizproc\Internal\Entity\Debugger\Debug
-	{
-		$currentUserId = Main\Engine\CurrentUser::get()?->getId();
-
-		if ($currentUserId === null)
-		{
-			return null;
-		}
-
-		return Bizproc\Internal\Container::getDebugService()?->getDebug(
-			(int)$currentUserId,
-			$workflowTemplateId,
-			isEnabled: true,
-		);
-	}
-
 	/**
 	 * Method starts workflow.
 	 *
@@ -389,7 +368,12 @@ class CBPDocument
 
 			if (Option::get('bizproc', 'debugger_available', 'N') === 'Y')
 			{
-				$debug = static::findActiveDebugSession($workflowTemplateId);
+				$debugService = Bizproc\Internal\Container::getDebugService();
+				$debug = $debugService?->getDebug(
+					Main\Engine\CurrentUser::get()->getId(),
+					$workflowTemplateId,
+					isEnabled: true,
+				);
 			}
 
 			if ($debug !== null)
@@ -514,7 +498,7 @@ class CBPDocument
 			$parameters[static::PARAM_DOCUMENT_EVENT_TYPE] = CBPDocumentEventType::None;
 		}
 
-		if (!CBPRuntime::isValidWorkflowId($parameters[static::PARAM_PRE_GENERATED_WORKFLOW_ID] ?? null))
+		if (!isset($parameters[static::PARAM_PRE_GENERATED_WORKFLOW_ID]))
 		{
 			$parameters[static::PARAM_PRE_GENERATED_WORKFLOW_ID] = CBPRuntime::generateWorkflowId();
 		}
@@ -522,19 +506,6 @@ class CBPDocument
 		if (!isset($parameters[static::PARAM_TRIGGER_EVENT_DATA]))
 		{
 			$parameters[static::PARAM_TRIGGER_EVENT_DATA] = [];
-		}
-
-		// the mark of a manual start is either a non-empty surface identifier or no key at all,
-		// so an empty value never travels further as a mark of its own
-		$manualStartSurface = $parameters[static::PARAM_MANUAL_START_SURFACE] ?? null;
-		$manualStartSurface = is_string($manualStartSurface) ? trim($manualStartSurface) : '';
-		if ($manualStartSurface === '')
-		{
-			unset($parameters[static::PARAM_MANUAL_START_SURFACE]);
-		}
-		else
-		{
-			$parameters[static::PARAM_MANUAL_START_SURFACE] = $manualStartSurface;
 		}
 
 		return $parameters;
@@ -1312,7 +1283,8 @@ class CBPDocument
 
 	public static function _ReplaceTaskURL($str, $documentType)
 	{
-		$baseHref = rtrim((string)(new Uri(''))->toAbsolute(), '/');
+		$chttp = new CHTTP();
+		$baseHref = $chttp->URN2URI('');
 
 		return str_replace(
 			['#HTTP_HOST#', '#TASK_URL#', '#BASE_HREF#'],
@@ -1849,13 +1821,8 @@ class CBPDocument
 		return $signer->sign($jsonData, $salt);
 	}
 
-	private static function unSignArray(?string $unsignedSource, $salt)
+	private static function unSignArray(string $unsignedSource, $salt)
 	{
-		if ($unsignedSource === null || $unsignedSource === '')
-		{
-			return [];
-		}
-
 		$signer = new Main\Security\Sign\Signer();
 
 		try
@@ -1893,18 +1860,12 @@ class CBPDocument
 		$templates = [];
 		$dbWorkflowTemplate = CBPWorkflowTemplateLoader::GetList(
 			['SORT' => 'ASC', 'NAME' => 'ASC'],
-			array_merge(
-				[
-					"DOCUMENT_TYPE" => $documentType,
-					"ACTIVE" => "Y",
-					"IS_SYSTEM" => "N",
-					'<AUTO_EXECUTE' => CBPDocumentEventType::Automation,
-				],
-				// the list is the manual start point of the document, so the templates a pilot acts on are
-				// narrowed here to the ones this employee may see; the key of the condition is its own and
-				// does not meet the ones above
-				(new PilotVisibilityProvider())->getVisibilityFilter((int)$userId),
-			),
+			[
+				"DOCUMENT_TYPE" => $documentType,
+				"ACTIVE" => "Y",
+				"IS_SYSTEM" => "N",
+				'<AUTO_EXECUTE' => CBPDocumentEventType::Automation,
+			],
 			false,
 			false,
 			["ID", "NAME", "DESCRIPTION", "PARAMETERS"],

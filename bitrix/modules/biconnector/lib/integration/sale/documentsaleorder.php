@@ -85,13 +85,10 @@ class DocumentSaleOrder extends Dataset
 
 	protected function getFields(): array
 	{
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
-		$helper = $this->getSqlHelper();
-
 		$userJoin = $this->createJoin(
-			'ORDER_USER',
-			"INNER JOIN b_user ORDER_USER ON ORDER_USER.ID = {$this->getAliasFieldName('RESPONSIBLE_ID')}",
-			"LEFT JOIN b_user ORDER_USER ON ORDER_USER.ID = {$this->getAliasFieldName('RESPONSIBLE_ID')}"
+			'USER',
+			"INNER JOIN b_user USER ON USER.ID = {$this->getAliasFieldName('RESPONSIBLE_ID')}",
+			"LEFT JOIN b_user USER ON USER.ID = {$this->getAliasFieldName('RESPONSIBLE_ID')}"
 		);
 
 		return [
@@ -111,25 +108,29 @@ class DocumentSaleOrder extends Dataset
 			(new IntegerField('RESPONSIBLE_ID')),
 			(new StringField('RESPONSIBLE_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('RESPONSIBLE_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('RESPONSIBLE_ID')} > 0,
 						concat_ws(
-							' ',
-							nullif({$userJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$userJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$userJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($userJoin),
 			(new StringField('RESPONSIBLE'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('RESPONSIBLE_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('RESPONSIBLE_ID')} > 0,
 						concat_ws(
 							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('RESPONSIBLE_ID'), "']'")},
-							nullif({$userJoin->getJoinFieldName('NAME')}, ''),
+							concat('[', {$this->getAliasFieldName('RESPONSIBLE_ID')}, ']'), 
+							nullif({$userJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$userJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($userJoin),
 		];

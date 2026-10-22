@@ -21,7 +21,7 @@ export const ChannelItem = {
 	template: `
 		<BaseRecentItem
 			:item="item"
-			:withCounter="false"
+			:withCounters="false"
 			:withMessageStatus="false"
 			:withInputIndicator="false"
 			:withDraft="false"

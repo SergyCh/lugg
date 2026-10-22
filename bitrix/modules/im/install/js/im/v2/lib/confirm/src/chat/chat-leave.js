@@ -2,7 +2,6 @@ import { Loc } from 'main.core';
 
 import { ChatType } from 'im.v2.const';
 import { ChannelManager } from 'im.v2.lib.channel';
-import { CollabManager } from 'im.v2.lib.collab';
 import { Core } from 'im.v2.application.core';
 
 import { showTwoButtonConfirm, type ConfirmParams } from '../base/base';
@@ -17,8 +16,8 @@ const getPhrases = (dialogId: string): ConfirmParams => {
 	if (isCollab(dialogId))
 	{
 		return {
-			title: CollabManager.getLeaveConfirmTitleText(),
-			text: CollabManager.getLeaveConfirmText(),
+			title: Loc.getMessage('IM_LIB_CONFIRM_LEAVE_COLLAB_TITLE'),
+			text: Loc.getMessage('IM_LIB_CONFIRM_LEAVE_COLLAB_TEXT'),
 			firstButtonCaption: Loc.getMessage('IM_LIB_CONFIRM_LEAVE_CHAT_YES_MSGVER_1'),
 		};
 	}

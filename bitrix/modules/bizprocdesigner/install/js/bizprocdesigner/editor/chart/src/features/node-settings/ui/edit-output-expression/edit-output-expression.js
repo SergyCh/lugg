@@ -1,13 +1,14 @@
-import { BIcon } from 'ui.icon-set.api.vue';
-import { Popup } from 'ui.vue3.components.popup';
+import './style.css';
+
 import { mapActions, mapState } from 'ui.vue3.pinia';
+import { Popup } from 'ui.vue3.components.popup';
+import { BIcon } from 'ui.icon-set.api.vue';
 
 import { useNodeSettingsStore } from '../../../../entities/node-settings';
 import { useLoc } from '../../../../shared/composables';
 import { PORT_TYPES } from '../../../../shared/constants';
-import { type Port } from '../../../../shared/types';
 
-import './style.css';
+import type { Port } from '../../../../shared/types';
 
 const OUTPUT_LABELS = {
 	rule: 'E',
@@ -38,7 +39,7 @@ export const EditOutputExpression = {
 
 		return { getMessage };
 	},
-	data(): { isPopupShown: boolean; allOutputPorts: Array<Port>; }
+	data(): Object
 	{
 		return {
 			isPopupShown: false,
@@ -47,7 +48,7 @@ export const EditOutputExpression = {
 	},
 	computed:
 	{
-		...mapState(useNodeSettingsStore, ['nodeSettings', 'ports', 'currentRule']),
+		...mapState(useNodeSettingsStore, ['nodeSettings', 'block', 'currentRule']),
 		selectedPort:
 		{
 			get(): string
@@ -94,7 +95,7 @@ export const EditOutputExpression = {
 		},
 		portTitle(): string
 		{
-			const lastPort = this.filteredPorts[this.filteredPorts.length - 1];
+			const lastPort = this.ports[this.ports.length - 1];
 			const label = this.portType === PORT_TYPES.output
 				? OUTPUT_LABELS.rule
 				: OUTPUT_LABELS.relation;
@@ -108,7 +109,7 @@ export const EditOutputExpression = {
 				? PORT_TYPES.output
 				: PORT_TYPES.outputRelation;
 		},
-		filteredPorts(): Array<Port>
+		ports(): Array<Port>
 		{
 			return this.currentRule.type === PORT_TYPES.input
 				? this.allOutputPorts.filter((port) => port.type === PORT_TYPES.output)
@@ -127,7 +128,7 @@ export const EditOutputExpression = {
 	},
 	created(): void
 	{
-		this.allOutputPorts = this.ports.reduce((acc, port) => {
+		this.allOutputPorts = this.block?.ports.reduce((acc, port) => {
 			if (port.type === PORT_TYPES.output || port.type === PORT_TYPES.outputRelation)
 			{
 				acc.push({
@@ -139,7 +140,7 @@ export const EditOutputExpression = {
 
 			return acc;
 		}, []) ?? [];
-		if (this.filteredPorts.length === 0)
+		if (this.ports.length === 0)
 		{
 			this.addNewPort();
 		}
@@ -230,7 +231,7 @@ export const EditOutputExpression = {
 								ref="nodeSettingsRuleOutputDropdownContent"
 							>
 								<div
-									v-for="outputPort in filteredPorts"
+									v-for="outputPort in ports"
 									class="editor-chart-node-settings-edit-output-expression-form__dropdown_popup-item"
 									@click="selectPort(outputPort)"
 								>

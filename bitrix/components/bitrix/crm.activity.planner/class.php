@@ -4,7 +4,6 @@ use Bitrix\Crm\Activity;
 use Bitrix\Crm\Integration;
 use Bitrix\Crm\Restriction\RestrictionManager;
 use Bitrix\Main;
-use Bitrix\Main\Config\Ini;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Text\Emoji;
 
@@ -577,8 +576,12 @@ class CrmActivityPlannerComponent extends \Bitrix\Crm\Component\Base
 			}
 		}
 
-		$template = 'view_slider';
-		$this->arResult['IS_SLIDER_ENABLED'] = \Bitrix\Crm\Settings\LayoutSettings::getCurrent()->isSliderEnabled();
+		$template = 'view';
+		if ($this->isSlider())
+		{
+			$template .= '_slider';
+			$this->arResult['IS_SLIDER_ENABLED'] = \Bitrix\Crm\Settings\LayoutSettings::getCurrent()->isSliderEnabled();
+		}
 
 		if(isset($this->arResult['ACTIVITY']['SUBJECT'])) $this->arResult['ACTIVITY']['SUBJECT'] = Emoji::decode($this->arResult['ACTIVITY']['SUBJECT']);
 
@@ -771,7 +774,6 @@ class CrmActivityPlannerComponent extends \Bitrix\Crm\Component\Base
 	{
 		$result = array();
 		$companyTypes = CCrmStatus::GetStatusListEx('COMPANY_TYPE');
-		$userPermissions = CCrmPerms::GetCurrentUserPermissions();
 
 		foreach($communications as $communication)
 		{
@@ -783,9 +785,6 @@ class CrmActivityPlannerComponent extends \Bitrix\Crm\Component\Base
 			}
 
 			CCrmActivity::PrepareCommunicationInfo($communication);
-			CCrmActivity::MaskCommunicationForUser($communication, $userPermissions);
-			$entityTypeId = (int)$communication['ENTITY_TYPE_ID'];
-			$entityId = (int)$communication['ENTITY_ID'];
 
 			$communication['VIEW_URL'] = CCrmOwnerType::GetEntityShowPath($entityTypeId, $entityId);
 
@@ -1118,12 +1117,10 @@ class CrmActivityPlannerComponent extends \Bitrix\Crm\Component\Base
 	private function getCommunicationsData(array $communications)
 	{
 		$result = [];
-		$userPermissions = CCrmPerms::GetCurrentUserPermissions();
 
 		foreach($communications as $arComm)
 		{
 			CCrmActivity::PrepareCommunicationInfo($arComm);
-			CCrmActivity::MaskCommunicationForUser($arComm, $userPermissions);
 			$result[] = [
 				'id' => $arComm['ID'] ?? null,
 				'type' => $arComm['TYPE'] ?? null,
@@ -1217,19 +1214,6 @@ class CrmActivityPlannerComponent extends \Bitrix\Crm\Component\Base
 		}
 
 		$isNew = ($ID <= 0);
-
-		// A new activity has no ID yet, so CheckItemUpdatePermission would always deny it.
-		// Providers without an owner (CALL_LIST) are outside the entity role model:
-		// they are checked below by their own checkUpdatePermission rule.
-		if (
-			!$isNew
-			&& $provider::checkOwner()
-			&& !CCrmActivity::CheckItemUpdatePermission($activity, CCrmPerms::GetCurrentUserPermissions())
-		)
-		{
-			$result->addError(new Main\Error(Loc::getMessage('CRM_ACTIVITY_PLANNER_NO_UPDATE_PERMISSION')));
-			return $result;
-		}
 
 		if($provider::checkOwner() && !CCrmActivity::CheckUpdatePermission($ownerTypeID, $ownerId))
 		{
@@ -1934,9 +1918,7 @@ class CrmActivityPlannerComponent extends \Bitrix\Crm\Component\Base
 			$html = Activity\Provider\Email::getDescriptionHtmlByActivityFields($activity);
 		}
 
-		Ini::adjustPcreBacktrackLimit(strlen($html) * 2);
-
-		return Emoji::decode($html) ?? $html;
+		return Emoji::decode($html);
 	}
 
 
@@ -1954,19 +1936,16 @@ class CrmActivityPlannerComponent extends \Bitrix\Crm\Component\Base
 			$cached = (new Activity\Mail\SanitizedDescriptionCache())->get($activity['ID']);
 			if ($cached)
 			{
-				Ini::adjustPcreBacktrackLimit(strlen($cached) * 2);
-
 				return [
-					'DESCRIPTION_HTML' => Emoji::decode($cached) ?? $cached,
+					'DESCRIPTION_HTML' => Emoji::decode($cached),
 				];
 			}
 
 			$fallbackHtml = Activity\Provider\Email::getFallbackHtmlDescription($activity['DESCRIPTION'] ?? '');
-			Ini::adjustPcreBacktrackLimit(strlen($fallbackHtml) * 2);
 
 			return [
 				'IS_AJAX_EMAIL_BODY' => true,
-				'DESCRIPTION_HTML' => Emoji::decode($fallbackHtml) ?? $fallbackHtml,
+				'DESCRIPTION_HTML' => Emoji::decode($fallbackHtml),
 			];
 		}
 

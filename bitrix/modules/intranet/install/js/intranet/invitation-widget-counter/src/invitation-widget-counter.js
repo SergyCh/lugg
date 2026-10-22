@@ -1,43 +1,6 @@
-import { Cache, Type, Dom, Loc } from 'main.core';
+import { Cache, Type } from 'main.core';
 import { EventEmitter } from 'main.core.events';
-import { Counter, CounterStyle } from 'ui.cnt';
-
-type InvitationWidgetCounterOptions = {
-	button: HTMLElement,
-	counterId: string,
-	invitationCounter: number,
-	shouldShowStructureCounter: boolean,
-	useAirDesign?: boolean,
-};
-
-function getCounterAccessibleName(
-	value: number,
-	messageCode: string = 'INTRANET_INVITATION_WIDGET_COUNTER',
-): string
-{
-	return Loc.getMessagePlural(messageCode, value, {
-		'#COUNT#': value,
-	});
-}
-
-export function updateCounterAccessibleName(
-	counter: Counter,
-	value: number,
-	messageCode: string = 'INTRANET_INVITATION_WIDGET_COUNTER',
-): void
-{
-	Dom.attr(
-		counter.getContainer(),
-		'aria-label',
-		getCounterAccessibleName(value, messageCode),
-	);
-}
-
-export function destroyAccessibleCounter(counter: Counter): void
-{
-	Dom.attr(counter.getContainer(), 'aria-label', null);
-	counter.destroy();
-}
+import { Counter } from 'ui.cnt';
 
 export class InvitationWidgetCounter
 {
@@ -59,14 +22,14 @@ export class InvitationWidgetCounter
 		return this.#instance;
 	}
 
-	setOptions(options: InvitationWidgetCounterOptions): InvitationWidgetCounter
+	setOptions(options: {}): InvitationWidgetCounter
 	{
 		this.#cache.set('options', options);
 
 		return this;
 	}
 
-	getOptions(): InvitationWidgetCounterOptions
+	getOptions(): {}
 	{
 		return this.#cache.get('options', {});
 	}
@@ -76,17 +39,14 @@ export class InvitationWidgetCounter
 		this.#getCounter().renderTo(this.#getCounterWrapper());
 	}
 
-	onReceiveCounterValue(value: number): void
+	onReceiveCounterValue(value): void
 	{
-		const invitationCounter = value;
 		if (this.getOptions().shouldShowStructureCounter)
 		{
 			value++;
 		}
 
-		const counter = this.#getCounter();
-		counter.update(value);
-		this.#updateCounterAccessibleName(counter, invitationCounter);
+		this.#getCounter().update(value);
 		this.getOptions().invitationCounter = value;
 
 		if (value > 0)
@@ -95,7 +55,7 @@ export class InvitationWidgetCounter
 		}
 		else
 		{
-			destroyAccessibleCounter(counter);
+			this.#getCounter().destroy();
 			this.#cache.delete('counter');
 		}
 	}
@@ -110,34 +70,11 @@ export class InvitationWidgetCounter
 	#getCounter(): Counter
 	{
 		return this.#cache.remember('counter', () => {
-			const value = this.#getCounterValue();
-			const counter = new Counter({
-				value,
+			return new Counter({
+				value: this.#getCounterValue(),
 				color: Counter.Color.DANGER,
-				useAirDesign: this.getOptions().useAirDesign,
-				style: this.getOptions().useAirDesign ? CounterStyle.FILLED_ALERT : CounterStyle.FILLED,
 			});
-			this.#updateCounterAccessibleName(counter, Number(this.getOptions().invitationCounter));
-
-			return counter;
 		});
-	}
-
-	#updateCounterAccessibleName(counter: Counter, invitationCounter: number): void
-	{
-		if (!this.getOptions().shouldShowStructureCounter)
-		{
-			updateCounterAccessibleName(counter, invitationCounter);
-
-			return;
-		}
-
-		const accessibleName = [
-			invitationCounter > 0 ? getCounterAccessibleName(invitationCounter) : null,
-			getCounterAccessibleName(1, 'INTRANET_INVITATION_WIDGET_STRUCTURE_COUNTER'),
-		].filter(Type.isStringFilled).join('. ');
-
-		Dom.attr(counter.getContainer(), 'aria-label', accessibleName);
 	}
 
 	#getCounterValue(): number
@@ -167,9 +104,7 @@ export class InvitationWidgetCounter
 
 		value--;
 		this.getOptions().shouldShowStructureCounter = false;
-		const counter = this.#getCounter();
-		counter.update(value);
-		this.#updateCounterAccessibleName(counter, value);
+		this.#getCounter().update(value);
 		this.getOptions().invitationCounter = value;
 
 		if (value > 0)
@@ -178,7 +113,7 @@ export class InvitationWidgetCounter
 		}
 		else
 		{
-			destroyAccessibleCounter(counter);
+			this.#getCounter().destroy();
 			this.#cache.delete('counter');
 		}
 	}

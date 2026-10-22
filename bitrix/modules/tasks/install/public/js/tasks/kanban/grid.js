@@ -667,14 +667,14 @@ BX.Tasks.Kanban.Grid.prototype = {
 	{
 		if (
 			notDestroy !== true
-			&& BX.SidePanel
-			&& BX.SidePanel.Instance
-			&& BX.SidePanel.Instance.destroy
+			&& BX.Bitrix24
+			&& BX.Bitrix24.Slider
+			&& BX.Bitrix24.Slider.destroy
 			&& this.getItem(item)
 		)
 		{
 			var url = this.getItem(item).getTaskUrl(item);
-			BX.SidePanel.Instance.destroy(url);
+			BX.Bitrix24.Slider.destroy(url);
 		}
 
 		BX.Kanban.Grid.prototype.updateItem.apply(this, arguments);

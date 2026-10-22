@@ -6,6 +6,7 @@ use Bitrix\Crm\Activity\Provider\Sms\MessageDto;
 use Bitrix\Crm\Activity\Provider\Sms\PlaceholderContext;
 use Bitrix\Crm\Activity\Provider\Sms\PlaceholderManager;
 use Bitrix\Crm\Controller\Base;
+use Bitrix\Crm\Format\PlaceholderFormatter;
 use Bitrix\Crm\Integration\DocumentGeneratorManager;
 use Bitrix\Crm\Integration\NotificationsManager;
 use Bitrix\Crm\Integration\SmsManager;
@@ -15,6 +16,7 @@ use Bitrix\Crm\Service\Container;
 use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\ModuleManager;
 use Bitrix\Main\Type\Collection;
 use Bitrix\Main\Web\Json;
 use Bitrix\MessageService\Controller\Sender;
@@ -157,10 +159,16 @@ class Sms extends Base
 			return $message->body;
 		}
 
+		$template = $message->body;
+		if ($this->isPlaceholdersInDisplayFormat($params))
+		{
+			$template = PlaceholderFormatter::convertToExternalFormat($ownerTypeId, $template);
+		}
+
 		return DocumentGeneratorManager::getInstance()->replacePlaceholdersInText(
 			$ownerTypeId,
 			$ownerId,
-			$message->body,
+			PlaceholderFormatter::escapeUnknownPlaceholdersInExternal($ownerTypeId, $template),
 			' '
 		) ?? $message->body;
 	}
@@ -178,6 +186,17 @@ class Sms extends Base
 		}
 
 		return DocumentGeneratorManager::getInstance()->isEnabled();
+	}
+
+	private function isPlaceholdersInDisplayFormat(array $params): bool
+	{
+		return (
+			isset($params['isPlaceholdersInDisplayFormat'])
+			&& (
+				$params['isPlaceholdersInDisplayFormat'] === 'true'
+				|| $params['isPlaceholdersInDisplayFormat'] === true
+			)
+		);
 	}
 
 	private function isTemplateWithPlaceholders(array $params): bool
@@ -214,15 +233,13 @@ class Sms extends Base
 			]
 		);
 
+		$entityCategoryId = $context['entityCategoryId'] ?? null;
 		if (!isset($context['entityTypeId']))
 		{
 			return $result;
 		}
 
-		$entityTypeId = (int)$context['entityTypeId'];
-		$entityCategoryId = isset($context['entityCategoryId']) && is_numeric($context['entityCategoryId']) ? (int)$context['entityCategoryId'] : null;
-
-		if (!$this->canReadFilledPlaceholders($entityTypeId, $entityCategoryId))
+		if (!$this->canReadFilledPlaceholders((int)$context['entityTypeId'], $entityCategoryId))
 		{
 			return $result;
 		}
@@ -235,7 +252,7 @@ class Sms extends Base
 			$ids[] = $template['ORIGINAL_ID'];
 		}
 
-		$placeholderContext = PlaceholderContext::createInstance($entityTypeId, $entityCategoryId);
+		$placeholderContext = PlaceholderContext::createInstance($context['entityTypeId'], $entityCategoryId);
 		$filledPlaceholders = $placeholderManager->getPlaceholders($ids, $placeholderContext);
 
 		$result['templates'] = $this->appendTemplateFilledPlaceholders($templates, $filledPlaceholders);
@@ -294,18 +311,6 @@ class Sms extends Base
 
 	private function getConfig(int $entityTypeId, int $entityId): array
 	{
-		if ($entityId <= 0 || !\CCrmOwnerType::IsDefined($entityTypeId))
-		{
-			return [];
-		}
-
-		$userPermissions = Container::getInstance()->getUserPermissions();
-
-		if (!$userPermissions->item()->canReadItemIdentifier(new ItemIdentifier($entityTypeId, $entityId)))
-		{
-			return [];
-		}
-
 		$config = SmsManager::getEditorConfig($entityTypeId, $entityId);
 
 		if (empty($config['communications']))
@@ -316,17 +321,8 @@ class Sms extends Base
 			if ($item && $item->hasField(Item::FIELD_NAME_CONTACT_BINDINGS))
 			{
 				$contacts = $item->getContacts();
-				$userPermissions->item()->preloadPermissionAttributes(
-					\CCrmOwnerType::Contact,
-					array_map(static fn($contact) => $contact->getId(), $contacts),
-				);
 				foreach ($contacts as $contact)
 				{
-					if (!$userPermissions->item()->canRead(\CCrmOwnerType::Contact, $contact->getId()))
-					{
-						continue;
-					}
-
 					$config['communications'][] = [
 						'entityId' => $contact->getId(),
 						'entityTypeId' => \CCrmOwnerType::Contact,
@@ -337,7 +333,7 @@ class Sms extends Base
 				if ($item->hasField(Item::FIELD_NAME_COMPANY))
 				{
 					$company = $item->getCompany();
-					if ($company && $userPermissions->item()->canRead(\CCrmOwnerType::Company, $company->getId()))
+					if ($company)
 					{
 						$config['communications'][] = [
 							'entityId' => $company->getId(),
@@ -349,7 +345,7 @@ class Sms extends Base
 			}
 		}
 
-		$isMessageServiceInstalled = Loader::includeModule('messageservice');
+		$isMessageServiceInstalled = ModuleManager::isModuleInstalled('messageservice');
 
 		foreach ($config['senders'] as &$sender)
 		{

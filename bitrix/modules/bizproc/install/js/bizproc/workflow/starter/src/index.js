@@ -1,4 +1,6 @@
 import { Starter } from './starter';
-import { managerInstance } from './manager';
+import { Manager } from './manager';
+
+const managerInstance = new Manager();
 
 export { Starter, managerInstance };

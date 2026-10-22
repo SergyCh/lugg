@@ -50,7 +50,9 @@ class MailboxConnectionRequest extends Controller
 
 	public function rejectRequestAction(int $requestId): array
 	{
-		$result = $this->mailboxConnectionRequestService->rejectRequest($requestId);
+		$service = new MailboxConnectionRequestService();
+
+		$result = $service->rejectRequest($requestId);
 		if (!$result->isSuccess())
 		{
 			$this->addErrors($result->getErrors());
@@ -80,18 +82,5 @@ class MailboxConnectionRequest extends Controller
 			->getPendingCountForController()
 			->getData()
 		;
-	}
-
-	public function getOwnRequestStatusAction(): array
-	{
-		$result = $this->mailboxConnectionRequestService->getOwnPendingRequest();
-		if (!$result->isSuccess())
-		{
-			$this->addErrors($result->getErrors());
-
-			return [];
-		}
-
-		return $result->getData();
 	}
 }

@@ -5,6 +5,7 @@ jn.define('im/messenger/provider/services/analytics/entity-manager', (require, e
 	const { AnalyticsEvent } = require('analytics');
 
 	const { Analytics } = require('im/messenger/const');
+	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { AnalyticsHelper } = require('im/messenger/provider/services/analytics/helper');
 
@@ -25,14 +26,22 @@ jn.define('im/messenger/provider/services/analytics/entity-manager', (require, e
 		{
 			const dialog = this.store.getters['dialoguesModel/getById'](dialogId);
 
-			new AnalyticsEvent()
+			const analytics = new AnalyticsEvent()
 				.setTool(Analytics.Tool.im)
-				.setCategory(AnalyticsHelper.getCategoryByChat(dialog))
+				.setCategory(AnalyticsHelper.getCategoryByChatType(dialog.type))
 				.setEvent(Analytics.Event.clickCreateTask)
 				.setSection(Analytics.Section.chatTextarea)
 				.setP1(AnalyticsHelper.getP1ByDialog(dialog))
 				.setP2(AnalyticsHelper.getP2ByUserType())
-				.send();
+				.setP5(AnalyticsHelper.getFormattedChatId(dialog.chatId));
+
+			const isCollab = DialogHelper.createByDialogId(dialogId)?.isCollab;
+			if (isCollab)
+			{
+				analytics.setP4(AnalyticsHelper.getFormattedCollabIdByDialogId(dialog.dialogId));
+			}
+
+			analytics.send();
 		}
 
 		/**
@@ -42,14 +51,22 @@ jn.define('im/messenger/provider/services/analytics/entity-manager', (require, e
 		{
 			const dialog = this.store.getters['dialoguesModel/getById'](dialogId);
 
-			new AnalyticsEvent()
+			const analytics = new AnalyticsEvent()
 				.setTool(Analytics.Tool.im)
-				.setCategory(AnalyticsHelper.getCategoryByChat(dialog))
+				.setCategory(AnalyticsHelper.getCategoryByChatType(dialog.type))
 				.setEvent(Analytics.Event.clickCreateEvent)
 				.setSection(Analytics.Section.chatTextarea)
 				.setP1(AnalyticsHelper.getP1ByDialog(dialog))
 				.setP2(AnalyticsHelper.getP2ByUserType())
-				.send();
+				.setP5(AnalyticsHelper.getFormattedChatId(dialog.chatId));
+
+			const isCollab = DialogHelper.createByDialogId(dialogId)?.isCollab;
+			if (isCollab)
+			{
+				analytics.setP4(AnalyticsHelper.getFormattedCollabIdByDialogId(dialog.dialogId));
+			}
+
+			analytics.send();
 		}
 	}
 

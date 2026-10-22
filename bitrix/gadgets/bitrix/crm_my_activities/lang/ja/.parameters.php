@@ -1,0 +1,4 @@
+<?
+$MESS["GD_CRM_MY_ACTIVITIES_ITEM_COUNT"] = "表示するアクティビティの数";
+$MESS["GD_CRM_MY_ACTIVITIES_PATH_TO_FULL_VIEW"] = "ユーザーの活動ページ";
+?>

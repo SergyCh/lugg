@@ -61,16 +61,10 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 				openConsole: 'ImMobile.Messenger.Dev:openConsole',
 			},
 		},
-		/** Chat domain events (data layer facts, not UI commands) */
-		chat: {
-			deleted: 'ImMobile.Messenger.Chat:deleted',
-		},
 		/** Extension events */
 		recent: {
 			itemSelected: 'onItemSelected',
-			itemButtonTap: 'onItemButtonTap',
 			itemAction: 'onItemAction',
-			popupMenuItemTap: 'onPopupMenuItemTap',
 			searchShow: 'onSearchShow',
 			searchHide: 'onSearchHide',
 			userTypeText: 'onUserTypeText',
@@ -107,7 +101,6 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			messageCheckInButtonTap: 'messageCheckInButtonTap',
 			messageBannerButtonTap: 'messageBannerButtonTap',
 			messageAvatarTap: 'avatarTap',
-			messageUserNameTap: 'userNameTap',
 			messageAvatarLongTap: 'avatarLongTap',
 			messageDoubleTap: 'messageDoubleTap',
 			messageLongTap: 'messageLongTap',
@@ -122,16 +115,13 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			messageAttachImageTap: 'attachImageTap',
 			messageAttachFileTap: 'attachFileTap',
 			messageKeyboardButtonTap: 'messageKeyboardButtonTap',
-			messageBuilderButtonTap: 'builderButtonTap',
-			messageBuilderImageTap: 'messageBuilderImageTap',
-			messageBuilderVideoTap: 'messageBuilderVideoTap',
+			messageBuilderButtonTap: 'messageBuilderButtonTap',
 			bbcodeSourceTap: 'bbcodeSourceTap',
 			builderSourceTap: 'builderSourceTap',
 			voteAnswerTap: 'voteAnswerTap',
 			voteButtonTap: 'voteButtonTap',
 			copilotFootnoteTap: 'copilotFootnoteTap',
 			footnoteTap: 'footnoteTap',
-			actionTap: 'actionTap',
 			urlTap: 'urlTap',
 			imageTap: 'imageTap',
 			audioTap: 'audioTap',
@@ -168,7 +158,6 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			videoNoteWasHide: 'videoNoteWasHide',
 			videoNoteSubmit: 'videoNoteSubmit',
 			videoNoteTap: 'videoNoteTap',
-			videoNoteRateTap: 'videoNoteRateTap',
 			clipboardMediaSend: 'clipboardMediaSend',
 			external: {
 				goToMessageContext: 'ImMobile.Messenger.Dialog:goToMessageContext',
@@ -198,7 +187,6 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 				focus: 'focus',
 				blur: 'blur',
 				actionButtonTap: 'actionButtonTap',
-				buttonTap: 'buttonTap',
 				actionButtonMenuItemTap: 'actionButtonMenuItemTap',
 				actionButtonMenuHidden: 'actionButtonMenuHidden',
 				assistantButtonTap: 'assistantButtonTap',
@@ -241,17 +229,12 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			notifyPanel: {
 				buttonTap: 'buttonTap',
 			},
-			aiTaskPanel: {
-				closeTap: 'closeTap',
-				tap: 'tap',
-			},
 		},
 		callManager: {
 			activeCallsReceived: 'ImMobile.CallManager:activeCallsReceived',
 			updateCallToken: 'ImMobile.CallManager:updateCallToken',
 			createCall: 'onCallInvite',
 			setCurrentUser: 'ImMobile.CallManager:setCurrentUser',
-			guestIdentified: 'ImMobile.CallManager:guestIdentified',
 		},
 		/** Integration (other components events) */
 		chatDialog: {

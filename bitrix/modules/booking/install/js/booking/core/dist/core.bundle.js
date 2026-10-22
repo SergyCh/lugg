@@ -10,9 +10,7 @@ this.BX = this.BX || {};
 		booking_overbooking: 'bookingOverbooking',
 		booking_multi: 'bookingMulti',
 		booking_crm_slider: 'bookingCrmSlider',
-		booking_notifications_settings: 'bookingNotificationsSettings',
-		booking_notifications_ai_call: 'bookingNotificationsAiCall',
-		booking_long: 'bookingLong'
+		booking_notifications_settings: 'bookingNotificationsSettings'
 	});
 	function extractFeatures({
 		features
@@ -24,9 +22,7 @@ this.BX = this.BX || {};
 			bookingOverbooking: false,
 			bookingCrmSlider: false,
 			bookingMulti: false,
-			bookingNotificationsSettings: false,
-			bookingNotificationsAiCall: false,
-			bookingLong: false
+			bookingNotificationsSettings: false
 		};
 		for (const feature of features) {
 			if (!(feature.id in featuresMap)) {
@@ -78,6 +74,7 @@ this.BX = this.BX || {};
 					isFeatureEnabled: this.#params.isFeatureEnabled,
 					canTurnOnTrial: this.#params.canTurnOnTrial,
 					canTurnOnDemo: this.#params.canTurnOnDemo,
+					isMultidayFeatureAvailable: this.#params.isMultidayFeatureAvailable,
 					embedItems: this.#params.embedItems.map(item => {
 						return {
 							value: item.id,

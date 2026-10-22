@@ -8,18 +8,11 @@
 
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Socialnetwork\Helper\Feature;
-use Bitrix\Socialnetwork\V2;
 use Bitrix\UI\Toolbar\Facade\Toolbar;
 
 $APPLICATION->SetTitle(Loc::getMessage("SLLS_TEMPLATE_PAGE_TITLE"));
 
-\Bitrix\Main\UI\Extension::load([
-	'ui.buttons',
-	'ui.buttons.icons',
-	'sidepanel',
-	'im.public',
-	'socialnetwork.v2.application.project-wizard',
-]);
+\Bitrix\Main\UI\Extension::load(["ui.buttons", "ui.buttons.icons", "sidepanel"]);
 
 $isProjectFeatureEnabled = (
 	Feature::isFeatureEnabled(Feature::PROJECTS_GROUPS)
@@ -30,25 +23,6 @@ if (!$isProjectFeatureEnabled)
 {
 	\Bitrix\Main\UI\Extension::load(['socialnetwork.limit']);
 }
-
-$isNewProjectsOn = V2\Feature::isNewProjectsOn();
-$canCreateSource = $isNewProjectsOn || !empty($arResult['URL_GROUP_CREATE']);
-
-$createButtonText = Loc::getMessage(
-	$isNewProjectsOn
-		? 'SLLS_TEMPLATE_CREATE_PROJECT_BUTTON'
-		: 'SLLS_TEMPLATE_CREATE_GROUP_BUTTON',
-);
-$createLinkText = Loc::getMessage(
-	$isNewProjectsOn
-		? 'SLLS_TEMPLATE_CREATE_PROJECT'
-		: 'SLLS_TEMPLATE_CREATE_GROUP',
-);
-$emptyStateText = Loc::getMessage(
-	$isNewProjectsOn
-		? 'SLLS_TEMPLATE_NO_PROJECTS'
-		: 'SLLS_TEMPLATE_NO_GROUPS_MSGVER_2',
-);
 
 ?><script>
 	BX.message({
@@ -62,7 +36,6 @@ $emptyStateText = Loc::getMessage(
 			)?>,
 			urlToGroupCreate: '<?=\CUtil::jsEscape($arResult["URL_GROUP_CREATE"])?>',
 			isProjectFeatureEnabled: <?= \Bitrix\Main\Web\Json::encode($isProjectFeatureEnabled) ?>,
-			isNewProjectsOn: <?= \Bitrix\Main\Web\Json::encode($isNewProjectsOn) ?>,
 		});
 	});
 </script><?
@@ -85,7 +58,7 @@ Toolbar::addFilter([
 	)
 ]);
 
-if ($canCreateSource)
+if (!empty($arResult["URL_GROUP_CREATE"]))
 {
 	$buttonOptions = [
 		"color" => \Bitrix\UI\Buttons\Color::PRIMARY,
@@ -94,7 +67,7 @@ if ($canCreateSource)
 			"BX.SocialnetworkLandingLivefeedSelector.createWorkgroup",
 			"BX.SocialnetworkLandingLivefeedSelector.Instance"
 		),
-		"text" => $createButtonText,
+		"text" => Loc::getMessage('SLLS_TEMPLATE_CREATE_GROUP_BUTTON')
 	];
 
 	if (!$isProjectFeatureEnabled)
@@ -115,7 +88,6 @@ if ($canCreateSource)
 
 	$menuButton = new \Bitrix\UI\Buttons\Button($buttonOptions);
 	$menuButton->addAttribute('id', 'landing-livefeed-selector');
-	$menuButton->addAttribute('data-testid', 'socialnetwork-landing-livefeed-selector-create-button');
 	Toolbar::addButton($menuButton);
 }
 
@@ -129,13 +101,10 @@ if (
 	$bodyClass = $APPLICATION->GetPageProperty("BodyClass");
 	$APPLICATION->SetPageProperty("BodyClass", ($bodyClass ? $bodyClass." " : "")."landing-livefeed-selector-wrapper-empty");
 
-	?><div
-		class="landing-livefeed-selector-content landing-livefeed-selector-content-empty"
-		data-testid="socialnetwork-landing-livefeed-selector-empty"
-	>
-		<div class="landing-livefeed-selector-content-message"><?= $emptyStateText ?></div>
+	?><div class="landing-livefeed-selector-content landing-livefeed-selector-content-empty">
+		<div class="landing-livefeed-selector-content-message"><?=Loc::getMessage("SLLS_TEMPLATE_NO_GROUPS_MSGVER_2")?></div>
 		<?
-		if ($canCreateSource)
+		if (!empty($arResult["URL_GROUP_CREATE"]))
 		{
 			$btnClass = (
 				$isProjectFeatureEnabled
@@ -147,8 +116,7 @@ if (
 				<a
 					class="<?= $btnClass ?>"
 					id="slls_group_create"
-					data-testid="socialnetwork-landing-livefeed-selector-create-link"
-				><?= $createLinkText ?></a>
+				><?=Loc::getMessage("SLLS_TEMPLATE_CREATE_GROUP")?></a>
 			</div>
 			<?
 		}
@@ -230,3 +198,4 @@ $APPLICATION->IncludeComponent('bitrix:ui.button.panel', '', [
 		['TYPE' => 'cancel']
 	]
 ]);
+

@@ -33,7 +33,7 @@ Loc::loadMessages(__FILE__);
 	<?php
 	foreach ($arResult['ERRORS'] as $error)
 	{
-		echo htmlspecialcharsbx($error) . '<br/>';
+		echo $error . '<br/>';
 	}
 	?>
 	</div>
@@ -135,9 +135,9 @@ $uriDomain->addParams(
 			top.window['landingSettingsSaved'] = false;
 		}
 		BX.Landing.Env.createInstance({
-			site_id: '<?= CUtil::JSEscape((string)$row['ID']['CURRENT']) ?>',
+			site_id: '<?= $row['ID']['CURRENT'] ?>',
 			params: {
-				type: '<?= CUtil::JSEscape((string)$arParams['TYPE']) ?>',
+				type: '<?= $arParams['TYPE'] ?>',
 			},
 		});
 	});
@@ -604,30 +604,30 @@ if ($arParams['SUCCESS_SAVE'])
 					},
 					textFont: {
 						control: BX('<?= $template->getFieldId('THEMEFONTS_CODE') ?>'),
-						defaultValue: '<?= CUtil::JSEscape((string)$themeFontsFields['CODE']->getValue()) ?>',
+						defaultValue: '<?= $themeFontsFields['CODE']->getValue() ?>',
 					},
 					textSize: {
 						control: BX('<?= $template->getFieldId('THEMEFONTS_SIZE') ?>'),
-						defaultValue: '<?= CUtil::JSEscape((string)$themeFontsFields['SIZE']->getValue()) ?>',
+						defaultValue: '<?= $themeFontsFields['SIZE']->getValue() ?>',
 					},
 					textWeight: {
 						control: BX('<?= $template->getFieldId('THEMEFONTS_FONT_WEIGHT') ?>'),
-						defaultValue: '<?= CUtil::JSEscape((string)$themeFontsFields['FONT_WEIGHT']->getValue()) ?>',
+						defaultValue: '<?= $themeFontsFields['FONT_WEIGHT']->getValue() ?>',
 					},
 					textLineHeight: {
 						control: BX('<?= $template->getFieldId('THEMEFONTS_LINE_HEIGHT') ?>'),
-						defaultValue: '<?= CUtil::JSEscape((string)$themeFontsFields['LINE_HEIGHT']->getValue()) ?>',
+						defaultValue: '<?= $themeFontsFields['LINE_HEIGHT']->getValue() ?>',
 					},
 					hColor: {
 						control: this.hColor,
 					},
 					hFont: {
 						control: BX('<?= $template->getFieldId('THEMEFONTS_CODE_H') ?>'),
-						defaultValue: '<?= CUtil::JSEscape((string)$themeFontsFields['CODE_H']->getValue()) ?>',
+						defaultValue: '<?= $themeFontsFields['CODE_H']->getValue() ?>',
 					},
 					hWeight: {
 						control: BX('<?= $template->getFieldId('THEMEFONTS_FONT_WEIGHT_H') ?>'),
-						defaultValue: '<?= CUtil::JSEscape((string)$themeFontsFields['FONT_WEIGHT_H']->getValue()) ?>',
+						defaultValue: '<?= $themeFontsFields['FONT_WEIGHT_H']->getValue() ?>',
 					},
 				},
 

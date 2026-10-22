@@ -1,8 +1,6 @@
 import { Loc, Tag } from 'main.core';
 import { Dialog as SystemDialog } from 'ui.system.dialog';
 import { Text as TypographyText } from 'ui.system.typography';
-import { resolveErrorHtml } from 'biconnector.error-message';
-import { Center as NotificationCenter } from 'ui.notification';
 import './css/loading-popup.css';
 
 type LoadingPopupOptions = {
@@ -65,10 +63,10 @@ export class LoadingPopup
 					this.#callbacks.onFail();
 				}
 			})
-			.catch((response) => {
+			.catch(() => {
 				this.#hideLoadingPopup();
-				NotificationCenter.notify({
-					content: resolveErrorHtml(response, this.#errorMessage),
+				BX.UI.Notification.Center.notify({
+					content: this.#errorMessage,
 				});
 			});
 	}

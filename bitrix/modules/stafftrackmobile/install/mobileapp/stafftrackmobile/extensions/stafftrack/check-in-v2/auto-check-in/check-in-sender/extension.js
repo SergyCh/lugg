@@ -3,9 +3,6 @@
  */
 jn.define('stafftrack/check-in-v2/auto-check-in/check-in-sender', (require, exports, module) => {
 	const { SHARED_STORAGE_KEY } = require('stafftrack/check-in-v2/auto-check-in/const');
-	const store = require('statemanager/redux/store');
-	const { upsertCheckIn, incrementStatByUser } = require('stafftrack/statemanager/redux/slices/check-in');
-	const { batchActions } = require('statemanager/redux/batched-actions');
 
 	const MAX_PENDING_QUEUE = 3;
 	const PENDING_QUEUE_KEY = 'auto_check_in_pending';
@@ -35,21 +32,6 @@ jn.define('stafftrack/check-in-v2/auto-check-in/check-in-sender', (require, expo
 		{
 			BX.ajax.runAction('stafftrackmobile.v2.CheckIn.add', {
 				data: { checkInDto },
-			}).then((response) => {
-				const checkIn = response?.data?.checkIn;
-				if (!checkIn)
-				{
-					return;
-				}
-
-				const date = String(checkIn.dateCreate || '').slice(0, 10);
-				const actions = [upsertCheckIn(checkIn)];
-				if (date && Number(checkIn.userId) === Number(env.userId))
-				{
-					actions.push(incrementStatByUser({ userId: checkIn.userId, date }));
-				}
-
-				store.dispatch(batchActions(actions));
 			}).catch((response) => {
 				const isNetworkError = response?.errors?.some(
 					(error) => error.code === 'NETWORK_ERROR',

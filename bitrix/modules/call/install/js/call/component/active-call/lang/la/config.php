@@ -1,5 +1,7 @@
 <?php
-$MESS["CALL_MULTI_DEVICE_DIALOG_CANCEL"] = "Cancelar";
-$MESS["CALL_MULTI_DEVICE_DIALOG_CONFIRM"] = "Sí";
-$MESS["CALL_MULTI_DEVICE_DIALOG_MESSAGE"] = "La llamada ya está en progreso en otro dispositivo. Al unirse aquí finalizará en ese dispositivo. ¿Desea llamar de nuevo?";
-$MESS["CALL_MULTI_DEVICE_DIALOG_TITLE"] = "La llamada está en progreso";
+$MESS["CALL_LIST_RECENT_ACTIVE_CALL_ANOTHER_DEVICE"] = "La llamada está en otro dispositivo";
+$MESS["CALL_LIST_RECENT_ACTIVE_CALL_HANGUP"] = "Colgar";
+$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN"] = "Unirse";
+$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN_AUDIO"] = "Solo audio";
+$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN_VIDEO"] = "Con video";
+$MESS["CALL_LIST_RECENT_ACTIVE_CALL_RETURN"] = "Volver a la llamada";

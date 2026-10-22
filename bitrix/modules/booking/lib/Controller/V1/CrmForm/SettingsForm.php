@@ -6,18 +6,20 @@ namespace Bitrix\Booking\Controller\V1\CrmForm;
 
 use Bitrix\Booking\Controller\V1\BaseController;
 use Bitrix\Booking\Controller\V1\Response\ResourceSkuRelationsService\GetResponse;
-use Bitrix\Booking\Entity\Resource\Resource;
 use Bitrix\Booking\Internals\Container;
 use Bitrix\Booking\Internals\Exception\ErrorBuilder;
 use Bitrix\Booking\Internals\Exception\Exception;
 use Bitrix\Booking\Internals\Integration\Catalog\ServiceSkuCreator;
 use Bitrix\Booking\Internals\Integration\Catalog\ServiceSkuProvider;
+use Bitrix\Booking\Internals\Repository\ResourceRepositoryInterface;
 use Bitrix\Booking\Internals\Service\CrmForm\CrmFormService;
+use Bitrix\Booking\Provider\Params\Resource\ResourceSelect;
 use Bitrix\Main\Engine\CurrentUser;
 
 class SettingsForm extends BaseController
 {
 	private ServiceSkuProvider $serviceSkuProvider;
+	private ResourceRepositoryInterface $resourceRepository;
 	private CrmFormService $crmFormService;
 
 	protected function init()
@@ -25,6 +27,7 @@ class SettingsForm extends BaseController
 		parent::init();
 
 		$this->serviceSkuProvider = Container::getCatalogServiceSkuProvider();
+		$this->resourceRepository = Container::getResourceRepository();
 		$this->crmFormService = Container::getCrmFormService();
 	}
 
@@ -62,38 +65,22 @@ class SettingsForm extends BaseController
 	{
 		try
 		{
+			$resourceCollection = $this->resourceRepository->getList(
+				select: (new ResourceSelect([
+					'TYPE',
+					'DATA',
+					'SKUS',
+				]))->prepareSelect(),
+			);
+
+			$this->resourceRepository->withSkus($resourceCollection);
+
 			return new GetResponse(
 				catalogPermissions: [
 					'read' => $this->serviceSkuProvider->checkCatalogReadAccess((int)$currentUser->getId()),
 				],
-				resources: $this->crmFormService->getDefaultResourceCollectionWithSkus(),
+				resources: $resourceCollection,
 			);
-		}
-		catch (Exception $exception)
-		{
-			$this->addError(ErrorBuilder::buildFromException($exception));
-
-			return null;
-		}
-	}
-
-	public function getResourcesAction(array $ids = []): array|null
-	{
-		try
-		{
-			$resources = [];
-			/** @var Resource $resource */
-			foreach ($this->crmFormService->getResourceCollection($ids) as $resource)
-			{
-				$resources[] = [
-					'id' => $resource->getId(),
-					'name' => $resource->getName(),
-					'typeName' => $resource->getType()?->getName(),
-					'slotRanges' => $resource->getSlotRanges(),
-				];
-			}
-
-			return $resources;
 		}
 		catch (Exception $exception)
 		{

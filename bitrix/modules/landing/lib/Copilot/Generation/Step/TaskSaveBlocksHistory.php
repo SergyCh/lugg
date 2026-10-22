@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Bitrix\Landing\Copilot\Generation\Step;
 
-use Bitrix\Landing\Copilot\Generation\Step\Base\TaskStep;
 use Bitrix\Landing\Copilot\Generation\GenerationException;
 use Bitrix\Landing\History;
 use Bitrix\Landing\Rights;
@@ -21,30 +20,27 @@ class TaskSaveBlocksHistory extends TaskStep
 		parent::execute();
 
 		$contentsBefore = $this->generation->getData(TaskPresaveBlocksHistory::DATA_KEY);
-		if (!is_array($contentsBefore) || $contentsBefore === [])
+		if (
+			!is_array($contentsBefore)
+			|| empty($contentsBefore)
+		)
 		{
 			return true;
 		}
 
 		Rights::setGlobalOff();
-		$historyState = false;
-		try
-		{
-			$historyState = History::isActive();
-			History::activate();
+		$historyState = History::isActive();
+		History::activate();
 
-			if ($this->saveHistory($contentsBefore))
-			{
-				$this->generation->deleteData(TaskPresaveBlocksHistory::DATA_KEY);
-			}
-		}
-		finally
+		if ($this->saveHistory($contentsBefore))
 		{
-			Rights::setGlobalOn();
-			if (!$historyState)
-			{
-				History::deactivate();
-			}
+			$this->generation->deleteData(TaskPresaveBlocksHistory::DATA_KEY);
+		}
+
+		Rights::setGlobalOn();
+		if (!$historyState)
+		{
+			History::deactivate();
 		}
 
 		return true;
@@ -62,12 +58,6 @@ class TaskSaveBlocksHistory extends TaskStep
 
 		foreach ($contentsBefore as $blockId => $contentBefore)
 		{
-			$blockId = (int)$blockId;
-			if ($blockId <= 0)
-			{
-				continue;
-			}
-
 			$block = $landing->getBlockById($blockId);
 			if (!$block)
 			{

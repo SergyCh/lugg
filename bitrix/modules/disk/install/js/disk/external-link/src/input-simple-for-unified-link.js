@@ -4,9 +4,9 @@ import {BackendForUnifiedLink} from './backend';
 
 export default class InputSimpleForUnifiedLink extends InputSimple
 {
-	constructor(objectId, data, options)
+	constructor(objectId, data)
 	{
-		super(objectId, data, options);
+		super(objectId, data);
 	}
 
 	getBackend()

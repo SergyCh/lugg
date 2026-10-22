@@ -2,7 +2,7 @@
 	const require = (ext) => jn.require(ext);
 	const { Push } = require('native/app');
 	const { SignOpener } = require('sign/opener');
-	const { pushListener } = require('push/listener');
+	const { PushListener } = require('push/listeners');
 
 	const EVENT_NAME_FOUND_DOCUMENT_FOR_SIGNING = 'SIGN_MOBILE_FOUND_DOCUMENT_FOR_SIGNING';
 	const EVENT_NAME_REQUEST_FOR_SIGN_CONFIRMATION = 'SIGN_MOBILE_REQUEST_FOR_SIGN_CONFIRMATION';
@@ -19,19 +19,12 @@
 		{
 			let result = null;
 
-			try
-			{
-				const jsonParams = JSON.parse(params);
+			const jsonParams = JSON.parse(params);
 
-				if (jsonParams.message)
-				{
-					const message = JSON.parse(jsonParams.message);
-					result = this.unpackEventParams(message);
-				}
-			}
-			catch (e)
+			if (jsonParams.message)
 			{
-				console.error(e);
+				const message = JSON.parse(jsonParams.message);
+				result = this.unpackEventParams(message);
 			}
 
 			return result;
@@ -82,9 +75,6 @@
 			return result;
 		}
 
-		/**
-		 * @param {Object} data
-		 */
 		processEvent(data)
 		{
 			if (data !== null)
@@ -135,11 +125,11 @@
 				this.processEvent(this.unpackJsonEventParams(params));
 			});
 
-			pushListener.subscribe(EVENT_NAME_FOUND_DOCUMENT_FOR_SIGNING, (message) => {
+			PushListener.subscribe(EVENT_NAME_FOUND_DOCUMENT_FOR_SIGNING, (message) => {
 				this.processEvent(this.unpackEventParams(message));
 			});
 
-			pushListener.subscribe(EVENT_NAME_REQUEST_FOR_SIGN_CONFIRMATION, (message) => {
+			PushListener.subscribe(EVENT_NAME_REQUEST_FOR_SIGN_CONFIRMATION, (message) => {
 				this.processEvent(this.unpackEventParams(message));
 			});
 

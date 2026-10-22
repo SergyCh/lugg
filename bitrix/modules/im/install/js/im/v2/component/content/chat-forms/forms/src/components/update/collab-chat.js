@@ -11,15 +11,14 @@ import {
 	CreateChatHeading,
 	SettingsSection,
 	RightsSection,
-	ChatMemberDiffManager,
-	checkParentAccess,
 } from 'im.v2.component.content.chat-forms.elements';
-import { ChatType, EventType, PopupType, SidebarDetailBlock, type UserRole, type SelectorEntityItem } from 'im.v2.const';
+import { ChatType, EventType, PopupType, SidebarDetailBlock, type UserRole } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { showExitUpdateChatConfirm } from 'im.v2.lib.confirm';
 import { type ImModelChat } from 'im.v2.model';
 import { ChatService } from 'im.v2.provider.service.chat';
 
+import { ChatMemberDiffManager } from '../../classes/chat-member-diff-manager';
 import { getCollapsedUsersElement, type TagSelectorElement } from '../../helpers/get-collapsed-users-element';
 
 type UserRoleItem = $Keys<typeof UserRole>;
@@ -105,7 +104,7 @@ export const CollabChatUpdating = {
 		this.isLoading = false;
 	},
 	methods: {
-		onMembersChange(currentTags: SelectorEntityItem[])
+		onMembersChange(currentTags: [string, number | string][])
 		{
 			this.chatMembers = currentTags;
 		},
@@ -117,9 +116,21 @@ export const CollabChatUpdating = {
 		{
 			this.rights.managerIds = managerIds;
 		},
-		onRightChange({ name, value }: { name: string, value: UserRoleItem })
+		onManageUsersAddChange(newValue: UserRoleItem)
 		{
-			this.rights[name] = value;
+			this.rights.manageUsersAdd = newValue;
+		},
+		onManageUsersDeleteChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUsersDelete = newValue;
+		},
+		onManageUiChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUi = newValue;
+		},
+		onManageMessagesChange(newValue: UserRoleItem)
+		{
+			this.rights.manageMessages = newValue;
 		},
 		onDescriptionChange(description: string)
 		{
@@ -156,35 +167,19 @@ export const CollabChatUpdating = {
 
 			return memberEntities;
 		},
-		async onUpdateClick(): Promise<boolean>
+		async onUpdateClick(): Promise
 		{
 			Analytics.getInstance().chatEdit.onSubmitForm(this.dialogId);
 			Analytics.getInstance().ignoreNextChatOpen(this.dialogId);
 
 			this.isUpdating = true;
 
-			const addedMemberEntities = this.memberDiffManager.getAddedMemberEntities(this.chatMembers);
-			const addedManagers = this.memberDiffManager.getAddedManagers(this.rights.managerIds);
-			const canAddToParent = await checkParentAccess({
-				parentChatId: this.dialog.parentChatId,
-				memberEntities: addedMemberEntities,
-				managerIds: addedManagers,
-				ownerId: this.rights.ownerId,
-			});
-
-			if (!canAddToParent)
-			{
-				this.isUpdating = false;
-
-				return false;
-			}
-
 			await this.getChatService().updateChat(this.chatId, {
 				title: this.chatTitle,
 				avatar: this.avatarFile,
-				addedMemberEntities,
+				addedMemberEntities: this.memberDiffManager.getAddedMemberEntities(this.chatMembers),
 				deletedMemberEntities: this.memberDiffManager.getDeletedMemberEntities(this.chatMembers),
-				addedManagers,
+				addedManagers: this.memberDiffManager.getAddedManagers(this.rights.managerIds),
 				deletedManagers: this.memberDiffManager.getDeletedManagers(this.rights.managerIds),
 				ownerId: this.rights.ownerId,
 				description: this.settings.description,
@@ -198,9 +193,7 @@ export const CollabChatUpdating = {
 
 			this.isUpdating = false;
 
-			await Messenger.openChat(this.dialogId);
-
-			return true;
+			return Messenger.openChat(this.dialogId);
 		},
 		onCancelClick()
 		{
@@ -236,11 +229,7 @@ export const CollabChatUpdating = {
 				return;
 			}
 
-			const isUpdated = await this.onUpdateClick();
-			if (!isUpdated)
-			{
-				return;
-			}
+			await this.onUpdateClick();
 
 			this.getEmitter().emit(EventType.sidebar.open, {
 				panel: SidebarDetailBlock.members,
@@ -257,11 +246,7 @@ export const CollabChatUpdating = {
 		},
 	},
 	template: `
-		<div
-			class="bx-im-content-chat-forms__content --chat"
-			data-testid="im-chat-form-update-collab-chat"
-			@scroll="onScroll"
-		>
+		<div class="bx-im-content-chat-forms__content --chat" @scroll="onScroll">
 			<div v-if="isLoading" class="bx-im-content-chat-forms__skeleton"></div>
 			<template v-else>
 				<div class="bx-im-content-chat-forms__header">
@@ -295,10 +280,12 @@ export const CollabChatUpdating = {
 					:manageUsersDelete="rights.manageUsersDelete"
 					:manageUi="rights.manageUi"
 					:manageMessages="rights.manageMessages"
-					:chatType="ChatType.collab"
 					@ownerChange="onOwnerChange"
 					@managersChange="onManagersChange"
-					@rightChange="onRightChange"
+					@manageUsersAddChange="onManageUsersAddChange"
+					@manageUsersDeleteChange="onManageUsersDeleteChange"
+					@manageUiChange="onManageUiChange"
+					@manageMessagesChange="onManageMessagesChange"
 				/>
 			</template>
 		</div>

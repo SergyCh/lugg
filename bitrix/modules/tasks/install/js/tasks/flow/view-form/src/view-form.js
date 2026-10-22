@@ -375,7 +375,7 @@ export class ViewForm
 	#renderEntity(entity: Entity): HTMLElement
 	{
 		return Tag.render`
-			<a class="tasks-flow__view-form_entity" href="${encodeURI(entity.uri)}">
+			<a class="tasks-flow__view-form_entity" href="${encodeURI(entity.url)}">
 				${this.#renderAvatar(entity)}
 				<div class="tasks-flow__view-form_entity-name" title="${Text.encode(entity.name)}">
 					${Text.encode(entity.name)}

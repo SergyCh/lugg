@@ -8,12 +8,9 @@ use Bitrix\Disk\Analytics\DiskAnalytics;
 use Bitrix\Disk\Analytics\Enum\ImSection;
 use Bitrix\Disk\File;
 use Bitrix\Im\V2\Analytics\Event\ChatEvent;
-use Bitrix\Im\V2\Analytics\Event\GuestInviteEvent;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Chat\CollabChat;
 use Bitrix\Im\V2\Relation\AddUsersConfig;
-use Bitrix\Im\V2\SharingLink\GuestChatLink;
-use Bitrix\Im\V2\SharingLink\InviteMethod;
 use Bitrix\ImBot\Bot\Support24;
 use Bitrix\Main\Loader;
 
@@ -31,8 +28,6 @@ class ChatAnalytics extends AbstractAnalytics
 	protected const SET_TYPE = 'set_type';
 	protected const AUTODELETE_ON = 'autodelete_on';
 	protected const AUTODELETE_OFF = 'autodelete_off';
-	protected const JOIN_CHAT = 'join_chat';
-	protected const INVITE_GUEST = 'invite_guest';
 
 	protected static array $oneTimeEvents = [];
 	protected static array|bool $blockSingleUserEvents = [];
@@ -127,40 +122,6 @@ class ChatAnalytics extends AbstractAnalytics
 				->send()
 			;
 		});
-	}
-
-	public function addJoinChatByGuestLink(GuestChatLink $link): void
-	{
-		$this->async(function () use ($link) {
-			$this
-				->createChatEvent(self::JOIN_CHAT)
-				?->setType($link->getInviteMethod()->value)
-				->send()
-			;
-		});
-	}
-
-	public function addInviteGuest(InviteMethod $method): void
-	{
-		$this->async(function () use ($method) {
-			$this
-				->createGuestInviteEvent(self::INVITE_GUEST)
-				?->setType($method->value)
-				->setP4(null)
-				->setP5(null)
-				->send()
-			;
-		});
-	}
-
-	protected function createGuestInviteEvent(string $eventName): ?GuestInviteEvent
-	{
-		if (!$this->isChatTypeAllowed($this->chat, $eventName))
-		{
-			return null;
-		}
-
-		return new GuestInviteEvent($eventName, $this->chat, $this->getContext()->getUserId());
 	}
 
 	protected function addChatEditEvent(string $eventName): void
@@ -286,27 +247,11 @@ class ChatAnalytics extends AbstractAnalytics
 		return self::$blockSingleUserEvents[$this->chat->getId()] ?? false;
 	}
 
-	protected function isChatTypeAllowed(Chat $chat, ?string $event = null): bool
-	{
-		// A project chat is an ExternalChat descendant, but its creation is a user action and stays in analytics.
-		if ($event === self::SUBMIT_CREATE_NEW && $chat instanceof CollabChat)
-		{
-			return $this->checkChatEntityTypeAvailability($chat, $event);
-		}
-
-		return parent::isChatTypeAllowed($chat, $event);
-	}
-
 	protected function getUnavailableChatTypesForEvent(?string $event = null): array
 	{
 		$unavailableTypes = match ($event)
 		{
-			self::SUBMIT_CREATE_NEW => [
-				Chat\PrivateChat::class,
-				Chat\ExternalChat::class,
-				// created lazily on the first notification, not by a user action
-				Chat\NotifyChat::class,
-			],
+			self::SUBMIT_CREATE_NEW => [Chat\PrivateChat::class, Chat\ExternalChat::class],
 			default => [],
 		};
 

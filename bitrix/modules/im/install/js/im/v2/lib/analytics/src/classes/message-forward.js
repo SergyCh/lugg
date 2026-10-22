@@ -1,16 +1,17 @@
 import { sendData } from 'ui.analytics';
 
 import { Core } from 'im.v2.application.core';
-import { type ImModelChat } from 'im.v2.model';
+import { getUserType } from 'im.v2.lib.analytics';
 
 import { AnalyticsEvent, AnalyticsSection, AnalyticsSubSection, AnalyticsTool } from '../const';
-import { getCategoryByChat } from '../helpers/get-category-by-chat-type';
-import { getForwardTab } from '../helpers/get-forward-tab';
-import { getUserType } from '../helpers/get-user-type.js';
+import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
 import { getChatType } from '../helpers/get-chat-type';
 import { isSelfChat } from '../helpers/is-self-chat';
 
+import type { ImModelChat } from 'im.v2.model';
+
 const SelectRecipientSource = Object.freeze({
+	recent: 'recent',
 	searchResult: 'search_result',
 	selfChat: 'notes',
 });
@@ -20,12 +21,8 @@ type RecipientParams = {
 	position: number,
 }
 
-type RecipientParamsFromSection = RecipientParams & {
-	section: string,
-};
-
 type RecipientParamsWithSource = RecipientParams & {
-	source: string
+	source: $Values<typeof SelectRecipientSource>
 };
 
 export class MessageForward
@@ -36,20 +33,18 @@ export class MessageForward
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
 
-		const params = {
+		sendData({
 			tool: AnalyticsTool.im,
-			category: getCategoryByChat(chat),
+			category: getCategoryByChatType(chat.type),
 			event: AnalyticsEvent.clickShare,
 			c_section: AnalyticsSection.chatWindow,
 			c_sub_section: AnalyticsSubSection.contextMenu,
 			p1: `chatType_${getChatType(chat)}`,
 			p2: getUserType(),
-		};
-
-		sendData(params);
+		});
 	}
 
-	onStartSearch({ dialogId, section }: { dialogId: string, section: string }): void
+	onStartSearch({ dialogId }: { dialogId: string }): void
 	{
 		if (this.#hasSearchedBefore)
 		{
@@ -59,25 +54,22 @@ export class MessageForward
 
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
 
-		const params = {
+		sendData({
 			tool: AnalyticsTool.im,
-			category: getCategoryByChat(chat),
+			category: getCategoryByChatType(chat.type),
 			event: AnalyticsEvent.startSearch,
 			c_section: AnalyticsSection.forward,
-			c_sub_section: getForwardTab(section),
 			p1: `chatType_${getChatType(chat)}`,
 			p2: getUserType(),
-		};
-
-		sendData(params);
+		});
 	}
 
-	onSelectRecipientFromRecent({ dialogId, position, section }: RecipientParamsFromSection): void
+	onSelectRecipientFromRecent({ dialogId, position }: RecipientParams): void
 	{
 		this.#onSelectRecipient({
 			dialogId,
 			position,
-			source: getForwardTab(section),
+			source: SelectRecipientSource.recent,
 		});
 	}
 
@@ -100,17 +92,15 @@ export class MessageForward
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
 		const type = isSelfChat(dialogId) ? SelectRecipientSource.selfChat : source;
 
-		const params = {
+		sendData({
 			tool: AnalyticsTool.im,
-			category: getCategoryByChat(chat),
+			category: getCategoryByChatType(chat.type),
 			event: AnalyticsEvent.selectRecipient,
 			type,
 			c_section: AnalyticsSection.forward,
 			p1: `chatType_${getChatType(chat)}`,
 			p2: getUserType(),
 			p3: `position_${position}`,
-		};
-
-		sendData(params);
+		});
 	}
 }

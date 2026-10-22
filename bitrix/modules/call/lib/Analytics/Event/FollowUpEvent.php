@@ -9,12 +9,21 @@ class FollowUpEvent extends Event
 {
 	protected function setDefaultParams(): self
 	{
-		if ($this->call->getUuid() !== null)
+		if ($this->call->getId() !== null)
 		{
 			$this->setP5('callId_' . $this->call->getUuid());
 		}
 
 		return $this;
+	}
+
+	/**
+	 * Parameter st[tool].
+	 * @return string
+	 */
+	protected function getTool(): string
+	{
+		return 'im';
 	}
 
 	/**

@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_STAGE_LIST_VIEW_BACKDROP_TUNNEL_TITLE"] = "Pilih tahap untuk ke terowongan";
+$MESS["CRM_STAGE_LIST_VIEW_FUNNEL_EMPTY_TITLE2"] = "Rantai elemen tanpa nama";
+$MESS["CRM_STAGE_LIST_VIEW_FUNNEL_NOT_LOADED_TITLE2"] = "Rantai Elemen";
+$MESS["CRM_STAGE_LIST_VIEW_FUNNEL_TITLE2"] = "Rantai elemen \"#CATEGORY_NAME#\"";
+$MESS["CRM_STAGE_LIST_VIEW_NAVIGATION_SAVE"] = "Simpan";
+$MESS["CRM_STAGE_LIST_VIEW_SELECT_SAME_STAGE_ERROR"] = "Tidak dapat memilih tahap saat ini";
+$MESS["CRM_STAGE_LIST_VIEW_STAGES_TITLE"] = "Pilih tahap transaksi";

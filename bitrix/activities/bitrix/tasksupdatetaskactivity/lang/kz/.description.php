@@ -1,5 +1,4 @@
 <?php
-$MESS["TASKS_ACTIVITY_OBJECT_TASK"] = "Міндет";
 $MESS["TASKS_UTA_CATEGORY"] = "Міндеттер";
 $MESS["TASKS_UTA_DESC"] = "Міндетті өзгерту";
 $MESS["TASKS_UTA_DESC_1"] = "Міндетке қажетті деректерді өзгертеді немесе қосады";

@@ -2,8 +2,8 @@
 
 return [
 	'extensions' => [
-		'asset-manager',
 		'loc',
+		'asset-manager',
 		'disk:file-grid/base',
 	],
 ];

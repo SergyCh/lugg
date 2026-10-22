@@ -6,35 +6,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	'use strict';
 
 	const UnreadModeManager = {
-		removeItemFromList(params) {
+		removeItemFromList(recentType, dialogId) {
 			const {
 				chatId,
 				isMuted
-			} = im_v2_application_core.Core.getStore().getters['chats/get'](params.dialogId);
+			} = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
 			if (!isMuted && hasChatCounter(chatId)) {
 				return;
 			}
-			this.removeDialogIdBySections(params);
+			this.clearByDialogId(recentType, dialogId);
 		},
-		removeDialogIdBySections(params) {
-			const {
-				recentSections,
-				dialogId,
-				parentChatId
-			} = params;
-			recentSections.forEach(type => {
-				void im_v2_application_core.Core.getStore().dispatch('recent/clearByDialogId', {
-					dialogId,
-					parentChatId,
-					type,
-					unread: true
-				});
-			});
-		},
-		removeClosedChats(recentType, parentChatId) {
+		clearClosedChats(recentType) {
 			const collection = im_v2_application_core.Core.getStore().getters['recent/getUnreadCollection']({
-				type: recentType,
-				parentChatId
+				type: recentType
 			});
 			const dialogIds = collection.map(({
 				dialogId
@@ -43,19 +27,26 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return !im_v2_application_core.Core.getStore().getters['application/isChatOpen'](dialogId);
 			});
 			dialogIdsToRemove.forEach(dialogId => {
-				this.removeDialogIdBySections({
-					recentSections: [recentType],
-					dialogId,
-					parentChatId
-				});
+				this.clearByDialogId(recentType, dialogId);
+			});
+		},
+		clearDialogIdBySections(sections, dialogId) {
+			sections.forEach(recentSection => {
+				this.clearByDialogId(recentSection, dialogId);
+			});
+		},
+		clearByDialogId(recentType, dialogId) {
+			void im_v2_application_core.Core.getStore().dispatch('recent/clearByDialogId', {
+				dialogId,
+				type: recentType,
+				unread: true
 			});
 		}
 	};
 	function hasChatCounter(chatId) {
 		const hasUnreadMessage = im_v2_application_core.Core.getStore().getters['messages/getFirstUnread'](chatId);
 		const hasUnreadStatus = im_v2_application_core.Core.getStore().getters['counters/getUnreadStatus'](chatId);
-		const hasChildrenCounter = im_v2_application_core.Core.getStore().getters['counters/getChildrenTotalCounter'](chatId) > 0;
-		return hasUnreadMessage || hasUnreadStatus || hasChildrenCounter;
+		return hasUnreadMessage || hasUnreadStatus;
 	}
 
 	exports.UnreadModeManager = UnreadModeManager;

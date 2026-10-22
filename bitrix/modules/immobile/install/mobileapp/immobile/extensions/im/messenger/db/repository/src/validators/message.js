@@ -167,10 +167,9 @@ jn.define('im/messenger/db/repository/validators/message', (require, exports, mo
 			result.forward = message.forward;
 		}
 
-		const blockData = message.block ?? message.builder;
-		if (Type.isPlainObject(blockData) && Type.isArrayFilled(blockData?.blocks))
+		if (Type.isPlainObject(message.builder) && Type.isArrayFilled(message.builder?.blocks))
 		{
-			result.builder = { ...blockData };
+			result.builder = { ...message.builder };
 		}
 
 		return result;

@@ -8,13 +8,10 @@ export class SettingsPullHandler
 	handleSettingsUpdate(params: SettingsUpdateParams)
 	{
 		Logger.warn('SettingsPullHandler: handleSettingsUpdate', params);
-
-		const settingsToUpdate: SettingsUpdateParams = {
-			...params,
-		};
-
-		void Core.getStore().dispatch('application/settings/set',
-			settingsToUpdate,
-		);
+		Object.entries(params).forEach(([optionName, optionValue]) => {
+			Core.getStore().dispatch('application/settings/set', {
+				[optionName]: optionValue,
+			});
+		});
 	}
 }

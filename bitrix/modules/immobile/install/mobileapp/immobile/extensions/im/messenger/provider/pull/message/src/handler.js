@@ -5,7 +5,6 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 	const { Type } = require('type');
 	const { Loc } = require('im/messenger/loc');
 	const { clone } = require('utils/object');
-	const { PerfPoint } = require('debug/prism');
 	const {
 		UserRole,
 		DialogType,
@@ -29,13 +28,8 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 	const { BasePullHandler } = require('im/messenger/provider/pull/base');
 	const { NewMessageManager } = require('im/messenger/provider/pull/lib/new-message-manager');
 	const { InputActionListener } = require('im/messenger/provider/pull/lib/input-action-listener');
-	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 
 	const AUTO_TASK_STATUS_NOT_FOUND_CLEAR_DELAY = 3000;
-
-	// autoTaskStatus pull `type` that drives the chat-level panel track (text messages,
-	// single or multiselect). Voice/video notes use the per-bubble visual state instead.
-	const AUTO_TASK_TYPE_MESSAGE = 'message';
 
 	/**
 	 * @class MessagePullHandler
@@ -143,10 +137,6 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 					messageCount: params.params.CHAT_MESSAGE,
 				});
 			}
-
-			// The plan of a BitrixGPT placeholder comes and goes through the params of the message, so
-			// the manager reads it from the model itself.
-			this.#getCopilotReasoningManager(params.chatId)?.syncMessage(params.id);
 		}
 
 		/**
@@ -161,9 +151,6 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 			}
 
 			this.logger.info('handleMessageDeleteV2:', params, extra);
-
-			const reasoningManager = this.#getCopilotReasoningManager(params.chatId);
-			params.messages.forEach((message) => reasoningManager?.stopMessage(message.id));
 
 			const fullDeletedMessageList = params.messages.filter((message) => message.completelyDeleted);
 			const updateMessageList = params.messages.filter((message) => !message.completelyDeleted);
@@ -537,18 +524,6 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				return;
 			}
 
-			// Voice/video notes go to the chat-level panel track only when both the native panel
-			// support and the server feature of AI tasks from messages are enabled; with the feature
-			// disabled the legacy per-bubble visual state below keeps working. Text messages always
-			// use the panel track: they only originate from the new feature-gated entry points.
-			const isPanelTrackEnabled = Feature.isAiTaskPanelSupported && Feature.isAiTaskCreationFromMessagesAvailable;
-			if (isPanelTrackEnabled || params.type === AUTO_TASK_TYPE_MESSAGE)
-			{
-				this.#handleAutoTaskPanelStatus(params);
-
-				return;
-			}
-
 			try
 			{
 				const payloadParams = {
@@ -586,131 +561,68 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		}
 
 		/**
-		 * @desc Chat-level panel track for text-message AI tasks (single and multiselect).
-		 * Delegates the status transition to the AiTaskPanelManager of the currently open dialog.
-		 * The manager gates the transition by the operation anchor (params.messageId).
-		 * @param {MessagePullHandleAutoTaskStatus} params
-		 */
-		#handleAutoTaskPanelStatus(params)
-		{
-			const dialog = serviceLocator.get('dialog-manager')?.getLastOpenDialog();
-			if (!dialog || dialog.getChatId() !== params.chatId)
-			{
-				this.logger.log('#handleAutoTaskPanelStatus: no matching open dialog', params);
-
-				return;
-			}
-
-			const aiTaskPanelManager = dialog.locator?.get('ai-task-panel-manager');
-			if (!aiTaskPanelManager)
-			{
-				this.logger.log('#handleAutoTaskPanelStatus: ai-task-panel-manager is not available', params);
-
-				return;
-			}
-
-			aiTaskPanelManager.applyStatus(params.status, params.messageId);
-		}
-
-		/**
-		 * @desc Several dialogs may be open at once - comments, a nested chat, a chat by link - so the
-		 * fact goes to the manager of this chat and not to the manager of the topmost dialog.
-		 * @param {number} chatId
-		 * @return {?CopilotReasoningManager}
-		 */
-		#getCopilotReasoningManager(chatId)
-		{
-			const dialogManager = serviceLocator.get('dialog-manager');
-			if (!dialogManager)
-			{
-				return null;
-			}
-
-			let index = 0;
-			let dialog = dialogManager.getOpenDialogByIndex(index);
-			while (dialog)
-			{
-				if (Number(dialog.getChatId()) === Number(chatId))
-				{
-					return dialog.locator?.get('copilot-reasoning-manager') ?? null;
-				}
-
-				index += 1;
-				dialog = dialogManager.getOpenDialogByIndex(index);
-			}
-
-			return null;
-		}
-
-		/**
-		 * @param {{ messageId: number, text: string, element: object, files?: Array<RawFile> }} params
+		 * @param {MessagePullHandlerBuilderBlockAppendParams} params
 		 * @param {PullExtraParams} extra
 		 */
-		async handleMessageBlockElementAppend(params, extra)
+		async handleBuilderBlockAppend(params, extra)
 		{
 			if (this.interceptEvent(extra))
 			{
 				return;
 			}
 
-			this.logger.info('handleMessageBlockElementAppend:', params);
+			this.logger.info('handleBuilderBlockAppend:', params);
 
-			await this.#setFiles(params);
+			const { messageId, block, text } = params;
 
-			const { messageId, element, text, files } = params;
-
-			await this.store.dispatch('messagesModel/blockModel/appendElement', {
+			await this.store.dispatch('messagesModel/builderModel/appendBlock', {
 				messageId,
-				element,
+				block,
 				text,
-				files: files?.map((file) => file.id),
 			});
 		}
 
 		/**
-		 * @param {{ messageId: number, text: string, elementId: string, element: object, files?: Array<RawFile> }} params
+		 * @param {MessagePullHandlerBuilderBlockUpdateParams} params
 		 * @param {PullExtraParams} extra
 		 */
-		async handleMessageBlockElementUpdate(params, extra)
+		async handleBuilderBlockUpdate(params, extra)
 		{
 			if (this.interceptEvent(extra))
 			{
 				return;
 			}
 
-			this.logger.info('handleMessageBlockElementUpdate:', params);
+			this.logger.info('handleBuilderBlockUpdate:', params);
 
-			await this.#setFiles(params);
+			const { messageId, blockId, block, text } = params;
 
-			const { messageId, elementId, element, text, files } = params;
-
-			await this.store.dispatch('messagesModel/blockModel/updateElement', {
+			await this.store.dispatch('messagesModel/builderModel/updateBlock', {
 				messageId,
-				elementId,
-				element,
+				blockId,
+				block,
 				text,
-				files: files?.map((file) => file.id),
 			});
 		}
 
 		/**
-		 * @param {{ messageId: number, text: string, elementId: string }} params
+		 * @param {MessagePullHandlerBuilderBlockDeleteParams} params
 		 * @param {PullExtraParams} extra
 		 */
-		async handleMessageBlockElementDelete(params, extra)
+		async handleBuilderBlockDelete(params, extra)
 		{
 			if (this.interceptEvent(extra))
 			{
 				return;
 			}
 
-			this.logger.info('handleMessageBlockElementDelete:', params);
+			this.logger.info('handleBuilderBlockDelete:', params);
 
-			const { messageId, elementId, text } = params;
+			const { messageId, blockId, text } = params;
 
-			await this.store.dispatch('messagesModel/blockModel/deleteElement', {
+			await this.store.dispatch('messagesModel/builderModel/deleteBlock', {
 				messageId,
-				elementId,
+				blockId,
 				text,
 			});
 		}
@@ -933,9 +845,6 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 			await this.store.dispatch('messagesModel/readMessages', {
 				chatId: params.chatId,
 				messageIds: params.viewedMessages,
-				// Exact read (Feed->IM): clear unread for exactly the given ids, no sweep up to max(ID).
-				// Without the flag (normal read) — prior behavior.
-				exact: params.exact,
 			});
 		}
 
@@ -1249,11 +1158,6 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				{
 					await this.#setFiles(additionalEntities);
 				}
-
-				if (Type.isArrayFilled(additionalEntities?.messages))
-				{
-					await this.#setAdditionalMessages(additionalEntities);
-				}
 			}
 		}
 
@@ -1278,55 +1182,6 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		async #setFiles(params)
 		{
 			return FileUtils.setFiles(params);
-		}
-
-		/**
-		 * Stores original message bodies from additionalEntities.messages (DTO-01 payload).
-		 * Used to pre-populate the quote/reply source so the quote block can be rendered
-		 * without waiting for a full dialog reload when the original arrives after the reply.
-		 *
-		 * Idempotent: if a message is already present in the store (e.g. loaded from a full
-		 * dialog load or a previous pull), it is left untouched — a short popup payload must
-		 * not overwrite a richer one (AC-031).
-		 *
-		 * Only one level of nesting is stored (the direct original); no recursion.
-		 *
-		 * @param {{ messages: Array<object> }} params
-		 * @return {Promise<void>}
-		 */
-		async #setAdditionalMessages(params)
-		{
-			if (!Type.isArrayFilled(params.messages))
-			{
-				return;
-			}
-
-			const messagesToStore = params.messages.filter((message) => {
-				const id = message?.id ?? message?.templateId;
-				if (!id)
-				{
-					return false;
-				}
-
-				const existing = this.store.getters['messagesModel/getById'](id);
-
-				return !('id' in existing);
-			});
-
-			if (!Type.isArrayFilled(messagesToStore))
-			{
-				return;
-			}
-
-			const point = new PerfPoint('IM Reply With Media', 'setAdditionalMessages').start();
-			try
-			{
-				await this.store.dispatch('messagesModel/store', messagesToStore);
-			}
-			finally
-			{
-				point.end();
-			}
 		}
 
 		/**
@@ -1669,7 +1524,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		 */
 		async #updateMessage(updateParams)
 		{
-			const { params, text, id, block = {} } = updateParams;
+			const { params, text, id, builder = {} } = updateParams;
 
 			const message = this.getMessage(id);
 			if (!message)
@@ -1689,7 +1544,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				fields: {
 					text,
 					params,
-					block,
+					builder,
 				},
 			});
 		}
@@ -1862,12 +1717,10 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				return;
 			}
 
-			// The param is set only in auto-task info messages (TaskService::fillParams), so its presence
-			// is a sufficient trigger. The message is no longer system: since 2026-05 the backend sends it
-			// on behalf of the source message author, so checking message.system === 'Y' would never match.
 			const autoTaskTriggerMessageId = Number(message.params.AI_TASK_TRIGGER_MESSAGE_ID);
 			if (
-				Type.isNumber(autoTaskTriggerMessageId)
+				message.system === 'Y'
+				&& Type.isNumber(autoTaskTriggerMessageId)
 				&& !Number.isNaN(autoTaskTriggerMessageId)
 			)
 			{

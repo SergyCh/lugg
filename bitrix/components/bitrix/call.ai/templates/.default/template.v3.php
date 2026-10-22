@@ -2,7 +2,6 @@
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Call\Integration\AI;
 use Bitrix\UI\Toolbar\ButtonLocation;
 use Bitrix\UI\Toolbar\Facade\Toolbar;
 use Bitrix\UI\Buttons\Button;
@@ -61,19 +60,27 @@ if (!empty($arResult['FEEDBACK_URL']))
 	Toolbar::addButton($feedbackButton, ButtonLocation::RIGHT);
 }
 
-$copilotNameReplace = ['#COPILOT_NAME#' => AI\CallAISettings::getCopilotName()];
-$jsMessages = [
-	'CALL_COMPONENT_DELETE_FOLLOWUP_TITLE' => Loc::getMessage('CALL_COMPONENT_DELETE_FOLLOWUP_TITLE'),
-	'CALL_COMPONENT_DELETE_FOLLOWUP_DESCRIPTION' => Loc::getMessage('CALL_COMPONENT_DELETE_FOLLOWUP_DESCRIPTION_MSGVER_1', $copilotNameReplace),
-	'CALL_COMPONENT_DELETE_FOLLOWUP_OK_BTN' => Loc::getMessage('CALL_COMPONENT_DELETE_FOLLOWUP_OK_BTN'),
+$jsMessages = [];
+$jsMessagesCodes = [
+	'CALL_COMPONENT_DELETE_FOLLOWUP_TITLE',
+	'CALL_COMPONENT_DELETE_FOLLOWUP_DESCRIPTION',
+	'CALL_COMPONENT_DELETE_FOLLOWUP_OK_BTN',
 ];
+
+if(count($jsMessagesCodes) >0 )
+{
+	foreach ($jsMessagesCodes as $code)
+	{
+		$jsMessages[$code] = Loc::getMessage($code);
+	}
+}
 ?>
 
-<div class="bx-call-component-call-ai" data-call-id="<?= $arResult['CALL_ID'] ?>" data-call-uuid="<?= htmlspecialcharsbx($arResult['CALL_UUID']) ?>">
+<div class="bx-call-component-call-ai" data-call-id="<?= $arResult['CALL_ID'] ?>">
 	<div class="bx-call-component-call-ai__resume-container">
 		<div class="bx-call-component-call-ai__resume-wrapper">
 			<h2 class="bx-call-component-call-ai__slider-title">
-				<?= Loc::getMessage('CALL_COMPONENT_COPILOT_DETAIL_TITLE_MSGVER_1', $copilotNameReplace) ?>
+				<?= Loc::getMessage('CALL_COMPONENT_COPILOT_DETAIL_TITLE') ?>
 			</h2>
 			<h3 class="bx-call-component-call-ai__resume-title"><?= $overview['topic'] ?></h3>
 
@@ -119,16 +126,16 @@ $jsMessages = [
 			</div>
 
 			<div class="bx-call-component-call-ai__disclaimer">
-				<?= Loc::getMessage('CALL_COMPONENT_COPILOT_DISCLAIMER_MSGVER_1', $copilotNameReplace + [
+				<?= Loc::getMessage('CALL_COMPONENT_COPILOT_DISCLAIMER', [
 					'#LINK_START#' => '<span class="bx-call-component-call-ai__disclaimer-link">',
-					'#LINK_END#' => '</span>',
+					'#LINK_END#' => '</span>'
 				]) ?>
 			</div>
 			<?
 			if ($arResult['CAN_DELETE'])
 			{
 				?>
-				<div class="bx-call-component-call-ai__delete"><?= Loc::getMessage('CALL_COMPONENT_DELETE_FOLLOWUP_MSGVER_1', $copilotNameReplace) ?></div>
+				<div class="bx-call-component-call-ai__delete"><?= Loc::getMessage('CALL_COMPONENT_DELETE_FOLLOWUP') ?></div>
 				<div class="bx-call-component-call-ai__delete-popup"></div>
 				<?
 			}
@@ -141,9 +148,7 @@ $jsMessages = [
 			<!--	data-tab-id must be the same as the corresponding id bx-call-component-call-ai__tab-content		-->
 			<div class="bx-call-component-call-ai__tab-title --active" data-tab-id="TabGrade" data-tab-name="grade">
 				<?= Loc::getMessage('CALL_COMPONENT_GRADE') ?>
-				<? if (($evaluation['efficiencyValue'] ?? -1) >= 0): ?>
 				<span class="bx-call-component-call-ai__grade-tab-value"><?= $evaluation['efficiencyValue'] ?>%</span>
-				<? endif ?>
 			</div>
 			<div class="bx-call-component-call-ai__tab-title" data-tab-id="TabAgreements" data-tab-name="notes"><?= Loc::getMessage('CALL_COMPONENT_AGREEMENTS') ?></div>
 			<div class="bx-call-component-call-ai__tab-title" data-tab-id="TabRecommendations" data-tab-name="ai_call_quality"><?= Loc::getMessage('CALL_COMPONENT_INSIGHTS_V2') ?></div>
@@ -156,7 +161,7 @@ $jsMessages = [
 				<!--	id from data-tab-id	-->
 				<div id="TabGrade" class="bx-call-component-call-ai__tab-details --grade">
 					<?
-					if (($evaluation['efficiencyValue'] ?? -1) >= 0)
+					if ($evaluation['efficiencyValue'] >= 0)
 					{
 						/*
 						// use --success when >75% or --failure
@@ -218,11 +223,11 @@ $jsMessages = [
 								}
 
 								$state = '--success';
-								if (!empty($evaluation['calendar']))
+								if ($evaluation['calendar'])
 								{
 									$state = $evaluation['calendar']['overhead'] ? '--failure' : '--success';
 								}
-								elseif (!empty($overview['calendar']))
+								elseif ($overview['calendar'])
 								{
 									$state = $overview['calendar']['overhead'] ? '--failure' : '--success';
 								}

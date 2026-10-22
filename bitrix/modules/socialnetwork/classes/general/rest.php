@@ -2,9 +2,13 @@
 
 use Bitrix\Disk\File;
 use Bitrix\Intranet\Integration\Templates\Bitrix24\ThemePicker;
+use Bitrix\Main\AccessDeniedException;
 use Bitrix\Main\ArgumentException;
+use Bitrix\Main\ArgumentTypeException;
+use Bitrix\Main\InvalidOperationException;
+use Bitrix\Main\ObjectNotFoundException;
+use Bitrix\Main\SystemException;
 use Bitrix\Main\Text\Emoji;
-use Bitrix\Main\Type\DateTime;
 use Bitrix\Socialnetwork\ComponentHelper;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
@@ -14,13 +18,6 @@ use Bitrix\Socialnetwork\Helper\Workgroup;
 use Bitrix\Socialnetwork\Item\Helper;
 use Bitrix\Socialnetwork\Item\UserToGroup;
 use Bitrix\Socialnetwork\UserToGroupTable;
-use Bitrix\Socialnetwork\Item\Workgroup\Type;
-use Bitrix\Socialnetwork\V2\Feature;
-use Bitrix\Socialnetwork\V2\Internal\Entity\PrivacyType;
-use Bitrix\Socialnetwork\V2\Internal\Entity\Project\ProjectDates;
-use Bitrix\Socialnetwork\V2\Public\Command\Project\AddProjectCommand;
-use Bitrix\Socialnetwork\V2\Public\Dto\Project\Avatar;
-use Bitrix\Socialnetwork\V2\Public\Dto\Project\Project;
 
 if (!Loader::includeModule('rest'))
 {
@@ -32,8 +29,6 @@ class CSocNetLogRestService extends IRestService
 	public const PERM_DENY = 'D';
 	public const PERM_READ = 'R';
 	public const PERM_WRITE = 'W';
-
-	private const CURSOR_LIMIT_MAX = 200;
 
 	private static $arAllowedOperations = array('', '!', '<', '<=', '>', '>=', '><', '!><', '?', '=', '!=', '%', '!%', '');
 
@@ -140,178 +135,6 @@ class CSocNetLogRestService extends IRestService
 		return $logCommentEventIdList;
 	}
 
-	/**
-	 * A blank value means the bound has not been given: the selection is not narrowed by it.
-	 *
-	 * @return int|null timestamp of the bound, null for a bound that has not been given
-	 */
-	private static function parseWindowBound($value, string $fieldName): ?int
-	{
-		if ($value === '')
-		{
-			return null;
-		}
-
-		$timestamp = is_string($value) ? strtotime($value) : false;
-		if ($timestamp === false)
-		{
-			throw new RestException(
-				"Wrong date format in {$fieldName}",
-				RestException::ERROR_ARGUMENT,
-				CRestServer::STATUS_WRONG_REQUEST
-			);
-		}
-
-		return $timestamp;
-	}
-
-	/**
-	 * CSocNetLog::GetList takes a LOG_DATE filter value as user time and shifts it to server time itself,
-	 * so the bound has to be given in user time.
-	 */
-	private static function formatWindowBound(int $timestamp): string
-	{
-		return ConvertTimeStamp($timestamp + CTimeZone::getOffset(), 'FULL');
-	}
-
-	/**
-	 * @return array LOG_DATE conditions of the window, to be merged into the selection filter
-	 */
-	private static function getDateWindowFilter(array $fields): array
-	{
-		$upperTimestamp = isset($fields['LOG_DATE_TO'])
-			? self::parseWindowBound($fields['LOG_DATE_TO'], 'LOG_DATE_TO')
-			: null;
-		$lowerTimestamp = isset($fields['LOG_DATE_FROM'])
-			? self::parseWindowBound($fields['LOG_DATE_FROM'], 'LOG_DATE_FROM')
-			: null;
-
-		if (
-			$lowerTimestamp !== null
-			&& $upperTimestamp !== null
-			&& $lowerTimestamp > $upperTimestamp
-		)
-		{
-			throw new RestException(
-				'LOG_DATE_FROM is later than LOG_DATE_TO',
-				RestException::ERROR_ARGUMENT,
-				CRestServer::STATUS_WRONG_REQUEST
-			);
-		}
-
-		$filter = [];
-
-		if (
-			$upperTimestamp !== null
-			&& $upperTimestamp < time()
-		)
-		{
-			$filter['<=LOG_DATE'] = self::formatWindowBound($upperTimestamp);
-		}
-
-		if ($lowerTimestamp !== null)
-		{
-			$filter['>=LOG_DATE'] = self::formatWindowBound($lowerTimestamp);
-		}
-
-		return $filter;
-	}
-
-	private static function getCursorLimit(array $fields): int
-	{
-		// a non-numeric or non-positive value is treated the same way as a missing one
-		$value = $fields['LIMIT'] ?? null;
-		$limit = is_numeric($value) ? (int)$value : 0;
-		if ($limit <= 0)
-		{
-			return static::LIST_LIMIT;
-		}
-
-		return min($limit, self::CURSOR_LIMIT_MAX);
-	}
-
-	/**
-	 * A blank value and a zero alike mean the walk starts from the edge of the selection.
-	 */
-	private static function parseCursorBound($value, string $fieldName): int
-	{
-		if (
-			$value === ''
-			|| $value === []
-		)
-		{
-			return 0;
-		}
-
-		if (
-			!is_numeric($value)
-			|| (float)$value < 0
-		)
-		{
-			throw new RestException(
-				"Wrong {$fieldName} value",
-				RestException::ERROR_ARGUMENT,
-				CRestServer::STATUS_WRONG_REQUEST
-			);
-		}
-
-		return (int)$value;
-	}
-
-	/**
-	 * @return array{order: array, navParams: array, filter: array} sorting and paging of the chosen mode;
-	 *   filter holds the cursor condition and has to be merged into the selection filter
-	 */
-	private static function getSelectionParams(array $fields, $offset, bool $cursorMode): array
-	{
-		if (!$cursorMode)
-		{
-			return [
-				'order' => ['LOG_UPDATE' => 'DESC'],
-				'navParams' => self::getNavData($offset),
-				'filter' => [],
-			];
-		}
-
-		$navParams = ['nTopCount' => self::getCursorLimit($fields)];
-
-		if (isset($fields['FIRST_ID']))
-		{
-			$firstId = self::parseCursorBound($fields['FIRST_ID'], 'FIRST_ID');
-
-			return [
-				'order' => ['ID' => 'ASC'],
-				'navParams' => $navParams,
-				'filter' => $firstId > 0 ? ['>ID' => $firstId] : [],
-			];
-		}
-
-		$lastId = self::parseCursorBound($fields['LAST_ID'], 'LAST_ID');
-
-		return [
-			'order' => ['ID' => 'DESC'],
-			'navParams' => $navParams,
-			'filter' => $lastId > 0 ? ['<ID' => $lastId] : [],
-		];
-	}
-
-	/**
-	 * Returns published blog posts of the livefeed the current user has access to.
-	 *
-	 * @param array $fields selection parameters:
-	 *   POST_ID, LOG_RIGHTS narrow the selection to a single post or to right codes;
-	 *   LOG_DATE_FROM, LOG_DATE_TO are window bounds in user time, ISO-8601, a blank bound means a missing
-	 *   one and LOG_DATE_FROM later than LOG_DATE_TO is rejected;
-	 *   LAST_ID and FIRST_ID turn the cursor mode on, a zero and a blank value alike open a walk,
-	 *   FIRST_ID wins when both are passed;
-	 *   LIMIT is the page size of the cursor mode, clamped to CURSOR_LIMIT_MAX, a non-numeric and
-	 *   a non-positive value falls back to the default page size.
-	 * @param int $n offset of the paged mode, ignored in the cursor mode
-	 * @param CRestServer|null $server
-	 * @return array posts plus the key next: the offset of the following page in the paged mode, the ID of
-	 *   the last read log entry in the cursor mode. Sorting is LOG_UPDATE DESC without a cursor,
-	 *   ID DESC with LAST_ID and ID ASC with FIRST_ID.
-	 */
 	public static function getBlogPost($fields, $n, $server): array
 	{
 		global $USER_FIELD_MANAGER;
@@ -323,6 +146,7 @@ class CSocNetLogRestService extends IRestService
 		}
 
 		$tzOffset = CTimeZone::getOffset();
+		$arOrder = [ 'LOG_UPDATE' => 'DESC' ];
 
 		$res = CUser::getById(self::getCurrentUserId());
 		if ($userFields = $res->Fetch())
@@ -365,8 +189,6 @@ class CSocNetLogRestService extends IRestService
 			"<=LOG_DATE" => "NOW"
 		];
 
-		$filter = array_merge($filter, self::getDateWindowFilter($fields));
-
 		if (
 			isset($fields['POST_ID'])
 			&& (int)$fields['POST_ID'] > 0
@@ -388,28 +210,19 @@ class CSocNetLogRestService extends IRestService
 			"USE_SUBSCRIBE" => "N"
 		);
 
-		$cursorMode = isset($fields['LAST_ID']) || isset($fields['FIRST_ID']);
-
-		$selectionParams = self::getSelectionParams($fields, $n, $cursorMode);
-		$arOrder = $selectionParams['order'];
-		$navParams = $selectionParams['navParams'];
-		$filter = array_merge($filter, $selectionParams['filter']);
-
 		$dbLog = CSocNetLog::GetList(
 			$arOrder,
 			$filter,
 			false,
-			$navParams,
+			self::getNavData($n),
 			array("ID", "SOURCE_ID"),
 			$arListParams
 		);
 
 		$arPostId = $arPostIdToGet = array();
-		$lastLogId = 0;
 
 		while ($arLog = $dbLog->Fetch())
 		{
-			$lastLogId = (int)$arLog["ID"];
 			$arPostId[] = $arLog["SOURCE_ID"];
 		}
 
@@ -516,22 +329,7 @@ class CSocNetLogRestService extends IRestService
 
 		ksort($result);
 
-		if (!$cursorMode)
-		{
-			return self::setNavData($result, $dbLog);
-		}
-
-		$result = array_values($result);
-
-		// an incremental walk has to be resumable after an incomplete page, so the end of the
-		// selection is reported by the next empty page instead of a missing cursor.
-		// The cursor comes from the last read log entry even when its post has been dropped.
-		if ($lastLogId > 0)
-		{
-			$result['next'] = $lastLogId;
-		}
-
-		return $result;
+		return self::setNavData($result, $dbLog);
 	}
 
 	public static function getUserBlogPost($arParams, $offset, CRestServer $server): array
@@ -1944,24 +1742,6 @@ class CSocNetLogRestService extends IRestService
 			unset($fields['IMAGE']);
 		}
 
-		$type = $fields['TYPE'] ?? null;
-
-		if (Feature::isNewProjectsOn() && $type !== null)
-		{
-			if (!in_array($type, [Type::Collab->value, Type::Scrum->value], true))
-			{
-				throw new RestException('Field \'TYPE\' can only be set for a \'collab\' or a \'scrum\'');
-			}
-
-			if (
-				$type === Type::Collab->value
-				&& ($fields['PROJECT'] ?? null) !== 'Y'
-			)
-			{
-				throw new RestException('Field \'PROJECT\' must be set to \'Y\' for a collab');
-			}
-		}
-
 		$validateExtranetField = static fn ($siteId) =>
 			Option::get('socialnetwork', 'enable_extranet_for_groups', 0)
 			|| (
@@ -2071,53 +1851,7 @@ class CSocNetLogRestService extends IRestService
 
 		Workgroup::mutateScrumFormFields($fields);
 
-		if (Feature::isNewProjectsOn())
-		{
-			$projectDateStart = !empty($fields['PROJECT_DATE_START'])
-				? DateTime::createFromText($fields['PROJECT_DATE_START'])
-				: null;
-			$projectDateFinish = !empty($fields['PROJECT_DATE_FINISH'])
-				? DateTime::createFromText($fields['PROJECT_DATE_FINISH'])
-				: null;
-
-			$projectDates = null;
-			if ($projectDateStart !== null || $projectDateFinish !== null)
-			{
-				$projectDates = (new ProjectDates(
-					start: $projectDateStart,
-					finish: $projectDateFinish,
-				))->toArray();
-			}
-
-			$project = Project::mapFromArray([
-				'name' => $fields['NAME'] ?? null,
-				'description' => $fields['DESCRIPTION'] ?? null,
-				'goal' => $fields['GOAL'] ?? null,
-				'ownerId' => $ownerId,
-				'privacyType' => PrivacyType::fromLegacyFlags(
-					visible: $fields['VISIBLE'] ?? null,
-					opened: $fields['OPENED'] ?? null,
-				)->value,
-				'dates' => $projectDates,
-			]);
-
-			$result = (new AddProjectCommand(
-				input: $project,
-				userId: self::getCurrentUserId(),
-				isCurrentUserModuleAdmin: \CSocNetUser::isCurrentUserModuleAdmin(),
-			))->run();
-
-			if (!$result->isSuccess())
-			{
-				throw new RestException($result->getError()?->getMessage());
-			}
-
-			$groupId = (int)($result->getData()['projectId'] ?? null);
-		}
-		else
-		{
-			$groupId = CSocNetGroup::createGroup($ownerId, $fields, false);
-		}
+		$groupId = CSocNetGroup::createGroup($ownerId, $fields, false);
 
 		if ($groupId <= 0)
 		{
@@ -2251,54 +1985,12 @@ class CSocNetLogRestService extends IRestService
 		$groupFields = \Bitrix\Socialnetwork\WorkgroupTable::getList([
 			'select' => [
 				'TYPE',
-				'PROJECT',
 				'SITE_ID',
 				'OWNER_ID',
 				'NAME',
 			],
 			'filter' => ['ID' => $groupID],
 		])->fetch();
-
-		$currentType = $groupFields['TYPE'] ?? null;
-		$newType = $arFields['TYPE'] ?? null;
-		$currentProjectValue = $groupFields['PROJECT'] ?? null;
-		$newProjectValue = isset($arFields['PROJECT']) ? (string)$arFields['PROJECT'] : $currentProjectValue;
-
-		if (Feature::isNewProjectsOn())
-		{
-			if (
-				$newType !== null
-				&& !in_array($newType, [Type::Scrum->value, Type::Collab->value], true)
-			)
-			{
-				throw new RestException('Field \'TYPE\' can be updated only for scrum or collab');
-			}
-
-			$isCollab = ($currentType === Type::Collab->value);
-			if ($isCollab)
-			{
-				if ($newType !== null && $newType !== $currentType)
-				{
-					throw new RestException('Field \'TYPE\' can not be updated for collab');
-				}
-
-				if (
-					$currentProjectValue === 'Y'
-					&& $newProjectValue !== 'Y'
-				)
-				{
-					throw new RestException('Field \'PROJECT\' can not be updated from \'Y\' for collab');
-				}
-			}
-
-			$isScrum = ($currentType === Type::Scrum->value);
-			if ($isScrum && $newType === Type::Collab->value)
-			{
-				throw new RestException(
-					'Field \'TYPE\' can not be updated from scrum to collab. Use \\Bitrix\\Socialnetwork\\V2\\Internal\\Service\\Convert\\ConvertService for conversion'
-				);
-			}
-		}
 
 		$res = CSocNetGroup::Update($groupID, $arFields, false);
 		if ((int)$res <= 0)

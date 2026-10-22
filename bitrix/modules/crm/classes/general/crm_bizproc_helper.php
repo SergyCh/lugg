@@ -1,12 +1,9 @@
 <?php
 
-use Bitrix\Bizproc\Starter\Template\Start\CollectRequest;
-use Bitrix\Bizproc\Starter\Template\Start\CollectorService;
 use Bitrix\Bizproc;
-use Bitrix\Crm\Service\Container;
+use Bitrix\Crm\Activity\Analytics\EventName;
 use Bitrix\Crm\Settings\Mode;
 use Bitrix\Main\Analytics\AnalyticsEvent;
-use Bitrix\Main\Loader;
 
 class CCrmBizProcHelper
 {
@@ -149,90 +146,60 @@ class CCrmBizProcHelper
 
 		return true;
 	}
-	public static function HasAutoWorkflows($ownerTypeID, $eventType, ?int $categoryId = null)
+	public static function HasAutoWorkflows($ownerTypeID, $eventType)
 	{
-		return static::hasCollectedStartTemplates($ownerTypeID, $eventType, $categoryId);
-	}
-	public static function HasParameterizedAutoWorkflows($ownerTypeID, $eventType, ?int $categoryId = null)
-	{
-		return static::hasCollectedStartTemplates($ownerTypeID, $eventType, $categoryId, true);
-	}
-
-	private static function hasCollectedStartTemplates(
-		int $ownerTypeID,
-		int $eventType,
-		?int $categoryId = null,
-		bool $onlyParameterized = false
-	): bool
-	{
-		if (!(
-			IsModuleInstalled('bizproc')
-			&& Loader::includeModule('bizproc')
-			&& CBPRuntime::isFeatureEnabled()
-		))
+		if (!(IsModuleInstalled('bizproc') && CModule::IncludeModule('bizproc') && CBPRuntime::isFeatureEnabled()))
 		{
 			return false;
 		}
 
-		$complexDocumentType = static::ResolveDocumentType($ownerTypeID);
-		if ($complexDocumentType === null)
+		$ownerTypeID = (int)$ownerTypeID;
+		$eventType = (int)$eventType;
+
+		$docName = self::ResolveDocumentName($ownerTypeID);
+		if($docName === '')
 		{
 			return false;
 		}
 
-		if (class_exists(CollectorService::class))
+		$ownerTypeName = CCrmOwnerType::ResolveName($ownerTypeID);
+		if($ownerTypeName === '')
 		{
-			return (new CollectorService())->hasTemplates(
-				new CollectRequest(
-					complexDocumentType: $complexDocumentType,
-					eventType: $eventType,
-					categoryId: $categoryId,
-					onlyParameterized: $onlyParameterized,
-					useAutoExecuteBitmask: true,
-					requireActive: $onlyParameterized,
-					excludeSystem: false,
-				),
-			);
+			return false;
 		}
 
-		return static::hasLegacyStartTemplates($complexDocumentType, $eventType, $onlyParameterized);
+		$ary = \CBPWorkflowTemplateLoader::SearchTemplatesByDocumentType(array('crm', $docName, $ownerTypeName), $eventType);
+		return !empty($ary);
 	}
-
-	private static function hasLegacyStartTemplates(
-		array $complexDocumentType,
-		int $eventType,
-		bool $onlyParameterized = false
-	): bool
+	public static function HasParameterizedAutoWorkflows($ownerTypeID, $eventType)
 	{
-		if (!$onlyParameterized)
+		if (!(IsModuleInstalled('bizproc') && CModule::IncludeModule('bizproc') && CBPRuntime::isFeatureEnabled()))
 		{
-			$templates = \CBPWorkflowTemplateLoader::searchTemplatesByDocumentType($complexDocumentType, $eventType);
-
-			return !empty($templates);
+			return false;
 		}
 
-		$templateList = \CBPWorkflowTemplateLoader::getList(
-			[],
-			[
-				'DOCUMENT_TYPE' => $complexDocumentType,
-				'AUTO_EXECUTE' => $eventType,
-				'ACTIVE' => 'Y',
-				'!PARAMETERS' => null,
-			],
-			false,
-			false,
-			['ID', 'PARAMETERS'],
+		$ownerTypeID = (int)$ownerTypeID;
+		$eventType = (int)$eventType;
+
+		$docName = self::ResolveDocumentName($ownerTypeID);
+		if($docName === '')
+		{
+			return false;
+		}
+
+		$ownerTypeName = CCrmOwnerType::ResolveName($ownerTypeID);
+		if($ownerTypeName === '')
+		{
+			return false;
+		}
+
+		$filter = array(
+			'DOCUMENT_TYPE' => array('crm', $docName, $ownerTypeName),
+			'AUTO_EXECUTE' => $eventType,
+			'ACTIVE' => 'Y',
+			'!PARAMETERS' => null,
 		);
-
-		while ($template = $templateList->fetch())
-		{
-			if (!empty($template['PARAMETERS']))
-			{
-				return true;
-			}
-		}
-
-		return false;
+		return (\CBPWorkflowTemplateLoader::getList(array(), $filter, array()) > 0);
 	}
 	public static function HasRunningWorkflows($ownerTypeID, $ownerID)
 	{
@@ -364,7 +331,7 @@ class CCrmBizProcHelper
 
 	public static function getActiveDebugEntityIds(int $entityTypeId): array
 	{
-		if (!Loader::includeModule('bizproc'))
+		if (!\Bitrix\Main\Loader::includeModule('bizproc'))
 		{
 			return [];
 		}
@@ -402,7 +369,7 @@ class CCrmBizProcHelper
 			return false;
 		}
 
-		$factory = Container::getInstance()->getFactory($entityTypeId);
+		$factory = \Bitrix\Crm\Service\Container::getInstance()->getFactory($entityTypeId);
 
 		return $factory && $factory->isLinkWithProductsEnabled();
 	}
@@ -434,7 +401,7 @@ class CCrmBizProcHelper
 
 	public static function getBpStarterConfig(int $entityTypeId, ?int $entityId = null): array
 	{
-		if (!Loader::includeModule('bizproc') || !CBPRuntime::isFeatureEnabled())
+		if (!\Bitrix\Main\Loader::includeModule('bizproc') || !CBPRuntime::isFeatureEnabled())
 		{
 			return [];
 		}
@@ -498,7 +465,7 @@ class CCrmBizProcHelper
 	{
 		$result = [];
 		$crmDynamicTypesMap =
-			Container::getInstance()
+			\Bitrix\Crm\Service\Container::getInstance()
 				->getDynamicTypesMap()
 				->load(['isLoadStages' => false, 'isLoadCategories' => false])
 		;

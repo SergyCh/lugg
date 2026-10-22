@@ -46,14 +46,12 @@ jn.define('im/messenger/model/folder/src/normalizer', (require, exports, module)
 			result.sort = folder.sort;
 		}
 
-		// REST: definition.chats / definition.recentSection → flat
+		// REST: definition.chatIds / definition.recentSection → flat
 		if (!options.fromLocalDatabase && Type.isPlainObject(folder.definition))
 		{
-			if (Type.isArray(folder.definition.chats))
+			if (Type.isArray(folder.definition.chatIds))
 			{
-				result.chatIds = folder.definition.chats
-					.map((chat) => chat.chatId)
-					.filter((chatId) => Type.isInteger(chatId) && chatId > 0);
+				result.chatIds = folder.definition.chatIds;
 			}
 
 			if (Type.isStringFilled(folder.definition.recentSection) || Type.isNull(folder.definition.recentSection))

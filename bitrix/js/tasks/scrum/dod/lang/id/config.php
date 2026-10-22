@@ -1,0 +1,27 @@
+<?php
+$MESS["TASKS_SCRUM_BUTTON_TEXT_REMOVE"] = "Hapus";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE"] = "Anda yakin ingin menghapus jenis?";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE_NEW"] = "Anda yakin ingin menghapus daftar periksa <b>#name#<b>?";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE_TITLE"] = "Hapus daftar periksa";
+$MESS["TASKS_SCRUM_CREATE_TYPE"] = "Buat jenis";
+$MESS["TASKS_SCRUM_CREATE_TYPE_PROMPT"] = "Buat jenis tugas baru";
+$MESS["TASKS_SCRUM_DOD_BTN_CREATE_TYPE"] = "Tambahkan";
+$MESS["TASKS_SCRUM_DOD_BTN_EDIT_TYPE"] = "Ganti nama";
+$MESS["TASKS_SCRUM_DOD_BTN_REMOVE_TYPE"] = "Hapus";
+$MESS["TASKS_SCRUM_DOD_BTN_SAVE"] = "Simpan";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_COMPLETE_BUTTON_TEXT"] = "Tutup tugas";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_SAVE_BUTTON_TEXT"] = "Simpan";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_TEXT_COMPLETE"] = "Anda ingin menutup tugas sebagai tuntas atau menyimpan Definition of Done?";
+$MESS["TASKS_SCRUM_DOD_INFO_TEXT"] = "Semua item di Definition of Done harus sudah selesai untuk menuntaskan tugas";
+$MESS["TASKS_SCRUM_DOD_LABEL_EMPTY"] = "Definition of Done harus <span>dikonfigurasi</span> ";
+$MESS["TASKS_SCRUM_DOD_LABEL_TYPES"] = "Jenis tugas";
+$MESS["TASKS_SCRUM_DOD_LABEL_USER_SELECTOR"] = "Minta DoD:";
+$MESS["TASKS_SCRUM_DOD_OPTIONS_REQUIRED_LABEL"] = "Item-item ini harus diselesaikan";
+$MESS["TASKS_SCRUM_DOD_POPUP_EMPTY_NAME"] = "Masukkan nama";
+$MESS["TASKS_SCRUM_DOD_POPUP_INPUT_PLACEHOLDER"] = "Nama";
+$MESS["TASKS_SCRUM_DOD_POPUP_TITLE_CREATE"] = "Buat daftar periksa";
+$MESS["TASKS_SCRUM_DOD_POPUP_TITLE_EDIT"] = "Ganti nama daftar periksa";
+$MESS["TASKS_SCRUM_DOD_SAVE_SETTINGS_NOTIFY"] = "Pengaturan telah disimpan.";
+$MESS["TASKS_SCRUM_DOD_TITLE"] = "Definition of Done";
+$MESS["TASKS_SCRUM_DOD_TOOLBAR_SETTINGS"] = "Konfigurasikan";
+$MESS["TSD_ERROR_POPUP_TITLE"] = "Itu kesalahan.";

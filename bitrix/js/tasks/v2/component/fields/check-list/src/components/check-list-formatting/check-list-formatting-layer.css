@@ -1,0 +1,19 @@
+.tasks-check-list-formatting-layer {
+	width: 100%;
+	min-width: 0;
+}
+
+.tasks-check-list-formatting-layer-display {
+	width: 100%;
+	font-family: inherit;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	text-overflow: ellipsis;
+	white-space: pre-wrap;
+}
+
+.tasks-check-list-formatting-layer-display:focus-visible {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+}

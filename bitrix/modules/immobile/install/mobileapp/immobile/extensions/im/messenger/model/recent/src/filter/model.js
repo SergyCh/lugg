@@ -4,7 +4,7 @@
  */
 jn.define('im/messenger/model/recent/filter/model', (require, exports, module) => {
 	const { Type } = require('type');
-	const { NavigationTabId, RecentFilterId, ROOT_PARENT_CHAT_ID } = require('im/messenger/const');
+	const { NavigationTabId, RecentFilterId } = require('im/messenger/const');
 
 	const { normalize } = require('im/messenger/model/recent/filter/normalizer');
 	const { recentFilterDefaultElement } = require('im/messenger/model/recent/filter/default-element');
@@ -17,10 +17,8 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 		namespaced: true,
 		state: () => ({
 			collection: {
-				[ROOT_PARENT_CHAT_ID]: {
-					[NavigationTabId.chats]: createDefaultTabElement(),
-					[NavigationTabId.task]: createDefaultTabElement(),
-				},
+				[NavigationTabId.chats]: createDefaultTabElement(),
+				[NavigationTabId.task]: createDefaultTabElement(),
 			},
 		}),
 		getters: {
@@ -28,64 +26,60 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 			 * @function recentModel/recentFilteredModel/hasNavigationTabId
 			 * @return {boolean}
 			 */
-			hasNavigationTabId: (state) => (tabId, parentChatId = ROOT_PARENT_CHAT_ID) => {
-				return Boolean(state.collection[parentChatId]?.[tabId]);
+			hasNavigationTabId: (state) => (tabId) => {
+				return tabId in state.collection;
 			},
 
 			/**
 			 * @function recentModel/recentFilteredModel/getCurrentFilterId
 			 * @return {FilterId}
 			 */
-			getCurrentFilterId: (state) => (tabId, parentChatId = ROOT_PARENT_CHAT_ID) => {
-				const element = state.collection[parentChatId]?.[tabId];
-				if (!element)
+			getCurrentFilterId: (state) => (tabId) => {
+				if (!(tabId in state.collection))
 				{
 					return null;
 				}
 
-				return element.currentFilterId;
+				return state.collection[tabId].currentFilterId;
 			},
 
 			/**
 			 * @function recentModel/recentFilteredModel/hasSelectedFilter
 			 * @return {boolean}
 			 */
-			hasSelectedFilter: (state) => (tabId, parentChatId = ROOT_PARENT_CHAT_ID) => {
-				const element = state.collection[parentChatId]?.[tabId];
-				if (!element)
+			hasSelectedFilter: (state) => (tabId) => {
+				if (!(tabId in state.collection))
 				{
 					return false;
 				}
 
-				return element.currentFilterId !== RecentFilterId.all;
+				return state.collection[tabId].currentFilterId !== RecentFilterId.all;
 			},
 
 			/**
 			 * @function recentModel/recentFilteredModel/getIdCollection
 			 * @return {Set<string>}
 			 */
-			getIdCollection: (state) => (tabId, parentChatId = ROOT_PARENT_CHAT_ID) => {
-				const element = state.collection[parentChatId]?.[tabId];
-				if (!element)
+			getIdCollection: (state) => (tabId) => {
+				if (!(tabId in state.collection))
 				{
 					return new Set();
 				}
 
-				return element.idCollection;
+				return state.collection[tabId].idCollection;
 			},
 
 			/**
 			 * @function recentModel/recentFilteredModel/hasItem
 			 * @return {boolean}
 			 */
-			hasItem: (state) => (itemId, tabId, parentChatId = ROOT_PARENT_CHAT_ID) => {
-				const element = state.collection[parentChatId]?.[tabId];
-				if (!element)
+			hasItem: (state) => (itemId, tabId) => {
+				if (!(tabId in state.collection))
 				{
 					return false;
 				}
 
-				return element.idCollection.has(itemId);
+				return state.collection[tabId].idCollection.has(itemId);
 			},
 		},
 		actions: {
@@ -94,7 +88,7 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 			 * @param {RecentFilteredModelActionParams['recentModel/recentFilteredModel/setCurrentFilter']} payload
 			 */
 			setCurrentFilter: (store, payload) => {
-				const { tabId, parentChatId = ROOT_PARENT_CHAT_ID, filterId } = payload;
+				const { tabId, filterId } = payload;
 
 				if (!Type.isStringFilled(tabId) || !Type.isStringFilled(filterId))
 				{
@@ -107,7 +101,6 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 					actionName: 'setCurrentFilter',
 					data: {
 						tabId,
-						parentChatId,
 						filterId,
 					},
 				});
@@ -127,22 +120,10 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 					return;
 				}
 
-				const parentChatId = normalized.parentChatId ?? ROOT_PARENT_CHAT_ID;
-				if (isSameIdCollection(
-					getTabIdCollection(store.state, normalized.tabId, parentChatId),
-					normalized.itemIds,
-				))
-				{
-					logger.log('setIdCollection: collection is not changed, skip commit');
-
-					return;
-				}
-
 				store.commit('setIdCollection', {
 					actionName: 'setIdCollection',
 					data: {
 						tabId: normalized.tabId,
-						parentChatId,
 						itemIds: normalized.itemIds,
 					},
 				});
@@ -153,7 +134,7 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 			 * @param {RecentFilteredModelActionParams['recentModel/recentFilteredModel/clearIdCollection']} payload
 			 */
 			clearIdCollection: (store, payload) => {
-				const { tabId, parentChatId = ROOT_PARENT_CHAT_ID } = payload;
+				const { tabId } = payload;
 
 				if (!Type.isStringFilled(tabId))
 				{
@@ -162,18 +143,10 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 					return;
 				}
 
-				if (getTabIdCollection(store.state, tabId, parentChatId).size === 0)
-				{
-					logger.log('clearIdCollection: collection is already empty, skip commit');
-
-					return;
-				}
-
 				store.commit('clearIdCollection', {
 					actionName: 'clearIdCollection',
 					data: {
 						tabId,
-						parentChatId,
 					},
 				});
 			},
@@ -188,14 +161,14 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 			 */
 			setCurrentFilter: (state, payload) => {
 				logger.log('setCurrentFilter mutation', payload);
-				const { tabId, parentChatId = ROOT_PARENT_CHAT_ID, filterId } = payload.data;
+				const { tabId, filterId } = payload.data;
 
 				if (!Type.isStringFilled(tabId) || !Type.isStringFilled(filterId))
 				{
 					return;
 				}
 
-				ensureTabElement(state.collection, tabId, parentChatId).currentFilterId = filterId;
+				ensureTabElement(state.collection, tabId).currentFilterId = filterId;
 			},
 
 			/**
@@ -207,14 +180,14 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 			 */
 			setIdCollection: (state, payload) => {
 				logger.log('setIdCollection mutation', payload);
-				const { tabId, parentChatId = ROOT_PARENT_CHAT_ID, itemIds } = payload.data;
+				const { tabId, itemIds } = payload.data;
 
 				if (!Type.isStringFilled(tabId) || !Type.isArray(itemIds))
 				{
 					return;
 				}
 
-				ensureTabElement(state.collection, tabId, parentChatId).idCollection = new Set(itemIds);
+				ensureTabElement(state.collection, tabId).idCollection = new Set(itemIds);
 			},
 
 			/**
@@ -226,14 +199,14 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 			 */
 			clearIdCollection: (state, payload) => {
 				logger.log('clearIdCollection mutation', payload);
-				const { tabId, parentChatId = ROOT_PARENT_CHAT_ID } = payload.data;
+				const { tabId } = payload.data;
 
 				if (!Type.isStringFilled(tabId))
 				{
 					return;
 				}
 
-				ensureTabElement(state.collection, tabId, parentChatId).idCollection = new Set();
+				ensureTabElement(state.collection, tabId).idCollection = new Set();
 			},
 		},
 	};
@@ -250,50 +223,18 @@ jn.define('im/messenger/model/recent/filter/model', (require, exports, module) =
 	}
 
 	/**
-	 * @param {RecentFilteredModelCollection} state
+	 * @param {Record<string, RecentFilterElement>} collection
 	 * @param {string} tabId
-	 * @param {number} [parentChatId]
-	 * @returns {Set<string>}
-	 */
-	function getTabIdCollection(state, tabId, parentChatId = ROOT_PARENT_CHAT_ID)
-	{
-		return state.collection[parentChatId]?.[tabId]?.idCollection ?? new Set();
-	}
-
-	/**
-	 * @param {Set<string>} idCollection
-	 * @param {Array<string>} itemIds
-	 * @returns {boolean}
-	 */
-	function isSameIdCollection(idCollection, itemIds)
-	{
-		if (idCollection.size !== itemIds.length)
-		{
-			return false;
-		}
-
-		return itemIds.every((itemId) => idCollection.has(itemId));
-	}
-
-	/**
-	 * @param {object} collection
-	 * @param {string} tabId
-	 * @param {number} [parentChatId]
 	 * @returns {RecentFilterElement}
 	 */
-	function ensureTabElement(collection, tabId, parentChatId = ROOT_PARENT_CHAT_ID)
+	function ensureTabElement(collection, tabId)
 	{
-		if (!collection[parentChatId])
+		if (!(tabId in collection))
 		{
-			collection[parentChatId] = {};
+			collection[tabId] = createDefaultTabElement();
 		}
 
-		if (!collection[parentChatId][tabId])
-		{
-			collection[parentChatId][tabId] = createDefaultTabElement();
-		}
-
-		return collection[parentChatId][tabId];
+		return collection[tabId];
 	}
 
 	module.exports = { recentFilteredModel };

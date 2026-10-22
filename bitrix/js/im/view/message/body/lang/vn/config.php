@@ -1,0 +1,5 @@
+<?php
+$MESS["IM_MESSENGER_MESSAGE_DELETED"] = "Tin nhắn này đã bị xóa.";
+$MESS["IM_MESSENGER_MESSAGE_DOWNLOAD"] = "Tải về";
+$MESS["IM_MESSENGER_MESSAGE_LIKE"] = "Thích";
+$MESS["IM_MESSENGER_MESSAGE_SAVE_TO_DISK"] = "Lưu vào Drive";

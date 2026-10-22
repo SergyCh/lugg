@@ -1,10 +1,6 @@
 <?php
 
 $MESS['TASKS_V2_DEADLINE_TITLE'] = 'Крайний срок';
-$MESS['TASKS_V2_DEADLINE_ARIA_LABEL'] = 'Крайний срок';
-$MESS['TASKS_V2_DEADLINE_CLEAR_ARIA_LABEL'] = 'Очистить срок';
-$MESS['TASKS_V2_DEADLINE_SETTINGS_ARIA_LABEL'] = 'Настройки срока';
-$MESS['TASKS_V2_DEADLINE_CHANGE_REASON_CLOSE_ARIA_LABEL'] = 'Закрыть';
 $MESS['TASKS_V2_DEADLINE_EMPTY'] = 'Без срока';
 $MESS['TASKS_V2_DEADLINE_AUTO'] = 'Устанавливается автоматически';
 $MESS['TASKS_V2_DEADLINE_SELECT'] = 'Выбрать';

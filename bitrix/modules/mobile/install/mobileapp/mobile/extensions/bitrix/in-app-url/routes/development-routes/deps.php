@@ -2,7 +2,7 @@
 
 return [
 	'extensions' => [
-		'in-app-url/widget-presenter',
+		'helpers/component',
 		'require-lazy',
 		'utils/url',
 	],

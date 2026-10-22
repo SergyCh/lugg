@@ -57,10 +57,7 @@ function executeBeforeMessengerInit()
 
 	window.messengerDebug.clearDatabaseAndRestart = async () => {
 		const { clearDatabaseAndRestart } = await requireLazy('im:messenger/api/cleaning');
-		// a refusal is a normal outcome here: the cleaning declines to run while synchronization does
-		await clearDatabaseAndRestart().catch((error) => {
-			console.error('clearDatabaseAndRestart error:', error);
-		});
+		void clearDatabaseAndRestart();
 	};
 
 	const { actionTimer } = require('im/messenger/lib/dev/action-timer');

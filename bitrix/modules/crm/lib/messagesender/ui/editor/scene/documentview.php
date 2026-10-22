@@ -2,12 +2,12 @@
 
 namespace Bitrix\Crm\MessageSender\UI\Editor\Scene;
 
-use Bitrix\MessageService\Public\UI\MessageEditor\ContentProvider;
-use Bitrix\MessageService\Public\UI\MessageEditor\Context;
-use Bitrix\MessageService\Public\UI\MessageEditor\ViewChannel;
-use Bitrix\MessageService\Public\UI\SenderCode;
+use Bitrix\Crm\MessageSender\UI\Editor\ContentProvider;
+use Bitrix\Crm\MessageSender\UI\Editor\Scene;
+use Bitrix\Crm\MessageSender\UI\Editor\ViewChannel;
+use Bitrix\Crm\MessageSender\UI\Taxonomy;
 
-final class DocumentView extends BaseScene
+final class DocumentView extends Scene
 {
 	public const ID = 'crm.document.view';
 
@@ -16,23 +16,21 @@ final class DocumentView extends BaseScene
 		return self::ID;
 	}
 
-	public function filterViewChannels(array $viewChannels, Context $context): array
+	public function filterViewChannels(array $viewChannels): array
 	{
-		$viewChannels = parent::filterViewChannels($viewChannels, $context);
-
-		return array_filter($viewChannels, static function (ViewChannel $vc): bool {
-			$backend = $vc->getBackend();
-			$senderCode = $backend->getSenderCode();
-
-			return !$backend->isTemplatesBased() && ($senderCode === SenderCode::BITRIX24 || $senderCode === SenderCode::SMS_PROVIDER);
-		});
+		return array_filter($viewChannels, static fn(ViewChannel $vc) =>
+			!$vc->getBackend()->isTemplatesBased()
+			&& (
+				Taxonomy::isNotifications(...)
+				|| Taxonomy::isSmsSender($vc->getBackend()))
+		);
 	}
 
 	public function filterContentProviders(array $providers): array
 	{
 		return array_filter(
 			$providers,
-			static fn(ContentProvider $provider) => $provider->getId() === 'crmValues',
+			static fn(ContentProvider $provider) => $provider->getKey() === 'crmValues',
 		);
 	}
 }

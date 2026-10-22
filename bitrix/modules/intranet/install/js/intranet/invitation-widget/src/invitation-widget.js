@@ -28,6 +28,11 @@ export class InvitationWidget extends EventEmitter
 
 	show(): void
 	{
+		if (this.#getPopup().getPopup().isShown())
+		{
+			return;
+		}
+
 		this.#getPopup().show();
 	}
 
@@ -36,18 +41,11 @@ export class InvitationWidget extends EventEmitter
 		this.#cache.set('options', options);
 		Analytics.isAdmin = this.getOptions().isCurrentUserAdmin;
 		Event.bind(this.getOptions().button, 'click', () => {
-			const popup = this.#getPopup();
-			const wasShown = popup.getPopup().isShown();
-
-			popup.show();
-
-			if (!wasShown && popup.getPopup().isShown())
-			{
-				Analytics.send(Analytics.EVENT_SHOW);
-			}
+			Analytics.send(Analytics.EVENT_SHOW);
+			this.#getPopup().show();
 		});
 		EventEmitter.subscribe(EventEmitter.GLOBAL_TARGET, 'BX.Bitrix24.NotifyPanel:showInvitationWidget', () => {
-			this.show();
+			this.#getPopup().show();
 		});
 
 		return this;

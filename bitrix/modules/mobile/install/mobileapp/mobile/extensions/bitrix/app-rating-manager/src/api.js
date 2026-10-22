@@ -34,8 +34,7 @@ jn.define('app-rating-manager/src/api', (require, exports, module) => {
 						.setCacheTtl(cacheTtl)
 						.setCacheHandler(handler)
 						.setHandler(handler)
-						.call(true)
-						.catch(console.error);
+						.call(true);
 				});
 			}
 		}

@@ -1,4 +1,4 @@
-<?php
-$MESS["TASKS_DEPARTMENTS_OVERVIEW_COUNTER_ARIA_LABEL"] = "#ROLE#, gesamt: #TOTAL#, überfällig: #EXPIRED#";
+<?
 $MESS["TASKS_MANAGE_TITLE"] = "Beaufsichtige";
 $MESS["TASKS_ROW_SUMMARY"] = "Gesamt";
+?>

@@ -1,6 +1,5 @@
 <?php
 $MESS["DASHBOARD_CREATE_FORM_DEFAULT_TITLE"] = "Новий звіт";
-$MESS["DASHBOARD_CREATE_FORM_DEFAULT_TITLE_NUMBER"] = "Новий звіт (#NUMBER#)";
 $MESS["DASHBOARD_CREATE_FORM_EMPTY_TITLE_ERROR"] = "Додайте назву звіту.";
 $MESS["DASHBOARD_CREATE_FORM_ERROR"] = "Не вдалося створити звіт. Спробуйте ще раз.";
 $MESS["DASHBOARD_CREATE_FORM_OPEN_ACCESS_ERROR"] = "Недостатньо прав для створення звіту.";

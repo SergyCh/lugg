@@ -10,8 +10,8 @@ return [
 	'rel' => [
 		'main.polyfill.core',
 		'main.core.events',
-		'sign.type',
 		'ui.entity-selector',
+		'sign.type',
 	],
 	'skip_core' => true,
 ];

@@ -12,7 +12,6 @@ use Bitrix\Main\Result;
 use Bitrix\Main\SystemException;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Timeman\Model\Worktime\Report\WorktimeReportTable;
-use Bitrix\Timeman\V2\Internal\Entity\Report\RecordReportType;
 use Bitrix\Timeman\V2\Internal\Entity\Report\Report;
 use Bitrix\Timeman\V2\Internal\Entity\Report\ReportCollection;
 use Bitrix\Timeman\V2\Internal\Repository\Mapper\ReportMapper;
@@ -32,7 +31,7 @@ class ReportRepository
 		?array $sort = null,
 		int $offset = 0,
 		int $limit = 50,
-		string $reportType = RecordReportType::REPORT,
+		string $reportType = WorktimeReportTable::REPORT_TYPE_RECORD_REPORT,
 	): ReportCollection
 	{
 		$query = WorktimeReportTable::query()->setSelect(array_merge(['*'], $select ?: []));
@@ -71,16 +70,11 @@ class ReportRepository
 		return $this->mapper->mapFromOrm($report);
 	}
 
-	public function getByRecordId(
-		int $recordId,
-		array $reportTypes = [RecordReportType::REPORT],
-	): ?Report
+	public function getByRecordId(int $recordId): ?Report
 	{
 		$report = WorktimeReportTable::query()
 			->addSelect('*')
 			->where('ENTRY_ID', $recordId)
-			->whereIn('REPORT_TYPE', $reportTypes)
-			->addOrder('ID', 'DESC')
 			->exec()
 			->fetchObject();
 
@@ -115,53 +109,11 @@ class ReportRepository
 		return $this->mapper->mapFromOrm($report);
 	}
 
-	public function getReportsByRecordIds(
-		int $userId,
-		array $entryIds,
-		array $reportTypes = [RecordReportType::REPORT],
-		bool $activeOnly = true,
-	): ReportCollection
-	{
-		if (empty($entryIds))
-		{
-			return new ReportCollection();
-		}
-
-		$query = WorktimeReportTable::query()
-			->addSelect('*')
-			->where('USER_ID', $userId)
-			->whereIn('ENTRY_ID', $entryIds)
-			->whereIn('REPORT_TYPE', $reportTypes)
-			->addOrder('ENTRY_ID', 'ASC')
-			->addOrder('ID', 'DESC');
-
-		if ($activeOnly)
-		{
-			$query->where('ACTIVE', 'Y');
-		}
-
-		$rows = $query->exec()->fetchAll();
-
-		$reports = [];
-		foreach ($rows as $row)
-		{
-			$entryId = (int)($row['ENTRY_ID'] ?? 0);
-			if (!$entryId || isset($reports[$entryId]))
-			{
-				continue;
-			}
-
-			$reports[$entryId] = $row;
-		}
-
-		return $this->mapper->mapToCollection(array_values($reports));
-	}
-
 	public function upsertRecordReport(
 		int $recordId,
 		int $userId,
 		string $reportText,
-		string $reportType = RecordReportType::REPORT,
+		string $reportType = WorktimeReportTable::REPORT_TYPE_RECORD_REPORT,
 	): Result
 	{
 		$result = new Result();
@@ -206,22 +158,20 @@ class ReportRepository
 	}
 
 	/**
-	 * Returns report texts by entry ids for given report type.
+	 * Returns latest report text per entry ID for given report type.
 	 *
 	 * @param int $userId
 	 * @param int[] $entryIds
-	 * @param string[] $reportTypes
-	 * @param bool $activeOnly
+	 * @param string $reportType
 	 * @return array<int, string> entryId => reportText
 	 * @throws ArgumentException
 	 * @throws ObjectPropertyException
 	 * @throws SystemException
 	 */
-	public function getReportTexts(
+	public function getLatestRecordReportTextByEntryIds(
 		int $userId,
 		array $entryIds,
-		array $reportTypes = [RecordReportType::REPORT],
-		bool $activeOnly = true,
+		string $reportType = WorktimeReportTable::REPORT_TYPE_RECORD_REPORT,
 	): array
 	{
 		$entryIds = array_values(array_unique(array_filter(array_map('intval', $entryIds), static fn(int $id): bool => $id > 0)));
@@ -230,35 +180,31 @@ class ReportRepository
 			return [];
 		}
 
-		$query = WorktimeReportTable::query()
+		$rows = WorktimeReportTable::query()
 			->addSelect('ID')
 			->addSelect('ENTRY_ID')
 			->addSelect('REPORT')
 			->where('USER_ID', $userId)
 			->whereIn('ENTRY_ID', $entryIds)
-			->whereIn('REPORT_TYPE', $reportTypes)
+			->where('ACTIVE', 'Y')
+			->where('REPORT_TYPE', $reportType)
 			->addOrder('ENTRY_ID', 'ASC')
-			->addOrder('ID', 'DESC');
+			->addOrder('ID', 'DESC')
+			->exec()
+			->fetchAll();
 
-		if ($activeOnly)
-		{
-			$query->where('ACTIVE', 'Y');
-		}
-
-		$rows = $query->exec()->fetchAll();
-
-		$reportTexts = [];
+		// Keep latest report per entry.
+		$reportByEntryId = [];
 		foreach ($rows as $row)
 		{
 			$entryId = (int)($row['ENTRY_ID'] ?? 0);
-			if (!$entryId || isset($reportTexts[$entryId]))
+			if ($entryId <= 0 || isset($reportByEntryId[$entryId]))
 			{
 				continue;
 			}
-
-			$reportTexts[$entryId] = (string)($row['REPORT'] ?? '');
+			$reportByEntryId[$entryId] = (string)($row['REPORT'] ?? '');
 		}
 
-		return $reportTexts;
+		return $reportByEntryId;
 	}
 }

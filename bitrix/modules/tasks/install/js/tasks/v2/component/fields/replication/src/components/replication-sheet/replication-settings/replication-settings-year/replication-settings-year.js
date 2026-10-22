@@ -33,7 +33,7 @@ export const ReplicationSettingsYear = {
 
 				this.update({ yearlyType });
 
-				if (prevValue !== yearlyType)
+				if (prevValue !== this.yearlyType)
 				{
 					this.updateByYearlyType(yearlyType);
 				}

@@ -40,10 +40,6 @@ export const FileItem = {
 		{
 			return this.file.status === FileStatus.error;
 		},
-		hasValidationError(): boolean
-		{
-			return Boolean(this.file.validationError);
-		},
 		previewComponentName(): string
 		{
 			if (this.hasError)
@@ -129,9 +125,9 @@ export const FileItem = {
 		},
 	},
 	template: `
-		<div
+		<div 
 			class="bx-im-upload-preview-file-item__scope"
-			:class="[this.draggableClasses, { '--has-validation-error': hasValidationError, '--has-upload-error': hasError }]"
+			:class="this.draggableClasses"
 			@dragstart="onDragStart"
 			@dragend="onDragEnd"
 			@dragover="onDragOver"
@@ -139,7 +135,7 @@ export const FileItem = {
 			@drop="onDrop"
 			ref="dragElement"
 		>
-			<div
+			<div 
 				class="bx-im-upload-preview-file-item__drag"
 				@mousedown="onMouseDown"
 			>
@@ -150,11 +146,7 @@ export const FileItem = {
 				:file="file"
 				v-bind="viewerAttributes"
 			/>
-			<div
-				v-if="removable || hasValidationError"
-				class="bx-im-upload-preview-file-item__remove"
-				@click="onRemoveClick"
-			>
+			<div v-if="removable" class="bx-im-upload-preview-file-item__remove" @click="onRemoveClick">
 				<div class="bx-im-upload-preview-file-item__remove-icon"></div>
 			</div>
 		</div>

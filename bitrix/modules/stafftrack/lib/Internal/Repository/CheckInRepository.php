@@ -38,7 +38,6 @@ class CheckInRepository
 		'LATITUDE',
 		'LONGITUDE',
 		'DESCRIPTION',
-		'ADDRESS',
 		'USER_TIMEZONE',
 	];
 
@@ -53,18 +52,6 @@ class CheckInRepository
 		return CheckInTable::query()
 			->setSelect(self::ALL_FIELDS)
 			->where('USER_ID', $userId)
-			->whereBetween('DATE_CREATE', $dateStart, $dateEnd)
-			->setOrder(['DATE_CREATE' => 'ASC'])
-			->fetchCollection()
-		;
-	}
-
-	public function getUserManualCheckInByPeriod(int $userId, DateTime $dateStart, DateTime $dateEnd): CheckInCollection
-	{
-		return CheckInTable::query()
-			->setSelect(self::ALL_FIELDS)
-			->where('USER_ID', $userId)
-			->where('ENTITY_TYPE', self::ENTITY_TYPE['MANUAL'])
 			->whereBetween('DATE_CREATE', $dateStart, $dateEnd)
 			->setOrder(['DATE_CREATE' => 'ASC'])
 			->fetchCollection()
@@ -113,50 +100,6 @@ class CheckInRepository
 	}
 
 	/**
-	 * @param array $userIds
-	 * @param DateTime $dateStart
-	 * @param DateTime $dateEnd
-	 * @return array
-	 */
-	public function getAllUsersManualCheckInByPeriod(array $userIds, DateTime $dateStart, DateTime $dateEnd): array
-	{
-		$userIds = array_map('intval', $userIds);
-		if (empty($userIds))
-		{
-			return [];
-		}
-
-		return CheckInTable::query()
-			->setSelect(['USER_ID', 'DATE_CREATE', 'USER_TIMEZONE'])
-			->whereIn('USER_ID', $userIds)
-			->where('ENTITY_TYPE', self::ENTITY_TYPE['MANUAL'])
-			->whereBetween('DATE_CREATE', $dateStart, $dateEnd)
-			->exec()
-			->fetchAll()
-		;
-	}
-
-	/**
-	 * Only the columns needed to resolve the local date of a manual check-in.
-	 *
-	 * @param int $userId
-	 * @param DateTime $dateStart
-	 * @param DateTime $dateEnd
-	 * @return array
-	 */
-	public function getUserManualCheckInDatesByPeriod(int $userId, DateTime $dateStart, DateTime $dateEnd): array
-	{
-		return CheckInTable::query()
-			->setSelect(['DATE_CREATE', 'USER_TIMEZONE'])
-			->where('USER_ID', $userId)
-			->where('ENTITY_TYPE', self::ENTITY_TYPE['MANUAL'])
-			->whereBetween('DATE_CREATE', $dateStart, $dateEnd)
-			->exec()
-			->fetchAll()
-		;
-	}
-
-	/**
 	 * @param int $userId
 	 * @param DateTime $dateStart
 	 * @param DateTime $dateEnd
@@ -165,11 +108,6 @@ class CheckInRepository
 	public function getAggregatedPointsByPeriod(int $userId, DateTime $dateStart, DateTime $dateEnd): array
 	{
 		return $this->fetchAggregatedPoints([$userId], $dateStart, $dateEnd);
-	}
-
-	public function getUserAggregatedManualPointsByPeriod(int $userId, DateTime $dateStart, DateTime $dateEnd): array
-	{
-		return $this->fetchAggregatedPoints([$userId], $dateStart, $dateEnd, self::ENTITY_TYPE['MANUAL']);
 	}
 
 	/**
@@ -189,7 +127,7 @@ class CheckInRepository
 		return $this->fetchAggregatedPoints($userIds, $dateStart, $dateEnd);
 	}
 
-	private function fetchAggregatedPoints(array $userIds, DateTime $dateStart, DateTime $dateEnd, ?int $entityType = null): array
+	private function fetchAggregatedPoints(array $userIds, DateTime $dateStart, DateTime $dateEnd): array
 	{
 		$routes = CheckInByDayTable::query()
 			->setSelect([
@@ -226,17 +164,10 @@ class CheckInRepository
 			foreach ($geoData as $point)
 			{
 				$ts = (int)($point['DATE_CREATE'] ?? 0);
-				if ($ts < $startTs || $ts > $endTs)
+				if ($ts >= $startTs && $ts <= $endTs)
 				{
-					continue;
+					$points[] = $point;
 				}
-
-				if ($entityType !== null && (int)($point['ENTITY_TYPE'] ?? 0) !== $entityType)
-				{
-					continue;
-				}
-
-				$points[] = $point;
 			}
 		}
 
@@ -334,45 +265,5 @@ class CheckInRepository
 		}
 
 		CheckInTable::updateMulti($checkInIds, ['ADDRESS' => $address], true);
-	}
-
-	/**
-	 * @param DateTime $windowStart
-	 * @param DateTime $threshold
-	 * @param int $lastId
-	 * @param int $limit
-	 * @return array
-	 */
-	public function getStaleRawCheckIns(DateTime $windowStart, DateTime $threshold, int $lastId = 0, int $limit = 500): array
-	{
-		return CheckInTable::query()
-			->setSelect(['ID', 'LATITUDE', 'LONGITUDE', 'ADDRESS', 'MESSAGE_IDS'])
-			->where('DATE_CREATE', '>', $windowStart)
-			->where('DATE_CREATE', '<=', $threshold)
-			->where('ID', '>', $lastId)
-			->setOrder(['ID' => 'ASC'])
-			->setLimit($limit)
-			->exec()
-			->fetchAll()
-		;
-	}
-
-	/**
-	 * @param int[] $ids
-	 */
-	public function clearGeoFieldsByIds(array $ids): void
-	{
-		$ids = array_values(array_filter(array_map('intval', $ids)));
-		if (empty($ids))
-		{
-			return;
-		}
-
-		CheckInTable::updateMulti($ids, [
-			'LATITUDE' => null,
-			'LONGITUDE' => null,
-			'ADDRESS' => null,
-			'MESSAGE_IDS' => null,
-		], true);
 	}
 }

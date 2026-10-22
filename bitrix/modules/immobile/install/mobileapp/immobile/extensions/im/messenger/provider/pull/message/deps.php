@@ -2,7 +2,6 @@
 
 return [
 	'extensions' => [
-		'debug/prism',
 		'type',
 		'utils/object',
 		'im:messenger/loc',
@@ -18,7 +17,6 @@ return [
 		'im:messenger/lib/utils',
 		'im:messenger/lib/converter/data/message',
 		'im:messenger/lib/feature',
-		'im:messenger/lib/di/service-locator',
 		'im:messenger/provider/pull/base',
 		'im:messenger/provider/pull/lib/file',
 		'im:messenger/provider/data',

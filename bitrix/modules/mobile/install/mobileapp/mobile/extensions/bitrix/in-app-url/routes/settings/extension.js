@@ -5,17 +5,25 @@ jn.define('in-app-url/routes/settings', (require, exports, module) => {
 	const { Feature } = require('feature');
 	const { requireLazy } = require('require-lazy');
 	const { checkFeatureFlag, FeatureFlagType } = require('feature-flag');
-	const { WidgetPresenter } = require('in-app-url/widget-presenter');
 
 	const openPresetManagementPage = (params, { context }) => {
-		void WidgetPresenter.fromContext(context)
-			.setComponentName('tab.presets')
-			.setTitleParams({
-				text: context?.title,
-				useLargeTitleMode: true,
-			})
-			.setCanOpenInDefault(context?.canOpenInDefault ?? Boolean(context?.deeplink))
-			.open();
+		PageManager.openComponent(
+			'JSStackComponent',
+			{
+				// eslint-disable-next-line no-undef
+				scriptPath: availableComponents['tab.presets'].publicUrl,
+				rootWidget: {
+					name: 'layout',
+					settings: {
+						objectName: 'layout',
+						titleParams: {
+							text: context?.title,
+							useLargeTitleMode: true,
+						},
+					},
+				},
+			},
+		);
 	};
 
 	const openGeneralSettingsPage = async (params, { context }) => {
@@ -25,9 +33,8 @@ jn.define('in-app-url/routes/settings', (require, exports, module) => {
 				{
 					componentCode: 'settings.config',
 					// eslint-disable-next-line no-undef
-					scriptPath: availableComponents.settings?.publicUrl ?? '/mobileapp/jn/settings/?version=1.0',
+					scriptPath: availableComponents['settings'].publicUrl,
 					type: 'component',
-					canOpenInDefault: context?.canOpenInDefault ?? Boolean(context?.deeplink),
 					rootWidget: {
 						name: 'settings',
 						settings: {
@@ -36,7 +43,6 @@ jn.define('in-app-url/routes/settings', (require, exports, module) => {
 								text: context?.title,
 								type: 'section',
 							},
-							...(context?.presentation?.isModal?.() ? context.presentation.getModalSettings() : {}),
 						},
 					},
 					params: {
@@ -69,11 +75,7 @@ jn.define('in-app-url/routes/settings', (require, exports, module) => {
 			}
 
 			const { openSettings, SettingsPageId } = await requireLazy('settings-v2');
-			openSettings({
-				settingsPageId: SettingsPageId.ROOT,
-				parentWidget: context?.parentWidget,
-				presentation: context?.presentation,
-			});
+			openSettings({ settingsPageId: SettingsPageId.ROOT });
 		}
 		catch (e)
 		{
@@ -100,7 +102,7 @@ jn.define('in-app-url/routes/settings', (require, exports, module) => {
 	};
 
 	// eslint-disable-next-line consistent-return
-	const openNotificationSettingsPage = async (params, { context }) => {
+	const openNotificationSettingsPage = async () => {
 		const openOldNotificationSettings = async () => {
 			try
 			{
@@ -145,11 +147,7 @@ jn.define('in-app-url/routes/settings', (require, exports, module) => {
 			}
 
 			const { openSettings, SettingsPageId } = await requireLazy('settings-v2');
-			openSettings({
-				settingsPageId: SettingsPageId.NOTIFICATIONS_ROOT,
-				parentWidget: context?.parentWidget,
-				presentation: context?.presentation,
-			});
+			openSettings({ settingsPageId: SettingsPageId.NOTIFICATIONS_ROOT });
 		}
 		catch (e)
 		{
@@ -159,7 +157,7 @@ jn.define('in-app-url/routes/settings', (require, exports, module) => {
 		}
 	};
 
-	const openSecuritySettingsPage = async (params, { context }) => {
+	const openSecuritySettingsPage = async () => {
 		const isSecuritySettingsAvailable = await checkFeatureFlag(FeatureFlagType.SECURITY_SETTINGS);
 		if (isSecuritySettingsAvailable === true)
 		{
@@ -169,8 +167,6 @@ jn.define('in-app-url/routes/settings', (require, exports, module) => {
 			{
 				openSettings({
 					settingsPageId: SettingsPageId.SECURITY,
-					parentWidget: context?.parentWidget,
-					presentation: context?.presentation,
 				});
 			}
 			else
@@ -186,28 +182,23 @@ jn.define('in-app-url/routes/settings', (require, exports, module) => {
 
 	module.exports = function(inAppUrl) {
 		inAppUrl
-			.addRoute('/settings/tab.presets')
-			.handler(openPresetManagementPage)
+			.register('/settings/tab.presets', openPresetManagementPage)
 			.name('settings-tab-presets');
 
 		inAppUrl
-			.addRoute('/settings/general')
-			.handler(openGeneralSettingsPage)
+			.register('/settings/general', openGeneralSettingsPage)
 			.name('settings-general');
 
 		inAppUrl
-			.addRoute('/settings/go-to-web')
-			.handler(openGoToWebWidget)
+			.register('/settings/go-to-web', openGoToWebWidget)
 			.name('settings-go-to-web');
 
 		inAppUrl
-			.addRoute('/settings/notification')
-			.handler(openNotificationSettingsPage)
+			.register('/settings/notification', openNotificationSettingsPage)
 			.name('settings-notification');
 
 		inAppUrl
-			.addRoute('/settings/security')
-			.handler(openSecuritySettingsPage)
+			.register('/settings/security', openSecuritySettingsPage)
 			.name('settings-security');
 	};
 });

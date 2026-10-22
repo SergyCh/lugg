@@ -2,7 +2,6 @@
 
 namespace Bitrix\Mobile\AppTabs;
 
-use Bitrix\BIConnectorMobile\Service\ScopeVisibilityService;
 use Bitrix\Extranet\Service\ServiceContainer;
 use Bitrix\Intranet\Settings\Tools\ToolsManager;
 use Bitrix\Main\Config\Option;
@@ -12,7 +11,6 @@ use Bitrix\Main\Localization\Loc;
 use Bitrix\Mobile\Context;
 use Bitrix\Mobile\Project\Helper;
 use Bitrix\Mobile\Tab\Tabable;
-use Bitrix\Mobile\Tab\Tasks\ProjectsComponent;
 use Bitrix\Mobile\Tab\Utils;
 use Bitrix\MobileApp\Janative\Manager;
 use Bitrix\Socialnetwork\Component\WorkgroupList;
@@ -23,11 +21,6 @@ use Bitrix\Mobile\Menu\Analytics;
 
 class Task implements Tabable
 {
-	private const ANALYTICS_COMPONENT_CODE = 'biconnector.dashboard.list';
-	private const ANALYTICS_COMPONENT = 'biconnector:' . self::ANALYTICS_COMPONENT_CODE;
-	// Scope code of the BI zone of the tasks section, spelled out to keep biconnector constants out of the core.
-	private const ANALYTICS_SCOPE_CODE = 'tasks';
-
 	private Context $context;
 
 	/**
@@ -120,7 +113,6 @@ class Task implements Tabable
 	private function getCacheId(): string
 	{
 		$enabledTools = [];
-		$projectsListComponent = ProjectsComponent::getListComponent();
 
 		$tools = ['projects', 'tasks', 'templates', 'scrum', 'crm_bi', 'flows'];
 		foreach ($tools as $toolId)
@@ -128,19 +120,10 @@ class Task implements Tabable
 			if ($this->isToolAvailable($toolId))
 			{
 				$enabledTools[] = $toolId;
-				if ($toolId === 'projects')
-				{
-					$enabledTools[] = $projectsListComponent['code'];
-				}
 			}
 		}
 
-		// Visibility of the analytics tab does not follow from the tools alone, so it goes into the key on its own:
-		// otherwise the native layer reuses the cached layout with a stale set of tabs.
-		$cacheKeyParts = $enabledTools;
-		$cacheKeyParts[] = 'analytics_' . (int)$this->isAnalyticsTabVisible();
-
-		return 'tasks_tabs_' . hash('sha256', implode('_', $cacheKeyParts));
+		return 'tasks_tabs_' . hash('sha256', implode('_', $enabledTools));
 	}
 
 	/**
@@ -163,8 +146,6 @@ class Task implements Tabable
 	 */
 	private function getTabsComponent(): array
 	{
-		$projectsListComponent = ProjectsComponent::getListComponent();
-
 		return [
 			'name' => 'JSStackComponent',
 			'title' => Loc::getMessage('TAB_TASKS_NAVIGATION_HEADER'),
@@ -182,7 +163,7 @@ class Task implements Tabable
 						'items' => array_values(
 							array_filter([
 								$this->getTaskListTab(),
-								$this->getProjectListTab($projectsListComponent),
+								$this->getProjectListTab(),
 								$this->getFlowListTab(),
 								$this->getTemplateListTab(),
 								$this->getScrumListTab(),
@@ -201,7 +182,7 @@ class Task implements Tabable
 					'TASKS' => 'tasks.dashboard',
 					'FLOW' => 'tasks.flow.list',
 					'TEMPLATES' => 'tasks.template.list',
-					'PROJECTS' => $projectsListComponent['code'],
+					'PROJECTS' => 'tasks.project.list',
 					'SCRUM' => 'tasks.scrum.list',
 					'ANALYTICS' => 'tasks.analytics',
 				],
@@ -262,7 +243,7 @@ class Task implements Tabable
 		];
 	}
 
-	private function getProjectListTab(array $projectsListComponent): ?array
+	private function getProjectListTab(): ?array
 	{
 		if (!$this->isToolAvailable('projects'))
 		{
@@ -273,8 +254,9 @@ class Task implements Tabable
 			!Feature::isFeatureEnabled(Feature::PROJECTS_GROUPS)
 			&& !Feature::canTurnOnTrial(Feature::PROJECTS_GROUPS)
 		);
+
 		return [
-			'id' => $projectsListComponent['code'],
+			'id' => 'tasks.project.list',
 			'testId' => 'tasks_project',
 			'title' => Loc::getMessage('TAB_TASKS_NAVIGATION_TAB_PROJECTS'),
 			'icon' => ($isProjectRestricted ? 'lock' : null),
@@ -282,11 +264,19 @@ class Task implements Tabable
 			'component' => [
 				'name' => 'JSStackComponent',
 				'title' => Loc::getMessage('TAB_TASKS_NAVIGATION_HEADER'),
-				'componentCode' => $projectsListComponent['code'],
-				'scriptPath' => $projectsListComponent['scriptPath'],
-				'rootWidget' => ProjectsComponent::getRootWidget($projectsListComponent['code']),
+				'componentCode' => 'tasks.project.list',
+				'scriptPath' => Manager::getComponentPath('tasks:tasks.project.list'),
+				'rootWidget' => [
+					'name' => 'tasks.list',
+					'settings' => [
+						'objectName' => 'list',
+						'useSearch' => true,
+						'useLargeTitleMode' => true,
+						'emptyListMode' => true,
+					],
+				],
 				'params' => [
-					'COMPONENT_CODE' => $projectsListComponent['code'],
+					'COMPONENT_CODE' => 'tasks.project.list',
 					'SITE_ID' => $this->context->siteId,
 					'SITE_DIR' => $this->context->siteDir,
 					'USER_ID' => $this->context->userId,
@@ -305,7 +295,7 @@ class Task implements Tabable
 
 	private function getFlowListTab(): ?array
 	{
-		if ($this->context->extranet || $this->context->isGuest || !Settings::getInstance()->isTaskFlowAvailable())
+		if ($this->context->extranet || !Settings::getInstance()->isTaskFlowAvailable())
 		{
 			return null;
 		}
@@ -402,21 +392,9 @@ class Task implements Tabable
 		];
 	}
 
-	/**
-	 * The BI report list of the tasks zone. Visibility of the zone - feature flag, tool, right and a non-empty
-	 * list of the zone - is owned by biconnectormobile; without the module the tab is simply absent.
-	 */
-	private function isAnalyticsTabVisible(): bool
-	{
-		return (
-			Loader::includeModule('biconnectormobile')
-			&& ScopeVisibilityService::isScopeVisible(self::ANALYTICS_SCOPE_CODE)
-		);
-	}
-
 	private function getAnalyticsTab(): ?array
 	{
-		if (!$this->isAnalyticsTabVisible())
+		if (!$this->isToolAvailable('crm_bi'))
 		{
 			return null;
 		}
@@ -428,8 +406,8 @@ class Task implements Tabable
 			'component' => [
 				'name' => 'JSStackComponent',
 				'title' => Loc::getMessage('TAB_TASKS_NAVIGATION_TAB_ANALYTICS'),
-				'componentCode' => self::ANALYTICS_COMPONENT_CODE,
-				'scriptPath' => Manager::getComponentPath(self::ANALYTICS_COMPONENT),
+				'componentCode' => 'tasks.analytics.empty-state',
+				'scriptPath' => Manager::getComponentPath('tasks:tasks.analytics.empty-state'),
 				'rootWidget' => [
 					'name' => 'layout',
 					'settings' => [
@@ -438,8 +416,7 @@ class Task implements Tabable
 					],
 				],
 				'params' => [
-					'COMPONENT_CODE' => self::ANALYTICS_COMPONENT_CODE,
-					'SCOPE_CODE' => self::ANALYTICS_SCOPE_CODE,
+					'COMPONENT_CODE' => 'tasks.analytics.empty-state',
 				],
 			],
 		];

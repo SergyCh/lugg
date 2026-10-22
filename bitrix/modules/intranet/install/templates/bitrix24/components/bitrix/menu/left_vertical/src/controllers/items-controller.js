@@ -1,20 +1,19 @@
 import { Loc, Type, Dom, Text, Reflection } from 'main.core';
-import { EventEmitter } from 'main.core.events';
+import {EventEmitter} from 'main.core.events';
 import getItem from '../items/index';
 import Item from '../items/item';
 import ItemActive from '../items/item-active';
 import { ItemMainPage } from '../items/item-main-page';
 import ItemUserSelf from '../items/item-user-self';
 import ItemUserFavorites from '../items/item-user-favorites';
-import Options from '../options';
-import DefaultController from './default-controller';
-import Utils from '../utils';
-import Backend from '../backend';
-import ItemAdminCustom from '../items/item-admin-custom';
-import { Menu } from 'main.popup';
-import ItemGroup from '../items/item-group';
+import Options from "../options";
+import DefaultController from "./default-controller";
+import Utils from "../utils";
+import Backend from "../backend";
+import ItemAdminCustom from "../items/item-admin-custom";
+import {Menu, MenuItem} from 'main.popup';
+import ItemGroup from "../items/item-group";
 import { Counter } from 'ui.cnt';
-import { handleCollaborationMenuItemClick, resolveFirstPageLink } from '../collaboration-menu-item';
 
 export default class ItemsController extends DefaultController{
 	parentContainer: Element;
@@ -89,8 +88,7 @@ export default class ItemsController extends DefaultController{
 						event.stopPropagation();
 						return false;
 					}
-					handleCollaborationMenuItemClick(item.container, node, event);
-				}, true);
+				}, true)
 			})
 		;
 		item.container
@@ -434,7 +432,7 @@ export default class ItemsController extends DefaultController{
 			.forEach(([counterId, counterValue]) => {
 				[...this.#getItemsByCounterId(counterId)]
 					.forEach((item) => {
-						const {oldValue, newValue} = item.updateCounter(counterValue, counterId);
+						const {oldValue, newValue} = item.updateCounter(counterValue);
 						const state = item.container.getAttribute('data-status');
 
 						if (
@@ -548,7 +546,7 @@ export default class ItemsController extends DefaultController{
 				const item = this.#getItemsByCounterId(counterId).shift();
 				if (item)
 				{
-					const value = item.getCounterValue(counterId);
+					const value = item.getCounterValue();
 					counters[counterId] = value > counterValue ? (value - counterValue) : 0;
 				}
 				else
@@ -565,7 +563,9 @@ export default class ItemsController extends DefaultController{
 		const result = [];
 		[...this.items.values()]
 			.forEach((item: Item) => {
-				if (item.hasCounterId(counterId))
+				const counter = Counter.initFromCounterNode(item.container.querySelector(`.${Counter.BaseClassname}`));
+
+				if (counter && counter.getId().includes(counterId))
 				{
 					result.push(item);
 				}
@@ -636,7 +636,10 @@ export default class ItemsController extends DefaultController{
 							customItems.push(item);
 						}
 
-						firstItemLink = resolveFirstPageLink(firstItemLink, node);
+						if (firstItemLink === null && Type.isStringFilled(node.getAttribute("data-link")))
+						{
+							firstItemLink = node.getAttribute("data-link");
+						}
 
 						if (node.closest(`[data-group-id="${currentGroupId}"][data-role="group-content"]`))
 						{

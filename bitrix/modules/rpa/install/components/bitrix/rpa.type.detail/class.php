@@ -115,12 +115,12 @@ class RpaTypeDetailComponent extends \Bitrix\Rpa\Components\Base
 
 		if($this->getType()->getId() > 0)
 		{
-			$method = 'rpa.Type.update';
+			$method = 'rpa.type.update';
 			$analyticsLabel = 'rpaTypeUpdate';
 		}
 		else
 		{
-			$method = 'rpa.Type.add';
+			$method = 'rpa.type.add';
 			$analyticsLabel = 'rpaTypeAdd';
 		}
 

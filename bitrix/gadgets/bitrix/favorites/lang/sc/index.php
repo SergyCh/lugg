@@ -1,0 +1,3 @@
+<?
+$MESS["GD_FAVORITES_CANCEL_URL"] = "取消";
+?>

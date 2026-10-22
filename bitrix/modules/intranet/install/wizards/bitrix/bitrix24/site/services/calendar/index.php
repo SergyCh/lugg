@@ -5,18 +5,12 @@ if(!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true)
 if(!CModule::IncludeModule("intranet")||!CModule::IncludeModule("calendar"))
 	return;
 
-// Default names must follow the language of the site being installed, not the
-// language of the request running the wizard.
-$arSite = defined('WIZARD_SITE_ID') ? CSite::GetByID(WIZARD_SITE_ID)->Fetch() : false;
-$lang = ($arSite && $arSite['LANGUAGE_ID']) ? $arSite['LANGUAGE_ID'] : LANGUAGE_ID;
-\Bitrix\Main\Localization\Loc::loadLanguageFile(__FILE__, $lang);
-
 // User's calendar type
 CCalendarType::Edit(array(
 	'NEW' => true,
 	'arFields' => array(
 		'XML_ID' => 'user',
-		'NAME' => \Bitrix\Main\Localization\Loc::getMessage('CAL_TYPE_USER_NAME', null, $lang),
+		'NAME' => GetMessage('CAL_TYPE_USER_NAME'),
 		'DESCRIPTION' => '',
 		'ACCESS' => array(
 			'G2' => CCalendar::GetAccessTasksByName('calendar_type', 'calendar_type_edit')
@@ -29,7 +23,7 @@ CCalendarType::Edit(array(
 	'NEW' => true,
 	'arFields' => array(
 		'XML_ID' => 'group',
-		'NAME' => \Bitrix\Main\Localization\Loc::getMessage('CAL_TYPE_GROUP_NAME', null, $lang),
+		'NAME' => GetMessage('CAL_TYPE_GROUP_NAME'),
 		'DESCRIPTION' => '',
 		'ACCESS' => array(
 			'G2' => CCalendar::GetAccessTasksByName('calendar_type', 'calendar_type_edit')
@@ -42,7 +36,7 @@ CCalendarType::Edit(array(
 	'NEW' => true,
 	'arFields' => array(
 		'XML_ID' => 'group',
-		'NAME' => \Bitrix\Main\Localization\Loc::getMessage('CAL_TYPE_GROUP_NAME', null, $lang),
+		'NAME' => GetMessage('CAL_TYPE_GROUP_NAME'),
 		'DESCRIPTION' => '',
 		'ACCESS' => array(
 			'G2' => CCalendar::GetAccessTasksByName('calendar_type', 'calendar_type_edit')
@@ -55,7 +49,7 @@ CCalendarType::Edit(array(
 	'NEW' => true,
 	'arFields' => array(
 		'XML_ID' => 'location',
-		'NAME' => \Bitrix\Main\Localization\Loc::getMessage('CAL_TYPE_LOCATION_NAME', null, $lang),
+		'NAME' => GetMessage('CAL_TYPE_LOCATION_NAME'),
 		'DESCRIPTION' => '',
 		'ACCESS' => array(
 			'G2' => CCalendar::GetAccessTasksByName('calendar_type', 'calendar_type_edit')
@@ -64,9 +58,9 @@ CCalendarType::Edit(array(
 ));
 
 $organizationType = \Bitrix\Main\Config\Option::get("intranet", "organization_type");
-$typeName = \Bitrix\Main\Localization\Loc::getMessage('EC_COMPANY_CALENDAR_'.mb_strtoupper($organizationType), null, $lang);
+$typeName = GetMessage('EC_COMPANY_CALENDAR_'.mb_strtoupper($organizationType));
 if ($typeName == '')
-	$typeName = \Bitrix\Main\Localization\Loc::getMessage('EC_COMPANY_CALENDAR_', null, $lang);
+	$typeName = GetMessage('EC_COMPANY_CALENDAR_');
 
 CCalendarType::Edit(array(
 	'NEW' => true,
@@ -146,5 +140,5 @@ COption::SetOptionString("calendar", 'pathes_'.WIZARD_SITE_ID, serialize(array(
 	'path_to_rm'=>''
 )));
 
-COption::SetOptionString("calendar", "year_holidays", \Bitrix\Main\Localization\Loc::getMessage('CAL_YEAR_HOLIDAYS', null, $lang));
+COption::SetOptionString("calendar", "year_holidays", GetMessage("CAL_YEAR_HOLIDAYS"));
 ?>

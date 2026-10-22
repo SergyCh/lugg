@@ -1,17 +1,17 @@
 import { Event, Runtime, Type } from 'main.core';
 import { EventEmitter } from 'main.core.events';
-import { type Store } from 'ui.vue3.vuex';
+import type { Store } from 'ui.vue3.vuex';
 
 import { Core } from 'tasks.v2.core';
 import { EventName, Model, Endpoint } from 'tasks.v2.const';
 import { apiClient } from 'tasks.v2.lib.api-client';
-import { taskService, TaskMappers, type TagDto, type TaskDto } from 'tasks.v2.provider.service.task-service';
+import { taskService, TaskMappers } from 'tasks.v2.provider.service.task-service';
 import { idUtils, type TaskId } from 'tasks.v2.lib.id-utils';
 import { checkListService } from 'tasks.v2.provider.service.check-list-service';
-import { fileService } from 'tasks.v2.provider.service.file-service';
-import { subTasksService, relatedTasksService } from 'tasks.v2.provider.service.relation-service';
+import { subTasksService } from 'tasks.v2.provider.service.relation-service';
 import { userFieldsManager } from 'tasks.v2.component.fields.user-fields';
-import { type TaskModel } from 'tasks.v2.model.tasks';
+import type { TagDto, TaskDto } from 'tasks.v2.provider.service.task-service';
+import type { TaskModel } from 'tasks.v2.model.tasks';
 
 import { mapRights } from './mappers';
 import { permissionBuilder } from './mappers/permission-builder';
@@ -130,10 +130,10 @@ export const templateService = new class
 
 			if (template.checklist?.length > 0)
 			{
-				checkListService.save(
+				void checkListService.save(
 					data.id,
 					this.$store.getters[`${Model.CheckList}/getByIds`](template.checklist),
-				).catch(() => {});
+				);
 			}
 
 			return [data.id, null];
@@ -167,10 +167,10 @@ export const templateService = new class
 
 			if (template.checklist?.length > 0)
 			{
-				checkListService.save(
+				void checkListService.save(
 					data.id,
 					this.$store.getters[`${Model.CheckList}/getByIds`](template.checklist),
-				).catch(() => {});
+				);
 			}
 
 			return [data.id, null];
@@ -249,9 +249,6 @@ export const templateService = new class
 				);
 			}
 
-			data.replicate = false;
-			data.replicateParams = null;
-
 			taskService.extractTask(data, false);
 
 			if (data.checklist?.length > 0)
@@ -280,73 +277,11 @@ export const templateService = new class
 
 			await taskService.onAfterTaskAdded(task, data);
 
-			if (Type.isArrayFilled(data.files))
-			{
-				fileService.get(data.id).loadFilesFromData(data.files);
-			}
-
 			return [data.id, null];
 		}
 		catch (error)
 		{
 			console.error(Endpoint.TaskFromTemplateAdd, error);
-
-			const [firstError] = error.errors ?? [];
-			const resultError = new Error(firstError?.message);
-			resultError.code = firstError?.code;
-
-			return [0, resultError];
-		}
-	}
-
-	async addFromExistingTask(taskId: number): Promise<[number, ?Error]>
-	{
-		return this.#addTemplate(Endpoint.TemplateAddFromExistingTask, { task: { id: taskId } });
-	}
-
-	async addFromTaskEntity(task: TaskModel): Promise<[number, ?Error]>
-	{
-		const [id, error] = await this.#addTemplate(
-			Endpoint.TemplateAddFromTaskEntity,
-			{ task: TaskMappers.mapModelToDto(task) },
-		);
-
-		if (!error && task.checklist?.length > 0)
-		{
-			void checkListService.save(
-				id,
-				this.$store.getters[`${Model.CheckList}/getByIds`](task.checklist),
-			);
-		}
-
-		return [id, error];
-	}
-
-	async #addTemplate(endpoint: string, payload: TaskModel): Promise<[number, ?Error]>
-	{
-		try
-		{
-			const data = await apiClient.post(endpoint, payload);
-
-			data.id = idUtils.boxTemplate(data.id);
-
-			taskService.extractTask({ ...data, rights: mapRights(data.rights) });
-
-			EventEmitter.emit(EventName.TemplateAdded, {
-				template: taskService.getStoreTask(data.id),
-				initialTemplate: null,
-			});
-
-			if (data.containsRelatedTasks)
-			{
-				void relatedTasksService.list(data.id, true);
-			}
-
-			return [data.id, null];
-		}
-		catch (error)
-		{
-			console.error(endpoint, error);
 
 			return [0, new Error(error.errors?.[0]?.message)];
 		}
@@ -356,6 +291,11 @@ export const templateService = new class
 	{
 		const templateBefore = taskService.getStoreTask(id);
 
+		if (!taskService.hasChanges(templateBefore, fields))
+		{
+			return {};
+		}
+
 		taskService.updateStoreTask(id, fields);
 
 		if (!idUtils.isReal(id))
@@ -363,13 +303,10 @@ export const templateService = new class
 			return {};
 		}
 
-		if (taskService.hasChanges(templateBefore, fields))
-		{
-			EventEmitter.emit(EventName.TemplateBeforeUpdate, {
-				template: taskService.getStoreTask(id),
-				fields: { id, ...fields },
-			});
-		}
+		EventEmitter.emit(EventName.TemplateBeforeUpdate, {
+			template: taskService.getStoreTask(id),
+			fields: { id, ...fields },
+		});
 
 		return this.#updateDebounced(id, fields, templateBefore);
 	}

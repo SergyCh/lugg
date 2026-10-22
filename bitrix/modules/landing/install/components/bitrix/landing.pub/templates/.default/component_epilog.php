@@ -17,21 +17,11 @@ $landing = $arResult['LANDING'];
 /** @var \LandingPubComponent $component */
 /** @var \Bitrix\Landing\Landing $landing */
 
-$landingId = $landing->getId();
-$bodyTag = Manager::getPageView('BodyTag');
-if (mb_stripos($bodyTag, 'data-landing-id=') === false)
-{
-	Manager::setPageView(
-		'BodyTag',
-		'data-landing-id="' . $landingId . '"'
-	);
-}
-
 // set meta og:image
 $metaOG = Manager::getPageView('MetaOG');
 if (mb_strpos($metaOG, '"og:image"') === false)
 {
-	$preview = \htmlspecialcharsbx((string)$landing->getPreview());
+	$preview = $landing->getPreview();
 	Manager::setPageView(
 		'MetaOG',
 		'<meta property="og:image" content="' . $preview . '" />' .
@@ -39,21 +29,24 @@ if (mb_strpos($metaOG, '"og:image"') === false)
 	);
 }
 
-$siteType = mb_strtolower((string)$arParams['TYPE']);
 Manager::setPageView(
 	'MetaOG',
-	'<meta property="Bitrix24SiteType" content="' . \htmlspecialcharsbx($siteType) . '" />'
+	'<meta property="Bitrix24SiteType" content="' . mb_strtolower($arParams['TYPE']) . '" />'
 );
 
-$faviconPath = rtrim((string)($arResult['SITE_RELATIVE_URL'] ?? ''), '/') . '/favicon.ico';
 Manager::setPageView(
 	'BeforeHeadClose',
-	'<link rel="icon" type="image/x-icon" href="' . \htmlspecialcharsbx($faviconPath) . '">'
+	'<link rel="icon" type="image/x-icon" href="' . ($arResult['SITE_RELATIVE_URL'] ?: '/').'favicon.ico">'
 );
 
 if (\Bitrix\Landing\Connector\Mobile::isMobileHit())
 {
 	$scope = \Bitrix\Landing\Site\Type::getCurrentScopeId();
+	$landingId = $arResult['LANDING']->getId();
+	Manager::setPageView(
+		'BodyTag',
+		'data-landing-id="' . $landingId . '"'
+	);
 	Manager::setPageView(
 		'BodyTag',
 		'data-scope="'. $scope .'"'

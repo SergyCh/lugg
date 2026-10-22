@@ -1,9 +1,15 @@
 <?php
-
-$MESS['BIC_USAGE_STAT_PAGE_TITLE'] = 'Статистика использования';
-$MESS['BIC_USAGE_STAT_OPEN_ERROR'] = 'Не удалось открыть элемент. Попробуйте ещё раз';
-$MESS['CT_BBSU_EXT_STAT_TOGGLE_ON_ERROR'] = 'Не удалось включить сбор статистики. Попробуйте ещё раз';
-$MESS['CT_BBSU_EXT_STAT_TOGGLE_OFF_ERROR'] = 'Не удалось остановить сбор статистики. Попробуйте ещё раз';
-$MESS['CT_BBSU_EXT_STAT_ONBOARDING_TITLE'] = 'Статистика внешних BI-систем';
-$MESS['CT_BBSU_EXT_STAT_ONBOARDING_TEXT'] = 'Включите сбор на 24 часа, чтобы увидеть запросы Looker Studio, Microsoft Power BI и Yandex DataLens к данным Битрикс24';
-$MESS['CT_BBSU_EXT_STAT_ACTIVE_BANNER'] = 'Сбор статистики по внешним BI-системам включён, осталось #HOURS# ч. После этого он отключится автоматически';
+$MESS["CT_BBSU_REFRESH"] = "Обновить";
+$MESS["CT_BBSU_SHOW_OVERLIMIT"] = "Показать превышения";
+$MESS["CT_BBSU_SHOW_ALL"] = "Показать все";
+$MESS["CT_BBSU_COLUMN_ID"] = "ID";
+$MESS["CT_BBSU_COLUMN_TIMESTAMP_X"] = "Время";
+$MESS["CT_BBSU_COLUMN_ACCESS_KEY"] = "Ключ";
+$MESS["CT_BBSU_COLUMN_SERVICE_ID"] = "Точка отдачи";
+$MESS["CT_BBSU_COLUMN_SOURCE_ID_MSGVER_1"] = "Таблица";
+$MESS["CT_BBSU_COLUMN_ROW_NUM"] = "Количество строк";
+$MESS["CT_BBSU_COLUMN_DATA_SIZE_MSGVER_1"] = "Объём данных, Б";
+$MESS["CT_BBSU_COLUMN_REAL_TIME_MSGVER_1"] = "Длительность, сек";
+$MESS["CT_BBSU_COLUMN_FILTERS"] = "Фильтры";
+$MESS["CT_BBSU_COLUMN_FIELDS"] = "Поля";
+$MESS["CT_BBSU_COLUMN_DATASET_TYPE"] = "Тип таблицы";

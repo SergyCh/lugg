@@ -1,0 +1,2 @@
+<?php
+$MESS["PRODUCT_GRID_SERVICE_PRODUCT_MODEL_LOADER_ERROR"] = "データを読み込み中にエラーが発生しました";

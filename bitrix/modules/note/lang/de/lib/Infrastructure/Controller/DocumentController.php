@@ -1,20 +1,12 @@
 <?php
 $MESS["NOTE_ACCESS_DENIED"] = "Zugriff verweigert. Bitte wenden Sie sich an Ihren Bitrix24 Administrator.";
-$MESS["NOTE_BULK_EMPTY_SELECTION"] = "Artikel nicht ausgewählt.";
-$MESS["NOTE_BULK_ERROR"] = "Gruppenaktion kann nicht ausgeführt werden. Bitte versuchen Sie es später.";
-$MESS["NOTE_BULK_INVALID_SECTION"] = "Ungültiger Bereich für die Gruppenaktion.";
-$MESS["NOTE_BULK_LIMIT_EXCEEDED"] = "Wählen Sie weniger Artikel aus und versuchen Sie es erneut.";
 $MESS["NOTE_COLLECTION_NOT_FOUND"] = "Space wurde nicht gefunden.";
 $MESS["NOTE_DOCUMENT_ARCHIVED"] = "Dieser Artikel wurde archiviert. Sie sollten ihn wiederherstellen, um ihn weiterhin bearbeiten zu können.";
 $MESS["NOTE_DOCUMENT_ARCHIVE_ERROR"] = "Der Artikel konnte nicht archiviert werden.";
 $MESS["NOTE_DOCUMENT_CREATE_ERROR"] = "Der Artikel konnte nicht erstellt werden.";
 $MESS["NOTE_DOCUMENT_DELETE_ALL_ARCHIVED_ERROR"] = "Die archivierten Artikel konnten nicht gelöscht werden.";
-$MESS["NOTE_DOCUMENT_MARKDOWN_TOO_LARGE"] = "Maximale Artikelgröße überschritten.";
-$MESS["NOTE_DOCUMENT_MOVE_ACCESS_ESCALATION"] = "Verschieben hierher nicht möglich, weil der Zweig Zugriff auf untergeordnete Artikel erhält. Zugriffsrechte eines Wissensbasis-Moderators sind erforderlich.";
 $MESS["NOTE_DOCUMENT_MOVE_ERROR"] = "Der Artikel konnte nicht verschoben werden.";
 $MESS["NOTE_DOCUMENT_RESTORE_ALL_ERROR"] = "Die Artikel konnten nicht wiederhergestellt werden.";
 $MESS["NOTE_DOCUMENT_RESTORE_ERROR"] = "Der Artikel konnte nicht wiederhergestellt werden.";
 $MESS["NOTE_DOCUMENT_TRASHED"] = "Dieser Artikel ist im Papierkorb. Sie sollten ihn wiederherstellen, um ihn bearbeiten zu können.";
 $MESS["NOTE_DOCUMENT_UPDATE_ERROR"] = "Der Artikel konnte nicht gespeichert werden.";
-$MESS["NOTE_INVALID_TARGET"] = "Artikel können nicht in den von Ihnen ausgewählten Bereich verschoben werden.";
-$MESS["NOTE_RESTORE_DIRTY_WINDOW"] = "Speichern Sie die Änderungen, um den Artikel wiederherzustellen.";

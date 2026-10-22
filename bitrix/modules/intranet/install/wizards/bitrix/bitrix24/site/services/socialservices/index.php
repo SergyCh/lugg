@@ -14,16 +14,9 @@ if(\Bitrix\Main\Config\Option::get('socialservices', 'bitrix24net_id', '') === '
 
 	if(is_array($registerResult) && isset($registerResult["client_id"]) && isset($registerResult["client_secret"]))
 	{
-		if (class_exists(\Bitrix\Socialservices\Network\SigningSaltProvider::class))
-		{
-			(new \Bitrix\Socialservices\Network\SigningSaltProvider(optionSuffix: ''))->saveRegistration($host, $registerResult);
-		}
-		else
-		{
-			\Bitrix\Main\Config\Option::set('socialservices', 'bitrix24net_domain', $host);
-			\Bitrix\Main\Config\Option::set('socialservices', 'bitrix24net_id', $registerResult["client_id"]);
-			\Bitrix\Main\Config\Option::set('socialservices', 'bitrix24net_secret', $registerResult["client_secret"]);
-		}
+		\Bitrix\Main\Config\Option::set('socialservices', 'bitrix24net_domain', $host);
+		\Bitrix\Main\Config\Option::set('socialservices', 'bitrix24net_id', $registerResult["client_id"]);
+		\Bitrix\Main\Config\Option::set('socialservices', 'bitrix24net_secret', $registerResult["client_secret"]);
 	}
 }
 

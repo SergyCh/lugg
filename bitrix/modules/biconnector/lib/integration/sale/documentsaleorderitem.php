@@ -19,7 +19,6 @@ class DocumentSaleOrderItem extends Dataset
 	private ?JoinSelection $shipmentJoin = null;
 	private ?JoinSelection $shipmentStoreJoin = null;
 	private ?JoinSelection $shipmentBatchJoin = null;
-	private ?string $shipmentChain = null;
 
 	protected function getResultTableName(): string
 	{
@@ -101,20 +100,8 @@ class DocumentSaleOrderItem extends Dataset
 		$shipmentJoin = $this->getShipmentJoin();
 		$shipmentStoreJoin = $this->getShipmentStoreJoin();
 		$shipmentBatchJoin = $this->getShipmentBatchJoin();
-		$batchNumeratorField = $shipmentBatchJoin->getJoinFieldName('COST_NUMERATOR');
-		$batchDenominatorField = $shipmentBatchJoin->getJoinFieldName('COST_DENOMINATOR');
-
-		$ratio = "SUM({$batchNumeratorField}) / NULLIF(SUM({$batchDenominatorField}), 0)";
-		$isPgsql = $this->getDataConnection() instanceof \Bitrix\Main\DB\PgsqlConnection;
-		if ($isPgsql)
-		{
-			// PG: round(x::numeric, 4) rounds half-away-from-zero (HALF_UP), matching MySQL DECIMAL(18,4) behaviour.
-			$costPriceExpression = "round(({$ratio})::numeric, 4)";
-		}
-		else
-		{
-			$costPriceExpression = "CAST({$ratio} AS DECIMAL(18,4))";
-		}
+		$batchAmountField = $shipmentBatchJoin->getJoinFieldName('AMOUNT');
+		$batchPriceField = $shipmentBatchJoin->getJoinFieldName('BATCH_PRICE');
 
 		return [
 			(new IntegerField('ID'))
@@ -139,7 +126,12 @@ class DocumentSaleOrderItem extends Dataset
 				->setExpression("SUM({$shipmentStoreJoin->getJoinFieldName('QUANTITY')})")
 				->setJoin($shipmentStoreJoin),
 			(new DoubleField('COST_PRICE'))
-				->setExpression($costPriceExpression)
+				->setExpression("
+					CAST(
+						SUM(-{$batchAmountField} * {$batchPriceField}) / NULLIF(SUM(-{$batchAmountField}), 0)
+						AS DECIMAL(18,4)
+					)
+				")
 				->setJoin($shipmentBatchJoin),
 			(new StringField('COST_CURRENCY'))
 				->setExpression("MAX({$shipmentBatchJoin->getJoinFieldName('BATCH_CURRENCY')})")
@@ -147,39 +139,17 @@ class DocumentSaleOrderItem extends Dataset
 		];
 	}
 
-	/**
-	 * Shipment chain shared by the SHIPMENT and SHIPMENT_STORE aliases.
-	 *
-	 * Both aliases must resolve through the same shipment item row. Reaching the store rows through a
-	 * second, independent join of b_sale_order_dlv_basket pairs a document with the store rows of every
-	 * other shipment of the same basket item, so a basket item shipped by several realizations reports
-	 * the sum of all of them.
-	 *
-	 * The inner and the outer variant are deliberately the same text: GetJoins() dedupes joins by the
-	 * exact SQL string but picks the variant per alias, and the dataset filter pushes SHIPMENT to the
-	 * inner one while SHIPMENT_STORE stays outer. Two different texts would emit the chain twice and
-	 * declare every alias in it a second time.
-	 */
-	private function getShipmentChain(): string
-	{
-		if ($this->shipmentChain === null)
-		{
-			$this->shipmentChain =
-				"LEFT JOIN b_sale_order_dlv_basket DELIVERY_BASKET ON DELIVERY_BASKET.BASKET_ID = {$this->getAliasFieldName('ID')}
-				LEFT JOIN b_sale_order_delivery SHIPMENT ON SHIPMENT.ID = DELIVERY_BASKET.ORDER_DELIVERY_ID
-				LEFT JOIN b_sale_store_barcode SHIPMENT_STORE ON SHIPMENT_STORE.ORDER_DELIVERY_BASKET_ID = DELIVERY_BASKET.ID"
-			;
-		}
-
-		return $this->shipmentChain;
-	}
-
 	private function getShipmentJoin(): JoinSelection
 	{
 		if ($this->shipmentJoin === null)
 		{
-			$chain = $this->getShipmentChain();
-			$this->shipmentJoin = $this->createJoin('SHIPMENT', $chain, $chain);
+			$this->shipmentJoin = $this->createJoin(
+				'SHIPMENT',
+				"INNER JOIN b_sale_order_dlv_basket DELIVERY_BASKET ON DELIVERY_BASKET.BASKET_ID = {$this->getAliasFieldName('ID')}
+				INNER JOIN b_sale_order_delivery SHIPMENT ON SHIPMENT.ID = DELIVERY_BASKET.ORDER_DELIVERY_ID",
+				"LEFT JOIN b_sale_order_dlv_basket DELIVERY_BASKET ON DELIVERY_BASKET.BASKET_ID = {$this->getAliasFieldName('ID')}
+				LEFT JOIN b_sale_order_delivery SHIPMENT ON SHIPMENT.ID = DELIVERY_BASKET.ORDER_DELIVERY_ID"
+			);
 		}
 
 		return $this->shipmentJoin;
@@ -189,8 +159,13 @@ class DocumentSaleOrderItem extends Dataset
 	{
 		if ($this->shipmentStoreJoin === null)
 		{
-			$chain = $this->getShipmentChain();
-			$this->shipmentStoreJoin = $this->createJoin('SHIPMENT_STORE', $chain, $chain);
+			$this->shipmentStoreJoin = $this->createJoin(
+				'SHIPMENT_STORE',
+				"INNER JOIN b_sale_order_dlv_basket DELIVERY_BASKET_STORE ON DELIVERY_BASKET_STORE.BASKET_ID = {$this->getAliasFieldName('ID')}
+				INNER JOIN b_sale_store_barcode SHIPMENT_STORE ON SHIPMENT_STORE.ORDER_DELIVERY_BASKET_ID = DELIVERY_BASKET_STORE.ID",
+				"LEFT JOIN b_sale_order_dlv_basket DELIVERY_BASKET_STORE ON DELIVERY_BASKET_STORE.BASKET_ID = {$this->getAliasFieldName('ID')}
+				LEFT JOIN b_sale_store_barcode SHIPMENT_STORE ON SHIPMENT_STORE.ORDER_DELIVERY_BASKET_ID = DELIVERY_BASKET_STORE.ID"
+			);
 		}
 
 		return $this->shipmentStoreJoin;
@@ -202,22 +177,10 @@ class DocumentSaleOrderItem extends Dataset
 		{
 			$shipmentStoreField = $this->getShipmentStoreJoin()->getJoinFieldName('ID');
 
-			// Pre-aggregate batch rows to one row per SHIPMENT_ITEM_STORE_ID so the join
-			// does not multiply SHIPMENT_STORE rows when an item is consumed from multiple FIFO lots.
-			$preAggregated = "(
-				SELECT
-					SHIPMENT_ITEM_STORE_ID,
-					SUM(-AMOUNT * BATCH_PRICE) AS COST_NUMERATOR,
-					SUM(-AMOUNT) AS COST_DENOMINATOR,
-					MAX(BATCH_CURRENCY) AS BATCH_CURRENCY
-				FROM b_catalog_store_batch_docs_element
-				GROUP BY SHIPMENT_ITEM_STORE_ID
-			)";
-
 			$this->shipmentBatchJoin = $this->createJoin(
 				'SHIPMENT_BATCH',
-				"LEFT JOIN {$preAggregated} SHIPMENT_BATCH ON SHIPMENT_BATCH.SHIPMENT_ITEM_STORE_ID = {$shipmentStoreField}",
-				"LEFT JOIN {$preAggregated} SHIPMENT_BATCH ON SHIPMENT_BATCH.SHIPMENT_ITEM_STORE_ID = {$shipmentStoreField}"
+				"LEFT JOIN b_catalog_store_batch_docs_element SHIPMENT_BATCH ON SHIPMENT_BATCH.SHIPMENT_ITEM_STORE_ID = {$shipmentStoreField}",
+				"LEFT JOIN b_catalog_store_batch_docs_element SHIPMENT_BATCH ON SHIPMENT_BATCH.SHIPMENT_ITEM_STORE_ID = {$shipmentStoreField}"
 			);
 		}
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace Bitrix\Crm\Controller\Timeline\Trait;
+namespace Bitrix\Crm\Controller\Timeline\trait;
 
 use Bitrix\Crm\Activity\BindIdentifier;
 use Bitrix\Crm\Controller\ErrorCode;

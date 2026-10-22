@@ -1,9 +1,7 @@
-import { ajax as Ajax, Loc, Tag, Text, Type, Uri } from 'main.core';
+import { ajax as Ajax, Loc, Tag, Text, Type, Uri, UI } from 'main.core';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import 'sidepanel';
 import { DashboardExportMaster } from 'biconnector.dashboard-export-master';
-import { resolveErrorHtml } from 'biconnector.error-message';
-import { Center as NotificationCenter } from 'ui.notification';
 import { DashboardRelatedEntitiesList } from 'biconnector.dashboard-related-items-list';
 import type { Entity as DashboardRelatedEntity } from 'biconnector.dashboard-related-items-list';
 import { DashboardGroup } from 'biconnector.dashboard-group';
@@ -110,13 +108,12 @@ export class DashboardManager
 				continueBtn.setWaiting(true);
 				this.duplicateDashboard(dashboardInfo.id)
 					.then((duplicateResponse) => {
+						onCompleteProcessing(popupType);
 						const dashboard = duplicateResponse.data.dashboard;
 						if (!dashboard)
 						{
-							onFailProcessing(popupType);
-							NotificationCenter.notify({
-								content: resolveErrorHtml(
-									duplicateResponse,
+							BX.UI.Notification.Center.notify({
+								content: BX.util.htmlspecialchars(
 									Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_COPY_ERROR'),
 								),
 							});
@@ -124,16 +121,9 @@ export class DashboardManager
 							return null;
 						}
 
-						onCompleteProcessing(popupType);
-
 						return this.getDashboardEmbeddedData(dashboard.id);
 					})
 					.then((embeddedResponse) => {
-						if (!embeddedResponse)
-						{
-							return;
-						}
-
 						EventEmitter.emit('BIConnector.DashboardManager:onCopyDashboard', {
 							dashboard: embeddedResponse.data.dashboard,
 						});
@@ -155,9 +145,12 @@ export class DashboardManager
 					})
 					.catch((response) => {
 						onFailProcessing(popupType);
-						NotificationCenter.notify({
-							content: resolveErrorHtml(response, Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_COPY_ERROR')),
-						});
+						if (response.errors && Type.isStringFilled(response.errors[0]?.message))
+						{
+							BX.UI.Notification.Center.notify({
+								content: Text.encode(response.errors[0].message),
+							});
+						}
 					});
 			},
 		});
@@ -214,70 +207,6 @@ export class DashboardManager
 			.finally(() => {
 				onCloseProcessing();
 			});
-	}
-
-	async #openUrlInNewTab(
-		getUrl: () => Promise<string>,
-		fallbackErrorMessage: string,
-	): Promise<void>
-	{
-		const tab = window.open('about:blank', '_blank');
-
-		if (!tab)
-		{
-			const message = Loc.getMessage(
-				'SUPERSET_DASHBOARD_POPUP_BLOCKED',
-			);
-
-			BX.UI.Notification.Center.notify({
-				content: Text.encode(message),
-			});
-
-			throw new Error(message);
-		}
-
-		try
-		{
-			const url = await getUrl();
-
-			if (!Type.isStringFilled(url))
-			{
-				throw new Error();
-			}
-
-			tab.location.href = url;
-			tab.focus();
-		}
-		catch (response)
-		{
-			tab.close();
-
-			const message = Type.isStringFilled(response?.errors?.[0]?.message)
-				? response.errors[0].message
-				: fallbackErrorMessage
-			;
-
-			BX.UI.Notification.Center.notify({
-				content: Text.encode(message),
-			});
-
-			throw response;
-		}
-	}
-
-	getConstructorUrl(): Promise
-	{
-		return Ajax.runAction(
-			'biconnector.dashboard.getConstructorUrl',
-		);
-	}
-
-	async openConstructorWorkspace(): Promise<void>
-	{
-		return this.#openUrlInNewTab(
-			() => this.getConstructorUrl().then((response) => response?.data),
-			Loc.getMessage('SUPERSET_DASHBOARD_CONSTRUCTOR_OPEN_ERROR'),
-		);
 	}
 
 	duplicateDashboard(dashboardId: number | string): Promise
@@ -597,8 +526,13 @@ export class DashboardManager
 
 	notifyDeleteError(response: Object): void
 	{
-		NotificationCenter.notify({
-			content: resolveErrorHtml(response, Loc.getMessage('SUPERSET_DASHBOARD_DELETE_ERROR')),
+		const message = Type.isStringFilled(response?.errors?.[0]?.message)
+			? response.errors[0].message
+			: Loc.getMessage('SUPERSET_DASHBOARD_DELETE_ERROR')
+		;
+
+		BX.UI.Notification.Center.notify({
+			content: Text.encode(message),
 		});
 	}
 
@@ -642,12 +576,12 @@ export class DashboardManager
 					resolve(response);
 				})
 				.catch((response) => {
-					NotificationCenter.notify({
-						content: resolveErrorHtml(
-							response,
-							Loc.getMessage('SUPERSET_DASHBOARD_GROUP_SETTINGS_LOAD_ERROR'),
-						),
-					});
+					if (response.errors)
+					{
+						UI.Notification.Center.notify({
+							content: Text.encode(response.errors[0].message),
+						});
+					}
 					reject(response);
 				})
 			;
@@ -743,7 +677,7 @@ export class DashboardManager
 		BX.SidePanel.Instance.open(
 			sliderLink.toString(),
 			{
-				width: dashboardId === null ? 600 : 790,
+				width: 790,
 				allowChangeHistory: false,
 				cacheable: false,
 			},

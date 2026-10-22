@@ -7,7 +7,6 @@ $MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_BUTTON_CANCEL"] = "Скасуват�
 $MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_BUTTON_OK"] = "Так, видалити";
 $MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_CONFIRM_MESSAGE"] = "Агента та всі його налаштування буде видалено, їх не можна буде відновити.";
 $MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_CONFIRM_TITLE"] = "Видалити AI-агента?";
-$MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_DELETE_CHATBOTS_LABEL"] = "Видалити чат-ботів, створених цим агентом";
 $MESS["BIZPROC_AI_AGENTS_GRID_GROUP_DELETE_ACTION_CONFIRM_MESSAGE"] = "Цих агентів і всі їхні налаштування буде видалено без можливости відновлення.";
 $MESS["BIZPROC_AI_AGENTS_GRID_GROUP_DELETE_ACTION_CONFIRM_TITLE"] = "Видалити AI-агентів?";
 $MESS["BIZPROC_AI_AGENTS_GRID_RESTART_ACTION_NOTIFICATION_TITLE"] = "Агента перезапущено.";

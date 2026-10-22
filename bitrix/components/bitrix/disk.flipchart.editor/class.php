@@ -2,26 +2,20 @@
 
 use Bitrix\Disk\Document\Flipchart\BoardService;
 use Bitrix\Disk\Document\Flipchart\Configuration;
-use Bitrix\Disk\Document\Flipchart\DualMode\ConfigurationException;
-use Bitrix\Disk\Document\Flipchart\DualMode\PilotLog;
-use Bitrix\Disk\Document\Flipchart\DualMode\ServiceProfile;
-use Bitrix\Disk\Document\Flipchart\DualMode\ServiceProfileResolver;
-use Bitrix\Disk\Document\Flipchart\FramePolicy;
 use Bitrix\Disk\Document\Flipchart\JwtService;
 use Bitrix\Disk\Document\Models\DocumentSession;
 use Bitrix\Disk\Document\Models\GuestUser;
+use Bitrix\Disk\document\SharingControlType;
 use Bitrix\Disk\Driver;
 use Bitrix\Disk\File;
-use Bitrix\Disk\Internal\Service\DocumentHeader\HeaderCompositionService;
+use Bitrix\Disk\Integration\Bitrix24Manager;
 use Bitrix\Disk\User;
 use Bitrix\Main\Analytics\AnalyticsEvent;
 use Bitrix\Main\Application;
 use Bitrix\Main\ArgumentException;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Engine\UrlManager;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Main\SystemException;
 use Bitrix\Disk\Internals\DiskComponent;
 use Bitrix\Main\ModuleManager;
 use Bitrix\Main\Context;
@@ -40,9 +34,8 @@ class CDiskFlipchartViewerComponent extends DiskComponent
 
 	const DEFAULT_DISPLAY_VARIANT = 'desktop';
 
-	const MOBILE_DISPLAY_VARIANT = 'mobile';
-
 	private bool $isExternalLinkMode = false;
+	private bool $unifiedLinkAccessOnly = false;
 	private bool $isViewMode = false;
 	private bool $isEditMode = false;
 	private ?DocumentSession $session = null;
@@ -101,61 +94,15 @@ class CDiskFlipchartViewerComponent extends DiskComponent
 	{
 		$session = $this->session;
 		$jwt = new JwtService($session->getUser());
-
-		$profile = ServiceProfileResolver::createFromOptions()->resolveForEditor($session->getObject());
-		if ($profile === null)
-		{
-			// null is a full outcome of the resolver, not an error: no instance may be contacted with this
-			// object's id. Checking before the token is minted avoids a proxy round trip
-			// (JwtService::generateToken() signs data on the proxy) for an object no instance may serve.
-			PilotLog::error(
-				'Board service profile is not resolved: {entryPoint}, object {objectId}',
-				[
-					'entryPoint' => 'prepareSdkParams',
-					'objectId' => (int)$session->getObjectId(),
-				],
-			);
-
-			throw new SystemException('Board service profile is not resolved.');
-		}
-
 		$token = $this->generateToken($jwt);
 
-		if ($profile === ServiceProfile::New)
-		{
-			// The new instance is unknown to the cloud proxy, so this profile never goes through it.
-			try
-			{
-				$appUrl = Configuration::getAppUrl(ServiceProfile::New);
-			}
-			catch (ConfigurationException $exception)
-			{
-				// executeComponent() swallows this on an ordinary request with debug off, so without an
-				// unconditional record the user gets an empty slider and the portal logs hold nothing.
-				PilotLog::error(
-					'Board service app url is not configured: {entryPoint}, object {objectId}, {reason}',
-					[
-						'entryPoint' => 'prepareSdkParams',
-						'objectId' => (int)$session->getObjectId(),
-						'reason' => $exception->getMessage(),
-					],
-				);
-
-				throw $exception;
-			}
-		}
-		elseif (Configuration::isUsingDocumentProxy())
+		if (Configuration::isUsingDocumentProxy())
 		{
 			$appUrl = $jwt->getAppUrlFromProxy();
 		}
 		else
 		{
 			$appUrl = Configuration::getAppUrl();
-		}
-
-		if (!Configuration::isValidAppUrl($appUrl))
-		{
-			throw new SystemException('Flipchart app url is not a valid absolute url');
 		}
 
 		$this->arResult['DOCUMENT_SESSION'] = $session;
@@ -172,36 +119,18 @@ class CDiskFlipchartViewerComponent extends DiskComponent
 		$this->arResult['SHOW_TEMPLATES_MODAL'] = (bool)($this->arParams['SHOW_TEMPLATES_MODAL'] ?? false);
 		$this->arResult['LANGUAGE'] = $this->getLanguage();
 		$this->arResult['HEADER_LOGO_URL'] = $this->getHeaderLogoUrl();
-
-		// Task wiring is only for boards served by the new service - the vendor app has no task
-		// protocol, and emptying shareElementInBitrix there would strip its own create-task item.
-		$this->arResult['TASKS_ENABLED'] = Configuration::isTasksEnabled() && $profile === ServiceProfile::New;
 	}
 
 	private function prepareOtherParams(): void
 	{
-		$displayVariant = $this->getDisplayVariant();
-
-		$this->arResult['DISPLAY_VARIANT'] = $displayVariant;
-		$this->arResult['HEADER_COMPOSITION'] = $displayVariant === self::MOBILE_DISPLAY_VARIANT
-			? null
-			: $this->buildHeaderComposition()
-		;
-	}
-
-	/**
-	 * The header is drawn from the description the page carries, so the page it belongs to computes it.
-	 * An absent description is not an error of the page: the header then asks the controller for it.
-	 *
-	 * The mobile variant of the page renders no container for the header at all, so it is not described
-	 * either: nothing there would read the answer (@see templates/.default/template.php).
-	 */
-	private function buildHeaderComposition(): ?array
-	{
-		return ServiceLocator::getInstance()
-			->get(HeaderCompositionService::class)
-			->composeForPage($this->session, (int)CurrentUser::get()->getId())
-		;
+		$featureBlocker = Bitrix24Manager::filterJsAction('disk_board_external_link', '');
+		$this->arResult['SHOULD_BLOCK_EXTERNAL_LINK_FEATURE'] = (bool)$featureBlocker;
+		$this->arResult['BLOCKER_EXTERNAL_LINK_FEATURE'] = $featureBlocker;
+		$this->arResult['SHOULD_SHOW_SHARING_BUTTON'] = $this->isEditMode && !$this->isExternalLinkMode;
+		$this->arResult['SHARING_CONTROL_TYPE'] = $this->getSharingControlType()->value;
+		$this->arResult['DISPLAY_VARIANT'] = $this->getDisplayVariant();
+		$this->arResult['UNIFIED_LINK_ACCESS_ONLY'] = $this->unifiedLinkAccessOnly;
+		$this->arResult['FILE_UNIQUE_CODE'] = $this->arParams['FILE_UNIQUE_CODE'] ?? '';
 	}
 
 	protected function prepareParams(): void
@@ -212,6 +141,7 @@ class CDiskFlipchartViewerComponent extends DiskComponent
 		{
 			$this->session = $this->arParams['DOCUMENT_SESSION'];
 			$this->isExternalLinkMode = (bool)($this->arParams['EXTERNAL_LINK_MODE'] ?? false);
+			$this->unifiedLinkAccessOnly = (bool)($this->arParams['UNIFIED_LINK_ACCESS_ONLY'] ?? false);
 			$this->isViewMode = $this->session->getType() === DocumentSession::TYPE_VIEW;
 			$this->isEditMode = $this->session->getType() === DocumentSession::TYPE_EDIT;
 		}
@@ -223,11 +153,6 @@ class CDiskFlipchartViewerComponent extends DiskComponent
 
 	protected function processActionDefault(): void
 	{
-		if (!FramePolicy::emit())
-		{
-			throw new SystemException('Frame policy cannot be applied: headers are already sent');
-		}
-
 		$this->prepareSdkParams();
 		$this->prepareOtherParams();
 		$this->includeComponentTemplate();
@@ -298,4 +223,29 @@ class CDiskFlipchartViewerComponent extends DiskComponent
 		return GuestUser::create();
 	}
 
+	private function getSharingControlType(): SharingControlType
+	{
+		$currentUser = CurrentUser::get();
+		$canUserChangeRights = $this->session->canUserChangeRights($currentUser);
+		$canUserShare = $this->session->canUserShare($currentUser);
+
+		// todo: block by feature?
+
+		if (!$canUserChangeRights && !$canUserShare)
+		{
+			return SharingControlType::WithoutEdit;
+		}
+
+		if ($canUserChangeRights)
+		{
+			return SharingControlType::WithChangeRights;
+		}
+
+		if ($canUserShare)
+		{
+			return SharingControlType::WithSharing;
+		}
+
+		return SharingControlType::WithoutEdit;
+	}
 }

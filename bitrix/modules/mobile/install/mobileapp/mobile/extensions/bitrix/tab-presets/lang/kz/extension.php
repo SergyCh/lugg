@@ -12,6 +12,7 @@ $MESS["PRESET_MANUAL_SETTINGS_BUTTON_SAVE"] = "Дайын";
 $MESS["PRESET_MANUAL_SETTINGS_BUTTON_SELECTED"] = "Таңдалған";
 $MESS["PRESET_MANUAL_SETTINGS_BUTTON_SHOW"] = "Мәзірде көрсету";
 $MESS["PRESET_MANUAL_SETTINGS_BUTTON_СLOSE"] = "Болдырмау";
+$MESS["PRESET_MANUAL_SETTINGS_SECTION_MORE_TITLE"] = "Тағы бөліміндегі тармақтар";
 $MESS["PRESET_MANUAL_SETTINGS_SECTION_MORE_TITLE_MSGVER_1"] = "Мәзір тармақтары";
 $MESS["PRESET_MANUAL_SETTINGS_TITLE"] = "Өз мәзіріңіз";
 $MESS["TAB_PRESETS_MANUAL_BANNER_DESCRIPTION"] = "Өзіңізге ыңғайлы жұмыс кеңістігін жасаңыз — тек сізге маңыздысы мен қажеттісі ";

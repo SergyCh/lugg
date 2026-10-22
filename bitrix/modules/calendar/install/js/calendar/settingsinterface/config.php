@@ -13,11 +13,11 @@ return [
 	],
 	'js' => 'dist/settingsinterface.bundle.js',
 	'rel' => [
-		'calendar.controls',
 		'calendar.util',
+		'calendar.controls',
 		'main.core',
-		'main.core.events',
 		'ui.entity-selector',
+		'main.core.events',
 		'ui.info-helper',
 		'ui.messagecard',
 	],

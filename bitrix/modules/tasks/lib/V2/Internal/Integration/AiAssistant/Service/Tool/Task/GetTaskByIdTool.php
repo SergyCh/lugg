@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Tool\Task;
 
-use Bitrix\AiAssistant\Exceptions\McpException;
 use Bitrix\AiAssistant\Facade\TracedLogger;
-use Bitrix\Tasks\V2\Internal\Integration\Intranet\Service\ToolService;
 use Bitrix\Main\Validation\ValidationService;
+use Bitrix\Main\Web\Json;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Exception\AccessDeniedException;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Exception\InvalidIdentifierException;
 use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Provider\TaskProvider;
@@ -22,29 +21,20 @@ class GetTaskByIdTool extends BaseTool
 
 	public function __construct(
 		private readonly TaskProvider $taskProvider,
-		ToolService $toolService,
 		TaskSchemaBuilder $schemaBuilder,
 		ValidationService $validationService,
 		TracedLogger $tracedLogger,
 	)
 	{
-		parent::__construct($toolService, $schemaBuilder, $validationService, $tracedLogger);
+		parent::__construct($schemaBuilder, $validationService, $tracedLogger);
 	}
 
 	public function getDescription(): string
 	{
-		return
-			'Retrieves full task data by its identifier. '
-			. 'The returned task\'s "group" includes id, name and type. '
-			. 'NOTATION: when "group" contains a "displayType" field, '
-			. 'you MUST use group.displayType — not group.type — whenever you mention the task\'s group '
-			. 'or project to the user. '
-			. 'The "results" field contains up to ' . TaskProvider::MAX_RESULTS . ' most recent task results; '
-			. 'if the task has more, older results are omitted, so do not treat this list as exhaustive.'
-		;
+		return 'Retrieves full task data by its identifier.';
 	}
 
-	protected function executeStructured(int $userId, ...$args): array
+	protected function execute(int $userId, ...$args): string
 	{
 		$dto = GetTaskByIdDto::fromArray($args);
 
@@ -56,22 +46,22 @@ class GetTaskByIdTool extends BaseTool
 		}
 		catch (DtoValidationException $e)
 		{
-			throw new McpException(message: $e->getMessage(), previous: $e);
+			return $this->createFailureResponse($e->getMessage());
 		}
 		catch (AccessDeniedException)
 		{
-			throw new McpException('Access denied');
+			return $this->createFailureResponse('Access denied.');
 		}
 		catch (InvalidIdentifierException)
 		{
-			throw new McpException('The provided task identifier is invalid');
+			return $this->createFailureResponse('The provided task identifier is invalid.');
 		}
 
 		if ($task === null)
 		{
-			throw new McpException('Task not found');
+			return 'Task not found.';
 		}
 
-		return $task;
+		return 'Task successfully found: ' . Json::encode($task) . '.';
 	}
 }

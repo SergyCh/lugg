@@ -21,8 +21,6 @@ class CBPCrmSetCompanyField extends CBPSetFieldActivity
 			return CBPActivityExecutionStatus::Closed;
 		}
 
-		$this->resolveTargetDocumentId();
-
 		$documentId = $this->getCompanyDocumentId();
 		$documentType = CCrmBizProcHelper::ResolveDocumentType(\CCrmOwnerType::Company);
 
@@ -33,13 +31,6 @@ class CBPCrmSetCompanyField extends CBPSetFieldActivity
 				0,
 				\CBPTrackingType::Error
 			);
-
-			return CBPActivityExecutionStatus::Closed;
-		}
-
-		if (!$this->canUpdateResolvedTarget($documentId))
-		{
-			$this->logResolvedTargetAccessDenied();
 
 			return CBPActivityExecutionStatus::Closed;
 		}
@@ -71,13 +62,7 @@ class CBPCrmSetCompanyField extends CBPSetFieldActivity
 				$this->writeDebugInfo($map);
 			}
 
-			// Attribute to the workflow starter when no explicit
-			// ModifiedBy. method_exists guards bizproc being older than crm.
-			$modifiedBy = method_exists($this, 'getModifiedByOrStarter')
-				? $this->getModifiedByOrStarter()
-				: $this->ModifiedBy
-			;
-			$documentService->UpdateDocument($documentId, $fieldValue, $modifiedBy);
+			$documentService->UpdateDocument($documentId, $fieldValue, $this->ModifiedBy);
 
 			$documentTypeForAnalytics = $this->getDocumentType();
 			\CCrmBizProcHelper::sendOperationsAnalytics(
@@ -157,13 +142,9 @@ class CBPCrmSetCompanyField extends CBPSetFieldActivity
 	{
 		$id = null;
 
-		[$entityTypeId, $entityId] = CCrmBizProcHelper::resolveEntityId($this->resolveTargetDocumentId());
+		[$entityTypeId, $entityId] = CCrmBizProcHelper::resolveEntityId($this->getDocumentId());
 
-		if ($entityTypeId === \CCrmOwnerType::Company)
-		{
-			$id = (int)$entityId;
-		}
-		elseif ($entityTypeId === \CCrmOwnerType::Lead)
+		if ($entityTypeId === \CCrmOwnerType::Lead)
 		{
 			$entity = \CCrmLead::GetByID($entityId, false);
 			if ($entity)

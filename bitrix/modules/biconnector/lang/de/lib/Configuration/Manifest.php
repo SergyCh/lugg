@@ -14,6 +14,3 @@ $MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_POWER_BI_IMPORT_FINISH_DESCRIPTION"] 
 $MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_POWER_BI_IMPORT_TITLE_BLOCK"] = "Microsoft PowerBI";
 $MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_POWER_BI_IMPORT_TITLE_PAGE"] = "Berichtsvorlage Microsoft Power BI importieren";
 $MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_POWER_BI_TITLE"] = "Microsoft PowerBI";
-$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_SUPERSET_ACCESS_DENIED"] = "Sie haben nicht genügend Rechte, um BI-Builder-Dashboards zu importieren.";
-$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_SUPERSET_TARIFF_ERROR"] = "BI-Builder ist in Ihrem Tarif nicht verfügbar. Bitte wenden Sie sich an Ihren Bitrix24 Administrator.";
-$MESS["BI_CONNECTOR_CONFIGURATION_MANIFEST_SUPERSET_TOOL_DISABLED"] = "BI-Builder ist deaktiviert. Bitte wenden Sie sich an Ihren Vorgesetzten oder Bitrix24 Administrator.";

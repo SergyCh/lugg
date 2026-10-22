@@ -1,0 +1,27 @@
+<?php
+$MESS["TSM_CHATS_CREATE_BUTTON"] = "สร้าง";
+$MESS["TSM_CHATS_EMPTY_TEXT"] = "สร้างการประชุมทีม แชทการประชุมจะถูกสร้างขึ้นโดยอัตโนมัติ";
+$MESS["TSM_CHATS_EMPTY_TITLE"] = "ไม่มีแชทสำหรับโครงการนี้";
+$MESS["TSM_CHATS_HEADER_TITLE"] = "แชท";
+$MESS["TSM_MEETINGS_CREATE_BUTTON"] = "สร้าง";
+$MESS["TSM_MEETINGS_CREATE_ONE_CLICK"] = "สร้างตอนนี้";
+$MESS["TSM_MEETINGS_EMPTY_TEXT"] = "สร้างการประชุมทีมประจำ";
+$MESS["TSM_MEETINGS_EMPTY_TITLE"] = "ไม่มีการประชุมสำหรับโครงการนี้";
+$MESS["TSM_MEETINGS_ERROR_POPUP_TITLE"] = "นั่นคือข้อผิดพลาด";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATES_INFO"] = "สร้างการประชุมประจำสำหรับทีมของคุณ ด้วยการคลิกเพียงครั้งเดียว แชทในการประชุมจะถูกสร้างขึ้นสำหรับการประชุมแต่ละครั้ง เพื่อให้ผู้เข้าร่วมสื่อสาร";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_BLANK"] = "เทมเพลตการประชุมสครัม";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_DAILY"] = "<b>สครัมประจำวัน</b> เป็นเหตุการณ์ 15 นาที สำหรับสมาชิกทีมสครัม ในการตรวจสอบความคืบหน้าไปสู่ เป้าหมายของสปริ๊นต์ แล้วปรับเปลี่ยนแบ็กล็อกสปริ๊นต์ตามความจำเป็น โดยปรับงานที่วางแผนไว้ที่กำลังจะมาถึง";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_PLANNING"] = "การประชุม <b>การวางแผนสปริ๊นต์</b> เป็นเหตุการณ์ในกรอบงานสครัม ซึ่งทีมจะกำหนดรายการแบ็กล็อกผลิตภัณฑ์ ที่พวกเขาจะทำงานระหว่างสปริ๊นต์นั้น การวางแผนสปริ๊นต์อาจใช้เวลาหลายชั่วโมง";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_RETROSPECTIVE"] = "<b>เรโทรสเปกทีฟสปริ๊นต์</b> เป็นการประชุมที่เกิดซ้ำ ซึ่งจัดขึ้นเมื่อสิ้นสุดสปริ๊นต์ เพื่อหารือเกี่ยวกับสิ่งที่ทำได้ดีในระหว่างรอบสปริ๊นต์ก่อนหน้านี้ และสิ่งที่สามารถปรับปรุงได้สำหรับสปริ๊นต์ถัดไป";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_HINT_REVIEW"] = "<b>การตรวจสอบสปริ๊นต์</b> เป็นเหตุการณ์ที่ทีมสครัมนำเสนอผลงานของตน และอภิปรายความคืบหน้าไปสู่ เป้าหมายของผลิตภัณฑ์";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_DAILY"] = "สครัมรายวัน";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_PLANNING"] = "วางแผนสปรินต์";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_RETROSPECTIVE"] = "สปรินต์ย้อนหลัง";
+$MESS["TSM_MEETINGS_EVENT_TEMPLATE_NAME_REVIEW"] = "ตรวจดูสปรินต์";
+$MESS["TSM_MEETINGS_HEADER_TITLE"] = "การประชุมทีม";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON"] = "การประชุมที่วางแผนไว้";
+$MESS["TSM_MEETINGS_SCHEDULED_BUTTON_HIDE"] = "ซ่อน";
+$MESS["TSM_PLANNING_EVENTS_TITLE"] = "การประชุมที่วางแผนไว้";
+$MESS["TSM_REPETITION_TITLE"] = "เหตุการณ์ที่เกิดซ้ำ";
+$MESS["TSM_TODAY_EVENT_TITLE"] = "สำหรับวันนี้";
+$MESS["TSM_VIDEO_CALL_BUTTON"] = "วิดีโอคอล HD";

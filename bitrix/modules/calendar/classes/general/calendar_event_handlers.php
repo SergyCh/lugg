@@ -1,7 +1,6 @@
-<?php
+<?
 
 use Bitrix\Calendar\UserSettings;
-use Bitrix\Main\Web\Uri;
 
 IncludeModuleLangFile(__FILE__);
 
@@ -64,6 +63,12 @@ class CCalendarEventHandlers
 		}
 
 		$CACHE_MANAGER->RegisterTag('calendar_user_'.$userId);
+		$pathToCalendar = CHTTP::urlDeleteParams(CCalendar::GetPathForCalendarEx($userId), [
+			'action',
+			'sessid',
+			'bx_event_calendar_request',
+			'EVENT_ID'
+		]);
 
 		$date_from = CCalendar::Date(time() - date('Z') + CCalendar::GetCurrentOffsetUTC($userId), false);
 		$ts_date_from = CCalendar::Timestamp($date_from) - CCalendar::GetCurrentOffsetUTC($userId);
@@ -79,7 +84,7 @@ class CCalendarEventHandlers
 				'TO_LIMIT' => $date_to,
 				'ACTIVE_SECTION' => 'Y'
 			],
-			'arSelect' => CCalendarEvent::$defaultSelectEvent,
+			'arSelect' => \CCalendarEvent::$defaultSelectEvent,
 			'parseRecursion' => true,
 			'preciseLimits' => true,
 			'userId' => $userId,
@@ -91,7 +96,7 @@ class CCalendarEventHandlers
 
 		if (!empty($arNewEvents))
 		{
-			$today = ConvertTimeStamp($now);
+			$today = ConvertTimeStamp($now, 'SHORT');
 
 			$format = $DB::dateFormatToPHP(IsAmPmMode() ? 'H:MI T' : 'HH:MI');
 
@@ -127,17 +132,10 @@ class CCalendarEventHandlers
 
 				if($params['FULL'])
 				{
-					$eventPath = (new Uri(CCalendar::GetPathForCalendarEx($userId)))
-						->deleteParams([
-							'action',
-							'sessid',
-							'bx_event_calendar_request',
-						])
-						->addParams([
-							'EVENT_ID' => $arEvent['ID'],
-							'EVENT_DATE' => $today,
-						])
-					;
+					$eventPath = CHTTP::urlAddParams($pathToCalendar, [
+						'EVENT_ID' => $arEvent['ID'],
+						'EVENT_DATE' => $today
+					]);
 					$arEvents[] = [
 						'ID' => $arEvent['ID'],
 						'CAL_TYPE' => 'user',
@@ -150,10 +148,10 @@ class CCalendarEventHandlers
 						'TIME_TO' => FormatDate($format, $fromTo['TS_TO']),
 						'IMPORTANCE' => $arEvent['IMPORTANCE'],
 						'ACCESSIBILITY' => $arEvent['ACCESSIBILITY'],
-						'DATE_FROM_TODAY' => $today === ConvertTimeStamp($fromTo['TS_FROM']),
-						'DATE_TO_TODAY' => $today === ConvertTimeStamp($fromTo['TS_TO']),
+						'DATE_FROM_TODAY' => $today === ConvertTimeStamp($fromTo['TS_FROM'], 'SHORT'),
+						'DATE_TO_TODAY' => $today === ConvertTimeStamp($fromTo['TS_TO'], 'SHORT'),
 						'SORT' => $fromTo['TS_FROM'],
-						'EVENT_PATH' => (string)$eventPath
+						'EVENT_PATH' => $eventPath
 					];
 				}
 			}
@@ -419,7 +417,7 @@ class CCalendarEventHandlers
 	protected static function plannerActionAdd($arParams)
 	{
 		global $USER;
-		$today = ConvertTimeStamp(time() + CCalendar::GetOffset());
+		$today = ConvertTimeStamp(time() + CCalendar::GetOffset(), 'SHORT');
 		$userId = $USER->GetID();
 		$userSettings = UserSettings::get($userId);
 		$reminderList = $userSettings['defaultReminders']['withTime'];
@@ -462,7 +460,7 @@ class CCalendarEventHandlers
 			
 			if ($event)
 			{
-				$today = ConvertTimeStamp(time() + CCalendar::GetOffset());
+				$today = ConvertTimeStamp(time() + \CCalendar::GetOffset(), 'SHORT');
 				$now = time();
 
 				$res = array(
@@ -475,8 +473,8 @@ class CCalendarEventHandlers
 					'STATUS' => $event['STATUS'],
 				);
 
-				$res['DATE_FROM_TODAY'] = ConvertTimeStamp($res['DATE_FROM']) == $today;
-				$res['DATE_TO_TODAY'] = ConvertTimeStamp($res['DATE_TO']) == $today;
+				$res['DATE_FROM_TODAY'] = ConvertTimeStamp($res['DATE_FROM'],'SHORT') == $today;
+				$res['DATE_TO_TODAY'] = ConvertTimeStamp($res['DATE_TO'], 'SHORT') == $today;
 
 				if ($res['DATE_FROM_TODAY'])
 				{
@@ -497,7 +495,7 @@ class CCalendarEventHandlers
 					if ($res['DATE_FROM'] > $now)
 					{
 
-						$res['DATE_F_TO'] = GetMessage('TM_IN').' '.FormatDate('Hdiff', time()*2-($res['DATE_FROM'] - CCalendar::GetOffset()));
+						$res['DATE_F_TO'] = GetMessage('TM_IN').' '.FormatDate('Hdiff', time()*2-($res['DATE_FROM'] - \CCalendar::GetOffset()));
 					}
 				}
 				else if ($res['DATE_TO_TODAY'])
@@ -510,7 +508,7 @@ class CCalendarEventHandlers
 				}
 				else
 				{
-					$fmt = preg_replace('/:s$/', '', $DB::DateFormatToPHP(CSite::GetDateFormat()));
+					$fmt = preg_replace('/:s$/', '', $DB::DateFormatToPHP(CSite::GetDateFormat("FULL")));
 					$res['DATE_F'] = FormatDate($fmt, $res['DATE_FROM']);
 					$res['DATE_F_TO'] = FormatDate($fmt, $res['DATE_TO']);
 				}
@@ -518,12 +516,12 @@ class CCalendarEventHandlers
 				if ($event['IS_MEETING'] === 'Y')
 				{
 					$arGuests = array('Y' => array(), 'N' => array(), 'Q' => array());
-					foreach ($event['GUESTS'] as $guest)
+					foreach ($event['GUESTS'] as $key => $guest)
 					{
 						$guest['url'] = str_replace(
 							array('#ID#', '#USER_ID#'),
 							$guest['id'],
-							COption::GetOptionString('intranet', 'path_user', '/company/personal/user/#USER_ID#/', $arParams['SITE_ID'])
+							\COption::GetOptionString('intranet', 'path_user', '/company/personal/user/#USER_ID#/', $arParams['SITE_ID'])
 						);
 
 						if ($guest['bHost'])
@@ -568,3 +566,4 @@ class CCalendarEventHandlers
 		return 1;
 	}
 }
+?>

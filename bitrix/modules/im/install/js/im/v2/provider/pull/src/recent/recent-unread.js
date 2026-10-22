@@ -1,14 +1,13 @@
 import { Type } from 'main.core';
 
 import { Core } from 'im.v2.application.core';
-import { RecentType, type RecentTypeItem } from 'im.v2.const';
+import { RecentType, type ChatTypeItem } from 'im.v2.const';
 import { Logger } from 'im.v2.lib.logger';
 import { type ImModelChat, type ImModelRecentItem } from 'im.v2.model';
 import { type MessageAddParams, type PullExtraParams, type ReadMessageParams } from 'im.v2.provider.pull';
 import { UnreadModeManager } from 'im.v2.lib.unread-mode';
-import { ChatManager } from 'im.v2.lib.chat';
 
-import { type ChatUnreadParams, type ChatMuteNotifyParams, type ChatReadAllParams } from '../types/chat';
+import { type ChatUnreadParams, type ChatMuteNotifyParams } from '../types/chat';
 import { NewMessageManager } from '../classes/new-message-manager';
 import { RecentUnreadUpdateManager } from './classes/recent-unread-update-manager';
 import { buildRecentItem } from './helpers/helpers';
@@ -34,90 +33,94 @@ export class RecentUnreadPullHandler
 
 	handleReadAllChats()
 	{
-		UnreadModeManager.removeClosedChats(RecentType.default);
+		const recentSections = [RecentType.default, RecentType.taskComments];
+
+		recentSections.forEach((section) => {
+			UnreadModeManager.clearClosedChats(section);
+		});
 	}
 
-	handleReadAllChatsByRecentSection(params: ChatReadAllParams)
+	handleReadAllChatsByType(params: { type: ChatTypeItem })
 	{
-		const { recentSection, parentChatId } = params;
-
-		const preparedParentChatId = ChatManager.prepareParentChatId(parentChatId);
-		UnreadModeManager.removeClosedChats(recentSection, preparedParentChatId);
+		UnreadModeManager.clearClosedChats(params.type);
 	}
 
 	handleReadMessageChat(params: ReadMessageParams)
 	{
 		const { dialogId, chatId, unread, counter, recentConfig, parentChatId } = params;
 
-		const shouldRemoveParentChat = !this.#isParentChatOpen(parentChatId) && !this.#hasParentChatCounters(parentChatId);
-		if (shouldRemoveParentChat)
+		if (this.#isChatOpen(dialogId))
 		{
-			this.#removeParentChat(parentChatId);
+			return;
 		}
 
-		const shouldRemoveChat = !this.#isChatOpen(dialogId) && !this.#hasChatCounters(chatId, counter, unread);
-		if (shouldRemoveChat)
+		if (this.#hasChatCounters(chatId, counter, unread))
 		{
-			this.#removeChat(recentConfig.sections, dialogId, parentChatId);
+			return;
 		}
+
+		if (!parentChatId)
+		{
+			UnreadModeManager.clearDialogIdBySections(recentConfig.sections, dialogId);
+
+			return;
+		}
+
+		const { dialogId: parentDialogId }: ImModelChat = Core.getStore().getters['chats/getByChatId'](parentChatId, true);
+		if (this.#isChatOpen(parentDialogId))
+		{
+			return;
+		}
+
+		if (this.#hasParentChatCounters(parentChatId))
+		{
+			return;
+		}
+
+		UnreadModeManager.clearByDialogId(RecentType.default, parentDialogId);
 	}
 
 	handleChatUnread(params: ChatUnreadParams)
 	{
 		Logger.warn('RecentUnreadPullHandler: handleChatUnread', params);
 
-		const { muted, active, dialogId, recentConfig, parentChatId } = params;
+		const { muted, active, dialogId, recentConfig } = params;
 
-		const shouldRemoveParentChat = !this.#hasParentChatCounters(parentChatId) && !this.#isParentChatOpen(parentChatId);
-		if (shouldRemoveParentChat)
+		if (this.#isChatOpen(dialogId) || muted)
 		{
-			this.#removeParentChat(parentChatId);
+			return;
 		}
 
-		const shouldAddChat = active && !muted;
-		if (shouldAddChat)
+		if (active)
 		{
 			const manager = new RecentUnreadUpdateManager(params);
 			manager.addToRecentCollection();
 
-			this.#addParentToRecentCollection(parentChatId, params);
-
 			return;
 		}
 
-		const shouldRemoveChat = !this.#isChatOpen(dialogId);
-		if (shouldRemoveChat)
-		{
-			this.#removeChat(recentConfig.sections, dialogId, parentChatId);
-		}
+		UnreadModeManager.clearDialogIdBySections(recentConfig.sections, dialogId);
 	}
 
 	handleChatMuteNotify(params: ChatMuteNotifyParams)
 	{
-		const { muted, unread, recentConfig, dialogId, counter, chatId, parentChatId } = params;
+		const { muted, unread, recentConfig, dialogId, counter, chatId } = params;
 
-		const shouldRemoveParentChat = muted && !this.#isParentChatOpen(parentChatId);
-		if (shouldRemoveParentChat)
+		const isMutedClosedChat = muted && !this.#isChatOpen(dialogId);
+		if (isMutedClosedChat)
 		{
-			this.#removeParentChat(parentChatId);
-		}
-
-		const shouldAddChat = !muted && this.#hasChatCounters(chatId, counter, unread);
-		if (shouldAddChat)
-		{
-			const manager = new RecentUnreadUpdateManager(params);
-			manager.addToRecentCollection();
-
-			this.#addParentToRecentCollection(parentChatId, params);
+			UnreadModeManager.clearDialogIdBySections(recentConfig.sections, dialogId);
 
 			return;
 		}
 
-		const shouldRemoveChat = muted && !this.#isChatOpen(dialogId);
-		if (shouldRemoveChat)
+		if (muted || !this.#hasChatCounters(chatId, counter, unread))
 		{
-			this.#removeChat(recentConfig.sections, dialogId, parentChatId);
+			return;
 		}
+
+		const manager = new RecentUnreadUpdateManager(params);
+		manager.addToRecentCollection();
 	}
 
 	handleMessageAdd(params: MessageAddParams, extra: PullExtraParams)
@@ -127,45 +130,55 @@ export class RecentUnreadPullHandler
 		const chatMuteMap = userBlockChat[chatId];
 		const isMuted = chatMuteMap[Core.getUserId()] === true;
 
+		if (counter === 0 || Type.isUndefined(counter) || isMuted)
+		{
+			return;
+		}
+
 		Logger.warn('UnreadRecentPullHandler: handleMessageAdd', params);
 
 		const manager = new NewMessageManager(params, extra);
 
-		const parentChatId = manager.getParentChatId();
+		if (!manager.isUserInChat())
+		{
+			return;
+		}
+
+		const hasParent = manager.getParentChatId() > 0;
+		if (hasParent)
+		{
+			const parentChatId = manager.getParentChatId();
+
+			const parentRecentItem = this.#getParentRecentItem(parentChatId);
+			if (!parentRecentItem)
+			{
+				return;
+			}
+
+			void Core.getStore().dispatch('recent/setUnreadCollection', {
+				type: RecentType.default,
+				items: [parentRecentItem],
+			});
+
+			return;
+		}
+
+		const newRecentItem = buildRecentItem(params);
 		const recentManager = new RecentUnreadUpdateManager(params);
 
-		const hasCounter = counter > 0 && !Type.isUndefined(counter);
-		const shouldAddChat = hasCounter && !isMuted && manager.isUserInChat();
-		if (shouldAddChat)
-		{
-			const newRecentItem = buildRecentItem(params);
-			recentManager.addItemToCollection(recentConfig.sections, newRecentItem, parentChatId);
-		}
-
-		const shouldAddParentChat = parentChatId > 0 && shouldAddChat;
-		if (shouldAddParentChat)
-		{
-			this.#addParentToRecentCollection(parentChatId, params);
-		}
+		recentManager.applyRecentUpdateActions(recentConfig.sections, newRecentItem);
 	}
 
 	#getParentRecentItem(parentChatId: number): ?ImModelRecentItem
 	{
-		const parentDialogId = this.#getParentDialogId(parentChatId);
+		const { dialogId }: ImModelChat = Core.getStore().getters['chats/getByChatId'](parentChatId);
 
-		return Core.getStore().getters['recent/get'](parentDialogId);
+		return Core.getStore().getters['recent/get'](dialogId);
 	}
 
 	#isChatOpen(dialogId: string): boolean
 	{
 		return Core.getStore().getters['application/isChatOpen'](dialogId);
-	}
-
-	#isParentChatOpen(parentChatId: number): boolean
-	{
-		const parentDialogId = this.#getParentDialogId(parentChatId);
-
-		return this.#isChatOpen(parentDialogId);
 	}
 
 	#hasChatCounters(chatId: number, counter: number, unread: boolean): boolean
@@ -183,54 +196,5 @@ export class RecentUnreadPullHandler
 		const parentTotalCounter = parentChildrenCounter + parentCounter;
 
 		return parentTotalCounter > 0;
-	}
-
-	#addParentToRecentCollection(chatId: number, params: RecentUnreadUpdateParams)
-	{
-		const parentRecentSections = this.#getParentSections(chatId);
-		const parentRecentItem = this.#getParentRecentItem(chatId);
-		const parentChatId = this.#getParentChatId(chatId);
-
-		const manager = new RecentUnreadUpdateManager(params);
-		manager.addItemToCollection(parentRecentSections, parentRecentItem, parentChatId);
-	}
-
-	#removeParentChat(parentChatId: number)
-	{
-		const parentRecentSections = this.#getParentSections(parentChatId);
-
-		const parentDialogId = this.#getParentDialogId(parentChatId);
-		UnreadModeManager.removeDialogIdBySections({
-			recentSections: parentRecentSections,
-			dialogId: parentDialogId,
-		});
-	}
-
-	#removeChat(recentSections: RecentTypeItem[], dialogId: string, parentChatId: number)
-	{
-		UnreadModeManager.removeDialogIdBySections({
-			recentSections,
-			dialogId,
-			parentChatId,
-		});
-	}
-
-	#getParentDialogId(parentChatId: number): string
-	{
-		const { dialogId }: ImModelChat = Core.getStore().getters['chats/getByChatId'](parentChatId, true);
-
-		return dialogId;
-	}
-
-	#getParentSections(parentChatId: number): RecentTypeItem[]
-	{
-		return Core.getStore().getters['counters/getRecentSectionsByChatId'](parentChatId);
-	}
-
-	#getParentChatId(chatId: number): number
-	{
-		const { parentChatId }: ImModelChat = Core.getStore().getters['chats/getByChatId'](chatId);
-
-		return parentChatId;
 	}
 }

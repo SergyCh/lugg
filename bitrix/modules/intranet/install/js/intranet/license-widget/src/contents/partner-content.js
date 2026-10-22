@@ -21,62 +21,42 @@ export class PartnerContent extends Content
 	getLayout(): HTMLElement
 	{
 		return this.cache.remember('layout', () => {
-			if (this.getOptions().landingCode)
-			{
-				const onclick = () => {
+			const onclick = () => {
+				if (this.getOptions().landingCode)
+				{
 					FeaturePromotersRegistry.getPromoter({ code: this.getOptions().landingCode }).show();
-				};
-
-				return Tag.render`
-					<button
-						type="button"
-						data-id="license-widget-block-orders"
-						onclick="${onclick}"
-						class="license-widget-item license-widget-item--secondary --pointer"
-					>
-						${this.#getLayoutContent()}
-					</button>
-				`;
-			}
+				}
+				else
+				{
+					window.open(this.getOptions().link);
+				}
+			};
 
 			return Tag.render`
-				<a
-					href="${this.getOptions().link}"
-					target="_blank"
-					rel="noopener noreferrer"
-					data-id="license-widget-block-orders"
-					class="license-widget-item license-widget-item--secondary --pointer"
-				>
-					${this.#getLayoutContent()}
-				</a>
+				<div data-id="license-widget-block-orders" onclick="${onclick}" class="license-widget-item license-widget-item--secondary --pointer">
+					<div class="license-widget-inner">
+						<div class="license-widget-content">
+							<div class="license-widget-item-icon license-widget-item-icon--partner"></div>
+							<div class="license-widget-item-content">
+								${this.getTitle()}
+							</div>
+						</div>
+						<div class="license-widget-item-icon__arrow-right ui-icon-set --arrow-right"/>
+					</div>
+				</div>
 			`;
 		});
 	}
 
-	#getLayoutContent(): HTMLElement
-	{
-		return Tag.render`
-			<span class="license-widget-inner">
-				<span class="license-widget-content">
-					<span class="license-widget-item-icon license-widget-item-icon--partner" aria-hidden="true"></span>
-					<span class="license-widget-item-content">
-						${this.getTitle()}
-					</span>
-				</span>
-				<span class="license-widget-item-icon__arrow-right ui-icon-set --arrow-right" aria-hidden="true"></span>
-			</span>
-		`;
-	}
-
-	getTitle(): HTMLSpanElement
+	getTitle(): HTMLDivElement
 	{
 		return this.cache.remember('title', () => {
 			return Tag.render`
-				<span class="license-widget-item-name">
+				<div class="license-widget-item-name">
 					<span>
 						${this.getOptions().title}
 					</span>
-				</span>
+				</div>
 			`;
 		});
 	}

@@ -1,9 +1,10 @@
-import { useContextMenu, useBlockDiagram, type DiagramContextMenuItemOptions } from 'ui.block-diagram';
+import { useContextMenu, useBlockDiagram } from 'ui.block-diagram';
 import { Outline } from 'ui.icon-set.api.vue';
-
-import { type Block } from '../../../../shared/types';
 import { IconButton } from '../../../../shared/ui';
 import { getContextMenuName } from '../../utils';
+
+import type { DiagramContextMenuItemOptions } from 'ui.block-diagram';
+import type { Block } from '../../../../shared/types';
 
 import './more-menu-top-btn.css';
 
@@ -39,14 +40,6 @@ export const MoreMenuTopBtn = {
 			type: Array,
 			default: () => ([]),
 		},
-		menuTargetContainer: {
-			type: HTMLElement,
-			default: null,
-		},
-		size: {
-			type: Number,
-			default: 16,
-		},
 	},
 	setup(props: MoreMenuTopBtnProps): MoreMenuTopBtnSetup
 	{
@@ -68,22 +61,15 @@ export const MoreMenuTopBtn = {
 	methods: {
 		onOpenMoreMenu(): void
 		{
-			const buttonEl = this.$refs.buttonMore?.$el;
-			const { top = 0, right = 0 } = buttonEl?.getBoundingClientRect() ?? {};
-
-			const options = { items: this.moreMenuItems };
-			if (this.menuTargetContainer)
-			{
-				options.targetContainer = this.menuTargetContainer;
-				options.bindElement = buttonEl;
-			}
+			const { top = 0, right = 0 } = this.$refs.buttonMore
+				?.$el?.getBoundingClientRect() ?? {};
 
 			this.showMenu(
 				{
 					clientX: right + (OFFSET_MORE_MENU_RIGHT * this.zoom),
 					clientY: top - (OFFSET_MORE_MENU_TOP * this.zoom),
 				},
-				options,
+				{ items: this.moreMenuItems },
 			);
 		},
 	},
@@ -91,7 +77,7 @@ export const MoreMenuTopBtn = {
 		<IconButton
 			ref="buttonMore"
 			:active="isOpen"
-			:size="size"
+			:size="16"
 			:icon-name="iconSet.MORE_L"
 			@click="onOpenMoreMenu"
 		/>

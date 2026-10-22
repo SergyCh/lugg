@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Bitrix\Tasks\Flow\Integration\Socialnetwork;
 
-use Bitrix\Main\Loader;
 use Bitrix\Socialnetwork\Item\Workgroup;
+
+use Bitrix\Main\Loader;
 
 class Type
 {
@@ -24,16 +25,7 @@ class Type
 
 		$type = Workgroup\Type::tryFrom($value);
 
-		return in_array($type, self::getAllowedTypes(), true);
-	}
 
-	private static function getAllowedTypes(): array
-	{
-		return [
-			Workgroup\Type::Group,
-			Workgroup\Type::Project,
-			Workgroup\Type::Scrum,
-			Workgroup\Type::Collab,
-		];
+		return in_array($type, [Workgroup\Type::Group, Workgroup\Type::Project, Workgroup\Type::Scrum], true);
 	}
 }

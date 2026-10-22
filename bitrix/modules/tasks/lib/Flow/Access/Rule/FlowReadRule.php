@@ -42,7 +42,7 @@ class FlowReadRule extends AbstractRule
 			return true;
 		}
 
-		if ($item->isInFlowDepartments($this->user->getUserId()))
+		if (!empty(array_intersect($this->user->getUserDepartments(), $item->getDepartments())))
 		{
 			return true;
 		}

@@ -68,7 +68,7 @@ class UpdateCommand extends InitiatedCommand
 	protected ?int $ownerId;
 
 	#[Map('NAME')]
-	#[NotEmpty(allowZero: true)]
+	#[NotEmpty]
 	protected ?string $name;
 
 	#[Map('DESCRIPTION')]

@@ -340,11 +340,6 @@ class Manager
 	 */
 	public function getPresetConfig()
 	{
-		if ($this->context->isGuest)
-		{
-			return $this->config['defaultGuestPreset'];
-		}
-
 		if ($this->context->isCollaber)
 		{
 			return $this->config['defaultCollaberPreset'];
@@ -390,24 +385,6 @@ class Manager
 	public function getTabAvailabilityState($tabId = null): bool
 	{
 		return $this->tabList[$tabId] && $this->tabList[$tabId]->isAvailable($this->context);
-	}
-
-	public function isTabActive(string $tabCode): bool
-	{
-		$tab = $this->getTabInstance($tabCode);
-		if ($tab === null)
-		{
-			return false;
-		}
-
-		if (!$tab->isAvailable() || !$tab->shouldShowInMenu())
-		{
-			return false;
-		}
-
-		$activeTabs = array_keys($this->getActiveTabs());
-
-		return in_array($tabCode, $activeTabs, true);
 	}
 
 	/**

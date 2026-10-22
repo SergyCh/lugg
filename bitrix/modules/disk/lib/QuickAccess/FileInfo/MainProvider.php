@@ -35,12 +35,12 @@ class MainProvider extends BaseProvider
 		return null;
 	}
 
-	public function getBFileId(): int
+	public function getId(): int
 	{
 		return $this->fileId;
 	}
 
-	public function getFileName(): string
+	public function getName(): string
 	{
 		return $this->getFileData()['ORIGINAL_NAME'];
 	}
@@ -57,44 +57,21 @@ class MainProvider extends BaseProvider
 		return self::createFileInfo($fileData);
 	}
 
-	public function getSourceId(): string
-	{
-		return 'BFile:' . $this->fileId;
-	}
-
 	private function isMediaFile(): bool
 	{
-		return $this->isImage() || $this->isVideo() || $this->isAudio();
+		return $this->isImage() || $this->isVideo();
 	}
 
 	private function isImage(): bool
 	{
-		return \CFile::IsImage($this->getFileName(), $this->getFileData()['CONTENT_TYPE']);
+		return \CFile::IsImage($this->getName(), $this->getFileData()['CONTENT_TYPE']);
 	}
 
 	private function isVideo(): bool
 	{
-		return $this->hasMimeCategory('video');
-	}
+		$mime = MimeType::getByFilename($this->getName());
 
-	private function isAudio(): bool
-	{
-		return $this->hasMimeCategory('audio');
-	}
-
-	private function hasMimeCategory(string $category): bool
-	{
-		$fileData = $this->getFileData();
-		$contentType = MimeType::normalize((string)($fileData['CONTENT_TYPE'] ?? ''));
-
-		if (str_starts_with($contentType, $category . '/'))
-		{
-			return true;
-		}
-
-		$mimeByFilename = MimeType::getByFilename($this->getFileName());
-
-		return str_starts_with($mimeByFilename, $category . '/');
+		return str_contains($mime, 'video/');
 	}
 
 	private function getFileData(): array

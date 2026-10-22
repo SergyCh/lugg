@@ -266,32 +266,20 @@ export class Location
 			disabled: disabledControl,
 			minWidth: 300,
 			onChangeCallback: () => {
-				EventEmitter.emit('Calendar.LocationControl.onValueChange');
-
 				// eslint-disable-next-line no-shadow
 				const menuItemList = this.menuItemList;
-				const text = this.DOM.input.value;
-				const id = this.DOM.input.dataset.selectedValue;
-				this.value = { text };
 
-				if (Type.isStringFilled(id))
+				EventEmitter.emit('Calendar.LocationControl.onValueChange');
+				const value = this.DOM.input.value;
+				this.value = { text: value };
+				for (const element of menuItemList)
 				{
-					const element = menuItemList.find((item) => String(item.value) === String(id));
-					if (
-						element
-						&& (
-							element.labelRaw === text
-							|| element.label === text
-						)
-					)
+					if (element.labelRaw === value)
 					{
 						this.value.type = element.type;
 						this.value.value = element.value;
 						Location.setCurrentCapacity(element.capacity);
-					}
-					else
-					{
-						delete this.DOM.input.dataset.selectedValue;
+						break;
 					}
 				}
 
@@ -371,7 +359,6 @@ export class Location
 	removeValue()
 	{
 		this.setValue(false, false);
-		delete this.DOM.input.dataset.selectedValue;
 		this.selectContol.onChangeCallback();
 		this.removeLocationRemoveButton();
 	}
@@ -794,19 +781,6 @@ export class Location
 		}
 
 		return res;
-	}
-
-	static isSameLocation(first, second)
-	{
-		const a = Type.isPlainObject(first) ? first : Location.parseStringValue(first);
-		const b = Type.isPlainObject(second) ? second : Location.parseStringValue(second);
-
-		if (a.type || b.type)
-		{
-			return a.type === b.type && String(a.value) === String(b.value);
-		}
-
-		return a.str === b.str;
 	}
 
 	getTextLocation(location)

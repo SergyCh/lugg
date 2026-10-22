@@ -209,7 +209,7 @@ final class ClientSummaryAdapter
 
 		return $endpoint->addParams([
 			'site_id' => SITE_ID,
-			'action' => 'view',
+			'ajax_action' => 'ACTIVITY_VIEW',
 			'activity_id' => $activityId,
 		]);
 	}

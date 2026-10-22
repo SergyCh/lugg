@@ -30,7 +30,7 @@ class CBitrixCloudOption
 
 	/**
 	 *
-	 * @return array
+	 * @return array[string]string
 	 *
 	 */
 	private function _read_db()
@@ -48,13 +48,12 @@ class CBitrixCloudOption
 			$key = $ar['PARAM_KEY'];
 			$result[$key] = $ar['PARAM_VALUE'];
 		}
-
 		return $result;
 	}
 
 	/**
 	 *
-	 * @return array
+	 * @return array[string][string]string
 	 *
 	 */
 	private function _read_all_db()
@@ -72,13 +71,52 @@ class CBitrixCloudOption
 			$key = $ar['PARAM_KEY'];
 			$result[$name][$key] = $ar['PARAM_VALUE'];
 		}
-
 		return $result;
 	}
 
 	/**
 	 *
-	 * @param array|false $value
+	 * @return void
+	 *
+	 */
+	private function _delete_db()
+	{
+		global $DB;
+		$DB->Query("
+			delete
+			from b_bitrixcloud_option
+			where NAME = '" . $DB->ForSQL($this->name) . "'
+		");
+	}
+
+	/**
+	 *
+	 * @param array[string]string $value
+	 * @return void
+	 *
+	 */
+	private function _write_db($value)
+	{
+		global $DB;
+		if (is_array($value))
+		{
+			$sort = 0;
+			foreach ($value as $key => $val)
+			{
+				$DB->Add('b_bitrixcloud_option', [
+					'NAME' => $this->name,
+					'SORT' => (string)$sort,
+					'PARAM_KEY' => $key,
+					'PARAM_VALUE' => $val,
+				]);
+				$sort++;
+			}
+		}
+	}
+
+	/**
+	 *
+	 * @param array[string]string $value
 	 * @return void
 	 *
 	 */
@@ -152,7 +190,7 @@ class CBitrixCloudOption
 
 	/**
 	 *
-	 * @return array
+	 * @return array[string]string
 	 *
 	 */
 	public function getArrayValue()
@@ -216,7 +254,7 @@ class CBitrixCloudOption
 	}
 
 	/**
-	 * @param array $value
+	 * @param array[string]string $value
 	 * @return void
 	 *
 	 */

@@ -9,6 +9,7 @@ use Bitrix\Im\Model\RecentTable;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Folder\Cache\FolderCache;
 use Bitrix\Im\V2\Folder\Pin\PinCache;
+use Bitrix\Im\V2\Folder\System\AllOpenChannelFolder;
 use Bitrix\Im\V2\Folder\System\DefaultFolder;
 use Bitrix\Im\V2\Folder\System\SystemFolder;
 use Bitrix\Im\V2\Folder\System\SystemFolderRegistry;
@@ -129,7 +130,8 @@ class FolderBootstrapper
 	 *
 	 * Idempotent through UIX_B_IM_FOLDER_PIN_1 (FOLDER_ID, CHAT_ID).
 	 *
-	 * Folders without a matching legacy recent section opt out before pinned rows are loaded.
+	 * AllOpenChannelFolder is skipped via instanceof check —
+	 * b_im_folder_pin(allOpenChannelFolderId, *) is contractually empty.
 	 *
 	 * TODO: remove this legacy/global pin migration branch after clients
 	 * switch from global pins to scoped folder pins.
@@ -138,7 +140,7 @@ class FolderBootstrapper
 	 */
 	private function migrateLegacyPinsToSystemFolder(int $userId, int $folderId, SystemFolder $systemFolder): bool
 	{
-		if (!$systemFolder->shouldMigrateLegacyPins())
+		if ($systemFolder instanceof AllOpenChannelFolder)
 		{
 			return false;
 		}

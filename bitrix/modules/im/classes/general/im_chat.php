@@ -7,13 +7,10 @@ use Bitrix\Im\V2\Chat\Background\Background;
 use Bitrix\Im\V2\Chat\Copilot\CopilotTitle;
 use Bitrix\Im\V2\Chat\TextField\TextFieldEnabled;
 use Bitrix\Im\V2\Entity\User\UserError;
-use Bitrix\Im\V2\Integration\Socialnetwork\Collab\Collab;
 use Bitrix\Imopenlines\Model\SessionTable;
 use Bitrix\Im\V2\Sync;
 use Bitrix\Main\ORM\Fields\ExpressionField;
 use Bitrix\Main\Type\DateTime;
-use Bitrix\Main\Web\Uri;
-use Bitrix\Main\Loader;
 
 class CIMChat
 {
@@ -179,7 +176,7 @@ class CIMChat
 		$crmEntityId = null;
 		if (
 			$chatData['TYPE'] == IM_MESSAGE_OPEN_LINE
-			&& Loader::includeModule('imopenlines')
+			&& \Bitrix\Main\Loader::includeModule('imopenlines')
 		)
 		{
 			$explodeData = explode('|', $chatData['ENTITY_DATA_1']);
@@ -214,7 +211,7 @@ class CIMChat
 		}
 		else if (
 			$chatData['TYPE'] == IM_MESSAGE_OPEN_LINE
-			&& Loader::includeModule('imopenlines')
+			&& \Bitrix\Main\Loader::includeModule('imopenlines')
 			&& \Bitrix\ImOpenLines\Config::canJoin($lineId, $crmEntityType, $crmEntityId)
 		)
 		{
@@ -265,7 +262,7 @@ class CIMChat
 		{
 			if (
 				$chatData['TYPE'] == IM_MESSAGE_OPEN_LINE
-				&& Loader::includeModule('imopenlines')
+				&& \Bitrix\Main\Loader::includeModule('imopenlines')
 				&& \Bitrix\ImOpenLines\Model\RecentTable::getCount([
 					'=CHAT_ID' => $toChatId,
 					'=USER_ID' => $fromUserId,
@@ -504,14 +501,11 @@ class CIMChat
 		return $arResult;
 	}
 
-	function GetLastMessageLimit($chatId, $messageStartId, $messageEndId = 0, $loadExtraData = false, $bTimeZone = true, $order = 'DESC', $limit = 0, $lastId = 0, $lastDate = 0)
+	function GetLastMessageLimit($chatId, $messageStartId, $messageEndId = 0, $loadExtraData = false, $bTimeZone = true, $order = 'DESC')
 	{
 		$messageStartId = intval($messageStartId);
 		$messageEndId = intval($messageEndId);
 		$chatId = intval($chatId);
-		$limit = intval($limit);
-		$lastId = intval($lastId);
-		$lastDate = intval($lastDate);
 
 		if ($chatId <= 0)
 		{
@@ -526,52 +520,9 @@ class CIMChat
 			return false;
 		}
 
-		$paginated = ($limit > 0 || $lastId > 0);
-
 		global $DB;
 		if (!$bTimeZone)
 			CTimeZone::Disable();
-
-		$keysetFilter = "";
-		if ($lastId > 0)
-		{
-			if ($lastDate > 0)
-			{
-				// Self-contained compound cursor (DATE_CREATE, ID): the boundary date is carried by the
-				// caller, so the cursor stays valid even if the boundary message is physically deleted
-				// between pages. Compared as a timestamp via the same expression used for the output,
-				// which keeps it consistent with the NEXT_DATE the caller received.
-				$cursorDate = (string)$lastDate;
-				$cursorExpr = $DB->DatetimeToTimestampFunction('M.DATE_CREATE');
-			}
-			else
-			{
-				// Backward-compatible fallback (cursor without a date): resolve the boundary date from the
-				// row, scoped to the same chat and message window so a foreign LAST_ID cannot probe.
-				$cursorDate = "(SELECT DATE_CREATE FROM b_im_message WHERE ID = ".$lastId."
-					AND CHAT_ID = ".$chatId."
-					AND ID >= ".$messageStartId.
-					($messageEndId > 0? " AND ID <= ".$messageEndId: "").")";
-				$cursorExpr = "M.DATE_CREATE";
-			}
-
-			if ($order == 'ASC')
-			{
-				$keysetFilter = "
-				AND (
-					".$cursorExpr." > ".$cursorDate."
-					OR (".$cursorExpr." = ".$cursorDate." AND M.ID > ".$lastId.")
-				)";
-			}
-			else
-			{
-				$keysetFilter = "
-				AND (
-					".$cursorExpr." < ".$cursorDate."
-					OR (".$cursorExpr." = ".$cursorDate." AND M.ID < ".$lastId.")
-				)";
-			}
-		}
 
 		$strSql = "
 			SELECT
@@ -587,14 +538,8 @@ class CIMChat
 				M.CHAT_ID = ".$chatId."
 				AND M.ID >= ".$messageStartId."
 				".($messageEndId > 0? "AND M.ID <= ".$messageEndId: "")."
-				".$keysetFilter."
-			ORDER BY M.DATE_CREATE ".($order == 'ASC'? 'ASC': 'DESC').($paginated? ", M.ID ".($order == 'ASC'? 'ASC': 'DESC'): "")."
+			ORDER BY M.DATE_CREATE ".($order == 'ASC'? 'ASC': 'DESC')."
 		";
-
-		if ($limit > 0)
-		{
-			$strSql = $DB->TopSql($strSql, $limit);
-		}
 
 		if (!$bTimeZone)
 			CTimeZone::Enable();
@@ -669,20 +614,14 @@ class CIMChat
 			$arResult['userInChat']  = $arChat['userInChat'];
 			$arResult['userChatBlockStatus'] = $arChat['userChatBlockStatus'];
 
-			// Empty page (a normal pagination outcome) has no authors: GetUserData() returns false for an
-			// empty ID list, so skip it and keep the already-initialized empty users/userInGroup arrays.
-			$authorIds = $arUsers[$chatId] ?? array();
-			if (!empty($authorIds))
-			{
-				$ar = CIMContactList::GetUserData(array(
-						'ID' => $authorIds,
-						'DEPARTMENT' => ($bDepartment? 'Y': 'N'),
-						'USE_CACHE' => 'N'
-					)
-				);
-				$arResult['users'] = $ar['users'];
-				$arResult['userInGroup']  = $ar['userInGroup'];
-			}
+			$ar = CIMContactList::GetUserData(array(
+					'ID' => $arUsers[$chatId],
+					'DEPARTMENT' => ($bDepartment? 'Y': 'N'),
+					'USE_CACHE' => 'N'
+				)
+			);
+			$arResult['users'] = $ar['users'];
+			$arResult['userInGroup']  = $ar['userInGroup'];
 			$arResult['chat'] = $arChat['chat'];
 		}
 
@@ -1232,7 +1171,7 @@ class CIMChat
 						$linesChatIds[] = (int)$arRes['CHAT_ID'];
 					}
 				}
-				elseif (Loader::includeModule('imbot'))
+				elseif (\Bitrix\Main\Loader::includeModule('imbot'))
 				{
 					if (in_array($arRes["ENTITY_TYPE"], [\Bitrix\ImBot\Bot\Support24::CHAT_ENTITY_TYPE, \Bitrix\ImBot\Bot\Network::CHAT_ENTITY_TYPE], true))
 					{
@@ -1460,7 +1399,7 @@ class CIMChat
 		{
 			/** @var \Bitrix\Imbot\Bot\SupportBot $classSupport */
 			if (
-				Loader::includeModule('bitrix24')
+				\Bitrix\Main\Loader::includeModule('bitrix24')
 				&& \Bitrix\ImBot\Bot\Support24::isEnabled()
 			)
 			{
@@ -1614,7 +1553,6 @@ class CIMChat
 		if (
 			$chat->getType() == IM_MESSAGE_OPEN_LINE
 			&& $chat->getAuthorId() == 0
-			&& !IM\User::getInstance($this->user_id)->isConnector()
 		)
 		{
 			return false;
@@ -2694,13 +2632,6 @@ class CIMChat
 			return false;
 		}
 
-		$targetChat = Chat::getInstance($chatId);
-		if ($targetChat->getParentChatId() !== (int)$message['CHAT_ID'])
-		{
-			$GLOBALS["APPLICATION"]->ThrowException(GetMessage("IM_ERROR_ACCESS_JOIN"), "ACCESS_JOIN");
-			return false;
-		}
-
 		$relations = IM\Chat::getRelation($chatId, ['WITHOUT_COUNTERS' => 'Y']);
 		if (!isset($relations[$this->user_id]))
 		{
@@ -2817,14 +2748,12 @@ class CIMChat
 			return false;
 		}
 
-		// blockGuestRejoin: legacy kick must leave the same tombstone as V2 (self-leave is skipped inside).
 		$config = new IM\V2\Relation\DeleteUserConfig(
 			!$skipMessage,
 			$skipRecent,
 			true,
 			false,
-			$withoutRead,
-			true,
+			$withoutRead
 		);
 		$result = $chat->deleteUser($userId, $config);
 
@@ -2988,7 +2917,7 @@ class CIMChat
 			'SEND' => CIMChat::CanSendMessageToGeneralChat(($USER instanceof \CUser) ? (int)$USER->GetID() : null)
 		];
 
-		if (Loader::includeModule('imbot'))
+		if (\Bitrix\Main\Loader::includeModule('imbot'))
 		{
 			self::$entityOption[\Bitrix\ImBot\Service\Notifier::CHAT_ENTITY_TYPE] = [
 				'AVATAR' => false,
@@ -3026,7 +2955,7 @@ class CIMChat
 			];
 		}
 
-		if (Loader::includeModule('tasks'))
+		if (\Bitrix\Main\Loader::includeModule('tasks'))
 		{
 			$path = \CTasksTools::GetOptionPathTaskUserEntry(SITE_ID, "/company/personal/user/#user_id#/tasks/task/view/#task_id#/");
 			$path = str_replace(Array('#user_id#', '#task_id#'), Array(($USER instanceof \CUser) ? (int)$USER->GetId() : 0, '#ID#'), mb_strtolower($path));
@@ -3042,11 +2971,10 @@ class CIMChat
 			);
 		}
 
-		if (Loader::includeModule('calendar'))
+		if (\Bitrix\Main\Loader::includeModule('calendar'))
 		{
 			$path = \CCalendar::GetPathForCalendarEx(($USER instanceof \CUser) ? (int)$USER->GetId() : 0);
-			$path = (string)(new Uri($path))->addParams(['EVENT_ID' => '__ID__']);
-			$path = str_replace('__ID__', '#ID#', $path);
+			$path = \CHTTP::urlAddParams($path, ['EVENT_ID' => '#ID#']);
 
 			self::$entityOption[\CCalendar::CALENDAR_CHAT_ENTITY_TYPE] = Array(
 				'AVATAR' => true,
@@ -3059,7 +2987,7 @@ class CIMChat
 			);
 		}
 
-		if (Loader::includeModule('crm'))
+		if (\Bitrix\Main\Loader::includeModule('crm'))
 		{
 			self::$entityOption['CRM'] = Array(
 				'AVATAR' => false,
@@ -3072,7 +3000,7 @@ class CIMChat
 			);
 		}
 
-		if (Loader::includeModule('voximplant'))
+		if (\Bitrix\Main\Loader::includeModule('voximplant'))
 		{
 			self::$entityOption['CALL'] = Array(
 				'AVATAR' => true,
@@ -3097,31 +3025,11 @@ class CIMChat
 		return self::$entityOption;
 	}
 
-	public static function GetSonetGroupChatId($groupId, ?int $userId = 0)
+	public static function GetSonetGroupChatId($groupId)
 	{
-		if (
-			!CModule::IncludeModule('socialnetwork')
-			|| !$userId
-		)
-		{
+		if (!CModule::IncludeModule('socialnetwork'))
 			return false;
-		}
 
-		if (Collab::isNewProjectsAvailable())
-		{
-			$projectChatService = new \Bitrix\Socialnetwork\V2\Public\Service\Project\Chat();
-
-			return $projectChatService->ensureChatExistsAndReturnId($groupId, $userId);
-		}
-
-		return self::createLegacyGroupChat($groupId);
-	}
-
-	/**
-	 * @deprecated Remove after new projects.
-	 */
-	private static function createLegacyGroupChat($groupId)
-	{
 		$chatData = \Bitrix\Socialnetwork\Integration\Im\Chat\Workgroup::getChatData(Array(
 			'group_id' => $groupId,
 			'skipAvailabilityCheck' => true
@@ -3387,7 +3295,6 @@ class CIMChat
 			Chat::IM_TYPE_CHANNEL,
 			Chat::IM_TYPE_OPEN_CHANNEL,
 			Chat::IM_TYPE_COLLAB,
-			Chat::IM_TYPE_OPEN_COLLAB,
 			Chat::IM_TYPE_EXTERNAL,
 		];
 	}

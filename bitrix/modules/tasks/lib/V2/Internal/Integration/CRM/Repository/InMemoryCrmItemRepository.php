@@ -88,7 +88,7 @@ class InMemoryCrmItemRepository implements CrmItemRepositoryInterface
 
 		$this->itemCache->merge($crmItems);
 
-		return $this->itemCache->findAllByIds($ids);
+		return $crmItems;
 	}
 
 	public function invalidate(int $taskId): void

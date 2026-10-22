@@ -37,7 +37,7 @@ jn.define('im/messenger/provider/services/analytics/src/search', (require, expor
 		{
 			try
 			{
-				const sectionCode = AnalyticsHelper.getRecentSectionCode();
+				const sectionCode = AnalyticsHelper.getSectionCode();
 				new AnalyticsEvent()
 					.setTool(Analytics.Tool.im)
 					.setCategory(Analytics.Category.messenger)
@@ -65,7 +65,7 @@ jn.define('im/messenger/provider/services/analytics/src/search', (require, expor
 					return;
 				}
 
-				const sectionCode = AnalyticsHelper.getRecentSectionCode();
+				const sectionCode = AnalyticsHelper.getSectionCode();
 				const p1Code = AnalyticsHelper.getP1ByDialog(dialog);
 				new AnalyticsEvent()
 					.setTool(Analytics.Tool.im)
@@ -86,7 +86,7 @@ jn.define('im/messenger/provider/services/analytics/src/search', (require, expor
 		{
 			try
 			{
-				const sectionCode = AnalyticsHelper.getRecentSectionCode();
+				const sectionCode = AnalyticsHelper.getSectionCode();
 				new AnalyticsEvent()
 					.setTool(Analytics.Tool.im)
 					.setCategory(Analytics.Category.messenger)
@@ -107,7 +107,7 @@ jn.define('im/messenger/provider/services/analytics/src/search', (require, expor
 		{
 			try
 			{
-				const sectionCode = AnalyticsHelper.getRecentSectionCode();
+				const sectionCode = AnalyticsHelper.getSectionCode();
 				const statusCode = hasResult ? Analytics.Status.success : Analytics.Status.notFound;
 				new AnalyticsEvent()
 					.setTool(Analytics.Tool.im)
@@ -127,7 +127,7 @@ jn.define('im/messenger/provider/services/analytics/src/search', (require, expor
 		{
 			try
 			{
-				const sectionCode = AnalyticsHelper.getRecentSectionCode();
+				const sectionCode = AnalyticsHelper.getSectionCode();
 				new AnalyticsEvent()
 					.setTool(Analytics.Tool.im)
 					.setCategory(Analytics.Category.messenger)
@@ -148,7 +148,7 @@ jn.define('im/messenger/provider/services/analytics/src/search', (require, expor
 		{
 			try
 			{
-				const sectionCode = AnalyticsHelper.getRecentSectionCode();
+				const sectionCode = AnalyticsHelper.getSectionCode();
 				new AnalyticsEvent()
 					.setTool(Analytics.Tool.im)
 					.setCategory(Analytics.Category.messenger)

@@ -1,0 +1,17 @@
+<?
+$MESS["GD_CRM_COLUMN_CHANGED_DATE"] = "変更日";
+$MESS["GD_CRM_COLUMN_CLOSED_DATE"] = "休業日";
+$MESS["GD_CRM_COLUMN_CREATED_DATE"] = "作成日";
+$MESS["GD_CRM_COLUMN_DATE_START"] = "開始日時";
+$MESS["GD_CRM_ONLY_MY"] = "自分のみ";
+$MESS["GD_CRM_SORT"] = "並べ替え";
+$MESS["GD_CRM_SORT_ASC"] = "昇順";
+$MESS["GD_CRM_SORT_BY"] = "注文";
+$MESS["GD_CRM_SORT_DESC"] = "降順";
+$MESS["GD_CRM_TASK_ENTITY_TYPE"] = "リスト内のエンティティ";
+$MESS["GD_CRM_TASK_LIST_EVENT_COUNT"] = "ページあたりのタスク";
+$MESS["GD_CRM_TASK_TYPE_COMPANY"] = "企業";
+$MESS["GD_CRM_TASK_TYPE_CONTACT"] = "連絡先";
+$MESS["GD_CRM_TASK_TYPE_DEAL"] = "取引";
+$MESS["GD_CRM_TASK_TYPE_LEAD"] = "リード";
+?>

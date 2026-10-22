@@ -1,4 +1,3 @@
-import { FocusNavigator } from 'ui.a11y';
 import ListItem from './list-item';
 
 export default {
@@ -38,23 +37,9 @@ export default {
 		ListItem,
 	},
 	methods: {
-		handleShowMore()
+		showMore()
 		{
 			this.isShortList = false;
-
-			this.$nextTick(() => {
-				const listContainer = this.$el.querySelector('.crm-entity-stream-advice-list');
-				const items = listContainer
-					? listContainer.querySelectorAll('.crm-entity-stream-advice-list-item')
-					: [];
-				const firstRevealed = items[this.showMoreCnt] ?? null;
-
-				const moved = firstRevealed ? FocusNavigator.focusFirst(firstRevealed) : null;
-				if (moved === null && listContainer)
-				{
-					FocusNavigator.focusContainer(listContainer);
-				}
-			});
 		},
 		isItemVisible(index)
 		{
@@ -65,10 +50,6 @@ export default {
 		isShowMoreVisible()
 		{
 			return this.isShortList && this.listItems.length > this.shortListItemsCnt;
-		},
-		ariaExpanded()
-		{
-			return String(!this.isShortList);
 		},
 	},
 	// language=Vue
@@ -85,16 +66,14 @@ export default {
 					v-bind="item.properties"
 				></ListItem>
 			</transition-group>
-			<button
+			<a
 				v-if="isShowMoreVisible"
-				type="button"
-				data-testid="timeline-expandable-list-show-more"
-				:aria-expanded="ariaExpanded"
-				@click="handleShowMore"
+				@click.prevent="showMore"
 				class="crm-entity-stream-advice-link"
+				href="#"
 			>
 				{{showMoreText}}
-			</button>
+			</a>
 		</div>
 	`
 }

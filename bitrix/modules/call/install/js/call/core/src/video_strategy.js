@@ -1,7 +1,6 @@
 import {Type} from 'main.core';
 import {CallEvent, UserMnemonic} from './engine/engine';
-import { ViewEvent } from 'call.mapping';
-import type {CallView} from 'call.lib.view-contract';
+import {View} from './view/view';
 
 const StrategyType = {
 	AllowAll: 'AllowAll',
@@ -17,7 +16,7 @@ export class VideoStrategy
 	static Type = StrategyType
 
 	call: VoximplantCall
-	callView: CallView
+	callView: View
 	strategyType: $Keys<typeof StrategyType>
 	users: {[string]: User}
 
@@ -55,8 +54,8 @@ export class VideoStrategy
 	{
 		this.call.addEventListener(CallEvent.onUserVoiceStarted, this.onCallUserVoiceStartedHandler);
 		this.call.addEventListener(CallEvent.onUserVoiceStopped, this.onCallUserVoiceStoppedHandler);
-		this.callView.subscribe(ViewEvent.onSetCentralUser, this.onCallViewSetCentralUserHandler);
-		this.callView.subscribe(ViewEvent.onLayoutChange, this.onCallViewLayoutChangeHandler);
+		this.callView.subscribe(View.Event.onSetCentralUser, this.onCallViewSetCentralUserHandler);
+		this.callView.subscribe(View.Event.onLayoutChange, this.onCallViewLayoutChangeHandler);
 	};
 
 	removeEvents()
@@ -69,8 +68,8 @@ export class VideoStrategy
 
 		if (this.callView)
 		{
-			this.callView.unsubscribe(ViewEvent.onSetCentralUser, this.onCallViewSetCentralUserHandler);
-			this.callView.unsubscribe(ViewEvent.onLayoutChange, this.onCallViewLayoutChangeHandler);
+			this.callView.unsubscribe(View.Event.onSetCentralUser, this.onCallViewSetCentralUserHandler);
+			this.callView.unsubscribe(View.Event.onLayoutChange, this.onCallViewLayoutChangeHandler);
 		}
 	};
 

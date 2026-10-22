@@ -8,8 +8,8 @@ use Bitrix\Main\Loader;
 use Bitrix\Main\LoaderException;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\SystemException;
+use Bitrix\Timeman\Model\Worktime\Report\WorktimeReportTable;
 use Bitrix\Timeman\V2\Internal\DI\Container;
-use Bitrix\Timeman\V2\Public\Dto\Report\RecordReportType;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 {
@@ -34,7 +34,7 @@ class CBPGetReportActivity extends CBPActivity
 		$this->arProperties = [
 			self::PROP_USER_ID => null,
 			self::PROP_REPORT_TYPE => Loader::includeModule('timeman')
-				? RecordReportType::REPORT
+				? WorktimeReportTable::REPORT_TYPE_RECORD_REPORT
 				: null,
 			self::PROP_REPORT_TEXT  => null,
 			self::PROP_IS_FOUND   => null,
@@ -92,18 +92,6 @@ class CBPGetReportActivity extends CBPActivity
 		return $dialog;
 	}
 
-	private static function isAiReportAvailable(): bool
-	{
-		$serviceLocator = \Bitrix\Main\DI\ServiceLocator::getInstance();
-		$interface = \Bitrix\Bizproc\Public\Service\AiAgent\NodeAvailabilityServiceInterface::class;
-		if (!$serviceLocator->has($interface))
-		{
-			return true;
-		}
-
-		return $serviceLocator->get($interface)->isAvailable();
-	}
-
 	protected static function getPropertiesMap(array $documentType, array $context = []): array
 	{
 		if (!Loader::includeModule('timeman'))
@@ -123,20 +111,14 @@ class CBPGetReportActivity extends CBPActivity
 				'Name' => Loc::getMessage('TIMEMAN_GET_REPORT_PROP_REPORT_TYPE'),
 				'FieldName' => 'report_type',
 				'Type' => FieldType::SELECT,
-				'Options' => array_filter(
-					[
-						RecordReportType::REPORT => Loc::getMessage('TIMEMAN_GET_REPORT_PROP_REPORT_TYPE_RECORD'),
-						RecordReportType::AI_REPORT => self::isAiReportAvailable()
-							? Loc::getMessage('TIMEMAN_GET_REPORT_PROP_REPORT_TYPE_AI')
-							: null,
-						RecordReportType::ROBOT_REPORT => Loc::getMessage('TIMEMAN_GET_REPORT_PROP_REPORT_TYPE_ROBOT'),
-					],
-					static fn($label) => $label !== null,
-				),
+				'Options' => [
+					WorktimeReportTable::REPORT_TYPE_RECORD_REPORT => Loc::getMessage('TIMEMAN_GET_REPORT_PROP_REPORT_TYPE_RECORD'),
+					WorktimeReportTable::REPORT_TYPE_RECORD_AI_REPORT => Loc::getMessage('TIMEMAN_GET_REPORT_PROP_REPORT_TYPE_AI'),
+				],
 				'Required' => true,
 				'Multiple' => false,
 				'AllowSelection' => false,
-				'Default' => RecordReportType::REPORT,
+				'Default' => WorktimeReportTable::REPORT_TYPE_RECORD_REPORT,
 			],
 		];
 	}
@@ -268,7 +250,7 @@ class CBPGetReportActivity extends CBPActivity
 			return CBPActivityExecutionStatus::Closed;
 		}
 
-		$reportType = (string)($this->{self::PROP_REPORT_TYPE} ?? RecordReportType::REPORT);
+		$reportType = (string)($this->{self::PROP_REPORT_TYPE} ?? WorktimeReportTable::REPORT_TYPE_RECORD_REPORT);
 		$report = Container::getInstance()
 			->getReportRepository()
 			->getByRecordIdAndType($record->getId(), $reportType)

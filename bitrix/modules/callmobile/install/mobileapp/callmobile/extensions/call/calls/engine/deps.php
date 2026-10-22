@@ -15,10 +15,6 @@ return [
 		'call:calls/bitrix-dev',
 		'call:calls/bitrix-jwt',
 		'call:calls/settings-manager',
-		'call:calls/stuck-call-finish-tracker',
-	],
-	'bundle' => [
-		'./src/is-room-closed-error',
 	],
 	'components' => []
 ];

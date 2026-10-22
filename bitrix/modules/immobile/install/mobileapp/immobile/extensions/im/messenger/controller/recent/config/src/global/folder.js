@@ -9,10 +9,6 @@ jn.define('im/messenger/controller/recent/config/src/global/folder', (require, e
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { UserPermission } = require('im/messenger/lib/permission-manager');
 	const { openChatCreateByActiveRecentTab } = require('im/messenger/lib/open-chat-create');
-	const {
-		createItemButtonItemOptions,
-		createItemButtonServiceConfig,
-	} = require('im/messenger/controller/recent/config/src/lib/item-button');
 	const { RecentServiceName } = require('im/messenger/controller/recent/const');
 
 	const { ChannelConfig } = require('im/messenger/controller/recent/config/src/global/channel');
@@ -21,16 +17,14 @@ jn.define('im/messenger/controller/recent/config/src/global/folder', (require, e
 	const { CopilotConfig } = require('im/messenger/controller/recent/config/src/global/copilot');
 	const { OpenlinesConfig } = require('im/messenger/controller/recent/config/src/global/openlines');
 	const { TaskConfig } = require('im/messenger/controller/recent/config/src/global/task');
-	const { VibecodeAppConfig } = require('im/messenger/controller/recent/config/src/global/vibecode-app');
 
 	const SystemFolderConfigMap = {
 		default: ChatsConfig,
 		copilot: CopilotConfig,
 		openChannel: ChannelConfig,
 		collab: CollabConfig,
-		lines: OpenlinesConfig,
+		openlines: OpenlinesConfig,
 		tasksTask: TaskConfig,
-		vibecodeApp: VibecodeAppConfig,
 	};
 
 	/**
@@ -40,11 +34,6 @@ jn.define('im/messenger/controller/recent/config/src/global/folder', (require, e
 	function resolveFolderConfig(folderId)
 	{
 		const normalizedFolderId = Number(folderId);
-		if (Number.isNaN(normalizedFolderId))
-		{
-			return SystemFolderConfigMap[folderId] ?? ChatsConfig;
-		}
-
 		const folder = serviceLocator.get('core').getStore().getters['folderModel/getById'](normalizedFolderId);
 		if (!folder)
 		{
@@ -53,7 +42,7 @@ jn.define('im/messenger/controller/recent/config/src/global/folder', (require, e
 
 		if (folder.type === 'system')
 		{
-			return SystemFolderConfigMap[folder.code] ?? ChatsConfig;
+			return SystemFolderConfigMap[folder.code] ?? null;
 		}
 
 		return createPersonalFolderConfig(normalizedFolderId);
@@ -116,7 +105,6 @@ jn.define('im/messenger/controller/recent/config/src/global/folder', (require, e
 						sections: ['pinned', 'general'],
 						defaultSection: 'general',
 						convertorExtension: 'im/messenger/controller/recent/service/render/lib/convertor/common',
-						itemOptions: createItemButtonItemOptions(),
 					},
 				},
 				[RecentServiceName.pagination]: {
@@ -142,7 +130,6 @@ jn.define('im/messenger/controller/recent/config/src/global/folder', (require, e
 					extension: 'im/messenger/controller/recent/service/select/common',
 					props: {},
 				},
-				[RecentServiceName.itemButton]: createItemButtonServiceConfig(),
 			},
 		};
 	}

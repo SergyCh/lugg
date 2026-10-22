@@ -1,6 +1,5 @@
 <?php
 
-use Bitrix\Main\ArgumentException;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Engine\ControllerBuilder;
 use Bitrix\Main\Engine\CurrentUser;
@@ -20,7 +19,6 @@ use Bitrix\Rest\V3\Attribute\ResolvedBy;
 use Bitrix\Rest\V3\Controller\RestController;
 use Bitrix\Rest\V3\DefaultLanguage;
 use Bitrix\Rest\V3\Exception\AccessDeniedException;
-use Bitrix\Rest\V3\Exception\HttpsRequiredException;
 use Bitrix\Rest\V3\Exception\InsufficientScopeException;
 use Bitrix\Rest\V3\Exception\Internal\InternalException;
 use Bitrix\Rest\V3\Exception\InvalidSelectException;
@@ -52,7 +50,7 @@ class CRestApiServer extends CRestServer
 	/**
 	 * @var Scope[]
 	 */
-	protected array $availableScopes;
+	private array $availableScopes;
 	private ?array $requestAccess = null;
 
 	protected SchemaManager $schemaManager;
@@ -141,7 +139,7 @@ class CRestApiServer extends CRestServer
 
 		$request = $this->getRequestByMethodDescription($request, $methodDescription);
 
-		$this->initRequestScope($request, $methodDescription);
+		$this->initRequestScope($request);
 
 		$this->checkServerAuth($request);
 
@@ -191,9 +189,18 @@ class CRestApiServer extends CRestServer
 		return true;
 	}
 
-	protected function initRequestScope(ServerRequest $request, MethodDescription $methodDescription): void
+	protected function initRequestScope(ServerRequest $request): void
 	{
-		$request->setScopes($methodDescription->scopes);
+		if ($request->getToken() !== null)
+		{
+			[$scope] = explode(CRestUtil::TOKEN_DELIMITER, $request->getToken(), 2);
+			$request->setScopes([$scope ?: CRestUtil::GLOBAL_SCOPE]);
+		}
+		else
+		{
+			$methodDescription = $this->getMethodDescription($request->getMethod());
+			$request->setScopes($methodDescription->scopes);
+		}
 	}
 
 	protected function initServerExecution(ServerRequest $request): void
@@ -420,7 +427,7 @@ class CRestApiServer extends CRestServer
 			$request->setScopes($methodDescription->scopes ?? null);
 		}
 
-		$availableScope = $this->getAvailableScope($request->getScopes());
+		$availableScope = $this->getAvailableScopeFromRequest($request->getScopes());
 		if ($availableScope === null)
 		{
 			throw new InsufficientScopeException();
@@ -442,7 +449,6 @@ class CRestApiServer extends CRestServer
 		$controller->setProcessedScope($availableScope);
 		$controller->setResponseLanguage($this->responseLanguage);
 		$controller->setServer($this);
-		$controller->setQueryParams($request->getQuery());
 
 		$manager = new RestManager();
 		$autoWirings = $manager->getAutoWirings();
@@ -582,19 +588,6 @@ class CRestApiServer extends CRestServer
 					throw new V3\Exception\MarketSubscriptionRequiredException();
 				}
 
-				if ($exception instanceof Internal\Exception\VibePlus\FeatureNotAvailableOnCurrentPlanExceptionInterface)
-				{
-					throw new V3\Exception\FeatureNotAvailableOnCurrentPlanException($exception);
-				}
-
-				if (
-					($res['error'] ?? null) === 'INVALID_REQUEST'
-					&& ($res['error_description'] ?? null) === 'Https required.'
-				)
-				{
-					throw new HttpsRequiredException();
-				}
-
 				throw new AccessDeniedException(
 					status: $res['error'] === 'insufficient_scope'
 						? self::STATUS_FORBIDDEN
@@ -627,7 +620,7 @@ class CRestApiServer extends CRestServer
 		return $this->requestAccess;
 	}
 
-	public function getAvailableScope(array $requiredScopes): null|Scope
+	private function getAvailableScopeFromRequest(array $requiredScopes): null|Scope
 	{
 		foreach ($requiredScopes as $requiredScope)
 		{
@@ -636,7 +629,6 @@ class CRestApiServer extends CRestServer
 				return $this->availableScopes[$requiredScope];
 			}
 		}
-
 		return null;
 	}
 
@@ -719,10 +711,12 @@ class CRestApiServer extends CRestServer
 			if ($key === 'filter')
 			{
 				$queryFilter = $result['filter'] ?? [];
+
 				if (!is_array($queryFilter))
 				{
 					$queryFilter = [];
 				}
+
 				if (is_array($bodyValue))
 				{
 					$result['filter'] = $queryFilter;
@@ -749,37 +743,5 @@ class CRestApiServer extends CRestServer
 		}
 
 		return $result;
-	}
-
-	public function setAvailableScopes(array $scopes): void
-	{
-		$availableScopes = [];
-
-		foreach ($scopes as $scope)
-		{
-			if ($scope instanceof Scope)
-			{
-				$availableScopes[$scope->path] = $scope;
-
-				continue;
-			}
-
-			if (is_array($scope) && isset($scope['path'], $scope['fields']))
-			{
-				$scopeObject = new Scope($scope['path'], $scope['fields']);
-				$availableScopes[$scopeObject->path] = $scopeObject;
-
-				continue;
-			}
-
-			throw new ArgumentException('Scope must be a Scope instance or an array with path and fields');
-		}
-
-		$this->availableScopes = $availableScopes;
-	}
-
-	public function getAvailableScopes(): array
-	{
-		return $this->availableScopes;
 	}
 }

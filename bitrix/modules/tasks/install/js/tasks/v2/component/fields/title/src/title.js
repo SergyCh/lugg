@@ -59,7 +59,6 @@ export const Title = {
 			:data-task-field-value="task.title"
 			data-field-container
 			:placeholder="titleMeta.getTitle(isTemplate)"
-			:ariaLabel="titleMeta.getTitle(isTemplate)"
 			:readonly="!task.rights.edit || disabled"
 			@input="handleInput"
 		/>

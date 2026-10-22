@@ -18,4 +18,5 @@ $MESS["SECURITY_FILTER_IP_RULE"] = "Automatische Sperrung der #IP# durch den pro
 $MESS["SECURITY_FILTER_PHP"] = "PHP-Injection";
 $MESS["SECURITY_FILTER_SQL"] = "SQL-Injection";
 $MESS["SECURITY_FILTER_XSS"] = "XSS Angriff";
+$MESS["SECURITY_OTP"] = "Anforderung des OTP-Passwortes";
 $MESS["SECURITY_REDIRECT"] = "Phishing über Redirect";

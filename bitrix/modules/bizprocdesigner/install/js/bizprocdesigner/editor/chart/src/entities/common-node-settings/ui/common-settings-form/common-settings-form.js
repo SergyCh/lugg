@@ -2,51 +2,33 @@ import 'window';
 import { BitrixVue, markRaw } from 'ui.vue3';
 import { Dom, Tag, Type, Event, Loc, ajax, Text } from 'main.core';
 import { MenuManager, type MenuItem } from 'main.popup';
-import { EventEmitter, type BaseEvent } from 'main.core.events';
+import { EventEmitter, BaseEvent } from 'main.core.events';
 import { MessageBox } from 'ui.dialogs.messagebox';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 
-import { FeatureCode } from 'bizprocdesigner.feature';
-
 import { editorAPI } from '../../../../shared/api';
-import {
-	documentFieldsCache,
-	handleResponseError,
-	hasVisibleFieldLabel,
-	isRequiredField,
-} from '../../../../shared/utils';
-import { usePropertyDialog, useFeature } from '../../../../shared/composables';
-import { diagramStore } from '../../../../entities/blocks';
-import { isReadableExpressionsAvailable } from '../../../../entities/node-settings/utils/readable-expressions';
-import { DataViewsSection } from '../../../../features/node-settings/ui/data-views-section/data-views-section';
-import {
-	closeExpressionBuilder,
-	mountExpressionBuilders,
-} from '../../../../features/node-settings/utils/expression-builder-mount';
-import { unmountFormVeneers } from '../../../../features/node-settings/utils/readable-expressions-veneer';
-import { useCommonNodeSettingsStore } from '../../stores/common-node-settings';
+import { IconButton } from '../../../../shared/ui';
+import { BLOCK_TYPES, ACTIVATION_STATUS } from '../../../../shared/constants';
+import { handleResponseError } from '../../../../shared/utils';
+import { usePropertyDialog } from '../../../../shared/composables';
+import { diagramStore, BlockHeader, BlockIcon } from '../../../../entities/blocks';
 import { ValueSelector } from './value-selector';
 
-import { type Block, type SettingsControls } from '../../../../shared/types';
-import { TITLE_FIELD_NAME, isDataViewsAllowedBlockType } from '../../../../shared/constants';
+import type { Block, SettingsControls } from '../../../../shared/types';
 
 import './style.css';
 
 const SCROLL_ZONE = 50;
 const SCROLL_SPEED = 10;
-const MULTI_SELECT_SCROLLBAR_WIDTH_PROPERTY = '--bizprocdesigner-multi-select-scrollbar-width';
-const RULE_FORM_ID = 'form-settings-rule';
-const SETTINGS_FIELDS_IDS = new Set([
-	'row_title',
-	'row_activity_editor_comment',
-]);
 
 // @vue/component
 export const CommonNodeSettingsForm = {
 	name: 'CommonNodeSettingsForm',
 	components: {
 		BIcon,
-		DataViewsSection,
+		BlockHeader,
+		BlockIcon,
+		IconButton,
 	},
 	props:
 	{
@@ -65,38 +47,15 @@ export const CommonNodeSettingsForm = {
 			type: Boolean,
 			default: false,
 		},
-		isSetupTemplateActivity:
-		{
-			type: Boolean,
-			required: true,
-		},
-		selectedTabId:
-		{
-			type: String,
-			required: true,
-		},
-		defaultTitle:
-		{
-			type: String,
-			default: '',
-		},
 	},
-	emits: ['showPreview', 'close'],
-	setup(): {
-		iconSet: typeof Outline,
-		store: diagramStore,
-		settingsStore: useCommonNodeSettingsStore,
-		isFeatureAvailable: (code: string) => boolean,
-		}
+	emits: ['showPreview'],
+	setup(): Object
 	{
 		const store: diagramStore = diagramStore();
-		const { isFeatureAvailable } = useFeature();
 
 		return {
 			iconSet: Outline,
 			store,
-			settingsStore: useCommonNodeSettingsStore(),
-			isFeatureAvailable,
 		};
 	},
 	data(): {
@@ -107,68 +66,75 @@ export const CommonNodeSettingsForm = {
 		hasSettings: boolean,
 		currentBlock: Block,
 		settingsForm: HTMLElement | null,
-		settingsFormTitle: string,
 		nodeControls: Array<any> | null,
 		inputListeners: [],
+		shouldShowWithTransition: boolean,
 		isDragging: boolean,
 		dragMouseY: number,
 		autoScrollFrameId: number,
 		scrollBoundaries: { top: number, bottom: number } | null,
 		rendererInstance: ?Object,
 		lastRenderRequestId: number,
-		settingsControlsRequest: ?XMLHttpRequest,
 		dynamicComponents: Object,
 		customFieldsData: Object,
 		childVueApps: Array<any>,
 		collectionRenderFinishedHandler: ?Function,
 		pendingCollectionRenderResolve: ?Function,
-		activeMultiSelectScrollbarSelectionCleanup: ?Function,
 		}
 	{
 		return {
-			isLoading: true,
+			isLoading: false,
 			isVisible: this.panelAlreadyOpened,
 			hasErrors: false,
 			isSubmitting: false,
 			hasSettings: false,
-			currentBlock: this.block,
 			useDocumentContext: false,
 			settingsForm: null,
-			settingsFormTitle: '',
 			nodeControls: null,
 			inputListeners: [],
+			shouldShowWithTransition: false,
 			isDragging: false,
 			dragMouseY: 0,
 			autoScrollFrameId: null,
 			scrollBoundaries: null,
 			rendererInstance: null,
 			lastRenderRequestId: 0,
-			settingsControlsRequest: null,
 			dynamicComponents: {},
 			customFieldsData: {},
 			childVueApps: [],
 			collectionRenderFinishedHandler: null,
 			pendingCollectionRenderResolve: null,
-			activeMultiSelectScrollbarSelectionCleanup: null,
 		};
 	},
 	computed:
 	{
-		// Only an agent-driven show asks for the fade; a user click must stay instant. The flag has
-		// to reach Transition as a strict boolean: `css` defaults to true, so an absent one would
-		// animate what nobody asked to animate.
-		shouldShowWithTransition(): boolean
+		icon(): string
 		{
-			return this.settingsStore.shouldShowWithTransition === true;
+			if (this.block.node?.type === BLOCK_TYPES.TOOL)
+			{
+				const mcpLettersKey = 'MCP_LETTERS';
+
+				return Outline[this.block.node.icon] === Outline.DATABASE
+					? this.block.node.icon
+					: mcpLettersKey;
+			}
+
+			return this.block.node?.icon;
 		},
-		isRuleHidden(): boolean
+		colorIndex(): number
 		{
-			return this.selectedTabId === 'basic';
+			return this.block.node?.type === BLOCK_TYPES.TOOL ? 0 : this.block.node?.colorIndex;
 		},
-		isDataViewsSectionShown(): boolean
+		isSubIcon(): boolean
 		{
-			return isDataViewsAllowedBlockType(this.block?.type)
-				&& this.isFeatureAvailable(FeatureCode.dataTables);
+			return this.block.node?.type === BLOCK_TYPES.TOOL
+			&& this.block.node?.icon && Outline[this.block.node.icon] !== Outline.DATABASE;
+		},
+		activationIcon(): string
+		{
+			return this.block.activity.Activated === ACTIVATION_STATUS.ACTIVE
+				? this.iconSet.PAUSE_L
+				: this.iconSet.PLAY_L;
 		},
 	},
 	watch: {
@@ -191,26 +157,6 @@ export const CommonNodeSettingsForm = {
 				this.blurActiveElementIfNeeded();
 			});
 		},
-		isRuleHidden(isHidden: boolean): void
-		{
-			this.$nextTick(() => {
-				if (!this.$refs.ruleContainer)
-				{
-					return;
-				}
-
-				const ruleSection = this.$refs.ruleContainer.parentElement;
-				if (Dom.hasClass(ruleSection, '--empty'))
-				{
-					Dom.removeClass(ruleSection, '--empty');
-				}
-
-				if (!isHidden && this.$refs.ruleContainer.offsetHeight === 0)
-				{
-					Dom.addClass(ruleSection, '--empty');
-				}
-			});
-		},
 	},
 	async mounted()
 	{
@@ -218,7 +164,7 @@ export const CommonNodeSettingsForm = {
 		this.currentBlock = this.block;
 		await this.$nextTick();
 		await this.renderControls();
-		Event.bind(document, 'mousedown', this.handleMultiSelectScrollbarMouseDown, true);
+		Event.bind(document, 'mousedown', this.multiSelectMouseHandler);
 		Event.bind(this.$refs.scrollContainer, 'scroll', this.handleScroll);
 		EventEmitter.subscribe('BX.Bizproc:setuptemplateactivity:preview', this.showPreview);
 		EventEmitter.subscribe('Bizproc.SetupTemplate:Draggable:start', this.onDragStart);
@@ -233,11 +179,10 @@ export const CommonNodeSettingsForm = {
 	unmounted(): void
 	{
 		this.stopAutoScroll();
-		this.cleanupMultiSelectScrollbarSelectionGuard();
 
 		this.cleanupFormResources();
 
-		Event.unbind(document, 'mousedown', this.handleMultiSelectScrollbarMouseDown, true);
+		Event.unbind(document, 'mousedown', this.multiSelectMouseHandler);
 		Event.unbind(this.$refs.scrollContainer, 'scroll', this.handleScroll);
 
 		EventEmitter.unsubscribe('BX.Bizproc:setuptemplateactivity:preview', this.showPreview);
@@ -250,162 +195,48 @@ export const CommonNodeSettingsForm = {
 		this.destroyRendererInstance();
 	},
 	methods: {
-		// The fade belongs to the show that asked for it, so the flag goes down as soon as it has
-		// played: a repeated render of the same node raises and drops isLoading again, and that is
-		// not a show anybody asked to animate.
-		onContentShown(): void
-		{
-			this.settingsStore.finishShowTransition();
-		},
-		cleanupMultiSelectScrollbarSelectionGuard(): void
-		{
-			this.activeMultiSelectScrollbarSelectionCleanup?.();
-		},
 		isRenderCancelled(requestId: number): boolean
 		{
 			return this.lastRenderRequestId !== requestId || !this.$refs.contentContainer;
-		},
-		cancelSettingsControlsRequest(): void
-		{
-			// The id is bumped before the abort, so the rejection that follows is
-			// dropped by isRenderCancelled instead of being reported as a failure.
-			this.lastRenderRequestId += 1;
-
-			if (this.settingsControlsRequest)
-			{
-				this.settingsControlsRequest.abort();
-				this.settingsControlsRequest = null;
-			}
 		},
 		loc(phraseCode: string, replacements: { [p: string]: string } = {}): string
 		{
 			return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
 		},
-		handleMultiSelectScrollbarMouseDown(event: MouseEvent): void
+		multiSelectMouseHandler(event: MouseEvent): void
 		{
-			if (!event.isTrusted || event.button !== 0 || !(event.target instanceof HTMLElement))
+			if (!event.isTrusted || event.button !== 0)
 			{
 				return;
 			}
 
-			const select = event.target instanceof HTMLSelectElement
-				? event.target
-				: event.target.closest('select[multiple]')
-			;
-			if (!(select instanceof HTMLSelectElement) || !this.$el.contains(select))
+			const opt = event.target;
+			const select = opt.parentElement;
+			if (opt.tagName === 'OPTION' && select?.multiple)
 			{
-				return;
-			}
-			this.cleanupMultiSelectScrollbarSelectionGuard();
-
-			const toggleOption = () => {
-				const option = event.target instanceof HTMLOptionElement ? event.target : null;
-				if (!option || !select.contains(option))
-				{
-					return;
-				}
-
 				event.preventDefault();
-				const scrollTop = select.scrollTop;
-				option.selected = !option.selected;
+				const scroll = select.scrollTop;
+				opt.selected = !opt.selected;
 				setTimeout(() => {
-					select.scrollTop = scrollTop;
+					select.scrollTop = scroll;
 				}, 0);
-			};
-
-			const rect = select.getBoundingClientRect();
-			const computedStyle = window.getComputedStyle(select);
-			const borderLeftWidth = parseFloat(computedStyle.borderLeftWidth) || 0;
-			const borderRightWidth = parseFloat(computedStyle.borderRightWidth) || 0;
-			const borderWidth = borderLeftWidth + borderRightWidth;
-			const layoutScrollbarWidth = Math.max(select.offsetWidth - select.clientWidth - borderWidth, 0);
-			const styledScrollbarWidth = Math.max(
-				parseFloat(computedStyle.getPropertyValue(MULTI_SELECT_SCROLLBAR_WIDTH_PROPERTY)) || 0,
-				0,
-			);
-			const scrollbarWidth = Math.max(layoutScrollbarWidth, styledScrollbarWidth);
-			if (scrollbarWidth <= 0 || select.scrollHeight <= select.clientHeight)
-			{
-				toggleOption();
-				return;
 			}
-
-			const isRtl = computedStyle.direction === 'rtl';
-			const isScrollbarHit = isRtl
-				? event.clientX <= rect.left + borderLeftWidth + scrollbarWidth
-				: event.clientX >= rect.right - borderRightWidth - scrollbarWidth
-			;
-			if (!isScrollbarHit)
-			{
-				toggleOption();
-				return;
-			}
-
-			const selectedState = Array.from(select.options, (option) => option.selected);
-			const restoreSelection = () => {
-				Array.from(select.options).forEach((option, index) => {
-					option.selected = selectedState[index] ?? false;
-				});
-			};
-			const handleSelectionChange = (selectionEvent: Event) => {
-				selectionEvent.stopImmediatePropagation();
-				restoreSelection();
-			};
-			let cleanupTimeoutId = null;
-			const restoreTimeoutId = setTimeout(restoreSelection, 0);
-			let isCleanedUp = false;
-			const cleanup = () => {
-				if (isCleanedUp)
-				{
-					return;
-				}
-
-				isCleanedUp = true;
-				clearTimeout(restoreTimeoutId);
-				if (cleanupTimeoutId !== null)
-				{
-					clearTimeout(cleanupTimeoutId);
-				}
-				restoreSelection();
-				Event.unbind(select, 'input', handleSelectionChange, true);
-				Event.unbind(select, 'change', handleSelectionChange, true);
-				Event.unbind(document, 'mouseup', scheduleCleanup, true);
-				Event.unbind(window, 'blur', cleanup);
-				if (this.activeMultiSelectScrollbarSelectionCleanup === cleanup)
-				{
-					this.activeMultiSelectScrollbarSelectionCleanup = null;
-				}
-			};
-			const scheduleCleanup = () => {
-				cleanupTimeoutId = setTimeout(cleanup, 0);
-			};
-
-			this.activeMultiSelectScrollbarSelectionCleanup = cleanup;
-			Event.bind(select, 'input', handleSelectionChange, true);
-			Event.bind(select, 'change', handleSelectionChange, true);
-			Event.bind(document, 'mouseup', scheduleCleanup, true);
-			Event.bind(window, 'blur', cleanup);
 		},
 		showPreview(event: boolean): void
 		{
 			this.$emit('showPreview', event.data);
 		},
-		extractFormData(): { [key: string]: any }
+		async showSettings(node: Block, shouldShowWithTransition: boolean): Promise<void>
 		{
-			const settingsFormData = ajax.prepareForm(this.settingsForm).data;
-			const ruleFormData = this.ruleSettingsForm
-				? ajax.prepareForm(this.ruleSettingsForm).data
-				: {};
-			const title = Type.isStringFilled(settingsFormData.title)
-				? settingsFormData.title
-				: (this.defaultTitle || this.currentBlock?.activity?.Properties?.Title || '');
-			const formData = this.isSetupTemplateActivity
-				? { ...settingsFormData, title }
-				: {
-					...ruleFormData,
-					title,
-					activity_editor_comment: settingsFormData.activity_editor_comment ?? '',
-				};
+			this.isVisible = true;
+			this.currentBlock = node;
+			this.shouldShowWithTransition = shouldShowWithTransition;
+			await this.$nextTick();
+			await this.renderControls();
+		},
+		extractFormData(form: HTMLElement): { [key: string]: any }
+		{
+			const formData = ajax.prepareForm(form).data;
 
 			formData.documentType = this.documentType;
 			formData.activityType = this.currentBlock.activity?.Type ?? '';
@@ -414,7 +245,7 @@ export const CommonNodeSettingsForm = {
 
 			return formData;
 		},
-		async submitForm(formData: { [key: string]: any }): Promise<boolean>
+		async submitForm(formData: { [key: string]: any }): Promise<void>
 		{
 			this.isSubmitting = true;
 
@@ -423,7 +254,7 @@ export const CommonNodeSettingsForm = {
 				this.validateForm(formData);
 				if (this.hasErrors)
 				{
-					return false;
+					return;
 				}
 
 				EventEmitter.emit('Bizproc.NodeSettings:nodeSettingsSaving', { formData });
@@ -434,7 +265,7 @@ export const CommonNodeSettingsForm = {
 				const compatibleTemplate = [{ Type: 'NodeWorkflowActivity', Children: [], Name: 'Template' }];
 				compatibleTemplate[0].Children.push(
 					this.currentBlock.activity,
-					...this.store.getAllBlockAncestors(this.currentBlock).map(({ block }) => block.activity),
+					...this.store.getAllBlockAncestors(this.currentBlock).map((b) => b.activity),
 				);
 
 				preparedSettingsData.arWorkflowTemplate = JSON.stringify(compatibleTemplate);
@@ -450,13 +281,10 @@ export const CommonNodeSettingsForm = {
 						this.store.updateBlockId(this.currentBlock.id, preparedSettingsData.activity_id);
 					}
 
-					await this.store.publicDraft();
+					this.store.publicDraft();
+
 					this.handleFormCancel();
-
-					return true;
 				}
-
-				return false;
 			}
 			catch (error)
 			{
@@ -464,8 +292,6 @@ export const CommonNodeSettingsForm = {
 				{
 					MessageBox.alert(error.errors[0].message);
 				}
-
-				return false;
 			}
 			finally
 			{
@@ -474,19 +300,21 @@ export const CommonNodeSettingsForm = {
 		},
 		handleFormSave(): void
 		{
-			if (this.isSubmitting || !this.settingsForm || this.store.isWriteLocked)
+			if (this.isSubmitting)
 			{
 				return;
 			}
 
-			const formData = this.extractFormData();
+			if (!this.settingsForm)
+			{
+				return;
+			}
+
+			const formData = this.extractFormData(this.settingsForm);
 			this.submitForm(formData);
 		},
 		handleFormCancel(): void
 		{
-			closeExpressionBuilder();
-			unmountFormVeneers(this.$refs.contentContainer);
-			unmountFormVeneers(this.$refs.ruleContainer);
 			this.$emit('close');
 			this.isVisible = false;
 			this.$refs.contentContainer.innerHTML = '';
@@ -544,6 +372,7 @@ export const CommonNodeSettingsForm = {
 		{
 			const selector = new ValueSelector(this.store, this.currentBlock);
 			const targetElement = document.getElementById(id);
+
 			selector
 				.show(targetElement)
 				.then((value) => {
@@ -573,18 +402,6 @@ export const CommonNodeSettingsForm = {
 				})
 				.catch((error) => console.error(error));
 		},
-		shouldShowRequiredMark(field: Object): boolean
-		{
-			return (
-				isRequiredField(field)
-				&& field.fieldName !== TITLE_FIELD_NAME
-				&& this.shouldShowFieldCaption(field)
-			);
-		},
-		shouldShowFieldCaption(field: Object): boolean
-		{
-			return hasVisibleFieldLabel(field);
-		},
 		renderField(fieldProps: ?HTMLElement, field: Object): HTMLElement | null
 		{
 			const control = Type.isDomNode(fieldProps) ? fieldProps : null;
@@ -611,14 +428,10 @@ export const CommonNodeSettingsForm = {
 
 			return Tag.render`
 				<div class="${className}" id="row_${field.fieldName}">
-					${this.shouldShowFieldCaption(field) ? `
-						<div class="node-settings-edit-caption${this.shouldShowRequiredMark(field) ? ' --required' : ''}">
-							${field.property.Name}
-						</div>
-					` : ''}
+				    <div class="node-settings-edit-caption">${field.property.Name}</div>
 				    <div class="field-row">
 				        ${control}
-				        ${field.fieldName === TITLE_FIELD_NAME ? `
+				        ${field.fieldName === 'title' ? `
 				        	<a href="#" onclick="HideShow('row_activity_id'); return false;">
 				        		${this.loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ID')}
 				        	</a>
@@ -630,15 +443,19 @@ export const CommonNodeSettingsForm = {
 				</div>
 			`;
 		},
-		async getNodeSettingsControls(requestId: number): Promise<{...}>
+		async renderControls(): void
 		{
+			const requestId = ++this.lastRenderRequestId;
 			window.BPAShowSelector = this.showSelector;
 			window.HideShow = this.hideShow;
 
+			this.isLoading = true;
+			const id = this.currentBlock.activity.Name ?? '';
+			const activity = this.currentBlock.activity.Type ?? '';
 			const compatibleTemplate = [{ Type: 'NodeWorkflowActivity', Children: [], Name: 'Template' }];
 			compatibleTemplate[0].Children.push(
 				this.currentBlock?.activity,
-				...this.store.getAllBlockAncestors(this.currentBlock).map(({ block }) => block.activity),
+				...this.store.getAllBlockAncestors(this.currentBlock).map((b) => b.activity),
 			);
 			const workflowParameters = this.store.template.PARAMETERS;
 			const workflowVariables = this.store.template.VARIABLES;
@@ -654,148 +471,53 @@ export const CommonNodeSettingsForm = {
 				window.arWorkflowConstants = workflowConstants;
 			}
 
-			let request = null;
+			const { createFormData } = usePropertyDialog();
+			const formData = createFormData({
+				id,
+				documentType: this.documentType,
+				activity,
+				workflow: {
+					parameters: workflowParameters,
+					variables: workflowVariables,
+					template: compatibleTemplate,
+					constants: workflowConstants,
+				},
+			});
 
+			this.isLoading = true;
+
+			if (this.$refs.contentContainer)
+			{
+				this.$refs.contentContainer.innerHTML = '';
+			}
+			this.hasErrors = false;
+			this.nodeControls = [];
+
+			let settingControls = null;
 			try
 			{
-				const settingsControls = await editorAPI.getNodeSettingsControls(
-					{
-						documentType: this.documentType,
-						activity: this.currentBlock?.activity,
-						workflow: {
-							workflowParameters: JSON.stringify(workflowParameters),
-							workflowVariables: JSON.stringify(workflowVariables),
-							workflowTemplate: JSON.stringify(compatibleTemplate),
-							workflowConstants: JSON.stringify(workflowConstants),
-						},
+				settingControls = await editorAPI.getNodeSettingsControls({
+					documentType: this.documentType,
+					activity: this.currentBlock?.activity,
+					workflow: {
+						workflowParameters: JSON.stringify(workflowParameters),
+						workflowVariables: JSON.stringify(workflowVariables),
+						workflowTemplate: JSON.stringify(compatibleTemplate),
+						workflowConstants: JSON.stringify(workflowConstants),
 					},
-					{
-						onRequestStart: (xhr) => {
-							request = markRaw(xhr);
-							this.settingsControlsRequest = request;
-						},
-					},
-				);
+				});
 				if (this.isRenderCancelled(requestId))
 				{
-					return null;
+					return;
 				}
-
-				return settingsControls;
 			}
 			catch (error)
 			{
 				if (this.isRenderCancelled(requestId))
 				{
-					return null;
+					return;
 				}
-
 				handleResponseError(error);
-
-				return null;
-			}
-			finally
-			{
-				if (this.settingsControlsRequest === request)
-				{
-					this.settingsControlsRequest = null;
-				}
-			}
-		},
-		createFormData(): FormData
-		{
-			const id = this.currentBlock.activity.Name ?? '';
-			const activity = this.currentBlock.activity.Type ?? '';
-			const compatibleTemplate = [{ Type: 'NodeWorkflowActivity', Children: [], Name: 'Template' }];
-			compatibleTemplate[0].Children.push(
-				this.currentBlock?.activity,
-				...this.store.getAllBlockAncestors(this.currentBlock).map(({ block }) => block.activity),
-			);
-			const { createFormData } = usePropertyDialog();
-
-			return createFormData({
-				id,
-				documentType: this.documentType,
-				activity,
-				workflow: {
-					parameters: this.store.template.PARAMETERS,
-					variables: this.store.template.VARIABLES,
-					template: compatibleTemplate,
-					constants: this.store.template.CONSTANTS,
-				},
-			});
-		},
-		clearDefaultTitleInput(form: ?HTMLElement): void
-		{
-			if (!form || !Type.isStringFilled(this.defaultTitle))
-			{
-				return;
-			}
-			const titleInput = form.querySelector('[name="title"]');
-			if (titleInput && titleInput.value === this.defaultTitle)
-			{
-				titleInput.value = '';
-			}
-		},
-		applyFieldPlaceholders(form: ?HTMLElement): void
-		{
-			if (!form)
-			{
-				return;
-			}
-
-			const titleInput = form.querySelector('[name="title"]');
-			if (titleInput)
-			{
-				titleInput.placeholder = this.loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_NODE_NAME_PLACEHOLDER_MSGVER_1');
-			}
-
-			const commentInput = form.querySelector('[name="activity_editor_comment"]');
-			if (commentInput)
-			{
-				commentInput.placeholder = this.loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_NODE_DESCRIPTION_PLACEHOLDER_MSGVER_1');
-			}
-		},
-		async renderControls(): Promise<void>
-		{
-			// Warms the cache the readable layer resolves document fields from: the request is
-			// memoized, so it costs nothing on repeated renders and nothing when the flag is off.
-			if (isReadableExpressionsAvailable() && Type.isArrayFilled(this.documentType))
-			{
-				documentFieldsCache.fetchFields(this.documentType);
-			}
-
-			// The markup the open builder is bound to goes away right below.
-			closeExpressionBuilder();
-			unmountFormVeneers(this.$refs.contentContainer);
-			unmountFormVeneers(this.$refs.ruleContainer);
-
-			this.cancelSettingsControlsRequest();
-			const requestId = this.lastRenderRequestId;
-			this.isLoading = true;
-			if (this.$refs.contentContainer)
-			{
-				this.$refs.contentContainer.innerHTML = '';
-			}
-
-			if (this.$refs.ruleContainer)
-			{
-				this.$refs.ruleContainer.innerHTML = '';
-			}
-
-			this.hasErrors = false;
-			this.nodeControls = [];
-
-			const settingControls = await this.getNodeSettingsControls(requestId);
-			if (this.isRenderCancelled(requestId))
-			{
-				// A render superseded by a newer one leaves the loading state to it. A render
-				// cancelled by the container going away has nobody to hand it over to, so the
-				// skeleton has to come down here instead of standing forever.
-				if (this.lastRenderRequestId === requestId)
-				{
-					this.isLoading = false;
-				}
 
 				return;
 			}
@@ -803,38 +525,14 @@ export const CommonNodeSettingsForm = {
 			this.useDocumentContext = Boolean(settingControls?.useDocumentContext);
 			if (settingControls && Type.isArray(settingControls.controls))
 			{
-				this.settingsForm = Tag.render`<form id="form-settings" class="node-settings-form__general-form"></form>`;
-				Dom.append(this.settingsForm, this.$refs.contentContainer);
-				this.ruleSettingsForm = Tag.render`<form></form>`;
-				Dom.append(this.ruleSettingsForm, this.$refs.ruleContainer);
 				await this.renderNodeControls(settingControls, requestId);
 			}
 			else
 			{
-				this.settingsForm = await this.renderPropertyDialog(requestId);
-				if (this.settingsForm)
-				{
-					Dom.append(this.settingsForm, this.$refs.contentContainer);
-					mountExpressionBuilders(this.settingsForm, { block: this.currentBlock });
-					mountExpressionBuilders(this.ruleSettingsForm, { block: this.currentBlock });
-				}
-
-				this.isLoading = false;
-				this.hasSettings = Boolean(this.settingsForm);
+				await this.renderPropertyDialog(formData);
 			}
-
-			if (!this.hasSettings || this.isSetupTemplateActivity)
-			{
-				return;
-			}
-
-			this.settingsFormData = ajax.prepareForm(this.settingsForm).data;
-			this.settingsFormTitle = this.settingsFormData.title ?? '';
-			this.ruleSettingsForm.id = RULE_FORM_ID;
-			Dom.addClass(this.ruleSettingsForm, RULE_FORM_ID);
 		},
-		// eslint-disable-next-line max-lines-per-function
-		renderNodeControls(settingControls: SettingsControls, requestId: number): Promise<void>
+		renderNodeControls(settingControls: SettingsControls, requestId: number): void
 		{
 			this.nodeControls = Type.isArray(settingControls.controls) ? settingControls.controls : [];
 			const brokenLinks = Type.isPlainObject(settingControls.brokenLinks)
@@ -860,7 +558,6 @@ export const CommonNodeSettingsForm = {
 				'designer',
 			);
 
-			// eslint-disable-next-line max-lines-per-function
 			return new Promise((resolve) => {
 				if (this.isRenderCancelled(requestId))
 				{
@@ -869,10 +566,13 @@ export const CommonNodeSettingsForm = {
 					return;
 				}
 
+				const form = Tag.render`<form id="form-settings"></form>`;
+				this.settingsForm = form;
+
 				if (Type.isObject(brokenLinks) && Object.keys(brokenLinks).length > 0)
 				{
 					const brokenLinksAlert = this.renderBrokenLinksAlert(brokenLinks);
-					Dom.append(brokenLinksAlert, this.settingsForm);
+					Dom.append(brokenLinksAlert, form);
 				}
 
 				const activityTypeName = this.currentBlock.activity?.Type ?? '';
@@ -890,8 +590,6 @@ export const CommonNodeSettingsForm = {
 						: null;
 				}
 
-				const settingsFragment = new DocumentFragment();
-				const rulesFragment = new DocumentFragment();
 				this.nodeControls.forEach((field) => {
 					let control = renderedControls[field.controlId];
 
@@ -918,7 +616,7 @@ export const CommonNodeSettingsForm = {
 										'data-component-key': componentKey,
 									},
 								});
-								this.dynamicComponents[componentKey] = { rendererOrComponent, wrapper };
+								this.dynamicComponents[componentKey] = rendererOrComponent;
 								this.customFieldsData[componentKey] = field;
 
 								control = wrapper;
@@ -941,19 +639,10 @@ export const CommonNodeSettingsForm = {
 							this.inputListeners.push(input);
 						}
 
-						if (SETTINGS_FIELDS_IDS.has(row.id))
-						{
-							Dom.append(row, settingsFragment);
-						}
-						else
-						{
-							Dom.append(row, rulesFragment);
-						}
+						Dom.append(row, form);
 					}
 				});
 
-				Dom.append(settingsFragment, this.settingsForm);
-				Dom.append(rulesFragment, this.ruleSettingsForm);
 				if (this.isRenderCancelled(requestId))
 				{
 					resolve();
@@ -961,6 +650,8 @@ export const CommonNodeSettingsForm = {
 					return;
 				}
 
+				this.$refs.contentContainer.innerHTML = '';
+				Dom.append(form, this.$refs.contentContainer);
 				this.mountDynamicComponents();
 
 				this.cancelPendingCollectionRender();
@@ -980,27 +671,17 @@ export const CommonNodeSettingsForm = {
 						if (instance && Type.isFunction(instance.afterFormRender))
 						{
 							const activityFields = this.nodeControls.reduce((acc, field) => {
-								if (field.controlId === 'title' || field.controlId === 'activity_editor_comment')
-								{
-									return acc;
-								}
-
 								acc[field.fieldName] = field;
 
 								return acc;
 							}, {});
-							await instance.afterFormRender(this.ruleSettingsForm, activityFields);
+							await instance.afterFormRender(form, activityFields);
 						}
 						EventEmitter.emit('BX.Bizproc.CommonNodeSettings:onBlocksReady', {
 							blocks: this.store.blocks,
 						});
 
-						this.applyFieldPlaceholders(this.settingsForm);
-						this.clearDefaultTitleInput(this.settingsForm);
 						this.hasSettings = true;
-
-						mountExpressionBuilders(this.settingsForm, { block: this.currentBlock });
-						mountExpressionBuilders(this.ruleSettingsForm, { block: this.currentBlock });
 					}
 					catch (error)
 					{
@@ -1053,69 +734,25 @@ export const CommonNodeSettingsForm = {
 
 			return alert.root;
 		},
-		createSettingsForm(form: HTMLElement, notRuleNodes: Array<HTMLElement>): HTMLElement
-		{
-			const settingsForm = form.cloneNode(true);
-			const table = settingsForm.querySelector('.adm-detail-content-table');
-			table.innerHTML = '';
-			const tBody = Tag.render`<tbody></tbody>`;
-			Dom.append(tBody, table);
-			notRuleNodes.forEach((node) => Dom.append(node, tBody));
-
-			return settingsForm;
-		},
-		async renderPropertyDialog(requestId: string): Promise<HTMLElement | null>
+		async renderPropertyDialog(formData: FormData): Promise<void>
 		{
 			const { renderPropertyDialog } = usePropertyDialog();
-			const formData = this.createFormData();
-			const form = await renderPropertyDialog(this.$refs.ruleContainer, formData);
-			if (this.isRenderCancelled(requestId))
-			{
-				if (form)
-				{
-					Dom.remove(form);
-				}
-
-				return null;
-			}
-
+			const form = await renderPropertyDialog(this.$refs.contentContainer, formData);
 			if (!form)
 			{
-				return null;
+				this.isLoading = false;
+				this.hasSettings = false;
+
+				return;
 			}
 
-			this.applyFieldPlaceholders(form);
-
-			if (this.isSetupTemplateActivity)
-			{
-				this.clearDefaultTitleInput(form);
-				// Whole dialog stays in one form here, so there is no separate rule form
-				// to keep from a previously opened block.
-				this.ruleSettingsForm = null;
-
-				return form;
-			}
-
-			const settingsContainer = form.querySelector('.adm-detail-content-table > tbody:has(#bpastitle)');
-			const notRuleNodes = settingsContainer.querySelectorAll('#id_activity_comment, :scope > tr:has(#bpastitle)');
-			notRuleNodes.forEach((node) => Dom.remove(node));
-			this.ruleSettingsForm = form;
-
-			const settingsForm = this.createSettingsForm(form, notRuleNodes);
-			settingsForm.name = `${settingsForm.name}_settings`;
-			const brokenLinksAlert = this.ruleSettingsForm.querySelector('#bp_act_set_broken_link');
-			if (brokenLinksAlert)
-			{
-				Dom.remove(brokenLinksAlert);
-			}
-
-			this.clearDefaultTitleInput(settingsForm);
-
-			return settingsForm;
+			this.settingsForm = form;
+			this.hasSettings = true;
+			this.isLoading = false;
 		},
 		getDocuments(): [{ id: string, text: string }]
 		{
-			return this.store.getAllBlockAncestors(this.currentBlock).reduce((acc, { block }: Block) => {
+			return this.store.getAllBlockAncestors(this.currentBlock).reduce((acc, block: Block) => {
 				if (Type.isArrayFilled(block.activity.ReturnProperties))
 				{
 					block.activity.ReturnProperties.forEach((property) => {
@@ -1181,12 +818,79 @@ export const CommonNodeSettingsForm = {
 		},
 		handleFieldInput(event: InputEvent): void
 		{
-			if (!this.hasErrors)
+			if (this.hasErrors)
 			{
-				return;
+				Dom.removeClass(event.target, 'has-error');
+			}
+		},
+
+		isUrl(value: string): boolean
+		{
+			if (!value || !Type.isString(value))
+			{
+				return false;
 			}
 
-			Dom.removeClass(event.target, 'has-error');
+			try
+			{
+				const u = new URL(value);
+
+				return u.protocol === 'https:';
+			}
+			catch
+			{
+				return false;
+			}
+		},
+
+		getSafeUrl(url: string): string
+		{
+			if (!url || !Type.isString(url))
+			{
+				return '';
+			}
+
+			try
+			{
+				const u = new URL(url.trim());
+				if (u.protocol !== 'https:')
+				{
+					return '';
+				}
+
+				return u.href;
+			}
+			catch
+			{
+				return '';
+			}
+		},
+
+		getBackgroundImage(url: string): Object
+		{
+			const safeUrl = this.getSafeUrl(url);
+			if (!safeUrl)
+			{
+				return {};
+			}
+
+			return {
+				'background-image': `url('${safeUrl}')`,
+			};
+		},
+
+		toggleActivation(event: MouseEvent): void
+		{
+			this.store.toggleBlockActivation(this.currentBlock.id, true);
+		},
+
+		syncActivatedField(): void
+		{
+			const activatedInput = document.getElementsByName('activated')[0];
+			if (activatedInput)
+			{
+				activatedInput.value = activatedInput.value === 'Y' ? 'N' : 'Y';
+			}
 		},
 		handleScroll(): void
 		{
@@ -1268,7 +972,8 @@ export const CommonNodeSettingsForm = {
 		mountDynamicComponents(): void
 		{
 			Object.entries(this.dynamicComponents).forEach(([componentKey, component]) => {
-				const wrapper = component.wrapper;
+				const escapedKey = CSS.escape(componentKey);
+				const wrapper = this.$el.querySelector(`[data-component-key="${escapedKey}"]`);
 				if (!wrapper || wrapper.children.length > 0)
 				{
 					return;
@@ -1277,7 +982,7 @@ export const CommonNodeSettingsForm = {
 				const field = this.customFieldsData[componentKey];
 				if (field)
 				{
-					const app = BitrixVue.createApp(component.rendererOrComponent, { field });
+					const app = BitrixVue.createApp(component, { field });
 					app.mount(wrapper);
 					this.childVueApps.push(app);
 				}
@@ -1318,10 +1023,6 @@ export const CommonNodeSettingsForm = {
 		},
 		cleanupFormResources(): void
 		{
-			this.cancelSettingsControlsRequest();
-			closeExpressionBuilder();
-			unmountFormVeneers(this.$refs.contentContainer);
-			unmountFormVeneers(this.$refs.ruleContainer);
 			this.cancelPendingCollectionRender();
 
 			if (this.inputListeners && this.handleFieldInput)
@@ -1363,7 +1064,8 @@ export const CommonNodeSettingsForm = {
 
 			if (onSelect && value)
 			{
-				onSelect(
+				onSelect.call(
+					null,
 					value,
 					selector.selectedItem?.getCustomData().get('property'),
 				);
@@ -1372,90 +1074,55 @@ export const CommonNodeSettingsForm = {
 	},
 	template: `
 		<transition name="slide-fade">
-			<div
+			<div 
 				v-if="isVisible"
-				class="node-settings-panel --common"
-				:class="{ '--loading': isLoading, '--setup-template-activity': isSetupTemplateActivity }"
-				:data-testid="$testId('bizprocdesigner-common-node-settings')"
+				class="node-settings-panel"
+				:class="{ '--loading': isLoading }"
 				ref="settingsPanel"
 			>
 				<div class="node-settings-header">
-					<h3 class="node-settings-title">
-						{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_TITLE')}}
-					</h3>
-					<span
-						class="node-settings-title-close-icon"
-						:data-testid="$testId('bizprocdesigner-common-node-settings-close')"
-						@click="handleFormCancel"
-					></span>
+					<h3 class="node-settings-title">{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_TITLE')}}</h3>
+					<span class="node-settings-title-close-icon" @click="handleFormCancel"></span>
 				</div>
-				<slot name="header"/>
-				<div class="node-settings-form__controls">
-					<slot name="tabs" />
-					<slot name="data-inspector-toggle" />
+				<div class="node-settings-form__node-brief">
+					<BlockHeader :block="block" :subIconExternal="isUrl(block.node?.icon)">
+						<template #icon>
+							<BlockIcon
+								:iconName="icon"
+								:iconColorIndex="colorIndex"
+							/>
+						</template>
+						<template #subIcon
+								  v-if="isSubIcon">
+							<div
+								v-if="isUrl(block.node.icon)"
+								:style="getBackgroundImage(block.node.icon)"
+								class="ui-selector-item-avatar"
+							/>
+							<BlockIcon
+								v-else
+								:iconName="block.node.icon"
+								:iconColorIndex="7"
+								:iconSize="24"
+							/>
+						</template>
+					</BlockHeader>
+					<IconButton
+						:icon-name="activationIcon"
+						@click="toggleActivation"
+					/>
 				</div>
+				<div class="node-settings-form__section-delimeter"></div>
 				<Transition
 					:css="shouldShowWithTransition"
 					name="node-settings-transition"
-					@after-enter="onContentShown"
 				>
 					<div v-show="!isLoading" class="node-settings-content" ref="scrollContainer">
 						<div class="temp-block" v-show="!hasSettings">
 							<div class="node-settings-content_empty-block"></div>
 							<p>{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_TEXT')}}</p>
 						</div>
-						<div
-							class="node-settings-form__section"
-							:hidden="!isRuleHidden"
-						>
-							<div class="node-settings-form__section-header">
-								<div class="node-settings-form__section-header-main">
-									<BIcon :name="iconSet.EDIT_M" :size="30"/>
-									<span class="node-settings-form__section-title">
-										{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GENERAL_SECTION_TITLE') }}
-									</span>
-								</div>
-								<span class="node-settings-form__section-description">
-									{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GENERAL_SECTION_DESCRIPTION') }}
-								</span>
-							</div>
-							<div ref="contentContainer"></div>
-						</div>
-						<DataViewsSection v-if="isRuleHidden && isDataViewsSectionShown" :block="block"/>
-						<div
-							v-if="isRuleHidden"
-							class="node-settings-form__section --rules"
-						>
-							<div class="node-settings-form__section-header">
-								<div class="node-settings-form__section-header-main">
-									<BIcon :name="iconSet.DATA_READING" :size="28"/>
-									<span class="node-settings-form__section-title">
-										{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_TITLE') }}
-									</span>
-								</div>
-								<span class="node-settings-form__section-description">
-									{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_DESCRIPTION_MSGVER_1') }}
-								</span>
-							</div>
-							<slot
-								name="common-node-settings-preview"
-								:title="settingsFormTitle"
-							/>
-						</div>
-						<div
-							class="node-settings-content__rule"
-							:hidden="isRuleHidden"
-						>
-							<div class="node-settings-content__rule_top">
-								<span class="node-settings-content__rule_top-operator">
-									{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION') }}
-								</span>
-								<span class="node-settings-content__rule_top-description">
-									{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_DESCRIPTION') }}
-								</span>
-							</div>
-							<div ref="ruleContainer"></div>
-						</div>
+						<div ref="contentContainer"></div>
 					</div>
 				</Transition>
 				<div
@@ -1463,18 +1130,14 @@ export const CommonNodeSettingsForm = {
 					class="node-settings-footer"
 				>
 					<template v-if="hasSettings">
-						<button
-							v-if="!store.isWriteLocked"
+						<button 
 							class="ui-btn --air ui-btn-lg --style-outline-fill-accent ui-btn-no-caps"
-							:class="{ 'ui-btn-wait': isSubmitting }"
-							:data-test-id="$testId('commonNodeSettingsSaveButton')"
 							@click="handleFormSave"
 						>
 							{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_SAVE')}}
 						</button>
 						<button
-							class="ui-btn ui-btn-lg ui-btn-link ui-btn-no-caps"
-							:data-testid="$testId('bizprocdesigner-common-node-settings-cancel')"
+							class="ui-btn --air ui-btn-lg --style-outline ui-btn-no-caps"
 							@click="handleFormCancel"
 						>
 							{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CANCEL')}}

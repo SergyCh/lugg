@@ -98,6 +98,7 @@ $MESS["BRCW_SETTINGS_CARD_SERVICES_SKUS_WARNING"] = "Sie haben nicht genügend R
 $MESS["BRCW_SETTINGS_CARD_SLOT_LENGTH_PRECISION_1"] = "Tage";
 $MESS["BRCW_SETTINGS_CARD_SLOT_LENGTH_PRECISION_2"] = "Stunden";
 $MESS["BRCW_SETTINGS_CARD_SLOT_LENGTH_PRECISION_3"] = "Minuten";
+$MESS["BRCW_SETTINGS_CARD_SLOT_LENGTH_PRECISION_LIMIT_HOUR"] = "Die maximale Buchungsdauer beträgt momentan 12 Stunden.";
 $MESS["BRCW_SETTINGS_CARD_SLOT_LENGTH_PRECISION_LIMIT_MINUTES"] = "Wenn die Buchungsdauer mehr als eine Stunde beträgt, verwenden Sie sowohl die Stunden- als auch Minutenfelder.";
 $MESS["BRCW_SETTINGS_CARD_SLOT_LENGTH_SELECTOR_CUSTOM"] = "Benutzerdefiniert";
 $MESS["BRCW_SETTINGS_CARD_SLOT_LENGTH_TEXT_MSGVER_2"] = "Wählen Sie die Standardbuchungsdauer für diese Ressource aus. Sie können es jederzeit ändern, wenn Sie eine Buchung erstellen. [Helpdesk]Mehr[/helpdesk]";

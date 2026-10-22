@@ -13,9 +13,6 @@ use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Web\Uri;
-use Bitrix\MessageService\Sender\Sms\EdnaruImHpx;
-use Bitrix\MessageService\Sender\Sms\SmsEdnaru;
-use Bitrix\MessageService\Sender\Sms\Twilio;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 {
@@ -374,52 +371,37 @@ class CrmChannelSelectorComponent extends Base
 
 	protected function getDefaultConfig(): array
 	{
-		$config = [
+		return [
 			[
 				'id' => 'message-sender-editor',
 				'isHidden' => false,
 			],
-		];
-
-		if (Loader::includeModule('messageservice'))
-		{
-			$config[] = [
-				'id' => Twilio::ID,
+			[
+				'id' => 'twilio',
 				'isHidden' => false,
-			];
-			$config[] = [
-				'id' => SmsEdnaru::ID,
+			],
+			[
+				'id' => 'smsednaru',
 				'isHidden' => false,
-			];
-			$config[] = [
-				'id' => EdnaruImHpx::ID,
+			],
+			[
+				'id' => 'ednaruimhpx',
 				'isHidden' => false,
-			];
-		}
-
-		$config[] = [
-			'id' => 'EMAIL',
-			'isHidden' => false,
+			],
+			[
+				'id' => 'EMAIL',
+				'isHidden' => false,
+			],
+			[
+				'id' => 'IM',
+				'isHidden' => false,
+			],
 		];
-		$config[] = [
-			'id' => 'IM',
-			'isHidden' => false,
-		];
-
-		return $config;
 	}
 
 	protected function collectIdentifiers(): array
 	{
 		$identifiers = [$this->itemIdentifier];
-
-		// A client item is its own client: building Company/Contact relations for it would ask for a
-		// self-relation, which RelationIdentifier rejects. Deliberately duplicates the isClientEnabled()
-		// gate below, so the component stays safe if that flag changes again.
-		if (Service\Communication\Utils\Common::isClientEntityTypeId($this->itemIdentifier->getEntityTypeId()))
-		{
-			return $identifiers;
-		}
 
 		$factory = Service\Container::getInstance()->getFactory($this->itemIdentifier->getEntityTypeId());
 		$isClientEnabled = !$factory || ($factory && $factory->isClientEnabled());

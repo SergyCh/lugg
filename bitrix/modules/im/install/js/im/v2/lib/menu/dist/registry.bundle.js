@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, main_core_events, main_popup, ui_system_menu, im_v2_application_core, ui_dialogs_messagebox, im_public, im_v2_const, im_v2_lib_analytics, im_v2_lib_call, im_v2_lib_channel, im_v2_lib_confirm, im_v2_lib_feature, im_v2_lib_folder, im_v2_lib_invite, im_v2_lib_permission, im_v2_lib_utils, im_v2_provider_service_chat, im_v2_provider_service_folder, im_v2_provider_service_recent, im_v2_lib_collab, im_v2_lib_copilot, ui_iconSet_api_core, im_v2_lib_feedback, im_v2_lib_chat, im_v2_lib_entityCreator, im_v2_lib_market, im_v2_lib_message, im_v2_lib_notifier, im_v2_lib_parser, im_v2_lib_promo, im_v2_provider_service_aiTask, im_v2_provider_service_disk, im_v2_provider_service_message, im_v2_provider_service_sticker, im_v2_provider_service_sending) {
+(function (exports, main_core, main_core_events, main_popup, ui_system_menu, im_v2_application_core, ui_dialogs_messagebox, im_public, im_v2_const, im_v2_lib_analytics, im_v2_lib_call, im_v2_lib_channel, im_v2_lib_confirm, im_v2_lib_invite, im_v2_lib_permission, im_v2_lib_utils, im_v2_provider_service_chat, im_v2_provider_service_recent, im_v2_lib_copilot, ui_iconSet_api_core, im_v2_lib_feedback, im_v2_lib_chat, im_v2_lib_entityCreator, im_v2_lib_market, im_v2_lib_message, im_v2_lib_parser, im_v2_lib_promo, im_v2_lib_notifier, im_v2_lib_feature, im_v2_provider_service_disk, im_v2_provider_service_message, im_v2_provider_service_sticker, im_v2_provider_service_sending) {
 	'use strict';
 
 	const EVENT_NAMESPACE = 'BX.Messenger.v2.Lib.Menu';
@@ -96,7 +96,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const MenuSectionCode$2 = {
 		first: 'first',
 		second: 'second'};
-	const FOLDER_SUBMENU_MAX_HEIGHT = 380;
 	class RecentMenu extends BaseMenu {
 		constructor(applicationContext) {
 			super();
@@ -123,7 +122,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				const firstGroupItems = [this.getSendMessageItem(), this.getOpenProfileItem()];
 				return [...this.groupItems(firstGroupItems, MenuSectionCode$2.first), ...this.groupItems(this.getInviteItems(), MenuSectionCode$2.second)];
 			}
-			return [this.getUnreadMessageItem(), this.getPinMessageItem(), this.getAddToFolderItem(), this.getMuteItem(), this.getOpenProfileItem(), this.getChatsWithUserItem(), this.getHideItem(), this.getLeaveItem()];
+			return [this.getUnreadMessageItem(), this.getPinMessageItem(), this.getMuteItem(), this.getOpenProfileItem(), this.getChatsWithUserItem(), this.getHideItem(), this.getLeaveItem()];
 		}
 		getMenuGroups() {
 			if (this.#isInvitationActive()) {
@@ -156,10 +155,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				recentItem,
 				dialogId
 			} = this.context;
-			if (!recentItem || this.isGuestRole()) {
+			if (!recentItem) {
 				return null;
 			}
-			const showReadOption = this.hasCounter();
+			const {
+				chatId
+			} = this.store.getters['chats/get'](dialogId, true);
+			const chatCounter = this.store.getters['counters/getCounterByChatId'](chatId);
+			const childrenCounter = this.store.getters['counters/getChildrenTotalCounter'](chatId);
+			const isChatMarkedUnread = this.store.getters['counters/getUnreadStatus'](chatId);
+			const showReadOption = isChatMarkedUnread || chatCounter > 0 || childrenCounter > 0;
 			return {
 				title: showReadOption ? main_core.Loc.getMessage('IM_LIB_MENU_READ') : main_core.Loc.getMessage('IM_LIB_MENU_UNREAD'),
 				onClick: () => {
@@ -195,26 +200,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			};
 		}
-		getAddToFolderItem() {
-			if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isChatFoldersWebAvailable)) {
-				return null;
-			}
-			const {
-				chatId
-			} = this.store.getters['chats/get'](this.context.dialogId, true);
-			if (!chatId) {
-				return null;
-			}
-			const personalFolders = this.store.getters['recent/folders/getList'].filter(folder => folder.type === im_v2_const.FolderType.personal);
-			const items = personalFolders.length === 0 ? [this.#getCreateFolderMenuItem()] : personalFolders.map(folder => this.#getFolderTargetMenuItem(folder, chatId));
-			return {
-				title: main_core.Loc.getMessage('IM_LIB_MENU_ADD_TO_FOLDER'),
-				subMenu: {
-					items,
-					maxHeight: FOLDER_SUBMENU_MAX_HEIGHT
-				}
-			};
-		}
 		getMuteItem() {
 			const {
 				dialogId
@@ -240,7 +225,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getOpenProfileItem() {
-			if (!this.isUser() || this.isBot() || this.isCurrentUserGuest() || this.isGuest()) {
+			if (!this.isUser() || this.isBot()) {
 				return null;
 			}
 			const profileUri = im_v2_lib_utils.Utils.user.getProfileLink(this.context.dialogId);
@@ -362,15 +347,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const user = this.store.getters['users/get'](this.context.dialogId);
 			return user.type === im_v2_const.UserType.bot;
 		}
-		isGuest() {
-			if (!this.isUser()) {
-				return false;
-			}
-			return this.store.getters['users/isGuest'](this.context.dialogId);
-		}
-		isCurrentUserGuest() {
-			return this.store.getters['users/isGuest'](this.getCurrentUserId());
-		}
 		isChannel() {
 			return im_v2_lib_channel.ChannelManager.isChannel(this.context.dialogId);
 		}
@@ -394,18 +370,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		isChatWithCurrentUser() {
 			return this.getCurrentUserId() === Number.parseInt(this.context.dialogId, 10);
-		}
-		hasCounter() {
-			const {
-				dialogId
-			} = this.context;
-			const {
-				chatId
-			} = this.store.getters['chats/get'](dialogId, true);
-			const chatCounter = this.store.getters['counters/getCounterByChatId'](chatId);
-			const childrenCounter = this.store.getters['counters/getChildrenTotalCounter'](chatId);
-			const isChatMarkedUnread = this.store.getters['counters/getUnreadStatus'](chatId);
-			return isChatMarkedUnread || chatCounter > 0 || childrenCounter > 0;
 		}
 		#leaveChat() {
 			const canLeaveChat = this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.leave, this.context.dialogId);
@@ -452,8 +416,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const isInvitation = this.#isInvitationActive();
 			const isFakeUser = recentItem.isFakeElement;
 			const isAiAssistantBot = this.store.getters['users/bots/isAiAssistant'](dialogId);
-			const isGuest = this.store.getters['users/isGuest'](im_v2_application_core.Core.getUserId());
-			return !isInvitation && !isFakeUser && !isAiAssistantBot && !isGuest;
+			return !isInvitation && !isFakeUser && !isAiAssistantBot;
 		}
 		#getRecentItem() {
 			return this.context.recentItem || this.store.getters['recent/get'](this.context.dialogId);
@@ -476,55 +439,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return recentItem.invitation.canResend;
 		}
-		#getCreateFolderMenuItem() {
-			return {
-				title: main_core.Loc.getMessage('IM_LIB_MENU_CREATE_FOLDER'),
-				onClick: () => {
-					im_v2_lib_folder.FolderManager.startCreation();
-					this.menuInstance.close();
-				}
-			};
-		}
-		#getFolderTargetMenuItem(folder, chatId) {
-			const {
-				definition: {
-					chats
-				}
-			} = folder;
-			if (chats.some(chat => chat.chatId === chatId)) {
-				return this.#getSelectedFolderMenuItem(folder);
-			}
-			if (chats.length >= im_v2_lib_folder.FolderManager.getMaxChatsPerFolder()) {
-				return this.#getFullFolderMenuItem(folder);
-			}
-			return this.#getAvailableFolderMenuItem(folder, chatId);
-		}
-		#getSelectedFolderMenuItem(folder) {
-			return {
-				title: folder.title,
-				isSelected: true,
-				design: ui_system_menu.MenuItemDesign.Disabled
-			};
-		}
-		#getFullFolderMenuItem(folder) {
-			return {
-				title: folder.title,
-				design: ui_system_menu.MenuItemDesign.Disabled,
-				subtitle: main_core.Loc.getMessage('IM_LIB_MENU_FOLDER_FULL')
-			};
-		}
-		#getAvailableFolderMenuItem(folder, chatId) {
-			return {
-				title: folder.title,
-				onClick: () => {
-					void new im_v2_provider_service_folder.FolderService().addChats(folder.id, [{
-						chatId,
-						dialogId: this.context.dialogId
-					}]);
-					this.menuInstance.close();
-				}
-			};
-		}
 	}
 
 	class UserMenu extends BaseMenu {
@@ -545,7 +459,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				title: this.#getKickItemText(),
 				onClick: async () => {
-					const userChoice = await im_v2_lib_confirm.showKickUserConfirm(this.context.dialog.dialogId, this.context.user.id);
+					const userChoice = await im_v2_lib_confirm.showKickUserConfirm(this.context.dialog.dialogId);
 					if (userChoice !== true) {
 						return;
 					}
@@ -578,7 +492,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getProfileItem() {
-			if (this.isBot() || this.isGuest() || this.isCurrentUserGuest()) {
+			if (this.isBot()) {
 				return null;
 			}
 			const profileUri = im_v2_lib_utils.Utils.user.getProfileLink(this.context.user.id);
@@ -598,15 +512,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		isBot() {
 			return this.context.user.type === im_v2_const.UserType.bot;
 		}
-		isGuest() {
-			return this.store.getters['users/isGuest'](this.context.user.id);
-		}
-		isCurrentUserGuest() {
-			return this.store.getters['users/isGuest'](this.getCurrentUserId());
-		}
 		#getKickItemText() {
 			if (this.isCollabChat()) {
-				return im_v2_lib_collab.CollabManager.getKickUserText();
+				return main_core.Loc.getMessage('IM_LIB_MENU_USER_KICK_FROM_COLLAB');
 			}
 			return main_core.Loc.getMessage('IM_LIB_MENU_USER_KICK_FROM_CHAT');
 		}
@@ -650,7 +558,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getMenuItems() {
-			const firstGroupItems = [this.getReplyItem(), this.getCopyItem(), this.getEditItem(), this.getDownloadFileItem(), this.getForwardItem(), this.getAskCopilotItem(), this.getCreateAiTaskItem(), this.isAiTaskFromMessageAvailable() ? null : this.getCreateTaskItem(), ...this.getAdditionalItems()];
+			const firstGroupItems = [this.getReplyItem(), this.getCopyItem(), this.getEditItem(), this.getDownloadFileItem(), this.getForwardItem(), this.getAskCopilotItem(), this.getCreateTaskItem(), ...this.getAdditionalItems()];
 			const secondGroupItems = [this.getDeleteItem(), this.getSelectItem()];
 			return [...this.groupItems(firstGroupItems, MenuSectionCode$1.first), ...this.groupItems(secondGroupItems, MenuSectionCode$1.second)];
 		}
@@ -839,7 +747,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getCreateTaskItem() {
-			if (this.isDeletedMessage() || this.#isStickerMessage() || this.#isCurrentUserGuest()) {
+			if (this.isDeletedMessage() || this.#isStickerMessage()) {
 				return null;
 			}
 			return {
@@ -852,36 +760,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			};
 		}
-		isAiTaskFromMessageAvailable() {
-			return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAiTaskFromMessageAvailable);
-		}
-		getCreateAiTaskItem() {
-			if (!this.isAiTaskFromMessageAvailable()) {
-				return null;
-			}
-			if (this.isDeletedMessage() || this.#isStickerMessage() || this.#isSystemMessage() || this.#isCurrentUserGuest()) {
-				return null;
-			}
-			if (im_v2_lib_channel.ChannelManager.isChannel(this.context.dialogId)) {
-				return null;
-			}
-			const isBGPTv2 = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available);
-			return {
-				title: main_core.Loc.getMessage('IM_LIB_MENU_CREATE_AI_TASK'),
-				icon: ui_iconSet_api_core.Outline.AI_STARS,
-				design: isBGPTv2 ? ui_system_menu.MenuItemDesign.BitrixGPT : ui_system_menu.MenuItemDesign.Copilot,
-				onClick: () => {
-					im_v2_lib_analytics.Analytics.getInstance().messageContextMenu.onCreateTask(this.context.dialogId);
-					const messageId = this.context.id;
-					const chatId = this.context.chatId;
-					void new im_v2_provider_service_aiTask.AiTaskService().createForMessage(messageId, {
-						chatId
-					});
-				}
-			};
-		}
 		getCreateMeetingItem() {
-			if (this.isDeletedMessage() || this.#isStickerMessage() || this.#isCurrentUserGuest()) {
+			if (this.isDeletedMessage() || this.#isStickerMessage()) {
 				return null;
 			}
 			return {
@@ -928,13 +808,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const title = main_core.Loc.getMessage('IM_DIALOG_CHAT_MENU_ASK_COPILOT_MSGVER_1', {
 				'#COPILOT_NAME#': new im_v2_lib_copilot.CopilotManager().getName()
 			});
-			const isBGPTv2 = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available);
-			const icon = isBGPTv2 ? ui_iconSet_api_core.Outline.BITRIX_GPT : ui_iconSet_api_core.Outline.COPILOT;
-			const design = isBGPTv2 ? ui_system_menu.MenuItemDesign.BitrixGPT : ui_system_menu.MenuItemDesign.Copilot;
 			return {
 				title,
-				icon,
-				design,
+				icon: ui_iconSet_api_core.Outline.COPILOT,
+				design: ui_system_menu.MenuItemDesign.Copilot,
 				onClick: () => {
 					im_v2_lib_analytics.Analytics.getInstance().messageContextMenu.onAskCopilot(this.context.dialogId);
 					this.emitter.emit(im_v2_const.EventType.textarea.insertMention, {
@@ -954,9 +831,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return null;
 			}
 			const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
-			const canDeleteOwn = !this.isOwnMessage() || permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.deleteOwnMessage, this.context.dialogId);
-			const canDeleteOthers = this.isOwnMessage() || permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.deleteOthersMessage, this.context.dialogId);
-			if (!canDeleteOwn || !canDeleteOthers) {
+			const canDeleteOthersMessage = permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.deleteOthersMessage, this.context.dialogId);
+			if (!this.isOwnMessage() && !canDeleteOthersMessage) {
 				return null;
 			}
 			return {
@@ -1030,7 +906,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return items;
 		}
 		getNestedItems() {
-			const firstGroupItems = [this.getPinItem(), this.getCopyLinkItem(), this.getCopyFileItem(), this.getMarkItem(), this.getFavoriteItem(), this.getSaveToDiskItem(), this.isAiTaskFromMessageAvailable() ? this.getCreateTaskItem() : null, this.getCreateMeetingItem()];
+			const firstGroupItems = [this.getPinItem(), this.getCopyLinkItem(), this.getCopyFileItem(), this.getMarkItem(), this.getFavoriteItem(), this.getSaveToDiskItem(), this.getCreateMeetingItem()];
 			return [...this.groupItems(firstGroupItems, NestedMenuSectionCode.first), ...this.groupItems(this.getMarketItems(), NestedMenuSectionCode.second)];
 		}
 		isOwnMessage() {
@@ -1050,11 +926,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.send, this.context.dialogId);
 		}
 		#isStickerMessage() {
-			// A network sticker has no local pack, so it never gets a record in the sticker store.
-			return this.store.getters['stickers/messages/isSticker'](this.context.id) || this.context.componentId === im_v2_const.MessageComponent.NetworkStickerMessage;
-		}
-		#isSystemMessage() {
-			return this.context.authorId === 0;
+			return this.store.getters['stickers/messages/isSticker'](this.context.id);
 		}
 		#needNestedMenu(additionalItems) {
 			const NESTED_MENU_MIN_ITEMS = 3;
@@ -1142,18 +1014,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const pins = this.store.getters['messages/pin/getPinned'](this.context.chatId);
 			return pins.length >= this.maxPins;
 		}
-		#isCurrentUserGuest() {
-			return this.store.getters['users/isGuest'](this.getCurrentUserId());
-		}
 	}
 
 	class AiAssistantMessageMenu extends MessageMenu {
 		getMenuItems() {
-			const firstGroupItems = [this.getCopyItem(), this.getDownloadFileItem(), this.getForwardItem(), this.getCreateAiTaskItem(), this.isAiTaskFromMessageAvailable() ? null : this.getCreateTaskItem(), ...this.getAdditionalItems()];
+			const firstGroupItems = [this.getCopyItem(), this.getDownloadFileItem(), this.getForwardItem(), this.getCreateTaskItem(), ...this.getAdditionalItems()];
 			return this.groupItems(firstGroupItems, MenuSectionCode$1.first);
 		}
 		getNestedItems() {
-			const firstGroupItems = [this.getCopyFileItem(), this.getMarkItem(), this.getFavoriteItem(), this.getSaveToDiskItem(), this.isAiTaskFromMessageAvailable() ? this.getCreateTaskItem() : null, this.getCreateMeetingItem()];
+			const firstGroupItems = [this.getCopyFileItem(), this.getMarkItem(), this.getFavoriteItem(), this.getSaveToDiskItem(), this.getCreateMeetingItem()];
 			return [...this.groupItems(firstGroupItems, NestedMenuSectionCode.first), ...this.groupItems([this.getSendFeedbackItem()], NestedMenuSectionCode.second), ...this.groupItems(this.getMarketItems(), NestedMenuSectionCode.third)];
 		}
 		getNestedMenuGroups() {
@@ -1246,15 +1115,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	class CopilotMessageMenu extends MessageMenu {
 		getMenuItems() {
-			const firstGroupItems = [this.getCopyItem(), this.getMarkItem(), this.getFavoriteItem(), this.getForwardItem(), this.getCreateAiTaskItem(), this.getSendFeedbackItem()];
-			const secondGroupItems = [this.getSelectItem()];
+			const firstGroupItems = [this.getCopyItem(), this.getMarkItem(), this.getFavoriteItem(), this.getForwardItem(), this.getSendFeedbackItem()];
+			const secondGroupItems = [this.getDeleteItem(), this.getSelectItem()];
 			return [...this.groupItems(firstGroupItems, MenuSectionCode$1.first), ...this.groupItems(secondGroupItems, MenuSectionCode$1.second)];
-		}
-		getSelectItem() {
-			if (this.store.getters['copilot/isChatOpenedInWidget'](this.context.dialogId)) {
-				return null;
-			}
-			return super.getSelectItem();
 		}
 		getSendFeedbackItem() {
 			const copilotManager = new im_v2_lib_copilot.CopilotManager();
@@ -1273,7 +1136,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		async #openForm() {
 			void new im_v2_lib_feedback.FeedbackManager().openCopilotForm({
 				userCounter: this.#getUserCounter(),
-				message: this.context
+				text: this.context.text
 			});
 		}
 		#getUserCounter() {
@@ -1284,8 +1147,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	class TaskCommentsMessageMenu extends MessageMenu {
 		getMenuItems() {
-			const firstGroupItems = [this.getReplyItem(), this.getCopyItem(), this.getEditItem(), this.getDownloadFileItem(), this.getForwardItem(), this.getAskCopilotItem(), this.getCreateTaskItem(), this.getAddResultItem(), this.getRemoveResultItem(), ...this.getAdditionalItems()];
-			const secondGroupItems = [this.getDeleteItem(), this.getSelectItem()];
+			const firstGroupItems = [this.getReplyItem(), this.getCopyItem(), this.getEditItem(), this.getDownloadFileItem(), this.getAskCopilotItem(), this.getCreateTaskItem(), this.getAddResultItem(), this.getRemoveResultItem(), ...this.getAdditionalItems()];
+			const secondGroupItems = [this.getDeleteItem()];
 			return [...this.groupItems(firstGroupItems, MenuSectionCode$1.first), ...this.groupItems(secondGroupItems, MenuSectionCode$1.second)];
 		}
 		getNestedItems() {
@@ -1571,30 +1434,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				title: main_core.Loc.getMessage('IM_LIB_MENU_SEND_STICKER'),
 				icon: ui_iconSet_api_core.Outline.SEND,
-				onClick: async () => {
+				onClick: () => {
 					this.emit(StickerMenu.events.closeParentPopup);
-
-					// draft is loaded lazily so the shared menu bundle does not pull it (and ui.dexie) eagerly
-					const {
-						DraftManager
-					} = await main_core.Runtime.loadExtension('im.v2.lib.draft');
-					const draft = DraftManager.getInstance().drafts[this.context.dialogId] ?? {};
-					const isReplyWithMediaAvailable = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isReplyWithMediaAvailable);
-					const replyId = isReplyWithMediaAvailable && draft.panelType === im_v2_const.TextareaPanelType.reply ? draft.panelContext?.messageId : undefined;
 					void im_v2_provider_service_sending.SendingService.getInstance().sendMessageWithSticker({
 						dialogId: this.context.dialogId,
 						stickerParams: {
 							id: this.context.sticker.id,
 							packId: this.context.sticker.packId,
 							packType: this.context.sticker.packType
-						},
-						replyId
+						}
 					});
-					if (replyId > 0) {
-						main_core_events.EventEmitter.emit(im_v2_const.EventType.textarea.closePanel, {
-							dialogId: this.context.dialogId
-						});
-					}
 				}
 			};
 		}
@@ -1658,5 +1507,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.TaskCommentsMessageMenu = TaskCommentsMessageMenu;
 	exports.UserMenu = UserMenu;
 
-})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Event, BX.Main, BX.UI.System, BX.Messenger.v2.Application, BX.UI.Dialogs, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Provider.Service, BX.Messenger.v2.Service);
+})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Event, BX.Main, BX.UI.System, BX.Messenger.v2.Application, BX.UI.Dialogs, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Provider.Service, BX.Messenger.v2.Service);
 //# sourceMappingURL=registry.bundle.js.map

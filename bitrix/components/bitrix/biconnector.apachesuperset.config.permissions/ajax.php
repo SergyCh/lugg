@@ -14,10 +14,10 @@ use Bitrix\BIConnector\Access\Service\RolePermissionService;
 use Bitrix\BIConnector\Analytics\AnalyticsManager;
 use Bitrix\BIConnector\Internal\Integration\Im\DashboardDiscussionChatAccessSyncScheduler;
 use Bitrix\BIConnector\Superset\ActionFilter\BIConstructorAccess;
-use Bitrix\BIConnector\Superset\Error\UserFacingError;
 use Bitrix\Bitrix24\Feature;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\Error;
 use Bitrix\Main\Result;
 
 if (!Bitrix\Main\Loader::includeModule('biconnector'))
@@ -54,8 +54,7 @@ class ApacheSupersetConfigPermissionsAjaxController extends \Bitrix\Main\Engine\
 	{
 		if (!$this->checkEditPermissions())
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_APACHESUPERSET_CONFIG_PERMISSIONS_ACCESS_DENIED');
-			$this->errorCollection[] = new UserFacingError($errorMessage);
+			$this->errorCollection[] = new Error(Loc::getMessage('BICONNECTOR_APACHESUPERSET_CONFIG_PERMISSIONS_ACCESS_DENIED'));
 
 			return null;
 		}
@@ -128,8 +127,7 @@ class ApacheSupersetConfigPermissionsAjaxController extends \Bitrix\Main\Engine\
 			}
 			catch (\Bitrix\Main\DB\SqlQueryException)
 			{
-				$errorMessage = Loc::getMessage('BICONNECTOR_APACHESUPERSET_CONFIG_ROLE_DELETE_DB_ERROR');
-				$result->addError(new UserFacingError($errorMessage));
+				$result->addError(new Error(Loc::getMessage('BICONNECTOR_APACHESUPERSET_CONFIG_ROLE_DELETE_DB_ERROR')));
 
 				return $result;
 			}
@@ -146,8 +144,7 @@ class ApacheSupersetConfigPermissionsAjaxController extends \Bitrix\Main\Engine\
 	{
 		if (!$this->checkEditPermissions())
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_APACHESUPERSET_CONFIG_PERMISSIONS_ACCESS_DENIED');
-			$this->errorCollection[] = new UserFacingError($errorMessage);
+			$this->errorCollection[] = new Error(Loc::getMessage('BICONNECTOR_APACHESUPERSET_CONFIG_PERMISSIONS_ACCESS_DENIED'));
 
 			return null;
 		}

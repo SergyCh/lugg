@@ -148,7 +148,7 @@ class PostSocnetRightsTable extends Entity\DataManager
 							"    SELECT ".LogTable::getTableName().".ID".
 							"    FROM ".LogTable::getTableName().
 							"    WHERE ".LogTable::getTableName().".EVENT_ID IN ('".implode("', '", \Bitrix\Blog\Integration\Socialnetwork\Log::getEventIdList())."')".
-							"    AND (".LogRightTable::getTableName().".GROUP_CODE = 'SG".$groupId."' OR ".LogRightTable::getTableName().".GROUP_CODE LIKE 'SG".$groupId."\\_%')".
+							"    AND ".LogRightTable::getTableName().".GROUP_CODE LIKE 'SG".$groupId."%'".
 							");";
 					}
 					else
@@ -156,7 +156,7 @@ class PostSocnetRightsTable extends Entity\DataManager
 						$sql = "DELETE ".LogRightTable::getTableName()." ".
 							"FROM ".LogRightTable::getTableName()." ".
 							"INNER JOIN ".LogTable::getTableName()." ON ".LogTable::getTableName().".ID = ".LogRightTable::getTableName().".LOG_ID AND ".LogTable::getTableName().".EVENT_ID IN ('".implode("', '", \Bitrix\Blog\Integration\Socialnetwork\Log::getEventIdList())."') ".
-							"WHERE (GROUP_CODE = 'SG".$groupId."' OR GROUP_CODE LIKE 'SG".$groupId."\\_%')";
+							"WHERE GROUP_CODE LIKE 'SG".$groupId."%'";
 					}
 
 					try
@@ -178,7 +178,7 @@ class PostSocnetRightsTable extends Entity\DataManager
 							"    SELECT ".LogTable::getTableName().".ID".
 							"    FROM ".LogTable::getTableName().
 							"    WHERE ".LogTable::getTableName().".EVENT_ID IN ('".implode("', '", \Bitrix\Blog\Integration\Socialnetwork\Log::getEventIdList())."')".
-							"    AND ".LogRightTable::getTableName().".GROUP_CODE LIKE 'OSG".$groupId."\\_%'".
+							"    AND ".LogRightTable::getTableName().".GROUP_CODE LIKE 'OSG".$groupId."%'".
 							");";
 					}
 					else
@@ -186,7 +186,7 @@ class PostSocnetRightsTable extends Entity\DataManager
 						$sql = "DELETE ".LogRightTable::getTableName()." ".
 							"FROM ".LogRightTable::getTableName()." ".
 							"INNER JOIN ".LogTable::getTableName()." ON ".LogTable::getTableName().".ID = ".LogRightTable::getTableName().".LOG_ID AND ".LogTable::getTableName().".EVENT_ID IN ('".implode("', '", \Bitrix\Blog\Integration\Socialnetwork\Log::getEventIdList())."') ".
-							"WHERE GROUP_CODE LIKE 'OSG".$groupId."\\_%'";
+							"WHERE GROUP_CODE LIKE 'OSG".$groupId."%'";
 					}
 
 					try
@@ -201,12 +201,11 @@ class PostSocnetRightsTable extends Entity\DataManager
 
 				if ($queryRes)
 				{
-					$sql = ($connection->getType() === 'pgsql' ? "INSERT INTO " : "INSERT IGNORE INTO ").LogRightTable::getTableName()." (LOG_ID, GROUP_CODE, LOG_UPDATE) ".
+					$sql = "INSERT INTO ".LogRightTable::getTableName()." (LOG_ID, GROUP_CODE, LOG_UPDATE) ".
 						"SELECT SL.ID, BSR.ENTITY, SL.LOG_UPDATE ".
 						"FROM ".LogTable::getTableName()." SL ".
-						"INNER JOIN ".self::getTableName()." BSR ON BSR.POST_ID = SL.SOURCE_ID AND (BSR.ENTITY = 'SG".$groupId."' OR BSR.ENTITY LIKE 'SG".$groupId."\\_%' OR BSR.ENTITY LIKE 'OSG".$groupId."\\_%') ".
-						"WHERE SL.EVENT_ID IN ('".implode("', '", \Bitrix\Blog\Integration\Socialnetwork\Log::getEventIdList())."')".
-						($connection->getType() === 'pgsql' ? " ON CONFLICT DO NOTHING" : "");
+						"INNER JOIN ".self::getTableName()." BSR ON BSR.POST_ID = SL.SOURCE_ID AND (BSR.ENTITY LIKE 'SG".$groupId."%' OR BSR.ENTITY LIKE 'OSG".$groupId."%') ".
+						"WHERE SL.EVENT_ID IN ('".implode("', '", \Bitrix\Blog\Integration\Socialnetwork\Log::getEventIdList())."')";
 
 					try
 					{

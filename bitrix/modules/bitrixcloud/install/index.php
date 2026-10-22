@@ -1,6 +1,7 @@
 <?php
 IncludeModuleLangFile(__FILE__);
 /** @var CMain $APPLICATION */
+/** @var CDatabase $DB */
 if (class_exists('bitrixcloud'))
 {
 	return;
@@ -19,13 +20,10 @@ class bitrixcloud extends CModule
 
 	public function __construct()
 	{
-		/** @var array{VERSION: string, VERSION_DATE: string} $arModuleVersion */
 		$arModuleVersion = [];
 		include __DIR__ . '/version.php';
-
 		$this->MODULE_VERSION = $arModuleVersion['VERSION'];
 		$this->MODULE_VERSION_DATE = $arModuleVersion['VERSION_DATE'];
-
 		$this->MODULE_NAME = GetMessage('BCL_MODULE_NAME');
 		$this->MODULE_DESCRIPTION = GetMessage('BCL_MODULE_DESCRIPTION_2');
 	}
@@ -52,39 +50,50 @@ class bitrixcloud extends CModule
 
 	public function InstallDB($arParams = [])
 	{
-		global $APPLICATION;
+		global $DB, $APPLICATION;
+		$connection = \Bitrix\Main\Application::getConnection();
 		$this->errors = false;
 
-		$migrationResult = $this->installMigrations();
-		if (!$migrationResult->isSuccess())
+		if (!$DB->TableExists('b_bitrixcloud_option'))
 		{
-			$this->errors = $migrationResult->getErrorMessages();
+			$this->errors = $DB->RunSQLBatch($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/bitrixcloud/install/db/' . $connection->getType() . '/install.sql');
+		}
+
+		if ($this->errors !== false)
+		{
 			$APPLICATION->ThrowException(implode('<br>', $this->errors));
 			return false;
 		}
 
 		$this->InstallTasks();
 		RegisterModule('bitrixcloud');
+		RegisterModuleDependences('main', 'OnAdminInformerInsertItems', 'bitrixcloud', 'CBitrixCloudBackup', 'OnAdminInformerInsertItems');
+		RegisterModuleDependences('mobileapp', 'OnBeforeAdminMobileMenuBuild', 'bitrixcloud', 'CBitrixCloudMobile', 'OnBeforeAdminMobileMenuBuild');
 
 		return true;
 	}
 
 	public function UnInstallDB($arParams = [])
 	{
-		global $APPLICATION;
+		global $DB, $APPLICATION;
+		$connection = \Bitrix\Main\Application::getConnection();
 		$this->errors = false;
 
-		$dropTables = !array_key_exists('save_tables', $arParams) || $arParams['save_tables'] != 'Y';
+		UnRegisterModuleDependences('main', 'OnAdminInformerInsertItems', 'bitrixcloud', 'CBitrixCloudBackup', 'OnAdminInformerInsertItems');
+		UnRegisterModuleDependences('mobileapp', 'OnBeforeAdminMobileMenuBuild', 'bitrixcloud', 'CBitrixCloudMobile', 'OnBeforeAdminMobileMenuBuild');
 
-		$migrationResult = $this->uninstallMigrations($dropTables);
-		if (!$migrationResult->isSuccess())
+		if (!array_key_exists('save_tables', $arParams) || $arParams['save_tables'] != 'Y')
 		{
-			$this->errors = $migrationResult->getErrorMessages();
-			$APPLICATION->ThrowException(implode('<br>', $this->errors));
-			return false;
+			$this->errors = $DB->RunSQLBatch($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/bitrixcloud/install/db/' . $connection->getType() . '/uninstall.sql');
 		}
 
 		UnRegisterModule('bitrixcloud');
+
+		if ($this->errors !== false)
+		{
+			$APPLICATION->ThrowException(implode('<br>', $this->errors));
+			return false;
+		}
 
 		return true;
 	}

@@ -1,5 +1,6 @@
 <?php
 
+use Bitrix\Disk\Document\Contract\FileCreatable;
 use Bitrix\Disk\Document\Flipchart\Configuration;
 use Bitrix\Disk\Document\LocalDocumentController;
 use Bitrix\Disk\Driver;
@@ -30,13 +31,16 @@ $documentHandlers = [];
 $canCreateDocuments = \Bitrix\Disk\Configuration::canCreateFileByCloud();
 if ($canCreateDocuments)
 {
-	foreach ($handlersManager->getHandlersForCreatingFile() as $handler)
+	foreach ($handlersManager->getHandlers() as $handler)
 	{
-		$documentHandlers[$handler::getCode()] = [
-			'code' => $handler::getCode(),
-			'name' => $handler::getName(),
-			'supportsUnifiedLink' => $handler->supportsUnifiedLink(),
-		];
+		if ($handler instanceof FileCreatable)
+		{
+			$documentHandlers[$handler::getCode()] = [
+				'code' => $handler::getCode(),
+				'name' => $handler::getName(),
+				'supportsUnifiedLink' => $handler->supportsUnifiedLink(),
+			];
+		}
 	}
 
 	$documentHandlers[LocalDocumentController::getCode()] = [
@@ -54,22 +58,19 @@ return [
 	'js' => 'dist/disk.uploader.uf-file.bundle.js',
 	'css' => 'dist/disk.uploader.uf-file.bundle.css',
 	'rel' => [
-		'disk.disk-picker',
-		'disk.document',
-		'main.core',
+		'ui.uploader.vue',
+		'ui.uploader.tile-widget',
 		'main.core.events',
-		'main.popup',
 		'ui.buttons',
-		'ui.icon-set.api.core',
-		'ui.icon-set.api.vue',
-		'ui.icon-set.outline',
-		'ui.icons.generator',
 		'ui.info-helper',
+		'disk.document',
+		'ui.vue3.components.rich-loc',
+		'main.core',
 		'ui.system.menu',
 		'ui.uploader.core',
-		'ui.uploader.tile-widget',
-		'ui.uploader.vue',
-		'ui.vue3.components.rich-loc',
+		'ui.icons.generator',
+		'ui.icon-set.api.core',
+		'ui.icon-set.outline',
 	],
 	'skip_core' => false,
 	'settings' => [

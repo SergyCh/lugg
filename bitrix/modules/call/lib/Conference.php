@@ -155,9 +155,9 @@ class Conference
 		{
 			return self::BROADCAST_USER_LIMIT;
 		}
-		else if (\Bitrix\Call\Settings::isCallServerEnabled())
+		else if (Call::isCallServerEnabled())
 		{
-			return \Bitrix\Call\Settings::getMaxCallServerParticipants();
+			return Call::getMaxCallServerParticipants();
 		}
 		else
 		{
@@ -941,7 +941,7 @@ class Conference
 			\Bitrix\Main\Loader::includeModule('im')
 			&& \Bitrix\Main\Loader::includeModule('pull')
 			&& \CPullOptions::GetPublishWebEnabled()
-			&& \Bitrix\Call\Settings::isCallServerEnabled()
+			&& Call::isCallServerEnabled()
 		);
 	}
 }

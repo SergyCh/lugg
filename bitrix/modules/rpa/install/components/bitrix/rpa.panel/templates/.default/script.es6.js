@@ -189,7 +189,7 @@ class PanelItem extends BX.TileGrid.Item
 					if(Type.isPlainObject(data) && data.typeId && data.typeId > 0)
 					{
 						//this.gridTile.appendItem(data);
-						Ajax.runAction('rpa.Type.delete', {
+						Ajax.runAction('rpa.type.delete', {
 							data: {
 								id: data.typeId,
 							}
@@ -346,7 +346,7 @@ class PanelItem extends BX.TileGrid.Item
 				resolve();
 			}
 			this.gridTile.getLoader().show();
-			Ajax.runAction('rpa.Type.delete', {
+			Ajax.runAction('rpa.type.delete', {
 				analyticsLabel: 'rpaPanelDeleteType',
 				data: {
 					id: this.typeId,

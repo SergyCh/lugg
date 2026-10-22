@@ -6,10 +6,8 @@ jn.define('im/messenger/controller/dialog/lib/assistant-button-manager/src/butto
 	const { MCPSelector } = require('ai/mcp-selector');
 	const { withCurrentDomain } = require('utils/url');
 
-	const { DialogWidgetType } = require('im/messenger/const');
 	const { MCPButton } = require('im/messenger/controller/dialog/lib/assistant-button-manager/src/const/buttons');
-	const { AssistantButtonType, AssistantButtonDesign } = require('im/messenger/controller/dialog/lib/assistant-button-manager/src/const/type');
-	const { Feature } = require('im/messenger/lib/feature');
+	const { AssistantButtonDesign } = require('im/messenger/controller/dialog/lib/assistant-button-manager/src/const/type');
 	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
 	const { ChatService } = require('im/messenger/provider/services/chat');
 
@@ -24,9 +22,6 @@ jn.define('im/messenger/controller/dialog/lib/assistant-button-manager/src/butto
 		/** @type {DialogId} */
 		#dialogId;
 
-		/** @type {string} */
-		#dialogType;
-
 		/** @type {Object} */
 		#view;
 
@@ -36,60 +31,18 @@ jn.define('im/messenger/controller/dialog/lib/assistant-button-manager/src/butto
 		/** @type {number|null} */
 		#selectedAuthId = null;
 
-		/** @type {string|null} */
-		#selectedAuthName = null;
-
-		/** @type {(buttonType?: string, isActive?: boolean) => void} */
+		/** @type {() => void} */
 		#onActiveStateChange = () => {};
-
-		/** @type {?AssistantButton} */
-		#currentButton = null;
 
 		/**
 		 * @param {DialogLocator} dialogLocator
-		 * @param {string} dialogType
-		 * @param {(buttonType?: string, isActive?: boolean) => void} [onActiveStateChange]
+		 * @param {() => void} [onActiveStateChange]
 		 */
-		constructor({ dialogLocator, dialogType, onActiveStateChange })
+		constructor({ dialogLocator, onActiveStateChange })
 		{
 			this.#dialogId = dialogLocator.get('dialogId');
-			this.#dialogType = dialogType;
 			this.#view = dialogLocator.get('view');
 			this.#onActiveStateChange = Type.isFunction(onActiveStateChange) ? onActiveStateChange : (() => {});
-		}
-
-		/**
-		 * @returns {Promise<boolean>}
-		 */
-		async canShow()
-		{
-			if (this.#dialogType === DialogWidgetType.copilot)
-			{
-				return Feature.isCopilotMCPButtonAvailable;
-			}
-
-			if (this.#dialogType === DialogWidgetType.aiAssistant)
-			{
-				return Feature.isAiAssistantMCPSelectorAvailable;
-			}
-
-			return false;
-		}
-
-		/**
-		 * @returns {AssistantButton}
-		 */
-		buildButton()
-		{
-			return { ...MCPButton };
-		}
-
-		/**
-		 * @returns {AssistantButton}
-		 */
-		buildCurrentButton()
-		{
-			return this.#currentButton ?? this.buildButton();
 		}
 
 		/**
@@ -106,14 +59,6 @@ jn.define('im/messenger/controller/dialog/lib/assistant-button-manager/src/butto
 		get selectedAuthId()
 		{
 			return this.#selectedAuthId;
-		}
-
-		/**
-		 * @returns {string|null}
-		 */
-		get selectedAuthName()
-		{
-			return this.#selectedAuthName;
 		}
 
 		/**
@@ -162,39 +107,26 @@ jn.define('im/messenger/controller/dialog/lib/assistant-button-manager/src/butto
 				};
 
 				this.#selectedAuthId = selectedAuth.id;
-				this.#selectedAuthName = selectedAuth.name ?? null;
-				await this.#applyButton(MCPButtonIntegrated);
+				await this.#view.textField.updateAssistantButton(MCPButton.id, MCPButtonIntegrated);
 				void this.#sendSelectionHint(this.#selectedAuthId);
 
-				this.#onActiveStateChange(AssistantButtonType.mcp, true);
+				this.#onActiveStateChange();
 
 				return;
 			}
 
 			this.#selectedAuthId = null;
-			this.#selectedAuthName = null;
-			await this.#applyButton({ ...MCPButton });
+			await this.#view.textField.updateAssistantButton(MCPButton.id, MCPButton);
 
-			this.#onActiveStateChange(AssistantButtonType.mcp, false);
+			this.#onActiveStateChange();
 		};
-
-		/**
-		 * @param {AssistantButton} button
-		 * @returns {Promise<any>}
-		 */
-		#applyButton(button)
-		{
-			this.#currentButton = button;
-
-			return this.#view.textField.updateAssistantButton(button.id, button);
-		}
 
 		/**
 		 * @param {MCPAuth['id']} selectedAuthId
 		 */
 		async #sendSelectionHint(selectedAuthId)
 		{
-			await new ChatService().botService.sendAiAssistantMCPSelection(selectedAuthId, this.#dialogId);
+			await new ChatService().botService.sendAiAssistantMCPSelection(selectedAuthId);
 		}
 	}
 

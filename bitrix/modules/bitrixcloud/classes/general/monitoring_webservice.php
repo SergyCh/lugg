@@ -11,7 +11,7 @@ class CBitrixCloudMonitoringWebService extends CBitrixCloudWebService
 	/**
 	 * Returns URL to backup webservice
 	 *
-	 * @param array $arParams
+	 * @param array[string]string $arParams
 	 * @return string
 	 *
 	 */
@@ -83,7 +83,7 @@ class CBitrixCloudMonitoringWebService extends CBitrixCloudWebService
 
 	/**
 	 *
-	 * @return void
+	 * @return CDataXML
 	 * @throws CBitrixCloudException
 	 */
 	public function actionStart($domain, $is_https, $language_id, $emails, $tests)
@@ -123,10 +123,12 @@ class CBitrixCloudMonitoringWebService extends CBitrixCloudWebService
 		$devices = $option->getArrayValue();
 		foreach ($devices as $domain_device)
 		{
-			list ($myDomain, $myDevice) = explode('|', $domain_device, 2);
-			if ($myDomain === $domain)
+			if (list ($myDomain, $myDevice) = explode('|', $domain_device, 2))
 			{
-				$this->addStr .= '&ar_devices[]=' . urlencode($myDevice);
+				if ($myDomain === $domain)
+				{
+					$this->addStr .= '&ar_devices[]=' . urlencode($myDevice);
+				}
 			}
 		}
 
@@ -154,13 +156,8 @@ class CBitrixCloudMonitoringWebService extends CBitrixCloudWebService
 	 * @return CDataXML
 	 * @throws CBitrixCloudException
 	 */
-	public function actionGetInfo($interval = false)
+	public function actionGetInfo()
 	{
-		if ($interval === false)
-		{
-			$interval = COption::GetOptionString('bitrixcloud', 'monitoring_interval');
-		}
-
 		$this->addStr = '';
 		$this->addParams = [
 			'lang' => LANGUAGE_ID,

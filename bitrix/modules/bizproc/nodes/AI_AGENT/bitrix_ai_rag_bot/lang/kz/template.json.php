@@ -1,10 +1,4 @@
 <?php
-$MESS["BITRIX_AI_RAG_BOT_AIAGENTRESTARTTRIGGER_TITLE"] = "Агентті қайта іске қосу";
-$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_AI_RESULT"] = "AI-өңдеу нәтижесі";
-$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_ERROR_MESSAGE"] = "AI-өңдеу қатесі";
-$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_SOURCES"] = "Дереккөздер (веб-іздеу)";
-$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_TOOLS_USED"] = "MCP қатесіз пайдаланылды";
-$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_TITLE"] = "AI-агент";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_DEFAULT_1"] = "Жауап беру кезінде саясатты, дінді, жеке қақтығыстарды және әріптестер туралы жағымсыз пікірлерді талқылаудан аулақ болыңыз. Сыпайы, кәсіби және бейтарап жауап беріңіз. Егер тақырып тыйым салынған бағыттарға қатысты болса, сыпайы түрде бас тартып, басқа мәселеде көмек ұсыныңыз";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_DEFAULT_2"] = "Сыпайы, құрметпен және дұрыс сөйлесіңіз. Қорлаудан, дөрекі сөйлеуден және агрессивті тоннан аулақ болыңыз. Іскерлік этикет ережелерін сақтаңыз, сұхбаттасушыны тыңдаңыз және сабырлы әрекет етіңіз. Егер жағдай сынды қажет етсе, оны конструктивті түрде және жеке тұлғаға ауыспай білдіріңіз";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_DESCRIPTION_1"] = "Бұл агент Сіздің білім базаңыздағы ақпаратты бірден табады және қызметкерлердің сұрақтарына тікелей чатта жауап береді.  Мысалы, ол заң кеңесшісі немесе компанияға жаңадан келгендер үшін нұсқаулық болады.
@@ -69,18 +63,19 @@ $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_MESSAGE_1"] = "Сәлем! Маған с�
 {=A9700_4393_6634_9720:Message}
 ------------------------------------------------------
 Менде ондай ақпарат жоқ. Мұны білім қорына қосуды ұсынамын.";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_1"] = "AI-өңдеу нәтижесі";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_1"] = "ID";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_2"] = "Символдық код";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_3"] = "Құжат ID-і";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_4"] = "Процесс";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_5"] = "Өріс коды:Үлгі";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_5"] = "Қалып";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_6"] = "Кім жасаған";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_7"] = "Қашан құрылған";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_8"] = "AI-өңдеу қатесі";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_9"] = "MCP қатесіз қолданылды";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_8"] = "Агентті іске қосқан қызметкер";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_9"] = "Топтық чат";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_10"] = "Чат-бот";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_11"] = "Агентті іске қосқан қызметкер";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_12"] = "Топтық чат";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_13"] = "Чат-бот";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_STORAGETITLE_1"] = "Білім қоры бойынша іздеу агентіне арналған жүйелік ақпарат [{=Workflow:TemplateId}]";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_TITLE_1"] = "Қойма құру";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_TITLE_2"] = "Деректерді жазу";

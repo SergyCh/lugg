@@ -15,7 +15,7 @@ class StorageTypeSort implements SortInterface
 
 	public function prepareSort(): array
 	{
-		$sort = array_intersect_key($this->sort, array_flip([
+		return array_intersect_key($this->sort, array_flip([
 			'ID',
 			'TITLE',
 			'CODE',
@@ -24,9 +24,5 @@ class StorageTypeSort implements SortInterface
 			'CREATED_TIME',
 			'UPDATED_TIME',
 		]));
-
-		$sort['ID'] ??= 'ASC';
-
-		return $sort;
 	}
 }

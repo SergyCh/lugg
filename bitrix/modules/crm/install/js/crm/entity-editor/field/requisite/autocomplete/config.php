@@ -1,5 +1,4 @@
-<?php
-
+<?
 if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true)
 {
 	die();
@@ -20,7 +19,7 @@ return array(
 		'ui.dropdown',
 		'ui.feedback.form',
 		'ui.forms',
-		'ui.notification',
+		'ui.notification.center',
 	],
 	'skip_core' => false,
 );

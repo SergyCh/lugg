@@ -186,24 +186,22 @@ class FavoriteChat extends PrivateChat
 				->save()
 			;
 
+			$chat->sendBanner();
+
 			if (!$chat->getChatId())
 			{
 				return $result->addError(new ChatError(ChatError::CREATION_ERROR));
 			}
 
-			$authorId = $chat->getAuthorId();
-			if ($authorId > 0)
+			if ($chat->getAuthorId() > 0)
 			{
 				RelationTable::add([
 					'CHAT_ID' => $chat->getChatId(),
 					'MESSAGE_TYPE' => \IM_MESSAGE_PRIVATE,
-					'USER_ID' => $authorId,
+					'USER_ID' => $chat->getAuthorId(),
 					'STATUS' => \IM_STATUS_READ,
 				]);
-				$chat->getRelationFacade()?->onAfterRelationAdd([$authorId]);
 			}
-
-			$chat->sendBanner();
 		}
 
 		$result->setChat($chat);
@@ -217,7 +215,7 @@ class FavoriteChat extends PrivateChat
 		return Loc::getMessage('IM_CHAT_FAVORITE_TITLE_V3') ?? '';
 	}
 
-	protected function sendBanner(?int $authorId = null, bool $force = false): void
+	protected function sendBanner(): void
 	{
 		$messageText = Loc::getMessage('IM_CHAT_FAVORITE_CREATE_WELCOME_MSGVER_1');
 		\CIMMessage::Add([

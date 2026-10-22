@@ -8,16 +8,15 @@ use Bitrix\Main\Type\DateTime;
 use Bitrix\Main\Web\Uri;
 use Bitrix\Main;
 use Bitrix\Rest\Internal\Access\AppAccessChecker;
-use Bitrix\Rest\Internal\Service\Application\ApplicationInstallationFinalizer;
 use Bitrix\Rest\PlacementTable;
 use Bitrix\Rest\Engine\Access;
 use Bitrix\Rest\AppLangTable;
+use Bitrix\Rest\Event\Sender;
 use Bitrix\Rest\OAuthService;
 use Bitrix\Rest\AppLogTable;
 use Bitrix\Rest\EventTable;
 use Bitrix\Rest\Analytic;
 use Bitrix\Rest\AppTable;
-use Bitrix\Rest\Internal\Entity\Application\AppInstallCompletionMode;
 use Bitrix\Rest\Internal\Repository\Application\AppRepository;
 use Bitrix\Rest\Public\Command\Application\Access\SetAppAccessCommand;
 use CRestUtil;
@@ -40,34 +39,6 @@ class Application
 	public static function getContextUserId(): ?int
 	{
 		return self::$contextUserId;
-	}
-
-	private static function resolveInstallCompletionMode(array $appDetailInfo): AppInstallCompletionMode
-	{
-		if ($appDetailInfo['OPEN_API'] === 'Y' || empty($appDetailInfo['INSTALL_URL']))
-		{
-			return AppInstallCompletionMode::Immediate;
-		}
-
-		return AppInstallCompletionMode::Deferred;
-	}
-
-	private static function hasMenuTitle(array $appDetailInfo): bool
-	{
-		if (!isset($appDetailInfo['MENU_TITLE']) || !is_array($appDetailInfo['MENU_TITLE']))
-		{
-			return false;
-		}
-
-		foreach ($appDetailInfo['MENU_TITLE'] as $langName)
-		{
-			if (trim((string)$langName) !== '')
-			{
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	public static function install($code, $version = false, $checkHash = false, $installHash = false, $from = null) : array
@@ -177,15 +148,13 @@ class Application
 					}
 					elseif ($installResult['result'])
 					{
-						$installCompletionMode = self::resolveInstallCompletionMode($appDetailInfo);
 						$appFields = [
 							'CLIENT_ID' => $installResult['result']['client_id'],
 							'CODE' => $appDetailInfo['CODE'],
 							'ACTIVE' => AppTable::ACTIVE,
-							'INSTALLED' => $installCompletionMode === AppInstallCompletionMode::Immediate
+							'INSTALLED' => ($appDetailInfo['OPEN_API'] === 'Y' || empty($appDetailInfo['INSTALL_URL']))
 								? AppTable::INSTALLED
 								: AppTable::NOT_INSTALLED,
-							'INSTALL_COMPLETION_MODE' => $installCompletionMode->value,
 							'URL' => $appDetailInfo['URL'],
 							'URL_DEMO' => $appDetailInfo['DEMO_URL'],
 							'URL_INSTALL' => $appDetailInfo['INSTALL_URL'],
@@ -221,46 +190,23 @@ class Application
 							|| $appDetailInfo['TYPE'] === AppTable::TYPE_BIC_DASHBOARD
 						)
 						{
-							$installCompletionMode = AppInstallCompletionMode::Deferred;
 							$appFields['INSTALLED'] = AppTable::NOT_INSTALLED;
-							$appFields['INSTALL_COMPLETION_MODE'] = $installCompletionMode->value;
 						}
 
-						$shouldFinalizeInstallation = $appFields['INSTALLED'] === AppTable::INSTALLED;
 						$existingApp = AppTable::getByClientId($appFields['CLIENT_ID']);
-						$appFieldsToSave = $appFields;
-						$requiresFinalization = $shouldFinalizeInstallation
-							&& (!$existingApp || $existingApp['INSTALLED'] !== AppTable::INSTALLED);
-						if ($requiresFinalization)
-						{
-							$appFieldsToSave['ACTIVE'] = AppTable::INACTIVE;
-							$appFieldsToSave['INSTALLED'] = AppTable::NOT_INSTALLED;
-						}
-
 						if ($existingApp)
 						{
-							$addResult = AppTable::update($existingApp['ID'], $appFieldsToSave);
+							$addResult = AppTable::update($existingApp['ID'], $appFields);
 						}
 						else
 						{
-							$addResult = AppTable::add($appFieldsToSave);
-						}
-
-						$appId = $addResult->isSuccess() ? (int)$addResult->getId() : 0;
-						if ($appId > 0 && $requiresFinalization)
-						{
-							$addResult = (new ApplicationInstallationFinalizer())->finalize(
-								$appId,
-								true,
-							);
-						}
-						if (!$addResult->isSuccess() && $requiresFinalization)
-						{
-							self::rollbackRemoteInstallation($appFields['CLIENT_ID']);
+							$addResult = AppTable::add($appFields);
 						}
 
 						if ($addResult->isSuccess())
 						{
+							$appId = $addResult->getId();
+
 							if ($existingApp)
 							{
 								AppLogTable::log($appId, AppLogTable::ACTION_TYPE_UPDATE);
@@ -312,16 +258,39 @@ class Application
 								}
 							}
 
-							EventTable::syncInstallEventHandlers(
-								(int)$appId,
-								$installCompletionMode,
-								(string)($appFields['URL_INSTALL'] ?? '')
-							);
-
-							if ($installCompletionMode === AppInstallCompletionMode::Immediate)
+							if ($appDetailInfo['OPEN_API'] === 'Y' && !empty($appFields['URL_INSTALL']))
 							{
-								AppTable::install($appId);
+								// checkCallback is already called inside checkFields
+								$result = EventTable::add(
+									[
+										'APP_ID' => $appId,
+										'EVENT_NAME' => 'ONAPPINSTALL',
+										'EVENT_HANDLER' => $appFields['URL_INSTALL'],
+									]
+								);
+								if ($result->isSuccess())
+								{
+									Sender::bind('rest', 'OnRestAppInstall');
+								}
 							}
+
+							if (!empty($appFields['URL_INSTALL']))
+							{
+								// checkCallback is already called inside checkFields
+								$result = EventTable::add(
+									[
+										'APP_ID' => $appId,
+										'EVENT_NAME' => 'ONAPPUSERREADY',
+										'EVENT_HANDLER' => $appFields['URL_INSTALL'],
+									]
+								);
+								if ($result->isSuccess())
+								{
+									Sender::bind('rest', 'OnRestAppUserReady');
+								}
+							}
+
+							AppTable::install($appId);
 
 							$redirect = false;
 							$open = false;
@@ -342,8 +311,7 @@ class Application
 									]
 								);
 								$redirect = $uri->getUri();
-								$open = !empty($appDetailInfo['URL'])
-									&& ($appDetailInfo['OPEN_API'] !== 'Y' || self::hasMenuTitle($appDetailInfo));
+								$open = $appDetailInfo['OPEN_API'] !== 'Y';
 							}
 							else
 							{
@@ -376,7 +344,7 @@ class Application
 								'installed' => AppTable::isInstalled($appId),
 								'redirect' => $redirect,
 								'openSlider' => $sliderUrl,
-								'canShowForm' => !empty($appFields['URL_SETTINGS'])
+								'canShowForm' => $appDetailInfo['OPEN_API'] === 'Y' && !empty($appFields['URL_SETTINGS'])
 							];
 
 							Analytic::logToFile(
@@ -387,41 +355,7 @@ class Application
 						}
 						else
 						{
-							$limitError = $addResult->getErrorCollection()->getErrorByCode(
-								ApplicationInstallationFinalizer::ERROR_MARKET_APPLICATION_LIMIT_EXCEEDED,
-							);
-							if ($limitError !== null)
-							{
-								$result = [
-									'error' => ApplicationInstallationFinalizer::ERROR_MARKET_APPLICATION_LIMIT_EXCEEDED,
-									'errorDescription' => Loc::getMessage('RMP_ERROR_ACCESS_DENIED'),
-									'helperCode' => Access::getHelperCode(
-										Access::ACTION_INSTALL,
-										Access::ENTITY_TYPE_APP,
-										$appDetailInfo,
-									),
-								];
-								$vibePlusApplicationLimit = self::getVibePlusApplicationLimitProjection();
-								if ($vibePlusApplicationLimit !== null)
-								{
-									$result['vibePlusApplicationLimit'] = $vibePlusApplicationLimit;
-								}
-							}
-							elseif (
-								$addResult->getErrorCollection()->getErrorByCode(
-									ApplicationInstallationFinalizer::ERROR_LOCK_NOT_ACQUIRED,
-								) !== null
-								|| $addResult->getErrorCollection()->getErrorByCode(
-									ApplicationInstallationFinalizer::ERROR_UPDATE_FAILED,
-								) !== null
-							)
-							{
-								$result['errorDescription'] = Loc::getMessage('RMP_INSTALL_ERROR');
-							}
-							else
-							{
-								$result['errorDescription'] = implode('<br />', $addResult->getErrorMessages());
-							}
+							$result['errorDescription'] = implode('<br />', $addResult->getErrorMessages());
 						}
 					}
 				}
@@ -470,36 +404,6 @@ class Application
 		}
 
 		return $result;
-	}
-
-	private static function rollbackRemoteInstallation(string $clientId): void
-	{
-		try
-		{
-			OAuthService::getEngine()->getClient()->unInstallApplication([
-				'CLIENT_ID' => $clientId,
-			]);
-		}
-		catch (\Throwable)
-		{
-		}
-	}
-
-	private static function getVibePlusApplicationLimitProjection(): ?array
-	{
-		try
-		{
-			if (!Main\Loader::includeModule('market'))
-			{
-				return null;
-			}
-
-			return (new \Bitrix\Market\Application\VibePlusApplicationLimit())->getProjection();
-		}
-		catch (\Throwable)
-		{
-			return null;
-		}
 	}
 
 	public static function uninstall($code, bool $clean = false, $from = null) : array
@@ -600,60 +504,23 @@ class Application
 				// delete user application params to trigger installation event
 				\CUserOptions::DeleteOption('app_options', 'params_' . $appInfo['CLIENT_ID'] . '_' . $appInfo['VERSION']);
 
-				$installCompletionMode = AppInstallCompletionMode::tryFrom(
-					(string)($appInfo['INSTALL_COMPLETION_MODE'] ?? '')
-				) ?? (
-					empty($appInfo['URL_INSTALL'])
-						? AppInstallCompletionMode::Immediate
-						: AppInstallCompletionMode::Deferred
-				);
-
-				if ($installCompletionMode === AppInstallCompletionMode::Immediate)
+				if (empty($appInfo['MENU_NAME']) && empty($appInfo['MENU_NAME_DEFAULT']))
 				{
-					$updateResult = AppTable::update(
-						$appInfo['ID'],
-						[
-							'INSTALLED' => AppTable::INSTALLED,
-						]
-					);
-					if ($updateResult->isSuccess())
-					{
-						AppTable::install($appInfo['ID']);
-						$result = ['success' => 1];
-					}
-					else
-					{
-						$result = ['error' => Loc::getMessage('RMP_INSTALL_ERROR')];
-					}
+					AppTable::install($appInfo['ID']);
+					$result = ['success' => 1];
 				}
-				else
+				elseif (!empty($appInfo['URL_INSTALL']))
 				{
-					$updateResult = AppTable::update(
-						$appInfo['ID'],
-						[
-							'INSTALLED' => AppTable::NOT_INSTALLED,
-						]
-					);
-					if ($updateResult->isSuccess())
-					{
-						$result = ['success' => 1];
+					$appFields = [
+						'INSTALLED' => 'N',
+					];
 
-						// deferred completion happens inside the application page, so an application
-						// without a page has nowhere to send the admin to
-						$hasApplicationPage = !AppInstallCompletionMode::isApiOnly([
-							$appInfo['MENU_NAME'],
-							$appInfo['MENU_NAME_DEFAULT'],
-							$appInfo['MENU_NAME_LICENSE'],
-						]);
-						if ($hasApplicationPage)
-						{
-							$result['redirect'] = CRestUtil::getApplicationPage($appInfo['ID']);
-						}
-					}
-					else
-					{
-						$result = ['error' => Loc::getMessage('RMP_INSTALL_ERROR')];
-					}
+					AppTable::update($appInfo['ID'], $appFields);
+
+					$result = [
+						'success' => 1,
+						'redirect' => CRestUtil::getApplicationPage($appInfo['ID']),
+					];
 				}
 			}
 			else

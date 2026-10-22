@@ -46,7 +46,7 @@ class IntranetSettingsWidgetComponent extends CBitrixComponent implements \Bitri
 		self::$number++;
 	}
 
-	protected function getUser(): Intranet\CurrentUser
+	private function getUser(): Intranet\CurrentUser
 	{
 		$this->user ??= Intranet\CurrentUser::get();
 
@@ -99,74 +99,37 @@ class IntranetSettingsWidgetComponent extends CBitrixComponent implements \Bitri
 		return null;
 	}
 
-	protected function canShowWidget(): bool
+	private function initAffiliates(): void
 	{
-		if ($this->getUser()->isAdmin())
-		{
-			return true;
-		}
-
-		return
-			$this->isBitrix24
-			&& (
-				count($this->affiliates) > 1
-				|| Bitrix24\Holding\AffiliateProfiled::areMultipleFor($this->getUser()) === true
-			)
-		;
-	}
-
-	protected function getCurrentPortal(): object
-	{
-		return Bitrix24\Holding\CurrentPortal::getInstance();
-	}
-
-	protected function refreshAffiliateProfiledList(Intranet\CurrentUser $user): void
-	{
-		Bitrix24\Holding\AffiliateProfiled::refreshList($user);
-	}
-
-	protected function getAffiliateProfiledList(Intranet\CurrentUser $user): ?array
-	{
-		return Bitrix24\Holding\AffiliateProfiled::getList($user);
-	}
-
-	protected function initAffiliates(bool $refreshList = true): void
-	{
-		$cacheKey = $this->getUser()->getId() . ':' . ($refreshList ? 'full' : 'light');
-		if (!isset(self::$cachedAffiliates[$cacheKey]))
+		if (!isset(self::$cachedAffiliates[$this->getUser()->getId()]))
 		{
 			$affiliates = [];
 			$isHolding = false;
 
-			$currentPortal = $this->getCurrentPortal();
+			$currentPortal = Bitrix24\Holding\CurrentPortal::getInstance();
 			if ($currentPortal->isBound())
 			{
-				$user = $this->getUser();
-				$isHolding = $currentPortal->isHolding();
+				$isHolding = Bitrix24\Holding\CurrentPortal::getInstance()->isHolding();
 
-				if ($refreshList)
-				{
-					$this->refreshAffiliateProfiledList($user);
-					$affiliates = array_filter(
-						$this->getAffiliateProfiledList($user) ?? [],
-						fn(Bitrix24\Holding\AffiliateProfiled $affiliate) => (
-							$affiliate->isAvailable()
-							|| ($user->isAdmin() && ($isHolding || $affiliate->isHolding()))
-						)
-					);
-				}
+				Bitrix24\Holding\AffiliateProfiled::refreshList($this->getUser());
+				$affiliates = array_filter(
+					Bitrix24\Holding\AffiliateProfiled::getList($this->getUser()) ?? [],
+					fn(Bitrix24\Holding\AffiliateProfiled $affiliate) => (
+						$affiliate->isAvailable() || $this->getUser()->isAdmin() && ($isHolding || $affiliate->isHolding())
+					)
+				);
 			}
-			elseif ($refreshList && $currentPortal->canBeBound())
+			elseif ($currentPortal->canBeBound())
 			{
 				$isHolding = $currentPortal->canBeHolding();
 			}
 
-			self::$cachedAffiliates[$cacheKey] =
+			self::$cachedAffiliates[$this->getUser()->getId()] =
 				[$isHolding, $affiliates, $currentPortal->canBeHolding(), $currentPortal->canBeAffiliate()]
 			;
 		}
 
-		[$this->isHolding, $this->affiliates, $this->canBeHolding, $this->canBeAffiliate] = self::$cachedAffiliates[$cacheKey];
+		[$this->isHolding, $this->affiliates, $this->canBeHolding, $this->canBeAffiliate] = self::$cachedAffiliates[$this->getUser()->getId()];
 	}
 
 	public function getDataAction(): Bitrix\Main\Response
@@ -243,9 +206,7 @@ class IntranetSettingsWidgetComponent extends CBitrixComponent implements \Bitri
 
 		if ($this->isBitrix24)
 		{
-			$this->initAffiliates();
-
-			$result['IS_RENAMEABLE'] = Bitrix24\Domain::getCurrent()->isRenameable() && $this->getUser()->isAdmin();
+			$result['IS_RENAMEABLE'] = Bitrix24\Domain::getCurrent()->isRenameable() && $this->user->isAdmin();
 			$result['IS_FREE_LICENSE'] = \CBitrix24::isFreeLicense();
 			$result['HOLDING'] = [
 				'isHolding' => $this->isHolding,
@@ -273,14 +234,7 @@ class IntranetSettingsWidgetComponent extends CBitrixComponent implements \Bitri
 			if (Loader::includeModule('bitrix24'))
 			{
 				$this->isBitrix24 = true;
-				$this->initAffiliates(false);
-				if (
-					!$this->getUser()->isAdmin()
-					&& Bitrix24\Holding\AffiliateProfiled::areMultipleFor($this->getUser()) === null
-				)
-				{
-					$this->initAffiliates();
-				}
+				$this->initAffiliates();
 			}
 
 			if (Loader::includeModule('crm') && $this->getUser()->isAdmin())
@@ -288,7 +242,7 @@ class IntranetSettingsWidgetComponent extends CBitrixComponent implements \Bitri
 				$this->isRequisiteAvailable = true;
 			}
 
-			$this->showWidget = $this->canShowWidget();
+			$this->showWidget = $this->getUser()->isAdmin() || count($this->affiliates) > 1;
 			self::$cachedResult['SHOW_WIDGET'] = $this->showWidget;
 
 			if ($this->showWidget)

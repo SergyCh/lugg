@@ -2,7 +2,6 @@
  * @module more-menu
  */
 jn.define('more-menu', (require, exports, module) => {
-	const { animate } = require('animation');
 	const { Feature } = require('feature');
 	const { Loc } = require('loc');
 	const { Type } = require('type');
@@ -13,7 +12,7 @@ jn.define('more-menu', (require, exports, module) => {
 	const { MoreMenuHeader } = require('more-menu/block/header');
 	const { ToolsList } = require('more-menu/block/tools-list');
 	const { SettingsList, SETTINGS_SECTIONS } = require('more-menu/block/settings-list');
-	const { MoreMenuCompany, selectFloatingBanner, FloatingBannerId } = require('more-menu/block/company');
+	const { MoreMenuCompany } = require('more-menu/block/company');
 
 	const { showAhaMoment } = require('more-menu/aha-moment');
 	const { SearchList } = require('more-menu/search-list');
@@ -25,35 +24,12 @@ jn.define('more-menu', (require, exports, module) => {
 	} = require('more-menu/utils');
 
 	const { LoadingScreenComponent } = require('layout/ui/loading-screen');
-	const {
-		resolveAppearanceTextColorMode,
-		applyAppearanceTextColorMode,
-		subscribeToAppearanceTextColorModeChange,
-	} = require('user/theme');
 
 	const { RunActionExecutor } = require('rest/run-action-executor');
-	const { requireLazy } = require('require-lazy');
 
 	const { usersUpserted } = require('statemanager/redux/slices/users');
 	const store = require('statemanager/redux/store');
 	const { dispatch } = store;
-
-	const dispatchManualCheckIns = (checkIns) => {
-		if (!Type.isArrayFilled(checkIns))
-		{
-			return;
-		}
-
-		try
-		{
-			const { upsertCheckIns } = require('stafftrack/statemanager/redux/slices/check-in');
-			dispatch(upsertCheckIns(checkIns));
-		}
-		catch (error)
-		{
-			console.warn('stafftrack check-in slice unavailable', error);
-		}
-	};
 
 	const { PropTypes } = require('utils/validation');
 
@@ -66,37 +42,6 @@ jn.define('more-menu', (require, exports, module) => {
 	const SECONDS_IN_DAY = 86400;
 	const MORE_MENU_TEST_ID = 'more-menu';
 	const MORE_MENU_REFRESH_VIEW_REF_KEY = 'more_menu_refresh_view';
-	const FLOATING_STUB_ANIMATION_DURATION = 50;
-
-	/**
-	 * Maps the identifier the selection rule returns onto the banner the screen mounts, and onto the
-	 * extension that draws it: the screen shows at most one banner and most often none, so neither of
-	 * them is in its static dependencies.
-	 * Locators are spelled out rather than derived from the identifier: they are an e2e contract.
-	 */
-	const FLOATING_BANNERS = {
-		[FloatingBannerId.USERS]: {
-			extension: 'more-menu/block/company/users-floating-banner',
-			testId: 'floating-promo-users',
-			create: ({ UsersFloatingBanner }, { testId, layout, onLayout }) => UsersFloatingBanner({
-				testId,
-				layout,
-				onLayout,
-			}),
-		},
-		[FloatingBannerId.SUBSCRIPTION]: {
-			extension: 'more-menu/block/company/tariff-plate/subscription/floating-banner',
-			testId: 'floating-promo-subscription',
-			create: ({ SubscriptionFloatingBanner }, { testId, layout, onLayout, subscription }) => (
-				SubscriptionFloatingBanner({
-					testId,
-					layout,
-					onLayout,
-					subscription,
-				})
-			),
-		},
-	};
 
 	/**
 	 * @class MoreMenu
@@ -113,26 +58,11 @@ jn.define('more-menu', (require, exports, module) => {
 			super(props);
 
 			this.menuNavigator = props.menuNavigator;
-			this.isComponentMounted = false;
-			this.unsubscribeFromAppearanceTextColorModeChange = null;
-			this.ahaMomentCompletionCallback = null;
-
-			// kept out of state: the stub follows the floating layer by ref, without re-rendering the menu
-			this.floatingStubRef = null;
-			this.floatingStubHeight = 0;
-			// the guard of the import is an instance field: setState is applied asynchronously, so two
-			// renders in a row would both start it
-			this.requestedFloatingBanners = new Set();
-			// and a banner whose import failed waits here until the menu asks for its data again
-			this.failedFloatingBanners = new Set();
 
 			this.state = {
 				menuList: [],
 				loading: true,
 				counters: {},
-				appearanceTextColorMode: null,
-				// the extension of a floating banner lands here once it is loaded, keyed by banner identifier
-				floatingBannerModules: {},
 			};
 
 			this.getTestId = createTestIdGenerator({
@@ -141,7 +71,6 @@ jn.define('more-menu', (require, exports, module) => {
 
 			this.handleUserCountersUpdate = this.handleUserCountersUpdate.bind(this);
 			this.handleWhatsNewCounterUpdate = this.handleWhatsNewCounterUpdate.bind(this);
-			this.handleFloatingBannerLayout = this.handleFloatingBannerLayout.bind(this);
 			this.processUsersDebaunced = debounce(this.processUsers.bind(this), 500);
 		}
 
@@ -222,30 +151,8 @@ jn.define('more-menu', (require, exports, module) => {
 			}, []);
 		}
 
-		get currentTheme()
-		{
-			return applyAppearanceTextColorMode(this.state.currentTheme, this.state.appearanceTextColorMode);
-		}
-
-		loadAppearanceTextColorMode()
-		{
-			void resolveAppearanceTextColorMode().then((appearanceTextColorMode) => {
-				this.applyAppearanceTextColorMode(appearanceTextColorMode);
-			});
-		}
-
-		applyAppearanceTextColorMode(appearanceTextColorMode)
-		{
-			if (this.isComponentMounted)
-			{
-				this.setState({ appearanceTextColorMode });
-			}
-		}
-
 		componentDidMount()
 		{
-			this.isComponentMounted = true;
-
 			this.loadMenuList(false, true)
 				.then(() => {
 					SearchList.setListeners({
@@ -255,7 +162,7 @@ jn.define('more-menu', (require, exports, module) => {
 						rightButtons: [this.buildMoreButton()],
 					});
 
-					if (this.isComponentMounted && this.state.ahaMoment)
+					if (this.state.ahaMoment)
 					{
 						this.tryToOpenAhaMoment();
 					}
@@ -265,63 +172,19 @@ jn.define('more-menu', (require, exports, module) => {
 			BX.addCustomEvent('onUpdateUserCounters', this.handleUserCountersUpdate);
 			BX.addCustomEvent('onSetUserCounters', this.handleUserCountersUpdate);
 			BX.addCustomEvent('BackgroundUIManager::openComponentInAnotherContext', this.showAhaMoment);
-			BX.addCustomEvent('MoreMenu::Reload', this.reloadMenu);
-
-			this.loadAppearanceTextColorMode();
-
-			this.unsubscribeFromAppearanceTextColorModeChange = subscribeToAppearanceTextColorModeChange(
-				() => this.state.appearanceTextColorMode,
-				(appearanceTextColorMode) => this.applyAppearanceTextColorMode(appearanceTextColorMode),
-			);
 		}
 
 		componentWillUnmount()
 		{
-			this.isComponentMounted = false;
-			this.ahaMomentCompletionCallback?.();
-			this.ahaMomentCompletionCallback = null;
-
 			BX.removeCustomEvent('onUpdateUserCounters', this.handleUserCountersUpdate);
 			BX.removeCustomEvent('onSetUserCounters', this.handleUserCountersUpdate);
-			BX.removeCustomEvent('BackgroundUIManager::openComponentInAnotherContext', this.showAhaMoment);
-			BX.removeCustomEvent('MoreMenu::Reload', this.reloadMenu);
-
-			this.unsubscribeFromAppearanceTextColorModeChange?.();
-			this.unsubscribeFromAppearanceTextColorModeChange = null;
 		}
 
 		showAhaMoment = (componentName) => {
-			if (componentName !== MORE_MENU_TEST_ID)
+			if (componentName === MORE_MENU_TEST_ID && PageManager.getNavigator().isVisible())
 			{
-				return;
+				showAhaMoment(this.state.ahaMoment, this.menuNavigator);
 			}
-
-			let isCompleted = false;
-			const onComplete = () => {
-				if (isCompleted)
-				{
-					return;
-				}
-
-				isCompleted = true;
-				if (this.ahaMomentCompletionCallback === onComplete)
-				{
-					this.ahaMomentCompletionCallback = null;
-				}
-
-				BX.postComponentEvent('BackgroundUIManager::onCloseActiveComponent', []);
-			};
-			const canShow = () => !isCompleted;
-			this.ahaMomentCompletionCallback = onComplete;
-
-			if (!PageManager.getNavigator().isVisible())
-			{
-				onComplete();
-
-				return;
-			}
-
-			showAhaMoment(this.state.ahaMoment, this.menuNavigator, onComplete, canShow);
 		};
 
 		tryToOpenAhaMoment = () => {
@@ -405,11 +268,13 @@ jn.define('more-menu', (require, exports, module) => {
 				loading,
 				menuList,
 				currentShift,
+				workTime,
 				user,
+				currentTheme,
 				restrictions,
 				isNewCheckInEnabled,
+				checkInAmount,
 			} = this.state;
-			const { currentTheme } = this;
 
 			if (loading && menuList.length === 0)
 			{
@@ -427,8 +292,6 @@ jn.define('more-menu', (require, exports, module) => {
 					}),
 				);
 			}
-
-			const floatingBanner = this.renderFloatingBanner();
 
 			return View(
 				{
@@ -462,174 +325,33 @@ jn.define('more-menu', (require, exports, module) => {
 						},
 						new MoreMenuHeader({
 							testId: this.getTestId('header'),
-							canOpenProfile: restrictions?.canOpenProfile ?? true,
 							canEditProfile: restrictions?.canEditProfile,
 							canUseTimeMan: restrictions?.canUseTimeMan,
 							canUseCheckIn: restrictions?.canUseCheckIn,
+							canManageWorkTimeOnMobile: restrictions?.canManageWorkTimeOnMobile,
 							isNewCheckInEnabled,
+							checkInAmount,
 							currentShift,
+							workTime,
 							userId: user?.id,
 							currentTheme,
 						}),
 						this.renderCompanyPanel(),
 						this.renderToolsPanel(),
-						this.renderSettingsPanel(),
-						floatingBanner ? this.renderFloatingStub() : null,
+						this.renderSettingsPanel(restrictions?.canUseSecuritySettings),
 					),
 				),
-				floatingBanner,
 			);
-		}
-
-		/**
-		 * The floating layer is the last child of the root view: the order in the tree already gives the overlap.
-		 * @returns {?object}
-		 */
-		renderFloatingBanner()
-		{
-			const { floatingPromo, restrictions, tariffPlate, floatingBannerModules } = this.state;
-
-			const bannerId = selectFloatingBanner(floatingPromo, restrictions?.canInvite, tariffPlate);
-			const banner = FLOATING_BANNERS[bannerId];
-
-			if (!banner)
-			{
-				return null;
-			}
-
-			const bannerModule = floatingBannerModules[bannerId];
-
-			if (!bannerModule)
-			{
-				this.loadFloatingBanner(bannerId);
-
-				return null;
-			}
-
-			return banner.create(bannerModule, {
-				testId: this.getTestId(banner.testId),
-				layout: this.layout,
-				onLayout: this.handleFloatingBannerLayout,
-				subscription: tariffPlate?.subscription,
-			});
-		}
-
-		/**
-		 * Brings in the extension of the banner the rule has picked, and only of it. The banner mounts once
-		 * the import is over, the way the stub follows it once its height is known.
-		 *
-		 * @deps more-menu/block/company/users-floating-banner
-		 * @deps more-menu/block/company/tariff-plate/subscription/floating-banner
-		 * @param {string} bannerId
-		 */
-		loadFloatingBanner(bannerId)
-		{
-			if (this.requestedFloatingBanners.has(bannerId) || this.failedFloatingBanners.has(bannerId))
-			{
-				return;
-			}
-
-			this.requestedFloatingBanners.add(bannerId);
-
-			// No loading indicator: the promo is not what the screen is opened for.
-			void requireLazy(FLOATING_BANNERS[bannerId].extension, false)
-				.then((bannerModule) => {
-					if (!bannerModule)
-					{
-						// A failed import is held rather than retried on the spot: the re-renders of the menu
-						// are driven by its counters and would spend an import on every one of them. The next
-						// load of the menu data asks for it again, see retryFailedFloatingBanners.
-						this.requestedFloatingBanners.delete(bannerId);
-						this.failedFloatingBanners.add(bannerId);
-
-						return;
-					}
-
-					if (!this.isComponentMounted)
-					{
-						// The import outlived the screen, and the instance survives its unmount, so it can
-						// be mounted again: the request is taken back, otherwise the guard above would keep
-						// the promo away from the very same instance for good.
-						this.requestedFloatingBanners.delete(bannerId);
-
-						return;
-					}
-
-					// The functional form is the guard: the cached and the fresh answer of the menu can pick
-					// different banners, and an import landing while the state of the other one is still on
-					// its way would drop it from the dictionary - together with the only request for it.
-					this.setState((state) => ({
-						floatingBannerModules: { ...state.floatingBannerModules, [bannerId]: bannerModule },
-					}));
-				})
-			;
-		}
-
-		/**
-		 * A promo left out by a lost connection comes back with the next load of the menu data - the screen
-		 * is asking for its own data anyway - instead of waiting for the screen to be built anew: the
-		 * instance outlives its unmount, so the loss would otherwise last as long as the app does.
-		 */
-		retryFailedFloatingBanners()
-		{
-			this.failedFloatingBanners.clear();
-		}
-
-		/**
-		 * Keeps the tail of the menu clear of the floating layer.
-		 * @returns {object}
-		 */
-		renderFloatingStub()
-		{
-			return View({
-				ref: (ref) => {
-					this.floatingStubRef = ref;
-				},
-				style: {
-					width: '100%',
-					height: this.floatingStubHeight,
-				},
-			});
-		}
-
-		/**
-		 * @param {{ height: number, settled?: boolean }} params
-		 */
-		handleFloatingBannerLayout({ height, settled = false })
-		{
-			// The reserve follows the layer in both directions: a card re-measured after a rotation and a
-			// banner replaced by a shorter one both state the room they really take. It stops following the
-			// layer down only once the promo has settled - shrinking the reserve back on the collapse would
-			// pull the tail of the menu up under a promo that has just settled above it.
-			const reserveHolds = settled
-				? height <= this.floatingStubHeight
-				: height === this.floatingStubHeight;
-
-			if (reserveHolds)
-			{
-				return;
-			}
-
-			this.floatingStubHeight = height;
-
-			void animate(this.floatingStubRef, {
-				duration: FLOATING_STUB_ANIMATION_DURATION,
-				height,
-			});
 		}
 
 		renderCompanyPanel()
 		{
 			const {
 				company,
-				implementationSpecialists,
 				supportBotId,
 				supportBanners,
-				integrator,
-				tariffPlate,
 
 				restrictions,
-				personalAccount,
 				helpdeskUrl,
 				counters,
 			} = this.state;
@@ -637,25 +359,16 @@ jn.define('more-menu', (require, exports, module) => {
 			return new MoreMenuCompany({
 				testId: this.getTestId('company'),
 				company,
-				implementationSpecialists,
 				supportBotId,
 				supportBanners,
-				integrator,
-				tariffPlate,
 				layout: this.layout,
 				canUseSupport: restrictions?.canUseSupport,
 				canInvite: restrictions?.canInvite,
 				canUseTelephony: restrictions?.canUseTelephony,
 				shouldShowWhatsNew: restrictions?.shouldShowWhatsNew,
-				shouldShowBitrixAnswers: restrictions?.shouldShowBitrixAnswers,
-				canUsePersonalAccount: restrictions?.canUsePersonalAccount,
-				personalAccountCompanies: personalAccount?.companies,
-				canUsePurchases: restrictions?.canUsePurchases,
 				helpdeskUrl,
 				counters,
 				onWhatsNewCounterChange: this.handleWhatsNewCounterUpdate,
-				onSpecialistsRefresh: this.reloadMenu,
-				onIntegratorChange: () => this.loadMenuList(true, false),
 			});
 		}
 
@@ -688,15 +401,9 @@ jn.define('more-menu', (require, exports, module) => {
 			return menuList.some((section) => section?.items.length > 0);
 		}
 
-		renderSettingsPanel()
+		renderSettingsPanel(canUseSecuritySettings)
 		{
-			const { counters, restrictions = {} } = this.state;
-			const {
-				canUseSecuritySettings,
-				canUseTabPresetSettings,
-				canUseNotificationSettings,
-				canGoToWeb,
-			} = restrictions;
+			const { counters } = this.state;
 
 			return MoreMenuPanel(
 				{
@@ -706,9 +413,6 @@ jn.define('more-menu', (require, exports, module) => {
 						new SettingsList({
 							testId: this.getTestId('settings-list'),
 							canUseSecuritySettings,
-							canUseTabPresetSettings,
-							canUseNotificationSettings,
-							canGoToWeb,
 							counters,
 						}),
 					],
@@ -753,11 +457,7 @@ jn.define('more-menu', (require, exports, module) => {
 				.catch((error) => console.error(error));
 		};
 
-		reloadMenu = () => this.loadMenuList(true, false);
-
 		loadMenuList = (forceRefresh = false, useCache = true) => {
-			this.retryFailedFloatingBanners();
-
 			return new Promise((resolve, reject) => {
 				this.setState(
 					{ loading: true },
@@ -778,11 +478,11 @@ jn.define('more-menu', (require, exports, module) => {
 								const {
 									currentShift,
 									workTime,
+									checkInAmount,
 									...cachedState
 								} = state;
 
 								this.processUsersDebaunced(cachedData?.data);
-								dispatchManualCheckIns(cachedData?.data?.manualCheckIns);
 								this.setState({ ...cachedState, counters: {} });
 							})
 							.setHandler((response) => {
@@ -810,7 +510,6 @@ jn.define('more-menu', (require, exports, module) => {
 								const counters = getMenuCounters(canInvite);
 
 								this.processUsersDebaunced(response?.data);
-								dispatchManualCheckIns(response?.data?.manualCheckIns);
 
 								this.setState({ ...state, counters }, () => {
 									this.updateMoreBadge();
@@ -818,7 +517,7 @@ jn.define('more-menu', (require, exports, module) => {
 								});
 							});
 
-						request.call(useCache).catch(console.error);
+						request.call(useCache);
 					},
 				);
 			});
@@ -840,12 +539,6 @@ jn.define('more-menu', (require, exports, module) => {
 				users.push(...companyUsers);
 			}
 
-			const specialists = data?.implementationSpecialists?.users || [];
-			if (!isEmpty(specialists))
-			{
-				users.push(...specialists);
-			}
-
 			if (users.length > 0)
 			{
 				dispatch(usersUpserted(users));
@@ -864,17 +557,14 @@ jn.define('more-menu', (require, exports, module) => {
 				user: data.user || null,
 				menuList: preparedMenuList,
 				currentShift: data.currentShift || null,
+				workTime: data.workTime || null,
 				isNewCheckInEnabled: data.isNewCheckInEnabled || false,
+				checkInAmount: data.checkInAmount || null,
 				company: data.company || null,
-				implementationSpecialists: data.implementationSpecialists || null,
-				integrator: data.integrator || null,
 				helpdeskUrl: data.helpdeskUrl || null,
 				supportBotId: data.supportBotId || 0,
 				supportBanners: data.supportBanners || null,
-				tariffPlate: data.tariffPlate || null,
-				floatingPromo: data.floatingPromo || null,
 				restrictions: data.restrictions || {},
-				personalAccount: data.personalAccount || null,
 				ahaMoment: data.ahaMoment || null,
 				currentTheme: data.currentTheme || null,
 			};

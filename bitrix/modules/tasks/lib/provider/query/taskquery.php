@@ -3,7 +3,8 @@
 namespace Bitrix\Tasks\Provider\Query;
 
 use Bitrix\Main\ORM\Fields\ExpressionField;
-use Bitrix\Tasks\Access\Model\UserModel;
+use Bitrix\Tasks\Access\ActionDictionary;
+use Bitrix\Tasks\Access\TaskAccessController;
 use Bitrix\Tasks\Provider\Exception\InvalidGroupByException;
 use Bitrix\Tasks\Provider\Exception\InvalidOrderException;
 use Bitrix\Tasks\Provider\Exception\InvalidSelectException;
@@ -93,7 +94,7 @@ class TaskQuery
 			return false;
 		}
 
-		if (UserModel::createFromId($this->userId)->isAdmin())
+		if (TaskAccessController::can($this->userId, ActionDictionary::ACTION_TASK_ADMIN))
 		{
 			return false;
 		}

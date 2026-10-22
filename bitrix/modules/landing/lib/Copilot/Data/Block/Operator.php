@@ -221,12 +221,14 @@ class Operator
 		$blockContent = $blockInstance->getContent();
 
 		$notAllowedSections = [
+			'countdowns',
+			'separator',
+			'menu',
+			'sidebar',
+			'store',
+			'other',
+			'video',
 		];
-		$notAllowedNodeTypes = [];
-		$maxImageElements = null;
-		$denyNotAllowedTags = false;
-		$denyRepoBlocks = false;
-
 		$blockSection = (array)($blockManifest['block']['section'] ?? null);
 		$sectionIntersect = array_intersect($notAllowedSections, $blockSection);
 		if (!empty($sectionIntersect))
@@ -234,8 +236,9 @@ class Operator
 			return false;
 		}
 
+		$notAllowedNodeTypes = ['embed'];
 		$imageElements = 0;
-		foreach ((array)($blockManifest['nodes'] ?? []) as $node)
+		foreach ($blockManifest['nodes'] as $node)
 		{
 			if (isset($node['type']) && in_array($node['type'], $notAllowedNodeTypes, true))
 			{
@@ -250,17 +253,17 @@ class Operator
 			}
 		}
 
-		if ($maxImageElements !== null && $imageElements > $maxImageElements)
+		if ($imageElements > 4)
 		{
 			return false;
 		}
 
-		if ($denyNotAllowedTags && self::hasNotAllowedTagInBlockContent($blockContent))
+		if (self::hasNotAllowedTagInBlockContent($blockContent))
 		{
 			return false;
 		}
 
-		if ($denyRepoBlocks && $blockInstance->getRepoId())
+		if ($blockInstance->getRepoId())
 		{
 			return false;
 		}

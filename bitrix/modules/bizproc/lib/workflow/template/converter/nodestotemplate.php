@@ -60,8 +60,7 @@ final class NodesToTemplate
 			$node['content'],
 			$node['updated'],
 			$node['published'],
-			$activity['ReturnProperties'],
-			$activity['ContentBlock'],
+			$activity['ReturnProperties']
 		);
 		$activity['Node'] = $node;
 

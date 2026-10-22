@@ -28,13 +28,7 @@
 	color: var(--im-carousel-user__color_extranet-name);
 }
 
-.bx-im-carousel-user__container.--selected .bx-im-legacy-avatar__content {
-	outline: 2px solid var(--im-carousel-user__outline-color_selected);
-	outline-offset: -1px;
-}
-
-/* Air design: the DS avatar has no legacy content node, so mark selection on its container. */
-.bx-im-carousel-user__container.--selected .bx-im-base-ui-avatar__container {
+.bx-im-carousel-user__container.--selected .bx-im-avatar__content {
 	outline: 2px solid var(--im-carousel-user__outline-color_selected);
 	outline-offset: -1px;
 }

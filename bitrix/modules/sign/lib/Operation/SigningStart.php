@@ -92,10 +92,7 @@ class SigningStart implements Contract\Operation
 	{
 		$eventData = new EventData();
 		$eventData->setEventType(EventData::TYPE_ON_STARTED)
-			->setDocumentItem($document)
-			// the signing is started by the author of the document
-			->setInitiatorUserId($document->createdById)
-		;
+			->setDocumentItem($document);
 
 		try
 		{

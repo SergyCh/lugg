@@ -11,11 +11,10 @@ jn.define('stafftrack/check-in-v2/tabs', (require, exports, module) => {
 
 	class Tabs
 	{
-		constructor({ tabs, unavailableTabIds = [] })
+		constructor(tabs)
 		{
 			this.tabsWidget = tabs;
 			this.nestedWidgets = tabs.nestedWidgets();
-			this.unavailableTabIds = unavailableTabIds;
 
 			this.initedTabs = new Set();
 
@@ -39,10 +38,7 @@ jn.define('stafftrack/check-in-v2/tabs', (require, exports, module) => {
 		#makeTabImplementations()
 		{
 			this.tabImplementations = Object.fromEntries(
-				Object.values(TabId).map((tabId) => [
-					tabId,
-					`stafftrack:layout/check-in-v2/tabs/${tabId}`,
-				]),
+				Object.values(TabId).map((tabId) => [tabId, `stafftrack:layout/check-in-v2/tabs/${tabId}`]),
 			);
 		}
 
@@ -86,11 +82,6 @@ jn.define('stafftrack/check-in-v2/tabs', (require, exports, module) => {
 			BX.postComponentEvent('stafftrack.check-in-v2.tabs:onTabSelected', [{ tabId, changed }]);
 		}
 
-		#isTabUnavailable(tabId)
-		{
-			return this.unavailableTabIds.includes(tabId);
-		}
-
 		async #initTabById(id)
 		{
 			if (this.initedTabs.has(id))
@@ -127,8 +118,6 @@ jn.define('stafftrack/check-in-v2/tabs', (require, exports, module) => {
 					preloadData,
 					tabsWidget: this.tabsWidget,
 					parentWidget: widget,
-					tabId: id,
-					isTabUnavailable: this.#isTabUnavailable(id),
 				}),
 			);
 

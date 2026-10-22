@@ -1,13 +1,15 @@
 import { Type } from 'main.core';
 import { EventEmitter } from 'main.core.events';
-import { BuilderModel, type ActionTree, type GetterTree, type MutationTree } from 'ui.vue3.vuex';
+import { BuilderModel } from 'ui.vue3.vuex';
 
 import { Layout, EventType } from 'im.v2.const';
 import { LayoutManager } from 'im.v2.lib.layout';
 
 import { SettingsModel } from './nested-modules/settings/settings';
 import { TariffRestrictionsModel } from './nested-modules/tariff-restrictions/tariff-restrictions';
-import { type Layout as ImModelLayout } from '../type/layout';
+
+import type { ActionTree, GetterTree, MutationTree } from 'ui.vue3.vuex';
+import type { Layout as ImModelLayout } from '../type/layout';
 
 type ApplicationState = { layout: ImModelLayout };
 
@@ -29,11 +31,11 @@ export class ApplicationModel extends BuilderModel
 	getState(): ApplicationState
 	{
 		return {
-			layout: {
+			layout:
+			{
 				name: Layout.chat,
 				entityId: '',
 				contextId: 0,
-				params: {},
 			},
 		};
 	}
@@ -73,33 +75,26 @@ export class ApplicationModel extends BuilderModel
 	{
 		return {
 			/** @function application/setLayout */
-			setLayout: (store, payload: Partial<ImModelLayout>) => {
-				const { name, entityId = '', contextId = 0, params = {} } = payload;
+			setLayout: (store, payload: {name: string, entityId?: string, contextId?: number}) => {
+				const { name, entityId = '', contextId = 0 } = payload;
 				if (!Type.isStringFilled(name))
 				{
 					return;
 				}
 
 				const previousLayout = { ...store.state.layout };
-
 				const newLayout = {
 					name: this.validateLayout(name),
-					entityId,
+					entityId: this.validateLayoutEntityId(name, entityId),
 					contextId,
-					params,
 				};
-
-				if (this.#isSameLayout(previousLayout, newLayout))
-				{
-					newLayout.params = { ...previousLayout.params, ...newLayout.params };
-				}
 
 				EventEmitter.emit(EventType.layout.onLayoutChange, {
 					from: previousLayout,
 					to: newLayout,
 				});
 
-				if (this.#isSameLayoutPayload(previousLayout, newLayout))
+				if (previousLayout.name === newLayout.name && previousLayout.entityId === newLayout.entityId)
 				{
 					return;
 				}
@@ -131,15 +126,15 @@ export class ApplicationModel extends BuilderModel
 		return name;
 	}
 
-	#isSameLayoutPayload(previousLayout: ImModelLayout, newLayout: ImModelLayout): boolean
+	validateLayoutEntityId(name: string, entityId: string): string
 	{
-		return this.#isSameLayout(previousLayout, newLayout)
-			&& previousLayout.entityId === newLayout.entityId
-			&& JSON.stringify(previousLayout.params) === JSON.stringify(newLayout.params);
-	}
+		if (!LayoutManager.getInstance().isValidLayout(name))
+		{
+			return '';
+		}
 
-	#isSameLayout(previousLayout: ImModelLayout, newLayout: ImModelLayout): boolean
-	{
-		return previousLayout.name === newLayout.name;
+		// TODO check `entityId` by layout name
+
+		return entityId;
 	}
 }

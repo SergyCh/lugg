@@ -1,12 +1,11 @@
-import { Loc, Dom, Tag, Type, Text, Event, Runtime } from 'main.core';
-import { EventEmitter, type BaseEvent } from 'main.core.events';
+import {Loc, Dom, Tag, Type, Text, Event, Runtime} from 'main.core';
+import {BaseEvent, EventEmitter} from 'main.core.events';
 
-import { PULL as Pull } from 'pull.client';
+import {PULL as Pull} from 'pull.client';
 
-import { PullItem, type UpdateParams } from './pull.item';
+import {PullItem, UpdateParams} from './pull.item';
 
-import { KanbanComponent, type AjaxComponentParams } from './kanban.component';
-import { FinishMoveController, createScrumKanbanGrid } from './finish.move.controller';
+import {KanbanComponent, AjaxComponentParams} from './kanban.component';
 
 import './css/base.css';
 
@@ -101,10 +100,6 @@ export class KanbanManager
 			defaultPresetId: params.defaultPresetId,
 			ajaxComponentPath: params.ajaxComponentPath,
 			ajaxComponentParams: params.ajaxComponentParams
-		});
-
-		this.finishMoveController = new FinishMoveController({
-			groupId: params.ajaxComponentParams?.GROUP_ID,
 		});
 
 		this.pullItem = new PullItem({
@@ -214,20 +209,14 @@ export class KanbanManager
 		headerParams.kanbanHeader = true;
 		headerParams.items = [];
 
-		this.kanbanHeader = createScrumKanbanGrid(
-			this.finishMoveController,
-			this.getKanbanParams(renderTo, headerParams),
-		);
+		this.kanbanHeader = new BX.Tasks.Kanban.Grid(this.getKanbanParams(renderTo, headerParams));
 
 		this.kanbanHeader.draw();
 	}
 
 	drawKanbanWithoutGrouping(renderTo: HTMLElement, params: KanbanParams)
 	{
-		this.kanban = createScrumKanbanGrid(
-			this.finishMoveController,
-			this.getKanbanParams(renderTo, params),
-		);
+		this.kanban = new BX.Tasks.Kanban.Grid(this.getKanbanParams(renderTo, params));
 
 		EventEmitter.subscribe(
 			this.kanban,
@@ -256,10 +245,7 @@ export class KanbanManager
 		headerParams.parentTaskName = parentTask.name;
 		headerParams.parentTaskCompleted = (parentTask.completed === 'Y');
 
-		const kanban = createScrumKanbanGrid(
-			this.finishMoveController,
-			this.getKanbanParams(renderTo, headerParams),
-		);
+		const kanban = new BX.Tasks.Kanban.Grid(this.getKanbanParams(renderTo, headerParams));
 
 		kanban.draw();
 

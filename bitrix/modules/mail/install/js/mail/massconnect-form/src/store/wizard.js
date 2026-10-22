@@ -1,5 +1,4 @@
 import { defineStore } from 'ui.vue3.pinia';
-import { mapSettingsConfigToState, resolveSettingValue } from 'mail.connecting.settings-config';
 import type {
 	BackendPayload,
 	CrmOptionsPayload,
@@ -14,6 +13,36 @@ import type {
 	SettingOption,
 } from './type';
 import { YES_VALUE, NO_VALUE, SERVICE_CONFIG } from './const';
+
+function normalizeOptions(options: ?Array<{value: string | number, label: string}>): SettingOption[]
+{
+	if (!Array.isArray(options))
+	{
+		return [];
+	}
+
+	return options.map((option): SettingOption => ({
+		value: String(option.value),
+		label: option.label || String(option.value),
+	}));
+}
+
+function resolveSettingValue(options: SettingOption[], currentValue: ?(string | number), defaultValue: ?(string | number)): string
+{
+	const normalizedCurrentValue = currentValue !== null && currentValue !== undefined ? String(currentValue) : '';
+	if (options.some((option) => option.value === normalizedCurrentValue))
+	{
+		return normalizedCurrentValue;
+	}
+
+	const normalizedDefaultValue = defaultValue !== null && defaultValue !== undefined ? String(defaultValue) : '';
+	if (options.some((option) => option.value === normalizedDefaultValue))
+	{
+		return normalizedDefaultValue;
+	}
+
+	return options[0]?.value || '';
+}
 
 export const useWizardStore = defineStore('wizard', {
 	state: () => ({
@@ -46,7 +75,6 @@ export const useWizardStore = defineStore('wizard', {
 				periodValue: '',
 			},
 			assignKnownClientEmails: true,
-			vcf: true,
 			incoming: {
 				enabled: true,
 				createAction: '',
@@ -60,7 +88,6 @@ export const useWizardStore = defineStore('wizard', {
 			responsibleQueue: [],
 		},
 		crmSourceOptions: [],
-		isCrmAvailable: false,
 		calendarSettings: {
 			enabled: true,
 			autoAddEvents: true,
@@ -76,7 +103,6 @@ export const useWizardStore = defineStore('wizard', {
 		permissions: {
 			allowedLevels: null,
 			canEditCrmIntegration: false,
-			canViewMailboxList: false,
 		},
 	}),
 	actions: {
@@ -115,50 +141,53 @@ export const useWizardStore = defineStore('wizard', {
 		},
 		setMailboxSettingsConfig(settingsConfig: MailboxSettingsConfig): void
 		{
-			const mapped = mapSettingsConfigToState(settingsConfig);
+			const defaults = settingsConfig?.defaults || {};
+			const mailSyncOptions = normalizeOptions(settingsConfig?.mailSyncIntervals);
+			const crmSyncOptions = normalizeOptions(settingsConfig?.crmSyncIntervals);
+			const crmEntityOptions = normalizeOptions(settingsConfig?.crmEntities);
+			const crmSourceOptions = normalizeOptions(settingsConfig?.crmSources);
 
-			this.mailSyncOptions = mapped.mailSyncOptions;
-			this.crmSyncOptions = mapped.crmSyncOptions;
-			this.crmEntityOptions = mapped.crmEntityOptions;
-			this.crmSourceOptions = mapped.crmSourceOptions;
-			this.isCrmAvailable = mapped.crmAvailable;
-			this.permissions.canEditCrmIntegration = mapped.canEditCrmIntegration;
+			this.mailSyncOptions = mailSyncOptions;
+			this.crmSyncOptions = crmSyncOptions;
+			this.crmEntityOptions = crmEntityOptions;
+			this.crmSourceOptions = crmSourceOptions;
 
-			this.mailSettings.sync.enabled = mapped.mailSyncEnabled;
+			this.mailSettings.sync.enabled = defaults.mailSyncEnabled ?? this.mailSettings.sync.enabled;
 			this.mailSettings.sync.periodValue = resolveSettingValue(
-				mapped.mailSyncOptions,
+				mailSyncOptions,
 				this.mailSettings.sync.periodValue,
-				mapped.messageMaxAge,
+				defaults.messageMaxAge,
 			);
 
-			this.crmSettings.enabled = mapped.crmEnabled;
-			this.crmSettings.sync.enabled = mapped.crmSyncEnabled;
+			this.crmSettings.enabled = defaults.crmEnabled ?? this.crmSettings.enabled;
+			this.crmSettings.sync.enabled = defaults.crmSyncEnabled ?? this.crmSettings.sync.enabled;
 			this.crmSettings.sync.periodValue = resolveSettingValue(
-				mapped.crmSyncOptions,
+				crmSyncOptions,
 				this.crmSettings.sync.periodValue,
-				mapped.crmSyncPeriod,
+				defaults.crmSyncPeriod,
 			);
-			this.crmSettings.assignKnownClientEmails = mapped.crmAssignKnownClientEmails;
-			this.crmSettings.vcf = mapped.crmVcf;
-			this.crmSettings.incoming.enabled = mapped.crmIncomingCreate;
+			this.crmSettings.assignKnownClientEmails = defaults.crmAssignKnownClientEmails
+				?? this.crmSettings.assignKnownClientEmails;
+			this.crmSettings.incoming.enabled = defaults.crmIncomingCreate ?? this.crmSettings.incoming.enabled;
 			this.crmSettings.incoming.createAction = resolveSettingValue(
-				mapped.crmEntityOptions,
+				crmEntityOptions,
 				this.crmSettings.incoming.createAction,
-				mapped.crmIncomingEntity,
+				defaults.crmIncomingEntity,
 			);
-			this.crmSettings.outgoing.enabled = mapped.crmOutgoingCreate;
+			this.crmSettings.outgoing.enabled = defaults.crmOutgoingCreate ?? this.crmSettings.outgoing.enabled;
 			this.crmSettings.outgoing.createAction = resolveSettingValue(
-				mapped.crmEntityOptions,
+				crmEntityOptions,
 				this.crmSettings.outgoing.createAction,
-				mapped.crmOutgoingEntity,
+				defaults.crmOutgoingEntity,
 			);
 			this.crmSettings.source = resolveSettingValue(
-				mapped.crmSourceOptions,
+				crmSourceOptions,
 				this.crmSettings.source,
-				mapped.crmSource,
+				defaults.crmSource || settingsConfig?.defaultCrmSource,
 			);
-			this.calendarSettings.enabled = mapped.calendarAutoAddEvents;
-			this.calendarSettings.autoAddEvents = mapped.calendarAutoAddEvents;
+			this.calendarSettings.enabled = defaults.calendarAutoAddEvents ?? this.calendarSettings.enabled;
+			this.calendarSettings.autoAddEvents = defaults.calendarAutoAddEvents
+				?? this.calendarSettings.autoAddEvents;
 		},
 		setCalendarSettings(newSettings: CalendarSettingsState): void
 		{
@@ -166,7 +195,7 @@ export const useWizardStore = defineStore('wizard', {
 		},
 		prepareCrmOptions(): CrmOptionsPayload
 		{
-			if (!this.isCrmAvailable || !this.crmSettings.enabled)
+			if (!this.crmSettings.enabled)
 			{
 				return { enabled: NO_VALUE };
 			}
@@ -183,8 +212,6 @@ export const useWizardStore = defineStore('wizard', {
 				crmOptions.config.crm_public = this.crmSettings.assignKnownClientEmails ? YES_VALUE : NO_VALUE;
 			}
 
-			crmOptions.config.crm_vcf = this.crmSettings.vcf ? YES_VALUE : NO_VALUE;
-
 			if (this.crmSettings.incoming.enabled)
 			{
 				crmOptions.config.crm_new_entity_in = this.crmSettings.incoming.createAction;
@@ -199,7 +226,7 @@ export const useWizardStore = defineStore('wizard', {
 
 			if (this.crmSettings.responsibleQueue.length > 0)
 			{
-				crmOptions.config.crm_lead_resp = this.crmSettings.responsibleQueue.map((item) => Number(item.id));
+				crmOptions.config.crm_lead_resp = this.crmSettings.responsibleQueue.map((item) => item.id);
 			}
 
 			if (this.crmSettings.leadCreationAddresses.length > 0)
@@ -335,7 +362,7 @@ export const useWizardStore = defineStore('wizard', {
 		setPermissions(permissions: MassconnectPermissions): void
 		{
 			this.permissions.allowedLevels = [permissions?.allowedLevels];
-			this.permissions.canViewMailboxList = permissions?.canViewMailboxList ?? false;
+			this.permissions.canEditCrmIntegration = permissions?.canEditCrmIntegration;
 		},
 	},
 });

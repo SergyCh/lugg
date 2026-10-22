@@ -1037,7 +1037,6 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 		created() {
 			this.memberRoles = humanresources_companyStructure_api.getMemberRoles(this.entityType);
 			this.selectedUsers = new Set();
-			this.isTransferringRole = false;
 			this.departmentHeads = [];
 			this.departmentEmployees = [];
 			this.removedUsers = [];
@@ -1050,11 +1049,6 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 			// store initial users to control applyData method in tagSelector
 			this.initialUsers = this.heads.reduce((set, item) => set.add(item.id), new Set());
 			this.employeesIds.forEach(item => this.initialUsers.add(item));
-
-			// non-depleting twin of initialUsers: membership persisted in the node at wizard open,
-			// used to recognize a member even after their role was transferred within this node
-			this.persistedMemberIds = this.heads.reduce((set, item) => set.add(item.id), new Set());
-			this.employeesIds.forEach(item => this.persistedMemberIds.add(item));
 		},
 		mounted() {
 			this.headSelector.renderTo(this.$refs['head-selector']);
@@ -1087,7 +1081,6 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 			employeesIds: {
 				handler(payload) {
 					this.employeesIds.forEach(item => this.initialUsers.add(item));
-					this.employeesIds.forEach(item => this.persistedMemberIds.add(item));
 					const preselectedEmployees = payload.map(employeeId => ['user', employeeId]);
 					const {
 						dialog
@@ -1125,10 +1118,6 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 							const {
 								tag
 							} = event.getData();
-							if (this.isTransferringRole) {
-								// role transfer within the node removes the previous tag itself
-								return;
-							}
 							this.selectedUsers.delete(tag.id);
 							this.onSelectorToggle(tag, this.memberRoles[roleKey]);
 							this.applyData();
@@ -1142,7 +1131,7 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 								onBeforeShow: () => {
 									dialog.setHeight(250);
 									if (dialog.isLoaded()) {
-										this.toggleUsers(dialog, roleKey);
+										this.toggleUsers(dialog);
 									}
 								}
 							}
@@ -1163,14 +1152,14 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 								}
 							},
 							onLoad: event => {
-								this.toggleUsers(dialog, roleKey);
+								this.toggleUsers(dialog);
 								const users = event.target.items.get('user');
 								users.forEach(user => {
 									user.setLink('');
 								});
 							},
 							'SearchTab:onLoad': () => {
-								this.toggleUsers(dialog, roleKey);
+								this.toggleUsers(dialog);
 							}
 						},
 						height: 250,
@@ -1192,14 +1181,7 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 			loc(phraseCode, replacements = {}) {
 				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
 			},
-			toggleUsers(dialog, roleKey) {
-				// Head and deputy selectors keep members occupied in other roles of this node findable,
-				// so they can be promoted directly; only the subordinates selector hides them. Leaving
-				// non-subordinate dialogs untouched preserves entity-selector's own hidden placeholders.
-				const hideOccupied = roleKey === humanresources_companyStructure_api.memberRolesKeys.employee;
-				if (!hideOccupied) {
-					return;
-				}
+			toggleUsers(dialog) {
 				const items = dialog.getItems();
 				items.forEach(item => {
 					const hidden = this.selectedUsers.has(item.id) && !dialog.selectedItems.has(item);
@@ -1214,10 +1196,6 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 					if (this.movedUserData?.id === userData.id) {
 						return;
 					}
-
-					// adding a member already occupied in another role of this node - drop the
-					// previous role so the member ends up in exactly one role (no duplicate)
-					this.releaseMemberRole(userData);
 					this.removedUsers = this.removedUsers.filter(user => user.id !== userData.id);
 					Object.keys(this.moveUsersMap).forEach(nodeId => {
 						this.moveUsersMap[nodeId] = this.moveUsersMap[nodeId].filter(user => user.id !== userData.id);
@@ -1236,7 +1214,7 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 				}
 				this.movedUserData = userData;
 				this.movedUserRole = role;
-				if (!this.isTeamEntity && this.isUserPreselected(userData.id)) {
+				if (!this.isTeamEntity && this.isUserPreselected(tag.selector, userData.id)) {
 					this.showMoveUserPopup = true;
 				} else {
 					this.handleMoveUserAction(null);
@@ -1248,7 +1226,8 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 					this.handleAbortMove();
 					return;
 				}
-				if (this.isUserPreselected(this.movedUserData.id)) {
+				const selector = this.getSelectorByRole(this.movedUserRole);
+				if (this.isUserPreselected(selector, this.movedUserData.id)) {
 					this.removedUsers = [...this.removedUsers, {
 						...this.movedUserData,
 						role: this.movedUserRole
@@ -1290,30 +1269,6 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 						return this.employeesSelector;
 				}
 			},
-			releaseMemberRole(userData) {
-				const headEntry = this.departmentHeads.find(head => head.id === userData.id);
-				const employeeEntry = this.departmentEmployees.find(employee => employee.id === userData.id);
-				if (!headEntry && !employeeEntry) {
-					return;
-				}
-				const previousRole = headEntry ? headEntry.role : employeeEntry.role;
-				const previousSelector = this.getSelectorByRole(previousRole);
-				this.isTransferringRole = true;
-				try {
-					previousSelector.removeTag({
-						id: userData.id,
-						entityId: 'user'
-					});
-				} finally {
-					this.isTransferringRole = false;
-				}
-				if (headEntry) {
-					this.departmentHeads = this.departmentHeads.filter(head => head.id !== userData.id);
-				} else {
-					this.departmentEmployees = this.departmentEmployees.filter(employee => employee.id !== userData.id);
-				}
-				this.userCount -= 1;
-			},
 			applyData() {
 				this.$emit('applyData', {
 					apiEntityChanged: humanresources_companyStructure_utils.WizardApiEntityChangedDict.employees,
@@ -1328,10 +1283,12 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 			handleSaveModeChangedChanged(actionId) {
 				this.$emit('saveModeChanged', actionId);
 			},
-			isUserPreselected(userId) {
-				// persistence is a property of node membership at wizard open, not of a specific
-				// selector dialog: a member transferred to another role stays recognized as persisted
-				return this.persistedMemberIds.has(userId);
+			isUserPreselected(selector, userId) {
+				const {
+					preselectedItems = []
+				} = selector.dialog;
+				const parsedPreselected = preselectedItems.flat().filter(preselectedItem => preselectedItem !== 'user');
+				return parsedPreselected.includes(userId);
 			}
 		},
 		computed: {
@@ -2304,8 +2261,7 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 
 	const HEAD_TYPE_ENTITY_ID = 'head-type';
 	const USER_TYPE_ENTITY_ID = 'user';
-	const EMPTY_WARNING_SUFFIX = '_EMPTY';
-	const TEAM_REPORT_PHRASE_PREFIX = 'HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_TEAM_RIGHTS_REPORT';
+
 	// @vue/component
 	const Settings = {
 		name: 'NodeSettings',
@@ -2397,17 +2353,13 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 			reportWarningText() {
 				const settingsType = humanresources_companyStructure_utils.NodeSettingsTypes.reportsAuthority;
 				const phrasePrefix = 'HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_DEPARTMENT_SETTINGS_REPORT';
-
-				// A team with nobody chosen at all keeps the department phrase on purpose: its text
-				// ("the higher-level manager will receive the reports") describes the team case just
-				// as well, so there is no team-specific phrase for this state.
 				if (this.isTeamEntity && this.settings[settingsType].size === 0) {
-					return this.loc(`${phrasePrefix}${EMPTY_WARNING_SUFFIX}`);
+					return this.loc(`${phrasePrefix}_EMPTY`);
 				}
-				if (this.isReportSelectorLocked) {
+				if (this.isTeamEntity || this.isReportSelectorLocked) {
 					return null;
 				}
-				return this.isTeamEntity ? this.getTeamReportWarningText(settingsType) : this.getWarningText(settingsType, phrasePrefix);
+				return this.getWarningText(settingsType, phrasePrefix);
 			},
 			isBpSelectorLocked() {
 				return this.isTeamEntity ? false : !this.permissionChecker.checkDepartmentBPSettingsAvailable();
@@ -2554,63 +2506,27 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 			},
 			getWarningText(settingsType, phrasePrefix) {
 				const memberRoles = humanresources_companyStructure_api.getMemberRoles(this.entityType);
-				const phraseSuffix = this.getAuthorityWarningSuffix({
-					headSelected: this.settings[settingsType].has(AuthorityTypes.departmentHead),
-					hasHead: this.heads.some(item => item.role === memberRoles.head),
-					deputySelected: this.settings[settingsType].has(AuthorityTypes.departmentDeputy),
-					hasDeputy: this.heads.some(item => item.role === memberRoles.deputyHead)
-				});
-				return phraseSuffix === null ? null : this.loc(`${phrasePrefix}${phraseSuffix}`);
-			},
-			/**
-			 * Team reports go to the team head or deputy actually assigned in the team; with none of
-			 * them left the recipient is looked up the chain of parent teams, and only when that
-			 * chain yields nobody does it fall back to the department heads.
-			 */
-			getTeamReportWarningText(settingsType) {
-				const memberRoles = humanresources_companyStructure_api.getMemberRoles(this.entityType);
-				const settings = this.settings[settingsType];
-				const phraseSuffix = this.getAuthorityWarningSuffix({
-					headSelected: settings.has(AuthorityTypes.teamHead),
-					hasHead: this.heads.some(item => item.role === memberRoles.head),
-					deputySelected: settings.has(AuthorityTypes.teamDeputy),
-					hasDeputy: this.heads.some(item => item.role === memberRoles.deputyHead)
-				});
-
-				// department heads left alone in the list are an explicit choice, not a misconfiguration
-				if (phraseSuffix === null || phraseSuffix === EMPTY_WARNING_SUFFIX) {
-					return null;
-				}
-				return this.loc(`${TEAM_REPORT_PHRASE_PREFIX}${phraseSuffix}`);
-			},
-			/**
-			 * Phrase suffix for the "selected authority role is not assigned" ladder,
-			 * shared by department and team settings.
-			 */
-			getAuthorityWarningSuffix(state) {
-				const {
-					headSelected,
-					hasHead,
-					deputySelected,
-					hasDeputy
-				} = state;
+				const hasHead = this.heads.some(item => item.role === memberRoles.head);
+				const hasDeputy = this.heads.some(item => item.role === memberRoles.deputyHead);
+				const headSelected = this.settings[settingsType].has(AuthorityTypes.departmentHead);
+				const deputySelected = this.settings[settingsType].has(AuthorityTypes.departmentDeputy);
 				if (headSelected && hasHead && deputySelected && !hasDeputy) {
-					return '_HAS_HEAD_NO_DEPUTY';
+					return this.loc(`${phrasePrefix}_HAS_HEAD_NO_DEPUTY`);
 				}
 				if (headSelected && !hasHead && deputySelected && hasDeputy) {
-					return '_NO_HEAD_HAS_DEPUTY';
+					return this.loc(`${phrasePrefix}_NO_HEAD_HAS_DEPUTY`);
 				}
 				if (headSelected && !hasHead && deputySelected && !hasDeputy) {
-					return '_NO_HEAD_NO_DEPUTY';
+					return this.loc(`${phrasePrefix}_NO_HEAD_NO_DEPUTY`);
 				}
 				if (headSelected && !hasHead && !deputySelected) {
-					return '_NO_HEAD';
+					return this.loc(`${phrasePrefix}_NO_HEAD`);
 				}
 				if (!headSelected && deputySelected && !hasDeputy) {
-					return '_NO_DEPUTY';
+					return this.loc(`${phrasePrefix}_NO_DEPUTY`);
 				}
 				if (!headSelected && !deputySelected) {
-					return EMPTY_WARNING_SUFFIX;
+					return this.loc(`${phrasePrefix}_EMPTY`);
 				}
 				return null;
 			},
@@ -2949,7 +2865,6 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 					<div
 						v-else-if="reportWarningText"
 						class="chart-wizard__settings__item-options-warning"
-						data-test-id="hr-company-structure__settings__report-warning"
 					>
 						<div class="ui-icon-set --warning"></div>
 						<span>

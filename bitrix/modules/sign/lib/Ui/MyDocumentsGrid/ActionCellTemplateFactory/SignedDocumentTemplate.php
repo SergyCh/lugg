@@ -10,13 +10,8 @@ class SignedDocumentTemplate implements ActionCellTemplate
 {
 	use ActionDateTrait;
 
-	/**
-	 * @param bool $muted Drops the "done" cell background so another state shown
-	 *        in the same cell owns it; the signed text itself stays untouched.
-	 */
 	public function __construct(
 		private readonly ?DateTime $signDate,
-		private readonly bool $muted = false,
 	)
 	{}
 
@@ -24,10 +19,9 @@ class SignedDocumentTemplate implements ActionCellTemplate
 	{
 		$formattedDate = self::getFormattedDate($this->signDate);
 		$message = Loc::getMessage('SIGN_B2E_MY_DOCUMENTS_SIGNED');
-		$backgroundClass = $this->muted ? '' : ' sign-grid-download-background-done';
 
 		return <<<HTML
-			<div class="sign-grid-action-signed-info$backgroundClass">
+			<div class="sign-grid-action-signed-info sign-grid-download-background-done">
 				<span class="sign-grid-action-signed-text">
 					$message
 				</span>

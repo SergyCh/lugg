@@ -1,3 +1,3 @@
 <?php
-$MESS["BPDA_DESCR_DESCR_1"] = "Suspende el flujo de trabajo durante el tiempo especificado.";
-$MESS["BPDA_DESCR_NAME"] = "Pausar";
+$MESS["BPDA_DESCR_DESCR_1"] = "La actividad \"Detener ejecución\" suspende el proceso por el tiempo especificado, retrasando la acción siguiente.";
+$MESS["BPDA_DESCR_NAME"] = "Detener ejecución";

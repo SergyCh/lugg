@@ -1,5 +1,4 @@
 export const PSEUDO_SELF_CHAT_TYPE = 'notes';
-export const PROJECT_CHAT_TYPE = 'project';
 export const AI_ASSISTANT_CHAT_TYPE = 'chatType_aiAssistant';
 
 export const CopilotChatType = Object.freeze({
@@ -12,7 +11,6 @@ export const AnalyticsEvent = Object.freeze({
 	createNewChat: 'create_new_chat',
 	audioUse: 'audio_use',
 	openTab: 'open_tab',
-	useChatFilter: 'use_chat_filter',
 	popupOpen: 'popup_open',
 	openPrices: 'open_prices',
 	openSettings: 'open_settings',
@@ -92,21 +90,9 @@ export const AnalyticsEvent = Object.freeze({
 	closeSearch: 'cancel_search',
 	selectSearchRecent: 'click_recent_suggest',
 	openTaskCard: 'open_task_description',
-	openSideCard: 'open_side_card',
-	closeSideCard: 'close_side_card',
 	addUser: 'add_mentioned_user',
 	openUnreadMode: 'show_unread',
 	readAllChats: 'read_all',
-	viewJoinPopup: 'view_join_popup',
-	copyGuestLink: 'copy_guest_link',
-	openMiniChat: 'open_mini_chat',
-	bitrixGptAgentPromoView: 'banner_view',
-	bitrixGptAgentPromoButtonClick: 'button_click',
-	bitrixGptAgentPromoClose: 'banner_close',
-	suggestsShow: 'suggests_show',
-	suggestsClick: 'suggests_click',
-	modeChange: 'mode_change',
-	clickStopGeneration: 'click_stop_generation',
 });
 
 export const AnalyticsTool = Object.freeze({
@@ -116,7 +102,6 @@ export const AnalyticsTool = Object.freeze({
 	infoHelper: 'InfoHelper',
 	inform: 'inform',
 	notification: 'notification',
-	tasks: 'tasks',
 });
 
 export const AnalyticsCategory = Object.freeze({
@@ -133,13 +118,11 @@ export const AnalyticsCategory = Object.freeze({
 	message: 'message',
 	chatPopup: 'chat_popup',
 	call: 'call',
-	collab: 'project',
+	collab: 'collab',
 	updateAppPopup: 'update_app_popup',
 	audioMessage: 'audiomessage',
 	videoMessage: 'videomessage',
 	notificationOperations: 'notif_ops',
-	banners: 'banners',
-	taskOperations: 'task_operations',
 });
 
 export const AnalyticsType = Object.freeze({
@@ -165,15 +148,10 @@ export const AnalyticsType = Object.freeze({
 	formatLink: 'link',
 	formatCode: 'code',
 	tasks: 'tasks',
-	chatTask: 'chat_task',
-	ahaSpringRelease2026: 'ahaspringrelease2026',
-	hotkeys: 'hotkeys',
 });
 
 export const AnalyticsSection = Object.freeze({
 	copilotTab: 'copilot_tab',
-	projectTab: 'project_tab',
-	project: 'project',
 	chat: 'chat',
 	chatStart: 'chat_start',
 	chatHistory: 'chat_history',
@@ -197,9 +175,6 @@ export const AnalyticsSection = Object.freeze({
 	taskCommentsLayout: 'tasksTask_tab',
 	notificationLayout: 'notification_tab',
 	mentionPopup: 'mention_popup',
-	textareaMentionPopup: 'textarea_mention_popup',
-	im: 'im',
-	chatTasks: 'chat_tasks',
 });
 
 export const AnalyticsSubSection = Object.freeze({
@@ -216,19 +191,6 @@ export const AnalyticsSubSection = Object.freeze({
 	recentSearch: 'recent_search',
 	chatHeader: 'chat_header',
 	message: 'message',
-	sharedLink: 'link',
-	sharedLinkMenu: 'link_context_menu',
-	sharedLinkCompactMenu: 'link_menu',
-	chatTaskCard: 'chat_task_card',
-});
-
-export const AnalyticsForwardTab = Object.freeze({
-	all: 'all',
-	chats: 'chats',
-	tasks: 'tasks',
-	projects: 'projects',
-	channels: 'channels',
-	copilot: 'copilot',
 });
 
 export const AnalyticsElement = Object.freeze({
@@ -238,19 +200,16 @@ export const AnalyticsElement = Object.freeze({
 	startButton: 'start_button',
 	more: 'more',
 	taskButton: 'task_button',
-	openButton: 'open_button',
-	closeButton: 'close_button',
 });
 
 export const AnalyticsStatus = Object.freeze({
 	success: 'success',
-	error: 'error',
 	errorTurnedOff: 'error_turnedoff',
 	notFound: 'not_found',
 });
 
 export const CreateChatContext = Object.freeze({
-	projectEmptyState: 'project_empty_state',
+	collabEmptyState: 'collab_empty_state',
 });
 
 export const MessagePinsTypes = Object.freeze({

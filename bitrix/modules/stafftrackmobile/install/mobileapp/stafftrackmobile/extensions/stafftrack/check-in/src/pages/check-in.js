@@ -4,7 +4,7 @@
 jn.define('stafftrack/check-in/pages/check-in', (require, exports, module) => {
 	const { Loc } = require('loc');
 	const { Color, Indent, Component } = require('tokens');
-	const { showToast, showErrorToast } = require('toast');
+	const { showToast } = require('toast');
 	const { outline: { check, cross } } = require('assets/icons');
 	const { Haptics } = require('haptics');
 	const { confirmDefaultAction } = require('alert');
@@ -448,9 +448,7 @@ jn.define('stafftrack/check-in/pages/check-in', (require, exports, module) => {
 				AppRatingClient.increaseCheckinCounterAndTryOpenAppRating();
 			});
 
-			ShiftManager.addShift(shiftDto, this.user.departments)
-				.catch(() => this.handleCheckInFailure())
-			;
+			void ShiftManager.addShift(shiftDto, this.user.departments);
 
 			Analytics.sendCheckIn(CheckinSentEnum.DONE, {
 				geoSent: Boolean(shiftDto.address),
@@ -527,24 +525,6 @@ jn.define('stafftrack/check-in/pages/check-in', (require, exports, module) => {
 		removeCounterFromAvaMenu()
 		{
 			AvaMenu.setCounter({ elemId: 'check_in', value: '0' });
-		}
-
-		/**
-		 * The check-in is sent after the success toast, the counter reset and the layout close, so a
-		 * refusal has to be reported on its own: otherwise the user keeps a confirmation of a check-in
-		 * that never reached the server.
-		 */
-		handleCheckInFailure()
-		{
-			this.previousToast?.close();
-			this.previousToast = null;
-
-			showErrorToast({ message: Loc.getMessage('M_STAFFTRACK_CHECK_IN_SEND_FAILED_TOAST') });
-
-			if (!this.isCounterMuted())
-			{
-				AvaMenu.setCounter({ elemId: 'check_in', value: '1' });
-			}
 		}
 
 		closeLayout(handler)

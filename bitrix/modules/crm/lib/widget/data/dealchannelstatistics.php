@@ -79,7 +79,10 @@ class DealChannelStatistics extends DealDataSource
 			}
 		}
 
-		$name = $this->sanitizeSelectName($name, 'COUNT');
+		if($name === '')
+		{
+			$name = 'COUNT';
+		}
 
 		if($aggregate !== '' && !in_array($aggregate, array('SUM', 'COUNT', 'MAX', 'MIN')))
 		{
@@ -486,10 +489,6 @@ class DealChannelStatistics extends DealDataSource
 				)
 			)
 		);
-	}
-	protected function getAllowedSelectNames()
-	{
-		return array('COUNT', 'SUM_TOTAL');
 	}
 	/**
 	 * @return void

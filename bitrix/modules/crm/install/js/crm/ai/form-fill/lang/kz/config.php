@@ -14,4 +14,3 @@ $MESS["CRM_AI_FORM_FILL_MERGER_TRANSCRIPTION"] = "Мағынасын ашу";
 $MESS["CRM_AI_FORM_FILL_TOOLBAR_BUTTON_APPLY_ALL"] = "Барлық өрістерді ауыстыру";
 $MESS["CRM_AI_FORM_FILL_TOOLBAR_BUTTON_ROLLBACK"] = "Менің деректерімді қайтару";
 $MESS["CRM_AI_FORM_FILL_TOOLBAR_CONFLICT_COUNT_TITLE"] = "Өрістерді ауыстыруды ұсынады:";
-$MESS["CRM_AI_FORM_FILL_MERGER_LOAD_ERROR"] = "Өрістерді жүктеу мүмкін болмады";

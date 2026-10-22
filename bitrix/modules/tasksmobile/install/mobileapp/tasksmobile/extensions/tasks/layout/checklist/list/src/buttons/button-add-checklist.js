@@ -6,8 +6,7 @@ jn.define('tasks/layout/checklist/list/src/buttons/button-add-checklist', (requi
 	const { Color } = require('tokens');
 
 	/**
-	 * @param {ButtonAddCheckListProps} props
-	 * @returns {Object}
+	 * @function buttonAddCheckList
 	 */
 	const buttonAddCheckList = (props) => {
 		const { isDisabled, onClick } = props;

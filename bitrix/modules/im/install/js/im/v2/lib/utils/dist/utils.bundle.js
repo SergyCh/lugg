@@ -247,12 +247,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	const DialogUtil = {
-		isTempAiAssistantDialogId(dialogId) {
-			return main_core.Type.isString(dialogId) && dialogId.startsWith(im_v2_const.TempAiAssistantPrefix);
-		},
-		buildTempAiAssistantDialogId() {
-			return `${im_v2_const.TempAiAssistantPrefix}-${TextUtil.getUuidV4()}`;
-		},
 		isDialogId(dialogId) {
 			const pattern = new RegExp(`^(?:${im_v2_const.DialogIdChatPrefix})?\\d+$`);
 			return pattern.test(dialogId);
@@ -318,7 +312,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			});
 		},
 		convertCamelToSnakeCase(text) {
-			return text.replaceAll(/([A-Z])/g, match => `_${match.toLowerCase()}`).replaceAll(/([a-z])(\d+)/g, '$1_$2');
+			return text.replaceAll(/([A-Z])/g, match => `_${match.toLowerCase()}`);
 		},
 		escapeRegex(string) {
 			return string.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
@@ -400,12 +394,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			});
 			return allowList.indexOf(element.protocol) > -1;
-		},
-		isUrlImageLike(url) {
-			if (!main_core.Type.isStringFilled(url)) {
-				return false;
-			}
-			return /^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(url.trim());
 		},
 		isEmojiOnly(messageText) {
 			const text = messageText.replaceAll(emojiRegex, '');
@@ -962,22 +950,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
-	const HotkeyOs = {
-		windows: 'windows',
-		macos: 'macos'
-	};
-	const KeyName = {
-		[HotkeyOs.windows]: {
-			NumpadEnter: 'Enter',
-			ArrowUp: '↑'
-		},
-		[HotkeyOs.macos]: {
-			NumpadEnter: 'Enter',
-			ArrowUp: '↑',
-			Ctrl: '⌘',
-			Alt: '⌥'
-		}
-	};
 	const KeyUtil = {
 		isCmdOrCtrl(event) {
 			return new KeyChecker(event).isCmdOrCtrl();
@@ -993,16 +965,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		isExactCombination(event, rawCombinationList) {
 			return new KeyChecker(event).isExactCombination(rawCombinationList);
-		},
-		getCombinationText(combination, os = getCurrentOs()) {
-			return mainVariant(combination).split('+').map(key => KeyName[os]?.[key] ?? key).join(' + ');
 		}
-	};
-	const getCurrentOs = () => {
-		return PlatformUtil.isMac() ? HotkeyOs.macos : HotkeyOs.windows;
-	};
-	const mainVariant = combination => {
-		return Array.isArray(combination) ? combination[0] : combination;
 	};
 
 	const DomUtil = {
@@ -1105,7 +1068,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		call: CallUtil
 	};
 
-	exports.HotkeyOs = HotkeyOs;
 	exports.Utils = Utils;
 
 })(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Main, BX.Messenger.v2.Lib);

@@ -1,7 +1,6 @@
 <?php
 namespace Bitrix\BIConnector;
 
-use Bitrix\BIConnector\Services\ApacheSuperset;
 use Bitrix\Intranet\Settings\Tools\ToolsManager;
 use Bitrix\Main\Application;
 use Bitrix\Main\Loader;
@@ -17,7 +16,6 @@ class Manager
 	protected $connectionName = '';
 	protected $serviceId = '';
 	protected $keyId = 0;
-	protected $keyRevision = '';
 	protected $stime = [];
 
 	/**
@@ -137,14 +135,11 @@ class Manager
 				'select' => [
 					'ID',
 					'CONNECTION',
-					'TIMESTAMP_X',
 				],
 				'filter' => [
 					'=ACCESS_KEY' => $key,
 					'=ACTIVE' => 'Y',
 				],
-				'limit' => 1,
-				'cache' => ['ttl' => 24 * 60 * 60],
 			])->fetch();
 			if ($dbKey)
 			{
@@ -155,29 +150,11 @@ class Manager
 					$this->connectionName .= '_' . __CLASS__;
 				}
 				$this->keyId = $dbKey['ID'];
-				$timestamp = $dbKey['TIMESTAMP_X'] ?? null;
-				$this->keyRevision = $timestamp instanceof \Bitrix\Main\Type\DateTime ? $timestamp->format('U') : (string)$timestamp;
 				return true;
 			}
 		}
 
 		return false;
-	}
-
-	/**
-	 * Connection bound to the access key resolved by the last checkAccessKey() call.
-	 */
-	public function getConnectionName(): string
-	{
-		return $this->connectionName;
-	}
-
-	/**
-	 * Revision (TIMESTAMP_X) of the access key resolved by the last checkAccessKey() call.
-	 */
-	public function getKeyRevision(): string
-	{
-		return $this->keyRevision;
 	}
 
 	/**
@@ -290,23 +267,15 @@ class Manager
 	public function getConnections()
 	{
 		$biConnections = [];
-		$pool = \Bitrix\Main\Application::getInstance()->getConnectionPool();
-		$defaultConnectionName = $pool::DEFAULT_CONNECTION_NAME;
 
 		$configParams = \Bitrix\Main\Config\Configuration::getValue('connections');
 		if (is_array($configParams))
 		{
 			foreach ($configParams as $connectionName => $connectionParams)
 			{
-				$className = $connectionParams['className'] ?? '';
 				if (
-					is_a($className, '\Bitrix\BIConnector\Connection', true)
-					|| is_a($className, '\Bitrix\BIConnector\DB\MysqliConnection', true)
-					|| is_a($className, '\Bitrix\BIConnector\DB\PgsqlConnection', true)
-					|| (
-						$connectionName !== $defaultConnectionName
-						&& is_a($className, '\Bitrix\Main\DB\PgsqlConnection', true)
-					)
+					is_a($connectionParams['className'], '\Bitrix\BIConnector\Connection', true)
+					|| is_a($connectionParams['className'], '\Bitrix\BIConnector\DB\MysqliConnection', true)
 				)
 				{
 					$biConnections[$connectionName] = $connectionName;
@@ -316,7 +285,8 @@ class Manager
 
 		if (!$biConnections)
 		{
-			$biConnections[$defaultConnectionName] = $defaultConnectionName;
+			$pool = \Bitrix\Main\Application::getInstance()->getConnectionPool();
+			$biConnections[$pool::DEFAULT_CONNECTION_NAME] = $pool::DEFAULT_CONNECTION_NAME;
 		}
 
 		return $biConnections;
@@ -340,85 +310,24 @@ class Manager
 			$connectionName = $pool::DEFAULT_CONNECTION_NAME;
 		}
 
-		if (is_a($conn, '\Bitrix\BIConnector\DB\MysqliConnection'))
+		if (!is_a($conn, '\Bitrix\BIConnector\DB\MysqliConnection'))
 		{
-			// already a BI MySQL connection, use as-is
-		}
-		elseif (is_a($conn, '\Bitrix\Main\DB\MysqlCommonConnection'))
-		{
-			$pool->cloneConnection($connectionName, $connectionName . '~', [
-				'className' => '\Bitrix\BIConnector\DB\MysqliConnection',
-			]);
-			$conn = $pool->getConnection($connectionName . '~');
-		}
-		elseif (is_a($conn, '\Bitrix\BIConnector\DB\PgsqlConnection'))
-		{
-			// already a BI PG connection, use as-is
-		}
-		elseif (is_a($conn, '\Bitrix\Main\DB\PgsqlConnection'))
-		{
-			$pool->cloneConnection($connectionName, $connectionName . '~', [
-				'className' => '\Bitrix\BIConnector\DB\PgsqlConnection',
-			]);
-			$conn = $pool->getConnection($connectionName . '~');
-		}
-		else
-		{
-			throw new \Bitrix\Main\Config\ConfigurationException(sprintf(
-				"Class '%s' for '%s' connection is not supported", get_class($conn), $this->connectionName
-			));
+			if (is_a($conn, '\Bitrix\Main\DB\MysqlCommonConnection'))
+			{
+				$pool->cloneConnection($connectionName , $connectionName . '~', [
+					'className' => '\Bitrix\BIConnector\DB\MysqliConnection',
+				]);
+				$conn = $pool->getConnection($connectionName . '~');
+			}
+			else
+			{
+				throw new \Bitrix\Main\Config\ConfigurationException(sprintf(
+					"Class '%s' for '%s' connection is not supported", get_class($conn), $this->connectionName
+				));
+			}
 		}
 
 		return $conn;
-	}
-
-	/**
-	 * @param array $queryMetadata Query metadata from Superset/Trino (bx_query_metadata contract).
-	 *
-	 * @return array
-	 */
-	public static function normalizeQueryMetadata(array $queryMetadata): array
-	{
-		$result = [];
-
-		$source = (string)($queryMetadata['source'] ?? '');
-		if ($source)
-		{
-			$result['SOURCE'] = $source;
-		}
-
-		foreach (['dashboard_id' => 'EXTERNAL_DASHBOARD_ID', 'dataset_id' => 'EXTERNAL_DATASET_ID'] as $metadataKey => $field)
-		{
-			if (isset($queryMetadata[$metadataKey]) && is_int($queryMetadata[$metadataKey]))
-			{
-				$result[$field] = $queryMetadata[$metadataKey];
-			}
-		}
-
-		// CHART_ID is a string: charts use numeric ids, dashboard native filters use string ids.
-		if (isset($queryMetadata['chart_id']))
-		{
-			$rawChartId = $queryMetadata['chart_id'];
-			if (is_string($rawChartId) || is_int($rawChartId))
-			{
-				$value = (string)$rawChartId;
-				if ($value !== '')
-				{
-					$result['EXTERNAL_CHART_ID'] = mb_strlen($value) > 255 ? mb_substr($value, 0, 255) : $value;
-				}
-			}
-		}
-
-		foreach (['dashboard_name' => 'EXTERNAL_DASHBOARD_NAME', 'chart_name' => 'EXTERNAL_CHART_NAME', 'dataset_name' => 'EXTERNAL_DATASET_NAME'] as $metadataKey => $field)
-		{
-			if (isset($queryMetadata[$metadataKey]) && is_string($queryMetadata[$metadataKey]))
-			{
-				$value = $queryMetadata[$metadataKey];
-				$result[$field] = mb_strlen($value) > 1024 ? mb_substr($value, 0, 1021) . '...' : $value;
-			}
-		}
-
-		return $result;
 	}
 
 	/**
@@ -430,19 +339,10 @@ class Manager
 	 * @param string $input Raw command input.
 	 * @param string $requestMethod Request method (POST, GET, etc.).
 	 * @param string $requestUri Request URI.
-	 * @param array|null $queryMetadata Query metadata from Superset/Trino (bx_query_metadata contract).
 	 *
 	 * @return int|false
 	 */
-	public function startQuery(
-		$sourceId,
-		$fields = '',
-		$filters = '',
-		$input = '',
-		$requestMethod = '',
-		$requestUri = '',
-		?array $queryMetadata = null,
-	)
+	public function startQuery($sourceId, $fields = '', $filters = '', $input = '', $requestMethod = '', $requestUri = '')
 	{
 		$now = new \Bitrix\Main\Type\DateTime();
 
@@ -474,38 +374,11 @@ class Manager
 			$statData['REQUEST_URI'] = $requestUri;
 		}
 
-		if ($queryMetadata !== null)
-		{
-			$statData += self::normalizeQueryMetadata($queryMetadata);
-		}
-
 		if ($this->keyId)
 		{
-			$cache = \Bitrix\Main\Data\Cache::createInstance();
-			$cacheTtl = 24 * 60 * 60;
-			$cacheId = 'key_last_activity_' . $this->keyId;
-			$cacheDir = '/biconnector/key_last_activity/';
-
-			$today = (new \Bitrix\Main\Type\Date())->format('Y-m-d');
-
-			if (!$cache->initCache($cacheTtl, $cacheId, $cacheDir) || $cache->getVars() !== $today)
-			{
-				$updateResult = \Bitrix\BIConnector\KeyTable::update($this->keyId, [
-					'LAST_ACTIVITY_DATE' => $now,
-				]);
-
-				if ($updateResult->isSuccess() && $cache->startDataCache($cacheTtl, $cacheId, $cacheDir))
-				{
-					$cache->endDataCache($today);
-				}
-			}
-		}
-
-		// Key activity above is tracked always, only the log record itself depends on the logging window.
-		$isExternalService = $this->serviceId !== ApacheSuperset::getServiceId();
-		if ($isExternalService && !ExternalStatLoggerManager::isActive())
-		{
-			return false;
+			\Bitrix\BIConnector\KeyTable::update($this->keyId, [
+				'LAST_ACTIVITY_DATE' => $now,
+			]);
 		}
 
 		$addResult = \Bitrix\BIConnector\LogTable::add($statData);
@@ -526,13 +399,10 @@ class Manager
 	 * @param int $count How many data records was processed.
 	 * @param int $size Http response body size in bytes.
 	 * @param bool $isOverLimit True if there was limit over.
-	 * @param array|null $scanStatistics Rows and bytes the source scanned, when it reports them.
-	 *                                   Kept apart from $count: with a delegated aggregation the
-	 *                                   client receives groups while the source scans raw rows.
 	 *
 	 * @return void
 	 */
-	public function endQuery($logId, $count, $size = null, $isOverLimit = false, ?array $scanStatistics = null)
+	public function endQuery($logId, $count, $size = null, $isOverLimit = false)
 	{
 		if (isset($this->stime[$logId]))
 		{
@@ -540,8 +410,6 @@ class Manager
 				'TIMESTAMP_X' => new \Bitrix\Main\Type\DateTime(),
 				'ROW_NUM' => $count,
 				'DATA_SIZE' => $size,
-				'READ_ROWS' => $scanStatistics['readRows'] ?? null,
-				'READ_BYTES' => $scanStatistics['readBytes'] ?? null,
 				'REAL_TIME' => microtime(true) - $this->stime[$logId],
 				'IS_OVER_LIMIT' => $isOverLimit,
 			];

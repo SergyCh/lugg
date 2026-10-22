@@ -21,14 +21,7 @@ export const SendButton = {
 				type: Boolean,
 				default: false,
 			},
-			isStopGenerationState: {
-				type: Boolean,
-				default: false,
-			},
 		},
-	// `click` is a semantic "send" emit (not the native DOM click event):
-	// handleClick routes to `stop` while generating, otherwise emits `click`
-	emits: ['click', 'stop'],
 	computed:
 		{
 			dialog(): ImModelChat
@@ -46,11 +39,6 @@ export const SendButton = {
 			},
 			buttonHint(): string
 			{
-				if (this.isStopGenerationState)
-				{
-					return this.loc('IM_ELEMENTS_SEND_BUTTON_STOP_GENERATION');
-				}
-
 				const sendByEnter = this.$store.getters['application/settings/get'](Settings.hotkey.sendByEnter);
 				const ctrlKey = Utils.platform.isMac() ? 'Cmd' : 'Ctrl';
 				const sendCombination = sendByEnter ? 'Enter' : `${ctrlKey} + Enter`;
@@ -62,22 +50,6 @@ export const SendButton = {
 		},
 	methods:
 		{
-			handleClick(event: PointerEvent)
-			{
-				if (this.isStopGenerationState)
-				{
-					this.$emit('stop');
-
-					return;
-				}
-
-				if (this.isDisabled)
-				{
-					return;
-				}
-
-				this.$emit('click', event);
-			},
 			loc(phraseCode: string, replacements: {[string]: string} = {}): string
 			{
 				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
@@ -86,16 +58,8 @@ export const SendButton = {
 	template: `
 		<div
 			:title="buttonHint"
-			:aria-label="buttonHint"
-			:data-testid="isStopGenerationState ? 'copilot-generation-stop-btn' : 'im-elements-send-btn'"
 			class="bx-im-elements-send-button"
-			:class="[{
-				'--edit': editMode,
-				'--disabled': isDisabled && !isStopGenerationState,
-				'--copilot-2026': hasCopilot2026Styles,
-				'--stop': isStopGenerationState,
-			}, dialogTypeClass]"
-			@click="handleClick"
+			:class="[{'--edit': editMode, '--disabled': isDisabled, '--copilot-2026': hasCopilot2026Styles}, dialogTypeClass]"
 		></div>
 	`,
 };

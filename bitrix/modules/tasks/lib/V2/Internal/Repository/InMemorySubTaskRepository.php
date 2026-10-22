@@ -59,14 +59,14 @@ class InMemorySubTaskRepository implements SubTaskRepositoryInterface
 		return $result;
 	}
 
-	public function getByParentId(int $parentId, bool $withMembers = false): TaskCollection
+	public function getByParentId(int $parentId): TaskCollection
 	{
-		if (!isset($this->cache[$parentId][$withMembers]))
+		if (!isset($this->cache[$parentId]))
 		{
-			$this->cache[$parentId][$withMembers] = $this->subTaskRepository->getByParentId($parentId, $withMembers);
+			$this->cache[$parentId] = $this->subTaskRepository->getByParentId($parentId);
 		}
 
-		return $this->cache[$parentId][$withMembers];
+		return $this->cache[$parentId];
 	}
 
 	public function invalidate(int $taskId): void

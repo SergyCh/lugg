@@ -15,10 +15,8 @@ use Bitrix\Call\Controller\Filter\UniqueRequestFilter;
 /**
  * @internal
  */
-class Mixer extends JwtController implements IdempotentReplayable
+class Mixer extends JwtController
 {
-	use IdempotentReplayableTrait;
-
 	public function getAutoWiredParameters(): array
 	{
 		return array_merge([
@@ -47,6 +45,8 @@ class Mixer extends JwtController implements IdempotentReplayable
 	 */
 	public function processingStatusAction(ProcessingStatusRequest $statusRequest): ?array
 	{
+		Loader::includeModule('im');
+
 		if ($log = CallAISettings::isLoggingEnable())
 		{
 			$logger = Logger::getInstance();

@@ -5,7 +5,6 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 }
 
 use Bitrix\Landing\Copilot;
-use Bitrix\Landing\Copilot\Services\CreateAiSiteChecker;
 use Bitrix\Landing\Domain;
 use Bitrix\Landing\Error;
 use Bitrix\Landing\Mutator;
@@ -15,6 +14,7 @@ use Bitrix\Landing\Rights;
 use Bitrix\Landing\Manager;
 use Bitrix\Landing\Transfer;
 use Bitrix\Landing\Restriction;
+use Bitrix\Landing\Copilot\Generation\Scenario;
 use Bitrix\Main\Context;
 use Bitrix\Main\ModuleManager;
 use Bitrix\Main\Loader;
@@ -196,14 +196,9 @@ class LandingSitesComponent extends LandingBaseComponent
 	 */
 	public function executeComponent()
 	{
-		$aiSitesEnabled = Copilot\Manager::isAiSitesEnabled();
-
 		if (
-			!$aiSitesEnabled
-			|| (
-				Copilot\Manager::isAvailable()
-				&& Copilot\Manager::isFeatureEnabled()
-			)
+			Copilot\Manager::isAvailable()
+			&& Copilot\Manager::isFeatureEnabled()
 		)
 		{
 			$featurePromoterParam = 'feature_promoter';
@@ -238,20 +233,13 @@ class LandingSitesComponent extends LandingBaseComponent
 			$this->checkParam('PAGE_URL_SITE', '');
 			$this->checkParam('PAGE_URL_SETTINGS', '');
 			$this->checkParam('PAGE_URL_SITE_EDIT', '');
-			$this->checkParam('PAGE_URL_SITE_DESIGN', '');
+			$this->checkParam('PAGE_URL_SITE_DESI   GN', '');
 			$this->checkParam('PAGE_URL_SITE_CONTACTS', '');
 			$this->checkParam('PAGE_URL_LANDING_EDIT', '');
 			$this->checkParam('PAGE_URL_SITE_DOMAIN_EDIT', '');
 			$this->checkParam('PAGE_URL_SITE_DOMAIN_SWITCH', '');
 			$this->checkParam('DRAFT_MODE', 'N');
 			$this->checkParam('ACCESS_CODE', '');
-			$this->checkParam('AI_SITE_CHAT_AVAILABLE', true);
-			if (!$aiSitesEnabled)
-			{
-				$this->arParams['AI_SITE_CHAT_AVAILABLE'] = false;
-			}
-			$this->checkParam('PRESET_SITES_EMPTY_STATE', false);
-			$this->checkParam('PRESET_SITES_EMPTY_STATE_REMAINING', 0);
 			$this->checkParam('~AGREEMENT', []);
 			$this->checkParam(
 				'PAGE_URL_SITE_EXPORT',
@@ -354,7 +342,6 @@ class LandingSitesComponent extends LandingBaseComponent
 			) ? 'Y' : 'N';
 			$ids = [];
 			$unActiveIndexes = [];
-			$createAiSiteChecker = new CreateAiSiteChecker();
 			foreach ($this->arResult['SITES'] as &$item)
 			{
 				// collect un active sites with index pages
@@ -394,8 +381,6 @@ class LandingSitesComponent extends LandingBaseComponent
 					}
 				}
 
-				$item['IS_CREATED_BY_AI_SCENARIO'] = $createAiSiteChecker->isSiteCreated((int)$item['ID']);
-
 				//can export
 				$item['ACCESS_EXPORT'] = 'Y';
 				if ($isAllowedExportByTariff && $this->arResult['EXPORT_DISABLED'] === 'Y')
@@ -427,27 +412,15 @@ class LandingSitesComponent extends LandingBaseComponent
 				}
 				$item['DOMAIN_NAME'] = $puny->decode($item['DOMAIN_NAME']);
 				$item['DOMAIN_B24_NAME'] = Domain::getBitrix24Subdomain($item['DOMAIN_NAME']);
-				$item['EXPORT_URI'] = $item['IS_CREATED_BY_AI_SCENARIO']
-					? ''
-					: Transfer\Export\Site::getUrl(
-						$this->arParams['TYPE'], $item['ID']
-					)
-				;
-				if ($item['IS_CREATED_BY_AI_SCENARIO'])
-				{
-					$item['ACCESS_EXPORT'] = 'N';
-					$item['EXPORT_URI'] = '';
-				}
+				$item['EXPORT_URI'] = Transfer\Export\Site::getUrl(
+					$this->arParams['TYPE'], $item['ID']
+				);
 
 				$item['COPILOT_PROCESS'] = null;
-				if (
-					$item['IS_CREATED_BY_AI_SCENARIO']
-					&& $aiSitesEnabled
-					&& \Bitrix\Landing\Copilot\Manager::isAvailable()
-				)
+				if (\Bitrix\Landing\Copilot\Manager::isAvailable())
 				{
 					$generation = new Bitrix\Landing\Copilot\Generation();
-					if ($generation->initBySiteId((int)$item['ID'], new \Bitrix\Landing\Copilot\Generation\Scenario\CreateAiSite()))
+					if ($generation->initBySiteId((int)$item['ID'], (new Scenario\CreateSite())))
 					{
 						$item['COPILOT_PROCESS'] = true;
 						if (

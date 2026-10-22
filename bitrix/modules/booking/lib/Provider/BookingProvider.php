@@ -98,18 +98,14 @@ class BookingProvider
 		return $this;
 	}
 
-	public function withConfirmationFlag(BookingCollection $bookingCollection): self
+	public function withMessages(BookingCollection $bookingCollection): self
 	{
-		$bookingIdsWithConfirmation = array_flip(
-			$this->messageRepository->getBookingIdsWithSentConfirmation(
-				$bookingCollection->getEntityIds()
-			)
-		);
+		$messageCollection = $this->messageRepository->getByBookingIds($bookingCollection->getEntityIds());
 
 		foreach ($bookingCollection as $booking)
 		{
-			$booking->setIsConfirmationSent(
-				isset($bookingIdsWithConfirmation[$booking->getId()])
+			$booking->setMessageCollection(
+				$messageCollection->filterByBookingId($booking->getId())
 			);
 		}
 

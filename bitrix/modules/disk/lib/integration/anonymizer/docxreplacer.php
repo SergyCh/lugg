@@ -2,24 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Bitrix\Disk\Integration\Anonymizer;
+namespace Bitrix\Anonymizer\Provider;
 
-use Bitrix\Anonymizer\Internal\Entities\Replacement\ReplacementDto;
-use Bitrix\Anonymizer\Internal\Services\Replacement\Storage;
+use Bitrix\Anonymizer\Replacement;
 use Bitrix\DocumentGenerator\Body\Data\DocxNodesDto;
 use Bitrix\DocumentGenerator\Body\Data\XmlNodesDto;
 
-/**
- * Applies replacement offsets (from flattened DOCX text) to document XML nodes.
- */
-final class DocxReplacer
+// dbg do
+class DocxReplacer
 {
 	/** @var DocxNodesDto[] */
 	private array $nodes;
 
 	private int $position;
 	private string $currentNodeValue;
-	private ReplacementDto $currentReplacement;
+	private Replacement\ReplacementDto $currentReplacement;
 	private bool $replaceStarted = false;
 
 	/**
@@ -38,17 +35,20 @@ final class DocxReplacer
 		return $this->nodes;
 	}
 
-	public function applyReplacements(Storage $replacementStorage): bool
+	/**
+	 * @param Replacement\Storage $replacementStorage
+	 * @return bool
+	 */
+	public function applyReplacements(Replacement\Storage $replacementStorage): bool
 	{
 		$this->position = 0;
 
 		$changed = false;
 		$replacements = $replacementStorage->sortByPosition()->getReplacements();
-		if ($replacements === [])
+		if (empty($replacements))
 		{
 			return $changed;
 		}
-
 		$this->currentReplacement = array_shift($replacements);
 
 		foreach ($this->nodes as $docNodes)
@@ -56,7 +56,7 @@ final class DocxReplacer
 			foreach ($docNodes->nodes as $node)
 			{
 				$this->currentNodeValue = trim($node->value);
-				if ($this->currentNodeValue === '')
+				if (empty($this->currentNodeValue))
 				{
 					continue;
 				}
@@ -77,7 +77,7 @@ final class DocxReplacer
 					if ($this->isReplaceEnd($this->currentReplacement))
 					{
 						unset($this->currentReplacement);
-						if ($replacements === [])
+						if (empty($replacements))
 						{
 							return $changed;
 						}
@@ -97,19 +97,19 @@ final class DocxReplacer
 		return $changed;
 	}
 
-	private function isReplaceStart(ReplacementDto $replacement): bool
+	private function isReplaceStart(Replacement\ReplacementDto $replacement): bool
 	{
 		return
 			$replacement->start >= $this->position
 			&& $replacement->start <= $this->position + mb_strlen($this->currentNodeValue);
 	}
 
-	private function isReplaceEnd(ReplacementDto $replacement): bool
+	private function isReplaceEnd(Replacement\ReplacementDto $replacement): bool
 	{
 		return $replacement->end <= $this->position + mb_strlen($this->currentNodeValue) + 1;
 	}
 
-	private function replaceNode(XmlNodesDto $node, ReplacementDto $replacement): void
+	private function replaceNode(XmlNodesDto $node, Replacement\ReplacementDto $replacement): void
 	{
 		$startAtThisNode = $replacement->start >= $this->position;
 		$endAtThisNode = $replacement->end <= ($this->position + mb_strlen($this->currentNodeValue) + 1);
@@ -121,6 +121,7 @@ final class DocxReplacer
 			return;
 		}
 
+		// second nodes
 		if ($startAtThisNode)
 		{
 			$this->replaceStarted = true;
@@ -139,6 +140,7 @@ final class DocxReplacer
 			$this->replaceStarted = false;
 			$node->value = str_replace($replacedChunk, '', $node->value);
 		}
+		// middle node
 		else
 		{
 			$node->value = null;

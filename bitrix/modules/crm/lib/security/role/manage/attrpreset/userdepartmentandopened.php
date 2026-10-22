@@ -6,7 +6,6 @@ use Bitrix\Crm\Security\Role\UIAdapters\AccessRights\Variants;
 use Bitrix\Crm\Service\UserPermissions;
 use Bitrix\Main\ArgumentOutOfRangeException;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Ui\Public\Enum\IconSet\Outline;
 
 class UserDepartmentAndOpened
 {
@@ -14,8 +13,6 @@ class UserDepartmentAndOpened
 	public const  SELF = 'SELF';
 	public const  DEPARTMENT = 'DEPARTMENT';
 	public const  SUBDEPARTMENTS = 'SUBDEPARTMENTS';
-	public const  TEAM = 'TEAM';
-	public const  SUBTEAMS = 'SUBTEAMS';
 	public const  OPEN = 'OPEN';
 	public const  ALL = 'ALL';
 	public const  INHERIT = 'INHERIT';
@@ -25,21 +22,10 @@ class UserDepartmentAndOpened
 		self::SELF => self::SELF,
 		self::DEPARTMENT => self::DEPARTMENT,
 		self::SUBDEPARTMENTS => self::SUBDEPARTMENTS,
-		self::TEAM => self::TEAM,
-		self::SUBTEAMS => self::SUBTEAMS,
 		self::OPEN => self::OPEN,
 		self::ALL => self::ALL,
 		self::INHERIT => self::INHERIT,
 	];
-
-	private ?string $inheritDescription = null;
-
-	public function setInheritDescription(?string $inheritDescription): self
-	{
-		$this->inheritDescription = $inheritDescription;
-
-		return $this;
-	}
 
 	public function exclude(string $variableId): self
 	{
@@ -89,8 +75,6 @@ class UserDepartmentAndOpened
 						self::SELF,
 						self::DEPARTMENT,
 						self::SUBDEPARTMENTS,
-						self::TEAM,
-						self::SUBTEAMS,
 						self::OPEN,
 						self::ALL,
 						self::INHERIT,
@@ -103,7 +87,7 @@ class UserDepartmentAndOpened
 		{
 			$variants->add(
 				self::SELF,
-				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_A_MSGVER_1'),
+				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_A'),
 				[
 					'conflictsWith' => $this->filterOutNotIncluded([
 						self::INHERIT,
@@ -116,11 +100,8 @@ class UserDepartmentAndOpened
 		{
 			$variants->add(
 				self::DEPARTMENT,
-				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_D_MSGVER_1'),
+				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_D'),
 				[
-					'dependant' => $this->filterOutNotIncluded([
-						self::SUBDEPARTMENTS,
-					]),
 					'requires' => $this->filterOutNotIncluded([
 						self::SELF,
 					]),
@@ -135,7 +116,7 @@ class UserDepartmentAndOpened
 		{
 			$variants->add(
 				self::SUBDEPARTMENTS,
-				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_F_MSGVER_1'),
+				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_F'),
 				[
 					'requires' => $this->filterOutNotIncluded([
 						self::SELF,
@@ -144,44 +125,6 @@ class UserDepartmentAndOpened
 					'conflictsWith' => $this->filterOutNotIncluded([
 						self::INHERIT,
 					]),
-				]
-			);
-		}
-
-		if ($this->isIncluded(self::TEAM))
-		{
-			$variants->add(
-				self::TEAM,
-				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_T_MSGVER_1'),
-				[
-					'dependant' => $this->filterOutNotIncluded([
-						self::SUBTEAMS,
-					]),
-					'requires' => $this->filterOutNotIncluded([
-						self::SELF,
-					]),
-					'conflictsWith' => $this->filterOutNotIncluded([
-						self::INHERIT,
-					]),
-					'hint' => Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_T_DESCRIPTION'),
-				]
-			);
-		}
-
-		if ($this->isIncluded(self::SUBTEAMS))
-		{
-			$variants->add(
-				self::SUBTEAMS,
-				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_ST_MSGVER_1'),
-				[
-					'requires' => $this->filterOutNotIncluded([
-						self::SELF,
-						self::TEAM,
-					]),
-					'conflictsWith' => $this->filterOutNotIncluded([
-						self::INHERIT,
-					]),
-					'hint' => Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_ST_DESCRIPTION'),
 				]
 			);
 		}
@@ -190,7 +133,7 @@ class UserDepartmentAndOpened
 		{
 			$variants->add(
 				self::OPEN,
-				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_O_MSGVER_1'),
+				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_O'),
 				[
 					'requires' => $this->filterOutNotIncluded([
 						self::SELF,
@@ -198,7 +141,6 @@ class UserDepartmentAndOpened
 					'conflictsWith' => $this->filterOutNotIncluded([
 						self::INHERIT,
 					]),
-					'hint' => Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_O_DESCRIPTION'),
 				]
 			);
 		}
@@ -207,14 +149,12 @@ class UserDepartmentAndOpened
 		{
 			$variants->add(
 				self::ALL,
-				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_X_MSGVER_2'),
+				(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_X_MSGVER_1'),
 				[
 					'requires' => $this->filterOutNotIncluded([
 						self::SELF,
 						self::DEPARTMENT,
 						self::SUBDEPARTMENTS,
-						self::TEAM,
-						self::SUBTEAMS,
 						self::OPEN,
 					]),
 					'conflictsWith' => $this->filterOutNotIncluded([
@@ -240,17 +180,9 @@ class UserDepartmentAndOpened
 						self::OPEN,
 						self::SUBDEPARTMENTS,
 						self::DEPARTMENT,
-						self::TEAM,
-						self::SUBTEAMS,
 						self::ALL,
 					]),
 					'isUseGroupHeadValuesInHint' => true,
-					'preset' => [
-						'icon' => Outline::STAGES->value,
-						'description' => $this->inheritDescription
-							?? (string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_INHERIT_TAB_DESCRIPTION'),
-						'showGroupHeadItems' => true,
-					],
 				]
 			);
 		}
@@ -309,8 +241,6 @@ class UserDepartmentAndOpened
 					self::SELF,
 					self::DEPARTMENT,
 					self::SUBDEPARTMENTS,
-					self::TEAM,
-					self::SUBTEAMS,
 					self::OPEN,
 					self::ALL,
 				]);

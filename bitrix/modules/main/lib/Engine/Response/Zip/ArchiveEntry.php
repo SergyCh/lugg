@@ -181,7 +181,7 @@ class ArchiveEntry
 		{
 			$zipEntry->path = $filename;
 		}
-		$zipEntry->path = Uri::urnEncode($zipEntry->path);
+		$zipEntry->path = Uri::urnEncode($zipEntry->path, 'UTF-8');
 
 		return $zipEntry;
 	}

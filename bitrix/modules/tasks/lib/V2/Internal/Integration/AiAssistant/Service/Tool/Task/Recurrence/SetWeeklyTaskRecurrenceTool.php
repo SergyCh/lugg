@@ -20,12 +20,8 @@ class SetWeeklyTaskRecurrenceTool extends BaseRecurrenceTool
 		;
 	}
 
-	protected function buildDto(array $args, int $userId): MakeTaskRecurringDto
+	protected function buildDto(array $args): MakeTaskRecurringDto
 	{
-		return MakeTaskRecurringDto::fromArray([
-			...$args,
-			'period' => Period::Weekly->value,
-			'userId' => $userId,
-		]);
+		return MakeTaskRecurringDto::fromArray([...$args, 'period' => Period::Weekly->value]);
 	}
 }

@@ -2,7 +2,7 @@
 import { Headline } from 'ui.system.typography.vue';
 import { AirButtonStyle, Button as UIButton, ButtonSize, ButtonState } from 'ui.vue3.components.button';
 import { Outline } from 'ui.icon-set.api.core';
-import { sendOtpAnalytics } from '../analytics';
+import { sendData } from 'ui.analytics';
 import { useRecoverAccessStore } from '../store/recover-access-store';
 import { Ajax } from '../api/ajax';
 
@@ -24,6 +24,10 @@ export const RecoverAccess = {
 		};
 	},
 	props: {
+		signedUserId: {
+			type: String,
+			default: '',
+		},
 		isAlternativeMethodsAvailable: {
 			type: Boolean,
 			default: false,
@@ -42,18 +46,14 @@ export const RecoverAccess = {
 		{
 			return this.store.isRequestSent;
 		},
-		canSendRequest(): boolean
-		{
-			return this.store.canSendRequest;
-		},
 	},
 	mounted()
 	{
-		sendOtpAnalytics({
+		sendData({
+			tool: 'security',
+			category: 'fa_auth_form',
 			event: 'restore_access_show',
 		});
-		this.store.setCanSendRequest(this.canSendRequestRecoverAccess);
-		this.loadStatus();
 	},
 	methods: {
 		showAlternatives()
@@ -67,41 +67,27 @@ export const RecoverAccess = {
 				this.$emit('back-to-push');
 			}
 		},
-		loadStatus(): void
-		{
-			Ajax.getRequestRecoverAccessStatus().then((response) => {
-				const status = response?.data ?? {};
-				this.store.setCanSendRequest(status.canSend === true);
-
-				if (status.isSent === true)
-				{
-					this.store.setRequestSent();
-				}
-				else
-				{
-					this.store.clearRequestSent();
-				}
-			}).catch(() => {
-				this.store.setCanSendRequest(this.canSendRequestRecoverAccess);
-			});
-		},
 		requestAccess(): void
 		{
 			this.store.setRequesting(true);
-			Ajax.sendRequestRecoverAccess().then(() => {
+			Ajax.sendRequestRecoverAccess(this.signedUserId).then(() => {
 				this.store.setRequestSent();
 				this.store.setRequesting(false);
 			}).catch(() => {
 				this.store.setRequesting(false);
 			});
-			sendOtpAnalytics({
+			sendData({
+				tool: 'security',
+				category: 'fa_auth_form',
 				event: 'click_admin_restore_access',
 			});
 		},
 		resetSessionAndReload(): void
 		{
 			this.store.setRequesting(true);
-			sendOtpAnalytics({
+			sendData({
+				tool: 'security',
+				category: 'fa_auth_form',
 				event: 'click_reload_after_restore_access',
 			});
 			Ajax.resetOtpSession().then(() => {
@@ -116,7 +102,7 @@ export const RecoverAccess = {
 			<i class="ui-icon-set --arrow-left-l intranet-back-button__arrow"></i>
 		</div>
 		<div class="intranet-island-otp-recover-access__wrapper">
-			<template v-if="isRequestSent || !canSendRequest">
+			<template v-if="isRequestSent || !canSendRequestRecoverAccess">
 				<div class="intranet-island-otp-recover-access__icon --request-sent"></div>
 				<Headline size='lg' class="intranet-form-title">
 					{{ this.$Bitrix.Loc.getMessage('INTRANET_AUTH_OTP_RECOVER_ACCESS_REQUEST_SENT_TITLE') }}

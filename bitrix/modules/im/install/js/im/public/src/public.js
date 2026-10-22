@@ -3,7 +3,6 @@ import { Type, Extension, Reflection, type JsonObject } from 'main.core';
 import { type NavigationMenuItemParams } from 'im.v2.lib.navigation';
 import { type OpenChatCreationParams, type CreatableChatTypeItem } from 'im.v2.lib.create-chat';
 import { type ChatEmbeddedApplicationType, type ChatEmbeddedApplicationInstance } from 'im.v2.application.launch';
-import { type OpenCollabOptions, type LayoutType, type NavigationMenuItemType } from 'im.v2.const';
 
 import { legacyMessenger, legacyDesktop } from './legacy';
 import { Desktop } from './classes/desktop';
@@ -17,7 +16,7 @@ type Opener = {
 	openChatWithBotContext: (dialogId: string, context: JsonObject) => Promise,
 	openLines: (dialogId?: string) => Promise,
 	openCopilot: (dialogId?: string) => Promise,
-	openCollab: (dialogId?: string, options: OpenCollabOptions) => Promise,
+	openCollab: (dialogId?: string) => Promise,
 	openChannel: (dialogId?: string) => Promise,
 	openTaskComments: (dialogId?: string) => Promise,
 	openLinesHistory: (dialogId?: string) => Promise,
@@ -26,7 +25,6 @@ type Opener = {
 	openSettings: ({ onlyPanel?: string }) => Promise,
 	openConference: ({ code?: string, link?: string }) => Promise,
 	openChatCreation: (chatType: CreatableChatTypeItem) => Promise,
-	openChatUpdate: (dialogId: string) => Promise,
 	startVideoCall: (dialogId?: string, withVideo?: boolean) => Promise,
 	startPhoneCall: (number: string, params: JsonObject) => Promise,
 	startCallList: (callListId: number, params: JsonObject) => Promise,
@@ -125,16 +123,16 @@ class Messenger
 		return getOpener()?.openCopilot(dialogId, contextId);
 	}
 
-	async openCollab(dialogId: string = '', options: OpenCollabOptions = {}): Promise
+	async openCollab(dialogId: string = ''): Promise
 	{
 		const DesktopManager = Reflection.getClass('BX.Messenger.v2.Lib.DesktopManager');
 		const isRedirectAllowed = await DesktopManager?.getInstance().checkForRedirect();
 		if (isRedirectAllowed)
 		{
-			return DesktopManager?.getInstance().redirectToCollab(dialogId, options);
+			return DesktopManager?.getInstance().redirectToCollab(dialogId);
 		}
 
-		return getOpener()?.openCollab(dialogId, options);
+		return getOpener()?.openCollab(dialogId);
 	}
 
 	async openChannel(dialogId: string = ''): Promise
@@ -302,25 +300,13 @@ class Messenger
 	): Promise
 	{
 		const DesktopManager = Reflection.getClass('BX.Messenger.v2.Lib.DesktopManager');
-		const isRedirectAllowed = !params.onCreate && await DesktopManager?.getInstance().checkForRedirect();
+		const isRedirectAllowed = await DesktopManager?.getInstance().checkForRedirect();
 		if (isRedirectAllowed)
 		{
 			return DesktopManager?.getInstance().redirectToChatCreation(chatType);
 		}
 
 		return getOpener()?.openChatCreation(chatType, params);
-	}
-
-	async openChatUpdate(dialogId: string): Promise
-	{
-		const DesktopManager = Reflection.getClass('BX.Messenger.v2.Lib.DesktopManager');
-		const isRedirectAllowed = await DesktopManager?.getInstance().checkForRedirect();
-		if (isRedirectAllowed)
-		{
-			return DesktopManager?.getInstance().redirectToChatUpdate(dialogId);
-		}
-
-		return getOpener()?.openChatUpdate(dialogId);
 	}
 
 	async startVideoCall(dialogId: string = '', withVideo: boolean = true): Promise
@@ -461,17 +447,6 @@ class Messenger
 		}
 
 		return getOpener()?.openNavigationItem(payload);
-	}
-
-	getNavigationItemId(layoutName: LayoutType): NavigationMenuItemType | ''
-	{
-		const NavigationManager = Reflection.getClass('BX.Messenger.v2.Lib.NavigationManager');
-		if (!NavigationManager)
-		{
-			return '';
-		}
-
-		return NavigationManager.getNavigationItemId(layoutName);
 	}
 
 	isEmbeddedMode(): boolean

@@ -8,10 +8,8 @@ use Bitrix\Main\ORM\Data\Internal\DeleteByFilterTrait;
 use Bitrix\Main\ORM\Fields\EnumField;
 use Bitrix\Main\Security\Random;
 use Bitrix\Main\ORM;
-use Bitrix\Rest\Internal\Integration\Bitrix24\LicenseScannerStateInvalidator;
 use Bitrix\Rest\Internal\Integration\Rest\EventHandlers\PasswordEventHandler;
 use Bitrix\Rest\Internal\Model\IncomingWebhookAttributeTable;
-use Bitrix\Rest\Internal\Model\Trait\UpdateByFilterTrait;
 use Bitrix\Rest\Internal\Service\SystemUserService;
 use Bitrix\Rest\Preset\EventController;
 use Bitrix\Rest\Enum;
@@ -53,7 +51,6 @@ Loc::loadMessages(__FILE__);
 class PasswordTable extends ORM\Data\DataManager
 {
 	use DeleteByFilterTrait;
-	use UpdateByFilterTrait;
 
 	const ACTIVE = 'Y';
 	const INACTIVE = 'N';
@@ -116,9 +113,6 @@ class PasswordTable extends ORM\Data\DataManager
 			'LAST_IP' => array(
 				'data_type' => 'string',
 			),
-			'DATE_EXPIRE' => array(
-				'data_type' => 'date',
-			),
 		);
 	}
 
@@ -179,7 +173,6 @@ class PasswordTable extends ORM\Data\DataManager
 
 	public static function onAfterAdd(Main\Entity\Event $event)
 	{
-		LicenseScannerStateInvalidator::reset();
 		EventController::onAfterAddAp($event);
 	}
 
@@ -204,7 +197,6 @@ class PasswordTable extends ORM\Data\DataManager
 			return;
 		}
 		self::clearServiceCache((int)$event->getParameter('id')['ID']);
-		LicenseScannerStateInvalidator::reset();
 		IncomingWebhookAttributeTable::deleteByPasswordId((int)$event->getParameter('id')['ID']);
 		if (isset(self::$itemsToDelete[(int)$event->getParameter('id')['ID']]))
 		{
@@ -221,12 +213,6 @@ class PasswordTable extends ORM\Data\DataManager
 			return;
 		}
 		self::clearServiceCache((int)$event->getParameter('id')['ID']);
-
-		$fields = (array)$event->getParameter('fields');
-		if (array_intersect_key($fields, ['ACTIVE' => true, 'TYPE' => true]) !== [])
-		{
-			LicenseScannerStateInvalidator::reset();
-		}
 	}
 
 	private static function clearServiceCache(int $id): void

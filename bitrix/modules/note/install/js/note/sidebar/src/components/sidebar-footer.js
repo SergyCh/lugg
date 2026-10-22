@@ -1,10 +1,9 @@
 import { Loc, Type } from 'main.core';
 import { SidePanel } from 'main.sidepanel';
+import { ImportDialog } from 'note.import';
 import { App as PermissionsApp } from 'note.permissions';
 import { BIcon } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.outline';
-import 'ui.notification';
-import { ensureImportDialog } from '../services/import-dialog-loader';
 
 export const SidebarFooter = {
 	name: 'SidebarFooter',
@@ -17,14 +16,6 @@ export const SidebarFooter = {
 		themeActions: { type: Object, default: null },
 	},
 	emits: ['toggle-collapsed'],
-	data(): Object
-	{
-		return {
-			// Fetching the extension takes a moment during which the button looks unanswered, and a
-			// second click there would stack a second dialog with a polling loop of its own.
-			importOpening: false,
-		};
-	},
 	computed: {
 		canEditGlobalPermissions(): boolean
 		{
@@ -38,6 +29,10 @@ export const SidebarFooter = {
 		{
 			return Boolean(this.state?.permissions?.canImport);
 		},
+		isRecycleBinActive(): boolean
+		{
+			return Boolean(this.state?.selectedRecycleBinView);
+		},
 		isCollapsed(): boolean
 		{
 			return Boolean(this.state?.sidebarCollapsed);
@@ -45,6 +40,10 @@ export const SidebarFooter = {
 		importLabel(): string
 		{
 			return Loc.getMessage('NOTE_SIDEBAR_IMPORT_COLLECTION_MENU') || '';
+		},
+		recycleBinLabel(): string
+		{
+			return Loc.getMessage('NOTE_SIDEBAR_RECYCLE_BIN') || '';
 		},
 		permissionsLabel(): string
 		{
@@ -72,14 +71,6 @@ export const SidebarFooter = {
 		{
 			return this.isDarkTheme ? 'o-sun' : 'o-moon';
 		},
-		archiveLabel(): string
-		{
-			return Loc.getMessage('NOTE_SIDEBAR_ARCHIVE') || '';
-		},
-		recycleBinLabel(): string
-		{
-			return Loc.getMessage('NOTE_SIDEBAR_RECYCLE_BIN') || '';
-		},
 		themeLabel(): string
 		{
 			return Loc.getMessage(
@@ -88,28 +79,21 @@ export const SidebarFooter = {
 		},
 	},
 	methods: {
-		async openImportDialog(): Promise<void>
+		openImportDialog(): void
 		{
-			if (this.importOpening)
-			{
-				return;
-			}
-
-			this.importOpening = true;
 			try
 			{
-				const ImportDialog = await ensureImportDialog();
+				if (!Type.isFunction(ImportDialog))
+				{
+					throw new TypeError('note.import extension API is not available');
+				}
+
 				const dialog = new ImportDialog({
 					wikiImportEnabled: Boolean(this.state?.permissions?.canImportWiki),
-					landingImportEnabled: Boolean(this.state?.permissions?.canImportLanding),
-					onComplete: async (collectionId) => {
+					onComplete: async () => {
 						if (Type.isFunction(this.actions?.refreshCollections))
 						{
 							await this.actions.refreshCollections();
-						}
-						if (collectionId && Type.isFunction(this.actions?.navigateToWorkspace))
-						{
-							this.actions.navigateToWorkspace(collectionId);
 						}
 					},
 				});
@@ -117,23 +101,15 @@ export const SidebarFooter = {
 			}
 			catch (error)
 			{
-				this.notifyImportFailure();
 				console.error('note.sidebar: failed to open import dialog', error);
 			}
-			finally
-			{
-				this.importOpening = false;
-			}
 		},
-		notifyImportFailure(): void
+		onRecycleBin(): void
 		{
-			const content = Loc.getMessage('NOTE_SIDEBAR_IMPORT_OPEN_FAILED') || '';
-			if (!content)
+			if (typeof this.actions?.navigateToRecycleBin === 'function')
 			{
-				return;
+				this.actions.navigateToRecycleBin();
 			}
-
-			BX.UI.Notification.Center.notify({ content, position: 'top-right' });
 		},
 		onToggleCollapsed(): void
 		{
@@ -171,31 +147,16 @@ export const SidebarFooter = {
 	},
 	template: `
 		<footer class="sidebar-footer" :class="{ 'is-collapsed': isCollapsed }">
-			<!-- On a phone these two are icons down here instead of full-width rows above: two rows of the
-			     panel is a lot of a screen that short, and the footer strip carries nothing else there. -->
 			<button
-				v-if="isMobile"
 				type="button"
 				class="sidebar-footer__btn"
-				:class="{ 'is-active': state.selectedArchiveView }"
-				:title="archiveLabel"
-				:aria-label="archiveLabel"
-				data-testid="note-sidebar-archive"
-				@click="actions.navigateToArchive()"
-			>
-				<BIcon class="sidebar-footer__icon" name="o-box-with-lid" :size="24" />
-			</button>
-			<button
-				v-if="isMobile"
-				type="button"
-				class="sidebar-footer__btn"
-				:class="{ 'is-active': state.selectedRecycleBinView }"
+				:class="{ 'is-active': isRecycleBinActive }"
 				:title="recycleBinLabel"
 				:aria-label="recycleBinLabel"
-				data-testid="note-sidebar-recyclebin"
-				@click="actions.navigateToRecycleBin()"
+				:aria-pressed="isRecycleBinActive.toString()"
+				@click="onRecycleBin"
 			>
-				<BIcon class="sidebar-footer__icon" name="o-trashcan" :size="24" />
+				<BIcon class="sidebar-footer__icon" name="o-trashcan" :size="26" />
 			</button>
 			<button
 				v-if="canEditGlobalPermissions && !isMobile"
@@ -203,10 +164,9 @@ export const SidebarFooter = {
 				class="sidebar-footer__btn"
 				:title="permissionsLabel"
 				:aria-label="permissionsLabel"
-				data-testid="note-sidebar-permissions"
 				@click="onOpenPermissions"
 			>
-				<BIcon class="sidebar-footer__icon" name="o-settings" :size="24" />
+				<BIcon class="sidebar-footer__icon" name="o-settings" :size="26" />
 			</button>
 			<button
 				v-if="canImport && !isMobile"
@@ -214,10 +174,9 @@ export const SidebarFooter = {
 				class="sidebar-footer__btn"
 				:title="importLabel"
 				:aria-label="importLabel"
-				data-testid="note-sidebar-import"
 				@click="openImportDialog"
 			>
-				<BIcon class="sidebar-footer__icon" name="o-download" :size="24" />
+				<BIcon class="sidebar-footer__icon" name="o-share" :size="26" />
 			</button>
 			<button
 				v-if="hasThemeToggle"
@@ -226,10 +185,9 @@ export const SidebarFooter = {
 				:title="themeLabel"
 				:aria-label="themeLabel"
 				:aria-pressed="isDarkTheme.toString()"
-				data-testid="note-sidebar-theme"
 				@click="onToggleTheme"
 			>
-				<BIcon class="sidebar-footer__icon" :name="themeIconName" :size="24" />
+				<BIcon class="sidebar-footer__icon" :name="themeIconName" :size="26" />
 			</button>
 			<button
 				v-if="!isMobile"
@@ -238,10 +196,9 @@ export const SidebarFooter = {
 				:title="toggleLabel"
 				:aria-label="toggleLabel"
 				:aria-pressed="isCollapsed.toString()"
-				data-testid="note-sidebar-collapse"
 				@click="onToggleCollapsed"
 			>
-				<BIcon class="sidebar-footer__icon" :name="toggleIconName" :size="24" />
+				<BIcon class="sidebar-footer__icon" :name="toggleIconName" :size="26" />
 			</button>
 		</footer>
 	`,

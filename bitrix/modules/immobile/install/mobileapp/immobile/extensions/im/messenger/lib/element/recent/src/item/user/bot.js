@@ -32,11 +32,7 @@ jn.define('im/messenger/lib/element/recent/item/user/bot', (require, exports, mo
 
 			if (this.canHide())
 			{
-				const hideAction = this.getHideAction();
-				if (hideAction)
-				{
-					this.actions.push(hideAction);
-				}
+				this.actions.push(this.getHideAction());
 			}
 
 			return this;

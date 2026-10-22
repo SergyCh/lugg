@@ -16,16 +16,13 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 	const { ChatTitle } = require('im/messenger/lib/element/chat-title');
 	const { DateHelper } = require('im/messenger/lib/helper');
 	const { DateFormatter } = require('im/messenger/lib/date-formatter');
-	const { DialogHelper, UserHelper } = require('im/messenger/lib/helper');
-	const { ChatPermission } = require('im/messenger/lib/permission-manager');
+	const { DialogHelper, MessageHelper } = require('im/messenger/lib/helper');
 	const {
 		Path,
 		MessageStatus,
 		AnchorType,
 	} = require('im/messenger/const');
 	const {
-		ContextMenuSection,
-		ContextMenuActionOrder,
 		PinAction,
 		UnpinAction,
 		ReadAction,
@@ -50,40 +47,10 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 	});
 
 	/**
-	 * The whole recent item chips contract: field -> value check. Native receives exactly these
-	 * fields, so anything a provider adds on top (customStyle overriding design tokens, icon names)
-	 * would reach native unreviewed and break theming. The DTO is rejected as a whole rather than
-	 * trimmed: silent truncation would hide the provider error instead of surfacing it.
-	 */
-	const RecentItemButtonFieldValidator = Object.freeze({
-		id: Type.isStringFilled,
-		text: Type.isStringFilled,
-		size: (size) => size === 's' || size === 'm',
-		design: Type.isStringFilled,
-		mode: Type.isStringFilled,
-		rounded: Type.isBoolean,
-		viewId: Type.isStringFilled,
-	});
-
-	const ContextMenuSectionOrder = [
-		ContextMenuSection.main,
-		ContextMenuSection.bottom,
-	];
-
-	/**
 	 * @class RecentItem
 	 */
 	class RecentItem
 	{
-		/** @type {?boolean} */
-		#subtitleAvatarVisible = null;
-
-		/** @type {RecentWidgetItemContextMenu|null|undefined} */
-		#contextMenu;
-
-		/** @type {?RecentWidgetItemButton} */
-		#button = null;
-
 		/**
 		 * @param {RecentModelState} modelItem
 		 * @param {object} options
@@ -93,7 +60,6 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 			this.id = 0;
 			this.title = 'title';
 			this.subtitle = 'subtitle';
-			this.subtitleAvatar = null;
 			this.imageUrl = '';
 			this.color = '';
 			this.backgroundColor = '';
@@ -152,7 +118,6 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 				.createTitleStyle()
 				.createSubtitleStyle()
 				.createDraftRecent()
-				.createSubtitleAvatar()
 				.createAvatar()
 				.createAvatarStyle()
 				.createDateStyle()
@@ -172,11 +137,10 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 		{
 			const { model, ...paramsWithoutModel } = this.params;
 
-			const recentWidgetItem = {
+			return {
 				id: this.id,
 				title: this.title,
 				subtitle: this.subtitle,
-				subtitleAvatar: this.subtitleAvatar,
 				avatar: this.avatar,
 				imageUrl: this.imageUrl,
 				color: this.color,
@@ -190,18 +154,10 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 				sortValues: this.sortValues,
 				menuMode: this.menuMode,
 				actions: this.actions,
-				contextMenu: this.buildContextMenu(),
 				params: paramsWithoutModel,
 				styles: this.styles,
 				isSuperEllipseIcon: this.isSuperEllipseIcon,
 			};
-
-			if (this.#button)
-			{
-				recentWidgetItem.button = this.#button;
-			}
-
-			return recentWidgetItem;
 		}
 
 		/**
@@ -219,66 +175,22 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 		 */
 		initParams(modelItem, options)
 		{
-			const { button, ...nativeOptions } = options;
 			const dialog = this.getDialogById(modelItem.id);
-			const store = serviceLocator.get('core').getStore();
-			const counterState = store.getters['counterModel/getByChatId'](dialog?.chatId);
-			const counter = counterState?.counter ?? 0;
-			const anchors = store.getters['anchorModel/getByChatId'](dialog?.chatId);
-
-			this.#button = this.#isValidButton(button) ? button : null;
+			const counter = serviceLocator.get('core').getStore().getters['counterModel/getCounterByChatId'](dialog?.chatId);
 
 			this.params = {
 				model: {
 					recent: modelItem,
 					dialog,
 					counter,
-					counterState,
-					anchors,
 				},
-				options: nativeOptions,
+				options,
 				id: modelItem.id,
 				type: modelItem.type,
 				useLetterImage: true,
 			};
 
 			return this;
-		}
-
-		/**
-		 * @param {*} button
-		 * @return {boolean}
-		 */
-		#isValidButton(button)
-		{
-			if (!Type.isPlainObject(button))
-			{
-				return false;
-			}
-
-			const contractFields = Object.keys(RecentItemButtonFieldValidator);
-			if (Object.keys(button).length !== contractFields.length)
-			{
-				return false;
-			}
-
-			return contractFields.every((field) => RecentItemButtonFieldValidator[field](button[field]));
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		hasMention()
-		{
-			return this.params.model.anchors.some((anchor) => anchor.type === AnchorType.mention);
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		hasReaction()
-		{
-			return this.params.model.anchors.some((anchor) => anchor.type === AnchorType.reaction);
 		}
 
 		/**
@@ -365,97 +277,6 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 		}
 
 		/**
-		 * @return {RecentItem}
-		 */
-		createSubtitleAvatar()
-		{
-			if (!this.shouldShowSubtitleAvatar())
-			{
-				return this;
-			}
-
-			const message = this.getItemMessage();
-			const dialog = this.getDialogItem();
-
-			this.subtitleAvatar = ChatAvatar
-				.createFromDialogId(message.senderId, { chatId: dialog?.chatId, messageId: message.id })
-				.getRecentItemSubtitleAvatarProps();
-
-			return this;
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		shouldShowSubtitleAvatar()
-		{
-			if (this.#subtitleAvatarVisible === null)
-			{
-				this.#subtitleAvatarVisible = this.computeShouldShowSubtitleAvatar();
-			}
-
-			return this.#subtitleAvatarVisible;
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		computeShouldShowSubtitleAvatar()
-		{
-			if (!Feature.isChatRecentSubtitleAvatarSupported)
-			{
-				return false;
-			}
-
-			if (this.hasDraft())
-			{
-				return false;
-			}
-
-			if (!DialogHelper.isDialogId(this.id))
-			{
-				return false;
-			}
-
-			const dialog = this.getDialogItem();
-			if (!Type.isPlainObject(dialog) || Type.isArrayFilled(dialog.inputActions))
-			{
-				return false;
-			}
-
-			if (DialogHelper.createByModel(dialog)?.isOpenlines)
-			{
-				return false;
-			}
-
-			const message = this.getItemMessage();
-			if (!Type.isPlainObject(message) || !message.id)
-			{
-				return false;
-			}
-
-			const { senderId } = message;
-			if (!senderId || senderId === serviceLocator.get('core').getUserId())
-			{
-				return false;
-			}
-
-			const sender = serviceLocator.get('core').getStore().getters['usersModel/getById'](senderId);
-			if (!sender)
-			{
-				return false;
-			}
-
-			const senderUserHelper = UserHelper.createByModel(sender);
-			if (senderUserHelper?.isCopilotBot && (dialog.userCounter ?? 0) <= 2)
-			{
-				return false;
-			}
-
-			return true;
-		}
-
-		/**
 		 * @deprecated use to AvatarDetail
 		 * @return RecentItem
 		 */
@@ -536,7 +357,13 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 
 			if (dialog)
 			{
-				this.messageCount = (counter === 1 && this.hasMention()) ? 0 : counter;
+				const chatId = dialog.chatId;
+				const hasMentions = serviceLocator.get('core').getStore().getters['anchorModel/hasAnchorsByType'](
+					chatId,
+					AnchorType.mention,
+				);
+
+				this.messageCount = (counter === 1 && hasMentions) ? 0 : counter;
 			}
 
 			return this;
@@ -547,14 +374,7 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 		 */
 		createUnread()
 		{
-			const isManuallyUnread = this.getModelItem().unread === true
-				|| this.getCounterState()?.isMarkedAsUnread === true;
-
-			// Tabs that hide the counter (Channels) must not render an unread dot
-			// for a manual "read later" mark. Matches web behavior.
-			const showCounter = this.getRenderProperty('showCounter', true);
-
-			this.unread = showCounter && isManuallyUnread;
+			this.unread = this.getModelItem().unread;
 
 			return this;
 		}
@@ -685,13 +505,9 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 			const hasInputAction = Type.isArrayFilled(dialog?.inputActions);
 			if (hasInputAction)
 			{
-				const typingAnimationColor = Feature.isChatRecentSubtitleAvatarSupported
-					? Color.accentMainPrimaryalt.toHex()
-					: '#777777';
-
 				subtitleStyle = {
 					animation: {
-						color: typingAnimationColor,
+						color: '#777777',
 						type: 'bubbles',
 					},
 				};
@@ -737,7 +553,13 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 			let sizeMultiplier = 0.7;
 			let tintColor = '';
 
-			if (this.hasReaction() && !Feature.isRecentLikeAvailable)
+			const chatId = this.getDialogItem()?.chatId;
+			const liked = serviceLocator.get('core').getStore().getters['anchorModel/hasAnchorsByType'](
+				chatId,
+				AnchorType.reaction,
+			);
+
+			if (liked && !Feature.isRecentLikeAvailable)
 			{
 				url = this.getImageUrlByFileName('status_reaction.png');
 				name = Icon.HEART.getIconName();
@@ -811,7 +633,14 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 
 		createMentionStyle()
 		{
-			if (this.hasMention())
+			const chatId = this.getDialogItem()?.chatId;
+
+			const hasMention = serviceLocator.get('core').getStore().getters['anchorModel/hasAnchorsByType'](
+				chatId,
+				AnchorType.mention,
+			);
+
+			if (hasMention)
 			{
 				this.styles.mentions = {
 					backgroundColor: Color.accentMainPrimary.toHex(),
@@ -830,8 +659,11 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 		{
 			const dialog = this.getDialogItem();
 			const counter = dialog?.counter ?? 0;
+			const chatId = dialog?.chatId;
+			const liked = serviceLocator.get('core').getStore().getters['anchorModel/hasAnchorsByType'](chatId, AnchorType.reaction);
+			const hasMentions = serviceLocator.get('core').getStore().getters['anchorModel/hasAnchorsByType'](chatId, AnchorType.mention);
 
-			if (!this.hasReaction() || (counter > 1 && this.hasMention()))
+			if (!liked || (counter > 1 && hasMentions))
 			{
 				return false;
 			}
@@ -916,76 +748,6 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 			this.counterTestId = `${prefix}-${dialogId}-${suffix}-${value}-${postfix}`;
 
 			return this;
-		}
-
-		/**
-		 * Sorts a copy of `this.actions` by `ContextMenuActionOrder` for popup rendering.
-		 * Subclasses may override if popup order must differ (see OpenlineItem).
-		 * @return {Array<RecentWidgetItemAction>}
-		 */
-		createContextMenuActions()
-		{
-			return [...this.actions].sort(
-				(a, b) => this.#getContextMenuOrderIndex(a) - this.#getContextMenuOrderIndex(b),
-			);
-		}
-
-		/**
-		 * @param {RecentWidgetItemAction} action
-		 * @return {number}
-		 */
-		#getContextMenuOrderIndex(action)
-		{
-			const index = ContextMenuActionOrder.findIndex(
-				(orderedAction) => orderedAction.identifier === action.identifier,
-			);
-
-			return index === -1 ? ContextMenuActionOrder.length : index;
-		}
-
-		/**
-		 * @return {RecentWidgetItemContextMenu|null}
-		 */
-		buildContextMenu()
-		{
-			if (this.#contextMenu === undefined)
-			{
-				this.#contextMenu = this.#computeContextMenu();
-			}
-
-			return this.#contextMenu;
-		}
-
-		/**
-		 * @return {RecentWidgetItemContextMenu|null}
-		 */
-		#computeContextMenu()
-		{
-			if (!Feature.isRecentContextMenuSupported)
-			{
-				return null;
-			}
-
-			const actions = this.createContextMenuActions();
-			if (!actions || actions.length === 0)
-			{
-				return null;
-			}
-
-			const items = actions.map((action) => ({
-				id: action.identifier,
-				title: action.title,
-				iconName: action.iconName,
-				sectionCode: ContextMenuSection.main,
-				...action.contextMenu,
-			}));
-
-			const usedSections = new Set(items.map((item) => item.sectionCode));
-			const sections = ContextMenuSectionOrder
-				.filter((id) => usedSections.has(id))
-				.map((id) => ({ id, title: '' }));
-
-			return { sections, items };
 		}
 
 		/**
@@ -1074,14 +836,6 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 		}
 
 		/**
-		 * @return {?CounterModelState}
-		 */
-		getCounterState()
-		{
-			return this.params.model.counterState;
-		}
-
-		/**
 		 * @param {RecentModelState} [item=this.getModelItem()]
 		 * @return {string}
 		 */
@@ -1103,10 +857,12 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 				});
 			}
 
-			const isBlockMessage = modelMessage.block && modelMessage.block.elements;
-			if (isBlockMessage && !Type.isStringFilled(modelMessage.text))
+			const isBuilderMessage = modelMessage.builder && modelMessage.builder.blocks;
+			if (isBuilderMessage && !Type.isStringFilled(modelMessage.text))
 			{
-				return `[${Loc.getMessage('IMMOBILE_PARSER_EMOJI_TYPE_ATTACH')}]`;
+				return parser.simplify({
+					text: modelMessage.builder?.description,
+				});
 			}
 
 			const messageFiles = serviceLocator.get('core').getStore().getters['messagesModel/getMessageFiles'](id);
@@ -1152,11 +908,11 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 		}
 
 		/**
-		 * @return {?RecentWidgetItemAction}
+		 * @return {RecentWidgetItemAction}
 		 */
 		getHideAction()
 		{
-			return ChatPermission.canHideChat() ? HideAction : null;
+			return HideAction;
 		}
 
 		/**
@@ -1175,23 +931,9 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 		getReadAction()
 		{
 			const item = this.getModelItem();
-			const hasUnread = item.unread === true
-				|| this.unread === true
-				|| this.getCounter() > 0
-				|| this.getReadActionChildrenCounter() > 0;
+			const counter = this.getCounter();
 
-			return hasUnread ? ReadAction : UnreadAction;
-		}
-
-		/**
-		 * Aggregated unread counter of nested (child) chats taken into account when
-		 * choosing between the "mark as read" and "mark as unread" menu action.
-		 * Plain chats have no nested chats, so the base implementation returns 0.
-		 * @return {number}
-		 */
-		getReadActionChildrenCounter()
-		{
-			return 0;
+			return (item.unread === true || counter > 0) ? ReadAction : UnreadAction;
 		}
 
 		/**

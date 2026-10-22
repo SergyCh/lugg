@@ -22,23 +22,19 @@ jn.define('calendar/event-edit-form/layout/slot/item', (require, exports, module
 			borderColor: Color.accentMainPrimary.toHex(),
 		};
 		const onClickHandler = () => onSlotSelected(selected ? null : slot);
-		// Item height is dynamic (minHeight), so the scroll step cannot be derived
-		// from the constant. For the last slot we pass the actually measured height
-		// so the list can position the scroll correctly when the font is scaled up.
-		const onLayoutHandler = ({ height } = {}) => {
+		const onLayoutHandler = () => {
 			if (slot.from === lastSlot.from)
 			{
-				onLayout(height);
+				onLayout();
 			}
 		};
 
 		return View(
 			{
 				style: {
-					minHeight: slotItemHeight,
+					height: slotItemHeight,
 					justifyContent: 'center',
 				},
-				onLayout: onLayoutHandler,
 			},
 			Card(
 				{
@@ -58,6 +54,7 @@ jn.define('calendar/event-edit-form/layout/slot/item', (require, exports, module
 						'#FROM#': DateHelper.formatTime(new Date(slot.from)).toLocaleUpperCase(env.languageId),
 						'#TO#': DateHelper.formatTime(new Date(slot.to)).toLocaleUpperCase(env.languageId),
 					}),
+					onLayout: onLayoutHandler,
 				}),
 			),
 		);

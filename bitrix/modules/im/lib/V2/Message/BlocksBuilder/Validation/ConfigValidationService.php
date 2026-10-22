@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bitrix\Im\V2\Message\BlocksBuilder\Validation;
 
 use Bitrix\Im\V2\Message\BlocksBuilder\BuilderError;
+use Bitrix\Im\V2\Message\BlocksBuilder\Entity\Config;
 use Bitrix\Im\V2\Message\BlocksBuilder\Factory\FieldFactory;
 use Bitrix\Im\V2\Result;
 
@@ -15,25 +16,19 @@ class ConfigValidationService
 	)
 	{}
 
-	public function validate(array $builderData): Result
+	public function validate(array $configData): Result
 	{
 		$result = new Result();
 
-		$configData = $builderData['config'] ?? [];
-		if (!is_array($configData))
+		foreach (Config::getRequiredFields() as $field)
 		{
-			return $result->addError(new BuilderError(BuilderError::INVALID_CONFIG));
+			if (!array_key_exists($field, $configData))
+			{
+				return $result->addError((new BuilderError(BuilderError::EMPTY_REQUIRED_FIELD)));
+			}
 		}
 
-		$validatedConfig = $this->validateInternal($configData);
-		if (!$validatedConfig->isSuccess())
-		{
-			return $validatedConfig;
-		}
-
-		$builderData['config'] = $validatedConfig->getResult();
-
-		return $result->setResult($builderData);
+		return $this->validateInternal($configData);
 	}
 
 	public function validateInternal(array $configData): Result

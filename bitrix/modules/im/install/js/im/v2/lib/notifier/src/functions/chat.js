@@ -1,12 +1,11 @@
 import { Loc } from 'main.core';
 
 import { ChatType, ErrorCode, type ChatTypeItem } from 'im.v2.const';
-import { type RunActionError } from 'im.v2.lib.rest';
 
-import { extractRestErrorCode, type RestError } from '../utils/error';
 import { showNotification } from '../utils/notification';
+import { extractRestErrorCode, type RestError } from '../utils/error';
 
-const CHAT_ACCESS_ERROR_NOTIFICATION_ID = 'im-chat-access-error';
+import type { RunActionError } from 'im.v2.lib.rest';
 
 export const ChatNotifier = {
 	handleLoadError(error: RunActionError): void
@@ -38,20 +37,6 @@ export const ChatNotifier = {
 		showNotification(notificationText);
 	},
 
-	handleJoinError(isChannel: boolean = false): void
-	{
-		const notificationText = isChannel
-			? Loc.getMessage('IM_NOTIFIER_CHANNEL_SUBSCRIBE_ERROR')
-			: Loc.getMessage('IM_NOTIFIER_CHAT_JOIN_ERROR')
-		;
-		showNotification(notificationText);
-	},
-
-	onChannelSubscribeComplete(): void
-	{
-		showNotification(Loc.getMessage('IM_NOTIFIER_CHANNEL_SUBSCRIBE_COMPLETE'));
-	},
-
 	handleUserKickError(error: RestError): void
 	{
 		const errorCode = extractRestErrorCode(error);
@@ -71,7 +56,7 @@ export const ChatNotifier = {
 
 	onAccessDeniedError(): void
 	{
-		showNotification(Loc.getMessage('IM_NOTIFIER_CHAT_ACCESS_ERROR'), { id: CHAT_ACCESS_ERROR_NOTIFICATION_ID });
+		showNotification(Loc.getMessage('IM_NOTIFIER_CHAT_ACCESS_ERROR'));
 	},
 
 	onContextMessageNotFoundError(): void

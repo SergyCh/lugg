@@ -11,7 +11,6 @@
 			return;
 
 		this.options = options;
-		this.__scrollable = this.options.scrollable || null;
 
 		this.__dummyNode = document.createElement('DIV');
 
@@ -170,14 +169,6 @@
 		this.loadLog(log, button);
 	};
 
-	BXMailMessageController.registerLogItem = function (item, log)
-	{
-		this.__log[log]++;
-
-		BX.addClass(item, 'mail-msg-show-animation-rev');
-		BX.bind(item, 'click', this.handleLogItemClick.bind(this, item.getAttribute('data-id')));
-	};
-
 	BXMailMessageController.loadLog = function (log, button)
 	{
 		var ctrl = this;
@@ -215,41 +206,25 @@
 				{
 					ctrl.__dummyNode.innerHTML = json.data.html;
 
-					var threadAdapter = ctrl.options.threadAdapter;
-					if (threadAdapter && typeof threadAdapter.insertLog === 'function')
+					var marker = log == 'a' ? BX.findNextSibling(separator, {'tag': 'div'}) : separator;
+					while (ctrl.__dummyNode.childNodes.length > 0)
 					{
-						threadAdapter.insertLog({
-							log: log,
-							separator: separator,
-							responseContainer: ctrl.__dummyNode,
-							registerItem: ctrl.registerLogItem.bind(ctrl)
-						});
-					}
-					else
-					{
-						var marker = log == 'a' ? BX.findNextSibling(separator, {'tag': 'div'}) : separator;
-						while (ctrl.__dummyNode.childNodes.length > 0)
+						var item = separator.parentNode.insertBefore(ctrl.__dummyNode.childNodes[0], marker);
+						if (item.nodeType == 1 && BX.hasClass(item, 'mail-msg-view-log-item'))
 						{
-							var item = separator.parentNode.insertBefore(ctrl.__dummyNode.childNodes[0], marker);
-							if (item.nodeType == 1 && BX.hasClass(item, 'mail-msg-view-log-item'))
-							{
-								ctrl.registerLogItem(item, log);
-							}
+							ctrl.__log[log]++;
+
+							BX.addClass(item, 'mail-msg-show-animation-rev');
+							BX.bind(item, 'click', ctrl.handleLogItemClick.bind(ctrl, item.getAttribute('data-id')));
 						}
 					}
 
 					if (json.data.count < ctrl.options.pageSize)
 						separator.style.display = 'none';
 
-					var shouldScroll = threadAdapter && typeof threadAdapter.shouldScrollAfterInsert === 'function'
-						? threadAdapter.shouldScrollAfterInsert(log)
-						: log == 'b';
-					if (shouldScroll)
+					if (log == 'b' && ctrl.initScrollable())
 					{
-						if (ctrl.initScrollable())
-						{
-							ctrl.scrollWrapper(ctrl.__scrollable.scrollHeight);
-						}
+						ctrl.scrollWrapper(ctrl.__scrollable.scrollHeight);
 					}
 
 					ctrl.__dummyNode.innerHTML = '';
@@ -317,12 +292,6 @@
 
 			if (details.getAttribute('data-empty'))
 			{
-				var threadAdapter = this.options.threadAdapter;
-				if (threadAdapter && typeof threadAdapter.startItemLoading === 'function')
-				{
-					threadAdapter.startItemLoading(details);
-				}
-
 				var data = {
 					sessid: BX.bitrix_sessid(),
 					action: 'logitem',
@@ -341,11 +310,6 @@
 					dataType: 'json',
 					onsuccess: function (json)
 					{
-						if (threadAdapter && typeof threadAdapter.finishItemLoading === 'function')
-						{
-							threadAdapter.finishItemLoading(details);
-						}
-
 						if (json.status != 'success')
 						{
 							json.errors = json.errors.map(
@@ -393,17 +357,6 @@
 						}, 10);
 
 						details.removeAttribute('data-empty');
-					},
-					onfailure: function ()
-					{
-						if (threadAdapter && typeof threadAdapter.finishItemLoading === 'function')
-						{
-							threadAdapter.finishItemLoading(details);
-						}
-						details.innerHTML = '';
-						details.style.display = 'none';
-						BX.removeClass(logItem, 'mail-msg-view-item-open');
-						logItem.setAttribute('aria-expanded', 'false');
 					}
 				});
 
@@ -523,17 +476,12 @@
 			var spamLink     = BX.findChildByClassName(this.__wrapper, 'js-msg-view-control-spam', true);
 			var deleteLink   = BX.findChildByClassName(this.__wrapper, 'js-msg-view-control-delete', true);
 
-			BX.bind(replyButton, 'click', this.showReplyForm.bind(this, false, 'fast_reply'));
-			BX.bind(replyAllLink, 'click', this.showReplyForm.bind(this, true, 'reply_all'));
-			BX.bind(replyLink, 'click', this.showReplyForm.bind(this, false, 'reply'));
+			BX.bind(replyButton, 'click', this.showReplyForm.bind(this));
+			BX.bind(replyAllLink, 'click', this.showReplyForm.bind(this, true));
+			BX.bind(replyLink, 'click', this.showReplyForm.bind(this));
 
 			BX.bind(forwardLink, 'click', function ()
 			{
-				if (self.refuseOnMigration())
-				{
-					return;
-				}
-
 				var params = {
 					forward: self.options.messageId
 				};
@@ -570,16 +518,6 @@
 			}
 			BX.bind(spamLink, 'click', this.markAsSpam.bind(this, spamLink, uid));
 			BX.bind(deleteLink, 'click', this.delete.bind(this, deleteLink, uid));
-
-			this.__migrationControls = [
-				replyButton,
-				replyLink,
-				replyAllLink,
-				forwardLink,
-				spamLink,
-				deleteLink
-			];
-			this.__initMigrationGuard();
 		}
 
 		var mailForm = BXMainMailForm.getForm(this.options.formId);
@@ -671,11 +609,6 @@
 
 	BXMailMessage.handleFormSubmit = function (form, event)
 	{
-		if (this.refuseOnMigration())
-		{
-			return BX.PreventDefault(event);
-		}
-
 		var fields = this.htmlForm.elements;
 		var emptyRcpt = true;
 
@@ -717,44 +650,39 @@
 			return BX.PreventDefault(event);
 		}
 
-		var localLargeAttachmentFeatureAvailable = (
-			BX.message('MAIL_LARGE_ATTACHMENT_LOCAL_FEATURE_AVAILABLE') === true
-		);
-		var totalSize = 0;
+		// @TODO: use events
+		var uploads, items, totalSize = 0;
 		for (var i in form.postForm.controllers)
 		{
-			if (
-				!form.postForm.controllers.hasOwnProperty(i)
-				|| form.postForm.controllers[i].storage != 'disk'
-			)
-			{
+			if (!form.postForm.controllers.hasOwnProperty(i))
 				continue;
-			}
 
-			var uploads = 0;
+			if (form.postForm.controllers[i].storage != 'disk')
+				continue;
+
 			try
 			{
+				uploads = 0;
 				uploads = form.postForm.controllers[i].handler.agent.upload.filesCount;
 			}
 			catch (err) {}
 
 			if (uploads > 0)
 			{
+				// @TODO: hide on complete
 				form.showError(BX.message('MAIL_MESSAGE_NEW_UPLOADING'));
 				return BX.PreventDefault(event);
 			}
 
-			if (!localLargeAttachmentFeatureAvailable && BX.message('MAIL_MESSAGE_MAX_SIZE') > 0)
+			if (BX.message('MAIL_MESSAGE_MAX_SIZE') > 0)
 			{
 				try
 				{
-					var items = form.postForm.controllers[i].handler.agent.queue.items.items;
+					items = form.postForm.controllers[i].handler.agent.queue.items.items;
 					totalSize = Object.keys(items).reduce(
-						function (sum, key)
+						function (sum, k)
 						{
-							var file = items[key].file;
-
-							return sum + (file ? parseInt(file.sizeInt || file.size) : 0);
+							return sum + (items[k].file ? parseInt(items[k].file.sizeInt || items[k].file.size) : 0);
 						},
 						totalSize
 					);
@@ -763,11 +691,7 @@
 			}
 		}
 
-		if (
-			!localLargeAttachmentFeatureAvailable
-			&& BX.message('MAIL_MESSAGE_MAX_SIZE') > 0
-			&& BX.message('MAIL_MESSAGE_MAX_SIZE') <= Math.ceil(totalSize / 3) * 4
-		)
+		if (BX.message('MAIL_MESSAGE_MAX_SIZE') > 0 && BX.message('MAIL_MESSAGE_MAX_SIZE') <= Math.ceil(totalSize / 3) * 4) // base64 coef.
 		{
 			form.showError(BX.message('MAIL_MESSAGE_MAX_SIZE_EXCEED'));
 			return BX.PreventDefault(event);
@@ -813,33 +737,8 @@
 		}
 	};
 
-	// Opens in the topmost window, so the panel stacks above the message view instead of replacing it.
-	function openInSidePanel(url)
+	BXMailMessage.prototype.showReplyForm = function(isReplyAll)
 	{
-		// The width is passed explicitly: intranet binds a rule of its own to this very address and wins as
-		// the earlier one, so a rule of ours would never be reached.
-		// The skeleton is the one the list and the mailto links pass; without it the loader of the legacy form shows.
-		var options = BX.message('MAIL_COMPOSE_REDESIGN_ENABLED') === true
-			? { width: 820, cacheable: false, skeleton: '/bitrix/js/mail/client/compose-form/src/skeleton.html?v=4' }
-			: undefined;
-
-		top.BX.SidePanel.Instance.open(url, options);
-	}
-
-	BXMailMessage.prototype.showReplyForm = function(isReplyAll, analyticsElement)
-	{
-		if (this.refuseOnMigration())
-		{
-			return;
-		}
-
-		if (BX.message('MAIL_COMPOSE_REDESIGN_ENABLED') === true)
-		{
-			this.openReplyPanel(isReplyAll === true, analyticsElement);
-
-			return;
-		}
-
 		var mailForm = BXMainMailForm.getForm(this.options.formId);
 		var replyButton = BX.findChildByClassName(this.__wrapper, 'js-msg-view-reply-panel', true);
 
@@ -876,26 +775,6 @@
 		this.ctrl.scrollTo(this.htmlForm);
 	};
 
-	BXMailMessage.prototype.openReplyPanel = function (isReplyAll, analyticsElement)
-	{
-		var params = {
-			reply: this.options.messageId,
-			c_element: analyticsElement
-		};
-
-		if (isReplyAll)
-		{
-			params.reply_all = 'Y';
-		}
-
-		if (this.ctrl.options.mail_uf_message_token)
-		{
-			params.mail_uf_message_token = this.ctrl.options.mail_uf_message_token;
-		}
-
-		openInSidePanel(BX.util.add_url_param(this.ctrl.options.pathNew, params));
-	};
-
 	BXMailMessage.prototype.hideReplyForm = function ()
 	{
 		var mailForm = BXMainMailForm.getForm(this.options.formId);
@@ -911,195 +790,8 @@
 		this.__dummyNode.appendChild(this.htmlForm);
 	};
 
-	BXMailMessage.prototype.__initMigrationGuard = function ()
-	{
-		this.__stopMigrationGuard();
-		this.__applyMigrationState(null);
-
-		if (!this.__disposeMigrationGuard)
-		{
-			var slider = top.BX.SidePanel.Instance.getSliderByWindow(window);
-			var onClose = function (event)
-			{
-				if (slider && event.getSlider() === slider)
-				{
-					this.__stopMigrationGuard();
-					this.__applyMigrationState(null);
-				}
-			}.bind(this);
-			var onOpen = function (event)
-			{
-				if (slider && event.getSlider() === slider && !this.__unsubscribeMigration)
-				{
-					this.__initMigrationGuard();
-				}
-			}.bind(this);
-			var onDestroy = function (event)
-			{
-				if (slider && event.getSlider() === slider)
-				{
-					this.__disposeMigrationGuard();
-				}
-			}.bind(this);
-			this.__disposeMigrationGuard = function ()
-			{
-				this.__stopMigrationGuard();
-				top.BX.removeCustomEvent('SidePanel.Slider:onCloseComplete', onClose);
-				top.BX.removeCustomEvent('SidePanel.Slider:onOpenComplete', onOpen);
-				top.BX.removeCustomEvent('SidePanel.Slider:onDestroy', onDestroy);
-				BX.unbind(window, 'pagehide', this.__disposeMigrationGuard);
-			}.bind(this);
-			top.BX.addCustomEvent('SidePanel.Slider:onCloseComplete', onClose);
-			top.BX.addCustomEvent('SidePanel.Slider:onOpenComplete', onOpen);
-			top.BX.addCustomEvent('SidePanel.Slider:onDestroy', onDestroy);
-			BX.bind(window, 'pagehide', this.__disposeMigrationGuard);
-		}
-
-		var mailboxId = parseInt(this.options.mailboxId, 10);
-		if (!(mailboxId > 0) || !BX.Mail || !BX.Mail.getMigrationState)
-		{
-			return;
-		}
-
-		var state = BX.Mail.getMigrationState(mailboxId);
-		var revision = this.__migrationRevision;
-		var apply = function (active)
-		{
-			if (revision !== this.__migrationRevision)
-			{
-				return;
-			}
-
-			if (!this.__wrapper.isConnected)
-			{
-				this.__disposeMigrationGuard();
-
-				return;
-			}
-
-			this.__applyMigrationState(active);
-		}.bind(this);
-
-		this.__unsubscribeMigration = state.subscribe(function (change)
-		{
-			apply(change.active === true);
-		});
-
-		if (state.isInitialized())
-		{
-			apply(state.isActive());
-		}
-
-		state.initialize().then(function ()
-		{
-			if (state.isInitialized())
-			{
-				apply(state.isActive());
-			}
-		});
-	};
-
-	BXMailMessage.prototype.__stopMigrationGuard = function ()
-	{
-		this.__migrationRevision = (this.__migrationRevision || 0) + 1;
-		if (this.__unsubscribeMigration)
-		{
-			this.__unsubscribeMigration();
-			this.__unsubscribeMigration = null;
-		}
-	};
-
-	BXMailMessage.prototype.__applyMigrationState = function (active)
-	{
-		this.migrationActive = active;
-
-		var blocked = this.refuseOnMigration();
-		var controls = (this.__migrationControls || []).slice();
-		var sendButton = this.htmlForm && this.htmlForm.querySelector('.main-mail-form-submit-button');
-		if (sendButton)
-		{
-			controls.push(sendButton);
-		}
-
-		this.__migrationControlStates = this.__migrationControlStates || new Map();
-		for (var i = 0; i < controls.length; i++)
-		{
-			var control = controls[i];
-			if (!control)
-			{
-				continue;
-			}
-
-			var previous = this.__migrationControlStates.get(control);
-			if (blocked)
-			{
-				if (!previous)
-				{
-					previous = {
-						disabled: control.disabled,
-						disabledClass: BX.hasClass(control, 'mail-msg-view-control-disabled'),
-						title: control.getAttribute('title'),
-						migrationTitle: null
-					};
-					this.__migrationControlStates.set(control, previous);
-				}
-
-				if (control === sendButton)
-				{
-					control.disabled = true;
-				}
-				else
-				{
-					BX.addClass(control, 'mail-msg-view-control-disabled');
-				}
-
-				if (active === true)
-				{
-					previous.migrationTitle = BX.message('MAIL_MIGRATION_ACTION_UNAVAILABLE') || '';
-					control.setAttribute('title', previous.migrationTitle);
-				}
-			}
-			else if (previous)
-			{
-				if (control === sendButton)
-				{
-					control.disabled = previous.disabled;
-				}
-				else if (!previous.disabledClass)
-				{
-					BX.removeClass(control, 'mail-msg-view-control-disabled');
-				}
-
-				if (previous.migrationTitle !== null && control.getAttribute('title') === previous.migrationTitle)
-				{
-					if (previous.title === null)
-					{
-						control.removeAttribute('title');
-					}
-					else
-					{
-						control.setAttribute('title', previous.title);
-					}
-				}
-
-				this.__migrationControlStates.delete(control);
-			}
-		}
-	};
-
-	BXMailMessage.prototype.refuseOnMigration = function ()
-	{
-		return this.migrationActive === null || this.migrationActive === true;
-	};
-
 	BXMailMessage.prototype.markAsSpam = function (btn, uid)
 	{
-		if (this.refuseOnMigration())
-		{
-			return;
-		}
-
-		BX.onCustomEvent(btn, 'MailMessage:actionStart');
 		btn.classList.add('mail-msg-view-control-disabled');
 		BX.ajax.runAction('mail.message.markAsSpam', {
 			data: {ids: [uid]}
@@ -1114,11 +806,6 @@
 
 	BXMailMessage.prototype.delete = function (btn, uid)
 	{
-		if (this.refuseOnMigration())
-		{
-			return;
-		}
-
 		if (btn.dataset && btn.dataset.isTrash)
 		{
 			if (!this.popupDeleteConfirm)
@@ -1180,12 +867,6 @@
 
 	BXMailMessage.prototype.processDelete = function (btn, uid)
 	{
-		if (this.refuseOnMigration())
-		{
-			return;
-		}
-
-		BX.onCustomEvent(btn, 'MailMessage:actionStart');
 		btn.classList.add('mail-msg-view-control-disabled');
 		BX.ajax.runAction('mail.message.delete', {
 			data: {ids: [uid]}
@@ -1478,7 +1159,6 @@
 	}
 
 	var siteDir = ('/' + (BX.message.SITE_DIR || '/').replace(/[\\*+?.()|[\]{}]/g, '\\$&') + '/').replace(/\/+/g, '/');
-	var readSkeleton = '/bitrix/components/bitrix/mail.client/templates/.default/read-skeleton.html';
 
 	this.mailLoader = BX.create("div", {
 		props: {
@@ -1486,88 +1166,48 @@
 		},
 	})
 
-	var sidePanelRules = [
-		{
-			condition: [
-				siteDir + 'mail(\/|$)',
-			],
-			options: {
-				//loading animation is assigned to this class
-				contentClassName: "mail-loader-modifier",
-				//replacing the standard loader with an empty element
-				loader: this.mailLoader,
-				cacheable: false,
-				customLeftBoundary: 0,
-			}
-		},
-		{
-			condition: [
-				'^' + siteDir + 'mail/config/(new|edit)',
-			],
-			options: {
-				width: 760,
-				cacheable: false
-			}
-		},
-		{
-			condition: [
-				'^' + siteDir + 'mail/(blacklist|signature|addressbook)',
-			],
-			options: {
-				width: 1080,
-				cacheable: false
-			}
-		},
-		{
-			condition: [
-				'^' + siteDir + 'mail/(message)'
-			],
-			options: {
-				width: 1080,
-			}
-		}
-	];
-
-	if (!top.BX.MailReadSkeletonHandlerBound)
-	{
-		top.BX.MailReadSkeletonHandlerBound = true;
-		top.BX.addCustomEvent('SidePanel.Slider:onOpenStart', function(event)
-		{
-			var slider = event.getSlider();
-			if (
-				BX.message('MAIL_READ_REDESIGN_ENABLED') === true
-				&& slider
-				&& slider.getUrl().match(new RegExp('^' + siteDir + 'mail/message(?:/|$)', 'i'))
-			)
-			{
-				var frame = slider.getFrame();
-				if (
-					frame
-					&& frame.contentDocument
-					&& frame.contentDocument.querySelector('.mail-msg-view-read')
-				)
-				{
-					setTimeout(slider.closeLoader.bind(slider), 0);
-					return;
-				}
-
-				slider.skeleton = readSkeleton;
-				setTimeout(function()
-				{
-					if (slider.layout.loader)
-					{
-						top.BX.addClass(
-							slider.layout.loader,
-							'side-panel-loader mail-msg-view-read-skeleton-loader',
-						);
-					}
-				}, 0);
-			}
-		});
-	}
-
 	top.BX.SidePanel.Instance.bindAnchors({
-		rules: sidePanelRules
+		rules: [
+			{
+				condition: [
+					siteDir + 'mail(\/|$)',
+				],
+				options: {
+					//loading animation is assigned to this class
+					contentClassName: "mail-loader-modifier",
+					//replacing the standard loader with an empty element
+					loader: this.mailLoader,
+					cacheable: false,
+					customLeftBoundary: 0,
+				}
+			},
+			{
+				condition: [
+					'^' + siteDir + 'mail/config/(new|edit)',
+				],
+				options: {
+					width: 760,
+					cacheable: false
+				}
+			},
+			{
+				condition: [
+					'^' + siteDir + 'mail/(blacklist|signature|addressbook)',
+				],
+				options: {
+					width: 1080,
+					cacheable: false
+				}
+			},
+			{
+				condition: [
+					'^' + siteDir + 'mail/(message)'
+				],
+				options: {
+					width: 1080
+				}
+			}
+		]
 	});
 
 })();

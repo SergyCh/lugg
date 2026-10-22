@@ -1,0 +1,4 @@
+<?
+$MESS["TIMEMAN_EXPORT_POPUP_CLOSE"] = "关闭";
+$MESS["TIMEMAN_EXPORT_POPUP_TITLE_EXCEL"] = "导出到 Microsoft Excel";
+?>

@@ -2,10 +2,7 @@ import { Loc, Extension, Type, Text } from 'main.core';
 
 import { type ImModelMessage, type ImModelRecentItem, type ImModelNotification } from 'im.v2.model';
 
-import { MarkdownConverter } from '../markdown/converter.js';
-
 import { ParserFont } from '../functions/font';
-import { ParserHeading } from '../functions/heading';
 import { ParserImage } from '../functions/image';
 import { ParserDisk } from '../functions/disk';
 import { ParserDate } from '../functions/date';
@@ -17,8 +14,10 @@ import { ParserLines } from '../functions/lines.js';
 import { ParserMention } from '../functions/mention.js';
 import { ParserQuote } from '../functions/quote.js';
 import { ParserUrl } from '../functions/url.js';
-import { getCore, getLogger, getConst, isMarkdownFeatureEnabled } from '../utils/core-proxy.js';
+import { getCore, getLogger, getConst } from '../utils/core-proxy.js';
 import { type ParserConfig } from '../types/parser-config';
+
+const { FileType, FileIconType, AttachDescription } = getConst();
 
 type ResultRecentConfig = {
 	files: boolean | Object[],
@@ -108,7 +107,6 @@ export const Purifier = {
 			files = false,
 			isSticker = false,
 			showPhraseMessageWasDeleted = true,
-			removeNewLines = true,
 		} = config;
 
 		if (!Type.isString(text))
@@ -123,12 +121,6 @@ export const Purifier = {
 			return text.trim();
 		}
 
-		const isMarkdownAvailable = isMarkdownFeatureEnabled();
-		if (isMarkdownAvailable)
-		{
-			text = MarkdownConverter.simplify(text);
-		}
-
 		text = Text.encode(text.trim());
 
 		text = ParserCommon.purifyNewLine(text, '\n');
@@ -136,15 +128,6 @@ export const Purifier = {
 		text = ParserQuote.purifyArrowQuote(text);
 		text = ParserQuote.purifyQuote(text);
 		text = ParserQuote.purifyCode(text);
-		if (isMarkdownAvailable)
-		{
-			text = ParserQuote.purifyInlineCode(text);
-			// Unwrap [h1]/[h2] to plain text and drop [hr] — these block markers exist only
-			// with Markdown on, and nothing else in this chain removes them (they would leak
-			// raw into the preview). Runs BEFORE ParserFont.purify so it can strip any inner
-			// inline BB (e.g. a bold heading) left behind by the unwrap.
-			text = ParserHeading.purify(text);
-		}
 		text = ParserAction.purifyPut(text);
 		text = ParserAction.purifySend(text);
 		text = ParserMention.purify(text);
@@ -157,10 +140,7 @@ export const Purifier = {
 		text = ParserImage.purifyImageBbCode(text);
 		text = ParserDisk.purify(text);
 		text = ParserDate.purify(text);
-		if (removeNewLines)
-		{
-			text = ParserCommon.purifyNewLine(text);
-		}
+		text = ParserCommon.purifyNewLine(text);
 		text = this.addTextPrefix({ text, attach, files });
 
 		if (text.length > 0)
@@ -268,7 +248,6 @@ const isAttach = (payload: TextPrefixPayload) => {
 };
 
 const getTextForFile = (rawText: string, files: boolean | Array): string => {
-	const { FileIconType } = getConst();
 	let preparedText = rawText;
 	if (Type.isArray(files) && files.length > 0)
 	{
@@ -283,7 +262,6 @@ const getTextForFile = (rawText: string, files: boolean | Array): string => {
 };
 
 const getTextForAttach = (text: string, attach: AttachType): string => {
-	const { AttachDescription } = getConst();
 	let attachDescription = extractAttachDescription(attach);
 
 	if (Type.isStringFilled(attachDescription))
@@ -326,14 +304,13 @@ const getTextForSticker = (): string => {
 	return `[${Loc.getMessage('IM_PARSER_ICON_TYPE_STICKER')}]`;
 };
 
-const getTextByFileType = (text: string, type: string = getConst().FileIconType.file): string => {
+const getTextByFileType = (text: string, type: $Values<typeof FileIconType> = FileIconType.file): string => {
 	const iconText = Loc.getMessage(`IM_PARSER_ICON_TYPE_${type.toUpperCase()}`);
 
 	return `[${iconText}] ${text}`.trim();
 };
 
 const getTextByFile = (text: string, files: Array<Object>): string => {
-	const { FileType, FileIconType } = getConst();
 	const [file] = files;
 
 	// todo: remove this hack after fix receiving messages with files on P&P

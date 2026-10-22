@@ -1,10 +1,8 @@
 <?php
 namespace Bitrix\MessageService;
 
-use Bitrix\Bizproc;
 use Bitrix\Main;
-use Bitrix\MessageService\Sender\Sms\SmsRu;
-use Bitrix\MessageService\Sender\Sms\Twilio;
+use Bitrix\Bizproc;
 
 class Converter
 {
@@ -38,7 +36,7 @@ class Converter
 
 	public static function convertOptions()
 	{
-		$checkList = [SmsRu::ID, Twilio::ID];
+		$checkList = array('smsru', 'twilio');
 
 		foreach ($checkList as $senderId)
 		{

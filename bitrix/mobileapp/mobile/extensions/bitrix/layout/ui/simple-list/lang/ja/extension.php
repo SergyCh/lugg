@@ -1,0 +1,6 @@
+<?php
+$MESS["SIMPLELIST_FORBIDDEN"] = "アクセスが拒否されました";
+$MESS["SIMPLELIST_LIST_EMPTY"] = "リストは空です。";
+$MESS["SIMPLELIST_PULL_NOTIFICATION_ADD"] = "新しい項目: %COUNT%";
+$MESS["SIMPLELIST_PULL_NOTIFICATION_UPDATE"] = "リストを更新してください...";
+$MESS["SIMPLELIST_SEARCH_EMPTY"] = "エントリは見つかりませんでした。";

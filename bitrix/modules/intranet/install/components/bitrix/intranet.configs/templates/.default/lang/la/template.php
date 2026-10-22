@@ -152,7 +152,7 @@ $MESS["CONFIG_OTP_SECURITY_SWITCH_OFF_INFO"] = "Tenga en cuenta que al desmarcar
 <br/><br/>Todavía tendrán que usar OTP al iniciar sesión en Bitrix24.
 <br/><br/>Puede deshabilitar la autenticación de dos pasos en su perfil de usuario respectivo.";
 $MESS["CONFIG_PHONE_NUMBER_DEFAULT_COUNTRY"] = "Formato del número de teléfono: país predeterminado";
-$MESS["CONFIG_PHONE_NUMBER_DEFAULT_COUNTRY_MSGVER_1"] = "Formato del número de teléfono: país/región predeterminada";
+$MESS["CONFIG_PHONE_NUMBER_DEFAULT_COUNTRY_MSGVER_1"] = "Formato del número de teléfono: país/región predeterminado";
 $MESS["CONFIG_SAVE"] = "Guardar";
 $MESS["CONFIG_SAVE_SUCCESSFULLY"] = "Los ajustes se han actualizado correctamente";
 $MESS["CONFIG_SEND_OTP_PUSH"] = "Enviar notificaciones de chat y push sobre el intento de autenticación, <br>incluido el código de inicio de sesión (solo para OTP basado en el tiempo)";

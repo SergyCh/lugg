@@ -1,0 +1,5 @@
+<?
+$MESS["MOBILE_TASKS_TASK_CARD_VIEW_ACTION_PIN"] = "पिन करें";
+$MESS["MOBILE_TASKS_TASK_CARD_VIEW_ACTION_READ"] = "पढ़ा के रूप में चिह्नित करें";
+$MESS["MOBILE_TASKS_TASK_CARD_VIEW_ACTION_UNPIN"] = "अनपिन करें";
+?>

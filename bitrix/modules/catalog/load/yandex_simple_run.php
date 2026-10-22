@@ -6,7 +6,6 @@ use Bitrix\Main,
 	Bitrix\Currency,
 	Bitrix\Iblock;
 use Bitrix\Main\Text\Encoding;
-use Bitrix\Main\Web\Uri;
 
 IncludeModuleLangFile($_SERVER['DOCUMENT_ROOT'].'/bitrix/modules/catalog/export_setup_templ.php');
 set_time_limit(0);
@@ -332,7 +331,7 @@ if ($strExportErrorMessage == '')
 					if (is_array($arPictInfo))
 					{
 						if(mb_substr($arPictInfo["SRC"], 0, 1) == "/")
-							$strFile = $usedProtocol.$arAcc['SERVER_NAME'] . Uri::urnEncode($arPictInfo["SRC"]);
+							$strFile = $usedProtocol.$arAcc['SERVER_NAME'].CHTTP::urnEncode($arPictInfo["SRC"], 'utf-8');
 						else
 							$strFile = $arPictInfo["SRC"];
 						$strTmpOff.="<picture>".$strFile."</picture>\n";

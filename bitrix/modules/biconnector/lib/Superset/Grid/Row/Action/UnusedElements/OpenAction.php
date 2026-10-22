@@ -2,12 +2,12 @@
 
 namespace Bitrix\BIConnector\Superset\Grid\Row\Action\UnusedElements;
 
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-class OpenAction extends FormatMenuAction
+class OpenAction extends BaseAction
 {
 	public static function getId(): ?string
 	{
@@ -20,13 +20,7 @@ class OpenAction extends FormatMenuAction
 
 		$this->onclick = "BX.BIConnector.UnusedElementsGridManager.Instance.openElement(\"{$openUrl}\")";
 
-		$result = parent::getControl($rawFields);
-
-		$result['hideInActionPanel'] = true;
-
-		$result['html'] = $this->getMenuItem('--o-open-new');
-
-		return $result;
+		return parent::getControl($rawFields);
 	}
 
 	public function processRequest(HttpRequest $request): ?Result

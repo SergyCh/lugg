@@ -41,19 +41,12 @@ abstract class Base
 	 */
 	public static function getNextDate(array $params, $startDate = null)
 	{
-		return static::getNextDateWithCurrentDate($params, $startDate);
-	}
-
-	protected static function getNextDateWithCurrentDate(array $params, $startDate = null, $currentDate = null)
-	{
-		$currentDate = $currentDate instanceof Date ? clone $currentDate : null;
 		if (!($startDate instanceof Date))
 		{
-			$startDate = $currentDate === null ? new Date() : clone $currentDate;
+			$startDate = new Date();
 		}
 		$instance = Calculator::getInstance();
 		$instance->setStartDate($startDate);
-		$instance->setCurrentDate($currentDate);
 		$instance->setParams($params);
 		return $instance->calculateDate();
 	}

@@ -1,0 +1,32 @@
+<?
+$MESS["GD_IBEL_ADDITIONAL_FIELDS"] = "Hiển thị thêm lĩnh vực và thuộc tính";
+$MESS["GD_IBEL_DATE_FIELD"] = "Sử dụng ngày";
+$MESS["GD_IBEL_DESCRIPTION_CUT"] = "Cắt ngắn mô tả; ký tự tối đa";
+$MESS["GD_IBEL_DESCRIPTION_FIELD"] = "Sử dụng miêu tả";
+$MESS["GD_IBEL_DONOTUSE"] = "-- don't use --";
+$MESS["GD_IBEL_EMPTY"] = "-- select --";
+$MESS["GD_IBEL_IBLOCK_ID"] = "Khối thông tin";
+$MESS["GD_IBEL_IBLOCK_TYPE"] = "Loại của khối thông tin";
+$MESS["GD_IBEL_ITEMS_COUNT"] = "Đếm mục";
+$MESS["GD_IBEL_PICTURE_FIELD"] = "Sử dụng hình ảnh";
+$MESS["GD_IBEL_SELECT_DATE_ACTIVE_FROM"] = "Ngày bắt đầu hoạt động";
+$MESS["GD_IBEL_SELECT_DATE_CREATE"] = "Tạo ngày";
+$MESS["GD_IBEL_SELECT_DETAIL_PICTURE"] = "Chi tiết hình ảnh";
+$MESS["GD_IBEL_SELECT_DETAIL_TEXT"] = "Chi tiết mô tả";
+$MESS["GD_IBEL_SELECT_ID"] = "ID";
+$MESS["GD_IBEL_SELECT_NAME"] = "Tên";
+$MESS["GD_IBEL_SELECT_PREVIEW_PICTURE"] = "Hình trước";
+$MESS["GD_IBEL_SELECT_PREVIEW_TEXT"] = "Hình trước";
+$MESS["GD_IBEL_SELECT_TIMESTAMP_X"] = "Chỉnh sửa ngày";
+$MESS["GD_IBEL_SORT_BY"] = "Sắp xếp bởi";
+$MESS["GD_IBEL_SORT_BY_DATE_ACTIVE_FROM"] = "Ngày bắt đầu hoạt động";
+$MESS["GD_IBEL_SORT_BY_DATE_CREATE"] = "Tạo ngày";
+$MESS["GD_IBEL_SORT_BY_ID"] = "ID";
+$MESS["GD_IBEL_SORT_BY_NAME"] = "Tên";
+$MESS["GD_IBEL_SORT_BY_TIMESTAMP_X"] = "Chỉnh sửa ngày";
+$MESS["GD_IBEL_SORT_ORDER"] = "Sắp xếp theo yêu cầu";
+$MESS["GD_IBEL_SORT_ORDER_ASC"] = "Tăng dần";
+$MESS["GD_IBEL_SORT_ORDER_DESC"] = "Giảm dần";
+$MESS["GD_IBEL_THUMBNAIL_SIZE"] = "Kích thước hình ảnh";
+$MESS["GD_IBEL_TITLE_FIELD"] = "Sử dụng tiêu đề";
+?>

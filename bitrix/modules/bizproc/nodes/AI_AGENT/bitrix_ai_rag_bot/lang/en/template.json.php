@@ -1,10 +1,4 @@
 <?php
-$MESS["BITRIX_AI_RAG_BOT_AIAGENTRESTARTTRIGGER_TITLE"] = "Restart AI agent";
-$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_AI_RESULT"] = "AI processing result";
-$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_ERROR_MESSAGE"] = "AI processing error";
-$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_SOURCES"] = "Sources (web search)";
-$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_TOOLS_USED"] = "No MCP errors detected.";
-$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_TITLE"] = "AI agent";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_DEFAULT_1"] = "Refrain from controversial topics like politic and religion; avoid unfair criticism. Remain polite and professional. If the discussion diverts to a prohibited topic, politely decline to proceed and suggest your assistance on a different matter.";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_DEFAULT_2"] = "Be polite and respectful. Avoid insults, explicit language and aggressive attitude. Observe business etiquette, listen to your counterpart and stay calm. If the situation calls for criticism, keep it constructive. Don't resort to personal attacks.";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_DESCRIPTION_1"] = "This agent is good at finding information in your knowledge bases. Use the chat to answer questions and get answers from it. Example: it can act as a legal consultant, or a guide for new employees.
@@ -18,7 +12,7 @@ $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_3"] = "Show this agent to users";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_4"] = "Agent knowledge base";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_5"] = "Context and restrictions";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_6"] = "Communication style";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_7"] = "Chat bot image";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_7"] = "Chat bot avatar";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_SYSTEMPROMPT_1"] = "## Role and Main Objective
 
 You are a **friendly and efficient knowledge base assistant**.
@@ -73,18 +67,19 @@ $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_MESSAGE_1"] = "Hello! I was asked this qu
 {=A9700_4393_6634_9720:Message}
 ------------------------------------------------------
 I don't possess any relevant information on the subject. I suggest we add it to the knowledge base.";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_1"] = "AI processing result";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_1"] = "ID";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_2"] = "Symbolic code";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_3"] = "Element ID";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_4"] = "Workflow";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_5"] = "Template";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_6"] = "Created by";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_7"] = "Date created";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_8"] = "AI processing error";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_9"] = "No MCP errors detected";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_8"] = "Agent started by";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_9"] = "Group chat";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_10"] = "Chat bot";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_11"] = "Agent started by";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_12"] = "Group chat";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_13"] = "Chat bot";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_STORAGETITLE_1"] = "Knowledge base search agent system data [{=Workflow:TemplateId}]";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_TITLE_1"] = "Create storage";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_TITLE_2"] = "Write data";

@@ -9,8 +9,8 @@ return [
 	'js' => 'dist/lang-selector.bundle.js',
 	'rel' => [
 		'main.core',
-		'sign.v2.api',
 		'ui.buttons',
+		'sign.v2.api',
 	],
 	'skip_core' => false,
 ];

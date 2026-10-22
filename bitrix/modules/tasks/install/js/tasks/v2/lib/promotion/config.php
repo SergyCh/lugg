@@ -8,12 +8,12 @@ return [
 	'js' => 'dist/promotion.bundle.js',
 	'rel' => [
 		'main.polyfill.core',
-		'ai.copilot-promo-popup',
-		'main.ajax',
 		'main.popup',
-		'tasks.v2.const',
-		'tasks.v2.lib.aha-moments',
+		'main.ajax',
 		'ui.promo-video-popup',
+		'ai.copilot-promo-popup',
+		'tasks.v2.lib.aha-moments',
+		'tasks.v2.const',
 	],
 	'skip_core' => true,
 ];

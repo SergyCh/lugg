@@ -1,4 +1,3 @@
-import { resolveErrorHtml } from 'biconnector.error-message';
 import { EditableColumnManager } from 'biconnector.grid.editable-columns';
 import { Reflection, Uri, Text, Loc, ajax as Ajax, Tag } from 'main.core';
 import { AirButtonStyle, Button, ButtonSize } from 'ui.buttons';
@@ -180,10 +179,10 @@ class ExternalSourceManager
 				this.getGrid().reload();
 			})
 			.catch((response) => {
-				this.#notifyError(
-					response,
-					Loc.getMessage('BICONNECTOR_SUPERSET_EXTERNAL_SOURCE_GRID_CHANGE_ACTIVITY_ERROR'),
-				);
+				if (response.errors)
+				{
+					this.#notifyErrors(response.errors);
+				}
 			})
 		;
 	}
@@ -200,17 +199,17 @@ class ExternalSourceManager
 				this.#showDeleteSourcePopup(id, moduleId);
 			})
 			.catch((response) => {
-				if (response.errors?.some(({ code }) => code === 409))
+				if (response.errors)
 				{
-					this.#getDeleteSourceWithDatasetDialog(id).show();
-
-					return;
+					if (response.errors.some(({ code }) => code === 409))
+					{
+						this.#getDeleteSourceWithDatasetDialog(id).show();
+					}
+					else
+					{
+						this.#notifyErrors(response.errors);
+					}
 				}
-
-				this.#notifyError(
-					response,
-					Loc.getMessage('BICONNECTOR_SUPERSET_EXTERNAL_SOURCE_GRID_DELETE_ERROR'),
-				);
 			})
 		;
 	}
@@ -238,10 +237,10 @@ class ExternalSourceManager
 							})
 							.catch((response) => {
 								messageBox.hide();
-								this.#notifyError(
-									response,
-									Loc.getMessage('BICONNECTOR_SUPERSET_EXTERNAL_SOURCE_GRID_DELETE_ERROR'),
-								);
+								if (response.errors)
+								{
+									this.#notifyErrors(response.errors);
+								}
 							})
 						;
 					},
@@ -356,11 +355,14 @@ class ExternalSourceManager
 		);
 	}
 
-	#notifyError(response: Object, fallbackMessage: string): void
+	#notifyErrors(errors: Array): void
 	{
-		BX.UI.Notification.Center.notify({
-			content: resolveErrorHtml(response, fallbackMessage),
-		});
+		if (errors[0] && errors[0].message)
+		{
+			BX.UI.Notification.Center.notify({
+				content: Text.encode(errors[0].message),
+			});
+		}
 	}
 }
 

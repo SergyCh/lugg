@@ -39,15 +39,11 @@ this.BX.Booking.Provider = this.BX.Booking.Provider || {};
 		}
 	}
 
-	const MainResourcesCacheKey = Object.freeze({
-		All: 'all',
-		ShortSlotsOnly: 'shortSlotsOnly'
-	});
 	class ResourceDialogService {
 		#queryCache = [];
 		#loadByIdsPromises = {};
 		#loadBySkuIdsPromises = {};
-		#mainResourcesCache = new Map();
+		#mainResourcesCache = null;
 		async loadByIds(idsToLoad, dateTs) {
 			try {
 				this.#loadByIdsPromises[dateTs] ??= {};
@@ -134,41 +130,27 @@ this.BX.Booking.Provider = this.BX.Booking.Provider || {};
 		#isQueryLoaded(query) {
 			return this.#queryCache.some(it => query.startsWith(it));
 		}
-		async getMainResources(options = {}) {
+		async getMainResources() {
 			try {
-				const cacheKey = this.#getMainResourcesCacheKey(options);
-				if (!this.#mainResourcesCache.has(cacheKey)) {
-					this.#mainResourcesCache.set(cacheKey, this.#requestGetMainResources(options));
+				if (main_core.Type.isNull(this.#mainResourcesCache)) {
+					this.#mainResourcesCache = this.#requestGetMainResources();
 				}
-				const mainResourcesPromise = this.#mainResourcesCache.get(cacheKey);
-				if (!mainResourcesPromise) {
-					return [];
-				}
-				const data = await mainResourcesPromise;
+				const data = await this.#mainResourcesCache;
 				const extractor = new MainResourcesExtractor(data);
-				if (options.shortSlotsOnly !== true) {
-					const ids = extractor.getMainResourceIds();
-					await booking_core.Core.getStore().dispatch(`${booking_const.Model.MainResources}/setMainResources`, ids);
-				}
+				const ids = extractor.getMainResourceIds();
+				await booking_core.Core.getStore().dispatch(`${booking_const.Model.MainResources}/setMainResources`, ids);
 				const resources = data.map(resourceDto => booking_provider_service_resourcesService.ResourceMappers.mapDtoToModel(resourceDto));
 				await booking_core.Core.getStore().dispatch(`${booking_const.Model.Resources}/upsertMany`, resources);
-				return resources;
 			} catch (error) {
 				console.error('ResourceDialogGetMainResources: error', error);
-				return [];
 			}
 		}
-		#getMainResourcesCacheKey(options) {
-			return options.shortSlotsOnly === true ? MainResourcesCacheKey.ShortSlotsOnly : MainResourcesCacheKey.All;
-		}
-		#requestGetMainResources(options) {
+		#requestGetMainResources() {
 			const api = new booking_lib_apiClient.ApiClient();
-			return api.post('ResourceDialog.getMainResources', {
-				shortSlotsOnly: options.shortSlotsOnly === true
-			});
+			return api.post('ResourceDialog.getMainResources', {});
 		}
 		clearMainResourcesCache() {
-			this.#mainResourcesCache.clear();
+			this.#mainResourcesCache = null;
 		}
 	}
 	const resourceDialogService = new ResourceDialogService();

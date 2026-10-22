@@ -18,32 +18,11 @@ use Bitrix\Im\V2\Permission\Action;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\FilterUsersByAccessEvent;
 use Bitrix\Im\V2\Relation\AddUsersConfig;
 use Bitrix\Im\V2\Chat\ChatFactory;
-use Bitrix\Tasks\V2\Internal\Integration\Socialnetwork\Service\ProjectChatResolver;
 use Bitrix\Tasks\V2\Internal\Result\Result;
 
 class Chat
 {
 	public const ENTITY_TYPE = 'TASKS_TASK';
-
-	protected function getProjectChatResolver(): ProjectChatResolver
-	{
-		return Container::getInstance()->getProjectChatResolver();
-	}
-
-	protected function getImChat(int $chatId): Im\V2\Chat
-	{
-		return Im\V2\Chat::getInstance($chatId);
-	}
-
-	public function muteChat(int $chatId, int $userId, bool $action): bool
-	{
-		if (!Loader::includeModule('im'))
-		{
-			return false;
-		}
-
-		return Im\Chat::mute($chatId, $action, $userId);
-	}
 
 	public static function onRegisterType(RegisterTypeEvent $event): EventResult
 	{
@@ -62,10 +41,8 @@ class Chat
 					Action::Kick->value => Im\V2\Chat::ROLE_NONE,
 					Action::ChangeManagers->value => Im\V2\Chat::ROLE_NONE,
 					Action::Mute->value => Im\V2\Chat::ROLE_MEMBER,
-				],
-				isAutoJoinEnabled: true,
-				requiresParentMembership: false,
-			),
+			],
+				isAutoJoinEnabled: true),
 		];
 
 		return new EventResult(EventResult::SUCCESS, $parameters);
@@ -142,7 +119,6 @@ class Chat
 			'USERS' => $task->getMemberIds(),
 			'AUTHOR_ID' => $task->creator->id,
 			'AVATAR' => $avatarId > 0 ? $avatarId : null,
-			'PARENT_ID' => $this->getProjectChatResolver()->getParentChatIdForGroup($task->group),
 		]);
 
 		if (!$chatResult->isSuccess())
@@ -150,48 +126,10 @@ class Chat
 			return $result->addErrors($chatResult->getErrors());
 		}
 
-		$chatId = (int)$chatResult->getChatId();
-		$alreadyExists = ($chatResult->getData()['RESULT']['ALREADY_EXISTS'] ?? false) === true;
-
-		if ($alreadyExists && $chatId > 0)
-		{
-			$this->updateParentChat($task->cloneWith(['chatId' => $chatId]));
-		}
-
-		$result->setData(['alreadyExists' => $alreadyExists]);
-		$result->setId($chatId);
+		$result->setData(['alreadyExists' => $chatResult->getData()['RESULT']['ALREADY_EXISTS'] ?? false]);
+		$result->setId($chatResult->getChatId());
 
 		return $result;
-	}
-
-	public function updateParentChat(Task $task): void
-	{
-		if (!Loader::includeModule('im'))
-		{
-			return;
-		}
-
-		if ($task->chatId <= 0)
-		{
-			return;
-		}
-
-		$chat = $this->getImChat($task->chatId);
-		if (($chat->getChatId() ?? 0) <= 0)
-		{
-			return;
-		}
-
-		$parentChatId = $this->getProjectChatResolver()->getParentChatIdForGroup($task->group);
-		if ((int)($chat->getParentChatId() ?? 0) === $parentChatId)
-		{
-			return;
-		}
-
-		$chat
-			->setParentChatId($parentChatId)
-			->save()
-		;
 	}
 
 	public function hideChat(Task $task): void
@@ -206,7 +144,7 @@ class Chat
 			return;
 		}
 
-		$chat = $this->getImChat($task->chatId);
+		$chat = Im\V2\Chat::getInstance($task->chatId);
 		$dialogId = $chat->getDialogId();
 
 		$relations = $chat->getRelations();
@@ -237,7 +175,7 @@ class Chat
 			return;
 		}
 
-		$this->getImChat($task->chatId)->addUsers($membersToAdd, new AddUsersConfig(hideHistory: false, withMessage: false));
+		Im\V2\Chat::getInstance($task->chatId)?->addUsers($membersToAdd, new AddUsersConfig(hideHistory: false, withMessage: false));
 	}
 
 	public function renameChat(Task $task, Task $taskBeforeUpdate): void
@@ -247,7 +185,7 @@ class Chat
 			return;
 		}
 
-		$this->getImChat((int)$task->chatId)->setTitle($task->title)->save();
+		Im\V2\Chat::getInstance($task->chatId)?->setTitle($task->title)->save();
 	}
 
 	/**
@@ -271,7 +209,7 @@ class Chat
 			return;
 		}
 
-		$chat = $this->getImChat($task->chatId);
+		$chat = Im\V2\Chat::getInstance($task->chatId);
 
 		$usersWithAccess = Container::getInstance()
 			->getTaskAccessService()
@@ -303,7 +241,7 @@ class Chat
 			return;
 		}
 
-		$this->getImChat($chatId)->deleteChat();
+		Im\V2\Chat::getInstance($chatId)->deleteChat();
 		$repository->delete($taskId);
 	}
 
@@ -325,7 +263,7 @@ class Chat
 			return;
 		}
 
-		$chat = $this->getImChat($task->chatId);
+		$chat = Im\V2\Chat::getInstance($task->chatId);
 		if ($chat->getAvatarId() === $avatarFileId)
 		{
 			return;

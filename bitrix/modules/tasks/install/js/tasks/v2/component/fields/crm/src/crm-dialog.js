@@ -25,7 +25,7 @@ export const crmDialog = new class
 	{
 		this.#taskId = taskId;
 
-		this.#syncSelectedItems();
+		this.#fillDialog(this.#ids);
 	}
 
 	show(params: Params): void
@@ -33,7 +33,8 @@ export const crmDialog = new class
 		this.#taskId = params.taskId;
 		this.#onClose = params.onClose;
 
-		this.#syncSelectedItems();
+		this.#fillDialog(this.#ids);
+		this.#dialog.selectItemsByIds(this.#items);
 		this.#dialog.showTo(params.targetNode);
 	}
 
@@ -77,10 +78,7 @@ export const crmDialog = new class
 			})),
 			preselectedItems: this.#items,
 			events: {
-				onLoad: (): void => {
-					this.#syncSelectedItems();
-					void this.#fillStore();
-				},
+				onLoad: this.#fillStore,
 			},
 			popupOptions: {
 				events: {
@@ -110,12 +108,6 @@ export const crmDialog = new class
 		return crmItems;
 	};
 
-	#syncSelectedItems(): void
-	{
-		this.#fillDialog(this.#ids);
-		this.#dialog.selectItemsByIds(this.#items);
-	}
-
 	#fillDialog(ids: string[]): void
 	{
 		if (!this.#dialog.isLoaded())
@@ -124,7 +116,7 @@ export const crmDialog = new class
 		}
 
 		const itemIds = new Set(this.#dialog.getItems().map((it) => CrmMappers.mapId(it.getEntityId(), it.getId())));
-		ids.forEach((crmItemId: string) => {
+		ids.forEach((crmItemId: number) => {
 			const [entityId, id] = CrmMappers.splitId(crmItemId);
 
 			if (itemIds.has(crmItemId))
@@ -135,10 +127,6 @@ export const crmDialog = new class
 			}
 
 			const crmItem: CrmItemModel = Core.getStore().getters[`${Model.CrmItems}/getById`](crmItemId);
-			if (!crmItem)
-			{
-				return;
-			}
 
 			this.#dialog.addItem({
 				id,

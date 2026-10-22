@@ -3,53 +3,18 @@ declare(strict_types=1);
 
 namespace Bitrix\Landing\Copilot\Generation\Scenario;
 
-use Bitrix\Landing\Copilot\Generation;
-use Bitrix\Landing\Copilot\Generation\GenerationException;
-use Bitrix\Landing\Copilot\Generation\Step\Base\IStep;
 use Bitrix\Landing\Metrika;
 
 abstract class BaseScenario implements IScenario
 {
 	/**
-	 * @var array<int, IStep>|null
-	 */
-	private ?array $mapCache = null;
-
-	/**
-	 * Build scenario map once per scenario instance.
+	 * Returns the number of the scenario step at which to check request limits.
 	 *
-	 * @return array<int, IStep>
+	 * @return int
 	 */
-	abstract protected function buildMap(): array;
-
-	public function getMap(): array
-	{
-		if ($this->mapCache === null)
-		{
-			$this->mapCache = $this->buildMap();
-		}
-
-		return $this->mapCache;
-	}
-
-	abstract public function getQuotaCalculateStep(): ?int;
+	abstract public function getQuotaCalculateStep(): int;
 
 	abstract public function getAnalyticCategory(): Metrika\Categories;
-
-	/**
-	 * @inheritdoc
-	 */
-	public function isAnalyticStartEnabled(): bool
-	{
-		return true;
-	}
-
-	/**
-	 * @inheritdoc
-	 */
-	public function onGenerationError(Generation $generation, GenerationException $e): void
-	{
-	}
 
 	public function getAsyncRelations(): ?array
 	{

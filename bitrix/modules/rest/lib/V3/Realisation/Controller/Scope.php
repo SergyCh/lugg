@@ -30,7 +30,6 @@ final class Scope extends RestController
 			/** @var SchemaManager $schemaManager */
 			$schemaManager = ServiceLocator::getInstance()->get(SchemaManager::class);
 			$methodDescriptions = $schemaManager->getMethodDescriptions();
-			$schemaManager->ensureGeneratedDtoClassesLoadedFromMethodDescriptions($methodDescriptions);
 
 			$scopes = [];
 
@@ -41,10 +40,6 @@ final class Scope extends RestController
 
 			foreach ($methodDescriptions as $methodDescription)
 			{
-				if ($methodDescription->isHidden)
-				{
-					continue;
-				}
 				if (!Loader::includeModule($methodDescription->module))
 				{
 					continue;
@@ -64,13 +59,13 @@ final class Scope extends RestController
 								'description' => $dtoField->getDescription() instanceof LocalizableMessage ? $dtoField->getDescription()->localize($this->responseLanguage) : $dtoField->getDescription(),
 							];
 
-							$dtoFields[$methodDescription->dtoFqcn][$dtoField->getPropertyName()] = $dtoFieldData;
+							$dtoFields[$methodDescription->controllerFqcn][$dtoField->getPropertyName()] = $dtoFieldData;
 						}
-						$dtoFields[$methodDescription->dtoFqcn] = array_values($dtoFields[$methodDescription->dtoFqcn]);
+						$dtoFields[$methodDescription->controllerFqcn] = array_values($dtoFields[$methodDescription->controllerFqcn]);
 					}
 				}
 
-				$scopeFields = $methodDescription->dtoFqcn && isset($dtoFields[$methodDescription->dtoFqcn]) ? $dtoFields[$methodDescription->dtoFqcn] : null;
+				$scopeFields = $methodDescription->controllerFqcn && isset($dtoFields[$methodDescription->controllerFqcn]) ? $dtoFields[$methodDescription->controllerFqcn] : null;
 
 				foreach ($methodDescription->scopes as $scope)
 				{

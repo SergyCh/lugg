@@ -1,5 +1,4 @@
 <?php
-$MESS["BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_DELETE_ERROR"] = "Die Tabelle konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.";
 $MESS["BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_DELETE_POPUP_CAPTION_NO"] = "Abbrechen";
 $MESS["BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_DELETE_POPUP_CAPTION_YES"] = "Ja";
 $MESS["BICONNECTOR_SUPERSET_EXTERNAL_DATASET_GRID_DELETE_POPUP_DESCRIPTION_MSGVER_2"] = "Möchten Sie diese Tabelle wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.";

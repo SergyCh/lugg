@@ -9,14 +9,14 @@ return [
 	'css' => 'dist/entry.bundle.css',
 	'js' => 'dist/entry.bundle.js',
 	'rel' => [
-		'calendar.compacteventform',
-		'calendar.roomsmanager',
 		'calendar.sectionmanager',
 		'calendar.util',
-		'main.core',
 		'main.core.events',
-		'ui.dialogs.messagebox',
+		'calendar.compacteventform',
 		'ui.notification',
+		'calendar.roomsmanager',
+		'ui.dialogs.messagebox',
+		'main.core',
 	],
 	'skip_core' => false,
 ];

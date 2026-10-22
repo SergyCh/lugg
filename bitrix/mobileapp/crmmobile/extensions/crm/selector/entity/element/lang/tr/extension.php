@@ -1,0 +1,4 @@
+<?php
+$MESS["SELECTOR_COMPONENT_SEARCH_PLACEHOLDER_ELEMENT"] = "İsim, telefon veya e-posta";
+$MESS["SELECTOR_COMPONENT_START_TYPING_TO_SEARCH_ELEMENT"] = "Öğe bulmak için yazmaya başlayın";
+$MESS["SELECTOR_COMPONENT_TITLE_ELEMENT"] = "CRM Öğeleri";

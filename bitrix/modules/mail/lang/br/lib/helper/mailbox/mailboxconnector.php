@@ -11,7 +11,6 @@ $MESS["MAIL_MAILBOX_CONNECTOR_CLIENT_THERE_ARE_NO_MAIL_SERVICES"] = "O provedor 
 $MESS["MAIL_MAILBOX_CONNECTOR_EMAIL_EXISTS_NEW_OWNER"] = "Esta caixa de correio já está conectada para este usuário. Tente selecionar um usuário diferente ou desconectar a caixa de correio.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_DENIED"] = "Permissão insuficiente para desconectar esta caixa de correio. Contate o administrador do seu Bitrix24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_NO_MAILBOX"] = "Esta caixa de correio já está desconectada.";
-$MESS["MAIL_MAILBOX_CONNECTOR_SHARED_LIMIT_EXCEEDED"] = "Você atingiu o número máximo de caixas de correio compartilhadas permitido pelo seu plano. Experimente desativar o acesso compartilhado para uma das caixas de correio e tente novamente.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PASS_BAD_SYMBOLS"] = "A senha SMTP inclui caracteres inválidos. Entre em contato com seu administrador Bitrix24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PORT_BAD"] = "A porta do servidor SMTP é inválida.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_SERVER_BAD"] = "O endereço do servidor SMTP é inválido.";

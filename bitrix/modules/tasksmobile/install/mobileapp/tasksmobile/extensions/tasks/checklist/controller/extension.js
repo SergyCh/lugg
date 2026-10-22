@@ -1,15 +1,37 @@
-/** @module tasks/checklist/controller */
+/**
+ * @module tasks/checklist/controller
+ */
 jn.define('tasks/checklist/controller', (require, exports, module) => {
 	const { Loc } = require('loc');
 	const { clone } = require('utils/object');
+	const { debounce } = require('utils/function');
 	const { ChecklistWidget } = require('tasks/checklist/widget');
 	const { CheckListFlatTree } = require('tasks/checklist/flat-tree');
 	const { PropTypes } = require('utils/validation');
 	const { showErrorToast, Position } = require('toast');
 
+	/**
+	 * @typedef {Object} ChecklistControllerProps
+	 * @property {number} [taskId]
+	 * @property {number} [groupId]
+	 * @property {number} [userId]
+	 * @property {Array} [checklistTree]
+	 * @property {Object} [diskConfig]
+	 * @property {boolean} [hideCompleted]
+	 * @property {boolean} [hideMoreMenu=false]
+	 * @property {boolean} [autoCompleteItem=true]
+	 * @property {boolean} [inLayout]
+	 * @property {Function} [onChange]
+	 * @property {Function} [onClose]
+	 * @property {Object} [parentWidget]
+	 *
+	 * @class ChecklistController
+	 */
 	class ChecklistController
 	{
-		/** @param {ChecklistControllerProps} props */
+		/**
+		 * @param {ChecklistControllerProps} props
+		 */
 		constructor(props)
 		{
 			PropTypes.validate(ChecklistController.propTypes, props, 'ChecklistController');
@@ -22,30 +44,46 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			this.widgetMap = new Map();
 			this.checklistsMap = new Map();
 			this.currentOpenChecklistId = null;
-			this.handleOnSave = this.save.bind(this);
+			this.handleOnSave = debounce(this.handleOnSave, 1000, this);
 
 			this.setChecklistTree(props.checklistTree);
 		}
 
-		/** @param {string|number} taskId */
+		/**
+		 * @public
+		 * @param {string|number} taskId
+		 */
 		setTaskId(taskId)
 		{
 			this.props.taskId = taskId;
 		}
 
-		/** @param {number} groupId */
+		/**
+		 * @public
+		 * @param {number} groupId
+		 */
 		setGroupId(groupId)
 		{
 			this.props.groupId = groupId;
 		}
 
-		/** @param {ChecklistDiskConfig} value */
+		/**
+		 * @public
+		 * @param {{folderId: number}} value
+		 */
 		setDiskConfig(value)
 		{
 			this.props.diskConfig = value;
 		}
 
-		/** @return {ChecklistReduxData} */
+		/**
+		 * @public
+		 * @return {{
+		 * 	completed: number,
+		 * 	uncompleted: number,
+		 * 	checklistDetails: { title: string, completed: number, uncompleted: number }[],
+		 * }}
+		 */
 		getReduxData()
 		{
 			const checklists = [...this.getChecklists().values()];
@@ -75,8 +113,9 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {ChecklistSaveParams} params
-		 * @return {Promise}
+		 * @public
+		 * @param {number} taskId
+		 * @param {FlatArray<object>} items
 		 */
 		static save({ taskId, items })
 		{
@@ -108,7 +147,9 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {ChecklistToggleCompletedParams} params
+		 *
+		 * @param {boolean} value
+		 * @param {number} userId
 		 * @return {Promise}
 		 */
 		static toggleCompletedItems = ({ value, userId }) => {
@@ -132,8 +173,9 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 		};
 
 		/**
-		 * @param {MakeChecklistFlatTreesParams} params
-		 * @return {CheckListFlatTree[]}
+		 * @public
+		 * @param params
+		 * @return {CheckListFlatTree[]|*[]}
 		 */
 		static makeChecklistFlatTrees(params)
 		{
@@ -152,21 +194,19 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			}));
 		}
 
-		/** @return {Map<ChecklistItemId, CheckListFlatTree>} */
 		getChecklists()
 		{
 			return this.checklistsMap;
 		}
 
-		/** @return {ChecklistItemId[]} */
 		getChecklistsIds()
 		{
 			return [...this.checklistsMap.keys()];
 		}
 
 		/**
-		 * @param {ChecklistItemId} checklistId
-		 * @return {Checklist|null}
+		 * @param {string | number} checklistId
+		 * @return {Checklist}
 		 */
 		getViewChecklistComponent(checklistId)
 		{
@@ -180,7 +220,6 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			return checklistWidget.getComponent();
 		}
 
-		/** @param {ChecklistItemId} checklistId */
 		closeChecklistWidget(checklistId)
 		{
 			const checklistWidget = this.widgetMap.get(checklistId);
@@ -192,7 +231,6 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			checklistWidget.close();
 		}
 
-		/** @return {ChecklistItemData[][]} */
 		getChecklistFlatTree()
 		{
 			const checklistsFlatTree = [];
@@ -204,7 +242,11 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			return checklistsFlatTree;
 		}
 
-		/** @param {SetChecklistsParams} params */
+		/**
+		 * @param {Array} checklistsFlatTree
+		 * @param {Object} checklistsTree
+		 * @param {boolean} clear
+		 */
 		setChecklists({ checklistsFlatTree, checklistsTree, clear = false })
 		{
 			if (clear)
@@ -222,7 +264,6 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			}
 		}
 
-		/** @param {ChecklistItemData[][]} checklistsFlatTree */
 		setChecklistFlatTree(checklistsFlatTree)
 		{
 			clone(checklistsFlatTree).forEach((checklistFlatTree) => {
@@ -230,7 +271,10 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			});
 		}
 
-		/** @param {ChecklistItemData} tree */
+		/**
+		 * @public
+		 * @param {object} tree
+		 */
 		setChecklistTree(tree)
 		{
 			const checklists = tree?.descendants || [];
@@ -250,21 +294,24 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			this.checklistsMap.clear();
 		}
 
-		/** @param {CheckListFlatTree} checklist */
 		addChecklist(checklist)
 		{
 			const checklistId = checklist.getId();
 			this.checklistsMap.set(checklistId, checklist);
 		}
 
-		/** @param {string | number} checklistId */
+		/**
+		 * @param {string | number} checklistId
+		 */
 		#deleteChecklist(checklistId)
 		{
 			this.#removeChecklistById(checklistId);
 			this.#removeFromWidgetMap(checklistId);
 		}
 
-		/** @param {ChecklistItemId} checklistId */
+		/**
+		 * @param checklistId
+		 */
 		#removeChecklistById(checklistId)
 		{
 			this.checklistsMap.delete(checklistId);
@@ -282,7 +329,8 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 
 		/**
 		 * @private
-		 * @param {AddToWidgetMapParams} params
+		 * @param {string | number} checklistId
+		 * @param {LayoutWidget} checklistWidget
 		 */
 		addToWidgetMap({ checklistId, checklistWidget })
 		{
@@ -290,7 +338,9 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {OpenChecklistParams} params
+		 * @param {object} params
+		 * @param {CheckListFlatTree} [params.checklist]
+		 * @param {string | number} [params.focusedItemId]
 		 * @return {Promise}
 		 */
 		openChecklist(params)
@@ -333,7 +383,7 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {BuildDefaultListParams} params
+		 * @param {object} params
 		 * @return {CheckListFlatTree}
 		 */
 		createNewChecklist(params)
@@ -345,8 +395,12 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {MoveToChecklistParams} moveParams
-		 * @return {Promise<(function(): Promise<void>)|null>}
+		 * @param {object} moveParams
+		 * @param {number[]} [moveParams.moveIds]
+		 * @param {number} [moveParams.toCheckListId]
+		 * @param {number} [moveParams.sourceChecklistId]
+		 * @param {boolean} [moveParams.open]
+		 * @return {void}
 		 */
 		handleOnMoveToChecklist = async (moveParams) => {
 			const { moveIds, sourceChecklistId } = moveParams;
@@ -380,7 +434,11 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			};
 		};
 
-		/** @param {MoveToChecklistParams} params */
+		/**
+		 * @param {number[]} moveIds
+		 * @param {number} toCheckListId
+		 * @param {number} sourceChecklistId
+		 */
 		async moveToChecklist({ moveIds, toCheckListId, sourceChecklistId })
 		{
 			const sourceChecklist = this.checklistsMap.get(sourceChecklistId);
@@ -401,10 +459,6 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			viewReceivingChecklist?.reload({});
 		}
 
-		/**
-		 * @param {ChecklistItemId} checklistId
-		 * @return {LayoutWidget}
-		 */
 		getParentWidgetByChecklistId(checklistId)
 		{
 			const { parentWidget } = this.props;
@@ -420,8 +474,7 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 
 		/**
 		 * @private
-		 * @param {ChecklistItemId} checklistId
-		 * @return {function(): Promise}
+		 * @return {Promise}
 		 */
 		handleOnCreateChecklist = (checklistId) => () => {
 			return this.openChecklist({
@@ -432,7 +485,7 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 
 		/**
 		 * @private
-		 * @param {BuildDefaultListParams} [params]
+		 * @param params
 		 * @return {CheckListFlatTree}
 		 */
 		createChecklist(params = {})
@@ -444,7 +497,10 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			});
 		}
 
-		/** @return {ChecklistItemRequestData[]|null} */
+		/**
+		 * @public
+		 * @return {{}[]}
+		 */
 		getChecklistRequestData()
 		{
 			let shouldAbort = false;
@@ -493,24 +549,19 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 		#handleOnChange = () => {
 			const { onChange } = this.props;
 
-			onChange?.(this);
+			onChange(this);
 		};
 
-		async save(checklistId = this.currentOpenChecklistId)
+		async handleOnSave()
 		{
 			const { taskId } = this.getTaskParams();
-
-			this.getViewChecklistComponent(checklistId)?.syncFocusedItemText?.(false, true);
-			this.#filterEmptyChecklists();
-			this.#handleOnChange();
-
-			// an entity that is not on the server yet (task being created, template) has nowhere to save:
-			// such a checklist is sent within the entity itself, so closing must not be blocked
 			if (!taskId)
 			{
-				return true;
+				return false;
 			}
 
+			this.#filterEmptyChecklists();
+			this.#handleOnChange();
 			const items = this.getChecklistRequestData();
 
 			if (!Array.isArray(items))
@@ -521,7 +572,7 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			try
 			{
 				const response = await ChecklistController.save({ taskId, items });
-				this.#updateAfterSave(response, checklistId);
+				this.#updateAfterSave(response);
 			}
 			catch (error)
 			{
@@ -538,29 +589,16 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			return true;
 		}
 
-		#handleOnClose = async (checklistId) => {
+		#handleOnClose = (checklistId) => {
 			const checklist = this.checklistsMap.get(checklistId);
 
 			if (!checklist || !this.widgetMap.has(checklistId))
 			{
-				return true;
-			}
-
-			this.getViewChecklistComponent(checklistId)?.syncFocusedItemText?.(false, true);
-
-			if (checklist.canUpdate() || checklist.canAdd())
-			{
-				const isSaved = await this.save(checklistId);
-				if (!isSaved)
-				{
-					return false;
-				}
+				return;
 			}
 
 			this.#removeFromWidgetMap(checklistId);
 			this.props.onClose?.();
-
-			return true;
 		};
 
 		handleOnRemove = (checklistId) => () => {
@@ -569,7 +607,6 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			void this.handleOnSave();
 		};
 
-		/** @return {ChecklistTaskParams} */
 		getTaskParams()
 		{
 			const { userId, taskId, groupId, diskConfig, hideCompleted, autoCompleteItem } = this.props;
@@ -577,18 +614,16 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			return { userId, taskId, groupId, diskConfig, hideCompleted, autoCompleteItem };
 		}
 
-		/**
-		 * @param {Record<string, { id: ChecklistItemId }>} items
-		 * @param {ChecklistItemId} checklistId
-		 */
-		#updateAfterSave(items, checklistId)
+		#updateAfterSave(items)
 		{
 			if (!items)
 			{
+				console.warn('Items not found after saving the checklist');
+
 				return;
 			}
 
-			const checklist = this.checklistsMap.get(checklistId);
+			const checklist = this.checklistsMap.get(this.currentOpenChecklistId);
 			if (!checklist)
 			{
 				return;
@@ -604,7 +639,10 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			});
 		}
 
-		/** @return {boolean} */
+		/**
+		 * @public
+		 * @return {boolean}
+		 */
 		hasUploadingFiles()
 		{
 			for (const checklist of this.checklistsMap.values())
@@ -622,7 +660,8 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {ChecklistItemId} checklistId
+		 * @public
+		 * @param {number} checklistId
 		 * @return {CheckListFlatTree|null}
 		 */
 		getChecklistById(checklistId)

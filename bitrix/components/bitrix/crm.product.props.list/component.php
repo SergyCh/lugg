@@ -1,8 +1,4 @@
-<?php
-
-if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
-
-use Bitrix\Main\Web\Uri;
+<?if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -185,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && check_bitrix_sessid() && isset($_PO
 			$arFields["USER_TYPE"] = "";
 			if(mb_strpos($arFields["PROPERTY_TYPE"], ":"))
 			{
-				[$arFields["PROPERTY_TYPE"], $arFields["USER_TYPE"]] = explode(':', $arFields["PROPERTY_TYPE"], 2);
+				list($arFields["PROPERTY_TYPE"], $arFields["USER_TYPE"]) = explode(':', $arFields["PROPERTY_TYPE"], 2);
 			}
 
 			$allowedFields = array(
@@ -268,7 +264,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && check_bitrix_sessid() && isset($_PO
 		$errorID = uniqid('crm_err_');
 		$_SESSION[$errorID] = $errorMsg;
 
-		LocalRedirect((string)(new Uri($APPLICATION->GetCurPage()))->addParams(array('error' => $errorID)));
+		LocalRedirect(CHTTP::urlAddParams($APPLICATION->GetCurPage(), array('error' => $errorID)));
 	}
 	else
 	{
@@ -298,7 +294,7 @@ elseif ($_SERVER['REQUEST_METHOD'] == 'GET' && check_bitrix_sessid() && isset($_
 		$errorID = uniqid('crm_err_');
 		$_SESSION[$errorID] = $errorMsg;
 
-		LocalRedirect((string)(new Uri($APPLICATION->GetCurPage()))->addParams(array('error' => $errorID)));
+		LocalRedirect(CHTTP::urlAddParams($APPLICATION->GetCurPage(), array('error' => $errorID)));
 	}
 	else
 	{
@@ -353,10 +349,13 @@ while($arRow = $dbRes->Fetch())
 			array('prop_id' => $arProp['ID'])
 		);
 	$arProp['PATH_TO_PRODUCTPROPS_DELETE'] =
-		(string)(new Uri(CComponentEngine::MakePathFromTemplate(
+		CHTTP::urlAddParams(
+			CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_PRODUCTPROPS_LIST'],
 				array('loc_id' => $arProp['ID'])
-			)))->addParams(array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $arProp['ID'], 'sessid' => bitrix_sessid()));
+			),
+			array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $arProp['ID'], 'sessid' => bitrix_sessid())
+		);
 
 	$arResult['PROPS'][$arProp['ID']] = $arProp;
 }

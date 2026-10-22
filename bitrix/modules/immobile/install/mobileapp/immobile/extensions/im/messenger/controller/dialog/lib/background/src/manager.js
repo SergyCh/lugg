@@ -2,7 +2,6 @@
  * @module im/messenger/controller/dialog/lib/background/manager
  */
 jn.define('im/messenger/controller/dialog/lib/background/manager', (require, exports, module) => {
-	const { Type } = require('type');
 	const { Theme } = require('im/lib/theme');
 
 	const { DialogBackgroundId } = require('im/messenger/const');
@@ -61,73 +60,30 @@ jn.define('im/messenger/controller/dialog/lib/background/manager', (require, exp
 				return {};
 			}
 
-			const id = this.resolveBackgroundId();
-
-			return Type.isStringFilled(id) ? this.getBackgroundById(id) : {};
-		}
-
-		/**
-		 * @return {string|null}
-		 */
-		resolveBackgroundId()
-		{
-			const helper = DialogHelper.createByDialogId(this.dialogId);
-			if (helper?.isAiAssistant)
+			const dialogHelper = DialogHelper.createByDialogId(this.dialogId);
+			if (dialogHelper?.isAiAssistant)
 			{
-				return DialogBackgroundId.aiAssistant;
+				return BackgroundConfiguration[this.getThemeId()][DialogBackgroundId.aiAssistant];
 			}
 
-			if (helper?.isCopilot)
+			if (dialogHelper?.isCopilot)
 			{
-				return DialogBackgroundId.copilot;
+				return BackgroundConfiguration[this.getThemeId()][DialogBackgroundId.copilot];
 			}
 
-			if (helper?.isCollab)
-			{
-				return helper.hasCollaber
-					? DialogBackgroundId.collab
-					: DialogBackgroundId.collabWithoutCollaber;
-			}
-
-			return this.getValidStoreBackgroundId();
-		}
-
-		/**
-		 * @return {string|null}
-		 */
-		getValidStoreBackgroundId()
-		{
 			const dialogBackgroundId = this.store.getters['dialoguesModel/getBackgroundId'](this.dialogId);
-			if (this.hasBackground(dialogBackgroundId))
+			if (BackgroundConfiguration[this.getThemeId()][dialogBackgroundId])
 			{
-				return dialogBackgroundId;
+				return BackgroundConfiguration[this.getThemeId()][dialogBackgroundId];
 			}
 
 			const userBackgroundId = this.store.getters['usersModel/getBotBackgroundId'](this.dialogId);
-			if (this.hasBackground(userBackgroundId))
+			if (BackgroundConfiguration[this.getThemeId()][userBackgroundId])
 			{
-				return userBackgroundId;
+				return BackgroundConfiguration[this.getThemeId()][userBackgroundId];
 			}
 
-			return null;
-		}
-
-		/**
-		 * @param {string} id
-		 * @return {boolean}
-		 */
-		hasBackground(id)
-		{
-			return Boolean(BackgroundConfiguration[this.themeId][id]);
-		}
-
-		/**
-		 * @param {string} id
-		 * @return {BackgroundConfiguration}
-		 */
-		getBackgroundById(id)
-		{
-			return BackgroundConfiguration[this.themeId][id] ?? {};
+			return {};
 		}
 
 		/**
@@ -143,15 +99,18 @@ jn.define('im/messenger/controller/dialog/lib/background/manager', (require, exp
 
 			if (Feature.isBitrixGptV2Available)
 			{
-				return true;
+				return !dialogHelper.isCollab;
 			}
 
-			if (!Feature.isNestedChatAvailable && dialogHelper.isCollab)
-			{
-				return false;
-			}
+			return !(dialogHelper.isCollab || dialogHelper.isCopilot);
+		}
 
-			return !dialogHelper.isCopilot;
+		/**
+		 * @return {string}
+		 */
+		getThemeId()
+		{
+			return this.themeId;
 		}
 
 		/**

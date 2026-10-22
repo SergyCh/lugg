@@ -9,11 +9,9 @@ use Bitrix\Im\V2\Entity\File\ParamCollection;
 use Bitrix\Im\V2\Integration\AI\RoleManager;
 use Bitrix\Im\V2\Integration\AI\Transcription\TranscriptionCopyManager;
 use Bitrix\Im\V2\Message;
-use Bitrix\Im\V2\Message\BlocksBuilder\BuilderService;
 use Bitrix\Im\V2\MessageCollection;
 use Bitrix\Im\V2\Result;
 use Bitrix\Imbot\Bot\CopilotChatBot;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
 
 class ForwardService
@@ -32,16 +30,14 @@ class ForwardService
 		Message\Params::FORWARD_CHAT_TITLE => Message\Params::FORWARD_CHAT_TITLE,
 		Message\Params::REPLY_ID => Message\Params::REPLY_ID,
 		Message\Params::STICKER_PARAMS => Message\Params::STICKER_PARAMS,
-		Message\Params::BLOCK => Message\Params::BLOCK,
+		Message\Params::BLOCKS_BUILDER => Message\Params::BLOCKS_BUILDER,
 	];
 
 	private Chat $toChat;
-	private bool $sentFromUi;
 
-	public function __construct(Chat $toChat, bool $sentFromUi = false)
+	public function __construct(Chat $toChat)
 	{
 		$this->toChat = $toChat;
-		$this->sentFromUi = $sentFromUi;
 	}
 
 	/**
@@ -119,7 +115,7 @@ class ForwardService
 		$paramsResult = $this->buildForwardParams($forwardingMessage, $fileCopyMap);
 		$params = $paramsResult->getResult();
 
-		$messageConfig = [
+		return [
 			'MESSAGE_TYPE' => $this->toChat->getType(),
 			'MESSAGE' => $forwardingMessage->getMessage() !== '' ? $forwardingMessage->getMessage() : null,
 			'PARAMS' => $params['PARAMS'] ?? [],
@@ -130,13 +126,6 @@ class ForwardService
 			'FILE_MODELS' => $params['FILE_MODELS'] ?? [],
 			'WAIT_FULL_EXECUTION' => 'N',
 		];
-
-		if ($this->sentFromUi)
-		{
-			$messageConfig['SENT_FROM_UI'] = true;
-		}
-
-		return $messageConfig;
 	}
 
 	private function buildForwardParams(Message $forwardingMessage, FileCopyMap $fileCopyMap): Result
@@ -159,7 +148,7 @@ class ForwardService
 
 		$diskFiles = [];
 
-		if ($this->hasFilesToCopy($forwardingMessage))
+		if ($forwardingMessage->getParams()->isSet(Message\Params::FILE_ID))
 		{
 			$newFileIds = [];
 			foreach ($forwardingMessage->getFiles() as $file)
@@ -173,7 +162,7 @@ class ForwardService
 				}
 			}
 
-			$newParams = $this->setFileIds($forwardingMessage, $newFileIds, $newParams);
+			$newParams[Message\Params::FILE_ID] = $newFileIds;
 		}
 
 		if (Loader::includeModule('imbot') && $forwardingMessage->getAuthorId() === CopilotChatBot::getBotId())
@@ -187,28 +176,6 @@ class ForwardService
 		}
 
 		return $result->setResult(['PARAMS' => $newParams, 'FILE_MODELS' => $diskFiles]);
-	}
-
-	private function hasFilesToCopy(Message $forwardingMessage): bool
-	{
-		return !empty($forwardingMessage->getFileIds());
-	}
-
-	private function setFileIds(Message $forwardingMessage, array $newFileIds, array $newParams): array
-	{
-		if ($forwardingMessage->getBlocksBuilder() !== null)
-		{
-			$builder = $forwardingMessage->getBlocksBuilder();
-			$builderService = ServiceLocator::getInstance()->get(BuilderService::class);
-			$builderResult = $builderService->updateFileIds($builder, $newFileIds, $this->toChat);
-			$newParams[Message\Params::BLOCK] = $builderResult->getBlocksBuilder();
-
-			return $newParams;
-		}
-
-		$newParams[Message\Params::FILE_ID] = $newFileIds;
-
-		return $newParams;
 	}
 
 	/**

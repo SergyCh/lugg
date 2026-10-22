@@ -2,11 +2,9 @@ import { type BitrixVueComponentProps } from 'ui.vue3';
 
 import { ChatType, UserType } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { type ImModelChat, type ImModelUser } from 'im.v2.model';
 
-import { MartaAvatar } from './components/marta-avatar';
-import { LegacyAvatar } from './components/base/legacy-avatar';
+import { AiAssistantAvatar } from './components/ai-assistant-avatar';
 import { Avatar } from './components/base/avatar';
 import { CollabChatAvatar } from './components/collab/collab-chat';
 import { CollaberAvatar } from './components/collab/collaber';
@@ -70,7 +68,7 @@ export const ChatAvatar = {
 		},
 		customAvatarUrl(): string
 		{
-			if (!this.isAiAssistantBitrixGptInChat)
+			if (!this.isCopilot)
 			{
 				return '';
 			}
@@ -89,10 +87,6 @@ export const ChatAvatar = {
 		{
 			return this.user?.type === UserType.collaber;
 		},
-		isGuest(): boolean
-		{
-			return this.$store.getters['users/isGuest'](this.avatarDialogId);
-		},
 		isExtranetChat(): boolean
 		{
 			return this.avatarDialog.extranet;
@@ -101,11 +95,11 @@ export const ChatAvatar = {
 		{
 			return this.user?.type === UserType.extranet;
 		},
-		isAiAssistantMarta(): boolean
+		isAiAssistant(): boolean
 		{
 			return this.$store.getters['users/bots/isAiAssistant'](this.avatarDialogId);
 		},
-		isAiAssistantBitrixGptInChat(): boolean
+		isCopilot(): boolean
 		{
 			return this.copilotManager.isCopilotChatOrBot(this.avatarDialogId);
 		},
@@ -131,26 +125,17 @@ export const ChatAvatar = {
 				{ condition: () => this.isSelfChat, component: SelfChatAvatar },
 				{ condition: () => this.isExtranet, component: ExtranetUserAvatar },
 				{ condition: () => this.isCollaber, component: CollaberAvatar },
-				{ condition: () => this.isGuest, component: CollaberAvatar },
 				{ condition: () => this.isCollabChat, component: CollabChatAvatar },
-				{ condition: () => this.isAiAssistantBitrixGptInChat, component: CopilotAvatar },
-				{ condition: () => this.isAiAssistantMarta, component: MartaAvatar },
+				{ condition: () => this.isCopilot, component: CopilotAvatar },
+				{ condition: () => this.isAiAssistant, component: AiAssistantAvatar },
 				{ condition: () => this.isExtranetChat, component: ExtranetChatAvatar },
 			];
-		},
-		isAirDesignEnabled(): boolean
-		{
-			return FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
-		},
-		defaultAvatarComponent(): BitrixVueComponentProps
-		{
-			return this.isAirDesignEnabled ? Avatar : LegacyAvatar;
 		},
 		avatarComponent(): BitrixVueComponentProps
 		{
 			const matchingItem: ?AvatarComponentConfigItem = this.avatarComponentConfig.find((item) => item.condition());
 
-			return matchingItem ? matchingItem.component : this.defaultAvatarComponent;
+			return matchingItem ? matchingItem.component : Avatar;
 		},
 	},
 	created()
@@ -161,7 +146,6 @@ export const ChatAvatar = {
 		<component
 			:is="avatarComponent"
 			:dialogId="avatarDialogId"
-			:contextDialogId="contextDialogId"
 			:customSource="customAvatarUrl"
 			:size="size"
 			:withAvatarLetters="withAvatarLetters"

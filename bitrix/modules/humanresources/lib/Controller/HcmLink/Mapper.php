@@ -2,7 +2,6 @@
 
 namespace Bitrix\HumanResources\Controller\HcmLink;
 
-use Bitrix\HumanResources\Contract\Service\HcmLink\JobService;
 use Bitrix\HumanResources\Engine\HcmLinkController;
 use Bitrix\HumanResources\Exception\UpdateFailedException;
 use Bitrix\HumanResources\Item\HcmLink\Person;
@@ -106,8 +105,11 @@ class Mapper extends HcmLinkController
 			return [];
 		}
 
-		if (!$this->checkCompanyExists($companyId))
+		$company = Container::getHcmLinkCompanyRepository()->getById($companyId);
+		if ($company === null)
 		{
+			$this->addError(new Main\Error(Main\Localization\Loc::getMessage('HUMANRESOURCES_COMPANY_LINK_NOT_FOUND')));
+
 			return [];
 		}
 
@@ -123,8 +125,8 @@ class Mapper extends HcmLinkController
 			$map[(int)$item['personId']] = (int)$item['userId'];
 		}
 
-		$personCollection = $personRepository->getByIdsExcludeMapped(array_keys($map), $companyId);
-		$mappedUserIds = $personRepository->getMappedUserIdsByCompanyId($companyId);
+		$personCollection = $personRepository->getByIdsExcludeMapped(array_keys($map), $company->id);
+		$mappedUserIds = $personRepository->getMappedUserIdsByCompanyId($company->id);
 		/** @var string[] $failedMappedPersons */
 		$failedPersonsTitles = [];
 		if (!empty($map))
@@ -176,7 +178,7 @@ class Mapper extends HcmLinkController
 
 		if (!$personCollection->empty())
 		{
-			Container::getHcmLinkJobService()->completeMapping($companyId);
+			Container::getHcmLinkJobService()->completeMapping($company->id);
 		}
 
 		return [];
@@ -229,7 +231,7 @@ class Mapper extends HcmLinkController
 			return compact('jobId', 'status', 'finishedAt');
 		}
 
-		$this->addJobServiceErrors($result->getErrors());
+		$this->addErrors($result->getErrors());
 
 		return [];
 	}
@@ -241,7 +243,8 @@ class Mapper extends HcmLinkController
 			return [];
 		}
 
-		$result = Container::getHcmLinkJobService()->completeMapping($companyId);
+		$company = Container::getHcmLinkCompanyRepository()->getById($companyId);
+		$result = Container::getHcmLinkJobService()->completeMapping($company->id);
 		if ($result instanceof JobServiceResult)
 		{
 			$jobId = $result->job->id;
@@ -249,7 +252,7 @@ class Mapper extends HcmLinkController
 			return compact('jobId');
 		}
 
-		$this->addJobServiceErrors($result->getErrors());
+		$this->addErrors($result->getErrors());
 
 		return [];
 	}
@@ -337,40 +340,6 @@ class Mapper extends HcmLinkController
 		if (!Container::getHcmLinkAccessService()->canRead())
 		{
 			$this->addError($this->makeAccessDeniedError());
-
-			return false;
-		}
-
-		return true;
-	}
-
-	/**
-	 * @param Main\Error[] $errors
-	 */
-	private function addJobServiceErrors(array $errors): void
-	{
-		foreach ($errors as $error)
-		{
-			if ($error->getCode() === JobService::ERROR_COMPANY_NOT_FOUND)
-			{
-				$this->addError(
-					new Main\Error(Loc::getMessage('HUMANRESOURCES_COMPANY_LINK_NOT_FOUND'))
-				);
-
-				continue;
-			}
-
-			$this->addError($error);
-		}
-	}
-
-	private function checkCompanyExists(int $companyId): bool
-	{
-		if (Container::getHcmLinkCompanyRepository()->getById($companyId) === null)
-		{
-			$this->addError(
-				new Main\Error(Loc::getMessage('HUMANRESOURCES_COMPANY_LINK_NOT_FOUND'))
-			);
 
 			return false;
 		}

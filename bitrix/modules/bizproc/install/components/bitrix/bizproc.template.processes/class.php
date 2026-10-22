@@ -11,7 +11,6 @@ use Bitrix\Bizproc\Api\Response\WorkflowTemplateService\GridTemplateResponse;
 use Bitrix\Bizproc\Api\Service\WorkflowTemplateService;
 use Bitrix\Bizproc\Internal\Grid\WorkflowTemplates\WorkflowTemplateGridHelper;
 use Bitrix\Bizproc\Internal\Service\AiAgentGrid\TemplateDeleteService;
-use Bitrix\Bizproc\Public\Service\TemplateAccessService;
 use Bitrix\Main\Engine\Contract\Controllerable;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Error;
@@ -61,7 +60,21 @@ class BizprocTemplateProcesses extends CBitrixComponent implements Controllerabl
 	{
 		$this->checkModules();
 
-		return !$this->hasErrors();
+		if ($this->hasErrors())
+		{
+			return false;
+		}
+
+		$user = new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser);
+
+		if (!$user->isAdmin())
+		{
+			$this->setError(new Error(ErrorMessage::DELETE_TEMPLATE_UNAUTHORIZED->get()));
+
+			return false;
+		}
+
+		return true;
 	}
 
 	public function deleteTemplateAction(int $id): void
@@ -86,24 +99,20 @@ class BizprocTemplateProcesses extends CBitrixComponent implements Controllerabl
 
 	private function deleteTemplates(array $ids): void
 	{
-		$userId = $this->getCurrentUserId();
-		$accessService = new TemplateAccessService();
+		$user = new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser);
 
-		foreach ($ids as $id)
+		if (!$user->isAdmin())
 		{
-			if (!$accessService->canDelete((int)$id, $userId))
-			{
-				$this->setError(new Error(ErrorMessage::DELETE_TEMPLATE_UNAUTHORIZED->get()));
+			$this->setError(new Error(ErrorMessage::DELETE_TEMPLATE_UNAUTHORIZED->get()));
 
-				return;
-			}
+			return;
 		}
 
 		try
 		{
 			$currentUser = new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser);
 			$templateDeleteService = new TemplateDeleteService();
-			$result = $templateDeleteService->deleteTemplatesFromProcessesGrid($ids, $currentUser);
+			$result = $templateDeleteService->deleteTemplates($ids, $currentUser);
 
 			if (!$result->isSuccess())
 			{
@@ -140,22 +149,21 @@ class BizprocTemplateProcesses extends CBitrixComponent implements Controllerabl
 	private function init(): void
 	{
 		$this->checkModules();
-		$this->checkListAccess();
+		$this->checkAdmin();
 
 		$this->arResult['viewData'] = [];
 	}
 
-	private function checkListAccess(): void
+	private function checkAdmin(): void
 	{
-		if ($this->hasErrors())
+		$user = new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser);
+
+		if ($user->isAdmin())
 		{
 			return;
 		}
 
-		if (!(new TemplateAccessService())->canAccessTemplates($this->getCurrentUserId()))
-		{
-			$this->setError(new Error(Loc::getMessage('BIZPROC_TEMPLATE_PROCESSES_UNAUTHORIZED')));
-		}
+		$this->setError(new Error(Loc::getMessage('BIZPROC_TEMPLATE_PROCESSES_UNAUTHORIZED')));
 	}
 
 	private function checkModules(): void

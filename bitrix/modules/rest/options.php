@@ -2,10 +2,8 @@
 $module_id = 'rest';
 
 use Bitrix\Main\Application;
-use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Rest\Internal\Integration\Main\Web\NationalTrustStore;
 use Bitrix\Rest\Public\Command;
 use Bitrix\Rest\Public\Provider;
 use Bitrix\Rest\Tools\Diagnostics\LoggerManager;
@@ -50,14 +48,6 @@ $allOptions = [
 	[
 		'CODE' => 'enable_mod_zip',
 		'NAME' => Loc::getMessage('REST_OPT_ENABLE_MOD_ZIP') . ':',
-		'PARAMS' => [
-			'TYPE' => 'checkbox'
-		]
-	],
-	[
-		'CODE' => NationalTrustStore::OPTION_NAME,
-		'NAME' => Loc::getMessage('REST_OPT_TRUST_NATIONAL_CA') . ':',
-		'DEFAULT' => (new NationalTrustStore())->isEnabledByDefault() ? 'Y' : 'N',
 		'PARAMS' => [
 			'TYPE' => 'checkbox'
 		]
@@ -163,17 +153,10 @@ $applicationAccessPolicyProvider = new Provider\Application\AccessPolicyProvider
 $accessPolicyOptions = [
 	[
 		'CODE' => 'rest_incoming_webhook_create_own_rights',
-		'NAME' => Loc::getMessage('REST_OPT_ACCESS_POLICY_INCOMING_WEBHOOK_CREATE_OWN'),
+		'NAME' => Loc::getMessage('REST_OPT_ACCESS_POLICY_INCOMING_WEBHOOK'),
 		'VALUE' => $incomingWebhookAccessPolicyProvider->getAccessCodesAllowedToCreateOwn(),
 		'COMMAND' => Command\IncomingWebhook\AccessPolicy\SetOwnIncomingWebhookCreationAccessCommand::class,
 		'CONTAINER_ID' => 'rest_access_policy_incoming_webhook_create_own',
-	],
-	[
-		'CODE' => 'rest_incoming_webhook_create_rights',
-		'NAME' => Loc::getMessage('REST_OPT_ACCESS_POLICY_INCOMING_WEBHOOK_CREATE'),
-		'VALUE' => $incomingWebhookAccessPolicyProvider->getAccessCodesAllowedToCreate(),
-		'COMMAND' => Command\IncomingWebhook\AccessPolicy\SetIncomingWebhookCreationAccessCommand::class,
-		'CONTAINER_ID' => 'rest_access_policy_incoming_webhook_create',
 	],
 	[
 		'CODE' => 'rest_local_app_create_rights',
@@ -208,8 +191,6 @@ if (($request->isPost() || $restoreDefaults !== '') && \check_bitrix_sessid())
 				\COption::setOptionString($module_id, $option, $value);
 			}
 		}
-
-		Option::delete($module_id, ['name' => NationalTrustStore::OPTION_NAME]);
 	}
 	else
 	{

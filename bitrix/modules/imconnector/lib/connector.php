@@ -760,7 +760,7 @@ class Connector
 			$expiresTime =  new DateTime($info['EXPIRES']);
 			if ($expiresTime->getTimestamp() < time())
 			{
-				InfoConnectors::addSingleLineUpdateAgent($info['LINE_ID']);
+				InfoConnectors::addSingleLineUpdateAgent($info['LINE_ID'], Library::LOCAL_AGENT_EXEC_INTERVAL);
 			}
 		}
 		elseif ($deferUpdate)
@@ -803,27 +803,17 @@ class Connector
 
 	/**
 	 * Returns information about all connected connectors specific open line from connector server.
-	 * The result carries both the filtered line data and the transport success signal, so callers
-	 * can tell an authoritative empty answer apart from a failed server call.
 	 *
-	 * @param int $lineId
+	 * @param $lineId
 	 *
-	 * @return Result
+	 * @return array
 	 */
-	public static function getOutputInfoConnectorsLine(int $lineId): Result
+	public static function getOutputInfoConnectorsLine($lineId)
 	{
-		$result = new Result();
-		$data = [];
-
+		$result = [];
 		$rawInfo = Output::infoConnectorsLine($lineId);
-		if (!$rawInfo->isSuccess())
-		{
-			$result->addErrors($rawInfo->getErrors());
-
-			return $result;
-		}
-
 		$infoConnectors = $rawInfo->getData();
+
 		if (!empty($infoConnectors))
 		{
 			$connectors = self::getListActiveConnector();
@@ -832,18 +822,16 @@ class Connector
 			{
 				if (!empty($infoConnectors[$connectorId]))
 				{
-					$data[$connectorId] = $infoConnectors[$connectorId];
-					if (empty($data[$connectorId]['name']))
+					$result[$connectorId] = $infoConnectors[$connectorId];
+					if (empty($result[$connectorId]['name']))
 					{
-						$data[$connectorId]['name'] = $value;
+						$result[$connectorId]['name'] = $value;
 					}
 
-					$data[$connectorId]['connector_name'] = $value;
+					$result[$connectorId]['connector_name'] = $value;
 				}
 			}
 		}
-
-		$result->setData($data);
 
 		return $result;
 	}

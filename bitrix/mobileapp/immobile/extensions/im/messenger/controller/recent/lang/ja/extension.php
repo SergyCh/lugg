@@ -1,0 +1,3 @@
+<?php
+$MESS["IMMOBILE_DIALOG_LIST_ITEMS_LOADING"] = "読み込み中...";
+$MESS["IMMOBILE_INVITE_RESEND_DONE"] = "招待が正常に送信されました。";

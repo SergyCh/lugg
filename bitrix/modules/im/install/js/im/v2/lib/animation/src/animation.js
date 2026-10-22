@@ -10,31 +10,25 @@ type AnimationParams = {
 	callback: Function
 };
 
-export type AnimationHandle = {
-	cancel: () => void,
-};
-
 const DEFAULT_ANIMATION_PARAMS = {
 	increment: 20,
 	callback: () => {},
 	duration: 500
 };
 
-const noopHandle: AnimationHandle = { cancel: () => {} };
-
 export const Animation = {
-	start(params: AnimationParams): AnimationHandle
+	start(params: AnimationParams): number
 	{
 		if (Type.isUndefined(params.start) || Type.isUndefined(params.end) || !params.element || !params.elementProperty)
 		{
-			return noopHandle;
+			return 0;
 		}
 
 		params = {...DEFAULT_ANIMATION_PARAMS, ...params};
 		const diff = params.end - params.start;
 		let currentValue = 0;
-		let frameId = null;
 
+		let frameId;
 		const animate = () =>
 		{
 			currentValue += params.increment;
@@ -48,20 +42,16 @@ export const Animation = {
 			{
 				params.callback();
 			}
+
+			return frameId;
 		};
 
-		animate();
+		return animate();
+	},
 
-		return {
-			cancel(): void
-			{
-				if (frameId !== null)
-				{
-					cancelAnimationFrame(frameId);
-					frameId = null;
-				}
-			},
-		};
+	cancel()
+	{
+		cancelAnimationFrame();
 	}
 };
 

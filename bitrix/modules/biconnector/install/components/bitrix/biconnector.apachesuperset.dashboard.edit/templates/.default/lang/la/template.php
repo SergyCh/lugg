@@ -1,14 +1,4 @@
 <?php
-$MESS["DASHBOARD_EDIT_AHA_TEXT"] = "Cambiar el nombre del panel de control también lo actualizará en BI Builder.";
-$MESS["DASHBOARD_EDIT_AHA_TITLE"] = "Importante: cambio de nombre";
-$MESS["DASHBOARD_EDIT_ATTACHED_CARD_DETACH"] = "Anular registro";
-$MESS["DASHBOARD_EDIT_ATTACHED_CARD_TITLE"] = "Este panel de control se registró en BI Builder.";
-$MESS["DASHBOARD_EDIT_ATTACH_CANCEL"] = "Cancelar";
-$MESS["DASHBOARD_EDIT_ATTACH_CONFIRM"] = "Registrar";
-$MESS["DASHBOARD_EDIT_ATTACH_DIALOG_SUBTITLE"] = "Estos paneles de control existen en BI Builder pero no están registrados en este Bitrix24.";
-$MESS["DASHBOARD_EDIT_ATTACH_DIALOG_TITLE"] = "Paneles de control no registrados";
-$MESS["DASHBOARD_EDIT_ATTACH_EMPTY_TITLE"] = "Todos los paneles de control están registrados en este Bitrix24.";
-$MESS["DASHBOARD_EDIT_ATTACH_MENU_ITEM"] = "Registrar los paneles de control de BI Builder";
 $MESS["DASHBOARD_EDIT_COVER"] = "Imagen del panel de control:";
 $MESS["DASHBOARD_EDIT_COVER_CHANGE"] = "Cambiar";
 $MESS["DASHBOARD_EDIT_COVER_HINT"] = "Relación de aspecto recomendada para la imagen: 16:9, máximo 10 MB.";
@@ -24,9 +14,7 @@ $MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_ERROR"] = "No se pudo cargar la imagen de l
 $MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_IN_PROGRESS"] = "Las imágenes se están cargando, espere...";
 $MESS["DASHBOARD_EDIT_MAIN_SECTION_TITLE"] = "Información general";
 $MESS["DASHBOARD_EDIT_NAME"] = "Nombre del panel de control:";
-$MESS["DASHBOARD_EDIT_PERIOD"] = "Rango de fechas:";
 $MESS["DASHBOARD_EDIT_PERIOD_FROM"] = "Fecha de inicio:";
 $MESS["DASHBOARD_EDIT_PERIOD_TO"] = "Fecha de finalización:";
 $MESS["DASHBOARD_EDIT_SAVE_RESPONSE_ERROR"] = "No se pudieron obtener los datos guardados en el panel de control. Intente de nuevo.";
-$MESS["DASHBOARD_EDIT_TITLE_ATTACH_HINT"] = "Cambiar el nombre del panel de control también lo actualizará en BI Builder.";
 $MESS["DASHBOARD_EDIT_TOP_BLOCK"] = "Proporcione el nombre del panel de control y seleccione una imagen de portada.";

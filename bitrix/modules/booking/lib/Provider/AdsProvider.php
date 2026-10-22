@@ -36,26 +36,21 @@ class AdsProvider
 
 		foreach ($advertisingTypes as $advertisingType)
 		{
+			$relatedResource = null;
 			$relatedResourceTypeCode = $advTypeToResourceTypeCodeMap[$advertisingType['code']] ?? null;
-			if ($relatedResourceTypeCode === null)
+			if ($relatedResourceTypeCode)
 			{
-				continue;
-			}
-
-			$relatedResource = $resourceTypeList->findByCode(
-				$relatedResourceTypeCode,
-				ResourceType::INTERNAL_MODULE_ID
-			);
-			if ($relatedResource === null)
-			{
-				continue;
+				$relatedResource = $resourceTypeList->findByCode(
+					$relatedResourceTypeCode,
+					ResourceType::INTERNAL_MODULE_ID
+				);
 			}
 
 			$result[] = [
 				'code' => $advertisingType['code'],
 				'name' => $advertisingType['name'],
 				'description' => $advertisingType['description'],
-				'relatedResourceTypeId' => $relatedResource->getId(),
+				'relatedResourceTypeId' => $relatedResource?->getId(),
 			];
 		}
 

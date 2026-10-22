@@ -11,33 +11,13 @@ jn.define('disk/move', (require, exports, module) => {
 	const { selectById } = require('disk/statemanager/redux/slices/files/selector');
 	const { selectById: selectStorageById } = require('disk/statemanager/redux/slices/storages');
 
-	const { showErrorToast, showToast } = require('toast');
+	const { showToast } = require('toast');
 	const { openFolder } = require('disk/opener/folder');
 	const { fetchObjectWithRights } = require('disk/rights');
-	const { fetchPersonalStorageId } = require('disk/storage/personal');
-	const { requireLazy } = require('require-lazy');
-	const { Type } = require('type');
 
-	const showUnifiedLinkForbiddenToast = async (parentWidget) => {
-		const opener = await requireLazy('disk:opener/unified-link/opener', false);
-
-		opener?.showUnifiedLinkForbiddenToast(parentWidget);
-	};
-
-	async function moveObject(objectId, order, context, parentWidget = PageManager)
+	function moveObject(objectId, order, context, parentWidget = PageManager)
 	{
 		const movedObject = selectById(store.getState(), objectId);
-		const isUnifiedLinkMode = Boolean(context?.uniqueCode);
-		const storageId = isUnifiedLinkMode
-			? await fetchPersonalStorageId()
-			: (context.storageId || movedObject.storageId);
-
-		if (!storageId)
-		{
-			showErrorToast({}, parentWidget);
-
-			return;
-		}
 
 		const selector = new DirectorySelector({
 			widgetParams: {
@@ -56,12 +36,12 @@ jn.define('disk/move', (require, exports, module) => {
 				},
 			},
 			provider: {
-				storageId,
+				storageId: context.storageId || movedObject.storageId,
 				options: {
 					showDirectoriesOnly: false,
 					canSelectFiles: false,
 					order,
-					context: { storageId },
+					context,
 				},
 			},
 		});
@@ -71,46 +51,17 @@ jn.define('disk/move', (require, exports, module) => {
 
 	async function finalizeMove(objectId, targetId, openFolderOptions)
 	{
-		if (Number(objectId) === Number(targetId))
+		if (objectId === targetId)
 		{
-			showMoveFolderToItselfToast(openFolderOptions.parentWidget);
-
 			return;
 		}
 
 		const movedObject = selectById(store.getState(), objectId);
-		if (!movedObject)
-		{
-			return;
-		}
-
-		const isUnifiedLinkMode = Boolean(openFolderOptions.context?.uniqueCode);
-		if (isUnifiedLinkMode && !Type.isStringFilled(movedObject.uniqueCode))
-		{
-			void showUnifiedLinkForbiddenToast(openFolderOptions.parentWidget);
-
-			return;
-		}
 
 		const target = await fetchObjectWithRights(targetId);
 
-		if (!target || Number(movedObject.parentId) === Number(targetId))
+		if (!target || movedObject.parentId === targetId)
 		{
-			return;
-		}
-
-		const isTargetNested = await isTargetNestedInMovedFolder(movedObject, target);
-		if (isTargetNested === null)
-		{
-			showErrorToast({}, openFolderOptions.parentWidget);
-
-			return;
-		}
-
-		if (isTargetNested)
-		{
-			showMoveFolderToItselfToast(openFolderOptions.parentWidget);
-
 			return;
 		}
 
@@ -139,7 +90,6 @@ jn.define('disk/move', (require, exports, module) => {
 			move({
 				objectId,
 				targetId: target.id,
-				uniqueCode: isUnifiedLinkMode ? movedObject.uniqueCode : null,
 				onFulfilledSuccess: () => {
 					const toastMessagePhraseId = movedObject.typeFile
 						? 'M_DISK_MOVE_FILE_TOAST_MESSAGE'
@@ -152,7 +102,7 @@ jn.define('disk/move', (require, exports, module) => {
 						onButtonTap: () => {
 							openFolder(
 								target.id,
-								{ storageId: openFolderOptions.context?.storageId },
+								openFolderOptions.context,
 								openFolderOptions.parentWidget,
 							).catch((e) => console.error(e));
 						},
@@ -160,51 +110,6 @@ jn.define('disk/move', (require, exports, module) => {
 				},
 			}),
 		);
-	}
-
-	function showMoveFolderToItselfToast(parentWidget)
-	{
-		showToast({
-			message: Loc.getMessage('M_DISK_MOVE_FOLDER_TO_ITSELF_TOAST_MESSAGE'),
-		}, parentWidget);
-	}
-
-	async function isTargetNestedInMovedFolder(movedObject, target)
-	{
-		if (!movedObject.isFolder)
-		{
-			return false;
-		}
-
-		const movedObjectId = Number(movedObject.id);
-		const checkedIds = new Set();
-		let parentId = Number(target.parentId);
-
-		while (parentId > 0)
-		{
-			if (checkedIds.has(parentId))
-			{
-				return null;
-			}
-
-			if (parentId === movedObjectId)
-			{
-				return true;
-			}
-
-			checkedIds.add(parentId);
-
-			const parent = selectById(store.getState(), parentId)
-				?? await fetchObjectWithRights(parentId);
-			if (!parent)
-			{
-				return null;
-			}
-
-			parentId = Number(parent.parentId);
-		}
-
-		return parentId === 0 ? false : null;
 	}
 
 	module.exports = { moveObject };

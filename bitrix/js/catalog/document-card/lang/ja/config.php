@@ -1,0 +1,22 @@
+<?php
+$MESS["CANCEL_CONDUCT_BUTTON"] = "処理をキャンセル";
+$MESS["CONDUCT_BUTTON"] = "処理する";
+$MESS["DOCUMENT_ADD_CONTRACTOR"] = "ベンダーを作成:";
+$MESS["DOCUMENT_ADD_CONTRACTOR_ERROR"] = "ベンダーを作成中にエラーが発生しました";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL"] = "項目が正常に処理されました";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL_VIEW"] = "表示";
+$MESS["DOCUMENT_CONTRACTOR_FIELD_PLACEHOLDER"] = "ベンダーを検索または作成";
+$MESS["DOCUMENT_CONTRACTOR_NOT_FILLED"] = "空";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TEXT"] = "まずは倉庫に現在保管されている商品の新しい在庫調整伝票を作成して、商品と現在の在庫を登録します。新しい入庫伝票を作成する必要がある場合は、ここで業務タイプを変更することができます。";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TITLE"] = "ドキュメントタイプ";
+$MESS["DOCUMENT_LINK_COPIED"] = "在庫物のリンクがクリップボードにコピーされました";
+$MESS["DOCUMENT_PRODUCTS_ADD_PRODUCT"] = "商品が追加されました";
+$MESS["DOCUMENT_PRODUCTS_NOT_SHOWN"] = "その他 #COUNT# 件";
+$MESS["DOCUMENT_PRODUCTS_TOTAL"] = "合計";
+$MESS["FEEDBACK_BUTTON_TITLE"] = "フィードバック";
+$MESS["SAVE_AND_CONDUCT_BUTTON"] = "保存して処理する";
+$MESS["SLIDER_LABEL_A"] = "入庫伝票";
+$MESS["SLIDER_LABEL_D"] = "除却伝票";
+$MESS["SLIDER_LABEL_M"] = "転送伝票";
+$MESS["SLIDER_LABEL_S"] = "在庫調整伝票";
+$MESS["SLIDER_LABEL_W"] = "受注伝票";

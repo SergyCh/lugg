@@ -4,7 +4,6 @@ import { BitrixVue, reactive, watchEffect } from 'ui.vue3';
 import { createSidebarFeature, DialogService, NoteEvent } from 'note.sidebar';
 import { openOrphanRestorePopup, RecycleBinService } from 'note.recyclebin';
 import { NoteTheme, NoteThemeContext } from 'note.ui.theme-context';
-import { NoteAnalytics } from 'note.analytics';
 import 'ui.notification';
 import { AirButtonStyle, Button, ButtonSize } from 'ui.buttons';
 import { Dialog } from 'ui.system.dialog';
@@ -22,8 +21,6 @@ import {
 	ROUTE_NAME_WORKSPACE,
 } from '../router/routes';
 import { RouteDocumentResolver } from './route-document-resolver';
-import { DocumentLinkNavigation } from './document-link-navigation.ts';
-import { showDocumentUnavailableNotification } from './document-unavailable-notification.ts';
 
 export class NoteApp
 {
@@ -32,7 +29,6 @@ export class NoteApp
 	#options: Object = {};
 	#sidebarFeature: Object | null = null;
 	#routeDocumentResolver: RouteDocumentResolver | null = null;
-	#documentLinkNavigation: DocumentLinkNavigation | null = null;
 	#routeDocumentContext: Object | null = null;
 	#removeRouteAfterEach: (() => void) | null = null;
 	#routeSyncId: number = 0;
@@ -40,8 +36,6 @@ export class NoteApp
 	#hasInitialCollectionsHydration: boolean = false;
 	#initialSidebarContext: Object | null = null;
 	#hasInitialSidebarHydration: boolean = false;
-	// Bootstrap-level UI feature flags (server-fed, one per mount, not per-document). Default off.
-	#features: Object = { historyEnabled: false, notificationsEnabled: false, sharedTreeEnabled: false };
 	#isInitialRouteContextConsumed: boolean = false;
 	#basePageTitle: string = '';
 	#handleDocRenamed: Function | null = null;
@@ -56,7 +50,6 @@ export class NoteApp
 	#themeState: Object | null = null;
 	#themeActions: Object | null = null;
 	#themeRoot: Element | null = null;
-	#tariffBlocked: boolean = false;
 
 	mount(target: string, options?: Object): NoteApp
 	{
@@ -67,15 +60,9 @@ export class NoteApp
 
 		this.destroy();
 		this.#options = Type.isPlainObject(options) ? options : {};
-		this.#tariffBlocked = Boolean(this.#options.tariffBlocked);
 		this.#basePageTitle = this.#resolveCurrentPageTitle();
 		this.#initialCollections = this.#extractInitialCollections(this.#options.initialCollections);
 		this.#initialSidebarContext = this.#extractInitialSidebarContext(this.#options.initialSidebarContext);
-		this.#features = {
-			historyEnabled: Boolean(this.#options.historyEnabled),
-			notificationsEnabled: Boolean(this.#options.notificationsEnabled),
-			sharedTreeEnabled: Boolean(this.#options.sharedTreeEnabled),
-		};
 		const sidebarOptions = this.#extractSidebarOptions(this.#options.sidebarOptions);
 		this.#themeState = reactive({ theme: this.#extractTheme(this.#options.theme) });
 		this.#themeActions = {
@@ -85,20 +72,13 @@ export class NoteApp
 		};
 		this.#router = createNoteRouter();
 		this.#routeDocumentResolver = new RouteDocumentResolver();
-		this.#documentLinkNavigation = new DocumentLinkNavigation({
-			resolver: this.#routeDocumentResolver,
-			chooseFullContext: (documentId) => !this.#isDocumentLoadedInSidebar(documentId),
-			push: (route) => this.#router.push(route),
-			notifyUnavailable: () => showDocumentUnavailableNotification(),
-			reportViewed: () => NoteAnalytics.documentViewed('document'),
-		});
 		this.#routeDocumentContext = reactive(this.#createRouteDocumentContext());
 		this.#sidebarFeature = createSidebarFeature({
 			router: this.#router,
 			emitAction: (name, payload) => this.#emitAction(name, payload),
 			getRouteDocumentContext: () => this.#routeDocumentContext,
 			reloadRouteDocumentContext: async () => {
-				await this.#syncRouteState(false, true);
+				await this.#syncRouteState(false);
 			},
 			routeNames: {
 				home: ROUTE_NAME_HOME,
@@ -110,14 +90,7 @@ export class NoteApp
 				workspace: ROUTE_NAME_WORKSPACE,
 			},
 			sidebarOptions,
-			// First page of the favorites block, server-rendered with the collections. Handed to
-			// the feature rather than hydrated afterwards: the feature reads the first page itself the
-			// moment it is created, and a payload arriving later would come after that request.
-			initialFavorites: this.#extractInitialFavorites(this.#options.initialFavorites),
 			isMobile: Boolean(this.#options.isMobile),
-			historyEnabled: this.#features.historyEnabled,
-			notificationsEnabled: this.#features.notificationsEnabled,
-			sharedTreeEnabled: this.#features.sharedTreeEnabled,
 		});
 
 		this.#documentActions = this.#createDocumentActions();
@@ -133,8 +106,7 @@ export class NoteApp
 			}
 
 			const docId = Number(ctx.docId);
-			const shared = ctx.document?.sharedAccess === true;
-			const collectionId = this.#branchCollectionId(ctx.document);
+			const collectionId = Number(ctx.document?.collectionId);
 			if (!Number.isInteger(docId) || docId <= 0 || !Number.isInteger(collectionId) || collectionId <= 0)
 			{
 				ctx.children = [];
@@ -143,16 +115,8 @@ export class NoteApp
 				return;
 			}
 
-			// A shared document keeps its children in the accessible-tree namespace: the collection
-			// branch is empty for this user by definition (no collection access).
-			ctx.children = shared
-				? this.#sidebarFeature.state.getSharedChildren(collectionId, docId)
-				: this.#sidebarFeature.state.getChildren(collectionId, docId)
-			;
-			ctx.childrenHasMore = shared
-				? this.#sidebarFeature.state.hasNextSharedChildren(collectionId, docId)
-				: this.#sidebarFeature.hasNextChildren(collectionId, docId)
-			;
+			ctx.children = this.#sidebarFeature.state.getChildren(collectionId, docId);
+			ctx.childrenHasMore = this.#sidebarFeature.hasNextChildren(collectionId, docId);
 		});
 
 		this.#app = BitrixVue.createApp(NoteLayout, {
@@ -164,19 +128,6 @@ export class NoteApp
 			documentActions: this.#documentActions,
 			themeActions: this.#themeActions,
 		});
-		// Feature flag reaches the deep editor menu via provide/inject instead of threading a prop
-		// through every router level; the document page reads it to gate the download/upload .md items.
-		this.#app.provide('markdownIoEnabled', Boolean(this.#options.markdownIoEnabled));
-		// Same reason: the document page gates the shortcuts-help surfaces (button, `?`/`Cmd+/`
-		// listener, panel) on this flag. The editor keymap itself stays on regardless.
-		this.#app.provide('hotkeysEnabled', Boolean(this.#options.hotkeysEnabled));
-		// Same path again: the toolbar reads it to decide whether the file button opens a menu of
-		// sources at all. With the flag off the button behaves exactly as it does today.
-		this.#app.provide('diskAttachmentsEnabled', Boolean(this.#options.diskAttachmentsEnabled));
-		// DTO-01. Static server values, so they go the short way like the flags above instead of
-		// into reactive state: the verdict and the region-aware product name for the phrases.
-		this.#app.provide('aiChatEnabled', Boolean(this.#options.aiChatEnabled));
-		this.#app.provide('aiChatName', String(this.#options.aiChatName ?? ''));
 		// @chef-ignore
 		this.#app.use(this.#router);
 		this.#app.mount(target);
@@ -227,73 +178,14 @@ export class NoteApp
 		EventEmitter.subscribe(NoteEvent.COLLECTION_RENAMED, this.#handleCollectionRenamed);
 		EventEmitter.subscribe(NoteEvent.DOCUMENT_CHILDREN_CHANGED, this.#handleChildrenChanged);
 
-		this.#trackWelcomeEntry();
-
 		void this.#bootstrap();
 
 		return this;
 	}
 
-	// welcome_points: one event per KB entry (mount runs once per entry, not per SPA re-render).
-	// The ?source scrub is deferred to #bootstrap (post router.isReady) — see #scrubWelcomeSourceFromUrl.
-	#trackWelcomeEntry(): void
-	{
-		NoteAnalytics.welcomePoint(this.#resolveWelcomeSource());
-	}
-
-	#resolveWelcomeSource(): string
-	{
-		const optionSource = this.#options?.welcomeSource;
-		if (Type.isStringFilled(optionSource))
-		{
-			return optionSource;
-		}
-
-		try
-		{
-			const querySource = new URLSearchParams(window.location.search).get('source');
-			if (Type.isStringFilled(querySource))
-			{
-				return querySource;
-			}
-		}
-		catch
-		{
-			// ignore malformed location
-		}
-
-		return 'left_menu';
-	}
-
-	// Drop ?source= from the address bar once it has been read for analytics. It is a one-shot entry
-	// marker (e.g. the wiki post-import redirect), so leaving it would litter the URL and re-fire
-	// welcome_points on reload. Called after router.isReady() so vue-router has already written its
-	// initial history state; replaceState only rewrites the bar and triggers no navigation.
-	#scrubWelcomeSourceFromUrl(): void
-	{
-		try
-		{
-			const url = new URL(window.location.href);
-			if (!url.searchParams.has('source'))
-			{
-				return;
-			}
-
-			url.searchParams.delete('source');
-			const query = url.searchParams.toString();
-			const cleaned = url.pathname + (query ? `?${query}` : '') + url.hash;
-			window.history.replaceState(window.history.state, '', cleaned);
-		}
-		catch
-		{
-			// ignore malformed location
-		}
-	}
-
 	destroy(): void
 	{
 		this.#applyMobileClass(false);
-		this.#documentLinkNavigation?.cancelActiveAttempt();
 
 		if (Type.isFunction(this.#childrenWatchStop))
 		{
@@ -338,7 +230,6 @@ export class NoteApp
 		}
 
 		this.#documentActions = null;
-		this.#documentLinkNavigation = null;
 		this.#routeDocumentResolver = null;
 		this.#routeDocumentContext = null;
 		this.#routeSyncId = 0;
@@ -356,7 +247,6 @@ export class NoteApp
 		this.#themeState = null;
 		this.#themeActions = null;
 		this.#themeRoot = null;
-		this.#tariffBlocked = false;
 	}
 
 	#extractTheme(theme: mixed): string
@@ -420,24 +310,6 @@ export class NoteApp
 		try
 		{
 			await this.#router.isReady();
-
-			// Tariff/tool block: the interface stays mounted behind the tariff slider
-			// (template opens it and redirects away on close). Hydrate the sidebar from
-			// server data (no AJAX) so it renders, but skip the welcome redirect, sidebar
-			// bootstrap and route auto-select — otherwise the HOME->WORKSPACE fallback fires
-			// a listByCollection bootstrap AJAX that the server tariff gate rejects, surfacing
-			// an error toast on top of the slider. The slider is the only UX under a block.
-			if (this.#tariffBlocked)
-			{
-				this.#hydrateFromInitialCollections();
-				this.#hydrateFromInitialSidebarContext();
-
-				return;
-			}
-
-			// After the router settled its initial navigation: scrubbing earlier races with
-			// vue-router rewriting history state from the URL it captured at boot (?source would return).
-			this.#scrubWelcomeSourceFromUrl();
 			await this.#applyWelcomeRedirect();
 			const hasInitialCollections = this.#hydrateFromInitialCollections();
 			this.#hydrateFromInitialSidebarContext();
@@ -447,24 +319,9 @@ export class NoteApp
 			await this.#syncRouteState(true);
 			if (!Type.isFunction(this.#removeRouteAfterEach))
 			{
-				this.#removeRouteAfterEach = this.#router.afterEach((to, from, failure) => {
+				this.#removeRouteAfterEach = this.#router.afterEach((to, from) => {
 					this.#previousRouteName = String(from?.name || '');
-					const navigation = this.#documentLinkNavigation?.onRouteAfterEach(to, failure) ?? null;
-
-					// Hash-only navigation within the same document: skip resync so an anchor click
-					// doesn't refetch/remount the document. The editor scrolls via its own $route.hash watcher.
-					const sameRoute = to?.name === from?.name
-						&& String(to?.params?.id ?? '') === String(from?.params?.id ?? '');
-					if (sameRoute && to?.hash !== from?.hash)
-					{
-						this.#documentLinkNavigation?.finalizeRouteSync(navigation?.attemptId ?? null);
-
-						return;
-					}
-
-					void this.#syncRouteState(false).finally(() => {
-						this.#documentLinkNavigation?.finalizeRouteSync(navigation?.attemptId ?? null);
-					});
+					void this.#syncRouteState(false);
 				});
 			}
 		}
@@ -474,12 +331,12 @@ export class NoteApp
 		}
 	}
 
-	async #syncRouteState(withCollectionFallback: boolean = false, force: boolean = false): Promise<void>
+	async #syncRouteState(withCollectionFallback: boolean = false): Promise<void>
 	{
 		const syncId = ++this.#routeSyncId;
 		this.#applyImmediateSharedFlag();
 		this.#captureLastKnownCollectionFromRoute();
-		await this.#syncRouteDocumentContext(syncId, force);
+		await this.#syncRouteDocumentContext(syncId);
 		if (syncId !== this.#routeSyncId || !this.#sidebarFeature)
 		{
 			return;
@@ -563,7 +420,7 @@ export class NoteApp
 		}
 	}
 
-	async #syncRouteDocumentContext(syncId: number, force: boolean = false): Promise<void>
+	async #syncRouteDocumentContext(syncId: number): Promise<void>
 	{
 		if (!this.#router || !this.#routeDocumentResolver || !this.#routeDocumentContext)
 		{
@@ -572,22 +429,6 @@ export class NoteApp
 
 		const routeDocId = this.#extractRouteDocumentId(this.#router.currentRoute?.value);
 		if (this.#applyInitialRouteDocumentContext(routeDocId))
-		{
-			return;
-		}
-
-		// Idempotent guard: the same document is already loaded. A hash-only anchor click (or any
-		// spurious route resync where the afterEach hash guard didn't fire due to transient from/to
-		// state) must not refetch and remount an already-open document. `force` lets deliberate
-		// same-route reloads (restore-from-trash, sidebar reload) bypass this.
-		const current = this.#routeDocumentContext;
-		if (
-			!force
-			&& routeDocId > 0
-			&& Number(current.docId) === routeDocId
-			&& current.status === 'ready'
-			&& Type.isPlainObject(current.document)
-		)
 		{
 			return;
 		}
@@ -617,10 +458,8 @@ export class NoteApp
 			viewMode: this.#resolveViewMode(),
 		});
 
-		const routeHash = this.#router.currentRoute?.value?.hash ?? '';
-		const prepared = this.#documentLinkNavigation?.consumePrepared(routeDocId, routeHash) ?? null;
 		const fullContext = !this.#isDocumentLoadedInSidebar(routeDocId);
-		const resolved = prepared ?? await this.#routeDocumentResolver.resolve(routeDocId, { fullContext });
+		const resolved = await this.#routeDocumentResolver.resolve(routeDocId, { fullContext });
 		if (syncId !== this.#routeSyncId)
 		{
 			return;
@@ -960,10 +799,6 @@ export class NoteApp
 		return {
 			width: Math.trunc(width),
 			collapsed: Boolean(sidebarOptions.collapsed),
-			// Which blocks of the panel stand open. Passed through as they came: absent means "never set",
-			// which the sidebar answers with an open block - so a missing key must not become `false` here.
-			favoritesOpen: sidebarOptions.favoritesOpen,
-			collectionsOpen: sidebarOptions.collectionsOpen,
 		};
 	}
 
@@ -980,16 +815,6 @@ export class NoteApp
 		}
 
 		return initialCollections;
-	}
-
-	#extractInitialFavorites(initialFavorites: Object | null): Object | null
-	{
-		if (!Type.isPlainObject(initialFavorites) || !Array.isArray(initialFavorites.items))
-		{
-			return null;
-		}
-
-		return initialFavorites;
 	}
 
 	async #applyWelcomeRedirect(): Promise<void>
@@ -1126,19 +951,6 @@ export class NoteApp
 		};
 	}
 
-	// Branch namespace key: a shared document is keyed by its container id, which the read payload
-	// reports separately from collectionId (that one stays absent so the breadcrumb container is
-	// not clickable).
-	#branchCollectionId(document: Object | null): number
-	{
-		const raw = document?.sharedAccess === true
-			? document?.sharedCollectionId
-			: document?.collectionId
-		;
-
-		return Number(raw);
-	}
-
 	async #loadChildDocuments(docId: number, document: Object): Promise<void>
 	{
 		if (!this.#sidebarFeature || !document)
@@ -1146,16 +958,13 @@ export class NoteApp
 			return;
 		}
 
-		const shared = document.sharedAccess === true;
-		const collectionId = this.#branchCollectionId(document);
+		const collectionId = Number(document.collectionId);
 		if (!Number.isInteger(collectionId) || collectionId <= 0)
 		{
 			return;
 		}
 
-		// Shared documents are usually opened by URL, without the section ever being expanded, so
-		// there is no loaded node to read hasChildren from — the fetch itself decides.
-		const sidebarDoc = shared ? null : this.#sidebarFeature.findLoadedDocument(collectionId, docId);
+		const sidebarDoc = this.#sidebarFeature.findLoadedDocument(collectionId, docId);
 		if (sidebarDoc && !sidebarDoc.hasChildren)
 		{
 			// Nothing to fetch; the watchEffect already reflects the empty branch.
@@ -1171,9 +980,7 @@ export class NoteApp
 
 		try
 		{
-			await (shared
-				? this.#sidebarFeature.ensureSharedChildrenLoaded(collectionId, docId)
-				: this.#sidebarFeature.ensureChildrenLoaded(collectionId, docId));
+			await this.#sidebarFeature.ensureChildrenLoaded(collectionId, docId);
 		}
 		catch
 		{
@@ -1214,11 +1021,7 @@ export class NoteApp
 			return;
 		}
 
-		const shared = this.#routeDocumentContext.document?.sharedAccess === true;
-		const storeChildren = shared
-			? this.#sidebarFeature.state.getSharedChildren(collectionId, docId)
-			: this.#sidebarFeature.state.getChildren(collectionId, docId)
-		;
+		const storeChildren = this.#sidebarFeature.state.getChildren(collectionId, docId);
 		if (storeChildren.length > this.#routeDocumentContext.children.length)
 		{
 			this.#syncChildDocumentsState(docId, collectionId);
@@ -1230,9 +1033,7 @@ export class NoteApp
 
 		try
 		{
-			await (shared
-				? this.#sidebarFeature.loadMoreSharedChildren(collectionId, docId)
-				: this.#sidebarFeature.loadMoreChildren(collectionId, docId));
+			await this.#sidebarFeature.loadMoreChildren(collectionId, docId);
 		}
 		catch
 		{
@@ -1271,17 +1072,24 @@ export class NoteApp
 	#createDocumentActions(): Object
 	{
 		return {
-			openInternalDocument: (target = {}) => {
-				return this.#documentLinkNavigation?.openInternalDocument(target) ?? Promise.resolve('rejected');
-			},
-			archive: (documentId) => {
-				// Confirm (with the optional "with nested" checkbox) lives in the sidebar
-				// archiveDocument use-case, mirroring the delete action below.
+			archive: async (documentId) => {
 				const doc = this.#resolveLoadedDocument(documentId);
-				if (doc && this.#sidebarFeature)
+				if (!doc || !this.#sidebarFeature)
 				{
-					void this.#sidebarFeature.actions.archiveDocument(doc);
+					return;
 				}
+
+				const confirmed = await this.#dialogService.confirm(
+					Loc.getMessage('NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT') || '',
+					Loc.getMessage('NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT_TITLE') || '',
+					Loc.getMessage('NOTE_APP_ARCHIVE') || '',
+				);
+				if (!confirmed)
+				{
+					return;
+				}
+
+				void this.#sidebarFeature.actions.archiveDocument(doc);
 			},
 			restore: (documentId) => {
 				const doc = this.#resolveLoadedDocument(documentId);
@@ -1312,21 +1120,16 @@ export class NoteApp
 		// Editor passes the freshest recycleBinId/isOrphan via hints — routeDocumentContext.document
 		// stays at its initial-load snapshot and is stale after a push-driven trash flip.
 		const recycleBinId = Number(hints?.recycleBinId) || Number(doc?.recycleBinId) || 0;
-		const isOrphan = Type.isBoolean(hints?.isOrphan) ? hints.isOrphan : Boolean(doc?.isOrphan);
+		const isOrphan = typeof hints?.isOrphan === 'boolean' ? hints.isOrphan : Boolean(doc?.isOrphan);
 		if (!doc || recycleBinId <= 0)
 		{
 			return;
 		}
 
-		const recycleBinService = new RecycleBinService();
 		let targetCollectionId = null;
 		if (isOrphan)
 		{
-			const result = await openOrphanRestorePopup({
-				documentTitle: String(doc.title || ''),
-				canCreateCollection: Boolean(this.#sidebarFeature?.state?.permissions?.canEditCollections),
-				onCreateCollection: (name: string) => this.#createCollectionForRestore(recycleBinService, name),
-			});
+			const result = await openOrphanRestorePopup({ documentTitle: String(doc.title || '') });
 			if (!result)
 			{
 				return;
@@ -1338,7 +1141,7 @@ export class NoteApp
 		let restoredDocumentId = 0;
 		try
 		{
-			const result = await recycleBinService.restoreDocument(recycleBinId, targetCollectionId);
+			const result = await new RecycleBinService().restoreDocument(recycleBinId, targetCollectionId);
 			restoredDocumentId = Number(result?.documentId) || 0;
 		}
 		catch
@@ -1360,7 +1163,7 @@ export class NoteApp
 			{
 				// Already on the restored document's page; the route stays the same,
 				// so refresh resolver state manually to flip the editor out of trashed mode.
-				void this.#syncRouteState(false, true);
+				void this.#syncRouteState(false);
 			}
 			else
 			{
@@ -1371,23 +1174,6 @@ export class NoteApp
 		}
 
 		void this.#router?.push?.({ name: ROUTE_NAME_RECYCLE_BIN });
-	}
-
-	async #createCollectionForRestore(
-		recycleBinService: RecycleBinService,
-		name: string,
-	): Promise<{ id: number, title: string } | null>
-	{
-		try
-		{
-			return await recycleBinService.createCollection(name);
-		}
-		catch (error)
-		{
-			this.#notify(error?.message || (Loc.getMessage('NOTE_RECYCLEBIN_PAGE_ERROR_GENERIC') || ''), 'error');
-
-			return null;
-		}
 	}
 
 	async #hardDeleteDocument(documentId: number, hints: Object = {}): Promise<void>
@@ -1456,7 +1242,6 @@ export class NoteApp
 						size: ButtonSize.LARGE,
 						style: AirButtonStyle.FILLED,
 						useAirDesign: true,
-						dataset: { testid: 'note-dialog-cancel' },
 						onclick: () => {
 							finish(false);
 							dialog.hide();
@@ -1467,7 +1252,6 @@ export class NoteApp
 						size: ButtonSize.LARGE,
 						style: AirButtonStyle.PLAIN,
 						useAirDesign: true,
-						dataset: { testid: 'note-dialog-confirm' },
 						onclick: () => {
 							finish(true);
 							dialog.hide();

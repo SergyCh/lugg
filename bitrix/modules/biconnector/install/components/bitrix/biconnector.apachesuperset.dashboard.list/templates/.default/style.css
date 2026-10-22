@@ -3,16 +3,8 @@
 	margin-left: 0 !important;
 }
 
-#air-workarea-content {
-	background-color: transparent;
-}
-
-#biconnector-dashboard-grid .main-grid-row-head {
-	background-color: var(--ui-color-bg-vibrant-default);
-}
-
-#biconnector-dashboard-grid .main-grid-cell-head {
-	background-color: transparent;
+.ui-label-inner {
+	text-transform: uppercase;
 }
 
 .main-ui-grid-show-new-row {
@@ -162,44 +154,6 @@
 	}
 }
 
-#biconnector-dashboard-grid .dashboard-status-label .ui-label-inner {
-	font: var(--ui-font-size-xs)/var(--ui-font-size-xs) var(--ui-label-font);
-}
-
-.dashboard-status-label.ui-label-primary {
-	border-color: var(--ui-color-design-outline-a2-stroke-alt);
-}
-
-.dashboard-status-label.ui-label-primary .ui-label-inner {
-	color: var(--ui-color-design-outline-a2-content);
-}
-
-.dashboard-status-label--ready {
-	border-color: var(--ui-color-accent-soft-border-green);
-}
-
-.dashboard-status-label--ready .ui-label-inner {
-	color: var(--ui-color-accent-main-success-alt);
-}
-
-.dashboard-status-label.ui-label-default,
-.dashboard-status-label.ui-label-light {
-	border-color: var(--ui-color-design-outline-na-stroke);
-}
-
-.dashboard-status-label.ui-label-default .ui-label-inner,
-.dashboard-status-label.ui-label-light .ui-label-inner {
-	color: var(--ui-color-design-outline-na-content);
-}
-
-.dashboard-status-label.ui-label-danger {
-	border-color: var(--ui-color-design-outline-alert-stroke-alt);
-}
-
-.dashboard-status-label.ui-label-danger .ui-label-inner {
-	color: var(--ui-color-design-outline-alert-content);
-}
-
 .main-grid-row i {
 	transition: .0s;
 }
@@ -335,16 +289,6 @@
 .biconnector-grid-name-link .ui-icon-set {
 	--ui-icon-set__icon-color: var(--ui-color-link-primary-base);
 	margin-right: 2px;
-}
-
-/* Reset of the browser look of a button used where the name of a locked report opens the restriction. Colour is
-   left to the shared class above, so the name looks exactly as it does in the link variants. */
-.biconnector-grid-name-link-button {
-	background: none;
-	border: none;
-	padding: 0;
-	font: inherit;
-	text-align: inherit;
 }
 
 .market-dashboard-delete-popup {

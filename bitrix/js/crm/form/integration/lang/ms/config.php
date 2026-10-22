@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_FORM_INTEGRATION_JS_FIELD_MAP"] = "Pilih medan CRM untuk menyimpan data yang diserahkan kepada";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM"] = "Borang";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_CHOOSE"] = "Pilih borang yang datanya diserahkan akan disimpan ke CRM";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_EMPTY"] = "Tiada borang yang tersedia. Cipta borang dalam akaun %name% anda.";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_BTN"] = "Sambung";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_DESC"] = "Serahkan borang terus ke CRM anda.";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_TITLE"] = "Sambungkan borang daripada %providerName%!";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGOUT_BTN"] = "Putus sambungan";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION"] = "Integrasi baharu dengan %providerName% tersedia sekarang!";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION_BTN"] = "Buka versi baharu";
+$MESS["CRM_FORM_INTEGRATION_JS_NOT_SELECTED"] = "Tidak terpilih";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CHOOSE"] = "Pilih halaman untuk meneruskan ke borang";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_BTN"] = "Sambung";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_INFO"] = "Sambungkan kumpulan untuk melihat borang";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_DISCONNECT_BTN"] = "Putuskan sambungan kumpulan";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_EMPTY"] = "Tiada halaman yang tersedia. Cipta borang dan borang dalam akaun %providerName% anda.";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_FACEBOOK"] = "Halaman";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_VKONTAKTE"] = "Kumpulan";
+$MESS["CRM_FORM_INTEGRATION_JS_PROVIDER_FACEBOOK"] = "Facebook";

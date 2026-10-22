@@ -51,9 +51,6 @@ class Session extends Dataset
 
 	protected function getFields(): array
 	{
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
-		$helper = $this->getSqlHelper();
-
 		$clientJoin = $this->createJoin(
 			"UC",
 			"INNER JOIN b_user UC ON UC.ID = {$this->getAliasFieldName('USER_ID')}",
@@ -106,13 +103,15 @@ class Session extends Dataset
 			,
 			(new StringField('CONFIG'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('CONFIG_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('CONFIG_ID')} > 0,
 						concat_ws(
 							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('CONFIG_ID'), "']'")},
+							concat('[', {$this->getAliasFieldName('CONFIG_ID')}, ']'),
 							nullif({$configJoin->getJoinFieldName('LINE_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($configJoin)
 			,
@@ -121,52 +120,60 @@ class Session extends Dataset
 			,
 			(new StringField('CLIENT_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('USER_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('USER_ID')} > 0,
 						concat_ws(
 							' ',
 							nullif({$clientJoin->getJoinFieldName('NAME')}, ''),
 							nullif({$clientJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($clientJoin)
 			,
 			(new StringField('CLIENT'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('USER_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('USER_ID')} > 0,
 						concat_ws(
 							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('USER_ID'), "']'")},
+							concat('[', {$this->getAliasFieldName('USER_ID')}, ']'),
 							nullif({$clientJoin->getJoinFieldName('NAME')}, ''),
 							nullif({$clientJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($clientJoin)
 			,
 			(new IntegerField('OPERATOR_ID')),
 			(new StringField('OPERATOR_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('OPERATOR_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('OPERATOR_ID')} > 0,
 						concat_ws(
 							' ',
 							nullif({$operatorJoin->getJoinFieldName('NAME')}, ''),
 							nullif({$operatorJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($operatorJoin)
 			,
 			(new StringField('OPERATOR'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('OPERATOR_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('OPERATOR_ID')} > 0,
 						concat_ws(
 							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('OPERATOR_ID'), "']'")},
+							concat('[', {$this->getAliasFieldName('OPERATOR_ID')}, ']'),
 							nullif({$operatorJoin->getJoinFieldName('NAME')}, ''),
 							nullif({$operatorJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($operatorJoin)
 			,

@@ -9,12 +9,9 @@ if (!CModule::IncludeModule("intranet"))
 
 use Bitrix\Intranet\Internal\Integration\Socialnetwork\FeatureProvider;
 use Bitrix\Main\Application;
-use Bitrix\Main\License\UrlProvider;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Web\Uri;
 use Bitrix\Main\Config\Option;
-
-$urlProvider = new UrlProvider();
 
 if (!function_exists('getComponentMailFooterLink'))
 {
@@ -28,7 +25,7 @@ if (!function_exists('getComponentMailFooterLink'))
 			$result['TASKS'] = 'https://www.bitrix24.' . $region . '/features/tasks.php';
 			$result['CRM'] = 'https://www.bitrix24.' . $region . '/features/crm/';
 			$result['WF'] = 'https://www.bitrix24.' . $region . '/features/copilot';
-			$result['LAST_PHRASE'] = 'INTRANET_INVITATION_COLLAB_LINK_COPILOT_NAME_MSGVER_1';
+			$result['LAST_PHRASE'] = 'INTRANET_INVITATION_COLLAB_LINK_COPILOT_NAME';
 		}
 		else
 		{
@@ -50,7 +47,6 @@ if (!function_exists('getMailCompanyLogo'))
 		$result = [
 			'white' => '/images/logo-en.png',
 			'black' => '/images/logo-dark-en.png',
-			'blue' => '/images/logo-blue-en.png',
 		];
 
 		if ($userLang === 'ru')
@@ -62,7 +58,6 @@ if (!function_exists('getMailCompanyLogo'))
 				$result = [
 					'white' => '/images/logo-by.png',
 					'black' => '/images/logo-dark-by.png',
-					'blue' => '/images/logo-blue-by.png',
 				];
 			}
 			else
@@ -70,7 +65,6 @@ if (!function_exists('getMailCompanyLogo'))
 				$result = [
 					'white' => '/images/logo-ru.png',
 					'black' => '/images/logo-dark-ru.png',
-					'blue' => '/images/logo-blue-ru.png',
 				];
 			}
 		}
@@ -98,20 +92,7 @@ if (!function_exists('getSiteHostName'))
 	}
 }
 
-if (!function_exists('imMailSanitizeMessageHtml'))
-{
-	function imMailSanitizeMessageHtml(string $html): string
-	{
-		$sanitizer = new CBXSanitizer();
-		$sanitizer->SetLevel(CBXSanitizer::SECURE_LEVEL_HIGH);
-		$sanitizer->ApplyDoubleEncode(false);
-
-		return $sanitizer->SanitizeHtml($html);
-	}
-}
-
 $arResult['USER_LANG'] = LANGUAGE_ID;
-$arResult['PERSONAL_DATA_POLICY_URL'] = $urlProvider->getPrivacyPolicyUrl();
 
 $arResult['isNewProjectsAvailable'] = (new FeatureProvider())->isNewProjectsAvailable();
 
@@ -234,11 +215,7 @@ if ($arParams["TEMPLATE_TYPE"] == "IM_NEW_NOTIFY" || $arParams["TEMPLATE_TYPE"] 
 
 	$parser = new CTextParser();
 	$parser->allow = array('ANCHOR' => 'N');
-	// The mail event compiler runs nl2br() over the field, so the body arrives with <br> tags;
-	// convertText() re-adds its own from the newlines. Normalize back to newlines first so line
-	// breaks render instead of leaking as literal "<br />" text once htmlspecialcharsback is gone.
-	$messageText = preg_replace('#<br\s*/?>#i', "\n", (string)($arParams["~MESSAGE"] ?? $arParams["MESSAGE"]));
-	$arParams["MESSAGE"] = imMailSanitizeMessageHtml($parser->convertText($messageText));
+	$arParams["MESSAGE"] = $parser->convertText($arParams["MESSAGE"]);
 }
 
 if ($arParams["TEMPLATE_TYPE"] == "IM_NEW_MESSAGE_GROUP")
@@ -272,13 +249,10 @@ if ($arParams["TEMPLATE_TYPE"] == "IM_NEW_MESSAGE_GROUP")
 
 	$messagesFromUser = unserialize($arParams["~MESSAGES_FROM_USERS"], ["allowed_classes" => false]);
 
-	$parser = new CTextParser();
-	$parser->allow = array('ANCHOR' => 'N');
-
 	foreach ($messagesFromUser as $userId => $message)
 	{
 		$arResult["MESSAGES_FROM_USERS"][$userId] = [
-			"MESSAGE" => imMailSanitizeMessageHtml($parser->convertText($message)),
+			"MESSAGE" => $message,
 			"USER_PHOTO" => $arResult["FROM_USERS"][$userId]
 		];
 	}
@@ -294,7 +268,7 @@ if (Loader::includeModule("bitrix24"))
 }
 $this->arResult["HOST_NAME"] = getSiteHostName();
 
-$this->arResult['PRIVACY_POLICY_URL'] = (new UrlProvider())->getPrivacyPolicyUrl();
+$this->arResult['PRIVACY_POLICY_URL'] = (new \Bitrix\Main\License\UrlProvider())->getPrivacyPolicyUrl();
 
 if ($arParams["TEMPLATE_TYPE"] == "COLLAB_JOIN")
 {
@@ -303,16 +277,6 @@ if ($arParams["TEMPLATE_TYPE"] == "COLLAB_JOIN")
 elseif($arParams["TEMPLATE_TYPE"] == "COLLAB_INVITATION")
 {
 	$this->IncludeComponentTemplate("collab");
-}
-elseif($arParams["TEMPLATE_TYPE"] == "USER_OTP_EMAIL_CONFIRM")
-{
-	$arResult['LOGO'] = $this->getPath().'/templates/.default'.getMailCompanyLogo($arResult['USER_LANG'], 'blue');
-	$this->IncludeComponentTemplate("otp_confirm");
-}
-elseif($arParams["TEMPLATE_TYPE"] == "USER_OTP_AUTH_CODE")
-{
-	$arResult['LOGO'] = $this->getPath().'/templates/.default'.getMailCompanyLogo($arResult['USER_LANG'], 'blue');
-	$this->IncludeComponentTemplate("otp_auth");
 }
 elseif (
 	$arParams["TEMPLATE_TYPE"] == "BITRIX24_USER_JOIN"

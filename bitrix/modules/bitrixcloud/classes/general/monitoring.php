@@ -42,7 +42,7 @@ class CBitrixCloudMonitoring
 				if ($domainName != '')
 				{
 					$punyName = $converter->Encode($domainName);
-					if ($punyName)
+					if ($punyName !== false)
 					{
 						$result[$punyName] = $domainName;
 					}
@@ -118,10 +118,12 @@ class CBitrixCloudMonitoring
 		$devices = $option->getArrayValue();
 		foreach ($devices as $domain_device)
 		{
-			list ($myDomain, $myDevice) = explode('|', $domain_device, 2);
-			if ($myDomain === $domain)
+			if (list ($myDomain, $myDevice) = explode('|', $domain_device, 2))
 			{
-				$result[] = $myDevice;
+				if ($myDomain === $domain)
+				{
+					$result[] = $myDevice;
+				}
 			}
 		}
 		return $result;
@@ -313,7 +315,7 @@ class CBitrixCloudMonitoring
 							if ($testResult->getUptime())
 							{
 								$uptime = explode('/', $testResult->getUptime());
-								$diff = intval($uptime[1]) - intval($uptime[0]);
+								$diff = $uptime[1] - $uptime[0];
 								if ($diff > $maxDiff)
 								{
 									$maxDiff = $diff;
@@ -336,7 +338,7 @@ class CBitrixCloudMonitoring
 						if ($testResult->getUptime())
 						{
 							$uptime = explode('/', $testResult->getUptime());
-							$diff = intval($uptime[1]) - intval($uptime[0]);
+							$diff = $uptime[1] - $uptime[0];
 							if ($diff > $maxDiff)
 							{
 								$maxDiff = $diff;

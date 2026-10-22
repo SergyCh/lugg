@@ -3,7 +3,6 @@
 return [
 	'extensions' => [
 		'tokens',
-		'ui-system/typography/text',
 		'bottom-sheet',
 		'utils/color',
 		'im:messenger/lib/ui/base/loader',

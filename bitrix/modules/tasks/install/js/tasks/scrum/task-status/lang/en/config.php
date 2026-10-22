@@ -1,9 +1,5 @@
 <?php
 $MESS["TST_ERROR_POPUP_TITLE"] = "There was an error";
-$MESS["TST_PARENT_CHECKLIST_COMPLETE_BUTTON"] = "Yes";
-$MESS["TST_PARENT_CHECKLIST_COMPLETE_SUBTITLE"] = "All subtasks have been completed, but there are checklist items that remain unfinished. Do you want to complete the parent task?";
-$MESS["TST_PARENT_CHECKLIST_COMPLETE_TITLE"] = "Complete parent task";
-$MESS["TST_PARENT_CHECKLIST_CONTINUE_BUTTON"] = "No";
 $MESS["TST_PARENT_COMPLETE_CANCEL_CAPTION"] = "Cancel";
 $MESS["TST_PARENT_COMPLETE_MESSAGE"] = "All subtasks of parent task \"<b>#name#</b>\" have been completed.<br><br>Do you want to complete the parent task \"<b>#name#</b>\" or continue working on it?";
 $MESS["TST_PARENT_COMPLETE_NOTIFY"] = "Parent task has been completed successfully.";

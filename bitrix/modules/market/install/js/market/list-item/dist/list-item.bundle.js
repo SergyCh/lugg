@@ -1,11 +1,11 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, market_popupUninstall, ui_vue3_pinia, market_installStore, market_uninstallStore, market_ratingStars, ui_iconSet_api_vue, main_popup, market_marketLinks, main_core, ui_vue3) {
+(function (exports, market_popupInstall, market_popupUninstall, ui_vue3_pinia, market_installStore, market_uninstallStore, market_ratingStars, ui_iconSet_api_vue, main_popup, market_marketLinks, main_core) {
 	'use strict';
 
-	let popupInstallLoadingPromise = null;
 	const ListItem = {
 		components: {
+			PopupInstall: market_popupInstall.PopupInstall,
 			PopupUninstall: market_popupUninstall.PopupUninstall,
 			BIcon: ui_iconSet_api_vue.BIcon,
 			RatingStars: market_ratingStars.RatingStars
@@ -20,8 +20,7 @@ this.BX = this.BX || {};
 			return {
 				favoriteProcess: false,
 				favoriteProcessStart: false,
-				MarketLinks: market_marketLinks.MarketLinks,
-				popupInstallComponent: null
+				MarketLinks: market_marketLinks.MarketLinks
 			};
 		},
 		computed: {
@@ -77,7 +76,7 @@ this.BX = this.BX || {};
 				if (!name || !copilotName) {
 					return name;
 				}
-				return name.replace(/CoPilot|Copilot|BitrixGPT/gi, copilotName);
+				return name.replace(/CoPilot/g, copilotName);
 			}
 		},
 		mounted: function () {
@@ -234,30 +233,10 @@ this.BX = this.BX || {};
 				});
 			},
 			updateApp: function () {
-				void this.showInstallPopupOnDemand(true);
+				this.setAppInfo(this.item);
+				this.showInstallPopup(true);
 			},
-			showInstallPopupOnDemand(isUpdate = false) {
-				if (popupInstallLoadingPromise) {
-					return popupInstallLoadingPromise;
-				}
-				this.prepareInstallContext(this.item, this.item.LICENSE);
-				if (this.popupInstallComponent) {
-					this.showInstallPopup(isUpdate);
-					return Promise.resolve();
-				}
-				popupInstallLoadingPromise = Promise.resolve().then(() => main_core.Runtime.loadExtension('market.popup-install')).then(({
-					PopupInstall
-				}) => {
-					this.popupInstallComponent = ui_vue3.markRaw(PopupInstall);
-					return ui_vue3.nextTick();
-				}).then(() => this.showInstallPopup(isUpdate)).catch(() => {
-					this.showError(this.$Bitrix.Loc.getMessage('MARKET_INSTALL_POPUP_LOAD_ERROR'));
-				}).finally(() => {
-					popupInstallLoadingPromise = null;
-				});
-				return popupInstallLoadingPromise;
-			},
-			...ui_vue3_pinia.mapActions(market_installStore.marketInstallState, ['showInstallPopup', 'prepareInstallContext', 'showError']),
+			...ui_vue3_pinia.mapActions(market_installStore.marketInstallState, ['showInstallPopup', 'setAppInfo']),
 			...ui_vue3_pinia.mapActions(market_uninstallStore.marketUninstallState, ['deleteAction', 'setDeleteActionInfo'])
 		},
 		template: `
@@ -438,9 +417,8 @@ this.BX = this.BX || {};
 		</template>
 		<div v-if="$parent.isInstalledList">
 			<div style="display: none">
-				<component
-					:is="popupInstallComponent"
-					v-if="popupInstallComponent && item.BUTTONS.UPDATE === 'Y'"
+				<PopupInstall
+					v-if="item.BUTTONS.UPDATE === 'Y'"
 					:appInfo="item"
 					:licenseInfo="item.LICENSE"
 				/>
@@ -457,4 +435,4 @@ this.BX = this.BX || {};
 
 	exports.ListItem = ListItem;
 
-})(this.BX.Market = this.BX.Market || {}, BX.Market, BX.Vue3.Pinia, BX.Market, BX.Market, BX.Market, BX.UI.IconSet, BX.Main, BX.Market, BX, BX.Vue3);
+})(this.BX.Market = this.BX.Market || {}, BX.Market, BX.Market, BX.Vue3.Pinia, BX.Market, BX.Market, BX.Market, BX.UI.IconSet, BX.Main, BX.Market, BX);

@@ -15,7 +15,6 @@ use Bitrix\Tasks\Integration\IMConnector;
 use Bitrix\Tasks\Integration\Intranet;
 use Bitrix\Tasks\Integration\Mail;
 use Bitrix\Tasks\Integration\Replica;
-use Bitrix\Tasks\V2\Internal\DI\Container;
 
 final class User
 {
@@ -650,17 +649,34 @@ final class User
 
 	public static function getAbsences(Main\Type\DateTime $from, Main\Type\DateTime $to, int ...$userIds): array
 	{
-		$absenceService = Container::getInstance()->getAbsenceService();
-		$usersAbsence = $absenceService->getAbsenceDataPerUser($userIds, $from, $to);
+		if (!Loader::includeModule('intranet'))
+		{
+			return [];
+		}
+
+		$usersAbsence = \CIntranetUtils::GetAbsenceData([
+			'USERS' => $userIds,
+			'DATE_START' => $from,
+			'DATE_FINISH' => $to,
+			'PER_USER' => true,
+		]);
 
 		$result = [];
-		foreach ($usersAbsence as $userId => $absenceCollection)
+		foreach ($usersAbsence as $userId => $absenceData)
 		{
-			foreach ($absenceCollection as $absence)
+			foreach ($absenceData as $event)
 			{
+				$from = Main\Type\DateTime::tryParse($event['DATE_FROM'] ?? '');
+				$to = Main\Type\DateTime::tryParse($event['DATE_TO'] ?? '');
+
+				if (null === $from || null === $to)
+				{
+					continue;
+				}
+
 				$result[$userId][] = [
-					'from' => $absence->dateTimeFrom,
-					'to' => $absence->dateTimeTo,
+					'from' => $from,
+					'to' => $to,
 				];
 			}
 		}
@@ -688,49 +704,52 @@ final class User
 		$dateNow = ConvertTimeStamp(false, 'SHORT');
 		$dateTimeNow = MakeTimeStamp(ConvertTimeStamp(false, 'FULL'));
 
-		$absenceService = Container::getInstance()->getAbsenceService();
-		$dateTimeFrom = Main\Type\DateTime::createFromTimestamp(MakeTimeStamp($dateNow));
-		$dateTimeTo = Main\Type\DateTime::createFromTimestamp(MakeTimeStamp($dateNow));
+		$absenceData = \CIntranetUtils::GetAbsenceData([
+			'USERS' => $realUserIds,
+			'DATE_START' => $dateNow,
+			'DATE_FINISH' => $dateNow,
+			'PER_USER' => false,
+		]);
 
-		$absenceData = $absenceService->getAbsenceData($realUserIds, $dateTimeFrom, $dateTimeTo);
-
-		if ($absenceData->isEmpty())
+		if (empty($absenceData))
 		{
 			return [];
 		}
 
 		$list = [];
-		$userIds = [];
-		foreach ($absenceData as $dto)
+		$userNames = static::getUserName(array_column($absenceData, 'USER_ID'));
+
+		foreach ($absenceData as $item)
 		{
-			$userIds[$dto->userId] = true;
-		}
+			if (array_key_exists('DATE_ACTIVE_FROM', $item) && array_key_exists('DATE_ACTIVE_TO', $item))
+			{
+				$absenceFrom = MakeTimeStamp($item['DATE_ACTIVE_FROM']);
+				$absenceTo = MakeTimeStamp($item['DATE_ACTIVE_TO']);
+			}
+			else
+			{
+				$absenceFrom = MakeTimeStamp($item['DATE_FROM']);
+				$absenceTo = MakeTimeStamp($item['DATE_TO']);
+			}
 
-		$userNames = static::getUserName(array_keys($userIds));
-
-		foreach ($absenceData as $dto)
-		{
-			$absenceFrom = $dto->dateTimeFrom->getTimestamp();
-			$absenceTo = $dto->dateTimeTo->getTimestamp();
-
-			$absenceEnd = (\CIntranetUtils::IsDateTime($absenceTo) ? $absenceTo : $absenceTo + 86399);
+			$absenceEnd = (\CIntranetUtils::IsDateTime($absenceTo)? $absenceTo : $absenceTo + 86399);
 
 			if ($absenceEnd > $dateTimeNow)
 			{
-				$absenceFromFormatted = UI::formatDateTime(
+				$absenceFrom = UI::formatDateTime(
 					$absenceFrom,
-					\CSite::GetDateFormat((\CIntranetUtils::IsDateTime($absenceFrom) ? 'FULL' : 'SHORT'))
+					\CSite::GetDateFormat((\CIntranetUtils::IsDateTime($absenceFrom)? 'FULL' : 'SHORT'))
 				);
-				$absenceToFormatted = UI::formatDateTime(
+				$absenceTo = UI::formatDateTime(
 					$absenceTo,
-					\CSite::GetDateFormat((\CIntranetUtils::IsDateTime($absenceTo) ? 'FULL' : 'SHORT'))
+					\CSite::GetDateFormat((\CIntranetUtils::IsDateTime($absenceTo)? 'FULL' : 'SHORT'))
 				);
 
-				$list[] = GetMessageJS('TASKS_WARNING_RESPONSIBLE_IS_ABSENCE', [
-					'#FORMATTED_USER_NAME#' => htmlspecialcharsbx($userNames[$dto->userId]),
-					'#DATE_FROM#' => $absenceFromFormatted,
-					'#DATE_TO#' => $absenceToFormatted,
-					'#ABSCENCE_REASON#' => htmlspecialcharsbx($dto->name),
+				$list[]= GetMessageJS('TASKS_WARNING_RESPONSIBLE_IS_ABSENCE', [
+					'#FORMATTED_USER_NAME#' => htmlspecialcharsbx($userNames[$item['USER_ID']]),
+					'#DATE_FROM#' => $absenceFrom,
+					'#DATE_TO#' => $absenceTo,
+					'#ABSCENCE_REASON#' => htmlspecialcharsbx($item['NAME']),
 				]);
 			}
 		}

@@ -1,0 +1,2 @@
+<?php
+$MESS["SELECTOR_COMPONENT_TITLE_ELEMENT"] = "รายการ CRM";

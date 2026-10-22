@@ -25,7 +25,6 @@ $MESS["MAIL_OPTIONS_SAVE_ATTACHMENTS"] = "Dateianhang speichern:";
 $MESS["MAIL_OPTIONS_SAVE_SRC"] = "Originalen Nachrichtentext speichern:";
 $MESS["MAIL_OPTIONS_SYNC_OLD_LIMIT"] = "Limit fürs E-Mail-Speichern in Tagen (0 - unbegrenzt)";
 $MESS["MAIL_OPTIONS_TIMEOUT"] = "Zeitüberschreitung der Verbindung:";
-$MESS['MAIL_OPTIONS_UNLIMITED_MAIL_SYNC_PERIOD'] = 'Synchronisierung des gesamten E-Mail-Verlaufs erlauben';
 $MESS["MAIL_OPT_CONFIRM"] = "Die aktuelle Befehlszeile wurde nicht gespeichert. Server mit der alten Befehlszeile ausführen?";
 $MESS["MAIL_OPT_ERR"] = "Fehler:";
 $MESS["MAIL_OPT_ERR_CON"] = "Verbindungsfehler.";

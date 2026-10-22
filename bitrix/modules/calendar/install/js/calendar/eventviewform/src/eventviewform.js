@@ -491,14 +491,6 @@ export class EventViewForm
 			alwaysBlue: true,
 		});
 
-		if (Type.isDate(this.entry.from))
-		{
-			this.planner.currentFromDate = new Date(this.entry.from.getTime());
-			this.planner.currentToDate = this.entry.isLongWithTime()
-				? new Date(this.entry.from.getTime())
-				: new Date(this.entry.to.getTime());
-		}
-
 		this.planner.show();
 		this.planner.showLoader();
 		this.planner.setEntriesCount(this.attendees.length);
@@ -663,8 +655,7 @@ export class EventViewForm
 							}
 
 							EventEmitter.emit(`MeetingStatusControl_${uid}:onSetStatus`, event);
-						})
-						.catch(() => {});
+						});
 				}
 			});
 		}
@@ -851,7 +842,7 @@ export class EventViewForm
 			(response) => {
 				if (top.window.BXIM && response.data && response.data.chatId)
 				{
-					top.window.BXIM.openMessenger(`chat${parseInt(response.data.chatId, 10)}`);
+					top.BXIM.openMessenger(`chat${parseInt(response.data.chatId, 10)}`);
 
 					return null;
 				}
@@ -861,8 +852,6 @@ export class EventViewForm
 				return null;
 			},
 			(response) => {
-				console.error(response);
-
 				alert(Loc.getMessage('EC_CONFERENCE_ERROR'));
 
 				return null;

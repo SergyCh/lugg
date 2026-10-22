@@ -3,10 +3,8 @@
  */
 jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 	const { Feature: MobileFeature } = require('feature');
-	const { Type } = require('type');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { NativeFeatureWrapper } = require('im/messenger/lib/src/native-feature');
-	const { NativeFeatureName, UserType } = require('im/messenger/const');
 
 	const dynamicProperties = {
 		localStorageEnable: true,
@@ -176,11 +174,6 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return MessengerParams.getImFeatures().collabAvailable;
 		}
 
-		static get isCollabPreviewSourceAvailable()
-		{
-			return MessengerParams.getImFeatures().collabPreviewSourceEnabled;
-		}
-
 		static get isCollabCreationAvailable()
 		{
 			return MessengerParams.getImFeatures().collabCreationAvailable;
@@ -215,55 +208,6 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 		{
 			return Feature.isBitrixGptV2Available
 				&& Feature.nativeFeature.isFeatureEnabled('bitrix_gpt_brand_v1');
-		}
-
-		static get isBitrixGptStopGenerationAvailable()
-		{
-			return MessengerParams.getImFeatures().isBitrixGptStopGenerationAvailable === true;
-		}
-
-		/**
-		 * Native capability for the send button stop state: the native 'chat_send_button_v2'
-		 * feature exposes the DSButton state methods (setSendButton / setSendButtonState /
-		 * setSendButtonToForcedState) used to drive the stop button.
-		 *
-		 * @return {boolean}
-		 */
-		static get isNativeStopSendButtonSupported()
-		{
-			return Feature.nativeFeature.isFeatureEnabled('chat_send_button_v2');
-		}
-
-		/**
-		 * Stop state of the send button during an active BitrixGPT generation.
-		 *
-		 * Double-gating (same as isReplyWithMediaAvailable):
-		 *   - server flag isBitrixGptStopGenerationAvailable from getImFeatures()
-		 *     (backend IM_FEATURES snapshot);
-		 *   - native capability isNativeStopSendButtonSupported (send button stop state support).
-		 */
-		static get isStopGenerationAvailable()
-		{
-			return Feature.isBitrixGptStopGenerationAvailable
-				&& Feature.isNativeStopSendButtonSupported;
-		}
-
-		/**
-		 * Native capability for the AI glow animation applied to the copilot message bubble.
-		 * Gated by the native 'chat_ai_glow_animation' feature; the JS side only mirrors the
-		 * flag so the aiAnimation channel is not filled when the native glow is unavailable.
-		 *
-		 * @return {boolean}
-		 */
-		static get isBitrixGptAiGlowAnimationEnabled()
-		{
-			return Feature.nativeFeature?.isFeatureEnabled('chat_ai_glow_animation') ?? false;
-		}
-
-		static get isAvatarRadialGradientEnabled()
-		{
-			return Feature.isBitrixGptV2Available
-				&& Feature.nativeFeature?.isFeatureEnabled('avatar_radial_gradient');
 		}
 
 		static showUnsupportedWidget(options = {}, parentWidget = PageManager)
@@ -358,59 +302,6 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			);
 		}
 
-		/**
-		 * CAP-01: Reply with any media type (files, images, video notes, etc.).
-		 *
-		 * Gates the file/media reply path: when false, media is sent without reply_id (degradation),
-		 * and reply-with-media menu scenarios are hidden.
-		 * Regular text/sticker reply is NOT affected.
-		 *
-		 * Requires both:
-		 *   - CAP-01 native flag 'chat_reply_with_media' — native build support for media reply link.
-		 *   - Server FEAT-01 flag isReplyWithMediaAvailable from getImFeatures()
-		 *     (backend Option im/reply_with_media_available).
-		 *
-		 * Double-gating: old native builds without 'chat_reply_with_media' return false even when
-		 * the server FEAT-01 flag is enabled, preventing broken reply link on legacy clients.
-		 */
-		static get isReplyWithMediaAvailable()
-		{
-			return (
-				Feature.nativeFeature.isFeatureEnabled('chat_reply_with_media')
-				&& MessengerParams.getImFeatures().isReplyWithMediaAvailable === true
-			);
-		}
-
-		static get isAddToChatPopupAvailable()
-		{
-			return MessengerParams.getImFeatures().isAddToChatPopupAvailable === true;
-		}
-
-		static get isChatBotCommandsAvailable()
-		{
-			// im.v2.Chat.Command.list is not in the guest controller allowlist, so a guest gets
-			// neither the panel nor the "/" button: the request could only fail with ACCESS_DENIED
-			if (MessengerParams.getUserInfo()?.type === UserType.guest)
-			{
-				return false;
-			}
-
-			return MessengerParams.getImFeatures().isChatBotCommandsAvailable === true;
-		}
-
-		static get isChatBotCommandsButtonAvailable()
-		{
-			return (
-				Feature.nativeFeature.isFeatureEnabled('chat_input_buttons')
-				&& Feature.isChatBotCommandsAvailable
-			);
-		}
-
-		static get isChatMentionEmptyStateAvailable()
-		{
-			return Feature.nativeFeature.isFeatureEnabled('chat_mention_empty_state');
-		}
-
 		static get isPinPanelNewAPIAvailable()
 		{
 			return Application.getApiVersion() >= 60 && Feature.nativeFeature.isFeatureEnabled('chat-multi-pin');
@@ -441,11 +332,6 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return Feature.nativeFeature.isFeatureEnabled('chat-recent-like');
 		}
 
-		static get isRecentContextMenuSupported()
-		{
-			return Feature.nativeFeature.isFeatureEnabled('chat_recent_context_menu');
-		}
-
 		static get isAsyncRecentOperationsAvailable()
 		{
 			return Feature.nativeFeature.isFeatureEnabled('listwidget-api-v1');
@@ -470,16 +356,6 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 		static get isNotifyPanelAvailable()
 		{
 			return Feature.nativeFeature.isFeatureEnabled('chat_notify_panel');
-		}
-
-		static get isAiTaskPanelSupported()
-		{
-			return Feature.nativeFeature.isFeatureEnabled('bitrix_gpt_brand_v1');
-		}
-
-		static get isChatActionPanelMoreSupported()
-		{
-			return Feature.nativeFeature?.isFeatureEnabled('chat_action_panel_more') ?? false;
 		}
 
 		static get isTabsWidgetApiV2Supported()
@@ -523,29 +399,12 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 				&& MessengerParams.getImFeatures().videoNoteTranscriptionAvailable;
 		}
 
-		// A build without the native part ignores the rate field, draws no control and sends no
-		// event, so the portal option is the only gate and no capability key is needed
-		static get isVideoNotePlaybackRateAvailable()
-		{
-			return MessengerParams.isVideoNotePlaybackRateAvailable();
-		}
-
 		/**
 		 * @desc If available, means (animations, methods, sizes, and multiple states) are available for chat.
 		 */
 		static get isChatReactionV2NativeSupported()
 		{
 			return Feature.nativeFeature.isFeatureEnabled('chat_reaction_v2');
-		}
-
-		/**
-		 * @desc If available, the native side supports the configurable main (quick) reaction:
-		 * the settings entry, the primary-first quick row/picker and the native double-tap
-		 * drawing (setPrimaryReaction). Purely native. There is no server flag.
-		 */
-		static get isDefaultReactionAvailable()
-		{
-			return Feature.nativeFeature?.isFeatureEnabled('chat_primary_reaction') ?? false;
 		}
 
 		/**
@@ -592,13 +451,14 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 
 		static get isCopilotReasoningAvailable()
 		{
-			return this.isAssistantButtonsSupported;
+			return MessengerParams.getImFeatures().isCopilotReasoningAvailable && this.isAssistantButtonsSupported;
 		}
 
 		static get isAiAssistantMCPSelectorAvailable()
 		{
 			return this.isAssistantButtonsSupported
-				&& MessengerParams.getImFeatures().aiAssistantMcpSelectorAvailable;
+				&& MessengerParams.getImFeatures().aiAssistantMcpSelectorAvailable
+				&& MessengerParams.isAiAssistantMcpSelectorAvailable();
 		}
 
 		static get isMarkdownParserEnabled()
@@ -626,11 +486,6 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return MessengerParams.isAutoTasksEnabled();
 		}
 
-		static get isAiTaskCreationFromMessagesAvailable()
-		{
-			return MessengerParams.getImFeatures().isAiTaskCreationFromMessagesAvailable === true;
-		}
-
 		static get isAttachPickerForBitrixGPTAvailable()
 		{
 			return MessengerParams.getImFeatures().isCopilotFileUploadAvailable;
@@ -641,64 +496,19 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return MessengerParams.getTasksRecentListAvailable();
 		}
 
-		static get isAiAssistantFeedbackAvailable()
-		{
-			return MessengerParams.getImFeatures().isAiAssistantFeedbackAvailable;
-		}
-
-		static get isAiAssistantRegenerateAvailable()
-		{
-			return MessengerParams.getImFeatures().isAiAssistantRegenerateAvailable;
-		}
-
-		static get isCopilotDraftChatAvailable()
-		{
-			return MessengerParams.getImFeatures().isCopilotDraftChatAvailable;
-		}
-
 		static get isCopilotMCPButtonAvailable()
 		{
-			return MessengerParams.getImFeatures().aiAssistantMcpSelectorAvailable;
+			return MessengerParams.getCopilotMCPButtonAvailable();
 		}
 
 		static get isSearchModeButtonAvailable()
 		{
-			const features = MessengerParams.getImFeatures();
-
-			return features.isCopilotForceSearchAvailable
-				&& features.isCopilotWebSearchEnabledByAdmin;
+			return MessengerParams.getSearchModeButtonAvailable();
 		}
 
 		static get isAgentButtonAvailable()
 		{
-			return MessengerParams.getImFeatures().isAiAssistantAgentModeAvailable;
-		}
-
-		static get isAssistantMarketButtonAvailable()
-		{
-			return this.isAssistantButtonsSupported
-				&& Feature.nativeFeature?.isFeatureEnabled('chat_mention_actions')
-				&& MessengerParams.isMarketAvailable();
-		}
-
-		static get isVibecodeButtonAvailable()
-		{
-			return MessengerParams.getVibecodeButtonAvailable();
-		}
-
-		static get isVibecodeRecentActionAvailable()
-		{
-			return MessengerParams.isVibecodeRecentActionAvailable();
-		}
-
-		static get isVibecodeNewAppsBadgeAvailable()
-		{
-			return MessengerParams.isVibecodeNewAppsBadgeAvailable();
-		}
-
-		static get isVibecodeAppChatSendPermissionAvailable()
-		{
-			return MessengerParams.isVibecodeAppChatSendPermissionAvailable();
+			return MessengerParams.getAgentButtonAvailable();
 		}
 
 		static get isNativeStickerMessageSupported()
@@ -711,14 +521,15 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return Feature.nativeFeature?.isFeatureEnabled('ws_empty_filter') ?? false;
 		}
 
-		static get isWelcomeScreenLayoutComponentSupported()
+		static get isRecentFilterAvailable()
 		{
-			return Feature.nativeFeature?.isFeatureEnabled('welcome_screen_layout_component') ?? false;
+			return MessengerParams.isRecentFilterAvailable();
 		}
 
 		static get isAddingUserByMentionAvailable()
 		{
-			return Feature.nativeFeature?.isFeatureEnabled('chat_mention_actions');
+			return MessengerParams.getImFeatures().isAddingUserByMentionAvailable
+			&& Feature.nativeFeature?.isFeatureEnabled('chat_mention_actions');
 		}
 
 		static get isBannerButtonNewlineSupported()
@@ -731,29 +542,14 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return Feature.nativeFeature?.isFeatureEnabled('footnote_message_id') ?? false;
 		}
 
-		static get isBlockMessageAvailable()
+		static get isBuilderMessageAvailable()
 		{
-			return this.isBlockMessageSupported;
+			return MessengerParams.getImFeatures().isMessageBuilderAvailable && this.isBuilderMessageSupported;
 		}
 
-		static get isBlockMessageSupported()
+		static get isBuilderMessageSupported()
 		{
 			return Feature.nativeFeature.isFeatureEnabled('chat_builder');
-		}
-
-		/**
-		 * Server FEAT flag isMessageFormBlockAvailable from getImFeatures()
-		 * (backend Option im/message_form_block_available, default off).
-		 *
-		 * Defensive client gate for the interactive form block: when false, mobile must not
-		 * treat a `form` block element as supported and renders it through the unsupported-block
-		 * path (see BlockMessage#gateUnsupportedFormBlock). The block message itself is already
-		 * capability-gated by isBlockMessageAvailable (native 'chat_builder'); the form has no
-		 * dedicated native capability, so no extra native flag is combined here.
-		 */
-		static get isMessageFormBlockAvailable()
-		{
-			return MessengerParams.getImFeatures().isMessageFormBlockAvailable === true;
 		}
 
 		static get isCopilotAnimatedScrollSupported()
@@ -789,39 +585,19 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return Feature.isChatDialogExpandingQuoteSupported;
 		}
 
-		static get isChatWithGuestsAvailable()
-		{
-			return MessengerParams.getImFeatures().isChatWithGuestsAvailable;
-		}
-
 		static get isNestedChatAvailable()
 		{
 			return MessengerParams.getImFeatures().isNestedChatAvailable;
 		}
 
-		static get isMessageActionsSupported()
+		static get isExternalChatMessageForwardingAvailable()
 		{
-			return Feature.nativeFeature?.isFeatureEnabled('chat_message_actions_v1') ?? false;
+			return MessengerParams.isExternalChatMessageForwardingAvailable();
 		}
 
 		static get isSystemMessageStyleSupported()
 		{
 			return Feature.nativeFeature?.isFeatureEnabled('chat_additional_styles') ?? false;
-		}
-
-		static get isRecentMultiBadgeAvailable()
-		{
-			return Feature.nativeFeature.isFeatureEnabled('chat_recent_multi_badge');
-		}
-
-		static get isRecentItemButtonAvailable()
-		{
-			return Feature.nativeFeature.isFeatureEnabled(NativeFeatureName.chatRecentItemButton);
-		}
-
-		static get isChatRecentSubtitleAvatarSupported()
-		{
-			return Feature.nativeFeature.isFeatureEnabled('chat_recent_subtitle_avatar');
 		}
 
 		static get isChatFoldersAvailable()
@@ -831,17 +607,9 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 				return false;
 			}
 
-			if (MessengerParams.getUserInfo()?.type === UserType.guest)
-			{
-				return false;
-			}
-
-			return Feature.isTabsWidgetApiV3Supported;
-		}
-
-		static get isAttachChatToProjectAvailable()
-		{
-			return MessengerParams.getImFeatures().isAttachChatToProjectAvailable === true;
+			return MessengerParams.getImFeatures().isChatFoldersAvailable === true
+				&& Feature.isTabsWidgetApiV3Supported
+			;
 		}
 	}
 

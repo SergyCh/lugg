@@ -31,12 +31,11 @@ return [
 	'js' => 'dist/mobile-popup.bundle.js',
 	'rel' => [
 		'main.core',
-		'main.core.events',
 		'main.popup',
-		'ui.analytics',
-		'ui.auto-launch',
-		'ui.banner-dispatcher',
+		'main.core.events',
 		'ui.buttons',
+		'ui.analytics',
+		'ui.banner-dispatcher',
 		'ui.fonts.montserrat',
 	],
 	'settings' => [

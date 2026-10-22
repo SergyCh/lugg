@@ -78,44 +78,19 @@ $splitButton = new SplitButton([
 	],
 ]);
 $splitButton->addAttribute('id', 'tasks-buttonAdd');
-$splitButton->getMainButton()->addAttribute('data-testid', 'tasks-filter-create-btn');
-$splitButton->getMenuButton()
-	->addAttribute('id', 'tasks-popupMenuAdd')
-	->addAttribute('data-testid', 'tasks-filter-create-menu-btn')
-	->addAttribute('aria-label', Loc::getMessage('TASKS_FILTER_ADD_MENU_ARIA_LABEL'))
-	->addAttribute('aria-haspopup', 'menu')
-	->addAttribute('aria-expanded', 'false')
-;
+$splitButton->getMenuButton()->addAttribute('id', 'tasks-popupMenuAdd');
 Toolbar::addButton($splitButton, ButtonLocation::AFTER_TITLE);
 
 if (!$arResult['IS_SCRUM_PROJECT'])
 {
-	$selectedRoleName = $arResult['roles']['selectedRoleName'] ?? Loc::getMessage('TASKS_ALL_ROLES');
-	$rolesCounter = $arResult['roles']['totalCounter'] ?? null;
-
 	$rolesButton = (new Buttons\Button())
-		->setText($selectedRoleName)
+		->setText($arResult['roles']['selectedRoleName'] ?? Loc::getMessage('TASKS_ALL_ROLES'))
 		->setCollapsedIcon(Buttons\Icon::TWO_PERSONS)
-		->setCounter($rolesCounter)
+		->setCounter($arResult['roles']['totalCounter'])
 		->setStyle(Buttons\AirButtonStyle::OUTLINE)
 		->setDropdown()
 		->addAttribute('id', 'tasks-buttonRoles')
-		->addAttribute('data-testid', 'tasks-filter-roles-btn')
-		->addAttribute('aria-haspopup', 'dialog')
-		->addAttribute('aria-expanded', 'false')
 	;
-
-	if (!empty($rolesCounter))
-	{
-		$rolesButton->addAttribute(
-			'aria-label',
-			Loc::getMessage('TASKS_FILTER_ROLES_BTN_ARIA_LABEL', [
-				'#ROLE#' => $selectedRoleName,
-				'#COUNT#' => $rolesCounter,
-			])
-		);
-	}
-
 	Toolbar::addButton($rolesButton, ButtonLocation::AFTER_TITLE);
 }
 
@@ -175,7 +150,6 @@ if (!$arResult['IS_SCRUM_PROJECT'])
 				multiple: false,
 				enableSearch: true,
 				dropdownMode: true,
-				ariaLabel: '<?= GetMessageJS('TASKS_FILTER_TEMPLATE_DIALOG_ARIA_LABEL') ?>',
 				entities: [
 					{
 						id: EntitySelectorEntity.TemplateCommon,
@@ -198,8 +172,7 @@ if (!$arResult['IS_SCRUM_PROJECT'])
 					},
 				},
 				popupOptions: {
-					focusTrap: true,
-					className: 'popup-window_entity-picker-no-check tasks-interface-filter-popup-adaptive',
+					className: 'popup-window_entity-picker-no-check',
 					events: {
 						onClose: () => {
 							if (intervalAutoHideWorkaround)
@@ -212,7 +185,6 @@ if (!$arResult['IS_SCRUM_PROJECT'])
 				},
 			});
 
-			dialogTemplate.getPopup().getPopupContainer().setAttribute('aria-modal', 'true');
 			dialogTemplate.showTo(openerElement);
 
 			// TODO: if maybe one day we get entity selector without restriction on
@@ -304,10 +276,6 @@ if (!$arResult['IS_SCRUM_PROJECT'])
 			closeByEsc: true,
 			offsetLeft: -15,
 			offsetTop: 5,
-			events: {
-				onShow: () => createButtonExtra.setAttribute('aria-expanded', 'true'),
-				onClose: () => createButtonExtra.setAttribute('aria-expanded', 'false'),
-			},
 		});
 
 		BX.bind(createButtonExtra, 'click', () => {

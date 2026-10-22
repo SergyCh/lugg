@@ -119,21 +119,6 @@ class HiddenStorage
 			: [];
 	}
 
-	public function getOrCreateFolder(string $folderCode): ?Folder
-	{
-		if (!isset($this->storage))
-		{
-			return null;
-		}
-
-		if (!$this->storage->canAdd($this->storage->getSecurityContext($this->userId)))
-		{
-			return null;
-		}
-
-		return $this->findOrCreateFolder($folderCode);
-	}
-
 	public function deleteFiles(array $fileIds): void
 	{
 		if (empty($fileIds))
@@ -185,12 +170,6 @@ class HiddenStorage
 			$sourceFile = (\Bitrix\Disk\File::load(['FILE_ID' => $fileId], ['STORAGE']));
 
 			if (!$sourceFile)
-			{
-				continue;
-			}
-
-			$securityContext = $sourceFile->getStorage()->getSecurityContext($this->userId);
-			if (!$sourceFile->canRead($securityContext))
 			{
 				continue;
 			}

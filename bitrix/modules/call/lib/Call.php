@@ -6,14 +6,11 @@ use Bitrix\Im\Dialog;
 use Bitrix\Im\Model\AliasTable;
 use Bitrix\Call\Model\CallTable;
 use Bitrix\Call\Model\CallUserTable;
-use Bitrix\Main\Application;
-use Bitrix\Main\EventManager;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Main\Event;
-use Bitrix\Main\ORM;
 use Bitrix\Main\UserTable;
 use Bitrix\Main\Web\JWT;
 use Bitrix\Main\Error;
@@ -53,7 +50,6 @@ class Call
 	protected int $scheme;
 	protected $initiatorId;
 	protected ?int $actionUserId = null;
-	protected bool $silentFinish = false;
 	protected $isPublic = false;
 	protected $publicId;
 	protected $provider;
@@ -62,7 +58,6 @@ class Call
 	protected $parentId;
 	protected $parentUuid;
 	protected $state;
-	protected ?string $finishPrevState = null;
 	/** @var DateTime|null */
 	protected $startDate;
 	/** @var DateTime|null */
@@ -215,21 +210,6 @@ class Call
 	}
 
 	/**
-	 * Marks finish() as silent clean-up of a stuck call.
-	 * Integrations on state change (e.g. chat messages) should skip side effects.
-	 */
-	public function setSilentFinish(bool $silent = true): self
-	{
-		$this->silentFinish = $silent;
-		return $this;
-	}
-
-	public function isSilentFinish(): bool
-	{
-		return $this->silentFinish;
-	}
-
-	/**
 	 * @param int $userId
 	 * @return CallUser|null
 	 */
@@ -237,41 +217,6 @@ class Call
 	{
 		$this->loadUsers();
 		return isset($this->users[$userId]) ? $this->users[$userId] : null;
-	}
-
-	/**
-	 * Whether an empty invite list on a repeated invite is a legitimate "no one left to
-	 * call" no-op rather than an error. Returns true only when there is at least one
-	 * requested recipient and every requested id is already a participant of this call
-	 * AND in a terminal state (DECLINED / BUSY). Any other reason for an empty invite
-	 * list — empty / extranet-filtered input, invalid ids, or users that could not be
-	 * added (capacity) — is NOT terminal and must still surface the empty_users error.
-	 *
-	 * @param int[] $userIds requested recipient ids
-	 */
-	public function areAllRequestedUsersTerminal(array $userIds): bool
-	{
-		$userIds = array_values(array_unique(array_map('intval', $userIds)));
-		if ($userIds === [])
-		{
-			return false;
-		}
-
-		foreach ($userIds as $userId)
-		{
-			if ($userId <= 0)
-			{
-				return false;
-			}
-
-			$callUser = $this->getUser($userId);
-			if (!$callUser || !$callUser->isTerminalState())
-			{
-				return false;
-			}
-		}
-
-		return true;
 	}
 
 	/**
@@ -296,29 +241,11 @@ class Call
 
 	/**
 	 * Returns arrays of information about the users currently participating in the call.
-	 * @param int[] $users
 	 * @return array
 	 */
-	public function getUserData(array $users = []): array
+	public function getUserData(): array
 	{
-		$usersCount = count($users);
-		$usersById = array_flip($users);
-
-		if ($usersCount && isset($this->userData))
-		{
-			$intersection = array_intersect_key($this->userData, $usersById);
-			if ($usersCount !== count($intersection))
-			{
-				$usersWithoutData = array_diff_key($usersById, $intersection);
-				$userData = $this->prepareUserData(array_keys($usersWithoutData));
-				$this->userData = array_replace($this->userData, $userData);
-			}
-		}
-		elseif ($usersCount && !isset($this->userData))
-		{
-			$this->userData = $this->prepareUserData($users);
-		}
-		else
+		if (!isset($this->userData))
 		{
 			$this->userData = $this->prepareUserData($this->getUsers());
 		}
@@ -387,513 +314,37 @@ class Call
 	/**
 	 * Adds new user to the call.
 	 *
-	 * @deprecated prefer {@see self::addUsers()} for batches — avoids N per-user
-	 *             INSERTs and N per-user onUserAdd integration callbacks on the
-	 *             startCall hot path.
-	 *
 	 * @param int $newUserId
 	 * @return CallUser|null
 	 */
 	public function addUser($newUserId): ?CallUser
 	{
-		$newUserId = (int)$newUserId;
-		$added = $this->addUsers([$newUserId]);
-		if ($added === [])
-		{
-			$this->loadUsers();
-			return $this->users[$newUserId] ?? null;
-		}
-		return $this->users[$newUserId];
-	}
-
-	/**
-	 * Batched counterpart of {@see self::addUser()}.
-	 *
-	 * Inserts all missing users in a single SQL statement, then fires
-	 * associatedEntity->onUsersAdd once for the inserted subset. Respects
-	 * {@see self::getMaxUsers()} — the tail of the input is silently dropped
-	 * when the call is already at capacity.
-	 *
-	 * @param int[] $newUserIds
-	 * @return int[] users actually inserted (those already present or overflowing are excluded)
-	 */
-	public function addUsers(array $newUserIds): array
-	{
 		$this->loadUsers();
-
-		$toInsert = [];
-		foreach ($newUserIds as $id)
+		if ($this->users[$newUserId])
 		{
-			$id = (int)$id;
-			if ($id <= 0 || isset($this->users[$id]) || isset($toInsert[$id]))
-			{
-				continue;
-			}
-			$toInsert[$id] = true;
-		}
-		$toInsert = array_keys($toInsert);
-		if ($toInsert === [])
-		{
-			return [];
+			return $this->users[$newUserId];
 		}
 
-		$capacity = $this->getMaxUsers() - count($this->users);
-		if ($capacity <= 0)
+		if (count($this->users) >= $this->getMaxUsers())
 		{
-			return [];
-		}
-		if (count($toInsert) > $capacity)
-		{
-			$toInsert = array_slice($toInsert, 0, $capacity);
+			return null;
 		}
 
-		$this->bulkInsertCallUsers($toInsert, CallUser::STATE_IDLE);
-
-		foreach ($toInsert as $uid)
-		{
-			$this->users[$uid] = CallUser::create([
-				'CALL_ID' => $this->id,
-				'USER_ID' => $uid,
-				'STATE' => CallUser::STATE_IDLE,
-				'LAST_SEEN' => null,
-			]);
-		}
+		$this->users[$newUserId] = CallUser::create([
+			'CALL_ID' => $this->id,
+			'USER_ID' => $newUserId,
+			'STATE' => CallUser::STATE_IDLE,
+			'LAST_SEEN' => null
+		]);
+		$this->users[$newUserId]->save();
 		unset($this->userData);
 
 		if ($this->associatedEntity)
 		{
-			$this->associatedEntity->onUsersAdd($toInsert);
+			$this->associatedEntity->onUserAdd($newUserId);
 		}
 
-		return $toInsert;
-	}
-
-	/**
-	 * Single INSERT IGNORE for N (CALL_ID, USER_ID, STATE) rows.
-	 *
-	 * Portable across MySQL/PgSQL via {@see \Bitrix\Main\DB\SqlHelper::getInsertIgnore()}.
-	 * Mirrors the batch shape of ORM\Data\AddStrategy\InsertIgnore — avoids
-	 * DataManager::addMulti, which fires onBefore/after events per row and
-	 * has no ignore-on-conflict variant exposed.
-	 *
-	 * @internal Use {@see self::addUsers()} or higher-level helpers; this
-	 *           method only inserts rows and does NOT touch the in-memory
-	 *           $this->users map.
-	 *
-	 * @param int[] $userIds
-	 */
-	private function bulkInsertCallUsers(array $userIds, string $state): void
-	{
-		if ($userIds === [])
-		{
-			return;
-		}
-
-		$connection = Application::getConnection();
-		$sqlHelper = $connection->getSqlHelper();
-		$tableName = CallUserTable::getTableName();
-
-		$sharedColumns = null;
-		$sqlValues = [];
-		foreach ($userIds as $uid)
-		{
-			$row = [
-				'CALL_ID' => $this->id,
-				'USER_ID' => (int)$uid,
-				'STATE' => $state,
-				'LAST_SEEN' => null,
-			];
-			[$columns, $values] = $sqlHelper->prepareInsert($tableName, $row, true);
-			if ($sharedColumns === null)
-			{
-				$sharedColumns = $columns;
-			}
-			$sqlValues[] = '(' . implode(', ', $values) . ')';
-		}
-
-		$sql = $sqlHelper->getInsertIgnore(
-			$tableName,
-			' (' . implode(', ', $sharedColumns) . ')',
-			' VALUES ' . implode(', ', $sqlValues),
-		);
-		$connection->queryExecute($sql);
-	}
-
-	/**
-	 * Bulk-transitions multiple users to STATE_CALLING in one UPDATE.
-	 * STATE_CALLING transition:
-	 *   - sets STATE = 'calling' and refreshes LAST_SEEN to now()
-	 *   - skips users already in STATE_READY (they have answered)
-	 *   - fires OnCallUserStateChange per affected user so listeners (e.g.
-	 *
-	 * @param int[] $userIds
-	 * @return int[] users actually transitioned to CALLING
-	 */
-	public function markUsersCalling(array $userIds): array
-	{
-		$this->loadUsers();
-
-		$now = new DateTime();
-		$targets = [];
-		$oldStates = [];
-		foreach ($userIds as $uid)
-		{
-			$uid = (int)$uid;
-			$callUser = $this->users[$uid] ?? null;
-			if (!$callUser || $callUser->getState() === CallUser::STATE_READY)
-			{
-				continue;
-			}
-			$targets[] = $uid;
-			$oldStates[$uid] = $callUser->getState();
-		}
-		if ($targets === [])
-		{
-			return [];
-		}
-
-		$entity = CallUserTable::getEntity();
-		$connection = Application::getConnection();
-		$sqlHelper = $connection->getSqlHelper();
-		$tableName = CallUserTable::getTableName();
-
-		[$updateClause] = $sqlHelper->prepareUpdate($tableName, [
-			'STATE' => CallUser::STATE_CALLING,
-			'LAST_SEEN' => $now,
-		]);
-		$whereClause = ORM\Query\Query::buildFilterSql($entity, [
-			'=CALL_ID' => $this->id,
-			'@USER_ID' => $targets,
-			'!=STATE' => CallUser::STATE_READY,
-		]);
-
-		if ($updateClause === '' || $whereClause === '')
-		{
-			return [];
-		}
-
-		$connection->queryExecute("UPDATE {$tableName} SET {$updateClause} WHERE {$whereClause}");
-
-		// Race-with-answerAction guard
-		$transitioned = [];
-		$rows = CallUserTable::getList([
-			'select' => ['USER_ID'],
-			'filter' => [
-				'=CALL_ID' => $this->id,
-				'@USER_ID' => $targets,
-				'=STATE' => CallUser::STATE_CALLING,
-			],
-		])->fetchAll();
-		foreach ($rows as $row)
-		{
-			$transitioned[(int)$row['USER_ID']] = true;
-		}
-
-		// Collect state changes for deferred event dispatch
-		$changes = [];
-		$applied = [];
-		foreach ($targets as $uid)
-		{
-			if (!isset($transitioned[$uid]))
-			{
-				// !=STATE_READY filter, leave the in-memory CallUser as-is so it stays consistent with the DB
-				continue;
-			}
-
-			$this->users[$uid]->setFields([
-				'STATE' => CallUser::STATE_CALLING,
-				'LAST_SEEN' => $now,
-			]);
-			$applied[] = $uid;
-
-			// OnCallUserStateChange contract is "state actually changed":
-			// suppress for users whose snapshot already matches the target.
-			if ($oldStates[$uid] === CallUser::STATE_CALLING)
-			{
-				continue;
-			}
-
-			$changes[] = [
-				'callId' => $this->id,
-				'userId' => $uid,
-				'oldState' => $oldStates[$uid],
-				'newState' => CallUser::STATE_CALLING,
-			];
-		}
-
-		if ($changes !== [])
-		{
-			Application::getInstance()->addBackgroundJob([EventHandler::class, 'dispatchUserStateChangeEventsBatch'], [$changes]);
-		}
-
-		return $applied;
-	}
-
-	/**
-	 * Bulk transition to {@see CallUser::STATE_READY}: one UPDATE grouped by
-	 * the IS_MOBILE flag (1–2 statements vs N pairs of UPDATEs in the
-	 * legacy per-user path), in-memory mirroring, and one
-	 * `OnCallUserStateChange` event per affected user. Sets STATE='ready',
-	 * LAST_SEEN=NOW(), FIRST_JOINED=COALESCE(FIRST_JOINED, NOW()) so a user
-	 * who briefly drops and reconnects keeps the original join timestamp.
-	 *
-	 * Users absent from the in-memory roster (`getUser` returns null) are
-	 * silently skipped — they would no-op in the legacy path too.
-	 *
-	 * @param array<int, bool> $usersWithMobile [userId => isMobile]
-	 * @return int[] users actually transitioned
-	 */
-	public function setUsersStateReady(array $usersWithMobile): array
-	{
-		$this->loadUsers();
-
-		$now = new DateTime();
-		$mobileGroups = ['Y' => [], 'N' => []];
-		$mobileFlagByUid = [];
-		$oldStates = [];
-		$preservedFirstJoined = [];
-		foreach ($usersWithMobile as $uid => $isMobile)
-		{
-			$uid = (int)$uid;
-			$callUser = $this->users[$uid] ?? null;
-			if (!$callUser)
-			{
-				continue;
-			}
-			$flag = $isMobile ? 'Y' : 'N';
-			$mobileGroups[$flag][] = $uid;
-			$mobileFlagByUid[$uid] = $flag;
-			$oldStates[$uid] = $callUser->getState();
-			$preservedFirstJoined[$uid] = $callUser->getFirstJoined();
-		}
-		if ($mobileGroups['Y'] === [] && $mobileGroups['N'] === [])
-		{
-			return [];
-		}
-
-		$entity = CallUserTable::getEntity();
-		$connection = Application::getConnection();
-		$sqlHelper = $connection->getSqlHelper();
-		$tableName = CallUserTable::getTableName();
-		$nowSql = $sqlHelper->getCurrentDateTimeFunction();
-		$firstJoinedColumn = $sqlHelper->quote('FIRST_JOINED');
-
-		$transitioned = [];
-		foreach ($mobileGroups as $flag => $userIds)
-		{
-			if ($userIds === [])
-			{
-				continue;
-			}
-
-			[$updateClause] = $sqlHelper->prepareUpdate($tableName, [
-				'STATE' => CallUser::STATE_READY,
-				'LAST_SEEN' => $now,
-				'IS_MOBILE' => $flag,
-			]);
-			$updateClause .= ", {$firstJoinedColumn} = COALESCE({$firstJoinedColumn}, {$nowSql})";
-
-			$whereClause = ORM\Query\Query::buildFilterSql($entity, [
-				'=CALL_ID' => $this->id,
-				'@USER_ID' => $userIds,
-			]);
-			if ($updateClause === '' || $whereClause === '')
-			{
-				continue;
-			}
-
-			$connection->queryExecute("UPDATE {$tableName} SET {$updateClause} WHERE {$whereClause}");
-			array_push($transitioned, ...$userIds);
-		}
-		if ($transitioned === [])
-		{
-			return [];
-		}
-
-		$eventManager = EventManager::getInstance();
-		foreach ($transitioned as $uid)
-		{
-			$this->users[$uid]->setFields([
-				'STATE' => CallUser::STATE_READY,
-				'LAST_SEEN' => $now,
-				'FIRST_JOINED' => $preservedFirstJoined[$uid] ?: $now,
-				'IS_MOBILE' => $mobileFlagByUid[$uid],
-			]);
-
-			// OnCallUserStateChange contract is "state actually changed":
-			// reconnect of an already-READY peer refreshes LAST_SEEN/IS_MOBILE
-			// (intentional heartbeat) but does not warrant a state-change event.
-			if ($oldStates[$uid] === CallUser::STATE_READY)
-			{
-				continue;
-			}
-
-			$eventManager->send(new Event(
-				'im',
-				'OnCallUserStateChange',
-				[
-					'callId' => $this->id,
-					'userId' => $uid,
-					'oldState' => $oldStates[$uid],
-					'newState' => CallUser::STATE_READY,
-				],
-			));
-		}
-
-		return $transitioned;
-	}
-
-	/**
-	 * Bulk transition to {@see CallUser::STATE_IDLE}: one UPDATE, in-memory
-	 * mirroring, and one `OnCallUserStateChange` event per user. Used by
-	 * `userStatusAction` for `disconnectedUsers` instead of a per-user
-	 * `updateState` + `updateLastSeen` pair (2 ORM operations × N).
-	 *
-	 * @param int[] $userIds
-	 * @return int[] users actually transitioned
-	 */
-	public function setUsersStateIdle(array $userIds): array
-	{
-		$this->loadUsers();
-
-		$now = new DateTime();
-		$targets = [];
-		$oldStates = [];
-		foreach ($userIds as $uid)
-		{
-			$uid = (int)$uid;
-			$callUser = $this->users[$uid] ?? null;
-			if (!$callUser)
-			{
-				continue;
-			}
-			$targets[] = $uid;
-			$oldStates[$uid] = $callUser->getState();
-		}
-		if ($targets === [])
-		{
-			return [];
-		}
-
-		$entity = CallUserTable::getEntity();
-		$connection = Application::getConnection();
-		$sqlHelper = $connection->getSqlHelper();
-		$tableName = CallUserTable::getTableName();
-
-		[$updateClause] = $sqlHelper->prepareUpdate($tableName, [
-			'STATE' => CallUser::STATE_IDLE,
-			'LAST_SEEN' => $now,
-		]);
-		$whereClause = ORM\Query\Query::buildFilterSql($entity, [
-			'=CALL_ID' => $this->id,
-			'@USER_ID' => $targets,
-		]);
-
-		if ($updateClause === '' || $whereClause === '')
-		{
-			return [];
-		}
-
-		$connection->queryExecute("UPDATE {$tableName} SET {$updateClause} WHERE {$whereClause}");
-
-		$eventManager = EventManager::getInstance();
-		foreach ($targets as $uid)
-		{
-			$this->users[$uid]->setFields([
-				'STATE' => CallUser::STATE_IDLE,
-				'LAST_SEEN' => $now,
-			]);
-
-			// OnCallUserStateChange contract is "state actually changed":
-			// suppress for users whose snapshot already matches the target.
-			if ($oldStates[$uid] === CallUser::STATE_IDLE)
-			{
-				continue;
-			}
-
-			$eventManager->send(new Event(
-				'im',
-				'OnCallUserStateChange',
-				[
-					'callId' => $this->id,
-					'userId' => $uid,
-					'oldState' => $oldStates[$uid],
-					'newState' => CallUser::STATE_IDLE,
-				],
-			));
-		}
-
-		return $targets;
-	}
-
-	/**
-	 * Batched counterpart of {@see self::checkAccess()}. Users already on the
-	 * call's roster are accepted in O(1) via an in-memory flip; the rare
-	 * out-of-roster subset falls back to the per-user
-	 * `getAssociatedEntity()->checkAccess()` path.
-	 *
-	 * @param int[] $userIds
-	 * @return int[] subset of $userIds that have access (order preserved)
-	 */
-	public function checkAccessBatch(array $userIds): array
-	{
-		if ($userIds === [])
-		{
-			return [];
-		}
-
-		$members = array_flip(array_map('intval', $this->getUsers()));
-		$entity = $this->getAssociatedEntity();
-
-		$allowed = [];
-		foreach ($userIds as $uid)
-		{
-			$uid = (int)$uid;
-			if (isset($members[$uid]))
-			{
-				$allowed[] = $uid;
-				continue;
-			}
-			if ($entity?->checkAccess($uid))
-			{
-				$allowed[] = $uid;
-			}
-		}
-
-		return $allowed;
-	}
-
-	/**
-	 * Injects pre-fetched `b_call_user` rows into `$this->users` so a
-	 * subsequent {@see self::loadUsers()} short-circuits without hitting the
-	 * DB. Used by cache-rebuild paths (e.g. {@see \Bitrix\Call\Cache\ActiveCallsCache})
-	 * that already SELECTed every CallUser row in one batched query and want
-	 * the per-call instance to consume them without re-issuing per-call
-	 * SELECTs.
-	 *
-	 * Each row must follow the {@see CallUserTable::getList()} shape (USER_ID,
-	 * CALL_ID, STATE, LAST_SEEN, FIRST_JOINED, IS_MOBILE, SHARED_SCREEN,
-	 * RECORDED). Rows whose CALL_ID does not match this instance are
-	 * silently ignored — defends the rebuild path against accidentally
-	 * pushing rows from a different call into the bucket.
-	 *
-	 * @param array<int, array> $rows
-	 */
-	public function setPreloadedUsers(array $rows): self
-	{
-		$this->users = [];
-		foreach ($rows as $row)
-		{
-			$userId = (int)($row['USER_ID'] ?? 0);
-			$callId = (int)($row['CALL_ID'] ?? 0);
-			if ($userId <= 0 || ($callId !== 0 && $callId !== (int)$this->id))
-			{
-				continue;
-			}
-			$this->users[$userId] = CallUser::create($row);
-		}
-		unset($this->userData);
-		return $this;
+		return $this->users[$newUserId];
 	}
 
 	public function removeUser($userId): void
@@ -911,77 +362,24 @@ class Call
 	 * Call is considered active if it has at least:
 	 *  - one user in ready state
 	 *  - another user in ready or calling state
-	 *
-	 * @param bool $mustHaveLiveConversation
 	 * @return bool
 	 */
-	public function hasActiveUsers(bool $mustHaveLiveConversation = true): bool
+	public function hasActiveUsers(bool $strict = true): bool
 	{
 		$this->loadUsers();
 		$states = [];
-		$readyUserIds = [];
+
 		foreach ($this->users as $user)
 		{
 			$userState = $user->getState();
 			$states[$userState] = isset($states[$userState]) ? $states[$userState] + 1 : 1;
-			if ($userState === CallUser::STATE_READY)
-			{
-				$readyUserIds[] = $user->getUserId();
-			}
 		}
-
-		if (in_array($this->type, [static::TYPE_PERMANENT, static::TYPE_LANGE], true))
+		if (in_array($this->type, [static::TYPE_PERMANENT, static::TYPE_LANGE]) || !$strict)
 		{
-			$readyCount = $states[CallUser::STATE_READY] ?? 0;
-			if ($readyCount >= 2)
-			{
-				return true;
-			}
-
-			if ($readyCount !== 1)
-			{
-				return false;
-			}
-
-			// Exactly one READY user — keep the room alive only if they are
-			// privileged (initiator, chat owner / ADMIN, chat manager / MANAGER).
-			$roles = $this->getUserRoles($readyUserIds);
-			$userId = $readyUserIds[0];
-
-			return $userId === $this->initiatorId
-				|| in_array($roles[$userId] ?? null, ['ADMIN', 'MANAGER'], true);
+			return $states[CallUser::STATE_READY] >= 1;
 		}
 
-		if (!$mustHaveLiveConversation)
-		{
-			$ready = $states[CallUser::STATE_READY] ?? 0;
-			$calling = $states[CallUser::STATE_CALLING] ?? 0;
-			$unavailable = $states[CallUser::STATE_UNAVAILABLE] ?? 0;
-
-			return $ready >= 1 && ($ready + $calling + $unavailable >= 2);
-		}
-
-		return ($states[CallUser::STATE_READY] ?? 0) >= 2
-			|| (($states[CallUser::STATE_READY] ?? 0) >= 1 && ($states[CallUser::STATE_CALLING] ?? 0) >= 1);
-	}
-
-	/**
-	 * Returns true when at least one participant is in STATE_READY (i.e. the host
-	 * has already connected). Used by the guest join flow to decide whether a call
-	 * is worth joining without requiring the >=2 participants rule of hasActiveUsers.
-	 */
-	public function hasReadyUsers(): bool
-	{
-		$this->loadUsers();
-		foreach ($this->users as $user)
-		{
-			if ($user->getState() === CallUser::STATE_READY)
-			{
-				return true;
-			}
-		}
-
-		return false;
+		return $states[CallUser::STATE_READY] >= 2 || ($states[CallUser::STATE_READY] >= 1 && $states[CallUser::STATE_CALLING] >= 1);
 	}
 
 	//endregion
@@ -1047,85 +445,6 @@ class Call
 			return true;
 		}
 		return false;
-	}
-
-	/**
-	 * Closed-form membership probe: checks a single `(CALL_ID, USER_ID)` row in
-	 * `b_call_user` without materializing the whole roster via {@see self::loadUsers()}.
-	 *
-	 * @param int $userId Id of the user.
-	 * @return bool
-	 */
-	public function hasUserClosedForm(int $userId): bool
-	{
-		if ($userId <= 0)
-		{
-			return false;
-		}
-
-		// Already-materialized roster: answer from memory, no extra query.
-		if (is_array($this->users))
-		{
-			return isset($this->users[$userId]);
-		}
-
-		return CallUserTable::getRow([
-			'select' => ['USER_ID'],
-			'filter' => [
-				'=CALL_ID' => $this->getId(),
-				'=USER_ID' => $userId,
-			],
-		]) !== null;
-	}
-
-	/**
-	 * Closed-form counterpart of {@see self::checkAccess()} for a single user.
-	 *
-	 * Preserves the exact access semantics — "call member OR associated-entity
-	 * access" — but performs the membership check as a targeted single-row lookup
-	 * instead of loading the full roster. Use on read/access paths that only need
-	 * to authorize one user.
-	 *
-	 * @param int $userId Id of the user.
-	 * @return bool
-	 */
-	public function checkAccessClosedForm(int $userId): bool
-	{
-		if ($this->hasUserClosedForm($userId))
-		{
-			return true;
-		}
-
-		return (bool)($this->getAssociatedEntity()?->checkAccess($userId));
-	}
-
-	/**
-	 * Targeted single-user read without materializing the whole roster.
-	 * Mirrors how {@see self::loadUsers()} builds a CallUser from a full
-	 * `b_call_user` row, but fetches only the requested `(CALL_ID, USER_ID)` row.
-	 * Use on read paths (e.g. getUserState) that need one participant's state,
-	 * not the whole roster.
-	 *
-	 * @param int $userId Id of the user.
-	 * @return CallUser|null
-	 */
-	public function getUserClosedForm(int $userId): ?CallUser
-	{
-		// Already-materialized roster: reuse it, no extra query.
-		if (is_array($this->users))
-		{
-			return $this->users[$userId] ?? null;
-		}
-
-		$row = CallUserTable::getList([
-			'filter' => [
-				'=CALL_ID' => $this->getId(),
-				'=USER_ID' => $userId,
-			],
-			'limit' => 1,
-		])->fetch();
-
-		return $row ? CallUser::create($row) : null;
 	}
 
 	/**
@@ -1316,18 +635,14 @@ class Call
 		return $this;
 	}
 
-	/**
-	 * @deprecated Use {@see self::sendInviteUsers()} — it routes by scheme and keeps busy-filter parity across JWT and classic transports.
-	 */
-	public function inviteUsers(int $senderId, array $toUserIds, $isLegacyMobile, $video = false, $sendPush = true, bool $isRepeated = false): void
+	public function inviteUsers(int $senderId, array $toUserIds, $isLegacyMobile, $video = false, $sendPush = true): void
 	{
-		$this->sendInviteUsers(
-			senderId: $senderId,
-			toUserIds: $toUserIds,
-			isLegacyMobile: $isLegacyMobile,
-			video: $video,
-			sendPush: $sendPush,
-			isRepeated: $isRepeated,
+		$this->getSignaling()->sendInvite(
+			$senderId,
+			$toUserIds,
+			$isLegacyMobile,
+			$video,
+			$sendPush
 		);
 	}
 
@@ -1337,42 +652,20 @@ class Call
 		$isLegacyMobile,
 		$video = false,
 		$sendPush = true,
-		string $sendMode = Signaling::MODE_ALL,
-		bool $isRepeated = false,
-		?array $usersInOtherCalls = null
+		string $sendMode = Signaling::MODE_ALL
 	): void
 	{
-		$usersInOtherCalls ??= CallFactory::filterUsersInActiveCalls($toUserIds, $this->getId());
-
-		// Scheme routing keeps legacy classic web/desktop clients working —
-		// engine_legacy.js filters pull payload by SCHEME==classic and expects
-		// the legacy fields (publicIds/userData/users/invitedUsers). Switching
-		// classic calls to sendCallInviteBatch would silently drop incoming UI
-		// on those clients. Mobile push is busy-filtered in both branches now.
-		if ($this->scheme === self::SCHEME_JWT)
+		foreach ($toUserIds as $toUserId)
 		{
-			$this->getSignaling()->sendCallInviteBatch(
-				senderId: $senderId,
-				toUserIds: $toUserIds,
-				isLegacyMobile: $isLegacyMobile,
-				video: $video,
-				sendPush: $sendPush,
-				sendMode: $sendMode,
-				isRepeated: $isRepeated,
-				usersInOtherCalls: $usersInOtherCalls
+			$this->getSignaling()->sendCallInviteToUser(
+				$senderId,
+				$toUserId,
+				$isLegacyMobile,
+				$video,
+				$sendPush,
+				$sendMode
 			);
-			return;
 		}
-
-		$this->getSignaling()->sendInvite(
-			senderId: $senderId,
-			toUserIds: $toUserIds,
-			isLegacyMobile: $isLegacyMobile,
-			video: $video,
-			sendPush: $sendPush,
-			isRepeated: $isRepeated,
-			usersInOtherCalls: $usersInOtherCalls,
-		);
 	}
 
 	/**
@@ -1410,275 +703,36 @@ class Call
 		$this->endpoint = $endpoint;
 	}
 
-	/**
-	 * Facade preserved for every caller other than the finish controllers
-	 * (Recent cleanup, agents, CallController callbacks, sibling teardown in
-	 * terminateAllCallsInChat, onVoximplantConferenceFinished, ...).
-	 */
 	public function finish(): void
-	{
-		if ($this->commitFinish())
-		{
-			$this->finishSideEffects();
-		}
-	}
-
-	/**
-	 * Atomic FINISHED transition — the only work that must run under the
-	 * call_state lock. Sets endDate and flips STATE to FINISHED via
-	 * `UPDATE ... AND STATE != FINISHED`.
-	 *
-	 * @return bool true only when this call performed the transition; a
-	 *         concurrent finish that already committed returns false (no-op),
-	 *         guaranteeing exactly-once side effects. On a lost race the local
-	 *         endDate/state are re-synced from the persisted row so a serialized
-	 *         response never carries an uncommitted timestamp.
-	 */
-	public function commitFinish(): bool
 	{
 		if ($this->endDate instanceof DateTime)
 		{
-			return false;
+			return;
 		}
 
-		// Set endDate before the transition so the deferred onStateChange() and
-		// getCallDuration() (fired in finishSideEffects) read a populated value.
 		$this->endDate = new DateTime();
-		$prevState = $this->state;
 
-		// Atomic CAS ONLY — no entity side effect. commitFinish() runs under the
-		// call_state lock, so the heavy associatedEntity->onStateChange() (chat
-		// "call finished" message) is NOT fired here via updateState(); it is
-		// deferred to finishSideEffects() (off-lock). This mirrors updateState()'s
-		// pure DB CAS without its onStateChange() call.
-		if (!CallTable::updateState($this->getId(), static::STATE_FINISHED))
+		if ($this->updateState(static::STATE_FINISHED))
 		{
-			// Lost the race: a concurrent finish already committed FINISHED. Re-sync
-			// state/endDate from the persisted row so a caller serializing this
-			// object via toArray() reflects the winner's timestamp, not our local one.
-			// Rehydrate WITHOUT initCall() — it would re-fire onCallStarted for a
-			// classic/plain call (see loadWithoutInit()).
-			$freshCall = ($this->getId()) ? static::loadWithoutInit((int)$this->getId()) : null;
-			if ($freshCall instanceof self)
+			$this->loadUsers();
+			foreach ($this->users as $callUser)
 			{
-				$this->state = $freshCall->getState();
-				$this->endDate = $freshCall->getEndDate();
+				if ($callUser->getState() === CallUser::STATE_CALLING)
+				{
+					$callUser->updateState(CallUser::STATE_IDLE);
+				}
+
+				// so that the call gets into this user's call list
+				if ($callUser->getState() === CallUser::STATE_UNAVAILABLE)
+				{
+					$callUser->updateState(CallUser::STATE_UNAVAILABLE);
+				}
 			}
-			else
-			{
-				$this->endDate = null;
-			}
+			$this->getSignaling()->sendFinish();
+			$this->saveStat();
 
-			return false;
+			$this->fireCallFinishedEvent();
 		}
-
-		$this->state = static::STATE_FINISHED;
-		$this->finishPrevState = $prevState;
-
-		return true;
-	}
-
-	/**
-	 * Off-lock finish work. Runs strictly after commitFinish() has written the
-	 * FINISHED state, so every listener and background job observes a persisted
-	 * finished call. Delivery of sendFinish() stays synchronous but off-clock
-	 * (outside the lock); heavy stat aggregation and chat sibling teardown are
-	 * deferred to background jobs.
-	 */
-	public function finishSideEffects(): void
-	{
-		$controllerResult = $this->finishOnController();
-		if (!$controllerResult->isSuccess() && $this->getId())
-		{
-			// The room teardown on the media controller failed, but the call is already
-			// committed FINISHED — a repeat finish() takes the fast-path and never re-runs
-			// this teardown, so the room would leak. Re-attempt off-clock; finishCall() is
-			// keyed by UUID and idempotent, so the retry cannot double-finish.
-			Application::getInstance()->addBackgroundJob(
-				[static::class, 'runRetryFinishOnController'],
-				[(int)$this->getId()],
-				Application::JOB_PRIORITY_LOW,
-			);
-		}
-
-		$this->loadUsers();
-
-		// Deferred from commitFinish(): the entity state-change side effect (for a
-		// chat — the "call finished" IM message) is a heavy synchronous write and
-		// runs here, off the call_state lock. It must precede the CALLING→IDLE
-		// transitions below, because the message text depends on participants'
-		// finish-time states (e.g. PlainCall not-answered/declined).
-		if ($this->associatedEntity)
-		{
-			$this->associatedEntity->onStateChange(static::STATE_FINISHED, $this->finishPrevState);
-		}
-
-		$callingUserIds = [];
-		$unavailableUserIds = [];
-		foreach ($this->users as $callUser)
-		{
-			if ($callUser->getState() === CallUser::STATE_CALLING)
-			{
-				$callingUserIds[] = (int)$callUser->getUserId();
-			}
-			elseif ($callUser->getState() === CallUser::STATE_UNAVAILABLE)
-			{
-				$unavailableUserIds[] = (int)$callUser->getUserId();
-			}
-		}
-
-		$callId = $this->getId();
-
-		// Settle participant states in the DB BEFORE broadcasting finish: a client
-		// that receives the Call::finish Pull and immediately queries participant
-		// states must not observe still-ringing CALLING rows (the per-user path used
-		// to flip them before sendFinish()).
-		$transitionedCallingUserIds = [];
-		if ($callingUserIds !== [] && $callId)
-		{
-			// Compare-and-set on the source state: this runs off the call_state lock,
-			// so a concurrent decline/hangup/answer may have already moved a user to a
-			// terminal state — only flip rows still in CALLING, never clobber that.
-			// The returned ids are the users this UPDATE actually moved CALLING→IDLE.
-			$transitionedCallingUserIds = CallUserTable::transitionState(
-				$callId,
-				$callingUserIds,
-				CallUser::STATE_IDLE,
-				CallUser::STATE_CALLING,
-			);
-
-			// Keep the in-memory roster consistent with the bulk UPDATE above —
-			// only for the users actually transitioned.
-			foreach ($transitionedCallingUserIds as $callingUserId)
-			{
-				$this->users[$callingUserId]?->setStateInMemory(CallUser::STATE_IDLE);
-			}
-		}
-
-		$this->getSignaling()->sendFinish();
-
-		if ($callId)
-		{
-			Application::getInstance()->addBackgroundJob(
-				[static::class, 'runSaveStat'],
-				[$callId],
-				Application::JOB_PRIORITY_LOW,
-			);
-		}
-
-		// Replay OnCallUserStateChange off-clock for both finish cohorts in a single
-		// batch — both become a "missed" b_call_userlog row via CallLogService:
-		//   - CALLING→IDLE            — participants who were still ringing;
-		//   - UNAVAILABLE→UNAVAILABLE — participants who were never reached.
-		// Emit the 'calling:idle' change ONLY for users this finish actually moved
-		// CALLING→IDLE (transitionState return), not the whole pre-lock snapshot: a
-		// user concurrently answered (CALLING→READY→IDLE) would otherwise be logged
-		// as "missed" even though they were reached.
-		$changes = [];
-		foreach ($transitionedCallingUserIds as $callingUserId)
-		{
-			$changes[] = [
-				'callId' => $callId,
-				'userId' => $callingUserId,
-				'oldState' => CallUser::STATE_CALLING,
-				'newState' => CallUser::STATE_IDLE,
-			];
-		}
-		foreach ($unavailableUserIds as $unavailableUserId)
-		{
-			$changes[] = [
-				'callId' => $callId,
-				'userId' => $unavailableUserId,
-				'oldState' => CallUser::STATE_UNAVAILABLE,
-				'newState' => CallUser::STATE_UNAVAILABLE,
-			];
-		}
-
-		if ($changes !== [] && $callId)
-		{
-			Application::getInstance()->addBackgroundJob(
-				[EventHandler::class, 'dispatchUserStateChangeEventsBatch'],
-				[$changes],
-				Application::JOB_PRIORITY_NORMAL,
-			);
-		}
-
-		$this->fireCallFinishedEvent();
-	}
-
-	/**
-	 * Hook for provider-specific room teardown on the media controller. Returns the
-	 * teardown Result so finishSideEffects() can retry a failed controller call instead
-	 * of silently leaving the room open. The base call has no controller room.
-	 */
-	protected function finishOnController(): \Bitrix\Main\Result
-	{
-		return new \Bitrix\Main\Result();
-	}
-
-	/**
-	 * Background-job entry point: best-effort retry of the media-controller room teardown
-	 * when {@see self::finishOnController()} failed during finishSideEffects (e.g. the
-	 * controller was briefly unavailable). Because the committed FINISHED state makes a
-	 * repeat finish() take the fast-path — never re-running the teardown — the room would
-	 * otherwise leak. finishCall() is keyed by UUID and idempotent, so this retry cannot
-	 * double-finish. Runs after the response is flushed — must stay public static and accept
-	 * primitives only (no Call instance). A durable outbox with bounded retries is out of scope.
-	 *
-	 * @internal
-	 */
-	public static function runRetryFinishOnController(int $callId): void
-	{
-		if ($callId <= 0)
-		{
-			return;
-		}
-
-		$call = self::loadWithoutInit($callId);
-		if (!$call instanceof Call)
-		{
-			return;
-		}
-
-		$result = $call->finishOnController();
-		if (!$result->isSuccess())
-		{
-			// Still failing after the retry — surface it so a leaked controller room is
-			// observable in the log rather than silently lost (the original finding).
-			Application::getInstance()->getExceptionHandler()->writeToLog(
-				new \Bitrix\Main\SystemException(
-					'call: finishOnController retry failed for call ' . $callId . ': '
-					. implode('; ', $result->getErrorMessages())
-				)
-			);
-		}
-	}
-
-	/**
-	 * Background-job entry point for {@see self::saveStat()}. Runs after the
-	 * HTTP response is flushed — must stay public static and accept primitives
-	 * only (no Call instance), re-reading the call by id so the stats reflect
-	 * the persisted finished state.
-	 *
-	 * @internal
-	 */
-	public static function runSaveStat(int $callId): void
-	{
-		if ($callId <= 0)
-		{
-			return;
-		}
-
-		$call = self::loadWithoutInit($callId);
-		if (!$call instanceof Call)
-		{
-			return;
-		}
-
-		// Rehydration reconstructs the call without users; saveStat() needs
-		// $this->users to be an array (count()/iteration), so load them here.
-		$call->loadUsers();
-		$call->saveStat();
 	}
 
 	/**
@@ -1789,9 +843,9 @@ class Call
 	public function createChildCall(
 		string $newUuid,
 		string $entityId,
-		?string $newProvider = null,
-		?int $scheme = null,
-		?int $newInitiator = null,
+		string $newProvider = null,
+		int $scheme = null,
+		int $newInitiator = null,
 	): Call
 	{
 		$callFields = $this->toArray();
@@ -1900,7 +954,7 @@ class Call
 			{
 				$recorded = true;
 			}
-			if ($user->wasScreenShared())
+			if ($user->wasRecorded())
 			{
 				$screenShared = true;
 			}
@@ -1966,9 +1020,19 @@ class Call
 		AddEventToStatFile("im","im_call_finish", $this->id, $finishStatus, "status", 0);
 	}
 
+	public static function isFeedbackAllowed(): bool
+	{
+		if (Loader::includeModule('bitrix24'))
+		{
+			return \CBitrix24::getPortalZone() == 'ru';
+		}
+
+		return Option::get('call', 'allow_call_feedback', 'N') === 'Y';
+	}
+
 	public function getMaxUsers(): int
 	{
-		return Settings::getMaxParticipants();
+		return self::getMaxParticipants();
 	}
 
 	public function getLogToken(int $userId = 0, int $ttl = 3600) : string
@@ -1979,8 +1043,15 @@ class Call
 			return  '';
 		}
 
-		$portalId = parse_url(Library::getPortalPublicUrl(), PHP_URL_HOST);
-		if (empty($portalId))
+		if (Loader::includeModule("bitrix24") && defined('BX24_HOST_NAME'))
+		{
+			$portalId = BX24_HOST_NAME;
+		}
+		else if (defined('IM_CALL_LOG_HOST'))
+		{
+			$portalId = \IM_CALL_LOG_HOST;
+		}
+		else
 		{
 			return '';
 		}
@@ -2002,20 +1073,38 @@ class Call
 		);
 	}
 
-	/**
-	 * @deprecated use {@see \Bitrix\Call\Settings::getMaxParticipants} instead
-	 */
-	public static function getMaxParticipants(): int
+	public static function getLogService() : string
 	{
-		return Settings::getMaxParticipants();
+		return Option::get('call', 'call_log_service', '');
 	}
 
-	/**
-	 * @deprecated use {@see \Bitrix\Call\Settings::getMaxCallServerParticipants} instead
-	 */
+	public static function getMaxParticipants(): int
+	{
+		if (static::isCallServerEnabled())
+		{
+			return static::getMaxCallServerParticipants();
+		}
+
+		return (int)Option::get('call', 'turn_server_max_users');
+	}
+
 	public static function getMaxCallServerParticipants(): int
 	{
-		return Settings::getMaxCallServerParticipants();
+		if (Loader::includeModule('bitrix24'))
+		{
+			return (int)\Bitrix\Bitrix24\Feature::getVariable('im_max_call_participants');
+		}
+		return (int)Option::get('call', 'call_server_max_users');
+	}
+
+	public static function getMaxCallLimit(): int
+	{
+		if (!\Bitrix\Main\Loader::includeModule('bitrix24'))
+		{
+			return 0;
+		}
+
+		return (int)\Bitrix\Bitrix24\Feature::getVariable('im_call_extensions_limit');
 	}
 
 	/**
@@ -2075,32 +1164,15 @@ class Call
 		$instance->associatedEntity->onCallCreate();
 
 		$instance->users = [];
-		$entityUserIds = [];
 		foreach ($instance->associatedEntity->getUsers() as $userId)
 		{
-			$userId = (int)$userId;
-			if ($userId > 0 && !isset($entityUserIds[$userId]))
-			{
-				$entityUserIds[$userId] = true;
-			}
-		}
-		$entityUserIds = array_keys($entityUserIds);
-
-		// Single INSERT IGNORE for the whole chat membership instead of N
-		// per-user CallUserTable::merge() calls — for chat with 142 users
-		// this collapses 142 INSERTs into 1.
-		if ($entityUserIds !== [])
-		{
-			$instance->bulkInsertCallUsers($entityUserIds, CallUser::STATE_UNAVAILABLE);
-			foreach ($entityUserIds as $userId)
-			{
-				$instance->users[$userId] = CallUser::create([
-					'CALL_ID' => $instance->id,
-					'USER_ID' => $userId,
-					'STATE' => CallUser::STATE_UNAVAILABLE,
-					'LAST_SEEN' => null,
-				]);
-			}
+			$instance->users[$userId] = CallUser::create([
+				'CALL_ID' => $instance->id,
+				'USER_ID' => $userId,
+				'STATE' => CallUser::STATE_UNAVAILABLE,
+				'LAST_SEEN' => null
+			]);
+			$instance->users[$userId]->save();
 		}
 
 		$instance->initCall();
@@ -2246,24 +1318,10 @@ class Call
 		return null;
 	}
 
-	/**
-	 * Rehydrate a call from its persisted row WITHOUT running initCall().
-	 */
-	protected static function loadWithoutInit(int $id): ?Call
-	{
-		$row = CallTable::getRowById($id);
-		if (!is_array($row))
-		{
-			return null;
-		}
-
-		return CallFactory::getCallInstance((string)$row['PROVIDER'], $row);
-	}
-
 	public static function loadWithUuid($uuid): ?Call
 	{
 		$row = CallTable::getList([
-			'select' => array_keys(CallTable::getEntity()->getScalarFields()),
+			'select' => ['*'],
 			'filter' => ['=UUID' => $uuid],
 			'limit' => 1,
 		])->fetch();
@@ -2275,12 +1333,47 @@ class Call
 		return null;
 	}
 
-	/**
-	 * @deprecated use {@see \Bitrix\Call\Settings::isCallServerEnabled} instead
-	 */
 	public static function isCallServerEnabled(): bool
 	{
-		return Settings::isCallServerEnabled();
+		if (!Loader::includeModule('call'))
+		{
+			return false;
+		}
+
+		return (bool)Option::get('call', 'call_server_enabled');
+	}
+
+	public static function getTurnServer(): string
+	{
+		if (Settings::isSelfTurnServerEnabled())
+		{
+			$turnServer = Option::get('call', 'turn_server');
+		}
+		else
+		{
+			if (\Bitrix\Main\Application::getInstance()->getLicense()->isCis())
+			{
+				$turnServer = 'turn.bitrix24.tech';
+			}
+			else
+			{
+				$turnServer = 'turn.calls.bitrix24.com';
+			}
+		}
+
+		return $turnServer;
+	}
+
+	public static function isBitrixCallEnabled(): bool
+	{
+		return self::isCallServerEnabled();
+	}
+
+	public static function isIosBetaEnabled(): bool
+	{
+		$isEnabled = Option::get('call', 'call_beta_ios', 'N');
+
+		return $isEnabled === 'Y';
 	}
 
 	protected function getCurrentUserId() : int

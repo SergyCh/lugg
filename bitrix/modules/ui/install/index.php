@@ -23,8 +23,7 @@ class UI extends \CModule
 	protected $events = [
 		'main' => [
 			'OnUserDelete' => ['\Bitrix\UI\Integration\Main\User', 'onDelete'],
-			'OnFileDelete' => ['\Bitrix\UI\Avatar\Mask\Item', 'onFileDelete'],
-			'OnUserTypeBuildList' => ['\Bitrix\UI\UserField\Types\RichTextType', 'getUserTypeDescription'],
+			'OnFileDelete' => ['\Bitrix\UI\Avatar\Mask\Item', 'onFileDelete']
 		],
 		'rest' => [
 			'onRestAppDelete' => ['\Bitrix\UI\Integration\Rest\App', 'onRestAppDelete'],

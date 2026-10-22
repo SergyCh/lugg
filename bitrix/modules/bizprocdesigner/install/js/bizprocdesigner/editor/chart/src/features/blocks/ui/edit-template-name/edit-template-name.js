@@ -1,7 +1,7 @@
 import { Type } from 'main.core';
-import { type MenuOptions } from 'ui.vue3.components.menu';
-import { mapState, mapActions } from 'ui.vue3.pinia';
-
+import { mapWritableState, mapActions } from 'ui.vue3.pinia';
+// eslint-disable-next-line no-unused-vars
+import type { MenuOptions } from 'ui.vue3.components.menu';
 import {
 	TemplateNameInput,
 	diagramStore as useDiagramStore,
@@ -22,9 +22,8 @@ export const EditTemplateName = {
 		},
 	},
 	computed: {
-		...mapState(useDiagramStore, [
+		...mapWritableState(useDiagramStore, [
 			'template',
-			'isWriteLocked',
 		]),
 		templateName:
 		{
@@ -34,20 +33,21 @@ export const EditTemplateName = {
 			},
 			set(name: string): void
 			{
-				const templateName = Type.isStringFilled(name)
-					? name
-					: this.loc('BIZPROCDESIGNER_EDITOR_DEFAULT_TITLE')
+				this.template.NAME =
+					Type.isStringFilled(name)
+						? name
+						: this.loc('BIZPROCDESIGNER_EDITOR_DEFAULT_TITLE')
 				;
 
-				this.applyTemplateMetadata({
-					NAME: templateName,
+				this.updateTemplateData({
+					NAME: this.template.NAME,
 				});
 			},
 		},
 	},
 	methods: {
 		...mapActions(useDiagramStore, [
-			'applyTemplateMetadata',
+			'updateTemplateData',
 		]),
 		loc(locString: string): string
 		{
@@ -58,7 +58,6 @@ export const EditTemplateName = {
 		<TemplateNameInput
 			v-model:title="templateName"
 			:dropdownOptions="dropdownOptions"
-			:readonly="isWriteLocked"
 		/>
 	`,
 };

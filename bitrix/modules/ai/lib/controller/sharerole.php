@@ -76,7 +76,7 @@ class ShareRole extends Controller
 
 		if (!$roleCreateResult->isSuccess())
 		{
-			$event->send(Status::Error, $requestDTO->userCreatorId);
+			$event->send(Status::Error);
 			$this->addErrors($roleCreateResult->getErrors());
 			return [];
 		}
@@ -87,12 +87,12 @@ class ShareRole extends Controller
 
 		if (!$shareCreateResult->isSuccess())
 		{
-			$event->send(Status::Error, $requestDTO->userCreatorId);
+			$event->send(Status::Error);
 			$this->addErrors($roleCreateResult->getErrors());
 			return [];
 		}
 
-		$event->send(Status::Success, $requestDTO->userCreatorId);
+		$event->send(Status::Success);
 
 		return [
 			'code' => $requestDTO->roleCode,
@@ -112,7 +112,7 @@ class ShareRole extends Controller
 
 		if (!$updateResult->isSuccess())
 		{
-			$event->send(Status::Error, $requestDTO->userCreatorId);
+			$event->send(Status::Error);
 
 			return;
 		}
@@ -122,12 +122,12 @@ class ShareRole extends Controller
 
 		if (!$createResult->isSuccess())
 		{
-			$event->send(Status::Error, $requestDTO->userCreatorId);
+			$event->send(Status::Error);
 
 			return;
 		}
 
-		$event->send(Status::Success, $requestDTO->userCreatorId);
+		$event->send(Status::Success);
 	}
 
 	public function getRoleByCodeForUpdateAction(

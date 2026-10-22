@@ -25,8 +25,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		saleshub: 'saleshub',
 		websitesStores: 'sites',
 		checkIn: 'checkIn',
-		checkInGeo: 'checkInGeo',
-		checkInV2: 'checkInV2'
+		checkInGeo: 'checkInGeo'
 	});
 	const UpdateFeatures = Object.freeze({
 		collaborativeDocumentEditing: 'limit_office_no_document',

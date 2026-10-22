@@ -20,7 +20,6 @@ jn.define('im/messenger/controller/sidebar/chat/sidebar-controller', (require, e
 		EventType,
 		DialogType,
 		Analytics,
-		CallJoinStatus,
 	} = require('im/messenger/const');
 
 	const { UserProfile } = require('im/messenger/controller/user-profile');
@@ -31,7 +30,7 @@ jn.define('im/messenger/controller/sidebar/chat/sidebar-controller', (require, e
 	const { Logger } = require('im/messenger/lib/logger');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { ChatPermission, UserPermission } = require('im/messenger/lib/permission-manager');
-	const { CallManager, getCallKeys } = require('im/messenger/lib/integration/callmobile/call-manager');
+	const { CallManager } = require('im/messenger/lib/integration/callmobile/call-manager');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 
 	const { Notification, ToastType } = require('im/messenger/lib/ui/notification');
@@ -64,8 +63,6 @@ jn.define('im/messenger/controller/sidebar/chat/sidebar-controller', (require, e
 			this.participantsService = new ParticipantsService(options);
 			this.sidebarUserService = null;
 			this.isDisableCallButton = false;
-			/** @type {Array<string>} keys of the joined call the button was disabled for */
-			this.disablingCallKeys = [];
 			this.isGroupDialog = false;
 			this.isNotes = false;
 			this.isBot = false;
@@ -634,76 +631,22 @@ jn.define('im/messenger/controller/sidebar/chat/sidebar-controller', (require, e
 			this.store.dispatch('sidebarModel/setHistoryLimitExceeded', { chatId: dialogData?.chatId, isHistoryLimitExceeded });
 		}
 
-		/**
-		 * The button is blocked by the call this user is in; leaving that call arrives as another
-		 * active event with a non-local status, not as an inactive one.
-		 *
-		 * @param {RecentCallData} call
-		 * @param {RecentCallStatus} [joinStatus]
-		 */
-		onCallActive(call, joinStatus)
+		onCallActive()
 		{
-			if (!Type.isNil(joinStatus) && joinStatus !== CallJoinStatus.local)
+			if (!this.isDisableCallButton)
 			{
-				if (this.isDisablingCall(call))
-				{
-					this.releaseCallButton();
-				}
-
-				return;
+				this.isDisableCallButton = true;
+				this.updateAllButton();
 			}
-
-			this.disablingCallKeys = getCallKeys(call);
-			this.setCallButtonDisabled(true);
 		}
 
-		/**
-		 * @param {RecentCallData} call
-		 */
-		onCallInactive(call)
+		onCallInactive()
 		{
-			if (this.disablingCallKeys.length > 0 && !this.isDisablingCall(call))
+			if (this.isDisableCallButton)
 			{
-				return;
+				this.isDisableCallButton = false;
+				this.updateAllButton();
 			}
-
-			this.releaseCallButton();
-		}
-
-		/**
-		 * Any identifier in common means the same call: an event about it may carry only the id or
-		 * only the uuid. A call with no identifier at all is nobody's.
-		 *
-		 * @param {RecentCallData} call
-		 * @return {boolean}
-		 */
-		isDisablingCall(call)
-		{
-			return getCallKeys(call).some((key) => this.disablingCallKeys.includes(key));
-		}
-
-		/**
-		 * setPermissions() disables the same button when the user has no right to call, so the end
-		 * of a call falls back to the permission instead of unlocking the button.
-		 */
-		releaseCallButton()
-		{
-			this.disablingCallKeys = [];
-			this.setCallButtonDisabled(this.permission ? !this.permission.canCall : false);
-		}
-
-		/**
-		 * @param {boolean} isDisabled
-		 */
-		setCallButtonDisabled(isDisabled)
-		{
-			if (this.isDisableCallButton === isDisabled)
-			{
-				return;
-			}
-
-			this.isDisableCallButton = isDisabled;
-			this.updateAllButton();
 		}
 
 		onCloseWidget()

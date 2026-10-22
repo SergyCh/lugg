@@ -7,7 +7,7 @@ export class Detail
 {
 	static create(config: DetailConfig): DetailInstance
 	{
-		return new DetailInstance(config);
+		new DetailInstance(config);
 	}
 
 	static createSkeleton(config: SkeletonConfig): Skeleton

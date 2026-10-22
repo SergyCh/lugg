@@ -14,4 +14,3 @@ $MESS["CRM_GRID_HINT_FOR_NOT_VISIBLE_SMART_INVOICE_TITLE"] = "Existem faturas";
 $MESS["CRM_KANBAN_ACTION_ERROR"] = "Não é possível executar a ação. Atualize a página e tente novamente.";
 $MESS["CRM_KANBAN_COLUMN_HIDDEN_SUM"] = "Valor oculto pelo administrador";
 $MESS["CRM_KANBAN_ITEM_COUNTER_LIMIT_IS_EXCEEDED"] = "O contador não fica ativo se houver muitas atividades pendentes. Você pode concluir essas atividades na página Minhas Atividades.";
-$MESS["CRM_KANBAN_MODE_ACTIVITIES_DISABLED"] = "Modo de visualização de \"Atividades\" desativado pelo seu administrador do Bitrix24.";

@@ -15,16 +15,15 @@ export const EditButton = {
 		};
 	},
 	template: `
-		<button type="button" class="tasks-card-entity-collapsible-edit-button">
+		<div class="tasks-card-entity-collapsible-edit-button">
 			<BIcon
 				class="tasks-card-entity-collapsible-edit-button-icon"
 				:name="Outline.EDIT_L"
 				:size="20"
-				aria-hidden="true"
 			/>
 			<TextMd className="tasks-card-entity-collapsible-edit-button-text">
 				{{ loc('TASKS_V2_ENTITY_TEXT_EDIT') }}
 			</TextMd>
-		</button>
+		</div>
 	`,
 };

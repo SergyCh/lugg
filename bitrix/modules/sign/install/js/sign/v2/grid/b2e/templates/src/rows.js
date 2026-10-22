@@ -1,18 +1,22 @@
+import type { DocumentInitiatedType, TemplateEntityType } from 'sign.type';
+import { DocumentInitiated, TemplateEntity } from 'sign.type';
+
 export type GridRow = BX.Grid.Row;
 
-export type GridRowMetadata = {
+type Metadata = {
 	id: number,
-	entityType: ?string,
-	initiatedByType: ?string,
-	canEdit: mixed,
-	canDelete: mixed,
+	buttonId: string,
+	entityType: Exclude<TemplateEntity.multiple, TemplateEntityType>,
+	initiatedByType: DocumentInitiatedType,
+	canEdit: boolean,
+	canDelete: boolean,
+	isFolderEntityType(): boolean,
+	isInitiatedByTypeisEmployee(): boolean,
 	canEditAccess(): boolean,
 	canDeleteAccess(): boolean,
 };
 
-const DEFAULT_METADATA_SELECTOR = '.sign-grid-template__cell-metadata';
-
-function buildMetadataFromElement(element: HTMLElement): GridRowMetadata
+function buildMetadataFromElement(element: HTMLElement): Metadata
 {
 	return {
 		id: Number(element.dataset.id),
@@ -20,24 +24,29 @@ function buildMetadataFromElement(element: HTMLElement): GridRowMetadata
 		initiatedByType: element.dataset.initiatedByType,
 		canEdit: element.dataset.canEdit,
 		canDelete: element.dataset.canDelete,
+		isFolderEntityType(): boolean
+		{
+			return this.entityType === TemplateEntity.folder;
+		},
+		isInitiatedByTypeisEmployee(): boolean
+		{
+			return this.initiatedByType === DocumentInitiated.employee;
+		},
 		canEditAccess(): boolean
 		{
-			return Boolean(this.canEdit);
+			return this.canEdit;
 		},
 		canDeleteAccess(): boolean
 		{
-			return Boolean(this.canDelete);
+			return this.canDelete;
 		},
 	};
 }
 
-export function extractRowMetadata(
-	row: GridRow,
-	metadataSelector: string = DEFAULT_METADATA_SELECTOR,
-): GridRowMetadata | null
+export function extractMetadataFromRow(row: GridRow): Metadata | null
 {
 	const cellWithMetadataElement = [...row.getCells()]
-		.map((cell: HTMLElement) => cell.querySelector(metadataSelector))
+		.map((cell: HTMLElement) => cell.querySelector('.sign-grid-template__cell-metadata'))
 		.find((element) => element)
 	;
 	if (!cellWithMetadataElement)

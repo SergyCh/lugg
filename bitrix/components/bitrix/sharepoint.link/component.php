@@ -1,8 +1,4 @@
-<?php
-
-use Bitrix\Main\Web\HttpClient;
-use Bitrix\Main\Web\Uri;
-
+<?
 if(!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true) die();
 
 if (!CBXFeatures::IsFeatureEnabled('intranet_sharepoint') && IsModuleInstalled("bitrix24"))
@@ -24,7 +20,7 @@ TODO:
 $arParams['OUTPUT'] = $arParams['OUTPUT'] == 'N' ? 'N' : 'Y';
 
 $arParams['IBLOCK_ID'] = intval($arParams['IBLOCK_ID']);
-if ($arParams['IBLOCK_ID'] <= 0)
+if ($arParams['IBLOCK_ID'] <= 0 && $arParams['MODE'] != 'test')
 {
 	ShowError(GetMessage('SL_ERROR_NO_IBLOCK'));
 	return false;
@@ -35,7 +31,7 @@ if (!CModule::IncludeModule('intranet'))
 	return false;
 }
 
-if (!CIntranetSharepoint::CheckAccess($arParams['IBLOCK_ID']))
+if ($arParams['IBLOCK_ID'] > 0 && !CIntranetSharepoint::CheckAccess($arParams['IBLOCK_ID']))
 {
 	if ($arParams['OUTPUT'] == 'Y')
 	{
@@ -345,40 +341,30 @@ else
 			if (!check_bitrix_sessid())
 				return;
 
-			$sp_server = is_string($_REQUEST['sp_server'] ?? null) ? $_REQUEST['sp_server'] : '';
-			$sp_user = is_string($_REQUEST['sp_user'] ?? null) ? $_REQUEST['sp_user'] : '';
-			$sp_pass = is_string($_REQUEST['sp_pass'] ?? null) ? $_REQUEST['sp_pass'] : '';
+			$sp_server = $_REQUEST['sp_server'];
+			$sp_user = $_REQUEST['sp_user'];
+			$sp_pass = $_REQUEST['sp_pass'];
 
 			$arResult['SERVER'] = 0; $arResult['AUTH'] = 0;
-			if ($sp_server && $sp_server != 'http://')
+			if ($sp_server && $sp_server != 'http://' && ($URL = CHTTP::ParseURL($sp_server)))
 			{
-				$URL = new Uri($sp_server);
-				if ($URL->getHost() && ($URL->getScheme() == 'http' || $URL->getScheme() == 'https'))
+				if ($URL['host'] && $URL['scheme'] == 'http')
 				{
-					$ob = (new HttpClient([
-							// on-premise SharePoint usually lives in a private network, in the cloud a private address is never a valid target
-							'privateIp' => !IsModuleInstalled('bitrix24'),
-							// the check needs the status code only, so the body of a user-supplied address is never read
-							'waitResponse' => false,
-							'socketTimeout' => 5,
-							'streamTimeout' => 10,
-						]))
-						->setRedirect(false)
-					;
+					$ob = new CHTTP();
+					$ob->setFollowRedirect(false);
 
 					if ($sp_user)
 					{
-						$ob->setAuthorization($sp_user, $sp_pass);
+						$ob->SetAuthBasic($sp_user, $sp_pass);
 					}
 
-					if ($ob->get((string)$URL) !== false)
+					if ($ob->Get($sp_server) !== false)
 					{
-						$status = $ob->getStatus();
-						if ($status == 200 || $status == 302 || $status == 401)
+						if ($ob->status == 200 || $ob->status == 302 || $ob->status == 401)
 						{
 							$arResult['SERVER'] = 1;
 
-							if ($status != 401)
+							if ($ob->status != 401)
 								$arResult['AUTH'] = 1;
 						}
 					}

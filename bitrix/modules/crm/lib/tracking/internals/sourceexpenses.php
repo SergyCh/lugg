@@ -1,7 +1,6 @@
 <?
 namespace Bitrix\Crm\Tracking\Internals;
 
-use Bitrix\Crm\Service\Accounting;
 use Bitrix\Main;
 
 /**
@@ -159,8 +158,8 @@ class SourceExpensesTable extends Main\ORM\Data\DataManager
 			return;
 		}
 
-		$stepSum = Accounting::roundPublic($sum / $days, $currencyId);
-		$stepSumModulo = Accounting::roundPublic($sum - $stepSum * $days, $currencyId);
+		$stepSum = round($sum / $days, 2);
+		$stepSumModulo = round($sum - $stepSum * $days, 2);
 
 		$stepActions = (int) ($actions / $days);
 		$stepActionModulo = $actions - $stepActions * $days;

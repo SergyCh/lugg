@@ -1,0 +1,19 @@
+<?php
+$MESS["TSF_DOD_CREATE_BUTTON"] = "Cipta";
+$MESS["TSF_DOD_HINT"] = "Senarai semakan menunjukkan kriteria untuk mentakrifkan status penyiapan";
+$MESS["TSF_DOD_HINT_NEW"] = "Senarai semakan mengandungi senarai aktiviti yang diperlukan untuk menyatakan suatu projek diselesaikan.";
+$MESS["TSF_DOD_OPEN_BUTTON"] = "Buka";
+$MESS["TSF_DOD_TITLE"] = "DOD";
+$MESS["TSF_DOD_TITLE_NEW"] = "DoD";
+$MESS["TSF_EPIC_CREATE_BUTTON"] = "Cipta";
+$MESS["TSF_EPIC_HINT"] = "Matlamat penting dan rancangan global untuk ditugaskan kepada tugas tertunggak";
+$MESS["TSF_EPIC_OPEN_BUTTON"] = "Buka";
+$MESS["TSF_EPIC_TITLE"] = "Epik";
+$MESS["TSF_MIGRATION_LABEL"] = "Pindahkan";
+$MESS["TSF_MIGRATION_TITLE"] = "Pindahkan data daripada sistem lain";
+$MESS["TSF_TEAM_SPEED_BUTTON"] = "Halaju pasukan";
+$MESS["TSF_TEAM_SPEED_DIAGRAM"] = "Carta hangus tugas";
+$MESS["TSF_TEAM_SPEED_LABEL"] = "Tidak lama lagi";
+$MESS["TSF_TUTORIAL_TEXT"] = "Tutorial percuma";
+$MESS["TSF_TUTORIAL_TITLE"] = "Cara menggunakan SKRUM";
+$MESS["TSM_ERROR_POPUP_TITLE"] = "Itu suatu ralat.";

@@ -10,7 +10,7 @@ use Bitrix\Crm\RepeatSale\DataCollector\Mapper\SystemFieldsMapper;
 use Bitrix\Crm\RepeatSale\DataCollector\Mapper\UserFieldsMapper;
 use CCrmOwnerType;
 
-class EntityDataCollector extends BaseDataCollector
+final class EntityDataCollector extends BaseDataCollector
 {
 	protected const DEFAULT_LIMIT = 5;
 

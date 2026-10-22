@@ -87,11 +87,9 @@ export const MoreButton = {
 		},
 	},
 	template: `
-		<ActionButton
-			:iconName="Outline.MORE_L"
-			:title="loc('TASKS_V2_ENTITY_TEXT_ACTION_MORE')"
-			ariaHaspopup="menu"
-			:ariaExpanded="isMenuShown"
+		<ActionButton 
+			:iconName="Outline.MORE_L" 
+			:title="loc('TASKS_V2_ENTITY_TEXT_ACTION_MORE')" 
 			@click="isMenuShown = true"
 			ref="actionButton"
 		/>

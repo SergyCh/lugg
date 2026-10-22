@@ -1,6 +1,6 @@
 // @vue/component
 import { Headline } from 'ui.system.typography.vue';
-import { sendOtpAnalytics } from '../analytics';
+import { sendData } from 'ui.analytics';
 
 export const AlternativeMethods = {
 	components: {
@@ -11,15 +11,7 @@ export const AlternativeMethods = {
 			type: Boolean,
 			default: false,
 		},
-		canLoginByEmail: {
-			type: Boolean,
-			default: false,
-		},
 		isRecoveryCodesEnabled: {
-			type: Boolean,
-			default: false,
-		},
-		isDeviceConnectSkipped: {
 			type: Boolean,
 			default: false,
 		},
@@ -37,11 +29,6 @@ export const AlternativeMethods = {
 		{
 			this.$emit('show-sms');
 			this.sendAnalytics('choose_auth_type', 'sms');
-		},
-		showEmail()
-		{
-			this.$emit('show-email');
-			this.sendAnalytics('choose_auth_type', 'email');
 		},
 		showRecoveryCodes()
 		{
@@ -61,6 +48,8 @@ export const AlternativeMethods = {
 		sendAnalytics(event, type = null)
 		{
 			const options = {
+				tool: 'security',
+				category: 'fa_auth_form',
 				event,
 			};
 
@@ -69,18 +58,14 @@ export const AlternativeMethods = {
 				options.type = type;
 			}
 
-			sendOtpAnalytics(options);
+			sendData(options);
 		},
 	},
 	template: `
-		<div
-			v-if="!isDeviceConnectSkipped"
-			data-testid="bx-intranet-2fa-alternative-methods-back-to-push"
-			class="intranet-back-button"
-			@click="showPushOtp"
-		>
-			<i class="ui-icon-set --arrow-left-l intranet-back-button__arrow"></i>
-		</div>
+	
+			<div @click="showPushOtp" class="intranet-back-button">
+				<i class="ui-icon-set --arrow-left-l intranet-back-button__arrow"></i>
+			</div>
 
 		<div class="intranet-island-otp-push-alternative__wrapper">
 			
@@ -89,10 +74,6 @@ export const AlternativeMethods = {
 			</Headline>
 
 			<div class="intranet-island-otp-push-alternative-items__wrapper">
-				<div data-testid="bx-intranet-2fa-alternative-methods-email" v-if="canLoginByEmail" class="intranet-island-otp-push-alternative__item" @click="showEmail">
-					<i class="ui-icon-set --o-mail intranet-island-otp-push-alternative-item__icon"></i>
-					<span>{{ this.$Bitrix.Loc.getMessage('INTRANET_AUTH_OTP_EMAIL') }}</span>
-				</div>
 				<div data-testid="bx-intranet-2fa-alternative-methods-sms" v-if="canLoginBySms" class="intranet-island-otp-push-alternative__item" @click="showSms">
 					<i class="ui-icon-set --o-sms intranet-island-otp-push-alternative-item__icon"></i>
 					<span>{{ this.$Bitrix.Loc.getMessage('INTRANET_AUTH_OTP_SMS') }}</span>
@@ -101,7 +82,7 @@ export const AlternativeMethods = {
 					<i class="ui-icon-set --o-key intranet-island-otp-push-alternative-item__icon"></i>
 					<span>{{ this.$Bitrix.Loc.getMessage('INTRANET_AUTH_OTP_RECOVERY_CODES') }}</span>
 				</div>
-				<div data-testid="bx-intranet-2fa-alternative-methods-offline-code" v-if="!isDeviceConnectSkipped" class="intranet-island-otp-push-alternative__item" @click="showApplicationOfflineCode">
+				<div data-testid="bx-intranet-2fa-alternative-methods-offline-code" class="intranet-island-otp-push-alternative__item" @click="showApplicationOfflineCode">
 					<i class="ui-icon-set --o-shield-checked intranet-island-otp-push-alternative-item__icon"></i>
 					<span>{{ this.$Bitrix.Loc.getMessage('INTRANET_AUTH_OTP_APPLICATION_OFFLINE_CODE') }}</span>
 				</div>

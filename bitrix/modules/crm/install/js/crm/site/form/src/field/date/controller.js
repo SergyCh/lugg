@@ -15,5 +15,4 @@ class Controller extends DateTimeField.Controller
 	}
 }
 
-export {Controller}
-export type {Options}
+export {Controller, Options}

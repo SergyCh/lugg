@@ -2,8 +2,7 @@ import {Dom, Type} from 'main.core';
 import {EventEmitter} from 'main.core.events';
 import {Popup} from 'main.popup';
 import {BackgroundDialog} from './background_dialog';
-import { ViewEvent } from 'call.mapping';
-import type {CallView} from 'call.lib.view-contract';
+import {View} from '../view/view';
 import '../css/promo-popup.css';
 
 const Events = {
@@ -190,7 +189,7 @@ PromoPopup.Events = Events;
 
 export class PromoPopup3D
 {
-	callView: CallView
+	callView: View
 
 	constructor(options)
 	{
@@ -267,7 +266,7 @@ export class PromoPopup3D
 		this.popup.show();
 
 		this.callView.subscribe(
-			ViewEvent.onDeviceSelectorShow,
+			View.Event.onDeviceSelectorShow,
 			() => this.popup ? this.popup.close() : ''
 		);
 	}

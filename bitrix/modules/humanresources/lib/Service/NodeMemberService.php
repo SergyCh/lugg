@@ -5,15 +5,12 @@ namespace Bitrix\HumanResources\Service;
 use Bitrix\HumanResources\Builder\Structure\Filter\Column\EntityIdFilter;
 use Bitrix\HumanResources\Builder\Structure\Filter\Column\IdFilter;
 use Bitrix\HumanResources\Builder\Structure\Filter\Column\Node\NodeTypeFilter;
-use Bitrix\HumanResources\Builder\Structure\Filter\Column\RoleFilter;
 use Bitrix\HumanResources\Builder\Structure\Filter\NodeFilter;
 use Bitrix\HumanResources\Builder\Structure\Filter\NodeMemberFilter;
 use Bitrix\HumanResources\Builder\Structure\Sort\NodeSort;
 use Bitrix\HumanResources\Enum\DepthLevel;
 use Bitrix\HumanResources\Enum\Direction;
-use Bitrix\HumanResources\Enum\NodeActiveFilter;
 use Bitrix\HumanResources\Enum\SortDirection;
-use Bitrix\HumanResources\Internals\Repository\Query\RealUserFilter;
 use Bitrix\HumanResources\Exception\UpdateFailedException;
 use Bitrix\HumanResources\Exception\WrongStructureItemException;
 use Bitrix\HumanResources\Item;
@@ -295,34 +292,39 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 
 	public function getDefaultHeadRoleEmployees(int $nodeId): Item\Collection\NodeMemberCollection
 	{
+		$headRole = null;
+		static $departmentHeadRole = null;
+		static $teamHeadRole = null;
+
 		$node = $this->nodeRepository->getById($nodeId);
 		if (!$node)
 		{
 			return new Item\Collection\NodeMemberCollection();
 		}
 
-		$headRole = match ($node->type)
+		if ($node->type === NodeEntityType::DEPARTMENT)
 		{
-			NodeEntityType::DEPARTMENT => Type\NodeMemberRole::Head,
-			NodeEntityType::TEAM => Type\NodeMemberRole::TeamHead,
-			default => null,
-		};
+			if ($departmentHeadRole === null)
+			{
+				$departmentHeadRole = Container::getRoleRepository()->findByXmlId(NodeMember::DEFAULT_ROLE_XML_ID['HEAD'])?->id;
+			}
+			$headRole = $departmentHeadRole;
+		}
+		elseif ($node->type === NodeEntityType::TEAM)
+		{
+			if ($teamHeadRole === null)
+			{
+				$teamHeadRole = Container::getRoleRepository()->findByXmlId(NodeMember::TEAM_ROLE_XML_ID['TEAM_HEAD'])?->id;
+			}
+			$headRole = $teamHeadRole;
+		}
 
 		if ($headRole === null)
 		{
 			return new Item\Collection\NodeMemberCollection();
 		}
 
-		return NodeMemberDataBuilder::createWithFilter(
-			new NodeMemberFilter(
-				entityType: MemberEntityType::USER,
-				nodeFilter: new NodeFilter(
-					idFilter: IdFilter::fromId($node->id),
-					structureId: $node->structureId,
-				),
-				roleFilter: RoleFilter::fromRole($headRole),
-			),
-		)->getAll();
+		return $this->nodeMemberRepository->findAllByRoleIdAndNodeId($headRole, $node->id);
 	}
 
 	/**
@@ -359,7 +361,6 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 				new NodeMemberFilter(
 					entityIdFilter: EntityIdFilter::fromEntityIds($userIds),
 					nodeFilter: new NodeFilter(idFilter: IdFilter::fromId($nodeId)),
-					withVirtualUsers: true,
 				),
 			)->setCacheTtl(0)
 			->getAll()
@@ -442,9 +443,6 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 		if ($node->type === NodeEntityType::TEAM)
 		{
 			$this->nodeMemberRepository->remove($nodeMember);
-			InternalContainer::getNodeMemberNotificationService()
-				->sendAllRemoveMemberNotifications($nodeMember, $node)
-			;
 			$connection->unlock($lockName);
 
 			return null;
@@ -466,9 +464,6 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 		}
 
 		$this->nodeMemberRepository->remove($nodeMember);
-		InternalContainer::getNodeMemberNotificationService()
-			->sendAllRemoveMemberNotifications($nodeMember, $node)
-		;
 		$connection->unlock($lockName);
 
 		return null;
@@ -492,30 +487,17 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 	{
 		$nodeMemberCollection = new Item\Collection\NodeMemberCollection();
 
-		$oldMembersCollection = NodeMemberDataBuilder::createWithFilter(
-			new NodeMemberFilter(
-				entityType: MemberEntityType::USER,
-				nodeFilter: new NodeFilter(
-					idFilter: IdFilter::fromId($node->id),
-					structureId: $node->structureId,
-					active: NodeActiveFilter::ALL,
-				),
-				withVirtualUsers: false,
-			),
-		)->getAll();
+		$oldMembersCollection =
+			$this->nodeMemberRepository->findAllByNodeIdAndEntityType(
+				$node->id,
+				MemberEntityType::USER,
+				false,
+				0,
+			);
 		$newUserIdList = [];
 
 		$nodeMemberCollectionToAdd = new Item\Collection\NodeMemberCollection();
 		$nodeMemberCollectionToUpdate = new Item\Collection\NodeMemberCollection();
-		/** @var array<int, Item\Role> $addedMemberRoles */
-		$addedMemberRoles = [];
-		/** @var array<array{member: Item\NodeMember, oldRoleId: int, newRole: Item\Role}> $roleChanges */
-		$roleChanges = [];
-		$realUserIds = array_flip(
-			RealUserFilter::filterRealUserIds(
-				array_merge(...array_values($departmentUserIds)),
-			),
-		);
 		foreach ($departmentUserIds as $roleXmlId => $userIds)
 		{
 			$isRoleAllowedForNodeType = in_array(
@@ -537,10 +519,6 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 			}
 
 			$userIds = PublicContainer::getUserDepartmentService()->filterEmployeeIds($userIds);
-			$userIds = array_values(array_filter(
-				array_unique(array_map('intval', $userIds)),
-				static fn(int $userId): bool => isset($realUserIds[$userId]),
-			));
 			if (empty($userIds))
 			{
 				continue;
@@ -556,16 +534,10 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 				{
 					if (($userMember->roles[0] ?? 0) !== $role->id)
 					{
-						$oldRoleId = (int)($userMember->roles[0] ?? 0);
 						$updatedMember = $userMember;
 						$updatedMember->role = $role->id;
 						$nodeMemberCollectionToUpdate->add($updatedMember);
 						$nodeMemberCollection->add($updatedMember);
-						$roleChanges[] = [
-							'member' => $updatedMember,
-							'oldRoleId' => $oldRoleId,
-							'newRole' => $role,
-						];
 					}
 
 					continue;
@@ -580,7 +552,6 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 				);
 				$nodeMemberCollectionToAdd->add($nodeMemberToAdd);
 				$nodeMemberCollection->add($nodeMemberToAdd);
-				$addedMemberRoles[$role->id] = $role;
 			}
 		}
 
@@ -592,25 +563,7 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 		);
 
 		$this->nodeMemberRepository->createByCollection($nodeMemberCollectionToAdd);
-
-		$notificationService = InternalContainer::getNodeMemberNotificationService();
-		$notificationService->preloadEmployeeNames(
-			$nodeMemberCollectionToAdd
-				->merge($nodeMemberCollectionToUpdate)
-				->merge($nodeMemberCollectionToRemove),
-		);
-
-		foreach ($addedMemberRoles as $roleId => $role)
-		{
-			$membersForRole = $nodeMemberCollectionToAdd->filter(
-				static fn(Item\NodeMember $member) => $member->role === $roleId,
-			);
-			$notificationService->sendAllAddMemberNotifications($membersForRole, $node, $role);
-		}
-
 		$this->nodeMemberRepository->updateByCollection($nodeMemberCollectionToUpdate);
-		$notificationService->sendAllRoleChangedNotifications($roleChanges, $node);
-
 		$movedToRootUserNodeMemberCollection =
 			$this->removeUserMembersFromDepartmentByCollection($nodeMemberCollectionToRemove)
 		;
@@ -695,9 +648,6 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 		$nodeMemberCollectionToUpdate = new Item\Collection\NodeMemberCollection();
 		$nodeMemberCollectionToRemove = new Item\Collection\NodeMemberCollection();
 
-		/** @var array<int, array{sourceNodeId: int, sourceRoleId: int, role: Item\Role}> $moveDetails */
-		$moveDetails = [];
-
 		foreach ($departmentUserIds as $roleXmlId => $userIds)
 		{
 			$role = $this->roleRepository->findByXmlId($roleXmlId);
@@ -749,63 +699,16 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 					continue;
 				}
 
-				$sourceNodeId = $userMember->nodeId;
-				$sourceRoleId = (int)($userMember->roles[0] ?? 0);
-
 				$updatedUserMember = $userMember;
 				$updatedUserMember->nodeId = $node->id;
 				$updatedUserMember->role = $role->id;
 				$nodeMemberCollectionToUpdate->add($updatedUserMember);
 				$nodeMemberCollection->add($updatedUserMember);
-
-				$moveDetails[$updatedUserMember->entityId] = [
-					'sourceNodeId' => $sourceNodeId,
-					'sourceRoleId' => $sourceRoleId,
-					'role' => $role,
-				];
-			}
-		}
-
-		$notificationService = InternalContainer::getNodeMemberNotificationService();
-		$notificationService->preloadEmployeeNames(
-			$nodeMemberCollectionToUpdate->merge($nodeMemberCollectionToRemove),
-		);
-
-		foreach ($nodeMemberCollectionToRemove as $removedMember)
-		{
-			// this line uses cache under the hood, but excess query is possible
-			$removedFromNode = $this->nodeRepository->getById($removedMember->nodeId);
-			if ($removedFromNode !== null)
-			{
-				$notificationService->sendAllRemoveMemberNotifications($removedMember, $removedFromNode);
 			}
 		}
 
 		$this->nodeMemberRepository->removeByCollection($nodeMemberCollectionToRemove);
 		$this->nodeMemberRepository->updateByCollection($nodeMemberCollectionToUpdate);
-
-		foreach ($nodeMemberCollectionToUpdate as $movedMember)
-		{
-			$details = $moveDetails[$movedMember->entityId] ?? null;
-			if ($details === null)
-			{
-				continue;
-			}
-
-			$sourceNode = $this->nodeRepository->getById($details['sourceNodeId']);
-			if ($sourceNode === null)
-			{
-				continue;
-			}
-
-			$notificationService->sendAllMoveMemberNotifications(
-				$movedMember,
-				$sourceNode,
-				$node,
-				$details['sourceRoleId'],
-				$details['role'],
-			);
-		}
 
 		return $nodeMemberCollection;
 	}
@@ -846,7 +749,6 @@ class NodeMemberService implements Contract\Service\NodeMemberService
 				entityType: MemberEntityType::USER,
 				nodeFilter: $nodeFilter,
 				findRelatedMembers: true,
-				withVirtualUsers: true,
 			))
 			->addStructureRole($structureRole)
 			->setSort(new NodeSort(depth: SortDirection::Desc))

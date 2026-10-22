@@ -79,7 +79,12 @@ class Result extends RestController
 	): GetResponse
 	{
 		/** @var ResultDto $requestDto */
-		$requestDto = $request->fields->convertToDto('add');
+		$requestDto = $request->fields->getAsDto();
+		if (!$this->validateDto($requestDto, 'add'))
+		{
+			throw new DtoValidationException($this->getErrors());
+		}
+
 		$requestEntity = $mapper->mapToEntityForAddRequest($requestDto);
 
 		$accessProvider = new Add();
@@ -126,7 +131,11 @@ class Result extends RestController
 	): GetResponse
 	{
 		/** @var ResultDto $requestDto */
-		$requestDto = $request->fields->convertToDto('addFromChatMessage');
+		$requestDto = $request->fields->getAsDto();
+		if (!$this->validateDto($requestDto, 'addFromChatMessage'))
+		{
+			throw new DtoValidationException($this->getErrors());
+		}
 
 		$messageEntity = new Message($requestDto->messageId);
 
@@ -179,7 +188,12 @@ class Result extends RestController
 		}
 
 		/** @var ResultDto $requestDto */
-		$requestDto = $request->fields->convertToDto('update');
+		$requestDto = $request->fields->getAsDto();
+		if (!$this->validateDto($requestDto, 'update'))
+		{
+			throw new DtoValidationException($this->getErrors());
+		}
+
 		$requestDto->id = (int)$request->id;
 
 		$requestEntity = $mapper->mapToEntity($requestDto);
@@ -284,7 +298,7 @@ class Result extends RestController
 		}
 
 		$params = $taskResultParamsDirector->produce(
-			new TaskResultParamsFromRequestBuilder($request, $taskId),
+			new TaskResultParamsFromRequestBuilder($request),
 		);
 
 		$results = $taskResultProvider->getList(

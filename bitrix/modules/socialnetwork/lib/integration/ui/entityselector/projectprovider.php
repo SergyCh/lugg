@@ -15,6 +15,7 @@ use Bitrix\Main\ORM\Fields\Relations\Reference;
 use Bitrix\Main\ORM\Query\Filter;
 use Bitrix\Main\ORM\Query\Join;
 use Bitrix\Main\ORM\Query\Query;
+use Bitrix\Main\Search\Content;
 use Bitrix\Socialnetwork\Collab\CollabFeature;
 use Bitrix\Socialnetwork\Collab\Control\Option\Type\WhoCanInviteOption;
 use Bitrix\Socialnetwork\Collab\Integration\IM;
@@ -184,11 +185,6 @@ class ProjectProvider extends BaseProvider
 
 	public function getItems(array $ids): array
 	{
-		if (!self::isAvailableByFeature())
-		{
-			return [];
-		}
-
 		return $this->getProjectItems([
 			'projectId' => $ids
 		]);
@@ -211,11 +207,6 @@ class ProjectProvider extends BaseProvider
 
 	public function fillDialog(Dialog $dialog): void
 	{
-		if (!self::isAvailableByFeature())
-		{
-			return;
-		}
-
 		$limit = 100;
 		$projects = $this->getProjectCollection(['limit' => $limit]);
 		$dialog->addItems($this->makeProjectItems($projects, ['tabs' => 'projects']));
@@ -232,18 +223,11 @@ class ProjectProvider extends BaseProvider
 			}
 		}
 */
-
-		$groupTitle = Loc::getMessage('SOCNET_ENTITY_SELECTOR_PROJECTS_TAB_TITLE');
-		$collabTitle = Loc::getMessage('SOCNET_ENTITY_SELECTOR_COLLAB_TAB_TITLE');
-		$projectTitle = Loc::getMessage('SOCNET_ENTITY_SELECTOR_NEW_PROJECTS_TAB_TITLE');
-
-		$isNewProjectsOn = \Bitrix\Socialnetwork\V2\Feature::isNewProjectsOn();
-
 		if ($isCollaber)
 		{
 			$dialog->addTab(new Tab([
 				'id' => 'projects',
-				'title' => $isNewProjectsOn ? $projectTitle : $collabTitle,
+				'title' => Loc::getMessage('SOCNET_ENTITY_SELECTOR_COLLAB_TAB_TITLE'),
 				'stub' => true,
 				'icon' => [
 					'default' => 'o-collab',
@@ -253,15 +237,15 @@ class ProjectProvider extends BaseProvider
 		}
 		else
 		{
-			$dialog->addTab(new Tab([
-				'id' => 'projects',
-				'title' => $isNewProjectsOn ? $projectTitle : $groupTitle,
-				'stub' => true,
-				'icon' => [
-					'default' => 'o-department',
-					'selected' => 's-department',
-				]
-			]));
+		$dialog->addTab(new Tab([
+			'id' => 'projects',
+			'title' => Loc::getMessage('SOCNET_ENTITY_SELECTOR_PROJECTS_TAB_TITLE'),
+			'stub' => true,
+			'icon' => [
+				'default' => 'o-department',
+				'selected' => 's-department',
+			]
+		]));
 		}
 
 		$onlyProjectsMode = count($dialog->getEntities()) === 1;
@@ -415,17 +399,6 @@ class ProjectProvider extends BaseProvider
 			}
 		}
 
-		if (\Bitrix\Socialnetwork\V2\Feature::isNewProjectsOn())
-		{
-			if (is_array($options['!type'] ?? null) && in_array(Type::Collab->value, $options['!type']))
-			{
-				$options['!type'] = array_filter($options['!type'], function($item) {
-					return $item !== Type::Collab->value;
-				});
-				$options['!type'] = array_values($options['!type']);
-			}
-		}
-
 		if (!empty($options['!type']) && is_array($options['!type']))
 		{
 			$filter = Query::filter()
@@ -443,14 +416,14 @@ class ProjectProvider extends BaseProvider
 
 		if (!empty($options['searchQuery']) && is_string($options['searchQuery']))
 		{
-			$searchToken = \Bitrix\Socialnetwork\Item\Workgroup::prepareSearchIndexQuery($options['searchQuery']);
-			if ($searchToken !== '')
-			{
-				$query->whereMatch(
-					'SEARCH_INDEX',
-					Filter\Helper::matchAgainstWildcard($searchToken, '*', 1)
-				);
-			}
+			$query->whereMatch(
+				'SEARCH_INDEX',
+				Filter\Helper::matchAgainstWildcard(
+					Content::prepareStringToken($options['searchQuery']),
+					'*',
+					1
+				)
+			);
 		}
 
 		$currentUserId = (!empty($options['currentUserId']) && is_int($options['currentUserId'])
@@ -1302,17 +1275,5 @@ class ProjectProvider extends BaseProvider
 				$limit--;
 			}
 		}
-	}
-
-	private static function isAvailableByFeature(): bool
-	{
-		if (\Bitrix\Socialnetwork\V2\Feature::isNewProjectsOn())
-		{
-			return Feature::isFeatureEnabled(Feature::PROJECTS_GROUPS)
-				|| Feature::canTurnOnTrial(Feature::PROJECTS_GROUPS)
-			;
-		}
-
-		return true;
 	}
 }

@@ -77,30 +77,37 @@ class mobile extends CModule
 
 	function InstallDB()
 	{
-		$migrationResult = $this->installMigrations();
-		if (!$migrationResult->isSuccess())
-		{
-			$this->errors = $migrationResult->getErrorMessages();
-
-			return false;
-		}
-
-		RegisterModule('mobile');
+		RegisterModule("mobile");
+		$eventManager = \Bitrix\Main\EventManager::getInstance();
+		$eventManager->registerEventHandler('pull', 'ShouldMessageBeSent', 'mobile', 'CMobileEvent', 'shouldSendNotification');
+		$eventManager->registerEventHandler('rest', 'OnRestServiceBuildDescription', 'mobile', '\Bitrix\Mobile\Rest', 'onRestServiceBuildDescription');
+		$eventManager->registerEventHandler('mobile', 'onOneTimeHashRemoved', 'mobile', '\Bitrix\Mobile\Deeplink', 'onOneTimeHashRemoved');
+		$eventManager->registerEventHandler('pull', 'OnGetDependentModule', 'mobile', 'CMobileEvent', 'PullOnGetDependentModule');
+		$eventManager->registerEventHandler('pull', 'onPushTokenUniqueHashGet', 'mobile', '\Bitrix\Mobile\Push\EventHandler', 'onPushTokenUniqueHashGet');
+		$eventManager->registerEventHandler('main', 'OnApplicationsBuildList', 'mobile', 'MobileApplication', 'OnApplicationsBuildList', 100, "modules/mobile/classes/general/mobile_event.php");
+		$eventManager->registerEventHandler('mobileapp', 'onJNComponentWorkspaceGet', 'mobile', 'CMobileEvent', 'getJNWorkspace');
+		$eventManager->registerEventHandler('mobile', 'onMobileMenuStructureBuilt', 'mobile', 'CMobileEvent', 'onMobileMenuBuilt');
+		$eventManager->registerEventHandler('main', 'onKernelCheckInstallFilesMappingGet', 'mobile', 'CMobileEvent', 'getKernelCheckPath');
+		$eventManager->registerEventHandler('mobileapp', 'onBeforeComponentContentGet', 'mobile', 'CMobileEvent', 'onBeforeComponentContentGet');
+		$eventManager->registerEventHandler('mobileapp', 'onBuildEnvVariable', 'mobile', \Bitrix\Mobile\Internal\Integration\Mobileapp\EventHandler\OnBuildEnvVariable::class, 'handle');
 
 		return true;
 	}
 
 	function UnInstallDB($arParams = [])
 	{
-		$migrationResult = $this->uninstallMigrations(false);
-		if (!$migrationResult->isSuccess())
-		{
-			$this->errors = $migrationResult->getErrorMessages();
+		UnRegisterModuleDependences("pull", "OnGetDependentModule", "mobile", "CMobileEvent", "PullOnGetDependentModule");
+		UnRegisterModuleDependences("main", "OnApplicationsBuildList", "main", 'MobileApplication', "OnApplicationsBuildList", 100, "modules/mobile/classes/general/mobile_event.php");
 
-			return false;
-		}
+		$eventManager = \Bitrix\Main\EventManager::getInstance();
+		$eventManager->unRegisterEventHandler('rest', 'OnRestServiceBuildDescription', 'mobile', '\Bitrix\Mobile\Rest', 'onRestServiceBuildDescription');
+		$eventManager->unRegisterEventHandler('mobileapp', 'onJNComponentWorkspaceGet', 'mobile', 'CMobileEvent', 'getJNWorkspace');
+		$eventManager->unRegisterEventHandler('main', 'onKernelCheckInstallFilesMappingGet', 'mobile', 'CMobileEvent', 'getKernelCheckPath');
+		$eventManager->unRegisterEventHandler('mobileapp', 'onBeforeComponentContentGet', 'mobile', 'CMobileEvent', 'onBeforeComponentContentGet');
+		$eventManager->unRegisterEventHandler('mobileapp', 'onBuildEnvVariable', 'mobile', \Bitrix\Mobile\Internal\Integration\Mobileapp\EventHandler\OnBuildEnvVariable::class, 'handle');
+		$eventManager->unRegisterEventHandler('pull', 'onPushTokenUniqueHashGet', 'mobile', '\Bitrix\Mobile\Push\EventHandler', 'onPushTokenUniqueHashGet');
 
-		UnRegisterModule('mobile');
+		UnRegisterModule("mobile");
 
 		return true;
 	}

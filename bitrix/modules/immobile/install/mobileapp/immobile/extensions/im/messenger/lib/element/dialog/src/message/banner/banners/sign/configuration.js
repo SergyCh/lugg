@@ -10,12 +10,12 @@ jn.define('im/messenger/lib/element/dialog/message/banner/banners/sign/configura
 		Failure,
 		ImageName,
 	} = require('im/messenger/lib/element/dialog/message/banner/banners/sign/type');
-	const { ButtonDesignType } = require('im/messenger/const');
+	const { ButtonDesignType } = require('im/messenger/lib/element/dialog/message/banner/const/type');
 	const { ButtonSize } = require('ui-system/form/buttons/button');
 	const { inAppUrl } = require('in-app-url');
 
 	/**
-	 * @type {SignBannerMetaData}
+	 * @type {SignMetaData}
 	 */
 	const SignMetaData = {
 		[Await.inviteCompany]: {
@@ -250,64 +250,12 @@ jn.define('im/messenger/lib/element/dialog/message/banner/banners/sign/configura
 				],
 			},
 		},
-		[Await.byEmployeeReceivedByCompany]: {
-			banner: {
-				title: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_TITLE'),
-				imageName: ImageName.docAwaitSign,
-				description: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_DESCRIPTION'),
-				buttons: [
-					{
-						id: Await.byEmployeeReceivedByCompany,
-						text: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_BUTTON_TEXT'),
-						height: ButtonSize.S.getName(),
-						callback,
-						design: ButtonDesignType.outlineAccent2,
-					},
-				],
-			},
-		},
 		[Await.inviteB2bDocumentSigning]: {
 			banner: {
 				title: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_INVITE_B2B_DOCUMENT_SIGNING_TITLE'),
 				imageName: ImageName.docSuccessSign,
-				description: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_INVITE_B2B_DOCUMENT_SIGNING_DESCRIPTION_V2'),
+				description: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_INVITE_B2B_DOCUMENT_SIGNING_DESCRIPTION'),
 				button: null,
-			},
-		},
-		[Await.annulmentCanceledToEmployee]: {
-			banner: {
-				title: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_TITLE'),
-				imageName: ImageName.docAwaitSign,
-				description: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_DESCRIPTION'),
-				buttons: [
-					{
-						id: Await.annulmentCanceledToEmployee,
-						text: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_BUTTON_TEXT'),
-						height: ButtonSize.S.getName(),
-						callback,
-						design: ButtonDesignType.outlineAccent2,
-					},
-				],
-			},
-		},
-		[Await.annulmentCanceledToInitiator]: {
-			banner: {
-				title: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_TITLE'),
-				imageName: ImageName.docAwaitSign,
-				description: (annulledCount) => Loc.getMessagePlural(
-					'IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION',
-					annulledCount,
-					{ '#COUNT#': annulledCount },
-				),
-				buttons: [
-					{
-						id: Await.annulmentCanceledToInitiator,
-						text: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_BUTTON_TEXT'),
-						height: ButtonSize.S.getName(),
-						callback,
-						design: ButtonDesignType.outlineAccent2,
-					},
-				],
 			},
 		},
 		[Success.doneCompany]: {
@@ -382,27 +330,11 @@ jn.define('im/messenger/lib/element/dialog/message/banner/banners/sign/configura
 				button: null,
 			},
 		},
-		[Success.doneEmployeeReceivedByCompany]: {
-			banner: {
-				title: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_TITLE'),
-				imageName: ImageName.docSuccessSign,
-				description: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_DESCRIPTION'),
-				buttons: [
-					{
-						id: Success.doneEmployeeReceivedByCompany,
-						text: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_BUTTON_TEXT'),
-						height: ButtonSize.S.getName(),
-						callback,
-						design: ButtonDesignType.outlineAccent2,
-					},
-				],
-			},
-		},
 		[Success.doneB2bDocumentSigning]: {
 			banner: {
 				title: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DONE_B2B_DOCUMENT_SIGNING_TITLE'),
 				imageName: ImageName.docSuccessSign,
-				description: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DONE_B2B_DOCUMENT_SIGNING_DESCRIPTION_V2'),
+				description: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DONE_B2B_DOCUMENT_SIGNING_DESCRIPTION'),
 				button: null,
 			},
 		},
@@ -799,45 +731,6 @@ jn.define('im/messenger/lib/element/dialog/message/banner/banners/sign/configura
 					{
 						id: Failure.documentCancelled,
 						text: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DOCUMENT_CANCELLED_BUTTON_TEXT'),
-						height: ButtonSize.S.getName(),
-						callback,
-						design: ButtonDesignType.outlineAccent2,
-					},
-				],
-			},
-		},
-		[Failure.documentAnnulledToEmployee]: {
-			banner: {
-				title: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_TITLE'),
-				imageName: ImageName.docFailureSign,
-				description: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_DESCRIPTION'),
-				buttons: [
-					{
-						id: Failure.documentAnnulledToEmployee,
-						text: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_BUTTON_TEXT'),
-						height: ButtonSize.S.getName(),
-						callback,
-						design: ButtonDesignType.outlineAccent2,
-					},
-				],
-			},
-		},
-		[Failure.documentAnnulledToInitiator]: {
-			banner: {
-				title: (annulledCount) => Loc.getMessagePlural(
-					'IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_TITLE',
-					annulledCount,
-				),
-				imageName: ImageName.docFailureSign,
-				description: (annulledCount) => Loc.getMessagePlural(
-					'IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION',
-					annulledCount,
-					{ '#COUNT#': annulledCount },
-				),
-				buttons: [
-					{
-						id: Failure.documentAnnulledToInitiator,
-						text: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_BUTTON_TEXT'),
 						height: ButtonSize.S.getName(),
 						callback,
 						design: ButtonDesignType.outlineAccent2,

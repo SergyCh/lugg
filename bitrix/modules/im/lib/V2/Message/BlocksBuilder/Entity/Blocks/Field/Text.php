@@ -18,8 +18,7 @@ class Text extends AbstractField
 			BlockType::Title => $this->validateByTitle($field),
 			BlockType::Map => $this->validateByMap($field),
 			BlockType::AiAssistantSearch => $this->validateByAiAssistantSearch($field),
-			BlockType::Card => $this->validateByCard($field),
-			default => (new Result())->addError(new BuilderError(BuilderError::WRONG_ELEMENT_TYPE)),
+			default => (new Result())->addError(new BuilderError(BuilderError::WRONG_BLOCK_TYPE)),
 		};
 	}
 
@@ -86,18 +85,6 @@ class Text extends AbstractField
 		if (!is_string($field))
 		{
 			return $result->addError(new BuilderError(BuilderError::INVALID_TEXT_FIELD));
-		}
-
-		return $result->setResult($field);
-	}
-
-	protected function validateByCard(mixed $field): Result
-	{
-		$result = new Result();
-
-		if (!is_string($field) || $field === '')
-		{
-			$field = null;
 		}
 
 		return $result->setResult($field);

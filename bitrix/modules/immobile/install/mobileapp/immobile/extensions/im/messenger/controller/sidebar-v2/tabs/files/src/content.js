@@ -119,7 +119,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/files/src/content', (require,
 
 		/**
 		 * @param {Map<number, SidebarFile>} map
-		 * @return {SidebarTabListItemModel[]}
+		 * @return {Array<SidebarFile>}
 		 */
 		convertToSortedList(map)
 		{

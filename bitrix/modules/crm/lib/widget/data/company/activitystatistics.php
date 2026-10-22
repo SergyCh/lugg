@@ -62,7 +62,10 @@ class ActivityStatistics extends DataSource
 
 		list($providerId, $providerTypeId) = $this->getActivityProviderInfo();
 
-		$name = $this->sanitizeSelectName($name, 'TOTAL_QTY');
+		if($name === '')
+		{
+			$name = 'TOTAL_QTY';
+		}
 
 		if($aggregate !== '' && !in_array($aggregate, array('SUM', 'COUNT', 'MAX', 'MIN')))
 		{
@@ -390,10 +393,6 @@ class ActivityStatistics extends DataSource
 		);
 	}
 
-	protected function getAllowedSelectNames()
-	{
-		return array('TOTAL_QTY');
-	}
 	/**
 	 * @return void
 	 */

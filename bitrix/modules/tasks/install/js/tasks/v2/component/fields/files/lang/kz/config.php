@@ -1,9 +1,7 @@
 <?php
 $MESS["TASKS_V2_FILES_ADD"] = "Қосу";
-$MESS["TASKS_V2_FILES_ARIA_LABEL"] = "Файлдарды жүктеу";
 $MESS["TASKS_V2_FILES_CLEAR"] = "Барлығын жою";
 $MESS["TASKS_V2_FILES_COUNT"] = "Файлдар: #COUNT#";
-$MESS["TASKS_V2_FILES_COUNT_ARIA_LABEL"] = "Файлдарды жүктеу: #COUNT#";
 $MESS["TASKS_V2_FILES_DOWNLOAD_ARCHIVE"] = "Барлығын жүктеп алу (#FILES_SIZE#)";
 $MESS["TASKS_V2_FILES_LOADING"] = "Файлдар жүктеліп жатыр";
 $MESS["TASKS_V2_FILES_MORE"] = "тағы";

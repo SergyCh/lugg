@@ -1,11 +1,11 @@
-import { Runtime, Type, type JsonObject } from 'main.core';
+import { Type, type JsonObject } from 'main.core';
 import { EventEmitter } from 'main.core.events';
 
-import { EventType, GetParameter, Layout, NavigationMenuItem, type OpenCollabOptions } from 'im.v2.const';
+import { EventType, GetParameter, Layout, NavigationMenuItem, ChatType } from 'im.v2.const';
 import { CallManager } from 'im.v2.lib.call';
 import { CreateChatManager, type OpenChatCreationParams, type CreatableChatTypeItem } from 'im.v2.lib.create-chat';
 import { DesktopApi, DesktopFeature } from 'im.v2.lib.desktop-api';
-import { Feature, FeatureManager, TariffManager } from 'im.v2.lib.feature';
+import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { LayoutManager } from 'im.v2.lib.layout';
 import { Logger } from 'im.v2.lib.logger';
 import { type NavigationMenuItemParams, NavigationManager } from 'im.v2.lib.navigation';
@@ -13,17 +13,14 @@ import { PhoneManager } from 'im.v2.lib.phone';
 import { MessengerSlider } from 'im.v2.lib.slider';
 import { Utils } from 'im.v2.lib.utils';
 import { BotContextService } from 'im.v2.provider.service.bot';
-import { ChatService } from 'im.v2.provider.service.chat';
 
 import { LinesService } from './classes/lines-service';
 import {
 	checkHistoryDialogId,
-	openHistoryInSidePanel,
+	prepareHistorySliderLink,
 	normalizeEntityId,
-	handleOpenTarget,
-	isChatNestedInCollab,
+	isEmbeddedModeWithActiveSlider,
 	openChatInNewTab,
-	shouldOpenNewTab,
 } from './functions/helpers';
 
 export const Opener = {
@@ -35,13 +32,27 @@ export const Opener = {
 			return this.openLines(preparedDialogId);
 		}
 
-		const config = {
-			navigationItem: NavigationMenuItem.chat,
-			dialogId: preparedDialogId,
-			messageId,
-		};
+		if (isEmbeddedModeWithActiveSlider())
+		{
+			openChatInNewTab({
+				navigationItem: NavigationMenuItem.chat,
+				dialogId: preparedDialogId,
+				messageId,
+			});
 
-		await handleOpenTarget(config);
+			return Promise.resolve();
+		}
+
+		await MessengerSlider.getInstance().openSlider();
+		const layoutParams = {
+			name: Layout.chat,
+			entityId: preparedDialogId,
+		};
+		if (messageId > 0)
+		{
+			layoutParams.contextId = messageId;
+		}
+		await LayoutManager.getInstance().setLayout(layoutParams);
 
 		return Promise.resolve();
 	},
@@ -65,63 +76,55 @@ export const Opener = {
 			preparedDialogId = await linesService.getDialogIdByUserCode(preparedDialogId);
 		}
 
-		const optionOpenLinesV2Activated = FeatureManager.isFeatureAvailable(Feature.openLinesV2);
-		const navigationItem = optionOpenLinesV2Activated ? NavigationMenuItem.openlinesV2 : NavigationMenuItem.openlines;
-
-		const config = {
-			navigationItem,
-			dialogId: preparedDialogId,
-		};
-
-		await handleOpenTarget(config);
-
-		return Promise.resolve();
-	},
-
-	async openCopilot(dialogId: string = '', contextId = 0): Promise
-	{
-		const config = {
-			navigationItem: NavigationMenuItem.copilot,
-			dialogId: dialogId.toString(),
-			messageId: contextId,
-		};
-
-		await handleOpenTarget(config);
-
-		return Promise.resolve();
-	},
-
-	async openCollab(dialogId: string = '', options: OpenCollabOptions = {}): Promise
-	{
-		const preparedDialogId = dialogId.toString();
-
-		if (!TariffManager.collab.isAvailable())
+		if (isEmbeddedModeWithActiveSlider())
 		{
-			TariffManager.collab.openFeatureSlider();
-
-			return null;
-		}
-
-		if (shouldOpenNewTab())
-		{
-			openChatInNewTab({ navigationItem: NavigationMenuItem.collab, dialogId: preparedDialogId });
+			openChatInNewTab({
+				navigationItem: NavigationMenuItem.openlines,
+				dialogId: preparedDialogId,
+			});
 
 			return Promise.resolve();
 		}
 
 		await MessengerSlider.getInstance().openSlider();
 
-		if (await isChatNestedInCollab(preparedDialogId))
+		const optionOpenLinesV2Activated = FeatureManager.isFeatureAvailable(Feature.openLinesV2);
+
+		return LayoutManager.getInstance().setLayout({
+			name: optionOpenLinesV2Activated ? Layout.openlinesV2 : Layout.openlines,
+			entityId: preparedDialogId,
+		});
+	},
+
+	async openCopilot(dialogId: string = '', contextId = 0): Promise
+	{
+		const preparedDialogId = dialogId.toString();
+
+		await MessengerSlider.getInstance().openSlider();
+
+		return LayoutManager.getInstance().setLayout({
+			name: Layout.copilot,
+			entityId: preparedDialogId,
+			contextId,
+		});
+	},
+
+	async openCollab(dialogId: string = ''): Promise
+	{
+		const preparedDialogId = dialogId.toString();
+
+		if (!FeatureManager.collab.isAvailable())
 		{
-			return LayoutManager.getInstance().setLayout({
-				name: Layout.collab,
-				entityId: preparedDialogId,
-			});
+			FeatureManager.collab.openFeatureSlider();
+
+			return null;
 		}
+
+		await MessengerSlider.getInstance().openSlider();
 
 		const withCollabId = Type.isStringFilled(preparedDialogId);
-		const isCollabV2Available = FeatureManager.isFeatureAvailable(Feature.isCollabV2Available);
-		if (!withCollabId || !isCollabV2Available)
+		const isNestedListAvailable = FeatureManager.isFeatureAvailable(Feature.isNestedListAvailable);
+		if (!withCollabId || !isNestedListAvailable)
 		{
 			return LayoutManager.getInstance().setLayout({
 				name: Layout.collab,
@@ -129,40 +132,50 @@ export const Opener = {
 			});
 		}
 
-		if (!Utils.dialog.isChatDialogId(dialogId) && !Utils.dialog.isGroupExternalId(dialogId))
+		if (!Utils.dialog.isChatDialogId(dialogId))
 		{
 			return Promise.resolve();
 		}
 
-		await this.openCollab();
-		EventEmitter.emit(EventType.recent.openNestedList, { parentDialogId: dialogId, options });
+		const chatId = Utils.dialog.getChatIdFromDialogId(dialogId);
+
+		await this.openChat();
+		EventEmitter.emit(EventType.recent.openNestedList, {
+			chatType: ChatType.collab,
+			parentChatId: chatId,
+		});
 
 		return Promise.resolve();
 	},
 
 	async openChannel(dialogId: string = ''): Promise
 	{
-		const config = {
-			navigationItem: NavigationMenuItem.channel,
-			dialogId: dialogId.toString(),
-		};
+		const preparedDialogId = dialogId.toString();
 
-		await handleOpenTarget(config);
+		await MessengerSlider.getInstance().openSlider();
 
-		return Promise.resolve();
+		return LayoutManager.getInstance().setLayout({
+			name: Layout.channel,
+			entityId: preparedDialogId,
+		});
 	},
 
 	async openTaskComments(dialogId: string = '', messageId: number = 0): Promise
 	{
-		const config = {
-			navigationItem: NavigationMenuItem.tasksTask,
-			dialogId: dialogId.toString(),
-			messageId,
+		const preparedDialogId = dialogId.toString();
+
+		await MessengerSlider.getInstance().openSlider();
+
+		const layoutParams = {
+			name: Layout.taskComments,
+			entityId: preparedDialogId,
 		};
+		if (messageId > 0)
+		{
+			layoutParams.contextId = messageId;
+		}
 
-		await handleOpenTarget(config);
-
-		return Promise.resolve();
+		return LayoutManager.getInstance().setLayout(layoutParams);
 	},
 
 	openHistory(dialogId: string | number = ''): Promise
@@ -177,29 +190,13 @@ export const Opener = {
 			return Promise.reject();
 		}
 
-		if (FeatureManager.isFeatureAvailable(Feature.openLinesV2) && Utils.dialog.isLinesHistoryId(dialogId))
-		{
-			// history app ships with imopenlines, fall back to the legacy slider while that module lags behind
-			void Runtime.loadExtension('imopenlines.v2.application.history')
-				.then(({ LinesHistoryApplication }) => {
-					if (!LinesHistoryApplication)
-					{
-						openHistoryInSidePanel(dialogId);
-
-						return;
-					}
-
-					LinesHistoryApplication.openInSlider(dialogId);
-				})
-				.catch((error) => {
-					Logger.error('Opener: openHistory V2 delegation failed', error);
-					openHistoryInSidePanel(dialogId);
-				});
-
-			return Promise.resolve();
-		}
-
-		openHistoryInSidePanel(dialogId);
+		const sliderLink = prepareHistorySliderLink(dialogId);
+		BX.SidePanel.Instance.open(sliderLink, {
+			width: Utils.dialog.isLinesExternalId(dialogId) ? 700 : 1000,
+			allowChangeHistory: false,
+			allowChangeTitle: false,
+			cacheable: false,
+		});
 
 		return Promise.resolve();
 	},
@@ -263,20 +260,6 @@ export const Opener = {
 		await MessengerSlider.getInstance().openSlider();
 
 		return CreateChatManager.getInstance().startChatCreation(chatType, params);
-	},
-
-	async openChatUpdate(dialogId: string): Promise
-	{
-		Logger.warn('Slider: openChatUpdate', dialogId);
-
-		await MessengerSlider.getInstance().openSlider();
-
-		await (new ChatService()).loadChat(dialogId);
-
-		return LayoutManager.getInstance().setLayout({
-			name: Layout.updateChat,
-			entityId: dialogId,
-		});
 	},
 
 	startVideoCall(dialogId: string = '', withVideo: boolean = true): Promise

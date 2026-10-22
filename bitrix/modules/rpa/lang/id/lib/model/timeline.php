@@ -1,0 +1,7 @@
+<?
+$MESS["RPA_TIMELINE_TITLE_COMMENT"] = "Komentar";
+$MESS["RPA_TIMELINE_TITLE_FIELDS_CHANGE"] = "Bidang diubah";
+$MESS["RPA_TIMELINE_TITLE_ITEM_CREATE"] = "Item ditambahkan";
+$MESS["RPA_TIMELINE_TITLE_STAGE_CHANGE"] = "Tahap diubah";
+$MESS["RPA_TIMELINE_TITLE_TASK_COMPLETE"] = "Tugas selesai";
+?>

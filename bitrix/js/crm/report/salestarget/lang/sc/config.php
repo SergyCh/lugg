@@ -1,0 +1,3 @@
+<?
+$MESS["CRM_SALES_TARGET_CONFIGURE_BUTTON_TITLE"] = "配置销售目标";
+?>

@@ -1,13 +1,11 @@
-import { Extension, Loc, Tag } from 'main.core';
+import { Tag, Extension, Loc, Event } from 'main.core';
+import { PopupWindowManager } from 'main.popup';
 import { EventEmitter } from 'main.core.events';
-import { PopupWindowManager, type Popup } from 'main.popup';
-import { sendData } from 'ui.analytics';
-import { Launcher } from 'ui.auto-launch';
-import { BannerDispatcher } from 'ui.banner-dispatcher';
 import { Button, CloseButton } from 'ui.buttons';
-import 'ui.fonts.montserrat';
-
+import { sendData } from 'ui.analytics';
+import { BannerDispatcher } from 'ui.banner-dispatcher';
 import './style.css';
+import 'ui.fonts.montserrat';
 
 type PopupPosition = {
 	minHeight: number,
@@ -22,7 +20,7 @@ export class MobilePopup extends EventEmitter
 	#isTablet: boolean = false;
 	#continueInMobileBrowserClicked: boolean = false;
 	#continueInTabletBrowserClicked: boolean = false;
-	#collabId: ?number = null;
+	#collabId: ?int = null;
 	#isCollaber: boolean = false;
 	#isMobileContinueButton: boolean = false;
 	#isTabletContinueButton: boolean = false;
@@ -79,6 +77,7 @@ export class MobilePopup extends EventEmitter
 				minWidth: this.#position.minWidth,
 				minHeight: this.#position.minHeight,
 				content: this.#getContent(),
+				//disableScroll: true,
 				padding: 0,
 				offsetTop: this.#position.offsetTop,
 				offsetLeft: this.#position.offsetLeft,
@@ -86,8 +85,6 @@ export class MobilePopup extends EventEmitter
 				events: {
 					onClose: () => {
 						this.emit('onClose');
-					},
-					onAfterClose: () => {
 						onDone();
 					},
 				},
@@ -95,46 +92,21 @@ export class MobilePopup extends EventEmitter
 		);
 	}
 
-	show(): Promise<boolean>
+	show(): void
 	{
-		return new Promise((resolve, reject) => {
-			if (
-				(this.#isTablet && this.#continueInTabletBrowserClicked)
-				|| (!this.#isTablet && this.#continueInMobileBrowserClicked)
-			)
-			{
-				resolve(true);
+		if (
+			(this.#isTablet && this.#continueInTabletBrowserClicked)
+			|| (!this.#isTablet && this.#continueInMobileBrowserClicked)
+		)
+		{
+			return;
+		}
 
-				return;
-			}
-
-			const resolveOnBlockedSurface = () => {
-				const canShowOnTop = Launcher.canShowOnTop();
-				if (!canShowOnTop)
-				{
-					resolve(false);
-				}
-
-				return canShowOnTop;
-			};
-
-			BannerDispatcher.high.toQueue((onDone) => {
-				try
-				{
-					this.#calculatePopupPosition();
-					this.#popup ??= this.#createPopup(onDone);
-					this.#popup?.show();
-					document.body.scrollIntoView();
-					resolve(true);
-				}
-				catch (error)
-				{
-					reject(error);
-					setTimeout(onDone);
-				}
-			}, {
-				forceShowOnTop: resolveOnBlockedSurface,
-			});
+		BannerDispatcher.high.toQueue((onDone) => {
+			this.#calculatePopupPosition();
+			this.#popup ??= this.#createPopup(onDone);
+			this.#popup?.show();
+			document.body.scrollIntoView();
 		});
 	}
 

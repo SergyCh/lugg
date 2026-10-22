@@ -4,8 +4,6 @@ export type Collection = {
 	position: number,
 	canEditCollection: boolean,
 	canManagePermissions: boolean,
-	hasDescription: boolean,
-	mainDocumentId: number,
 };
 
 export type SidebarDocument = {
@@ -24,6 +22,5 @@ export type GlobalPermissions = {
 	canEditGlobalPermissions: boolean,
 	canImport: boolean,
 	canImportWiki: boolean,
-	canImportLanding: boolean,
 	hasManageableCollection: boolean,
 };

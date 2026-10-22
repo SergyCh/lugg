@@ -27,19 +27,7 @@ type ExtensionExports = {
 	[key: string]: any;
 };
 
-/**
- * Backing storage for a cache. Values are held as `unknown`; the value type is applied
- * by the cache methods (BaseCache) on the way in and out, not by the storage itself.
- */
-interface ICacheStorage {
-	size: number;
-	get(key: string): unknown;
-	set(key: string, value: unknown): void;
-	has(key: string): boolean;
-	delete(key: string): void;
-	keys(): Array<string>;
-	values(): Array<unknown>;
-}
+type MemoryStorage<K, T> = Map<K, T>;
 
 type ZIndexComponentOptions = {
 	alwaysOnTop?: boolean | number;
@@ -439,7 +427,7 @@ declare namespace BX {
 		 * @param context
 		 * @return {HTMLElement|HTMLBodyElement}
 		 */
-		static create(tag: string | CreateOptions, data?: AdjustData, context?: Document): HTMLElement;
+		static create(tag: string | CreateOptions, data?: AdjustData, context?: Document): HTMLElement | null;
 		/**
 		 * Shows element
 		 * @param element
@@ -1158,18 +1146,7 @@ declare namespace BX {
 		static attr: typeof Tag.attrs;
 	}
 
-	/**
-	 * Renders an HTML template into DOM nodes.
-	 *
-	 * The default return type is `HTMLElement` — the common case of a single root
-	 * node (`const el = Tag.render\`<div></div>\``). The type parameter `T` lets
-	 * callers describe the other shapes the function can produce:
-	 * - a specific element type: `Tag.render<HTMLInputElement>\`<input>\``;
-	 * - a refs object when the template uses `ref=`:
-	 *   `Tag.render<{ root: HTMLElement; title: HTMLElement }>\`...\``;
-	 * - an array of nodes for multi-root templates: `Tag.render<HTMLElement[]>\`...\``.
-	 */
-	function render<T = HTMLElement>(sections: TemplateStringsArray, ...substitutions: Array<any>): T;
+	function render(sections: TemplateStringsArray, ...substitutions: Array<any>): any;
 
 	/**
 	 * Implements interface for works with URI
@@ -1230,85 +1207,61 @@ declare namespace BX {
 		static LocalStorageCache: typeof LocalStorageCache;
 	}
 
-	/**
-	 * A string-keyed cache.
-	 *
-	 * The class parameter `T` is the default value type of the cache (defaults to `unknown`
-	 * so a plain `new MemoryCache()` accepts anything). Different keys may hold different
-	 * types, so each method also takes its own type parameter: `cache.get<Popup>('popup')`,
-	 * `cache.set('count', 1)`, inferred from the default value or factory when passed. When
-	 * a default (or factory) is provided, `get`/`remember` are guaranteed to return a value,
-	 * so the return type excludes `undefined`.
-	 */
-	class BaseCache<T = unknown> {
+	class BaseCache<T> {
 		/**
 		 * @private
 		 */
-		storage: ICacheStorage;
+		storage: Map<string, T>;
 		/**
-		 * Gets a cached value, falling back to the default value (or factory result) when
-		 * the key is missing. With a default the return type excludes `undefined`.
+		 * Gets cached value or default value
 		 */
-		get<V = T>(key: string): V | undefined;
-		get<V = T>(key: string, defaultValue: (() => V) | V): V;
+		get(key: string, defaultValue?: T | (() => T)): T | undefined;
 		/**
-		 * Sets a cache entry.
+		 * Sets cache entry
 		 */
-		set<V = T>(key: string, value: V): void;
+		set(key: string, value: T): void;
 		/**
-		 * Deletes a cache entry.
+		 * Deletes cache entry
 		 */
 		delete(key: string): void;
 		/**
-		 * Checks that the storage contains an entry with the specified key.
+		 * Checks that storage contains entry with specified key
 		 */
 		has(key: string): boolean;
 		/**
-		 * Gets a cached value; when the key is missing, stores and returns the default value
-		 * (or factory result). With a default the return type excludes `undefined`.
+		 * Gets cached value if exists,
 		 */
-		remember<V = T>(key: string): V | undefined;
-		remember<V = T>(key: string, defaultValue: (() => V) | V): V;
+		remember(key: string, defaultValue?: T | (() => T)): T | undefined;
 		/**
-		 * Gets the storage size.
+		 * Gets storage size
 		 */
 		size(): number;
 		/**
-		 * Gets the storage keys.
+		 * Gets storage keys
 		 */
 		keys(): Array<string>;
 		/**
-		 * Gets the storage values.
+		 * Gets storage values
 		 */
-		values<V = T>(): Array<V>;
+		values(): Array<T>;
 	}
 
-	/**
-	 * In-memory cache. BaseCache already uses MemoryStorage by default, so this is a named
-	 * alias kept for the public API (`BX.Cache.MemoryCache`).
-	 */
-	class MemoryCache<T = unknown> extends BaseCache<T> {
-	}
-
-	/**
-	 * Cache backed by localStorage, so entries survive page reloads.
-	 */
-	class LocalStorageCache<T = unknown> extends BaseCache<T> {
+	class MemoryCache<T> extends BaseCache<T> {
 		/**
 		 * @private
 		 */
-		storage: ICacheStorage;
+		storage: MemoryStorage<string, T>;
+	}
+
+	class LocalStorageCache<T> extends BaseCache<T> {
+		/**
+		 * @private
+		 */
+		storage: any;
 	}
 
 	class Extension {
-		static getSettings(extensionName: string): SettingsCollection;
-	}
-
-	class SettingsCollection {
-		constructor(options?: {
-			[key: string]: any;
-		});
-		get(path: string, defaultValue?: any): any;
+		static getSettings(extensionName: string): any;
 	}
 
 	/**
@@ -1353,9 +1306,9 @@ declare namespace BX {
 		add(item: T): number;
 		has(item: T): boolean;
 		getIndex(item: T): number;
-		getByIndex(index: number): T | null;
-		getFirst(): T | null;
-		getLast(): T | null;
+		getByIndex(index: number): T | null | undefined;
+		getFirst(): T | null | undefined;
+		getLast(): T | null | undefined;
 		count(): number;
 		delete(item: T): boolean;
 		clear(): void;
@@ -1406,6 +1359,13 @@ declare namespace BX {
 		SettingsCollection: typeof SettingsCollection;
 		WeakRefMap: typeof WeakRefMap;
 	};
+
+	class SettingsCollection {
+		constructor(options?: {
+			[key: string]: any;
+		});
+		get(path: string, defaultValue?: any): any;
+	}
 
 	class WeakRefMap<K, V extends WeakKey> {
 		constructor();

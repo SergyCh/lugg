@@ -9,10 +9,10 @@ use Bitrix\BIConnector\Access\Service\DashboardGroupService;
 use Bitrix\BIConnector\Integration\Superset\Model;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardGroupTable;
 use Bitrix\BIConnector\Superset\ActionFilter\BIConstructorAccess;
-use Bitrix\BIConnector\Superset\Error\UserFacingError;
 use Bitrix\Intranet\ActionFilter\IntranetUser;
 use Bitrix\Main\Engine\AutoWire\ExactParameter;
 use Bitrix\Main\Engine\Controller;
+use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 
@@ -48,8 +48,7 @@ class Group extends Controller
 				$groupId = (int)$id;
 				if ($groupId <= 0)
 				{
-					$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ERROR_NOT_FOUND');
-					$this->addError(new UserFacingError($errorMessage));
+					$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ERROR_NOT_FOUND')));
 
 					return null;
 				}
@@ -57,8 +56,7 @@ class Group extends Controller
 				$group = Model\SupersetDashboardGroupTable::getById($groupId)->fetchObject();
 				if (!$group)
 				{
-					$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ERROR_NOT_FOUND');
-					$this->addError(new UserFacingError($errorMessage));
+					$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ERROR_NOT_FOUND')));
 
 					return null;
 				}
@@ -71,7 +69,7 @@ class Group extends Controller
 	public function loadSettingsDataAction(string $groupIdCode): ?array
 	{
 		$allowedGroups = array_flip(
-			AccessController::getCurrent()->getAllowedGroupValue(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW) ?? [],
+			AccessController::getCurrent()->getAllowedGroupValue(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW),
 		);
 
 		if (
@@ -79,8 +77,7 @@ class Group extends Controller
 			|| !str_starts_with($groupIdCode, 'new_') && !isset($allowedGroups[PermissionDictionary::getDashboardGroupIdFromPermission($groupIdCode)])
 		)
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ACCESS_ERROR_MODIFY');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ACCESS_ERROR_MODIFY')));
 
 			return null;
 		}
@@ -154,7 +151,7 @@ class Group extends Controller
 	public function deleteAction(Model\SupersetDashboardGroup $group): ?bool
 	{
 		$allowedGroups = array_flip(
-			AccessController::getCurrent()->getAllowedGroupValue(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW) ?? [],
+			AccessController::getCurrent()->getAllowedGroupValue(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW),
 		);
 
 		if (
@@ -162,16 +159,14 @@ class Group extends Controller
 			|| !isset($allowedGroups[$group->getId()])
 		)
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ACCESS_ERROR_DELETE');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ACCESS_ERROR_DELETE')));
 
 			return null;
 		}
 
 		if ($group->isSystem())
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_NOT_ALLOWED_DELETE_SYSTEM');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_NOT_ALLOWED_DELETE_SYSTEM')));
 
 			return null;
 		}
@@ -193,8 +188,7 @@ class Group extends Controller
 
 		if (!$accessController->check(ActionDictionary::ACTION_BIC_SETTINGS_EDIT_RIGHTS))
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ACCESS_ERROR_MODIFY');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ACCESS_ERROR_MODIFY')));
 
 			return null;
 		}
@@ -207,13 +201,12 @@ class Group extends Controller
 		];
 
 		$allowedGroups = array_flip(
-			$accessController->getAllowedGroupValue(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW) ?? [],
+			$accessController->getAllowedGroupValue(ActionDictionary::ACTION_BIC_DASHBOARD_VIEW),
 		);
 
 		if ($groupInfo['id'] !== null && !isset($allowedGroups[$groupInfo['id']]))
 		{
-			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ACCESS_ERROR_MODIFY');
-			$this->addError(new UserFacingError($errorMessage));
+			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_GROUP_ACCESS_ERROR_MODIFY')));
 
 			return null;
 		}

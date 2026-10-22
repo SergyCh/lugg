@@ -1,14 +1,14 @@
 import { Text } from 'main.core';
 
 import { ChatTitleWithHighlighting } from 'im.v2.component.elements.chat-title';
-import { ChatType } from 'im.v2.const';
+import { ActionByRole, ActionByUserType, ChatType } from 'im.v2.const';
 import { highlightText } from 'im.v2.lib.text-highlighter';
+import { PermissionManager } from 'im.v2.lib.permission';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { type ImModelChat } from 'im.v2.model';
 
 import { MentionItem } from './mention-item';
 import { AddToChatDropdown } from './add-to-chat-dropdown';
-import { canAddToChat } from '../../../helpers/can-add-to-chat';
 import { type MentionItemType } from '../../../mention-content';
 
 // @vue/component
@@ -38,9 +38,17 @@ export const DefaultItem = {
 		},
 	},
 	computed: {
+		dialog(): ImModelChat
+		{
+			return this.getDialog(this.dialogId);
+		},
 		itemDialog(): ImModelChat
 		{
 			return this.getDialog(this.item.id);
+		},
+		isChatUser(): boolean
+		{
+			return this.dialog.type === ChatType.user;
 		},
 		isItemUser(): boolean
 		{
@@ -60,12 +68,23 @@ export const DefaultItem = {
 		},
 		canAddToChat(): boolean
 		{
-			if (this.isParticipant || !this.isAddingUserByMentionAvailable || !this.isItemUser)
+			if (!this.isAddingUserByMentionAvailable)
 			{
 				return false;
 			}
 
-			return canAddToChat(this.dialogId, this.currentItem.id);
+			if (!this.isItemUser || this.isParticipant)
+			{
+				return false;
+			}
+
+			const canCreateChat = PermissionManager.getInstance().canPerformActionByUserType(ActionByUserType.createChat);
+			if (this.isChatUser && !canCreateChat)
+			{
+				return false;
+			}
+
+			return PermissionManager.getInstance().canPerformActionByRole(ActionByRole.extend, this.dialogId);
 		},
 	},
 	methods: {
@@ -86,7 +105,6 @@ export const DefaultItem = {
 						:textToHighlight="query"
 						:text="currentItem.title"
 						class="bx-im-mention-item__title"
-						data-testid="im-mention-item-title"
 					/>
 				</template>
 				<template #subtitle>

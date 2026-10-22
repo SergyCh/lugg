@@ -49,7 +49,6 @@ export class FilesModel extends BuilderModel
 			size: 0,
 			image: null,
 			status: FileStatus.done,
-			validationError: null,
 			progress: 100,
 			authorId: 0,
 			authorName: '',

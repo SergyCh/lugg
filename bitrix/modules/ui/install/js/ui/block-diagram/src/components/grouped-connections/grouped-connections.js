@@ -1,5 +1,4 @@
 import './grouped-connections.css';
-import { computed, toValue } from 'ui.vue3';
 import { useBlockDiagram } from '../../composables';
 import { Connection } from '../connection/connection';
 import { NewConnection } from '../new-connection/new-connection';
@@ -11,8 +10,8 @@ import type {
 } from '../../types';
 
 type GroupedConnectionsSetup = {
-	groupedVisibleConnections: TGroupedConnections;
-	visibleConnectionGroupNames: ConnectionGroupNames;
+	groupedConnections: TGroupedConnections;
+	connectionGroupNames: ConnectionGroupNames;
 	getGroupConnectionSlotName: typeof getGroupConnectionSlotName;
 };
 
@@ -26,37 +25,26 @@ export const GroupedConnections = {
 	},
 	setup(): GroupedConnectionsSetup
 	{
-		const { blockIntersections, connectionPreview } = useBlockDiagram();
-		const groupedVisibleConnections = computed((): TGroupedConnections => {
-			const hiddenConnectionId = toValue(connectionPreview)?.hiddenConnectionId;
-			const groups = toValue(blockIntersections.groupedVisibleConnections);
-
-			if (!hiddenConnectionId)
-			{
-				return groups;
-			}
-
-			return Object.fromEntries(
-				Object.entries(groups).map(([groupName, connections]) => [
-					groupName,
-					connections.filter((connection) => connection.id !== hiddenConnectionId),
-				]),
-			);
-		});
+		const {
+			groupedConnections,
+			connectionGroupNames,
+			newConnections,
+		} = useBlockDiagram();
 
 		return {
-			groupedVisibleConnections,
-			visibleConnectionGroupNames: blockIntersections.visibleConnectionGroupNames,
+			groupedConnections,
+			connectionGroupNames,
 			getGroupConnectionSlotName,
+			newConnections,
 		};
 	},
 	template: `
 		<ConnectionsQueueTransition>
 			<slot
-				v-for="connection in visibleConnectionGroupNames"
+				v-for="connection in connectionGroupNames"
 				:key="connection"
 				:name="getGroupConnectionSlotName(connection)"
-				:connections="groupedVisibleConnections[connection]"
+				:connections="groupedConnections[connection]"
 			/>
 			<NewConnection/>
 		</ConnectionsQueueTransition>

@@ -6,8 +6,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	'use strict';
 
 	const RestMethod = Object.freeze({
-		imV2ChatDetachToParent: 'im.v2.Chat.detachFromParent',
-		imV2ChatAttachToParent: 'im.v2.Chat.attachToParent',
 		imV2ChatLoad: 'im.v2.Chat.load',
 		imV2ChatGetDialogId: 'im.v2.Chat.getDialogId',
 		imV2ChatShallowLoad: 'im.v2.Chat.shallowLoad',
@@ -20,7 +18,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2ChatRead: 'im.v2.Chat.read',
 		imV2ChatReadAll: 'im.v2.Chat.readAll',
 		imV2ChatReadAllByType: 'im.v2.Chat.readByType',
-		imV2ChatReadByRecentType: 'im.v2.Chat.readByRecentSection',
 		imV2ChatUnread: 'im.v2.Chat.unread',
 		imV2ChatJoin: 'im.v2.Chat.join',
 		imV2ChatDeleteUser: 'im.v2.Chat.deleteUser',
@@ -39,15 +36,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2ChatMessageReactionTail: 'im.v2.Chat.Message.Reaction.tail',
 		imV2ChatMessagePin: 'im.v2.Chat.Message.pin',
 		imV2ChatMessageUnpin: 'im.v2.Chat.Message.unpin',
-		imV2ChatMessageVoteSend: 'im.v2.Chat.Message.Vote.send',
-		imV2ChatMessageBlockFormSubmit: 'im.v2.Chat.Message.Block.Form.submit',
 		imV2ChatMessageTailViewers: 'im.v2.Chat.Message.tailViewers',
 		imV2ChatMessageDeleteRichUrl: 'im.v2.Chat.Message.deleteRichUrl',
 		imV2ChatMessageCommentInfoList: 'im.v2.Chat.Message.CommentInfo.list',
 		imV2ChatAnchorRead: 'im.v2.Chat.Anchor.read',
 		imV2ChatPinTail: 'im.v2.Chat.Pin.tail',
 		imV2ChatMentionList: 'im.v2.Chat.Mention.list',
-		imV2ChatCommandList: 'im.v2.Chat.Command.list',
 		imV2ChatListShared: 'im.v2.Chat.listShared',
 		imV2ChatCommentSubscribe: 'im.v2.Chat.Comment.subscribe',
 		imV2ChatCommentUnsubscribe: 'im.v2.Chat.Comment.unsubscribe',
@@ -57,7 +51,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2ChatMessageDisappear: 'im.v2.Chat.Message.disappear',
 		imV2ChatSetMessagesAutoDeleteDelay: 'im.v2.Chat.setMessagesAutoDeleteDelay',
 		imV2SettingsGeneralUpdate: 'im.v2.Settings.General.update',
-		imV2SettingsGeneralList: 'im.v2.Settings.General.list',
 		imV2SettingsNotifyUpdate: 'im.v2.Settings.Notify.update',
 		imV2SettingsNotifySwitchScheme: 'im.v2.Settings.Notify.switchScheme',
 		imV2DesktopLogout: 'im.v2.Desktop.logout',
@@ -65,21 +58,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2BetaEnable: 'im.v2.Beta.enable',
 		imV2BetaDisable: 'im.v2.Beta.disable',
 		imV2ChatTaskPrepare: 'im.v2.Chat.Task.prepare',
-		imV2ChatTaskCreateByAi: 'im.v2.Chat.Task.createByAi',
-		imV2ChatFlowPrepare: 'im.v2.Chat.Flow.prepare',
 		imV2RecentChannelTail: 'im.v2.Recent.Channel.Tail',
 		imV2RecentCollabTail: 'im.v2.Recent.Collab.Tail',
 		imV2RecentExternalChatTail: 'im.v2.Recent.ExternalChat.Tail',
 		imV2RecentTail: 'im.v2.Recent.tail',
-		imV2RecentLoad: 'im.v2.Recent.load',
 		imV2ChatCopilotUpdateRole: 'im.v2.Chat.Copilot.updateRole',
 		imV2ChatCopilotUpdateAiModel: 'im.v2.Chat.Copilot.updateEngine',
-		imV2CopilotMessageRegenerate: 'im.v2.Copilot.Message.regenerate',
-		imV2CopilotDraftChatGet: 'im.v2.Copilot.DraftChat.get',
-		imV2CopilotGenerationStop: 'im.v2.Copilot.Generation.stop',
 		imV2AccessCheck: 'im.v2.Access.check',
 		imV2ChatMemberEntitiesList: 'im.v2.Chat.MemberEntities.list',
-		imV2ChatMemberCheckMembership: 'im.v2.Chat.Member.checkMembership',
 		imV2ChatInputActionNotify: 'im.v2.Chat.InputAction.notify',
 		imV2DiskFileSave: 'im.v2.Disk.File.save',
 		imV2ChatBotSendContext: 'im.v2.Chat.Bot.sendContext',
@@ -89,22 +75,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2ChatJoinByCode: 'im.v2.Chat.joinByCode',
 		imV2ChatSharedLinkRevoke: 'im.v2.Chat.SharingLink.revoke',
 		imV2ChatSharedLinkRegenerateIndividual: 'im.v2.Chat.SharingLink.regenerateIndividual',
-		imV2GuestLinkGenerate: 'im.v2.Guest.Link.generate',
-		imV2GuestLinkRegenerate: 'im.v2.Guest.Link.regenerate',
-		imV2GuestLinkRevoke: 'im.v2.Guest.Link.revoke',
-		imV2GuestLinkInviteByEmail: 'im.v2.Guest.Link.inviteByEmail',
-		imV2GuestLinkInviteByPhoneNumber: 'im.v2.Guest.Link.inviteByPhoneNumber',
+		imV2ChatGuestLinkGenerate: 'im.v2.Guest.Link.generate',
+		imV2ChatGuestLinkRegenerate: 'im.v2.Guest.Link.regenerate',
+		imV2ChatGuestLinkRevoke: 'im.v2.Guest.Link.revoke',
 		imV2ChatFilterUsersByParticipation: 'im.v2.Chat.Member.filterUsersByParticipation',
 		imV2RecentPin: 'im.v2.Chat.pin',
 		imV2RecentUnpin: 'im.v2.Chat.unpin',
-		imV2GuestSetName: 'im.v2.Guest.setName',
-		imV2FolderList: 'im.v2.Folder.list',
-		imV2FolderRecentTail: 'im.v2.Folder.Recent.tail',
-		imV2FolderAdd: 'im.v2.Folder.add',
-		imV2FolderUpdate: 'im.v2.Folder.update',
-		imV2FolderDelete: 'im.v2.Folder.delete',
-		imV2FolderSort: 'im.v2.Folder.sort',
-		imV2FolderAddChats: 'im.v2.Folder.addChats',
 		imV2StickerPackLoad: 'im.v2.Sticker.Pack.load',
 		imV2StickerPackTail: 'im.v2.Sticker.Pack.tail',
 		imV2StickerPackGet: 'im.v2.Sticker.Pack.get',
@@ -205,7 +181,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			onClickMessageContextMenu: 'IM:Dialog:onClickMessageContextMenu',
 			onCloseChat: 'IM:Dialog:onCloseChat',
 			scrollToBottom: 'IM:Dialog:scrollToBottom',
-			pinQuestion: 'IM:Dialog:pinQuestion',
 			goToMessageContext: 'IM:Dialog:goToMessageContext',
 			showForwardPopup: 'IM:Dialog:showForwardPopup',
 			openComments: 'IM:Dialog:openComments',
@@ -223,13 +198,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			replyMessage: 'IM:Textarea:replyMessage',
 			insertText: 'IM:Textarea:insertText',
 			insertMention: 'IM:Textarea:insertMention',
-			selectSlashCommand: 'IM:Textarea:selectSlashCommand',
-			closeSlashCommandPopup: 'IM:Textarea:closeSlashCommandPopup',
 			insertForward: 'IM:Textarea:insertForward',
 			sendMessage: 'IM:Textarea:sendMessage',
 			openUploadPreview: 'IM:Textarea:openUploadPreview',
-			getText: 'IM:Textarea:getText',
-			closePanel: 'IM:Textarea:closePanel'
+			getText: 'IM:Textarea:getText'
 		},
 		sidebar: {
 			open: 'IM:Sidebar:open',
@@ -244,7 +216,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		recent: {
 			openSearch: 'IM.Recent:openSearch',
 			openNestedList: 'IM.Recent:openNestedList',
-			closeNestedList: 'IM.Recent:closeNestedList'
+			closeListSlider: 'IM.Recent:closeListSlider'
 		},
 		mention: {
 			selectItem: 'IM:Mention:selectItem',
@@ -254,18 +226,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		reaction: {
 			onReactionSelected: 'IM:Reaction:onReactionSelected'
 		},
+		slider: {
+			onClose: 'onChatSliderClose'
+		},
 		request: {
 			onAuthError: 'IM:request:onAuthError'
 		},
 		audioPlayer: {
-			pause: 'IM:AudioPlayer:pause'
+			play: 'IM:AudioPlayer:play',
+			stop: 'IM:AudioPlayer:stop',
+			pause: 'IM:AudioPlayer:pause',
+			preload: 'IM:AudioPlayer:preload'
 		},
 		roundVideoPlayer: {
+			playNext: 'IM:RoundVideoPlayer:playNext',
 			onClickPlay: 'IM:RoundVideoPlayer:onClickPlay'
-		},
-		player: {
-			playNext: 'IM:Player:playNext',
-			rateChange: 'IM:Player:rateChange'
 		},
 		key: {
 			onBeforeEscape: 'IM:Keys:onBeforeEscape'
@@ -279,17 +254,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			onFilterAuthorTagRemove: 'IM:Notification:Filter:onAuthorTagRemove'
 		},
 		// external
-		messenger: {
-			onReady: 'IM:Messenger:onReady',
-			// MessengerRoot is mounted
-			onClose: 'IM:Messenger:onClose' // the surface is gone: unmount or slider close
-		},
 		layout: {
 			onLayoutChange: 'IM.Layout:onLayoutChange',
 			onOpenNotifications: 'IM.Layout:onOpenNotifications'
-		},
-		slider: {
-			onClose: 'onChatSliderClose'
 		},
 		counter: {
 			onNotificationCounterChange: 'onImUpdateCounterNotify',
@@ -300,9 +267,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		task: {
 			onMembersCountChange: 'tasks:card:onMembersCountChange',
 			openCardFromMessage: 'tasks:chat-action:before-execute'
-		},
-		collab: {
-			onFirstOpen: 'IM:Collab:onFirstOpen'
 		},
 		call: {
 			onFold: 'CallController::onFold',
@@ -326,16 +290,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		sending: {
 			onBeforeAddMessageToModel: 'IM:Textarea:onBeforeAddMessageToModel'
-		},
-		guest: {
-			onAfterGuestNamePopupClose: 'IM:Guest:onAfterGuestNamePopupClose',
-			/**
-			 * Emitted when an already identified guest (the guest-name popup will NOT be shown)
-			 * opens a chat. On the first visit — when the popup will be shown — this event is
-			 * NOT emitted: identification is signalled by the popup via `onAfterGuestNamePopupClose`.
-			 * Payload: { dialogId: string }.
-			 */
-			onInitialChatOpen: 'IM:Guest:onInitialChatOpen'
 		}
 	};
 
@@ -362,8 +316,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		openChannel: 'openChannel',
 		generalChannel: 'generalChannel',
 		comment: 'comment',
-		collab: 'collab',
-		vibecodeApp: 'vibecodeApp'
+		collab: 'collab'
 	});
 	const DialogScrollThreshold = Object.freeze({
 		none: 'none',
@@ -381,29 +334,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		center: 'center'
 	});
 	const DialogIdChatPrefix = 'chat';
-	const TempAiAssistantPrefix = 'temp-ai-assistant';
-
-	const CopilotRole = Object.freeze({
-		universalCode: 'copilot_assistant'
-	});
-	const CopilotGenerationStatus = Object.freeze({
-		generating: 'generating',
-		stopped: 'stopped',
-		completed: 'completed',
-		error: 'error'
-	});
-	const AiAssistantSearchBlockName = 'aiAssistantSearch';
-
-	// The server sends COPILOT_SIMPLE_REASONING_PLAN; the message model converts params keys to
-	// camelCase before the field whitelist sees them, so this is both the incoming key and the field.
-	const CopilotSimpleReasoningPlanField = 'copilotSimpleReasoningPlan';
-
-	// Seconds from startedAt past which a plan is no longer played. Normative and shared with the server
-	// (ReasoningPlanPosition::STALE_PLAN_LIMIT): the model refuses offsets beyond it, the show stops on it.
-	const CopilotSimpleReasoningStalePlanLimit = 900;
-
-	// Offsets are cumulative seconds from startedAt, rolled by the server once per turn. The first
-	// position has offset zero, so the show starts as soon as the placeholder arrives.
 
 	const FileStatus = Object.freeze({
 		upload: 'upload',
@@ -449,10 +379,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		stop: 'stop',
 		none: 'none'
 	});
-	const PlaylistScope = {
-		chat: 'chat',
-		sidebar: 'sidebar'
-	};
 
 	const MessageType = Object.freeze({
 		self: 'self',
@@ -491,9 +417,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		voteMessage: 'VoteMessage',
 		taskChatCreationMessage: 'TaskChatCreationMessage',
 		convertToCollabMessage: 'ConvertToCollabMessage',
-		collabCreationMessage: 'CollabCreationMessage',
 		aiAssistantMessage: 'AiAssistantMessage',
 		aiBizprocMessage: 'AiBizprocMessage',
+		builderMessage: 'builderMessage',
 		...imopenlines_v2_const.OpenLinesMessageComponent
 	});
 	const MessageMentionType = Object.freeze({
@@ -533,7 +459,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		copilot: 'copilot',
 		openChannel: 'openChannel',
 		collab: 'collab',
-		vibecodeApp: 'vibecodeApp',
 		taskComments: 'tasksTask',
 		openlines: 'lines',
 		calendar: 'calendar',
@@ -554,9 +479,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		chat: 'chat',
 		createChat: 'createChat',
 		updateChat: 'updateChat',
-		createFolder: 'createFolder',
-		updateFolder: 'updateFolder',
-		copyCollab: 'copyCollab',
 		channel: 'channel',
 		notification: 'notification',
 		openlines: 'openlines',
@@ -565,10 +487,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		settings: 'settings',
 		copilot: 'copilot',
 		collab: 'collab',
-		vibecodeApp: 'vibecodeApp',
 		market: 'market',
-		taskComments: 'tasksTask',
-		folder: 'folder'
+		taskComments: 'tasksTask'
 	};
 
 	const SearchEntityIdTypes = {
@@ -595,8 +515,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		user: 'user',
 		bot: 'bot',
 		extranet: 'extranet',
-		collaber: 'collaber',
-		guest: 'guest'
+		collaber: 'collaber'
 	};
 	const UserRole = {
 		guest: 'guest',
@@ -686,8 +605,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		base: 'base',
 		primary: 'primary',
 		secondary: 'secondary',
-		alert: 'alert',
-		aiAssistant: 'ai-assistant'
+		alert: 'alert'
 	});
 
 	const AttachType = Object.freeze({
@@ -745,38 +663,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		dialog: 'DIALOG'
 	};
 
-	const HotkeyCombination = Object.freeze({
-		textDecoration: {
-			bold: 'Ctrl+B',
-			italic: 'Ctrl+I',
-			underline: 'Ctrl+U',
-			strikethrough: 'Ctrl+S'
-		},
-		sendMessage: {
-			byEnter: ['Enter', 'NumpadEnter'],
-			byCtrlEnter: ['Ctrl+Enter', 'Ctrl+NumpadEnter']
-		},
-		newLine: {
-			byShiftEnter: 'Shift+Enter',
-			byEnter: 'Enter',
-			byCtrlEnter: 'Ctrl+Enter'
-		},
-		editMessage: {
-			lastOwn: 'ArrowUp'
-		},
-		messageMenu: {
-			quote: 'Alt+Ctrl'
-		},
-		list: {
-			contextMenu: ['Shift+F10', 'ContextMenu'],
-			skipContextMenu: 'Alt+Shift'
-		},
-		desktop: {
-			logFolder: 'Ctrl+Shift+L',
-			devTools: 'Ctrl+Shift+D'
-		}
-	});
-
 	const WINDOW_ACTIVATION_DELAY = 300;
 	const DesktopBxLink = {
 		chat: 'chat',
@@ -796,7 +682,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		openTab: 'openTab',
 		openPage: 'openPage',
 		chatCreation: 'chatCreation',
-		chatUpdate: 'chatUpdate',
 		botContext: 'botContext',
 		openLayout: 'openLayout'
 	};
@@ -817,11 +702,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const LocalStorageKey = Object.freeze({
 		smileLastUpdateTime: 'smileLastUpdateTime',
 		sidebarOpened: 'sidebarOpened',
-		taskCommentsSidebarOpened: 'taskCommentsSidebarOpened',
 		textareaMarketOpened: 'textareaMarketOpened',
 		textareaHeight: 'textareaHeight',
-		textareaHeightAiAssistantWidget: 'textareaHeightAiAssistantWidget',
-		textareaHeightAiAssistantEmptyState: 'textareaHeightAiAssistantEmptyState',
 		lastCallType: 'lastCallType',
 		lastNotificationId: 'lastNotificationId',
 		layoutConfig: 'layoutConfig',
@@ -829,8 +711,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		emotePopupTab: 'emotePopupTab',
 		invitePopupTab: 'invitePopupTab',
 		taskCommentsCardOpened: 'taskCommentsCardOpened',
-		copilotWidgetLastDialogId: 'copilotWidgetLastDialogId',
-		defaultReactionPending: 'defaultReactionPending'
+		copilotWidgetLastDialogId: 'copilotWidgetLastDialogId'
 	});
 
 	const PlacementType = Object.freeze({
@@ -856,7 +737,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		createChatManageUsersDeleteMenu: 'im-content-create-chat-manage-users-delete',
 		createChatManageUiMenu: 'im-content-create-chat-manage-ui',
 		createChatManageMessagesMenu: 'im-content-create-chat-can-post',
-		createChatManageGuestInvitesMenu: 'im-content-create-chat-manage-guest-invites',
 		messageBaseFileMenu: 'im-message-base-file-context-menu',
 		desktopItemMenu: 'im-navigation-desktop-item-context-menu',
 		messageHistoryLimit: 'im-message-history-limit-popup',
@@ -865,10 +745,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		stickerContextMenu: 'im-sticker-context-menu',
 		stickerPackContextMenu: 'im-sticker-pack-context-menu',
 		sharedLinkContextMenu: 'im-shared-link-context-menu',
-		mentionAddToChatDropdown: 'im-mention-add-to-chat-dropdown',
-		collabCardPromo: 'im-collab-card-promo-popup',
-		collabCreateChatPromo: 'im-collab-create-chat-promo-popup',
-		taskSideCardPromo: 'im-task-side-card-promo-popup'
+		mentionAddToChatDropdown: 'im-mention-add-to-chat-dropdown'
 	});
 
 	const Settings = Object.freeze({
@@ -888,8 +765,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			sendByEnter: 'sendByEnter'
 		},
 		message: {
-			bigSmiles: 'enableBigSmile',
-			defaultReaction: 'defaultReaction'
+			bigSmiles: 'enableBigSmile'
 		},
 		recent: {
 			showBirthday: 'viewBirthday',
@@ -935,8 +811,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		createGroupChat: 'im:group-chat-create:20062023:all',
 		createConference: 'im:conference-create:24082023:all',
 		createChannel: 'im:channel-create:04032024:all',
-		addUsersToCopilotChat: 'im:add-users-to-copilot-chat:09042024:all',
 		createCollabDescription: 'im:collab-create:12092024:all',
+		addUsersToCopilotChat: 'im:add-users-to-copilot-chat:09042024:all',
 		changeRoleCopilot: 'im:change-role-copilot-chat:09042024:all',
 		collabHelpdeskSidebar: 'im:collab-helpdesk-sidebar:30102024:all',
 		downloadSeveralFiles: 'im:download-several-files:22112024:all',
@@ -947,14 +823,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		collaberNotAcceptInvitationOneDay: 'socialnetwork:CollaberNotAcceptInvitationOneDay-collab',
 		recentCreateChatInviteUsers: 'im:recent-create-chat-invite-users:22052025:all',
 		desktopModeSelection: 'im:desktop-mode-selection:13082025:all',
-		createCollabNestedChatDescription: 'im:create-collab-nested-chat-description:20032026:all',
-		collabCardNavigation: 'im:collab-card-navigation:28042026:all',
-		collabCreateChat: 'im:collab-create-chat:28042026:all',
-		taskSideCard: 'im:task-chat-side-card:24062026:all',
-		collabProjectAi: 'socialnetwork:collab-project-ai:28042026:all',
-		collabAi: 'socialnetwork:collab-project-ai:28042026:all',
-		bitrixGptAgent: 'im:bitrix-gpt-agent:20052026:all',
-		mainReactionOnboarding: 'im:main-reaction-onboarding:20072026:all'
+		stickersAvailable: 'im:stickers-available:27112025:all',
+		createCollabNestedChatDescription: 'im:create-collab-nested-chat-description:20032026:all'
 	});
 
 	const ActionByRole = Object.freeze({
@@ -967,7 +837,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		mute: 'mute',
 		rename: 'rename',
 		send: 'send',
-		deleteOwnMessage: 'deleteOwnMessage',
 		deleteOthersMessage: 'deleteOthersMessage',
 		deleteCompleteOwnMessage: 'deleteCompleteOwnMessage',
 		userList: 'userList',
@@ -983,25 +852,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		setReaction: 'setReaction',
 		createMeeting: 'createMeeting',
 		createTask: 'createTask',
-		createChildChat: 'createChildChat',
 		openAvatarMenu: 'openAvatarMenu',
 		openMessageMenu: 'openMessageMenu',
 		openSidebarMenu: 'openSidebarMenu',
 		updateInviteLink: 'updateInviteLink',
 		manageGuestLink: 'manageGuestLink',
+		updateGuestLink: 'updateGuestLink',
 		createDocumentSign: 'createDocumentSign',
 		createCalendarSlots: 'createCalendarSlots',
-		changeMessagesAutoDeleteDelay: 'changeMessagesAutoDeleteDelay',
-		attachToParent: 'attachToParent'
+		changeMessagesAutoDeleteDelay: 'changeMessagesAutoDeleteDelay'
 	});
 	const ChatActionGroup = Object.freeze({
 		manageSettings: 'manageSettings',
 		manageUi: 'manageUi',
 		manageUsersAdd: 'manageUsersAdd',
 		manageUsersDelete: 'manageUsersDelete',
-		manageMessages: 'manageMessages',
-		manageGuestInvites: 'manageGuestInvites',
-		manageDelete: 'manageDelete'
+		manageMessages: 'manageMessages'
 	});
 	const ActionByUserType = Object.freeze({
 		getChannels: 'getChannels',
@@ -1015,9 +881,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		leaveCollab: 'leaveCollab',
 		changeMessagesAutoDeleteDelay: 'changeMessagesAutoDeleteDelay',
 		changeStickerPack: 'changeStickerPack',
-		createStickerPack: 'createStickerPack',
-		extend: 'extend',
-		manageGuestLink: 'manageGuestLink'
+		createStickerPack: 'createStickerPack'
 	});
 
 	const RawBotType = Object.freeze({
@@ -1064,8 +928,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		botContext: 'BOT_CONTEXT',
 		desktopChatTabMode: 'IM_TAB',
 		backgroundType: 'IM_BACKGROUND',
-		legacyMode: 'IM_LEGACY',
-		recentType: 'IM_RECENT_TYPE'
+		legacyMode: 'IM_LEGACY'
 	};
 
 	const TextareaPanelType = {
@@ -1076,12 +939,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		none: ''
 	};
 
-	// input field an insert event is addressed to; absence of the address means the main field
-	const TextareaTarget = {
-		main: 'main',
-		uploadCaption: 'uploadCaption'
-	};
-
 	const ChatEntityLinkType = Object.freeze({
 		tasks: 'TASKS',
 		sonetGroup: 'SONET_GROUP',
@@ -1090,8 +947,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		contact: 'CONTACT',
 		deal: 'DEAL',
 		lead: 'LEAD',
-		dynamic: 'DYNAMIC',
-		vibecodeApp: 'VIBECODE_APP'
+		dynamic: 'DYNAMIC'
 	});
 
 	const MultidialogStatus = Object.freeze({
@@ -1106,8 +962,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		autoDeleteDisabled: 'limit_auto_delete_messages_off',
 		collabInviteOff: 'limit_v2_socialnetwork_collab_invite_off',
 		collabDisabled: 'socialnetwork_collab_off',
-		collabV2Disabled: 'socialnetwork_projects_groups',
-		collabV2CopyDisabled: 'socialnetwork_copy_project',
 		buyMarketPlus: 'limit_subscription_market_access_buy_marketplus'
 	};
 
@@ -1118,13 +972,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	const ErrorCode = Object.freeze({
-		collabV2: {
-			tariffRestricted: 'COLLAB_TARIFF_RESTRICTED'
-		},
-		collab: {
-			excludeFromStructure: 'EXCLUDE_DENIED_FROM_STRUCTURE',
-			leaveFromStructure: 'LEAVE_DENIED_FROM_STRUCTURE'
-		},
 		chat: {
 			accessDenied: 'ACCESS_DENIED',
 			notFound: 'CHAT_NOT_FOUND'
@@ -1148,7 +995,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	});
 
 	const NavigationMenuItem = Object.freeze({
-		messenger: 'messenger',
 		[Layout.chat]: Layout.chat,
 		[Layout.copilot]: Layout.copilot,
 		[Layout.collab]: Layout.collab,
@@ -1159,7 +1005,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		[Layout.market]: Layout.market,
 		[Layout.settings]: Layout.settings,
 		[Layout.taskComments]: Layout.taskComments,
-		[Layout.vibecodeApp]: Layout.vibecodeApp,
 		call: 'call',
 		timemanager: 'timemanager',
 		homepage: 'homepage'
@@ -1199,8 +1044,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	const SelectorEntity = {
 		user: 'user',
-		department: 'department',
-		recent: 'im-recent-v2'
+		department: 'department'
 	};
 
 	const MessageBuilderPlainColorToken = {
@@ -1214,58 +1058,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const MessageBuilderGradientColorToken = {
 		'ai-assistant': 'ai-assistant'
 	};
-	const MessageBuilderBackgroundPlainToken = 'plain';
-
-	// Mirrors SendContextualStatus::THINKING_SEARCH_BLOCK_ID. messages/builder/updateBlock silently
-	// does nothing on a mismatched id, so the plan player must address the block by the server's id.
-	const AiAssistantThinkingBlockId = 'aiassistant-thinking-search';
-	const FormFieldType = Object.freeze({
-		singleLineText: 'singleLineText',
-		multilineText: 'multilineText',
-		select: 'select',
-		radio: 'radio',
-		checkbox: 'checkbox'
-	});
-
-	const ParentChatScope = {
-		all: null,
-		topLevel: 0
-	};
-
-	const FolderType = {
-		system: 'system',
-		personal: 'personal'
-	};
-
-	/**
-	 * Statuses and content types of the "AI task from messages" flow. Single source of truth
-	 * shared by im.v2.model (ai-task) and im.v2.provider.pull, so the client union cannot drift
-	 * from the backend.
-	 *
-	 * Backend counterparts:
-	 * - statuses: Bitrix\Im\V2\Integration\AI\TaskCreation\Status (enum Status: string)
-	 * - content types: Bitrix\Im\V2\Pull\Event\AutoTaskStatus::getMessageType()
-	 */
-	const AiTaskStatus = Object.freeze({
-		search: 'search',
-		taskCreationStarted: 'taskCreationStarted',
-		taskCreationCompleted: 'taskCreationCompleted',
-		resultCreationStarted: 'resultCreationStarted',
-		resultCreationCompleted: 'resultCreationCompleted',
-		notFound: 'notFound'
-	});
-	const AiTaskContentType = Object.freeze({
-		voiceNote: 'voiceNote',
-		videoNote: 'videoNote',
-		message: 'message'
-	});
 
 	exports.ActionByRole = ActionByRole;
 	exports.ActionByUserType = ActionByUserType;
-	exports.AiAssistantSearchBlockName = AiAssistantSearchBlockName;
-	exports.AiAssistantThinkingBlockId = AiAssistantThinkingBlockId;
-	exports.AiTaskContentType = AiTaskContentType;
-	exports.AiTaskStatus = AiTaskStatus;
 	exports.AnchorType = AnchorType;
 	exports.AttachDescription = AttachDescription;
 	exports.AttachType = AttachType;
@@ -1281,10 +1076,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.CollabEntityType = CollabEntityType;
 	exports.Color = Color;
 	exports.ColorToken = ColorToken;
-	exports.CopilotGenerationStatus = CopilotGenerationStatus;
-	exports.CopilotRole = CopilotRole;
-	exports.CopilotSimpleReasoningPlanField = CopilotSimpleReasoningPlanField;
-	exports.CopilotSimpleReasoningStalePlanLimit = CopilotSimpleReasoningStalePlanLimit;
 	exports.DataAttribute = DataAttribute;
 	exports.DesktopBroadcastAction = DesktopBroadcastAction;
 	exports.DesktopBxLink = DesktopBxLink;
@@ -1300,10 +1091,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.FileStatus = FileStatus;
 	exports.FileType = FileType;
 	exports.FileViewerContext = FileViewerContext;
-	exports.FolderType = FolderType;
-	exports.FormFieldType = FormFieldType;
 	exports.GetParameter = GetParameter;
-	exports.HotkeyCombination = HotkeyCombination;
 	exports.KeyboardButtonAction = KeyboardButtonAction;
 	exports.KeyboardButtonContext = KeyboardButtonContext;
 	exports.KeyboardButtonDisplay = KeyboardButtonDisplay;
@@ -1311,7 +1099,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.Layout = Layout;
 	exports.LegacyDesktopBxLink = LegacyDesktopBxLink;
 	exports.LocalStorageKey = LocalStorageKey;
-	exports.MessageBuilderBackgroundPlainToken = MessageBuilderBackgroundPlainToken;
 	exports.MessageBuilderGradientColorToken = MessageBuilderGradientColorToken;
 	exports.MessageBuilderPlainColorToken = MessageBuilderPlainColorToken;
 	exports.MessageComponent = MessageComponent;
@@ -1324,10 +1111,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.NotificationSettingsType = NotificationSettingsType;
 	exports.NotificationTypesCodes = NotificationTypesCodes;
 	exports.OwnMessageStatus = OwnMessageStatus;
-	exports.ParentChatScope = ParentChatScope;
 	exports.Path = Path;
 	exports.PlacementType = PlacementType;
-	exports.PlaylistScope = PlaylistScope;
 	exports.PopupType = PopupType;
 	exports.PromoId = PromoId;
 	exports.RawBotType = RawBotType;
@@ -1348,14 +1133,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.StickerPackType = StickerPackType;
 	exports.StickerType = StickerType;
 	exports.TabId = TabId;
-	exports.TempAiAssistantPrefix = TempAiAssistantPrefix;
 	exports.TextareaPanelType = TextareaPanelType;
-	exports.TextareaTarget = TextareaTarget;
 	exports.TranscriptionStatus = TranscriptionStatus;
 	exports.UserIdNetworkPrefix = UserIdNetworkPrefix;
 	exports.UserRole = UserRole;
 	exports.UserStatus = UserStatus;
 	exports.UserType = UserType;
 	exports.WINDOW_ACTIVATION_DELAY = WINDOW_ACTIVATION_DELAY;
-})(this.BX.Messenger.v2.Const = this.BX.Messenger.v2.Const || {}, BX?.OpenLines?.v2?.Const??{});;
+
+})(this.BX.Messenger.v2.Const = this.BX.Messenger.v2.Const || {}, BX?.OpenLines?.v2?.Const??{});
 //# sourceMappingURL=registry.bundle.js.map

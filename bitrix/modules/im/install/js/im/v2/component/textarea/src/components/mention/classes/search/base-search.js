@@ -12,23 +12,6 @@ import type { ImModelUser } from 'im.v2.model';
 
 const SEARCH_REQUEST_ENDPOINT = 'ui.entityselector.doSearch';
 
-export const SearchOutcome = {
-	success: 'success',
-	failure: 'failure',
-};
-
-export type SearchOutcomeType = $Values<typeof SearchOutcome>;
-
-type ServerSearchResult = {
-	items: SearchResultItem[],
-	outcome: SearchOutcomeType,
-};
-
-type SearchRequestResult = {
-	items: ImRecentProviderItem[],
-	outcome: SearchOutcomeType,
-};
-
 export class BaseServerSearch
 {
 	#storeUpdater: StoreUpdater;
@@ -40,12 +23,12 @@ export class BaseServerSearch
 		this.#storeUpdater = new StoreUpdater();
 	}
 
-	async search(query: string): Promise<ServerSearchResult>
+	async search(query: string): Promise<SearchResultItem[]>
 	{
-		const { items, outcome } = await this.#searchRequest(query);
+		const items = await this.#searchRequest(query);
 		await this.#storeUpdater.update(items);
 
-		return { items: this.#prepareSearchResults(items), outcome };
+		return this.#prepareSearchResults(items);
 	}
 
 	async loadChatParticipants(dialogId: string): Promise<SearchResultItem[]>
@@ -75,7 +58,7 @@ export class BaseServerSearch
 		}
 	}
 
-	async #searchRequest(query: string): Promise<SearchRequestResult>
+	async #searchRequest(query: string): Promise<ImRecentProviderItem[]>
 	{
 		const config = {
 			json: getSearchConfig(this.#searchConfig),
@@ -86,19 +69,19 @@ export class BaseServerSearch
 			query,
 		};
 
+		let items = [];
 		try
 		{
 			const response = await Ajax.runAction(SEARCH_REQUEST_ENDPOINT, config);
 			Logger.warn('Mention search service: request result', response);
-
-			return { items: response.data.dialog.items, outcome: SearchOutcome.success };
+			items = response.data.dialog.items;
 		}
 		catch (error)
 		{
 			Logger.warn('Mention search service: request error', error);
-
-			return { items: [], outcome: SearchOutcome.failure };
 		}
+
+		return items;
 	}
 
 	#prepareSearchResults(items: ImRecentProviderItem[]): SearchResultItem[]

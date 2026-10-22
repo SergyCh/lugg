@@ -1,0 +1,2 @@
+<?php
+$MESS["TASKS_ENTITY_SELECTOR_TAG_FOOTER_CREATE_NEW"] = "開始輸入以建立新標籤";

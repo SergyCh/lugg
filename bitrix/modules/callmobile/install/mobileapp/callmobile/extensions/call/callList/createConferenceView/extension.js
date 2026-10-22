@@ -2,7 +2,6 @@
  * @module call/callList/createConferenceView
  */
 jn.define('call/callList/createConferenceView', (require, exports, module) => {
-	const { Text2 } = require('ui-system/typography/text');
 	const { Color } = require('tokens');
 	const { BottomSheet } = require('bottom-sheet');
 	const { StringInput, InputSize, InputMode, InputDesign } = require('ui-system/form/inputs/string');
@@ -109,10 +108,12 @@ jn.define('call/callList/createConferenceView', (require, exports, module) => {
 						height: 32,
 					},
 				}),
-				Text2({
+				Text({
 					text: BX.message('MOBILEAPP_CALL_CONFERENCE_CREATE_TITLE'),
 					style: {
+						fontSize: 17,
 						fontWeight: '500',
+						lineHeight: 21,
 						color: Color.base1.toHex(),
 						flex: 1,
 						textAlign: 'center',

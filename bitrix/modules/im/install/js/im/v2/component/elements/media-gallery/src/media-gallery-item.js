@@ -136,19 +136,12 @@ export const MediaGalleryItem = {
 		},
 		hasImageGap(): boolean
 		{
-			const image = this.file.image;
-			// a raw file has no preview dimensions yet, a document never gets them: nothing to fill
-			if (!Type.isNumber(image?.width) || !Type.isNumber(image?.height))
-			{
-				return false;
-			}
-
 			const ratio: number = Math.min(
-				this.size.width / image.width,
-				this.size.height / image.height,
+				this.size.width / this.file.image.width,
+				this.size.height / this.file.image.height,
 			);
-			const imageWidth = image.width * ratio;
-			const imageHeight = image.height * ratio;
+			const imageWidth = this.file.image.width * ratio;
+			const imageHeight = this.file.image.height * ratio;
 
 			return (
 				Math.floor(this.size.width) > Math.floor(imageWidth)
@@ -326,12 +319,7 @@ export const MediaGalleryItem = {
 					></div>
 				</div>
 			</div>
-			<div
-				v-if="allowRemove"
-				class="bx-im-elements-media-gallery__item-remove"
-				data-testid="im-media-gallery-item-remove-btn"
-				@click.stop="onRemoveClick"
-			>
+			<div v-if="allowRemove" class="bx-im-elements-media-gallery__item-remove" @click.stop="onRemoveClick">
 				<div class="bx-im-elements-media-gallery__item-remove-icon"></div>
 			</div>
 			<ProgressBar

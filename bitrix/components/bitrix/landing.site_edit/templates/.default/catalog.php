@@ -30,7 +30,7 @@ if ($arResult['ERRORS'])
 	?><div class="landing-message-label error"><?
 	foreach ($arResult['ERRORS'] as $error)
 	{
-		echo \htmlspecialcharsbx($error) . '<br/>';
+		echo $error . '<br/>';
 	}
 	?></div><?
 }
@@ -101,7 +101,7 @@ else
 		<input type="hidden" name="fields[TPL_ID]" value="<?= $row['TPL_ID']['CURRENT'];?>" />
 		<input type="hidden" name="fields[LANDING_ID_404]" value="<?= $row['LANDING_ID_404']['CURRENT'];?>" />
 		<input type="hidden" name="fields[LANDING_ID_INDEX]" value="<?= $row['LANDING_ID_INDEX']['CURRENT'];?>" />
-		<input type="hidden" name="fields[DOMAIN_ID]" value="<?= \htmlspecialcharsbx($domainName);?>" />
+		<input type="hidden" name="fields[DOMAIN_ID]" value="<?= $domainName;?>" />
 		<?if (count($arResult['LANDINGS']) === 1):?>
 			<input name="fields[LANDING_ID_INDEX]" type="hidden" value="<?= array_pop($landingKeys);?>" />
 		<?endif;?>
@@ -221,9 +221,8 @@ else
 				<?= Loc::getMessage('LANDING_TPL_HOOK_SETT_HEADER_USERCONSENT') ?>
 			</div>
 			<div class="ui-form-row" id="row_userconsent">
-				<?php $consentLabelId = $template->getFieldId('USERCONSENT-LABEL'); ?>
 				<div class="ui-form-label">
-					<div class="ui-ctl-label-text" id="<?= \htmlspecialcharsbx($consentLabelId) ?>">
+					<div class="ui-ctl-label-text">
 						<?= Loc::getMessage('LANDING_TPL_HOOK_SETT_HEADER_USERCONSENT_LABEL') ?>
 					</div>
 				</div>
@@ -235,12 +234,7 @@ else
 							]);?>
 						</div>
 						<div class="ui-form-row-hidden">
-							<div
-								class="ui-form-row"
-								role="group"
-								aria-labelledby="<?= \htmlspecialcharsbx($consentLabelId) ?>"
-								data-testid="catalog-settings-consent-group"
-							>
+							<div class="ui-form-row">
 								<?$APPLICATION->IncludeComponent(
 									'bitrix:landing.userconsent.selector',
 									'',
@@ -301,9 +295,9 @@ else
 			top.window['landingSettingsSaved'] = false;
 		<?php endif;?>
 		BX.Landing.Env.createInstance({
-			site_id: '<?= \CUtil::jsEscape((string)$row['ID']['CURRENT']) ?>',
+			site_id: '<?= $row['ID']['CURRENT'] ?>',
 			params: {
-				type: '<?= \CUtil::jsEscape((string)$arParams['TYPE']) ?>',
+				type: '<?= $arParams['TYPE'] ?>',
 			},
 		});
 	});

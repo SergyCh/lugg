@@ -17,14 +17,14 @@ return [
 	],
 	'js' => 'dist/planner.bundle.js',
 	'rel' => [
-		'calendar.ui.tools.draganddrop',
+		'ui.info-helper',
+		'main.core.events',
 		'calendar.util',
 		'main.core',
-		'main.core.events',
-		'main.date',
+		'calendar.ui.tools.draganddrop',
 		'main.popup',
+		'main.date',
 		'ui.avatar',
-		'ui.info-helper',
 	],
 	'settings' => [
 		'maxPlannerUsers' => $maxPlannerUsers,

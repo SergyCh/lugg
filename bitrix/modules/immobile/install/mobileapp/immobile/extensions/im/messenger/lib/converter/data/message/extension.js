@@ -51,10 +51,9 @@ jn.define('im/messenger/lib/converter/data/message', (require, exports, module) 
 				modelMessage.viewed ??= false;
 			}
 
-			const blockData = params.message?.block;
-			if (Type.isPlainObject(blockData) && Type.isArrayFilled(blockData?.elements ?? blockData?.blocks))
+			if (Type.isPlainObject(params.message?.builder) && Type.isArrayFilled(params.message?.builder?.blocks))
 			{
-				modelMessage.block = { ...blockData };
+				modelMessage.builder = { ...params.message.builder };
 			}
 
 			return modelMessage;

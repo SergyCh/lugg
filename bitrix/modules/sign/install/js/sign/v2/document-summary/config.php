@@ -9,8 +9,8 @@ return [
 	'js' => 'dist/document-summary.bundle.js',
 	'rel' => [
 		'main.core',
-		'main.core.events',
 		'sign.v2.api',
+		'main.core.events',
 	],
 	'skip_core' => false,
 ];

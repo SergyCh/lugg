@@ -1,7 +1,6 @@
 <?php
 namespace Bitrix\Crm\Recurring;
 
-use Bitrix\Crm\Integration\Analytics\Dictionary;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Main;
 use Bitrix\Main\Localization\Loc;
@@ -45,12 +44,6 @@ class Manager
 	 */
 	public static function createEntity(array $entityFields, array $recurringParams, $typeEntity = self::INVOICE)
 	{
-		Container::getInstance()
-			->getContext()
-			->getAnalytics()
-			->setSection(Dictionary::SECTION_RECURRING)
-		;
-
 		return Command::execute($typeEntity, __FUNCTION__, array($entityFields, $recurringParams));
 	}
 
@@ -200,7 +193,7 @@ class Manager
 		{
 			if (self::isAllowedExpose($typeEntity))
 			{
-				$agentNames[$typeEntity] = self::getExposeAgentName($typeEntity);
+				$agentNames[$typeEntity] = "\\".__CLASS__."::exposeAgent('".$typeEntity."');";
 			}
 		}
 
@@ -221,7 +214,7 @@ class Manager
 		{
 			if ($agent['LAST_EXEC'] < $agent['NEXT_EXEC'])
 			{
-				$listActive[self::normalizeExposeAgentName($agent['NAME'])] = $agent['ID'];
+				$listActive[$agent['NAME']] = $agent['ID'];
 			}
 			else
 			{
@@ -262,7 +255,7 @@ class Manager
 	 *
 	 * @return string
 	 */
-	public static function exposeAgent($typeEntity = self::INVOICE, ?string $cursorDate = null, int $cursorId = 0)
+	public static function exposeAgent($typeEntity = self::INVOICE)
 	{
 		global $USER;
 
@@ -275,17 +268,6 @@ class Manager
 			return '';
 
 		$limit = Main\Config\Option::get('crm', 'day_limit_exposing_invoices', 10);
-		if ($typeEntity === self::DYNAMIC)
-		{
-			$result = $entity->exposeAutomatically(
-				(int)$limit,
-				null,
-				$cursorDate === null ? null : new Date($cursorDate, 'Y-m-d'),
-				$cursorId,
-			);
-
-			return self::getDynamicExposeAgentName($result, (int)$limit);
-		}
 
 		$params = [
 			'select' => ['ID'],
@@ -310,7 +292,7 @@ class Manager
 			return '';
 		}
 
-		return self::getExposeAgentName($typeEntity);
+		return "\\".__CLASS__."::exposeAgent('".$typeEntity."');";
 	}
 
 	public static function exposeToday($limit = null, $typeEntity = self::INVOICE)
@@ -331,51 +313,6 @@ class Manager
 			],
 			'=ACTIVE' => 'Y',
 		];
-	}
-
-	private static function getExposeAgentName(
-		string $typeEntity,
-		?Date $cursorDate = null,
-		int $cursorId = 0,
-	): string
-	{
-		$name = "\\" . __CLASS__ . "::exposeAgent('" . $typeEntity . "'";
-		if ($typeEntity === self::DYNAMIC && $cursorDate !== null)
-		{
-			$name .= ", '" . $cursorDate->format('Y-m-d') . "', " . $cursorId;
-		}
-
-		return $name . ');';
-	}
-
-	private static function normalizeExposeAgentName(string $name): string
-	{
-		$dynamicPrefix = "\\" . __CLASS__ . "::exposeAgent('" . self::DYNAMIC . "'";
-
-		return str_starts_with($name, $dynamicPrefix)
-			? self::getExposeAgentName(self::DYNAMIC)
-			: $name;
-	}
-
-	private static function getDynamicExposeAgentName(Result $result, int $limit): string
-	{
-		$data = $result->getData();
-		if (empty($data[Entity\DynamicAgentSelector::KEY_HAS_CANDIDATES]))
-		{
-			return '';
-		}
-
-		$cursorDate = $data[Entity\DynamicAgentSelector::KEY_NEXT_CURSOR_DATE] ?? null;
-		if ($limit > 0 && is_string($cursorDate) && $cursorDate !== '')
-		{
-			return self::getExposeAgentName(
-				self::DYNAMIC,
-				new Date($cursorDate, 'Y-m-d'),
-				(int)($data[Entity\DynamicAgentSelector::KEY_NEXT_CURSOR_ID] ?? 0),
-			);
-		}
-
-		return self::getExposeAgentName(self::DYNAMIC);
 	}
 
 	/**

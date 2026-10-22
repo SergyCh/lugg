@@ -6,7 +6,6 @@ $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_BUTTON_CONFIRM"] = "Деректер �
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_BUTTON_SETTINGS"] = "Баптауларға өту";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_DESCRIPTION"] = "Деректердің жаңартылғанына көз жеткізіңіз-олар сіздің есептік жазбаңызға кіруді растау үшін қолданылады";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_DEVICE_TITLE"] = "Сенімді құрылғы";
-$MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_EMAIL_TITLE"] = "Кодтарды жіберуге арналған email мекенжайы";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_PHONE_NUMBER_NOT_SET"] = "көрсетілмеген";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_PHONE_NUMBER_TITLE"] = "Кодтарды жіберуге арналған телефон нөмірі";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_TITLE"] = "Кіру мәліметтерін тексеріңіз";

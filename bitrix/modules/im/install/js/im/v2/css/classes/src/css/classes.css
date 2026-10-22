@@ -60,8 +60,3 @@
 .bx-im-messenger__scope .--hidden-scroll::-webkit-scrollbar {
 	display: none;
 }
-
-.bx-im-messenger__scope .--focus-visible:focus-visible {
-	outline: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
-	outline-offset: var(--ui-focus-outline-offset);
-}

@@ -1,0 +1,6 @@
+<?
+$MESS["DISK_JS_EL_INPUT_EXTERNAL_LINK"] = "公開連結";
+$MESS["DISK_JS_EL_INPUT_EXT_LINK_OFF"] = "關閉";
+$MESS["DISK_JS_EL_INPUT_EXT_LINK_ON"] = "開啟";
+$MESS["DISK_JS_EL_INPUT_LINK_COPIED"] = "公開連結已經複製到剪貼簿";
+?>

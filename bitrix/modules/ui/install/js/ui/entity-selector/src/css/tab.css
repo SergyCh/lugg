@@ -42,26 +42,12 @@
 	background-color: var(--ui-color);
 	border-radius: 20px 0 0 20px;
 	box-shadow: 0px 1px 2px 0px #0000000D;
-	width: 100%;
 	height: 36px;
 	margin-bottom: 5px;
 	cursor: pointer;
 	display: flex;
 	align-items: center;
 	transition: background-color 200ms ease;
-
-	border: none;
-	padding: 0;
-	appearance: none;
-	font: inherit;
-	color: inherit;
-	line-height: inherit;
-}
-
-.ui-selector-tab-label:focus-visible {
-	outline: 2px solid var(--ui-color-focus-outline);
-	outline-offset: 1px;
-	box-shadow: 0 0 0 1px #fff;
 }
 
 .ui-selector-tab-label-hover {
@@ -77,7 +63,6 @@
 }
 
 .ui-selector-tab-icon {
-	display: block;
 	--icon-size: 24px;
 	--ui-icon-set__icon-size: var(--icon-size);
 	--ui-icon-set__icon-color: var(--ui-color-base-4);
@@ -144,9 +129,7 @@
 	margin-right: 5px;
 }
 
-/* Firefox-only: since Firefox 153 selector(::-webkit-scrollbar) parses,
-   so "not selector(...)" no longer detects Firefox */
-@supports (-moz-appearance: none) {
+@supports not selector(::-webkit-scrollbar) {
 	.ui-selector-tab-content {
 		scrollbar-color: rgba(0, 0, 0, 0.21) transparent;
 		scrollbar-width: thin;
@@ -178,6 +161,7 @@
 .ui-selector-tab-content-locked {
 	pointer-events: none;
 }
+
 
 .ui-selector-tab-stub {
 	display: block;
@@ -341,12 +325,6 @@
 	color: var(--ui-color-base-1);
 	cursor: pointer;
 	position: relative;
-
-	width: 100%;
-	border: none;
-	appearance: none;
-	font: inherit;
-	line-height: inherit;
 }
 
 .ui-selector-search-footer:before {
@@ -397,7 +375,6 @@
 }
 
 .ui-selector-search-footer-cmd {
-	display: block;
 	font-size: var(--ui-font-size-4xs);
 	color: rgba(0, 0, 0, 0.3);
 }

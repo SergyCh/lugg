@@ -2,13 +2,13 @@
 
 namespace Bitrix\BIConnector\Superset\Grid\Row\Action\Source;
 
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
 use CUtil;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-class DeleteSourceAction extends FormatMenuAction
+class DeleteSourceAction extends BaseAction
 {
 
 	public static function getId(): ?string
@@ -28,8 +28,8 @@ class DeleteSourceAction extends FormatMenuAction
 
 	public function getControl(array $rawFields): ?array
 	{
-		$id = (int)($rawFields['ID'] ?? 0);
-		$moduleId = CUtil::JSEscape(($rawFields['MODULE'] ?? ''));
+		$id = (int)$rawFields['ID'];
+		$moduleId = CUtil::JSEscape($rawFields['MODULE']);
 		if ($moduleId !== 'BI')
 		{
 			return null;
@@ -37,10 +37,6 @@ class DeleteSourceAction extends FormatMenuAction
 
 		$this->onclick = "BX.BIConnector.ExternalSourceManager.Instance.deleteSource({$id}, '{$moduleId}')";
 
-		$result = parent::getControl($rawFields);
-
-		$result['html'] = $this->getMenuItem('--o-trashcan', true);
-
-		return $result;
+		return parent::getControl($rawFields);
 	}
 }

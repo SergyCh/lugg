@@ -6,7 +6,6 @@ $MESS["MAIL_DIALOG_EDIT_CONTACT_EMAIL_ERROR_EMAIL_IS_ALREADY_EXISTS"] = "<a titl
 $MESS["MAIL_DIALOG_EDIT_CONTACT_EMAIL_TITLE"] = "Correo electrónico";
 $MESS["MAIL_DIALOG_EDIT_CONTACT_NAME_TITLE"] = "Nombre";
 $MESS["MAIL_DIALOG_EDIT_CONTACT_REMOVE_DIALOG_MESSAGE"] = "¿Seguro que desea eliminar el contacto?";
-$MESS["MAIL_DIALOG_EDIT_CONTACT_REMOVE_DIALOG_MESSAGE_MSGVER_1"] = "¿Seguro que desea eliminar el contacto de sus contactos de correo electrónico?";
 $MESS["MAIL_DIALOG_EDIT_CONTACT_REMOVE_DIALOG_TITLE"] = "Confirmar la eliminación";
 $MESS["MAIL_DIALOG_EDIT_CONTACT_TITLE_BAR_ADD_MSGVER_1"] = "Nuevo contacto de correo electrónico";
 $MESS["MAIL_DIALOG_EDIT_CONTACT_TITLE_BAR_EDIT_MSGVER_1"] = "Editar el contacto de correo electrónico";

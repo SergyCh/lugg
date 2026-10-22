@@ -1,10 +1,4 @@
 <?php
-$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_ALREADY_OBSERVER"] = "Este usuario ya es un observador.";
-$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_ERROR"] = "No se pudo agregar un observador. Intente nuevamente.";
-$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NOT_ALLOWED"] = "No se puede convertir a este usuario en observador.";
-$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NO_PERMISSION"] = "Permisos insuficientes.";
-$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NO_REQUEST"] = "Esta solicitud expiró.";
-$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_USER_INACTIVE"] = "Este usuario fue desactivado.";
 $MESS["TASKS_V2_CHAT_ACTION_CHANGE_DEADLINE_EXCEEDED"] = "El propietario de la tarea limitó el número de veces que se puede cambiar la fecha límite.<br><br>La fecha límite ya no se puede cambiar.";
 $MESS["TASKS_V2_CHAT_ACTION_CHANGE_DEADLINE_NO_PERMISSION"] = "El propietario de la tarea prohíbe cambiar la fecha límite.";
 $MESS["TASKS_V2_CHAT_ACTION_CHECK_LIST_ITEMS_REMOVED_HINT"] = "Los elementos fueron eliminados o movidos.";

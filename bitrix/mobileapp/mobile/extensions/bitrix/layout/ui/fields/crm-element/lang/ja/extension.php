@@ -1,0 +1,2 @@
+<?php
+$MESS["FIELDS_CRM_ELEMENT_EMPTY"] = "CRM 項目を追加";

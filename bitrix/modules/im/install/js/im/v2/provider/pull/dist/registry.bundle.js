@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
-(function (exports, im_v2_application_core, im_v2_lib_user, im_v2_lib_logger, main_core, main_core_events, im_v2_const, im_v2_lib_copilot, im_v2_lib_copilotSimpleStatus, im_v2_lib_inputAction, im_v2_provider_service_message, im_v2_lib_analytics, im_v2_lib_notifier, im_v2_lib_channel, im_public, im_v2_lib_call, im_v2_lib_roleManager, im_v2_provider_service_command, im_v2_lib_utils, im_v2_lib_desktop, im_v2_lib_counter, main_sidepanel, im_v2_lib_slider, im_v2_lib_layout, im_v2_lib_unreadMode, im_v2_lib_chat, im_v2_lib_folder, im_v2_lib_messageNotifier, im_v2_lib_localStorage, im_v2_lib_uuid, im_v2_lib_promo) {
+(function (exports, im_v2_application_core, im_v2_lib_user, im_v2_lib_logger, main_core, main_core_events, im_v2_const, im_v2_lib_copilot, im_v2_lib_inputAction, im_v2_provider_service_message, im_v2_lib_analytics, im_v2_lib_notifier, im_v2_lib_channel, im_v2_lib_layout, im_public, im_v2_lib_call, im_v2_lib_roleManager, im_v2_lib_desktop, im_v2_lib_counter, main_sidepanel, im_v2_lib_slider, im_v2_lib_utils, im_v2_lib_unreadMode, im_v2_lib_messageNotifier, im_v2_lib_localStorage, im_v2_lib_uuid, im_v2_lib_promo) {
 	'use strict';
 
 	class BotPullHandler {
@@ -87,173 +87,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		}
 	}
 
-	const STALE_THRESHOLD_SECONDS = 30;
-	const WATCHDOG_TIMEOUT = 30_000;
-	const NOT_FOUND_CLEAR_DELAY = 3_000;
-	const TerminalStatus = {
-		completed: im_v2_const.AiTaskStatus.taskCreationCompleted,
-		notFound: im_v2_const.AiTaskStatus.notFound
-	};
-	class AiPullHandler {
-		#store;
-		#watchdogTimers = new Map();
-		constructor() {
-			this.#store = im_v2_application_core.Core.getStore();
-		}
-		handleChangeEngine(params) {
-			im_v2_lib_logger.Logger.warn('AiPullHandler: handleChangeEngine', params);
-			const {
-				chatId,
-				engineCode
-			} = params;
-			const dialog = this.#store.getters['chats/getByChatId'](chatId);
-			if (!dialog) {
-				return;
-			}
-			this.#store.dispatch('copilot/chats/updateModel', {
-				dialogId: dialog.dialogId,
-				aiModel: engineCode
-			});
-		}
-		handleFileTranscription(params) {
-			im_v2_lib_logger.Logger.warn('AiPullHandler: handleFileTranscription', params);
-			this.#store.dispatch('files/setTranscription', params);
-		}
-		handleSetCopilotTitle(params) {
-			im_v2_lib_logger.Logger.warn('AiPullHandler: handleSetCopilotTitle', params);
-			const {
-				dialogId
-			} = params;
-			if (!dialogId) {
-				return;
-			}
-			void this.#store.dispatch('copilot/chats/setTitleIsCustom', {
-				dialogId,
-				titleIsCustom: true
-			});
-		}
-		handleCopilotGenerationState(params) {
-			im_v2_lib_logger.Logger.warn('AiPullHandler: handleCopilotGenerationState', params);
-			const {
-				dialogId,
-				status,
-				initiatorId
-			} = params;
-			if (!dialogId) {
-				return;
-			}
-
-			// the model keeps only the active generation: any terminal status clears the state
-			void this.#store.dispatch('copilot/chats/setGenerationState', {
-				dialogId,
-				generationState: {
-					status,
-					initiatorId
-				}
-			});
-		}
-		handleChatCopilotRoleUpdate(params) {
-			if (!params.copilotRole) {
-				return;
-			}
-			const copilotManager = new im_v2_lib_copilot.CopilotManager();
-			void copilotManager.handleRoleUpdate(params.copilotRole);
-		}
-		handleAutoTaskStatus(params, extra = {}) {
-			im_v2_lib_logger.Logger.warn('AiPullHandler: handleAutoTaskStatus', params);
-			if (this.#isStale(extra)) {
-				return;
-			}
-			const {
-				chatId,
-				messageId,
-				status,
-				type
-			} = params;
-			const dialog = this.#store.getters['chats/getByChatId'](chatId);
-			if (!dialog) {
-				return;
-			}
-			const operation = this.#store.getters['aiTask/getForChat'](chatId);
-			// One tracked operation per chat: correlate by anchor and drop pull of any other operation
-			// (e.g. an overwritten previous start, or a backend operation the web panel does not track).
-			if (!operation || operation.anchorMessageId !== messageId) {
-				return;
-			}
-			if (status === TerminalStatus.completed) {
-				this.#cancelWatchdog(chatId);
-				void this.#store.dispatch('aiTask/clear', {
-					chatId
-				});
-				return;
-			}
-			if (status === TerminalStatus.notFound) {
-				this.#cancelWatchdog(chatId);
-				void this.#store.dispatch('aiTask/applyStatus', {
-					chatId,
-					messageId,
-					status,
-					type
-				});
-				// Keep the error visible briefly, then auto-hide (no further pull events will arrive).
-				setTimeout(() => {
-					void this.#store.dispatch('aiTask/clear', {
-						chatId
-					});
-				}, NOT_FOUND_CLEAR_DELAY);
-				return;
-			}
-
-			// Non-terminal statuses (search / taskCreationStarted / resultCreation*): keep the panel up,
-			// (re)arm the watchdog since the terminal event is fire-once and may be lost.
-			void this.#store.dispatch('aiTask/applyStatus', {
-				chatId,
-				messageId,
-				status,
-				type
-			});
-			this.#armWatchdog(chatId);
-		}
-		handleAiTaskTriggerMessage(chatId, message) {
-			// No system-flag guard: auto-task cards are regular (non-system) messages,
-			// and the AI_TASK_TRIGGER_MESSAGE_ID param exists only on such cards.
-			const triggerMessageId = Number(message?.params?.AI_TASK_TRIGGER_MESSAGE_ID);
-			if (!main_core.Type.isNumber(triggerMessageId) || Number.isNaN(triggerMessageId)) {
-				return;
-			}
-			const operation = this.#store.getters['aiTask/getForChat'](chatId);
-			if (!operation || operation.anchorMessageId !== triggerMessageId) {
-				return;
-			}
-
-			// Reconnect-resilient terminal signal: the task-created system message arrived.
-			this.#cancelWatchdog(chatId);
-			void this.#store.dispatch('aiTask/clear', {
-				chatId
-			});
-		}
-		#armWatchdog(chatId) {
-			this.#cancelWatchdog(chatId);
-			const timerId = setTimeout(() => {
-				this.#watchdogTimers.delete(chatId);
-				void this.#store.dispatch('aiTask/clear', {
-					chatId
-				});
-			}, WATCHDOG_TIMEOUT);
-			this.#watchdogTimers.set(chatId, timerId);
-		}
-		#cancelWatchdog(chatId) {
-			const timerId = this.#watchdogTimers.get(chatId);
-			if (timerId) {
-				clearTimeout(timerId);
-				this.#watchdogTimers.delete(chatId);
-			}
-		}
-		#isStale(extra) {
-			return main_core.Type.isNumber(extra?.server_time_ago) && extra.server_time_ago > STALE_THRESHOLD_SECONDS;
-		}
-	}
-
 	class NewMessageManager {
 		#params;
 		#extra;
@@ -304,15 +137,9 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		#store;
 		#messageViews = {};
 		#messageDeleteManager;
-		#aiPullHandler;
-		#copilotSimpleStatus;
 		constructor() {
 			this.#store = im_v2_application_core.Core.getStore();
 			this.#messageDeleteManager = new MessageDeleteManager();
-			this.#aiPullHandler = new AiPullHandler();
-			// Taken here, at messenger boot: the player also picks up placeholders that come back with a
-			// history load, and such a turn has no pull event of its own to wake it up.
-			this.#copilotSimpleStatus = im_v2_lib_copilotSimpleStatus.CopilotSimpleStatus.getInstance();
 		}
 		handleMessageAdd(params) {
 			im_v2_lib_logger.Logger.warn('MessagePullHandler: handleMessageAdd', params);
@@ -325,7 +152,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			this.#setMessagesAutoDeleteConfig(params);
 			this.#setStickers(params);
 			this.#setBuilder(params.message);
-			this.#aiPullHandler.handleAiTaskTriggerMessage(params.chatId, params.message);
 			const messageWithTemplateId = this.#store.getters['messages/isInChatCollection']({
 				messageId: params.message.templateId
 			});
@@ -356,23 +182,20 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			}
 			// it's an opponent message or our own message from somewhere else
 			else if (!messageWithRealId && !messageWithTemplateId) {
+				const hasLoadingMessage = this.#store.getters['messages/hasLoadingMessageByMessageId'](params.message.templateId);
+				if (hasLoadingMessage) {
+					void this.#store.dispatch('messages/delete', {
+						id: params.message.templateId
+					});
+				}
 				im_v2_lib_logger.Logger.warn('New message pull handler: we dont have this message', params.message);
 				this.#handleAddingMessageToModel(params);
-			}
-
-			// the loading message has to be dropped no matter which branch handled the message
-			const hasLoadingMessage = this.#store.getters['messages/hasLoadingMessageByMessageId'](params.message.templateId);
-			if (hasLoadingMessage) {
-				void this.#store.dispatch('messages/delete', {
-					id: params.message.templateId
-				});
 			}
 			im_v2_lib_inputAction.InputActionListener.getInstance().stopAction({
 				userId: params.message.senderId,
 				dialogId: params.dialogId
 			});
 			this.#updateDialog(params);
-			this.#syncCopilotSimpleReasoning(params.message.id);
 		}
 		handleMessageUpdate(params) {
 			im_v2_lib_logger.Logger.warn('MessagePullHandler: handleMessageUpdate', params);
@@ -389,13 +212,11 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			});
 			this.#setBuilder(params);
 			this.#sendScrollEvent(params.chatId);
-			this.#syncCopilotSimpleReasoning(params.id);
 		}
 		handleMessageDeleteV2(params) {
 			im_v2_lib_logger.Logger.warn('MessageDeletePullHandler: handleMultipleMessageDelete', params);
 			const messages = params.messages;
 			messages.forEach(message => {
-				this.#copilotSimpleStatus.stop(message.id);
 				if (message.completelyDeleted) {
 					const preparedParams = this.#prepareDeleteMessageParams(params, true, message);
 					this.#messageDeleteManager.deleteMessageComplete(preparedParams);
@@ -407,13 +228,11 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		}
 		handleMessageDelete(params) {
 			im_v2_lib_logger.Logger.warn('MessageDeletePullHandler: handleMessageDelete', params);
-			this.#copilotSimpleStatus.stop(params.id);
 			const preparedParams = this.#prepareDeleteMessageParams(params);
 			this.#messageDeleteManager.deleteMessage(preparedParams);
 		}
 		handleMessageDeleteComplete(params) {
 			im_v2_lib_logger.Logger.warn('MessageDeletePullHandler: handleMessageDeleteComplete', params);
-			this.#copilotSimpleStatus.stop(params.id);
 			const preparedParams = this.#prepareDeleteMessageParams(params, true);
 			this.#messageDeleteManager.deleteMessageComplete(preparedParams);
 		}
@@ -460,7 +279,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 					params: params.params
 				}
 			});
-			this.#syncCopilotSimpleReasoning(params.id);
 		}
 		handleReadMessage(params) {
 			im_v2_lib_logger.Logger.warn('MessagePullHandler: handleReadMessage', params);
@@ -468,26 +286,18 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 				chatId,
 				dialogId,
 				viewedMessages,
-				lastId,
-				exact
+				lastId
 			} = params;
 			void this.#store.dispatch('messages/readMessages', {
 				chatId,
-				messageIds: viewedMessages,
-				exact
+				messageIds: viewedMessages
 			});
-
-			// Exact read: the server cursor didn't move, lastId here is the old value.
-			// Don't update lastReadId so the cursor isn't rolled back. Normal read (no flag) —
-			// prior behavior.
-			if (!exact) {
-				void this.#store.dispatch('chats/update', {
-					dialogId,
-					fields: {
-						lastId
-					}
-				});
-			}
+			void this.#store.dispatch('chats/update', {
+				dialogId,
+				fields: {
+					lastId
+				}
+			});
 		}
 		handleReadMessageOpponent(params) {
 			if (params.userId === im_v2_application_core.Core.getUserId()) {
@@ -515,18 +325,17 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 				messageId: params.messageId
 			});
 		}
-		handleMessageBlockElementAppend(params) {
-			im_v2_lib_logger.Logger.warn('MessagePullHandler: handleMessageBlockElementAppend', params);
+		handleBuilderBlockAppend(params) {
+			im_v2_lib_logger.Logger.warn('MessagePullHandler: handleBuilderBlockAppend', params);
 			const {
-				element,
+				block,
 				messageId,
 				text,
-				chatId,
-				files
+				chatId
 			} = params;
 			void this.#store.dispatch('messages/builder/appendBlock', {
 				messageId,
-				block: element
+				block
 			});
 			void this.#store.dispatch('messages/update', {
 				id: messageId,
@@ -534,24 +343,20 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 					text
 				}
 			});
-			void this.#store.dispatch('files/set', files);
-			// incoming content, not a user action: follow it only while the user stays at the bottom,
-			// otherwise the appended block (the BitrixGPT "Thinking" status) steals the reading position
-			this.#sendScrollEvent(chatId);
+			this.#sendScrollEvent(chatId, im_v2_const.DialogScrollThreshold.halfScreenUp);
 		}
-		handleMessageBlockElementUpdate(params) {
-			im_v2_lib_logger.Logger.warn('MessagePullHandler: handleMessageBlockElementUpdate', params);
+		handleBuilderBlockUpdate(params) {
+			im_v2_lib_logger.Logger.warn('MessagePullHandler: handleBuilderBlockUpdate', params);
 			const {
-				element,
-				elementId,
+				block,
+				blockId,
 				messageId,
-				text,
-				files
+				text
 			} = params;
 			void this.#store.dispatch('messages/builder/updateBlock', {
 				messageId,
-				blockId: elementId,
-				block: element
+				blockId,
+				block
 			});
 			void this.#store.dispatch('messages/update', {
 				id: messageId,
@@ -559,18 +364,17 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 					text
 				}
 			});
-			void this.#store.dispatch('files/set', files);
 		}
-		handleMessageBlockElementDelete(params) {
-			im_v2_lib_logger.Logger.warn('MessagePullHandler: handleMessageBlockElementDelete', params);
+		handleBuilderBlockDelete(params) {
+			im_v2_lib_logger.Logger.warn('MessagePullHandler: builderBlockDelete', params);
 			const {
-				elementId,
+				blockId,
 				messageId,
 				text
 			} = params;
 			void this.#store.dispatch('messages/builder/deleteBlock', {
 				messageId,
-				blockId: elementId
+				blockId
 			});
 			void this.#store.dispatch('messages/update', {
 				id: messageId,
@@ -769,21 +573,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			const copilotManager = new im_v2_lib_copilot.CopilotManager();
 			void copilotManager.handleMessageAdd(params.copilot);
 		}
-
-		/**
-		 * A reasoning plan on a message is the only sign of a BitrixGPT placeholder in simple mode.
-		 * Deletion is a terminal signal handled where it happens, not here: a soft delete leaves the plan
-		 * on the message, and reconciling with the model would restart the show on a deleted bubble.
-		 */
-		#syncCopilotSimpleReasoning(messageId) {
-			const message = this.#store.getters['messages/getById'](messageId);
-			const plan = message?.[im_v2_const.CopilotSimpleReasoningPlanField];
-			if (plan) {
-				this.#copilotSimpleStatus.start(messageId, plan);
-				return;
-			}
-			this.#copilotSimpleStatus.stop(messageId);
-		}
 		#setMessagesAutoDeleteConfig(params) {
 			const {
 				messagesAutoDeleteConfigs
@@ -823,10 +612,8 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 
 	class ChatPullHandler {
 		#store;
-		#commandService;
 		constructor() {
 			this.#store = im_v2_application_core.Core.getStore();
-			this.#commandService = new im_v2_provider_service_command.CommandService();
 		}
 		handleChatOwner(params) {
 			im_v2_lib_logger.Logger.warn('ChatPullHandler: handleChatOwner', params);
@@ -870,7 +657,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		handleChatUserAdd(params) {
 			im_v2_lib_logger.Logger.warn('ChatPullHandler: handleChatUserAdd', params);
 			this.#updateChatUsers(params);
-			this.onChatMembershipChanged(params.dialogId, params.newUsers, userId => params.users?.[userId]?.bot === true);
 			const {
 				newUsers,
 				dialogId,
@@ -890,11 +676,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		handleChatUserLeave(params) {
 			im_v2_lib_logger.Logger.warn('ChatPullHandler: handleChatUserLeave', params);
 			this.#updateChatUsers(params);
-			this.onChatMembershipChanged(params.dialogId, [params.userId],
-			// The leave payload carries no users, so the flag is read from the store. The bots
-			// sub-model only holds records that arrived with bot data, while the user type is
-			// filled for every hydrated participant - so ask the users model.
-			userId => this.#store.getters['users/isBot'](userId));
 
 			// chatUserLeave is single user event, so we can safely use first (and only) relation from array
 			const {
@@ -905,17 +686,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			} = params;
 			const currentUserIsKicked = userId === im_v2_application_core.Core.getUserId();
 			if (relation?.isHidden || !currentUserIsKicked) {
-				return;
-			}
-
-			// open channel and its comments stay readable after unsubscribe: keep them open and show the join CTA again
-			if (this.#staysReadableAfterLeave(dialogId)) {
-				void this.#store.dispatch('chats/update', {
-					dialogId,
-					fields: {
-						role: im_v2_const.UserRole.guest
-					}
-				});
 				return;
 			}
 			void this.#store.dispatch('chats/update', {
@@ -930,7 +700,15 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			void this.#store.dispatch('counters/clearByParentId', {
 				parentChatId: chatId
 			});
-			this.#onChatAccessLost(dialogId);
+			const chatIsOpened = this.#store.getters['application/isChatOpen'](dialogId);
+			if (chatIsOpened) {
+				void im_public.Messenger.openChat();
+			}
+			im_v2_lib_call.CallManager.getInstance().deleteRecentCall(dialogId);
+			const chatHasCall = im_v2_lib_call.CallManager.getInstance().getCurrentCallDialogId() === dialogId;
+			if (chatHasCall) {
+				im_v2_lib_call.CallManager.getInstance().leaveCurrentCall();
+			}
 		}
 		handleInputActionNotify(params) {
 			im_v2_lib_logger.Logger.warn('ChatPullHandler: handleInputActionNotify', params);
@@ -1019,25 +797,13 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			}
 		}
 		handleChatUpdate(params) {
-			const {
-				dialogId,
-				parent_chat_id: newParentChatId
-			} = params.chat;
-			const {
-				parentChatId: lastParentChatId
-			} = this.#store.getters['chats/get'](dialogId);
 			void this.#store.dispatch('chats/update', {
-				dialogId,
+				dialogId: params.chat.dialogId,
 				fields: {
 					role: im_v2_lib_roleManager.getChatRoleForUser(params.chat),
 					...params.chat
 				}
 			});
-			if (lastParentChatId !== newParentChatId) {
-				void this.#store.dispatch('recent/hide', {
-					dialogId
-				});
-			}
 		}
 		handleChatFieldsUpdate(params) {
 			void this.#store.dispatch('chats/update', {
@@ -1070,11 +836,17 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			void this.#store.dispatch('messages/clearChatCollection', {
 				chatId
 			});
-			if (this.#isChatOpen(dialogId)) {
+			const chatIsOpened = this.#store.getters['application/isChatOpen'](dialogId);
+			if (chatIsOpened) {
 				im_v2_lib_analytics.Analytics.getInstance().chatDelete.onChatDeletedNotification(dialogId);
 				im_v2_lib_notifier.Notifier.chat.onNotFoundError();
+				void im_v2_lib_layout.LayoutManager.getInstance().clearCurrentLayoutEntityId();
+				void im_v2_lib_layout.LayoutManager.getInstance().deleteLastOpenedElementById(dialogId);
 			}
-			this.#onChatAccessLost(dialogId);
+			const chatHasCall = im_v2_lib_call.CallManager.getInstance().getCurrentCallDialogId() === dialogId;
+			if (chatHasCall) {
+				im_v2_lib_call.CallManager.getInstance().leaveCurrentCall();
+			}
 		}
 		handleMessagesAutoDeleteDelayChanged(params) {
 			im_v2_lib_logger.Logger.warn('ChatPullHandler: handleMessagesAutoDeleteDelayChanged', params);
@@ -1086,51 +858,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 				chatId,
 				delay
 			});
-		}
-
-		// Command list depends only on the chat's bots, so rebuild the cached list (and close the open popup) only when a bot joins or leaves
-		onChatMembershipChanged(dialogId, changedUserIds, isBot) {
-			if (!this.#store.getters['commands/isCached'](dialogId)) {
-				return;
-			}
-			if (!changedUserIds.some(isBot)) {
-				return;
-			}
-			main_core_events.EventEmitter.emit(im_v2_const.EventType.textarea.closeSlashCommandPopup, {
-				dialogId
-			});
-			void this.#commandService.loadCommands(dialogId, {
-				silent: true
-			});
-		}
-		#isChatOpen(dialogId) {
-			return this.#store.getters['application/isChatOpen'](dialogId);
-		}
-		#staysReadableAfterLeave(dialogId) {
-			const {
-				type
-			} = this.#store.getters['chats/get'](dialogId, true);
-			if (type === im_v2_const.ChatType.openChannel) {
-				return true;
-			}
-			if (type === im_v2_const.ChatType.comment) {
-				const parentChat = this.#store.getters['chats/getParent'](dialogId);
-				return parentChat?.type === im_v2_const.ChatType.openChannel;
-			}
-			return false;
-		}
-		#onChatAccessLost(dialogId) {
-			if (this.#isChatOpen(dialogId)) {
-				void im_public.Messenger.openChat();
-			}
-			main_core_events.EventEmitter.emit(im_v2_const.EventType.recent.closeNestedList, {
-				dialogId
-			});
-			im_v2_lib_call.CallManager.getInstance().deleteRecentCall(dialogId);
-			const chatHasCall = im_v2_lib_call.CallManager.getInstance().getCurrentCallDialogId() === dialogId;
-			if (chatHasCall) {
-				im_v2_lib_call.CallManager.getInstance().leaveCurrentCall();
-			}
 		}
 		#updateChatUsers(params) {
 			if (params.users) {
@@ -1158,6 +885,9 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			if (!tariffRestrictions) {
 				return;
 			}
+			if (tariffRestrictions.fullChatHistory?.isAvailable === true) {
+				return;
+			}
 			void im_v2_application_core.Core.getStore().dispatch('application/tariffRestrictions/set', tariffRestrictions);
 		}
 	}
@@ -1183,11 +913,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			const userManager = new im_v2_lib_user.UserManager();
 			userManager.setUsersToModel(usersToStore);
 		}
-		handleUserLogout() {
-			// Server targets UserLogout only at guests that must fully log out; per-chat loss
-			// arrives as the member-removed pull. Redirect unconditionally.
-			im_v2_lib_utils.Utils.browser.redirectTo('/');
-		}
 	}
 
 	class DesktopPullHandler {
@@ -1208,10 +933,11 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 	class SettingsPullHandler {
 		handleSettingsUpdate(params) {
 			im_v2_lib_logger.Logger.warn('SettingsPullHandler: handleSettingsUpdate', params);
-			const settingsToUpdate = {
-				...params
-			};
-			void im_v2_application_core.Core.getStore().dispatch('application/settings/set', settingsToUpdate);
+			Object.entries(params).forEach(([optionName, optionValue]) => {
+				im_v2_application_core.Core.getStore().dispatch('application/settings/set', {
+					[optionName]: optionValue
+				});
+			});
 		}
 	}
 
@@ -1290,6 +1016,39 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		}
 	}
 
+	class AiPullHandler {
+		#store;
+		constructor() {
+			this.#store = im_v2_application_core.Core.getStore();
+		}
+		handleChangeEngine(params) {
+			im_v2_lib_logger.Logger.warn('AiPullHandler: handleChangeEngine', params);
+			const {
+				chatId,
+				engineCode
+			} = params;
+			const dialog = this.#store.getters['chats/getByChatId'](chatId);
+			if (!dialog) {
+				return;
+			}
+			this.#store.dispatch('copilot/chats/updateModel', {
+				dialogId: dialog.dialogId,
+				aiModel: engineCode
+			});
+		}
+		handleFileTranscription(params) {
+			im_v2_lib_logger.Logger.warn('AiPullHandler: handleFileTranscription', params);
+			this.#store.dispatch('files/setTranscription', params);
+		}
+		handleChatCopilotRoleUpdate(params) {
+			if (!params.copilotRole) {
+				return;
+			}
+			const copilotManager = new im_v2_lib_copilot.CopilotManager();
+			void copilotManager.handleRoleUpdate(params.copilotRole);
+		}
+	}
+
 	class BasePullHandler {
 		#messageHandler;
 		#chatHandler;
@@ -1365,14 +1124,14 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		handlePinDelete(params) {
 			this.#messageHandler.handlePinDelete(params);
 		}
-		handleMessageBlockElementAppend(params) {
-			this.#messageHandler.handleMessageBlockElementAppend(params);
+		handleBuilderBlockAppend(params) {
+			this.#messageHandler.handleBuilderBlockAppend(params);
 		}
-		handleMessageBlockElementUpdate(params) {
-			this.#messageHandler.handleMessageBlockElementUpdate(params);
+		handleBuilderBlockUpdate(params) {
+			this.#messageHandler.handleBuilderBlockUpdate(params);
 		}
-		handleMessageBlockElementDelete(params) {
-			this.#messageHandler.handleMessageBlockElementDelete(params);
+		handleBuilderBlockDelete(params) {
+			this.#messageHandler.handleBuilderBlockDelete(params);
 		}
 		// endregion 'message'
 
@@ -1427,9 +1186,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		}
 		handleUserShowInRecent(params) {
 			this.#userHandler.handleUserShowInRecent(params);
-		}
-		handleUserLogout(params) {
-			this.#userHandler.handleUserLogout(params);
 		}
 		// endregion 'user'
 
@@ -1494,15 +1250,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		handleChatCopilotRoleUpdate(params) {
 			this.#aiPullHandler.handleChatCopilotRoleUpdate(params);
 		}
-		handleSetCopilotTitle(params) {
-			this.#aiPullHandler.handleSetCopilotTitle(params);
-		}
-		handleCopilotGenerationState(params) {
-			this.#aiPullHandler.handleCopilotGenerationState(params);
-		}
-		handleAutoTaskStatus(params, extra) {
-			this.#aiPullHandler.handleAutoTaskStatus(params, extra);
-		}
 		// endregion 'ai'
 	}
 
@@ -1520,39 +1267,19 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 				lastActivityDate: this.#params.lastActivityDate
 			};
 			const sections = this.#params.recentConfig?.sections || [im_v2_const.RecentType.default];
-			this.addItemToCollection(sections, newRecentItem, this.#getParentChatId());
+			this.applyRecentUpdateActions(sections, newRecentItem);
 		}
-
-		// Metadata-only variant for RecentUpdateMeta (lastActivityDate=null): hydrates the payload and
-		// re-targets the preview messageId of an already existing recent item. Never adds the item to
-		// sections or touches its lastActivityDate, so a hidden row is not surfaced and sort order keeps.
-		updateExistingItem() {
-			if (!this.#params.message?.id) {
-				return;
-			}
-			this.#setLastMessageInfo();
-			void im_v2_application_core.Core.getStore().dispatch('recent/update', {
-				dialogId: this.#getDialogId(),
-				fields: {
-					messageId: this.#params.message.id
-				}
-			});
-		}
-		addItemToCollection(sections, recentItem, parentChatId) {
+		applyRecentUpdateActions(sections, recentItem) {
 			sections.forEach(recentSection => {
 				void im_v2_application_core.Core.getStore().dispatch('recent/setCollection', {
 					type: recentSection,
 					items: [recentItem],
-					parentChatId
+					parentChatId: this.#getParentChatId()
 				});
 			});
 		}
-		#getParentChatId() {
-			return this.#params.chat.parent_chat_id;
-		}
 		#setLastMessageInfo() {
 			this.#setMessageChat();
-			this.#setSourceChats();
 			this.#setUsers();
 			this.#setFiles();
 			this.#setMessage();
@@ -1563,10 +1290,10 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		#getChatId() {
 			return this.#params.chat.id;
 		}
+		#getParentChatId() {
+			return this.#params.chat.parent_chat_id;
+		}
 		#getLastMessageId() {
-			if (this.#params.message?.id) {
-				return this.#params.message.id;
-			}
 			const chat = im_v2_application_core.Core.getStore().getters['chats/get'](this.#getDialogId());
 			const lastMessageId = im_v2_application_core.Core.getStore().getters['messages/getLastId'](chat.chatId);
 			return lastMessageId || this.#tempMessageId;
@@ -1585,24 +1312,8 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			};
 			void im_v2_application_core.Core.getStore().dispatch('chats/set', chat);
 		}
-		#setSourceChats() {
-			if (!this.#params.chats) {
-				return;
-			}
-
-			// Source chats already carry their own dialogId, so no normalization is needed (unlike #setMessageChat).
-			Object.values(this.#params.chats).forEach(sourceChat => {
-				void im_v2_application_core.Core.getStore().dispatch('chats/set', sourceChat);
-			});
-		}
 		#setMessage() {
 			if (this.#params.message) {
-				if (this.#isNestedPreview()) {
-					// Nested collab preview is a message of a child chat: keep it in the collection only,
-					// without chatCollection membership, so the following messageAdd sets its read state.
-					void im_v2_application_core.Core.getStore().dispatch('messages/store', this.#params.message);
-					return;
-				}
 				void im_v2_application_core.Core.getStore().dispatch('messages/setChatCollection', {
 					messages: this.#params.message
 				});
@@ -1617,9 +1328,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 				}
 			});
 		}
-		#isNestedPreview() {
-			return Number(this.#params.message.chatId) !== Number(this.#getChatId());
-		}
 	}
 
 	function buildRecentItem(params) {
@@ -1628,9 +1336,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			chatId: params.chatId,
 			messageId: params.message.id
 		};
-		if (params.message.chatId === params.chatId) {
-			newRecentItem.ownMessageId = params.message.id;
-		}
 		const recentItem = im_v2_application_core.Core.getStore().getters['recent/get'](params.dialogId);
 		if (recentItem) {
 			newRecentItem.isFakeElement = false;
@@ -1721,15 +1426,12 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			} = params;
 			im_v2_lib_logger.Logger.warn('RecentPullHandler: handleChatHide', params);
 			const recentItem = im_v2_application_core.Core.getStore().getters['recent/get'](dialogId);
-			if (recentItem) {
-				void im_v2_application_core.Core.getStore().dispatch('recent/hide', {
-					dialogId
-				});
-				main_core_events.EventEmitter.emit(im_v2_const.EventType.recent.closeNestedList, {
-					dialogId
-				});
+			if (!recentItem) {
+				return;
 			}
-			im_v2_lib_layout.LayoutManager.getInstance().clearCurrentChat(dialogId);
+			void im_v2_application_core.Core.getStore().dispatch('recent/hide', {
+				dialogId
+			});
 		}
 		handleChatUserLeave(params) {
 			const {
@@ -1787,55 +1489,36 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		handleRecentUpdate(params) {
 			im_v2_lib_logger.Logger.warn('RecentPullHandler: handleRecentUpdate', params);
 			const manager = new RecentUpdateManager(params);
-
-			// lastActivityDate=null marks an info-only RecentUpdateMeta: refresh the preview of an already
-			// listed item (e.g. a collab pointer recomputed after a source message delete or a muted child
-			// message) without adding the item to sections or moving it.
-			const isMetadataOnly = params.lastActivityDate === null;
-			if (isMetadataOnly) {
-				manager.updateExistingItem();
-				return;
-			}
 			manager.addToRecentCollection();
 		}
 		#deleteLastMessage(dialogId, newLastMessage) {
 			const lastMessageWasDeleted = Boolean(newLastMessage);
 			if (lastMessageWasDeleted) {
-				this.#updateRecentForMessageDelete(dialogId, newLastMessage);
+				this.#updateRecentForMessageDelete(dialogId, newLastMessage.id);
 			}
 		}
-		#updateRecentForMessageDelete(dialogId, newLastMessage) {
-			const newLastMessageId = newLastMessage.id;
+		#updateRecentForMessageDelete(dialogId, newLastMessageId) {
 			if (!newLastMessageId) {
 				void im_v2_application_core.Core.getStore().dispatch('recent/hide', {
 					dialogId
 				});
 				return;
 			}
-			const fields = {
-				messageId: newLastMessageId
-			};
-			if (this.#newLastMessageIsOwn(dialogId, newLastMessage)) {
-				fields.ownMessageId = newLastMessageId;
-			}
 			void im_v2_application_core.Core.getStore().dispatch('recent/update', {
 				dialogId,
-				fields
+				fields: {
+					messageId: newLastMessageId
+				}
 			});
-		}
-		#newLastMessageIsOwn(dialogId, newLastMessage) {
-			const dialog = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
-			return Boolean(dialog?.chatId) && newLastMessage.chatId === dialog.chatId;
 		}
 	}
 
 	class RecentUnreadUpdateManager extends RecentUpdateManager {
-		addItemToCollection(sections, recentItem, parentChatId) {
+		applyRecentUpdateActions(sections, recentItem) {
 			sections.forEach(recentSection => {
 				void im_v2_application_core.Core.getStore().dispatch('recent/setUnreadCollection', {
 					type: recentSection,
-					items: [recentItem],
-					parentChatId
+					items: [recentItem]
 				});
 			});
 		}
@@ -1852,15 +1535,13 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			this.handleMessageAdd(params, extra);
 		}
 		handleReadAllChats() {
-			im_v2_lib_unreadMode.UnreadModeManager.removeClosedChats(im_v2_const.RecentType.default);
+			const recentSections = [im_v2_const.RecentType.default, im_v2_const.RecentType.taskComments];
+			recentSections.forEach(section => {
+				im_v2_lib_unreadMode.UnreadModeManager.clearClosedChats(section);
+			});
 		}
-		handleReadAllChatsByRecentSection(params) {
-			const {
-				recentSection,
-				parentChatId
-			} = params;
-			const preparedParentChatId = im_v2_lib_chat.ChatManager.prepareParentChatId(parentChatId);
-			im_v2_lib_unreadMode.UnreadModeManager.removeClosedChats(recentSection, preparedParentChatId);
+		handleReadAllChatsByType(params) {
+			im_v2_lib_unreadMode.UnreadModeManager.clearClosedChats(params.type);
 		}
 		handleReadMessageChat(params) {
 			const {
@@ -1871,14 +1552,26 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 				recentConfig,
 				parentChatId
 			} = params;
-			const shouldRemoveParentChat = !this.#isParentChatOpen(parentChatId) && !this.#hasParentChatCounters(parentChatId);
-			if (shouldRemoveParentChat) {
-				this.#removeParentChat(parentChatId);
+			if (this.#isChatOpen(dialogId)) {
+				return;
 			}
-			const shouldRemoveChat = !this.#isChatOpen(dialogId) && !this.#hasChatCounters(chatId, counter, unread);
-			if (shouldRemoveChat) {
-				this.#removeChat(recentConfig.sections, dialogId, parentChatId);
+			if (this.#hasChatCounters(chatId, counter, unread)) {
+				return;
 			}
+			if (!parentChatId) {
+				im_v2_lib_unreadMode.UnreadModeManager.clearDialogIdBySections(recentConfig.sections, dialogId);
+				return;
+			}
+			const {
+				dialogId: parentDialogId
+			} = im_v2_application_core.Core.getStore().getters['chats/getByChatId'](parentChatId, true);
+			if (this.#isChatOpen(parentDialogId)) {
+				return;
+			}
+			if (this.#hasParentChatCounters(parentChatId)) {
+				return;
+			}
+			im_v2_lib_unreadMode.UnreadModeManager.clearByDialogId(im_v2_const.RecentType.default, parentDialogId);
 		}
 		handleChatUnread(params) {
 			im_v2_lib_logger.Logger.warn('RecentUnreadPullHandler: handleChatUnread', params);
@@ -1886,24 +1579,17 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 				muted,
 				active,
 				dialogId,
-				recentConfig,
-				parentChatId
+				recentConfig
 			} = params;
-			const shouldRemoveParentChat = !this.#hasParentChatCounters(parentChatId) && !this.#isParentChatOpen(parentChatId);
-			if (shouldRemoveParentChat) {
-				this.#removeParentChat(parentChatId);
-			}
-			const shouldAddChat = active && !muted;
-			if (shouldAddChat) {
-				const manager = new RecentUnreadUpdateManager(params);
-				manager.addToRecentCollection();
-				this.#addParentToRecentCollection(parentChatId, params);
+			if (this.#isChatOpen(dialogId) || muted) {
 				return;
 			}
-			const shouldRemoveChat = !this.#isChatOpen(dialogId);
-			if (shouldRemoveChat) {
-				this.#removeChat(recentConfig.sections, dialogId, parentChatId);
+			if (active) {
+				const manager = new RecentUnreadUpdateManager(params);
+				manager.addToRecentCollection();
+				return;
 			}
+			im_v2_lib_unreadMode.UnreadModeManager.clearDialogIdBySections(recentConfig.sections, dialogId);
 		}
 		handleChatMuteNotify(params) {
 			const {
@@ -1912,24 +1598,18 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 				recentConfig,
 				dialogId,
 				counter,
-				chatId,
-				parentChatId
+				chatId
 			} = params;
-			const shouldRemoveParentChat = muted && !this.#isParentChatOpen(parentChatId);
-			if (shouldRemoveParentChat) {
-				this.#removeParentChat(parentChatId);
-			}
-			const shouldAddChat = !muted && this.#hasChatCounters(chatId, counter, unread);
-			if (shouldAddChat) {
-				const manager = new RecentUnreadUpdateManager(params);
-				manager.addToRecentCollection();
-				this.#addParentToRecentCollection(parentChatId, params);
+			const isMutedClosedChat = muted && !this.#isChatOpen(dialogId);
+			if (isMutedClosedChat) {
+				im_v2_lib_unreadMode.UnreadModeManager.clearDialogIdBySections(recentConfig.sections, dialogId);
 				return;
 			}
-			const shouldRemoveChat = muted && !this.#isChatOpen(dialogId);
-			if (shouldRemoveChat) {
-				this.#removeChat(recentConfig.sections, dialogId, parentChatId);
+			if (muted || !this.#hasChatCounters(chatId, counter, unread)) {
+				return;
 			}
+			const manager = new RecentUnreadUpdateManager(params);
+			manager.addToRecentCollection();
 		}
 		handleMessageAdd(params, extra) {
 			const {
@@ -1940,31 +1620,39 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			} = params;
 			const chatMuteMap = userBlockChat[chatId];
 			const isMuted = chatMuteMap[im_v2_application_core.Core.getUserId()] === true;
+			if (counter === 0 || main_core.Type.isUndefined(counter) || isMuted) {
+				return;
+			}
 			im_v2_lib_logger.Logger.warn('UnreadRecentPullHandler: handleMessageAdd', params);
 			const manager = new NewMessageManager(params, extra);
-			const parentChatId = manager.getParentChatId();
+			if (!manager.isUserInChat()) {
+				return;
+			}
+			const hasParent = manager.getParentChatId() > 0;
+			if (hasParent) {
+				const parentChatId = manager.getParentChatId();
+				const parentRecentItem = this.#getParentRecentItem(parentChatId);
+				if (!parentRecentItem) {
+					return;
+				}
+				void im_v2_application_core.Core.getStore().dispatch('recent/setUnreadCollection', {
+					type: im_v2_const.RecentType.default,
+					items: [parentRecentItem]
+				});
+				return;
+			}
+			const newRecentItem = buildRecentItem(params);
 			const recentManager = new RecentUnreadUpdateManager(params);
-			const hasCounter = counter > 0 && !main_core.Type.isUndefined(counter);
-			const shouldAddChat = hasCounter && !isMuted && manager.isUserInChat();
-			if (shouldAddChat) {
-				const newRecentItem = buildRecentItem(params);
-				recentManager.addItemToCollection(recentConfig.sections, newRecentItem, parentChatId);
-			}
-			const shouldAddParentChat = parentChatId > 0 && shouldAddChat;
-			if (shouldAddParentChat) {
-				this.#addParentToRecentCollection(parentChatId, params);
-			}
+			recentManager.applyRecentUpdateActions(recentConfig.sections, newRecentItem);
 		}
 		#getParentRecentItem(parentChatId) {
-			const parentDialogId = this.#getParentDialogId(parentChatId);
-			return im_v2_application_core.Core.getStore().getters['recent/get'](parentDialogId);
+			const {
+				dialogId
+			} = im_v2_application_core.Core.getStore().getters['chats/getByChatId'](parentChatId);
+			return im_v2_application_core.Core.getStore().getters['recent/get'](dialogId);
 		}
 		#isChatOpen(dialogId) {
 			return im_v2_application_core.Core.getStore().getters['application/isChatOpen'](dialogId);
-		}
-		#isParentChatOpen(parentChatId) {
-			const parentDialogId = this.#getParentDialogId(parentChatId);
-			return this.#isChatOpen(parentDialogId);
 		}
 		#hasChatCounters(chatId, counter, unread) {
 			const childrenCounter = im_v2_application_core.Core.getStore().getters['counters/getChildrenTotalCounter'](chatId);
@@ -1976,76 +1664,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			const parentCounter = im_v2_application_core.Core.getStore().getters['counters/getTotalCounterByIds']([parentChatId]);
 			const parentTotalCounter = parentChildrenCounter + parentCounter;
 			return parentTotalCounter > 0;
-		}
-		#addParentToRecentCollection(chatId, params) {
-			const parentRecentSections = this.#getParentSections(chatId);
-			const parentRecentItem = this.#getParentRecentItem(chatId);
-			const parentChatId = this.#getParentChatId(chatId);
-			const manager = new RecentUnreadUpdateManager(params);
-			manager.addItemToCollection(parentRecentSections, parentRecentItem, parentChatId);
-		}
-		#removeParentChat(parentChatId) {
-			const parentRecentSections = this.#getParentSections(parentChatId);
-			const parentDialogId = this.#getParentDialogId(parentChatId);
-			im_v2_lib_unreadMode.UnreadModeManager.removeDialogIdBySections({
-				recentSections: parentRecentSections,
-				dialogId: parentDialogId
-			});
-		}
-		#removeChat(recentSections, dialogId, parentChatId) {
-			im_v2_lib_unreadMode.UnreadModeManager.removeDialogIdBySections({
-				recentSections,
-				dialogId,
-				parentChatId
-			});
-		}
-		#getParentDialogId(parentChatId) {
-			const {
-				dialogId
-			} = im_v2_application_core.Core.getStore().getters['chats/getByChatId'](parentChatId, true);
-			return dialogId;
-		}
-		#getParentSections(parentChatId) {
-			return im_v2_application_core.Core.getStore().getters['counters/getRecentSectionsByChatId'](parentChatId);
-		}
-		#getParentChatId(chatId) {
-			const {
-				parentChatId
-			} = im_v2_application_core.Core.getStore().getters['chats/getByChatId'](chatId);
-			return parentChatId;
-		}
-	}
-
-	class FolderPullHandler {
-		getModuleId() {
-			return 'im';
-		}
-		handleFolderCreate(params) {
-			im_v2_lib_logger.Logger.warn('FolderPullHandler: handleFolderCreate', params);
-			void im_v2_application_core.Core.getStore().dispatch('recent/folders/add', params.folder);
-		}
-		handleFolderUpdate(params) {
-			im_v2_lib_logger.Logger.warn('FolderPullHandler: handleFolderUpdate', params);
-			void im_v2_application_core.Core.getStore().dispatch('recent/folders/update', params.folder);
-		}
-		handleFolderDelete(params) {
-			im_v2_lib_logger.Logger.warn('FolderPullHandler: handleFolderDelete', params);
-			im_v2_lib_folder.FolderManager.handleOpenedFolder(params.folderId);
-			void im_v2_application_core.Core.getStore().dispatch('recent/folders/delete', {
-				id: params.folderId
-			});
-		}
-		handleFolderSort(params) {
-			im_v2_lib_logger.Logger.warn('FolderPullHandler: handleFolderSort', params);
-			void im_v2_application_core.Core.getStore().dispatch('recent/folders/sort', params.folderIds);
-		}
-		handleFolderChatAdd(params) {
-			im_v2_lib_logger.Logger.warn('FolderPullHandler: handleFolderChatAdd', params);
-			void im_v2_application_core.Core.getStore().dispatch('recent/folders/update', params.folder);
-		}
-		handleFolderChatDelete(params) {
-			im_v2_lib_logger.Logger.warn('FolderPullHandler: handleFolderChatDelete', params);
-			void im_v2_application_core.Core.getStore().dispatch('recent/folders/update', params.folder);
 		}
 	}
 
@@ -2132,17 +1750,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			if (this.getMembersCountFromStore(params.chatId) === 0) {
 				return;
 			}
-
-			// For a collab chat the member order is grouped on the server (owner -> moderators ->
-			// guests -> rest). We cannot recompute the group position on the client, so instead of
-			// appending the new member to the end of the Set we drop the loaded members and let the
-			// panel re-request the grouped first page, placing the member into the right group.
-			if (this.isCollab(params.dialogId)) {
-				void this.store.dispatch('sidebar/members/reset', {
-					chatId: params.chatId
-				});
-				return;
-			}
 			const {
 				chatId,
 				users,
@@ -2165,23 +1772,10 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			if (this.getMembersCountFromStore(params.chatId) === 0) {
 				return;
 			}
-
-			// See handleChatUserAdd: for collab we reset the loaded members and re-request the grouped
-			// first page instead of just removing one id, so the remaining order stays server-grouped.
-			if (this.isCollab(params.dialogId)) {
-				void this.store.dispatch('sidebar/members/reset', {
-					chatId: params.chatId
-				});
-				return;
-			}
 			void this.store.dispatch('sidebar/members/delete', {
 				chatId: params.chatId,
 				userId: params.userId
 			});
-		}
-		isCollab(dialogId) {
-			const chat = this.store.getters['chats/get'](dialogId, true);
-			return chat?.type === im_v2_const.ChatType.collab;
 		}
 		// endregion
 
@@ -2730,50 +2324,16 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		handleRecentUpdate(params) {
 			const {
 				chat,
-				recentConfig,
-				lastActivityDate
+				recentConfig
 			} = params;
-			const needToUpdate = lastActivityDate !== null;
-			if (!needToUpdate) {
-				return;
-			}
-			const {
-				id: chatId,
-				parent_chat_id: parentChatId,
-				mute_list: muteList
-			} = chat;
-			const isMuted = muteList[im_v2_application_core.Core.getUserId()] === true;
 
 			// recentUpdate is emitted for parent chat, we add parent item for children counters to work properly
 			const counterItem = {
-				chatId,
-				parentChatId,
-				recentSections: recentConfig.sections,
-				isMuted
-			};
-			void im_v2_application_core.Core.getStore().dispatch('counters/setCounters', [counterItem]);
-		}
-		handleChatPin(params) {
-			const {
-				chat,
-				recentConfig
-			} = params;
-			const {
-				id: chatId,
-				parent_chat_id: parentChatId,
-				mute_list: muteList
-			} = chat;
-			const isMuted = muteList[im_v2_application_core.Core.getUserId()] === true;
-
-			// Pinning puts a chat (back) into the recent list. Its recentSections are emptied server-side
-			// while a chat is hidden from recent, and only handleRecentUpdate restores them - but pin emits
-			// its own event without a fresh activity date, so we restore them here too. Otherwise child
-			// counters can't bubble into the section badge through this (now visible) parent until reload.
-			const counterItem = {
-				chatId,
-				parentChatId,
-				recentSections: recentConfig.sections,
-				isMuted
+				chatId: chat.id,
+				isMarkedAsUnread: false,
+				isMuted: false,
+				parentChatId: chat.parent_chat_id,
+				recentSections: recentConfig.sections
 			};
 			void im_v2_application_core.Core.getStore().dispatch('counters/setCounters', [counterItem]);
 		}
@@ -2786,14 +2346,21 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			});
 		}
 		handleReadAllChats() {
-			im_v2_lib_counter.CounterManager.clearAllCounters();
+			im_v2_lib_counter.CounterClearActions.forEach(actionHandler => {
+				void actionHandler();
+			});
 		}
-		handleReadAllChatsByRecentSection(params) {
+		handleReadAllChatsByType(params) {
 			const {
-				recentSection,
-				parentChatId
+				type
 			} = params;
-			im_v2_lib_counter.CounterManager.clearCountersByRecentType(recentSection, parentChatId);
+			const counterClearHandlers = im_v2_lib_counter.CounterClearHandlersByChatType[type];
+			if (!counterClearHandlers) {
+				return;
+			}
+			counterClearHandlers.forEach(handler => {
+				handler(type);
+			});
 		}
 		handleReadChildren(params) {
 			const {
@@ -2898,7 +2465,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 	exports.AnchorPullHandler = AnchorPullHandler;
 	exports.BasePullHandler = BasePullHandler;
 	exports.CounterPullHandler = CounterPullHandler;
-	exports.FolderPullHandler = FolderPullHandler;
 	exports.NotificationPullHandler = NotificationPullHandler;
 	exports.NotifierPullHandler = NotifierPullHandler;
 	exports.OnlinePullHandler = OnlinePullHandler;
@@ -2908,5 +2474,5 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 	exports.SidebarPullHandler = SidebarPullHandler;
 	exports.StickersPullHandler = StickersPullHandler;
 
-})(this.BX.Messenger.v2.Provider.Pull = this.BX.Messenger.v2.Provider.Pull || {}, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.Event, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.SidePanel, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Provider.Pull = this.BX.Messenger.v2.Provider.Pull || {}, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.Event, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.SidePanel, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
 //# sourceMappingURL=registry.bundle.js.map

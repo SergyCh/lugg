@@ -1,0 +1,5 @@
+<?php
+$MESS["SELECTOR_COMPONENT_CREATE_STORE"] = "Buat gudang";
+$MESS["SELECTOR_COMPONENT_CREATING_STORE"] = "Membuat gudang...";
+$MESS["SELECTOR_COMPONENT_PICK_STORE_2"] = "Gudang";
+$MESS["SELECTOR_COMPONENT_START_TYPING_TO_SEARCH_STORE"] = "Mulai mengetik untuk mencari gudang";

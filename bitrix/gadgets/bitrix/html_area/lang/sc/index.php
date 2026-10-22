@@ -1,0 +1,4 @@
+<?
+$MESS["GD_HTML_AREA_CANCEL_LINK"] = "取消";
+$MESS["GD_HTML_AREA_SAVE_LINK"] = "保存";
+?>

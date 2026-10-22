@@ -14,20 +14,21 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 
 	const LAYOUT_CHECKBOX_WIDTH = 34;
 
+	/**
+	 * @class MainChecklistItem
+	 */
 	class MainChecklistItem extends BaseChecklistItem
 	{
-		/** @param {MainChecklistItemProps} props */
 		constructor(props)
 		{
 			super(props);
 
-			/** @type {CheckBoxCounter | null} */
+			/** @type {CheckBoxCounter} */
 			this.counterRef = null;
-			/** @type {ButtonRemove | null} */
+			/** @type {ButtonRemove} */
 			this.buttonRemoveRef = null;
 		}
 
-		/** @return {Object} */
 		render()
 		{
 			return this.renderContent({
@@ -60,7 +61,6 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 			});
 		}
 
-		/** @return {Object | null} */
 		renderRemoveButton()
 		{
 			if (!this.canRemoveItem())
@@ -78,7 +78,6 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 
 		/**
 		 * @private
-		 * @return {boolean}
 		 */
 		isShowActionRow()
 		{
@@ -89,7 +88,7 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 
 		/**
 		 * @private
-		 * @return {Object}
+		 * @return {[ItemAttachments]}
 		 */
 		renderActions()
 		{
@@ -108,8 +107,7 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 		}
 
 		/**
-		 * @private
-		 * @return {Object}
+		 * @return View
 		 */
 		#renderMembers()
 		{
@@ -132,8 +130,7 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 		}
 
 		/**
-		 * @private
-		 * @return {Object}
+		 * @returns {ItemAttachments}
 		 */
 		#renderAttachments()
 		{
@@ -163,7 +160,7 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 
 		/**
 		 * @private
-		 * @return {Object}
+		 * @returns {CheckBoxCounter|null}
 		 */
 		renderCheckbox()
 		{
@@ -191,7 +188,6 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 			);
 		}
 
-		/** @return {ChecklistTextFieldStyle} */
 		getTextFieldStyle()
 		{
 			return {
@@ -200,7 +196,6 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 			};
 		}
 
-		/** @return {void} */
 		handleOnToggleComplete = () => {
 			const { item, onToggleComplete } = this.props;
 
@@ -210,7 +205,6 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 			onToggleComplete(item);
 		};
 
-		/** @return {void} */
 		handleOnBlur()
 		{
 			if (this.buttonRemoveRef)
@@ -221,7 +215,6 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 			super.handleOnBlur();
 		}
 
-		/** @return {void} */
 		handleOnFocus()
 		{
 			const { item, updateMenu } = this.props;
@@ -239,7 +232,6 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 			super.handleOnFocus(item);
 		}
 
-		/** @return {void} */
 		handleOnSubmit()
 		{
 			if (this.getTextValue())
@@ -252,7 +244,6 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 			}
 		}
 
-		/** @return {Promise<void>} */
 		toggleImportant()
 		{
 			const { item } = this.props;
@@ -261,7 +252,6 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 			return this.counterRef.toggleAnimateImportant(item.getIsImportant());
 		}
 
-		/** @param {string[]} members */
 		setMembersToText(members)
 		{
 			const { item } = this.props;
@@ -275,10 +265,6 @@ jn.define('tasks/layout/checklist/list/src/item/main-item', (require, exports, m
 			this.toggleCompleteText();
 		}
 
-		/**
-		 * @param {Object} progressParams
-		 * @return {Promise<void>}
-		 */
 		updateProgress(progressParams)
 		{
 			if (!this.counterRef)

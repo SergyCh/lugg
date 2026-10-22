@@ -1,51 +1,40 @@
 <?php
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_BOTNAME_1"] = "Жобаның қысқаша мазмұны {=A6442_3721_4259_8618:ProjectName}";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_BOT_NAME"] = "AI-мен жоба бойынша қорытынды";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_DEFAULT_1"] = "Кәсіби түрде бірақ достық қарым-қатынаста сөйлесіңіз —  әрқашан көмектесуге дайын тәжірибелі әріптес сияқты болыңыз. Позитивті және қолдаушы көзқарасты сақтаңыз, бірақ шамадан тыс эмоция қоспаңыз. Мерзімдер мен кешіктірулер туралы еске салғанда, әсіресе жалпы чатта әдепті болыңыз. Түсініксіздік болмауы үшін ойларды нақты және қысқаша тұжырымдаңыз. Қызметкерлермен қарым-қатынаста қатысыңыз, бірақ іскерлік көзқарасты сақтаңыз. Аға-көкеліктен алыс болып, адамдардың жұмысы туралы бағалаушы пікірлерден және сөзден аулақ болу маңызды — іс бойынша сөйлеңіз, әркімнің уақытын құрметтеңіз.";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_DESCRIPTION_1"] = "Агент жобаны бақылауды өз мойнына алады — міндеттер мен мерзімдерді қадағалайды, нәтижеге әсер етпес бұрын тәуекелдерді алдын ала анықтайды. Басшы операциялық жүктемені азайтуға көмектеседі, ал әр қатысушы өз жұмысын бақылайды. Жобаның жалпы чатына есептер жібереді.
-— Агент жобаның барлық қатысушылары қол жеткізе алатын міндеттер чаттарындағы хат-хабарларды талдайды. Егер чатта міндеттер келісілген болса, агент бұл туралы жазады: мысалы, міндеттің нәтижесін кім күтіп тұр, кім мерзімдерін ауыстыруды сұрады, қандай міндеттер кейінге қалдырылды және неге.
-— Айқын емес тәуекелдерге назар аударады. Мысалы, мерзімі бар, бірақ ұзақ уақыт бойы жаңартулар болмаған немесе мерзімдер үнемі өзгеріп отыратын міндеттер.
-— Жобаның чатында команданың сұрауларына жауап береді: мәртебесі, жауапкершілігі, міндеттер тарихы бойынша.
-Нәтижесінде басшы жұмыстың қайда баяулағанын және неге екенін көреді. Команданың әрбір мүшесі өзін-өзі бақылаудың ыңғайлы құралын алады.";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_FIELD_AI_RESULT"] = "AI-талдау нәтижесі";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_FIELD_CREATED_AT"] = "Құрылған кезде";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_FIELD_PROJECT_ID"] = "Жоба";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_MESSAGE_1"] = "Сәлем! Мен — жобаны басқару агентімін.
-Мен жобаны бақылауда ұстауға көмектесемін: мен сізге мерзімдерге қандай міндеттер әсер ететінін айтамын, міндетттер чаттарындағы хат-хабарлардан уағдаластықтарды еске түсіремін, тәуекелдер туралы алдын-ала ескертемін. Егер сұрақтар туындаса, маған осы чатта жазыңыз.";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_MESSAGE_3"] = "Талдау үшін деректерді жинау мүмкін болмады.";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_DESCRIPTION_1"] = "Бұл агент басшыға бақылауға аз уақыт жұмсауға және команданың үйлесімді жұмыс істеуіне көмектеседі. Команда басымдықтар мен жүктеулерді көруі үшін ол мерзімдер мен өзгерістер туралы алдын ала ескертеді.
+Сіздің командаңыз бен агентіңіз болатын топтық чат құрылады. Агент қызметкерлерге олардың міндетінің мерзімі жақындап қалғанын және міндеттің қашан мерзімі өтетінін хабарлайды. Ол сондай-ақ демалыстар мен әріптестерінің жоспарланған жоқтығын еске салады. Бұл командадағы міндеттерді уақытында бөлуге және жоспар бойынша қозғалуға көмектеседі.";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_EVENT_MSG_1"] = "Қызметкер: {=A1821_5801_3457_5880:USER > bbcode}
+Демалысты{=A1821_5801_3457_5880:ACTIVE_FROM} бастап {=A1821_5801_3457_5880:ACTIVE_TO} дейін жоспарлады";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_EVENT_MSG_2"] = "Қызметкер: {=A9091_4926_8068_8735:USER > bbcode}
+ {=A9091_4926_8068_8735:ACTIVE_FROM} бастап {=A9091_4926_8068_8735:ACTIVE_TO} дейін науқастануына байланысты жұмыста болмайды";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_EVENT_MSG_EDITED_3"] = "Мерзімі өткен міндет
+Міндет: {=A3099_3276_3071_1024:TASK_TITLE}
+ID: {=A3099_3276_3071_1024:TASK_ID}
+Міндетті қою күні: {=A3099_3276_3071_1024:TASK_CREATED_DATE}
+Орындаушы: {=A3099_3276_3071_1024:TASK_RESPONSIBLE > bbcode}
+URL: {=A3099_3276_3071_1024:TASK_URL}";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_MESSAGETEXT_1"] = "Бәріне сәлем!
+
+Менің атым {=Constant:BotName} және сіздің жаңа сандық әріптесіңізбін! Менің міндетім — бәрімізге хабардар болуға және одан да тиімді жұмыс істеуге көмектесу.
+
+Мен біздің міндеттеріміз бен командамызды қадағалап, маңызды оқиғаларға үнемі дайджест жасаймын:
+- Мерзімі өткен міндеттер туралы дереу хабарлау.
+- Демалыс және сырқаттану туралы жаңалықтармен бөлісу.
+
+
+Біз бірге бәрін уақытында қайта бөліп, уақыт кестесіне сай үлгереміз! Сіздермен жұмыс істегеніме қуаныштымын!";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_1"] = "Жобаны басқару агенті";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_2"] = "Битрикс24 жобасының ID-і";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_3"] = "Іске қосу уақыты";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_4"] = "AI-өңдеу нәтижесі";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_3"] = "Агентпен топтық чаттың атауы";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_5"] = "Чат-боттың атауы";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_6"] = "Қарым-қатынас үні мен стилі";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_7"] = "AI-өңдеу қатесі";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_8"] = "MCP қатесіз қолданылады";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_QUERY_1"] = "**Талдауға арналған деректер:**
-
-Ағымдағы күні:
-{{=date('c', {=System:Now})}}
-
-Міндеттер тізімі:
-{=A2119_2067_6793_3467:TASKS_INFO_JSON}
-
-Алдағы кездесулердің тізімі:
-{=A6315_3672_3636_8906:ResultJsonAi}";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_QUERY_2"] = "**Талдауға арналған деректер:**
-
-Ағымдағы күн:
-{{=date('c', {=System:Now})}}
-
-**Контекст:**
-Міндеттер бойынша ақпарат:
-{=A2380_7033_9726_1953:TASKS_INFO_JSON}
-Кездесулер:
-{=A8392_8917_2556_4465:ResultJsonAi}
-
-**Пайдаланушы сұрағы:**
-{=A4779_5099_8251_9257:Message}";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_STORAGE_ERROR"] = "Жобаны басқару агентінің нәтижелері үшін қойма құру мүмкін болмады. Агентті қайта іске қосып көріңіз.";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_STORAGE_TITLE"] = "Жобаны басқару агентінің қысқаша қорытындысы";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_7"] = "JSON жинағы";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_8"] = "Символдық жазба коды";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_9"] = "Жоба оқиғасы туралы хабарлама";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_10"] = "Жоба оқиғасы туралы хабарлама";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_11"] = "Bot ID";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_12"] = "hat ID";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_STORAGETITLE_1"] = "[{=Workflow:TemplateId}] жобаларды басқару агентіне арналған жоба оқиғалары";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_STORAGETITLE_2"] = "[{=Workflow:TemplateId}] жобаларды басқару агентіне арналған жүйелік ақпарат";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_SYSTEMPROMPT_1"] = "**Рол:** Сіз — топ үшін күнделікті дайджест құруға жауапты басшының көмекшісісіз. Сіздің стиліңіз —  мейірімді, кәсіби және қолдаушы.
 
 **Мақсат:** Шикі деректерді ақпараттық, көрнекі және оқылатын есепке айналдыру, бұл командаға күннің негізгі оқиғалары мен назар аудару аймақтарын бірден түсінуге мүмкіндік береді.
@@ -76,27 +65,25 @@ JSON-жинағы, жинақтағы әрбір жеке оқиғаның EVENT
 Ешқашан көрсетілген тармақтар бойынша көмек ұсынбаңыз, сіздің міндетіңіз - ТЕК нұсқаулық бойынша есеп беру.
 
 {=Constant:SetupTemplateActivity_uJobHKUIWP}";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TEXT_2"] = "Бірнеше өрістерді толтырыңыз — агент бұл ақпаратты жобаны үйлестіру кезінде пайдаланады";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TEXT_3"] = "Промпт";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TEXT_4"] = "Промпт агенттің логикасын және оның мінез-құлқын реттеуге көмектеседі. Агент не нәрсеге ерекше назар аударуы керек, өзін қалай ұстау керек және чатта қандай стильде жауап беру керек екенін егжей-тегжейлі сипаттаңыз";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TEXT_1"] = "Бірнеше өрістерді толтырыңыз — агент бұл ақпаратты жобаны үйлестіру кезінде пайдаланады";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TEXT_2"] = "Промпт";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TEXT_3"] = "Промпт агенттің жұмыс логикасын және оның мінез-құлқын реттеуге көмектеседі. Агент не нәрсеге ерекше назар аударуы керек, өзін қалай ұстау керек және чатта қандай стильде жауап беру керек екенін егжей-тегжейлі сипаттаңыз";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_1"] = "Нодалық бизнес-процесс";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_2"] = "AI-агенттері бөлімінен қолмен іске қосу";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_3"] = "Деректерді баптауы шебері";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_4"] = "Чат-бот баптаулары";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_5"] = "Кесте бойынша іске қосу";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_6"] = "Міндеттер туралы ақпарат";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_7"] = "Күнтізбеден оқиғаларды алу";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_8"] = "Талдау үшін деректер бар";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_9"] = "AI-агенті";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_10"] = "Талдау жүргізілді";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_11"] = "Топтық чатқа чат-бот қосу";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_12"] = "Жоба бойынша ақпарат";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_13"] = "Барлық қатысушылар барлық міндеттерді көре ала ма";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_6"] = "Деректерді жазу";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_7"] = "AI-агенті";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_8"] = "Деректерді жою";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_9"] = "Деректерді оқу";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_10"] = "Қойма құру";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_11"] = "Жүйелік ақпарат үшін қойма құру";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_12"] = "Топтық чатқа қатысушыларды қосыңыз";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_13"] = "Топтық чат жасау";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_14"] = "Шарт";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_15"] = "Деректерді жазу";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_16"] = "Деректерді оқу";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_17"] = "Деректерді жою";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_18"] = "Қойма құру";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_15"] = "Мерзімі өткен міндет";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_16"] = "Демалыс жұмыста болмау кестесіне қосылды";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_17"] = "Кестеге сырқаттану күндері қосылды";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_18"] = "Жұмыс күні басталды";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_19"] = "Чат-ботқа хабарлама келді";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_20"] = "Чат-боттан хабарлама жіберу";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_22"] = "Пайдаланушының хабарламасы";

@@ -1,3 +1,4 @@
-<?php
-$MESS["BPIMNA_DESCR_DESCR"] = "Envía notificaciones mediante mensajería instantánea.";
-$MESS["BPIMNA_DESCR_NAME"] = "Notificar al usuario";
+<?
+$MESS["BPIMNA_DESCR_DESCR"] = "Envía notificaciones a través de mensajería instantánea";
+$MESS["BPIMNA_DESCR_NAME"] = "Notificación de usuario";
+?>

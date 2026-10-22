@@ -4,4 +4,3 @@ $MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_CONFIRM"] = "Die Vorlage wird unwiderruf
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_MESSAGE"] = "Vorlage wurde gelöscht";
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_CONFIRM"] = "Möchten Sie die ausgewählte Vorlage wiederherstellen und sie in die Liste verschieben?";
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_MESSAGE"] = "Vorlage wurde wiederhergestellt";
-$MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_RESTRICTED"] = "Wiederherstellung von Vorlagen ist in Ihrem Tarif nicht verfügbar.";

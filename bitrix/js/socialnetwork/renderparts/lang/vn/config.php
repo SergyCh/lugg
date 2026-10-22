@@ -1,0 +1,4 @@
+<?php
+$MESS["SONET_RENDERPARTS_JS_DESTINATION_ALL"] = "Tất cả nhân viên";
+$MESS["SONET_RENDERPARTS_JS_DESTINATION_ALL_BUS"] = "Tất cả người dùng";
+$MESS["SONET_RENDERPARTS_JS_HIDDEN"] = "Người nhận bị ẩn";

@@ -1,13 +1,11 @@
 <?php
 $MESS["DISK_ACTION_SAVE_TO_OWN_FILES"] = "Im Bitrix24.Drive speichern";
 $MESS["DISK_FOLDER_FILTER_CREATED_BY"] = "Erstellt von";
-$MESS["DISK_FOLDER_LIST_ACCESS_BY_LINK"] = "Mehr Freigabeoptionen";
 $MESS["DISK_FOLDER_LIST_ACT_BIZPROC_OLD_TEMPLATE"] = "(alte Vorlage)";
 $MESS["DISK_FOLDER_LIST_ACT_CONNECT"] = "Mit Drive verbinden";
 $MESS["DISK_FOLDER_LIST_ACT_COPIED_INTERNAL_LINK"] = "Link im Zwischenspeicher abgelegt";
 $MESS["DISK_FOLDER_LIST_ACT_COPY"] = "Kopieren";
 $MESS["DISK_FOLDER_LIST_ACT_COPY_INTERNAL_LINK"] = "Internen Link kopieren";
-$MESS["DISK_FOLDER_LIST_ACT_COPY_LINK"] = "Link kopieren";
 $MESS["DISK_FOLDER_LIST_ACT_DETAILS"] = "Details";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD"] = "Herunterladen";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD_ERROR"] = "Fehler beim Erstellen eines Archivs zum Herunterladen. Der Ordner ist möglicherweise zu groß, oder Sie haben zu viele Dateien ausgewählt. Bitte reduzieren Sie die Größe und versuchen Sie es erneut.";
@@ -19,7 +17,7 @@ $MESS["DISK_FOLDER_LIST_ACT_MOVE"] = "Verschieben";
 $MESS["DISK_FOLDER_LIST_ACT_OPEN"] = "Öffnen";
 $MESS["DISK_FOLDER_LIST_ACT_RENAME"] = "Umbenennen";
 $MESS["DISK_FOLDER_LIST_ACT_RIGHTS_SETTINGS"] = "Zugriffsrechte";
-$MESS["DISK_FOLDER_LIST_ACT_SHARE_COMPLEX"] = "Mehr Freigabeoptionen";
+$MESS["DISK_FOLDER_LIST_ACT_SHARE_COMPLEX"] = "Freigeben";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_HISTORY"] = "Änderungshistory";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL"] = "Freigabe-Parameter";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL_2"] = "Freigeben";

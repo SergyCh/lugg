@@ -1,14 +1,7 @@
-import { Type, Event } from 'main.core';
+import { Type } from 'main.core';
 import { ZIndexManager, type ZIndexComponent } from 'main.core.z-index-manager';
 
 import './tasks-popup.css';
-
-const openPopups = new Set();
-
-export function hasOpenPopups(): boolean
-{
-	return openPopups.size > 0;
-}
 
 type TasksPopupOptions = {
 	isWithBG: boolean,
@@ -16,21 +9,15 @@ type TasksPopupOptions = {
 	isWithOverlay: boolean,
 	isDarkMode: boolean,
 	isEscBlocked: boolean,
-	isFlippingBlockedHorizontal: boolean,
-	isFlippingBlockedVertical: boolean,
+	isFlippingBlocked: boolean,
 	isFrozen: boolean,
-	isHoverTooltip: boolean,
-	isTeleportedToContainer: boolean,
 	id: string,
 	className: string,
 	classNameOverlay: string,
 	positioning: {
-		isAutoAdjust: boolean,
-		isCenteredHorizontally: boolean,
-		isOpenedLeft: boolean,
-		isOpenedUp: boolean,
 		elementAnchor: any,
-		elementScrollContainer: any,
+		isOpenedUp: boolean,
+		isOpenedLeft: boolean,
 		offsetVertical: number,
 		offsetHorizontal: number,
 	},
@@ -55,11 +42,6 @@ export const TasksPopup = {
 		'click',
 		'close',
 	],
-	inject: {
-		popupTeleportTarget: {
-			default: null,
-		},
-	},
 	data(): Object
 	{
 		return {
@@ -69,7 +51,6 @@ export const TasksPopup = {
 			right: null,
 			top: null,
 			bottom: null,
-			isListeningToCoordsChange: false,
 			isFlippedNoSpaceHorizontally: false,
 			isFlippedNoSpaceHorizontallyBack: false,
 			isFlippedNoSpaceVertically: false,
@@ -84,10 +65,6 @@ export const TasksPopup = {
 		elementAnchor(): any
 		{
 			return this.positioning.elementAnchor;
-		},
-		elementScrollContainer(): any
-		{
-			return this.positioning.elementScrollContainer;
 		},
 		offsetVertical(): any
 		{
@@ -126,6 +103,26 @@ export const TasksPopup = {
 		{
 			let classNamePopupNew = 'tasks-popup';
 
+			if (!this.elementAnchor)
+			{
+				classNamePopupNew += ' tasks-popup_unbound';
+			}
+
+			if (this.classNamePopupCustom)
+			{
+				classNamePopupNew += ` ${this.classNamePopupCustom}`;
+			}
+
+			if (this.positioning.isOpenedUp)
+			{
+				classNamePopupNew += ' tasks-popup_opened-up';
+			}
+
+			if (this.positioning.isOpenedLeft)
+			{
+				classNamePopupNew += ' tasks-popup_opened-left';
+			}
+
 			if (this.options?.isWithBG)
 			{
 				classNamePopupNew += ' tasks-popup_with-bg';
@@ -134,35 +131,6 @@ export const TasksPopup = {
 			if (this.options?.isWithPointer)
 			{
 				classNamePopupNew += ' tasks-popup_with-pointer';
-			}
-
-			if (!this.elementAnchor)
-			{
-				classNamePopupNew += ' tasks-popup_unbound';
-			}
-
-			if (this.positioning.isCenteredHorizontally)
-			{
-				classNamePopupNew += ' tasks-popup_centered-horizontally';
-			}
-			else if (this.positioning.isOpenedLeft)
-			{
-				classNamePopupNew += ' tasks-popup_opened-left';
-			}
-
-			if (this.positioning.isOpenedUp)
-			{
-				classNamePopupNew += ' tasks-popup_opened-up';
-			}
-
-			if (this.isListeningToCoordsChange)
-			{
-				classNamePopupNew += ' tasks-popup_listening-coords';
-			}
-
-			if (this.classNamePopupCustom)
-			{
-				classNamePopupNew += ` ${this.classNamePopupCustom}`;
 			}
 
 			return classNamePopupNew;
@@ -205,62 +173,24 @@ export const TasksPopup = {
 
 			return stylePopupNew;
 		},
-		teleportTarget(): HTMLElement | string
-		{
-			if (this.options?.isTeleportedToContainer && this.popupTeleportTarget)
-			{
-				return this.popupTeleportTarget;
-			}
-
-			return 'body';
-		},
 	},
 	mounted(): void
 	{
-		if (!this.options?.isHoverTooltip)
-		{
-			openPopups.add(this);
-		}
-
 		this.registerZIndexComponent();
 
 		if (this.elementAnchor)
 		{
 			this.setCoordsForPopup();
-
-			if (this.positioning.isAutoAdjust)
-			{
-				this.startListeningToCoordsChange();
-			}
-			else if (this.elementScrollContainer)
-			{
-				Event.bind(this.elementScrollContainer, 'scroll', this.handleScrollContainer);
-			}
 		}
 
-		Event.bind(document, 'click', this.handleClickDocument);
-		Event.bind(document, 'keydown', this.handleKeyDownDocument);
+		document.addEventListener('click', this.handleClickDocument);
+		document.addEventListener('keydown', this.handleKeyDownDocument);
 	},
 	async beforeUnmount(): void
 	{
-		openPopups.delete(this);
-
 		this.unregisterZIndexComponent();
-
-		if (this.elementAnchor)
-		{
-			if (this.positioning.isAutoAdjust)
-			{
-				this.stopListeningToCoordsChange();
-			}
-			else if (this.elementScrollContainer)
-			{
-				Event.unbind(this.elementScrollContainer, 'scroll', this.handleScrollContainer);
-			}
-		}
-
-		Event.unbind(document, 'click', this.handleClickDocument);
-		Event.unbind(document, 'keydown', this.handleKeyDownDocument);
+		document.removeEventListener('click', this.handleClickDocument);
+		document.removeEventListener('keydown', this.handleKeyDownDocument);
 	},
 	methods: {
 		registerZIndexComponent(): ZIndexComponent
@@ -305,17 +235,6 @@ export const TasksPopup = {
 
 			return zIndexHighest;
 		},
-		getZIndexForPopup(): number
-		{
-			let zIndexNew = 20;
-			const getZIndexHighest = this.getZIndexHighest();
-			if (getZIndexHighest)
-			{
-				zIndexNew = getZIndexHighest + 1;
-			}
-
-			return zIndexNew;
-		},
 		getIsThisPopupLast(): any
 		{
 			const sort = this.zIndexComponent.getSort();
@@ -353,37 +272,15 @@ export const TasksPopup = {
 		{
 			const {
 				rectAnchor,
-				rectParent,
 				widthParent,
 				widthSelf,
 			} = sizes;
 
-			if (this.positioning.isCenteredHorizontally)
+			if (this.positioning.isOpenedLeft)
 			{
-				const leftNew = rectAnchor.left - rectParent.left - (widthSelf / 2) + (this.positioning.offsetHorizontal || 0);
-				const rightBasedOnLeftResult = widthParent - (leftNew + widthSelf);
+				const leftNew = rectAnchor.right - widthSelf - (this.positioning.offsetHorizontal || 0);
 
 				if (leftNew < 0)
-				{
-					this.left = 0;
-					this.right = null;
-				}
-				else if (rightBasedOnLeftResult < 0)
-				{
-					this.left = null;
-					this.right = 0;
-				}
-				else
-				{
-					this.left = leftNew;
-					this.right = null;
-				}
-			}
-			else if (this.positioning.isOpenedLeft)
-			{
-				const leftNew = rectAnchor.right - rectParent.left - widthSelf - (this.positioning.offsetHorizontal || 0);
-
-				if ((leftNew < 0) && !this.positioning.isFlippingBlockedHorizontal)
 				{
 					if (!this.isFlippedNoSpaceHorizontally)
 					{
@@ -411,10 +308,10 @@ export const TasksPopup = {
 			}
 			else
 			{
-				const leftNew = rectAnchor.left - rectParent.left + (this.positioning.offsetHorizontal || 0);
+				const leftNew = rectAnchor.left + (this.positioning.offsetHorizontal || 0);
 				const rightBasedOnLeftResult = widthParent - (leftNew + widthSelf);
 
-				if ((rightBasedOnLeftResult < 0) && !this.positioning.isFlippingBlockedHorizontal)
+				if (rightBasedOnLeftResult < 0)
 				{
 					if (!this.isFlippedNoSpaceHorizontally)
 					{
@@ -445,16 +342,15 @@ export const TasksPopup = {
 		{
 			const {
 				rectAnchor,
-				rectParent,
 				heightParent,
 				heightSelf,
 			} = sizes;
 
 			if (this.positioning.isOpenedUp)
 			{
-				const topNew = rectAnchor.top - rectParent.top - heightSelf - (this.offsetVertical || 0);
+				const topNew = rectAnchor.top - heightSelf - (this.offsetVertical || 0);
 
-				if ((topNew < 0) && !this.positioning.isFlippingBlockedVertical)
+				if (topNew < 0)
 				{
 					if (!this.isFlippedNoSpaceVertically)
 					{
@@ -482,10 +378,10 @@ export const TasksPopup = {
 			}
 			else
 			{
-				const topNew = rectAnchor.bottom - rectParent.top + (this.offsetVertical || 0);
+				const topNew = rectAnchor.bottom + (this.offsetVertical || 0);
 				const bottomBasedOnTopResult = heightParent - (topNew + heightSelf);
 
-				if ((bottomBasedOnTopResult < 0) && !this.positioning.isFlippingBlockedVertical)
+				if (bottomBasedOnTopResult < 0)
 				{
 					if (!this.isFlippedNoSpaceVertically)
 					{
@@ -540,16 +436,6 @@ export const TasksPopup = {
 			this.setCoordsForPopupHorizontal(sizes);
 			this.setCoordsForPopupVertical(sizes);
 		},
-		startListeningToCoordsChange(): void
-		{
-			this.isListeningToCoordsChange = true;
-			this.intervalRefreshCoords = setInterval(this.setCoordsForPopup, 50);
-		},
-		stopListeningToCoordsChange(): void
-		{
-			this.isListeningToCoordsChange = false;
-			clearInterval(this.intervalRefreshCoords);
-		},
 		closeThisPopup(): void
 		{
 			this.$emit('close');
@@ -596,10 +482,6 @@ export const TasksPopup = {
 
 			this.tryToCloseThisPopup();
 		},
-		handleScrollContainer(): void
-		{
-			this.setCoordsForPopup();
-		},
 		handleMouseEnterPopupOverlay(): void
 		{
 			this.$emit('mouseenterOverlay');
@@ -621,7 +503,7 @@ export const TasksPopup = {
 		{
 			this.$emit('mouseleave');
 		},
-		handleClickPopup(event): void
+		handleClickPopup(): void
 		{
 			event.stopPropagation();
 			const isThisPopupLast = this.getIsThisPopupLast();
@@ -654,7 +536,7 @@ export const TasksPopup = {
 	},
 	template: `
 		<Teleport
-			:to="teleportTarget"
+			to="body"
 		>
 			<div
 				ref="popupOverlay"

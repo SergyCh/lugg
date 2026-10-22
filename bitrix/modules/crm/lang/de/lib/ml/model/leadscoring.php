@@ -1,3 +1,0 @@
-<?
-$MESS["CRM_LEAD_SCORING_TITLE"] = "Scoring der Leads";
-?>

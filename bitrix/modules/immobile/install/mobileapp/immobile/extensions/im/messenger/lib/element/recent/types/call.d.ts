@@ -9,10 +9,9 @@ export type RecentCallData = {
 		type: string,
 		userCounter: number,
 	},
-	id?: number | string | null,
-	noButton?: boolean,
+	id: string,
 	provider: string,
-	uuid?: string | null,
+	uuid: string,
 }
 
 export type RecentCallStatus = 'local' | 'none' | 'remote';

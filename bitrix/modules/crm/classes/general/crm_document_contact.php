@@ -1,9 +1,6 @@
 <?php
 
 use Bitrix\Crm;
-use Bitrix\Crm\Integration\BizProc\Starter\CrmStarter;
-use Bitrix\Crm\Integration\BizProc\Starter\Dto\DocumentDto;
-use Bitrix\Crm\Integration\BizProc\Starter\Dto\RunDataDto;
 use Bitrix\Crm\Restriction\RestrictionManager;
 
 if (!CModule::IncludeModule('bizproc'))
@@ -17,9 +14,7 @@ class CCrmDocumentContact extends CCrmDocument implements IBPWorkflowDocument
 	{
 		$arDocumentID = self::GetDocumentInfo($documentType.'_0');
 		if (empty($arDocumentID))
-		{
 			throw new CBPArgumentNullException('documentId');
-		}
 
 		$arResult = self::getEntityFields($arDocumentID['TYPE']);
 
@@ -536,20 +531,20 @@ class CCrmDocumentContact extends CCrmDocument implements IBPWorkflowDocument
 		}
 		//endregion
 
-		$starter = new CrmStarter(new DocumentDto(\CCrmOwnerType::Contact, (int)$ID));
-		$result = $starter
-			->setContextModuleId('bizproc')
-			->runOnInnerDocumentAdd(new RunDataDto(actualFields: $arFields), runAutomation: false)
-		;
-
-		if (!$result->isSuccess())
+		if (COption::GetOptionString("crm", "start_bp_within_bp", "N") == "Y")
 		{
-			if ($useTransaction)
-			{
-				$DB->Rollback();
-			}
+			$CCrmBizProc = new CCrmBizProc(CCrmOwnerType::ContactName);
+			if (false === $CCrmBizProc->CheckFields(false, true))
+				throw new \Bitrix\Main\SystemException($CCrmBizProc->LAST_ERROR);
 
-			throw new \Bitrix\Main\SystemException(CBPHelper::stringify($result->getErrorMessages()));
+			if (!$CCrmBizProc->StartWorkflow($ID))
+			{
+				if ($useTransaction)
+				{
+					$DB->Rollback();
+				}
+				throw new \Bitrix\Main\SystemException($CCrmBizProc->LAST_ERROR);
+			}
 		}
 
 		if (isset($arFields['TRACKING_SOURCE_ID']))
@@ -661,12 +656,6 @@ class CCrmDocumentContact extends CCrmDocument implements IBPWorkflowDocument
 			$arFields['MODIFY_BY_ID'] = $modifiedById;
 		}
 
-		$previousFields = null;
-		if (\Bitrix\Main\Config\Option::get('crm', 'start_bp_within_bp', 'N') === 'Y')
-		{
-			$previousFields = static::GetDocument($documentId, null, array_keys($arFields))->toArray();
-		}
-
 		$CCrmEntity = new CCrmContact(false);
 		$res = $CCrmEntity->Update(
 			$arDocumentID['ID'],
@@ -689,26 +678,20 @@ class CCrmDocumentContact extends CCrmDocument implements IBPWorkflowDocument
 			throw new \Bitrix\Main\SystemException($CCrmEntity->LAST_ERROR);
 		}
 
-		$starter = new CrmStarter(new DocumentDto(\CCrmOwnerType::Contact, (int)$arDocumentID['ID']));
-		$result = $starter
-			->setContextModuleId('bizproc')
-			->runOnInnerDocumentUpdate(
-				new RunDataDto(
-					actualFields: $arFields,
-					previousFields: $previousFields,
-				),
-				runAutomation: false,
-			)
-		;
-
-		if (!$result->isSuccess())
+		if (COption::GetOptionString("crm", "start_bp_within_bp", "N") == "Y")
 		{
-			if ($useTransaction)
-			{
-				$DB->Rollback();
-			}
+			$CCrmBizProc = new CCrmBizProc('CONTACT');
+			if (false === $CCrmBizProc->CheckFields($arDocumentID['ID'], true))
+				throw new \Bitrix\Main\SystemException($CCrmBizProc->LAST_ERROR);
 
-			throw new \Bitrix\Main\SystemException(CBPHelper::stringify($result->getErrorMessages()));
+			if ($res && !$CCrmBizProc->StartWorkflow($arDocumentID['ID']))
+			{
+				if ($useTransaction)
+				{
+					$DB->Rollback();
+				}
+				throw new \Bitrix\Main\SystemException($CCrmBizProc->LAST_ERROR);
+			}
 		}
 
 		if (isset($arFields['TRACKING_SOURCE_ID']))

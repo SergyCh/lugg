@@ -8,36 +8,11 @@ use Bitrix\Mail\Helper\Config\Feature;
 use Bitrix\Mail\Integration\Intranet\UserService;
 use Bitrix\Mail\Internals\MailboxAccessTable;
 use Bitrix\Mail\MailboxTable;
-use Bitrix\Main\ObjectPropertyException;
-use Bitrix\Main\SystemException;
 
 class MailboxAccess extends MailAccess
 {
-	private static array $batchMailboxes = [];
-	private static array $batchSharedMailboxIds = [];
-
-	public static function withMailboxBatch(array $models, int $userId, callable $check): mixed
-	{
-		$previous = [self::$batchMailboxes, self::$batchSharedMailboxIds];
-		self::$batchMailboxes = [$userId => $models];
-		self::$batchSharedMailboxIds = [];
-		try
-		{
-			return $check();
-		}
-		finally
-		{
-			[self::$batchMailboxes, self::$batchSharedMailboxIds] = $previous;
-		}
-	}
-
 	public static function isMailboxOwner(int $mailboxId, int $userId): bool
 	{
-		if (isset(self::$batchMailboxes[$userId][$mailboxId]))
-		{
-			return self::$batchMailboxes[$userId][$mailboxId]->getOwnerId() === $userId;
-		}
-
 		$query = MailboxTable::query()
 			->setSelect(['ID'])
 			->where('ID', $mailboxId)
@@ -50,16 +25,6 @@ class MailboxAccess extends MailAccess
 
 	public static function isMailboxSharedWithUser(int $mailboxId, int $userId): bool
 	{
-		if (isset(self::$batchMailboxes[$userId][$mailboxId]))
-		{
-			self::$batchSharedMailboxIds[$userId] ??= array_fill_keys(
-				self::filterSharedMailboxIds(array_keys(self::$batchMailboxes[$userId]), $userId),
-				true,
-			);
-
-			return isset(self::$batchSharedMailboxIds[$userId][$mailboxId]);
-		}
-
 		$accessCodes = \CAccess::GetUserCodesArray($userId) ?? [];
 		if (empty($accessCodes))
 		{
@@ -83,140 +48,13 @@ class MailboxAccess extends MailAccess
 			return true;
 		}
 
-		return self::isMailboxOwner($mailboxId, $userId);
-	}
-
-	/**
-	 * @param int[] $mailboxIds
-	 * @return int[]
-	 */
-	public static function filterAccessibleMailboxIds(array $mailboxIds, int $userId): array
-	{
-		$mailboxIds = array_values(array_unique(array_filter(array_map('intval', $mailboxIds))));
-		if ($mailboxIds === [] || $userId <= 0)
+		$mailbox = MailboxTable::getById($mailboxId)->fetch();
+		if (!$mailbox)
 		{
-			return [];
+			return false;
 		}
 
-		$ownedRows = MailboxTable::query()
-			->setSelect(['ID'])
-			->whereIn('ID', $mailboxIds)
-			->where('USER_ID', $userId)
-			->fetchAll()
-		;
-		$accessible = array_fill_keys(array_map('intval', array_column($ownedRows, 'ID')), true);
-		$accessCodes = \CAccess::GetUserCodesArray($userId) ?? [];
-		if ($accessCodes !== [])
-		{
-			$sharedRows = MailboxAccessTable::query()
-				->setSelect(['MAILBOX_ID'])
-				->whereIn('MAILBOX_ID', $mailboxIds)
-				->whereIn('ACCESS_CODE', $accessCodes)
-				->fetchAll()
-			;
-			foreach ($sharedRows as $row)
-			{
-				$accessible[(int)$row['MAILBOX_ID']] = true;
-			}
-		}
-
-		return array_keys($accessible);
-	}
-
-	/**
-	 * @return int[]
-	 * @throws SystemException
-	 */
-	public static function resolveUserMailboxIds(
-		?int $mailboxId,
-		int $userId,
-		bool $withSharedMailboxes = true
-	): array
-	{
-		if ($mailboxId === null)
-		{
-			return array_map('intval', array_keys(MailboxTable::getUserMailboxes($userId)));
-		}
-
-		if ($mailboxId <= 0)
-		{
-			throw new SystemException('mailboxId must be a positive integer.');
-		}
-
-		if (!self::hasUserAccessToMailbox($mailboxId, $userId, $withSharedMailboxes))
-		{
-			throw new SystemException('The selected mailbox is not available to the current user.');
-		}
-
-		return [$mailboxId];
-	}
-
-	/**
-	 * @param int $ownerId
-	 * @param int $userId
-	 * @param bool $withSharedMailboxes
-	 * @return int[]
-	 * @throws ObjectPropertyException
-	 * @throws SystemException
-	 */
-	public static function getAccessibleOwnerMailboxIds(
-		int $ownerId,
-		int $userId,
-		bool $withSharedMailboxes = true
-	): array
-	{
-		if ($ownerId <= 0 || $userId <= 0)
-		{
-			return [];
-		}
-
-		$ownedMailboxIds = array_map('intval', array_keys(MailboxTable::getTheOwnersMailboxes($ownerId, true)));
-		if ($ownedMailboxIds === [])
-		{
-			return [];
-		}
-
-		if ($ownerId === $userId)
-		{
-			return $ownedMailboxIds;
-		}
-
-		if (!$withSharedMailboxes)
-		{
-			return [];
-		}
-
-		return self::filterSharedMailboxIds($ownedMailboxIds, $userId);
-	}
-
-	/**
-	 * @param int[] $mailboxIds
-	 * @param int $userId
-	 * @return int[]
-	 * @throws SystemException
-	 * @throws ObjectPropertyException
-	 */
-	private static function filterSharedMailboxIds(array $mailboxIds, int $userId): array
-	{
-		$accessCodes = \CAccess::GetUserCodesArray($userId) ?? [];
-		if ($accessCodes === [])
-		{
-			return [];
-		}
-
-		$rows = MailboxAccessTable::query()
-			->setSelect(['MAILBOX_ID'])
-			->whereIn('MAILBOX_ID', $mailboxIds)
-			->whereIn('ACCESS_CODE', $accessCodes)
-			->fetchAll()
-		;
-
-		$accessibleMailboxIds = array_fill_keys(array_map('intval', array_column($rows, 'MAILBOX_ID')), true);
-
-		return array_values(array_filter(
-			$mailboxIds,
-			static fn (int $mailboxId): bool => isset($accessibleMailboxIds[$mailboxId]),
-		));
+		return (int)$mailbox['USER_ID'] === $userId;
 	}
 
 	public static function hasCurrentUserAccessToMailbox(int $mailboxId, bool $withSharedMailboxes = false): bool
@@ -242,9 +80,9 @@ class MailboxAccess extends MailAccess
 
 		if (!Feature::isMailboxGridAvailable())
 		{
-			$ownerId = MailboxTable::getOwnerId($mailboxId);
+			$mailbox = MailboxTable::getById($mailboxId)->fetch();
 
-			return $ownerId > 0 && self::isUserMailboxOwnerOrAdminAccess($userId, $ownerId);
+			return $mailbox && self::isUserMailboxOwnerOrAdminAccess($userId, (int)($mailbox['USER_ID'] ?? 0));
 		}
 
 		/** @var MailboxAccessController $controllerClass */
@@ -295,26 +133,9 @@ class MailboxAccess extends MailAccess
 		return \Bitrix\Mail\Integration\Crm\Permissions::getInstance()->hasAccessToCrm();
 	}
 
-	public static function hasCurrentUserAccessToChangeMailboxOwner(int $mailboxId): bool
+	public static function hasCurrentUserAccessToChangeMailboxOwner(): bool
 	{
-		if (!self::hasCurrentUserAdminAccess())
-		{
-			return false;
-		}
-
-		$mailbox = MailboxTable::query()
-			->setSelect(['ID', 'SERVER_TYPE', 'PASSWORD', 'OPTIONS'])
-			->where('ID', $mailboxId)
-			->setLimit(1)
-			->fetch()
-		;
-
-		if (!$mailbox)
-		{
-			return false;
-		}
-
-		return OrphanedMailboxLifecycle::isOrphan($mailbox);
+		return self::hasCurrentUserAdminAccess();
 	}
 
 	protected static function getAccessControllerClass(): string

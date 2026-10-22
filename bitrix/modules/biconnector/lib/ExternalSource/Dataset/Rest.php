@@ -6,7 +6,7 @@ final class Rest extends Base
 {
 	protected function getResultTableName(): string
 	{
-		return $this->getDataset()->getName();
+		return $this->dataset->getName();
 	}
 
 	public function getSqlTableAlias(): string
@@ -14,12 +14,12 @@ final class Rest extends Base
 		return sprintf(
 			'%s_%s',
 			'EXTERNAL_REST',
-			strtoupper($this->getDataset()->getName())
+			strtoupper($this->dataset->getName())
 		);
 	}
 
 	protected function getConnectionTableName(): string
 	{
-		return $this->getDataset()->getName();
+		return $this->dataset->getName();
 	}
 }

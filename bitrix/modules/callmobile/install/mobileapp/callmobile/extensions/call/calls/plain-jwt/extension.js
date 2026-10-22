@@ -5,7 +5,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 	const { CallLogger } = require('call/calls/logger');
 	const { RecordStatus } = require('call/const');
 	const { ActiveCallNotification } = require('call/calls/active-call-notification');
-	const { stuckCallFinishTracker } = require('call/calls/stuck-call-finish-tracker');
 
 	const DoNothing = function ()
 	{
@@ -13,9 +12,10 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 	const defaultConnectionOptions = {"OfferToReceiveAudio": "true", "OfferToReceiveVideo": "true"};
 	const signalingWaitReplyPeriod = 10000;
+	const invitePeriod = 30000;
+
 	const ajaxActions = Object.freeze({
 		decline: "call.Call.decline",
-		finish: "call.CallManager.finish",
 	});
 
 	const clientEvents = {
@@ -41,10 +41,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 		{
 			this.id = params.id;
 			this.uuid = params.uuid;
-			// Set by the controller from data.result.isNew; gates the forced finish in hangup().
-			this.isNew = false;
-			this.abandonedFinishSent = false;
-			this.teardownDone = false;
 			this.instanceId = params.instanceId;
 			this.parentUuid = params.parentUuid;
 			this.direction = params.direction;
@@ -55,20 +51,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			this.connectionType = 0;
 
 			this.userId = parseInt(env.userId, 10);
-			this.usersAfterReconnect = null;
-			// Participant snapshot scoped to ONE reconnect (see `__onCallReconnecting`). Unlike
-			// `usersAfterReconnect`, which is never cleared and therefore holds the last joinResponse
-			// ever seen (including the initial join), this field is armed empty on every reconnect
-			// attempt, written ONLY by a joinResponse that lands while that reconnect is still in
-			// flight, and consumed by `__onCallReconnected`. Consumers may only treat it as "the
-			// state of the room at the end of THIS outage" because of that lifetime.
-			this.reconnectParticipantsSnapshot = null;
-			// The write gate of the field above, as one explicit state instead of a predicate over
-			// `_reconnectionEventCount`. Here the counter is even less suitable than in bitrix-jwt:
-			// it is zeroed ONLY in `__onCallReconnected`, so a reconnect cycle that never completes
-			// would keep a counter-derived gate open indefinitely. Armed only between entering a
-			// reconnect and resolving it, and explicitly disarmed once the initial connect is done.
-			this.isReconnectSnapshotArmed = false;
 
 			this.initiatorId = params.initiatorId || '';
 			Object.defineProperty(this, 'users', {
@@ -119,9 +101,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 			this.lastPingReceivedTimeout = null;
 			this.waitForAnswerTimeout = null;
-			this.invitePeriod = params.invitePeriod;
-			this.iceConnectionStateTimer = null;
-			this.isSwitchingConnectionType = false;
 
 			this.created = new Date();
 
@@ -162,21 +141,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 		setConnectionData(connectionData)
 		{
 			this.connectionData = connectionData
-		}
-
-		switchToSfuConnection()
-		{
-			this.connectionType = 1;
-			this.isSwitchingConnectionType = true;
-			for (const userId in this.peers)
-			{
-				if (this.peers.hasOwnProperty(userId) && this.peers[userId])
-				{
-					this.peers[userId]._destroyPeerConnection();
-					this.peers[userId].updateCalculatedState();
-				}
-			}
-			this.eventEmitter.emit(BX.Call.Event.onSwitchConnectionType);
 		}
 
 		setReceiveMedia(value)
@@ -231,6 +195,12 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 		 **/
 		inviteUsers(config = {})
 		{
+			// const users = config.users || this.peers.map(peer => peer.userId);
+			const users = config.users || [];
+			if (users.length === 0)
+			{
+				//throw new Error("No users to invite");
+			}
 			this.ready = true;
 
 			this.getLocalMedia().then(() =>
@@ -243,19 +213,43 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 					return;
 				}
 
-				this.joinStatus = BX.Call.JoinStatus.Local;
-
 				clearTimeout(this.waitForAnswerTimeout);
 				this.waitForAnswerTimeout = setTimeout(() =>
 				{
 					this.__onNoAnswer();
-				}, this.invitePeriod);
+				}, invitePeriod);
 
 				if (config.userData && config.show)
 				{
 					this.getSignaling().sendUsersInvited({
 						users: config.userData,
 					});
+				}
+
+				if (users.length)
+				{
+					return this.getSignaling().inviteUsers({
+						userIds: users,
+						video: this.videoEnabled ? "Y" : "N",
+					});
+				}
+			}).then((response) =>
+			{
+				for (let i = 0; i < users.length; i++)
+				{
+					let userId = users[i];
+					let peer = this.getPeer(userId);
+					if (!peer)
+					{
+						peer = this.createPeer(userId);
+						this.peers[userId] = peer;
+					}
+					peer.onInvited();
+					this.joinStatus = BX.Call.JoinStatus.Local;
+					/*this.runCallback(BX.Call.Event.onUserInvited, {
+							userId: userId
+						});*/
+					//this.scheduleRepeatInvite();
 				}
 			});
 		}
@@ -334,26 +328,13 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 					const onCallConnected = () => {
 						this.log('Call connected');
-
-						// `bindCallEvents()` above subscribes to Reconnecting/Reconnected before this
-						// handler ever runs, so a Reconnecting emitted while the FIRST connection is
-						// being established would arm the snapshot and let the initial joinResponse
-						// into it. That picture describes the room at entry ("nobody shares yet"), and
-						// a later Reconnected - the SDK does not guarantee a preceding Reconnecting -
-						// would consume it and tear down a screenshare started after the join. The
-						// initial connect is done here, so disarm and drop whatever was captured.
-						// (Unlike bitrix-jwt, this handler does not reset `_reconnectionEventCount`;
-						// that asymmetry is exactly why the gate is a field of its own.)
-						this.isReconnectSnapshotArmed = false;
-						this.reconnectParticipantsSnapshot = null;
-
 						this.plainCallJwt.off(JNBXCall.Events.Connected, onCallConnected);
 						this.plainCallJwt.off(JNBXCall.Events.Failed, onCallFailed);
 
 						this.plainCallJwt.on(JNBXCall.Events.Failed, this.__onCallDisconnectedHandler);
 
 						this.signaling.sendMicrophoneState(!this.muted);
-						this.signaling.sendCameraState(this.users, this.videoEnabled);
+						this.signaling.sendCameraState(this.videoEnabled);
 						MediaDevices.startCapture();
 
 						if (this.videoAllowedFrom == BX.Call.UserMnemonic.none)
@@ -450,11 +431,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				},
 				onStateChanged: this._onPeerStateChanged.bind(this),
 				onInviteTimeout: this._onPeerInviteTimeout.bind(this),
-				// Both reconnect callbacks below are currently unreachable: Peer never invokes
-				// `onReconnecting`, and its single `onReconnected` call site is dead too - see the
-				// DEAD PATH note in `Peer._onPeerConnectionIceConnectionStateChange`. The live
-				// reconnect edge is the SDK's Reconnecting/Reconnected subscription in
-				// `bindCallEvents()`.
 				onReconnecting: () =>
 				{
 					this.__onCallReconnecting();
@@ -921,31 +897,16 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				data.reason = reason;
 			}
 
-			return callEngine.getRestClient().callMethod(ajaxActions.decline, data)
-				.then(() => {
-					this.destroy();
-				})
-				.catch((error) => {
-					CallUtil.error('Failed to send decline to server', error);
-					this.destroy();
-				});
-		}
+			callEngine.getRestClient().callMethod(ajaxActions.decline, data).then(() => this.destroy());
+		};
 
-		hangup(force = false)
+		hangup()
 		{
 			this.dismissActiveCallNotification();
-
-			if (!this.ready && !force)
+			if (!this.ready)
 			{
 				let error = new Error("Hangup in wrong state");
 				this.log(error);
-				if (!this.teardownDone)
-				{
-					// The room already exists on the server, but the call never got ready,
-					// so no signaling will close it.
-					this.finishAbandonedRoom();
-				}
-
 				return;
 			}
 
@@ -955,11 +916,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 			this.ready = false;
 			this.connectionData = {};
-
-			if (force || !this.plainCallJwt)
-			{
-				this.finishAbandonedRoom();
-			}
 
 			if (this.plainCallJwt)
 			{
@@ -975,41 +931,8 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				this.plainCallJwt = null;
 			}
 
-			this.teardownDone = true;
 			this.eventEmitter.emit(BX.Call.Event.onLeave, [{ callId: this.id, callUuid: this.uuid }]);
 		};
-
-		// Finish only a fresh 1-1 room this client created: a group room or one we merely
-		// joined may already hold other participants.
-		finishAbandonedRoom()
-		{
-			const isGroupRoom = String(this.associatedEntity?.id ?? '').startsWith('chat');
-			if (!this.uuid || !this.isNew || isGroupRoom || this.abandonedFinishSent)
-			{
-				return;
-			}
-
-			this.abandonedFinishSent = true;
-
-			const callId = this.id;
-			const callUuid = this.uuid;
-			const sendFinish = () => callEngine.getRestClient()
-				.callMethod(ajaxActions.finish, { callUuid });
-
-			sendFinish().catch((error) => {
-				// A hangup in the first second outruns the call record on the server. Retry once
-				// through the shared tracker, which a Pull `Call::finish` can still cancel.
-				if (error?.answer?.error === 'call_not_found')
-				{
-					stuckCallFinishTracker.scheduleFinish(callId, callUuid, () => sendFinish()
-						.catch((e) => CallUtil.error('CallManager.finish retry failed', e)));
-
-					return;
-				}
-
-				CallUtil.error('CallManager.finish failed', error);
-			});
-		}
 
 		showActiveCallNotification(notificationParams)
 		{
@@ -1115,31 +1038,12 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			{
 				peer.sendMedia();
 			}
-
-			clearTimeout(this.iceConnectionStateTimer);
-			this.iceConnectionStateTimer = setTimeout(() => {
-				if (this.connectionType !== 0)
-				{
-					return;
-				}
-				const state = peer.peerConnection?.iceConnectionState;
-				if (state === 'new')
-				{
-					this.switchToSfuConnection();
-				}
-			}, 4000);
 		}
 
 		_onPullEventAnswerSelf(params)
 		{
 			if (params.callInstanceId === this.instanceId)
 			{
-				return;
-			}
-
-			if (this.ready)
-			{
-				// Received remote self-answer in ready state, ignoring
 				return;
 			}
 
@@ -1156,11 +1060,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			{
 				if (this.instanceId != params.callInstanceId)
 				{
-					if (this.ready)
-					{
-						return;
-					}
-
 					// self hangup elsewhere
 					this.joinStatus = BX.Call.JoinStatus.None;
 					this.eventEmitter.emit(BX.Call.Event.onHangup);
@@ -1375,19 +1274,11 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 		__onLocalVideoStreamReceived(stream)
 		{
 			this.log('__onLocalVideoStreamReceived');
-			if (this.isSwitchingConnectionType)
-			{
-				this.isSwitchingConnectionType = false;
-			}
 			this.eventEmitter.emit(BX.Call.Event.onLocalMediaReceived, [stream]);
 		}
 
 		__onLocalVideoStreamRemoved()
 		{
-			if (this.isSwitchingConnectionType)
-			{
-				return;
-			}
 			this.eventEmitter.emit(BX.Call.Event.onLocalMediaStopped);
 		}
 
@@ -1419,7 +1310,7 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 			if (this.ready && headers.leaveInformation && headers.leaveInformation.reason !== BX.Call.CallError.SecurityKeyChanged)
 			{
-				this.hangup();
+				this.hangup(headers.leaveInformation.code, headers.leaveInformation.reason);
 			}
 
 			else if (headers.leaveInformation?.reason === BX.Call.CallError.RoomClosed)
@@ -1447,116 +1338,48 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 		__onCallReconnecting()
 		{
-			let needStopSignalingReconnecting = true;
-			try
-			{
-				this.isSignalingReconnecting = true;
+			this._reconnectionEventCount++;
+			this.eventEmitter.emit(BX.Call.Event.onReconnecting, [{
+				reconnectionEventCount: this._reconnectionEventCount,
+			}]);
 
-				// Everything known before the outage is stale by definition, and a re-join that
-				// never lands must leave "no data" behind rather than an old picture. Arming the
-				// gate right after is what lets the re-join response of THIS outage - and only it -
-				// into the snapshot.
-				this.reconnectParticipantsSnapshot = null;
-				this.isReconnectSnapshotArmed = true;
-
-				this._reconnectionEventCount++;
-				console.log(`Trying to reconnect to signaling. Attempt ${this._reconnectionEventCount}`);
-				this.eventEmitter.emit(BX.Call.Event.onReconnecting, [{
-					reconnectionEventCount: this._reconnectionEventCount,
-				}]);
-
-				CallUtil.getCallConnectionDataById(this.uuid)
-					.then((response) => {
-						if (this.ready && this.plainCallJwt)
-						{
-							const signalingUrl = this.getSignalingUrl(response.result.mediaServerUrl, response.result.roomData);
-							this.plainCallJwt.updateSignalingUrl(signalingUrl);
-
-							const webrtcConnectionPeer = this.peers?.[this.failedWebrtcConnectionPeerId];
-
-							// stop signaling reconnecting before webrtc reconnecting start
-							delete this.failedWebrtcConnectionPeerId;
-							this.isSignalingReconnecting = false;
-							needStopSignalingReconnecting = false;
-
-							if (webrtcConnectionPeer)
-							{
-								// repeat webrtc connection after successful signaling reconnection
-								webrtcConnectionPeer.reconnect();
-								webrtcConnectionPeer.updateCalculatedState();
-							}
-						}
-						else
-						{
-							this.#beforeLeaveCall();
-						}
-					})
-					.catch((error) => {
-						const errorPreventingReconnection = Object.values(BX.Call.ErrorPreventingReconnection);
-
-						if (errorPreventingReconnection.includes(error.errorCode))
-						{
-							console.error('errorPreventingReconnection fatal error');
-							this.onFatalError(error.code);
-						}
-						else if (this._reconnectionEventCount < this._maxReconnectionAttempts)
-						{
-							needStopSignalingReconnecting = false;
-							setTimeout(() => {
-								this.__onCallReconnecting();
-							}, 5000);
-						}
-						else
-						{
-							this.#beforeLeaveCall();
-						}
-					})
-					.catch((error) => {
-						console.error(error);
-						this.#beforeLeaveCall();
-					})
-					.finally(() => {
-						if (needStopSignalingReconnecting)
-						{
-							delete this.failedWebrtcConnectionPeerId;
-							this.isSignalingReconnecting = false;
-						}
-					});
-			}
-			catch (error)
-			{
-				console.error(error);
-				try
-				{
-					this.#beforeLeaveCall();
-				}
-				finally
-				{
-					if (needStopSignalingReconnecting)
+			CallUtil.getCallConnectionDataById(this.uuid)
+				.then((response) => {
+					if (this.ready && this.plainCallJwt)
 					{
-						delete this.failedWebrtcConnectionPeerId;
-						this.isSignalingReconnecting = false;
+						const signalingUrl = this.getSignalingUrl(response.result.mediaServerUrl, response.result.roomData);
+						this.plainCallJwt.updateSignalingUrl(signalingUrl);
 					}
-				}
-			}
+					else
+					{
+						this.#beforeLeaveCall();
+					}
+				})
+				.catch((error) => {
+					const errorPreventingReconnection = Object.values(BX.Call.ErrorPreventingReconnection);
+
+					if (errorPreventingReconnection.includes(error.errorCode))
+					{
+						console.error('errorPreventingReconnection fatal error');
+						this.onFatalError(error.code);
+					}
+					else if (this._reconnectionEventCount < this._maxReconnectionAttempts)
+					{
+						setTimeout(() => {
+							this.__onCallReconnecting();
+						}, 5000);
+					}
+					else
+					{
+						this.#beforeLeaveCall();
+					}
+				});
 		}
 
 		__onCallReconnected()
 		{
 			this._reconnectionEventCount = 0;
-
-			// Consume the snapshot and close the gate: it describes this reconnect only, so it must
-			// not survive into the next one. Stays null when the re-join response has not arrived
-			// yet - consumers read that as "no data" and must not reconcile anything away. The
-			// layout logs which of the two flavours of "no data" this was (see [ALG-03] log line).
-			const participantsSnapshot = this.reconnectParticipantsSnapshot;
-			this.reconnectParticipantsSnapshot = null;
-			this.isReconnectSnapshotArmed = false;
-
-			this.eventEmitter.emit(BX.Call.Event.onReconnected, [{
-				reconnectedUsers: this.usersAfterReconnect,
-				participantsSnapshot,
-			}]);
+			this.eventEmitter.emit(BX.Call.Event.onReconnected);
 		}
 
 		__onSwitchCallType()
@@ -1581,39 +1404,15 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 					this.log(`Could not parse a socket message: ${response.response}`);
 					return;
 				}
-
-				// NOTE: no `if (data?.event) { data = data.event; }` unwrap here, unlike the
-				// otherwise twin handler in bitrix-jwt. The `{ event, mediaServerId }` envelope is a
-				// LARGE ROOM construct, and this provider has no large rooms at all: it serves
-				// `BX.Call.Provider.Plain` (one-to-one), has no `roomType` anywhere and pins
-				// `auto_subscribe=1` in `getSignalingUrl`. Payloads here are always flat; adding the
-				// unwrap would be dead code, and the asymmetry with bitrix-jwt is intentional.
 				if (data?.joinResponse)
 				{
-					if (data.joinResponse.otherParticipants)
-					{
-						this.usersAfterReconnect = [Object.values(data.joinResponse.otherParticipants)];
-
-						// Same shape, different lifetime: armed on entering a reconnect and written
-						// only here, so it is the only field that can be read as "the room right
-						// now". The write is gated because this handler also parses the joinResponse
-						// of the INITIAL join: a snapshot taken at entry (nobody sharing yet) would
-						// sit there until some later `Reconnected` and would tear down a screenshare
-						// started after the join. The gate is the explicit armed state, not
-						// `_reconnectionEventCount` - see the field declaration in the constructor.
-						if (this.isReconnectSnapshotArmed)
-						{
-							this.reconnectParticipantsSnapshot = [Object.values(data.joinResponse.otherParticipants)];
-						}
-					}
-
 					if (data?.joinResponse?.oneToOneType === 1)
 					{
 						if (this.connectionType === 0)
 						{
 							setTimeout(() => {
-								clearTimeout(this.iceConnectionStateTimer);
-								this.switchToSfuConnection();
+								this.connectionType = 1;
+								this.eventEmitter.emit(BX.Call.Event.onSwitchConnectionType);
 							}, 1000)
 						}
 					}
@@ -1634,8 +1433,8 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 					const message = CallUtil.deepParseJSON(data?.newMessage.message);
 					if (message?.onActionSent?.switchConnectionType && this.connectionType === 0)
 					{
-						clearTimeout(this.iceConnectionStateTimer);
-						this.switchToSfuConnection();
+						this.connectionType = 1;
+						this.eventEmitter.emit(BX.Call.Event.onSwitchConnectionType);
 					}
 				}
 			}
@@ -1915,19 +1714,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 					break;
 				}
 
-				case clientEvents.cameraState:
-				{
-					const cameraStateValue = message.cameraState === true
-						|| message.cameraState === 'Y'
-						|| message.cameraState === 1
-						|| message.cameraState === '1';
-
-					this.eventEmitter.emit(BX.Call.Event.onUserCameraState, [
-						message.senderId,
-						cameraStateValue,
-					]);
-				}
-
 				case clientEvents.emotion:
 				{
 					this.eventEmitter.emit(BX.Call.Event.onUserEmotion, [
@@ -1981,10 +1767,8 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				this.plainCallJwt = null;
 			}
 
-			this.eventEmitter.emit(BX.Call.Event.onHangup);
-
 			// stop media streams
-			// this.unsubscribeHardwareChanges();
+			this.unsubscribeHardwareChanges();
 			for (let tag in this.localStreams)
 			{
 				if (this.localStreams[tag])
@@ -2008,7 +1792,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			// remove all event listeners
 			window.removeEventListener("unload", this._onUnloadHandler);
 
-			clearTimeout(this.iceConnectionStateTimer);
 			clearInterval(this.statsInterval);
 			clearInterval(this.microphoneLevelInterval);
 		};
@@ -2049,7 +1832,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 			clearTimeout(this.reinviteTimeout);
 			clearTimeout(this.lastPingReceivedTimeout);
-			clearTimeout(this.iceConnectionStateTimer);
 
 			this.eventEmitter.emit(BX.Call.Event.onDestroy, [{ callUuid: this.uuid }]);
 			this.eventEmitter = null;
@@ -2088,7 +1870,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			this.offersStack = 0;
 
 			this.trackList = {};
-			this.remoteCameraState = true;
 
 			this._incomingVideoTrack = null;
 			this._incomingScreenTrack = null;
@@ -2220,7 +2001,7 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			{
 				clearTimeout(this.callingTimeout);
 			}
-			this.callingTimeout = setTimeout(() => this.onInviteTimeout(true), this.call.invitePeriod);
+			this.callingTimeout = setTimeout(() => this.onInviteTimeout(true), invitePeriod);
 			this.updateCalculatedState();
 		}
 
@@ -2249,10 +2030,7 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			}
 			else
 			{
-				if (!this.incomingVideoTrack)
-				{
-					this.callbacks.onStreamRemoved({ userId : this.userId });
-				}
+				this.callbacks.onStreamRemoved({ userId : this.userId });
 			}
 		}
 		setEndpoint(endpoint)
@@ -2318,13 +2096,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 		updateCalculatedState()
 		{
-			if (this.call?.isSignalingReconnecting
-				&& this.peerConnection?.iceConnectionState === 'failed'
-				&& this.call?.failedWebrtcConnectionPeerId)
-			{
-				return;
-			}
-
 			var calculatedState = this.calculateState();
 
 			if (this.calculatedState != calculatedState)
@@ -2341,15 +2112,12 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 		calculateState()
 		{
-			if (!this.call)
-			{
-				return BX.Call.UserState.Idle;
-			}
-			if (this.call.connectionType === 1 && this.endpoint)
-			{
-				return BX.Call.UserState.Connected;
-			}
-			else if (this.peerConnection)
+			// ?? if (this.endpoint)
+			// ?? {
+			// ?? 	return BX.Call.UserState.Connected;
+			// ?? }
+
+			if (this.peerConnection)
 			{
 				if (this.peerConnection.iceConnectionState === "connected" || this.peerConnection.iceConnectionState === "completed")
 				{
@@ -2396,7 +2164,7 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 		isParticipating()
 		{
-			if (this.calling || this.calculatedState === BX.Call.UserState.Connected)
+			if (this.calling)
 			{
 				return true;
 			}
@@ -2465,7 +2233,7 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 		sendMedia(skipOffer)
 		{
-			if (!this.peerConnection && this.call.connectionType === 0)
+			if (!this.peerConnection)
 			{
 				if (!this.isInitiator())
 				{
@@ -2480,7 +2248,7 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 			this.updateOutgoingTracks();
 
-			if (!skipOffer && this.call.connectionType === 0)
+			if (!skipOffer)
 			{
 				this.offersStack++;
 				this.createAndSendOffer();
@@ -2524,16 +2292,7 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			}
 			if (!this.videoSender && videoTrack)
 			{
-				try
-				{
-					this.videoSender = this.peerConnection.addTrack(videoTrack, this.call.localStream);
-				}
-				catch (error)
-				{
-					// Native  throw // java.lang.illegalStateException: C++ addTrack failed
-					// decided to skip
-					console.log('peerConnection.addTrack error', error);
-				}
+				this.videoSender = this.peerConnection.addTrack(videoTrack, this.call.localStream);
 			}
 			if (this.videoSender && !videoTrack)
 			{
@@ -2611,7 +2370,10 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				return;
 			}
 
-			this.trackList = trackList ? CallUtil.array_flip(trackList) : {};
+			if (trackList)
+			{
+				this.trackList = CallUtil.array_flip(trackList);
+			}
 
 			if (this.peerConnection)
 			{
@@ -2782,7 +2544,10 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				return;
 			}
 
-			this.trackList = trackList ? CallUtil.array_flip(trackList) : {};
+			if (trackList)
+			{
+				this.trackList = CallUtil.array_flip(trackList);
+			}
 
 			let sessionDescription = {
 				type: "answer",
@@ -2903,20 +2668,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 		reconnect()
 		{
-			if (this.call.connectionType === 1)
-			{
-				return;
-			}
-
-			if (this.call?.isSignalingReconnecting
-				&& this.peerConnection?.iceConnectionState === 'failed'
-				&& this.call?.failedWebrtcConnectionPeerId)
-			{
-				console.log('Wait signaling reconnection');
-
-				return;
-			}
-
 			clearTimeout(this.reconnectAfterDisconnectTimeout);
 			this.connectionAttempt++;
 			if (!this.call)
@@ -2927,23 +2678,15 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			if (this.connectionAttempt > 3)
 			{
 				this.log("Error: Too many reconnection attempts, giving up");
-				console.log('Too many reconnection attempts, giving up');
 				this.failureReason = "Could not connect to user in time";
 				this._destroyPeerConnection();
 				this.updateCalculatedState();
-
 				return;
 			}
 
-			if (!this.call?.plainCallJwt)
+			if (!this.wasIceConnectionStateDisconnected)
 			{
-				this.log('Plain call jwt was ended, giving up');
-				console.log('Plain call jwt was ended, giving up');
-				this.failureReason = 'Plain call jwt was ended';
-				this._destroyPeerConnection();
-				this.updateCalculatedState();
-
-				return;
+				this.callbacks.onReconnecting();
 			}
 
 			console.trace("Trying to restore ICE connection. Attempt " + this.connectionAttempt);
@@ -2961,11 +2704,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 		_createPeerConnection(id)
 		{
-			if (this.call.connectionType === 1)
-			{
-				return;
-			}
-
 			const turnServer = BX.componentParameters.get("turnServer", "");
 			const turnServerLogin = BX.componentParameters.get("turnServerLogin", "");
 			const turnServerPassword = BX.componentParameters.get("turnServerPassword", "");
@@ -3084,32 +2822,22 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				this.connectionAttempt = 0;
 				this.failureReason = "";
 
-				// DEAD PATH - do not "fix" without redesigning the reconnect edge. `this` is a Peer,
-				// and `_reconnectionEventCount` is declared on PlainCallJwt only (the call is
-				// reachable as `this.call._reconnectionEventCount`), so this reads undefined, the
-				// condition is always false and `onReconnected` never fires from here. Making it
-				// fire would call `__onCallReconnected` on the ICE-connected edge, i.e. necessarily
-				// BEFORE the joinResponse of the restored socket - which is what fills
-				// `reconnectParticipantsSnapshot`. The snapshot would then always be consumed empty
-				// and the ALG-03 screenshare reconciliation would degrade into a permanent no-op.
-				// Its twin `callbacks.onReconnecting` (wired in `createPeer`) is dead the same way:
-				// nothing in Peer ever invokes it.
 				if (this._reconnectionEventCount > 0)
 				{
 					this.callbacks.onReconnected();
 				}
 
 				clearTimeout(this.reconnectAfterDisconnectTimeout);
+				this.wasIceConnectionStateDisconnected = false;
 			}
 			else if (this.peerConnection.iceConnectionState === "failed")
 			{
 				this.log("ICE connection failed. Trying to restore connection immediately");
-				if (this.call?.isSignalingReconnecting)
-				{
-					// remember peer to repeat webrtc connection after successful signaling reconnection
-					this.call.failedWebrtcConnectionPeerId = this.userId;
-				}
 				this.reconnect();
+			}
+			else if (this.peerConnection.iceConnectionState === "disconnected")
+			{
+				this.wasIceConnectionStateDisconnected = true;
 			}
 
 			this.updateCalculatedState();
@@ -3174,37 +2902,40 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			this.call.log("_onPeerConnectionRemoveStream", e);
 		}
 
-		updateIncomingTracksFromPeerConnection()
+		_onPeerConnectionSignalingStateChange()
 		{
-			if (!this.peerConnection || this.peerConnection.signalingState !== 'stable')
-			{
-				return;
-			}
-
 			let screenTrack = null;
 			let videoTrack = null;
-
-			this.peerConnection.getTransceivers().forEach(tr => {
-				if (
-					(tr.currentDirection == "sendrecv" || tr.currentDirection == "recvonly")
-					&& (tr.receiver && tr.receiver.track)
-				)
-				{
-					const track = tr.receiver.track;
-
-					if (track.kind === 'video')
+			if (this.peerConnection.signalingState == "stable")
+			{
+				this.peerConnection.getTransceivers().forEach(tr => {
+					if (
+						(tr.currentDirection == "sendrecv" || tr.currentDirection == "recvonly")
+						&& (tr.receiver && tr.receiver.track)
+					)
 					{
-						if (this.trackList[tr.mid] === 'screen')
+						let track = tr.receiver.track;
+						console.log(`track received. mid: ${tr.mid} kind: ${track.kind}`);
+						if (track.kind === 'audio')
 						{
-							screenTrack = track;
+							// do nothing
 						}
-						else if (this.trackList[tr.mid] === 'video' || this.remoteCameraState === true)
+						if (track.kind === 'video')
 						{
-							videoTrack = track;
+							if (this.trackList[tr.mid] === 'screen')
+							{
+								screenTrack = track;
+							}
+							else
+							{
+								videoTrack = track;
+							}
 						}
 					}
-				}
-			});
+				})
+
+				this.call.eventEmitter.emit(BX.Call.Event.onCallConnected, []);
+			}
 
 			// if we set screen track before video track in Android after screen track was deleted on the other side
 			// we will get "MediaStreamTrack has been disposed" error
@@ -3218,16 +2949,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				this.incomingVideoTrack = videoTrack;
 				this.incomingScreenTrack = screenTrack;
 			}
-		}
-
-		_onPeerConnectionSignalingStateChange()
-		{
-			if (this.peerConnection.signalingState == "stable")
-			{
-				this.call.eventEmitter.emit(BX.Call.Event.onCallConnected, []);
-			}
-
-			this.updateIncomingTracksFromPeerConnection();
 		}
 
 		stopSignalingTimeout()
@@ -3313,9 +3034,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 			clearTimeout(this.reconnectAfterDisconnectTimeout);
 			this.reconnectAfterDisconnectTimeout = null;
-
-			clearTimeout(this.callingTimeout);
-			this.callingTimeout = null;
 
 			this.callbacks.onStateChanged = DoNothing;
 			this.callbacks.onStreamReceived = DoNothing;

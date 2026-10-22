@@ -9,12 +9,10 @@ export class FastMobileAuthTool extends BaseSecondaryTool
 		return '--o-qr-code';
 	}
 
-	onClick(event: MouseEvent): void
+	onClick(): void
 	{
 		Analytics.send(Analytics.EVENT_CLICK_FAST_MOBILE_AUTH);
-		EventEmitter.emit('BX.Intranet.AvatarWidget.FastMobileAuthTool:onClick', {
-			focusTarget: event.currentTarget,
-		});
+		EventEmitter.emit('BX.Intranet.AvatarWidget.FastMobileAuthTool:onClick');
 	}
 
 	getId(): string

@@ -1,3 +1,0 @@
-<?php
-$MESS["DISK_FILE_EDITOR_TEMPLATES_SUBTITLE"] = "Дайын үлгілер";
-$MESS["DISK_FILE_EDITOR_TEMPLATES_TITLE"] = "Үлгіні таңдаңыз";

@@ -2,7 +2,6 @@
 $MESS["SIGN_ONBOARDING_B2B_BTN_TEXT"] = "Бірінші құжатты жасаңыз немесе жүктеңіз. Өзіңізге немесе бірден клиентке қол қоюға жіберіңіз. Оның қаншалықты жылдам, түсінікті және ыңғайлы екеніне көз жеткізіңіз.";
 $MESS["SIGN_ONBOARDING_B2B_BTN_TITLE"] = "Қол қойылатын құжатты қосыңыз";
 $MESS["SIGN_ONBOARDING_B2E_BANNER_BTN_SIGN_TEST_TEXT"] = "Сынақ құжатына қол қою";
-$MESS["SIGN_ONBOARDING_B2E_BANNER_CLOSE_BTN_ARIA_LABEL"] = "Баннерді жабу";
 $MESS["SIGN_ONBOARDING_B2E_BANNER_DESCRIPTION_SIGN_TEST_TEXT"] = "Сіз қол қоюдың іс жүзінде қалай жұмыс істейтінін тез анықтайсыз. Құжаттың заңды күші болмайды";
 $MESS["SIGN_ONBOARDING_B2E_BANNER_TITLE_SIGN_TEST_TEXT"] = "Сынақ қол қоюды қолданып көру";
 $MESS["SIGN_ONBOARDING_B2E_BY_EMPLOYEE_POPUP_BTN_TEXT"] = "Көбірек біліңіз";
@@ -21,8 +20,6 @@ $MESS["SIGN_ONBOARDING_B2E_STEP_ROUTE_TEXT"] = "Құжаттар ағындар�
 $MESS["SIGN_ONBOARDING_B2E_STEP_ROUTE_TITLE"] = "Компаниядағы барлық құжаттарды қадағалаңыз";
 $MESS["SIGN_ONBOARDING_B2E_STEP_TEMPLATES_TEXT_V1"] = "Жиі қолданылатын құжаттардың үлгілерін жасаңыз. Үлгілерді жинтықтарға біріктіріп, қол қоюды тез бастаңыз. Мысалы, жұмысқа орналасу туралы құжаттар жиынтығы немесе демалыс туралы өтініш үлгісі";
 $MESS["SIGN_ONBOARDING_B2E_STEP_TEMPLATES_TITLE_V1"] = "Үлгілер мен жинтық";
-$MESS["SIGN_ONBOARDING_B2E_TEST_SIGNING_SETTINGS_AHA_TEXT"] = "Тесттік қол қою іске қосқыңыз келгенде, канбан баптауларын ашыңыз";
-$MESS["SIGN_ONBOARDING_B2E_TEST_SIGNING_SETTINGS_AHA_TITLE"] = "Тесттік қол қою";
 $MESS["SIGN_ONBOARDING_B2E_WELCOME_POPUP_BTN_SIGN_TEST_TEXT"] = "Сынақ құжатына қол қою";
 $MESS["SIGN_ONBOARDING_B2E_WELCOME_POPUP_BTN_TEXT"] = "Танысуды бастаңыз";
 $MESS["SIGN_ONBOARDING_B2E_WELCOME_POPUP_BTN_TEXT_RU"] = "КЭҚА-мен танысуды жалғастыру";

@@ -290,13 +290,12 @@ final class FolderLink extends Folder
 
 	/**
 	 * Deletes folder and all descendants objects.
-	 * @param int $deletedBy
-	 * @param bool $bypassDeletionRestriction
-	 * @return bool
-	 * @throws \Bitrix\Main\ArgumentNullException
+	 * @param int $deletedBy Id of user (or SystemUser::SYSTEM_USER_ID).
 	 * @throws \Bitrix\Main\ArgumentException
+	 * @throws \Bitrix\Main\ArgumentNullException
+	 * @return bool
 	 */
-	public function deleteTree($deletedBy, bool $bypassDeletionRestriction = false)
+	public function deleteTree($deletedBy)
 	{
 		/** @var Sharing $sharing */
 		$sharing = Sharing::load(array(

@@ -165,9 +165,7 @@ this.BX = this.BX || {};
 			onPullEvent(event) {
 				const payload = event?.getData ? event.getData() : null;
 				const command = payload?.command;
-				// documentAccessCascade (EVENT-01): a document-level ACL grant/revoke changes what this
-				// flat list contains, so refetch it too — this keeps the flag-off page live under EVENT-01.
-				if (command !== 'collectionListInvalidated' && command !== 'collectionCapabilities' && command !== 'documentAccessCascade') {
+				if (command !== 'collectionListInvalidated' && command !== 'collectionCapabilities') {
 					return;
 				}
 				if (this.refetchTimer) {

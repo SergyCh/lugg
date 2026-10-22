@@ -1,0 +1,20 @@
+<?php
+$MESS["CATALOG_ENTITY_CARD_DICTIONARY_LEGEND"] = "เหมาะอย่างยิ่งสำหรับสี ลวดลายผ้า ลวดลายดอกยาง และคุณสมบัติอื่น ๆ พร้อมการแสดงภาพ";
+$MESS["CATALOG_ENTITY_CARD_DICTIONARY_TITLE"] = "พจนานุกรม";
+$MESS["CATALOG_ENTITY_CARD_DIRECTORY_TABLE_NAME"] = "ชื่อพจนานุกรม";
+$MESS["CATALOG_ENTITY_CARD_EMPTY_SECTION"] = "ไม่ได้เลือกส่วน";
+$MESS["CATALOG_ENTITY_CARD_FILE_CLOSE_NOTIFICATION"] = "คลิก บันทึก เพื่อใช้การเปลี่ยนแปลง";
+$MESS["CATALOG_ENTITY_CARD_HIDE_SYMBOLIC_CODE"] = "ซ่อนรหัสสัญลักษณ์";
+$MESS["CATALOG_ENTITY_CARD_LIST_LEGEND"] = "เหมาะอย่างยิ่งสำหรับขนาดรูปทรง ผู้ผลิต วัสดุ หรือข้อความและค่าตัวเลขอื่น ๆ";
+$MESS["CATALOG_ENTITY_CARD_LIST_TITLE"] = "รายการ";
+$MESS["CATALOG_ENTITY_CARD_NAME"] = "ชื่อ";
+$MESS["CATALOG_ENTITY_CARD_NEW_FIELD_ITEM_PLACEHOLDER"] = "รายการใหม่";
+$MESS["CATALOG_ENTITY_CARD_SETTING_DISABLED"] = "ตัวเลือก \"#NAME#\" ปิดใช้งานแล้ว";
+$MESS["CATALOG_ENTITY_CARD_SETTING_ENABLED"] = "ตัวเลือก \"#NAME#\" เปิดใช้งานแล้ว";
+$MESS["CATALOG_ENTITY_CARD_SHOW_SYMBOLIC_CODE"] = "แสดงรหัสสัญลักษณ์";
+$MESS["CATALOG_ENTITY_CARD_SYMBOLIC_CODE"] = "รหัสสัญลักษณ์";
+$MESS["CATALOG_ENTITY_CARD_SYMBOLIC_CODE_HINT"] = "จะใช้รหัสสัญลักษณ์เพื่อสร้างลิงก์ผลิตภัณฑ์";
+$MESS["CATALOG_ENTITY_CARD_UNSAVED_DATA_MESSAGE"] = "ข้อมูลที่ไม่ได้บันทึกจะสูญหาย หากคุณเพิ่มคุณสมบัติรูปแบบอื่น";
+$MESS["CATALOG_ENTITY_CARD_WAREHOUSE_DISABLED"] = "การจัดการสินค้าคงคลังปิดใช้งานแล้ว";
+$MESS["CATALOG_ENTITY_CARD_WAREHOUSE_ENABLED"] = "การจัดการสินค้าคงคลังเปิดใช้งานแล้ว";
+$MESS["CATALOG_ENTITY_EDITOR_IS_PUBLIC_PROPERTY"] = "แสดงในร้านค้าออนไลน์";

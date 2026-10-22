@@ -6,8 +6,6 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 }
 
 use Bitrix\Tasks;
-use Bitrix\Tasks\Integration\BizProc\NodeFilter\TargetDocumentAccessGuard;
-use Bitrix\Tasks\Integration\BizProc\NodeFilter\TargetDocumentResolverTrait;
 
 use Bitrix\Main\Loader;
 
@@ -16,12 +14,8 @@ use Bitrix\Crm\Integration\Analytics\Dictionary;
 $runtime = CBPRuntime::GetRuntime();
 $runtime->IncludeActivityFile('DeleteDocumentActivity');
 
-\Bitrix\Main\Loader::includeModule('tasks');
-
 class CBPTasksDeleteTaskActivity extends CBPDeleteDocumentActivity
 {
-	use TargetDocumentResolverTrait;
-
 	public function Execute()
 	{
 		if (!CModule::IncludeModule('tasks'))
@@ -29,45 +23,41 @@ class CBPTasksDeleteTaskActivity extends CBPDeleteDocumentActivity
 			return CBPActivityExecutionStatus::Closed;
 		}
 
-		$documentId = $this->resolveTargetDocumentId();
-		$documentType = $this->resolveTargetDocumentType($documentId)[2];
+		$documentType = $this->getDocumentType()[2];
+		$documentId = $this->getDocumentId();
 		[$moduleId, $entity, $taskId] = array_pad(is_array($documentId) ? $documentId : [], 3, null);
 
-		$canDelete = $this->canDeleteResolvedTaskTarget($documentId);
-		if ($canDelete === null)
-		{
-			$canDelete = false;
+		$canDelete = false;
 
-			if (
-				Tasks\Integration\Bizproc\Document\Task::isProjectTask($documentType)
-				|| Tasks\Integration\Bizproc\Document\Task::isScrumProjectTask($documentType)
-				|| Tasks\Integration\Bizproc\Document\Task::isBizprocTask($documentType)
-			)
+		if (
+			Tasks\Integration\Bizproc\Document\Task::isProjectTask($documentType)
+			|| Tasks\Integration\Bizproc\Document\Task::isScrumProjectTask($documentType)
+			|| Tasks\Integration\Bizproc\Document\Task::isBizprocTask($documentType)
+		)
+		{
+			$canDelete = true;
+		}
+		else
+		{
+			if (Tasks\Integration\Bizproc\Document\Task::isPlanTask($documentType))
 			{
-				$canDelete = true;
+				$ownerId = Tasks\Integration\Bizproc\Document\Task::resolvePlanId($documentType);
 			}
 			else
 			{
-				if (Tasks\Integration\Bizproc\Document\Task::isPlanTask($documentType))
-				{
-					$ownerId = Tasks\Integration\Bizproc\Document\Task::resolvePlanId($documentType);
-				}
-				else
-				{
-					$ownerId = Tasks\Integration\Bizproc\Document\Task::resolvePersonId($documentType);
-				}
+				$ownerId = Tasks\Integration\Bizproc\Document\Task::resolvePersonId($documentType);
+			}
 
-				if ($ownerId > 0)
+			if ($ownerId > 0)
+			{
+				$res = \CTasks::GetByID($taskId, false);
+				$taskFields = $res ? $res->fetch() : null;
+
+				if ($taskFields)
 				{
-					$res = \CTasks::GetByID($taskId, false);
-					$taskFields = $res ? $res->fetch() : null;
+					$allowedActions = \CTaskItem::getAllowedActionsArray($ownerId, $taskFields, true);
 
-					if ($taskFields)
-					{
-						$allowedActions = \CTaskItem::getAllowedActionsArray($ownerId, $taskFields, true);
-
-						$canDelete = (isset($allowedActions['ACTION_REMOVE']) && $allowedActions['ACTION_REMOVE'] === true);
-					}
+					$canDelete = (isset($allowedActions['ACTION_REMOVE']) && $allowedActions['ACTION_REMOVE'] === true);
 				}
 			}
 		}
@@ -97,17 +87,5 @@ class CBPTasksDeleteTaskActivity extends CBPDeleteDocumentActivity
 		}
 
 		return CBPActivityExecutionStatus::Closed;
-	}
-
-	private function canDeleteResolvedTaskTarget(array $documentId): ?bool
-	{
-		$rootDocumentId = $this->getRootActivity()->getDocumentId();
-
-		return TargetDocumentAccessGuard::checkResolvedTarget(
-			is_array($rootDocumentId) ? $rootDocumentId : [],
-			$documentId,
-			Tasks\Access\ActionDictionary::ACTION_TASK_REMOVE,
-			(int)($this->workflow?->getStartedBy() ?? 0),
-		);
 	}
 }

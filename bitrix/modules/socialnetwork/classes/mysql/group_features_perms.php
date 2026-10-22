@@ -6,14 +6,13 @@ class CSocNetFeaturesPerms extends CAllSocNetFeaturesPerms
 	/***************************************/
 	/********  DATA MODIFICATION  **********/
 	/***************************************/
-	public static function Add($arFields, array $options = [])
+	public static function Add($arFields)
 	{
 		global $DB, $CACHE_MANAGER;
 
 		$arFields1 = \Bitrix\Socialnetwork\Util::getEqualityFields($arFields);
 
-		$checkFields = (bool)($options['checkFields'] ?? true);
-		if ($checkFields && !CSocNetFeaturesPerms::CheckFields("ADD", $arFields))
+		if (!CSocNetFeaturesPerms::CheckFields("ADD", $arFields))
 		{
 			return false;
 		}
@@ -33,42 +32,26 @@ class CSocNetFeaturesPerms extends CAllSocNetFeaturesPerms
 		$ID = false;
 		if ($arInsert[0] <> '')
 		{
-			$connection = \Bitrix\Main\Application::getConnection();
-			$strSql = $connection->getSqlHelper()->getInsertIgnore(
-				"b_sonet_features2perms",
-				"(".$arInsert[0].")",
-				"VALUES(".$arInsert[1].")"
-			);
-			$result = $DB->Query($strSql);
+			$strSql =
+				"INSERT INTO b_sonet_features2perms(".$arInsert[0].") ".
+				"VALUES(".$arInsert[1].")";
+			$DB->Query($strSql);
 
-			if ($result->AffectedRowsCount() > 0)
+			$ID = intval($DB->LastID());
+
+			$events = GetModuleEvents("socialnetwork", "OnSocNetFeaturesPermsAdd");
+			while ($arEvent = $events->Fetch())
 			{
-				$ID = intval($DB->LastID());
-
-				$events = GetModuleEvents("socialnetwork", "OnSocNetFeaturesPermsAdd");
-				while ($arEvent = $events->Fetch())
-				{
-					ExecuteModuleEventEx($arEvent, array($ID, $arFields));
-				}
-
-				if (
-					intval($arFields["FEATURE_ID"]) > 0
-					&& defined("BX_COMP_MANAGED_CACHE")
-				)
-				{
-					$CACHE_MANAGER->ClearByTag('sonet_features2perms');
-					$CACHE_MANAGER->ClearByTag("sonet_feature_".$arFields["FEATURE_ID"]);
-				}
+				ExecuteModuleEventEx($arEvent, array($ID, $arFields));
 			}
-			else
+
+			if (
+				intval($arFields["FEATURE_ID"]) > 0
+				&& defined("BX_COMP_MANAGED_CACHE")
+			)
 			{
-				$dbRes = $DB->Query(
-					"SELECT ID FROM b_sonet_features2perms ".
-					"WHERE FEATURE_ID = ".intval($arFields["FEATURE_ID"])." ".
-					"AND OPERATION_ID = '".$DB->ForSql($arFields["OPERATION_ID"])."'"
-				);
-				$row = $dbRes->Fetch();
-				$ID = $row ? intval($row["ID"]) : false;
+				$CACHE_MANAGER->ClearByTag('sonet_features2perms');
+				$CACHE_MANAGER->ClearByTag("sonet_feature_".$arFields["FEATURE_ID"]);
 			}
 		}
 

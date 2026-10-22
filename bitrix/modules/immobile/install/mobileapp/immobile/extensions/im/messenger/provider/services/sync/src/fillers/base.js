@@ -9,6 +9,7 @@ jn.define('im/messenger/provider/services/sync/fillers/base', (require, exports,
 	const { UserManager } = require('im/messenger/lib/user-manager');
 	const { MessageContextCreator } = require('im/messenger/provider/services/lib/message-context-creator');
 	const { getLogger } = require('im/messenger/lib/logger');
+	const { MessengerEmitter } = require('im/messenger/lib/emitter');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { ChatDataProvider, RecentDataProvider } = require('im/messenger/provider/data');
 
@@ -143,10 +144,6 @@ jn.define('im/messenger/provider/services/sync/fillers/base', (require, exports,
 			logger.log(`${this.constructor.name}.updateModels:`, syncListResult);
 
 			await this.processUsers(syncListResult);
-			// ORDER INVARIANT: processUserLifecycle must run strictly AFTER processUsers.
-			// A single sync batch can carry the same user in both sections; deletion must win.
-			// Do not reorder these calls.
-			await this.processUserLifecycle(syncListResult);
 			this.closeDeletedCommentsChats(syncListResult.messageSync.completeDeletedMessages);
 			await this.processDialogues(syncListResult);
 			await this.processFiles(syncListResult.files);
@@ -171,20 +168,6 @@ jn.define('im/messenger/provider/services/sync/fillers/base', (require, exports,
 			}
 
 			await this.store.dispatch('usersModel/setFromSync', usersUniqueCollection);
-		}
-
-		/**
-		 * @param {SyncListResult} syncListResult
-		 */
-		async processUserLifecycle(syncListResult)
-		{
-			const userSync = syncListResult.userSync;
-			if (!userSync || !Type.isArrayFilled(userSync.deletedUsers))
-			{
-				return;
-			}
-
-			await this.store.dispatch('usersModel/deleteByIdList', { idList: userSync.deletedUsers });
 		}
 
 		/**
@@ -631,7 +614,6 @@ jn.define('im/messenger/provider/services/sync/fillers/base', (require, exports,
 					this.closeDeletedChat({
 						dialogId: chatData.dialogId,
 						chatType: chatData.type,
-						parentChatId: chatData.parentChatId ?? 0,
 					});
 				}
 				// recent should be first deleting because he's find chat by ChatDataProvider by chatId
@@ -685,16 +667,16 @@ jn.define('im/messenger/provider/services/sync/fillers/base', (require, exports,
 			shouldShowAlert = true,
 		})
 		{
-			// Announce-only: data is already removed by sync's source-specific
-			// deleteFromSource. closeOnSync announces the nested-aware UI close and
-			// keeps the original "only for an open dialog" guard.
-			serviceLocator.get('chat-deletion-manager').closeOnSync({
-				dialogId,
-				chatType,
-				parentChatId,
-				shouldShowAlert,
-				shouldSendDeleteAnalytics,
-			});
+			if (this.store.getters['applicationModel/isDialogOpen'](dialogId))
+			{
+				MessengerEmitter.emit(EventType.dialog.external.delete, {
+					dialogId,
+					chatType,
+					parentChatId,
+					shouldSendDeleteAnalytics,
+					shouldShowAlert,
+				});
+			}
 		}
 
 		/**
@@ -730,6 +712,70 @@ jn.define('im/messenger/provider/services/sync/fillers/base', (require, exports,
 			}
 
 			return messageData;
+		}
+
+		/**
+		 * @param {SyncListResult} result
+		 * @return {SyncListResult}
+		 */
+		filterChildChats(result)
+		{
+			const childChatIdSet = new Set(this.#getChildChatIds(result.chats));
+			if (childChatIdSet.size === 0)
+			{
+				return result;
+			}
+
+			result.chats = result.chats.filter((chat) => chat.parentChatId === 0);
+			result.messages = result.messages.filter((message) => !childChatIdSet.has(message.chat_id));
+			result.additionalMessages = result.additionalMessages.filter(
+				(message) => !childChatIdSet.has(message.chat_id),
+			);
+			result.files = result.files.filter((file) => !childChatIdSet.has(file.chatId));
+			result.recentItems = result.recentItems.filter((recentItem) => !childChatIdSet.has(recentItem.chatId));
+			result.pins = result.pins.filter((pin) => !childChatIdSet.has(pin.chatId));
+
+			result.chatSync = {
+				addedChats: this.#filterIdRecord(result.chatSync.addedChats, childChatIdSet),
+				addedRecent: this.#filterIdRecord(result.chatSync.addedRecent, childChatIdSet),
+				deletedChats: this.#filterIdRecord(result.chatSync.deletedChats, childChatIdSet),
+				completeDeletedChats: this.#filterIdRecord(result.chatSync.completeDeletedChats, childChatIdSet),
+			};
+
+			result.dialogIds = Object.fromEntries(
+				Object.entries(result.dialogIds).filter(([chatId]) => !childChatIdSet.has(Number(chatId))),
+			);
+
+			return result;
+		}
+
+		/**
+		 * @param {Record<string, number> | []} idRecord
+		 * @param {Set<number>} excludeIdSet
+		 * @return {Record<string, number> | []}
+		 */
+		#filterIdRecord(idRecord, excludeIdSet)
+		{
+			if (Type.isArray(idRecord))
+			{
+				return [];
+			}
+
+			return Object.fromEntries(
+				Object.entries(idRecord).filter(([, id]) => !excludeIdSet.has(id)),
+			);
+		}
+
+		/**
+		 * @param {SyncListResult['chats']} chats
+		 * @return {Array<number>}
+		 */
+		#getChildChatIds(chats)
+		{
+			return chats
+				.filter((chat) => chat.parentChatId > 0)
+				.map((chat) => (chat.id))
+			;
 		}
 	}
 

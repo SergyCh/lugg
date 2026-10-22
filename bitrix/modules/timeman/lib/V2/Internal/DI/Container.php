@@ -4,29 +4,21 @@ declare(strict_types=1);
 
 namespace Bitrix\Timeman\V2\Internal\DI;
 
-use Bitrix\Timeman\Repository\Worktime\WorktimeRepository;
-use Bitrix\Timeman\V2\Internal\Integration\Socialnetwork\FullReportLivefeedService;
 use Bitrix\Timeman\V2\Internal\Repository\FileRepository;
 use Bitrix\Timeman\V2\Internal\Repository\FullReportRepository;
 use Bitrix\Timeman\V2\Internal\Repository\InMemoryUserRepository;
 use Bitrix\Timeman\V2\Internal\Repository\Mapper\FileMapper;
 use Bitrix\Timeman\V2\Internal\Repository\Mapper\UserMapper;
-use Bitrix\Timeman\V2\Internal\Repository\RecordIntentStateRepository;
 use Bitrix\Timeman\V2\Internal\Repository\RecordRepository;
 use Bitrix\Timeman\V2\Internal\Repository\ReportRepository;
 use Bitrix\Timeman\V2\Internal\Repository\ScheduleRepository;
 use Bitrix\Timeman\V2\Internal\Repository\ShiftRepository;
 use Bitrix\Timeman\V2\Internal\Repository\UserRepository;
-use Bitrix\Timeman\V2\Internal\Service\AccessService;
 use Bitrix\Timeman\V2\Internal\Service\FullReportFacade;
-use Bitrix\Timeman\V2\Internal\Service\FullReportService;
 use Bitrix\Timeman\V2\Internal\Service\FullReportUserService;
 use Bitrix\Timeman\V2\Internal\Service\NameService;
 use Bitrix\Timeman\V2\Internal\Service\PhotoService;
-use Bitrix\Timeman\V2\Internal\Service\RecordIntentService;
 use Bitrix\Timeman\V2\Internal\Service\RecordService;
-use Bitrix\Timeman\V2\Internal\Service\ReportTextNormalizerService;
-use Bitrix\Timeman\V2\Internal\Service\ScheduledActionService;
 use Bitrix\Timeman\V2\Internal\Service\UserService;
 
 class Container extends AbstractContainer
@@ -41,19 +33,9 @@ class Container extends AbstractContainer
 		return $this->get(ReportRepository::class);
 	}
 
-	public function getFullReportService(): FullReportService
-	{
-		return $this->get(FullReportService::class);
-	}
-
 	public function getFullReportRepository(): FullReportRepository
 	{
 		return $this->get(FullReportRepository::class);
-	}
-
-	public function getScheduledActionService(): ScheduledActionService
-	{
-		return $this->get(ScheduledActionService::class);
 	}
 
 	public function getFullReportFacade(): FullReportFacade
@@ -111,16 +93,6 @@ class Container extends AbstractContainer
 		return $this->get(RecordService::class);
 	}
 
-	public function getRecordIntentStateRepository(): RecordIntentStateRepository
-	{
-		return $this->get(RecordIntentStateRepository::class);
-	}
-
-	public function getRecordIntentService(): RecordIntentService
-	{
-		return $this->get(RecordIntentService::class);
-	}
-
 	public function getScheduleRepository(): ScheduleRepository
 	{
 		return $this->get(ScheduleRepository::class);
@@ -129,27 +101,5 @@ class Container extends AbstractContainer
 	public function getShiftRepository(): ShiftRepository
 	{
 		return $this->get(ShiftRepository::class);
-	}
-
-	public function getReportTextNormalizerService(): ReportTextNormalizerService
-	{
-		return $this->get(ReportTextNormalizerService::class);
-	}
-
-	public function getFullReportLivefeedService(): FullReportLivefeedService
-	{
-		return $this->get(FullReportLivefeedService::class);
-	}
-
-	public function getAccessService(): AccessService
-	{
-		return $this->get(AccessService::class);
-	}
-
-	// The legacy worktime repository, resolved through the composition root instead of the legacy
-	// dependency manager, so v2 code depends on the repository alone.
-	public function getLegacyWorktimeRepository(): WorktimeRepository
-	{
-		return $this->get(WorktimeRepository::class);
 	}
 }

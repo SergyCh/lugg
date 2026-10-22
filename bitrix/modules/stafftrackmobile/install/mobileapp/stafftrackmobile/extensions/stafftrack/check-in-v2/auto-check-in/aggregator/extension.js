@@ -22,14 +22,10 @@ jn.define('stafftrack/check-in-v2/auto-check-in/aggregator', (require, exports, 
 
 		/**
 		 * @param {Array<Object>} checkIns
-		 * @param {Object} [options]
-		 * @param {?number} [options.dayCloseTimestamp]
 		 * @returns {Array<Object>}
 		 */
-		aggregate(checkIns, options = {})
+		aggregate(checkIns)
 		{
-			const { dayCloseTimestamp = null } = options;
-
 			this.#openEnter = null;
 			const result = [];
 			const lastIndex = checkIns.length - 1;
@@ -66,8 +62,8 @@ jn.define('stafftrack/check-in-v2/auto-check-in/aggregator', (require, exports, 
 
 			if (this.#openEnter)
 			{
-				const endIso = this.#resolveOpenEnterEndIso(dayCloseTimestamp);
-				const duration = this.#computeDuration(this.#openEnter.dateCreate, endIso);
+				const now = new Date().toISOString();
+				const duration = this.#computeDuration(this.#openEnter.dateCreate, now);
 				result.push({
 					...this.#openEnter,
 					description: AutoCheckInType.STAY,
@@ -76,22 +72,6 @@ jn.define('stafftrack/check-in-v2/auto-check-in/aggregator', (require, exports, 
 			}
 
 			return result;
-		}
-
-		#resolveOpenEnterEndIso(dayCloseTimestamp)
-		{
-			if (Number.isFinite(dayCloseTimestamp) && dayCloseTimestamp > 0)
-			{
-				const enterTime = new Date(this.#openEnter.dateCreate).getTime();
-				const closeMs = dayCloseTimestamp * 1000;
-
-				if (!Number.isNaN(enterTime) && closeMs >= enterTime)
-				{
-					return new Date(closeMs).toISOString();
-				}
-			}
-
-			return new Date().toISOString();
 		}
 
 		/**

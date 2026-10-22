@@ -3,17 +3,15 @@
  */
 jn.define('im/messenger/lib/element/dialog/message/copilot', (require, exports, module) => {
 	const { Loc } = require('im/messenger/loc');
-
 	const { Feature } = require('im/messenger/lib/feature');
+
 	const {
 		MessageType,
 		CopilotButtonType,
+		Color,
 	} = require('im/messenger/const');
-	const { Color } = require('im/messenger/const');
 	const { DialogHelper } = require('im/messenger/lib/helper');
-	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { TextMessage } = require('im/messenger/lib/element/dialog/message/text');
-	const { ActionButtons } = require('im/messenger/lib/element/dialog/message/element/actions/action-buttons');
 
 	class CopilotMessage extends TextMessage
 	{
@@ -27,14 +25,11 @@ jn.define('im/messenger/lib/element/dialog/message/copilot', (require, exports, 
 
 			/** @type {CopilotMessageCopilotData|{}} */
 			this.copilot = {};
-			const dialogId = options.dialogId;
-			const messageId = modelMessage.id;
-			const dialogHelper = DialogHelper.createByDialogId(dialogId);
+			const dialogHelper = DialogHelper.createByDialogId(options.dialogId);
 			const canBeQuoted = Boolean(dialogHelper && !dialogHelper.isCopilot);
 
 			this
 				.setButtons()
-				.setActions(dialogId, messageId)
 				.setFootNote()
 				.setCanBeQuoted(canBeQuoted)
 				.setCanBeChecked(true)
@@ -48,7 +43,6 @@ jn.define('im/messenger/lib/element/dialog/message/copilot', (require, exports, 
 		{
 			return {
 				...super.toDialogWidgetItem(),
-				actions: this.actions,
 				copilot: this.copilot,
 			};
 		}
@@ -60,11 +54,6 @@ jn.define('im/messenger/lib/element/dialog/message/copilot', (require, exports, 
 
 		setButtons()
 		{
-			if (Feature.isMessageActionsSupported && Feature.isBitrixGptV2Available)
-			{
-				return this;
-			}
-
 			this.copilot.buttons = [
 				{
 					id: CopilotButtonType.copy,
@@ -73,23 +62,6 @@ jn.define('im/messenger/lib/element/dialog/message/copilot', (require, exports, 
 					leftIcon: `${currentDomain}/bitrix/mobileapp/immobile/extensions/im/messenger/assets/common/svg/copy.svg`,
 				},
 			];
-
-			return this;
-		}
-
-		/**
-		 * @param {DialogId} dialogId
-		 * @param {number} messageId
-		 */
-		setActions(dialogId, messageId)
-		{
-			const store = serviceLocator.get('core').getStore();
-			const vote = store.getters['dialoguesModel/copilotModel/getVoteByMessageId'](dialogId, Number(messageId));
-
-			this.actions = ActionButtons.create({
-				isLiked: vote?.like,
-				isDisliked: vote?.dislike,
-			}).toMessageFormat();
 
 			return this;
 		}

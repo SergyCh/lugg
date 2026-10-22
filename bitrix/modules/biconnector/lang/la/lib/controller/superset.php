@@ -10,6 +10,3 @@ $MESS["BICONNECTOR_CONTROLLER_SUPERSET_DELETE_LOCAL_ERROR_ONLY_BOX"] = "Esta acc
 $MESS["BICONNECTOR_CONTROLLER_SUPERSET_DELETE_LOCAL_ERROR_RIGHTS"] = "Permisos insuficientes para eliminar el BI Builder local.";
 $MESS["BICONNECTOR_CONTROLLER_SUPERSET_LINK_ADDRESS_ERROR_ONLY_BOX"] = "Esta acción solo está disponible en la versión local de Bitrix24.";
 $MESS["BICONNECTOR_CONTROLLER_SUPERSET_LINK_ADDRESS_ERROR_RIGHTS"] = "Permisos insuficientes para asociar la dirección con BI Builder.";
-$MESS["BICONNECTOR_CONTROLLER_SUPERSET_REBIND_ERROR_RIGHTS"] = "Permisos insuficientes para registrar BI Builder.";
-$MESS["BICONNECTOR_CONTROLLER_SUPERSET_REBIND_NOT_REQUIRED"] = "BI Builder no necesita registrarse de nuevo con este Bitrix24.";
-$MESS["BICONNECTOR_CONTROLLER_SUPERSET_REBIND_NO_KEY"] = "No se encontró la clave de acceso de BI Builder.";

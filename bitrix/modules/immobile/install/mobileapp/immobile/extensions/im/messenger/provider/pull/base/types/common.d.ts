@@ -1,5 +1,5 @@
 import {RawReaction} from '../../../../model/messages/src/reactions/types';
-import {BlockConfig} from "../../../../model/messages/src/types/block";
+import {BuilderConfig} from "../../../../model/messages/src/types/builder";
 
 declare type PullExtraParams = {
 	im_revision: number,
@@ -47,7 +47,6 @@ export type RawChat = {
 	type: string,
 	backgroundId: string | null,
 	textFieldEnabled: boolean
-	dialogId?: string
 };
 
 
@@ -76,7 +75,7 @@ export type RawMessage = {
 		users: RawUser[],
 		usersShort: RawShortUser[],
 	},
-	block: BlockConfig,
+	builder: BuilderConfig,
 };
 
 

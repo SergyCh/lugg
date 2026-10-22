@@ -7,7 +7,6 @@ import {
 	type RawRecentItem,
 	type RawUser,
 	type RawCopilot,
-	type RawCollabInfo,
 } from 'im.v2.provider.service.types';
 
 export type BaseRecentQueryParams = {
@@ -23,16 +22,7 @@ export type BaseRecentFilterParams = {
 	unread: boolean,
 };
 
-export type RecentRestResult = BaseRecentRestResult | RecentFirstPageRestResult;
-
-export type RecentFirstPageRestResult = BaseRecentRestResult & {
-	sectionMeta?: {
-		fixedChatIds: number[],
-		collabInfo: RawCollabInfo,
-	},
-};
-
-type BaseRecentRestResult = {
+export type RecentRestResult = {
 	hasNextPage: boolean,
 	chats: RawChat[],
 	files: RawFile[],

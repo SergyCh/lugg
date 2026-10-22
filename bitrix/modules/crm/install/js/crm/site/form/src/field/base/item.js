@@ -53,5 +53,4 @@ class Item extends Event
 	}
 }
 
-export {Item}
-export type {Options}
+export {Item, Options}

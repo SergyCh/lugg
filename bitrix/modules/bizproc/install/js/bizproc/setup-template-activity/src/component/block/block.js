@@ -89,37 +89,28 @@ export const BlockComponent = {
 					class="bizproc-setuptemplateactivity-block__items"
 					data-draggable-container="true"
 				>
-					<template
+					<div
 						v-for="(item, itemIndex) in items"
 						:key="item.id"
+						class="bizproc-setuptemplateactivity-draggable-wrapper"
+						data-draggable-item="true"
 					>
 						<div
-							class="bizproc-setuptemplateactivity-draggable-wrapper"
-							data-draggable-item="true"
-						>
-							<div
-								v-if="showDropPlaceholder(dnd, itemIndex)"
-								class="bizproc-setuptemplateactivity-drop-placeholder"
-							></div>
-							<slot
-								name="item"
-								:item="item"
-								:itemIndex="itemIndex"
-							></slot>
-						</div>
+							v-if="showDropPlaceholder(dnd, itemIndex)"
+							class="bizproc-setuptemplateactivity-drop-placeholder"
+						></div>
 						<slot
-							name="after-item"
+							name="item"
 							:item="item"
 							:itemIndex="itemIndex"
 						></slot>
-					</template>
+					</div>
 					<div
 						v-if="showFinalDropPlaceholder(dnd)"
 						class="bizproc-setuptemplateactivity-drop-placeholder"
 					></div>
 				</div>
 			</DraggableContainer>
-			<slot name="before-footer"/>
 			<div class="bizproc-setuptemplateactivity-block__footer">
 				<div class="bizproc-setuptemplateactivity-block__footer-wrap">
 					<slot name="footer"/>

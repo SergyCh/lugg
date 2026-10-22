@@ -1,0 +1,25 @@
+<?php
+$MESS["M_CSDL_CONTEXT_MENU_CANCELLATION_DOCUMENT"] = "Hủy bỏ việc xử lý";
+$MESS["M_CSDL_CONTEXT_MENU_CONDUCT_DOCUMENT"] = "Xử lý";
+$MESS["M_CSDL_CONTEXT_MENU_CREATE_DOCUMENT"] = "Đối tượng kho hàng mới";
+$MESS["M_CSDL_CONTEXT_MENU_DELETE_DOCUMENT"] = "Xóa đối tượng kho hàng";
+$MESS["M_CSDL_DETAIL_CARD_NEW_DOCUMENT"] = "Đối tượng kho hàng mới";
+$MESS["M_CSDL_DOCUMENT_DELETE_CONFIRMATION"] = "Bạn có chắc bạn muốn xóa đối tượng kho hàng này?";
+$MESS["M_CSDL_DOCUMENT_DELETE_CONFIRMATION_CANCEL"] = "Hủy bỏ";
+$MESS["M_CSDL_DOCUMENT_DELETE_CONFIRMATION_OK"] = "Xóa";
+$MESS["M_CSDL_EMPTY_LIST_TEXT"] = "Tạo đối tượng kho hàng đầu tiên của bạn";
+$MESS["M_CSDL_EMPTY_SEARCH_TEXT"] = "Không tìm thấy thực thể nào";
+$MESS["M_CSDL_PULL_NOTIFICATION_ADD"] = "Mục mới: %COUNT%";
+$MESS["M_CSDL_PULL_NOTIFICATION_UPDATE"] = "Làm mới danh sách...";
+$MESS["M_CSDL_STATUS_CANCELLED"] = "Đã hủy bỏ";
+$MESS["M_CSDL_STATUS_CONDUCTED"] = "Đã xử lý";
+$MESS["M_CSDL_STATUS_NOT_CONDUCTED"] = "Bản nháp";
+$MESS["M_CSDL_TAB_DEDUCT"] = "Gạch sổ";
+$MESS["M_CSDL_TAB_MENU_ARRIVAL"] = "Biên lai tồn kho";
+$MESS["M_CSDL_TAB_MENU_DEDUCT"] = "Gạch sổ";
+$MESS["M_CSDL_TAB_MENU_MOVING"] = "Điều chuyển";
+$MESS["M_CSDL_TAB_MENU_STORE_ADJUSTMENT"] = "Điều chỉnh tồn kho";
+$MESS["M_CSDL_TAB_MOVING"] = "Điều chuyển";
+$MESS["M_CSDL_TAB_REALIZATION"] = "Đơn bán hàng";
+$MESS["M_CSDL_TAB_RECEIPT_ADJUSTMENT"] = "Kho";
+$MESS["M_CSDL_TO_LOGIN_ON_DESKTOP"] = "Mở phiên bản đầy đủ";

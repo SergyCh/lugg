@@ -12,7 +12,6 @@ use Bitrix\Main\ModuleManager;
 use Bitrix\Main\Page\AssetMode;
 use Bitrix\Main\Web\Json;
 use Bitrix\Intranet\Public\Provider\Portal\LanguageProvider;
-use Bitrix\Intranet\Settings\Tools\ToolsManager;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 {
@@ -69,30 +68,11 @@ AirTemplate::tryApplyDefaultTopMenu();
 					</div>
 					<?php
 						$b24Languages = (new LanguageProvider())->getPublicArray();
-						$languageSwitcherOptions = [
-							'currentLanguageCode' => LANGUAGE_ID,
-							'messages' => [
-								'BITRIX24_AIR_LANGUAGE_MENU_ARIA' => Loc::getMessage('BITRIX24_AIR_LANGUAGE_MENU_ARIA'),
-								'BITRIX24_AIR_LANGUAGE_SWITCHING_ANNOUNCEMENT' => Loc::getMessage(
-									'BITRIX24_AIR_LANGUAGE_SWITCHING_ANNOUNCEMENT',
-								),
-							],
-						];
 					?>
 					<div class="air-footer__button">
 						<button
-							type="button"
-							onclick='BX.Intranet.Bitrix24.languageSwitcher.showLanguageListPopup(
-								this,
-								<?= Json::encode($b24Languages) ?>,
-								<?= Json::encode($languageSwitcherOptions) ?>
-							)'
+							onclick='BX.Intranet.Bitrix24.languageSwitcher.showLanguageListPopup(this, <?= Json::encode($b24Languages) ?>)'
 							class="air-footer-button --dropdown"
-							aria-haspopup="menu"
-							aria-expanded="false"
-							aria-label="<?= htmlspecialcharsbx(Loc::getMessage('BITRIX24_AIR_LANGUAGE_TRIGGER_ARIA', [
-								'#LANGUAGE#' => $b24Languages[LANGUAGE_ID]['NAME'],
-							])) ?>"
 						><?=$b24Languages[LANGUAGE_ID]['NAME']?></button>
 					</div>
 				</div>
@@ -209,10 +189,7 @@ $APPLICATION->includeComponent('bitrix:intranet.invitation.notification', '', []
 $APPLICATION->includeComponent('bitrix:intranet.placement', '', []);
 $APPLICATION->includeComponent('bitrix:bizproc.debugger', '', []);
 
-if (
-	ModuleManager::isModuleInstalled('timeman')
-	&& ToolsManager::getInstance()->checkAvailabilityByToolId('worktime')
-)
+if (ModuleManager::isModuleInstalled('timeman'))
 {
 	$APPLICATION->includeComponent('bitrix:timeman.report.status', '', []);
 }

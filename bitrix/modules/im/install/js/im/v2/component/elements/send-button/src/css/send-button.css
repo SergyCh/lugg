@@ -1,5 +1,5 @@
 .bx-im-elements-send-button {
-	--im-textarea__background-color_send-button: var(--ui-color-accent-main-primary);
+	--im-textarea__background-color_send-button: #00ace3;
 	--im-textarea__background-color_send-button-channel: var(--im-color-accent-turquoise);
 	--im-textarea__background-color_send-button-copilot: var(--im-color-palette-copilot-primary);
 
@@ -51,12 +51,4 @@
 
 .bx-im-elements-send-button.--copilot-2026.--disabled {
 	background-image: url('./images/send-inactive.svg'), var(--im-send-button__gradient);
-}
-
-.bx-im-elements-send-button.--stop {
-	background-image: url('./images/stop.svg');
-}
-
-.bx-im-elements-send-button.--copilot-2026.--stop {
-	background-image: url('./images/stop.svg'), var(--im-send-button__gradient);
 }

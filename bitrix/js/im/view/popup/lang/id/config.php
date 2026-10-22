@@ -1,0 +1,6 @@
+<?php
+$MESS["IM_VIEW_POPUP_CONTENT_GROUP_CHAT"] = "Obrolan privat";
+$MESS["IM_VIEW_POPUP_CONTENT_NO_ACCESS"] = "Akses ditolak.";
+$MESS["IM_VIEW_POPUP_CONTENT_OPEN_CHAT"] = "Buka obrolan";
+$MESS["IM_VIEW_POPUP_CONTENT_OPEN_HISTORY"] = "Riwayat";
+$MESS["IM_VIEW_POPUP_USER_OPEN_CHAT"] = "Kirim pesan";

@@ -1,2 +1,3 @@
-<?php
-$MESS['BSF_C_MODULE_NOT_INSTALLED'] = "Модуль поиска не установлен.";
+<?
+$MESS['BSF_C_MODULE_NOT_INSTALLED']="Модуль поиска не установлен.";
+?>

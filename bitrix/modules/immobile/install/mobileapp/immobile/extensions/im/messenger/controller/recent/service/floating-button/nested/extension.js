@@ -2,7 +2,6 @@
  * @module im/messenger/controller/recent/service/floating-button/nested
  */
 jn.define('im/messenger/controller/recent/service/floating-button/nested', (require, exports, module) => {
-	const { Type } = require('type');
 	const { Color } = require('tokens');
 	const { isEqual } = require('utils/object');
 	const { Icon } = require('ui-system/blocks/icon');
@@ -13,7 +12,6 @@ jn.define('im/messenger/controller/recent/service/floating-button/nested', (requ
 	/**
 	 * @implements {IFloatingButtonService}
 	 * @class NestedFloatingButtonService
-	 * @extends {BaseUiRecentService<NestedFloatingButtonServiceProps>}
 	 */
 	class NestedFloatingButtonService extends BaseUiRecentService
 	{
@@ -25,60 +23,28 @@ jn.define('im/messenger/controller/recent/service/floating-button/nested', (requ
 			this.renderedButton = {};
 			this.itemCollectionSize = null;
 
-			this.checkShouldShowButton = Type.isFunction(this.props.checkShouldShowButton)
-				? this.props.checkShouldShowButton
-				: () => true
-			;
+			this.tapHandler = async () => {
+				if (this.isTapProcessing)
+				{
+					return;
+				}
+				this.isTapProcessing = true;
 
-			if (Type.isFunction(this.props.onDirectCreate))
-			{
-				this.tapHandler = async () => {
-					if (this.isTapProcessing)
-					{
-						return;
-					}
-					this.isTapProcessing = true;
-
-					try
-					{
-						const parentChatId = this.recentLocator.get('parentChatId');
-						await this.props.onDirectCreate(parentChatId);
-					}
-					catch (error)
-					{
-						this.logger.error('tapHandler: error in onDirectCreate', error);
-					}
-					finally
-					{
-						this.isTapProcessing = false;
-					}
-				};
-			}
-			else
-			{
-				this.tapHandler = async () => {
-					if (this.isTapProcessing)
-					{
-						return;
-					}
-					this.isTapProcessing = true;
-
-					try
-					{
-						const parentChatId = this.recentLocator.get('parentChatId');
-						const controller = new CollabEntityCreationController(parentChatId);
-						await controller.open();
-					}
-					catch (error)
-					{
-						this.logger.error('tapHandler: error', error);
-					}
-					finally
-					{
-						this.isTapProcessing = false;
-					}
-				};
-			}
+				try
+				{
+					const parentChatId = this.recentLocator.get('parentChatId');
+					const controller = new CollabEntityCreationController(parentChatId);
+					await controller.open();
+				}
+				catch (error)
+				{
+					this.logger.error('tapHandler: error', error);
+				}
+				finally
+				{
+					this.isTapProcessing = false;
+				}
+			};
 		}
 
 		async onUiReady(ui)
@@ -115,21 +81,11 @@ jn.define('im/messenger/controller/recent/service/floating-button/nested', (requ
 
 		async renderButton()
 		{
-			if (!this.checkShouldShowButton())
-			{
-				return;
-			}
-
 			void this.setFloatingButtonIfNeeded(this.createButton());
 		}
 
 		async renderAccentButton()
 		{
-			if (!this.checkShouldShowButton())
-			{
-				return;
-			}
-
 			void this.setFloatingButtonIfNeeded(this.createAccentButton());
 		}
 
@@ -144,11 +100,11 @@ jn.define('im/messenger/controller/recent/service/floating-button/nested', (requ
 
 			if (itemCollectionSize > 0)
 			{
-				await this.renderButton();
+				void this.setFloatingButtonIfNeeded(this.createButton());
 			}
 			else
 			{
-				await this.renderAccentButton();
+				void this.setFloatingButtonIfNeeded(this.createAccentButton());
 			}
 
 			this.itemCollectionSize = itemCollectionSize;

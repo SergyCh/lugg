@@ -10,4 +10,4 @@ $MESS["BIZPROC_CONTROLLER_SCRIPT_CANT_UPDATE_SCRIPT"] = "Ақылды сцена
 $MESS["BIZPROC_CONTROLLER_SCRIPT_ERROR_DOCUMENT_ID_LIMIT"] = "Ақылды сценарийді іске қосу үшін элементтер санының лимитінен асып кетті (#SELECTED# таңдалды, #LIMIT# рұқсат етілді)";
 $MESS["BIZPROC_CONTROLLER_SCRIPT_ERROR_QUEUES_LIMIT"] = "Ақылды сценарийді іске қосу лимитінен асып кетті (#CNT# жұмыс үстінде, #LIMIT# рұқсат етілді)";
 $MESS["BIZPROC_CONTROLLER_SCRIPT_NOT_EXISTS"] = "Сұратылған ақылды сценарий табылмады";
-$MESS["BIZPROC_CONTROLLER_SCRIPT_NO_TEMPLATE"] = "Ақылды сценарий зақымдалған (Үлгі деректерін оқу мүмкін болмады)";
+$MESS["BIZPROC_CONTROLLER_SCRIPT_NO_TEMPLATE"] = "Ақылды сценарий зақымдалған (Қалып деректерін оқу мүмкін болмады)";

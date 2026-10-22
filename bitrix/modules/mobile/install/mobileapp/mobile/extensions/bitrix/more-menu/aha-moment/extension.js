@@ -281,88 +281,36 @@ jn.define('more-menu/aha-moment', (require, exports, module) => {
 	/**
 	 * @param {AhaMomentDto} dto
 	 * @param {MenuNavigator} menuNavigator
-	 * @param {function} [onComplete]
-	 * @param {function} [canShow]
-	 * @return {boolean} wasScheduled
+	 * @return {boolean} wasShown
 	 */
-	const showAhaMoment = (dto, menuNavigator, onComplete = null, canShow = null) => {
-		let isCompleted = false;
-		const complete = () => {
-			if (isCompleted)
-			{
-				return;
-			}
-
-			isCompleted = true;
-			onComplete?.();
-		};
-
+	const showAhaMoment = (dto, menuNavigator) => {
 		const config = AhaMomentFactory.createConfig(dto, menuNavigator);
 		if (!config)
 		{
-			complete();
-
 			return false;
 		}
-
-		const { onHide } = config;
-		const show = (targetRef) => {
-			if (canShow && !canShow())
-			{
-				complete();
-
-				return;
-			}
-
-			try
-			{
-				AhaMoment.show({
-					...config,
-					canShow,
-					targetRef,
-					onShowSkipped: complete,
-					onHide: () => {
-						try
-						{
-							onHide?.();
-						}
-						finally
-						{
-							complete();
-						}
-					},
-				});
-			}
-			catch (error)
-			{
-				console.error('AhaMoment show error', error);
-				complete();
-			}
-		};
 
 		const refKey = config?.refKey;
 		if (Type.isStringFilled(refKey))
 		{
 			RefRegistry.waitFor(refKey, 4000)
 				.then((ref) => {
-					if (!ref)
+					if (ref)
 					{
-						complete();
-
-						return;
+						AhaMoment.show({
+							...config,
+							targetRef: ref,
+						});
 					}
-
-					show(ref);
 				})
 				.catch((error) => {
 					console.error('RefRegistry error', error);
-					complete();
 				});
 
 			return true;
 		}
 
-		show(config.targetRef);
+		AhaMoment.show(config);
 
 		return true;
 	};

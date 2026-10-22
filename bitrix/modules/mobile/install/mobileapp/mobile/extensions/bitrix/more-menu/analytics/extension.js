@@ -144,66 +144,6 @@ jn.define('more-menu/analytics', (require, exports, module) => {
 				type,
 			}).send();
 		}
-
-		static sendIntegratorPromoClickEvent()
-		{
-			new this({
-				tool: 'intranet',
-				category: 'ava_menu',
-				event: 'click_integrator',
-				type: 'promo',
-			}).send();
-		}
-
-		static sendIntegratorMenuClickEvent()
-		{
-			new this({
-				tool: 'intranet',
-				category: 'ava_menu',
-				event: 'click_integrator',
-				type: 'menu',
-			}).send();
-		}
-
-		static sendIntegratorContactClickEvent()
-		{
-			new this({
-				tool: 'intranet',
-				category: 'ava_menu',
-				event: 'click_integrator',
-				type: 'contact',
-			}).send();
-		}
-
-		static sendIntegratorFeedbackClickEvent()
-		{
-			new this({
-				tool: 'intranet',
-				category: 'ava_menu',
-				event: 'click_integrator',
-				type: 'feedback',
-			}).send();
-		}
-
-		static sendIntegratorRefuseClickEvent()
-		{
-			new this({
-				tool: 'intranet',
-				category: 'ava_menu',
-				event: 'click_integrator',
-				type: 'refuse',
-			}).send();
-		}
-
-		static sendIntegratorRefuseSuccessEvent()
-		{
-			new this({
-				tool: 'intranet',
-				category: 'ava_menu',
-				event: 'refuse_integrator',
-				type: 'success',
-			}).send();
-		}
 	}
 
 	module.exports = {

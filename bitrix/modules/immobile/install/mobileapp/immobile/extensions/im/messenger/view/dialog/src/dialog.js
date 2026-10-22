@@ -32,7 +32,6 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 	const { DialogJoinButton } = require('im/messenger/view/dialog/join-button');
 	const { DialogSelector } = require('im/messenger/view/dialog/selector');
 	const { DialogRestrictions } = require('im/messenger/view/dialog/restrictions');
-	const { DialogAiTaskPanel } = require('im/messenger/view/dialog/ai-task-panel');
 	const { DialogNotifyPanel } = require('im/messenger/view/dialog/notify-panel');
 	const { DialogSuggests } = require('im/messenger/view/dialog/suggests');
 
@@ -97,7 +96,6 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 			this.onHideScrollToNewMessageButton = options.onHideScrollToNewMessageButton ?? doNothing;
 
 			this.visibleAttachItems = options.visibleAttachItems;
-			this.attachPickerRestrictions = options.attachPickerRestrictions ?? null;
 			/**
 			 * @private
 			 * @type {VisibilityManager}
@@ -291,16 +289,6 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 		}
 
 		/**
-		 * @return {DialogAiTaskPanel}
-		 */
-		get aiTaskPanel()
-		{
-			this.aiTaskPanelView ??= new DialogAiTaskPanel(this.ui.aiTaskPanel, this.eventFilter);
-
-			return this.aiTaskPanelView;
-		}
-
-		/**
 		 * @return {DialogNotifyPanel}
 		 */
 		get notifyPanel()
@@ -413,11 +401,7 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 					return false;
 				}
 
-				const modelMessage = serviceLocator.get('core')?.getStore()?.getters['messagesModel/getById']?.(messageId);
-				if (!modelMessage)
-				{
-					return false;
-				}
+				const modelMessage = serviceLocator.get('core').getStore().getters['messagesModel/getById'](messageId);
 
 				if (this.chatId && modelMessage.chatId !== this.chatId)
 				{
@@ -723,12 +707,9 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 		 */
 		async updateMessageBlock(message, blockId, options)
 		{
-			const dialogWidgetItem = this.#prepareMessageToDialogWidgetItem(message);
+			logger.log(`${this.constructor.name}.updateMessageBlock:`, message.id, options);
 
-			// builder is the exact block payload handed to the native update
-			logger.log(`${this.constructor.name}.updateMessageBlock:`, message.id, blockId, options, dialogWidgetItem.builder);
-
-			await this.ui.updateMessageBlock(dialogWidgetItem, blockId, options);
+			await this.ui.updateMessageBlock(this.#prepareMessageToDialogWidgetItem(message), blockId, options);
 
 			this.updateMessageListById(message.id, message);
 		}
@@ -772,6 +753,11 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 
 		#showSuggests()
 		{
+			if (true) // TODO: Back not ready yet
+			{
+				return;
+			}
+
 			if (!Feature.isBitrixGptV2Enabled)
 			{
 				return;
@@ -1557,55 +1543,31 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 					attachButton: {
 						items: [
 							{
+								id: AttachPickerId.camera,
+								name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_CAMERA'),
+							},
+							{
 								id: AttachPickerId.mediateka,
 								name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_GALLERY'),
+							},
+							{
+								id: AttachPickerId.disk,
+								name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_DISK'),
+								dataSource: {
+									multiple: false,
+									url: `${MessengerParams.getSiteDir()}mobile/?mobile_action=disk_folder_list&type=user&path=%2F&entityId=${MessengerParams.getUserId()}`,
+									TABLE_SETTINGS: {
+										searchField: true,
+										showtitle: true,
+										modal: true,
+										name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_DISK_FILES'),
+									},
+								},
 							},
 						],
 					},
 				},
 			};
-
-			if (this.visibleAttachItems.includes(AttachPickerId.camera))
-			{
-				imagePickerParams.settings.attachButton.items.unshift({
-					id: AttachPickerId.camera,
-					name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_CAMERA'),
-				});
-			}
-
-			if (this.visibleAttachItems.includes(AttachPickerId.disk))
-			{
-				let diskUrl = `${MessengerParams.getSiteDir()}mobile/?mobile_action=disk_folder_list&type=user&path=%2F&entityId=${MessengerParams.getUserId()}`;
-
-				const diskFileFilter = this.attachPickerRestrictions?.diskFileFilter;
-				if (diskFileFilter)
-				{
-					if (Type.isArrayFilled(diskFileFilter.allowedExtensions))
-					{
-						diskUrl += `&allowedExtensions=${encodeURIComponent(diskFileFilter.allowedExtensions.join(','))}`;
-					}
-
-					if (Type.isNumber(diskFileFilter.maxFileSize) && diskFileFilter.maxFileSize > 0)
-					{
-						diskUrl += `&maxFileSize=${diskFileFilter.maxFileSize}`;
-					}
-				}
-
-				imagePickerParams.settings.attachButton.items.push({
-					id: AttachPickerId.disk,
-					name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_DISK'),
-					dataSource: {
-						multiple: false,
-						url: diskUrl,
-						TABLE_SETTINGS: {
-							searchField: true,
-							showtitle: true,
-							modal: true,
-							name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_DISK_FILES'),
-						},
-					},
-				});
-			}
 
 			const isShowTask = this.visibleAttachItems.includes(AttachPickerId.task) && isModuleInstalled('tasks');
 			if (isShowTask)
@@ -1639,12 +1601,6 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 					name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_VOTE'),
 					iconName: Icon.POLL.getIconName(),
 				});
-			}
-
-			if (this.attachPickerRestrictions)
-			{
-				imagePickerParams.settings.maxAttachedFilesCount = this.attachPickerRestrictions.maxAttachedFilesCount;
-				imagePickerParams.settings.fileRestrictions = this.attachPickerRestrictions.fileRestrictions;
 			}
 
 			AnalyticsService.getInstance().sendShowImagePicker(this.dialogId);
@@ -1881,11 +1837,10 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 		/**
 		 * @param {object} titleData
 		 * @param {Array<ActionPanelButton>} buttons
-		 * @param {?ActionPanelButton} [moreButton=null]
 		 */
-		async actionPanelShow(titleData, buttons, moreButton = null)
+		async actionPanelShow(titleData, buttons)
 		{
-			return this.actionPanel.show(titleData, buttons, moreButton);
+			return this.actionPanel.show(titleData, buttons);
 		}
 
 		/**
@@ -2002,13 +1957,7 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 						&& !String(messageId).startsWith(MessageIdType.templateSeparatorDate);
 				})
 			;
-			const store = serviceLocator.get('core')?.getStore();
-			if (!store)
-			{
-				return;
-			}
-
-			const hasPushUnreadMessage = store
+			const hasPushUnreadMessage = serviceLocator.get('core').getStore()
 				.getters['messagesModel/hasUnreadPushMessage'](messageIdList)
 			;
 

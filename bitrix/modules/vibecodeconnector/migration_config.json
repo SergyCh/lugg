@@ -1,7 +1,0 @@
-{
-    "defaultTableName": "b_vibecodeconnector_catalog",
-    "installDirectoriesMapping": {
-        "install/admin": "admin",
-        "install/js": "js"
-    }
-}

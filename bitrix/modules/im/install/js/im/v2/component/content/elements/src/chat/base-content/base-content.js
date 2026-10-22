@@ -1,5 +1,5 @@
 import { type JsonObject } from 'main.core';
-import { type EventEmitter, type BaseEvent } from 'main.core.events';
+import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { computed } from 'ui.vue3';
 
 import { ChatDialog } from 'im.v2.component.dialog.chat';
@@ -7,17 +7,18 @@ import { ChatSidebar } from 'im.v2.component.sidebar';
 import { ChatTextarea } from 'im.v2.component.textarea';
 import { ActionByRole, Settings, UserRole, EventType, SidebarDetailBlock } from 'im.v2.const';
 import { PermissionManager } from 'im.v2.lib.permission';
+import { ResizeManager } from 'im.v2.lib.textarea';
 import { ThemeManager, type BackgroundStyle } from 'im.v2.lib.theme';
 import { type ImModelChat } from 'im.v2.model';
 
 import { ChatHeader } from '../header/chat-header';
-import { AiTaskPanel } from './components/ai-task-panel';
 import { BulkActionsPanel } from './components/bulk-actions-panel';
-import { ChatContentDisclaimer } from './components/chat-content-disclaimer/chat-content-disclaimer';
 import { DropArea } from './components/drop-area';
 import { JoinPanel } from './components/join-panel';
 import { LoadingBar } from './components/loading-bar';
 import { MutePanel } from './components/mute-panel';
+import { Height } from './const/size';
+import { TextareaObserverDirective } from './utils/observer-directive';
 
 import './css/base-chat-content.css';
 
@@ -32,14 +33,13 @@ export const BaseChatContent = {
 		ChatDialog,
 		ChatTextarea,
 		ChatSidebar,
-		ChatContentDisclaimer,
 		DropArea,
 		MutePanel,
 		JoinPanel,
 		BulkActionsPanel,
-		AiTaskPanel,
 		LoadingBar,
 	},
+	directives: { 'textarea-observer': TextareaObserverDirective },
 	provide(): { currentSidebarPanel: SidebarDetailBlockType, withSidebar: boolean }
 	{
 		return {
@@ -73,9 +73,10 @@ export const BaseChatContent = {
 	data(): JsonObject
 	{
 		return {
+			textareaHeight: 0,
+			headerHeight: 0,
 			showLoadingBar: false,
 			currentSidebarPanel: '',
-			dropAreaContainer: null,
 		};
 	},
 	computed:
@@ -105,10 +106,6 @@ export const BaseChatContent = {
 		{
 			return this.$store.getters['messages/comments/areOpenedForChannel'](this.dialogId);
 		},
-		canRenderDropArea(): boolean
-		{
-			return this.withDropArea && Boolean(this.dropAreaContainer);
-		},
 		containerClasses(): string[]
 		{
 			const alignment = this.$store.getters['application/settings/get'](Settings.appearance.alignment);
@@ -124,15 +121,42 @@ export const BaseChatContent = {
 
 			return ThemeManager.getCurrentBackgroundStyle(this.dialogId);
 		},
+		dialogContainerStyle(): Object
+		{
+			let textareaHeight = this.textareaHeight;
+			if (!this.canSend || this.isBulkActionsMode)
+			{
+				textareaHeight = Height.blockedTextarea;
+			}
+
+			return {
+				height: `calc(100% - ${this.headerHeight}px - ${textareaHeight}px)`,
+			};
+		},
+	},
+	watch:
+	{
+		textareaHeight(newValue, oldValue)
+		{
+			if (!this.dialog.inited || oldValue === 0)
+			{
+				return;
+			}
+
+			EventEmitter.emit(EventType.dialog.scrollToBottom, {
+				chatId: this.dialog.chatId,
+				animation: false,
+			});
+		},
 	},
 	created()
 	{
+		this.initTextareaResizeManager();
 		this.bindEvents();
 	},
 	mounted()
 	{
-		// $refs are not reactive: the drop area gets the node through state, not straight from the template
-		this.dropAreaContainer = this.$refs.content;
+		this.headerHeight = this.$refs['header-container']?.clientHeight ?? 0;
 	},
 	beforeUnmount()
 	{
@@ -140,9 +164,20 @@ export const BaseChatContent = {
 	},
 	methods:
 	{
-		getContainer(): HTMLElement
+		initTextareaResizeManager()
 		{
-			return this.$refs.content;
+			this.textareaResizeManager = new ResizeManager();
+			this.textareaResizeManager.subscribe(ResizeManager.events.onHeightChange, this.onTextareaHeightChange);
+		},
+		onTextareaMount()
+		{
+			const textareaContainer: HTMLDivElement = this.$refs['textarea-container'];
+			this.textareaHeight = textareaContainer.clientHeight;
+		},
+		onTextareaHeightChange(event: BaseEvent<{newHeight: number}>)
+		{
+			const { newHeight } = event.getData();
+			this.textareaHeight = newHeight;
 		},
 		onShowLoadingBar(event: BaseEvent<{ dialogId: string }>)
 		{
@@ -186,22 +221,15 @@ export const BaseChatContent = {
 		},
 	},
 	template: `
-		<div
-			class="bx-im-content-chat__scope bx-im-content-chat__container"
-			:class="containerClasses"
-			:style="backgroundStyle"
-			data-testid="im-content-chat-container"
-		>
-			<div class="bx-im-content-chat__content" ref="content" data-testid="im-content-chat-content">
-				<div v-if="withHeader">
+		<div class="bx-im-content-chat__scope bx-im-content-chat__container" :class="containerClasses" :style="backgroundStyle">
+			<div class="bx-im-content-chat__content" ref="content">
+				<div v-if="withHeader" ref="header-container">
 					<slot name="header">
 						<ChatHeader :dialogId="dialogId" :key="dialogId" />
 					</slot>
 				</div>
-				<slot name="sub-header">
-					<AiTaskPanel :dialogId="dialogId" />
-				</slot>
-				<div class="bx-im-content-chat__dialog_container">
+				<slot name="sub-header"></slot>
+				<div :style="dialogContainerStyle" class="bx-im-content-chat__dialog_container">
 					<Transition name="loading-bar-transition">
 						<LoadingBar v-if="showLoadingBar" />
 					</Transition>
@@ -214,31 +242,28 @@ export const BaseChatContent = {
 				<!-- Textarea -->
 				<Transition name="bx-im-panel-transition">
 					<BulkActionsPanel v-if="isBulkActionsMode" :dialogId="dialogId"/>
-					<div v-else-if="canSend" class="bx-im-content-chat__textarea_container">
-						<slot name="textarea">
+					<div v-else-if="canSend" v-textarea-observer class="bx-im-content-chat__textarea_container" ref="textarea-container">
+						<slot name="textarea" :onTextareaMount="onTextareaMount">
 							<ChatTextarea
 								:dialogId="dialogId"
 								:key="dialogId"
+								@mounted="onTextareaMount"
 							/>
 						</slot>
 						<div class="bx-im-content-chat__after-textarea_container">
-							<slot name="after-textarea">
-								<ChatContentDisclaimer :dialogId="dialogId"/>
-							</slot>
+							<slot name="after-textarea"></slot>
 						</div>
 					</div>
-					<slot v-else name="blocked-panel">
-						<slot v-if="isGuest" name="join-panel">
-							<JoinPanel :dialogId="dialogId" />
-						</slot>
-						<MutePanel v-else :dialogId="dialogId" />
+					<slot v-else-if="isGuest" name="join-panel">
+						<JoinPanel :dialogId="dialogId" />
 					</slot>
+					<MutePanel v-else :dialogId="dialogId" />
 				</Transition>
 				<DropArea
-					v-if="canRenderDropArea"
-					:key="dialogId"
-					:dialogId="dialogId"
-					:container="dropAreaContainer"
+					v-if="withDropArea"
+					:key="dialogId" 
+					:dialogId="dialogId" 
+					:container="$refs.content || {}" 
 				/>
 				<!-- End textarea -->
 			</div>

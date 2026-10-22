@@ -244,8 +244,7 @@ class Container
 		{
 			/** @var Type $type */
 			$type = null;
-			// iterate over a snapshot: the collection iterator is shared, and this lookup can be nested
-			foreach ($this->getDynamicTypesMap()->getTypesCollection()->getAll() as $typeCandidate)
+			foreach ($this->getDynamicTypesMap()->getTypesCollection() as $typeCandidate)
 			{
 				if ($typeCandidate->getEntityTypeId() === $entityTypeId)
 				{
@@ -564,11 +563,6 @@ class Container
 	public function getFilterFactory(): Filter\Factory
 	{
 		return ServiceLocator::getInstance()->get('crm.filter.factory');
-	}
-
-	public function getRelatedEntityFilterRegistry(): Filter\RelatedEntity\Registry
-	{
-		return ServiceLocator::getInstance()->get('crm.filter.relatedEntity.registry');
 	}
 
 	public function getAccounting(): Accounting

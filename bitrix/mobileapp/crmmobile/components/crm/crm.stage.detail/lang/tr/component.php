@@ -1,0 +1,10 @@
+<?php
+$MESS["M_CRM_STAGE_DETAIL_DEFAULT_STAGE_DEFAULT_NAME"] = "Yeni aşama";
+$MESS["M_CRM_STAGE_DETAIL_DEFAULT_STAGE_NAME"] = "Ad";
+$MESS["M_CRM_STAGE_DETAIL_DELETE"] = "Aşamayı sil";
+$MESS["M_CRM_STAGE_DETAIL_DELETE_OK"] = "Sil";
+$MESS["M_CRM_STAGE_DETAIL_DELETE_TEXT"] = "Bu aşamayı silmek istediğinizden emin misiniz?";
+$MESS["M_CRM_STAGE_DETAIL_FUNNEL"] = "\"#STAGE_NAME#\" Aşaması";
+$MESS["M_CRM_STAGE_DETAIL_FUNNEL_EMPTY"] = "İsimsiz aşama";
+$MESS["M_CRM_STAGE_DETAIL_NAME"] = "Aşama adı";
+$MESS["M_CRM_STAGE_DETAIL_SAVE"] = "Kaydet";

@@ -1,0 +1,22 @@
+<?php
+$MESS["MOBILE_CALL_ALREADY_FINISHED"] = "Arama zaten sonlandırıldı";
+$MESS["MOBILE_CALL_ALREADY_JOINED"] = "Aramaya birden fazla cihazdan bağlanamazsınız";
+$MESS["MOBILE_CALL_APP_REQUIRED"] = "Uygulama gereklidir";
+$MESS["MOBILE_CALL_ERROR"] = "Hata";
+$MESS["MOBILE_CALL_INSTALL_JITSI_MEET"] = "Konferansa bağlanmak için Jitsi Meet uygulaması gereklidir";
+$MESS["MOBILE_CALL_INTERNAL_ERROR"] = "Dâhili uygulama hatası. Hata kodu: #ERROR_CODE#";
+$MESS["MOBILE_CALL_JOIN_GROUP_CALL"] = "Grup aramasına bağlan";
+$MESS["MOBILE_CALL_MICROPHONE_ACCESS_DENIED"] = "Erişim reddedildi";
+$MESS["MOBILE_CALL_MICROPHONE_CAMERA_REQUIRED"] = "Görüntülü arama yapmak için mikrofonunuza ve kameranıza erişim gereklidir. Uygulamanın cihazlarınızı kullanmasına izin vermek için Ayarlar'ı açmak ister misiniz?";
+$MESS["MOBILE_CALL_MICROPHONE_CANCEL"] = "İptal";
+$MESS["MOBILE_CALL_MICROPHONE_CAN_NOT_ACCESS_CAMERA"] = "Kullanmak için uygulamanın kameranıza erişmesine izin vermelisiniz";
+$MESS["MOBILE_CALL_MICROPHONE_REQUIRED"] = "Aramayı yapmak için mikrofonunuza erişim gereklidir. Uygulamanın mikrofonunuzu kullanmasına izin vermek için Ayarlar'ı açmak ister misiniz?";
+$MESS["MOBILE_CALL_MICROPHONE_SETTINGS"] = "Ayarlar'ı Aç";
+$MESS["MOBILE_CALL_NO_CAMERA_WITH_LEGACY_APP"] = "Konuştuğunuz kişi, uygulaması güncel olmadığından arama sırasında kamerayı açıp kapatamayacağı için kamera etkinleştirilemez veya devre dışı bırakılamaz.";
+$MESS["MOBILE_CALL_NO_MICROPHONE_ACCESS"] = "Mikrofona erişilemiyor";
+$MESS["MOBILE_CALL_NO_MICROPHONE_CAMERA_ACCESS"] = "Mikrofon ve kameraya erişilemiyor";
+$MESS["MOBILE_CALL_OPEN_APP_STORE"] = "App Store'u aç";
+$MESS["MOBILE_CALL_OPEN_PLAY_MARKET"] = "Play Market'ı aç";
+$MESS["MOBILE_CALL_UNSUPPORTED_VERSION"] = "Uygulamanız güncel değil. Lütfen arama yapmak için güncelleyin.";
+$MESS["MOBILE_CALL_WITHOUT_VIDEO"] = "Görüntüsüz";
+$MESS["MOBILE_CALL_WITH_VIDEO"] = "Görüntülü";

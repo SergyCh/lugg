@@ -365,7 +365,7 @@ jn.define('tasks/layout/task/view-new', (require, exports, module) => {
 		{
 			console.error(error);
 
-			new AnalyticsEvent(this.analyticsLabel).setStatus('error').setP1(`taskId_${this.#taskId}`).send();
+			new AnalyticsEvent(this.analyticsLabel).setStatus('error').send();
 		}
 
 		#onDataFetchSuccess(results, shouldOpenComments = false)
@@ -374,13 +374,13 @@ jn.define('tasks/layout/task/view-new', (require, exports, module) => {
 
 			if (isForbidden)
 			{
-				new AnalyticsEvent(this.analyticsLabel).setStatus('error').setP1(`taskId_${this.#taskId}`).send();
+				new AnalyticsEvent(this.analyticsLabel).setStatus('error').send();
 				this.#setForbiddenState();
 			}
 			else
 			{
 				this.markedAsViewed = false;
-				new AnalyticsEvent(this.analyticsLabel).setStatus('success').setP1(`taskId_${this.#taskId}`).send();
+				new AnalyticsEvent(this.analyticsLabel).setStatus('success').send();
 				this.layout.setTitle({ useProgress: false }, true);
 
 				if (Type.isArrayFilled(results[0].value?.ahaMoments))
@@ -1269,7 +1269,7 @@ jn.define('tasks/layout/task/view-new', (require, exports, module) => {
 				return;
 			}
 
-			if (field.isReadOnly() && !field.getCustomContentClickHandler?.({ layout: this.layout }))
+			if (field.isReadOnly() && !field.getCustomContentClickHandler({ layout: this.layout }))
 			{
 				this.accessToast.showByFieldId(field.getId());
 			}
@@ -1319,9 +1319,7 @@ jn.define('tasks/layout/task/view-new', (require, exports, module) => {
 		{
 			const { loading, ahaMoments = [] } = this.state;
 
-			const shouldShowAhaMoment = loading ? false : (Type.isArrayFilled(ahaMoments) && ahaMoments.includes(
-				'chat_button_moment_enabled',
-			));
+			const shouldShowAhaMoment = loading ? false : (Type.isArrayFilled(ahaMoments) && ahaMoments.includes('chat_button_moment_enabled'));
 
 			if (this.props.isChatFeatureEnabled)
 			{
@@ -1416,8 +1414,7 @@ jn.define('tasks/layout/task/view-new', (require, exports, module) => {
 
 					break;
 
-				case Field.DEADLINE:
-				{
+				case Field.DEADLINE: {
 					const deadline = Type.isObject(value) ? value.deadline : value;
 					const reason = Type.isObject(value) ? value.reason : null;
 
@@ -1432,8 +1429,7 @@ jn.define('tasks/layout/task/view-new', (require, exports, module) => {
 					break;
 				}
 
-				case Field.AUDITORS:
-				{
+				case Field.AUDITORS: {
 					const oldAuditors = (this.#task.auditors || []).map(Number);
 					const newAuditors = (value || []).map(Number);
 

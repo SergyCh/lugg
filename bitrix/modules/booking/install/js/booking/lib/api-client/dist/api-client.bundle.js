@@ -18,21 +18,20 @@ this.BX.Booking = this.BX.Booking || {};
 			});
 			return this.handleResponse(response);
 		}
-		async post(endpoint, data = {}, options = {}) {
+		async post(endpoint, data) {
 			const url = this.buildUrl(endpoint);
-			const config = {
+			const response = await main_core.ajax.runAction(url, {
 				json: data
-			};
-			if (options.navigation) {
-				config.navigation = options.navigation;
-			}
-			const response = await main_core.ajax.runAction(url, config);
+			});
 			return this.handleResponse(response);
 		}
-		async put(endpoint, data = {}) {
+		async put(endpoint, data) {
 			const url = this.buildUrl(endpoint);
 			const response = await main_core.ajax.runAction(url, {
 				method: 'PUT',
+				headers: {
+					'Content-Type': 'application/json'
+				},
 				json: data
 			});
 			return this.handleResponse(response);

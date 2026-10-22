@@ -14,7 +14,6 @@ import { Button, CancelButton } from 'ui.buttons';
 import type { ConditionSelectorOptions } from './types';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { Operator } from 'bizproc.condition';
-import { serializeConditionValue, isMultiValueOperator } from '../condition/condition-value-serializer';
 
 import 'ui.icon-set.main';
 import 'ui.icon-set.actions';
@@ -84,9 +83,8 @@ export class ConditionSelector extends EventEmitter
 
 	createNode()
 	{
-		const conditionValueNode = this.#createValueNode(
-			serializeConditionValue(this.#condition.operator, this.#condition.value),
-		);
+		const value = Type.isArrayFilled(this.#condition.value) ? this.#condition.value[0] : this.#condition.value;
+		const conditionValueNode = this.#createValueNode(value);
 
 		const conditionValueNode2 = (
 			this.#condition.operator === Operator.BETWEEN
@@ -397,19 +395,11 @@ export class ConditionSelector extends EventEmitter
 
 						if (valueInputs.length > 0)
 						{
-							const lastInput = valueInputs[valueInputs.length - 1];
-							let value = lastInput.value;
+							let value = valueInputs[valueInputs.length - 1].value;
 
 							if (this.#condition.operator === Operator.BETWEEN && valueInputs.length > 1)
 							{
 								value = [valueInputs[0].value, valueInputs[1].value];
-							}
-							else if (
-								isMultiValueOperator(this.#condition.operator)
-								&& lastInput.multiple
-							)
-							{
-								value = [...lastInput.selectedOptions].map((option) => option.value);
 							}
 
 							this.#condition.setValue(value);
@@ -519,7 +509,11 @@ export class ConditionSelector extends EventEmitter
 
 			if (this.valueNode)
 			{
-				this.valueNode.value = serializeConditionValue(this.#condition.operator, this.#condition.value);
+				this.valueNode.value = (
+					Type.isArrayFilled(this.#condition.value)
+						? this.#condition.value[0]
+						: this.#condition.value
+				);
 			}
 
 			if (this.#condition.operator === Operator.BETWEEN)
@@ -568,16 +562,10 @@ export class ConditionSelector extends EventEmitter
 	onOperatorChange(selectNode: Node, field: Object, valueWrapper: HTMLElement)
 	{
 		const valueInput = valueWrapper.querySelector(`[name^="${this.#fieldPrefix}value"]`);
-		let value = valueInput?.value || this.#condition.value;
-		if (valueInput?.multiple)
-		{
-			value = [...valueInput.selectedOptions].map((option) => option.value);
-		}
-
 		Dom.clean(valueWrapper);
 
 		Dom.append(
-			this.#getValueNode(field, value, selectNode.value),
+			this.#getValueNode(field, valueInput?.value || this.#condition.value, selectNode.value),
 			valueWrapper,
 		);
 	}
@@ -597,12 +585,7 @@ export class ConditionSelector extends EventEmitter
 
 		if (!operator.includes('empty'))
 		{
-			const multiValueSelect = (
-				field.Type === 'select'
-				&& isMultiValueOperator(operator)
-			);
-
-			return this.createValueNode(field, value, multiValueSelect);
+			return this.createValueNode(field, value);
 		}
 
 		return '';
@@ -696,19 +679,16 @@ export class ConditionSelector extends EventEmitter
 				break;
 			case 'bool':
 			case 'entityselector':
+			case 'select':
 				if (multiple)
 				{
 					list[Operator.CONTAIN] = allLabels[Operator.CONTAIN];
 					list[Operator.NOT_CONTAIN] = allLabels[Operator.NOT_CONTAIN];
 				}
-				break;
-			case 'select':
-				list[Operator.IN] = allLabels[Operator.IN];
-				list[Operator.NOT_IN] = allLabels[Operator.NOT_IN];
-				if (multiple)
+				else
 				{
-					list[Operator.CONTAIN] = allLabels[Operator.CONTAIN];
-					list[Operator.NOT_CONTAIN] = allLabels[Operator.NOT_CONTAIN];
+					//TODO: render multiple select in value selector
+					//list['in'] = Loc.getMessage('BIZPROC_AUTOMATION_ROBOT_CONDITION_IN');
 				}
 				break;
 			case 'user':
@@ -776,7 +756,7 @@ export class ConditionSelector extends EventEmitter
 		return filtered;
 	}
 
-	createValueNode(docField, value, multiple: boolean = false)
+	createValueNode(docField, value)
 	{
 		const currentDocument = (
 			Designer.getInstance().component
@@ -787,7 +767,7 @@ export class ConditionSelector extends EventEmitter
 		const docType = [...currentDocument.getRawType(), currentDocument.getCategoryId()];
 
 		const field = Runtime.clone(docField);
-		field.Multiple = multiple;
+		field.Multiple = false;
 
 		let valueNodes;
 		if (this.#customSelectorFn && field.Type === 'user')

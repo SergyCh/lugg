@@ -14,11 +14,11 @@ $MESS["CRM_REQUISITE_DETAILS_ERR_INVALID_FORM_DATA"] = "Нысан дерект�
 $MESS["CRM_REQUISITE_DETAILS_ERR_MODE_NOT_DEFINED"] = "Компоненттің жұмыс режимі орнатылмаған.";
 $MESS["CRM_REQUISITE_DETAILS_ERR_NOT_FOUND"] = "Деректемелерді алу мүмкін болмады (ID = #ID#)";
 $MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_COUNTRY_ID_IS_NOT_DEFINED"] = "Деректемелер елі анықталмады.";
-$MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_ID_NOT_DEFINED"] = "Деректемелер үлгісі берілмеген.";
-$MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_NOT_FOUND"] = "Деректемелер үлгісі табылмады.";
-$MESS["CRM_REQUISITE_DETAILS_ERR_PREV_PRESET_COUNTRY_ID_IS_NOT_DEFINED"] = "Алдыңғы үлгідета деректемелер елі анықталмаған.";
-$MESS["CRM_REQUISITE_DETAILS_ERR_PREV_PRESET_NOT_FOUND"] = "Алдыңғы деректемелер үлгісі табылмады.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_ID_NOT_DEFINED"] = "Деректемелер қалыбы берілмеген.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PRESET_NOT_FOUND"] = "Деректемелер қалыбы табылмады.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PREV_PRESET_COUNTRY_ID_IS_NOT_DEFINED"] = "Алдыңғы қалыпта деректемелер елі анықталмаған.";
+$MESS["CRM_REQUISITE_DETAILS_ERR_PREV_PRESET_NOT_FOUND"] = "Алдыңғы деректемелер қалыбы табылмады.";
 $MESS["CRM_REQUISITE_DETAILS_ERR_REQUISITE_READ_PERMISSIONS"] = "Деректемелерді оқуға қолжетімділік жоқ (ID = #ID#)";
 $MESS["CRM_REQUISITE_DETAILS_FORM_TITLE"] = "Деректемелерді редакциялау";
 $MESS["CRM_REQUISITE_DETAILS_FORM_TITLE_READ_ONLY"] = "Деректемелерді қарау";
-$MESS["CRM_REQUISITE_DETAILS_PRESET"] = "Үлгі";
+$MESS["CRM_REQUISITE_DETAILS_PRESET"] = "Қалып";

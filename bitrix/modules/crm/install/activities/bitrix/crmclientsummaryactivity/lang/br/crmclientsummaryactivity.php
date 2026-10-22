@@ -1,6 +1,0 @@
-<?php
-$MESS["CRM_CLIENT_SUMMARY_ACTIVITY_ERROR_CLIENT_NOT_FOUND"] = "Não foi possível encontrar o cliente solicitado no CRM.";
-$MESS["CRM_CLIENT_SUMMARY_ACTIVITY_ERROR_ENTITY_ID_NOT_CORRECT"] = "O ID do cliente do CRM está incorreto.";
-$MESS["CRM_CLIENT_SUMMARY_ACTIVITY_ERROR_ENTITY_TYPE_ID_NOT_CORRECT"] = "O ID de tipo de entidade de CRM está incorreto.";
-$MESS["CRM_CLIENT_SUMMARY_ACTIVITY_PARAM_ENTITY_ID_NAME"] = "ID do cliente do CRM";
-$MESS["CRM_CLIENT_SUMMARY_ACTIVITY_PARAM_ENTITY_TYPE_ID_NAME"] = "ID de tipo de entidade de CRM";

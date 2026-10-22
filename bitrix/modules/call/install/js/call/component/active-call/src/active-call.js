@@ -1,19 +1,17 @@
 import { Text } from 'main.core';
 import { EventEmitter } from 'main.core.events';
-import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
-
-import { Messenger } from 'im.public';
-import { ChatAvatar, AvatarSize } from 'im.v2.component.elements.avatar';
-import { ChatButton, ButtonSize, ButtonColor, ButtonIcon, type CustomColorScheme } from 'im.v2.component.elements.button';
-import { ChatTitle } from 'im.v2.component.elements.chat-title';
-import { ChatType, RecentCallStatus, EventType } from 'im.v2.const';
-import { type ImModelCallItem, type ImModelChat } from 'im.v2.model';
-
 import { ConferenceChannel } from 'call.application.conference-channel';
-import { Analytics as CallAnalytics } from 'call.lib.analytics';
 import { CallManager } from 'call.lib.call-manager';
+import { Analytics as CallAnalytics } from 'call.lib.analytics';
+import { Messenger } from 'im.public';
+import { ChatType, RecentCallStatus, EventType } from 'im.v2.const';
+import { ChatTitle } from 'im.v2.component.elements.chat-title';
+import { ChatButton, ButtonSize, ButtonColor, ButtonIcon, type CustomColorScheme } from 'im.v2.component.elements.button';
+import { ChatAvatar, AvatarSize } from 'im.v2.component.elements.avatar';
 
 import './css/active-call.css';
+
+import type { ImModelCallItem, ImModelChat } from 'im.v2.model';
 
 // @vue/component
 export const ActiveCall = {
@@ -70,29 +68,6 @@ export const ActiveCall = {
 				return this.activeCall.state === RecentCallStatus.joined;
 			},
 		},
-	created()
-	{
-		if (this.hasJoined)
-		{
-			return;
-		}
-
-		if (this.isConference)
-		{
-			void this.getCallManager().syncActiveConferenceState(
-				this.activeCall.dialogId,
-				this.activeCall.call.uuid,
-				this.dialog.public.code,
-			);
-
-			return;
-		}
-
-		void this.getCallManager().syncActiveCallState(
-			this.activeCall.dialogId,
-			this.activeCall.call.uuid,
-		);
-	},
 	methods:
 		{
 			async onJoinClick()
@@ -106,72 +81,30 @@ export const ActiveCall = {
 					});
 
 					const hasThisActiveConference = await ConferenceChannel.getInstance().sendRequest(this.dialog.public.code);
-					if (hasThisActiveConference.some((call) => call))
+					if (hasThisActiveConference.some(call => call))
 					{
 						return;
 					}
 
-					// A conference is opened by the messenger, bypassing the call controller, so the slot has to be
-					// released here: otherwise a ringing invitation stays in it and keeps ringing on the server.
-					this.getCallManager().releaseRingingCallSlot();
-
-					void Messenger.openConference({ code: this.dialog.public.code });
-
+					Messenger.openConference({ code: this.dialog.public.code });
 					return;
 				}
 
 				const hasThisActiveCall = await this.getCallManager().sendBroadcastRequest(this.activeCall.call.uuid);
-				if (hasThisActiveCall)
+				if (hasThisActiveCall.some(call => call))
 				{
 					return;
 				}
 
 				this.getCallManager().joinCall(this.activeCall.call.id, this.activeCall.call.uuid, this.activeCall.dialogId);
 			},
-			async onBackToCallClick()
-			{
+			onBackToCallClick() {
 				if (this.isConference)
 				{
-					const hasThisActiveConference = await ConferenceChannel.getInstance().sendRequest(this.dialog.public.code);
-					if (hasThisActiveConference.some((call) => call))
-					{
-						return;
-					}
-
-					void Messenger.openConference({ code: this.dialog.public.code });
-
+					ConferenceChannel.getInstance().sendRequest(this.dialog.public.code);
 					return;
 				}
-
-				const hasThisActiveCall = await this.getCallManager().sendBroadcastRequest(this.activeCall.call.uuid);
-
-				if (hasThisActiveCall)
-				{
-					return;
-				}
-
-				if (this.dialog.type === ChatType.user)
-				{
-					new MessageBox({
-						title: this.loc('CALL_MULTI_DEVICE_DIALOG_TITLE'),
-						message: this.loc('CALL_MULTI_DEVICE_DIALOG_MESSAGE'),
-						buttons: MessageBoxButtons.OK_CANCEL,
-						okCaption: this.loc('CALL_MULTI_DEVICE_DIALOG_CONFIRM'),
-						cancelCaption: this.loc('CALL_MULTI_DEVICE_DIALOG_CANCEL'),
-						onOk: async (messageBox) => {
-							await this.getCallManager().takeOverCall(
-								this.activeCall.dialogId,
-								this.activeCall.call.uuid,
-							);
-
-							messageBox.close();
-						},
-					}).show();
-
-					return;
-				}
-
-				this.getCallManager().joinCall(this.activeCall.call.id, this.activeCall.call.uuid, this.activeCall.dialogId);
+				this.getCallManager().sendBroadcastRequest(this.activeCall.call.uuid);
 			},
 			onLeaveCallClick()
 			{
@@ -188,7 +121,7 @@ export const ActiveCall = {
 			},
 			returnToCall()
 			{
-				if (!this.hasJoined)
+				if (this.activeCall.state !== RecentCallStatus.joined)
 				{
 					return;
 				}

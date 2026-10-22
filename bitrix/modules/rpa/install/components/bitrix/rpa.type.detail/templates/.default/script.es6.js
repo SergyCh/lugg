@@ -165,7 +165,7 @@ class TypeComponent extends Component
 			{
 				fieldNames.push(field.getName());
 			});
-			Ajax.runAction('rpa.Fields.setVisibilitySettings', {
+			Ajax.runAction('rpa.fields.setVisibilitySettings', {
 				data: {
 					typeId: this.params.type.typeId,
 					fields: fieldNames,

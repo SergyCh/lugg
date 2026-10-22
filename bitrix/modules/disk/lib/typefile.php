@@ -4,7 +4,6 @@ namespace Bitrix\Disk;
 
 use Bitrix\Disk\Uf\Integration\DiskUploaderController;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Main\NotImplementedException;
 
 Loc::loadMessages(__FILE__);
 
@@ -20,11 +19,7 @@ final class TypeFile
 	const AUDIO        = 9;
 	const KNOWN        = 10;
 	const VECTOR_IMAGE = 11;
-	/**
-	 * @deprecated use TypeFile::BOARD instead
-	 */
 	const FLIPCHART    = 12;
-	const BOARD        = 12;
 
 	/**
 	 * Allowed values.
@@ -154,10 +149,6 @@ final class TypeFile
 			case 'flp':
 			case 'board':
 				return self::FLIPCHART;
-
-			case 'md':
-			case 'markdown':
-				return self::KNOWN;
 		}
 
 		return self::UNKNOWN;
@@ -201,7 +192,7 @@ final class TypeFile
 	/**
 	 * @param AttachedObject|File|string$file
 	 * @return bool
-	 * @throws NotImplementedException
+	 * @throws \Bitrix\Main\NotImplementedException
 	 */
 	public static function isImage($file): bool
 	{
@@ -347,8 +338,6 @@ final class TypeFile
 			'html' => 'text/html',
 			'htm' => 'text/html',
 			'txt' => 'text/plain',
-			'md' => 'text/markdown',
-			'markdown' => 'text/markdown',
 			'xml' => 'application/xml',
 			'pdf' => 'application/pdf',
 			'doc' => 'application/msword',

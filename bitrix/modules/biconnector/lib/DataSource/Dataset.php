@@ -141,12 +141,11 @@ abstract class Dataset
 			'FIELDS' => $this->getResultFields(),
 		];
 
-		$filter = $this->getFilter();
-		if ($filter !== null && !empty($filter->filterFields()))
+		if (!empty($this->getFilter()?->filterFields()))
 		{
-			$result['FILTER'] = $filter->datasetFilter();
+			$result['FILTER'] = $this->getFilter()->datasetFilter();
 			$result['FILTER_FIELDS'] = [];
-			foreach ($filter->filterFields() as $field)
+			foreach ($this->getFilter()->filterFields() as $field)
 			{
 				$result['FILTER_FIELDS'][$field->getCode()] =
 					$field

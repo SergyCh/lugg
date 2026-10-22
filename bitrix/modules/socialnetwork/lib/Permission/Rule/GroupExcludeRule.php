@@ -41,18 +41,9 @@ class GroupExcludeRule extends AbstractRule
 			return false;
 		}
 
-		$accessManager = $this->getAccessManager($item, $target, $this->user->getUserId());
-		if (!$accessManager->canExclude())
+		if (!$this->getAccessManager($item, $target, $this->user->getUserId())->canExclude())
 		{
-			$errors = $accessManager->getErrors();
-			if ($errors)
-			{
-				$this->controller->addErrors(...$errors);
-			}
-			else
-			{
-				$this->controller->addError(static::class, 'Access denied by permissions');
-			}
+			$this->controller->addError(static::class, 'Access denied by permissions');
 
 			return false;
 		}

@@ -2,9 +2,9 @@ import { Analytics } from 'im.v2.lib.analytics';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
 
 import { ModeButton } from './components/mode-button';
+import { ReasoningButton } from './components/reasoning-button';
 import { CopilotMcpIntegration } from './components/copilot-mcp-integration';
 import { SearchButton } from './components/search-button';
-import { AgentModeButton } from '../agent-mode-button';
 
 import '../../css/toolbar-buttons.css';
 
@@ -20,7 +20,7 @@ const DEFAULT_EXPANDED = ButtonKey.search;
 // @vue/component
 export const ToolbarButtons = {
 	name: 'ToolbarButtons',
-	components: { ModeButton, CopilotMcpIntegration, SearchButton, AgentModeButton },
+	components: { ModeButton, ReasoningButton, CopilotMcpIntegration, SearchButton },
 	props: {
 		dialogId: {
 			type: String,
@@ -34,10 +34,6 @@ export const ToolbarButtons = {
 		};
 	},
 	computed: {
-		isTempChat(): boolean
-		{
-			return this.$store.getters['copilot/chats/isTempChat'](this.dialogId);
-		},
 		expandedKey(): ?string
 		{
 			if (!this.isCompact)
@@ -68,10 +64,6 @@ export const ToolbarButtons = {
 		{
 			return FeatureManager.isFeatureAvailable(Feature.isCopilotForceSearchAvailable);
 		},
-		isAgentModeAvailable(): boolean
-		{
-			return FeatureManager.isFeatureAvailable(Feature.isAiAssistantAgentModeAvailable);
-		},
 		isReasoningEnabled(): boolean
 		{
 			return this.$store.getters['copilot/chats/isReasoningEnabled'](this.dialogId);
@@ -99,14 +91,8 @@ export const ToolbarButtons = {
 		},
 		onClearMode()
 		{
-			if (this.isTempChat)
-			{
-				return;
-			}
-
 			this.$store.dispatch('copilot/chats/toggleReasoning', this.dialogId);
 			Analytics.getInstance().copilot.onToggleReasoning(this.dialogId);
-			Analytics.getInstance().copilot.onChangeReasoning(this.dialogId);
 		},
 		getResizeObserver(): ResizeObserver
 		{
@@ -130,10 +116,6 @@ export const ToolbarButtons = {
 				v-if="isSearchAvailable"
 				:dialogId="dialogId"
 				:isExpanded="isSearchExpanded"
-			/>
-			<AgentModeButton
-				v-if="isAgentModeAvailable"
-				:dialogId="dialogId"
 			/>
 		</div>
 	`,

@@ -1,17 +1,20 @@
-import { Loc } from 'main.core';
+import { Loc, Type } from 'main.core';
+import { MessageBox } from 'ui.dialogs.messagebox';
 
-import { showConfirmDialog } from '../../helpers/show-confirm-dialog';
-
-export function showCancelDialog(onConfirm: Function, onClose: ?Function): void
+export function showCancelDialog(onConfirm: Function, onCancel: ?Function): void
 {
-	showConfirmDialog(
-		{
-			title: Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_TITLE'),
-			description: Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_DESCRIPTION'),
-			confirmCaption: Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_CONFIRM'),
-			cancelCaption: Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_CANCEL'),
-		},
+	const messageBox = MessageBox.confirm(
+		Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_DESCRIPTION'),
+		Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_TITLE'),
 		onConfirm,
-		onClose,
+		Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_CONFIRM'),
+		Type.isFunction(onCancel) ? onCancel : () => true,
+		Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_CANCEL'),
 	);
+
+	if (Type.isFunction(onCancel))
+	{
+		const popup = messageBox.getPopupWindow();
+		popup.subscribe('onClose', onCancel);
+	}
 }

@@ -19,7 +19,6 @@ $MESS["BPWFI_SLIDER_NOT_MY_PROCESS"] = "Sie zeigen den Workflow von #USER# an.";
 $MESS["BPWFI_SLIDER_NOT_MY_TASK"] = "Sie zeigen eine Aufgabe von #USER# an";
 $MESS["BPWFI_SLIDER_PROCESS"] = "Workflow";
 $MESS["BPWFI_SLIDER_STATUS"] = "Status";
-$MESS["BPWFI_SLIDER_TABS_NAV_LABEL"] = "Formularbereiche";
 $MESS["BPWFI_SLIDER_TASK"] = "Aufgabe";
 $MESS["BPWFI_SLIDER_TIMELINE_MSGVER_1"] = "Protokoll";
 $MESS["BPWFI_SLIDER_TYPE"] = "Workflow-Typ";

@@ -1,21 +1,9 @@
 <?php
 
-use Bitrix\Main\DI\ServiceLocator;
-use Bitrix\Main\Diag\LoggerFactory;
 use Bitrix\Main\Text\Emoji;
-use Bitrix\Socialnetwork\Collab\Provider\CollabProvider;
 use Bitrix\Socialnetwork\Integration;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Socialnetwork\UserToGroupTable;
-use Bitrix\Socialnetwork\V2\Feature;
-use Bitrix\Socialnetwork\V2\Internal\DI\Container;
-use Bitrix\Socialnetwork\V2\Internal\Entity\Notification\NotificationType;
-use Bitrix\Socialnetwork\V2\Internal\Integration\Im\Service\ChatMessageSender;
-use Bitrix\Socialnetwork\V2\Internal\Integration\Im\Service\LogImMessageLinkService;
-use Bitrix\Socialnetwork\V2\Internal\Integration\Im\Service\Message\NotifyLiveFeedPostAdd;
-use Bitrix\Socialnetwork\V2\Internal\Service\Notification\CounterDecision;
-use Bitrix\Socialnetwork\V2\Internal\Service\Notification\CounterPolicyResolver;
-use Bitrix\Socialnetwork\V2\Internal\Service\UserService;
 
 class CAllSocNetSubscription
 {
@@ -254,7 +242,19 @@ class CAllSocNetSubscription
 			);
 			$chatUrl = $tmp["URLS"]["URL"];
 
-			$sendChatIds = [];
+			$chatMessageFields = array(
+				"MESSAGE" => str_replace(
+					array("#URL#", "#url#"),
+					$chatUrl,
+					$arFields["MESSAGE_CHAT"]
+				),
+			);
+
+			if (intval($arFields["FROM_USER_ID"]) > 0)
+			{
+				$chatMessageFields["FROM_USER_ID"] = intval($arFields["FROM_USER_ID"]);
+			}
+
 			foreach($chatData as $groupId => $chatId)
 			{
 				// don't send message to chat if it's unavailable for all members
@@ -266,23 +266,12 @@ class CAllSocNetSubscription
 					continue;
 				}
 
-				$sendChatIds[(int)$groupId] = $chatId;
+				CIMChat::addMessage(array_merge(
+					$chatMessageFields, array(
+						"TO_CHAT_ID" => $chatId
+					)
+				));
 			}
-
-			if (
-				$sendChatIds
-				&& isset($arFields['MESSAGE_CHAT_TYPE'])
-				&& $arFields['MESSAGE_CHAT_TYPE'] === 'GROUP_BLOG_POST'
-			)
-			{
-				self::makeGroupBlogPostNotifySender($arFields, $chatUrl, $sendChatIds);
-			}
-			else
-			{
-				self::makeGroupNotifySender($arFields, $chatUrl, $sendChatIds);
-			}
-
-			unset($sendChatIds);
 		}
 
 		// if all groups processed by chats
@@ -599,138 +588,5 @@ class CAllSocNetSubscription
 		$userId = intval($fields['USER_ID']);
 
 		return self::set($userId, "SG".$groupId, ($fields['MUTE'] ? "N" : "Y"));
-	}
-
-	private static function makeGroupBlogPostNotifySender(array $arFields, string $chatUrl, array $chatIds): void
-	{
-		$user = null;
-		$locator = ServiceLocator::getInstance();
-
-		$userId = (int)($arFields['FROM_USER_ID'] ?? 0);
-		if ($userId > 0)
-		{
-			$userService = $locator->get(UserService::class);
-			$userCollection = $userService->getUsers([$userId]);
-			$user = $userCollection->isEmpty()
-				? null
-				: $userCollection->getFirstEntity();
-		}
-
-		$logId = (int)($arFields['LOG_ID'] ?? 0);
-
-		$message = new NotifyLiveFeedPostAdd(
-			contextUser: $user,
-			url: $chatUrl,
-			logId: $logId,
-		);
-
-		$messageSender = $locator->get(ChatMessageSender::class);
-
-		try
-		{
-			$counterPolicyResolver = Container::getInstance()->get(CounterPolicyResolver::class);
-		}
-		catch (\Throwable)
-		{
-			$counterPolicyResolver = null;
-		}
-
-		$linkAllowed = $logId > 0 && Feature::isNewProjectsOn();
-
-		foreach ($chatIds as $groupId => $chatId)
-		{
-			$silent = $counterPolicyResolver !== null
-				&& self::shouldSuppressFeedCounter((int)$groupId, $counterPolicyResolver);
-
-			$messageId = $messageSender->sendMessage((int)$chatId, $message, $silent);
-
-			if (
-				$linkAllowed
-				&& $messageId !== null
-				&& $messageId > 0
-			)
-			{
-				self::linkLogToImMessage($logId, $messageId, (int)$chatId, (int)$groupId);
-			}
-		}
-	}
-
-	private static function shouldSuppressFeedCounter(
-		int $projectId,
-		CounterPolicyResolver $counterPolicyResolver,
-	): bool
-	{
-		if ($projectId <= 0)
-		{
-			return false;
-		}
-
-		try
-		{
-			$decision = $counterPolicyResolver->resolveById(NotificationType::ContentFeedPost->value, $projectId);
-
-			return $decision === CounterDecision::CounterOff;
-		}
-		catch (\Throwable)
-		{
-			return false;
-		}
-	}
-
-	private static function linkLogToImMessage(int $logId, int $imMessageId, int $imChatId, int $groupId): void
-	{
-		try
-		{
-			if (!CollabProvider::getInstance()->isCollab($groupId))
-			{
-				return;
-			}
-
-			ServiceLocator::getInstance()
-				->get(LogImMessageLinkService::class)
-				->link($logId, $imMessageId, $imChatId, $groupId)
-			;
-		}
-		catch (\Throwable $e)
-		{
-			// best-effort: counter desync is fixed by backfill, don't fail the message send
-			(new LoggerFactory())
-				->createById('socialnetwork.integration.im.log_link')
-				?->error('Failed to link livefeed post with chat system message: {message}', [
-					'message' => $e->getMessage(),
-					'logId' => $logId,
-					'imMessageId' => $imMessageId,
-					'imChatId' => $imChatId,
-					'groupId' => $groupId,
-				])
-			;
-		}
-	}
-
-	private static function makeGroupNotifySender(array $arFields, string $chatUrl, array $chatIds): void
-	{
-		$chatMessageFields = [
-			'MESSAGE' => str_replace(
-				['#URL#', '#url#'],
-				$chatUrl,
-				$arFields['MESSAGE_CHAT'],
-			),
-		];
-
-		$userId = (int)$arFields['FROM_USER_ID'];
-		if ($userId > 0)
-		{
-			$chatMessageFields['FROM_USER_ID'] = $userId;
-		}
-
-		foreach ($chatIds as $chatId)
-		{
-			CIMChat::addMessage(
-				array_merge(
-					$chatMessageFields,
-					['TO_CHAT_ID' => (int)$chatId],
-				),
-			);
-		}
 	}
 }

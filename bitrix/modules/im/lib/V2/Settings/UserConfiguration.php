@@ -2,15 +2,16 @@
 
 namespace Bitrix\Im\V2\Settings;
 
+use Bitrix\Im\Common;
 use Bitrix\Im\Configuration\Configuration;
 use Bitrix\Im\Configuration\General;
-use Bitrix\Im\Configuration\Manager;
 use Bitrix\Im\Model\OptionUserTable;
 use Bitrix\Im\Recent;
-use Bitrix\Im\V2\Analytics\SettingsAnalytics;
 use Bitrix\Im\V2\Result;
 use Bitrix\Im\V2\Settings\Preset\Preset;
 use Bitrix\Im\V2\Settings\Preset\PresetError;
+use Bitrix\Pull\Event;
+use CModule;
 
 class UserConfiguration
 {
@@ -90,11 +91,6 @@ class UserConfiguration
 			: null
 		;
 
-		$mainReactionBeforeUpdate = ($settingsConfiguration['name'] === Entity\General::DEFAULT_REACTION)
-			? ($this->getGeneralSettings()[Entity\General::DEFAULT_REACTION] ?? null)
-			: null
-		;
-
 		if (!$this->generalPreset->isPersonal($this->userId))
 		{
 			$personalPreset = Preset::getPersonal($this->userId);
@@ -115,12 +111,7 @@ class UserConfiguration
 		}
 
 		$this->generalPreset->general->updateSetting($settingsConfiguration);
-		Manager::sendPullGeneralSettingsUpdate(
-			$this->userId,
-			[$settingsConfiguration['name'] => $settingsConfiguration['value']]
-		);
 		$this->perfomSideEffect($settingsConfiguration, $settingsBeforeUpdate);
-		$this->sendMainReactionAnalytics($settingsConfiguration, $mainReactionBeforeUpdate);
 
 		if (!$this->generalPreset->general->shouldUpdateSimpleNotifySettings($settingsConfiguration))
 		{
@@ -207,36 +198,12 @@ class UserConfiguration
 	protected function perfomSideEffect(array $settingConfiguration, ?array $settingsBeforeUpdate)
 	{
 		$this->updateUserSearch($settingConfiguration);
+		$this->openDesktopFromPanel($settingConfiguration);
 
 		if (isset($settingsBeforeUpdate))
 		{
 			$this->updatePinSortCost($settingConfiguration, $settingsBeforeUpdate);
 		}
-	}
-
-	/**
-	 * Fires the analytics event once per actual main-reaction change. All entry points
-	 * (message picker, settings; web and mobile) write through this method, so a single
-	 * point covers them without double-counting the cross-device settingsUpdate pull.
-	 */
-	private function sendMainReactionAnalytics(array $settingsConfiguration, ?string $reactionBeforeUpdate): void
-	{
-		if ($settingsConfiguration['name'] !== Entity\General::DEFAULT_REACTION)
-		{
-			return;
-		}
-
-		// Compare against the persisted (normalized) value, exactly as the write path stores it.
-		$persistedReaction = General::checkingValues(
-			[Entity\General::DEFAULT_REACTION => $settingsConfiguration['value']]
-		)[Entity\General::DEFAULT_REACTION] ?? null;
-
-		if ($persistedReaction === null || $persistedReaction === $reactionBeforeUpdate)
-		{
-			return;
-		}
-
-		(new SettingsAnalytics())->addSetMainReaction((int)$this->userId, (string)$persistedReaction);
 	}
 
 	private function updateUserSearch(array $settingsConfiguration): void
@@ -290,6 +257,25 @@ class UserConfiguration
 		}
 
 		CacheManager::getUserCache($this->userId)->clearCache();
+	}
+
+	private function openDesktopFromPanel(array $settingsConfiguration): void
+	{
+		if (
+			$settingsConfiguration['name'] === Entity\General::OPEN_DESKTOP_FROM_PANEL
+			&& CModule::IncludeModule('pull')
+		)
+		{
+			Event::add($this->userId, [
+				'module_id' => 'im',
+				'command' => 'settingsUpdate',
+				'expiry' => 5,
+				'params' => [
+					'openDesktopFromPanel' => $settingsConfiguration['value'],
+				],
+				'extra' => Common::getPullExtra()
+			]);
+		}
 	}
 
 	public function checkIsPersonalGeneralPreset(): bool

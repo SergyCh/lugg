@@ -101,7 +101,8 @@ jn.define('call/callList/utils', (require, exports, module) => {
 			return '';
 		}
 
-		if (isBlankAvatarPath(input))
+		const lower = input.toLowerCase();
+		if (lower.endsWith('blank.gif') || lower.endsWith('blank.svg'))
 		{
 			return '';
 		}
@@ -121,48 +122,6 @@ jn.define('call/callList/utils', (require, exports, module) => {
 			);
 
 		return path.split(' ').join('%20');
-	}
-
-	function isBlankAvatarPath(rawAvatar)
-	{
-		const input = String(rawAvatar || '').trim();
-		if (!input)
-		{
-			return true;
-		}
-
-		const normalizedPath = input.toLowerCase();
-
-		const fileName = normalizedPath.split('/').pop();
-
-		return fileName === 'blank.gif' || fileName === 'blank.svg';
-	}
-
-	function getFirstLetters(text)
-	{
-		const words = String(text || '')
-			.replaceAll(',', ' ')
-			.split(' ')
-			.map((word) => word.trim())
-			.filter(Boolean);
-
-		if (words.length === 0)
-		{
-			return '';
-		}
-
-		if (words.length === 1)
-		{
-			return words[0]
-				.slice(0, 2)
-				.toUpperCase();
-		}
-
-		return words
-			.slice(0, 2)
-			.map((word) => word.charAt(0))
-			.join('')
-			.toUpperCase();
 	}
 
 	async function searchUsers(query, options = {})
@@ -239,9 +198,7 @@ jn.define('call/callList/utils', (require, exports, module) => {
 		formatDuration,
 		formatTime,
 		restCall,
-		isBlankAvatarPath,
 		normalizeUserAvatarPath,
-		getFirstLetters,
 		searchUsers,
 	};
 });

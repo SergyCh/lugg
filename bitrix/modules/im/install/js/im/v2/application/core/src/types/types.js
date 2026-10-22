@@ -1,14 +1,13 @@
-import { type RawSettings } from 'im.v2.const';
-import {
-	type ImModelUser,
-	type ImModelAnchor,
-	type ImModelCallItem,
-	type ImModelTariffRestrictions,
-	type ImModelCopilotAIModel,
-	type ImModelCounter,
-	type ImModelFolder,
+import type { RawSettings } from 'im.v2.const';
+import type {
+	ImModelUser,
+	ImModelAnchor,
+	ImModelCallItem,
+	ImModelTariffRestrictions,
+	ImModelCopilotAIModel,
+	ImModelCounter,
 } from 'im.v2.model';
-import { type RawUser } from 'im.v2.provider.pull';
+import type { RawUser } from 'im.v2.provider.pull';
 
 export type ApplicationData = {
 	isCurrentUserAdmin: boolean,
@@ -21,20 +20,9 @@ export type ApplicationData = {
 	copilot: {
 		availableEngines: ImModelCopilotAIModel[],
 		botName: string,
-		agentName: string,
 	},
 	counters: ImModelCounter[],
 	notificationCounter: number,
-	folders: ImModelFolder[],
-	folderLimits: FolderLimits,
-	isGuestWelcome?: boolean,
-	videoCallsTermsUrl?: string,
-};
-
-export type FolderLimits = {
-	maxFolders: number,
-	maxChatsPerFolder: number,
-	maxTitleLength: number,
 };
 
 export type PreloadedEntityType = {

@@ -203,9 +203,12 @@ export default class SplitButton extends Button
 	/**
 	 * @protected
 	 */
-	handleMenuShow(): void
+	handleMenuClick(event: MouseEvent): void
 	{
-		this.getMenuButton().setActive(true);
+		this.getMenuWindow().show();
+
+		const isActive = this.getMenuWindow().getPopupWindow().isShown();
+		this.getMenuButton().setActive(isActive);
 	}
 
 	/**
@@ -213,11 +216,7 @@ export default class SplitButton extends Button
 	 */
 	handleMenuClose(): void
 	{
-		// a system menu resets only the state it has set itself, a legacy one resets it as it always did
-		if (!this.hasSystemMenu() || this.getMenuButton().isActive())
-		{
-			this.getMenuButton().setActive(false);
-		}
+		this.getMenuButton().setActive(false);
 	}
 
 	/**

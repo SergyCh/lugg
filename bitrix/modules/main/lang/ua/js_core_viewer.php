@@ -48,7 +48,6 @@ $MESS["JS_CORE_VIEWER_IFRAME_UPLOAD_NEW_VERSION_IN_COMMENT_M"] = "Заванта
 $MESS["JS_CORE_VIEWER_NOW_CREATING_IN_SERVICE"] = "Створення документа в #SERVICE#";
 $MESS["JS_CORE_VIEWER_NOW_DOWNLOAD_FROM_SERVICE"] = "Завантаження документа з #SERVICE#";
 $MESS["JS_CORE_VIEWER_NOW_EDITING_IN_SERVICE"] = "Редагування в #SERVICE#";
-$MESS["JS_CORE_VIEWER_OPEN"] = "Відкрити";
 $MESS["JS_CORE_VIEWER_OPEN_PDF_PREVIEW"] = "Переглянути pdf-версію файлу";
 $MESS["JS_CORE_VIEWER_OPEN_WITH_GVIEWER"] = "Відкрити файл в Google перегляду";
 $MESS["JS_CORE_VIEWER_SAVE"] = "Зберегти";

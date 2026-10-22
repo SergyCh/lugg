@@ -1,5 +1,5 @@
 <?php
-$MESS["SENDER_TEMPLATE_LIST_BTN_ADD"] = "Үлгілерді құру";
+$MESS["SENDER_TEMPLATE_LIST_BTN_ADD"] = "Қалыпты құру";
 $MESS["SENDER_TEMPLATE_LIST_BTN_COPY"] = "Көшіру";
 $MESS["SENDER_TEMPLATE_LIST_BTN_COPY_TITLE"] = "Көшіру";
 $MESS["SENDER_TEMPLATE_LIST_BTN_EDIT"] = "Редакциялау";

@@ -1,6 +1,6 @@
 <?php
 $MESS["INTRANET_USERPROFILE_ACTION_REFUSE"] = "Rechazar";
-$MESS["INTRANET_USER_FIILDS_SETTINGS"] = "Configuración de visualización de campos";
+$MESS["INTRANET_USER_FIILDS_SETTINGS"] = "Налаштування відображення полів";
 $MESS["INTRANET_USER_PROFILE_ACTION_CONFIRM"] = "Confirmar el inicio de sesión";
 $MESS["INTRANET_USER_PROFILE_ADDITIONAL_INFO"] = "Información adicional";
 $MESS["INTRANET_USER_PROFILE_ADD_PHOTO"] = "Cambiar fotografía";

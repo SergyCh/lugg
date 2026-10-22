@@ -4,7 +4,6 @@ import { Loader } from 'main.loader';
 import { Messenger } from 'im.public';
 import { DashboardManager } from 'biconnector.apache-superset-dashboard-manager';
 import { ApacheSupersetAnalytics } from 'biconnector.apache-superset-analytics';
-import { resolveErrorHtml } from 'biconnector.error-message';
 import { VendorBlock } from './blocks/vendor';
 import { ViewsBlock } from './blocks/views';
 import { ButtonsBlock, MoreMenu } from './blocks/buttons';
@@ -106,7 +105,7 @@ export class InfoInstance
 					c_element: 'context_menu',
 					status: 'error',
 				});
-				this.renderError(this.getErrorHtml(response));
+				this.renderError(this.getErrorMessage(response));
 			})
 		;
 	}
@@ -319,7 +318,7 @@ export class InfoInstance
 		this.appNode.innerHTML = this.getDashboardMarkup(dashboard);
 	}
 
-	renderError(messageHtml: string): void
+	renderError(message: string): void
 	{
 		if (!Type.isDomNode(this.appNode))
 		{
@@ -328,6 +327,11 @@ export class InfoInstance
 
 		this.destroyGalleryBlocks();
 
+		const safeMessage = Type.isStringFilled(message)
+			? Text.encode(message)
+			: Text.encode(this.getMessage('BICONNECTOR_APACHESUPERSET_DASHBOARD_DETAIL_INFO_LOAD_ERROR'))
+		;
+
 		this.appNode.innerHTML = `
 			<section class="report">
 				<div class="report__row">
@@ -335,21 +339,32 @@ export class InfoInstance
 						<div class="report__description-title">
 							${Text.encode(this.getMessage('BICONNECTOR_APACHESUPERSET_DASHBOARD_DETAIL_INFO_DESCRIPTION_TITLE'))}
 						</div>
-						<div class="report__description-content">${messageHtml}</div>
+						<div class="report__description-content">${safeMessage}</div>
 					</div>
 				</div>
 			</section>
 		`;
 	}
 
-	getErrorHtml(response: Object, fallbackMessage: string = ''): string
+	getErrorMessage(response: Object, fallbackMessage: string = ''): string
 	{
 		const defaultMessage = Type.isStringFilled(fallbackMessage)
 			? fallbackMessage
 			: this.getMessage('BICONNECTOR_APACHESUPERSET_DASHBOARD_DETAIL_INFO_LOAD_ERROR')
 		;
 
-		return resolveErrorHtml(response, defaultMessage);
+		if (response instanceof Error && Type.isStringFilled(response.message))
+		{
+			return response.message;
+		}
+
+		const firstError = response?.errors?.[0];
+		if (Type.isStringFilled(firstError?.message))
+		{
+			return firstError.message;
+		}
+
+		return defaultMessage;
 	}
 
 	bindDynamicElements(): void
@@ -593,7 +608,7 @@ export class InfoInstance
 					status: 'error',
 				});
 				BX.UI.Notification.Center.notify({
-					content: this.getErrorHtml(response, fallbackMessage),
+					content: Text.encode(this.getErrorMessage(response, fallbackMessage)),
 				});
 				finishRequest();
 			})

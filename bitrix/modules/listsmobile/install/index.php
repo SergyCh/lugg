@@ -1,5 +1,6 @@
 <?php
 
+use Bitrix\Main\EventManager;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
 
@@ -12,7 +13,8 @@ class ListsMobile extends CModule
 	public $MODULE_VERSION_DATE;
 	public $MODULE_NAME;
 	public $MODULE_DESCRIPTION;
-	public array $errors = [];
+
+	private $workspaceClass = \Bitrix\ListsMobile\Workspace::class;
 
 	public function __construct()
 	{
@@ -33,32 +35,32 @@ class ListsMobile extends CModule
 	{
 		ModuleManager::registerModule($this->MODULE_ID);
 
-		$migrationResult = $this->installMigrations();
-		if (!$migrationResult->isSuccess())
-		{
-			$this->errors = $migrationResult->getErrorMessages();
+		$eventManager = EventManager::getInstance();
 
-			return false;
-		}
+		$eventManager->registerEventHandler(
+			'mobileapp',
+			'onJNComponentWorkspaceGet',
+			$this->MODULE_ID,
+			$this->workspaceClass,
+			'getPath'
+		);
 
 		return true;
 	}
 
 	public function uninstallDB($arParams = [])
 	{
-		$dropTables = false;
+		$eventManager = EventManager::getInstance();
 
-		$migrationResult = $this->uninstallMigrations($dropTables);
-		if (!$migrationResult->isSuccess())
-		{
-			$this->errors = $migrationResult->getErrorMessages();
-
-			return false;
-		}
+		$eventManager->unRegisterEventHandler(
+			'mobileapp',
+			'onJNComponentWorkspaceGet',
+			$this->MODULE_ID,
+			$this->workspaceClass,
+			'getPath'
+		);
 
 		ModuleManager::unRegisterModule($this->MODULE_ID);
-
-		return true;
 	}
 
 	public function installFiles()

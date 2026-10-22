@@ -3,8 +3,6 @@ import type { DiagramNewConnection, DiagramAddConnection } from 'ui.block-diagra
 
 const AUX = 'aux';
 
-const OUTPUT_SIDE_PORT_TYPES = new Set([PORT_TYPES.output, PORT_TYPES.outputRelation]);
-
 export function normalyzeInputOutputConnection(newConnection: DiagramNewConnection): DiagramAddConnection
 {
 	const {
@@ -16,7 +14,7 @@ export function normalyzeInputOutputConnection(newConnection: DiagramNewConnecti
 		targetPortId,
 	} = newConnection;
 
-	if (OUTPUT_SIDE_PORT_TYPES.has(sourcePort.type))
+	if (sourcePort.type === PORT_TYPES.output)
 	{
 		return {
 			id,

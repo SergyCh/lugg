@@ -1,0 +1,2 @@
+<?php
+$MESS["M_CRM_CATEGORY_LIST_DEFAULT_CATEGORY_NAME2"] = "Talian paip baru";

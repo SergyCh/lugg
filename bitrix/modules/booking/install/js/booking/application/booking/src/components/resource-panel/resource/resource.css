@@ -1,7 +1,7 @@
 .booking-booking-header-resource {
 	min-width: calc(280px * var(--zoom));
 	max-width: calc(280px* var(--zoom));
-	min-height: var(--booking-cell-height);
+	min-height: var(--booking-resource-item-height);
 	background: var(--ui-color-background-primary);
 	border-right: 1px solid var(--ui-color-base-10);
 	padding: calc(13px * var(--half-zoom)) calc(10px * var(--half-zoom));
@@ -63,34 +63,20 @@
 }
 
 .booking-resource-menu-popup .menu-popup-item.--lock .menu-popup-item-icon {
-	background: url("./images/lock.svg") no-repeat center 1px;
+	background: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5IiBoZWlnaHQ9IjEyIj48cGF0aCBmaWxsPSIjZDVkN2RiIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik03Ljk1MiA1SDl2N0gwVjVoMS4wNTJWMy40MTJhMy40NTIgMy40NTIgMCAwMTYuOSAwVjV6bS0uOTU2IDBsLjAxMi0xLjU4OEEyLjcgMi43IDAgMDA0LjUuOTNhMi43IDIuNyAwIDAwLTIuNTA4IDIuNDgyTDIuMDA1IDVoNC45OTF6TTUuMDIgOC44Nzl2MS4yODdIMy45ODFWOC44NzlhLjgxLjgxIDAgMDEtLjMwNi0uNjM0LjgyNS44MjUgMCAxMTEuNjUgMCAuODEuODEgMCAwMS0uMzA2LjYzNHoiLz48L3N2Zz4=) no-repeat center 1px;
 }
 
 /* region week-mode */
 .booking-booking__base-component.--week-mode .booking-booking-header-resource {
-	min-width: var(--booking-left-panel-width);
-	max-width: var(--booking-left-panel-width);
-	padding: 13px 10px;
+	min-width: var(--left-panel-width);
+	max-width: var(--left-panel-width);
 	border-right: 1px solid var(--ui-color-base-10);
 	border-bottom: 1px solid var(--ui-color-base-10);
-}
-
-.booking-booking__base-component.--week-mode .booking-booking-header-resource-title {
-	margin-right: 8px;
 }
 
 .booking-booking__base-component.--week-mode .booking-booking-header-resource-meta {
 	flex-direction: column-reverse;
 	align-items: flex-end;
-	gap: 8px;
-}
-
-.booking-booking__base-component.--week-mode .booking-booking-header-resource-name {
-	font-size: var(--ui-font-size-lg);
-}
-
-.booking-booking__base-component.--week-mode .booking-booking-header-resource-type {
-	font-size: var(--ui-font-size-3xs);
 }
 
 .booking-booking-header-resource-meta-row {

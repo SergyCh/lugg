@@ -1,0 +1,27 @@
+<?php
+$MESS["TASKS_SCRUM_BUTTON_TEXT_REMOVE"] = "Hapus";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE"] = "Adakah anda pasti anda mahu menghapuskan jenis?";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE_NEW"] = "Adakah anda pasti anda mahu memadamkan senarai semakan <b>#name#<b>?";
+$MESS["TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TYPE_TITLE"] = "Padamkan senarai semakan";
+$MESS["TASKS_SCRUM_CREATE_TYPE"] = "Cipta jenis";
+$MESS["TASKS_SCRUM_CREATE_TYPE_PROMPT"] = "Cipta jenis tugas baru";
+$MESS["TASKS_SCRUM_DOD_BTN_CREATE_TYPE"] = "Tambah";
+$MESS["TASKS_SCRUM_DOD_BTN_EDIT_TYPE"] = "Nama semula";
+$MESS["TASKS_SCRUM_DOD_BTN_REMOVE_TYPE"] = "Hapus";
+$MESS["TASKS_SCRUM_DOD_BTN_SAVE"] = "Simpan";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_COMPLETE_BUTTON_TEXT"] = "Tutup tugas";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_SAVE_BUTTON_TEXT"] = "Simpan";
+$MESS["TASKS_SCRUM_DOD_CONFIRM_TEXT_COMPLETE"] = "Adakah anda mahu menutup tugas sebagai selesai atau simpan Definisi Selesai?";
+$MESS["TASKS_SCRUM_DOD_INFO_TEXT"] = "Semua item dalam Definisi Selesai perlu diselesaikan untuk menyelesaikan tugas";
+$MESS["TASKS_SCRUM_DOD_LABEL_EMPTY"] = "Definisi Selesai perlu <span>ditetapkan</span> ";
+$MESS["TASKS_SCRUM_DOD_LABEL_TYPES"] = "Jenis tugas";
+$MESS["TASKS_SCRUM_DOD_LABEL_USER_SELECTOR"] = "Minta untuk DoD:";
+$MESS["TASKS_SCRUM_DOD_OPTIONS_REQUIRED_LABEL"] = "Item-item ini perlu dilengkapkan";
+$MESS["TASKS_SCRUM_DOD_POPUP_EMPTY_NAME"] = "Masukkan nama";
+$MESS["TASKS_SCRUM_DOD_POPUP_INPUT_PLACEHOLDER"] = "Nama";
+$MESS["TASKS_SCRUM_DOD_POPUP_TITLE_CREATE"] = "Cipta senarai semakan";
+$MESS["TASKS_SCRUM_DOD_POPUP_TITLE_EDIT"] = "Namakan semula senarai semakan";
+$MESS["TASKS_SCRUM_DOD_SAVE_SETTINGS_NOTIFY"] = "Tetapan telah disimpan.";
+$MESS["TASKS_SCRUM_DOD_TITLE"] = "Definisi Selesai";
+$MESS["TASKS_SCRUM_DOD_TOOLBAR_SETTINGS"] = "Tetapkan";
+$MESS["TSD_ERROR_POPUP_TITLE"] = "Itu suatu ralat.";

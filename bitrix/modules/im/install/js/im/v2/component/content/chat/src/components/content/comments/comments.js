@@ -1,15 +1,15 @@
 import { BaseChatContent } from 'im.v2.component.content.elements';
 
-import { ChannelSubscribeBar } from '../channel/components/subscribe-bar';
 import { CommentsHeader } from './components/header';
 import { CommentsDialog } from './components/dialog';
 import { CommentsTextarea } from './components/textarea';
+import { JoinPanel } from './components/join-panel';
 
 import './css/comments-content.css';
 
 export const CommentsContent = {
 	name: 'CommentsContent',
-	components: { BaseChatContent, CommentsHeader, CommentsDialog, CommentsTextarea, ChannelSubscribeBar },
+	components: { BaseChatContent, CommentsHeader, CommentsDialog, CommentsTextarea, JoinPanel },
 	props:
 	{
 		dialogId: {
@@ -30,10 +30,10 @@ export const CommentsContent = {
 				<CommentsDialog :dialogId="dialogId" :key="dialogId" />
 			</template>
 			<template #join-panel>
-				<ChannelSubscribeBar :dialogId="dialogId" :key="dialogId" />
+				<JoinPanel :dialogId="dialogId" />
 			</template>
-			<template #textarea>
-				<CommentsTextarea :dialogId="dialogId" :key="dialogId" />
+			<template #textarea="{ onTextareaMount }">
+				<CommentsTextarea :dialogId="dialogId" :key="dialogId" @mounted="onTextareaMount" />
 			</template>
 		</BaseChatContent>
 	`,

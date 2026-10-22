@@ -3,7 +3,7 @@ import { sendData } from 'ui.analytics';
 import { Core } from 'im.v2.application.core';
 
 import { AnalyticsEvent, AnalyticsTool, MessagePinsTypes } from '../const';
-import { getCategoryByChat } from '../helpers/get-category-by-chat-type';
+import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
 import { getChatType } from '../helpers/get-chat-type';
 
 import type { ImModelChat } from 'im.v2.model';
@@ -28,7 +28,7 @@ export class MessagePins
 
 		const params = {
 			tool: AnalyticsTool.im,
-			category: getCategoryByChat(chat),
+			category: getCategoryByChatType(chat.type),
 			p1: `chatType_${getChatType(chat)}`,
 			...this.#getEventSpecificParams(eventParams.event, chat.chatId),
 			...eventParams,

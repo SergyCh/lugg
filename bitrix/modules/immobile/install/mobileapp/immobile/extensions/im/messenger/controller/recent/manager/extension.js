@@ -103,8 +103,6 @@ jn.define('im/messenger/controller/recent/manager', (require, exports, module) =
 
 			this.emit(EventType.recentManager.resumeController, recentId, controller, ROOT_PARENT_CHAT_ID);
 
-			controller?.reactivate();
-
 			return controller;
 		}
 
@@ -294,38 +292,6 @@ jn.define('im/messenger/controller/recent/manager', (require, exports, module) =
 				for (const controller of sessionControllers.values())
 				{
 					controller.markAsInactive(mode);
-				}
-			}
-		}
-
-		/**
-		 * @desc Drops the cache snapshots of every list this manager knows. The snapshots live in
-		 * their own storage, so a wipe of the local database leaves them behind and the next start
-		 * shows chats of a database that no longer exists.
-		 */
-		invalidateSnapshots()
-		{
-			const invalidate = (controller) => {
-				try
-				{
-					controller.locator?.get('quick-recent')?.invalidateSnapshot();
-				}
-				catch (error)
-				{
-					logger.error('invalidateSnapshots: controller error', error);
-				}
-			};
-
-			for (const controller of this.controllerCollection.values())
-			{
-				invalidate(controller);
-			}
-
-			for (const sessionControllers of this.#nestedControllersMap.values())
-			{
-				for (const controller of sessionControllers.values())
-				{
-					invalidate(controller);
 				}
 			}
 		}

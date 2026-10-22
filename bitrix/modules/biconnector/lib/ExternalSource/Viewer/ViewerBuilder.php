@@ -72,7 +72,7 @@ final class ViewerBuilder
 			$settings = $this->settings;
 			$settings['dataset'] = $this->externalTableData;
 			$provider
-				->setSourceId($this->sourceId ?? 0)
+				->setSourceId($this->sourceId)
 				->setSettings($settings)
 			;
 		}
@@ -83,21 +83,20 @@ final class ViewerBuilder
 			$settings = $this->settings;
 			$settings['dataset'] = $this->externalTableData;
 			$provider
-				->setSourceId($this->sourceId ?? 0)
+				->setSourceId($this->sourceId)
 				->setSettings($settings)
 			;
 		}
 		if (
 			$this->type === BIConnector\ExternalSource\Type::Mysql
 			|| $this->type === BIConnector\ExternalSource\Type::Pgsql
-			|| $this->type === BIConnector\ExternalSource\Type::Clickhouse
 		)
 		{
 			$provider = new Provider\ExternalSql($this->type);
 			$settings = $this->settings;
 			$settings['dataset'] = $this->externalTableData;
 			$provider
-				->setSourceId($this->sourceId ?? 0)
+				->setSourceId($this->sourceId)
 				->setSettings($settings)
 			;
 		}

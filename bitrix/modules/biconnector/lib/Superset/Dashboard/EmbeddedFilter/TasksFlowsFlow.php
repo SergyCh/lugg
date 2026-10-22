@@ -2,11 +2,10 @@
 
 namespace Bitrix\BIConnector\Superset\Dashboard\EmbeddedFilter;
 
-use Bitrix\BIConnector\Public\Provider\ScopeAccessibleValueProvider;
-use Bitrix\BIConnector\Superset\Dashboard\UrlParameter\Parameter;
-use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Loader;
-use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Main\Engine\CurrentUser;
+use Bitrix\Tasks\Flow\Provider\FlowProvider;
+use Bitrix\Tasks\Flow\Provider\Query\ExpandedFlowQuery;
 
 class TasksFlowsFlow extends PresetFilter
 {
@@ -47,7 +46,7 @@ class TasksFlowsFlow extends PresetFilter
 			return $presetValueCollection;
 		}
 
-		$userId = (int)CurrentUser::get()->getId();
+		$userId = CurrentUser::get()->getId();
 		if (!$userId)
 		{
 			return new PresetValueCollection();
@@ -55,16 +54,22 @@ class TasksFlowsFlow extends PresetFilter
 
 		$presetValueCollection = new PresetValueCollection();
 
-		/** @var ScopeAccessibleValueProvider $valueProvider */
-		$valueProvider = ServiceLocator::getInstance()->get('biconnector.provider.scopeAccessibleValue');
-		$values = $valueProvider->getList(Parameter::TasksFlowsFlowId, $userId, limit: 0);
-		foreach ($values as $value)
+		$provider = new FlowProvider();
+		$query = new ExpandedFlowQuery($userId);
+		$query
+			->setSelect(['ID', 'NAME'])
+			->setOrderBy(['ID' => 'ASC'])
+		;
+
+		$flows = $provider->getList($query);
+
+		foreach ($flows as $flow)
 		{
 			$presetValueCollection->set(
-				$value['id'],
+				$flow->getId(),
 				new PresetValue(
-					value: $value['id'],
-					label: sprintf('[%d] %s', $value['id'], $value['name']),
+					value: $flow->getId(),
+					label: sprintf('[%d] %s', $flow->getId(), $flow->getName()),
 				),
 			);
 		}

@@ -1,5 +1,4 @@
-import { Type } from 'main.core';
-import { EventEmitter, BaseEvent } from 'main.core.events';
+import { EventEmitter } from 'main.core.events';
 
 import { TextXs } from 'ui.system.typography.vue';
 import { BLine } from 'ui.system.skeleton.vue';
@@ -9,10 +8,6 @@ import 'ui.icon-set.outline';
 import { Endpoint, EventName } from 'tasks.v2.const';
 import { apiClient } from 'tasks.v2.lib.api-client';
 import { idUtils } from 'tasks.v2.lib.id-utils';
-import { taskService } from 'tasks.v2.provider.service.task-service';
-import { FieldList } from 'tasks.v2.component.elements.field-list';
-import { FieldHoverButton } from 'tasks.v2.component.elements.field-hover-button';
-import type { AppField } from 'tasks.v2.application.task-card';
 import type { TaskModel } from 'tasks.v2.model.tasks';
 
 import { replicationMeta } from './replication-meta';
@@ -28,8 +23,6 @@ export const Replication = {
 		BLine,
 		BIcon,
 		TextXs,
-		FieldList,
-		FieldHoverButton,
 		ReplicationContent,
 		ReplicationSheet,
 		ReplicationHistorySheets,
@@ -67,7 +60,6 @@ export const Replication = {
 		return {
 			logCount: null,
 			isLoading: true,
-			isHovered: false,
 		};
 	},
 	computed: {
@@ -79,58 +71,21 @@ export const Replication = {
 		},
 		readonly(): boolean
 		{
-			return !this.task.rights.edit;
-		},
-		replicateParams(): ?Object
-		{
-			return this.task.replicateParams;
-		},
-		replicateTemplateId(): ?number
-		{
-			return this.task?.replicateTemplate?.id;
-		},
-		linkedTemplateId(): ?number
-		{
-			return this.task?.replicateTemplate?.id ?? this.task?.forkedByTemplate?.id;
-		},
-		linkedTemplate(): ?TaskModel
-		{
-			return this.task.forkedByTemplate ?? this.task.replicateTemplate
+			return !this.isTemplate || !this.task.rights.edit;
 		},
 		disabled(): boolean
 		{
 			return this.isTemplate && (this.task.isForNewUser || idUtils.isTemplate(this.task.parentId));
-		},
-		canOpenSheet(): boolean
-		{
-			return !this.isEdit || this.isTemplate || this.linkedTemplate?.rights?.edit;
-		},
-		fields(): AppField[]
-		{
-			return [{
-				title: replicationMeta.title,
-				component: ReplicationContent,
-			}];
 		},
 	},
 	created(): void
 	{
 		void this.getLogCount();
 		EventEmitter.subscribe(EventName.UpdateReplicateParams, this.getLogCount);
-
-		if (!this.isTemplate && this.linkedTemplateId)
-		{
-			EventEmitter.subscribe(EventName.UpdateReplicateParams, this.handleUpdateReplicateParams);
-		}
 	},
 	unmounted(): void
 	{
 		EventEmitter.unsubscribe(EventName.UpdateReplicateParams, this.getLogCount);
-
-		if (!this.isTemplate && this.linkedTemplateId)
-		{
-			EventEmitter.unsubscribe(EventName.UpdateReplicateParams, this.handleUpdateReplicateParams);
-		}
 	},
 	methods: {
 		async getLogCount(): Promise<void>
@@ -150,23 +105,9 @@ export const Replication = {
 
 			this.isLoading = false;
 		},
-		handleUpdateReplicateParams(event: BaseEvent): void
-		{
-			const { templateId, replicate, replicateParams } = event.getData();
-
-			if (templateId !== this.linkedTemplateId)
-			{
-				return;
-			}
-
-			void taskService.updateStoreTask(this.taskId, {
-				...(!Type.isUndefined(replicate) && { replicate }),
-				...(!Type.isUndefined(replicateParams) && { replicateParams }),
-			});
-		},
 		handleClick(): void
 		{
-			if (!this.readonly && !this.disabled && this.canOpenSheet)
+			if (!this.readonly && !this.disabled)
 			{
 				this.setSheetShown(true);
 			}
@@ -182,39 +123,27 @@ export const Replication = {
 	},
 	template: `
 		<div
-			class="tasks-field-replication"
-			@mouseenter="isHovered = true"
-			@mouseleave="isHovered = false"
+			class="tasks-full-card-field-container tasks-field-replication"
+			:data-task-id="task.id"
+			:data-task-field-id="replicationMeta.id"
+			data-field-container
+			@click="handleClick"
 		>
-			<div
-				class="tasks-field-replication-content-wrapper"
-				:class="{ '--readonly': readonly || disabled || !canOpenSheet }"
-				:data-task-id="task.id"
-				:data-task-field-id="replicationMeta.id"
-				@click="handleClick"
-			>
-				<FieldHoverButton
-					v-if="!readonly && !disabled && isEdit && replicateParams && canOpenSheet"
-					:icon="Outline.EDIT_L"
-					:isVisible="isHovered"
-					@click="handleClick"
-				/>
-				<FieldList :fields/>
-			</div>
-			<template v-if="isEdit && isTemplate && task.replicateParams">
-				<div v-if="isLoading" class="tasks-field-replication-history">
-					<BLine :width="120"/>
-				</div>
-				<div
-					v-else-if="logCount > 0"
-					class="tasks-field-replication-history"
-					@click="setHistorySheetShown(true)"
-				>
-					<TextXs className="tasks-field-replication-history-title">{{ historyTitle }}</TextXs>
-					<BIcon :name="Outline.CHEVRON_RIGHT_M" color="var(--ui-color-base-4)"/>
-				</div>
-			</template>
+			<ReplicationContent/>
 		</div>
+		<template v-if="isEdit && isTemplate && task.replicate">
+			<div v-if="isLoading" class="tasks-field-replication-history">
+				<BLine :width="120"/>
+			</div>
+			<div
+				v-else-if="logCount > 0"
+				class="tasks-field-replication-history"
+				@click="setHistorySheetShown(true)"
+			>
+				<TextXs className="tasks-field-replication-history-title">{{ historyTitle }}</TextXs>
+				<BIcon :name="Outline.CHEVRON_RIGHT_M" color="var(--ui-color-base-4)"/>
+			</div>
+		</template>
 		<ReplicationSheet v-if="isSheetShown" :sheetBindProps @close="setSheetShown(false)"/>
 		<ReplicationHistorySheets v-if="isHistorySheetShown" :sheetBindProps @close="setHistorySheetShown(false)"/>
 	`,

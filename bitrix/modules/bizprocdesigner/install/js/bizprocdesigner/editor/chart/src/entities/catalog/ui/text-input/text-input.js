@@ -1,5 +1,7 @@
-
 import './text-input.css';
+import { onMounted, useTemplateRef, toValue } from 'ui.vue3';
+import { useLoc } from '../../../../shared/composables';
+import type { GetMessage } from '../../../../shared/composables';
 
 export type TextInputSetup = {
 	getMessage: GetMessage,
@@ -7,7 +9,7 @@ export type TextInputSetup = {
 
 // @vue/component
 export const TextInput = {
-	name: 'TextInput',
+	name: 'catalog-input',
 	props: {
 		modelValue: {
 			type: String,
@@ -18,38 +20,28 @@ export const TextInput = {
 			default: false,
 		},
 	},
-	computed: {
-		placeholder(): string
-		{
-			return this.$bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_SEARCH_PLACEHOLDER');
-		},
-	},
-	watch: {
-		focusable(isFocus: boolean): void
-		{
-			if (isFocus)
-			{
-				this.$refs?.textInput?.focus();
-			}
-			else
-			{
-				this.$refs?.textInput?.blur();
-			}
-		},
-	},
-	mounted()
+	setup(props): {...}
 	{
-		if (this.focusable)
-		{
-			this.$refs?.textInput?.focus();
-		}
+		const textInput = useTemplateRef('textInput');
+		const { getMessage } = useLoc();
+
+		onMounted(() => {
+			if (props.focusable)
+			{
+				toValue(textInput)?.focus();
+			}
+		});
+
+		return {
+			getMessage,
+		};
 	},
 	template: `
 		<div class="editor-chart-catalog-input">
 			<input
 				ref="textInput"
 				:value="modelValue"
-				:placeholder="placeholder"
+				:placeholder="getMessage('BIZPROCDESIGNER_EDITOR_SEARCH_PLACEHOLDER')"
 				:data-test-id="$testId('catalogSearchInput')"
 				:class="{
 					'editor-chart-catalog-input__input': true,

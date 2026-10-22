@@ -23,11 +23,10 @@ class EmbeddingUninstaller
 		App $app,
 		string $placement,
 		?string $handler = null,
-		?int $targetUserId = null,
-		int $userId = 0,
+		?int $userId = null,
 	): int
 	{
-		return $this->uninstallLegacy($app, $userId, $placement, $handler, $targetUserId);
+		return $this->uninstallLegacy($app, $placement, $handler, $userId);
 	}
 
 	/**
@@ -36,24 +35,23 @@ class EmbeddingUninstaller
 	 */
 	private function uninstallLegacy(
 		App $app,
-		int $userId,
 		string $placement,
 		?string $handler = null,
-		?int $targetUserId = null,
+		?int $userId = null,
 	): int
 	{
 		$server = new CRestServer([]);
 		$reflectedServer = new ReflectionClass($server);
 
 		$this->setServerServiceDescription($server, $reflectedServer);
-		$this->setServerAuthData($server, $reflectedServer, $app->getScope(), $userId);
+		$this->setServerAuthData($server, $reflectedServer, $app->getScope());
 		$this->setServerClientId($server, $reflectedServer, $app->getClientId());
 
 		$params = array_filter(
 			[
 				'PLACEMENT' => $placement,
 				'HANDLER' => $handler,
-				'USER_ID' => $targetUserId,
+				'USER_ID' => $userId,
 			],
 			static fn(mixed $item): bool => $item !== null,
 		);

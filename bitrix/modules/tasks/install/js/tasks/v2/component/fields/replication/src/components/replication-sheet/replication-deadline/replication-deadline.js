@@ -3,7 +3,6 @@ import { TextMd } from 'ui.system.typography.vue';
 
 import { HoverPill } from 'tasks.v2.component.elements.hover-pill';
 import { DeadlineAfterPopup } from 'tasks.v2.component.fields.deadline';
-import { calendar } from 'tasks.v2.lib.calendar';
 
 // @vue/component
 export const ReplicationDeadline = {
@@ -16,7 +15,6 @@ export const ReplicationDeadline = {
 	inject: {
 		replicateParams: {},
 		taskId: {},
-		task: {},
 	},
 	emits: ['update'],
 	data(): Object
@@ -70,17 +68,13 @@ export const ReplicationDeadline = {
 				);
 			}
 
-			const days = deadlineAfter / this.dayDuration;
+			const days = deadlineAfter / (24 * 60 * 60 * 1000);
 
 			return Loc.getMessagePlural(
 				'TASKS_V2_REPLICATION_DEADLINE_IN_DAYS',
 				days,
 				{ '#TASK_DEADLINE#': days },
 			);
-		},
-		dayDuration(): number
-		{
-			return this.task?.matchesWorkTime ? calendar.workdayDuration : (24 * 60 * 60 * 1000);
 		},
 		today(): Date
 		{
@@ -106,7 +100,9 @@ export const ReplicationDeadline = {
 		},
 		isHours(durationTs: number): boolean
 		{
-			return durationTs < this.dayDuration || durationTs % this.dayDuration !== 0;
+			const dayTs = 24 * 60 * 60 * 1000;
+
+			return durationTs < dayTs || durationTs % dayTs !== 0;
 		},
 		isWeeks(durationTs: number): boolean
 		{
@@ -117,8 +113,8 @@ export const ReplicationDeadline = {
 	},
 	template: `
 		<div class="tasks-field-replication-section">
-			<TextMd tag="div" className="tasks-field-replication-row tasks-field-replication-secondary">
-				<span>
+			<TextMd tag="div" className="tasks-field-replication-row">
+				<span class="tasks-field-replication-secondary">
 					{{ loc('TASKS_V2_REPLICATION_DEADLINE') }}
 				</span>
 				<HoverPill textOnly noOffset ref="deadline">

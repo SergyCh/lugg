@@ -1,0 +1,4 @@
+<?
+$MESS["CRM_REPORT_SALES_COMPARE_CURRENT_PERIOD"] = "Aktueller Zeitraum";
+$MESS["CRM_REPORT_SALES_COMPARE_PREV_PERIOD"] = "Vorheriger Zeitraum";
+?>

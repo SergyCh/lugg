@@ -2,33 +2,24 @@
  * @module stafftrack/layout/check-in-v2/tabs/work-reports/preload
  */
 jn.define('stafftrack/layout/check-in-v2/tabs/work-reports/preload', (require, exports, module) => {
-	const { isModuleInstalled } = require('module');
+	const { WorkReportsApi } = require('timeman/work-reports/api');
 
-	/**
-	 * @returns {Promise<WorkReportsPreloadData|null>}
-	 */
+	/** @returns {Promise<WorkReportsPreloadData>} */
 	async function preload()
 	{
-		if (!isModuleInstalled('timeman'))
-		{
-			return null;
-		}
-
 		try
 		{
-			const { WorkReportsApi } = require('timeman/work-reports/api');
-			const report = await (new WorkReportsApi()).getPreloadData();
+			const report = await new WorkReportsApi().getPendingDraft();
 
 			return {
-				settings: report?.settings,
-				draftReport: report?.isReadyForSubmit ? report : null,
+				draftReport: report?.id > 0 ? report : null,
 			};
 		}
 		catch (e)
 		{
 			console.error(e);
 
-			return null;
+			return { draftReport: null };
 		}
 	}
 

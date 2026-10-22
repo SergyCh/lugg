@@ -1,5 +1,4 @@
 <?php
-$MESS["MENU_ANALYTICS_SECTION_TITLE"] = "Аналитика";
 $MESS["MENU_BITRIX24_SECTION_TITLE"] = "Сіздің Битрикс24";
 $MESS["MENU_BIZPROC_SECTION_TITLE"] = "Автоматтандыру";
 $MESS["MENU_CALLS_SECTION_TITLE"] = "Қоңыраулар";

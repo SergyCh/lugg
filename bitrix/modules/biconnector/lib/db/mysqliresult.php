@@ -1,8 +1,6 @@
 <?php
 namespace Bitrix\BIConnector\DB;
 
-use Bitrix\Main\DB\SqlQueryException;
-
 class MysqliResult extends \Bitrix\Main\DB\MysqliResult
 {
 	protected $rowData = null;
@@ -29,10 +27,7 @@ class MysqliResult extends \Bitrix\Main\DB\MysqliResult
 		$stmt = $this->resource;
 		if (!$this->rowData)
 		{
-			if ($stmt->execute() === false)
-			{
-				throw new SqlQueryException('Mysql query error', $stmt->error);
-			}
+			$stmt->execute();
 
 			$c = $stmt->field_count;
 			$this->rowData = [];
@@ -46,23 +41,19 @@ class MysqliResult extends \Bitrix\Main\DB\MysqliResult
 			call_user_func_array([ $stmt, 'bind_result'], $this->rowDataReference);
 		}
 
-		$fetchResult = $stmt->fetch();
-		if ($fetchResult === false)
+		if ($stmt->fetch())
 		{
-			throw new SqlQueryException('Mysql fetch error', $stmt->error);
-		}
+			$row = [];
+			foreach ($this->rowData as $v)
+			{
+				$row[] = $v; //dereference
+			}
 
-		if ($fetchResult === null)
+			return $row;
+		}
+		else
 		{
 			return false;
 		}
-
-		$row = [];
-		foreach ($this->rowData as $v)
-		{
-			$row[] = $v; //dereference
-		}
-
-		return $row;
 	}
 }

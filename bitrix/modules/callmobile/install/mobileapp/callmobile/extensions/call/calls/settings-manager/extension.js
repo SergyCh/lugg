@@ -12,29 +12,7 @@ jn.define('call/settings-manager', (require, exports, module) => {
 			this.plainCallCloudRecordingEnabled = BX.componentParameters.get('plainCallCloudRecordingEnabled');
 			this.callBalancerUrl = BX.componentParameters.get('callBalancerUrl');
 			this.optionsForTestingEnabled = BX.componentParameters.get('optionsForTestingEnabled');
-			this.gridViewEnabled = BX.componentParameters.get('gridViewEnabled');
-			this.finishForAllEnabled = BX.componentParameters.get('finishForAllEnabled', false);
-			this.viewToggleEnabled = BX.componentParameters.get('viewToggleEnabled');
 			this.mobileCallUIVisibilityTimer = BX.componentParameters.get('mobileCallUIVisibilityTimer');
-			this.callInvitePeriod = BX.componentParameters.get('callInvitePeriod');
-			this.isLargeMobileCallEnabled = BX.componentParameters.get('isLargeMobileCallEnabled');
-			this.syncCallInvitePeriod = BX.componentParameters.get('syncCallInvitePeriod');
-			this.autoBalanceEnabled = BX.componentParameters.get('autoBalanceEnabled');
-			this.nqeDowngradeWindowSec = BX.componentParameters.get('nqeDowngradeWindowSec');
-			this.nqeUpgradeWindowSec = BX.componentParameters.get('nqeUpgradeWindowSec');
-			this.nqeWarmupSec = BX.componentParameters.get('nqeWarmupSec');
-			this.nqeHighDowngradePacketsLostPct = BX.componentParameters.get('nqeHighDowngradePacketsLostPct');
-			this.nqeHighDowngradeRttMs = BX.componentParameters.get('nqeHighDowngradeRttMs');
-			this.nqeHighDowngradeJitterMs = BX.componentParameters.get('nqeHighDowngradeJitterMs');
-			this.nqeMedDowngradePacketsLostPct = BX.componentParameters.get('nqeMedDowngradePacketsLostPct');
-			this.nqeMedDowngradeRttMs = BX.componentParameters.get('nqeMedDowngradeRttMs');
-			this.nqeMedDowngradeJitterMs = BX.componentParameters.get('nqeMedDowngradeJitterMs');
-			this.nqeMedUpgradePacketsLostPct = BX.componentParameters.get('nqeMedUpgradePacketsLostPct');
-			this.nqeMedUpgradeRttMs = BX.componentParameters.get('nqeMedUpgradeRttMs');
-			this.nqeMedUpgradeJitterMs = BX.componentParameters.get('nqeMedUpgradeJitterMs');
-			this.nqeLowUpgradePacketsLostPct = BX.componentParameters.get('nqeLowUpgradePacketsLostPct');
-			this.nqeLowUpgradeRttMs = BX.componentParameters.get('nqeLowUpgradeRttMs');
-			this.nqeLowUpgradeJitterMs = BX.componentParameters.get('nqeLowUpgradeJitterMs');
 		}
 
 		/**
@@ -72,44 +50,9 @@ jn.define('call/settings-manager', (require, exports, module) => {
 				this.optionsForTestingEnabled = settings.optionsForTestingEnabled;
 			}
 
-			if (settings.gridViewEnabled !== undefined)
-			{
-				this.gridViewEnabled = settings.gridViewEnabled;
-			}
-
-			if (settings.finishForAllEnabled !== undefined)
-			{
-				this.finishForAllEnabled = settings.finishForAllEnabled;
-			}
-
-			if (settings.viewToggleEnabled !== undefined)
-			{
-				this.viewToggleEnabled = settings.viewToggleEnabled;
-			}
-
 			if (settings.mobileCallUIVisibilityTimer !== undefined)
 			{
 				this.mobileCallUIVisibilityTimer = settings.mobileCallUIVisibilityTimer;
-			}
-
-			if (settings.callInvitePeriod !== undefined)
-			{
-				this.callInvitePeriod = settings.callInvitePeriod;
-			}
-
-			if (settings.isLargeMobileCallEnabled !== undefined)
-			{
-				this.isLargeMobileCallEnabled = settings.isLargeMobileCallEnabled;
-			}
-
-			if (settings.syncCallInvitePeriod !== undefined)
-			{
-				this.syncCallInvitePeriod = settings.syncCallInvitePeriod;
-			}
-
-			if (settings.autoBalanceEnabled !== undefined)
-			{
-				this.autoBalanceEnabled = settings.autoBalanceEnabled;
 			}
 		}
 
@@ -187,19 +130,6 @@ jn.define('call/settings-manager', (require, exports, module) => {
 			this._mobileCallUIVisibilityTimer = flag;
 		}
 
-		get callInvitePeriod()
-		{
-			return this._callInvitePeriod;
-		}
-
-		set callInvitePeriod(value)
-		{
-			if (Number.isFinite(value) && value > 0)
-			{
-				this._callInvitePeriod = value;
-			}
-		}
-
 		get optionsForTestingEnabled()
 		{
 			return this._optionsForTestingEnabled;
@@ -208,42 +138,6 @@ jn.define('call/settings-manager', (require, exports, module) => {
 		set optionsForTestingEnabled(flag)
 		{
 			this._optionsForTestingEnabled = flag;
-		}
-
-		set gridViewEnabled(flag)
-		{
-			this._gridViewEnabled = flag;
-		}
-
-		get gridViewEnabled()
-		{
-			return this._gridViewEnabled;
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		get finishForAllEnabled()
-		{
-			return this._finishForAllEnabled;
-		}
-
-		/**
-		 * @param {boolean} flag
-		 */
-		set finishForAllEnabled(flag)
-		{
-			this._finishForAllEnabled = flag;
-		}
-
-		set viewToggleEnabled(flag)
-		{
-			this._viewToggleEnabled = flag;
-		}
-
-		get viewToggleEnabled()
-		{
-			return this._viewToggleEnabled;
 		}
 
 		/**
@@ -265,32 +159,6 @@ jn.define('call/settings-manager', (require, exports, module) => {
 		/**
 		 * @return {boolean}
 		 */
-		get isLargeMobileCallEnabled()
-		{
-			return this._isLargeMobileCallEnabled;
-		}
-
-		/**
-		 * @param {boolean} flag
-		 */
-		set isLargeMobileCallEnabled(flag)
-		{
-			this._isLargeMobileCallEnabled = flag;
-		}
-
-		get syncCallInvitePeriod()
-		{
-			return this._syncCallInvitePeriod;
-		}
-
-		set syncCallInvitePeriod(value)
-		{
-			this._syncCallInvitePeriod = value;
-		}
-
-		/**
-		 * @return {boolean}
-		 */
 		isJwtInPlainCallsEnabled()
 		{
 			return this.isJwtCallsEnabled() && this.plainCallsUseJwt;
@@ -301,7 +169,7 @@ jn.define('call/settings-manager', (require, exports, module) => {
 		 */
 		isJwtCallsEnabled()
 		{
-			return this.isJwtCallsSupported() && this.jwtCallsEnabled;
+			return this.isJwtCallsSupported && this.jwtCallsEnabled;
 		}
 
 		/**
@@ -309,25 +177,7 @@ jn.define('call/settings-manager', (require, exports, module) => {
 		 */
 		isJwtCallsSupported()
 		{
-			// Old app builds have no JWT bridge: the global may be undeclared, empty or hold no instance.
-			if (typeof BXClient === 'undefined')
-			{
-				return false;
-			}
-
-			const client = BXClient?.getInstance?.();
-
-			return Boolean(client) && 'startCall' in client;
-		}
-
-		/**
-		 * Checks if auto-balance feature is available (server-side gating only)
-		 * @return {boolean}
-		 */
-		isAutoBalanceAvailable()
-		{
-			// Check server-side flag only
-			return this.autoBalanceEnabled === true;
+			return 'startCall' in BXClient.getInstance();
 		}
 	}
 

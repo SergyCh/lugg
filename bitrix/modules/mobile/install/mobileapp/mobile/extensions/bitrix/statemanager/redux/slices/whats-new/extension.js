@@ -68,11 +68,7 @@ jn.define('statemanager/redux/slices/whats-new', (require, exports, module) => {
 	const whatsNewSlice = createSlice({
 		name: sliceName,
 		initialState,
-		reducers: {
-			statusReset: (state) => {
-				state.status = STATUS.idle;
-			},
-		},
+		reducers: {},
 		extraReducers: (builder) => {
 			builder
 				.addCase(fetchWhatsNewThunk.pending, (state) => {
@@ -189,8 +185,7 @@ jn.define('statemanager/redux/slices/whats-new', (require, exports, module) => {
 		},
 	});
 
-	const { reducer, actions } = whatsNewSlice;
-	const { statusReset } = actions;
+	const { reducer } = whatsNewSlice;
 
 	ReducerRegistry.register(sliceName, createOptimisticUiSliceReducer(sliceName, reducer));
 
@@ -205,8 +200,6 @@ jn.define('statemanager/redux/slices/whats-new', (require, exports, module) => {
 		sendReactionThunk,
 		updateReadNewsThunk,
 		updateLocalWhatsNewsParamsThunk,
-
-		statusReset,
 
 		selectAll,
 		selectById,

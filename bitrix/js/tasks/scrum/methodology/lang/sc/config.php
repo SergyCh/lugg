@@ -1,0 +1,19 @@
+<?php
+$MESS["TSF_DOD_CREATE_BUTTON"] = "创建";
+$MESS["TSF_DOD_HINT"] = "检查清单显示了定义完成状态的标准";
+$MESS["TSF_DOD_HINT_NEW"] = "一份检查清单，其中包含将项目或用户故事宣布为已完成的必要活动清单。";
+$MESS["TSF_DOD_OPEN_BUTTON"] = "打开";
+$MESS["TSF_DOD_TITLE"] = "DOD";
+$MESS["TSF_DOD_TITLE_NEW"] = "DoD";
+$MESS["TSF_EPIC_CREATE_BUTTON"] = "创建";
+$MESS["TSF_EPIC_HINT"] = "分配给Backlog任务的重要目标和全局计划";
+$MESS["TSF_EPIC_OPEN_BUTTON"] = "打开";
+$MESS["TSF_EPIC_TITLE"] = "用户故事";
+$MESS["TSF_MIGRATION_LABEL"] = "迁移";
+$MESS["TSF_MIGRATION_TITLE"] = "从其他系统迁移数据";
+$MESS["TSF_TEAM_SPEED_BUTTON"] = "团队速度";
+$MESS["TSF_TEAM_SPEED_DIAGRAM"] = "任务燃尽图";
+$MESS["TSF_TEAM_SPEED_LABEL"] = "很快";
+$MESS["TSF_TUTORIAL_TEXT"] = "免费教程";
+$MESS["TSF_TUTORIAL_TITLE"] = "如何使用SCRUM";
+$MESS["TSM_ERROR_POPUP_TITLE"] = "这是一个错误。";

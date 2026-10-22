@@ -293,7 +293,7 @@ class CCalendarLiveFeed
 					{
 						if (array_key_exists('UF_SONET_COM_DOC', $arTmp))
 						{
-							$arFieldsMessage['UF_FORUM_MESSAGE_DOC'] = $arTmp['UF_SONET_COM_DOC'];
+							$GLOBALS['UF_FORUM_MESSAGE_DOC'] = $arTmp['UF_SONET_COM_DOC'];
 						}
 						else if (array_key_exists('UF_SONET_COM_FILE', $arTmp))
 						{
@@ -614,6 +614,11 @@ class CCalendarLiveFeed
 		if (!$entryFields['TZ_TO'] && isset($entryFields['DEFAULT_TZ']))
 		{
 			$entryFields['TZ_TO'] = $entryFields['DEFAULT_TZ'];
+		}
+
+		if (isset($entryFields['DEFAULT_TZ']) && (string)$entryFields['DEFAULT_TZ'] !== '')
+		{
+			CCalendar::SaveUserTimezoneName($params["userId"], $entryFields['DEFAULT_TZ']);
 		}
 
 		if ($entryFields['SECTION'])

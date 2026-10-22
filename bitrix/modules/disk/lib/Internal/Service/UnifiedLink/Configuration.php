@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bitrix\Disk\Internal\Service\UnifiedLink;
@@ -17,6 +18,19 @@ class Configuration
 	 */
 	public static function supportsUnifiedLink(File $object): bool
 	{
+		$isEnabled = Option::get('disk', 'unified_link.enabled', 'N') === 'Y';
+		if (!$isEnabled)
+		{
+			return false;
+		}
+
+		$fileType = (int)$object->getTypeFile();
+		$isFileTypeAllowed = self::isFileTypeAllowed($fileType);
+		if (!$isFileTypeAllowed)
+		{
+			return false;
+		}
+
 		$uniqueCode = $object->getUniqueCode();
 
 		return !empty($uniqueCode);
@@ -34,26 +48,6 @@ class Configuration
 		Option::set('disk', 'unified_link.default_access_level', $unifiedLinkAccessLevel->value);
 	}
 
-	public static function getFolderDefaultAccessLevel(): UnifiedLinkAccessLevel
-	{
-		$accessLevel = Option::get(
-			moduleId: 'disk',
-			name: 'unified_link.folder_default_access_level',
-			default: UnifiedLinkAccessLevel::Denied->value,
-		);
-
-		return UnifiedLinkAccessLevel::tryFrom($accessLevel) ?? UnifiedLinkAccessLevel::Denied;
-	}
-
-	public static function setFolderDefaultAccessLevel(UnifiedLinkAccessLevel $unifiedLinkAccessLevel): void
-	{
-		Option::set(
-			moduleId: 'disk',
-			name: 'unified_link.folder_default_access_level',
-			value: $unifiedLinkAccessLevel->value,
-		);
-	}
-
 	public static function setFileTypeSupport(int $fileType, bool $isSupported = true): void
 	{
 		Option::set(
@@ -65,12 +59,12 @@ class Configuration
 
 	public static function isEnabled(): bool
 	{
-		return true;
+		return Option::get('disk', 'unified_link.enabled', 'N') === 'Y';
 	}
 
 	public static function isFileTypeAllowed(int $fileType): bool
 	{
-		return true;
+		return Option::get('disk', self::getOptionNameForFileType($fileType), 'N') === 'Y';
 	}
 
 	private static function getOptionNameForFileType(int $fileType): string

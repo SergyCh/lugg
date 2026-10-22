@@ -45,5 +45,4 @@ class Controller extends BaseField.Controller
 	*/
 }
 
-export {Controller, DefaultOptions}
-export type {Options}
+export {Controller, Options, DefaultOptions}

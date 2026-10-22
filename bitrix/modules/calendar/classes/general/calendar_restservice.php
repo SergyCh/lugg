@@ -338,9 +338,8 @@ final class CCalendarRestService extends IRestService
 	 * $params['timezone_to'] - string, timezone, default value - timezone of current user
 	 * $params['from_ts'] - timestamp, "from" limit, can be set instead of $params['from']
 	 * $params['to_ts'] - timestamp, "to" limit, can be set instead of $params['to']
-	 * $params['section'] - number, id of the section
-	 * $params['auto_detect_section'] - "Y" | "N", if "Y" section will be auto-detected.
-	 * Section is still auto-detected when $params['section'] is empty, even if this option is "N".
+	 * $params['section'] - (required if $params['auto_detect_section'] is not "Y"), number, id of the section
+	 * $params['auto_detect_section'] - "Y" | "N", if "Y" $params['section'] could be skipped
 	 * $params['name'] - (required), string, name of the event
 	 * $params['skip_time'] - "Y"|"N",
 	 * $params['description'] - string, description of the event
@@ -423,7 +422,8 @@ final class CCalendarRestService extends IRestService
 
 		if ($skipTime)
 		{
-			unset($params['timezone_from'], $params['timezone_to']);
+			unset($params['timezone_from']);
+			unset($params['timezone_to']);
 		}
 
 		if (isset($params['from']))
@@ -432,7 +432,7 @@ final class CCalendarRestService extends IRestService
 
 			if (!$skipTime)
 			{
-				if (is_string($params['from']) && self::isDateStringContainsTimezone($params['from']))
+				if (self::isDateStringContainsTimezone($params['from']))
 				{
 					unset($params['timezone_from']);
 				}
@@ -452,7 +452,7 @@ final class CCalendarRestService extends IRestService
 
 			if (!$skipTime)
 			{
-				if (is_string($params['to']) && self::isDateStringContainsTimezone($params['to']))
+				if (self::isDateStringContainsTimezone($params['to']))
 				{
 					unset($params['timezone_to']);
 				}
@@ -481,8 +481,13 @@ final class CCalendarRestService extends IRestService
 			'to',
 			'name',
 			'ownerId',
-			'type',
+			'type'
 		];
+
+		if (isset($params['auto_detect_section']) && $params['auto_detect_section'] !== "Y")
+		{
+			$necessaryParams[] = 'section';
+		}
 
 		foreach ($necessaryParams as $param)
 		{
@@ -631,18 +636,20 @@ final class CCalendarRestService extends IRestService
 			// set creator as attendee if no presented
 			$arFields['ATTENDEES'] = $requestAttendees ?: [$defaultAttendeeId];
 			$arFields['ATTENDEES_CODES'] = [];
-
-			foreach($arFields['ATTENDEES'] as $attendeeId)
+			if (is_array($arFields['ATTENDEES']))
 			{
-				$code = 'U'. (int)$attendeeId;
-				if (!in_array($code, $arFields['ATTENDEES_CODES'], true))
+				foreach($arFields['ATTENDEES'] as $attendeeId)
 				{
-					$arFields['ATTENDEES_CODES'][] = $code;
+					$code = 'U'. (int)$attendeeId;
+					if (!in_array($code, $arFields['ATTENDEES_CODES'], true))
+					{
+						$arFields['ATTENDEES_CODES'][] = $code;
+					}
 				}
 			}
 
 			$meeting = $params['meeting'] ?? [];
-			$arFields['MEETING_HOST'] = $userId ?: $defaultAttendeeId;
+			$arFields['MEETING_HOST'] = isset($params['host']) ? (int)$params['host'] : $defaultAttendeeId;
 			$arFields['MEETING'] = [
 				'HOST_NAME' => CCalendar::GetUserName($arFields['MEETING_HOST']),
 				'NOTIFY' => (bool)($meeting['notify'] ?? false),
@@ -653,7 +660,7 @@ final class CCalendarRestService extends IRestService
 				'LANGUAGE_ID' => CCalendar::getUserLanguageId($defaultAttendeeId),
 			];
 
-			$saveParams['userId'] = $userId;
+			$saveParams['userId'] = $arFields['MEETING_HOST'];
 		}
 
 		if (empty($arFields['ATTENDEES']))
@@ -704,25 +711,17 @@ final class CCalendarRestService extends IRestService
 		}
 
 		$saveParams['arFields'] = $arFields;
-		if ($sectionId <= 0 || ($params['auto_detect_section'] ?? null) === 'Y')
+		if (isset($params['auto_detect_section']) && $params['auto_detect_section'] === 'Y')
 		{
 			$saveParams['autoDetectSection'] = true;
 			$saveParams['autoCreateSection'] = true;
 		}
 
-		CCalendar::GetAndClearErrors();
-
 		$newId = CCalendar::SaveEvent($saveParams);
 
 		if (!$newId)
 		{
-			$errors = CCalendar::GetAndClearErrors();
-			if (in_array(Loc::getMessage('EC_ACCESS_DENIED'), $errors, true))
-			{
-				throw new RestException(Loc::getMessage('CAL_REST_ACCESS_DENIED'));
-			}
-
-			throw new RestException(Loc::getMessage('CAL_REST_EVENT_NEW_ERROR'));
+			throw new RestException(Loc::getMessage("CAL_REST_EVENT_NEW_ERROR"));
 		}
 
 		return (int)$newId;
@@ -867,7 +866,7 @@ final class CCalendarRestService extends IRestService
 
 			if (!$skipTime)
 			{
-				if (is_string($params['from']) && self::isDateStringContainsTimezone($params['from']))
+				if (self::isDateStringContainsTimezone($params['from']))
 				{
 					unset($params['timezone_from']);
 				}
@@ -887,7 +886,7 @@ final class CCalendarRestService extends IRestService
 
 			if (!$skipTime)
 			{
-				if (is_string($params['to']) && self::isDateStringContainsTimezone($params['to']))
+				if (self::isDateStringContainsTimezone($params['to']))
 				{
 					unset($params['timezone_to']);
 				}
@@ -1584,9 +1583,18 @@ final class CCalendarRestService extends IRestService
 			]));
 		}
 
-		if (!isset($params['ownerId']) && $type !== 'user')
+		if (isset($params['ownerId']))
 		{
-			throw new RestException(Loc::getMessage('CAL_REST_PARAM_EXCEPTION', ['#REST_METHOD#' => $methodName, '#PARAM_NAME#' => 'ownerId']));
+			$ownerId = (int)$params['ownerId'];
+		}
+		elseif ($type === 'user')
+		{
+			$ownerId = $userId;
+		}
+		else
+		{
+			throw new RestException(Loc::getMessage('CAL_REST_PARAM_EXCEPTION', array('#REST_METHOD#' => $methodName, '#PARAM_NAME#' => 'ownerId')));
+
 		}
 
 		if (isset($params['id']) && (int)$params['id'] > 0)
@@ -1612,36 +1620,21 @@ final class CCalendarRestService extends IRestService
 			]));
 		}
 
-		$storedSection = Internals\SectionTable::query()
-			->setSelect(['CAL_TYPE', 'OWNER_ID'])
-			->where('ID', $id)
-			->fetch()
-		;
-
-		$realType = is_array($storedSection) ? (string)$storedSection['CAL_TYPE'] : '';
-		$realOwnerId = is_array($storedSection) ? (int)$storedSection['OWNER_ID'] : 0;
-
-		$sectionModel = SectionModel::createNew()
-			->setId($id)
-			->setType($realType)
-			->setOwnerId($realOwnerId)
-		;
-
 		$accessController = new SectionAccessController($userId);
+		$sectionModel =
+			SectionModel::createFromId($id)
+				->setType($type)
+				->setOwnerId($ownerId)
+		;
 		if (!$accessController->check(ActionDictionary::ACTION_SECTION_EDIT, $sectionModel))
 		{
 			throw new RestException(Loc::getMessage('CAL_REST_ACCESS_DENIED'));
 		}
 
-		if ($realType === '')
-		{
-			throw new RestException(Loc::getMessage('CAL_REST_SECT_ID_EXCEPTION'));
-		}
-
 		$arFields = [
 			'ID' => $id,
-			'CAL_TYPE' => $realType,
-			'OWNER_ID' => $realOwnerId,
+			'CAL_TYPE' => $type,
+			'OWNER_ID' => $ownerId
 		];
 
 		if (isset($params['name']) && trim($params['name']) !== '')

@@ -1,0 +1,19 @@
+<?php
+$MESS["VI_CANCEL_DELETE_NUMBER_ERROR"] = "Telefon numarası sağlayıcısı, bağlantı kesmeyi iptal etmeye çalışırken bir hata verdi. Lütfen daha sonra tekrar deneyin.";
+$MESS["VI_DELETE_NUMBER_ERROR"] = "Telefon numarası sağlayıcısı, bağlantı kesilirken bir hata verdi. Lütfen daha sonra tekrar deneyin.";
+$MESS["VI_NUMBER_BUNDLE_WILL_BE_DELETED"] = "Paket bağlantısı 24 saat içinde kesilecek.";
+$MESS["VI_NUMBER_CONFIRM_ACTION"] = "İşlemi onayla";
+$MESS["VI_NUMBER_CONFIRM_BUNDLE_DISCONNECTION"] = "Paket bağlantısı kısmen kesilemez. Paketteki tüm numaraların bağlantısını kesmek ister misiniz?";
+$MESS["VI_NUMBER_ERROR"] = "Hata";
+$MESS["VI_NUMBER_NUMBER_DELETE_CONFIRM"] = "#NUMBER# no'lu numarayı Bitrix24'ünüzden kaldırmak istediğinizden emin misiniz?";
+$MESS["VI_NUMBER_NUMBER_RENTED_IN_BUNDLE"] = "Bu numara #COUNT# numarayı içeren bir paket olarak kiralandı:";
+$MESS["VI_NUMBER_NUMBER_WILL_BE_DELETED"] = "Numara bağlantısı 24 saat içinde kesilecek.";
+$MESS["VI_NUMBER_RENT_CLOSE"] = "Kapat";
+$MESS["VI_NUMBER_RENT_CONFIGURE_NUMBER"] = "Numarayı yapılandır";
+$MESS["VI_NUMBER_RENT_CONFIGURE_NUMBERS"] = "Numaraları yapılandır";
+$MESS["VI_NUMBER_RENT_CONGRATULATIONS"] = "Tebrikler!";
+$MESS["VI_NUMBER_RENT_DOCUMENTS_REQUIRED"] = "Kiralanan numarayı kullanmaya başlamak için resmi belgeleri yüklemeniz gerekiyor.";
+$MESS["VI_NUMBER_RENT_NUMBERS_ATTACHED"] = "#NUMBERS# no'lu numaralar Bitrix24'ünüze bağlandı!";
+$MESS["VI_NUMBER_RENT_NUMBER_ATTACHED"] = "#NUMBER# no'lu numara Bitrix24'ünüze bağlandı!";
+$MESS["VI_NUMBER_RENT_NUMBER_RESERVED"] = "#NUMBER# no'lu numara adınıza rezerve edildi!";
+$MESS["VI_NUMBER_RENT_UPLOAD_DOCUMENTS"] = "Belge yükle";

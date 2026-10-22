@@ -1,0 +1,24 @@
+<?php
+$MESS["ERROR"] = "错误";
+$MESS["PRESET_APPLY_ERROR"] = "无法应用菜单设置";
+$MESS["PRESET_NAME_CRM"] = "CRM";
+$MESS["PRESET_NAME_DEFAULT"] = "默认";
+$MESS["PRESET_NAME_MANUAL"] = "自定义设置";
+$MESS["PRESET_NAME_OL"] = "打开通道客服";
+$MESS["PRESET_NAME_STREAM"] = "通信";
+$MESS["PRESET_NAME_TASK"] = "任务";
+$MESS["PRESET_TITLE"] = "预设值";
+$MESS["SETTINGS_TAB_ACTIVE_TITLE"] = "可见项目";
+$MESS["SETTINGS_TAB_APPLIED"] = "您的首选项已应用！ 
+请稍候...";
+$MESS["SETTINGS_TAB_BUTTON_DONE"] = "完成";
+$MESS["SETTINGS_TAB_CANT_MOVE"] = "项目\"#title#\"无法移动";
+$MESS["SETTINGS_TAB_INACTIVE_TITLE"] = "隐藏项目";
+$MESS["SETTINGS_TAB_MAKE_INACTIVE"] = "隐藏";
+$MESS["TAB_NAME_CHAT"] = "即时聊天";
+$MESS["TAB_NAME_CRM"] = "CRM";
+$MESS["TAB_NAME_MENU"] = "菜单";
+$MESS["TAB_NAME_NOTIFY"] = "通知";
+$MESS["TAB_NAME_OL"] = "Open Channels";
+$MESS["TAB_NAME_STREAM"] = "事项动态";
+$MESS["TAB_NAME_TASK"] = "任务";

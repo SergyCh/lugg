@@ -8,13 +8,12 @@ return [
 	'css' => 'dist/sku-tree.bundle.css',
 	'js' => 'dist/sku-tree.bundle.js',
 	'rel' => [
-		'catalog.sku-tree',
-		'main.core',
-		'main.core.events',
-		'ui.a11y',
-		'ui.buttons',
 		'ui.design-tokens',
+		'main.core',
+		'catalog.sku-tree',
+		'main.core.events',
 		'ui.forms',
+		'ui.buttons',
 	],
 	'skip_core' => false,
 ];

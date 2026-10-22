@@ -8,15 +8,10 @@ jn.define('feature-flag', (require, exports, module) => {
 		PROJECTS_V2: 'ProjectsV2Feature',
 		SETTINGS_V2: 'SettingsV2Feature',
 		SUPPORT: 'SupportFeature',
-		FEEDBACK_ROUTER: 'FeedbackRouterFeature',
 		WHATS_NEW: 'WhatsNewFeature',
 		DEVELOPER_MENU: 'DeveloperMenuEnabled',
 		SECURITY_SETTINGS: 'SecuritySettingsFeature',
 		WORK_REPORTS: 'WorkReportsFeature',
-		WORK_REPORTS_WITH_AI: 'WorkReportsWithAiFeature',
-		TARIFF_MENU: 'TariffMenuFeature',
-		TARIFF_MENU_PURCHASE_CTA: 'TariffMenuPurchaseCtaFeature',
-		TARIFF_MENU_DEMO_MODE: 'TariffMenuDemoModeFeature',
 	};
 
 	function getFeatureFlags()

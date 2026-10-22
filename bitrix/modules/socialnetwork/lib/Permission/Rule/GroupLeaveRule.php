@@ -33,18 +33,9 @@ class GroupLeaveRule extends AbstractRule
 			return false;
 		}
 
-		$accessManager = $this->getAccessManager($item, null, $this->user->getUserId());
-		if (!$accessManager->canLeave())
+		if (!$this->getAccessManager($item, null, $this->user->getUserId())->canLeave())
 		{
-			$errors = $accessManager->getErrors();
-			if ($errors)
-			{
-				$this->controller->addErrors(...$errors);
-			}
-			else
-			{
-				$this->controller->addError(static::class, 'Access denied by permissions');
-			}
+			$this->controller->addError(static::class, 'Access denied by permissions');
 
 			return false;
 		}

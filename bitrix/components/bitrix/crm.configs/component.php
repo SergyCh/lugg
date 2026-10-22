@@ -83,12 +83,9 @@ $arResult['SMS_SENDERS'] = array();
 $smsSenders = \Bitrix\Crm\Integration\SmsManager::getSenderInfoList();
 
 $disabledSmsProviders = [];
-if ($arResult['BITRIX24'] && LANGUAGE_ID === 'ua' && \Bitrix\Main\Loader::includeModule('messageservice'))
+if ($arResult['BITRIX24'] && LANGUAGE_ID === 'ua')
 {
-	$disabledSmsProviders = [
-		\Bitrix\MessageService\Sender\Sms\SmsRu::ID,
-		\Bitrix\MessageService\Sender\Sms\SmsAssistentBy::ID,
-	];
+	$disabledSmsProviders = ['smsru', 'smsastby'];
 }
 
 foreach ($smsSenders as $sender)

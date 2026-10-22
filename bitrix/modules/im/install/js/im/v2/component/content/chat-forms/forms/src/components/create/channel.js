@@ -2,6 +2,7 @@ import { type JsonObject } from 'main.core';
 import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { MenuManager } from 'main.popup';
 
+import { Messenger } from 'im.public';
 import {
 	TitleInput,
 	ChatAvatar,
@@ -9,14 +10,13 @@ import {
 	ButtonPanel,
 	TextareaInput,
 	CreateChatHeading,
-	FieldRow,
 	RightsSection,
+	AppearanceSection,
 	PrivacySection,
 } from 'im.v2.component.content.chat-forms.elements';
 import { EmptyAvatarType } from 'im.v2.component.elements.avatar';
-import { PopupType, ChatType, EventType, Layout, type UserRole, type OnLayoutChangeEvent, type SelectorEntityItem } from 'im.v2.const';
+import { PopupType, ChatType, EventType, Layout, type UserRole, type OnLayoutChangeEvent } from 'im.v2.const';
 import { CreateChatManager, CreatableChatType } from 'im.v2.lib.create-chat';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { PermissionManager } from 'im.v2.lib.permission';
 import { ChatService } from 'im.v2.provider.service.chat';
 
@@ -30,11 +30,11 @@ export const ChannelCreation = {
 		ChatAvatar,
 		ChatMembersSelector,
 		RightsSection,
+		AppearanceSection,
 		PrivacySection,
 		ButtonPanel,
 		TextareaInput,
 		CreateChatHeading,
-		FieldRow,
 	},
 	data(): JsonObject
 	{
@@ -62,18 +62,6 @@ export const ChannelCreation = {
 	{
 		ChatType: () => ChatType,
 		EmptyAvatarType: () => EmptyAvatarType,
-		isAirDesignEnabled(): boolean
-		{
-			return FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
-		},
-		descriptionLabel(): string
-		{
-			return this.loc('IM_CREATE_CHANNEL_DESCRIPTION_TITLE');
-		},
-		descriptionPlaceholder(): string
-		{
-			return this.loc('IM_CREATE_CHANNEL_DESCRIPTION_PLACEHOLDER_V3');
-		},
 	},
 	watch:
 	{
@@ -110,7 +98,7 @@ export const ChannelCreation = {
 	},
 	methods:
 	{
-		onMembersChange(currentTags: SelectorEntityItem[])
+		onMembersChange(currentTags: [string, number | string][])
 		{
 			this.chatMembers = currentTags;
 		},
@@ -130,9 +118,21 @@ export const ChannelCreation = {
 		{
 			this.settings.description = description;
 		},
-		onRightChange({ name, value }: { name: string, value: UserRoleItem })
+		onManageUsersAddChange(newValue: UserRoleItem)
 		{
-			this.rights[name] = value;
+			this.rights.manageUsersAdd = newValue;
+		},
+		onManageUsersDeleteChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUsersDelete = newValue;
+		},
+		onManageUiChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUi = newValue;
+		},
+		onManageMessagesChange(newValue: UserRoleItem)
+		{
+			this.rights.manageMessages = newValue;
 		},
 		async onCreateClick()
 		{
@@ -157,12 +157,14 @@ export const ChannelCreation = {
 
 			this.isCreating = false;
 			this.exitByCreation = true;
-			void CreateChatManager.getInstance().completeChatCreation(newDialogId);
+			CreateChatManager.getInstance().setCreationStatus(false);
+			void Messenger.openChat(newDialogId);
 		},
 		onCancelClick()
 		{
 			this.exitByCancel = true;
-			void CreateChatManager.getInstance().cancelChatCreation();
+			CreateChatManager.getInstance().setCreationStatus(false);
+			void Messenger.openChat();
 		},
 		onAvatarChange(newAvatarFile: File)
 		{
@@ -237,15 +239,8 @@ export const ChannelCreation = {
 			return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
 		},
 	},
-	// In the air branch the caption of the description belongs to FieldRow, so the heading above the
-	// field is gone; BInput inside TextareaInput keeps its control private, so the field is named by
-	// the same text through ariaLabel. The container of the row owns the vertical rhythm in both branches.
 	template: `
-		<div
-			class="bx-im-content-chat-forms__content --channel"
-			data-testid="im-chat-form-create-channel"
-			@scroll="onScroll"
-		>
+		<div class="bx-im-content-chat-forms__content --channel" @scroll="onScroll">
 			<div class="bx-im-content-chat-forms__header">
 				<ChatAvatar 
 					:avatarFile="avatarFile" 
@@ -255,20 +250,11 @@ export const ChannelCreation = {
 				/>
 				<TitleInput v-model="chatTitle" :placeholder="loc('IM_CREATE_CHANNEL_TITLE_PLACEHOLDER_V2')" />
 			</div>
-			<CreateChatHeading v-if="!isAirDesignEnabled" :text="descriptionLabel" />
+			<CreateChatHeading :text="loc('IM_CREATE_CHANNEL_DESCRIPTION_TITLE')" />
 			<div class="bx-im-content-chat-forms__description_container">
-				<FieldRow v-if="isAirDesignEnabled" name="description" :label="descriptionLabel">
-					<TextareaInput
-						:ariaLabel="descriptionLabel"
-						:value="settings.description"
-						:placeholder="descriptionPlaceholder"
-						@input="onDescriptionChange"
-					/>
-				</FieldRow>
 				<TextareaInput
-					v-else
 					:value="settings.description"
-					:placeholder="descriptionPlaceholder"
+					:placeholder="loc('IM_CREATE_CHANNEL_DESCRIPTION_PLACEHOLDER_V3')"
 					:border="false"
 					@input="onDescriptionChange"
 				/>
@@ -299,7 +285,10 @@ export const ChannelCreation = {
 				:manageMessages="rights.manageMessages"
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
-				@rightChange="onRightChange"
+				@manageUsersAddChange="onManageUsersAddChange"
+				@manageUsersDeleteChange="onManageUsersDeleteChange"
+				@manageUiChange="onManageUiChange"
+				@manageMessagesChange="onManageMessagesChange"
 			/>
 		</div>
 		<ButtonPanel

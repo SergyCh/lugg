@@ -6,7 +6,7 @@ const settingsStorage = new Map();
 
 export default class Extension
 {
-	static getSettings(extensionName: string): SettingsCollection
+	static getSettings(extensionName: string)
 	{
 		if (Type.isStringFilled(extensionName))
 		{

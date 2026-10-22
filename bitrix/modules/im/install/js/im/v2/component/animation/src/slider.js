@@ -1,6 +1,6 @@
 import { Dom } from 'main.core';
 
-export const EntrySide = {
+const EntrySide = {
 	left: 'left',
 	right: 'right',
 };
@@ -11,7 +11,7 @@ export const SlideAnimation = {
 	props: {
 		duration: {
 			type: Number,
-			default: 200,
+			default: 300,
 		},
 		entrySide: {
 			type: String,

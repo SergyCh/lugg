@@ -1,4 +1,4 @@
-import { EventEmitter, type BaseEvent } from 'main.core.events';
+import { EventEmitter, BaseEvent } from 'main.core.events';
 
 export class Page
 {
@@ -17,9 +17,6 @@ export class Page
 	{}
 
 	onInviteSuccess(event: BaseEvent)
-	{}
-
-	restoreErrors(): void
 	{}
 
 	hasShownButtonPanel(): boolean

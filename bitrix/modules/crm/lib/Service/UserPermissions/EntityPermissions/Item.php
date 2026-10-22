@@ -3,7 +3,6 @@
 namespace Bitrix\Crm\Service\UserPermissions\EntityPermissions;
 
 use Bitrix\Crm\Category\PermissionEntityTypeHelper;
-use Bitrix\Crm\Component\DisableHelpers\OldInvoiceReadonlyHelper;
 use Bitrix\Crm\ItemIdentifier;
 use Bitrix\Crm\Security\EntityPermission\ApproveCustomPermsToExistRole;
 use Bitrix\Crm\Security\Role\Manage\Permissions\Transition;
@@ -98,10 +97,6 @@ class Item
 	 */
 	public function canUpdateItemIdentifier(ItemIdentifier $itemIdentifier): bool
 	{
-		if (OldInvoiceReadonlyHelper::isOldInvoiceReadOnly($itemIdentifier->getEntityTypeId()))
-		{
-			return false;
-		}
 
 		if ($this->isAutomatedSolutionEntityLocked($itemIdentifier->getEntityTypeId()))
 		{
@@ -289,7 +284,9 @@ class Item
 
 	public function prepareItemPermissionAttributes(\Bitrix\Crm\Item $item): array
 	{
-		$attributes = [];
+		// todo process multiple assigned
+		$assignedById = $item->getAssignedById();
+		$attributes = [UserPermissions::ATTRIBUTES_USER_PREFIX . $assignedById];
 		if ($item->getOpened())
 		{
 			$attributes[] = UserPermissions::ATTRIBUTES_OPENED;
@@ -318,10 +315,10 @@ class Item
 			$attributes[] = UserPermissions::ATTRIBUTES_READ_ALL;
 		}
 
-		$attributesProvider = Container::getInstance()->getUserPermissions((int)$item->getAssignedById())->getAttributesProvider();
-		$assignedBasedEntityAttributes = $attributesProvider->getEntityAttributes();
+		$attributesProvider = Container::getInstance()->getUserPermissions((int)$assignedById)->getAttributesProvider();
+		$userAttributes = $attributesProvider->getEntityAttributes();
 
-		return array_merge($attributes, $assignedBasedEntityAttributes);
+		return array_merge($attributes, $userAttributes['INTRANET']);
 	}
 
 	/**

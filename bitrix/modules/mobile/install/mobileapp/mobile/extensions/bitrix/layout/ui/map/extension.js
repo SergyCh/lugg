@@ -18,14 +18,6 @@ jn.define('layout/ui/map', (require, exports, module) => {
 		ChipButton,
 	} = require('ui-system/blocks/chips/chip-button');
 
-	// Backdrop of the map WebView, visible until the page inside it paints. Mirrors the page
-	// background of the map itself (location, check-in-map.css) so the seam between the wrapper
-	// and the loaded page stays invisible in either theme.
-	const BACKGROUND_COLOR_BY_THEME = {
-		light: '#DDDDDD',
-		dark: '#1C1C1E',
-	};
-
 	/**
 	 * @typedef {Object} MapMarkerIconConfig
 	 * @property {String} [type]
@@ -65,8 +57,6 @@ jn.define('layout/ui/map', (require, exports, module) => {
 	 * @typedef {Object} FitBoundsOptions
 	 * @property {Array<Number>} [padding] - [vertical, horizontal] or [top, right, bottom, left]
 	 * @property {Number} [maxZoom] - Range: 0..22 (clamped by map max zoom)
-	 * @property {Boolean} [animate] - Enable smooth pan/zoom animation
-	 * @property {Number} [duration] - Animation duration in seconds (used when animate=true)
 	 */
 
 	/**
@@ -91,13 +81,11 @@ jn.define('layout/ui/map', (require, exports, module) => {
 			const { mapUrl, isLoading, loadingOverlayImageUri } = this.props;
 
 			return View(
-				{
-					testId: this.getTestId(),
-				},
+				{},
 				WebView({
 					style: {
 						height: '100%',
-						backgroundColor: BACKGROUND_COLOR_BY_THEME[AppTheme.id] ?? BACKGROUND_COLOR_BY_THEME.light,
+						backgroundColor: '#DDDDDD',
 					},
 					data: {
 						url: mapUrl,
@@ -120,7 +108,6 @@ jn.define('layout/ui/map', (require, exports, module) => {
 					},
 					uri: loadingOverlayImageUri,
 					resizeMode: 'cover',
-					autoPlayAnimation: true,
 				}),
 				this.#renderControlButtons(),
 			);
@@ -147,94 +134,42 @@ jn.define('layout/ui/map', (require, exports, module) => {
 					},
 					this.#renderZoomButtons(),
 				),
-				this.#renderBottomControls(),
+				this.#renderFitButton(),
 			);
 		}
 
-		// Bottom-anchored control column: fit-to-layers keeps the bottom slot; when the consumer
-		// opts into a fit-to-me button (via onFitToMeClick), it is stacked ABOVE fit-to-layers.
-		#renderBottomControls()
+		#renderFitButton()
 		{
 			return View(
 				{
 					style: {
 						position: 'absolute',
 						bottom: 100,
-						alignItems: 'center',
 					},
 				},
-				this.#hasFitToMeButton() && this.#renderFitToMeButton(),
-				this.#shouldShowFitButton() && this.#renderFitButton(),
+				ChipButton({
+					testId: this.getTestId('fit-to-layers-button'),
+					text: '',
+					icon: Icon.MOBILE_FILL,
+					rounded: false,
+					size: ChipButtonSize.L,
+					mode: ChipButtonMode.SOLID,
+					design: ChipButtonDesign.PRIMARY,
+					backgroundColor: Color.bgContentPrimary,
+					iconColor: Color.base1,
+					ellipsize: Ellipsize.END,
+					onClick: this.onFitToLayersButtonClick,
+					style: {
+						borderWidth: 1,
+						borderColor: Color.base7.toHex(),
+						borderRadius: Component.chipsLCorner.toNumber(),
+					},
+				}),
 			);
-		}
-
-		#shouldShowFitButton()
-		{
-			// Opt-out via showFitToLayers: false; defaults to shown so existing consumers are unaffected.
-			return this.props.showFitToLayers !== false;
-		}
-
-		#renderFitButton()
-		{
-			return ChipButton({
-				testId: this.getTestId('fit-to-layers-button'),
-				text: '',
-				icon: Icon.MOBILE_FILL,
-				rounded: false,
-				size: ChipButtonSize.L,
-				mode: ChipButtonMode.SOLID,
-				design: ChipButtonDesign.PRIMARY,
-				backgroundColor: Color.bgContentPrimary,
-				iconColor: Color.base1,
-				ellipsize: Ellipsize.END,
-				onClick: this.onFitToLayersButtonClick,
-				style: {
-					borderWidth: 1,
-					borderColor: Color.base7.toHex(),
-					borderRadius: Component.chipsLCorner.toNumber(),
-				},
-			});
-		}
-
-		#hasFitToMeButton()
-		{
-			return Type.isFunction(this.props.onFitToMeClick);
-		}
-
-		// ChipButton carries neither `selected` nor `toggle`, so the pressed state of an opt-in
-		// fit-to-me button is worn by the icon colour. The pressed testId keeps the released one as
-		// its prefix: consumers that never pass isFitToMeActive address the very locator they did.
-		#renderFitToMeButton()
-		{
-			const isActive = this.props.isFitToMeActive === true;
-
-			return ChipButton({
-				testId: this.getTestId(isActive ? 'fit-to-me-button-active' : 'fit-to-me-button'),
-				text: '',
-				icon: Icon.LOCATION,
-				rounded: false,
-				size: ChipButtonSize.L,
-				mode: ChipButtonMode.SOLID,
-				design: ChipButtonDesign.PRIMARY,
-				backgroundColor: Color.bgContentPrimary,
-				iconColor: isActive ? Color.accentMainSuccess : Color.base1,
-				ellipsize: Ellipsize.END,
-				onClick: this.onFitToMeButtonClick,
-				style: {
-					marginBottom: Indent.M.toNumber(),
-					borderWidth: 1,
-					borderColor: Color.base7.toHex(),
-					borderRadius: Component.chipsLCorner.toNumber(),
-				},
-			});
 		}
 
 		onFitToLayersButtonClick = () => {
 			this.fitToLayers();
-		};
-
-		onFitToMeButtonClick = () => {
-			this.props.onFitToMeClick?.();
 		};
 
 		#renderZoomButtons()
@@ -313,7 +248,6 @@ jn.define('layout/ui/map', (require, exports, module) => {
 		 * @param {Number} [props.mapZoom] - Range: 0..22
 		 * @param {Array<Number>} [props.fitBoundsPadding] - [vertical, horizontal] or [top, right, bottom, left]
 		 * @param {Number} [props.fitBoundsMaxZoom] - Range: 0..22
-		 * @param {Boolean} [props.grayscale]
 		 */
 		initMap(props = {})
 		{
@@ -489,25 +423,13 @@ jn.define('layout/ui/map', (require, exports, module) => {
 		{
 			this.sendEvent(CommandType.UPDATE_SETTINGS, props);
 		}
-
-		/**
-		 * Enable or disable grayscale filter on the map.
-		 * @param {boolean} enabled
-		 */
-		setGrayscale(enabled)
-		{
-			this.sendEvent(CommandType.SET_GRAYSCALE, { enabled });
-		}
 	}
 
 	Map.propTypes = {
 		mapUrl: PropTypes.string.isRequired,
 		isLoading: PropTypes.bool,
 		loadingOverlayImageUri: PropTypes.string,
-		showFitToLayers: PropTypes.bool,
 		onReceiveEvent: PropTypes.func,
-		onFitToMeClick: PropTypes.func,
-		isFitToMeActive: PropTypes.bool,
 	};
 
 	module.exports = {

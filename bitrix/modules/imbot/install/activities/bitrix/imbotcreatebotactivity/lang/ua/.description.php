@@ -1,4 +1,0 @@
-<?php
-$MESS["IMBOT_CREATE_BOT_ACTIVITY_DESCRIPTION_DESCRIPTION"] = "Дає змогу налаштувати чат-боти.";
-$MESS["IMBOT_CREATE_BOT_ACTIVITY_DESCRIPTION_NAME"] = "Налаштування чат-бота";
-$MESS["IMBOT_CREATE_BOT_ACTIVITY_DESCRIPTION_RESULT_NAME"] = "Ідентифікатор чат-бота";

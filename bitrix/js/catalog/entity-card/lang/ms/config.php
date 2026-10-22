@@ -1,0 +1,20 @@
+<?php
+$MESS["CATALOG_ENTITY_CARD_DICTIONARY_LEGEND"] = "Sesuai untuk warna, corak kain, corak benang tayar dan ciri lain dengan gambaran visual.";
+$MESS["CATALOG_ENTITY_CARD_DICTIONARY_TITLE"] = "Kamus";
+$MESS["CATALOG_ENTITY_CARD_DIRECTORY_TABLE_NAME"] = "Nama kamus";
+$MESS["CATALOG_ENTITY_CARD_EMPTY_SECTION"] = "bahagian tidak dipilih";
+$MESS["CATALOG_ENTITY_CARD_FILE_CLOSE_NOTIFICATION"] = "Klik Simpan untuk mengenakan perubahan.";
+$MESS["CATALOG_ENTITY_CARD_HIDE_SYMBOLIC_CODE"] = "Sembunyikan kod simbolik";
+$MESS["CATALOG_ENTITY_CARD_LIST_LEGEND"] = "Sesuai untuk dimensi, pengilang, bahan atau teks dan nilai berangka lain.";
+$MESS["CATALOG_ENTITY_CARD_LIST_TITLE"] = "Senarai";
+$MESS["CATALOG_ENTITY_CARD_NAME"] = "Nama";
+$MESS["CATALOG_ENTITY_CARD_NEW_FIELD_ITEM_PLACEHOLDER"] = "Item baru";
+$MESS["CATALOG_ENTITY_CARD_SETTING_DISABLED"] = "Pilihan \"#NAME#\" dilumpuhkan";
+$MESS["CATALOG_ENTITY_CARD_SETTING_ENABLED"] = "Pilihan \"#NAME#\" dibolehkan";
+$MESS["CATALOG_ENTITY_CARD_SHOW_SYMBOLIC_CODE"] = "Tunjukkan kod simbolik";
+$MESS["CATALOG_ENTITY_CARD_SYMBOLIC_CODE"] = "Kod simbolik";
+$MESS["CATALOG_ENTITY_CARD_SYMBOLIC_CODE_HINT"] = "Kod simbolik akan digunakan untuk mencipta pautan produk";
+$MESS["CATALOG_ENTITY_CARD_UNSAVED_DATA_MESSAGE"] = "Data yang tidak disimpan akan hilang jika anda menambah sifat kelainan.";
+$MESS["CATALOG_ENTITY_CARD_WAREHOUSE_DISABLED"] = "Pengurusan inventori dilumpuhkan";
+$MESS["CATALOG_ENTITY_CARD_WAREHOUSE_ENABLED"] = "Pengurusan inventori dibolehkan";
+$MESS["CATALOG_ENTITY_EDITOR_IS_PUBLIC_PROPERTY"] = "Tunjuk dalam kedai dalam talian";

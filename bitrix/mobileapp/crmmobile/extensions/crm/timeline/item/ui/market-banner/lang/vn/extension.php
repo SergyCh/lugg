@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_TIMELINE_ITEM_MARKET_DESCRIPTION"] = "Hơn 1000 tiện ích bổ sung cho CRM của bạn";
+$MESS["CRM_TIMELINE_ITEM_MARKET_READ_MORE"] = "Xem thêm";
+$MESS["CRM_TIMELINE_ITEM_MARKET_TITLE"] = "Bitrix24.Market";

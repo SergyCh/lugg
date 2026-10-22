@@ -1,10 +1,11 @@
+import './style.css';
+
 import { BIcon } from 'ui.icon-set.api.vue';
 
-import { useNodeSettingsStore } from '../../../../entities/node-settings';
 import { useLoc } from '../../../../shared/composables';
 import { PORT_TYPES } from '../../../../shared/constants';
 
-import './style.css';
+import { useNodeSettingsStore } from '../../../../entities/node-settings';
 
 type AddSettingsItemSetup = {
 	getMessage: () => string;
@@ -23,11 +24,6 @@ export const AddSettingsItem = {
 		{
 			type: String,
 			required: true,
-		},
-		iconName:
-		{
-			type: String,
-			default: 'plus-m',
 		},
 	},
 	emits: ['addItem'],
@@ -52,22 +48,21 @@ export const AddSettingsItem = {
 		};
 	},
 	template: `
-		<button
-			type="button"
+		<div
 			class="editor-chart-node-settings-add-item-button"
 			:data-test-id="$testId('complexNodeSettingsAdd', itemType)"
 			@click="actions[this.itemType]()"
 		>
 			<BIcon
 				class="editor-chart-node-settings-add-item-button__plus"
-				:name="iconName"
-				:size="18"
-				color="currentColor"
-				aria-hidden="true"
+				name="plus-m"
+				:size="20"
+				color="#828b95"
 			/>
 			<span>
+				{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ADD_SETTINGS_ITEM') }}
 				<slot />
 			</span>
-		</button>
+		</div>
 	`,
 };

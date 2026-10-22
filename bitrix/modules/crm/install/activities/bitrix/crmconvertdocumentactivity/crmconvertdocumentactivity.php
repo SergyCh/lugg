@@ -6,15 +6,10 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 }
 
 use Bitrix\Crm;
-use Bitrix\Bizproc\Activity\Mixins\TargetDocumentResolverTrait;
 use Bitrix\Crm\Integration\Analytics\Dictionary;
-use Bitrix\Bizproc\Activity\Mixins\ChecksResolvedTargetAccessTrait;
 
 class CBPCrmConvertDocumentActivity extends CBPActivity
 {
-	use TargetDocumentResolverTrait;
-	use ChecksResolvedTargetAccessTrait;
-
 	public function __construct($name)
 	{
 		parent::__construct($name);
@@ -71,7 +66,7 @@ class CBPCrmConvertDocumentActivity extends CBPActivity
 
 		$this->logDebug();
 
-		$documentId = $this->resolveTargetDocumentId();
+		$documentId = $this->GetDocumentId();
 		if ($documentId[0] !== 'crm')
 		{
 			$this->WriteToTrackingService(GetMessage("CRM_CVTDA_INCORRECT_DOCUMENT"), 0, CBPTrackingType::Error);
@@ -81,18 +76,6 @@ class CBPCrmConvertDocumentActivity extends CBPActivity
 
 		[$entityTypeName, $entityId] = explode('_', $documentId[2]);
 		$entityTypeId = \CCrmOwnerType::ResolveID($entityTypeName);
-
-		$hasRequiredAccess = $entityTypeId === \CCrmOwnerType::Lead
-			? $this->canUpdateResolvedTarget($documentId)
-			: $this->canReadResolvedTarget($documentId)
-		;
-
-		if (!$hasRequiredAccess)
-		{
-			$this->logResolvedTargetAccessDenied();
-
-			return CBPActivityExecutionStatus::Closed;
-		}
 
 		if ($this->isAlreadyConverted($entityTypeId, $entityId))
 		{
@@ -125,13 +108,6 @@ class CBPCrmConvertDocumentActivity extends CBPActivity
 			$converter->setTargetItem($itemTypeId, $options);
 		}
 
-		Crm\Service\Container::getInstance()
-			->getContext()
-			->getAnalytics()
-			->setCategory(Dictionary::CATEGORY_ROBOT_OPERATIONS)
-			->setType(Dictionary::TYPE_CONVERT_DOCUMENT_ACTIVITY)
-		;
-
 		$responsibleId = CBPHelper::ExtractUsers($this->Responsible, $documentId, true);
 		$conversionResult = $converter->execute([
 			'USER_ID' => $responsibleId,
@@ -142,6 +118,12 @@ class CBPCrmConvertDocumentActivity extends CBPActivity
 
 		if ($conversionResult->isSuccess())
 		{
+			\CCrmBizProcHelper::sendOperationsAnalytics(
+				Dictionary::EVENT_ENTITY_CREATE,
+				$this,
+				CCrmOwnerType::ResolveName($entityTypeId),
+			);
+
 			$this->setReturnIds($conversionResult);
 			$this->onSuccessConversion($entityTypeId, $entityId);
 		}
@@ -198,7 +180,7 @@ class CBPCrmConvertDocumentActivity extends CBPActivity
 	{
 		$start = ConvertTimeStamp(time() + CTimeZone::GetOffset(), 'FULL');
 
-		$documentId = $this->resolveTargetDocumentId();
+		$documentId = $this->GetDocumentId();
 		[$typeName, $id] = explode('_', $documentId[2]);
 		$typeId = \CCrmOwnerType::ResolveID($typeName);
 

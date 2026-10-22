@@ -8,9 +8,8 @@ import {
 	AnalyticsSection, AnalyticsSubSection,
 	AnalyticsTool,
 } from '../const';
-import { getCategoryByChat } from '../helpers/get-category-by-chat-type';
+import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
 import { getChatType } from '../helpers/get-chat-type';
-import { getProjectId } from '../helpers/get-collab-id';
 
 import type { ImModelChat } from 'im.v2.model';
 
@@ -19,69 +18,51 @@ export class ChatDelete
 	onClick(dialogId: string): void
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
-		const chatType = getChatType(chat);
 
-		const params = {
+		sendData({
 			tool: AnalyticsTool.im,
-			category: getCategoryByChat(chat),
+			category: getCategoryByChatType(chat.type),
 			event: AnalyticsEvent.clickDelete,
-			type: chatType,
+			type: getChatType(chat),
 			c_section: AnalyticsSection.sidebar,
 			c_sub_section: AnalyticsSubSection.contextMenu,
-			p1: `chatType_${chatType}`,
-		};
-
-		sendData(params);
+			p1: `chatType_${chat.type}`,
+		});
 	}
 
 	onCancel(dialogId: string): void
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
-		const chatType = getChatType(chat);
 
-		const params = {
+		sendData({
 			tool: AnalyticsTool.im,
-			category: getCategoryByChat(chat),
+			category: getCategoryByChatType(chat.type),
 			event: AnalyticsEvent.cancelDelete,
-			type: chatType,
+			type: getChatType(chat),
 			c_section: AnalyticsSection.popup,
-			p1: `chatType_${chatType}`,
-		};
-
-		sendData(params);
+			p1: `chatType_${chat.type}`,
+		});
 	}
 
 	onConfirm(dialogId: string): void
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
-		const chatType = getChatType(chat);
 
-		const params = {
+		sendData({
 			tool: AnalyticsTool.im,
-			category: getCategoryByChat(chat),
+			category: getCategoryByChatType(chat.type),
 			event: AnalyticsEvent.delete,
-			type: chatType,
+			type: getChatType(chat),
 			c_section: AnalyticsSection.popup,
-			p1: `chatType_${chatType}`,
+			p1: `chatType_${chat.type}`,
 			p5: `chatId_${chat.chatId}`,
-		};
-
-		if (params.category === AnalyticsCategory.collab)
-		{
-			const projectId = getProjectId(chat);
-			if (projectId)
-			{
-				params.p4 = projectId;
-			}
-		}
-
-		sendData(params);
+		});
 	}
 
 	onChatDeletedNotification(dialogId: string): void
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
-		const category = getCategoryByChat(chat);
+		const category = getCategoryByChatType(chat);
 
 		sendData({
 			tool: AnalyticsTool.im,
@@ -89,7 +70,7 @@ export class ChatDelete
 			event: AnalyticsEvent.view,
 			type: `deleted_${category}`,
 			c_section: AnalyticsSection.activeChat,
-			p1: `chatType_${getChatType(chat)}`,
+			p1: `chatType_${chat.type}`,
 		});
 	}
 }

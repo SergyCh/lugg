@@ -12,8 +12,6 @@ use Bitrix\SocialNetwork\Collab\Access\CollabAccessController;
 use Bitrix\SocialNetwork\Collab\Access\CollabDictionary;
 use Bitrix\SocialNetwork\Collab\Access\Model\CollabModel;
 use Bitrix\Socialnetwork\Collab\Integration\Extranet\Extranet;
-use Bitrix\Socialnetwork\Helper\Workgroup\Access;
-use Bitrix\Socialnetwork\V2\Feature;
 
 class Requirement
 {
@@ -29,40 +27,19 @@ class Requirement
 
 	public static function checkWithAccess(int $userId): Result
 	{
-		static $cache = [];
-
-		if (isset($cache[$userId]))
-		{
-			return $cache[$userId];
-		}
-
 		$result = static::check();
 
 		if (!$result->isSuccess())
 		{
-			return $cache[$userId] = $result;
-		}
-
-		$isNewProjectOn = Feature::isNewProjectsOn();
-		if ($isNewProjectOn)
-		{
-			if (!Access::canCreate())
-			{
-				$result->addError(new Error('Access denied'));
-			}
-
-			return $cache[$userId] = $result;
+			return $result;
 		}
 
 		$accessController = CollabAccessController::getInstance($userId);
-		$accessResult = $accessController->check(CollabDictionary::CREATE, new CollabModel());
+		$accessController->check(CollabDictionary::CREATE, new CollabModel());
 
-		if (!$accessResult)
-		{
-			$result->addErrors($accessController->getErrors());
-		}
+		$result->addErrors($accessController->getErrors());
 
-		return $cache[$userId] = $result;
+		return $result;
 	}
 
 	public static function check(): Result

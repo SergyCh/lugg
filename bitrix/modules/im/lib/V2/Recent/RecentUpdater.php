@@ -3,40 +3,28 @@ declare(strict_types=1);
 
 namespace Bitrix\Im\V2\Recent;
 
-use Bitrix\Im\Model\RecentTable;
-use Bitrix\Im\V2\Chat;
-use Bitrix\Im\V2\Chat\Tree\ChatTreeFilterFactory;
-use Bitrix\Im\V2\Chat\Tree\ChatTreeScope;
 use Bitrix\Im\V2\Recent\Internal\RecentItemCache;
 use Bitrix\Main\Type\DateTime;
+use Bitrix\Im\Model\RecentTable;
+use Bitrix\Im\V2\Chat;
 
 class RecentUpdater
 {
 	public function __construct(
 		private readonly RecentItemCache $cache,
-		private readonly ChatTreeFilterFactory $treeFilterFactory,
 	) {}
 
-	/**
-	 * @param array{PREVIEW_SOURCE_CID:int,PREVIEW_SOURCE_MID:int}|null $previewSourceColumns
-	 *        preview-source pointer to update on the same row; null leaves the pointer untouched.
-	 */
 	public function update(
 		int $forUserId,
 		?int $forChatId = null,
 		?bool $unread = null,
 		?int $markedId = null,
-		?array $previewSourceColumns = null,
 	): void
 	{
 		[$filter, $fields] = $this->prepareBaseFilterAndFields($forUserId, $unread, $markedId);
 		if ($forChatId !== null)
 		{
 			$filter['=ITEM_CID'] = $forChatId;
-		}
-		if ($previewSourceColumns !== null)
-		{
-			$fields += $previewSourceColumns;
 		}
 		RecentTable::updateByFilter($filter, $fields);
 		$this->cache->remove($forUserId, $forChatId);
@@ -64,47 +52,46 @@ class RecentUpdater
 		$this->cache->remove($forUserId, $chatId);
 	}
 
-	public function updateByTreeScope(int $forUserId, ChatTreeScope $scope): array
+	public function updateByType(
+		int $forUserId,
+		Chat\Type $forType,
+		?bool $unread = null,
+		?int $markedId = null,
+	): void
 	{
-		if (!$scope->isPossible())
-		{
-			return [];
-		}
+		[$filter, $fields] = $this->prepareBaseFilterAndFields($forUserId, $unread, $markedId);
 
-		$chatIds = $this->getUnreadRecentChatIdsByTreeScope($forUserId, $scope);
-		if (empty($chatIds))
+		if ($forType->entityType)
 		{
-			return [];
-		}
+			$chatIds = $this->getUnreadChatIdsByType($forUserId, $forType);
+			if (empty($chatIds))
+			{
+				return;
+			}
 
-		[$filter, $fields] = $this->prepareBaseFilterAndFields($forUserId, unread: false);
-		$filter['=ITEM_CID'] = $chatIds;
+			$filter['=ITEM_CID'] = $chatIds;
+		}
+		else
+		{
+			$filter['=ITEM_TYPE'] = $forType->literal;
+		}
 
 		RecentTable::updateByFilter($filter, $fields);
 		$this->cache->remove($forUserId);
-
-		return $chatIds;
 	}
 
-	/**
-	 * @return int[]
-	 */
-	private function getUnreadRecentChatIdsByTreeScope(
-		int $forUserId,
-		ChatTreeScope $scope,
-	): array
+	private function getUnreadChatIdsByType(int $forUserId, Chat\Type $forType): array
 	{
-		$query = RecentTable::query()
+		$chatIds = RecentTable::query()
 			->setSelect(['ITEM_CID'])
 			->where('USER_ID', $forUserId)
 			->where('UNREAD', 'Y')
+			->where('ITEM_TYPE', $forType->literal)
+			->where('CHAT.ENTITY_TYPE', $forType->entityType)
+			->fetchAll()
 		;
 
-		$this->treeFilterFactory->forTreeScope($scope)->apply($query);
-
-		$rows = $query->fetchAll();
-
-		return array_map('intval', array_column($rows, 'ITEM_CID'));
+		return array_map('intval', array_column($chatIds, 'ITEM_CID'));
 	}
 
 	private function prepareBaseFilterAndFields(int $forUserId, ?bool $unread = null, ?int $markedId = null): array

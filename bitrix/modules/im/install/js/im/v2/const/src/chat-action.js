@@ -8,7 +8,6 @@ export const ActionByRole = Object.freeze({
 	mute: 'mute',
 	rename: 'rename',
 	send: 'send',
-	deleteOwnMessage: 'deleteOwnMessage',
 	deleteOthersMessage: 'deleteOthersMessage',
 	deleteCompleteOwnMessage: 'deleteCompleteOwnMessage',
 	userList: 'userList',
@@ -24,16 +23,15 @@ export const ActionByRole = Object.freeze({
 	setReaction: 'setReaction',
 	createMeeting: 'createMeeting',
 	createTask: 'createTask',
-	createChildChat: 'createChildChat',
 	openAvatarMenu: 'openAvatarMenu',
 	openMessageMenu: 'openMessageMenu',
 	openSidebarMenu: 'openSidebarMenu',
 	updateInviteLink: 'updateInviteLink',
 	manageGuestLink: 'manageGuestLink',
+	updateGuestLink: 'updateGuestLink',
 	createDocumentSign: 'createDocumentSign',
 	createCalendarSlots: 'createCalendarSlots',
 	changeMessagesAutoDeleteDelay: 'changeMessagesAutoDeleteDelay',
-	attachToParent: 'attachToParent',
 });
 
 export const ChatActionGroup = Object.freeze({
@@ -42,8 +40,6 @@ export const ChatActionGroup = Object.freeze({
 	manageUsersAdd: 'manageUsersAdd',
 	manageUsersDelete: 'manageUsersDelete',
 	manageMessages: 'manageMessages',
-	manageGuestInvites: 'manageGuestInvites',
-	manageDelete: 'manageDelete',
 });
 
 export const ActionByUserType = Object.freeze({
@@ -59,6 +55,4 @@ export const ActionByUserType = Object.freeze({
 	changeMessagesAutoDeleteDelay: 'changeMessagesAutoDeleteDelay',
 	changeStickerPack: 'changeStickerPack',
 	createStickerPack: 'createStickerPack',
-	extend: 'extend',
-	manageGuestLink: 'manageGuestLink',
 });

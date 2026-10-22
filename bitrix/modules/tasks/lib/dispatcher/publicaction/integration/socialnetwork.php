@@ -66,35 +66,8 @@ final class SocialNetwork extends \Bitrix\Tasks\Dispatcher\PublicAction
 		);
 	}
 
-	public function getMemberList($groupId)
+	public static function getMemberList($groupId)
 	{
-		if (!is_int($groupId) && !is_string($groupId))
-		{
-			$this->errors->add('ILLEGAL_ID', 'Group ID is illegal');
-
-			return array();
-		}
-
-		$groupId = filter_var(
-			$groupId,
-			FILTER_VALIDATE_INT,
-			array('options' => array('min_range' => 1))
-		);
-		if ($groupId === false)
-		{
-			$this->errors->add('ILLEGAL_ID', 'Group ID is illegal');
-
-			return array();
-		}
-
-		$members = \Bitrix\Tasks\Integration\SocialNetwork::getMemberList($groupId, $this->userId);
-		if ($members === null)
-		{
-			$this->addForbiddenError();
-
-			return array();
-		}
-
-		return $members;
+		return \Bitrix\Tasks\Integration\SocialNetwork::getMemberList($groupId);
 	}
 }

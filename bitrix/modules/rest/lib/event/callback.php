@@ -28,6 +28,15 @@ class Callback
 	 */
 	public static function __callStatic($name, $arguments)
 	{
+		if (
+			isset($arguments[0])
+			&& $arguments[0] instanceof Main\Event
+			&& $name === 'rest__ONRESTAPPUSERREADY'
+		)
+		{
+			$arguments[0] = $arguments[0]->getParameters();
+		}
+
 		$event = Sender::parseEventName($name);
 		LoggerManager::getInstance()->getLogger()?->info(
 			"\n{delimiter}\n"
@@ -100,14 +109,11 @@ class Callback
 					'USER_ID',
 					'APPLICATION_TOKEN',
 					'CONNECTOR_ID',
-					'INTEGRATION_ID',
 					'APP_CODE' => 'REST_APP.CLIENT_ID',
-					'APP_STATUS' => 'REST_APP.STATUS',
 					'APP_ACTIVE' => 'REST_APP.ACTIVE',
 					'APP_INSTALLED' => 'REST_APP.INSTALLED',
 				])
 				->where('EVENT_NAME', mb_strtoupper($event['EVENT_REST']['EVENT']))
-				->where('VERSION', 1)
 				->where(
 					(Main\ORM\Query\Query::filter()
 						->logic('or')

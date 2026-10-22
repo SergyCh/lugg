@@ -13,6 +13,8 @@
 	border-radius: var(--ui-field-border-radius, 2px);
 	height: 36px;
 	padding: 7px 32px 7px 11px;
+	-webkit-box-sizing: border-box !important;
+	-moz-box-sizing: border-box !important;
 	box-sizing: border-box !important;
 	resize: vertical;
 }
@@ -58,6 +60,14 @@ input[type="text"][data-role="inline-selector-target"] {
 	width: 0 !important;
 	padding: 0 !important;
 	overflow: visible;
+}
+
+.bizproc-automation-popup-settings .bizproc-automation-popup-select-dotted:before {
+	display: none;
+}
+
+.bizproc-automation-popup-settings img.calendar-icon {
+	display: none;
 }
 
 .bizproc-automation-popup-settings .bizproc-type-control-datetime {

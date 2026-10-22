@@ -4,34 +4,26 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
-use \Bitrix\Landing\Sanitizer;
-use \Bitrix\Main\Security\Random;
+use \Bitrix\Main\Localization\Loc;
+
+Loc::loadMessages(__FILE__);
 
 $preview = $arResult['PREVIEW'];
 $this->addExternalCss('/bitrix/css/main/font-awesome.css');
-
-// the card is named by its title, so the reference needs an id unique within the rendered page
-$titleId = 'urlpreview-landing-title-' . Random::getString(8);
-
-// the picture is a resource load, not a navigation: the scheme allow-list is what matters,
-// while a protocol-relative ref has to stay - the REST read of METAOG.IMAGE returns exactly
-// that form (Manager::getUrlFromFile), so cutting it would blank a legitimate picture.
-// The url below is a navigation and keeps the stricter href policy.
-$previewPicture = Sanitizer::hasDisallowedScheme($preview['PICTURE']) ? '' : $preview['PICTURE'];
 ?>
 
-<article class="urlpreview_landing" aria-labelledby="<?= $titleId;?>">
+<div class="urlpreview_landing">
 	<div class="urlpreview_landing__frame">
 		<div class="urlpreview_landing__container">
 			<?if ($preview['PICTURE']):?>
 				<div class="urlpreview_landing__image">
-					<a href="<?= \htmlspecialcharsbx(Sanitizer::sanitizeHrefScheme($preview['URL']));?>" target="_blank" tabindex="-1" aria-hidden="true">
-						<img src="<?= \htmlspecialcharsbx($previewPicture);?>" style="max-width: 300px; max-height: 300px;" alt="" >
+					<a href="<?= \htmlspecialcharsbx($preview['URL']);?>" target="_blank">
+						<img src="<?= $preview['PICTURE'];?>" style="max-width: 300px; max-height: 300px;" alt="<?= \htmlspecialcharsbx($preview['TITLE']);?>" >
 					</a>
 				</div>
 			<?endif?>
 		</div>
-		<div class="urlpreview_landing__title" id="<?= $titleId;?>">
+		<div class="urlpreview_landing__title">
 			<?= \htmlspecialcharsbx($preview['TITLE']);?>
 		</div>
 		<?if ($preview['DESCRIPTION']):?>
@@ -40,5 +32,10 @@ $previewPicture = Sanitizer::hasDisallowedScheme($preview['PICTURE']) ? '' : $pr
 			</div>
 		<?endif;?>
 		<div class="urlpreview_landing__clearfix"></div>
+		<div class="urlpreview_landing__bottom">
+			<a href="<?= \htmlspecialcharsbx($preview['URL']);?>">
+				<?= Loc::getMessage('LANDING_TPL_MORE');?>
+			</a>
+		</div>
 	</div>
-</article>
+</div>

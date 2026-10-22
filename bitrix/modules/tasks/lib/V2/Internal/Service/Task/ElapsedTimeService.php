@@ -66,10 +66,10 @@ class ElapsedTimeService
 		$event->send();
 
 		$this->egressController->process(new AddElapsedTimeCommand(
-			elapsedTime: $elapsedTime->cloneWith(['id' => $id]),
+			elapsedTime: $elapsedTime,
 		));
 
-		return [$id, $currentDuration + $elapsedTime->seconds];
+		return [$id, $currentDuration];
 	}
 
 	public function update(ElapsedTime $elapsedTime): ElapsedTime

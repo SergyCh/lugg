@@ -1,8 +1,0 @@
-<?php
-$MESS["MSGSVC_CT_GRID_COL_AUTHOR"] = "Erstellt von";
-$MESS["MSGSVC_CT_GRID_COL_CONTEXT"] = "Zusammenhang";
-$MESS["MSGSVC_CT_GRID_COL_DATE_CREATE"] = "Erstellt am";
-$MESS["MSGSVC_CT_GRID_COL_DATE_MODIFY"] = "Geändert am";
-$MESS["MSGSVC_CT_GRID_COL_MODIFIED_BY"] = "Geändert von";
-$MESS["MSGSVC_CT_GRID_COL_SCENE"] = "Bereich";
-$MESS["MSGSVC_CT_GRID_COL_TITLE"] = "Name";

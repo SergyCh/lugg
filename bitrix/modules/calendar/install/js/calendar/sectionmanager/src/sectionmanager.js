@@ -73,8 +73,6 @@ export class SectionManager
 		this.showTasks = config.showTasks;
 		this.customizationData = config.sectionCustomization || {};
 		this.meetSectionId = parseInt(config.meetSectionId, 10);
-
-		this.isNewProjectsOn = config.isNewProjectsOn || false;
 	}
 
 	addTaskSection()
@@ -86,9 +84,8 @@ export class SectionManager
 				{
 					type: this.calendarType,
 					userId: this.userId,
-					ownerId: this.ownerId,
-					isNewProjectsOn: this.isNewProjectsOn,
-				},
+					ownerId: this.ownerId
+				}
 			);
 			this.sections.push(taskSection);
 			this.sectionIndex[taskSection.id] = this.sections.length - 1;
@@ -443,13 +440,8 @@ export class SectionManager
 		}
 		else if (type === 'group')
 		{
-			const collabKey = (
-				options.isNewProjectsOn
-					? 'EC_SEC_SLIDER_PROJECT_CALENDARS_LIST'
-					: 'EC_SEC_SLIDER_COLLAB_CALENDARS_LIST'
-			);
 			const groupTitleMessage = isCollabUser || isCollabContext
-				? collabKey
+				? 'EC_SEC_SLIDER_COLLAB_CALENDARS_LIST'
 				: 'EC_SEC_SLIDER_GROUP_CALENDARS_LIST';
 			title = Loc.getMessage(groupTitleMessage);
 		}
@@ -511,14 +503,9 @@ export class SectionManager
 			type: 'group'
 		});
 		// 4.1 Collabs calendars
-		const collabTitle = (
-			options.isNewProjectsOn
-				? BX.message('EC_SEC_SLIDER_POPUP_MENU_ADD_PROJECT')
-				: BX.message('EC_SEC_SLIDER_POPUP_MENU_ADD_COLLAB')
-		);
 		sectionGroups.push({
-			title: collabTitle,
-			type: 'collab',
+			title: BX.message('EC_SEC_SLIDER_POPUP_MENU_ADD_COLLAB'),
+			type: 'collab'
 		});
 
 		// 5. Resources calendars
@@ -644,14 +631,15 @@ export class SectionManager
 		}
 	}
 
-	static getSectionExternalConnection(section, sectionExternalType, calendarContext): any
+	static getSectionExternalConnection(section, sectionExternalType): any
 	{
+		const calendarContext = Util.getCalendarContext();
 		const linkList = section.getConnectionLinks();
 
 		let provider = undefined;
 		let connection = undefined;
-		const connectionId = linkList.length > 0
-			? parseInt(linkList[0].id, 10)
+		let connectionId = linkList.length
+			? parseInt(linkList[0].id)
 			: parseInt(section.data.CAL_DAV_CON, 10)
 		;
 
@@ -661,7 +649,7 @@ export class SectionManager
 
 			if (
 				connection
-				&& (linkList.length === 0 || connection.getType() === sectionExternalType)
+				&& (!linkList.length || connection.getType() === sectionExternalType)
 			)
 			{
 				return connection;

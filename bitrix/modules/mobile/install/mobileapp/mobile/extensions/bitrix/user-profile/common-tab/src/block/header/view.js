@@ -23,12 +23,7 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 	const { ReinviteEntry } = require('intranet/reinvite/entry');
 	const { PropTypes } = require('utils/validation');
 	const { isCloudAccount } = require('user/account');
-	const {
-		getTextColorByTheme,
-		resolveAppearanceTextColorMode,
-		applyAppearanceTextColorMode,
-		subscribeToAppearanceTextColorModeChange,
-	} = require('user/theme');
+	const { getTextColorByTheme } = require('user/theme');
 
 	const { dispatch } = require('statemanager/redux/store');
 	const { connect } = require('statemanager/redux/connect');
@@ -72,30 +67,8 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 				context: this,
 			});
 			this.avatarPicker = new AvatarPicker();
-			this.isComponentMounted = false;
-			this.unsubscribeFromAppearanceTextColorModeChange = null;
 
 			this.#initState(props);
-		}
-
-		componentDidMount()
-		{
-			this.isComponentMounted = true;
-
-			this.#loadAppearanceTextColorMode();
-
-			this.unsubscribeFromAppearanceTextColorModeChange = subscribeToAppearanceTextColorModeChange(
-				() => this.state.appearanceTextColorMode,
-				(appearanceTextColorMode) => this.#applyAppearanceTextColorMode(appearanceTextColorMode),
-			);
-		}
-
-		componentWillUnmount()
-		{
-			this.isComponentMounted = false;
-
-			this.unsubscribeFromAppearanceTextColorModeChange?.();
-			this.unsubscribeFromAppearanceTextColorModeChange = null;
 		}
 
 		componentWillReceiveProps(props)
@@ -105,34 +78,13 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 
 		#initState(props)
 		{
-			const { status: oldStatus, appearanceTextColorMode } = this.state;
+			const { status: oldStatus } = this.state;
 			const { status: newStatus, image } = props;
 
 			this.state = {
 				image: image ?? null,
 				status: oldStatus === UserStatus.REINVITED && newStatus === UserStatus.INVITED ? oldStatus : newStatus,
-				appearanceTextColorMode: appearanceTextColorMode ?? null,
 			};
-		}
-
-		#loadAppearanceTextColorMode()
-		{
-			void resolveAppearanceTextColorMode().then((appearanceTextColorMode) => {
-				this.#applyAppearanceTextColorMode(appearanceTextColorMode);
-			});
-		}
-
-		#applyAppearanceTextColorMode(appearanceTextColorMode)
-		{
-			if (this.isComponentMounted)
-			{
-				this.setState({ appearanceTextColorMode });
-			}
-		}
-
-		get currentTheme()
-		{
-			return applyAppearanceTextColorMode(this.props.currentTheme, this.state.appearanceTextColorMode);
 		}
 
 		render()
@@ -180,6 +132,7 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 				isExtranet,
 				isCollaber,
 				workPosition,
+				currentTheme,
 				GMTString,
 				lastSeenDate,
 				personalGender,
@@ -199,7 +152,7 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 					workPosition,
 					isRootAdmin,
 				},
-				currentTheme: this.currentTheme,
+				currentTheme,
 				GMTString,
 				lastSeenDate,
 				personalGender,
@@ -265,10 +218,10 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 
 		#renderFullName()
 		{
-			const { fullName } = this.props;
+			const { fullName, currentTheme } = this.props;
 
 			const color = Feature.canUseWidgetBackground()
-				? getTextColorByTheme(this.currentTheme)
+				? getTextColorByTheme(currentTheme)
 				: Color.base1;
 
 			return H3({
@@ -281,7 +234,7 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 
 		#renderWorkPosition()
 		{
-			const { workPosition } = this.props;
+			const { workPosition, currentTheme } = this.props;
 
 			if (Type.isNil(workPosition) || workPosition === '')
 			{
@@ -289,7 +242,7 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 			}
 
 			const color = Feature.canUseWidgetBackground()
-				? getTextColorByTheme(this.currentTheme)
+				? getTextColorByTheme(currentTheme)
 				: Color.base2;
 
 			return Text5({

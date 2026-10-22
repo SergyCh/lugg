@@ -354,7 +354,7 @@ BitrixVue.component('bx-im-component-conference-public',
 				},
 				onBeforeUnload(event)
 				{
-					if (!this.getApplication().viewPort)
+					if (!this.getApplication().callView)
 					{
 						return;
 					}

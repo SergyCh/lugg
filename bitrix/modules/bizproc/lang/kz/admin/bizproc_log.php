@@ -1,11 +1,11 @@
 <?php
 $MESS["BPABL_BACK"] = "Оралу";
-$MESS["BPABL_DESCRIPTION"] = "Бизнес-процесс үлгісінің сипаттамасы";
+$MESS["BPABL_DESCRIPTION"] = "Бизнес-процесс қалыбының сипаттамасы";
 $MESS["BPABL_ERROR"] = "Қате";
 $MESS["BPABL_ID"] = "Бизнес-процестің коды";
 $MESS["BPABL_INVALID_WF"] = "Бизнес-процесс табылмады";
 $MESS["BPABL_LOG"] = "Бизнес-процессті орындау тарихы";
-$MESS["BPABL_NAME"] = "Бизнес-процесс үлгісінің атауы";
+$MESS["BPABL_NAME"] = "Бизнес-процесс қалыбының атауы";
 $MESS["BPABL_NO_PERMS"] = "Сізде құжаттың осы бизнес-процесіне қолжетімділік жоқ";
 $MESS["BPABL_RES2ADMINMODE"] = "Кеңейтілген режим";
 $MESS["BPABL_RES2SIMPLEMODE"] = "Қалыпты режим";
@@ -31,5 +31,4 @@ $MESS["BPABL_TYPE_3_1"] = "#ACTIVITY#'#NOTE# әрекеті болдырылма
 $MESS["BPABL_TYPE_4_1"] = "#ACTIVITY#'#NOTE# әрекетінің қатесі";
 $MESS["BPABL_TYPE_5_1"] = "#ACTIVITY#'#NOTE# әрекеті";
 $MESS["BPABL_TYPE_6_1"] = "#ACTIVITY#'#NOTE# әрекетімен бірдеңе жасалды";
-$MESS["BPABL_TYPE_14_1"] = "'#ACTIVITY#' әрекеті өткізіп жіберілді#NOTE#";
 $MESS["BPABL_WF_TAB"] = "Бизнес-процесс";

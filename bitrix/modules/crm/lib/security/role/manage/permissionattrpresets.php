@@ -14,24 +14,21 @@ use Bitrix\Crm\Security\Role\Manage\Permissions\Permission;
 use Bitrix\Crm\Security\Role\Manage\Permissions\Read;
 use Bitrix\Crm\Security\Role\Manage\Permissions\Transition;
 use Bitrix\Crm\Security\Role\Manage\Permissions\Write;
-use Bitrix\Crm\Security\Role\UIAdapters\AccessRights\ControlMapper\BaseControlMapper;
 use Bitrix\Crm\Security\Role\UIAdapters\AccessRights\ControlMapper\DependentVariables;
 use Bitrix\Crm\Security\Role\UIAdapters\AccessRights\ControlMapper\Toggler;
 use Bitrix\Crm\Security\Role\UIAdapters\AccessRights\ControlMapper\Variables;
 use Bitrix\Crm\Security\Role\UIAdapters\AccessRights\Variants;
 use Bitrix\Crm\Service\UserPermissions;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Ui\Public\Enum\IconSet\Outline;
 
 class PermissionAttrPresets
 {
 	/**
 	 * @return Permission[]
 	 */
-	public static function crmEntityPreset(?string $inheritDescription = null): array
+	public static function crmEntityPreset(): array
 	{
-		$permissionPreset = (new UserDepartmentAndOpened())
-			->setInheritDescription($inheritDescription);
+		$permissionPreset = (new UserDepartmentAndOpened());
 		$variants = $permissionPreset->getVariants();
 
 		$dependentVariablesAsSettings = (new DependentVariables\UserDepartmentAndOpenedAsSettings())
@@ -41,8 +38,6 @@ class PermissionAttrPresets
 					UserDepartmentAndOpened::SELF,
 					UserDepartmentAndOpened::DEPARTMENT,
 					UserDepartmentAndOpened::SUBDEPARTMENTS,
-					UserDepartmentAndOpened::TEAM,
-					UserDepartmentAndOpened::SUBTEAMS,
 					UserDepartmentAndOpened::OPEN,
 					UserDepartmentAndOpened::ALL,
 				],
@@ -50,45 +45,23 @@ class PermissionAttrPresets
 			)
 		;
 
-		return self::createCrmEntityPreset($variants, $dependentVariablesAsSettings);
+		return [
+			new Read($variants, $dependentVariablesAsSettings),
+			new Add($variants, $dependentVariablesAsSettings),
+			new Write($variants, $dependentVariablesAsSettings),
+			new Delete($variants, $dependentVariablesAsSettings),
+			new Export($variants, $dependentVariablesAsSettings),
+			new Import($variants, $dependentVariablesAsSettings),
+			new MyCardView(self::allowedYesNo(), (new Toggler())->setDefaultValue(
+				(new MyCardView())->getDefaultAttribute() === UserPermissions::PERMISSION_ALL
+			)),
+		];
 	}
 
-	public static function crmEntityPresetWithoutTeams(?string $inheritDescription = null): array
-	{
-		$permissionPreset = (new UserDepartmentAndOpened())
-			->setInheritDescription($inheritDescription);
-		$permissionPreset
-			->exclude(UserDepartmentAndOpened::TEAM)
-			->exclude(UserDepartmentAndOpened::SUBTEAMS)
-		;
-		$variants = $permissionPreset->getVariants();
-
-		$dependentVariablesAsSettingsWithoutTeams = (new DependentVariables\UserDepartmentAndOpenedAsSettings())
-			->setPermissionPreset($permissionPreset)
-			->addSelectedVariablesAlias(
-				[
-					UserDepartmentAndOpened::SELF,
-					UserDepartmentAndOpened::DEPARTMENT,
-					UserDepartmentAndOpened::SUBDEPARTMENTS,
-					UserDepartmentAndOpened::OPEN,
-					UserDepartmentAndOpened::ALL,
-				],
-				Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_X'),
-			)
-		;
-
-		return self::createCrmEntityPreset($variants, $dependentVariablesAsSettingsWithoutTeams);
-	}
-
-	public static function crmEntityPresetAutomation(
-		bool $withTeams = true,
-		?string $inheritDescription = null,
-	): array
+	public static function crmEntityPresetAutomation(): array
 	{
 		return array_merge(
-			$withTeams
-					? self::crmEntityPreset($inheritDescription)
-					: self::crmEntityPresetWithoutTeams($inheritDescription),
+			self::crmEntityPreset(),
 			[
 				new Automation(self::readWrite()),
 			]
@@ -104,7 +77,7 @@ class PermissionAttrPresets
 		];
 	}
 
-	public static function crmStageTransition(array $stages = [], ?string $inheritDescription = null): array
+	public static function crmStageTransition(array $stages = []): array
 	{
 		$stageIds = array_keys($stages);
 
@@ -118,27 +91,17 @@ class PermissionAttrPresets
 				'useAsEmptyInSubsection' => true,
 				'secondary' => true,
 				'isUseGroupHeadValuesInHint' => true,
-				'preset' => [
-					'icon' => Outline::STAGES->value,
-					'description' => $inheritDescription,
-					'showGroupHeadItems' => true,
-				],
 			]
 		);
 		$variants->add(
 			Transition::TRANSITION_ANY,
-			(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_TRANSITION_ANY_MSGVER_2'),
+			(string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_TRANSITION_ANY'),
 			[
 				'conflictsWith' => array_merge(
 					$stageIds,
 					[Transition::TRANSITION_INHERIT, Transition::TRANSITION_BLOCKED],
 				),
 				'defaultInSection' => (new Transition())->getDefaultSettings() === [Transition::TRANSITION_ANY],
-				'preset' => [
-					'icon' => Outline::STAGES->value,
-					'description' => (string)Loc::getMessage('CRM_SECURITY_ROLE_PERMS_TYPE_TRANSITION_ANY_TAB_DESCRIPTION'),
-					'showGroupHeadItems' => false,
-				],
 			]
 		);
 		$variants->add(
@@ -170,59 +133,6 @@ class PermissionAttrPresets
 		return [
 			new Transition($variants),
 		];
-	}
-
-	/**
-	 * Builds the localized "stage inherits access rights..." description for the
-	 * given entity. Entity/funnel names are user-defined, so they are escaped and
-	 * wrapped in <b>; the surrounding phrase is a controlled localization string.
-	 * The result is rendered via v-html on the frontend.
-	 */
-	public static function stageInheritDescription(
-		?int $entityTypeId,
-		?string $entityTitle,
-		?string $funnelName,
-	): string
-	{
-		$prefix = 'CRM_SECURITY_ROLE_PERMS_TYPE_TRANSITION_INHERITED_TAB_DESCRIPTION';
-		$hasFunnel = $funnelName !== null && $funnelName !== '';
-
-		// entityTypeId => [key suffix, supports the "in funnel #FUNNEL#" variant]
-		$plainEntities = [
-			\CCrmOwnerType::Deal => ['_DEAL', true],
-			\CCrmOwnerType::SmartInvoice => ['_INVOICE', true],
-			\CCrmOwnerType::Lead => ['_LEAD', false],
-			\CCrmOwnerType::Quote => ['_QUOTE', false],
-		];
-
-		if ($entityTypeId !== null && isset($plainEntities[$entityTypeId]))
-		{
-			[$suffix, $supportsFunnel] = $plainEntities[$entityTypeId];
-			$messageId = $prefix . $suffix . ($hasFunnel && $supportsFunnel ? '_FUNNEL' : '');
-		}
-		elseif ($entityTypeId !== null && \CCrmOwnerType::isPossibleDynamicTypeId($entityTypeId))
-		{
-			$hasTitle = $entityTitle !== null && $entityTitle !== '';
-			$messageId = $prefix . match (true) {
-				!$hasTitle => '_DYNAMIC',
-				$hasFunnel => '_DYNAMIC_NAMED_FUNNEL',
-				default => '_DYNAMIC_NAMED',
-			};
-		}
-		else
-		{
-			$messageId = $prefix;
-		}
-
-		return (string)Loc::getMessage($messageId, [
-			'#ENTITY#' => self::boldName($entityTitle),
-			'#FUNNEL#' => self::boldName($funnelName),
-		]);
-	}
-
-	private static function boldName(?string $value): string
-	{
-		return '<b>' . htmlspecialcharsbx((string)$value) . '</b>';
 	}
 
 	public static function userHierarchy(): Variants
@@ -327,7 +237,7 @@ class PermissionAttrPresets
 
 		$variants->add(
 			'',
-			(string)GetMessage('CRM_SECURITY_ROLE_PERMS_TYPE_AUTOMATION_NONE_MSGVER_1'),
+			(string)GetMessage('CRM_SECURITY_ROLE_PERMS_TYPE_AUTOMATION_NONE'),
 			['useAsEmptyInSection' => true],
 		);
 
@@ -349,20 +259,5 @@ class PermissionAttrPresets
 		$variants->add(BX_CRM_PERM_ALL, (string)GetMessage('CRM_SECURITY_ROLE_PERMS_TYPE_ALLOWED_YES'));
 
 		return $variants;
-	}
-
-	private static function createCrmEntityPreset(Variants $variants, BaseControlMapper $controlMapper): array
-	{
-		return [
-			new Read($variants, $controlMapper),
-			new Add($variants, $controlMapper),
-			new Write($variants, $controlMapper),
-			new Delete($variants, $controlMapper),
-			new Export($variants, $controlMapper),
-			new Import($variants, $controlMapper),
-			new MyCardView(self::allowedYesNo(), (new Toggler())->setDefaultValue(
-				(new MyCardView())->getDefaultAttribute() === UserPermissions::PERMISSION_ALL,
-			)),
-		];
 	}
 }

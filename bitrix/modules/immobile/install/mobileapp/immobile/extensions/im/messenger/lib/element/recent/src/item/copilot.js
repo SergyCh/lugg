@@ -56,19 +56,11 @@ jn.define('im/messenger/lib/element/recent/item/copilot', (require, exports, mod
 
 				return this;
 			}
-			const messageText = this.getMessageText(item);
 
 			const hasAuthor = message.senderId;
 			if (!hasAuthor)
 			{
-				this.subtitle = messageText;
-
-				return this;
-			}
-
-			if (this.shouldShowSubtitleAvatar())
-			{
-				this.subtitle = messageText;
+				this.subtitle = this.getMessageText(item);
 
 				return this;
 			}
@@ -84,7 +76,7 @@ jn.define('im/messenger/lib/element/recent/item/copilot', (require, exports, mod
 				authorInfo = `${user.name}: `;
 			}
 
-			this.subtitle = authorInfo + messageText;
+			this.subtitle = authorInfo + this.getMessageText(item);
 
 			return this;
 		}

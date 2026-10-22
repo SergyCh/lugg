@@ -7,13 +7,11 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 
 use Bitrix\Landing\Help;
 use Bitrix\Landing\Manager;
-use Bitrix\Landing\Metrika\Sections;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Page\Asset;
 use Bitrix\Main\Text\HtmlFilter;
 use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Web\Json;
-use Bitrix\Main\Web\Uri;
 use Bitrix\UI;
 use Bitrix\UI\Toolbar\ButtonLocation;
 use Bitrix\UI\Toolbar\Facade\Toolbar;
@@ -29,8 +27,8 @@ Loc::loadMessages(__FILE__);
 \CJSCore::init(array('sidepanel', 'action_dialog', 'loader'));
 Extension::load([
 	'ui.hint',
-	'ui.icon-set.outline',
 	'ui.toolbar',
+	'ai.copilot-promo-popup',
 ]);
 
 if ($arResult['FATAL'])
@@ -80,30 +78,10 @@ if (isset($arParams['BUTTONS']) && is_array($arParams['BUTTONS']))
 	$button = array_shift($arParams['BUTTONS']);
 	if (isset($button['LINK'], $button['TITLE']))
 	{
-		$isPageDropdown = $arParams['TYPE'] === 'PAGE';
-		$createButtonHasMenu = false;
-		if ($isPageDropdown)
-		{
-			$button['TYPE'] = 'dropdown';
-		}
-		if ($isPageDropdown)
-		{
-			$createButton = new UI\Buttons\Button([
-				'id' => 'landing-create-element',
-				'text' => HtmlFilter::encode($button['TITLE']),
-				'color' => UI\Buttons\Color::SUCCESS,
-				'style' => UI\Buttons\AirButtonStyle::FILLED_SUCCESS,
-				'collapsedIcon' => UI\Buttons\Icon::ADD_M,
-			]);
-		}
-		else
-		{
-			$createButton = new UI\Buttons\CreateButton([
-				'id' => 'landing-create-element',
-				'text' => HtmlFilter::encode($button['TITLE']),
-			]);
-		}
-		$createButton->addAttribute('data-testid', 'landing-filter-create-btn');
+		$createButton = new UI\Buttons\CreateButton([
+			'id' => 'landing-create-element',
+			'text' => HtmlFilter::encode($button['TITLE']),
+		]);
 		$toolbarParams['landingCreateButtonId'] = $createButton->getUniqId();
 
 		$isButtonDisabled = isset($button['DISABLED']) && $button['DISABLED'] === true;
@@ -128,75 +106,12 @@ if (isset($arParams['BUTTONS']) && is_array($arParams['BUTTONS']))
 		{
 			$createButton->setDisabled();
 		}
-		elseif (!$isPageDropdown)
+		else
 		{
 			$createButton->setLink($button['LINK']);
 		}
 
-		if ($isPageDropdown)
-		{
-			// the same generation page the tile and the onboarding open, marked by the menu item as the source
-			$aiUrl = (string)($arParams['~SEF']['ai'] ?? '');
-			$generateGptLink = (new Uri($aiUrl !== '' ? $aiUrl : '/sites/ai/'))
-				->addParams([Sections::URL_PARAM => Sections::buttonMenu->value])
-				->getUri()
-			;
-			$selectTemplateLink = $button['LINK'];
-			$generateGptTitle = Loc::getMessage('LANDING_TPL_CREATE_DROPDOWN_ITEM_AI_SITE');
-			$generateGptTitleHtml = HtmlFilter::encode($generateGptTitle);
-			$isAiSiteChatAvailable =
-				($arParams['AI_SITE_CHAT_AVAILABLE'] ?? true) !== false
-				&& ($arParams['AI_SITE_CHAT_AVAILABLE'] ?? true) !== 'N'
-			;
-			$createMenuItems = [
-				[
-					'text' => Loc::getMessage('LANDING_TPL_CREATE_DROPDOWN_ITEM_WITH_TEMPLATE'),
-					'onclick' => [
-						'code' => "BX.Landing.Component.Filter.onCreateDropdownItemClick('select_template', " . Json::encode($selectTemplateLink) . ");",
-					],
-				],
-				[
-					'text' => Loc::getMessage('LANDING_TPL_CREATE_DROPDOWN_ITEM_IN_BUILDER'),
-					'onclick' => [
-						'code' => "BX.Landing.Component.Filter.onCreateDropdownItemClick('build_yourself');",
-					],
-				],
-			];
-			if ($isAiSiteChatAvailable)
-			{
-				array_unshift(
-					$createMenuItems,
-					[
-						'html' => <<<HTML
-							<span class="landing-filter-create-menu-ai-item-content">
-								<span class="landing-filter-create-menu-ai-item-text">{$generateGptTitleHtml}</span>
-								<span class="landing-filter-create-menu-ai-item-icon ui-icon-set --bitrix-gpt" aria-hidden="true"></span>
-							</span>
-						HTML,
-						'className' => 'landing-filter-create-menu-ai-item menu-popup-no-icon',
-						'dataset' => [
-							'testid' => 'landing-filter-create-ai-site-menu-item',
-						],
-						'onclick' => [
-							'code' => "BX.Landing.Component.Filter.onCreateDropdownItemClick('generate_gpt', " . Json::encode($generateGptLink) . ");",
-						],
-					],
-				);
-			}
-
-			$createButton
-				->setDropdown()
-				->setMenu([
-					'autoHide' => true,
-					'closeEsc' => true,
-					'offsetLeft' => 20,
-					'angle' => true,
-					'items' => $createMenuItems,
-				])
-			;
-			$createButtonHasMenu = true;
-		}
-		elseif (!empty($arParams['BUTTONS']))
+		if (!empty($arParams['BUTTONS']))
 		{
 			$createButtonOptions = [];
 			foreach ($arParams['BUTTONS'] as $button)
@@ -209,29 +124,20 @@ if (isset($arParams['BUTTONS']) && is_array($arParams['BUTTONS']))
 					];
 				}
 			}
-				if (!empty($createButtonOptions))
-				{
-					$createButton
-						->setDropdown()
-						->setMenu([
-							'autoHide' => true,
+			if (!empty($createButtonOptions))
+			{
+				$createButton
+					->setIcon(UI\Buttons\Icon::ADD)
+					->setDropdown()
+					->setMenu([
+						'autoHide' => true,
 						'closeEsc' => true,
 						'offsetLeft' => 20,
 						'angle' => true,
 						'items' => $createButtonOptions,
 					])
 				;
-				$createButtonHasMenu = true;
 			}
-		}
-
-		// the initial state is closed, the script keeps it in sync with the menu popup
-		if ($createButtonHasMenu)
-		{
-			$createButton
-				->addAttribute('aria-haspopup', 'menu')
-				->addAttribute('aria-expanded', 'false')
-			;
 		}
 
 		Toolbar::addButton($createButton, ButtonLocation::AFTER_TITLE);
@@ -253,21 +159,17 @@ $filterOptions = [
 Toolbar::addFilter($filterOptions);
 
 // RECYCLE
-$recycleBinButton = new UI\Buttons\Button([
-	'id' => 'landing-recycle-bin',
-	'color' => UI\Buttons\Color::LIGHT_BORDER,
-	'text' => Loc::getMessage('LANDING_TPL_RECYCLE_BIN'),
-	'click' => new UI\Buttons\JsHandler('BX.Landing.Component.Filter.onRecycleBinClick'),
-	'dataset' => [
-		'toolbar-collapsed-icon' => UI\Buttons\Icon::REMOVE,
-	],
-]);
-$recycleBinButton
-	->addAttribute('aria-pressed', $isDeleted ? 'true' : 'false')
-	->addAttribute('data-testid', 'landing-filter-recycle-bin-btn')
-;
-$toolbarParams['landingRecycleBinButtonId'] = $recycleBinButton->getUniqId();
-Toolbar::addButton($recycleBinButton);
+Toolbar::addButton(
+	new UI\Buttons\Button([
+		'id' => 'landing-recycle-bin',
+		'color' => UI\Buttons\Color::LIGHT_BORDER,
+		'text' => Loc::getMessage('LANDING_TPL_RECYCLE_BIN'),
+		'click' => new UI\Buttons\JsHandler('BX.Landing.Component.Filter.onRecycleBinClick'),
+		'dataset' => [
+			'toolbar-collapsed-icon' => UI\Buttons\Icon::REMOVE,
+		],
+	])
+);
 
 // SETTINGS
 if ($arParams['SETTING_LINK'])
@@ -318,25 +220,14 @@ if ($arParams['SETTING_LINK'])
 
 	$toolbarParams['landingSettingsButtons'] = $links;
 
-	$settingsButton = new UI\Buttons\Button([
-		'id' => 'landing-menu-settings',
-		'color' => UI\Buttons\Color::LIGHT_BORDER,
-		'icon' => UI\Buttons\Icon::SETTINGS,
-		'click' => new UI\Buttons\JsHandler('BX.Landing.Component.Filter.onSettingsClick'),
-	]);
-	$settingsButton
-		->addAttribute('aria-label', Loc::getMessage('LANDING_TPL_SETTINGS_BUTTON_LABEL'))
-		->addAttribute('data-testid', 'landing-filter-settings-btn')
-	;
-	// a single link opens a slider, several links open a menu: only the menu case gets popup semantics
-	if (count($links) > 1)
-	{
-		$settingsButton
-			->addAttribute('aria-haspopup', 'menu')
-			->addAttribute('aria-expanded', 'false')
-		;
-	}
-	Toolbar::addButton($settingsButton);
+	Toolbar::addButton(
+		new UI\Buttons\Button([
+			'id' => 'landing-menu-settings',
+			'color' => UI\Buttons\Color::LIGHT_BORDER,
+			'icon' => UI\Buttons\Icon::SETTINGS,
+			'click' => new UI\Buttons\JsHandler('BX.Landing.Component.Filter.onSettingsClick'),
+		])
+	);
 }
 
 // FOLDER
@@ -354,10 +245,6 @@ if ($arParams['FOLDER_SITE_ID'])
 			'folderId' => $arParams['FOLDER_ID'],
 		],
 	]);
-	$createFolderButton
-		->addAttribute('aria-label', Loc::getMessage('LANDING_TPL_CREATE_FOLDER'))
-		->addAttribute('data-testid', 'landing-filter-create-folder-btn')
-	;
 	$toolbarParams['landingCreateFolderButtonId'] = $createFolderButton->getUniqId();
 	if ($isDeleted)
 	{
@@ -369,33 +256,27 @@ if ($arParams['FOLDER_SITE_ID'])
 	}
 	Toolbar::addButton($createFolderButton);
 }
+?>
 
-$toolbarParams['componentName'] = $this->getComponent()->getName();
-$signedParameters = $this->getComponent()->getSignedParameters();
-if (!$signedParameters)
+<?php
+// AI site first popup
+$isNeedShowSiteAIPopup = false;
+$option = \CUserOptions::GetOption('landing', 'site-ai-popup');
+if (!isset($option['isShow']))
 {
-	$signedParameters = \Bitrix\Main\Component\ParameterSigner::signParameters(
-		$this->getComponent()->getName(),
-		$this->getComponent()->arParams
-	);
+	$isNeedShowSiteAIPopup = true;
 }
-$toolbarParams['signedParameters'] = $signedParameters;
-
-// a missing phrase is dropped here: on the client it would become the literal "null"
-// in an accessible name or in an announcement
-$templateMessages = array_filter(
-	[
-		'LANDING_FILTER_LIST_UPDATED' => Loc::getMessage('LANDING_FILTER_LIST_UPDATED'),
-		'LANDING_FILTER_LIST_UPDATE_ERROR' => Loc::getMessage('LANDING_FILTER_LIST_UPDATE_ERROR'),
-		'LANDING_FILTER_FOLDER_NAME_INPUT_OPENED' => Loc::getMessage('LANDING_FILTER_FOLDER_NAME_INPUT_OPENED'),
-		'LANDING_TPL_FOLDER_NAME_INPUT_LABEL' => Loc::getMessage('LANDING_TPL_FOLDER_NAME_INPUT_LABEL'),
-	],
-	static fn($phrase) => $phrase !== null && $phrase !== '',
-);
+if (
+	$arParams['TYPE'] === 'PAGE'
+	&& $isNeedShowSiteAIPopup
+	&& \Bitrix\Landing\Copilot\Manager::isAvailable()
+)
+{
+	$toolbarParams['landingShowSiteAIPopup'] = true;
+}
 ?>
 
 <script>
-	BX.message(<?= \CUtil::PhpToJSObject($templateMessages) ?>);
 	BX.ready(() =>
 	{
 		new BX.Landing.Component.Filter(<?= Json::encode($toolbarParams) ?>);

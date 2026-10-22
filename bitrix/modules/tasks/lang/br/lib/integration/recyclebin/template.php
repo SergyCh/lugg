@@ -4,4 +4,3 @@ $MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_CONFIRM"] = "O modelo será excluído pe
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_MESSAGE"] = "O modelo foi excluído";
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_CONFIRM"] = "Você deseja recuperar o modelo selecionado e movê-lo de volta para a lista?";
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_MESSAGE"] = "O modelo foi recuperado";
-$MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_RESTRICTED"] = "A recuperação de modelos não está disponível em seu plano.";

@@ -1,5 +1,4 @@
 <?php
-$MESS["BICONNECTOR_APACHE_SUPERSET_DASHBOARD_TAG_LIST_DELETE_ERROR"] = "Тегті жою мүмкін болмады. Қайталап көріңіз";
 $MESS["BICONNECTOR_APACHE_SUPERSET_DASHBOARD_TAG_LIST_DELETE_POPUP"] = "Тегті жою қажет пе? Ол <br>пайдаланылған барлық есептерден жойылады";
 $MESS["BICONNECTOR_APACHE_SUPERSET_DASHBOARD_TAG_LIST_DELETE_POPUP_YES"] = "Иә, жою";
 $MESS["BICONNECTOR_APACHE_SUPERSET_DASHBOARD_TAG_LIST_DELETE_SUCCESS"] = "Тег барлық есептерден жойылды";

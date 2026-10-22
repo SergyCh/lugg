@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bitrix\Im\V2\Message\BlocksBuilder\Validation;
 
-use Bitrix\Im\V2\Chat;
+use Bitrix\Im\V2\Application\Features;
 use Bitrix\Im\V2\Message\BlocksBuilder\BuilderError;
 use Bitrix\Im\V2\Result;
 
@@ -13,79 +13,43 @@ class ValidationService
 	public function __construct(
 		protected ConfigValidationService $configValidationService,
 		protected BlockValidationService $blockValidationService,
-		protected FileValidationService $fileValidationService,
 	)
 	{}
 
-	public function validateNew(array $builderData, Chat $chat): Result
+	public function validate(array $builderData): Result
 	{
-		return $this->validateInternal($builderData, $chat);
-	}
+		$result = new Result();
 
-	public function validateExisting(array $builderData): Result
-	{
+		if (!Features::isMessageBuilderAvailable())
+		{
+			return $result->addError((new BuilderError(BuilderError::BUILDER_NOT_AVAILABLE)));
+		}
+
 		return $this->validateInternal($builderData);
 	}
 
-	protected function validateInternal(array $builderData, ?Chat $chat = null): Result
+	protected function validateInternal(array $builderData): Result
 	{
-		$result = new Result();
-
-		$elementsResult = $this->validateElements($builderData);
-		if (!$elementsResult->isSuccess())
+		$result = $this->configValidationService->validate($builderData);
+		if (!$result->isSuccess())
 		{
-			return $elementsResult;
+			return $result;
 		}
 
-		$configResult = $this->configValidationService->validate($builderData);
-		if (!$configResult->isSuccess())
-		{
-			return $configResult;
-		}
+		$builderData = $result->getResult();
 
-		$builderData = $configResult->getResult();
-
-		$blocks = $builderData['elements'];
-
-		if (isset($chat))
-		{
-			$fileResult = $this->fileValidationService->validate($blocks, $chat);
-			if (!$fileResult->isSuccess())
-			{
-				return $fileResult;
-			}
-
-			$blocks = $fileResult->getResult();
-		}
-
+		$blocks = $builderData['blocks'] ?? [];
 		foreach ($blocks as $key => $blockData)
 		{
-			$blockResult = $this->blockValidationService->validate($blockData);
-			if (!$blockResult->isSuccess())
+			$result = $this->blockValidationService->validate($blockData);
+			if (!$result->isSuccess())
 			{
-				return $blockResult;
+				return $result;
 			}
 
-			$builderData['elements'][$key] = $blockResult->getResult();
+			$builderData['blocks'][$key] = $result->getResult();
 		}
 
 		return $result->setResult($builderData);
-	}
-
-	protected function validateElements(array $builderData): Result
-	{
-		$result = new Result();
-
-		if (isset($builderData['elements']) && !is_array($builderData['elements']))
-		{
-			return $result->addError(new BuilderError(BuilderError::INVALID_ELEMENTS));
-		}
-
-		if (empty($builderData['elements']))
-		{
-			return $result->addError(new BuilderError(BuilderError::EMPTY_ELEMENTS));
-		}
-
-		return $result;
 	}
 }

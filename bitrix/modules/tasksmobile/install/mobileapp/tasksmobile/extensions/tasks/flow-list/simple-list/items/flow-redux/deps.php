@@ -7,7 +7,7 @@ return [
 		'bottom-sheet',
 		'type',
 		'toast',
-		'loc/ai',
+		'loc',
 		'error',
 		'require-lazy',
 		'utils/date',

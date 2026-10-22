@@ -2,12 +2,12 @@
 
 namespace Bitrix\BIConnector\Superset\Grid\Row\Action\Dataset;
 
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-final class CreateExternalDatasetAction extends FormatMenuAction
+final class CreateExternalDatasetAction extends BaseAction
 {
 	public static function getId(): ?string
 	{
@@ -31,14 +31,10 @@ final class CreateExternalDatasetAction extends FormatMenuAction
 			$name = \CUtil::JSEscape($rawFields['NAME']);
 			$this->onclick = "BX.BIConnector.ExternalDatasetManager.Instance.createExternalDatasetByName('{$name}')";
 
-			$result = parent::getControl($rawFields);
-
-			$result['html'] = $this->getMenuItem('--o-add-database');
-
-			return $result;
+			return parent::getControl($rawFields);
 		}
 
-		$datasetId = (int)($rawFields['ID'] ?? 0);
+		$datasetId = (int)$rawFields['ID'];
 		if (!$datasetId)
 		{
 			return null;
@@ -46,10 +42,6 @@ final class CreateExternalDatasetAction extends FormatMenuAction
 
 		$this->onclick = "BX.BIConnector.ExternalDatasetManager.Instance.createExternalDataset({$datasetId})";
 
-		$result = parent::getControl($rawFields);
-
-		$result['html'] = $this->getMenuItem('--o-add-database');
-
-		return $result;
+		return parent::getControl($rawFields);
 	}
 }

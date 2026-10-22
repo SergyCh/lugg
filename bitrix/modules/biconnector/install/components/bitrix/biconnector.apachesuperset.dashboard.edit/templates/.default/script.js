@@ -1,18 +1,14 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, main_core_events, biconnector_dashboardParametersSelector, biconnector_apacheSupersetAnalytics, biconnector_ahaMoment, biconnector_errorMessage, ui_buttons, ui_entitySelector, main_popup, ui_textEditor, main_loader, ui_uploader_core, ui_uploader_tileWidget) {
+(function (exports, main_core, main_core_events, biconnector_dashboardParametersSelector, biconnector_apacheSupersetAnalytics, ui_buttons, ui_textEditor, main_loader, ui_uploader_core, ui_uploader_tileWidget) {
 	'use strict';
 
 	class TitleField {
 		#defaultValue;
 		#fieldNode;
-		#labelNode;
-		#hintNode;
 		constructor(defaultValue = '') {
 			this.#defaultValue = main_core.Type.isString(defaultValue) ? defaultValue : '';
 			this.#fieldNode = null;
-			this.#labelNode = null;
-			this.#hintNode = null;
 		}
 		render() {
 			return main_core.Tag.render`
@@ -27,7 +23,6 @@ this.BX = this.BX || {};
 						type="text"
 						class="ui-ctl-element"
 						id="dashboard-title-field"
-						data-testid="biconnector-dashboard-edit-title-field"
 					>
 				</div>
 			</div>
@@ -41,41 +36,9 @@ this.BX = this.BX || {};
 			if (main_core.Type.isDomNode(this.#fieldNode)) {
 				this.#fieldNode.value = this.#defaultValue;
 			}
-			this.#labelNode = rootNode.querySelector('.dashboard-params-title');
-		}
-		setHintVisible(visible) {
-			if (visible) {
-				this.#showHint();
-			} else {
-				this.#hideHint();
-			}
-		}
-		#showHint() {
-			if (this.#hintNode || !main_core.Type.isDomNode(this.#labelNode)) {
-				return;
-			}
-			if (!BX?.UI?.Hint || !main_core.Type.isFunction(BX.UI.Hint.createNode)) {
-				return;
-			}
-			const hintText = main_core.Loc.getMessage('DASHBOARD_EDIT_TITLE_ATTACH_HINT') ?? '';
-			this.#hintNode = BX.UI.Hint.createNode(hintText);
-			main_core.Dom.addClass(this.#hintNode, 'dashboard-title-hint');
-			main_core.Dom.append(this.#hintNode, this.#labelNode);
-		}
-		#hideHint() {
-			if (!this.#hintNode) {
-				return;
-			}
-			main_core.Dom.remove(this.#hintNode);
-			this.#hintNode = null;
 		}
 		getValue() {
 			return this.#fieldNode?.value ?? '';
-		}
-		setValue(value) {
-			if (this.#fieldNode) {
-				this.#fieldNode.value = value;
-			}
 		}
 	}
 
@@ -793,7 +756,13 @@ this.BX = this.BX || {};
 				return;
 			}
 			const message = main_core.Loc.getMessage('DASHBOARD_EDIT_GALLERY_DROP_TEXT') ?? '';
-			dropLabelNode.innerHTML = main_core.Text.encode(message).replace('#LINK_START#', '<span class="dashboard-gallery-upload-link" ' + 'data-testid="biconnector-dashboard-gallery-upload-link">').replace('#LINK_END#', '</span>');
+			dropLabelNode.innerHTML = main_core.Text.encode(message).replace('#LINK_START#', '<a href="#" class="dashboard-gallery-upload-link">').replace('#LINK_END#', '</a>');
+			const linkNode = dropLabelNode.querySelector('.dashboard-gallery-upload-link');
+			if (main_core.Type.isDomNode(linkNode)) {
+				main_core.Event.bind(linkNode, 'click', event => {
+					event.preventDefault();
+				});
+			}
 		}
 		#resolveImageId(file) {
 			const realFileId = this.#normalizeImageId(file?.getCustomData?.('realFileId'));
@@ -894,11 +863,6 @@ this.BX = this.BX || {};
 		#node;
 		#paramsSelector;
 		#saveButton;
-		#attachedExternalId = null;
-		#attachedPublished = null;
-		#snapshotTitle = null;
-		#attachedCardNode = null;
-		#attachAhaMomentShown = false;
 		#titleField;
 		#descriptionField;
 		#groupsField;
@@ -929,7 +893,6 @@ this.BX = this.BX || {};
 			}
 			this.#render();
 			this.#saveButton = ui_buttons.ButtonManager.createFromNode(document.querySelector('#dashboard-button-save'));
-			this.#saveButton?.getContainer().setAttribute('data-testid', 'biconnector-dashboard-edit-save-button');
 			this.#saveButton?.setDisabled(true);
 			main_core_events.EventEmitter.subscribe('BIConnector.DashboardParamsSelector:initCompleted', this.#onParamSelectorInit.bind(this));
 			main_core_events.EventEmitter.subscribe('BIConnector.DashboardParamsSelector:onChange', this.#onSelectorChange.bind(this));
@@ -968,226 +931,9 @@ this.BX = this.BX || {};
 			</div>
 		`;
 		}
-		onMoreButtonClick() {
-			const button = document.querySelector('.dashboard-edit-more-btn');
-			if (!button) {
-				return;
-			}
-			const menuId = 'dashboard-edit-more-menu';
-			const openedMenu = main_popup.MenuManager.getMenuById(menuId);
-			if (openedMenu) {
-				openedMenu.close();
-				return;
-			}
-			const angleOffset = Math.round(button.offsetWidth / 2 + main_popup.Popup.getOption('angleMinTop'));
-			const menu = main_popup.MenuManager.create({
-				id: menuId,
-				closeByEsc: true,
-				cacheable: false,
-				angle: {
-					offset: angleOffset
-				},
-				autoHide: true,
-				bindElement: button,
-				items: [{
-					text: main_core.Loc.getMessage('DASHBOARD_EDIT_ATTACH_MENU_ITEM'),
-					dataset: {
-						testid: 'biconnector-dashboard-edit-attach-menu-item'
-					},
-					onclick: () => {
-						menu.close();
-						this.#openAttachPopup();
-					}
-				}]
-			});
-			menu.show();
-		}
-		#openAttachPopup() {
-			let selectedItem = null;
-			const attachButton = new ui_buttons.Button({
-				text: main_core.Loc.getMessage('DASHBOARD_EDIT_ATTACH_CONFIRM'),
-				dataset: {
-					testid: 'biconnector-dashboard-edit-attach-confirm'
-				},
-				useAirDesign: true,
-				style: ui_buttons.AirButtonStyle.FILLED,
-				size: ui_buttons.ButtonSize.LARGE,
-				onclick: () => this.#handleAttachConfirm(selectedItem, dialog)
-			});
-			attachButton.setDisabled(true);
-			const cancelButton = new ui_buttons.Button({
-				text: main_core.Loc.getMessage('DASHBOARD_EDIT_ATTACH_CANCEL'),
-				useAirDesign: true,
-				style: ui_buttons.AirButtonStyle.PLAIN,
-				size: ui_buttons.ButtonSize.LARGE,
-				onclick: () => {
-					dialog.hide();
-					dialog.destroy();
-				}
-			});
-			const buttonsContainer = main_core.Tag.render`
-			<div class="dashboard-attach-popup-buttons"></div>
-		`;
-			main_core.Dom.append(attachButton.getContainer(), buttonsContainer);
-			main_core.Dom.append(cancelButton.getContainer(), buttonsContainer);
-			const closeButton = main_core.Tag.render`
-			<div class="ui-icon-set --cross-l dashboard-attach-popup-close"></div>
-		`;
-			const headerContent = main_core.Tag.render`
-			<div class="dashboard-attach-popup-header">
-				<div class="dashboard-attach-popup-header-text">
-					<div class="dashboard-attach-popup-header-title">
-						${main_core.Loc.getMessage('DASHBOARD_EDIT_ATTACH_DIALOG_TITLE')}
-					</div>
-					<div class="dashboard-attach-popup-header-subtitle">
-						${main_core.Loc.getMessage('DASHBOARD_EDIT_ATTACH_DIALOG_SUBTITLE')}
-					</div>
-				</div>
-				${closeButton}
-			</div>
-		`;
-			main_core.Event.bind(closeButton, 'click', () => {
-				dialog.hide();
-				dialog.destroy();
-			});
-			const dialog = new ui_entitySelector.Dialog({
-				id: 'biconnector-attach-superset-dashboard',
-				multiple: false,
-				hideOnSelect: false,
-				hideOnDeselect: false,
-				enableSearch: true,
-				showAvatars: true,
-				compactView: false,
-				dynamicLoad: true,
-				width: 512,
-				height: 470,
-				entities: [{
-					id: 'biconnector-superset-unlinked-dashboard',
-					dynamicLoad: true
-				}],
-				recentTabOptions: {
-					stub: true,
-					stubOptions: {
-						title: main_core.Loc.getMessage('DASHBOARD_EDIT_ATTACH_EMPTY_TITLE')
-					}
-				},
-				header: headerContent,
-				headerOptions: {
-					containerClass: 'dashboard-attach-popup-header-container'
-				},
-				footer: buttonsContainer,
-				footerOptions: {
-					containerClass: 'dashboard-attach-popup-footer-container'
-				},
-				popupOptions: {
-					overlay: true,
-					closeIcon: true,
-					autoHide: false,
-					animation: 'fading-slide',
-					className: 'dashboard-attach-popup'
-				},
-				events: {
-					'Item:onSelect': event => {
-						selectedItem = event.getData().item;
-						attachButton.setDisabled(false);
-					},
-					'Item:onDeselect': () => {
-						selectedItem = null;
-						attachButton.setDisabled(true);
-					}
-				}
-			});
-			dialog.show();
-		}
-		#handleAttachConfirm(selectedItem, dialog) {
-			if (!selectedItem) {
-				return;
-			}
-			const customData = selectedItem.getCustomData();
-			const externalId = Number(customData.get('externalId'));
-			const published = Boolean(customData.get('published'));
-			const title = String(customData.get('title') ?? '');
-			dialog.hide();
-			dialog.destroy();
-			if (this.#attachedExternalId === null) {
-				this.#snapshotTitle = this.#titleField.getValue();
-			}
-			this.#attachedExternalId = externalId;
-			this.#attachedPublished = published;
-			this.#titleField.setValue(title);
-			this.#titleField.setHintVisible(true);
-			this.#renderAttachedCard(title);
-			this.#showAttachAhaMoment();
-		}
-		#renderAttachedCard(title) {
-			this.#removeAttachedCard();
-			const container = this.#node;
-			if (!main_core.Type.isDomNode(container)) {
-				return;
-			}
-			const detachButton = new ui_buttons.Button({
-				text: main_core.Loc.getMessage('DASHBOARD_EDIT_ATTACHED_CARD_DETACH'),
-				useAirDesign: true,
-				style: ui_buttons.AirButtonStyle.OUTLINE,
-				size: ui_buttons.ButtonSize.MEDIUM,
-				onclick: () => this.#detachDashboard()
-			});
-			this.#attachedCardNode = main_core.Tag.render`
-			<div class="dashboard-edit-attached-card" data-testid="biconnector-dashboard-edit-attached-card">
-				<div class="dashboard-edit-attached-card-text">
-					<div class="dashboard-edit-attached-card-title">${main_core.Loc.getMessage('DASHBOARD_EDIT_ATTACHED_CARD_TITLE')}</div>
-					<div
-						class="dashboard-edit-attached-card-subtitle"
-						data-testid="biconnector-dashboard-edit-attached-card-title"
-					>${main_core.Text.encode(title ?? '')}</div>
-				</div>
-			</div>
-		`;
-			main_core.Dom.append(detachButton.getContainer(), this.#attachedCardNode);
-			main_core.Dom.prepend(this.#attachedCardNode, container);
-		}
-		#removeAttachedCard() {
-			if (this.#attachedCardNode) {
-				main_core.Dom.remove(this.#attachedCardNode);
-				this.#attachedCardNode = null;
-			}
-		}
-		#showAttachAhaMoment() {
-			if (this.#attachAhaMomentShown) {
-				return;
-			}
-			const options = this.#props.attachAhaMoment;
-			if (!main_core.Type.isPlainObject(options) || options.canShow !== true) {
-				return;
-			}
-			const bindElement = this.#attachedCardNode?.querySelector('.dashboard-edit-attached-card-subtitle');
-			if (!main_core.Type.isDomNode(bindElement)) {
-				return;
-			}
-			this.#attachAhaMomentShown = true;
-			const ahaMoment = new biconnector_ahaMoment.AhaMoment({
-				...options,
-				compact: true,
-				title: main_core.Loc.getMessage('DASHBOARD_EDIT_AHA_TITLE'),
-				description: main_core.Loc.getMessage('DASHBOARD_EDIT_AHA_TEXT'),
-				bindElement,
-				popupAlignment: 'start'
-			});
-			ahaMoment.show();
-		}
-		#detachDashboard() {
-			if (this.#snapshotTitle !== null) {
-				this.#titleField.setValue(this.#snapshotTitle);
-				this.#snapshotTitle = null;
-			}
-			this.#attachedExternalId = null;
-			this.#attachedPublished = null;
-			this.#titleField.setHintVisible(false);
-			this.#removeAttachedCard();
-		}
 		#getDescriptionSection() {
 			return main_core.Tag.render`
-			<div class="ui-entity-editor-section-edit dashboard-edit-section dashboard-edit-description-section">
+			<div class="ui-entity-editor-section-edit dashboard-edit-description-section">
 				<div class="ui-entity-editor-section-header">
 					<div class="ui-entity-editor-header-title">
 						<div class="ui-entity-editor-header-title-text dashboard-edit-section-title">
@@ -1209,7 +955,7 @@ this.BX = this.BX || {};
 		}
 		#getMainSection() {
 			return main_core.Tag.render`
-			<div class="ui-entity-editor-section-edit dashboard-edit-section dashboard-edit-main-section">
+			<div class="ui-entity-editor-section-edit dashboard-edit-main-section">
 				<div class="ui-entity-editor-section-header">
 					<div class="ui-entity-editor-header-title">
 						<div class="ui-entity-editor-header-title-text dashboard-edit-section-title">
@@ -1238,7 +984,7 @@ this.BX = this.BX || {};
 		}
 		#getGallerySection() {
 			return main_core.Tag.render`
-			<div class="ui-entity-editor-section-edit dashboard-edit-section dashboard-edit-gallery-section">
+			<div class="ui-entity-editor-section-edit dashboard-edit-gallery-section">
 				<div class="ui-entity-editor-section-header">
 					<div class="ui-entity-editor-header-title">
 						<div class="ui-entity-editor-header-title-text dashboard-edit-section-title">
@@ -1288,10 +1034,6 @@ this.BX = this.BX || {};
 				BX.UI.Notification.Center.notify({
 					content: main_core.Text.encode(main_core.Loc.getMessage('DASHBOARD_EDIT_GALLERY_UPLOAD_IN_PROGRESS') ?? '')
 				});
-				setTimeout(() => {
-					const saveButtonContainer = this.#saveButton.getContainer();
-					main_core.Dom.removeClass(saveButtonContainer, ui_buttons.ButtonState.WAITING);
-				}, 0);
 				return;
 			}
 			const currentTitle = this.#titleField.getValue();
@@ -1314,10 +1056,6 @@ this.BX = this.BX || {};
 				groups: currentGroups,
 				...this.#parametersField.getValue(selectorData)
 			};
-			if (this.#attachedExternalId !== null) {
-				saveData.externalId = this.#attachedExternalId;
-				saveData.externalPublished = this.#attachedPublished;
-			}
 			this.#saveButton.setWaiting(true);
 			main_core.ajax.runComponentAction(this.#props.componentName, 'save', {
 				mode: 'class',
@@ -1352,8 +1090,9 @@ this.BX = this.BX || {};
 				});
 				BX.SidePanel.Instance.getTopSlider().close();
 			}).catch(response => {
+				const message = main_core.Type.isStringFilled(response?.errors?.[0]?.message) ? response.errors[0].message : main_core.Type.isStringFilled(response?.message) ? response.message : main_core.Loc.getMessage('DASHBOARD_EDIT_SAVE_RESPONSE_ERROR');
 				BX.UI.Notification.Center.notify({
-					content: biconnector_errorMessage.resolveErrorHtml(response, main_core.Loc.getMessage('DASHBOARD_EDIT_SAVE_ERROR'))
+					content: main_core.Text.encode(message)
 				});
 				this.#saveButton?.setWaiting(false);
 			});
@@ -1408,4 +1147,4 @@ this.BX = this.BX || {};
 
 	exports.SupersetDashboardEditManager = SupersetDashboardEditManager;
 
-})(this.BX.BIConnector = this.BX.BIConnector || {}, BX, BX.Event, BX.BIConnector, BX.BIConnector, BX.BIConnector, BX.BIConnector, BX.UI, BX.UI.EntitySelector, BX.Main, BX.UI.TextEditor, BX, BX.UI.Uploader, BX.UI.Uploader);
+})(this.BX.BIConnector = this.BX.BIConnector || {}, BX, BX.Event, BX.BIConnector, BX.BIConnector, BX.UI, BX.UI.TextEditor, BX, BX.UI.Uploader, BX.UI.Uploader);

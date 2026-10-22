@@ -511,14 +511,6 @@ class Date extends Base
 
 	public static function getZones()
 	{
-		static $zones = [];
-
-		$language = Loc::getCurrentLang();
-		if (isset($zones[$language]))
-		{
-			return $zones[$language];
-		}
-
 		$serverOffset = (new \DateTime())->getOffset();
 
 		$timezones = [];
@@ -558,9 +550,7 @@ class Date extends Base
 			];
 		}
 
-		$zones[$language] = $result;
-
-		return $zones[$language];
+		return $result;
 	}
 
 	public static function compareValues($valueA, $valueB)

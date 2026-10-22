@@ -1,28 +1,16 @@
 import './zoom-bar.css';
-import { Text } from 'main.core';
-import {
-	computed,
-	nextTick,
-	ref,
-	toValue,
-	watch,
-} from 'ui.vue3';
+import { ref, toValue, computed } from 'ui.vue3';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import { ZoomBtn } from '../zoom-btn/zoom-btn';
 import { ZoomPercent } from '../zoom-percent/zoom-percent';
 import { CanvasMap } from '../canvas-map/canvas-map';
 import { CanvasMapBtn } from '../canvas-map-btn/canvas-map-btn';
-import { useBlockDiagram, useLoc } from '../../composables';
 
 type ZoomBarSetup = {
 	iconSet: { [string]: string };
 	mapPositionClasses: { [string]: boolean };
 	isShowMap: boolean;
-	isDisabled: boolean;
-	canvasMapPanelId: string;
-	closeMapLabel: string;
 	onToggleMap: () => void,
-	onCloseMap: () => void,
 };
 
 const VERTICAL_MAP_POSITION: { [string]: string } = {
@@ -72,22 +60,11 @@ export const ZoomBar = {
 			type: Boolean,
 			default: false,
 		},
-		flat: {
-			type: Boolean,
-			default: false,
-		},
 	},
 	emits: ['update:modelValue'],
 	setup(props): ZoomBarSetup
 	{
-		const loc = useLoc();
-		const { isDisabledBlockDiagram } = useBlockDiagram();
 		const isShowMap = ref(false);
-		const mapButton = ref(null);
-		const canvasMap = ref(null);
-		const canvasMapPanelId = `ui-block-diagram-canvas-map-${Text.getRandom()}`;
-		const closeMapLabel = loc.getMessage('UI_BLOCK_DIAGRAM_CANVAS_MAP_CLOSE');
-		const isDisabled = computed(() => props.disabled || toValue(isDisabledBlockDiagram));
 
 		const mapPositionClasses = computed((): { [string]: boolean } => {
 			const isTop = props.positionMap
@@ -106,109 +83,52 @@ export const ZoomBar = {
 			};
 		});
 
-		function focusMapButton(): void
-		{
-			toValue(mapButton)?.$el?.focus();
-		}
-
-		function closeMap(restoreFocus: boolean): void
-		{
-			isShowMap.value = false;
-
-			if (restoreFocus)
-			{
-				nextTick(focusMapButton);
-			}
-		}
-
-		function onCloseMap(): void
-		{
-			closeMap(true);
-		}
-
 		function onToggleMap(): void
 		{
-			if (toValue(isDisabled))
+			if (props.disabled)
 			{
-				return;
-			}
-
-			if (toValue(isShowMap))
-			{
-				closeMap(true);
+				isShowMap.value = false;
 
 				return;
 			}
 
-			isShowMap.value = true;
-			nextTick(() => toValue(canvasMap)?.focus());
+			isShowMap.value = !toValue(isShowMap);
 		}
-
-		watch(isDisabled, (disabled) => {
-			if (disabled && toValue(isShowMap))
-			{
-				closeMap(false);
-			}
-		});
 
 		return {
 			iconSet: Outline,
 			mapPositionClasses,
 			isShowMap,
-			isDisabled,
-			mapButton,
-			canvasMap,
-			canvasMapPanelId,
-			closeMapLabel,
 			onToggleMap,
-			onCloseMap,
 		};
 	},
 	template: `
-		<div
-			class="ui-block-diagram-canvas-zoom-bar"
-			:class="{ '--flat': flat }"
-			:data-test-id="$blockDiagramTestId('zoomBar')"
-		>
+		<div class="ui-block-diagram-canvas-zoom-bar">
 			<div class="ui-block-diagram-canvas-zoom-bar__locate">
 				<CanvasMapBtn
-					ref="mapButton"
 					:isActive="isShowMap"
-					:disabled="isDisabled"
-					:aria-expanded="isShowMap"
-					:aria-controls="canvasMapPanelId"
 					:data-test-id="$blockDiagramTestId('zoomOpenMapBtn')"
 					@click="onToggleMap"
 				/>
 				<transition name="editor-large-map-fade" mode="in-out">
 					<div
 						v-if="isShowMap"
-						:id="canvasMapPanelId"
-						:data-test-id="$blockDiagramTestId('zoomMapPanel')"
 						class="ui-block-diagram-canvas-zoom-bar__map"
 						:class="mapPositionClasses"
-						@keydown.esc.stop.prevent="onCloseMap"
 					>
 						<div class="ui-block-diagram-canvas-zoom-bar__map-header">
-							<button
-								type="button"
-								class="ui-block-diagram-canvas-zoom-bar__map-close-button"
-								:aria-label="closeMapLabel"
+							<BIcon
+								:name="iconSet.CROSS_M"
+								:size="24"
 								:data-test-id="$blockDiagramTestId('zoomCloseMapBtn')"
-								@click="onCloseMap"
-							>
-								<BIcon
-									:name="iconSet.CROSS_M"
-									:size="24"
-									aria-hidden="true"
-									class="ui-block-diagram-canvas-zoom-bar__map-close-icon"
-									color="#2FC6F6"
-								/>
-							</button>
+								class="ui-block-diagram-canvas-zoom-bar__map-close-icon"
+								color="#2FC6F6"
+								@click="onToggleMap"
+							/>
 						</div>
 						<CanvasMap
-							ref="canvasMap"
 							:mapSize="310"
+							:data-test-id="$blockDiagramTestId('zoomCanvasMap')"
 							:blockColors="blockColors"
 						/>
 					</div>
@@ -219,12 +139,14 @@ export const ZoomBar = {
 				<ZoomBtn
 					:stepZoom="stepZoom"
 					:disabled="disabled"
+					:data-test-id="$blockDiagramTestId('zoomOutBtn')"
 					typeZoom="out"
 				/>
-				<ZoomPercent :disabled="disabled"/>
+				<ZoomPercent/>
 				<ZoomBtn
 					:stepZoom="stepZoom"
 					:disabled="disabled"
+					:data-test-id="$blockDiagramTestId('zoomInBtn')"
 					typeZoom="in"
 				/>
 			</div>

@@ -1,0 +1,19 @@
+<?php
+$MESS["VI_CANCEL_DELETE_NUMBER_ERROR"] = "Penyedia nombor telefon mengembalikan ralat semasa membatalkan pemutusan. Sila cuba lagi kemudian.";
+$MESS["VI_DELETE_NUMBER_ERROR"] = "Penyedia nombor telefon mengembalikan ralat semasa memutuskan sambungan. Sila cuba lagi kemudian.";
+$MESS["VI_NUMBER_BUNDLE_WILL_BE_DELETED"] = "Berkas akan diputuskan dalam masa 24 jam.";
+$MESS["VI_NUMBER_CONFIRM_ACTION"] = "Sahkan tindakan";
+$MESS["VI_NUMBER_CONFIRM_BUNDLE_DISCONNECTION"] = "Berkas tidak boleh diputuskan separa. Adakah anda ingin memutuskan semua nombor dalam berkas?";
+$MESS["VI_NUMBER_ERROR"] = "Ralat";
+$MESS["VI_NUMBER_NUMBER_DELETE_CONFIRM"] = "Adakah anda pasti anda mahu memutuskan nombor #NUMBER# dari Bitrix24 anda?";
+$MESS["VI_NUMBER_NUMBER_RENTED_IN_BUNDLE"] = "Nombor ini disewa sebagai berkas nombor #COUNT#:";
+$MESS["VI_NUMBER_NUMBER_WILL_BE_DELETED"] = "Nombor akan diputuskan dalam masa 24 jam.";
+$MESS["VI_NUMBER_RENT_CLOSE"] = "Tutup";
+$MESS["VI_NUMBER_RENT_CONFIGURE_NUMBER"] = "Tetapkan nombor";
+$MESS["VI_NUMBER_RENT_CONFIGURE_NUMBERS"] = "Tetapkan nombor";
+$MESS["VI_NUMBER_RENT_CONGRATULATIONS"] = "Tahniah!";
+$MESS["VI_NUMBER_RENT_DOCUMENTS_REQUIRED"] = "Untuk mula menggunakan nombor yang disewa, anda perlu memuat naik dokumentasi sah.";
+$MESS["VI_NUMBER_RENT_NUMBERS_ATTACHED"] = "Nombor #NUMBERS# disambungkan ke Bitrix24 anda!";
+$MESS["VI_NUMBER_RENT_NUMBER_ATTACHED"] = "Nombor #NUMBER# disambungkan ke Bitrix24 anda!";
+$MESS["VI_NUMBER_RENT_NUMBER_RESERVED"] = "Nombor #NUMBER# disimpan untuk anda!";
+$MESS["VI_NUMBER_RENT_UPLOAD_DOCUMENTS"] = "Muat naik dokumentasi";

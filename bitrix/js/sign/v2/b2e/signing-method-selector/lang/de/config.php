@@ -1,0 +1,4 @@
+<?php
+$MESS['SIGN_V2_B2E_SIGNING_METHOD_SELECTOR_TITLE'] = 'Unterzeichnungsmethode des Unternehmensvertreters';
+$MESS['SIGN_V2_B2E_SIGNING_METHOD_SELECTOR_VALUE_GOSKEY'] = 'GK (UKEP für den Geschäftsführer)';
+$MESS['SIGN_V2_B2E_SIGNING_METHOD_SELECTOR_VALUE_UKEP'] = 'UKEP';

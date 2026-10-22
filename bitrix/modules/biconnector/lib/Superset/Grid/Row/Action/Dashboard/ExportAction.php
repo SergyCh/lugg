@@ -6,13 +6,12 @@ use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Access\Model\DashboardAccessItem;
 use Bitrix\BIConnector\Superset\MarketDashboardManager;
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-
-final class ExportAction extends FormatMenuAction
+final class ExportAction extends BaseAction
 {
 
 	public static function getId(): ?string
@@ -55,10 +54,6 @@ final class ExportAction extends FormatMenuAction
 
 		$this->onclick = $onClickHandler;
 
-		$result = parent::getControl($rawFields);
-
-		$result['html'] = $this->getMenuItem('--o-share');
-
-		return $result;
+		return parent::getControl($rawFields);
 	}
 }

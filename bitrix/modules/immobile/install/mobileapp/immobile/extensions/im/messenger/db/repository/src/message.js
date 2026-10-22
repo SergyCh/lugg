@@ -431,10 +431,7 @@ jn.define('im/messenger/db/repository/message', (require, exports, module) => {
 			const messageListToAdd = [];
 
 			messageList.forEach((message) => {
-				const messageToAdd = this.messageTable.validate({
-					...message,
-					builder: message.block,
-				});
+				const messageToAdd = this.messageTable.validate(message);
 
 				messageListToAdd.push(messageToAdd);
 			});

@@ -131,10 +131,9 @@ class Numerator extends Base
 		{
 			$fields['settings'] = [];
 		}
-		unset($fields['settings'][$numerator::getType()]);
-		$config = array_merge($numerator->getConfig(), $fields['settings'], [
+		$config = array_merge($numerator->getConfig(), [
 			$numerator::getType() => $typeConfig,
-		]);
+		], $fields['settings']);
 		$numerator->setConfig($config);
 		$saveResult = $numerator->save();
 		if($saveResult->isSuccess())

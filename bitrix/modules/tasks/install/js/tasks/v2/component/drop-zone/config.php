@@ -9,10 +9,10 @@ return [
 	'js' => 'dist/drop-zone.bundle.js',
 	'rel' => [
 		'main.core',
-		'tasks.v2.provider.service.file-service',
+		'ui.uploader.core',
 		'ui.icon-set.api.vue',
 		'ui.icon-set.main',
-		'ui.uploader.core',
+		'tasks.v2.provider.service.file-service',
 	],
 	'skip_core' => false,
 ];

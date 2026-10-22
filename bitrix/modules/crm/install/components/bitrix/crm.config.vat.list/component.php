@@ -1,11 +1,7 @@
-<?php
-
-if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
-
-use Bitrix\Main;
-use Bitrix\Main\Loader;
-use Bitrix\Catalog;
-use Bitrix\Main\Web\Uri;
+<?if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
+use Bitrix\Main,
+	Bitrix\Main\Loader,
+	Bitrix\Catalog;
 
 if (!Loader::includeModule('crm'))
 {
@@ -232,10 +228,13 @@ foreach($allVats as $k => $v)
 		);
 
 	$arVat['PATH_TO_VAT_DELETE'] =
-		(string)(new Uri(CComponentEngine::MakePathFromTemplate(
+		CHTTP::urlAddParams(
+			CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_VAT_LIST'],
 				array('vat_id' => $k)
-			)))->addParams(array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $k, 'sessid' => bitrix_sessid()));
+			),
+			array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $k, 'sessid' => bitrix_sessid())
+		);
 
 	$arVat['~NAME'] = $arVat['NAME'];
 	$vats[] = $arVat;

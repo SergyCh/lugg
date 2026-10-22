@@ -1,8 +1,4 @@
 <?php
-$MESS['NOTE_FILE_CONTROLLER_DISK_ERROR_ACCESS'] = 'Sie haben nicht genügend Rechte, um Dateien zum Artikel hinzuzufügen.';
-$MESS['NOTE_FILE_CONTROLLER_DISK_ERROR_DISABLED'] = 'Das Hinzufügen von Dateien aus Drive ist nicht verfügbar.';
-$MESS['NOTE_FILE_CONTROLLER_DISK_ERROR_DOCUMENT'] = 'Der Artikel wurde nicht gefunden.';
-$MESS['NOTE_FILE_CONTROLLER_DISK_ERROR_PICKER_CONFIG'] = 'Die Dateiauswahl konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.';
 $MESS["NOTE_FILE_CONTROLLER_DOWNLOAD_ERROR_ACCESS"] = "Sie haben nicht genügend Rechte, um auf die Artikeldatei zuzugreifen. Bitte wenden Sie sich an Ihren Bitrix24 Administrator.";
 $MESS["NOTE_FILE_CONTROLLER_DOWNLOAD_ERROR_DOCUMENT"] = "Der Artikel wurde nicht gefunden.";
 $MESS["NOTE_FILE_CONTROLLER_DOWNLOAD_ERROR_FILE"] = "Die Datei wurde im Artikel nicht gefunden.";

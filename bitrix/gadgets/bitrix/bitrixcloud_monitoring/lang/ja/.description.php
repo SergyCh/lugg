@@ -1,0 +1,4 @@
+<?
+$MESS["GD_BITRIXCLOUD_MONITOR_DESC"] = "クラウドインスペクタ";
+$MESS["GD_BITRIXCLOUD_MONITOR_NAME"] = "クラウドインスペクタ";
+?>

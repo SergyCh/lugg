@@ -779,17 +779,9 @@ class CDataXML
 				$attrNode->name = $attributeName;
 				$attrNode->content = CDataXML::xmlspecialcharsback($attributeValue);
 
-				if ($ret)
-				{
-					$ret[] = $attrNode;
-				}
-				else
-				{
-					$ret = [$attrNode];
-				}
+				$ret[] = $attrNode;
 			}
 		}
-
 		return $ret;
 	}
 }

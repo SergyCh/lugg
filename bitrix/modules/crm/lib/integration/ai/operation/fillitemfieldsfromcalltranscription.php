@@ -4,7 +4,6 @@ namespace Bitrix\Crm\Integration\AI\Operation;
 
 use Bitrix\AI\Engine;
 use Bitrix\AI\Quality;
-use Bitrix\Crm\Activity\Provider\OpenLine;
 use Bitrix\Crm\Badge;
 use Bitrix\Crm\Dto\Dto;
 use Bitrix\Crm\Entity\FieldDataProvider;
@@ -14,7 +13,6 @@ use Bitrix\Crm\Integration\AI\Dto\FillItemFieldsFromCallTranscriptionPayload;
 use Bitrix\Crm\Integration\AI\Dto\MultipleFieldFillPayload;
 use Bitrix\Crm\Integration\AI\Dto\SingleFieldFillPayload;
 use Bitrix\Crm\Integration\AI\ErrorCode;
-use Bitrix\Crm\Integration\AI\Field\MultipleValueMerger;
 use Bitrix\Crm\Integration\AI\JobRepository;
 use Bitrix\Crm\Integration\AI\Model\EO_Queue;
 use Bitrix\Crm\Integration\AI\Model\QueueTable;
@@ -73,7 +71,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 
 	public static function isSuitableTarget(ItemIdentifier $target): bool
 	{
-		return AIManager::isEntityTypeSupported($target->getEntityTypeId());
+		return in_array($target->getEntityTypeId(), self::SUPPORTED_TARGET_ENTITY_TYPE_IDS, true);
 	}
 
 	protected static function checkPreviousJobs(ItemIdentifier $target, int $parentId): Main\Result
@@ -337,7 +335,6 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 			}
 		}
 
-		$multipleValueMerger = new MultipleValueMerger();
 		foreach ($payload->multipleFields as $multipleField)
 		{
 			if (
@@ -346,29 +343,12 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 				&& $item->hasField($multipleField->name)
 			)
 			{
-				$field = $factory->getFieldsCollection()->getField($multipleField->name);
-				if ($field === null)
+				$previousValue = $item->get($multipleField->name) ?? [];
+				if (is_array($previousValue))
 				{
-					continue;
+					$item->set($multipleField->name, array_merge($previousValue, $multipleField->aiValues));
+					$multipleField->isApplied = true;
 				}
-
-				$previousValue = $item->get($multipleField->name);
-				$previousValues = $multipleValueMerger->merge(
-					$field,
-					$previousValue,
-					[],
-				);
-				$newValue = $multipleValueMerger->merge(
-					$field,
-					$previousValue,
-					$multipleField->aiValues,
-				);
-				if (count($newValue) > count($previousValues))
-				{
-					$item->set($multipleField->name, $newValue);
-				}
-
-				$multipleField->isApplied = true;
 			}
 		}
 
@@ -403,13 +383,6 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 			}
 
 			$activityId = self::getParentActivityId($result);
-
-			// Per-entity chat baseline (AC-013): record the message volume consumed by THIS fill against
-			// the filled entity ($result->getTarget()), so the next "enough new information" check for
-			// this entity counts only messages that arrived since its own last fill. No-op for calls —
-			// OpenLine::saveLastMessagesVolumeForCopilot self-guards on the chat provider.
-			OpenLine::saveLastMessagesVolumeForCopilot($activityId, $result->getTarget());
-
 			// send 'main scenario ended' event
 			self::sendCallParsingAnalyticsEvent(
 				$result,
@@ -520,7 +493,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 				? Badge\Type\AiCallFieldsFillingResult::CONFLICT_FIELDS_VALUE
 				: Badge\Type\AiCallFieldsFillingResult::SUCCESS_FIELDS_VALUE
 			;
-			self::syncBadges($activityId, $badgeType, $result->getTarget());
+			self::syncBadges($activityId, $badgeType);
 			self::notifyTimelinesAboutActivityUpdate($activityId);
 		}
 	}
@@ -528,8 +501,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 	protected static function notifyAboutJobError(
 		Result $result,
 		bool $withSyncBadges = true,
-		bool $withSendAnalytics = true,
-		?ItemIdentifier $target = null
+		bool $withSendAnalytics = true
 	): void
 	{
 		$activityId = self::getParentActivityId($result);
@@ -552,8 +524,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 					$activityId,
 					self::$engineId === 0
 						? Badge\Type\AiCallFieldsFillingResult::ERROR_PROCESS_VALUE
-						: Badge\Type\AiCallFieldsFillingResult::ERROR_PROCESS_THIRDPARTY_VALUE,
-					$result->getTarget()
+						: Badge\Type\AiCallFieldsFillingResult::ERROR_PROCESS_THIRDPARTY_VALUE
 				);
 			}
 
@@ -574,8 +545,8 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 		$activityId = self::getParentActivityId($result);
 		if ($activityId > 0)
 		{
-			static::syncBadges($activityId, Badge\Type\AiCallFieldsFillingResult::ERROR_LIMIT_EXCEEDED, $result->getTarget());
-			static::notifyTimelinesAboutAutomationLaunchError($result, $activityId, $result->getTarget());
+			static::syncBadges($activityId, Badge\Type\AiCallFieldsFillingResult::ERROR_LIMIT_EXCEEDED);
+			static::notifyTimelinesAboutAutomationLaunchError($result, $activityId);
 		}
 	}
 
@@ -667,7 +638,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 		$activityId = self::getParentActivityId($result);
 		if ($activityId)
 		{
-			self::syncBadges($activityId, Badge\Type\AiCallFieldsFillingResult::SUCCESS_FIELDS_VALUE, $result->getTarget());
+			self::syncBadges($activityId, Badge\Type\AiCallFieldsFillingResult::SUCCESS_FIELDS_VALUE);
 			self::notifyTimelinesAboutActivityUpdate($activityId, true);
 		}
 	}
@@ -677,7 +648,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 		$activityId = self::getParentActivityId($result);
 		if ($activityId)
 		{
-			self::syncBadges($activityId, '', $result->getTarget());
+			self::syncBadges($activityId);
 			self::notifyTimelinesAboutActivityUpdate($activityId, true);
 		}
 	}

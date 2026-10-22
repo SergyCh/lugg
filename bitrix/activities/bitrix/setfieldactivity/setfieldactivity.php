@@ -1,7 +1,5 @@
 <?php
 
-use Bitrix\Bizproc\Activity\Mixins\ChecksResolvedTargetAccessTrait;
-use Bitrix\Bizproc\Activity\Mixins\TargetDocumentResolverTrait;
 use Bitrix\Bizproc\FieldType;
 
 use Bitrix\Main\Loader;
@@ -18,9 +16,6 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 /** @property-write string|null ErrorMessage */
 class CBPSetFieldActivity extends CBPActivity implements IBPActivityExternalEventListener
 {
-	use TargetDocumentResolverTrait;
-	use ChecksResolvedTargetAccessTrait;
-
 	public function __construct($name)
 	{
 		parent::__construct($name);
@@ -40,15 +35,8 @@ class CBPSetFieldActivity extends CBPActivity implements IBPActivityExternalEven
 
 	public function execute()
 	{
-		$documentId = $this->resolveTargetDocumentId();
-		if (!$this->canUpdateResolvedTarget($documentId))
-		{
-			$this->logResolvedTargetAccessDenied();
-
-			return CBPActivityExecutionStatus::Closed;
-		}
-
-		$documentType = $this->resolveTargetDocumentType($documentId);
+		$documentId = $this->getDocumentId();
+		$documentType = $this->getDocumentType();
 
 		$fieldValue = $this->FieldValue;
 
@@ -97,17 +85,6 @@ class CBPSetFieldActivity extends CBPActivity implements IBPActivityExternalEven
 		}
 
 		return CBPActivityExecutionStatus::Closed;
-	}
-
-	protected function getResolvedTargetAccessActorId(): int
-	{
-		$modifiedBy = (int)CBPHelper::ExtractUsers(
-			$this->ModifiedBy,
-			$this->getRootActivity()->getDocumentId(),
-			true,
-		);
-
-		return $modifiedBy > 0 ? $modifiedBy : $this->getRootStartedByUserId();
 	}
 
 	protected function reInitialize()
@@ -184,7 +161,8 @@ class CBPSetFieldActivity extends CBPActivity implements IBPActivityExternalEven
 	{
 		if ($this->executionStatus != CBPActivityExecutionStatus::Closed)
 		{
-			$documentId = $this->resolveTargetDocumentId();
+			$rootActivity = $this->getRootActivity();
+			$documentId = $rootActivity->GetDocumentId();
 
 			$documentService = $this->workflow->GetService('DocumentService');
 			if ($documentService->IsDocumentLocked($documentId, $this->getWorkflowInstanceId()))
@@ -195,19 +173,8 @@ class CBPSetFieldActivity extends CBPActivity implements IBPActivityExternalEven
 			$fieldValue = $this->FieldValue;
 			if (is_array($fieldValue) && count($fieldValue) > 0)
 			{
-				if ($this->canUpdateResolvedTarget($documentId))
-				{
-					$resultFields = $this->prepareFieldsValues(
-						$documentId,
-						$this->resolveTargetDocumentType($documentId),
-						$fieldValue,
-					);
-					$documentService->UpdateDocument($documentId, $resultFields);
-				}
-				else
-				{
-					$this->logResolvedTargetAccessDenied();
-				}
+				$resultFields = $this->prepareFieldsValues($documentId, $this->getDocumentType(), $fieldValue);
+				$documentService->UpdateDocument($documentId, $resultFields);
 			}
 
 			$documentService->UnsubscribeOnUnlockDocument($documentId, $this->getWorkflowInstanceId(), $this->name);

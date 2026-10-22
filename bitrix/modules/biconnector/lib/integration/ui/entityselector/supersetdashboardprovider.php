@@ -5,6 +5,7 @@ namespace Bitrix\BIConnector\Integration\UI\EntitySelector;
 use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Configuration\DashboardTariffConfigurator;
+use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
 use Bitrix\BIConnector\Integration\Superset\Model\Dashboard;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardTable;
 use Bitrix\BIConnector\Integration\Superset\SupersetController;
@@ -72,7 +73,8 @@ class SupersetDashboardProvider extends BaseProvider
 			'filter' => $filter,
 			'limit' => $limit ?? self::ELEMENTS_LIMIT,
 		];
-		$superset = new SupersetController();
+		$integrator = Integrator::getInstance();
+		$superset = new SupersetController($integrator);
 
 		if ($this->options['checkAccessRights'])
 		{
@@ -134,10 +136,10 @@ class SupersetDashboardProvider extends BaseProvider
 	{
 		return match ($dashboard->getType())
 		{
-			SupersetDashboardTable::DASHBOARD_TYPE_SYSTEM => '/bitrix/images/biconnector/database-connections/system.svg',
+			SupersetDashboardTable::DASHBOARD_TYPE_SYSTEM => '/bitrix/images/biconnector/superset-dashboard-selector/icon-type-system.png',
 			SupersetDashboardTable::DASHBOARD_TYPE_MARKET => '/bitrix/images/biconnector/superset-dashboard-selector/icon-type-market.png',
 			SupersetDashboardTable::DASHBOARD_TYPE_CUSTOM => '/bitrix/images/biconnector/superset-dashboard-selector/icon-type-custom.png',
-			default => '/bitrix/images/biconnector/database-connections/system.svg',
+			default => '/bitrix/images/biconnector/superset-dashboard-selector/icon-type-system.png',
 		};
 	}
 }

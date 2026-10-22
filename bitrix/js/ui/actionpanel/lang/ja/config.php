@@ -1,0 +1,4 @@
+<?
+$MESS["JS_UI_ACTIONPANEL_IS_SELECTED"] = "選択済み:";
+$MESS["JS_UI_ACTIONPANEL_MORE_BLOCK"] = "もっと見る...";
+?>

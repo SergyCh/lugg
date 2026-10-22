@@ -125,9 +125,13 @@ final class PermissionRestrictedNodeRepository extends NodeRepository
 	/**
 	 * Internal repository method for getting child node IDs for a given nodeId (returns only departments).
 	 *
-	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findChildrenByNodeIds() instead.
+	 * @param int $nodeId
+	 *
+	 * @return int[]
+	 *@see \Bitrix\HumanResources\Public\Service\NodeService::findChildrenByNodeIds()
+	 *
+	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findAllChildrenByNodeId() instead.
 	 * @see \Bitrix\HumanResources\Public\Service\Container::getNodeService()
-	 * @see \Bitrix\HumanResources\Public\Service\NodeService::findChildrenByNodeIds()
 	 */
 	public function getAllChildIdsByNodeId(int $nodeId): array
 	{
@@ -141,7 +145,7 @@ final class PermissionRestrictedNodeRepository extends NodeRepository
 	/**
 	 * Internal repository method for getting child nodeCollection for a given node (returns only departments).
 	 *
-	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findChildrenByNodeIds() instead.
+	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findAllChildrenByNodeId() instead.
 	 * @see \Bitrix\HumanResources\Public\Service\Container::getNodeService()
 	 * @see \Bitrix\HumanResources\Public\Service\NodeService::findChildrenByNodeIds()
 	 */
@@ -163,7 +167,7 @@ final class PermissionRestrictedNodeRepository extends NodeRepository
 	/**
 	 * Internal repository method for getting parent nodeCollection.
 	 *
-	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findParentsByNodeId() instead.
+	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findAllParentsByNodeId() instead.
 	 * @see \Bitrix\HumanResources\Public\Service\Container::getNodeService()
 	 * @see \Bitrix\HumanResources\Public\Service\NodeService::findParentsByNodeId()
 	 */
@@ -245,7 +249,7 @@ final class PermissionRestrictedNodeRepository extends NodeRepository
 	/**
 	 * Finds all departments for a given user.
 	 *
-	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findAllByMemberEntityId() instead.
+	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findAllByNodeMemberId() instead.
 	 * @see \Bitrix\HumanResources\Public\Service\Container::getNodeService()
 	 * @see \Bitrix\HumanResources\Public\Service\NodeService::findAllByMemberEntityId()
 	 */
@@ -309,9 +313,9 @@ final class PermissionRestrictedNodeRepository extends NodeRepository
 	}
 
 	/**
-	 * Internal repository method for getting nodes by name. Use public node service instead.
+	 * Internal repository method for getting nodes by access codes. Use public node service instead.
 	 *
-	 * @deprecated Internal. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findAllByName() instead.
+	 * @deprecated Internal. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::getByAccessCode() instead.
 	 * @see \Bitrix\HumanResources\Public\Service\Container::getNodeService()
 	 * @see \Bitrix\HumanResources\Public\Service\NodeService::findAllByName()
 	 */
@@ -342,7 +346,7 @@ final class PermissionRestrictedNodeRepository extends NodeRepository
 	/**
 	 * Internal repository method for getting child nodeCollection for a given nodeCollection (returns only departments).
 	 *
-	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findChildrenByNodeIds() instead.
+	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findAllChildrenByNodeIds() instead.
 	 * @see \Bitrix\HumanResources\Public\Service\Container::getNodeService()
 	 * @see \Bitrix\HumanResources\Public\Service\NodeService::findChildrenByNodeIds()
 	 */
@@ -370,7 +374,7 @@ final class PermissionRestrictedNodeRepository extends NodeRepository
 	/**
 	 * Internal repository method for getting nodes by xmlId. Use public node service instead.
 	 *
-	 * @deprecated Internal. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findAllByXmlId() instead.
+	 * @deprecated Internal. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::getByAccessCode() instead.
 	 * @see \Bitrix\HumanResources\Public\Service\Container::getNodeService()
 	 * @see \Bitrix\HumanResources\Public\Service\NodeService::findAllByXmlId()
 	 */
@@ -389,7 +393,7 @@ final class PermissionRestrictedNodeRepository extends NodeRepository
 	/**
 	 * Internal repository method for departments by ids.
 	 *
-	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findAllByIds() instead.
+	 * @deprecated Deprecated. Use \Bitrix\HumanResources\Public\Service\Container::getNodeService() and call NodeService::findAllChildrenByNodeIds() instead.
 	 * @see \Bitrix\HumanResources\Public\Service\Container::getNodeService()
 	 * @see \Bitrix\HumanResources\Public\Service\NodeService::findAllByIds()
 	 */

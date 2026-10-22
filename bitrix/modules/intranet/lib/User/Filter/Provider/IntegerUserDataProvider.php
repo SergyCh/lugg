@@ -2,20 +2,16 @@
 
 namespace Bitrix\Intranet\User\Filter\Provider;
 
-use Bitrix\Intranet\Internal\Integration\Humanresources\UserQueryModifier;
-use Bitrix\Main\DB\SqlExpression;
 use Bitrix\Main\Filter\EntityDataProvider;
 use Bitrix\Main\Filter\UserSettings;
 
 class IntegerUserDataProvider extends EntityDataProvider
 {
 	private UserSettings $settings;
-	private UserQueryModifier $userQueryModifier;
 
-	public function __construct(UserSettings $settings, ?UserQueryModifier $userQueryModifier = null)
+	public function __construct(UserSettings $settings)
 	{
 		$this->settings = $settings;
-		$this->userQueryModifier = $userQueryModifier ?? new UserQueryModifier();
 	}
 
 	public function getSettings(): UserSettings
@@ -35,25 +31,51 @@ class IntegerUserDataProvider extends EntityDataProvider
 
 	private function getIntegerFieldList($gridFilter): array
 	{
+		$gridFilter['DEPARTMENT'] ??= null;
+
 		return [
 			[
 				'FILTER_FIELD_NAME' => 'ID',
 				'FIELD_NAME' => 'ID',
 				'OPERATION' => '=',
-				'VALUE' => $gridFilter['ID'] ?? null,
+				'VALUE' => $gridFilter['ID'] ?? null
 			],
 			[
 				'FILTER_FIELD_NAME' => 'PERSONAL_COUNTRY',
 				'FIELD_NAME' => 'PERSONAL_COUNTRY',
 				'OPERATION' => '@',
-				'VALUE' => $gridFilter['PERSONAL_COUNTRY'] ?? null,
+				'VALUE' => $gridFilter['PERSONAL_COUNTRY'] ?? null
 			],
 			[
 				'FILTER_FIELD_NAME' => 'WORK_COUNTRY',
 				'FIELD_NAME' => 'WORK_COUNTRY',
 				'OPERATION' => '@',
-				'VALUE' => $gridFilter['WORK_COUNTRY'] ?? null,
+				'VALUE' => $gridFilter['WORK_COUNTRY'] ?? null
 			],
+			[
+				'FILTER_FIELD_NAME' => 'DEPARTMENT',
+				'FIELD_NAME' => 'UF_DEPARTMENT',
+				'OPERATION' => '=',
+				'VALUE' => (
+					!empty($gridFilter['DEPARTMENT'])
+						? (
+							preg_match('/^(?:DR|)(\d+)$/', $gridFilter['DEPARTMENT'], $matches)
+							? $matches[1]
+							: false
+					)
+						: false
+				)
+			],
+			[
+				'FILTER_FIELD_NAME' => 'DEPARTMENT',
+				'FIELD_NAME' => 'UF_DEPARTMENT_FLAT',
+				'OPERATION' => '=',
+				'VALUE' => (
+					$gridFilter['DEPARTMENT'] && preg_match('/^D(\d+)$/', $gridFilter['DEPARTMENT'], $matches)
+						? $matches[1]
+						: false
+				)
+			]
 		];
 	}
 
@@ -74,7 +96,7 @@ class IntegerUserDataProvider extends EntityDataProvider
 		$operation = ($params['OPERATION'] ?? '=');
 
 		unset($filter[$fieldName]);
-		$filter[$operation . $fieldName] = $value;
+		$filter[$operation.$fieldName] = $value;
 	}
 
 	public function prepareFilterValue(array $rawFilterValue): array
@@ -104,26 +126,11 @@ class IntegerUserDataProvider extends EntityDataProvider
 					'FILTER_FIELD_NAME' => $field['FILTER_FIELD_NAME'],
 					'FIELD_NAME' => $field['FIELD_NAME'],
 					'OPERATION' => ($field['OPERATION'] ?? '='),
-					'VALUE' => $value,
+					'VALUE' => $value
 				]);
 			}
 		}
 
-		$this->checkDepartmentField($rawFilterValue);
-
 		return $rawFilterValue;
-	}
-
-	private function checkDepartmentField(array &$filterValue): void
-	{
-		$subQuery = $this->userQueryModifier->createDepartmentUserIdSubQueryFromFilter($filterValue);
-		if ($subQuery === null)
-		{
-			return;
-		}
-
-		$filterValue[] = [
-			'@ID' => new SqlExpression($subQuery),
-		];
 	}
 }

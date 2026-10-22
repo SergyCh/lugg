@@ -1,18 +1,27 @@
-import { Loc, type JsonObject } from 'main.core';
+import { Loc } from 'main.core';
 
 import { ChatType, UserType } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
-import { Parser } from 'im.v2.lib.parser';
 import { SidebarManager } from 'im.v2.lib.sidebar';
-import { CollabManager } from 'im.v2.lib.collab';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
-import { type ImModelChat, type ImModelUser } from 'im.v2.model';
 
 import './chat-description.css';
+
+import type { JsonObject } from 'main.core';
+import type { ImModelChat, ImModelUser } from 'im.v2.model';
 
 const MAX_DESCRIPTION_SYMBOLS = 50;
 const VISIBLE_DESCRIPTION_LINES = 2;
 const NEW_LINE_SYMBOL = '\n';
+
+const DescriptionByChatType = {
+	[ChatType.user]: Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_USER'),
+	[ChatType.channel]: Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
+	[ChatType.openChannel]: Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
+	[ChatType.generalChannel]: Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
+	[ChatType.comment]: Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_COMMENTS'),
+	[ChatType.taskComments]: Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_TASK_COMMENTS'),
+	default: Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_GROUP_V2'),
+};
 
 // @vue/component
 export const ChatDescription = {
@@ -46,63 +55,44 @@ export const ChatDescription = {
 
 			return user.type === UserType.bot;
 		},
+		isCollabChat(): boolean
+		{
+			return this.dialog.type === ChatType.collab;
+		},
 		customDescription(): string
 		{
 			const sidebarConfig = SidebarManager.getInstance().getConfig(this.dialogId);
 
 			return sidebarConfig.getCustomDescription();
 		},
-		purifiedDescription(): string
+		isCopilotChat(): boolean
 		{
-			return Parser.purify({ text: this.dialog.description, removeNewLines: false });
+			return (new CopilotManager()).isCopilotChat(this.dialogId);
 		},
 		isLongDescription(): boolean
 		{
-			const lineBreakCount = this.purifiedDescription.split(NEW_LINE_SYMBOL).length - 1;
+			const lineBreakCount = this.dialog.description.split(NEW_LINE_SYMBOL).length - 1;
 			const hasSeveralLines = lineBreakCount > VISIBLE_DESCRIPTION_LINES;
 
-			return (this.purifiedDescription.length > MAX_DESCRIPTION_SYMBOLS) || hasSeveralLines;
+			return (this.dialog.description.length > MAX_DESCRIPTION_SYMBOLS) || hasSeveralLines;
 		},
 		previewDescription(): string
 		{
-			if (this.purifiedDescription.length === 0)
+			if (this.dialog.description.length === 0)
 			{
 				return this.chatTypeText;
 			}
 
 			if (this.isLongDescription)
 			{
-				return `${this.purifiedDescription.slice(0, MAX_DESCRIPTION_SYMBOLS)}...`;
+				return `${this.dialog.description.slice(0, MAX_DESCRIPTION_SYMBOLS)}...`;
 			}
 
-			return this.purifiedDescription;
+			return this.dialog.description;
 		},
 		descriptionToShow(): string
 		{
-			return this.expanded ? this.purifiedDescription : this.previewDescription;
-		},
-		copilotDescription(): string
-		{
-			if (FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available))
-			{
-				return this.$store.getters['copilot/getAgentName'];
-			}
-
-			return (new CopilotManager()).getAIModelName(this.dialogId);
-		},
-		descriptionByChatType(): Record<string, () => string>
-		{
-			return {
-				[ChatType.user]: () => Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_USER'),
-				[ChatType.channel]: () => Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
-				[ChatType.openChannel]: () => Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
-				[ChatType.generalChannel]: () => Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
-				[ChatType.comment]: () => Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_COMMENTS'),
-				[ChatType.taskComments]: () => Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_TASK_COMMENTS'),
-				[ChatType.copilot]: () => this.copilotDescription,
-				[ChatType.collab]: () => CollabManager.getSidebarChatTypeText(),
-				default: () => Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_GROUP_V2'),
-			};
+			return this.expanded ? this.dialog.description : this.previewDescription;
 		},
 		chatTypeText(): string
 		{
@@ -111,14 +101,22 @@ export const ChatDescription = {
 				return this.customDescription;
 			}
 
+			if (this.isCopilotChat)
+			{
+				return (new CopilotManager()).getAIModelName(this.dialogId);
+			}
+
 			if (this.isBot)
 			{
 				return this.loc('IM_SIDEBAR_CHAT_TYPE_BOT');
 			}
 
-			const handler = this.descriptionByChatType[this.dialog.type] ?? this.descriptionByChatType.default;
+			if (this.isCollabChat)
+			{
+				return this.loc('IM_SIDEBAR_CHAT_TYPE_COLLAB');
+			}
 
-			return handler();
+			return DescriptionByChatType[this.dialog.type] ?? DescriptionByChatType.default;
 		},
 		showExpandButton(): boolean
 		{

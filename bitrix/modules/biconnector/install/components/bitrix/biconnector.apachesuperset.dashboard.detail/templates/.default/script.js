@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.BIConnector = this.BX.BIConnector || {};
 this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
-(function (exports, main_core, main_core_events, main_popup, main_loader, main_date, biconnector_apacheSupersetDashboardManager, biconnector_apacheSupersetEmbeddedLoader, biconnector_apacheSupersetAnalytics, biconnector_apacheSupersetFeedbackForm, ui_entitySelector, biconnector_errorMessage, biconnector_ahaMoment, biconnector_sharePopup, sidepanel, ui_iconSet_outline, ui_lottie, biconnector_apacheSupersetDashboardSkeleton) {
+(function (exports, main_core, main_core_events, main_popup, main_loader, main_date, biconnector_apacheSupersetDashboardManager, biconnector_apacheSupersetEmbeddedLoader, biconnector_apacheSupersetAnalytics, biconnector_apacheSupersetFeedbackForm, ui_entitySelector, biconnector_ahaMoment, biconnector_sharePopup, sidepanel, ui_lottie, biconnector_apacheSupersetDashboardSkeleton) {
 	'use strict';
 
 	class ChatSelector {
@@ -91,8 +91,9 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 				this.#sendInProgress = false;
 			}).catch(response => {
 				this.#dialog.hideLoader();
+				console.error(response);
 				BX.UI.Notification.Center.notify({
-					content: biconnector_errorMessage.resolveErrorHtml(response, main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_ERROR')),
+					content: response.errors[0].message,
 					stack: notificationStack
 				});
 				biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('share', 'dashboard_share', {
@@ -114,7 +115,7 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 		}
 		#getFooter() {
 			return [main_core.Tag.render`
-				<div class="biconnector-send-to-chat-footer" onclick="${this.#handleOnFooterLinkClick.bind(this)}">
+				<div class="biconnector-send-to-chat-footer" onclick="${this.#handleOnFooterLinkClick.bind(this)}}">
 					<span class="ui-icon-set --send" style="--ui-icon-set__icon-size: 32px; --ui-icon-set__icon-color: #2FC6F6; margin-right: 10px;">
 					</span>
 					<span class="biconnector-send-to-chat-footer-text">
@@ -147,19 +148,14 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 		}
 	}
 
-	const COMPACT_HEADER_CLASS = 'dashboard-header--compact';
-	const MEASURING_HEADER_CLASS = 'dashboard-header--measuring';
-	const HEADER_FIT_SAFETY = 8;
-	const EMBED_READY_EVENT = 'biconnector:dashboard-embed-ready';
-	const EMBED_ERROR_EVENT = 'biconnector:dashboard-embed-error';
 	class DetailInstance {
 		#dashboardManager;
 		#dashboardNode;
 		#frameNode;
+		#editBtn;
 		#embeddedParams;
 		#embeddedLoader;
 		#embeddedDebugMode;
-		#isEmbedReady = false;
 		#canExport;
 		#canEdit;
 		#canShare;
@@ -170,14 +166,6 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 		#dashboardSavedEventName;
 		#onDashboardSavedHandler;
 		#sharePopup;
-		#compactHintAbort;
-		#headerNode;
-		#headerTitleText;
-		#headerButtons;
-		#headerChromeWidth = 0;
-		#buttonsExpandedWidth = 0;
-		#headerResizeObserver;
-		#headerTitleObserver;
 		constructor(config) {
 			this.#dashboardNode = document.getElementById(config.appNodeId);
 			if (!main_core.Type.isDomNode(this.#dashboardNode)) {
@@ -308,29 +296,12 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 				titleNode.setAttribute('title', title);
 			}
 		}
-
-		/**
-		 * Readable embedding state for subscribers appearing after the event: events are not buffered.
-		 */
-		isEmbedReady() {
-			return this.#isEmbedReady;
-		}
-
-		/**
-		 * The report card hint is older than any announcement and keeps the surface to itself.
-		 */
-		isInfoHintShown() {
-			return this.#infoAhaMoment?.isShown === true;
-		}
 		#initFrame(embeddedParams) {
-			// selecting another report re-runs the embedding, so the state starts over
-			this.#isEmbedReady = false;
 			if (!embeddedParams.uuid || !embeddedParams.supersetDomain) {
 				BX.BIConnector.ApacheSuperset.Dashboard.Detail.createSkeleton({
 					container: this.#frameNode,
 					supersetStatus: 'ERROR'
 				});
-				main_core_events.EventEmitter.emit(EMBED_ERROR_EVENT, {});
 				return;
 			}
 			const dashboardParams = {
@@ -355,138 +326,33 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 				}
 			};
 			this.#embeddedLoader = new biconnector_apacheSupersetEmbeddedLoader.ApacheSupersetEmbeddedLoader(dashboardParams);
-			this.#embeddedLoader.embedDashboard().then(() => this.#onEmbedReady()).catch(() => this.#onEmbedError());
-		}
-		#onEmbedReady() {
-			this.#isEmbedReady = true;
-			main_core_events.EventEmitter.emit(EMBED_READY_EVENT, {});
-		}
-		#onEmbedError() {
-			this.#isEmbedReady = false;
-			main_core.Dom.clean(this.#frameNode);
-			BX.BIConnector.ApacheSuperset.Dashboard.Detail.createSkeleton({
-				container: this.#frameNode,
-				supersetStatus: 'ERROR'
+			this.#embeddedLoader.embedDashboard().catch(() => {
+				main_core.Dom.clean(this.#frameNode);
+				BX.BIConnector.ApacheSuperset.Dashboard.Detail.createSkeleton({
+					container: this.#frameNode,
+					supersetStatus: 'ERROR'
+				});
 			});
-			main_core_events.EventEmitter.emit(EMBED_ERROR_EVENT, {});
 		}
 		#initHeaderButtons() {
 			this.#initMoreMenu();
+			this.#initDownloadButton();
 			this.#initShareButton();
+			this.#initGptButton();
 			this.#initInfoButton();
-			this.#initAdaptiveHeader();
-			this.#initCompactHints();
-		}
-		#initAdaptiveHeader() {
-			const header = this.#dashboardNode.querySelector('.dashboard-header');
-			const titleSection = this.#dashboardNode.querySelector('.dashboard-header-title-section');
-			const titleText = this.#dashboardNode.querySelector('#dashboard-selector-text');
-			const selector = this.#dashboardNode.querySelector('#dashboard-selector');
-			const buttons = this.#dashboardNode.querySelector('.dashboard-header-buttons');
-			if (!header || !titleSection || !titleText || !selector || !buttons) {
-				return;
+			this.#editBtn = this.#dashboardNode.querySelector('.dashboard-header-buttons-edit');
+			main_core.Event.unbindAll(this.#editBtn);
+			if (this.#canEdit) {
+				this.#enableEditButton();
+				main_core.Event.bind(this.#editBtn, 'click', this.#onEditButtonClick.bind(this));
+			} else {
+				this.#disableEditButton();
+				main_core.Event.unbindAll(this.#editBtn);
 			}
-			this.#headerResizeObserver?.disconnect();
-			this.#headerTitleObserver?.disconnect();
-			this.#headerNode = header;
-			this.#headerTitleText = titleText;
-			this.#headerButtons = buttons;
-			this.#measureHeaderMetrics(titleSection, selector);
-			this.#evaluateHeaderCompact();
-			this.#headerResizeObserver = new ResizeObserver(() => this.#evaluateHeaderCompact());
-			this.#headerResizeObserver.observe(header);
-			this.#headerTitleObserver = new MutationObserver(() => this.#evaluateHeaderCompact());
-			this.#headerTitleObserver.observe(titleText, {
-				characterData: true,
-				childList: true,
-				subtree: true
-			});
-			if (document.fonts && document.fonts.ready) {
-				document.fonts.ready.then(() => {
-					if (!this.#headerNode) {
-						return;
-					}
-					this.#measureHeaderMetrics(titleSection, selector);
-					this.#evaluateHeaderCompact();
-				});
+			if (BX.BIConnector.LimitLockPopup) {
+				this.#disableEditButton();
+				main_core.Event.unbindAll(this.#editBtn);
 			}
-		}
-		#measureHeaderMetrics(titleSection, selector) {
-			const outer = (el, ...sides) => {
-				if (!el) {
-					return 0;
-				}
-				const cs = window.getComputedStyle(el);
-				return el.getBoundingClientRect().width + sides.reduce((sum, side) => sum + (parseFloat(cs[side]) || 0), 0);
-			};
-			this.#headerNode.classList.add(MEASURING_HEADER_CLASS);
-			const logoOuter = outer(titleSection.querySelector('.dashboard-header-logo'), 'marginRight');
-			const chevronOuter = outer(selector.querySelector('.dashboard-header-selector-icon'), 'marginLeft', 'marginRight');
-			this.#headerChromeWidth = logoOuter + chevronOuter + HEADER_FIT_SAFETY;
-			this.#buttonsExpandedWidth = this.#headerButtons.getBoundingClientRect().width;
-			this.#headerNode.classList.remove(MEASURING_HEADER_CLASS);
-		}
-		#evaluateHeaderCompact() {
-			if (!this.#headerNode || !this.#headerTitleText) {
-				return;
-			}
-			const needed = this.#headerChromeWidth + this.#headerTitleText.scrollWidth + this.#buttonsExpandedWidth;
-			this.#headerNode.classList.toggle(COMPACT_HEADER_CLASS, needed > this.#headerNode.clientWidth);
-		}
-		#initCompactHints() {
-			if (this.#compactHintAbort) {
-				this.#compactHintAbort.abort();
-			}
-			this.#compactHintAbort = new AbortController();
-			const {
-				signal
-			} = this.#compactHintAbort;
-			let hintAnchor = null;
-			const hide = () => {
-				if (hintAnchor && BX?.UI?.Hint && main_core.Type.isFunction(BX.UI.Hint.hide)) {
-					BX.UI.Hint.hide(hintAnchor);
-					hintAnchor = null;
-				}
-			};
-			const buttons = this.#dashboardNode.querySelectorAll('.dashboard-header-buttons [data-compact-hint]');
-			buttons.forEach(button => {
-				const label = button.querySelector('.dashboard-header-button-label');
-				const hintText = button.getAttribute('data-compact-hint') || '';
-				button.addEventListener('mouseenter', () => {
-					if (!hintText || label && label.offsetWidth > 0) {
-						return;
-					}
-					if (!BX?.UI?.Hint || !main_core.Type.isFunction(BX.UI.Hint.show)) {
-						return;
-					}
-					hintAnchor = button;
-					BX.UI.Hint.show(button, hintText, false, false);
-				}, {
-					signal
-				});
-				button.addEventListener('mouseleave', hide, {
-					signal
-				});
-				button.addEventListener('click', hide, {
-					signal
-				});
-			});
-		}
-		#alignMenuPopupToArrow(button, popup) {
-			if (!popup || !main_core.Type.isFunction(popup.adjustPosition)) {
-				return;
-			}
-			const buttonStyle = window.getComputedStyle(button);
-			const paddingRight = parseFloat(buttonStyle.paddingRight) || 0;
-			const dropdownArrowStyle = window.getComputedStyle(button, '::after');
-			const dropdownArrowWidth = parseFloat(dropdownArrowStyle.width) || 8;
-			const dropdownArrowCenter = button.offsetWidth - paddingRight - dropdownArrowWidth / 2;
-			popup.setOffset({
-				offsetLeft: Math.round(dropdownArrowCenter),
-				offsetTop: 0
-			});
-			popup.bindOptions.forceBindPosition = true;
-			popup.adjustPosition();
 		}
 		#initInfoButton() {
 			const infoButton = this.#dashboardNode.querySelector('.dashboard-header-buttons-info');
@@ -512,12 +378,15 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 			});
 		}
 		#onEditButtonClick() {
+			this.#muteEditButton();
 			const dashboardInfo = {
 				id: this.#embeddedParams.id,
 				editLink: this.#embeddedParams.editUrl,
 				type: this.#embeddedParams.type
 			};
-			this.#dashboardManager.processEditDashboard(dashboardInfo, () => {}, popupType => {
+			this.#dashboardManager.processEditDashboard(dashboardInfo, () => {
+				this.#unmuteEditButton();
+			}, popupType => {
 				biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('edit', 'report_edit', {
 					c_sub_section: popupType,
 					c_element: 'detail_button',
@@ -553,9 +422,121 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 				});
 			}
 		}
+		#muteEditButton() {
+			this.#disableEditButton();
+			main_core.Dom.addClass(this.#editBtn, 'ui-btn-wait');
+		}
+		#unmuteEditButton() {
+			this.#enableEditButton();
+			main_core.Dom.removeClass(this.#editBtn, 'ui-btn-wait');
+		}
+		#disableEditButton() {
+			this.#editBtn.setAttribute('disabled', 'true');
+		}
+		#enableEditButton() {
+			this.#editBtn.removeAttribute('disabled');
+		}
 
 		// eslint-disable-next-line max-lines-per-function
-
+		#initDownloadButton() {
+			const downloadButton = this.#dashboardNode.querySelector('.dashboard-header-buttons-download');
+			main_core.Event.unbindAll(downloadButton);
+			const downloadMenu = new main_popup.Menu({
+				closeByEsc: false,
+				closeIcon: false,
+				cacheable: true,
+				angle: {
+					position: 'top'
+				},
+				bindElement: this.#getRectForButtonArrow(downloadButton),
+				autoHide: true,
+				items: [{
+					id: 'download-screenshot',
+					text: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_IMAGE'),
+					title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_IMAGE'),
+					onclick: (event, menuItem) => {
+						menuItem.disable();
+						const loader = new main_loader.Loader({
+							target: menuItem.layout.item,
+							size: 30
+						});
+						loader.show();
+						this.#embeddedLoader.getScreenshot().then(imageData => {
+							const dashboardTitle = main_core.Text.decode(this.#embeddedParams.title);
+							const datetime = main_date.DateTimeFormat.format('Y-m-d H-i-s');
+							this.#downloadFile(imageData.replace('data:image/jpeg;base64,', ''), `${dashboardTitle} ${datetime}.jpeg`, 'image/jpeg');
+							menuItem.enable();
+							loader.hide();
+							biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('download', 'dashboard_download', {
+								status: 'success',
+								type: this.#embeddedParams.type.toLowerCase(),
+								p1: biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.buildAppIdForAnalyticRequest(this.#embeddedParams.appId),
+								p2: this.#embeddedParams.id,
+								p3: 'ext_jpeg'
+							});
+						}).catch(() => {
+							menuItem.enable();
+							loader.hide();
+							BX.UI.Notification.Center.notify({
+								content: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_ERROR')
+							});
+							biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('download', 'dashboard_download', {
+								status: 'error',
+								type: this.#embeddedParams.type.toLowerCase(),
+								p1: biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.buildAppIdForAnalyticRequest(this.#embeddedParams.appId),
+								p2: this.#embeddedParams.id,
+								p3: 'ext_jpeg'
+							});
+						});
+					}
+				}, {
+					id: 'download-pdf',
+					text: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_PDF'),
+					title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_PDF'),
+					onclick: (event, menuItem) => {
+						menuItem.disable();
+						const loader = new main_loader.Loader({
+							target: menuItem.layout.item,
+							size: 30
+						});
+						loader.show();
+						this.#embeddedLoader.getPdf().then(imageData => {
+							const dashboardTitle = main_core.Text.decode(this.#embeddedParams.title);
+							const datetime = main_date.DateTimeFormat.format('Y-m-d H-i-s');
+							this.#downloadFile(imageData, `${dashboardTitle} ${datetime}.pdf`, 'application/pdf');
+							menuItem.enable();
+							loader.hide();
+							biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('download', 'dashboard_download', {
+								status: 'success',
+								type: this.#embeddedParams.type.toLowerCase(),
+								p1: biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.buildAppIdForAnalyticRequest(this.#embeddedParams.appId),
+								p2: this.#embeddedParams.id,
+								p3: 'ext_pdf'
+							});
+						}).catch(() => {
+							menuItem.enable();
+							loader.hide();
+							BX.UI.Notification.Center.notify({
+								content: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_ERROR')
+							});
+							biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('download', 'dashboard_download', {
+								status: 'error',
+								type: this.#embeddedParams.type.toLowerCase(),
+								p1: biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.buildAppIdForAnalyticRequest(this.#embeddedParams.appId),
+								p2: this.#embeddedParams.id,
+								p3: 'ext_pdf'
+							});
+						});
+					}
+				}]
+			});
+			main_core.Event.bind(downloadButton, 'click', () => {
+				downloadMenu.show();
+				biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('download', 'click_download', {
+					type: this.#embeddedParams.type.toLowerCase()
+				});
+			});
+		}
 		#initShareButton() {
 			const shareButton = this.#dashboardNode.querySelector('.dashboard-header-buttons-share');
 			if (!shareButton) {
@@ -566,21 +547,8 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 			if (this.#canShare) {
 				menuItems.push({
 					id: 'share-link',
-					title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_LINK_MSGVER_1'),
-					html: main_core.Tag.render`
-					<span class="dashboard-detail-menu-item">
-						<span class="dashboard-detail-menu-item-content">
-							<span class="dashboard-detail-menu-item-title">
-								${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_LINK_MSGVER_1'))}
-							</span>
-							<span class="dashboard-detail-menu-item-description">
-								${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_LINK_DESCRIPTION'))}
-							</span>
-						</span>
-			
-						<span class="ui-icon-set --o-link dashboard-detail-menu-item-icon"></span>
-					</span>`,
-					className: 'menu-popup-no-icon dashboard-detail-share-link-menu-item',
+					text: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_LINK'),
+					title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_LINK'),
 					onclick: (event, menuItem) => {
 						menuItem.menuWindow.close();
 						this.#showSharePopup();
@@ -589,21 +557,8 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 			}
 			menuItems.push({
 				id: 'share-screenshot',
-				title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_TO_CHAT_IMAGE_MSGVER_1'),
-				html: main_core.Tag.render`
-					<span class="dashboard-detail-menu-item">
-						<span class="dashboard-detail-menu-item-content">
-							<span class="dashboard-detail-menu-item-title">
-								${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_TO_CHAT_IMAGE_MSGVER_1'))}
-							</span>
-							<span class="dashboard-detail-menu-item-description">
-								${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_TO_CHAT_IMAGE_DESCRIPTION'))}
-							</span>
-						</span>
-			
-						<span class="ui-icon-set --o-image dashboard-detail-menu-item-icon"></span>
-					</span>`,
-				className: 'menu-popup-no-icon dashboard-detail-share-link-menu-item',
+				text: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_TO_CHAT_IMAGE'),
+				title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_TO_CHAT_IMAGE'),
 				onclick: (event, menuItem) => {
 					menuItem.menuWindow.close();
 					const moreButton = this.#dashboardNode.querySelector('.dashboard-header-buttons-more');
@@ -623,21 +578,8 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 				}
 			}, {
 				id: 'share-pdf',
-				title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_TO_CHAT_PDF_MSGVER_1'),
-				html: main_core.Tag.render`
-					<span class="dashboard-detail-menu-item">
-						<span class="dashboard-detail-menu-item-content">
-							<span class="dashboard-detail-menu-item-title">
-								${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_TO_CHAT_PDF_MSGVER_1'))}
-							</span>
-							<span class="dashboard-detail-menu-item-description">
-								${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_TO_CHAT_PDF_DESCRIPTION'))}
-							</span>
-						</span>
-			
-						<span class="ui-icon-set --o-file dashboard-detail-menu-item-icon"></span>
-					</span>`,
-				className: 'menu-popup-no-icon dashboard-detail-share-link-menu-item',
+				text: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_TO_CHAT_PDF'),
+				title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_SHARE_TO_CHAT_PDF'),
 				onclick: (event, menuItem) => {
 					menuItem.menuWindow.close();
 					const moreButton = this.#dashboardNode.querySelector('.dashboard-header-buttons-more');
@@ -663,10 +605,7 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 				angle: {
 					position: 'top'
 				},
-				bindElement: shareButton,
-				events: {
-					onShow: event => this.#alignMenuPopupToArrow(shareButton, event.getTarget())
-				},
+				bindElement: this.#getRectForButtonArrow(shareButton),
 				autoHide: true,
 				items: menuItems
 			});
@@ -729,159 +668,29 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 			});
 			main_core.Event.bind(moreButton, 'click', () => this.#moreMenu.show());
 		}
-		#getDownloadMenuItems() {
-			return [{
-				id: 'download-screenshot',
-				title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_JPEG_MSGVER_1'),
-				html: main_core.Tag.render`<span class="dashboard-detail-menu-item">
-						<span>${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_JPEG_MSGVER_1'))}</span>
-						<span class="ui-icon-set --o-image dashboard-detail-menu-item-icon"></span>
-						</span>`,
-				className: 'menu-popup-no-icon',
-				onclick: (event, menuItem) => {
-					menuItem.disable();
-					const loader = new main_loader.Loader({
-						target: menuItem.layout.item,
-						size: 30
-					});
-					loader.show();
-					this.#embeddedLoader.getScreenshot().then(imageData => {
-						const dashboardTitle = main_core.Text.decode(this.#embeddedParams.title);
-						const datetime = main_date.DateTimeFormat.format('Y-m-d H-i-s');
-						this.#downloadFile(imageData.replace('data:image/jpeg;base64,', ''), `${dashboardTitle} ${datetime}.jpeg`, 'image/jpeg');
-						menuItem.enable();
-						loader.hide();
-						biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('download', 'dashboard_download', {
-							status: 'success',
-							type: this.#embeddedParams.type.toLowerCase(),
-							p1: biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.buildAppIdForAnalyticRequest(this.#embeddedParams.appId),
-							p2: this.#embeddedParams.id,
-							p3: 'ext_jpeg'
-						});
-					}).catch(() => {
-						menuItem.enable();
-						loader.hide();
-						BX.UI.Notification.Center.notify({
-							content: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_ERROR')
-						});
-						biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('download', 'dashboard_download', {
-							status: 'error',
-							type: this.#embeddedParams.type.toLowerCase(),
-							p1: biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.buildAppIdForAnalyticRequest(this.#embeddedParams.appId),
-							p2: this.#embeddedParams.id,
-							p3: 'ext_jpeg'
-						});
-					});
-				}
-			}, {
-				id: 'download-pdf',
-				title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_PDF'),
-				html: main_core.Tag.render`<span class="dashboard-detail-menu-item">
-						<span>${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_PDF'))}</span>
-						<span class="ui-icon-set --o-file dashboard-detail-menu-item-icon"></span>
-						</span>`,
-				className: 'menu-popup-no-icon',
-				onclick: (event, menuItem) => {
-					menuItem.disable();
-					const loader = new main_loader.Loader({
-						target: menuItem.layout.item,
-						size: 30
-					});
-					loader.show();
-					this.#embeddedLoader.getPdf().then(imageData => {
-						const dashboardTitle = main_core.Text.decode(this.#embeddedParams.title);
-						const datetime = main_date.DateTimeFormat.format('Y-m-d H-i-s');
-						this.#downloadFile(imageData, `${dashboardTitle} ${datetime}.pdf`, 'application/pdf');
-						menuItem.enable();
-						loader.hide();
-						biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('download', 'dashboard_download', {
-							status: 'success',
-							type: this.#embeddedParams.type.toLowerCase(),
-							p1: biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.buildAppIdForAnalyticRequest(this.#embeddedParams.appId),
-							p2: this.#embeddedParams.id,
-							p3: 'ext_pdf'
-						});
-					}).catch(() => {
-						menuItem.enable();
-						loader.hide();
-						BX.UI.Notification.Center.notify({
-							content: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_ERROR')
-						});
-						biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.sendAnalytics('download', 'dashboard_download', {
-							status: 'error',
-							type: this.#embeddedParams.type.toLowerCase(),
-							p1: biconnector_apacheSupersetAnalytics.ApacheSupersetAnalytics.buildAppIdForAnalyticRequest(this.#embeddedParams.appId),
-							p2: this.#embeddedParams.id,
-							p3: 'ext_pdf'
-						});
-					});
-				}
-			}];
-		}
 
 		// eslint-disable-next-line max-lines-per-function
 		#getMoreMenuItems() {
-			const result = [];
-			if (this.#canEdit && !BX.BIConnector.LimitLockPopup) {
-				result.push({
-					id: 'edit_dashboard',
-					title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_HEADER_EDIT_MSGVER_1'),
-					html: main_core.Tag.render`<span class="dashboard-detail-menu-item">
-						<span>${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_HEADER_EDIT_MSGVER_1'))}</span>
-						<span class="ui-icon-set --edit-l dashboard-detail-menu-item-icon"></span>
-						</span>`,
-					className: 'menu-popup-no-icon',
-					onclick: () => {
-						this.#onEditButtonClick();
-					}
-				});
-			}
-			result.push({
-				id: 'download',
-				title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_IMAGE_MSGVER_1'),
-				html: main_core.Tag.render`
-					<span class="dashboard-detail-menu-item">
-					<span>${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_DOWNLOAD_IMAGE_MSGVER_1'))}</span>
-					<span class="ui-icon-set --o-download dashboard-detail-menu-item-icon no-chevron"></span>
-					</span>`,
-				className: 'menu-popup-no-icon dashboard-detail-download-menu-item',
-				cacheable: true,
-				items: this.#getDownloadMenuItems(),
-				onclick: (event, menuItem) => {
-					menuItem.showSubMenu();
-				}
-			}, {
-				id: 'feedback',
-				title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_MORE_MENU_FEEDBACK'),
-				html: main_core.Tag.render`<span class="dashboard-detail-menu-item">
-						<span>${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_MORE_MENU_FEEDBACK'))}</span>
-						<span class="ui-icon-set --o-message dashboard-detail-menu-item-icon"></span>
-						</span>`,
-				className: 'menu-popup-no-icon',
-				onclick: () => {
-					biconnector_apacheSupersetFeedbackForm.ApacheSupersetFeedbackForm.feedbackFormOpen();
-				}
-			}, {
+			const result = [{
 				id: 'order_dashboard',
+				text: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_MORE_MENU_ORDER_DASHBOARD'),
 				title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_MORE_MENU_ORDER_DASHBOARD'),
-				html: main_core.Tag.render`<span class="dashboard-detail-menu-item">
-						<span>${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_MORE_MENU_ORDER_DASHBOARD'))}</span>
-						<span class="ui-icon-set --o-market dashboard-detail-menu-item-icon"></span>
-						</span>`,
-				className: 'menu-popup-no-icon',
 				onclick: () => {
 					biconnector_apacheSupersetFeedbackForm.ApacheSupersetFeedbackForm.requestIntegrationFormOpen();
 				}
-			});
+			}, {
+				id: 'feedback',
+				text: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_MORE_MENU_FEEDBACK'),
+				title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_MORE_MENU_FEEDBACK'),
+				onclick: () => {
+					biconnector_apacheSupersetFeedbackForm.ApacheSupersetFeedbackForm.feedbackFormOpen();
+				}
+			}];
 			if (this.#canExport) {
 				result.push({
 					id: 'export',
+					text: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_MORE_MENU_EXPORT'),
 					title: main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_MORE_MENU_EXPORT'),
-					html: main_core.Tag.render`<span class="dashboard-detail-menu-item">
-						<span>${main_core.Text.encode(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_MORE_MENU_EXPORT'))}</span>
-						<span class="ui-icon-set --o-share dashboard-detail-menu-item-icon"></span>
-						</span>`,
-					className: 'menu-popup-no-icon',
 					onclick: () => {
 						this.#moreMenu.getMenuItem('export').disable();
 						this.#dashboardManager.exportDashboard(this.#embeddedParams.id, 'detail_button').finally(() => {
@@ -914,6 +723,103 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 		#getMoreMenu() {
 			return this.#moreMenu;
 		}
+		#initGptButton() {
+			const gptBtn = this.#dashboardNode.querySelector('#bitrixgpt-btn');
+			if (!gptBtn) {
+				return;
+			}
+			main_core.Event.unbindAll(gptBtn);
+			main_core.Event.bind(gptBtn, 'click', this.#onGptButtonClick.bind(this));
+		}
+
+		// Scaffold for the BitrixGPT button. The previous wiring talked to
+		// `Controller\Superset::loadDashboardDataAction`, which dispatched to
+		// `/data` in bx-superset; both layers were removed when /meta absorbed
+		// the drill-down path (`chart_ids` parameter). The next iteration will
+		// hand the dashboard off through the MCP tool set instead — keeping the
+		// click handler + #showGptResult panel here as scaffolding so we don't
+		// re-author them from scratch.
+		async #onGptButtonClick() {
+			/*
+			const gptBtn = this.#dashboardNode.querySelector('#bitrixgpt-btn');
+			Dom.addClass(gptBtn, 'ui-btn-wait');
+				try
+			{
+				const appliedFilters = await this.#embeddedLoader.getAppliedFilters();
+					const response = await BX.ajax.runAction('biconnector.superset.loadDashboardData', {
+					data: {
+						dashboardId: this.#embeddedParams.id,
+						appliedFilters: JSON.stringify(appliedFilters),
+					},
+				});
+					this.#showGptResult(response.data);
+			}
+			catch (error)
+			{
+				console.error('BitrixGPT load failed:', error);
+			}
+			finally
+			{
+				Dom.removeClass(gptBtn, 'ui-btn-wait');
+			}
+			*/
+		}
+		#showGptResult(data) {
+			let panel = this.#dashboardNode.querySelector('.dashboard-gpt-panel');
+			if (!panel) {
+				panel = main_core.Dom.create('div', {
+					attrs: {
+						className: 'dashboard-gpt-panel'
+					},
+					style: {
+						position: 'fixed',
+						right: '0',
+						top: '0',
+						width: '400px',
+						height: '100vh',
+						backgroundColor: '#fff',
+						borderLeft: '1px solid #e0e0e0',
+						zIndex: '1000',
+						overflow: 'auto',
+						padding: '20px',
+						boxShadow: '-2px 0 8px rgba(0,0,0,0.1)'
+					}
+				});
+				const closeBtn = main_core.Dom.create('div', {
+					attrs: {
+						className: 'ui-icon-set --cross-60'
+					},
+					style: {
+						cursor: 'pointer',
+						float: 'right'
+					},
+					events: {
+						click: () => main_core.Dom.remove(panel)
+					}
+				});
+				panel.appendChild(closeBtn);
+				this.#dashboardNode.appendChild(panel);
+			}
+			const content = panel.querySelector('.dashboard-gpt-panel-content') || main_core.Dom.create('div', {
+				attrs: {
+					className: 'dashboard-gpt-panel-content'
+				}
+			});
+			if (!content.parentNode) {
+				panel.appendChild(content);
+			}
+			const pre = main_core.Dom.create('pre', {
+				style: {
+					whiteSpace: 'pre-wrap',
+					wordBreak: 'break-word',
+					fontSize: '12px',
+					lineHeight: '1.4'
+				},
+				text: JSON.stringify(data, null, 2)
+			});
+			content.innerHTML = '';
+			content.appendChild(pre);
+		}
 		#postOptionsForFilter(event) {
 			if (event.origin === this.#embeddedParams.supersetDomain) {
 				const {
@@ -931,6 +837,20 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 		}
 		#getOptionsForFilter(filterId) {
 			return this.#embeddedParams.filters[filterId] || [];
+		}
+		#getRectForButtonArrow(button) {
+			const buttonRect = button.getBoundingClientRect();
+			const buttonStyle = window.getComputedStyle(button);
+			const paddingRight = parseFloat(buttonStyle.paddingRight) || 0;
+			const arrowStyle = window.getComputedStyle(button, '::after');
+			const arrowWidth = parseFloat(arrowStyle.width) || 0;
+			const arrowCenterX = buttonRect.right - (paddingRight + arrowWidth / 2);
+			return {
+				top: buttonRect.top,
+				bottom: buttonRect.bottom,
+				left: arrowCenterX,
+				right: arrowCenterX
+			};
 		}
 	}
 
@@ -9975,7 +9895,7 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 
 	class Detail {
 		static create(config) {
-			return new DetailInstance(config);
+			new DetailInstance(config);
 		}
 		static createSkeleton(config) {
 			new Skeleton(config);
@@ -9984,4 +9904,4 @@ this.BX.BIConnector.ApacheSuperset = this.BX.BIConnector.ApacheSuperset || {};
 
 	exports.Detail = Detail;
 
-})(this.BX.BIConnector.ApacheSuperset.Dashboard = this.BX.BIConnector.ApacheSuperset.Dashboard || {}, BX, BX.Event, BX.Main, BX, BX.Main, BX.BIConnector, BX.BIConnector, BX.BIConnector, BX.BIConnector, BX.UI.EntitySelector, BX.BIConnector, BX.BIConnector, BX.BIConnector, BX, window, BX.UI, BX.BIConnector);
+})(this.BX.BIConnector.ApacheSuperset.Dashboard = this.BX.BIConnector.ApacheSuperset.Dashboard || {}, BX, BX.Event, BX.Main, BX, BX.Main, BX.BIConnector, BX.BIConnector, BX.BIConnector, BX.BIConnector, BX.UI.EntitySelector, BX.BIConnector, BX.BIConnector, BX, BX.UI, BX.BIConnector);

@@ -1,5 +1,5 @@
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
-import { Loc, Type } from 'main.core';
+import { Loc } from 'main.core';
 
 export type BaseActionType = {
 	grid: ?BX.Main.grid,
@@ -95,13 +95,9 @@ export class BaseAction
 	{
 		this.grid.reload();
 
-		const { skippedActiveUsers, skippedFiredUsers, failedIntegrationUsers } = result.data;
-
-		const showSkippedUsersPopup = () => {
-			if (!this.showPopups)
-			{
-				return;
-			}
+		if (this.showPopups)
+		{
+			const { skippedActiveUsers, skippedFiredUsers } = result.data;
 
 			if (skippedActiveUsers && Object.keys(skippedActiveUsers).length > 0)
 			{
@@ -111,16 +107,7 @@ export class BaseAction
 			{
 				this.showFiredUsersPopup(skippedFiredUsers);
 			}
-		};
-
-		if (failedIntegrationUsers && Object.keys(failedIntegrationUsers).length > 0)
-		{
-			this.showFailedIntegrationUsersPopup(failedIntegrationUsers, showSkippedUsersPopup);
-
-			return;
 		}
-
-		showSkippedUsersPopup();
 	}
 
 	handleError(result: Result): void
@@ -171,30 +158,11 @@ export class BaseAction
 		});
 	}
 
-	showFailedIntegrationUsersPopup(failedUsers: Array, onClose: ?function = null): void
-	{
-		MessageBox.show({
-			title: Loc.getMessage('INTRANET_USER_LIST_GROUP_ACTION_INTEGRATION_FAILED_TITLE'),
-			message: this.getMessageWithProfileNames(
-				'INTRANET_USER_LIST_GROUP_ACTION_INTEGRATION_FAILED_MESSAGE',
-				failedUsers,
-			),
-			buttons: MessageBoxButtons.YES,
-			yesCaption: Loc.getMessage('INTRANET_USER_LIST_ACTION_UNDERSTOOD_BUTTON'),
-			onYes: (messageBox) => {
-				messageBox.close();
-				onClose?.();
-			},
-		});
-	}
-
 	getMessageWithProfileNames(messageCode: string, users: Array): string
 	{
 		const maxDisplayCount = 5;
 		const userValues = Object.values(users);
-		const displayedNames = userValues.slice(0, maxDisplayCount).map((user) => {
-			return Type.isString(user) ? user : user.fullName;
-		});
+		const displayedNames = userValues.slice(0, maxDisplayCount);
 		const remainingCount = userValues.length - maxDisplayCount;
 		const namesString = displayedNames.join(', ');
 

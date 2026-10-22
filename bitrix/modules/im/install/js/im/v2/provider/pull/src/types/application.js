@@ -1,3 +1,3 @@
 export type ApplicationOpenChatParams = {
-	dialogId: string | number
+	dialogId: number
 };

@@ -1,3 +1,0 @@
-<?php
-$MESS["LANDING_IMPORT_FINISH_GOTO_SITE"] = "Website öffnen";
-$MESS["LANDING_IMPORT_FINISH_GOTO_PAGE"] = "Seite öffnen";

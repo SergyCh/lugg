@@ -6,31 +6,14 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED!==true)die();
 
 include ($dialog->getRuntimeData()['PathToParentClassDir'] . DIRECTORY_SEPARATOR . 'properties_dialog.php');
 
-CJSCore::Init('bp_field_type');
-
-// several settings dialogs may live in the same document, so element ids are bound to the activity
-$dialogUid = hash('sha256', (string)$dialog->getActivityName());
-$listFormRowId = 'ccra_pd_list_form_' . $dialogUid;
-$requisiteFieldsNodeId = 'bca_ccra_requisite_fields_' . $dialogUid;
-$addConditionLinkId = 'id_bca_ccra_add_condition_' . $dialogUid;
+CJSCore::Init('bp_field_type')
 ?>
 
-<tr id="<?= htmlspecialcharsbx($listFormRowId) ?>" data-testid="crm-change-requisite-activity-designer-form">
+<tr id="ccra_pd_list_form">
 	<td colspan="2">
-		<table
-			id="<?= htmlspecialcharsbx($requisiteFieldsNodeId) ?>"
-			width="100%"
-			border="0"
-			cellpadding="2"
-			cellspacing="2"
-			data-testid="crm-change-requisite-activity-fields"
-		>
+		<table width="100%" border="0" cellpadding="2" cellspacing="2" id="bca_ccra_requisite_fields">
 		</table>
-		<a
-			id="<?= htmlspecialcharsbx($addConditionLinkId) ?>"
-			href="#"
-			data-testid="crm-change-requisite-activity-add-condition"
-		><?= GetMessage('CRM_CRA_ADD_CONDITION') ?></a>
+		<a href="#" id="id_bca_ccra_add_condition"><?= GetMessage('CRM_CRA_ADD_CONDITION') ?></a>
 		<span id="bwfvc_container"></span>
 	</td>
 </tr>
@@ -39,14 +22,15 @@ $addConditionLinkId = 'id_bca_ccra_add_condition_' . $dialogUid;
 	BX.ready(function()
 	{
 		BX.Crm.Activity.CrmChangeRequisiteActivity.init({
-			requisiteFieldsNodeId: <?= \Bitrix\Main\Web\Json::encode($requisiteFieldsNodeId) ?>,
-			addConditionLinkId: <?= \Bitrix\Main\Web\Json::encode($addConditionLinkId) ?>,
+			requisiteFieldsNodeId: 'bca_ccra_requisite_fields',
+			addConditionLinkId: 'id_bca_ccra_add_condition',
 			documentType: <?= \Bitrix\Main\Web\Json::encode($dialog->getDocumentType()) ?>,
 
 			requisiteFieldsMap: <?= \Bitrix\Main\Web\Json::encode($dialog->getRuntimeData()['RequisiteFieldsMap']) ?>,
 			bankDetailFieldsMap: <?= \Bitrix\Main\Web\Json::encode($dialog->getRuntimeData()['BankDetailFieldsMap']) ?>,
 			addressFieldsMap: <?= \Bitrix\Main\Web\Json::encode($dialog->getRuntimeData()['AddressFieldsMap']) ?>,
 
+			formName: "<?= $dialog->getFormName() ?>",
 			currentValues: <?= \Bitrix\Main\Web\Json::encode($dialog->getCurrentValues()['FieldsValues']) ?>,
 
 			presetFieldNames: <?= \Bitrix\Main\Web\Json::encode($dialog->getRuntimeData()['PresetRequisiteFieldNames']) ?>,

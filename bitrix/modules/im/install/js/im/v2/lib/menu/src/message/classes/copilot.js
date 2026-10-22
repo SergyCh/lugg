@@ -18,11 +18,11 @@ export class CopilotMessageMenu extends MessageMenu
 			this.getMarkItem(),
 			this.getFavoriteItem(),
 			this.getForwardItem(),
-			this.getCreateAiTaskItem(),
 			this.getSendFeedbackItem(),
 		];
 
 		const secondGroupItems = [
+			this.getDeleteItem(),
 			this.getSelectItem(),
 		];
 
@@ -30,16 +30,6 @@ export class CopilotMessageMenu extends MessageMenu
 			...this.groupItems(firstGroupItems, MenuSectionCode.first),
 			...this.groupItems(secondGroupItems, MenuSectionCode.second),
 		];
-	}
-
-	getSelectItem(): ?MenuItemOptions
-	{
-		if (this.store.getters['copilot/isChatOpenedInWidget'](this.context.dialogId))
-		{
-			return null;
-		}
-
-		return super.getSelectItem();
 	}
 
 	getSendFeedbackItem(): MenuItemOptions
@@ -65,7 +55,7 @@ export class CopilotMessageMenu extends MessageMenu
 	{
 		void (new FeedbackManager()).openCopilotForm({
 			userCounter: this.#getUserCounter(),
-			message: this.context,
+			text: this.context.text,
 		});
 	}
 

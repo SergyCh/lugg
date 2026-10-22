@@ -1,0 +1,7 @@
+<?
+$MESS["JS_UI_TOUR_BUTTON"] = "Tiếp theo";
+$MESS["JS_UI_TOUR_BUTTON_CLOSE"] = "Đóng";
+$MESS["JS_UI_TOUR_BUTTON_SIMPLE"] = "Ok";
+$MESS["JS_UI_TOUR_LINK"] = "Tìm hiểu thêm";
+$MESS["JS_UI_TOUR_STEP_INDEX_TEXT"] = "#NUMBER# / #NUMBER_TOTAL#";
+?>

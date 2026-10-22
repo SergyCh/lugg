@@ -1,68 +1,62 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bitrix\Disk\Internal\Access\UnifiedLink;
 
-use Bitrix\Disk\BaseObject;
-use Bitrix\Disk\Folder;
+use Bitrix\Disk\File;
+use Bitrix\Disk\Integration\Collab\CollabService;
 use Bitrix\Disk\Internal\Service\UnifiedLink\Configuration;
 use Bitrix\Disk\Internal\Repository\UnifiedLinkAccessRepository;
+use Bitrix\Disk\User;
+use Bitrix\Main\ArgumentException;
+use Bitrix\Main\LoaderException;
+use Bitrix\Main\ObjectPropertyException;
+use Bitrix\Main\SystemException;
 
 class UnifiedLinkAccessCheckHandler extends ChainableAccessCheckHandler
 {
-	protected UnifiedLinkUserAccessResolver $userAccessResolver;
+	private CollabService $collabService;
 
 	public function __construct(
-		int $userId,
+		private readonly int $userId,
 	)
 	{
-		$this->userAccessResolver = new UnifiedLinkUserAccessResolver($userId);
+		$this->collabService = new CollabService();
 	}
-
-	protected function doCheck(BaseObject $baseObject): UnifiedLinkAccessLevel
+	
+	protected function doCheck(File $file): UnifiedLinkAccessLevel
 	{
-		return $this->userAccessResolver->canUseUnifiedLink($baseObject)
-			? $this->getAccessLevelForObject($baseObject)
-			: UnifiedLinkAccessLevel::Denied
-		;
-	}
+		$unifiedLinkAccessLevel = UnifiedLinkAccessRepository::getByObjectId((int)$file->getId());
+		$checkAccessByLink = $unifiedLinkAccessLevel ?? Configuration::getDefaultAccessLevel();
 
-	protected function doCheckCollection(array $baseObjects): array
-	{
-		$objectIds = array_keys($baseObjects);
-		$result = [];
-		$accessLevels = UnifiedLinkAccessRepository::getByObjectIds($objectIds);
+		$user = User::loadById($this->userId);
 
-		foreach ($baseObjects as $objectId => $baseObject)
+		if ($user->isIntranetUser())
 		{
-			if (!$this->userAccessResolver->canUseUnifiedLink($baseObject))
-			{
-				continue;
-			}
-
-			$result[$objectId] = $accessLevels[$objectId] ?? $this->getDefaultAccessLevel($baseObject);
+			return $checkAccessByLink;
 		}
 
-		return $result;
+		if ($user->isCollaber() && $this->isUserMemberOfCollab($file))
+		{
+			return $checkAccessByLink;
+		}
+
+		return UnifiedLinkAccessLevel::Denied;
 	}
 
-	protected function getAccessSource(): UnifiedLinkAccessSource
+	/**
+	 * @param File $file
+	 * @return bool
+	 * @throws ArgumentException
+	 * @throws LoaderException
+	 * @throws ObjectPropertyException
+	 * @throws SystemException
+	 */
+	private function isUserMemberOfCollab(File $file): bool
 	{
-		return UnifiedLinkAccessSource::UnifiedLink;
-	}
+		$collab = $this->collabService->getCollabByStorage($file->getStorage());
 
-	protected function getAccessLevelForObject(BaseObject $baseObject): UnifiedLinkAccessLevel
-	{
-		return UnifiedLinkAccessRepository::getByObjectId((int)$baseObject->getId())
-			?? $this->getDefaultAccessLevel($baseObject)
-		;
-	}
-
-	protected function getDefaultAccessLevel(BaseObject $baseObject): UnifiedLinkAccessLevel
-	{
-		return $baseObject instanceof Folder
-			? Configuration::getFolderDefaultAccessLevel()
-			: Configuration::getDefaultAccessLevel()
-		;
+		return $collab && in_array($this->userId, $collab->getUserMemberIds(), true);
 	}
 }

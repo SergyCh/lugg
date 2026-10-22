@@ -18,63 +18,17 @@ jn.define('utils/geo', (require, exports, module) => {
 
 	const toRadians = (degrees) => degrees * DEGREES_TO_RADIANS;
 
-	const OPTIONAL_POSITION_FIELDS = ['accuracyMeters', 'timestamp', 'speed', 'bearing'];
-
-	/**
-	 * Passes native position fields through without interpretation: an optional field is copied
-	 * only when the native app provided it (0 is a valid value, no defaults are substituted).
-	 * @param {GeoPosition} position
-	 * @return {GeoPosition}
-	 */
-	const normalizePosition = (position) => {
-		const result = {
-			latitude: position.latitude,
-			longitude: position.longitude,
-			accuracy: position.accuracy,
-		};
-
-		OPTIONAL_POSITION_FIELDS.forEach((field) => {
-			if (position[field] != null)
-			{
-				result[field] = position[field];
-			}
-		});
-
-		return result;
-	};
-
-	/** @type {WeakMap<function(GeoPosition): void, function(GeoPosition): void>} */
-	const locationChangedHandlers = new WeakMap();
-
-	/**
-	 * Normalized native position. An optional field is present only when the native app
-	 * provided a valid value (0 is valid); an absent field means the value is invalid.
-	 * @typedef {Object} GeoPosition
-	 * @property {number} [latitude]
-	 * @property {number} [longitude]
-	 * @property {GeoAccuracy} [accuracy] legacy accuracy mode
-	 * @property {number} [accuracyMeters] accuracy radius in meters
-	 * @property {number} [timestamp] unix ms provided by the native app
-	 * @property {number} [speed] meters per second
-	 * @property {number} [bearing] movement direction in degrees
-	 */
-
 	/**
 	 * @typedef {Object} GeoResult
 	 * @property {GeoStatus} status
 	 * @property {number} [latitude]
 	 * @property {number} [longitude]
-	 * @property {GeoAccuracy} [accuracy] legacy accuracy mode
-	 * @property {number} [accuracyMeters] accuracy radius in meters
-	 * @property {number} [timestamp] unix ms provided by the native app
-	 * @property {number} [speed] meters per second; absent = invalid
-	 * @property {number} [bearing] movement direction in degrees; absent = invalid
+	 * @property {GeoAccuracy} [accuracy]
 	 */
 	class Geo
 	{
 		#accuracy;
 		#shouldShowAlert;
-		#shouldShowUnavailableAlert;
 
 		/**
 		 * @param {number} lat1
@@ -144,114 +98,9 @@ jn.define('utils/geo', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {?{
-		 *     isLocationServiceEnabled?: boolean,
-		 *     isUserApproximatePermissionGranted?: boolean,
-		 *     isUserPrecisePermissionGranted?: boolean,
-		 * }} status
-		 * @return {boolean}
-		 */
-		static isLocationPermissionGranted(status)
-		{
-			return Boolean(
-				status?.isLocationServiceEnabled
-				&& (status?.isUserPrecisePermissionGranted || status?.isUserApproximatePermissionGranted),
-			);
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		static isWatchSupported()
-		{
-			return Feature.isLocationWatchSupported();
-		}
-
-		/**
-		 * Starts continuous location tracking. Points are delivered to `locationChanged` listeners.
-		 * @param {Object} [options={}]
-		 * @param {GeoAccuracy} [options.accuracy]
-		 * @param {number} [options.distanceFilter] minimal distance in meters between points
-		 * @return {boolean} false if watch is not supported by the native app
-		 */
-		static startWatch(options = {})
-		{
-			if (!Geo.isWatchSupported())
-			{
-				return false;
-			}
-
-			device.watchLocation(options);
-
-			return true;
-		}
-
-		/**
-		 * Subscribes to points of continuous tracking. Does not start GPS by itself - use `startWatch`.
-		 * @param {function(GeoPosition): void} callback
-		 */
-		static onLocationChanged(callback)
-		{
-			if (!Geo.isWatchSupported())
-			{
-				return;
-			}
-
-			let handler = locationChangedHandlers.get(callback);
-			if (!handler)
-			{
-				handler = (position) => callback(normalizePosition(position));
-				locationChangedHandlers.set(callback, handler);
-			}
-
-			device.on('locationChanged', handler);
-		}
-
-		/**
-		 * Unsubscribes from points of continuous tracking. The native app stops GPS
-		 * when the last `locationChanged` listener is removed.
-		 * @param {function(GeoPosition): void} callback
-		 */
-		static offLocationChanged(callback)
-		{
-			const handler = locationChangedHandlers.get(callback);
-			if (handler)
-			{
-				device.off('locationChanged', handler);
-			}
-		}
-
-		/**
-		 * @param {function({code: number, message: string}): void} callback
-		 */
-		static onLocationError(callback)
-		{
-			if (!Geo.isWatchSupported())
-			{
-				return;
-			}
-
-			device.on('locationError', callback);
-		}
-
-		/**
-		 * @param {function({code: number, message: string}): void} callback
-		 */
-		static offLocationError(callback)
-		{
-			if (!Geo.isWatchSupported())
-			{
-				return;
-			}
-
-			device.off('locationError', callback);
-		}
-
-		/**
 		 * @param {Object} [props={}]
 		 * @param {GeoAccuracy} [props.accuracy=GeoAccuracy.PRECISE]
 		 * @param {boolean} [props.shouldShowAlert=true]
-		 * @param {boolean} [props.shouldShowUnavailableAlert=false]
 		 */
 		constructor(props = {})
 		{
@@ -259,7 +108,6 @@ jn.define('utils/geo', (require, exports, module) => {
 
 			this.#accuracy = props.accuracy ?? GeoAccuracy.PRECISE;
 			this.#shouldShowAlert = props.shouldShowAlert ?? true;
-			this.#shouldShowUnavailableAlert = props.shouldShowUnavailableAlert ?? false;
 		}
 
 		/**
@@ -268,17 +116,11 @@ jn.define('utils/geo', (require, exports, module) => {
 		async requestPosition()
 		{
 			const result = await this.#getLocation();
-			const shouldRecoverAfterSettings = (
+
+			if (
 				result.status === GeoStatus.DENIED
 				&& this.#shouldShowAlert
 				&& !result.isFreshDenial
-			) || (
-				result.status === GeoStatus.UNAVAILABLE
-				&& this.#shouldShowUnavailableAlert
-			);
-
-			if (
-				shouldRecoverAfterSettings
 				&& await this.#showPermissionAlert() === UserAction.SETTINGS
 			)
 			{
@@ -302,7 +144,9 @@ jn.define('utils/geo', (require, exports, module) => {
 					.then((position) => {
 						resolve({
 							status: GeoStatus.SUCCESS,
-							...normalizePosition(position),
+							latitude: position.latitude,
+							longitude: position.longitude,
+							accuracy: position.accuracy,
 						});
 					})
 					.catch((error) => {
@@ -364,7 +208,6 @@ jn.define('utils/geo', (require, exports, module) => {
 	Geo.propTypes = {
 		accuracy: PropTypes.oneOf(Object.values(GeoAccuracy)),
 		shouldShowAlert: PropTypes.bool,
-		shouldShowUnavailableAlert: PropTypes.bool,
 	};
 
 	module.exports = {

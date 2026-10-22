@@ -1,11 +1,13 @@
-import { RecentEmptyState } from 'im.v2.component.list.items.elements.empty-state';
-
-import '../css/empty-state.css';
-
 // @vue/component
 export const EmptyState = {
 	name: 'EmptyState',
-	components: { RecentEmptyState },
+	computed:
+	{
+		message(): string
+		{
+			return this.loc('IMOL_LIST_RECENT_EMPTY_MESSAGE');
+		},
+	},
 	methods:
 	{
 		loc(phraseCode: string): string
@@ -14,9 +16,10 @@ export const EmptyState = {
 		},
 	},
 	template: `
-		<RecentEmptyState
-			class="bx-imol-list-recent-empty-state"
-			:title="loc('IMOL_LIST_RECENT_EMPTY_MESSAGE_MSGVER_1')"
-		/>
+		<div class="bx-imol-list-recent-empty-state__container">
+			<p class="bx-im-list-openlines-empty-state__text">
+				{{ message }}
+			</p>
+		</div>
 	`,
 };

@@ -1,29 +1,15 @@
-import { MemoryCache } from 'main.core.cache';
-import type { BaseCache } from 'main.core.cache';
+import { BaseCache, MemoryCache } from 'main.core.cache';
 import { ajax, Event, Runtime, Type, Loc, Dom } from 'main.core';
 import { EventEmitter } from 'main.core.events';
-import { InvitationWidgetCounter } from 'intranet.invitation-widget-counter';
 import { WidgetLoader } from 'intranet.widget-loader';
 import { InvitationWidget } from 'intranet.invitation-widget';
-
-type SkeletonItemConfig = {
-	type: 'item' | 'split',
-	height: number,
-};
-
-type SkeletonConfig = {
-	header: boolean,
-	footer: boolean,
-	items: SkeletonItemConfig[],
-};
+import {Counter, CounterStyle} from 'ui.cnt';
 
 type InvitationButtonOptions = {
-	skeleton: SkeletonConfig,
+	skeleton: Object,
 	counterId: string,
 	invitationCounter: number,
 	shouldShowStructureCounter: boolean,
-	invitationLabel: string,
-	loadingStatusText: string,
 };
 
 export class InvitationButton
@@ -32,8 +18,6 @@ export class InvitationButton
 	static #button: HTMLElement;
 	static #cache: BaseCache<any> = new MemoryCache();
 	static #options: InvitationButtonOptions;
-	static #loadAttemptCounter: number = 0;
-	static #currentLoadAttempt: ?number = null;
 
 	static init(options: InvitationButtonOptions): void
 	{
@@ -41,109 +25,39 @@ export class InvitationButton
 		this.#buttonWrapper = document.querySelector('[data-id="invitationButton"]');
 		this.#button = this.#buttonWrapper.querySelector('button');
 
-		this.#bindInitialClickHandler();
-		this.#getInvitationCounter().setOptions({
-			button: this.#buttonWrapper,
-			counterId: this.#options.counterId,
-			invitationCounter: this.#options.invitationCounter,
-			shouldShowStructureCounter: this.#options.shouldShowStructureCounter,
-			useAirDesign: true,
+		Event.bind(this.#button, 'click', () => {
+			Event.unbindAll(this.#button);
+			this.#setAriaExpanded(true);
+			this.#getWidgetLoader()
+				.createSkeletonFromConfig(options.skeleton)
+				.show();
+			Runtime.loadExtension(['intranet.invitation-widget']).then(() => {
+				this.#showWidget();
+			}).catch(() => {});
 		});
 
 		if (this.#options.invitationCounter > 0)
 		{
-			this.#getInvitationCounter().show();
+			this.#getCounter().renderTo(this.#getCounterWrapper());
 		}
 
 		this.#setEventHandlers();
 	}
 
-	static #bindInitialClickHandler(): void
+	static #showWidget(): void
 	{
-		Event.bind(this.#button, 'click', this.#getInitialClickHandler());
-	}
-
-	static #onInitialClick(): void
-	{
-		this.#unbindInitialClickHandler();
-		const attempt = ++this.#loadAttemptCounter;
-		this.#currentLoadAttempt = attempt;
-		this.#setAriaExpanded(true);
-		this.#getWidgetLoader()
-			.createSkeletonFromConfig(this.#options.skeleton)
-			.show();
-
-		Runtime.loadExtension(['intranet.invitation-widget'])
-			.then(() => this.#showWidget(attempt))
-			.catch(() => this.#handleLoadingError(attempt))
-		;
-	}
-
-	static #showWidget(attempt: number): Promise
-	{
-		if (!this.#isCurrentLoadAttempt(attempt))
-		{
-			return Promise.resolve();
-		}
-
-		return this.#getContent().then((response) => {
-			if (!this.#isCurrentLoadAttempt(attempt))
-			{
-				return;
-			}
-
-			this.#currentLoadAttempt = null;
+		this.#getContent().then((response) => {
 			this.#getWidgetLoader().clearBeforeInsertContent();
 			InvitationWidget.getInstance().setOptions({
-				button: this.#button,
-				target: this.#buttonWrapper,
+				buttonWrapper: this.#buttonWrapper,
 				loader: this.#getWidgetLoader().getPopup(),
 				...response.data,
 			}).show();
-		});
-	}
 
-	static #handleLoadingError(attempt: number): void
-	{
-		if (!this.#isCurrentLoadAttempt(attempt))
-		{
-			return;
-		}
-
-		this.#currentLoadAttempt = null;
-		const loader = this.#getWidgetLoader();
-		loader.clearLoadingState();
-		loader.getPopup().close();
-		this.#cache.delete('content');
-		this.#bindInitialClickHandler();
-	}
-
-	static #isCurrentLoadAttempt(attempt: number): boolean
-	{
-		return this.#currentLoadAttempt === attempt;
-	}
-
-	static #cancelCurrentLoadAttempt(): void
-	{
-		if (this.#currentLoadAttempt === null)
-		{
-			return;
-		}
-
-		this.#currentLoadAttempt = null;
-		this.#getWidgetLoader().clearLoadingState();
-		this.#cache.delete('content');
-		this.#bindInitialClickHandler();
-	}
-
-	static #unbindInitialClickHandler(): void
-	{
-		Event.unbind(this.#button, 'click', this.#getInitialClickHandler());
-	}
-
-	static #getInitialClickHandler(): Function
-	{
-		return this.#cache.remember('initial-click-handler', () => this.#onInitialClick.bind(this));
+			Event.bind(this.#button, 'click', () => {
+				InvitationWidget.getInstance().show();
+			});
+		}).catch(() => {});
 	}
 
 	static #getWidgetLoader(): WidgetLoader
@@ -151,14 +65,8 @@ export class InvitationButton
 		return this.#cache.remember('widgetLoader', () => {
 			const loader = new WidgetLoader({
 				bindElement: this.#buttonWrapper,
-				bindOnClick: false,
 				width: 350,
 				id: 'bx-invitation-header-popup',
-				ariaLabel: this.#options.invitationLabel,
-				loadingStatusText: this.#options.loadingStatusText,
-				focusTrap: {
-					initialFocus: false,
-				},
 			});
 
 			const popup = loader.getPopup();
@@ -167,7 +75,6 @@ export class InvitationButton
 			});
 			popup.subscribe('onClose', () => {
 				this.#setAriaExpanded(false);
-				this.#cancelCurrentLoadAttempt();
 			});
 
 			return loader;
@@ -198,6 +105,7 @@ export class InvitationButton
 
 	static #setEventHandlers(): void
 	{
+		EventEmitter.subscribeOnce('HR.company-structure:first-popup-showed', this.#onFirstWatchNewStructure.bind(this));
 		EventEmitter.subscribe('onPullEvent-main', (event) => {
 			const [command, params] = event.getCompatData();
 
@@ -205,18 +113,92 @@ export class InvitationButton
 			{
 				const value = params[Loc.getMessage('SITE_ID')][this.#options.counterId];
 
-				if (Type.isNumber(value))
+				if (value > 0)
 				{
-					this.#getInvitationCounter().onReceiveCounterValue(value);
+					this.#onReceiveCounterValue(value);
 				}
 			}
 		});
 	}
 
-	static #getInvitationCounter(): InvitationWidgetCounter
+	static #onReceiveCounterValue(value): void
 	{
-		return this.#cache.remember('invitation-counter', () => {
-			return InvitationWidgetCounter.getInstance();
+		if (this.#options.shouldShowStructureCounter)
+		{
+			value++;
+		}
+
+		this.#getCounter().update(value);
+		this.#options.invitationCounter = value;
+
+		if (value > 0)
+		{
+			this.#getCounter().renderTo(this.#getCounterWrapper());
+		}
+		else
+		{
+			this.#getCounter().destroy();
+			this.#cache.delete('counter');
+		}
+	}
+
+	static #getCounterWrapper(): HTMLElement
+	{
+		return this.#cache.remember('counter-wrapper', () => {
+			return this.#buttonWrapper.querySelector('.invitation-widget-counter');
 		});
+	}
+
+	static #getCounter(): Counter
+	{
+		return this.#cache.remember('counter', () => {
+			return new Counter({
+				value: this.#getCounterValue(),
+				color: Counter.Color.DANGER,
+				useAirDesign: true,
+				style: CounterStyle.FILLED_ALERT,
+			});
+		});
+	}
+
+	static #getCounterValue(): number
+	{
+		let counterValue = Number(this.#options.invitationCounter);
+		if (this.#options.shouldShowStructureCounter ?? false)
+		{
+			counterValue++;
+		}
+
+		return counterValue;
+	}
+
+	static #onFirstWatchNewStructure(): void
+	{
+		let value = this.#getCounter().value;
+
+		if (!Type.isNumber(value))
+		{
+			return;
+		}
+
+		if (!this.#options.shouldShowStructureCounter)
+		{
+			return;
+		}
+
+		value--;
+		this.#options.shouldShowStructureCounter = false;
+		this.#getCounter().update(value);
+		this.#options.invitationCounter = value;
+
+		if (value > 0)
+		{
+			this.#getCounter().renderTo(this.#getCounterWrapper());
+		}
+		else
+		{
+			this.#getCounter().destroy();
+			this.#cache.delete('counter');
+		}
 	}
 }

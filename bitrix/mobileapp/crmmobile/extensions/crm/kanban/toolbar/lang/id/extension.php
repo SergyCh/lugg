@@ -1,0 +1,3 @@
+<?php
+$MESS["M_CRM_MAX_FORMATTED_SUM"] = "miliar";
+$MESS["M_UI_KANBAN_TOOLBAR_DEAL_SUM"] = "Jumlah";

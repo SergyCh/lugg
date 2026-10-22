@@ -3,17 +3,9 @@
  */
 jn.define('stafftrack/entry', (require, exports, module) => {
 	const { UserLinkStatisticsManager } = require('stafftrack/data-managers/user-link-statistics-manager');
-	const { MemoryStorage } = require('native/memorystore');
 	const { Notify } = require('notify');
 	const { Loc } = require('loc');
 	const { RunActionExecutor } = require('rest/run-action-executor');
-	const { requireLazyBatch } = require('require-lazy');
-
-	const FEATURE_STATE_STORAGE_KEY = `stafftrack:check-in-feature-state:${env.userId}-${currentDomain}`;
-
-	// contract with stafftrack/check-in-v3/tabs, which consumes the intent once and clears it
-	const PENDING_TAB_STORAGE_ID = 'stafftrack.check-in';
-	const PENDING_TAB_KEY = 'pendingTab';
 
 	class Entry
 	{
@@ -22,55 +14,29 @@ jn.define('stafftrack/entry', (require, exports, module) => {
 			return 1;
 		}
 
-		/**
-		 * @return {Promise<{ isEnabled: boolean, isCheckInRolloutEnabled: boolean }|false|null>}
-		 */
-		static #getNewCheckInFeatureState()
+		static #getIsNewCheckInEnabled()
 		{
 			return new Promise((resolve) => {
 				void new RunActionExecutor('stafftrackmobile.v2.Feature.isNewCheckInFeatureEnabled')
-					.setHandler((response) => {
-						if (response?.status !== 'success')
-						{
-							resolve(Entry.#getLastKnownFeatureState());
-
-							return;
-						}
-
-						Entry.#rememberFeatureState(response.data);
-						resolve(response.data);
-					})
+					.setHandler((response) => resolve(response?.status === 'success' ? response.data : null))
 					.call()
-					// a network failure rejects the call without ever reaching the handler
-					.catch(() => resolve(Entry.#getLastKnownFeatureState()))
 				;
 			});
 		}
 
-		// Without a verdict the generation is the one the portal confirmed last: the legacy check-in has no
-		// resend queue, so a user of the new one dropped into it loses the check-in he was told was sent.
-		static #getLastKnownFeatureState()
-		{
-			return Application.storage.getObject(FEATURE_STATE_STORAGE_KEY, null)?.state ?? null;
-		}
-
-		static #rememberFeatureState(state)
-		{
-			Application.storage.setObject(FEATURE_STATE_STORAGE_KEY, { state });
-		}
-
 		static async openCheckIn({ dialogId, dialogName, openSettings = false })
 		{
-			const featureState = await Entry.#getNewCheckInFeatureState();
+			const isNewCheckInEnabled = await Entry.#getIsNewCheckInEnabled();
 
-			const config = featureState?.isEnabled
-				? Entry.#getNewCheckInConfig(featureState.isCheckInRolloutEnabled === true)
+			const config = isNewCheckInEnabled
+				? Entry.#getNewCheckInConfig()
 				: Entry.#getLegacyCheckInConfig();
 
 			PageManager.openComponent('JSStackComponent', {
 				name: 'JSStackComponent',
 				componentCode: config.componentCode,
-				scriptPath: Entry.#resolveScriptPath(config.componentCode),
+				// eslint-disable-next-line no-undef
+				scriptPath: availableComponents[`stafftrack:${config.componentCode}`].publicUrl,
 				canOpenInDefault: true,
 				rootWidget: {
 					name: 'layout',
@@ -88,21 +54,10 @@ jn.define('stafftrack/entry', (require, exports, module) => {
 			});
 		}
 
-		static #resolveScriptPath(componentCode)
-		{
-			const componentName = `stafftrack:${componentCode}`;
-
-			// eslint-disable-next-line no-undef
-			return availableComponents[componentName]?.publicUrl ?? `/mobileapp/jn/${componentName}/?version=1.0`;
-		}
-
-		/**
-		 * @param {boolean} isCheckInRolloutEnabled
-		 */
-		static #getNewCheckInConfig(isCheckInRolloutEnabled)
+		static #getNewCheckInConfig()
 		{
 			return {
-				componentCode: isCheckInRolloutEnabled ? 'stafftrack.check-in-v3' : 'stafftrack.check-in-v2',
+				componentCode: 'stafftrack.check-in-v2',
 				layoutSettings: {
 					titleParams: {
 						text: Loc.getMessage('M_STAFFTRACK_CHECK_IN_COMPONENT_TITLE'),
@@ -137,7 +92,7 @@ jn.define('stafftrack/entry', (require, exports, module) => {
 			};
 		}
 
-		static async openUserStatistics({ userId, hash, monthCode, canOpenInDefault = false, presentation = null })
+		static async openUserStatistics({ userId, hash, monthCode })
 		{
 			const user = await UserLinkStatisticsManager.get(userId, hash);
 
@@ -148,42 +103,11 @@ jn.define('stafftrack/entry', (require, exports, module) => {
 				return;
 			}
 
-			const extensions = await requireLazyBatch(['in-app-url/widget-presenter', 'in-app-url/presentation']);
-			const { WidgetPresenter } = extensions.get('in-app-url/widget-presenter') ?? {};
-			const { Presentation } = extensions.get('in-app-url/presentation') ?? {};
-
-			if (!WidgetPresenter || !Presentation)
-			{
-				Entry.#openUserStatisticsLegacy({ user, monthCode });
-
-				return;
-			}
-
-			void new WidgetPresenter()
-				.setPresentation(Presentation.resolve(presentation, Presentation.MODAL))
-				.setComponentName('stafftrack:stafftrack.user-statistics', {
-					componentParams: {
-						USER: user,
-						MONTH_CODE: monthCode,
-					},
-				})
-				.setCanOpenInDefault(canOpenInDefault)
-				.setWidgetSettings({
-					backdrop: {
-						mediumPositionPercent: 70,
-						hideNavigationBar: true,
-						swipeContentAllowed: false,
-					},
-				})
-				.open();
-		}
-
-		static #openUserStatisticsLegacy({ user, monthCode })
-		{
 			PageManager.openComponent('JSStackComponent', {
 				name: 'JSStackComponent',
 				componentCode: 'stafftrack.user-statistics',
-				scriptPath: Entry.#resolveScriptPath('stafftrack.user-statistics'),
+				// eslint-disable-next-line no-undef
+				scriptPath: availableComponents['stafftrack:stafftrack.user-statistics'].publicUrl,
 				rootWidget: {
 					name: 'layout',
 					settings: {
@@ -217,59 +141,6 @@ jn.define('stafftrack/entry', (require, exports, module) => {
 					mediumPositionPercent: 80,
 				},
 			});
-		}
-
-		static async revealCheckInEntry()
-		{
-			const navigator = PageManager.getNavigator();
-			const tabs = await navigator.getTabs();
-			const checkInTab = tabs.find((item) => item?.tab?.id === 'check-in');
-
-			if (checkInTab)
-			{
-				navigator.makeTabActive('check-in');
-
-				return;
-			}
-
-			BX.postComponentEvent('MoreMenu::ScrollToMenuItem', [{
-				menuItemId: 'check-in',
-				highlightItem: true,
-				openOnHighlight: true,
-			}]);
-		}
-
-		/**
-		 * Reveals the check-in entry on the requested tab. An unknown, unavailable or stale request
-		 * degrades to the entry opened on its default tab.
-		 *
-		 * @param {string} tabId one of the check-in tab ids
-		 */
-		static openCheckInTab(tabId)
-		{
-			// the intent has to land before the entry is revealed: the tabs shell reads it on its own init
-			void Entry.#setPendingTab(tabId)
-				.then(() => Entry.revealCheckInEntry())
-				.catch((error) => console.error(error));
-		}
-
-		/**
-		 * @param {string} tabId
-		 * @return {Promise<void>}
-		 */
-		static async #setPendingTab(tabId)
-		{
-			try
-			{
-				await new MemoryStorage(PENDING_TAB_STORAGE_ID).set(PENDING_TAB_KEY, {
-					tabId,
-					requestedAt: Date.now(),
-				});
-			}
-			catch (error)
-			{
-				console.error(error);
-			}
 		}
 	}
 

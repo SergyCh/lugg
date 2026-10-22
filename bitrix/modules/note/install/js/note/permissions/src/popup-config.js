@@ -1,6 +1,5 @@
 import { Loc } from 'main.core';
 import { BaseEvent, EventEmitter } from 'main.core.events';
-import { NoteAnalytics } from 'note.analytics';
 import {
 	ALL_USERS_SUBJECT_CODE,
 	LEVEL_EDIT,
@@ -8,8 +7,6 @@ import {
 	LEVEL_MODERATE,
 	LEVEL_NONE,
 	LEVEL_VIEW,
-	SCOPE_DOCUMENT,
-	SCOPE_SUBTREE,
 } from './constants';
 import type {
 	CollectionPermissionsPayload,
@@ -105,7 +102,7 @@ function flattenStateForCollection(state: PopupSaveState): { policyLevel: string
 	return { policyLevel, permissions };
 }
 
-function flattenStateForDocument(state: PopupSaveState): Array<{ subjectCode: string, level: string, scope: string }>
+function flattenStateForDocument(state: PopupSaveState): Array<{ subjectCode: string, level: string }>
 {
 	const permissions = [];
 	for (const level of Object.keys(state.byLevel))
@@ -118,36 +115,11 @@ function flattenStateForDocument(state: PopupSaveState): Array<{ subjectCode: st
 				continue;
 			}
 
-			// Subtree scope is valid only for positive levels; mirror the backend guard
-			// so a malformed level never ships an invalid scope pairing.
-			const scope = (member.scope === SCOPE_SUBTREE && (level === LEVEL_VIEW || level === LEVEL_EDIT))
-				? SCOPE_SUBTREE
-				: SCOPE_DOCUMENT;
-
-			permissions.push({ subjectCode: member.subjectCode, level, scope });
+			permissions.push({ subjectCode: member.subjectCode, level });
 		}
 	}
 
 	return permissions;
-}
-
-// Collection ACL popup only exposes MODERATE/MANAGE/VIEW sections, so byLevel[EDIT] stays empty
-// for collections (backend collection levels: NONE/VIEW/MANAGE/MODERATE). EDIT is folded into
-// reductorsCount as a no-loss safeguard. Counts include the ALL_USERS policy subject as-is.
-function buildCollectionCreateStats(state: PopupSaveState): Object
-{
-	const byLevel = state?.byLevel || {};
-	const countAt = (level: PermissionLevel): number => (
-		Array.isArray(byLevel[level]) ? byLevel[level].length : 0
-	);
-
-	// Web-created collection is never an import, so no importType/import counters are sent.
-	return {
-		admin: countAt(LEVEL_MODERATE),
-		reductorsCount: countAt(LEVEL_MANAGE) + countAt(LEVEL_EDIT),
-		viewersCount: countAt(LEVEL_VIEW),
-		customCount: 0,
-	};
 }
 
 export function createCollectionEditConfig(
@@ -171,31 +143,21 @@ export function createCollectionEditConfig(
 		tagSelectorContext: `NOTE_COLLECTION_PERMISSIONS_${collectionId}`,
 		load: () => api.loadCollectionPermissions(collectionId),
 		save: async (state: PopupSaveState) => {
-			try
+			const trimmedName = String(state.name || '').trim();
+			const renamed = trimmedName && trimmedName !== initialName.trim();
+			if (renamed)
 			{
-				const trimmedName = String(state.name || '').trim();
-				const renamed = trimmedName && trimmedName !== initialName.trim();
-				if (renamed)
-				{
-					await api.updateCollection(collectionId, trimmedName);
-				}
-
-				const { policyLevel, permissions } = flattenStateForCollection(state);
-				await api.saveCollectionPermissions(collectionId, policyLevel, permissions);
-
-				if (renamed)
-				{
-					EventEmitter.emit(EVENT_COLLECTION_RENAMED, new BaseEvent({
-						data: { id: collectionId, name: trimmedName },
-					}));
-				}
-
-				NoteAnalytics.collectionAccessChanged(true);
+				await api.updateCollection(collectionId, trimmedName);
 			}
-			catch (error)
+
+			const { policyLevel, permissions } = flattenStateForCollection(state);
+			await api.saveCollectionPermissions(collectionId, policyLevel, permissions);
+
+			if (renamed)
 			{
-				NoteAnalytics.collectionAccessChanged(false);
-				throw error;
+				EventEmitter.emit(EVENT_COLLECTION_RENAMED, new BaseEvent({
+					data: { id: collectionId, name: trimmedName },
+				}));
 			}
 		},
 		successMessage: getMessage('NOTE_PERMISSIONS_POPUP_SAVE_SUCCESS'),
@@ -233,55 +195,42 @@ export function createCollectionCreateConfig(
 			return Promise.resolve({ permissions, policyLevel: LEVEL_NONE });
 		},
 		save: async (state: PopupSaveState) => {
-			// Single create_collection event by the outcome of both hits (create + save perms).
-			// Backend does not emit create_collection for web (removed in P3), so no double-count.
-			const stats = buildCollectionCreateStats(state);
+			const trimmedName = String(state.name || '').trim();
+			const collection = await api.createCollection(trimmedName);
+			const collectionId = Number(collection?.id || 0);
+			if (!collectionId)
+			{
+				throw new Error('note.permissions: collection create returned no id');
+			}
+
+			const { policyLevel, permissions } = flattenStateForCollection(state);
 			try
 			{
-				const trimmedName = String(state.name || '').trim();
-				const collection = await api.createCollection(trimmedName);
-				const collectionId = Number(collection?.id || 0);
-				if (!collectionId)
-				{
-					throw new Error('note.permissions: collection create returned no id');
-				}
-
-				const { policyLevel, permissions } = flattenStateForCollection(state);
+				await api.saveCollectionPermissions(collectionId, policyLevel, permissions);
+			}
+			catch (savePermissionsError)
+			{
 				try
 				{
-					await api.saveCollectionPermissions(collectionId, policyLevel, permissions);
+					await api.deleteCollection(collectionId);
 				}
-				catch (savePermissionsError)
+				catch (rollbackError)
 				{
-					try
-					{
-						await api.deleteCollection(collectionId);
-					}
-					catch (rollbackError)
-					{
-						// Surface a more specific error so popup can show an extra hint
-						rollbackError.noteRollbackFailed = true;
-						throw rollbackError;
-					}
-
-					throw savePermissionsError;
+					// Surface a more specific error so popup can show an extra hint
+					rollbackError.noteRollbackFailed = true;
+					throw rollbackError;
 				}
 
-				NoteAnalytics.collectionCreated(stats, true);
-
-				if (typeof options.onCreated === 'function')
-				{
-					options.onCreated({
-						id: collectionId,
-						name: String(collection?.name || trimmedName),
-						position: Number(collection?.position || 0),
-					});
-				}
+				throw savePermissionsError;
 			}
-			catch (error)
+
+			if (typeof options.onCreated === 'function')
 			{
-				NoteAnalytics.collectionCreated(stats, false);
-				throw error;
+				options.onCreated({
+					id: collectionId,
+					name: String(collection?.name || trimmedName),
+					position: Number(collection?.position || 0),
+				});
 			}
 		},
 		successMessage: getMessage('NOTE_PERMISSIONS_POPUP_CREATE_SUCCESS'),
@@ -312,16 +261,7 @@ export function createDocumentEditConfig(
 		load: () => api.loadDocumentPermissions(documentId),
 		save: async (state: PopupSaveState) => {
 			const permissions = flattenStateForDocument(state);
-			try
-			{
-				await api.saveDocumentPermissions(documentId, permissions);
-				NoteAnalytics.documentAccessChanged(true);
-			}
-			catch (error)
-			{
-				NoteAnalytics.documentAccessChanged(false);
-				throw error;
-			}
+			await api.saveDocumentPermissions(documentId, permissions);
 		},
 		successMessage: getMessage('NOTE_PERMISSIONS_POPUP_SAVE_SUCCESS_DOCUMENT'),
 		errorMessage: getMessage('NOTE_PERMISSIONS_POPUP_SAVE_ERROR_DOCUMENT'),

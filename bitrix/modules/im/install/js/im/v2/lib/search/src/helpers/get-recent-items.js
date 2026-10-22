@@ -1,79 +1,31 @@
 import { Core } from 'im.v2.application.core';
-import { ActionByRole } from 'im.v2.const';
-import { PermissionManager } from 'im.v2.lib.permission';
-import { RecentType, type RecentTypeItem, type ParentChatIdType } from 'im.v2.const';
-import { ChatManager } from 'im.v2.lib.chat';
-import { type ImModelRecentItem } from 'im.v2.model';
+import { RecentType } from 'im.v2.const';
 
 import { getRecentItemDate } from './get-recent-item-date';
-import { mergeSearchItems } from './merge-search-items';
-import { type SearchResultItem } from '../types/types';
 
-type GetRecentListParams = {
-	withFakeUsers: boolean,
-	searchRecentSection?: RecentTypeItem,
-	searchAllChats?: boolean,
-	parentChatId: ParentChatIdType,
-	onlyAttachableToCollab?: boolean,
-	onlyWithManageMessagesRight?: boolean,
-};
+import type { ImModelRecentItem } from 'im.v2.model';
+import type { RecentTypeItem } from 'im.v2.const';
+import type { SearchResultItem } from '../types/types';
 
-export function getRecentListItems(params: GetRecentListParams): SearchResultItem[]
+type GetRecentListParams = { withFakeUsers: boolean, searchRecentSection: RecentTypeItem };
+
+export function getRecentListItems({ withFakeUsers, searchRecentSection }: GetRecentListParams): SearchResultItem[]
 {
-	const { searchAllChats, searchRecentSection } = params;
-
-	if (searchAllChats)
-	{
-		return getAllChatsItems(params);
-	}
-
-	return getSectionItems(searchRecentSection ?? RecentType.default, params);
-}
-
-const getSectionItems = (recentType: RecentTypeItem, params: GetRecentListParams): SearchResultItem[] => {
-	const { parentChatId, onlyAttachableToCollab, onlyWithManageMessagesRight, withFakeUsers } = params;
-
-	const payload = {
-		type: recentType,
-		parentChatId: ChatManager.prepareParentChatId(parentChatId),
-	};
-
-	const recentItems: ImModelRecentItem[] = Core.getStore().getters['recent/getSortedCollection'](payload);
-
-	const filterRecentItem = onlyAttachableToCollab
-		? (item: ImModelRecentItem) => isAttachableToCollab(item.dialogId, recentType)
-		: (item: ImModelRecentItem) => isSearchableRecentItem(item, withFakeUsers)
-			&& (!onlyWithManageMessagesRight || canSendMessage(item.dialogId));
+	const recentSection = searchRecentSection ?? RecentType.default;
+	const recentItems: ImModelRecentItem[] = Core.getStore().getters['recent/getSortedCollection']({ type: recentSection });
 
 	return recentItems
-		.filter((item) => filterRecentItem(item))
+		.filter((item) => filterRecentItem(item, withFakeUsers))
 		.map(({ dialogId }) => buildSearchResultItem(dialogId));
-};
+}
 
-const getAllChatsItems = (params: GetRecentListParams): SearchResultItem[] => {
-	const SectionsForAllChatsSearch: RecentTypeItem[] = [RecentType.default, RecentType.taskComments];
-
-	return SectionsForAllChatsSearch.reduce((items: SearchResultItem[], section: RecentTypeItem) => {
-		return mergeSearchItems(items, getSectionItems(section, params));
-	}, []);
-};
-
-const isAttachableToCollab = (dialogId: string, recentType: RecentTypeItem): boolean => {
-	const handleByRecentType = {
-		[RecentType.collab]: () => PermissionManager.getInstance().canManageUsersAdd(dialogId),
-		[RecentType.default]: () => canAttach(dialogId),
-	};
-
-	return handleByRecentType[recentType]();
-};
-
-const isSearchableRecentItem = (item: ImModelRecentItem, withFakeUsers: boolean): boolean => {
-	if (withFakeUsers && item.isFakeElement)
+const filterRecentItem = (recentItem: ImModelRecentItem, withFakeUsers: boolean): boolean => {
+	if (withFakeUsers && recentItem.isFakeElement)
 	{
 		return true;
 	}
 
-	return !item.isBirthdayPlaceholder && !item.isFakeElement;
+	return !recentItem.isBirthdayPlaceholder && !recentItem.isFakeElement;
 };
 
 const buildSearchResultItem = (dialogId: string): SearchResultItem => {
@@ -81,16 +33,4 @@ const buildSearchResultItem = (dialogId: string): SearchResultItem => {
 		dialogId,
 		dateMessage: getRecentItemDate(dialogId),
 	};
-};
-
-const canAttach = (dialogId: string): boolean => {
-	const permissionManager = PermissionManager.getInstance();
-
-	return permissionManager.canPerformActionByRole(ActionByRole.attachToParent, dialogId);
-};
-
-const canSendMessage = (dialogId: string): boolean => {
-	const permissionManager = PermissionManager.getInstance();
-
-	return permissionManager.canPerformActionByRole(ActionByRole.send, dialogId);
 };

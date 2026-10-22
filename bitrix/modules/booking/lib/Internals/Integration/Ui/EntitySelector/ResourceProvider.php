@@ -61,11 +61,6 @@ class ResourceProvider extends BaseProvider
 		{
 			$this->options['includeDeleted'] = (bool)$options['includeDeleted'];
 		}
-
-		if (isset($options['shortSlotsOnly']))
-		{
-			$this->options['shortSlotsOnly'] = (bool)$options['shortSlotsOnly'];
-		}
 	}
 
 	public function isAvailable(): bool
@@ -80,19 +75,13 @@ class ResourceProvider extends BaseProvider
 			return [];
 		}
 
-		$filter = [
-			'ID' => $ids,
-			'MODULE_ID' => 'booking',
-		];
-
-		if ($this->getOption('shortSlotsOnly') === true)
-		{
-			$filter['SHORT_SLOTS_ONLY'] = true;
-		}
-
 		$resources = $this->resourceProvider->getList(
 			gridParams: new Provider\Params\GridParams(
-				filter: new Provider\Params\Resource\ResourceFilter($filter),
+				filter: new Provider\Params\Resource\ResourceFilter([
+					'ID' => $ids,
+					'MODULE_ID' => 'booking',
+					'INCLUDE_DELETED' => $this->getOption('includeDeleted'),
+				]),
 			),
 			userId: $this->userId,
 		);
@@ -103,9 +92,10 @@ class ResourceProvider extends BaseProvider
 	public function doSearch(SearchQuery $searchQuery, Dialog $dialog): void
 	{
 		$items = $this->getResourceItems(
-			searchQuery: $searchQuery,
-			includeDeleted: $this->getOption('includeDeleted'),
-			shortSlotsOnly: $this->getOption('shortSlotsOnly'),
+			[
+				'searchQuery' => $searchQuery,
+				'includeDeleted' => true,
+			]
 		);
 
 		$dialog->addItems($items);
@@ -113,36 +103,33 @@ class ResourceProvider extends BaseProvider
 
 	public function fillDialog(Dialog $dialog): void
 	{
-		$items = $this->getResourceItems(
-			shortSlotsOnly: $this->getOption('shortSlotsOnly'),
-		);
+		$items = $this->getResourceItems([
+			'includeDeleted' => $this->getOption('includeDeleted'),
+		]);
 
 		$dialog->addRecentItems($items);
 	}
 
-	private function getResourceItems(
-		SearchQuery|null $searchQuery = null,
-		bool|null $includeDeleted = null,
-		bool|null $shortSlotsOnly = null,
-	): array
+	/**
+	* @param array{
+	*     searchQuery?: SearchQuery,
+	*     includeDeleted?: bool,
+	* } $filterParams
+	*/
+	private function getResourceItems(array $filterParams): array
 	{
 		$filter = [
 			'MODULE_ID' => 'booking',
 		];
 
-		if ($searchQuery !== null)
+		if (isset($filterParams['searchQuery']))
 		{
-			$filter['SEARCH_QUERY'] = $searchQuery->getQuery();
+			$filter['SEARCH_QUERY'] = $filterParams['searchQuery']->getQuery();
 		}
 
-		if ($includeDeleted !== null)
+		if (isset($filterParams['includeDeleted']))
 		{
-			$filter['INCLUDE_DELETED'] = $includeDeleted;
-		}
-
-		if ($shortSlotsOnly === true)
-		{
-			$filter['SHORT_SLOTS_ONLY'] = true;
+			$filter['INCLUDE_DELETED'] = $filterParams['includeDeleted'];
 		}
 
 		$resources = $this->resourceProvider->getList(

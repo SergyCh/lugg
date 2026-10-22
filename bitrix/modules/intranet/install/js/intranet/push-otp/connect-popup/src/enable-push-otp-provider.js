@@ -1,10 +1,8 @@
-import { ajax as Ajax, Extension, Type } from 'main.core';
+import { ajax as Ajax, Extension } from 'main.core';
 import { EventEmitter } from 'main.core.events';
 import { SidePanel } from 'main.sidepanel';
 import { ConnectPopup } from './connect-popup';
 import { DeviceConnectedView } from './view/device-connected-view';
-import { EmailEnterCodeView } from './view/email-enter-code-view';
-import { EmailView } from './view/email-view';
 import { EnterCodeView } from './view/enter-code-view';
 import { QrView } from './view/qr-view';
 import { SendNumberView } from './view/send-number-view';
@@ -17,12 +15,6 @@ export class EnablePushOtpProvider
 {
 	#options: Object;
 	#defaultTtl = 600;
-	#isSkippingDeviceConnect: boolean = false;
-	#skipDeviceConnectFlowId: ?string = null;
-	#skipDeviceConnectAvailableChannels: Array<string> = [];
-	#skipDeviceConnectStartPromise: ?Promise = null;
-	#isSkipDeviceConnectCompleted: boolean = false;
-	#isConnectionCompleted: boolean = false;
 
 	constructor(options)
 	{
@@ -68,15 +60,8 @@ export class EnablePushOtpProvider
 			pullConfig: this.#options.pullConfig,
 			linkProvider: this.#options?.linkProvider ?? (() => deeplinkRequest(this.#options.intent, this.#defaultTtl)),
 			repeatingRequest: this.#options?.repeatingRequest ?? new RepeatingRequest(this.#defaultTtl * 1000),
-			pullClientProvider: this.#options?.pullClientProvider,
 			callback: this.#options?.appConnectingProvider ?? this.appConnectingHandler,
-			onAppConnected: (view) => {
-				this.#isConnectionCompleted = true;
-				this.#options?.events?.onAppConnected?.(view);
-			},
-			onSkipDeviceConnect: this.#options.canSkipDeviceConnect === true
-				? this.startSkipDeviceConnect.bind(this)
-				: null,
+			onAppConnected: this.#options?.events?.onAppConnected,
 			id: 'qr',
 		});
 	}
@@ -88,39 +73,12 @@ export class EnablePushOtpProvider
 		});
 	}
 
-	#createSendEmailView(): EmailView
-	{
-		return new EmailView({
-			id: 'email',
-			signedUserId: this.#options.signedUserId,
-			email: this.#options.email,
-			isSkippingDeviceConnectProvider: () => this.#isSkippingDeviceConnect,
-			canSwitchChannelProvider: () => this.#canSwitchSkipDeviceConnectChannel('phone'),
-		});
-	}
-
-	#createEmailEnterCodeView(): EmailEnterCodeView
-	{
-		return new EmailEnterCodeView({
-			id: 'emailCode',
-			signedUserId: this.#options.signedUserId,
-			email: this.#options.email,
-			flowIdProvider: () => this.#skipDeviceConnectFlowId,
-			onContactConfirmed: () => this.completeSkipDeviceConnect('email'),
-			canSwitchChannelProvider: () => this.#canSwitchSkipDeviceConnectChannel('phone'),
-		});
-	}
-
 	#createSendNumberView(): SendNumberView
 	{
 		return new SendNumberView({
 			signedUserId: this.#options.signedUserId,
 			phoneNumber: this.#options.phoneNumber,
 			isPhoneNumberConfirmed: this.#options.isPhoneNumberConfirmed,
-			onContactConfirmed: () => this.completeSkipDeviceConnect('phone'),
-			isSkippingDeviceConnectProvider: () => this.#isSkippingDeviceConnect,
-			canSwitchChannelProvider: () => this.#canSwitchSkipDeviceConnectChannel('email'),
-			canFinishProvider: () => this.#isSkipDeviceConnectCompleted,
 			id: 'number',
 		});
 	}
@@ -131,11 +89,6 @@ export class EnablePushOtpProvider
 			id: 'code',
 			signedUserId: this.#options.signedUserId,
 			phoneNumber: this.#options.phoneNumber,
-			flowIdProvider: () => this.#skipDeviceConnectFlowId,
-			onContactConfirmed: () => this.completeSkipDeviceConnect('phone'),
-			isSkippingDeviceConnectProvider: () => this.#isSkippingDeviceConnect,
-			canSwitchChannelProvider: () => this.#canSwitchSkipDeviceConnectChannel('email'),
-			canFinishProvider: () => this.#isSkipDeviceConnectCompleted,
 		});
 	}
 
@@ -174,8 +127,6 @@ export class EnablePushOtpProvider
 		const viewList = [
 			this.#createQrView(),
 			this.#createConnectedView(),
-			this.#createSendEmailView(),
-			this.#createEmailEnterCodeView(),
 			this.#createSendNumberView(),
 			this.#createEnterCodeView(),
 			this.#createSuccessView(),
@@ -209,47 +160,24 @@ export class EnablePushOtpProvider
 		return popup;
 	}
 
-	onlyEmailOtpChange(): ConnectPopup
-	{
-		const sendEmailView = this.#createSendEmailView();
-		const enterCode = this.#createEmailEnterCodeView();
-		const viewList = [
-			sendEmailView,
-			enterCode,
-		];
-
-		const popup = this.#createConnectPopup(viewList);
-		sendEmailView.setForceChangeMode(true);
-
-		return popup;
-	}
-
 	onlyPushOtp(): ConnectPopup
 	{
-		if (this.#options.canSkipDeviceConnect === true)
-		{
-			return this.full();
-		}
-
-		const viewList = [this.#createQrView(), this.#createConnectedView()];
+		const viewList = [
+			this.#createQrView(),
+			this.#createConnectedView(),
+		];
 
 		return this.#createConnectPopup(viewList);
 	}
 
 	full(): ConnectPopup
 	{
-		this.#isConnectionCompleted = false;
 		const viewList = [
 			this.#createQrView(),
 			this.#createConnectedView(),
 		];
 
-		if (this.#options.canSendEmail === true)
-		{
-			viewList.push(this.#createSendEmailView(), this.#createEmailEnterCodeView());
-		}
-
-		if (this.#options.canSendSms === true)
+		if (Extension.getSettings('intranet.push-otp.connect-popup')?.get('canSendSms'))
 		{
 			viewList.push(this.#createSendNumberView(), this.#createEnterCodeView());
 		}
@@ -265,10 +193,10 @@ export class EnablePushOtpProvider
 
 			const popup = this.#createConnectPopup(viewList, null, { skipDefaultOnClose: true });
 
-			popup.subscribe('onClose', () => {
-				const isConnectionCompleted = this.isConnectionCompleted();
-				this.cancelSkipDeviceConnect();
-				if (isConnectionCompleted)
+			popup.subscribe('onClose', (event) => {
+				const context = event.getData()?.context;
+				const qrView = context?.getViewByCode('qr');
+				if (qrView?.isAppSuccessConnected() === true)
 				{
 					this.openOtpSettingsWithTooltip();
 				}
@@ -316,137 +244,6 @@ export class EnablePushOtpProvider
 		});
 	}
 
-	startSkipDeviceConnect(): Promise
-	{
-		const startPromise = Promise.resolve(Ajax.runAction('intranet.v2.Otp.startSkipDeviceConnect', {
-			method: 'POST',
-		})).then(async (response) => {
-			const flowId = response?.data?.flowId;
-			if (!Type.isStringFilled(flowId))
-			{
-				throw new Error('Skip device connect flow was not started');
-			}
-
-			const availableChannels = Array.isArray(response?.data?.availableChannels)
-				? response.data.availableChannels
-				: [response?.data?.channel]
-			;
-			const supportedChannels = availableChannels.filter(
-				(channel) => this.#isSkipDeviceConnectChannelSupported(channel),
-			);
-			const responseChannel = response?.data?.channel;
-			const channel = supportedChannels.includes(responseChannel)
-				? responseChannel
-				: supportedChannels[0]
-			;
-			if (!channel)
-			{
-				await this.#cancelSkipDeviceConnectFlow(flowId);
-
-				throw new Error('No supported skip device connect channel is available');
-			}
-
-			this.#isSkippingDeviceConnect = true;
-			this.#skipDeviceConnectFlowId = flowId;
-			this.#skipDeviceConnectAvailableChannels = supportedChannels;
-
-			return {
-				...response,
-				data: {
-					...response.data,
-					channel,
-					availableChannels: supportedChannels,
-				},
-			};
-		});
-		this.#skipDeviceConnectStartPromise = startPromise;
-		const clearStartPromise = () => {
-			if (this.#skipDeviceConnectStartPromise === startPromise)
-			{
-				this.#skipDeviceConnectStartPromise = null;
-			}
-		};
-		startPromise.then(clearStartPromise, clearStartPromise);
-
-		return startPromise;
-	}
-
-	completeSkipDeviceConnect(confirmedChannel: ?string = null): Promise
-	{
-		if (!this.#isSkippingDeviceConnect || !this.#skipDeviceConnectFlowId)
-		{
-			return Promise.resolve();
-		}
-
-		return Ajax.runAction('intranet.v2.Otp.completeSkipDeviceConnect', {
-			method: 'POST',
-			data: {
-				flowId: this.#skipDeviceConnectFlowId,
-			},
-		}).then((response) => {
-			this.#isSkipDeviceConnectCompleted = true;
-			this.#isConnectionCompleted = true;
-
-			return {
-				...response,
-				skipDeviceConnectCompleted: true,
-				nextViewCode: this.#getViewCodeAfterActivation(confirmedChannel),
-			};
-		});
-	}
-
-	#getViewCodeAfterActivation(confirmedChannel: ?string): string
-	{
-		const shouldOfferPhone = confirmedChannel === 'email'
-			&& this.#skipDeviceConnectAvailableChannels.includes('phone');
-
-		return shouldOfferPhone ? 'number' : 'success';
-	}
-
-	isConnectionCompleted(): boolean
-	{
-		return this.#isConnectionCompleted;
-	}
-
-	cancelSkipDeviceConnect(): void
-	{
-		if (this.#skipDeviceConnectStartPromise)
-		{
-			this.#skipDeviceConnectStartPromise.then(
-				() => this.cancelSkipDeviceConnect(),
-				() => {},
-			);
-
-			return;
-		}
-
-		if (!this.#isSkippingDeviceConnect || !this.#skipDeviceConnectFlowId)
-		{
-			return;
-		}
-
-		const flowId = this.#skipDeviceConnectFlowId;
-		const isCompleted = this.#isSkipDeviceConnectCompleted;
-		this.#isSkippingDeviceConnect = false;
-		this.#isSkipDeviceConnectCompleted = false;
-		this.#skipDeviceConnectFlowId = null;
-		this.#skipDeviceConnectAvailableChannels = [];
-		if (!isCompleted)
-		{
-			this.#cancelSkipDeviceConnectFlow(flowId);
-		}
-	}
-
-	#cancelSkipDeviceConnectFlow(flowId: string): Promise
-	{
-		return Ajax.runAction('intranet.v2.Otp.cancelSkipDeviceConnect', {
-			method: 'POST',
-			data: {
-				flowId,
-			},
-		}).catch(() => {});
-	}
-
 	resumeOtpRequest(): Promise
 	{
 		return BX.ajax.runAction(
@@ -471,7 +268,6 @@ export class EnablePushOtpProvider
 		if (options.skipDefaultOnClose !== true)
 		{
 			popup.subscribe('onClose', () => {
-				this.cancelSkipDeviceConnect();
 				this.#options?.events?.onPopupClose?.();
 			});
 		}
@@ -482,21 +278,6 @@ export class EnablePushOtpProvider
 	#getCurrentUserSettingsUrl(): string
 	{
 		return Extension.getSettings('intranet.push-otp.connect-popup')?.get('settingsUrl') ?? '';
-	}
-
-	#canSwitchSkipDeviceConnectChannel(channel: string): boolean
-	{
-		return this.#isSkippingDeviceConnect
-			&& !this.#isSkipDeviceConnectCompleted
-			&& this.#skipDeviceConnectAvailableChannels.includes(channel)
-		;
-	}
-
-	#isSkipDeviceConnectChannelSupported(channel: string): boolean
-	{
-		return (channel === 'phone' && this.#options.canSendSms === true)
-			|| (channel === 'email' && this.#options.canSendEmail === true)
-		;
 	}
 
 	#getCurrentUserId(): number

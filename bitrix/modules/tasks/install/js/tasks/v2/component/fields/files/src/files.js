@@ -61,7 +61,6 @@ export const Files = {
 			files: this.fileService.getFiles(),
 			isFilesScrollable: false,
 			showPreview: false,
-			isMenuShown: false,
 		};
 	},
 	computed: {
@@ -113,7 +112,7 @@ export const Files = {
 			return (): HintParams => tooltip({
 				text: this.loc('TASKS_V2_FILES_ADD'),
 				popupOptions: {
-					offsetLeft: this.$refs.add.offsetWidth / 2,
+					offsetLeft: this.$refs.add.$el.offsetWidth / 2,
 				},
 			});
 		},
@@ -147,9 +146,8 @@ export const Files = {
 	methods: {
 		handleAddClick(): void
 		{
-			this.returnFocusElement = document.activeElement;
 			this.fileService.browse({
-				bindElement: this.$refs.add,
+				bindElement: this.$refs.add.$el,
 				onHideCallback: this.onFileBrowserClose,
 			});
 		},
@@ -157,10 +155,8 @@ export const Files = {
 		{
 			if (this.filesCount === 0)
 			{
-				this.returnFocusElement = document.activeElement;
 				this.fileService.browse({
 					bindElement: this.$refs.title,
-					onShowCallback: this.onFileBrowserShow,
 					onHideCallback: this.onFileBrowserClose,
 				});
 			}
@@ -182,23 +178,9 @@ export const Files = {
 				this.isFilesScrollable = this.$refs.files.scrollHeight > this.$refs.files.clientHeight;
 			}
 		},
-		onFileBrowserShow(): void
-		{
-			this.isMenuShown = true;
-		},
 		onFileBrowserClose(): void
 		{
-			this.isMenuShown = false;
-
 			this.fileService.setFileBrowserClosed(true);
-
-			const element = this.returnFocusElement;
-			this.returnFocusElement = null;
-
-			if (element?.isConnected)
-			{
-				element.focus?.();
-			}
 		},
 		setSheetShown(isShown: boolean): void
 		{
@@ -213,42 +195,30 @@ export const Files = {
 			:data-task-files-count="filesCount"
 		>
 			<div class="tasks-field-files-title">
-				<button
-					type="button"
+				<div
 					class="tasks-field-files-main"
-					:aria-label="loc('TASKS_V2_FILES_ARIA_LABEL')"
-					:aria-haspopup="filesCount > 0 ? 'dialog' : 'menu'"
-					:aria-expanded="filesCount > 0 ? isSheetShown : isMenuShown"
 					data-task-files-open
 					@click="handleOpenClick"
 					ref="title"
 				>
 					<template v-if="isUploading">
-						<BIcon class="tasks-field-files-icon" :name="Animated.LOADER_WAIT" aria-hidden="true"/>
-						<span class="tasks-field-files-text">{{ loc('TASKS_V2_FILES_LOADING') }}</span>
+						<BIcon class="tasks-field-files-icon" :name="Animated.LOADER_WAIT"/>
+						<div class="tasks-field-files-text">{{ loc('TASKS_V2_FILES_LOADING') }}</div>
 					</template>
 					<template v-else>
-						<BIcon class="tasks-field-files-icon" :name="Outline.ATTACH" aria-hidden="true"/>
-						<span class="tasks-field-files-text">{{ textFormatted }}</span>
+						<BIcon class="tasks-field-files-icon" :name="Outline.ATTACH"/>
+						<div class="tasks-field-files-text">{{ textFormatted }}</div>
 					</template>
-				</button>
+				</div>
 				<div v-if="canAttachFiles" class="tasks-field-files-add-container" v-hint="tooltip">
-					<button
-						type="button"
-						class="tasks-field-files-add-button"
-						:aria-label="loc('TASKS_V2_FILES_ADD')"
-						aria-haspopup="menu"
+					<BIcon
+						class="tasks-field-files-add"
+						:name="Outline.PLUS_L"
+						hoverable
 						data-task-files-plus
 						@click="handleAddClick"
 						ref="add"
-					>
-						<BIcon
-							class="tasks-field-files-add"
-							:name="Outline.PLUS_L"
-							hoverable
-							aria-hidden="true"
-						/>
-					</button>
+					/>
 				</div>
 			</div>
 			<div
@@ -262,16 +232,12 @@ export const Files = {
 				<div class="tasks-field-files-shadow">
 					<div class="tasks-field-files-shadow-white"/>
 				</div>
-				<button
-					type="button"
+				<div
 					class="tasks-field-files-more-button"
-					:aria-label="loc('TASKS_V2_FILES_MORE_ARIA_LABEL')"
-					aria-haspopup="dialog"
-					:aria-expanded="isSheetShown"
 					@click="setSheetShown(true)"
 				>
-					<span class="tasks-field-files-more-button-text">{{ loc('TASKS_V2_FILES_MORE') }}</span>
-				</button>
+					<div class="tasks-field-files-more-button-text">{{ loc('TASKS_V2_FILES_MORE') }}</div>
+				</div>
 			</template>
 		</div>
 		<FilesSheet

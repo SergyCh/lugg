@@ -1,4 +1,4 @@
-import { BlockTopTitle, getBlockUserTitle } from '../../../../entities/blocks';
+import { BlockTopTitle } from '../../../../entities/blocks';
 
 // @vue/component
 export const BlockTopTitleWidget = {
@@ -14,9 +14,12 @@ export const BlockTopTitleWidget = {
 		},
 	},
 	computed: {
-		userTitle(): ?string
+		userTitle(): string | null
 		{
-			return getBlockUserTitle(this.block);
+			const activityTitle = this.block.activity?.Properties?.Title;
+			const defaultNodeTitle = this.block.node?.title;
+
+			return activityTitle === defaultNodeTitle ? null : activityTitle;
 		},
 	},
 	template: `

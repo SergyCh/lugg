@@ -13,7 +13,7 @@ jn.define('im/messenger/model/dialogues/copilot/validator', (require, exports, m
 	{
 		const result = {};
 
-		if (!Type.isNil(fields.chats))
+		if (!Type.isUndefined(fields.chats) && !Type.isNull(fields.chats))
 		{
 			result.chats = fields.chats;
 		}
@@ -83,7 +83,7 @@ jn.define('im/messenger/model/dialogues/copilot/validator', (require, exports, m
 
 		if (!Type.isUndefined(newElem.chats) && !Type.isNull(newElem.chats))
 		{
-			result.chats = mergeChats(existingElem.chats, newElem.chats);
+			result.chats = newElem.chats;
 		}
 		else
 		{
@@ -113,54 +113,12 @@ jn.define('im/messenger/model/dialogues/copilot/validator', (require, exports, m
 			result.roles = { ...existingElem.roles, ...newElem.roles };
 		}
 
-		if (Type.isArrayFilled(newElem.messages))
+		if (!Type.isUndefined(newElem.messages) && !Type.isNull(newElem.messages) && newElem.messages.length > 0)
 		{
-			const messagesMap = new Map();
-
-			if (Type.isArray(existingElem.messages))
-			{
-				existingElem.messages.forEach(message => {
-					if (message?.id) {
-						messagesMap.set(message.id, message);
-					}
-				});
-			}
-
-			newElem.messages.forEach(message => {
-				if (message?.id) {
-					messagesMap.set(message.id, message);
-				}
-			});
-
-			result.messages = Array.from(messagesMap.values());
+			result.messages = [...new Set([...existingElem.messages, ...newElem.messages])];
 		}
 
 		return result;
-	}
-
-	/**
-	 * @desc Partial payloads (e.g. search) carry chats without titleIsCustom/engine,
-	 * so existing chat fields must survive the update instead of being replaced.
-	 * Chats missing from the payload are preserved, same as in the updateRole action.
-	 * @param {Array<ChatsCopilotDataItem>} existingChats
-	 * @param {Array<ChatsCopilotDataItem>} newChats
-	 * @return {Array<ChatsCopilotDataItem>}
-	 */
-	function mergeChats(existingChats, newChats)
-	{
-		if (!Type.isArrayFilled(existingChats))
-		{
-			return newChats;
-		}
-
-		const chatsByDialogId = new Map(existingChats.map((chat) => [chat.dialogId, chat]));
-
-		newChats.forEach((chat) => {
-			const existingChat = chatsByDialogId.get(chat.dialogId);
-			chatsByDialogId.set(chat.dialogId, existingChat ? { ...existingChat, ...chat } : chat);
-		});
-
-		return [...chatsByDialogId.values()];
 	}
 
 	module.exports = {

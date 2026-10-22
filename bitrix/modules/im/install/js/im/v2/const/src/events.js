@@ -10,7 +10,6 @@ export const EventType = {
 		onCloseChat: 'IM:Dialog:onCloseChat',
 
 		scrollToBottom: 'IM:Dialog:scrollToBottom',
-		pinQuestion: 'IM:Dialog:pinQuestion',
 		goToMessageContext: 'IM:Dialog:goToMessageContext',
 		showForwardPopup: 'IM:Dialog:showForwardPopup',
 		openComments: 'IM:Dialog:openComments',
@@ -30,13 +29,10 @@ export const EventType = {
 		replyMessage: 'IM:Textarea:replyMessage',
 		insertText: 'IM:Textarea:insertText',
 		insertMention: 'IM:Textarea:insertMention',
-		selectSlashCommand: 'IM:Textarea:selectSlashCommand',
-		closeSlashCommandPopup: 'IM:Textarea:closeSlashCommandPopup',
 		insertForward: 'IM:Textarea:insertForward',
 		sendMessage: 'IM:Textarea:sendMessage',
 		openUploadPreview: 'IM:Textarea:openUploadPreview',
 		getText: 'IM:Textarea:getText',
-		closePanel: 'IM:Textarea:closePanel',
 	},
 	sidebar:
 	{
@@ -55,7 +51,7 @@ export const EventType = {
 	{
 		openSearch: 'IM.Recent:openSearch',
 		openNestedList: 'IM.Recent:openNestedList',
-		closeNestedList: 'IM.Recent:closeNestedList',
+		closeListSlider: 'IM.Recent:closeListSlider',
 	},
 	mention:
 	{
@@ -67,22 +63,25 @@ export const EventType = {
 	{
 		onReactionSelected: 'IM:Reaction:onReactionSelected',
 	},
+	slider:
+	{
+		onClose: 'onChatSliderClose',
+	},
 	request:
 	{
 		onAuthError: 'IM:request:onAuthError',
 	},
 	audioPlayer:
 	{
+		play: 'IM:AudioPlayer:play',
+		stop: 'IM:AudioPlayer:stop',
 		pause: 'IM:AudioPlayer:pause',
+		preload: 'IM:AudioPlayer:preload',
 	},
 	roundVideoPlayer:
 	{
+		playNext: 'IM:RoundVideoPlayer:playNext',
 		onClickPlay: 'IM:RoundVideoPlayer:onClickPlay',
-	},
-	player:
-	{
-		playNext: 'IM:Player:playNext',
-		rateChange: 'IM:Player:rateChange',
 	},
 	key:
 	{
@@ -100,19 +99,10 @@ export const EventType = {
 	},
 
 	// external
-	messenger:
-	{
-		onReady: 'IM:Messenger:onReady', // MessengerRoot is mounted
-		onClose: 'IM:Messenger:onClose', // the surface is gone: unmount or slider close
-	},
 	layout:
 	{
 		onLayoutChange: 'IM.Layout:onLayoutChange',
 		onOpenNotifications: 'IM.Layout:onOpenNotifications',
-	},
-	slider:
-	{
-		onClose: 'onChatSliderClose',
 	},
 	counter:
 	{
@@ -125,10 +115,6 @@ export const EventType = {
 	{
 		onMembersCountChange: 'tasks:card:onMembersCountChange',
 		openCardFromMessage: 'tasks:chat-action:before-execute',
-	},
-	collab:
-	{
-		onFirstOpen: 'IM:Collab:onFirstOpen',
 	},
 	call:
 	{
@@ -156,16 +142,5 @@ export const EventType = {
 	sending:
 	{
 		onBeforeAddMessageToModel: 'IM:Textarea:onBeforeAddMessageToModel',
-	},
-	guest:
-	{
-		onAfterGuestNamePopupClose: 'IM:Guest:onAfterGuestNamePopupClose',
-		/**
-		 * Emitted when an already identified guest (the guest-name popup will NOT be shown)
-		 * opens a chat. On the first visit — when the popup will be shown — this event is
-		 * NOT emitted: identification is signalled by the popup via `onAfterGuestNamePopupClose`.
-		 * Payload: { dialogId: string }.
-		 */
-		onInitialChatOpen: 'IM:Guest:onInitialChatOpen',
 	},
 };

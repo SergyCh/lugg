@@ -9,8 +9,8 @@ return [
 	'js' => 'dist/categorymanager.bundle.js',
 	'rel' => [
 		'calendar.sectionmanager',
-		'calendar.util',
 		'main.core',
+		'calendar.util',
 	],
 	'skip_core' => false,
 ];

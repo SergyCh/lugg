@@ -36,29 +36,22 @@ class AccessPermissionRepository implements AccessPermissionRepositoryInterface
 		}
 	}
 
-	/**
-	 * @return string[] Access codes removed by this call
-	 */
 	public function deleteByEntityTypeAndPermission(
 		EntityType $entityType,
 		PermissionType $permission,
-	): array
+	): void
 	{
 		$list = AccessPermissionTable::query()
-			->setSelect(['ID', 'ACCESS_CODE'])
+			->setSelect(['ID'])
 			->where('ENTITY_TYPE', $entityType->value)
 			->where('PERMISSION', $permission->value)
 			->fetchCollection()
 		;
 
-		$previousAccessCodes = [];
 		foreach ($list as $item)
 		{
-			$previousAccessCodes[] = $item->getAccessCode();
 			$item->delete();
 		}
-
-		return $previousAccessCodes;
 	}
 
 	/**

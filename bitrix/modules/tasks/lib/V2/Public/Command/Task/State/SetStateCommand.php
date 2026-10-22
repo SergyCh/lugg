@@ -30,13 +30,7 @@ class SetStateCommand extends AbstractCommand
 
 		try
 		{
-			$deadlineUserOption = $handler($this);
-			if ($deadlineUserOption !== null)
-			{
-				$result->setDataValues([
-					'deadlineUserOption' => $deadlineUserOption,
-				]);
-			}
+			$handler($this);
 
 			return $result;
 		}

@@ -1,8 +1,5 @@
 <?php
 $MESS["BITRIX24_AIR_COPYRIGHT"] = "&copy; #CURRENT_YEAR# Bitrix24";
-$MESS['BITRIX24_AIR_LANGUAGE_MENU_ARIA'] = 'Interface language';
-$MESS['BITRIX24_AIR_LANGUAGE_SWITCHING_ANNOUNCEMENT'] = 'Changing language to #LANGUAGE#. Page will reload';
-$MESS['BITRIX24_AIR_LANGUAGE_TRIGGER_ARIA'] = 'Select interface language, current: #LANGUAGE#';
 $MESS["BITRIX24_AIR_MENU_CLOUDMAN"] = "Helpdesk";
 $MESS["BITRIX24_AIR_PARTNER_CONNECT"] = "Contact partner";
 $MESS["BITRIX24_AIR_PARTNER_ORDER"] = "Implementation request";
@@ -20,11 +17,3 @@ $MESS["BITRIX24_SEARCH_MENUITEMS"] = "Menu items";
 $MESS["BITRIX24_SEARCH_MICROBLOG"] = "Conversations";
 $MESS["BITRIX24_SEARCH_OTHER"] = "Other";
 $MESS["BITRIX24_SEARCH_PROJECT"] = "Projects";
-$MESS["INTRANET_AVATAR_WIDGET_LOADING"] = "Loading profile";
-$MESS["INTRANET_AVATAR_WIDGET_LOAD_ERROR"] = "Could not load profile. Please try again.";
-$MESS["INTRANET_AVATAR_WIDGET_OPEN_PROFILE"] = "Profile";
-$MESS["INTRANET_AVATAR_WIDGET_POPUP"] = "User profile";
-$MESS["INTRANET_AVATAR_WIDGET_SIGN_DOCUMENTS_PLURAL_0"] = "#COUNT# document for signing";
-$MESS["INTRANET_AVATAR_WIDGET_SIGN_DOCUMENTS_PLURAL_1"] = "#COUNT# documents for signing";
-$MESS["INTRANET_AVATAR_WIDGET_SIGN_DOCUMENTS_PLURAL_2"] = "#COUNT# documents for signing";
-$MESS["INTRANET_AVATAR_WIDGET_VERIFY_PHONE"] = "phone number confirmation required";

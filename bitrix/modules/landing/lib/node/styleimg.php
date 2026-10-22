@@ -179,11 +179,9 @@ class StyleImg extends Node
 	 * Get data for this node.
 	 * @param Block $block Block instance.
 	 * @param string $selector Selector.
-	 * @param int[]|null $preloadedFiles File ids of the block, read once by the caller to avoid a query
-	 *        per selector; null means read them here on demand.
 	 * @return array
 	 */
-	public static function getNode(Block $block, $selector, ?array $preloadedFiles = null): array
+	public static function getNode(Block $block, $selector): array
 	{
 		if (!self::isCorrectNodeType($block, $selector))
 		{
@@ -193,7 +191,6 @@ class StyleImg extends Node
 		{
 			$data = [];
 			$resultList = Node\Style::getNodesBySelector($block, $selector);
-			$files = $preloadedFiles;
 
 			foreach ($resultList as $pos => $res)
 			{
@@ -219,10 +216,7 @@ class StyleImg extends Node
 					;
 					if ($nodeData)
 					{
-						if ($files === null)
-						{
-							$files = File::getFilesFromBlock($block->getId());
-						}
+						$files = File::getFilesFromBlock($block->getId());
 						if (!in_array($nodeData['id'], $files))
 						{
 							continue;

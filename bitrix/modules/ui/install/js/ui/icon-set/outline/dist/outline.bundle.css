@@ -119,7 +119,6 @@
 	--o-ui-icon-set__path_file-with-check-2: url("/bitrix/js/ui/icon-set/outline/dist/images/file-with-check-2.svg");
 	--o-ui-icon-set__path_file-with-check: url("/bitrix/js/ui/icon-set/outline/dist/images/file-with-check.svg");
 	--o-ui-icon-set__path_file-with-clock: url("/bitrix/js/ui/icon-set/outline/dist/images/file-with-clock.svg");
-	--o-ui-icon-set__path_file-settings: url("/bitrix/js/ui/icon-set/outline/dist/images/file-settings.svg");
 	--o-ui-icon-set__path_file: url("/bitrix/js/ui/icon-set/outline/dist/images/file.svg");
 	--o-ui-icon-set__path_filter-2-lines: url("/bitrix/js/ui/icon-set/outline/dist/images/filter-2-lines.svg");
 	--o-ui-icon-set__path_filter-funnel: url("/bitrix/js/ui/icon-set/outline/dist/images/filter-funnel.svg");
@@ -158,7 +157,6 @@
 	--o-ui-icon-set__path_hourglass: url("/bitrix/js/ui/icon-set/outline/dist/images/hourglass.svg");
 	--o-ui-icon-set__path_idea-lamp: url("/bitrix/js/ui/icon-set/outline/dist/images/idea-lamp.svg");
 	--o-ui-icon-set__path_image: url("/bitrix/js/ui/icon-set/outline/dist/images/image.svg");
-	--o-ui-icon-set__path_image-plus: url("/bitrix/js/ui/icon-set/outline/dist/images/image-plus.svg");
 	--o-ui-icon-set__path_info-circle: url("/bitrix/js/ui/icon-set/outline/dist/images/info-circle.svg");
 	--o-ui-icon-set__path_interval: url("/bitrix/js/ui/icon-set/outline/dist/images/interval.svg");
 	--o-ui-icon-set__path_intranet: url("/bitrix/js/ui/icon-set/outline/dist/images/intranet.svg");
@@ -650,7 +648,6 @@
 	--o-ui-icon-set__path_file-with-calendar: url("/bitrix/js/ui/icon-set/outline/dist/images/file-with-calendar.svg");
 	--o-ui-icon-set__path_file-with-crown: url("/bitrix/js/ui/icon-set/outline/dist/images/file-with-crown.svg");
 	--o-ui-icon-set__path_file-with-person: url("/bitrix/js/ui/icon-set/outline/dist/images/file-with-person.svg");
-	--o-ui-icon-set__path_no-cloud-sync: url("/bitrix/js/ui/icon-set/outline/dist/images/no-cloud-sync.svg");
 }
 
 .ui-icon-set.--o-double-gis {
@@ -1133,10 +1130,6 @@
 	--ui-icon-set__icon-path: var(--o-ui-icon-set__path_file-with-clock);
 }
 
-.ui-icon-set.--o-file-settings {
-	--ui-icon-set__icon-path: var(--o-ui-icon-set__path_file-settings);
-}
-
 .ui-icon-set.--o-file {
 	--ui-icon-set__icon-path: var(--o-ui-icon-set__path_file);
 }
@@ -1287,10 +1280,6 @@
 
 .ui-icon-set.--o-image {
 	--ui-icon-set__icon-path: var(--o-ui-icon-set__path_image);
-}
-
-.ui-icon-set.--o-image-plus {
-	--ui-icon-set__icon-path: var(--o-ui-icon-set__path_image-plus);
 }
 
 .ui-icon-set.--o-info-circle {
@@ -3251,8 +3240,4 @@
 
 .ui-icon-set.--o-file-with-person {
 	--ui-icon-set__icon-path: var(--o-ui-icon-set__path_file-with-person);
-}
-
-.ui-icon-set.--o-no-cloud-sync {
-	--ui-icon-set__icon-path: var(--o-ui-icon-set__path_no-cloud-sync);
 }

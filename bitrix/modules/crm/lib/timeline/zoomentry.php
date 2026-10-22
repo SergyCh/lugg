@@ -30,7 +30,7 @@ class ZoomEntry extends TimelineEntry
 
 		$createdId = $result->getId();
 
-		self::registerBindings($createdId, $bindings, $created);
+		self::registerBindings($createdId, $bindings);
 		self::buildSearchContent($createdId);
 
 		return $createdId;

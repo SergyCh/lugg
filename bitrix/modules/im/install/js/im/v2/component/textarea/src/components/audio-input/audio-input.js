@@ -17,10 +17,6 @@ export const AudioInput = {
 			type: String,
 			required: true,
 		},
-		isDisabled: {
-			default: false,
-			type: Boolean,
-		},
 	},
 	emits: ['inputStart', 'inputResult'],
 	data(): JsonObject
@@ -57,11 +53,6 @@ export const AudioInput = {
 	{
 		onClick()
 		{
-			if (this.isDisabled)
-			{
-				return;
-			}
-
 			if (this.audioMode)
 			{
 				this.audioMode = false;
@@ -143,13 +134,9 @@ export const AudioInput = {
 	template: `
 		<div
 			v-if="isAudioModeAvailable()"
-			:class="{
-				'--active': audioMode,
-				'--disabled': isDisabled,
-			}"
-			:aria-disabled="isDisabled ? 'true' : undefined"
 			@click="onClick"
 			class="bx-im-copilot-audio-input__container"
+			:class="{'--active': audioMode}"
 		></div>
 	`,
 };

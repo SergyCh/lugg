@@ -87,20 +87,20 @@ final class ProductId implements ImportEntityFieldInterface
 		return (float)$price;
 	}
 
-	private function getProductQuantity(array $row, FieldBindings $fieldBindings): float
+	private function getProductQuantity(array $row, FieldBindings $fieldBindings): int
 	{
 		$quantityColumnIndex = $fieldBindings->getColumnIndexByFieldId((new ProductQuantity())->getId());
 		if ($quantityColumnIndex === null)
 		{
-			return 1.0;
+			return 1;
 		}
 
 		$quantity = $row[$quantityColumnIndex] ?? null;
-		if (!is_numeric($quantity) || (float)$quantity <= 0)
+		if (!is_numeric($quantity) || (int)$quantity <= 0)
 		{
-			return 1.0;
+			return 1;
 		}
 
-		return (float)$quantity;
+		return (int)$quantity;
 	}
 }

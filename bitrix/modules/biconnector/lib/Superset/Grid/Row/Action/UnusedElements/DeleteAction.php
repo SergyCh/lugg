@@ -4,13 +4,12 @@ namespace Bitrix\BIConnector\Superset\Grid\Row\Action\UnusedElements;
 
 use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-
-class DeleteAction extends FormatMenuAction
+class DeleteAction extends BaseAction
 {
 	public static function getId(): ?string
 	{
@@ -30,11 +29,7 @@ class DeleteAction extends FormatMenuAction
 
 		$this->onclick = "BX.BIConnector.UnusedElementsGridManager.Instance.deleteElement([{elementId: {$id}, elementType: '{$type}'}])";
 
-		$result = parent::getControl($rawFields);
-
-		$result['html'] = $this->getMenuItem('--o-trashcan', true);
-
-		return $result;
+		return parent::getControl($rawFields);
 	}
 
 	public function processRequest(HttpRequest $request): ?Result

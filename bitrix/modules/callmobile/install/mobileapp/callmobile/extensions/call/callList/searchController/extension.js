@@ -16,10 +16,9 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 			this.searchView = null;
 			this.searchTimer = null;
 			this.searchAnalyticsSent = false;
-			this.searchGeneration = 0;
 		}
 
-		setupSearch(extraButtons = [])
+		setupSearch()
 		{
 			BX.onViewLoaded(() => {
 				const mainLayout = this.component.layout || layout;
@@ -36,7 +35,6 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 							id: 'search',
 							callback: () => this.openSearch(mainLayout),
 						},
-						...extraButtons,
 					]);
 				}
 			});
@@ -57,11 +55,6 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 			});
 			searchHost.mode = 'layout';
 			searchHost.show(this.searchView);
-
-			searchHost.removeAllListeners('textChanged');
-			searchHost.removeAllListeners('cancel');
-			searchHost.removeAllListeners('hide');
-
 			searchHost.on('textChanged', ({ text }) => this.onSearchTextChanged(text));
 			searchHost.on('cancel', () => this.onSearchCancel());
 			searchHost.on('hide', () => this.onSearchHide());
@@ -69,8 +62,6 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 
 		onSearchTextChanged(text)
 		{
-			this.searchGeneration += 1;
-
 			if (!this.searchAnalyticsSent)
 			{
 				CallListAnalyticsController.sendStartSearch();
@@ -82,7 +73,10 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 			const isActive = (query.trim().length >= minTokenSize);
 			this.component.setState({ searchQuery: query, isSearchMode: isActive });
 
-			this.clearSearchTimer();
+			if (this.searchTimer)
+			{
+				clearTimeout(this.searchTimer);
+			}
 
 			if (!isActive)
 			{
@@ -93,20 +87,11 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 				return;
 			}
 
-			this.setLoading(true);
-			this.applySearchResults(null);
-
-			const generation = this.searchGeneration;
-			this.searchTimer = setTimeout(() => this.performSearch(query, generation), 350);
+			this.searchTimer = setTimeout(() => this.performSearch(query), 350);
 		}
 
-		async performSearch(query, generation)
+		async performSearch(query)
 		{
-			if (generation !== this.searchGeneration)
-			{
-				return;
-			}
-
 			this.setLoading(true);
 
 			let callItems = [];
@@ -134,12 +119,6 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 			catch (error)
 			{
 				console.error('[CallList][search][users][error]', error);
-			}
-
-			// ignore results of a stale request superseded by a newer search
-			if (generation !== this.searchGeneration)
-			{
-				return;
 			}
 
 			this.applySearchResults([...callItems, ...userItems]);
@@ -174,8 +153,6 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 
 		onSearchCancel()
 		{
-			this.searchGeneration += 1;
-			this.clearSearchTimer();
 			this.component.setState({ searchQuery: '', isSearchMode: false, searchItems: null });
 
 			this.setLoading(false);
@@ -183,8 +160,6 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 
 		onSearchHide()
 		{
-			this.searchGeneration += 1;
-			this.clearSearchTimer();
 			this.component.setState({ searchQuery: '', isSearchMode: false, searchItems: null });
 			this.searchAnalyticsSent = false;
 
@@ -221,18 +196,13 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 			}
 		}
 
-		clearSearchTimer()
+		cleanup()
 		{
 			if (this.searchTimer)
 			{
 				clearTimeout(this.searchTimer);
 				this.searchTimer = null;
 			}
-		}
-
-		cleanup()
-		{
-			this.clearSearchTimer();
 		}
 	}
 

@@ -3,7 +3,7 @@ import { BitrixVue, markRaw } from 'ui.vue3';
 import { mapGetters } from 'ui.vue3.vuex';
 import { BLine } from 'ui.system.skeleton.vue';
 import { Button as UiButton, AirButtonStyle, ButtonSize, ButtonIcon } from 'ui.vue3.components.button';
-import { TextMd } from 'ui.system.typography.vue';
+import { TextMd, TextXs } from 'ui.system.typography.vue';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.outline';
 
@@ -20,8 +20,6 @@ import type { TaskModel, TimerModel } from 'tasks.v2.model.tasks';
 import { statusService } from 'tasks.v2.provider.service.status-service';
 import { taskService } from 'tasks.v2.provider.service.task-service';
 import { viewersService } from 'tasks.v2.provider.service.viewers-service';
-
-import { findScrollableAncestor } from '../../lib/scroll-container';
 
 // eslint-disable-next-line import/namespace
 import { More } from './more/more';
@@ -46,6 +44,7 @@ export const FooterEdit = {
 		BIcon,
 		More,
 		TextMd,
+		TextXs,
 		MarkTaskButton,
 		TasksUserActionsDemonstrator,
 		HoverPill,
@@ -222,10 +221,6 @@ export const FooterEdit = {
 		this.$bitrix.eventEmitter.subscribe(EventName.TimeTrackingChange, this.handleTimeTrackingActivating);
 	},
 	methods: {
-		getMenuTargetContainer(): ?HTMLElement
-		{
-			return findScrollableAncestor(this.$refs.footer);
-		},
 		async updateSecondaryButton(): void
 		{
 			await this.$nextTick();
@@ -260,9 +255,9 @@ export const FooterEdit = {
 		},
 		async waitStatus(statusPromise: Promise): Promise<void>
 		{
-			this.isLoadingActions = true;
+			this.loading = true;
 			await statusPromise;
-			this.isLoadingActions = false;
+			this.loading = false;
 		},
 		createTaskFromTemplate(): void
 		{
@@ -468,7 +463,7 @@ export const FooterEdit = {
 		},
 	},
 	template: `
-		<div v-if="showFooter" ref="footer" class="tasks-full-card-footer print-ignore">
+		<div v-if="showFooter" class="tasks-full-card-footer print-ignore">
 			<div class="tasks-full-card-footer-edit">
 				<UiButton
 					v-if="isTemplate && settings.rights.tasks.createFromTemplate"
@@ -483,8 +478,6 @@ export const FooterEdit = {
 						v-if="primaryButton"
 						ref="primaryButton"
 						@mouseover="handleOverPrimaryButton"
-						@focusin="handleOverPrimaryButton"
-						@focusout="hideStartTimeTrackingHint"
 					>
 						<UiButton
 							:text="primaryButton.text"
@@ -509,10 +502,7 @@ export const FooterEdit = {
 				</template>
 				<More :selectedButtons/>
 				<div class="tasks-full-card-footer-edit-grow"/>
-				<MarkTaskButton
-					v-if="!isTemplate && shouldShowMarkTaskButton"
-					:getMenuTargetContainer="getMenuTargetContainer"
-				/>
+				<MarkTaskButton v-if="!isTemplate && shouldShowMarkTaskButton"/>
 				<TemplatePermissionsButton v-if="isTemplate && task.rights.edit"/>
 				<TasksUserActionsDemonstrator
 					v-if="!isTemplate"
@@ -525,12 +515,10 @@ export const FooterEdit = {
 				v-if="shouldShowStartTimeTrackingHint"
 				:bindElement="$refs.primaryButton"
 				:options="{
-					className: 'tasks-hint-popup --ui-context-edge-dark',
 					closeIcon: true,
 					offsetLeft: 24,
 					minWidth: 344,
 					maxWidth: 344,
-					focusTrap: { initialFocus: false },
 				}"
 				@close="hideStartTimeTrackingHint"
 			>
@@ -538,13 +526,12 @@ export const FooterEdit = {
 					<TextMd class="tasks-full-card-start-time-tracking-hint-info-text">
 						{{ loc('TASKS_V2_TASK_FULL_CARD_AHA_START_TIME_TRACKING_HINT_TEXT') }}
 					</TextMd>
-					<button
-						type="button"
+					<TextXs
 						class="tasks-full-card-start-time-tracking-hint-info-link"
 						@click.stop="hidePermanentStartTimeTrackingHint"
 					>
 						{{ loc('TASKS_V2_TASK_FULL_CARD_AHA_START_TIME_TRACKING_HINT_MORE') }}
-					</button>
+					</TextXs>
 				</div>
 			</Hint>
 		</div>

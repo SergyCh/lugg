@@ -8,14 +8,14 @@ use Bitrix\Main\UpdateSystem\Migration\Tools\SourceCode;
 
 class Agent
 {
-	private readonly string $agentClass;
+	private readonly string $CAgentClass;
 
 	public function __construct(
 		private readonly Context $context,
-		?string $agentClass = null,
+		?string $cAgentClass = null,
 	)
 	{
-		$this->agentClass = $agentClass ?? \CAgent::class;
+		$this->CAgentClass = $cAgentClass ?? \CAgent::class;
 	}
 
 	/**
@@ -109,8 +109,8 @@ class Agent
 			);
 		}
 
-		$agentClass = $this->agentClass;
-		$agentClass::RemoveAgent($agentName, $this->context->getModuleId());
+		$cAgent = $this->CAgentClass;
+		$cAgent::RemoveAgent($agentName, $this->context->getModuleId());
 
 		return $this;
 	}
@@ -177,8 +177,8 @@ class Agent
 			: ''
 		;
 
-		$agentClass = $this->agentClass;
-		$agentClass::AddAgent(
+		$CAgent = $this->CAgentClass;
+		$CAgent::AddAgent(
 			$agentName,
 			$this->context->getModuleId(),
 			$isPeriod ? 'Y' : 'N',

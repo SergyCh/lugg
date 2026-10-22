@@ -3,7 +3,6 @@
 namespace Bitrix\Im\V2\Analytics\Event;
 
 use Bitrix\Im\V2\Analytics\ChatAnalytics;
-use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Chat\Ai\AiAssistantPrivateChat;
 use Bitrix\Im\V2\Chat\ChannelChat;
 use Bitrix\Im\V2\Chat\CollabChat;
@@ -20,7 +19,6 @@ use Bitrix\Im\V2\Chat\PrivateChat;
 use Bitrix\Im\V2\Chat\VideoConfChat;
 use Bitrix\Im\V2\Entity\User\UserCollaber;
 use Bitrix\Im\V2\Entity\User\UserExternal;
-use Bitrix\Im\V2\Entity\User\UserGuest;
 use Bitrix\Im\V2\Integration\AI\EngineManager;
 use Bitrix\Im\V2\Integration\AI\RoleManager;
 
@@ -81,9 +79,6 @@ class ChatEvent extends Event
 		'chatType_user' => ['instanceof' => PrivateChat::class],
 	];
 
-	private ?CollabChat $parentCollabMemo = null;
-	private bool $parentCollabResolved = false;
-
 	protected function setDefaultParams(): self
 	{
 		$this
@@ -100,8 +95,7 @@ class ChatEvent extends Event
 	{
 		if ($this->chat instanceof ExternalChat)
 		{
-			$extendedType = $this->chat->getExtendedType();
-			$this->type = $extendedType === 'collab' ? 'project' : $extendedType;
+			$this->type = $this->chat->getExtendedType();
 
 			return $this;
 		}
@@ -145,8 +139,7 @@ class ChatEvent extends Event
 	{
 		if ($this->chat instanceof ExternalChat)
 		{
-			$extendedType = $this->chat->getExtendedType();
-			$this->p1 = $extendedType === 'collab' ? 'chatType_project' : 'chatType_' . $extendedType;
+			$this->p1 = 'chatType_' . $this->chat->getExtendedType();
 
 			return $this;
 		}
@@ -192,7 +185,6 @@ class ChatEvent extends Event
 		$this->p2 = match (true)
 		{
 			$currentUser instanceof UserCollaber => 'user_collaber',
-			$currentUser instanceof UserGuest => 'user_guest',
 			$currentUser instanceof UserExternal => 'user_extranet',
 			default => 'user_intranet',
 		};
@@ -204,28 +196,9 @@ class ChatEvent extends Event
 	{
 		if ($this->chat instanceof CollabChat)
 		{
-			$entityId = $this->chat->getEntityId();
-			if ((int)$entityId > 0)
-			{
-				$this->p4 = 'projectId_' . $entityId;
-			}
+			$this->p4 = 'collabId_' . ($this->chat->getEntityId() ?? 0);
 
 			return $this;
-		}
-
-		if (!($this->chat instanceof ChannelChat) && !($this->chat instanceof CommentChat))
-		{
-			$parentCollab = $this->getParentCollab();
-			if ($parentCollab !== null)
-			{
-				$entityId = $parentCollab->getEntityId();
-				if ((int)$entityId > 0)
-				{
-					$this->p4 = 'projectId_' . $entityId;
-				}
-
-				return $this;
-			}
 		}
 
 		if ($this->chat instanceof CopilotChat)
@@ -235,6 +208,7 @@ class ChatEvent extends Event
 
 			return $this;
 		}
+
 
 		$parentChatId = $this->chat->getParentChatId();
 		$this->p4 = 'parentChatId_' . ($parentChatId ?? 0);
@@ -264,46 +238,10 @@ class ChatEvent extends Event
 		return match (true)
 		{
 			$this->chat instanceof ChannelChat || $this->chat instanceof CommentChat => 'channel',
-			$this->isProjectChild() => 'project',
 			$this->chat instanceof CopilotChat => 'copilot',
-			$this->chat instanceof CollabChat => 'project',
+			$this->chat instanceof CollabChat => 'collab',
 			$this->chat instanceof VideoConfChat && $additionalCategories => 'videoconf',
 			default => 'chat',
 		};
-	}
-
-	private function isProjectChild(): bool
-	{
-		return $this->getParentCollab() !== null;
-	}
-
-	public function setChat(Chat $chat): self
-	{
-		$this->parentCollabMemo = null;
-		$this->parentCollabResolved = false;
-
-		return parent::setChat($chat);
-	}
-
-	private function getParentCollab(): ?CollabChat
-	{
-		if ($this->parentCollabResolved)
-		{
-			return $this->parentCollabMemo;
-		}
-
-		$this->parentCollabResolved = true;
-
-		if (!$this->chat->hasParent())
-		{
-			$this->parentCollabMemo = null;
-
-			return null;
-		}
-
-		$parentChat = $this->chat->getParentChat();
-		$this->parentCollabMemo = $parentChat instanceof CollabChat ? $parentChat : null;
-
-		return $this->parentCollabMemo;
 	}
 }

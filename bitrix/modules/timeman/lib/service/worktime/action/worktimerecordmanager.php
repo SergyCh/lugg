@@ -8,14 +8,6 @@ use Bitrix\Timeman\Model\Worktime\Record\WorktimeRecord;
 
 class WorktimeRecordManager
 {
-	/**
-	 * Cap applied to the resume/expiration threshold when no next shift can move it: 18 hours from the
-	 * record start. Numerically equal to the 2 * 9 * 3600 literal in
-	 * moreThanHalfTillNextShiftOrNewShiftStarted(), but a different notion - a schedule-agnostic neutral
-	 * window, not two standard working days - so the two must stay independent.
-	 */
-	public const NEUTRAL_THRESHOLD_SECONDS = 18 * 3600;
-
 	/** @var Shift|null */
 	private $shift;
 	/** @var Schedule|null */
@@ -65,7 +57,7 @@ class WorktimeRecordManager
 			return false;
 		}
 
-		return !$this->thresholdPassedWithCeiling();
+		return !$this->moreThanHalfTillNextShiftOrNewShiftStarted();
 	}
 
 	public function isEligibleToEdit()
@@ -74,7 +66,7 @@ class WorktimeRecordManager
 		{
 			return false;
 		}
-		if ($this->isRecordExpiredWithoutNeutralCeiling())
+		if ($this->isRecordExpired())
 		{
 			return true;
 		}
@@ -84,65 +76,11 @@ class WorktimeRecordManager
 
 	public function isRecordExpired()
 	{
-		return !$this->hasRecordedStop() && $this->thresholdPassedWithCeiling();
-	}
-
-	public function isRecordScheduleActual(): bool
-	{
-		return $this->shiftsManager->containsSchedule((int)$this->record->getScheduleId());
-	}
-
-	/**
-	 * Expiration for the edit window: it must stay on the plain threshold, ceiling excluded.
-	 */
-	private function isRecordExpiredWithoutNeutralCeiling(): bool
-	{
-		return !$this->hasRecordedStop() && $this->moreThanHalfTillNextShiftOrNewShiftStarted();
-	}
-
-	private function hasRecordedStop(): bool
-	{
-		return $this->record->getRecordedStopTimestamp() > 0;
-	}
-
-	/**
-	 * Threshold seen by the resume and expiration decisions only: a record left without a next shift to
-	 * wait for additionally expires at NEUTRAL_THRESHOLD_SECONDS after its start.
-	 */
-	private function thresholdPassedWithCeiling(): bool
-	{
-		if ($this->moreThanHalfTillNextShiftOrNewShiftStarted())
-		{
-			return true;
-		}
-		if (!$this->isCeilingApplicable())
+		if ($this->record->getRecordedStopTimestamp() > 0)
 		{
 			return false;
 		}
-
-		return $this->currentDateTime->getTimestamp()
-			> ($this->buildRecordStartDateTime()->getTimestamp() + self::NEUTRAL_THRESHOLD_SECONDS);
-	}
-
-	/**
-	 * Either the record's schedule has left the employee's active set, or a flextime schedule was added
-	 * beside it, silencing the shift search of the whole set: both leave the plain threshold with nothing
-	 * to move it.
-	 */
-	private function isCeilingApplicable(): bool
-	{
-		// A record carrying no schedule has none that could leave the set, so it keeps the plain threshold.
-		if ((int)$this->record->getScheduleId() <= 0)
-		{
-			return false;
-		}
-		if (!$this->isRecordScheduleActual())
-		{
-			return true;
-		}
-
-		// A flextime record of its own set never had a next shift to wait for - nothing changed for it.
-		return $this->shiftsManager->hasFlextimeSchedule() && !Schedule::isScheduleFlextime($this->schedule);
+		return $this->moreThanHalfTillNextShiftOrNewShiftStarted();
 	}
 
 	private function moreThanHalfTillNextShiftOrNewShiftStarted()
@@ -178,7 +116,7 @@ class WorktimeRecordManager
 
 	public function isEligibleToStop()
 	{
-		return $this->record->isActive() || $this->record->getRecordedStopTimestamp() === 0;
+		return $this->record->getRecordedStopTimestamp() === 0;
 	}
 
 	public function isEligibleToPause()
@@ -258,21 +196,33 @@ class WorktimeRecordManager
 			return $this->getRecommendedStopTimestamp();
 		}
 
-		if ($isCheckInStartEnabled)
-		{
-			return $this->buildStopTimestampForCheckInAutoClose();
-		}
-
-		if ($this->schedule->isShifted())
+		if ($this->schedule && $this->schedule->isShifted())
 		{
 			/** @var Shift $firstRandomShift */
-			$shifts = $this->schedule->obtainActiveShifts();
+			$shifts = $this->schedule->obtainShifts();
 			$firstRandomShift = reset($shifts);
 			if (!$firstRandomShift)
 			{
 				return null;
 			}
 			return $this->record->getRecordedStartTimestamp() + $firstRandomShift->getDuration();
+		}
+
+		if ($isCheckInStartEnabled)
+		{
+			$checkInStopTimeStamp = $this->record->getRecordedStartTimestamp() + (3600 * 9);
+
+			if (
+				!$this->isTimeBeforeMidnightOfStart(
+					$this->record->getRecordedStartTimestamp(),
+					$checkInStopTimeStamp
+				)
+			)
+			{
+				return null;
+			}
+
+			return $checkInStopTimeStamp;
 		}
 
 		return null;
@@ -292,84 +242,14 @@ class WorktimeRecordManager
 		return $this->record->buildRecordedStartDateTime();
 	}
 
-	private function buildStopTimestampForCheckInAutoClose(): ?int
+	private function isTimeBeforeMidnightOfStart(int $startTimestamp, int $endTimestamp): bool
 	{
-		if ($this->schedule && $this->schedule->isFlextime())
-		{
-			return $this->record->getRecordedStartTimestamp() + 12 * 3600;
-		}
+		$startDateTime = (new \DateTimeImmutable())->setTimestamp($startTimestamp);
 
-		$shift = $this->buildShiftForAutoClose();
-		if (!$shift)
-		{
-			return null;
-		}
+		$startOfDay = $startDateTime->setTime(0, 0);
 
-		if ($this->schedule && $this->schedule->isShifted())
-		{
-			return $this->buildShiftEndTimestampForAutoClose($shift);
-		}
+		$startOfNextDay = $startOfDay->modify('+1 day');
 
-		return $this->record->getRecordedStartTimestamp() + $shift->getDuration();
-	}
-
-	private function buildShiftEndTimestampForAutoClose(Shift $shift): int
-	{
-		$recordStartDateTime = $this->buildRecordStartDateTime();
-
-		$previousShiftDateTime = clone $recordStartDateTime;
-		$previousShiftDateTime->sub(new \DateInterval('P1D'));
-		$previousShiftWithDate = new ShiftWithDate($shift, $this->schedule, $previousShiftDateTime, (int)$this->record->getUserId());
-		if (
-			$recordStartDateTime->getTimestamp() >= $previousShiftWithDate->getDateTimeStart()->getTimestamp()
-			&& $recordStartDateTime->getTimestamp() <= $previousShiftWithDate->getDateTimeEnd()->getTimestamp()
-		)
-		{
-			return $previousShiftWithDate->getDateTimeEnd()->getTimestamp();
-		}
-
-		return (new ShiftWithDate($shift, $this->schedule, $recordStartDateTime, (int)$this->record->getUserId()))
-			->getDateTimeEnd()
-			->getTimestamp()
-		;
-	}
-
-	private function buildShiftForAutoClose(): ?Shift
-	{
-		if ($this->shift)
-		{
-			return $this->shift;
-		}
-
-		if (!$this->schedule)
-		{
-			return null;
-		}
-
-		if ($this->record->getShiftId() > 0)
-		{
-			$shift = $this->schedule->obtainShiftByPrimary($this->record->getShiftId());
-			if ($shift)
-			{
-				return $shift;
-			}
-		}
-
-		if ($this->schedule->isFixed())
-		{
-			return $this->schedule->getShiftByWeekDay(
-				TimeHelper::getInstance()->getDayOfWeek($this->buildRecordStartDateTime())
-			);
-		}
-
-		if ($this->schedule->isShifted())
-		{
-			$shifts = $this->schedule->obtainActiveShifts();
-			$shift = reset($shifts);
-
-			return $shift ?: null;
-		}
-
-		return null;
+		return $endTimestamp < $startOfNextDay->getTimestamp();
 	}
 }

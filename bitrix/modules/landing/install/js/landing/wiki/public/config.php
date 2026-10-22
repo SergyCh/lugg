@@ -8,8 +8,8 @@ return [
 	'css' => 'dist/public.bundle.css',
 	'js' => 'dist/public.bundle.js',
 	'rel' => [
-		'landing.sliderhacks',
 		'main.core',
+		'landing.sliderhacks',
 	],
 	'skip_core' => false,
 ];

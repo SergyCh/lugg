@@ -1,4 +1,5 @@
-import { SidePanel } from 'main.sidepanel';
+import { Layout } from 'ui.sidepanel.layout';
+import { SidePanel, Slider } from 'main.sidepanel';
 
 export class ComponentSlider
 {
@@ -25,19 +26,13 @@ export class ComponentSlider
 
 	open()
 	{
-		const layout = SidePanel.Instance.getTopSlider()?.getWindow()?.BX?.UI?.SidePanel?.Layout;
-		if (!layout)
-		{
-			return;
-		}
-
 		SidePanel.Instance.open(
 			this.#id,
 			{
 				width: this.#width,
 				cacheable: this.#cacheable,
 				contentCallback: () => {
-					return layout.createContent({
+					return Layout.createContent({
 						title: this.#title ?? '',
 						extensions: this.#extensions,
 						design: { section: false, margin: true },

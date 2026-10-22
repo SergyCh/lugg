@@ -2,7 +2,7 @@
 
 namespace Bitrix\Rest\V3\Exception;
 
-class EntityAlreadyExistsException extends RestException implements SkipWriteToLogException
+class EntityAlreadyExistsException extends RestException
 {
 	public function __construct(
 		protected string $id,

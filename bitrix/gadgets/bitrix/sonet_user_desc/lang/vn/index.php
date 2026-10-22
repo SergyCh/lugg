@@ -1,0 +1,26 @@
+<?php
+$MESS["GD_SONET_USER_DESC_CONTACT_TITLE"] = "Thông tin liên lạc";
+$MESS["GD_SONET_USER_DESC_CONTACT_UNAVAIL"] = "Không tìm thấy thông tin liên lạc.";
+$MESS["GD_SONET_USER_DESC_CONTACT_UNSET"] = "Thông tin liên lạc không được cung cấp";
+$MESS["GD_SONET_USER_DESC_EMPLOYEES"] = "Quản lý:";
+$MESS["GD_SONET_USER_DESC_EMPLOYEES_NUM"] = "Nhân viên";
+$MESS["GD_SONET_USER_DESC_FORWARD_TO"] = "Chuyển tiếp thư của bạn đến Bitrix24";
+$MESS["GD_SONET_USER_DESC_FORWARD_TO_BLOG_POST"] = "Để thêm một bài đăng vào Bản tin";
+$MESS["GD_SONET_USER_DESC_FORWARD_TO_SHOW"] = "hiển thị";
+$MESS["GD_SONET_USER_DESC_FORWARD_TO_TASK"] = "Để tạo một tác vụ";
+$MESS["GD_SONET_USER_DESC_MANAGER"] = "Dưới quyền của:";
+$MESS["GD_SONET_USER_DESC_OTP_ACTIVATE"] = "Kích hoạt ";
+$MESS["GD_SONET_USER_DESC_OTP_ACTIVE"] = "Trên ";
+$MESS["GD_SONET_USER_DESC_OTP_AUTH"] = "Xác thực 2 bước ";
+$MESS["GD_SONET_USER_DESC_OTP_CHANGE_PHONE"] = "Thiết lập cho điện thoại mới ";
+$MESS["GD_SONET_USER_DESC_OTP_DEACTIVATE"] = "Vô hiệu hóa ";
+$MESS["GD_SONET_USER_DESC_OTP_LEFT_DAYS"] = "(sẽ được kích hoạt trong #NUM#) ";
+$MESS["GD_SONET_USER_DESC_OTP_NOT_ACTIVE"] = "Tắt ";
+$MESS["GD_SONET_USER_DESC_OTP_NO_DAYS"] = "Luôn luôn ";
+$MESS["GD_SONET_USER_DESC_OTP_PROROGUE"] = "Độ trễ ";
+$MESS["GD_SONET_USER_DESC_PERSONAL_TITLE"] = "Thông tin cá nhân";
+$MESS["GD_SONET_USER_DESC_PERSONAL_UNAVAIL"] = "Không tìm thấy thông tin cá nhân.";
+$MESS["GD_SONET_USER_DESC_SECURITY_TITLE"] = "Bảo vệ ";
+$MESS["GD_SONET_USER_DESC_SYNCHRONIZE"] = "Đồng bộ";
+$MESS["GD_SONET_USER_DESC_SYNCHRONIZE_SETUP"] = "Cài đặt";
+$MESS["GD_SONET_USER_DESC_VOTE"] = "Bầu cho";

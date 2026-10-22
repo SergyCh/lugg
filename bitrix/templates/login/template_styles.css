@@ -2175,15 +2175,6 @@ body.kz .intranet-island-with-sidebar__sidebar {
 	border-radius: 50px;
 	user-select: none;
 	cursor: pointer;
-	border: none;
-	font: inherit;
-	text-align: inherit;
-}
-
-.intranet-backdrop-btn:focus-visible
-{
-	outline: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
-	outline-offset: var(--ui-focus-outline-offset);
 }
 .intranet-backdrop-btn__content {
 	font-size: 12px;

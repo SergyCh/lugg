@@ -5,16 +5,18 @@ namespace Bitrix\Disk;
 use Bitrix\Disk\Internals\Error\Error;
 use Bitrix\Disk\Internals\Error\ErrorCollection;
 use Bitrix\Disk\Internals\StorageTable;
+use Bitrix\Disk\Internals\VersionTable;
 use Bitrix\Disk\ProxyType\Type;
-use Bitrix\Disk\Security\DiskSecurityContext;
 use Bitrix\Disk\Security\SecurityContext;
 use Bitrix\Main\Application;
+use Bitrix\Main\DB\SqlExpression;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Entity\BooleanField;
 use Bitrix\Main\Entity\ExpressionField;
 use Bitrix\Main\Entity\Result;
 use Bitrix\Main\Event;
+use Bitrix\Main\Filter\Filter;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ObjectNotFoundException;
@@ -27,8 +29,6 @@ Loc::loadMessages(__FILE__);
 
 final class Storage extends Internals\Model implements \JsonSerializable
 {
-	public const GROUP_STORAGE_CACHE_TAG = 'disk_group_storage';
-
 	const ERROR_NOT_EXISTS_ROOT_OBJECT = 'DISK_ST_22001';
 	const ERROR_RENAME_ROOT_OBJECT     = 'DISK_ST_22002';
 	const ERROR_ROOT_OBJECT_NOT_FOLDER = 'DISK_ST_22003';
@@ -463,16 +463,15 @@ final class Storage extends Internals\Model implements \JsonSerializable
 
 	/**
 	 * @param $user
-	 * @param bool $shouldCheckUnifiedLink
 	 * @return Security\SecurityContext
 	 */
-	public function getSecurityContext($user, bool $shouldCheckUnifiedLink = false)
+	public function getSecurityContext($user)
 	{
 		//todo Mistake? We decided, SecurityContext should parse USER self. But we would not create typical SecurityContext (cache. cache)
 		$userId = null;
 		if ($user instanceof CurrentUser)
 		{
-			return $this->getSecurityContext($user->getId(), $shouldCheckUnifiedLink);
+			return $this->getSecurityContext($user->getId());
 		}
 
 		if ($user instanceof \CUser)
@@ -491,33 +490,22 @@ final class Storage extends Internals\Model implements \JsonSerializable
 		{
 			return $this->getProxyType()->getSecurityContextByUser($user);
 		}
-
-		$cacheSecurityContextKey = "{$userId}_$shouldCheckUnifiedLink";
-
-		if (!isset($this->cacheSecurityContext[$cacheSecurityContextKey]))
+		if (!isset($this->cacheSecurityContext[$userId]))
 		{
-			$securityContext = $this->getProxyType()->getSecurityContextByUser($user);
-
-			if ($securityContext instanceof DiskSecurityContext)
-			{
-				$securityContext->checkUnifiedLink($shouldCheckUnifiedLink);
-			}
-
-			$this->cacheSecurityContext[$cacheSecurityContextKey] = $securityContext;
+			$this->cacheSecurityContext[$userId] = $this->getProxyType()->getSecurityContextByUser($user);
 		}
 
-		return $this->cacheSecurityContext[$cacheSecurityContextKey];
+		return $this->cacheSecurityContext[$userId];
 	}
 
 	/**
-	 * @param bool $shouldCheckUnifiedLink
 	 * @return Security\SecurityContext
 	 */
-	public function getCurrentUserSecurityContext(bool $shouldCheckUnifiedLink = false)
+	public function getCurrentUserSecurityContext()
 	{
 		global $USER;
 
-		return $this->getSecurityContext($USER, $shouldCheckUnifiedLink);
+		return $this->getSecurityContext($USER);
 	}
 
 	/**
@@ -554,11 +542,6 @@ final class Storage extends Internals\Model implements \JsonSerializable
 	public function getFolderForRecordedFiles()
 	{
 		return $this->getSpecificFolderByCode(SpecificFolder::CODE_FOR_RECORDED_FILES);
-	}
-
-	public function getFolderForMailAttachments(): ?Folder
-	{
-		return $this->getSpecificFolderByCode(SpecificFolder::CODE_FOR_MAIL_ATTACHMENTS);
 	}
 
 	/**
@@ -910,7 +893,7 @@ final class Storage extends Internals\Model implements \JsonSerializable
 		$event = new Event(Driver::INTERNAL_MODULE_ID, "onAfterAddStorage", array($storage));
 		$event->send();
 
-		$storage->clearStorageListCaches();
+		$storage->clearByTagCommonStorages();
 
 		return $storage;
 	}
@@ -941,9 +924,9 @@ final class Storage extends Internals\Model implements \JsonSerializable
 		return $this->update(array('NAME' => $name));
 	}
 
-	public function delete($deletedBy, bool $bypassDeletionRestriction = false): bool
+	public function delete($deletedBy): bool
 	{
-		if ($this->getRootObject() && !$this->getRootObject()->deleteTree($deletedBy, $bypassDeletionRestriction))
+		if ($this->getRootObject() && !$this->getRootObject()->deleteTree($deletedBy))
 		{
 			return false;
 		}
@@ -957,37 +940,18 @@ final class Storage extends Internals\Model implements \JsonSerializable
 			$event = new Event(Driver::INTERNAL_MODULE_ID, "onAfterDeleteStorage", array($this->getId(), $deletedBy));
 			$event->send();
 
-			$this->clearStorageListCaches();
+			$this->clearByTagCommonStorages();
 		}
 
 		return $status;
 	}
 
-	private function clearStorageListCaches(): void
+	private function clearByTagCommonStorages()
 	{
-		$cacheTag = $this->getStorageListCacheTag();
-		if (!defined('BX_COMP_MANAGED_CACHE') || $cacheTag === null)
+		if(defined('BX_COMP_MANAGED_CACHE') && $this->getProxyType() instanceof ProxyType\Common)
 		{
-			return;
+			Application::getInstance()->getTaggedCache()->clearByTag('disk_common_storage');
 		}
-
-		Application::getInstance()->getTaggedCache()->clearByTag($cacheTag);
-	}
-
-	private function getStorageListCacheTag(): ?string
-	{
-		$proxyType = $this->getProxyType();
-		if ($proxyType instanceof ProxyType\Common)
-		{
-			return 'disk_common_storage';
-		}
-
-		if ($proxyType instanceof ProxyType\Group)
-		{
-			return self::GROUP_STORAGE_CACHE_TAG;
-		}
-
-		return null;
 	}
 
 	/**

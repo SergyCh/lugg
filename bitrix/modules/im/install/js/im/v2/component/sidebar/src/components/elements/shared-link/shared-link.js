@@ -1,28 +1,18 @@
-import { type JsonObject, Loc } from 'main.core';
-import { type BaseEvent } from 'main.core.events';
 import { BIcon, Outline as OutlineIcons } from 'ui.icon-set.api.vue';
 
 import { Notifier } from 'im.v2.lib.notifier';
-import { type ImModelChat, type ImModelSidebarSharedLinkItem } from 'im.v2.model';
-import { GuestInvitationService } from 'im.v2.provider.service.guest-invitation';
-import { Analytics } from 'im.v2.lib.analytics';
-import { ChatType } from 'im.v2.const';
 
-import { SharedLinkChangeType, SharedLinkMenu, SharedLinkMenuMode, type SharedLinkMenuContext } from './classes/menu';
+import { SharedLinkMenu } from './classes/menu';
 import { SharedLinkService } from './classes/service';
 import { copySharedLink } from './helpers/helpers';
 
 import './css/shared-link.css';
 
-const CHANGE_LINK_ACTIONS = {
-	[SharedLinkChangeType.shared]: ({ code }) => (new SharedLinkService()).regenerate(code),
-	[SharedLinkChangeType.guest]: ({ chatId }) => (new GuestInvitationService()).updateLink(chatId),
-};
+import type { JsonObject } from 'main.core';
+import type { BaseEvent } from 'main.core.events';
+import type { ImModelChat, ImModelSidebarSharedLinkItem } from 'im.v2.model';
 
-const SharedLinkTitleByChatType = {
-	[ChatType.collab]: Loc.getMessage('IM_SIDEBAR_SHARED_LINK_DESCRIPTION_COLLAB'),
-	default: Loc.getMessage('IM_SIDEBAR_SHARED_LINK_DESCRIPTION_MSGVER_1'),
-};
+const ICON_SIZE = 20;
 
 // @vue/component
 export const SharedLink = {
@@ -42,58 +32,43 @@ export const SharedLink = {
 	},
 	computed: {
 		OutlineIcons: () => OutlineIcons,
+		ICON_SIZE: () => ICON_SIZE,
 		dialog(): ImModelChat
 		{
 			return this.$store.getters['chats/get'](this.dialogId, true);
 		},
-		sharedLink(): ImModelSidebarSharedLinkItem
+		link(): ImModelSidebarSharedLinkItem
 		{
 			return this.$store.getters['sidebar/sharedLink/getChatInviteLink'](this.dialog.chatId);
 		},
-		guestLink(): ?ImModelSidebarSharedLinkItem
-		{
-			return this.$store.getters['sidebar/sharedLink/getGuestInviteLink'](this.dialog.chatId);
-		},
-		hasGuestLink(): boolean
-		{
-			return Boolean(this.guestLink);
-		},
 		url(): string
 		{
-			return this.sharedLink?.url ?? '';
-		},
-		title(): string
-		{
-			return SharedLinkTitleByChatType[this.dialog.type] ?? SharedLinkTitleByChatType.default;
+			return this.link.url;
 		},
 	},
 	created()
 	{
 		this.contextMenuManager = new SharedLinkMenu();
-		this.contextMenuManager.subscribe(SharedLinkMenu.events.onChangeLink, this.onChangeLink);
+
+		this.contextMenuManager.subscribe(SharedLinkMenu.events.onChangeSharedLink, this.onChangeLink);
 	},
 	beforeUnmount()
 	{
 		this.contextMenuManager.destroy();
-		this.contextMenuManager.unsubscribe(SharedLinkMenu.events.onChangeLink, this.onChangeLink);
+
+		this.contextMenuManager.unsubscribe(SharedLinkMenu.events.onChangeSharedLink, this.onChangeLink);
 	},
 	methods: {
 		async onChangeLink(event: BaseEvent)
 		{
-			const { type, ...data } = event.getData();
 			this.isLoading = true;
 
 			try
 			{
-				const newLink = await CHANGE_LINK_ACTIONS[type](data);
-				if (newLink?.url)
-				{
-					await copySharedLink(newLink.url);
-				}
-				else
-				{
-					Notifier.sharedLink.onChangeLinkComplete(this.dialog.type);
-				}
+				const { code } = event.getData();
+				await (new SharedLinkService()).regenerate(code);
+
+				Notifier.sharedLink.onChangeLinkComplete();
 			}
 			catch
 			{
@@ -104,33 +79,18 @@ export const SharedLink = {
 				this.isLoading = false;
 			}
 		},
-		onContainerClick()
+		copyLink()
 		{
-			if (!this.hasGuestLink)
-			{
-				void copySharedLink(this.url, this.dialog.type);
-
-				Analytics.getInstance().chatInviteLink.onCopySharedLink(this.dialogId);
-
-				return;
-			}
-
-			this.contextMenuManager.openMenu(this.buildMenuContext(SharedLinkMenuMode.compact), this.$refs['icon-menu']);
+			void copySharedLink(this.url);
 		},
 		showMenuPopup()
 		{
-			this.contextMenuManager.openMenu(this.buildMenuContext(SharedLinkMenuMode.full), this.$refs['icon-menu']);
-		},
-		buildMenuContext(mode: $Values<typeof SharedLinkMenuMode>): SharedLinkMenuContext
-		{
-			return {
-				dialogId: this.dialogId,
-				chatId: this.dialog.chatId,
-				mode,
-				sharedLinkUrl: this.sharedLink?.url,
-				sharedLinkCode: this.sharedLink?.code,
-				guestLinkUrl: this.guestLink?.url,
+			const context = {
+				url: this.url,
+				code: this.link.code,
 			};
+
+			this.contextMenuManager.openMenu(context, this.$refs['icon-menu']);
 		},
 		loc(phraseCode: string): string
 		{
@@ -138,19 +98,21 @@ export const SharedLink = {
 		},
 	},
 	template: `
-		<div @click="onContainerClick" class="bx-im-sidebar-shared-link__container --ui-context-content-dark">
+		<div @click="copyLink" class="bx-im-sidebar-shared-link__container --ui-context-content-dark">
 			<BIcon
 				class="bx-im-sidebar-shared-link__icon"
 				:name="OutlineIcons.COPY"
+				:size="ICON_SIZE"
 			/>
 			<div class="bx-im-sidebar-shared-link__content">
 				<div class="bx-im-sidebar-shared-link__content_title">
-					<div class="bx-im-sidebar-shared-link__title">{{ title }}</div>
+					<div class="bx-im-sidebar-shared-link__title">{{ loc('IM_SIDEBAR_SHARED_LINK_DESCRIPTION_MSGVER_1') }}</div>
 					<div class="bx-im-sidebar-shared-link__container_icon-menu" ref="icon-menu">
 						<BIcon
 							class="bx-im-sidebar-shared-link__icon_menu"
 							:class="{ '--disabled': isLoading }"
 							:name="OutlineIcons.MORE_L"
+							:size="ICON_SIZE"
 							:hoverable="true"
 							@click.stop="showMenuPopup"
 						/>

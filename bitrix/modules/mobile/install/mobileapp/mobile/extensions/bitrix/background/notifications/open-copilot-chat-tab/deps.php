@@ -3,8 +3,8 @@
 return [
 	'extensions' => [
 		'analytics',
-		'background/notifications/base',
 		'push/listener',
+		'background/notifications/base',
 		'require-lazy',
 	],
 ];

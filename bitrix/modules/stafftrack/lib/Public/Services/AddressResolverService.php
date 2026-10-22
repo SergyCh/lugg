@@ -2,14 +2,12 @@
 
 namespace Bitrix\StaffTrack\Public\Services;
 
-use Bitrix\Main\Application;
-use Bitrix\StaffTrack\Infrastructure\Agent\CheckIn\AddressResolveAgent;
 use Bitrix\StaffTrack\Internal\Geo\Geohash;
 use Bitrix\StaffTrack\Internal\Repository\AddressQueueRepository;
 
 class AddressResolverService
 {
-	private const FALLBACK_AGENT_DELAY = 30;
+	private const AGENT_DELAY = 0;
 
 	public function enqueue(array $checkIns, int $viewerId = 0): void
 	{
@@ -19,12 +17,7 @@ class AddressResolverService
 		}
 		catch (\Throwable $exception)
 		{
-			// the only caller is a background job of a request already answered, so the failure has
-			// nowhere to be reported to: without this record the points stay addressless silently
-			AddMessage2Log(
-				'AddressResolverService::enqueue error: '
-				. $exception->getMessage() . "\n" . $exception->getTraceAsString(),
-			);
+
 		}
 	}
 
@@ -34,8 +27,8 @@ class AddressResolverService
 
 		foreach ($checkIns as $checkIn)
 		{
-			$latitude = (float)($checkIn['latitude'] ?? $checkIn['lat'] ?? 0);
-			$longitude = (float)($checkIn['longitude'] ?? $checkIn['lon'] ?? 0);
+			$latitude = (float)($checkIn['latitude'] ?? 0);
+			$longitude = (float)($checkIn['longitude'] ?? 0);
 
 			if (!empty($checkIn['address']) || ($latitude == 0 && $longitude == 0))
 			{
@@ -60,31 +53,9 @@ class AddressResolverService
 			}
 		}
 
-		if (!$added)
+		if ($added)
 		{
-			return;
-		}
-
-		$this->scheduleAgent();
-		$this->tryProcessImmediately();
-	}
-
-	private function tryProcessImmediately(): bool
-	{
-		$connection = Application::getConnection();
-
-		if (!$connection->lock(AddressResolveAgent::QUEUE_LOCK_NAME, 0))
-		{
-			return false;
-		}
-
-		try
-		{
-			return AddressResolveAgent::runOnceLocked();
-		}
-		finally
-		{
-			$connection->unlock(AddressResolveAgent::QUEUE_LOCK_NAME);
+			$this->scheduleAgent();
 		}
 	}
 
@@ -100,19 +71,17 @@ class AddressResolverService
 			],
 		)->Fetch();
 
-		if ($existing)
+		if (!$existing)
 		{
-			return;
+			\CAgent::AddAgent(
+				$agentName,
+				'stafftrack',
+				'N',
+				0,
+				'',
+				'Y',
+				ConvertTimeStamp(time() + self::AGENT_DELAY, 'FULL'),
+			);
 		}
-
-		\CAgent::AddAgent(
-			$agentName,
-			'stafftrack',
-			'N',
-			0,
-			'',
-			'Y',
-			ConvertTimeStamp(time() + self::FALLBACK_AGENT_DELAY, 'FULL'),
-		);
 	}
 }

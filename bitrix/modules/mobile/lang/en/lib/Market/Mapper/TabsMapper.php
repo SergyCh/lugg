@@ -1,3 +1,0 @@
-<?php
-$MESS["MOBILE_MARKET_INSTALLED_TAB_UPDATES"] = "Updates available";
-$MESS["MOBILE_MARKET_LIST_TAB_ALL"] = "All";

@@ -8,7 +8,6 @@ use Bitrix\Tasks\V2\Internal\DI\Container;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\Trait\ConfigTrait;
 use Bitrix\Tasks\V2\Internal\Service\Task\Trait\ParticipantTrait;
 use Bitrix\Tasks\Integration\Pull\PushCommand;
-use Bitrix\Tasks\Integration\Pull\PushParam;
 use Bitrix\Tasks\Integration\Pull\PushService;
 use Bitrix\Tasks\Internals\Log\LogFacade;
 
@@ -47,11 +46,6 @@ class SendPush
 		$lastResult = $resultService->getLastResult($taskId);
 		$isLastResultOpened = $lastResult && $lastResult->isOpen();
 		$isResultRequired = $resultService->isResultRequired($taskId);
-		$requireDeadlineChangeReason =
-			Container::getInstance()
-				->getTaskParameterRepository()
-				->requireDeadlineChangeReason($taskId)
-		;
 
 		$byPassParameters = $this->config->getByPassParameters();
 
@@ -71,7 +65,6 @@ class SendPush
 			'taskHasResult' => $lastResult ? 'Y' : 'N',
 			'taskHasOpenResult' => $isLastResultOpened ? 'Y' : 'N',
 			'updateDate' => strtotime($taskData['CHANGED_DATE'] ?? '') ?: null,
-			'requireDeadlineChangeReason' => $requireDeadlineChangeReason,
 		];
 
 		if (isset($after['STAGE']) || $after['GROUP_ID'] !== $before['GROUP_ID'])
@@ -87,11 +80,6 @@ class SendPush
 			{
 				$params['AFTER']['STAGE_INFO']['id'] = 0;
 			}
-		}
-
-		if ($this->config->isFromAi())
-		{
-			$params[PushParam::FROM_AI] = true;
 		}
 
 		try

@@ -2,6 +2,7 @@
 
 namespace Bitrix\ImMobile\NavigationTab;
 
+use Bitrix\Im\V2\Application\Features;
 use Bitrix\Im\V2\Folder\FolderCollection;
 use Bitrix\Im\V2\Folder\FolderProvider;
 use Bitrix\Im\V2\Folder\System\SystemFolder;
@@ -30,10 +31,7 @@ use Bitrix\Main\ModuleManager;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ORM\Query\Filter\Helper;
-use Bitrix\Im\V2\Chat\CopilotChat;
 use Bitrix\Im\V2\Integration\AI\EngineManager;
-use Bitrix\Im\V2\Integration\AI\GreetingProvider;
-use Bitrix\Im\V2\Integration\AI\SuggestProvider;
 
 class Manager
 {
@@ -86,8 +84,7 @@ class Manager
 
 
 		$encodedParams = '';
-		try
-		{
+		try {
 			$encodedParams = json_encode($params);
 		}
 		catch (\Throwable $error)
@@ -129,18 +126,21 @@ class Manager
 
 	private function getCacheId($additionalString = ''): string
 	{
-		$folders = $this->getFolderCollection();
-		if ($folders->count() > 0)
+		if (Features::get()->isChatFoldersAvailable)
 		{
-			$folderIds = [];
-			foreach ($folders as $folder)
+			$folders = $this->getFolderCollection();
+			if ($folders->count() > 0)
 			{
-				if ($folder->getId() !== null)
+				$folderIds = [];
+				foreach ($folders as $folder)
 				{
-					$folderIds[] = $folder->getId();
+					if ($folder->getId() !== null)
+					{
+						$folderIds[] = $folder->getId();
+					}
 				}
+				return 'chat_tabs_folders_' . hash('sha256', implode(',', $folderIds) . $additionalString);
 			}
-			return 'chat_tabs_folders_' . hash('sha256', implode(',', $folderIds) . $additionalString);
 		}
 
 		// fallback: preset-mode
@@ -177,9 +177,9 @@ class Manager
 	 */
 	private function buildSortedItems(): array
 	{
-		if ($this->context->isGuest)
+		if (!Features::get()->isChatFoldersAvailable)
 		{
-			return $this->getGuestPreset();
+			return $this->getDefaultPresetByContext();
 		}
 
 		$folders = $this->getFolderCollection();
@@ -207,13 +207,6 @@ class Manager
 		return $tabs;
 	}
 
-	private function getGuestPreset(): array
-	{
-		return [
-			$this->createSystemTab('default'),
-		];
-	}
-
 	private function getDefaultPresetByContext(): array
 	{
 		if ($this->isLinesOperator())
@@ -238,7 +231,6 @@ class Manager
 			'openChannel' => new Tab\Channel($folder),
 			'collab'      => new Tab\Collab($folder),
 			'openlines'   => new Tab\OpenLines($this->context, $folder),
-			'vibecodeApp' => new Tab\VibecodeApp($folder),
 			default       => null,
 		};
 	}
@@ -397,26 +389,23 @@ class Manager
 				'IMOL_CHAT_ANSWER_F' => Localize::get(Localize::FILE_LIB_CHAT, "IMOL_CHAT_ANSWER_F"),
 				'AI_ASSISTANT' => $this->getAiAssistantStatusMessages(),
 				'NAVIGATION_TAB_TITLES' => $this->getNavigationTabTitles(),
-				'COPILOT_SUGGESTS' => $this->getCopilotSuggests(),
-				'COPILOT_GREETINGS' => $this->getCopilotGreetings(),
-				'COPILOT_GREETING_WEEK_HOLIDAYS' => $this->getCopilotGreetingWeekHolidays(),
 			],
 			'IS_CLOUD' => $isCloud,
 			'HAS_ACTIVE_CLOUD_STORAGE_BUCKET' => $hasActiveBucket,
 			'IS_BETA_AVAILABLE' => Settings::isBetaAvailable(),
 			'IS_COPILOT_SELECT_MODEL_ENABLED' => Settings::isCopilotSelectModelEnabled(),
 			'IS_CHAT_LOCAL_STORAGE_AVAILABLE' => Settings::isChatLocalStorageAvailable(),
+			'IS_AI_ASSISTANT_MCP_SELECTOR_AVAILABLE' => Settings::isAiAssistantMcpSelectorAvailable(),
 			'IS_MARKDOWN_PARSER_ENABLED' => Settings::isMarkdownParserEnabled(),
 			'IS_OPENLINES_IN_MESSENGER_V2_AVAILABLE' => Settings::isOpenlinesInMessengerV2Available(),
+			'IS_RECENT_FILTER_AVAILABLE' => Settings::isRecentFilterAvailable(),
+			'IS_EXTERNAL_CHAT_MESSAGE_FORWARDING_AVAILABLE' => Settings::isExternalChatMessageForwardingAvailable(),
 			'IS_TASKS_RECENT_LIST_AVAILABLE' => Settings::isTasksRecentListAvailable(),
-			'IS_MARKET_AVAILABLE' => Settings::isMarketAvailable(),
-			'IS_VIBECODE_BUTTON_AVAILABLE' => Settings::isVibecodeButtonAvailable(),
-			'IS_VIBECODE_RECENT_ACTION_AVAILABLE' => Settings::isVibecodeRecentActionAvailable(),
-			'IS_VIBECODE_NEW_APPS_BADGE_AVAILABLE' => Settings::isVibecodeNewAppsBadgeAvailable(),
-			'IS_VIBECODE_APP_CHAT_SEND_PERMISSION_AVAILABLE' => Settings::isVibecodeAppChatSendPermissionAvailable(),
+			'IS_COPILOT_MCP_BUTTON_AVAILABLE' => Settings::isCopilotMCPButtonAvailable(),
+			'IS_SEARCH_MODE_BUTTON_AVAILABLE' => Settings::isSearchModeAvailable(),
+			'IS_AGENT_BUTTON_AVAILABLE' => Settings::isAgentButtonAvailable(),
 			'IS_AUTO_TASKS_ENABLED' => Settings::isAutoTaskEnabled(),
 			'IS_AUTO_TASKS_UI_AVAILABLE' => Settings::isAutoTaskUIAvailable(),
-			'IS_VIDEO_NOTE_PLAYBACK_RATE_AVAILABLE' => Settings::isVideoNotePlaybackRateAvailable(),
 			'SMILE_LAST_UPDATE_DATE' => CSmile::getLastUpdate()->format(DateTimeInterface::ATOM),
 			'CAN_USE_TELEPHONY' => Loader::includeModule('voximplant') && \Bitrix\Voximplant\Security\Helper::canCurrentUserPerformCalls(),
 			'FIRST_TAB_ID' => $firstTabId,
@@ -428,13 +417,10 @@ class Manager
 				'id' => User::getCurrent()?->getId() ?? 0,
 				'type' => User::getCurrent()?->getType()?->value ?? 'user',
 			],
-			'REQUEST_GUEST_NAME' => $this->context->requestGuestName,
-			'GUEST_CODE' => $this->context->guestCode,
 			'PERMISSIONS' => $permissions,
 			'MULTIPLE_ACTION_MESSAGE_LIMIT' => Settings::getMultipleActionMessageLimit(),
 			'CALL_SERVER_MAX_USERS' => $this->getCallServerMaxUsers(),
 			'SERVICE_HEALTH_URL' => $this->getServiceHealthUrl(),
-			'VIDEO_CALLS_TERMS_URL' => $this->getVideoCallsTermsUrl(),
 			'AI_SETTINGS' => [
 				'MAX_TRANSCRIBABLE_FILE_SIZE' => $this->getMaxTranscribableFileSize(),
 			],
@@ -442,33 +428,13 @@ class Manager
 			'COPILOT_DATA' => $copilot,
 			'COPILOT_AVAILABLE_ENGINES' => $this->getAvailableEngines(),
 			'COPILOT_BOT_NAME' => $this->getCopilotBotName(),
-			'COPILOT_AGENT_NAME' => $this->getCopilotAgentName(),
-			'COPILOT_FILE_UPLOAD_POLICY' => $this->getCopilotFileUploadPolicy(),
 		];
-	}
-
-	private function getCopilotFileUploadPolicy(): ?array
-	{
-		if (!Loader::includeModule('im'))
-		{
-			return null;
-		}
-
-		return CopilotChat::getFileUploadPolicyPublicData();
 	}
 
 	private function getFolderCollection(): FolderCollection
 	{
 		if ($this->folderCollectionCache !== null)
 		{
-			return $this->folderCollectionCache;
-		}
-
-		// guests never see folder tabs; skip folder bootstrap (ensureSystemFolders) for them
-		if ($this->context->isGuest)
-		{
-			$this->folderCollectionCache = new FolderCollection();
-
 			return $this->folderCollectionCache;
 		}
 
@@ -484,6 +450,11 @@ class Manager
 
 	private function getStartupFolderList(): array
 	{
+		if (!Features::get()->isChatFoldersAvailable)
+		{
+			return [];
+		}
+
 		return $this->getFolderCollection()->toRestFormat();
 	}
 
@@ -576,20 +547,6 @@ class Manager
 		return $baseUrl . $license->getRegion();
 	}
 
-	private function getVideoCallsTermsUrl(): string
-	{
-		$license = Application::getInstance()->getLicense();
-
-		return match ($license->getRegion()) {
-			'ru' => 'https://www.bitrix24.ru/about/terms_of_use_videocalls.php',
-			'kz' => 'https://www.bitrix24.kz/about/terms_of_use_videocalls.php',
-			'by' => 'https://www.bitrix24.by/about/terms-of-use-videocalls.php',
-			default => $license->isCis()
-				? 'https://www.bitrix24.kz/about/terms_of_use_videocalls.php'
-				: 'https://www.bitrix24.com/terms/terms-of-use-videocalls.php',
-		};
-	}
-
 	private function getMaxTranscribableFileSize(): int
 	{
 		if (!Loader::includeModule('im'))
@@ -602,7 +559,7 @@ class Manager
 
 	private function canUseAudioPanel(): bool
 	{
-		return Mobile\Config\Feature::isEnabled(Mobile\Feature\AudioPlayerV2Feature::class);
+		return Option::get('im', 'can_use_audio_panel', 'N') !== 'N';
 	}
 
 	private function getNavigationTabTitles(): array
@@ -627,36 +584,6 @@ class Manager
 		}
 
 		return StatusMessageProvider::get(Platform::MOBILE);
-	}
-
-	private function getCopilotSuggests(): array
-	{
-		if (!Loader::includeModule('im'))
-		{
-			return [];
-		}
-
-		return SuggestProvider::getList();
-	}
-
-	private function getCopilotGreetings(): array
-	{
-		if (!Loader::includeModule('im'))
-		{
-			return [];
-		}
-
-		return GreetingProvider::getList();
-	}
-
-	private function getCopilotGreetingWeekHolidays(): array
-	{
-		if (!Loader::includeModule('im'))
-		{
-			return [];
-		}
-
-		return GreetingProvider::getWeekHolidays();
 	}
 
 	private function getCopilotData(): ?array
@@ -690,15 +617,5 @@ class Manager
 		}
 
 		return CopilotNameResolver::getInstance()->getName();
-	}
-
-	private function getCopilotAgentName(): string
-	{
-		if (!Loader::includeModule('im'))
-		{
-			return '';
-		}
-
-		return CopilotNameResolver::getInstance()->getAgentName();
 	}
 }

@@ -54,9 +54,9 @@ class DocumentButton extends Button
 
 	protected function listExtensions(): array
 	{
-		return array_merge(parent::listExtensions(), [
+		return [
 			'documentpreview',
-		]);
+		];
 	}
 
 	protected function renderJavascript(): string

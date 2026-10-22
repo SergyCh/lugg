@@ -1,12 +1,10 @@
 import {Type} from 'main.core'
 import {DesktopApi} from 'im.v2.lib.desktop-api';
 import {Logger} from './logger'
-import { CallType, CallEvent, CallState, RoomType } from './types';
-import { getPrimary } from './engine-registry';
+import {CallType, CallEvent, CallState, CallEngine, Provider} from './engine'
 import {Hardware} from '../call_hardware';
-import { getLogMessage, getTimeForLog, isConsoleLogsEnabled } from '../log-helpers';
+import Util from '../util'
 import { CallCommonRecordState, CallCommonRecordType } from '../call_common_record';
-import { ReconnectHistory as ReconnectHistoryClass } from 'call.lib.reconnect-history';
 
 /**
  * Abstract call class
@@ -41,13 +39,10 @@ export class AbstractCall
 		this.direction = params.direction;
 		this.scheme = params.scheme;
 		this.type = BX.prop.getInteger(params, "type", CallType.Instant); // @see {BX.Call.Type}
-		this.roomType = BX.prop.getInteger(params, 'roomType', RoomType.Small);
 		this.state = BX.prop.getString(params, "state", CallState.Idle);
-		this.isReconnecting = false;
-		this.reconnectHistory = new ReconnectHistoryClass();
 
 		this.ready = false;
-		this.userId = getPrimary().getCurrentUserId();
+		this.userId = CallEngine.getCurrentUserId();
 		this.userData = Type.isPlainObject(params.userData) ? params.userData : {};
 
 		this.initiatorId = params.initiatorId || '';
@@ -129,9 +124,9 @@ export class AbstractCall
 		}
 
 		this.logToken = logToken;
-		if (getPrimary().getLogService() && this.logToken)
+		if (CallEngine.getLogService() && this.logToken)
 		{
-			this.logger = new Logger(getPrimary().getLogService(), this.logToken);
+			this.logger = new Logger(CallEngine.getLogService(), this.logToken);
 		}
 	}
 
@@ -209,11 +204,6 @@ export class AbstractCall
 		this.localStreams[tag] = mediaStream;
 	};
 
-	get reconnectionInfo()
-	{
-		return this.reconnectHistory.getHistory();
-	}
-
 	isAnyoneParticipating()
 	{
 		throw new Error("isAnyoneParticipating should be implemented");
@@ -251,15 +241,15 @@ export class AbstractCall
 
 	log()
 	{
-		let text = getLogMessage.apply(null, arguments);
+		let text = Util.getLogMessage.apply(null, arguments);
 
 		if (DesktopApi.isDesktop())
 		{
 			DesktopApi.writeToLogFile(BX.message('USER_ID') + '.video.log', text.substr(3));
 		}
-		if ((getPrimary()?.debugFlag || isConsoleLogsEnabled()) && console)
+		if ((CallEngine.debugFlag || Util.isConsoleLogsEnabled()) && console)
 		{
-			let a = ['Call log [' + getTimeForLog() + ']: '];
+			let a = ['Call log [' + Util.getTimeForLog() + ']: '];
 			console.warn.apply(this, a.concat(Array.prototype.slice.call(arguments)));
 		}
 		if (this.logger)
@@ -298,7 +288,7 @@ export class AbstractCall
 		{
 			case CallCommonRecordState.Started:
 			{
-				if (![CallCommonRecordState.Stopped, CallCommonRecordState.Destroyed].includes(state))
+				if (!Util.isCommonRecordStateInactive(state))
 				{
 					return false;
 				}

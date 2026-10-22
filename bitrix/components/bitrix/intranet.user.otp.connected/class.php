@@ -6,10 +6,8 @@ if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true)
 use Bitrix\Intranet\Entity\Type\Phone;
 use Bitrix\Intranet\Internal\Access\Otp\UserPermission;
 use Bitrix\Intranet\Internal\Enum\Otp\PromoteMode;
-use Bitrix\Intranet\Internal\Integration\Main\VerifyEmailService;
 use Bitrix\Intranet\Internal\Integration\Main\OtpSigner;
 use Bitrix\Intranet\Internal\Integration\Main\VerifyPhoneService;
-use Bitrix\Intranet\Internal\Repository\BackupEmailConfirmationRepository;
 use Bitrix\Intranet\Internal\Integration\Security\OtpSettings;
 use Bitrix\Intranet\Internal\Integration\Security\PersonalOtp;
 use Bitrix\Intranet\Internal\Service\Otp\MobilePush;
@@ -19,7 +17,6 @@ use Bitrix\Intranet\Repository\UserRepository;
 use Bitrix\Main\PhoneNumber\Format;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Loader;
-use Bitrix\Main\Config\Option;
 use Bitrix\Security\Mfa\OtpType;
 
 Loc::loadMessages(__FILE__);
@@ -76,7 +73,6 @@ class CSecurityUserOtpConnected extends CBitrixComponent
 		}
 
 		$verifyPhone = new VerifyPhoneService($user);
-		$verifyEmail = new VerifyEmailService($user, new BackupEmailConfirmationRepository());
 		$personalOtp = new PersonalOtp($user);
 		$mobilePush = PersonalMobilePush::createByUser($user);
 
@@ -104,15 +100,13 @@ class CSecurityUserOtpConnected extends CBitrixComponent
 		$this->arResult["OTP"]["IS_EXIST"] = $personalOtp->isInitialized();
 		$this->arResult["OTP"]["TYPE"] = $personalOtp->getType();
 		$this->arResult["OTP"]["DEVICE_INFO"] = $mobilePush->getDeviceInfo();
-		$this->arResult['OTP']['HAS_CONNECTED_PUSH_DEVICE'] = $personalOtp->hasConnectedPushDevice();
 		$this->arResult["OTP"]["ARE_RECOVERY_CODES_ENABLED"] = $otpSettings->isRecoveredCodesEnabled();
 		$this->arResult["OTP"]["CAN_USE_RECOVERED_CODES"] = $personalOtp->isActivated()
 			&& $otpSettings->isRecoveredCodesEnabled()
 			&& $user->isCurrent();
-		$otpConfig = $personalOtp->getOtpConfig();
 		if ($canEditOtp)
 		{
-			$this->arResult['OTP']['PUSH_OTP_CONFIG'] = $otpConfig;
+			$this->arResult['OTP']['PUSH_OTP_CONFIG'] = $personalOtp->getOtpConfig();
 		}
 		elseif ($canDeactivateOtp)
 		{
@@ -127,21 +121,13 @@ class CSecurityUserOtpConnected extends CBitrixComponent
 		$authPhone = new Phone($user->getAuthPhoneNumber() ?? '');
 		$this->arResult['OTP']['PHONE_NUMBER'] = $authPhone->format(Format::INTERNATIONAL);
 		$this->arResult['OTP']['PHONE_NUMBER_CONFIRMED'] = $verifyPhone->isConfirmed($authPhone);
-		$this->arResult['OTP']['EMAIL'] = $otpConfig['email'] ?? '';
-		$this->arResult['PROVIDE_EMAIL_OTP'] = $verifyEmail->canSendEmail();
 		$this->arResult['PROVIDE_SMS_OTP'] = $verifyPhone->canSendSms();
-		$this->arResult['OTP']['CAN_SKIP_DEVICE_CONNECT'] = $user->isCurrent()
-			&& $canEditOtp
-			&& !$personalOtp->isInitialized()
-			&& Option::get('intranet', 'allow_skip_device_connect', 'Y') === 'Y'
-			&& \Bitrix\Security\Mfa\Otp::isPushPossible()
-			&& ($verifyPhone->canSendSms() || $verifyEmail->canSendEmail());
 
 		$dateDeactivate = $personalOtp->getDeactivateUntil();
 		$this->arResult["OTP"]["NUM_LEFT_DAYS"] = $dateDeactivate
 			? FormatDate('ddiff', time()-60*60*24,  MakeTimeStamp($dateDeactivate) - 1)
 			: '';
-		$this->arResult["OTP"]["DAY_LIST"] = (new DayListProvider())->getList($user);
+		$this->arResult["OTP"]["DAY_LIST"] = (new DayListProvider())->getList();
 
 		if ($personalOtp->isPushType() && $personalOtp->isActivated())
 		{

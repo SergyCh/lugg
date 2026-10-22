@@ -37,8 +37,6 @@ export class CompactEventForm extends EventEmitter
 	CHECK_CHANGES_DELAY = 500;
 	RELOAD_DATA_DELAY = 500;
 	excludedUsers = [];
-	meetingStatusRequestInProgress = false;
-	meetingStatusRequestSeq = 0;
 
 	constructor(options = {})
 	{
@@ -68,8 +66,6 @@ export class CompactEventForm extends EventEmitter
 		this.setMode(mode);
 
 		this.state = this.STATE.READY;
-		this.meetingStatusRequestInProgress = false;
-		this.meetingStatusRequestSeq++;
 
 		this.popupId = `compact-event-form-${Math.round(Math.random() * 100_000)}`;
 
@@ -78,7 +74,6 @@ export class CompactEventForm extends EventEmitter
 			this.popup.destroy();
 		}
 		this.popup = this.getPopup(params);
-		Dom.attr(this.popup.popupContainer, 'data-testid', 'calendar-compact-form-popup');
 
 		// Small hack to use transparent titlebar to drag&drop popup
 		Dom.addClass(this.popup.titleBar, 'calendar-add-popup-titlebar');
@@ -102,7 +97,7 @@ export class CompactEventForm extends EventEmitter
 			this.sendOpenViewCardAnalytics();
 		}
 
-		return this.prepareData()
+		this.prepareData()
 			.then(() => {
 				if (this.isLocationMode())
 				{
@@ -146,12 +141,6 @@ export class CompactEventForm extends EventEmitter
 				{
 					this.userPlannerSelector.checkBusyTime();
 				}
-			})
-			.catch((error) => {
-				console.error('Calendar. CompactEventForm: the form could not be opened', error);
-				this.abortWithoutConfirm();
-
-				throw error;
 			});
 	}
 
@@ -210,9 +199,9 @@ export class CompactEventForm extends EventEmitter
 
 		if (
 			this.getMode() === CompactEventForm.EDIT_MODE
-			&& !fromPopup
-			&& this.checkDataBeforeCloseMode
 			&& this.formDataChanged()
+			&& this.checkDataBeforeCloseMode
+			&& !fromPopup
 		)
 		{
 			if (this.checkTopSlider())
@@ -231,8 +220,6 @@ export class CompactEventForm extends EventEmitter
 
 			return;
 		}
-
-		const wasShown = this.isShown();
 
 		this.displayed = false;
 		this.emit('onClose');
@@ -255,22 +242,12 @@ export class CompactEventForm extends EventEmitter
 			Location.setCurrentCapacity(0);
 		}
 		Util.clearPlannerWatches();
-
-		if (wasShown)
-		{
-			Util.closeAllPopups();
-		}
-	}
-
-	// `fromPopup` skips the unsaved changes confirmation: a form that never opened has nothing to confirm
-	abortWithoutConfirm()
-	{
-		this.close(true, true);
+		Util.closeAllPopups();
 	}
 
 	getPopupContentCalendar()
 	{
-		this.DOM.wrap = Tag.render`<div class="calendar-add-popup-wrap" data-testid="calendar-compact-form">
+		this.DOM.wrap = Tag.render`<div class="calendar-add-popup-wrap">
 			${this.DOM.titleOuterWrap = Tag.render`
 			<div class="calendar-field-container calendar-field-container-string-select">
 				<div class="calendar-field-block">
@@ -306,7 +283,7 @@ export class CompactEventForm extends EventEmitter
 
 	getPopupContentLocation()
 	{
-		this.DOM.wrap = Tag.render`<div class="calendar-add-popup-wrap" data-testid="calendar-compact-form">
+		this.DOM.wrap = Tag.render`<div class="calendar-add-popup-wrap">
 			${this.DOM.titleOuterWrap = Tag.render`
 			<div class="calendar-field-container calendar-field-container-string-select">
 				<div class="calendar-field-block">
@@ -457,7 +434,6 @@ export class CompactEventForm extends EventEmitter
 		const openButton = new BX.UI.Button({
 			className: `ui-btn ${className}`,
 			text: Loc.getMessage('CALENDAR_EVENT_DO_OPEN'),
-			dataset: { testid: 'calendar-compact-form-open-btn' },
 			events: {
 				click: () => {
 					this.checkDataBeforeCloseMode = false;
@@ -483,7 +459,6 @@ export class CompactEventForm extends EventEmitter
 	{
 		return new BX.UI.Button({
 			text: Loc.getMessage('CALENDAR_EVENT_DO_EDIT'),
-			dataset: { testid: 'calendar-compact-form-edit-btn' },
 			className: 'ui-btn ui-btn-link',
 			events: {
 				click: this.editEntryInSlider.bind(this),
@@ -497,7 +472,6 @@ export class CompactEventForm extends EventEmitter
 		const saveButton = new BX.UI.Button({
 			name: 'save',
 			text: Loc.getMessage(messageCode),
-			dataset: { testid: 'calendar-compact-form-save-btn' },
 			className: 'ui-btn ui-btn-primary',
 			events: {
 				click: () => {
@@ -515,7 +489,6 @@ export class CompactEventForm extends EventEmitter
 	{
 		return new BX.UI.Button({
 			text: Loc.getMessage('CALENDAR_EVENT_DO_DELETE'),
-			dataset: { testid: 'calendar-compact-form-delete-btn' },
 			className: 'ui-btn ui-btn-link',
 			events: {
 				click: () => {
@@ -539,7 +512,6 @@ export class CompactEventForm extends EventEmitter
 	{
 		const closeButton = new BX.UI.Button({
 			text: Loc.getMessage('CALENDAR_EVENT_DO_CANCEL'),
-			dataset: { testid: 'calendar-compact-form-cancel-btn' },
 			className: 'ui-btn ui-btn-link',
 			events: {
 				click: () => {
@@ -572,7 +544,6 @@ export class CompactEventForm extends EventEmitter
 	{
 		const fullFormButton = new BX.UI.Button({
 			text: Loc.getMessage('CALENDAR_EVENT_FULL_FORM'),
-			dataset: { testid: 'calendar-compact-form-full-form-btn' },
 			className: 'ui-btn calendar-full-form-btn',
 			events: {
 				click: this.editEntryInSlider.bind(this),
@@ -587,7 +558,6 @@ export class CompactEventForm extends EventEmitter
 	{
 		return new BX.UI.Button({
 			text: Loc.getMessage('CALENDAR_EVENT_DO_DOWNLOAD_ICS'),
-			dataset: { testid: 'calendar-compact-form-download-ics-btn' },
 			className: 'ui-btn ui-btn-link',
 			events: {
 				click: () => EntryManager.downloadIcs(this.getCurrentEntry().id),
@@ -606,19 +576,16 @@ export class CompactEventForm extends EventEmitter
 		const acceptButton = new BX.UI.Button({
 			className: `ui-btn ${className}`,
 			text: Loc.getMessage('EC_DESIDE_BUT_Y'),
-			dataset: { testid: 'calendar-compact-form-accept-btn' },
 			events: {
 				click: () => {
-					this.changeMeetingStatus('Y', {
-						beforeRequest: () => {
-							if (!this.entry.isRecursive())
-							{
-								this.entry.setCurrentStatus('Y');
-								this.setFormValues();
-							}
-						},
-						onSuccess: () => this.refreshMeetingStatus(),
-					});
+					if (!this.entry.isRecursive())
+					{
+						this.entry.setCurrentStatus('Y');
+						this.setFormValues();
+					}
+
+					EntryManager.setMeetingStatus(this.entry, 'Y')
+						.then(this.refreshMeetingStatus.bind(this));
 				},
 			},
 		});
@@ -632,16 +599,13 @@ export class CompactEventForm extends EventEmitter
 		const declineButton = new BX.UI.Button({
 			className: 'ui-btn ui-btn-link',
 			text: Loc.getMessage('EC_DESIDE_BUT_N'),
-			dataset: { testid: 'calendar-compact-form-decline-btn' },
 			events: {
 				click: () => {
-					this.changeMeetingStatus('N', {
-						onSuccess: () => {
-							if (this.isShown())
-							{
-								this.close();
-							}
-						},
+					EntryManager.setMeetingStatus(this.entry, 'N').then(() => {
+						if (this.isShown())
+						{
+							this.close();
+						}
 					});
 				},
 			},
@@ -651,37 +615,6 @@ export class CompactEventForm extends EventEmitter
 		return declineButton;
 	}
 
-	changeMeetingStatus(status, { beforeRequest, onSuccess } = {})
-	{
-		if (this.meetingStatusRequestInProgress)
-		{
-			return;
-		}
-
-		this.meetingStatusRequestInProgress = true;
-		const requestId = this.meetingStatusRequestSeq;
-
-		if (Type.isFunction(beforeRequest))
-		{
-			beforeRequest();
-		}
-
-		EntryManager.setMeetingStatus(this.entry, status)
-			.then(() => {
-				if (requestId === this.meetingStatusRequestSeq && Type.isFunction(onSuccess))
-				{
-					onSuccess();
-				}
-			})
-			.catch(() => {})
-			.finally(() => {
-				if (requestId === this.meetingStatusRequestSeq)
-				{
-					this.meetingStatusRequestInProgress = false;
-				}
-			});
-	}
-
 	getOpenParentButton()
 	{
 		const className = this.entry.isInvited() ? 'ui-btn-link' : 'ui-btn-primary';
@@ -689,7 +622,6 @@ export class CompactEventForm extends EventEmitter
 		return new BX.UI.Button({
 			className: `ui-btn ${className}`,
 			text: Loc.getMessage('CALENDAR_EVENT_DO_OPEN_PARENT'),
-			dataset: { testid: 'calendar-compact-form-open-parent-btn' },
 			events: {
 				click: () => {
 					this.checkDataBeforeCloseMode = false;
@@ -712,7 +644,6 @@ export class CompactEventForm extends EventEmitter
 		return new BX.UI.Button({
 			name: 'release',
 			text: Loc.getMessage('CALENDAR_EVENT_DO_RELEASE'),
-			dataset: { testid: 'calendar-compact-form-release-location-btn' },
 			className: 'ui-btn ui-btn-light-border',
 			events: {
 				click: () => {
@@ -729,7 +660,6 @@ export class CompactEventForm extends EventEmitter
 
 		const moreButton = new BX.UI.Button({
 			text: Loc.getMessage('CALENDAR_EVENT_DO_MORE'),
-			dataset: { testid: 'calendar-compact-form-more-btn' },
 			className: 'ui-btn ui-btn-light-border ui-btn-dropdown',
 			events: {
 				click: () => {
@@ -827,15 +757,14 @@ export class CompactEventForm extends EventEmitter
 		}
 	}
 
-	// EntryManager opens the form and never reads the result, so the failure stops here after being logged
 	showInEditMode(params = {})
 	{
-		return this.show(CompactEventForm.EDIT_MODE, params).catch(() => {});
+		return this.show(CompactEventForm.EDIT_MODE, params);
 	}
 
 	showInViewMode(params = {})
 	{
-		return this.show(CompactEventForm.VIEW_MODE, params).catch(() => {});
+		return this.show(CompactEventForm.VIEW_MODE, params);
 	}
 
 	isLocationMode()
@@ -966,10 +895,8 @@ export class CompactEventForm extends EventEmitter
 		// Location
 		if (
 			!excludes.includes('location')
-			&& !Location.isSameLocation(
-				entry.getLocation(),
-				this.locationSelector.getTextValue(),
-			)
+			&& this.locationSelector.getTextLocation(Location.parseStringValue(entry.getLocation()))
+			!==	this.locationSelector.getTextLocation(Location.parseStringValue(this.locationSelector.getTextValue()))
 		)
 		{
 			fields.push('location');
@@ -1067,8 +994,6 @@ export class CompactEventForm extends EventEmitter
 
 		this.plannerFeatureEnabled = Boolean(params.plannerFeatureEnabled);
 
-		this.eventType = params.eventType || null;
-
 		this.setSections(params.sections, params.trackingUserList);
 	}
 
@@ -1087,33 +1012,29 @@ export class CompactEventForm extends EventEmitter
 
 	prepareData(params = {})
 	{
-		return new Promise((resolve, reject) => {
+		return new Promise((resolve) => {
 			const section = this.getCurrentSection();
 			if (section && section.canDo)
 			{
 				resolve();
-
-				return;
 			}
-
-			this.BX.ajax.runAction('calendar.api.calendarajax.getCompactFormData', {
-				data: {
-					entryId: this.entry.id,
-					loadSectionId: this.entry.sectionId,
-				},
-			}).then((response) => {
-				if (response && response.data && response.data.section)
-				{
-					// todo: refactor this part to new Section entities
-					this.sections.push(new window.BXEventCalendar.Section(Util.getCalendarContext(), response.data.section));
-					this.setSections(this.sections);
-					resolve();
-
-					return;
-				}
-
-				reject(new Error('CompactEventForm: no calendar section is available'));
-			}).catch(reject);
+			else
+			{
+				this.BX.ajax.runAction('calendar.api.calendarajax.getCompactFormData', {
+					data: {
+						entryId: this.entry.id,
+						loadSectionId: this.entry.sectionId,
+					},
+				}).then((response) => {
+					if (response && response.data && response.data.section)
+					{
+						// todo: refactor this part to new Section entities
+						this.sections.push(new window.BXEventCalendar.Section(Util.getCalendarContext(), response.data.section));
+						this.setSections(this.sections);
+						resolve();
+					}
+				});
+			}
 		});
 	}
 
@@ -1145,7 +1066,6 @@ export class CompactEventForm extends EventEmitter
 				value=""
 				placeholder="${Loc.getMessage('EC_ENTRY_NAME')}"
 				type="text"
-				data-testid="calendar-compact-form-title-input"
 			/>
 		`;
 
@@ -1216,7 +1136,6 @@ export class CompactEventForm extends EventEmitter
 				placeholder="${Loc.getMessage('EC_ENTRY_NAME')}"
 				type="text"
 				readonly
-				data-testid="calendar-compact-form-title-input"
 			/>
 		`;
 
@@ -1278,12 +1197,7 @@ export class CompactEventForm extends EventEmitter
 
 	getColorControl()
 	{
-		this.DOM.colorSelect = Tag.render`
-			<div
-				class="calendar-field calendar-field-select calendar-field-tiny"
-				data-testid="calendar-compact-form-color-selector"
-			></div>
-		`;
+		this.DOM.colorSelect = Tag.render`<div class="calendar-field calendar-field-select calendar-field-tiny"></div>`;
 		this.colorSelector = new ColorSelector({
 			wrap: this.DOM.colorSelect,
 			mode: 'selector',
@@ -1318,12 +1232,7 @@ export class CompactEventForm extends EventEmitter
 
 	getColorControlsLocationView()
 	{
-		this.DOM.colorSelect = Tag.render`
-			<div
-				class="calendar-field calendar-field-select calendar-colorpicker-readonly calendar-field-tiny"
-				data-testid="calendar-compact-form-color-selector"
-			></div>
-		`;
+		this.DOM.colorSelect = Tag.render`<div class="calendar-field calendar-field-select calendar-colorpicker-readonly calendar-field-tiny"></div>`;
 		this.colorSelector = new ColorSelector({
 			wrap: this.DOM.colorSelect,
 			mode: 'view',
@@ -1334,11 +1243,7 @@ export class CompactEventForm extends EventEmitter
 
 	getSectionControl(mode)
 	{
-		const currentSection = this.getCurrentSection();
-
-		this.DOM.sectionSelectWrap = Tag.render`
-			<div class="calendar-field-choice-calendar" data-testid="calendar-compact-form-section-selector"></div>
-		`;
+		this.DOM.sectionSelectWrap = Tag.render`<div class="calendar-field-choice-calendar"></div>`;
 		this.sectionSelector = new SectionSelector({
 			outerWrap: this.DOM.sectionSelectWrap,
 			defaultCalendarType: this.type,
@@ -1354,8 +1259,7 @@ export class CompactEventForm extends EventEmitter
 				userId: this.userId,
 				trackingUsersList: this.trackingUsersList,
 				isCollabUser: this.isCollabUser,
-				isCollabContext: currentSection ? currentSection.isCollab() : false,
-				isNewProjectsOn: Util.getCalendarContext()?.util?.config?.isNewProjectsOn,
+				isCollabContext: this.getCurrentSection().isCollab(),
 			}),
 			mode,
 			zIndex: this.zIndex,
@@ -1392,12 +1296,7 @@ export class CompactEventForm extends EventEmitter
 
 	getDateTimeControl()
 	{
-		this.DOM.dateTimeWrap = Tag.render`
-			<div
-				class="calendar-field-container calendar-field-container-datetime"
-				data-testid="calendar-compact-form-datetime"
-			></div>
-		`;
+		this.DOM.dateTimeWrap = Tag.render`<div class="calendar-field-container calendar-field-container-datetime"></div>`;
 
 		this.dateTimeControl = new DateTimeControl(null, {
 			showTimezone: false,
@@ -1465,14 +1364,14 @@ export class CompactEventForm extends EventEmitter
 				<div class="calendar-field-block">
 					<div class="calendar-members-selected">
 						<span class="calendar-attendees-label"></span>
-						<span class="calendar-attendees-list" data-testid="calendar-compact-form-attendees"></span>
+						<span class="calendar-attendees-list"></span>
 						<span class="calendar-members-more">${Loc.getMessage('EC_ATTENDEES_MORE')}</span>
-						<span class="calendar-members-change-link" data-testid="calendar-compact-form-attendees-change-link">${Loc.getMessage('EC_SEC_SLIDER_CHANGE')}</span>
+						<span class="calendar-members-change-link">${Loc.getMessage('EC_SEC_SLIDER_CHANGE')}</span>
 					</div>
 				</div>`}
 				<span class="calendar-videocall-wrap calendar-videocall-hidden"></span>
 				${this.DOM.informWrap = Tag.render`
-				<div class="calendar-field-container-inform" data-testid="calendar-compact-form-notify-toggle">
+				<div class="calendar-field-container-inform">
 					<span class="calendar-field-container-inform-text">${Loc.getMessage('EC_NOTIFY_OPTION')}</span>
 				</div>`}
 			</div>
@@ -1539,9 +1438,7 @@ export class CompactEventForm extends EventEmitter
 
 	getLocationControl()
 	{
-		this.DOM.locationWrap = Tag.render`
-			<div class="calendar-field-place" data-testid="calendar-compact-form-location"></div>
-		`;
+		this.DOM.locationWrap = Tag.render`<div class="calendar-field-place"></div>`;
 
 		this.locationSelector = new Location(
 			{
@@ -1572,7 +1469,7 @@ export class CompactEventForm extends EventEmitter
 
 		const locationName = this.locationSelector.getTextLocation(Location.parseStringValue(this.entry.getLocation()));
 		this.DOM.editLocationInFullForm = Tag.render`
-			<div class="calendar-field-place-link" data-testid="calendar-compact-form-location-link">
+			<div class="calendar-field-place-link">
 				<span class="calendar-text-link">
 					${BX.util.htmlspecialchars(locationName) || Loc.getMessage('EC_REMIND1_ADD')}
 				</span>
@@ -1601,9 +1498,7 @@ export class CompactEventForm extends EventEmitter
 	createRemindersControl()
 	{
 		this.reminderValues = [];
-		this.DOM.remindersWrap = Tag.render`
-			<div class="calendar-text" data-testid="calendar-compact-form-reminders"></div>
-		`;
+		this.DOM.remindersWrap = Tag.render`<div class="calendar-text"></div>`;
 		this.remindersControl = new Reminder({
 			wrap: this.DOM.remindersWrap,
 			zIndex: this.zIndex,
@@ -1682,7 +1577,6 @@ export class CompactEventForm extends EventEmitter
 	canDo(action)
 	{
 		const section = this.getCurrentSection();
-		const sectionCanDo = (operation) => Boolean(section) && section.canDo(operation);
 
 		if (action === 'edit' || action === 'delete')
 		{
@@ -1701,7 +1595,7 @@ export class CompactEventForm extends EventEmitter
 				return false;
 			}
 
-			return sectionCanDo('edit');
+			return section.canDo('edit');
 		}
 
 		if (action === 'view')
@@ -1711,7 +1605,7 @@ export class CompactEventForm extends EventEmitter
 				return this.entry.permissions.view_time === true;
 			}
 
-			return sectionCanDo('view_time');
+			return section.canDo('view_time');
 		}
 
 		if (action === 'viewFull')
@@ -1721,12 +1615,12 @@ export class CompactEventForm extends EventEmitter
 				return this.entry.permissions.view_full === true;
 			}
 
-			return sectionCanDo('view_full');
+			return section.canDo('view_full');
 		}
 
 		if (action === 'release')
 		{
-			return sectionCanDo('access');
+			return section.canDo('access');
 		}
 
 		const isInvitedOrRejected = ['Q', 'N'].includes(this.entry.getCurrentStatus());
@@ -1781,13 +1675,13 @@ export class CompactEventForm extends EventEmitter
 		}
 
 		// Color
-		this.colorSelector.setValue(entry.getColor() || (section ? section.color : null), false);
+		this.colorSelector.setValue(entry.getColor() || section.color, false);
 		this.colorSelector.setViewMode(readOnly && this.entry.getCurrentStatus() === false);
 
 		// Section
 		this.sectionValue = this.getCurrentSectionId();
 		this.sectionSelector.updateValue();
-		if (((section && this.isSyncSection(section)) || entry.isSharingEvent()) && entry.id)
+		if ((this.isSyncSection(section) || entry.isSharingEvent()) && entry.id)
 		{
 			this.sectionSelector.setViewMode(true);
 		}
@@ -1975,13 +1869,12 @@ export class CompactEventForm extends EventEmitter
 		}
 		else
 		{
-			const sectionPrefix = section ? `${section.name}: ` : '';
-			name = `${sectionPrefix}${BX.util.htmlspecialchars(entry.getName())}`;
+			name = `${section.name}: ${BX.util.htmlspecialchars(entry.getName())}`;
 		}
 		this.setEventNameInputValue(name);
 
 		// Color
-		this.colorSelector.setValue(entry.getColor() || (section ? section.color : null), false);
+		this.colorSelector.setValue(entry.getColor() || section.color, false);
 		this.colorSelector.setViewMode(!readOnly);
 
 		// Section
@@ -2098,7 +1991,6 @@ export class CompactEventForm extends EventEmitter
 			hide_guests: this.userPlannerSelector.hideGuests ? 'Y' : 'N',
 			requestUid: BX.Calendar.Util.registerRequestId(),
 			private_event: entry.isPrivate() ? 'Y' : 'N',
-			event_type: this.eventType || '',
 		};
 
 		let checkCurrentUsersAccessibility = !entry.id || this.checkCurrentUsersAccessibility();
@@ -2142,11 +2034,9 @@ export class CompactEventForm extends EventEmitter
 			data.current_date_from = Util.formatDate(entry.from);
 		}
 
-		const sectionColor = this.getCurrentSection()?.color;
-		const selectedColor = this.colorSelector.getValue();
-		if (selectedColor && selectedColor.toLowerCase() !== sectionColor?.toLowerCase())
+		if (this.getCurrentSection().color.toLowerCase() !== this.colorSelector.getValue().toLowerCase())
 		{
-			data.color = selectedColor;
+			data.color = this.colorSelector.getValue();
 		}
 
 		if (this.analyticsSubSection)
@@ -2394,20 +2284,10 @@ export class CompactEventForm extends EventEmitter
 				sectionId = parseInt(entry.sectionId, 10);
 			}
 
-			if (!sectionId)
+			// TODO: refactor - don't take first section
+			if (!sectionId && this.sections[0])
 			{
-				// `edit` is the section right the server checks to add an event: EventAddRule delegates
-				// `event_add` to `section_edit`, while `add` is the right to create a section of that type
-				const sectionToCreateIn = this.sections.find((section) => {
-					return Type.isFunction(section.canDo) && section.canDo('edit');
-				});
-				// TODO: refactor - don't fall back to the first section
-				const defaultSection = sectionToCreateIn ?? this.sections[0];
-
-				if (defaultSection)
-				{
-					sectionId = parseInt(defaultSection.id, 10);
-				}
+				sectionId = parseInt(this.sections[0].id, 10);
 			}
 		}
 
@@ -2467,7 +2347,6 @@ export class CompactEventForm extends EventEmitter
 				meetingNotify: this.userPlannerSelector.getInformValue() ? 'Y' : 'N',
 				hideGuests: this.userPlannerSelector.hideGuests ? 'Y' : 'N',
 				attendeesEntityList: this.userPlannerSelector.getEntityList(),
-				eventType: this.eventType,
 			},
 			jumpToControl,
 		});
@@ -2477,7 +2356,7 @@ export class CompactEventForm extends EventEmitter
 	outsideMouseDownClose(event)
 	{
 		const target = event.target || event.srcElement;
-		this.outsideMouseDown = this.checkOutsideMouseClickTarget(target);
+		this.outsideMouseDown = !target.closest('div.popup-window');
 	}
 
 	isCoveredByTopSlider(): boolean
@@ -2495,7 +2374,7 @@ export class CompactEventForm extends EventEmitter
 	checkOutsideClickClose(event)
 	{
 		const target = event.target || event.srcElement;
-		this.outsideMouseUp = this.checkOutsideMouseClickTarget(target);
+		this.outsideMouseUp = !target.closest('div.popup-window');
 
 		if (
 			Dom.hasClass(target, 'popup-window-close-icon')
@@ -2520,14 +2399,6 @@ export class CompactEventForm extends EventEmitter
 				this.close(false);
 			}, 0);
 		}
-	}
-
-	checkOutsideMouseClickTarget(target): boolean
-	{
-		return !target.closest('button.aiassistant-marta')
-			&& !target.closest('div.aiassistant-marta__chat-popup')
-			&& !target.closest('div.popup-window')
-		;
 	}
 
 	couldBeClosedByEsc(): boolean
@@ -2729,9 +2600,7 @@ export class CompactEventForm extends EventEmitter
 	showConfirmClosePopup()
 	{
 		this.DOM.confirmPopup = new MessageBox({
-			useAirDesign: true,
-			title: Loc.getMessage('EC_LEAVE_EVENT_CONFIRM_QUESTION'),
-			message: Loc.getMessage('EC_LEAVE_EVENT_CONFIRM_DESC'),
+			message: this.getConfirmContent(),
 			minHeight: 120,
 			minWidth: 350,
 			maxWidth: 350,
@@ -2751,11 +2620,21 @@ export class CompactEventForm extends EventEmitter
 					},
 				},
 				closeByEsc: true,
+				padding: 0,
+				contentPadding: 0,
 				animation: 'fading-slide',
 			},
 		});
 
 		this.DOM.confirmPopup.show();
+	}
+
+	getConfirmContent()
+	{
+		return Tag.render`
+			<div class="calendar-list-slider-messagebox-text">${`${Loc.getMessage('EC_LEAVE_EVENT_CONFIRM_QUESTION')
+			}<br>${Loc.getMessage('EC_LEAVE_EVENT_CONFIRM_DESC')}`}</div>
+		`;
 	}
 
 	getUndeselectedItems()

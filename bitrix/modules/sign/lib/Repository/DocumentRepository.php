@@ -10,7 +10,6 @@ use Bitrix\Main\ORM\Data\AddResult;
 use Bitrix\Main\ORM\Data\DeleteResult;
 use Bitrix\Main\ORM\Data\UpdateResult;
 use Bitrix\Main\ORM\Data\Result;
-use Bitrix\Main\DB\SqlExpression;
 use Bitrix\Main\ORM\Query\Query;
 use Bitrix\Main\SystemException;
 use Bitrix\Main\Type\DateTime;
@@ -31,8 +30,6 @@ class DocumentRepository
 {
 	private const INITIATOR_NAME_META_KEY = Document::META_KEYS['initiatorName'];
 	private const DOCUMENT_DEFAULT_PARTIES_COUNT = 2;
-	private const TEMPLATE_REPRESENTATIVE_BATCH_SIZE = 300;
-	private const SAFE_EXPORT_BATCH_SIZE = 300;
 
 	/** @var array<DocumentScenario::*, int> */
 	private const SCENARIO_NAME_TO_ID_MAP = [
@@ -93,7 +90,6 @@ class DocumentRepository
 			->setHcmlinkDateSettingId($item->hcmLinkDateSettingId)
 			->setHcmlinkExternalIdSettingId($item->hcmLinkExternalIdSettingId)
 			->setHcmlinkDocumentTypeSettingId($item->hcmLinkDocumentTypeSettingId)
-			->setInviteMessage($item->inviteMessage)
 			->save()
 		;
 
@@ -158,65 +154,6 @@ class DocumentRepository
 		return $result;
 	}
 
-	/**
-	 * @param list<int> $documentIds
-	 */
-	public function resetRepresentativeByIds(array $documentIds, int $expectedRepresentativeId): Main\Result
-	{
-		$result = new Main\Result();
-		if (empty($documentIds))
-		{
-			return $result;
-		}
-
-		$connection = Main\Application::getConnection();
-		$helper = $connection->getSqlHelper();
-		$tableName = Internal\DocumentTable::getTableName();
-		[$update] = $helper->prepareUpdate($tableName, ['REPRESENTATIVE_ID' => null]);
-		$sql = (new SqlExpression(
-			'UPDATE ?# SET ' . $update . ' WHERE ?# IN (?@) AND ?# = ?i',
-			$tableName,
-			'ID',
-			array_values(array_unique($documentIds)),
-			'REPRESENTATIVE_ID',
-			$expectedRepresentativeId,
-		))->compile();
-		$connection->queryExecute($sql);
-
-		return $result;
-	}
-
-	/**
-	 * @return \Generator<array{documentId: int, templateId: int}>
-	 */
-	public function iterateB2eTemplateDocumentIdsByRepresentative(int $userId): \Generator
-	{
-		$lastDocumentId = 0;
-		do
-		{
-			$rows = Internal\DocumentTable::query()
-				->setSelect(['ID', 'TEMPLATE_ID'])
-				->where('REPRESENTATIVE_ID', $userId)
-				->where('TEMPLATE_ID', '>', 0)
-				->where('ENTITY_TYPE', EntityType::SMART_B2E)
-				->where('ID', '>', $lastDocumentId)
-				->setOrder(['ID' => 'ASC'])
-				->setLimit(self::TEMPLATE_REPRESENTATIVE_BATCH_SIZE)
-				->fetchAll()
-			;
-			foreach ($rows as $row)
-			{
-				$lastDocumentId = (int)$row['ID'];
-
-				yield [
-					'documentId' => $lastDocumentId,
-					'templateId' => (int)$row['TEMPLATE_ID'],
-				];
-			}
-		}
-		while (count($rows) === self::TEMPLATE_REPRESENTATIVE_BATCH_SIZE);
-	}
-
 	public function unsetEntityId(Item\Document $item): Result
 	{
 		if (!$item->id)
@@ -241,36 +178,6 @@ class DocumentRepository
 			->where('UID', $uid)
 			->setLimit(1)
 			->fetchObject();
-
-		return $document === null ? null : $this->extractItemFromModel($document);
-	}
-
-	/**
-	 * Returns the document of the group that has been waiting in the status the longest.
-	 *
-	 * @param int $afterId Skips the documents up to and including this id: a document the caller has
-	 *                     given up on must not hold back the ones behind it.
-	 */
-	public function getFirstByGroupIdAndStatus(int $groupId, string $status, int $afterId = 0): ?Item\Document
-	{
-		if ($groupId < 1)
-		{
-			return null;
-		}
-
-		$query = Internal\DocumentTable::query()
-			->setSelect(['*'])
-			->where('GROUP_ID', $groupId)
-			->where('STATUS', $status)
-			->addOrder('ID')
-			->setLimit(1)
-		;
-		if ($afterId > 0)
-		{
-			$query->where('ID', '>', $afterId);
-		}
-
-		$document = $query->fetchObject();
 
 		return $document === null ? null : $this->extractItemFromModel($document);
 	}
@@ -470,7 +377,6 @@ class DocumentRepository
 			externalIdSourceType:       ExternalIdSourceType::tryFromInt($model->getExternalIdSourceType()) ?? ExternalIdSourceType::MANUAL,
 			hcmLinkExternalIdSettingId: $model->getHcmlinkExternalIdSettingId(),
 			hcmLinkDocumentTypeSettingId: $model->getHcmlinkDocumentTypeSettingId(),
-			inviteMessage:         $model->getInviteMessage(),
 		);
 	}
 
@@ -631,62 +537,6 @@ class DocumentRepository
 		;
 	}
 
-	public function listForSafeExportByIds(array $ids): Item\DocumentCollection
-	{
-		$ids = array_values(array_unique(array_filter(
-			array_map('intval', $ids),
-			static fn(int $id): bool => $id > 0,
-		)));
-		if ($ids === [])
-		{
-			return new Item\DocumentCollection();
-		}
-
-		$documents = [];
-		foreach (array_chunk($ids, self::SAFE_EXPORT_BATCH_SIZE) as $batchIds)
-		{
-			$rows = Internal\DocumentTable::query()
-				->setSelect([
-					'ID',
-					'TITLE',
-					'SCENARIO',
-					'EXTERNAL_ID',
-					'ENTITY_TYPE',
-					'ENTITY_ID',
-					'CREATED_BY_ID',
-					'REPRESENTATIVE_ID',
-					// Without it in the selection the type silently reads as COMPANY, and the
-					// export never recognises an employee-initiated document the way the screen
-					// does - see Service\B2e\AnnulmentTargetService.
-					'INITIATED_BY_TYPE',
-				])
-				->whereIn('ID', $batchIds)
-				->fetchAll()
-			;
-
-			foreach ($rows as $row)
-			{
-				$scenarioId = $row['SCENARIO'] === null ? null : (int)$row['SCENARIO'];
-				$entityType = $row['ENTITY_TYPE'];
-				$documents[] = new Item\Document(
-					scenario: $scenarioId === null ? null : $this->getScenarioNameById($scenarioId),
-					id: (int)$row['ID'],
-					title: $row['TITLE'],
-					entityType: $entityType,
-					entityTypeId: $entityType === null ? null : EntityType::getEntityTypeIdByType($entityType),
-					entityId: $row['ENTITY_ID'] === null ? null : (int)$row['ENTITY_ID'],
-					createdById: $row['CREATED_BY_ID'] === null ? null : (int)$row['CREATED_BY_ID'],
-					representativeId: $row['REPRESENTATIVE_ID'] === null ? null : (int)$row['REPRESENTATIVE_ID'],
-					externalId: $row['EXTERNAL_ID'],
-					initiatedByType: InitiatedByType::tryFromInt((int)$row['INITIATED_BY_TYPE'])
-						?? InitiatedByType::COMPANY,
-				);
-			}
-		}
-
-		return new Item\DocumentCollection(...$documents);
-	}
-
 	public function listByEntityIdsAndType(array $entityIds, string $entityType): Item\DocumentCollection
 	{
 		$models = Internal\DocumentTable::query()
@@ -738,151 +588,6 @@ class DocumentRepository
 		}
 
 		return Internal\DocumentTable::updateMulti($documentIds, ['PROVIDER_CODE' => $providerCode]);
-	}
-
-	/**
-	 * Writes the message of the invitation only while the document may still be edited. The status is
-	 * part of the `WHERE` clause on purpose: the caller judges a document it read earlier, while
-	 * `ConfigureDocument` of the same document runs in parallel and moves it to `ready`. A check made
-	 * before the write cannot keep the text out of a document whose sending has already started, a
-	 * conditional write can.
-	 *
-	 * The write goes around the item binder: only the two columns below change, so the whole item does
-	 * not have to be read and written back to make the condition part of the same statement.
-	 *
-	 * @return bool true when the document carries the requested message after the call
-	 */
-	public function updateInviteMessageIfEditable(int $documentId, ?string $message): bool
-	{
-		return $this->updateInviteMessageForEditableDocuments([$documentId], $message);
-	}
-
-	/**
-	 * The same conditional write for a whole batch of a group send. The text of the batch is one, so
-	 * the documents share a single statement instead of one statement each: the batch is written while
-	 * the transaction of the caller holds the rows, and every statement saved there is lock time saved.
-	 * The id list stays short — the batch is capped by `GroupService::MAX_DOCUMENT_COUNT`.
-	 *
-	 * The write is refused as a whole: the caller learns that not every document took the text, and
-	 * rolls its transaction back. Which document refused it is not reported — the batch entry point
-	 * names no document in its errors either, it checks the whole batch before the first write.
-	 *
-	 * @param int[] $documentIds
-	 *
-	 * @return bool true only when every requested document carries the requested message after the call
-	 */
-	public function updateInviteMessageForEditableDocuments(array $documentIds, ?string $message): bool
-	{
-		$documentIds = array_values(array_unique(array_filter(
-			array_map('intval', $documentIds),
-			static fn(int $documentId): bool => $documentId > 0,
-		)));
-		if ($documentIds === [])
-		{
-			return false;
-		}
-
-		$connection = Main\Application::getConnection();
-		$sqlHelper = $connection->getSqlHelper();
-		$tableName = Internal\DocumentTable::getTableName();
-
-		// The message is user input and never reaches the query as anything but the escaped assignment
-		// prepareUpdate() builds; the statuses are module constants and the ids are integers.
-		[$update] = $sqlHelper->prepareUpdate($tableName, [
-			'INVITE_MESSAGE' => $message,
-			'DATE_MODIFY' => new DateTime(),
-		]);
-		$editableStatuses = implode(',', array_map(
-			static fn(string $status): string => "'" . $sqlHelper->forSql($status) . "'",
-			DocumentStatus::getEditable(),
-		));
-
-		$connection->queryExecute(
-			'UPDATE ' . $sqlHelper->quote($tableName) . " SET {$update}"
-			. ' WHERE ' . $sqlHelper->quote('ID') . ' IN (' . implode(',', $documentIds) . ')'
-			. ' AND ' . $sqlHelper->quote('STATUS') . " IN ({$editableStatuses})"
-		);
-
-		if ($connection->getAffectedRowsCount() === count($documentIds))
-		{
-			return true;
-		}
-
-		// MySQL counts changed rows, not matched ones: storing the very same text within the same
-		// second changes nothing and looks exactly like a refused write. Only the stored value tells
-		// the two apart, and a document that already carries the requested text needs no write at all.
-		$rows = Internal\DocumentTable::query()
-			->setSelect(['ID', 'INVITE_MESSAGE'])
-			->whereIn('ID', $documentIds)
-			->fetchAll()
-		;
-		if (count($rows) !== count($documentIds))
-		{
-			return false;
-		}
-
-		foreach ($rows as $row)
-		{
-			if (($row['INVITE_MESSAGE'] ?? null) !== $message)
-			{
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	/**
-	 * Writes the stop initiator only while the document has none. Two stops of the same document
-	 * race before the service call, and the trace decides who the callback names in the legal log,
-	 * so the trace of the first initiator must survive the second attempt.
-	 *
-	 * @return bool true only when this very call wrote the trace
-	 */
-	public function setStoppedByIdIfEmpty(int $documentId, int $userId): bool
-	{
-		if ($documentId <= 0 || $userId <= 0)
-		{
-			return false;
-		}
-
-		$connection = Main\Application::getConnection();
-		$sqlHelper = $connection->getSqlHelper();
-		$table = $sqlHelper->quote(Internal\DocumentTable::getTableName());
-		$column = $sqlHelper->quote('STOPPED_BY_ID');
-
-		$connection->queryExecute(
-			"UPDATE {$table} SET {$column} = {$userId}"
-			. " WHERE " . $sqlHelper->quote('ID') . " = {$documentId} AND {$column} IS NULL"
-		);
-
-		return $connection->getAffectedRowsCount() > 0;
-	}
-
-	/**
-	 * Takes the stop initiator back only while the trace is still the expected one. The rollback is
-	 * as conditional as the write: an initiator that belongs to someone else is never cleared.
-	 *
-	 * @return bool true only when this very call cleared the trace
-	 */
-	public function resetStoppedById(int $documentId, int $expectedUserId): bool
-	{
-		if ($documentId <= 0 || $expectedUserId <= 0)
-		{
-			return false;
-		}
-
-		$connection = Main\Application::getConnection();
-		$sqlHelper = $connection->getSqlHelper();
-		$table = $sqlHelper->quote(Internal\DocumentTable::getTableName());
-		$column = $sqlHelper->quote('STOPPED_BY_ID');
-
-		$connection->queryExecute(
-			"UPDATE {$table} SET {$column} = NULL"
-			. " WHERE " . $sqlHelper->quote('ID') . " = {$documentId} AND {$column} = {$expectedUserId}"
-		);
-
-		return $connection->getAffectedRowsCount() > 0;
 	}
 
 	/**

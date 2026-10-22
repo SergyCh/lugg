@@ -1,0 +1,3 @@
+<?php
+$MESS["JS_DISK_USERS_PAGINATION"] = "更多";
+$MESS["JS_DISK_USERS_TITLE"] = "用户";

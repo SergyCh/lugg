@@ -16,5 +16,4 @@ class Controller extends BaseField.Controller
 	}
 }
 
-export {Controller}
-export type {Options}
+export {Controller, Options}

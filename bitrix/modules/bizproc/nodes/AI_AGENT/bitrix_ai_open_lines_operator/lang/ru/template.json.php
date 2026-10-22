@@ -28,8 +28,6 @@ $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_MESSAGESITE_2"] = "Не уд�
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_MESSAGE_1"] = "Я — AI-ассистент. Отвечу на вопросы, помогу с заказом и передам все важные детали менеджеру.
 Иногда я могу ошибаться. Пожалуйста, проверяйте важную информацию, а если сомневаетесь — просто попросите позвать человека.";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_1"] = "Агент для ответов в открытых линиях";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_10"] = "Ошибка AI-обработки";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_11"] = "MCP использован без ошибок";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_2"] = "Название агента";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_3"] = "Открытые линии";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_4"] = "Роль агента";
@@ -37,7 +35,6 @@ $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_5"] = "Правила о
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_6"] = "Дополнительная информация";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_7"] = "База знаний";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_8"] = "Добавлять информацию из чатов в CRM";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_9"] = "Результат AI-обработки";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_SYSTEMPROMPT_1"] = "## Роль
 
 Ты — ассистент поддержки для внешних клиентов компании.
@@ -305,7 +302,7 @@ $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_SYSTEMPROMPT_2"] = "## Рол
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TEXT_1"] = "Основное";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TEXT_2"] = "Инструкции и знания";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TEXT_3"] = "Связь с CRM";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TEXT_4_MSGVER_1"] = "Выбирая «Да», вы разрешаете AI-агенту доступ к данным клиентов и их использование в диалоге. В отдельных случаях клиентам может быть показана чувствительная информация, в том числе данные других клиентов. Включая эту настройку, вы подтверждаете, что получили необходимые разрешения на использование таких данных.";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TEXT_4"] = "Вы разрешаете AI-агенту доступ к данным клиентов и их использование в диалоге. Любой клиент может получить доступ к чувствительной информации о себе или других клиентах. Включая эту опцию, вы принимаете этот риск.";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TITLE_1"] = "Очередь открытых линий";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TITLE_10"] = "AI-агент";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TITLE_11"] = "RAG-база";

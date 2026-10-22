@@ -1,16 +1,14 @@
-import { BIcon, Outline } from 'ui.icon-set.api.vue';
+import './search-catalog-items-input.css';
 import {
-	mapState,
 	mapWritableState,
 	mapActions,
 } from 'ui.vue3.pinia';
-
 import {
+	HeaderSearchLayoutSetup,
 	TextInput,
 	useCatalogStore,
 } from '../../../../entities/catalog';
-
-import './search-catalog-items-input.css';
+import { BIcon, Outline } from 'ui.icon-set.api.vue';
 
 // @vue/component
 export const SearchCatalogItemsInput = {
@@ -18,12 +16,6 @@ export const SearchCatalogItemsInput = {
 	components: {
 		TextInput,
 		BIcon,
-	},
-	props: {
-		focusable: {
-			type: Boolean,
-			default: false,
-		},
 	},
 	data() {
 		return {
@@ -34,9 +26,6 @@ export const SearchCatalogItemsInput = {
 		...mapWritableState(useCatalogStore, [
 			'searchText',
 			'canSearch',
-		]),
-		...mapState(useCatalogStore, [
-			'isShowFoundedGroupItems',
 		]),
 		iconColor(): string
 		{
@@ -51,18 +40,12 @@ export const SearchCatalogItemsInput = {
 		},
 	},
 	watch: {
-		searchText(): void
-		{
-			if (this.isShowFoundedGroupItems)
-			{
-				this.resetFoundedGroupView();
-			}
-		},
 		canSearch(value: boolean): void
 		{
 			if (!value)
 			{
-				this.resetFoundedGroupView();
+				this.hideFoundedGroupItems();
+				this.resetCurrentGroup();
 			}
 		},
 	},
@@ -74,7 +57,8 @@ export const SearchCatalogItemsInput = {
 	},
 	methods: {
 		...mapActions(useCatalogStore, [
-			'resetFoundedGroupView',
+			'hideFoundedGroupItems',
+			'resetCurrentGroup',
 		]),
 		onInputSearchText(input: string): void
 		{
@@ -102,7 +86,6 @@ export const SearchCatalogItemsInput = {
 		/>
 		<TextInput
 			:modelValue="searchText"
-			:focusable="isFocused && focusable"
 			@update:modelValue="onInputSearchText"
 			@focus="onFocus"
 			@blur="onBlur"
@@ -110,7 +93,6 @@ export const SearchCatalogItemsInput = {
 		<button
 			v-if="showClearButton"
 			class="editor-chart-catalog-input__clear-btn"
-			:data-test-id="$testId('catalogSearchClearBtn')"
 			@click="onClear"
 		>
 			<BIcon

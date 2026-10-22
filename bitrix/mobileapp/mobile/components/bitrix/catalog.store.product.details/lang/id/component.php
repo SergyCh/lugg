@@ -1,0 +1,21 @@
+<?php
+$MESS["CSPD_ACCESS_DENIED"] = "Izin tidak mencukupi";
+$MESS["CSPD_ACCESS_DENIED_NOTIFY_TEXT"] = "Hubungi administrator Bitrix24 Anda";
+$MESS["CSPD_ADD_SKU_OR_SERIAL_NUMBER"] = "Tambahkan SKU atau S/N";
+$MESS["CSPD_CLOSE"] = "Tutup";
+$MESS["CSPD_DONE"] = "Selesai";
+$MESS["CSPD_FIELDS_BARCODE"] = "Kode Batang";
+$MESS["CSPD_FIELDS_MEASURES"] = "Satuan ukur";
+$MESS["CSPD_FIELDS_PHOTOS"] = "Gambar produk";
+$MESS["CSPD_FIELDS_PHOTOS_UPLOADING"] = "Mengunggah gambar produk";
+$MESS["CSPD_FIELDS_PHOTOS_UPLOADING_BUTTON"] = "Oke";
+$MESS["CSPD_FIELDS_PHOTOS_UPLOADING_DESC"] = "Tunggu proses pengunggahan untuk menyelesaikan atau menghapus gambar.";
+$MESS["CSPD_FIELDS_PRODUCT_NAME"] = "Nama produk";
+$MESS["CSPD_FIELDS_PRODUCT_SECTIONS"] = "Tautkan ke bagian";
+$MESS["CSPD_FIELDS_PURCHASING_PRICE"] = "Harga pembelian";
+$MESS["CSPD_FIELDS_SELLING_PRICE"] = "Harga penjualan";
+$MESS["CSPD_FIELDS_STORE"] = "Gudang";
+$MESS["CSPD_FIELDS_STORE_TO_AMOUNT"] = "Kuantitas tiba";
+$MESS["CSPD_MORE_OPPORTUNITIES"] = "Opsi tambahan";
+$MESS["CSPD_OPEN_PRODUCT_IN_DESKTOP_VERSION"] = "Buka produk dalam versi lengkap";
+$MESS["CSPD_READ_ACCESS_DENIED_NOTIFY_TITLE"] = "Anda tidak memiliki izin untuk melihat.";

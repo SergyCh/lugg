@@ -2,7 +2,6 @@
 namespace Bitrix\Rest;
 
 use Bitrix\Main;
-use \CUser;
 
 /**
  * Class AppLogTable
@@ -92,17 +91,19 @@ class AppLogTable extends Main\Entity\DataManager
 	{
 		global $USER;
 
-		$fields = [
+		$fields = array(
 			'APP_ID' => $appId,
 			'ACTION_TYPE' => $action,
-			'USER_ID' => 0,
-			'USER_ADMIN' => static::USER_NOT_ADMIN,
-		];
+			'USER_ID' => $USER->getId(),
+		);
 
-		if (isset($USER) && ($USER instanceof CUser) && $USER->IsAuthorized())
+		if($USER->IsAuthorized())
 		{
-			$fields['USER_ID'] = $USER->GetID();
 			$fields['USER_ADMIN'] = \CRestUtil::isAdmin() ? static::USER_ADMIN : static::USER_NOT_ADMIN;
+		}
+		else
+		{
+			$fields['USER_ADMIN'] = static::USER_NOT_ADMIN;
 		}
 
 		return static::add($fields);

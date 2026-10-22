@@ -2,22 +2,13 @@
  * @module im/messenger/lib/element/dialog/message/builder/message
  */
 jn.define('im/messenger/lib/element/dialog/message/builder/message', (require, exports, module) => {
-	const { Type } = require('type');
-	const { clone } = require('utils/object');
-	const { Color, Indent } = require('tokens');
+	const { Color } = require('tokens');
 	const { Icon } = require('assets/icons');
 	const { Loc } = require('im/messenger/loc');
-	const { Theme } = require('im/lib/theme');
 	const {
 		MessageType,
 		MessageComponent,
-		BuilderBlockType,
-		BuilderButtonDesignMap,
-		FileType,
 	} = require('im/messenger/const');
-	const { Image } = require('im/messenger/lib/element/dialog/message/element/image/image');
-	const { Video } = require('im/messenger/lib/element/dialog/message/element/video/video');
-	const { MessageHelper } = require('im/messenger/lib/helper');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { CustomMessage } = require('im/messenger/lib/element/dialog/message/custom/message');
 
@@ -35,14 +26,6 @@ jn.define('im/messenger/lib/element/dialog/message/builder/message', (require, e
 		angle: 264,
 	};
 
-	const AI_ASSISTANT_MY_MESSAGE_COLOR = Color.baseWhiteFixed.toHex();
-
-	const MY_MESSAGE_COLOR_BLOCK_TYPES = new Set([
-		BuilderBlockType.title,
-		BuilderBlockType.orderedList,
-		BuilderBlockType.unorderedList,
-	]);
-
 	/** @type {Record<string, string>} */
 	const BuilderColorMap = {
 		base: Color.base1.toHex(),
@@ -52,22 +35,6 @@ jn.define('im/messenger/lib/element/dialog/message/builder/message', (require, e
 		success: Color.accentSoftElementGreen.toHex(),
 		tertiary: Color.base3.toHex(),
 	};
-
-	/** @type {Record<string, string>} */
-	const BuilderMyMessageColorMap = {
-		base: Color.base1.toHex(),
-		primary: Color.chatMyPrimary2.toHex(),
-		secondary: Color.chatOtherBase1_1.toHex(),
-		alert: Color.chatMyChannelAlert.toHex(),
-		success: Color.chatMyColorShade.toHex(),
-		tertiary: Color.chatOtherBase1_2.toHex(),
-	};
-
-	/** @type {Record<string, string>} */
-	const BuilderBackgroundColorMap = {
-		plain: Color.chatOtherMessage1.toHex(),
-	};
-
 
 	/**
 	 * @class BuilderMessage
@@ -83,10 +50,9 @@ jn.define('im/messenger/lib/element/dialog/message/builder/message', (require, e
 			super(modelMessage, options);
 			/** @type {BuilderConfig|{}} */
 			this.builder = {};
-			this.mediaList = [];
 
 			this.setMessage(modelMessage.text, options);
-			this.#prepareBuilder(modelMessage);
+			this.prepareBuilder(modelMessage);
 		}
 
 		/**
@@ -94,17 +60,10 @@ jn.define('im/messenger/lib/element/dialog/message/builder/message', (require, e
 		 */
 		toDialogWidgetItem()
 		{
-			const item = {
+			return {
 				...super.toDialogWidgetItem(),
 				builder: this.#getBuilderWithoutSource(),
 			};
-
-			if (this.mediaList.length > 0)
-			{
-				item.mediaList = this.mediaList;
-			}
-
-			return item;
 		}
 
 		#getBuilderWithoutSource()
@@ -123,100 +82,55 @@ jn.define('im/messenger/lib/element/dialog/message/builder/message', (require, e
 		/**
 		 * @param {MessagesModelState} modelMessage
 		 */
-		#prepareBuilder(modelMessage)
+		prepareBuilder(modelMessage)
 		{
 			const store = serviceLocator.get('core').getStore();
-			const builder = modelMessage.builder ?? store.getters['messagesModel/builderModel/getByMessageId'](modelMessage.id);
-			this.builder = clone(builder);
+			this.builder = modelMessage.builder ?? store.getters['messagesModel/builderModel/getByMessageId'](modelMessage.id);
 
-			this.#resolveBlockColors();
-			this.#addUnsupportedBlockStub();
-			this.#addSourceButton();
-			this.#convertCardButtons();
-			this.#prepareMediaList();
-			this.#applyBackground();
+			this.resolveBlockColors();
+			this.addUnsupportedBlockStub();
+			this.addSourceButton();
 		}
 
-		#applyBackground()
-		{
-			const backgroundColor = BuilderBackgroundColorMap[this.builder?.background];
-			if (backgroundColor)
-			{
-				this.setIsBackgroundOn(true);
-				this.setBackgroundColor(backgroundColor);
-			}
-		}
-
-		#prepareMediaList()
-		{
-			const messageHelper = MessageHelper.createById(this.id);
-			const files = messageHelper.getBuilderMediaFiles();
-
-			this.mediaList = [];
-			for (const file of files)
-			{
-				if (file.type === FileType.image)
-				{
-					this.mediaList.push(Image.createByFileModel(file).toMessageFormat());
-				}
-				else if (file.type === FileType.video)
-				{
-					this.mediaList.push(Video.createByFileModel(file).toMessageFormat());
-				}
-			}
-		}
-
-		#resolveBlockColors()
+		resolveBlockColors()
 		{
 			if (!this.builder?.blocks)
 			{
 				return;
 			}
 
-			const isMyDarkMessage = this.me && Theme.getInstance().getId() === 'dark';
-			this.builder.blocks = BuilderMessage.resolveColors(this.builder.blocks, isMyDarkMessage);
+			this.builder.blocks = BuilderMessage.resolveColors(this.builder.blocks);
 		}
 
 		/**
 		 * @param {Array<BaseBuilderBlockType>} blocks
-		 * @param {boolean} [isMe=false]
 		 * @return {Array<BaseBuilderBlockType>}
 		 */
-		static resolveColors(blocks, isMe = false)
+		static resolveColors(blocks)
 		{
-			return blocks.map((block) => BuilderMessage.#resolveColorToken(block, isMe));
+			return blocks.map((block) => BuilderMessage.#resolveColorToken(block));
 		}
 
 		/**
 		 * @param {object} target
-		 * @param {boolean} isMe
-		 * @param {boolean} useMyColorMap
 		 * @return {object}
 		 */
-		static #resolveColor(target, isMe, useMyColorMap)
+		static #resolveColor(target)
 		{
 			if (!target.color)
 			{
 				return target;
 			}
 
-			const colorMap = useMyColorMap ? BuilderMyMessageColorMap : BuilderColorMap;
 			const resolved = { ...target };
 			if (resolved.color === AI_ASSISTANT_COLOR_TOKEN)
 			{
 				delete resolved.color;
-				if (isMe)
-				{
-					resolved.color = AI_ASSISTANT_MY_MESSAGE_COLOR;
-				}
-				else
-				{
-					resolved.colorGradient = AI_ASSISTANT_GRADIENT;
-				}
+				resolved.colorGradient = AI_ASSISTANT_GRADIENT;
 			}
-			else if (colorMap[resolved.color])
+			else if (BuilderColorMap[resolved.color])
 			{
-				resolved.color = colorMap[resolved.color];
+				resolved.color = BuilderColorMap[resolved.color];
 			}
 
 			return resolved;
@@ -224,26 +138,24 @@ jn.define('im/messenger/lib/element/dialog/message/builder/message', (require, e
 
 		/**
 		 * @param {BaseBuilderBlockType} block
-		 * @param {boolean} isMe
 		 * @return {BaseBuilderBlockType}
 		 */
-		static #resolveColorToken(block, isMe)
+		static #resolveColorToken(block)
 		{
-			const useMyColorMap = isMe && MY_MESSAGE_COLOR_BLOCK_TYPES.has(block.type);
-			const resolved = BuilderMessage.#resolveColor(block, isMe, useMyColorMap);
+			const resolved = BuilderMessage.#resolveColor(block);
 
 			if (resolved.icon?.color)
 			{
-				resolved.icon = BuilderMessage.#resolveColor(resolved.icon, isMe, useMyColorMap);
+				resolved.icon = BuilderMessage.#resolveColor(resolved.icon);
 			}
 
-			if (Type.isArrayFilled(resolved.elements))
+			if (Array.isArray(resolved.elements))
 			{
 				resolved.elements = resolved.elements.map((element) => {
-					const resolvedElement = BuilderMessage.#resolveColor(element, isMe, useMyColorMap);
+					const resolvedElement = BuilderMessage.#resolveColor(element);
 					if (resolvedElement.icon?.color)
 					{
-						resolvedElement.icon = BuilderMessage.#resolveColor(resolvedElement.icon, isMe, useMyColorMap);
+						resolvedElement.icon = BuilderMessage.#resolveColor(resolvedElement.icon);
 					}
 
 					return resolvedElement;
@@ -253,46 +165,7 @@ jn.define('im/messenger/lib/element/dialog/message/builder/message', (require, e
 			return resolved;
 		}
 
-		/**
-		 * @param {string} design
-		 * @return {string}
-		 */
-		static #resolveButtonDesign(design)
-		{
-			return BuilderButtonDesignMap[design] ?? 'filled';
-		}
-
-		#convertCardButtons()
-		{
-			if (!Type.isArrayFilled(this.builder?.blocks))
-			{
-				return;
-			}
-
-			this.builder.blocks = this.builder.blocks.map((block) => {
-				if (block.type !== 'card' || !Type.isArrayFilled(block.buttons))
-				{
-					return block;
-				}
-
-				return {
-					...block,
-					buttons: block.buttons.map((row, rowIndex) => {
-						return row.map((button, buttonIndex) => ({
-							...button,
-							id: `${block.id}-${rowIndex}-${buttonIndex}`,
-							text: button.title || '',
-							design: BuilderMessage.#resolveButtonDesign(button.design),
-							height: Indent.S.getName(),
-							disabled: button.isDisabled ?? false,
-							hasLoader: button.isLoading ?? false,
-						}));
-					}),
-				};
-			});
-		}
-
-		#addUnsupportedBlockStub()
+		addUnsupportedBlockStub()
 		{
 			const text = Loc.getMessage('IMMOBILE_BUILDER_MESSAGE_UNSUPPORTED_BLOCK_STUB_TEXT');
 
@@ -310,7 +183,7 @@ jn.define('im/messenger/lib/element/dialog/message/builder/message', (require, e
 			};
 		}
 
-		#addSourceButton()
+		addSourceButton()
 		{
 			const hasSources = this.builder.blocks?.some((block) => block.sources);
 			if (!hasSources)
@@ -351,7 +224,6 @@ jn.define('im/messenger/lib/element/dialog/message/builder/message', (require, e
 			return MessageType.builder;
 		}
 
-		/** @override */
 		getComponentParams()
 		{
 			return this.getModelMessage()?.params?.COMPONENT_PARAMS ?? {};

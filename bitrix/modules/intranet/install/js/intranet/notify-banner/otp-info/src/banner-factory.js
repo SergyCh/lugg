@@ -37,7 +37,7 @@ export class BannerFactory
 
 	createForBlockOtp(type: BannerType, options: Object = {}): Popup
 	{
-		const content = this.#createContent(type, { ...options, blockMode: true });
+		const content = this.#createContent(type, options);
 
 		return PopupWindowManager.create(
 			content.getId(),
@@ -45,7 +45,7 @@ export class BannerFactory
 			{
 				content: this.#renderContent(content),
 				buttons: content.getButtons(),
-				closeByEsc: false,
+				closeByEsc: !content.isTimeEnd(),
 				padding: 24,
 				className: 'intranet-otp-motivating-popup',
 				overlay: true,

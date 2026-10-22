@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Bitrix\Im\V2\Recent;
 
 use Bitrix\Im\Model\RecentTable;
-use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Chat\CopilotChat;
 use Bitrix\Im\V2\Chat\ExtendedType;
 use Bitrix\Im\V2\Chat\Type;
@@ -14,34 +13,13 @@ use Bitrix\Im\V2\Integration\Socialnetwork\Collab\Collab;
 use Bitrix\Im\V2\Recent\Internal\RecentItemCache;
 use Bitrix\Im\V2\Recent\Query\RecentFilter;
 use Bitrix\Im\V2\Recent\Query\RecentParams;
-use Bitrix\Main\Type\DateTime;
 
 class RecentProvider
 {
 	public function __construct(
 		private readonly RecentItemCache $cache,
 		private readonly TypeRegistry $typeRegistry,
-		private readonly SectionMetaProvider $sectionMetaProvider,
 	) {}
-
-	public function getSection(RecentParams $params): RecentSection
-	{
-		$meta = $this->sectionMetaProvider->getMeta(
-			$params->filter->parentChatId,
-			$params->filter->recentSection,
-			$params->filter->userId,
-		);
-
-		$recent = $this->getList($params);
-
-		$hasNextPage = $recent->count() >= $params->limit;
-
-		$this->mergeFixedItems($recent, $params->filter->userId, $meta);
-
-		$recent->enrichCollabPreviewSources($params->filter->userId);
-
-		return new RecentSection($recent, $meta, $hasNextPage);
-	}
 
 	public function getList(RecentParams $params): Recent
 	{
@@ -106,19 +84,19 @@ class RecentProvider
 	 */
 	private function getExcludedTypes(): array
 	{
-		$excludeTypes = array_merge(
-			$this->typeRegistry->getAllByExtendedType(ExtendedType::Comment->value),
-			$this->typeRegistry->getAllByExtendedType(ExtendedType::System->value),
-		);
+		$excludeTypes = [
+			$this->typeRegistry->getByExtendedType(ExtendedType::Comment->value),
+			$this->typeRegistry->getByExtendedType(ExtendedType::System->value),
+		];
 
-		if (!CopilotChat::isHistoryAvailable())
+		if (!CopilotChat::isActive())
 		{
-			array_push($excludeTypes, ...$this->typeRegistry->getAllByExtendedType(ExtendedType::Copilot->value));
+			$excludeTypes[] = $this->typeRegistry->getByExtendedType(ExtendedType::Copilot->value);
 		}
 
 		if (!Collab::isAvailable())
 		{
-			array_push($excludeTypes, ...$this->typeRegistry->getAllByExtendedType(ExtendedType::Collab->value));
+			$excludeTypes[] = $this->typeRegistry->getByExtendedType(ExtendedType::Collab->value);
 		}
 
 		return $excludeTypes;
@@ -128,8 +106,6 @@ class RecentProvider
 	{
 		return RecentTable::query()
 			->setSelect([
-				'ITEM_TYPE',
-				'ITEM_ID',
 				'ITEM_CID',
 				'ITEM_MID',
 				'UNREAD',
@@ -137,8 +113,6 @@ class RecentProvider
 				'DATE_LAST_ACTIVITY',
 				'DATE_UPDATE',
 				'RELATION.LAST_ID',
-				'PREVIEW_SOURCE_CID',
-				'PREVIEW_SOURCE_MID',
 			])
 			->where('USER_ID', $userId)
 			->where('ITEM_CID', $chatId)
@@ -150,84 +124,5 @@ class RecentProvider
 	private function buildItem(array $rawItem): RecentItem
 	{
 		return RecentItem::initByArray($rawItem);
-	}
-
-	private function mergeFixedItems(Recent $recent, int $userId, SectionMeta $meta): void
-	{
-		$fixedChatIds = $meta->getFixedChatIds();
-		if (empty($fixedChatIds))
-		{
-			return;
-		}
-
-		$existingChatIds = [];
-		foreach ($recent as $item)
-		{
-			$existingChatIds[$item->getChatId()] = true;
-		}
-
-		$missingChatIds = array_filter(
-			$fixedChatIds,
-			static fn(int $chatId) => !isset($existingChatIds[$chatId]),
-		);
-
-		if (empty($missingChatIds))
-		{
-			return;
-		}
-
-		$fixedItems = $this->getItemsByChatIds($userId, array_values($missingChatIds));
-
-		$loadedChatIds = [];
-		foreach ($fixedItems as $item)
-		{
-			$loadedChatIds[$item->getChatId()] = true;
-		}
-
-		foreach ($missingChatIds as $chatId)
-		{
-			if (isset($loadedChatIds[$chatId]))
-			{
-				continue;
-			}
-
-			$synthetic = $this->synthesizeFixedItem($userId, $chatId);
-			if ($synthetic !== null)
-			{
-				$fixedItems[] = $synthetic;
-			}
-		}
-
-		$recent->mergeRegistry($fixedItems);
-	}
-
-	private function synthesizeFixedItem(int $userId, int $chatId): ?RecentItem
-	{
-		$chat = Chat::getInstance($chatId);
-		if ($chat instanceof Chat\NullChat)
-		{
-			return null;
-		}
-
-		if (!$chat->checkAccess($userId)->isSuccess())
-		{
-			return null;
-		}
-
-		$lastMessage = $chat->getLastMessage();
-		$lastActivity = $lastMessage?->getDateCreate()
-			?? $chat->getDateCreate()
-			?? new DateTime();
-
-		return (new RecentItem())
-			->setChatId($chatId)
-			->setDialogId('chat' . $chatId)
-			->setMessageId($lastMessage?->getId() ?? 0)
-			->setLastReadMessageId(0)
-			->setUnread(false)
-			->setPinned(false)
-			->setDateLastActivity($lastActivity)
-			->setDateUpdate($lastActivity)
-		;
 	}
 }

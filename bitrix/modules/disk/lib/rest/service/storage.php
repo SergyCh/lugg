@@ -3,7 +3,10 @@
 namespace Bitrix\Disk\Rest\Service;
 
 use Bitrix\Disk\User;
+use Bitrix\Disk\Internals\Error\Error;
+use Bitrix\Main\Entity\ExpressionField;
 use Bitrix\Main\Loader;
+use Bitrix\Main\Result;
 use Bitrix\Rest\AccessException;
 use Bitrix\Rest\AppTable;
 use Bitrix\Rest\RestException;
@@ -86,9 +89,7 @@ final class Storage extends Base
 	 * Returns list of storages.
 	 * @param array $filter Filter.
 	 * @param array $order  Order.
-	 * @return Disk\Storage[]|null List of storages. When navigation is requested, the list also carries
-	 *                             the keys total and next added by Disk\Rest\RestManager::setNavData();
-	 *                             without navigation (negative start) the plain list is returned.
+	 * @return Disk\Storage[]|null
 	 */
 	protected function getList(array $filter = array(), array $order = array())
 	{
@@ -96,23 +97,29 @@ final class Storage extends Base
 
 		$internalizer = new Disk\Rest\Internalizer(new Entity\Storage, $this);
 		$navData = Disk\Rest\RestManager::getNavData($this->start);
-		$isNavigationRequested = $this->isNavigationRequested($navData);
 		$parameters = array_merge(
 			array(
 				'with' => array('ROOT_OBJECT'),
-				'filter' => array_merge($internalizer->cleanFilter($filter), array(
+				'filter' => array_merge(array(
 					'=ROOT_OBJECT.PARENT_ID' => null,
 					'=MODULE_ID' => Disk\Driver::INTERNAL_MODULE_ID,
-				)),
+					'=RIGHTS_CHECK' => true,
+				), $internalizer->cleanFilter($filter)),
+				'runtime' => array(
+					new ExpressionField('RIGHTS_CHECK', 'CASE WHEN ' . $securityContext->getSqlExpressionForList('%1$s', '%2$s') . ' THEN 1 ELSE 0 END', array(
+							'ROOT_OBJECT.ID',
+							'ROOT_OBJECT.CREATED_BY'
+						), array('data_type' => 'boolean',))
+				),
 				'order' => $order,
-				'count_total' => $isNavigationRequested,
+				'count_total' => true,
 			),
 			$navData
 		);
 
 		$parameters = Disk\Driver::getInstance()
 			->getRightsManager()
-			->addRightsCheckForRootObjects(
+			->addRightsCheck(
 				$securityContext,
 				$parameters,
 				array( 'ROOT_OBJECT.ID', 'ROOT_OBJECT.CREATED_BY')
@@ -138,11 +145,6 @@ final class Storage extends Base
 		}
 		unset($storage);
 
-		if(!$isNavigationRequested)
-		{
-			return $storages;
-		}
-
 		return Disk\Rest\RestManager::setNavData(
 			$storages,
 			array(
@@ -150,15 +152,6 @@ final class Storage extends Base
 				"offset" => $navData['offset'],
 			)
 		);
-	}
-
-	/**
-	 * Disk\Rest\RestManager::getNavData() drops the offset for a negative start, telling that
-	 * the page was asked for without navigation.
-	 */
-	private function isNavigationRequested(array $navData): bool
-	{
-		return array_key_exists('offset', $navData);
 	}
 
 	private function getSecurityContextByUser($user)
@@ -217,6 +210,34 @@ final class Storage extends Base
 		return $storage;
 	}
 
+	private function validateRights(array $rights): Result
+	{
+		$result = new Result();
+		if (empty($rights))
+		{
+			return $result;
+		}
+
+		foreach ($rights as $right)
+		{
+			if (!\is_array($right))
+			{
+				$result->addError(new Error('Invalid format: Right should be array'));
+
+				return $result;
+			}
+
+			if (!isset($right['ACCESS_CODE'], $right['TASK_ID']))
+			{
+				$result->addError(new Error('Invalid format: Right should contain ACCESS_CODE and TASK_ID'));
+
+				return $result;
+			}
+		}
+
+		return $result;
+	}
+
 	/**
 	 * Creates folder in root of storage.
 	 * @param      int $id     Id of storage.
@@ -249,7 +270,11 @@ final class Storage extends Base
 			throw new AccessException;
 		}
 
-		$rights = $this->prepareRights($rights);
+		$validationRights = $this->validateRights($rights);
+		if (!$validationRights->isSuccess())
+		{
+			throw new RestException('Invalid rights format');
+		}
 
 		$folder = $storage->addFolder(array(
 			'NAME' => $data['NAME'],
@@ -332,7 +357,11 @@ final class Storage extends Base
 			throw new AccessException;
 		}
 
-		$rights = $this->prepareRights($rights);
+		$validationRights = $this->validateRights($rights);
+		if (!$validationRights->isSuccess())
+		{
+			throw new RestException('Invalid rights format');
+		}
 
 		$fileData = \CRestUtil::saveFile($fileContent);
 		if(!$fileData)

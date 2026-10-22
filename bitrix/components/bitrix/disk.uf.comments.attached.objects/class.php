@@ -253,7 +253,17 @@ class CDiskUfCommentsAttachesComponent extends BaseComponent
 			return array();
 		}
 
-		return array_values(Driver::getInstance()->getDocumentHandlersManager()->getHandlersForCreatingFile());
+		$list = array();
+		$documentHandlersManager = Driver::getInstance()->getDocumentHandlersManager();
+		foreach ($documentHandlersManager->getHandlers() as $handler)
+		{
+			if ($handler instanceof \Bitrix\Disk\Document\Contract\FileCreatable)
+			{
+				$list[] = $handler;
+			}
+		}
+
+		return $list;
 	}
 
 	private function getDocumentHandlersForEditingFile()

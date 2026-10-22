@@ -1,19 +1,15 @@
-import { ajax, Dom, Event, Loc, Tag, Text, Type } from 'main.core';
-import { EventEmitter } from 'main.core.events';
-import { FocusMonitor, FocusNavigator, LiveAnnouncer } from 'ui.a11y';
-import 'ui.buttons';
+import {ajax, Dom, Event, Loc, Tag, Text, Type} from 'main.core';
+import {PopupComponentsMaker, PopupComponentsMakerItem} from 'ui.popupcomponentsmaker';
+import type {SettingsWidgetOptions, SettingsWidgetHoldingOptions, MainPageConfiguration} from './types/options';
+import {Label, LabelSize} from 'ui.label';
+import {EventEmitter} from 'main.core.events';
+import { RequisiteSection } from './requisite-section';
+import { WidgetLoader } from 'intranet.widget-loader';
 import 'ui.icon-set.actions';
 import 'ui.icon-set.main';
 import 'ui.icons.b24';
 import 'ui.icons.crm';
-import { PopupComponentsMaker, PopupComponentsMakerItem } from 'ui.popupcomponentsmaker';
-import { WidgetLoader } from 'intranet.widget-loader';
-import { RequisiteSection } from './requisite-section';
-import {
-	type MainPageConfiguration,
-	type SettingsWidgetHoldingOptions,
-	type SettingsWidgetOptions,
-} from './types/options';
+import 'ui.buttons';
 
 export class SettingsWidget extends EventEmitter
 {
@@ -47,11 +43,7 @@ export class SettingsWidget extends EventEmitter
 		this.#settingsUrl = options.settingsPath;
 		this.#isRenameable = options.isRenameable;
 		this.#mainPage = options.mainPage;
-		this.#requisiteSection = new RequisiteSection(
-			options.requisite,
-			() => this.getWidget().close(),
-			() => this.getWidget().getPopup(),
-		);
+		this.#requisiteSection = new RequisiteSection(options.requisite);
 
 		this.#setOptions(options);
 	}
@@ -99,30 +91,10 @@ export class SettingsWidget extends EventEmitter
 			this.#updateAriaExpanded(false);
 		});
 
-		const popup = this.#widgetPopup.getPopup();
-		const popupContainer = popup.getPopupContainer();
-		const loadingFocusTarget = FocusNavigator.getActiveElement(popupContainer);
-		const shouldSetInitialFocus = popup.isShown()
-			&& FocusMonitor.Instance.getLastInputModality() === 'keyboard'
-			&& loadingFocusTarget !== null
-			&& popupContainer.contains(loadingFocusTarget)
-		;
-
 		widgetLoader.clearBeforeInsertContent();
 		this.#getItemsList()
 			.then(() => {
 				this.#drawItemsList();
-				const currentFocusTarget = FocusNavigator.getActiveElement(popupContainer);
-				if (
-					shouldSetInitialFocus
-					&& popup.isShown()
-					&& currentFocusTarget !== null
-					&& currentFocusTarget === loadingFocusTarget
-					&& popupContainer.contains(currentFocusTarget)
-				)
-				{
-					FocusNavigator.focusContainer(popupContainer);
-				}
 			})
 		;
 
@@ -141,7 +113,7 @@ export class SettingsWidget extends EventEmitter
 		return instance;
 	}
 
-	static bind(button): ?SettingsWidget
+	static bindAndShow(button): ?SettingsWidget
 	{
 		const instance = this.getInstance();
 
@@ -149,17 +121,6 @@ export class SettingsWidget extends EventEmitter
 		{
 			Event.unbindAll(button);
 			Event.bind(button, 'click', instance.toggle.bind(instance, button));
-		}
-
-		return instance;
-	}
-
-	static bindAndShow(button): ?SettingsWidget
-	{
-		const instance = this.bind(button);
-
-		if (instance)
-		{
 			instance.show(button);
 		}
 
@@ -256,17 +217,14 @@ export class SettingsWidget extends EventEmitter
 			this.#mainPage.isAvailable ? this.#getMainPageElement() : null,
 			this.#isAdmin ? this.#getSecurityAndSettingsElement() : null,
 			this.#isBitrix24 ? this.#getHoldingsElement() : null,
-			this.#isAdmin ? this.#getMigrateElement() : null,
+			this.#getMigrateElement(),
 		];
 
 		content.forEach((element) => {
 			Dom.append(element, container);
 		});
 
-		if (this.#isAdmin)
-		{
-			Dom.append(this.#getFooter(), container);
-		}
+		Dom.append(this.#getFooter(), container);
 	}
 
 	#getLinkHeaderIcon(): HTMLElement
@@ -274,47 +232,25 @@ export class SettingsWidget extends EventEmitter
 		const onclickCopyLink = () => {
 			if (BX.clipboard.copy(window.location.origin))
 			{
-				const message = Loc.getMessage('INTRANET_SETTINGS_WIDGET_LINK_COPIED_POPUP');
 				BX.UI.Notification.Center.notify({
-					content: message,
+					content: Loc.getMessage('INTRANET_SETTINGS_WIDGET_LINK_COPIED_POPUP'),
 					position: 'top-left',
 					autoHideDelay: 3000,
 				});
-				LiveAnnouncer.announce(message, 'polite');
 			}
 		};
 
-		return Tag.render`
-			<button
-				type="button"
-				class="intranet-settings-widget__header-btn"
-				aria-label="${Loc.getMessage('INTRANET_SETTINGS_WIDGET_COPY_PORTAL_LINK_ARIA')}"
-				data-autofocus
-				data-testid="settings-widget-copy-link"
-				onclick="${onclickCopyLink}"
-			>
-				<span class="ui-icon-set --link-3" aria-hidden="true"></span>
-			</button>
-		`;
+		return Tag.render`<span class='ui-icon-set --link-3 intranet-settings-widget__header-btn' onclick="${onclickCopyLink}"></span>`;
 	}
 
 	#getEditHeaderIcon(): HTMLElement
 	{
-		const settingsUrl = `${this.#settingsUrl}?analyticContext=widget_settings_settings&page=portal&option=subDomainName`;
-		const onclickEditLink = this.#openSidePanel.bind(this, settingsUrl);
+		const onclickEditLink = () => {
+			this.getWidget().close();
+			BX.SidePanel.Instance.open(this.#settingsUrl + '?analyticContext=widget_settings_settings&page=portal&option=subDomainName');
+		};
 
-		return Tag.render`
-			<a
-				class="intranet-settings-widget__header-btn"
-				href="${settingsUrl}"
-				aria-label="${Loc.getMessage('INTRANET_SETTINGS_WIDGET_RENAME_PORTAL_ARIA')}"
-				data-autofocus
-				data-testid="settings-widget-rename"
-				onclick="${onclickEditLink}"
-			>
-				<span class="ui-icon-set --pencil-40" aria-hidden="true"></span>
-			</a>
-		`;
+		return Tag.render`<span class='ui-icon-set --pencil-40 intranet-settings-widget__header-btn' onclick="${onclickEditLink}"></span>`;
 	}
 
 	#getHeader(): HTMLElement
@@ -364,14 +300,9 @@ export class SettingsWidget extends EventEmitter
 		};
 
 		const partnerOrder = Tag.render`
-			<button
-				type="button"
-				class="intranet-settings-widget__footer-item"
-				data-testid="settings-widget-order"
-				onclick="${onclickOpenPartnerOrder}"
-			>
+			<span class="intranet-settings-widget__footer-item" onclick="${onclickOpenPartnerOrder}">
 				${Loc.getMessage('INTRANET_SETTINGS_WIDGET_ORDER_PARTNER_LINK_MSGVER_1')}
-			</button>
+			</span>
 		`;
 
 		const onclickWhereToBegin = () => {
@@ -400,22 +331,12 @@ export class SettingsWidget extends EventEmitter
 		return Tag.render`
 				<div class="intranet-settings-widget__footer">
 					${this.#isBitrix24 ? partnerOrder : ''}
-					<button
-						type="button"
-						class="intranet-settings-widget__footer-item"
-						data-testid="settings-widget-getting-started"
-						onclick="${onclickWhereToBegin}"
-					>
+					<span class="intranet-settings-widget__footer-item" onclick="${onclickWhereToBegin}">
 						${Loc.getMessage('INTRANET_SETTINGS_WIDGET_WHERE_TO_BEGIN_LINK')}
-					</button>
-					<button
-						type="button"
-						class="intranet-settings-widget__footer-item"
-						data-testid="settings-widget-support"
-						onclick="${onclickSupport}"
-					>
+					</span>
+					<span class="intranet-settings-widget__footer-item" onclick="${onclickSupport}">
 						${Loc.getMessage('INTRANET_SETTINGS_WIDGET_SUPPORT_BUTTON')}
-					</button>
+					</span>
 				</div>
 			`;
 	}
@@ -429,39 +350,26 @@ export class SettingsWidget extends EventEmitter
 		return node;
 	}
 
-	#openSidePanel(url: string, event): void
+	#getMainPageElement(): HTMLDivElement
 	{
-		if (event.ctrlKey || event.metaKey)
-		{
-			return;
-		}
-
-		event.preventDefault();
-		this.getWidget().close();
-		BX.SidePanel.Instance.open(url);
-	}
-
-	#getMainPageElement(): HTMLElement
-	{
-		const onclick = this.#openSidePanel.bind(this, this.#mainPage.settingsPath);
+		const onclick = () => {
+			this.getWidget().close();
+			BX.SidePanel.Instance.open(this.#mainPage.settingsPath);
+			// todo: add vibe analytic context sub_section = from_widget_vibe_point
+		};
 
 		const element = Tag.render`
-			<a
-				class="intranet-settings-widget_box --clickable"
-				href="${this.#mainPage.settingsPath}"
-				data-testid="settings-widget-main-page"
-				onclick="${onclick}"
-			>
-				<span class="intranet-settings-widget_inner">
-					<span class="intranet-settings-widget_icon-box --green">
-						<span class="ui-icon-set --home-page" aria-hidden="true"></span>
-					</span>
-					<span class="intranet-settings-widget__title">
+			<div onclick="${onclick}" class="intranet-settings-widget_box --clickable" data-testid="settings-widget-block-main-page">
+				<div class="intranet-settings-widget_inner">
+					<div class="intranet-settings-widget_icon-box --green">
+						<div class="ui-icon-set --home-page"></div>
+					</div>
+					<div class="intranet-settings-widget__title">
 						${Loc.getMessage('INTRANET_SETTINGS_WIDGET_WELCOME_PAGE_TITLE')}
-					</span>
-				</span>
-				<span class="intranet-settings-widget__arrow-btn ui-icon-set --arrow-right" aria-hidden="true"></span>
-			</a>
+					</div>
+				</div>
+				<div class="intranet-settings-widget__arrow-btn ui-icon-set --arrow-right"></div>
+			</div>
 		`;
 
 		return this.#prepareElement(element);
@@ -491,34 +399,29 @@ export class SettingsWidget extends EventEmitter
 		};
 
 		const element = Tag.render`
-			<button
-				type="button"
-				class="intranet-settings-widget__branch"
-				data-testid="settings-widget-affiliate"
-				onclick="${onclickOpen}"
-			>
-					<span class="intranet-settings-widget__branch-icon_box">
-						<span class="ui-icon-set intranet-settings-widget__branch-icon --filial-network" aria-hidden="true"></span>
-					</span>
-					<span class="intranet-settings-widget__branch_content">
-						<span class="intranet-settings-widget__branch-title">
-							${
-								affiliate.isHolding
-									? Loc.getMessage('INTRANET_SETTINGS_WIDGET_MAIN_BRANCH')
-									: Loc.getMessage('INTRANET_SETTINGS_WIDGET_SECONDARY_BRANCH')
-							}
-						</span>
-						<span class="intranet-settings-widget__title">
-							${affiliate.name}
-						</span>
-					</span>
-					<span class="intranet-settings-widget__branch-btn_box">
-						<span class="ui-btn ui-btn-light-border ui-btn-round ui-btn-xs ui-btn-no-caps intranet-setting__btn-light">
-							${Loc.getMessage('INTRANET_SETTINGS_WIDGET_BRANCHES')}
-						</span>
-					</span>
+		<div class="intranet-settings-widget__branch" onclick="${onclickOpen}">
+			<div class="intranet-settings-widget__branch-icon_box">
+				<div class="ui-icon-set intranet-settings-widget__branch-icon --filial-network"></div>
+			</div>
+			<div class="intranet-settings-widget__branch_content">
+				<div class="intranet-settings-widget__branch-title">
+					${
+						affiliate.isHolding
+							? Loc.getMessage('INTRANET_SETTINGS_WIDGET_MAIN_BRANCH')
+							: Loc.getMessage('INTRANET_SETTINGS_WIDGET_SECONDARY_BRANCH')
+					}
+				</div>
+				<div class="intranet-settings-widget__title">
+					${affiliate.name}
+				</div>
+			</div>
+			<div class="intranet-settings-widget__branch-btn_box">
+				<button class="ui-btn ui-btn-light-border ui-btn-round ui-btn-xs ui-btn-no-caps intranet-setting__btn-light">
+					${Loc.getMessage('INTRANET_SETTINGS_WIDGET_BRANCHES')}
 				</button>
-			`;
+			</div>
+		</div>
+		`;
 
 		return this.#prepareElement(element);
 	}
@@ -531,21 +434,14 @@ export class SettingsWidget extends EventEmitter
 
 			const onclickClose = () => {
 				this.#holdingWidget.getWidget().close();
-				this.show(this.#target);
+				this.show();
 			};
 
 			const holdingWidgetCloseBtn = Tag.render`
-				<button
-					type="button"
-					class="intranet-settings-widget__close-btn"
-					data-testid="settings-widget-holding-back"
-					onclick="${onclickClose}"
-				>
-					<span aria-hidden="true" class="ui-icon-set --arrow-left intranet-settings-widget__close-btn_icon"></span>
-					<span class="intranet-settings-widget__close-btn_name">
-						${Loc.getMessage('INTRANET_SETTINGS_WIDGET_BRANCH_LIST')}
-					</span>
-				</button>
+				<div class="intranet-settings-widget__close-btn">
+					<div onclick="${onclickClose}" class="ui-icon-set --arrow-left intranet-settings-widget__close-btn_icon"></div>
+					<div class="intranet-settings-widget__close-btn_name">${Loc.getMessage('INTRANET_SETTINGS_WIDGET_BRANCH_LIST')}</div>
+				</div>
 			`;
 
 			this.#holdingWidget.getWidget().getPopup().getContentContainer().prepend(holdingWidgetCloseBtn);
@@ -584,33 +480,24 @@ export class SettingsWidget extends EventEmitter
 		};
 
 		const lockIcon = Tag.render`
-			<span class="intranet-settings-widget__branch-lock-icon_box">
-				<span class="ui-icon-set intranet-settings-widget__branch-lock-icon --lock" aria-hidden="true"></span>
-			</span>
+			<div class="intranet-settings-widget__branch-lock-icon_box">
+				<div class="ui-icon-set intranet-settings-widget__branch-lock-icon --lock"></div>
+			</div>
 		`;
 
 		const element = Tag.render`
-			<button
-				type="button"
-				class="intranet-settings-widget__branch"
-				data-testid="settings-widget-holding"
-				onclick="${onclickOpen}"
-			>
-				<span class="intranet-settings-widget__branch-icon_box">
-					<span class="ui-icon-set intranet-settings-widget__branch-icon --filial-network" aria-hidden="true"></span>
+			<div class="intranet-settings-widget__branch" onclick="${onclickOpen}" data-testid="settings-widget-block-filial-network">
+				<div class="intranet-settings-widget__branch-icon_box">
+					<div class="ui-icon-set intranet-settings-widget__branch-icon --filial-network"></div>
 					${!this.#holding.canBeHolding ? lockIcon : ''}
-				</span>
-				<span class="intranet-settings-widget__branch_content">
-					<span class="intranet-settings-widget__title">${title}</span>
-				</span>
-				<span class="intranet-settings-widget__branch-btn_box">
-					<span
-						class="ui-btn ui-btn-light-border ui-btn-round ui-btn-xs ui-btn-no-caps intranet-setting__btn-light"
-					>
-						${buttonText}
-					</span>
-				</span>
-			</button>
+				</div>
+				<div class="intranet-settings-widget__branch_content">
+					<div class="intranet-settings-widget__title">${title}</div>
+				</div>
+				<div class="intranet-settings-widget__branch-btn_box">
+					<button class="ui-btn ui-btn-light-border ui-btn-round ui-btn-xs ui-btn-no-caps intranet-setting__btn-light">${buttonText}</button>
+				</div>
+			</div>
 		`;
 
 		return this.#prepareElement(element);
@@ -628,26 +515,23 @@ export class SettingsWidget extends EventEmitter
 
 	#getSecurityElement(): HTMLElement
 	{
-		const settingsUrl = `${this.#settingsUrl}?page=security&analyticContext=widget_settings_settings`;
-		const onclick = this.#openSidePanel.bind(this, settingsUrl);
+		const onclick = () => {
+			this.getWidget().close();
+			BX.SidePanel.Instance.open(this.#settingsUrl + '?page=security&analyticContext=widget_settings_settings');
+		};
 
 		const element = Tag.render`
-			<a
-				class="intranet-settings-widget_box --clickable"
-				href="${settingsUrl}"
-				data-testid="settings-widget-security"
-				onclick="${onclick}"
-			>
-				<span class="intranet-settings-widget_inner">
-					<span class="intranet-settings-widget_icon-box ${this.#otp.IS_ACTIVE === 'Y' ? '--green' : '--yellow'}">
-						<span class="ui-icon-set --shield" aria-hidden="true"></span>
-					</span>
-					<span class="intranet-settings-widget__title">
+			<span onclick="${onclick}" class="intranet-settings-widget_box --clickable" data-testid="settings-widget-block-security">
+				<div class="intranet-settings-widget_inner">
+					<div class="intranet-settings-widget_icon-box ${this.#otp.IS_ACTIVE === 'Y' ? '--green' : '--yellow'}">
+						<div class="ui-icon-set --shield"></div>
+					</div>
+					<div class="intranet-settings-widget__title">
 						${Loc.getMessage('INTRANET_SETTINGS_WIDGET_SECTION_SECURITY_TITLE')}
-					</span>
-				</span>
-				<span class="intranet-settings-widget__arrow-btn ui-icon-set --arrow-right" aria-hidden="true"></span>
-			</a>
+					</div>
+				</div>
+				<div class="intranet-settings-widget__arrow-btn ui-icon-set --arrow-right"></div>
+			</span>
 		`;
 
 		return this.#prepareElement(element);
@@ -655,53 +539,47 @@ export class SettingsWidget extends EventEmitter
 
 	#getGeneralSettingsElement(): HTMLElement
 	{
-		const settingsUrl = `${this.#settingsUrl}?analyticContext=widget_settings_settings`;
-		const onclick = this.#openSidePanel.bind(this, settingsUrl);
+		const onclick = () => {
+			this.getWidget().close();
+			BX.SidePanel.Instance.open(this.#settingsUrl + '?analyticContext=widget_settings_settings');
+		};
 
 		const element = Tag.render`
-			<a
-				class="intranet-settings-widget_box --clickable"
-				href="${settingsUrl}"
-				data-testid="settings-widget-general"
-				onclick="${onclick}"
-			>
-				<span class="intranet-settings-widget_inner">
-					<span class="intranet-settings-widget_icon-box --gray">
-						<span class="ui-icon-set --settings-2" aria-hidden="true"></span>
-					</span>
-					<span class="intranet-settings-widget__title">
+			<span onclick="${onclick}" class="intranet-settings-widget_box --clickable" data-testid="settings-widget-block-general-settings">
+				<div class="intranet-settings-widget_inner">
+					<div class="intranet-settings-widget_icon-box --gray">
+						<div class="ui-icon-set --settings-2"></div>
+					</div>
+					<div class="intranet-settings-widget__title">
 						${Loc.getMessage('INTRANET_SETTINGS_WIDGET_SECTION_SETTINGS_TITLE')}
-					</span>
-				</span>
-				<span class="intranet-settings-widget__arrow-btn ui-icon-set --arrow-right" aria-hidden="true"></span>
-			</a>
+					</div>
+				</div>
+				<div class="intranet-settings-widget__arrow-btn ui-icon-set --arrow-right"></div>
+			</span>
 		`;
 
 		return this.#prepareElement(element);
 	}
 
-	#getMigrateElement(): HTMLElement
+	#getMigrateElement(): HTMLDivElement
 	{
-		const marketUrl = `${this.#marketUrl}category/migration/`;
-		const onclick = this.#openSidePanel.bind(this, marketUrl);
+		const onclick = () => {
+			this.getWidget().close();
+			BX.SidePanel.Instance.open(`${this.#marketUrl}category/migration/`);
+		};
 
 		const element = Tag.render`
-			<a
-				class="intranet-settings-widget_box --clickable"
-				href="${marketUrl}"
-				data-testid="settings-widget-migrate"
-				onclick="${onclick}"
-			>
-				<span class="intranet-settings-widget_inner">
-					<span class="intranet-settings-widget_icon-box --gray">
-						<span class="ui-icon-set --market-1" aria-hidden="true"></span>
-					</span>
-					<span class="intranet-settings-widget__title">
+			<div onclick="${onclick}" class="intranet-settings-widget_box --clickable" data-testid="settings-widget-block-migrate">
+				<div class="intranet-settings-widget_inner">
+					<div class="intranet-settings-widget_icon-box --gray">
+						<div class="ui-icon-set --market-1"></div>
+					</div>
+					<div class="intranet-settings-widget__title">
 						${Loc.getMessage('INTRANET_SETTINGS_WIDGET_SECTION_MIGRATION_TITLE')}
-					</span>
-				</span>
-				<span class="intranet-settings-widget__arrow-btn ui-icon-set --arrow-right" aria-hidden="true"></span>
-			</a>
+					</div>
+				</div>
+				<div class="intranet-settings-widget__arrow-btn ui-icon-set --arrow-right"></div>
+			</div>
 		`;
 
 		return this.#prepareElement(element);

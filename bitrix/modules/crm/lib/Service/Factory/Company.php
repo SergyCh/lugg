@@ -36,6 +36,11 @@ class Company extends Service\Factory
 		return false;
 	}
 
+	public function isRecyclebinEnabled(): bool
+	{
+		return CompanySettings::getCurrent()->isRecycleBinEnabled();
+	}
+
 	public function isDeferredCleaningEnabled(): bool
 	{
 		return CompanySettings::getCurrent()->isDeferredCleaningEnabled();
@@ -46,9 +51,39 @@ class Company extends Service\Factory
 		return false;
 	}
 
+	public function isUseInUserfieldEnabled(): bool
+	{
+		return true;
+	}
+
+	public function isCrmTrackingEnabled(): bool
+	{
+		return true;
+	}
+
+	public function isStagesSupported(): bool
+	{
+		return false;
+	}
+
 	public function isNewRoutingForListEnabled(): bool
 	{
 		return false;
+	}
+
+	public function isBizProcSupported(): bool
+	{
+		return true;
+	}
+
+	public function isObserversEnabled(): bool
+	{
+		return true;
+	}
+
+	public function isMultiFieldsEnabled(): bool
+	{
+		return true;
 	}
 
 	public function getDataClass(): string
@@ -159,9 +194,6 @@ class Company extends Service\Factory
 			Item\Company::FIELD_NAME_REVENUE => [
 				'TYPE' => Field::TYPE_DOUBLE,
 				'VALUE_TYPE' => Field::VALUE_TYPE_MONEY,
-				'SETTINGS' => [
-					'currencyFieldName' => Item::FIELD_NAME_CURRENCY_ID,
-				],
 			],
 			Item::FIELD_NAME_OPENED => [
 				'TYPE' => Field::TYPE_BOOLEAN,
@@ -281,6 +313,16 @@ class Company extends Service\Factory
 	}
 
 	//region categories
+
+	/**
+	 * Returns true if this entity supports categories.
+	 *
+	 * @return bool
+	 */
+	public function isCategoriesSupported(): bool
+	{
+		return true;
+	}
 
 	public function createCategory(array $data = []): Category
 	{
@@ -499,6 +541,11 @@ class Company extends Service\Factory
 	protected function getStatisticsFacade(): ?Statistics\OperationFacade
 	{
 		return new Statistics\OperationFacade\Company();
+	}
+
+	public function isCountersEnabled(): bool
+	{
+		return true;
 	}
 
 	public function isCommunicationRoutingSupported(): bool

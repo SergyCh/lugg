@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, ui_system_dialog, ui_system_typography, biconnector_errorMessage, ui_notification) {
+(function (exports, main_core, ui_system_dialog, ui_system_typography) {
 	'use strict';
 
 	class LoadingPopup {
@@ -34,10 +34,10 @@ this.BX = this.BX || {};
 				} else {
 					this.#callbacks.onFail();
 				}
-			}).catch(response => {
+			}).catch(() => {
 				this.#hideLoadingPopup();
-				ui_notification.Center.notify({
-					content: biconnector_errorMessage.resolveErrorHtml(response, this.#errorMessage)
+				BX.UI.Notification.Center.notify({
+					content: this.#errorMessage
 				});
 			});
 		}
@@ -88,4 +88,4 @@ this.BX = this.BX || {};
 
 	exports.LoadingPopup = LoadingPopup;
 
-})(this.BX.BIConnector = this.BX.BIConnector || {}, BX, BX.UI.System, BX.UI.System.Typography, BX.BIConnector, BX.UI.Notification);
+})(this.BX.BIConnector = this.BX.BIConnector || {}, BX, BX.UI.System, BX.UI.System.Typography);

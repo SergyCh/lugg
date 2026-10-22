@@ -1,7 +1,7 @@
 import { type JsonObject } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 
-import { BaseRecentItem, BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
+import { BaseRecentItem, BaseRecentList } from 'im.v2.component.list.items.base';
 import { RecentEmptyState } from 'im.v2.component.list.items.elements.empty-state';
 import { EventType, RecentType } from 'im.v2.const';
 import { DraftManager } from 'im.v2.lib.draft';
@@ -14,7 +14,6 @@ import { UnreadModeManager } from 'im.v2.lib.unread-mode';
 export const RecentUnreadList = {
 	name: 'RecentUnreadList',
 	components: { BaseRecentList, BaseRecentItem, RecentEmptyState },
-	mixins: [ItemContextMenuMixin],
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -38,8 +37,8 @@ export const RecentUnreadList = {
 	{
 		this.contextMenuManager = new RecentMenu({ emitter: this.getEmitter() });
 
-		this.clearCollection();
 		await this.loadInitialItems();
+
 		void DraftManager.getInstance().initDraftHistory();
 
 		this.getEmitter().subscribe(EventType.dialog.onCloseChat, this.onCloseChat);
@@ -51,18 +50,11 @@ export const RecentUnreadList = {
 		this.getEmitter().unsubscribe(EventType.dialog.onCloseChat, this.onCloseChat);
 	},
 	methods: {
-		clearCollection()
-		{
-			this.$store.dispatch('recent/clearUnreadCollection', { type: RecentType.default });
-		},
 		onCloseChat(event: BaseEvent<{ dialogId: string }>)
 		{
 			const { dialogId } = event.getData();
 
-			UnreadModeManager.removeItemFromList({
-				recentSections: [RecentType.default],
-				dialogId,
-			});
+			UnreadModeManager.removeItemFromList(RecentType.default, dialogId);
 		},
 		async loadInitialItems()
 		{
@@ -99,6 +91,8 @@ export const RecentUnreadList = {
 			const context = {
 				dialogId: item.dialogId,
 				recentItem: item,
+				compactMode: false,
+				recentSection: RecentType.default,
 			};
 
 			this.contextMenuManager.openMenu(context, {
@@ -135,16 +129,11 @@ export const RecentUnreadList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
-			data-test-id="im_container-recent__unread-list"
 		>
 			<template #empty-state>
-				<RecentEmptyState 
-					:title="loc('IM_LIST_UNREAD_RECENT_EMPTY_STATE_TITLE_MSGVER_1')"
-					:subtitle="loc('IM_LIST_UNREAD_RECENT_EMPTY_STATE_SUBTITLE')"
-				/>
+				<RecentEmptyState :title="loc('IM_LIST_UNREAD_RECENT_EMPTY_STATE_TITLE')" />
 			</template>
 		</BaseRecentList>
 	`,

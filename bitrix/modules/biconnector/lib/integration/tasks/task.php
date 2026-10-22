@@ -57,9 +57,6 @@ class Task extends Dataset
 
 	protected function getFields(): array
 	{
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
-		$helper = $this->getSqlHelper();
-
 		$groupJoin = $this->createJoin(
 			"SGROUP",
 			"INNER JOIN b_sonet_group SGROUP ON SGROUP.ID = {$this->getAliasFieldName('GROUP_ID')}",
@@ -221,13 +218,15 @@ class Task extends Dataset
 			,
 			(new StringField('GROUP_INFO'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('GROUP_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('GROUP_ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('GROUP_ID'), "']'")},
+							' ', 
+							concat('[', {$this->getAliasFieldName('GROUP_ID')}, ']'), 
 							nullif({$groupJoin->getJoinFieldName('NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($groupJoin)
 			,
@@ -239,13 +238,15 @@ class Task extends Dataset
 			,
 			(new StringField('STAGE'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('STAGE_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('STAGE_ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('STAGE_ID'), "']'")},
+							' ', 
+							concat('[', {$this->getAliasFieldName('STAGE_ID')}, ']'), 
 							nullif({$stageJoin->getJoinFieldName('TITLE')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($stageJoin)
 			,
@@ -254,26 +255,30 @@ class Task extends Dataset
 			,
 			(new StringField('CREATED_BY_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('CREATED_BY')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('CREATED_BY')} > 0,
 						concat_ws(
-							' ',
-							nullif({$createdJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$createdJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$createdJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($createdJoin)
 			,
 			(new StringField('CREATED_BY'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('CREATED_BY')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('CREATED_BY')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('CREATED_BY'), "']'")},
-							nullif({$createdJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							concat('[', {$this->getAliasFieldName('CREATED_BY')}, ']'), 
+							nullif({$createdJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$createdJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($createdJoin)
 			,
@@ -281,26 +286,30 @@ class Task extends Dataset
 			(new IntegerField('RESPONSIBLE_ID')),
 			(new StringField('RESPONSIBLE_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('RESPONSIBLE_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('RESPONSIBLE_ID')} > 0,
 						concat_ws(
-							' ',
-							nullif({$responsibleJoin->getJoinFieldName('NAME')}, ''),
-							nullif({$responsibleJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+							' ', 
+							nullif({$responsibleJoin->getJoinFieldName('NAME')}, ''), 
+							nullif({$responsibleJoin->getJoinFieldName('LAST_NAME')} , '')
+						),
+						NULL
+					)"
 				)
 				->setJoin($responsibleJoin)
 			,
 			(new StringField('RESPONSIBLE'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('RESPONSIBLE_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('RESPONSIBLE_ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('RESPONSIBLE_ID'), "']'")},
-							nullif({$responsibleJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							concat('[', {$this->getAliasFieldName('RESPONSIBLE_ID')}, ']'), 
+							nullif({$responsibleJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$responsibleJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($responsibleJoin)
 			,
@@ -311,27 +320,31 @@ class Task extends Dataset
 			,
 			(new StringField('ACCOMPLICES_NAMES'))
 				->setName("
-					CASE WHEN {$accomplicesUserJoin->getJoinFieldName('USER_ID')} > 0 THEN
+					if(
+						{$accomplicesUserJoin->getJoinFieldName('USER_ID')} > 0,
 						concat_ws(
-							' ',
-							nullif({$accomplicesUserJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$accomplicesUserJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$accomplicesUserJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($accomplicesUserJoin)
 				->setMultiple()
 			,
 			(new StringField('ACCOMPLICES'))
 				->setName("
-					CASE WHEN {$accomplicesUserJoin->getJoinFieldName('USER_ID')} > 0 THEN
+					if(
+						{$accomplicesUserJoin->getJoinFieldName('USER_ID')} > 0,
 						concat_ws(
 							' ',
-							{$helper->getConcatFunction("'['", $accomplicesUserJoin->getJoinFieldName('USER_ID'), "']'")},
-							nullif({$accomplicesUserJoin->getJoinFieldName('NAME')}, ''),
+							concat('[', {$accomplicesUserJoin->getJoinFieldName('USER_ID')}, ']'), 
+							nullif({$accomplicesUserJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$accomplicesUserJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($accomplicesUserJoin)
 				->setMultiple()
@@ -344,27 +357,31 @@ class Task extends Dataset
 			,
 			(new StringField('AUDITORS_NAMES'))
 				->setName("
-					CASE WHEN {$auditorsUserJoin->getJoinFieldName('USER_ID')} > 0 THEN
+					if(
+						{$auditorsUserJoin->getJoinFieldName('USER_ID')} > 0,
 						concat_ws(
-							' ',
-							nullif({$auditorsUserJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$auditorsUserJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$auditorsUserJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($auditorsUserJoin)
 				->setMultiple()
 			,
 			(new StringField('AUDITORS'))
 				->setName("
-					CASE WHEN {$auditorsUserJoin->getJoinFieldName('USER_ID')} > 0 THEN
+					if(
+						{$auditorsUserJoin->getJoinFieldName('USER_ID')} > 0,
 						concat_ws(
 							' ',
-							{$helper->getConcatFunction("'['", $auditorsUserJoin->getJoinFieldName('USER_ID'), "']'")},
-							nullif({$auditorsUserJoin->getJoinFieldName('NAME')}, ''),
+							concat('[', {$auditorsUserJoin->getJoinFieldName('USER_ID')}, ']'), 
+							nullif({$auditorsUserJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$auditorsUserJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($auditorsUserJoin)
 				->setMultiple()
@@ -374,26 +391,30 @@ class Task extends Dataset
 			,
 			(new StringField('CHANGED_BY_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('CHANGED_BY')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('CHANGED_BY')} > 0,
 						concat_ws(
-							' ',
-							nullif({$changedJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$changedJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$changedJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($changedJoin)
 			,
 			(new StringField('CHANGED_BY'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('CHANGED_BY')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('CHANGED_BY')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('CHANGED_BY'), "']'")},
-							nullif({$changedJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							concat('[', {$this->getAliasFieldName('CHANGED_BY')}, ']'), 
+							nullif({$changedJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$changedJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($changedJoin)
 			,
@@ -403,26 +424,30 @@ class Task extends Dataset
 			,
 			(new StringField('STATUS_CHANGED_BY_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('STATUS_CHANGED_BY')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('STATUS_CHANGED_BY')} > 0,
 						concat_ws(
-							' ',
-							nullif({$statusChangedJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$statusChangedJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$statusChangedJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($statusChangedJoin)
 			,
 			(new StringField('STATUS_CHANGED_BY'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('STATUS_CHANGED_BY')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('STATUS_CHANGED_BY')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('STATUS_CHANGED_BY'), "']'")},
-							nullif({$statusChangedJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							concat('[', {$this->getAliasFieldName('STATUS_CHANGED_BY')}, ']'), 
+							nullif({$statusChangedJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$statusChangedJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($statusChangedJoin)
 			,
@@ -432,26 +457,30 @@ class Task extends Dataset
 			,
 			(new StringField('CLOSED_BY_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('CLOSED_BY')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('CLOSED_BY')} > 0,
 						concat_ws(
-							' ',
-							nullif({$closedJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$closedJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$closedJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($closedJoin)
 			,
 			(new StringField('CLOSED_BY'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('CLOSED_BY')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('CLOSED_BY')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('CLOSED_BY'), "']'")},
-							nullif({$closedJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							concat('[', {$this->getAliasFieldName('CLOSED_BY')}, ']'), 
+							nullif({$closedJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$closedJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END"
+						),
+						NULL
+					)"
 				)
 				->setJoin($closedJoin)
 			,

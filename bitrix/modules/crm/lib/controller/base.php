@@ -165,51 +165,31 @@ abstract class Base extends Controller
 		Field\Collection $fields
 	): void
 	{
-		$fieldTypesByName = [];
-		foreach ($fields as $field)
+		foreach($filter as $name => &$value)
 		{
-			$type = $field->getType();
-			if ($type === Field::TYPE_DATE || $type === Field::TYPE_DATETIME)
+			if(is_array($value))
 			{
-				$fieldTypesByName[$field->getName()] = $type;
-			}
-		}
-
-		$this->convertDateTimeFilterValues($filter, $fieldTypesByName);
-	}
-
-	/**
-	 * Converts REST date/datetime filter values (ISO-8601) to the internal format.
-	 *
-	 * @param array<string, string> $fieldTypesByName field name => Field::TYPE_DATE|Field::TYPE_DATETIME
-	 */
-	protected function convertDateTimeFilterValues(array &$filter, array $fieldTypesByName): void
-	{
-		foreach ($filter as $name => &$value)
-		{
-			if (is_array($value))
-			{
-				$this->convertDateTimeFilterValues($value, $fieldTypesByName);
+				$this->prepareDateTimeFieldsForFilter($value, $fields);
 				continue;
 			}
-			foreach ($fieldTypesByName as $fieldName => $type)
+			foreach ($fields as $field)
 			{
-				if (!$this->isCorrectFieldName($name, $fieldName))
+				if($this->isCorrectFieldName($name, $field->getName()))
 				{
-					continue;
+					$type = $field->getType();
+					if ($type === Field::TYPE_DATE)
+					{
+						$value = \CRestUtil::unConvertDate($value);
+						break;
+					}
+					if ($type === Field::TYPE_DATETIME)
+					{
+						$value = \CRestUtil::unConvertDateTime($value);
+						break;
+					}
 				}
-				if ($type === Field::TYPE_DATE)
-				{
-					$value = \CRestUtil::unConvertDate($value);
-				}
-				elseif ($type === Field::TYPE_DATETIME)
-				{
-					$value = \CRestUtil::unConvertDateTime($value);
-				}
-				break;
 			}
 		}
-		unset($value);
 	}
 
 	protected function isCorrectFieldName(string $filterName, string $field): bool

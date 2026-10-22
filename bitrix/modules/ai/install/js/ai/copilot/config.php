@@ -9,7 +9,6 @@ use Bitrix\AI\Container;
 use Bitrix\AI\Facade\User;
 use Bitrix\AI\Facade\Bitrix24;
 use Bitrix\AI\Services\CopilotAccessCheckerService;
-use Bitrix\AiAssistant\Config\Feature;
 use Bitrix\Main\Loader;
 use Bitrix\Ui\Public\Services\Copilot\CopilotNameService;
 
@@ -35,35 +34,31 @@ if (Loader::includeModule('ai'))
 
 	$copilotAccessCheckerService = Container::init()->getItem(CopilotAccessCheckerService::class);
 	$userHasAccessToLibrary = $copilotAccessCheckerService->canShowLibrariesInFrontend($userId);
-
-	$isBitrixGptV2Available = Loader::includeModule('aiassistant')
-		&& Feature::getInstance()->isBitrixGptV2Available();
 }
 
 return [
 	'css' => 'dist/copilot.bundle.css',
 	'js' => 'dist/copilot.bundle.js',
 	'rel' => [
-		'ai.ajax-error-handler',
+		'ai.engine',
+		'ui.design-tokens',
+		'ui.icon-set.editor',
+		'ui.icon-set.crm',
+		'ui.label',
+		'main.loader',
+		'ai.speech-converter',
+		'ui.hint',
+		'ui.icon-set.main',
+		'ui.icon-set.actions',
+		'ui.feedback.form',
+		'ui.lottie',
 		'ai.copilot',
 		'ai.copilot.copilot-text-controller',
-		'ai.engine',
-		'ai.speech-converter',
-		'main.core',
 		'main.core.events',
-		'main.loader',
 		'main.popup',
-		'ui.design-tokens',
-		'ui.feedback.form',
-		'ui.hint',
-		'ui.icon-set.actions',
 		'ui.icon-set.api.core',
-		'ui.icon-set.crm',
-		'ui.icon-set.editor',
-		'ui.icon-set.main',
-		'ui.icon-set.outline',
-		'ui.label',
-		'ui.lottie',
+		'main.core',
+		'ai.ajax-error-handler',
 	],
 	'skip_core' => false,
 	'settings' => [
@@ -71,7 +66,6 @@ return [
 		'isShowAgreementPopup' => $isShowAgreementPopup,
 		'isLibraryVisible' => $userHasAccessToLibrary,
 		'copilotName' => $copilotName,
-		'isSupportResponseFormatting' => $isSupportResponseFormatting,
-		'isBitrixGptV2Available' => $isBitrixGptV2Available ?? false,
+		'isSupportResponseFormatting' => $isSupportResponseFormatting
 	]
 ];

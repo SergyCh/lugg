@@ -8,9 +8,8 @@ return [
 	'css' => 'dist/cardform.bundle.css',
 	'js' => 'dist/cardform.bundle.js',
 	'rel' => [
-		'landing.loc',
-		'landing.ui.form.baseform',
 		'main.core',
+		'landing.ui.form.baseform',
 	],
 	'skip_core' => false,
 ];

@@ -80,7 +80,7 @@ $arActivityDescription = (new ActivityDescription(
 	->setExcluded(
 		!(
 			Loader::includeModule('booking')
-			&& Container::getAiCallAvailabilityService()->isAvailable()
+			&& Container::getAiCallMessageSender()->canUse()
 		)
 	)
 	->toArray()

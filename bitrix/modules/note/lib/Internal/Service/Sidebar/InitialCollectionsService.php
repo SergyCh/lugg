@@ -10,7 +10,6 @@ use Bitrix\Note\Internal\Access\ActionDictionary;
 use Bitrix\Note\Internal\Access\PortalAdmin;
 use Bitrix\Note\Internal\Access\Service\CollectionAccessService;
 use Bitrix\Note\Internal\Repository\CollectionRepository;
-use Bitrix\Note\Internal\Service\Import\LandingImportAvailability;
 use Bitrix\Note\Internal\Service\Import\WikiImportAvailability;
 use Bitrix\Note\Public\Provider\CollectionProvider;
 
@@ -20,25 +19,18 @@ class InitialCollectionsService
 
 	private WikiImportAvailability $wikiImportAvailability;
 
-	private LandingImportAvailability $landingImportAvailability;
-
 	private const INITIAL_COLLECTIONS_PAGE_SIZE = 50;
 
 	public function __construct(
 		?CollectionRepository $repository = null,
 		?WikiImportAvailability $wikiImportAvailability = null,
-		?LandingImportAvailability $landingImportAvailability = null,
 	)
 	{
 		$this->repository = $repository ?? new CollectionRepository();
 		$this->wikiImportAvailability = $wikiImportAvailability ?? new WikiImportAvailability();
-		$this->landingImportAvailability = $landingImportAvailability ?? new LandingImportAvailability();
 	}
 
-	public function resolve(
-		int $pageSize = self::INITIAL_COLLECTIONS_PAGE_SIZE,
-		bool $registerPullWatches = true,
-	): array
+	public function resolve(int $pageSize = self::INITIAL_COLLECTIONS_PAGE_SIZE): array
 	{
 		$normalizedPageSize = $pageSize > 0 ? $pageSize : 50;
 		$globalPermissions = $this->resolveGlobalPermissions();
@@ -59,7 +51,6 @@ class InitialCollectionsService
 					$collections,
 					$normalizedPageSize,
 					$globalPermissions,
-					$registerPullWatches,
 				);
 			}
 
@@ -93,7 +84,6 @@ class InitialCollectionsService
 				$collections,
 				$normalizedPageSize,
 				$globalPermissions,
-				$registerPullWatches,
 			);
 		}
 		catch (\Throwable)
@@ -111,7 +101,6 @@ class InitialCollectionsService
 		array $collections,
 		int $pageSize,
 		array $globalPermissions,
-		bool $registerPullWatches = true,
 	): array
 	{
 		$hasMore = count($collections) > $pageSize;
@@ -132,13 +121,7 @@ class InitialCollectionsService
 		}
 
 		$items = array_values($rows);
-		// Pull-watch registration is a side-effect write (~one row per collection).
-		// Skip it when the caller only needs a read-only teaser payload (e.g. a
-		// tariff-blocked entry that redirects away on slider close).
-		if ($registerPullWatches)
-		{
-			$this->registerPullWatches($items);
-		}
+		$this->registerPullWatches($items);
 
 		return [
 			'items' => $items,
@@ -183,7 +166,6 @@ class InitialCollectionsService
 			'canEditGlobalPermissions' => AccessController::getCurrent()->check(ActionDictionary::ACTION_NOTE_EDIT_PERMISSIONS),
 			'canImport' => $canImport,
 			'canImportWiki' => $canImport && $this->wikiImportAvailability->isEnabled(),
-			'canImportLanding' => $canImport && $this->landingImportAvailability->isEnabled(),
 			'hasManageableCollection' => CollectionAccessService::userHasManageableCollection($userId),
 		];
 	}

@@ -9,4 +9,3 @@ $MESS["IMCONNECTOR_COMPONENT_AVITO_OK_CONNECT"] = "Testverbindung wurde erfolgre
 $MESS["IMCONNECTOR_COMPONENT_AVITO_OK_REGISTER"] = "Registrierung war erfolgreich";
 $MESS["IMCONNECTOR_COMPONENT_AVITO_OK_SAVE"] = "Daten wurden erfolgreich gespeichert.";
 $MESS["IMCONNECTOR_COMPONENT_AVITO_SESSION_HAS_EXPIRED"] = "Ihre Sitzung ist abgelaufen. Senden Sie bitte das Formular erneut.";
-$MESS["IMCONNECTOR_COMPONENT_AVITO_TARIFF_REQUIRED"] = "Um Avito Messenger mit Bitrix24 verbinden zu können, ist ein Avito Tarif erforderlich. Anzeigen in der Kategorie \"Produkte\" benötigen den maximalen Tarif, während die Anzeigen in der Kategorie \"Dienstleistungen\" den Tarif Erweitert oder höher erfordern.";

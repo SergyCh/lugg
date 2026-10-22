@@ -2,7 +2,6 @@
 
 return [
 	'extensions' => [
-		'require-lazy/lazy',
-		'require-lazy/lazy-batch',
+		'notify-manager',
 	],
 ];

@@ -1,11 +1,9 @@
-import { Runtime, Loc, Text, Type } from 'main.core';
+import { Runtime } from 'main.core';
 import { EventEmitter } from 'main.core.events';
-import { TaskCard } from 'tasks.v2.application.task-card';
 import type { Store } from 'ui.vue3.vuex';
 
 import { EventName, Model } from 'tasks.v2.const';
 import { Core } from 'tasks.v2.core';
-import { idUtils } from 'tasks.v2.lib.id-utils';
 import { taskService } from 'tasks.v2.provider.service.task-service';
 import { subTasksService } from 'tasks.v2.provider.service.relation-service';
 import { GroupMappers, groupService, type StageDto } from 'tasks.v2.provider.service.group-service';
@@ -13,26 +11,22 @@ import { flowService } from 'tasks.v2.provider.service.flow-service';
 import { userService } from 'tasks.v2.provider.service.user-service';
 import { fileService } from 'tasks.v2.provider.service.file-service';
 import { viewersService } from 'tasks.v2.provider.service.viewers-service';
-import type { TaskModel, TimerModel } from 'tasks.v2.model.tasks';
+import type { TaskModel } from 'tasks.v2.model.tasks';
 import type { StageModel } from 'tasks.v2.model.stages';
 
 import { BasePullHandler } from '../handler/base-pull-handler';
 import { mapInstantFields, mapPushToModel } from './mappers';
-import type { PushData, StartTimerPush, StopTimerPush, TaskAddPush } from './types';
+import type { PushData } from './types';
 
 export class TaskPullHandler extends BasePullHandler
 {
 	getMap(): { [command: string]: Function }
 	{
 		return {
-			task_add: this.#handleTaskAdded,
 			task_update: this.#handleTaskUpdated,
 			task_view: this.#handleTaskViewed,
 			task_remove: this.#handleTaskDeleted,
 			default_deadline_changed: this.#handleDefaultDeadlineChanged,
-			task_regular_template_add: this.#handleTaskRegularTemplateAdded,
-			task_timer_start: this.#handleStartOfTimer,
-			task_timer_stop: this.#handleStopOfTimer,
 		};
 	}
 
@@ -43,20 +37,9 @@ export class TaskPullHandler extends BasePullHandler
 		};
 	}
 
-	// The add push carries raw task fields instead of an update diff, so only the parent link is read from it.
-	#handleTaskAdded = (data: TaskAddPush): void => {
-		const parentId = Number(data.AFTER?.PARENT_ID) || 0;
-
-		if (parentId)
-		{
-			subTasksService.addStore(parentId, [data.TASK_ID]);
-		}
-	};
-
 	#handleTaskUpdated = (data: PushData): void => {
 		data.AFTER.UF_CRM_TASK_DELETED = data.BEFORE.UF_CRM_TASK_DELETED;
 		data.AFTER.taskRequireResult = data.taskRequireResult;
-		data.AFTER.taskRequireDeadlineChangeReason = data.requireDeadlineChangeReason;
 
 		const task = mapPushToModel(data.TASK_ID, data.AFTER);
 		const taskBefore = mapPushToModel(data.TASK_ID, data.BEFORE);
@@ -95,14 +78,11 @@ export class TaskPullHandler extends BasePullHandler
 
 		const task = mapPushToModel(data.TASK_ID, data.AFTER);
 
-		if (!this.isFromAi(data) && data.USER_ID === this.#currentUserId)
-		{
-			const { TaskFullCard } = await Runtime.loadExtension('tasks.v2.application.task-full-card');
+		const { TaskFullCard } = await Runtime.loadExtension('tasks.v2.application.task-full-card');
 
-			if (TaskFullCard.isOpened(task.id))
-			{
-				return;
-			}
+		if (data.USER_ID === this.#currentUserId && TaskFullCard.isOpened(task.id))
+		{
+			return;
 		}
 
 		this.#pushedTasks[task.id] = { ...this.#pushedTasks[task.id], ...task };
@@ -149,87 +129,6 @@ export class TaskPullHandler extends BasePullHandler
 	#handleDefaultDeadlineChanged = ({ deadlineUserOption }): void => {
 		void this.$store.dispatch(`${Model.Interface}/updateDeadlineUserOption`, deadlineUserOption);
 	};
-
-	#handleTaskRegularTemplateAdded = (data): void => {
-		const templateId = data.templateId;
-
-		BX.UI.Notification.Center.notify({
-			id: Text.getRandom(),
-			content: Loc.getMessage('TASKS_V2_NOTIFY_REPLICATE_TEMPLATE_CREATED'),
-			useAirDesign: true,
-			actions: [
-				{
-					title: Loc.getMessage('TASKS_V2_NOTIFY_REPLICATE_TEMPLATE_OPEN'),
-					events: {
-						click: (clickEvent, balloon) => {
-							balloon.close();
-
-							TaskCard.showFullCard({ taskId: idUtils.boxTemplate(templateId) });
-						},
-					},
-				},
-			],
-		});
-	};
-
-	#handleStartOfTimer = (data: StartTimerPush): void => {
-		this.#applyTimerChange(data.taskId, (task: TaskModel) => this.#startTimerFields(task, data));
-	};
-
-	#handleStopOfTimer = (data: StopTimerPush): void => {
-		this.#applyTimerChange(data.taskId, (task: TaskModel) => this.#stopTimerFields(task, data));
-	};
-
-	// Timer freshness rides task_timer_start/task_timer_stop (CONTRACT-timer-state), never task_update:
-	// the backend sends task_update before the timer side effect, so its timers are stale.
-	// Every push applies a targeted store patch with the fresh timer fields; non-timer fields
-	// ride the accompanying task_update, so no full task reload is needed here.
-	#applyTimerChange(taskId: number, buildFields: (task: TaskModel) => TaskModel): void
-	{
-		if (!taskId || !taskService.hasStoreTask(taskId))
-		{
-			return;
-		}
-
-		taskService.updateStoreTask(taskId, buildFields(taskService.getStoreTask(taskId)));
-	}
-
-	#startTimerFields(task: TaskModel, data: StartTimerPush): TaskModel
-	{
-		const currentUserId = this.#currentUserId;
-		const timers: TimerModel[] = (task.timers ?? []).filter((timer: TimerModel) => timer.userId !== currentUserId);
-
-		timers.push({
-			userId: currentUserId,
-			taskId: String(data.taskId),
-			startedAtTs: data.timerStartedAtTs,
-			seconds: 0,
-		});
-
-		const fields: TaskModel = { timers };
-
-		if (Type.isNumber(data.timeSpentInLogs))
-		{
-			fields.timeSpent = data.timeSpentInLogs;
-		}
-
-		return fields;
-	}
-
-	#stopTimerFields(task: TaskModel, data: StopTimerPush): TaskModel
-	{
-		const timers: TimerModel[] = (task.timers ?? []).filter((timer: TimerModel) => timer.userId !== data.userId);
-
-		const fields: TaskModel = { timers };
-
-		const timeElapsed = data.timeElapsed?.[data.userId];
-		if (data.userId === this.#currentUserId && Type.isNumber(timeElapsed))
-		{
-			fields.timeSpent = timeElapsed;
-		}
-
-		return fields;
-	}
 
 	#upsertStage(stageDto: StageDto): void
 	{

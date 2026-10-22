@@ -5,7 +5,7 @@
 jn.define('im/messenger/model/dialogues/validator', (require, exports, module) => {
 	const { Type } = require('type');
 	const { DateHelper, Url } = require('im/messenger/lib/helper');
-	const { UserRole, DialogBackgroundId, CopilotGenerationStatus } = require('im/messenger/const');
+	const { UserRole, DialogBackgroundId } = require('im/messenger/const');
 	const { mergeImmutable } = require('utils/object');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { ChatPermission } = require('im/messenger/lib/permission-manager');
@@ -114,15 +114,6 @@ jn.define('im/messenger/model/dialogues/validator', (require, exports, module) =
 		if (Type.isNumber(fields.lastLoadParticipantId))
 		{
 			result.lastLoadParticipantId = fields.lastLoadParticipantId;
-		}
-
-		if (Type.isPlainObject(fields.participantsCursor))
-		{
-			result.participantsCursor = fields.participantsCursor;
-		}
-		else if (Type.isNull(fields.participantsCursor))
-		{
-			result.participantsCursor = null;
 		}
 
 		if (Type.isNumber(fields.lastMessageId) || Type.isStringFilled(fields.lastMessageId))
@@ -419,21 +410,6 @@ jn.define('im/messenger/model/dialogues/validator', (require, exports, module) =
 			result.containsCollaber = fields.containsCollaber;
 		}
 
-		if (Type.isNumber(fields.guestCount))
-		{
-			result.guestCount = fields.guestCount;
-		}
-
-		if (Type.isPlainObject(fields.copilotGenerationState))
-		{
-			result.copilotGenerationState = prepareCopilotGenerationState(fields.copilotGenerationState);
-		}
-		else if (Type.isNull(fields.copilotGenerationState))
-		{
-			// server data is the source of truth: an explicit null resets the local state
-			result.copilotGenerationState = null;
-		}
-
 		return result;
 	}
 
@@ -590,27 +566,6 @@ jn.define('im/messenger/model/dialogues/validator', (require, exports, module) =
 	}
 
 	/**
-	 * The model keeps only an active generation: any terminal status
-	 * (stopped/completed/error) is normalized to null.
-	 * The server chat-load returns only { status: 'generating', initiatorId } or null.
-	 *
-	 * @param {CopilotGenerationState} rawState
-	 * @return {CopilotGenerationState | null}
-	 */
-	function prepareCopilotGenerationState(rawState)
-	{
-		if (rawState.status !== CopilotGenerationStatus.generating)
-		{
-			return null;
-		}
-
-		return {
-			status: CopilotGenerationStatus.generating,
-			initiatorId: Number.parseInt(rawState.initiatorId, 10) || 0,
-		};
-	}
-
-	/**
 	 * @param fields
 	 * @return {DialogPermissions}
 	 */
@@ -640,16 +595,6 @@ jn.define('im/messenger/model/dialogues/validator', (require, exports, module) =
 		if (Type.isStringFilled(fields.manage_messages) || Type.isStringFilled(fields.manageMessages))
 		{
 			result.manageMessages = fields.manage_messages || fields.manageMessages;
-		}
-
-		if (Type.isStringFilled(fields.manage_guest_invites) || Type.isStringFilled(fields.manageGuestInvites))
-		{
-			result.manageGuestInvites = fields.manage_guest_invites || fields.manageGuestInvites;
-		}
-
-		if (Type.isStringFilled(fields.manage_delete) || Type.isStringFilled(fields.manageDelete))
-		{
-			result.manageDelete = fields.manage_delete || fields.manageDelete;
 		}
 
 		return result;

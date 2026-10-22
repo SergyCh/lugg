@@ -10,25 +10,19 @@ use Bitrix\BizprocDesigner\Internal\Entity\DocumentDescription;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentTemplate;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\WorkflowTemplateIdentifier;
 use Bitrix\BizprocDesigner\Internal\Service\Container;
-use Bitrix\Main\ArgumentException;
-use Bitrix\Main\DI\Exception\CircularDependencyException;
-use Bitrix\Main\DI\Exception\ServiceNotFoundException;
-use Bitrix\Main\ObjectNotFoundException;
-use Bitrix\Main\ObjectPropertyException;
-use Bitrix\Main\SystemException;
 use Bitrix\Main\Type\DateTime;
-use Psr\Container\NotFoundExceptionInterface;
 
-final readonly class LastWorkflowService
+final class LastWorkflowService
 {
-	private AiAssistantWorkflowTemplateConverterService $aiAssistantWorkflowTemplateConverterService;
+	private readonly AiAssistantWorkflowTemplateConverterService $aiAssistantWorkflowTemplateConverterService;
 
 	public function __construct(
 		?AiAssistantWorkflowTemplateConverterService $aiAssistantWorkflowTemplateConverterService = null,
 	)
 	{
 		$this->aiAssistantWorkflowTemplateConverterService = $aiAssistantWorkflowTemplateConverterService
-			?? Container::getAiAssistantWorkflowTemplateConverterService();
+			?? Container::getAiAssistantWorkflowTemplateConverterService()
+		;
 	}
 
 	public function getAgentTemplate(int $userId): ?AgentTemplate
@@ -64,11 +58,6 @@ final readonly class LastWorkflowService
 		return $newestAgentTemplate;
 	}
 
-	/**
-	 * @throws ArgumentException
-	 * @throws ObjectPropertyException
-	 * @throws SystemException
-	 */
 	private function getLastUserWorkflowTemplateDraft(int $userId): ?EO_WorkflowTemplateDraft
 	{
 		return WorkflowTemplateDraftTable::query()
@@ -80,11 +69,6 @@ final readonly class LastWorkflowService
 		;
 	}
 
-	/**
-	 * @throws ArgumentException
-	 * @throws ObjectPropertyException
-	 * @throws SystemException
-	 */
 	private function getLastUserWorkflowTemplate(int $userId): ?EO_WorkflowTemplate
 	{
 		return WorkflowTemplateTable::query()
@@ -126,12 +110,6 @@ final readonly class LastWorkflowService
 		return null;
 	}
 
-	/**
-	 * @throws NotFoundExceptionInterface
-	 * @throws CircularDependencyException
-	 * @throws ObjectNotFoundException
-	 * @throws ServiceNotFoundException
-	 */
 	private function getAgentTemplateFromEntity(EO_WorkflowTemplate|EO_WorkflowTemplateDraft $entity): ?AgentTemplate
 	{
 		$converted = null;
@@ -142,26 +120,22 @@ final readonly class LastWorkflowService
 				->aiAssistantWorkflowTemplateConverterService
 				->convertFromTemplateArrayToAgentTemplate($templateData)
 			;
-
 			if ($result->isSuccess())
 			{
 				$converted = $this->aiAssistantWorkflowTemplateConverterService->getAgentTemplate();
 			}
 			else
 			{
-				$errors = implode(', ', $result->getErrorMessages());
-				Container::getDefaultLogger()->error("Workflow template convert errors: $errors");
+				Container::getDefaultLogger()
+					->error(
+						'Workflow template convert errors: ' . implode(',', $result->getErrorMessages())
+				);
 			}
 		}
 
 		return $converted && $converted->blocks->count() > 0 ? $converted : null;
 	}
 
-	/**
-	 * @throws ArgumentException
-	 * @throws ObjectPropertyException
-	 * @throws SystemException
-	 */
 	public function getUserLastWorkflowTemplateIdentifier(int $userId): ?WorkflowTemplateIdentifier
 	{
 		$lastEntities = [
@@ -196,7 +170,7 @@ final readonly class LastWorkflowService
 	}
 
 	private function getIdentifierForEntity(
-		EO_WorkflowTemplate|EO_WorkflowTemplateDraft|null $entity,
+		EO_WorkflowTemplate|EO_WorkflowTemplateDraft|null $entity
 	): ?WorkflowTemplateIdentifier
 	{
 		if ($entity instanceof EO_WorkflowTemplate)
@@ -220,7 +194,7 @@ final readonly class LastWorkflowService
 	}
 
 	private function makeDocumentDescriptionByEntity(
-		EO_WorkflowTemplate|EO_WorkflowTemplateDraft $entity,
+		EO_WorkflowTemplate|EO_WorkflowTemplateDraft $entity
 	): DocumentDescription
 	{
 		return new DocumentDescription(

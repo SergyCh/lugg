@@ -42,7 +42,6 @@ $MESS["TASKS_NEW_TASK_MESSAGE_PUSH_F"] = "#USER_NAME# hat eine neue Aufgabe #TAS
 $MESS["TASKS_NEW_TASK_MESSAGE_PUSH_M"] = "#USER_NAME# hat eine neue Aufgabe #TASK_TITLE# hinzugefügt.";
 $MESS["TASKS_NOTIFICATIONS_IN_COLLAB"] = "im Collab";
 $MESS["TASKS_NOTIFICATIONS_IN_GROUP"] = "in der Arbeitsgruppe";
-$MESS["TASKS_NOTIFICATIONS_IN_PROJECT"] = "Übergeordnetes Projekt:";
 $MESS["TASKS_NOTIFICATIONS_I_DISLIKE_TASK"] = "Mir gefällt Ihre Aufgabe #LINK# nicht mehr";
 $MESS["TASKS_NOTIFICATIONS_I_LIKE_TASK"] = "Mir gefällt Ihre Aufgabe #LINK#";
 $MESS["TASKS_NOTIFICATIONS_I_REACTION"] = "\"#REACTION#\"";

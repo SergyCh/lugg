@@ -14,6 +14,7 @@ jn.define('im/messenger/controller/sidebar-v2/search/src/analytics', (require, e
 		constructor(dialogHelper)
 		{
 			this.dialogHelper = dialogHelper;
+			this.dialogType = this.dialogHelper.dialogModel.type;
 
 			this.analytics = this.getCommonAnalyticsData();
 		}
@@ -94,17 +95,15 @@ jn.define('im/messenger/controller/sidebar-v2/search/src/analytics', (require, e
 
 		getCommonAnalyticsData()
 		{
-			// Project-aware resolvers, as in the rest of the emitters: a chat under a project
-			// reports category project, a project root chat reports p1 chatType_project.
-			// getP1ByDialog also covers the AI assistant and notes branches. The chat type axis
-			// lives in p1 only, mirroring web MessageSearch, which sends no type at all.
-			const dialog = this.dialogHelper?.dialogModel;
+			const analyticsType = this.dialogHelper?.isAiAssistant
+				? Analytics.Type.aiAssistant
+				: this.dialogType;
 
 			return new AnalyticsEvent()
 				.setTool('im')
-				.setCategory(AnalyticsHelper.getCategoryByChat(dialog))
+				.setCategory(AnalyticsHelper.getCategoryByChatType(this.dialogType))
 				.setSection(Analytics.Section.chatSidebar)
-				.setP1(dialog ? AnalyticsHelper.getP1ByDialog(dialog) : `chatType_${Analytics.Type.Dialog.custom}`)
+				.setType(analyticsType ?? Analytics.Type.custom)
 			;
 		}
 	}

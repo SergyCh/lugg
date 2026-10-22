@@ -11,9 +11,6 @@ jn.define('im/messenger/lib/element/dialog/message/element/audio/audio', (requir
 	const { Feature } = require('im/messenger/lib/feature');
 	const { parser } = require('im/messenger/lib/parser');
 	const { parserCommon } = require('im/messenger/lib/parser/functions/common');
-	const {
-		normalizeTranscriptTextForDisplay,
-	} = require('im/messenger/lib/element/dialog/message/audio/transcript-text-normalizer');
 
 	const AiAnimationConfig = {
 		[AiTasksStatusType.search]: {
@@ -214,9 +211,7 @@ jn.define('im/messenger/lib/element/dialog/message/element/audio/audio', (requir
 				return transcript;
 			}
 
-			transcript.text = normalizeTranscriptTextForDisplay(
-				parserCommon.simplifyNewLine(this.transcriptModel.text, '\n'),
-			);
+			transcript.text = parserCommon.simplifyNewLine(this.transcriptModel.text, '\n');
 			transcript.text += Loc.getMessage(
 				'IMMOBILE_ELEMENT_DIALOG_MESSAGE_FILE_TRANSCRIPT_FOOTNOTE',
 				{
@@ -276,13 +271,7 @@ jn.define('im/messenger/lib/element/dialog/message/element/audio/audio', (requir
 		 */
 		#canAiAnimation()
 		{
-			// When the AI-task panel is actually available on the portal, AI-task indication lives on the
-			// chat-level panel, so the per-bubble animation is disabled to avoid double indication.
-			// Otherwise (panel not available on the portal) the per-bubble animation stays as a fallback,
-			// so messages that still carry aiTaskStatus keep showing indication instead of losing it.
-			return !Feature.isAiTaskCreationFromMessagesAvailable
-				&& Feature.isAiTaskCreationUISupported
-				&& Feature.isAiTaskCreationUIAvailable;
+			return Feature.isAiTaskCreationUISupported && Feature.isAiTaskCreationUIAvailable;
 		}
 	}
 

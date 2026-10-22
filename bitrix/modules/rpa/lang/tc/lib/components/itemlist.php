@@ -1,0 +1,6 @@
+<?
+$MESS["RPA_ACCESS_DENIED"] = "您沒有檢視此工作流程的權限。";
+$MESS["RPA_FILTER_PRESET_FINAL"] = "已完成";
+$MESS["RPA_FILTER_PRESET_IN_WORK"] = "進行中";
+$MESS["RPA_FILTER_PRESET_MY"] = "我的";
+?>

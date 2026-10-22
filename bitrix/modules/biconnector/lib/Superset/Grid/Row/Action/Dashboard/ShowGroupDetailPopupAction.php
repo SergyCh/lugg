@@ -5,13 +5,12 @@ namespace Bitrix\BIConnector\Superset\Grid\Row\Action\Dashboard;
 use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Integration\Superset\Repository\DashboardGroupRepository;
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-
-final class ShowGroupDetailPopupAction extends FormatMenuAction
+final class ShowGroupDetailPopupAction extends BaseAction
 {
 
 	public static function getId(): ?string
@@ -44,10 +43,6 @@ final class ShowGroupDetailPopupAction extends FormatMenuAction
 		$id = (int)$rawFields['ID'];
 		$this->onclick = "BX.BIConnector.SupersetDashboardGridManager.Instance.showGroupSettingsPopup('G{$id}');";
 
-		$result = parent::getControl($rawFields);
-
-		$result['html'] = $this->getMenuItem('--edit-l');
-
-		return $result;
+		return parent::getControl($rawFields);
 	}
 }

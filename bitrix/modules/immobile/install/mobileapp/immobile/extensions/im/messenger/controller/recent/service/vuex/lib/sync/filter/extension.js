@@ -3,7 +3,7 @@
  */
 jn.define('im/messenger/controller/recent/service/vuex/lib/sync/filter', (require, exports, module) => {
 	const { Type } = require('type');
-	const { RecentFilterId, ROOT_PARENT_CHAT_ID } = require('im/messenger/const');
+	const { RecentFilterId, RecentTabByNavigationTab, ROOT_PARENT_CHAT_ID } = require('im/messenger/const');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 
 	/**
@@ -16,9 +16,8 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/sync/filter', (requir
 		/**
 		 * @param {RecentLocator} recentLocator
 		 * @param {Logger} logger
-		 * @param {string|null} [recentSection]
 		 */
-		constructor(recentLocator, logger, recentSection = null)
+		constructor(recentLocator, logger)
 		{
 			/**
 			 * @private
@@ -30,7 +29,6 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/sync/filter', (requir
 			 * @type {Logger}
 			 */
 			this.logger = logger;
-			this.explicitRecentSection = recentSection;
 			/**
 			 * @private
 			 * @type {MessengerCoreStore}
@@ -41,11 +39,6 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/sync/filter', (requir
 			 * @type {MessengerCoreStoreManager}
 			 */
 			this.storeManager = serviceLocator.get('core').getStoreManager();
-			/**
-			 * @private
-			 * @type {boolean}
-			 */
-			this.isSubscribed = false;
 		}
 
 		/**
@@ -61,7 +54,7 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/sync/filter', (requir
 		 */
 		get recentSection()
 		{
-			return this.explicitRecentSection ?? this.recentLocator.get('recentSection');
+			return this.recentLocator.get('recentSection');
 		}
 
 		/**
@@ -78,12 +71,6 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/sync/filter', (requir
 		 */
 		subscribeStoreMutation()
 		{
-			if (this.isSubscribed)
-			{
-				return;
-			}
-			this.isSubscribed = true;
-
 			this.storeManager
 				.on('recentModel/setNestedIdCollection', this.setNestedIdCollectionHandler)
 				.on('recentModel/storeNestedIdCollection', this.storeNestedIdCollectionHandler)
@@ -100,12 +87,6 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/sync/filter', (requir
 		 */
 		unsubscribeStoreMutation()
 		{
-			if (!this.isSubscribed)
-			{
-				return;
-			}
-			this.isSubscribed = false;
-
 			this.storeManager
 				.off('recentModel/setNestedIdCollection', this.setNestedIdCollectionHandler)
 				.off('recentModel/storeNestedIdCollection', this.storeNestedIdCollectionHandler)
@@ -166,18 +147,18 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/sync/filter', (requir
 		 * >} payload
 		 */
 		setCurrentFilterHandler = async ({ payload }) => {
-			const { tabId, parentChatId = ROOT_PARENT_CHAT_ID, filterId } = payload?.data || {};
+			const { tabId, filterId } = payload?.data || {};
 
-			if (!Type.isStringFilled(tabId) || tabId !== this.tabId || parentChatId !== this.parentChatId)
+			if (!Type.isStringFilled(tabId) || RecentTabByNavigationTab[tabId] !== this.recentSection)
 			{
 				return;
 			}
 
-			this.logger.log('recentFilteredSync: setCurrentFilterHandler', { tabId, parentChatId, filterId });
+			this.logger.log('recentFilteredSync: setCurrentFilterHandler', { tabId, filterId });
 
 			if (filterId === RecentFilterId.all)
 			{
-				await this.#clearForTab(this.tabId, this.parentChatId);
+				await this.#clearForTab(this.tabId);
 			}
 			else if (Type.isStringFilled(filterId))
 			{
@@ -208,21 +189,16 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/sync/filter', (requir
 		 */
 		#syncForTab(tabId, parentChatId = ROOT_PARENT_CHAT_ID)
 		{
-			return this.store.dispatch('recentModel/syncFilteredIdCollection', {
-				tabId,
-				recentSection: this.recentSection,
-				parentChatId,
-			});
+			return this.store.dispatch('recentModel/syncFilteredIdCollection', { tabId, parentChatId });
 		}
 
 		/**
 		 * @description Clears filtered collection for given tab.
 		 * @param {string} tabId
-		 * @param {number} [parentChatId]
 		 */
-		async #clearForTab(tabId, parentChatId = ROOT_PARENT_CHAT_ID)
+		async #clearForTab(tabId)
 		{
-			await this.store.dispatch('recentModel/recentFilteredModel/clearIdCollection', { tabId, parentChatId });
+			await this.store.dispatch('recentModel/recentFilteredModel/clearIdCollection', { tabId });
 		}
 	}
 

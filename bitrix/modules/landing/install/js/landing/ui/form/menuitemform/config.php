@@ -8,9 +8,8 @@ return [
 	'css' => 'dist/menuitemform.bundle.css',
 	'js' => 'dist/menuitemform.bundle.js',
 	'rel' => [
-		'landing.loc',
-		'landing.ui.form.baseform',
 		'main.core',
+		'landing.ui.form.baseform',
 		'ui.fonts.opensans',
 	],
 	'skip_core' => false,

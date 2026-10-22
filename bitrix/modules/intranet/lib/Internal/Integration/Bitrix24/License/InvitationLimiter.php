@@ -26,14 +26,8 @@ class InvitationLimiter
 			return false;
 		}
 
-		$edition = License::getCurrent()->getCode();
-		if ($edition === null)
-		{
-			return true;
-		}
-
 		$managedCache = Application::getInstance()->getManagedCache();
-		$cacheKey = self::getCacheKey($edition);
+		$cacheKey = self::getCacheKey();
 
 		if ($managedCache->read(86400, $cacheKey, 'intranet_invitation_limiter'))
 		{
@@ -44,7 +38,7 @@ class InvitationLimiter
 			$isExceeded =
 				Manager::getInstance()
 				->getInvitationDailyLimiter()
-				->isLimitReached($edition)
+				->isLimitReached(License::getCurrent()->getCode())
 			;
 
 			$managedCache->set($cacheKey, $isExceeded);
@@ -57,19 +51,12 @@ class InvitationLimiter
 	{
 		if (Loader::includeModule('bitrix24'))
 		{
-			$edition = License::getCurrent()->getCode();
-			if ($edition !== null)
-			{
-				Application::getInstance()->getManagedCache()->clean(
-					self::getCacheKey($edition),
-					'intranet_invitation_limiter',
-				);
-			}
+			Application::getInstance()->getManagedCache()->clean(self::getCacheKey(), 'intranet_invitation_limiter');
 		}
 	}
 
-	private static function getCacheKey(string $edition): string
+	private static function getCacheKey(): string
 	{
-		return 'invited_users_on_portal_' . $edition . '_' . (new Date())->format('Y-m-d');
+		return 'invited_users_on_portal_' . License::getCurrent()->getCode() . '_' . (new Date())->format('Y-m-d');
 	}
 }

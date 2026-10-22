@@ -1,0 +1,3 @@
+<?php
+$MESS["TUNNEL_LIST_ADD_BUTTON_TEXT"] = "添加隧道";
+$MESS["TUNNEL_LIST_TITLE"] = "隧道";

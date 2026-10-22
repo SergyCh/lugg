@@ -1,0 +1,4 @@
+<?php
+$MESS["WIZARD_ERROR_MESSAGE_TITLE"] = "錯誤";
+$MESS["WIZARD_SAVE_PRODUCT_ERROR"] = "儲存產品時，發生錯誤";
+$MESS["WIZARD_STEP1_TITLE"] = "新產品";

@@ -1,5 +1,5 @@
 import 'ui.fonts.ruble';
-import { CurrencyCore } from 'currency.currency-core';
+import 'currency';
 import {ajax, Loc, Type} from 'main.core';
 
 export default {
@@ -44,16 +44,12 @@ export default {
 		).then((result) => {
 			this.shipment = result.data.shipment;
 			this.canUserPerformCalls = result.data.canUserPerformCalls;
-			if (this.shipment && this.shipment.currency)
-			{
-				CurrencyCore.loadCurrencyFormat(this.shipment.currency);
-			}
 		});
 	},
 	methods: {
 		getFormattedPrice(price)
 		{
-			return CurrencyCore.currencyFormat(price, this.currency, true);
+			return BX.Currency.currencyFormat(price, this.currency, true);
 		},
 		isPhoneRequestProperty(property)
 		{

@@ -19,7 +19,5 @@ $MESS["CRM_ACTIVITY_TODO_ORDER_BECOME_RESPONSIBLE"] = "Sie sind jetzt für die A
 $MESS["CRM_ACTIVITY_TODO_ORDER_NO_LONGER_RESPONSIBLE"] = "Sie sind nicht mehr für die Aktivität \"#SUBJECT#\" in der Bestellung \"<a href=\"#URL#\" class=\"bx-notifier-item-action\">#ENTITY_TITLE#</a>\" verantwortlich.";
 $MESS["CRM_ACTIVITY_TODO_QUOTE_BECOME_RESPONSIBLE"] = "Sie sind jetzt für die Aktivität \"#SUBJECT#\" im Angebot \"<a href=\"#URL#\" class=\"bx-notifier-item-action\">#ENTITY_TITLE#</a>\" verantwortlich.";
 $MESS["CRM_ACTIVITY_TODO_QUOTE_NO_LONGER_RESPONSIBLE"] = "Sie sind nicht mehr für die Aktivität \"#SUBJECT#\" im Angebot \"<a href=\"#URL#\" class=\"bx-notifier-item-action\">#ENTITY_TITLE#</a>\" verantwortlich.";
-$MESS["CRM_ACTIVITY_TODO_RESPONSIBLE_SUBJECT"] = "#AUTHOR# hat Sie zur verantwortlichen Person für die Aktivität <a href=\"#URL#\" class=\"bx-notifier-item-action\">#SUBJECT#</a> gemacht.";
-$MESS["CRM_ACTIVITY_TODO_RESPONSIBLE_SUBJECT_EMPTY"] = "#AUTHOR# hat Sie zur verantwortlichen Person für die Aktivität <a href=\"#URL#\" class=\"bx-notifier-item-action\">##TODO_ID#</a> gemacht.";
 $MESS["CRM_ACTIVITY_TODO_SMART_INVOICE_BECOME_RESPONSIBLE"] = "Sie sind jetzt für die Aktivität \"#SUBJECT#\" in der Rechnung \"<a href=\"#URL#\" class=\"bx-notifier-item-action\">#ENTITY_TITLE#</a>\" verantwortlich.";
 $MESS["CRM_ACTIVITY_TODO_SMART_INVOICE_NO_LONGER_RESPONSIBLE"] = "Sie sind nicht mehr für die Aktivität \"#SUBJECT#\" in der Rechnung \"<a href=\"#URL#\" class=\"bx-notifier-item-action\">#ENTITY_TITLE#</a>\" verantwortlich.";

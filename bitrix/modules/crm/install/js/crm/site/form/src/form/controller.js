@@ -752,5 +752,4 @@ class Controller extends Event
 }
 
 type Options = Type.Options;
-export {Controller}
-export type {Options}
+export {Controller, Options}

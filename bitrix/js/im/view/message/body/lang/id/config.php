@@ -1,0 +1,5 @@
+<?php
+$MESS["IM_MESSENGER_MESSAGE_DELETED"] = "Pesan ini telah dihapus.";
+$MESS["IM_MESSENGER_MESSAGE_DOWNLOAD"] = "Unduh";
+$MESS["IM_MESSENGER_MESSAGE_LIKE"] = "Suka";
+$MESS["IM_MESSENGER_MESSAGE_SAVE_TO_DISK"] = "Simpan ke Drive";

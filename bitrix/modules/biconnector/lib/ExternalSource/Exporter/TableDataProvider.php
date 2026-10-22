@@ -14,23 +14,20 @@ class TableDataProvider implements DataProvider
 
 	public function getTotalSize(): int
 	{
-		$connection = Application::getInstance()->getConnection();
-
-		return (int)$connection->query(
+		return (int)Application::getInstance()->getConnection()->query(
 			sprintf(
-				'SELECT count(*) as COUNT FROM %s',
-				$connection->getSqlHelper()->quote($this->tableName)
+				'SELECT count(*) as COUNT FROM `%s`',
+				$this->tableName
 			)
 		)->fetch()['COUNT'];
 	}
 
 	public function fetchChunk(int $chunkSize, int $chunkOffset): iterable
 	{
-		$connection = Application::getInstance()->getConnection();
-		$res = $connection->query(
+		$res = Application::getInstance()->getConnection()->query(
 			sprintf(
-				"SELECT * FROM %s LIMIT %d OFFSET %d",
-				$connection->getSqlHelper()->quote($this->tableName),
+				"SELECT * FROM `%s` LIMIT %d OFFSET %d",
+				$this->tableName,
 				$chunkSize,
 				$chunkOffset,
 			)

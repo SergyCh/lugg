@@ -13,11 +13,10 @@ final class WaitListItemEntry extends TimelineEntry
 	{
 		[$authorId, $created, $settings, $bindings] = self::fetchParams($params);
 
-		$entryCreated = new DateTime();
 		$result = TimelineTable::add([
 			'TYPE_ID' => $params['TYPE_ID'],
 			'TYPE_CATEGORY_ID' => $params['TYPE_CATEGORY_ID'],
-			'CREATED' => $entryCreated,
+			'CREATED' => new DateTime(),
 			'AUTHOR_ID' => $authorId,
 			'SETTINGS' => $settings,
 			'ASSOCIATED_ENTITY_TYPE_ID' => $params['ASSOCIATED_ENTITY_TYPE_ID'] ?? 0,
@@ -33,7 +32,7 @@ final class WaitListItemEntry extends TimelineEntry
 
 		if (!empty($bindings))
 		{
-			self::registerBindings($id, self::getBindingsArray($bindings), $entryCreated);
+			self::registerBindings($id, self::getBindingsArray($bindings));
 		}
 
 		return $id;

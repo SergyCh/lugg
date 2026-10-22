@@ -6,7 +6,7 @@ import 'ui.common';
 import 'ui.dropdown';
 import 'ui.buttons';
 import 'ui.forms';
-import 'ui.notification';
+import 'ui.notification.center';
 import 'main.loader';
 import {DetailSearch as DetailSearchPlacement} from "crm.placement.detailsearch"
 import {MessageBox, MessageBoxButtons} from "ui.dialogs.messagebox"

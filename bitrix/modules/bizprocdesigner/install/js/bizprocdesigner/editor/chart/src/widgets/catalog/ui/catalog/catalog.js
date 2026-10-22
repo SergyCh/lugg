@@ -12,7 +12,6 @@ import {
 	SearchResultsEmptyLabel,
 	useCatalogStore,
 	getDragItemSlotName,
-	CatalogItemTooltip,
 } from '../../../../entities/catalog';
 import type {
 	CatalogMenuGroup,
@@ -63,7 +62,6 @@ export const Catalog = {
 		ChangeFoundedCatalogGroup,
 		ChangeFoundedCatalogItem,
 		BackToGroupsBtn,
-		CatalogItemTooltip,
 	},
 	setup(): CatalogSetup
 	{
@@ -103,7 +101,7 @@ export const Catalog = {
 			</template>
 
 			<template #search>
-				<SearchCatalogItemsInput :focusable="isExpandedCatalog"/>
+				<SearchCatalogItemsInput/>
 			</template>
 
 			<template #content>
@@ -129,24 +127,19 @@ export const Catalog = {
 							</template>
 
 							<template #items>
-								<CatalogItemTooltip
+								<CatalogItem
 									v-for="item in group.items"
 									:key="item.id"
-									:title="item.title"
-									:subtitle="item.subtitle"
+									:item="item"
+									:active="highlightedItems.has(item.id) && isExpandedCatalog"
 								>
-									<CatalogItem
-										:item="item"
-										:active="highlightedItems.has(item.id) && isExpandedCatalog"
-									>
-										<template #[getDragItemSlotName(item.type)]="{ item }">
-											<slot
-												:name="getDragItemSlotName(item.type)"
-												:item="item"
-											/>
-										</template>
-									</CatalogItem>
-								</CatalogItemTooltip>
+									<template #[getDragItemSlotName(item.type)]="{ item }">
+										<slot
+											:name="getDragItemSlotName(item.type)"
+											:item="item"
+										/>
+									</template>
+								</CatalogItem>
 							</template>
 
 							<template #empty-label>
@@ -173,19 +166,14 @@ export const Catalog = {
 					</template>
 
 					<template #item="{ item }">
-						<CatalogItemTooltip
-							:title="item.title"
-							:subtitle="item.subtitle"
-						>
-							<ChangeFoundedCatalogItem :item="item">
-								<template #[getDragItemSlotName(item.type)]="{ item }">
-									<slot
-										:name="getDragItemSlotName(item.type)"
-										:item="item"
-									/>
-								</template>
-							</ChangeFoundedCatalogItem>
-						</CatalogItemTooltip>
+						<ChangeFoundedCatalogItem :item="item">
+							<template #[getDragItemSlotName(item.type)]="{ item }">
+								<slot
+									:name="getDragItemSlotName(item.type)"
+									:item="item"
+								/>
+							</template>
+						</ChangeFoundedCatalogItem>
 					</template>
 
 					<template #empty-label>

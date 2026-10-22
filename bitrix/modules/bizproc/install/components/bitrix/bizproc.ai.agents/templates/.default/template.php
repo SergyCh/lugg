@@ -60,7 +60,9 @@ $addButton->addAttribute('data-test-id', 'bizproc-ai-agents-header-add-button');
 
 Toolbar\Facade\Toolbar::setTitle(htmlspecialcharsbx(Loc::getMessage('BIZPROC_AI_AGENTS_PAGE_TITLE')));
 
-if (!empty($arResult['IS_BP_EDITOR_OPEN']))
+$user = new CBPWorkflowTemplateUser(\CBPWorkflowTemplateUser::CurrentUser);
+$isUserAdmin = $user->isAdmin();
+if ($isUserAdmin)
 {
 	Toolbar\Facade\Toolbar::addButton($addButton, Toolbar\ButtonLocation::AFTER_TITLE);
 }
@@ -157,7 +159,6 @@ $availableAiAgentsCount = $arResult['AVAILABLE_AI_AGENTS_COUNT'] ?? 0;
 			startTrigger: '<?= CUtil::JSEscape(StartTrigger::AiAgent->value) ?>',
 			isAiAgentsAvailableByTariff: '<?= CUtil::JSEscape($arResult['IS_AI_AGENTS_AVAILABLE_BY_TARIFF']) ?>',
 			aiAgentsTariffSliderCode: '<?= CUtil::JSEscape($arResult['AI_AGENTS_TARIFF_SLIDER_CODE']) ?>',
-			isExistingRunsWarningSpent: <?= CUtil::PhpToJSObject($arResult['IS_EXISTING_RUNS_WARNING_SPENT']) ?>,
 		});
 	});
 </script>

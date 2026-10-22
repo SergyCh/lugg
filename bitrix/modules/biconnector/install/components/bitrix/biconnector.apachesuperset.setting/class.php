@@ -8,21 +8,29 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 use Bitrix\BIConnector;
 use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
-use Bitrix\BIConnector\Configuration\DataTimezone;
-use Bitrix\BIConnector\Configuration\Feature;
-use Bitrix\BIConnector\Integration\Superset\CultureFormatter;
-use Bitrix\BIConnector\Integration\Superset\Integrator\IntegratorFactory;
 use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
-use Bitrix\BIConnector\KeyTable;
-use Bitrix\BIConnector\Services\ApacheSuperset;
 use Bitrix\BIConnector\Superset\Cache\CacheManager;
 use Bitrix\BIConnector\Superset\Config\DatasetSettings;
-use Bitrix\BIConnector\Superset\Dashboard\EmbeddedFilter;
-use Bitrix\BIConnector\Superset\Error\IntegrationErrorPresenter;
-use Bitrix\BIConnector\Superset\Error\UserFacingError;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Controller\IconController;
+use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
+use Bitrix\BIConnector\KeyTable;
+use Bitrix\BIConnector\Services\ApacheSuperset;
 use Bitrix\BIConnector\Superset\KeyManager;
-use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseLock;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Field\KeyInfoField;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Field\DashboardLanguageField;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Field\TimeZoneField;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Field\GlobalSettingsButtonField;
 use Bitrix\Intranet\Portal;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Section\EntityEditorSection;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Controller\EntityEditorController;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Controller\SettingsComponentController;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Field\PeriodFilterField;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Field\ClearCacheField;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\Field\DatasetTypingField;
+use Bitrix\BIConnector\Superset\UI\SettingsPanel\SettingsPanel;
+use Bitrix\BIConnector\Superset\Dashboard\EmbeddedFilter;
+use Bitrix\BIConnector\Integration\Superset\CultureFormatter;
+use Bitrix\BIConnector\Configuration\DataTimezone;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Engine\Contract\Controllerable;
 use Bitrix\Main\Engine\CurrentUser;
@@ -32,11 +40,13 @@ use Bitrix\Main\ErrorCollection;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
+use Bitrix\Main\Error;
 use Bitrix\Main\Type\Date;
 use Bitrix\UI\Toolbar\Facade\Toolbar;
 use Bitrix\UI\Buttons;
+use Bitrix\BIConnector\Configuration\Feature;
 
-Loader::includeModule('biconnector');
+Loader::includeModule("biconnector");
 
 class ApacheSupersetSettingComponent
 	extends CBitrixComponent
@@ -67,7 +77,7 @@ class ApacheSupersetSettingComponent
 		{
 			foreach ($checkingResult->getErrorMessages() as $message)
 			{
-				$this->arResult['errorMessages'][] = $message;
+				$this->arResult['ERROR_MESSAGES'][] = $message;
 			}
 
 			$this->includeComponentTemplate();
@@ -75,11 +85,9 @@ class ApacheSupersetSettingComponent
 			return;
 		}
 
-		$this->arResult['title'] = $this->getTitle();
-		$this->arResult['componentName'] = $this->getName();
-		$this->arResult['signedParameters'] = $this->getSignedParameters();
-		$this->arResult['cardsData'] = $this->getCardsData();
-		$this->arResult['collapsedState'] = $this->getCollapsedState();
+		$this->arResult['TITLE'] = $this->getTitle();
+
+		$this->initSettingsPanel();
 
 		Toolbar::addButton(
 			new Buttons\Button(
@@ -100,73 +108,129 @@ class ApacheSupersetSettingComponent
 		$this->includeComponentTemplate();
 	}
 
-	private function getCardsData(): array
+	private function initSettingsPanel(): void
 	{
-		$cards = [];
+		$ajaxData = [
+			'COMPONENT_NAME' => $this->getName(),
+			'ACTION_NAME' => 'save',
+			'SIGNED_PARAMETERS' => $this->getSignedParameters(),
+		];
 
-		$cards['periodFilter'] = $this->getPeriodFilterData();
+		$settingsPanel =
+			(new SettingsPanel('BICONNECTOR_SUPERSET_SETTINGS'))
+			->addController(
+				$this->getController(),
+				new IconController('ICON_CONTROLLER')
+			)
+			->addSection($this->getFilterSection())
+			->setAjaxData($ajaxData)
+		;
 
 		if (!DatasetSettings::isTypingLocked())
 		{
-			$cards['datasetTyping'] = [
-				'enabled' => DatasetSettings::isTypingEnabled(),
-				'locked' => false,
-			];
+			$settingsPanel->addSection($this->getDatasetSettingsSection());
 		}
 
 		if (BIConnector\Manager::isAdmin())
 		{
-			$cards['languageTimezone'] = $this->getLanguageTimezoneData();
+			$settingsPanel->addSection($this->getDashboardGlobalSettingsSection());
 		}
 
 		if (SupersetInitializer::isSupersetExist())
 		{
-			$cards['clearCache'] = $this->getClearCacheData();
+			$settingsPanel->addSection($this->getClearCacheSection());
 
 			$user = CurrentUser::get();
+
 			if (KeyManager::canManageKey($user))
 			{
-				$cards['encryptionKey'] = [
-					'key' => KeyManager::getAccessKey(),
-				];
+				$settingsPanel->addSection($this->getSupersetKeySection());
 			}
 		}
 
-		return $cards;
+		$this->arResult['SETTINGS_PANEL'] = $settingsPanel;
 	}
 
-	private function getPeriodFilterData(): array
+	private function getController(): EntityEditorController
 	{
-		$periods = [
-			EmbeddedFilter\DateTime::PERIOD_LAST_7,
-			EmbeddedFilter\DateTime::PERIOD_LAST_30,
-			EmbeddedFilter\DateTime::PERIOD_LAST_90,
-			EmbeddedFilter\DateTime::PERIOD_LAST_180,
-			EmbeddedFilter\DateTime::PERIOD_LAST_365,
-			EmbeddedFilter\DateTime::PERIOD_CURRENT_WEEK,
-			EmbeddedFilter\DateTime::PERIOD_CURRENT_MONTH,
-			EmbeddedFilter\DateTime::PERIOD_CURRENT_YEAR,
-			EmbeddedFilter\DateTime::PERIOD_RANGE,
-		];
+		return new SettingsComponentController('SETTING_COMPONENT_CONTROLLER');
+	}
 
-		$items = [];
-		foreach ($periods as $period)
+	private function checkAccess(): Result
+	{
+		$result = new Result();
+
+		if (!Feature::isBuilderEnabled())
 		{
-			$items[] = [
-				'name' => EmbeddedFilter\DateTime::getPeriodName($period),
-				'value' => $period,
-			];
+			$result->addError(new Error(Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_SETTINGS_FEATURE_UNAVAILABLE')));
+
+			return $result;
 		}
 
-		return [
-			'items' => $items,
-			'currentPeriod' => EmbeddedFilter\DateTime::getDefaultPeriod(),
-			'dateStart' => EmbeddedFilter\DateTime::getDefaultDateStart()->toString(),
-			'dateEnd' => EmbeddedFilter\DateTime::getDefaultDateEnd()->toString(),
-		];
+		if (!AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_ACCESS))
+		{
+			$result->addError(new Error(Loc::getMessage('BICONNECTOR_SUPERSET_ACTION_SETTINGS_SAVE_ERROR_NO_RIGHTS_MSGVER_1')));
+
+			return $result;
+		}
+
+		if (!AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_SETTINGS_ACCESS))
+		{
+			$result->addError(new Error(Loc::getMessage('BICONNECTOR_SUPERSET_ACTION_SETTINGS_SAVE_ERROR_NO_RIGHTS_SETTINGS')));
+
+			return $result;
+		}
+
+		return $result;
 	}
 
-	private function getLanguageTimezoneData(): array
+	private function getFilterSection(): EntityEditorSection
+	{
+		$dateFilterSection = new EntityEditorSection(
+			name: 'DEFAULT_RANGE_SETTINGS',
+			title: Loc::getMessage('BICONNECTOR_SUPERSET_SETTINGS_RANGE_FILTER_SECTION'),
+		);
+		$dateFilterSection->setIconClass('--calendar-1');
+		$dateFilterSection->addField(new PeriodFilterField('DASHBOARD_FILTER'));
+
+		return $dateFilterSection;
+	}
+
+	private function getClearCacheSection(): EntityEditorSection
+	{
+		return (new EntityEditorSection(
+			name: 'CLEAR_CACHE_SECTION',
+			title: Loc::getMessage('BICONNECTOR_SUPERSET_NEW_DASHBOARD_CLEAR_CACHE_SECTION'),
+		))
+			->setIconClass('--refresh-5')
+			->addField(new ClearCacheField('CLEAR_CACHE'))
+		;
+	}
+
+	private function getDatasetSettingsSection(): EntityEditorSection
+	{
+		return (new EntityEditorSection(
+			name: 'DATASET_SETTINGS_SECTION',
+			title: Loc::getMessage('BICONNECTOR_SUPERSET_SETTINGS_DATASET_SECTION'),
+		))
+			->setIconClass('--table')
+			->addField(new DatasetTypingField(DatasetTypingField::FIELD_NAME))
+		;
+	}
+
+	private function getSupersetKeySection(): EntityEditorSection
+	{
+		return
+			(new EntityEditorSection(
+				name: 'KEY_INFO',
+				title: Loc::getMessage('BICONNECTOR_SUPERSET_SETTINGS_KEY_INFO_SECTION'),
+			))
+				->setIconClass('--key')
+				->addField(new KeyInfoField('KEY_VALUE'))
+		;
+	}
+
+	private function getDashboardGlobalSettingsSection(): EntityEditorSection
 	{
 		$settingsUrl = '';
 		if (Loader::includeModule('intranet'))
@@ -175,76 +239,19 @@ class ApacheSupersetSettingComponent
 				. '?page=configuration&option=settings-configuration-section-biconnector';
 		}
 
-		$timezoneList = \CTimeZone::GetZones();
-
-		return [
-			'currentLanguage' => CultureFormatter::getLanguage(),
-			'currentTimeZone' => $timezoneList[DataTimezone::getTimezone()] ?? '',
-			'settingsUrl' => $settingsUrl,
-		];
-	}
-
-	private function getCollapsedState(): array
-	{
-		$stored = \CUserOptions::GetOption('biconnector', 'settings_panel_collapsed', []);
-		if (!is_array($stored))
-		{
-			return [];
-		}
-
-		$state = [];
-		foreach ($stored as $cardId => $value)
-		{
-			$state[(string)$cardId] = ($value === 'Y');
-		}
-
-		return $state;
-	}
-
-	private function getClearCacheData(): array
-	{
-		$cacheManager = CacheManager::getInstance();
-		$canClearCache = $cacheManager->canClearCache();
-
-		return [
-			'canClearCache' => $canClearCache,
-			'clearCacheTimeout' => !$canClearCache ? $cacheManager->getNextClearTimeout() : null,
-		];
-	}
-
-	private function checkAccess(): Result
-	{
-		$result = new Result();
-
-		if (SelfHostedLicenseLock::isDashboardLocked())
-		{
-			$result->addError(new UserFacingError(SelfHostedLicenseLock::getRestrictionMessage()));
-
-			return $result;
-		}
-
-		if (!Feature::isBuilderEnabled())
-		{
-			$result->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_SETTINGS_FEATURE_UNAVAILABLE')));
-
-			return $result;
-		}
-
-		if (!AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_ACCESS))
-		{
-			$result->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_SUPERSET_ACTION_SETTINGS_SAVE_ERROR_NO_RIGHTS_MSGVER_1')));
-
-			return $result;
-		}
-
-		if (!AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_SETTINGS_ACCESS))
-		{
-			$result->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_SUPERSET_ACTION_SETTINGS_SAVE_ERROR_NO_RIGHTS_SETTINGS')));
-
-			return $result;
-		}
-
-		return $result;
+		return
+			(new EntityEditorSection(
+				name: 'DASHBOARD_GLOBAL_SETTINGS',
+				title: Loc::getMessage('BICONNECTOR_SUPERSET_SETTINGS_DASHBOARD_GLOBAL_SETTINGS'),
+			))
+			->setIconClass('--o-earth')
+			->addField(new DashboardLanguageField(DashboardLanguageField::FIELD_NAME))
+			->addField(new TimeZoneField(TimeZoneField::FIELD_NAME))
+			->addField(new GlobalSettingsButtonField(
+				GlobalSettingsButtonField::FIELD_NAME,
+				$settingsUrl
+			))
+		;
 	}
 
 	private function getTitle(): string
@@ -284,7 +291,7 @@ class ApacheSupersetSettingComponent
 		];
 	}
 
-	public function savePeriodFilterAction(array $data): ?array
+	public function saveAction(array $data): ?array
 	{
 		$checkingResult = $this->checkAccess();
 		if (!$checkingResult->isSuccess())
@@ -296,9 +303,8 @@ class ApacheSupersetSettingComponent
 
 		$startTime = null;
 		$endTime = null;
-		$filterPeriod = $data['FILTER_PERIOD'] ?? '';
 
-		if ($filterPeriod === EmbeddedFilter\DateTime::PERIOD_RANGE)
+		if ($data['FILTER_PERIOD'] === EmbeddedFilter\DateTime::PERIOD_RANGE)
 		{
 			try
 			{
@@ -307,21 +313,42 @@ class ApacheSupersetSettingComponent
 			}
 			catch (\Bitrix\Main\ObjectException)
 			{
-				$errorMessage = Loc::getMessage('BICONNECTOR_SUPERSET_ACTION_SETTINGS_SAVE_ERROR_INVALID_RANGE');
-				$this->errorCollection->setError(new UserFacingError($errorMessage));
+				$error = new Error(Loc::getMessage('BICONNECTOR_SUPERSET_ACTION_SETTINGS_SAVE_ERROR_INVALID_RANGE'));
+				$this->errorCollection->setError($error);
 
 				return null;
 			}
 		}
 
 		$period = EmbeddedFilter\DateTime::getDefaultPeriod();
-		if (is_string($filterPeriod) && EmbeddedFilter\DateTime::isAvailablePeriod($filterPeriod))
+		$innerPeriod = $data['FILTER_PERIOD'] ?? '';
+		if (is_string($innerPeriod) && EmbeddedFilter\DateTime::isAvailablePeriod($innerPeriod))
 		{
-			$period = $filterPeriod;
+			$period = $innerPeriod;
 		}
 
-		Option::set('biconnector', EmbeddedFilter\DateTime::CONFIG_PERIOD_OPTION_NAME, $period);
+		$wasTypingEnabled = DatasetSettings::isTypingEnabled();
+		$newTypingValue = $data[DatasetTypingField::FIELD_NAME] ?? null;
+		$isTypingChanging =
+			($newTypingValue === 'Y' || $newTypingValue === 'N')
+			&& $wasTypingEnabled !== ($newTypingValue === 'Y')
+			&& !DatasetSettings::isTypingLocked()
+		;
 
+		if ($isTypingChanging)
+		{
+			$clearResult = CacheManager::getInstance()->clear();
+			if (!$clearResult->isSuccess())
+			{
+				$this->errorCollection->add($clearResult->getErrors());
+
+				return null;
+			}
+		}
+
+		$isTypingEnabled = DatasetSettings::setTypingOption($newTypingValue);
+
+		Option::set('biconnector', EmbeddedFilter\DateTime::CONFIG_PERIOD_OPTION_NAME, $period);
 		if ($startTime !== null)
 		{
 			Option::set('biconnector', EmbeddedFilter\DateTime::CONFIG_DATE_START_OPTION_NAME, $startTime->toString());
@@ -344,75 +371,14 @@ class ApacheSupersetSettingComponent
 			'FILTER_PERIOD' => $period,
 			'DATE_FILTER_START' => $startTime,
 			'DATE_FILTER_END' => $endTime,
-		];
-	}
-
-	public function saveDatasetTypingAction(string $newTypingValue): ?array
-	{
-		$checkingResult = $this->checkAccess();
-		if (!$checkingResult->isSuccess())
-		{
-			$this->errorCollection->add($checkingResult->getErrors());
-
-			return null;
-		}
-
-		$wasTypingEnabled = DatasetSettings::isTypingEnabled();
-		$isTypingChanging =
-			($newTypingValue === 'Y' || $newTypingValue === 'N')
-			&& $wasTypingEnabled !== ($newTypingValue === 'Y')
-			&& !DatasetSettings::isTypingLocked()
-		;
-
-		if ($isTypingChanging)
-		{
-			$clearResult = CacheManager::getInstance()->clear();
-			if (!$clearResult->isSuccess())
-			{
-				$this->errorCollection->add([
-					IntegrationErrorPresenter::present(
-						$clearResult->getErrors(),
-						Loc::getMessage('BICONNECTOR_SUPERSET_ACTION_SETTINGS_DATASET_TYPING_SAVE_ERROR'),
-					),
-				]);
-
-				return null;
-			}
-		}
-
-		$isTypingEnabled = DatasetSettings::setTypingOption($newTypingValue);
-		return [
-			'enabled' => $isTypingEnabled,
+			DatasetTypingField::FIELD_NAME => $isTypingEnabled,
+			'INCLUDE_LAST_FILTER_DATE' => 'Y',
 		];
 	}
 
 	/**
-	 * @deprecated Use savePeriodFilterAction + saveDatasetTypingAction instead
+	 * @return string|null
 	 */
-	public function saveAction(array $data): ?array
-	{
-		$checkingResult = $this->checkAccess();
-		if (!$checkingResult->isSuccess())
-		{
-			$this->errorCollection->add($checkingResult->getErrors());
-
-			return null;
-		}
-
-		$periodResult = $this->savePeriodFilterAction($data);
-		if ($periodResult === null)
-		{
-			return null;
-		}
-
-		$isTypingEnabled = DatasetSettings::setTypingOption($data['DATASET_TYPING_ENABLED'] ?? null);
-
-		return array_merge($periodResult, [
-			'DATASET_TYPING_ENABLED' => $isTypingEnabled,
-			'INCLUDE_LAST_FILTER_DATE' => 'Y',
-		]);
-	}
-
 	public function changeBiTokenAction(): ?string
 	{
 		$user = CurrentUser::get();
@@ -446,12 +412,12 @@ class ApacheSupersetSettingComponent
 			return null;
 		}
 
-		$proxyIntegrator = IntegratorFactory::getInstance();
+		$proxyIntegrator = Integrator::getInstance();
 		$response = $proxyIntegrator->changeBiconnectorToken($accessKey);
 
 		if ($response->hasErrors())
 		{
-			KeyManager::deleteAccessKey($accessKey);
+			KeyManager::deleteKey($accessKey);
 
 			return null;
 		}

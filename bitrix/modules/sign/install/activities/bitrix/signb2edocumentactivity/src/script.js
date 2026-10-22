@@ -14,7 +14,6 @@ const responsibleSelector = '#id_responsible';
 const assigneeSelector = '#id_representative';
 const reviewerSelector = '#id_reviewer';
 const editorSelector = '#id_editor';
-const createdTemplateUidSliderDataKey = 'signB2eDocumentActivityCreatedTemplateUid';
 
 type DocumentData = {
 	title: string;
@@ -34,9 +33,6 @@ export class SignB2EDocumentActivity extends EventEmitter
 	#api: Api;
 	#templateId: string;
 	#previousData = {};
-	#initialListWasEmpty: ?boolean = null;
-	#initialTemplateListPromise: Promise<void> | null = null;
-	#firstTemplateApplyInProgress: boolean = false;
 
 	constructor(options: Object)
 	{
@@ -57,7 +53,7 @@ export class SignB2EDocumentActivity extends EventEmitter
 
 	init(): void
 	{
-		this.#initialTemplateListPromise = this.#setTemplateList();
+		this.#setTemplateList();
 
 		if (!this.#buttonNode)
 		{
@@ -83,79 +79,38 @@ export class SignB2EDocumentActivity extends EventEmitter
 	async #onSliderClose(event: BX.SidePanel.Event): void
 	{
 		const slider = event.getSlider();
-		if (!slider)
+		if (slider)
 		{
-			return;
-		}
-
-		await this.#initialTemplateListPromise;
-
-		if (this.#initialListWasEmpty !== true)
-		{
-			await this.#setTemplateList(true, true);
-
-			return;
-		}
-
-		const templateUid = slider.getData().get(createdTemplateUidSliderDataKey);
-		if (!Type.isStringFilled(templateUid) || this.#firstTemplateApplyInProgress)
-		{
-			return;
-		}
-
-		this.#firstTemplateApplyInProgress = true;
-		try
-		{
-			if (await this.#applyCreatedFirstTemplate(templateUid))
-			{
-				this.#initialListWasEmpty = false;
-			}
-		}
-		finally
-		{
-			this.#firstTemplateApplyInProgress = false;
+			this.#setTemplateList(true, true);
 		}
 	}
 
-	#setTemplateList(needUpdateTagSelectors: boolean = false, isSliderClose: boolean = false): Promise<void>
+	#setTemplateList(needUpdateTagSelectors: boolean = false, isSliderClose: boolean = false): void
 	{
-		return this.#loadTemplatesList()
-			.then(async ({ data }): Promise<void> => {
-				const isEmptyList = Type.isArray(data) && data.length === 0;
-				if (Type.isPlainObject(data) || isEmptyList)
+		this.#loadTemplatesList()
+			.then(({ data }): void => {
+				if (Type.isPlainObject(data))
 				{
-					const isTemplateListEmpty = Object.keys(data).length === 0;
-					if (this.#initialListWasEmpty === null)
-					{
-						this.#initialListWasEmpty = isTemplateListEmpty;
-					}
+					this.#updateTemplateListSelect(data, isSliderClose);
 
-					if (!isEmptyList)
-					{
-						this.#updateTemplateListSelect(data, isSliderClose);
-					}
+					Object.entries(this.#getUserSelectorsMap()).forEach(([key, selector]) => {
+						const dialog = this.#getDialog(selector);
+						if (dialog === null)
+						{
+							return;
+						}
 
-					if (!isTemplateListEmpty)
-					{
-						Object.entries(this.#getUserSelectorsMap()).forEach(([key, selector]) => {
-							const dialog = this.#getDialog(selector);
-							if (dialog === null)
+						dialog.subscribe('onLoad', () => {
+							const templateId = this.#templateId === '' ? 0 : this.#templateId;
+							const defaultUserId = Object.values(data)[templateId]?.[`${key}SelectorValue`];
+							if (defaultUserId)
 							{
-								return;
+								this.#setSelectorValues([defaultUserId], selector);
 							}
-
-							dialog.subscribe('onLoad', () => {
-								const templateId = this.#templateId === '' ? 0 : this.#templateId;
-								const defaultUserId = Object.values(data)[templateId]?.[`${key}SelectorValue`];
-								if (defaultUserId)
-								{
-									this.#setSelectorValues([defaultUserId], selector);
-								}
-							});
-
-							dialog.load();
 						});
-					}
+
+						dialog.load();
+					});
 
 					if (needUpdateTagSelectors === true)
 					{
@@ -171,187 +126,21 @@ export class SignB2EDocumentActivity extends EventEmitter
 		;
 	}
 
-	async #applyCreatedFirstTemplate(templateUid: string): Promise<boolean>
+	#setSelectorValues(selectorValues: Array | null, selector: string): void
 	{
-		try
-		{
-			const { data } = await this.#loadTemplatesList();
-			if (!Type.isPlainObject(data) || !Type.isPlainObject(data[templateUid]))
-			{
-				return false;
-			}
-
-			const selectedItem = data[templateUid];
-			this.#setPreselectedUserItems(selectedItem);
-			await this.#waitForUserSelectors();
-			await this.#loadMissingUserItems(selectedItem);
-
-			this.#templateId = templateUid;
-			this.#updateTemplateListSelect(data, false);
-			if (!this.#selectMembers(selectedItem, false))
-			{
-				throw new Error('Unable to select template members');
-			}
-			this.#select.onchange = () => {
-				this.#updateTagSelectors(data);
-			};
-
-			return true;
-		}
-		catch (response)
-		{
-			console.error(response?.errors ?? response);
-
-			return false;
-		}
-	}
-
-	#setPreselectedUserItems(selectedItem: DocumentData): void
-	{
-		const selectorValuesMap = {
-			[responsibleSelector]: [selectedItem.responsibleSelectorValue],
-			[assigneeSelector]: [selectedItem.assigneeSelectorValue],
-			[reviewerSelector]: selectedItem.reviewerSelectorValue,
-			[editorSelector]: [selectedItem.editorSelectorValue],
-		};
-
-		Object.entries(selectorValuesMap).forEach(([selector, selectorValues]) => {
-			const dialog = this.#getDialog(selector);
-			if (dialog === null)
-			{
-				return;
-			}
-
-			const values = Type.isArray(selectorValues) ? selectorValues : [selectorValues];
-			const preselectedItems = values
-				.filter((value) => (
-					roles[value] === undefined
-					&& Type.isInteger(Number(value))
-					&& Number(value) > 0
-				))
-				.map((value) => ['user', value])
-			;
-
-			if (preselectedItems.length > 0)
-			{
-				dialog.setPreselectedItems(preselectedItems);
-			}
-		});
-	}
-
-	async #loadMissingUserItems(selectedItem: DocumentData): Promise<void>
-	{
-		const selectorValuesMap = {
-			[responsibleSelector]: [selectedItem.responsibleSelectorValue],
-			[assigneeSelector]: [selectedItem.assigneeSelectorValue],
-			[reviewerSelector]: selectedItem.reviewerSelectorValue,
-			[editorSelector]: [selectedItem.editorSelectorValue],
-		};
-
-		const promises = Object.entries(selectorValuesMap).map(async ([selector, selectorValues]) => {
-			const dialog = this.#getDialog(selector);
-			if (dialog === null)
-			{
-				return;
-			}
-
-			const values = Type.isArray(selectorValues) ? selectorValues : [selectorValues];
-			const missingUserIds = values.filter((value) => (
-				roles[value] === undefined
-				&& Type.isInteger(Number(value))
-				&& Number(value) > 0
-				&& dialog.getItem(['user', value]) === null
-			));
-
-			if (missingUserIds.length === 0)
-			{
-				return;
-			}
-
-			const response = await ajax.runAction('ui.entityselector.load', {
-				json: {
-					dialog: {
-						...dialog.getAjaxJson(),
-						preselectedItems: missingUserIds.map((userId) => ['user', userId]),
-					},
-				},
-				getParameters: {
-					context: dialog.getContext(),
-				},
-			});
-
-			if (!Type.isPlainObject(response?.data?.dialog))
-			{
-				throw new Error('Unable to load user selector items');
-			}
-
-			dialog.setOptions(response.data.dialog);
-		});
-
-		await Promise.all(promises);
-	}
-
-	async #waitForUserSelectors(): Promise<void>
-	{
-		const promises = Object.values(this.#getUserSelectorsMap()).map((selector) => {
-			const dialog = this.#getDialog(selector);
-			if (dialog === null || dialog.isLoaded() || !dialog.hasDynamicLoad())
-			{
-				return Promise.resolve();
-			}
-
-			return new Promise((resolve, reject) => {
-				const unsubscribe = (): void => {
-					dialog.unsubscribe('onLoad', handleLoad);
-					dialog.unsubscribe('onLoadError', handleLoadError);
-				};
-				const handleLoad = (): void => {
-					unsubscribe();
-					resolve();
-				};
-				const handleLoadError = (event): void => {
-					unsubscribe();
-					reject(event.getData().error);
-				};
-
-				dialog.subscribe('onLoad', handleLoad);
-				dialog.subscribe('onLoadError', handleLoadError);
-				dialog.load();
-			});
-		});
-
-		await Promise.all(promises);
-	}
-
-	#setSelectorValues(
-		selectorValues: Array | null,
-		selector: string,
-		clearSelectedItems: boolean = true,
-	): boolean
-	{
-		const values = (Type.isArray(selectorValues) ? selectorValues : [])
-			.filter((value) => (
-				roles[value] !== undefined
-					|| (Type.isInteger(Number(value)) && Number(value) > 0)
-			))
-		;
 		const dialog = this.#getDialog(selector);
 		if (dialog === null)
 		{
-			return values.length === 0;
+			return;
 		}
 
-		if (clearSelectedItems)
-		{
-			dialog.getSelectedItems().forEach(
-				(item) => {
-					item.deselect();
-				},
-			);
-		}
+		dialog.getSelectedItems().forEach(
+			(item) => {
+				item.deselect();
+			},
+		);
 
-		let allItemsSelected = true;
-		values.forEach((value) => {
+		selectorValues.forEach((value) => {
 			let item = null;
 			const roleId = roles[value];
 			if (roleId !== undefined)
@@ -363,15 +152,11 @@ export class SignB2EDocumentActivity extends EventEmitter
 				item = dialog.getItem(['user', value]);
 			}
 
-			if (item && !item.isSelected())
+			if (item)
 			{
 				item.select();
 			}
-
-			allItemsSelected = allItemsSelected && item?.isSelected() === true;
 		});
-
-		return allItemsSelected;
 	}
 
 	#getUserSelectorsMap(): Record<string, string>
@@ -444,35 +229,15 @@ export class SignB2EDocumentActivity extends EventEmitter
 		}
 	}
 
-	#selectMembers(selectedItem: Object, clearSelectedItems: boolean = true): boolean
+	#selectMembers(selectedItem: Object): void
 	{
-		if (!selectedItem)
+		if (selectedItem)
 		{
-			return false;
+			this.#setSelectorValues([selectedItem.responsibleSelectorValue], responsibleSelector);
+			this.#setSelectorValues([selectedItem.assigneeSelectorValue], assigneeSelector);
+			this.#setSelectorValues(selectedItem.reviewerSelectorValue, reviewerSelector);
+			this.#setSelectorValues([selectedItem.editorSelectorValue], editorSelector);
 		}
-
-		return [
-			this.#setSelectorValues(
-				[selectedItem.responsibleSelectorValue],
-				responsibleSelector,
-				clearSelectedItems,
-			),
-			this.#setSelectorValues(
-				[selectedItem.assigneeSelectorValue],
-				assigneeSelector,
-				clearSelectedItems,
-			),
-			this.#setSelectorValues(
-				selectedItem.reviewerSelectorValue,
-				reviewerSelector,
-				clearSelectedItems,
-			),
-			this.#setSelectorValues(
-				[selectedItem.editorSelectorValue],
-				editorSelector,
-				clearSelectedItems,
-			),
-		].every((isSelected) => isSelected);
 	}
 
 	#loadTemplatesList(): Promise

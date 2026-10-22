@@ -4,18 +4,17 @@
 jn.define('selector/providers/tree-providers/nested-department-provider', (require, exports, module) => {
 	const { Loc } = require('loc');
 	const { CommonSelectorProvider } = require('selector/providers/common');
+	const { Type } = require('type');
 	const { UserEntity } = require('selector/providers/tree-providers/nested-department-provider/src/entities/user');
 	const { MetaUserEntity } = require('selector/providers/tree-providers/nested-department-provider/src/entities/meta-user');
 	const { DepartmentEntity } = require('selector/providers/tree-providers/nested-department-provider/src/entities/department');
 	const { ProjectEntity } = require('selector/providers/tree-providers/nested-department-provider/src/entities/project');
-	const { StructureNodeEntity } = require('selector/providers/tree-providers/nested-department-provider/src/entities/structure-node');
 
 	const ScopesIds = {
 		RECENT: 'recent',
 		DEPARTMENT: 'department',
 		PROJECT: 'project',
 	};
-	const SUBORDINATE_DEPARTMENTS_ROOT = 'subordinate-departments-root';
 
 	/**
 	 * @class NestedDepartmentProvider
@@ -31,39 +30,25 @@ jn.define('selector/providers/tree-providers/nested-department-provider', (requi
 			this.entities = this.createEntities(options.enabledTabs);
 		}
 
-		getDepartmentEntityId()
-		{
-			return this.options.onlyManagedHierarchy ? StructureNodeEntity.getId() : DepartmentEntity.getId();
-		}
-
 		createEntities(enabledTabs)
 		{
-			const userEntityOptions = this.options.onlyManagedHierarchy ? { fillDialog: false } : {};
-
 			return Object.keys(enabledTabs).flatMap((tabId) => {
 				switch (tabId)
 				{
 					case ScopesIds.RECENT:
 						return [
 							this.options.addMetaUser && new MetaUserEntity(),
-							new UserEntity(userEntityOptions),
+							new UserEntity(),
 						].filter(Boolean);
 					case ScopesIds.DEPARTMENT:
-					{
-						const EntityClass = this.options.onlyManagedHierarchy
-							? StructureNodeEntity
-							: DepartmentEntity;
-
 						return [
-							new UserEntity(userEntityOptions),
-							new EntityClass({
+							new UserEntity(),
+							new DepartmentEntity({
 								shouldAddCounters: () => this.options.getScopeId() === ScopesIds.DEPARTMENT,
 								allowFlatDepartments: this.options.allowFlatDepartments,
 								allowSelectRootDepartment: this.options.allowSelectRootDepartment,
-								onlyManagedHierarchy: this.options.onlyManagedHierarchy,
 							}),
 						];
-					}
 					case ScopesIds.PROJECT:
 						return new ProjectEntity();
 					default:
@@ -91,8 +76,6 @@ jn.define('selector/providers/tree-providers/nested-department-provider', (requi
 
 			this.options.allowFlatDepartments ??= true;
 			this.options.allowSelectRootDepartment ??= true;
-			this.options.onlyManagedHierarchy ??= false;
-			this.options.unselectableDepartmentButtons ??= false;
 		}
 
 		getOptions()
@@ -117,7 +100,7 @@ jn.define('selector/providers/tree-providers/nested-department-provider', (requi
 			const response = await BX.ajax.runAction('ui.entityselector.getChildren', {
 				json: {
 					dialog: this.getAjaxDialog(),
-					parentItem: { id: department.id, entityId: this.getDepartmentEntityId() },
+					parentItem: { id: department.id, entityId: DepartmentEntity.getId() },
 				},
 				getParameters: {
 					context: this.context,
@@ -133,7 +116,7 @@ jn.define('selector/providers/tree-providers/nested-department-provider', (requi
 
 			children = children.map((child) => ({
 				...child,
-				type: child.entityId === this.getDepartmentEntityId() ? 'button' : 'selectable',
+				type: child.entityId === DepartmentEntity.getId() ? 'button' : 'selectable',
 			}));
 
 			return children;
@@ -147,12 +130,12 @@ jn.define('selector/providers/tree-providers/nested-department-provider', (requi
 				preselectedItems: preselectedItemsIds = [],
 			} = dialog;
 
-			const departmentEntityId = this.getDepartmentEntityId();
-			const departmentEntity = this.resolveEntity(departmentEntityId);
+			const departmentEntity = this.resolveEntity(DepartmentEntity.getId());
 
 			if (departmentEntity)
 			{
-				departmentEntity.setRoot(this.getDepartmentRoot(items, departmentEntityId));
+				const departmentRoot = items.find(({ entityId }) => entityId === DepartmentEntity.getId());
+				departmentEntity.setRoot(departmentRoot);
 			}
 
 			let metaUser = false;
@@ -178,22 +161,6 @@ jn.define('selector/providers/tree-providers/nested-department-provider', (requi
 			}
 
 			return recentItems;
-		}
-
-		getDepartmentRoot(items, departmentEntityId)
-		{
-			const rootDepartments = items.filter(({ entityId }) => entityId === departmentEntityId);
-
-			if (this.options.onlyManagedHierarchy && rootDepartments.length > 1)
-			{
-				return {
-					id: SUBORDINATE_DEPARTMENTS_ROOT,
-					entityId: departmentEntityId,
-					children: rootDepartments,
-				};
-			}
-
-			return rootDepartments[0];
 		}
 
 		async loadRecent()
@@ -275,14 +242,7 @@ jn.define('selector/providers/tree-providers/nested-department-provider', (requi
 
 		getEntities()
 		{
-			return this.entities
-				.filter((entity) => (
-					!this.options.onlyManagedHierarchy
-					|| entity.constructor.getId() === StructureNodeEntity.getId()
-					|| entity.constructor.getId() === UserEntity.getId()
-				))
-				.map((entity) => entity.getEntityForDialog())
-			;
+			return this.entities.map((entity) => entity.getEntityForDialog());
 		}
 
 		getRecentItems()
@@ -307,11 +267,6 @@ jn.define('selector/providers/tree-providers/nested-department-provider', (requi
 			{
 				preparedEntity.type = 'department';
 				preparedEntity.id += '/button';
-
-				if (this.options.unselectableDepartmentButtons)
-				{
-					preparedEntity.unselectable = true;
-				}
 			}
 			else if (entity.type === 'selectable')
 			{
@@ -331,7 +286,7 @@ jn.define('selector/providers/tree-providers/nested-department-provider', (requi
 			const preparedItems = items.map((item) => {
 				const { subdepartmentsCount, usersCount } = (item.customData || {});
 
-				if (item.type !== 'button' || item.entityId !== this.getDepartmentEntityId())
+				if (item.type !== 'button' || item.entityId !== DepartmentEntity.getId())
 				{
 					return item;
 				}

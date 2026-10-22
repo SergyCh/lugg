@@ -1,0 +1,5 @@
+<?
+$MESS["BACKUP_CANCEL_BUTTON"] = "Batal";
+$MESS["BACKUP_SAVE_BUTTON"] = "Simpan";
+$MESS["BACKUP_STOP_BUTTON"] = "Batal";
+?>

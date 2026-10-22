@@ -2,8 +2,6 @@
  * @module call/callList/searchUserItem
  */
 jn.define('call/callList/searchUserItem', (require, exports, module) => {
-	const { Text1, Text3, Text4 } = require('ui-system/typography/text');
-	const { getFirstLetters, isBlankAvatarPath } = require('call/callList/utils');
 	const { Color } = require('tokens');
 
 	class SearchUserItemComponent extends LayoutComponent
@@ -21,7 +19,7 @@ jn.define('call/callList/searchUserItem', (require, exports, module) => {
 					style: {
 						paddingTop: 8,
 						paddingBottom: 1,
-						paddingLeft: 18,
+						paddingHorizontal: 18,
 						position: 'relative',
 					},
 					onClick: () => {
@@ -32,28 +30,24 @@ jn.define('call/callList/searchUserItem', (require, exports, module) => {
 					},
 				},
 				View(
-					{
-						style: {
-							flexDirection: 'row',
-							paddingRight: 18,
-							paddingBottom: 13.5,
-						},
-					},
+					{ style: { flexDirection: 'row' } },
 					this.renderAvatar(item, avatarBg),
 					View(
 						{ style: { flex: 1 } },
-						Text3({
+						Text({
 							text: title,
 							style: {
 								color: Color.base1.toHex(),
-								fontWeight: '500',
+								fontSize: 16,
+								fontWeight: '600',
 								marginBottom: 4,
 							},
 						}),
-						Text4({
+						Text({
 							text: subtitle,
 							style: {
 								color: Color.base4.toHex(),
+								fontSize: 15,
 							},
 						}),
 					),
@@ -63,19 +57,20 @@ jn.define('call/callList/searchUserItem', (require, exports, module) => {
 						style: {
 							flexDirection: 'row',
 							alignItems: 'center',
+							marginTop: 12,
 						},
 					},
 					View({
 						style: {
-							width: 60,
-							height: 0.5,
+							width: 62,
+							height: 1,
 						},
 					}),
 					View({
 						style: {
 							flex: 1,
-							height: 0.5,
-							backgroundColor: Color.base4.toHex(),
+							height: 1,
+							backgroundColor: Color.bgSeparatorSecondary.toHex(),
 						},
 					}),
 				),
@@ -107,11 +102,12 @@ jn.define('call/callList/searchUserItem', (require, exports, module) => {
 
 			return View(
 				{ style: avatarStyle },
-				Text1({
-					text: getFirstLetters(item.title),
+				Text({
+					text: String(item.title || '').slice(0, 2).toUpperCase(),
 					style: {
 						color: Color.baseWhiteFixed.toHex(),
-						fontWeight: '400',
+						fontWeight: '600',
+						fontSize: 20,
 					},
 				}),
 			);
@@ -120,11 +116,6 @@ jn.define('call/callList/searchUserItem', (require, exports, module) => {
 		getAvatarUri(avatarPath)
 		{
 			if (!avatarPath)
-			{
-				return '';
-			}
-
-			if (isBlankAvatarPath(avatarPath))
 			{
 				return '';
 			}

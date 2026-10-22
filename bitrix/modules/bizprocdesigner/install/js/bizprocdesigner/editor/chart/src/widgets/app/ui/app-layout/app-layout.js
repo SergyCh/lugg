@@ -4,7 +4,6 @@ import {
 	useAppStore,
 } from '../../../../entities/app';
 import { useCatalogStore } from '../../../../entities/catalog';
-import { useDataViewDefinitionStore } from '../../../../features/data-view-editor';
 
 // @vue/component
 export const AppLayout = {
@@ -17,14 +16,10 @@ export const AppLayout = {
 			'isShownRightPanel',
 			'isShownPreviewPanel',
 			'isShownDebugBar',
-			'isDataInspectorPanelShown',
 		]),
 		...mapState(useCatalogStore, [
 			'isExpandedCatalog',
 		]),
-		...mapState(useDataViewDefinitionStore, {
-			isTableSettingsPanelShown: 'isOpen',
-		}),
 	},
 	template: `
 		<AppLayoutEntity
@@ -32,13 +27,7 @@ export const AppLayout = {
 			:showPreviewPanel="isShownPreviewPanel"
 			:showDebugBar="isShownDebugBar"
 			:catalogExpanded="isExpandedCatalog"
-			:isDataInspectorPanelShown="isDataInspectorPanelShown"
-			:isTableSettingsPanelShown="isTableSettingsPanelShown"
 		>
-			<template #skeleton>
-				<slot name="skeleton" />
-			</template>
-
 			<template #header>
 				<slot name="header"/>
 			</template>
@@ -70,15 +59,6 @@ export const AppLayout = {
 			<template #settings>
 				<slot name="settings"/>
 			</template>
-
-			<template #settings-data-inspector>
-				<slot name="settings-data-inspector"/>
-			</template>
-
-			<template #settings-table-settings>
-				<slot name="settings-table-settings"/>
-			</template>
-
 		</AppLayoutEntity>
 	`,
 };

@@ -8,7 +8,7 @@ return [
 		'call:callList/emptyView',
 		'call:callList/utils',
 		'layout/ui/optimized-list-view',
-		'ui-system/typography/text',
+		'im:messenger/lib/ui/base/loader',
 		'call:const',
 	],
 ];

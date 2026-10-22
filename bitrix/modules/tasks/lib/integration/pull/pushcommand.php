@@ -12,7 +12,6 @@ abstract class PushCommand
 	public const TASK_TIMER_STOPPED = 'task_timer_stop';
 	public const TASK_STAGE_UPDATED = 'stage_change';
 	public const TASK_PULL_UNSUBSCRIBE = 'task_pull_unsubscribe';
-	public const TASK_REGULAR_TEMPLATE_ADDED = 'task_regular_template_add';
 
 	public const TEMPLATE_ADDED = 'template_add';
 	public const TEMPLATE_UPDATED = 'template_update';
@@ -38,6 +37,4 @@ abstract class PushCommand
 	public const PROJECT_USER_OPTION_UPDATED = 'project_user_option_changed';
 	public const DEFAULT_DEADLINE_UPDATED = 'default_deadline_changed';
 	public const SKIP_DEADLINE_NOTIFICATION_PERIOD_UPDATED = 'skip_deadline_notification_period_changed';
-
-	public const CHECKLIST_UPDATED = 'checklist_update';
 }

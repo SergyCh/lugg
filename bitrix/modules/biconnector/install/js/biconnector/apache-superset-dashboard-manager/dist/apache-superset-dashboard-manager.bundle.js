@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, main_core_events, sidepanel, biconnector_dashboardExportMaster, biconnector_errorMessage, ui_notification, biconnector_dashboardRelatedItemsList, biconnector_dashboardGroup, ui_buttons, ui_system_dialog) {
+(function (exports, main_core, main_core_events, sidepanel, biconnector_dashboardExportMaster, biconnector_dashboardRelatedItemsList, biconnector_dashboardGroup, ui_buttons, ui_system_dialog) {
 	'use strict';
 
 	class DashboardManager {
@@ -51,20 +51,16 @@ this.BX = this.BX || {};
 				onclick: () => {
 					continueBtn.setWaiting(true);
 					this.duplicateDashboard(dashboardInfo.id).then(duplicateResponse => {
+						onCompleteProcessing(popupType);
 						const dashboard = duplicateResponse.data.dashboard;
 						if (!dashboard) {
-							onFailProcessing(popupType);
-							ui_notification.Center.notify({
-								content: biconnector_errorMessage.resolveErrorHtml(duplicateResponse, main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_COPY_ERROR'))
+							BX.UI.Notification.Center.notify({
+								content: BX.util.htmlspecialchars(main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_COPY_ERROR'))
 							});
 							return null;
 						}
-						onCompleteProcessing(popupType);
 						return this.getDashboardEmbeddedData(dashboard.id);
 					}).then(embeddedResponse => {
-						if (!embeddedResponse) {
-							return;
-						}
 						main_core_events.EventEmitter.emit('BIConnector.DashboardManager:onCopyDashboard', {
 							dashboard: embeddedResponse.data.dashboard
 						});
@@ -80,9 +76,11 @@ this.BX = this.BX || {};
 						}, onCompleteProcessing, onFailProcessing);
 					}).catch(response => {
 						onFailProcessing(popupType);
-						ui_notification.Center.notify({
-							content: biconnector_errorMessage.resolveErrorHtml(response, main_core.Loc.getMessage('SUPERSET_DASHBOARD_DETAIL_COPY_ERROR'))
-						});
+						if (response.errors && main_core.Type.isStringFilled(response.errors[0]?.message)) {
+							BX.UI.Notification.Center.notify({
+								content: main_core.Text.encode(response.errors[0].message)
+							});
+						}
 					});
 				}
 			});
@@ -122,37 +120,6 @@ this.BX = this.BX || {};
 			}).finally(() => {
 				onCloseProcessing();
 			});
-		}
-		async #openUrlInNewTab(getUrl, fallbackErrorMessage) {
-			const tab = window.open('about:blank', '_blank');
-			if (!tab) {
-				const message = main_core.Loc.getMessage('SUPERSET_DASHBOARD_POPUP_BLOCKED');
-				BX.UI.Notification.Center.notify({
-					content: main_core.Text.encode(message)
-				});
-				throw new Error(message);
-			}
-			try {
-				const url = await getUrl();
-				if (!main_core.Type.isStringFilled(url)) {
-					throw new Error();
-				}
-				tab.location.href = url;
-				tab.focus();
-			} catch (response) {
-				tab.close();
-				const message = main_core.Type.isStringFilled(response?.errors?.[0]?.message) ? response.errors[0].message : fallbackErrorMessage;
-				BX.UI.Notification.Center.notify({
-					content: main_core.Text.encode(message)
-				});
-				throw response;
-			}
-		}
-		getConstructorUrl() {
-			return main_core.ajax.runAction('biconnector.dashboard.getConstructorUrl');
-		}
-		async openConstructorWorkspace() {
-			return this.#openUrlInNewTab(() => this.getConstructorUrl().then(response => response?.data), main_core.Loc.getMessage('SUPERSET_DASHBOARD_CONSTRUCTOR_OPEN_ERROR'));
 		}
 		duplicateDashboard(dashboardId) {
 			return main_core.ajax.runAction('biconnector.dashboard.copy', {
@@ -395,8 +362,9 @@ this.BX = this.BX || {};
 			});
 		}
 		notifyDeleteError(response) {
-			ui_notification.Center.notify({
-				content: biconnector_errorMessage.resolveErrorHtml(response, main_core.Loc.getMessage('SUPERSET_DASHBOARD_DELETE_ERROR'))
+			const message = main_core.Type.isStringFilled(response?.errors?.[0]?.message) ? response.errors[0].message : main_core.Loc.getMessage('SUPERSET_DASHBOARD_DELETE_ERROR');
+			BX.UI.Notification.Center.notify({
+				content: main_core.Text.encode(message)
 			});
 		}
 		openDiscussionChat(dashboardId) {
@@ -430,9 +398,11 @@ this.BX = this.BX || {};
 					});
 					resolve(response);
 				}).catch(response => {
-					ui_notification.Center.notify({
-						content: biconnector_errorMessage.resolveErrorHtml(response, main_core.Loc.getMessage('SUPERSET_DASHBOARD_GROUP_SETTINGS_LOAD_ERROR'))
-					});
+					if (response.errors) {
+						main_core.UI.Notification.Center.notify({
+							content: main_core.Text.encode(response.errors[0].message)
+						});
+					}
 					reject(response);
 				});
 			});
@@ -498,7 +468,7 @@ this.BX = this.BX || {};
 				}
 			}
 			BX.SidePanel.Instance.open(sliderLink.toString(), {
-				width: dashboardId === null ? 600 : 790,
+				width: 790,
 				allowChangeHistory: false,
 				cacheable: false
 			});
@@ -611,4 +581,4 @@ this.BX = this.BX || {};
 
 	exports.DashboardManager = DashboardManager;
 
-})(this.BX.BIConnector = this.BX.BIConnector || {}, BX, BX.Event, BX, BX.BIConnector, BX.BIConnector, BX.UI.Notification, BX.BIConnector, BX.BIConnector, BX.UI, BX.UI.System);
+})(this.BX.BIConnector = this.BX.BIConnector || {}, BX, BX.Event, BX, BX.BIConnector, BX.BIConnector, BX.BIConnector, BX.UI, BX.UI.System);

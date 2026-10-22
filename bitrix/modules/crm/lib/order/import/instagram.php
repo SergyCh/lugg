@@ -3,7 +3,6 @@
 namespace Bitrix\Crm\Order\Import;
 
 use Bitrix\Crm\Order\Import\Internals\ProductTable;
-use Bitrix\Crm\Service\Accounting;
 use Bitrix\Iblock\ElementTable;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Context;
@@ -480,7 +479,7 @@ class Instagram
 			}
 		}
 
-		return Accounting::roundPublic($price / $exchangeRate, $to);
+		return round($price / $exchangeRate, 2);
 	}
 
 	public static function onAfterIblockElementDelete($fields)

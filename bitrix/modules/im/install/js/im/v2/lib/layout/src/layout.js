@@ -4,16 +4,14 @@ import { EventEmitter, type BaseEvent } from 'main.core.events';
 
 import { Core } from 'im.v2.application.core';
 import { ChatType, EventType, Layout, LocalStorageKey, ErrorCode, type ApplicationContext, type LayoutType, type ChatTypeItem } from 'im.v2.const';
-import { MessageAccessManager } from 'im.v2.lib.access';
+import { AccessManager } from 'im.v2.lib.access';
 import { Analytics } from 'im.v2.lib.analytics';
 import { BulkActionsManager } from 'im.v2.lib.bulk-actions';
 import { ChannelManager } from 'im.v2.lib.channel';
-import { FeatureManager, Feature, TariffManager } from 'im.v2.lib.feature';
-import { FolderManager } from 'im.v2.lib.folder';
+import { FeatureManager, Feature } from 'im.v2.lib.feature';
 import { LocalStorageManager } from 'im.v2.lib.local-storage';
 import { Logger } from 'im.v2.lib.logger';
 import { type ImModelLayout, type ImModelChat } from 'im.v2.model';
-import { ChatService } from 'im.v2.provider.service.chat';
 
 type EntityId = string;
 
@@ -25,7 +23,6 @@ export class LayoutManager
 	static #instance: LayoutManager;
 	#emitter: EventEmitter;
 	#lastOpenedElement: { [layoutName: LayoutType]: EntityId } = {};
-	#originLayout: ?ImModelLayout = null;
 
 	static getInstance(): LayoutManager
 	{
@@ -57,8 +54,6 @@ export class LayoutManager
 			}
 		}
 
-		this.#saveOriginLayout();
-
 		if (config.entityId)
 		{
 			this.setLastOpenedElement(config.name, config.entityId);
@@ -78,18 +73,6 @@ export class LayoutManager
 		return Core.getStore().dispatch('application/setLayout', config);
 	}
 
-	restoreOriginLayout(newEntityId?: string): Promise
-	{
-		let originLayout = this.#originLayout ?? { name: Layout.chat };
-		if (newEntityId)
-		{
-			originLayout = { ...originLayout, entityId: newEntityId, contextId: 0 };
-		}
-		this.#originLayout = null;
-
-		return this.setLayout(originLayout);
-	}
-
 	getLayout(): ImModelLayout
 	{
 		return Core.getStore().getters['application/getLayout'];
@@ -102,7 +85,6 @@ export class LayoutManager
 		LocalStorageManager.getInstance().set(LocalStorageKey.layoutConfig, {
 			name: currentLayout.name,
 			entityId: currentLayout.entityId,
-			params: currentLayout.params,
 		});
 	}
 
@@ -111,7 +93,7 @@ export class LayoutManager
 		const layoutConfig = LocalStorageManager.getInstance().get(LocalStorageKey.layoutConfig);
 		if (!layoutConfig)
 		{
-			return this.setLayout(FolderManager.getInitialLayout() ?? { name: Layout.chat });
+			return this.setLayout({ name: Layout.chat });
 		}
 
 		Logger.warn('LayoutManager: last layout was restored', layoutConfig);
@@ -138,22 +120,9 @@ export class LayoutManager
 
 	clearCurrentLayoutEntityId(): void
 	{
-		const { name, params } = this.getLayout();
-		void this.setLayout({ name, params });
-		void this.deleteLastOpenedElement(name);
-	}
-
-	clearCurrentChat(dialogId: string): void
-	{
-		const { name, entityId } = this.getLayout();
-		const isChatOpen = this.isChatLayout(name) && entityId === dialogId.toString();
-		if (!isChatOpen)
-		{
-			return;
-		}
-
-		this.clearCurrentLayoutEntityId();
-		this.deleteLastOpenedElementById(dialogId);
+		const currentLayoutName = this.getLayout().name;
+		void this.setLayout({ name: currentLayoutName });
+		void this.deleteLastOpenedElement(currentLayoutName);
 	}
 
 	isChatContextAvailable(dialogId: string): boolean
@@ -221,8 +190,6 @@ export class LayoutManager
 			Layout.openlinesV2,
 			Layout.collab,
 			Layout.taskComments,
-			Layout.vibecodeApp,
-			Layout.folder,
 		]);
 
 		return chatLayouts.has(layoutName);
@@ -230,27 +197,9 @@ export class LayoutManager
 
 	isChatFormLayout(layoutName: LayoutType): boolean
 	{
-		const formLayouts = new Set([
-			Layout.createChat,
-			Layout.updateChat,
-		]);
+		const formLayouts = new Set([Layout.createChat, Layout.updateChat]);
 
 		return formLayouts.has(layoutName);
-	}
-
-	isFolderFormLayout(layoutName: LayoutType): boolean
-	{
-		const formLayouts = new Set([
-			Layout.createFolder,
-			Layout.updateFolder,
-		]);
-
-		return formLayouts.has(layoutName);
-	}
-
-	isFormLayout(layoutName: LayoutType): boolean
-	{
-		return this.isChatFormLayout(layoutName) || this.isFolderFormLayout(layoutName);
 	}
 
 	async #onGoToMessageContext(event: BaseEvent<{dialogId: string, messageId: number}>): void
@@ -261,46 +210,14 @@ export class LayoutManager
 			return;
 		}
 
-		const sourceChat: ?ImModelChat = Core.getStore().getters['chats/get'](dialogId);
-		if (sourceChat)
-		{
-			this.#openMessageContext(dialogId, messageId, sourceChat.type);
-
-			return;
-		}
-
-		void this.#loadChatAndOpenMessageContext(dialogId, messageId);
-	}
-
-	async #loadChatAndOpenMessageContext(dialogId: string, messageId: number): Promise<void>
-	{
-		try
-		{
-			await new ChatService().loadChat(dialogId);
-		}
-		catch (error)
-		{
-			Logger.error('LayoutManager: source chat load for message context failed', dialogId, error);
-		}
-
 		const { type }: ImModelChat = this.#getChat(dialogId);
-		this.#openMessageContext(dialogId, messageId, type);
-	}
-
-	#openMessageContext(dialogId: string, messageId: number, chatType: ChatTypeItem): void
-	{
-		if (TypesWithoutContext.has(chatType))
+		if (TypesWithoutContext.has(type))
 		{
 			return;
 		}
-
-		const ContextLayoutByChatType: { [ChatTypeItem]: LayoutType } = {
-			[ChatType.taskComments]: Layout.taskComments,
-			[ChatType.lines]: FeatureManager.isFeatureAvailable(Feature.openLinesV2) ? Layout.openlinesV2 : Layout.openlines,
-		};
 
 		void this.setLayout({
-			name: ContextLayoutByChatType[chatType] ?? Layout.chat,
+			name: Layout.chat,
 			entityId: dialogId,
 			contextId: messageId,
 		});
@@ -325,17 +242,6 @@ export class LayoutManager
 		}
 
 		Analytics.getInstance().onOpenTab(config.name);
-	}
-
-	#saveOriginLayout()
-	{
-		const currentLayout = this.getLayout();
-		if (this.isFormLayout(currentLayout.name))
-		{
-			return;
-		}
-
-		this.#originLayout = { ...currentLayout };
 	}
 
 	#isSameChat(config: ImModelLayout): boolean
@@ -400,11 +306,11 @@ export class LayoutManager
 			return Promise.resolve(true);
 		}
 
-		const { hasAccess, errorCode } = await MessageAccessManager.checkMessageAccess(messageId);
+		const { hasAccess, errorCode } = await AccessManager.checkMessageAccess(messageId);
 		if (!hasAccess && errorCode === ErrorCode.message.accessDeniedByTariff)
 		{
 			Analytics.getInstance().historyLimit.onGoToContextLimitExceeded({ dialogId });
-			TariffManager.chatHistory.openFeatureSlider();
+			FeatureManager.chatHistory.openFeatureSlider();
 
 			return Promise.resolve(false);
 		}
@@ -420,9 +326,7 @@ export class LayoutManager
 		}
 
 		const { type } = this.#getChat(entityId);
-		const isCollabV2Available = FeatureManager.isFeatureAvailable(Feature.isCollabV2Available);
-
-		const isCollab = isCollabV2Available && type === ChatType.collab;
+		const isCollab = FeatureManager.isFeatureAvailable(Feature.isNestedListAvailable) && type === ChatType.collab;
 		if (isCollab)
 		{
 			return false;

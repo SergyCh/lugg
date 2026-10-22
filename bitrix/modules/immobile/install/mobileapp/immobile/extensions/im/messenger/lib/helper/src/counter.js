@@ -95,38 +95,29 @@ jn.define('im/messenger/lib/helper/counter', (require, exports, module) => {
 			return this.state.parentChatId > 0;
 		}
 
-		/**
-		 * @param {string} tabName
-		 * @return {boolean}
-		 */
-		hasTab(tabName)
-		{
-			return this.#tabs.has(tabName);
-		}
-
 		get hasChatTab()
 		{
-			return this.hasTab(RecentTab.chat);
+			return this.#tabs.has(RecentTab.chat);
 		}
 
 		get hasCopilotTab()
 		{
-			return this.hasTab(RecentTab.copilot);
+			return this.#tabs.has(RecentTab.copilot);
 		}
 
 		get hasCollabTab()
 		{
-			return this.hasTab(RecentTab.collab);
+			return this.#tabs.has(RecentTab.collab);
 		}
 
 		get hasOpenlinesTab()
 		{
-			return this.hasTab(RecentTab.openlines);
+			return this.#tabs.has(RecentTab.openlines);
 		}
 
 		get hasTasksTab()
 		{
-			return this.hasTab(RecentTab.tasksTask);
+			return this.#tabs.has(RecentTab.tasksTask);
 		}
 
 		get isMuted()

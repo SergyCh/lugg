@@ -1,0 +1,3 @@
+<?
+$MESS["RPA_CONTROLLER_TYPE_MODIFY_PERMISSIONS_EMPTY"] = "您必须选择允许编辑此工作流的用户。";
+?>

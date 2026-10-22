@@ -1,28 +1,16 @@
 import { type JsonObject } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 
-import { ChatType, EventType, LocalStorageKey, SidebarDetailBlock, DialogIdChatPrefix } from 'im.v2.const';
+import { EventType, LocalStorageKey, SidebarDetailBlock, DialogIdChatPrefix } from 'im.v2.const';
 import { LocalStorageManager } from 'im.v2.lib.local-storage';
 import { Logger } from 'im.v2.lib.logger';
-import { type ImModelChat } from 'im.v2.model';
 
 import { SidebarPanel } from './components/sidebar-panel';
 
 import './css/icons.css';
 import './css/sidebar.css';
 
-export { MainMenu } from './classes/context-menu/main/main-menu';
-export { MembersMenu } from './classes/context-menu/main/members-menu';
-
-export type { MembersMenuContext } from './classes/context-menu/main/members-menu';
-
 type SidebarPanelType = $Values<typeof SidebarDetailBlock>;
-type LocalStorageKeyType = $Values<typeof LocalStorageKey>;
-
-const LocalStorageKeyByChatType: Record<string, LocalStorageKeyType> = {
-	[ChatType.taskComments]: LocalStorageKey.taskCommentsSidebarOpened,
-	default: LocalStorageKey.sidebarOpened,
-};
 
 // @vue/component
 export const ChatSidebar = {
@@ -59,14 +47,6 @@ export const ChatSidebar = {
 	computed:
 	{
 		SidebarDetailBlock: () => SidebarDetailBlock,
-		dialog(): ImModelChat
-		{
-			return this.$store.getters['chats/get'](this.originDialogId, true);
-		},
-		sidebarOpenedStorageKey(): LocalStorageKeyType
-		{
-			return LocalStorageKeyByChatType[this.dialog.type] ?? LocalStorageKeyByChatType.default;
-		},
 		topLevelTransitionName(): string
 		{
 			return this.needTopLevelTransition ? 'top-level-panel' : '';
@@ -196,7 +176,7 @@ export const ChatSidebar = {
 		},
 		restoreOpenState()
 		{
-			const sidebarOpenState = LocalStorageManager.getInstance().get(this.sidebarOpenedStorageKey);
+			const sidebarOpenState = LocalStorageManager.getInstance().get(LocalStorageKey.sidebarOpened);
 			if (!sidebarOpenState)
 			{
 				return;
@@ -209,7 +189,7 @@ export const ChatSidebar = {
 			const WRITE_TO_STORAGE_TIMEOUT = 200;
 			clearTimeout(this.saveSidebarStateTimeout);
 			this.saveSidebarStateTimeout = setTimeout(() => {
-				LocalStorageManager.getInstance().set(this.sidebarOpenedStorageKey, sidebarOpened);
+				LocalStorageManager.getInstance().set(LocalStorageKey.sidebarOpened, sidebarOpened);
 			}, WRITE_TO_STORAGE_TIMEOUT);
 		},
 		openTopPanel(type, dialogId, standalone = false)

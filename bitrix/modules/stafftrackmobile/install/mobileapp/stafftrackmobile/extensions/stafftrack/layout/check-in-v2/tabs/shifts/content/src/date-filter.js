@@ -129,14 +129,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content/src/date-filter', (
 				return;
 			}
 
-			const pickedTimestamp = Math.floor(pickedTimestampInMilliseconds / MILLISECONDS_IN_SECOND);
-			if (DateHelper.getLocalDateFromTimestamp(pickedTimestamp)
-				=== DateHelper.getLocalDateFromTimestamp(this.selectedTimestamp))
-			{
-				return;
-			}
-
-			this.selectedTimestamp = pickedTimestamp;
+			this.selectedTimestamp = Math.floor(pickedTimestampInMilliseconds / MILLISECONDS_IN_SECOND);
 			this.#onSelect?.();
 		}
 

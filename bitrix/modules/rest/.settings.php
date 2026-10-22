@@ -20,19 +20,11 @@ return [
 					'batch' => \Bitrix\Rest\V3\Documentation\BatchMethodProvider::class,
 				],
 			],
-			'events' => [
-				'providers' => [
-					\Bitrix\Rest\V3\Event\Provider\SubscribableEventProvider::class,
-				],
-			],
 		]
 	],
 	'controllers' => [
 		'value' => [
 			'defaultNamespace' => '\\Bitrix\\Rest\\Controller',
-			'namespaces' => [
-				'\\Bitrix\\Rest\\Infrastructure\\Controller' => 'v2',
-			],
 			'restIntegration' => [
 				'enabled' => true,
 				'hideModuleScope' => true,
@@ -47,12 +39,6 @@ return [
 	],
 	'services' => [
 		'value' => [
-			Rest\Public\Service\VibePlusMarketApplicationLimitProvider::class => [
-				'className' => Rest\Public\Service\VibePlusMarketApplicationLimitProvider::class,
-			],
-			'rest.service.vibe_plus.tariff_access' => [
-				'className' => Rest\Internal\Service\VibePlus\TariffAccessService::class,
-			],
 			'rest.service.apauth.password' => [
 				'className' => \Bitrix\Rest\Service\APAuth\PasswordService::class,
 			],
@@ -80,13 +66,6 @@ return [
 					return new Rest\Internal\Repository\Application\AppRepository();
 				},
 			],
-			Rest\Internal\Service\Application\ApplicationInstaller::class => [
-				'constructor' => static function () {
-					return new Rest\Internal\Service\Application\ApplicationInstaller(
-						\Bitrix\Main\DI\ServiceLocator::getInstance()->get('rest.repository.app'),
-					);
-				},
-			],
 			'rest.repository.integration' => [
 				'constructor' => static function () {
 					return new \Bitrix\Rest\Repository\IntegrationRepository(
@@ -94,38 +73,7 @@ return [
 					);
 				},
 			],
-			Rest\V3\Idempotency\IdempotencyService::class => [
-				'constructor' => static function () {
-					$locator = \Bitrix\Main\DI\ServiceLocator::getInstance();
-
-					return new Rest\V3\Idempotency\IdempotencyService(
-						$locator->get(\Bitrix\Main\Data\Storage\PersistentStorageInterface::class),
-						$locator->get(Rest\V3\Schema\SchemaManager::class),
-					);
-				},
-			],
-			Rest\V3\Idempotency\IdempotencyKeyResolver::class => [
-				'className' => Rest\V3\Idempotency\IdempotencyKeyResolver::class,
-			],
 		],
 		'readonly' => true,
-	],
-	'messenger' => [
-		'value' => [
-			'queues' => [
-				'rest.deferred_batch' => [
-					'handler' => Bitrix\Rest\Internal\Service\Messenger\DeferredBatch\Receiver::class,
-					'limit' => 5,
-					'total_processing_limit' => 20,
-					'retry_strategy' => [
-						'max_retries' => 3,
-						'delay' => 30,
-						'multiplier' => 2,
-						'max_delay' => 300,
-					],
-				],
-			],
-		],
-		'readonly' => true,
-	],
+	]
 ];

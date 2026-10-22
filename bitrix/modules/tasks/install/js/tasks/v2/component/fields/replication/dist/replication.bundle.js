@@ -3,12 +3,11 @@ this.BX = this.BX || {};
 this.BX.Tasks = this.BX.Tasks || {};
 this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
-(function (exports, main_core, main_core_events, ui_system_typography_vue, ui_system_skeleton_vue, ui_iconSet_api_vue, ui_iconSet_outline, tasks_v2_const, tasks_v2_lib_apiClient, tasks_v2_lib_idUtils, tasks_v2_provider_service_taskService, tasks_v2_component_elements_fieldList, tasks_v2_component_elements_fieldHoverButton, ui_vue3_directives_hint, tasks_v2_component_elements_fieldAdd, tasks_v2_component_elements_hint, tasks_v2_core, tasks_v2_component_elements_hoverPill, tasks_v2_provider_service_replicationService, tasks_v2_application_taskCard, main_date, tasks_v2_lib_timezone, tasks_v2_lib_calendar, tasks_v2_component_elements_bottomSheet, ui_vue3, ui_vue3_components_richLoc, ui_dialogs_messagebox, tasks_v2_lib_reactiveUtils, ui_system_input_vue, tasks_v2_component_elements_select, tasks_v2_component_elements_questionMark, tasks_v2_component_elements_radio, tasks_v2_component_elements_checkbox, ui_vue3_components_button, tasks_v2_component_fields_replication, ui_vue3_components_popup, ui_datePicker, tasks_v2_component_fields_deadline, ui_system_menu_vue, tasks_v2_lib_fieldHighlighter, main_popup, ui_system_chip_vue, tasks_v2_lib_showLimit) {
+(function (exports, main_core_events, ui_system_typography_vue, ui_system_skeleton_vue, ui_iconSet_api_vue, ui_iconSet_outline, tasks_v2_const, tasks_v2_lib_apiClient, tasks_v2_lib_idUtils, ui_vue3_directives_hint, tasks_v2_component_elements_fieldAdd, tasks_v2_component_elements_hint, tasks_v2_component_elements_hoverPill, tasks_v2_provider_service_taskService, main_core, main_date, tasks_v2_lib_timezone, tasks_v2_lib_calendar, tasks_v2_component_elements_bottomSheet, ui_vue3, ui_vue3_components_richLoc, tasks_v2_component_elements_uiTabs, tasks_v2_component_elements_questionMark, ui_system_input_vue, tasks_v2_component_elements_checkbox, tasks_v2_component_elements_radio, tasks_v2_component_elements_select, ui_vue3_components_button, tasks_v2_component_fields_replication, ui_vue3_components_popup, ui_datePicker, tasks_v2_component_fields_deadline, ui_system_menu_vue, tasks_v2_lib_fieldHighlighter, main_popup, ui_system_chip_vue, tasks_v2_core, tasks_v2_lib_showLimit) {
 	'use strict';
 
 	const replicationMeta = Object.freeze({
-		id: tasks_v2_const.TaskField.Replication,
-		title: main_core.Loc.getMessage('TASKS_V2_REPLICATION_TITLE')
+		id: tasks_v2_const.TaskField.Replication
 	});
 
 	function getWeekDayGender(weekDay) {
@@ -21,123 +20,157 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		return '_F';
 	}
 
+	function _classPrivateFieldInitSpec$4(e, t, a) { _checkPrivateRedeclaration$4(e, t), t.set(e, a); }
+	function _checkPrivateRedeclaration$4(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
+	function _classPrivateFieldGet$4(s, a) { return s.get(_assertClassBrand$4(s, a)); }
+	function _classPrivateFieldSet$4(s, a, r) { return s.set(_assertClassBrand$4(s, a), r), r; }
+	function _assertClassBrand$4(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
+	var _replicateParams$4 = /*#__PURE__*/new WeakMap();
 	class PeriodRuleDailyGenerator {
-		#replicateParams;
 		constructor(replicateParams) {
-			this.#replicateParams = replicateParams;
+			_classPrivateFieldInitSpec$4(this, _replicateParams$4, void 0);
+			_classPrivateFieldSet$4(_replicateParams$4, this, replicateParams);
 		}
 		generate() {
-			const dailyMonthInterval = this.#replicateParams.dailyMonthInterval;
-			const everyDay = this.#replicateParams.everyDay || 1;
+			const dailyMonthInterval = _classPrivateFieldGet$4(_replicateParams$4, this).dailyMonthInterval;
+			const everyDay = _classPrivateFieldGet$4(_replicateParams$4, this).everyDay || 1;
 			if (dailyMonthInterval > 0) {
 				return main_core.Loc.getMessage('TASKS_V2_REPLICATION_MONTHLY_2', {
 					'#DAY_NUMBER#': main_date.DateTimeFormat.format('ddiff', 0, everyDay * 60 * 60 * 24, true),
 					'#WEEKDAY_NAME#': '',
-					'#NUMBER#': ` ${dailyMonthInterval + 1}`
+					'#NUMBER#': " ".concat(dailyMonthInterval + 1)
 				});
 			}
 			return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_DAILY', everyDay, {
-				'#NUMBER#': everyDay > 1 ? ` ${everyDay}` : ''
+				'#NUMBER#': everyDay > 1 ? " ".concat(everyDay) : ''
 			});
 		}
 	}
 
+	function _classPrivateMethodInitSpec$3(e, a) { _checkPrivateRedeclaration$3(e, a), a.add(e); }
+	function _classPrivateFieldInitSpec$3(e, t, a) { _checkPrivateRedeclaration$3(e, t), t.set(e, a); }
+	function _checkPrivateRedeclaration$3(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
+	function _classPrivateGetter(s, r, a) { return a(_assertClassBrand$3(s, r)); }
+	function _classPrivateFieldGet$3(s, a) { return s.get(_assertClassBrand$3(s, a)); }
+	function _classPrivateFieldSet$3(s, a, r) { return s.set(_assertClassBrand$3(s, a), r), r; }
+	function _assertClassBrand$3(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
+	var _replicateParams$3 = /*#__PURE__*/new WeakMap();
+	var _PeriodRuleWeeklyGenerator_brand = /*#__PURE__*/new WeakSet();
 	class PeriodRuleWeeklyGenerator {
-		#replicateParams;
 		constructor(replicateParams) {
-			this.#replicateParams = replicateParams;
+			_classPrivateMethodInitSpec$3(this, _PeriodRuleWeeklyGenerator_brand);
+			_classPrivateFieldInitSpec$3(this, _replicateParams$3, void 0);
+			_classPrivateFieldSet$3(_replicateParams$3, this, replicateParams);
 		}
 		generate() {
-			const everyWeek = this.#replicateParams.everyWeek || 1;
-			const weekDaysLabel = this.#weekDays.length === 7 ? main_core.Loc.getMessage('TASKS_V2_REPLICATION_WEEKLY_EVERYDAY') : this.#weekDays.map(wd => main_core.Loc.getMessage(`TASKS_V2_REPLICATION_WD_${wd}`)).join(', ');
+			const everyWeek = _classPrivateFieldGet$3(_replicateParams$3, this).everyWeek || 1;
+			const weekDaysLabel = _classPrivateGetter(_PeriodRuleWeeklyGenerator_brand, this, _get_weekDays).length === 7 ? main_core.Loc.getMessage('TASKS_V2_REPLICATION_WEEKLY_EVERYDAY') : _classPrivateGetter(_PeriodRuleWeeklyGenerator_brand, this, _get_weekDays).map(wd => main_core.Loc.getMessage("TASKS_V2_REPLICATION_WD_".concat(wd))).join(', ');
 			return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_WEEKLY', everyWeek, {
-				'#NUMBER#': everyWeek > 1 ? ` ${everyWeek}` : '',
-				'#WEEKDAYS#': ` (${weekDaysLabel})`
+				'#NUMBER#': everyWeek > 1 ? " ".concat(everyWeek) : '',
+				'#WEEKDAYS#': " (".concat(weekDaysLabel, ")")
 			});
 		}
-		get #weekDays() {
-			const weekDays = this.#replicateParams.weekDays;
-			return [...(weekDays?.length > 0 ? weekDays : [1])].sort();
-		}
+	}
+	function _get_weekDays(_this) {
+		const weekDays = _classPrivateFieldGet$3(_replicateParams$3, _this).weekDays;
+		return [...((weekDays === null || weekDays === void 0 ? void 0 : weekDays.length) > 0 ? weekDays : [1])].sort();
 	}
 
+	function _classPrivateMethodInitSpec$2(e, a) { _checkPrivateRedeclaration$2(e, a), a.add(e); }
+	function _classPrivateFieldInitSpec$2(e, t, a) { _checkPrivateRedeclaration$2(e, t), t.set(e, a); }
+	function _checkPrivateRedeclaration$2(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
+	function _classPrivateFieldGet$2(s, a) { return s.get(_assertClassBrand$2(s, a)); }
+	function _classPrivateFieldSet$2(s, a, r) { return s.set(_assertClassBrand$2(s, a), r), r; }
+	function _assertClassBrand$2(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
+	var _replicateParams$2 = /*#__PURE__*/new WeakMap();
+	var _PeriodRuleMonthlyGenerator_brand = /*#__PURE__*/new WeakSet();
 	class PeriodRuleMonthlyGenerator {
-		#replicateParams;
 		constructor(replicateParams) {
-			this.#replicateParams = replicateParams;
+			_classPrivateMethodInitSpec$2(this, _PeriodRuleMonthlyGenerator_brand);
+			_classPrivateFieldInitSpec$2(this, _replicateParams$2, void 0);
+			_classPrivateFieldSet$2(_replicateParams$2, this, replicateParams);
 		}
 		generate() {
-			return this.#replicateParams.monthlyType === tasks_v2_const.ReplicationMonthlyType.Absolute ? this.#generateAbsolute() : this.#generateRelative();
-		}
-		#generateAbsolute() {
-			const monthlyMonthNum = this.#replicateParams.monthlyMonthNum1 || 1;
-			return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_MONTHLY_1', monthlyMonthNum, {
-				'#NUMBER#': monthlyMonthNum > 1 ? ` ${monthlyMonthNum}` : '',
-				'#DAY_NUMBER#': this.#replicateParams.monthlyDayNum
-			});
-		}
-		#generateRelative() {
-			const monthlyWeekDay = this.#replicateParams.monthlyWeekDay;
-			const weekDayNum = this.#replicateParams.monthlyWeekDayNum;
-			const localePostfix = getWeekDayGender(monthlyWeekDay);
-			const dayNumber = main_core.Loc.getMessage(`TASKS_V2_REPLICATION_NUMBER_${weekDayNum}${localePostfix}`);
-			const weekDay = main_core.Loc.getMessage(`TASKS_V2_REPLICATION_WD_ALT_${monthlyWeekDay + 1}`);
-			const monthlyMonthNum = this.#replicateParams.monthlyMonthNum2 || 1;
-			return main_core.Loc.getMessage(`TASKS_V2_REPLICATION_MONTHLY_2${this.#getLocaleMonthlyOfDayType2Alt()}`, {
-				'#DAY_NUMBER#': dayNumber,
-				'#WEEKDAY_NAME#': weekDay,
-				'#NUMBER#': monthlyMonthNum > 1 ? ` ${monthlyMonthNum}` : ''
-			});
-		}
-		#getLocaleMonthlyOfDayType2Alt() {
-			const weekDay = this.#replicateParams.monthlyWeekDay;
-			if (weekDay === tasks_v2_const.ReplicationWeekDayIndex.Sunday) {
-				return '_ALT_1';
-			}
-			if (weekDay === tasks_v2_const.ReplicationWeekDayIndex.Wednesday || weekDay === tasks_v2_const.ReplicationWeekDayIndex.Friday || weekDay === tasks_v2_const.ReplicationWeekDayIndex.Saturday) {
-				return '_ALT_0';
-			}
-			return '';
+			return _classPrivateFieldGet$2(_replicateParams$2, this).monthlyType === tasks_v2_const.ReplicationMonthlyType.Absolute ? _assertClassBrand$2(_PeriodRuleMonthlyGenerator_brand, this, _generateAbsolute$1).call(this) : _assertClassBrand$2(_PeriodRuleMonthlyGenerator_brand, this, _generateRelative$1).call(this);
 		}
 	}
+	function _generateAbsolute$1() {
+		const monthlyMonthNum = _classPrivateFieldGet$2(_replicateParams$2, this).monthlyMonthNum1 || 1;
+		return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_MONTHLY_1', monthlyMonthNum, {
+			'#NUMBER#': monthlyMonthNum > 1 ? " ".concat(monthlyMonthNum) : '',
+			'#DAY_NUMBER#': _classPrivateFieldGet$2(_replicateParams$2, this).monthlyDayNum
+		});
+	}
+	function _generateRelative$1() {
+		const monthlyWeekDay = _classPrivateFieldGet$2(_replicateParams$2, this).monthlyWeekDay;
+		const weekDayNum = _classPrivateFieldGet$2(_replicateParams$2, this).monthlyWeekDayNum;
+		const localePostfix = getWeekDayGender(monthlyWeekDay);
+		const dayNumber = main_core.Loc.getMessage("TASKS_V2_REPLICATION_NUMBER_".concat(weekDayNum).concat(localePostfix));
+		const weekDay = main_core.Loc.getMessage("TASKS_V2_REPLICATION_WD_ALT_".concat(monthlyWeekDay + 1));
+		const monthlyMonthNum = _classPrivateFieldGet$2(_replicateParams$2, this).monthlyMonthNum2 || 1;
+		return main_core.Loc.getMessage("TASKS_V2_REPLICATION_MONTHLY_2".concat(_assertClassBrand$2(_PeriodRuleMonthlyGenerator_brand, this, _getLocaleMonthlyOfDayType2Alt).call(this)), {
+			'#DAY_NUMBER#': dayNumber,
+			'#WEEKDAY_NAME#': weekDay,
+			'#NUMBER#': monthlyMonthNum > 1 ? " ".concat(monthlyMonthNum) : ''
+		});
+	}
+	function _getLocaleMonthlyOfDayType2Alt() {
+		const weekDay = _classPrivateFieldGet$2(_replicateParams$2, this).monthlyWeekDay;
+		if (weekDay === tasks_v2_const.ReplicationWeekDayIndex.Sunday) {
+			return '_ALT_1';
+		}
+		if (weekDay === tasks_v2_const.ReplicationWeekDayIndex.Wednesday || weekDay === tasks_v2_const.ReplicationWeekDayIndex.Friday || weekDay === tasks_v2_const.ReplicationWeekDayIndex.Saturday) {
+			return '_ALT_0';
+		}
+		return '';
+	}
 
+	function _classPrivateMethodInitSpec$1(e, a) { _checkPrivateRedeclaration$1(e, a), a.add(e); }
+	function _classPrivateFieldInitSpec$1(e, t, a) { _checkPrivateRedeclaration$1(e, t), t.set(e, a); }
+	function _checkPrivateRedeclaration$1(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
+	function _classPrivateFieldGet$1(s, a) { return s.get(_assertClassBrand$1(s, a)); }
+	function _classPrivateFieldSet$1(s, a, r) { return s.set(_assertClassBrand$1(s, a), r), r; }
+	function _assertClassBrand$1(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
+	var _replicateParams$1 = /*#__PURE__*/new WeakMap();
+	var _PeriodRuleYearlyGenerator_brand = /*#__PURE__*/new WeakSet();
 	class PeriodRuleYearlyGenerator {
-		#replicateParams;
 		constructor(replicateParams) {
-			this.#replicateParams = replicateParams;
+			_classPrivateMethodInitSpec$1(this, _PeriodRuleYearlyGenerator_brand);
+			_classPrivateFieldInitSpec$1(this, _replicateParams$1, void 0);
+			_classPrivateFieldSet$1(_replicateParams$1, this, replicateParams);
 		}
 		generate() {
-			return this.#replicateParams.yearlyType === tasks_v2_const.ReplicationYearlyType.Absolute ? this.#generateAbsolute() : this.#generateRelative();
+			return _classPrivateFieldGet$1(_replicateParams$1, this).yearlyType === tasks_v2_const.ReplicationYearlyType.Absolute ? _assertClassBrand$1(_PeriodRuleYearlyGenerator_brand, this, _generateAbsolute).call(this) : _assertClassBrand$1(_PeriodRuleYearlyGenerator_brand, this, _generateRelative).call(this);
 		}
-		#generateAbsolute() {
-			const yearlyDayNum = this.#replicateParams.yearlyDayNum || 1;
-			const yearlyMonth = this.#replicateParams.yearlyMonth1 || 1;
-			return main_core.Loc.getMessage('TASKS_V2_REPLICATION_YEARLY_1', {
-				'#NUMBER#': ` ${yearlyDayNum}`,
-				'#MONTH#': main_date.DateTimeFormat.format('F', new Date().setMonth(yearlyMonth - 1) / 1000)
-			});
+	}
+	function _generateAbsolute() {
+		const yearlyDayNum = _classPrivateFieldGet$1(_replicateParams$1, this).yearlyDayNum || 1;
+		const yearlyMonth = _classPrivateFieldGet$1(_replicateParams$1, this).yearlyMonth1 || 1;
+		return main_core.Loc.getMessage('TASKS_V2_REPLICATION_YEARLY_1', {
+			'#NUMBER#': " ".concat(yearlyDayNum),
+			'#MONTH#': main_date.DateTimeFormat.format('F', new Date().setMonth(yearlyMonth - 1) / 1000)
+		});
+	}
+	function _generateRelative() {
+		const yearlyWeekDayNum = _classPrivateFieldGet$1(_replicateParams$1, this).yearlyWeekDayNum || 0;
+		const yearlyWeekDay = _classPrivateFieldGet$1(_replicateParams$1, this).yearlyWeekDay || 0;
+		const yearlyMonth = _classPrivateFieldGet$1(_replicateParams$1, this).yearlyMonth2 || 1;
+		const dayNumberLabel = main_core.Loc.getMessage("TASKS_V2_REPLICATION_NUMBER_".concat(yearlyWeekDayNum).concat(getWeekDayGender(yearlyWeekDay - 1)));
+		return main_core.Loc.getMessage("TASKS_V2_REPLICATION_YEARLY_2".concat(_assertClassBrand$1(_PeriodRuleYearlyGenerator_brand, this, _getLocaleType2Alt).call(this)), {
+			'#DAY_NUMBER#': dayNumberLabel,
+			'#WEEK_DAY#': main_core.Loc.getMessage("TASKS_V2_REPLICATION_WD_ALT_".concat(yearlyWeekDay)),
+			'#MONTH#': main_date.DateTimeFormat.format('F', new Date().setMonth(yearlyMonth - 1) / 1000)
+		});
+	}
+	function _getLocaleType2Alt() {
+		const weekDay = _classPrivateFieldGet$1(_replicateParams$1, this).yearlyWeekDay;
+		if (weekDay === tasks_v2_const.ReplicationYearlyWeekDayIndex.Sunday) {
+			return '_ALT_1';
 		}
-		#generateRelative() {
-			const yearlyWeekDayNum = this.#replicateParams.yearlyWeekDayNum || 0;
-			const yearlyWeekDay = this.#replicateParams.yearlyWeekDay || 0;
-			const yearlyMonth = this.#replicateParams.yearlyMonth2 || 1;
-			const dayNumberLabel = main_core.Loc.getMessage(`TASKS_V2_REPLICATION_NUMBER_${yearlyWeekDayNum}${getWeekDayGender(yearlyWeekDay - 1)}`);
-			return main_core.Loc.getMessage(`TASKS_V2_REPLICATION_YEARLY_2${this.#getLocaleType2Alt()}`, {
-				'#DAY_NUMBER#': dayNumberLabel,
-				'#WEEK_DAY#': main_core.Loc.getMessage(`TASKS_V2_REPLICATION_WD_ALT_${yearlyWeekDay}`),
-				'#MONTH#': main_date.DateTimeFormat.format('F', new Date().setMonth(yearlyMonth - 1) / 1000)
-			});
+		if (weekDay === tasks_v2_const.ReplicationYearlyWeekDayIndex.Wednesday || weekDay === tasks_v2_const.ReplicationYearlyWeekDayIndex.Saturday || weekDay === tasks_v2_const.ReplicationYearlyWeekDayIndex.Friday) {
+			return '_ALT_0';
 		}
-		#getLocaleType2Alt() {
-			const weekDay = this.#replicateParams.yearlyWeekDay;
-			if (weekDay === tasks_v2_const.ReplicationYearlyWeekDayIndex.Sunday) {
-				return '_ALT_1';
-			}
-			if (weekDay === tasks_v2_const.ReplicationYearlyWeekDayIndex.Wednesday || weekDay === tasks_v2_const.ReplicationYearlyWeekDayIndex.Saturday || weekDay === tasks_v2_const.ReplicationYearlyWeekDayIndex.Friday) {
-				return '_ALT_0';
-			}
-			return '';
-		}
+		return '';
 	}
 
 	class TimeStringConverter {
@@ -148,7 +181,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			return main_core.Type.isStringFilled(serverTimeString) ? serverTimeString : tasks_v2_lib_calendar.calendar.dayStartTime;
 		}
 		static applyTimeToDate(date, timeString) {
-			const [hours, minutes] = timeString.split(':');
+			const _timeString$split = timeString.split(':'),
+				_timeString$split2 = babelHelpers.slicedToArray(_timeString$split, 2),
+				hours = _timeString$split2[0],
+				minutes = _timeString$split2[1];
 			date.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0);
 			return date;
 		}
@@ -158,60 +194,70 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		}
 	}
 
+	function _classPrivateMethodInitSpec(e, a) { _checkPrivateRedeclaration(e, a), a.add(e); }
+	function _classPrivateFieldInitSpec(e, t, a) { _checkPrivateRedeclaration(e, t), t.set(e, a); }
+	function _checkPrivateRedeclaration(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
+	function _classPrivateFieldGet(s, a) { return s.get(_assertClassBrand(s, a)); }
+	function _classPrivateFieldSet(s, a, r) { return s.set(_assertClassBrand(s, a), r), r; }
+	function _assertClassBrand(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
+	var _replicateParams = /*#__PURE__*/new WeakMap();
+	var _periodRuleGenerator = /*#__PURE__*/new WeakMap();
+	var _ReplicateRuleGenerator_brand = /*#__PURE__*/new WeakSet();
 	class ReplicateRuleGenerator {
-		#replicateParams;
-		#periodRuleGenerator;
 		constructor(replicateParams) {
-			this.#replicateParams = replicateParams;
-			this.#setPeriodRuleGenerator(replicateParams.period);
-		}
-		#setPeriodRuleGenerator(period) {
-			switch (period) {
-				case tasks_v2_const.ReplicationPeriod.Weekly:
-					{
-						this.#periodRuleGenerator = new PeriodRuleWeeklyGenerator(this.#replicateParams);
-						break;
-					}
-				case tasks_v2_const.ReplicationPeriod.Monthly:
-					{
-						this.#periodRuleGenerator = new PeriodRuleMonthlyGenerator(this.#replicateParams);
-						break;
-					}
-				case tasks_v2_const.ReplicationPeriod.Yearly:
-					{
-						this.#periodRuleGenerator = new PeriodRuleYearlyGenerator(this.#replicateParams);
-						break;
-					}
-				default:
-					{
-						this.#periodRuleGenerator = new PeriodRuleDailyGenerator(this.#replicateParams);
-					}
-			}
+			_classPrivateMethodInitSpec(this, _ReplicateRuleGenerator_brand);
+			_classPrivateFieldInitSpec(this, _replicateParams, void 0);
+			_classPrivateFieldInitSpec(this, _periodRuleGenerator, void 0);
+			_classPrivateFieldSet(_replicateParams, this, replicateParams);
+			_assertClassBrand(_ReplicateRuleGenerator_brand, this, _setPeriodRuleGenerator).call(this, replicateParams.period);
 		}
 		generate() {
-			return [this.#periodRuleGenerator.generate(), this.#getStartTimeRule(), this.#getEndRule()].join(' ');
+			return [_classPrivateFieldGet(_periodRuleGenerator, this).generate(), _assertClassBrand(_ReplicateRuleGenerator_brand, this, _getStartTimeRule).call(this), _assertClassBrand(_ReplicateRuleGenerator_brand, this, _getEndRule).call(this)].join(' ');
 		}
-		#getStartTimeRule() {
-			const timeTs = this.#replicateParams.startTs;
-			return main_core.Loc.getMessage('TASKS_V2_REPLICATION_START_TIME', {
-				'#TIME#': TimeStringConverter.format(timeTs)
+	}
+	function _setPeriodRuleGenerator(period) {
+		switch (period) {
+			case tasks_v2_const.ReplicationPeriod.Weekly:
+				{
+					_classPrivateFieldSet(_periodRuleGenerator, this, new PeriodRuleWeeklyGenerator(_classPrivateFieldGet(_replicateParams, this)));
+					break;
+				}
+			case tasks_v2_const.ReplicationPeriod.Monthly:
+				{
+					_classPrivateFieldSet(_periodRuleGenerator, this, new PeriodRuleMonthlyGenerator(_classPrivateFieldGet(_replicateParams, this)));
+					break;
+				}
+			case tasks_v2_const.ReplicationPeriod.Yearly:
+				{
+					_classPrivateFieldSet(_periodRuleGenerator, this, new PeriodRuleYearlyGenerator(_classPrivateFieldGet(_replicateParams, this)));
+					break;
+				}
+			default:
+				{
+					_classPrivateFieldSet(_periodRuleGenerator, this, new PeriodRuleDailyGenerator(_classPrivateFieldGet(_replicateParams, this)));
+				}
+		}
+	}
+	function _getStartTimeRule() {
+		const timeTs = _classPrivateFieldGet(_replicateParams, this).startTs;
+		return main_core.Loc.getMessage('TASKS_V2_REPLICATION_START_TIME', {
+			'#TIME#': TimeStringConverter.format(timeTs)
+		});
+	}
+	function _getEndRule() {
+		const repeatTill = _classPrivateFieldGet(_replicateParams, this).repeatTill;
+		if (repeatTill === tasks_v2_const.ReplicationRepeatTill.Times) {
+			const times = _classPrivateFieldGet(_replicateParams, this).times;
+			return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_END_AFTER_REPETITIONS', times, {
+				'#COUNT#': times
 			});
 		}
-		#getEndRule() {
-			const repeatTill = this.#replicateParams.repeatTill;
-			if (repeatTill === tasks_v2_const.ReplicationRepeatTill.Times) {
-				const times = this.#replicateParams.times;
-				return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_END_AFTER_REPETITIONS', times, {
-					'#COUNT#': times
-				});
-			}
-			if (repeatTill === tasks_v2_const.ReplicationRepeatTill.Date && this.#replicateParams.endTs) {
-				return main_core.Loc.getMessage('TASKS_V2_REPLICATION_END_DATE', {
-					'#DATE#': main_date.DateTimeFormat.format('d.m.Y', new Date(this.#replicateParams.endTs))
-				});
-			}
-			return '';
+		if (repeatTill === tasks_v2_const.ReplicationRepeatTill.Date && _classPrivateFieldGet(_replicateParams, this).endTs) {
+			return main_core.Loc.getMessage('TASKS_V2_REPLICATION_END_DATE', {
+				'#DATE#': main_date.DateTimeFormat.format('d.m.Y', new Date(_classPrivateFieldGet(_replicateParams, this).endTs))
+			});
 		}
+		return '';
 	}
 
 	// @vue/component
@@ -219,141 +265,31 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		name: 'ReplicationContentState',
 		components: {
 			HoverPill: tasks_v2_component_elements_hoverPill.HoverPill,
-			FieldHoverButton: tasks_v2_component_elements_fieldHoverButton.FieldHoverButton,
-			TextMd: ui_system_typography_vue.TextMd,
-			TextSm: ui_system_typography_vue.TextSm,
-			BIcon: ui_iconSet_api_vue.BIcon
+			TextMd: ui_system_typography_vue.TextMd
 		},
 		inject: {
 			task: {},
 			taskId: {},
-			isTemplate: {},
-			isEdit: {}
+			isTemplate: {}
 		},
-		setup() {
-			return {
-				Outline: ui_iconSet_api_vue.Outline
-			};
-		},
+		setup() {},
 		computed: {
 			readonly() {
-				return !this.task?.rights?.edit;
+				return !this.isTemplate || !this.task.rights.edit;
 			},
 			ruleFormatted() {
 				return new ReplicateRuleGenerator(this.task.replicateParams).generate();
-			},
-			isReplicate() {
-				return this.task.replicate;
-			},
-			isCreator() {
-				return tasks_v2_core.Core.getParams().currentUser.id === this.task.creatorId;
-			},
-			templateId() {
-				return this.task.forkedByTemplate?.id ?? this.task.replicateTemplate?.id;
-			},
-			hasLinkedTemplate() {
-				return !this.isTemplate && this.templateId;
-			},
-			linkedTemplate() {
-				return this.task.forkedByTemplate ?? this.task.replicateTemplate;
-			},
-			canEditLinkedTemplate() {
-				return this.linkedTemplate && this.linkedTemplate?.rights?.edit;
-			},
-			canToggle() {
-				return !this.readonly && (this.templateId && this.canEditLinkedTemplate || this.isTemplate);
-			},
-			toggleText() {
-				return this.isReplicate ? this.loc('TASKS_V2_REPLICATION_PAUSE_REPLICATE') : this.loc('TASKS_V2_REPLICATION_RESUME_REPLICATE');
 			}
 		},
 		methods: {
-			clearReplication() {
+			dontReplicate() {
 				void tasks_v2_provider_service_taskService.taskService.update(this.taskId, {
 					replicate: false,
-					replicateParams: null
-				});
-				void this.$store.dispatch(`${tasks_v2_const.Model.Tasks}/setFieldFilled`, {
-					id: this.taskId,
-					fieldName: tasks_v2_const.TaskField.Replication,
-					isFilled: false
-				});
-			},
-			toggleReplication() {
-				void tasks_v2_provider_service_replicationService.replicationService.setReplicationState(this.taskId, {
-					...this.task,
-					replicate: !this.isReplicate
-				});
-			},
-			openTemplate() {
-				tasks_v2_application_taskCard.TaskCard.showFullCard({
-					taskId: tasks_v2_lib_idUtils.idUtils.boxTemplate(this.templateId)
+					replicateParams: this.task.replicateParams
 				});
 			}
 		},
-		template: `
-		<HoverPill
-			class="tasks-replication-content-text-wrapper"
-			:readonly="readonly || (isEdit && !canEditLinkedTemplate)"
-			:withClear="!isEdit"
-			:style="{ background: isEdit ? 'none' : '' }"
-			noOffset
-			@clear="clearReplication"
-		>
-			<TextMd 
-				className="tasks-replication-content-text"
-				:class="{'task-replication-content-text-pause': task.replicateParams && !isReplicate}"
-			>
-				{{ ruleFormatted }}
-			</TextMd>
-		</HoverPill>
-		<div v-if="isEdit && task.replicateParams" class="task-replication-content-control">
-			<div
-				v-if="canToggle"
-				class="tasks-replication-content-element"
-				@click.stop="toggleReplication"
-			>
-				<BIcon
-					:name="isReplicate ? Outline.PAUSE_L : Outline.PLAY_L"
-					:size="20"
-					color="var(--ui-color-base-4)"
-					hoverable
-				/>
-				<TextSm className="tasks-replication-content-element-text">
-					{{ toggleText }}
-				</TextSm>
-			</div>
-			<div
-				v-else-if="!isReplicate"
-				class="tasks-replication-content-element"
-				style="pointer-events: none"
-			>
-				<BIcon
-					:name="Outline.PAUSE_L"
-					:size="20"
-					color="var(--ui-color-base-4)"
-				/>
-				<TextSm className="tasks-replication-content-element-text">
-					{{ loc('TASKS_V2_REPLICATION_ON_PAUSE') }}
-				</TextSm>
-			</div>
-			<div
-				v-if="hasLinkedTemplate"
-				class="tasks-replication-content-element"
-				@click.stop="openTemplate"
-			>
-				<BIcon
-					:name="Outline.GO_TO_L"
-					:size="20"
-					color="var(--ui-color-base-4)"
-					hoverable
-				/>
-				<TextSm className="tasks-replication-content-element-text">
-					{{ loc('TASKS_V2_REPLICATION_OPEN_TEMPLATE') }}
-				</TextSm>
-			</div>
-		</div>
-	`
+		template: "\n\t\t<HoverPill :readonly withClear textOnly noOffset style=\"width: auto\" @clear=\"dontReplicate\">\n\t\t\t<TextMd>{{ ruleFormatted }}</TextMd>\n\t\t</HoverPill>\n\t"
 	};
 
 	// @vue/component
@@ -395,24 +331,33 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				});
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-content">
-			<ReplicationContentState v-if="task.replicateParams"/>
-			<FieldAdd v-else v-hint="tooltip" :icon="Outline.REPEAT" :disabled ref="add"/>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-wrapper\">\n\t\t\t<div class=\"tasks-field-replication-title\">\n\t\t\t\t<TextSm style=\"color: var(--ui-color-base-3)\">{{ loc('TASKS_V2_REPLICATION_TITLE') }}</TextSm>\n\t\t\t</div>\n\t\t\t<div class=\"tasks-field-replication-content\">\n\t\t\t\t<ReplicationContentState v-if=\"task.replicate\"/>\n\t\t\t\t<FieldAdd v-else v-hint=\"tooltip\" :icon=\"Outline.REPEAT\" :disabled ref=\"add\"/>\n\t\t\t</div>\n\t\t</div>\n\t"
 	};
+
+	const ReplicationIntervalControlType = Object.freeze({
+		Checkbox: 'checkbox',
+		Radio: 'radio',
+		None: 'none'
+	});
 
 	// @vue/component
 	const ReplicationInterval = {
 		name: 'ReplicationInterval',
 		components: {
-			BInput: ui_system_input_vue.BInput
+			RichLoc: ui_vue3_components_richLoc.RichLoc,
+			BInput: ui_system_input_vue.BInput,
+			TextXs: ui_system_typography_vue.TextXs,
+			UiCheckbox: tasks_v2_component_elements_checkbox.Checkbox,
+			UiRadio: tasks_v2_component_elements_radio.UiRadio
 		},
 		props: {
 			interval: {
 				type: Number,
 				required: true
+			},
+			useInterval: {
+				type: Boolean,
+				default: false
 			},
 			period: {
 				type: String,
@@ -420,9 +365,20 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				validator: value => {
 					return [tasks_v2_const.ReplicationPeriod.Daily, tasks_v2_const.ReplicationPeriod.Weekly, tasks_v2_const.ReplicationPeriod.Monthly].includes(value);
 				}
+			},
+			controlType: {
+				type: String,
+				default: ReplicationIntervalControlType.Checkbox,
+				validator: value => {
+					return Object.values(ReplicationIntervalControlType).includes(value);
+				}
+			},
+			inputName: {
+				type: String,
+				default: ''
 			}
 		},
-		emits: ['update:interval'],
+		emits: ['update:interval', 'update:useInterval'],
 		setup() {
 			return {
 				InputDesign: ui_system_input_vue.InputDesign,
@@ -431,48 +387,275 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		data() {
 			return {
-				inputValue: this.interval.toString()
+				prevInterval: this.interval
 			};
 		},
-		watch: {
-			interval(interval) {
-				this.inputValue = interval.toString();
-			},
-			period() {
-				this.restoreInputValue();
-			}
-		},
 		computed: {
+			useIntervalValue: {
+				get() {
+					return this.useInterval;
+				},
+				set(value) {
+					this.$emit('update:useInterval', value);
+				}
+			},
 			intervalValue: {
 				get() {
-					return this.inputValue;
+					var _this$interval;
+					return ((_this$interval = this.interval) === null || _this$interval === void 0 ? void 0 : _this$interval.toString()) || '';
 				},
-				set(value = '') {
-					this.inputValue = value.replaceAll(/\D/g, '');
-					const interval = parseInt(this.inputValue, 10);
+				set() {
+					var _parseInt;
+					let value = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : '';
+					let interval = (_parseInt = parseInt(value.replaceAll(/\D/g, ''), 10)) !== null && _parseInt !== void 0 ? _parseInt : 0;
 					if (!main_core.Type.isInteger(interval) || interval < 1) {
-						return;
+						interval = this.prevInterval;
 					}
+					this.prevInterval = interval;
 					this.$emit('update:interval', interval);
 				}
+			},
+			intervalPeriod() {
+				const getMess = period => {
+					switch (period) {
+						case tasks_v2_const.ReplicationPeriod.Weekly:
+							return 'TASKS_V2_REPLICATION_SETTINGS_WEEK';
+						case tasks_v2_const.ReplicationPeriod.Monthly:
+							return 'TASKS_V2_REPLICATION_SETTINGS_MONTH';
+						default:
+							return 'TASKS_V2_REPLICATION_SETTINGS_DAY';
+					}
+				};
+				return main_core.Loc.getMessagePlural(getMess(this.period), this.interval);
+			},
+			isCheckbox() {
+				return this.controlType === ReplicationIntervalControlType.Checkbox;
+			},
+			isRadio() {
+				return this.controlType === ReplicationIntervalControlType.Radio;
+			},
+			radioValue() {
+				return this.useInterval ? 'selected' : '';
 			}
 		},
 		methods: {
-			restoreInputValue() {
-				this.inputValue = this.interval.toString();
+			toggleCheckbox() {
+				this.useIntervalValue = !this.useInterval;
+			},
+			selectRadio() {
+				if (!this.useInterval) {
+					this.$emit('update:useInterval', true);
+				}
 			}
 		},
-		template: `
-		<div class="task-field-replication-interval">
-			<BInput
-				v-model="intervalValue"
-				:size="InputSize.Lg"
-				:design="InputDesign.Grey"
-				style="padding-bottom: 0;"
-				@blur="restoreInputValue"
-			/>
-		</div>
-	`
+		template: "\n\t\t<div\n\t\t\tclass=\"tasks-replication-sheet-action-row\"\n\t\t\t:class=\"{\n\t\t\t\t'--active': useInterval,\n\t\t\t\t'--selectable': isRadio,\n\t\t\t}\"\n\t\t\t@click.self=\"isRadio && selectRadio()\"\n\t\t>\n\t\t\t\t<UiCheckbox\n\t\t\t\t\tv-if=\"isCheckbox\"\n\t\t\t\t\t:checked=\"useIntervalValue\"\n\t\t\t\t\t@click=\"toggleCheckbox\"\n\t\t\t\t/>\n\t\t\t\t<UiRadio\n\t\t\t\t\tv-else-if=\"isRadio\"\n\t\t\t\t\ttag=\"label\"\n\t\t\t\t\t:modelValue=\"radioValue\"\n\t\t\t\t\tvalue=\"selected\"\n\t\t\t\t:inputName\n\t\t\t\t@update:modelValue=\"selectRadio\"\n\t\t\t/>\n\t\t\t<RichLoc\n\t\t\t\tclass=\"tasks-field-replication-row --text\"\n\t\t\t\t:text=\"loc('TASKS_V2_REPLICATION_SETTINGS_INTERVAL')\"\n\t\t\t\tplaceholder=\"[interval/]\"\n\t\t\t>\n\t\t\t\t<template #interval>\n\t\t\t\t\t<RichLoc class=\"tasks-field-replication-row\" :text=\"intervalPeriod\" placeholder=\"[value/]\">\n\t\t\t\t\t\t<template #value>\n\t\t\t\t\t\t\t<BInput\n\t\t\t\t\t\t\t\tv-model=\"intervalValue\"\n\t\t\t\t\t\t\t\t:size=\"InputSize.Sm\"\n\t\t\t\t\t\t\t\t:design=\"useInterval ? InputDesign.Grey : InputDesign.Disabled\"\n\t\t\t\t\t\t\t\t:disabled=\"!useInterval\"\n\t\t\t\t\t\t\t\tstyle=\"width: 5em; padding-bottom: 0;\"\n\t\t\t\t\t\t\t/>\n\t\t\t\t\t\t</template>\n\t\t\t\t\t</RichLoc>\n\t\t\t\t</template>\n\t\t\t</RichLoc>\n\t\t\t<div class=\"tasks-field-replication-row-grow\"></div>\n\t\t\t<slot name=\"hint\"/>\n\t\t</div>\n\t"
+	};
+
+	// @vue/component
+	const ReplicationSettingsDay = {
+		name: 'ReplicationSettingsDay',
+		components: {
+			QuestionMark: tasks_v2_component_elements_questionMark.QuestionMark,
+			ReplicationInterval
+		},
+		inject: {
+			replicateParams: {}
+		},
+		emits: ['update'],
+		computed: {
+			period() {
+				return ui_vue3.markRaw(tasks_v2_const.ReplicationPeriod.Daily);
+			},
+			useInterval: {
+				get() {
+					return true;
+				},
+				set(useInterval) {
+					if (!useInterval) {
+						return;
+					}
+					this.$emit('update', {
+						everyDay: this.interval
+					});
+				}
+			},
+			interval: {
+				get() {
+					return this.replicateParams.everyDay || 1;
+				},
+				set(value) {
+					this.$emit('update', {
+						everyDay: value
+					});
+				}
+			},
+			hintText() {
+				return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_SETTINGS_DAY_HINT', this.interval, {
+					'#COUNT#': this.interval
+				});
+			},
+			monthPeriod() {
+				return ui_vue3.markRaw(tasks_v2_const.ReplicationPeriod.Monthly);
+			},
+			useMonthInterval: {
+				get() {
+					return this.replicateParams.dailyMonthInterval > 0;
+				},
+				set(useInterval) {
+					this.$emit('update', {
+						dailyMonthInterval: useInterval ? 1 : null
+					});
+				}
+			},
+			monthInterval: {
+				get() {
+					return this.replicateParams.dailyMonthInterval || 1;
+				},
+				set(value) {
+					this.$emit('update', {
+						dailyMonthInterval: value
+					});
+				}
+			},
+			monthHintText() {
+				return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_SETTINGS_MONTH_HINT', this.monthInterval, {
+					'#COUNT#': this.monthInterval
+				});
+			}
+		},
+		template: "\n\t\t<div class=\"tasks-replication-sheet-replication-settings-day tasks-field-replication-sheet__stack\">\n\t\t\t<ReplicationInterval\n\t\t\t\tv-model:useInterval=\"useInterval\"\n\t\t\t\tv-model:interval=\"interval\"\n\t\t\t\t:period\n\t\t\t\tcontrolType=\"radio\"\n\t\t\t\tinputName=\"tasks-replication-sheet-daily-interval-type\"\n\t\t\t>\n\t\t\t\t<template #hint>\n\t\t\t\t\t<QuestionMark\n\t\t\t\t\t\tclass=\"tasks-replication-sheet-action-row__hint\"\n\t\t\t\t\t\t:hintText\n\t\t\t\t\t\t:hintMaxWidth=\"260\"\n\t\t\t\t\t/>\n\t\t\t\t</template>\n\t\t\t</ReplicationInterval>\n\t\t\t<ReplicationInterval\n\t\t\t\tv-model:useInterval=\"useMonthInterval\"\n\t\t\t\tv-model:interval=\"monthInterval\"\n\t\t\t\t:period=\"monthPeriod\"\n\t\t\t>\n\t\t\t\t<template #hint>\n\t\t\t\t\t<QuestionMark\n\t\t\t\t\t\tclass=\"tasks-replication-sheet-action-row__hint\"\n\t\t\t\t\t\t:hintText=\"monthHintText\"\n\t\t\t\t\t\t:hintMaxWidth=\"260\"\n\t\t\t\t\t/>\n\t\t\t\t</template>\n\t\t\t</ReplicationInterval>\n\t\t</div>\n\t"
+	};
+
+	const week$1 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+	const weekValues$1 = {
+		Mon: 1,
+		Tue: 2,
+		Wed: 3,
+		Thu: 4,
+		Fri: 5,
+		Sat: 6,
+		Sun: 7
+	};
+
+	// @vue/component
+	const ReplicationSettingsWeekDaysList = {
+		name: 'ReplicationSettingsWeekDaysList',
+		components: {
+			UiCheckbox: tasks_v2_component_elements_checkbox.Checkbox,
+			TextXs: ui_system_typography_vue.TextXs
+		},
+		props: {
+			selectedDays: {
+				/** @type{number[]} */
+				type: Array,
+				required: true
+			}
+		},
+		emits: ['update:selectedDays'],
+		computed: {
+			weekDays() {
+				const weekIndices = {
+					SU: 0,
+					MO: 1,
+					TU: 2,
+					WE: 3,
+					TH: 4,
+					FR: 5,
+					SA: 6
+				};
+				const weekStartIndex = weekIndices[tasks_v2_lib_calendar.calendar.weekStart];
+				return [week$1.slice(weekStartIndex), week$1.slice(0, weekStartIndex)].flat(1);
+			},
+			dayLabelMap() {
+				const format = 'D';
+				const todayDayIndex = new Date().getDay();
+				return this.weekDays.map(day => {
+					const dayDate = new Date();
+					const dayDifference = (week$1.indexOf(day) - todayDayIndex) % 7;
+					dayDate.setDate(dayDate.getDate() + dayDifference);
+					return {
+						label: main_date.DateTimeFormat.format(format, dayDate),
+						value: weekValues$1[day]
+					};
+				});
+			}
+		},
+		methods: {
+			changeDay(day) {
+				if (this.selectedDays.includes(day)) {
+					this.$emit('update:selectedDays', this.selectedDays.filter(d => d !== day));
+				} else {
+					this.$emit('update:selectedDays', [...this.selectedDays, day]);
+				}
+			}
+		},
+		template: "\n\t\t<div class=\"tasks-replication-sheet-action-row --weekdays\">\n\t\t\t<label\n\t\t\t\tv-for=\"day in dayLabelMap\"\n\t\t\t\t:key=\"day.value\"\n\t\t\t\tclass=\"tasks-field-replication-weekday\"\n\t\t\t\t:data-id=\"'tasks-replication-week-day-' + day.value\"\n\t\t\t>\n\t\t\t\t<UiCheckbox tag=\"span\" :checked=\"selectedDays.includes(day.value)\" @click=\"changeDay(day.value)\"/>\n\t\t\t\t<TextXs :className=\"['tasks-field-replication-weekday-text', {\n\t\t\t\t\t'--checked': selectedDays.includes(day.value),\n\t\t\t\t}]\">\n\t\t\t\t\t{{ day.label }}\n\t\t\t\t</TextXs>\n\t\t\t</label>\n\t\t</div>\n\t"
+	};
+
+	// @vue/component
+	const ReplicationSettingsWeek = {
+		name: 'ReplicationSettingsWeek',
+		components: {
+			QuestionMark: tasks_v2_component_elements_questionMark.QuestionMark,
+			ReplicationInterval,
+			ReplicationSettingsWeekDaysList
+		},
+		inject: {
+			replicateParams: {}
+		},
+		emits: ['update'],
+		created() {
+			if (this.replicateParams.everyWeek > 0) {
+				return;
+			}
+			this.$emit('update', {
+				everyWeek: this.interval
+			});
+		},
+		computed: {
+			period() {
+				return ui_vue3.markRaw(tasks_v2_const.ReplicationPeriod.Weekly);
+			},
+			useInterval: {
+				get() {
+					return true;
+				},
+				set(useInterval) {
+					if (!useInterval) {
+						return;
+					}
+					this.$emit('update', {
+						everyWeek: this.interval
+					});
+				}
+			},
+			interval: {
+				get() {
+					return this.replicateParams.everyWeek || 1;
+				},
+				set(value) {
+					this.$emit('update', {
+						everyWeek: value
+					});
+				}
+			},
+			weekDays: {
+				get() {
+					return this.replicateParams.weekDays;
+				},
+				set(weekDays) {
+					this.$emit('update', {
+						weekDays
+					});
+				}
+			},
+			hintText() {
+				return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_SETTINGS_WEEK_HINT', this.interval, {
+					'#COUNT#': this.interval
+				});
+			}
+		},
+		template: "\n\t\t<div class=\"tasks-replication-sheet-replication-settings-week tasks-field-replication-sheet__stack\">\n\t\t\t<ReplicationSettingsWeekDaysList v-model:selectedDays=\"weekDays\"/>\n\t\t\t\t<ReplicationInterval\n\t\t\t\t\tv-model:useInterval=\"useInterval\"\n\t\t\t\t\tv-model:interval=\"interval\"\n\t\t\t\t\t:period\n\t\t\t\t\tcontrolType=\"radio\"\n\t\t\t\t\tinputName=\"tasks-replication-sheet-weekly-interval-type\"\n\t\t\t\t>\n\t\t\t\t<template #hint>\n\t\t\t\t\t<QuestionMark\n\t\t\t\t\t\t:hintText\n\t\t\t\t\t\t:hintMaxWidth=\"260\"\n\t\t\t\t\t/>\n\t\t\t\t</template>\n\t\t\t</ReplicationInterval>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -516,8 +699,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			this.prevDayNumber = this.dayNumber;
 		},
 		methods: {
-			updateDayNumber(dayNumber = '') {
-				let days = parseInt(dayNumber.replaceAll(/\D/g, ''), 10) ?? 0;
+			updateDayNumber() {
+				var _parseInt;
+				let dayNumber = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : '';
+				let days = (_parseInt = parseInt(dayNumber.replaceAll(/\D/g, ''), 10)) !== null && _parseInt !== void 0 ? _parseInt : 0;
 				if (!Number.isInteger(days) || days < 1 || days > 31) {
 					days = this.prevDayNumber;
 				}
@@ -525,32 +710,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.$emit('update:dayNumber', days);
 			}
 		},
-		template: `
-		<div
-			class="tasks-replication-sheet-action-row --selectable"
-			@click.self="$emit('update:monthlyType', ReplicationMonthlyType.Absolute)"
-		>
-			<UiRadio
-				:modelValue="monthlyType"
-				:value="ReplicationMonthlyType.Absolute"
-				inputName="tasks-replication-sheet-monthly-type"
-				@update:modelValue="$emit('update:monthlyType', $event)"
-			/>
-			<RichLoc class="tasks-field-replication-row" :text="loc('TASKS_V2_REPLICATION_NTH_DAY')" placeholder="[day/]">
-				<template #day>
-					<BInput
-						:modelValue="String(dayNumber)"
-						:size="InputSize.Sm"
-						:design="!disabled ? InputDesign.Grey : InputDesign.Disabled"
-						:disabled
-						stretched
-						style="max-width: 4em; padding-bottom: 0;"
-						@update:modelValue="updateDayNumber"
-					/>
-				</template>
-			</RichLoc>
-		</div>
-	`
+		template: "\n\t\t<div\n\t\t\tclass=\"tasks-replication-sheet-action-row --selectable\"\n\t\t\t@click.self=\"$emit('update:monthlyType', ReplicationMonthlyType.Absolute)\"\n\t\t>\n\t\t\t<UiRadio\n\t\t\t\t:modelValue=\"monthlyType\"\n\t\t\t\t:value=\"ReplicationMonthlyType.Absolute\"\n\t\t\t\tinputName=\"tasks-replication-sheet-monthly-type\"\n\t\t\t\t@update:modelValue=\"$emit('update:monthlyType', $event)\"\n\t\t\t/>\n\t\t\t<RichLoc class=\"tasks-field-replication-row\" :text=\"loc('TASKS_V2_REPLICATION_NTH_DAY')\" placeholder=\"[day/]\">\n\t\t\t\t<template #day>\n\t\t\t\t\t<BInput\n\t\t\t\t\t\t:modelValue=\"String(dayNumber)\"\n\t\t\t\t\t\t:size=\"InputSize.Sm\"\n\t\t\t\t\t\t:design=\"!disabled ? InputDesign.Grey : InputDesign.Disabled\"\n\t\t\t\t\t\t:disabled\n\t\t\t\t\t\tstretched\n\t\t\t\t\t\tstyle=\"max-width: 4em; padding-bottom: 0;\"\n\t\t\t\t\t\t@update:modelValue=\"updateDayNumber\"\n\t\t\t\t\t/>\n\t\t\t\t</template>\n\t\t\t</RichLoc>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -587,39 +747,33 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			items() {
 				return [{
 					id: 0,
-					title: this.loc(`TASKS_V2_REPLICATION_SETTINGS_WEEK_DAY_NUMBER_FIRST${this.itemLocaleAlt}`)
+					title: this.loc("TASKS_V2_REPLICATION_SETTINGS_WEEK_DAY_NUMBER_FIRST".concat(this.itemLocaleAlt))
 				}, {
 					id: 1,
-					title: this.loc(`TASKS_V2_REPLICATION_SETTINGS_WEEK_DAY_NUMBER_SECOND${this.itemLocaleAlt}`)
+					title: this.loc("TASKS_V2_REPLICATION_SETTINGS_WEEK_DAY_NUMBER_SECOND".concat(this.itemLocaleAlt))
 				}, {
 					id: 2,
-					title: this.loc(`TASKS_V2_REPLICATION_SETTINGS_WEEK_DAY_NUMBER_THIRD${this.itemLocaleAlt}`)
+					title: this.loc("TASKS_V2_REPLICATION_SETTINGS_WEEK_DAY_NUMBER_THIRD".concat(this.itemLocaleAlt))
 				}, {
 					id: 3,
-					title: this.loc(`TASKS_V2_REPLICATION_SETTINGS_WEEK_DAY_NUMBER_FOURTH${this.itemLocaleAlt}`)
+					title: this.loc("TASKS_V2_REPLICATION_SETTINGS_WEEK_DAY_NUMBER_FOURTH".concat(this.itemLocaleAlt))
 				}, {
 					id: 4,
-					title: this.loc(`TASKS_V2_REPLICATION_SETTINGS_WEEK_DAY_NUMBER_LAST${this.itemLocaleAlt}`)
+					title: this.loc("TASKS_V2_REPLICATION_SETTINGS_WEEK_DAY_NUMBER_LAST".concat(this.itemLocaleAlt))
 				}];
 			},
 			item() {
-				return this.items.find(({
-					id
-				}) => id === this.modelValue);
+				return this.items.find(_ref => {
+					let id = _ref.id;
+					return id === this.modelValue;
+				});
 			}
 		},
-		template: `
-		<UiSelect
-			:item
-			:items
-			:disabled
-			@update:item="$emit('update:modelValue', $event.id)"
-		/>
-	`
+		template: "\n\t\t<UiSelect\n\t\t\t:item\n\t\t\t:items\n\t\t\t:disabled\n\t\t\t@update:item=\"$emit('update:modelValue', $event.id)\"\n\t\t/>\n\t"
 	};
 
-	const week$1 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-	const weekValues$1 = {
+	const week = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+	const weekValues = {
 		Mon: 0,
 		Tue: 1,
 		Wed: 2,
@@ -661,30 +815,24 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				const weekStartIndex = weekIndices[tasks_v2_lib_calendar.calendar.weekStart];
 				const format = 'l';
 				const todayDayIndex = new Date().getDay();
-				return [week$1.slice(weekStartIndex), week$1.slice(0, weekStartIndex)].flat(1).map(day => {
+				return [week.slice(weekStartIndex), week.slice(0, weekStartIndex)].flat(1).map(day => {
 					const dayDate = new Date();
-					const dayDifference = (week$1.indexOf(day) - todayDayIndex) % 7;
+					const dayDifference = (week.indexOf(day) - todayDayIndex) % 7;
 					dayDate.setDate(dayDate.getDate() + dayDifference);
 					return {
-						id: weekValues$1[day],
+						id: weekValues[day],
 						title: main_date.DateTimeFormat.format(format, dayDate)
 					};
 				});
 			},
 			item() {
-				return this.items.find(({
-					id
-				}) => id === this.modelValue);
+				return this.items.find(_ref => {
+					let id = _ref.id;
+					return id === this.modelValue;
+				});
 			}
 		},
-		template: `
-		<UiSelect
-			:item
-			:items
-			:disabled
-			@update:item="$emit('update:modelValue', $event.id)"
-		/>
-	`
+		template: "\n\t\t<UiSelect\n\t\t\t:item\n\t\t\t:items\n\t\t\t:disabled\n\t\t\t@update:item=\"$emit('update:modelValue', $event.id)\"\n\t\t/>\n\t"
 	};
 
 	// @vue/component
@@ -721,30 +869,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				return this.monthlyType !== tasks_v2_const.ReplicationMonthlyType.Relative;
 			}
 		},
-		template: `
-		<div
-			class="tasks-replication-sheet-action-row --selectable"
-			@click.self="$emit('update:monthlyType', ReplicationMonthlyType.Relative)"
-		>
-			<UiRadio
-				:modelValue="monthlyType"
-				:value="ReplicationMonthlyType.Relative"
-				inputName="tasks-replication-sheet-monthly-type"
-				@update:modelValue="$emit('update:monthlyType', $event)"
-			/>
-			<SerialNumberSelect
-				:modelValue="weekDayNumber"
-				:weekDay
-				:disabled
-				@update:modelValue="$emit('update:weekDayNumber', $event)"
-			/>
-			<WeekDaySelect
-				:modelValue="weekDay"
-				:disabled
-				@update:modelValue="$emit('update:weekDay', $event)"
-			/>
-		</div>
-	`
+		template: "\n\t\t<div\n\t\t\tclass=\"tasks-replication-sheet-action-row --selectable\"\n\t\t\t@click.self=\"$emit('update:monthlyType', ReplicationMonthlyType.Relative)\"\n\t\t>\n\t\t\t<UiRadio\n\t\t\t\t:modelValue=\"monthlyType\"\n\t\t\t\t:value=\"ReplicationMonthlyType.Relative\"\n\t\t\t\tinputName=\"tasks-replication-sheet-monthly-type\"\n\t\t\t\t@update:modelValue=\"$emit('update:monthlyType', $event)\"\n\t\t\t/>\n\t\t\t<SerialNumberSelect\n\t\t\t\t:modelValue=\"weekDayNumber\"\n\t\t\t\t:weekDay\n\t\t\t\t:disabled\n\t\t\t\t@update:modelValue=\"$emit('update:weekDayNumber', $event)\"\n\t\t\t/>\n\t\t\t<WeekDaySelect\n\t\t\t\t:modelValue=\"weekDay\"\n\t\t\t\t:disabled\n\t\t\t\t@update:modelValue=\"$emit('update:weekDay', $event)\"\n\t\t\t/>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -752,6 +877,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		name: 'ReplicationSettingsMonth',
 		components: {
 			BInput: ui_system_input_vue.BInput,
+			ReplicationInterval,
 			ReplicationSettingsMonthlyByDayOfMonth,
 			ReplicationSettingsMonthlyByDayOfWeek,
 			QuestionMark: tasks_v2_component_elements_questionMark.QuestionMark,
@@ -774,6 +900,31 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			};
 		},
 		computed: {
+			period() {
+				return ui_vue3.markRaw(tasks_v2_const.ReplicationPeriod.Monthly);
+			},
+			monthlyMonthNum() {
+				return this.monthlyType === tasks_v2_const.ReplicationMonthlyType.Absolute ? this.replicateParams.monthlyMonthNum1 : this.replicateParams.monthlyMonthNum2;
+			},
+			useInterval: {
+				get() {
+					return true;
+				},
+				set(useInterval) {
+					if (!useInterval) {
+						return;
+					}
+					this.updateMonthlyMonthNum(this.interval);
+				}
+			},
+			interval: {
+				get() {
+					return this.monthlyMonthNum || 1;
+				},
+				set(value) {
+					this.updateMonthlyMonthNum(value);
+				}
+			},
 			monthlyType: {
 				get() {
 					return this.replicateParams.monthlyType;
@@ -800,7 +951,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			},
 			monthlyWeekDay: {
 				get() {
-					return this.replicateParams.monthlyWeekDay ?? tasks_v2_const.ReplicationWeekDayIndex.Monday;
+					var _this$replicateParams;
+					return (_this$replicateParams = this.replicateParams.monthlyWeekDay) !== null && _this$replicateParams !== void 0 ? _this$replicateParams : tasks_v2_const.ReplicationWeekDayIndex.Monday;
 				},
 				set(value) {
 					this.update({
@@ -810,18 +962,35 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			},
 			monthlyWeekDayNum: {
 				get() {
-					return this.replicateParams.monthlyWeekDayNum ?? 0;
+					var _this$replicateParams2;
+					return (_this$replicateParams2 = this.replicateParams.monthlyWeekDayNum) !== null && _this$replicateParams2 !== void 0 ? _this$replicateParams2 : 0;
 				},
 				set(value) {
 					this.update({
 						monthlyWeekDayNum: value
 					});
 				}
+			},
+			hintText() {
+				return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_SETTINGS_MONTH_HINT', this.interval, {
+					'#COUNT#': this.interval
+				});
 			}
 		},
 		methods: {
 			update(params) {
 				this.$emit('update', params);
+			},
+			updateMonthlyMonthNum(monthlyMonthNum) {
+				if (this.monthlyType === tasks_v2_const.ReplicationMonthlyType.Absolute) {
+					this.update({
+						monthlyMonthNum1: monthlyMonthNum
+					});
+				} else {
+					this.update({
+						monthlyMonthNum2: monthlyMonthNum
+					});
+				}
 			},
 			updateFieldsByMonthlyType(monthlyType) {
 				const patch = {};
@@ -840,131 +1009,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.update(patch);
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-sheet__stack">
-			<ReplicationSettingsMonthlyByDayOfMonth
-				v-model:monthlyType="monthlyType"
-				v-model:dayNumber="monthlyDayNum"
-			/>
-			<ReplicationSettingsMonthlyByDayOfWeek
-				v-model:monthlyType="monthlyType"
-				v-model:weekDay="monthlyWeekDay"
-				v-model:weekDayNumber="monthlyWeekDayNum"
-			/>
-		</div>
-	`
-	};
-
-	const week = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-	const weekValues = {
-		Mon: 1,
-		Tue: 2,
-		Wed: 3,
-		Thu: 4,
-		Fri: 5,
-		Sat: 6,
-		Sun: 7
-	};
-
-	// @vue/component
-	const ReplicationSettingsWeekDaysList = {
-		name: 'ReplicationSettingsWeekDaysList',
-		components: {
-			UiCheckbox: tasks_v2_component_elements_checkbox.Checkbox,
-			TextXs: ui_system_typography_vue.TextXs
-		},
-		props: {
-			selectedDays: {
-				/** @type{number[]} */
-				type: Array,
-				required: true
-			}
-		},
-		emits: ['update:selectedDays'],
-		computed: {
-			weekDays() {
-				const weekIndices = {
-					SU: 0,
-					MO: 1,
-					TU: 2,
-					WE: 3,
-					TH: 4,
-					FR: 5,
-					SA: 6
-				};
-				const weekStartIndex = weekIndices[tasks_v2_lib_calendar.calendar.weekStart];
-				return [week.slice(weekStartIndex), week.slice(0, weekStartIndex)].flat(1);
-			},
-			dayLabelMap() {
-				const format = 'D';
-				const todayDayIndex = new Date().getDay();
-				return this.weekDays.map(day => {
-					const dayDate = new Date();
-					const dayDifference = (week.indexOf(day) - todayDayIndex) % 7;
-					dayDate.setDate(dayDate.getDate() + dayDifference);
-					return {
-						label: main_date.DateTimeFormat.format(format, dayDate),
-						value: weekValues[day]
-					};
-				});
-			}
-		},
-		methods: {
-			changeDay(day) {
-				if (this.selectedDays.includes(day)) {
-					this.$emit('update:selectedDays', this.selectedDays.filter(d => d !== day));
-				} else {
-					this.$emit('update:selectedDays', [...this.selectedDays, day]);
-				}
-			}
-		},
-		template: `
-		<div class="tasks-replication-sheet-action-row --weekdays">
-			<label
-				v-for="day in dayLabelMap"
-				:key="day.value"
-				class="tasks-field-replication-weekday"
-				:data-id="'tasks-replication-week-day-' + day.value"
-			>
-				<UiCheckbox tag="span" :checked="selectedDays.includes(day.value)" @click="changeDay(day.value)"/>
-				<TextXs :className="['tasks-field-replication-weekday-text', {
-					'--checked': selectedDays.includes(day.value),
-				}]">
-					{{ day.label }}
-				</TextXs>
-			</label>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const ReplicationSettingsWeek = {
-		name: 'ReplicationSettingsWeek',
-		components: {
-			QuestionMark: tasks_v2_component_elements_questionMark.QuestionMark,
-			ReplicationSettingsWeekDaysList
-		},
-		inject: {
-			replicateParams: {}
-		},
-		emits: ['update'],
-		computed: {
-			weekDays: {
-				get() {
-					return this.replicateParams.weekDays;
-				},
-				set(weekDays) {
-					this.$emit('update', {
-						weekDays
-					});
-				}
-			}
-		},
-		template: `
-		<div class="tasks-replication-sheet-replication-settings-week tasks-field-replication-sheet__stack">
-			<ReplicationSettingsWeekDaysList v-model:selectedDays="weekDays"/>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-sheet__stack\">\n\t\t\t<ReplicationSettingsMonthlyByDayOfMonth\n\t\t\t\tv-model:monthlyType=\"monthlyType\"\n\t\t\t\tv-model:dayNumber=\"monthlyDayNum\"\n\t\t\t/>\n\t\t\t<ReplicationSettingsMonthlyByDayOfWeek\n\t\t\t\tv-model:monthlyType=\"monthlyType\"\n\t\t\t\tv-model:weekDay=\"monthlyWeekDay\"\n\t\t\t\tv-model:weekDayNumber=\"monthlyWeekDayNum\"\n\t\t\t/>\n\t\t\t\t<ReplicationInterval\n\t\t\t\t\tv-model:useInterval=\"useInterval\"\n\t\t\t\t\tv-model:interval=\"interval\"\n\t\t\t\t\t:period\n\t\t\t\t\tcontrolType=\"none\"\n\t\t\t\t>\n\t\t\t\t<template #hint>\n\t\t\t\t\t<QuestionMark\n\t\t\t\t\t\tclass=\"tasks-replication-sheet-action-row__hint\"\n\t\t\t\t\t\t:hintText\n\t\t\t\t\t\t:hintMaxWidth=\"260\"\n\t\t\t\t\t/>\n\t\t\t\t</template>\n\t\t\t</ReplicationInterval>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -996,9 +1041,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}));
 			},
 			item() {
-				return this.items.find(({
-					id
-				}) => id === this.modelValue);
+				return this.items.find(_ref => {
+					let id = _ref.id;
+					return id === this.modelValue;
+				});
 			},
 			menuOptions() {
 				return {
@@ -1006,15 +1052,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				};
 			}
 		},
-		template: `
-		<UiSelect
-			:item
-			:items
-			:disabled
-			:menuOptions
-			@update:item="$emit('update:modelValue', $event.id)"
-		/>
-	`
+		template: "\n\t\t<UiSelect\n\t\t\t:item\n\t\t\t:items\n\t\t\t:disabled\n\t\t\t:menuOptions\n\t\t\t@update:item=\"$emit('update:modelValue', $event.id)\"\n\t\t/>\n\t"
 	};
 
 	// @vue/component
@@ -1049,18 +1087,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		data() {
 			return {
-				localDayNumber: '',
-				lastValidDayNumber: 1
+				prevDayNumber: 0
 			};
-		},
-		watch: {
-			yearlyDayNumber: {
-				immediate: true,
-				handler(value) {
-					this.lastValidDayNumber = value;
-					this.localDayNumber = String(value);
-				}
-			}
 		},
 		computed: {
 			disabled() {
@@ -1083,46 +1111,21 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 			}
 		},
+		mounted() {
+			this.prevDayNumber = this.dayNumber;
+		},
 		methods: {
-			updateDayNumber(value = '') {
-				this.localDayNumber = value.replaceAll(/\D/g, '').slice(0, 2);
-			},
-			handleDayNumberBlur() {
-				const day = parseInt(this.localDayNumber, 10);
+			updateDayNumber() {
+				var _parseInt;
+				let value = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : '';
+				let day = (_parseInt = parseInt(value.replaceAll(/\D/g, ''), 10)) !== null && _parseInt !== void 0 ? _parseInt : 0;
 				if (!main_core.Type.isInteger(day) || day < 1 || day > 31) {
-					this.localDayNumber = String(this.lastValidDayNumber);
-					return;
+					day = this.prevDayNumber;
 				}
-				this.lastValidDayNumber = day;
-				this.localDayNumber = String(day);
-				this.$emit('update:yearlyDayNumber', day);
+				this.dayNumber = day;
 			}
 		},
-		template: `
-		<div
-			class="tasks-replication-sheet-action-row --selectable"
-			@click.self="$emit('update:yearlyType', ReplicationYearlyType.Absolute)"
-		>
-			<UiRadio
-				tag="label"
-				:modelValue="yearlyType"
-				:value="ReplicationYearlyType.Absolute"
-				inputName="tasks-replication-sheet-yearly-type"
-				@update:modelValue="$emit('update:yearlyType', $event)"
-			/>
-			<BInput
-				:modelValue="localDayNumber"
-				:size="InputSize.Sm"
-				:design="disabled ? InputDesign.Disabled : InputDesign.Grey"
-				:disabled
-				stretched
-				style="max-width: 4em;"
-				@update:modelValue="updateDayNumber"
-				@blur="handleDayNumberBlur"
-			/>
-			<MonthSelect v-model="month" :disabled/>
-		</div>
-	`
+		template: "\n\t\t<div\n\t\t\tclass=\"tasks-replication-sheet-action-row --selectable\"\n\t\t\t@click.self=\"$emit('update:yearlyType', ReplicationYearlyType.Absolute)\"\n\t\t>\n\t\t\t<UiRadio\n\t\t\t\ttag=\"label\"\n\t\t\t\t:modelValue=\"yearlyType\"\n\t\t\t\t:value=\"ReplicationYearlyType.Absolute\"\n\t\t\t\tinputName=\"tasks-replication-sheet-yearly-type\"\n\t\t\t\t@update:modelValue=\"$emit('update:yearlyType', $event)\"\n\t\t\t/>\n\t\t\t<BInput\n\t\t\t\t:modelValue=\"dayNumber.toString()\"\n\t\t\t\t:size=\"InputSize.Sm\"\n\t\t\t\t:design=\"disabled ? InputDesign.Disabled : InputDesign.Grey\"\n\t\t\t\t:disabled\n\t\t\t\tstretched\n\t\t\t\tstyle=\"max-width: 4em;\"\n\t\t\t\t@update:modelValue=\"updateDayNumber\"\n\t\t\t/>\n\t\t\t<MonthSelect v-model=\"month\" :disabled/>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -1187,28 +1190,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 			}
 		},
-		template: `
-		<div
-			class="tasks-replication-sheet-action-row --selectable"
-			@click.self="$emit('update:yearlyType', ReplicationYearlyType.Relative)"
-		>
-			<UiRadio
-				tag="label"
-				:modelValue="yearlyType"
-				:value="ReplicationYearlyType.Relative"
-				inputName="tasks-replication-sheet-yearly-type"
-				@update:modelValue="$emit('update:yearlyType', $event)"
-			/>
-			<SerialNumberSelect
-				v-model="weekDayNum"
-				:weekDay
-				:disabled
-				style="max-width: 9em"
-			/>
-			<WeekDaySelect v-model="weekDay" :disabled style="max-width: 11em"/>
-			<MonthSelect v-model="month" :disabled style="max-width: 11em"/>
-		</div>
-	`
+		template: "\n\t\t<div\n\t\t\tclass=\"tasks-replication-sheet-action-row --selectable\"\n\t\t\t@click.self=\"$emit('update:yearlyType', ReplicationYearlyType.Relative)\"\n\t\t>\n\t\t\t<UiRadio\n\t\t\t\ttag=\"label\"\n\t\t\t\t:modelValue=\"yearlyType\"\n\t\t\t\t:value=\"ReplicationYearlyType.Relative\"\n\t\t\t\tinputName=\"tasks-replication-sheet-yearly-type\"\n\t\t\t\t@update:modelValue=\"$emit('update:yearlyType', $event)\"\n\t\t\t/>\n\t\t\t<SerialNumberSelect\n\t\t\t\tv-model=\"weekDayNum\"\n\t\t\t\t:weekDay\n\t\t\t\t:disabled\n\t\t\t\tstyle=\"max-width: 9em\"\n\t\t\t/>\n\t\t\t<WeekDaySelect v-model=\"weekDay\" :disabled style=\"max-width: 11em\"/>\n\t\t\t<MonthSelect v-model=\"month\" :disabled style=\"max-width: 11em\"/>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -1232,7 +1214,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					this.update({
 						yearlyType
 					});
-					if (prevValue !== yearlyType) {
+					if (prevValue !== this.yearlyType) {
 						this.updateByYearlyType(yearlyType);
 					}
 				}
@@ -1272,25 +1254,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-sheet__stack">
-			<ReplicationSettingsYearAbsoluteDate
-				v-model:yearlyType="yearlyType"
-				:yearlyDayNumber="replicateParams.yearlyDayNum || 1"
-				:yearlyMonth="replicateParams.yearlyMonth1 || 1"
-				@update:yearlyDayNumber="update({ yearlyDayNum: $event })"
-				@update:yearlyMonth="update({ yearlyMonth1: $event })"
-			/>
-			<ReplicationSettingsYearRelativeDate
-				v-model:yearlyType="yearlyType"
-				v-model:yearlyWeekDay="yearlyWeekDay"
-				:yearlyWeekDayNum="replicateParams.yearlyWeekDayNum || 0"
-				:yearlyMonth="replicateParams.yearlyMonth2 || 1"
-				@update:yearlyWeekDayNum="update({ yearlyWeekDayNum: $event })"
-				@update:yearlyMonth="update({ yearlyMonth2: $event })"
-			/>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-sheet__stack\">\n\t\t\t<ReplicationSettingsYearAbsoluteDate\n\t\t\t\tv-model:yearlyType=\"yearlyType\"\n\t\t\t\t:yearlyDayNumber=\"replicateParams.yearlyDayNum || 1\"\n\t\t\t\t:yearlyMonth=\"replicateParams.yearlyMonth1 || 1\"\n\t\t\t\t@update:yearlyDayNumber=\"update({ yearlyDayNum: $event })\"\n\t\t\t\t@update:yearlyMonth=\"update({ yearlyMonth1: $event })\"\n\t\t\t/>\n\t\t\t<ReplicationSettingsYearRelativeDate\n\t\t\t\tv-model:yearlyType=\"yearlyType\"\n\t\t\t\tv-model:yearlyWeekDay=\"yearlyWeekDay\"\n\t\t\t\t:yearlyWeekDayNum=\"replicateParams.yearlyWeekDayNum || 0\"\n\t\t\t\t:yearlyMonth=\"replicateParams.yearlyMonth2 || 1\"\n\t\t\t\t@update:yearlyWeekDayNum=\"update({ yearlyWeekDayNum: $event })\"\n\t\t\t\t@update:yearlyMonth=\"update({ yearlyMonth2: $event })\"\n\t\t\t/>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -1298,90 +1262,37 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		name: 'ReplicationSettings',
 		components: {
 			TextMd: ui_system_typography_vue.TextMd,
-			UiSelect: tasks_v2_component_elements_select.UiSelect,
-			ReplicationInterval,
-			ReplicationSettingsMonth,
+			UiTabs: tasks_v2_component_elements_uiTabs.UiTabs,
+			ReplicationSettingsDay,
 			ReplicationSettingsWeek,
+			ReplicationSettingsMonth,
 			ReplicationSettingsYear
 		},
 		inject: {
 			replicateParams: {}
 		},
 		emits: ['update'],
-		setup() {
-			return {
-				InputSize: ui_system_input_vue.InputSize
-			};
-		},
 		computed: {
 			period: {
 				get() {
 					return this.replicateParams.period;
 				},
 				set(period) {
-					const prevPeriod = this.replicateParams.period;
-					const defaultTabData = this.getDefaultTabData(period);
-					this.update({
+					this.$emit('update', {
 						period,
-						...this.getEmptyPrevTabData(prevPeriod),
-						...defaultTabData,
-						...(prevPeriod === tasks_v2_const.ReplicationPeriod.Yearly ? {} : this.getIntervalData(period, this.interval, defaultTabData.monthlyType))
+						...this.getEmptyPrevTabData(this.replicateParams.period),
+						...this.getDefaultTabData(period)
 					});
 				}
-			},
-			interval: {
-				get() {
-					switch (this.period) {
-						case tasks_v2_const.ReplicationPeriod.Daily:
-							return this.replicateParams.everyDay || 1;
-						case tasks_v2_const.ReplicationPeriod.Weekly:
-							return this.replicateParams.everyWeek || 1;
-						case tasks_v2_const.ReplicationPeriod.Monthly:
-							return (this.replicateParams.monthlyType === tasks_v2_const.ReplicationMonthlyType.Absolute ? this.replicateParams.monthlyMonthNum1 : this.replicateParams.monthlyMonthNum2) || 1;
-						default:
-							return 1;
-					}
-				},
-				set(value) {
-					switch (this.period) {
-						case tasks_v2_const.ReplicationPeriod.Daily:
-							this.update({
-								everyDay: value
-							});
-							break;
-						case tasks_v2_const.ReplicationPeriod.Weekly:
-							this.update({
-								everyWeek: value
-							});
-							break;
-						case tasks_v2_const.ReplicationPeriod.Monthly:
-							if (this.replicateParams.monthlyType === tasks_v2_const.ReplicationMonthlyType.Absolute) {
-								this.update({
-									monthlyMonthNum1: value
-								});
-							} else {
-								this.update({
-									monthlyMonthNum2: value
-								});
-							}
-							break;
-					}
-				}
-			},
-			selectWidth() {
-				return 160;
-			},
-			showInterval() {
-				return this.period !== tasks_v2_const.ReplicationPeriod.Yearly;
 			},
 			title() {
 				return this.period === tasks_v2_const.ReplicationPeriod.Weekly ? this.loc('TASKS_V2_REPLICATION_SETTINGS_TITLE_ALT') : this.loc('TASKS_V2_REPLICATION_SETTINGS_TITLE');
 			},
-			items() {
+			tabs() {
 				return [{
 					id: tasks_v2_const.ReplicationPeriod.Daily,
 					title: this.loc('TASKS_V2_REPLICATION_SETTINGS_TAB_DAY'),
-					component: null
+					component: ReplicationSettingsDay
 				}, {
 					id: tasks_v2_const.ReplicationPeriod.Weekly,
 					title: this.loc('TASKS_V2_REPLICATION_SETTINGS_TAB_WEEK'),
@@ -1395,56 +1306,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					title: this.loc('TASKS_V2_REPLICATION_SETTINGS_TAB_YEAR'),
 					component: ReplicationSettingsYear
 				}];
-			},
-			item() {
-				return this.items.find(({
-					id
-				}) => id === this.replicateParams.period) ?? this.items[0];
-			},
-			menuOptions() {
-				return {
-					width: this.selectWidth
-				};
 			}
 		},
 		methods: {
-			update(params) {
-				this.$emit('update', params);
-			},
-			onSelectItem(selectedItem) {
-				const prevPeriod = this.replicateParams.period;
-				const newPeriod = selectedItem.id;
-				if (prevPeriod === newPeriod) {
-					return;
-				}
-				const defaultTabData = this.getDefaultTabData(newPeriod);
-				this.update({
-					period: newPeriod,
-					...this.getEmptyPrevTabData(prevPeriod),
-					...defaultTabData,
-					...(prevPeriod === tasks_v2_const.ReplicationPeriod.Yearly ? {} : this.getIntervalData(newPeriod, this.interval, defaultTabData.monthlyType))
-				});
-			},
-			getIntervalData(period, interval, monthlyType) {
-				switch (period) {
-					case tasks_v2_const.ReplicationPeriod.Daily:
-						return {
-							everyDay: interval
-						};
-					case tasks_v2_const.ReplicationPeriod.Weekly:
-						return {
-							everyWeek: interval
-						};
-					case tasks_v2_const.ReplicationPeriod.Monthly:
-						return monthlyType === tasks_v2_const.ReplicationMonthlyType.Relative ? {
-							monthlyMonthNum2: interval
-						} : {
-							monthlyMonthNum1: interval
-						};
-					default:
-						return {};
-				}
-			},
 			getEmptyPrevTabData(prevPeriod) {
 				switch (prevPeriod) {
 					case tasks_v2_const.ReplicationPeriod.Daily:
@@ -1474,34 +1338,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-settings">
-			<div class="tasks-field-replication-repeat-select">
-				<TextMd tag="div" className="tasks-field-replication-secondary">
-					{{ title }}
-				</TextMd>
-				<ReplicationInterval
-					v-if="showInterval"
-					v-model:interval="interval"
-					:period="period"
-				/>
-				<div class="tasks-field-replication-period-select">
-					<UiSelect
-						:item="item"
-						:items="items"
-						:size="InputSize.Lg"
-						:style="{ width: selectWidth }"
-						:menuOptions="menuOptions"
-						@update:item="onSelectItem"
-					/>
-				</div>
-			</div>
-			<component
-				:is="item.component"
-				@update="$emit('update', $event)"
-			/>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-section\">\n\t\t\t<TextMd tag=\"div\" className=\"tasks-field-replication-row\">\n\t\t\t\t<span class=\"tasks-field-replication-secondary\">{{ title }}</span>\n\t\t\t</TextMd>\n\t\t\t<div class=\"tasks-field-replication-sheet-replication-settings-content\">\n\t\t\t\t<UiTabs\n\t\t\t\t\tv-model=\"period\"\n\t\t\t\t\t:tabs\n\t\t\t\t>\n\t\t\t\t\t<template v-slot=\"{ activeTab }\">\n\t\t\t\t\t\t<component\n\t\t\t\t\t\t\t:is=\"activeTab.component\"\n\t\t\t\t\t\t\t@update=\"$emit('update', $event)\"\n\t\t\t\t\t\t/>\n\t\t\t\t\t</template>\n\t\t\t\t</UiTabs>\n\t\t\t</div>\n\t\t</div>\n\t"
 	};
 
 	class DateStringConverter {
@@ -1523,7 +1360,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			date.setHours(0, 0, 0, 0);
 			return date;
 		}
-		static convertServerDateToTs(serverDate, serverTime = null) {
+		static convertServerDateToTs(serverDate) {
+			let serverTime = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : null;
 			if (main_core.Type.isStringFilled(serverTime)) {
 				tasks_v2_component_fields_replication.TimeStringConverter.applyTimeToDate(serverDate, serverTime);
 			}
@@ -1572,14 +1410,15 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			this.datePicker.show();
 		},
 		unmounted() {
-			this.datePicker?.destroy();
+			var _this$datePicker;
+			(_this$datePicker = this.datePicker) === null || _this$datePicker === void 0 || _this$datePicker.destroy();
 		},
 		methods: {
 			createDatePicker() {
 				const offset = tasks_v2_lib_timezone.timezone.getOffset(this.dateTs);
 				const picker = new ui_datePicker.DatePicker({
 					popupOptions: {
-						id: `tasks-replication-date-picker-${this.taskId}-${main_core.Text.getRandom()}`,
+						id: "tasks-replication-date-picker-".concat(this.taskId, "-").concat(main_core.Text.getRandom()),
 						bindElement: this.bindElement,
 						offsetTop: 5,
 						offsetLeft: -40,
@@ -1591,20 +1430,18 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					selectedDates: [this.dateTs + offset],
 					events: {
 						[ui_datePicker.DatePickerEvent.SELECT]: event => {
-							const {
-								date
-							} = event.getData();
+							const _event$getData = event.getData(),
+								date = _event$getData.date;
 							const dateTsModel = tasks_v2_lib_calendar.calendar.createDateFromUtc(date).getTime();
 							this.$emit('update:dateTs', dateTsModel - tasks_v2_lib_timezone.timezone.getOffset(dateTsModel));
 						}
 					}
 				});
 				picker.getPicker('day').subscribe('onSelect', event => {
-					const {
-						year,
-						month,
-						day
-					} = event.getData();
+					const _event$getData2 = event.getData(),
+						year = _event$getData2.year,
+						month = _event$getData2.month,
+						day = _event$getData2.day;
 					const dateTsModel = new Date(year, month, day).getTime();
 					this.$emit('close');
 					this.dateTsModel = dateTsModel;
@@ -1662,31 +1499,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.startTs = serverTs - tasks_v2_lib_timezone.timezone.getOffset(serverTs);
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-settings">
-			<TextMd tag="div" className="tasks-field-replication-section">
-				<RichLoc
-					class="tasks-field-replication-row tasks-field-replication-secondary"
-					:text="loc('TASKS_V2_REPLICATION_START_MSGVER_1')"
-					placeholder="[date/]"
-				>
-					<template #date>
-						<HoverPill textOnly noOffset ref="datepickerStartOpener">
-							<span class="tasks-field-replication-link" @click="isDatepickerOpened = true">
-								{{ startLabel }}
-							</span>
-						</HoverPill>
-						<ReplicationDatepicker
-							v-if="isDatepickerOpened"
-							v-model:dateTs="startTs"
-							:bindElement="$refs.datepickerStartOpener.$el"
-							@close="isDatepickerOpened = false"
-						/>
-					</template>
-				</RichLoc>
-			</TextMd>
-		</div>
-	`
+		template: "\n\t\t<TextMd tag=\"div\" className=\"tasks-field-replication-section\">\n\t\t\t<RichLoc\n\t\t\t\tclass=\"tasks-field-replication-row tasks-field-replication-secondary\"\n\t\t\t\t:text=\"loc('TASKS_V2_REPLICATION_START')\"\n\t\t\t\tplaceholder=\"[date/]\"\n\t\t\t>\n\t\t\t\t<template #date>\n\t\t\t\t\t<HoverPill textOnly noOffset ref=\"datepickerStartOpener\">\n\t\t\t\t\t\t<span class=\"tasks-field-replication-link\" @click=\"isDatepickerOpened = true\">\n\t\t\t\t\t\t\t{{ startLabel }}\n\t\t\t\t\t\t</span>\n\t\t\t\t\t</HoverPill>\n\t\t\t\t\t<ReplicationDatepicker\n\t\t\t\t\t\tv-if=\"isDatepickerOpened\"\n\t\t\t\t\t\tv-model:dateTs=\"startTs\"\n\t\t\t\t\t\t:bindElement=\"$refs.datepickerStartOpener.$el\"\n\t\t\t\t\t\t@close=\"isDatepickerOpened = false\"\n\t\t\t\t\t/>\n\t\t\t\t</template>\n\t\t\t</RichLoc>\n\t\t</TextMd>\n\t"
 	};
 
 	// @vue/component
@@ -1749,7 +1562,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.$emit('update', params);
 			},
 			updateTimes(value) {
-				let times = parseInt(value.replaceAll(/\D/g, ''), 10) ?? 0;
+				var _parseInt;
+				let times = (_parseInt = parseInt(value.replaceAll(/\D/g, ''), 10)) !== null && _parseInt !== void 0 ? _parseInt : 0;
 				if (!main_core.Type.isInteger(times) || times < 1) {
 					times = this.prevTimes;
 				}
@@ -1801,95 +1615,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-settings">
-			<div class="tasks-field-replication-section">
-				<TextMd tag="div" className="tasks-field-replication-row" style="margin-bottom: 14px;">
-					<span class="tasks-field-replication-secondary">
-						{{ loc('TASKS_V2_REPLICATION_FINISH_MSGVER_1') }}
-					</span>
-				</TextMd>
-				<div>
-					<div class="tasks-field-replication-sheet__stack">
-						<div
-							class="tasks-replication-sheet-action-row --selectable"
-							:class="{'--active': isRowActive(ReplicationRepeatTill.Endless)}"
-							@click.self="repeatTill = ReplicationRepeatTill.Endless"
-						>
-							<UiRadio
-								tag="label"
-								v-model="repeatTill"
-								:value="ReplicationRepeatTill.Endless"
-								inputName="tasks-replication-sheet-finish-type"
-							/>
-							<TextXs className="tasks-replication-sheet-action-row__text">
-								{{ loc('TASKS_V2_REPLICATION_FINISH_HAND') }}
-							</TextXs>
-						</div>
-						<div
-							class="tasks-replication-sheet-action-row --selectable"
-							:class="{'--active': isRowActive(ReplicationRepeatTill.Times)}"
-							@click.self="repeatTill = ReplicationRepeatTill.Times"
-						>
-							<UiRadio
-								tag="label"
-								v-model="repeatTill"
-								:value="ReplicationRepeatTill.Times"
-								inputName="tasks-replication-sheet-finish-type"
-							/>
-							<RichLoc
-								class="tasks-field-replication-row"
-								:text="loc('TASKS_V2_REPLICATION_AFTER_COUNT_REPETITIONS')"
-								placeholder="[count/]"
-							>
-								<template #count>
-									<BInput
-										:modelValue="String(replicateParams.times ?? '')"
-										:size="InputSize.Sm"
-										:design="isRowActive(ReplicationRepeatTill.Times) ? InputDesign.Grey : InputDesign.Disabled"
-										:disabled="!isRowActive(ReplicationRepeatTill.Times)"
-										style="max-width: 4em; padding-bottom: 0;"
-										@blur="updateTimes($event.target.value)"
-									/>
-								</template>
-							</RichLoc>
-						</div>
-						<div
-							class="tasks-replication-sheet-action-row --selectable"
-							:class="{'--active': isRowActive(ReplicationRepeatTill.Date)}"
-							@click.self="repeatTill = ReplicationRepeatTill.Date"
-						>
-							<UiRadio
-								tag="label"
-								v-model="repeatTill"
-								:value="ReplicationRepeatTill.Date"
-								inputName="tasks-replication-sheet-finish-type"
-							/>
-							<TextXs className="tasks-replication-sheet-action-row__text">
-								{{ loc('TASKS_V2_REPLICATION_FINISH_DATE') }}
-							</TextXs>
-							<HoverPill
-								:readonly="!isRowActive(ReplicationRepeatTill.Date)"
-								textOnly
-								noOffset
-								ref="datepickerFinishOpener"
-								@click="handleClickDatepickerFinishOpener"
-							>
-								<span class="tasks-field-replication-link">{{ endDateLabel }}</span>
-							</HoverPill>
-							<ReplicationDatepicker
-								v-if="isDatepickerOpened"
-								:dateTs="endDateTs"
-								:bindElement="$refs.datepickerFinishOpener.$el"
-								@update:dateTs="updateEndDate"
-								@close="isDatepickerOpened = false"
-							/>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-section\">\n\t\t\t<TextMd tag=\"div\" className=\"tasks-field-replication-row\">\n\t\t\t\t<span class=\"tasks-field-replication-secondary\">\n\t\t\t\t\t{{ loc('TASKS_V2_REPLICATION_FINISH') }}\n\t\t\t\t</span>\n\t\t\t</TextMd>\n\t\t\t<div>\n\t\t\t\t<div class=\"tasks-field-replication-sheet__stack\">\n\t\t\t\t\t<div\n\t\t\t\t\t\tclass=\"tasks-replication-sheet-action-row --selectable\"\n\t\t\t\t\t\t:class=\"{'--active': isRowActive(ReplicationRepeatTill.Endless)}\"\n\t\t\t\t\t\t@click.self=\"repeatTill = ReplicationRepeatTill.Endless\"\n\t\t\t\t\t>\n\t\t\t\t\t\t<UiRadio\n\t\t\t\t\t\t\ttag=\"label\"\n\t\t\t\t\t\t\tv-model=\"repeatTill\"\n\t\t\t\t\t\t\t:value=\"ReplicationRepeatTill.Endless\"\n\t\t\t\t\t\t\tinputName=\"tasks-replication-sheet-finish-type\"\n\t\t\t\t\t\t/>\n\t\t\t\t\t\t<TextXs className=\"tasks-replication-sheet-action-row__text\">\n\t\t\t\t\t\t\t{{ loc('TASKS_V2_REPLICATION_FINISH_HAND') }}\n\t\t\t\t\t\t</TextXs>\n\t\t\t\t\t</div>\n\t\t\t\t\t<div\n\t\t\t\t\t\tclass=\"tasks-replication-sheet-action-row --selectable\"\n\t\t\t\t\t\t:class=\"{'--active': isRowActive(ReplicationRepeatTill.Times)}\"\n\t\t\t\t\t\t@click.self=\"repeatTill = ReplicationRepeatTill.Times\"\n\t\t\t\t\t>\n\t\t\t\t\t\t<UiRadio\n\t\t\t\t\t\t\ttag=\"label\"\n\t\t\t\t\t\t\tv-model=\"repeatTill\"\n\t\t\t\t\t\t\t:value=\"ReplicationRepeatTill.Times\"\n\t\t\t\t\t\t\tinputName=\"tasks-replication-sheet-finish-type\"\n\t\t\t\t\t\t/>\n\t\t\t\t\t\t<RichLoc\n\t\t\t\t\t\t\tclass=\"tasks-field-replication-row\"\n\t\t\t\t\t\t\t:text=\"loc('TASKS_V2_REPLICATION_AFTER_COUNT_REPETITIONS')\"\n\t\t\t\t\t\t\tplaceholder=\"[count/]\"\n\t\t\t\t\t\t>\n\t\t\t\t\t\t\t<template #count>\n\t\t\t\t\t\t\t\t<BInput\n\t\t\t\t\t\t\t\t\t:modelValue=\"String(replicateParams.times ?? '')\"\n\t\t\t\t\t\t\t\t\t:size=\"InputSize.Sm\"\n\t\t\t\t\t\t\t\t\t:design=\"isRowActive(ReplicationRepeatTill.Times) ? InputDesign.Grey : InputDesign.Disabled\"\n\t\t\t\t\t\t\t\t\t:disabled=\"!isRowActive(ReplicationRepeatTill.Times)\"\n\t\t\t\t\t\t\t\t\tstyle=\"max-width: 4em; padding-bottom: 0;\"\n\t\t\t\t\t\t\t\t\t@blur=\"updateTimes($event.target.value)\"\n\t\t\t\t\t\t\t\t/>\n\t\t\t\t\t\t\t</template>\n\t\t\t\t\t\t</RichLoc>\n\t\t\t\t\t</div>\n\t\t\t\t\t<div\n\t\t\t\t\t\tclass=\"tasks-replication-sheet-action-row --selectable\"\n\t\t\t\t\t\t:class=\"{'--active': isRowActive(ReplicationRepeatTill.Date)}\"\n\t\t\t\t\t\t@click.self=\"repeatTill = ReplicationRepeatTill.Date\"\n\t\t\t\t\t>\n\t\t\t\t\t\t<UiRadio\n\t\t\t\t\t\t\ttag=\"label\"\n\t\t\t\t\t\t\tv-model=\"repeatTill\"\n\t\t\t\t\t\t\t:value=\"ReplicationRepeatTill.Date\"\n\t\t\t\t\t\t\tinputName=\"tasks-replication-sheet-finish-type\"\n\t\t\t\t\t\t/>\n\t\t\t\t\t\t<TextXs className=\"tasks-replication-sheet-action-row__text\">\n\t\t\t\t\t\t\t{{ loc('TASKS_V2_REPLICATION_FINISH_DATE') }}\n\t\t\t\t\t\t</TextXs>\n\t\t\t\t\t\t<HoverPill\n\t\t\t\t\t\t\t:readonly=\"!isRowActive(ReplicationRepeatTill.Date)\"\n\t\t\t\t\t\t\ttextOnly\n\t\t\t\t\t\t\tnoOffset\n\t\t\t\t\t\t\tref=\"datepickerFinishOpener\"\n\t\t\t\t\t\t\t@click=\"handleClickDatepickerFinishOpener\"\n\t\t\t\t\t\t>\n\t\t\t\t\t\t\t<span class=\"tasks-field-replication-link\">{{ endDateLabel }}</span>\n\t\t\t\t\t\t</HoverPill>\n\t\t\t\t\t\t<ReplicationDatepicker\n\t\t\t\t\t\t\tv-if=\"isDatepickerOpened\"\n\t\t\t\t\t\t\t:dateTs=\"endDateTs\"\n\t\t\t\t\t\t\t:bindElement=\"$refs.datepickerFinishOpener.$el\"\n\t\t\t\t\t\t\t@update:dateTs=\"updateEndDate\"\n\t\t\t\t\t\t\t@close=\"isDatepickerOpened = false\"\n\t\t\t\t\t\t/>\n\t\t\t\t\t</div>\n\t\t\t\t</div>\n\t\t\t</div>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -1921,14 +1647,14 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		methods: {
 			showPicker() {
-				this.datePicker ??= new ui_datePicker.DatePicker({
+				var _this$datePicker;
+				(_this$datePicker = this.datePicker) !== null && _this$datePicker !== void 0 ? _this$datePicker : this.datePicker = new ui_datePicker.DatePicker({
 					selectedDates: [this.startTs + tasks_v2_lib_timezone.timezone.getOffset(this.startTs)],
 					type: 'time',
 					events: {
 						[ui_datePicker.DatePickerEvent.SELECT]: event => {
-							const {
-								date
-							} = event.getData();
+							const _event$getData = event.getData(),
+								date = _event$getData.date;
 							const dateTs = tasks_v2_lib_calendar.calendar.createDateFromUtc(date).getTime();
 							this.startTs = dateTs - tasks_v2_lib_timezone.timezone.getOffset(dateTs);
 						}
@@ -1941,21 +1667,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.datePicker.show();
 			}
 		},
-		template: `
-		<TextMd tag="div" className="tasks-field-replication-section">
-			<RichLoc
-				class="tasks-field-replication-row tasks-field-replication-secondary"
-				:text="loc('TASKS_V2_REPLICATION_CREATE_AT')"
-				placeholder="[time/]"
-			>
-				<template #time>
-					<HoverPill textOnly noOffset ref="time" @click="showPicker">
-						<span class="tasks-field-replication-link">{{ startTimeFormatted }}</span>
-					</HoverPill>
-				</template>
-			</RichLoc>
-		</TextMd>
-	`
+		template: "\n\t\t<TextMd tag=\"div\" className=\"tasks-field-replication-section\">\n\t\t\t<RichLoc\n\t\t\t\tclass=\"tasks-field-replication-row tasks-field-replication-secondary\"\n\t\t\t\t:text=\"loc('TASKS_V2_REPLICATION_CREATE_AT')\"\n\t\t\t\tplaceholder=\"[time/]\"\n\t\t\t>\n\t\t\t\t<template #time>\n\t\t\t\t\t<HoverPill textOnly noOffset ref=\"time\" @click=\"showPicker\">\n\t\t\t\t\t\t<span class=\"tasks-field-replication-link\">{{ startTimeFormatted }}</span>\n\t\t\t\t\t</HoverPill>\n\t\t\t\t</template>\n\t\t\t</RichLoc>\n\t\t</TextMd>\n\t"
 	};
 
 	// @vue/component
@@ -1968,8 +1680,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		inject: {
 			replicateParams: {},
-			taskId: {},
-			task: {}
+			taskId: {}
 		},
 		emits: ['update'],
 		data() {
@@ -2002,13 +1713,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 						'#TASK_DEADLINE#': weeks
 					});
 				}
-				const days = deadlineAfter / this.dayDuration;
+				const days = deadlineAfter / (24 * 60 * 60 * 1000);
 				return main_core.Loc.getMessagePlural('TASKS_V2_REPLICATION_DEADLINE_IN_DAYS', days, {
 					'#TASK_DEADLINE#': days
 				});
-			},
-			dayDuration() {
-				return this.task?.matchesWorkTime ? tasks_v2_lib_calendar.calendar.workdayDuration : 24 * 60 * 60 * 1000;
 			},
 			today() {
 				const today = new Date();
@@ -2029,35 +1737,15 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				return durationTs < hourTs || durationTs % hourTs !== 0;
 			},
 			isHours(durationTs) {
-				return durationTs < this.dayDuration || durationTs % this.dayDuration !== 0;
+				const dayTs = 24 * 60 * 60 * 1000;
+				return durationTs < dayTs || durationTs % dayTs !== 0;
 			},
 			isWeeks(durationTs) {
 				const weekTs = 7 * 24 * 60 * 60 * 1000;
 				return durationTs % weekTs === 0;
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-section">
-			<TextMd tag="div" className="tasks-field-replication-row tasks-field-replication-secondary">
-				<span>
-					{{ loc('TASKS_V2_REPLICATION_DEADLINE') }}
-				</span>
-				<HoverPill textOnly noOffset ref="deadline">
-					<span class="tasks-field-replication-link" @click="isDeadlinePopupShown = true">
-						{{ deadlineLabel }}
-					</span>
-				</HoverPill>
-				<DeadlineAfterPopup
-					v-if="isDeadlinePopupShown"
-					:deadlineAfter="replicateParams.deadlineAfter"
-					:taskId
-					:bindElement="$refs.deadline.$el"
-					@update:deadlineAfter="updateDeadlineAfter"
-					@close="isDeadlinePopupShown = false"
-				/>
-			</TextMd>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-section\">\n\t\t\t<TextMd tag=\"div\" className=\"tasks-field-replication-row\">\n\t\t\t\t<span class=\"tasks-field-replication-secondary\">\n\t\t\t\t\t{{ loc('TASKS_V2_REPLICATION_DEADLINE') }}\n\t\t\t\t</span>\n\t\t\t\t<HoverPill textOnly noOffset ref=\"deadline\">\n\t\t\t\t\t<span class=\"tasks-field-replication-link\" @click=\"isDeadlinePopupShown = true\">\n\t\t\t\t\t\t{{ deadlineLabel }}\n\t\t\t\t\t</span>\n\t\t\t\t</HoverPill>\n\t\t\t\t<DeadlineAfterPopup\n\t\t\t\t\tv-if=\"isDeadlinePopupShown\"\n\t\t\t\t\t:deadlineAfter=\"replicateParams.deadlineAfter\"\n\t\t\t\t\t:taskId\n\t\t\t\t\t:bindElement=\"$refs.deadline.$el\"\n\t\t\t\t\t@update:deadlineAfter=\"updateDeadlineAfter\"\n\t\t\t\t\t@close=\"isDeadlinePopupShown = false\"\n\t\t\t\t/>\n\t\t\t</TextMd>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -2125,30 +1813,14 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			}
 		},
 		methods: {
-			update({
-				workdayOnly
-			}) {
+			update(_ref) {
+				let workdayOnly = _ref.workdayOnly;
 				this.$emit('update', {
 					workdayOnly
 				});
 			}
 		},
-		template: `
-		<TextMd tag="div" className="tasks-field-replication-section">
-			<RichLoc
-				class="tasks-field-replication-row tasks-field-replication-secondary"
-				:text="loc('TASKS_V2_REPLICATION_ON_WEEKEND_DO')"
-				placeholder="[do/]"
-			>
-				<template #do>
-					<HoverPill textOnly noOffset ref="skipWeekends" @click="isMenuShown = true">
-						<span class="tasks-field-replication-link">{{ item?.title || '' }}</span>
-					</HoverPill>
-					<BMenu v-if="isMenuShown" :options @close="isMenuShown = false"/>
-				</template>
-			</RichLoc>
-		</TextMd>
-	`
+		template: "\n\t\t<TextMd tag=\"div\" className=\"tasks-field-replication-section\">\n\t\t\t<RichLoc\n\t\t\t\tclass=\"tasks-field-replication-row tasks-field-replication-secondary\"\n\t\t\t\t:text=\"loc('TASKS_V2_REPLICATION_ON_WEEKEND_DO')\"\n\t\t\t\tplaceholder=\"[do/]\"\n\t\t\t>\n\t\t\t\t<template #do>\n\t\t\t\t\t<HoverPill textOnly noOffset ref=\"skipWeekends\" @click=\"isMenuShown = true\">\n\t\t\t\t\t\t<span class=\"tasks-field-replication-link\">{{ item?.title || '' }}</span>\n\t\t\t\t\t</HoverPill>\n\t\t\t\t\t<BMenu v-if=\"isMenuShown\" :options @close=\"isMenuShown = false\"/>\n\t\t\t\t</template>\n\t\t\t</RichLoc>\n\t\t</TextMd>\n\t"
 	};
 
 	// @vue/component
@@ -2168,7 +1840,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				required: true
 			}
 		},
-		emits: ['close', 'save'],
+		emits: ['close'],
 		setup() {
 			return {
 				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
@@ -2186,29 +1858,18 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		methods: {
 			async save() {
+				this.$emit('close');
 				if (this.wasEmpty) {
 					void tasks_v2_lib_fieldHighlighter.fieldHighlighter.setContainer(this.$root.$el).highlight(replicationMeta.id);
 				}
-				this.$emit('save');
+				await tasks_v2_provider_service_taskService.taskService.update(this.taskId, {
+					replicate: true,
+					replicateParams: this.replicateParams
+				});
+				main_core.Event.EventEmitter.emit(tasks_v2_const.EventName.UpdateReplicateParams);
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-sheet-footer">
-			<UiButton
-				:text="loc('TASKS_V2_REPLICATION_CANCEL')"
-				:size="ButtonSize.MEDIUM"
-				:color="ButtonColor.LIGHT"
-				:style="AirButtonStyle.PLAIN"
-				@click="$emit('close')"
-			/>
-			<UiButton
-				:text="loc('TASKS_V2_REPLICATION_SAVE')"
-				:size="ButtonSize.MEDIUM"
-				:color="ButtonColor.PRIMARY"
-				@click="save"
-			/>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-sheet-footer\">\n\t\t\t<UiButton\n\t\t\t\t:text=\"loc('TASKS_V2_REPLICATION_CANCEL')\"\n\t\t\t\t:size=\"ButtonSize.MEDIUM\"\n\t\t\t\t:color=\"ButtonColor.LIGHT\"\n\t\t\t\t:style=\"AirButtonStyle.PLAIN\"\n\t\t\t\t@click=\"$emit('close')\"\n\t\t\t/>\n\t\t\t<UiButton\n\t\t\t\t:text=\"loc('TASKS_V2_REPLICATION_SAVE')\"\n\t\t\t\t:size=\"ButtonSize.MEDIUM\"\n\t\t\t\t:color=\"ButtonColor.PRIMARY\"\n\t\t\t\t@click=\"save\"\n\t\t\t/>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -2232,8 +1893,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		inject: {
 			task: {},
 			taskId: {},
-			isTemplate: {},
-			isEdit: {}
+			isTemplate: {}
 		},
 		provide() {
 			return {
@@ -2248,27 +1908,21 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		data() {
 			return {
-				replicateParams: tasks_v2_provider_service_taskService.ReplicateCreator.createEmptyReplicateParams(),
-				initialReplicateParams: {}
+				replicateParams: tasks_v2_provider_service_taskService.ReplicateCreator.createEmptyReplicateParams()
 			};
 		},
 		computed: {
 			isDailyPeriod() {
 				return this.replicateParams.period === tasks_v2_const.ReplicationPeriod.Daily;
-			},
-			hasChanges() {
-				return JSON.stringify(this.replicateParams) !== JSON.stringify(this.initialReplicateParams);
 			}
 		},
 		created() {
 			this.initReplicateParams();
 		},
-		mounted() {
-			this.initialReplicateParams = tasks_v2_lib_reactiveUtils.deepToRaw(this.replicateParams);
-		},
 		methods: {
 			initReplicateParams() {
-				if (!main_core.Type.isObject(this.task?.replicateParams || null)) {
+				var _this$task;
+				if (!main_core.Type.isObject(((_this$task = this.task) === null || _this$task === void 0 ? void 0 : _this$task.replicateParams) || null)) {
 					return;
 				}
 				this.replicateParams = {
@@ -2277,110 +1931,21 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					weekDays: [...(this.task.replicateParams.weekDays || [])]
 				};
 			},
-			updateReplicateParams(params = {}) {
+			updateReplicateParams() {
+				let params = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
 				this.replicateParams = {
 					...this.replicateParams,
 					...params
 				};
 			},
-			updateReplication() {
-				const payload = {
-					replicate: true,
-					replicateParams: this.replicateParams
-				};
-				this.$emit('close');
-				if (!this.isEdit) {
-					const deadlineOffset = this.replicateParams.deadlineOffset;
-					if (deadlineOffset) {
-						const deadlineOffsetTs = deadlineOffset * 1000;
-						const now = Date.now();
-						payload.deadlineTs = this.task.matchesWorkTime ? tasks_v2_lib_calendar.calendar.calculateEndTs(now, now, deadlineOffsetTs) : now + deadlineOffsetTs;
-					}
-					tasks_v2_provider_service_taskService.taskService.updateStoreTask(this.taskId, payload);
-					return;
-				}
-				void tasks_v2_provider_service_replicationService.replicationService.update(this.task, payload);
-			},
 			showHelpDesk() {
-				top.BX.Helper.show('redirect=detail&code=26946040');
+				top.BX.Helper.show('redirect=detail&code=18127718');
 			},
-			showSaveConfirmDialog() {
-				ui_dialogs_messagebox.MessageBox.show({
-					title: this.loc('TASKS_V2_REPLICATION_SAVE_CHANGES_TITLE'),
-					message: this.loc('TASKS_V2_REPLICATION_SAVE_CHANGES_MESSAGE'),
-					useAirDesign: true,
-					buttons: ui_dialogs_messagebox.MessageBoxButtons.YES_NO,
-					yesCaption: this.loc('TASKS_V2_REPLICATION_SAVE_CHANGES_SAVE'),
-					noCaption: this.loc('TASKS_V2_REPLICATION_SAVE_CHANGES_CANCEL'),
-					onYes: box => {
-						box.close();
-						this.updateReplication();
-					},
-					onNo: box => {
-						box.close();
-						this.$emit('close');
-					}
-				});
-			},
-			async save() {
-				if (!this.isEdit) {
-					this.updateReplication();
-					return;
-				}
-				const hasExistingReplication = Boolean(this.task?.replicateParams);
-				if (!hasExistingReplication) {
-					if (this.isTemplate) {
-						this.updateReplication();
-						return;
-					}
-					this.$emit('close');
-					await tasks_v2_provider_service_replicationService.replicationService.add(this.taskId, {
-						...this.task,
-						replicate: true,
-						replicateParams: this.replicateParams
-					});
-					return;
-				}
-				if (!this.hasChanges) {
-					this.$emit('close');
-					return;
-				}
-				this.showSaveConfirmDialog();
+			close() {
+				this.$emit('close');
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-sheet">
-			<div class="tasks-field-replication-sheet-header">
-				<HeadlineMd>{{ loc('TASKS_V2_REPLICATION_TITLE_SHEET') }}</HeadlineMd>
-				<BIcon
-					class="tasks-field-replication-sheet-close"
-					:name="Outline.CROSS_L"
-					hoverable
-					@click="save"
-				/>
-			</div>
-			<div class="tasks-field-replication-sheet-body">
-				<div v-if="!isTemplate && !task.replicateParams" class="tasks-field-replication-sheet-description">
-					<span class="tasks-field-replication-sheet-description-text">
-						<RichLoc :text="loc('TASKS_V2_REPLICATION_SHEET_DESCRIPTION')" placeholder="[helpdesk]">
-							<template #helpdesk="{ text }">
-								<a class="tasks-field-replication-helpdesk" @click="showHelpDesk">{{ text }}</a>
-							</template>
-						</RichLoc>
-					</span>
-				</div>
-				<ReplicationSettings @update="updateReplicateParams"/>
-				<ReplicationStart @update="updateReplicateParams"/>
-				<ReplicationFinish @update="updateReplicateParams"/>
-				<div class="tasks-field-replication-settings">
-					<ReplicationStartTime @update="updateReplicateParams"/>
-					<ReplicationDeadline v-if="!isTemplate" @update="updateReplicateParams"/>
-					<ReplicationWeekend v-if="isDailyPeriod" @update="updateReplicateParams"/>
-				</div>
-			</div>
-			<ReplicationSheetFooter :replicateParams @close="$emit('close')" @save="save"/>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-sheet\">\n\t\t\t<div class=\"tasks-field-replication-sheet-header\">\n\t\t\t\t<HeadlineMd>{{ loc('TASKS_V2_REPLICATION_TITLE_SHEET') }}</HeadlineMd>\n\t\t\t\t<BIcon\n\t\t\t\t\tclass=\"tasks-field-replication-sheet-close\"\n\t\t\t\t\t:name=\"Outline.CROSS_L\"\n\t\t\t\t\thoverable\n\t\t\t\t\t@click=\"close\"\n\t\t\t\t/>\n\t\t\t</div>\n\t\t\t<div class=\"tasks-field-replication-sheet-body\">\n\t\t\t\t<div v-if=\"!isTemplate\" class=\"tasks-field-replication-sheet-description\">\n\t\t\t\t\t<span class=\"tasks-field-replication-sheet-description-text\">\n\t\t\t\t\t\t<RichLoc :text=\"loc('TASKS_V2_REPLICATION_SHEET_DESCRIPTION')\" placeholder=\"[helpdesk]\">\n\t\t\t\t\t\t\t<template #helpdesk=\"{ text }\">\n\t\t\t\t\t\t\t\t<a class=\"tasks-field-replication-helpdesk\" @click=\"showHelpDesk\">{{ text }}</a>\n\t\t\t\t\t\t\t</template>\n\t\t\t\t\t\t</RichLoc>\n\t\t\t\t\t</span>\n\t\t\t\t</div>\n\t\t\t\t<ReplicationSettings @update=\"updateReplicateParams\"/>\n\t\t\t\t<ReplicationStart @update=\"updateReplicateParams\"/>\n\t\t\t\t<ReplicationFinish @update=\"updateReplicateParams\"/>\n\t\t\t\t<ReplicationStartTime @update=\"updateReplicateParams\"/>\n\t\t\t\t<ReplicationDeadline v-if=\"!isTemplate\" @update=\"updateReplicateParams\"/>\n\t\t\t\t<ReplicationWeekend v-if=\"isDailyPeriod\" @update=\"updateReplicateParams\"/>\n\t\t\t</div>\n\t\t\t<ReplicationSheetFooter :replicateParams @close=\"close\"/>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -2406,15 +1971,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				Outline: ui_iconSet_api_vue.Outline
 			};
 		},
-		template: `
-		<BottomSheet
-			:sheetBindProps
-			customClass="tasks-bottom-sheet-replicate-content"
-			@close="$emit('close')"
-		>
-			<ReplicationSheetContent @close="$emit('close')"/>
-		</BottomSheet>
-	`
+		template: "\n\t\t<BottomSheet\n\t\t\t:sheetBindProps\n\t\t\tcustomClass=\"tasks-bottom-sheet-replicate-content\"\n\t\t\t@close=\"$emit('close')\"\n\t\t>\n\t\t\t<ReplicationSheetContent @close=\"$emit('close')\"/>\n\t\t</BottomSheet>\n\t"
 	};
 
 	// @vue/component
@@ -2430,17 +1987,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				Outline: ui_iconSet_api_vue.Outline
 			};
 		},
-		template: `
-		<div class="tasks-field-replication-sheet-header">
-			<HeadlineMd>{{ loc('TASKS_V2_REPLICATION_HISTORY_SHEET') }}</HeadlineMd>
-			<BIcon
-				class="tasks-field-replication-sheet-close"
-				:name="Outline.CROSS_L"
-				hoverable
-				@click="$emit('close')"
-			/>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-sheet-header\">\n\t\t\t<HeadlineMd>{{ loc('TASKS_V2_REPLICATION_HISTORY_SHEET') }}</HeadlineMd>\n\t\t\t<BIcon\n\t\t\t\tclass=\"tasks-field-replication-sheet-close\"\n\t\t\t\t:name=\"Outline.CROSS_L\"\n\t\t\t\thoverable\n\t\t\t\t@click=\"$emit('close')\"\n\t\t\t/>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -2482,15 +2029,12 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				return main_date.DateTimeFormat.format(main_date.DateTimeFormat.getFormat('FORMAT_DATETIME'), offsetTimestamp);
 			},
 			setRef(element, rowId) {
-				this.systemLogTimeRef ??= {};
+				var _this$systemLogTimeRe;
+				(_this$systemLogTimeRe = this.systemLogTimeRef) !== null && _this$systemLogTimeRe !== void 0 ? _this$systemLogTimeRe : this.systemLogTimeRef = {};
 				this.systemLogTimeRef[rowId] = element;
 			}
 		},
-		template: `
-		<template v-for="(time, id) in systemLogTime" :key="id">
-			<div :ref="(el) => setRef(el, time.rowId)">{{ time.offsetTimestamp }}</div>
-		</template>
-	`
+		template: "\n\t\t<template v-for=\"(time, id) in systemLogTime\" :key=\"id\">\n\t\t\t<div :ref=\"(el) => setRef(el, time.rowId)\">{{ time.offsetTimestamp }}</div>\n\t\t</template>\n\t"
 	};
 
 	// @vue/component
@@ -2505,14 +2049,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				default: null
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-hint">
-			<div>{{ errorMessage.replace('#LINK#', '') }}</div>
-			<a v-if="errorLink" :href="errorLink">
-				{{ loc('TASKS_V2_REPLICATION_NO_ACCESS_MORE') }}
-			</a>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-hint\">\n\t\t\t<div>{{ errorMessage.replace('#LINK#', '') }}</div>\n\t\t\t<a v-if=\"errorLink\" :href=\"errorLink\">\n\t\t\t\t{{ loc('TASKS_V2_REPLICATION_NO_ACCESS_MORE') }}\n\t\t\t</a>\n\t\t</div>\n\t"
 	};
 
 	const pattern = /\(#(\d+)\)(?![\S\s]*\(#\d+\))/;
@@ -2548,10 +2085,12 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		computed: {
 			formattedMessage() {
-				return this.message.message?.replace(pattern, '').trim();
+				var _this$message$message;
+				return (_this$message$message = this.message.message) === null || _this$message$message === void 0 ? void 0 : _this$message$message.replace(pattern, '').trim();
 			},
 			linkText() {
-				return this.message.message?.match(pattern)[0] ?? null;
+				var _this$message$message2, _this$message$message3;
+				return (_this$message$message2 = (_this$message$message3 = this.message.message) === null || _this$message$message3 === void 0 ? void 0 : _this$message$message3.match(pattern)[0]) !== null && _this$message$message2 !== void 0 ? _this$message$message2 : null;
 			},
 			errorMessage() {
 				return this.message.errors[0].MESSAGE;
@@ -2584,22 +2123,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-message">
-			<div v-if="message.link">{{ formattedMessage }} <a :href="message.link">{{ linkText }}</a></div>
-			<span v-else>{{ message.message }}</span>
-			<BIcon
-				v-if="message.errors?.length > 0"
-				class="tasks-field-replication-error-icon"
-				:name="Outline.ALERT"
-				ref="error"
-				@mouseenter="openHint"
-			/>
-			<Hint v-if="showHint" :bindElement="$refs.error.$el" :options="popupOptions" @close="closeHint">
-				<ErrorHint :errorMessage :errorLink/>
-			</Hint>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-message\">\n\t\t\t<div v-if=\"message.link\">{{ formattedMessage }} <a :href=\"message.link\">{{ linkText }}</a></div>\n\t\t\t<span v-else>{{ message.message }}</span>\n\t\t\t<BIcon\n\t\t\t\tv-if=\"message.errors?.length > 0\"\n\t\t\t\tclass=\"tasks-field-replication-error-icon\"\n\t\t\t\t:name=\"Outline.ALERT\"\n\t\t\t\tref=\"error\"\n\t\t\t\t@mouseenter=\"openHint\"\n\t\t\t/>\n\t\t\t<Hint v-if=\"showHint\" :bindElement=\"$refs.error.$el\" :options=\"popupOptions\" @close=\"closeHint\">\n\t\t\t\t<ErrorHint :errorMessage :errorLink/>\n\t\t\t</Hint>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -2643,7 +2167,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				};
 			},
 			setRef(element, rowId) {
-				this.systemLogMessageRef ??= {};
+				var _this$systemLogMessag;
+				(_this$systemLogMessag = this.systemLogMessageRef) !== null && _this$systemLogMessag !== void 0 ? _this$systemLogMessag : this.systemLogMessageRef = {};
 				this.systemLogMessageRef[rowId] = element;
 			},
 			onHintOpen(rowId) {
@@ -2655,26 +2180,12 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 			}
 		},
-		template: `
-		<template v-for="(message, id) in systemLogMessage" :key="id">
-			<MessageField
-				:ref="(el) => setRef(el?.$el, message.rowId)"
-				:message="message"
-				:activeHintRowId
-				@hintOpen="onHintOpen"
-				@hintClose="onHintClose"
-			/>
-		</template>
-	`
+		template: "\n\t\t<template v-for=\"(message, id) in systemLogMessage\" :key=\"id\">\n\t\t\t<MessageField\n\t\t\t\t:ref=\"(el) => setRef(el?.$el, message.rowId)\"\n\t\t\t\t:message=\"message\"\n\t\t\t\t:activeHintRowId\n\t\t\t\t@hintOpen=\"onHintOpen\"\n\t\t\t\t@hintClose=\"onHintClose\"\n\t\t\t/>\n\t\t</template>\n\t"
 	};
 
 	// @vue/component
 	const GridLoader = {
-		template: `
-		<div class="tasks-template-history-grid-loader-spinner-container">
-			<div class="tasks-template-history-grid-loader-spinner"/>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-template-history-grid-loader-spinner-container\">\n\t\t\t<div class=\"tasks-template-history-grid-loader-spinner\"/>\n\t\t</div>\n\t"
 	};
 
 	const gridId = 'tasks-template-history-grid';
@@ -2701,27 +2212,30 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			void this.getData();
 		},
 		beforeUnmount() {
+			var _BX$Main, _PopupManager$getPopu;
 			main_core_events.EventEmitter.unsubscribe('Grid::beforeRequest', this.handleBeforeGridRequest);
 			main_core_events.EventEmitter.unsubscribe('Grid::updated', this.update);
-			BX.Main?.gridManager?.destroy(gridId);
-			main_popup.PopupManager.getPopupById(`${gridId}-grid-settings-window`)?.destroy();
+			(_BX$Main = BX.Main) === null || _BX$Main === void 0 || (_BX$Main = _BX$Main.gridManager) === null || _BX$Main === void 0 || _BX$Main.destroy(gridId);
+			(_PopupManager$getPopu = main_popup.PopupManager.getPopupById("".concat(gridId, "-grid-settings-window"))) === null || _PopupManager$getPopu === void 0 || _PopupManager$getPopu.destroy();
 		},
 		methods: {
 			async getData() {
-				const {
-					html
-				} = await tasks_v2_lib_apiClient.apiClient.post(tasks_v2_const.Endpoint.TemplateHistoryGetGrid, {
-					templateId: this.templateId
-				});
+				const _await$apiClient$post = await tasks_v2_lib_apiClient.apiClient.post(tasks_v2_const.Endpoint.TemplateHistoryGetGrid, {
+						templateId: this.templateId
+					}),
+					html = _await$apiClient$post.html;
 				await main_core.Runtime.html(this.$refs.grid, html);
 				this.update();
 			},
 			handleBeforeGridRequest(event) {
-				const [, eventArgs] = event.getData();
+				const _event$getData = event.getData(),
+					_event$getData2 = babelHelpers.slicedToArray(_event$getData, 2),
+					eventArgs = _event$getData2[1];
 				if (eventArgs.url) {
-					this.nav = new main_core.Uri(eventArgs.url ?? '').getQueryParams().nav;
+					var _eventArgs$url;
+					this.nav = new main_core.Uri((_eventArgs$url = eventArgs.url) !== null && _eventArgs$url !== void 0 ? _eventArgs$url : '').getQueryParams().nav;
 				}
-				eventArgs.url = `/bitrix/services/main/ajax.php?action=tasks.V2.Template.History.getGridData&nav=${this.nav}`;
+				eventArgs.url = "/bitrix/services/main/ajax.php?action=tasks.V2.Template.History.getGridData&nav=".concat(this.nav);
 				eventArgs.method = 'POST';
 				eventArgs.data = {
 					templateId: this.templateId
@@ -2732,13 +2246,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				void this.$refs.messageFields.update();
 			}
 		},
-		template: `
-		<div class="tasks-field-replication-sheet__history-grid-container">
-			<div ref="grid" class="tasks-field-replication-sheet__history-grid-main-content"><GridLoader/></div>
-			<TimeFields ref="timeFields" :getGrid="() => this.$refs.grid"/>
-			<MessageFields ref="messageFields" :getGrid="() => this.$refs.grid"/>
-		</div>
-	`
+		template: "\n\t\t<div class=\"tasks-field-replication-sheet__history-grid-container\">\n\t\t\t<div ref=\"grid\" class=\"tasks-field-replication-sheet__history-grid-main-content\"><GridLoader/></div>\n\t\t\t<TimeFields ref=\"timeFields\" :getGrid=\"() => this.$refs.grid\"/>\n\t\t\t<MessageFields ref=\"messageFields\" :getGrid=\"() => this.$refs.grid\"/>\n\t\t</div>\n\t"
 	};
 
 	// @vue/component
@@ -2761,17 +2269,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.$emit('update', params);
 			}
 		},
-		template: `
-		<BottomSheet :sheetBindProps @close="$emit('close')">
-			<div class="tasks-field-replication-sheet">
-				<ReplicationSheetHeader
-					:head="loc('TASKS_V2_REPLICATION_HISTORY_SHEET')"
-					@close="$emit('close')"
-				/>
-				<ReplicationHistorySheetContent/>
-			</div>
-		</BottomSheet>
-	`
+		template: "\n\t\t<BottomSheet :sheetBindProps @close=\"$emit('close')\">\n\t\t\t<div class=\"tasks-field-replication-sheet\">\n\t\t\t\t<ReplicationSheetHeader\n\t\t\t\t\t:head=\"loc('TASKS_V2_REPLICATION_HISTORY_SHEET')\"\n\t\t\t\t\t@close=\"$emit('close')\"\n\t\t\t\t/>\n\t\t\t\t<ReplicationHistorySheetContent/>\n\t\t\t</div>\n\t\t</BottomSheet>\n\t"
 	};
 
 	// @vue/component
@@ -2781,8 +2279,6 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			BLine: ui_system_skeleton_vue.BLine,
 			BIcon: ui_iconSet_api_vue.BIcon,
 			TextXs: ui_system_typography_vue.TextXs,
-			FieldList: tasks_v2_component_elements_fieldList.FieldList,
-			FieldHoverButton: tasks_v2_component_elements_fieldHoverButton.FieldHoverButton,
 			ReplicationContent,
 			ReplicationSheet,
 			ReplicationHistorySheets
@@ -2817,8 +2313,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		data() {
 			return {
 				logCount: null,
-				isLoading: true,
-				isHovered: false
+				isLoading: true
 			};
 		},
 		computed: {
@@ -2828,45 +2323,18 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				});
 			},
 			readonly() {
-				return !this.task.rights.edit;
-			},
-			replicateParams() {
-				return this.task.replicateParams;
-			},
-			replicateTemplateId() {
-				return this.task?.replicateTemplate?.id;
-			},
-			linkedTemplateId() {
-				return this.task?.replicateTemplate?.id ?? this.task?.forkedByTemplate?.id;
-			},
-			linkedTemplate() {
-				return this.task.forkedByTemplate ?? this.task.replicateTemplate;
+				return !this.isTemplate || !this.task.rights.edit;
 			},
 			disabled() {
 				return this.isTemplate && (this.task.isForNewUser || tasks_v2_lib_idUtils.idUtils.isTemplate(this.task.parentId));
-			},
-			canOpenSheet() {
-				return !this.isEdit || this.isTemplate || this.linkedTemplate?.rights?.edit;
-			},
-			fields() {
-				return [{
-					title: replicationMeta.title,
-					component: ReplicationContent
-				}];
 			}
 		},
 		created() {
 			void this.getLogCount();
 			main_core_events.EventEmitter.subscribe(tasks_v2_const.EventName.UpdateReplicateParams, this.getLogCount);
-			if (!this.isTemplate && this.linkedTemplateId) {
-				main_core_events.EventEmitter.subscribe(tasks_v2_const.EventName.UpdateReplicateParams, this.handleUpdateReplicateParams);
-			}
 		},
 		unmounted() {
 			main_core_events.EventEmitter.unsubscribe(tasks_v2_const.EventName.UpdateReplicateParams, this.getLogCount);
-			if (!this.isTemplate && this.linkedTemplateId) {
-				main_core_events.EventEmitter.unsubscribe(tasks_v2_const.EventName.UpdateReplicateParams, this.handleUpdateReplicateParams);
-			}
 		},
 		methods: {
 			async getLogCount() {
@@ -2875,34 +2343,15 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 				this.isLoading = true;
 				const templateId = tasks_v2_lib_idUtils.idUtils.unbox(this.taskId);
-				const {
-					count
-				} = await tasks_v2_lib_apiClient.apiClient.post(tasks_v2_const.Endpoint.TemplateHistoryGetCount, {
-					templateId
-				});
-				this.logCount = count ?? 0;
+				const _await$apiClient$post = await tasks_v2_lib_apiClient.apiClient.post(tasks_v2_const.Endpoint.TemplateHistoryGetCount, {
+						templateId
+					}),
+					count = _await$apiClient$post.count;
+				this.logCount = count !== null && count !== void 0 ? count : 0;
 				this.isLoading = false;
 			},
-			handleUpdateReplicateParams(event) {
-				const {
-					templateId,
-					replicate,
-					replicateParams
-				} = event.getData();
-				if (templateId !== this.linkedTemplateId) {
-					return;
-				}
-				void tasks_v2_provider_service_taskService.taskService.updateStoreTask(this.taskId, {
-					...(!main_core.Type.isUndefined(replicate) && {
-						replicate
-					}),
-					...(!main_core.Type.isUndefined(replicateParams) && {
-						replicateParams
-					})
-				});
-			},
 			handleClick() {
-				if (!this.readonly && !this.disabled && this.canOpenSheet) {
+				if (!this.readonly && !this.disabled) {
 					this.setSheetShown(true);
 				}
 			},
@@ -2913,44 +2362,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.$emit('update:isHistorySheetShown', isShown);
 			}
 		},
-		template: `
-		<div
-			class="tasks-field-replication"
-			@mouseenter="isHovered = true"
-			@mouseleave="isHovered = false"
-		>
-			<div
-				class="tasks-field-replication-content-wrapper"
-				:class="{ '--readonly': readonly || disabled || !canOpenSheet }"
-				:data-task-id="task.id"
-				:data-task-field-id="replicationMeta.id"
-				@click="handleClick"
-			>
-				<FieldHoverButton
-					v-if="!readonly && !disabled && isEdit && replicateParams && canOpenSheet"
-					:icon="Outline.EDIT_L"
-					:isVisible="isHovered"
-					@click="handleClick"
-				/>
-				<FieldList :fields/>
-			</div>
-			<template v-if="isEdit && isTemplate && task.replicateParams">
-				<div v-if="isLoading" class="tasks-field-replication-history">
-					<BLine :width="120"/>
-				</div>
-				<div
-					v-else-if="logCount > 0"
-					class="tasks-field-replication-history"
-					@click="setHistorySheetShown(true)"
-				>
-					<TextXs className="tasks-field-replication-history-title">{{ historyTitle }}</TextXs>
-					<BIcon :name="Outline.CHEVRON_RIGHT_M" color="var(--ui-color-base-4)"/>
-				</div>
-			</template>
-		</div>
-		<ReplicationSheet v-if="isSheetShown" :sheetBindProps @close="setSheetShown(false)"/>
-		<ReplicationHistorySheets v-if="isHistorySheetShown" :sheetBindProps @close="setHistorySheetShown(false)"/>
-	`
+		template: "\n\t\t<div\n\t\t\tclass=\"tasks-full-card-field-container tasks-field-replication\"\n\t\t\t:data-task-id=\"task.id\"\n\t\t\t:data-task-field-id=\"replicationMeta.id\"\n\t\t\tdata-field-container\n\t\t\t@click=\"handleClick\"\n\t\t>\n\t\t\t<ReplicationContent/>\n\t\t</div>\n\t\t<template v-if=\"isEdit && isTemplate && task.replicate\">\n\t\t\t<div v-if=\"isLoading\" class=\"tasks-field-replication-history\">\n\t\t\t\t<BLine :width=\"120\"/>\n\t\t\t</div>\n\t\t\t<div\n\t\t\t\tv-else-if=\"logCount > 0\"\n\t\t\t\tclass=\"tasks-field-replication-history\"\n\t\t\t\t@click=\"setHistorySheetShown(true)\"\n\t\t\t>\n\t\t\t\t<TextXs className=\"tasks-field-replication-history-title\">{{ historyTitle }}</TextXs>\n\t\t\t\t<BIcon :name=\"Outline.CHEVRON_RIGHT_M\" color=\"var(--ui-color-base-4)\"/>\n\t\t\t</div>\n\t\t</template>\n\t\t<ReplicationSheet v-if=\"isSheetShown\" :sheetBindProps @close=\"setSheetShown(false)\"/>\n\t\t<ReplicationHistorySheets v-if=\"isHistorySheetShown\" :sheetBindProps @close=\"setHistorySheetShown(false)\"/>\n\t"
 	};
 
 	// @vue/component
@@ -3041,24 +2453,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.$emit('update:isSheetShown', isShown);
 			}
 		},
-		template: `
-		<Chip
-			v-hint="tooltip"
-			:design
-			:icon="Outline.REPEAT"
-			:text="loc('TASKS_V2_REPLICATION_TITLE_CHIP')"
-			:lock="isLocked"
-			:data-task-id="taskId"
-			:data-task-chip-id="replicationMeta.id"
-			ref="chip"
-			@click="handleClick"
-		/>
-		<ReplicationSheet
-			v-if="isSheetShown && !isSelected"
-			:sheetBindProps
-			@close="setSheetShown(false)"
-		/>
-	`
+		template: "\n\t\t<Chip\n\t\t\tv-hint=\"tooltip\"\n\t\t\t:design\n\t\t\t:icon=\"Outline.REPEAT\"\n\t\t\t:text=\"loc('TASKS_V2_REPLICATION_TITLE_CHIP')\"\n\t\t\t:lock=\"isLocked\"\n\t\t\t:data-task-id=\"taskId\"\n\t\t\t:data-task-chip-id=\"replicationMeta.id\"\n\t\t\tref=\"chip\"\n\t\t\t@click=\"handleClick\"\n\t\t/>\n\t\t<ReplicationSheet\n\t\t\tv-if=\"isSheetShown\"\n\t\t\t:sheetBindProps\n\t\t\t@close=\"setSheetShown(false)\"\n\t\t/>\n\t"
 	};
 
 	exports.DateStringConverter = DateStringConverter;
@@ -3068,5 +2463,5 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 	exports.TimeStringConverter = TimeStringConverter;
 	exports.replicationMeta = replicationMeta;
 
-})(this.BX.Tasks.V2.Component.Fields = this.BX.Tasks.V2.Component.Fields || {}, BX, BX.Event, BX.UI.System.Typography.Vue, BX.UI.System.Skeleton.Vue, BX.UI.IconSet, window, BX.Tasks.V2.Const, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Vue3.Directives, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Application, BX.Main, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Component.Elements, BX.Vue3, BX.UI.Vue3.Components, BX.UI.Dialogs, BX.Tasks.V2.Lib, BX.UI.System.Input.Vue, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Vue3.Components, BX.Tasks.V2.Component.Fields, BX.UI.Vue3.Components, BX.UI.DatePicker, BX.Tasks.V2.Component.Fields, BX.UI.System.Menu, BX.Tasks.V2.Lib, BX.Main, BX.UI.System.Chip.Vue, BX.Tasks.V2.Lib);
+})(this.BX.Tasks.V2.Component.Fields = this.BX.Tasks.V2.Component.Fields || {}, BX.Event, BX.UI.System.Typography.Vue, BX.UI.System.Skeleton.Vue, BX.UI.IconSet, BX, BX.Tasks.V2.Const, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Vue3.Directives, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Provider.Service, BX, BX.Main, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Component.Elements, BX.Vue3, BX.UI.Vue3.Components, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.UI.System.Input.Vue, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Vue3.Components, BX.Tasks.V2.Component.Fields, BX.UI.Vue3.Components, BX.UI.DatePicker, BX.Tasks.V2.Component.Fields, BX.UI.System.Menu, BX.Tasks.V2.Lib, BX.Main, BX.UI.System.Chip.Vue, BX.Tasks.V2, BX.Tasks.V2.Lib);
 //# sourceMappingURL=replication.bundle.js.map

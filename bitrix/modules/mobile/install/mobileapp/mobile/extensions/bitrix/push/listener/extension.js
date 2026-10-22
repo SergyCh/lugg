@@ -1,58 +1,195 @@
-/**
- * @module push/listener
- */
-jn.define('push/listener', (require, exports, module) => {
-	const { ApplicationMessage, DeviceMessage } = require('push/message');
-	const { PushListener } = require('push/listener/src/push-listener');
+(() => {
 
 	const HANDLED_PUSH_COMMAND = 'CommonMobilePushEvent';
+	const SHOW_NOTIFICATION_FOR_SECONDS = 10;
 
-	function initPushListeners()
+	include('InAppNotifier');
+
+	class PushListener
 	{
-		const pushListener = new PushListener();
+		constructor()
+		{
+			this.events = {};
+			this.latestMessageId = null;
+		}
 
-		BX.addCustomEvent('onPullEvent-mobile', (command, params) => {
-			if (command === HANDLED_PUSH_COMMAND && params && params.message)
+		/**
+		 * @param {string} messageType
+		 * @param {Function} callback
+		 */
+		subscribe(messageType, callback)
+		{
+			if (!this.events[messageType])
 			{
-				pushListener.handle(new ApplicationMessage(params.message));
+				this.events[messageType] = [];
 			}
-		});
 
-		const onAppActive = () => {
-			const push = Application.getLastNotification();
-			if (push && push.params)
+			const emptyFn = () => {
+			};
+			const handler = typeof callback === 'function' ? callback : emptyFn;
+
+			this.events[messageType].push(handler);
+		}
+
+		/**
+		 * @param {string} messageType
+		 */
+		unsubscribe(messageType)
+		{
+			delete this.events[messageType];
+		}
+
+		/**
+		 * @param {Message} message
+		 */
+		handle(message)
+		{
+			if (this.messageAlreadyProcessed(message))
 			{
-				const pushParams = JSON.parse(push.params);
-				if (pushParams && pushParams.command && pushParams.message && pushParams.command === HANDLED_PUSH_COMMAND)
-				{
-					const messageParams = JSON.parse(pushParams.message);
-					if (messageParams)
-					{
-						pushListener.handle(new DeviceMessage(messageParams));
-					}
-				}
+				return;
 			}
-		};
 
-		BX.addCustomEvent('onAppActive', onAppActive);
+			if (!this.subscribedTo(message))
+			{
+				return;
+			}
 
-		// fake timeout to wait subscribers on initialization
-		setTimeout(() => onAppActive(), 300);
+			this.latestMessageId = message.id;
 
-		return pushListener;
+			if (message instanceof ApplicationMessage && message.hasBody())
+			{
+				this.displayApplicationNotification(message);
+			}
+			else
+			{
+				this.executeCallbacks(message);
+			}
+		}
+
+		/**
+		 * @param {Message} message
+		 * @returns {boolean}
+		 */
+		messageAlreadyProcessed(message)
+		{
+			return message.id === this.latestMessageId;
+		}
+
+		/**
+		 * @param {Message} message
+		 * @returns {boolean}
+		 */
+		subscribedTo(message)
+		{
+			const type = message.type;
+			return this.events[type] && this.events[type].length;
+		}
+
+		/**
+		 * @param {Message} message
+		 */
+		executeCallbacks(message)
+		{
+			const callbacks = this.events[message.type];
+			if (callbacks && callbacks.length)
+			{
+				callbacks.forEach(callback => callback(message));
+			}
+		}
+
+		/**
+		 * @param {Message} message
+		 */
+		displayApplicationNotification(message)
+		{
+			InAppNotifier.setHandler(() => this.executeCallbacks(message));
+			InAppNotifier.showNotification({
+				title: message.title,
+				backgroundColor: '#e6000000',
+				message: message.body,
+				time: SHOW_NOTIFICATION_FOR_SECONDS,
+				imageUrl: message.imageUrl,
+			});
+		}
 	}
 
-	const pushListener = initPushListeners();
+	/**
+	 * @class Message
+	 */
+	class Message
+	{
+		constructor({ id, type, title, body, payload, imageUrl })
+		{
+			this.id = id;
+			this.type = type;
+			this.title = title;
+			this.body = body;
+			this.payload = payload;
+			this.imageUrl = imageUrl;
+		}
 
-	module.exports = {
-		pushListener,
+		/**
+		 * @returns {boolean}
+		 */
+		hasBody()
+		{
+			return Boolean(this.body.length);
+		}
+	}
+
+	/**
+	 * @class ApplicationMessage
+	 */
+	class ApplicationMessage extends Message
+	{
+	}
+
+	/**
+	 * @class DeviceMessage
+	 */
+	class DeviceMessage extends Message
+	{
+	}
+
+	const pushListener = new PushListener();
+
+	BX.addCustomEvent('onPullEvent-mobile', (command, params) => {
+		if (command === HANDLED_PUSH_COMMAND && params && params.message)
+		{
+			pushListener.handle(new ApplicationMessage(params.message));
+		}
+	});
+
+	const onAppActive = () => {
+		const push = Application.getLastNotification();
+		if (push && push.params)
+		{
+			const pushParams = JSON.parse(push.params);
+			if (pushParams && pushParams.command && pushParams.message && pushParams.command === HANDLED_PUSH_COMMAND)
+			{
+				const messageParams = JSON.parse(pushParams.message);
+				if (messageParams)
+				{
+					pushListener.handle(new DeviceMessage(messageParams));
+				}
+			}
+		}
 	};
-});
 
-(() => {
-	const require = (ext) => jn.require(ext);
+	BX.addCustomEvent('onAppActive', onAppActive);
 
-	const { pushListener } = require('push/listener');
+	// fake timeout to wait subscribers on initialization
+	setTimeout(() => onAppActive(), 300);
 
+	/**
+	 * @class PushListener
+	 */
 	this.PushListener = pushListener;
 })();
+
+/**
+ * @module push/listeners
+ */
+jn.define('push/listeners', (require, exports, module) => {
+	module.exports = { PushListener: this.PushListener };
+});

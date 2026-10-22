@@ -1,3 +1,2 @@
-<?
-$MESS["CRM_EXCLUSION_IMPORT_TITLE"] = "Завантажити у список виключень";
-?>
+<?php
+$MESS["CRM_EXCLUSION_IMPORT_TITLE"] = "Завантажити до стоп-листа";

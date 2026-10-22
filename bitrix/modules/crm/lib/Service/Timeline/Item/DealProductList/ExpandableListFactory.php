@@ -64,7 +64,7 @@ final class ExpandableListFactory
 				$bottomBlock->addContentBlock(
 					'variationInfo',
 					(new Text())
-						->setColor(Text::COLOR_BASE_90)
+						->setColor(Text::COLOR_BASE_50)
 						->setValue($product->getVariationInfo())
 						->setFontSize(Text::FONT_SIZE_SM)
 				);

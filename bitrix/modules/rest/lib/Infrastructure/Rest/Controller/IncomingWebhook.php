@@ -6,17 +6,13 @@ namespace Bitrix\Rest\Infrastructure\Rest\Controller;
 
 use Bitrix\Main;
 use Bitrix\Main\Provider\Params\Pager;
-use Bitrix\Rest\Enum\APAuth\PasswordType;
 use Bitrix\Rest\Infrastructure\Rest\Dto\IncomingWebhook\IncomingWebhookDto;
 use Bitrix\Rest\Infrastructure\Rest\Dto\IncomingWebhook\IncomingWebhookDtoMapper;
 use Bitrix\Rest\Infrastructure\Rest\Request\AddIncomingWebhookRequest;
 use Bitrix\Rest\Infrastructure\Rest\Request\DeleteIncomingWebhookRequest;
-use Bitrix\Rest\Infrastructure\Rest\Request\ProlongIncomingWebhookRequest;
 use Bitrix\Rest\Infrastructure\Rest\Request\UpdateIncomingWebhookRequest;
 use Bitrix\Rest\Infrastructure\Rest\Scopes\RestDeveloper;
-use Bitrix\Rest\Internal\Service;
 use Bitrix\Rest\Public\Command\IncomingWebhook\CreateIncomingWebhookCommand;
-use Bitrix\Rest\Public\Command\IncomingWebhook\ProlongIncomingWebhookCommand;
 use Bitrix\Rest\Public\Command\IncomingWebhook\UpdateIncomingWebhookCommand;
 use Bitrix\Rest\Public\Command\IncomingWebhook\DeleteIncomingWebhookCommand;
 use Bitrix\Rest\Public\Provider\IncomingWebhookProvider;
@@ -26,6 +22,7 @@ use Bitrix\Rest\Public\Provider\Params\IncomingWebhookSort;
 use Bitrix\Rest\V3\Attribute\DtoType;
 use Bitrix\Rest\V3\Attribute\Scope;
 use Bitrix\Rest\V3\Controller\RestController;
+use Bitrix\Rest\V3\Exception\EntityNotFoundException;
 use Bitrix\Rest\V3\Interaction\Request\ListRequest;
 use Bitrix\Rest\V3\Interaction\Response\DeleteResponse;
 use Bitrix\Rest\V3\Interaction\Response\GetResponse;
@@ -55,7 +52,6 @@ final class IncomingWebhook extends RestController
 			title: $request->title,
 			scopes: $request->scopes,
 			attributes: $request->attributes,
-			dateExpire: $request->dateExpire ? new Main\Type\Date($request->dateExpire, 'Y-m-d') : null,
 		));
 
 		if (!$result->isSuccess())
@@ -63,8 +59,7 @@ final class IncomingWebhook extends RestController
 			return new GetResponse($this->mapper->nullDto());
 		}
 
-		$resultData = $result->getData();
-		$webhookData = reset($resultData);
+		$webhookData = reset($result->getData());
 
 		return new GetResponse($this->mapper->toDto($webhookData));
 	}
@@ -72,7 +67,6 @@ final class IncomingWebhook extends RestController
 	#[Scope(RestDeveloper::SCOPE)]
 	public function updateAction(
 		UpdateIncomingWebhookRequest $request,
-		Service\IncomingWebhook\PasswordParser $passwordParser,
 	): UpdateResponse
 	{
 		$request->fields->convertToDto();
@@ -80,24 +74,9 @@ final class IncomingWebhook extends RestController
 
 		$result = $this->runCommand(new UpdateIncomingWebhookCommand(
 			userId: (int)$this->getCurrentUser()->getId(),
-			webHookPassword: $passwordParser->parse($request->id) ?? '',
+			webHookPassword: $request->getWebhookPassword(),
 			title: $items['title'] ?? null,
-			scopes: $items['scopes'] ?? null,
-		));
-
-		return new UpdateResponse($result->isSuccess());
-	}
-
-	#[Scope(RestDeveloper::SCOPE)]
-	public function prolongAction(
-		ProlongIncomingWebhookRequest $request,
-		Service\IncomingWebhook\PasswordParser $passwordParser,
-	): UpdateResponse
-	{
-		$result = $this->runCommand(new ProlongIncomingWebhookCommand(
-			userId: (int)$this->getCurrentUser()->getId(),
-			webHookPassword: $passwordParser->parse($request->id) ?? '',
-			dateExpire: new Main\Type\Date($request->dateExpire, 'Y-m-d'),
+			scopes: $items['scopes'] ?? [],
 		));
 
 		return new UpdateResponse($result->isSuccess());
@@ -106,12 +85,11 @@ final class IncomingWebhook extends RestController
 	#[Scope(RestDeveloper::SCOPE)]
 	public function deleteAction(
 		DeleteIncomingWebhookRequest $request,
-		Service\IncomingWebhook\PasswordParser $passwordParser,
 	): DeleteResponse
 	{
 		$this->runCommand(new DeleteIncomingWebhookCommand(
 			userId: (int)$this->getCurrentUser()->getId(),
-			webHookPassword: $passwordParser->parse($request->id) ?? '',
+			webHookPassword: $request->getWebhookPassword(),
 		));
 
 		return new DeleteResponse();
@@ -127,7 +105,6 @@ final class IncomingWebhook extends RestController
 			new IncomingWebhookParams(
 				webhookFilter: new IncomingWebhookFilter(
 					userId: (int)$this->getCurrentUser()->getId(),
-					type: PasswordType::User,
 				),
 				pager: new Pager(
 					limit: $request->pagination?->getLimit() ?? 50,

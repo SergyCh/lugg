@@ -111,24 +111,24 @@ class TranscriptionInsights extends AITask
 		$outcome = $this->task->getOutcome() ?? $this->task->fillOutcome();
 		if (!$outcome)
 		{
-			return $result->addError(new CallAIError(CallAIError::EMPTY_PAYLOAD_ERROR));// Empty outcome content
+			return $result->addError(new CallAIError(CallAIError::AI_EMPTY_PAYLOAD_ERROR));// Empty outcome content
 		}
 
 		$callId = $outcome->getCallId();
 		$call = \Bitrix\Call\Call\Registry::getCallWithId($callId);
 		if (!$call)
 		{
-			return $result->addError(new CallAIError(CallAIError::EMPTY_PAYLOAD_ERROR));// Empty outcome content
+			return $result->addError(new CallAIError(CallAIError::AI_EMPTY_PAYLOAD_ERROR));// Empty outcome content
 		}
 
 		$outcomeCollection = OutcomeCollection::getOutcomesByCallId($callId, [SenseType::TRANSCRIBE->value]);
 		$transcription = $outcomeCollection->getOutcomeByType(SenseType::TRANSCRIBE->value)?->getSenseContent();
 		if (
 			!($transcription instanceof Transcription)
-			|| !$transcription->hasContent()
+			|| $transcription->isEmpty
 		)
 		{
-			return $result->addError(new CallAIError(CallAIError::EMPTY_PAYLOAD_ERROR));// Empty outcome content
+			return $result->addError(new CallAIError(CallAIError::AI_EMPTY_PAYLOAD_ERROR));// Empty outcome content
 		}
 
 		if (
@@ -142,7 +142,7 @@ class TranscriptionInsights extends AITask
 		/** @var Overview $overview */
 		$overview = $outcome->getSenseContent();
 		$meetingType = 'undefined';
-		if (!empty($overview?->meetingType?->typeTag))
+		if (empty($overview?->meetingType?->typeTag))
 		{
 			$meetingType = $overview->meetingType->typeTag;
 		}

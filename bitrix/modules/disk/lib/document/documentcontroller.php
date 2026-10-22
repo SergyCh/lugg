@@ -9,8 +9,6 @@ use Bitrix\Disk\Driver;
 use Bitrix\Disk\EditSession;
 use Bitrix\Disk\File;
 use Bitrix\Disk\Folder;
-use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkAccessService;
-use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkUrl;
 use Bitrix\Disk\Integration\Bitrix24Manager;
 use Bitrix\Disk\Internals;
 use Bitrix\Disk\Internals\EditSessionTable;
@@ -21,10 +19,8 @@ use Bitrix\Disk\TypeFile;
 use Bitrix\Disk\Ui;
 use Bitrix\Disk\Version;
 use Bitrix\Main\Application;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Type\DateTime;
-use Bitrix\Main\Web\Uri;
 
 Loc::loadMessages(__FILE__);
 
@@ -43,18 +39,6 @@ class DocumentController extends Internals\Controller
 	const ERROR_COULD_NOT_FIND_STORAGE                  = 'DISK_DOC_CON_22012';
 	const ERROR_COULD_NOT_FIND_FOLDER_FOR_CREATED_FILES = 'DISK_DOC_CON_22013';
 	const ERROR_COULD_NOT_CREATE_FILE                   = 'DISK_DOC_CON_22014';
-
-	protected UnifiedLinkAccessService $unifiedLinkAccessService;
-	protected UnifiedLinkUrl $unifiedLinkUrl;
-
-	public function __construct()
-	{
-		parent::__construct();
-
-		$serviceLocator = ServiceLocator::getInstance();
-		$this->unifiedLinkAccessService = $serviceLocator->get(UnifiedLinkAccessService::class);
-		$this->unifiedLinkUrl = $serviceLocator->get(UnifiedLinkUrl::class);
-	}
 
 	/** @var string */
 	protected $documentHandlerName;
@@ -134,12 +118,10 @@ class DocumentController extends Internals\Controller
 		if($actionName != 'start' && $this->request->getQuery('document_action') != 'start')
 		{
 			//todo hack. SocServ set backurl!
-			if (str_contains($_SERVER['HTTP_REFERER'], 'tools/oauth'))
+			if(mb_strpos($_SERVER['HTTP_REFERER'], 'tools/oauth') !== false)
 			{
-				$uri = (string)(new Uri($this->request->getRequestUri()))
-					->deleteParams(['sessid'])
-					->addParams(['document_action' => 'start'])
-				;
+				$uri = \CHTTP::urlDeleteParams($this->request->getRequestUri(), array("sessid", "document_action"));
+				$uri = \CHTTP::urlAddParams($uri, array('document_action' => 'start'));
 				//restart process after authorization in social services
 				LocalRedirect($uri);
 			}
@@ -196,10 +178,7 @@ class DocumentController extends Internals\Controller
 
 	protected function checkReadPermissions()
 	{
-		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext(
-			$this->shouldCheckUnifiedLinkForFile(),
-		);
-
+		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext();
 		if(!$this->file->canRead($securityContext))
 		{
 			$this->errorCollection->add(array(new Error(Loc::getMessage('DISK_DOC_CONTROLLER_ERROR_BAD_RIGHTS'), self::ERROR_BAD_RIGHTS)));
@@ -209,10 +188,7 @@ class DocumentController extends Internals\Controller
 
 	protected function checkUpdatePermissions()
 	{
-		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext(
-			$this->shouldCheckUnifiedLinkForFile(),
-		);
-
+		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext();
 		if(!$this->file->canUpdate($securityContext))
 		{
 			$this->errorCollection->add(array(new Error(Loc::getMessage('DISK_DOC_CONTROLLER_ERROR_BAD_RIGHTS'), self::ERROR_BAD_RIGHTS)));
@@ -220,33 +196,16 @@ class DocumentController extends Internals\Controller
 		}
 	}
 
-	private function shouldCheckUnifiedLinkForFile(): bool
-	{
-		$uls = $this->unifiedLinkUrl->getUlsFromRequest($this->request);
-
-		return
-			is_string($uls)
-			&& $this->unifiedLinkAccessService->validateUlsForObjectId(
-				objectId: $this->file->getId(),
-				uls: $uls,
-			)
-		;
-	}
-
 	protected function checkLockPermissions()
 	{
-		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext(
-			shouldCheckUnifiedLink: $this->shouldCheckUnifiedLinkForFile(),
-		);
+		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext();
 		
 		return $this->file->canLock($securityContext);
 	}
 	
 	protected function checkUnlockPermissions()
 	{
-		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext(
-			shouldCheckUnifiedLink: $this->shouldCheckUnifiedLinkForFile(),
-		);
+		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext();
 		
 		return $this->file->canUnlock($securityContext);
 	}
@@ -303,9 +262,9 @@ class DocumentController extends Internals\Controller
 		{
 			$this->sendJsonErrorResponse();
 		}
-		$currentUrl = (string)(new Uri($this->getApplication()->getCurUri()))
-			->addParams(['document_action' => $this->request->getQuery('primaryAction')])
-		;
+		$currentUrl = $this->getApplication()->getCurUri();
+		$currentUrl = \CHTTP::urlDeleteParams($currentUrl, array('document_action'));
+		$currentUrl = \CHTTP::urlAddParams($currentUrl, array('document_action' => $this->request->getQuery('primaryAction')), array('encode' => true));
 		$this->renderStartPage(array(
 			'action' => $this->request->getQuery('primaryAction'),
 			'url' => $currentUrl,
@@ -524,19 +483,7 @@ class DocumentController extends Internals\Controller
 			$this->errorCollection->add(array(new Error(Loc::getMessage('DISK_DOC_CONTROLLER_ERROR_COULD_NOT_FIND_FOLDER_FOR_CREATED_FILES'), self::ERROR_COULD_NOT_FIND_FOLDER_FOR_CREATED_FILES)));
 			$this->sendJsonErrorResponse();
 		}
-
-		$uls = $this->unifiedLinkUrl->getUlsFromRequest($this->request);
-
-		$shouldCheckUnifiedLink =
-			is_string($uls)
-			&& $this->unifiedLinkAccessService
-				->validateUlsForObjectId(
-					objectId: $folder->getId(),
-					uls: $uls,
-				)
-		;
-
-		if(!$folder->canAdd($folder->getStorage()->getCurrentUserSecurityContext($shouldCheckUnifiedLink)))
+		if(!$folder->canAdd($folder->getStorage()->getCurrentUserSecurityContext()))
 		{
 			\CFile::delete($fileId);
 			$this->errorCollection->add(array(new Error(Loc::getMessage('DISK_DOC_CONTROLLER_ERROR_BAD_RIGHTS'), self::ERROR_BAD_RIGHTS)));
@@ -602,7 +549,6 @@ class DocumentController extends Internals\Controller
 			'name' => $newFile->getName(),
 			'extension' => $newFile->getExtension(),
 			'nameWithoutExtension' => getFileNameWithoutExtension($newFile->getName()),
-			'uls' => $this->unifiedLinkAccessService->getUlsForObjectId($newFile->getId()),
 		));
 	}
 

@@ -1,0 +1,4 @@
+<?php
+$MESS["CRM_CATEGORY_LIST_NEW_CATEGORY"] = "Huni oluştur";
+$MESS["CRM_CATEGORY_LIST_TITLE"] = "Huniler ve tüneller";
+$MESS["CRM_CATEGORY_LIST_TUNNEL_TITLE"] = "Tünel";

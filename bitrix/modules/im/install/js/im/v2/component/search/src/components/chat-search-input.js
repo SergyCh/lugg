@@ -30,10 +30,6 @@ export const ChatSearchInput = {
 			type: String,
 			default: Loc.getMessage('IM_SEARCH_INPUT_PLACEHOLDER_V2'),
 		},
-		activateOnEnter: {
-			type: Boolean,
-			default: false,
-		},
 	},
 	emits: ['closeSearch', 'openSearch', 'updateSearch'],
 	methods: {
@@ -66,7 +62,6 @@ export const ChatSearchInput = {
 			:withLoader="true"
 			:delayForFocusOnStart="delayForFocusOnStart"
 			:withIcon="withIcon"
-			:activateOnEnter="activateOnEnter"
 			@inputFocus="onInputFocus"
 			@queryChange="onInputUpdate"
 			@keyPressed="onKeyPressed"

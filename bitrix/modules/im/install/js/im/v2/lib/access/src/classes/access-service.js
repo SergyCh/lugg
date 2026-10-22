@@ -1,7 +1,7 @@
 import { RestMethod, ErrorCode } from 'im.v2.const';
 import { runAction, type RunActionError } from 'im.v2.lib.rest';
 
-const MESSAGE_ACCESS_ERROR_CODES = new Set([
+const ACCESS_ERROR_CODES = new Set([
 	ErrorCode.chat.accessDenied,
 	ErrorCode.chat.notFound,
 	ErrorCode.message.notFound,
@@ -9,11 +9,10 @@ const MESSAGE_ACCESS_ERROR_CODES = new Set([
 	ErrorCode.message.accessDeniedByTariff,
 ]);
 
-export type CheckMessageAccessResult = { hasAccess: boolean, errorCode?: string };
-type CheckChatAccessResult = { usersInChat: number[], usersNotInChat: number[] };
+export type AccessCheckResult = { hasAccess: boolean, errorCode?: string };
 
 export const AccessService = {
-	async checkMessageAccess(messageId: number): Promise<CheckMessageAccessResult>
+	async checkMessageAccess(messageId: number): Promise<AccessCheckResult>
 	{
 		const payload = { data: { messageId } };
 
@@ -23,45 +22,21 @@ export const AccessService = {
 		}
 		catch (errors)
 		{
-			return handleMessageAccessError(errors);
+			return handleAccessError(errors);
 		}
 
 		return Promise.resolve({ hasAccess: true });
 	},
-
-	async checkChatAccessByUserIds(dialogId: string, userIds: string[]): Promise<boolean>
-	{
-		const payload = { data: { dialogId, userIds } };
-		if (userIds.length === 0)
-		{
-			return true;
-		}
-
-		try
-		{
-			const { usersNotInChat }: CheckChatAccessResult = await runAction(
-				RestMethod.imV2ChatMemberCheckMembership,
-				payload,
-			);
-
-			return usersNotInChat.length === 0;
-		}
-		catch (errors)
-		{
-			console.error('AccessService: error checking chat access', errors);
-			throw errors;
-		}
-	},
 };
 
-const handleMessageAccessError = (errors: RunActionError[]): CheckMessageAccessResult => {
+const handleAccessError = (errors: RunActionError[]): AccessCheckResult => {
 	const [error] = errors;
-	if (MESSAGE_ACCESS_ERROR_CODES.has(error.code))
+	if (ACCESS_ERROR_CODES.has(error.code))
 	{
 		return { hasAccess: false, errorCode: error.code };
 	}
 
-	console.error('AccessService: error checking message access', error.code);
+	console.error('AccessService: error checking access', error.code);
 
 	// we need to handle all types of errors on this stage
 	// but for now we let user through in case of unknown error

@@ -9,7 +9,6 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 	const { Type } = require('type');
 	const { clone, isEqual } = require('utils/object');
 	const { Uuid } = require('utils/uuid');
-	const { PerfPoint } = require('debug/prism');
 
 	const { Feature } = require('im/messenger/lib/feature');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
@@ -33,15 +32,10 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 	 */
 	class MessageRenderer
 	{
-		constructor({ chatId, dialogLocator, validateQuote })
+		constructor({ chatId, dialogLocator })
 		{
 			/** @type {DialogLocator} */
 			this.dialogLocator = dialogLocator;
-
-			// Injects the reply-quote synthetic block into a message text (Dialog.validateQuote).
-			// Needed wherever a message is redrawn straight from the raw store model, which lacks
-			// that block; see prepareStoreMessageForRender.
-			this.validateQuote = Type.isFunction(validateQuote) ? validateQuote : (message) => message;
 
 			/** @type {DialogView} */
 			this.view = this.dialogLocator.get('view');
@@ -194,24 +188,7 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 
 		isMessageRendered(messageId)
 		{
-			// a messageId can arrive as a string (e.g. from a native builder tap event),
-			// while server message ids are indexed here as numbers — match both, otherwise
-			// a transient block update (the form submit lock) is silently dropped
-			return this.messageIdCollection.has(messageId)
-				|| this.messageIdCollection.has(Number(messageId))
-				|| this.messageIdCollection.has(String(messageId));
-		}
-
-		/**
-		 * @description Prepares a raw store model for rendering: the store keeps a reply without the
-		 * synthetic quote block, so redrawing straight from the model would drop an already shown quote.
-		 * @param {MessagesModelState} message
-		 * @return {MessagesModelState}
-		 */
-		prepareStoreMessageForRender(message)
-		{
-			// clone before validateQuote: the injected callback is not guaranteed to keep the model intact.
-			return this.validateQuote(clone(message));
+			return this.messageIdCollection.has(messageId);
 		}
 
 		/**
@@ -293,7 +270,7 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 					const previousMessageData = this.getMessageModelByAnyId(previousMessage.id);
 					if (previousMessageData)
 					{
-						updatedMessages.push(this.prepareStoreMessageForRender(previousMessageData));
+						updatedMessages.push(previousMessageData);
 					}
 				}
 
@@ -302,7 +279,7 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 					const nextMessageData = this.getMessageModelByAnyId(nextMessage.id);
 					if (nextMessageData)
 					{
-						updatedMessages.push(this.prepareStoreMessageForRender(nextMessageData));
+						updatedMessages.push(nextMessageData);
 					}
 				}
 
@@ -553,23 +530,16 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 			this.updateMessageIndex(messageList);
 			const viewMessageList = this.dialogLocator.get('message-ui-converter').createMessageList(clone(messageList));
 
-			const firstStackMessage = this.viewMessageCollection[this.messageIdsStack[0]];
-			if (firstStackMessage)
-			{
-				viewMessageList.unshift(firstStackMessage);
-			}
+			viewMessageList.unshift(this.viewMessageCollection[this.messageIdsStack[0]]);
 
 			let viewMessageListWithTemplate = this.addTemplateMessagesToList(viewMessageList);
 			viewMessageListWithTemplate = this.insertMarkedSeparator(messageList, viewMessageListWithTemplate);
 
 			const viewMessageListToPush = this.processTopNearbyMessages([...viewMessageListWithTemplate]);
 
-			const updateMessage = firstStackMessage ? viewMessageListToPush.shift() : null;
+			const updateMessage = viewMessageListToPush.shift();
 			this.putMessageIdToStackStart(viewMessageListToPush);
-			if (updateMessage)
-			{
-				await this.updateViewMessages([updateMessage]);
-			}
+			await this.updateViewMessages([updateMessage]);
 
 			await this.view.pushMessages(viewMessageListToPush);
 
@@ -596,20 +566,10 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 			const viewMessageList = this.dialogLocator.get('message-ui-converter').createMessageList(clone(messageList));
 			const endedMessage = this.getBottomMessage();
 
-			if (endedMessage)
-			{
-				viewMessageList.unshift(endedMessage);
-			}
+			viewMessageList.unshift(endedMessage);
 			let viewMessageListWithTemplate = this.addTemplateMessagesToList(viewMessageList.reverse());
-			if (endedMessage)
-			{
-				viewMessageListWithTemplate = viewMessageListWithTemplate.filter((mes) => mes.id !== endedMessage.id);
-			}
+			viewMessageListWithTemplate = viewMessageListWithTemplate.filter((mes) => mes.id !== endedMessage.id);
 			this.putMessageIdToStack([...viewMessageListWithTemplate].reverse());
-
-			viewMessageListWithTemplate.forEach((message) => {
-				this.viewMessageCollection[message.id] = message;
-			});
 
 			const packAuthorPreviousMessages = this.getPackAuthorPreviousMessages(messageList[0]);
 			this.messageList.push(...messageList);
@@ -628,6 +588,10 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 			{
 				await this.#addNewMessages(viewMessageListToAdd);
 			}
+
+			viewMessageListWithTemplate.forEach((message) => {
+				this.viewMessageCollection[message.id] = message;
+			});
 
 			if (this.#shouldScrollLastMessageToTop(messageList))
 			{
@@ -865,11 +829,6 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 				return this.updateVideoNoteByMessageId(message);
 			}
 
-			if (message.type === MessageType.copilot)
-			{
-				return this.updateCopilotByMessageId(message);
-			}
-
 			return message;
 		}
 
@@ -904,34 +863,6 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 		}
 
 		/**
-		 * @param {CopilotMessage} message
-		 * @return {CopilotMessage}
-		 */
-		updateCopilotByMessageId(message)
-		{
-			message.setActions(this.dialogId, message.id);
-
-			return message;
-		}
-
-		/**
-		 * @private
-		 * @param {MessagesModelState | null | undefined} modelMessage
-		 * @return {Message | null}
-		 */
-		#getViewMessageByModel(modelMessage)
-		{
-			if (!modelMessage)
-			{
-				return null;
-			}
-
-			return this.viewMessageCollection[modelMessage.id]
-				|| this.viewMessageCollection[modelMessage.templateId]
-				|| null;
-		}
-
-		/**
 		 * @private
 		 * @desc Returns previous pack messages ( find by authorId )
 		 * @param {MessagesModelState} currentModelMessage
@@ -963,17 +894,14 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 					break;
 				}
 
-				const viewMessage = this.#getViewMessageByModel(modelMessage);
-				if (!viewMessage)
-				{
-					break;
-				}
 				if (String(this.messageIdsStack[i]) === this.idAfterUnreadSeparatorMessage)
 				{
-					packPreviousMessage.push(viewMessage);
+					packPreviousMessage.push(this.viewMessageCollection[modelMessage.id]
+						|| this.viewMessageCollection[modelMessage.templateId]);
 					break;
 				}
-				packPreviousMessage.push(viewMessage);
+				packPreviousMessage.push(this.viewMessageCollection[modelMessage.id]
+					|| this.viewMessageCollection[modelMessage.templateId]);
 			}
 
 			return packPreviousMessage;
@@ -998,12 +926,9 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 				return [];
 			}
 
-			const centerMessage = this.#getViewMessageByModel(currentModelMessage);
-			if (!centerMessage)
-			{
-				return [];
-			}
-
+			const centerMessage = this.viewMessageCollection[modelMessageId]
+				|| this.viewMessageCollection[modelMessageIdStr]
+				|| this.viewMessageCollection[modelMessageTemplateId];
 			const packMessage = [centerMessage]; // push center message on start iterable
 			for (let i = indexMessage + 1; i < this.messageIdsStack.length; i++) // get newest messages
 			{
@@ -1019,11 +944,8 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 					break;
 				}
 
-				const viewMessage = this.#getViewMessageByModel(modelMessage);
-				if (!viewMessage)
-				{
-					break;
-				}
+				const viewMessage = this.viewMessageCollection[modelMessage.id]
+					|| this.viewMessageCollection[modelMessage.templateId];
 				packMessage.push(viewMessage);
 			}
 
@@ -1052,17 +974,14 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 					break;
 				}
 
-				const viewMessage = this.#getViewMessageByModel(modelMessage);
-				if (!viewMessage)
-				{
-					break;
-				}
 				if (String(this.messageIdsStack[i]) === this.idAfterUnreadSeparatorMessage)
 				{
-					packMessage.unshift(viewMessage);
+					packMessage.unshift(this.viewMessageCollection[modelMessage.id]
+						|| this.viewMessageCollection[modelMessage.templateId]);
 					break;
 				}
-				packMessage.unshift(viewMessage);
+				packMessage.unshift(this.viewMessageCollection[modelMessage.id]
+					|| this.viewMessageCollection[modelMessage.templateId]);
 			}
 
 			return packMessage;
@@ -1236,11 +1155,8 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 
 						return listMessage;
 					});
-					const messageIdsStackIndex = this.messageIdsStack.indexOf(message.templateId);
-					if (messageIdsStackIndex !== -1)
-					{
-						this.messageIdsStack.splice(messageIdsStackIndex, 1, String(message.id));
-					}
+					const messageIdsStackIndex = this.messageIdsStack.indexOf(message.templateId);// TODO add if
+					this.messageIdsStack.splice(messageIdsStackIndex, 1, String(message.id));
 				}
 			});
 
@@ -1317,10 +1233,6 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 		{
 			logger.log('MessageRenderer.renderMessageBlock:', modelMessage.id, options);
 
-			// the point covers the wait in the render queue, the model-to-view
-			// conversion and the native block update
-			const point = new PerfPoint('IM Block Render Message Block', `message ${modelMessage.id}`).start();
-
 			this.renderQueuePromise = this.renderQueuePromise
 				.then(async () => {
 					const dialog = this.getDialog();
@@ -1337,22 +1249,13 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 						viewMessage.setShowUsername(modelMessage, currentViewMessage.showUsername);
 					}
 
-					// the update path recreates the view message, so re-hide the avatar in private dialogs
-					const dialogType = dialog?.type;
-					if (dialogType === DialogType.user || dialogType === DialogType.private)
-					{
-						this.preparePrivateMessage(viewMessage, modelMessage);
-					}
-
 					this.viewMessageCollection[viewMessage.id] = viewMessage;
 
 					await this.view.updateMessageBlock(viewMessage, blockId, options);
-					point.end();
 
 					this.doTick();
 				})
 				.catch((error) => {
-					point.end();
 					logger.error('MessageRenderer.renderMessageBlock error:', error);
 				})
 			;
@@ -1630,8 +1533,6 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 					const oldestMessage = this.getMessage(message.id);
 					if (!oldestMessage)
 					{
-						messageListWithTemplate.push(message);
-
 						return;
 					}
 
@@ -1659,19 +1560,10 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 				const isNewestMessage = index === messageList.length - 1;
 				if (isNewestMessage)
 				{
-					const previousNeighbor = messageList[index - 1];
-					if (Type.isNil(previousNeighbor))
-					{
-						messageListWithTemplate.push(message);
-
-						return;
-					}
-					const previousMessage = this.getMessage(previousNeighbor.id);
+					const previousMessage = this.getMessage(messageList[index - 1].id);
 					const newestMessage = this.getMessage(messageList[index].id);
 					if (!previousMessage?.date || !newestMessage?.date)
 					{
-						messageListWithTemplate.push(message);
-
 						return;
 					}
 					const previousMessageDate = this.toDateCode(previousMessage.date);
@@ -1705,20 +1597,10 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 					return;
 				}
 
-				const previousNeighbor = messageList[index - 1];
-				const currentNeighbor = messageList[index];
-				if (Type.isNil(previousNeighbor) || Type.isNil(currentNeighbor))
+				const previousMessage = this.getMessage(messageList[index - 1].id);
+				const currentMessage = this.getMessage(messageList[index].id);
+				if (!previousMessage || !currentMessage)
 				{
-					messageListWithTemplate.push(message);
-
-					return;
-				}
-				const previousMessage = this.getMessage(previousNeighbor.id);
-				const currentMessage = this.getMessage(currentNeighbor.id);
-				if (!previousMessage?.date || !currentMessage?.date)
-				{
-					messageListWithTemplate.push(message);
-
 					return;
 				}
 
@@ -1778,7 +1660,6 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 		processNearbyMessagesList(messageList)
 		{
 			return messageList
-				.filter((message) => !Type.isNil(message))
 				.reverse()
 				.map((message, index, list) => {
 					const previousMessage = list[index - 1];
@@ -1796,7 +1677,6 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 		processTopNearbyMessages(messageList)
 		{
 			return messageList
-				.filter((message) => !Type.isNil(message))
 				.reverse()
 				.map((message, index, list) => {
 					const previousMessage = list[index - 1];
@@ -1815,7 +1695,6 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 		processBottomNearbyMessages(messageList)
 		{
 			return messageList
-				.filter((message) => !Type.isNil(message))
 				.reverse()
 				.map((message, index, list) => {
 					const previousMessage = index === 0 ? this.getPreviousMessage(message.id) : list[index - 1];
@@ -1845,36 +1724,43 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 			const isPrivateDialog = dialogType === DialogType.user || dialogType === DialogType.private;
 			if (!previousMessage)
 			{
+				message.setAuthorTopMessage(false);
+				message.setAuthorBottomMessage(false);
+
+				const previousModelMessage = this.getMessage(previousMessage?.id);
 				const modelMessage = this.getMessage(message?.id);
 				const nextModelMessage = this.getMessage(nextMessage?.id);
 
-				// Current is the top of chat -> top of author group by definition.
-				message.setAuthorTopMessage(true);
-				message.setAuthorBottomMessage(false);
-
 				/** margins block */
-				this.setMargins(null, modelMessage, nextModelMessage, message);
-
-				const sameAuthorBelow = !Type.isNil(nextModelMessage?.authorId)
-					&& nextModelMessage.authorId === modelMessage?.authorId;
+				this.setMargins(previousModelMessage, modelMessage, nextModelMessage, message);
 
 				/** avatar block */
-				if (sameAuthorBelow)
+				if (nextModelMessage?.authorId === modelMessage?.authorId)
 				{
-					// Top of multi-message group: avatar lives on the bottom message.
 					message.setShowAvatar(modelMessage, false);
+					message.setAuthorBottomMessage(false);
+					message.setAuthorTopMessage(false);
 				}
-				else
+
+				if (
+					!Type.isNil(nextModelMessage?.authorId)
+					&& nextModelMessage?.authorId !== modelMessage?.authorId
+					&& (dialogModelState.parentMessageId !== 0 && modelMessage.id !== dialogModelState.parentMessageId)
+					// scenario for comments chat when initial message is your
+				)
 				{
-					// Solo group: different author below or no next message at all.
-					message.setAuthorBottomMessage(true);
 					message.setShowAvatar(modelMessage, true);
 				}
 
-				const isYourMessage = modelMessage?.authorId === this.currentUserId;
-				if (isYourMessage)
+				if (!nextMessage)
 				{
-					message.setShowAvatar(modelMessage, false);
+					message.setAuthorTopMessage(true);
+					message.setAuthorBottomMessage(true);
+				}
+
+				if (nextModelMessage?.authorId !== modelMessage?.authorId)
+				{
+					message.setAuthorBottomMessage(true);
 				}
 
 				if (message.type === MessageType.systemText)
@@ -1902,8 +1788,7 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 				message.setAuthorTopMessage(true);
 				message.setAuthorBottomMessage(true);
 
-				if (previousModelMessage?.authorId
-					&& previousModelMessage.authorId === modelMessage?.authorId
+				if (previousModelMessage.authorId === modelMessage.authorId
 					&& previousModelMessage.id !== modelMessage.id)
 				{
 					message.setAuthorTopMessage(false);
@@ -1914,7 +1799,7 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 				{
 					this.preparePrivateMessage(message, modelMessage);
 				}
-				else if (modelMessage?.authorId)
+				else
 				{
 					message.setShowAvatar(modelMessage, true);
 				}

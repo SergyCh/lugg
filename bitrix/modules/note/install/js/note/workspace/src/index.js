@@ -3,4 +3,4 @@ import 'ui.design-tokens.air';
 import 'ui.icon-set.outline';
 import './styles/workspace.css';
 
-export { NoteWorkspaceEmptyStateComponent, NoteWorkspacePageComponent } from './workspace-page';
+export { NoteWorkspacePageComponent } from './workspace-page';

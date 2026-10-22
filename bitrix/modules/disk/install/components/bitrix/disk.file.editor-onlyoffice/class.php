@@ -1,10 +1,11 @@
 <?php
 
 use Bitrix\Disk;
+use Bitrix\Disk\Document\LocalDocumentController;
 use Bitrix\Disk\Document\Models\DocumentSessionTable;
+use Bitrix\Disk\document\SharingControlType;
 use Bitrix\Disk\Driver;
-use Bitrix\Disk\Internal\Service\DocumentHeader\HeaderCompositionService;
-use Bitrix\Disk\Internal\Service\DocumentPresence\PresenceAccessService;
+use Bitrix\Disk\Integration\Bitrix24Manager;
 use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkAccessService;
 use Bitrix\Disk\Internals\BaseComponent;
 use Bitrix\Disk\User;
@@ -43,6 +44,7 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 	protected OnlyOffice\RestrictionManager $restrictionManager;
 	protected Disk\Integration\Baas\BaasSessionBoostService $sessionBoostService;
 	protected Disk\Public\Provider\CustomServerAvailabilityProvider $customServerAvailabilityProvider;
+	private bool $unifiedLinkAccessOnly = false;
 	private bool $unifiedLinkMode = false;
 
 	protected function processBeforeAction($actionName)
@@ -83,6 +85,7 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 			$this->currentUser = Disk\Document\Models\GuestUser::create();
 		}
 
+		$this->unifiedLinkAccessOnly = (bool)($this->arParams['UNIFIED_LINK_ACCESS_ONLY'] ?? false);
 		$this->unifiedLinkMode = (bool)($this->arParams['UNIFIED_LINK_MODE'] ?? false);
 	}
 
@@ -93,6 +96,7 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 
 	protected function processActionDefault()
 	{
+		$this->arResult['UNIFIED_LINK_ACCESS_ONLY'] = $this->unifiedLinkAccessOnly;
 		$this->arResult['UNIFIED_LINK_MODE'] = $this->unifiedLinkMode;
 		$this->arResult['FILE_UNIQUE_CODE'] = $this->arParams['FILE_UNIQUE_CODE'] ?? '';
 		$this->arResult['SIGN_PLACEHOLDERS_ENABLED'] = $this->isSignPlaceholdersEnabled();
@@ -104,6 +108,10 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 			return;
 		}
 
+		if (!isset($this->arParams['SHOW_BUTTON_OPEN_NEW_WINDOW']))
+		{
+			$this->arParams['SHOW_BUTTON_OPEN_NEW_WINDOW'] = true;
+		}
 		/** @var Disk\Document\Models\DocumentSession $documentSession */
 		$documentSession = $this->arParams['DOCUMENT_SESSION'];
 
@@ -184,6 +192,7 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 			;
 		}
 
+		$this->arResult['DOCUMENT_HANDLERS'] = $this->getDocumentHandlersForEditingFile();
 		$this->arResult['EDITOR'] = [
 			'MODE' => $configBuilder->getMode(),
 			'ALLOW_EDIT' => $allowEdit,
@@ -260,6 +269,9 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 			}
 		}
 
+		$featureBlocker = Bitrix24Manager::filterJsAction('disk_manual_external_link', '');
+		$this->arResult['SHOULD_BLOCK_EXTERNAL_LINK_FEATURE'] = (bool)$featureBlocker;
+		$this->arResult['BLOCKER_EXTERNAL_LINK_FEATURE'] = $featureBlocker;
 		$this->arResult['SESSION_BOOST_OPTIONS'] = $this->getSessionBoostOptions($documentSession);
 
 		if ($allowEdit && $configBuilder->isEditMode() && $this->shouldUseRestriction())
@@ -310,6 +322,7 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 
 		$this->arResult['EDITOR_JSON'] = Json::encode($editorConfigData);
 
+		$this->arResult['SHARING_CONTROL_TYPE'] = $this->getSharingControlType($documentSession)?->value;
 		$this->arResult['PULL_CONFIG'] = null;
 		$publicPullConfigurator = new Disk\Document\Online\PublicPullConfigurator();
 		if ($publicPullConfigurator->getErrors())
@@ -324,14 +337,12 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 			$this->arResult['PULL_USER_CONFIG'] = Config::get([
 				'JSON' => true,
 			]);
-		}
 
-		$this->arResult['PRESENCE_CONFIG'] = $this->buildPresenceConfig($documentSession);
-		$this->arResult['HEADER_COMPOSITION'] = $this->buildHeaderComposition($documentSession);
+			$this->arResult['PUBLIC_CHANNEL'] = $publicPullConfigurator->getChannel($realObjectId)->getSignedPublicId();
+		}
 
 		if (OnlyOffice\OnlyOfficeHandler::shouldRestrictedBySize($documentSession->getObject()->getSize()))
 		{
-			$documentSession->setAsNonActive();
 			$this->includeComponentTemplate('large-file');
 		}
 		else
@@ -355,44 +366,6 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 		{
 			$this->unlockForRestriction();
 		}
-	}
-
-	/**
-	 * The header is drawn from the description the page carries, so the page it belongs to computes it.
-	 * An absent description is not an error of the page: the header then asks the controller for it.
-	 */
-	protected function buildHeaderComposition(Disk\Document\Models\DocumentSession $documentSession): ?array
-	{
-		return ServiceLocator::getInstance()
-			->get(HeaderCompositionService::class)
-			->composeForPage($documentSession, (int)CurrentUser::get()->getId())
-		;
-	}
-
-	/**
-	 * Presence is never initialized for a public ExternalLink, even if its session context is malformed.
-	 *
-	 * The roster is stored under a key which holds the access type of the opening, and the action which
-	 * reads that roster resolves the type from the session. So the page resolves it the very same way
-	 * instead of naming it by the mode it was mounted in: a page which named it on its own would
-	 * register the live roster under one key and read the starting one from another.
-	 *
-	 * @return array<string, mixed>
-	 */
-	protected function buildPresenceConfig(Disk\Document\Models\DocumentSession $documentSession): array
-	{
-		if ($this->arResult['EXTERNAL_LINK_MODE'] ?? false)
-		{
-			return ['enabled' => false];
-		}
-
-		$serviceLocator = ServiceLocator::getInstance();
-
-		return $serviceLocator->get(PresenceAccessService::class)->createConfig(
-			$documentSession,
-			(int)CurrentUser::get()->getId(),
-			$serviceLocator->get(HeaderCompositionService::class)->resolveAccessType($documentSession),
-		);
 	}
 
 	protected function isCustomServerUnavailable(): bool
@@ -535,6 +508,38 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 		);
 	}
 
+	protected function getSharingControlType(Disk\Document\Models\DocumentSession $documentSession): ?SharingControlType
+	{
+		if ($this->arResult['EXTERNAL_LINK_MODE'] || !$documentSession->getObject())
+		{
+			return null;
+		}
+
+		if (
+			!Bitrix24Manager::isFeatureEnabled('disk_file_sharing')
+			&& !Bitrix24Manager::isFeatureEnabled('disk_onlyoffice_edit')
+		)
+		{
+			return SharingControlType::BlockedByFeature;
+		}
+
+		$currentUser = CurrentUser::get();
+		if (!$documentSession->canUserChangeRights($currentUser) && !$documentSession->canUserShare($currentUser))
+		{
+			return SharingControlType::WithoutEdit;
+		}
+		if ($documentSession->canUserChangeRights($currentUser))
+		{
+			return SharingControlType::WithChangeRights;
+		}
+		if ($documentSession->canUserShare($currentUser))
+		{
+			return SharingControlType::WithSharing;
+		}
+
+		return SharingControlType::WithoutEdit;
+	}
+
 	protected function processSavingTemplate(Disk\Document\Models\DocumentSession $documentSession): void
 	{
 		$this->arResult['DOCUMENT_SESSION'] = [
@@ -558,6 +563,48 @@ class CDiskFileEditorOnlyOfficeComponent extends BaseComponent implements Contro
 		}
 
 		return $this->currentUser->getId();
+	}
+
+	private function getDocumentHandlersForEditingFile(): array
+	{
+		$handlers = [];
+		foreach ($this->listCloudHandlersForCreatingFile() as $handler)
+		{
+			$handlers[] = [
+				'code' => $handler::getCode(),
+				'name' => $handler::getName(),
+			];
+		}
+
+		return array_merge($handlers, [
+			[
+				'code' => LocalDocumentController::getCode(),
+				'name' => LocalDocumentController::getName(),
+			],
+		]);
+	}
+
+	/**
+	 * @return Disk\Document\DocumentHandler[]
+	 */
+	private function listCloudHandlersForCreatingFile(): array
+	{
+		if (!\Bitrix\Disk\Configuration::canCreateFileByCloud())
+		{
+			return [];
+		}
+
+		$list = [];
+		$documentHandlersManager = Driver::getInstance()->getDocumentHandlersManager();
+		foreach ($documentHandlersManager->getHandlers() as $handler)
+		{
+			if ($handler instanceof Disk\Document\Contract\FileCreatable)
+			{
+				$list[] = $handler;
+			}
+		}
+
+		return $list;
 	}
 
 	protected function getEditorJsonConfig(OnlyOffice\Editor\ConfigBuilder $configBuilder): Result

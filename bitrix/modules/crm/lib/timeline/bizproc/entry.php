@@ -42,7 +42,7 @@ class Entry extends TimelineEntry
 
 		$createdId = $result->getId();
 
-		self::registerBindings($createdId, $bindings, $created);
+		self::registerBindings($createdId, $bindings);
 
 		return $createdId;
 	}

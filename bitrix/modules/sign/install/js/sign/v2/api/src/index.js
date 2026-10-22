@@ -1,32 +1,23 @@
-import { Type } from 'main.core';
 import { type DocumentInitiatedType, type MemberStatusType, MemberRole, type MemberRoleType } from 'sign.type';
 import { post } from './request';
 import { TemplateApi } from './template/template-api';
 import { TemplateFolderApi } from './template/template-folder-api';
 import { SignersListApi } from './signers-list-api';
 import { PlaceholderApi } from './document/placeholder-api';
-import { MyDocumentsApi } from './document/my-documents-api';
-import { SafeFolderApi } from './document/safe-folder-api';
 import type {
-	AddGroupDocumentsResponse,
 	B2eCompanyList,
 	BlockData,
 	Communication,
 	LoadedBlock,
 	LoadedDocumentData,
-	LoadedMember,
 	HcmLinkMultipleVacancyEmployeesLoadData,
 	EmployeeSaveData, HcmLinkNotMappedUsersData,
 	Restrictions,
-	ModifyInviteMessageRequest,
-	ModifyDocumentsInviteMessageRequest,
-	ModifyInviteMessageResponse,
 } from './type';
 import { CountMember, SetupMember } from './type';
 
 export * from './type';
 export * from './template/type';
-export { BulkActionType } from './document/my-documents-api';
 
 export class Api
 {
@@ -34,8 +25,6 @@ export class Api
 	templateFolder: TemplateFolderApi = new TemplateFolderApi();
 	signersList: SignersListApi = new SignersListApi();
 	placeholder: PlaceholderApi = new PlaceholderApi();
-	myDocuments: MyDocumentsApi = new MyDocumentsApi();
-	safeFolder: SafeFolderApi = new SafeFolderApi();
 
 	#post(endpoint: string, data: Object | null = null, notifyError: boolean = true): $Call<typeof post>
 	{
@@ -238,7 +227,7 @@ export class Api
 		return this.#post('sign.api_v1.document.member.remove', { uid });
 	}
 
-	loadMembers(documentUid: string): Promise<Array<LoadedMember>>
+	loadMembers(documentUid: string): Promise<Array<{ entityId: number; uid: string; }>>
 	{
 		return this.#post('sign.api_v1.document.member.load', { documentUid });
 	}
@@ -275,23 +264,6 @@ export class Api
 			uid,
 			initiator,
 		});
-	}
-
-	modifyInviteMessage(uid: string, message: string | null): Promise<ModifyInviteMessageResponse>
-	{
-		const data: ModifyInviteMessageRequest = { uid, message };
-
-		return this.#post('sign.api_v1.document.modifyInviteMessage', data);
-	}
-
-	modifyInviteMessageForDocuments(
-		documentIds: Array<number>,
-		message: string | null,
-	): Promise<ModifyInviteMessageResponse>
-	{
-		const data: ModifyDocumentsInviteMessageRequest = { documentIds, message };
-
-		return this.#post('sign.api_v1.b2e.document.group.modifyInviteMessage', data);
 	}
 
 	modifyLanguageId(uid: string, langId: string): Promise
@@ -513,17 +485,10 @@ export class Api
 		return this.#post('sign.api_v1.b2e.member.communication.setAgreementDecision', {});
 	}
 
-	createDocumentChat(chatType: number, documentId: number): Promise<{ chatId: number }>
+	createDocumentChat(chatType: number, documentId: number, isEntityId: boolean): Promise<{ chatId: number }>
 	{
 		return this.#post('sign.api_v1.integration.im.groupChat.createDocumentChat', {
-			chatType, documentId,
-		});
-	}
-
-	createDocumentChatByEntity(chatType: number, entityId: number): Promise<{ chatId: number }>
-	{
-		return this.#post('sign.api_v1.integration.im.groupChat.createDocumentChatByEntity', {
-			chatType, entityId,
+			chatType, documentId, isEntityId,
 		});
 	}
 
@@ -537,21 +502,6 @@ export class Api
 		return this.#post('sign.api_v1.b2e.document.group.getFillAndStartProgress', { groupId });
 	}
 
-	async getDocumentGroupPlaceholderValidationStatus(groupId: number): Promise<{ ready: boolean }>
-	{
-		const result = await this.#post(
-			'sign.api_v1.b2e.document.group.getPlaceholderValidationStatus',
-			{ groupId },
-			false,
-		);
-		if (!Type.isBoolean(result?.ready))
-		{
-			throw result;
-		}
-
-		return result;
-	}
-
 	getMember(uid: string): Promise<{ id: number, uid: string, status: MemberStatusType }>
 	{
 		return this.#post('sign.api_v1.document.member.get', { uid });
@@ -562,42 +512,9 @@ export class Api
 		return this.#post('sign.api_v1.b2e.document.group.create');
 	}
 
-	/**
-	 * Creates one document per uploaded file and attaches all of them to the group.
-	 * Partial success is a regular answer: check `items[].success`, not the whole call.
-	 * `hasPlaceholders` belongs to the whole batch: every blank of the call is created with it.
-	 * `initiatedByType` left as null means a document initiated by the company.
-	 */
-	addDocumentsToGroup(
-		files: string[],
-		groupId: number = 0,
-		hasPlaceholders: boolean = false,
-		initiatedByType: ?DocumentInitiatedType = null,
-	): Promise<AddGroupDocumentsResponse>
-	{
-		return this.#post(
-			'sign.api_v1.b2e.document.group.addDocuments',
-			{ files, groupId, hasPlaceholders, initiatedByType },
-		);
-	}
-
 	removeDocument(uid: string): Promise<Array>
 	{
 		return this.#post('sign.api_v1.document.remove', { uid });
-	}
-
-	annulMember(uid: string, annul: boolean): Promise<Object>
-	{
-		return this.#post('sign.api_v1.document.member.annul', { uid, annul });
-	}
-
-	annulMembersBatch(uids: string[], annul: boolean): Promise<{
-		changed: number,
-		unchanged: number,
-		forbidden: number,
-	}>
-	{
-		return this.#post('sign.api_v1.document.member.annulBatch', { uids, annul });
 	}
 
 	attachGroupToDocument(documentUid: string, groupId: number): Promise<Array>
@@ -605,9 +522,9 @@ export class Api
 		return this.#post('sign.api_v1.b2e.document.group.attach', { documentUid, groupId });
 	}
 
-	getDocumentListInGroup(groupId: string, notifyError: boolean = true): Promise
+	getDocumentListInGroup(groupId: string): Promise
 	{
-		return this.#post('sign.api_v1.b2e.document.group.documentList', { groupId }, notifyError);
+		return this.#post('sign.api_v1.b2e.document.group.documentList', { groupId });
 	}
 
 	changeTemplateVisibility(templateId: number, visibility: string): Promise<Object>

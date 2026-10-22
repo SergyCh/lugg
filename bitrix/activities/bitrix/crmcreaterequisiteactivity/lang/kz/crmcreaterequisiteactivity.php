@@ -1,0 +1,31 @@
+<?php
+
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_AUTHOR_NOT_FOUND'] = 'Деректеме авторы анықталмады, деректеме жүйелік пайдаланушы атынан жасалды';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_DESCRIPTION'] = 'Таңдалған үлгі бойынша деректеме жасайды. Мұндай деректеме бұрыннан бар болса, оны өзгертпей қайтарады';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_ADDRESS_TYPE'] = 'Мекенжай түрін таңдаңыз';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_BANK_DETAIL_NAME_EMPTY'] = 'Банк деректемесінің атауын көрсетіңіз';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_BANK_DETAIL_NAME_NOT_CONFIGURED'] = 'Банк деректемесінің өрістерін толтырсаңыз, банк деректемесінің атауын көрсетіңіз';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_CLIENT_NOT_FOUND'] = 'Деректеме жасалатын клиент табылмады';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_LOCK'] = 'Деректемені жасауды бастау мүмкін болмады. Қайталап көріңіз';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_MODULES'] = 'Міндетті модульдер орнатылмаған';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_NAME_EMPTY'] = 'Деректеме атауын көрсетіңіз';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_PRESET_NOT_FOUND'] = 'Деректеме үлгісі таңдалған клиент үшін қолжетімсіз';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_REQUIRED_FIELD_NOT_CONFIGURED'] = 'Міндетті "#FIELD#" өрісін баптаңыз';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_REQUISITE_ID'] = 'Жасалған деректеме ID-ін алу мүмкін болмады';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_SET_DEFAULT'] = 'Деректеме жасалды, бірақ оны негізгі ету мүмкін болмады';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_UNEXPECTED'] = 'Деректемені жасау мүмкін болмады. Қайталап көріңіз';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_ERROR_UNKNOWN'] = 'Деректемені жасау мүмкін болмады. Қайталап көріңіз';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_ADDRESS_TYPE'] = 'Мекенжай түрі';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_BANK_DETAIL_NAME'] = 'Банк деректемесінің атауы';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_CLIENT_TYPE'] = 'Клиент түрі';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_COUNTRY'] = 'Мемлекет';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_MODIFIED_BY'] = 'Деректеме авторы';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_REQUISITE_NAME'] = 'Жаңа деректеме атауы';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_FIELD_REQUISITE_PRESET'] = 'Деректеме үлгісі';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_NAME'] = 'Деректеме жасау';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_RETURN_ERROR_MESSAGE'] = 'Қате туралы хабарлама';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_RETURN_REQUISITE_ID'] = 'Деректеме ID-і';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_RETURN_STATUS'] = 'Мәртебе';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_STATUS_CREATED'] = 'Жаңа деректеме жасалды';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_STATUS_ERROR'] = 'Деректеме жасау қатесі';
+$MESS['CRM_CREATE_REQUISITE_ACTIVITY_STATUS_FOUND'] = 'Бар деректеме табылды';

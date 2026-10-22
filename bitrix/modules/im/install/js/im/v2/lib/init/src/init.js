@@ -1,4 +1,3 @@
-import { type JsonObject } from 'main.core';
 import { SidePanel } from 'main.sidepanel';
 
 import { Core } from 'im.v2.application.core';
@@ -15,11 +14,12 @@ import { PromoManager } from 'im.v2.lib.promo';
 import { PermissionManager } from 'im.v2.lib.permission';
 import { UpdateStateManager } from 'im.v2.lib.update-state.manager';
 import { Router } from 'im.v2.lib.router';
-import { GuestManager } from 'im.v2.lib.guest';
 
 import { BindingsManager } from './classes/bindings';
 import { PreloadedEntity } from './const/const';
 import { BindingsCondition } from './const/bindings';
+
+import type { JsonObject } from 'main.core';
 
 type AnchorLink = {
 	anchor: HTMLElement,
@@ -61,10 +61,7 @@ export class InitManager
 		this.#initCopilot();
 		this.#initPreloadedEntities();
 		this.#initCurrentUserAdminStatus();
-		this.#initGuestState();
 		this.#initBindings();
-
-		this.#initFolders();
 
 		CounterManager.init();
 		PermissionManager.init();
@@ -80,7 +77,7 @@ export class InitManager
 		InitManager.#inited = true;
 	}
 
-	#initLogger()
+	#initLogger(): void
 	{
 		const { loggerConfig } = Core.getApplicationData();
 		if (!loggerConfig)
@@ -91,7 +88,7 @@ export class InitManager
 		Logger.setConfig(loggerConfig);
 	}
 
-	#initSettings()
+	#initSettings(): void
 	{
 		const { settings } = Core.getApplicationData();
 		if (!settings)
@@ -103,7 +100,7 @@ export class InitManager
 		void Core.getStore().dispatch('application/settings/set', settings);
 	}
 
-	#initTariffRestrictions()
+	#initTariffRestrictions(): void
 	{
 		const { tariffRestrictions } = Core.getApplicationData();
 		if (!tariffRestrictions)
@@ -115,13 +112,13 @@ export class InitManager
 		void Core.getStore().dispatch('application/tariffRestrictions/set', tariffRestrictions);
 	}
 
-	#initCallManager()
+	#initCallManager(): void
 	{
 		const { activeCalls } = Core.getApplicationData();
 		CallManager.getInstance().updateRecentCallsList(activeCalls);
 	}
 
-	#initAnchors()
+	#initAnchors(): void
 	{
 		const { anchors } = Core.getApplicationData();
 		if (!anchors)
@@ -132,14 +129,10 @@ export class InitManager
 		void Core.getStore().dispatch('messages/anchors/setAnchors', { anchors });
 	}
 
-	#initCopilot()
+	#initCopilot(): void
 	{
 		const { copilot } = Core.getApplicationData();
 		void Core.getStore().dispatch('copilot/setName', copilot.botName);
-		void Core.getStore().dispatch('copilot/setAgentName', copilot.agentName);
-		void Core.getStore().dispatch('copilot/setSuggests', copilot.suggests ?? []);
-		void Core.getStore().dispatch('copilot/setGreetings', copilot.greetings ?? []);
-		void Core.getStore().dispatch('copilot/setGreetingWeekHolidays', copilot.greetingWeekHolidays ?? []);
 
 		if (!copilot.availableEngines)
 		{
@@ -149,7 +142,7 @@ export class InitManager
 		void Core.getStore().dispatch('copilot/setAvailableAIModels', copilot.availableEngines);
 	}
 
-	#initPreloadedEntities()
+	#initPreloadedEntities(): void
 	{
 		const { preloadedEntities } = Core.getApplicationData();
 		if (!preloadedEntities)
@@ -169,38 +162,26 @@ export class InitManager
 		});
 	}
 
-	#initCurrentUserAdminStatus()
+	#initCurrentUserAdminStatus(): void
 	{
 		const { isCurrentUserAdmin } = Core.getApplicationData();
 		void Core.getStore().dispatch('users/setCurrentUserAdminStatus', isCurrentUserAdmin);
 	}
 
-	#initGuestState()
+	#initBindings(): void
 	{
-		const { isGuestWelcome, videoCallsTermsUrl } = Core.getApplicationData();
-		GuestManager.getInstance().setGuestNamePopupState(isGuestWelcome);
-		GuestManager.getInstance().setTermsOfServiceUrl(videoCallsTermsUrl);
-	}
+		SidePanel.Instance.bindAnchors({
+			rules: [
+				{
+					condition: Object.values(BindingsCondition),
+					handler(event: PointerEvent, link: AnchorLink)
+					{
+						(new BindingsManager()).routeLink(link.url);
 
-	#initBindings()
-	{
-		const rule = {
-			condition: Object.values(BindingsCondition),
-			handler(event: PointerEvent, link: AnchorLink)
-			{
-				(new BindingsManager()).routeLink(link.url);
-
-				event.preventDefault();
-			},
-		};
-
-		SidePanel.Instance.bindAnchors({ rules: [rule] });
-	}
-
-	#initFolders()
-	{
-		const { folders } = Core.getApplicationData();
-
-		void Core.getStore().dispatch('recent/folders/set', folders);
+						event.preventDefault();
+					},
+				},
+			],
+		});
 	}
 }

@@ -14,8 +14,6 @@ class ChatHint extends Hint
 			id: this.#popupId,
 			bindElement: payload.bindElement,
 			content: text,
-			fixed: true,
-			trackAnchor: true,
 			offsetLeft: 40,
 			maxWidth: 770,
 			padding: 12,
@@ -26,11 +24,8 @@ class ChatHint extends Hint
 		if (payload.coordinates?.x)
 		{
 			const bindElementRect = payload.bindElement.getBoundingClientRect();
-			const desiredOffsetLeft = payload.coordinates.x - bindElementRect.left;
-			const clampToWidth = (width: number): number => Math.min(Math.max(desiredOffsetLeft, 0), width);
 
-			options.offsetLeft = clampToWidth(bindElementRect.width);
-			options.resolveOffsetLeft = (rect: DOMRect): number => clampToWidth(rect.width);
+			options.offsetLeft = payload.coordinates.x - bindElementRect.left;
 		}
 
 		await super.showHint(options);

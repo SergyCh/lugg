@@ -6,7 +6,6 @@ import { taskService } from 'tasks.v2.provider.service.task-service';
 type Params = {
 	targetNode: HTMLElement,
 	taskId: number | string,
-	onClose?: Function,
 };
 
 const dialogs: { [groupId: number]: EntitySelectorDialog } = {};
@@ -14,12 +13,10 @@ const dialogs: { [groupId: number]: EntitySelectorDialog } = {};
 export const epicDialog = new class
 {
 	#taskId: number | string;
-	#onClose: Function | null;
 
 	show(params: Params): void
 	{
 		this.#taskId = params.taskId;
-		this.#onClose = params.onClose ?? null;
 
 		this.#dialog.selectItemsByIds(this.#items);
 		this.#dialog.showTo(params.targetNode);
@@ -62,10 +59,6 @@ export const epicDialog = new class
 	}
 
 	#handleEpicSelect = async (): Promise<void> => {
-		const onClose = this.#onClose;
-		this.#onClose = null;
-		onClose?.();
-
 		if (!this.#dialog.isLoaded())
 		{
 			return;

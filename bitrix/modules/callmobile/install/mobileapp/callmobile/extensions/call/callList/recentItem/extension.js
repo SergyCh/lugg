@@ -2,8 +2,6 @@
  * @module call/callList/recentItem
  */
 jn.define('call/callList/recentItem', (require, exports, module) => {
-	const { Text3, Text4 } = require('ui-system/typography/text');
-	const { getFirstLetters, isBlankAvatarPath } = require('call/callList/utils');
 	const { Color } = require('tokens');
 	const { withPressed } = require('utils/color');
 
@@ -16,6 +14,8 @@ jn.define('call/callList/recentItem', (require, exports, module) => {
 			return View(
 				{
 					style: {
+						flexDirection: 'row',
+						paddingLeft: 18,
 						backgroundColor: withPressed(Color.bgContentPrimary.toHex()),
 					},
 					clickable: true,
@@ -29,72 +29,40 @@ jn.define('call/callList/recentItem', (require, exports, module) => {
 				View(
 					{
 						style: {
-							flexDirection: 'row',
-							paddingLeft: 18,
-							paddingRight: 18,
+							alignItems: 'center',
+							justifyContent: 'center',
 						},
 					},
-					View(
-						{
-							style: {
-								alignItems: 'center',
-								justifyContent: 'center',
-							},
-						},
-						this.renderAvatar(item, item.userColor),
-					),
-					View(
-						{
-							style: {
-								flexDirection: 'column',
-								justifyContent: 'center',
-								flex: 1,
-								paddingTop: 15,
-								paddingBottom: 13.5,
-								marginLeft: 12,
-								paddingRight: 10,
-							},
-						},
-						Text3({
-							text: item.title,
-							style: {
-								color: Color.base1.toHex(),
-								fontWeight: '500',
-							},
-						}),
-						Text4({
-							text: item.workPosition,
-							style: {
-								color: Color.base3.toHex(),
-								marginTop: 2,
-							},
-						}),
-					),
+					this.renderAvatar(item, item.userColor),
 				),
-				(withSeparator
-					? View(
-						{
-							style: {
-								flexDirection: 'row',
-								alignItems: 'center',
-								paddingLeft: 18,
-							},
+				View(
+					{
+						style: {
+							flexDirection: 'column',
+							justifyContent: 'center',
+							flex: 1,
+							paddingVertical: 15,
+							marginLeft: 12,
+							paddingRight: 10,
+							borderBottomWidth: withSeparator ? 1 : 0,
+							borderBottomColor: withSeparator ? Color.bgSeparatorPrimary.toHex() : null,
 						},
-						View({
-							style: {
-								width: 45,
-								height: 0.5,
-							},
-						}),
-						View({
-							style: {
-								flex: 1,
-								height: 0.5,
-								backgroundColor: Color.base5.toHex(),
-							},
-						}),
-					)
-					: null
+					},
+					Text({
+						text: item.title,
+						style: {
+							color: Color.base1.toHex(),
+							fontSize: 18,
+						},
+					}),
+					Text({
+						text: item.workPosition,
+						style: {
+							color: Color.base3.toHex(),
+							fontSize: 15,
+							marginTop: 2,
+						},
+					}),
 				),
 			);
 		}
@@ -111,7 +79,7 @@ jn.define('call/callList/recentItem', (require, exports, module) => {
 				alignItems: 'center',
 			};
 
-			if (!isBlankAvatarPath(avatarPath))
+			if (avatarPath)
 			{
 				return Image({
 					style: avatarStyle,
@@ -122,11 +90,12 @@ jn.define('call/callList/recentItem', (require, exports, module) => {
 
 			return View(
 				{ style: avatarStyle },
-				Text3({
-					text: getFirstLetters(item.title),
+				Text({
+					text: String(item.title || '').slice(0, 2).toUpperCase(),
 					style: {
 						color: Color.baseWhiteFixed.toHex(),
-						fontWeight: '400',
+						fontWeight: '600',
+						fontSize: 16,
 					},
 				}),
 			);

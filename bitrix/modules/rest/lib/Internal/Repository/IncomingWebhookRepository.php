@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Bitrix\Rest\Internal\Repository;
 
-use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Entity\EntityInterface;
 use Bitrix\Main\ORM\Fields\ExpressionField;
 use Bitrix\Main\ORM\Query\Query;
 use Bitrix\Main\Repository\Exception\PersistenceException;
-use Bitrix\Main\Type\Date;
 use Bitrix\Rest\APAuth\PasswordTable;
 use Bitrix\Rest\APAuth\PermissionTable;
 use Bitrix\Rest\Enum\APAuth\PasswordType;
@@ -19,7 +17,6 @@ use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhookAttributeCollecti
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhookCollection;
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhookExternalAttribute;
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhook;
-use Bitrix\Rest\Internal\Integration\Bitrix24\LicenseScannerStateInvalidator;
 use Bitrix\Rest\Internal\Model\IncomingWebhookAttributeTable;
 use Bitrix\Rest\Internal\Repository\IncomingWebhook\WebhookFilter;
 use Bitrix\Rest\Internal\Repository\IncomingWebhook\WebhookPager;
@@ -166,15 +163,6 @@ class IncomingWebhookRepository implements IncomingWebhookRepositoryInterface
 		;
 	}
 
-	public function exists(WebhookFilter $filter): bool
-	{
-		return $this->buildFilterQuery($filter)
-			->setSelect(['ID'])
-			->setLimit(1)
-			->fetch() !== false
-		;
-	}
-
 	private function buildFilterQuery(WebhookFilter $filter): Query
 	{
 		$query = PasswordTable::query();
@@ -182,19 +170,10 @@ class IncomingWebhookRepository implements IncomingWebhookRepositoryInterface
 		$userId = $filter->getUserId();
 		if ($userId !== null)
 		{
-			$query->where('USER_ID', $userId);
-		}
-
-		$type = $filter->getType();
-		if ($type !== null)
-		{
-			$query->where('TYPE', $type->value);
-		}
-
-		$active = $filter->getActive();
-		if ($active !== null)
-		{
-			$query->where('ACTIVE', $active ? PasswordTable::ACTIVE : PasswordTable::INACTIVE);
+			$query
+				->where('USER_ID', $userId)
+				->where('TYPE', PasswordType::User->value)
+			;
 		}
 
 		$scopes = $filter->getScopes();
@@ -202,19 +181,14 @@ class IncomingWebhookRepository implements IncomingWebhookRepositoryInterface
 		{
 			$query->whereIn('ID', PermissionTable::query()
 				->setSelect(['PASSWORD_ID'])
-				->whereIn('PERM', $scopes));
+				->whereIn('PERM', $scopes))
+			;
 		}
 
 		$attributes = $filter->getExternalAttributes();
 		if ($attributes !== null)
 		{
 			$query->whereIn('ID', $this->buildPasswordIdsByExternalAttributesQuery($attributes));
-		}
-
-		$excludedAttributes = $filter->getExcludedExternalAttributes();
-		if ($excludedAttributes !== null)
-		{
-			$query->whereNotIn('ID', $this->buildPasswordIdsByExternalAttributesQuery($excludedAttributes));
 		}
 
 		return $query;
@@ -429,90 +403,5 @@ class IncomingWebhookRepository implements IncomingWebhookRepositoryInterface
 			IncomingWebhookAttribute::TYPE_EXTERNAL,
 			$codes,
 		);
-	}
-
-	/**
-	 * The guard repeats the caller checks inside the statement, so a webhook deactivated or prolonged further
-	 * between the read and this write is left untouched.
-	 *
-	 * @return bool whether the row was updated
-	 * @throws ArgumentException
-	 * @throws PersistenceException
-	 */
-	public function prolong(int $passwordId, Date $dateExpire, Date $currentDate): bool
-	{
-		if ($passwordId <= 0)
-		{
-			throw new ArgumentException('Incoming webhook id must be a positive integer', 'passwordId');
-		}
-
-		$isProlongable = Query::filter()
-			->logic('or')
-			->where('ACTIVE', PasswordTable::ACTIVE)
-			->where('DATE_EXPIRE', '<', $currentDate)
-		;
-
-		$filter = Query::filter()
-			->where('ID', $passwordId)
-			->whereNotNull('DATE_EXPIRE')
-			->where('DATE_EXPIRE', '<=', $dateExpire)
-			->where($isProlongable)
-		;
-
-		try
-		{
-			$result = PasswordTable::updateByFilter($filter, [
-				'DATE_EXPIRE' => $dateExpire,
-				'ACTIVE' => PasswordTable::ACTIVE,
-			]);
-		}
-		catch (\Exception $e)
-		{
-			throw new PersistenceException($e->getMessage(), previous: $e);
-		}
-
-		// updateByFilter skips ORM events, so the ACTIVE change has to invalidate the scanner state on its own.
-		$affected = $result->getAffectedRowsCount() > 0;
-		if ($affected)
-		{
-			LicenseScannerStateInvalidator::reset();
-		}
-
-		return $affected;
-	}
-
-	/**
-	 * @throws ArgumentException
-	 * @throws PersistenceException
-	 */
-	public function deactivateIfExpired(int $passwordId, Date $currentDate): void
-	{
-		if ($passwordId <= 0)
-		{
-			throw new ArgumentException('Incoming webhook id must be a positive integer', 'passwordId');
-		}
-
-		$filter = Query::filter()
-			->where('ID', $passwordId)
-			->where('ACTIVE', PasswordTable::ACTIVE)
-			->whereNotNull('DATE_EXPIRE')
-			->where('DATE_EXPIRE', '<', $currentDate)
-		;
-
-		try
-		{
-			$result = PasswordTable::updateByFilter($filter, ['ACTIVE' => PasswordTable::INACTIVE]);
-		}
-		catch (\Exception $e)
-		{
-			throw new PersistenceException($e->getMessage(), previous: $e);
-		}
-
-		// updateByFilter skips ORM events, so the ACTIVE change has to invalidate the scanner state on its own.
-		// Called on every request of an expired webhook, hence the affected rows guard.
-		if ($result->getAffectedRowsCount() > 0)
-		{
-			LicenseScannerStateInvalidator::reset();
-		}
 	}
 }

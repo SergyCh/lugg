@@ -20,29 +20,29 @@ jn.define('call/callList/analyticsController', (require, exports, module) => {
 
 	function getCallType(item)
 	{
-		if (item.chatType === 'videoconf')
-		{
-			return Analytics.AnalyticsType.videoconf;
-		}
-
 		const dialogIdRaw = String(item.dialogId || '');
 		const isGroup = dialogIdRaw.startsWith('chat') || item.chatType === 'group';
 
-		return isGroup ? Analytics.AnalyticsType.group : Analytics.AnalyticsType.private;
+		if (isGroup)
+		{
+			return Analytics.AnalyticsType.group;
+		}
+
+		return Analytics.AnalyticsType.private;
 	}
 
 	class CallListAnalyticsController
 	{
-		static sendOpenCallTab(source = null)
+		static sendOpenCallTab(fromMenu = false)
 		{
 			const analytics = new AnalyticsEvent();
 			analytics.setTool(Analytics.AnalyticsTool.im);
 			analytics.setCategory(Analytics.AnalyticsCategory.messenger);
 			analytics.setEvent(Analytics.AnalyticsEvent.openCallTab);
 
-			if (source !== null)
+			if (fromMenu)
 			{
-				analytics.setSection(source);
+				analytics.setSubSection(Analytics.AnalyticsSubSection.menu);
 			}
 
 			analytics.send();
@@ -191,5 +191,5 @@ jn.define('call/callList/analyticsController', (require, exports, module) => {
 		}
 	}
 
-	module.exports = { CallListAnalyticsController, getCallType };
+	module.exports = { CallListAnalyticsController };
 });

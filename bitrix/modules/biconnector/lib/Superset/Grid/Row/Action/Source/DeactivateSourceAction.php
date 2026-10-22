@@ -2,14 +2,13 @@
 
 namespace Bitrix\BIConnector\Superset\Grid\Row\Action\Source;
 
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
 use CUtil;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-
-final class DeactivateSourceAction extends FormatMenuAction
+final class DeactivateSourceAction extends BaseAction
 {
 
 	public static function getId(): ?string
@@ -29,18 +28,14 @@ final class DeactivateSourceAction extends FormatMenuAction
 
 	public function getControl(array $rawFields): ?array
 	{
-		$id = (int)($rawFields['ID'] ?? 0);
-		$moduleId = CUtil::JSEscape(($rawFields['MODULE'] ?? ''));
+		$id = (int)$rawFields['ID'];
+		$moduleId = CUtil::JSEscape($rawFields['MODULE']);
 
-		if (($rawFields['ACTIVE'] ?? '') === 'Y')
+		if ($rawFields['ACTIVE'] === 'Y')
 		{
 			$this->onclick = "BX.BIConnector.ExternalSourceManager.Instance.changeActivitySource({$id}, '{$moduleId}')";
 
-			$result = parent::getControl($rawFields);
-
-			$result['html'] = $this->getMenuItem('--stop-l');
-
-			return $result;
+			return parent::getControl($rawFields);
 		}
 
 		return null;

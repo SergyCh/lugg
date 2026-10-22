@@ -10,19 +10,18 @@ import {
 	ButtonPanel,
 	TextareaInput,
 	CreateChatHeading,
-	FieldRow,
 	RightsSection,
+	AppearanceSection,
 	PrivacySection,
-	ChatMemberDiffManager,
 } from 'im.v2.component.content.chat-forms.elements';
 import { EmptyAvatarType } from 'im.v2.component.elements.avatar';
-import { PopupType, ChatType, EventType, SidebarDetailBlock, type UserRole, type ChatTypeItem, type SelectorEntityItem } from 'im.v2.const';
+import { PopupType, ChatType, EventType, SidebarDetailBlock, type UserRole, type ChatTypeItem } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { showExitUpdateChatConfirm } from 'im.v2.lib.confirm';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { type ImModelChat } from 'im.v2.model';
 import { ChatService } from 'im.v2.provider.service.chat';
 
+import { ChatMemberDiffManager } from '../../classes/chat-member-diff-manager';
 import { getCollapsedUsersElement, type TagSelectorElement } from '../../helpers/get-collapsed-users-element';
 
 type UserRoleItem = $Keys<typeof UserRole>;
@@ -35,11 +34,11 @@ export const ChannelUpdating = {
 		ChatAvatar,
 		ChatMembersSelector,
 		RightsSection,
+		AppearanceSection,
 		PrivacySection,
 		ButtonPanel,
 		TextareaInput,
 		CreateChatHeading,
-		FieldRow,
 	},
 	props: {
 		dialogId: {
@@ -76,18 +75,6 @@ export const ChannelUpdating = {
 	{
 		ChatType: () => ChatType,
 		EmptyAvatarType: () => EmptyAvatarType,
-		isAirDesignEnabled(): boolean
-		{
-			return FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
-		},
-		descriptionLabel(): string
-		{
-			return this.loc('IM_CREATE_CHANNEL_DESCRIPTION_TITLE');
-		},
-		descriptionPlaceholder(): string
-		{
-			return this.loc('IM_CREATE_CHANNEL_DESCRIPTION_PLACEHOLDER_V3');
-		},
 		dialog(): ImModelChat
 		{
 			return this.$store.getters['chats/get'](this.dialogId, true);
@@ -130,7 +117,7 @@ export const ChannelUpdating = {
 	},
 	methods:
 	{
-		onMembersChange(currentTags: SelectorEntityItem[])
+		onMembersChange(currentTags: [string, number | string][])
 		{
 			this.chatMembers = currentTags;
 		},
@@ -146,9 +133,21 @@ export const ChannelUpdating = {
 		{
 			this.settings.description = description;
 		},
-		onRightChange({ name, value }: { name: string, value: UserRoleItem })
+		onManageUsersAddChange(newValue: UserRoleItem)
 		{
-			this.rights[name] = value;
+			this.rights.manageUsersAdd = newValue;
+		},
+		onManageUsersDeleteChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUsersDelete = newValue;
+		},
+		onManageUiChange(newValue: UserRoleItem)
+		{
+			this.rights.manageUi = newValue;
+		},
+		onManageMessagesChange(newValue: UserRoleItem)
+		{
+			this.rights.manageMessages = newValue;
 		},
 		onChatTypeChange(isAvailableInSearch: boolean)
 		{
@@ -265,14 +264,8 @@ export const ChannelUpdating = {
 			return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
 		},
 	},
-	// In the air branch the caption of the description belongs to FieldRow, so the heading above
-	// the field is gone and the same text names the control through ariaLabel.
 	template: `
-		<div
-			class="bx-im-content-chat-forms__content --channel"
-			data-testid="im-chat-form-update-channel"
-			@scroll="onScroll"
-		>
+		<div class="bx-im-content-chat-forms__content --channel" @scroll="onScroll">
 			<div v-if="isLoading" class="bx-im-content-chat-forms__skeleton"></div>
 			<template v-else>
 				<div class="bx-im-content-chat-forms__header">
@@ -285,20 +278,11 @@ export const ChannelUpdating = {
 					/>
 					<TitleInput v-model="chatTitle" :placeholder="loc('IM_CREATE_CHANNEL_TITLE_PLACEHOLDER_V2')" />
 				</div>
-				<CreateChatHeading v-if="!isAirDesignEnabled" :text="descriptionLabel" />
+				<CreateChatHeading :text="loc('IM_CREATE_CHANNEL_DESCRIPTION_TITLE')" />
 				<div class="bx-im-content-chat-forms__description_container">
-					<FieldRow v-if="isAirDesignEnabled" name="description" :label="descriptionLabel">
-						<TextareaInput
-							:ariaLabel="descriptionLabel"
-							:value="settings.description"
-							:placeholder="descriptionPlaceholder"
-							@input="onDescriptionChange"
-						/>
-					</FieldRow>
 					<TextareaInput
-						v-else
 						:value="settings.description"
-						:placeholder="descriptionPlaceholder"
+						:placeholder="loc('IM_CREATE_CHANNEL_DESCRIPTION_PLACEHOLDER_V3')"
 						:border="false"
 						@input="onDescriptionChange"
 					/>
@@ -329,7 +313,10 @@ export const ChannelUpdating = {
 					:manageMessages="rights.manageMessages"
 					@ownerChange="onOwnerChange"
 					@managersChange="onManagersChange"
-					@rightChange="onRightChange"
+					@manageUsersAddChange="onManageUsersAddChange"
+					@manageUsersDeleteChange="onManageUsersDeleteChange"
+					@manageUiChange="onManageUiChange"
+					@manageMessagesChange="onManageMessagesChange"
 				/>
 			</template>
 		</div>

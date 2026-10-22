@@ -4,25 +4,21 @@ declare(strict_types = 1);
 
 namespace Bitrix\Intranet\Internal\Integration\Security;
 
-use Bitrix\Intranet\Internal\Repository\MandatoryOtpAuditRepository;
 use Bitrix\Intranet\Repository\UserRepository;
 use Bitrix\Main\Analytics\AnalyticsEvent;
 use Bitrix\Main\ArgumentOutOfRangeException;
 use Bitrix\Main\ArgumentTypeException;
-use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Loader;
 use Bitrix\Main\LoaderException;
 use Bitrix\Main\SystemException;
 use Bitrix\Security\Mfa\Otp;
 use Bitrix\Security\Mfa\OtpType;
-use Bitrix\Bitrix24;
 
 class OtpSettings
 {
 	/** @var array<int, PersonalOtp> */
 	private static array $userOtpData = [];
 	private bool $isAvailable;
-	private MandatoryOtpAuditRepository $mandatoryOtpAuditRepository;
 
 	/**
 	 * @throws LoaderException
@@ -30,7 +26,6 @@ class OtpSettings
 	public function __construct()
 	{
 		$this->isAvailable = Loader::includeModule('security');
-		$this->mandatoryOtpAuditRepository = new MandatoryOtpAuditRepository();
 	}
 
 	public function isAvailable(): bool
@@ -159,18 +154,15 @@ class OtpSettings
 			return;
 		}
 
-		$wasMandatory = $this->isMandatoryUsing();
-
-		Otp::setMandatoryUsing($isMandatory);
-
 		if (Loader::includeModule('bitrix24'))
 		{
+			$otpRights = $this->getMandatoryRights();
+			$employeeGroup = 'G' . \CBitrix24::getEmployeeGroupId();
+			$adminGroup = 'G1';
+
 			if ($isMandatory)
 			{
-				$otpRights = $this->getMandatoryRights();
-				$employeeGroup = 'G' . \CBitrix24::getEmployeeGroupId();
-				$adminGroup = 'G1';
-
+				Otp::setMandatoryUsing();
 				if (!in_array($adminGroup, $otpRights, true))
 				{
 					$otpRights[] = $adminGroup;
@@ -180,44 +172,27 @@ class OtpSettings
 				{
 					$otpRights[] = $employeeGroup;
 				}
-
-				Otp::setMandatoryRights($otpRights);
-			}
-
-			$event = $isMandatory ? '2fa_on_portal' : '2fa_off_portal';
-			$analyticEvent = new AnalyticsEvent($event, 'user_settings', 'security');
-			$analyticEvent->send();
-
-			if ($isMandatory)
-			{
-				(new Bitrix24\Public\Command\Otp\EnableNotificationsCommand())->run();
 			}
 			else
 			{
-				(new Bitrix24\Public\Command\Otp\DisableNotificationsCommand())->run();
+				foreach ($otpRights as $key => $group)
+				{
+					if ($group === $adminGroup || $group === $employeeGroup)
+					{
+						unset($otpRights[$key]);
+					}
+				}
 			}
+
+			Otp::setMandatoryRights($otpRights);
+			$event = $isMandatory ? '2fa_on_portal' : '2fa_off_portal';
+			$analyticEvent = new AnalyticsEvent($event, 'user_settings', 'security');
+			$analyticEvent->send();
 		}
-
-		$this->saveMandatoryChangeTrace($wasMandatory);
-	}
-
-	private function saveMandatoryChangeTrace(bool $wasMandatory): void
-	{
-		$isMandatoryNow = $this->isMandatoryUsing();
-
-		if ($isMandatoryNow === $wasMandatory)
+		else
 		{
-			return;
+			Otp::setMandatoryUsing($isMandatory);
 		}
-
-		if ($isMandatoryNow)
-		{
-			$this->mandatoryOtpAuditRepository->clearDisabling();
-
-			return;
-		}
-
-		$this->mandatoryOtpAuditRepository->saveDisabling((int)CurrentUser::get()->getId(), time());
 	}
 
 	/**

@@ -11,7 +11,6 @@ use Bitrix\Main\Web\HttpClient;
 use Bitrix\Main\Web\Uri;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Application;
-use Bitrix\Main\IO;
 
 class File
 {
@@ -734,48 +733,48 @@ class File
 
 		$fastDownload = (\COption::GetOptionString('main', 'bx_fast_download', 'N') == 'Y');
 
-		$attachmentName = "";
-		$contentType = (array_key_exists("type", $fileData) && !empty($fileData["type"]) ? $fileData["type"] : "");
-		$cacheTime = 10800;
+		$attachment_name = "";
+		$content_type = (array_key_exists("type", $fileData) && !empty($fileData["type"]) ? $fileData["type"] : "");
+		$cache_time = 10800;
 		$fromClouds = false;
 		$filetime = 0;
 
 		if(is_array($options))
 		{
 			if(isset($options["content_type"]))
-				$contentType = $options["content_type"];
+				$content_type = $options["content_type"];
 			if(isset($options["specialchars"]))
 				$specialchars = $options["specialchars"];
 			if(isset($options["force_download"]))
-				$forceDownload = $options["force_download"];
+				$force_download = $options["force_download"];
 			if(isset($options["cache_time"]))
-				$cacheTime = intval($options["cache_time"]);
+				$cache_time = intval($options["cache_time"]);
 			if(isset($options["attachment_name"]))
-				$attachmentName = $options["attachment_name"];
+				$attachment_name = $options["attachment_name"];
 		}
 
-		if($cacheTime < 0)
-			$cacheTime = 0;
+		if($cache_time < 0)
+			$cache_time = 0;
 
 		$name = str_replace(array("\n", "\r"), '', $fileData["name"]);
 
-		if ($attachmentName)
-			$attachmentName = str_replace(array("\n", "\r"), '', $attachmentName);
+		if ($attachment_name)
+			$attachment_name = str_replace(array("\n", "\r"), '', $attachment_name);
 		else
-			$attachmentName = $name;
+			$attachment_name = $name;
 
-		$contentType = Web\MimeType::normalize($contentType);
+		$content_type = Web\MimeType::normalize($content_type);
 
 		$src = null;
 		$file = null;
 		if (mb_strpos($fileData["tmp_name"], \CTempFile::GetAbsoluteRoot()) === 0)
 		{
-			$file = new IO\File($fileData["tmp_name"]);
+			$file = new \Bitrix\Main\IO\File($fileData["tmp_name"]);
 			try
 			{
-				$src = $file->open(IO\FileStreamOpenMode::READ);
+				$src = $file->open(\Bitrix\Main\IO\FileStreamOpenMode::READ);
 			}
-			catch (IO\IoException)
+			catch(\Bitrix\Main\IO\IoException $e)
 			{
 				return false;
 			}
@@ -788,7 +787,7 @@ class File
 
 		$APPLICATION->RestartBuffer();
 
-		$curPos = 0;
+		$cur_pos = 0;
 		$filesize = $fileData["size"];
 		$size = $filesize-1;
 		$server = Application::getInstance()->getContext()->getServer();
@@ -799,15 +798,15 @@ class File
 			$p = mb_strpos($bytes, "-");
 			if($p !== false)
 			{
-				$curPos = floatval(mb_substr($bytes, 0, $p));
+				$cur_pos = floatval(mb_substr($bytes, 0, $p));
 				$size = floatval(mb_substr($bytes, $p + 1));
 				if ($size <= 0)
 				{
 					$size = $filesize - 1;
 				}
-				if ($curPos > $size)
+				if ($cur_pos > $size)
 				{
-					$curPos = 0;
+					$cur_pos = 0;
 					$size = $filesize - 1;
 				}
 			}
@@ -817,8 +816,8 @@ class File
 		{
 			\CHTTP::SetStatus("200 OK");
 			header("Accept-Ranges: bytes");
-			header("Content-Type: ".$contentType);
-			header("Content-Length: ".($size-$curPos+1));
+			header("Content-Type: ".$content_type);
+			header("Content-Length: ".($size-$cur_pos+1));
 
 			if($filetime > 0)
 				header("Last-Modified: ".date("r", $filetime));
@@ -826,14 +825,14 @@ class File
 		else
 		{
 			$lastModified = '';
-			if($cacheTime > 0)
+			if($cache_time > 0)
 			{
 				//Handle ETag
 				$ETag = md5($fileData["tmp_name"].$filesize.$filetime);
 				if ($server->get("HTTP_IF_NONE_MATCH") === $ETag)
 				{
 					\CHTTP::SetStatus("304 Not Modified");
-					header("Cache-Control: private, max-age=".$cacheTime.", pre-check=".$cacheTime);
+					header("Cache-Control: private, max-age=".$cache_time.", pre-check=".$cache_time);
 					die();
 				}
 				header("ETag: ".$ETag);
@@ -845,14 +844,14 @@ class File
 					if ($server->get("HTTP_IF_NONE_MATCH") === $lastModified)
 					{
 						\CHTTP::SetStatus("304 Not Modified");
-						header("Cache-Control: private, max-age=".$cacheTime.", pre-check=".$cacheTime);
+						header("Cache-Control: private, max-age=".$cache_time.", pre-check=".$cache_time);
 						die();
 					}
 				}
 			}
 
-			$utfName = Uri::urnEncode($attachmentName);
-			$translitName = \CUtil::translit($attachmentName, LANGUAGE_ID, array(
+			$utfName = Uri::urnEncode($attachment_name, "UTF-8");
+			$translitName = \CUtil::translit($attachment_name, LANGUAGE_ID, array(
 				"max_len" => 1024,
 				"safe_chars" => ".",
 				"replace_space" => '-',
@@ -864,24 +863,24 @@ class File
 			if(ini_get('zlib.output_compression'))
 				ini_set('zlib.output_compression', 'Off');
 
-			if($curPos > 0)
+			if($cur_pos > 0)
 				\CHTTP::SetStatus("206 Partial Content");
 			else
 				\CHTTP::SetStatus("200 OK");
 
-			header("Content-Type: ".$contentType);
+			header("Content-Type: ".$content_type);
 			header("Content-Disposition: attachment; filename=\"".$translitName."\"; filename*=utf-8''".$utfName);
 			header("Content-Transfer-Encoding: binary");
-			header("Content-Length: ".($size-$curPos+1));
+			header("Content-Length: ".($size-$cur_pos+1));
 			if(is_resource($src))
 			{
 				header("Accept-Ranges: bytes");
-				header("Content-Range: bytes ".$curPos."-".$size."/".$filesize);
+				header("Content-Range: bytes ".$cur_pos."-".$size."/".$filesize);
 			}
 
-			if($cacheTime > 0)
+			if($cache_time > 0)
 			{
-				header("Cache-Control: private, max-age=".$cacheTime.", pre-check=".$cacheTime);
+				header("Cache-Control: private, max-age=".$cache_time.", pre-check=".$cache_time);
 				if($filetime > 0)
 					header('Last-Modified: '.$lastModified);
 			}
@@ -910,25 +909,25 @@ class File
 			else if ($src)
 			{
 				session_write_close();
-				$file->seek($curPos);
-				while(!feof($src) && ($curPos <= $size))
+				$file->seek($cur_pos);
+				while(!feof($src) && ($cur_pos <= $size))
 				{
 					$bufsize = 131072; //128K
-					if($curPos + $bufsize > $size)
-						$bufsize = $size - $curPos + 1;
-					$curPos += $bufsize;
+					if($cur_pos + $bufsize > $size)
+						$bufsize = $size - $cur_pos + 1;
+					$cur_pos += $bufsize;
 					echo fread($src, $bufsize);
 				}
 				$file->close();
 			}
 			else
 			{
-				$src = new HttpClient();
+				$src = new \Bitrix\Main\Web\HttpClient();
 				$fp = fopen("php://output", "wb");
 				$src->setOutputStream($fp);
 				$src->get($fileData["tmp_name"]);
 			}
 		}
 		\CMain::FinalActions();
-	}
-}
+		die();
+	}}

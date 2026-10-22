@@ -10,6 +10,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		[im_v2_const.ActionByRole.setReaction]: im_v2_const.UserRole.member,
 		[im_v2_const.ActionByRole.openMessageMenu]: im_v2_const.UserRole.member,
 		[im_v2_const.ActionByRole.openAvatarMenu]: im_v2_const.UserRole.member,
+		[im_v2_const.ActionByRole.openSidebarMenu]: im_v2_const.UserRole.member,
 		[im_v2_const.ActionByRole.subscribeToComments]: im_v2_const.UserRole.member,
 		[im_v2_const.ActionByRole.openComments]: im_v2_const.UserRole.guest,
 		[im_v2_const.ActionByRole.openSidebar]: im_v2_const.UserRole.guest
@@ -38,11 +39,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			} = im_v2_application_core.Core.getApplicationData();
 			im_v2_lib_logger.Logger.warn('PermissionManager: permission from server', permissions);
 			this.#init(permissions);
-		}
-		canManageUsersAdd(dialogId) {
-			const canPerformActionByRole = this.canPerformActionByRole(im_v2_const.ActionByRole.extend, dialogId);
-			const canPerformActionByUserType = this.canPerformActionByUserType(im_v2_const.ActionByUserType.extend);
-			return canPerformActionByRole && canPerformActionByUserType;
 		}
 		canPerformActionByRole(actionType, dialogId) {
 			return this.#canPerformActionByRole(actionType, dialogId) && this.#canPerformActionByChatType(actionType, dialogId) && this.#canPerformActionByChatSettings(actionType, dialogId);
@@ -123,7 +119,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			let minimalRoleForGroup = chatPermissions[actionGroup];
 			if (!minimalRoleForGroup) {
-				minimalRoleForGroup = im_v2_const.UserRole.none;
+				minimalRoleForGroup = im_v2_const.UserRole.member;
 			}
 			return this.#checkMinimalRole(minimalRoleForGroup, userRole);
 		}

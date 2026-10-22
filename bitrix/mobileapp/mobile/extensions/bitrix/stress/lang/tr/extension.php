@@ -1,0 +1,39 @@
+<?php
+$MESS["DESC_LOADING"] = "Yükleniyor...";
+$MESS["STRESS_GREEN_1"] = "Mükemmel çalışma stresi dengesi";
+$MESS["STRESS_GREEN_2"] = "Meşgul, üretken, mutlu";
+$MESS["STRESS_GREEN_3"] = "Ben iyiyim Siz de öyle.";
+$MESS["STRESS_GREEN_4"] = "Her şey yolunda";
+$MESS["STRESS_GREEN_5"] = "İyi gidiyor!";
+$MESS["STRESS_HINT_ACCESS"] = "Stres seviyenizi diğer kullanıcılardan gizleyebilirsiniz";
+$MESS["STRESS_MENU_ACCESS_ACCEPT"] = "Profilde göster";
+$MESS["STRESS_MENU_ACCESS_DENIED"] = "Profilde gösterme";
+$MESS["STRESS_MENU_SHOW_IN_PROFILE"] = "Profilde göster";
+$MESS["STRESS_RED_1"] = "Dostum, biraz sakin olmalısın";
+$MESS["STRESS_RED_2"] = "Kırılma sınırına yakın";
+$MESS["STRESS_RED_3"] = "Çok fazla stresli!";
+$MESS["STRESS_RED_4"] = "Bana dokunmazsanız iyi olur";
+$MESS["STRESS_RED_5"] = "Ara vermeye ihtiyacın var. Kesinlikle.";
+$MESS["STRESS_SAVING_DONE"] = "Tamamlandı";
+$MESS["STRESS_SAVING_RESULT"] = "Kaydediliyor...";
+$MESS["STRESS_SHARE_ALERT_GOTIT"] = "Anladım!";
+$MESS["STRESS_SHARE_ALERT_TITLE"] = "Bu özellik henüz kullanılamıyor";
+$MESS["STRESS_SHARE_CANCEL"] = "İptal";
+$MESS["STRESS_SHARE_COMING_SOON"] = "Yakında sonuçlarınızı paylaşabileceksiniz!";
+$MESS["STRESS_SHARE_NEWS"] = "Akış";
+$MESS["STRESS_SHARE_POST_MESSAGE"] = "İşte stres seviyem
+";
+$MESS["STRESS_SHARE_POST_TITLE"] = "Stres seviyem!";
+$MESS["STRESS_SHARING_FAILED"] = "Kahretsin! Bir şeyler yanlış gitti.
+Sonuçlar paylaşılamadı.";
+$MESS["STRESS_SHARING_RESULT"] = "Sonuçlar paylaşılıyor...";
+$MESS["STRESS_UNKNOWN_1"] = "Çok mu çalışıyorsunuz yoksa çalışmakta mı zorlanıyorsunuz?";
+$MESS["STRESS_UNKNOWN_2"] = "Endişelenme, mutlu ol";
+$MESS["STRESS_UNKNOWN_3"] = "Stressiz günler sona erdi";
+$MESS["STRESS_UNKNOWN_4"] = "Benim sorunum değil";
+$MESS["STRESS_UNKNOWN_5"] = "Stres hassasiyeti";
+$MESS["STRESS_YELLOW_1"] = "Muhtemelen bunun üstesinden gelebilirim.";
+$MESS["STRESS_YELLOW_2"] = "Bir mola alın";
+$MESS["STRESS_YELLOW_3"] = "Haftasonu ne zaman?";
+$MESS["STRESS_YELLOW_4"] = "İleriye dönük olası sorunlar";
+$MESS["STRESS_YELLOW_5"] = "Çok mu bunaldın?";

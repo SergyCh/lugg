@@ -2,7 +2,6 @@
 namespace Bitrix\Mail\MessageView;
 
 use Bitrix\Main;
-use Bitrix\Mail\Helper\Message;
 use Bitrix\Mail\Internals\MailContactTable;
 
 class AvatarManager
@@ -16,13 +15,13 @@ class AvatarManager
 
 	public static function getAvatarKeyByString($string): ?string
 	{
-		foreach (Message::parseAddressList($string) as $candidate)
+		$parts = explode(",", $string);
+		$firstContact = trim($parts[0]);
+
+		$address = new Main\Mail\Address($firstContact);
+		if ($address->validate())
 		{
-			$address = new Main\Mail\Address($candidate);
-			if ($address->validate())
-			{
-				return $address->getEmail();
-			}
+			return $address->getEmail();
 		}
 
 		return null;
@@ -58,7 +57,7 @@ class AvatarManager
 		{
 			if (!empty($mailContacts[$email]))
 			{
-				if ((!$data['name'] || strcasecmp($data['name'], $data['email']) === 0) &&
+				if ((!$data['name'] || $data['name'] === $data['email']) &&
 					($mailContacts[$email]['NAME'] && $mailContacts[$email]['NAME'] !== $mailContacts[$email]['EMAIL']))
 				{
 					$mailsNames[$email]['name'] = $mailContacts[$email]['NAME'];
@@ -114,7 +113,7 @@ class AvatarManager
 			}
 			$newName = $data['name'];
 			$oldName = $bestNames[$data['email']];
-			if (!$oldName || strcasecmp($oldName, $data['email']) === 0)
+			if (!$oldName || $oldName == $data['email'])
 			{
 				$bestNames[$data['email']] = $newName;
 				$results[$data['email']] = [
@@ -133,16 +132,19 @@ class AvatarManager
 
 		if ($parsedListOfEmails)
 		{
-			foreach (Message::parseAddressList($parsedListOfEmails) as $mailCopy)
+			foreach (\Bitrix\Mail\Helper\Message::parseAddressList($parsedListOfEmails) as $mailCopy)
 			{
-				$address = new Main\Mail\Address(trim($mailCopy));
-				if ($address->validate())
+				$avatarKey = static::getAvatarKeyByString($mailCopy);
+				if ($avatarKey)
 				{
-					$name = \Bitrix\Mail\Message::stripQuotes($address->getName());
-					$emailNames[] = [
-						'email' => $address->getEmail(),
-						'name' => $name ?: $address->getEmail(),
-					];
+					$address = new Main\Mail\Address($avatarKey);
+					if ($address->validate())
+					{
+						$emailNames[] = [
+							'email' => $address->getEmail(),
+							'name' => $address->getName() ?: $address->getEmail(),
+						];
+					}
 				}
 			}
 		}

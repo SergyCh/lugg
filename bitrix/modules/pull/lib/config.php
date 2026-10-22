@@ -5,7 +5,7 @@ use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Security\Random;
 use Bitrix\Pull\SharedServer\Client;
-use Bitrix\Main\Web\Uri;
+
 
 class Config
 {
@@ -212,7 +212,7 @@ class Config
 			$params["CHANNEL_ID"] = $channelId;
 		}
 
-		return (string)(new Uri($result))->addParams($params);
+		return \CHTTP::urlAddParams($result, $params);
 	}
 
 	public static function getJsonRpcUrl()
@@ -228,7 +228,7 @@ class Config
 			$result = \CPullOptions::GetJsonRpcUrl();
 		}
 
-		return (string)(new Uri($result))->addParams($params);
+		return \CHTTP::urlAddParams($result, $params);
 	}
 
 	public static function getHostname(): string

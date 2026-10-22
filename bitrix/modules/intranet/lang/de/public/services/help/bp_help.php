@@ -44,7 +44,7 @@ $MESS["SERVICES_INFO"] = "<div> Inhalt:
   <p>Im Intranet-Paket sind standardmäßig drei Status enthalten, die für einfachste Algorithmen des Workflows ausreichen. Für reale, kompliziertere
   Arbeitsabläufe, die bei konkreten Projekten verwendet werden können, müssen jedoch weitere zusätzliche Status hinzugefügt werden. Diese weiteren
   Status kann entweder Portaladministrator, oder auch Mitarbeiter mit entsprechenden Zugriffsberechtigungen erstellen.</p>
- <img border='1' title='Documents and statuses' alt='Documents and statuses' src='#SITE#images/de/bp/1.webp' />
+ <img border='1' title='Documents and statuses' alt='Documents and statuses' src='#SITE#images/de/bp/1.png' />
   <p>Das <b>Workflow</b>-Modul ermöglicht es Ihnen, Mitarbeiter zu bestimmen, die für Statusänderungen verantwortlich, oder die zur Bearbeitung von
   Dokumenten mit einem bestimmten Status berechtigt sind. Auch können mit diesem Modul Kopien des Dokumentes in Abhängigkeit von bestimmten
   Moduleinstellungen aufbewahrt werden. Einstellungen dazu erfolgen jedoch nur durch den Portaladministrator.</p>
@@ -96,7 +96,7 @@ $MESS["SERVICES_INFO"] = "<div> Inhalt:
   Erstellung, Genehmigung und Veröffentlichung eines Textdokumentes). Ein solcher Prozessalgorithmus besteht aus einigen Aktionen verschiedenen
   Typs, die zwischen dem Anfangs- und Endpunkt des Prozesses liegen.</p>
 
-  <p><img border='1' alt='Example: simple linear process' title='Example: simple linear process' src='#SITE#images/de/bp/2.webp' /></p>
+  <p><img border='1' alt='Example: simple linear process' title='Example: simple linear process' src='#SITE#images/de/bp/2.png' /></p>
 
   <h2>Geschäftsprozess mit Status</h2>
 
@@ -109,7 +109,7 @@ $MESS["SERVICES_INFO"] = "<div> Inhalt:
   <p>Eine solche Vorlage zu erstellen ist schwieriger als die Erstellung einer sequentiellen, aber die Vorlage für Workflows mit
   Status bietet zahlreiche Möglichkeiten für Automatisierungen in der Informationsverarbeitung. Der Prozessalgorithmus besteht aus einigen Status,
   welche bestimmte Aktionen und Bedingungen zum Statuswechsel beinhalten.</p>
- <img border='1' alt='Example: process with statuses' title='Example: process with statuses' src='#SITE#images/de/bp/3.webp' />
+ <img border='1' alt='Example: process with statuses' title='Example: process with statuses' src='#SITE#images/de/bp/3.png' />
   <p>Jede Aktion innerhalb des Status stellt in der Regel einen selbstständigen sequentiellen Prozess dar, welcher entsprechend dem jeweiligen Status
   der Informationsverarbeitung geplant wird. </p>
 
@@ -150,7 +150,7 @@ $MESS["SERVICES_INFO"] = "<div> Inhalt:
   <p>Dieser Prozess passt ideal für Situation, wenn Sie sicher gehen wollen, dass alle, die mit einem Dokument vertraut gemacht werden
   sollen, es auch wirklich gelesen haben.
   </p>
- <img border='1' src='#SITE#images/de/bp/11.webp' alt='Business processes page' title='Business processes page' />
+ <img border='1' src='#SITE#images/de/bp/11.png' alt='Business processes page' title='Business processes page' />
 <p>Auf dieser Seite können bereits existierende Geschäftsprozesse geändert, sowie neue Geschäftsprozesse erstellt werden.</p>
 
   <h1><a name='work'></a>Erstellung von Geschäftsprozessen</h1>
@@ -164,14 +164,14 @@ $MESS["SERVICES_INFO"] = "<div> Inhalt:
 
   <p>Wenn ein Geschäftsprozess erstellt wird, müssen zuerst seine Parameter definiert werden. Die Prozessparameter sind Daten, welche bei
   jedem Befehl oder in jeder Aktion benutzt werden können. Im nächsten Schritt erfolgen dann die Erstellung selbst sowie die Einstellung des Geschäftsprozesses.</p>
- <img border='1' title='Setting process parameters' alt='Setting process parameters' src='#SITE#images/de/bp/6.webp' />
+ <img border='1' title='Setting process parameters' alt='Setting process parameters' src='#SITE#images/de/bp/6.png' />
 
   <h2>Erstellung eines Geschäftsprozesses mit Status</h2>
 
   <p>Bei der Erstellung eines Geschäftsprozesses mit Status müssen zuerst die benötigten Status erstellt sowie derer Parameter
   definiert werden. Danach werden die verschiedenen Befehlstypen für diesen Status vorgegeben. Dabei stellt jeder einzelne Befehl einen
   einzelnen sequentiellen Prozess dar.</p>
-   <img border='1' src='#SITE#images/de/bp/7.webp' alt='Assigning actions in statuses' title='Assigning actions in statuses' />
+   <img border='1' src='#SITE#images/de/bp/7.png' alt='Assigning actions in statuses' title='Assigning actions in statuses' />
 
   <h2>Erstellung eines sequentiellen Prozesses</h2>
 
@@ -181,7 +181,7 @@ $MESS["SERVICES_INFO"] = "<div> Inhalt:
   <p>Das Hinzufügen der einzelnen Aktionen erfolgt im visuellen Konstruktor mit Hilfe der allen bekannten und verständlichen Technik
   des <b>Drag&Drops</b>. Danach erfolgt die Parametereinstellung. Jedes Dialogfenster bei der Parametereinstellung hat sein eigenes Layout,
   abhängig vom Aktionstyp.</p>
- <img border='1' title='Adding actions in the visual editor' alt='Adding actions in the visual editor' src='#SITE#images/de/bp/8.webp' /><br /><br />
+ <img border='1' title='Adding actions in the visual editor' alt='Adding actions in the visual editor' src='#SITE#images/de/bp/8.png' /><br /><br />
   <h1><a name='perfomance'></a>Initiierung und Ausführung eines Geschäftsprozesses</h1>
 
   <p>Ein Geschäftsprozess kann sowohl manuell als auch automatisch initiiert werden, abhängig von seinen Einstellungen. Die Initiierungsart
@@ -190,10 +190,10 @@ $MESS["SERVICES_INFO"] = "<div> Inhalt:
 
   <p>Um einen Geschäftsprozess für ein bestimmtes Dokument zu initiieren, wählen Sie in der Aktionsliste des Dokumentes <b>Neuer
   Geschäftsprozess</b> und dann in der Auswahlliste den benötigten Geschäftsprozess aus.</p>
- <img border='1' src='#SITE#images/de/bp/5.webp' alt='Launching a business process for a document' title='Launching a business process for a document' />
+ <img border='1' src='#SITE#images/de/bp/5.png' alt='Launching a business process for a document' title='Launching a business process for a document' />
   <p>Jetzt müssen Sie in dem erschienenen Formular bestimmte Felder ausfüllen (diese werden für jeden Prozesstyp unterschiedlich sein). Anschließend
   klicken Sie auf <b>Start</b>.</p>
- <img border='1' title='Setting up a business process' alt='Setting up a business process' src='#SITE#images/de/bp/9.webp' />
+ <img border='1' title='Setting up a business process' alt='Setting up a business process' src='#SITE#images/de/bp/9.png' />
   <p>Sieht der Geschäftsprozess Benachrichtigungen vor, so wird der entsprechende Mitarbeiter genau dann benachrichtigt,
   wenn der Geschäftsprozess sich auf einer Ausführungsstufe befindet, in welche dieser Mitarbeiter involviert ist.
   Um sich durch einen Geschäftsprozess anfallende Aufgaben anzuschauen und diese zu erledigen, öffnen Sie die Registerkarte

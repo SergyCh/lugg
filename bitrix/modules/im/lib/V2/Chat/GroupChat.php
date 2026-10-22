@@ -75,7 +75,16 @@ class GroupChat extends Chat
 	{
 		if ($this->isOpen() && $this->canAccessWithoutMembership($userId))
 		{
-			return new Result();
+			if (!$this->hasParent())
+			{
+				return new Result();
+			}
+
+			$parentAccess = $this->getParentChat()?->checkAccess($userId);
+			if ($parentAccess !== null && $parentAccess->isSuccess())
+			{
+				return new Result();
+			}
 		}
 
 		$result = new Result();
@@ -140,19 +149,18 @@ class GroupChat extends Chat
 		}
 
 		$addedUsers = $usersToInvite = $chat->getUserIds() ?? [];
-		$authorId = $chat->getAuthorId();
-		if ($authorId)
+		if ($chat->getAuthorId())
 		{
-			unset($usersToInvite[$authorId]);
+			$addedUsers[$chat->getAuthorId()] = $chat->getAuthorId();
+			unset($usersToInvite[$chat->getAuthorId()]);
 		}
 		$addUsersConfig = new AddUsersConfig($params['MANAGERS'] ?? [], false);
-
 		$chat->addUsersToRelation($addedUsers, $addUsersConfig);
 		$needToSendGreetingMessages = !$skipAddMessage && ($chat->needToSendGreetingMessages() || $forceSendGreetingMessages);
 		if ($needToSendGreetingMessages)
 		{
 			$chat->sendGreetingMessage($this->getContext()->getUserId());
-			$chat->sendBanner($this->getContext()->getUserId(), force: $forceSendGreetingMessages);
+			$chat->sendBanner($this->getContext()->getUserId());
 		}
 
 		if (!$skipAddMessage)
@@ -179,17 +187,11 @@ class GroupChat extends Chat
 	protected function onBeforeAdd(?Context $context = null): void
 	{
 		$userIds = $this->getUserIds() ?? [];
-		if ($this->hasParent() && $this->requiresParentMembership())
-		{
-			$this->addUsersToParentCascade($userIds, new AddUsersConfig(hideHistory: false));
-			$userIds = $this->getParentChat()->getRelationsByUserIds($userIds)->getUserIds();
-			$this->setUserIds($userIds);
-		}
-
 		$containsExtranet = UserCollection::hasUserByType($userIds, UserType::EXTRANET);
 		$this->setExtranet($containsExtranet)->setContext($context);
 		if (UserCollection::hasUserByType($userIds, UserType::COLLABER))
 		{
+			$this->getChatParams()->addParamByName(Params::CONTAINS_COLLABER, true, false);
 			$this->getChatParams()->addParamByName(Params::CONTAINS_COLLABER, true, false);
 		}
 		if (AIHelper::containsCopilotBot($this->usersIds))
@@ -537,7 +539,7 @@ class GroupChat extends Chat
 		]);
 	}
 
-	protected function sendBanner(?int $authorId = null, bool $force = false): void
+	protected function sendBanner(?int $authorId = null): void
 	{
 		if (!$authorId)
 		{

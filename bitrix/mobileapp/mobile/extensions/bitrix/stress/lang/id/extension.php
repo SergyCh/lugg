@@ -1,0 +1,39 @@
+<?php
+$MESS["DESC_LOADING"] = "Memuat...";
+$MESS["STRESS_GREEN_1"] = "Keseimbangan tekanan kerja yang sempurna";
+$MESS["STRESS_GREEN_2"] = "Sibuk, produktif, bahagia";
+$MESS["STRESS_GREEN_3"] = "Saya baik-baik saja. Begitu juga Anda.";
+$MESS["STRESS_GREEN_4"] = "Pekerjaan saya lancar";
+$MESS["STRESS_GREEN_5"] = "Bagus!";
+$MESS["STRESS_HINT_ACCESS"] = "Anda dapat menyembunyikan tingkat stres dari pengguna lain";
+$MESS["STRESS_MENU_ACCESS_ACCEPT"] = "Tampilkan di profil";
+$MESS["STRESS_MENU_ACCESS_DENIED"] = "Jangan tampilkan di profil";
+$MESS["STRESS_MENU_SHOW_IN_PROFILE"] = "Tampilkan di profil";
+$MESS["STRESS_RED_1"] = "Kawan, Anda harus tenang";
+$MESS["STRESS_RED_2"] = "Titik puncak di depan";
+$MESS["STRESS_RED_3"] = "Sangat tertekan!";
+$MESS["STRESS_RED_4"] = "Jangan usik saya dan segalanya akan baik-baik saja";
+$MESS["STRESS_RED_5"] = "Anda perlu istirahat. Benar.";
+$MESS["STRESS_SAVING_DONE"] = "Selesai";
+$MESS["STRESS_SAVING_RESULT"] = "Menyimpan...";
+$MESS["STRESS_SHARE_ALERT_GOTIT"] = "Mengerti!";
+$MESS["STRESS_SHARE_ALERT_TITLE"] = "Fitur ini belum tersedia";
+$MESS["STRESS_SHARE_CANCEL"] = "Batal";
+$MESS["STRESS_SHARE_COMING_SOON"] = "Segera Anda akan dapat membagikan hasil!";
+$MESS["STRESS_SHARE_NEWS"] = "Feed";
+$MESS["STRESS_SHARE_POST_MESSAGE"] = "Ini tingkat stres saya
+";
+$MESS["STRESS_SHARE_POST_TITLE"] = "Tingkat stres saya!";
+$MESS["STRESS_SHARING_FAILED"] = "Aduh! Terjadi kesalahan.
+Tidak dapat membagikan hasil.";
+$MESS["STRESS_SHARING_RESULT"] = "Membagikan hasil...";
+$MESS["STRESS_UNKNOWN_1"] = "Bekerja keras atau sulit bekerja?";
+$MESS["STRESS_UNKNOWN_2"] = "Jangan khawatir, bergembiralah";
+$MESS["STRESS_UNKNOWN_3"] = "Kehidupan bebas stres - tercapai";
+$MESS["STRESS_UNKNOWN_4"] = "Bukan masalah saya";
+$MESS["STRESS_UNKNOWN_5"] = "Alergi terhadap stres";
+$MESS["STRESS_YELLOW_1"] = "Saya bisa menangani itu. Mungkin.";
+$MESS["STRESS_YELLOW_2"] = "Istirahat";
+$MESS["STRESS_YELLOW_3"] = "Kapan akhir pekan?";
+$MESS["STRESS_YELLOW_4"] = "Kemungkinan masalah di depan";
+$MESS["STRESS_YELLOW_5"] = "Terlalu banyak beban Anda?";

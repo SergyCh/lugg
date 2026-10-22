@@ -15,8 +15,8 @@ class SetStateHandler
 
 	}
 
-	public function __invoke(SetStateCommand $command): ?array
+	public function __invoke(SetStateCommand $command): void
 	{
-		return $this->stateService->set($command->state, $command->userId);
+		$this->stateService->set($command->state, $command->userId);
 	}
 }

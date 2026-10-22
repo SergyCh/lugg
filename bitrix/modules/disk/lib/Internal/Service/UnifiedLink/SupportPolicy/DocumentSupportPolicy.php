@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bitrix\Disk\Internal\Service\UnifiedLink\SupportPolicy;
@@ -8,7 +9,7 @@ use Bitrix\Disk\File;
 use Bitrix\Disk\Internal\Service\Document\DocumentViewPolicy;
 use Bitrix\Disk\Internal\Service\UnifiedLink\Configuration;
 
-class DocumentSupportPolicy extends FileSupportPolicy
+class DocumentSupportPolicy extends BaseSupportPolicy
 {
 	protected function passesSpecializedChecks(File $file): bool
 	{
@@ -16,7 +17,7 @@ class DocumentSupportPolicy extends FileSupportPolicy
 
 		if ($contentType === 'text/plain' || $file->getExtension() === 'txt')
 		{
-			return true;
+			return false;
 		}
 
 		$documentHandler = DocumentViewPolicy::getDefaultHandlerForView();

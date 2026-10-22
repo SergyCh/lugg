@@ -2,9 +2,10 @@
 
 namespace Bitrix\Intranet\User\Filter;
 
+use Bitrix\Intranet\Entity\Department;
+use Bitrix\Intranet\Service\ServiceContainer;
 use Bitrix\Intranet\User\Filter\Presets\FilterPresetManager;
 use Bitrix\Main\Filter\DataProvider;
-use Bitrix\Main\Filter\Field;
 use Bitrix\Main\Filter\Filter;
 use Bitrix\Main\UI\Filter\Options;
 use Bitrix\Main\PhoneNumber;
@@ -14,7 +15,6 @@ class UserFilter extends Filter
 	private Options $filterOptions;
 	private array $filterPresets;
 	private ?IntranetUserSettings $filterSettings = null;
-	private ?string $selectedDepartmentFilterValue = null;
 	protected $uiFilterServiceFields = [
 		'FIRED',
 		'ADMIN',
@@ -22,7 +22,6 @@ class UserFilter extends Filter
 		'VISITOR',
 		'INVITED',
 		'INTEGRATOR',
-		'SYSTEM_USER',
 		'TAGS',
 		'DEPARTMENT',
 		'GENDER',
@@ -37,7 +36,6 @@ class UserFilter extends Filter
 		'PHONE_APPS',
 		'DESKTOP_APPS',
 		'COLLABER',
-		'DEPARTMENT_FLAT',
 	];
 
 	public function __construct(
@@ -57,8 +55,8 @@ class UserFilter extends Filter
 
 		foreach ($defaultFilterIds as $fieldId)
 		{
-			$value = match ($fields[$fieldId]->getType()) {
-				'dest_selector', 'entity_selector' => false,
+			$value = match ($fields[$fieldId]) {
+				'dest_selector' => false,
 				default => '',
 			};
 			$defaultFieldsValues[$fieldId] = $value;
@@ -119,11 +117,6 @@ class UserFilter extends Filter
 		return $this->filterPresets;
 	}
 
-	public function getSelectedDepartmentFilterValue(): ?string
-	{
-		return $this->selectedDepartmentFilterValue;
-	}
-
 	public function removeServiceUiFilterFields(array &$filter): void
 	{
 		parent::removeServiceUiFilterFields($filter);
@@ -145,7 +138,6 @@ class UserFilter extends Filter
 				$this->filterOptions->getFilter()
 				+ $this->filterOptions->getFilterLogic($this->getFieldArrays())
 			;
-			$this->applyActivePresetVirtualFields($rawValue);
 		}
 
 		if (!empty($rawValue['FIND']))
@@ -158,81 +150,34 @@ class UserFilter extends Filter
 		}
 
 		$result = $rawValue;
-		$this->selectedDepartmentFilterValue = null;
 		$this->removeNotUiFilterFields($result);
 		$this->prepareListFilterParams($result);
 		$this->prepareFilterValue($result);
-		$this->storeSelectedDepartmentFilterValue($result);
 		$this->removeServiceUiFilterFields($result);
 		$this->addSearchFilter($result, $searchString);
 
-		return $result;
-	}
-
-	/**
-	 * Virtual preset fields are not declared as filter fields, so they never reach the saved filter settings.
-	 */
-	private function applyActivePresetVirtualFields(array &$rawValue): void
-	{
-		$currentPresetId = $this->filterOptions->getCurrentFilterId();
-
-		foreach ($this->filterPresets as $preset)
+		if (isset($result['=UF_DEPARTMENT']))
 		{
-			if ($preset->getId() !== $currentPresetId)
+			$selectedDepartment = ServiceContainer::getInstance()
+				->departmentRepository()
+				->getById((int)$result['=UF_DEPARTMENT']);
+
+			// filter by all sub departments, as it was in old user grid
+			if ($selectedDepartment)
 			{
-				continue;
+				$subDepartments = ServiceContainer::getInstance()
+					->departmentRepository()
+					->getAllTree($selectedDepartment);
+
+				if (!$subDepartments->empty())
+				{
+					$result['@UF_DEPARTMENT'] = $subDepartments->map(fn(Department $department) => $department->getId());
+					unset($result['=UF_DEPARTMENT']);
+				}
 			}
-
-			$rawValue += $this->getVirtualPresetFields($preset->getFilterFields());
-
-			return;
-		}
-	}
-
-	private function getVirtualPresetFields(array $presetFields): array
-	{
-		$declaredFieldIds = array_map(
-			static fn (Field $field): string => (string)$field->getId(),
-			$this->getFields()
-		);
-
-		$isVirtualField = fn (string $fieldId): bool => (
-			in_array($fieldId, $this->uiFilterServiceFields, true)
-			&& !in_array($fieldId, $declaredFieldIds, true)
-		);
-
-		return array_filter($presetFields, $isVirtualField, ARRAY_FILTER_USE_KEY);
-	}
-
-	private function storeSelectedDepartmentFilterValue(array $filter): void
-	{
-		if (
-			isset($filter['DEPARTMENT'])
-			&& is_scalar($filter['DEPARTMENT'])
-			&& $filter['DEPARTMENT'] !== ''
-		)
-		{
-			$this->selectedDepartmentFilterValue = (string)$filter['DEPARTMENT'];
-
-			return;
 		}
 
-		if (
-			!isset($filter['DEPARTMENT_FLAT'])
-			|| !is_scalar($filter['DEPARTMENT_FLAT'])
-			|| $filter['DEPARTMENT_FLAT'] === ''
-		)
-		{
-			return;
-		}
-
-		$selectedDepartmentFilterValue = (string)$filter['DEPARTMENT_FLAT'];
-		if (!str_ends_with($selectedDepartmentFilterValue, ':F'))
-		{
-			$selectedDepartmentFilterValue .= ':F';
-		}
-
-		$this->selectedDepartmentFilterValue = $selectedDepartmentFilterValue;
+		return $result;
 	}
 
 	private function addSearchFilter(&$result, string $searchString): void

@@ -4,7 +4,7 @@ import { type EventEmitter } from 'main.core.events';
 import { BIcon, Outline as OutlineIcons } from 'ui.icon-set.api.vue';
 
 import { BaseMenu } from 'im.v2.lib.menu';
-import { ChatType, EventType, TextareaTarget } from 'im.v2.const';
+import { ChatType, EventType } from 'im.v2.const';
 import { type ImModelChat } from 'im.v2.model';
 
 import { AddToChatDropdownMenu } from '../classes/add-to-chat-dropdown-menu';
@@ -20,11 +20,6 @@ const DropdownTitleByChatType = {
 export const AddToChatDropdown = {
 	name: 'AddToChatDropdown',
 	components: { BIcon },
-	inject: {
-		mentionInsertTarget: {
-			default: TextareaTarget.main,
-		},
-	},
 	props: {
 		userId: {
 			type: String,
@@ -76,7 +71,6 @@ export const AddToChatDropdown = {
 				dialogId: this.dialogId,
 				userId: this.userId,
 				searchQuery: this.searchQuery,
-				target: this.mentionInsertTarget,
 			};
 
 			this.contextMenuManager.openMenu(context, event.currentTarget);
@@ -104,12 +98,7 @@ export const AddToChatDropdown = {
 		},
 	},
 	template: `
-		<div
-			class="bx-im-mention-chat-add-dropdown__container"
-			data-testid="im-mention-add-to-chat-btn"
-			@mousedown.prevent
-			@click.stop="toggleMenu"
-		>
+		<div class="bx-im-mention-chat-add-dropdown__container" @mousedown.prevent @click.stop="toggleMenu">
 			<div class="bx-im-mention-chat-add-dropdown__separator"></div>
 			<div :title="title" class="bx-im-mention-chat-add-dropdown__title">{{ title }}</div>
 			<BIcon

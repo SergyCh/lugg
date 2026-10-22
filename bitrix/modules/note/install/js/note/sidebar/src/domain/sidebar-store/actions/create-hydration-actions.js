@@ -83,7 +83,6 @@ export class SidebarHydrationActions
 		this.#state.globalPermissions.canEditGlobalPermissions = normalized.canEditGlobalPermissions;
 		this.#state.globalPermissions.canImport = normalized.canImport;
 		this.#state.globalPermissions.canImportWiki = normalized.canImportWiki;
-		this.#state.globalPermissions.canImportLanding = normalized.canImportLanding;
 		this.#state.globalPermissions.hasManageableCollection = normalized.hasManageableCollection;
 	}
 
@@ -193,8 +192,6 @@ export class SidebarHydrationActions
 				: 0,
 			canEditCollection: Boolean(rawCollection.canEditCollection),
 			canManagePermissions: Boolean(rawCollection.canManagePermissions),
-			hasDescription: Boolean(rawCollection.hasDescription),
-			mainDocumentId: Number(rawCollection.mainDocumentId) || 0,
 		};
 	}
 
@@ -247,7 +244,6 @@ export class SidebarHydrationActions
 				canEditGlobalPermissions: false,
 				canImport: false,
 				canImportWiki: false,
-				canImportLanding: false,
 				hasManageableCollection: false,
 			};
 		}
@@ -257,7 +253,6 @@ export class SidebarHydrationActions
 			canEditGlobalPermissions: Boolean(rawPermissions.canEditGlobalPermissions),
 			canImport: Boolean(rawPermissions.canImport),
 			canImportWiki: Boolean(rawPermissions.canImportWiki),
-			canImportLanding: Boolean(rawPermissions.canImportLanding),
 			hasManageableCollection: Boolean(rawPermissions.hasManageableCollection),
 		};
 	}

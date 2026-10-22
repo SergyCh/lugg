@@ -1,0 +1,3 @@
+<?php
+$MESS["WIZARD_FIELD_MEASURE_CODE"] = "หน่วยวัด";
+$MESS["WIZARD_FIELD_PRODUCT_PURCHASING_PRICE"] = "ราคาซื้อ";

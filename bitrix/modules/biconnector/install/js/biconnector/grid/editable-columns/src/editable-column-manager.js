@@ -1,6 +1,4 @@
-import { ajax as Ajax, Dom, Loc, Type, Event, Tag } from 'main.core';
-import { resolveErrorHtml } from 'biconnector.error-message';
-import { Center as NotificationCenter } from 'ui.notification';
+import { ajax as Ajax, Dom, Type, Event, Tag, Text } from 'main.core';
 import './css/editable-columns.css';
 
 type Field = {
@@ -213,14 +211,20 @@ export class EditableColumnManager
 			}
 			this.#cancelEdit(rowId);
 		}).catch((response) => {
-			this.#notifyError(response);
+			if (response.errors)
+			{
+				this.#notifyErrors(response.errors);
+			}
 		});
 	}
 
-	#notifyError(response: Object): void
+	#notifyErrors(errors: Array): void
 	{
-		NotificationCenter.notify({
-			content: resolveErrorHtml(response, Loc.getMessage('BICONNECTOR_GRID_EDITABLE_COLUMN_SAVE_ERROR')),
-		});
+		if (errors[0] && errors[0].message)
+		{
+			BX.UI.Notification.Center.notify({
+				content: Text.encode(errors[0].message),
+			});
+		}
 	}
 }

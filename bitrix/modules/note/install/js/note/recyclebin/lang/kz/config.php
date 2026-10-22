@@ -1,21 +1,10 @@
 <?php
 $MESS["NOTE_RECYCLEBIN_BREADCRUMB_ROOT"] = "Себет";
-$MESS["NOTE_RECYCLEBIN_BULK_DONE_DELETE_PLURAL_0"] = "#COUNT# құжат біржола жойылды";
-$MESS["NOTE_RECYCLEBIN_BULK_DONE_DELETE_PLURAL_1"] = "#COUNT# құжат біржола жойылды";
-$MESS["NOTE_RECYCLEBIN_BULK_DONE_DELETE_PLURAL_2"] = "#COUNT# құжат біржола жойылды";
-$MESS["NOTE_RECYCLEBIN_BULK_HARD_DELETE_ACTION"] = "Біржола жою";
-$MESS["NOTE_RECYCLEBIN_BULK_HARD_DELETE_MESSAGE"] = "Таңдалған құжаттар біржола жойылады. Бұл әрекетті болдырмау мүмкін емес";
-$MESS["NOTE_RECYCLEBIN_BULK_HARD_DELETE_TITLE"] = "Біржола жою керек пе?";
-$MESS["NOTE_RECYCLEBIN_BULK_ORPHAN_PENDING"] = "Кейбір құжаттар қалпына келтірілмеді. Олар үшін білім қорын таңдаңыз";
-$MESS["NOTE_RECYCLEBIN_BULK_ORPHAN_TARGET_TEXT"] = "Кейбір құжаттардың бастапқы білім қоры жойылды. Оларды қалпына келтіретін білім қорын таңдаңыз";
-$MESS["NOTE_RECYCLEBIN_BULK_PARTIAL_DELETE_PLURAL_0"] = "#DONE# құжат біржола жойылды, #SKIPPED# өткізіп жіберілді";
-$MESS["NOTE_RECYCLEBIN_BULK_PARTIAL_DELETE_PLURAL_1"] = "#DONE# құжат біржола жойылды, #SKIPPED# өткізіп жіберілді";
-$MESS["NOTE_RECYCLEBIN_BULK_PARTIAL_DELETE_PLURAL_2"] = "#DONE# құжат біржола жойылды, #SKIPPED# өткізіп жіберілді";
 $MESS["NOTE_RECYCLEBIN_BULK_POPUP_ORPHAN_HINT"] = "Кейбір құжаттардың бастапқы кеңістігі (#COUNT#) жойылды. Олар үшін басқа орынды таңдаңыз";
 $MESS["NOTE_RECYCLEBIN_BULK_POPUP_TEXT"] = "Себеттен барлық құжаттар қалпына келтіріледі: #COUNT#";
 $MESS["NOTE_RECYCLEBIN_BULK_POPUP_TITLE"] = "Құжаттарды қалпына келтіру";
 $MESS["NOTE_RECYCLEBIN_ORPHAN_POPUP_PLACEHOLDER"] = "Кеңістіктің атын енгізіңіз";
-$MESS['NOTE_RECYCLEBIN_ORPHAN_POPUP_TEXT_MSGVER_1'] = '«#DOCUMENT#» құжаты бар білім қоры жойылды. Құжатты қалпына келтіру үшін басқа білім қорын таңдаңыз немесе жаңасын жасаңыз';
+$MESS["NOTE_RECYCLEBIN_ORPHAN_POPUP_TEXT"] = "«#DOCUMENT#» құжаты үшін бастапқы кеңістік жойылды. Құжатты қалпына келтіру үшін басқа орынды таңдаңыз";
 $MESS["NOTE_RECYCLEBIN_ORPHAN_POPUP_TITLE"] = "Құжатты қалпына келтіру";
 $MESS["NOTE_RECYCLEBIN_PAGE_CONFIRM_CANCEL"] = "Болдырмау";
 $MESS["NOTE_RECYCLEBIN_PAGE_CONFIRM_EMPTY"] = "Себеттегі барлық құжаттар біржола жойылады. Бұл әрекетті жою мүмкін емес. Жалғастыру керек пе?";

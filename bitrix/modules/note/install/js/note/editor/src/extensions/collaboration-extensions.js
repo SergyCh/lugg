@@ -22,13 +22,6 @@ export function createCollaborationExtensions({ provider, user }: { provider: Ob
 					</span>
 				`;
 
-				// Tag the caret so the header participant list can scroll a peer's cursor into view.
-				const caretUserId = Number(caretUser.id);
-				if (Number.isFinite(caretUserId) && caretUserId > 0)
-				{
-					el.dataset.userId = String(caretUserId);
-				}
-
 				requestAnimationFrame(() => {
 					if (!el.isConnected)
 					{
@@ -39,24 +32,14 @@ export function createCollaborationExtensions({ provider, user }: { provider: Ob
 					const parent = el.parentElement;
 					const prevBlock = el.previousElementSibling;
 
-					// A remote NodeSelection on a block atom (image/video/file) drops the caret right
-					// after the block. Anchor it to the block's top-left corner. Generalised beyond
-					// direct children of .ProseMirror so atoms nested in a callout/blockquote work too —
-					// we position against the caret's own offsetParent rather than always against prose.
-					const ATOM_BLOCK_SELECTOR = '[data-type="imageAttachment"], [data-type="videoAttachment"], [data-type="fileAttachment"]';
-					const isBlockAtom = prevBlock instanceof HTMLElement
-						&& (parent === prose || prevBlock.matches(ATOM_BLOCK_SELECTOR));
-
-					if (prose && isBlockAtom)
+					if (prose && parent === prose && prevBlock instanceof HTMLElement)
 					{
-						Dom.style(el, 'position', 'absolute');
-
-						const host = (el.offsetParent instanceof HTMLElement) ? el.offsetParent : prose;
 						const blockRect = prevBlock.getBoundingClientRect();
-						const hostRect = host.getBoundingClientRect();
+						const proseRect = prose.getBoundingClientRect();
 
-						Dom.style(el, 'left', `${blockRect.left - hostRect.left + host.scrollLeft}px`);
-						Dom.style(el, 'top', `${blockRect.top - hostRect.top + host.scrollTop}px`);
+						Dom.style(el, 'position', 'absolute');
+						Dom.style(el, 'left', `${blockRect.left - proseRect.left + prose.scrollLeft}px`);
+						Dom.style(el, 'top', `${blockRect.top - proseRect.top + prose.scrollTop}px`);
 						Dom.style(el, 'width', '0');
 						Dom.style(el, 'height', '0');
 						Dom.style(el, 'border-left', 'none');
@@ -110,6 +93,12 @@ export function createCollaborationExtensions({ provider, user }: { provider: Ob
 						Dom.style(el, 'height', `${caretHeight}px`);
 					}
 
+					const shell = el.closest('.note-editor-document-shell');
+					if (!shell)
+					{
+						return;
+					}
+
 					const label = Tag.render`
 						<div class="collaboration-cursor__label">
 							<span class="collaboration-cursor__label-dot" style="background-color: ${caretColor}"></span>
@@ -119,24 +108,15 @@ export function createCollaborationExtensions({ provider, user }: { provider: Ob
 
 					Dom.append(label, el);
 
-					// Keep the label inside the nearest surface that bounds the editor. The document
-					// page wraps it in a shell; embedded surfaces (the collection description) have
-					// none, so fall back to the prose area — the label still renders either way.
-					const bounds = el.closest('.note-editor-document-shell') ?? prose;
-					if (!(bounds instanceof HTMLElement))
-					{
-						return;
-					}
-
 					const labelRect = label.getBoundingClientRect();
-					const boundsRect = bounds.getBoundingClientRect();
+					const shellRect = shell.getBoundingClientRect();
 
-					if (labelRect.right > boundsRect.right)
+					if (labelRect.right > shellRect.right)
 					{
 						Dom.style(label, 'left', 'auto');
 						Dom.style(label, 'right', '0');
 					}
-					else if (labelRect.left < boundsRect.left)
+					else if (labelRect.left < shellRect.left)
 					{
 						Dom.style(label, 'left', '0');
 						Dom.style(label, 'right', 'auto');

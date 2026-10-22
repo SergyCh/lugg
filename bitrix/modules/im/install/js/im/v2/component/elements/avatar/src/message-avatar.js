@@ -1,27 +1,21 @@
-import { type BitrixVueComponentProps } from 'ui.vue3';
-
 import { UserType } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
-import { type ImModelUser } from 'im.v2.model';
 
-import { MartaAvatar } from './components/marta-avatar';
-import { LegacyAvatar } from './components/base/legacy-avatar';
+import { AvatarSize } from './const/const';
 import { Avatar } from './components/base/avatar';
 import { CollaberAvatar } from './components/collab/collaber';
 import { CopilotAvatar } from './components/copilot/copilot';
+import { AiAssistantAvatar } from './components/ai-assistant-avatar';
 import { ExtranetUserAvatar } from './components/extranet/extranet-user-avatar';
-import { AvatarSize } from './const/const';
+
+import type { BitrixVueComponentProps } from 'ui.vue3';
+import type { ImModelUser } from 'im.v2.model';
 
 // @vue/component
 export const MessageAvatar = {
 	name: 'MessageAvatar',
 	props: {
 		messageId: {
-			type: [String, Number],
-			default: 0,
-		},
-		contextDialogId: {
 			type: [String, Number],
 			default: 0,
 		},
@@ -65,26 +59,17 @@ export const MessageAvatar = {
 		{
 			return this.$store.getters['users/get'](this.authorId, true);
 		},
-		isAirDesignEnabled(): boolean
-		{
-			return FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
-		},
-		defaultAvatarComponent(): BitrixVueComponentProps
-		{
-			return this.isAirDesignEnabled ? Avatar : LegacyAvatar;
-		},
 		avatarComponent(): BitrixVueComponentProps
 		{
 			const avatarMap = {
 				[UserType.extranet]: ExtranetUserAvatar,
 				[UserType.collaber]: CollaberAvatar,
-				[UserType.guest]: CollaberAvatar,
 				[UserType.bot]: this.getBotAvatar(),
 			};
 
-			return avatarMap[this.user.type] ?? this.defaultAvatarComponent;
+			return avatarMap[this.user.type] ?? Avatar;
 		},
-		isAiAssistantMarta(): boolean
+		isAiAssistant(): boolean
 		{
 			return this.$store.getters['users/bots/isAiAssistant'](this.authorId);
 		},
@@ -93,14 +78,14 @@ export const MessageAvatar = {
 	{
 		getBotAvatar(): BitrixVueComponentProps
 		{
-			if (this.isAiAssistantMarta)
+			if (this.isAiAssistant)
 			{
-				return MartaAvatar;
+				return AiAssistantAvatar;
 			}
 
 			const copilotManager = new CopilotManager();
 
-			return copilotManager.isCopilotChatOrBot(this.authorId) ? CopilotAvatar : this.defaultAvatarComponent;
+			return copilotManager.isCopilotChatOrBot(this.authorId) ? CopilotAvatar : Avatar;
 		},
 	},
 	template: `

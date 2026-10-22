@@ -1,0 +1,14 @@
+<?php
+$MESS["UI_SELECTOR_CREATE_ITEM_LABEL"] = "Tạo:";
+$MESS["UI_SELECTOR_ITEM_LINK_TITLE"] = "Chi tiết";
+$MESS["UI_SELECTOR_RECENT_TAB_TITLE"] = "Các mục gần đây";
+$MESS["UI_SELECTOR_SEARCH_LOADER_TEXT"] = "Đang tìm kiếm các kết quả bổ sung...";
+$MESS["UI_SELECTOR_SEARCH_STUB_SUBTITLE"] = "Hãy thử nới lỏng tiêu chí tìm kiếm của bạn";
+$MESS["UI_SELECTOR_SEARCH_STUB_TITLE"] = "Không có kết quả khớp";
+$MESS["UI_SELECTOR_SEARCH_TAB_TITLE"] = "Tìm kiếm";
+$MESS["UI_SELECTOR_TAB_STUB_TITLE"] = "Không tìm thấy gì trong danh mục \"#TAB_TITLE#\"";
+$MESS["UI_TAG_SELECTOR_ADD_BUTTON_CAPTION"] = "Thêm";
+$MESS["UI_TAG_SELECTOR_ADD_BUTTON_CAPTION_MORE"] = "Thêm nữa";
+$MESS["UI_TAG_SELECTOR_ADD_BUTTON_CAPTION_SINGLE"] = "Sửa";
+$MESS["UI_TAG_SELECTOR_CREATE_BUTTON_CAPTION"] = "Tạo";
+$MESS["UI_TAG_SELECTOR_SEARCH_PLACEHOLDER"] = "tìm kiếm";

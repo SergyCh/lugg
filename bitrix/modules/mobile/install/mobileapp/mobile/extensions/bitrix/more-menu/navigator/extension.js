@@ -8,15 +8,15 @@ jn.define('more-menu/navigator', (require, exports, module) => {
 		SUBSCRIPTION_EVENTS,
 		NAVIGATION_EVENTS,
 	} = require('navigator/more-tab/meta');
-	const { handleItemClick } = require('more-menu/utils');
+	const {
+		handleItemClick,
+	} = require('more-menu/utils');
 	const { Type } = require('type');
 	const { inAppUrl } = require('in-app-url');
 
 	const { RefRegistry } = require('more-menu/ref-registry');
 
 	const MORE_MENU_REFRESH_VIEW_REF_KEY = 'more_menu_refresh_view';
-	const HIGHLIGHT_VISIBILITY_DELAY = 300;
-	const REVEAL_GIVE_UP_DELAY = 2000;
 
 	/**
 	 * @class MenuNavigator
@@ -49,32 +49,27 @@ jn.define('more-menu/navigator', (require, exports, module) => {
 			this.restrictions = restrictions;
 		}
 
-		static #subscriptions = [
-			{ event: NOTIFICATION_EVENTS.TASKS, push: SUBSCRIPTION_EVENTS.TASKS, handler: 'onTaskNotification' },
-			{ event: NOTIFICATION_EVENTS.CRM, push: SUBSCRIPTION_EVENTS.CRM, handler: 'onCrmNotification' },
-			{ event: NOTIFICATION_EVENTS.INVITE, push: SUBSCRIPTION_EVENTS.INVITE, handler: 'onInviteNotification' },
-			{ event: NOTIFICATION_EVENTS.CALENDAR, push: SUBSCRIPTION_EVENTS.CALENDAR, handler: 'onCalenderNotification' },
-			{ event: NAVIGATION_EVENTS.SCROLL_TO_MENU_ITEM, handler: 'onScrollToMenuItem' },
-		];
-
 		subscribeToEvents()
 		{
 			this.unsubscribeFromEvents();
 
-			MenuNavigator.#subscriptions.forEach(({ event, push, handler }) => {
-				BX.addCustomEvent(event, this[handler].bind(this));
-				if (push)
-				{
-					this.onSubscribeToPushNotification(push);
-				}
-			});
+			this.subscribeToTaskNotification();
+			this.subscribeToCrmNotification();
+			this.subscribeToInviteNotification();
+			this.subscribeToScrollToMenuItem();
 		}
 
 		unsubscribeFromEvents()
 		{
-			MenuNavigator.#subscriptions.forEach(({ event, handler }) => {
-				BX.removeCustomEvent(event, this[handler].bind(this));
-			});
+			BX.removeCustomEvent(NOTIFICATION_EVENTS.TASKS, this.onTaskNotification.bind(this));
+			BX.removeCustomEvent(NOTIFICATION_EVENTS.CRM, this.onCrmNotification.bind(this));
+			BX.removeCustomEvent(NOTIFICATION_EVENTS.INVITE, this.onInviteNotification.bind(this));
+			BX.removeCustomEvent(NAVIGATION_EVENTS.SCROLL_TO_MENU_ITEM, this.onScrollToMenuItem.bind(this));
+		}
+
+		subscribeToScrollToMenuItem()
+		{
+			BX.addCustomEvent(NAVIGATION_EVENTS.SCROLL_TO_MENU_ITEM, this.onScrollToMenuItem.bind(this));
 		}
 
 		async onScrollToMenuItem(params = {})
@@ -85,10 +80,7 @@ jn.define('more-menu/navigator', (require, exports, module) => {
 				return;
 			}
 
-			// under the flag the item is awaited by #openItem below, because on a cold start menuList
-			// arrives later; every other caller keeps the synchronous check and its timing
-			const openOnHighlight = params?.openOnHighlight === true;
-			if (!openOnHighlight && !this.getItemById(menuItemId))
+			if (!this.getItemById(menuItemId))
 			{
 				console.error(`Menu item is not found in menu: ${menuItemId}`);
 
@@ -100,54 +92,12 @@ jn.define('more-menu/navigator', (require, exports, module) => {
 				await this.makeTabActive();
 			}
 
-			if (openOnHighlight)
-			{
-				await this.#revealAndOpenItem(menuItemId, Boolean(params?.highlightItem));
-
-				return;
-			}
-
 			await this.scrollToMenuItem(menuItemId);
 
 			if (params?.highlightItem)
 			{
 				this.highlightMenuItem(menuItemId);
 			}
-		}
-
-		/**
-		 * Scroll and highlight ask the native layer for the item position, and that request never
-		 * settles while the item is covered by another screen. So the section opens on its own
-		 * timer instead of queueing behind them.
-		 *
-		 * @param {string} menuItemId
-		 * @param {boolean} highlightItem
-		 */
-		async #revealAndOpenItem(menuItemId, highlightItem)
-		{
-			let hasGivenUp = false;
-
-			const reveal = this.scrollToMenuItem(menuItemId)
-				.then(() => {
-					// A position that settles after the timer settles it under an already opened
-					// section: the highlight would light an item nobody sees and stay lit for its
-					// whole five seconds, down to the return to the menu.
-					if (highlightItem && !hasGivenUp)
-					{
-						this.highlightMenuItem(menuItemId);
-					}
-				})
-				.catch((error) => {
-					console.error('Menu item reveal error', error);
-				});
-
-			const giveUp = this.pauseBeforeScroll(REVEAL_GIVE_UP_DELAY).then(() => {
-				hasGivenUp = true;
-			});
-
-			await Promise.race([reveal, giveUp]);
-			await this.pauseBeforeScroll(HIGHLIGHT_VISIBILITY_DELAY);
-			await this.#openItem(menuItemId);
 		}
 
 		async scrollToMenuItem(menuItemId)
@@ -203,116 +153,50 @@ jn.define('more-menu/navigator', (require, exports, module) => {
 				});
 		}
 
+		subscribeToTaskNotification(MoreTabMenu)
+		{
+			BX.addCustomEvent(NOTIFICATION_EVENTS.TASKS, this.onTaskNotification.bind(this, MoreTabMenu));
+			this.onSubscribeToPushNotification(SUBSCRIPTION_EVENTS.TASKS);
+		}
+
 		async onTaskNotification()
-		{
-			void this.#openItem('tasks');
-		}
-
-		async onCrmNotification()
-		{
-			void this.#openItem('crm');
-		}
-
-		async onCalenderNotification()
-		{
-			void this.#openItem('calendar');
-		}
-
-		async onInviteNotification(openInviteOnMount = true)
-		{
-			await this.#ensureActiveTab();
-
-			// cold start: restrictions arrive later via update(), same reason as #waitForItemById
-			const restrictions = await this.#waitForRestrictions();
-			if (restrictions?.canInvite)
-			{
-				inAppUrl.open('/intranetmobile/users', {
-					canInvite: restrictions.canInvite,
-					canUseTelephony: restrictions.canUseTimeMan,
-					openInviteOnMount,
-				});
-			}
-		}
-
-		#waitForRestrictions(timeout = 5000, interval = 100)
-		{
-			return new Promise((resolve) => {
-				let elapsed = 0;
-
-				const check = () => {
-					if (this.restrictions)
-					{
-						resolve(this.restrictions);
-
-						return;
-					}
-
-					elapsed += interval;
-					if (elapsed >= timeout)
-					{
-						resolve(null);
-
-						return;
-					}
-
-					setTimeout(check, interval);
-				};
-
-				check();
-			});
-		}
-
-		async #openItem(itemKey)
-		{
-			await this.#ensureActiveTab();
-
-			// On a cold start, menuList is populated later (via update()), but the push handler has
-			// already fired. Without waiting, getItemById returns null and the More tab remains open.
-			const item = await this.#waitForItemById(itemKey);
-			if (item)
-			{
-				handleItemClick(item);
-			}
-			else
-			{
-				console.error(`${itemKey} menu item not found`);
-			}
-		}
-
-		#waitForItemById(itemKey, timeout = 5000, interval = 100)
-		{
-			return new Promise((resolve) => {
-				let elapsed = 0;
-
-				const check = () => {
-					const item = this.getItemById(itemKey);
-					if (item)
-					{
-						resolve(item);
-
-						return;
-					}
-
-					elapsed += interval;
-					if (elapsed >= timeout)
-					{
-						resolve(null);
-
-						return;
-					}
-
-					setTimeout(check, interval);
-				};
-
-				check();
-			});
-		}
-
-		async #ensureActiveTab()
 		{
 			if (!this.isActiveTab())
 			{
 				await this.makeTabActive();
+			}
+			const taskItem = this.getItemById('tasks');
+			if (taskItem)
+			{
+				handleItemClick(taskItem);
+			}
+			else
+			{
+				console.error('Task item is not found in menu');
+			}
+		}
+
+		subscribeToCrmNotification()
+		{
+			BX.addCustomEvent(NOTIFICATION_EVENTS.CRM, this.onCrmNotification.bind(this));
+			this.onSubscribeToPushNotification(SUBSCRIPTION_EVENTS.CRM);
+		}
+
+		async onCrmNotification()
+		{
+			if (!this.isActiveTab())
+			{
+				await this.makeTabActive();
+			}
+
+			const crmMenuItem = this.getItemById('crm');
+			if (crmMenuItem)
+			{
+				handleItemClick(crmMenuItem);
+			}
+			else
+			{
+				console.error('CRM menu item not found');
 			}
 		}
 
@@ -328,6 +212,30 @@ jn.define('more-menu/navigator', (require, exports, module) => {
 			}
 
 			return null;
+		}
+
+		subscribeToInviteNotification()
+		{
+			BX.addCustomEvent(NOTIFICATION_EVENTS.INVITE, this.onInviteNotification.bind(this));
+
+			this.onSubscribeToPushNotification(SUBSCRIPTION_EVENTS.INVITE);
+		}
+
+		async onInviteNotification(openInviteOnMount = true)
+		{
+			if (!this.isActiveTab())
+			{
+				await this.makeTabActive();
+			}
+
+			if (this.restrictions?.canInvite)
+			{
+				inAppUrl.open('/intranetmobile/users', {
+					canInvite: this.restrictions?.canInvite,
+					canUseTelephony: this.restrictions?.canUseTimeMan,
+					openInviteOnMount,
+				});
+			}
 		}
 	}
 

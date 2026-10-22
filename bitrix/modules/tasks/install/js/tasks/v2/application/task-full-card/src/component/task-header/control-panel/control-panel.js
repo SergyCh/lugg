@@ -1,27 +1,21 @@
-import { BIcon, Outline, Solid, Main } from 'ui.icon-set.api.vue';
-
-import { EventEmitter } from 'main.core.events';
-import 'ui.icon-set.outline';
-import { Notifier } from 'ui.notification-manager';
-import { Popup } from 'ui.vue3.components.popup';
-import { mapGetters } from 'ui.vue3.vuex';
-
 import { TaskCard } from 'tasks.v2.application.task-card';
-import {
-	TasksControlPanel,
-	TasksControlPanelSection,
-	TasksControlPanelMenu,
-	TasksControlPanelInfo,
-} from 'tasks.v2.component.tasks-control-panel';
 import { TasksEntityPicker } from 'tasks.v2.component.tasks-entity-picker';
-import { Analytics, EntitySelectorEntity, EventName, Model } from 'tasks.v2.const';
+import { Analytics, EntitySelectorEntity, Model } from 'tasks.v2.const';
 import { Core } from 'tasks.v2.core';
 import { idUtils } from 'tasks.v2.lib.id-utils';
 import { showLimit } from 'tasks.v2.lib.show-limit';
 import { taskService } from 'tasks.v2.provider.service.task-service';
-import { templateService } from 'tasks.v2.provider.service.template-service';
+import { BIcon, Outline, Solid, Main } from 'ui.icon-set.api.vue';
+import { Notifier } from 'ui.notification-manager';
+import { Popup } from 'ui.vue3.components.popup';
+import { mapGetters } from 'ui.vue3.vuex';
+import 'ui.icon-set.outline';
 
-import { TasksOpenerFullCard } from '../tasks-opener-full-card/tasks-opener-full-card.js';
+import {
+	TasksControlPanel,
+	TasksControlPanelSection,
+	TasksControlPanelMenu,
+} from '../tasks-control-panel';
 import './control-panel.css';
 
 const templatePickerOpenerId = 'templatePickerOpener';
@@ -32,18 +26,15 @@ export const ControlPanel = {
 	components: {
 		Popup,
 		BIcon,
-		TasksOpenerFullCard,
 		TasksControlPanel,
 		TasksControlPanelSection,
 		TasksControlPanelMenu,
-		TasksControlPanelInfo,
 		TasksEntityPicker,
 	},
 	inject: {
-		analytics: {},
-		embedded: {},
 		task: {},
 		taskId: {},
+		analytics: {},
 	},
 	setup(): {}
 	{
@@ -248,29 +239,6 @@ export const ControlPanel = {
 				},
 			};
 		},
-		itemCopyUrl(): MenuItemOptions
-		{
-			const action = {
-				title: this.loc('TASKS_V2_TASK_FULL_CARD_COPY_TASK_URL_ACTION'),
-				icon: Outline.LINK,
-				successNotification: this.loc('TASKS_V2_TASK_FULL_CARD_COPY_TASK_URL_NOTIF_SUCC'),
-				failNotification: this.loc('TASKS_V2_TASK_FULL_CARD_COPY_TASK_URL_NOTIF_FAIL'),
-			};
-
-			return {
-				title: action.title,
-				icon: action.icon,
-				handleClickItem: async (): void => {
-					const path = TaskCard.getUrl(this.taskId);
-					const url = `${window.location.origin}${path}`;
-					const isCopyingSuccess = Boolean(path) && BX.clipboard.copy(url);
-					Notifier.notifyViaBrowserProvider({
-						id: 'task-notify-copy-url',
-						text: isCopyingSuccess ? action.successNotification : action.failNotification,
-					});
-				},
-			};
-		},
 		itemCreationTaskNew(): MenuItemOptions
 		{
 			return {
@@ -316,7 +284,7 @@ export const ControlPanel = {
 			return {
 				id: templatePickerOpenerId,
 				title: this.loc('TASKS_V2_TASK_FULL_CARD_CREATE_STANDALONE_TASK_WITH_TEMPLATE'),
-				icon: Outline.TEMPLATE_PLUS,
+				icon: Outline.TEMPLATE_TASK,
 				handleClickItem: this.handleClickTemplatesPickerOpener,
 				isActive: this.isTemplatesPickerOpened,
 			};
@@ -325,12 +293,11 @@ export const ControlPanel = {
 		{
 			return {
 				title: this.loc('TASKS_V2_TASK_FULL_CARD_CREATE_TEMPLATE_FROM_TASK'),
-				icon: Outline.O_TEMPLATE_TASK,
-				handleClickItem: async (): Promise<void> => {
-					this.isControlPanelOpened = false;
-					const [id, error] = await templateService.addFromExistingTask(this.taskId);
-					EventEmitter.emit(EventName.NotifyTemplateCreated, { id, error });
-				},
+				icon: Outline.TEMPLATE_TASK,
+				handleClickItem: (): void => TaskCard.showCompactCard({
+					groupId: this.task.groupId,
+					analytics: this.getAnalytics(),
+				}),
 			};
 		},
 		itemRoutingBitrixMarket(): MenuItemOptions
@@ -354,11 +321,11 @@ export const ControlPanel = {
 				handleClickItem: (): void => {
 					if (isLocked)
 					{
-						this.isControlPanelOpened = false;
+						this.isMenuShown = false;
 
 						void showLimit({
 							featureId: Core.getParams().restrictions.robots.featureId,
-							bindElement: this.$refs.controlPanelOpener,
+							bindElement: this.$refs.container,
 						});
 
 						return;
@@ -377,7 +344,7 @@ export const ControlPanel = {
 			return [
 				this.itemToggleWatch,
 				this.itemToggleNotification,
-				this.itemCopyUrl,
+				this.itemToggleFavor,
 			].filter((item: MenuItemOptions) => item);
 		},
 		itemsCreation(): any
@@ -387,8 +354,7 @@ export const ControlPanel = {
 				this.task.rights.createSubtask && this.itemCreationSubtask,
 				this.task.rights.copy && this.itemCreationTaskCopy,
 				this.userRights.tasks.createFromTemplate && this.itemCreationTaskNewWithTemplate,
-				this.task.rights.saveAsTemplate && this.itemCreationTemplateFromTask,
-				this.itemToggleFavor,
+				false && this.task.rights.saveAsTemplate && this.itemCreationTemplateFromTask, // TODO: handle later
 			].filter((item: MenuItemOptions) => item);
 		},
 		itemsRouting(): any
@@ -512,22 +478,17 @@ export const ControlPanel = {
 		},
 	},
 	template: `
-		<button
-			type="button"
+		<div
 			class="tasks-full-card-header__control-panel-opener print-ignore"
 			ref="controlPanelOpener"
-			:aria-label="loc('TASKS_V2_TASK_FULL_CARD_CONTROL_PANEL_LABEL')"
-			aria-haspopup="menu"
-			:aria-expanded="isControlPanelOpened ? 'true' : 'false'"
 			@click="handleClickControlPanelOpener"
 		>
 			<BIcon
 				class="tasks-full-card-header__control-panel-opener-icon"
 				:name="Outline.HAMBURGER_MENU"
-				aria-hidden="true"
 				hoverable
 			/>
-		</button>
+		</div>
 		<Popup
 			v-if="isControlPanelOpened"
 			ref="controlPanelPopup"
@@ -545,9 +506,6 @@ export const ControlPanel = {
 				<TasksControlPanelMenu
 					:menuItems="itemsRouting"
 				/>
-				<TasksControlPanelInfo v-if="embedded">
-					<TasksOpenerFullCard />
-				</TasksControlPanelInfo>
 			</TasksControlPanel>
 		</Popup>
 		<TasksEntityPicker

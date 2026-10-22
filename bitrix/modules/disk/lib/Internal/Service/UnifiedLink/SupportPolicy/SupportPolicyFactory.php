@@ -1,9 +1,9 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bitrix\Disk\Internal\Service\UnifiedLink\SupportPolicy;
 
-use Bitrix\Disk\BaseObject;
 use Bitrix\Disk\File;
 use Bitrix\Disk\TypeFile;
 
@@ -11,20 +11,14 @@ use Bitrix\Disk\TypeFile;
  * UnifiedLink support policy factory by file types.
  * By default, returns BaseSupportPolicy for unknown types.
  */
-final readonly class SupportPolicyFactory
+final class SupportPolicyFactory
 {
 	/** @var array<int, SupportPolicy> */
-	private array $registry;
+	private readonly array $registry;
 
-	/**
-	 * @param BaseSupportPolicy $baseSupportPolicy
-	 * @param FileSupportPolicy $fileSupportPolicy
-	 * @param DocumentSupportPolicy $documentSupportPolicy
-	 */
 	public function __construct(
-		private BaseSupportPolicy $baseSupportPolicy,
-		private FileSupportPolicy $fileSupportPolicy,
-		private DocumentSupportPolicy $documentSupportPolicy,
+		private readonly BaseSupportPolicy $baseSupportPolicy,
+		private readonly DocumentSupportPolicy $documentSupportPolicy,
 	)
 	{
 		$this->registry = [
@@ -34,21 +28,16 @@ final readonly class SupportPolicyFactory
 	}
 
 	/**
-	 * Returns the policy for the given object.
+	 * Returns the policy for the given file.
 	 * Unknown types receive BaseSupportPolicy.
-	 *
-	 * @param BaseObject $baseObject
+	 * @param File $file
 	 * @return SupportPolicy
 	 */
-	public function create(BaseObject $baseObject): SupportPolicy
+	public function create(File $file): SupportPolicy
 	{
-		if ($baseObject instanceof File)
-		{
-			$fileType = (int)$baseObject->getTypeFile();
+		$fileType = (int)$file->getTypeFile();
 
-			return $this->registry[$fileType] ?? $this->fileSupportPolicy;
-		}
-
-		return $this->baseSupportPolicy;
+		return $this->registry[$fileType] ?? $this->baseSupportPolicy;
 	}
+
 }

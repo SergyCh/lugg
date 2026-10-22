@@ -1,0 +1,6 @@
+<?php
+$MESS["IM_SEARCH_SECTION_CHAT_PARTICIPANTS"] = "สมาชิกห้องแชท";
+$MESS["IM_SEARCH_SECTION_DEPARTMENTS"] = "แผนก";
+$MESS["IM_SEARCH_SECTION_RECENT"] = "การค้นหาล่าสุด";
+$MESS["IM_SEARCH_SECTION_TITLE_SHOW_MORE"] = "แสดงเพิ่มเติม";
+$MESS["IM_SEARCH_SECTION_USERS_AND_CHATS"] = "ผู้ใช้งานและแชท";

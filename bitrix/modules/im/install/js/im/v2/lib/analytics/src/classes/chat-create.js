@@ -3,43 +3,41 @@ import { sendData } from 'ui.analytics';
 import { Core } from 'im.v2.application.core';
 import { ChatType, type ChatTypeItem } from 'im.v2.const';
 
-import { AnalyticsCategory, AnalyticsEvent, AnalyticsTool, CreateChatContext, PROJECT_CHAT_TYPE } from '../const';
+import { AnalyticsCategory, AnalyticsEvent, AnalyticsTool, CreateChatContext } from '../const';
 import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
-import { getLayoutName } from '../helpers/get-layout-name';
 import { getUserType } from '../helpers/get-user-type';
 
 export class ChatCreate
 {
 	onStartClick(type: ChatTypeItem): void
 	{
-		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
-		const resolvedType = type === ChatType.collab ? PROJECT_CHAT_TYPE : type;
+		const currentLayout = Core.getStore().getters['application/getLayout'].name;
 
 		sendData({
 			tool: AnalyticsTool.im,
 			category: getCategoryByChatType(type),
 			event: AnalyticsEvent.clickCreateNew,
-			type: resolvedType,
+			type,
 			c_section: `${currentLayout}_tab`,
 			p2: getUserType(),
 		});
 	}
 
-	onProjectEmptyStateCreateClick(): void
+	onCollabEmptyStateCreateClick(): void
 	{
 		sendData({
 			tool: AnalyticsTool.im,
 			category: getCategoryByChatType(ChatType.collab),
 			event: AnalyticsEvent.clickCreateNew,
-			type: PROJECT_CHAT_TYPE,
-			c_section: CreateChatContext.projectEmptyState,
+			type: ChatType.collab,
+			c_section: CreateChatContext.collabEmptyState,
 			p2: getUserType(),
 		});
 	}
 
 	onMenuCreateClick(): void
 	{
-		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
+		const currentLayout = Core.getStore().getters['application/getLayout'].name;
 
 		sendData({
 			tool: AnalyticsTool.im,

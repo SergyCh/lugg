@@ -1,7 +1,6 @@
 <?php
 
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Socialnetwork\V2\Feature;
 
 IncludeModuleLangFile(__FILE__);
 
@@ -13,19 +12,16 @@ class CSocNetNotifySchema
 
 	public static function OnGetNotifySchema()
 	{
-		$isNewProjectOn = Feature::isNewProjectsOn();
-		$messageKeySuffix = ($isNewProjectOn ? '_V2' : '');
-
 		$arResult = [
 			"socialnetwork" => [
-				"NAME" => Loc::getMessage('SONET_NS_SONET_GROUP_TITLE' . $messageKeySuffix),
+				"NAME" => Loc::getMessage('SONET_NS_SONET_GROUP_TITLE'),
 				"NOTIFY" => [
 					"invite_group" => [
-						"NAME" => Loc::getMessage("SONET_NS_INVITE_GROUP_INFO_MSGVER_1" . $messageKeySuffix),
+						"NAME" => Loc::getMessage("SONET_NS_INVITE_GROUP_INFO_MSGVER_1"),
 						"DISABLED" => [IM_NOTIFY_FEATURE_SITE],
 					],
 					"invite_group_btn" => [
-						"NAME" => Loc::getMessage("SONET_NS_INVITE_GROUP_BTN" . $messageKeySuffix),
+						"NAME" => Loc::getMessage("SONET_NS_INVITE_GROUP_BTN"),
 						"DISABLED" => [
 							IM_NOTIFY_FEATURE_SITE,
 							IM_NOTIFY_FEATURE_XMPP,
@@ -34,16 +30,16 @@ class CSocNetNotifySchema
 						],
 					],
 					"inout_group" => [
-						"NAME" => Loc::getMessage("SONET_NS_INOUT_GROUP" . $messageKeySuffix),
+						"NAME" => Loc::getMessage("SONET_NS_INOUT_GROUP"),
 					],
 					"moderators_group" => [
-						"NAME" => Loc::getMessage("SONET_NS_MODERATORS_GROUP" . $messageKeySuffix),
+						"NAME" => Loc::getMessage("SONET_NS_MODERATORS_GROUP"),
 					],
 					"owner_group" => [
-						"NAME" => Loc::getMessage("SONET_NS_OWNER_GROUP_MSGVER_1" . $messageKeySuffix),
+						"NAME" => Loc::getMessage("SONET_NS_OWNER_GROUP_MSGVER_1"),
 					],
 					"sonet_group_event" => [
-						"NAME" => Loc::getMessage("SONET_NS_SONET_GROUP_EVENT" . $messageKeySuffix),
+						"NAME" => Loc::getMessage("SONET_NS_SONET_GROUP_EVENT"),
 						"PUSH" => 'Y',
 					],
 				],

@@ -1,5 +1,3 @@
-import { Dom } from 'main.core';
-
 import { Chip, ChipSize, ChipDesign } from 'ui.system.chip.vue';
 
 import { DeadlineState, TaskStatus } from 'tasks.v2.const';
@@ -39,12 +37,8 @@ export const DeadlineChipView = {
 			type: Number,
 			default: null,
 		},
-		isPopupShown: {
-			type: Boolean,
-			default: false,
-		},
 	},
-	emits: ['click', 'update:isExceededHintShown'],
+	emits: ['keydown', 'update:isExceededHintShown'],
 	setup(): Object
 	{
 		return {
@@ -163,69 +157,28 @@ export const DeadlineChipView = {
 			return this.$refs.deadline;
 		},
 	},
-	watch: {
-		isPopupShown(): void
-		{
-			this.syncAria();
-		},
-		readonly(): void
-		{
-			this.syncAria();
-		},
-	},
-	mounted(): void
-	{
-		this.syncAria();
-	},
 	methods: {
 		focusDeadline(): void
 		{
-			this.$refs.chip?.$el?.focus();
+			this.$refs.deadline.focus();
 		},
 		getHintBindElement(): HTMLElement
 		{
 			return this.hintBindElement;
-		},
-		handleKeydown(event: KeyboardEvent): void
-		{
-			if (this.readonly || event.key !== ' ')
-			{
-				return;
-			}
-
-			event.preventDefault();
-			this.$emit('click');
-		},
-		syncAria(): void
-		{
-			const el = this.$refs.chip?.$el;
-			if (!el)
-			{
-				return;
-			}
-
-			const isTrigger = !this.readonly;
-
-			Dom.attr(el, 'role', isTrigger ? 'button' : null);
-			Dom.attr(el, 'aria-haspopup', isTrigger ? 'dialog' : null);
-			Dom.attr(el, 'aria-expanded', isTrigger ? String(this.isPopupShown) : null);
-			Dom.attr(el, 'aria-label', isTrigger ? this.loc('TASKS_V2_DEADLINE_ARIA_LABEL') : null);
 		},
 	},
 	template: `
 		<div
 			class="tasks-field-deadline-chip"
 			:class="{ '--read-only': readonly }"
+			@keydown="$emit('keydown', $event)"
 			ref="deadline"
-			@keydown="handleKeydown"
 		>
 			<Chip
 				:size="ChipSize.Sm"
 				:text
 				:design
 				rounded
-				ref="chip"
-				@click="$emit('click')"
 			/>
 		</div>
 	`,

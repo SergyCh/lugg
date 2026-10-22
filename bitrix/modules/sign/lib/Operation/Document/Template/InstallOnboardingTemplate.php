@@ -52,7 +52,7 @@ class InstallOnboardingTemplate implements Operation
 			return $result;
 		}
 
-		return new InstallPresetTemplatesResult();
+		return new InstallPresetTemplatesResult(isOptionsReloaded: false);
 	}
 
 	private function install(): Main\Result

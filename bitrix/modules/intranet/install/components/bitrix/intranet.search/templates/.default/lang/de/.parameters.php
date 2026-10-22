@@ -24,7 +24,6 @@ $MESS["ISL_PARAM_USER_PROPERTY_TABLE_EXCEL"] = "Nutzerangaben zum Exportieren zu
 $MESS["ISL_PERSONAL_BIRTHDAY"] = "Geburtstagsdatum";
 $MESS["ISL_PERSONAL_CITY"] = "Ort";
 $MESS["ISL_PERSONAL_COUNTRY"] = "Land";
-$MESS["ISL_PERSONAL_COUNTRY_MSGVER_1"] = "Land/Region";
 $MESS["ISL_PERSONAL_FAX"] = "Fax";
 $MESS["ISL_PERSONAL_GENDER"] = "Geschlecht";
 $MESS["ISL_PERSONAL_ICQ"] = "ICQ";

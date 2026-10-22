@@ -1,0 +1,2 @@
+<?php
+$MESS["PRODUCT_GRID_SERVICE_CURRENCY_CONVERTER_ERROR"] = "通貨を変換中にエラーが発生しました ";

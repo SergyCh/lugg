@@ -49,8 +49,6 @@ $MESS["INTRANET_MAILDOMAIN_NOREG_MESSAGE"] = "<p>Ви намагалися за�
 <p>Якщо у вас виникли запитання, зверніться до <a href=\"#SUPPORT_LINK#\">технічної підтримки</a>.</p>";
 $MESS["INTRANET_MAILDOMAIN_NOREG_NAME"] = "Реєстрація поштового домену";
 $MESS["INTRANET_MAILDOMAIN_NOREG_SUBJECT"] = "Ви не завершили підключення домену";
-$MESS["INTRANET_OTP_AUTH_SUBJECT"] = "#CODE# — ваш код для входу.";
-$MESS["INTRANET_OTP_CONFIRM_SUBJECT"] = "#CODE# — ваш код підтвердження.";
 $MESS["INTRANET_USER_ADD_DESC"] = "#EMAIL_TO#- E-Mail доданого співробітника
 #LINK#- посилання на портал
 ";

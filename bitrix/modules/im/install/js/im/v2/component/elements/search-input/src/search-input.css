@@ -16,7 +16,6 @@
 	border-radius: 80px;
 	border: 1px solid transparent;
 	padding: 5px 8px 5px 10px;
-	outline: none;
 }
 
 .bx-im-search-input__container.--has-focus {
@@ -25,20 +24,18 @@
 }
 
 .bx-im-search-input__search-icon {
-	display: flex;
-	align-items: center;
-	justify-content: center;
 	flex-shrink: 0;
 	width: 24px;
 	height: 24px;
 	margin-right: 4px;
-	/* DS BIcon (Outline.SEARCH) colour: neutral grey matching the previous static lupa */
-	--ui-icon-set__icon-color: var(--ui-color-base-4);
+	background-image: url('./images/search.svg');
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: cover;
 }
 
 .bx-im-search-input__element {
 	width: 100%;
-	min-width: 0;
 	height: 100%;
 	border: none;
 	outline-color: transparent;
@@ -72,39 +69,4 @@
 	width: 24px;
 	height: 24px;
 	margin-right: 4px;
-}
-
-/* Collapsed button mode: the pill is a role=button sibling of the input (which stays mounted but
-   display:none). The container drops its own box so the pill provides the visible pill and the
-   focus ring, keeping the input out of the button subtree (fixes axe nested-interactive). */
-.bx-im-search-input__container.--button-mode {
-	padding: 0;
-	background-color: transparent;
-	border-color: transparent;
-}
-
-.bx-im-search-input__container.--button-mode .bx-im-search-input__element {
-	display: none;
-}
-
-.bx-im-search-input__pill {
-	display: flex;
-	align-items: center;
-	width: 100%;
-	height: 100%;
-	box-sizing: border-box;
-	padding: 5px 8px 5px 10px;
-	background-color: var(--im-search-input__background-color_input);
-	border-radius: 80px;
-}
-
-.bx-im-search-input__pill-text {
-	flex: 1 1 auto;
-	min-width: 0;
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-	font: var(--im-search-input__font_placeholder);
-	font-weight: var(--im-font-weight-normal);
-	color: var(--im-search-input__font-color_placeholder);
 }

@@ -7,12 +7,12 @@ use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Access\Model\DashboardAccessItem;
 use Bitrix\BIConnector\Configuration\DashboardTariffConfigurator;
 use Bitrix\BIConnector\Superset\MarketAccessManager;
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-final class CopyAction extends FormatMenuAction
+final class CopyAction extends BaseAction
 {
 	public static function getId(): ?string
 	{
@@ -26,7 +26,7 @@ final class CopyAction extends FormatMenuAction
 
 	protected function getText(): string
 	{
-		return Loc::getMessage('BICONNECTOR_DASHBOARD_GRID_ACTION_COPY_MSGVER_1') ?? '';
+		return Loc::getMessage('BICONNECTOR_DASHBOARD_GRID_ACTION_COPY') ?? '';
 	}
 
 	public function getControl(array $rawFields): ?array
@@ -67,10 +67,6 @@ final class CopyAction extends FormatMenuAction
 
 		$this->onclick = $onClickHandler;
 
-		$result = parent::getControl($rawFields);
-
-		$result['html'] = $this->getMenuItem('--o-copy');
-
-		return $result;
+		return parent::getControl($rawFields);
 	}
 }

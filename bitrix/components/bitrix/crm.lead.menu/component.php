@@ -837,10 +837,12 @@ if ($bAdd && ($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show' || $arP
 	$arResult['BUTTONS'][] = array(
 		'TEXT' => GetMessage('LEAD_COPY'),
 		'TITLE' => GetMessage('LEAD_COPY_TITLE'),
-		'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_LEAD_EDIT'],
+		'LINK' => CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_LEAD_EDIT'],
 			array(
 				'lead_id' => $arParams['ELEMENT_ID']
-			))))->addParams(array('copy' => 1)),
+			)),
+			array('copy' => 1)
+		),
 		'ICON' => 'btn-copy'
 	);
 }
@@ -852,10 +854,12 @@ if ($bAdd && ($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show' || $arP
 		GetMessage('LEAD_DELETE_DLG_TITLE'),
 		GetMessage('LEAD_DELETE_DLG_MESSAGE'),
 		GetMessage('LEAD_DELETE_DLG_BTNTITLE'),
-		(string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_LEAD_EDIT'],
+		CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_LEAD_EDIT'],
 			array(
 				'lead_id' => $arParams['ELEMENT_ID']
-			))))->addParams(array('delete' => '', 'sessid' => bitrix_sessid())),
+			)),
+			array('delete' => '', 'sessid' => bitrix_sessid())
+		),
 		[
 			'type' => $arParams['TYPE'],
 		],

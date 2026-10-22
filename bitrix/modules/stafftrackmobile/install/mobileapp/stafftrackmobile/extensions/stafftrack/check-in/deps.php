@@ -63,7 +63,6 @@ return [
 		'stafftrack:app-rating-client',
 	],
 	'bundle' => [
-		'./src/availability',
 		'./src/pages/check-in',
 		'./src/pages/settings',
 		'./src/pages/disabled-check-in',

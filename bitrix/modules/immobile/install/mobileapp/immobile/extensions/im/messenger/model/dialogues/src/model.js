@@ -13,7 +13,6 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 	const { collabModel } = require('im/messenger/model/dialogues/collab/model');
 	const { aiAssistantModel } = require('im/messenger/model/dialogues/ai-assistant/model');
 	const { openlinesModel } = require('im/messenger/model/dialogues/openlines/model');
-	const { CopilotGenerationStatus } = require('im/messenger/const');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { ChatPermission } = require('im/messenger/lib/permission-manager');
 	const { ModelUtils } = require('im/messenger/lib/utils');
@@ -40,14 +39,6 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 			 */
 			getById: (state) => (id) => {
 				return state.collection[id];
-			},
-
-			/**
-			 * @function dialoguesModel/getList
-			 * @return {Array<DialoguesModelState>}
-			 */
-			getList: (state) => () => {
-				return Object.values(state.collection);
 			},
 
 			/**
@@ -213,14 +204,6 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 			 */
 			setFromSync: (store, dialogList) => {
 				return store.dispatch('set', { itemList: dialogList, actionName: 'setFromSync' });
-			},
-
-			/**
-			 * Saves dialogs to Vuex store only, without writing to the local database.
-			 * @function dialoguesModel/setShortFormat
-			 */
-			setShortFormat: (store, payload) => {
-				return store.dispatch('set', { itemList: payload, actionName: 'setShortFormat' });
 			},
 
 			/** @function dialoguesModel/set */
@@ -554,63 +537,6 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 				});
 			},
 
-			/**
-			 * The model keeps only an active generation: the 'generating' status is stored,
-			 * any terminal status (stopped/completed/error) clears the state.
-			 *
-			 * @function dialoguesModel/setCopilotGenerationState
-			 * @param store
-			 * @param {{ dialogId: DialogId, status: string, initiatorId: number }} payload
-			 */
-			setCopilotGenerationState: (store, payload) => {
-				const { dialogId, status, initiatorId } = payload;
-				const existingItem = store.state.collection[String(dialogId)];
-				if (!existingItem)
-				{
-					return false;
-				}
-
-				const isGenerating = status === CopilotGenerationStatus.generating;
-				const { copilotGenerationState = null } = isGenerating
-					? validate({ copilotGenerationState: { status, initiatorId } })
-					: { copilotGenerationState: null };
-
-				if (isEqual(existingItem.copilotGenerationState, copilotGenerationState))
-				{
-					return false;
-				}
-
-				return store.commit('update', {
-					actionName: 'setCopilotGenerationState',
-					data: {
-						dialogId: String(dialogId),
-						fields: { copilotGenerationState },
-					},
-				});
-			},
-
-			/**
-			 * @function dialoguesModel/clearCopilotGenerationState
-			 * @param store
-			 * @param {{ dialogId: DialogId }} payload
-			 */
-			clearCopilotGenerationState: (store, payload) => {
-				const { dialogId } = payload;
-				const existingItem = store.state.collection[String(dialogId)];
-				if (!existingItem || existingItem.copilotGenerationState === null)
-				{
-					return false;
-				}
-
-				return store.commit('update', {
-					actionName: 'setCopilotGenerationState',
-					data: {
-						dialogId: String(dialogId),
-						fields: { copilotGenerationState: null },
-					},
-				});
-			},
-
 			/** @function dialoguesModel/delete */
 			delete: (store, payload) => {
 				store.commit('delete', {
@@ -759,28 +685,25 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 					{
 						participants: newParticipants,
 						lastLoadParticipantId: payload.lastLoadParticipantId,
-						participantsCursor: payload.participantsCursor,
 						hasNextPage: payload.hasNextPage,
 					},
 				);
 				const uniqId = unique(validData.participants
 					.filter((userId) => !existingItem.participants.includes(userId)));
 
-				const newState = uniqId.length > 0
-					? [...existingItem.participants, ...uniqId]
-					: existingItem.participants;
+				if (uniqId.length === 0)
+				{
+					return false;
+				}
+
+				const newState = [...existingItem.participants, ...uniqId];
 				const userCounter = payload.userCounter || existingItem.userCounter;
 
 				const fields = {
 					participants: newState,
 					userCounter,
-					hasNextPage: Type.isBoolean(validData.hasNextPage)
-						? validData.hasNextPage
-						: existingItem.hasNextPage,
+					hasNextPage: validData.hasNextPage,
 					lastLoadParticipantId: validData.lastLoadParticipantId || existingItem.lastLoadParticipantId,
-					participantsCursor: Type.isUndefined(validData.participantsCursor)
-						? existingItem.participantsCursor
-						: validData.participantsCursor,
 				};
 
 				return store.commit('update', {

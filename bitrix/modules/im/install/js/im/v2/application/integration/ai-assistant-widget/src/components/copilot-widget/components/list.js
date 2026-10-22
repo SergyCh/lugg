@@ -15,14 +15,19 @@ export const CopilotWidgetRecentList = {
 			type: Boolean,
 			default: true,
 		},
+		isCreating: {
+			type: Boolean,
+			default: false,
+		},
 	},
-	emits: ['close', 'chatSelect', 'createChat'],
+	emits: ['newChat', 'close', 'chatSelect'],
 
 	template: `
 		<div class="bx-im-ai-assistant-chat-recent-list">
 			<CopilotWidgetListHeader
+				:isCreating="isCreating"
+				@newChat="$emit('newChat')"
 				@close="$emit('close')"
-				@createChat="$emit('createChat')"
 			/>
 			<CopilotList @selectChat="$emit('chatSelect', $event)"/>
 		</div>

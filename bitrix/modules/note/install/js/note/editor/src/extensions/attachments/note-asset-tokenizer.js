@@ -9,10 +9,7 @@ type AssetType = 'image' | 'file' | 'video';
 
 type TokenAttrs = {
 	assetType: AssetType,
-	fileId: number | null,
-	diskObjectId: number | null,
-	width: number | null,
-	align: string | null,
+	fileId: number,
 };
 
 type MarkdownToken = {
@@ -24,20 +21,14 @@ type MarkdownToken = {
 type ParsedNode = {
 	type: 'imageAttachment' | 'fileAttachment' | 'video',
 	attrs: {
-		fileId: number | null,
-		diskObjectId: number | null,
+		fileId: number,
 		documentId: null,
 		name: null,
 		size: null,
 		mimeType: null,
-		width?: number | null,
-		align?: string | null,
 	},
 };
 
-// Block-level tokenizer for all asset types (image/file/video). Each [[<type> fileId=N ...]] token
-// owns its line and becomes a top-level block node — images are block nodes again, so they are no
-// longer wrapped in a paragraph nor handled by a separate inline tokenizer.
 export const NoteAssetTokenizer: Object = Node.create({
 	name: 'noteAsset',
 
@@ -60,11 +51,8 @@ export const NoteAssetTokenizer: Object = Node.create({
 				type: 'noteAsset',
 				raw: result.raw,
 				attrs: {
-					assetType: ((result.assetType: any): AssetType),
+					assetType: result.assetType,
 					fileId: result.fileId,
-					diskObjectId: result.diskObjectId,
-					width: result.width,
-					align: result.align,
 				},
 			};
 		},
@@ -79,27 +67,15 @@ export const NoteAssetTokenizer: Object = Node.create({
 			return null;
 		}
 
-		const attrs: Object = {
-			// The source of the attachment travels as "which of the two ids is filled" — the node type
-			// itself stays the same for both, so an image from Disk is still an image block.
-			fileId: token.attrs.fileId,
-			diskObjectId: token.attrs.diskObjectId,
-			documentId: null,
-			name: null,
-			size: null,
-			mimeType: null,
-		};
-
-		// Resizable media (image, video) carries presentation attributes (resize width, alignment); file does not.
-		if (nodeType === 'imageAttachment' || nodeType === 'video')
-		{
-			attrs.width = token.attrs.width ?? null;
-			attrs.align = token.attrs.align ?? null;
-		}
-
 		return {
 			type: nodeType,
-			attrs,
+			attrs: {
+				fileId: token.attrs.fileId,
+				documentId: null,
+				name: null,
+				size: null,
+				mimeType: null,
+			},
 		};
 	},
 });

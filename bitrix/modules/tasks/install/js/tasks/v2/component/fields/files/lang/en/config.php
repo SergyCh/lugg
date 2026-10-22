@@ -1,9 +1,7 @@
 <?php
 $MESS["TASKS_V2_FILES_ADD"] = "Add";
-$MESS["TASKS_V2_FILES_ARIA_LABEL"] = "Upload files";
 $MESS["TASKS_V2_FILES_CLEAR"] = "Delete all";
 $MESS["TASKS_V2_FILES_COUNT"] = "Files: #COUNT#";
-$MESS["TASKS_V2_FILES_COUNT_ARIA_LABEL"] = "Upload files: #COUNT#";
 $MESS["TASKS_V2_FILES_DOWNLOAD_ARCHIVE"] = "Download all (#FILES_SIZE#)";
 $MESS["TASKS_V2_FILES_LOADING"] = "Loading files";
 $MESS["TASKS_V2_FILES_MORE"] = "more";

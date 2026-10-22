@@ -1,14 +1,14 @@
 <?php
 return [
 	'extensions' => [
-		'in-app-url/widget-presenter',
-		'rest/transport',
+		'intent',
+		'rest',
 		'require-lazy',
 	],
 	'bundle' => [
-		'./src/tasks',
-		'./src/terminal',
-		'./src/check-in',
-		'./src/calendar',
+		'tasks',
+		'calendar',
+		'terminal',
+		'check-in',
 	]
 ];

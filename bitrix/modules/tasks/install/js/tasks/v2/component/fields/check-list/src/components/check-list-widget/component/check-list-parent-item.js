@@ -1,23 +1,22 @@
 import { Event, Text } from 'main.core';
 
 import { hint, type HintParams } from 'ui.vue3.directives.hint';
-import { BMenu } from 'ui.system.menu.vue';
-import { type MenuOptions, type MenuItemOptions } from 'ui.system.menu';
+import { BMenu, type MenuOptions, type MenuItemOptions } from 'ui.vue3.components.menu';
 import { BIcon, Actions, Outline } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.actions';
 import 'ui.icon-set.outline';
 
 import { Model } from 'tasks.v2.const';
+import { GrowingTextArea } from 'tasks.v2.component.elements.growing-text-area';
 import { UserAvatarList } from 'tasks.v2.component.elements.user-avatar-list';
 import { UserCheckbox } from 'tasks.v2.component.elements.user-checkbox';
 import { ProgressBar } from 'tasks.v2.component.elements.progress-bar';
 import { tooltip } from 'tasks.v2.component.elements.hint';
 import { checkListService } from 'tasks.v2.provider.service.check-list-service';
 
-import { type CheckListModel } from 'tasks.v2.model.check-list';
-import { type UserModel } from 'tasks.v2.model.users';
+import type { CheckListModel } from 'tasks.v2.model.check-list';
+import type { UserModel } from 'tasks.v2.model.users';
 
-import { CheckListFormattingLayer } from '../../check-list-formatting/check-list-formatting-layer';
 import { CheckListItemMixin } from './check-list-item-mixin';
 
 // @vue/component
@@ -26,7 +25,7 @@ export const CheckListParentItem = {
 	components: {
 		BIcon,
 		BMenu,
-		CheckListFormattingLayer,
+		GrowingTextArea,
 		UserAvatarList,
 		UserCheckbox,
 		ProgressBar,
@@ -45,8 +44,6 @@ export const CheckListParentItem = {
 	emits: [
 		'startGroupMode',
 		'openCheckList',
-		'indent',
-		'outdent',
 	],
 	setup(): Object
 	{
@@ -305,14 +302,6 @@ export const CheckListParentItem = {
 				this.$emit('openCheckList', this.id);
 			}
 		},
-		handleIndent(): void
-		{
-			this.$emit('indent', this.id);
-		},
-		handleOutdent(): void
-		{
-			this.$emit('outdent', this.id);
-		},
 		handleMyFilter(checked: boolean): void
 		{
 			const myItemIds = this.checkListManager.findItemIdsWithUser(
@@ -357,11 +346,11 @@ export const CheckListParentItem = {
 		{
 			if (this.totalCount > 0)
 			{
-				this.complete(this.totalCount === this.completedCount, /* persist */ false);
+				this.complete(this.totalCount === this.completedCount);
 			}
 			else if (this.completed)
 			{
-				this.complete(false, /* persist */ false);
+				this.complete(false);
 			}
 		},
 		checkSticky(): void
@@ -441,7 +430,6 @@ export const CheckListParentItem = {
 		<div
 			ref="item"
 			class="check-list-widget-parent-item print-no-before"
-			data-testid="tasks-check-list-parent-item"
 			:class="{
 				'--complete': completed,
 				'--collapsed': collapsed,
@@ -468,7 +456,7 @@ export const CheckListParentItem = {
 				</div>
 			</div>
 			<div class="check-list-widget-parent-item-title-container">
-				<CheckListFormattingLayer
+				<GrowingTextArea
 					ref="growingTextArea"
 					class="check-list-widget-parent-item-title"
 					:data-check-list-id="'check-list-parent-item-title-' + id"
@@ -479,7 +467,6 @@ export const CheckListParentItem = {
 					:linkColor
 					:fontSize
 					:lineHeight="20"
-					:maxLines="6"
 					:fontWeight="500"
 					@click="handleTextClick"
 					@linkClick="handleLinkClick"
@@ -489,9 +476,6 @@ export const CheckListParentItem = {
 					@emptyFocus="scrollToItem"
 					@blur="handleBlur"
 					@emptyBlur="handleEmptyBlur"
-					@indent="handleIndent"
-					@outdent="handleOutdent"
-					@selectionChange="handleFormattingSelectionChange"
 				/>
 				<template v-if="hasAttachments">
 					<div class="check-list-widget-item-attach --parent">
@@ -504,10 +488,6 @@ export const CheckListParentItem = {
 								<BIcon :name="Outline.OBSERVER"/>
 								<UserAvatarList :users="auditors"/>
 							</div>
-						</div>
-						<div v-if="hasUsers" class="check-list-widget-item-attach-users-print">
-							<div v-if="hasAccomplices" class="check-list-widget-item-attach-users-print-group">{{ accomplicesLabel }}</div>
-							<div v-if="hasAuditors" class="check-list-widget-item-attach-users-print-group">{{ auditorsLabel }}</div>
 						</div>
 					</div>
 				</template>
@@ -541,17 +521,15 @@ export const CheckListParentItem = {
 						/>
 					</div>
 					<div class="check-list-widget-parent-item-main-action-actions print-ignore">
-						<BIcon
+						<BIcon 
 							:name="Outline.MORE_L"
 							:size="isPreview ? 20 : 24"
-							data-testid="tasks-check-list-parent-item-menu-btn"
 							@click="showMenu"
 							ref="more"
 						/>
 						<BIcon
 							:name="collapsed ? Outline.CHEVRON_DOWN_L : Outline.CHEVRON_TOP_L"
 							:size="isPreview ? 20 : 24"
-							data-testid="tasks-check-list-parent-item-collapse-btn"
 							@click="toggleCollapse()"
 						/>
 					</div>

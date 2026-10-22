@@ -48,13 +48,10 @@ export const ControlPanel = {
 			openDiskFileDialog({
 				dialogId: this.fileDialogId,
 				uploader: this.uploader,
-				onOpen: (): void => {
+				onLoad: (): void => {
 					this.showDialogLoader = false;
 				},
 				onClose: (): void => {
-					this.showDialogLoader = false;
-				},
-				onError: (): void => {
 					this.showDialogLoader = false;
 				},
 			});

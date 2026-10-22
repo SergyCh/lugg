@@ -1,5 +1,6 @@
 <?php
 
+use Bitrix\Main\EventManager;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
 
@@ -12,7 +13,8 @@ class DiskMobile extends CModule
 	public $MODULE_VERSION_DATE;
 	public $MODULE_NAME;
 	public $MODULE_DESCRIPTION;
-	public array $errors = [];
+
+	private $workspaceClass = \Bitrix\DiskMobile\Workspace::class;
 
 	public function __construct()
 	{
@@ -33,26 +35,46 @@ class DiskMobile extends CModule
 	{
 		ModuleManager::registerModule($this->MODULE_ID);
 
-		$migrationResult = $this->installMigrations();
-		if (!$migrationResult->isSuccess())
-		{
-			$this->errors = $migrationResult->getErrorMessages();
+		$eventManager = EventManager::getInstance();
 
-			return false;
-		}
+		$eventManager->registerEventHandler(
+			'mobileapp',
+			'onJNComponentWorkspaceGet',
+			$this->MODULE_ID,
+			$this->workspaceClass,
+			'getPath'
+		);
+
+		$eventManager->registerEventHandler(
+			'mobile',
+			'onTariffRestrictionsCollect',
+			'diskmobile',
+			\Bitrix\DiskMobile\Provider\TariffPlanRestrictionProvider::class,
+			'getTariffPlanRestrictions',
+		);
 
 		return true;
 	}
 
 	public function uninstallDB()
 	{
-		$migrationResult = $this->uninstallMigrations(false);
-		if (!$migrationResult->isSuccess())
-		{
-			$this->errors = $migrationResult->getErrorMessages();
+		$eventManager = EventManager::getInstance();
 
-			return false;
-		}
+		$eventManager->unRegisterEventHandler(
+			'mobileapp',
+			'onJNComponentWorkspaceGet',
+			$this->MODULE_ID,
+			$this->workspaceClass,
+			'getPath'
+		);
+
+		$eventManager->unRegisterEventHandler(
+			'mobile',
+			'onTariffRestrictionsCollect',
+			'diskmobile',
+			\Bitrix\DiskMobile\Provider\TariffPlanRestrictionProvider::class,
+			'getTariffPlanRestrictions',
+		);
 
 		ModuleManager::unRegisterModule($this->MODULE_ID);
 

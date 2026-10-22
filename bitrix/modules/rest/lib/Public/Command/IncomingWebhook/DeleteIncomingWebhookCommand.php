@@ -17,9 +17,18 @@ class DeleteIncomingWebhookCommand extends Main\Command\AbstractCommand
 
 	protected function execute(): Main\Result
 	{
-		(new DeleteIncomingWebhookCommandHandler())($this);
+		$result = new Main\Result();
 
-		return new Main\Result();
+		try
+		{
+			(new DeleteIncomingWebhookCommandHandler())($this);
+		}
+		catch (Main\AccessDeniedException | Main\ObjectNotFoundException $e)
+		{
+			$result->addError(new Main\Error($e->getMessage(), $e->getCode()));
+		}
+
+		return $result;
 	}
 
 	public function toArray(): array

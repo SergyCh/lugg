@@ -171,17 +171,11 @@ class ShipmentTable extends Main\Entity\DataManager
 			),
 
 			new Main\Entity\FloatField(
-				'BASE_PRICE_DELIVERY',
-				[
-					'scale' => 8,
-				]
+				'BASE_PRICE_DELIVERY'
 			),
 
 			new Main\Entity\FloatField(
-				'PRICE_DELIVERY',
-				[
-					'scale' => 8,
-				]
+				'PRICE_DELIVERY'
 			),
 
 			new Main\Entity\FloatField(
@@ -208,10 +202,7 @@ class ShipmentTable extends Main\Entity\DataManager
 			),
 
 			new Main\Entity\FloatField(
-				'DISCOUNT_PRICE',
-				[
-					'scale' => 8,
-				]
+				'DISCOUNT_PRICE'
 			),
 
 			new Main\Entity\BooleanField(

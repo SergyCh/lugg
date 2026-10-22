@@ -10,18 +10,14 @@ type SettingLinkType = 'link';
 type SettingCacheInfoType = 'cache-info';
 type SettingToggleType = 'toggle';
 type SettingButtonType = 'button';
-type SettingTextButtonType = 'text-button';
 type SettingThemeSwitchType = 'theme-switch';
-type SettingFontSizeSwitchType = 'font-size';
 type SettingVideoQualitySwitchType = 'video-quality-switch';
 type SettingVideoBannerType = 'video-banner';
 type SettingLocSelectorType = 'loc-selector';
-type SettingReactionSelectorType = 'reaction-selector';
 type SettingDescriptionType = 'description';
 type SettingBannerType = 'banner';
 type SettingImageType = 'image';
 type SettingStyleSwitchType = 'style-switch';
-type SettingAppearanceBundleSwitchType = 'appearance-bundle';
 type SettingCacheInfoButtonType = 'cache-info-button';
 type SettingLinkButtonType = 'link-button';
 type SettingCacheIntervalSelectorType = 'cache-interval-selector';
@@ -34,17 +30,13 @@ type SettingItemType =
 	| SettingLinkType
 	| SettingToggleType
 	| SettingButtonType
-	| SettingTextButtonType
 	| SettingThemeSwitchType
-	| SettingFontSizeSwitchType
 	| SettingVideoQualitySwitchType
 	| SettingLocSelectorType
-	| SettingReactionSelectorType
 	| SettingDescriptionType
 	| SettingCacheInfoType
 	| SettingBannerType
 	| SettingStyleSwitchType
-	| SettingAppearanceBundleSwitchType
 	| SettingCacheInfoButtonType
 	| SettingLinkButtonType
 	| SettingCacheIntervalSelectorType
@@ -119,13 +111,6 @@ export interface SettingCacheInfoButton extends SettingItem
 	icon?: string;
 }
 
-export interface SettingTextButton extends SettingItem
-{
-	type: SettingTextButtonType;
-	onClick: Function;
-	color?: Color;
-}
-
 export interface SettingLinkButton extends SettingItem
 {
 	type: SettingLinkButtonType;
@@ -147,18 +132,6 @@ export interface SettingStyleSwitch extends SettingItem
 	controller: BaseSettingController;
 }
 
-export interface SettingAppearanceBundleSwitch extends SettingItem
-{
-	type: SettingAppearanceBundleSwitchType;
-	controller: BaseSettingController;
-}
-
-export interface SettingFontSizeSwitch extends SettingItem
-{
-	type: SettingFontSizeSwitchType;
-	controller: BaseSettingController;
-}
-
 export interface SettingVideoQualitySwitch extends SettingItem
 {
 	type: SettingVideoQualitySwitchType;
@@ -169,13 +142,6 @@ export interface SettingLocSelector extends SettingItem
 {
 	type: SettingLocSelectorType;
 	controller: BaseSettingController;
-}
-
-export interface SettingReactionSelector extends SettingItem
-{
-	type: SettingReactionSelectorType;
-	controller: BaseSettingController;
-	subtitle?: string;
 }
 
 export interface SettingCacheIntervalSelector extends SettingItem

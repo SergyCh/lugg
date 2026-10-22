@@ -322,7 +322,7 @@ export class Task extends Timeline.Item
 			taskId: this.id,
 		});
 
-		ajax.runAction('rpa.Task.do', {
+		ajax.runAction('rpa.task.do', {
 			analyticsLabel: 'rpaTaskDo',
 			data: ajaxData,
 		}).then((response) =>

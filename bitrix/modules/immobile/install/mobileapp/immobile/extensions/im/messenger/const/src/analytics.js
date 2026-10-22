@@ -15,10 +15,6 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		createNewChat: 'create_new_chat',
 		clickCreateNew: 'click_create_new',
 		submitCreateNew: 'submit_create_new',
-		clickCreateFolder: 'click_create_folder',
-		addToFolder: 'add_to_folder',
-		openList: 'open_list',
-		openFolder: 'open_folder',
 		audioUse: 'audio_use',
 		record: 'record',
 		play: 'play',
@@ -55,7 +51,6 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		pinnedMessageLimitException: 'pinned_message_limit_exception',
 		openSearch: 'open_search',
 		startSearch: 'start_search',
-		selectRecipient: 'select_recipient',
 		searchResult: 'search_result',
 		cancelSearch: 'cancel_search',
 		selectSearchResult: 'select_search_result',
@@ -76,17 +71,12 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		modeOn: 'mode_on',
 		modeOff: 'mode_off',
 		clickMCPIntegrations: 'click_mcp_integrations',
-		suggestsShow: 'suggests_show',
-		suggestsClick: 'suggests_click',
-		clickStopGeneration: 'click_stop_generation',
-		modeChange: 'mode_change',
 		openNotifications: 'open_notifications',
 		openStickerTab: 'open_sticker_tab',
 		clickCreateStickerPack: 'click_create_stickerpack',
 		addStickerPack: 'add_stickerpack',
 		addMentionedUser: 'add_mentioned_user',
 		useTextFormatting: 'use_text_formatting',
-		useChatFilter: 'use_chat_filter',
 		showUnread: 'show_unread',
 		readAll: 'read_all',
 
@@ -97,31 +87,11 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		clickShare: 'click_share',
 		askCopilot: 'ask_copilot',
 		addFeedback: 'add_feedback',
-
-		copyGuestLink: 'copy_guest_link',
-		copyChatLink: 'copy_chat_link',
-		viewJoinPopup: 'view_join_popup',
-	});
-
-	/**
-	 * @desc p1 values for the mode_change event (camelCase, aligned with web BitrixGPT 2.0)
-	 */
-	const ChatMode = Object.freeze({
-		mcpOn: 'mcp_on',
-		mcpOff: 'mcp_off',
-		reasoningOn: 'reasoning_on',
-		reasoningOff: 'reasoning_off',
-		webSearchOn: 'webSearch_on',
-		webSearchOff: 'webSearch_off',
-		agentModeOn: 'agentMode_on',
-		agentModeOff: 'agentMode_off',
-		roleChange: 'role_change',
 	});
 
 	const Tool = Object.freeze({
 		ai: 'ai',
 		im: 'im',
-		immobile: 'immobile',
 		task: 'task',
 	});
 
@@ -140,8 +110,6 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		audioplayer: 'audioplayer',
 		videomessage: 'videomessage',
 		stickers: 'stickers',
-		project: 'project',
-		folders: 'folders',
 	});
 
 	const Type = Object.freeze({
@@ -150,7 +118,6 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 			copilot: 'copilot',
 			channel: 'channel',
 			collab: 'collab',
-			project: 'project',
 			openlines: 'openlines',
 		},
 		Dialog: {
@@ -177,23 +144,10 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 			openChannel: 'openChannel',
 			generalChannel: 'generalChannel',
 			collab: 'collab',
-			project: 'project',
 			tasksTask: 'tasksTask', // task comment chat
 			custom: 'custom', // case for custom dialog type
 			notes: 'notes',
 			aiAssistant: 'aiAssistant',
-		},
-
-		/**
-		 * @desc select_recipient sources that are not forward picker tabs:
-		 * recent — picker without tabs (old app builds and guests),
-		 * searchResult — recipient picked from search results,
-		 * notes — recipient is the self chat
-		 */
-		ForwardRecipient: {
-			recent: 'recent',
-			searchResult: 'search_result',
-			notes: 'notes',
 		},
 
 		/** @deprecated the region approach bellow is deprecated, use nested objects instead */
@@ -273,27 +227,19 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		deletedMessage: 'deleted_message',
 
 		think: 'think',
-
-		/* region folder type */
-		empty: 'empty',
-		nonEmpty: 'non_empty',
-		userFolder: 'user_folder',
 	});
 
 	const Section = Object.freeze({
 		copilotTab: 'copilot_tab',
 		chatTab: 'chat_tab',
 		channelTab: 'channel_tab',
+		collabTab: 'collab_tab',
 		taskTab: 'tasksTask_tab',
-		projectTab: 'project_tab',
-		// inside an open project: its nested tabs are chats of one project, not a global tab
-		project: 'project',
 		notificationTab: 'notification_tab',
 		sidebar: 'sidebar',
 		activeChat: 'active_chat',
 		popup: 'popup',
 		mention: 'mention',
-		textareaMentionPopup: 'textarea_mention_popup',
 		link: 'link',
 		chatHistory: 'chat_history',
 		chatStart: 'chat_start',
@@ -302,7 +248,6 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		taskChat: 'task_chat',
 		chatTasks: 'chat_tasks',
 		chatSidebar: 'chat_sidebar',
-		chatHeader: 'chat_header',
 		comments: 'comments',
 		editor: 'editor',
 		chatTextarea: 'chat_textarea',
@@ -311,11 +256,6 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		messenger: 'messenger',
 		stickerPackPopup: 'stickerpack_popup',
 		chatList: 'chat_list',
-		search: 'search',
-		forward: 'forward',
-		updateChatTab: 'updateChat_tab',
-		createChatTab: 'createChat_tab',
-		userFolder: 'user_folder',
 	});
 
 	const SubSection = Object.freeze({
@@ -325,17 +265,6 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		chatList: 'chat_list',
 		chat: 'chat',
 		taskCard: 'task_card',
-		createBox: 'create_box',
-		folderList: 'folder_list',
-		folderContextMenu: 'folder_context_menu',
-		settings: 'settings',
-		recentContextMenu: 'recent_context_menu',
-		recentSwipeMenu: 'recent_swipe_menu',
-		// sidebar sharing link; values mirror web ChatInviteLink: the row copies directly,
-		// the select menu is the employee/guest chooser, the more menu is the full link menu
-		sharingLinkRow: 'link',
-		sharingLinkSelectMenu: 'link_menu',
-		sharingLinkMoreMenu: 'link_context_menu',
 	});
 
 	const Element = Object.freeze({
@@ -370,7 +299,6 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		mail: 'chatType_mail',
 		sonetGroup: 'chatType_sonetGroup',
 		copilot: 'chatType_copilot',
-		collab: 'chatType_project',
 		notes: 'chatType_notes',
 	});
 
@@ -382,7 +310,6 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		user: 'user_intranet',
 		extranet: 'user_extranet',
 		collaber: 'user_collaber',
-		guest: 'user_guest',
 	});
 
 	const Status = Object.freeze({
@@ -400,7 +327,6 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 
 	const Analytics = Object.freeze({
 		CopilotChatType,
-		ChatMode,
 		Event,
 		Tool,
 		Category,

@@ -1,8 +1,8 @@
 import { Loc, Type, Tag, Reflection, Dom, Text, Event, Runtime, clone } from 'main.core';
-import { MenuManager } from 'main.popup';
+import { Menu, MenuManager } from 'main.popup';
 import { DateTimeFormat } from 'main.date';
 import { DashboardManager } from 'biconnector.apache-superset-dashboard-manager';
-import { EventEmitter } from 'main.core.events';
+import { BaseEvent, EventEmitter } from 'main.core.events';
 import { ApacheSupersetAnalytics, PermissionsAnalytics, PermissionsAnalyticsSource } from 'biconnector.apache-superset-analytics';
 import type { DashboardAnalyticInfo } from 'biconnector.apache-superset-analytics';
 import { Dialog } from 'ui.entity-selector';
@@ -13,21 +13,13 @@ import { AirButtonStyle, Button, CancelButton, ButtonSize } from 'ui.buttons';
 import 'ui.alerts';
 import 'ui.forms';
 import { Dialog as SystemDialog } from 'ui.system.dialog';
-import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
 import { AhaMoment } from 'biconnector.aha-moment';
+import { Text as TypographyText } from 'ui.system.typography';
 import { SharePopup } from 'biconnector.share-popup';
-import { resolveErrorHtml, getUserFacingErrorHtml } from 'biconnector.error-message';
-
-type SelfHostedLicensePopup = {
-	title: string,
-	text: string,
-	termKey: string,
-};
 
 type Props = {
 	gridId: ?string,
 	isNeedShowDraftGuide: boolean,
-	selfHostedLicensePopup: ?SelfHostedLicensePopup,
 	publishAhaMoment: ?Object,
 	isAvailableDashboardCreation: boolean,
 	isAvailableGroupCreation: boolean,
@@ -56,11 +48,6 @@ class SupersetDashboardGridManager
 	#publishAhaMoment: ?AhaMoment;
 	#properties: Props;
 	#sharePopups: Map<number, SharePopup> = new Map();
-	#isDashboardListChanged: boolean = false;
-	#dashboardListReloadTimeout: ?number = null;
-	#isDashboardListUpdatingLocally: boolean = false;
-	#dashboardListChangesDuringLocalUpdate: number = 0;
-	#lastDashboardListReloadScheduleAt: number = Date.now();
 	constructor(props: Props)
 	{
 		this.#dashboardManager = new DashboardManager();
@@ -72,7 +59,6 @@ class SupersetDashboardGridManager
 
 		this.#colorPinnedRows();
 		this.#initHints();
-		this.#showSelfHostedLicensePopup();
 
 		this.#replaceHistoryState();
 	}
@@ -174,11 +160,7 @@ class SupersetDashboardGridManager
 		BX.PULL && BX.PULL.extendWatch('superset_dashboard', true);
 		EventEmitter.subscribe('onPullEvent-biconnector', (event: BaseEvent) => {
 			const [eventName, eventData] = event.data;
-			if (eventName === 'onDashboardListChanged')
-			{
-				this.#onDashboardListChanged();
-			}
-			else if (eventName === 'onSupersetStatusUpdated')
+			if (eventName === 'onSupersetStatusUpdated')
 			{
 				const status = eventData?.status;
 				if (status)
@@ -186,14 +168,6 @@ class SupersetDashboardGridManager
 					this.#onSupersetStatusChange(status);
 				}
 			}
-		});
-
-		Event.bind(document, 'visibilitychange', () => {
-			this.#reloadChangedDashboardList();
-		});
-
-		Event.bind(window, 'focus', () => {
-			this.#reloadChangedDashboardList();
 		});
 
 		EventEmitter.subscribe('BX.Rest.Configuration.Install:onFinish', () => {
@@ -209,6 +183,10 @@ class SupersetDashboardGridManager
 
 		EventEmitter.subscribe('BIConnector.ExportMaster:onDashboardDataLoaded', () => {
 			this.#grid.tableUnfade();
+		});
+
+		EventEmitter.subscribe('BIConnector.DashboardManager:onEmbeddedDataLoaded', () => {
+			this.#grid.reload();
 		});
 
 		EventEmitter.subscribe('BX.BIConnector.Settings:onAfterSave', (event) => {
@@ -356,119 +334,6 @@ class SupersetDashboardGridManager
 				this.updateDashboardStatus(dashboardId, dashboardStatus);
 			}
 		}
-	}
-
-	#onDashboardListChanged(): void
-	{
-		this.getGrid().reload();
-	}
-
-	#reloadChangedDashboardList(): void
-	{
-		if (!this.#isDashboardListChanged || document.hidden)
-		{
-			return;
-		}
-
-		this.#scheduleDashboardListReload();
-	}
-
-	#scheduleDashboardListReload(): void
-	{
-		if (this.#dashboardListReloadTimeout !== null)
-		{
-			return;
-		}
-
-		const delay = Math.max(0, this.#lastDashboardListReloadScheduleAt + 1000 - Date.now());
-		this.#lastDashboardListReloadScheduleAt = Date.now() + delay;
-		this.#dashboardListReloadTimeout = setTimeout(() => {
-			this.#dashboardListReloadTimeout = null;
-			if (!this.#isDashboardListChanged || document.hidden)
-			{
-				return;
-			}
-
-			if (
-				this.#isDashboardListUpdatingLocally
-				|| this.#hasActiveDashboardListInteraction()
-			)
-			{
-				this.#scheduleDashboardListReload();
-
-				return;
-			}
-
-			this.#isDashboardListChanged = false;
-			this.getGrid().reload();
-		}, delay);
-	}
-
-	#skipOwnDashboardListChange(): void
-	{
-		if (this.#dashboardListChangesDuringLocalUpdate > 0)
-		{
-			this.#dashboardListChangesDuringLocalUpdate--;
-
-			return;
-		}
-
-	}
-
-	#hasActiveDashboardListInteraction(): boolean
-	{
-		const gridContainer = this.getGrid().getContainer();
-		const activeElement = document.activeElement;
-
-		return (
-			gridContainer.querySelector('.main-grid-editor') !== null
-			|| (
-				Type.isDomNode(activeElement)
-				&& (
-					gridContainer.contains(activeElement)
-					|| activeElement.closest('.menu-popup') !== null
-				)
-			)
-		);
-	}
-
-	/**
-	 * Warning about the term of the license running out, shown to an administrator of a boxed portal. The texts and
-	 * the decision to show it come resolved from the server; the only thing decided here is that a popup seen once
-	 * does not come back.
-	 */
-	#showSelfHostedLicensePopup(): void
-	{
-		const popup = this.#properties.selfHostedLicensePopup;
-		if (!Type.isPlainObject(popup))
-		{
-			return;
-		}
-
-		this.#properties.selfHostedLicensePopup = null;
-		MessageBox.create({
-			title: popup.title,
-			message: popup.text,
-			buttons: MessageBoxButtons.OK,
-			onOk: (messageBox) => messageBox.close(),
-			popupOptions: {
-				// Named so that a test can find the window: the texts of the popup come from the server and change
-				// with the license.
-				id: 'biconnector-selfhost-license-popup',
-				events: {
-					// Written on any way out of the popup, the cross included: the term has been seen, and the next
-					// opening of the grid must not warn about it again.
-					onPopupClose: () => {
-						BX.userOptions.save(
-							'biconnector',
-							'selfhost_license_expiry_popup',
-							popup.termKey,
-							true,
-						);
-					},
-				},
-			},
-		}).show();
 	}
 
 	#showDraftGuide(node: HTMLElement): void
@@ -915,7 +780,6 @@ class SupersetDashboardGridManager
 	{
 		const grid = this.getGrid();
 		grid.tableFade();
-		this.#isDashboardListUpdatingLocally = true;
 
 		return this.#dashboardManager.duplicateDashboard(dashboardId)
 			.then((response) => {
@@ -943,7 +807,6 @@ class SupersetDashboardGridManager
 				}
 
 				gridRealtime.addRow(newRow);
-				this.#skipOwnDashboardListChange();
 				const newRowNode = this.#grid.getRows().getById(newDashboard.id).node;
 				newRowNode.setAttribute('data-group-id', 'D');
 
@@ -975,10 +838,10 @@ class SupersetDashboardGridManager
 			})
 			.catch((response) => {
 				grid.tableUnfade();
-				this.#notifyError(
-					response,
-					Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_COPY_NOTIFICATION_ERROR'),
-				);
+				if (response.errors)
+				{
+					this.#notifyErrors(response.errors);
+				}
 
 				if (analyticInfo !== null)
 				{
@@ -990,25 +853,17 @@ class SupersetDashboardGridManager
 						c_element: analyticInfo.from,
 					});
 				}
-			})
-			.finally(() => {
-				this.#isDashboardListUpdatingLocally = false;
-				if (this.#dashboardListChangesDuringLocalUpdate > 0)
-				{
-					this.#dashboardListChangesDuringLocalUpdate = 0;
-					this.#isDashboardListChanged = true;
-				}
-
-				this.#reloadChangedDashboardList();
-			})
-		;
+			});
 	}
 
-	#notifyError(response: Object, fallbackMessage: string): void
+	#notifyErrors(errors: Array): void
 	{
-		BX.UI.Notification.Center.notify({
-			content: resolveErrorHtml(response, fallbackMessage),
-		});
+		if (errors[0] && errors[0].message)
+		{
+			BX.UI.Notification.Center.notify({
+				content: Text.encode(errors[0].message),
+			});
+		}
 	}
 
 	exportDashboard(dashboardId: number): void
@@ -1097,10 +952,10 @@ class SupersetDashboardGridManager
 							})
 							.catch((response) => {
 								deletePopup.hide();
-								this.#notifyError(
-									response,
-									Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DELETE_GROUP_ERROR'),
-								);
+								if (response.errors)
+								{
+									this.#notifyErrors(response.errors);
+								}
 							});
 					},
 				}),
@@ -1115,34 +970,6 @@ class SupersetDashboardGridManager
 		});
 
 		deletePopup.show();
-	}
-
-	async openConstructorWorkspace(): Promise<void>
-	{
-		try
-		{
-			await this.#dashboardManager.openConstructorWorkspace();
-
-			ApacheSupersetAnalytics.sendAnalytics(
-				'edit',
-				'constructor_open',
-				{
-					c_element: 'grid_toolbar',
-					status: 'success',
-				},
-			);
-		}
-		catch
-		{
-			ApacheSupersetAnalytics.sendAnalytics(
-				'edit',
-				'constructor_open',
-				{
-					c_element: 'grid_toolbar',
-					status: 'error',
-				},
-			);
-		}
 	}
 
 	openCreationSlider(): void
@@ -1165,7 +992,7 @@ class SupersetDashboardGridManager
 		BX.SidePanel.Instance.open(
 			'/bitrix/components/bitrix/biconnector.apachesuperset.setting/slider.php',
 			{
-				width: 600,
+				width: 790,
 				allowChangeHistory: false,
 				cacheable: false,
 				data: {
@@ -1279,11 +1106,28 @@ class SupersetDashboardGridManager
 		`;
 	}
 
-	#getTitleNameLink(dashboardId: number): ?HTMLElement
+	#getTitlePreview(dashboardId: number): ?HTMLElement
 	{
-		const titleCell = this.getGrid().getRows().getById(dashboardId)?.getCellById('TITLE');
+		const grid = this.getGrid();
+		const row = grid.getRows().getById(dashboardId);
+		if (!row)
+		{
+			return null;
+		}
 
-		return titleCell?.querySelector('.biconnector-grid-title a');
+		const wrapper = row.getCellById('TITLE')?.querySelector('.dashboard-title-wrapper');
+		if (!wrapper)
+		{
+			return null;
+		}
+
+		const previewSection = wrapper.querySelector('.dashboard-title-preview');
+		if (previewSection)
+		{
+			return previewSection;
+		}
+
+		return null;
 	}
 
 	showGroupSettingsPopup(groupId: number): void
@@ -1329,12 +1173,8 @@ class SupersetDashboardGridManager
 				this.cancelRenameDashboard(dashboardId);
 			},
 			(innerTitle) => {
-				const nameLink = this.#getTitleNameLink(dashboardId);
-				const oldTitle = nameLink ? nameLink.innerText : row.getEditData().TITLE;
-				if (nameLink)
-				{
-					nameLink.innerText = innerTitle;
-				}
+				const oldTitle = this.#getTitlePreview(dashboardId).querySelector('a').innerText;
+				this.#getTitlePreview(dashboardId).querySelector('a').innerText = innerTitle;
 
 				const rowEditData = row.getEditData();
 				rowEditData.TITLE = innerTitle;
@@ -1358,15 +1198,11 @@ class SupersetDashboardGridManager
 
 				this.#dashboardManager.renameDashboard(dashboardId, innerTitle)
 					.catch((response) => {
-						this.#notifyError(
-							response,
-							Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_CHANGE_TITLE_ERROR'),
-						);
-						const currentNameLink = this.#getTitleNameLink(dashboardId);
-						if (currentNameLink)
+						if (response.errors)
 						{
-							currentNameLink.innerText = oldTitle;
+							this.#notifyErrors(response.errors);
 						}
+						this.#getTitlePreview(dashboardId).querySelector('a').innerText = oldTitle;
 						rowEditData.TITLE = oldTitle;
 					});
 			},
@@ -1506,10 +1342,10 @@ class SupersetDashboardGridManager
 					},
 				)
 				.catch((response) => {
-					this.#notifyError(
-						response,
-						Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_SET_TAGS_ERROR'),
-					);
+					if (response.errors)
+					{
+						this.#notifyErrors(response.errors);
+					}
 				})
 			;
 		};
@@ -1580,44 +1416,28 @@ class SupersetDashboardGridManager
 								resolve();
 							})
 							.catch((result) => {
-								const errors = Type.isArray(result?.errors) ? result.errors : [];
-								const messages = errors
-									.map((error) => getUserFacingErrorHtml(error))
-									.filter((message) => message !== null)
-								;
-								if (messages.length === 0)
-								{
-									messages.push(
-										Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_CREATE_TAG_ERROR'),
-									);
-								}
-
-								const alert = Tag.render`
-									<div class="dashboard-tag-already-exists-alert" role="alert">
-										<div class='ui-alert ui-alert-xs ui-alert-danger'>
-											<span class='ui-alert-message'>
-												${messages.join('<br>')}
-											</span>
+								const errors = result.errors;
+								errors.forEach((error) => {
+									const alert = Tag.render`
+										<div class="dashboard-tag-already-exists-alert">
+											<div class='ui-alert ui-alert-xs ui-alert-danger'> 
+												<span class='ui-alert-message'>
+													${error.message}
+												</span> 
+											</div>
 										</div>
-									</div>
-								`;
+									`;
 
-								const footerContainer = this.#tagSelectorDialog.getFooterContainer();
-								const previousAlert = footerContainer.querySelector('.dashboard-tag-already-exists-alert');
-								if (previousAlert)
-								{
-									Dom.remove(previousAlert);
-								}
+									Dom.prepend(alert, this.#tagSelectorDialog.getFooterContainer());
+									setTimeout(
+										() => {
+											Dom.remove(alert);
+										},
+										3000,
+									);
 
-								Dom.prepend(alert, footerContainer);
-								setTimeout(
-									() => {
-										Dom.remove(alert);
-									},
-									8000,
-								);
-
-								reject();
+									reject();
+								});
 							})
 						;
 					});
@@ -1672,9 +1492,7 @@ class SupersetDashboardGridManager
 		this.#switchTopMenuAction(dashboardId, true, url, restrictionCode);
 
 		return this.#dashboardManager.addToTopMenu(dashboardId)
-			.then((response) => {
-				this.#grid.updateRow(dashboardId);
-			})
+			.then((response) => {})
 			.catch((response) => {
 				this.#grid.updateRow(dashboardId);
 				BX.UI.Notification.Center.notify({
@@ -1692,9 +1510,7 @@ class SupersetDashboardGridManager
 		this.#switchTopMenuAction(dashboardId, false, url, restrictionCode);
 
 		return this.#dashboardManager.deleteFromTopMenu(dashboardId)
-			.then((response) => {
-				this.#grid.updateRow(dashboardId);
-			})
+			.then((response) => {})
 			.catch((response) => {
 				this.#grid.updateRow(dashboardId);
 				BX.UI.Notification.Center.notify({
@@ -1725,7 +1541,13 @@ class SupersetDashboardGridManager
 		}
 		row.setActions(rowActions);
 
-		const dashboardTitle = this.#getTitleNameLink(dashboardId)?.innerText ?? row.getEditData().TITLE ?? '';
+		const titleCell = row?.getCellById('TITLE');
+		let dashboardTitle = '';
+		if (titleCell)
+		{
+			const titleWrapper = titleCell.querySelector('.dashboard-title-wrapper__item');
+			dashboardTitle = titleWrapper.querySelector('a').innerText;
+		}
 
 		const onClick = restrictionCode
 			? `top.BX.UI.InfoHelper.show('${restrictionCode}');`

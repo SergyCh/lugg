@@ -13,18 +13,10 @@ this.BX.Mail = this.BX.Mail || {};
 		#readAllBtn;
 		#counter;
 		#filterTitle;
-		#staticCounter;
 		constructor(config = {
 			wrapper: [],
-			filter: [],
-			staticCounter: null
+			filter: []
 		}) {
-			this.#wrapper = config['wrapper'];
-			this.#filter = config['filter'];
-			this.#staticCounter = config['staticCounter'];
-			if (this.#staticCounter) {
-				return;
-			}
 			main_core_events.EventEmitter.subscribe('BX.Main.Filter:apply', event => {
 				let isSeen = this.#filter.getFilterFieldsValues()['IS_SEEN'];
 				if (isSeen === 'N') {
@@ -33,12 +25,11 @@ this.BX.Mail = this.BX.Mail || {};
 					this.deactivateBtn();
 				}
 			});
+			this.#wrapper = config['wrapper'];
+			this.#filter = config['filter'];
 			this.#filterApi = this.#filter.getApi();
 		}
 		setCount(num) {
-			if (this.#staticCounter) {
-				return;
-			}
 			num = Number(num);
 			num = isNaN(num) ? 0 : num;
 			if (num !== undefined) {
@@ -49,14 +40,6 @@ this.BX.Mail = this.BX.Mail || {};
 					this.#counter.classList.add('mail-counter-zero');
 				}
 			}
-		}
-		decreaseStaticCount(num = 1) {
-			if (!this.#staticCounter || !this.#counter) {
-				return;
-			}
-			const currentCount = Number(this.#counter.textContent) || 0;
-			const decreaseBy = Number(num) || 0;
-			this.#counter.textContent = Math.max(0, currentCount - decreaseBy);
 		}
 		activateBtn() {
 			this.#statusBtn = true;
@@ -109,28 +92,15 @@ this.BX.Mail = this.BX.Mail || {};
 		build(config = {
 			filterId: ''
 		}) {
-			const title = this.#staticCounter?.title ?? main_core.Loc.getMessage('MAIL_FILTER_TOOLBAR_TITLE');
 			const mailFilterToolbar = main_core.Tag.render`<div class="mail-filter-toolbar">
 			<div class="mail-filter-counter" data-role="mail-filter-counter">
 				<div data-role="mail-filter-title">
-					${title}
+					${main_core.Loc.getMessage("MAIL_FILTER_TOOLBAR_TITLE")}
 				</div>
 			</div>
 		</div>`;
-			const mailFilterCounter = mailFilterToolbar.querySelector('[data-role="mail-filter-counter"]');
-			if (this.#staticCounter) {
-				const counter = main_core.Tag.render`<span class="mail-toolbar-counter mail-toolbar-counter-static">
-				<span class="mail-msg-counter-number" data-role="mail-static-counter-number">
-					${Number(this.#staticCounter.count) || 0}
-				</span>
-			</span>`;
-				mailFilterCounter.append(counter);
-				this.#counter = counter.querySelector('[data-role="mail-static-counter-number"]');
-				this.#wrapper.append(mailFilterToolbar);
-				return;
-			}
 			const counterBtn = main_core.Tag.render`<span class="mail-toolbar-counter">
-			<span class="mail-msg-counter-number" data-role="unread-counter-number" data-testid="mail-filter-toolbar-counter"></span>
+			<span class="mail-msg-counter-number" data-role="unread-counter-number"></span>
 			<span class="mail-msg-counter-text">${main_core.Loc.getMessage("MAIL_FILTER_NOT_READ")}</span>
 			<span class="mail-msg-counter-remove"></span>
 		</span>`;
@@ -148,6 +118,7 @@ this.BX.Mail = this.BX.Mail || {};
 				BX.Mail.Client.Message.List['mail-client-list-manager'].onReadClick('all');
 				this.removeUnreadFilter();
 			};
+			const mailFilterCounter = mailFilterToolbar.querySelector('[data-role="mail-filter-counter"]');
 			mailFilterCounter.append(counterBtn);
 			mailFilterCounter.append(readAllBtn);
 			this.#wrapper.append(mailFilterToolbar);
@@ -163,13 +134,6 @@ this.BX.Mail = this.BX.Mail || {};
 					} else {
 						this.hideReadAllBtn();
 					}
-					const sectionCount = this.#getActiveSectionCount(event.data);
-					if (sectionCount !== null) {
-						// a section spans the whole mailbox, so its own number stands instead of the total
-						this.setCount(sectionCount);
-						this.showCounter();
-						return;
-					}
 					if (currentDir === '') {
 						currentFolderCount = event['data']['total'];
 					}
@@ -181,15 +145,6 @@ this.BX.Mail = this.BX.Mail || {};
 					}
 				}
 			}.bind(this));
-		}
-		#getActiveSectionCount(data) {
-			const activeSection = data.activeSection;
-			const sections = data.sections;
-			if (!activeSection || !sections) {
-				return null;
-			}
-			const count = Number(sections[activeSection]);
-			return Number.isFinite(count) ? count : null;
 		}
 	}
 

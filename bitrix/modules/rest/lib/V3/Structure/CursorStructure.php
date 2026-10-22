@@ -53,14 +53,11 @@ final class CursorStructure extends Structure
 		if ($value['value'] !== null)
 		{
 			$field = $dto->getFields()[$structure->field];
-			$itemValue = FieldsConverter::convertValueByDtoField($field, $value['value']);
+			$itemValue = FieldsConverter::convertValueByType($field->getPropertyType(), $value['value']);
 
-			if (!FieldsValidator::validateDtoFieldValue($field, $itemValue))
+			if (!FieldsValidator::validateTypeAndValue($field->getPropertyType(), $itemValue))
 			{
-				$typeLabel = $field->getDynamicEnumProvider() !== null
-					? (new \ReflectionClass($field->getDynamicEnumProvider()))->getShortName()
-					: $field->getPropertyType();
-				throw new InvalidRequestFieldTypeException($field->getPropertyName(), $typeLabel);
+				throw new InvalidRequestFieldTypeException($field->getPropertyName(), $field->getPropertyType());
 			}
 
 			$structure->value = $itemValue;

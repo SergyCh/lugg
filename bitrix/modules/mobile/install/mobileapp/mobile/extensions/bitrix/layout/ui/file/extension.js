@@ -17,7 +17,7 @@
 	const { Line } = require('utils/skeleton');
 	const { Loc } = require('loc');
 	const { ShimmedSafeImage } = require('layout/ui/safe-image');
-	const { resolveFileIcon, resolveFileTypeByMediaType } = require('assets/icons');
+	const { resolveFileIcon } = require('assets/icons');
 	const { IconView } = require('ui-system/blocks/icon');
 	const { stringify } = require('utils/string');
 	const { requireLazy } = require('require-lazy');
@@ -265,7 +265,7 @@
 		attachmentFileIconFolder = getAbsolutePath(attachmentFileIconFolder);
 
 		const extension = getExtension(name || url);
-		const icon = resolveFileIcon(extension, resolveFileTypeByMediaType(fileType));
+		const icon = resolveFileIcon(extension);
 		const file = files.find((fileObj) => Number(fileObj.id) === Number(id));
 
 		return View(
@@ -405,7 +405,7 @@
 		url = encodeURI(url);
 
 		const extension = getExtension(name || url);
-		const icon = resolveFileIcon(extension, resolveFileTypeByMediaType(fileType));
+		const icon = resolveFileIcon(extension);
 
 		return View(
 			{

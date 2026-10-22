@@ -9,7 +9,6 @@ use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceRestTable;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceSettingsCollection;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceSettingsTable;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceTable;
-use Bitrix\BIConnector\Superset\Error\UserFacingError;
 use Bitrix\BIConnector\Superset\ExternalSource\ExternalSql\SourceProvider;
 use Bitrix\Main\Application;
 use Bitrix\Main\Engine\CurrentUser;
@@ -23,11 +22,6 @@ use Bitrix\Main\Web\Json;
 class SourceManager
 {
 	/**
-	 * Setting codes that must never leave the storage.
-	 */
-	public const SECRET_SETTING_CODES = ['password'];
-
-	/**
 	 * Keys - connection type - 1c, mysql, pgsql etc.
 	 * Values - array with fields required to connect to database.
 	 *
@@ -40,22 +34,22 @@ class SourceManager
 		{
 			$result['1c'] = [
 				[
-					'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_HOST') ?? '',
+					'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_HOST'),
 					'type' => ExternalSource\SourceSettingType::String->value,
 					'code' => 'host',
 					'placeholder' => 'http://localhost_23740259475',
 				],
 				[
-					'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_USERNAME') ?? '',
+					'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_USERNAME'),
 					'type' => ExternalSource\SourceSettingType::String->value,
 					'code' => 'username',
 					'placeholder' => 'user@mail.com',
 				],
 				[
-					'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_PASSWORD') ?? '',
+					'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_PASSWORD'),
 					'type' => ExternalSource\SourceSettingType::String->value,
 					'code' => 'password',
-					'placeholder' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_PASSWORD') ?? '',
+					'placeholder' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_PASSWORD'),
 				],
 			];
 		}
@@ -80,7 +74,7 @@ class SourceManager
 								'name' => $setting['name'],
 								'type' => $setting['type'],
 								'code' => $setting['code'],
-								'placeholder' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_REST_EXTERNAL_PARAM_PLACEHOLDER') ?? '',
+								'placeholder' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_REST_EXTERNAL_PARAM_PLACEHOLDER'),
 							];
 						}
 					}
@@ -96,49 +90,37 @@ class SourceManager
 			$defaultPorts = [
 				ExternalSource\Type::Mysql->value => 3306,
 				ExternalSource\Type::Pgsql->value => 5432,
-				ExternalSource\Type::Clickhouse->value => ExternalSource\Source\DB\ClickhouseConnection::DEFAULT_PORT,
-			];
-
-			// ClickHouse is reached over its HTTP interface, so the scheme of the address is what
-			// tells the source whether the connection has to be encrypted.
-			$hostPlaceholders = [
-				ExternalSource\Type::Clickhouse->value => 'https://clickhouse.example.com',
 			];
 
 			foreach (SourceProvider::getExternalSqlTypes() as $type)
 			{
-				if ($type === ExternalSource\Type::Clickhouse->value && !self::isClickhouseConnectionsAvailable())
-				{
-					continue;
-				}
-
 				$result[$type] = [
 					[
-						'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_HOST') ?? '',
+						'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_HOST'),
 						'type' => ExternalSource\SourceSettingType::String->value,
 						'code' => 'host',
-						'placeholder' => $hostPlaceholders[$type] ?? 'http://localhost_23740259475',
+						'placeholder' => 'http://localhost_23740259475',
 					],
 					[
-						'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_PORT') ?? '',
+						'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_PORT'),
 						'type' => ExternalSource\SourceSettingType::Int->value,
 						'code' => 'port',
 						'placeholder' => $defaultPorts[$type] ?? '3306',
 					],
 					[
-						'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_USERNAME') ?? '',
+						'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_USERNAME'),
 						'type' => ExternalSource\SourceSettingType::String->value,
 						'code' => 'login',
 						'placeholder' => 'user',
 					],
 					[
-						'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_PASSWORD') ?? '',
+						'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_PASSWORD'),
 						'type' => ExternalSource\SourceSettingType::String->value,
 						'code' => 'password',
-						'placeholder' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_PASSWORD') ?? '',
+						'placeholder' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_PASSWORD'),
 					],
 					[
-						'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_DATABASE') ?? '',
+						'name' => Loc::getMessage('EXTERNAL_CONNECTION_FIELD_DATABASE'),
 						'type' => ExternalSource\SourceSettingType::String->value,
 						'code' => 'database',
 						'placeholder' => 'example_db',
@@ -178,15 +160,6 @@ class SourceManager
 				'type' => ExternalSource\Type::Pgsql->value,
 				'name' => 'PostgreSQL',
 			];
-
-			if (self::isClickhouseConnectionsAvailable())
-			{
-				$result[] = [
-					'code' => ExternalSource\Type::Clickhouse->value,
-					'type' => ExternalSource\Type::Clickhouse->value,
-					'name' => 'ClickHouse',
-				];
-			}
 		}
 
 		if (Loader::includeModule('rest'))
@@ -218,16 +191,6 @@ class SourceManager
 	public static function isExternalSqlConnectionsAvailable(): bool
 	{
 		return Feature::isExternalSqlDatasetEnabled();
-	}
-
-	/**
-	 * ClickHouse carries an option of its own on top of the external SQL sources.
-	 *
-	 * @return bool
-	 */
-	public static function isClickhouseConnectionsAvailable(): bool
-	{
-		return Feature::isClickhouseSourceEnabled();
 	}
 
 	public static function isExternalConnectionsAvailable(): bool
@@ -318,8 +281,8 @@ class SourceManager
 					->fetchObject()
 				;
 
-				$avatar = $connector?->getLogo();
-				$isSupportMapping = $connector?->getSupportMapping();
+				$avatar = $connector->getLogo();
+				$isSupportMapping = $connector->getSupportMapping();
 			}
 
 			$connection = [
@@ -357,30 +320,17 @@ class SourceManager
 
 		if (empty($data['title'] ?? null))
 		{
-			$result->addError(new UserFacingError(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_FIELDS_INCOMPLETE')));
+			$result->addError(new Error(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_FIELDS_INCOMPLETE')));
 
 			return $result;
 		}
 
-		$type = ExternalSource\Type::tryFrom($data['type'] ?? '');
+		$type = ExternalSource\Type::tryFrom($data['type']);
 		if (!$type)
 		{
 			$result->addError(
-				new UserFacingError(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_UNKNOWN_TYPE', [
-					'#CONNECTION_TYPE#' => htmlspecialcharsbx($data['type'] ?? ''),
-				]) ?? ''),
-			);
-
-			return $result;
-		}
-
-		// The type arrives from the request, so the option is checked here and not only where the list of
-		// databases is built: a type left out of the selector must not be creatable by asking for it.
-		if ($type === ExternalSource\Type::Clickhouse && !self::isClickhouseConnectionsAvailable())
-		{
-			$result->addError(
-				new UserFacingError(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_UNKNOWN_TYPE', [
-					'#CONNECTION_TYPE#' => htmlspecialcharsbx($data['type'] ?? ''),
+				new Error(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_UNKNOWN_TYPE', [
+					'#CONNECTION_TYPE#' => htmlspecialcharsbx($data['type']),
 				])),
 			);
 
@@ -413,7 +363,7 @@ class SourceManager
 			$source = ExternalSourceTable::getById($sourceId)->fetchObject();
 			if (!$source)
 			{
-				$result->addError(new UserFacingError(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_NOT_FOUND')));
+				$result->addError(new Error(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_NOT_FOUND')));
 
 				return $result;
 			}
@@ -492,7 +442,7 @@ class SourceManager
 
 		if (empty($data['title'] ?? null))
 		{
-			$result->addError(new UserFacingError(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_FIELDS_INCOMPLETE')));
+			$result->addError(new Error(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_FIELDS_INCOMPLETE')));
 
 			return $result;
 		}
@@ -588,9 +538,9 @@ class SourceManager
 					'type' => $requiredField['type'],
 				];
 			}
-			elseif ($source->getType() !== Type::Rest->value && ($requiredField['required'] ?? true))
+			elseif ($source->getType() !== Type::Rest->value)
 			{
-				$result->addError(new UserFacingError(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_FIELDS_INCOMPLETE')));
+				$result->addError(new Error(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_FIELDS_INCOMPLETE')));
 
 				return $result;
 			}
@@ -601,28 +551,6 @@ class SourceManager
 		]);
 
 		return $result;
-	}
-
-	/**
-	 * Connection settings safe to hand outside: secrets are kept in storage and never returned.
-	 *
-	 * @return array<string, string> Setting code => value.
-	 */
-	public static function getPublicSettings(ExternalSource\Internal\ExternalSource $source): array
-	{
-		$publicSettings = [];
-		foreach (self::getSourceSettings($source) as $setting)
-		{
-			$code = (string)$setting->getCode();
-			if (in_array($code, self::SECRET_SETTING_CODES, true))
-			{
-				continue;
-			}
-
-			$publicSettings[$code] = (string)$setting->getValue();
-		}
-
-		return $publicSettings;
 	}
 
 	public static function getSourceSettings(ExternalSource\Internal\ExternalSource $source): ExternalSourceSettingsCollection
@@ -642,8 +570,7 @@ class SourceManager
 		$source = ExternalSourceTable::getById($id)->fetchObject();
 		if (!$source)
 		{
-			$errorMessage = Loc::getMessage('EXTERNAL_CONNECTION_ERROR_NOT_FOUND');
-			$result->addError(new UserFacingError($errorMessage));
+			$result->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_FOUND')));
 
 			return $result;
 		}

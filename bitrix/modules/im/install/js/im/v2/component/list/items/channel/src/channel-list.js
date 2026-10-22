@@ -1,7 +1,7 @@
 import { type JsonObject } from 'main.core';
 import { type EventEmitter } from 'main.core.events';
 
-import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
+import { BaseRecentList } from 'im.v2.component.list.items.base';
 import { RecentType } from 'im.v2.const';
 import { type ImModelRecentItem } from 'im.v2.model';
 
@@ -15,7 +15,6 @@ import { EmptyState } from './components/empty-state';
 export const ChannelList = {
 	name: 'ChannelList',
 	components: { EmptyState, BaseRecentList, ChannelItem },
-	mixins: [ItemContextMenuMixin],
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -129,7 +128,6 @@ export const ChannelList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>

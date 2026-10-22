@@ -10,7 +10,7 @@ class CBitrixCloudBackupWebService extends CBitrixCloudWebService
 	/**
 	 * Returns URL to backup webservice
 	 *
-	 * @param string[] $arParams
+	 * @param array[string]string $arParams
 	 * @return string
 	 *
 	 */
@@ -117,7 +117,7 @@ class CBitrixCloudBackupWebService extends CBitrixCloudWebService
 	 * @param string $secret_key
 	 * @param string $url
 	 * @param int $time
-	 * @param array|false $weekdays
+	 * @param array $weekdays
 	 * @return CDataXML
 	 *
 	 */
@@ -161,7 +161,6 @@ class CBitrixCloudBackupWebService extends CBitrixCloudWebService
 				}
 			}
 		}
-
 		if (!$weekdaysIsOk)
 		{
 			throw new CBitrixCloudException(GetMessage('BCL_BACKUP_WRONG_WEEKDAYS'), '');

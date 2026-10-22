@@ -1,32 +1,22 @@
 import { type JsonObject } from 'main.core';
 
-import { ChatType, UserRole, type SelectorEntityItem } from 'im.v2.const';
+import { ChatType, UserRole } from 'im.v2.const';
 
 export type RoleItem = $Keys<typeof UserRole>;
+export type MemberEntity = [string, number | string];
 export type ChatCreateConfig =
 	GroupChatCreateConfig
 	| ChannelCreateConfig
 	| ConferenceCreateConfig
 	| CopilotCreateConfig
-	| CollabChatCreateConfig
 	| CollabCreateConfig
+	| CollabChatCreateConfig
 	| ExtendChatConfig;
-
-export type CollabCreateConfig = {
-	title: string,
-	description?: string,
-	avatar?: File | string,
-	ownerId: number,
-	moderatorMembers: number[],
-	permissions: JsonObject,
-	options: JsonObject,
-	messagesAutoDeleteDelay: number,
-};
 
 type BaseCreateConfig = {
 	title: string,
 	avatar: File | string,
-	memberEntities: SelectorEntityItem[],
+	memberEntities: MemberEntity[],
 	ownerId: number,
 	managers: number[],
 	description: string,
@@ -52,6 +42,17 @@ type ConferenceCreateConfig = BaseCreateConfig & {
 	conferencePassword: string,
 };
 
+export type CollabCreateConfig = {
+	title: string,
+	description?: string,
+	avatar?: File | string,
+	ownerId: number,
+	moderatorMembers: number[],
+	permissions: JsonObject,
+	options: JsonObject,
+	messagesAutoDeleteDelay: number,
+};
+
 type CollabChatCreateConfig = BaseCreateConfig & {
 	messagesAutoDeleteDelay: number,
 	parentChatId: number,
@@ -60,7 +61,6 @@ type CollabChatCreateConfig = BaseCreateConfig & {
 type CopilotCreateConfig = {
 	type: ChatType.copilot,
 	copilotMainRole: string,
-	parentChatId?: number,
 };
 
 type ExtendChatConfig = {

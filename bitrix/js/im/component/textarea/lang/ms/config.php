@@ -1,0 +1,6 @@
+<?php
+$MESS["BX_MESSENGER_TEXTAREA_BUTTON_SEND"] = "Hantar mesej";
+$MESS["BX_MESSENGER_TEXTAREA_FILE"] = "Hantar fail";
+$MESS["BX_MESSENGER_TEXTAREA_GIPHY"] = "Tengok-tengok imej GIF";
+$MESS["BX_MESSENGER_TEXTAREA_PLACEHOLDER"] = "Masukkan mesej...";
+$MESS["BX_MESSENGER_TEXTAREA_SMILE"] = "Pilih emotikon";

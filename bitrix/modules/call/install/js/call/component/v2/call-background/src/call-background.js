@@ -2,10 +2,11 @@ import 'ui.vue3';
 import 'ui.buttons';
 import 'ui.fonts.opensans';
 
-import { DesktopApi } from 'call.adapter.desktop-api';
+import {BaseEvent} from 'main.core.events';
+import { DesktopApi } from 'im.v2.lib.desktop-api';
 
-import {Utils} from 'call.adapter.utils';
-import {Logger} from 'call.adapter.logger';
+import {Utils} from 'im.v2.lib.utils';
+import {Logger} from 'im.v2.lib.logger';
 
 import {BackgroundComponent} from './components/background';
 import {ActionComponent} from './components/action';
@@ -222,11 +223,11 @@ export const CallBackground = {
 				inputNode: this.$refs['uploadInput']
 			});
 
-			this.uploadManager.subscribe(UploadManager.event.uploadStart, (event) => {
+			this.uploadManager.subscribe(UploadManager.event.uploadStart, (event: BaseEvent) => {
 				const backgroundsInstance = Background.createCustomFromUploaderEvent(event.getData());
 				this.customBackgrounds.unshift(backgroundsInstance);
 			});
-			this.uploadManager.subscribe(UploadManager.event.uploadProgress, (event) => {
+			this.uploadManager.subscribe(UploadManager.event.uploadProgress, (event: BaseEvent) => {
 				const {id, progress} = event.getData();
 				const background = this.findCustomBackgroundById(id);
 				if (!background)
@@ -235,7 +236,7 @@ export const CallBackground = {
 				}
 				background.setUploadProgress(progress);
 			});
-			this.uploadManager.subscribe(UploadManager.event.uploadComplete, (event) => {
+			this.uploadManager.subscribe(UploadManager.event.uploadComplete, (event: BaseEvent) => {
 				const {id, fileResult} = event.getData();
 				const background = this.findCustomBackgroundById(id);
 				if (!background)
@@ -248,7 +249,7 @@ export const CallBackground = {
 
 				this.getBackgroundService().commitBackground(background.id);
 			});
-			this.uploadManager.subscribe(UploadManager.event.uploadError, (event) => {
+			this.uploadManager.subscribe(UploadManager.event.uploadError, (event: BaseEvent) => {
 				const {id} = event.getData();
 				const background = this.findCustomBackgroundById(id);
 				if (!background)

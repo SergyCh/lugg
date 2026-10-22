@@ -4,6 +4,7 @@ namespace Bitrix\BIConnector\Internal\Integration\AiAssistant\Postprocess;
 
 use Bitrix\BIConnector\Superset\Logger\AiToolsLogger;
 use Bitrix\Main\Error;
+use Bitrix\Main\Localization\Loc;
 
 class DashboardDataTransformer
 {
@@ -13,12 +14,6 @@ class DashboardDataTransformer
 	private const COLTYPE_STRING = 1;
 	private const COLTYPE_TEMPORAL = 2;
 	private const COLTYPE_BOOLEAN = 3;
-
-	private const TYPE_DATE = 'date';
-	private const TYPE_INTEGER = 'integer';
-	private const TYPE_FLOAT = 'float';
-	private const TYPE_STRING = 'string';
-	private const TYPE_BOOLEAN = 'boolean';
 
 	private const RFC_2822_PATTERN = '/^[A-Z][a-z]{2},\s+\d{1,2}\s+[A-Z][a-z]{2}\s+\d{4}\s+\d{2}:\d{2}:\d{2}\s+\w+$/';
 
@@ -156,8 +151,6 @@ class DashboardDataTransformer
 			$qr['data'] = $records;
 		}
 		unset($qr);
-
-		$chart['query_result'] = $queryResult;
 	}
 
 	private function flattenQueryResult(array &$chart): void
@@ -240,16 +233,17 @@ class DashboardDataTransformer
 					continue;
 				}
 
-				$dt = date_create_immutable($val);
-				if ($dt === false)
+				$ts = strtotime($val);
+				if ($ts === false)
 				{
 					$parsedValues[] = null;
 
 					continue;
 				}
 
-				$parsedValues[] = $dt;
-				if ($dt->format('H:i:s') !== '00:00:00')
+				$parsedValues[] = $ts;
+				$timeStr = date('H:i:s', $ts);
+				if ($timeStr !== '00:00:00')
 				{
 					$allMidnight = false;
 				}
@@ -258,10 +252,9 @@ class DashboardDataTransformer
 			$format = $allMidnight ? 'Y-m-d' : 'Y-m-d\TH:i:s';
 			foreach ($rows as $i => &$row)
 			{
-				$dt = $parsedValues[$i] ?? null;
-				if ($dt instanceof \DateTimeImmutable)
+				if (isset($parsedValues[$i]) && $parsedValues[$i] !== null)
 				{
-					$row[$colName] = $dt->format($format);
+					$row[$colName] = date($format, $parsedValues[$i]);
 				}
 			}
 			unset($row);
@@ -490,6 +483,11 @@ class DashboardDataTransformer
 		{
 			try
 			{
+				if ($this->config->computeStats)
+				{
+					$this->computeStats($chart, $idx);
+				}
+
 				if ($this->config->generateColumnDescriptions)
 				{
 					$this->generateColumnDescriptions($chart, $idx);
@@ -505,6 +503,61 @@ class DashboardDataTransformer
 
 			$data['charts'][$idx] = $chart;
 		}
+	}
+
+	private function computeStats(array &$chart, int $chartIdx): void
+	{
+		$rows = $chart['data'] ?? [];
+		if (empty($rows) || !is_array($rows[0]))
+		{
+			return;
+		}
+
+		$numericCols = $this->getNumericColumns($rows, $chartIdx);
+		$fractionCols = $this->detectFractionColumns($rows, $numericCols);
+		$statsCols = array_diff($numericCols, array_keys($fractionCols));
+
+		$stats = ['record_count' => count($rows)];
+
+		foreach ($statsCols as $colName)
+		{
+			$values = [];
+			foreach ($rows as $row)
+			{
+				$val = $row[$colName] ?? null;
+				if (is_numeric($val))
+				{
+					$values[] = $val;
+				}
+			}
+
+			if (empty($values))
+			{
+				continue;
+			}
+
+			$sum = array_sum($values);
+			$mean = $sum / count($values);
+			$min = min($values);
+			$max = max($values);
+
+			$colStats = [
+				'min' => ($min == (int)$min) ? (int)$min : round($min, $this->config->defaultDecimalPlaces),
+				'max' => ($max == (int)$max) ? (int)$max : round($max, $this->config->defaultDecimalPlaces),
+				'mean' => round($mean, $this->config->defaultDecimalPlaces),
+				'sum' => ($sum == (int)$sum) ? (int)$sum : round($sum, $this->config->defaultDecimalPlaces),
+			];
+
+			$meanRounded = $colStats['mean'];
+			if ($meanRounded == (int)$meanRounded)
+			{
+				$colStats['mean'] = (int)$meanRounded;
+			}
+
+			$stats[$colName] = $colStats;
+		}
+
+		$chart['stats'] = $stats;
 	}
 
 	private function generateColumnDescriptions(array &$chart, int $chartIdx): void
@@ -583,7 +636,7 @@ class DashboardDataTransformer
 
 		if ($type === self::COLTYPE_TEMPORAL)
 		{
-			return self::TYPE_DATE;
+			return 'date';
 		}
 
 		if ($type === self::COLTYPE_NUMERIC)
@@ -600,17 +653,17 @@ class DashboardDataTransformer
 				}
 			}
 
-			return $allInt ? self::TYPE_INTEGER : self::TYPE_FLOAT;
+			return $allInt ? 'integer' : 'float';
 		}
 
 		if ($type === self::COLTYPE_STRING)
 		{
-			return self::TYPE_STRING;
+			return 'string';
 		}
 
 		if ($type === self::COLTYPE_BOOLEAN)
 		{
-			return self::TYPE_BOOLEAN;
+			return 'boolean';
 		}
 
 		$firstVal = null;
@@ -626,14 +679,14 @@ class DashboardDataTransformer
 
 		if (is_int($firstVal))
 		{
-			return self::TYPE_INTEGER;
+			return 'integer';
 		}
 		if (is_float($firstVal))
 		{
-			return self::TYPE_FLOAT;
+			return 'float';
 		}
 
-		return self::TYPE_STRING;
+		return 'string';
 	}
 
 	private function autoDescribeColumn(string $colName, array $rows, int $chartIdx): array
@@ -656,34 +709,40 @@ class DashboardDataTransformer
 
 		switch ($type)
 		{
-			case self::TYPE_DATE:
+			case 'date':
 				$sorted = $values;
 				sort($sorted);
 				$from = reset($sorted);
 				$to = end($sorted);
 
 				return [
-					'type' => self::TYPE_DATE,
-					'description' => 'Date (from ' . $from . ' to ' . $to . ')',
+					'type' => 'date',
+					'description' => Loc::getMessage('BICONNECTOR_AI_TRANSFORMER_DATE_DESCRIPTION', [
+						'#FROM#' => $from,
+						'#TO#' => $to,
+					]),
 				];
 
-			case self::TYPE_INTEGER:
-			case self::TYPE_FLOAT:
+			case 'integer':
+			case 'float':
 				$min = min($values);
 				$max = max($values);
 
 				return [
 					'type' => $type,
-					'description' => 'Numeric value (range: ' . $min . ' — ' . $max . ')',
+					'description' => Loc::getMessage('BICONNECTOR_AI_TRANSFORMER_NUMERIC_DESCRIPTION', [
+						'#MIN#' => $min,
+						'#MAX#' => $max,
+					]),
 				];
 
-			case self::TYPE_BOOLEAN:
+			case 'boolean':
 				return [
-					'type' => self::TYPE_BOOLEAN,
-					'description' => 'Boolean value (yes/no)',
+					'type' => 'boolean',
+					'description' => Loc::getMessage('BICONNECTOR_AI_TRANSFORMER_BOOLEAN_DESCRIPTION'),
 				];
 
-			case self::TYPE_STRING:
+			case 'string':
 				$unique = array_unique($values);
 				$count = count($unique);
 				if ($count <= 20)
@@ -692,18 +751,22 @@ class DashboardDataTransformer
 					$list = implode(', ', $unique);
 
 					return [
-						'type' => self::TYPE_STRING,
-						'description' => $count === 1
-							? 'Category (1 value: ' . $list . ')'
-							: 'Category (' . $count . ' values: ' . $list . ')',
+						'type' => 'string',
+						'description' => Loc::getMessagePlural(
+							'BICONNECTOR_AI_TRANSFORMER_CATEGORY_DESCRIPTION',
+							$count,
+							['#COUNT#' => $count, '#VALUES#' => $list],
+						),
 					];
 				}
 
 				return [
-					'type' => self::TYPE_STRING,
-					'description' => $count === 1
-						? 'Text (1 unique value)'
-						: 'Text (' . $count . ' unique values)',
+					'type' => 'string',
+					'description' => Loc::getMessagePlural(
+						'BICONNECTOR_AI_TRANSFORMER_TEXT_DESCRIPTION',
+						$count,
+						['#COUNT#' => $count],
+					),
 				];
 
 			default:
@@ -828,21 +891,7 @@ class DashboardDataTransformer
 			return;
 		}
 
-		$columns = [];
-		foreach ($rows as $row)
-		{
-			if (!is_array($row))
-			{
-				continue;
-			}
-			foreach (array_keys($row) as $col)
-			{
-				if (!in_array($col, $columns, true))
-				{
-					$columns[] = $col;
-				}
-			}
-		}
+		$columns = array_keys($rows[0]);
 		$chart['columns'] = $columns;
 		$chart['data'] = array_map(
 			static fn(array $row) => array_map(
@@ -855,18 +904,32 @@ class DashboardDataTransformer
 
 	private function assemble(array &$data): void
 	{
-		$chartFields = $this->config->chartFields;
+		$chartFieldOrder = ['id', 'name', 'chart_type', 'tab_id', 'tab_path', 'description', 'column_descriptions', 'stats', 'columns', 'data', 'row_limit', 'total_rows', 'has_more'];
 
 		foreach ($data['charts'] ?? [] as $i => $chart)
 		{
-			$this->convertDataToColumnar($chart);
+			if ($this->config->includeRows)
+			{
+				$this->convertDataToColumnar($chart);
+			}
+			else
+			{
+				unset($chart['data'], $chart['columns']);
+			}
 
 			$ordered = [];
-			foreach ($chartFields as $field)
+			foreach ($chartFieldOrder as $field)
 			{
 				if (array_key_exists($field, $chart))
 				{
 					$ordered[$field] = $chart[$field];
+				}
+			}
+			foreach ($chart as $key => $val)
+			{
+				if (!array_key_exists($key, $ordered))
+				{
+					$ordered[$key] = $val;
 				}
 			}
 			$data['charts'][$i] = $ordered;

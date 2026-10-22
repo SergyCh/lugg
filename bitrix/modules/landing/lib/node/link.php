@@ -173,8 +173,7 @@ class Link extends \Bitrix\Landing\Node
 
 			$sanitized[$pos] = [
 				'text' => $sanitizer->sanitizeText($text),
-				// real href -> scheme allow-list (default-deny), not just the text auditor
-				'href' => $sanitizer->sanitizeHref($href),
+				'href' => $sanitizer->sanitizeText($href),
 				'query' => $sanitizer->sanitizeText($query),
 				'target' => $sanitizer->sanitizeHrefTarget($target),
 				'attrs' => $attrs,

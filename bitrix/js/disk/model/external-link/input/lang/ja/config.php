@@ -1,0 +1,6 @@
+<?
+$MESS["DISK_JS_EL_INPUT_EXTERNAL_LINK"] = "公開リンク";
+$MESS["DISK_JS_EL_INPUT_EXT_LINK_OFF"] = "オフ";
+$MESS["DISK_JS_EL_INPUT_EXT_LINK_ON"] = "オン";
+$MESS["DISK_JS_EL_INPUT_LINK_COPIED"] = "公開リンクがクリップボードにコピーされました";
+?>

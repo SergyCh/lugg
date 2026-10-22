@@ -5,47 +5,33 @@ declare(strict_types=1);
 namespace Bitrix\Timeman\V2\Infrastructure\Controller;
 
 use Bitrix\Main\Error;
+use Bitrix\Main\Provider\Params\Pager;
+use Bitrix\Main\UI\PageNavigation;
 use Bitrix\Main\Validation\Rule\PositiveNumber;
-use Bitrix\Main\Validation\Engine\AutoWire\ValidationParameter;
-use Bitrix\Timeman\V2\Infrastructure\Dto\Record\Action;
-use Bitrix\Timeman\V2\Infrastructure\Controller\Request\Record\ListRequest;
 use Bitrix\Timeman\V2\Public\Dto;
 use Bitrix\Timeman\V2\Public\Command\Worktime\ContinueCommand;
 use Bitrix\Timeman\V2\Public\Command\Worktime\PauseCommand;
 use Bitrix\Timeman\V2\Public\Command\Worktime\StartCommand;
 use Bitrix\Timeman\V2\Public\Command\Worktime\StopCommand;
+use Bitrix\Timeman\V2\Public\Provider\Params\Record\Filter;
 use Bitrix\Timeman\V2\Public\Provider\Params\ListParams;
-use Bitrix\Timeman\V2\Public\Provider\Params\Record\Select;
-use Bitrix\Timeman\V2\Public\Provider\Params\Record\Sort;
 use Bitrix\Timeman\V2\Public\Provider\RecordProvider;
 
 class Record extends BaseController
 {
-	public function getAutoWiredParameters(): array
-	{
-		return [
-			...parent::getAutoWiredParameters(),
-			new ValidationParameter(
-				ListRequest::class,
-				fn(): ListRequest => ListRequest::createFromRequest($this->getRequest()),
-			),
-			new ValidationParameter(
-				Action::class,
-				fn(): Action => Action::createFromRequest($this->getRequest()),
-			),
-		];
-	}
-
 	/**
 	 * @ajaxAction timeman.V2.Record.getUserRecords
 	 */
 	public function getUserRecordsAction(
-		ListRequest $request,
+		#[PositiveNumber]
+		int $userId,
 		RecordProvider $provider,
+		?int $dateFrom = null,
+		?int $dateTo = null,
+		?PageNavigation $pageNavigation = null,
 	): ?Dto\Record\RecordCollection
 	{
 		$accessManager = $this->getAccessManager();
-		$userId = $request->getUserId();
 
 		if (!$accessManager->canReadWorktime($userId))
 		{
@@ -56,11 +42,13 @@ class Record extends BaseController
 
 		return $provider->getRecords(
 			new ListParams(
-				pager: $request->pagination->prepare(),
-				filter: $request->filter->prepare(),
-				sort: $request->order->prepare(Sort::class),
-				select: $request->select->prepare(Select::class),
-			),
+				pager: Pager::buildFromPageNavigation($pageNavigation),
+				filter: new Filter(
+					userId: $userId,
+					dateFrom: $dateFrom,
+					dateTo: $dateTo,
+				),
+			)
 		);
 	}
 
@@ -75,11 +63,7 @@ class Record extends BaseController
 	{
 		$accessManager = $this->getAccessManager();
 
-		// Whoever may run their own work day may see its state, as the web widget does,
-		// even when their role grants no read access to work time records.
-		$isOwnManagedRecord = $userId === $this->userId && $accessManager->canManageWorktime();
-
-		if (!$isOwnManagedRecord && !$accessManager->canReadWorktime($userId))
+		if (!$accessManager->canReadWorktime($userId))
 		{
 			$this->addError(new Error('Access denied.'));
 
@@ -92,7 +76,7 @@ class Record extends BaseController
 	/**
 	 * @ajaxAction timeman.V2.Record.start
 	 */
-	public function startAction(Action $record): bool
+	public function startAction(): bool
 	{
 		$accessManager = $this->getAccessManager();
 
@@ -105,7 +89,6 @@ class Record extends BaseController
 
 		$command = new StartCommand(
 			userId: $this->userId,
-			device: $record->device,
 		);
 
 		$result = $command->run();
@@ -122,7 +105,7 @@ class Record extends BaseController
 	/**
 	 * @ajaxAction timeman.V2.Record.pause
 	 */
-	public function pauseAction(Action $record): bool
+	public function pauseAction(): bool
 	{
 		$accessManager = $this->getAccessManager();
 
@@ -135,7 +118,6 @@ class Record extends BaseController
 
 		$command = new PauseCommand(
 			userId: $this->userId,
-			device: $record->device,
 		);
 
 		$result = $command->run();
@@ -152,7 +134,11 @@ class Record extends BaseController
 	/**
 	 * @ajaxAction timeman.V2.Record.stop
 	 */
-	public function stopAction(Action $record): bool
+	public function stopAction(
+		?string $reason = null,
+		#[PositiveNumber]
+		?int $stopTimestamp = null,
+	): bool
 	{
 		$accessManager = $this->getAccessManager();
 
@@ -165,9 +151,8 @@ class Record extends BaseController
 
 		$command = new StopCommand(
 			userId: $this->userId,
-			reason: $record->reason,
-			stopTimestamp: $record->stopTimestamp,
-			device: $record->device,
+			reason: $reason,
+			stopTimestamp: $stopTimestamp,
 		);
 
 		$result = $command->run();
@@ -184,7 +169,7 @@ class Record extends BaseController
 	/**
 	 * @ajaxAction timeman.V2.Record.continue
 	 */
-	public function continueAction(Action $record): bool
+	public function continueAction(): bool
 	{
 		$accessManager = $this->getAccessManager();
 
@@ -197,7 +182,6 @@ class Record extends BaseController
 
 		$command = new ContinueCommand(
 			userId: $this->userId,
-			device: $record->device,
 		);
 
 		$result = $command->run();

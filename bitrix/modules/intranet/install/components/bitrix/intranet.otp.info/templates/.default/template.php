@@ -7,8 +7,6 @@ if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true)
 	die;
 }
 
-$dayMonthFormat = \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthFormat();
-
 if ($arResult['OLD_OTP_POPUP'] ?? true):
 CJSCore::Init(["popup", "ui.fonts.opensans"]);
 ?>
@@ -123,8 +121,10 @@ CJSCore::Init(["popup", "ui.fonts.opensans"]);
 
 				const popup = provider.full();
 
-				popup.subscribe('onClose', () => {
-					if (provider.isConnectionCompleted())
+				popup.subscribe('onClose', (event) => {
+					const context = event.getData()?.context;
+					const qrView = context?.getViewByCode('qr');
+					if (qrView?.isAppSuccessConnected() === true)
 					{
 						callback();
 					}
@@ -136,38 +136,19 @@ CJSCore::Init(["popup", "ui.fonts.opensans"]);
 	};
 
 	BX.ready(() => {
-		const mobilePopupPromise = typeof mobilePopupRegistrationPromise === 'undefined'
-			? Promise.resolve(true)
-			: mobilePopupRegistrationPromise
-		;
-		Promise.all([
-			BX.Runtime.loadExtension(
-				'intranet.notify-banner.otp-info',
-				'ui.banner-dispatcher',
-				'intranet.push-otp.connect-popup',
-			),
-			mobilePopupPromise,
-		])
-			.then(([exports, shouldRegisterOtp]) => {
-				if (shouldRegisterOtp === false)
-				{
-					return;
-				}
-
+		BX.Runtime.loadExtension('intranet.notify-banner.otp-info', 'ui.banner-dispatcher', 'intranet.push-otp.connect-popup')
+			.then((exports) => {
 				const { BannerFactory, BannerDispatcher } = exports;
 				BannerDispatcher.critical.toQueue((onDone) => {
 					const popup = new BannerFactory().create(<?= $arResult['pushOtpConfig']['type'] ?? '' ?>, {
 						endDate: <?= $arResult['pushOtpConfig']['gracePeriod'] ?? 'null' ?>,
-						formatEndDate: '<?= CUtil::JSEscape($dayMonthFormat) ?>',
+						formatEndDate: '<?= \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthFormat() ?>',
 						settingsUrl: '<?= $arResult['pushOtpConfig']['settingsUrl'] ?? '' ?>',
 						promoteMode: '<?= $arResult['pushOtpConfig']['promoteMode'] ?? '' ?>',
 						pushOtpPopupProvider: pushOtpPopupProvider,
 					});
 					popup.subscribe('onClose', onDone);
 					popup.show();
-				}, {
-					// the banner must not overlap opened sliders
-					forceShowOnTop: false,
 				});
 			});
 	});

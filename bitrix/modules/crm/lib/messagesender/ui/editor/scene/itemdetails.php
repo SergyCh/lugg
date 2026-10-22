@@ -2,11 +2,11 @@
 
 namespace Bitrix\Crm\MessageSender\UI\Editor\Scene;
 
-use Bitrix\MessageService\Public\UI\MessageEditor\Context;
-use Bitrix\MessageService\Public\UI\MessageEditor\ViewChannel;
-use Bitrix\MessageService\Public\UI\SenderCode;
+use Bitrix\Crm\MessageSender\UI\Editor\Scene;
+use Bitrix\Crm\MessageSender\UI\Editor\ViewChannel;
+use Bitrix\Crm\MessageSender\UI\Taxonomy;
 
-final class ItemDetails extends BaseScene
+final class ItemDetails extends Scene
 {
 	public const ID = 'crm.item.details';
 
@@ -15,13 +15,8 @@ final class ItemDetails extends BaseScene
 		return self::ID;
 	}
 
-	public function filterViewChannels(array $viewChannels, Context $context): array
+	public function filterViewChannels(array $viewChannels): array
 	{
-		$viewChannels = parent::filterViewChannels($viewChannels, $context);
-
-		return array_filter(
-			$viewChannels,
-			static fn(ViewChannel $vc): bool => $vc->getBackend()->getSenderCode() === SenderCode::SMS_PROVIDER,
-		);
+		return array_filter($viewChannels, static fn(ViewChannel $vc) => Taxonomy::isSmsSender($vc->getBackend()));
 	}
 }

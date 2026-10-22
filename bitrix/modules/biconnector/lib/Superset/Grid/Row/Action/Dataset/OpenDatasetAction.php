@@ -2,12 +2,12 @@
 
 namespace Bitrix\BIConnector\Superset\Grid\Row\Action\Dataset;
 
+use Bitrix\Main\Grid\Row\Action\BaseAction;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
-use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-final class OpenDatasetAction extends FormatMenuAction
+final class OpenDatasetAction extends BaseAction
 {
 	public static function getId(): ?string
 	{
@@ -26,19 +26,15 @@ final class OpenDatasetAction extends FormatMenuAction
 
 	public function getControl(array $rawFields): ?array
 	{
-		$datasetId = $rawFields['ID'] ?? 0;
-		$datasetType = $rawFields['TYPE'] ?? '';
+		$datasetId = $rawFields['ID'];
+		$datasetType = $rawFields['TYPE'];
 
 		if (!empty($rawFields['IS_SYSTEM']))
 		{
 			$name = \CUtil::JSEscape($rawFields['NAME']);
-			$this->onclick = "BX.BIConnector.DatasetImportV2.Slider.open('system', 0, {tableName: '{$name}'})";
+			$this->onclick = "BX.BIConnector.DatasetImport.Slider.open('system', 0, {}, {}, {tableName: '{$name}'})";
 
-			$result = parent::getControl($rawFields);
-
-			$result['html'] = $this->getMenuItem('--o-open-new');
-
-			return $result;
+			return parent::getControl($rawFields);
 		}
 
 		if (!$datasetId && !$datasetType)
@@ -46,12 +42,8 @@ final class OpenDatasetAction extends FormatMenuAction
 			return null;
 		}
 
-		$this->onclick = "BX.BIConnector.DatasetImportV2.Slider.open(\"{$datasetType}\", $datasetId)";
+		$this->onclick = "BX.BIConnector.DatasetImport.Slider.open(\"{$datasetType}\", $datasetId)";
 
-		$result = parent::getControl($rawFields);
-
-		$result['html'] = $this->getMenuItem('--o-open-new');
-
-		return $result;
+		return parent::getControl($rawFields);
 	}
 }

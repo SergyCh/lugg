@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_FORM_INTEGRATION_JS_FIELD_MAP"] = "Gönderilen verileri kaydetmek için CRM alanlarını seçin";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM"] = "Form";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_CHOOSE"] = "Gönderilen verilerin CRM'ye kaydedileceği bir form seçin";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_EMPTY"] = "Mevcut form yok. %name% hesabınızda bir form oluşturun.";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_BTN"] = "Bağlan";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_DESC"] = "Gönderilen formları doğrudan CRM'nize alın.";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_TITLE"] = "%providerName% formunu bağlayın!";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGOUT_BTN"] = "Bağlantıyı Kes";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION"] = "%providerName% ile yeni entegrasyon artık kullanılabilir!";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION_BTN"] = "Yeni sürümü aç";
+$MESS["CRM_FORM_INTEGRATION_JS_NOT_SELECTED"] = "Seçilmedi";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CHOOSE"] = "Formlara devam etmek için bir sayfa seçin";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_BTN"] = "Bağlan";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_INFO"] = "Formları görüntülemek için grubu bağlayın";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_DISCONNECT_BTN"] = "Grup bağlantısını kes";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_EMPTY"] = "Mevcut sayfa yok. %providerName% hesabınızda bir sayfa ve bir form oluşturun.";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_FACEBOOK"] = "Sayfa";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_VKONTAKTE"] = "Grup";
+$MESS["CRM_FORM_INTEGRATION_JS_PROVIDER_FACEBOOK"] = "Facebook";

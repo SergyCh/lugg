@@ -12,16 +12,10 @@ final class QueueItem
 {
 	private int $userId;
 	private ?DateTime $time;
-	private ?string $eventId = null;
 
 	public function __construct()
 	{
-		$context = Container::getInstance()->getContext();
-		$this->userId = $context->getUserId();
-		// Capture eventId at enqueue time so the originating client can still
-		// dedupe pull events when the deferred Operation\Update fires later.
-		$eventId = $context->getEventId();
-		$this->eventId = $eventId !== '' ? $eventId : null;
+		$this->userId = Container::getInstance()->getContext()->getUserId();
 	}
 
 	public function setUserCurrent(): self
@@ -64,10 +58,5 @@ final class QueueItem
 	public function getTime(): DateTime
 	{
 		return $this->time ?? new DateTime();
-	}
-
-	public function getEventId(): ?string
-	{
-		return $this->eventId;
 	}
 }

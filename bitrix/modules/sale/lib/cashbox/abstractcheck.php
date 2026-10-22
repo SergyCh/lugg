@@ -370,30 +370,20 @@ abstract class AbstractCheck
 	 */
 	protected function getVatIdByVatRate($vatRate)
 	{
-		if (!is_numeric($vatRate))
-		{
-			return 0;
-		}
+		static $vatList = array();
 
-		static $vatList = null;
-
-		if ($vatList === null)
+		if (!$vatList)
 		{
 			if (Main\Loader::includeModule('catalog'))
 			{
 				$dbRes = Catalog\VatTable::getList(array('filter' => array('ACTIVE' => 'Y')));
-				$vatList = [];
 				while ($data = $dbRes->fetch())
 				{
-					if ($data['RATE'] !== null)
-					{
-						$vatList[number_format((float)$data['RATE'], 2, '.', '')] = (int)$data['ID'];
-					}
+					$vatList[(int)$data['RATE']] = (int)$data['ID'];
 				}
 			}
 		}
 
-		$vatRate = number_format((float)$vatRate, 2, '.', '');
 		if (!isset($vatList[$vatRate]))
 		{
 			return 0;

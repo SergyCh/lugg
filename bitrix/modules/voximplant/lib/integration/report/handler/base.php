@@ -259,8 +259,10 @@ abstract class Base extends BaseReport
 	protected function getDateExpressionWithTimeShiftForQuery($placeholder = '%s'): string
 	{
 		$offset = \CTimeZone::GetOffset();
+		$sign = ($offset > 0 ? -1 : 1);
+		$difference = abs($offset);
 
-		return Application::getConnection()->getSqlHelper()->addSecondsToDateTime($offset, $placeholder);
+		return Application::getConnection()->getSqlHelper()->addSecondsToDateTime($sign * $difference, $placeholder);
 	}
 
 	/**
@@ -309,8 +311,7 @@ abstract class Base extends BaseReport
 	private function getExpressionForDateWithInterval($timePeriodDatasel, int $dateDifference): string
 	{
 		$helper = Application::getConnection()->getSqlHelper();
-		// Period compare keys are joined with DATE, so they must be built from the same date shifted to the user's time zone.
-		$date = $helper->getDatetimeToDateFunction($this->getDateExpressionWithTimeShiftForQuery());
+		$date = $helper->getDatetimeToDateFunction('%s');
 
 		switch ($timePeriodDatasel)
 		{
@@ -334,7 +335,7 @@ abstract class Base extends BaseReport
 	 *
 	 * @param Query $query
 	 * @param $timePeriodDatasel
-	 * @param int $dateDifference Difference between periods in seconds.
+	 * @param int $secondDifference - разница в секундах между периодами
 	 */
 	protected function addDateForJoinField(Query $query, $timePeriodDatasel, int $dateDifference): void
 	{
@@ -839,7 +840,7 @@ abstract class Base extends BaseReport
 	{
 		$query->registerRuntimeField(new ExpressionField(
 			$fieldName,
-			$this->getExpressionForDateWithInterval($timePeriodDatasel, $dateDifference),
+			$this::getExpressionForDateWithInterval($timePeriodDatasel, $dateDifference),
 			['CALL_START_DATE']
 		));
 	}

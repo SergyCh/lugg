@@ -4,8 +4,6 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
-/** @var array $arCurrentValues */
-
 use Bitrix\Main\ModuleManager;
 
 $arPrice = [];
@@ -88,12 +86,18 @@ if (CModule::IncludeModule('catalog') && CModule::IncludeModule('currency'))
 
 	if (isset($arCurrentValues['CONVERT_CURRENCY']) && 'Y' == $arCurrentValues['CONVERT_CURRENCY'])
 	{
+		$arCurrencyList = [];
+		$rsCurrencies = CCurrency::GetList('SORT', 'ASC');
+		while ($arCurrency = $rsCurrencies->Fetch())
+		{
+			$arCurrencyList[$arCurrency['CURRENCY']] = $arCurrency['CURRENCY'];
+		}
 		$arTemplateParameters['CURRENCY_ID'] = [
 			'PARENT' => 'PRICES',
 			'NAME' => GetMessage('TP_BST_CURRENCY_ID'),
 			'TYPE' => 'LIST',
-			'VALUES' => \Bitrix\Currency\CurrencyManager::getCurrencyList(),
-			'DEFAULT' => \Bitrix\Currency\CurrencyManager::getBaseCurrency(),
+			'VALUES' => $arCurrencyList,
+			'DEFAULT' => CCurrency::GetBaseCurrency(),
 			'ADDITIONAL_VALUES' => 'Y',
 		];
 	}

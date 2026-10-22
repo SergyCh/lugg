@@ -7,8 +7,13 @@ jn.define('tasks/layout/checklist/list/src/layout/item-view', (require, exports,
 	const BORDER_COLOR = Color.bgSeparatorSecondary.toHex();
 
 	/**
-	 * @param {ChecklistItemViewProps} [props]
-	 * @returns {Object}
+	 * @function ChecklistItemView
+	 * @param {Object} [props]
+	 * @param {View[]} [props.children]
+	 * @param {Boolean} [props.divider]
+	 * @param {Number} [props.dividerShift]
+	 * @param {...*} props.restProps
+	 * @return View
 	 */
 	const ChecklistItemView = (props = {}) => {
 		const { children, style, divider = false, dividerShift = 0, ...restProps } = props;

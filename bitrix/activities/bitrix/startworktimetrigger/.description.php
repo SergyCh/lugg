@@ -37,23 +37,11 @@ $arActivityDescription =
 		[ActivityType::TRIGGER->value],
 	))
 		->setClass('StartWorkTimeTrigger')
-		->setGroups([
-			ActivityGroup::STARTER->value,
-			ActivityGroup::TEAM_MANAGEMENT->value,
-			ActivityGroup::HR->value,
-		])
+		->setGroups([ActivityGroup::STARTER->value])
 		->setReturn([
 			'USER' => [
 				'Name' => (string)Loc::getMessage('START_WORK_TIME_TRIGGER_RETURN_FIELD_USER'),
 				'Type' => FieldType::USER,
-			],
-			'RECORD_ID' => [
-				'Name' => (string)Loc::getMessage('START_WORK_TIME_TRIGGER_RETURN_FIELD_RECORD_ID'),
-				'Type' => FieldType::INT,
-			],
-			'WORKDAY_START' => [
-				'Name' => (string)Loc::getMessage('START_WORK_TIME_TRIGGER_RETURN_FIELD_WORKDAY_START'),
-				'Type' => FieldType::DATETIME,
 			],
 		])
 		->setIcon(Outline::TIMER->name)

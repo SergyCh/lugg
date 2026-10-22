@@ -1,6 +1,8 @@
 import { Core } from 'im.v2.application.core';
 
-export { TariffManager } from './tariff';
+import { ChatHistoryManager } from './classes/chat-history';
+import { MessagesAutoDelete } from './classes/messages-auto-delete';
+import { CollabManager } from './classes/collab';
 
 export const Feature = {
 	chatV2: 'chatV2',
@@ -23,6 +25,7 @@ export const Feature = {
 	intranetInviteAvailable: 'intranetInviteAvailable',
 	voteCreationAvailable: 'voteCreationAvailable',
 	messagesAutoDeleteEnabled: 'messagesAutoDeleteEnabled',
+	isAIModelChangeAllowed: 'isCopilotSelectModelAvailable',
 	teamsInStructureAvailable: 'teamsInStructureAvailable',
 	isDesktopRedirectAvailable: 'isDesktopRedirectAvailable',
 	aiAssistantBotAvailable: 'aiAssistantAvailable',
@@ -30,43 +33,26 @@ export const Feature = {
 	aiAssistantChatAvailable: 'aiAssistantChatCreationAvailable',
 	aiFileTranscriptionAvailable: 'aiFileTranscriptionAvailable',
 	isTasksRecentListAvailable: 'isTasksRecentListAvailable',
+	unreadRecentModeAvailable: 'unreadRecentModeAvailable',
+	isCopilotReasoningAvailable: 'isCopilotReasoningAvailable',
 	aiAssistantMcpSelectorAvailable: 'aiAssistantMcpSelectorAvailable',
 	videoNoteTranscriptionAvailable: 'videoNoteTranscriptionAvailable',
 	chatSharedLinkAvailable: 'chatSharingLinkAvailable',
 	isCopilotFileUploadAvailable: 'isCopilotFileUploadAvailable',
+	isMessageBuilderAvailable: 'isMessageBuilderAvailable',
 	isTaskCardAvailable: 'isMountedTasksCardAvailable',
 	isBitrixGptV2Available: 'isBitrixGptV2Available',
-	isBitrixGptStopGenerationAvailable: 'isBitrixGptStopGenerationAvailable',
-	isCopilotDraftChatAvailable: 'isCopilotDraftChatAvailable',
 	isAddingUserByMentionAvailable: 'isAddingUserByMentionAvailable',
-	isAddToChatPopupAvailable: 'isAddToChatPopupAvailable',
-	isCollabV2Available: 'isNestedChatAvailable',
-	isCollabPreviewSourceEnabled: 'collabPreviewSourceEnabled',
+	isNestedListAvailable: 'isNestedChatAvailable',
 	isChatWithGuestsAvailable: 'isChatWithGuestsAvailable',
 	isCopilotForceSearchAvailable: 'isCopilotForceSearchAvailable',
-	isCopilotWebSearchEnabledByAdmin: 'isCopilotWebSearchEnabledByAdmin',
-	isCopilotWebSearchAllowedByTariff: 'isCopilotWebSearchAllowedByTariff',
-	isAiAssistantFeedbackAvailable: 'isAiAssistantFeedbackAvailable',
-	isAiAssistantRegenerateAvailable: 'isAiAssistantRegenerateAvailable',
-	isAiAssistantAgentModeAvailable: 'isAiAssistantAgentModeAvailable',
-	isChatFoldersWebAvailable: 'isChatFoldersWebAvailable',
-	isAttachToCollabV2Available: 'isAttachChatToProjectAvailable',
-	isAiTaskFromMessageAvailable: 'isAiTaskCreationFromMessagesAvailable',
-	isAirDesignEnabled: 'isAirDesignEnabled',
-	isReplyWithMediaAvailable: 'isReplyWithMediaAvailable',
-	isMarkdownAvailable: 'isMarkdownAvailable',
-	isTaskResultButtonAvailable: 'isTaskResultButtonAvailable',
-	isMessageFormBlockAvailable: 'isMessageFormBlockAvailable',
-	isBitrixGptScrollPinAvailable: 'isBitrixGptScrollPinAvailable',
-	isChatBotCommandsAvailable: 'isChatBotCommandsAvailable',
-	isUploadCaptionMentionsFormatAvailable: 'isUploadCaptionMentionsFormatAvailable',
-	isVideoNotePlaybackRateAvailable: 'isVideoNotePlaybackRateAvailable',
-	isMentionInstantSearchAvailable: 'isMentionInstantSearchAvailable',
-	isTaskChatAutoUnmuteAvailable: 'isTaskChatAutoUnmuteAvailable',
-	isVibecodeAppOpenButtonAvailable: 'isVibecodeAppOpenButtonAvailable',
 };
 
 export const FeatureManager = {
+	chatHistory: ChatHistoryManager,
+	messagesAutoDelete: MessagesAutoDelete,
+	collab: CollabManager,
+
 	isFeatureAvailable(featureName: $Values<typeof Feature>): boolean
 	{
 		const { featureOptions = {} } = Core.getApplicationData();

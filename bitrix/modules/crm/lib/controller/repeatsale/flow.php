@@ -147,12 +147,12 @@ final class Flow extends Base
 				->setAssignmentUserIds([$userId])
 			;
 
-			$segmentController->update($segmentItem->getId(), $segmentItem);
-		}
+			if (!$isForceMode && in_array($segmentItem->getCode(), $defaultEnableSegments, true))
+			{
+				$segmentItem->setIsEnabled(true);
+			}
 
-		if (!$isForceMode)
-		{
-			(new SegmentManager())->enableSegmentsByCodes($defaultEnableSegments);
+			$segmentController->update($segmentItem->getId(), $segmentItem);
 		}
 	}
 

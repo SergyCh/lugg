@@ -70,19 +70,6 @@ class DocumentFileCleanupService
 		return $result;
 	}
 
-	/**
-	 * Physically removes files the CALLER has already confirmed
-	 * unreachable via {@see \Bitrix\Note\Internal\Service\File\FileReachabilityService} — deletes
-	 * the link row and the underlying CFile together. This is the only pairing that may ever
-	 * delete a b_note_document_file link that once pointed at a reachable file: callers MUST NOT
-	 * invoke this for a fileId that might still be referenced by a surviving version, or the file
-	 * becomes an unrecoverable orphan (the link row is reachability's starting set).
-	 */
-	public function cleanupUnreachableFiles(int $documentId, array $unreachableFileIds): Result
-	{
-		return $this->cleanupByDocumentAndFileIds($documentId, $unreachableFileIds);
-	}
-
 	public function cleanupByDocumentAndFileIds(int $documentId, array $fileIds): Result
 	{
 		$result = new Result();
@@ -112,37 +99,21 @@ class DocumentFileCleanupService
 			return $result;
 		}
 
-		// [Invariant N2] Physically delete the CFile FIRST, then drop its link row — never the
-		// other way round. If CFile::Delete throws (disk I/O, external storage failure), the
-		// link row must stay in place so the file remains a linked-but-unreachable candidate
-		// that a later sweep/unlink retries; deleting the link first would strand the file as
-		// an unrecoverable orphan the reachability set can never see again.
-		[$deletedFileIds, $deleteFailedFileIds] = $this->deleteFiles($linkedFileIds, $result);
-
-		if (empty($deletedFileIds))
-		{
-			$result->setData([
-				'successFileIds' => [],
-				'failedFileIds' => array_values(array_unique(array_merge($failedFileIds, $deleteFailedFileIds))),
-			]);
-
-			return $result;
-		}
-
-		$deleteResult = $this->linkRepository->deleteByDocumentAndFileIds($documentId, $deletedFileIds);
+		$deleteResult = $this->linkRepository->deleteByDocumentAndFileIds($documentId, $linkedFileIds);
 		if (!$deleteResult->isSuccess())
 		{
 			$result->addErrors($deleteResult->getErrors());
 			$result->setData([
 				'successFileIds' => [],
-				'failedFileIds' => array_values(array_unique(array_merge($failedFileIds, $deleteFailedFileIds, $deletedFileIds))),
+				'failedFileIds' => array_values(array_unique(array_merge($failedFileIds, $linkedFileIds))),
 			]);
 
 			return $result;
 		}
 
+		[$successFileIds, $deleteFailedFileIds] = $this->deleteFiles($linkedFileIds, $result);
 		$result->setData([
-			'successFileIds' => $deletedFileIds,
+			'successFileIds' => $successFileIds,
 			'failedFileIds' => array_values(array_unique(array_merge($failedFileIds, $deleteFailedFileIds))),
 		]);
 

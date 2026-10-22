@@ -229,8 +229,6 @@ final class StorageItemQueryBuilder
 	{
 		[$ormSelect, $fieldCodes] = $this->splitSelect($query->select, $lowerFieldMap);
 
-		$dataManager = Container::getStorageRecordDataManager();
-
 		$branchSelect = ['ID'];
 		foreach (array_keys($query->order) as $orderField)
 		{
@@ -244,8 +242,8 @@ final class StorageItemQueryBuilder
 		{
 			$branchFilter = new StorageItemFilter([$branch]);
 
-			$branchQuery
-				= $dataManager::query()
+			$branchQuery =
+				StorageRecordTable::query()
 					->setSelect($branchSelect)
 					->where('STORAGE_ID', $storageTypeId)
 			;
@@ -289,8 +287,8 @@ final class StorageItemQueryBuilder
 			$ids[] = (int)$row['ID'];
 		}
 
-		$resultQuery
-			= $dataManager::query()
+		$resultQuery =
+			StorageRecordTable::query()
 				->setSelect($ormSelect ?: ['ID'])
 				->where('STORAGE_ID', $storageTypeId)
 		;
@@ -521,7 +519,7 @@ final class StorageItemQueryBuilder
 				Join::on('this.ID', 'ref.RECORD_ID')
 					->where('ref.FIELD_ID', $fieldId),
 				['join_type' => $joinType],
-			),
+			)
 		);
 	}
 

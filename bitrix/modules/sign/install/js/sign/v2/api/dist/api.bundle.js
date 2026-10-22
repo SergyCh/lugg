@@ -1,16 +1,8 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Sign = this.BX.Sign || {};
-(function (exports, main_core, sign_type, ui_notification, ui_sidepanelContent) {
+(function (exports, sign_type, main_core, ui_notification, ui_sidepanelContent) {
 	'use strict';
-
-	function isFilledMessage(message) {
-		return main_core.Type.isString(message) && message.trim() !== '';
-	}
-	function getErrorMessage(sortedErrors, ...fallbacks) {
-		const messages = [...sortedErrors.map(error => error.message), ...fallbacks];
-		return messages.find(message => isFilledMessage(message)) ?? '';
-	}
 
 	function getErrorSortCode(error, connectionErrorCode) {
 		const {
@@ -108,7 +100,7 @@ this.BX.Sign = this.BX.Sign || {};
 				top.BX.UI.InfoHelper.show('limit_office_e_signature');
 				throw ex;
 			}
-			const content = getErrorMessage(sortedErrors, main_core.Loc.getMessage('SIGN_JS_V2_API_ERROR_COMMON'), message);
+			const content = sortedErrors[0]?.message ?? message;
 			ui_notification.UI.Notification.Center.notify({
 				content: main_core.Text.encode(content),
 				autoHideDelay: 4000
@@ -130,13 +122,11 @@ this.BX.Sign = this.BX.Sign || {};
 				folderId
 			});
 		}
-		send(templateUid, fields, isOnboarding = false, externalId = null, externalDate = null) {
+		send(templateUid, fields, isOnboarding = false) {
 			return post('sign.api_v1.b2e.document.template.send', {
 				uid: templateUid,
 				fields,
-				isOnboarding,
-				externalId,
-				externalDate
+				isOnboarding
 			});
 		}
 		getFields(templateUid) {
@@ -265,32 +255,7 @@ this.BX.Sign = this.BX.Sign || {};
 				excludeRejected
 			}, notifyError);
 		}
-		pinList(listId, notifyError = true) {
-			return post('sign.api_v1.b2e.signers.pinList', {
-				listId
-			}, notifyError);
-		}
-		unpinList(listId, notifyError = true) {
-			return post('sign.api_v1.b2e.signers.unpinList', {
-				listId
-			}, notifyError);
-		}
-		getFeedRecipients(listId, notifyError = true) {
-			return post('sign.api_v1.b2e.signers.getFeedRecipients', {
-				listId
-			}, notifyError);
-		}
-		createChat(listId, notifyError = true) {
-			return post('sign.api_v1.integration.im.groupChat.createSignersListChat', {
-				listId
-			}, notifyError);
-		}
 	}
-
-	/**
-	 * Personal state of the placeholder panel as the server keeps it: the codes of the recently copied
-	 * fields, the most recent one first.
-	 */
 
 	class PlaceholderApi {
 		list(clearCache = false) {
@@ -314,108 +279,6 @@ this.BX.Sign = this.BX.Sign || {};
 				selectorType
 			});
 		}
-
-		/**
-		 * Personal state is a convenience, so a refusal must stay silent: `notifyError = false` keeps the
-		 * common toast away and makes `request()` resolve with the error object instead of rejecting.
-		 */
-		getPersonalSettings() {
-			return post('sign.api_v1.b2e.document.placeholder.getPersonalSettings', {}, false);
-		}
-
-		/**
-		 * A refusal stays silent here as well, for the same reason as in `getPersonalSettings()`.
-		 *
-		 * @param hcmLinkCompanyId the tab of the external human resources system sends the chosen company:
-		 *   the server validates the field code against the collection the user really sees
-		 */
-		saveFieldUsage(code, hcmLinkCompanyId = null) {
-			return post('sign.api_v1.b2e.document.placeholder.saveFieldUsage', {
-				code,
-				hcmLinkCompanyId
-			}, false);
-		}
-
-		/**
-		 * The server checks the permission again, and its refusal must reach the user: unlike the personal
-		 * state, this request keeps the common error toast.
-		 *
-		 * @param category the field category the panel got with the item: `PROFILE` or `DYNAMIC_MEMBER`
-		 */
-		deleteField(fieldId, category) {
-			return post('sign.api_v1.b2e.document.placeholder.deleteField', {
-				fieldId,
-				category
-			});
-		}
-	}
-
-	const BulkActionType = Object.freeze({
-		approve: 'approve',
-		reject: 'reject'
-	});
-	class MyDocumentsApi {
-		getBulkActionProcessOptions({
-			actionType,
-			memberIds
-		}) {
-			return {
-				controller: 'sign.api_v1.b2e.document.member',
-				action: 'processBulk',
-				params: {
-					data: {
-						actionType,
-						memberIds: [...memberIds]
-					}
-				}
-			};
-		}
-	}
-
-	class SafeFolderApi {
-		create(title) {
-			return post('sign.api_v1.b2e.document.safeFolder.create', {
-				title
-			});
-		}
-		rename(folderId, newTitle) {
-			return post('sign.api_v1.b2e.document.safeFolder.rename', {
-				folderId,
-				newTitle
-			});
-		}
-
-		// `targetFolderId` is `null` to move the folder content to the root ("no folder");
-		// the backend requires it when the folder is not empty.
-		delete(folderId, targetFolderId = null) {
-			return post('sign.api_v1.b2e.document.safeFolder.delete', {
-				folderId,
-				targetFolderId
-			});
-		}
-		getListByDepthLevel(depthLevel, limit = 50, offset = 0) {
-			return post('sign.api_v1.b2e.document.safeFolder.listByDepthLevel', {
-				depthLevel,
-				limit,
-				offset
-			});
-		}
-
-		// `targetFolderId` is `null` for the root ("no folder").
-		moveDocuments(documentIds, targetFolderId) {
-			return post('sign.api_v1.b2e.document.safeFolder.moveDocuments', {
-				documentIds,
-				targetFolderId
-			});
-		}
-		listPeople(folderId, category, limit, afterUserId) {
-			return post('sign.api_v1.b2e.document.safeFolder.listPeople', {
-				folderId,
-				category,
-				limit,
-				afterUserId
-			});
-		}
 	}
 
 	class Api {
@@ -423,8 +286,6 @@ this.BX.Sign = this.BX.Sign || {};
 		templateFolder = new TemplateFolderApi();
 		signersList = new SignersListApi();
 		placeholder = new PlaceholderApi();
-		myDocuments = new MyDocumentsApi();
-		safeFolder = new SafeFolderApi();
 		#post(endpoint, data = null, notifyError = true) {
 			return post(endpoint, data, notifyError);
 		}
@@ -622,20 +483,6 @@ this.BX.Sign = this.BX.Sign || {};
 				initiator
 			});
 		}
-		modifyInviteMessage(uid, message) {
-			const data = {
-				uid,
-				message
-			};
-			return this.#post('sign.api_v1.document.modifyInviteMessage', data);
-		}
-		modifyInviteMessageForDocuments(documentIds, message) {
-			const data = {
-				documentIds,
-				message
-			};
-			return this.#post('sign.api_v1.b2e.document.group.modifyInviteMessage', data);
-		}
 		modifyLanguageId(uid, langId) {
 			return this.#post('sign.api_v1.document.modifyLangId', {
 				uid,
@@ -785,16 +632,11 @@ this.BX.Sign = this.BX.Sign || {};
 		setDecisionToSesB2eAgreement() {
 			return this.#post('sign.api_v1.b2e.member.communication.setAgreementDecision', {});
 		}
-		createDocumentChat(chatType, documentId) {
+		createDocumentChat(chatType, documentId, isEntityId) {
 			return this.#post('sign.api_v1.integration.im.groupChat.createDocumentChat', {
 				chatType,
-				documentId
-			});
-		}
-		createDocumentChatByEntity(chatType, entityId) {
-			return this.#post('sign.api_v1.integration.im.groupChat.createDocumentChatByEntity', {
-				chatType,
-				entityId
+				documentId,
+				isEntityId
 			});
 		}
 		getDocumentFillAndStartProgress(uid) {
@@ -807,15 +649,6 @@ this.BX.Sign = this.BX.Sign || {};
 				groupId
 			});
 		}
-		async getDocumentGroupPlaceholderValidationStatus(groupId) {
-			const result = await this.#post('sign.api_v1.b2e.document.group.getPlaceholderValidationStatus', {
-				groupId
-			}, false);
-			if (!main_core.Type.isBoolean(result?.ready)) {
-				throw result;
-			}
-			return result;
-		}
 		getMember(uid) {
 			return this.#post('sign.api_v1.document.member.get', {
 				uid
@@ -824,36 +657,9 @@ this.BX.Sign = this.BX.Sign || {};
 		createDocumentsGroup() {
 			return this.#post('sign.api_v1.b2e.document.group.create');
 		}
-
-		/**
-		 * Creates one document per uploaded file and attaches all of them to the group.
-		 * Partial success is a regular answer: check `items[].success`, not the whole call.
-		 * `hasPlaceholders` belongs to the whole batch: every blank of the call is created with it.
-		 * `initiatedByType` left as null means a document initiated by the company.
-		 */
-		addDocumentsToGroup(files, groupId = 0, hasPlaceholders = false, initiatedByType = null) {
-			return this.#post('sign.api_v1.b2e.document.group.addDocuments', {
-				files,
-				groupId,
-				hasPlaceholders,
-				initiatedByType
-			});
-		}
 		removeDocument(uid) {
 			return this.#post('sign.api_v1.document.remove', {
 				uid
-			});
-		}
-		annulMember(uid, annul) {
-			return this.#post('sign.api_v1.document.member.annul', {
-				uid,
-				annul
-			});
-		}
-		annulMembersBatch(uids, annul) {
-			return this.#post('sign.api_v1.document.member.annulBatch', {
-				uids,
-				annul
 			});
 		}
 		attachGroupToDocument(documentUid, groupId) {
@@ -862,10 +668,10 @@ this.BX.Sign = this.BX.Sign || {};
 				groupId
 			});
 		}
-		getDocumentListInGroup(groupId, notifyError = true) {
+		getDocumentListInGroup(groupId) {
 			return this.#post('sign.api_v1.b2e.document.group.documentList', {
 				groupId
-			}, notifyError);
+			});
 		}
 		changeTemplateVisibility(templateId, visibility) {
 			return this.#post('sign.api_v1.b2e.document.template.changeVisibility', {
@@ -936,7 +742,6 @@ this.BX.Sign = this.BX.Sign || {};
 	}
 
 	exports.Api = Api;
-	exports.BulkActionType = BulkActionType;
 
-})(this.BX.Sign.V2 = this.BX.Sign.V2 || {}, BX, BX.Sign, BX.UI.Notification, BX.UI.Sidepanel.Content);
+})(this.BX.Sign.V2 = this.BX.Sign.V2 || {}, BX.Sign, BX, BX.UI.Notification, BX.UI.Sidepanel.Content);
 //# sourceMappingURL=api.bundle.js.map

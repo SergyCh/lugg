@@ -14,31 +14,11 @@
 	overflow: hidden;
 }
 
-/* collapsible action button reset */
-.tasks-card-entity-collapsible-edit-button,
-.tasks-card-entity-collapsible-collapse-button {
-	appearance: none;
-	font: inherit;
-	color: inherit;
-	background-color: transparent;
-	padding: 0;
-	border: none;
-	cursor: pointer;
-}
-/* collapsible action button reset end */
-
 .tasks-card-entity-collapsible-edit-button,
 .tasks-card-entity-collapsible-collapse-button {
 	display: flex;
 	cursor: pointer;
 	align-items: center;
-}
-
-.tasks-card-entity-collapsible-edit-button:focus-visible,
-.tasks-card-entity-collapsible-collapse-button:focus-visible {
-	outline: 1px solid var(--ui-color-accent-main-link);
-	outline-offset: 2px;
-	border-radius: 4px;
 }
 
 .tasks-card-entity-collapsible-edit-button {
@@ -194,12 +174,6 @@
 	border: none;
 	cursor: pointer;
 	border-radius: var(--ui-border-radius-3xs);
-}
-
-.tasks-card-entity-text-action-button:focus-visible {
-	outline: 1px solid var(--ui-color-accent-main-link);
-	outline-offset: 2px;
-	border-radius: 4px;
 }
 
 .tasks-card-entity-text-action-button-icon {

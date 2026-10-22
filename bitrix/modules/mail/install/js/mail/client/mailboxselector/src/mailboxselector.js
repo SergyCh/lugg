@@ -77,10 +77,6 @@ export class MailboxSelector
 			{
 				return;
 			}
-			if (BX.Mail.Home.MessageList?.shouldRefuseMigrationActionForMessageIds?.([row.dataset.id]) === true)
-			{
-				return;
-			}
 			if (row.getElementsByClassName('mail-msg-list-cell-unseen').length === 0)
 			{
 				return;

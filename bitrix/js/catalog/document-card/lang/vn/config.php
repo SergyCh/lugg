@@ -1,0 +1,22 @@
+<?php
+$MESS["CANCEL_CONDUCT_BUTTON"] = "Hủy bỏ việc xử lý";
+$MESS["CONDUCT_BUTTON"] = "Xử lý";
+$MESS["DOCUMENT_ADD_CONTRACTOR"] = "Tạo nhà cung cấp:";
+$MESS["DOCUMENT_ADD_CONTRACTOR_ERROR"] = "Lỗi tạo nhà cung cấp";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL"] = "Mục đã được xử lý thành công";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL_VIEW"] = "Xem";
+$MESS["DOCUMENT_CONTRACTOR_FIELD_PLACEHOLDER"] = "Tìm hoặc tạo nhà cung cấp";
+$MESS["DOCUMENT_CONTRACTOR_NOT_FILLED"] = "trống";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TEXT"] = "Bắt đầu bằng cách tạo một điều chỉnh tồn kho mới cho các sản phẩm hiện có sẵn tại nhà kho; ghi tên các sản phẩm và tồn kho hiện tại. Bạn có thể thay đổi loại thao tác ở đây nếu bạn cần tạo một biên lai tồn kho mới.";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TITLE"] = "Loại tài liệu";
+$MESS["DOCUMENT_LINK_COPIED"] = "Liên kết đối tượng kho hàng đã được sao chép vào Bộ nhớ tạm";
+$MESS["DOCUMENT_PRODUCTS_ADD_PRODUCT"] = "Các sản phẩm được thêm";
+$MESS["DOCUMENT_PRODUCTS_NOT_SHOWN"] = "#COUNT# khác";
+$MESS["DOCUMENT_PRODUCTS_TOTAL"] = "Tổng";
+$MESS["FEEDBACK_BUTTON_TITLE"] = "Phản hồi";
+$MESS["SAVE_AND_CONDUCT_BUTTON"] = "Lưu và xử lý";
+$MESS["SLIDER_LABEL_A"] = "Biên lai tồn kho";
+$MESS["SLIDER_LABEL_D"] = "Gạch sổ";
+$MESS["SLIDER_LABEL_M"] = "Điều chuyển";
+$MESS["SLIDER_LABEL_S"] = "Điều chỉnh tồn kho";
+$MESS["SLIDER_LABEL_W"] = "Đơn bán hàng";

@@ -58,7 +58,10 @@ class ActivityStatusStatistics extends DataSource
 
 		list($providerId, $providerTypeId) = $this->getActivityProviderInfo();
 
-		$name = $this->sanitizeSelectName($name, 'TOTAL');
+		if($name === '')
+		{
+			$name = 'TOTAL';
+		}
 
 		$permissionSql = '';
 		if($this->enablePermissionCheck)
@@ -327,10 +330,6 @@ class ActivityStatusStatistics extends DataSource
 		);
 	}
 
-	protected function getAllowedSelectNames()
-	{
-		return array('TOTAL', 'UNANSWERED_QTY', 'ANSWERED_QTY');
-	}
 	/**
 	 * @return void
 	 */

@@ -22,10 +22,6 @@ class WikiImportLinkProvider
 {
 	private const SOURCE_TYPE = 'wiki';
 
-	// Tags the post-import redirect target so note's welcome_points analytics can attribute the
-	// entry to the wiki tool (c_section=project, c_element=horizontal_menu) without wiki changes.
-	private const WELCOME_SOURCE = 'wiki';
-
 	private ImportMapRepository $mapRepository;
 
 	public function __construct(?ImportMapRepository $mapRepository = null)
@@ -78,12 +74,12 @@ class WikiImportLinkProvider
 
 	public function getCollectionUrl(int $collectionId): string
 	{
-		return '/note/workspace/' . $collectionId . '/?source=' . self::WELCOME_SOURCE;
+		return '/note/workspace/' . $collectionId . '/';
 	}
 
 	public function getDocumentUrl(int $documentId): string
 	{
-		return '/note/document/' . $documentId . '/?source=' . self::WELCOME_SOURCE;
+		return '/note/document/' . $documentId . '/';
 	}
 
 	private function buildCollectionId(int $iblockId, ?int $groupId): ?string

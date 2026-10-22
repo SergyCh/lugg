@@ -40,7 +40,6 @@
 				chats: 'im_messenger',
 				copilot: 'im_messenger',
 				openlines: 'im_messenger',
-				vibecodeApp: 'im_messenger',
 				notifications: 'im_notify',
 				tasks_total: 'tasks_total',
 				crm_all_no_orders: 'crm_all_no_orders',
@@ -50,7 +49,6 @@
 				menu_tab_presets: 'menu_tab_presets',
 				menu_disk_tabs: 'menu_disk_tabs',
 				mail_unseen: 'mail_unseen',
-				call_list: 'call_list',
 			};
 
 			this.userCounterMapTabName = {
@@ -444,11 +442,6 @@
 			if (!Type.isUndefined(this.counters.copilot))
 			{
 				counter += this.counters.copilot;
-			}
-
-			if (!Type.isUndefined(this.counters.vibecodeApp))
-			{
-				counter += this.counters.vibecodeApp;
 			}
 
 			return counter;

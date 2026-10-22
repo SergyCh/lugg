@@ -147,11 +147,10 @@ class LogMessage extends Base
 			return null;
 		}
 
-		$entryCreated = new DateTime();
 		$result = $this->timelineTable::add([
 			'TYPE_ID' => TimelineType::LOG_MESSAGE,
 			'TYPE_CATEGORY_ID' => LogMessageType::REST,
-			'CREATED' => $entryCreated,
+			'CREATED' => new DateTime(),
 			'AUTHOR_ID' => Container::getInstance()->getContext()->getUserId(),
 			'SETTINGS' => $settings,
 			'ASSOCIATED_ENTITY_TYPE_ID' => $entityTypeId,
@@ -169,7 +168,7 @@ class LogMessage extends Base
 				]
 			];
 
-			TimelineEntry::registerBindings($id, $bindings, $entryCreated);
+			TimelineEntry::registerBindings($id, $bindings);
 
 			Controller::getInstance()->sendPullEventOnAdd(new ItemIdentifier($entityTypeId, $entityId), $id);
 

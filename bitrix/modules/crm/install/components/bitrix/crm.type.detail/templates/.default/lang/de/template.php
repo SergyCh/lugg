@@ -18,7 +18,6 @@ $MESS["CRM_TYPE_DETAIL_DELETE_CONFIRM"] = "Möchten Sie diesen Smartprozess wirk
 $MESS["CRM_TYPE_DETAIL_FIELDS_SECTION_TITLE"] = "Felder des Smartprozesses";
 $MESS["CRM_TYPE_DETAIL_FIELD_CLIENT"] = "\"Kunde\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_DATES"] = "\"Startdatum\" \"Schlussdatum\"";
-$MESS["CRM_TYPE_DETAIL_FIELD_DAYS_BEFORE_CLOSE"] = "Geplante Zykluszeit für ein Element des Smartprozesses, Tage";
 $MESS["CRM_TYPE_DETAIL_FIELD_MY_COMPANY"] = "\"Informationen zum Unternehmen\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_OBSERVERS"] = "\"Beobachter\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_RECURRING"] = "\"Wiederkehrendes Element\"";

@@ -1232,17 +1232,15 @@ elseif ($action === 'PROCESS_BATCH_CONVERSION' && check_bitrix_sessid())
 	}
 	else
 	{
-		\Bitrix\Crm\Service\Container::getInstance()
-			->getContext()
-			->getAnalytics()
-			->setEvent(Dictionary::EVENT_ENTITY_CONVERT)
+		$analyticsConvertEvent = ConvertEvent::createDefault()
+			->setSrcEntityTypeId(CCrmOwnerType::Lead)
 			->setSection(Dictionary::SECTION_LEAD)
 			->setSubSection(Dictionary::SUB_SECTION_LIST)
 			->setElement(Dictionary::ELEMENT_GRID_GROUP_ACTIONS)
-			->setP2(['from', Dictionary::getAnalyticsEntityType(CCrmOwnerType::Lead)])
-		;
+			->setStatus(Dictionary::STATUS_SUCCESS);
+		$eventsContainer = new ConvertEventsContainer($analyticsConvertEvent);
 
-		$wizard = new LeadConversionWizard($currentEntityID, $config);
+		$wizard = new LeadConversionWizard($currentEntityID, $config, $eventsContainer);
 		if(!$enableUserFieldCheck)
 		{
 			$wizard->enableUserFieldCheck(false);
@@ -1253,7 +1251,10 @@ elseif ($action === 'PROCESS_BATCH_CONVERSION' && check_bitrix_sessid())
 		{
 			$errorText = $wizard->getErrorText();
 			$wizard->undo();
+			$eventsContainer->setErrorStatus();
 		}
+
+		$eventsContainer->submitEvents();
 
 		LeadConversionWizard::remove($currentEntityID);
 	}

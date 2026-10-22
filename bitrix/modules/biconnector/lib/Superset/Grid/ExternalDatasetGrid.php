@@ -31,7 +31,17 @@ final class ExternalDatasetGrid extends Grid
 	protected function createRows(): Rows
 	{
 		$rowAssembler = new ExternalDatasetRowAssembler(
-			$this->getVisibleColumnsIds(),
+			[
+				'ID',
+				'TYPE',
+				'NAME',
+				'SOURCE',
+				'DESCRIPTION',
+				'DATE_CREATE',
+				'DATE_UPDATE',
+				'CREATED_BY_ID',
+				'UPDATED_BY_ID',
+			],
 			$this->getSettings()
 		);
 
@@ -54,14 +64,14 @@ final class ExternalDatasetGrid extends Grid
 	public function getOrmParams(): array
 	{
 		$ormParams = parent::getOrmParams();
-
-		$requiredFields = ['ID', 'TYPE', 'NAME'];
-		foreach ($requiredFields as $field)
+		if (!in_array('ID', $ormParams['select'], true))
 		{
-			if (!in_array($field, $ormParams['select'], true))
-			{
-				$ormParams['select'][] = $field;
-			}
+			$ormParams['select'][] = 'ID';
+		}
+
+		if (!in_array('TYPE', $ormParams['select'], true))
+		{
+			$ormParams['select'][] = 'TYPE';
 		}
 
 		return $ormParams;

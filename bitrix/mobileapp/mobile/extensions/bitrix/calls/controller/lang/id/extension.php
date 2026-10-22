@@ -1,0 +1,22 @@
+<?php
+$MESS["MOBILE_CALL_ALREADY_FINISHED"] = "Panggilan telah selesai";
+$MESS["MOBILE_CALL_ALREADY_JOINED"] = "Anda tidak dapat terhubung ke panggilan dari beberapa perangkat";
+$MESS["MOBILE_CALL_APP_REQUIRED"] = "Harus ada aplikasi";
+$MESS["MOBILE_CALL_ERROR"] = "Kesalahan";
+$MESS["MOBILE_CALL_INSTALL_JITSI_MEET"] = "Harus ada aplikasi Jitsi Meet untuk terhubung ke konferensi";
+$MESS["MOBILE_CALL_INTERNAL_ERROR"] = "Kesalahan aplikasi internal. Kode kesalahan: #ERROR_CODE#";
+$MESS["MOBILE_CALL_JOIN_GROUP_CALL"] = "Hubungkan ke panggilan grup";
+$MESS["MOBILE_CALL_MICROPHONE_ACCESS_DENIED"] = "Akses ditolak";
+$MESS["MOBILE_CALL_MICROPHONE_CAMERA_REQUIRED"] = "Harus ada akses ke mikrofon dan kamera untuk melakukan panggilan. Apakah Anda ingin membuka Pengaturan untuk mengizinkan aplikasi menggunakan perngkat Anda?";
+$MESS["MOBILE_CALL_MICROPHONE_CANCEL"] = "Batal";
+$MESS["MOBILE_CALL_MICROPHONE_CAN_NOT_ACCESS_CAMERA"] = "Anda harus mengizinkan aplikasi untuk mengakses kamera Anda untuk menggunakannya";
+$MESS["MOBILE_CALL_MICROPHONE_REQUIRED"] = "Harus ada akses ke mikrofon untuk melakukan panggilan. Apakah Anda ingin membuka Pengaturan untuk mengizinkan aplikasi menggunakan mikrofon?";
+$MESS["MOBILE_CALL_MICROPHONE_SETTINGS"] = "Buka Pengaturan";
+$MESS["MOBILE_CALL_NO_CAMERA_WITH_LEGACY_APP"] = "Tidak dapat menonaktifkan kamera karena aplikasi kontak Anda usang dan tidak dapat mengalihkan kamera selama panggilan.";
+$MESS["MOBILE_CALL_NO_MICROPHONE_ACCESS"] = "Tidak dapat mengakses mikrofon";
+$MESS["MOBILE_CALL_NO_MICROPHONE_CAMERA_ACCESS"] = "Tidak dapat mengakses mikrofon dan kamera";
+$MESS["MOBILE_CALL_OPEN_APP_STORE"] = "Buka App Store";
+$MESS["MOBILE_CALL_OPEN_PLAY_MARKET"] = "Buka Play Market";
+$MESS["MOBILE_CALL_UNSUPPORTED_VERSION"] = "Aplikasi Anda usang. Perbarui aplikasi untuk melakukan panggilan.";
+$MESS["MOBILE_CALL_WITHOUT_VIDEO"] = "Tanpa video";
+$MESS["MOBILE_CALL_WITH_VIDEO"] = "Dengan video";

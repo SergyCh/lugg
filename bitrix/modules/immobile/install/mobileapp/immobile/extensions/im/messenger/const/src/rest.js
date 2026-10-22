@@ -60,11 +60,9 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 
 		imV2ChatDelete: 'im.v2.Chat.delete',
 		imV2ChatAdd: 'im.v2.Chat.add',
-		imV2ChatAttachToParent: 'im.v2.Chat.attachToParent',
-		imV2ChatDetachFromParent: 'im.v2.Chat.detachFromParent',
 		imV2ChatRead: 'im.v2.Chat.read',
 		imV2ChatReadAll: 'im.v2.Chat.readAll',
-		imV2ChatReadByRecentSection: 'im.v2.Chat.readByRecentSection',
+		imV2ChatReadAllByType: 'im.v2.Chat.readByType',
 		imV2ChatUnread: 'im.v2.Chat.unread',
 		imV2ChatLoad: 'im.v2.Chat.load',
 		imV2ChatShallowLoad: 'im.v2.Chat.shallowLoad',
@@ -84,7 +82,6 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2ChatMessageSearch: 'im.v2.Chat.Message.search',
 		imV2ChatMemberTail: 'im.v2.Chat.Member.tail',
 		imV2ChatMemberFilterUsersByParticipation: 'im.v2.Chat.Member.filterUsersByParticipation',
-		imV2ChatMemberCheckMembership: 'im.v2.Chat.Member.checkMembership',
 
 		imV2ChatPinTail: 'im.v2.Chat.Pin.tail',
 		imV2ChatPinCount: 'im.v2.Chat.Pin.count',
@@ -97,7 +94,6 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2ChatDeleteUser: 'im.v2.Chat.deleteUser',
 		imV2ChatUserList: 'im.v2.Chat.User.list',
 		imV2ChatMentionList: 'im.v2.Chat.Mention.list',
-		imV2ChatCommandList: 'im.v2.Chat.Command.list',
 		imV2ChatAddManagers: 'im.v2.Chat.addManagers',
 		imV2ChatDeleteManagers: 'im.v2.Chat.deleteManagers',
 
@@ -111,19 +107,12 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2ChatMessageReactionDelete: 'im.v2.Chat.Message.Reaction.delete',
 		imV2ChatMessageReactionTail: 'im.v2.Chat.Message.Reaction.tail',
 
-		imV2ChatMessageVoteSend: 'im.v2.Chat.Message.Vote.send',
-		imV2ChatMessageBlockFormSubmit: 'im.v2.Chat.Message.Block.Form.submit',
-		imV2CopilotMessageRegenerate: 'im.v2.Copilot.Message.regenerate',
-		imV2CopilotDraftChatGet: 'im.v2.Copilot.DraftChat.get',
-		imV2CopilotGenerationStop: 'im.v2.Copilot.Generation.stop',
-
 		imV2ChatCommentSubscribe: 'im.v2.Chat.Comment.subscribe',
 		imV2ChatCommentUnsubscribe: 'im.v2.Chat.Comment.unsubscribe',
 		imV2ChatCommentReadAll: 'im.v2.Chat.Comment.readAll',
 
 		imV2ChatCopilotUpdateRole: 'im.v2.Chat.Copilot.updateRole',
 		imV2ChatCopilotUpdateEngine: 'im.v2.Chat.Copilot.updateEngine',
-		imV2ChatTaskCreateByAi: 'im.v2.Chat.Task.createByAi',
 		imV2ChatMemberEntitiesList: 'im.v2.Chat.MemberEntities.list',
 
 		imV2ChatInputActionNotify: 'im.v2.Chat.InputAction.notify',
@@ -153,12 +142,6 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2ChatSharingLinkGetIndividual: 'im.v2.Chat.SharingLink.getIndividual',
 		imV2ChatSharingLinkRegenerateIndividual: 'im.v2.Chat.SharingLink.regenerateIndividual',
 		imV2ChatJoinByCode: 'im.v2.Chat.joinByCode',
-
-		imV2GuestLinkGenerate: 'im.v2.Guest.Link.generate',
-		imV2GuestLinkRegenerate: 'im.v2.Guest.Link.regenerate',
-		imV2GuestLinkInviteByEmail: 'im.v2.Guest.Link.inviteByEmail',
-		imV2GuestLinkInviteByPhoneNumber: 'im.v2.Guest.Link.inviteByPhoneNumber',
-		imV2GuestSetName: 'im.v2.Guest.setName',
 
 		imDialogGet: 'im.dialog.get',
 		imDialogMessagesGet: 'im.dialog.messages.get',
@@ -210,9 +193,6 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imDepartmentColleaguesGet: 'im.department.colleagues.get',
 
 		imV2SyncList: 'im.v2.Sync.list',
-
-		imV2SettingsGeneralList: 'im.v2.Settings.General.list',
-		imV2SettingsGeneralUpdate: 'im.v2.Settings.General.update',
 
 		mobileBrowserConstGet: 'mobile.browser.const.get',
 

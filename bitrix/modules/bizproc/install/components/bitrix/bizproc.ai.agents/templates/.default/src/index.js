@@ -23,7 +23,7 @@ export class AiAgentsPage
 		this.isAiAgentsAvailableByTariff = params?.isAiAgentsAvailableByTariff;
 		this.aiAgentsTariffSliderCode = params?.aiAgentsTariffSliderCode;
 
-		this.#initGridManager(params?.isExistingRunsWarningSpent === true);
+		this.#initGridManager();
 		this.#bindEvents();
 	}
 
@@ -32,14 +32,9 @@ export class AiAgentsPage
 		this.#bindAddAgentButtonEvent();
 	}
 
-	#initGridManager(isExistingRunsWarningSpent: boolean): void
+	#initGridManager(): void
 	{
 		this.gridManager = GridManager.getInstance(this.agentsGridId);
-
-		if (isExistingRunsWarningSpent)
-		{
-			this.gridManager.markExistingRunsWarningSpent();
-		}
 	}
 
 	#bindAddAgentButtonEvent(): void

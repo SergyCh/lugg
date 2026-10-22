@@ -124,13 +124,7 @@ class Dialog
 		}
 		else if (preg_match('/^sg[0-9]{1,}$/i', $dialogId))
 		{
-			$userId = \Bitrix\Im\Common::getUserId($userId);
-			if (!$userId)
-			{
-				return false;
-			}
-
-			$chatId = \CIMChat::GetSonetGroupChatId(mb_substr($dialogId, 2), $userId);
+			$chatId = \CIMChat::GetSonetGroupChatId(mb_substr($dialogId, 2));
 		}
 		else
 		{

@@ -1,9 +1,9 @@
 import { Type } from 'main.core';
 import { TaskStatus, Mark } from 'tasks.v2.const';
 import { taskService } from 'tasks.v2.provider.service.task-service';
-import { type TaskModel } from 'tasks.v2.model.tasks';
+import type { TaskModel } from 'tasks.v2.model.tasks';
 
-import { type TaskPush } from './types';
+import { TaskPush } from './types';
 
 export function mapInstantFields(model: TaskModel): TaskModel
 {
@@ -15,7 +15,6 @@ export function mapInstantFields(model: TaskModel): TaskModel
 		auditorsIds: model.auditorsIds,
 		needsControl: model.needsControl,
 		requireResult: model.requireResult,
-		requireDeadlineChangeReason: model.requireDeadlineChangeReason,
 	};
 
 	return Object.fromEntries(Object.entries(task).filter(([, value]) => !Type.isUndefined(value)));
@@ -35,8 +34,8 @@ export function mapPushToModel(id: number, data: TaskPush): TaskModel
 		startPlanTs: mapValue(data.START_DATE_PLAN, data.START_DATE_PLAN * 1000),
 		endPlanTs: mapValue(data.END_DATE_PLAN, data.END_DATE_PLAN * 1000),
 		groupId: data.GROUP_ID,
-		epicId: mapValue(data.GROUP_ID, data.GROUP_ID === storeTask?.groupId ? undefined : 0),
-		storyPoints: mapValue(data.GROUP_ID, data.GROUP_ID === storeTask?.groupId ? undefined : ''),
+		epicId: mapValue(data.GROUP_ID, data.GROUP_ID === storeTask.groupId ? undefined : 0),
+		storyPoints: mapValue(data.GROUP_ID, data.GROUP_ID === storeTask.groupId ? undefined : ''),
 		stageId: mapValue(data.STAGE_INFO, data.STAGE_INFO?.id ?? 0),
 		flowId: data.FLOW_ID,
 		status: mapValue(data.STATUS, mapStatus(data.STATUS)),
@@ -47,11 +46,10 @@ export function mapPushToModel(id: number, data: TaskPush): TaskModel
 		tags: mapValue(data.TAGS, data.TAGS ? data.TAGS.split(',') : []),
 		mark: mapValue(data.MARK, mapMark(data.MARK)),
 		fileIds: mapValue(data.UF_TASK_WEBDAV_FILES, mapFileIds(data.UF_TASK_WEBDAV_FILES)),
-		crmItemIds: mapCrmItemIds(storeTask?.crmItemIds, data.UF_CRM_TASK_ADDED, data.UF_CRM_TASK_DELETED),
+		crmItemIds: mapCrmItemIds(storeTask.crmItemIds, data.UF_CRM_TASK_ADDED, data.UF_CRM_TASK_DELETED),
 		estimatedTime: data.TIME_ESTIMATE,
 		needsControl: data.TASK_CONTROL,
 		requireResult: mapValue(data.taskRequireResult, data.taskRequireResult === 'Y'),
-		requireDeadlineChangeReason: data.taskRequireDeadlineChangeReason,
 	};
 
 	return Object.fromEntries(Object.entries(task).filter(([, value]) => !Type.isUndefined(value)));

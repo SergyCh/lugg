@@ -1,6 +1,6 @@
 import { Cache } from 'main.core';
 import { Popup } from './popup';
-import type { GeneralOptions, ShowOptions } from './types';
+import type { GeneralOptions } from './types';
 import './style.css';
 
 export class AvatarWidget
@@ -18,9 +18,14 @@ export class AvatarWidget
 		return this.#instance;
 	}
 
-	show(options: ShowOptions = {}): void
+	show(): void
 	{
-		this.#getPopup().show(options);
+		if (this.#getPopup().getBasePopup().isShown())
+		{
+			return;
+		}
+
+		this.#getPopup().show();
 	}
 
 	setOptions(options: GeneralOptions): AvatarWidget

@@ -3,7 +3,5 @@ module.exports = {
 	output: 'dist/push-otp.bundle.js',
 	namespace: 'BX.Intranet.NotifyBanner',
 	browserslist: true,
-	cssImages: {
-		type: 'copy',
-	},
+	minification: true,
 };

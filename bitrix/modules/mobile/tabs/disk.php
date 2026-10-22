@@ -19,8 +19,7 @@ final class Disk implements Tabable
 
 	public function isAvailable()
 	{
-		return Loader::includeModule('diskmobile')
-			&& !$this->context->isGuest;
+		return Loader::includeModule('diskmobile');
 	}
 
 	public function getData()

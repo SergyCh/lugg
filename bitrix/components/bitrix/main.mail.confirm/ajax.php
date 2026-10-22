@@ -108,7 +108,7 @@ class MainMailConfirmAjax
 		$isAdmin = Main\Loader::includeModule('bitrix24') ? \CBitrix24::isPortalAdmin($USER->getId()) : $USER->isAdmin();
 
 		$name   = trim($_REQUEST['name']);
-		$email = Main\Mail\Address::normalizeEmail((string)($_REQUEST['email'] ?? ''));
+		$email = mb_strtolower(trim($_REQUEST['email']));
 		$smtp   = $_REQUEST['smtp'];
 		$code = mb_strtolower(trim($_REQUEST['code']));
 		$public = $isAdmin && $_REQUEST['public'] == 'Y';
@@ -204,12 +204,10 @@ class MainMailConfirmAjax
 			)
 		);
 
-		// the identifier is cast once, before the ownership check: every later use, the limit write
-		// included, has to be the value the check has passed
-		$senderId = (int)($_REQUEST['id'] ?? 0);
-		if ($senderId > 0)
+		$senderId = $_REQUEST['id'];
+		if ($senderId && is_numeric($senderId))
 		{
-			$senderItem = Main\Mail\Internal\SenderTable::getById($senderId)->fetch();
+			$senderItem = Main\Mail\Internal\SenderTable::getById((int)$senderId)->fetch();
 			if (empty($senderItem))
 			{
 				$error = getMessage('MAIN_MAIL_CONFIRM_AJAX_ERROR');
@@ -225,7 +223,7 @@ class MainMailConfirmAjax
 
 			$queryParams = [
 				'filter' => [
-					'=ID' => $senderId,
+					'=ID' => (int)$senderId,
 				]
 			];
 		}
@@ -260,7 +258,7 @@ class MainMailConfirmAjax
 			else
 			{
 				if (
-					($senderId === (int)$item['ID'] && $item['EMAIL'] != $email) ||
+					($senderId === $item['ID'] && $item['EMAIL'] != $email) ||
 					(
 						empty($code)
 						&& $item['EMAIL'] == $email
@@ -268,9 +266,9 @@ class MainMailConfirmAjax
 					)
 				)
 				{
-					if ($senderId === (int)$item['ID'])
+					if ($senderId === $item['ID'])
 					{
-						$senderId = 0;
+						$senderId = null;
 					}
 
 					$toDelete[] = $item['ID'];
@@ -294,10 +292,13 @@ class MainMailConfirmAjax
 
 		Main\Mail\Sender::delete(array_merge($toDelete, $expires));
 
-		// the limit belongs to the edited record only; new and pending records get it with their own options
-		if ($senderId > 0 && ($smtp['limit'] ?? null) !== null)
+		if ($smtp && $smtp['limit'] !== null)
 		{
-			Main\Mail\Sender::setSenderLimit($senderId, (int)$smtp['limit']);
+			Main\Mail\Sender::setEmailLimit($email, $smtp['limit']);
+		}
+		elseif ($smtp && !isset($smtp['limit']))
+		{
+			Main\Mail\Sender::removeEmailLimit($email);
 		}
 
 		$fields = array(

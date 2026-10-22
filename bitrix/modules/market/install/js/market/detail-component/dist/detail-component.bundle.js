@@ -1,46 +1,22 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, market_slider, market_listItem, market_rating, market_popupUninstall, market_popupRequestInstall, market_scopeList, market_installStore, market_uninstallStore, main_core, main_core_events, main_popup, ui_ears, ui_iconSet_api_vue, ui_designTokens, ui_vue3, ui_vue3_pinia) {
+(function (exports, market_slider, market_listItem, market_rating, market_popupInstall, market_popupUninstall, market_scopeList, market_installStore, market_uninstallStore, main_core_events, main_popup, ui_ears, ui_designTokens, ui_vue3_pinia) {
 	'use strict';
 
-	let vibePlusApplicationLimitPopupPromise = null;
-	async function showVibePlusApplicationLimitPopup(projection) {
-		if (!projection) {
-			return false;
-		}
-		if (projection.limit?.installationBlocked !== true) {
-			return false;
-		}
-		try {
-			vibePlusApplicationLimitPopupPromise ??= main_core.Runtime.loadExtension('market.vibe-plus-application-limit-popup').catch(error => {
-				vibePlusApplicationLimitPopupPromise = null;
-				throw error;
-			});
-			const loadedExtension = await vibePlusApplicationLimitPopupPromise;
-			const extension = Array.isArray(loadedExtension) ? loadedExtension[0] : loadedExtension;
-			if (!extension.isApplicationInstallationBlocked(projection)) {
-				return false;
-			}
-			return extension.showVibePlusApplicationLimitPopup(projection);
-		} catch {
-			return false;
-		}
-	}
 	const DetailComponent = {
 		components: {
 			Slider: market_slider.Slider,
 			ListItem: market_listItem.ListItem,
 			Rating: market_rating.Rating,
+			PopupInstall: market_popupInstall.PopupInstall,
 			PopupUninstall: market_popupUninstall.PopupUninstall,
-			ScopeList: market_scopeList.ScopeList,
-			BIcon: ui_iconSet_api_vue.BIcon
+			ScopeList: market_scopeList.ScopeList
 		},
 		props: ['params', 'result'],
 		setup: function () {
 			return {
 				menuPopup1: null,
-				menuPopup2: null,
-				popupInstallLoadingPromise: null
+				menuPopup2: null
 			};
 		},
 		data() {
@@ -51,10 +27,8 @@ this.BX = this.BX || {};
 				descriptionHeight: 0,
 				showYouMayLike: false,
 				popupShown: false,
-				popupInstallComponent: null,
 				installResult: false,
-				testInstallProcess: false,
-				requestPopup: null
+				testInstallProcess: false
 			};
 		},
 		computed: {
@@ -127,18 +101,7 @@ this.BX = this.BX || {};
 			canShowAppForm: function () {
 				return this.result.APP.hasOwnProperty('HAS_APP_FORM') && this.result.APP.HAS_APP_FORM === true && this.result.APP.hasOwnProperty('INSTALLED') && this.result.APP.INSTALLED === 'Y';
 			},
-			noAccessHint: function () {
-				return this.requestSent ? {
-					icon: ui_iconSet_api_vue.Outline.TIMER,
-					color: 'var(--ui-color-blue-80)',
-					message: this.$Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_REQUEST_ALREADY_SENT')
-				} : {
-					icon: ui_iconSet_api_vue.Outline.INFO_CIRCLE,
-					color: 'var(--ui-color-base-2)',
-					message: this.$Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_ADMIN_REQUIRED')
-				};
-			},
-			...ui_vue3_pinia.mapState(market_installStore.marketInstallState, ['installStep', 'slider', 'installError', 'requestSent'])
+			...ui_vue3_pinia.mapState(market_installStore.marketInstallState, ['installStep', 'slider', 'timer', 'installError'])
 		},
 		created() {
 			window.addEventListener('scroll', this.handleScroll);
@@ -178,16 +141,17 @@ this.BX = this.BX || {};
 				this.popupShown = true;
 				this.headerIsFixed = false;
 			},
-			onClosePopup: function (event) {
+			onClosePopup: function () {
 				this.popupShown = false;
 				this.checkFixedHeader();
-				if (!this.isInstallPopupEvent(event) || this.installStep !== 3) {
-					return;
-				}
-				this.stopOpenAppAfterInstall();
-				this.reloadSlider();
-				if (this.closeDetailAfterInstall()) {
-					this.openApplication();
+				if (this.installStep === 2 && this.installError) {
+					this.reloadSlider();
+				} else if (this.installStep === 3) {
+					clearTimeout(this.timer);
+					this.reloadSlider();
+					if (this.closeDetailAfterInstall()) {
+						this.openApplication();
+					}
 				}
 			},
 			handleScroll: function () {
@@ -251,75 +215,23 @@ this.BX = this.BX || {};
 					return;
 				}
 				this.testInstallProcess = true;
-				void this.showInstallPopupOnDemand().finally(() => {
-					this.testInstallProcess = false;
-				});
+				this.showInstallPopup();
 			},
-			installApp: async function () {
-				if (!this.showInstallButton && !this.showNoAccessInstallButton) {
-					return;
-				}
-				if (await showVibePlusApplicationLimitPopup(this.result.VIBE_PLUS_APPLICATION_LIMIT)) {
+			installApp: function () {
+				if (!this.showInstallButton) {
 					return;
 				}
 				if (this.result.ACCESS_HELPER_CODE) {
 					top.BX.UI.InfoHelper.show(this.result.ACCESS_HELPER_CODE);
 					return;
 				}
-				if (!this.showInstallButton) {
-					this.requestInstallForApp();
-					return;
-				}
-				void this.showInstallPopupOnDemand();
-			},
-			requestInstallForApp: function () {
-				if (this.requestSent) {
-					return;
-				}
-				this.getRequestPopup().show();
-			},
-			getRequestPopup: function () {
-				if (this.requestPopup) {
-					return this.requestPopup;
-				}
-				const installInfo = this.result.APP.INSTALL_INFO || {};
-				const version = this.result.APP.VER || null;
-				const checkHash = installInfo.CHECK_HASH || null;
-				const installHash = installInfo.INSTALL_HASH || null;
-				const code = this.result.APP.CODE;
-				this.requestPopup = ui_vue3.markRaw(new market_popupRequestInstall.PopupRequestInstall({
-					icon: this.result.APP.ICON,
-					appName: this.result.APP.NAME || '',
-					onConfirm: () => this.requestInstall(code, version, checkHash, installHash),
-					onComplete: () => this.reloadSlider()
-				}));
-				return this.requestPopup;
+				this.showInstallPopup();
 			},
 			updateApp: function () {
 				if (!this.showUpdateButton) {
 					return;
 				}
-				void this.showInstallPopupOnDemand(true);
-			},
-			showInstallPopupOnDemand(isUpdate = false) {
-				if (this.popupInstallLoadingPromise) {
-					return this.popupInstallLoadingPromise;
-				}
-				if (this.popupInstallComponent) {
-					this.showInstallPopup(isUpdate);
-					return Promise.resolve();
-				}
-				this.popupInstallLoadingPromise = Promise.resolve().then(() => main_core.Runtime.loadExtension('market.popup-install')).then(({
-					PopupInstall
-				}) => {
-					this.popupInstallComponent = ui_vue3.markRaw(PopupInstall);
-					return ui_vue3.nextTick();
-				}).then(() => this.showInstallPopup(isUpdate)).catch(() => {
-					this.showError(this.$Bitrix.Loc.getMessage('MARKET_INSTALL_POPUP_LOAD_ERROR'));
-				}).finally(() => {
-					this.popupInstallLoadingPromise = null;
-				});
-				return this.popupInstallLoadingPromise;
+				this.showInstallPopup(true);
 			},
 			deleteApp: function () {
 				this.setDeleteActionInfo(this.result.APP.ADDITIONAL_ACTION_DEL);
@@ -424,7 +336,7 @@ this.BX = this.BX || {};
 				}
 				BX.UI.InfoHelper.show(this.pricePolicySlider);
 			},
-			...ui_vue3_pinia.mapActions(market_installStore.marketInstallState, ['showInstallPopup', 'setAppInfo', 'openSliderWithContent', 'reloadSlider', 'isSubscriptionApp', 'isHiddenBuy', 'closeDetailAfterInstall', 'openApplication', 'requestInstall', 'showError', 'stopOpenAppAfterInstall', 'isInstallPopupEvent']),
+			...ui_vue3_pinia.mapActions(market_installStore.marketInstallState, ['showInstallPopup', 'setAppInfo', 'openSliderWithContent', 'reloadSlider', 'isSubscriptionApp', 'isHiddenBuy', 'closeDetailAfterInstall', 'openApplication']),
 			...ui_vue3_pinia.mapActions(market_uninstallStore.marketUninstallState, ['deleteAction', 'setDeleteActionInfo'])
 		},
 		template: `
@@ -456,17 +368,12 @@ this.BX = this.BX || {};
 							>
 								{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_INSTALL') }}
 							</button>
-							<template v-if="showNoAccessInstallButton">
-								<button class="ui-btn ui-btn-xs"
-										:class="{'ui-btn-success': !requestSent, 'ui-btn-disabled': requestSent}"
-										@click="installApp"
-										:disabled="requestSent"
-										aria-haspopup="dialog"
-										data-test-id="market_detail__no-access-install-button"
-								>
-									{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_INSTALL') }}
-								</button>
-							</template>
+							<button class="ui-btn ui-btn-success ui-btn-xs ui-btn-disabled"
+									v-if="showNoAccessInstallButton"
+									:title="$Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_ACCESS_DENIED')"
+							>
+								{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_INSTALL') }}
+							</button>
 							<button class="ui-btn ui-btn-success ui-btn-xs"
 									v-if="showConfigButton"
 									@click="configApp"
@@ -497,34 +404,26 @@ this.BX = this.BX || {};
 								{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_OPEN_APP') }}
 							</a>
 						</div>
-						<template v-if="!showNoAccessInstallButton">
-							<span class="market-detail__header-separator"></span>
-							<div class="market-detail__header_info-available"
-								 :class="{'market-detail__header_info-available-click': pricePolicySlider}"
-								 @click="pricePolicyClick"
-							>
-								<template v-if="isSubscriptionApp()">
-									<svg class="market-detail__header-fixed_info-available-svg" width="15" height="16"
-										 viewBox="0 0 15 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-										<circle cx="7.5" cy="8" r="7.5" fill="#8DBB00"/>
-										<path d="M4.41361 7.14596L7.94914 10.6815L6.53493 12.0957L2.9994 8.56017L4.41361 7.14596Z"
-												fill="white"/>
-										<path d="M12.1918 6.43885L6.53493 12.0957L5.12072 10.6815L10.7776 5.02464L12.1918 6.43885Z"
-												fill="white"/>
-									</svg>
-									{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ITEM_JS_AVAILABLE_IN_SUBCRIPTION') }}
-								</template>
-								<template v-else>
-									{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ITEM_JS_IS_FREE') }}
-								</template>
-							</div>
-						</template>
-						<template v-else>
-							<div class="market-detail__no-access-hint ui-text --xs" data-test-id="market_detail__no-access-hint">
-								<BIcon :name="noAccessHint.icon" :size="18" :color="noAccessHint.color" aria-hidden="true" />
-								{{ noAccessHint.message }}
-							</div>
-						</template>
+						<span class="market-detail__header-separator"></span>
+						<div class="market-detail__header_info-available"
+							 :class="{'market-detail__header_info-available-click': pricePolicySlider}"
+							 @click="pricePolicyClick"
+						>
+							<template v-if="isSubscriptionApp()">
+								<svg class="market-detail__header-fixed_info-available-svg" width="15" height="16"
+									 viewBox="0 0 15 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+									<circle cx="7.5" cy="8" r="7.5" fill="#8DBB00"/>
+									<path d="M4.41361 7.14596L7.94914 10.6815L6.53493 12.0957L2.9994 8.56017L4.41361 7.14596Z"
+											fill="white"/>
+									<path d="M12.1918 6.43885L6.53493 12.0957L5.12072 10.6815L10.7776 5.02464L12.1918 6.43885Z"
+											fill="white"/>
+								</svg>
+								{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ITEM_JS_AVAILABLE_IN_SUBCRIPTION') }}
+							</template>
+							<template v-else>
+								{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ITEM_JS_IS_FREE') }}
+							</template>
+						</div>
 						<template v-if="isHiddenBuy()">
 							<span class="market-detail__header-separator"></span>
 							<div class="market-detail__header_text">{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ITEM_JS_IN_APP_PURCHASES') }}</div>
@@ -593,17 +492,12 @@ this.BX = this.BX || {};
 						>
 							{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_INSTALL') }}
 						</button>
-						<template v-if="showNoAccessInstallButton">
-							<button class="ui-btn ui-btn-md"
-									:class="{'ui-btn-success': !requestSent, 'ui-btn-disabled': requestSent}"
-									@click="installApp"
-									:disabled="requestSent"
-									aria-haspopup="dialog"
-									data-test-id="market_detail__no-access-install-button"
-							>
-								{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_INSTALL') }}
-							</button>
-						</template>
+						<button class="ui-btn ui-btn-success ui-btn-md ui-btn-disabled"
+								v-if="showNoAccessInstallButton"
+								:title="$Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_ACCESS_DENIED')"
+						>
+							{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_INSTALL') }}
+						</button>
 						<button class="ui-btn ui-btn-success ui-btn-md"
 								v-if="showConfigButton"
 								@click="configApp"
@@ -633,34 +527,26 @@ this.BX = this.BX || {};
 						>
 							{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ACTION_JS_OPEN_APP') }}
 						</a>
-						<template v-if="!showNoAccessInstallButton">
-							<span class="market-detail__header-separator"></span>
-							<div class="market-detail__header_info-available"
-								 :class="{'market-detail__header_info-available-click': pricePolicySlider}"
-								 @click="pricePolicyClick"
-							>
-								<template v-if="isSubscriptionApp()">
-									<svg class="market-detail__header-fixed_info-available-svg" width="15" height="16"
-										 viewBox="0 0 15 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-										<circle cx="7.5" cy="8" r="7.5" fill="#8DBB00"/>
-										<path d="M4.41361 7.14596L7.94914 10.6815L6.53493 12.0957L2.9994 8.56017L4.41361 7.14596Z"
-												fill="white"/>
-										<path d="M12.1918 6.43885L6.53493 12.0957L5.12072 10.6815L10.7776 5.02464L12.1918 6.43885Z"
-												fill="white"/>
-									</svg>
-									{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ITEM_JS_AVAILABLE_IN_SUBCRIPTION') }}
-								</template>
-								<template v-else>
-									{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ITEM_JS_IS_FREE') }}
-								</template>
-							</div>
-						</template>
-						<template v-else>
-							<div class="market-detail__no-access-hint ui-text --xs" data-test-id="market_detail__no-access-hint">
-								<BIcon :name="noAccessHint.icon" :size="18" :color="noAccessHint.color" aria-hidden="true" />
-								{{ noAccessHint.message }}
-							</div>
-						</template>
+						<span class="market-detail__header-separator"></span>
+						<div class="market-detail__header_info-available"
+							 :class="{'market-detail__header_info-available-click': pricePolicySlider}"
+							 @click="pricePolicyClick"
+						>
+							<template v-if="isSubscriptionApp()">
+								<svg class="market-detail__header-fixed_info-available-svg" width="15" height="16"
+									 viewBox="0 0 15 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+									<circle cx="7.5" cy="8" r="7.5" fill="#8DBB00"/>
+									<path d="M4.41361 7.14596L7.94914 10.6815L6.53493 12.0957L2.9994 8.56017L4.41361 7.14596Z"
+											fill="white"/>
+									<path d="M12.1918 6.43885L6.53493 12.0957L5.12072 10.6815L10.7776 5.02464L12.1918 6.43885Z"
+											fill="white"/>
+								</svg>
+								{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ITEM_JS_AVAILABLE_IN_SUBCRIPTION') }}
+							</template>
+							<template v-else>
+								{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ITEM_JS_IS_FREE') }}
+							</template>
+						</div>
 						<template v-if="isHiddenBuy()">
 							<span class="market-detail__header-separator"></span>
 							<div class="market-detail__header_text">{{ $Bitrix.Loc.getMessage('MARKET_DETAIL_ITEM_JS_IN_APP_PURCHASES') }}</div>
@@ -949,9 +835,7 @@ this.BX = this.BX || {};
 			</div>
 
 			<div style="display: none">
-				<component
-					:is="popupInstallComponent"
-					v-if="popupInstallComponent"
+				<PopupInstall
 					:appInfo="result.APP"
 					:licenseInfo="result.LICENSE"
 				/>
@@ -966,4 +850,4 @@ this.BX = this.BX || {};
 
 	exports.DetailComponent = DetailComponent;
 
-})(this.BX.Market = this.BX.Market || {}, BX.Market, BX.Market, BX.Market, BX.Market, BX.Market, BX.Market, BX.Market, BX.Market, BX, BX.Event, BX.Main, BX.UI, BX.UI.IconSet, window, BX.Vue3, BX.Vue3.Pinia);
+})(this.BX.Market = this.BX.Market || {}, BX.Market, BX.Market, BX.Market, BX.Market, BX.Market, BX.Market, BX.Market, BX.Market, BX.Event, BX.Main, BX.UI, BX, BX.Vue3.Pinia);

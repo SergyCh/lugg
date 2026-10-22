@@ -64,11 +64,9 @@ Extension::load([
 					$imagePsModeName = $imageName.'_'.$arResult['PAYSYSTEM_PS_MODE'];
 				}
 
-				$imageExtension = $arResult['PAYSYSTEM_HANDLER'] === 'platon' ? 'webp' : 'svg';
-				$imageDirectory = Main\Application::getDocumentRoot().$this->GetFolder().'/images/';
-				if (Main\IO\File::isFileExists($imageDirectory.$imagePsModeName.'.'.$imageExtension)): ?>
+				if (Main\IO\File::isFileExists(Main\Application::getDocumentRoot().$this->GetFolder().'/images/'.$imagePsModeName.'.svg')): ?>
 					<div class="salescenter-<?=$arResult['PAYSYSTEM_HANDLER_STYLE'];?>-icon ui-icon"><i></i></div>
-				<?php elseif (Main\IO\File::isFileExists($imageDirectory.$imageName.'.'.$imageExtension)): ?>
+				<?php elseif (Main\IO\File::isFileExists(Main\Application::getDocumentRoot().$this->GetFolder().'/images/'.$imageName.'.svg')): ?>
 					<div class="salescenter-<?=$arResult['PAYSYSTEM_HANDLER'];?>-icon ui-icon"><i></i></div>
 				<?php else: ?>
 					<div class="salescenter-default-icon ui-icon"><i></i></div>

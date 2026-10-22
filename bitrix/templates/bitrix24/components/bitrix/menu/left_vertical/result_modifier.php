@@ -5,7 +5,6 @@
  * @var array $arResult
  */
 
-use Bitrix\Intranet\Integration\Templates\Air\CollaborationWebMenu;
 use Bitrix\Intranet\Settings\Tools\ToolsManager;
 use Bitrix\Main;
 use Bitrix\Main\Config\Option;
@@ -28,12 +27,11 @@ if ($presetId = \CUserOptions::GetOption("intranet", "left_menu_preset"))
 }
 //endregion
 
-$userId = \Bitrix\Intranet\CurrentUser::get()->getId();
 $defaultItems = $arResult;
 $menuUser = new LeftMenu\User();
-$menu = new LeftMenu\Menu($defaultItems, $menuUser, $userId);
+$menu = new LeftMenu\Menu($defaultItems, $menuUser);
 $isCollaber = Loader::includeModule('extranet')
-	&& \Bitrix\Extranet\Service\ServiceContainer::getInstance()->getCollaberService()->isCollaberById($userId);
+	&& \Bitrix\Extranet\Service\ServiceContainer::getInstance()->getCollaberService()->isCollaberById(\Bitrix\Intranet\CurrentUser::get()->getId());
 $activePreset = LeftMenu\Preset\Manager::getPreset($isCollaber ? 'collab' : null);
 $menu->applyPreset($activePreset);
 $visibleItems = $menu->getVisibleItems();
@@ -59,27 +57,10 @@ $arResult = [
 		'crm' => ToolsManager::getInstance()->checkAvailabilityByToolId('crm'),
 		'tasks' => ToolsManager::getInstance()->checkAvailabilityByToolId('tasks'),
 		'sites' => ToolsManager::getInstance()->checkAvailabilityByToolId('sites'),
-		'social' => ToolsManager::getInstance()->checkAvailabilityByToolId('team_work'),
-		'sync' => Loader::includeModule('call') && \Bitrix\Call\Settings::isSyncPresetEnabled(),
+		'social' => ToolsManager::getInstance()->checkAvailabilityByToolId('team_work')
 	],
 	'SETTINGS_PATH' => \Bitrix\Intranet\Portal::getInstance()->getSettings()->getSettingsUrl(),
-	'SHOW_SETTINGS_BUTTON' => ($arParams['SHOW_SETTINGS_BUTTON'] ?? 'Y') === 'Y'
-		&& $activePreset->getCode() !== 'collab',
 ];
-
-$collaborationMenuId = CollaborationWebMenu::getMenuId('collaboration');
-if ($collaborationMenuId !== null)
-{
-	foreach (['show', 'hide'] as $visibility)
-	{
-		$arResult['ITEMS'][$visibility] = CollaborationWebMenu::prepareLeftMenuItems(
-			$arResult['ITEMS'][$visibility],
-			$collaborationMenuId,
-			SITE_DIR . 'online/',
-			SITE_DIR,
-		);
-	}
-}
 
 if ($arResult["IS_EXTRANET"] === false && count($defaultItems) > 0)
 {

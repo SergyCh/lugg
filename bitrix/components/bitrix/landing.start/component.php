@@ -11,7 +11,6 @@ use \Bitrix\Landing\Manager;
 use Bitrix\Landing\Site\Type;
 use \Bitrix\Main\Localization\Loc;
 use \Bitrix\Main\Application;
-use Bitrix\Main\Security\Random;
 use \Bitrix\Main\Web\Uri;
 use \Bitrix\Main\Loader;
 use \Bitrix\Main\SiteTemplateTable;
@@ -26,56 +25,6 @@ if (!Loader::includeModule('landing'))
 {
 	Showerror(Loc::getMessage('LANDING_CMP_MODULE_NOT_INSTALLED'));
 	return;
-}
-
-// Knowledge Base 1.0 retirement: if this base was converted into the note module,
-// redirect its public reader URL (/knowledge/<siteCode>/<pageCode>/) to the new note
-// knowledge base. This runs on the top-level page request (landing.start), not the
-// inner content iframe (landing.pub), so the whole page moves to note instead of
-// loading note inside the old KB chrome. Only the public reader path is touched
-// (TYPE=KNOWLEDGE, non-IFRAME); the /kb/ editor and other landing types fall through.
-// Only users who can view the target note collection are redirected - anonymous /
-// no-access readers keep the old page (KB 1.0 can be public, so a blind redirect
-// would push them into a note 403). The landing analog of wiki.show's note redirect.
-if (
-	($arParams['TYPE'] ?? '') === Type::SCOPE_CODE_KNOWLEDGE
-	&& (($_REQUEST['IFRAME'] ?? '') !== 'Y')
-)
-{
-	$noteReqPath = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
-	$noteReqPath = (string)preg_replace('~^/mobile(?=/)~', '', $noteReqPath);
-	$noteSegments = [];
-	if (preg_match('~^/knowledge/(?<rest>[^?]*)~', $noteReqPath, $noteMatch))
-	{
-		$noteSegments = array_values(array_filter(
-			explode('/', $noteMatch['rest']),
-			static fn(string $s): bool => $s !== '',
-		));
-	}
-	// the URL is resolved first: note must not be loaded on the rest of the KNOWLEDGE
-	// scope (/kb/ sections, the /knowledge/ base list), where no redirect can happen
-	if (!empty($noteSegments) && Loader::includeModule('note'))
-	{
-		$noteLink = new \Bitrix\Note\Public\Provider\LandingImportLinkProvider();
-		$noteSiteCode = $noteSegments[0];
-		$noteCollectionId = $noteLink->resolveCollectionId($noteSiteCode);
-		if ($noteCollectionId !== null && $noteLink->currentUserCanView($noteCollectionId))
-		{
-			// The page is the LAST path segment; intermediate segments are landing
-			// folders that note flattens (mirrors LandingMentionTransformer). A single
-			// segment is the site root -> collection.
-			$notePageCode = count($noteSegments) > 1 ? $noteSegments[count($noteSegments) - 1] : '';
-			$noteDocumentId = $notePageCode !== ''
-				? $noteLink->resolveDocumentId($noteSiteCode, $notePageCode)
-				: null;
-
-			LocalRedirect(
-				$noteDocumentId !== null
-					? $noteLink->getDocumentUrl($noteDocumentId)
-					: $noteLink->getCollectionUrl($noteCollectionId)
-			);
-		}
-	}
 }
 
 // something about crm
@@ -125,11 +74,7 @@ if (Loader::includeModule('bitrix24'))
 		return;
 	}
 }
-// menu24 of VIBE only controls the navigation, the vibe pages keep their own checks
-if (
-	Type::getCurrentScopeId() !== Type::SCOPE_CODE_VIBE
-	&& !Rights::hasAdditionalRight(Rights::ADDITIONAL_RIGHTS['menu24'], null, true)
-)
+if (!Rights::hasAdditionalRight(Rights::ADDITIONAL_RIGHTS['menu24'], null, true))
 {
 	Manager::getApplication()->showAuthForm(
 		Loc::getMessage('LANDING_CMP_ACCESS_DENIED2')
@@ -201,37 +146,10 @@ $request = Application::getInstance()->getContext()->getRequest();
 $uriString = $request->getRequestUri();
 $uriPage = $request->getRequestedPage();
 $landingTypes = \Bitrix\Landing\Site::getTypes();
-$initialPromptField = 'initial_prompt';
-$initialPromptTokenField = 'initial_prompt_token';
-$initialPromptSessionKey = 'landing_ai_site_initial_prompt';
-$initialPromptMaxLength = 4000;
-$normalizeInitialPrompt = static function ($prompt) use ($initialPromptMaxLength): string
-{
-	if (!is_scalar($prompt))
-	{
-		return '';
-	}
-
-	$prompt = str_replace(["\r\n", "\r"], "\n", (string)$prompt);
-	$prompt = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $prompt);
-	if (!is_string($prompt))
-	{
-		return '';
-	}
-
-	$prompt = trim($prompt);
-	if (mb_strlen($prompt) > $initialPromptMaxLength)
-	{
-		$prompt = mb_substr($prompt, 0, $initialPromptMaxLength);
-	}
-
-	return $prompt;
-};
 
 // template vars
 $arResult['AGREEMENT'] = array();
 $arResult['AGREEMENT_ACCEPTED'] = false;
-$arResult['AGREEMENT_INITIAL_PROMPT'] = '';
 $arResult['CHECK_FEATURE_PERM'] = \Bitrix\Landing\Restriction\Manager::isAllowed('limit_sites_access_permissions');
 $arParams['ACTION_FOLDER'] = isset($arParams['ACTION_FOLDER']) ? $arParams['ACTION_FOLDER'] : 'folderId';
 $arParams['SEF_MODE'] = isset($arParams['SEF_MODE']) ? $arParams['SEF_MODE'] : 'Y';
@@ -447,10 +365,6 @@ if ($componentPage == 'domains' || $componentPage == 'domain_edit')
 }
 
 // only AGREEMENTS below
-if ($componentPage === 'ai' && $request->isPost() && check_bitrix_sessid())
-{
-	$arResult['AGREEMENT_INITIAL_PROMPT'] = $normalizeInitialPrompt($request->getPost($initialPromptField));
-}
 
 $currentLang = LANGUAGE_ID;
 $currentZone = Manager::getZone();
@@ -644,34 +558,10 @@ if (
 	check_bitrix_sessid()
 )
 {
-	$redirectUriString = $uriString;
 	Consent::addByContext(
 		$arResult['AGREEMENT']['ID']
 	);
-	if ($componentPage === 'ai')
-	{
-		$session = Application::getInstance()->getSession();
-		$initialPrompt = $normalizeInitialPrompt($request->getPost($initialPromptField));
-		if ($initialPrompt !== '')
-		{
-			$initialPromptToken = Random::getString(32, true);
-			$session->set($initialPromptSessionKey, [
-				'prompt' => $initialPrompt,
-				'token' => $initialPromptToken,
-				'createdAt' => time(),
-			]);
-
-			$redirectUri = new Uri($uriString);
-			$redirectUri->deleteParams([$initialPromptTokenField]);
-			$redirectUri->addParams([$initialPromptTokenField => $initialPromptToken]);
-			$redirectUriString = $redirectUri->getUri();
-		}
-		elseif ($session->has($initialPromptSessionKey))
-		{
-			$session->remove($initialPromptSessionKey);
-		}
-	}
-	LocalRedirect($redirectUriString);
+	LocalRedirect($uriString);
 }
 
 // if not accept and don't exist agreement

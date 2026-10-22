@@ -54,7 +54,7 @@ jn.define('stafftrack/check-in-v2/more-menu', (require, exports, module) => {
 					break;
 
 				case ItemType.HELP:
-					helpdesk.openHelpArticle('28482334');
+					helpdesk.openHelpArticle('20922794');
 					break;
 
 				default:

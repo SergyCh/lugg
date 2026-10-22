@@ -8,7 +8,6 @@ use Bitrix\Booking\Internals\Exception\Exception;
 use Bitrix\Booking\Internals\Service\Notifications\BookingMessageStatus;
 use Bitrix\Booking\Internals\Service\Notifications\Entity\BookingMessage;
 use Bitrix\Booking\Internals\Service\Notifications\Entity\BookingMessageCollection;
-use Bitrix\Booking\Internals\Service\Notifications\NotificationType;
 use Bitrix\Booking\Internals\Model\BookingMessageTable;
 use Bitrix\Booking\Internals\Repository\BookingMessageRepositoryInterface;
 use Bitrix\Booking\Internals\Repository\ORM\Mapper\BookingMessageMapper;
@@ -141,25 +140,21 @@ class BookingMessageRepository implements BookingMessageRepositoryInterface
 		return $this->mapper->convertFromRow($row);
 	}
 
-	public function getBookingIdsWithSentConfirmation(array $bookingIds): array
+	public function getByBookingIds(array $bookingIds): BookingMessageCollection
 	{
-		if (empty($bookingIds))
-		{
-			return [];
-		}
+		$result = new BookingMessageCollection();
 
 		$queryResult = BookingMessageTable::query()
-			->setSelect(['BOOKING_ID'])
+			->setSelect(['*'])
 			->whereIn('BOOKING_ID', $bookingIds)
-			->where('NOTIFICATION_TYPE', '=', NotificationType::Confirmation->value)
-			->setGroup(['BOOKING_ID'])
 			->exec()
 		;
 
-		$result = [];
 		while ($row = $queryResult->fetch())
 		{
-			$result[] = (int)$row['BOOKING_ID'];
+			$result->add(
+				$this->mapper->convertFromRow($row)
+			);
 		}
 
 		return $result;

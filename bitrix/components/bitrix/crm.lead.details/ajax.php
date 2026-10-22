@@ -87,7 +87,6 @@ elseif($action === 'SAVE')
 
 	$params = (isset($_POST['PARAMS']) && is_array($_POST['PARAMS']) ? $_POST['PARAMS'] : []);
 	$viewMode = ($params['VIEW_MODE'] ?? null);
-	$analytics = ($_POST['ANALYTICS'] ?? []);
 
 	if(($ID > 0 && !\CCrmLead::CheckUpdatePermission($ID, $currentUserPermissions))
 		|| ($ID === 0 && !\CCrmLead::CheckCreatePermission($currentUserPermissions))
@@ -113,15 +112,6 @@ elseif($action === 'SAVE')
 
 	$isNew = $ID === 0;
 	$isCopyMode = $isNew && $sourceEntityID > 0;
-
-	if (
-		$sourceEntityID > 0
-		&& !Container::getInstance()->getUserPermissions()->item()->canRead(\CCrmOwnerType::Lead, $sourceEntityID)
-	)
-	{
-		__CrmLeadDetailsEndJsonResponse(['ERROR' => \Bitrix\Main\Localization\Loc::getMessage('CRM_COMMON_ERROR_ACCESS_DENIED')]);
-	}
-
 	//TODO: Implement external mode
 	$isExternal = false;
 
@@ -617,7 +607,6 @@ elseif($action === 'SAVE')
 						'VIEW_MODE' => $viewMode,
 						'STATUS_ID' => $fields['STATUS_ID'],
 					],
-					'ANALYTICS' => $analytics,
 					'eventId' => $eventId,
 				];
 
@@ -730,6 +719,20 @@ elseif($action === 'SAVE')
 				$responseData['ERROR'] = $errorMessage;
 			}
 			__CrmLeadDetailsEndJsonResponse($responseData);
+		}
+
+		if (
+			!$isExternal
+			&& $enableProductRows
+			&& (!$isNew || !empty($productRows))
+			// if factory was used, product rows were saved already on lead save
+			&& !Crm\Settings\LeadSettings::getCurrent()->isFactoryEnabled()
+		)
+		{
+			if(!\CCrmLead::SaveProductRows($ID, $productRows, true, true, false))
+			{
+				__CrmLeadDetailsEndJsonResponse(array('ERROR' => GetMessage('CRM_LEAD_PRODUCT_ROWS_SAVING_ERROR')));
+			}
 		}
 
 		if(!empty($productRowSettings))
@@ -1108,9 +1111,6 @@ elseif($action === 'PREPARE_EDITOR_HTML')
 			'SHOW_EMPTY_FIELDS' => $showEmptyFields,
 			'IS_EMBEDDED' =>$isEmbedded,
 			'CONTEXT' => $context,
-			'COMPONENT_AJAX_DATA' => [
-				'POST_FORM_ANALYTICS' => $_POST['POST_FORM_ANALYTICS_DATA']['data'] ?? [],
-			],
 			'ANALYTICS_CONFIG' => isset($_POST['ANALYTICS_CONFIG']) && is_array($_POST['ANALYTICS_CONFIG']) ? $_POST['ANALYTICS_CONFIG'] : null,
 			'HOST_COLUMN_FOR_QUICK_EDITOR_ID' => $_POST['HOST_COLUMN_FOR_QUICK_EDITOR_ID'] ?? null,
 		)

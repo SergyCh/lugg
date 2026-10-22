@@ -1265,10 +1265,9 @@ class ResourceBooking extends \Bitrix\Main\UserField\TypeBase
 
 		if (isset($data['users']))
 		{
-			$users = is_array($data['users']) ? $data['users'] : ['value' => $data['users']];
-			$userIdList = is_array($users['value'])
-				? $users['value']
-				: explode('|', $users['value']);
+			$userIdList = is_array($data['users']['value'])
+				? $data['users']['value']
+				: explode('|', $data['users']['value']);
 			array_walk($userIdList, 'intval');
 
 			$resultData['usersAccessibility'] = [];
@@ -1350,10 +1349,9 @@ class ResourceBooking extends \Bitrix\Main\UserField\TypeBase
 		{
 			$resultData['resourcesAccessibility'] = [];
 
-			$resources = is_array($data['resources']) ? $data['resources'] : ['value' => $data['resources']];
-			$resourceIdList = is_array($resources['value'])
-				? $resources['value']
-				: explode('|', $resources['value']);
+			$resourceIdList = is_array($data['resources']['value'])
+				? $data['resources']['value']
+				: explode('|', $data['resources']['value']);
 
 			array_walk($resourceIdList, 'intval');
 

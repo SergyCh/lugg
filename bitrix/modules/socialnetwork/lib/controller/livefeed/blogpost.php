@@ -8,28 +8,17 @@ use Bitrix\Main\Engine\Response\Component;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Error;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Main\Web\Uri;
-use Bitrix\Main\Web\HttpClient;
-use Bitrix\Main\Text\Emoji;
+use Bitrix\Blog\Item\Permissions;
 use Bitrix\Main\ModuleManager;
 use Bitrix\Main\UI\EntitySelector;
 use Bitrix\Main\Web\Json;
-use Bitrix\Main\ArgumentException;
-use Bitrix\Blog\Item\Permissions;
-use Bitrix\Blog\Item\Post;
 use Bitrix\Socialnetwork\ComponentHelper;
+use Bitrix\Main\ArgumentException;
 use Bitrix\Socialnetwork\Controller\Base;
 use Bitrix\Socialnetwork\Item\Helper;
 
 class BlogPost extends Base
 {
-	/**
-	 * Upper bound of the recipient set the caller may preselect. The set is untrusted, so its
-	 * size is bounded before any work is done on it; the value is far above any real recipient
-	 * list, and an oversized set is dropped as a whole.
-	 */
-	private const MAX_PRESELECTED_RECIPIENTS = 1000;
-
 	public function getDataAction(array $params = []): ?array
 	{
 		$postId = (int)($params['postId'] ?? 0);
@@ -53,7 +42,7 @@ class BlogPost extends Base
 		if (
 			!Loader::includeModule('blog')
 			|| !Loader::includeModule('socialnetwork')
-			|| !($postItem = Post::getById($postId))
+			|| !($postItem = \Bitrix\Blog\Item\Post::getById($postId))
 		)
 		{
 			$this->addError(new Error(Loc::getMessage('SONET_CONTROLLER_LIVEFEED_BLOGPOST_NOT_FOUND'), 'SONET_CONTROLLER_LIVEFEED_BLOGPOST_NOT_FOUND'));
@@ -159,7 +148,7 @@ class BlogPost extends Base
 			]);
 			$perms = $permsResult['PERM'];
 			$groupReadOnly = (
-				$permsResult['PERM'] <= Permissions::READ
+				$permsResult['PERM'] <= \Bitrix\Blog\Item\Permissions::READ
 				&& $permsResult['READ_BY_OSG']
 					? 'Y'
 					: 'N'
@@ -184,7 +173,13 @@ class BlogPost extends Base
 
 		if ($voteId > 0)
 		{
-			$voteExportUrl = (string)(new Uri($postUrl))->addParams(['exportVoting' => $voteId]);
+			$voteExportUrl = \CHTTP::urlAddParams(
+				\CHTTP::urlDeleteParams(
+					$postUrl,
+					[ 'exportVoting ' ]
+				),
+				[ 'exportVoting' => $voteId ]
+			);
 		}
 
 		return [
@@ -216,8 +211,6 @@ class BlogPost extends Base
 		$pathToPost = ($params['pathToPost'] ?? '');
 		$currentUserId = $this->getCurrentUser()->getId();
 
-		$allowToAll = ComponentHelper::getAllowToAllDestination((int)$currentUserId);
-
 		$data = [
 			'ALLOW_EMAIL_INVITATION' => (
 				ModuleManager::isModuleInstalled('mail')
@@ -237,7 +230,7 @@ class BlogPost extends Base
 
 		if (
 			!Loader::includeModule('blog')
-			|| !($postItem = Post::getById($postId))
+			|| !($postItem = \Bitrix\Blog\Item\Post::getById($postId))
 		)
 		{
 			$this->addError(
@@ -330,24 +323,9 @@ class BlogPost extends Base
 					$destCodesList = EntitySelector\Converter::convertToFinderCodes($entitites);
 				}
 			}
-			catch(ArgumentException)
+			catch(ArgumentException $e)
 			{
 			}
-		}
-
-		if (
-			!$allowToAll
-			&& in_array('UA', $destCodesList, true)
-		)
-		{
-			$this->addError(
-				new Error(
-					Loc::getMessage('SONET_CONTROLLER_LIVEFEED_BLOGPOST_NOT_FOUND'),
-					'SONET_CONTROLLER_LIVEFEED_BLOGPOST_NOT_FOUND'
-				)
-			);
-
-			return null;
 		}
 
 		foreach($destCodesList as $destCode)
@@ -675,7 +653,7 @@ class BlogPost extends Base
 
 				'TEXT' => [
 					'NAME' => 'POST_MESSAGE',
-					'VALUE' => Emoji::decode(htmlspecialcharsBack($text)),
+					'VALUE' => \Bitrix\Main\Text\Emoji::decode(htmlspecialcharsBack($text)),
 					'HEIGHT' => '120px'
 				],
 
@@ -766,13 +744,11 @@ class BlogPost extends Base
 		return $component;
 	}
 
-	/**
-	 * @param string|null $preselectedRecipients JSON list of recipient codes chosen by the
-	 *        caller; null when the caller does not manage recipients at all. An empty list is
-	 *        a meaningful value: the form opens with no recipients.
-	 */
-	public function getPostFormInitDataAction(int $postId, int $groupId, ?string $preselectedRecipients = null): ?array
+	public function getPostFormInitDataAction(int $postId, int $groupId): ?array
 	{
+		$postId = (int) $postId;
+		$groupId = (int) $groupId;
+
 		$editMode = $postId > 0;
 		$groupMode = $groupId > 0;
 
@@ -841,32 +817,26 @@ class BlogPost extends Base
 				return null;
 			}
 		}
-		elseif ($groupMode)
+		else
 		{
-			if ($this->checkGroupAccess($groupId))
+			if ($groupMode)
 			{
-				$initData['recipients'] = Json::encode($this->getPostFormDestList(
-					['SG' => [$groupId => ['SG' . $groupId]]]
-				));
+				if ($this->checkGroupAccess($groupId))
+				{
+					$initData['recipients'] = Json::encode($this->getPostFormDestList(
+						['SG' => [$groupId => ['SG' . $groupId]]]
+					));
+				}
 			}
-		}
-		elseif ($preselectedRecipients !== null)
-		{
-			// the recipients chosen by the caller win over the default below: it applies to
-			// everybody allowed to post to all employees and would silently replace them
-			$userIds = self::extractPreselectedUserIds($preselectedRecipients);
-			if ($userIds !== [])
+			else
 			{
-				$initData['recipients'] = Json::encode($this->getPostFormDestList(
-					['U' => array_combine($userIds, $userIds)]
-				));
+				if (ComponentHelper::getAllowToAllDestination())
+				{
+					$initData['recipients'] = Json::encode($this->getPostFormDestList(
+						['U' => ['A' => 'UA']]
+					));
+				}
 			}
-		}
-		elseif (ComponentHelper::getAllowToAllDestination())
-		{
-			$initData['recipients'] = Json::encode($this->getPostFormDestList(
-				['U' => ['A' => 'UA']]
-			));
 		}
 
 		return $initData;
@@ -890,7 +860,7 @@ class BlogPost extends Base
 			return null;
 		}
 
-		$client = new HttpClient();
+		$client = new \Bitrix\Main\Web\HttpClient();
 		$client->setPrivateIp(false);
 
 		$tempPath = \CFile::getTempName('', bx_basename($imageUrl));
@@ -929,45 +899,6 @@ class BlogPost extends Base
 		);
 
 		return ['fileId' => 'n' . $file->getId()];
-	}
-
-	/**
-	 * User identifiers of the recipient set passed by the caller. The value is untrusted, so
-	 * only user codes survive and everything else is dropped. Who the author may really post
-	 * to is decided by the feed on save, as for the other preselection modes.
-	 *
-	 * A set over the bound is dropped as a whole, before the codes are examined one by one: an
-	 * empty result opens the form without recipients and never falls back to all employees.
-	 *
-	 * @return list<int>
-	 */
-	private static function extractPreselectedUserIds(string $preselectedRecipients): array
-	{
-		try
-		{
-			$codes = Json::decode($preselectedRecipients);
-		}
-		catch (ArgumentException)
-		{
-			return [];
-		}
-
-		if (!is_array($codes) || count($codes) > self::MAX_PRESELECTED_RECIPIENTS)
-		{
-			return [];
-		}
-
-		$userIds = [];
-		foreach ($codes as $code)
-		{
-			if (is_string($code) && preg_match('/^U([1-9]\d*)$/', $code, $matches) === 1)
-			{
-				$userId = (int)$matches[1];
-				$userIds[$userId] = $userId;
-			}
-		}
-
-		return array_values($userIds);
 	}
 
 	private function getPostFormDestList(array $permList): array

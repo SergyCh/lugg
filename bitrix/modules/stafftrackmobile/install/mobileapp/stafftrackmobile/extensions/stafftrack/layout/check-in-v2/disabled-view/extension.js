@@ -17,6 +17,8 @@ jn.define('stafftrack/layout/check-in-v2/disabled-view', (require, exports, modu
 		createChatWithDepartmentHead,
 		turnCheckInSettingOn,
 	} = require('stafftrack/layout/check-in-v2/disabled-view/src/api');
+	const { settingUpserted } = require('stafftrack/statemanager/redux/slices/settings');
+	const { dispatch } = require('statemanager/redux/store');
 
 	class DisabledCheckInView extends PureComponent
 	{
@@ -88,7 +90,7 @@ jn.define('stafftrack/layout/check-in-v2/disabled-view', (require, exports, modu
 						testId: this.getTestId('help-link'),
 						text: Loc.getMessage('STAFFTRACK_CHECK_IN_DISABLED_VIEW_HELP_LINK'),
 						useInAppLink: false,
-						onClick: () => helpdesk.openHelpArticle('28435980'),
+						onClick: () => helpdesk.openHelpArticle('20922794'),
 					}),
 				],
 				testId: this.getTestId('content-container'),
@@ -103,7 +105,10 @@ jn.define('stafftrack/layout/check-in-v2/disabled-view', (require, exports, modu
 			{
 				if (await turnCheckInSettingOn())
 				{
-					BX.postComponentEvent('check-in-settings:enabled');
+					dispatch(settingUpserted({
+						id: 'check_in_tool_enabled',
+						value: true,
+					}));
 					this.props.onCheckInEnabled?.();
 				}
 				else

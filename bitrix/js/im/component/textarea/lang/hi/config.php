@@ -1,0 +1,7 @@
+<?
+$MESS["BX_MESSENGER_TEXTAREA_BUTTON_SEND"] = "संदेश भेजें";
+$MESS["BX_MESSENGER_TEXTAREA_FILE"] = "फ़ाइल भेजें";
+$MESS["BX_MESSENGER_TEXTAREA_GIPHY"] = "GIF तस्वीरें ब्राउज करें";
+$MESS["BX_MESSENGER_TEXTAREA_PLACEHOLDER"] = "संदेश लिखें...";
+$MESS["BX_MESSENGER_TEXTAREA_SMILE"] = "इमोटिकॉन चुनें";
+?>

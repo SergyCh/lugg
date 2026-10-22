@@ -3,14 +3,11 @@
  */
 jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports, module) => {
 	const { Type } = require('type');
-	const { Color } = require('tokens');
 	const { Loc } = require('im/messenger/loc');
 	const { Haptics } = require('haptics');
-	const { isOnline } = require('device/connection');
 	const { isEqual } = require('utils/object');
-	const { Icon } = require('assets/icons');
+	const { Color } = require('tokens');
 	const { ForwardSelector } = require('im/messenger/controller/selector/forward');
-	const { Feature } = require('im/messenger/lib/feature');
 	const { LoggerManager } = require('im/messenger/lib/logger');
 	const { DialogHelper, MessageHelper } = require('im/messenger/lib/helper');
 	const { MessengerParams } = require('im/messenger/lib/params');
@@ -18,33 +15,26 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 	const { EventType, EventFilterType } = require('im/messenger/const');
 	const { showDeleteChannelPostsAlert, showDeleteMessagesAlert } = require('im/messenger/lib/ui/alert');
 	const { ChatPermission } = require('im/messenger/lib/permission-manager');
-	const { AiTaskRest } = require('im/messenger/provider/rest');
 
 	const logger = LoggerManager.getInstance().getLogger('dialog--select-manager');
 
 	const ButtonId = Object.freeze({
 		forward: 'forward',
 		delete: 'delete',
-		createAiTask: 'createAiTask',
-		more: 'more',
 	});
 
 	const ButtonIconName = Object.freeze({
 		forward: 'forward',
-		more: 'more',
 	});
 
 	const ButtonHeight = Object.freeze({
 		L: 'L',
 	});
 
-	const AI_TASK_BUTTON_FULL_TEXT_MIN_SCREEN_WIDTH = 460;
-
 	const ButtonDesignType = Object.freeze({
 		outlineAccent1: 'outline-accent-1',
 		outline: 'outline',
 		outlineNoAccent: 'outline-no-accent',
-		outlineBitrixGpt: 'outline-bitrix-gpt',
 	});
 
 	/**
@@ -91,14 +81,6 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 		}
 
 		/**
-		 * @return {AiTaskPanelManager}
-		 */
-		get aiTaskPanelManager()
-		{
-			return this.locator.get('ai-task-panel-manager');
-		}
-
-		/**
 		 * @return {HeaderButtonsController}
 		 */
 		get headerButtons()
@@ -116,7 +98,6 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 			this.onDisabledButtonTap = this.onDisabledButtonTap.bind(this);
 			this.onDeleteMessages = this.onDeleteMessages.bind(this);
 			this.onForwardMessages = this.onForwardMessages.bind(this);
-			this.onMoreButtonTap = this.onMoreButtonTap.bind(this);
 		}
 
 		/**
@@ -230,8 +211,6 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 			{
 				case ButtonId.forward: return this.onForwardMessages();
 				case ButtonId.delete: return this.onDeleteMessages();
-				case ButtonId.createAiTask: return this.onCreateAiTask();
-				case ButtonId.more: return this.onMoreButtonTap();
 				default: return false;
 			}
 		}
@@ -282,106 +261,6 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 			}
 
 			showDeleteMessagesAlert({ deleteCallback });
-		}
-
-		async onCreateAiTask()
-		{
-			if (!isOnline())
-			{
-				Notification.showOfflineToast();
-
-				return;
-			}
-
-			const messageIds = this.#selectedMessageIdList
-				.map((id) => Number(id))
-				.filter((id) => Number.isInteger(id));
-
-			if (messageIds.length === 0)
-			{
-				logger.error(`${this.constructor.name}.onCreateAiTask: no numeric message ids in selection`);
-
-				return;
-			}
-
-			// anchor -- max message id of the request, single invariant with web to correlate the autoTaskStatus pull
-			const anchor = Math.max(...messageIds);
-
-			logger.log(`${this.constructor.name}.onCreateAiTask, messages:`, messageIds, 'anchor:', anchor);
-
-			try
-			{
-				await AiTaskRest.createByMessageList({ messageIds });
-
-				this.aiTaskPanelManager.show(
-					{
-						text: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_AI_TASK_PANEL_PREPARING'),
-						anchor,
-					},
-					{ animated: true },
-				);
-
-				await this.disableSelectMessagesMode(true);
-			}
-			catch (errors)
-			{
-				logger.error(`${this.constructor.name}.onCreateAiTask.catch:`, errors);
-				Notification.showErrorToast();
-			}
-		}
-
-		onMoreButtonTap()
-		{
-			logger.log(`${this.constructor.name}.onMoreButtonTap`);
-
-			this.checkDeleteButtonAvailable();
-
-			const items = [
-				{
-					id: ButtonId.delete,
-					title: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_DELETE_BUTTON'),
-					iconName: Icon.TRASHCAN.getIconName(),
-					sectionCode: 'actions',
-					disable: !this.#isButtonDeleteAvailable,
-					styles: {
-						title: {
-							font: {
-								color: Color.accentMainAlert.toHex(),
-							},
-						},
-						icon: {
-							color: Color.accentMainAlert.toHex(),
-						},
-					},
-				},
-			];
-
-			const sections = [{ id: 'actions' }];
-
-			const menu = dialogs.createPopupMenu();
-			menu.setData(items, sections, (event, item) => {
-				if (event === 'onItemSelected')
-				{
-					this.#handleMoreMenuItemSelected(item.id);
-				}
-			});
-			menu.setTarget(ButtonId.more);
-			menu.show();
-		}
-
-		/**
-		 * @param {string} itemId
-		 */
-		#handleMoreMenuItemSelected(itemId)
-		{
-			switch (itemId)
-			{
-				case ButtonId.delete:
-					this.onDeleteMessages();
-					break;
-				default:
-					break;
-			}
 		}
 
 		showUnavailableForwardActionToast()
@@ -464,19 +343,14 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 			}
 
 			const dialogModel = dialogHelper.dialogModel;
+			const hasPrivilegedRole = dialogHelper.isCurrentUserOwner || dialogHelper.isCurrentUserManager;
 			const canDeleteOtherMessage = ChatPermission.canDeleteOtherMessage(dialogModel);
-			const canDeleteOwnMessage = ChatPermission.canDeleteOwnMessage(dialogModel);
 			const selectedMessageIdsAllowedDelete = this.#selectedMessageIdList.filter((id) => {
 				const messageHelper = MessageHelper.createById(id);
 
 				if (messageHelper.isYour)
 				{
-					if (messageHelper.isDeleted)
-					{
-						return false;
-					}
-
-					return canDeleteOwnMessage;
+					return (hasPrivilegedRole && canDeleteOtherMessage) || !messageHelper.isDeleted;
 				}
 
 				return canDeleteOtherMessage;
@@ -531,11 +405,7 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 		{
 			this.#actionPanelButtons = this.getButtons();
 
-			return this.view.actionPanelShow(
-				this.getActionPanelTitle(),
-				this.#actionPanelButtons,
-				this.#getMoreButton(),
-			);
+			return this.view.actionPanelShow(this.getActionPanelTitle(), this.#actionPanelButtons);
 		}
 
 		/**
@@ -629,118 +499,32 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 		getButtons()
 		{
 			this.checkForwardButtonAvailable();
+			this.checkDeleteButtonAvailable();
 
-			if (!this.#isAiTaskActionPanelAvailable())
-			{
-				this.checkDeleteButtonAvailable();
-
-				return [
-					this.#buildDeleteButton(),
-					this.#buildForwardButton(),
-				];
-			}
-
-			return [
-				this.#buildCreateAiTaskButton(),
-				this.#buildForwardButton(),
-			];
-		}
-
-		/**
-		 * @return {?ActionPanelButton}
-		 */
-		#getMoreButton()
-		{
-			if (!this.#isAiTaskActionPanelAvailable())
-			{
-				return null;
-			}
-
-			return this.#buildMoreButton();
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		#isAiTaskActionPanelAvailable()
-		{
-			return (
-				Feature.isAiTaskCreationFromMessagesAvailable
-				&& Feature.isChatActionPanelMoreSupported
-				&& Feature.isAiTaskPanelSupported
-				&& Feature.isAiTaskCreationUIAvailable
-			);
-		}
-
-		/**
-		 * @return {ActionPanelButton}
-		 */
-		#buildForwardButton()
-		{
-			const disabled = (this.#selectedMessageIdList.length === 0 || !this.#isButtonForwardAvailable);
-
-			return {
-				id: ButtonId.forward,
-				rightIconName: ButtonIconName.forward,
-				text: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_FORWARD_BUTTON'),
-				height: ButtonHeight.L,
-				design: ButtonDesignType.outlineAccent1,
-				disabled,
-			};
-		}
-
-		/**
-		 * @return {ActionPanelButton}
-		 */
-		#buildDeleteButton()
-		{
-			const disabled = (this.#selectedMessageIdList.length === 0 || !this.#isButtonDeleteAvailable);
-			const customStyle = disabled
+			const disabledForwardButton = (this.#selectedMessageIdList.length === 0 || !this.#isButtonForwardAvailable);
+			const disabledDeleteButton = (this.#selectedMessageIdList.length === 0 || !this.#isButtonDeleteAvailable);
+			const customStyleDeleteButton = disabledDeleteButton
 				? {}
 				: { borderColor: Color.accentMainAlert.toHex() };
 
-			return {
-				id: ButtonId.delete,
-				text: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_DELETE_BUTTON'),
-				height: ButtonHeight.L,
-				design: ButtonDesignType.outline,
-				disabled,
-				customStyle,
-			};
-		}
-
-		/**
-		 * @return {ActionPanelButton}
-		 */
-		#buildCreateAiTaskButton()
-		{
-			// full text does not fit next to Forward and "..." on narrow screens (mockup: 375 short, 474+ full)
-			const textPhraseCode = device.screen.width < AI_TASK_BUTTON_FULL_TEXT_MIN_SCREEN_WIDTH
-				? 'IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_CREATE_AI_TASK_BUTTON_SHORT'
-				: 'IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_CREATE_AI_TASK_BUTTON';
-
-			return {
-				id: ButtonId.createAiTask,
-				text: Loc.getMessage(textPhraseCode),
-				height: ButtonHeight.L,
-				design: ButtonDesignType.outlineBitrixGpt,
-				disabled: this.#selectedMessageIdList.length === 0,
-			};
-		}
-
-		/**
-		 * @return {ActionPanelButton}
-		 */
-		#buildMoreButton()
-		{
-			return {
-				id: ButtonId.more,
-				iconName: ButtonIconName.more,
-				height: ButtonHeight.L,
-				design: ButtonDesignType.outline,
-				viewId: ButtonId.more,
-				disabled: false,
-			};
+			return [
+				{
+					id: ButtonId.delete,
+					text: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_DELETE_BUTTON'),
+					height: ButtonHeight.L,
+					design: ButtonDesignType.outline,
+					disabled: disabledDeleteButton,
+					customStyle: customStyleDeleteButton,
+				},
+				{
+					id: ButtonId.forward,
+					rightIconName: ButtonIconName.forward,
+					text: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_FORWARD_BUTTON'),
+					height: ButtonHeight.L,
+					design: ButtonDesignType.outlineAccent1,
+					disabled: disabledForwardButton,
+				},
+			];
 		}
 
 		/**

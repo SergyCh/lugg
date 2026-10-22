@@ -69,7 +69,7 @@ jn.define('bizproc/workflow/list', (require, exports, module) => {
 			};
 		}
 
-		onTaskTouch({ task })
+		onTaskTouch({ task, isInline })
 		{
 			const item = this.listRef.getItem(task.workflowId);
 			if (item && item.data.authorId !== Number(env.userId))
@@ -80,6 +80,11 @@ jn.define('bizproc/workflow/list', (require, exports, module) => {
 			if (this.state.selectedTasks)
 			{
 				this.onTaskDeselected({ task });
+			}
+
+			if (isInline)
+			{
+				this.notifyAboutCompletedTask(task);
 			}
 		}
 

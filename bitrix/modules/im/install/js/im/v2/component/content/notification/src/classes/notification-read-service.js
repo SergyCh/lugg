@@ -36,11 +36,6 @@ export class NotificationReadService
 			}
 
 			const notification = this.store.getters['notifications/getById'](id);
-			if (!notification)
-			{
-				return;
-			}
-
 			if (notification.read)
 			{
 				return;
@@ -74,12 +69,7 @@ export class NotificationReadService
 		const allIdsToRead = [...this.itemsToRead];
 
 		const notificationsToReadIds = allIdsToRead.filter((id) => {
-			if (confirmNotificationIds.has(id))
-			{
-				return false;
-			}
-
-			return this.store.getters['notifications/getById'](id) !== false;
+			return !confirmNotificationIds.has(id);
 		});
 
 		if (notificationsToReadIds.length === 0)

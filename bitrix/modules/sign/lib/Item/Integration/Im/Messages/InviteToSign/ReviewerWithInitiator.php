@@ -2,11 +2,10 @@
 
 namespace Bitrix\Sign\Item\Integration\Im\Messages\InviteToSign;
 
-use Bitrix\Sign\Contract\Chat\Message\HasMemberKey;
 use Bitrix\Sign\Item\Document;
 use Bitrix\Sign\Item\Integration\Im\Message;
 
-class ReviewerWithInitiator extends Message\WithInitiator implements HasMemberKey
+class ReviewerWithInitiator extends Message\WithInitiator
 {
 	public function __construct(
 		int $fromUser,

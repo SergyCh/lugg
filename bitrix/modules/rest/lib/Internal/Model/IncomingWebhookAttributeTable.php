@@ -15,24 +15,7 @@ use Bitrix\Main\ORM\Fields\Relations\Reference;
 use Bitrix\Main\ORM\Fields\StringField;
 use Bitrix\Main\ORM\Query\Join;
 use Bitrix\Rest\APAuth\PasswordTable;
-use Bitrix\Rest\Internal\Integration\Bitrix24\LicenseScannerStateInvalidator;
 
-/**
- * Class IncomingWebhookAttributeTable
- *
- * DO NOT WRITE ANYTHING BELOW THIS
- *
- * <<< ORMENTITYANNOTATION
- * @method static EO_IncomingWebhookAttribute_Query query()
- * @method static EO_IncomingWebhookAttribute_Result getByPrimary($primary, array $parameters = [])
- * @method static EO_IncomingWebhookAttribute_Result getById($id)
- * @method static EO_IncomingWebhookAttribute_Result getList(array $parameters = [])
- * @method static EO_IncomingWebhookAttribute_Entity getEntity()
- * @method static \Bitrix\Rest\Internal\Model\EO_IncomingWebhookAttribute createObject($setDefaultValues = true)
- * @method static \Bitrix\Rest\Internal\Model\EO_IncomingWebhookAttribute_Collection createCollection()
- * @method static \Bitrix\Rest\Internal\Model\EO_IncomingWebhookAttribute wakeUpObject($row)
- * @method static \Bitrix\Rest\Internal\Model\EO_IncomingWebhookAttribute_Collection wakeUpCollection($rows)
- */
 class IncomingWebhookAttributeTable extends DataManager
 {
 	use AddMergeTrait;
@@ -97,7 +80,6 @@ class IncomingWebhookAttributeTable extends DataManager
 				$passwordId,
 			),
 		);
-		self::resetScannerComputedState();
 	}
 
 	/**
@@ -118,7 +100,6 @@ class IncomingWebhookAttributeTable extends DataManager
 					$helper->forSql($type),
 				),
 			);
-			self::resetScannerComputedState();
 
 			return;
 		}
@@ -140,26 +121,5 @@ class IncomingWebhookAttributeTable extends DataManager
 				$escapedCodes,
 			),
 		);
-		self::resetScannerComputedState();
-	}
-
-	public static function onAfterAdd(Main\ORM\Event $event): void
-	{
-		self::resetScannerComputedState();
-	}
-
-	public static function onAfterUpdate(Main\ORM\Event $event): void
-	{
-		self::resetScannerComputedState();
-	}
-
-	public static function onAfterDelete(Main\ORM\Event $event): void
-	{
-		self::resetScannerComputedState();
-	}
-
-	private static function resetScannerComputedState(): void
-	{
-		LicenseScannerStateInvalidator::reset();
 	}
 }

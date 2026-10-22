@@ -37,11 +37,7 @@ $arActivityDescription =
 		[ActivityType::TRIGGER->value],
 	))
 		->setClass('AbsenceLeaveSickTrigger')
-		->setGroups([
-			ActivityGroup::STARTER->value,
-			ActivityGroup::TEAM_MANAGEMENT->value,
-			ActivityGroup::HR->value,
-		])
+		->setGroups([ActivityGroup::STARTER->value])
 		->setReturn([
 			'USER' => [
 				'Name' => (string)Loc::getMessage('TIMEMAN_ABSENCE_LEAVE_RETURN_FIELD_USER'),
@@ -53,14 +49,6 @@ $arActivityDescription =
 			],
 			'ACTIVE_TO' => [
 				'Name' => (string)Loc::getMessage('TIMEMAN_ABSENCE_LEAVE_RETURN_FIELD_ACTIVE_TO'),
-				'Type' => FieldType::DATETIME,
-			],
-			'ABSENCE_TYPE' => [
-				'Name' => (string)Loc::getMessage('TIMEMAN_ABSENCE_LEAVE_RETURN_FIELD_ABSENCE_TYPE'),
-				'Type' => FieldType::STRING,
-			],
-			'EventDateTime' => [
-				'Name' => (string)Loc::getMessage('TIMEMAN_ABSENCE_LEAVE_RETURN_FIELD_EVENT_DATE_TIME'),
 				'Type' => FieldType::DATETIME,
 			],
 		])

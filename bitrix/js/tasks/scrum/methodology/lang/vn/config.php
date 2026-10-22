@@ -1,0 +1,19 @@
+<?php
+$MESS["TSF_DOD_CREATE_BUTTON"] = "Tạo";
+$MESS["TSF_DOD_HINT"] = "Danh sách kiểm tra hiển thị các tiêu chí để định nghĩa trạng thái hoàn thành";
+$MESS["TSF_DOD_HINT_NEW"] = "Một danh sách kiểm tra chứa danh sách các hoạt động cần thiết để tuyên bố một dự án hoặc câu chuyện người dùng là đã hoàn tất.";
+$MESS["TSF_DOD_OPEN_BUTTON"] = "Mở";
+$MESS["TSF_DOD_TITLE"] = "DOD";
+$MESS["TSF_DOD_TITLE_NEW"] = "DoD";
+$MESS["TSF_EPIC_CREATE_BUTTON"] = "Tạo";
+$MESS["TSF_EPIC_HINT"] = "Các mục tiêu quan trọng và kế hoạch toàn cục để phân công vào các tác vụ tồn đọng";
+$MESS["TSF_EPIC_OPEN_BUTTON"] = "Mở";
+$MESS["TSF_EPIC_TITLE"] = "Sử thi";
+$MESS["TSF_MIGRATION_LABEL"] = "Chuyển";
+$MESS["TSF_MIGRATION_TITLE"] = "Chuyển dữ liệu từ các hệ thống khác";
+$MESS["TSF_TEAM_SPEED_BUTTON"] = "Tốc độ nhóm";
+$MESS["TSF_TEAM_SPEED_DIAGRAM"] = "Biểu đồ cháy tác vụ";
+$MESS["TSF_TEAM_SPEED_LABEL"] = "Sắp có";
+$MESS["TSF_TUTORIAL_TEXT"] = "Hướng dẫn miễn phí";
+$MESS["TSF_TUTORIAL_TITLE"] = "Cách sử dụng SCRUM";
+$MESS["TSM_ERROR_POPUP_TITLE"] = "Có lỗi.";

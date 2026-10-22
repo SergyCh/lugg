@@ -3,8 +3,6 @@
  */
 jn.define('lists/in-app-url/routes', (require, exports, module) => {
 	const openElementDetails = (elementId, context) => {
-		const { widgetTitle, uid, parentWidget, presentation } = context ?? {};
-
 		void requireLazy('lists:element-details')
 			.then(({ ElementDetails }) => {
 				if (ElementDetails)
@@ -12,14 +10,13 @@ jn.define('lists/in-app-url/routes', (require, exports, module) => {
 					ElementDetails.open(
 						{
 							elementId,
-							title: widgetTitle || null,
+							title: context.widgetTitle || null,
 							isEmbedded: false,
 							isNeedShowSkeleton: true,
 							interceptExit: true,
-							uid: uid || null,
-							presentation,
+							uid: context.uid || null,
 						},
-						parentWidget || PageManager,
+						context.parentWidget || PageManager,
 					);
 				}
 			})
@@ -31,20 +28,40 @@ jn.define('lists/in-app-url/routes', (require, exports, module) => {
 	 */
 	module.exports = (inAppUrl) => {
 		inAppUrl
-			.addRoute('/bizproc/processes/:iBlockId/element/:sectionId/:elementId/')
-			.addRoute('/bizproc/processes/\\?livefeed=y&list_id=:iBlockId&element_id=:elementId')
-			.handler(({ elementId }, { context }) => {
-				openElementDetails(elementId, context);
-			})
+			.register(
+				'/bizproc/processes/:iBlockId/element/:sectionId/:elementId/',
+				({ elementId }, { context }) => {
+					openElementDetails(elementId, context);
+				},
+			)
 			.name('lists:processDetail')
 		;
 		inAppUrl
-			.addRoute('/workgroups/group/:groupID/lists/:iBlockId/element/:sectionId/:elementId/')
-			.addRoute('/company/lists/:iBlockId/element/:sectionId/:elementId/')
-			.handler(({ elementId }, { context }) => {
-				openElementDetails(elementId, context);
-			})
-			.name('lists:elementDetail')
+			.register(
+				'/bizproc/processes/\\?livefeed=y&list_id=:iBlockId&element_id=:elementId',
+				({ elementId }, { context }) => {
+					openElementDetails(elementId, context);
+				},
+			)
+			.name('lists:liveFeedProcessDetail')
+		;
+		inAppUrl
+			.register(
+				'/workgroups/group/:groupID/lists/:iBlockId/element/:sectionId/:elementId/',
+				({ elementId }, { context }) => {
+					openElementDetails(elementId, context);
+				},
+			)
+			.name('lists:groupElementDetail')
+		;
+		inAppUrl
+			.register(
+				'/company/lists/:iBlockId/element/:sectionId/:elementId/',
+				({ elementId }, { context }) => {
+					openElementDetails(elementId, context);
+				},
+			)
+			.name('lists:listElementDetail')
 		;
 	};
 });

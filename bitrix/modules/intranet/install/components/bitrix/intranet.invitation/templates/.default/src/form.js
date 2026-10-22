@@ -1,9 +1,7 @@
 import { Dom, Event, Type } from 'main.core';
-import { type BaseEvent, EventEmitter } from 'main.core.events';
-
+import { BaseEvent, EventEmitter } from 'main.core.events';
 import { ActiveDirectory } from './active-directory';
 import { Analytics } from './analytics';
-import { HIDE_FIELD_ERROR_EVENT, SHOW_FIELD_ERROR_EVENT } from './field-error-message';
 import { MessageBar } from './message-bar';
 import { Navigation } from './navigation';
 import { PageProvider } from './page-provider';
@@ -28,15 +26,12 @@ export default class Form extends EventEmitter
 
 	initParams(params)
 	{
-		this.menuContainer = Type.isDomNode(params.menuContainerNode) ? params.menuContainerNode : null;
-		this.subMenuContainer = Type.isDomNode(params.subMenuContainerNode) ? params.subMenuContainerNode : null;
+		this.menuContainer = params.menuContainerNode;
+		this.subMenuContainer = params.subMenuContainerNode;
 		this.leftMenuItems = params.leftMenuItems;
 		this.titleContainer = params.titleContainer;
-		this.contentContainer = Type.isDomNode(params.contentContainerNode) ? params.contentContainerNode : null;
-		this.pageContainer = Type.isDomNode(this.contentContainer)
-			? this.contentContainer.querySelector('.popup-window-tabs-content-invite')
-			: null
-		;
+		this.contentContainer = params.contentContainerNode;
+		this.pageContainer = this.contentContainer.querySelector('.popup-window-tabs-content-invite');
 		this.userOptions = params.userOptions;
 		this.isExtranetInstalled = params.isExtranetInstalled === 'Y';
 		this.isCloud = params.isCloud === 'Y';
@@ -49,11 +44,9 @@ export default class Form extends EventEmitter
 		this.analyticsLabel = params.analyticsLabel;
 		this.projectLimitExceeded = Type.isBoolean(params.projectLimitExceeded) ? params.projectLimitExceeded : true;
 		this.projectLimitFeatureId = Type.isString(params.projectLimitFeatureId) ? params.projectLimitFeatureId : '';
-		this.invitationLink = Type.isString(params.invitationLink) ? params.invitationLink : '';
 		this.whitelistValue = Type.isStringFilled(params.whitelistValue) ? params.whitelistValue : '';
 		this.isCollabEnabled = params.isCollabEnabled === 'Y';
 		this.registerNeedConfirm = params.registerConfirm === true;
-		this.canCurrentUserCreateDepartment = params.canCurrentUserCreateDepartment === true;
 		this.useLocalEmailProgram = params.useLocalEmailProgram === true;
 	}
 
@@ -70,17 +63,13 @@ export default class Form extends EventEmitter
 
 	initUI()
 	{
-		this.messageBar = new MessageBar({
-			errorContainer: Type.isDomNode(this.contentContainer)
-				? this.contentContainer.querySelector('[data-role=\'error-message\']')
-				: null,
-			successContainer: Type.isDomNode(this.contentContainer)
-				? this.contentContainer.querySelector('[data-role=\'success-message\']')
-				: null,
-		});
-
 		if (Type.isDomNode(this.contentContainer))
 		{
+			this.messageBar = new MessageBar({
+				errorContainer: this.contentContainer.querySelector('[data-role=\'error-message\']'),
+				successContainer: this.contentContainer.querySelector('[data-role=\'success-message\']'),
+			});
+
 			BX.UI.Hint.init(this.contentContainer);
 		}
 
@@ -103,7 +92,6 @@ export default class Form extends EventEmitter
 		this.navigation?.subscribe('onAfterChangePage', this.onAfterChangePage.bind(this));
 
 		this.navigation.showFirst();
-		this.activeMenuItem(this.navigation.getCurrentCode());
 	}
 
 	subscribeEvents(): void
@@ -114,15 +102,6 @@ export default class Form extends EventEmitter
 
 		EventEmitter.subscribe('BX.Intranet.Invitation:clearError', () => {
 			this.messageBar.hideAll();
-		});
-
-		EventEmitter.subscribe(SHOW_FIELD_ERROR_EVENT, (event: BaseEvent) => {
-			const { id, message, announce } = event.getData();
-			this.messageBar.showFieldError(id, message, announce);
-		});
-
-		EventEmitter.subscribe(HIDE_FIELD_ERROR_EVENT, (event: BaseEvent) => {
-			this.messageBar.hideFieldError(event.getData().id);
 		});
 
 		EventEmitter.subscribe('BX.Intranet.Invitation:showSuccessPopup', (event: BaseEvent) => {
@@ -143,7 +122,6 @@ export default class Form extends EventEmitter
 	{
 		const section = this.getSubSection();
 		const page = event.getData().current;
-		page?.restoreErrors();
 		let subSection = null;
 		if (page)
 		{
@@ -170,68 +148,43 @@ export default class Form extends EventEmitter
 
 	#initMenu()
 	{
-		if (!Type.isDomNode(this.menuContainer))
-		{
-			this.menuItems = [];
-
-			return;
-		}
-
-		this.menuContainer.setAttribute('data-testid', 'invitation-menu-primary');
-		this.menuItems = Array.prototype.slice.call(
-			this.menuContainer.querySelectorAll('a[href^="#invitation-menu-"]'),
-		);
+		this.menuItems = Array.prototype.slice.call(this.menuContainer.querySelectorAll('a'));
 		if (Type.isDomNode(this.subMenuContainer))
 		{
-			const subMenuItem = Array.prototype.slice.call(
-				this.subMenuContainer.querySelectorAll('a[href^="#invitation-menu-"]'),
-			);
+			const subMenuItem = Array.prototype.slice.call(this.subMenuContainer.querySelectorAll('a'));
 
 			this.menuItems = [...this.menuItems, ...subMenuItem];
 		}
 
 		(this.menuItems || []).forEach((item) => {
-			Event.bind(item, 'click', (event) => {
-				event.preventDefault();
-
-				if (Dom.hasClass(item.parentElement, 'ui-sidepanel-menu-disabled'))
-				{
-					return;
-				}
-
-				const action = item.getAttribute('data-action');
-				if (!Type.isStringFilled(action))
-				{
-					return;
-				}
-
-				this.changeContent(action, {
-					focusFirstControl: true,
-					fallbackFocus: item,
-				});
+			Event.bind(item, 'click', () => {
+				this.changeContent(item.getAttribute('data-action'));
 				this.activeMenuItem(this.navigation.getCurrentCode());
 			});
+
+			if (item.getAttribute('data-action') === this.firstInvitationBlock)
+			{
+				Dom.addClass(item.parentElement, 'ui-sidepanel-menu-active');
+			}
+			else
+			{
+				Dom.removeClass(item.parentElement, 'ui-sidepanel-menu-active');
+			}
 		});
 	}
 
 	activeMenuItem(itemType: string)
 	{
 		(this.menuItems || []).forEach((item) => {
-			const isActive = item.getAttribute('data-action') === itemType;
-			if (isActive)
+			Dom.removeClass(item.parentElement, 'ui-sidepanel-menu-active');
+			if (item.getAttribute('data-action') === itemType)
 			{
 				Dom.addClass(item.parentElement, 'ui-sidepanel-menu-active');
-				item.setAttribute('aria-current', 'page');
-			}
-			else
-			{
-				Dom.removeClass(item.parentElement, 'ui-sidepanel-menu-active');
-				item.removeAttribute('aria-current');
 			}
 		});
 	}
 
-	changeContent(action, options = {})
+	changeContent(action)
 	{
 		if (!Type.isStringFilled(action))
 		{
@@ -251,7 +204,7 @@ export default class Form extends EventEmitter
 			return;
 		}
 
-		this.navigation.show(action, options);
+		this.navigation.show(action);
 	}
 
 	createNavigation(): Navigation
@@ -268,13 +221,11 @@ export default class Form extends EventEmitter
 					useLocalEmailProgram: this.useLocalEmailProgram,
 					isAdmin: this.isAdmin,
 					needConfirmRegistration: this.registerNeedConfirm,
-					invitationLink: this.invitationLink,
 					whiteList: this.whitelistValue,
 					isCloud: this.isCloud,
 					linkRegisterEnabled: this.isSelfRegisterEnabled,
 					isExtranetInstalled: this.isExtranetInstalled,
 					canCurrentUserInvite: this.canCurrentUserInvite,
-					canCurrentUserCreateDepartment: this.canCurrentUserCreateDepartment,
 				},
 				this.userOptions,
 			)).provide(),

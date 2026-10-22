@@ -1,12 +1,6 @@
 import { Type, Dom } from 'main.core';
-import { type BaseEvent, EventEmitter } from 'main.core.events';
-import { FocusNavigator } from 'ui.a11y';
+import { BaseEvent, EventEmitter } from 'main.core.events';
 import { Page } from './page/page';
-
-export type NavigationShowOptions = {
-	focusFirstControl?: boolean;
-	fallbackFocus?: HTMLElement;
-};
 
 export class Navigation extends EventEmitter
 {
@@ -39,7 +33,7 @@ export class Navigation extends EventEmitter
 		this.#subscribeEvents();
 	}
 
-	show(code: string, options: NavigationShowOptions = {}): void
+	show(code: string): void
 	{
 		if (!this.#container || !this.has(code))
 		{
@@ -62,15 +56,6 @@ export class Navigation extends EventEmitter
 			current: this.current(),
 			previous: this.prev(),
 		});
-
-		if (options.focusFirstControl === true)
-		{
-			const focusedControl = FocusNavigator.focusFirst(this.#container);
-			if (!focusedControl && Type.isDomNode(options.fallbackFocus))
-			{
-				FocusNavigator.focusTarget(options.fallbackFocus);
-			}
-		}
 	}
 
 	showFirst(): void

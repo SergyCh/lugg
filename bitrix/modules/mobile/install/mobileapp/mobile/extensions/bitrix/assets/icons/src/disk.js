@@ -3,7 +3,6 @@
  */
 jn.define('assets/icons/src/disk', (require, exports, module) => {
 	const { Icon } = require('assets/icons/src/main');
-	const { FileType } = require('assets/icons/src/file-type');
 
 	/**
 	 * @class DiskIcon
@@ -162,6 +161,20 @@ jn.define('assets/icons/src/disk', (require, exports, module) => {
 		});
 	}
 
+	const FileType = {
+		IMAGE: 2,
+		VIDEO: 3,
+		DOCUMENT: 4,
+		ARCHIVE: 5,
+		SCRIPTS: 6,
+		UNKNOWN: 7,
+		PDF: 8,
+		AUDIO: 9,
+		KNOWN: 10,
+		VECTOR_IMAGE: 11,
+		FLIPCHART: 12,
+	};
+
 	const extToIcon = {
 		pdf: DiskIcon.PDF,
 		doc: DiskIcon.DOC,
@@ -175,10 +188,6 @@ jn.define('assets/icons/src/disk', (require, exports, module) => {
 		psd: DiskIcon.PSD,
 		rar: DiskIcon.RAR,
 		zip: DiskIcon.ZIP,
-		mp3: DiskIcon.AUDIO,
-		ogg: DiskIcon.AUDIO,
-		wav: DiskIcon.AUDIO,
-		m4a: DiskIcon.AUDIO,
 		board: DiskIcon.FLIPCHART,
 	};
 

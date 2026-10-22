@@ -1,9 +1,9 @@
 <?php
-$MESS["TASKS_NOTIFY_TASK_DELETED"] = "Үлгі сәтті жойылды";
+$MESS["TASKS_NOTIFY_TASK_DELETED"] = "Қалып сәтті жойылды";
 $MESS["TASKS_TEMPLATE_POPUP_MENU_CHECKLIST_SECTION"] = "чек парағы";
 $MESS["TASKS_TEMPLATE_POPUP_MENU_SHOW_COMPLETED"] = "Орындалғандарын көрсету";
 $MESS["TASKS_TEMPLATE_POPUP_MENU_SHOW_ONLY_MINE"] = "Тек менікін көрсету";
-$MESS["TASKS_TTTV_TEMPLATE_LCF"] = "міндет үлгісі";
+$MESS["TASKS_TTTV_TEMPLATE_LCF"] = "міндет қалыбы";
 $MESS["TASKS_TTV_CLOSE_SLIDER_CONFIRMATION_POPUP_BUTTON_CANCEL"] = "Болдырмау";
 $MESS["TASKS_TTV_CLOSE_SLIDER_CONFIRMATION_POPUP_BUTTON_CLOSE"] = "Жабу";
 $MESS["TASKS_TTV_CLOSE_SLIDER_CONFIRMATION_POPUP_CONTENT"] = "Сіз өзгерістерді сақтамадыңыз. Жапқыңыз келетініне сенімдісіз бе?";

@@ -5,24 +5,24 @@ declare(strict_types=1);
 namespace Bitrix\Bizproc\Starter;
 
 use Bitrix\Bizproc\Public\Service\Document\InspectorService;
+use Bitrix\Bizproc\Runtime\ActivitySearcher\Searcher;
 use Bitrix\Bizproc\Starter\Constraint\BPDesignerConstraint;
-use Bitrix\Bizproc\Starter\Constraint\ScenarioBPDesignerConstraint;
 use Bitrix\Bizproc\Starter\Dto\ContextDto;
 use Bitrix\Bizproc\Starter\Dto\DocumentDto;
 use Bitrix\Bizproc\Starter\Dto\MetaDataDto;
-use Bitrix\Bizproc\Starter\Dto\ParentWorkflowDto;
 use Bitrix\Bizproc\Starter\Dto\StarterDto;
 use Bitrix\Bizproc\Starter\Dto\StarterConfigDto;
 use Bitrix\Bizproc\Starter\Enum\Scenario;
 use Bitrix\Bizproc\Starter\Result\StartResult;
 
+use Bitrix\Main\Config\Option;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Type\Collection;
 use Bitrix\Main\ModuleManager;
 
 final class Starter
 {
-	private ?ProcessStarterStacker $processStarterStacker;
+	private ?ProcessStarter $processStarter;
 	private ?AutomationStarter $automationStarter;
 
 	public static function isEnabled(): bool
@@ -45,23 +45,6 @@ final class Starter
 
 		return match ($scenario)
 		{
-			Scenario::onRest => new self(
-				new StarterDto(
-					process: new StarterConfigDto(
-						scenario: $scenario,
-						checkFeature: false,
-						checkLimits: false,
-						checkConstants: false,
-					),
-					automation: new StarterConfigDto(
-						scenario: $scenario,
-						checkFeature: false,
-						checkLimits: false,
-						validateParameters: false,
-						checkConstants: false,
-					),
-				),
-			),
 			Scenario::onDocumentInnerAdd,
 			Scenario::onDocumentInnerUpdate
 				=> new self(
@@ -85,12 +68,7 @@ final class Starter
 
 	public function __construct(StarterDto $dto)
 	{
-		$this->processStarterStacker = $dto->process
-			? new ProcessStarterStacker([
-				new ProcessStarter($dto->process),
-				new ScenarioProcessStarter($this->tweakConfigForScenarioProcessStarter($dto->process)),
-			])
-			: null;
+		$this->processStarter = $dto->process ? new ProcessStarter($dto->process) : null;
 		$this->automationStarter = $dto->automation ? new AutomationStarter($dto->automation) : null;
 	}
 
@@ -114,7 +92,7 @@ final class Starter
 			$document->setChangedFieldNames($dto->changedFieldNames);
 		}
 
-		$this->processStarterStacker?->setDocument($document);
+		$this->processStarter?->setDocument($document);
 		$this->automationStarter?->setDocument($document);
 
 		return $this;
@@ -133,7 +111,7 @@ final class Starter
 		}
 
 		$parameters = new Parameters($values);
-		$this->processStarterStacker?->setParameters($parameters);
+		$this->processStarter?->setParameters($parameters);
 		$this->automationStarter?->setParameters($parameters);
 
 		return $this;
@@ -141,7 +119,10 @@ final class Starter
 
 	public function setValidateParameters(bool $validateParameters = true): self
 	{
-		$this->processStarterStacker?->setValidateParameters($validateParameters);
+		if ($this->processStarter)
+		{
+			$this->processStarter->config->validateParameters = $validateParameters;
+		}
 
 		if ($this->automationStarter)
 		{
@@ -158,7 +139,7 @@ final class Starter
 			return $this;
 		}
 
-		$this->processStarterStacker?->setUser($userId);
+		$this->processStarter?->setUser($userId);
 		$this->automationStarter?->setUser($userId);
 
 		return $this;
@@ -170,25 +151,16 @@ final class Starter
 			timeToStart: $metaDataDto->timeToStart,
 		);
 
-		$this->processStarterStacker?->setMetaData($metaData);
+		$this->processStarter?->setMetaData($metaData);
 		$this->automationStarter?->setMetaData($metaData);
 
 		return $this;
 	}
-
-	public function setParentWorkflow(ParentWorkflowDto $parentWorkflow): self
-	{
-		$this->processStarterStacker?->setParentWorkflow($parentWorkflow);
-		$this->automationStarter?->setParentWorkflow($parentWorkflow);
-
-		return $this;
-	}
-
 	public function setTemplateIds(array $templateIds): self
 	{
 		Collection::normalizeArrayValuesByInt($templateIds, false);
 
-		$this->processStarterStacker?->setTemplateIds($templateIds);
+		$this->processStarter?->setTemplateIds($templateIds);
 		$this->automationStarter?->setTemplateIds($templateIds);
 
 		return $this;
@@ -196,7 +168,10 @@ final class Starter
 
 	public function setCheckConstants(bool $checkConstants = true): self
 	{
-		$this->processStarterStacker?->setCheckConstants($checkConstants);
+		if ($this->processStarter)
+		{
+			$this->processStarter->config->checkConstants = $checkConstants;
+		}
 
 		// for automation always disable check constants
 
@@ -214,7 +189,6 @@ final class Starter
 		$context = new Context(
 			$moduleId,
 			$contextDto->face,
-			$contextDto->manualStartSurface,
 		);
 
 		if ($contextDto->isManual)
@@ -222,7 +196,7 @@ final class Starter
 			$context->setIsManual();
 		}
 
-		$this->processStarterStacker?->setContext($context);
+		$this->processStarter?->setContext($context);
 		$this->automationStarter?->setContext($context);
 
 		return $this;
@@ -230,7 +204,7 @@ final class Starter
 
 	public function setDelay(?int $delay = null): self
 	{
-		$this->processStarterStacker?->setDelay($delay);
+		$this->processStarter?->setDelay($delay);
 		$this->automationStarter?->setDelay($delay);
 
 		return $this;
@@ -313,7 +287,7 @@ final class Starter
 		?Document $document = null,
 	): void
 	{
-		if ($this->processStarterStacker)
+		if ($this->processStarter)
 		{
 			$event = (new Event($code, $parameters));
 			if ($document)
@@ -324,7 +298,7 @@ final class Starter
 			$event->setEventType($eventType);
 			$event->setUserId($userId);
 
-			$this->processStarterStacker->addEvent($event);
+			$this->processStarter->addEvent($event);
 		}
 	}
 
@@ -337,24 +311,24 @@ final class Starter
 			return $result;
 		}
 
-		$this->startProcessStarterStacker($result);
+		$this->startProcessStarter($result);
 		$this->startAutomationStarter($result);
 
 		return $result;
 	}
 
-	private function startProcessStarterStacker(StartResult $result): void
+	private function startProcessStarter(StartResult $result): void
 	{
-		if ($this->processStarterStacker)
+		if ($this->processStarter)
 		{
-			$stackerResult = $this->processStarterStacker->run();
-			if (!$stackerResult->isSuccess())
+			$processResult = $this->processStarter->run();
+			if (!$processResult->isSuccess())
 			{
-				$result->addErrors($stackerResult->getErrors());
+				$result->addErrors($processResult->getErrors());
 			}
-			$result->addWorkflowIds($stackerResult->getWorkflowIds());
-			$result->addTemplateWorkflowIds($stackerResult->getTemplateWorkflowIds());
-			$result->setProcessTriggerApplied($stackerResult->isTriggerApplied());
+			$result->addWorkflowIds($processResult->getWorkflowIds());
+			$result->addTemplateWorkflowIds($processResult->getTemplateWorkflowIds());
+			$result->setProcessTriggerApplied($processResult->isTriggerApplied());
 		}
 	}
 
@@ -371,24 +345,5 @@ final class Starter
 			$result->addTemplateWorkflowIds($automationResult->getTemplateWorkflowIds());
 			$result->setAutomationTriggerApplied($automationResult->isTriggerApplied());
 		}
-	}
-	
-	private function tweakConfigForScenarioProcessStarter(StarterConfigDto $starterConfigDto): StarterConfigDto
-	{
-		$config = clone $starterConfigDto;
-
-		$config->constraints = [];
-		foreach ($starterConfigDto->constraints as $constraint)
-		{
-			if ($constraint instanceof BPDesignerConstraint)
-			{
-				$config->constraints[] = ServiceLocator::getInstance()->get(ScenarioBPDesignerConstraint::class);
-				continue;
-			}
-
-			$config->constraints[] = $constraint;
-		}
-
-		return $config;
 	}
 }

@@ -3,7 +3,6 @@
 return [
 	'extensions' => [
 		'im:messenger/application/lib/channel-pull-watch-manager',
-		'im:messenger/application/lib/chat-deletion-manager',
 		'im:messenger/application/lib/counters-update-system',
 		'im:messenger/application/lib/dialog-manager',
 		'im:messenger/application/lib/event-handler/external',
@@ -32,7 +31,6 @@ return [
 		'im:messenger/lib/counters/tab-counters',
 		'im:messenger/lib/di/service-locator',
 		'im:messenger/lib/feature',
-		'im:messenger/lib/params',
 		'im:messenger/lib/integration/callmobile/call-manager',
 		'im:messenger/lib/integration/mobile/communication',
 		'im:messenger/lib/logger',
@@ -46,9 +44,6 @@ return [
 		'im:messenger/provider/services/queue',
 		'im:messenger/provider/services/read',
 		'im:messenger/provider/services/sending',
-		'im:messenger/provider/services/settings',
 		'im:messenger/provider/services/sync',
-		'debug/prism',
-		'new-projects-promo/trigger',
 	],
 ];

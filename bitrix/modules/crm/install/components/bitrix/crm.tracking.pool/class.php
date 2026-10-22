@@ -12,7 +12,6 @@ use Bitrix\Main\Engine\Contract\Controllerable;
 use Bitrix\Bitrix24\Feature;
 
 use Bitrix\Crm\Communication;
-use Bitrix\Crm\Engine\ActionFilter\CheckSomeItemsReadPermission;
 use Bitrix\Crm\Tracking;
 use Bitrix\Crm\UI\Webpack;
 
@@ -252,23 +251,7 @@ class CrmTrackingChannelPoolComponent extends \CBitrixComponent implements Contr
 
 	public function configureActions()
 	{
-		return [
-			'removeItem' => [
-				'+prefilters' => [
-					new CheckSomeItemsReadPermission(),
-				]
-			],
-			'addItem' => [
-				'+prefilters' => [
-					new CheckSomeItemsReadPermission(),
-				]
-			],
-			'startTesting' => [
-				'+prefilters' => [
-					new CheckSomeItemsReadPermission(),
-				]
-			],
-		];
+		return [];
 	}
 
 	public function removeItemAction($typeId, $value)

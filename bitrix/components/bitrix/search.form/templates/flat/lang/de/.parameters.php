@@ -1,2 +1,3 @@
-<?php
-$MESS['TP_BSF_USE_SUGGEST'] = "Suchvorschläge anzeigen";
+<?
+$MESS ['TP_BSF_USE_SUGGEST'] = "Suchvorschläge anzeigen";
+?>

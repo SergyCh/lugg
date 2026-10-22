@@ -294,10 +294,13 @@ if ($arParams['TYPE'] === 'details')
 	}
 	elseif ($bAdd)
 	{
-		$exposeUrl = (string)(new Uri(CComponentEngine::MakePathFromTemplate(
+		$exposeUrl = CHTTP::urlAddParams(
+			CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_DEAL_DETAILS'],
 				array('deal_id' => $arParams['ELEMENT_ID'])
-			)))->addParams(array('expose' => 1));
+			),
+			array('expose' => 1)
+		);
 
 		$exposeData = array(
 			'entityId' => $arParams['ELEMENT_ID'],
@@ -374,12 +377,15 @@ if ($arParams['TYPE'] === 'details')
 
 	if($bWrite)
 	{
-		$currentCategoryId = (int)$arResult['CATEGORY_ID'];
-		$moveToCategoryIDs =
-			$userPermissionsService
-				->category()
-				->getAvailableForAddingCategoriesIdsWithCurrent(CCrmOwnerType::Deal, $currentCategoryId)
-		;
+		$moveToCategoryIDs = array_values(
+			array_diff(
+				$userPermissionsService
+					->category()
+					->getAvailableForAddingCategoriesIds(CCrmOwnerType::Deal)
+				,
+				array($arResult['CATEGORY_ID'])
+			)
+		);
 
 		// only works in old deal details
 		if(!empty($moveToCategoryIDs))
@@ -392,7 +398,6 @@ if ($arParams['TYPE'] === 'details')
 				),
 				'ENTITY_ID' => $arParams['ELEMENT_ID'],
 				'CATEGORY_IDS' => $moveToCategoryIDs,
-				'CURRENT_CATEGORY_ID' => $currentCategoryId,
 				'ACTION_NAME' => 'MOVE_TO_CATEGORY',
 				'RELOAD' => true
 			);
@@ -480,30 +485,13 @@ if($arParams['TYPE'] === 'list')
 	;
 
 	$categoryCount = count($categoryIDs);
-	$addEvent = \Bitrix\Crm\Integration\Analytics\Builder\Entity\AddOpenEvent::createDefault(\CCrmOwnerType::Deal)
-		->setSection(
-			!empty($arParams['ANALYTICS']['c_section']) && is_string($arParams['ANALYTICS']['c_section'])
-				? $arParams['ANALYTICS']['c_section']
-				: null
-		)
-		->setSubSection(
-			!empty($arParams['ANALYTICS']['c_sub_section']) && is_string($arParams['ANALYTICS']['c_sub_section'])
-				? $arParams['ANALYTICS']['c_sub_section']
-				: null
-		)
-		->setElement(\Bitrix\Crm\Integration\Analytics\Dictionary::ELEMENT_CREATE_BUTTON)
-	;
 	if ($categoryCount > 1)
 	{
 		$categories = DealCategory::getJavaScriptInfos($categoryIDs);
 		$categoryButtons = [];
 		foreach ($categories as $row)
 		{
-			$link = $addEvent
-				->buildUri($baseCreateUrl)
-				->addParams(['category_id' => $row['id']])
-				->getUri()
-			;
+			$link = CCrmUrlUtil::AddUrlParams($baseCreateUrl, ['category_id' => $row['id']]);
 			$categoryButton = [
 				'ID' => $row['id'],
 				'TITLE' => $row['name'],
@@ -577,12 +565,7 @@ if($arParams['TYPE'] === 'list')
 			//'ONCLICK' => "BX.CrmDealCategorySelector.items['{$categorySelectorID}'].openMenu(this)",
 		];
 
-		$mainButtonLink = $addEvent
-			->buildUri($baseCreateUrl)
-			->addParams(['category_id' => $categories[0]['id']])
-			->getUri()
-		;
-
+		$mainButtonLink = CCrmUrlUtil::AddUrlParams($baseCreateUrl, ['category_id' => $categories[0]['id']]);
 		if($isSliderEnabled)
 		{
 			$btnCfg['ONCLICK'] = 'BX.SidePanel.Instance.open("' . CUtil::JSEscape($mainButtonLink) . '")';
@@ -596,7 +579,18 @@ if($arParams['TYPE'] === 'list')
 	}
 	elseif($categoryCount === 1)
 	{
-		$link = $addEvent
+		$link = \Bitrix\Crm\Integration\Analytics\Builder\Entity\AddOpenEvent::createDefault(\CCrmOwnerType::Deal)
+			->setSection(
+				!empty($arParams['ANALYTICS']['c_section']) && is_string($arParams['ANALYTICS']['c_section'])
+					? $arParams['ANALYTICS']['c_section']
+					: null
+			)
+			->setSubSection(
+				!empty($arParams['ANALYTICS']['c_sub_section']) && is_string($arParams['ANALYTICS']['c_sub_section'])
+					? $arParams['ANALYTICS']['c_sub_section']
+					: null
+			)
+			->setElement(\Bitrix\Crm\Integration\Analytics\Dictionary::ELEMENT_CREATE_BUTTON)
 			->buildUri($baseCreateUrl)
 			->addParams(['category_id' => $categoryIDs[0]])
 			->getUri()
@@ -1017,10 +1011,12 @@ if (($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show') && $bAdd
 	$arResult['BUTTONS'][] = array(
 		'TEXT' => GetMessage('DEAL_COPY'),
 		'TITLE' => GetMessage('DEAL_COPY_TITLE'),
-		'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_DEAL_EDIT'],
+		'LINK' => CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_DEAL_EDIT'],
 			array(
 				'deal_id' => $arParams['ELEMENT_ID']
-			))))->addParams(array('copy' => 1)),
+			)),
+			array('copy' => 1)
+		),
 		'ICON' => 'btn-copy'
 	);
 }
@@ -1040,10 +1036,12 @@ if (($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show') && $bDelete && 
 	$arResult['BUTTONS'][] = array(
 		'TEXT' => GetMessage('DEAL_DELETE'),
 		'TITLE' => GetMessage('DEAL_DELETE_TITLE'),
-		'LINK' => "javascript:deal_delete('".GetMessage('DEAL_DELETE_DLG_TITLE')."', '".GetMessage('DEAL_DELETE_DLG_MESSAGE')."', '".GetMessage('DEAL_DELETE_DLG_BTNTITLE')."', '".(string)(new Uri(CComponentEngine::MakePathFromTemplate($path,
+		'LINK' => "javascript:deal_delete('".GetMessage('DEAL_DELETE_DLG_TITLE')."', '".GetMessage('DEAL_DELETE_DLG_MESSAGE')."', '".GetMessage('DEAL_DELETE_DLG_BTNTITLE')."', '".CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($path,
 			array(
 				'deal_id' => $arParams['ELEMENT_ID']
-			))))->addParams(array('delete' => '', 'sessid' => bitrix_sessid()))."')",
+			)),
+			array('delete' => '', 'sessid' => bitrix_sessid())
+		)."')",
 		'ICON' => 'btn-delete'
 	);
 }

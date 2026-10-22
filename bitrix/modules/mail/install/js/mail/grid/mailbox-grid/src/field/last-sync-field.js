@@ -2,20 +2,12 @@ import { BaseField } from './base-field';
 import { Dom, Tag, Text, Event, Loc } from 'main.core';
 import { DateTimeFormat } from 'main.date';
 import { GridManager } from '../grid-manager';
-import { Chip, ChipDesign, ChipSize } from 'ui.system.chip';
-import { MigrationProgressPanelLoader } from '../migration-progress-panel-loader';
 
 export type LastSyncFieldType = {
 	lastSync: ?number,
 	mailboxId: ?number,
 	hasError: ?boolean,
 	canEdit: ?boolean,
-	migrationStatus: ?string,
-	migrationActive: ?boolean,
-	migrationAdminProgressAvailable: ?boolean,
-	migrationAdminProgressAllowed: ?boolean,
-	migrationAdminProgressEarlyVisible: ?boolean,
-	migrationAdminStatus: ?string,
 }
 
 export class LastSyncField extends BaseField
@@ -25,91 +17,29 @@ export class LastSyncField extends BaseField
 		const lastSyncContainer = Tag.render`
 			<div class="mailbox-grid_last-sync-container mailbox-grid_single-line_field"></div>
 		`;
-		const migrationStatusContainer = Tag.render`
-			<div class="mailbox-grid_last-sync-status-container" data-role="mailbox-grid-migration-status"></div>
-		`;
-		const regularStatusContainer = Tag.render`
-			<div class="mailbox-grid_last-sync-status-container" data-role="mailbox-grid-regular-sync-status"></div>
-		`;
 
-		const hasAdminProgress = params.migrationAdminProgressAvailable === true;
-		Dom.attr(migrationStatusContainer, 'data-mailbox-admin-progress', hasAdminProgress ? 'Y' : 'N');
-		Dom.attr(
-			migrationStatusContainer,
-			'data-mailbox-admin-progress-allowed',
-			params.migrationAdminProgressAllowed === true ? 'Y' : 'N',
-		);
-		Dom.attr(
-			migrationStatusContainer,
-			'data-mailbox-admin-progress-early-visible',
-			params.migrationAdminProgressEarlyVisible === true ? 'Y' : 'N',
-		);
-		const migrationStatus = this.#getMigrationStatus(params);
-		if (hasAdminProgress)
-		{
-			Dom.attr(migrationStatusContainer, 'data-mailbox-admin-progress-text', migrationStatus.textContent ?? '');
-		}
-		Dom.append(migrationStatus, migrationStatusContainer);
 		if (params.hasError)
 		{
-			Dom.append(this.#getErrorMessage(), regularStatusContainer);
+			Dom.append(this.#getErrorMessage(), lastSyncContainer);
 		}
 		else
 		{
 			if (params.lastSync)
 			{
-				Dom.append(this.#getLastSyncContainer(params.lastSync), regularStatusContainer);
+				Dom.append(this.#getLastSyncContainer(params.lastSync), lastSyncContainer);
 			}
 			else
 			{
-				Dom.append(this.#getLastSyncRightNowContainer(), regularStatusContainer);
+				Dom.append(this.#getLastSyncRightNowContainer(), lastSyncContainer);
 			}
 
 			if (params.mailboxId && params.canEdit)
 			{
-				Dom.append(this.#getLastSyncButton(params.mailboxId), regularStatusContainer);
+				Dom.append(this.#getLastSyncButton(params.mailboxId), lastSyncContainer);
 			}
 		}
 
-		migrationStatusContainer.hidden = params.migrationActive !== true && !hasAdminProgress;
-		regularStatusContainer.hidden = params.migrationActive === true || hasAdminProgress;
-		Dom.append(migrationStatusContainer, lastSyncContainer);
-		Dom.append(regularStatusContainer, lastSyncContainer);
-
 		this.appendToFieldNode(lastSyncContainer);
-	}
-
-	#getMigrationStatus(params: LastSyncFieldType): HTMLElement
-	{
-		const adminStatusKeys = {
-			waiting: 'MAIL_MIGRATION_PROGRESS_STATUS_WAITING',
-			manual_waiting: 'MAIL_MIGRATION_PROGRESS_STATUS_MANUAL_WAITING',
-			blocked: 'MAIL_MIGRATION_PROGRESS_STATUS_BLOCKED',
-			cancelling: 'MAIL_MIGRATION_PROGRESS_STATUS_CANCELLING',
-			switching: 'MAIL_MIGRATION_PROGRESS_STATUS_SWITCHING',
-		};
-		const status = params.migrationAdminProgressAvailable === true
-			? params.migrationAdminStatus
-			: params.migrationStatus;
-		const key = (params.migrationAdminProgressAvailable === true || params.migrationActive === true)
-			&& Object.hasOwn(adminStatusKeys, status)
-			? adminStatusKeys[status]
-			: 'MAIL_MIGRATION_STATUS'
-		;
-		const chip = new Chip({
-			size: ChipSize.Sm,
-			rounded: true,
-			text: Text.encode(Loc.getMessage(key) ?? ''),
-			design: ChipDesign.OutlineWarning,
-		}).render();
-		if (params.migrationAdminProgressAllowed === true
-			&& (params.migrationAdminProgressAvailable === true || params.migrationActive === true)
-			&& params.mailboxId && this.getGridId())
-		{
-			MigrationProgressPanelLoader.getInstance(this.getGridId()).bindAnchor(chip, Number(params.mailboxId));
-		}
-
-		return chip;
 	}
 
 	#getLastSyncContainer(lastSync: string): HTMLElement
@@ -136,7 +66,7 @@ export class LastSyncField extends BaseField
 	#getLastSyncButton(mailboxId: number): HTMLElement
 	{
 		const button = Tag.render`
-				<div class="mailbox-grid_last-sync-button ui-icon-set --o-refresh" data-testid="mailbox-grid_refresh-button"></div>
+			<div class="mailbox-grid_last-sync-button ui-icon-set --o-refresh" data-test-id="mailbox-grid_refresh-button"></div>
 		`;
 
 		Event.bind(button, 'click', () => {

@@ -1,0 +1,16 @@
+<?php
+$MESS["M_CRM_CATEGORY_DETAIL_CREATE_FAILED_STAGE"] = "Başarısız aşama oluştur";
+$MESS["M_CRM_CATEGORY_DETAIL_CREATE_PROCESS_STAGE"] = "Aşama oluştur";
+$MESS["M_CRM_CATEGORY_DETAIL_DEFAULT_CATEGORY_NAME2"] = "Yeni satış kanalı";
+$MESS["M_CRM_CATEGORY_DETAIL_DEFAULT_STAGE_NAME2"] = "Yeni aşama";
+$MESS["M_CRM_CATEGORY_DETAIL_DELETE2"] = "Satış kanalını sil";
+$MESS["M_CRM_CATEGORY_DETAIL_DELETE_CATEGORY2"] = "Satış kanalını silmek istediğinizden emin misiniz?";
+$MESS["M_CRM_CATEGORY_DETAIL_DELETE_CATEGORY_OK"] = "Sil";
+$MESS["M_CRM_CATEGORY_DETAIL_FUNNEL2"] = "Satış kanalı \"#CATEGORY_NAME#\"";
+$MESS["M_CRM_CATEGORY_DETAIL_FUNNEL_EMPTY2"] = "Adsız satış kanalı";
+$MESS["M_CRM_CATEGORY_DETAIL_FUNNEL_NOT_LOADED2"] = "Satış kanalı";
+$MESS["M_CRM_CATEGORY_DETAIL_IS_DEFAULT_TEXT"] = "Onu düzenleyebilirsiniz ancak silemezsiniz.";
+$MESS["M_CRM_CATEGORY_DETAIL_IS_DEFAULT_TITLE2"] = "Bu varsayılan bir satış kanalı";
+$MESS["M_CRM_CATEGORY_DETAIL_NAME_FIELD_TITLE2"] = "Satış kanalı adı";
+$MESS["M_CRM_CATEGORY_DETAIL_SAVE"] = "Kaydet";
+$MESS["M_CRM_CATEGORY_DETAIL_SUCCESS_CREATION"] = "Aşama oluşturuldu.";

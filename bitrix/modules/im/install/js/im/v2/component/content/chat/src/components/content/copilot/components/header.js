@@ -6,7 +6,6 @@ import { AvatarSize, ChatAvatar } from 'im.v2.component.elements.avatar';
 import { ChatHeader } from 'im.v2.component.content.elements';
 import { EventType, SidebarDetailBlock } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 
 import { AddToChatButton } from './add-to-chat/add-to-chat-button';
 
@@ -47,29 +46,11 @@ export const CopilotChatHeader = {
 		{
 			return (new CopilotManager()).isGroupCopilotChat(this.dialogId);
 		},
-		subtitleText(): string
+		copilotRole(): string
 		{
 			const role = this.$store.getters['copilot/chats/getRole'](this.dialogId);
 
-			if (!role)
-			{
-				return '';
-			}
-
-			if (
-				(new CopilotManager()).isCopilotUniversalRole(this.dialogId)
-				&& FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available)
-			)
-			{
-				const agentName = this.$store.getters['copilot/getAgentName'];
-
-				if (agentName)
-				{
-					return agentName;
-				}
-			}
-
-			return role.name;
+			return role?.name ?? '';
 		},
 		formattedUserCounter(): string
 		{
@@ -152,7 +133,7 @@ export const CopilotChatHeader = {
 						{{ formattedUserCounter }}
 					</div>
 					<div v-else class="bx-im-copilot-header__subtitle">
-						{{ subtitleText }}
+						{{ copilotRole }}
 					</div>
 				</div>
 			</template>

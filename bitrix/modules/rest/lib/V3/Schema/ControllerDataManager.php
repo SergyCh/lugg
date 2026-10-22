@@ -13,7 +13,6 @@ use Bitrix\Rest\V3\Attribute\Scope;
 use Bitrix\Rest\V3\Attribute\Title;
 use Bitrix\Rest\V3\CacheManager;
 use Bitrix\Rest\V3\Controller\RestController;
-use Bitrix\Rest\V3\Documentation\Attributes\Hidden;
 use Bitrix\Rest\V3\Dto\Dto;
 use Bitrix\Rest\V3\Dto\Generator;
 use Bitrix\Rest\V3\Exception\TooManyAttributesException;
@@ -413,31 +412,6 @@ final class ControllerDataManager
 		return $dtos !== null ? $dtos : [];
 	}
 
-	/**
-	 * Restores eval-generated DTO classes from cached descriptors for the given modules.
-	 * Warm schema/documentation reads keep only FQCN; PHP classes must be rebuilt per request.
-	 */
-	public function ensureGeneratedDtoClassesLoaded(string ...$moduleIds): void
-	{
-		foreach (array_unique($moduleIds) as $moduleId)
-		{
-			if ($moduleId === '')
-			{
-				continue;
-			}
-
-			foreach ($this->getGeneratedDtosByModuleId($moduleId) as $generatedDto)
-			{
-				if (!$generatedDto instanceof GeneratedDto)
-				{
-					throw new \InvalidArgumentException('Generated DTO cache must contain GeneratedDto instances.');
-				}
-
-				Generator::generateByDto($generatedDto);
-			}
-		}
-	}
-
 	private function addMethodDescriptionsByControllerReflection(ControllerData $controllerData, ReflectionClass $controllerReflection): void
 	{
 		foreach ($controllerReflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method)
@@ -469,7 +443,6 @@ final class ControllerDataManager
 				'description' => null,
 				'isEnabled' => true,
 				'queryParams' => null,
-				'isHidden' => false,
 			];
 
 			foreach ($method->getAttributes() as $attribute)
@@ -486,7 +459,6 @@ final class ControllerDataManager
 						$provider = new $attributeInstance->provider();
 						$methodDescriptionData['isEnabled'] = $provider->isEnabled();
 					}),
-					Hidden::class => $methodDescriptionData['isHidden'] = true,
 					default => null,
 				};
 			}
@@ -502,7 +474,6 @@ final class ControllerDataManager
 				description: $methodDescriptionData['description'],
 				isEnabled: $methodDescriptionData['isEnabled'],
 				queryParams: $methodDescriptionData['queryParams'],
-				isHidden: $methodDescriptionData['isHidden'],
 			);
 
 			$controllerData->addMethod($methodDescription);

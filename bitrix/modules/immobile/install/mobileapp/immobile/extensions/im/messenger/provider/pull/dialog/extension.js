@@ -9,18 +9,17 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 
 	const {
 		UserRole,
+		EventType,
 		DialogType,
 		MessagesAutoDeleteDelay,
-		RecentTab,
-		CopilotGenerationStatus,
 	} = require('im/messenger/const');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { Feature } = require('im/messenger/lib/feature');
+	const { MessengerEmitter } = require('im/messenger/lib/emitter');
+	const { ChatDataProvider } = require('im/messenger/provider/data');
 	const { BasePullHandler } = require('im/messenger/provider/pull/base');
-	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
-	const { ChatDeletionOrigin, ChatDeletionReason } = require('im/messenger/application/lib/chat-deletion-manager');
 
 	const { InputActionListener } = require('im/messenger/provider/pull/lib/input-action-listener');
 
@@ -47,89 +46,9 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 
 			this.logger.info('handleChatUpdate:', params, extra);
 
-			const dialogId = params.chat.dialogId;
-			const previousDialog = this.store.getters['dialoguesModel/getById'](dialogId);
-			const previousParentChatId = Number(previousDialog?.parentChatId ?? 0);
-			const nextParentChatId = Number(params.chat?.parent_chat_id ?? params.chat?.parentChatId ?? 0);
-
 			await this.store.dispatch('dialoguesModel/update', {
-				dialogId,
+				dialogId: params.chat.dialogId,
 				fields: params.chat,
-			});
-
-			if (previousParentChatId !== nextParentChatId)
-			{
-				await this.#migrateRecentConfigTabs(dialogId, previousParentChatId, nextParentChatId);
-				await this.#reparentChatCounter(dialogId, nextParentChatId);
-			}
-		}
-
-		/**
-		 * Backend sends only `chatUpdate` (without any counter payload) on attach/detach, so the
-		 * project/collab badge (an aggregate of child counters indexed by parentChatId) never
-		 * recomputes until a full refresh. Re-parent the child's counter so childrenIndex, the old
-		 * project badge and the new project badge stay in sync without a refresh.
-		 *
-		 * @param {DialogId} dialogId
-		 * @param {number} nextParentChatId
-		 * @return {Promise<void>}
-		 */
-		async #reparentChatCounter(dialogId, nextParentChatId)
-		{
-			const chatId = Number(this.#getDialogModel(dialogId)?.chatId ?? 0);
-			if (chatId <= 0)
-			{
-				return;
-			}
-
-			const counterState = this.store.getters['counterModel/getByChatId'](chatId);
-			if (!counterState || counterState.parentChatId === nextParentChatId)
-			{
-				return;
-			}
-
-			await serviceLocator.get('counters-update-system').updateCounterState({
-				...counterState,
-				parentChatId: nextParentChatId,
-			});
-		}
-
-		/**
-		 * Backend emits only `chatUpdate` (with new parent_chat_id) when the chat is
-		 * attached/detached from a project; no separate recentDelete/recentAdd event is sent.
-		 * The client is expected to migrate the recent item between scopes on its own.
-		 *
-		 * @param {string} dialogId
-		 * @param {number} previousParentChatId
-		 * @param {number} nextParentChatId
-		 * @return {Promise<void>}
-		 */
-		async #migrateRecentConfigTabs(dialogId, previousParentChatId, nextParentChatId)
-		{
-			const previousSections = this.store.getters['recentModel/getSectionsContainingItem'](
-				dialogId,
-				[previousParentChatId],
-			);
-
-			if (previousSections.length > 0)
-			{
-				await this.store.dispatch('recentModel/hideByRecentConfigTabs', {
-					id: dialogId,
-					fromSections: previousSections.map((s) => s.recentSection),
-					parentChatId: previousParentChatId,
-				});
-			}
-
-			const recentItem = this.store.getters['recentModel/getById'](dialogId);
-			if (!recentItem)
-			{
-				return;
-			}
-
-			await this.store.dispatch('recentModel/setByRecentConfigTabs', {
-				sections: [RecentTab.chat],
-				itemList: recentItem,
-				parentChatId: nextParentChatId,
 			});
 		}
 
@@ -251,25 +170,6 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {{chatId: number, dialogId: DialogId}} params
-		 * @param {PullExtraParams} extra
-		 */
-		async handleSetCopilotTitle(params, extra)
-		{
-			if (this.interceptEvent(extra) || !Feature.isAvatarRadialGradientEnabled)
-			{
-				return;
-			}
-
-			this.logger.info('handleSetCopilotTitle:', params);
-
-			await this.store.dispatch('dialoguesModel/copilotModel/updateTitleIsCustom', {
-				dialogId: params.dialogId,
-				titleIsCustom: true,
-			});
-		}
-
-		/**
 		 * @desc maybe it is legacy and not used
 		 * @param {GeneralChatIdPullHandlerParams} params
 		 * @param {PullExtraParams} extra
@@ -310,7 +210,6 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 				users,
 				chatExtranet = false,
 				containsCollaber = false,
-				guestCount,
 			} = params || {};
 
 			const dialogModel = this.#getDialogModel(dialogId);
@@ -339,11 +238,6 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 				dialogUpdatingFields.containsCollaber = containsCollaber;
 			}
 
-			if (Type.isNumber(guestCount))
-			{
-				dialogUpdatingFields.guestCount = guestCount;
-			}
-
 			if (newUsers.includes(MessengerParams.getUserId()))
 			{
 				dialogUpdatingFields.role = UserRole.member;
@@ -363,8 +257,6 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 				participants: newUsers,
 				userCounter: userCount,
 			});
-
-			await this.#invalidateChatCommands(dialogId);
 		}
 
 		/**
@@ -387,7 +279,6 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 				userCount,
 				chatExtranet,
 				containsCollaber,
-				guestCount,
 			} = params;
 
 			const userDialogModel = this.#getDialogModel(userId);
@@ -399,9 +290,25 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 
 			if (Number(userId) === MessengerParams.getUserId())
 			{
-				// removeParticipants / extranet update below run for every leave (not only
-				// the current user's) and no-op on a missing dialog, so they stay here.
-				await serviceLocator.get('chat-deletion-manager').leave({ dialogId, chatId });
+				const chatProvider = new ChatDataProvider();
+				const chatDataResult = await chatProvider.get({ dialogId });
+
+				if (!chatDataResult.hasData())
+				{
+					this.logger.info('handleChatUserLeave not have chatData:', dialogId);
+
+					return;
+				}
+				const chatData = chatDataResult.getData();
+				const chatHelper = DialogHelper.createByModel(chatData);
+				if (chatHelper?.isChannel)
+				{
+					await this.#userLeaveFromChannel(chatHelper, chatProvider, chatData);
+				}
+				else
+				{
+					await this.#userLeaveFromChat(chatProvider, chatData);
+				}
 			}
 
 			await this.store.dispatch('dialoguesModel/removeParticipants', {
@@ -424,11 +331,6 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 				dialogUpdatingFields.containsCollaber = containsCollaber;
 			}
 
-			if (Type.isNumber(guestCount))
-			{
-				dialogUpdatingFields.guestCount = guestCount;
-			}
-
 			if (Object.keys(dialogUpdatingFields).length > 0)
 			{
 				await this.store.dispatch('dialoguesModel/update', {
@@ -436,8 +338,6 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 					fields: dialogUpdatingFields,
 				});
 			}
-
-			await this.#invalidateChatCommands(dialogId);
 		}
 
 		/**
@@ -516,6 +416,11 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 			}
 			this.logger.info('handleChatDelete:', params, extra);
 
+			if (params.userId === MessengerParams.getUserId())
+			{
+				return;
+			}
+
 			if ([DialogType.openChannel, DialogType.channel].includes(params.type))
 			{
 				void this.store.dispatch('commentModel/deleteChannelCounters', {
@@ -532,13 +437,47 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 				});
 			}
 
-			// No userId self-check here on purpose: it would wrongly skip chats deleted
-			// from other devices by the same user. The echo of a local delete is a no-op.
-			await serviceLocator.get('chat-deletion-manager').delete({
-				dialogId: params.dialogId,
-				chatId: params.chatId,
-				origin: ChatDeletionOrigin.pull,
-				reason: ChatDeletionReason.delete,
+			const chatProvider = new ChatDataProvider();
+			const chatDataResult = await chatProvider.get({ chatId: params.chatId });
+			if (!chatDataResult.hasData())
+			{
+				this.logger.log(`handleChatDelete dialog with chat id=${params.chatId} not found`);
+
+				return;
+			}
+
+			const chatData = chatDataResult.getData();
+
+			const openedDialogStack = this.store.getters['applicationModel/getOpenDialogs']();
+			for (const dialogId of openedDialogStack)
+			{
+				const dialog = this.#getDialogModel(dialogId);
+
+				if (dialog?.parentChatId === params.chatId)
+				{
+					MessengerEmitter.emit(EventType.dialog.external.delete, {
+						dialogId,
+						shouldShowAlert: false,
+						chatType: dialog.type,
+						shouldSendDeleteAnalytics: false,
+					});
+				}
+			}
+
+			try
+			{
+				await chatProvider.delete({ dialogId: chatData.dialogId });
+			}
+			catch (error)
+			{
+				this.logger.error('handleChatDelete delete chat error', error);
+			}
+
+			MessengerEmitter.emit(EventType.dialog.external.delete, {
+				dialogId: chatData.dialogId,
+				shouldShowAlert: true,
+				chatType: chatData.type,
+				shouldSendDeleteAnalytics: true,
 			});
 		}
 
@@ -626,76 +565,83 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 		}
 
 		/**
-		 * The model keeps only an active generation: 'generating' is stored,
-		 * any terminal status (stopped/completed/error) clears the state.
-		 * Foreign or unloaded chats are cut off by the model itself: the action is a no-op
-		 * for dialogs that are not loaded into the store.
-		 *
-		 * @param {CopilotGenerationStatePullHandlerParams} params
-		 * @param {PullExtraParams} extra
-		 */
-		handleCopilotGenerationState(params, extra)
-		{
-			if (this.interceptEvent(extra))
-			{
-				return;
-			}
-			this.logger.info('handleCopilotGenerationState:', params);
-
-			const dialogId = String(params.dialogId);
-			if (params.status === CopilotGenerationStatus.generating)
-			{
-				void this.store.dispatch('dialoguesModel/setCopilotGenerationState', {
-					dialogId,
-					status: params.status,
-					initiatorId: params.initiatorId,
-				});
-
-				return;
-			}
-
-			void this.store.dispatch('dialoguesModel/clearCopilotGenerationState', { dialogId });
-		}
-
-		/**
-		 * @desc Any change of the chat composition invalidates the bot-command cache. The
-		 * open "/" panel (if any) is closed first - its list would show a stale composition -
-		 * then the whole per-chat cache row is dropped; the next "/" refetches.
-		 * @param {DialogId} dialogId
-		 * @return {Promise<void>}
-		 */
-		async #invalidateChatCommands(dialogId)
-		{
-			this.#closeSlashCommandPanel(dialogId);
-
-			await serviceLocator.get('core').getRepository().chatCommand.deleteByDialogId(dialogId);
-		}
-
-		/**
-		 * @param {DialogId} dialogId
-		 */
-		#closeSlashCommandPanel(dialogId)
-		{
-			const openDialog = serviceLocator.get('dialog-manager')?.getLastOpenDialog();
-			if (openDialog?.getDialogId() !== dialogId)
-			{
-				return;
-			}
-
-			const slashCommandManager = openDialog.slashCommandManager;
-			if (slashCommandManager?.hasActiveSession())
-			{
-				slashCommandManager.close();
-			}
-		}
-
-		/**
 		 * @param {DialogId} dialogId
 		 * @returns {?DialoguesModelState}
 		 */
 		#getDialogModel(dialogId)
 		{
 			return this.store.getters['dialoguesModel/getById'](dialogId);
+		}
+
+		/**
+		 * @param {DialogHelper} chatHelper
+		 * @param {ChatDataProvider} chatProvider
+		 * @param {DialoguesModelState} chatData
+		 */
+		async #userLeaveFromChannel(chatHelper, chatProvider, chatData)
+		{
+			if (chatHelper?.isOpenChannel)
+			{
+				await this.store.dispatch('dialoguesModel/update', {
+					dialogId: chatHelper.dialogId,
+					fields: {
+						role: UserRole.guest,
+					},
+				});
+			}
+
+			void this.store.dispatch('commentModel/deleteChannelCounters', {
+				channelId: chatHelper.chatId,
+			});
+
+			const commentChatData = this.store.getters['dialoguesModel/getByParentChatId'](chatHelper.chatId);
+			if (
+				Type.isPlainObject(commentChatData)
+				&& this.store.getters['applicationModel/isDialogOpen'](commentChatData.dialogId)
+			)
+			{
+				await chatProvider.delete({ dialogId: commentChatData.dialogId });
+				MessengerEmitter.emit(EventType.dialog.external.delete, {
+					dialogId: commentChatData.dialogId,
+					shouldShowAlert: false,
+					shouldSendDeleteAnalytics: false,
+					chatType: chatData.type,
+				});
+			}
+
+			await chatProvider.deleteFromSource(ChatDataProvider.source.database, {
+				dialogId: chatHelper.dialogId,
+			});
+
+			MessengerEmitter.emit(EventType.dialog.external.delete, {
+				dialogId: chatHelper.dialogId,
+				shouldShowAlert: true,
+				shouldSendDeleteAnalytics: false,
+				chatType: chatData.type,
+			});
+		}
+
+		/**
+		 * @param {ChatDataProvider} chatProvider
+		 * @param {DialoguesModelState} chatData
+		 */
+		async #userLeaveFromChat(chatProvider, chatData)
+		{
+			try
+			{
+				await chatProvider.delete({ dialogId: chatData.dialogId });
+			}
+			catch (error)
+			{
+				this.logger.error('handleChatUserLeave.userLeaveFromChat chatProvider.delete catch:', error);
+			}
+
+			MessengerEmitter.emit(EventType.dialog.external.delete, {
+				dialogId: chatData.dialogId,
+				shouldShowAlert: true,
+				chatType: chatData.type,
+				shouldSendDeleteAnalytics: false,
+			});
 		}
 	}
 

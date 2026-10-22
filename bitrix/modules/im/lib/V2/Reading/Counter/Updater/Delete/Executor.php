@@ -4,10 +4,8 @@ declare(strict_types=1);
 namespace Bitrix\Im\V2\Reading\Counter\Updater\Delete;
 
 use Bitrix\Im\Model\MessageUnreadTable;
-use Bitrix\Im\V2\Chat\Tree\ChatTreeFilterFactory;
-use Bitrix\Im\V2\Chat\Tree\ChatTreeScope;
 use Bitrix\Im\V2\Message\Counter\CounterOverflowService;
-use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Im\V2\Chat;
 
 class Executor
 {
@@ -21,12 +19,12 @@ class Executor
 	public function execute(): DeleteResult
 	{
 		$filter = $this->buildFilter();
-		$chatIds = $this->getChatIds() ?? [];
 		if (empty($filter))
 		{
-			return new DeleteResult(chatIds: $chatIds);
+			return new DeleteResult(0, []);
 		}
 
+		$chatIds = $this->getChatIds();
 		$deletedCount = MessageUnreadTable::deleteByFilter($filter);
 		$this->deleteOverflow();
 		$this->clearCache();
@@ -100,10 +98,13 @@ class Executor
 			return $this->resolvedArray;
 		}
 
-		$treeScope = $this->scope->getTreeScope();
-		if ($treeScope !== null)
+		if ($this->scope->getParentId() !== null)
 		{
-			$this->resolvedArray = $this->getChatIdsByTreeScope($treeScope);
+			$this->resolvedArray = $this->getChatIdsByParent();
+		}
+		else if ($this->scope->getType() !== null)
+		{
+			$this->resolvedArray = $this->getChatIdsByType($this->scope->getType());
 		}
 		else
 		{
@@ -113,30 +114,37 @@ class Executor
 		return $this->resolvedArray;
 	}
 
-	protected function getChatIdsByTreeScope(ChatTreeScope $treeScope): array
+	protected function getChatIdsByParent(): array
 	{
-		if (!$treeScope->isPossible())
+		$query = MessageUnreadTable::query()
+			->setSelect(['CHAT_ID'])
+			->where('PARENT_ID', $this->scope->getParentId())
+			->addGroup('CHAT_ID')
+		;
+
+		if ($this->audience->getUserId() !== null)
 		{
-			return [];
+			$query->where('USER_ID', $this->audience->getUserId());
 		}
 
-		$userId = $this->audience->getUserId();
+		return array_map('intval', array_column($query->fetchAll() ?: [], 'CHAT_ID'));
+	}
 
+	protected function getChatIdsByType(Chat\Type $type): array
+	{
 		$query = MessageUnreadTable::query()
 			->setSelect(['CHAT_ID'])
 			->setDistinct()
+			->where('CHAT_TYPE', $type->literal)
 		;
-
-		if ($userId !== null)
+		if ($type->entityType)
 		{
-			$query->where('USER_ID', $userId);
+			$query->where('CHAT.ENTITY_TYPE', $type->entityType);
 		}
-
-		ServiceLocator::getInstance()
-			->get(ChatTreeFilterFactory::class)
-			->forTreeScopeUnreadCounters($treeScope)
-			->apply($query)
-		;
+		if ($this->audience->getUserId() !== null)
+		{
+			$query->where('USER_ID', $this->audience->getUserId());
+		}
 
 		$rows = $query->fetchAll();
 

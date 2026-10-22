@@ -1,6 +1,5 @@
 <?php
 $MESS["LANDING_TPL_ACTIONS"] = "Aktionen";
-$MESS["LANDING_TPL_ACTIONS_ARIA_SITE"] = "Aktionen für die Website \"#TITLE#\"";
 $MESS["LANDING_TPL_ACTION_ADD"] = "Neue Website";
 $MESS["LANDING_TPL_ACTION_ADDPAGE"] = "Seite erstellen";
 $MESS["LANDING_TPL_ACTION_ADDPAGE2"] = "Eine Seite hinzufügen";
@@ -51,14 +50,11 @@ $MESS["LANDING_TPL_DEV_HELP"] = "Brauchen Sie Hilfe mit Ihrer Website?";
 $MESS["LANDING_TPL_DEV_HELP_KNOWLEDGE"] = "Brauchen Sie Hilfe beim Erstellen Ihrer Wissensbasis?";
 $MESS["LANDING_TPL_DEV_ORDER_MSGVER_1"] = "Senden Sie eine Anfrage zur Implementierung an unsere Partner";
 $MESS["LANDING_TPL_FEEDBACK_FORM_TITLE"] = "Anfrage senden";
-$MESS["LANDING_TPL_PRESET_EMPTY_STATE_SUBTITLE"] = "Bitte warten Sie.";
-$MESS["LANDING_TPL_PRESET_EMPTY_STATE_TITLE"] = "Ihre Websites werden eingerichtet.";
 $MESS["LANDING_TPL_PUBLIC_URL"] = "Veröffentlicht in der Domain #LINK#";
 $MESS["LANDING_TPL_TITLE"] = "Websites";
 $MESS["LANDING_TPL_TITLE_KNOWLEDGE"] = "Wissensbasis";
 $MESS["LANDING_TPL_TITLE_PAGE"] = "Websites";
 $MESS["LANDING_TPL_TITLE_STORE"] = "Onlineshops";
-$MESS["LANDING_TPL_TRASH_EMPTY_TITLE"] = "Der Papierkorb ist leer.";
 $MESS["LANDING_TPL_TTL_DELETE"] = "Tage bis zum endgültigen Löschen";
 $MESS["LANDING_TPL_TTL_DELETE_D"] = "Tage";
 $MESS["LANDING_TPL_UNPUBLIC"] = "Nicht veröffentlicht";

@@ -39,7 +39,7 @@ class CreationEntry extends TimelineEntry
 			$bindings[] = ['ENTITY_TYPE_ID' => $entityTypeId, 'ENTITY_ID' => $entityId];
 		}
 
-		self::registerBindings($createdId, $bindings, $created);
+		self::registerBindings($createdId, $bindings);
 		if ($entityTypeId === \CCrmOwnerType::Activity)
 		{
 			self::buildSearchContent($createdId);

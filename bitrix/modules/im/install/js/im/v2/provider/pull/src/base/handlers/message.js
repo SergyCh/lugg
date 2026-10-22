@@ -3,9 +3,8 @@ import { EventEmitter } from 'main.core.events';
 import { type Store } from 'ui.vue3.vuex';
 
 import { Core } from 'im.v2.application.core';
-import { EventType, DialogScrollThreshold, UserRole, CopilotSimpleReasoningPlanField } from 'im.v2.const';
+import { EventType, DialogScrollThreshold, UserRole } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
-import { CopilotSimpleStatus } from 'im.v2.lib.copilot-simple-status';
 import { InputActionListener } from 'im.v2.lib.input-action';
 import { Logger } from 'im.v2.lib.logger';
 import { UserManager } from 'im.v2.lib.user';
@@ -28,12 +27,11 @@ import {
 	type MessageDeleteCompletePreparedParams,
 	type PrepareDeleteMessageParams,
 	type RawReaction,
-	type MessageBlockElementAppendParams,
-	type MessageBlockElementDeleteParams,
-	type MessageBlockElementUpdateParams,
+	type BuilderBlockAppendParams,
+	type BuilderBlockDeleteParams,
+	type BuilderBlockUpdateParams,
 } from '../../types/message';
 import { MessageDeleteManager } from './classes/message-delete-manager';
-import { AiPullHandler } from './ai';
 import { NewMessageManager } from '../../classes/new-message-manager';
 
 type UserId = number;
@@ -43,17 +41,11 @@ export class MessagePullHandler
 	#store: Store;
 	#messageViews: {[messageId: string]: Set<UserId>} = {};
 	#messageDeleteManager: MessageDeleteManager;
-	#aiPullHandler: AiPullHandler;
-	#copilotSimpleStatus: CopilotSimpleStatus;
 
 	constructor()
 	{
 		this.#store = Core.getStore();
 		this.#messageDeleteManager = new MessageDeleteManager();
-		this.#aiPullHandler = new AiPullHandler();
-		// Taken here, at messenger boot: the player also picks up placeholders that come back with a
-		// history load, and such a turn has no pull event of its own to wake it up.
-		this.#copilotSimpleStatus = CopilotSimpleStatus.getInstance();
 	}
 
 	handleMessageAdd(params: MessageAddParams)
@@ -68,7 +60,6 @@ export class MessagePullHandler
 		this.#setMessagesAutoDeleteConfig(params);
 		this.#setStickers(params);
 		this.#setBuilder(params.message);
-		this.#aiPullHandler.handleAiTaskTriggerMessage(params.chatId, params.message);
 
 		const messageWithTemplateId = this.#store.getters['messages/isInChatCollection']({
 			messageId: params.message.templateId,
@@ -99,19 +90,18 @@ export class MessagePullHandler
 		// it's an opponent message or our own message from somewhere else
 		else if (!messageWithRealId && !messageWithTemplateId)
 		{
+			const hasLoadingMessage: boolean = this.#store.getters['messages/hasLoadingMessageByMessageId'](
+				params.message.templateId,
+			);
+			if (hasLoadingMessage)
+			{
+				void this.#store.dispatch('messages/delete', {
+					id: params.message.templateId,
+				});
+			}
+
 			Logger.warn('New message pull handler: we dont have this message', params.message);
 			this.#handleAddingMessageToModel(params);
-		}
-
-		// the loading message has to be dropped no matter which branch handled the message
-		const hasLoadingMessage: boolean = this.#store.getters['messages/hasLoadingMessageByMessageId'](
-			params.message.templateId,
-		);
-		if (hasLoadingMessage)
-		{
-			void this.#store.dispatch('messages/delete', {
-				id: params.message.templateId,
-			});
 		}
 
 		InputActionListener.getInstance().stopAction({
@@ -120,7 +110,6 @@ export class MessagePullHandler
 		});
 
 		this.#updateDialog(params);
-		this.#syncCopilotSimpleReasoning(params.message.id);
 	}
 
 	handleMessageUpdate(params: MessageUpdateParams)
@@ -139,7 +128,6 @@ export class MessagePullHandler
 		});
 		this.#setBuilder(params);
 		this.#sendScrollEvent(params.chatId);
-		this.#syncCopilotSimpleReasoning(params.id);
 	}
 
 	handleMessageDeleteV2(params: MultipleMessageDeleteParams)
@@ -149,8 +137,6 @@ export class MessagePullHandler
 		const messages = params.messages;
 
 		messages.forEach((message) => {
-			this.#copilotSimpleStatus.stop(message.id);
-
 			if (message.completelyDeleted)
 			{
 				const preparedParams = this.#prepareDeleteMessageParams(params, true, message);
@@ -167,7 +153,6 @@ export class MessagePullHandler
 	handleMessageDelete(params: MessageDeleteParams)
 	{
 		Logger.warn('MessageDeletePullHandler: handleMessageDelete', params);
-		this.#copilotSimpleStatus.stop(params.id);
 		const preparedParams = this.#prepareDeleteMessageParams(params);
 		this.#messageDeleteManager.deleteMessage(preparedParams);
 	}
@@ -175,7 +160,6 @@ export class MessagePullHandler
 	handleMessageDeleteComplete(params: MessageDeleteCompleteParams)
 	{
 		Logger.warn('MessageDeletePullHandler: handleMessageDeleteComplete', params);
-		this.#copilotSimpleStatus.stop(params.id);
 
 		const preparedParams = this.#prepareDeleteMessageParams(params, true);
 		this.#messageDeleteManager.deleteMessageComplete(preparedParams);
@@ -225,30 +209,22 @@ export class MessagePullHandler
 			chatId: params.chatId,
 			fields: { params: params.params },
 		});
-		this.#syncCopilotSimpleReasoning(params.id);
 	}
 
 	handleReadMessage(params: ReadMessageParams)
 	{
 		Logger.warn('MessagePullHandler: handleReadMessage', params);
-		const { chatId, dialogId, viewedMessages, lastId, exact } = params;
+		const { chatId, dialogId, viewedMessages, lastId } = params;
 
 		void this.#store.dispatch('messages/readMessages', {
 			chatId,
 			messageIds: viewedMessages,
-			exact,
 		});
 
-		// Exact read: the server cursor didn't move, lastId here is the old value.
-		// Don't update lastReadId so the cursor isn't rolled back. Normal read (no flag) —
-		// prior behavior.
-		if (!exact)
-		{
-			void this.#store.dispatch('chats/update', {
-				dialogId,
-				fields: { lastId },
-			});
-		}
+		void this.#store.dispatch('chats/update', {
+			dialogId,
+			fields: { lastId },
+		});
 	}
 
 	handleReadMessageOpponent(params: ReadMessageOpponentParams)
@@ -287,32 +263,28 @@ export class MessagePullHandler
 		});
 	}
 
-	handleMessageBlockElementAppend(params: MessageBlockElementAppendParams)
+	handleBuilderBlockAppend(params: BuilderBlockAppendParams)
 	{
-		Logger.warn('MessagePullHandler: handleMessageBlockElementAppend', params);
-		const { element, messageId, text, chatId, files } = params;
-		void this.#store.dispatch('messages/builder/appendBlock', { messageId, block: element });
+		Logger.warn('MessagePullHandler: handleBuilderBlockAppend', params);
+		const { block, messageId, text, chatId } = params;
+		void this.#store.dispatch('messages/builder/appendBlock', { messageId, block });
 		void this.#store.dispatch('messages/update', { id: messageId, fields: { text } });
-		void this.#store.dispatch('files/set', files);
-		// incoming content, not a user action: follow it only while the user stays at the bottom,
-		// otherwise the appended block (the BitrixGPT "Thinking" status) steals the reading position
-		this.#sendScrollEvent(chatId);
+		this.#sendScrollEvent(chatId, DialogScrollThreshold.halfScreenUp);
 	}
 
-	handleMessageBlockElementUpdate(params: MessageBlockElementUpdateParams)
+	handleBuilderBlockUpdate(params: BuilderBlockUpdateParams)
 	{
-		Logger.warn('MessagePullHandler: handleMessageBlockElementUpdate', params);
-		const { element, elementId, messageId, text, files } = params;
-		void this.#store.dispatch('messages/builder/updateBlock', { messageId, blockId: elementId, block: element });
+		Logger.warn('MessagePullHandler: handleBuilderBlockUpdate', params);
+		const { block, blockId, messageId, text } = params;
+		void this.#store.dispatch('messages/builder/updateBlock', { messageId, blockId, block });
 		void this.#store.dispatch('messages/update', { id: messageId, fields: { text } });
-		void this.#store.dispatch('files/set', files);
 	}
 
-	handleMessageBlockElementDelete(params: MessageBlockElementDeleteParams)
+	handleBuilderBlockDelete(params: BuilderBlockDeleteParams)
 	{
-		Logger.warn('MessagePullHandler: handleMessageBlockElementDelete', params);
-		const { elementId, messageId, text } = params;
-		void this.#store.dispatch('messages/builder/deleteBlock', { messageId, blockId: elementId });
+		Logger.warn('MessagePullHandler: builderBlockDelete', params);
+		const { blockId, messageId, text } = params;
+		void this.#store.dispatch('messages/builder/deleteBlock', { messageId, blockId });
 		void this.#store.dispatch('messages/update', { id: messageId, fields: { text } });
 	}
 
@@ -563,25 +535,6 @@ export class MessagePullHandler
 
 		const copilotManager = new CopilotManager();
 		void copilotManager.handleMessageAdd(params.copilot);
-	}
-
-	/**
-	 * A reasoning plan on a message is the only sign of a BitrixGPT placeholder in simple mode.
-	 * Deletion is a terminal signal handled where it happens, not here: a soft delete leaves the plan
-	 * on the message, and reconciling with the model would restart the show on a deleted bubble.
-	 */
-	#syncCopilotSimpleReasoning(messageId: number | string): void
-	{
-		const message: ?ImModelMessage = this.#store.getters['messages/getById'](messageId);
-		const plan = message?.[CopilotSimpleReasoningPlanField];
-		if (plan)
-		{
-			this.#copilotSimpleStatus.start(messageId, plan);
-
-			return;
-		}
-
-		this.#copilotSimpleStatus.stop(messageId);
 	}
 
 	#setMessagesAutoDeleteConfig(params: MessageAddParams)

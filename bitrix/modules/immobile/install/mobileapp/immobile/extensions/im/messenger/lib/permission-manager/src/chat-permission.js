@@ -4,13 +4,11 @@
 jn.define('im/messenger/lib/permission-manager/chat-permission', (require, exports, module) => {
 	const { Type } = require('type');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
-	const { Feature } = require('im/messenger/lib/feature');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const {
 		UserRole,
 		DialogActionType,
 		DialogType,
-		UserType,
 	} = require('im/messenger/const');
 
 	const MinimalRoleForAction = {
@@ -41,19 +39,12 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 
 		/**
 		 * @desc check is can call by dialog data (use id dialog "chat#" or dialog state object)
-		 * @desc a guest can never initiate a call, regardless of dialog data (verbose mode also returns a flat false)
 		 * @param {DialoguesModelState|string} dialogData
 		 * @param {boolean} [verbose=false] - prop for verbose response, returns an object with a key
 		 * @return {boolean|object}
 		 */
 		canCall(dialogData, verbose = false)
 		{
-			// guest never initiates a call: client-side counterpart of the REST start-call whitelist gate
-			if (this.isCurrentUserGuest())
-			{
-				return false;
-			}
-
 			if (!this.setDialogData(dialogData))
 			{
 				return false;
@@ -81,23 +72,6 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 		}
 
 		/**
-		 * @desc Check the current user (not the interlocutor) is a guest
-		 * @return {boolean}
-		 */
-		isCurrentUserGuest()
-		{
-			return MessengerParams.getUserInfo()?.type === UserType.guest;
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		canHideChat()
-		{
-			return !this.isCurrentUserGuest();
-		}
-
-		/**
 		 * @desc Check is can add participants to chat
 		 * @param {DialoguesModelState|string} dialogData
 		 * @return {boolean}
@@ -111,7 +85,7 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 
 			if (this.dialogData.permissions)
 			{
-				return this.iaCanAddBySettingChat() && this.canAddByChatType();
+				return this.iaCanAddBySettingChat() && this.canAddByTypeChat();
 			}
 
 			return this.isOwner();
@@ -132,7 +106,7 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 		 * @desc Check is can add participant by role type chat
 		 * @return {boolean}
 		 */
-		canAddByChatType()
+		canAddByTypeChat()
 		{
 			const rolesByChatType = this.getDefaultRolesByChatType();
 			const installedMinimalRole = rolesByChatType[DialogActionType.extend];
@@ -175,19 +149,6 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 		}
 
 		/**
-		 * @desc Check is can manage the chat guest link. Mirrors web `manageGuestLink` gate:
-		 * the three-layer role check honors the per-chat-type table, so chat types that keep the
-		 * guest link at its ROLE_NONE default (e.g. collab) hide the option, consistent with the
-		 * backend `Chat::canDo(ManageGuestLink)`. Regular chats override it to member and stay open.
-		 * @param {DialoguesModelState|string} dialogData
-		 * @return {boolean}
-		 */
-		canInviteGuests(dialogData)
-		{
-			return this.canPerformActionByRole(DialogActionType.manageGuestLink, dialogData);
-		}
-
-		/**
 		 * @desc Check is can remove participants to chat
 		 * @param {DialoguesModelState|string} dialogData
 		 * @return {boolean}
@@ -201,120 +162,10 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 
 			if (this.dialogData.permissions)
 			{
-				return this.canRemoveBySettingChat() && this.canRemoveByChatType();
+				return this.canRemoveBySettingChat() && this.canRemoveByTypeChat();
 			}
 
 			return this.isOwner();
-		}
-
-		/**
-		 * @desc Universal permission check by action. Mirrors web `PermissionManager.canPerformActionByRole`.
-		 * Three layers AND-ed: static minimal role + per-chat-type default + per-chat actionGroup override.
-		 * Use this for new permission checks; existing named methods are migrated to thin aliases.
-		 * @param {string} action — DialogActionType value
-		 * @param {DialoguesModelState|string} dialogData
-		 * @return {boolean}
-		 */
-		canPerformActionByRole(action, dialogData)
-		{
-			if (!this.setDialogData(dialogData))
-			{
-				return false;
-			}
-
-			return this.#canByRole(action)
-				&& this.#canByChatType(action)
-				&& this.#canByChatSettings(action);
-		}
-
-		/**
-		 * @param {string} action
-		 * @return {boolean}
-		 */
-		#canByRole(action)
-		{
-			const minimalRole = MinimalRoleForAction[action];
-			if (Type.isUndefined(minimalRole))
-			{
-				return true;
-			}
-
-			return this.#checkMinimalRole(minimalRole, this.dialogData.role);
-		}
-
-		/**
-		 * @param {string} action
-		 * @return {boolean}
-		 */
-		#canByChatType(action)
-		{
-			const effectiveAction = this.#remapKickAndLeaveAction(action);
-			const rolesByChatType = this.getDefaultRolesByChatType();
-			const minimalRole = rolesByChatType?.[effectiveAction];
-			if (Type.isUndefined(minimalRole))
-			{
-				return true;
-			}
-
-			return this.getRightByLowRole(minimalRole);
-		}
-
-		/**
-		 * @param {string} action
-		 * @return {boolean}
-		 */
-		#canByChatSettings(action)
-		{
-			if (this.dialogData.type === DialogType.user)
-			{
-				return true;
-			}
-
-			const groupName = this.#getGroupByAction(action);
-			if (!groupName)
-			{
-				return true;
-			}
-
-			const minimalRole = this.dialogData.permissions?.[groupName] || UserRole.member;
-
-			return this.#checkMinimalRole(minimalRole, this.dialogData.role);
-		}
-
-		/**
-		 * @param {string} action
-		 * @return {?string} actionGroup key (camelCase) or null if action is not in any group
-		 */
-		#getGroupByAction(action)
-		{
-			const actionGroups = this.getChatPermissions()?.actionGroups;
-			if (!actionGroups)
-			{
-				return null;
-			}
-
-			const entry = Object.entries(actionGroups).find(([, actions]) => actions.includes(action));
-
-			return entry ? entry[0] : null;
-		}
-
-		/**
-		 * @param {string} action
-		 * @return {string} effective action after kick → leave / leave → leaveOwner remap
-		 */
-		#remapKickAndLeaveAction(action)
-		{
-			if (action === DialogActionType.kick)
-			{
-				return DialogActionType.leave;
-			}
-
-			if (action === DialogActionType.leave && this.isOwner())
-			{
-				return DialogActionType.leaveOwner;
-			}
-
-			return action;
 		}
 
 		/**
@@ -324,17 +175,17 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 		 */
 		canChangeOwner(dialogData)
 		{
-			return this.canPerformActionByRole(DialogActionType.changeOwner, dialogData);
-		}
+			if (!this.setDialogData(dialogData))
+			{
+				return false;
+			}
 
-		/**
-		 * @desc Check is can change managers (admins) for chat
-		 * @param {DialoguesModelState|string} dialogData
-		 * @return {boolean}
-		 */
-		canChangeManagers(dialogData)
-		{
-			return this.canPerformActionByRole(DialogActionType.changeManagers, dialogData);
+			if (this.dialogData.permissions)
+			{
+				return this.canChangeOwnerByTypeChat();
+			}
+
+			return false;
 		}
 
 		/**
@@ -352,10 +203,22 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 		 * @desc Check is can remove participant by role type chat
 		 * @return {boolean}
 		 */
-		canRemoveByChatType()
+		canRemoveByTypeChat()
 		{
 			const rolesByChatType = this.getDefaultRolesByChatType();
 			const installedMinimalRole = rolesByChatType[DialogActionType.kick];
+
+			return this.getRightByLowRole(installedMinimalRole);
+		}
+
+		/**
+		 * @desc Check is can change owner by role type chat
+		 * @return {boolean}
+		 */
+		canChangeOwnerByTypeChat()
+		{
+			const rolesByChatType = this.getDefaultRolesByChatType();
+			const installedMinimalRole = rolesByChatType[DialogActionType.changeOwner];
 
 			return this.getRightByLowRole(installedMinimalRole);
 		}
@@ -433,7 +296,7 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 
 			if (this.dialogData)
 			{
-				return this.canLeaveByChatType();
+				return this.canLeaveByTypeChat();
 			}
 
 			return false;
@@ -444,7 +307,7 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 		 * @return {boolean}
 		 * @private
 		 */
-		canLeaveByChatType()
+		canLeaveByTypeChat()
 		{
 			const rolesByChatType = this.getDefaultRolesByChatType();
 			let actionType = DialogActionType.leave;
@@ -673,15 +536,6 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 			}
 
 			if (
-				Feature.isVibecodeAppChatSendPermissionAvailable
-				&& this.dialogData.type === DialogType.vibecodeApp
-				&& !this.#canByChatType(DialogActionType.send)
-			)
-			{
-				return false;
-			}
-
-			if (
 				Type.isUndefined(this.dialogData.permissions)
 				|| Type.isUndefined(this.dialogData.permissions.manageMessages)
 			)
@@ -757,12 +611,7 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 			return this.getRightByLowRole(installedMinimalRole);
 		}
 
-		/**
-		 * @desc Check is can delete own messages (including unread ones)
-		 * @param {DialoguesModelState|string} dialogData
-		 * @return {boolean}
-		 */
-		canDeleteOwnMessage(dialogData)
+		canDeleteChat(dialogData)
 		{
 			if (!this.setDialogData(dialogData))
 			{
@@ -770,19 +619,9 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 			}
 
 			const rolesByChatType = this.getDefaultRolesByChatType();
-			const installedMinimalRole = rolesByChatType[DialogActionType.deleteOwnMessage];
-
-			if (Type.isUndefined(installedMinimalRole))
-			{
-				return true;
-			}
+			const installedMinimalRole = rolesByChatType[DialogActionType.delete];
 
 			return this.getRightByLowRole(installedMinimalRole);
-		}
-
-		canDeleteChat(dialogData)
-		{
-			return this.canPerformActionByRole(DialogActionType.delete, dialogData);
 		}
 
 		/**
@@ -804,7 +643,7 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 		 * @param {DialoguesModelState|string} dialogData
 		 * @return {boolean}
 		 */
-		canMute(dialogData)
+		сanMute(dialogData)
 		{
 			if (!this.setDialogData(dialogData))
 			{

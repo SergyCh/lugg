@@ -14,7 +14,7 @@ class ConcatState extends BaseState
 	{
 		if ($value !== null)
 		{
-			$this->state[(string)$id] = $value;
+			$this->state[$id] = $value;
 		}
 	}
 	public function output()

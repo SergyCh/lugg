@@ -202,7 +202,7 @@ class ViolationForm extends BaseForm
 				->configureMin(1)
 			,
 			(new Filter\Validator\RegularExpressionValidator('entityCode'))
-				->configurePattern('#^(?:U|DR)[1-9][0-9]*$#')
+				->configurePattern("#[UD]{1}[R]{0,1}[1-9]+#")
 			,
 			(new Filter\Validator\StringValidator(
 				'maxExactStartFormatted',

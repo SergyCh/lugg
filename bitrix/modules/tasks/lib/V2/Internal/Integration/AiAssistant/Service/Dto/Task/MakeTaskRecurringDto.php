@@ -72,8 +72,6 @@ class MakeTaskRecurringDto
 
 	public static function fromArray(array $props): self
 	{
-		$userId = static::mapInteger($props, 'userId');
-
 		return new static(
 			taskId: static::mapInteger($props, 'taskId'),
 			workdayOnly: static::mapBool($props, 'workdayOnly') ?? false,
@@ -95,9 +93,9 @@ class MakeTaskRecurringDto
 			yearlyWeekDay: static::mapInteger($props, 'yearlyWeekDay') ?? 0,
 			yearlyMonth2: static::mapInteger($props, 'yearlyMonth2') ?? 0,
 			time: static::mapString($props, 'time') ?? ReplicateParams::DEFAULT_TIME,
-			startDate: static::mapFormattedDateTime($props, 'startDate', $userId),
+			startDate: static::mapFormattedDateTime($props, 'startDate'),
 			repeatTill: static::mapBackedEnum($props, 'repeatTill', RepeatTill::class) ?? RepeatTill::ENDLESS,
-			endDate: static::mapFormattedDateTime($props, 'endDate', $userId),
+			endDate: static::mapFormattedDateTime($props, 'endDate'),
 			times: static::mapInteger($props, 'times') ?? 0,
 		);
 	}

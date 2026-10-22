@@ -1,0 +1,20 @@
+<?php
+$MESS["CRM_FORM_INTEGRATION_JS_FIELD_MAP"] = "เลือกฟิลด์ CRM เพื่อบันทึกข้อมูลที่ส่งไป";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM"] = "แบบฟอร์ม";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_CHOOSE"] = "เลือกแบบฟอร์มที่ข้อมูลที่ส่งจะได้รับการบันทึกไว้ใน CRM";
+$MESS["CRM_FORM_INTEGRATION_JS_FORM_EMPTY"] = "ไม่มีแบบฟอร์ม สร้างแบบฟอร์ม ในบัญชี %name% ของคุณ";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_BTN"] = "เชื่อมต่อ";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_DESC"] = "รับแบบฟอร์มที่ส่งมาตรงไปยัง CRM ของคุณ";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGIN_TITLE"] = "เชื่อมต่อแบบฟอร์มจาก %providerName%!";
+$MESS["CRM_FORM_INTEGRATION_JS_LOGOUT_BTN"] = "ตัดการเชื่อมต่อ";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION"] = "การผสานรวมใหม่กับ %providerName% พร้อมใช้งานแล้ว!";
+$MESS["CRM_FORM_INTEGRATION_JS_NEW_INTEGRATION_BTN"] = "เปิดเวอร์ชันใหม่";
+$MESS["CRM_FORM_INTEGRATION_JS_NOT_SELECTED"] = "ไม่ได้เลือก";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CHOOSE"] = "เลือกหน้าเพื่อไปยังแบบฟอร์ม";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_BTN"] = "เชื่อมต่อ";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_CONNECT_INFO"] = "เชื่อมต่อกลุ่มเพื่อดูแบบฟอร์ม";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_DISCONNECT_BTN"] = "ตัดการเชื่อมต่อกลุ่ม";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_EMPTY"] = "ไม่มีหน้าเว็บ สร้างหน้าเว็บและแบบฟอร์ม ในบัญชี %providerName% ของคุณ";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_FACEBOOK"] = "หน้า";
+$MESS["CRM_FORM_INTEGRATION_JS_PAGE_VKONTAKTE"] = "กลุ่ม";
+$MESS["CRM_FORM_INTEGRATION_JS_PROVIDER_FACEBOOK"] = "Facebook";

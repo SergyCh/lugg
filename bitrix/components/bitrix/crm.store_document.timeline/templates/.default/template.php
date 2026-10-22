@@ -5,7 +5,7 @@ if(!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true)
 }
 
 global $APPLICATION;
-\Bitrix\Main\UI\Extension::load('crm.dialog');
+\Bitrix\Main\Page\Asset::getInstance()->addJs('/bitrix/js/crm/dialog.js');
 ?>
 <script>
 	BX.ready(

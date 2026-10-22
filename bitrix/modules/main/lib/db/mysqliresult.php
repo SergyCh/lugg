@@ -4,7 +4,7 @@ namespace Bitrix\Main\DB;
 
 class MysqliResult extends Result
 {
-	/** @var \mysqli_result|bool */
+	/** @var \mysqli_result */
 	protected $resource;
 
 	/** @var \Bitrix\Main\ORM\Fields\ScalarField[]  */
@@ -27,12 +27,7 @@ class MysqliResult extends Result
 	 */
 	public function getSelectedRowsCount()
 	{
-		if (is_object($this->resource))
-		{
-			return (int)$this->resource->num_rows;
-		}
-
-		return 0;
+		return $this->resource->num_rows;
 	}
 
 	/**
@@ -42,12 +37,7 @@ class MysqliResult extends Result
 	 */
 	public function getFieldsCount(): int
 	{
-		if (is_object($this->resource))
-		{
-			return (int)$this->resource->field_count;
-		}
-
-		return 0;
+		return (int) $this->resource->field_count;
 	}
 
 	/**

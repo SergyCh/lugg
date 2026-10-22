@@ -16,7 +16,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 	const { voteModel } = require('im/messenger/model/messages/vote/model');
 	const { pinModel } = require('im/messenger/model/messages/pin/model');
 	const { playbackModel } = require('im/messenger/model/messages/playback/model');
-	const { blockModel } = require('im/messenger/model/messages/block/model');
+	const { builderModel } = require('im/messenger/model/messages/builder/model');
 	const { validate } = require('im/messenger/model/messages/validator');
 
 	const { LoggerManager } = require('im/messenger/lib/logger');
@@ -39,7 +39,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 			pinModel,
 			voteModel,
 			playbackModel,
-			blockModel,
+			builderModel,
 		},
 		getters: {
 			/**
@@ -57,7 +57,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 						...state.collection[messageId],
 						reactions: rootGetters['messagesModel/reactionsModel/getByMessageId'](messageId),
 						vote: rootGetters['messagesModel/voteModel/getByMessageId'](messageId),
-						block: rootGetters['messagesModel/blockModel/getByMessageId'](messageId),
+						builder: rootGetters['messagesModel/builderModel/getByMessageId'](messageId),
 					};
 				}).sort((a, b) => sortCollection(a, b));
 			},
@@ -81,7 +81,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					...message,
 					reactions: rootGetters['messagesModel/reactionsModel/getByMessageId'](messageId),
 					vote: rootGetters['messagesModel/voteModel/getByMessageId'](messageId),
-					block: rootGetters['messagesModel/blockModel/getByMessageId'](messageId),
+					builder: rootGetters['messagesModel/builderModel/getByMessageId'](messageId),
 				};
 			},
 
@@ -104,7 +104,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 						const fullMessageData = {
 							...message,
 							reactions: rootGetters['messagesModel/reactionsModel/getByMessageId'](id),
-							block: rootGetters['messagesModel/blockModel/getByMessageId'](id),
+							builder: rootGetters['messagesModel/builderModel/getByMessageId'](id),
 						};
 
 						messageCollection.push(fullMessageData);
@@ -130,7 +130,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					return {
 						...message,
 						reactions: rootGetters['messagesModel/reactionsModel/getByMessageId'](messageId),
-						block: rootGetters['messagesModel/blockModel/getByMessageId'](messageId),
+						builder: rootGetters['messagesModel/builderModel/getByMessageId'](messageId),
 					};
 				}
 
@@ -465,7 +465,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					return;
 				}
 
-				await store.dispatch('blockModel/setList', {
+				await store.dispatch('builderModel/setList', {
 					messages,
 					actionName,
 				});
@@ -522,7 +522,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					messages = [messages];
 				}
 
-				await store.dispatch('blockModel/setList', {
+				await store.dispatch('builderModel/setList', {
 					messages,
 					actionName: 'setFromLocalDatabase',
 				});
@@ -563,7 +563,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					return;
 				}
 
-				await store.dispatch('blockModel/setList', {
+				await store.dispatch('builderModel/setList', {
 					messages: payload,
 					actionName: 'setFromPush',
 				});
@@ -612,7 +612,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					return;
 				}
 
-				await store.dispatch('blockModel/setList', {
+				await store.dispatch('builderModel/setList', {
 					messages,
 					actionName: 'store',
 				});
@@ -641,7 +641,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					return;
 				}
 
-				await store.dispatch('blockModel/setList', {
+				await store.dispatch('builderModel/setList', {
 					messages,
 					actionName: 'storeToLocalDatabase',
 				});
@@ -667,7 +667,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 				waiter.addMutation('setChatCollection');
 				const handlersComplete = waiter.waitComplete();
 
-				await store.dispatch('blockModel/setList', {
+				await store.dispatch('builderModel/setList', {
 					messages: [payload],
 					actionName,
 				});
@@ -727,7 +727,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 				waiter.addMutation('setChatCollection');
 				const handlersComplete = waiter.waitComplete();
 
-				await store.dispatch('blockModel/setList', {
+				await store.dispatch('builderModel/setList', {
 					messages: payload.messageList,
 					actionName,
 				});
@@ -802,24 +802,16 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					return;
 				}
 
-				// fallback on builder: legacy format or SQLite data
-				const blockData = payload.fields?.block ?? payload.fields?.builder;
-				if (blockData?.elements || blockData?.blocks)
+				if (payload.fields?.builder?.blocks)
 				{
-					await store.dispatch('blockModel/set', {
+					await store.dispatch('builderModel/set', {
 						messageId: id,
-						block: blockData,
+						builder: payload.fields.builder,
 						actionName: 'updateWithId',
 					});
 				}
 
 				const fields = validate(payload.fields);
-
-				const isIdChanged = fields.id && fields.id !== id;
-				if (isIdChanged && store.getters['blockModel/getByMessageId'](id))
-				{
-					await store.dispatch('blockModel/updateWithId', { oldId: id, newId: fields.id });
-				}
 
 				if (
 					fields.params?.componentId === MessageComponent.vote
@@ -851,8 +843,8 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 				});
 			},
 
-			/** @function messagesModel/updateBlockText */
-			updateBlockText: (store, { id, text }) => {
+			/** @function messagesModel/updateBuilderText */
+			updateBuilderText: (store, { id, text }) => {
 				const storedMessage = store.state.collection[id];
 				if (!storedMessage || storedMessage.text === text)
 				{
@@ -867,7 +859,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 				store.dispatch('pinModel/updateMessage', updateMessageData);
 
 				store.commit('update', {
-					actionName: 'updateBlockState',
+					actionName: 'updateBuilderState',
 					data: updateMessageData,
 				});
 			},
@@ -879,13 +871,11 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					return;
 				}
 
-				// fallback on builder: legacy format or SQLite data
-				const blockUpdateData = fields?.block ?? fields?.builder;
-				if (blockUpdateData?.elements || blockUpdateData?.blocks)
+				if (fields?.builder?.blocks)
 				{
-					await store.dispatch('blockModel/set', {
+					await store.dispatch('builderModel/set', {
 						messageId: id,
-						block: blockUpdateData,
+						builder: fields.builder,
 						actionName: 'update',
 					});
 				}
@@ -1008,7 +998,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					return false;
 				}
 
-				await store.dispatch('blockModel/setList', {
+				await store.dispatch('builderModel/setList', {
 					messages: filteredMessageList,
 					actionName,
 				});
@@ -1102,7 +1092,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 			deleteByChatId: (store, payload) => {
 				const chatId = parseInt(payload.chatId, 10);
 				store.dispatch('pinModel/deleteMessagesByChatId', { chatId });
-				store.dispatch('blockModel/deleteByChatId', { chatId });
+				store.dispatch('builderModel/deleteByChatId', { chatId });
 
 				store.commit('deleteByChatId', {
 					actionName: 'deleteByChatId',
@@ -1149,7 +1139,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					},
 				});
 
-				await store.dispatch('blockModel/deleteByIdList', { idList });
+				await store.dispatch('builderModel/deleteByIdList', { idList });
 
 				if (!isEmpty(filesGroupedByChatId))
 				{
@@ -1164,7 +1154,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 				const { id } = payload;
 
 				store.dispatch('pinModel/deleteMessage', { id });
-				store.dispatch('blockModel/delete', { messageId: id });
+				store.dispatch('builderModel/delete', { messageId: id });
 
 				if (store.getters.isUploadingMessage(id))
 				{
@@ -1203,7 +1193,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 			},
 
 			/** @function messagesModel/readMessages */
-			readMessages: (store, { chatId, messageIds, exact = false }) => {
+			readMessages: (store, { chatId, messageIds }) => {
 				if (!store.state.chatCollection[chatId])
 				{
 					return 0;
@@ -1234,10 +1224,6 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 				});
 				/** @type {Set<number>} */
 				const uniqueMessageIdsToView = new Set(messageIdsToView);
-				// exact (Feed->IM exact read): clear unread for EXACTLY the given messages,
-				// no sweep up to max(ID) — other unread (including human messages) stays untouched.
-				// Without the flag — prior behavior (range up to max), graceful degradation for old backend.
-				const exactIds = exact ? new Set(messageIds) : null;
 				const uniqueMessageIdsToRead = new Set();
 				chatMessages.forEach((chatMessage) => {
 					if (!chatMessage.unread)
@@ -1245,10 +1231,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 						return;
 					}
 
-					const shouldRead = exact
-						? exactIds.has(chatMessage.id)
-						: chatMessage.id <= maxMessageId;
-					if (shouldRead)
+					if (chatMessage.id <= maxMessageId)
 					{
 						messagesToReadCount++;
 						uniqueMessageIdsToRead.add(chatMessage.id);
@@ -1474,25 +1457,15 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 			},
 
 			/** @function messagesModel/disableKeyboardByMessageId */
-			disableKeyboardByMessageId: (store, { id, buttonId }) => {
+			disableKeyboardByMessageId: (store, messageId) => {
 				/** @type {MessagesModelState} */
-				const message = store.state.collection[id];
+				const message = store.state.collection[messageId];
 				if (!message)
 				{
 					return;
 				}
 
-				const isClicked = (button) => (
-					button.command === buttonId.command
-					&& button.commandParams === buttonId.commandParams
-				);
-
 				const keyboard = message.keyboard.map((button) => {
-					if (button.block === false && !isClicked(button))
-					{
-						return button;
-					}
-
 					button.disabled = true;
 
 					return button;
@@ -1501,7 +1474,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 				store.commit('update', {
 					actionName: 'disableKeyboardByMessageId',
 					data: {
-						id,
+						id: messageId,
 						fields: {
 							keyboard,
 						},
@@ -1517,7 +1490,7 @@ jn.define('im/messenger/model/messages/model', (require, exports, module) => {
 					return;
 				}
 
-				await store.dispatch('blockModel/deleteByChatId', { chatId });
+				await store.dispatch('builderModel/deleteByChatId', { chatId });
 
 				store.commit('clearCollection', {
 					actionName: 'clearChatCollection',

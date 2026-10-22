@@ -1,8 +1,0 @@
-<?php
-$MESS["DISK_FILE_PICKER_FILE_WITHOUT_NAME"] = "Файл без назви";
-$MESS["DISK_FILE_PICKER_FOLDER_WITHOUT_NAME"] = "Папка без назви";
-$MESS["DISK_FILE_PICKER_STORAGE_COLLAB"] = "Спільний диск";
-$MESS["DISK_FILE_PICKER_STORAGE_COMMON"] = "Загальний диск";
-$MESS["DISK_FILE_PICKER_STORAGE_GROUP"] = "Диск робочої групи";
-$MESS["DISK_FILE_PICKER_STORAGE_PROJECT"] = "Спільний диск";
-$MESS["DISK_FILE_PICKER_STORAGE_USER"] = "Мій диск";

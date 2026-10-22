@@ -1,36 +1,29 @@
-import { Type } from 'main.core';
-
 import { Core } from 'im.v2.application.core';
-import { RecentType, RestMethod, type RecentTypeItem, ParentChatScope, type ParentChatIdType } from 'im.v2.const';
+import { RecentType, RestMethod, type RecentTypeItem } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
 import { Logger } from 'im.v2.lib.logger';
 import { runAction } from 'im.v2.lib.rest';
 import { UserManager } from 'im.v2.lib.user';
-import {
-	type RawChat,
-	type RawMessage,
-	type RawRecentItem,
-	type RawStickerMessage,
-} from 'im.v2.provider.service.types';
+import { type RawChat, type RawMessage, type RawRecentItem } from 'im.v2.provider.service.types';
 
-import {
-	type BaseRecentQueryParams,
-	type BaseRecentFilterParams,
-	type RecentRestResult,
-	type RecentFirstPageRestResult,
-} from './types/base-recent-types';
+import { type BaseRecentQueryParams, type BaseRecentFilterParams, type RecentRestResult } from './types/base-recent-types';
+
+export const ParentChatScope = {
+	all: null,
+	topLevel: 0,
+};
 
 export class BaseRecentService
 {
 	#unreadMode: boolean = false;
-	#parentChatId: ParentChatIdType = 0;
+	#parentChatId: ?number = 0;
 	#itemsPerPage: number = 50;
 	#isLoading: boolean = false;
 	#pagesLoaded: number = 0;
 	#hasMoreItemsToLoad: boolean = true;
-	#lastMessageDate: string = '';
+	#lastMessageDate: number = 0;
 
-	constructor(params: { unreadMode: boolean, parentChatId: ParentChatIdType } = {})
+	constructor(params: { unreadMode: boolean, parentChatId: ?number } = {})
 	{
 		const { unreadMode = false, parentChatId = ParentChatScope.topLevel } = params;
 
@@ -67,13 +60,8 @@ export class BaseRecentService
 		return this.#itemsPerPage;
 	}
 
-	getRestMethodName(firstPage: boolean): string
+	getRestMethodName(): string
 	{
-		if (firstPage)
-		{
-			return RestMethod.imV2RecentLoad;
-		}
-
 		return RestMethod.imV2RecentTail;
 	}
 
@@ -82,38 +70,20 @@ export class BaseRecentService
 		return RecentType.default;
 	}
 
-	getUnreadMode(): boolean
+	saveRecentItems(recentItems: RawRecentItem[]): Promise
 	{
-		return this.#unreadMode;
-	}
-
-	getParentChatId(): ?number
-	{
-		return this.#parentChatId;
-	}
-
-	saveRecentItems(restResult: RecentRestResult): Promise
-	{
-		const { recentItems } = restResult;
-
 		const setPayload = {
 			type: this.getRecentType(),
 			items: recentItems,
-			unread: this.getUnreadMode(),
+			unread: this.#unreadMode,
 		};
 
-		if (this.getParentChatId() !== null)
+		if (this.#parentChatId !== null)
 		{
-			setPayload.parentChatId = this.getParentChatId();
+			setPayload.parentChatId = this.#parentChatId;
 		}
 
 		return Core.getStore().dispatch('recent/setCollection', setPayload);
-	}
-
-	saveFirstPageData(restResult: RecentFirstPageRestResult): Promise
-	{
-		// The base class does nothing here
-		return Promise.resolve();
 	}
 
 	getQueryParams(firstPage: boolean = false): BaseRecentQueryParams
@@ -127,61 +97,46 @@ export class BaseRecentService
 	getRequestFilter(firstPage: boolean = false): BaseRecentFilterParams
 	{
 		return {
-			lastMessageDate: firstPage ? null : this.getLastMessageDate(),
+			lastMessageDate: firstPage ? null : this.#lastMessageDate,
 			recentSection: this.getRecentType(),
-			parentId: this.getParentChatId(),
-			unread: this.getUnreadMode(),
+			parentId: this.#parentChatId,
+			unread: this.#unreadMode,
 		};
 	}
 
-	getLastMessageDate(): string
+	handlePaginationField(result: RecentRestResult): void
 	{
-		return this.#lastMessageDate;
+		this.#lastMessageDate = this.#getLastMessageDate(result);
 	}
 
-	handlePaginationField(result: RecentRestResult)
-	{
-		this.#setLastMessageDate(result);
-	}
-
-	onAfterRequest(firstPage: boolean)
+	onAfterRequest(firstPage: boolean): void
 	{
 		// The base class does nothing here
 	}
 
 	async #requestItems({ firstPage = false } = {}): Promise
 	{
-		try
-		{
-			const queryParams = {
-				data: this.getQueryParams(firstPage),
-			};
+		const queryParams = {
+			data: this.getQueryParams(firstPage),
+		};
 
-			const result: RecentRestResult = await runAction(this.getRestMethodName(firstPage), queryParams)
-				.catch(([error]) => {
-					console.error('BaseRecentList: page request error', error);
-					throw error;
-				});
+		const result: RecentRestResult = await runAction(this.getRestMethodName(), queryParams)
+			.catch(([error]) => {
+				console.error('BaseRecentList: page request error', error);
+				throw error;
+			});
 
-			this.#pagesLoaded++;
-			Logger.warn(`BaseRecentList: ${firstPage ? 'First' : this.#pagesLoaded} page request result`, result);
-			const { hasNextPage } = result;
-			this.handlePaginationField(result);
-			this.#hasMoreItemsToLoad = hasNextPage;
+		this.#pagesLoaded++;
+		Logger.warn(`BaseRecentList: ${firstPage ? 'First' : this.#pagesLoaded} page request result`, result);
+		const { hasNextPage } = result;
+		this.handlePaginationField(result);
+		this.#hasMoreItemsToLoad = hasNextPage;
 
-			this.onAfterRequest(firstPage);
+		this.#isLoading = false;
 
-			if (firstPage)
-			{
-				await this.saveFirstPageData(result);
-			}
+		this.onAfterRequest(firstPage);
 
-			return this.#updateModels(result, firstPage);
-		}
-		finally
-		{
-			this.#isLoading = false;
-		}
+		return this.#updateModels(result);
 	}
 
 	#updateModels(restResult: RecentRestResult): Promise
@@ -195,10 +150,7 @@ export class BaseRecentService
 		const autoDeletePromise = Core.getStore().dispatch('chats/autoDelete/set', messagesAutoDeleteConfigs);
 		const messagesPromise = Core.getStore().dispatch('messages/store', messages);
 		const filesPromise = Core.getStore().dispatch('files/set', files);
-		const recentPromise = this.saveRecentItems(restResult);
-		// sticker messages have no text, recent preview detects them through the stickers model
-		const stickerMessages = this.#getStickerMessages(messages);
-		const stickersPromise = Core.getStore().dispatch('stickers/messages/set', stickerMessages);
+		const recentPromise = this.saveRecentItems(recentItems);
 
 		const copilotManager = new CopilotManager();
 		const copilotPromise = copilotManager.handleRecentListResponse(copilot);
@@ -211,32 +163,7 @@ export class BaseRecentService
 			recentPromise,
 			autoDeletePromise,
 			copilotPromise,
-			stickersPromise,
 		]);
-	}
-
-	#getStickerMessages(messages: RawMessage[]): RawStickerMessage[]
-	{
-		const stickerMessages = [];
-		if (!messages)
-		{
-			return stickerMessages;
-		}
-
-		messages.forEach((message: RawMessage) => {
-			const stickerParams = message.params?.STICKER_PARAMS;
-			if (!Type.isPlainObject(stickerParams))
-			{
-				return;
-			}
-
-			stickerMessages.push({
-				messageId: message.id,
-				...stickerParams,
-			});
-		});
-
-		return stickerMessages;
 	}
 
 	#getChatsWithCounters(chats: RawChat[], recentItems: RawRecentItem[]): RawChat[]
@@ -258,38 +185,37 @@ export class BaseRecentService
 		return Object.values(chatMap);
 	}
 
-	#setLastMessageDate(restResult: RecentRestResult)
+	#getLastMessageDate(restResult: RecentRestResult): string
 	{
-		const { messages, recentItems, sectionMeta } = restResult;
-		const fixedChatIds = sectionMeta ? sectionMeta.fixedChatIds : [];
-		const messagesById: Map<number, RawMessage> = new Map(
-			messages.map((message) => [message.id, message]),
-		);
+		const messages = this.#filterPinnedItemsMessages(restResult);
+		if (messages.length === 0)
+		{
+			return '';
+		}
 
-		// Cursor uses each row's own message (always in its own chat), not the preview (may be a foreign chat).
-		let lastMessageDate = '';
-		recentItems.forEach((recentItem: RawRecentItem) => {
-			const isPinnedItem = recentItem.pinned === true;
-			const isFixedItem = fixedChatIds.includes(recentItem.chatId);
-			if (isPinnedItem || isFixedItem)
+		// comparing strings in atom format works correctly because the format is lexically sortable
+		let firstMessageDate = messages[0].date;
+		messages.forEach((message) => {
+			if (message.date < firstMessageDate)
 			{
-				return;
-			}
-
-			const ownMessageId = recentItem.ownMessageId || recentItem.messageId;
-			const message = messagesById.get(ownMessageId);
-			if (!message)
-			{
-				return;
-			}
-
-			// comparing strings in atom format works correctly because the format is lexically sortable
-			if (lastMessageDate === '' || message.date < lastMessageDate)
-			{
-				lastMessageDate = message.date;
+				firstMessageDate = message.date;
 			}
 		});
 
-		this.#lastMessageDate = lastMessageDate;
+		return firstMessageDate;
+	}
+
+	#filterPinnedItemsMessages(restResult: RecentRestResult): RawMessage[]
+	{
+		const { messages, recentItems } = restResult;
+
+		return messages.filter((message) => {
+			const chatId = message.chat_id;
+			const recentItem: RawRecentItem = recentItems.find((item) => {
+				return item.chatId === chatId;
+			});
+
+			return recentItem.pinned === false;
+		});
 	}
 }

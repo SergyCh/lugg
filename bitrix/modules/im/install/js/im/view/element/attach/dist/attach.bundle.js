@@ -760,5 +760,5 @@
 	`
 	});
 
-})(window, BX, BX.Messenger.Model, BX.Messenger.Lib);
+})(BX, BX, BX.Messenger.Model, BX.Messenger.Lib);
 //# sourceMappingURL=attach.bundle.js.map

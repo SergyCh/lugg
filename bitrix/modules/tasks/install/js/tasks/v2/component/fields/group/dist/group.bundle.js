@@ -3,226 +3,146 @@ this.BX = this.BX || {};
 this.BX.Tasks = this.BX.Tasks || {};
 this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
-(function (exports, ui_iconSet_api_vue, ui_iconSet_outline, tasks_v2_const, tasks_v2_component_elements_hint, tasks_v2_component_elements_hoverPill, tasks_v2_component_elements_fieldAdd, tasks_v2_lib_showLimit, tasks_v2_provider_service_taskService, main_core, tasks_v2_core, ui_a11y, ui_vue3_components_button, ui_vue3_components_popup, tasks_v2_provider_service_groupService, tasks_v2_provider_service_userService, main_core_events, ui_notificationManager, im_public, tasks_v2_lib_entitySelectorDialog, ui_system_menu_vue, ui_system_skeleton_vue, ui_iconSet_api_core, ui_iconSet_crm, tasks_v2_lib_color, tasks_v2_lib_scrumManager, ui_system_typography_vue, ui_system_chip_vue, tasks_v2_lib_fieldHighlighter, tasks_v2_lib_analytics) {
+(function (exports,tasks_v2_component_elements_hoverPill,tasks_v2_component_elements_fieldAdd,ui_vue3_components_popup,ui_vue3_components_button,tasks_v2_provider_service_userService,ui_notificationManager,ui_system_menu_vue,ui_iconSet_api_core,ui_iconSet_crm,tasks_v2_lib_scrumManager,tasks_v2_lib_color,tasks_v2_core,tasks_v2_lib_entitySelectorDialog,ui_system_typography_vue,ui_system_skeleton_vue,main_core,ui_system_chip_vue,ui_iconSet_api_vue,ui_iconSet_outline,tasks_v2_const,tasks_v2_component_elements_hint,tasks_v2_lib_fieldHighlighter,tasks_v2_lib_showLimit,tasks_v2_lib_analytics,tasks_v2_provider_service_groupService,tasks_v2_provider_service_taskService) {
 	'use strict';
 
 	const groupMeta = Object.freeze({
-		id: tasks_v2_const.TaskField.Group,
-		title: main_core.Loc.getMessage('TASKS_V2_GROUP_TITLE'),
-		stageTitle: main_core.Loc.getMessage('TASKS_V2_GROUP_STAGE_TITLE'),
-		epicTitle: main_core.Loc.getMessage('TASKS_V2_GROUP_EPIC_TITLE'),
-		storyPointsTitle: main_core.Loc.getMessage('TASKS_V2_GROUP_STORY_POINTS_TITLE'),
-		getTitle: groupId => {
-			const group = tasks_v2_core.Core.getStore().getters[`${tasks_v2_const.Model.Groups}/getById`](groupId);
-			const collabTitle = tasks_v2_core.Core.getParams().features.isNewProjectsOn ? main_core.Loc.getMessage('TASKS_V2_GROUP_TITLE') : main_core.Loc.getMessage('TASKS_V2_GROUP_TITLE_COLLAB');
-			return {
-				[tasks_v2_const.GroupType.Collab]: collabTitle,
-				[tasks_v2_const.GroupType.Scrum]: main_core.Loc.getMessage('TASKS_V2_GROUP_TITLE_SCRUM')
-			}[group?.type] ?? main_core.Loc.getMessage('TASKS_V2_GROUP_TITLE');
-		}
+	  id: tasks_v2_const.TaskField.Group,
+	  title: main_core.Loc.getMessage('TASKS_V2_GROUP_TITLE'),
+	  stageTitle: main_core.Loc.getMessage('TASKS_V2_GROUP_STAGE_TITLE'),
+	  epicTitle: main_core.Loc.getMessage('TASKS_V2_GROUP_EPIC_TITLE'),
+	  storyPointsTitle: main_core.Loc.getMessage('TASKS_V2_GROUP_STORY_POINTS_TITLE'),
+	  getTitle: groupId => {
+	    var _GroupType$Collab$Gro;
+	    const group = tasks_v2_core.Core.getStore().getters[`${tasks_v2_const.Model.Groups}/getById`](groupId);
+	    return (_GroupType$Collab$Gro = {
+	      [tasks_v2_const.GroupType.Collab]: main_core.Loc.getMessage('TASKS_V2_GROUP_TITLE_COLLAB'),
+	      [tasks_v2_const.GroupType.Scrum]: main_core.Loc.getMessage('TASKS_V2_GROUP_TITLE_SCRUM')
+	    }[group == null ? void 0 : group.type]) != null ? _GroupType$Collab$Gro : main_core.Loc.getMessage('TASKS_V2_GROUP_TITLE');
+	  }
 	});
 
 	const GroupPopup = {
-		components: {
-			Popup: ui_vue3_components_popup.Popup,
-			UiButton: ui_vue3_components_button.Button
-		},
-		inject: {
-			task: {}
-		},
-		props: {
-			getBindElement: {
-				type: Function,
-				required: true
-			}
-		},
-		emits: ['openGroup', 'close'],
-		setup() {
-			return {
-				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
-				ButtonSize: ui_vue3_components_button.ButtonSize
-			};
-		},
-		data() {
-			return {
-				isPopupShown: false,
-				/** @type GroupInfo */
-				groupInfo: {}
-			};
-		},
-		computed: {
-			group() {
-				return this.$store.getters[`${tasks_v2_const.Model.Groups}/getById`](this.task.groupId);
-			},
-			bindElement() {
-				return this.getBindElement();
-			},
-			options() {
-				return {
-					id: 'tasks-field-group-popup',
-					bindElement: this.bindElement,
-					padding: 24,
-					minWidth: 260,
-					maxWidth: 400,
-					offsetTop: 8,
-					closeByEsc: true,
-					targetContainer: document.body,
-					ariaLabel: this.group?.name || this.loc('TASKS_V2_GROUP_HIDDEN'),
-					focusTrap: {
-						initialFocus: false,
-						restoreFocus: false,
-						startBoundary: () => this.keyboardTrigger
-					}
-				};
-			},
-			groupOwnerUrl() {
-				return tasks_v2_provider_service_userService.userService.getUrl(this.groupInfo.ownerId);
-			},
-			groupMembersCountFormatted() {
-				return main_core.Loc.getMessagePlural('TASKS_V2_GROUP_COUNT_MEMBERS', this.groupInfo.numberOfMembers, {
-					'#COUNT#': this.groupInfo.numberOfMembers
-				});
-			},
-			groupAboutFormatted() {
-				const collabTitle = tasks_v2_core.Core.getParams().features.isNewProjectsOn ? this.loc('TASKS_V2_GROUP_ABOUT') : this.loc('TASKS_V2_GROUP_ABOUT_COLLAB');
-				return {
-					[tasks_v2_const.GroupType.Collab]: collabTitle,
-					[tasks_v2_const.GroupType.Scrum]: this.loc('TASKS_V2_GROUP_ABOUT_SCRUM')
-				}[this.group?.type] ?? this.loc('TASKS_V2_GROUP_ABOUT');
-			},
-			groupRestricted() {
-				return !this.group || Boolean(this.group.isRestrictedView);
-			}
-		},
-		mounted() {
-			main_core.Event.bind(this.bindElement, 'click', this.handleClick);
-			main_core.Event.bind(this.bindElement, 'mouseenter', this.handleMouseEnter);
-			main_core.Event.bind(this.bindElement, 'mouseleave', this.handleMouseLeave);
-			main_core.Event.bind(this.bindElement, 'focusin', this.handleMouseEnter);
-			main_core.Event.bind(this.bindElement, 'focusout', this.handleFocusOut);
-			main_core.Event.bind(this.bindElement, 'keydown', this.handleTriggerKeyDown);
-		},
-		beforeUnmount() {
-			this.clearTimeouts();
-			main_core.Event.unbind(this.bindElement, 'click', this.handleClick);
-			main_core.Event.unbind(this.bindElement, 'mouseenter', this.handleMouseEnter);
-			main_core.Event.unbind(this.bindElement, 'mouseleave', this.handleMouseLeave);
-			main_core.Event.unbind(this.bindElement, 'focusin', this.handleMouseEnter);
-			main_core.Event.unbind(this.bindElement, 'focusout', this.handleFocusOut);
-			main_core.Event.unbind(this.bindElement, 'keydown', this.handleTriggerKeyDown);
-			main_core.Event.unbind(document, 'mouseover', this.updateHoverElement);
-		},
-		methods: {
-			openGroup() {
-				if (this.groupRestricted) {
-					return;
-				}
-				this.closePopup();
-				this.$emit('openGroup');
-			},
-			handleClick() {
-				this.clearTimeouts();
-			},
-			handleMouseEnter() {
-				if (this.groupRestricted || this.isRestoringFocus) {
-					return;
-				}
-				this.groupInfoPromise = tasks_v2_provider_service_groupService.groupService.getGroupInfo(this.group.id);
-				this.clearTimeouts();
-				this.showTimeout = setTimeout(() => this.showPopup(), 400);
-			},
-			handleMouseLeave() {
-				main_core.Event.unbind(document, 'mouseover', this.updateHoverElement);
-				main_core.Event.bind(document, 'mouseover', this.updateHoverElement);
-				this.clearTimeouts();
-				this.closeTimeout = setTimeout(() => {
-					if (this.containsFocus()) {
-						return;
-					}
-					if (!this.$refs.container?.contains(this.hoverElement) && !this.bindElement.contains(this.hoverElement)) {
-						this.closePopup();
-					}
-				}, 100);
-			},
-			handleFocusOut() {
-				this.clearTimeouts();
-				this.closeTimeout = setTimeout(() => {
-					if (!this.containsFocus()) {
-						this.closePopup();
-					}
-				}, 100);
-			},
-			handleTriggerKeyDown(event) {
-				if (event.key !== 'Tab' || event.shiftKey || !this.isPopupShown) {
-					return;
-				}
-				if (ui_a11y.FocusNavigator.getNext(this.bindElement)) {
-					return;
-				}
-				const trigger = ui_a11y.FocusNavigator.getActiveElement();
-				if (!this.focusPopupContent()) {
-					return;
-				}
-				this.keyboardTrigger = trigger;
-				event.preventDefault();
-			},
-			focusPopupContent() {
-				const focusTrap = this.$refs.popup?.getPopupInstance?.()?.getFocusTrap?.();
-				return Boolean(focusTrap?.focusFirst());
-			},
-			containsFocus() {
-				const activeElement = ui_a11y.FocusNavigator.getActiveElement();
-				if (activeElement === null) {
-					return false;
-				}
-				return this.bindElement.contains(activeElement) || Boolean(this.$refs.popup?.contains(activeElement));
-			},
-			popupContainsFocus() {
-				const activeElement = ui_a11y.FocusNavigator.getActiveElement();
-				return activeElement !== null && Boolean(this.$refs.popup?.contains(activeElement));
-			},
-			updateHoverElement(event) {
-				this.hoverElement = event.target;
-			},
-			async showPopup() {
-				if (this.groupInfoPromise) {
-					this.groupInfo = await this.groupInfoPromise;
-				}
-				if (!this.group || Object.keys(this.groupInfo).length === 0) {
-					return;
-				}
-				this.clearTimeouts();
-				this.isPopupShown = true;
-				await this.$nextTick();
-				this.$refs.popup.adjustPosition();
-			},
-			closePopup() {
-				const trigger = this.popupContainsFocus() ? this.keyboardTrigger : null;
-				this.keyboardTrigger = null;
-				this.clearTimeouts();
-				this.isPopupShown = false;
-				main_core.Event.unbind(this.$refs.container, 'mouseleave', this.handleMouseLeave);
-				main_core.Event.unbind(document, 'mouseover', this.updateHoverElement);
-				void this.restoreTriggerFocus(trigger);
-			},
-			async restoreTriggerFocus(trigger) {
-				if (!trigger) {
-					return;
-				}
-				await this.$nextTick();
-				if (!document.body.contains(trigger)) {
-					return;
-				}
-				this.isRestoringFocus = true;
-				ui_a11y.FocusNavigator.restoreFocus(trigger);
-				this.isRestoringFocus = false;
-			},
-			clearTimeouts() {
-				clearTimeout(this.closeTimeout);
-				clearTimeout(this.showTimeout);
-			}
-		},
-		template: `
+	  components: {
+	    Popup: ui_vue3_components_popup.Popup,
+	    UiButton: ui_vue3_components_button.Button
+	  },
+	  inject: {
+	    task: {}
+	  },
+	  props: {
+	    getBindElement: {
+	      type: Function,
+	      required: true
+	    }
+	  },
+	  emits: ['close'],
+	  setup() {
+	    return {
+	      AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
+	      ButtonSize: ui_vue3_components_button.ButtonSize
+	    };
+	  },
+	  data() {
+	    return {
+	      isPopupShown: false,
+	      /** @type GroupInfo */
+	      groupInfo: {}
+	    };
+	  },
+	  computed: {
+	    group() {
+	      return this.$store.getters[`${tasks_v2_const.Model.Groups}/getById`](this.task.groupId);
+	    },
+	    bindElement() {
+	      return this.getBindElement();
+	    },
+	    options() {
+	      return {
+	        id: 'tasks-field-group-popup',
+	        bindElement: this.bindElement,
+	        padding: 24,
+	        minWidth: 260,
+	        maxWidth: 400,
+	        offsetTop: 8,
+	        targetContainer: document.body
+	      };
+	    },
+	    groupOwnerUrl() {
+	      return tasks_v2_provider_service_userService.userService.getUrl(this.groupInfo.ownerId);
+	    },
+	    groupMembersCountFormatted() {
+	      return main_core.Loc.getMessagePlural('TASKS_V2_GROUP_COUNT_MEMBERS', this.groupInfo.numberOfMembers, {
+	        '#COUNT#': this.groupInfo.numberOfMembers
+	      });
+	    },
+	    groupAboutFormatted() {
+	      var _GroupType$Collab$Gro, _this$group;
+	      return (_GroupType$Collab$Gro = {
+	        [tasks_v2_const.GroupType.Collab]: this.loc('TASKS_V2_GROUP_ABOUT_COLLAB'),
+	        [tasks_v2_const.GroupType.Scrum]: this.loc('TASKS_V2_GROUP_ABOUT_SCRUM')
+	      }[(_this$group = this.group) == null ? void 0 : _this$group.type]) != null ? _GroupType$Collab$Gro : this.loc('TASKS_V2_GROUP_ABOUT');
+	    }
+	  },
+	  mounted() {
+	    main_core.Event.bind(this.bindElement, 'click', this.handleClick);
+	    main_core.Event.bind(this.bindElement, 'mouseenter', this.handleMouseEnter);
+	    main_core.Event.bind(this.bindElement, 'mouseleave', this.handleMouseLeave);
+	  },
+	  methods: {
+	    async openGroup() {
+	      const href = await tasks_v2_provider_service_groupService.groupService.getUrl(this.group.id, this.group.type);
+	      BX.SidePanel.Instance.emulateAnchorClick(href);
+	    },
+	    handleClick() {
+	      this.clearTimeouts();
+	    },
+	    handleMouseEnter() {
+	      if (!this.group) {
+	        return;
+	      }
+	      this.groupInfoPromise = tasks_v2_provider_service_groupService.groupService.getGroupInfo(this.group.id);
+	      this.clearTimeouts();
+	      this.showTimeout = setTimeout(() => this.showPopup(), 400);
+	    },
+	    handleMouseLeave() {
+	      main_core.Event.unbind(document, 'mouseover', this.updateHoverElement);
+	      main_core.Event.bind(document, 'mouseover', this.updateHoverElement);
+	      this.clearTimeouts();
+	      this.closeTimeout = setTimeout(() => {
+	        var _this$$refs$container;
+	        if (!((_this$$refs$container = this.$refs.container) != null && _this$$refs$container.contains(this.hoverElement)) && !this.bindElement.contains(this.hoverElement)) {
+	          this.closePopup();
+	        }
+	      }, 100);
+	    },
+	    updateHoverElement(event) {
+	      this.hoverElement = event.target;
+	    },
+	    async showPopup() {
+	      if (this.groupInfoPromise) {
+	        this.groupInfo = await this.groupInfoPromise;
+	      }
+	      if (!this.group || Object.keys(this.groupInfo).length === 0) {
+	        return;
+	      }
+	      this.clearTimeouts();
+	      this.isPopupShown = true;
+	      await this.$nextTick();
+	      this.$refs.popup.adjustPosition();
+	    },
+	    closePopup() {
+	      this.clearTimeouts();
+	      this.isPopupShown = false;
+	      main_core.Event.unbind(this.$refs.container, 'mouseleave', this.handleMouseLeave);
+	      main_core.Event.unbind(document, 'mouseover', this.updateHoverElement);
+	    },
+	    clearTimeouts() {
+	      clearTimeout(this.closeTimeout);
+	      clearTimeout(this.showTimeout);
+	    }
+	  },
+	  template: `
 		<Popup v-if="isPopupShown" :options ref="popup" @close="closePopup">
 			<div class="tasks-field-group-popup" ref="container">
 				<div class="tasks-field-group-popup-header">
@@ -262,449 +182,363 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 	`
 	};
 
-	const groupDialog = new class {
-		#dialog;
-		#taskId;
-		#onClose;
-		show(params) {
-			this.#taskId = params.taskId;
-			this.#onClose = params.onClose;
-			this.#dialog ??= this.#createDialog();
-			this.#dialog.selectItemsByIds(this.#items);
-			this.#dialog.showTo(params.targetNode);
-		}
-		async openGroup(isAutonomous, group, taskId = 0) {
-			if (tasks_v2_core.Core.getParams().features.isNewProjectsOn && (im_public.Messenger.isEmbeddedMode() || im_public.Messenger.isMessengerSliderOpened()) && group.type !== tasks_v2_const.GroupType.Scrum) {
-				const closeEventName = isAutonomous ? tasks_v2_const.EventName.CardClosed : tasks_v2_const.EventName.FullCardClosed;
-				main_core_events.EventEmitter.subscribeOnce(closeEventName, () => {
-					im_public.Messenger.openCollab(`sg${group.id}`);
-				});
-				if (isAutonomous) {
-					main_core_events.EventEmitter.emit(`${tasks_v2_const.EventName.CloseCard}:${taskId}`);
-				} else {
-					main_core_events.EventEmitter.emit(tasks_v2_const.EventName.TryCloseFullCard, {
-						taskId
-					});
-				}
-			} else {
-				void this.#emulateAnchorClick(group);
-			}
-		}
-		async openProject(group) {
-			if (tasks_v2_core.Core.getParams().features.isNewProjectsOn && (im_public.Messenger.isEmbeddedMode() || im_public.Messenger.isMessengerSliderOpened()) && group.type !== tasks_v2_const.GroupType.Scrum) {
-				im_public.Messenger.openCollab(`sg${group.id}`);
-			} else {
-				void this.#emulateAnchorClick(group);
-			}
-		}
-		async #emulateAnchorClick(group) {
-			const href = await tasks_v2_provider_service_groupService.groupService.getUrl(group.id, group.type);
-			BX.SidePanel.Instance.emulateAnchorClick(href);
-		}
-		#createDialog() {
-			return new tasks_v2_lib_entitySelectorDialog.EntitySelectorDialog({
-				context: 'tasks-card',
-				multiple: false,
-				hideOnDeselect: true,
-				enableSearch: true,
-				entities: [{
-					id: tasks_v2_const.EntitySelectorEntity.Project
-				}],
-				preselectedItems: this.#items,
-				events: {
-					onLoad: this.#fillStore
-				},
-				popupOptions: {
-					events: {
-						onClose: this.#handleGroupSelect
-					}
-				}
-			});
-		}
-		#handleGroupSelect = async () => {
-			const onClose = this.#onClose;
-			this.#onClose = null;
-			if (!this.#dialog.isLoaded()) {
-				onClose?.();
-				return;
-			}
-			const groupId = await this.#fillStore();
-			if (this.#groupId === groupId) {
-				onClose?.();
-				return;
-			}
-			tasks_v2_provider_service_groupService.groupService.setHasScrumInfo(this.#taskId);
-			onClose?.(groupId);
-			tasks_v2_provider_service_taskService.taskService.setSilentErrorMode(true);
-			const result = await tasks_v2_provider_service_taskService.taskService.update(this.#taskId, {
-				groupId,
-				stageId: 0
-			});
-			tasks_v2_provider_service_taskService.taskService.setSilentErrorMode(false);
-			if (result[tasks_v2_const.Endpoint.TaskUpdate]?.length) {
-				const error = result[tasks_v2_const.Endpoint.TaskUpdate][0];
-				ui_notificationManager.Notifier.notifyViaBrowserProvider({
-					id: 'task-notify-update-group-error',
-					text: error?.message
-				});
-			}
-		};
-		#fillStore = async () => {
-			const item = this.#dialog.getSelectedItems()[0];
-			if (!item) {
-				return 0;
-			}
-			const group = {
-				id: item.getId(),
-				name: item.getTitle(),
-				image: item.getAvatar(),
-				type: item.getEntityType()
-			};
-			await tasks_v2_core.Core.getStore().dispatch(`${tasks_v2_const.Model.Groups}/insert`, group);
-			return group.id;
-		};
-		get #items() {
-			return this.#groupId ? [[tasks_v2_const.EntitySelectorEntity.Project, this.#groupId]] : [];
-		}
-		get #groupId() {
-			return tasks_v2_provider_service_taskService.taskService.getStoreTask(this.#taskId).groupId;
-		}
-	}();
+	var _dialog, _taskId, _onClose, _createDialog, _handleGroupSelect, _fillStore, _items, _groupId;
+	const groupDialog = new (_dialog = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("dialog"), _taskId = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("taskId"), _onClose = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("onClose"), _createDialog = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("createDialog"), _handleGroupSelect = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("handleGroupSelect"), _fillStore = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("fillStore"), _items = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("items"), _groupId = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("groupId"), class {
+	  constructor() {
+	    Object.defineProperty(this, _groupId, {
+	      get: _get_groupId,
+	      set: void 0
+	    });
+	    Object.defineProperty(this, _items, {
+	      get: _get_items,
+	      set: void 0
+	    });
+	    Object.defineProperty(this, _createDialog, {
+	      value: _createDialog2
+	    });
+	    Object.defineProperty(this, _dialog, {
+	      writable: true,
+	      value: void 0
+	    });
+	    Object.defineProperty(this, _taskId, {
+	      writable: true,
+	      value: void 0
+	    });
+	    Object.defineProperty(this, _onClose, {
+	      writable: true,
+	      value: void 0
+	    });
+	    Object.defineProperty(this, _handleGroupSelect, {
+	      writable: true,
+	      value: async () => {
+	        var _babelHelpers$classPr, _babelHelpers$classPr2, _result$Endpoint$Task;
+	        if (!babelHelpers.classPrivateFieldLooseBase(this, _dialog)[_dialog].isLoaded()) {
+	          return;
+	        }
+	        const groupId = await babelHelpers.classPrivateFieldLooseBase(this, _fillStore)[_fillStore]();
+	        if (babelHelpers.classPrivateFieldLooseBase(this, _groupId)[_groupId] === groupId) {
+	          return;
+	        }
+	        tasks_v2_provider_service_groupService.groupService.setHasScrumInfo(babelHelpers.classPrivateFieldLooseBase(this, _taskId)[_taskId]);
+	        (_babelHelpers$classPr = (_babelHelpers$classPr2 = babelHelpers.classPrivateFieldLooseBase(this, _onClose))[_onClose]) == null ? void 0 : _babelHelpers$classPr.call(_babelHelpers$classPr2, groupId);
+	        tasks_v2_provider_service_taskService.taskService.setSilentErrorMode(true);
+	        const result = await tasks_v2_provider_service_taskService.taskService.update(babelHelpers.classPrivateFieldLooseBase(this, _taskId)[_taskId], {
+	          groupId,
+	          stageId: 0
+	        });
+	        tasks_v2_provider_service_taskService.taskService.setSilentErrorMode(false);
+	        if ((_result$Endpoint$Task = result[tasks_v2_const.Endpoint.TaskUpdate]) != null && _result$Endpoint$Task.length) {
+	          const error = result[tasks_v2_const.Endpoint.TaskUpdate][0];
+	          ui_notificationManager.Notifier.notifyViaBrowserProvider({
+	            id: 'task-notify-update-group-error',
+	            text: error == null ? void 0 : error.message
+	          });
+	        }
+	      }
+	    });
+	    Object.defineProperty(this, _fillStore, {
+	      writable: true,
+	      value: async () => {
+	        const item = babelHelpers.classPrivateFieldLooseBase(this, _dialog)[_dialog].getSelectedItems()[0];
+	        if (!item) {
+	          return 0;
+	        }
+	        const group = {
+	          id: item.getId(),
+	          name: item.getTitle(),
+	          image: item.getAvatar(),
+	          type: item.getEntityType()
+	        };
+	        await tasks_v2_core.Core.getStore().dispatch(`${tasks_v2_const.Model.Groups}/insert`, group);
+	        return group.id;
+	      }
+	    });
+	  }
+	  show(params) {
+	    var _babelHelpers$classPr3, _babelHelpers$classPr4;
+	    babelHelpers.classPrivateFieldLooseBase(this, _taskId)[_taskId] = params.taskId;
+	    babelHelpers.classPrivateFieldLooseBase(this, _onClose)[_onClose] = params.onClose;
+	    (_babelHelpers$classPr4 = (_babelHelpers$classPr3 = babelHelpers.classPrivateFieldLooseBase(this, _dialog))[_dialog]) != null ? _babelHelpers$classPr4 : _babelHelpers$classPr3[_dialog] = babelHelpers.classPrivateFieldLooseBase(this, _createDialog)[_createDialog]();
+	    babelHelpers.classPrivateFieldLooseBase(this, _dialog)[_dialog].selectItemsByIds(babelHelpers.classPrivateFieldLooseBase(this, _items)[_items]);
+	    babelHelpers.classPrivateFieldLooseBase(this, _dialog)[_dialog].showTo(params.targetNode);
+	  }
+	})();
+	function _createDialog2() {
+	  return new tasks_v2_lib_entitySelectorDialog.EntitySelectorDialog({
+	    context: 'tasks-card',
+	    multiple: false,
+	    hideOnDeselect: true,
+	    enableSearch: true,
+	    entities: [{
+	      id: tasks_v2_const.EntitySelectorEntity.Project
+	    }],
+	    preselectedItems: babelHelpers.classPrivateFieldLooseBase(this, _items)[_items],
+	    events: {
+	      onLoad: babelHelpers.classPrivateFieldLooseBase(this, _fillStore)[_fillStore]
+	    },
+	    popupOptions: {
+	      events: {
+	        onClose: babelHelpers.classPrivateFieldLooseBase(this, _handleGroupSelect)[_handleGroupSelect]
+	      }
+	    }
+	  });
+	}
+	function _get_items() {
+	  return babelHelpers.classPrivateFieldLooseBase(this, _groupId)[_groupId] ? [[tasks_v2_const.EntitySelectorEntity.Project, babelHelpers.classPrivateFieldLooseBase(this, _groupId)[_groupId]]] : [];
+	}
+	function _get_groupId() {
+	  return tasks_v2_provider_service_taskService.taskService.getStoreTask(babelHelpers.classPrivateFieldLooseBase(this, _taskId)[_taskId]).groupId;
+	}
 
 	// @vue/component
 	const Group = {
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon,
-			Hint: tasks_v2_component_elements_hint.Hint,
-			HoverPill: tasks_v2_component_elements_hoverPill.HoverPill,
-			FieldAdd: tasks_v2_component_elements_fieldAdd.FieldAdd,
-			GroupPopup
-		},
-		inject: {
-			settings: {},
-			task: {},
-			taskId: {},
-			isEdit: {},
-			embedded: {}
-		},
-		setup() {
-			return {
-				groupMeta,
-				Outline: ui_iconSet_api_vue.Outline
-			};
-		},
-		data() {
-			return {
-				isHintShown: false,
-				isDialogShown: false
-			};
-		},
-		computed: {
-			group() {
-				return this.$store.getters[`${tasks_v2_const.Model.Groups}/getById`](this.task.groupId);
-			},
-			groupName() {
-				return this.group?.name ?? this.loc('TASKS_V2_GROUP_HIDDEN');
-			},
-			groupImage() {
-				return encodeURI(this.group?.image);
-			},
-			isSecret() {
-				return Boolean(this.task.groupId) && !this.group;
-			},
-			hasFlow() {
-				return this.task.flowId > 0;
-			},
-			readonly() {
-				return !this.task.rights.edit || this.hasFlow;
-			},
-			isRestrictedView() {
-				return Boolean(this.group?.isRestrictedView);
-			},
-			isLocked() {
-				return !this.settings.restrictions.project.available;
-			},
-			withClear() {
-				return !this.readonly && (this.task.flowId ?? 0) <= 0;
-			}
-		},
-		methods: {
-			handleClick() {
-				if (!this.isEdit && this.hasFlow) {
-					this.isHintShown = true;
-					return;
-				}
-				if (this.readonly) {
-					if (!this.isSecret && !this.isRestrictedView) {
-						void this.openGroup();
-					}
-					return;
-				}
-				if (this.isLocked) {
-					this.showLimitDialog();
-				} else {
-					this.showDialog();
-				}
-			},
-			async openGroup() {
-				if (!this.group || this.isRestrictedView) {
-					return;
-				}
-				if (this.embedded) {
-					void groupDialog.openProject(this.group);
-				} else {
-					void groupDialog.openGroup(false, this.group, this.taskId);
-				}
-			},
-			showDialog() {
-				this.isDialogShown = true;
-				groupDialog.show({
-					targetNode: this.$refs.group,
-					taskId: this.taskId,
-					onClose: this.handleDialogClose
-				});
-			},
-			async handleDialogClose() {
-				this.isDialogShown = false;
-				await this.focusTrigger();
-			},
-			async focusTrigger() {
-				await this.$nextTick();
-				this.$refs.group?.querySelector('.b24-hover-pill-content')?.focus();
-			},
-			async clear() {
-				void tasks_v2_provider_service_taskService.taskService.update(this.taskId, {
-					groupId: 0,
-					stageId: 0
-				});
-				await this.focusTrigger();
-			},
-			showLimitDialog() {
-				void tasks_v2_lib_showLimit.showLimit({
-					featureId: this.settings.restrictions.project.featureId
-				});
-			}
-		},
-		template: `
+	  components: {
+	    BIcon: ui_iconSet_api_vue.BIcon,
+	    Hint: tasks_v2_component_elements_hint.Hint,
+	    HoverPill: tasks_v2_component_elements_hoverPill.HoverPill,
+	    FieldAdd: tasks_v2_component_elements_fieldAdd.FieldAdd,
+	    GroupPopup
+	  },
+	  inject: {
+	    settings: {},
+	    task: {},
+	    taskId: {},
+	    isEdit: {}
+	  },
+	  setup() {
+	    return {
+	      groupMeta,
+	      Outline: ui_iconSet_api_vue.Outline
+	    };
+	  },
+	  data() {
+	    return {
+	      isHintShown: false
+	    };
+	  },
+	  computed: {
+	    group() {
+	      return this.$store.getters[`${tasks_v2_const.Model.Groups}/getById`](this.task.groupId);
+	    },
+	    groupName() {
+	      var _this$group$name, _this$group;
+	      return (_this$group$name = (_this$group = this.group) == null ? void 0 : _this$group.name) != null ? _this$group$name : this.loc('TASKS_V2_GROUP_HIDDEN');
+	    },
+	    groupImage() {
+	      var _this$group2;
+	      return encodeURI((_this$group2 = this.group) == null ? void 0 : _this$group2.image);
+	    },
+	    isSecret() {
+	      return Boolean(this.task.groupId) && !this.group;
+	    },
+	    hasFlow() {
+	      return this.task.flowId > 0;
+	    },
+	    readonly() {
+	      return !this.task.rights.edit || this.hasFlow;
+	    },
+	    isLocked() {
+	      return !this.settings.restrictions.project.available;
+	    },
+	    withClear() {
+	      var _this$task$flowId;
+	      return !this.readonly && ((_this$task$flowId = this.task.flowId) != null ? _this$task$flowId : 0) <= 0;
+	    }
+	  },
+	  methods: {
+	    handleClick() {
+	      if (!this.isEdit && this.hasFlow) {
+	        this.isHintShown = true;
+	        return;
+	      }
+	      if (this.readonly) {
+	        if (!this.isSecret) {
+	          void this.openGroup();
+	        }
+	        return;
+	      }
+	      if (this.isLocked) {
+	        this.showLimitDialog();
+	      } else {
+	        this.showDialog();
+	      }
+	    },
+	    async openGroup() {
+	      const href = await tasks_v2_provider_service_groupService.groupService.getUrl(this.group.id, this.group.type);
+	      BX.SidePanel.Instance.emulateAnchorClick(href);
+	    },
+	    showDialog() {
+	      groupDialog.show({
+	        targetNode: this.$refs.group,
+	        taskId: this.taskId
+	      });
+	    },
+	    clear() {
+	      void tasks_v2_provider_service_taskService.taskService.update(this.taskId, {
+	        groupId: 0,
+	        stageId: 0
+	      });
+	    },
+	    showLimitDialog() {
+	      void tasks_v2_lib_showLimit.showLimit({
+	        featureId: this.settings.restrictions.project.featureId
+	      });
+	    }
+	  },
+	  template: `
 		<div
 			:data-task-id="taskId"
 			:data-task-field-id="groupMeta.id"
 			:data-task-field-value="task.groupId"
 			ref="group"
 		>
-			<div class="tasks-field-group-group" :class="{ '--secret': isSecret, '--restricted': isRestrictedView, }" @click="handleClick">
+			<div class="tasks-field-group-group" :class="{ '--secret': isSecret }" @click="handleClick">
 				<HoverPill
 					v-if="task.groupId"
 					:withClear
-					:clearAriaLabel="loc('TASKS_V2_GROUP_CLEAR_ARIA_LABEL')"
 					@clear="clear"
-					:readonly
-					:ariaLabel="readonly ? '' : loc('TASKS_V2_GROUP_ARIA_LABEL')"
-					:ariaHaspopup="readonly ? '' : 'dialog'"
-					:ariaExpanded="readonly ? null : isDialogShown"
 				>
 					<img v-if="groupImage" class="tasks-field-group-image" :src="groupImage" :alt="groupName"/>
 					<BIcon v-else class="tasks-field-group-icon" :name="Outline.FOLDER"/>
 					<div class="tasks-field-group-title">{{ groupName }}</div>
 				</HoverPill>
-				<FieldAdd
-					v-else
-					:icon="Outline.FOLDER_PLUS"
-					:ariaLabel="readonly ? '' : loc('TASKS_V2_GROUP_ARIA_LABEL')"
-					:ariaHaspopup="readonly ? '' : 'dialog'"
-					:ariaExpanded="readonly ? null : isDialogShown"
-				/>
+				<FieldAdd v-else :icon="Outline.FOLDER_PLUS"/>
 			</div>
 		</div>
 		<Hint v-if="isHintShown" :bindElement="$refs.group" @close="isHintShown = false">
 			{{ loc('TASKS_V2_GROUP_CANT_CHANGE_FLOW') }}
 		</Hint>
-		<GroupPopup :getBindElement="() => $refs.group" @openGroup="openGroup"/>
+		<GroupPopup :getBindElement="() => $refs.group"/>
 	`
 	};
 
 	// @vue/component
 	const Stage = {
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon,
-			BMenu: ui_system_menu_vue.BMenu,
-			BLine: ui_system_skeleton_vue.BLine
-		},
-		inject: {
-			task: {},
-			taskId: {}
-		},
-		setup() {
-			return {
-				Outline: ui_iconSet_api_vue.Outline
-			};
-		},
-		data() {
-			return {
-				isMenuShown: false,
-				isStageLoading: false
-			};
-		},
-		computed: {
-			group() {
-				return this.$store.getters[`${tasks_v2_const.Model.Groups}/getById`](this.task.groupId);
-			},
-			groupId() {
-				return this.task.groupId;
-			},
-			stageId() {
-				return this.task.stageId;
-			},
-			stage() {
-				return this.$store.getters[`${tasks_v2_const.Model.Stages}/getById`](this.stageId);
-			},
-			menuOptions() {
-				return () => ({
-					id: 'tasks-field-group-stage-menu',
-					bindElement: this.$refs.stage,
-					offsetTop: 8,
-					maxWidth: 500,
-					items: this.menuItems,
-					maxHeight: window.innerHeight / 2,
-					targetContainer: document.body
-				});
-			},
-			menuItems() {
-				const stages = this.$store.getters[`${tasks_v2_const.Model.Stages}/getByIds`](this.group.stagesIds ?? []).sort(({
-					sort: a
-				}, {
-					sort: b
-				}) => a - b);
-				return stages?.map(stage => ({
-					title: stage.title,
-					svg: this.getStageSvg(new tasks_v2_lib_color.Color(stage.color).limit(250).toRgb()),
-					isSelected: stage.id === this.stage.id,
-					onClick: () => this.setStage(stage.id)
-				}));
-			},
-			backgroundColor() {
-				return new tasks_v2_lib_color.Color(this.stage.color).setOpacity(0.1).limit(250).toRgb();
-			},
-			isDarkColor() {
-				return new tasks_v2_lib_color.Color(this.stage.color).isDark();
-			},
-			readonly() {
-				return !this.task.rights.sort;
-			}
-		},
-		watch: {
-			groupId() {
-				void this.ensureStage();
-			}
-		},
-		created() {
-			void this.ensureStage();
-		},
-		methods: {
-			getStageSvg(color) {
-				return new ui_iconSet_api_core.Icon({
-					icon: ui_iconSet_api_vue.CRM.STAGE,
-					color
-				}).render();
-			},
-			async handleClick() {
-				if (this.readonly) {
-					return;
-				}
-				if (!this.group.stagesIds || this.group.stagesIds.length === 0) {
-					await tasks_v2_provider_service_groupService.groupService.getStages(this.groupId);
-				}
-				this.isMenuShown = true;
-			},
-			handleMenuClose() {
-				this.isMenuShown = false;
-				this.$refs.stage?.focus();
-			},
-			async setStage(stageId) {
-				const scrumManager = new tasks_v2_lib_scrumManager.ScrumManager({
-					taskId: this.task.id,
-					parentId: this.task.parentId,
-					groupId: this.task.groupId
-				});
-				const isScrum = scrumManager.isScrum(this.group?.type);
-				let isFinishStage = false;
-				if (isScrum) {
-					const stage = (await this.$store.getters[`${tasks_v2_const.Model.Stages}/getById`](stageId)) ?? null;
-					isFinishStage = stage?.systemType === 'FINISH';
-				}
-				if (isFinishStage) {
-					try {
-						const {
-							checkListCompletionService,
-							isCompletionSuccessful
-						} = await main_core.Runtime.loadExtension('tasks.v2.lib.check-list-completion');
-						// V2 always delegates checklist completion to the server, even for an empty client snapshot
-						const moveToFinishStage = () => tasks_v2_provider_service_taskService.taskService.setStage(this.taskId, stageId, {
-							completeWithChecklist: true
-						});
-						const completionResult = await checkListCompletionService.run({
-							taskId: this.taskId,
-							complete: moveToFinishStage,
-							completeWithChecklist: moveToFinishStage,
-							beforeComplete: () => scrumManager.handleDodDisplay()
-						});
-						if (!isCompletionSuccessful(completionResult)) {
-							return completionResult.error;
-						}
-					} catch (error) {
-						console.error('Stage: setStage error', error);
-						return error;
-					}
-				} else {
-					const error = await tasks_v2_provider_service_taskService.taskService.setStage(this.taskId, stageId);
-					if (error) {
-						return error;
-					}
-				}
-				if (isScrum) {
-					void scrumManager?.handleParentState();
-				}
-				return null;
-			},
-			async ensureStage() {
-				if (!this.groupId || this.stage?.id || this.isStageLoading) {
-					return;
-				}
-				if (!this.group?.stagesIds || this.group.stagesIds.length === 0) {
-					this.isStageLoading = true;
-					try {
-						await tasks_v2_provider_service_groupService.groupService.getStages(this.groupId);
-					} finally {
-						this.isStageLoading = false;
-					}
-				}
-				this.applyDefaultStage();
-			},
-			applyDefaultStage() {
-				// A freshly created project has no assigned stage yet, so the server returns
-				// no stage on update; pick the system start stage (NEW), falling back to the
-				// first kanban stage by sort.
-				if (this.stage?.id) {
-					return;
-				}
-				const stages = this.$store.getters[`${tasks_v2_const.Model.Stages}/getByIds`](this.group?.stagesIds ?? []);
-				const defaultStage = stages.find(stage => stage.systemType === 'NEW') ?? [...stages].sort(({
-					sort: a
-				}, {
-					sort: b
-				}) => a - b)[0];
-				if (defaultStage?.id) {
-					tasks_v2_provider_service_taskService.taskService.updateStoreTask(this.taskId, {
-						stageId: defaultStage.id
-					});
-				}
-			}
-		},
-		template: `
-		<component
-			:is="readonly ? 'div' : 'button'"
+	  components: {
+	    BIcon: ui_iconSet_api_vue.BIcon,
+	    BMenu: ui_system_menu_vue.BMenu,
+	    BLine: ui_system_skeleton_vue.BLine
+	  },
+	  inject: {
+	    task: {},
+	    taskId: {},
+	    isEdit: {}
+	  },
+	  setup() {
+	    return {
+	      Outline: ui_iconSet_api_vue.Outline
+	    };
+	  },
+	  data() {
+	    return {
+	      isMenuShown: false
+	    };
+	  },
+	  computed: {
+	    group() {
+	      return this.$store.getters[`${tasks_v2_const.Model.Groups}/getById`](this.task.groupId);
+	    },
+	    groupId() {
+	      return this.task.groupId;
+	    },
+	    stageId() {
+	      return this.task.stageId;
+	    },
+	    stage() {
+	      return this.$store.getters[`${tasks_v2_const.Model.Stages}/getById`](this.stageId);
+	    },
+	    menuOptions() {
+	      return () => ({
+	        id: 'tasks-field-group-stage-menu',
+	        bindElement: this.$refs.stage,
+	        offsetTop: 8,
+	        maxWidth: 500,
+	        items: this.menuItems,
+	        maxHeight: window.innerHeight / 2,
+	        targetContainer: document.body
+	      });
+	    },
+	    menuItems() {
+	      var _this$group$stagesIds;
+	      const stages = this.$store.getters[`${tasks_v2_const.Model.Stages}/getByIds`]((_this$group$stagesIds = this.group.stagesIds) != null ? _this$group$stagesIds : []).sort(({
+	        sort: a
+	      }, {
+	        sort: b
+	      }) => a - b);
+	      return stages == null ? void 0 : stages.map(stage => ({
+	        title: stage.title,
+	        svg: this.getStageSvg(new tasks_v2_lib_color.Color(stage.color).limit(250).toRgb()),
+	        isSelected: stage.id === this.stage.id,
+	        onClick: () => this.setStage(stage.id)
+	      }));
+	    },
+	    backgroundColor() {
+	      return new tasks_v2_lib_color.Color(this.stage.color).setOpacity(0.1).limit(250).toRgb();
+	    },
+	    isDarkColor() {
+	      return new tasks_v2_lib_color.Color(this.stage.color).isDark();
+	    },
+	    readonly() {
+	      return !this.task.rights.sort;
+	    }
+	  },
+	  watch: {
+	    groupId() {
+	      void this.loadStagesForCreation();
+	    }
+	  },
+	  created() {
+	    void this.loadStagesForCreation();
+	  },
+	  methods: {
+	    getStageSvg(color) {
+	      return new ui_iconSet_api_core.Icon({
+	        icon: ui_iconSet_api_vue.CRM.STAGE,
+	        color
+	      }).render();
+	    },
+	    async handleClick() {
+	      if (this.readonly) {
+	        return;
+	      }
+	      if (!this.group.stagesIds || this.group.stagesIds.length === 0) {
+	        await tasks_v2_provider_service_groupService.groupService.getStages(this.groupId);
+	      }
+	      this.isMenuShown = true;
+	    },
+	    async setStage(stageId) {
+	      var _this$group, _this$group2;
+	      const scrumManager = new tasks_v2_lib_scrumManager.ScrumManager({
+	        taskId: this.task.id,
+	        parentId: this.task.parentId,
+	        groupId: this.task.groupId
+	      });
+	      let canMove = true;
+	      if (scrumManager.isScrum((_this$group = this.group) == null ? void 0 : _this$group.type)) {
+	        var _await$this$$store$ge;
+	        const stage = (_await$this$$store$ge = await this.$store.getters[`${tasks_v2_const.Model.Stages}/getById`](stageId)) != null ? _await$this$$store$ge : null;
+	        if (stage.systemType === 'FINISH') {
+	          canMove = await scrumManager.handleDodDisplay();
+	        }
+	      }
+	      if (!canMove) {
+	        return;
+	      }
+	      await tasks_v2_provider_service_taskService.taskService.setStage(this.taskId, stageId);
+	      if (scrumManager.isScrum((_this$group2 = this.group) == null ? void 0 : _this$group2.type)) {
+	        void (scrumManager == null ? void 0 : scrumManager.handleParentState());
+	      }
+	    },
+	    async loadStagesForCreation() {
+	      if (this.isEdit || this.group.stagesIds) {
+	        return;
+	      }
+	      await tasks_v2_provider_service_groupService.groupService.getStages(this.groupId);
+	    }
+	  },
+	  template: `
+		<div
 			v-if="stage?.id"
-			:type="readonly ? null : 'button'"
 			class="tasks-field-group-stage"
 			:class="{ '--dark': isDarkColor, '--readonly': readonly }"
 			:style="{
@@ -712,9 +546,6 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				'--stage-background': backgroundColor,
 			}"
 			:title="stage?.title"
-			:aria-label="readonly ? null : loc('TASKS_V2_GROUP_STAGE_ARIA_LABEL')"
-			:aria-haspopup="readonly ? null : 'menu'"
-			:aria-expanded="readonly ? null : isMenuShown"
 			:data-task-id="taskId"
 			:data-task-field-id="'stageId'"
 			:data-task-field-value="stageId"
@@ -726,159 +557,164 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				<div class="tasks-field-group-stage-text print-font-color-base-1">{{ stage.title }}</div>
 			</div>
 			<div class="tasks-field-group-stage-arrow print-ignore"/>
-			<BIcon v-if="!readonly" :name="Outline.CHEVRON_DOWN_S" class="print-ignore" aria-hidden="true"/>
-		</component>
-		<div v-else-if="isStageLoading" class="tasks-field-group-stage-loader">
+			<BIcon v-if="!readonly" :name="Outline.CHEVRON_DOWN_S" class="print-ignore"/>
+		</div>
+		<div v-else class="tasks-field-group-stage-loader">
 			<BLine :width="80" :height="10"/>
 		</div>
-		<BMenu v-if="isMenuShown" :options="menuOptions()" @close="handleMenuClose"/>
+		<BMenu v-if="isMenuShown" :options="menuOptions()" @close="isMenuShown = false"/>
 	`
 	};
 
+	var _taskId$1, _dialog$1, _createDialog$1, _handleEpicSelect, _fillStore$1, _items$1;
 	const dialogs = {};
-	const epicDialog = new class {
-		#taskId;
-		#onClose;
-		show(params) {
-			this.#taskId = params.taskId;
-			this.#onClose = params.onClose ?? null;
-			this.#dialog.selectItemsByIds(this.#items);
-			this.#dialog.showTo(params.targetNode);
-		}
-		get #dialog() {
-			const groupId = tasks_v2_provider_service_taskService.taskService.getStoreTask(this.#taskId).groupId;
-			dialogs[groupId] ??= this.#createDialog(groupId);
-			return dialogs[groupId];
-		}
-		#createDialog(groupId) {
-			return new tasks_v2_lib_entitySelectorDialog.EntitySelectorDialog({
-				context: 'tasks-card',
-				multiple: false,
-				hideOnDeselect: true,
-				enableSearch: true,
-				entities: [{
-					id: tasks_v2_const.EntitySelectorEntity.Epic,
-					options: {
-						groupId
-					},
-					dynamicLoad: true,
-					dynamicSearch: true
-				}],
-				preselectedItems: this.#items,
-				events: {
-					onLoad: this.#fillStore
-				},
-				popupOptions: {
-					events: {
-						onClose: this.#handleEpicSelect
-					}
-				}
-			});
-		}
-		#handleEpicSelect = async () => {
-			const onClose = this.#onClose;
-			this.#onClose = null;
-			onClose?.();
-			if (!this.#dialog.isLoaded()) {
-				return;
-			}
-			const epicId = await this.#fillStore();
-			await tasks_v2_provider_service_taskService.taskService.update(this.#taskId, {
-				epicId
-			});
-		};
-		#fillStore = async () => {
-			const item = this.#dialog.getSelectedItems()[0];
-			if (!item) {
-				return 0;
-			}
-			const epic = {
-				id: item.getId(),
-				title: item.getTitle(),
-				color: item.getAvatarOption('bgColor')
-			};
-			await tasks_v2_core.Core.getStore().dispatch(`${tasks_v2_const.Model.Epics}/insert`, epic);
-			return epic.id;
-		};
-		get #items() {
-			const epicId = tasks_v2_provider_service_taskService.taskService.getStoreTask(this.#taskId).epicId;
-			return epicId ? [[tasks_v2_const.EntitySelectorEntity.Epic, epicId]] : [];
-		}
-	}();
+	const epicDialog = new (_taskId$1 = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("taskId"), _dialog$1 = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("dialog"), _createDialog$1 = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("createDialog"), _handleEpicSelect = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("handleEpicSelect"), _fillStore$1 = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("fillStore"), _items$1 = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("items"), class {
+	  constructor() {
+	    Object.defineProperty(this, _items$1, {
+	      get: _get_items$1,
+	      set: void 0
+	    });
+	    Object.defineProperty(this, _createDialog$1, {
+	      value: _createDialog2$1
+	    });
+	    Object.defineProperty(this, _dialog$1, {
+	      get: _get_dialog,
+	      set: void 0
+	    });
+	    Object.defineProperty(this, _taskId$1, {
+	      writable: true,
+	      value: void 0
+	    });
+	    Object.defineProperty(this, _handleEpicSelect, {
+	      writable: true,
+	      value: async () => {
+	        if (!babelHelpers.classPrivateFieldLooseBase(this, _dialog$1)[_dialog$1].isLoaded()) {
+	          return;
+	        }
+	        const epicId = await babelHelpers.classPrivateFieldLooseBase(this, _fillStore$1)[_fillStore$1]();
+	        await tasks_v2_provider_service_taskService.taskService.update(babelHelpers.classPrivateFieldLooseBase(this, _taskId$1)[_taskId$1], {
+	          epicId
+	        });
+	      }
+	    });
+	    Object.defineProperty(this, _fillStore$1, {
+	      writable: true,
+	      value: async () => {
+	        const item = babelHelpers.classPrivateFieldLooseBase(this, _dialog$1)[_dialog$1].getSelectedItems()[0];
+	        if (!item) {
+	          return 0;
+	        }
+	        const epic = {
+	          id: item.getId(),
+	          title: item.getTitle(),
+	          color: item.getAvatarOption('bgColor')
+	        };
+	        await tasks_v2_core.Core.getStore().dispatch(`${tasks_v2_const.Model.Epics}/insert`, epic);
+	        return epic.id;
+	      }
+	    });
+	  }
+	  show(params) {
+	    babelHelpers.classPrivateFieldLooseBase(this, _taskId$1)[_taskId$1] = params.taskId;
+	    babelHelpers.classPrivateFieldLooseBase(this, _dialog$1)[_dialog$1].selectItemsByIds(babelHelpers.classPrivateFieldLooseBase(this, _items$1)[_items$1]);
+	    babelHelpers.classPrivateFieldLooseBase(this, _dialog$1)[_dialog$1].showTo(params.targetNode);
+	  }
+	})();
+	function _get_dialog() {
+	  var _dialogs$groupId;
+	  const groupId = tasks_v2_provider_service_taskService.taskService.getStoreTask(babelHelpers.classPrivateFieldLooseBase(this, _taskId$1)[_taskId$1]).groupId;
+	  (_dialogs$groupId = dialogs[groupId]) != null ? _dialogs$groupId : dialogs[groupId] = babelHelpers.classPrivateFieldLooseBase(this, _createDialog$1)[_createDialog$1](groupId);
+	  return dialogs[groupId];
+	}
+	function _createDialog2$1(groupId) {
+	  return new tasks_v2_lib_entitySelectorDialog.EntitySelectorDialog({
+	    context: 'tasks-card',
+	    multiple: false,
+	    hideOnDeselect: true,
+	    enableSearch: true,
+	    entities: [{
+	      id: tasks_v2_const.EntitySelectorEntity.Epic,
+	      options: {
+	        groupId
+	      },
+	      dynamicLoad: true,
+	      dynamicSearch: true
+	    }],
+	    preselectedItems: babelHelpers.classPrivateFieldLooseBase(this, _items$1)[_items$1],
+	    events: {
+	      onLoad: babelHelpers.classPrivateFieldLooseBase(this, _fillStore$1)[_fillStore$1]
+	    },
+	    popupOptions: {
+	      events: {
+	        onClose: babelHelpers.classPrivateFieldLooseBase(this, _handleEpicSelect)[_handleEpicSelect]
+	      }
+	    }
+	  });
+	}
+	function _get_items$1() {
+	  const epicId = tasks_v2_provider_service_taskService.taskService.getStoreTask(babelHelpers.classPrivateFieldLooseBase(this, _taskId$1)[_taskId$1]).epicId;
+	  return epicId ? [[tasks_v2_const.EntitySelectorEntity.Epic, epicId]] : [];
+	}
 
 	// @vue/component
 	const Epic = {
-		components: {
-			TextXs: ui_system_typography_vue.TextXs,
-			BIcon: ui_iconSet_api_vue.BIcon,
-			BLine: ui_system_skeleton_vue.BLine
-		},
-		inject: {
-			task: {},
-			taskId: {}
-		},
-		setup() {
-			return {
-				Outline: ui_iconSet_api_vue.Outline
-			};
-		},
-		data() {
-			return {
-				hasScrumInfo: tasks_v2_provider_service_groupService.groupService.hasScrumInfo(this.taskId),
-				isDialogShown: false,
-				returnFocusElement: null
-			};
-		},
-		computed: {
-			epic() {
-				return this.$store.getters[`${tasks_v2_const.Model.Epics}/getById`](this.task.epicId);
-			},
-			epicColor() {
-				if (!this.epic) {
-					return '';
-				}
-				return new tasks_v2_lib_color.Color(this.epic.color).toRgb();
-			},
-			backgroundColor() {
-				if (!this.epic) {
-					return '';
-				}
-				return new tasks_v2_lib_color.Color(this.epic.color).setOpacity(0.3).limit(250).toRgb();
-			},
-			isDarkColor() {
-				if (!this.epic) {
-					return false;
-				}
-				return new tasks_v2_lib_color.Color(this.epic.color).isDark();
-			}
-		},
-		async mounted() {
-			await tasks_v2_provider_service_groupService.groupService.getScrumInfo(this.taskId);
-			this.hasScrumInfo = tasks_v2_provider_service_groupService.groupService.hasScrumInfo(this.taskId);
-		},
-		methods: {
-			showDialog() {
-				this.returnFocusElement = document.activeElement;
-				this.isDialogShown = true;
-				epicDialog.show({
-					targetNode: this.$el,
-					taskId: this.taskId,
-					onClose: this.handleDialogClose
-				});
-			},
-			handleDialogClose() {
-				this.isDialogShown = false;
-				const element = this.returnFocusElement;
-				this.returnFocusElement = null;
-				if (element?.isConnected) {
-					element.focus?.();
-				}
-			}
-		},
-		template: `
-		<button
+	  components: {
+	    TextXs: ui_system_typography_vue.TextXs,
+	    BIcon: ui_iconSet_api_vue.BIcon,
+	    BLine: ui_system_skeleton_vue.BLine
+	  },
+	  inject: {
+	    task: {},
+	    taskId: {}
+	  },
+	  setup() {
+	    return {
+	      Outline: ui_iconSet_api_vue.Outline
+	    };
+	  },
+	  data() {
+	    return {
+	      hasScrumInfo: tasks_v2_provider_service_groupService.groupService.hasScrumInfo(this.taskId)
+	    };
+	  },
+	  computed: {
+	    epic() {
+	      return this.$store.getters[`${tasks_v2_const.Model.Epics}/getById`](this.task.epicId);
+	    },
+	    epicColor() {
+	      if (!this.epic) {
+	        return '';
+	      }
+	      return new tasks_v2_lib_color.Color(this.epic.color).toRgb();
+	    },
+	    backgroundColor() {
+	      if (!this.epic) {
+	        return '';
+	      }
+	      return new tasks_v2_lib_color.Color(this.epic.color).setOpacity(0.3).limit(250).toRgb();
+	    },
+	    isDarkColor() {
+	      if (!this.epic) {
+	        return false;
+	      }
+	      return new tasks_v2_lib_color.Color(this.epic.color).isDark();
+	    }
+	  },
+	  async mounted() {
+	    await tasks_v2_provider_service_groupService.groupService.getScrumInfo(this.taskId);
+	    this.hasScrumInfo = tasks_v2_provider_service_groupService.groupService.hasScrumInfo(this.taskId);
+	  },
+	  methods: {
+	    showDialog() {
+	      epicDialog.show({
+	        targetNode: this.$el,
+	        taskId: this.taskId
+	      });
+	    }
+	  },
+	  template: `
+		<div
 			v-if="hasScrumInfo"
-			type="button"
 			class="tasks-field-epic print-background-white"
 			:class="{ '--dark': isDarkColor, '--filled': epic }"
 			:style="{
@@ -886,16 +722,13 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				'--epic-background': backgroundColor,
 			}"
 			:title="epic?.title"
-			:aria-label="loc('TASKS_V2_GROUP_EPIC_ARIA_LABEL')"
-			aria-haspopup="dialog"
-			:aria-expanded="isDialogShown"
 			@click="showDialog"
 		>
 			<TextXs className="tasks-field-epic-title">
 				{{ epic?.title || loc('TASKS_V2_GROUP_CHOOSE_EPIC') }}
 			</TextXs>
-			<BIcon :name="Outline.CHEVRON_DOWN_S" class="print-ignore" aria-hidden="true"/>
-		</button>
+			<BIcon :name="Outline.CHEVRON_DOWN_S" class="print-ignore"/>
+		</div>
 		<div v-else class="tasks-field-epic-loader">
 			<BLine :width="80" :height="10"/>
 		</div>
@@ -904,59 +737,56 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 
 	// @vue/component
 	const StoryPoints = {
-		components: {
-			TextXs: ui_system_typography_vue.TextXs,
-			BLine: ui_system_skeleton_vue.BLine
-		},
-		inject: {
-			task: {},
-			taskId: {}
-		},
-		setup() {},
-		data() {
-			return {
-				isFocused: false,
-				hasScrumInfo: tasks_v2_provider_service_groupService.groupService.hasScrumInfo(this.taskId)
-			};
-		},
-		computed: {
-			storyPoints() {
-				return this.task.storyPoints?.trim();
-			}
-		},
-		async mounted() {
-			await tasks_v2_provider_service_groupService.groupService.getScrumInfo(this.taskId);
-			this.hasScrumInfo = tasks_v2_provider_service_groupService.groupService.hasScrumInfo(this.taskId);
-		},
-		methods: {
-			async handleClick() {
-				this.isFocused = true;
-				await this.$nextTick();
-				this.$refs.input.focus();
-			},
-			handleBlur() {
-				this.isFocused = false;
-				void tasks_v2_provider_service_taskService.taskService.update(this.taskId, {
-					storyPoints: this.$refs.input.value.trim()
-				});
-			}
-		},
-		template: `
+	  components: {
+	    TextXs: ui_system_typography_vue.TextXs,
+	    BLine: ui_system_skeleton_vue.BLine
+	  },
+	  inject: {
+	    task: {},
+	    taskId: {}
+	  },
+	  setup() {},
+	  data() {
+	    return {
+	      isFocused: false,
+	      hasScrumInfo: tasks_v2_provider_service_groupService.groupService.hasScrumInfo(this.taskId)
+	    };
+	  },
+	  computed: {
+	    storyPoints() {
+	      var _this$task$storyPoint;
+	      return (_this$task$storyPoint = this.task.storyPoints) == null ? void 0 : _this$task$storyPoint.trim();
+	    }
+	  },
+	  async mounted() {
+	    await tasks_v2_provider_service_groupService.groupService.getScrumInfo(this.taskId);
+	    this.hasScrumInfo = tasks_v2_provider_service_groupService.groupService.hasScrumInfo(this.taskId);
+	  },
+	  methods: {
+	    async handleClick() {
+	      this.isFocused = true;
+	      await this.$nextTick();
+	      this.$refs.input.focus();
+	    },
+	    handleBlur() {
+	      this.isFocused = false;
+	      void tasks_v2_provider_service_taskService.taskService.update(this.taskId, {
+	        storyPoints: this.$refs.input.value.trim()
+	      });
+	    }
+	  },
+	  template: `
 		<div v-if="hasScrumInfo" class="tasks-field-story-points" :class="{ '--filled': storyPoints }">
 			<input
 				v-if="isFocused"
 				class="tasks-field-story-points-input"
 				:value="storyPoints"
-				:aria-label="loc('TASKS_V2_GROUP_STORY_POINTS_ARIA_LABEL')"
 				ref="input"
 				@blur="handleBlur"
 			/>
 			<TextXs
 				v-else
-				tag="button"
-				type="button"
 				className="tasks-field-story-points-text print-background-white print-font-color-base-1"
-				:aria-label="loc('TASKS_V2_GROUP_STORY_POINTS_ARIA_LABEL')"
 				@click="handleClick"
 			>
 				{{ storyPoints || '-' }}
@@ -970,199 +800,153 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 
 	// @vue/component
 	const GroupChip = {
-		components: {
-			Chip: ui_system_chip_vue.Chip,
-			Hint: tasks_v2_component_elements_hint.Hint,
-			GroupPopup
-		},
-		inject: {
-			settings: {},
-			analytics: {},
-			cardType: {},
-			task: {},
-			taskId: {},
-			embedded: {}
-		},
-		props: {
-			isAutonomous: {
-				type: Boolean,
-				default: false
-			}
-		},
-		setup() {
-			return {
-				groupMeta
-			};
-		},
-		data() {
-			return {
-				doShowHint: false,
-				isDialogShown: false
-			};
-		},
-		computed: {
-			group() {
-				return this.$store.getters[`${tasks_v2_const.Model.Groups}/getById`](this.task.groupId);
-			},
-			design() {
-				return {
-					[!this.isAutonomous && !this.isSelected]: ui_system_chip_vue.ChipDesign.ShadowNoAccent,
-					[!this.isAutonomous && this.isSelected]: ui_system_chip_vue.ChipDesign.ShadowAccent,
-					[this.isAutonomous && !this.isSelected]: ui_system_chip_vue.ChipDesign.OutlineNoAccent,
-					[this.isAutonomous && this.isSelected]: ui_system_chip_vue.ChipDesign.OutlineAccent
-				}.true;
-			},
-			isSelected() {
-				if (this.isAutonomous) {
-					return this.task.groupId > 0;
-				}
-				return this.task.filledFields[groupMeta.id];
-			},
-			isFilled() {
-				return Boolean(this.isAutonomous && this.group);
-			},
-			isFlowFilled() {
-				return this.task.flowId > 0;
-			},
-			text() {
-				if (this.isFilled) {
-					return this.group?.name ?? this.loc('TASKS_V2_GROUP_HIDDEN');
-				}
-				return this.loc('TASKS_V2_GROUP_TITLE_CHIP');
-			},
-			icon() {
-				if (this.isFilled) {
-					return null;
-				}
-				return ui_iconSet_api_vue.Outline.FOLDER;
-			},
-			image() {
-				if (!this.isFilled) {
-					return null;
-				}
-				if (!this.group?.image) {
-					return null;
-				}
-				return {
-					src: encodeURI(this.group.image),
-					alt: this.group?.name
-				};
-			},
-			canChange() {
-				return (this.task.flowId ?? 0) <= 0;
-			},
-			isLocked() {
-				return !this.settings.restrictions.project.available;
-			},
-			opensDialog() {
-				return (this.isAutonomous || !this.isSelected) && !this.isLocked && !this.isFlowFilled;
-			}
-		},
-		watch: {
-			isDialogShown() {
-				this.syncAria();
-			},
-			opensDialog() {
-				this.syncAria();
-			}
-		},
-		async created() {
-			if (this.task.groupId && !this.group && !this.task.flowId) {
-				const group = await tasks_v2_provider_service_groupService.groupService.getGroup(this.task.groupId);
-				if (!group) {
-					tasks_v2_provider_service_taskService.taskService.updateStoreTask(this.taskId, {
-						groupId: 0,
-						stageId: 0
-					});
-				}
-			}
-		},
-		mounted() {
-			this.syncAria();
-		},
-		methods: {
-			handleClick() {
-				if (!this.isAutonomous && this.isSelected) {
-					this.highlightField();
-					return;
-				}
-				if (this.isLocked) {
-					void tasks_v2_lib_showLimit.showLimit({
-						featureId: this.settings.restrictions.project.featureId
-					});
-					return;
-				}
-				if (this.isFlowFilled) {
-					this.doShowHint = true;
-					return;
-				}
-				this.isDialogShown = true;
-				const targetNode = this.getChipElement();
-				if (!targetNode) {
-					return;
-				}
-				groupDialog.show({
-					targetNode,
-					taskId: this.taskId,
-					onClose: this.handleDialogClose
-				});
-			},
-			handleDialogClose(groupId) {
-				this.isDialogShown = false;
-				this.$refs.chip?.$el?.focus();
-				if (groupId === undefined) {
-					return;
-				}
-				if (!this.isAutonomous && this.isSelected) {
-					this.highlightField();
-				}
-				if (groupId) {
-					tasks_v2_lib_analytics.analytics.sendAddProject(this.analytics, {
-						cardType: this.cardType,
-						taskId: main_core.Type.isNumber(this.taskId) ? this.taskId : 0,
-						viewersCount: this.task.auditorsIds.length,
-						coexecutorsCount: this.task.accomplicesIds.length
-					});
-				}
-			},
-			async openGroup() {
-				if (this.embedded) {
-					void groupDialog.openProject(this.group);
-				} else {
-					void groupDialog.openGroup(this.isAutonomous, this.group, this.taskId);
-				}
-			},
-			highlightField() {
-				void tasks_v2_lib_fieldHighlighter.fieldHighlighter.setContainer(this.$root.$el).highlight(groupMeta.id);
-			},
-			handleClear() {
-				void tasks_v2_provider_service_taskService.taskService.update(this.taskId, {
-					groupId: 0,
-					stageId: 0
-				});
-			},
-			handleKeydown(event) {
-				if (event.key !== ' ') {
-					return;
-				}
-				event.preventDefault();
-				this.handleClick();
-			},
-			syncAria() {
-				const el = this.getChipElement();
-				if (!el) {
-					return;
-				}
-				main_core.Dom.attr(el, 'role', 'button');
-				main_core.Dom.attr(el, 'aria-haspopup', this.opensDialog ? 'dialog' : null);
-				main_core.Dom.attr(el, 'aria-expanded', this.opensDialog ? String(this.isDialogShown) : null);
-				main_core.Dom.attr(el, 'aria-label', this.loc('TASKS_V2_GROUP_ARIA_LABEL'));
-			},
-			getChipElement() {
-				return this.$refs.chip?.$el ?? null;
-			}
-		},
-		template: `
+	  components: {
+	    Chip: ui_system_chip_vue.Chip,
+	    Hint: tasks_v2_component_elements_hint.Hint,
+	    GroupPopup
+	  },
+	  inject: {
+	    settings: {},
+	    analytics: {},
+	    cardType: {},
+	    task: {},
+	    taskId: {}
+	  },
+	  props: {
+	    isAutonomous: {
+	      type: Boolean,
+	      default: false
+	    }
+	  },
+	  setup() {
+	    return {
+	      groupMeta
+	    };
+	  },
+	  data() {
+	    return {
+	      doShowHint: false
+	    };
+	  },
+	  computed: {
+	    group() {
+	      return this.$store.getters[`${tasks_v2_const.Model.Groups}/getById`](this.task.groupId);
+	    },
+	    design() {
+	      return {
+	        [!this.isAutonomous && !this.isSelected]: ui_system_chip_vue.ChipDesign.ShadowNoAccent,
+	        [!this.isAutonomous && this.isSelected]: ui_system_chip_vue.ChipDesign.ShadowAccent,
+	        [this.isAutonomous && !this.isSelected]: ui_system_chip_vue.ChipDesign.OutlineNoAccent,
+	        [this.isAutonomous && this.isSelected]: ui_system_chip_vue.ChipDesign.OutlineAccent
+	      }.true;
+	    },
+	    isSelected() {
+	      if (this.isAutonomous) {
+	        return this.task.groupId > 0;
+	      }
+	      return this.task.filledFields[groupMeta.id];
+	    },
+	    isFilled() {
+	      return Boolean(this.isAutonomous && this.group);
+	    },
+	    isFlowFilled() {
+	      return this.task.flowId > 0;
+	    },
+	    text() {
+	      if (this.isFilled) {
+	        var _this$group$name, _this$group;
+	        return (_this$group$name = (_this$group = this.group) == null ? void 0 : _this$group.name) != null ? _this$group$name : this.loc('TASKS_V2_GROUP_HIDDEN');
+	      }
+	      return this.loc('TASKS_V2_GROUP_TITLE_CHIP');
+	    },
+	    icon() {
+	      if (this.isFilled) {
+	        return null;
+	      }
+	      return ui_iconSet_api_vue.Outline.FOLDER;
+	    },
+	    image() {
+	      var _this$group2, _this$group3;
+	      if (!this.isFilled) {
+	        return null;
+	      }
+	      if (!((_this$group2 = this.group) != null && _this$group2.image)) {
+	        return null;
+	      }
+	      return {
+	        src: encodeURI(this.group.image),
+	        alt: (_this$group3 = this.group) == null ? void 0 : _this$group3.name
+	      };
+	    },
+	    canChange() {
+	      var _this$task$flowId;
+	      return ((_this$task$flowId = this.task.flowId) != null ? _this$task$flowId : 0) <= 0;
+	    },
+	    isLocked() {
+	      return !this.settings.restrictions.project.available;
+	    }
+	  },
+	  async created() {
+	    if (this.task.groupId && !this.group && !this.task.flowId) {
+	      const group = await tasks_v2_provider_service_groupService.groupService.getGroup(this.task.groupId);
+	      if (!group) {
+	        tasks_v2_provider_service_taskService.taskService.updateStoreTask(this.taskId, {
+	          groupId: 0,
+	          stageId: 0
+	        });
+	      }
+	    }
+	  },
+	  methods: {
+	    handleClick() {
+	      if (!this.isAutonomous && this.isSelected) {
+	        this.highlightField();
+	        return;
+	      }
+	      if (this.isLocked) {
+	        void tasks_v2_lib_showLimit.showLimit({
+	          featureId: this.settings.restrictions.project.featureId
+	        });
+	        return;
+	      }
+	      if (this.isFlowFilled) {
+	        this.doShowHint = true;
+	        return;
+	      }
+	      groupDialog.show({
+	        targetNode: this.$refs.chip.$el,
+	        taskId: this.taskId,
+	        onClose: this.handleDialogClose
+	      });
+	    },
+	    handleDialogClose(groupId) {
+	      if (this.isAutonomous) {
+	        var _this$$refs$chip;
+	        (_this$$refs$chip = this.$refs.chip) == null ? void 0 : _this$$refs$chip.$el.focus();
+	      }
+	      if (!this.isAutonomous && this.isSelected) {
+	        this.highlightField();
+	      }
+	      if (groupId) {
+	        tasks_v2_lib_analytics.analytics.sendAddProject(this.analytics, {
+	          cardType: this.cardType,
+	          taskId: main_core.Type.isNumber(this.taskId) ? this.taskId : 0,
+	          viewersCount: this.task.auditorsIds.length,
+	          coexecutorsCount: this.task.accomplicesIds.length
+	        });
+	      }
+	    },
+	    highlightField() {
+	      void tasks_v2_lib_fieldHighlighter.fieldHighlighter.setContainer(this.$root.$el).highlight(groupMeta.id);
+	    },
+	    handleClear() {
+	      void tasks_v2_provider_service_taskService.taskService.update(this.taskId, {
+	        groupId: 0,
+	        stageId: 0
+	      });
+	    }
+	  },
+	  template: `
 		<Chip
 			:design
 			:icon
@@ -1177,29 +961,24 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			ref="chip"
 			@click="handleClick"
 			@clear="handleClear"
-			@keydown="handleKeydown"
 		/>
 		<Hint
-			v-if="doShowHint && getChipElement()"
-			:bindElement="getChipElement()"
+			v-if="doShowHint"
+			:bindElement="$refs.chip.$el"
 			@close="doShowHint = false"
 		>
 			{{ loc('TASKS_V2_GROUP_CANT_CHANGE_FLOW') }}
 		</Hint>
-		<GroupPopup
-			v-if="isAutonomous"
-			:getBindElement="getChipElement"
-			@openGroup="openGroup"
-		/>
+		<GroupPopup v-if="isAutonomous" :getBindElement="() => $refs.chip.$el"/>
 	`
 	};
 
-	exports.Epic = Epic;
 	exports.Group = Group;
-	exports.GroupChip = GroupChip;
 	exports.Stage = Stage;
+	exports.Epic = Epic;
 	exports.StoryPoints = StoryPoints;
+	exports.GroupChip = GroupChip;
 	exports.groupMeta = groupMeta;
 
-})(this.BX.Tasks.V2.Component.Fields = this.BX.Tasks.V2.Component.Fields || {}, BX.UI.IconSet, window, BX.Tasks.V2.Const, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Lib, BX.Tasks.V2.Provider.Service, BX, BX.Tasks.V2, BX.UI.Accessibility, BX.Vue3.Components, BX.UI.Vue3.Components, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Event, BX.UI.NotificationManager, BX.Messenger.v2.Lib, BX.Tasks.V2.Lib, BX.UI.System.Menu, BX.UI.System.Skeleton.Vue, BX.UI.IconSet, window, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.UI.System.Typography.Vue, BX.UI.System.Chip.Vue, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib);
+}((this.BX.Tasks.V2.Component.Fields = this.BX.Tasks.V2.Component.Fields || {}),BX.Tasks.V2.Component.Elements,BX.Tasks.V2.Component.Elements,BX.UI.Vue3.Components,BX.Vue3.Components,BX.Tasks.V2.Provider.Service,BX.UI.NotificationManager,BX.UI.System.Menu,BX.UI.IconSet,BX,BX.Tasks.V2.Lib,BX.Tasks.V2.Lib,BX.Tasks.V2,BX.Tasks.V2.Lib,BX.UI.System.Typography.Vue,BX.UI.System.Skeleton.Vue,BX,BX.UI.System.Chip.Vue,BX.UI.IconSet,BX,BX.Tasks.V2.Const,BX.Tasks.V2.Component.Elements,BX.Tasks.V2.Lib,BX.Tasks.V2.Lib,BX.Tasks.V2.Lib,BX.Tasks.V2.Provider.Service,BX.Tasks.V2.Provider.Service));
 //# sourceMappingURL=group.bundle.js.map

@@ -1,0 +1,4 @@
+<?
+$MESS["RPA_COMMAND_ADD_ITEM_EMPTY_STAGE"] = "未找到初始階段";
+$MESS["RPA_COMMAND_ADD_ITEM_WRONG_STAGE"] = "新項目只能新增至 #STAGE# 階段";
+?>

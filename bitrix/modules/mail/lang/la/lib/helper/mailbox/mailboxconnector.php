@@ -11,7 +11,6 @@ $MESS["MAIL_MAILBOX_CONNECTOR_CLIENT_THERE_ARE_NO_MAIL_SERVICES"] = "El proveedo
 $MESS["MAIL_MAILBOX_CONNECTOR_EMAIL_EXISTS_NEW_OWNER"] = "Este buzón ya está conectado para este usuario. Intente seleccionar un usuario diferente o desconecte el buzón.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_DENIED"] = "Permisos insuficientes para desconectar este buzón. Comuníquese con su administrador de Bitrix24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_NO_MAILBOX"] = "Este buzón ya está desconectado.";
-$MESS["MAIL_MAILBOX_CONNECTOR_SHARED_LIMIT_EXCEEDED"] = "Alcanzó el número máximo de buzones compartidos permitidos por su plan. Trate de deshabilitar el acceso compartido para uno de los buzones e intente de nuevo.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PASS_BAD_SYMBOLS"] = "La contraseña SMTP incluye caracteres no válidos. Póngase en contacto con su administrador de Bitrix24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PORT_BAD"] = "El puerto del servidor SMTP no es válido.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_SERVER_BAD"] = "La dirección del servidor SMTP no es válida.";

@@ -19,8 +19,8 @@ class EmbeddingProvider
 		$this->repository = $repository ?? ServiceLocator::getInstance()->get(EmbeddingRepository::class);
 	}
 
-	public function getListByClientId(string $clientId, int $limit = 50, int $offset = 0, ?array $userIds = null): EmbeddingCollection
+	public function getListByClientId(string $clientId, int $limit = 50, int $offset = 0): EmbeddingCollection
 	{
-		return $this->repository->getListByClientId($clientId, $limit, $offset, $userIds);
+		return $this->repository->getListByClientId($clientId, $limit, $offset);
 	}
 }

@@ -20,90 +20,88 @@ const SectionByLayoutName = {
 	[Layout.chat]: AnalyticsSection.chatLayout,
 	[Layout.notification]: AnalyticsSection.notificationLayout,
 	[Layout.taskComments]: AnalyticsSection.taskCommentsLayout,
-	[Layout.collab]: AnalyticsSection.projectTab,
 };
 
 export class RecentSearch
 {
-	#hasSearchedBefore: { [key: string]: boolean } = {};
+	#hasSearchedBefore: { [key: LayoutType]: boolean } = {};
 
-	onStart(layoutName: LayoutType, parentChatId: number = 0)
+	onStart(layoutName: LayoutType)
 	{
-		const surface = this.#getSurfaceKey(layoutName, parentChatId);
-		if (this.#hasSearchedBefore[surface])
+		if (this.#hasSearchedBefore[layoutName])
 		{
 			return;
 		}
-		this.#hasSearchedBefore[surface] = true;
+		this.#hasSearchedBefore[layoutName] = true;
 
 		sendData({
 			tool: AnalyticsTool.im,
 			category: AnalyticsCategory.messenger,
 			event: AnalyticsEvent.startSearch,
-			c_section: this.#getSection(layoutName, parentChatId),
+			c_section: SectionByLayoutName[layoutName],
 		});
 	}
 
-	onOpen(layoutName: LayoutType, parentChatId: number = 0)
+	onOpen(layoutName: LayoutType)
 	{
 		sendData({
 			tool: AnalyticsTool.im,
 			category: AnalyticsCategory.messenger,
 			event: AnalyticsEvent.openSearch,
-			c_section: this.#getSection(layoutName, parentChatId),
+			c_section: SectionByLayoutName[layoutName],
 		});
 	}
 
-	onClose(layoutName: LayoutType, parentChatId: number = 0)
+	onClose(layoutName: LayoutType)
 	{
-		this.#hasSearchedBefore[this.#getSurfaceKey(layoutName, parentChatId)] = false;
+		this.#hasSearchedBefore[layoutName] = false;
 
 		sendData({
 			tool: AnalyticsTool.im,
 			category: AnalyticsCategory.messenger,
 			event: AnalyticsEvent.closeSearch,
-			c_section: this.#getSection(layoutName, parentChatId),
+			c_section: SectionByLayoutName[layoutName],
 		});
 	}
 
-	onSelectFromSearchResult(layoutName: LayoutType, position: number, parentChatId: number = 0)
+	onSelectFromSearchResult(layoutName: LayoutType, position: number)
 	{
 		sendData({
 			tool: AnalyticsTool.im,
 			category: AnalyticsCategory.messenger,
 			event: AnalyticsEvent.selectSearchResult,
-			c_section: this.#getSection(layoutName, parentChatId),
+			c_section: SectionByLayoutName[layoutName],
 			p3: `position_${position}`,
 		});
 	}
 
-	onSelectFromRecentSearch(layoutName: LayoutType, dialogId: string, parentChatId: number = 0)
+	onSelectFromRecentSearch(layoutName: LayoutType, dialogId: string)
 	{
-		this.#onSelectFromRecent(layoutName, dialogId, AnalyticsSubSection.recentSearch, parentChatId);
+		this.#onSelectFromRecent(layoutName, dialogId, AnalyticsSubSection.recentSearch);
 	}
 
-	onSelectFromRecentChats(layoutName: LayoutType, dialogId: string, parentChatId: number = 0)
+	onSelectFromRecentChats(layoutName: LayoutType, dialogId: string)
 	{
-		this.#onSelectFromRecent(layoutName, dialogId, AnalyticsSubSection.recentChats, parentChatId);
+		this.#onSelectFromRecent(layoutName, dialogId, AnalyticsSubSection.recentChats);
 	}
 
-	onShowSuccessResult(layoutName: LayoutType, parentChatId: number = 0)
+	onShowSuccessResult(layoutName: LayoutType)
 	{
-		this.#onShowResult(layoutName, AnalyticsStatus.success, parentChatId);
+		this.#onShowResult(layoutName, AnalyticsStatus.success);
 	}
 
-	onShowNotFoundResult(layoutName: LayoutType, parentChatId: number = 0)
+	onShowNotFoundResult(layoutName: LayoutType)
 	{
-		this.#onShowResult(layoutName, AnalyticsStatus.notFound, parentChatId);
+		this.#onShowResult(layoutName, AnalyticsStatus.notFound);
 	}
 
-	#onShowResult(layoutName: LayoutType, status: string, parentChatId: number)
+	#onShowResult(layoutName: LayoutType, status: string)
 	{
 		sendData({
 			tool: AnalyticsTool.im,
 			category: AnalyticsCategory.messenger,
 			event: AnalyticsEvent.searchResult,
-			c_section: this.#getSection(layoutName, parentChatId),
+			c_section: SectionByLayoutName[layoutName],
 			status,
 		});
 	}
@@ -112,7 +110,6 @@ export class RecentSearch
 		layoutName: LayoutType,
 		dialogId: string,
 		subSection: $Values<typeof AnalyticsSubSection>,
-		parentChatId: number,
 	)
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
@@ -121,30 +118,9 @@ export class RecentSearch
 			tool: AnalyticsTool.im,
 			category: AnalyticsCategory.messenger,
 			event: AnalyticsEvent.selectSearchRecent,
-			c_section: this.#getSection(layoutName, parentChatId),
+			c_section: SectionByLayoutName[layoutName],
 			c_sub_section: subSection,
 			p1: `chatType_${getChatType(chat)}`,
 		});
-	}
-
-	// A parent chat is only supplied by the nested list of a single project, so it - and not the
-	// layout - is what separates a search inside a project from the tab listing all of them. The
-	// nested list is a drawer over the root list and does not change the layout: opening a chat
-	// inside a project switches the layout to `chat` while the search stays project-scoped.
-	#getSection(layoutName: LayoutType, parentChatId: number): ?string
-	{
-		if (parentChatId > 0)
-		{
-			return AnalyticsSection.project;
-		}
-
-		return SectionByLayoutName[layoutName];
-	}
-
-	// start_search fires once per search surface, and the projects tab and a project's own list
-	// share a layout - so the guard is keyed by both parts the section is built from.
-	#getSurfaceKey(layoutName: LayoutType, parentChatId: number): string
-	{
-		return `${layoutName}:${parentChatId}`;
 	}
 }

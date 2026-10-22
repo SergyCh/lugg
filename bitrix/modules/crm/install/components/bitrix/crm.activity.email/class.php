@@ -611,7 +611,9 @@ class CrmActivityEmailComponent extends CBitrixComponent
 		$this->arParams['ACTIVITY']  = $activity;
 		$this->arParams['TEMPLATES'] = $templates;
 
-		$this->includeComponentTemplate('slider');
+		$templatePage = !empty($activity['__template']) && $activity['__template'] == 'slider' ? 'slider' : '';
+
+		$this->includeComponentTemplate($templatePage);
 	}
 
 	public static function prepareActivityRcpt(&$activity, $parent = null)

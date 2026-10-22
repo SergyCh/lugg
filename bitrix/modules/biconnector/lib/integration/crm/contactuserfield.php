@@ -62,6 +62,12 @@ class ContactUserField
 		];
 		foreach ($userFields as $userField)
 		{
+			$dbType = '';
+			if ($userField['USER_TYPE'] && is_callable([$userField['USER_TYPE']['CLASS_NAME'], 'getdbcolumntype']))
+			{
+				$dbType = call_user_func_array([$userField['USER_TYPE']['CLASS_NAME'], 'getdbcolumntype'], [$userField]);
+			}
+
 			$result['crm_contact_uf']['FIELDS'][$userField['FIELD_NAME']] = [
 				'FIELD_DESCRIPTION' => $userField['EDIT_FORM_LABEL'],
 				'IS_METRIC' => 'N',
@@ -70,11 +76,11 @@ class ContactUserField
 					$userField['MULTIPLE'] === 'N'
 					&& \Bitrix\BIConnector\Superset\Config\DatasetSettings::isTypingEnabled()
 				) ? $userField['USER_TYPE_ID'] : 'string',
-				'CALLBACK' => function($value, $dateFormats) use($userField)
+				'CALLBACK' => function($value, $dateFormats) use($userField, $dbType)
 				{
 					global $USER_FIELD_MANAGER;
 
-					if (in_array($userField['USER_TYPE_ID'], ['date', 'datetime'], true))
+					if ($dbType === 'date' || $dbType === 'datetime')
 					{
 						if ($value === null || $value === '')
 						{
@@ -82,7 +88,7 @@ class ContactUserField
 						}
 
 						$format =
-							$userField['USER_TYPE_ID'] === 'date'
+							$dbType === 'date'
 								? $dateFormats['date_format_php']
 								: $dateFormats['datetime_format_php']
 						;
@@ -147,7 +153,7 @@ class ContactUserField
 
 			if (isset($messages['CRM_BIC_CONTACT_UF_FIELD_' . $fieldCode . '_FULL']))
 			{
-				$fieldInfo['FIELD_DESCRIPTION_FULL'] = !empty($messages['CRM_BIC_CONTACT_UF_FIELD_' . $fieldCode . '_FULL']) ? $messages['CRM_BIC_CONTACT_UF_FIELD_' . $fieldCode . '_FULL'] : '';
+				$fieldInfo['FIELD_DESCRIPTION_FULL'] = $messages['CRM_BIC_CONTACT_UF_FIELD_' . $fieldCode . '_FULL'] ?? '';
 			}
 		}
 		unset($fieldInfo);

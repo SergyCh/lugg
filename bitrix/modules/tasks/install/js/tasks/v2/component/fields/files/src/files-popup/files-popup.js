@@ -65,9 +65,7 @@ export const FilesPopup = {
 					forceTop: true,
 					position: 'top',
 				},
-				focusTrap: true,
 				closeByEsc: true,
-				ariaLabel: this.loc('TASKS_V2_FILES_ARIA_LABEL'),
 				autoHideHandler: (event: MouseEvent): boolean => {
 					const anyTileMenuShown = this.files.some(({ isMenuShown }) => isMenuShown);
 

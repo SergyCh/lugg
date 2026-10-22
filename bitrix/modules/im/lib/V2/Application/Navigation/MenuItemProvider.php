@@ -24,7 +24,6 @@ class MenuItemProvider
 {
 	use ContextCustomer;
 
-	public const SORT_MESSENGER = 0;
 	public const SORT_CHAT = 100;
 	// TODO: replace with event
 	public const SORT_TASKS = 200;
@@ -41,7 +40,7 @@ class MenuItemProvider
 	protected Features $applicationFeatures;
 
 	protected array $phoneSettings;
-	private const GUEST_ALLOWED_MENU_ITEMS = ['messenger', 'chat', 'notification', 'settings'];
+	private const GUEST_ALLOWED_MENU_ITEMS = ['chat', 'notification', 'settings'];
 
 	public function __construct()
 	{
@@ -75,22 +74,15 @@ class MenuItemProvider
 	{
 		return [
 			new MenuItem(
-				id: 'messenger',
-				text: Loc::getMessage('IM_NAVIGATION_MENU_MESSENGER'),
-				isVisible: $this->applicationFeatures->isChatFoldersWebAvailable,
-				sort: self::SORT_MESSENGER,
-			),
-			new MenuItem(
 				id: 'chat',
 				text: Loc::getMessage('IM_NAVIGATION_MENU_CHATS'),
-				isVisible: !$this->applicationFeatures->isChatFoldersWebAvailable,
 				sort: self::SORT_CHAT,
 			),
 			// TODO: replace with event
 			new MenuItem(
 				id: 'tasksTask',
 				text: Loc::getMessage('IM_NAVIGATION_MENU_TASKS_MSGVER_1'),
-				isVisible: $this->applicationFeatures->isTasksRecentListAvailable && !$this->applicationFeatures->isChatFoldersWebAvailable,
+				isVisible: $this->applicationFeatures->isTasksRecentListAvailable,
 				sort: self::SORT_TASKS,
 			),
 			new MenuItem(
@@ -99,22 +91,19 @@ class MenuItemProvider
 					'IM_NAVIGATION_MENU_COPILOT_MSGVER_1',
 					['#COPILOT_NAME#' => CopilotNameResolver::getInstance()->getName()]
 				),
-				isVisible: $this->applicationFeatures->copilotAvailable && !$this->applicationFeatures->isChatFoldersWebAvailable,
+				isVisible: $this->applicationFeatures->copilotAvailable,
 				sort: self::SORT_COPILOT,
 			),
 			new MenuItem(
 				id: 'collab',
-				text:
-					$this->applicationFeatures->isNestedChatAvailable
-						? Loc::getMessage('IM_NAVIGATION_MENU_PROJECTS')
-						: Loc::getMessage('IM_NAVIGATION_MENU_COLLAB'),
-				isVisible: $this->applicationFeatures->collabAvailable && !$this->applicationFeatures->isChatFoldersWebAvailable,
+				text: Loc::getMessage('IM_NAVIGATION_MENU_COLLAB'),
+				isVisible: $this->applicationFeatures->collabAvailable,
 				sort: self::SORT_COLLAB,
 			),
 			new MenuItem(
 				id: 'channel',
 				text: Loc::getMessage('IM_NAVIGATION_MENU_CHANNELS'),
-				isVisible: $this->isGlobalActionPermitted(GlobalAction::GetChannels) && !$this->applicationFeatures->isChatFoldersWebAvailable,
+				isVisible: $this->isGlobalActionPermitted(GlobalAction::GetChannels),
 				sort: self::SORT_CHANNEL,
 			),
 			new MenuItem(
@@ -123,7 +112,6 @@ class MenuItemProvider
 				isVisible: (
 					!$this->applicationFeatures->openLinesV2
 					&& $this->isGlobalActionPermitted(GlobalAction::GetOpenlines)
-					&& !$this->applicationFeatures->isChatFoldersWebAvailable
 				),
 				sort: self::SORT_OPENLINES,
 			),
@@ -133,7 +121,6 @@ class MenuItemProvider
 				isVisible: (
 					$this->applicationFeatures->openLinesV2
 					&& $this->isGlobalActionPermitted(GlobalAction::GetOpenlines)
-					&& !$this->applicationFeatures->isChatFoldersWebAvailable
 				),
 				sort: self::SORT_OPENLINESV2,
 			),

@@ -1,8 +1,6 @@
-import { mapGetters } from 'ui.vue3.vuex';
-
 import { Model } from 'booking.const';
-import { GridFactory, gridTokens, GridTokenKey, type GridBase } from 'booking.lib.grid';
-
+import { mapGetters } from 'ui.vue3.vuex';
+import { gridFactory } from 'booking.lib.grid';
 import './quick-filter-line.css';
 
 export const QuickFilterLine = {
@@ -19,7 +17,7 @@ export const QuickFilterLine = {
 		}),
 		grid(): GridBase
 		{
-			return GridFactory.getGrid();
+			return gridFactory.getGrid();
 		},
 		top(): number
 		{
@@ -27,7 +25,7 @@ export const QuickFilterLine = {
 		},
 		width(): number
 		{
-			return this.resourcesIds.length * gridTokens.get(GridTokenKey.DayCellWidth);
+			return this.resourcesIds.length * 280;
 		},
 		fromTs(): number
 		{

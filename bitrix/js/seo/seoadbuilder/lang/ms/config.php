@@ -1,0 +1,11 @@
+<?php
+$MESS["SEO_AD_BUILDER_AUDIENCE_MEN_WOMAN_25_45"] = "Sesiapa berumur 25 hingga 45 tahun.";
+$MESS["SEO_AD_BUILDER_CRM_AUDIENCE"] = "Penonton CRM";
+$MESS["SEO_AD_BUILDER_GENDER"] = "Jantina";
+$MESS["SEO_AD_BUILDER_INTERESTS"] = "Minat";
+$MESS["SEO_AD_BUILDER_POST_SELECTOR_SELECT"] = "Pilih";
+$MESS["SEO_AD_BUILDER_REGION"] = "Wilayah";
+$MESS["SEO_AD_BUILDER_YEARS_OLD"] = "tahun";
+$MESS["UI_HELPER_BUTTON_CLOSE"] = "Tutup";
+$MESS["UI_HELPER_ERROR_MSG"] = "Mula menaip teks";
+$MESS["UI_TAG_SELECTOR_START_INPUT"] = "Mula menaip teks";

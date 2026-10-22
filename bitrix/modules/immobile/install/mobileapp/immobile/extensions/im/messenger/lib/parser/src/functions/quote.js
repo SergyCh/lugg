@@ -8,8 +8,6 @@
 jn.define('im/messenger/lib/parser/functions/quote', (require, exports, module) => {
 
 	const { Loc } = require('im/messenger/loc');
-	const { Type } = require('type');
-	const { PerfPoint } = require('debug/prism');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { parsedElements, PLACEHOLDER } = require('im/messenger/lib/parser/utils/parsed-elements');
@@ -21,153 +19,9 @@ jn.define('im/messenger/lib/parser/functions/quote', (require, exports, module) 
 	const { parserImage } = require('im/messenger/lib/parser/functions/image');
 	const { getLogger } = require('im/messenger/lib/logger');
 	const { NEW_LINE } = require('im/messenger/lib/parser/const');
-	const { FileType } = require('im/messenger/const');
 	const logger = getLogger('parser');
 
 	const QUOTE_SIGN = '>>';
-	const QUOTE_SIGN_PATTERN = new RegExp(`^${QUOTE_SIGN}\\s*`);
-
-	/**
-	 * Build a structured media preview object for the quote block.
-	 * The preview is additive — native renders it if supported; older native
-	 * falls back to the existing text field (no regression).
-	 *
-	 * Preview shape (QuotePreview): field names match the native ChatMessageQuoteFactory contract:
-	 *   { type: string, urlPreview?: string, name?: string, size?: number, galleryCount?: number }
-	 *
-	 * Possible type values:
-	 *   Contract types (sent to native): 'image' | 'video' | 'videoNote' | 'audio' | 'file' | 'files' | 'sticker' | 'gallery'.
-	 *   'deleted_sticker' is an INTERNAL-ONLY marker, NOT a contract type and never sent to native. Callers consume
-	 *   it to place the DELETED_STICKER phrase into the quote text, then drop the preview so no out-of-enum type
-	 *   reaches native (see createQuote and ReplyManager.#attachMediaPreview).
-	 *
-	 * @param {string|number} messageId — original message id (replyId)
-	 * @return {object|null} preview object or null if no structured preview is applicable
-	 */
-	function buildQuotePreview(messageId)
-	{
-		if (!messageId)
-		{
-			return null;
-		}
-
-		const point = new PerfPoint('IM Reply With Media', 'buildQuotePreview').start();
-		const store = serviceLocator.get('core').getStore();
-		const modelMessage = store.getters['messagesModel/getById'](Number(messageId));
-		if (!Type.isObject(modelMessage) || !('id' in modelMessage))
-		{
-			point.end();
-
-			return null;
-		}
-
-		const { stickerParams } = modelMessage;
-
-		// --- Sticker (must check before files) ---
-		if (Type.isPlainObject(stickerParams))
-		{
-			const stickerData = store.getters['stickerPackModel/getStickerData'](stickerParams);
-			if (Type.isPlainObject(stickerData))
-			{
-				point.end();
-
-				return {
-					type: 'sticker',
-					urlPreview: stickerData?.uri || null,
-				};
-			}
-
-			// No sticker data. Distinguish a genuinely deleted sticker (pack loaded, sticker removed)
-			// from a pack that is not cached yet; for the latter return null so the plaque keeps its
-			// text fallback and refreshQuoteMediaPreviewIfNeeded rebuilds the preview once the pack loads.
-			const isPackLoaded = store.getters['stickerPackModel/isPackLoaded'](
-				stickerParams.packId,
-				stickerParams.packType,
-			);
-			point.end();
-
-			if (!isPackLoaded)
-			{
-				return null;
-			}
-
-			// Deleted sticker: use the DELETED_STICKER phrase
-			return {
-				type: 'deleted_sticker',
-			};
-		}
-
-		const files = store.getters['messagesModel/getMessageFiles'](modelMessage.id);
-		point.end();
-
-		if (Type.isArray(files) && files.length > 0)
-		{
-			if (files.length === 1)
-			{
-				const file = files[0];
-
-				// Priority: videoNote > video
-				if (file.isVideoNote)
-				{
-					return {
-						type: 'videoNote',
-						urlPreview: file.urlPreview || null,
-					};
-				}
-
-				if (file.type === FileType.video)
-				{
-					return {
-						type: 'video',
-						urlPreview: file.urlPreview || null,
-					};
-				}
-
-				if (file.type === FileType.image)
-				{
-					return {
-						type: 'image',
-						urlPreview: file.urlPreview || null,
-					};
-				}
-
-				if (file.type === FileType.audio)
-				{
-					// duration is not available on the client-side file model; native fills it separately
-					return { type: 'audio' };
-				}
-
-				// Generic file: icon + name + size (metadata only, no full download)
-				return {
-					type: 'file',
-					name: file.name || null,
-					size: file.size ?? null,
-				};
-			}
-
-			// Multiple files: classify by the FIRST file:
-			// first is media -> gallery (first thumbnail + count); otherwise -> files (several files whose first is
-			// not media: group icon + count). Native supports 'files'; the contract enum covers it.
-			const firstFile = files[0];
-			const isFirstMedia = firstFile?.type === FileType.image || firstFile?.type === FileType.video;
-			if (isFirstMedia)
-			{
-				return {
-					type: 'gallery',
-					galleryCount: files.length,
-					urlPreview: firstFile.urlPreview || null,
-				};
-			}
-
-			return {
-				type: 'files',
-				galleryCount: files.length,
-				urlPreview: null,
-			};
-		}
-
-		return null;
-	}
 
 	const parserQuote = {
 		patterns: {
@@ -192,11 +46,11 @@ jn.define('im/messenger/lib/parser/functions/quote', (require, exports, module) 
 				}
 
 				const quoteStartIndex = i;
-				let quoteText = textLines[quoteStartIndex].replace(QUOTE_SIGN_PATTERN, '');
-				// remove >> and leading whitespace from all next lines
+				let quoteText = textLines[quoteStartIndex].replace(QUOTE_SIGN, '');
+				// remove >> from all next lines
 				while (++i < textLines.length && textLines[i].startsWith(QUOTE_SIGN))
 				{
-					textLines[i] = textLines[i].replace(QUOTE_SIGN_PATTERN, '');
+					textLines[i] = textLines[i].replace(QUOTE_SIGN, '');
 					quoteText += NEW_LINE + textLines[i];
 				}
 
@@ -228,7 +82,7 @@ jn.define('im/messenger/lib/parser/functions/quote', (require, exports, module) 
 		decodeQuote(text, options)
 		{
 			logger.log('Parser.decodeQuote text:', text, options);
-			text = text.replace(this.patterns.DECODE_QUOTE_CONTENT_PATTERN, (whole, content, offset) => {
+			text = text.replace(this.patterns.DECODE_QUOTE_CONTENT_PATTERN, (whole, content) => {
 				const textWithoutTags = parsedElements.cutTags(content);
 				logger.log('Parser.decodeQuote textWithoutTags:', textWithoutTags);
 
@@ -303,14 +157,7 @@ jn.define('im/messenger/lib/parser/functions/quote', (require, exports, module) 
 
 				logger.log('Parser.decodeQuote title and quoteText:', { title, quoteText });
 
-				const quoteMark = this.createQuote(title, contextTag, quoteText, userNameWithData, options);
-
-				const charBefore = offset > 0 ? text[offset - 1] : '';
-				const charAfter = text[offset + whole.length] || '';
-				const prefix = charBefore && charBefore !== '\n' ? NEW_LINE : '';
-				const suffix = charAfter && charAfter !== '\n' ? NEW_LINE : '';
-
-				return `${prefix}${quoteMark}${suffix}`;
+				return this.createQuote(title, contextTag, quoteText, userNameWithData, options);
 			});
 
 			parsedElements.cleanTags();
@@ -406,39 +253,22 @@ jn.define('im/messenger/lib/parser/functions/quote', (require, exports, module) 
 			restoredTagQuoteText = parserImage.decodeIcon(restoredTagQuoteText);
 			restoredTagQuoteText = parserImage.simplifyImage(restoredTagQuoteText);
 
-			// Build structured media preview for native layer.
-			// preview is additive — native renders it if CAP-01 is supported;
-			// older native ignores the unknown field and falls back to restoredTagQuoteText (degradation).
-			// We only build a preview when we know the original message id (contextMessageId).
-			const rawPreview = contextMessageId ? buildQuotePreview(contextMessageId) : null;
-
-			// For deleted sticker: replace text with the reserved phrase and drop the preview.
-			// 'deleted_sticker' is an internal marker, never sent to native: the quote degrades to a plain text quote.
-			let preview = rawPreview;
-			let finalQuoteText = restoredTagQuoteText;
-			if (rawPreview?.type === 'deleted_sticker')
-			{
-				finalQuoteText = Loc.getMessage('IMMOBILE_PARSER_EMOJI_TYPE_DELETED_STICKER');
-				preview = null;
-			}
-
 			let quoteMark = '';
 			if (isActiveQuote)
 			{
-				finalQuoteText = parserUrl.simplify(finalQuoteText);
+				restoredTagQuoteText = parserUrl.simplify(restoredTagQuoteText);
 				const activeQuote = new QuoteActive(
 					restoredTagTitle,
-					finalQuoteText,
+					restoredTagQuoteText,
 					contextDialogId,
 					contextMessageId,
-					preview,
 				);
 				const activeQuoteId = parsedElements.add(activeQuote);
 				quoteMark = `${PLACEHOLDER}${activeQuoteId}`;
 			}
 			else
 			{
-				const inactiveQuote = new QuoteInactive(restoredTagTitle, finalQuoteText, preview);
+				const inactiveQuote = new QuoteInactive(restoredTagTitle, restoredTagQuoteText);
 				const inactiveQuoteId = parsedElements.add(inactiveQuote);
 				quoteMark = `${PLACEHOLDER}${inactiveQuoteId}`;
 			}
@@ -552,6 +382,5 @@ jn.define('im/messenger/lib/parser/functions/quote', (require, exports, module) 
 
 	module.exports = {
 		parserQuote,
-		buildQuotePreview,
 	};
 });

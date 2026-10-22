@@ -2,7 +2,7 @@
 
 class CSearchItem extends CDBResult
 {
-	public function GetList($arOrder = [], $arFilter = [], $arSelect = [])
+	function GetList($arOrder = [], $arFilter = [], $arSelect = [])
 	{
 		global $DB;
 
@@ -20,12 +20,14 @@ class CSearchItem extends CDBResult
 		{
 			foreach ($arOrder as $key => $ord)
 			{
-				$ord = mb_strtoupper($ord) !== 'ASC' ? 'DESC' : 'ASC';
+				$ord = mb_strtoupper($ord) <> 'ASC' ? 'DESC' : 'ASC';
 				$key = mb_strtoupper($key);
-				if ($key === 'ID')
+				switch ($key)
 				{
+				case 'ID':
 					$sqlOrder[$key] = $strSearchContentAlias . '.' . $key . ' ' . $ord;
 					$arSelect[] = 'ID';
+					break;
 				}
 			}
 		}
@@ -165,7 +167,7 @@ class CSearchItem extends CDBResult
 		return $res;
 	}
 
-	public function Fetch()
+	function Fetch()
 	{
 		static $arSite = [];
 
@@ -186,7 +188,7 @@ class CSearchItem extends CDBResult
 				$r['URL'] = $r['SITE_URL'];
 			}
 
-			if (str_starts_with($r['URL'], '='))
+			if (mb_substr($r['URL'], 0, 1) == '=')
 			{
 				foreach (GetModuleEvents('search', 'OnSearchGetURL', true) as $arEvent)
 				{

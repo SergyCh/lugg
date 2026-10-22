@@ -11,10 +11,6 @@ use Bitrix\Rest\V3\Dto\Mapping\Mapper;
 
 class SearchResultMapper extends Mapper
 {
-	use SelectsFields;
-
-	private const FIELDS = ['documentId', 'title', 'score', 'snippet', 'sharedAccess', 'collectionId'];
-
 	/**
 	 * @param SearchResult[] $items
 	 */
@@ -23,36 +19,22 @@ class SearchResultMapper extends Mapper
 		$collection = new DtoCollection(SearchResultItemDto::class);
 		foreach ($items as $item)
 		{
-			$collection->add($this->mapResult($item, $fields));
+			$collection->add($this->mapResult($item));
 		}
 
 		return $collection;
 	}
 
-	/**
-	 * @param string[]|array<string, mixed> $fields
-	 */
-	private function mapResult(SearchResult $result, array $fields): SearchResultItemDto
+	private function mapResult(SearchResult $result): SearchResultItemDto
 	{
 		$dto = new SearchResultItemDto();
-		foreach (self::FIELDS as $field)
-		{
-			if (!$this->isFieldSelected($field, $fields))
-			{
-				continue;
-			}
-
-			$dto->{$field} = match ($field)
-			{
-				'documentId' => $result->getDocumentId(),
-				'title' => $result->getTitle(),
-				'score' => $result->getScore(),
-				'snippet' => $result->getSnippet(),
-				'sharedAccess' => $result->isSharedAccess(),
-				// Shared results never disclose the owning collection.
-				'collectionId' => $result->isSharedAccess() ? null : $result->getCollectionId(),
-			};
-		}
+		$dto->documentId = $result->getDocumentId();
+		$dto->title = $result->getTitle();
+		$dto->score = $result->getScore();
+		$dto->snippet = $result->getSnippet();
+		$dto->sharedAccess = $result->isSharedAccess();
+		// Shared results never disclose the owning collection.
+		$dto->collectionId = $result->isSharedAccess() ? null : $result->getCollectionId();
 
 		return $dto;
 	}

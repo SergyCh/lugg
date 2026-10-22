@@ -3,7 +3,6 @@
 namespace Bitrix\Mail;
 
 use Bitrix\Mail\Helper\Mailbox;
-use Bitrix\Mail\Internal\Service\SourceGeneration\GenerationScope;
 use Bitrix\Mail\Internals\MailboxDirectoryTable;
 use Bitrix\Main\Entity\ExpressionField;
 use Bitrix\Main\Entity\Query;
@@ -11,32 +10,12 @@ use Bitrix\Main\Result;
 
 class MailboxDirectory
 {
-	/** @var array<int, array<string, array>> mailbox id => scope cache key => dirs by path */
 	private static array $mailboxDirs = [];
 
-	/**
-	 * @var array<int, array<string, GenerationScope>> The scope behind every cached entry above.
-	 *      An addressed reset asks the scope itself which generations its entry covers: the key
-	 *      is a string built for uniqueness, and reading a shape back out of it went wrong once
-	 *      already - the shape stating what it refuses carries no generation number at all.
-	 */
-	private static array $mailboxDirScopes = [];
-
-	/**
-	 * The scope of a read that named none: the generations serving the mailbox, which for a
-	 * mailbox without a pointer means every one of them except the ones it is preparing. The
-	 * folders of a prepared generation are written when its snapshot is accepted, before the
-	 * pass that moves the pointer, and they belong to no tree the user is looking at.
-	 */
-	private static function scope($mailboxId, ?GenerationScope $scope): GenerationScope
-	{
-		return $scope ?? GenerationScope::servingMailbox((int)$mailboxId);
-	}
-
-	public static function fetchAllDirsTypes($mailboxId, ?GenerationScope $scope = null)
+	public static function fetchAllDirsTypes($mailboxId)
 	{
 		return MailboxDirectoryTable::getList([
-			'filter' => self::scope($mailboxId, $scope)->apply([
+			'filter' => [
 				'LOGIC'       => 'AND',
 				'=MAILBOX_ID' => $mailboxId,
 				[
@@ -45,21 +24,21 @@ class MailboxDirectory
 					'=IS_TRASH'   => MailboxDirectoryTable::ACTIVE,
 					'=IS_SPAM'    => MailboxDirectoryTable::ACTIVE,
 				]
-			]),
+			],
 			'select' => ['*'],
 			'order'  => ['LEVEL' => 'ASC']
 		])->fetchCollection();
 	}
 
-	public static function fetchOneLevelByParentId($mailboxId, $id, $level, ?GenerationScope $scope = null)
+	public static function fetchOneLevelByParentId($mailboxId, $id, $level)
 	{
 		$query = MailboxDirectoryTable::getList([
-			'filter' => self::scope($mailboxId, $scope)->apply([
+			'filter' => [
 				'LOGIC'       => 'AND',
 				'=MAILBOX_ID' => $mailboxId,
 				'=PARENT_ID'  => $id,
 				'=LEVEL'      => $level,
-			]),
+			],
 			'select' => ['*']
 		]);
 
@@ -73,15 +52,15 @@ class MailboxDirectory
 		return $result;
 	}
 
-	public static function fetchAllLevelByParentId($mailboxId, $path, $level, ?GenerationScope $scope = null)
+	public static function fetchAllLevelByParentId($mailboxId, $path, $level)
 	{
 		$query = MailboxDirectoryTable::getList([
-			'filter' => self::scope($mailboxId, $scope)->apply([
+			'filter' => [
 				'LOGIC'       => 'AND',
 				'=MAILBOX_ID' => $mailboxId,
 				'%=PATH'      => $path,
 				'>=LEVEL'     => $level,
-			]),
+			],
 			'select' => ['*'],
 			'order'  => ['LEVEL' => 'ASC']
 		]);
@@ -96,30 +75,30 @@ class MailboxDirectory
 		return $result;
 	}
 
-	public static function fetchOneByMailboxIdAndHash($mailboxId, $hash, ?GenerationScope $scope = null)
+	public static function fetchOneByMailboxIdAndHash($mailboxId, $hash)
 	{
 		return MailboxDirectoryTable::getList([
-			'filter' => self::scope($mailboxId, $scope)->apply([
+			'filter' => [
 				'=MAILBOX_ID' => $mailboxId,
 				'=DIR_MD5'    => $hash
-			])
+			]
 		])->fetchObject();
 	}
 
-	public static function fetchOneOutcome($mailboxId, ?GenerationScope $scope = null)
+	public static function fetchOneOutcome($mailboxId)
 	{
 		return MailboxDirectoryTable::getList([
-			'filter' => self::scope($mailboxId, $scope)->apply([
+			'filter' => [
 				'=MAILBOX_ID' => $mailboxId,
 				'=IS_OUTCOME' => MailboxDirectoryTable::ACTIVE
-			])
+			]
 		])->fetchObject();
 	}
 
-	public static function fetchTrashAndSpamHash($mailboxId, ?GenerationScope $scope = null)
+	public static function fetchTrashAndSpamHash($mailboxId)
 	{
 		$query = MailboxDirectoryTable::getList([
-			'filter' => self::scope($mailboxId, $scope)->apply([
+			'filter' => [
 				'LOGIC'       => 'AND',
 				'=MAILBOX_ID' => $mailboxId,
 				[
@@ -127,7 +106,7 @@ class MailboxDirectory
 					'=IS_TRASH' => MailboxDirectoryTable::ACTIVE,
 					'=IS_SPAM'  => MailboxDirectoryTable::ACTIVE,
 				]
-			])
+			]
 		]);
 
 		$result = [];
@@ -149,13 +128,13 @@ class MailboxDirectory
 		])->fetchObject();
 	}
 
-	public static function fetchOneByHash($mailboxId, $hash, ?GenerationScope $scope = null)
+	public static function fetchOneByHash($mailboxId, $hash)
 	{
 		return MailboxDirectoryTable::getList([
-			'filter' => self::scope($mailboxId, $scope)->apply([
+			'filter' => [
 				'=MAILBOX_ID' => $mailboxId,
 				'=DIR_MD5'    => $hash
-			])
+			]
 		])->fetchObject();
 	}
 
@@ -169,7 +148,7 @@ class MailboxDirectory
 		);
 	}
 
-	public static function resetDirsTypes($mailboxId, $type, ?GenerationScope $scope = null)
+	public static function resetDirsTypes($mailboxId, $type)
 	{
 		$entity = MailboxDirectoryTable::getEntity();
 		$connection = $entity->getConnection();
@@ -182,10 +161,10 @@ class MailboxDirectory
 			])[0],
 			Query::buildFilterSql(
 				$entity,
-				self::scope($mailboxId, $scope)->apply([
+				[
 					'MAILBOX_ID' => $mailboxId,
 					$type        => MailboxDirectoryTable::ACTIVE,
-				])
+				]
 			)
 		);
 
@@ -219,7 +198,7 @@ class MailboxDirectory
 		));
 	}
 
-	public static function updateSyncDirs(array $values, $val, $mailboxId, ?GenerationScope $scope = null)
+	public static function updateSyncDirs(array $values, $val, $mailboxId)
 	{
 		$entity = MailboxDirectoryTable::getEntity();
 		$connection = $entity->getConnection();
@@ -241,11 +220,11 @@ class MailboxDirectory
 				])[0],
 				Query::buildFilterSql(
 					$entity,
-					self::scope($mailboxId, $scope)->apply([
+					[
 						'=MAILBOX_ID' => $mailboxId,
 						'@DIR_MD5'    => $batchValues,
 						'IS_DISABLED' => MailboxDirectoryTable::INACTIVE,
-					])
+					]
 				)
 			));
 		}
@@ -253,17 +232,14 @@ class MailboxDirectory
 		return $result ?? new Result();
 	}
 
-	public static function fetchAll(int $mailboxId, ?GenerationScope $scope = null)
+	public static function fetchAll(int $mailboxId)
 	{
-		$scope = self::scope($mailboxId, $scope);
-		$cacheKey = $scope->getCacheKey();
-
-		if (!isset(self::$mailboxDirs[$mailboxId][$cacheKey]))
+		if (!isset(self::$mailboxDirs[$mailboxId]))
 		{
 			$query = MailboxDirectoryTable::getList([
-				'filter' => $scope->apply([
+				'filter' => [
 					'=MAILBOX_ID' => $mailboxId
-				]),
+				],
 				'select' => ['*'],
 				/*
 					When assembling directories, we look for their parents.
@@ -280,85 +256,57 @@ class MailboxDirectory
 				$result[$row->getPath()] = $row;
 			}
 
-			self::$mailboxDirs[$mailboxId][$cacheKey] = $result;
-			self::$mailboxDirScopes[$mailboxId][$cacheKey] = $scope;
+			self::$mailboxDirs[$mailboxId] = $result;
 		}
 
-		return self::$mailboxDirs[$mailboxId][$cacheKey];
+		return self::$mailboxDirs[$mailboxId];
 	}
 
-	public static function invalidateCache(?int $mailboxId = null, ?int $generationId = null): void
+	public static function invalidateCache(?int $mailboxId = null): void
 	{
 		if ($mailboxId === null)
 		{
 			self::$mailboxDirs = [];
-			self::$mailboxDirScopes = [];
-			GenerationScope::invalidateActivePointerCache();
-
-			return;
 		}
-
-		if ($generationId === null)
+		else
 		{
-			unset(self::$mailboxDirs[$mailboxId], self::$mailboxDirScopes[$mailboxId]);
-			GenerationScope::invalidateActivePointerCache($mailboxId);
-
-			return;
-		}
-
-		// Reset the cache of one generation only: drop the entries whose scope covers it
-		foreach (array_keys(self::$mailboxDirs[$mailboxId] ?? []) as $cacheKey)
-		{
-			if (self::entryCoversGeneration($mailboxId, $cacheKey, $generationId))
-			{
-				unset(self::$mailboxDirs[$mailboxId][$cacheKey], self::$mailboxDirScopes[$mailboxId][$cacheKey]);
-			}
+			unset(self::$mailboxDirs[$mailboxId]);
 		}
 	}
 
-	/**
-	 * Whether the entry of the cache holds the folders of this generation, asked of the scope
-	 * that built the entry. An entry whose scope is unknown is dropped: a cache entry lost for
-	 * nothing costs one query, a stale one is read as the truth.
-	 */
-	private static function entryCoversGeneration(int $mailboxId, string $cacheKey, int $generationId): bool
-	{
-		return (self::$mailboxDirScopes[$mailboxId][$cacheKey] ?? null)?->includes($generationId) ?? true;
-	}
-
-	public static function fetchAllSyncDirs($mailboxId, ?GenerationScope $scope = null)
+	public static function fetchAllSyncDirs($mailboxId)
 	{
 		return MailboxDirectoryTable::getList([
-			'filter' => self::scope($mailboxId, $scope)->apply([
+			'filter' => [
 				'=MAILBOX_ID'  => $mailboxId,
 				'=IS_SYNC'     => MailboxDirectoryTable::ACTIVE,
 				'=IS_DISABLED' => MailboxDirectoryTable::INACTIVE
-			]),
+			],
 			'select' => ['*'],
 			'order'  => ['LEVEL' => 'ASC']
 		])->fetchCollection();
 	}
 
-	public static function fetchAllDisabledDirs($mailboxId, ?GenerationScope $scope = null)
+	public static function fetchAllDisabledDirs($mailboxId)
 	{
 		return MailboxDirectoryTable::getList([
-			'filter' => self::scope($mailboxId, $scope)->apply([
+			'filter' => [
 				'=MAILBOX_ID'  => $mailboxId,
 				'=IS_DISABLED' => MailboxDirectoryTable::ACTIVE
-			]),
+			],
 			'select' => ['*'],
 			'order'  => ['ID' => 'ASC']
 		])->fetchCollection();
 	}
 
-	public static function countMessagesSyncDirs($mailboxId, ?GenerationScope $scope = null)
+	public static function countMessagesSyncDirs($mailboxId)
 	{
 		$counter = MailboxDirectoryTable::getList([
-			'filter'  => self::scope($mailboxId, $scope)->apply([
+			'filter'  => [
 				'=MAILBOX_ID'  => $mailboxId,
 				'=IS_SYNC'     => MailboxDirectoryTable::ACTIVE,
 				'=IS_DISABLED' => MailboxDirectoryTable::INACTIVE
-			]),
+			],
 			'select'  => ['CNT'],
 			'runtime' => [
 				new ExpressionField('CNT', 'SUM(%s)', 'MESSAGE_COUNT'),
@@ -368,13 +316,13 @@ class MailboxDirectory
 		return (int)$counter['CNT'];
 	}
 
-	public static function getMinSyncTime($mailboxId, ?GenerationScope $scope = null)
+	public static function getMinSyncTime($mailboxId)
 	{
 		$res = MailboxDirectoryTable::getList([
-			'filter'  => self::scope($mailboxId, $scope)->apply([
+			'filter'  => [
 				'=MAILBOX_ID' => $mailboxId,
 				'=IS_SYNC'    => MailboxDirectoryTable::ACTIVE,
-			]),
+			],
 			'select'  => ['MIN_SYNC_TIME'],
 			'runtime' => [
 				new ExpressionField('MIN_SYNC_TIME', 'MIN(COALESCE(%s, 0))', 'SYNC_TIME'),
@@ -384,14 +332,14 @@ class MailboxDirectory
 		return (int)$res['MIN_SYNC_TIME'];
 	}
 
-	public static function countSyncDirs($mailboxId, ?GenerationScope $scope = null)
+	public static function countSyncDirs($mailboxId)
 	{
 		$counter = MailboxDirectoryTable::getList([
-			'filter'  => self::scope($mailboxId, $scope)->apply([
+			'filter'  => [
 				'=MAILBOX_ID'  => $mailboxId,
 				'=IS_SYNC'     => MailboxDirectoryTable::ACTIVE,
 				'=IS_DISABLED' => MailboxDirectoryTable::INACTIVE
-			]),
+			],
 			'select'  => ['CNT'],
 			'runtime' => [
 				new ExpressionField('CNT', 'COUNT(*)'),

@@ -12,8 +12,6 @@ Extension::load([
 	'intranet.notify-banner.otp-info',
 	'intranet.push-otp.connect-popup',
 ]);
-
-$dayMonthFormat = \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthFormat();
 ?>
 <script>
 
@@ -77,8 +75,10 @@ $dayMonthFormat = \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthF
 
 				const popup = provider.onlyPushOtp();
 
-				popup.subscribe('onClose', () => {
-					if (provider.isConnectionCompleted())
+				popup.subscribe('onClose', (event) => {
+					const context = event.getData()?.context;
+					const qrView = context?.getViewByCode('qr');
+					if (qrView?.isAppSuccessConnected() === true)
 					{
 						location.reload();
 					}
@@ -94,7 +94,7 @@ $dayMonthFormat = \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthF
 			signedUserId: '<?= $arResult['SIGNED_USER_ID']?>',
 			endDate: <?= $arResult['END_MANDATORY_PERIOD'] ?? time() ?>,
 			promoteMode: '<?= $arResult['PROMOTE_MODE'] ?>',
-			formatEndDate: '<?= CUtil::JSEscape($dayMonthFormat) ?>',
+			formatEndDate: '<?= \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthFormat() ?>',
 			pushOtpPopupProvider: pushOtpPopupProvider,
 		});
 	popup.show();

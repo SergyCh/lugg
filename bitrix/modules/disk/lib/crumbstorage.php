@@ -2,7 +2,7 @@
 
 namespace Bitrix\Disk;
 
-use Bitrix\Disk\Internals\ObjectTable;
+
 use Bitrix\Main\Entity\Event;
 use Bitrix\Main\EventManager;
 
@@ -96,98 +96,6 @@ class CrumbStorage
 		}
 
 		return array_slice($this->crumbsByObjectId[$object->getId()], 0, -1, true);
-	}
-
-	/**
-	 * Preloads crumbs for objects in a single query.
-	 *
-	 * Objects sharing a parent share its ancestors, so one of them stands for the rest in the query.
-	 *
-	 * @param BaseObject[] $objects Objects.
-	 * @return void
-	 */
-	public function preloadByObjects(array $objects): void
-	{
-		$objectsToLoad = [];
-		$representativesByParentId = [];
-		$rootObjectIds = [];
-		foreach ($objects as $object)
-		{
-			$objectId = $object->getId();
-			if (isset($this->crumbsByObjectId[$objectId]))
-			{
-				continue;
-			}
-
-			$parentId = $object->getParentId();
-			if (!$parentId)
-			{
-				$this->crumbsByObjectId[$objectId] = [$this->fetchNameByObject($object)];
-
-				continue;
-			}
-
-			if (isset($this->crumbsByObjectId[$parentId]))
-			{
-				$this->crumbsByObjectId[$objectId] = $this->crumbsByObjectId[$parentId];
-				$this->crumbsByObjectId[$objectId][$objectId] = $this->fetchNameByObject($object);
-
-				continue;
-			}
-
-			$objectsToLoad[$objectId] = $object;
-			if (!isset($representativesByParentId[$parentId]))
-			{
-				$representativesByParentId[$parentId] = $objectId;
-				$rootObjectIds[$objectId] = $object->getStorage()->getRootObjectId();
-			}
-		}
-
-		if (!$objectsToLoad)
-		{
-			return;
-		}
-
-		$parentIdsByRepresentative = array_flip($representativesByParentId);
-		$crumbsByParentId = array_fill_keys(array_keys($representativesByParentId), []);
-		$rows = ObjectTable::query()
-			->setSelect([
-				'ID',
-				'NAME',
-				'TYPE',
-				'TARGET_OBJECT_ID' => 'PATH_PARENT.OBJECT_ID',
-				'DEPTH_LEVEL' => 'PATH_PARENT.DEPTH_LEVEL',
-			])
-			->whereIn('PATH_PARENT.OBJECT_ID', array_keys($parentIdsByRepresentative))
-			->where('PATH_PARENT.DEPTH_LEVEL', '>', 0)
-			->where('DELETED_TYPE', ObjectTable::DELETED_TYPE_NONE)
-			->setOrder(['PATH_PARENT.DEPTH_LEVEL' => 'DESC'])
-			->exec()
-		;
-		while ($row = $rows->fetch())
-		{
-			$representativeId = (int)$row['TARGET_OBJECT_ID'];
-			$ancestorId = (int)$row['ID'];
-			if ($ancestorId === (int)$rootObjectIds[$representativeId])
-			{
-				continue;
-			}
-
-			$ancestor = BaseObject::buildFromArray([
-				'ID' => $row['ID'],
-				'NAME' => $row['NAME'],
-				'TYPE' => $row['TYPE'],
-			]);
-			$crumbsByParentId[$parentIdsByRepresentative[$representativeId]][$ancestorId] = $ancestor->getName();
-		}
-
-		foreach ($objectsToLoad as $objectId => $object)
-		{
-			$parentId = $object->getParentId();
-			$this->crumbsByObjectId[$parentId] = $crumbsByParentId[$parentId];
-			$this->crumbsByObjectId[$objectId] = $crumbsByParentId[$parentId];
-			$this->crumbsByObjectId[$objectId][$objectId] = $this->fetchNameByObject($object);
-		}
 	}
 
 	/**

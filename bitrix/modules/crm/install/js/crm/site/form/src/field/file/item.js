@@ -59,5 +59,4 @@ class Item extends BaseItem
 	}
 }
 
-export {Item}
-export type {Options}
+export {Item, Options}

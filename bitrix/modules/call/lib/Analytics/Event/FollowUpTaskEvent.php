@@ -13,7 +13,7 @@ class FollowUpTaskEvent extends Event
 {
 	protected function setDefaultParams(): self
 	{
-		if ($this->call->getUuid() !== null)
+		if ($this->call->getId() !== null)
 		{
 			$userCount = 0;
 			foreach ($this->call->getCallUsers() as $user)

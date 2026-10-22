@@ -6,7 +6,7 @@ export class Condition
 	#object: string;
 	#field: string;
 	#operator: string;
-	#value: string | Array<string>;
+	#value: string;
 
 	parentGroup;
 
@@ -55,7 +55,7 @@ export class Condition
 				object: this.#object,
 				field: this.#field,
 				operator: this.#operator,
-				value: Array.isArray(this.#value) ? [...this.#value] : this.#value,
+				value: this.#value,
 			},
 			this.parentGroup,
 		);
@@ -108,19 +108,6 @@ export class Condition
 		{
 			this.#operator = '!empty';
 		}
-		else if (this.#operator === Operator.IN && this.#isEmptyArrayValue(this.#value))
-		{
-			this.#operator = Operator.EMPTY;
-		}
-		else if (this.#operator === Operator.NOT_IN && this.#isEmptyArrayValue(this.#value))
-		{
-			this.#operator = Operator.NOT_EMPTY;
-		}
-	}
-
-	#isEmptyArrayValue(value): boolean
-	{
-		return Array.isArray(value) && value.every((item) => item === '');
 	}
 
 	get value()
@@ -134,7 +121,7 @@ export class Condition
 			object: this.#object,
 			field: this.#field,
 			operator: this.#operator,
-			value: Array.isArray(this.#value) ? [...this.#value] : this.#value,
+			value: this.#value,
 		};
 	}
 }

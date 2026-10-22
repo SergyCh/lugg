@@ -1,16 +1,17 @@
-import { HotkeyCombination, Settings } from 'im.v2.const';
-import { Analytics } from 'im.v2.lib.analytics';
-import { Utils } from 'im.v2.lib.utils';
+import { Settings } from 'im.v2.const';
 import { SettingsService } from 'im.v2.provider.service.settings';
+import { Utils } from 'im.v2.lib.utils';
 
 import { RadioOption, type RadioOptionItem } from '../elements/radio';
-import { ReferenceBlock } from './hotkey/reference-block';
-import { getHotkeyReference, type HotkeyReferenceBlock } from './hotkey/reference';
 
 // @vue/component
 export const HotkeySection = {
 	name: 'HotkeySection',
-	components: { RadioOption, ReferenceBlock },
+	components: { RadioOption },
+	data(): {}
+	{
+		return {};
+	},
 	computed:
 	{
 		sendByEnter(): boolean
@@ -19,40 +20,37 @@ export const HotkeySection = {
 		},
 		sendCombinationItems(): RadioOptionItem[]
 		{
-			const { sendMessage, newLine } = HotkeyCombination;
+			const ctrlKey = Utils.platform.isMac() ? '&#8984;' : 'Ctrl';
+			const enterSubtext = this.loc('IM_CONTENT_SETTINGS_OPTION_HOTKEY_NEW_LINE_MSGVER_1', {
+				'#HOTKEY#': 'Shift + Enter',
+			});
+			const ctrlEnterSubtext = this.loc('IM_CONTENT_SETTINGS_OPTION_HOTKEY_NEW_LINE_MSGVER_1', {
+				'#HOTKEY#': 'Enter',
+			});
 
 			return [
 				{
 					value: true,
-					text: Utils.key.getCombinationText(sendMessage.byEnter),
-					subtext: this.newLineSubtext(newLine.byShiftEnter),
+					text: 'Enter',
+					subtext: enterSubtext,
 					selected: this.sendByEnter === true,
 				},
 				{
 					value: false,
-					text: Utils.key.getCombinationText(sendMessage.byCtrlEnter),
-					subtext: this.newLineSubtext(newLine.byEnter),
+					text: `${ctrlKey} + Enter`,
+					subtext: ctrlEnterSubtext,
+					html: true,
 					selected: this.sendByEnter === false,
 				},
 			];
 		},
-		referenceBlocks(): HotkeyReferenceBlock[]
+		isMac(): boolean
 		{
-			return getHotkeyReference(this.sendByEnter);
+			return Utils.platform.isMac();
 		},
-	},
-	mounted(): void
-	{
-		Analytics.getInstance().settings.onOpenHotkeySection();
 	},
 	methods:
 	{
-		newLineSubtext(combination: string): string
-		{
-			return this.loc('IM_CONTENT_SETTINGS_OPTION_HOTKEY_NEW_LINE_MSGVER_1', {
-				'#HOTKEY#': Utils.key.getCombinationText(combination),
-			});
-		},
 		onSendByEnterChange(newValue: boolean)
 		{
 			this.getSettingsService().changeSetting(Settings.hotkey.sendByEnter, newValue);
@@ -83,10 +81,5 @@ export const HotkeySection = {
 				/>
 			</div>
 		</div>
-		<ReferenceBlock
-			v-for="block in referenceBlocks"
-			:key="block.id"
-			:block="block"
-		/>
 	`,
 };

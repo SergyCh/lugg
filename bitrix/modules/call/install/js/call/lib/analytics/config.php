@@ -10,11 +10,11 @@ return [
 		'./dist/analytics.bundle.js',
 	],
 	'rel' => [
-		'call.const',
+		'main.polyfill.core',
 		'im.v2.const',
 		'im.v2.lib.analytics',
-		'main.core',
 		'ui.analytics',
+		'call.const',
 	],
-	'skip_core' => false,
+	'skip_core' => true,
 ];

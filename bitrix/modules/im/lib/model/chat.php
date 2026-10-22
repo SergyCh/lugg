@@ -2,7 +2,6 @@
 namespace Bitrix\Im\Model;
 
 use Bitrix\Im\Internals\ChatIndex;
-use Bitrix\Im\V2\Common\UpdateByFilterTrait;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Sync;
 use Bitrix\Main\DB\SqlQueryException;
@@ -58,8 +57,6 @@ use Bitrix\Im\Text;
 
 class ChatTable extends Entity\DataManager
 {
-	use UpdateByFilterTrait;
-
 	public static function getFilePath()
 	{
 		return __FILE__;
@@ -241,7 +238,7 @@ class ChatTable extends Entity\DataManager
 		);
 	}
 
-	public static function withRelation(Query $query, ?int $userId, string $joinType = Join::TYPE_LEFT): void
+	public static function withRelation(Query $query, ?int $userId): void
 	{
 		$join = Join::on('this.ID', 'ref.CHAT_ID');
 		if ($userId !== null)
@@ -254,26 +251,7 @@ class ChatTable extends Entity\DataManager
 				'RELATION',
 				RelationTable::class,
 				$join,
-				['join_type' => $joinType]
-			)
-		);
-	}
-
-	/**
-	 * Joins the user's recent row so callers can tell whether a chat is present in the user's recent
-	 * list (select RECENT.ITEM_CID). With the default LEFT join it is null when the chat is absent
-	 * from recent (hidden); pass Join::TYPE_INNER to keep only chats that are present in recent.
-	 * Membership is a separate concern handled by withRelation().
-	 */
-	public static function withRecent(Query $query, int $userId, string $joinType = Join::TYPE_LEFT): void
-	{
-		$query->registerRuntimeField(
-			'RECENT',
-			new Reference(
-				'RECENT',
-				RecentTable::class,
-				Join::on('this.ID', 'ref.ITEM_CID')->where('ref.USER_ID', $userId),
-				['join_type' => $joinType]
+				['join_type' => Join::TYPE_LEFT]
 			)
 		);
 	}
@@ -292,19 +270,7 @@ class ChatTable extends Entity\DataManager
 			static::updateIndexRecord($chatIndex);
 		}
 
-		static::applyAfterUpdate((int)$event->getParameter("id")['ID'], $fields);
-
-		return new Entity\EventResult();
-	}
-
-	/**
-	 * What an update of a chat row owes besides the row itself: the chat cache, the state of the
-	 * instances already loaded by this request and the entry in the sync log. All three hang on the
-	 * update event, so a write that cannot go through update() would silently skip them - hence one
-	 * implementation with two callers instead of a copy of this handler next to every such write.
-	 */
-	protected static function applyAfterUpdate(int $chatId, array $fields): void
-	{
+		$chatId = (int)$event->getParameter("id")['ID'];
 		if (static::needCacheInvalidate($fields))
 		{
 			Chat::cleanCache($chatId);
@@ -314,47 +280,14 @@ class ChatTable extends Entity\DataManager
 			Chat::updateStateAfterOrmEvent($chatId, $fields);
 			Chat::cleanCache($chatId, false);
 		}
-		else
-		{
-			$scalarFields = array_filter($fields, static fn ($field): bool => is_scalar($field));
-			Chat::updateStateAfterOrmEvent($chatId, $scalarFields);
-		}
 
 		Sync\Logger::getInstance()->add(
 			new Sync\Event(Sync\Event::ADD_EVENT, Sync\Event::CHAT_ENTITY, $chatId),
 			static fn () => Chat::getInstance($chatId)->getRelations()->getUserIds(),
 			Chat::getInstance($chatId)
 		);
-	}
 
-	/**
-	 * Writes the owner only while the owner is still $expectedAuthorId. The condition and the write are
-	 * one statement on purpose: as a read and then a write they leave a window in which another request
-	 * can choose an owner. update() carries no condition besides the primary key, so the write goes by
-	 * filter, and the bookkeeping of the update event is applied by hand instead of being lost with it.
-	 *
-	 * $expectedAuthorId and $authorId must differ: a write of the value the row already holds is not a
-	 * change, and this reports it as not applied.
-	 *
-	 * @return bool whether the row was still where the caller left it, and so whether the write applied
-	 */
-	public static function updateAuthorIdIfUnchanged(int $chatId, int $expectedAuthorId, int $authorId): bool
-	{
-		$connection = static::getEntity()->getConnection();
-
-		static::updateByFilter(
-			['=ID' => $chatId, '=AUTHOR_ID' => $expectedAuthorId],
-			['AUTHOR_ID' => $authorId],
-		);
-
-		if ($connection->getAffectedRowsCount() < 1)
-		{
-			return false;
-		}
-
-		static::applyAfterUpdate($chatId, ['AUTHOR_ID' => $authorId]);
-
-		return true;
+		return new Entity\EventResult();
 	}
 
 	public static function onAfterDelete(Event $event)
@@ -462,7 +395,6 @@ class ChatTable extends Entity\DataManager
 			'MANAGE_UI',
 			'MANAGE_SETTINGS',
 			'CAN_POST',
-			'PARENT_ID',
 		];
 
 		return !empty(array_intersect($cacheUpdatingFields, array_keys($updatedFields)));

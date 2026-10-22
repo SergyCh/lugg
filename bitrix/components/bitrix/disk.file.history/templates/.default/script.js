@@ -16,7 +16,6 @@
 	{
 		this.layout = {};
 		this.object = parameters.object;
-		this.isViewByUnifiedLink = parameters.isViewByUnifiedLink || false;
 		this.gridId = parameters.gridId;
 		this.grid = BX.Main.gridManager.getById(this.gridId);
 
@@ -55,26 +54,12 @@
 						click: function (e) {
 							this.addClassName('ui-btn-clock');
 
-							let restoreAction = 'disk.api.file.restoreFromVersion';
-
-							let restoreData = {
-								fileId: objectId,
-								versionId: versionId,
-							};
-
-							if (self.isViewByUnifiedLink && BX.type.isStringFilled(self.object.uniqueCode))
-							{
-								restoreAction = 'disk.api.unifiedlinkactions.restoreFromVersion';
-
-								restoreData = {
-									uniqueCode: self.object.uniqueCode,
-									versionId: versionId,
-								};
-							}
-
-							BX.ajax.runAction(restoreAction, {
+							BX.ajax.runAction('disk.api.file.restoreFromVersion', {
 								analyticsLabel: 'file.history',
-								data: restoreData,
+								data: {
+									fileId: objectId,
+									versionId: versionId
+								}
 							}).then(function (response) {
 								BX.PopupWindowManager.getCurrentPopup().close();
 
@@ -128,23 +113,11 @@
 						click: function (e) {
 							this.addClassName('ui-btn-clock');
 
-							let deleteAction = 'disk.api.version.delete';
-							let deleteData = {
-								versionId: versionId,
-							};
-
-							if (self.isViewByUnifiedLink && BX.type.isStringFilled(self.object.uniqueCode))
-							{
-								deleteAction = 'disk.api.unifiedlinkactions.deleteVersion';
-								deleteData = {
-									uniqueCode: self.object.uniqueCode,
-									versionId: versionId,
-								};
-							}
-
-							BX.ajax.runAction(deleteAction, {
+							BX.ajax.runAction('disk.api.version.delete', {
 								analyticsLabel: 'file.history',
-								data: deleteData,
+								data: {
+									versionId: versionId
+								}
 							}).then(function (response) {
 								BX.PopupWindowManager.getCurrentPopup().close();
 

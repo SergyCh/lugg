@@ -11,8 +11,9 @@ return [
 	],
 	'rel' => [
 		'main.polyfill.core',
-		'im.v2.lib.confirm',
 		'main.core.events',
+		'im.v2.lib.confirm',
+		'call.lib.call-manager',
 	],
 	'skip_core' => true,
 ];

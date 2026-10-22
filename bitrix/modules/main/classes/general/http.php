@@ -1,8 +1,7 @@
 <?php
 
 use Bitrix\Main;
-use Bitrix\Main\Web\Uri;
-use Bitrix\Main\Config\Configuration;
+use Bitrix\Main\Web;
 
 class CHTTP
 {
@@ -25,7 +24,7 @@ class CHTTP
 
 	public function __construct()
 	{
-		$defaultOptions = Configuration::getValue("http_client_options");
+		$defaultOptions = \Bitrix\Main\Config\Configuration::getValue("http_client_options");
 		if(isset($defaultOptions["socketTimeout"]))
 		{
 			$this->http_timeout = intval($defaultOptions["socketTimeout"]);
@@ -39,19 +38,30 @@ class CHTTP
 	 */
 	public static function URN2URI($urn, $server_name = '')
 	{
-		$url = (string)(new Uri($urn))->toAbsolute($server_name ?: null);
+		/** @global CMain $APPLICATION */
+		global $APPLICATION;
 
-		if ($urn == '')
+		if(preg_match("/^[a-z]+:\\/\\//", $urn))
 		{
-			$url = rtrim($url, '/');
+			$uri = $urn;
 		}
+		else
+		{
+			if($APPLICATION->IsHTTPS())
+				$proto = "https://";
+			else
+				$proto = "http://";
 
-		return $url;
+			if($server_name <> '')
+				$server_name = preg_replace("/:(443|80)$/", "", $server_name);
+			else
+				$server_name = preg_replace("/:(443|80)$/", "", $_SERVER["HTTP_HOST"]);
+
+			$uri = $proto.$server_name.$urn;
+		}
+		return $uri;
 	}
 
-	/**
-	 * @deprecated Use Bitrix\Main\Web\HttpClient
-	 */
 	public function Download($url, $file)
 	{
 		if (is_resource($file))
@@ -105,9 +115,6 @@ class CHTTP
 		return false;
 	}
 
-	/**
-	 * @deprecated Use http_build_query()
-	 */
 	public static function PrepareData($arPostData, $prefix = '')
 	{
 		$str = '';
@@ -500,7 +507,7 @@ class CHTTP
 		}
 	}
 
-	/**
+	/*
 	 * @deprecated Use \Bitrix\Main\Server::parseAuthRequest()
 	 */
 	public static function ParseAuthRequest()
@@ -588,7 +595,7 @@ class CHTTP
 	 */
 	public static function urnEncode($str, $charset = false)
 	{
-		return Uri::urnEncode($str, $charset);
+		return Web\Uri::urnEncode($str, $charset);
 	}
 
 	/**
@@ -596,7 +603,7 @@ class CHTTP
 	 */
 	public static function urnDecode($str, $charset = false)
 	{
-		return Uri::urnDecode($str, $charset);
+		return Web\Uri::urnDecode($str, $charset);
 	}
 
 	/**
@@ -604,7 +611,7 @@ class CHTTP
 	 */
 	public static function isPathTraversalUri($url)
 	{
-		$uri = new Uri($url);
+		$uri = new Web\Uri($url);
 		return $uri->isPathTraversal();
 	}
 }

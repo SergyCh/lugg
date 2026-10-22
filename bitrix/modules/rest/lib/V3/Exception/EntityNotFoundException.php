@@ -2,7 +2,7 @@
 
 namespace Bitrix\Rest\V3\Exception;
 
-class EntityNotFoundException extends RestException implements SkipWriteToLogException
+class EntityNotFoundException extends RestException
 {
 	public function __construct(
 		protected int $id,

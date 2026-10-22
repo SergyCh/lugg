@@ -12,7 +12,6 @@ use Bitrix\Main\Security\Random;
 use Bitrix\Main\Security\SecurityException;
 use Bitrix\Main\Web\JWT;
 use Bitrix\Main\Service\MicroService\Client;
-use Bitrix\Call\Integration\AI\CallAISettings;
 
 /**
  * @internal
@@ -88,7 +87,7 @@ class JwtCall
 					Option::set('call', 'call_v2_enabled', true);
 
 					Signaling::sendClearCallTokens();
-					NotifyService::getInstance()->addAdminNotify(Loc::getMessage('CALL_REGISTRATION_ADMIN_NOTIFY_MSGVER_1', ['#COPILOT_NAME#' => CallAISettings::getCopilotName()]));
+					NotifyService::getInstance()->addAdminNotify(Loc::getMessage('CALL_REGISTRATION_ADMIN_NOTIFY'));
 
 					return '';
 				}
@@ -115,7 +114,7 @@ class JwtCall
 			{
 				Option::set('call', 'call_v2_enabled', true);
 				Signaling::sendClearCallTokens();
-				NotifyService::getInstance()->addAdminNotify(Loc::getMessage('CALL_REGISTRATION_ADMIN_NOTIFY_MSGVER_1', ['#COPILOT_NAME#' => CallAISettings::getCopilotName()]));
+				NotifyService::getInstance()->addAdminNotify(Loc::getMessage('CALL_REGISTRATION_ADMIN_NOTIFY'));
 
 				return '';
 			}
@@ -322,26 +321,6 @@ class JwtCall
 	}
 
 	/**
-	 * Reissues the personal user JWT after a profile change (e.g. guest rename).
-	 *
-	 * getUserJwt reads the name via \Bitrix\Im\User::getFullName, which resolves through
-	 * \CIMContactList::GetUserData, so both in-process caches are dropped: the legacy
-	 * \Bitrix\Im\User instance and \CIMContactList::$staticUserDataCache. The disk cache is
-	 * invalidated by the core on CUser::Update via the USER_NAME tag. Then the token is re-encoded.
-	 *
-	 * @param int $userId
-	 * @return string
-	 */
-	public static function updateUserJwt(int $userId): string
-	{
-		\Bitrix\Im\User::clearStaticCache();
-		\CIMContactList::clearStaticUserDataCache();
-		unset(self::$userTokens[$userId]);
-
-		return self::getUserJwt($userId);
-	}
-
-	/**
 	 * Return call JWT
 	 *
 	 * @param int $chatId Chat info for token
@@ -446,24 +425,15 @@ class JwtCall
 	 */
 	private static function generateCallJwt(int $chatId, int $tokenVersion, array $userRoles, array|null $additionalData = null): string
 	{
-		$roomType = \Bitrix\Call\Call\BitrixCall::ROOM_TYPE_SMALL;
-		$isLargeCallsEnabled = Option::get('im', 'force_large_calls') === 'Y';
-		$bigRoomChats = Settings::getBigRoomChats();
-
-		if ($isLargeCallsEnabled || in_array($chatId, $bigRoomChats))
-		{
-			$roomType = \Bitrix\Call\Call\BitrixCall::ROOM_TYPE_BIG;
-		}
-
 		$callToken = [
 			'portalId' => Settings::getPortalId(),
 			'chatId' => $chatId,
 			'tokenVersion' => $tokenVersion,
-			'usersLimit' => Settings::getMaxCallServerParticipants(),
+			'usersLimit' => Call::getMaxCallServerParticipants(),
 			'portalType' => Client::getPortalType(),
 			'portalUrl' => Client::getServerName(),
 			'controllerUrl' => (new ControllerClient())->getServiceUrl(),
-			'roomType' => $roomType,
+			'roomType' => 1,
 		];
 		if (!empty($additionalData))
 		{

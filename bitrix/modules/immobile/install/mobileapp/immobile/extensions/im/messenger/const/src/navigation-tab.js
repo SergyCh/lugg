@@ -9,10 +9,8 @@ jn.define('im/messenger/const/navigation-tab', (require, exports, module) => {
 		collab: 'collab',
 		openlines: 'openlines',
 		task: 'task',
-		vibecodeApp: 'vibecodeApp',
 		collabDefault: 'collabDefault',
 		collabChat: 'collabChat',
-		collabCopilot: 'collabCopilot',
 		calendar: 'calendar',
 	};
 

@@ -267,7 +267,8 @@ class Uri implements \JsonSerializable, UriInterface
 	{
 		$data = preg_replace_callback(
 			'/(?:^|(?<=&))[^=[]+/',
-			function ($match) {
+			function($match)
+			{
 				return bin2hex(urldecode($match[0]));
 			},
 			$params
@@ -299,7 +300,7 @@ class Uri implements \JsonSerializable, UriInterface
 				parse_str($query, $currentParams);
 			}
 
-			foreach ($params as $param)
+			foreach($params as $param)
 			{
 				unset($currentParams[$param]);
 			}
@@ -365,19 +366,14 @@ class Uri implements \JsonSerializable, UriInterface
 	 */
 	public function convertToPunycode()
 	{
-		$host = $this->getHost();
+		$host = \CBXPunycode::ToASCII($this->getHost(), $encodingErrors);
 
-		if (preg_match('/[^a-z0-9.-]/i', $host))
+		if (!empty($encodingErrors))
 		{
-			$host = \CBXPunycode::ToASCII($host, $encodingErrors);
-
-			if (!empty($encodingErrors))
-			{
-				return new Main\Error(implode("\n", $encodingErrors));
-			}
-
-			$this->setHost($host);
+			return new Main\Error(implode("\n", $encodingErrors));
 		}
+
+		$this->setHost($host);
 
 		return $host;
 	}
@@ -388,19 +384,14 @@ class Uri implements \JsonSerializable, UriInterface
 	 */
 	public function convertToUnicode()
 	{
-		$host = $this->getHost();
+		$host = \CBXPunycode::ToUnicode($this->getHost(), $encodingErrors);
 
-		if (str_contains($host, 'xn--'))
+		if (!empty($encodingErrors))
 		{
-			$host = \CBXPunycode::ToUnicode($host, $encodingErrors);
-
-			if (!empty($encodingErrors))
-			{
-				return new Main\Error(implode("\n", $encodingErrors));
-			}
-
-			$this->setHost($host);
+			return new Main\Error(implode("\n", $encodingErrors));
 		}
+
+		$this->setHost($host);
 
 		return $host;
 	}
@@ -415,38 +406,28 @@ class Uri implements \JsonSerializable, UriInterface
 
 	/**
 	 * Encodes the URI string without parsing it.
-	 * @param string $str
-	 * @param string|false $charset
+	 * @param $str
+	 * @param $charset
 	 * @return string
 	 */
-	public static function urnEncode($str, $charset = false)
+	public static function urnEncode($str, $charset = 'UTF-8')
 	{
 		$result = '';
 		$parts = preg_split("#(://|:\\d+/|/|\\?|=|&)#", $str, -1, PREG_SPLIT_DELIM_CAPTURE);
 
-		$encode = false;
-		if ($charset !== false)
-		{
-			$currentCharset = Main\Context::getCurrent()->getCulture()->getCharset();
-			if (strcasecmp($charset, $currentCharset) != 0)
-			{
-				$encode = true;
-			}
-		}
-
-		if ($encode)
-		{
-			foreach ($parts as $i => $part)
-			{
-				/** @noinspection PhpUndefinedVariableInspection */
-				$result .= ($i % 2) ? $part : rawurlencode(Encoding::convertEncoding($part, $currentCharset, $charset));
-			}
-		}
-		else
+		if ($charset === false)
 		{
 			foreach ($parts as $i => $part)
 			{
 				$result .= ($i % 2) ? $part : rawurlencode($part);
+			}
+		}
+		else
+		{
+			$currentCharset = Main\Context::getCurrent()->getCulture()->getCharset();
+			foreach ($parts as $i => $part)
+			{
+				$result .= ($i % 2)	? $part	: rawurlencode(Encoding::convertEncoding($part, $currentCharset, $charset));
 			}
 		}
 		return $result;
@@ -454,8 +435,8 @@ class Uri implements \JsonSerializable, UriInterface
 
 	/**
 	 * Decodes the URI string without parsing it.
-	 * @param string $str
-	 * @param string|false $charset
+	 * @param $str
+	 * @param $charset
 	 * @return string
 	 */
 	public static function urnDecode($str, $charset = false)
@@ -463,29 +444,19 @@ class Uri implements \JsonSerializable, UriInterface
 		$result = '';
 		$parts = preg_split("#(://|:\\d+/|/|\\?|=|&)#", $str, -1, PREG_SPLIT_DELIM_CAPTURE);
 
-		$encode = false;
-		if ($charset !== false)
-		{
-			$currentCharset = Main\Context::getCurrent()->getCulture()->getCharset();
-			if (strcasecmp($charset, $currentCharset) != 0)
-			{
-				$encode = true;
-			}
-		}
-
-		if ($encode)
-		{
-			foreach ($parts as $i => $part)
-			{
-				/** @noinspection PhpUndefinedVariableInspection */
-				$result .= ($i % 2) ? $part : rawurldecode(Encoding::convertEncoding($part, $charset, $currentCharset));
-			}
-		}
-		else
+		if ($charset === false)
 		{
 			foreach ($parts as $i => $part)
 			{
 				$result .= ($i % 2) ? $part : rawurldecode($part);
+			}
+		}
+		else
+		{
+			$currentCharset = Main\Context::getCurrent()->getCulture()->getCharset();
+			foreach ($parts as $i => $part)
+			{
+				$result .= ($i % 2) ? $part : rawurldecode(Encoding::convertEncoding($part, $charset, $currentCharset));
 			}
 		}
 		return $result;

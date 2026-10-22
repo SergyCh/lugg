@@ -12,18 +12,16 @@ use Bitrix\BIConnector\Access\Model\DashboardAccessItem;
 use Bitrix\BIConnector\Access\Update\DashboardGroupRights\Converter;
 use Bitrix\BIConnector\Configuration\DashboardTariffConfigurator;
 use Bitrix\BIConnector\Configuration\Feature;
+use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
 use Bitrix\BIConnector\Integration\Superset\Integrator\ServiceLocation;
 use Bitrix\BIConnector\Integration\Superset\Model\Dashboard;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardUrlParameterTable;
 use Bitrix\BIConnector\Integration\Superset\SupersetController;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardTable;
 use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
-use Bitrix\BIConnector\Internal\Integration\AiAssistant\BitrixGptBiAnnouncement;
 use Bitrix\BIConnector\Superset\MarketAccessManager;
 use Bitrix\BIConnector\Superset\MarketDashboardManager;
-use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseLock;
 use Bitrix\BIConnector\Superset\Dashboard\EmbeddedFilter;
-use Bitrix\BIConnector\Superset\Dashboard\UrlParameter;
 use Bitrix\BIConnector\Public\Provider\DashboardDetailInfoProvider;
 use Bitrix\BIConnector\Public\Services\AhaMoment\AhaMomentSpotlightOptions;
 use Bitrix\BIConnector\Public\Services\AhaMoment\AhaMomentSpotlightResolver;
@@ -45,32 +43,21 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 
 	private ?Dashboard $dashboard;
 	private int $dashboardId;
-	private bool $isMobile = false;
 
 	public function onPrepareComponentParams($arParams)
 	{
 		$this->dashboardId = (int)($arParams['DASHBOARD_ID'] ?? 0);
-		$this->isMobile = (bool)($arParams['IS_MOBILE'] ?? false);
 		$arParams['CODE'] = $arParams['CODE'] ?? '';
 		$arParams['URL_PARAMS'] = $this->getUrlParams();
 
 		return parent::onPrepareComponentParams($arParams);
 	}
 
-	/**
-	 * On mobile every exit renders the single `mobile` template, which turns arResult into a
-	 * bridge signal for the native shell; on web the original page name is used unchanged.
-	 */
-	private function renderTemplate(string $page = ''): void
-	{
-		$this->includeComponentTemplate($this->isMobile ? 'mobile' : $page);
-	}
-
 	private function getSupersetController(): SupersetController
 	{
 		if (!isset($this->supersetController))
 		{
-			$this->supersetController = new SupersetController();
+			$this->supersetController = new SupersetController(Integrator::getInstance());
 		}
 
 		return $this->supersetController;
@@ -130,13 +117,6 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 			return false;
 		}
 
-		// A report whose term is over is opened only from the grid, where it carries a padlock: a direct link
-		// must not be a way around it, so it leads back to the grid.
-		if (SelfHostedLicenseLock::isDashboardLocked())
-		{
-			return false;
-		}
-
 		if (SupersetInitializer::isRebindRequired())
 		{
 			return false;
@@ -149,18 +129,10 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 	{
 		if (!$this->isComponentAvailable())
 		{
-			if ($this->isMobile)
-			{
-				$this->arResult['MOBILE_REASON'] = 'superset_unavailable';
-				$this->renderTemplate();
-
-				return;
-			}
-
 			LocalRedirect('/bi/dashboard/');
 		}
 
-		$superset = new SupersetController();
+		$superset = new SupersetController(Integrator::getInstance());
 		$superset->initializeOrCheckSupersetStatus();
 
 		if (SupersetInitializer::isSupersetLoading())
@@ -169,8 +141,7 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 			if (!$dashboard)
 			{
 				$this->arResult['ERROR_MESSAGES'][] = Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_DETAIL_NOT_FOUND');
-				$this->arResult['MOBILE_REASON'] = 'no_access';
-				$this->renderTemplate();
+				$this->includeComponentTemplate();
 
 				return;
 			}
@@ -186,8 +157,7 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 		if (!$initResult)
 		{
 			$this->arResult['ERROR_MESSAGES'][] = Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_DETAIL_NOT_FOUND');
-			$this->arResult['MOBILE_REASON'] = 'no_access';
-			$this->renderTemplate();
+			$this->includeComponentTemplate();
 
 			return;
 		}
@@ -207,8 +177,7 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 			;
 
 			$this->arResult['ERROR_MESSAGES'][] = Loc::getMessage($errorCode);
-			$this->arResult['MOBILE_REASON'] = 'no_access';
-			$this->renderTemplate();
+			$this->includeComponentTemplate();
 
 			return;
 		}
@@ -216,8 +185,7 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 		if (!MarketAccessManager::getInstance()->isDashboardAvailableByType($this->dashboard->getType()))
 		{
 			$this->arResult['ERROR_MESSAGES'][] = Loc::getMessage('BI_CONNECTOR_SUPERSET_MARKET_DASHBOARD_IS_NOT_AVAILABLE_BY_SUB');
-			$this->arResult['MOBILE_REASON'] = 'no_access';
-			$this->renderTemplate();
+			$this->includeComponentTemplate();
 
 			return;
 		}
@@ -228,8 +196,7 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 		)
 		{
 			$this->arResult['ERROR_MESSAGES'][] = Loc::getMessage('BI_CONNECTOR_SUPERSET_DASHBOARD_IS_NOT_TARIFF_AVAILABLE');
-			$this->arResult['MOBILE_REASON'] = 'no_access';
-			$this->renderTemplate();
+			$this->includeComponentTemplate();
 
 			return;
 		}
@@ -237,21 +204,11 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 		if ($this->dashboard->getStatus() === SupersetDashboardTable::DASHBOARD_STATUS_NOT_INSTALLED)
 		{
 			$isSupersetReady = SupersetInitializer::isSupersetReady();
-			$isSelfHosted = Superset\Selfhost\SupersetHostMode::isSelfHosted();
+			$this->showStartupTemplate($this->dashboard->toArray(), firstStartup: !$isSupersetReady);
 			if (!$isSupersetReady)
 			{
-				SupersetInitializer::saveInitData($this->dashboardId);
-				if ($isSelfHosted)
-				{
-					SupersetInitializer::startupSuperset();
-					$isSupersetReady = SupersetInitializer::isSupersetReady();
-				}
-			}
-
-			$this->showStartupTemplate($this->dashboard->toArray(), firstStartup: !$isSupersetReady);
-			if (!$isSupersetReady && !$isSelfHosted)
-			{
 				Application::getInstance()->addBackgroundJob(function() {
+					SupersetInitializer::saveInitData($this->dashboardId);
 					SupersetInitializer::startupSuperset();
 				});
 			}
@@ -260,16 +217,6 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 		}
 
 		$this->prepareResult();
-
-		// Status can become LOAD during initDashboard if instance was freezed. Then fetching embedded token will
-		// be blocked by ReadyGate and this will render "dashboard not found".
-		if (SupersetInitializer::isSupersetLoading())
-		{
-			$this->arResult['PERIODIC_RELOAD'] = true; // Waiting for Superset to unfreeze
-			$this->showStartupTemplate($this->dashboard->toArray());
-
-			return;
-		}
 
 		if (SupersetInitializer::isSupersetUnavailable())
 		{
@@ -294,12 +241,10 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 				&& !$this->dashboard->isSupersetDashboardDataLoaded()
 			)
 			|| !$this->dashboard->isAvailableDashboard()
-			|| !$this->dashboard->getEmbeddedCredentials()
 		)
 		{
 			$this->arResult['ERROR_MESSAGES'][] = Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_DETAIL_NOT_FOUND');
-			$this->arResult['MOBILE_REASON'] = 'superset_unavailable';
-			$this->renderTemplate();
+			$this->includeComponentTemplate();
 
 			return;
 		}
@@ -311,7 +256,6 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 
 		$this->prepareUrlParams();
 		$this->prepareInfoAhaMoment();
-		$this->prepareBitrixGptAnnouncement();
 
 		$this->arResult['IS_USE_EXTERNAL_DATASETS'] = $this->dashboard->isUseExternalDatasets();
 		$this->arResult['CAN_SEND_STARTUP_METRIC'] = self::canSendStartupSupersetMetric();
@@ -330,7 +274,7 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 			CurrentUser::get()->getId()
 		))->run();
 
-		$this->renderTemplate();
+		$this->includeComponentTemplate();
 
 		Application::getInstance()
 			->addBackgroundJob(fn() => Superset\Updater\ClientUpdater::update())
@@ -351,9 +295,8 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 		$this->arResult['IS_FIRST_STARTUP'] = $firstStartup;
 		$this->arResult['SUPERSET_STATUS'] = SupersetInitializer::getSupersetStatus();
 		$this->arResult['SUPERSET_SERVICE_LOCATION'] = ServiceLocation::getCurrentDatacenterLocationRegion();
-		$this->arResult['MOBILE_STATE'] = 'preparing';
 
-		$this->renderTemplate('startup');
+		$this->includeComponentTemplate('startup');
 	}
 
 	private function initDashboard(): bool
@@ -394,9 +337,9 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 		$this->arResult['URL_PARAMS'] = [];
 
 		$uriVariables = SupersetDashboardUrlParameterTable::getList([
-			'filter' => ['=DASHBOARD_ID' => $this->dashboard->getId()],
-			'select' => ['ID', 'CODE'],
-		])
+				'filter' => ['=DASHBOARD_ID' => $this->dashboard->getId()],
+				'select' => ['ID', 'CODE'],
+			])
 			->fetchCollection()
 		;
 
@@ -408,18 +351,9 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 
 		foreach ($existedCodes as $code => $id)
 		{
-			// A global parameter - `current_user` - is a value of the server and not of the address: it reaches
-			// the page only through a link Service::getEmbeddedUrl() built. A saved link, a page opened by id and
-			// the mobile frame page carry no parameters at all, and the dashboard would answer with the rows of
-			// everyone. loadGlobalValue() gives nothing for a parameter of a scope: that one has no value outside
-			// the place the report was opened from.
-			$parameter = UrlParameter\Parameter::tryFrom($code);
-			$value = $this->arParams['URL_PARAMS'][$code]
-				?? ($parameter ? UrlParameter\ScopeMap::loadGlobalValue($parameter) : null);
-
-			if ($value !== null)
+			if (isset($this->arParams['URL_PARAMS'][$code]))
 			{
-				$this->arResult['URL_PARAMS'][$code] = $value;
+				$this->arResult['URL_PARAMS'][$code] = $this->arParams['URL_PARAMS'][$code];
 			}
 		}
 	}
@@ -451,17 +385,6 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 		$this->arResult['INFO_AHA_MOMENT']['showDelaySeconds'] = $spotlightConfig->getShowDelaySeconds();
 	}
 
-	/**
-	 * Called from the ready render branch only: startup and error screens must not carry the announcement.
-	 */
-	private function prepareBitrixGptAnnouncement(): void
-	{
-		$this->arResult['BITRIXGPT_BI_ANNOUNCEMENT'] = [
-			'canShow' => BitrixGptBiAnnouncement::canShowForCurrentUser(),
-			'surface' => 'detail',
-		];
-	}
-
 	private function prepareAccessParams(): void
 	{
 		$accessItem = DashboardAccessItem::createFromEntity($this->dashboard);
@@ -484,14 +407,9 @@ class ApacheSupersetDashboardDetailComponent extends CBitrixComponent
 		}
 		$this->arResult['CAN_EDIT'] = $canEdit ? 'Y' : 'N';
 
-		// Drafts can't be shared; FAILED can't be shared either — the share page has no retry for it.
-		$nonSharableStatuses = [
-			SupersetDashboardTable::DASHBOARD_STATUS_DRAFT,
-			SupersetDashboardTable::DASHBOARD_STATUS_FAILED,
-		];
 		$canShare =
 			$accessController->check(ActionDictionary::ACTION_BIC_DASHBOARD_SHARE)
-			&& !in_array($this->dashboard->getStatus(), $nonSharableStatuses, true)
+			&& ($this->dashboard->getStatus() !== SupersetDashboardTable::DASHBOARD_STATUS_DRAFT)
 		;
 		$this->arResult['CAN_SHARE'] = $canShare ? 'Y' : 'N';
 

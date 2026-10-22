@@ -72,7 +72,6 @@ class Queue extends Http\Queue
 			}
 			catch (SkipBodyException)
 			{
-				// we don't want a body, just fulfil a promise with response headers
 				$fetchBody = false;
 			}
 
@@ -85,25 +84,22 @@ class Queue extends Http\Queue
 				$promise = $this->promises[$promiseId];
 				$handler = $promise->getHandler();
 
-				if ($info['result'] === CURLE_OK || !$fetchBody)
+				if (!$fetchBody)
+				{
+					// we don't want a body, just fulfil a promise with response headers
+					$promise->fulfill($handler->getResponse());
+				}
+				elseif ($info['result'] === CURLE_OK)
 				{
 					$response = $handler->getResponse();
 
-					if ($response === null)
+					if ($handler->getDebugLevel() & HttpDebug::RESPONSE_BODY)
 					{
-						$response = $handler->buildResponse();
+						$handler->log($response->getBody(), HttpDebug::RESPONSE_BODY);
 					}
 
-					if ($fetchBody)
-					{
-						if ($handler->getDebugLevel() & HttpDebug::RESPONSE_BODY)
-						{
-							$handler->log($response->getBody(), HttpDebug::RESPONSE_BODY);
-						}
-
-						// need to ajust the response headers (PSR-18)
-						$response->adjustHeaders();
-					}
+					// need to ajust the response headers (PSR-18)
+					$response->adjustHeaders();
 
 					$promise->fulfill($response);
 

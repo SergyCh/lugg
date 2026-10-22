@@ -21,13 +21,13 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/menu/group',
 	{
 		getActionItems()
 		{
-			return this.isTargetCurrentUser()
+			return this.isYou()
 				? this.selfActions()
 				: [
 					this.canMention() && this.mentionAction(),
 					this.sendAction(),
-					this.toggleManagerAction(),
-					this.canRemoveTarget() && this.removeAction(),
+					this.ownerAction(),
+					this.canDelete() && this.removeAction(),
 				];
 		}
 
@@ -39,22 +39,18 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/menu/group',
 			];
 		}
 
-		toggleManagerAction()
+		ownerAction()
 		{
-			if (!this.canToggleTargetManagerRole())
+			if (!this.canChangeOwner())
 			{
 				return null;
 			}
 
-			if (this.isTargetAdmin()) {
-				return null;
-			}
-
-			if (this.isTargetManager())
+			if (this.isManager())
 			{
 				return {
 					id: SidebarActionType.commonRemoveManager,
-					title: Loc.getMessage('IMMOBILE_SIDEBAR_V2_PARTICIPANTS_MENU_ITEM_LIST_REMOVE_MANAGER_MSGVER_1'),
+					title: Loc.getMessage('IMMOBILE_SIDEBAR_V2_PARTICIPANTS_MENU_ITEM_LIST_REMOVE_MANAGER'),
 					onItemSelected: this.onRemoveManager,
 					icon: Icon.CIRCLE_CROSS,
 					testId: 'SIDEBAR_USER_MENU_REMOVE_MANAGER',
@@ -63,7 +59,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/menu/group',
 
 			return {
 				id: SidebarActionType.commonAddManager,
-				title: Loc.getMessage('IMMOBILE_SIDEBAR_V2_PARTICIPANTS_MENU_ITEM_LIST_ADD_MANAGER_MSGVER_1'),
+				title: Loc.getMessage('IMMOBILE_SIDEBAR_V2_PARTICIPANTS_MENU_ITEM_LIST_ADD_MANAGER'),
 				onItemSelected: this.onAddManager,
 				icon: Icon.CROWN,
 				testId: 'SIDEBAR_USER_MENU_ADD_MANAGER',
@@ -91,20 +87,25 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/menu/group',
 			return this.permissionManager.canMention();
 		}
 
-		canRemoveTarget()
+		canDelete()
 		{
 			return this.permissionManager.canRemoveUserById(this.getUserId(), this.getDialogId())
 				&& this.permissionManager.canRemoveParticipants();
 		}
 
-		isTargetManager()
+		isOwner()
+		{
+			return this.dialogHelper.isCurrentUserOwner;
+		}
+
+		isManager()
 		{
 			return this.dialogHelper.dialogModel.managerList.includes(this.getUserId());
 		}
 
-		canToggleTargetManagerRole()
+		canChangeOwner()
 		{
-			return this.permissionManager.canChangeManagers(this.getUserId());
+			return this.permissionManager.canChangeOwner() && this.isOwner();
 		}
 
 		onAddManager = () => onAddManager(this.getDialogId(), this.getUserId());
@@ -136,13 +137,8 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/participants/src/menu/group',
 		showRemoveConfirm()
 		{
 			return new Promise((resolve) => {
-				const isGuest = UserHelper.createByUserId(this.getUserId())?.isGuest ?? false;
-
 				confirmDefaultAction({
 					title: this.getMessage('IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_TITLE'),
-					description: isGuest
-						? this.getMessage('IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_GUEST_DESCRIPTION')
-						: '',
 					actionButtonText: this.getMessage('IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_YES'),
 					onAction: resolve,
 				});

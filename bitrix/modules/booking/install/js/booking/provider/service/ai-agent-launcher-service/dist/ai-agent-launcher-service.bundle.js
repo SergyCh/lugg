@@ -2,60 +2,62 @@
 this.BX = this.BX || {};
 this.BX.Booking = this.BX.Booking || {};
 this.BX.Booking.Provider = this.BX.Booking.Provider || {};
-(function (exports, main_core) {
+(function (exports, main_core, booking_core, booking_const) {
 	'use strict';
 
-	// Stable error codes returned by the `booking.api_v1.AiAgent.launch` action.
-	// Source of truth: Bitrix\Bizproc\Public\Provider\WorkflowTemplate\AiAgentProvider::LAUNCH_ACCESS_DENIED_CODE (module bizproc).
-	const AiAgentErrorCode = {
-		START_ACCESS_DENIED: 'AI_AGENT_START_ACCESS_DENIED'
-	};
-
+	const ACTION_COPY_AND_START = 'bizproc.v2.Integration.AiAgent.Template.copyAndStart';
+	const ACTION_START = 'bizproc.v2.Integration.AiAgent.Template.start';
 	class AiAgentLauncherService {
 		#isPullSubscribed = false;
 		async launch() {
+			const aiAgent = this.$store.getters[`${booking_const.Model.AiAgent}/aiAgent`];
+			if (!aiAgent?.templateId) {
+				return;
+			}
 			try {
-				await this.#setupTemplate();
+				const {
+					SetupTemplate
+				} = await main_core.Runtime.loadExtension('bizproc.setup-template');
+				if (!this.#isPullSubscribed) {
+					SetupTemplate.subscribeOnPull();
+					this.#isPullSubscribed = true;
+				}
 			} catch (e) {
 				console.error('bizproc.setup-template extension is not available', e);
-				return {
-					success: false,
-					errors: [{
-						message: 'bizproc.setup-template extension is not available',
-						code: '',
-						customData: {}
-					}]
-				};
+				return;
 			}
-			try {
-				await main_core.ajax.runAction('booking.api_v1.AiAgent.launch', {
-					json: {}
+			const actionName = aiAgent.action === 'copyAndStart' ? ACTION_COPY_AND_START : ACTION_START;
+			const response = await main_core.ajax.runAction(actionName, {
+				json: {
+					templateId: aiAgent.templateId
+				}
+			});
+			if (aiAgent.action === 'copyAndStart' && response?.data?.id) {
+				this.$store.dispatch(`${booking_const.Model.AiAgent}/setAiAgent`, {
+					templateId: response.data.id,
+					action: 'start',
+					error: null
 				});
-			} catch (response) {
-				return {
-					success: false,
-					errors: response?.errors ?? []
-				};
 			}
-			return {
-				success: true,
-				errors: []
-			};
 		}
-		async #setupTemplate() {
-			const {
-				SetupTemplate
-			} = await main_core.Runtime.loadExtension('bizproc.setup-template');
-			if (!this.#isPullSubscribed) {
-				SetupTemplate.subscribeOnPull();
-				this.#isPullSubscribed = true;
+		async launchInBackground() {
+			const aiAgent = this.$store.getters[`${booking_const.Model.AiAgent}/aiAgent`];
+			if (!aiAgent?.templateId || aiAgent.action !== 'copyAndStart') {
+				return;
 			}
+			await main_core.ajax.runAction(ACTION_COPY_AND_START, {
+				json: {
+					templateId: aiAgent.templateId
+				}
+			});
+		}
+		get $store() {
+			return booking_core.Core.getStore();
 		}
 	}
 	const aiAgentLauncherService = new AiAgentLauncherService();
 
-	exports.AiAgentErrorCode = AiAgentErrorCode;
 	exports.aiAgentLauncherService = aiAgentLauncherService;
 
-})(this.BX.Booking.Provider.Service = this.BX.Booking.Provider.Service || {}, BX);
+})(this.BX.Booking.Provider.Service = this.BX.Booking.Provider.Service || {}, BX, BX.Booking, BX.Booking.Const);
 //# sourceMappingURL=ai-agent-launcher-service.bundle.js.map

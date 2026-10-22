@@ -962,7 +962,7 @@ class CCrmComponentHelper
 		$receivers = [];
 		if (\CCrmOwnerType::IsDefined($entityTypeId) && $entityId > 0)
 		{
-			$repo = \Bitrix\Crm\MessageSender\Channel\ChannelRepository::createWithPermissions(
+			$repo = \Bitrix\Crm\MessageSender\Channel\ChannelRepository::create(
 				new \Bitrix\Crm\ItemIdentifier($entityTypeId, $entityId),
 			);
 

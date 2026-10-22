@@ -28,7 +28,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		computed: {
 			RecentType: () => im_v2_const.RecentType,
-			ParentChatScope: () => im_v2_const.ParentChatScope,
 			layout() {
 				return this.$store.getters['application/getLayout'];
 			},
@@ -88,6 +87,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 			},
 			onToggleUnreadMode() {
+				this.$store.dispatch('recent/clearUnreadCollection', {
+					type: im_v2_const.RecentType.taskComments
+				});
 				this.unreadMode = !this.unreadMode;
 			},
 			loc(phraseCode) {
@@ -95,7 +97,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-list-container-task__container" data-testid="im-list-task" ref="task-container">
+		<div class="bx-im-list-container-task__container" ref="task-container">
 			<div class="bx-im-list-container-task__header_container">
 				<HeaderMenu
 					:unreadMode="unreadMode"
@@ -107,7 +109,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						:searchMode="searchMode"
 						:isLoading="searchMode && isSearchLoading"
 						:placeholder="loc('IM_LIST_CONTAINER_TASK_SEARCH_INPUT_PLACEHOLDER')"
-						:activateOnEnter="true"
 						@openSearch="onOpenSearch"
 						@closeSearch="onCloseRecentSearch"
 						@updateSearch="onUpdateSearch"
@@ -121,15 +122,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						v-show="searchMode"
 						:searchMode="searchMode"
 						:query="searchQuery"
-						:parentChatId="ParentChatScope.all"
 						:showUsersCarousel="false"
 						:recentSectionType="RecentType.taskComments"
 						@loading="onLoading"
 						@openItem="onOpenSearchItem"
 						@closeSearch="onCloseSearch"
 					/>
-					<TaskList v-show="!searchMode && !unreadMode" @selectChat="onSelectChat" />
-					<TaskUnreadList v-if="unreadMode" @selectChat="onSelectChat" />
+					<TaskList v-if="!unreadMode" @selectChat="onSelectChat" />
+					<TaskUnreadList v-else @selectChat="onSelectChat" />
 				</div>
 			</div>
 		</div>

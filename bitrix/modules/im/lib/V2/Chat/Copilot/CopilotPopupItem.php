@@ -4,7 +4,6 @@ namespace Bitrix\Im\V2\Chat\Copilot;
 
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Integration\AI\EngineManager;
-use Bitrix\Im\V2\Integration\AI\ProjectCopilotPrompts;
 use Bitrix\Im\V2\Integration\AI\RoleManager;
 use Bitrix\Im\V2\MessageCollection;
 use Bitrix\Im\V2\Registry;
@@ -157,10 +156,9 @@ class CopilotPopupItem implements PopupDataItem
 	{
 		$result = [];
 
-		// Shared popup-DTO shape: {id, role} only. Per-user `vote` is injected later, on the
-		// synchronous per-user controller read path, by CopilotVoteEnricher — never here, so it
-		// cannot leak into broadcast pull/push payloads that reuse this DTO.
-		foreach ($this->getMessages()->getCopilotRoles() as $messageId => $roleCode)
+		$rolesData = $this->getMessages()->getCopilotRoles();
+
+		foreach ($rolesData as $messageId => $roleCode)
 		{
 			$result[] = [
 				'id' => $messageId,
@@ -189,9 +187,7 @@ class CopilotPopupItem implements PopupDataItem
 			$this->roleCodes = $chatRoleCodes + $messagesRoleCodes;
 		}
 
-		$roles = (new RoleManager())->getRoles(array_values($this->roleCodes)) ?? [];
-
-		return (new ProjectCopilotPrompts())->substituteForChats($roles, $this->getChats());
+		return (new RoleManager())->getRoles(array_values($this->roleCodes)) ?? [];
 	}
 
 	protected function getEnginesForRest(): array

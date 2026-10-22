@@ -9,11 +9,9 @@ export { Robot } from './robot';
 export { UserOptions } from './user-options';
 export { Document } from './document/document';
 export { ViewMode } from './view-mode';
-export { Condition, ConditionGroup } from 'bizproc.condition';
-export {
-	AutomationConditionGroupSelector as ConditionGroupSelector,
-	AutomationConditionContext,
-} from './context/automation-condition-context';
+export { ConditionGroup } from './condition/condition-group';
+export { ConditionGroupSelector } from './selectors/condition-group-selector';
+export { Condition } from './condition/condition';
 export { Designer } from './designer';
 export * from './tracker/tracker';
 export * from './workflow/types';
@@ -26,7 +24,7 @@ export { MenuSelector } from './selectors/menu-selector';
 export { UserSelector } from './selectors/user-selector';
 export { FileSelector } from './selectors/file-selector';
 export { TimeSelector } from './selectors/time-selector';
-export { DelayInterval } from 'bizproc.condition';
+export { DelayInterval } from './delay-interval';
 export { DelayIntervalSelector } from './delay-interval-selector';
 export { HelpHint } from './help-hint';
 export { SelectorContext } from './context/selector-context';

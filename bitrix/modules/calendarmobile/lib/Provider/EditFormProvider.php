@@ -5,7 +5,9 @@ namespace Bitrix\CalendarMobile\Provider;
 use Bitrix\Calendar\Core\Event\Tools\Dictionary;
 use Bitrix\Calendar\Integration\Bitrix24\FeatureDictionary;
 use Bitrix\Calendar\Integration\Bitrix24Manager;
+use Bitrix\Calendar\Integration\SocialNetwork\Collab\UserCollabs;
 use Bitrix\Calendar\Rooms;
+use Bitrix\Calendar\UserSettings;
 use Bitrix\Calendar\Util;
 use Bitrix\Intranet\Settings\Tools\ToolsManager;
 use Bitrix\Main\Error;
@@ -54,7 +56,7 @@ final class EditFormProvider
 		return $result->setData([
 			'user' => UserRepository::getByIds([$this->userId]),
 			'users' => $users,
-			'sections' => $this->getSections($baseInfoProvider),
+			'sections' => $this->getSections(),
 			'settings' => $baseInfoProvider->getCalendarSettings(),
 			'meetSection' => $this->getMeetingSection(),
 			'firstWeekday' => $this->getFirstWeekday(),
@@ -75,39 +77,42 @@ final class EditFormProvider
 	}
 
 	/**
-	 * @param BaseInfoProvider $baseInfoProvider
-	 *
 	 * @return array
-	 * @throws \Bitrix\Main\LoaderException
 	 */
-	private function getSections(BaseInfoProvider $baseInfoProvider): array
+	private function getSections(): array
 	{
-		$isCollabContext = Util::isCollabUser($this->userId)
-			&& $this->calType === Dictionary::CALENDAR_TYPE['user']
-		;
+		$sections = [];
+		$userCollabIds = [];
+		$isCollabUser = Util::isCollabUser($this->userId);
 
-		if ($isCollabContext)
+		if ($isCollabUser && $this->calType === Dictionary::CALENDAR_TYPE['user'])
 		{
-			$userCollabIds = $baseInfoProvider->getCollabIds();
+			$userCollabIds = UserCollabs::getInstance()->getIds($this->userId);
 
 			if (empty($userCollabIds))
 			{
-				return [];
+				return $sections;
 			}
 
-			$sectionList = $baseInfoProvider->getCollabSections($userCollabIds, [
+			$sectionList = \CCalendar::getSectionList([
+				'CAL_TYPE' => Dictionary::CALENDAR_TYPE['group'],
+				'OWNER_ID' => $userCollabIds,
 				'ACTIVE' => 'Y',
+				'checkPermissions' => true,
+				'getPermissions' => true
 			]);
 		}
 		else
 		{
-			$sectionList = $baseInfoProvider->getMergedSections([
+			$sectionList = \CCalendar::getSectionList([
+				'CAL_TYPE' => $this->calType,
+				'OWNER_ID' => $this->ownerId,
+				'ACTIVE' => 'Y',
 				'checkPermissions' => true,
-				'getPermissions' => true,
+				'getPermissions' => true
 			]);
 		}
 
-		$sections = [];
 		foreach ($sectionList as $section)
 		{
 			if ($section['PERM']['edit'] || $section['PERM']['add'])
@@ -116,19 +121,24 @@ final class EditFormProvider
 			}
 		}
 
-		if (!empty($sections) || !empty($sectionList))
+		if (
+			$isCollabUser
+			&& $this->calType === Dictionary::CALENDAR_TYPE['user']
+			&& empty($sections)
+			&& empty($sectionList)
+		)
 		{
-			return $sections;
-		}
+			$collabId = current($userCollabIds);
 
-		if ($isCollabContext)
-		{
 			$sections[] = \CCalendarSect::createDefault([
 				'type' => Dictionary::CALENDAR_TYPE['group'],
-				'ownerId' => current($userCollabIds),
+				'ownerId' => $collabId,
 			]);
 		}
-		else
+		else if (
+			empty($sections)
+			&& empty($sectionList) // Have no rights to create events in this calendar type
+		)
 		{
 			$sections[] = \CCalendarSect::createDefault([
 				'type' => $this->calType,

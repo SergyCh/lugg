@@ -1,58 +1,33 @@
 import { Type, Loc, Runtime } from 'main.core';
-import { EventEmitter } from 'main.core.events';
-import { Dialog, type Item, type ItemOptions, type TabOptions, type EntityOptions } from 'ui.entity-selector';
-
-import { EVALUATION_STAGE, isTemplateSourceAvailableForBlockType } from '../../../../shared/constants';
-import { type Block, type PortId } from '../../../../shared/types';
+import { Dialog, Item, ItemOptions, TabOptions, EntityOptions } from 'ui.entity-selector';
+import type { Block, PortId } from '../../../../shared/types';
 import { diagramStore } from '../../../blocks';
 
 type ShowOptions = {
-	showOnlyRealProperties?: boolean,
+	showOnlyRealProperties: boolean
 };
-
-const NODE_SETTINGS_SCROLL_EVENT = 'Bizproc.NodeSettings:onScroll';
-
 export class ValueSelector
 {
 	store: diagramStore;
-	currentBlock: ?Block = null;
+	currentBlock: Block;
 	currentPortId: PortId | null = null;
-	connectedBlocks: Array<Block> | null = null;
 	selectedItem: Item | null = null;
-	evaluationStage: string = EVALUATION_STAGE.BEFORE_WORKFLOW_START;
 
-	/**
-	 * `evaluationStage` is the construction the field belongs to: a caller opening the selector for a
-	 * field of an action or of a filter says so, everyone else keeps the default — see the rule in
-	 * shared/constants.
-	 */
 	constructor(
 		store: diagramStore,
-		currentBlock: ?Block = null,
+		currentBlock: Block,
 		currentPortId: PortId | null = null,
-		connectedBlocks: Array<Block> | null = null,
-		evaluationStage: string = EVALUATION_STAGE.BEFORE_WORKFLOW_START,
 	)
 	{
 		this.store = store;
 		this.currentBlock = currentBlock;
 		this.currentPortId = currentPortId;
-		this.connectedBlocks = connectedBlocks;
-		this.evaluationStage = evaluationStage;
 	}
 
 	show(targetElement: Element, options: ShowOptions = {}): Promise
 	{
 		return new Promise((resolve) => {
-			let dialog: ?Dialog = null;
-			const handleScroll = () => {
-				EventEmitter.unsubscribe(NODE_SETTINGS_SCROLL_EVENT, handleScroll);
-				dialog?.hide();
-			};
-			const unsubscribeFromScroll = () => {
-				EventEmitter.unsubscribe(NODE_SETTINGS_SCROLL_EVENT, handleScroll);
-			};
-			dialog = new Dialog({
+			const dialog = new Dialog({
 				targetNode: targetElement,
 				width: 500,
 				height: 300,
@@ -65,8 +40,6 @@ export class ValueSelector
 				cacheable: false,
 				showAvatars: false,
 				events: {
-					onHide: unsubscribeFromScroll,
-					onDestroy: unsubscribeFromScroll,
 					'Item:onSelect': (event) => {
 						this.selectedItem = event.getData().item;
 						resolve(this.#getValue(event.getData().item));
@@ -75,7 +48,6 @@ export class ValueSelector
 				compactView: true,
 			});
 
-			EventEmitter.subscribe(NODE_SETTINGS_SCROLL_EVENT, handleScroll);
 			dialog.show();
 		});
 	}
@@ -87,7 +59,7 @@ export class ValueSelector
 			return [
 				{
 					id: 'bizproc-document',
-				},
+				}
 			];
 		}
 
@@ -180,14 +152,7 @@ export class ValueSelector
 			},
 		];
 
-		// Same cut the condition of the node is built with — see the rule in shared/constants.
-		map.filter(
-			(elem) => isTemplateSourceAvailableForBlockType(
-				this.currentBlock?.type,
-				elem.key,
-				this.evaluationStage,
-			),
-		).forEach((elem) => {
+		map.forEach((elem) => {
 			const collection = this.store.template[elem.key];
 			if (Type.isObject(collection) && Object.keys(collection).length > 0)
 			{
@@ -200,8 +165,8 @@ export class ValueSelector
 						entityId: elem.key,
 						title: item.Name,
 						customData: {
-							property: item,
-						},
+							property: item
+						}
 					});
 				});
 
@@ -218,23 +183,12 @@ export class ValueSelector
 
 	getReturnItems(): ItemOptions[]
 	{
-		if (!Type.isArrayFilled(this.connectedBlocks) && !Type.isPlainObject(this.currentBlock))
-		{
-			return [];
-		}
-
-		const blocks = this.connectedBlocks ?? this.store.getAllBlockAncestors(
+		const blocks = this.store.getAllBlockAncestors(
 			this.currentBlock,
 			this.currentPortId,
 		);
 
-		return blocks.reduce((acc, currentBlock: Block) => {
-			const block = Type.isPlainObject(currentBlock?.block) ? currentBlock.block : currentBlock;
-			if (!Type.isPlainObject(block?.activity))
-			{
-				return acc;
-			}
-
+		return blocks.reduce((acc, block: Block) => {
 			if (Type.isArrayFilled(block.activity.Children))
 			{
 				const properties = this.#processChildrenProperties(block);
@@ -332,34 +286,22 @@ export class ValueSelector
 				const id = `{=${block.id}:${property.Id}}`;
 				if (property.Type === 'document')
 				{
-					const documentItem = {
+					res.documents.push({
 						id,
 						entityId: 'bizproc-document',
 						entityType: 'document',
-						title: Loc.getMessage(
-							'BIZPROCDESIGNER_SELECTOR_DOCUMENT_PROPERTY_TITLE',
-							{
-								'#PROPERTY_NAME#': property.Name,
-								'#BLOCK_TITLE#': fullTitle,
-							},
-						),
+						title: `${property.Name} (${fullTitle})`,
 						customData: {
 							document: property.Default,
+							idTemplate: `{=${block.id}:${property.Id}.#FIELD#}`,
 						},
 						nodeOptions: {
 							open: false,
-							dynamic: !property.Multiple,
+							dynamic: true,
 						},
 						tabs: 'documents',
 						searchable: false,
-					};
-
-					if (!property.Multiple)
-					{
-						documentItem.customData.idTemplate = `{=${block.id}:${property.Id}.#FIELD#}`;
-					}
-
-					res.documents.push(documentItem);
+					});
 				}
 				else
 				{

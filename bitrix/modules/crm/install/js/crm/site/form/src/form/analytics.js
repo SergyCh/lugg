@@ -1,5 +1,5 @@
 import * as Type from "./types";
-import type {Controller} from './controller';
+import {Controller} from './controller';
 
 class Analytics
 {

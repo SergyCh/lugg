@@ -2,9 +2,8 @@ import { type PopupOptions } from 'main.popup';
 import { type EventEmitter } from 'main.core.events';
 
 import { MessengerPopup } from 'im.v2.component.elements.popup';
-import { ChatType, EventType, TextareaTarget } from 'im.v2.const';
+import { ChatType, EventType } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { type ImModelChat } from 'im.v2.model';
 
 import { MentionPopupContent } from './mention-content';
@@ -31,14 +30,6 @@ export const MentionPopup = {
 			type: String,
 			default: '',
 		},
-		withCopilot: {
-			type: Boolean,
-			default: true,
-		},
-		target: {
-			type: String,
-			default: TextareaTarget.main,
-		},
 	},
 	emits: ['close', 'onFocusTextarea'],
 	computed:
@@ -58,7 +49,7 @@ export const MentionPopup = {
 		},
 		needToShowMentionPopup(): boolean
 		{
-			if (this.isCopilotType && !FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available))
+			if (this.isCopilotType)
 			{
 				return this.isGroupCopilotChat;
 			}
@@ -83,28 +74,12 @@ export const MentionPopup = {
 					position: 'top',
 				},
 				className: 'bx-im-mention-popup__scope',
-				// the list is opened from the message field and typing goes on in it, so the trap only
-				// remembers the field and gives the focus back when the popup closes: it takes no initial
-				// focus and does not loop Tab inside the popup
-				focusTrap: {
-					initialFocus: false,
-					looped: false,
-				},
 			};
 		},
 	},
 	created()
 	{
 		this.getEmitter().subscribe(EventType.mention.onNestedMenuClosed, this.onFocusTextarea);
-	},
-	mounted()
-	{
-		// the owner swallows the keys while it counts the popup as open,
-		// so a popup that renders nothing has to report itself closed
-		if (!this.needToShowMentionPopup)
-		{
-			this.$emit('close');
-		}
 	},
 	beforeUnmount()
 	{
@@ -132,11 +107,8 @@ export const MentionPopup = {
 				:dialogId="dialogId"
 				:query="query"
 				:searchChats="searchChats"
-				:withCopilot="withCopilot"
-				:target="target"
 				@close="$emit('close');"
 				@adjustPosition="adjustPosition()"
-				@focusTextarea="onFocusTextarea"
 			/>
 		</MessengerPopup>
 	`,

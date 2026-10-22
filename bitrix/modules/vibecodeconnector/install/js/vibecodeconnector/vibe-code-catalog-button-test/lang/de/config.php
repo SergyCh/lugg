@@ -1,2 +1,0 @@
-<?php
-$MESS["VIBECODECONNECTOR_TEST_BUTTON_ARIA_TITLE"] = "Katalog öffnen";

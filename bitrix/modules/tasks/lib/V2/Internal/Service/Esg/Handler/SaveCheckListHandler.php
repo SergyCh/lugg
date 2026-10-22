@@ -4,14 +4,8 @@ declare(strict_types=1);
 
 namespace Bitrix\Tasks\V2\Internal\Service\Esg\Handler;
 
-use Bitrix\Main\Application;
-use Bitrix\Tasks\V2\Internal\DI\Container;
-use Bitrix\Tasks\V2\Internal\Entity\CheckList;
-use Bitrix\Tasks\V2\Internal\Entity\Task;
 use Bitrix\Tasks\V2\Internal\Integration\Im\ChatNotificationInterface;
 use Bitrix\Tasks\V2\Internal\Integration\Im\NotificationType;
-use Bitrix\Tasks\V2\Internal\Integration\Pull\Push\CheckListUpdated;
-use Bitrix\Tasks\V2\Internal\Integration\Pull\Push\Service as PullService;
 use Bitrix\Tasks\V2\Internal\Repository\UserRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Service\Esg\Detector\ChecklistOperationDetector;
 use Bitrix\Tasks\V2\Internal\Service\Esg\Detector\ChecklistOperation;
@@ -29,56 +23,34 @@ class SaveCheckListHandler
 		private readonly ChatNotificationInterface   $chatNotification,
 		private readonly ChecklistOperationDetector  $operationDetector,
 		private readonly ChecklistOperationGrouper   $operationGrouper,
-		private readonly Logger                       $logger,
-		private readonly PullService                  $pullService,
+		private readonly Logger                       $logger
 	)
 	{
 	}
 
 	public function handle(SaveCheckListCommand $command): void
 	{
-		if (!$command->skipNotification)
-		{
-			$this->sendImNotifications($command);
-		}
-
-		$this->emitPullEvent($command);
-	}
-
-	private function sendImNotifications(SaveCheckListCommand $command): void
-	{
 		try
 		{
 			// Get checklist data from before and after states
 			$checklistBefore = $command->taskBeforeUpdate?->checklist ?? [];
 			$checklistAfter = $command->task->checklist ?? [];
-
+			
 			// Normalize both arrays to have the same structure (indexed arrays)
 			$normalizedBefore = $this->normalizeChecklistArray($checklistBefore);
 			$normalizedAfter = $this->normalizeChecklistArray($checklistAfter);
-
+			
 			// Detect all operations that occurred
 			$operations = $this->operationDetector->detectOperations($normalizedBefore, $normalizedAfter);
-
+			
 			// Group operations by checklist and operation type
 			$groupedOperations = $this->operationGrouper->groupOperations($operations);
-			if (empty($groupedOperations))
-			{
-				return;
-			}
 
-			// Get the user who triggered the change
-			$triggeredUser = $this->getTriggeredUser($command);
-			if (!$triggeredUser)
+			foreach ($groupedOperations as $checklistName => $operationGroup)
 			{
-				return;
+				$this->processOperationGroup($operationGroup, (string)$checklistName, $command);
 			}
-
-			foreach ($groupedOperations as $operationGroup)
-			{
-				$this->processOperationGroup($operationGroup, $command->task, $triggeredUser);
-			}
-
+			
 		}
 		catch (Throwable $e)
 		{
@@ -86,82 +58,7 @@ class SaveCheckListHandler
 			$this->logger->logError($e);
 		}
 	}
-
-	private function emitPullEvent(SaveCheckListCommand $command): void
-	{
-		try
-		{
-			$taskId = $command->task->getId();
-			if ($taskId === null)
-			{
-				return;
-			}
-
-			$checkList = $command->pushCheckList;
-			$revision = $command->revision;
-			if ($checkList === null || $revision === null)
-			{
-				return;
-			}
-
-			if (!$this->pullService->isEnabled())
-			{
-				return;
-			}
-
-			$fromAi = $command->fromAi;
-
-			Application::getInstance()->addBackgroundJob(
-				fn () => $this->sendPullEvent($taskId, $checkList, $revision, $fromAi),
-			);
-		}
-		catch (Throwable $e)
-		{
-			$this->logger->logError($e);
-		}
-	}
-
-	private function sendPullEvent(int $taskId, CheckList $checkList, string $revision, bool $fromAi): void
-	{
-		try
-		{
-			$recipients = $this->resolvePullRecipients($taskId);
-			if (empty($recipients))
-			{
-				return;
-			}
-
-			$this->pullService->send(
-				$recipients,
-				new CheckListUpdated(
-					taskId: $taskId,
-					revision: $revision,
-					checklist: $checkList->toArray(),
-					fromAi: $fromAi,
-				),
-			);
-		}
-		catch (Throwable $e)
-		{
-			$this->logger->logError($e);
-		}
-	}
-
-	private function resolvePullRecipients(int $taskId): array
-	{
-		$container = Container::getInstance();
-
-		$memberIds = $container->getTaskRepository()->getById($taskId)?->getMemberIds() ?? [];
-		if (empty($memberIds))
-		{
-			return [];
-		}
-
-		$taskAccessService = $container->getTaskAccessService();
-
-		return $taskAccessService->filterUsersWithAccess($taskId, $memberIds);
-	}
-
+	
 	/**
 	 * Normalizes checklist array to ensure consistent structure for comparison
 	 * Converts both indexed arrays and key-value arrays to indexed arrays
@@ -173,15 +70,15 @@ class SaveCheckListHandler
 		{
 			return $checklist;
 		}
-
+		
 		// If it's a key-value array (nodeId keys), convert to indexed array
 		return array_values($checklist);
 	}
-
+	
 	private function processOperationGroup(
-		ChecklistOperationGroup $operationGroup,
-		Task $task,
-		User $triggeredUser,
+		ChecklistOperationGroup $operationGroup, 
+		string $checklistName, 
+		SaveCheckListCommand $command
 	): void
 	{
 		// Check if entire checklist was completed - this takes priority over individual item completions
@@ -192,8 +89,16 @@ class SaveCheckListHandler
 			// Send only the checklist completed message, skip individual item completions
 			foreach ($checklistCompletedOperations as $operation)
 			{
-				$this->sendIndividualNotification($operation, $task, $triggeredUser);
+				$this->sendIndividualNotification($operation, $command);
 			}
+
+			return;
+		}
+		
+		if ($operationGroup->hasMultipleOperationTypes())
+		{
+			// Send grouped message
+			$this->sendGroupedNotification($operationGroup, $checklistName, $command);
 
 			return;
 		}
@@ -201,44 +106,67 @@ class SaveCheckListHandler
 		// Send individual messages for single operation type
 		foreach ($operationGroup->getOperations() as $operation)
 		{
-			$this->sendIndividualNotification($operation, $task, $triggeredUser);
+			$this->sendIndividualNotification($operation, $command);
 		}
 	}
 
-	private function getTriggeredUser(SaveCheckListCommand $command): ?User
-	{
-		return $this->userRepository
-			->getByIds([$command->updatedBy])
-			->findOneById($command->updatedBy)
-		;
-	}
-
-	private function sendIndividualNotification(ChecklistOperation $operation, Task $task, User $triggeredUser): void
+	private function sendGroupedNotification(
+		ChecklistOperationGroup $operationGroup, 
+		string $checklistName, 
+		SaveCheckListCommand $command
+	): void
 	{
 		try
 		{
+			// Get the user who triggered the change
+			$triggeredBy = $this->userRepository->getByIds([$command->updatedBy])->findOneById($command->updatedBy);
+			
+			$this->chatNotification->notify(
+				type: NotificationType::ChecklistGroupedOperations,
+				task: $command->task,
+				args: [
+					'triggeredBy' => $triggeredBy,
+					'checklistName' => $checklistName,
+					'operationGroup' => $operationGroup
+				],
+			);
+		}
+		catch (Throwable $e)
+		{
+			// Log error but continue processing
+			$this->logger->logError($e);
+		}
+	}
+
+	private function sendIndividualNotification(ChecklistOperation $operation, SaveCheckListCommand $command): void
+	{
+		try
+		{
+			// Get the user who triggered the change
+			$triggeredBy = $this->userRepository->getByIds([$command->updatedBy])->findOneById($command->updatedBy);
+			
 			// Prepare arguments for notification
 			$args = [
-				'triggeredBy' => $triggeredUser,
+				'triggeredBy' => $triggeredBy,
 				'checklistName' => $operation->getChecklistName(),
 				'itemCount' => $operation->getItemCount(),
 			];
-
+			
 			// For file additions, use fileCount instead of itemCount
 			if ($operation->getType() === NotificationType::ChecklistFilesAdded)
 			{
 				$args['fileCount'] = $operation->getItemCount();
 			}
-
+			
 			// Add assignee name and ID if present (for auditor/accomplice assignments)
 			if ($operation->getAssigneeName() !== null)
-			{
+            {
 				$args['assignee'] = new User(
 					id: $operation->getAssigneeId(),
 					name: $operation->getAssigneeName()
 				);
 			}
-
+			
 			// Add item name if present (for single item notifications)
 			if ($operation->getItemName() !== null)
 			{
@@ -259,14 +187,14 @@ class SaveCheckListHandler
 			{
 				$args['additionalData'] = $operation->getAdditionalData();
 			}
-
+			
 			// Send notification
 			$this->chatNotification->notify(
 				type: $operation->getType(),
-				task: $task,
-				args: $args,
+				task: $command->task,
+				args: $args
 			);
-
+			
 		}
 		catch (Throwable $e)
 		{

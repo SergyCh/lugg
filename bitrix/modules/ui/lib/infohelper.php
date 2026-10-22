@@ -11,7 +11,6 @@ use Bitrix\Main\Event;
 use Bitrix\Main\ModuleManager;
 use Bitrix\ImBot\Bot\Partner24;
 use Bitrix\Bitrix24;
-use Bitrix\Main\Web\Uri;
 
 /**
  * Class InfoHelper
@@ -35,7 +34,7 @@ class InfoHelper
 		$notifyUrl = Util::getHelpdeskUrl($byLang) . $url;
 		$parameters = self::getParameters($currentUrl);
 
-		return (string)(new Uri($notifyUrl))->addParams($parameters);
+		return \CHTTP::urlAddParams($notifyUrl, $parameters, array("encode" => true));
 	}
 
 	public static function getParameters(?string $currentUrl = null): array

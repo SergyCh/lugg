@@ -7,7 +7,5 @@ export type ParserConfig = {
 	showImageFromLink: boolean,
 	urlTarget: string,
 	removeLinks?: boolean,
-	contextDialogId?: string,
-	removeNewLines?: boolean,
-	inlineOnlyMarkdown?: boolean,
+	contextDialogId?: string
 };

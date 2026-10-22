@@ -5,6 +5,7 @@ $MESS["CONTACT_DEDUPE"] = "Контроль дублікатів";
 $MESS["CONTACT_DEDUPE_AUTOSEARCH"] = "Автоматичний пошук дублікатів";
 $MESS["CONTACT_DEDUPE_HELP"] = "Як працювати з дублікатами";
 $MESS["CONTACT_DEDUPE_TITLE"] = "Контроль дублікатів";
+$MESS["CONTACT_DETACH_OPEN_LINE"] = "Відкріпити контакт від усіх чатів";
 $MESS["CRM_CONTACT_ADD"] = "Додати контакт";
 $MESS["CRM_CONTACT_ADD_ACTIVITY"] = "Додати";
 $MESS["CRM_CONTACT_ADD_ACTIVITY_TITLE"] = "Додати";

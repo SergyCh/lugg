@@ -364,24 +364,17 @@ export default class Event extends Base
 
 	async downloadIcsFile()
 	{
-		try
+		if (!this.#icsFile)
 		{
-			if (!this.#icsFile)
-			{
-				const response = await BX.ajax.runAction('calendar.api.sharingajax.getIcsFileContent', {
-					data: {
-						eventLinkHash: this.#value.eventLinkHash,
-					},
-				});
-				this.#icsFile = response.data;
-			}
+			const response = await BX.ajax.runAction('calendar.api.sharingajax.getIcsFileContent', {
+				data: {
+					eventLinkHash: this.#value.eventLinkHash,
+				},
+			});
+			this.#icsFile = response.data;
+		}
 
-			Util.downloadIcsFile(this.#icsFile, 'event');
-		}
-		catch (error)
-		{
-			console.error(error);
-		}
+		Util.downloadIcsFile(this.#icsFile, 'event');
 	}
 
 	#onReturnButtonClick()

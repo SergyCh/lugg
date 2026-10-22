@@ -1,0 +1,4 @@
+<?
+$MESS["TIMEMAN_EXPORT_POPUP_CLOSE"] = "Kapat";
+$MESS["TIMEMAN_EXPORT_POPUP_TITLE_EXCEL"] = "Microsoft Excel'e aktar";
+?>

@@ -24,13 +24,13 @@
 
 @supports not selector(::-webkit-scrollbar) {
 	.tasks-field-users {
-		scrollbar-color: color-mix(in srgb, var(--ui-color-bg-state-hover-default-overlay-hex) 11%, transparent) transparent;
+		scrollbar-color: rgba(0, 0, 0, 0.11) transparent;
 		scrollbar-width: thin;
 	}
 }
 
 .tasks-field-users::-webkit-scrollbar {
-	background-color: transparent;
+	background-color: rgba(0, 0, 0, 0);
 	width: var(--scrollbar-width);
 }
 
@@ -39,7 +39,7 @@
 }
 
 .tasks-field-users::-webkit-scrollbar-thumb {
-	background: color-mix(in srgb, var(--ui-color-bg-state-hover-default-overlay-hex) 11%, transparent);
+	background: rgba(0, 0, 0, 0.11);
 	border-radius: 5px;
 	cursor: pointer;
 	transition: .2s;
@@ -47,7 +47,7 @@
 
 .tasks-field-user.--inline {
 	z-index: 1;
-	box-shadow: 0 0 0 2px var(--ui-color-bg-content-primary);
+	outline: 2px solid #fff;
 	border-radius: 1in;
 }
 

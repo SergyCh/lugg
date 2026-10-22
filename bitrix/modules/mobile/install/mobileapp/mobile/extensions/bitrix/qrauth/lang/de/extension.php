@@ -14,6 +14,7 @@ $MESS["SCAN_QR_BUTTON_MSGVER_2"] = "QR-Code scannen";
 $MESS["STEP_CAMERA_TITLE"] = "Scannen Sie den QR-Code mit Ihrer mobilen Kamera ein";
 $MESS["STEP_OPEN_SITE_MSGVER_2"] = "Öffnen Sie diesen Link auf Ihrem Computer:";
 $MESS["STEP_PRESS_CLOUD"] = "Klicken Sie auf [B]Login[/B] und [IMG WIDTH=\"18\" HEIGHT=\"18\"]#URL#[/IMG][B] QR-Code[/B]";
+$MESS["STEP_PRESS_SELF_HOSTED_MSGVER_2"] = "Klicken Sie auf Icon [B]Login mit QR code[/B]";
 $MESS["STEP_PRESS_SELF_HOSTED_MSGVER_3"] = "Klicken Sie auf [B]Login[/B] oben rechts.";
 $MESS["STEP_SCAN"] = "QR-Code einscannen";
 $MESS["WRONG_QR"] = "QR-Code ist nicht korrekt";

@@ -6,7 +6,7 @@ jn.define('im/messenger/lib/counters/tab-counters/src/global', (require, exports
 	const { Type } = require('type');
 	const {
 		RecentTab,
-		NavigationTabByRecentTab,
+		NavigationTabId,
 		EventType,
 	} = require('im/messenger/const');
 	const { MessengerEmitter } = require('im/messenger/lib/emitter');
@@ -51,7 +51,12 @@ jn.define('im/messenger/lib/counters/tab-counters/src/global', (require, exports
 		/** @override */
 		prepareTabId(rawTabId)
 		{
-			return NavigationTabByRecentTab[rawTabId] ?? rawTabId;
+			if (rawTabId === RecentTab.tasksTask)
+			{
+				return NavigationTabId.task;
+			}
+
+			return rawTabId;
 		}
 
 		/**
@@ -68,7 +73,6 @@ jn.define('im/messenger/lib/counters/tab-counters/src/global', (require, exports
 				copilot: 0,
 				collab: 0,
 				tasksTask: 0,
-				vibecodeApp: 0,
 			};
 
 			const counterList = this.store.getters['counterModel/getList']();
@@ -77,22 +81,61 @@ jn.define('im/messenger/lib/counters/tab-counters/src/global', (require, exports
 			 * @type {Record<string, (CounterModelState, CounterHelper) => number>}
 			 */
 			const calculateUnmutedTabCounters = {
-				chats: (counterState, helper) => this.#calculateInheritableTabCounter(
-					counterState,
-					helper,
-					RecentTab.chat,
-					helper.tabCounter,
-				),
-				openlines: (counterState, helper) => this.#calculateTopLevelTabCounter(helper, RecentTab.openlines),
-				copilot: (counterState, helper) => this.#calculateTopLevelTabCounter(helper, RecentTab.copilot),
-				collab: (counterState, helper) => this.#calculateInheritableTabCounter(
-					counterState,
-					helper,
-					RecentTab.collab,
-					counterState.counter,
-				),
-				tasksTask: (counterState, helper) => this.#calculateDirectTabCounter(helper, RecentTab.tasksTask),
-				vibecodeApp: (counterState, helper) => this.#calculateDirectTabCounter(helper, RecentTab.vibecodeApp),
+				chats: (counterState, helper) => {
+					if (helper.hasChatTab)
+					{
+						return helper.tabCounter;
+					}
+
+					if (helper.isChildCounter)
+					{
+						const parentHelper = CounterHelper.createByChatId(counterState.parentChatId);
+
+						if (parentHelper?.isMuted)
+						{
+							return 0;
+						}
+
+						return parentHelper.hasChatTab
+							? counterState.counter
+							: 0
+						;
+					}
+
+					return 0;
+				},
+				openlines: (counterState, helper) => {
+					return helper.hasOpenlinesTab ? helper.tabCounter : 0;
+				},
+				copilot: (counterState, helper) => {
+					return helper.hasCopilotTab ? helper.tabCounter : 0;
+				},
+				collab: (counterState, helper) => {
+					if (helper.hasCollabTab)
+					{
+						return helper.tabCounter;
+					}
+
+					if (helper.isChildCounter)
+					{
+						const parentHelper = CounterHelper.createByChatId(counterState.parentChatId);
+
+						if (parentHelper?.isMuted)
+						{
+							return 0;
+						}
+
+						return parentHelper.hasCollabTab
+							? counterState.counter
+							: 0
+						;
+					}
+
+					return 0;
+				},
+				tasksTask: (counterState, helper) => {
+					return helper.hasTasksTab ? helper.tabCounter : 0;
+				},
 			};
 
 			for (const counterState of counterList)
@@ -114,7 +157,6 @@ jn.define('im/messenger/lib/counters/tab-counters/src/global', (require, exports
 				counters.collab += calculateUnmutedTabCounters.collab(counterState, helper);
 				counters.openlines += calculateUnmutedTabCounters.openlines(counterState, helper);
 				counters.tasksTask += calculateUnmutedTabCounters.tasksTask(counterState, helper);
-				counters.vibecodeApp += calculateUnmutedTabCounters.vibecodeApp(counterState, helper);
 			}
 
 			const externalCounters = { ...counters };
@@ -287,73 +329,6 @@ jn.define('im/messenger/lib/counters/tab-counters/src/global', (require, exports
 		}
 
 		/**
-		 * @param {CounterHelper} helper
-		 * @param {string} tabName
-		 * @return {number}
-		 */
-		#calculateDirectTabCounter(helper, tabName)
-		{
-			return helper.hasTab(tabName) ? helper.tabCounter : 0;
-		}
-
-		/**
-		 * @param {CounterHelper} helper
-		 * @param {string} tabName
-		 * @return {number}
-		 */
-		#calculateTopLevelTabCounter(helper, tabName)
-		{
-			if (helper.isChildCounter)
-			{
-				return 0;
-			}
-
-			return this.#calculateDirectTabCounter(helper, tabName);
-		}
-
-		/**
-		 * @param {CounterModelState} counterState
-		 * @param {CounterHelper} helper
-		 * @param {string} tabName
-		 * @param {number} childCounter
-		 * @return {number}
-		 */
-		#calculateInheritableTabCounter(counterState, helper, tabName, childCounter)
-		{
-			// Backend puts the inherited section into recentSections of every nested chat,
-			// so hasTab alone cannot see that the chat lives under a muted parent chain.
-			if (helper.isChildCounter && this.#hasMutedAncestor(counterState.chatId))
-			{
-				return 0;
-			}
-
-			if (helper.hasTab(tabName))
-			{
-				return helper.tabCounter;
-			}
-
-			if (!helper.isChildCounter)
-			{
-				return 0;
-			}
-
-			const parentHelper = CounterHelper.createByChatId(counterState.parentChatId);
-			if (Type.isNull(parentHelper))
-			{
-				logger.error(`calculateUnmutedTabCounters ${tabName} tab: unknown parentChatId`, counterState.parentChatId, counterState);
-
-				return 0;
-			}
-
-			if (parentHelper.isMuted)
-			{
-				return 0;
-			}
-
-			return parentHelper.hasTab(tabName) ? childCounter : 0;
-		}
-
-		/**
 		 * @param {Array<CounterModelState>} counterList
 		 * @param {Set<number>|null} affectedChatIds
 		 * @param {Set<number>|null} affectedFolderIds
@@ -421,21 +396,12 @@ jn.define('im/messenger/lib/counters/tab-counters/src/global', (require, exports
 		}
 
 		/**
-		 * @param {number} chatId
-		 * @return {boolean}
-		 */
-		#hasMutedAncestor(chatId)
-		{
-			return this.store.getters['counterModel/hasMutedAncestor'](chatId);
-		}
-
-		/**
 		 * @param {CounterModelState} counterState
 		 * @return {number}
 		 */
 		#getCounterValue(counterState)
 		{
-			if (counterState.isMuted || this.#hasMutedAncestor(counterState.chatId))
+			if (counterState.isMuted)
 			{
 				return 0;
 			}

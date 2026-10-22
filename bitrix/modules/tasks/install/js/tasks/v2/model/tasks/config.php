@@ -8,8 +8,8 @@ return [
 	'js' => 'dist/tasks.bundle.js',
 	'rel' => [
 		'main.polyfill.core',
-		'tasks.v2.const',
 		'ui.vue3.vuex',
+		'tasks.v2.const',
 	],
 	'skip_core' => true,
 ];

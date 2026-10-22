@@ -1,0 +1,20 @@
+<?php
+$MESS["FIELDS_FILE_ADD_FILE"] = "Thêm tập tin";
+$MESS["FIELDS_FILE_ADD_FILES"] = "Thêm tập tin";
+$MESS["FIELDS_FILE_ADD_IMAGE"] = "Thêm ảnh";
+$MESS["FIELDS_FILE_ADD_VIDEO"] = "Thêm video";
+$MESS["FIELDS_FILE_ATTACHMENTS_DIALOG_TITLE"] = "Các tập tin được đính kèm: #NUM#";
+$MESS["FIELDS_FILE_B24_DISK"] = "Bitrix24.Drive";
+$MESS["FIELDS_FILE_CAMERA"] = "Chụp ảnh";
+$MESS["FIELDS_FILE_EDIT_FILE"] = "Thay đổi tập tin";
+$MESS["FIELDS_FILE_EDIT_IMAGE"] = "Thay đổi ảnh";
+$MESS["FIELDS_FILE_EDIT_VIDEO"] = "Thay đổi video";
+$MESS["FIELDS_FILE_MEDIATEKA"] = "Chọn từ thư viện";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_CONFIRM"] = "OK";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_DESCR"] = "Hãy thử tải lên một tập tin khác.";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_TEXT"] = "Lỗi tải lên tập tin";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_TITLE"] = "Loại tập tin không hợp lệ";
+$MESS["FIELDS_FILE_OPEN_GALLERY"] = "Xem";
+$MESS["FIELDS_FILE_UPLOAD_ALERT_DESCR"] = "Vui lòng thử lại sau. \nNếu vấn đề vẫn tiếp diễn, vui lòng liên hệ với quản trị viên Bitrix24 của bạn.";
+$MESS["FIELDS_FILE_UPLOAD_ALERT_TITLE"] = "Lỗi tải lên tập tin";
+$MESS["FIELDS_FILE_VALIDATION_ERROR"] = "Xóa tập tin và thử tải nó lên một lần nữa.";

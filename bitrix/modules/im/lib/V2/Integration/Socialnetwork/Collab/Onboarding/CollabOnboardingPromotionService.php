@@ -82,7 +82,7 @@ class CollabOnboardingPromotionService implements PromotionServiceInterface
 
 		$chat = Chat::getInstance((int)$promotion->getChatId());
 
-		$isCollabChat = in_array($chat->getType(), [Chat::IM_TYPE_COLLAB, Chat::IM_TYPE_OPEN_COLLAB], true);
+		$isCollabChat = $chat->getType() === Chat::IM_TYPE_COLLAB;
 		$collabId = (int)$chat->getEntityId();
 
 		$jobType = Type::createFromPromotionId($promotion->getId());

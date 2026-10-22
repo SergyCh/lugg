@@ -10,8 +10,6 @@ jn.define('im/messenger/core/messenger/core', (require, exports, module) => {
 	const { recentModel } = require('im/messenger/model');
 
 	const { Feature } = require('im/messenger/lib/feature');
-	const { MessengerParamsWriter } = require('im/messenger/lib/params');
-	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { getLogger } = require('im/messenger/lib/logger');
 	const logger = getLogger('core');
 
@@ -20,12 +18,6 @@ jn.define('im/messenger/core/messenger/core', (require, exports, module) => {
 	 */
 	class MessengerCore extends CoreApplication
 	{
-		async init()
-		{
-			await MessengerParamsWriter.dump();
-			await super.init();
-		}
-
 		async initDatabase()
 		{
 			if (!this.config.localStorage.enable)
@@ -118,18 +110,7 @@ jn.define('im/messenger/core/messenger/core', (require, exports, module) => {
 				return false;
 			}
 
-			/** @type {PerfPoint|null} */
-			const initPerfPoint = serviceLocator.get('messenger-init-perf-point');
-			initPerfPoint?.startPoint('db-migrations');
-
-			try
-			{
-				return await updateDatabase();
-			}
-			finally
-			{
-				initPerfPoint?.endPoint('db-migrations');
-			}
+			return updateDatabase();
 		}
 	}
 

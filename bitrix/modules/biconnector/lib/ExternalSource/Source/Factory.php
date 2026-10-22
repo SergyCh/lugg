@@ -21,19 +21,19 @@ final class Factory
 			Type::Rest => new Rest($id),
 			Type::Mysql => new Mysql($id),
 			Type::Pgsql => new Pgsql($id),
-			Type::Clickhouse => new Clickhouse($id),
 			default => throw new SystemException("Unknown type {$type->value}"),
 		};
 	}
 
-	private static function resolveId(Type $type, int $sourceId, ?int $datasetId = null): int
+	private static function resolveId(Type $type, int $sourceId, ?int $datasetId = null): ?int
 	{
+		$id = $sourceId;
 		if ($type === Type::Csv)
 		{
-			return (int)$datasetId;
+			$id = $datasetId;
 		}
 
-		return $sourceId;
+		return $id;
 	}
 
 	private static function checkParams(Type $type, ?int $datasetId = null): void

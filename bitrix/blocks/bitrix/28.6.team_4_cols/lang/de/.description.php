@@ -6,5 +6,5 @@ $MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--MEMBER_LINE"] = "Linie";
 $MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--MEMBER_NAME"] = "Name";
 $MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--MEMBER_PHOTO"] = "Foto";
 $MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--MEMBER_POST"] = "Position";
-$MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--NAME"] = "Fotos der Mitarbeiter in einem abgerundeten Rahmen mit Text und Link";
+$MESS["LANDING_BLOCK_28_6_TEAM_4_COLS--NAME"] = "Fotos der Mitarbeiter in einem abgerundeten Rahmenmit Text und Link";
 ?>

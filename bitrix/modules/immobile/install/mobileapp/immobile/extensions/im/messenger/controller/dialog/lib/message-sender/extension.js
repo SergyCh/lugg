@@ -4,24 +4,20 @@
 jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports, module) => {
 	const { Type } = require('type');
 	const { Uuid } = require('utils/uuid');
-	const { PerfPoint } = require('debug/prism');
 
 	const {
 		ErrorCode,
 		MessageComponent,
 		OwnMessageStatus,
 		FileType,
-		CopilotGenerationStatus,
 	} = require('im/messenger/const');
 	const { ObjectUtils } = require('im/messenger/lib/utils');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
 	const { DialogHelper, MessageHelper } = require('im/messenger/lib/helper');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { Feature } = require('im/messenger/lib/feature');
-	const { Notification } = require('im/messenger/lib/ui/notification');
-	const { getSendBlockedText } = require('im/messenger/lib/copilot/file-validator');
 
-	const { MessageRest, CopilotRest } = require('im/messenger/provider/rest');
+	const { MessageRest } = require('im/messenger/provider/rest');
 	const { SendingService } = require('im/messenger/provider/services/sending');
 
 	const { AppRatingClient } = require('im/messenger/controller/dialog/lib/app-rating-client');
@@ -44,18 +40,6 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 	 */
 	class MessageSender
 	{
-		/**
-		 * True only while a submit that came from attach state is being dispatched to
-		 * sendFilesWithText (message registration + first upload task start; the byte
-		 * upload itself is event-driven and NOT awaited, so the window is short and does
-		 * not grow with file size). During that window sendTextMessage drops any re-entrant
-		 * submit: the attach flag is reset synchronously before the async dispatch, so a
-		 * second rapid tap would otherwise fall through to the plain-text branch and send a
-		 * stray text-only copy. A genuine text sent after the dispatch is not blocked.
-		 * @type {boolean}
-		 */
-		#isDispatchingAttachSend = false;
-
 		/**
 		 * @param {DialogLocator} dialogLocator
 		 */
@@ -179,15 +163,6 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 
 		/**
 		 * @private
-		 * @return {MessengerCoreStoreManager}
-		*/
-		get storeManager()
-		{
-			return serviceLocator.get('core').getStoreManager();
-		}
-
-		/**
-		 * @private
 		 * @return {?DialoguesModelState}
 		*/
 		get dialog()
@@ -235,66 +210,6 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 			this.eventHandler.unsubscribeExternalEvents();
 		}
 
-		subscribeStoreEvents()
-		{
-			this.eventHandler.subscribeStoreEvents();
-		}
-
-		unsubscribeStoreEvents()
-		{
-			this.eventHandler.unsubscribeStoreEvents();
-		}
-
-		/**
-		 * @desc The stop state is allowed only in a one-on-one copilot chat with an active
-		 * generation, and only when the feature is double-gated on (server + native flags).
-		 * The live predicate is read from the store and the gate, not from a cached flag.
-		 * @return {boolean}
-		 */
-		isStopStateActive()
-		{
-			if (!Feature.isStopGenerationAvailable)
-			{
-				return false;
-			}
-
-			if (!this.dialogHelper?.isCopilotDirect)
-			{
-				return false;
-			}
-
-			return this.dialog?.copilotGenerationState?.status === CopilotGenerationStatus.generating;
-		}
-
-		/**
-		 * @desc Requests the stop of the active BitrixGPT generation. On a server error the local
-		 * state is silently reset — chat-load and pull will restore the truth.
-		 * @return {Promise<void>}
-		 */
-		async stopGeneration()
-		{
-			logger.log(`${this.constructor.name}.stopGeneration`, this.dialogId);
-
-			try
-			{
-				const { status, initiatorId } = await CopilotRest.stopGeneration({ dialogId: this.dialogId });
-
-				await this.store.dispatch('dialoguesModel/setCopilotGenerationState', {
-					dialogId: this.dialogId,
-					status,
-					initiatorId,
-				});
-			}
-			catch (error)
-			{
-				logger.error(`${this.constructor.name}.stopGeneration error`, error);
-
-				await this.store.dispatch('dialoguesModel/clearCopilotGenerationState', {
-					dialogId: this.dialogId,
-				});
-			}
-		}
-
 		tryResendMessages()
 		{
 			this.#resendMessages()
@@ -312,20 +227,9 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 		 */
 		async sendTextMessage(text, promptCode = null, shouldFinishTextFieldActions = true)
 		{
-			// Drop a repeated submit while a media-with-text send is still dispatching.
-			// Its first tap reset isAttachInProcess synchronously, so without this guard the
-			// second tap (which may still carry the same text) would send a stray text message.
-			if (this.#isDispatchingAttachSend)
-			{
-				return;
-			}
-
 			if (this.replyManager.isAttachInProcess)
 			{
-				this.#isDispatchingAttachSend = true;
-				this.sendFilesWithText(text).finally(() => {
-					this.#isDispatchingAttachSend = false;
-				});
+				void this.sendFilesWithText(text);
 
 				return;
 			}
@@ -380,54 +284,14 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 				return;
 			}
 
-			// Copilot client validation gate: block sending while any attach file is still being
-			// checked or failed validation. Non-copilot chats have no statuses, so this is a no-op.
-			if (this.replyManager.hasBlockingAttachFiles())
-			{
-				Notification.showToastWithParams({ message: getSendBlockedText() });
+			await this.sendingService.sendFiles(this.dialogId, files, text)
+				.catch((error) => logger.error(`${this.constructor.name}.sendFilesWithText`, error))
+			;
 
-				return;
-			}
-
-			// Capture replyId synchronously BEFORE any async reset (P1 moves quote to background,
-			// but getQuoteMessage() still returns the quoteMessage at this point).
-			// CAP-01: Only attach replyId on the file path when both native build and server
-			// support reply-with-media (Feature.isReplyWithMediaAvailable).
-			// When false, files are sent without reply link (graceful degradation).
-			// Regular text reply is NOT affected by this gate.
-			const sendParams = {};
-			if (
-				Feature.isReplyWithMediaAvailable
-				&& (this.replyManager.isQuoteInProcess || this.replyManager.isQuoteInBackground)
-			)
-			{
-				const quoteMessage = this.replyManager.getQuoteMessage();
-				const quoteMessageId = Number(quoteMessage?.id);
-				if (Number.isFinite(quoteMessageId) && quoteMessageId > 0)
-				{
-					sendParams.replyId = quoteMessageId;
-				}
-			}
-
-			// Reset the attach state and clear the input synchronously, before the async upload.
-			// sendFiles() resolves only after the upload finishes, so leaving isAttachInProcess=true
-			// until then lets a repeated send tap re-enter this path and send the same files again.
 			this.inputActionManager.startSendingFile();
-			this.replyManager.finishAttachingFiles(false);
+			this.replyManager.finishAttachingFiles();
 			this.view.clearInput();
 			this.draftManager.clearDraft(this.dialogId);
-
-			const point = new PerfPoint('IM Reply With Media', 'sendFilesWithText').start();
-			try
-			{
-				await this.sendingService.sendFiles(this.dialogId, files, text, sendParams)
-					.catch((error) => logger.error(`${this.constructor.name}.sendFilesWithText`, error))
-				;
-			}
-			finally
-			{
-				point.end();
-			}
 		}
 
 		/**
@@ -436,17 +300,12 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 		 */
 		async sendStickerMessage(stickerParams)
 		{
-			// In reply-with-media mode, close the reply plaque after sticker send; input text is preserved.
-			const shouldFinishReply = Feature.isReplyWithMediaAvailable
-				&& this.replyManager.isQuoteInProcess;
-
 			const sendMessageParams = this.#prepareMessageToSend({
 				stickerParams,
 			});
 
 			await this.#sendMessage(sendMessageParams, {
 				shouldFinishTextFieldActions: false,
-				shouldFinishReplyOnly: shouldFinishReply,
 			})
 				.catch((error) => {
 					logger.error('#sendMessage error', error);
@@ -555,15 +414,13 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 
 		/**
 		 * @param {SendMessageParams} sendMessageParams
-		 * @param {{shouldFinishTextFieldActions: boolean, shouldFinishReplyOnly?: boolean}} options
+		 * @param {{shouldFinishTextFieldActions: boolean}} options
 		 * @return {Promise<void>}
 		 */
 		async #sendMessage(sendMessageParams, options)
 		{
 			const isCopilotAnimatedScroll = Feature.isCopilotAnimatedScrollSupported && this.dialogHelper?.isCopilotDirect;
-			const shouldScrollFirstOwnMessage = this.#shouldScrollFirstOwnMessage(sendMessageParams);
-
-			if (!isCopilotAnimatedScroll && this.#shouldGoToBottomMessageContext())
+			if (!isCopilotAnimatedScroll)
 			{
 				await this.contextManager.goToBottomMessageContext();
 			}
@@ -575,52 +432,16 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 						this.#cancelReplyHandler();
 						this.draftManager.clearDraft();
 					}
-					else if (options.shouldFinishReplyOnly)
-					{
-						this.#cancelReplyHandler();
-					}
 
 					if (!isCopilotAnimatedScroll)
 					{
 						await this.view.scrollToBottomSmoothly();
-					}
-					else if (shouldScrollFirstOwnMessage)
-					{
-						this.view.scrollLastMessageToTop(true);
 					}
 					await this.#sendMessageToServer(sendMessageParams);
 					AppRatingClient.increaseSendMessageCounter(this.dialogHelper?.isCopilot);
 				})
 				.catch((error) => logger.error('sendMessage.error', error))
 			;
-		}
-
-		/**
-		 * @return {boolean}
-		 */
-		#shouldGoToBottomMessageContext()
-		{
-			const messageRenderer = this.messageRenderer;
-			if (!messageRenderer || !Type.isArrayFilled(messageRenderer.messageList))
-			{
-				return true;
-			}
-
-			const dialog = this.store.getters['dialoguesModel/getById'](this.dialogId);
-
-			return dialog?.hasNextPage === true;
-		}
-
-		/**
-		 * @param {SendMessageParams} sendMessageParams
-		 * @return {boolean}
-		 */
-		#shouldScrollFirstOwnMessage(sendMessageParams)
-		{
-			const chatWasEmpty = !Type.isArrayFilled(this.store.getters['messagesModel/getByChatId'](this.chatId));
-			const isMessageFromCurrentUser = sendMessageParams.message.authorId === serviceLocator.get('core').getUserId();
-
-			return chatWasEmpty && isMessageFromCurrentUser;
 		}
 
 		/**
@@ -693,10 +514,17 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 				requestParams.copilot = { promptCode };
 			}
 
-			const copilotParams = this.#buildCopilotParams(requestParams.copilot);
-			if (copilotParams)
+			const isReasoningActive = this.assistantButtonManager?.isReasoningActive;
+			if (isReasoningActive)
 			{
-				requestParams.copilot = copilotParams;
+				const copilot = requestParams.copilot ?? {};
+				requestParams.copilot = { ...copilot, reasoning: isReasoningActive };
+			}
+
+			const mcpSelectedAuthId = this.assistantButtonManager?.mcpSelectedAuthId;
+			if (this.dialogHelper?.isAiAssistant && Type.isInteger(mcpSelectedAuthId))
+			{
+				requestParams.aiAssistant = { mcpAuthId: mcpSelectedAuthId };
 			}
 
 			if (Type.isStringFilled(text))
@@ -718,6 +546,7 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 			{
 				const quoteMessage = this.replyManager.getQuoteMessage();
 				const quoteMessageId = Number(quoteMessage.id);
+
 				requestParams.replyId = quoteMessageId;
 				messageBuilder.addParam('replyId', quoteMessageId);
 			}
@@ -752,43 +581,6 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 				forwardingMessages,
 				requestParams,
 			};
-		}
-
-		/**
-		 * @param {Object|null} currentCopilot
-		 * @return {Object|null}
-		 */
-		#buildCopilotParams(currentCopilot = null)
-		{
-			const manager = this.assistantButtonManager;
-			if (!manager)
-			{
-				return currentCopilot;
-			}
-
-			const copilot = { ...(currentCopilot ?? {}) };
-
-			if (manager.isReasoningActive)
-			{
-				copilot.reasoning = 'Y';
-			}
-
-			if (manager.isSearchModeActive)
-			{
-				copilot.forceSearch = 'Y';
-			}
-
-			if (manager.isAgentModeActive)
-			{
-				copilot.agentMode = 'Y';
-			}
-
-			if (Type.isInteger(manager.mcpSelectedAuthId))
-			{
-				copilot.mcpAuthId = manager.mcpSelectedAuthId;
-			}
-
-			return Object.keys(copilot).length > 0 ? copilot : null;
 		}
 
 		/**
@@ -998,16 +790,16 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 				templateId: message.id,
 			};
 
-			const replyId = modelMessage.params?.replyId;
-			if (Number.isInteger(replyId) && replyId > 0)
+			const isReasoningActive = this.assistantButtonManager?.isReasoningActive;
+			if (isReasoningActive)
 			{
-				messageToSend.replyId = replyId;
+				messageToSend.copilot.reasoning = isReasoningActive;
 			}
 
-			const copilotParams = this.#buildCopilotParams();
-			if (copilotParams)
+			const mcpSelectedAuthId = this.assistantButtonManager?.mcpSelectedAuthId;
+			if (this.dialogHelper?.isAiAssistant && Type.isInteger(mcpSelectedAuthId))
 			{
-				messageToSend.copilot = copilotParams;
+				messageToSend.aiAssistant = { mcpAuthId: mcpSelectedAuthId };
 			}
 
 			if (messageIndex > 0)
@@ -1039,12 +831,6 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 				templateId: message.id,
 				stickerParams: modelMessage.stickerParams,
 			};
-
-			const replyId = modelMessage.params?.replyId;
-			if (Number.isInteger(replyId) && replyId > 0)
-			{
-				messageToSend.replyId = replyId;
-			}
 
 			if (messageIndex > 0)
 			{

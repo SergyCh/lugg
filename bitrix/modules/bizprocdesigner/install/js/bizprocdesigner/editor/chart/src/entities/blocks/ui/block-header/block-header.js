@@ -52,12 +52,7 @@ export const BlockHeader = {
 				</div>
 			</template>
 
-			<div class="editor-chart-block-header__text">
-				<p class="editor-chart-block-header__title">{{ title || block.node?.title }}</p>
-				<div v-if="$slots.status" class="editor-chart-block-header__status">
-					<slot name="status"/>
-				</div>
-			</div>
+			<p class="editor-chart-block-header__title">{{ title || block.node?.title }}</p>
 		</div>
 	`,
 };

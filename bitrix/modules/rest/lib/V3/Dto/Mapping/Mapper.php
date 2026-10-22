@@ -63,12 +63,7 @@ abstract class Mapper
 	}
 
 	/**
-	 * Automatically maps nested DTO fields from raw data using #[MappedBy] mappers.
-	 *
-	 * Covers:
-	 *  - ORM-style relations with #[RelationToOne] / #[RelationToMany];
-	 *  - embedded nested DTOs / DtoCollections without FK attributes
-	 *    (entity-in-entity, filled inline by MappedBy).
+	 * Automatically maps nested DTO relation fields from raw data using #[MappedBy] mappers.
 	 *
 	 * @param Dto    $dto          The parent DTO instance being populated.
 	 * @param array  $rawItem      Raw data for the parent DTO.
@@ -81,19 +76,9 @@ abstract class Mapper
 		foreach ($dto->getFields() as $field)
 		{
 			$relation = $field->getRelation();
-			$propertyType = $field->getPropertyType();
-			$elementType = $field->getElementType();
-
-			$isMultipleEmbedded = $relation === null
-				&& $propertyType === DtoCollection::class
-				&& $elementType !== null
-				&& is_subclass_of($elementType, Dto::class);
-			$isSingleEmbedded = $relation === null
-				&& is_subclass_of($propertyType, Dto::class);
-
-			if ($relation === null && !$isMultipleEmbedded && !$isSingleEmbedded)
+			if ($relation === null)
 			{
-				continue;
+				continue; // Not a relation field — skip
 			}
 
 			$fieldName = $field->getPropertyName();
@@ -118,28 +103,26 @@ abstract class Mapper
 			$structuredChild = is_array($fields[$fieldName] ?? null) ? $fields[$fieldName] : [];
 			$childFields = $nestedFields[$fieldName] ?? $structuredChild;
 
-			$isMultiple = $relation?->multiple ?? $isMultipleEmbedded;
-			if ($isMultiple)
+			if ($relation->multiple)
 			{
-				$nestedDtoClass = $elementType;
-				if ($nestedDtoClass !== null && is_subclass_of($nestedDtoClass, Dto::class))
+				// RelationToMany: DtoCollection field
+				$elementType = $field->getElementType();
+				if ($elementType !== null && is_subclass_of($elementType, Dto::class))
 				{
 					$rawNested = $rawItem[$fieldName];
-					if ($isMultipleEmbedded && $rawNested === null && $field->isNullable())
-					{
-						$dto->{$fieldName} = null;
-					}
-					else
-					{
-						$dto->{$fieldName} = is_array($rawNested)
-							? $this->resolveNestedCollection($nestedDtoClass, $rawNested, $childFields)
-							: new DtoCollection($nestedDtoClass);
-					}
+					$dto->{$fieldName} = is_array($rawNested)
+						? $this->resolveNestedCollection($elementType, $rawNested, $childFields)
+						: new DtoCollection($elementType);
 				}
 			}
-			elseif (is_subclass_of($propertyType, Dto::class))
+			else
 			{
-				$dto->{$fieldName} = $this->resolveNested($propertyType, $rawItem[$fieldName], $childFields);
+				// RelationToOne: direct Dto subclass field
+				$nestedDtoClass = $field->getPropertyType();
+				if (is_subclass_of($nestedDtoClass, Dto::class))
+				{
+					$dto->{$fieldName} = $this->resolveNested($nestedDtoClass, $rawItem[$fieldName], $childFields);
+				}
 			}
 		}
 	}

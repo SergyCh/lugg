@@ -201,19 +201,6 @@ jn.define('im/messenger/lib/helper/dialog', (require, exports, module) => {
 			return this.dialogModel.parentChatId;
 		}
 
-		/**
-		 * @return {boolean}
-		 */
-		get inheritsParentChatMembership()
-		{
-			if (!this.isNested)
-			{
-				return false;
-			}
-
-			return ![DialogType.tasksTask, DialogType.calendar].includes(this.dialogModel.type);
-		}
-
 		get isCollab()
 		{
 			return this.dialogModel.type === DialogType.collab;
@@ -358,13 +345,7 @@ jn.define('im/messenger/lib/helper/dialog', (require, exports, module) => {
 
 		get canCopyChatLink()
 		{
-			// Group copilot (userCounter > 2) is an exception: copy-link is shown on web for group copilot only, not for 1:1 copilot direct.
-			return !this.isCollab && (!this.isCopilot || this.isCopilotGroupChat) && !this.isDirect;
-		}
-
-		get hasCollaber()
-		{
-			return Boolean(this.dialogModel.containsCollaber);
+			return !this.isCollab && !this.isCopilot && !this.isDirect;
 		}
 
 		/**
@@ -394,7 +375,6 @@ jn.define('im/messenger/lib/helper/dialog', (require, exports, module) => {
 			const parameters = {
 				[DialogType.copilot]: UrlGetParameter.openCopilotChat,
 				[DialogType.tasksTask]: UrlGetParameter.openTaskChat,
-				[DialogType.collab]: UrlGetParameter.openCollab,
 			};
 
 			const chatGetParameter = parameters[this.dialogModel.type] ?? UrlGetParameter.openChat;

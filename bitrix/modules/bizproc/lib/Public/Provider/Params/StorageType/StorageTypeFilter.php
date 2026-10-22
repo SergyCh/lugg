@@ -30,47 +30,21 @@ class StorageTypeFilter implements FilterInterface
 			}
 		}
 
-		if (isset($this->filter['!ID']))
-		{
-			$excludedIds = array_map('intval', (array)$this->filter['!ID']);
-			if ($excludedIds !== [])
-			{
-				$result->whereNotIn('ID', $excludedIds);
-			}
-		}
-
 		if (isset($this->filter['CODE']))
 		{
 			$code = (string)$this->filter['CODE'];
-			$result->whereLike('CODE', "%{$code}%");
+			$result->where('CODE', '=', $code);
 		}
 
-		if (isset($this->filter['TITLE']))
+		if (isset($this->filter['NAME']))
 		{
-			$title = (string)$this->filter['TITLE'];
-			$result->whereLike('TITLE', "%{$title}%");
+			$name = (string)$this->filter['NAME'];
+			$result->whereLike('NAME', "%{$name}%");
 		}
 
 		if (isset($this->filter['DESCRIPTION']))
 		{
-			$description = (string)$this->filter['DESCRIPTION'];
-			$result->whereLike('DESCRIPTION', "%{$description}%");
-		}
-
-		if (isset($this->filter['FIND']))
-		{
-			$find = trim((string)$this->filter['FIND']);
-			if ($find !== '')
-			{
-				$pattern = '%' . $find . '%';
-				$searchTree = (new ConditionTree())
-					->logic(ConditionTree::LOGIC_OR)
-					->whereLike('TITLE', $pattern)
-					->whereLike('CODE', $pattern)
-					->whereLike('DESCRIPTION', $pattern)
-				;
-				$result->where($searchTree);
-			}
+			$result->where('DATA.DESCRIPTION', '=', (string)$this->filter['DESCRIPTION']);
 		}
 
 		if (isset($this->filter['CREATED_BY']))

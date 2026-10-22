@@ -3,7 +3,9 @@ namespace Bitrix\Mail\Helper\Mailbox;
 
 use COption;
 use Bitrix\Mail\MailboxTable;
+use Bitrix\Main\Type\DateTime;
 use Bitrix\Mail\Internals\MailEntityOptionsTable;
+use Bitrix\Mail\MailFilterTable;
 use Bitrix\Main\Loader;
 use Bitrix\Mail\Helper;
 
@@ -23,7 +25,15 @@ class MailboxSyncManager
 
 	public static function checkSyncWithCrm(int $mailboxId): bool
 	{
-		return Loader::includeModule('crm') && CrmImapFilter::isConnected($mailboxId);
+		if (Loader::includeModule('crm'))
+		{
+			return (bool)MailFilterTable::getCount([
+				'=MAILBOX_ID' => $mailboxId,
+				'=ACTION_TYPE' => 'crm_imap',
+			]);
+		}
+
+		return false;
 	}
 
 	public function getFailedToSyncMailboxes()
@@ -93,8 +103,7 @@ class MailboxSyncManager
 
 	public function setDefaultSyncData($mailboxId)
 	{
-		$transitionResult = (new ProblemMailboxStateService())->setDefaultSyncData((int)$mailboxId);
-		$this->sendMailboxGridButtonRefreshIfNeeded((int)$mailboxId, $transitionResult);
+		$this->saveSyncStatus($mailboxId, true, 0);
 	}
 
 	private function buildTimeForSyncStatus($time): int
@@ -109,49 +118,28 @@ class MailboxSyncManager
 
 	public function setSyncStartedData($mailboxId, $time = null)
 	{
-		$timestamp = $this->buildTimeForSyncStatus($time);
-
-		(new ProblemMailboxStateService())->setSyncStartedData((int)$mailboxId, $timestamp);
+		$this->saveSyncStatus($mailboxId, true, $this->buildTimeForSyncStatus($time));
 	}
 
 	public function setSyncStatus(int $mailboxId, bool $isSuccess, ?int $time = null): void
 	{
-		$timestamp = $this->buildTimeForSyncStatus($time);
+		$this->saveSyncStatus($mailboxId, $isSuccess, $this->buildTimeForSyncStatus($time));
 
-		$transitionResult = (new ProblemMailboxStateService())->setSyncStatus($mailboxId, $isSuccess, $timestamp);
-		$this->sendMailboxGridButtonRefreshIfNeeded($mailboxId, $transitionResult);
-	}
-
-	public function registerFailedConnection(int $mailboxId): void
-	{
-		$transitionResult = (new ProblemMailboxStateService())->registerFailedConnectionAttempt($mailboxId);
-		$this->sendMailboxGridButtonRefreshIfNeeded($mailboxId, $transitionResult);
+		if ($isSuccess)
+		{
+			$this->removeConnectErrorCache($mailboxId);
+		}
 	}
 
 	public function getCachedConnectionStatus(int $mailboxId): bool
 	{
-		$problemMailboxStateService = new ProblemMailboxStateService();
-
 		$lastMailboxSyncStatus = $this->getLastMailboxSyncIsSuccessStatus($mailboxId);
 
 		if ($lastMailboxSyncStatus)
 		{
-			$transitionResult = $this->markConnectionRecovered($mailboxId, $problemMailboxStateService);
-			$this->sendMailboxGridButtonRefreshIfNeeded($mailboxId, $transitionResult);
+			$this->removeConnectErrorCache($mailboxId);
 
 			return true;
-		}
-
-		/*
-			A mailbox already known to be unavailable, or one checked too recently, is answered from
-			the stored state: the check below opens a connection with a login per synced folder, each
-			one up to the connect timeout. Only an explicit sync clears a raised problem status.
-		*/
-		$connectionCheckState = $problemMailboxStateService->getConnectionCheckState($mailboxId);
-
-		if ($connectionCheckState['isProblem'] || !$connectionCheckState['isAttemptDue'])
-		{
-			return !$connectionCheckState['isProblem'];
 		}
 
 		$mailboxHelper = Helper\Mailbox::createInstance($mailboxId, false);
@@ -165,8 +153,7 @@ class MailboxSyncManager
 
 		if ($mailboxHelper->isAuthenticated())
 		{
-			$transitionResult = $this->markConnectionRecovered($mailboxId, $problemMailboxStateService);
-			$this->sendMailboxGridButtonRefreshIfNeeded($mailboxId, $transitionResult);
+			$this->removeConnectErrorCache($mailboxId);
 
 			return true;
 		}
@@ -174,92 +161,34 @@ class MailboxSyncManager
 		// After token renewal, re-authorization is performed
 		if ($mailboxHelper->renewOauthTokens() && $mailboxHelper->isAuthenticated())
 		{
-			$transitionResult = $this->markConnectionRecovered($mailboxId, $problemMailboxStateService);
-			$this->sendMailboxGridButtonRefreshIfNeeded($mailboxId, $transitionResult);
+			$this->removeConnectErrorCache($mailboxId);
 
 			return true;
 		}
 
-		$transitionResult = $problemMailboxStateService->registerFailedConnectionAttempt($mailboxId);
-		$this->sendMailboxGridButtonRefreshIfNeeded($mailboxId, $transitionResult);
+		$error = $this->getConnectError($mailboxId);
 
-		return !$transitionResult['isProblem'];
-	}
+		$dateAttempt = new DateTime();
+		$connectErrorAttempt = isset($error['VALUE']) ? (int) $error['VALUE'] + 1 : 0;
 
-	/**
-	 * Connection state of the mailbox as it is stored, without touching the mail server. Read paths
-	 * that render a screen or answer a payload use this one: a live check belongs to an explicit sync.
-	 *
-	 * Precondition: $mailboxId belongs to the user this manager was created for. Half of the answer
-	 * comes from the state warmed for that user alone, so another mailbox may be answered from the
-	 * unscoped row instead and read differently. The right to the mailbox is the business of the
-	 * caller: the entry point checks it, not this helper.
-	 */
-	public function getStoredConnectionStatus(int $mailboxId): bool
-	{
-		if ($this->getLastMailboxSyncIsSuccessStatus($mailboxId))
+		if ($connectErrorAttempt > 0)
 		{
-			return true;
+			if ($error['DATE_INSERT'] <= (clone $dateAttempt)->add('- '.self::MIN_INTERVAL_BETWEEN_CONNECTION_ATTEMPTS.' seconds'))
+			{
+				$this->updateConnectError($mailboxId, $connectErrorAttempt, $dateAttempt);
+			}
+		}
+		else
+		{
+			$this->addConnectError($mailboxId);
 		}
 
-		$warmedProblemStatus = $this->findWarmedProblemStatus($mailboxId);
-
-		if ($warmedProblemStatus !== null)
+		if ($connectErrorAttempt >= self::MAX_CONNECTION_ATTEMPTS_BEFORE_UNAVAILABLE)
 		{
-			return !$warmedProblemStatus;
+			return false;
 		}
 
-		return !(new ProblemMailboxStateService())->isProblemMailbox($mailboxId);
-	}
-
-	/**
-	 * Problem status of the mailbox out of the state the read above has already warmed. This reader now
-	 * answers by the same predicate as the mailbox grid - PROBLEM_STATUS alone - though not from the
-	 * same source: the grid reads the flag with a direct query of its own,
-	 * {@see self::getMailboxesWithConnectionErrorForUsers()}.
-	 *
-	 * Null means the mailbox is not in that state and the caller has to read the row: the warmed state
-	 * covers the mailboxes of the user alone, so a passwordless staging record may be missing from it,
-	 * and the attempt counter it does not carry is deliberately left uncached.
-	 */
-	private function findWarmedProblemStatus(int $mailboxId): ?bool
-	{
-		$userId = (int)$this->userId;
-
-		if (!$userId)
-		{
-			return null;
-		}
-
-		$warmedState = $this->loadMailboxSyncState($userId);
-
-		if (!in_array($mailboxId, $warmedState['mailboxIds'], true))
-		{
-			return null;
-		}
-
-		return in_array($mailboxId, $warmedState['connectionErrorIds'], true);
-	}
-
-	/**
-	 * @return array{wasProblem: bool, isProblem: bool, stateChanged: bool}
-	 */
-	private function markConnectionRecovered(int $mailboxId, ProblemMailboxStateService $problemMailboxStateService): array
-	{
-		return $problemMailboxStateService->markConnectionRecovered($mailboxId);
-	}
-
-	/**
-	 * @param array{wasProblem: bool, isProblem: bool, stateChanged: bool} $transitionResult
-	 */
-	private function sendMailboxGridButtonRefreshIfNeeded(int $mailboxId, array $transitionResult): void
-	{
-		if (!$transitionResult['stateChanged'])
-		{
-			return;
-		}
-
-		(new MailboxGridButtonCounterRefreshService())->sendForMailbox($mailboxId);
+		return true;
 	}
 
 	private function getOptionFilter(int $mailboxId, string $propertyName): array
@@ -272,87 +201,139 @@ class MailboxSyncManager
 		];
 	}
 
+	private function removeConnectErrorCache(int $mailboxId): void
+	{
+		MailEntityOptionsTable::deleteList($this->getOptionFilter($mailboxId, MailEntityOptionsTable::CONNECT_ERROR_ATTEMPT_COUNT_PROPERTY_NAME));
+	}
+
+	private function getConnectError(int $mailboxId): array|null
+	{
+		return MailEntityOptionsTable::getRow([
+			'select' => [
+				'DATE_INSERT',
+				'VALUE',
+			],
+			'filter' => $this->getOptionFilter($mailboxId, MailEntityOptionsTable::CONNECT_ERROR_ATTEMPT_COUNT_PROPERTY_NAME),
+		]);
+	}
+
+	private function updateConnectError(int $mailboxId, int $attemptNumber, DateTime $dateAttempt = new DateTime()): void
+	{
+		MailEntityOptionsTable::update(
+			[
+				'MAILBOX_ID' => $mailboxId,
+				'ENTITY_TYPE' => MailEntityOptionsTable::MAILBOX_TYPE_NAME,
+				'ENTITY_ID' => $mailboxId,
+				'PROPERTY_NAME' => MailEntityOptionsTable::CONNECT_ERROR_ATTEMPT_COUNT_PROPERTY_NAME,
+			],
+			[
+				'DATE_INSERT' => $dateAttempt,
+				'VALUE' => $attemptNumber,
+			],
+		);
+	}
+
+	private function addConnectError(int $mailboxId, DateTime $dateAttempt = new DateTime()): void
+	{
+		MailEntityOptionsTable::insertIgnore(
+			$mailboxId,
+			$mailboxId,
+			MailEntityOptionsTable::MAILBOX_TYPE_NAME,
+			MailEntityOptionsTable::CONNECT_ERROR_ATTEMPT_COUNT_PROPERTY_NAME,
+			1,
+			$dateAttempt
+		);
+	}
+
+	private function saveSyncStatus(int $mailboxId, bool $status, int $timestamp): void
+	{
+		$date = DateTime::createFromTimestamp($timestamp);
+
+		if(MailEntityOptionsTable::getCount($this->getOptionFilter($mailboxId, MailEntityOptionsTable::SYNC_STATUS_PROPERTY_NAME)))
+		{
+			MailEntityOptionsTable::update(
+				[
+					'MAILBOX_ID' => $mailboxId,
+					'ENTITY_TYPE' => MailEntityOptionsTable::MAILBOX_TYPE_NAME,
+					'ENTITY_ID' => $mailboxId,
+					'PROPERTY_NAME' => MailEntityOptionsTable::SYNC_STATUS_PROPERTY_NAME,
+				],
+				[
+					'DATE_INSERT' => $date,
+					'VALUE' => $status,
+				],
+			);
+		}
+		else
+		{
+			MailEntityOptionsTable::insertIgnore(
+				$mailboxId,
+				$mailboxId,
+				MailEntityOptionsTable::MAILBOX_TYPE_NAME,
+				MailEntityOptionsTable::SYNC_STATUS_PROPERTY_NAME,
+				$status,
+				$date
+			);
+		}
+	}
+
 	/**
 	 * @param int|null $userId
 	 * @return int[]
 	 */
 	public function getCachedMailboxesIdsWithConnectionError(?int $userId = null): array
 	{
-		$userId = $userId ?? $this->userId;
+		global $USER;
+
+		if (!$userId && is_object($USER) && $USER->isAuthorized())
+		{
+			$userId = (int)$USER->getId();
+		}
 
 		if (!$userId)
 		{
 			return [];
 		}
 
-		return $this->loadMailboxSyncState((int)$userId)['connectionErrorIds'];
-	}
+	    static $userMailboxesIdsWithConnectionError = [];
 
-	/**
-	 * Single bulk+cached read of per-mailbox sync state for a user:
-	 * combines SYNC_STATUS and PROBLEM_STATUS into one cached fetch.
-	 *
-	 * `mailboxIds` tells "this mailbox has no problem status" from "this mailbox is not covered here":
-	 * only the mailboxes of the user are read, so a caller outside that set has to fall back to a row.
-	 *
-	 * @return array{syncInfo: array<int, array{isSuccess: bool, timeStarted: int}>, connectionErrorIds: int[], mailboxIds: int[]}
-	 */
-	private function loadMailboxSyncState(int $userId): array
-	{
-		static $cache = [];
-
-		if (isset($cache[$userId]))
+	    if (isset($userMailboxesIdsWithConnectionError[$userId]))
 		{
-			return $cache[$userId];
-		}
+	        return $userMailboxesIdsWithConnectionError[$userId];
+	    }
 
-		$cache[$userId] = [
-			'syncInfo' => [],
-			'connectionErrorIds' => [],
-			'mailboxIds' => [],
-		];
+	    $userMailboxesIdsWithConnectionError[$userId] = [];
 
-		$userMailboxIds = array_keys(MailboxTable::getUserMailboxes($userId, true));
+	    $userMailboxIds = array_keys(MailboxTable::getUserMailboxes($userId, true));
 
-		if (empty($userMailboxIds))
+	    if (empty($userMailboxIds))
 		{
-			return $cache[$userId];
-		}
+	        return $userMailboxesIdsWithConnectionError[$userId];
+	    }
 
-		$cache[$userId]['mailboxIds'] = array_map('intval', $userMailboxIds);
+	    $mailboxesWithConnectionError = MailEntityOptionsTable::getList(
+	        [
+	            'select' => [
+	                'ENTITY_ID',
+	                'VALUE',
+	            ],
+	            'filter' => [
+	                '=ENTITY_TYPE' => MailEntityOptionsTable::MAILBOX_TYPE_NAME,
+	                '=ENTITY_ID' => $userMailboxIds,
+	                '=PROPERTY_NAME' => MailEntityOptionsTable::CONNECT_ERROR_ATTEMPT_COUNT_PROPERTY_NAME,
+	            ],
+	        ]
+	    );
 
-		$mailboxesOptions = MailEntityOptionsTable::getCachedMailboxesOptions(
-			$userMailboxIds,
-			[
-				MailEntityOptionsTable::SYNC_STATUS_PROPERTY_NAME,
-				MailEntityOptionsTable::PROBLEM_STATUS_PROPERTY_NAME,
-			]
-		);
-
-		foreach ($userMailboxIds as $rawMailboxId)
+	    while ($error = $mailboxesWithConnectionError->fetch())
 		{
-			$mailboxId = (int)$rawMailboxId;
-			$options = $mailboxesOptions[$mailboxId] ?? [];
-
-			$syncStatus = $options[MailEntityOptionsTable::SYNC_STATUS_PROPERTY_NAME] ?? null;
-
-			if ($syncStatus !== null && isset($syncStatus['VALUE']))
+	        if ((int)$error['VALUE'] >= self::MAX_CONNECTION_ATTEMPTS_BEFORE_UNAVAILABLE)
 			{
-				$cache[$userId]['syncInfo'][$mailboxId] = [
-					'isSuccess' => (bool)$syncStatus['VALUE'],
-					'timeStarted' => $syncStatus['DATE_INSERT']->getTimestamp(),
-				];
-			}
+	            $userMailboxesIdsWithConnectionError[$userId][] = (int)$error['ENTITY_ID'];
+	        }
+	    }
 
-			$problemStatus = $options[MailEntityOptionsTable::PROBLEM_STATUS_PROPERTY_NAME] ?? null;
-
-			if ($problemStatus !== null && ($problemStatus['VALUE'] ?? null) === 'Y')
-			{
-				$cache[$userId]['connectionErrorIds'][] = $mailboxId;
-			}
-		}
-
-		return $cache[$userId];
+	    return $userMailboxesIdsWithConnectionError[$userId];
 	}
 
 	/**
@@ -379,14 +360,23 @@ class MailboxSyncManager
 			return [];
 		}
 
+		global $DB;
+
 		$query = MailEntityOptionsTable::query()
+			->registerRuntimeField(
+				new \Bitrix\Main\ORM\Fields\ExpressionField(
+					'VALUE_INT',
+					$DB->ToNumber('%s'),
+					['VALUE', 'VALUE'],
+				),
+			)
 			->setSelect([
 				'ENTITY_ID',
 			])
 			->where('ENTITY_TYPE', '=', MailEntityOptionsTable::MAILBOX_TYPE_NAME)
-			->where('PROPERTY_NAME', '=', MailEntityOptionsTable::PROBLEM_STATUS_PROPERTY_NAME)
-			->where('VALUE', '=', 'Y')
+			->where('PROPERTY_NAME', '=', MailEntityOptionsTable::CONNECT_ERROR_ATTEMPT_COUNT_PROPERTY_NAME)
 			->whereIn('ENTITY_ID', $mailboxIds)
+			->where('VALUE_INT', '>=', self::MAX_CONNECTION_ATTEMPTS_BEFORE_UNAVAILABLE)
 		;
 
 		$result = $query->exec();
@@ -402,14 +392,48 @@ class MailboxSyncManager
 
 	public function getMailboxesSyncInfo(): array
 	{
-		$userId = (int)$this->userId;
+		static $mailboxesSyncInfo = null;
 
-		if (!$userId)
+		if (is_null($mailboxesSyncInfo))
 		{
-			return [];
+			$mailboxesSyncInfo = [];
+
+			$userMailboxIds = array_keys(MailboxTable::getUserMailboxes(onlyIds: true));
+
+			if (empty($userMailboxIds))
+			{
+				return $mailboxesSyncInfo;
+			}
+
+			$datesLastOpening = MailEntityOptionsTable::getList(
+				[
+					'select' => [
+						'ENTITY_ID',
+						'VALUE',
+						'DATE_INSERT',
+					],
+					'filter' => [
+						'=ENTITY_TYPE' => MailEntityOptionsTable::MAILBOX_TYPE_NAME,
+						'=ENTITY_ID' => $userMailboxIds,
+						'=PROPERTY_NAME' => MailEntityOptionsTable::SYNC_STATUS_PROPERTY_NAME,
+					],
+				]
+			)->fetchAll();
+
+			foreach ($datesLastOpening as $date)
+			{
+				if (isset($date['VALUE']))
+				{
+					$mailboxesSyncInfo[(int)$date['ENTITY_ID']] = [
+						'isSuccess' => (bool)$date['VALUE'],
+						'timeStarted' => $date['DATE_INSERT']->getTimestamp(),
+					];
+				}
+			}
+
 		}
 
-		return $this->loadMailboxSyncState($userId)['syncInfo'];
+		return $mailboxesSyncInfo;
 	}
 
 	/**

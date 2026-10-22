@@ -1,0 +1,4 @@
+<?php
+$MESS["TELEPHONY_REPORT_MISSED_REACTION_AVG_RESPONSE_TIME"] = "Purata masa tindak balas";
+$MESS["TELEPHONY_REPORT_MISSED_REACTION_MISSED"] = "Panggilan tidak dijawab";
+$MESS["TELEPHONY_REPORT_MISSED_REACTION_UNANSWERED"] = "Tidak dijawab selama 24 jam";

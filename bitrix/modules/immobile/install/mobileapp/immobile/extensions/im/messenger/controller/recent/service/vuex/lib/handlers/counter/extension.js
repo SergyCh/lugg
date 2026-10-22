@@ -36,12 +36,10 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/handlers/counter', (r
 		 */
 		setHandler = ({ payload }) => {
 			this.logger.log('counterSetHandler', payload);
-			const { counterList, previousParentChatIdList = [] } = payload.data;
+			const { counterList } = payload.data;
 			const chatIdList = this.#extractChatIdFromCounterStates(counterList);
 
-			// previousParentChatIdList covers parents a counter just detached from: their
-			// aggregated badge is computed via childrenIndex, which no longer links them.
-			this.#updateRecentItems(unique([...chatIdList, ...previousParentChatIdList]));
+			this.#updateRecentItems(chatIdList);
 		};
 
 		/**
@@ -69,10 +67,6 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/handlers/counter', (r
 		}
 
 		/**
-		 * Returns both chatId and parentChatId (when present) so the mutation
-		 * reaches both representations: a top-level recent item that aggregates
-		 * its children (e.g. chats / collab tabs) and a nested recent item that
-		 * is rendered standalone (e.g. task comments in the tasks tab).
 		 * @param {Array<CounterModelState>} counterStateList
 		 * @return {Array<number>}
 		 */
@@ -84,13 +78,13 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/handlers/counter', (r
 			}
 
 			const rawChatIdList = counterStateList
-				.flatMap((counterState) => {
+				.map((counterState) => {
 					if (counterState.parentChatId > 0)
 					{
-						return [counterState.chatId, counterState.parentChatId];
+						return counterState.parentChatId;
 					}
 
-					return [counterState.chatId];
+					return counterState.chatId;
 				})
 				.filter(Boolean)
 			;
@@ -133,7 +127,7 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/handlers/counter', (r
 		/**
 		 * @param {Array<RecentModelState>} items
 		 * @param {Set<string>} collection
-		 * @param {IRenderService} render
+		 * @param {object} render
 		 * @returns {{ toUpsert: Array<RecentModelState>, toDelete: Array<RecentModelState> }}
 		 */
 		#partitionItemsForUpdate(items, collection, render)
@@ -152,7 +146,7 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/handlers/counter', (r
 				{
 					toUpsert.push(item);
 				}
-				else if (render.hasItemPending(id))
+				else if (render.hasItemRendered(id))
 				{
 					toDelete.push({ id });
 				}

@@ -7,15 +7,12 @@ use Bitrix\Im\Model\ChatTable;
 use Bitrix\Im\Model\MessageUnreadTable;
 use Bitrix\Im\Model\RecentTable;
 use Bitrix\Im\V2\Chat;
-use Bitrix\Im\V2\Chat\Tree\ChatTreeResolver;
-use Bitrix\Im\V2\Chat\Tree\ResolvedChatNode;
 use Bitrix\Im\V2\Message\Counter\CounterOverflowService;
 use Bitrix\Im\V2\Reading\Counter\Entity\UserCounters;
 use Bitrix\Im\V2\Reading\Counter\Internal\CountersCache;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
 use Bitrix\Main\ORM\Fields\ExpressionField;
-use Bitrix\Main\ORM\Query\Join;
 use Bitrix\Im\V2\Recent\Config\RecentConfigManager;
 use Bitrix\Im\V2\Chat\Type\TypeRegistry;
 
@@ -28,7 +25,6 @@ class UserCountersCollector
 		protected readonly TypeRegistry $typeRegistry,
 		protected readonly CountersCache $countersCache,
 		protected readonly CounterOverflowService $counterOverflowService,
-		protected readonly ChatTreeResolver $chatTreeResolver,
 	) {}
 
 	public function get(int $userId): UserCounters
@@ -50,7 +46,7 @@ class UserCountersCollector
 		$groupedMessageCounters = $this->fetchGroupedMessageCounters($userId);
 		$groupedMessageCounters = $this->enrichWithChatData($groupedMessageCounters, $userId);
 		$unreadChats = $this->fetchUnreadChats($userId);
-		$parentChats = $this->fetchUnknownParentChats($groupedMessageCounters, $unreadChats, $userId);
+		$parentChats = $this->fetchUnknownParentChats($groupedMessageCounters, $unreadChats);
 		$additionalOpenLinesCounters = $this->fetchAdditionalOpenLinesCounters($userId);
 
 		return $this->buildUserCounters(
@@ -94,18 +90,8 @@ class UserCountersCollector
 		foreach ($parentChats as $chat)
 		{
 			$type = $this->getType($chat);
-			// A parent the user belongs to but which is absent from their recent list is flagged
-			// hidden centrally by ChatTreeResolver (RecentTable LEFT join). Empty its recentSections
-			// so child counters don't "bubble up" into the default/collab badge through an invisible
-			// parent. The parent stays in the registry, so the child is not orphaned.
-			$sections = ($chat['IS_HIDDEN'] ?? false)
-				? []
-				: $this->getRecentSections($type, (int)($chat['PARENT_ID'] ?? 0));
-
-			$counters->addParentChat($chat, $sections, $type);
+			$counters->addParentChat($chat, $this->getRecentSections($type), $type);
 		}
-
-		$counters->removeOrphaned();
 
 		return $counters;
 	}
@@ -114,9 +100,9 @@ class UserCountersCollector
 	{
 		$overflowedChatIds = $this->counterOverflowService->getOverflowedChatIdsByUserId(
 			$userId,
-			$this->getChatsLimit(),
+			$this->getLimit()
 		);
-		$limit = $this->getChatsLimit() - count($overflowedChatIds);
+		$limit = $this->getLimit() - count($overflowedChatIds);
 		$query = MessageUnreadTable::query()
 			->setSelect([
 				'COUNT' => new ExpressionField('COUNT', 'COUNT(*)'),
@@ -190,8 +176,25 @@ class UserCountersCollector
 
 	protected function fetchChatData(array $chatIds, int $userId): array
 	{
+		if (empty($chatIds))
+		{
+			return [];
+		}
+
 		$result = [];
-		foreach ($this->fetchChatRows($chatIds, $userId) as $chat)
+		$raw = ChatTable::query()
+			->setSelect([
+				'CHAT_ID' => 'ID',
+				'CHAT_ENTITY_TYPE' => 'ENTITY_TYPE',
+				'CHAT_TYPE' => 'TYPE',
+				'PARENT_ID' => 'PARENT_ID',
+				'IS_MUTED' => 'RELATION.NOTIFY_BLOCK',
+			])
+			->whereIn('ID', $chatIds)
+			->withRelation($userId)
+			->fetchAll()
+		;
+		foreach ($raw as $chat)
 		{
 			$result[$chat['CHAT_ID']] = $chat;
 		}
@@ -199,77 +202,67 @@ class UserCountersCollector
 		return $result;
 	}
 
-	protected function fetchUnknownParentChats(array $groupedMessageCounters, array $unreadChats, int $userId): array
+	protected function fetchUnknownParentChats(array $groupedMessageCounters, array $unreadChats): array
 	{
-		$knownIds = [];
+		$ids = [];
+		$parentIds = [];
+		$unknownParentIds = [];
 		foreach ($groupedMessageCounters as $counters)
 		{
-			$knownIds[(int)$counters['CHAT_ID']] = true;
+			$id = (int)$counters['CHAT_ID'];
+			$parentId = (int)$counters['PARENT_ID'];
+			$ids[$id] = $id;
+			if ($parentId)
+			{
+				$parentIds[$parentId] = $parentId;
+			}
 		}
+
 		foreach ($unreadChats as $unreadChat)
 		{
-			$knownIds[(int)$unreadChat['CHAT_ID']] = true;
+			$id = (int)$unreadChat['CHAT_ID'];
+			$parentId = (int)($unreadChat['PARENT_ID'] ?? 0);
+			$ids[$id] = $id;
+			if ($parentId)
+			{
+				$parentIds[$parentId] = $parentId;
+			}
 		}
 
-		$unknownParentIds
-			= $this->collectUnknownParentIds($groupedMessageCounters, $knownIds)
-			+ $this->collectUnknownParentIds($unreadChats, $knownIds);
-
-		return array_map(
-			static fn(ResolvedChatNode $node): array => [
-				'CHAT_ID' => $node->chatId,
-				'CHAT_TYPE' => $node->chatType,
-				'CHAT_ENTITY_TYPE' => $node->entityType,
-				'PARENT_ID' => $node->parentChatId,
-				'IS_MUTED' => $node->isMuted ? 'Y' : 'N',
-				'IS_HIDDEN' => $node->isHidden,
-			],
-			$this->chatTreeResolver->resolveForUser($userId, array_values($unknownParentIds), array_keys($knownIds)),
-		);
-	}
-
-	private function collectUnknownParentIds(array $chats, array $knownIds): array
-	{
-		$unknownParentIds = [];
-		foreach ($chats as $chat)
+		foreach ($parentIds as $parentId)
 		{
-			$parentId = (int)($chat['PARENT_ID'] ?? 0);
-			if ($parentId > 0 && !isset($knownIds[$parentId]))
+			if (!array_key_exists($parentId, $ids))
 			{
 				$unknownParentIds[$parentId] = $parentId;
 			}
 		}
 
-		return $unknownParentIds;
+		return $this->fetchParentChats($unknownParentIds);
 	}
 
-	protected function fetchChatRows(array $chatIds, int $userId): array
+	protected function fetchParentChats(array $unknownParentIds): array
 	{
-		if (empty($chatIds))
+		if (empty($unknownParentIds))
 		{
 			return [];
 		}
 
-		$query = ChatTable::query()
+		return ChatTable::query()
 			->setSelect([
 				'CHAT_ID' => 'ID',
 				'CHAT_TYPE' => 'TYPE',
 				'CHAT_ENTITY_TYPE' => 'ENTITY_TYPE',
-				'PARENT_ID' => 'PARENT_ID',
-				'IS_MUTED' => 'RELATION.NOTIFY_BLOCK',
 			])
-			->whereIn('ID', $chatIds)
-			->withRelation($userId, Join::TYPE_INNER)
+			->whereIn('ID', $unknownParentIds)
+			->fetchAll()
 		;
-
-		return $query->fetchAll();
 	}
 
 	protected function getType(array $counter): Chat\Type
 	{
 		return $this->typeRegistry->getByLiteralAndEntity(
 			$counter['CHAT_TYPE'] ?? '',
-			$counter['CHAT_ENTITY_TYPE'] ?? null,
+			$counter['CHAT_ENTITY_TYPE'] ?? null
 		);
 	}
 
@@ -283,11 +276,7 @@ class UserCountersCollector
 		return $this->recentConfigManager->getBaseRecentSections($type->getExtendedType(false));
 	}
 
-	/**
-	 * Maximum number of chats whose message counters are collected (the most recently active ones);
-	 * counters of chats beyond this cap are not represented in UserCounters.
-	 */
-	public function getChatsLimit(): int
+	private function getLimit(): int
 	{
 		return (int)Option::get('im', 'counter_chats_limit', self::LIMIT);
 	}

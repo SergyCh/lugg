@@ -8,10 +8,10 @@ return [
 	'css' => 'dist/detail.bundle.css',
 	'js' => 'dist/detail.bundle.js',
 	'rel' => [
-		'main.core',
-		'market.detail-component',
-		'ui.vue3',
+		'main.polyfill.core',
 		'ui.vue3.pinia',
+		'ui.vue3',
+		'market.detail-component',
 	],
-	'skip_core' => false,
+	'skip_core' => true,
 ];

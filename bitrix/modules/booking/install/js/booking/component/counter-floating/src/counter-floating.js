@@ -5,7 +5,6 @@ import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import { AhaMoment, Model } from 'booking.const';
 import { ahaMoments } from 'booking.lib.aha-moments';
 import { filterResultNavigator } from 'booking.lib.filter-result-navigator';
-
 import { CounterFloatingHintPopup } from './counter-floating-hint-popup';
 import { CounterFloatingLimitPopup } from './counter-floating-limit-popup';
 
@@ -48,11 +47,15 @@ export const CounterFloating = {
 			shownLimitAnimation: false,
 		};
 	},
+	created(): void
+	{
+		this.limitPopupTimeoutId = null;
+	},
 	computed: {
 		...mapGetters({
 			isMaxFilterDate: `${Model.Filter}/isMaxFilterDate`,
 			isMinFilterDate: `${Model.Filter}/isMinFilterDate`,
-			isWeekMode: `${Model.Interface}/isWeekMode`,
+			selectedDateTs: `${Model.Interface}/selectedDateTs`,
 		}),
 		filterCount(): string
 		{
@@ -60,10 +63,6 @@ export const CounterFloating = {
 				'#COUNT#': this.count,
 			});
 		},
-	},
-	created(): void
-	{
-		this.limitPopupTimeoutId = null;
 	},
 	mounted(): void
 	{
@@ -75,19 +74,14 @@ export const CounterFloating = {
 		}
 	},
 	methods: {
-		async setSelectedPeriodStartTs(nextSelectedPeriodStartTs: number): Promise<void>
+		async setSelectedDateTs(nextSelectedDateTs: number): Promise<void>
 		{
-			if (!nextSelectedPeriodStartTs)
+			if (!nextSelectedDateTs)
 			{
 				return;
 			}
 
-			await this.$store.dispatch(`${Model.Interface}/setSelectedDateTs`, nextSelectedPeriodStartTs);
-
-			if (this.isWeekMode)
-			{
-				await this.$store.dispatch(`${Model.Interface}/setSelectedFirstDayPeriodTs`, nextSelectedPeriodStartTs);
-			}
+			await this.$store.dispatch(`${Model.Interface}/setSelectedDateTs`, nextSelectedDateTs);
 		},
 		async previous(): void
 		{
@@ -102,7 +96,7 @@ export const CounterFloating = {
 			const previousDateTs = await filterResultNavigator.getPreviousFilterDateTs();
 			if (previousDateTs)
 			{
-				await this.setSelectedPeriodStartTs(previousDateTs);
+				await this.setSelectedDateTs(previousDateTs);
 			}
 		},
 		async next(): void
@@ -118,7 +112,7 @@ export const CounterFloating = {
 			const nextFilterDateTs = await filterResultNavigator.getNextFilterDateTs();
 			if (nextFilterDateTs)
 			{
-				await this.setSelectedPeriodStartTs(nextFilterDateTs);
+				await this.setSelectedDateTs(nextFilterDateTs);
 			}
 		},
 		showLimitPopup(): void

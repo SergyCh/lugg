@@ -4,10 +4,6 @@ $MESS["LANDING_TPL_BITRIX24_DOMAIN_NAME"] = "Subdomainnamen eingeben:";
 $MESS["LANDING_TPL_BITRIX24_SUBTITLE"] = "Starten Sie sofort Ihre eigene Website mit der Subdomain #POSTFIX#";
 $MESS["LANDING_TPL_CHECK"] = "Prüfen";
 $MESS["LANDING_TPL_DOMAIN_AVAILABLE"] = "Diese Domain ist verfügbar.";
-// TEMPORARY: pending translator review
-$MESS["LANDING_TPL_DOMAIN_CHECKING"] = "Adresse wird geprüft";
-// TEMPORARY: pending translator review
-$MESS["LANDING_TPL_DOMAIN_CHECKING_SUBMIT"] = "Adresse wird geprüft. Bitte senden Sie das Formular nach der Prüfung erneut ab.";
 $MESS["LANDING_TPL_DOMAIN_FREE_ALREADY_EXIST_DOMAIN_ALERT"] = "Möchten Sie die Domain <b>#DOMAIN_NAME#</b> mit dieser Website verbinden?";
 $MESS["LANDING_TPL_DOMAIN_FREE_ALREADY_EXIST_DOMAIN_H1"] = "Ihr Bitrix24 hat bereits eine geschenkte Domain.";
 $MESS["LANDING_TPL_DOMAIN_FREE_ALREADY_EXIST_DOMAIN_TEXT"] = "Die geschenkte Domain <b>#DOMAIN_NAME#</b> wird für E-Mails genutzt.";
@@ -24,10 +20,6 @@ $MESS["LANDING_TPL_DOMAIN_FREE_SUSPENDED_H1"] = "Ihre kostenlose Domain wurde ge
 $MESS["LANDING_TPL_DOMAIN_FREE_SUSPENDED_NOTICE"] = "Die Website auf Ihrer kostenlosen Domain ist aktiv, aber unter der vorherigen Adresse nicht verfügbar. Sie können eine neue Adresse auf der Seite \"Bitrix24 Subdomain\" auswählen oder auf einen kostenpflichtigen Tarif upgraden und Ihre kostenlose Domain wiederherstellen.";
 $MESS["LANDING_TPL_DOMAIN_FREE_SUSPENDED_TEXT"] = "Sie haben auf den kostenlosen Tarif migriert. Ihre Website ist nicht mehr unter <b>#DOMAIN_NAME#</b> verfügbar. Sie sollten auf einen beliebigen kostenpflichtigen Tarif upgraden, um Ihre Domain wiederherzustellen.";
 $MESS["LANDING_TPL_DOMAIN_LENGTH_LIMIT"] = "#LENGTH# von #LIMIT#";
-// TEMPORARY: pending translator review
-$MESS["LANDING_TPL_DOMAIN_MESSAGE_ERROR"] = "Fehler. #MESSAGE#";
-// TEMPORARY: pending translator review
-$MESS["LANDING_TPL_DOMAIN_MESSAGE_SUCCESS"] = "Erfolgreich. #MESSAGE#";
 $MESS["LANDING_TPL_DOMAIN_RULES"] = "Nur lateinische Buchstaben, Zahlen und Bindestriche.<br>Ein Punkt kann nur als Trennzeichen für einen Domainlevel verwendet werden.<br>Maximal 63 Zeichen.";
 $MESS["LANDING_TPL_DOMAIN_RULES_B24"] = "Nur lateinische Buchstaben, Zahlen und Bindestriche.<br>Maximal 63 Zeichen.";
 $MESS["LANDING_TPL_ERROR_DOMAIN_CHECK"] = "Domainname kann nur lateinische Buchstaben, Zahlen und ein Minuszeichen enthalten. Außerdem kann er mit \".#TLD#\" enden (z.B.: \"mysite.#TLD#\").";
@@ -36,8 +28,6 @@ $MESS["LANDING_TPL_ERROR_DOMAIN_EMPTY"] = "Domainname kann nicht leer sein";
 $MESS["LANDING_TPL_ERROR_DOMAIN_EXIST"] = "Diese Domain existiert bereits";
 $MESS["LANDING_TPL_ERROR_DOMAIN_EXIST_DELETED"] = "Diese Domain existiert bereits, sie wurde mit einer Website verbunden, die im Papierkorb ist. Trennen Sie diese Verbindung, dann versuchen Sie erneut.";
 $MESS["LANDING_TPL_ERROR_DOMAIN_INCORRECT"] = "Der von Ihnen angegebene Domainname ist nicht korrekt.";
-// TEMPORARY: pending translator review
-$MESS["LANDING_TPL_ERROR_DOMAIN_PROCESSING"] = "Adresse konnte nicht geprüft werden. Bitte versuchen Sie es später erneut";
 $MESS["LANDING_TPL_ERROR_DOMAIN_WRONG_DOMAIN_LEVEL"] = "Domainname muss mindestens zwei Teile haben, getrennt durch einen Punkt.";
 $MESS["LANDING_TPL_ERROR_DOMAIN_WRONG_LENGTH"] = "Domainname ist zu lang";
 $MESS["LANDING_TPL_ERROR_DOMAIN_WRONG_NAME"] = "Domainname enthält ungültige Zeichen";

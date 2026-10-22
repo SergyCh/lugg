@@ -23,8 +23,12 @@ export class Textarea
 		}
 
 		const result = await EventEmitter.emitAsync(EventType.textarea.getText, { dialogId });
+		if (result.length === 0)
+		{
+			return '';
+		}
 
-		return result.find((text) => text !== '') ?? '';
+		return result[0];
 	}
 
 	insertQuote(chatId: number, text: string, options: InsertTextConfig = {})

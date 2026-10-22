@@ -8,9 +8,9 @@ return [
 	'css' => 'dist/roomsmanager.bundle.css',
 	'js' => 'dist/roomsmanager.bundle.js',
 	'rel' => [
-		'calendar.sectionmanager',
-		'calendar.util',
 		'main.core',
+		'calendar.util',
+		'calendar.sectionmanager',
 		'main.core.events',
 	],
 	'skip_core' => false,

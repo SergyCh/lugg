@@ -1,6 +1,4 @@
 <?php
-$MESS["INTRANET_SETTINGS_CLOSING_DOCUMENTS_DESCRIPTION_ALL"] = "Бөлім барлық қызметкерге қолжетімді";
-$MESS["INTRANET_SETTINGS_CLOSING_DOCUMENTS_DESCRIPTION_AUDIENCE"] = "Осы бөлім қолжетімді қызметкерлер мен бөлімдерді таңдаңыз";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_ALL_USER_INSTALL_APPLICATION_CLICK_ON"] = "Кез келген қызметкер қосымшаны Маркеттен орната алады, егер қосымшаны әзірлеуші бұған тыйым салмаса. Баптау өшірілген кезде қосымшаларды тек әкімші орната алады";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_ALL_USER_INSTALL_APPLICATION_CLICK_ON_MSGVER_1"] = "Кез келген қызметкер әзірлеуші тыйым салмаса, Маркетплейстен қосымша орната алады. Баптаулар өшірілген кезде қосымшаларды тек әкімші орната алады";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALL_CAN_BUY_TARIFF_CLICK_ON"] = "Кез келген қызметкер сіздің Битрикс24 үшін тариф сатып ала алады. Баптау өшірілген кезде тарифті тек әкімші сатып ала алады";
@@ -17,18 +15,14 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_ALL_CAN_BUY_TARIFF"] = "Барлығына 
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_BICONNECTOR_DASHBOARD_LANGUAGE"] = "Есеп тілі";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_BICONNECTOR_DASHBOARD_TIMEZONE"] = "Уақыт белдеуі";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_CHOOSE_REGION_CRM_MAPS"] = "Карта провайдерін таңдаңыз";
-$MESS["INTRANET_SETTINGS_FIELD_LABEL_CLOSING_DOCUMENTS_ALL_EMPLOYEES"] = "Барлық қызметкерге қолжетімділік";
-$MESS["INTRANET_SETTINGS_FIELD_LABEL_CLOSING_DOCUMENTS_AUDIENCE"] = "Бөлім кімге қолжетімді";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COLLECT_GEO_DATA"] = "Қызметкерлердің электрондық құрылғыларының геолокациялық деректерін жинау";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DATETIME_REGION_FORMAT"] = "Аймақ";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DEFAULT_EMAIL"] = "Әдепкі бойынша жіберушінің E-mail";
-$MESS["INTRANET_SETTINGS_FIELD_LABEL_MAIL_CONNECTION_RESPONSIBLE_ADMIN"] = "Қосылуға сұраулар кімге келеді.";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TIME_FORMAT24"] = "24 сағаттық уақыт пішімі";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS"] = "Шығыс хаттардың күйін қадағалау";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS_CLICKS"] = "Шығыс хаттардағы сілтемелер бойынша өтуді қадағалау";
 $MESS["INTRANET_SETTINGS_FIELD_PLACEHOLDER_NOTIFICATION_EMAIL"] = "example@inbox.mail";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_ADDITIONAL_SETTINGS"] = "Басқасы";
-$MESS["INTRANET_SETTINGS_SECTION_TITLE_CLOSING_DOCUMENTS"] = "Жабу құжаттары";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_BICONNECTOR"] = "Аналитика";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_DATETIME"] = "Уақыт пен күн пішімі";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_MAILS"] = "Пошта";

@@ -1,4 +1,6 @@
 import './protobuf';
 import './model';
 
-export default globalThis.protobuf;
+console.log('xxx');
+
+export default window.protobuf;

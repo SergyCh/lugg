@@ -33,7 +33,7 @@ class BizprocGlobalFieldListComponent extends CBitrixComponent implements \Bitri
 
 	public function onPrepareComponentParams($arParams): array
 	{
-		if (is_string($arParams['DOCUMENT_TYPE_SIGNED'] ?? null) && \Bitrix\Main\Loader::includeModule('bizproc'))
+		if (isset($arParams['DOCUMENT_TYPE_SIGNED']) && \Bitrix\Main\Loader::includeModule('bizproc'))
 		{
 			$arParams['DOCUMENT_TYPE_SIGNED'] = htmlspecialcharsback($arParams['DOCUMENT_TYPE_SIGNED']);
 			$arParams['DOCUMENT_TYPE'] = CBPDocument::unSignDocumentType($arParams['DOCUMENT_TYPE_SIGNED']);
@@ -711,7 +711,6 @@ HTML;
 		$baseTypes = \Bitrix\Bizproc\FieldType::getBaseTypesMap();
 		unset($baseTypes[\Bitrix\Bizproc\FieldType::INTERNALSELECT]);
 		unset($baseTypes[\Bitrix\Bizproc\FieldType::FILE]);
-		unset($baseTypes[\Bitrix\Bizproc\FieldType::CONDITIONGROUP]);
 
 		$documentType = $this->arParams['DOCUMENT_TYPE'];
 		$documentTypes = $documentService->GetDocumentFieldTypes($documentType);

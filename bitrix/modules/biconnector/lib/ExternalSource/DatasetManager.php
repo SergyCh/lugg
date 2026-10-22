@@ -48,7 +48,7 @@ class DatasetManager
 				$result->addError(
 					$error instanceof Main\Error
 						? $error
-						: new Main\Error(Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_ADD_ERROR_MSGVER_1') ?? '')
+						: new Main\Error(Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_ADD_ERROR_MSGVER_1'))
 				);
 
 				return $result;
@@ -74,27 +74,7 @@ class DatasetManager
 
 		$id = null;
 
-		try
-		{
-			$datasetAddResult = Internal\ExternalDatasetTable::add($dataset);
-		}
-		catch (Main\DB\DuplicateEntryException)
-		{
-			$connection->rollbackTransaction();
-
-			$result->addError(
-				new Main\Error(
-					Loc::getMessage(
-						'BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_NAME_EXISTS_ERROR',
-						['#NAME#' => $dataset['NAME']]
-					) ?? '',
-					'NAME_EXISTS'
-				)
-			);
-
-			return $result;
-		}
-
+		$datasetAddResult = Internal\ExternalDatasetTable::add($dataset);
 		if ($datasetAddResult->isSuccess())
 		{
 			$id = $datasetAddResult->getId();
@@ -168,33 +148,11 @@ class DatasetManager
 		else
 		{
 			$datasetName = $dataset['NAME'];
-			if (!preg_match(Internal\ExternalDatasetTable::TABLE_NAME_REGEXP, (string)$datasetName))
+			if (in_array($datasetName, SupersetServiceIntegration::getTableList(), true))
 			{
 				$result->addError(
 					new Main\Error(
-						Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_NAME_FORMAT_ERROR') ?? '',
-						'NAME_FORMAT'
-					)
-				);
-			}
-			elseif (in_array($datasetName, SupersetServiceIntegration::getTableList(), true))
-			{
-				$result->addError(
-					new Main\Error(
-						Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_DATASET_ALREADY_EXIST_ERROR_MSGVER_1') ?? '',
-						'DATASET_ALREADY_EXIST'
-					)
-				);
-			}
-			elseif (self::isNameTaken($datasetName))
-			{
-				$result->addError(
-					new Main\Error(
-						Loc::getMessage(
-							'BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_NAME_EXISTS_ERROR',
-							['#NAME#' => $datasetName]
-						) ?? '',
-						'NAME_EXISTS'
+						Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_DATASET_ALREADY_EXIST_ERROR_MSGVER_1')
 					)
 				);
 			}
@@ -259,7 +217,7 @@ class DatasetManager
 				$result->addError(
 					$error instanceof Main\Error
 						? $error
-						: new Main\Error(Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_UPDATE_ERROR_MSGVER_1') ?? '')
+						: new Main\Error(Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_UPDATE_ERROR_MSGVER_1'))
 				);
 
 				return $result;
@@ -320,17 +278,8 @@ class DatasetManager
 				}
 
 				if (
-					array_key_exists('DESCRIPTION', $fieldToUpdate)
-					&& (string)$fieldToUpdate['DESCRIPTION'] !== (string)$currentField->getDescription()
-				)
-				{
-					$currentField->setDescription($fieldToUpdate['DESCRIPTION']);
-				}
-
-				if (
 					$currentField->isVisibleChanged()
 					|| $currentField->isNameChanged()
-					|| $currentField->isDescriptionChanged()
 				)
 				{
 					$saveFieldResult = $currentField->save();
@@ -418,7 +367,7 @@ class DatasetManager
 		{
 			$result->addError(
 				new Main\Error(
-					Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_DATASET_NOT_FOUND_MSGVER_1') ?? ''
+					Loc::getMessage('BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_DATASET_NOT_FOUND_MSGVER_1')
 				)
 			);
 
@@ -458,29 +407,11 @@ class DatasetManager
 			});
 			if ($duplicates)
 			{
-				$result->addError(
-					new Main\Error(
-						Loc::getMessage(
-							'BICONNECTOR_EXTERNAL_SOURCE_DATASET_MANAGER_DUPLICATE_FIELDS_ERROR',
-							['#FIELD_NAMES#' => implode(', ', array_keys($duplicates))]
-						),
-						'DUPLICATE_FIELDS'
-					)
-				);
+				$result->addError(new Main\Error('Duplicate column names: ' . implode(', ', array_keys($duplicates))));
 			}
 		}
 
 		return $result;
-	}
-
-	private static function isNameTaken(string $name): bool
-	{
-		$row = Internal\ExternalDatasetTable::getRow([
-			'select' => ['ID'],
-			'filter' => ['=NAME' => $name],
-		]);
-
-		return $row !== null;
 	}
 
 	protected static function addFieldsToDataset(int $id, array $fields): Main\Result
@@ -585,57 +516,6 @@ class DatasetManager
 		])->fetchCollection();
 
 		return $datasetFieldsResult;
-	}
-
-	/**
-	 * Stores the settings a CSV file was actually parsed with.
-	 *
-	 * Called after a successful import, not together with the dataset row: the import runs outside
-	 * the dataset transaction and may fail, and settings must never describe data that was parsed
-	 * with something else. Deliberately bypasses self::update() so that dataset lifecycle events —
-	 * and the Superset mirroring hanging on them — are not fired a second time per save.
-	 *
-	 * @param int $datasetId
-	 * @param array $settings Keys: delimiter, encoding, hasHeaders.
-	 * @return Main\Result
-	 */
-	public static function saveFileParsingSettings(int $datasetId, array $settings): Main\Result
-	{
-		$result = new Main\Result();
-
-		foreach (['delimiter', 'encoding', 'hasHeaders'] as $key)
-		{
-			if (!isset($settings[$key]))
-			{
-				$result->addError(new Main\Error('Setting "' . $key . '" must be set', 'FILE_PARSING_SETTINGS_INCOMPLETE'));
-
-				return $result;
-			}
-		}
-
-		try
-		{
-			$updateResult = Internal\ExternalDatasetTable::update($datasetId, [
-				'CSV_DELIMITER' => $settings['delimiter'],
-				'CSV_ENCODING' => $settings['encoding'],
-				'CSV_HAS_HEADERS' => (bool)$settings['hasHeaders'],
-			]);
-		}
-		catch (\Throwable $exception)
-		{
-			// The caller runs this after a finished import and only logs the failure, so a storage
-			// exception must not escape and turn an imported dataset into a failed request.
-			$result->addError(new Main\Error($exception->getMessage(), 'FILE_PARSING_SETTINGS_SAVE_ERROR'));
-
-			return $result;
-		}
-
-		if (!$updateResult->isSuccess())
-		{
-			$result->addErrors($updateResult->getErrors());
-		}
-
-		return $result;
 	}
 
 	/**

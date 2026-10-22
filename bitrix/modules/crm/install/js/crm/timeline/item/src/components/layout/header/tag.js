@@ -1,5 +1,5 @@
 import { Dom, Text, Type } from 'main.core';
-import { Label, LabelSize, LabelStyle } from 'ui.system.label';
+import { Label } from 'ui.label';
 import { hint } from 'ui.vue3.directives.hint';
 
 import { Action } from '../../../action';
@@ -35,6 +35,7 @@ export const Tag = {
 			default: '',
 		},
 	},
+
 	computed:
 	{
 		className(): Object
@@ -46,16 +47,15 @@ export const Tag = {
 			};
 		},
 
-		tagTypeToLabelStyleDict(): Object
+		tagTypeToLabelColorDict(): Object
 		{
 			return {
-				[TagType.PRIMARY]: LabelStyle.TINTED,
-				[TagType.SECONDARY]: LabelStyle.TINTED_NO_ACCENT,
-				[TagType.LAVENDER]: LabelStyle.TINTED_VIOLET,
-				[TagType.AI]: LabelStyle.TINTED_BITRIX_GPT,
-				[TagType.SUCCESS]: LabelStyle.TINTED_SUCCESS,
-				[TagType.WARNING]: LabelStyle.TINTED_WARNING,
-				[TagType.FAILURE]: LabelStyle.TINTED_ALERT,
+				[TagType.PRIMARY]: Label.Color.LIGHT_BLUE,
+				[TagType.SECONDARY]: Label.Color.LIGHT,
+				[TagType.LAVENDER]: Label.Color.LAVENDER,
+				[TagType.SUCCESS]: Label.Color.LIGHT_GREEN,
+				[TagType.WARNING]: Label.Color.LIGHT_YELLOW,
+				[TagType.FAILURE]: Label.Color.LIGHT_RED,
 			};
 		},
 
@@ -81,11 +81,12 @@ export const Tag = {
 	},
 	methods:
 	{
-		getLabelStyleFromTagType(tagType): String
+		getLabelColorFromTagType(tagType): String
 		{
 			const lowerCaseTagType = tagType ? tagType.toLowerCase() : '';
+			const labelColor = this.tagTypeToLabelColorDict[lowerCaseTagType];
 
-			return this.tagTypeToLabelStyleDict[lowerCaseTagType] || LabelStyle.TINTED_NO_ACCENT;
+			return labelColor || Label.Color.LIGHT;
 		},
 
 		// eslint-disable-next-line consistent-return
@@ -98,11 +99,11 @@ export const Tag = {
 
 			const { title, type } = tagOptions;
 
-			const labelText = title && Type.isString(title) ? title : '';
+			const uppercaseTitle = title && Type.isString(title) ? title.toUpperCase() : '';
 			const label = new Label({
-				value: labelText,
-				style: this.getLabelStyleFromTagType(type),
-				size: LabelSize.MD,
+				text: uppercaseTitle,
+				color: this.getLabelColorFromTagType(type),
+				fill: true,
 			});
 
 			Dom.clean(this.tagContainerRef);
@@ -123,12 +124,18 @@ export const Tag = {
 
 	mounted(): void
 	{
-		this.renderTag({ title: this.title, type: this.type });
+		this.renderTag({
+			title: this.title,
+			type: this.type,
+		});
 	},
 
 	updated(): void
 	{
-		this.renderTag({ title: this.title, type: this.type });
+		this.renderTag({
+			title: this.title,
+			type: this.type,
+		});
 	},
 
 	template: `

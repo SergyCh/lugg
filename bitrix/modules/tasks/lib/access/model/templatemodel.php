@@ -8,20 +8,20 @@
 
 namespace Bitrix\Tasks\Access\Model;
 
+
 use Bitrix\Main\Access\AccessibleItem;
 use Bitrix\Main\Access\User\AccessibleUser;
-use Bitrix\Main\ArgumentException;
-use Bitrix\Main\ObjectPropertyException;
-use Bitrix\Main\SystemException;
+use Bitrix\Main\DB\SqlExpression;
 use Bitrix\Tasks\Access\Permission\TasksTemplatePermissionTable;
 use Bitrix\Tasks\Access\Role\RoleDictionary;
 use Bitrix\Tasks\Access\AccessibleTask;
 use Bitrix\Tasks\CheckList\Template\TemplateCheckListFacade;
 use Bitrix\Tasks\Internals\Task\Template\TemplateMemberTable;
+use Bitrix\Tasks\Internals\Task\TemplateTable;
 use Bitrix\Tasks\V2\Internal\Access\Registry\TemplateRegistry;
-use Bitrix\Tasks\V2\Internal\DI\Container;
 
-class TemplateModel implements AccessibleTask
+class TemplateModel
+	implements AccessibleTask
 {
 	private static $cache = [];
 
@@ -30,7 +30,6 @@ class TemplateModel implements AccessibleTask
 	private ?string $description = null;
 	private $id = 0;
 	private ?array $members = null;
-	private array $membersDepartments = [];
 	private $groupId;
 	private $replicate;
 
@@ -383,26 +382,19 @@ class TemplateModel implements AccessibleTask
 	}
 
 	/**
-	 * @param string[] $membersRoles - RoleDictionary::ROLE_* constants
-	 * @throws ArgumentException
-	 * @throws ObjectPropertyException
-	 * @throws SystemException
-	 *
-	 * @see Method TaskModel::isInMembersDepartments() has smilar logic
+	 * @param int $userId
+	 * @param bool $recursive
+	 * @param array $roles
+	 * @return bool
 	 */
-	public function isInMembersDepartments(int $userId, array $membersRoles = []): bool
+	public function isInDepartment(int $userId, bool $recursive = false, array $roles = []): bool
 	{
-		$userDepartments = Container::getInstance()->getUserDepartmentsInMemoryFacade()->getByUserId($userId);
-		if (empty($userDepartments))
+		$userDepartments = \CIntranetUtils::GetUserDepartments($userId);
+		if (!is_array($userDepartments))
 		{
 			return false;
 		}
-
-		$templateMembersDepartments = $this->getMembersDepartments($membersRoles);
-
-		$matchedDepartments = array_intersect($userDepartments, $templateMembersDepartments);
-
-		return !empty($matchedDepartments);
+		return !empty(array_intersect($userDepartments, $this->getDepartments($roles)));
 	}
 
 	public function getParentId(): ?int
@@ -496,71 +488,56 @@ class TemplateModel implements AccessibleTask
 	}
 
 	/**
-	 * @param string[] $membersRoles
-	 * @return int[]
-	 * @throws ArgumentException
-	 * @throws ObjectPropertyException
-	 * @throws SystemException
-	 *
-	 * @see Method TaskModel::getMembersDepartments() has smilar logic
+	 * @param array $roles
+	 * @return array
+	 * @throws \Bitrix\Main\ArgumentException
+	 * @throws \Bitrix\Main\ObjectPropertyException
+	 * @throws \Bitrix\Main\SystemException
 	 */
-	private function getMembersDepartments(array $membersRoles): array
+	private function getDepartments(array $roles = []): array
 	{
-		$cacheKey = $this->getMembersDepartmentsCacheKey($membersRoles);
+		$key = 'DEP_' . static::class . '_' . $this->getId() . '_' . implode(',', $roles);
 
-		if (!isset($this->membersDepartments[$cacheKey]))
+		if (!array_key_exists($key, static::$cache))
 		{
-			$this->loadMembersDepartments($membersRoles);
-		}
+			$members = $this->getMembers();
 
-		return $this->membersDepartments[$cacheKey];
-	}
+			$userIds = [];
 
-	/**
-	 * @see Method TaskModel::getMembersDepartmentsCacheKey() has smilar logic
-	 */
-	private function getMembersDepartmentsCacheKey(array $membersRoles): string
-	{
-		return $this->getId() . '_' . implode('_', $membersRoles);
-	}
-
-	/**
-	 * @param string[] $membersRoles
-	 * @throws ArgumentException
-	 * @throws ObjectPropertyException
-	 * @throws SystemException
-	 *
-	 * @see Method TaskModel::loadMembersDepartments() has smilar logic
-	 */
-	private function loadMembersDepartments(array $membersRoles = []): void
-	{
-		$members = $this->getMembers();
-
-		$membersRolesMap = array_flip($membersRoles);
-
-		$userIds = [];
-		foreach ($members as $role => $ids)
-		{
-			if (empty($membersRoles) || isset($membersRolesMap[$role]))
+			foreach ($members as $role => $ids)
 			{
-				$userIds = array_merge($userIds, $ids);
+				if (
+					empty($roles)
+					|| in_array($role, $roles)
+				)
+				{
+					$userIds = array_merge($userIds, $ids);
+				}
+			}
+
+			static::$cache[$key] = [];
+			if (!empty($userIds))
+			{
+				$userIds = implode(',', $userIds);
+
+				$res = \Bitrix\Tasks\Util\User::getList(
+					[
+						'filter' => [
+							'@ID' => new SqlExpression($userIds),
+						],
+						'select' => ['ID', 'UF_DEPARTMENT'],
+					]
+				);
+
+				foreach ($res as $row)
+				{
+					if (is_array($row['UF_DEPARTMENT']) && !empty($row['UF_DEPARTMENT']))
+					{
+						static::$cache[$key] = array_merge(static::$cache[$key], $row['UF_DEPARTMENT']);
+					}
+				}
 			}
 		}
-
-		$cacheKey = $this->getMembersDepartmentsCacheKey($membersRoles);
-
-		if (empty($userIds))
-		{
-			$this->membersDepartments[$cacheKey] = [];
-
-			return;
-		}
-
-		$userIds = array_map('intval', $userIds);
-
-		$this->membersDepartments[$cacheKey] = Container::getInstance()
-			->getUserDepartmentsInMemoryFacade()
-			->getByUsersIds($userIds)
-		;
+		return static::$cache[$key];
 	}
 }

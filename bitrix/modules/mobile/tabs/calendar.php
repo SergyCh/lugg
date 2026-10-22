@@ -32,17 +32,7 @@ class Calendar implements Tabable
 			return false;
 		}
 
-		if ($this->context->isCollaber)
-		{
-			return true;
-		}
-
-		if ($this->context->extranet || $this->context->isGuest)
-		{
-			return false;
-		}
-
-		return true;
+		return !$this->context->extranet || $this->context->isCollaber;
 	}
 
 	public function getData(): ?array
@@ -73,7 +63,6 @@ class Calendar implements Tabable
 			'imageName' => $this->getIconId(),
 			'sort' => 160,
 			'params' => [
-				'id' => 'calendar_tabs',
 				'onclick' => Utils::getComponentJSCode($this->getComponentParams()),
 				'counter' => $this->getId(),
 				'analytics' => Analytics::calendar(),

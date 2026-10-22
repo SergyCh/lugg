@@ -1,6 +1,5 @@
 <?php
 $MESS["CRM_TODO_ENTITY_ACTIVITY_ALREADY_COMPLETED"] = "Закриту справу не можна змінювати.";
-$MESS["CRM_TODO_ENTITY_ACTIVITY_CALENDAR_EVENT_ACCESS_DENIED"] = "Недостатньо прав на зміну події календаря, прив'язаної до справи.";
 $MESS["CRM_TODO_ENTITY_ACTIVITY_DEFAULT_SUBJECT"] = "Зв'язатися з клієнтом";
 $MESS["CRM_TODO_ENTITY_ACTIVITY_DESCRIPTION_CONTACT_CLIENT"] = "Зв'язатися з клієнтом";
 $MESS["CRM_TODO_ENTITY_ACTIVITY_DESCRIPTION_CONTACT_CLIENT_IN_DEAL"] = "Зв'язатися з клієнтом";

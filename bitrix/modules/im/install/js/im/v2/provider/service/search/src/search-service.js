@@ -21,8 +21,7 @@ const SAVE_ITEM_ENDPOINT = 'ui.entityselector.saveRecentItems';
 export class SearchService
 {
 	#localSearch: LocalSearch;
-	#localCollection: Map<string, SearchResultItem> = new Map();
-	#recentCollection: Map<string, SearchResultItem> = new Map();
+	#localCollection: Map<string, Date> = new Map();
 	#searchConfig: SearchConfig;
 	#storeUpdater: StoreUpdater;
 
@@ -46,20 +45,12 @@ export class SearchService
 		await this.#storeUpdater.update(itemsFromRecentItems);
 		await this.updateCustomStore(itemsFromRecentItems);
 
-		const recentResult = this.#getDialogIdAndDate(itemsFromRecentItems);
-		recentResult.forEach((recentItem) => {
-			this.#recentCollection.set(recentItem.dialogId, recentItem);
-		});
-
-		return recentResult;
+		return this.#getDialogIdAndDate(itemsFromRecentItems);
 	}
 
 	searchLocal(query: string): SearchResultItem[]
 	{
-		const localCollection = [
-			...this.#recentCollection.values(),
-			...this.#localCollection.values(),
-		];
+		const localCollection = [...this.#localCollection.values()];
 
 		return this.#localSearch.search(query, localCollection);
 	}

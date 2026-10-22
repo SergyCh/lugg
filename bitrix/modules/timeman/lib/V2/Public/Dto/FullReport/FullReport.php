@@ -6,7 +6,6 @@ namespace Bitrix\Timeman\V2\Public\Dto\FullReport;
 
 use Bitrix\Main\Type\Contract\Arrayable;
 use Bitrix\Timeman\V2\Internal\Entity\Trait\MapTypeTrait;
-use Bitrix\Timeman\V2\Public\Dto\Report\RecordReportType;
 use Bitrix\Timeman\V2\Public\Dto\User\User;
 use Bitrix\Timeman\V2\Public\Dto\User\UserCollection;
 
@@ -18,13 +17,10 @@ final class FullReport implements Arrayable
 		public readonly int $id,
 		public readonly int $userId,
 		public readonly ?bool $active,
-		public readonly ?FullReportType $reportType,
 		public readonly ?int $reportDate,
 		public readonly ?int $dateFrom,
 		public readonly ?int $dateTo,
 		public readonly ?string $report,
-		public readonly ?string $reportPlain,
-		public readonly ?string $reportExtended,
 		public readonly ?string $plans,
 		public readonly ?array $tasks,
 		public readonly ?array $events,
@@ -34,7 +30,6 @@ final class FullReport implements Arrayable
 		public readonly ?User $fromUser = null,
 		public readonly ?UserCollection $toUsers = null,
 		public readonly ?bool $isReadyForSubmit = null,
-		public readonly ?string $type = RecordReportType::REPORT,
 	)
 	{
 	}
@@ -46,34 +41,23 @@ final class FullReport implements Arrayable
 
 	public static function mapFromArray(array $props): static
 	{
-		$dateFrom = self::mapInteger($props, 'dateFrom');
-		$dateTo = self::mapInteger($props, 'dateTo');
-		$reportType = (
-			self::mapBackedEnum($props, 'reportType', FullReportType::class)
-			?? FullReportType::resolveByPeriod($dateFrom, $dateTo)
-		);
-
-		return new self(
-			id: self::mapInteger($props, 'id', 0) ?? 0,
-			userId: self::mapInteger($props, 'userId', 0) ?? 0,
+		return new static(
+			id: static::mapInteger($props, 'id', 0) ?? 0,
+			userId: static::mapInteger($props, 'userId', 0) ?? 0,
 			active: (bool)($props['active'] ?? false),
-			reportType: $reportType,
-			reportDate: self::mapInteger($props, 'reportDate'),
-			dateFrom: $dateFrom,
-			dateTo: $dateTo,
-			report: self::mapString($props, 'report', '') ?? '',
-			reportPlain: self::mapPlainText($props, 'report', '') ?? '',
-			reportExtended: self::mapString($props, 'reportExtended', '') ?? '',
-			plans: self::mapString($props, 'plans'),
-			tasks: self::mapArray($props, 'tasks'),
-			events: self::mapArray($props, 'events'),
-			files: self::mapArray($props, 'files'),
-			mark: self::mapString($props, 'mark'),
-			approve: self::mapString($props, 'approve'),
+			reportDate: static::mapInteger($props, 'reportDate'),
+			dateFrom: static::mapInteger($props, 'dateFrom'),
+			dateTo: static::mapInteger($props, 'dateTo'),
+			report: static::mapString($props, 'report', '') ?? '',
+			plans: static::mapString($props, 'plans'),
+			tasks: static::mapArray($props, 'tasks'),
+			events: static::mapArray($props, 'events'),
+			files: static::mapArray($props, 'files'),
+			mark: static::mapString($props, 'mark'),
+			approve: static::mapString($props, 'approve'),
 			fromUser: self::mapUser($props['fromUser'] ?? null),
 			toUsers: self::mapUsers($props['toUsers'] ?? null),
-			isReadyForSubmit: self::mapBool($props, 'isReadyForSubmit'),
-			type: RecordReportType::normalize(self::mapString($props, 'type')),
+			isReadyForSubmit: static::mapBool($props, 'isReadyForSubmit'),
 		);
 	}
 
@@ -83,14 +67,10 @@ final class FullReport implements Arrayable
 			'id' => $this->id,
 			'userId' => $this->userId,
 			'active' => $this->active,
-			'reportType' => $this->reportType?->value,
 			'reportDate' => $this->reportDate,
 			'dateFrom' => $this->dateFrom,
 			'dateTo' => $this->dateTo,
 			'report' => $this->report,
-			'reportPlain' => $this->reportPlain,
-			'reportExtended' => $this->reportExtended,
-			'type' => $this->type,
 			'plans' => $this->plans,
 			'tasks' => $this->tasks,
 			'events' => $this->events,
@@ -122,5 +102,4 @@ final class FullReport implements Arrayable
 
 		return is_array($users) ? UserCollection::mapFromArray($users) : null;
 	}
-
 }

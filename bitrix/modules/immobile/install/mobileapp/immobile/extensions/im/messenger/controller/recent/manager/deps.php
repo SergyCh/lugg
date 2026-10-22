@@ -2,7 +2,7 @@
 
 return [
 	'extensions' => [
-		'im:messenger/lib/params',
+		'im/messenger/lib/params',
 		'type',
 		'im:messenger/const',
 		'im:messenger/lib/logger',

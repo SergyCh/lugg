@@ -54,8 +54,7 @@ class Queue extends Controller
 	 */
 	public function callbackBodyAction(string $hash, JsonPayload $result): bool
 	{
-		// A valid late result is still delivered while the row is alive (allowExpired).
-		$queueJob = QueueJob::createFromHash($hash, allowExpired: true);
+		$queueJob = QueueJob::createFromHash($hash);
 		if (!$queueJob)
 		{
 			return false;

@@ -8,14 +8,12 @@ use Bitrix\Main\Type\DateTime;
 use Bitrix\Tasks\V2\Internal\Entity\CheckList;
 use Bitrix\Tasks\V2\Internal\Entity\CheckList\CheckListItem;
 use Bitrix\Tasks\V2\Internal\Entity\Group;
-use Bitrix\Tasks\V2\Internal\Entity\Result;
-use Bitrix\Tasks\V2\Internal\Entity\ResultCollection;
 use Bitrix\Tasks\V2\Internal\Entity\Task;
 use Bitrix\Tasks\V2\Internal\Entity\User;
-use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Provider\Mapper\Util\DateFormatter;
 use Bitrix\Tasks\V2\Internal\Repository\Mapper\PriorityMapper;
 use Bitrix\Tasks\V2\Internal\Repository\Mapper\TaskStatusMapper;
 use Bitrix\Tasks\V2\Internal\Service\Link\LinkService;
+use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\SchemaBuilder\BaseSchemaBuilder;
 use Bitrix\Tasks\V2\Internal\Service\NameService;
 
 class TaskResponseMapper
@@ -23,19 +21,13 @@ class TaskResponseMapper
 	public function __construct(
 		private readonly TaskStatusMapper $statusMapper,
 		private readonly PriorityMapper $priorityMapper,
-		private readonly UserResponseMapper $userResponseMapper,
 		private readonly NameService $nameService,
 		private readonly LinkService $linkService,
 	)
 	{
 	}
 
-	public function mapFromArray(
-		array $taskData,
-		int $userId,
-		?CheckList $checkList = null,
-		?string $groupDisplayType = null,
-	): array
+	public function mapFromArray(array $taskData, CheckList $checkList, int $userId): array
 	{
 		$taskId = (int)($taskData['ID'] ?? 0);
 
@@ -52,87 +44,45 @@ class TaskResponseMapper
 			parent: $this->mapTask((int)($taskData['PARENT_ID'] ?? 0)),
 		);
 
-		return $this->mapFromEntity(
-			task: $task,
-			userId: $userId,
-			checkList: $checkList,
-			groupDisplayType: $groupDisplayType,
-		);
+		return $this->mapFromEntity($task, $checkList, $userId);
 	}
 
-	public function mapFromEntity(
-		Task $task,
-		int $userId,
-		?CheckList $checkList = null,
-		?ResultCollection $results = null,
-		?array $permissions = null,
-		?string $groupDisplayType = null,
-	): array
+	public function mapFromEntity(Task $task, CheckList $checkList, int $userId): array
 	{
+		$deadline = $task->deadlineTs ? DateTime::createFromTimestamp($task->deadlineTs) : null;
+
 		return [
 			'taskId' => $task->id,
 			'title' => $task->title,
 			'description' => $task->description,
-			'creator' => $this->userResponseMapper->mapFromEntity($task->creator),
-			'responsible' => $this->userResponseMapper->mapFromEntity($task->responsible),
-			'accomplices' => $this->userResponseMapper->mapFromEntityCollection($task->accomplices),
-			'auditors' => $this->userResponseMapper->mapFromEntityCollection($task->auditors),
-			'deadline' => DateFormatter::formatTimestamp($task->deadlineTs, DateFormatter::FORMAT_WITHOUT_TIMEZONE, $userId),
-			'checklists' => $this->mapCheckLists($checkList),
-			'results' => $this->mapResults($results, $userId),
-			'group' => $this->mapGroupFromEntity($task->group, $groupDisplayType),
+			'creator' => $this->mapUserFromEntity($task->creator),
+			'responsible' => $this->mapUserFromEntity($task->responsible),
+			'deadline' => $deadline?->format(BaseSchemaBuilder::DATE_FORMAT),
+			'checklist' => $this->mapCheckList($checkList),
+			'group' => $this->mapGroupFromEntity($task->group),
 			'priority' => $task->priority?->value,
 			'status' => $task->status?->value,
 			'parentTaskId' => $task->parent?->getId(),
-			'permissions' => $permissions,
 			'link' => $this->getLink($task->getId(), $userId),
 		];
 	}
 
-	private function mapCheckLists(?CheckList $checkList): ?array
+	private function mapCheckList(CheckList $checkList): array
 	{
-		if ($checkList === null)
+		$formatted = [];
+
+		/** @var CheckListItem $item */
+		foreach ($checkList as $item)
 		{
-			return null;
+			$formatted[] = [
+				'id' => $item->getId(),
+				'title' => $item->title,
+				'parentId' => $item->parentId,
+				'sortIndex' => $item->sortIndex,
+			];
 		}
 
-		return array_map(fn(CheckListItem $item): array => $this->mapCheckListItem($item), $checkList->getEntities());
-	}
-
-	private function mapCheckListItem(CheckListItem $item): array
-	{
-		return [
-			'id' => $item->getId(),
-			'title' => $item->title,
-			'creator' => $this->userResponseMapper->mapFromEntity($item->creator),
-			'parentId' => $item->parentId,
-			'sortIndex' => $item->sortIndex,
-			'isComplete' => $item->isComplete,
-		];
-	}
-
-	private function mapResults(?ResultCollection $results, int $userId): ?array
-	{
-		if ($results === null)
-		{
-			return null;
-		}
-
-		return array_map(fn(Result $result): array => $this->mapResult($result, $userId), $results->getEntities());
-	}
-
-	private function mapResult(Result $result, int $userId): array
-	{
-		return [
-			'id' => $result->getId(),
-			'text' => $result->text,
-			'author' => $this->userResponseMapper->mapFromEntity($result->author),
-			'createdDate' => DateFormatter::formatTimestamp(
-				$result->createdAtTs,
-				DateFormatter::FORMAT_WITHOUT_TIMEZONE,
-				$userId,
-			),
-		];
+		return $formatted;
 	}
 
 	private function mapDeadline(mixed $deadline): ?int
@@ -155,25 +105,31 @@ class TaskResponseMapper
 		return Task::mapFromId($id);
 	}
 
-	private function mapGroupFromEntity(?Group $group, ?string $displayType): ?array
+	private function mapUserFromEntity(?User $user): ?array
+	{
+		if ($user === null)
+		{
+			return null;
+		}
+
+		return [
+			'id' => $user->getId(),
+			'name' => $user->name,
+		];
+	}
+
+	private function mapGroupFromEntity(?Group $group): ?array
 	{
 		if ($group === null)
 		{
 			return null;
 		}
 
-		$result = [
-			'id' => $group->id,
+		return [
+			'id' => $group->getId(),
 			'name' => $group->name,
 			'type' => $group->type,
 		];
-
-		if ($displayType !== null)
-		{
-			$result['displayType'] = $displayType;
-		}
-
-		return $result;
 	}
 
 	private function mapUserFromArray(int $id, ?string $name, ?string $lastName): ?User

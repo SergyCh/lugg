@@ -1,0 +1,4 @@
+<?
+$MESS["GD_SONET_USER_ABSENCE_DESC"] = "ユーザー不在";
+$MESS["GD_SONET_USER_ABSENCE_NAME"] = "不在";
+?>

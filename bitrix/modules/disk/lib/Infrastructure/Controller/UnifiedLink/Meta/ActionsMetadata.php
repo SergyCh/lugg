@@ -1,13 +1,14 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bitrix\Disk\Infrastructure\Controller\UnifiedLink\Meta;
 
-use Bitrix\Disk\BaseObject;
 use Bitrix\Disk\File;
 use Bitrix\Main\Application;
 use Bitrix\Main\Diag\ExceptionHandler;
-use Bitrix\Disk\Infrastructure\Controller\UnifiedLink\Attributes\{RedirectToView, UrlGenerator};
+use Bitrix\Disk\Infrastructure\Controller\UnifiedLink\Attributes\
+{UrlGenerator};
 use Bitrix\Disk\Infrastructure\Controller\UnifiedLink\Attributes\FileTypes;
 use Bitrix\Disk\Infrastructure\Controller\UnifiedLink\Attributes\LevelAccess;
 use Bitrix\Disk\Internal\Access\UnifiedLink\UnifiedLinkAccessLevel;
@@ -26,13 +27,8 @@ class ActionsMetadata
 	/** @var SplObjectStorage<UnifiedLinkAccessLevel, string>|null $actionsByAccessLevels */
 	private ?SplObjectStorage $actionsByAccessLevels = null;
 
-	/** @var SplObjectStorage<UnifiedLinkAccessLevel, callable(BaseObject): string>|null $urlGeneratorByAccessLevels */
+	/** @var SplObjectStorage<UnifiedLinkAccessLevel, callable(File): string>|null $urlGeneratorByAccessLevels */
 	private ?SplObjectStorage $urlGeneratorByAccessLevels = null;
-
-	/**
-	 * @var array<string, int[]>|null
-	 */
-	private ?array $redirectFileTypesByActions = null;
 
 	/** @var array<string, int[]>|null $allowedFileTypesByActions */
 	private ?array $allowedFileTypesByActions = null;
@@ -46,25 +42,6 @@ class ActionsMetadata
 	) {
 		$this->attributesByActions = $this->getActionAttributes();
 		$this->exceptionHandler = Application::getInstance()->getExceptionHandler();
-	}
-
-	public function shouldRedirectToView(string $actionName, BaseObject $baseObject): bool
-	{
-		if (!$baseObject instanceof File && $actionName !== 'view')
-		{
-			return true;
-		}
-
-		$fileTypes = $this->getRedirectFileTypesByActions()[$actionName] ?? [];
-
-		if (empty($fileTypes))
-		{
-			return false;
-		}
-
-		$fileType = (int)$baseObject->getTypeFile();
-
-		return in_array($fileType, $fileTypes, true);
 	}
 
 	public function isFileTypeAllowed(string $actionName, File $file): bool
@@ -84,19 +61,6 @@ class ActionsMetadata
 		$typeFile = (int)$file->getTypeFile();
 
 		return in_array($typeFile, $allowedFileTypesForAction, true);
-	}
-
-	private function getRedirectFileTypesByActions(): array
-	{
-		if (is_null($this->redirectFileTypesByActions))
-		{
-			foreach ($this->attributesByActions as $actionName => $actionAttributes)
-			{
-				$this->redirectFileTypesByActions[$actionName] = $actionAttributes[RedirectToView::class]?->getArguments() ?? [];
-			}
-		}
-
-		return $this->redirectFileTypesByActions;
 	}
 
 	private function collectFileTypeByActions(): void
@@ -148,7 +112,7 @@ class ActionsMetadata
 		}
 	}
 
-	public function getUrl(UnifiedLinkAccessLevel $accessLevel, BaseObject $baseObject): ?string
+	public function getUrl(UnifiedLinkAccessLevel $accessLevel, File $file): ?string
 	{
 		if ($this->urlGeneratorByAccessLevels === null)
 		{
@@ -161,7 +125,7 @@ class ActionsMetadata
 		{
 			try
 			{
-				return $urlGenerator($baseObject);
+				return $urlGenerator($file);
 			}
 			catch (Throwable $e)
 			{

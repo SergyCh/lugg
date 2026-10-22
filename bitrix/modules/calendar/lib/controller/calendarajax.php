@@ -12,10 +12,7 @@ use Bitrix\Calendar\Core\Event\Event;
 use Bitrix\Calendar\Core\Event\Tools\Dictionary;
 use Bitrix\Calendar\Core\Mappers\Factory;
 use Bitrix\Calendar\Integration\Bitrix24\FeatureDictionary;
-use Bitrix\Calendar\Integration\HumanResources\TeamAccessService;
 use Bitrix\Calendar\Integration\SocialNetwork\Collab\UserCollabs;
-use Bitrix\Calendar\Integration\HumanResources;
-use Bitrix\Calendar\Integration\SocialNetwork;
 use Bitrix\Calendar\OpenEvents\Service\DefaultCategoryService;
 use Bitrix\Calendar\OpenEvents\Service\OpenEventAttendeeService;
 use Bitrix\Calendar\Internals\SectionTable;
@@ -24,7 +21,6 @@ use Bitrix\Calendar\Rooms;
 use Bitrix\Calendar\Sharing;
 use Bitrix\Calendar\Ui\CalendarFilter;
 use Bitrix\Calendar\Util;
-use Bitrix\Calendar\View\EventViewData;
 use Bitrix\Intranet\Settings\Tools\ToolsManager;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Error;
@@ -54,8 +50,8 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 		return [
 			'getTimezoneList' => [
 				'-prefilters' => [
-					Authentication::class,
-				],
+					Authentication::class
+				]
 			],
 			'editCalendarSection' => [
 				'+prefilters' => [
@@ -273,16 +269,16 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 			\CCalendarSect::Edit([
 				'arFields' => [
 					'ID' => $id,
-					'ACTIVE' => 'N',
-				],
+					'ACTIVE' => 'N'
+				]
 			]);
 
 			// Check if it's last section from connection - remove it
 			$sections = \CCalendarSect::GetList([
 				'arFilter' => [
 					'CAL_DAV_CON' => $section['CAL_DAV_CON'],
-					'ACTIVE' => 'Y',
-				],
+					'ACTIVE' => 'Y'
+				]
 			]);
 
 			if (empty($sections))
@@ -311,7 +307,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 			$userIds = $request->get('userIdList');
 			$ormRes = \Bitrix\Main\UserTable::getList([
 				'filter' => ['=ID' => $userIds],
-				'select' => ['ID', 'LOGIN', 'NAME', 'LAST_NAME', 'SECOND_NAME'],
+				'select' => ['ID', 'LOGIN', 'NAME', 'LAST_NAME', 'SECOND_NAME']
 			]);
 			while ($user = $ormRes->fetch())
 			{
@@ -358,7 +354,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 					{
 						$sections[] = \CCalendarSect::createDefault([
 							'type' => 'group',
-							'ownerId' => $groupId,
+							'ownerId' => $groupId
 						]);
 					}
 				}
@@ -385,7 +381,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 
 		return [
 			'users' => $users,
-			'sections' => $sections,
+			'sections' => $sections
 		];
 	}
 
@@ -445,44 +441,6 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 
 			$entry = \CCalendarEvent::getEventForEditInterface($entryId, ['eventDate' => \CCalendar::Date($fromTs)]);
 			$entryId = is_array($entry) && isset($entry['ID']) ? (int)$entry['ID'] : $entryId;
-
-			if (!empty($entry) && is_array($entry))
-			{
-				$isCreator = (int)($entry['CREATED_BY'] ?? 0) === $userId;
-				$isOwner = ($entry['CAL_TYPE'] ?? '') === 'user'
-					&& (int)($entry['OWNER_ID'] ?? 0) === $userId;
-
-				$isAttendee = false;
-
-				if (!empty($entry['IS_MEETING']) && is_array($entry['ATTENDEE_LIST'] ?? null))
-				{
-					foreach ($entry['ATTENDEE_LIST'] as $attendee)
-					{
-						if ((int)$attendee['id'] === $userId)
-						{
-							$isAttendee = true;
-							break;
-						}
-					}
-				}
-
-				if (!$isCreator && !$isOwner && !$isAttendee)
-				{
-					$accessController = new EventAccessController($userId);
-					$eventModel = \CCalendarEvent::getEventModelForPermissionCheck(
-						$entryId,
-						$entry,
-						$userId,
-					);
-
-					if (!$accessController->check(ActionDictionary::ACTION_EVENT_VIEW_FULL, $eventModel))
-					{
-						$this->addError(new Error('Access denied'));
-
-						return [];
-					}
-				}
-			}
 		}
 		else
 		{
@@ -502,32 +460,12 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 				|| Feature::isFeatureEnabled("absence"))
 			;
 			$responseParams['formSettings'] = UserSettings::getFormSettings($formType);
-
-			$isUserEvent = $type === Dictionary::CALENDAR_TYPE['user'];
 			$isOpenEvent = $type === Dictionary::CALENDAR_TYPE['open_event'];
-			$isGroupEvent = $type === Dictionary::CALENDAR_TYPE['group'];
 			$isCollabUser = Util::isCollabUser($userId);
 
 			if ($type)
 			{
-				if ($ownerId && $isGroupEvent)
-				{
-					$permission = \CCalendar::GetPermissions([
-						'type' => $type,
-						'ownerId' => $ownerId,
-						'userId' => $userId,
-					]);
-
-					if (!$permission['edit'])
-					{
-						$this->addError(new Error('access denied'));
-
-						return [];
-					}
-				}
-
 				$sectionList = [];
-
 				if ($isOpenEvent)
 				{
 					$sectionList = \CCalendar::getSectionList([
@@ -552,20 +490,17 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 						'OWNER_ID' => $userCollabIds,
 						'ACTIVE' => 'Y',
 						'checkPermissions' => true,
-						'getPermissions' => true,
+						'getPermissions' => true
 					]);
 				}
-				else if (
-					($isUserEvent && $ownerId !== $userId)
-					|| !$isUserEvent
-				)
+				else if (($type === 'user' && $ownerId !== $userId) || $type !== 'user')
 				{
 					$sectionList = \CCalendar::getSectionList([
 						'CAL_TYPE' => $type,
 						'OWNER_ID' => $ownerId,
 						'ACTIVE' => 'Y',
 						'checkPermissions' => true,
-						'getPermissions' => true,
+						'getPermissions' => true
 					]);
 				}
 
@@ -592,13 +527,13 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 				}
 
 				if (
-					$isGroupEvent
+					$type === Dictionary::CALENDAR_TYPE['group']
 					&& (empty($sections) || !$hasCurrentCalendarInSections)
 				)
 				{
 					$sections[] = \CCalendarSect::createDefault([
 						'type' => $type,
-						'ownerId' => $ownerId,
+						'ownerId' => $ownerId
 					]);
 
 					\CCalendarSect::setClearOperationCache();
@@ -630,13 +565,13 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 
 			if (
 				empty($responseParams['sections'])
-				&& $isUserEvent
+				&& $type === Dictionary::CALENDAR_TYPE['user']
 				&& !empty($ownerId)
 			)
 			{
 				$responseParams['sections'][] = \CCalendarSect::createDefault([
 					'type' => $type,
-					'ownerId' => $ownerId,
+					'ownerId' => $ownerId
 				]);
 
 				\CCalendarSect::setClearOperationCache();
@@ -676,8 +611,14 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 				$responseParams['defaultCategoryId'] = DefaultCategoryService::getInstance()->getCategoryId();
 			}
 
-			$responseParams['projectFeatureEnabled'] = SocialNetwork\FeatureService::isProjectFeatureEnabled();
-			$responseParams['teamsAsAttendeeEnabled'] = HumanResources\FeatureService::isTeamsAsAttendeeEnabled();
+			if (Loader::includeModule('socialnetwork'))
+			{
+				$projectLimitFeatureId = \Bitrix\Socialnetwork\Helper\Feature::PROJECTS_GROUPS;
+
+				$responseParams['projectFeatureEnabled'] = \Bitrix\Socialnetwork\Helper\Feature::isFeatureEnabled($projectLimitFeatureId)
+					|| \Bitrix\Socialnetwork\Helper\Feature::canTurnOnTrial($projectLimitFeatureId)
+				;
+			}
 
 			$responseParams['isCollabUser'] = $isCollabUser;
 
@@ -703,141 +644,6 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 		$this->addError(new Error('[se05] No entry found'));
 
 		return [];
-	}
-
-	public function getStandaloneCompactFormDataAction(): array
-	{
-		if (
-			Loader::includeModule('intranet')
-			&& !ToolsManager::getInstance()->checkAvailabilityByToolId('calendar')
-		)
-		{
-			$this->addError(new Error('Tool not available'));
-
-			return [];
-		}
-
-		$type = Dictionary::CALENDAR_TYPE['user'];
-		$userId = \CCalendar::GetCurUserId();
-
-		$isCollabUser = Util::isCollabUser($userId);
-		$sections = $this->getSectionsForStandaloneForm($userId, $isCollabUser);
-
-		$responseParams = [];
-		$responseParams['sections'] = $sections;
-		$responseParams['userId'] = $userId;
-		$responseParams['userSettings'] = UserSettings::get($userId);
-		$responseParams['userIndex'] = \CCalendarEvent::getUserIndex();
-		$responseParams['isCollabUser'] = $isCollabUser;
-		$responseParams['hiddenSections'] = UserSettings::getHiddenSections($userId, [
-			'isPersonalCalendarContext' => true,
-			'type' => $type,
-		]);
-		$responseParams['trackingUsersList'] = UserSettings::getTrackingUsers($userId);
-
-		$locationFeatureEnabled = Bitrix24Manager::isFeatureEnabled(FeatureDictionary::CALENDAR_LOCATION);
-		$responseParams['locationFeatureEnabled'] = !$isCollabUser && $locationFeatureEnabled;
-		if ($locationFeatureEnabled || $isCollabUser)
-		{
-			$responseParams['locationList'] = Rooms\Manager::getRoomsList();
-			$responseParams['locationAccess'] = Rooms\Util::getLocationAccess($userId);
-		}
-
-		$responseParams['plannerFeatureEnabled'] = Bitrix24Manager::isPlannerFeatureEnabled();
-		$responseParams['eventWithEmailGuestEnabled'] = Bitrix24Manager::isFeatureEnabled(FeatureDictionary::CALENDAR_EVENTS_WITH_EMAIL_GUESTS);
-		$responseParams['isCollabFeatureEnabled'] = \Bitrix\Calendar\Integration\SocialNetwork\Collab\CollabFeature::isAvailable();
-		$responseParams['projectFeatureEnabled'] = SocialNetwork\FeatureService::isProjectFeatureEnabled();
-		$responseParams['isNewProjectsOn'] = SocialNetwork\FeatureService::isNewProjectsOn();
-		$responseParams['teamsAsAttendeeEnabled'] = HumanResources\FeatureService::isTeamsAsAttendeeEnabled();
-
-		return $responseParams;
-	}
-
-	/**
-	 * The compact form is opened outside the calendar screen, so this action is the only place
-	 * that can guarantee a container the event will be saved into.
-	 *
-	 * The lists of the two branches mean different things. The personal one is everything the user
-	 * sees: the portal section of open events, followed calendars of colleagues and virtual Google
-	 * sections come with it, and not all of them take an event. The collab one carries sections with
-	 * the write right only. Picking a section by that right is left to the client.
-	 */
-	private function getSectionsForStandaloneForm(int $userId, bool $isCollabUser): array
-	{
-		return $isCollabUser
-			? $this->getCollabSectionsForStandaloneForm($userId)
-			: $this->getPersonalSectionsForStandaloneForm($userId)
-		;
-	}
-
-	private function getPersonalSectionsForStandaloneForm(int $userId): array
-	{
-		$type = Dictionary::CALENDAR_TYPE['user'];
-
-		// user calendars are denied to an external user by the same policy that builds the list
-		// below, so a container created for them would never be offered
-		if (Loader::includeModule('extranet') && !\CExtranet::IsIntranetUser(SITE_ID, $userId))
-		{
-			return [];
-		}
-
-		// the section list is wider than the personal container (open events add the portal
-		// section to it), so the container is probed by the method that also creates it
-		$container = \CCalendarSect::GetSectionForOwner($type, $userId, true);
-		if (empty($container['sectionId']))
-		{
-			// the guarantee is the whole point of this action, so its refusal must not reach the client
-			// as the empty list an external user or a collaber without a single collab legally gets
-			$this->addError(new Error('[sc01] Personal calendar section is unavailable', 'section_guarantee_failed'));
-
-			return [];
-		}
-
-		if ($container['autoCreated'])
-		{
-			\CCalendarSect::SetClearOperationCache(true);
-		}
-
-		return \CCalendarSect::prepareSectionListResponse($type, (string)$userId);
-	}
-
-	// a personal section is rejected on save for a collab user, so only collab sections are offered
-	private function getCollabSectionsForStandaloneForm(int $userId): array
-	{
-		$collabIds = UserCollabs::getInstance()->getIds($userId);
-		if (empty($collabIds))
-		{
-			return [];
-		}
-
-		// section access rules ask for the group role of an external user one section at a time;
-		// the batch form fills the same static role cache in a single query
-		\CSocNetUserToGroup::GetUserRole($userId, $collabIds);
-
-		$sectionList = \CCalendar::getSectionList([
-			'CAL_TYPE' => Dictionary::CALENDAR_TYPE['group'],
-			'OWNER_ID' => $collabIds,
-			'ACTIVE' => 'Y',
-			'checkPermissions' => true,
-			'getPermissions' => true,
-		]);
-
-		$sections = [];
-		foreach ($sectionList as $section)
-		{
-			if (
-				($section['PERM']['edit'] ?? false)
-				&& !\CCalendarSect::CheckGoogleVirtualSection(
-					$section['GAPI_CALENDAR_ID'] ?? null,
-					$section['EXTERNAL_TYPE'] ?? null,
-				)
-			)
-			{
-				$sections[] = $section;
-			}
-		}
-
-		return $sections;
 	}
 
 	private function getEventEditFormHiddenFields(array $entry): array
@@ -880,7 +686,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 				[
 					'eventDate' => $request->get('dateFrom'),
 					'timezoneOffset' => (int)$request->get('timezoneOffset'),
-					'userId' => $userId,
+					'userId' => $userId
 				]
 			);
 		}
@@ -916,35 +722,10 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 					'ACTIVE' => 'Y',
 				],
 				'checkPermissions' => false,
-				'getPermissions' => true,
+				'getPermissions' => true
 			]);
 
 			$responseParams['section'] = isset($sections[0]) ? $sections[0] : null;
-
-			if (!$responseParams['section'])
-			{
-				$this->addError(new Error(Loc::getMessage('EC_EVENT_NOT_FOUND'), 'SECTION_NOT_FOUND'));
-
-				return [];
-			}
-
-			$permissions = \CCalendarEvent::getEventPermissions($entry, $userId);
-			$entry['permissions'] = $permissions;
-			$viewData = EventViewData::prepare(
-				$entry,
-				$responseParams['section'],
-				$permissions,
-				$responseParams['userIndex'],
-				$userId,
-			);
-			$entry = $viewData['entry'];
-			$responseParams['entry'] = $entry;
-			$responseParams['section'] = $viewData['section'];
-			$responseParams['userIndex'] = $viewData['userIndex'];
-			if ($viewData['restricted'])
-			{
-				$responseParams['entryUrl'] = '';
-			}
 
 			return new \Bitrix\Main\Engine\Response\Component(
 				'bitrix:calendar.view.slider',
@@ -953,12 +734,10 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 					'id' => $uniqueId,
 					'event' => $entry,
 					'type' => \CCalendar::GetType(),
-					'sectionName' => $viewData['restricted'] ? '' : $_REQUEST['section_name'],
-					'isRestrictedEventView' => $viewData['restricted'],
-					'userIndex' => $viewData['userIndex'],
+					'sectionName' => $_REQUEST['section_name'],
 					'bIntranet' => \CCalendar::IsIntranetEnabled(),
 					'bSocNet' => \CCalendar::IsSocNet(),
-					'AVATAR_SIZE' => 21,
+					'AVATAR_SIZE' => 21
 				],
 				$responseParams
 			);
@@ -983,7 +762,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 				[
 					"bVarsFromForm" => false,
 					"arUserField" => $crmUF,
-					"form_name" => 'event_edit_form',
+					"form_name" => 'event_edit_form'
 				],
 				$additionalResponseParams
 			);
@@ -1004,42 +783,19 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 		$isExtranetUser = Loader::includeModule('intranet') && !\Bitrix\Intranet\Util::isIntranetUser($userId);
 
 		$hostId = (int)$request['hostId'];
-		if (!$entryId && $request['cur_event_id'])
+		if (!$hostId && $type === 'user' && !$entryId)
 		{
-			$entryId = (int)$request['cur_event_id'];
-		}
-
-		if ($entryId > 0)
-		{
-			$event = \CCalendarEvent::GetById($entryId);
-			$hostId = $event ? (int)($event['MEETING_HOST'] ?? 0) : 0;
-			// The rights cost two reads and a batch check, so they are asked for the viewers alone
-			// who may not be told the host by their own relation to the event.
-			if ($hostId > 0 && $hostId !== $userId && !EventViewData::isOwnEntry($event, $userId))
-			{
-				$canReadFullEntry = EventViewData::canReadFullEntry(
-					$event,
-					\CCalendarEvent::getEventPermissions($event, $userId),
-					$userId,
-				);
-				$hostId = $canReadFullEntry ? $hostId : 0;
-			}
-		}
-		else
-		{
-			if (!$hostId && $type === Dictionary::CALENDAR_TYPE['user'])
-			{
-				$hostId = $ownerId ?: $userId;
-			}
-			elseif (!$hostId && $type !== Dictionary::CALENDAR_TYPE['open_event'])
-			{
-				$hostId = $userId;
-			}
+			$hostId = $ownerId;
 		}
 
 		if ($isExtranetUser)
 		{
 			$entries = \CExtranet::getMyGroupsUsersSimple(\CExtranet::GetExtranetSiteID());
+		}
+
+		if (!$entryId && $request['cur_event_id'])
+		{
+			$entryId = (int)$request['cur_event_id'];
 		}
 
 		$codes = [];
@@ -1071,13 +827,11 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 			$codes = ['U' . $userId];
 		}
 
-		$codes = $this->prepareCodesForPlanner($codes);
-
 		$prevUserList = is_array($request['prevUserList']) ? $request['prevUserList'] : [];
 		$skipFeatureCheck = ($request['skipFeatureCheck'] ?? null) === 'Y';
 
-		$dateFrom = $request['dateFrom'] ?? $request['date_from'];
-		$dateTo = $request['dateTo'] ?? $request['date_to'];
+		$dateFrom = isset($request['dateFrom']) ? $request['dateFrom'] : $request['date_from'];
+		$dateTo = isset($request['dateTo']) ? $request['dateTo'] : $request['date_to'];
 
 		return \CCalendarPlanner::prepareData([
 			'parent_id' => $parentId,
@@ -1098,54 +852,6 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 		]);
 	}
 
-	private function prepareCodesForPlanner(array $codes): array
-	{
-		$entities = Util::convertCodesToEntities($codes);
-		$currentUserId = \CCalendar::getCurUserId();
-
-		$filteredEntities = [];
-
-		foreach ($entities as $entity)
-		{
-			// Team codes (SNT<id>) expand into member lists, so gate them by node view
-			// permission, deny-by-default, symmetrically to the project branch below.
-			if ($entity['entityId'] === 'structure-node')
-			{
-				if ((new TeamAccessService())->canViewTeam((int)$entity['id'], (int)$currentUserId))
-				{
-					$filteredEntities[] = $entity;
-				}
-
-				continue;
-			}
-
-			if ($entity['entityId'] !== 'project')
-			{
-				$filteredEntities[] = $entity;
-
-				continue;
-			}
-
-			if ($entity['id'] <= 0)
-			{
-				continue;
-			}
-
-			$permission = \CCalendar::GetPermissions([
-				'type' => 'group',
-				'ownerId' => $entity['id'],
-				'userId' => $currentUserId,
-			]);
-
-			if ($permission['view'])
-			{
-				$filteredEntities[] = $entity;
-			}
-		}
-
-		return Util::convertEntitiesToCodes($filteredEntities);
-	}
-
 	public function getPlannerAction()
 	{
 		$request = $this->getRequest();
@@ -1162,7 +868,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 			true,
 			[
 				'recursionMode' => $recursionMode,
-				'requestUid' => (int)$requestUid,
+				'requestUid' => (int)$requestUid
 			]
 		);
 
@@ -1196,7 +902,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 				$id = \CCalendar::SaveEvent([
 					'arFields' => [
 						"ID" => $event["ID"],
-						"RRULE" => $event['RRULE'],
+						"RRULE" => $event['RRULE']
 					],
 					'silentErrorMode' => false,
 					'recursionEditMode' => 'skip',
@@ -1229,7 +935,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 						$id = \CCalendar::SaveEvent([
 							'arFields' => [
 								"ID" => $recParentEvent["ID"],
-								"RRULE" => $recParentEvent['RRULE'],
+								"RRULE" => $recParentEvent['RRULE']
 							],
 							'silentErrorMode' => false,
 							'recursionEditMode' => 'skip',
@@ -1281,7 +987,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 		$sectionList = SectionTable::getList([
 				'filter' => [
 					'=ACTIVE' => 'Y',
-					'=ID' => (int)$id,
+					'=ID' => (int)$id
 				],
 				'limit' => 1,
 			]
@@ -1338,7 +1044,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 				'parentId' => (int)$request->getPost('entryParentId'),
 				'status' => $request->getPost('status'),
 				'reccurentMode' => $request->getPost('recursionMode'),
-				'currentDateFrom' => $request->getPost('currentDateFrom'),
+				'currentDateFrom' => $request->getPost('currentDateFrom')
 			]);
 		}
 
@@ -1373,7 +1079,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 			$response['id'] = \CCalendar::SaveEvent([
 				'arFields' => [
 					'ID' => $entry['ID'],
-					'REMIND' => $entry['REMIND'],
+					'REMIND' => $entry['REMIND']
 				],
 				'updateReminders' => true,
 				'checkPermission' => false,
@@ -1465,15 +1171,9 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 		$uid = preg_replace('/\W/', '', $uid);
 
 		$userId = \CCalendar::getCurUserId();
-		$isCollabUser = Util::isCollabUser($userId);
-		$canShowAccessControl = !$isCollabUser && (
-			$showAccessControl === 'Y'
-			|| $showGeneralSettings === 'Y'
-		);
-
 		$additionalResponseParams = [
 			'uid' => $uid,
-			'mailboxList' => \Bitrix\Calendar\Integration\Sender\AllowedSender::getList($userId),
+			'mailboxList' => \Bitrix\Calendar\Integration\Sender\AllowedSender::getList($userId)
 		];
 
 		$listLockedFeatures = [];
@@ -1499,7 +1199,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 				'id' => $uid,
 				'is_personal' => $showPersonalSettings === 'Y',
 				'show_general_settings' => $showGeneralSettings === 'Y',
-				'show_access_control' => $canShowAccessControl,
+				'show_access_control' => $showAccessControl === 'Y',
 				'list_locked_features' => $listLockedFeatures,
 			],
 			$additionalResponseParams
@@ -1514,7 +1214,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 			'',
 			[],
 			[
-				'mailboxList' => \Bitrix\Calendar\Integration\Sender\AllowedSender::getList($userId),
+				'mailboxList' => \Bitrix\Calendar\Integration\Sender\AllowedSender::getList($userId)
 			]
 		);
 	}
@@ -1523,7 +1223,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 	{
 		$userId = \CCalendar::getCurUserId();
 		return [
-			'mailboxList' => \Bitrix\Calendar\Integration\Sender\AllowedSender::getList($userId),
+			'mailboxList' => \Bitrix\Calendar\Integration\Sender\AllowedSender::getList($userId)
 		];
 	}
 
@@ -1543,7 +1243,7 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 	public function getSectionListAction($type, $ownerId): array
 	{
 		return [
-			'sections' => \CCalendarSect::prepareSectionListResponse($type, (int)$ownerId),
+			'sections' => \CCalendarSect::prepareSectionListResponse($type, (int)$ownerId)
 		];
 	}
 
@@ -1575,11 +1275,8 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 	{
 	}
 
-	public function saveSettingsAction(
-		string $type,
-		array $user_settings = [],
-		array $settings = []
-	): void
+	public function saveSettingsAction(string $type, array $user_settings = [], string $user_timezone_name = '',
+		array $settings = []): void
 	{
 		$request = $this->getRequest();
 		$userId = \CCalendar::GetCurUserId();
@@ -1604,10 +1301,16 @@ class CalendarAjax extends \Bitrix\Main\Engine\Controller
 				\CCalendarType::Edit([
 					'arFields' => [
 						'XML_ID' => $type,
-						'ACCESS' => $request['type_access'],
-					],
+						'ACCESS' => $request['type_access']
+					]
 				]);
 			}
+		}
+
+		if (!empty($user_timezone_name))
+		{
+			\CCalendar::SaveUserTimezoneName($userId, $user_timezone_name);
+			\CCalendar::ClearCache('event_list');
 		}
 	}
 

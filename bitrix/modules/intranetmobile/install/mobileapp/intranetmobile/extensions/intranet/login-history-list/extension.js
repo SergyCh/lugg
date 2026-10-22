@@ -90,36 +90,24 @@ jn.define('intranet/login-history-list', (require, exports, module) => {
 		};
 
 		onBeforeItemsRender = (items) => {
-			let isFirstRealItemFound = false;
-
-			return items.map((item) => {
-				const isSyntheticItem = item.id === CURRENT_DEVICE_ID;
-				const isFirst = !isSyntheticItem && !isFirstRealItemFound;
-
-				if (isFirst)
-				{
-					isFirstRealItemFound = true;
-				}
-
-				return {
-					...item,
-					isFirst,
-				};
-			});
+			return items.map((item, index) => ({
+				...item,
+				isFirst: index === 1,
+			}));
 		};
 
 		onBeforeItemsSetState = (items, params = {}) => {
-			const cleanedItems = items?.filter((item) => item.id !== CURRENT_DEVICE_ID);
-
 			if (params?.append !== false)
 			{
-				return cleanedItems;
+				return items;
 			}
 
-			if (!cleanedItems || !this.currentDeviceFromServer)
+			if (!items || items.length === 0 || !this.currentDeviceFromServer)
 			{
-				return cleanedItems;
+				return items;
 			}
+
+			const cleanedItems = items.filter((item) => item.id !== CURRENT_DEVICE_ID);
 
 			return [
 				{

@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_PRESET_DEFAULT_CASE_TITLE"] = "サイトのホストフォーム";
+$MESS["LANDING_PRESET_FIELD_TITLE"] = "使用例";

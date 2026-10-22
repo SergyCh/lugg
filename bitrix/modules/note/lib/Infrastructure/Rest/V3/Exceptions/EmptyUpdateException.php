@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Bitrix\Note\Infrastructure\Rest\V3\Exceptions;
 
 use Bitrix\Rest\V3\Exception\RestException;
-use Bitrix\Rest\V3\Exception\SkipWriteToLogException;
 
-class EmptyUpdateException extends RestException implements SkipWriteToLogException
+class EmptyUpdateException extends RestException
 {
 	public function getRegistryCode(): string
 	{

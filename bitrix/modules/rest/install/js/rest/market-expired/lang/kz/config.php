@@ -1,17 +1,13 @@
 <?php
 $MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_FINAL_TEXT_BITRIX_GPT"] = "<b>#COPILOT_NAME# + Маркетплейс жазылымы аяқталды.</b><br>#COPILOT_NAME# және сіздің бизнесіңізге арналған қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды ұзартыңыз";
-$MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_FINAL_TEXT_BITRIX_GPT_MSGVER_1"] = "<b>#COPILOT_NAME# + Маркетплейс жазылымы аяқталды.</b><br>#COPILOT_NAME# және сіздің бизнесіңізге арналған қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды ұзартыңыз";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_FINAL_TEXT_MARKET_PLUS"] = "<b>Маркет Плюске жазылым аяқталды.</b><br>Қосымшалармен жұмыс істеуді жалғастыру үшін жазылымды ұзартыңыз";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_WARNING_TEXT_BITRIX_GPT"] = "<b>#COPILOT_NAME# + Маркетплейс жазылымы #DAYS# күннен кейін аяқталады.</b><br>#COPILOT_NAME# және сіздің бизнесіңізге арналған қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды ұзартыңыз";
-$MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_WARNING_TEXT_BITRIX_GPT_MSGVER_1"] = "<b>#COPILOT_NAME# + Маркетплейс жазылымы #DAYS# күннен кейін аяқталады.</b><br>#COPILOT_NAME# және сіздің бизнесіңізге арналған қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды ұзартыңыз";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_WARNING_TEXT_MARKET_PLUS"] = "<b>Маркет Плюске жазылым  #DAYS# кейін аяқталады.</b><br>Қосымшалармен жұмыс істеуді жалғастыру үшін жазылымды ұзартыңыз";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRANSITION_BUTTON"] = "Толығырақ";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRANSITION_TEXT"] = "Қосымшалар және интеграциялармен жұмысты жалғастыру үшін <b>жазылым рәсімдеңіз</b>";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_FINAL_TEXT_BITRIX_GPT"] = "<b>#COPILOT_NAME# + Маркетплейс жазылымының демо-режимі аяқталды.</b><br>#COPILOT_NAME# және сіздің бизнесіңізге арналған қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды рәсімдеңіз";
-$MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_FINAL_TEXT_BITRIX_GPT_MSGVER_1"] = "<b>#COPILOT_NAME# + Маркетплейс жазылымының демо-режимі аяқталды.</b><br>#COPILOT_NAME# және сіздің бизнесіңізге арналған қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды рәсімдеңіз";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_FINAL_TEXT_MARKET_PLUS"] = "<b>Маркет Плюске жазылымының Демо режимі аяқталды.</b><br>Қосымшалармен жұмыс істеуді жалғастыру үшін жазылыңыз";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_WARNING_TEXT_BITRIX_GPT"] = "<b>#COPILOT_NAME# + Маркетплейс жазылымының демо-режимі #DAYS# күннен кейін аяқталады.</b><br>#COPILOT_NAME# және сіздің бизнесіңізге арналған қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды рәсімдеңіз";
-$MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_WARNING_TEXT_BITRIX_GPT_MSGVER_1"] = "<b>#COPILOT_NAME# + Маркетплейс жазылымының демо-режимі #DAYS# күннен кейін аяқталады.</b><br>#COPILOT_NAME# және сіздің бизнесіңізге арналған қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды рәсімдеңіз";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_WARNING_TEXT_MARKET_PLUS"] = "<b>Маркет Плюске жазылымының Демо режимі  #DAYS# кейін аяқталады.</b><br>Қосымшалармен жұмыс істеуді жалғастыру үшін жазылыңыз";
 $MESS["REST_MARKET_EXPIRED_POPUP_BUTTON_DEMO"] = "15 күнге тегін қосыңыз";
 $MESS["REST_MARKET_EXPIRED_POPUP_BUTTON_HIDE"] = "Шарттарды қабылдаймын";
@@ -27,7 +23,6 @@ $MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_SUBSCRIPTION_FINAL_MARKET_PLUS"] = 
 $MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_SUBSCRIPTION_WARNING_BITRIX_GPT"] = "#COPILOT_NAME# және сіздің бизнесіңізге арналған 5000+ қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды жаңартыңыз. Төлем мерзімдерін қадағаламау үшін автоматты жаңартуды қосыңыз";
 $MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_SUBSCRIPTION_WARNING_MARKET_PLUS"] = "Қосымшалармен жұмыс істеуді және жаңаларын орнатуды жалғастыру үшін жазылымды ұзартыңыз. Қосымшаларға үнемі қол жеткізу үшін автоматты жаңартуды қосыңыз";
 $MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_TRIAL_BITRIX_GPT"] = "Сіздің бизнесіңізге арналған #COPILOT_NAME# және қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды жаңартыңыз. Бір жазылым — бұл сіздің бизнесіңізге арналған 5000+ қосымшалар мен интеграциялар, #COPILOT_NAME#, MCP-серверіне, Rest API және Webhooks-қа шексіз қолжетімділік";
-$MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_TRIAL_BITRIX_GPT_MSGVER_1"] = "Сіздің бизнесіңізге арналған #COPILOT_NAME# және қосымшаларға шексіз қолжетімділікті сақтау үшін жазылымды жаңартыңыз. Бір жазылым — бұл сіздің бизнесіңізге арналған 5000+ қосымшалар мен интеграциялар, #COPILOT_NAME#, MCP-серверіне, Rest API және Webhooks-қа шексіз қолжетімділік";
 $MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_TRIAL_MARKET_PLUS"] = "Маркет Плюс қосымшалары тек жазылым арқылы қолжетімді. Орнатылған қосымшалармен жұмыс істеуді жалғастыру және 4000-нан астам шешімнің ішінен сіздің бизнесіңізге пайдалы болатынын таңдау үшін жазылыңыз";
 $MESS["REST_MARKET_EXPIRED_POPUP_DETAILS"] = "Толығырақ";
 $MESS["REST_MARKET_EXPIRED_POPUP_DISCOUNT_DESCRIPTION"] = "Енді сіз [white-span]жазылымды ай сайын немесе бір жылға 50% жеңілдікпен рәсімдей аласыз[/white-span]. Нәтижесінде Битрикс24 құны шамамен 15-20%-ға артады. Бұл нарықтағы бағаның жалпы өсуіне сәйкес келеді, бірақ мыңдаған қосымшалар мен интеграцияларға қол жеткізуге мүмкіндік береді.";
@@ -47,9 +42,7 @@ $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_SUBSCRIPTION_WARNING_MARKET_PLUS"] = "М�
 $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_FINAL_BITRIX_GPT"] = "#COPILOT_NAME# + Маркетплейс жазылымының демо-режимі аяқталды";
 $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_FINAL_MARKET_PLUS"] = "Маркет Плюс жазылымының Демо режимі аяқталды";
 $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_WARNING_BITRIX_GPT"] = "#COPILOT_NAME# + Маркетплейс жазылымының демо-режимі #DAYS# күннен кейін аяқталады";
-$MESS["REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_WARNING_BITRIX_GPT_MSGVER_1"] = "#COPILOT_NAME# + Маркетплейс жазылымының демо-режимі #DAYS# күннен кейін аяқталады";
 $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_WARNING_MARKET_PLUS"] = "Маркет Плюс жазылымы #DAYS# кейін аяқталады";
 $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_WARNING"] = "Битрикс24 маркетплейс жұмысындағы маңызды өзгерістер";
 $MESS["REST_MARKET_EXPIRED_POPUP_WARNING_DESCRIPTION"] = "Егер сізде интеграция орнатылған болса, бірақ жазылым болмаса, олар #DATE# күні жұмысын тоқтатады. Үзілісті болдырмау үшін дәл қазір жазыла аласыз.";
 $MESS["REST_MARKET_EXPIRED_POPUP_WARNING_DESCRIPTION_DEMO"] = "Егер сізде интеграция орнатылған болса, бірақ жазылым болмаса, олар #DATE# күні жұмысын тоқтатады. Үзілісті болдырмау үшін сіз 15 күндік тегін сынақ мерзімін қосып, сол уақытта жазылым рәсімдей аласыз.";
-

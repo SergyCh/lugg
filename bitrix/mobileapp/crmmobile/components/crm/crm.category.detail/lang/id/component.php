@@ -1,0 +1,16 @@
+<?php
+$MESS["M_CRM_CATEGORY_DETAIL_CREATE_FAILED_STAGE"] = "Buat tahap yang gagal";
+$MESS["M_CRM_CATEGORY_DETAIL_CREATE_PROCESS_STAGE"] = "Buat tahap";
+$MESS["M_CRM_CATEGORY_DETAIL_DEFAULT_CATEGORY_NAME2"] = "Rantai elemen baru";
+$MESS["M_CRM_CATEGORY_DETAIL_DEFAULT_STAGE_NAME2"] = "Tahap baru";
+$MESS["M_CRM_CATEGORY_DETAIL_DELETE2"] = "Hapus rantai elemen";
+$MESS["M_CRM_CATEGORY_DETAIL_DELETE_CATEGORY2"] = "Anda yakin ingin menghapus rantai elemen?";
+$MESS["M_CRM_CATEGORY_DETAIL_DELETE_CATEGORY_OK"] = "Hapus";
+$MESS["M_CRM_CATEGORY_DETAIL_FUNNEL2"] = "Rantai elemen \"#CATEGORY_NAME#\"";
+$MESS["M_CRM_CATEGORY_DETAIL_FUNNEL_EMPTY2"] = "Rantai elemen tanpa nama";
+$MESS["M_CRM_CATEGORY_DETAIL_FUNNEL_NOT_LOADED2"] = "Rantai Elemen";
+$MESS["M_CRM_CATEGORY_DETAIL_IS_DEFAULT_TEXT"] = "Anda dapat mengeditnya, tetapi Anda tidak dapat menghapusnya.";
+$MESS["M_CRM_CATEGORY_DETAIL_IS_DEFAULT_TITLE2"] = "Ini rantai elemen default";
+$MESS["M_CRM_CATEGORY_DETAIL_NAME_FIELD_TITLE2"] = "Nama rantai elemen";
+$MESS["M_CRM_CATEGORY_DETAIL_SAVE"] = "Simpan";
+$MESS["M_CRM_CATEGORY_DETAIL_SUCCESS_CREATION"] = "Tahap telah dibuat.";

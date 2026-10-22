@@ -1,8 +1,4 @@
-<?php
-
-if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
-
-use Bitrix\Main\Web\Uri;
+<?if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -208,10 +204,13 @@ while ($arLoc = $dbRecordsList->Fetch())
 		);
 
 	$arLoc['PATH_TO_LOCATIONS_DELETE'] =
-		(string)(new Uri(CComponentEngine::MakePathFromTemplate(
+		CHTTP::urlAddParams(
+			CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_LOCATIONS_LIST'],
 				array('loc_id' => $arLoc['ID'])
-			)))->addParams(array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $arLoc['ID'], 'sessid' => bitrix_sessid()));
+			),
+			array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $arLoc['ID'], 'sessid' => bitrix_sessid())
+		);
 
 	$arResult['LOCS'][$arLoc['ID']] = $arLoc;
 }

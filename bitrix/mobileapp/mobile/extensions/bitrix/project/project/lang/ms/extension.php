@@ -1,0 +1,2 @@
+<?php
+$MESS["MOBILE_PROJECT_TAB_CALENDAR_QR_TITLE"] = "Kalendar";

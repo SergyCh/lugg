@@ -3,22 +3,15 @@ declare(strict_types = 1);
 
 namespace Bitrix\Im\V2\Controller;
 
-use Bitrix\Im\V2\Chat\DialogChatIdResolver;
 use Bitrix\Im\V2\Common\Normalizer;
 use Bitrix\Im\V2\Folder\Create\FolderFields;
 use Bitrix\Im\V2\Folder\Detail\Enricher;
-use Bitrix\Im\V2\Folder\Error\FolderError;
-use Bitrix\Im\V2\Folder\Error\IneligibleChatsException;
 use Bitrix\Im\V2\Folder\FolderChatService;
-use Bitrix\Im\V2\Folder\FolderLimits;
 use Bitrix\Im\V2\Folder\FolderProvider;
 use Bitrix\Im\V2\Folder\FolderService;
 use Bitrix\Im\V2\Folder\Sort\FolderSortService;
 use Bitrix\Im\V2\Folder\Update\UpdateFields;
-use Bitrix\Main\DI\ServiceLocator;
-use Bitrix\Main\Engine\AutoWire\BinderArgumentException;
 use Bitrix\Main\Engine\CurrentUser;
-use Bitrix\Main\Error;
 use Bitrix\Main\Validation\Engine\AutoWire\ValidationParameter;
 
 class Folder extends BaseController
@@ -30,61 +23,16 @@ class Folder extends BaseController
 			[
 				new ValidationParameter(
 					FolderFields::class,
-					fn ($className, array $fields): FolderFields => $this->buildFolderFields($fields),
+					fn ($className, array $fields): FolderFields => FolderFields::fromArray($fields),
 					fn () => 'fields',
 				),
 				new ValidationParameter(
 					UpdateFields::class,
-					fn ($className, array $fields): UpdateFields => $this->buildUpdateFields($fields),
+					fn ($className, array $fields): UpdateFields => UpdateFields::fromArray($fields),
 					fn () => 'fields',
 				),
 			],
 		);
-	}
-
-	private function buildFolderFields(array $fields): FolderFields
-	{
-		try
-		{
-			return FolderFields::fromArray(
-				$fields,
-				$this->getDialogChatIdResolver(),
-				(int)$this->getCurrentUser()?->getId(),
-			);
-		}
-		catch (IneligibleChatsException $exception)
-		{
-			throw new BinderArgumentException(
-				$exception->getMessage(),
-				'',
-				[new Error($exception->getMessage(), FolderError::FOLDER_CHAT_NOT_ELIGIBLE)],
-			);
-		}
-	}
-
-	private function buildUpdateFields(array $fields): UpdateFields
-	{
-		try
-		{
-			return UpdateFields::fromArray(
-				$fields,
-				$this->getDialogChatIdResolver(),
-				(int)$this->getCurrentUser()?->getId(),
-			);
-		}
-		catch (IneligibleChatsException $exception)
-		{
-			throw new BinderArgumentException(
-				$exception->getMessage(),
-				'',
-				[new Error($exception->getMessage(), FolderError::FOLDER_CHAT_NOT_ELIGIBLE)],
-			);
-		}
-	}
-
-	private function getDialogChatIdResolver(): DialogChatIdResolver
-	{
-		return ServiceLocator::getInstance()->get(DialogChatIdResolver::class);
 	}
 	/**
 	 * @restMethod im.v2.Folder.list
@@ -198,28 +146,12 @@ class Folder extends BaseController
 	/**
 	 * @restMethod im.v2.Folder.addChats
 	 */
-	public function addChatsAction(
-		\Bitrix\Im\V2\Folder\Folder $folder,
-		FolderChatService $folderChatService,
-		DialogChatIdResolver $resolver,
-		CurrentUser $user,
-		array $chatIds = [],
-		array $dialogIds = [],
-	): ?array
+	public function addChatsAction(\Bitrix\Im\V2\Folder\Folder $folder, FolderChatService $folderChatService, array $chatIds): ?array
 	{
-		if (FolderLimits::exceedsChatComposition($chatIds, $dialogIds))
-		{
-			$this->addError(new Error(
-				'Folder chat composition exceeds the per-folder limit.',
-				FolderError::FOLDER_CHATS_LIMIT_EXCEEDED,
-			));
-
-			return null;
-		}
-
-		$composition = $resolver->resolve($chatIds, $dialogIds, (int)$user->getId());
-
-		$result = $folderChatService->addChats($folder, $composition->values);
+		$result = $folderChatService->addChats(
+			$folder,
+			Normalizer::toUniquePositiveIntegers($chatIds)
+		);
 		if (!$result->isSuccess())
 		{
 			$this->addErrors($result->getErrors());
@@ -233,20 +165,12 @@ class Folder extends BaseController
 	/**
 	 * @restMethod im.v2.Folder.deleteChats
 	 */
-	public function deleteChatsAction(
-		\Bitrix\Im\V2\Folder\Folder $folder,
-		FolderChatService $folderChatService,
-		DialogChatIdResolver $resolver,
-		CurrentUser $user,
-		array $chatIds = [],
-		array $dialogIds = [],
-	): ?array
+	public function deleteChatsAction(\Bitrix\Im\V2\Folder\Folder $folder, FolderChatService $folderChatService, array $chatIds): ?array
 	{
-		// Removal must not create chats: resolving a user dialogId here only needs to match
-		// existing membership, so creating a private chat would be a pointless side effect.
-		$composition = $resolver->resolve($chatIds, $dialogIds, (int)$user->getId(), createMissing: false);
-
-		$result = $folderChatService->deleteChats($folder, $composition->values);
+		$result = $folderChatService->deleteChats(
+			$folder,
+			Normalizer::toUniquePositiveIntegers($chatIds)
+		);
 		if (!$result->isSuccess())
 		{
 			$this->addErrors($result->getErrors());

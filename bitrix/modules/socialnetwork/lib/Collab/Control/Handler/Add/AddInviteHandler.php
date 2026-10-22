@@ -34,10 +34,7 @@ class AddInviteHandler implements AddHandlerInterface
 			->getUsers()
 			->getUserIds();
 
-		[$employeeIds, $guestIds, $botIds] =
-			EmployeeProvider::getInstance()
-				->splitIntoEmployeesGuestsAndBots($membersByCommand)
-		;
+		[$employeeIds, $guestIds] = EmployeeProvider::getInstance()->splitIntoEmployeesAndGuests($membersByCommand);
 
 		$guestResult = $this->addMembers(
 			$entity->getId(),
@@ -49,23 +46,13 @@ class AddInviteHandler implements AddHandlerInterface
 
 		$handlerResult->merge($guestResult);
 
-		$inviteResult = $this->inviteMembers(
+		$employeeResult = $this->inviteMembers(
 			$entity->getId(),
 			$command->getInitiatorId(),
 			...$employeeIds,
 		);
 
-		$handlerResult->merge($inviteResult);
-
-		$botResult = $this->addMembers(
-			$entity->getId(),
-			$command->getInitiatorId(),
-			UserToGroupTable::ROLE_USER,
-			UserToGroupTable::INITIATED_BY_GROUP,
-			...$botIds,
-		);
-
-		$handlerResult->merge($botResult);
+		$handlerResult->merge($employeeResult);
 
 		if (!$handlerResult->isSuccess())
 		{
@@ -83,9 +70,7 @@ class AddInviteHandler implements AddHandlerInterface
 
 		ActionMessageBuffer::getInstance()
 			->put(ActionType::InviteGuest, $entity->getId(), $command->getInitiatorId(), $guestIds)
-			->put(ActionType::InviteUser, $entity->getId(), $command->getInitiatorId(), $employeeIds, $parameters)
-			->put(ActionType::AddBot, $entity->getId(), $command->getInitiatorId(), $botIds)
-		;
+			->put(ActionType::InviteUser, $entity->getId(), $command->getInitiatorId(), $employeeIds, $parameters);
 
 		return $handlerResult;
 	}

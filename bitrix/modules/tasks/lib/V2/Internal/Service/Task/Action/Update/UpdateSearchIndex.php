@@ -8,8 +8,9 @@ class UpdateSearchIndex
 {
 	public function __invoke(array $fullTaskData, array $fields): void
 	{
-		$taskId = (int)$fullTaskData['ID'];
+		$mergedFields = array_merge($fullTaskData, $fields);
+		$mergedFields['SE_TAG'] = $fields['TAGS'] ?? [];
 
-		(new Async\Message\UpdateSearchIndex(['ID' => $taskId]))->sendByTaskId($taskId);
+		(new Async\Message\UpdateSearchIndex($mergedFields))->sendByTaskId((int)$fullTaskData['ID']);
 	}
 }

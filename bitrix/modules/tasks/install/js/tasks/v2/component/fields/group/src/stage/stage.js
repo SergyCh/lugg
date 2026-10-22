@@ -1,4 +1,3 @@
-import { Runtime } from 'main.core';
 import { BMenu, type MenuOptions, type MenuItemOptions } from 'ui.system.menu.vue';
 import { BLine } from 'ui.system.skeleton.vue';
 import { Icon } from 'ui.icon-set.api.core';
@@ -27,6 +26,7 @@ export const Stage = {
 	inject: {
 		task: {},
 		taskId: {},
+		isEdit: {},
 	},
 	setup(): { task: TaskModel }
 	{
@@ -38,7 +38,6 @@ export const Stage = {
 	{
 		return {
 			isMenuShown: false,
-			isStageLoading: false,
 		};
 	},
 	computed: {
@@ -99,12 +98,12 @@ export const Stage = {
 	watch: {
 		groupId(): void
 		{
-			void this.ensureStage();
+			void this.loadStagesForCreation();
 		},
 	},
 	created(): void
 	{
-		void this.ensureStage();
+		void this.loadStagesForCreation();
 	},
 	methods: {
 		getStageSvg(color: string): SVGElement
@@ -125,12 +124,7 @@ export const Stage = {
 
 			this.isMenuShown = true;
 		},
-		handleMenuClose(): void
-		{
-			this.isMenuShown = false;
-			this.$refs.stage?.focus();
-		},
-		async setStage(stageId: number): Promise<?Error>
+		async setStage(stageId: number): Promise<void>
 		{
 			const scrumManager = new ScrumManager({
 				taskId: this.task.id,
@@ -138,109 +132,41 @@ export const Stage = {
 				groupId: this.task.groupId,
 			});
 
-			const isScrum = scrumManager.isScrum(this.group?.type);
-			let isFinishStage = false;
-			if (isScrum)
+			let canMove = true;
+			if (scrumManager.isScrum(this.group?.type))
 			{
-				const stage: ?StageModel = await this.$store.getters[`${Model.Stages}/getById`](stageId) ?? null;
-				isFinishStage = stage?.systemType === 'FINISH';
-			}
-
-			if (isFinishStage)
-			{
-				try
+				const stage: StageModel = await this.$store.getters[`${Model.Stages}/getById`](stageId) ?? null;
+				if (stage.systemType === 'FINISH')
 				{
-					const { checkListCompletionService, isCompletionSuccessful } = await Runtime.loadExtension(
-						'tasks.v2.lib.check-list-completion',
-					);
-					// V2 always delegates checklist completion to the server, even for an empty client snapshot
-					const moveToFinishStage = () => taskService.setStage(
-						this.taskId,
-						stageId,
-						{ completeWithChecklist: true },
-					);
-					const completionResult = await checkListCompletionService.run({
-						taskId: this.taskId,
-						complete: moveToFinishStage,
-						completeWithChecklist: moveToFinishStage,
-						beforeComplete: () => scrumManager.handleDodDisplay(),
-					});
-
-					if (!isCompletionSuccessful(completionResult))
-					{
-						return completionResult.error;
-					}
-				}
-				catch (error)
-				{
-					console.error('Stage: setStage error', error);
-
-					return error;
-				}
-			}
-			else
-			{
-				const error = await taskService.setStage(this.taskId, stageId);
-				if (error)
-				{
-					return error;
+					canMove = await scrumManager.handleDodDisplay();
 				}
 			}
 
-			if (isScrum)
+			if (!canMove)
+			{
+				return;
+			}
+
+			await taskService.setStage(this.taskId, stageId);
+
+			if (scrumManager.isScrum(this.group?.type))
 			{
 				void scrumManager?.handleParentState();
 			}
-
-			return null;
 		},
-		async ensureStage(): Promise<void>
+		async loadStagesForCreation(): Promise<void>
 		{
-			if (!this.groupId || this.stage?.id || this.isStageLoading)
+			if (this.isEdit || this.group.stagesIds)
 			{
 				return;
 			}
 
-			if (!this.group?.stagesIds || this.group.stagesIds.length === 0)
-			{
-				this.isStageLoading = true;
-				try
-				{
-					await groupService.getStages(this.groupId);
-				}
-				finally
-				{
-					this.isStageLoading = false;
-				}
-			}
-
-			this.applyDefaultStage();
-		},
-		applyDefaultStage(): void
-		{
-			// A freshly created project has no assigned stage yet, so the server returns
-			// no stage on update; pick the system start stage (NEW), falling back to the
-			// first kanban stage by sort.
-			if (this.stage?.id)
-			{
-				return;
-			}
-
-			const stages = this.$store.getters[`${Model.Stages}/getByIds`](this.group?.stagesIds ?? []);
-			const defaultStage = stages.find((stage: StageModel) => stage.systemType === 'NEW')
-				?? [...stages].sort(({ sort: a }, { sort: b }) => a - b)[0];
-
-			if (defaultStage?.id)
-			{
-				taskService.updateStoreTask(this.taskId, { stageId: defaultStage.id });
-			}
+			await groupService.getStages(this.groupId);
 		},
 	},
 	template: `
-		<component
-			:is="readonly ? 'div' : 'button'"
+		<div
 			v-if="stage?.id"
-			:type="readonly ? null : 'button'"
 			class="tasks-field-group-stage"
 			:class="{ '--dark': isDarkColor, '--readonly': readonly }"
 			:style="{
@@ -248,9 +174,6 @@ export const Stage = {
 				'--stage-background': backgroundColor,
 			}"
 			:title="stage?.title"
-			:aria-label="readonly ? null : loc('TASKS_V2_GROUP_STAGE_ARIA_LABEL')"
-			:aria-haspopup="readonly ? null : 'menu'"
-			:aria-expanded="readonly ? null : isMenuShown"
 			:data-task-id="taskId"
 			:data-task-field-id="'stageId'"
 			:data-task-field-value="stageId"
@@ -262,11 +185,11 @@ export const Stage = {
 				<div class="tasks-field-group-stage-text print-font-color-base-1">{{ stage.title }}</div>
 			</div>
 			<div class="tasks-field-group-stage-arrow print-ignore"/>
-			<BIcon v-if="!readonly" :name="Outline.CHEVRON_DOWN_S" class="print-ignore" aria-hidden="true"/>
-		</component>
-		<div v-else-if="isStageLoading" class="tasks-field-group-stage-loader">
+			<BIcon v-if="!readonly" :name="Outline.CHEVRON_DOWN_S" class="print-ignore"/>
+		</div>
+		<div v-else class="tasks-field-group-stage-loader">
 			<BLine :width="80" :height="10"/>
 		</div>
-		<BMenu v-if="isMenuShown" :options="menuOptions()" @close="handleMenuClose"/>
+		<BMenu v-if="isMenuShown" :options="menuOptions()" @close="isMenuShown = false"/>
 	`,
 };

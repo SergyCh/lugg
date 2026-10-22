@@ -37,22 +37,11 @@ export const ReplicationSettingsYearAbsoluteDate = {
 			ReplicationYearlyType,
 		};
 	},
-	data(): { localDayNumber: string, lastValidDayNumber: number }
+	data(): { prevDayNumber: number }
 	{
 		return {
-			localDayNumber: '',
-			lastValidDayNumber: 1,
+			prevDayNumber: 0,
 		};
-	},
-	watch: {
-		yearlyDayNumber: {
-			immediate: true,
-			handler(value: number): void
-			{
-				this.lastValidDayNumber = value;
-				this.localDayNumber = String(value);
-			},
-		},
 	},
 	computed: {
 		disabled(): boolean
@@ -80,25 +69,21 @@ export const ReplicationSettingsYearAbsoluteDate = {
 			},
 		},
 	},
+	mounted(): void
+	{
+		this.prevDayNumber = this.dayNumber;
+	},
 	methods: {
 		updateDayNumber(value: string = ''): void
 		{
-			this.localDayNumber = value.replaceAll(/\D/g, '').slice(0, 2);
-		},
-		handleDayNumberBlur(): void
-		{
-			const day = parseInt(this.localDayNumber, 10);
+			let day = parseInt(value.replaceAll(/\D/g, ''), 10) ?? 0;
 
 			if (!Type.isInteger(day) || day < 1 || day > 31)
 			{
-				this.localDayNumber = String(this.lastValidDayNumber);
-
-				return;
+				day = this.prevDayNumber;
 			}
 
-			this.lastValidDayNumber = day;
-			this.localDayNumber = String(day);
-			this.$emit('update:yearlyDayNumber', day);
+			this.dayNumber = day;
 		},
 	},
 	template: `
@@ -114,14 +99,13 @@ export const ReplicationSettingsYearAbsoluteDate = {
 				@update:modelValue="$emit('update:yearlyType', $event)"
 			/>
 			<BInput
-				:modelValue="localDayNumber"
+				:modelValue="dayNumber.toString()"
 				:size="InputSize.Sm"
 				:design="disabled ? InputDesign.Disabled : InputDesign.Grey"
 				:disabled
 				stretched
 				style="max-width: 4em;"
 				@update:modelValue="updateDayNumber"
-				@blur="handleDayNumberBlur"
 			/>
 			<MonthSelect v-model="month" :disabled/>
 		</div>

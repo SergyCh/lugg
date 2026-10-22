@@ -6,7 +6,7 @@ use Bitrix\Main;
 
 abstract class Base
 {
-	protected Main\DB\PgsqlSqlHelper|Main\DB\MysqliSqlHelper $sqlHelper;
+	private Main\DB\PgsqlSqlHelper|Main\DB\MysqliSqlHelper $sqlHelper;
 
 	public function __construct(
 		readonly protected string $name,

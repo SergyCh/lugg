@@ -1,7 +1,4 @@
-<?php
-
-use Bitrix\Main\Web\Uri;
-
+<?
 define("STOP_STATISTICS", true);
 define('NO_AGENT_CHECK', true);
 define("DisableEventsCheck", true);
@@ -51,7 +48,7 @@ if (!$proxy->IsInitialized())
 	die("External site is not found");
 
 $arPath = parse_url($path);
-if ((new Uri($arPath["path"]))->isPathTraversal())
+if (CHTTP::isPathTraversalUri($arPath["path"]))
 	die("Traversal paths are not permitted.");
 
 $pathRegexs = array(

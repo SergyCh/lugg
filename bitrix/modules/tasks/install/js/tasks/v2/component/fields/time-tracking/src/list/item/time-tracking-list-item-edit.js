@@ -241,8 +241,6 @@ export const TimeTrackingListItemEdit = {
 						:design="InputDesign.LightGrey"
 						:label="loc('TASKS_V2_TIME_TRACKING_POPUP_FORM_HOUR')"
 						:placeholder="loc('TASKS_V2_TIME_TRACKING_SHEET_LIST_ITEM_EDIT_INPUT_H')"
-						data-testid="task-time-tracking-edit-hours-input"
-						active
 					/>
 					<BInput
 						v-model="minutes"
@@ -269,8 +267,8 @@ export const TimeTrackingListItemEdit = {
 						v-model="text"
 						:placeholder="loc('TASKS_V2_TIME_TRACKING_SHEET_LIST_ITEM_EDIT_TEXT')"
 						:rowsQuantity="3"
+						active
 						resize="none"
-						data-testid="task-time-tracking-edit-comment-input"
 					/>
 				</div>
 			</div>

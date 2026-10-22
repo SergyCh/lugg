@@ -14,7 +14,7 @@ use Bitrix\Calendar\Core\Queue\Processor\SendingEmailNotification;
 use Bitrix\Calendar\Core\Section\Section;
 use Bitrix\Calendar\Integration\Bitrix24\FeatureDictionary;
 use Bitrix\Calendar\Integration\Pull\PushCommand;
-use Bitrix\Calendar\Internal\Integration\Socialnetwork\CollabService;
+use Bitrix\Calendar\Integration\SocialNetwork\Collab;
 use Bitrix\Calendar\Sharing;
 use Bitrix\Calendar\Sync\Factories\FactoriesCollection;
 use Bitrix\Calendar\Core\Event\Tools\UidGenerator;
@@ -46,8 +46,6 @@ use Bitrix\Calendar\OpenEvents;
 
 class CCalendarEvent
 {
-	private const MAX_RRULE_COUNT = 10000;
-
 	public static
 		$TextParser,
 		$sendPush = true;
@@ -123,7 +121,7 @@ class CCalendarEvent
 	 */
 	public static function Edit($params = [])
 	{
-		global $DB;
+		global $DB, $CACHE_MANAGER;
 		$entryFields = $params['arFields'] ?? [];
 		$arAffectedSections = [];
 		$entryChanges = [];
@@ -165,10 +163,11 @@ class CCalendarEvent
 			}
 
 			if (
-				isset($entryFields['MEETING'], $currentEvent['MEETING']['CHAT_ID'])
+				isset($entryFields['MEETING'])
 				&& is_array($entryFields['MEETING'])
 				&& is_array($currentEvent['MEETING'])
-				&& !isset($entryFields['MEETING']['CHAT_ID'])
+                && !isset($entryFields['MEETING']['CHAT_ID'])
+                && isset($currentEvent['MEETING']['CHAT_ID'])
 			)
 			{
 				$entryFields['MEETING']['CHAT_ID'] = $currentEvent['MEETING']['CHAT_ID'];
@@ -281,11 +280,20 @@ class CCalendarEvent
 			{
 				$entryFields['CAL_TYPE'] = $section['CAL_TYPE'];
 				$entryFields['OWNER_ID'] = $section['OWNER_ID'] ?? '';
+
+				if (
+					$section['CAL_TYPE'] === Dictionary::CALENDAR_TYPE['group']
+					&& Collab\Entity\SectionEntityHelper::getIfCollab($sectionId)
+					&& $entryFields['EVENT_TYPE'] !== Dictionary::EVENT_TYPE['shared_collab']
+				)
+				{
+					$entryFields['EVENT_TYPE'] = Dictionary::EVENT_TYPE['collab'];
+				}
 			}
 
 			if (($entryFields['CAL_TYPE'] ?? null) === 'user')
 			{
-				self::clearCalendarUserCache($entryFields['OWNER_ID']);
+				$CACHE_MANAGER->ClearByTag('calendar_user_'.$entryFields['OWNER_ID']);
 			}
 
 			if ($isNewEvent)
@@ -493,6 +501,27 @@ class CCalendarEvent
 				;
 			}
 
+			/**
+			 * @deprecated
+			 */
+//			if ($isNewEvent && !isset($dbFields['DAV_XML_ID']))
+//			{
+//				$strSql =
+//					"UPDATE b_calendar_event SET ".
+//						$DB->PrepareUpdate("b_calendar_event", ['DAV_XML_ID' => (int)$eventId]).
+//						" WHERE ID = ". (int)$eventId;
+//				$DB->Query($strSql);
+//			}
+			/**
+			 * @deprecated Now connection saved in the table
+			 */
+//			if (
+//				!Util::isSectionStructureConverted()
+//				&& ($isNewEvent || $sectionId !== $currentEvent['SECTION_ID']))
+//			{
+//				self::ConnectEventToSection($eventId, $sectionId);
+//			}
+
 			if (!empty($arAffectedSections))
 			{
 				CCalendarSect::UpdateModificationLabel($arAffectedSections);
@@ -581,13 +610,14 @@ class CCalendarEvent
 						)
 					)
 					{
+						// third problematic place
+
 						if (
 							(!empty($entryFields['MEETING_HOST']) && (int)$entryFields['MEETING_HOST'] === (int)$userId)
 							|| self::checkAttendeeBelongsToEvent($entryFields['PARENT_ID'] ?? null, $userId)
 						)
 						{
-							self::clearCalendarUserCache($entryFields['OWNER_ID'] ?? '');
-
+							$CACHE_MANAGER->ClearByTag('calendar_user_'.$entryFields['OWNER_ID']);
 							CCalendarNotify::Send([
 								'mode' => 'change_notify',
 								'name' => $entryFields['NAME'] ?? null,
@@ -596,7 +626,7 @@ class CCalendarEvent
 								"location" => CCalendar::GetTextLocation($entryFields["LOCATION"] ?? null),
 								"guestId" => $entryFields['OWNER_ID'] ?? null,
 								"eventId" => $entryFields['PARENT_ID'] ?? null,
-								"userId" => $userId ?? $entryFields['MEETING_HOST'],
+								"userId" => \CCalendar::GetUserId(),
 								"fields" => $entryFields,
 								"isSharing" => ($entryFields['EVENT_TYPE'] ?? null) === Dictionary::EVENT_TYPE['shared'],
 								"entryChanges" => $entryChanges,
@@ -609,8 +639,7 @@ class CCalendarEvent
 						&& $sendInvitations
 					)
 					{
-						self::clearCalendarUserCache($entryFields['OWNER_ID'] ?? '');
-
+						$CACHE_MANAGER->ClearByTag('calendar_user_'.$entryFields['OWNER_ID'] ?? '');
 						CCalendarNotify::Send(array(
 							"mode" => 'invite',
 							"name" => $entryFields['NAME'] ?? null,
@@ -619,7 +648,7 @@ class CCalendarEvent
 							"location" => CCalendar::GetTextLocation($entryFields["LOCATION"] ?? null),
 							"guestId" => $entryFields['OWNER_ID'] ?? null,
 							"eventId" => $entryFields['PARENT_ID'] ?? null,
-							"userId" => $entryFields['MEETING_HOST'] ?? $userId,
+							"userId" => $entryFields['MEETING_HOST'] ?? \CCalendar::GetUserId(),
 							"isSharing" => ($entryFields['EVENT_TYPE'] ?? null) === Dictionary::EVENT_TYPE['shared'],
 							"fields" => $entryFields,
 						));
@@ -709,7 +738,7 @@ class CCalendarEvent
 
 				if (isset($params['attendeeStatuses']))
 				{
-					$attendeeList = array_values($params['attendeeStatuses']);
+					$attendeeList = $params['attendeeStatuses'];
 				}
 				else
 				{
@@ -736,7 +765,19 @@ class CCalendarEvent
 					: ''
 				;
 
-				$collabId = self::resolvePullCollabId($entryFields);
+				$collabId = 0;
+
+				if (
+					!empty($entryFields['EVENT_TYPE'])
+					&& in_array(
+						$entryFields['EVENT_TYPE'],
+						[Dictionary::EVENT_TYPE['collab'], Dictionary::EVENT_TYPE['shared_collab']],
+						true
+					)
+				)
+				{
+					$collabId = self::getCollabIdByParentId($entryFields['PARENT_ID']);
+				}
 
 				Util::addPullEvent(
 					PushCommand::EditEvent,
@@ -847,7 +888,6 @@ class CCalendarEvent
 			$userIndex = self::getUsersDetails($involvedUsersIdList);
 
 			$parentCollabConnections = self::getParentCollabConnections($eventList);
-			$hasCollabersMap = self::getHasCollabersMapForEvents($eventList, $parentCollabConnections);
 
 			foreach ($eventList as $event)
 			{
@@ -933,7 +973,7 @@ class CCalendarEvent
 
 				if ($event !== false)
 				{
-					$event['COLLAB_ID'] = self::getCollabIdByEvent($event, $parentCollabConnections, $hasCollabersMap);
+					$event['COLLAB_ID'] = self::getCollabIdByEvent($event, $parentCollabConnections);
 
 					$event = self::PreHandleEvent($event, [
 						'parseDescription' => $params['parseDescription'],
@@ -1142,12 +1182,6 @@ class CCalendarEvent
 							$query->where('ID', '>', $value);
 						}
 						break;
-					case '<ID':
-						if ((int)$value)
-						{
-							$query->where('ID', '<', $value);
-						}
-						break;
 					case 'CAL_TYPE':
 						if (!is_array($value))
 						{
@@ -1185,43 +1219,15 @@ class CCalendarEvent
 								$openEventSection = self::getOpenEventSection($userId);
 								$joinOpenEvents = $joinOpenEvents && in_array($openEventSection?->getId(), $sections, true);
 								$sections = array_diff($sections, [$openEventSection?->getId()]);
-								$sectionField = Util::isSectionStructureConverted()
-									? 'SECTION_ID'
-									: 'EVENT_SECT.SECT_ID'
-								;
-								$sectionFilter = (new ConditionTree())
-									->logic(ConditionTree::LOGIC_OR)
-									->whereIn($sectionField, $sections)
-								;
 
-								if (
-									(
-										!isset($filterFields['CAL_TYPE'])
-										|| in_array(
-											Dictionary::CALENDAR_TYPE['user'],
-											(array)$filterFields['CAL_TYPE'],
-											true
-										)
-									)
-									&& in_array((int)CCalendar::GetMeetingSection($userId), $sections, true)
-								)
+								if (Util::isSectionStructureConverted())
 								{
-									$sectionFilter->where(
-										(new ConditionTree())
-											->logic(ConditionTree::LOGIC_AND)
-											->where('CAL_TYPE', Dictionary::CALENDAR_TYPE['user'])
-											->where('OWNER_ID', $userId)
-											->where('IS_MEETING', 1)
-											->where(
-												(new ConditionTree())
-													->logic(ConditionTree::LOGIC_OR)
-													->whereNull($sectionField)
-													->where($sectionField, 0)
-											)
-									);
+									$query->whereIn('SECTION_ID', $sections);
 								}
-
-								$query->where($sectionFilter);
+								else
+								{
+									$query->whereIn('EVENT_SECT.SECT_ID', $sections);
+								}
 							}
 						}
 						break;
@@ -1258,7 +1264,10 @@ class CCalendarEvent
 			}
 		}
 
-		$selectFields = self::expandDefaultSelectFields($selectFields);
+		if (empty($selectFields))
+		{
+			$selectFields = ['*'];
+		}
 
 		$attendeesQuery->setSelect([
 			...$selectFields,
@@ -1410,40 +1419,6 @@ class CCalendarEvent
 			array_unique($involvedUsersIdList),
 			array_unique($openEventParentMeetingIdList),
 		];
-	}
-
-	private static function expandDefaultSelectFields(array $selectFields): array
-	{
-		$defaultFields = Internals\EventTable::getDefaultSelectFieldNames();
-
-		if (empty($selectFields))
-		{
-			return $defaultFields;
-		}
-
-		if (!in_array('*', $selectFields, true))
-		{
-			return $selectFields;
-		}
-
-		$expandedFields = [];
-		foreach ($selectFields as $key => $field)
-		{
-			if ($field === '*')
-			{
-				$expandedFields = array_merge($expandedFields, $defaultFields);
-			}
-			else if (is_int($key))
-			{
-				$expandedFields[] = $field;
-			}
-			else
-			{
-				$expandedFields[$key] = $field;
-			}
-		}
-
-		return $expandedFields;
 	}
 
 	private static function prepareEventObject(
@@ -2002,6 +1977,7 @@ class CCalendarEvent
 
 	public static function GetAttendees($eventIdList = [], $checkDeleted = true)
 	{
+		global $DB;
 		$attendees = [];
 
 		if (CCalendar::IsSocNet())
@@ -2010,52 +1986,26 @@ class CCalendarEvent
 
 			if (!empty($eventIdList))
 			{
-				$query = Internals\EventTable::query()
-					->setSelect([
-						'USER_ID' => 'OWNER_ID',
-						'ID',
-						'PARENT_ID',
-						'MEETING_STATUS',
-						'MEETING_HOST',
-						'LOGIN' => 'USER.LOGIN',
-						'USER_NAME' => 'USER.NAME',
-						'LAST_NAME' => 'USER.LAST_NAME',
-						'SECOND_NAME' => 'USER.SECOND_NAME',
-						'EMAIL' => 'USER.EMAIL',
-						'PERSONAL_PHOTO' => 'USER.PERSONAL_PHOTO',
-						'WORK_POSITION' => 'USER.WORK_POSITION',
-						'EXTERNAL_AUTH_ID' => 'USER.EXTERNAL_AUTH_ID',
-					])
-					->registerRuntimeField(
-						'USER',
-						(new Reference(
-							'USER',
-							UserTable::class,
-							Join::on('this.OWNER_ID', 'ref.ID'),
-							['join_type' => Join::TYPE_LEFT],
-						)
-					))
-					->where('ACTIVE', 'Y')
-					->where('CAL_TYPE', Dictionary::CALENDAR_TYPE['user'])
-					->whereIn('PARENT_ID', $eventIdList)
-				;
+				$deletedCondition = $checkDeleted ? "CE.DELETED = 'N' AND" : '';
+				$strSql = "
+				SELECT
+					CE.OWNER_ID AS USER_ID,
+					CE.ID, CE.PARENT_ID, CE.MEETING_STATUS, CE.MEETING_HOST,
+					U.LOGIN, U.NAME, U.LAST_NAME, U.SECOND_NAME, U.EMAIL, U.PERSONAL_PHOTO, U.WORK_POSITION, U.EXTERNAL_AUTH_ID,
+					BUF.UF_DEPARTMENT
+				FROM
+					b_calendar_event CE
+					LEFT JOIN b_user U ON (U.ID=CE.OWNER_ID)
+					LEFT JOIN b_uts_user BUF ON (BUF.VALUE_ID = CE.OWNER_ID)
+				WHERE
+					CE.ACTIVE = 'Y' AND
+					CE.CAL_TYPE = 'user' AND
+					{$deletedCondition}
+					CE.PARENT_ID in (".implode(',', $eventIdList).")";
 
-				if ($checkDeleted)
+				$res = $DB->Query($strSql);
+				while($entry = $res->Fetch())
 				{
-					$query->where('DELETED', 'N');
-				}
-
-				if (Loader::includeModule('humanresources'))
-				{
-					$query->addSelect('USER.UF_DEPARTMENT', 'UF_DEPARTMENT');
-				}
-
-				$entries = $query->exec()->fetchAll();
-
-				foreach ($entries as $entry)
-				{
-					$entry['NAME'] = $entry['USER_NAME'];
-
 					$parentId = (int)$entry['PARENT_ID'];
 					$attendeeId = (int)$entry['USER_ID'];
 					if (!isset($attendees[$parentId]))
@@ -2068,7 +2018,11 @@ class CCalendarEvent
 						$entry["STATUS"] = "H";
 					}
 
-					$userDepartment = !empty($entry['UF_DEPARTMENT']) ? $entry['UF_DEPARTMENT'] : [];
+					$userDepartment =
+						empty($entry['UF_DEPARTMENT'])
+							? []
+							: unserialize($entry['UF_DEPARTMENT'], ['allowed_classes' => false])
+					;
 					CCalendar::SetUserDepartment($attendeeId, $userDepartment);
 
 					$entry['DISPLAY_NAME'] = CCalendar::GetUserName($entry);
@@ -2115,110 +2069,6 @@ class CCalendarEvent
 		return $attendeeIds;
 	}
 
-	private static function getBusSafeChildEventIndexForMeetingSync(int $parentId, array $attendeeIds): array
-	{
-		$parentId = (int)$parentId;
-		$attendeeIds = array_values(array_filter(
-			array_unique(array_map('intval', $attendeeIds)),
-			static fn($attendeeId) => $attendeeId > 0
-		));
-
-		if ($parentId <= 0 || empty($attendeeIds))
-		{
-			return [];
-		}
-
-		$childEventIndex = [];
-		$requestedAttendeeIds = array_fill_keys($attendeeIds, true);
-		$childEvents = Internals\EventTable::query()
-			->setSelect([
-				'USER_ID' => 'OWNER_ID',
-				'ID',
-				'PARENT_ID',
-				'CAL_TYPE',
-				'ACTIVE',
-				'DELETED',
-				'MEETING_STATUS',
-				'MEETING_HOST',
-			])
-			->where('PARENT_ID', $parentId)
-			->whereNot('ID', $parentId)
-			->setOrder(['ID' => 'ASC'])
-			->exec()
-		;
-
-		while ($entry = $childEvents->fetch())
-		{
-			if (
-				$entry['CAL_TYPE'] !== Dictionary::CALENDAR_TYPE['user']
-				|| $entry['ACTIVE'] !== 'Y'
-				|| $entry['DELETED'] !== 'N'
-			)
-			{
-				continue;
-			}
-
-			$attendeeId = (int)$entry['USER_ID'];
-			if (
-				$attendeeId <= 0
-				|| !isset($requestedAttendeeIds[$attendeeId])
-				|| isset($childEventIndex[$attendeeId])
-			)
-			{
-				continue;
-			}
-
-			$status = trim((string)$entry['MEETING_STATUS']);
-			if ($attendeeId === (int)$entry['MEETING_HOST'])
-			{
-				$status = 'H';
-			}
-
-			$childEventIndex[$attendeeId] = [
-				'USER_ID' => $attendeeId,
-				'EVENT_ID' => (int)$entry['ID'],
-				'STATUS' => $status,
-				'MEETING_STATUS' => $entry['MEETING_STATUS'],
-				'MEETING_HOST' => (int)$entry['MEETING_HOST'],
-			];
-		}
-
-		return $childEventIndex;
-	}
-
-	private static function mergeChildEventFallbackIntoCurrentAttendees(
-		array $currentAttendeesIndex,
-		array $childEventIndex,
-		array $attendeeIds
-	): array
-	{
-		foreach ($attendeeIds as $attendeeId)
-		{
-			$attendeeId = (int)$attendeeId;
-			if ($attendeeId <= 0)
-			{
-				continue;
-			}
-
-			if (!empty($currentAttendeesIndex[$attendeeId]) || empty($childEventIndex[$attendeeId]))
-			{
-				continue;
-			}
-
-			$currentAttendeesIndex[$attendeeId] = $childEventIndex[$attendeeId];
-		}
-
-		return $currentAttendeesIndex;
-	}
-
-	private static function shouldUseBusSafeChildEventFallback(
-		array $currentAttendeesIndex,
-		array $missingCurrentAttendeeIds
-	): bool
-	{
-		return empty($currentAttendeesIndex) && !empty($missingCurrentAttendeeIds);
-	}
-
 	public static function ApplyAccessRestrictions($event, $userId = null)
 	{
 		if (!$userId)
@@ -2263,7 +2113,7 @@ class CCalendarEvent
 		{
 			if ($private)
 			{
-				$event['NAME'] = self::getBusyMaskedName($event);
+				$event['NAME'] = '[' . Loc::getMessage('EC_ACCESSIBILITY_' . mb_strtoupper($event['ACCESSIBILITY'])) . ']';
 				$event['IS_ACCESSIBLE_TO_USER'] = false;
 
 				if (!$accessResult[ActionDictionary::ACTION_EVENT_VIEW_TIME])
@@ -2275,7 +2125,7 @@ class CCalendarEvent
 			{
 				if ($accessResult[ActionDictionary::ACTION_EVENT_VIEW_TIME])
 				{
-					$event['NAME'] = self::getBusyMaskedName($event);
+					$event['NAME'] = '[' . Loc::getMessage('EC_ACCESSIBILITY_' . mb_strtoupper($event['ACCESSIBILITY'])) . ']';
 					$event['IS_ACCESSIBLE_TO_USER'] = false;
 				}
 				else
@@ -2285,7 +2135,7 @@ class CCalendarEvent
 			}
 			else
 			{
-				$event['NAME'] .= ' ' . self::getBusyMaskedName($event);
+				$event['NAME'] .= ' [' . Loc::getMessage('EC_ACCESSIBILITY_' . mb_strtoupper($event['ACCESSIBILITY'])) . ']';
 			}
 
 			// Clear information about
@@ -2301,13 +2151,6 @@ class CCalendarEvent
 		}
 
 		return $event;
-	}
-
-	public static function getBusyMaskedName(array $event): string
-	{
-		$accessibility = mb_strtoupper((string)($event['ACCESSIBILITY'] ?? '')) ?: 'BUSY';
-
-		return '[' . Loc::getMessage('EC_ACCESSIBILITY_' . $accessibility) . ']';
 	}
 
 	public static function convertDateToCulture(string $str): string
@@ -2616,23 +2459,15 @@ class CCalendarEvent
 			$limitFromTSReal += $length - CCalendar::GetDayLen();
 		}
 
-		if ($limitFromTS < (int)$event['DATE_FROM_TS_UTC'])
+		if ($limitFromTS < $event['DATE_FROM_TS_UTC'])
 		{
-			$limitFromTS = (int)$event['DATE_FROM_TS_UTC'];
+			$limitFromTS = $event['DATE_FROM_TS_UTC'];
 		}
 
-		$eventDateToTsUtc = (int)$event['DATE_TO_TS_UTC'];
+		$eventDateToTsUtc = $event['DATE_TO_TS_UTC'];
 		if (isset($rrule['COUNT']))
 		{
 			$eventDateToTsUtc = self::calculateUntilForCountRRule($event);
-		}
-		else if (
-			$skipTime
-			&& isset($rrule['UNTIL_TS'])
-			&& $eventDateToTsUtc > (int)$rrule['UNTIL_TS']
-		)
-		{
-			$eventDateToTsUtc = (int)$rrule['UNTIL_TS'];
 		}
 
 		if ($limitToTS > $eventDateToTsUtc)
@@ -3368,11 +3203,7 @@ class CCalendarEvent
 			else if ($fieldKey === 'DATE_FROM')
 			{
 				if (
-					(
-						!empty($newFields[$fieldKey])
-						&& !empty($currentFields[$fieldKey])
-						&& $newFields[$fieldKey] !== $currentFields[$fieldKey]
-					)
+					$newFields[$fieldKey] !== $currentFields[$fieldKey]
 					|| ($newFields['TZ_FROM'] ?? null) !== ($currentFields['TZ_FROM'] ?? null)
 				)
 				{
@@ -3501,6 +3332,7 @@ class CCalendarEvent
 	 */
 	private static function CreateChildEvents($parentId, $arFields, &$params, $changeFields)
 	{
+		global $CACHE_MANAGER;
 		$parentId = (int)$parentId;
 		$isNewEvent = !isset($arFields['ID']) || $arFields['ID'] <= 0;
 		$chatId = (int) ($arFields['~MEETING']['CHAT_ID'] ?? null) ;
@@ -3540,39 +3372,17 @@ class CCalendarEvent
 			foreach ($curAttendees as $user)
 			{
 				$currentAttendeesIndex[$user['USER_ID']] = $user;
-				$curAttendeeId = (int)$user['USER_ID'];
-
-				$isUserCalendar = $arFields['CAL_TYPE'] === Dictionary::CALENDAR_TYPE['user'];
-				$isHost = $curAttendeeId === (int)$arFields['MEETING_HOST'];
-				$isOwner = $curAttendeeId === (int)$arFields['OWNER_ID'];
-
 				if (
-					(
-						!$isHost
-						|| (!$isOwner && $isUserCalendar)
-					)
+					(int)$user['USER_ID'] !== $arFields['MEETING_HOST']
 					&& (
-						!$isOwner
-						|| !$isUserCalendar
+						(int)$user['USER_ID'] !== (int)$arFields['OWNER_ID']
+						|| $arFields['CAL_TYPE'] !== 'user'
 					)
 				)
 				{
-					$deletedAttendees[$user['USER_ID']] = $curAttendeeId;
-					$involvedAttendees[] = $curAttendeeId;
+					$deletedAttendees[$user['USER_ID']] = (int)$user['USER_ID'];
+					$involvedAttendees[] = (int)$user['USER_ID'];
 				}
-			}
-
-			$missingCurrentAttendeeIds = array_filter(
-				array_unique(array_map('intval', $attendees)),
-				static fn($attendeeId) => $attendeeId > 0 && empty($currentAttendeesIndex[$attendeeId])
-			);
-			if (self::shouldUseBusSafeChildEventFallback($currentAttendeesIndex, $missingCurrentAttendeeIds))
-			{
-				$currentAttendeesIndex = self::mergeChildEventFallbackIntoCurrentAttendees(
-					$currentAttendeesIndex,
-					self::getBusSafeChildEventIndexForMeetingSync($parentId, $missingCurrentAttendeeIds),
-					$missingCurrentAttendeeIds,
-				);
 			}
 		}
 		$involvedAttendees = array_unique($involvedAttendees);
@@ -3602,7 +3412,7 @@ class CCalendarEvent
 					&& is_array($clonedParams['currentEvent']['ATTENDEE_LIST'])
 					&& self::isNewAttendee($clonedParams['currentEvent']['ATTENDEE_LIST'], $attendeeId)
 			;
-			self::clearCalendarUserCache($attendeeId);
+			$CACHE_MANAGER->ClearByTag('calendar_user_'.$attendeeId);
 
 			// Skip creation of child event if it's event inside his own user calendar
 			if (
@@ -3670,30 +3480,15 @@ class CCalendarEvent
 				{
 					$childParams['arFields']['ID'] = $currentAttendeesIndex[$attendeeId]['EVENT_ID'];
 
-					$resetStatus = false;
 					if (empty($arFields['~MEETING']['REINVITE']))
 					{
 						$childParams['arFields']['MEETING_STATUS'] = $currentAttendeesIndex[$attendeeId]['STATUS'];
 
 						$childParams['sendInvitations'] = $childParams['sendInvitations'] &&  $currentAttendeesIndex[$attendeeId]['STATUS'] !== 'Q';
 					}
-					elseif (
-						(int)$arFields['MEETING_HOST'] !== $attendeeId
-						&& ($currentAttendeesIndex[$attendeeId]['STATUS'] ?? null) === 'Y'
-					)
-					{
-						// Reinvite explicitly resets an already-accepted attendee back to pending before sending a new invite.
-						$resetStatus = true;
-					}
 
 					if ($attendeeStatuses[$attendeeId]['sendInvitations'])
 					{
-						$resetStatus = true;
-					}
-
-					if ($resetStatus)
-					{
-						$childParams['arFields']['MEETING_STATUS'] = 'Q';
 						$childParams['sendInvitations'] = true;
 					}
 
@@ -3935,7 +3730,7 @@ class CCalendarEvent
 					&& !$isPastEvent
 				)
 				{
-					self::clearCalendarUserCache($att["USER_ID"]);
+					$CACHE_MANAGER->ClearByTag('calendar_user_'.$att["USER_ID"]);
 					$fromTo = self::GetEventFromToForUser($arFields, $att["USER_ID"]);
 					CCalendarNotify::Send([
 						'mode' => 'cancel',
@@ -4060,6 +3855,8 @@ class CCalendarEvent
 
 	public static function UpdateParentEventExDate($recurrenceId, $exDate, $attendeeIds)
 	{
+		global $CACHE_MANAGER;
+
 		$event = Internals\EventTable::query()
 			->setSelect(['PARENT_ID', 'EXDATE'])
 			->where('PARENT_ID', $recurrenceId)
@@ -4083,7 +3880,7 @@ class CCalendarEvent
 		{
 			foreach ($attendeeIds as $id)
 			{
-				self::clearCalendarUserCache($id);
+				$CACHE_MANAGER->ClearByTag('calendar_user_' . $id);
 			}
 		}
 
@@ -4173,6 +3970,7 @@ class CCalendarEvent
 
 	public static function Delete($params)
 	{
+		global $CACHE_MANAGER;
 		$bCalDav = CCalendar::IsCalDAVEnabled();
 		$id = (int)$params['id'];
 		$sendNotification = ($params['sendNotification'] ?? null) !== false;
@@ -4302,7 +4100,7 @@ class CCalendarEvent
 
 				if ($entry['CAL_TYPE'] === 'user')
 				{
-					self::clearCalendarUserCache($entry['OWNER_ID']);
+					$CACHE_MANAGER->ClearByTag('calendar_user_'.$entry['OWNER_ID']);
 				}
 
 				if (!empty($entry['IS_MEETING']))
@@ -4318,8 +4116,7 @@ class CCalendarEvent
 
 					$involvedAttendees = [];
 
-					self::clearCalendarUserCache($userId);
-
+					$CACHE_MANAGER->ClearByTag('calendar_user_'.$userId);
 					$childEvents = self::GetList([
 						'arFilter' => [
 							"PARENT_ID" => $id,
@@ -4331,8 +4128,7 @@ class CCalendarEvent
 
 					foreach($childEvents as $chEvent)
 					{
-						self::clearCalendarUserCache($chEvent["OWNER_ID"]);
-
+						$CACHE_MANAGER->ClearByTag('calendar_user_'.$chEvent["OWNER_ID"]);
 						if (
 							$chEvent["MEETING_STATUS"] !== "N"
 							&& $sendNotification
@@ -4364,11 +4160,9 @@ class CCalendarEvent
 										'isSharing' => true,
 									]);
 								}
-								else if (
-									$chEvent['CAL_TYPE'] === Dictionary::CALENDAR_TYPE['user']
-									&& !empty($chEvent["OWNER_ID"])
-								)
+								else
 								{
+									// first problematic place
 									\CCalendarNotify::Send([
 										'mode' => 'cancel',
 										'name' => $chEvent['NAME'],
@@ -4569,14 +4363,6 @@ class CCalendarEvent
 			$event = self::GetById($params['parentId'], false);
 			$recurrenceId = $event['RECURRENCE_ID'] ?? $event['ID'];
 
-			// Snapshot related events BEFORE the split: SaveEventEx('next') rebinds detached
-			// exceptions to a new master (changes their RECURRENCE_ID), so a re-fetch by the
-			// original $recurrenceId after the split would miss them (Mantis #249047).
-			if ($reccurentMode === 'all' || $reccurentMode === 'next')
-			{
-				$recRelatedEvents = self::GetEventsByRecId($recurrenceId, false);
-			}
-
 			if ($reccurentMode !== 'all')
 			{
 				$res = CCalendar::SaveEventEx([
@@ -4609,6 +4395,8 @@ class CCalendarEvent
 
 			if ($reccurentMode === 'all' || $reccurentMode === 'next')
 			{
+				$recRelatedEvents = self::GetEventsByRecId($recurrenceId, false);
+
 				if ($reccurentMode === 'next')
 				{
 					$untilTimestamp = CCalendar::Timestamp($currentDateFrom);
@@ -4669,6 +4457,7 @@ class CCalendarEvent
 		}
 
 		CTimeZone::Disable();
+		global $CACHE_MANAGER;
 		$userId = $params['userId'] = (int)$params['userId'];
 		$status = mb_strtoupper($params['status']);
 		$doSendMail = $params['doSendMail'] ?? true;
@@ -4776,8 +4565,8 @@ class CCalendarEvent
 			}
 
 			$shouldNotifyExtranetInCollab = $status === 'Y'
+				&& $event['EVENT_TYPE'] === Dictionary::EVENT_TYPE['collab']
 				&& Util::isCollabUser($userId)
-				&& !empty($event['COLLAB_ID'])
 			;
 
 			if ($shouldNotifyExtranetInCollab)
@@ -5046,12 +4835,12 @@ class CCalendarEvent
 
 			CCalendar::UpdateCounter([$userId], [$eventId]);
 
-			self::clearCalendarUserCache($userId);
+			$CACHE_MANAGER->ClearByTag('calendar_user_' . $userId);
 
 			$createdBy = (int)$event['CREATED_BY'];
 			if ($createdBy !== $userId)
 			{
-				self::clearCalendarUserCache($createdBy);
+				$CACHE_MANAGER->ClearByTag('calendar_user_' . $createdBy);
 			}
 
 			if (($event['ACCESSIBILITY'] ?? '') === 'absent')
@@ -5381,7 +5170,7 @@ class CCalendarEvent
 				|| !$accessController->check(ActionDictionary::ACTION_EVENT_VIEW_TITLE, $eventModel)
 			)
 			{
-				$name = self::getBusyMaskedName($event);
+				$name = '[' . Loc::getMessage('EC_ACCESSIBILITY_' . mb_strtoupper($event['ACCESSIBILITY'])) . ']';
 			}
 
 			$accessibility[$event['OWNER_ID']][] = [
@@ -6117,6 +5906,8 @@ class CCalendarEvent
 
 	public static function ExcludeInstance($eventId, $excludeDate)
 	{
+		global $CACHE_MANAGER;
+
 		$userId = \CCalendar::getCurUserId();
 		$eventId = (int)$eventId;
 		$excludeDateTs = CCalendar::Timestamp($excludeDate);
@@ -6164,7 +5955,7 @@ class CCalendarEvent
 							$excludeDate = CCalendar::Date(CCalendar::DateWithNewTime(CCalendar::Timestamp($event['DATE_FROM']), $excludeDateTs));
 						}
 
-						self::clearCalendarUserCache($attendee["id"]);
+						$CACHE_MANAGER->ClearByTag('calendar_user_'.$attendee["id"]);
 
 						$meetingHost = $event['MEETING']['MEETING_CREATOR'] ?? $event['MEETING_HOST'];
 						CCalendarNotify::Send([
@@ -6345,15 +6136,12 @@ class CCalendarEvent
 					{
 						$attendeesCodes = $entry['ATTENDEES_CODES'];
 					}
-					if (Loader::includeModule('socialnetwork'))
-					{
-						$content .= ' ' . static::prepareToken(
-							implode(
-								' ',
-								Bitrix\Socialnetwork\Item\LogIndex::getEntitiesName($attendeesCodes)
-							)
-						);
-					}
+					$content .= ' ' . static::prepareToken(
+						implode(
+							' ',
+							Bitrix\Socialnetwork\Item\LogIndex::getEntitiesName($attendeesCodes)
+						)
+					);
 				}
 			}
 			else
@@ -6457,10 +6245,8 @@ class CCalendarEvent
 		$params['timezoneOffset'] = ($params['timezoneOffset'] ?? null);
 		$params['userId'] = ($params['userId'] ?? null);
 
-		$timezoneOffset = (int)$params['timezoneOffset'];
-		$fromTs = self::getEventTimeStampForOrmFilter((string)$params['eventDate'], $timezoneOffset);
+		$fromTs = \CCalendar::Timestamp($params['eventDate'], true, false) - $params['timezoneOffset'];
 		$userDateFrom = \CCalendar::Date($fromTs);
-		$eventDate = \CCalendar::Date($fromTs + $timezoneOffset, false);
 
 		$defaultParams = [
 			'parseRecursion' => true,
@@ -6483,26 +6269,26 @@ class CCalendarEvent
 		]);
 
 		if (
-			$eventDate
+			$params['eventDate']
 			&& isset($entry[0])
 			&& is_array($entry[0])
 			&& $entry[0]['RRULE']
 			&& $entry[0]['EXDATE']
-			&& in_array($eventDate, self::GetExDate($entry[0]['EXDATE']))
+			&& in_array($params['eventDate'], self::GetExDate($entry[0]['EXDATE']))
 		)
 		{
 			$entry = self::GetList([
                 'arFilter' => [
                     "RECURRENCE_ID" => $entryId,
                     "DELETED" => "N",
-                    "FROM_LIMIT" => $userDateFrom,
-                    "TO_LIMIT" => $userDateFrom,
+                    "FROM_LIMIT" => $params['eventDate'],
+                    "TO_LIMIT" => $params['eventDate'],
                 ],
 				...$defaultParams,
             ]);
 		}
 
-		if (!$entry || !is_array($entry[0]) || !isset($entry[0]['ID']))
+		if (!$entry || !is_array($entry[0]))
 		{
 			$entry = self::GetList([
 				'arFilter' => [
@@ -6519,7 +6305,7 @@ class CCalendarEvent
 		}
 
 		// Here we can get events with wrong RRULE ('parseRecursion' => false)
-		if (!$entry || !is_array($entry[0]) || !isset($entry[0]['ID']))
+		if (!$entry || !is_array($entry[0]))
 		{
 			$entry = self::GetList([
 				'arFilter' => [
@@ -6534,11 +6320,6 @@ class CCalendarEvent
 			]);
 		}
 
-		if (!isset($entry[0]['ID']))
-		{
-			$entry = [];
-		}
-
 		if ($entry && is_array($entry[0]))
 		{
 			$entry = $entry[0];
@@ -6547,14 +6328,11 @@ class CCalendarEvent
 				$parentEntry = false;
 				$parentId = (int)$entry['PARENT_ID'];
 
-				$parentFromTs = self::getEventTimeStampForOrmFilter($entry['DATE_FROM'], $timezoneOffset);
-				$dateForParent = \CCalendar::Date($parentFromTs);
-
 				$parentEntryList = self::GetList([
 					'arFilter' => [
 						'ID' => $parentId,
-						'FROM_LIMIT' => $dateForParent,
-						'TO_LIMIT' => $dateForParent,
+						'FROM_LIMIT' => $userDateFrom,
+						'TO_LIMIT' => $userDateFrom,
 						'DELETED' => false,
 					],
 					...$defaultParams,
@@ -6852,29 +6630,15 @@ class CCalendarEvent
 	{
 		$userIndex = [];
 
-		$select = [
-			'ID',
-			'EXTERNAL_AUTH_ID',
-			'NAME',
-			'LAST_NAME',
-			'SECOND_NAME',
-			'LOGIN',
-			'EMAIL',
-			'TITLE',
-		];
-
-		if (Loader::includeModule('humanresources'))
-		{
-			$select[] = 'UF_DEPARTMENT';
-		}
-
 		// Here we collecting information about EXTERNAL_AUTH_ID to
 		// know if some of the users are external
 		$orm = UserTable::getList([
 			'filter' => [
 				'=ID' => $involvedAttendees, '=ACTIVE' => 'Y',
+			], 'select' => [
+				'ID', 'EXTERNAL_AUTH_ID', 'NAME', 'LAST_NAME', 'SECOND_NAME', 'LOGIN', 'EMAIL', 'TITLE',
+				'UF_DEPARTMENT',
 			],
-			'select' => $select,
 		]);
 
 		while ($user = $orm->fetch())
@@ -6922,28 +6686,22 @@ class CCalendarEvent
 			return $userIndex[$organizerId];
 		}
 
-		$select = [
-			'ID',
-			'EXTERNAL_AUTH_ID',
-			'NAME',
-			'LAST_NAME',
-			'SECOND_NAME',
-			'LOGIN',
-			'EMAIL',
-			'TITLE',
-		];
-
-		if (Loader::includeModule('humanresources'))
-		{
-			$select[] = 'UF_DEPARTMENT';
-		}
-
 		$userOrm = UserTable::getList([
 			'filter' => [
 				'=ID' => $organizerId,
 				'=ACTIVE' => 'Y',
 			],
-			'select' => $select,
+			'select' => [
+				'ID',
+				'EXTERNAL_AUTH_ID',
+				'NAME',
+				'LAST_NAME',
+				'SECOND_NAME',
+				'LOGIN',
+				'EMAIL',
+				'TITLE',
+				'UF_DEPARTMENT',
+			],
 		]);
 
 		if ($user = $userOrm->fetch())
@@ -7228,7 +6986,7 @@ class CCalendarEvent
 			$untilTs = CCalendar::Timestamp($arFields['RRULE']['UNTIL'] ?? null, false, false);
 			if (isset($arFields['RRULE']['COUNT']))
 			{
-				$arFields['RRULE']['COUNT'] = self::limitRRuleCount($arFields['RRULE']['COUNT']);
+				$arFields['RRULE']['COUNT'] = (int)$arFields['RRULE']['COUNT'];
 			}
 
 			if (!$untilTs)
@@ -7298,30 +7056,9 @@ class CCalendarEvent
 
 	protected static function calculateUntilForCountRRule(array $arFields, int $offsetTs = 0): int
 	{
-		$timezone = self::getRRuleCalculationTimezone($arFields);
-		if ($timezone === null)
-		{
-			return self::calculateUntilForCountRRuleInCurrentTimezone($arFields, $offsetTs);
-		}
-
-		$previousTimezone = date_default_timezone_get();
-		date_default_timezone_set($timezone);
-
-		try
-		{
-			return self::calculateUntilForCountRRuleInCurrentTimezone($arFields, $offsetTs);
-		}
-		finally
-		{
-			date_default_timezone_set($previousTimezone);
-		}
-	}
-
-	private static function calculateUntilForCountRRuleInCurrentTimezone(array $arFields, int $offsetTs = 0): int
-	{
 		$rrule = self::ParseRRULE($arFields['RRULE']);
 		$interval = (int)$rrule['INTERVAL'];
-		$count = self::limitRRuleCount($rrule['COUNT']);
+		$count = (int)$rrule['COUNT'];
 
 		$fromTS = CCalendar::Timestamp($arFields['DATE_FROM']) + $offsetTs;
 		$toTS = CCalendar::Timestamp($arFields['DATE_TO']) + $offsetTs;
@@ -7347,102 +7084,33 @@ class CCalendarEvent
 		}
 		if ($rrule['FREQ'] === 'WEEKLY')
 		{
-			$byDay = CCalendar::normalizeRRuleByDay($rrule['BYDAY'] ?? null);
+			$byDay = $rrule['BYDAY'];
 
-			if (empty($byDay) || $count <= 0)
+			if (!is_array($byDay))
+			{
+				$days = [];
+				$weekDays = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+				foreach (explode(',', $byDay) as $day)
+				{
+					if (in_array($day, $weekDays, true))
+					{
+						$days[] = $day;
+					}
+				}
+
+				$byDay = $days;
+			}
+
+			if (empty($byDay))
 			{
 				return 0;
 			}
 
-			$interval = max(1, $interval);
-			$startWeekTimestamp = mktime(
-				0,
-				0,
-				0,
-				(int)date('m', $fromTS),
-				(int)date('d', $fromTS) - (((int)date('w', $fromTS) + 6) % 7),
-				(int)date('Y', $fromTS)
-			);
-			$weekIndex = 0;
-			$realCount = 0;
-			$lastOccurrenceTimestamp = $fromTS;
-
-			while ($realCount < $count)
-			{
-				$weekTimestamp = mktime(
-					0,
-					0,
-					0,
-					(int)date('m', $startWeekTimestamp),
-					(int)date('d', $startWeekTimestamp) + $weekIndex * 7,
-					(int)date('Y', $startWeekTimestamp)
-				);
-
-				for ($dayOffset = 0; $dayOffset < 7; $dayOffset++)
-				{
-					$weekDay = CCalendar::WeekDayByInd($dayOffset, false);
-					if (!$weekDay || !isset($byDay[$weekDay]))
-					{
-						continue;
-					}
-
-					$candidateTimestamp = mktime(
-						(int)date('H', $fromTS),
-						(int)date('i', $fromTS),
-						(int)date('s', $fromTS),
-						(int)date('m', $weekTimestamp),
-						(int)date('d', $weekTimestamp) + $dayOffset,
-						(int)date('Y', $weekTimestamp)
-					);
-
-					if ($candidateTimestamp < $fromTS)
-					{
-						continue;
-					}
-
-					$realCount++;
-					$lastOccurrenceTimestamp = $candidateTimestamp;
-
-					if ($realCount >= $count)
-					{
-						break;
-					}
-				}
-
-				$weekIndex += $interval;
-			}
-
-			return $lastOccurrenceTimestamp + $length;
+			return mktime($h, $min, $length, $m, $d + round(($count - 1) / count($byDay) * 7 * $interval), $y);
 		}
 
 		return 0;
-	}
-
-	private static function getRRuleCalculationTimezone(array $arFields): ?string
-	{
-		$timezone = $arFields['TZ_FROM'] ?? $arFields['TZ_TO'] ?? null;
-		if (!is_string($timezone) || $timezone === '')
-		{
-			return null;
-		}
-
-		try
-		{
-			new DateTimeZone($timezone);
-		}
-		catch(Exception)
-		{
-			return null;
-		}
-
-		return $timezone;
-	}
-
-	private static function limitRRuleCount($count): int
-	{
-		$count = (int)$count;
-
-		return $count > self::MAX_RRULE_COUNT ? self::MAX_RRULE_COUNT : $count;
 	}
 
 	/**
@@ -7629,21 +7297,22 @@ class CCalendarEvent
 		return $openEventSection;
 	}
 
-	/**
-	 * Collects parent → owner mapping for child events whose parent lives in a
-	 * group calendar. The mapping is keyed by parent event ID and the value is
-	 * the parent's OWNER_ID (group id).
-	 *
-	 * No EVENT_TYPE pre-filter: under the HAS_COLLABERS-driven model, "is this
-	 * a collab project event" is decided downstream by reading HAS_COLLABERS
-	 * for the effective group id, not by a stored EVENT_TYPE marker.
-	 */
 	private static function getParentCollabConnections(array $eventList): array
 	{
 		$parentIds = [];
 		foreach ($eventList as $event)
 		{
-			if ((int)$event['ID'] === (int)$event['PARENT_ID'])
+			$collabEventTypes = [
+				Dictionary::EVENT_TYPE['collab'],
+				Dictionary::EVENT_TYPE['shared_collab'],
+			];
+
+			$isCollabEvent = (
+				!empty($event['EVENT_TYPE'])
+				&& in_array($event['EVENT_TYPE'], $collabEventTypes, true)
+			);
+
+			if (!$isCollabEvent || $event['ID'] === $event['PARENT_ID'])
 			{
 				continue;
 			}
@@ -7684,121 +7353,32 @@ class CCalendarEvent
 		return $cachedCollabIdsByParent + $nonCachedCollabIdsByParent;
 	}
 
-	/**
-	 * Returns map of HAS_COLLABERS for every group that could host events from
-	 * the given list (own OWNER_IDs of group-cal base events + ownerIds picked
-	 * up via parent connections for child events).
-	 *
-	 * Single batch query on b_sonet_collab_option.
-	 *
-	 * @return array<int, bool>
-	 */
-	private static function getHasCollabersMapForEvents(array $eventList, array $parentCollabConnections): array
+	private static function getCollabIdByEvent(array $event, array $parentCollabConnections): ?int
 	{
-		$groupIds = [];
-
-		foreach ($eventList as $event)
-		{
-			$id = (int)($event['ID'] ?? 0);
-			$parentId = (int)($event['PARENT_ID'] ?? 0);
-
-			if ($id !== $parentId && isset($parentCollabConnections[$parentId]))
-			{
-				$groupIds[(int)$parentCollabConnections[$parentId]] = true;
-			}
-			elseif (($event['CAL_TYPE'] ?? null) === Dictionary::CALENDAR_TYPE['group'])
-			{
-				$ownerId = (int)($event['OWNER_ID'] ?? 0);
-				if ($ownerId > 0)
-				{
-					$groupIds[$ownerId] = true;
-				}
-			}
-		}
-
-		if (empty($groupIds))
-		{
-			return [];
-		}
-
-		return ServiceLocator::getInstance()
-			->get(CollabService::class)
-			->getHasCollabersMap(array_keys($groupIds))
-		;
-	}
-
-	/**
-	 * Resolves COLLAB_ID for a single event row.
-	 *
-	 * A COLLAB_ID is returned only when the effective group actually has external
-	 * users (HAS_COLLABERS='Y'). Stored EVENT_TYPE is not consulted — this lets
-	 * legacy '#collab#' rows degrade gracefully and treats '#shared_collab#'
-	 * symmetrically: in external calendars its highlight semantic is identical to
-	 * regular collab events, so the same HAS_COLLABERS gate applies. The
-	 * "no-highlight inside the source group's own calendar" rule for
-	 * '#shared_collab#' is enforced on the JS side via view context.
-	 */
-	private static function getCollabIdByEvent(
-		array $event,
-		array $parentCollabConnections,
-		array $hasCollabersMap,
-	): ?int
-	{
-		$parentId = (int)$event['PARENT_ID'];
-		$groupId = null;
-
-		if ((int)$event['ID'] !== $parentId && !empty($parentCollabConnections[$parentId]))
-		{
-			$groupId = (int)$parentCollabConnections[$parentId];
-		}
-		elseif (($event['CAL_TYPE'] ?? null) === Dictionary::CALENDAR_TYPE['group'])
-		{
-			$groupId = (int)$event['OWNER_ID'];
-		}
-
-		if ($groupId === null || $groupId <= 0)
+		if (
+			!($event['EVENT_TYPE'] ?? null)
+			|| !in_array(
+				$event['EVENT_TYPE'],
+				[Dictionary::EVENT_TYPE['collab'], Dictionary::EVENT_TYPE['shared_collab']],
+				true
+			)
+		)
 		{
 			return null;
 		}
 
-		return !empty($hasCollabersMap[$groupId]) ? $groupId : null;
-	}
-
-	/**
-	 * Builds COLLAB_ID for a freshly persisted event, used in pull/EditEvent
-	 * payloads. Mirrors {@see self::getCollabIdByEvent}:
-	 *   - for a child event (ID != PARENT_ID) the group id is resolved via the
-	 *     parent (whether the event itself lives in a user, group or any other
-	 *     calendar);
-	 *   - for a base event in a group calendar the OWNER_ID is the group id.
-	 * Both paths gate on HAS_COLLABERS of the effective group. EVENT_TYPE is no
-	 * longer consulted — '#shared_collab#' falls into the same branches because
-	 * its structure (base in group, child in user) overlaps with the rules above.
-	 */
-	private static function resolvePullCollabId(array $entryFields): int
-	{
-		$id = (int)($entryFields['ID'] ?? 0);
-		$parentId = (int)($entryFields['PARENT_ID'] ?? 0);
-		$groupId = 0;
-
-		if ($parentId > 0 && $id !== $parentId)
+		$collabId = null;
+		$parentId = (int)$event['PARENT_ID'];
+		if ((int)$event['ID'] !== $parentId && !empty($parentCollabConnections[$parentId]))
 		{
-			$groupId = self::getCollabIdByParentId($parentId);
+			$collabId = $parentCollabConnections[$parentId];
+		}
+		else if ($event['CAL_TYPE'] === Dictionary::CALENDAR_TYPE['group'])
+		{
+			$collabId = (int)$event['OWNER_ID'];
 		}
 
-		if ($groupId <= 0 && ($entryFields['CAL_TYPE'] ?? null) === Dictionary::CALENDAR_TYPE['group'])
-		{
-			$groupId = (int)($entryFields['OWNER_ID'] ?? 0);
-		}
-
-		if ($groupId <= 0)
-		{
-			return 0;
-		}
-
-		$hasCollabers = ServiceLocator::getInstance()->get(CollabService::class)->hasCollabers($groupId);
-
-		return $hasCollabers ? $groupId : 0;
+		return $collabId;
 	}
 
 	/**
@@ -7892,7 +7472,8 @@ class CCalendarEvent
 				$meetingStatus = 'Y';
 			}
 			elseif (
-				!empty($params['currentEvent']['ATTENDEE_LIST'])
+				!empty($params['saveAttendeesStatus'])
+				&& !empty($params['currentEvent']['ATTENDEE_LIST'])
 				&& is_array($params['currentEvent']['ATTENDEE_LIST'])
 			)
 			{
@@ -7951,31 +7532,5 @@ class CCalendarEvent
 		}
 
 		return $result;
-	}
-
-	private static function clearCalendarUserCache(mixed $userId = null): void
-	{
-		global $CACHE_MANAGER;
-
-		if (!empty($userId))
-		{
-			$CACHE_MANAGER->ClearByTag('calendar_user_' . $userId);
-		}
-	}
-
-	private static function getEventTimeStampForOrmFilter(string $eventDate, int $timezoneOffset)
-	{
-		$timestamp = $eventDate
-			? \CCalendar::Timestamp($eventDate, true, false) - $timezoneOffset
-			: 0
-		;
-
-		// event date is 1970.01.01 or not got
-		if ($timestamp < 86401)
-		{
-			$timestamp = 0;
-		}
-
-		return $timestamp;
 	}
 }

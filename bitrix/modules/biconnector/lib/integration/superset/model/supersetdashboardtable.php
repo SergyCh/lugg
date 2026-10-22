@@ -92,8 +92,7 @@ final class SupersetDashboardTable extends DataManager
 	{
 		return [
 			(new Fields\IntegerField('ID'))
-				->configurePrimary()
-				->configureAutocomplete(),
+				->configurePrimary(),
 			(new Fields\IntegerField('EXTERNAL_ID')),
 
 			(new Fields\EnumField('STATUS'))

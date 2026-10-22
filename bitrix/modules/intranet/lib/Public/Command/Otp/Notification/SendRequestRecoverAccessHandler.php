@@ -6,8 +6,8 @@ namespace Bitrix\Intranet\Public\Command\Otp\Notification;
 
 use Bitrix\Intranet\Internal\Integration\Im\Notification\Message;
 use Bitrix\Intranet\Internal\Integration\Im\Notification\NotifySender;
+use Bitrix\Intranet\Internal\Integration\Security\PersonalOtp;
 use Bitrix\Intranet\Internal\Integration\Ui\Helpdesk\ArticleLinkProvider;
-use Bitrix\Intranet\Internal\Service\Otp\RecoverAccessRequestService;
 use Bitrix\Intranet\Service\UserService;
 use Bitrix\Main\ArgumentOutOfRangeException;
 use Bitrix\Main\ArgumentTypeException;
@@ -28,22 +28,23 @@ class SendRequestRecoverAccessHandler
 	public function __invoke(SendRequestRecoverAccessCommand $command): Result
 	{
 		$result = new Result();
+		$personalOtp = (new PersonalOtp($command->user));
 		$userService = new UserService();
-		$recoverAccessRequestService = new RecoverAccessRequestService(userService: $userService);
 
-		if (!$recoverAccessRequestService->canSend($command->user))
+		if (!$personalOtp->canSendRequestRecoverAccess() || !NotifySender::isAvailable())
 		{
 			return $result->addError(new Error('Cannot send request to recover access'));
 		}
 
 		$user = $command->user;
-		$adminIds = $recoverAccessRequestService->getAdminIdsToNotify($user);
+		$adminIds = $userService->getAdminUserIds();
 
 		if (empty($adminIds))
 		{
 			return $result->addError(new Error('No administrators found to notify'));
 		}
 
+		$adminIds = array_filter($adminIds, static fn($adminId) => $adminId !== $user->getId());
 		$articleLink = (new ArticleLinkProvider())->getByCode('26676294');
 		$subject = static fn (?string $languageId = null) => Loc::getMessage('INTRANET_COMMAND_OTP_NOTIFICATION_SEND_REQUEST_RECOVER_ACCESS_SUBJECT', null, $languageId);
 		$userDetailLink = $userService->getDetailUrl($user->getId());
@@ -74,7 +75,7 @@ class SendRequestRecoverAccessHandler
 			$notifySender->send($message);
 		}
 
-		$recoverAccessRequestService->markSent($user);
+		$personalOtp->markRequestRecoverAccessSent();
 
 		return $result;
 	}

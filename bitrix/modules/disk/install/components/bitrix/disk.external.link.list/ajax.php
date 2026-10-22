@@ -1,9 +1,7 @@
 <?php
 use Bitrix\Disk\ExternalLink;
 use Bitrix\Disk\File;
-use Bitrix\Disk\Internal\Service\ExternalLink\ExternalLinkAccessService;
 use Bitrix\Disk\Internals\Error\Error;
-use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Localization\Loc;
 
 define('STOP_STATISTICS', true);
@@ -29,15 +27,6 @@ Loc::loadMessages(__FILE__);
 class DiskExternalLinkListAjaxController extends \Bitrix\Disk\Internals\Controller
 {
 	const ERROR_COULD_NOT_FIND_OBJECT = 'DISK_ELLAC_22001';
-
-	protected ExternalLinkAccessService $externalLinkAccessService;
-
-	public function __construct()
-	{
-		parent::__construct();
-
-		$this->externalLinkAccessService = ServiceLocator::getInstance()->get(ExternalLinkAccessService::class);
-	}
 
 	protected function listActions()
 	{
@@ -68,11 +57,11 @@ class DiskExternalLinkListAjaxController extends \Bitrix\Disk\Internals\Controll
 		{
 			$this->sendJsonAccessDeniedResponse();
 		}
-		// the link belongs to the real object, a shortcut has none of its own
-		$extLinks = ExternalLink::getModelList(array(
+		$extLinks = $file->getExternalLinks(array(
 			'filter' => array(
 				'ID' => (int)$this->request->getPost('externalId'),
-				'OBJECT_ID' => $file->getRealObjectId(),
+				'OBJECT_ID' => $file->getId(),
+				'CREATED_BY' => $this->getUser()->getId(),
 				'TYPE' => \Bitrix\Disk\Internals\ExternalLinkTable::TYPE_MANUAL,
 				'IS_EXPIRED' => false,
 			),
@@ -87,11 +76,6 @@ class DiskExternalLinkListAjaxController extends \Bitrix\Disk\Internals\Controll
 		/** @var File $file */
 		/** @var ExternalLink $extLink */
 		list($file, $extLink) = $this->getFileAndExternalLink();
-		if($extLink && !$this->externalLinkAccessService->canManageExternalLink($file))
-		{
-			$this->sendJsonAccessDeniedResponse();
-		}
-
 		if(!$extLink || $extLink->delete())
 		{
 			$this->sendJsonSuccessResponse();

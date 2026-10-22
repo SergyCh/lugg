@@ -31,13 +31,6 @@ class Callback extends Controller
 		$responseBody = $context->getRequest()->getJsonList();
 		$status = $responseBody->get('status');
 
-		if (!SupersetInitializer::isActivationCallbackApplicable())
-		{
-			$this->logSkippedActivationCallback(is_string($status) ? $status : 'success');
-
-			return;
-		}
-
 		if (isset($status) && $status === 'error')
 		{
 			$errorMsg = $responseBody->get('error') ?? 'Unknown server error';
@@ -47,17 +40,10 @@ class Callback extends Controller
 			return;
 		}
 
-		SupersetInitializer::enableSuperset($responseBody->get('superset_address') ?? '');
-	}
-
-	private function logSkippedActivationCallback(string $callbackStatus): void
-	{
-		SupersetInitializerLogger::logInfo('Superset activation callback skipped', [
-			'callback_status' => $callbackStatus,
-			'current_status' => SupersetInitializer::getSupersetStatus(),
-			'rebind_required' => SupersetInitializer::isRebindRequired() ? 'Y' : 'N',
-			'pending_delete' => SupersetInitializer::isSupersetPendingDelete() ? 'Y' : 'N',
-		]);
+		if (SupersetInitializer::getSupersetStatus() === SupersetInitializer::SUPERSET_STATUS_LOAD)
+		{
+			SupersetInitializer::enableSuperset($responseBody->get('superset_address') ?? '');
+		}
 	}
 
 	public function freezeAction(): void
@@ -99,7 +85,7 @@ class Callback extends Controller
 		$status = $responseBody?->get('status');
 		if ($status === 'error')
 		{
-			$errorMessage = $responseBody?->get('error') ?? 'Unknown server error during deleting superset instance';
+			$errorMessage = $responseBody->get('error') ?? 'Unknown server error during deleting superset instance';
 			SupersetInitializerLogger::logErrors([new Error($errorMessage)]);
 
 			if (Option::get('biconnector', SupersetInitializer::ERROR_DELETE_INSTANCE_OPTION, 'N') === 'N')

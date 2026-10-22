@@ -6,7 +6,6 @@ $MESS["BI_GROUP_EMPTY_TITLE"] = "Топта әлі есептер жоқ";
 $MESS["BI_GROUP_NAME_NEW"] = "Жаңа топ";
 $MESS["BI_GROUP_SAVE"] = "Сақтау";
 $MESS["BI_GROUP_SAVE_CANCEL_MSGVER_1"] = "Болдырмау";
-$MESS["BI_GROUP_SAVE_ERROR"] = "Топты сақтау мүмкін болмады. Қайталап көріңіз";
 $MESS["BI_GROUP_SAVE_WARN_DONT_SHOW"] = "Енді көрсетпеңіз";
 $MESS["BI_GROUP_SAVE_WARN_NO"] = "Болдырмау";
 $MESS["BI_GROUP_SAVE_WARN_TEXT_MSGVER_1"] = "Егер сіз оны топтан жойсаңыз, есепке қол жетімділікті жоғалтасыз";

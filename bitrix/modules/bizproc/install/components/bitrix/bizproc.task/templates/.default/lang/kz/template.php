@@ -1,7 +1,4 @@
 <?php
-$MESS["BPATL_A11Y_PROCESS_FACES_LABEL"] = "Процесс қатысушылары";
-$MESS["BPATL_A11Y_STARTER_AVATAR"] = "Процестің бастамашысы";
-$MESS["BPATL_A11Y_TASK_ACTIONS"] = "Тапсырма бойынша әрекеттер";
 $MESS["BPATL_COMMENTS"] = "Пікірлер";
 $MESS["BPATL_DOC_HISTORY"] = "Құжаттың өзгеру тарихы";
 $MESS["BPATL_SUCCESS"] = "Тапсырма орындалды.";

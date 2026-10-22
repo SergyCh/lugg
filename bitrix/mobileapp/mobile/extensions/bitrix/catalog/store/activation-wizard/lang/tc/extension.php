@@ -1,0 +1,3 @@
+<?php
+$MESS["ACTIVATION_WIZARD_BACKDROP_HINT_TEXT"] = "請繼續使用完整版以啟用庫存管理。";
+$MESS["ACTIVATION_WIZARD_BACKDROP_TITLE"] = "啟用庫存管理";

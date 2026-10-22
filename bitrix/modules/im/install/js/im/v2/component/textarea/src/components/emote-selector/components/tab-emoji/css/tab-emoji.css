@@ -8,7 +8,7 @@
 	box-sizing: border-box;
 	height: 440px;
 	overflow-y: auto;
-	padding: 10px 10px calc(10px + var(--im-emote-popup__footer_height));
+	padding: 10px;
 }
 
 .bx-im-emoji-content__box_category {

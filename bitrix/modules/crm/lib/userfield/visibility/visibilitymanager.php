@@ -60,11 +60,7 @@ class VisibilityManager
 	 * @param array|null $userAccessCodes
 	 * @return array
 	 */
-	public static function getNotAccessibleFields(
-		int $entityTypeId,
-		?array $userAccessCodes = null,
-		?int $userId = null,
-	): array
+	public static function getNotAccessibleFields(int $entityTypeId, ?array $userAccessCodes = null): array
 	{
 		if (
 			$userAccessCodes !== null
@@ -76,7 +72,7 @@ class VisibilityManager
 
 		if (
 			$userAccessCodes === null
-			&& Container::getInstance()->getUserPermissions($userId)->isAdmin()
+			&& Container::getInstance()->getUserPermissions()->isAdmin()
 		)
 		{
 			return [];
@@ -88,7 +84,7 @@ class VisibilityManager
 			return [];
 		}
 
-		$userAccessCodes = $userAccessCodes ?? static::getUserAccessCodes($userId);
+		$userAccessCodes = $userAccessCodes ?? static::getUserAccessCodes();
 
 		$excludedFields = [];
 		foreach ($userFieldAccessCodes as $name => $item)

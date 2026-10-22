@@ -5,8 +5,6 @@ namespace Bitrix\Crm\Service\Display\Field;
 
 
 use Bitrix\Crm\Service\Display\Options;
-use Bitrix\UI\Public\System\Label\Label;
-use Bitrix\UI\Public\System\Label\Style;
 
 class StatusField extends StringField
 {
@@ -33,15 +31,9 @@ class StatusField extends StringField
 			return '';
 		}
 
-		return Label::create([
-			'value' => $text,
-			'style' => $this->getLabelStyleByPostfix((string)($valueConfig['cssPostfix'] ?? '')),
-			'title' => $text,
-		])->render();
-	}
+		$cssPrefix = $this->getDisplayParam('cssPrefix', '');
+		$classes = $cssPrefix . ' ' . $cssPrefix . '-' . $valueConfig['cssPostfix'];
 
-	protected function getLabelStyleByPostfix(string $postfix): Style
-	{
-		return Style::TINTED_NO_ACCENT;
+		return '<div class="' . $classes .'">' . $text . '</div>';
 	}
 }

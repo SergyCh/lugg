@@ -1,45 +1,178 @@
-# =============================================
-# Файл .gitignore для проекта на 1С-Битрикс
-# =============================================
+# ==============================================
+# Системные файлы и папки, файлы хостингов и ОС
+# ==============================================
+/error/
+/stats/
+/cgi-bin/
+/awstats/
+/webstat/
+/tmp/
+/.osp/
+.DS_Store
+.DS_Store?
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+.Spotlight-V100
+desktop.ini
+.htaccess
+.htpasswd
+.htsecure
+.htaccess.restore
+.htsecure.restore
+._*
 
-# --- Ядро Битрикс ---
-# Сначала разрешаем Git заходить в папки (важно: /* вместо /*)
-/bitrix/*
-!/bitrix/php_interface/
-
-
-# Теперь исключаем стандартные модули/компоненты/гаджеты
-
-
-# --- Конфигурационные файлы с паролями ---
-/bitrix/php_interface/dbconn.php
-/bitrix/.settings.php
-/bitrix/php_interface/after_connect_d7.php
-
-# --- Кеш ---
-/bitrix/cache/
-/bitrix/managed_cache/
-/bitrix/stack_cache/
-/bitrix/html_pages/
-/bitrix/tmp/
-/bitrix/updates/
-
-# --- Бэкапы и логи ---
-/bitrix/backup/
-*.log
-*.sql
-*.gz
-*.tar
-*.tgz
-
-# --- Загруженные файлы ---
-/upload/
-
-# --- Системные и IDE ---
-.idea/
-.vscode/
+# ==============================================
+# Файлы редакторов и IDE
+# ==============================================
+/.idea/
+/.vscode/
 *.swp
+*.swo
 *~
+*.bak
+*.tmp
+*.csv
 
-# --- Локальные настройки ---
+# ==============================================
+# Битрикс - Системные папки и кэш
+# ==============================================
+/bitrix/cache/*
+/bitrix/managed_cache/*
+/bitrix/stack_cache/*
+/bitrix/tmp/*
+/bitrix/backup/*
+/bitrix/otp/*
+/bitrix/updates/*
+/bitrix/wizards/*
+/bitrix/catalog_export/*
+/bitrix/fonts/*
+/bitrix/legal/*
+/bitrix/sounds/*
+/bitrix/html_pages/*
+
+# ==============================================
+# Битрикс - Логи и временные данные
+# ==============================================
+/bitrix/.settings.php
+/bitrix/.settings_extra.php
+/bitrix/license_key.php
+/bitrix/php_interface/dbconn.php
+/urlrewrite.php
+*.log
+*.trace
+/bitrix/modules/nan.cookies/log/consent_log.csv
+# ==============================================
+# Локальная разработка и настройки
+# ==============================================
 /local/php_interface/dbconn.php
+/local/config/
+/local/env/
+/local/dev/
+.env
+.env.local
+.env.prod
+
+# ==============================================
+# Загружаемые файлы пользователей
+# ==============================================
+/upload/*
+!/upload/index.php
+
+# ==============================================
+# Текстовые файлы, кроме robots.txt
+# ==============================================
+*.xml
+*.txt
+*.log
+*.css.map
+*.bak
+!/robots.txt
+
+# ==============================================
+# Архивы и бинарные файлы
+# ==============================================
+*.zip
+*.tar
+*.gz
+*.rar
+*.7z
+*.iso
+*.dmg
+*.img
+*.tar*
+*.enc
+*.enc*
+*.gz*
+*.tgz
+*.tgz*
+*.sql
+*.rar
+.hg
+.ftpconfig
+!bxdump-db.tar.gz
+
+# ==============================================
+# Документы и служебные файлы
+# ==============================================
+*.doc
+*.docx
+*.pdf
+*.rtf
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+*.csv
+*.psd
+*.psb
+core.*
+
+# ==============================================
+# Дизайнерские файлы
+# ==============================================
+*.psd
+*.ai
+*.sketch
+*.xd
+
+# ==============================================
+# Сomposer если в корне (если в папке local, то
+# /local/vendor/)
+# ==============================================
+/vendor/
+composer.phar
+composer.lock
+
+# ==============================================
+# Файлы node.js
+# ==============================================
+node_modules/
+bower_components/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*
+.grunt
+.npm
+
+# ==============================================
+# Видео файлы
+# ==============================================
+*.mp4
+*.avi
+*.ogg
+*.webm
+*.swf
+
+# ==============================================
+# Файлы старых версий Аспро
+# ==============================================
+*.php.back*
+*.js.back*
+*.css.back*

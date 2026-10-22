@@ -29,22 +29,9 @@ jn.define('stafftrack/data-managers/settings-manager', (require, exports, module
 			this.timemanAvailable = timemanAvailable;
 		}
 
-		setAvailableByRegion(availableByRegion)
-		{
-			this.availableByRegion = availableByRegion;
-		}
-
 		isEnabledBySettings()
 		{
 			return this.enabledBySettings;
-		}
-
-		/**
-		 * @return {boolean} false only when the server explicitly closed the region
-		 */
-		isAvailableByRegion()
-		{
-			return this.availableByRegion !== false;
 		}
 
 		isGeoEnabled()

@@ -6,10 +6,8 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 
 use Bitrix\Landing\Copilot\Services\NameService;
 use Bitrix\Landing\Manager;
-use Bitrix\Landing\Metrika\Sections;
 use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Main\Web\Uri;
 
 /** @var array $arParams */
 /** @var array $arResult */
@@ -23,15 +21,12 @@ Extension::load([
 	'main.qrcode',
 	'ui.dialogs.messagebox',
 	'ui.hint',
-	'ui.a11y',
 	'main.popup',
-	'ui.icon-set.outline',
 ]);
 
 $isAjax = $component->isAjax();
 $request = \Bitrix\Main\Application::getInstance()->getContext()->getRequest();
 $zone = Manager::getZone();
-
 ?>
 
 <script>
@@ -80,270 +75,9 @@ $zone = Manager::getZone();
 	});
 </script>
 
-<?php
-$isAiSiteChatAvailable =
-	($arParams['AI_SITE_CHAT_AVAILABLE'] ?? true) !== false
-	&& ($arParams['AI_SITE_CHAT_AVAILABLE'] ?? true) !== 'N'
-;
-
-// every entry point of the tile opens the same address of the generation page, marked by the source of the entry
-$aiUrl = (string)($arParams['AI_URL'] ?? '');
-$aiGenerationUrl = (new Uri($aiUrl !== '' ? $aiUrl : '/sites/ai/'))
-	->addParams([Sections::URL_PARAM => Sections::sites->value])
-	->getUri()
-;
-
-if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['IS_DELETED']))
-{
-	$htmlItems = [];
-	$aiFirstVisitTooltipOptionName = LandingSiteTileComponent::getAiFirstVisitTooltipOptionName();
-	$aiFirstVisitTooltipTitle = Loc::getMessage('LANDING_SITE_TILE_AI_FIRST_VISIT_POPUP_TITLE');
-	$aiFirstVisitTooltipText = Loc::getMessage('LANDING_SITE_TILE_AI_FIRST_VISIT_POPUP_TEXT');
-	$shouldShowAiFirstVisitTooltip =
-		\CUserOptions::getOption('landing', $aiFirstVisitTooltipOptionName, 'N') !== 'Y'
-		&& is_string($aiFirstVisitTooltipTitle)
-		&& $aiFirstVisitTooltipTitle !== ''
-		&& is_string($aiFirstVisitTooltipText)
-		&& $aiFirstVisitTooltipText !== ''
-	;
-	$aiFirstVisitTooltipOptions = [
-		'shouldShow' => $shouldShowAiFirstVisitTooltip,
-		'optionName' => $aiFirstVisitTooltipOptionName,
-		'component' => 'bitrix:landing.site_tile',
-		'action' => 'markAiFirstVisitTooltipSeen',
-		'title' => $aiFirstVisitTooltipTitle,
-		'text' => $aiFirstVisitTooltipText,
-	];
-
-	$htmlItems[] = 'fan';
-	if ($isAiSiteChatAvailable)
-	{
-		$htmlItems[] = 'input';
-	}
-	$htmlItems[] = 'buttons';
-
-	if (count($htmlItems) > 0)
-	{
-		$marketButtonUrl = $arParams['PAGE_URL_SITE_ADD'] ?: '#';
-		$templatesButtonText = Loc::getMessage('LANDING_SITE_TILE_AI_TEMPLATES_BUTTON');
-		$builderButtonText = Loc::getMessage('LANDING_SITE_TILE_AI_BUILDER_BUTTON');
-
-		$fan = '<div id="landing-sites-ai-slider" data-testid="landing-sites-ai-slider"></div>';
-		$inputPlaceholder = NameService::replaceCopilotName(Loc::getMessage('LANDING_SITE_TILE_AI_INPUT_PLACEHOLDER'));
-		$inputLabel = NameService::replaceCopilotName(Loc::getMessage('LANDING_SITE_TILE_AI_INPUT_LABEL'));
-		$inputNotice = Loc::getMessage('LANDING_SITE_TILE_AI_INPUT_NOTICE');
-		$inputSubmitLabel = Loc::getMessage('LANDING_SITE_TILE_AI_SUBMIT_BUTTON');
-		$inputIconHref = $aiUrl !== '' ? $aiGenerationUrl : '';
-		$inputNoticeId = 'landing-sites-ai-input-notice';
-		$inputContainer = '<div tabindex="-1" class="landing-sites-ai__input-frame --inactive" data-testid="landing-sites-ai-input-frame" data-landing-sites-ai-input-frame>'
-			. '<div class="landing-sites-ai__input-box --inactive" data-landing-sites-ai-input-box>'
-			. '<div class="landing-sites-ai__input-notice" id="' . htmlspecialcharsbx($inputNoticeId) . '" data-testid="landing-sites-ai-input-notice" data-landing-sites-ai-input-notice>' . htmlspecialcharsbx($inputNotice) . '</div>'
-			. '<div class="landing-sites-ai__input-control" data-landing-sites-ai-input-control>'
-			. '<div class="landing-sites-ai__input" contenteditable="false" role="textbox" aria-label="' . htmlspecialcharsbx($inputLabel) . '" aria-multiline="true" aria-describedby="' . htmlspecialcharsbx($inputNoticeId) . '" aria-disabled="true" tabindex="-1" data-placeholder="' . htmlspecialcharsbx($inputPlaceholder) . '" data-testid="landing-sites-ai-input" data-landing-sites-ai-input></div>'
-			. '<button type="button" class="landing-sites-ai__input-icon" data-action="' . htmlspecialcharsbx($inputIconHref) . '" tabindex="-1" aria-disabled="true" aria-label="' . htmlspecialcharsbx($inputSubmitLabel) . '" data-testid="landing-sites-ai-submit-btn" data-landing-sites-ai-input-icon></button>'
-			. '</div>'
-			. '<input type="hidden" name="ai_prompt" data-landing-sites-ai-input-value /> '
-			. '</div>'
-			. '</div>';
-		$buttonsContainer = '<div class="landing-sites-ai__actions" data-testid="landing-sites-ai-actions">'
-			. '<a class="ui-btn ui-btn-no-caps landing-action-btn" href="' . htmlspecialcharsbx($marketButtonUrl) . '" data-testid="landing-sites-ai-templates-btn"> <div class="ui-icon-set --o-market" aria-hidden="true"></div> ' . htmlspecialcharsbx($templatesButtonText) . '</a> '
-			. '<button type="button" class="ui-btn ui-btn-no-caps landing-action-btn" data-testid="landing-sites-ai-builder-btn" onclick="BX.Landing.Component.Filter.onCreateDropdownItemClick(\'build_yourself\');"> <div class="ui-icon-set --s-browser" aria-hidden="true"></div> ' . htmlspecialcharsbx($builderButtonText) . '</button>'
-			. '</div>';
-
-		$fanHtml = in_array('fan', $htmlItems, true) ? $fan : '';
-		$inputContainerHtml = in_array('input', $htmlItems, true) ? $inputContainer : '';
-		$buttonsContainerHtml = in_array('buttons', $htmlItems, true) ? $buttonsContainer : '';
-
-		$aiHtml = '<div class="landing-sites-ai-shell" data-testid="landing-sites-ai-shell">'
-			. '<div class="landing-sites-ai-shell__inner">'
-			. $fanHtml
-			. $inputContainerHtml
-			. $buttonsContainerHtml
-			. '</div>'
-			. '</div>';
-	}
-
-	if (isset($aiHtml))
-	{
-		echo $aiHtml;
-	}
-}
-?>
-
-<?php if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['IS_DELETED'])): ?>
-<script>
-	BX.ready(function()
-	{
-		let isLandingSitesAiInputRightPanelBound = false;
-		let isLandingSitesAiInputInitialized = false;
-		let isLandingSitesAiSliderInitialized = false;
-		let isLandingSitesAiFirstVisitTooltipInitialized = false;
-		const isLandingSitesAiChatAvailable = <?= $isAiSiteChatAvailable ? 'true' : 'false' ?>;
-		const landingSitesAiFirstVisitTooltipOptions = <?= CUtil::PhpToJSObject($aiFirstVisitTooltipOptions ?? []) ?>;
-
-		const getLandingSitesAiRightPanel = function()
-		{
-			const reflection = BX && BX.Reflection;
-			if (!reflection || typeof reflection.getClass !== 'function')
-			{
-				return null;
-			}
-
-			const siteTemplate = reflection.getClass('BX.Intranet.Bitrix24.Template');
-			if (!siteTemplate || typeof siteTemplate.getRightPanel !== 'function')
-			{
-				return null;
-			}
-
-			const rightPanel = siteTemplate.getRightPanel();
-			if (!rightPanel || typeof rightPanel.isExpanded !== 'function')
-			{
-				return null;
-			}
-
-			return rightPanel;
-		};
-
-		const syncLandingSitesAiInputState = function(rightPanel)
-		{
-			if (!rightPanel || !BX.Landing.Component.LandingSitesAiInput)
-			{
-				return;
-			}
-
-			BX.Landing.Component.LandingSitesAiInput.setActive(isLandingSitesAiChatAvailable && !rightPanel.isExpanded());
-		};
-
-		const bindLandingSitesAiInputRightPanel = function()
-		{
-			if (isLandingSitesAiInputRightPanelBound)
-			{
-				return;
-			}
-
-			const rightPanel = getLandingSitesAiRightPanel();
-			if (!rightPanel || typeof rightPanel.subscribe !== 'function')
-			{
-				return;
-			}
-
-			syncLandingSitesAiInputState(rightPanel);
-			rightPanel.subscribe('onExpand', function()
-			{
-				if (BX.Landing.Component.LandingSitesAiInput)
-				{
-					BX.Landing.Component.LandingSitesAiInput.setActive(false);
-				}
-			});
-			rightPanel.subscribe('onCollapse', function()
-			{
-				if (BX.Landing.Component.LandingSitesAiInput)
-				{
-					BX.Landing.Component.LandingSitesAiInput.setActive(isLandingSitesAiChatAvailable, { focus: true });
-				}
-			});
-			isLandingSitesAiInputRightPanelBound = true;
-		};
-
-		const initLandingSitesAiFirstVisitTooltip = function()
-		{
-			if (
-				isLandingSitesAiFirstVisitTooltipInitialized
-				|| !isLandingSitesAiChatAvailable
-				|| !isLandingSitesAiInputInitialized
-				|| !isLandingSitesAiSliderInitialized
-				|| !BX.Landing.Component.LandingSitesAiFirstVisitTooltip
-			)
-			{
-				return;
-			}
-
-			const bindElement = document.querySelector('[data-landing-sites-ai-input]');
-			if (!bindElement)
-			{
-				return;
-			}
-
-			isLandingSitesAiFirstVisitTooltipInitialized = true;
-			requestAnimationFrame(() => {
-				requestAnimationFrame(() => {
-					BX.Landing.Component.LandingSitesAiFirstVisitTooltip.init({
-						...landingSitesAiFirstVisitTooltipOptions,
-						bindElement: bindElement,
-					});
-				});
-			});
-		};
-
-		const initLandingSitesAiInput = function()
-		{
-			if (!BX.Landing.Component.LandingSitesAiInput)
-			{
-				setTimeout(initLandingSitesAiInput, 50);
-				return;
-			}
-
-			BX.Landing.Component.LandingSitesAiInput.init({
-				box: document.querySelector('[data-landing-sites-ai-input-box]'),
-				frame: document.querySelector('[data-landing-sites-ai-input-frame]'),
-				notice: document.querySelector('[data-landing-sites-ai-input-notice]'),
-				control: document.querySelector('[data-landing-sites-ai-input-control]'),
-				input: document.querySelector('[data-landing-sites-ai-input]'),
-				valueInput: document.querySelector('[data-landing-sites-ai-input-value]'),
-				icon: document.querySelector('[data-landing-sites-ai-input-icon]'),
-			});
-
-			const rightPanel = getLandingSitesAiRightPanel();
-			syncLandingSitesAiInputState(rightPanel);
-			bindLandingSitesAiInputRightPanel();
-
-			isLandingSitesAiInputInitialized = true;
-			initLandingSitesAiFirstVisitTooltip();
-		};
-
-		if (isLandingSitesAiChatAvailable)
-		{
-			initLandingSitesAiInput();
-		}
-
-		const initLandingSitesAiSlider = function()
-		{
-			if (!BX.Landing.Component.LandingSitesAiSlider)
-			{
-				setTimeout(initLandingSitesAiSlider, 50);
-				return;
-			}
-
-			BX.Landing.Component.LandingSitesAiSlider.init({
-				renderTo: BX('landing-sites-ai-slider'),
-				templateFolder: '<?= CUtil::JSEscape($templateFolder) ?>',
-				lang: '<?= CUtil::JSEscape(LANGUAGE_ID) ?>',
-			});
-
-			isLandingSitesAiSliderInitialized = true;
-			initLandingSitesAiFirstVisitTooltip();
-		};
-
-		initLandingSitesAiSlider();
-	});
-</script>
-<?php endif; ?>
-
-<?php if (!empty($arParams['IS_DELETED']) && !$arParams['ITEMS'] && $arParams['TOTAL_COUNT'] === 0): ?>
-	<div class="landing-sites__trash-empty" data-testid="landing-sites-trash-empty">
-		<div class="landing-sites__trash-empty-card">
-			<div class="landing-sites__trash-empty-image" aria-hidden="true">
-				<span class="ui-icon-set --o-trashcan"></span>
-			</div>
-			<div class="landing-sites__trash-empty-title" role="status">
-				<?= htmlspecialcharsbx(Loc::getMessage('LANDING_SITE_TILE_TRASH_EMPTY_TITLE')) ?>
-			</div>
-		</div>
-	</div>
-	<div class="landing-sites" id="landing-sites" data-testid="landing-sites-list"></div>
-<?php elseif (!$arParams['ITEMS'] && $arParams['TYPE'] === 'STORE' ):
+<?php if (!$arParams['ITEMS']):
 	$features[] = $component->getMessageType('LANDING_SITE_TILE_EMPTY_FEAT1');
-	if ($zone === 'ru')
+	if ($arParams['TYPE'] === 'STORE' && $zone === 'ru')
 	{
 		$features[] = $component->getMessageType('LANDING_SITE_TILE_EMPTY_FEAT6');
 	}
@@ -352,7 +86,7 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 		$features[] = $component->getMessageType('LANDING_SITE_TILE_EMPTY_FEAT2');
 	}
 	$features[] = $component->getMessageType('LANDING_SITE_TILE_EMPTY_FEAT3');
-	if ($zone === 'ru')
+	if ($arParams['TYPE']  === 'STORE' && $zone === 'ru')
 	{
 		$features[] = $component->getMessageType('LANDING_SITE_TILE_EMPTY_FEAT7');
 	}
@@ -360,7 +94,10 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 	{
 		$features[] = $component->getMessageType('LANDING_SITE_TILE_EMPTY_FEAT4');
 	}
-	$features[] = $component->getMessageType('LANDING_SITE_TILE_EMPTY_FEAT5');
+	if ($arParams['TYPE']  === 'STORE')
+	{
+		$features[] = $component->getMessageType('LANDING_SITE_TILE_EMPTY_FEAT5');
+	}
 	\trimArr($features, true);
 	$langImg = Manager::availableOnlyForZone('ru') ? 'ru' : 'en';
 	?>
@@ -390,7 +127,9 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 					<div class="landing-sites__grid-empty--bth-container">
 						<?php if ($arParams['PAGE_URL_SITE_ADD'] !== ''): ?>
 							<a href="<?= $arParams['PAGE_URL_SITE_ADD']?>" class="ui-btn ui-btn-success landing-sites__grid-empty--bth-radiance">
+<!--								<span class="landing-sites__grid-empty--bth-radiance-left"></span>-->
 								<?= $component->getMessageType('LANDING_SITE_TILE_EMPTY_ADD_2')?>
+<!--								<span class="landing-sites__grid-empty--bth-radiance-right"></span>-->
 							</a>
 						<?php else: ?>
 							<p class="landing-sites__grid-empty--text">
@@ -401,12 +140,12 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 				</div>
 			</div>
 			<div class="landing-sites__grid-empty--info-image-block">
-				<img src="<?= $templateFolder?>/images/empty_<?= htmlspecialcharsbx(strtolower((string)$arParams['TYPE']))?>_<?= $langImg?>.png" alt="" class="landing-sites__grid-empty--info-image"/>
+				<img src="<?= $templateFolder?>/images/empty_<?= strtolower($arParams['TYPE'])?>_<?= $langImg?>.png" alt="" class="landing-sites__grid-empty--info-image"/>
 			</div>
 		</div>
 	</div>
 <?php else: ?>
-	<div class="landing-sites" id="landing-sites" data-testid="landing-sites-list"></div>
+	<div class="landing-sites" id="landing-sites"></div>
 <?php endif; ?>
 
 <script>
@@ -416,7 +155,7 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 		let backend = BX.Landing.Backend.getInstance();
 		let items = <?= \CUtil::PhpToJSObject(array_values($arParams['ITEMS']))?>;
 		let switchDomainPage = '<?= \CUtil::jsEscape($arParams['PAGE_URL_SITE_DOMAIN_SWITCH'])?>';
-		const isNeedCopilotPopup = <?= ($isAiSiteChatAvailable && $request->get('preset') === 'sites_ai' && !$arParams['ITEMS']) ? 'true' : 'false' ?>;
+		const isNeedCopilotPopup = <?= ($request->get('preset') === 'sites_ai' && !$arParams['ITEMS']) ? 'true' : 'false' ?>;
 		const createByCopilotText = '<?= CUtil::JSEscape(NameService::replaceCopilotName(Loc::getMessage('LANDING_SITE_TILE_COPILOT_LABEL_MSGVER_1')))?>';
 		const copilotGeneratedText = '<?= CUtil::JSEscape(NameService::replaceCopilotName(Loc::getMessage('LANDING_SITE_TILE_COPILOT_GENERATED_TEXT_MSGVER_1')))?>';
 		const lang = '<?= LANGUAGE_ID ?>';
@@ -458,7 +197,6 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 				message: '<?= CUtil::JSEscape($component->getMessageType('LANDING_SITE_TILE_NOT_PUBLISHED_MSG')) ?>',
 			},
 			isNeedCreateCopilotPopup: isNeedCopilotPopup,
-			copilotPopupAiUrl: '<?= CUtil::JSEscape($aiGenerationUrl)?>',
 			lang: lang,
 			zone: '<?= CUtil::JSEscape($zone)?>',
 			createByCopilotText: createByCopilotText,
@@ -482,23 +220,10 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 			{
 				if (item.domainStatus === 'success')
 				{
-					item.updateDomainStatus('unknown', '', { announce: false });
+					item.updateDomainStatus('unknown');
 				}
 				item.unLock();
 				item.updatePublishedStatus(false);
-			}).catch(function(data)
-			{
-				var errorMessage = '';
-				if (data && data.errors && data.errors[0])
-				{
-					errorMessage = data.errors[0].message;
-				}
-				else if (data && data.message)
-				{
-					errorMessage = data.message;
-				}
-				item.unLock();
-				item.announcePublicationError(errorMessage);
 			});
 		});
 
@@ -511,25 +236,16 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 				})
 				.then(function()
 				{
-					if (item.domainStatus === 'unknown' && !item.domainProvider)
-					{
-						item.updateDomainStatus('success', '', { announce: true });
-					}
-					else
-					{
-						item.updateDomainStatus(item.domainStatus, item.domainStatusMessage, { announce: true });
-					}
+					item.updateDomainStatus(item.domainStatus);
 					item.unLock();
 					item.updatePublishedStatus(true);
 				})
 				.catch(function(data)
 				{
-					let shouldAnnounceError = true;
-					let errorText = null;
 					if (data.type === 'error' && typeof data.result[0] !== 'undefined')
 					{
 						let errorCode = data.result[0].error;
-						errorText = data.result[0].error_description;
+						let errorText = data.result[0].error_description;
 						if (errorCode === 'PUBLIC_SITE_REACHED')
 						{
 							<?if ($arParams['TYPE'] === 'STORE'):?>
@@ -567,7 +283,6 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 									}
 								})
 							;
-							shouldAnnounceError = false;
 						}
 						else if (typeof BX.Landing.AlertShow !== 'undefined')
 						{
@@ -579,10 +294,6 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 						{
 							alert(errorText);
 						}
-					}
-					if (shouldAnnounceError)
-					{
-						item.announcePublicationError(errorText);
 					}
 					item.unLock();
 				});
@@ -615,7 +326,7 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 				id: item.id
 			}).then(function()
 			{
-				item.remove({ announce: true });
+				item.remove();
 				top.BX.onCustomEvent('BX.Landing.Filter:apply');
 			}).catch(function(err)
 			{
@@ -645,8 +356,7 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 				id: item.id
 			}).then(function()
 			{
-				item.remove({ announce: true });
-				top.BX.onCustomEvent('BX.Landing.Filter:apply');
+				item.remove();
 			});
 		});
 		<?if ($arParams['TYPE'] === 'STORE'):?>

@@ -6,9 +6,6 @@ use Bitrix\Main;
 use Bitrix\Mail;
 use Bitrix\Mail\Helper\LicenseManager;
 use Bitrix\Mail\Helper\Config\Feature;
-use Bitrix\Mail\Helper\Config\Guide;
-use Bitrix\Mail\Helper\Label\LabelsFeature;
-use Bitrix\Mail\Service\UndoSend\UndoSendPreference;
 
 
 \Bitrix\Main\UI\Extension::load('mail.messagegrid');
@@ -77,58 +74,45 @@ class CMailClientComponent extends CBitrixComponent
 		if ($this->arParams['SEF_MODE'] == 'Y')
 		{
 			$defaultUrlTemplates = array(
-				'home'             => '',
-				'config'           => 'config/#act#',
-				'msg_new'          => 'message/new',
-				'blacklist'        => 'blacklist',
-				'signatures'       => 'signatures',
-				'signature'        => 'signature/#id#',
-				'labels'           => 'labels',
-				'msg_view'         => 'message/#id#',
-				'msg_list'         => 'list/#id#/#start_sync_with_showing_stepper#',
-				'config_dirs'      => 'config/dirs',
-				'addressbook'      => 'addressbook',
-				'mbx_list'         => 'mailbox-list',
-				'massconnect'      => 'massconnect',
+				'home'        => '',
+				'config'      => 'config/#act#',
+				'msg_new'     => 'message/new',
+				'blacklist'   => 'blacklist',
+				'signatures'  => 'signatures',
+				'signature'   => 'signature/#id#',
+				'msg_view'    => 'message/#id#',
+				'msg_list'    => 'list/#id#/#start_sync_with_showing_stepper#',
+				'config_dirs' => 'config/dirs',
+				'addressbook' => 'addressbook',
+				'mbx_list' => 'mailbox-list',
+				'massconnect' => 'massconnect',
 				'config_permissions' => 'permissions',
-				'sentrequests'     => 'sentrequests',
-				'drafts'           => 'drafts',
-				'scheduled_view'   => 'scheduled/#mailboxId#/#scheduledId#',
-				'scheduled'        => 'scheduled/#id#',
-				'vacation'         => 'vacation',
+				'sentrequests' => 'sentrequests',
 			);
 		}
 		else
 		{
 			$defaultUrlTemplates = array(
-				'home'             => '',
-				'config'           => 'page=config&act=#act#',
-				'msg_new'          => 'page=msg_new',
-				'blacklist'        => 'page=blacklist',
-				'signatures'       => 'page=signatures',
-				'signature'        => 'page=signature&id=#id#',
-				'labels'           => 'page=labels',
-				'msg_view'         => 'page=msg_view&id=#id#',
-				'msg_list'         => 'page=msg_list&id=#id#&start_sync_with_showing_stepper=#start_sync_with_showing_stepper#',
-				'config_dirs'      => 'page=config_dirs',
-				'addressbook'      => 'page=addressbook',
-				'mbx_list'         => 'page=mailbox-list',
-				'massconnect'      => 'page=massconnect',
+				'home'        => '',
+				'config'      => 'page=config&act=#act#',
+				'msg_new'     => 'page=msg_new',
+				'blacklist'   => 'page=blacklist',
+				'signatures'  => 'page=signatures',
+				'signature'   => 'page=signature&id=#id#',
+				'msg_view'    => 'page=msg_view&id=#id#',
+				'msg_list'    => 'page=msg_list&id=#id#&start_sync_with_showing_stepper=#start_sync_with_showing_stepper#',
+				'config_dirs' => 'page=config_dirs',
+				'addressbook' => 'page=addressbook',
+				'mbx_list' => 'page=mailbox-list',
+				'massconnect' => 'page=massconnect',
 				'config_permissions' => 'page=permissions',
-				'sentrequests'     => 'page=sentrequests',
-				'drafts'           => 'page=drafts',
-				'scheduled_view'   => 'page=scheduled_view&mailboxId=#mailboxId#&scheduledId=#scheduledId#',
-				'scheduled'        => 'page=scheduled&id=#id#',
-				'vacation'         => 'page=vacation',
+				'sentrequests' => 'page=sentrequests',
 			);
 		}
 
 		if ($this->arParams['SEF_MODE'] == 'Y')
 		{
-			$urlTemplates = \CComponentEngine::makeComponentUrlTemplates(
-				$defaultUrlTemplates,
-				$this->arParams['SEF_URL_TEMPLATES'] ?? []
-			);
+			$urlTemplates  = \CComponentEngine::makeComponentUrlTemplates($defaultUrlTemplates, $this->arParams['SEF_URL_TEMPLATES']);
 
 			$componentPage = \CComponentEngine::parseComponentPath($this->arParams['SEF_FOLDER'], $urlTemplates, $variables);
 
@@ -156,41 +140,6 @@ class CMailClientComponent extends CBitrixComponent
 		if ($componentPage === 'sentrequests' && !Feature::isPasswordlessConnectAvailable())
 		{
 			$componentPage = 'mbx_list';
-		}
-
-		if ($componentPage === 'drafts' && !Feature::isInternalDraftsWebAvailable())
-		{
-			$componentPage = 'home';
-		}
-
-		$hasUserContext = is_object($USER) && $USER->isAuthorized() && (int)$USER->getId() > 0;
-		$isScheduledMessageAvailable = $hasUserContext && Feature::isScheduledMessageAvailable();
-		$isUndoSendAvailable = $hasUserContext && Feature::isUndoSendAvailable();
-		$undoSendDelay = $isUndoSendAvailable
-			? (new UndoSendPreference())->get((int)$USER->getId())
-			: UndoSendPreference::DEFAULT_DELAY_SECONDS;
-		$this->arResult['UNDO_SEND'] = [
-			'available' => $isUndoSendAvailable,
-			'delaySeconds' => $undoSendDelay,
-			'showGuide' => $isUndoSendAvailable
-				&& $undoSendDelay > 0
-				&& Guide::shouldShowUndoSendGuide((int)$USER->getId()),
-			'guideOptionName' => Guide::getUndoSendGuideOptionName(),
-			'guideReady' => Guide::isUndoSendGuideReady((int)$USER->getId()),
-		];
-		if ($componentPage === 'scheduled' && !$isScheduledMessageAvailable)
-		{
-			$componentPage = 'home';
-		}
-
-		if ($componentPage === 'labels' && !LabelsFeature::isEnabled())
-		{
-			$componentPage = 'home';
-		}
-
-		if ($componentPage === 'vacation' && !Feature::isVacationAutoReplyAvailable())
-		{
-			$componentPage = 'home';
 		}
 
 		$gridPages = ['mbx_list', 'massconnect', 'config_permissions', 'sentrequests'];
@@ -256,18 +205,6 @@ class CMailClientComponent extends CBitrixComponent
 			$this->arParams['PATH_TO_USER_BLOG_POST_EDIT'],
 			array('user_id' => $USER->getId())
 		);
-		$this->arResult['LEFT_PANEL_RESIZABLE'] = [
-			'INITIAL_WIDTH' => 260,
-			'MIN_WIDTH' => 240,
-			'MAX_WIDTH' => 480,
-			'MIN_CONTENT_WIDTH' => 800,
-			'KEYBOARD_STEP' => 10,
-			'STORAGE' => [
-				'TYPE' => 'localStorage',
-				'KEY' => 'bx-mail-message-list-left-panel-width-' . (int)$USER->getId(),
-				'VERSION' => 1,
-			],
-		];
 
 		$APPLICATION->setAdditionalCSS('/bitrix/components/bitrix/mail.client.config/templates/.default/style.css');
 		$APPLICATION->setAdditionalCSS('/bitrix/components/bitrix/mail.contact.avatar/templates/.default/style.css');
@@ -280,18 +217,7 @@ class CMailClientComponent extends CBitrixComponent
 			$this->arResult['ANALYTICS']['SOURCE'] = $validSource;
 		}
 
-		$templatePage = $componentPage;
-		if (in_array($componentPage, ['drafts', 'scheduled'], true))
-		{
-			$this->arResult['VARIABLES']['list_mode'] = $componentPage;
-			$templatePage = 'msg_list';
-		}
-
-		echo '<script>BX.message({MAIL_READ_REDESIGN_ENABLED: '
-			. (Feature::isReadRedesignAvailable() ? 'true' : 'false')
-			. '});</script>';
-
-		$this->includeComponentTemplate($templatePage);
+		$this->includeComponentTemplate($componentPage);
 	}
 
 }

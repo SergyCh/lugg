@@ -3,29 +3,23 @@
 namespace Bitrix\Mail\Controller;
 
 use Bitrix\Mail\Controller\ActionFilter\ConnectionRequestResponsibleAdminAccess;
-use Bitrix\Mail\Controller\ActionFilter\MailboxGridBulkActionsAccess;
 use Bitrix\Mail\Controller\ActionFilter\MassConnectAccess;
-use Bitrix\Mail\Helper;
 use Bitrix\Mail\Helper\LicenseManager;
 use Bitrix\Mail\Helper\Mailbox;
 use Bitrix\Mail\Helper\Dto\MailboxConnect\MailboxConnectDTO;
-use Bitrix\Mail\Helper\Dto\MailboxConnect\GeneralSettingsPatch;
-use Bitrix\Mail\Internal\Service\Mailbox\GeneralSettingsService;
-use Bitrix\Mail\Helper\Dto\Mailbox\BulkActionResult;
 use Bitrix\Mail\Helper\Mailbox\MailMassConnect;
 use Bitrix\Mail\Helper\Enum\MailboxStatus;
-use Bitrix\Mail\Helper\Enum\MailboxConnectionRequestStatus;
 use Bitrix\Mail\Helper\Mailbox\MailboxConnectionRequestService;
 use Bitrix\Mail\Helper\Mailbox\MailboxConnector;
 use Bitrix\Mail\Helper\Mailbox\MailboxSettingsConfig;
 use Bitrix\Mail\Helper\Mailbox\PasswordlessConnectHelper;
+use Bitrix\Mail\Internals\MailboxConnectionRequestTable;
 use Bitrix\Mail\Helper\MailboxAccess;
 use Bitrix\Mail\Helper\MailAccess;
 use Bitrix\Mail\Helper\OAuth;
 use Bitrix\Mail\Integration\HumanResources\NodeMemberService;
 use Bitrix\Mail\MailboxTable;
 use Bitrix\Mail\MailServicesTable;
-use Bitrix\Mail\Public\Service\Message\Conversation\ConversationSettingsService;
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Engine\UrlManager;
@@ -38,7 +32,6 @@ use Bitrix\Main\Validation\Engine\AutoWire\ValidationParameter;
 use Bitrix\Main\Web\Uri;
 use Bitrix\Mail\MailMessageUidTable;
 use Bitrix\Mail\Helper\Message;
-use Bitrix\Mail\Internal\Service\SourceGeneration\MigrationActionGuard;
 use Bitrix\Main;
 use Bitrix\Intranet;
 use Bitrix\HumanResources\Service\Container;
@@ -67,21 +60,13 @@ class MailboxConnecting extends Controller
 	public function configureActions(): array
 	{
 		$massConnectFilter = ['+prefilters' => [new MassConnectAccess()]];
-		$bulkActionsFilter = ['+prefilters' => [new MassConnectAccess(), new MailboxGridBulkActionsAccess()]];
 
 		return [
-			'updateGeneralSettings' => ['+prefilters' => [
-				new Main\Engine\ActionFilter\HttpMethod([Main\Engine\ActionFilter\HttpMethod::METHOD_POST]),
-				new Main\Engine\ActionFilter\Csrf(),
-			]],
 			'createPasswordlessRequest' => $massConnectFilter,
 			'validateConnectionSettings' => $massConnectFilter,
 			'resendPasswordlessRequest' => $massConnectFilter,
 			'deletePasswordlessRequest' => $massConnectFilter,
 			'getPasswordlessRequestsCount' => $massConnectFilter,
-			'massDisconnectMailboxes' => $bulkActionsFilter,
-			'massSetCrmIntegration' => $bulkActionsFilter,
-			'massSetCalendarIntegration' => $bulkActionsFilter,
 			'connectMailboxByConnectionRequest' => ['+prefilters' => [new ConnectionRequestResponsibleAdminAccess()]],
 		];
 	}
@@ -99,38 +84,21 @@ class MailboxConnecting extends Controller
 	/**
 	 * @param string $serviceName
 	 * @param string $type
-	 * @return string|null
+	 * @return string
+	 * @throws \Bitrix\Main\LoaderException
 	 */
-	public function getUrlOauthAction(string $serviceName, string $type = OAuth::WEB_TYPE): ?string
+	public function getUrlOauthAction(string $serviceName, string $type = OAuth::WEB_TYPE): string
 	{
-		$oauthHelper = $this->resolveOAuthHelper($serviceName);
-		if ($oauthHelper === null)
+		$oauthHelper = OAuth::getInstance($serviceName);
+
+		if (!$oauthHelper)
 		{
 			$this->addError(new Error(Loc::getMessage('MAIL_MAILBOX_CONNECTING_ERROR_MAIL_MODULE_OAUTH_SERVICE_IS_NOT_CONFIGURED')));
 
-			return null;
+			return false;
 		}
 
 		return $oauthHelper->getUrl($type);
-	}
-
-	/**
-	 * Resolves OAuth helper by OAuth service name (e.g. "google") or by mail service NAME (e.g. "gmail").
-	 *
-	 * @param string $serviceName
-	 * @return OAuth|null
-	 */
-	private function resolveOAuthHelper(string $serviceName): ?OAuth
-	{
-		$oauthHelper = OAuth::getInstance($serviceName);
-		if ($oauthHelper instanceof OAuth)
-		{
-			return $oauthHelper;
-		}
-
-		$oauthHelper = MailServicesTable::getOAuthHelper(['NAME' => $serviceName]);
-
-		return $oauthHelper instanceof OAuth ? $oauthHelper : null;
 	}
 
 	/**
@@ -168,35 +136,18 @@ class MailboxConnecting extends Controller
 
 	public function connectMailboxAction(MailboxConnectDTO $mailboxConnectDTO): array
 	{
-		$currentUserId = (int)CurrentUser::get()->getId();
-		$targetUserId = $mailboxConnectDTO->userIdToConnect ?? $currentUserId;
-		$isSelfConnect = $targetUserId === $currentUserId;
-
-		if ($isSelfConnect)
+		if (!MailboxAccess::hasCurrentUserAccessToAddMailbox())
 		{
-			if (!MailboxAccess::hasCurrentUserAccessToAddMailbox())
-			{
-				$this->addError(new Error('Mailbox connection is not allowed'));
+			$this->addError(new Error('Mailbox connection is not allowed'));
 
-				return [];
-			}
+			return [];
 		}
-		else
-		{
-			if (!MailAccess::hasCurrentUserAccessToConnectMailboxToUser($targetUserId))
-			{
-				$this->addError(new Error(Loc::getMessage('MAIL_MAILBOX_CONNECTING_ERROR_HAS_NOT_PERMISSION_TO_CONNECT_TO_USER')));
-
-				return [];
-			}
-		}
-
-		$mailboxConnectDTO->userIdToConnect = $targetUserId;
 
 		$mailboxConnector = new MailboxConnector();
 		$result = $mailboxConnectDTO->crmOptions !== null
 			? $mailboxConnector->connectMailboxWithCustomCrm($mailboxConnectDTO)
-			: $mailboxConnector->connectMailboxWithDefaultCrm($mailboxConnectDTO);
+			: $mailboxConnector->connectMailboxWithDefaultCrm($mailboxConnectDTO)
+		;
 		$this->addErrors($mailboxConnector->getErrors());
 
 		$mailboxId = (int)($result['id'] ?? 0);
@@ -205,28 +156,11 @@ class MailboxConnecting extends Controller
 		{
 			if (empty($this->getErrors()))
 			{
-				$this->captureConversationOnboardingEligibility();
 				\CUserOptions::SetOption('mail', 'previous_seen_mailbox_id', $mailboxId);
 			}
 		}
 
 		return $result;
-	}
-
-	/**
-	 * Captures the right to the conversation tour strictly before `previous_seen_mailbox_id` is
-	 * written: that value is the only trace of a visit to Mail made before the release, and the right
-	 * is decided by that trace alone. The capture writes once and never revises itself, so calling it
-	 * from every point that overwrites the trace is safe.
-	 */
-	private function captureConversationOnboardingEligibility(): void
-	{
-		$previousSeenMailboxId = (int)\CUserOptions::getOption('mail', 'previous_seen_mailbox_id', 0);
-
-		(new ConversationSettingsService())->captureOnboardingEligibility(
-			(int)CurrentUser::get()->getId(),
-			$previousSeenMailboxId > 0,
-		);
 	}
 
 	public function connectMailboxByConnectionRequestAction(
@@ -244,7 +178,7 @@ class MailboxConnecting extends Controller
 			return [];
 		}
 
-		if ($request['STATUS'] !== MailboxConnectionRequestStatus::Pending->value)
+		if ($request['STATUS'] !== MailboxConnectionRequestTable::STATUS_PENDING)
 		{
 			$this->addError(new Error(Loc::getMessage('MAIL_MAILBOX_CONNECTING_ERROR_CONNECTION_REQUEST_NOT_PENDING')));
 
@@ -302,97 +236,9 @@ class MailboxConnecting extends Controller
 		return $data;
 	}
 
-	/**
-	 * The one path of the edit screen that goes to the OAuth provider. The form asks for it after it is
-	 * drawn, so a slow or a revoked token delays a picture and a prefilled hint instead of the screen.
-	 */
-	public function getOauthUserAction(int $mailboxId): ?array
-	{
-		if (!MailboxAccess::hasCurrentUserAccessToEditMailbox($mailboxId))
-		{
-			$this->addError(new Error(Loc::getMessage('MAIL_MAILBOX_CONNECTING_ERROR_HAS_NOT_PERMISSION')));
-
-			return null;
-		}
-
-		return (new MailboxConnector())->getOAuthUserProfile($mailboxId);
-	}
-
 	public function getSettingsConfigAction(): array
 	{
 		return MailboxSettingsConfig::getClientConfig();
-	}
-
-	public function checkEmailAvailabilityAction(int $serviceId, string $email, string $oauthUid): bool
-	{
-		if (!MailboxAccess::hasCurrentUserAccessToAddMailbox())
-		{
-			$this->addError(new Error(Loc::getMessage('MAIL_MAILBOX_CONNECTING_ERROR_HAS_NOT_PERMISSION')));
-
-			return false;
-		}
-
-		if ($oauthUid === '')
-		{
-			return false;
-		}
-
-		$service = MailServicesTable::getList([
-			'filter' => [
-				'=ID' => $serviceId,
-				'=ACTIVE' => 'Y',
-				'=SERVICE_TYPE' => 'imap',
-			],
-		])->fetch();
-
-		if (empty($service))
-		{
-			return false;
-		}
-
-		$oauthHelper = MailServicesTable::getOAuthHelper($service);
-		if (!$oauthHelper instanceof OAuth)
-		{
-			return false;
-		}
-
-		$oauthHelper->getStoredToken($oauthUid);
-
-		$mailbox = [
-			'USE_TLS' => $service['ENCRYPTION'],
-			'LOGIN' => $email,
-			'SERVER' => $service['SERVER'],
-			'PORT' => $service['PORT'],
-			'PASSWORD' => $oauthHelper->buildMeta(),
-		];
-
-		$error = null;
-		$result = Helper::getImapUnseen($mailbox, 'inbox', $error);
-
-		if ($result === false && !empty($error))
-		{
-			AddMessage2Log(
-				sprintf(
-					'checkEmailAvailability failed: service=%d, email=%s, error=%s',
-					$serviceId,
-					$email,
-					is_array($error) ? json_encode($error) : (string)$error,
-				),
-				'mail',
-				2,
-				true,
-			);
-		}
-
-		return $result !== false;
-	}
-
-	public function updateGeneralSettingsAction(int $mailboxId, array $patch): array
-	{
-		$result = (new GeneralSettingsService(allowCanceled: true))->update($mailboxId, GeneralSettingsPatch::fromArray($patch));
-		$this->addErrors($result->getErrors());
-
-		return $result->isSuccess() ? $result->getData() : [];
 	}
 
 	public function updateMailboxAction(int $mailboxId, MailboxConnectDTO $dto): array
@@ -405,39 +251,7 @@ class MailboxConnecting extends Controller
 		}
 
 		$mailboxConnector = new MailboxConnector();
-		$parameters = [];
-		foreach ($this->getSourceParametersList() ?? [] as $source)
-		{
-			$parameters += $source instanceof \Bitrix\Main\Type\Dictionary ? $source->toArray() : $source;
-		}
-		$parameters += $this->getRequest()->getPostList()->toArray();
-		$parameters += $this->getRequest()->getJsonList()->toArray();
-		$hasExpectedGeneration = array_key_exists('expectedSourceGenerationId', $parameters);
-		$expectedGeneration = $parameters['expectedSourceGenerationId'] ?? null;
-		if (is_string($expectedGeneration) && preg_match('/^(0|[1-9][0-9]*)$/D', $expectedGeneration))
-		{
-			$expectedGeneration = filter_var($expectedGeneration, FILTER_VALIDATE_INT);
-		}
-		if ($expectedGeneration !== null && (!is_int($expectedGeneration) || $expectedGeneration < 0))
-		{
-			$this->addError(new Error('Invalid source generation', GeneralSettingsPatch::ERROR_INVALID_PATCH));
-
-			return [];
-		}
-		$requestedFields = is_array($parameters['mailbox'] ?? null) ? $parameters['mailbox'] : $parameters;
-		if ($parameters !== [])
-		{
-			$dto = MailboxConnectDTO::createFromRequest(new Main\HttpRequest(
-				$this->getRequest()->getServer(), [], $parameters, [], [],
-			));
-		}
-		$result = $mailboxConnector->updateMailbox(
-			$mailboxId,
-			$dto,
-			expectedSourceGenerationId: $expectedGeneration,
-			hasExpectedSourceGenerationId: $hasExpectedGeneration,
-			requestedFields: $parameters === [] ? null : $requestedFields,
-		);
+		$result = $mailboxConnector->updateMailbox($mailboxId, $dto);
 		$this->addErrors($mailboxConnector->getErrors());
 
 		return $result;
@@ -547,8 +361,6 @@ class MailboxConnecting extends Controller
 		$replaceWithTheCurrentUserName = Loader::includeModule('humanresources');
 
 		$previousSeenMailboxId = (int)\CUserOptions::getOption('mail', 'previous_seen_mailbox_id', 0);
-		$this->captureConversationOnboardingEligibility();
-		$signaturesAvailable = Helper\Config\Feature::isMobileSignaturesAvailable();
 
 		foreach ($mailboxesFullData as $mailbox)
 		{
@@ -568,7 +380,6 @@ class MailboxConnecting extends Controller
 					'ID' => $mailboxId,
 					'COUNTER' => $mailboxesCounters[$mailboxId]['UNSEEN'],
 					'CAN_EDIT_SETTINGS' => MailboxAccess::hasCurrentUserAccessToEditMailbox($mailboxId),
-					'SIGNATURES_AVAILABLE' => $signaturesAvailable,
 				];
 
 			if ($previousSeenMailboxId === 0)
@@ -688,7 +499,6 @@ class MailboxConnecting extends Controller
 	public function getPendingPasswordlessRequestAction(): ?array
 	{
 		$currentUserId = (int)CurrentUser::get()->getId();
-
 		return (new PasswordlessConnectHelper())->getPendingRequestForUser($currentUserId);
 	}
 
@@ -754,14 +564,14 @@ class MailboxConnecting extends Controller
 
 		if($ignoreOld)
 		{
-			$oldIds = MailMessageUidTable::getList([
-				'select' => ['ID'],
-				'filter' => [
+			$oldIds = MailMessageUidTable::getList(array(
+				'select' => array('ID'),
+				'filter' => array(
 					'@ID' => $messIds,
 					'=MAILBOX_ID' => current($mailboxIds),
 					'=IS_OLD' => 'Y',
-				],
-			])->fetchAll();
+				),
+			))->fetchAll();
 
 			foreach ($oldIds as $item)
 			{
@@ -794,21 +604,6 @@ class MailboxConnecting extends Controller
 	 */
 	public function syncMailboxAction(int $id, ?string $dir = null, bool $onlySyncCurrent = false): array
 	{
-		if (!MailboxAccess::hasCurrentUserAnyAccessToMailbox($id))
-		{
-			$this->addError(new Error('Access to the mailbox is denied', 403));
-
-			return [];
-		}
-
-		$guard = (new MigrationActionGuard())->check($id);
-		if (!$guard->isSuccess())
-		{
-			$this->errorCollection->add($guard->getErrors());
-
-			return [];
-		}
-
 		$result = \Bitrix\Mail\Helper\Mailbox::quickSync($id, $dir, $onlySyncCurrent);
 		$this->errorCollection = $result->getErrorCollection();
 
@@ -827,25 +622,10 @@ class MailboxConnecting extends Controller
 			return ['mailboxes' => []];
 		}
 
-		$mailboxes = \Bitrix\Mail\MailboxTable::getUserMailboxes($userId);
-		$mailboxIds = array_map(
-			static fn (array $mailbox): int => (int)$mailbox['ID'],
-			$mailboxes,
-		);
-		$guardResults = (new MigrationActionGuard())->checkMany($mailboxIds);
-
 		$results = [];
-		foreach ($mailboxes as $mailbox)
+		foreach (\Bitrix\Mail\MailboxTable::getUserMailboxes($userId) as $mailbox)
 		{
 			$id = (int)$mailbox['ID'];
-			$guard = $guardResults[$id];
-			if (!$guard->isSuccess())
-			{
-				$this->errorCollection->add($guard->getErrors());
-
-				continue;
-			}
-
 			$result = \Bitrix\Mail\Helper\Mailbox::quickSync($id);
 			$results[$id] = $result->getData();
 
@@ -891,235 +671,5 @@ class MailboxConnecting extends Controller
 		$this->errorCollection = $result->getErrorCollection();
 
 		return $result->getData();
-	}
-
-	/**
-	 * @return array{applied: int[], skipped: array, failed: array}
-	 */
-	public function massDisconnectMailboxesAction(array $mailboxIds): array
-	{
-		if (empty($mailboxIds))
-		{
-			$this->addError(new Error('mailboxIds must not be empty', 422));
-
-			return [];
-		}
-
-		if (!$this->checkBulkIdsLimit($mailboxIds))
-		{
-			return [];
-		}
-
-		$bulkResult = new BulkActionResult();
-
-		foreach ($mailboxIds as $rawId)
-		{
-			$id = (int)$rawId;
-			if ($id <= 0)
-			{
-				$bulkResult->addSkipped($id, 'Invalid mailbox id');
-
-				continue;
-			}
-
-			$result = MailboxConnector::deleteMailbox($id);
-
-			if ($result->isSuccess())
-			{
-				$bulkResult->addApplied($id);
-			}
-			else
-			{
-				$errors = $result->getErrors();
-				$errorMessage = !empty($errors) ? $errors[0]->getMessage() : 'Unknown error';
-				$bulkResult->addFailed($id, $errorMessage);
-			}
-		}
-
-		return $bulkResult->jsonSerialize();
-	}
-
-	private const BULK_ACTION_IDS_LIMIT = 500;
-
-	private function checkBulkIdsLimit(array $mailboxIds): bool
-	{
-		if (count($mailboxIds) > self::BULK_ACTION_IDS_LIMIT)
-		{
-			$this->addError(new Error(
-				sprintf('mailboxIds count exceeds the limit of %d', self::BULK_ACTION_IDS_LIMIT),
-				422,
-			));
-
-			return false;
-		}
-
-		return true;
-	}
-
-	/**
-	 * @return array{applied: int[], skipped: array, failed: array}
-	 */
-	public function massSetCrmIntegrationAction(array $mailboxIds, $enabled, ?array $crmOptions = null): array
-	{
-		$enabled = $this->parseEnabledFlag($enabled);
-		if ($enabled === null)
-		{
-			$this->addError(new Error('enabled must be a boolean flag', 422));
-
-			return [];
-		}
-
-		if (empty($mailboxIds))
-		{
-			$this->addError(new Error('mailboxIds must not be empty', 422));
-
-			return [];
-		}
-
-		if (!$this->checkBulkIdsLimit($mailboxIds))
-		{
-			return [];
-		}
-
-		$bulkResult = new BulkActionResult();
-
-		$useDefaults = $enabled && $crmOptions === null;
-
-		$resolvedCrmOptions = null;
-		if (!$useDefaults)
-		{
-			if ($enabled)
-			{
-				$resolvedCrmOptions = \Bitrix\Mail\Helper\Dto\MailboxConnect\CrmOptions::fromArray(
-					array_merge(['enabled' => true], $crmOptions),
-				);
-			}
-			else
-			{
-				$resolvedCrmOptions = \Bitrix\Mail\Helper\Dto\MailboxConnect\CrmOptions::disabled();
-			}
-		}
-
-		foreach ($mailboxIds as $rawId)
-		{
-			$id = (int)$rawId;
-			if ($id <= 0)
-			{
-				$bulkResult->addSkipped($id, 'Invalid mailbox id');
-
-				continue;
-			}
-
-			$mailboxConnector = new MailboxConnector();
-
-			if ($useDefaults)
-			{
-				$result = $mailboxConnector->enableCrmWithDefaults($id);
-
-				if (!$result->isSuccess())
-				{
-					$errors = $result->getErrors();
-					$errorMessage = !empty($errors) ? $errors[0]->getMessage() : 'Unknown error';
-					$bulkResult->addFailed($id, $errorMessage);
-				}
-				elseif (($result->getData()['skipped'] ?? false) === true)
-				{
-					$bulkResult->addSkipped($id, (string)($result->getData()['reason'] ?? 'CRM already enabled'));
-				}
-				else
-				{
-					$bulkResult->addApplied($id);
-				}
-			}
-			else
-			{
-				$result = $mailboxConnector->updateCrmOptions($id, $resolvedCrmOptions);
-
-				if (!$result->isSuccess())
-				{
-					$errors = $result->getErrors();
-					$errorMessage = !empty($errors) ? $errors[0]->getMessage() : 'Unknown error';
-					$bulkResult->addFailed($id, $errorMessage);
-				}
-				elseif (($result->getData()['skipped'] ?? false) === true)
-				{
-					$bulkResult->addSkipped($id, (string)($result->getData()['reason'] ?? 'No changes'));
-				}
-				else
-				{
-					$bulkResult->addApplied($id);
-				}
-			}
-		}
-
-		return $bulkResult->jsonSerialize();
-	}
-
-	/**
-	 * @return array{applied: int[], skipped: array, failed: array}
-	 */
-	public function massSetCalendarIntegrationAction(array $mailboxIds, $enabled): array
-	{
-		$enabled = $this->parseEnabledFlag($enabled);
-		if ($enabled === null)
-		{
-			$this->addError(new Error('enabled must be a boolean flag', 422));
-
-			return [];
-		}
-
-		if (empty($mailboxIds))
-		{
-			$this->addError(new Error('mailboxIds must not be empty', 422));
-
-			return [];
-		}
-
-		if (!$this->checkBulkIdsLimit($mailboxIds))
-		{
-			return [];
-		}
-
-		$bulkResult = new BulkActionResult();
-
-		foreach ($mailboxIds as $rawId)
-		{
-			$id = (int)$rawId;
-			if ($id <= 0)
-			{
-				$bulkResult->addSkipped($id, 'Invalid mailbox id');
-
-				continue;
-			}
-
-			$mailboxConnector = new MailboxConnector();
-			$result = $mailboxConnector->updateCalendarOptions($id, $enabled);
-
-			if (!$result->isSuccess())
-			{
-				$errors = $result->getErrors();
-				$errorMessage = !empty($errors) ? $errors[0]->getMessage() : 'Unknown error';
-				$bulkResult->addFailed($id, $errorMessage);
-			}
-			elseif (($result->getData()['skipped'] ?? false) === true)
-			{
-				$bulkResult->addSkipped($id, (string)($result->getData()['reason'] ?? 'No changes'));
-			}
-			else
-			{
-				$bulkResult->addApplied($id);
-			}
-		}
-
-		return $bulkResult->jsonSerialize();
-	}
-
-	private function parseEnabledFlag(mixed $value): ?bool
-	{
-		return match ($value) {
-			'Y' => true,
-			'N' => false,
-			default => null,
-		};
 	}
 }

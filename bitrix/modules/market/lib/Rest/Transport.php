@@ -2,6 +2,7 @@
 
 namespace Bitrix\Market\Rest;
 
+use Bitrix\Landing\Manager;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Context;
 use Bitrix\Main\Loader;
@@ -130,7 +131,10 @@ class Transport
 		$fields['lang'] = LANGUAGE_ID;
 		$fields['bsm'] = ModuleManager::isModuleInstalled('intranet') ? '0' : '1';
 
-		if (AiSitesFilter::isAvailable())
+		if (
+			Loader::includeModule('landing')
+			&& Loader::includeModule('ai')
+		)
 		{
 			$fields['landing_copilot_available'] = 'Y';
 		}
@@ -167,10 +171,6 @@ class Transport
 			} catch (ArgumentException $e) {}
 		}
 
-		if (!is_array($responseData)) {
-			return [];
-		}
-
-		return AiSitesFilter::filterResponse($responseData);
+		return is_array($responseData) ? $responseData : [];
 	}
 }

@@ -20,5 +20,4 @@ class Controller extends ContainerController
 	}
 }
 
-export {Controller}
-export type {Options}
+export {Controller, Options}

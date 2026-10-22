@@ -165,7 +165,7 @@ class Factory
 		])->fetch();
 		if ($template)
 		{
-			\CBPDocument::deleteWorkflowTemplate($template['ID'], $documentType, $errors);
+			\CBPDocument::DeleteWorkflowTemplate($template['ID'], $documentType, $errors);
 		}
 	}
 }

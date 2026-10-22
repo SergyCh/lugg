@@ -1,2 +1,0 @@
-<?php
-$MESS["INTRANET_SETTINGS_TOOLS_NOTE_BASE_MAIN"] = "Wissensbasis 2.0";

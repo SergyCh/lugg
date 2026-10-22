@@ -1,39 +1,26 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Bitrix\Crm\MessageSender\UI\Editor\ContentProvider;
 
 use Bitrix\Crm\Integration\DocumentGeneratorManager;
+use Bitrix\Crm\MessageSender\UI\Editor\ContentProvider;
 use Bitrix\Crm\Service\Container;
 
-final class CrmValues extends BaseContentProvider
+final class CrmValues extends ContentProvider
 {
-	public function getId(): string
+	public function getKey(): string
 	{
 		return 'crmValues';
 	}
 
-	public function isShown(): bool
+	public function isEnabled(): bool
 	{
-		$entityTypeId = $this->getEntityTypeId();
-		if (!\CCrmOwnerType::IsDefined($entityTypeId))
-		{
-			return false;
-		}
+		$manager = DocumentGeneratorManager::getInstance();
 
-		return DocumentGeneratorManager::getInstance()->isEnabled()
-			&& Container::getInstance()->getFactory($entityTypeId)?->isDocumentGenerationSupported();
-	}
-
-	protected function getCustomData(): array
-	{
-		return [
-			'placeholdersOptions' => [
-				'entityTypeId' => $this->getEntityTypeId(),
-				'entityId' => $this->getEntityId(),
-				'categoryId' => $this->getCategoryId(),
-			],
-		];
+		return (
+			$manager->isEnabled()
+			&& $this->getContext()->getEntityTypeId() !== null
+			&& Container::getInstance()->getFactory($this->getContext()->getEntityTypeId())?->isDocumentGenerationSupported()
+		);
 	}
 }

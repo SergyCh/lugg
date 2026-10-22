@@ -17,7 +17,7 @@ class Registry
 	 */
 	public static function getCallWithId(int $id): ?Call
 	{
-		if (isset(static::$calls[$id]) && static::$calls[$id] instanceof \Bitrix\Call\Call)
+		if (static::$calls[$id] instanceof \Bitrix\Call\Call)
 		{
 			return static::$calls[$id];
 		}
@@ -59,7 +59,7 @@ class Registry
 			}
 		}
 		$row = CallTable::getList([
-			'select' => array_keys(CallTable::getEntity()->getScalarFields()),
+			'select' => ['*'],
 			'filter' => ['=UUID' => $uuid],
 			'limit' => 1,
 		])->fetch();

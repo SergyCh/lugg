@@ -499,7 +499,7 @@ class Sprint extends Base
 			return null;
 		}
 
-		$sprintService = new SprintService($this->getUserId());
+		$sprintService = new SprintService();
 
 		if (!$sprintService->canStartSprint($this->getUserId(), $sprint->getGroupId()))
 		{
@@ -556,7 +556,7 @@ class Sprint extends Base
 			return null;
 		}
 
-		$sprintService = new SprintService($this->getUserId());
+		$sprintService = new SprintService();
 
 		$sprint = $sprintService->getActiveSprintByGroupId($groupId);
 

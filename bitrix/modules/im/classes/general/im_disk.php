@@ -80,10 +80,6 @@ class CIMDisk
 	 * @param string $text
 	 * @param false $linesSilentMode
 	 * @return array|false
-	 *
-	 * Note: REPLY_ID is NOT handled at the registration phase (placeholder message).
-	 * In the legacy 2-phase upload flow, reply is carried via REG_PARAMS['REPLY_ID']
-	 * and applied in the UploadFile phase where the final message is sent.
 	 */
 	public static function UploadFileRegister($chatId, $files, $text = '', $linesSilentMode = false)
 	{
@@ -146,15 +142,14 @@ class CIMDisk
 
 		$result['MESSAGE_ID'] = 0;
 		$arChat = \CIMChat::GetChatData(Array('ID' => $chatId));
-		$messageParams = Array(
-			'FILE_ID' => $messageFileId
-		);
 		$ar = Array(
 			"TO_CHAT_ID" => $chatId,
 			"FROM_USER_ID" => self::GetUserId(),
 			"MESSAGE_TYPE" => $arChat['chat'][$chatId]['message_type'],
 			"SILENT_CONNECTOR" => $linesSilentMode?'Y':'N',
-			"PARAMS" => $messageParams,
+			"PARAMS" => Array(
+				'FILE_ID' => $messageFileId
+			),
 			"FILE_MODELS" => $filesModels
 		);
 
@@ -257,30 +252,15 @@ class CIMDisk
 			$error = Loc::getMessage('IM_DISK_ERR_UPLOAD').' (E108)';
 			return false;
 		}
-		$uploadOptions = [
-			'LINES_SILENT_MODE' => $isMessageHidden,
-			'TEMPLATE_ID' => $messageTmpId,
-			'FILE_TEMPLATE_ID' => $fileTmpId
-		];
-
-		$replyId = (int)($post['PARAMS']['REPLY_ID'] ?? 0);
-		if ($replyId > 0)
-		{
-			$replyValidator = new IM\V2\Message\Reply\ReplyValidator();
-			$replyValidation = $replyValidator->validate($replyId, $chat);
-			if (!$replyValidation->isSuccess())
-			{
-				$error = Loc::getMessage('IM_DISK_ERR_UPLOAD').' (E110)';
-				return false;
-			}
-			$uploadOptions['PARAMS']['REPLY_ID'] = $replyValidation->getResult()['REPLY_ID'] ?? 0;
-		}
-
 		$uploadRealResult = self::UploadFileFromDisk(
 			$chatId,
 			['upload'.$fileModel->getId()],
 			$post['PARAMS']['TEXT'],
-			$uploadOptions
+			[
+				'LINES_SILENT_MODE' => $isMessageHidden,
+				'TEMPLATE_ID' => $messageTmpId,
+				'FILE_TEMPLATE_ID' => $fileTmpId
+			]
 		);
 
 		if (!$uploadRealResult)
@@ -535,7 +515,6 @@ class CIMDisk
 
 		$skipUserCheck = isset($options['SKIP_USER_CHECK']) && $options['SKIP_USER_CHECK'] === true;
 		$linesSilentMode = isset($options['LINES_SILENT_MODE']) && $options['LINES_SILENT_MODE'] === true;
-		$sentFromUi = isset($options['SENT_FROM_UI']) && $options['SENT_FROM_UI'] === true;
 		$makeSymlink = isset($options['SYMLINK']) && $options['SYMLINK'] === true;
 		$templateId = isset($options['TEMPLATE_ID']) && $options['TEMPLATE_ID'] <> '' ? $options['TEMPLATE_ID'] : '';
 		$fileTemplateId = isset($options['FILE_TEMPLATE_ID']) && $options['FILE_TEMPLATE_ID'] <> '' ? $options['FILE_TEMPLATE_ID'] : '';
@@ -665,7 +644,6 @@ class CIMDisk
 			"FILE_TEMPLATE_ID" => $fileTemplateId,
 			"FILE_MODELS" => $result['FILE_MODELS'] ?? [],
 			"WAIT_FULL_EXECUTION" => $waitFullExecution,
-			"SENT_FROM_UI" => $sentFromUi,
 		];
 
 		if ($chat->getEntityType() == 'LIVECHAT')
@@ -2031,7 +2009,7 @@ class CIMDisk
 			'TASK_ID' => $rightsManager->getTaskIdByName($rightsManager::TASK_EDIT)
 		];
 
-		if ($chatType === IM\V2\Chat::IM_TYPE_COLLAB || $chatType === IM\V2\Chat::IM_TYPE_OPEN_COLLAB)
+		if ($chatType === IM\V2\Chat::IM_TYPE_COLLAB)
 		{
 			$folder = $storageModel->getFolderForUploadedFiles();
 			if (!$folder)
@@ -2040,18 +2018,6 @@ class CIMDisk
 			}
 
 			$driver->getRightsManager()->append($folder, $accessCodes);
-
-			if ($chatType === IM\V2\Chat::IM_TYPE_OPEN_COLLAB)
-			{
-				$departmentCode = IM\V2\Integration\HumanResources\Department\Department::getInstance()->getTopCode();
-				if ($departmentCode)
-				{
-					$driver->getRightsManager()->append($folder, [[
-						'ACCESS_CODE' => $departmentCode,
-						'TASK_ID' => $rightsManager->getTaskIdByName($rightsManager::TASK_READ)
-					]]);
-				}
-			}
 
 			return $folder;
 		}

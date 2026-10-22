@@ -4,23 +4,13 @@ namespace Bitrix\Im\V2\Chat;
 
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Chat\ExternalChat\Config;
-use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterAttachChildEvent;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterCreateEvent;
-use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterDetachChildEvent;
-use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterLoadEvent;
-use Bitrix\Im\V2\Chat\ExternalChat\Event\BeforeAttachChildEvent;
-use Bitrix\Im\V2\Chat\ExternalChat\Event\BeforeDetachChildEvent;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterMuteEvent;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\BeforeCreateEvent;
-use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterUsersDeleteEvent;
-use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterUsersHideEvent;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\BeforeUsersAddEvent;
-use Bitrix\Im\V2\Chat\ExternalChat\Event\BeforeUsersDeleteEvent;
-use Bitrix\Im\V2\Chat\ExternalChat\Event\BeforeUsersHideEvent;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterDeleteMessagesEvent;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\FilterUsersByAccessEvent;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\GetUsersForRecentEvent;
-use Bitrix\Im\V2\Chat\ExternalChat\Event\ResolveRecentFixedChatIdsEvent;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterReadAllMessagesEvent;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterReadMessagesEvent;
 use Bitrix\Im\V2\Chat\ExternalChat\Event\AfterSendMessageEvent;
@@ -33,7 +23,6 @@ use Bitrix\Im\V2\Message\Send\SendingConfig;
 use Bitrix\Im\V2\Message\Send\SendingService;
 use Bitrix\Im\V2\MessageCollection;
 use Bitrix\Im\V2\Relation\AddUsersConfig;
-use Bitrix\Im\V2\Relation\DeleteUserConfig;
 use Bitrix\Im\V2\Relation\ExternalChatRelations;
 use Bitrix\Im\V2\Relation\RelationChangeSet;
 use Bitrix\Im\V2\Result;
@@ -45,8 +34,6 @@ use Bitrix\Main\DI\ServiceLocator;
 class ExternalChat extends GroupChat
 {
 	protected Config $config;
-
-	private static array $loadedChatIds = [];
 
 	public function add(array $params, ?Context $context = null): AddResult
 	{
@@ -87,13 +74,8 @@ class ExternalChat extends GroupChat
 		}
 
 		$result = new Result();
-		$error = $event->getError();
-		if ($error !== null)
-		{
-			return $result->addError($error);
-		}
-
 		$usersWithAccess = $event->getUsersWithAccess();
+
 		if (!in_array($userId, $usersWithAccess, true))
 		{
 			return $result->addError(new ChatError(ChatError::ACCESS_DENIED));
@@ -114,17 +96,6 @@ class ExternalChat extends GroupChat
 		return $event->getUsersForRecent();
 	}
 
-	/**
-	 * @return int[]
-	 */
-	public function getRecentFixedChatIds(?string $recentSection, int $userId): array
-	{
-		$event = new ResolveRecentFixedChatIdsEvent($this, $recentSection, $userId);
-		$event->send();
-
-		return $event->getRecentFixedChatIds();
-	}
-
 	public function getRelationFacade(): ?ExternalChatRelations
 	{
 		if ($this->getId())
@@ -142,8 +113,7 @@ class ExternalChat extends GroupChat
 
 	public function addUsers(array $userIds, AddUsersConfig $config = new AddUsersConfig()): Chat
 	{
-		$initiatorId = $this->getContext()->getUserId();
-		$event = new BeforeUsersAddEvent($this, $initiatorId, $userIds, $config);
+		$event = new BeforeUsersAddEvent($this, $userIds, $config);
 		$event->send();
 		if ($event->isCancelled())
 		{
@@ -156,72 +126,11 @@ class ExternalChat extends GroupChat
 		return parent::addUsers($userIds, $config);
 	}
 
-	protected function processUpdateStateOnRelationsChanged(RelationChangeSet $changes, ?AddUsersConfig $config = null): Result
+	protected function processUpdateStateOnRelationsChanged(RelationChangeSet $changes): Result
 	{
-		$initiatorId = $this->getContext()->getUserId();
-		(new Chat\ExternalChat\Event\AfterUsersAddEvent($this, $initiatorId, $changes, $config))->send();
+		(new Chat\ExternalChat\Event\AfterUsersAddEvent($this, $changes))->send();
 
-		return parent::processUpdateStateOnRelationsChanged($changes, $config);
-	}
-
-	public function deleteUser(int $userId, DeleteUserConfig $config = new DeleteUserConfig()): Result
-	{
-		$initiatorId = $this->getContext()->getUserId();
-
-		$event = new BeforeUsersDeleteEvent($this, $initiatorId, [$userId], $config);
-		$event->send();
-
-		if ($event->isCancelled())
-		{
-			return new Result();
-		}
-
-		$allowedUserIds = $event->getNewUserIds() ?? [$userId];
-		$config = $event->getNewDeleteUserConfig() ?? $config;
-
-		if (!in_array($userId, $allowedUserIds, true))
-		{
-			return new Result();
-		}
-
-		return parent::deleteUser($userId, $config);
-	}
-
-	protected function onUserDeleteCompleted(int $userId, DeleteUserConfig $config): void
-	{
-		$initiatorId = $this->getContext()->getUserId();
-		(new AfterUsersDeleteEvent($this, $initiatorId, [$userId], $config))->send();
-
-		parent::onUserDeleteCompleted($userId, $config);
-	}
-
-	public function hideUser(int $userId): Result
-	{
-		$initiatorId = $this->getContext()->getUserId();
-
-		$event = new BeforeUsersHideEvent($this, $initiatorId, [$userId]);
-		$event->send();
-
-		if ($event->isCancelled())
-		{
-			return new Result();
-		}
-
-		$allowedUserIds = $event->getNewUserIds() ?? [$userId];
-
-		if (!in_array($userId, $allowedUserIds, true))
-		{
-			return new Result();
-		}
-
-		$result = parent::hideUser($userId);
-
-		if ($result->isSuccess())
-		{
-			(new AfterUsersHideEvent($this, $initiatorId, [$userId]))->send();
-		}
-
-		return $result;
+		return parent::processUpdateStateOnRelationsChanged($changes);
 	}
 
 	public function getConfig(): Config
@@ -254,32 +163,28 @@ class ExternalChat extends GroupChat
 
 	protected function onBeforeMessageSend(Message $message, SendingConfig $config): Result
 	{
-		$initiatorId = $this->getContext()->getUserId();
-		(new Chat\ExternalChat\Event\BeforeMessageSendEvent($this, $initiatorId, $message))->send();
+		(new Chat\ExternalChat\Event\BeforeMessageSendEvent($this, $message))->send();
 
 		return parent::onBeforeMessageSend($message, $config);
 	}
 
 	protected function onAfterMessageSend(Message $message, SendingService $sendingService): void
 	{
-		$initiatorId = $this->getContext()->getUserId();
-		(new AfterSendMessageEvent($this, $initiatorId, $message))->send();
+		(new AfterSendMessageEvent($this, $message))->send();
 
 		parent::onAfterMessageSend($message, $sendingService);
 	}
 
 	public function onAfterMessageUpdate(Message $message): Result
 	{
-		$initiatorId = $this->getContext()->getUserId();
-		(new AfterUpdateMessageEvent($this, $initiatorId, $message))->send();
+		(new AfterUpdateMessageEvent($this, $message))->send();
 
 		return parent::onAfterMessageUpdate($message);
 	}
 
 	public function onAfterMessagesDelete(MessageCollection $messages, DeletionMode $deletionMode): Result
 	{
-		$initiatorId = $this->getContext()->getUserId();
-		(new AfterDeleteMessagesEvent($this, $initiatorId, $messages, $deletionMode))->send();
+		(new AfterDeleteMessagesEvent($this, $messages, $deletionMode))->send();
 
 		return parent::onAfterMessagesDelete($messages, $deletionMode);
 	}
@@ -291,59 +196,9 @@ class ExternalChat extends GroupChat
 		return parent::onAfterMessagesRead($messages, $readerId);
 	}
 
-	public function onAfterLoad(int $userId): void
-	{
-		$chatId = $this->getChatId();
-		if ($chatId <= 0 || isset(self::$loadedChatIds[$chatId]))
-		{
-			return;
-		}
-		self::$loadedChatIds[$chatId] = true;
-
-		(new AfterLoadEvent($this, $userId))->send();
-	}
-
-	public function onBeforeAttachChild(GroupChat $childChat, int $userId): Result
-	{
-		$event = new BeforeAttachChildEvent($this, $childChat, $userId);
-		$event->send();
-		if ($event->isCancelled())
-		{
-			return (new Result())->addError(new ChatError(ChatError::FROM_OTHER_MODULE));
-		}
-
-		return new Result();
-	}
-
-	public function onAfterAttachChild(GroupChat $childChat, int $userId): void
-	{
-		(new AfterAttachChildEvent($this, $childChat, $userId))->send();
-	}
-
-	public function onBeforeDetachChild(GroupChat $childChat, int $userId): Result
-	{
-		$event = new BeforeDetachChildEvent($this, $childChat, $userId);
-		$event->send();
-		if ($event->isCancelled())
-		{
-			return (new Result())->addError(new ChatError(ChatError::FROM_OTHER_MODULE));
-		}
-
-		return new Result();
-	}
-
-	public function onAfterDetachChild(GroupChat $childChat, int $userId): void
-	{
-		(new AfterDetachChildEvent($this, $childChat, $userId))->send();
-	}
-
 	public function onAfterAllMessagesRead(int $readerId): Result
 	{
-		// Snapshot the read boundary (chat's last message id at read-all time) so the
-		// deferred IM->Feed sync marks only posts whose system message existed now, not
-		// ones cross-posted into the gap before the background job runs.
-		$lastMessageId = (int)$this->getLastMessageId();
-		(new AfterReadAllMessagesEvent($this, $readerId, $lastMessageId))->send();
+		(new AfterReadAllMessagesEvent($this, $readerId))->send();
 
 		return parent::onAfterAllMessagesRead($readerId);
 	}

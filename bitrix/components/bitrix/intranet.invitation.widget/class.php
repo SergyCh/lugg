@@ -27,7 +27,6 @@ class IntranetInvitationWidgetComponent extends \CBitrixComponent implements Eng
 		$this->arResult['isCurrentUserAdmin'] = $intranetUser->isAdmin();
 		$this->arResult['isInvitationAvailable'] =  Intranet\Integration\HumanResources\PermissionInvitation::createByCurrentUser()->canInvite();
 		$this->arResult['structureLink'] = '/company/vis_structure.php';
-		$this->arResult['userListLink'] = SITE_DIR . 'company/';
 		$this->arResult['invitationLink'] = $this->arResult['isCurrentUserAdmin'] || $this->arResult['isInvitationAvailable']
 			? Engine\UrlManager::getInstance()->create('getSliderContent', [
 				'c' => 'bitrix:intranet.invitation',

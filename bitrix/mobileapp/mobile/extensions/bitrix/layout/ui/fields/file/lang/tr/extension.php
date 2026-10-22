@@ -1,0 +1,20 @@
+<?php
+$MESS["FIELDS_FILE_ADD_FILE"] = "Dosya ekle";
+$MESS["FIELDS_FILE_ADD_FILES"] = "Dosya Ekle";
+$MESS["FIELDS_FILE_ADD_IMAGE"] = "Görsel ekle";
+$MESS["FIELDS_FILE_ADD_VIDEO"] = "Video ekle";
+$MESS["FIELDS_FILE_ATTACHMENTS_DIALOG_TITLE"] = "Eklenen dosyalar: #NUM#";
+$MESS["FIELDS_FILE_B24_DISK"] = "Bitrix24.Drive";
+$MESS["FIELDS_FILE_CAMERA"] = "Fotoğraf çek";
+$MESS["FIELDS_FILE_EDIT_FILE"] = "Dosyayı değiştir";
+$MESS["FIELDS_FILE_EDIT_IMAGE"] = "Fotoğrafı değiştir";
+$MESS["FIELDS_FILE_EDIT_VIDEO"] = "Videoyu değiştir";
+$MESS["FIELDS_FILE_MEDIATEKA"] = "Galeriden seç";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_CONFIRM"] = "Tamam";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_DESCR"] = "Farklı bir dosya yüklemeyi deneyin.";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_TEXT"] = "Dosya yüklenirken hata oluştu";
+$MESS["FIELDS_FILE_MEDIA_TYPE_ALERT_TITLE"] = "Geçersiz dosya türü";
+$MESS["FIELDS_FILE_OPEN_GALLERY"] = "Görünüm";
+$MESS["FIELDS_FILE_UPLOAD_ALERT_DESCR"] = "Lütfen tekrar deneyin. \nSorun devam ederse Bitrix24 yöneticinizle iletişime geçin.";
+$MESS["FIELDS_FILE_UPLOAD_ALERT_TITLE"] = "Dosya yükleme hatası";
+$MESS["FIELDS_FILE_VALIDATION_ERROR"] = "Dosyayı silin ve tekrar yüklemeyi deneyin.";

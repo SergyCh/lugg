@@ -1,4 +1,5 @@
 import { Runtime, Text, Type } from 'main.core';
+import type { Store } from 'ui.vue3.vuex';
 import { type Logger } from './logger';
 
 export type ApplicationResult = {
@@ -21,10 +22,12 @@ export type ApplicationResult = {
 export class SalescenterService
 {
 	#logger: Logger;
+	#store: Store;
 
-	constructor({ logger }: { logger: Logger })
+	constructor(params: { logger: Logger, store: Store })
 	{
-		this.#logger = logger;
+		this.#logger = params.logger;
+		this.#store = params.store;
 	}
 
 	showSalescenterDisabledSlider(): void
@@ -39,20 +42,25 @@ export class SalescenterService
 			});
 	}
 
-	openApplication(customData: Object): Promise<ApplicationResult>
+	openApplication(): Promise<ApplicationResult>
 	{
 		return Runtime.loadExtension('salescenter.manager')
 			.then(({ Manager }) => {
-				const { ownerTypeId, ownerId, mode, st, canSendMessage } = customData;
-
 				/** @see BX.Salescenter.Manager.openApplication */
 				return Manager.openApplication({
-					disableSendButton: canSendMessage ? '' : 'y',
+					disableSendButton: this.#store.getters['channels/canSendMessage'] ? '' : 'y',
 					context: 'sms',
-					ownerTypeId,
-					ownerId,
-					mode,
-					st,
+					ownerTypeId: this.#store.state.application.context.entityTypeId,
+					ownerId: this.#store.state.application.context.entityId,
+					mode: this.#store.state.application.contentProviders.salescenter.mode,
+					st: {
+						tool: 'crm',
+						category: 'payments',
+						event: 'payment_create_click',
+						c_section: 'crm_sms',
+						c_sub_section: 'web',
+						type: 'delivery_payment',
+					},
 				});
 			})
 			.then((result: BX.SidePanel.Dictionary): ApplicationResult => {
@@ -98,8 +106,6 @@ export class SalescenterService
 						},
 					};
 				}
-
-				this.#logger.warn('Unknown salescenter action', result.get('action'));
 
 				return {};
 			})

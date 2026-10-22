@@ -31,7 +31,6 @@
 	ListView.prototype.preBuild = function()
 	{
 		this.viewCont = BX.create('DIV', {
-			attrs: {'data-testid': 'calendar-list-view'},
 			props: {
 				className: this.contClassName
 			},
@@ -537,8 +536,7 @@
 			}
 			wrap = group.content.appendChild(BX.create('DIV', {
 				attrs: {
-					'data-bx-calendar-entry': entry.uid,
-					'data-testid': 'calendar-list-view__event-' + entry.uid
+					'data-bx-calendar-entry': entry.uid
 				},
 				props: {
 					className: ['calendar-timeline-stream-content-event', wrapAdditionalClass]
@@ -616,18 +614,11 @@
 			{
 				const collab = this.calendar.collabManager.getById(entry.getCollabId());
 				const isCurrentCollabCalendar = this.calendar.util.config.type === 'group'
-					&& collab
-					&& this.calendar.util.config.ownerId === collab.getId()
-				;
+					&& this.calendar.util.config.ownerId === collab.getId();
 				if (collab && !isCurrentCollabCalendar)
 				{
-					const messageKey = (
-						this.calendar.isNewProjectsOn
-							? 'EC_VIEW_PROJECT_PREFIXED_NAME'
-							: 'EC_VIEW_COLLAB_PREFIXED_NAME'
-					);
 					const prefixedTitle = BX.Loc.getMessage(
-						messageKey,
+						'EC_VIEW_COLLAB_PREFIXED_NAME',
 						{
 							'#TITLE#': collab.getName(),
 							'[collab_prefix]': '<span class="collab-prefix">',
@@ -1494,7 +1485,7 @@
 				}
 				if (entry && ['Y', 'N'].includes(decision))
 				{
-					BX.Calendar.EntryManager.setMeetingStatus(entry, decision).catch(function() {});
+					BX.Calendar.EntryManager.setMeetingStatus(entry, decision);
 				}
 			}
 			else if (

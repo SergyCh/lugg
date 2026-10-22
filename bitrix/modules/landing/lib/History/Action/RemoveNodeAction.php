@@ -6,7 +6,7 @@ class RemoveNodeAction extends BaseAction
 {
 	protected const JS_COMMAND = 'removeNode';
 
-	protected function doExecute(bool $undo = true): bool
+	public function execute(bool $undo = true): bool
 	{
 		return true;
 	}

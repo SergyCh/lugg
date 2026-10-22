@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, ui_notification) {
+(function (exports, main_core) {
 	'use strict';
 
 	const ENTITY_TYPE = 'mail';
@@ -31,7 +31,7 @@ this.BX = this.BX || {};
 				}
 			}).then(response => {
 				if (top.window.BXIM && response.data) {
-					top.BXIM.openMessenger(`chat${parseInt(response.data, 10)}`);
+					top.BXIM.openMessenger(`chat${parseInt(response.data)}`);
 				}
 			}, response => {
 				this.#displayErrors(response.errors);
@@ -67,7 +67,6 @@ this.BX = this.BX || {};
 						}
 					});
 				}
-				return null;
 			}, response => {
 				this.#displayErrors(response.errors);
 			}).then(response => {
@@ -99,26 +98,19 @@ this.BX = this.BX || {};
 			this.contextBx.Event.EventEmitter.unsubscribe('BX.Calendar:onEntrySave', this.onCalendarSave);
 		}
 		#displayErrors(errors) {
-			let errorMessages = [];
 			if (main_core.Type.isArray(errors)) {
+				const errorMessages = [];
 				errors.forEach(error => {
-					if (main_core.Type.isStringFilled(error?.message)) {
-						errorMessages.push(error.message);
-					}
+					errorMessages.push(error.message);
 				});
+				alert(errorMessages.join('\n'));
+			} else {
+				alert("action can't be performed");
 			}
-			if (errorMessages.length === 0) {
-				errorMessages = ["action can't be performed"];
-			}
-			const notificationCenter = this.contextBx.UI?.Notification?.Center ?? ui_notification.Center;
-			notificationCenter.notify({
-				autoHideDelay: 5000,
-				content: errorMessages.map(message => main_core.Text.encode(message)).join('<br>')
-			});
 		}
 	}
 
 	exports.Secretary = Secretary;
 
-})(this.BX.Mail = this.BX.Mail || {}, BX, BX.UI.Notification);
+})(this.BX.Mail = this.BX.Mail || {}, BX);
 //# sourceMappingURL=secretary.bundle.js.map

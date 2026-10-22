@@ -35,7 +35,7 @@ final class EntryBuilder
 			$serverRelativeUrl = $fileSrc;
 		}
 
-		$serverRelativeUrl = Uri::urnEncode($serverRelativeUrl);
+		$serverRelativeUrl = Uri::urnEncode($serverRelativeUrl, 'UTF-8');
 
 		return new FileEntry($path, $serverRelativeUrl, $size);
 	}

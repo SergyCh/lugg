@@ -5,7 +5,9 @@ jn.define('background/notifications/promotion', (require, exports, module) => {
 	const { BaseNotificationHandler } = require('background/notifications/base');
 	const { Color } = require('tokens');
 	const { AnalyticsEvent } = require('analytics');
-	const { NOTIFICATION_EVENTS, SUBSCRIPTION_EVENTS } = require('navigator/more-tab/meta');
+
+	const NOTIFICATION_EVENT = 'PushNotifications::OpenPromotion';
+	const SUBSCRIPTION_EVENT = 'PushNotifications::SubscribeToOpenPromotion';
 
 	/**
 	 * @class OpenPromotionNotification
@@ -19,20 +21,20 @@ jn.define('background/notifications/promotion', (require, exports, module) => {
 
 		getNotificationEventName()
 		{
-			return NOTIFICATION_EVENTS.PROMOTION;
+			return NOTIFICATION_EVENT;
 		}
 
 		getSubscriptionEventName()
 		{
-			return SUBSCRIPTION_EVENTS.PROMOTION;
+			return SUBSCRIPTION_EVENT;
 		}
 
 		static bindPromotionEvent()
 		{
-			BX.removeCustomEvent(NOTIFICATION_EVENTS.PROMOTION, OpenPromotionNotification.openPromotion);
-			BX.addCustomEvent(NOTIFICATION_EVENTS.PROMOTION, OpenPromotionNotification.openPromotion);
+			BX.removeCustomEvent(NOTIFICATION_EVENT, OpenPromotionNotification.openPromotion);
+			BX.addCustomEvent(NOTIFICATION_EVENT, OpenPromotionNotification.openPromotion);
 
-			BX.postComponentEvent(SUBSCRIPTION_EVENTS.PROMOTION, []);
+			BX.postComponentEvent(SUBSCRIPTION_EVENT, []);
 		}
 
 		static getUrlFromMessage(message)

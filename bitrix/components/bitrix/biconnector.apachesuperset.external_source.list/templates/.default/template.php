@@ -15,13 +15,11 @@ use Bitrix\Main\Web\Json;
  */
 
 Extension::load([
-	'biconnector.grid',
 	'biconnector.grid.editable-columns',
+	'biconnector.dataset-import',
 	'biconnector.apache-superset-analytics',
-	'biconnector.error-message',
 	'ui.dialogs.messagebox',
 	'ui.hint',
-	'ui.notification',
 	'ui.buttons',
 	'ui.icons',
 	'ui.alerts',
@@ -63,7 +61,7 @@ if ($arResult['ENABLED_TRACKING_SOURCE_DATASET_INFO'])
 			$grid,
 			[
 				'CURRENT_PAGE' => $grid->getPagination()?->getCurrentPage(),
-				'STUB' => $arResult['GRID_STUB'] ?? null
+				'STUB' => $arResult['GRID_STUB']
 			])
 	);
 	?>

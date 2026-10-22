@@ -8,9 +8,9 @@ return [
 	'css' => 'dist/imageuploader.bundle.css',
 	'js' => 'dist/imageuploader.bundle.js',
 	'rel' => [
-		'landing.backend',
-		'landing.imagecompressor',
 		'main.core',
+		'landing.imagecompressor',
+		'landing.backend',
 	],
 	'skip_core' => false,
 ];

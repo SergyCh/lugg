@@ -1,8 +1,8 @@
 <?php
 
-use Bitrix\Bizproc\Integration\QuickAccessFileParam;
 use Bitrix\Bizproc\Public\Service\Task\UnArchiveTaskService;
 use Bitrix\Bizproc\Internal\Model\TaskArchive\TaskArchiveTable;
+use Bitrix\Bizproc\Integration\ScopeTokenService;
 use Bitrix\Disk\AttachedObject;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Bizproc\Result\Entity\ResultTable;
@@ -15,7 +15,7 @@ class CBPViewHelper
 	private static $cachedTasks = array();
 	private const COMPLETED_STATUS = 'COMPLETED';
 	private const RUNNING_STATUS = 'RUNNING';
-	private static ?QuickAccessFileParam $quickAccessFileParam = null;
+	private static ScopeTokenService $scopeTokenService;
 
 	public const DESKTOP_CONTEXT = 'desktop';
 	public const MOBILE_CONTEXT = 'mobile';
@@ -407,8 +407,8 @@ class CBPViewHelper
 			{
 				try
 				{
-					$url = $matches[1] . $matches[2];
-					$url = self::getQuickAccessFileParam()->add($url, $fileId);
+					$url = $matches[1].$matches[2];
+					$url = self::getScopeTokenService()->tokenizeUrl($url, $fileId) ?? $url;
 
 					$attributes = ItemAttributes::buildByFileId($fileId, $url);
 
@@ -476,8 +476,8 @@ class CBPViewHelper
 				{
 					try
 					{
-						$url = $matches[1] . $matches[2];
-						$url = self::getQuickAccessFileParam()->add($url, $attach);
+						$url = $matches[1].$matches[2];
+						$url = self::getScopeTokenService()->tokenizeUrl($url, $attach) ?? $url;
 
 						$attributes = ItemAttributes::buildByFileId($attach->getFileId(), $url);
 
@@ -603,13 +603,13 @@ class CBPViewHelper
 		HTML;
 	}
 
-	private static function getQuickAccessFileParam(): QuickAccessFileParam
+	private static function getScopeTokenService(): ScopeTokenService
 	{
-		if (self::$quickAccessFileParam === null)
+		if (!isset(self::$scopeTokenService))
 		{
-			self::$quickAccessFileParam = new QuickAccessFileParam();
+			self::$scopeTokenService = new ScopeTokenService();
 		}
 
-		return self::$quickAccessFileParam;
+		return self::$scopeTokenService;
 	}
 }

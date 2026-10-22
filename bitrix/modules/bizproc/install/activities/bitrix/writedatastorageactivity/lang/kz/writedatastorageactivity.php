@@ -1,12 +1,10 @@
 <?php
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_AUTHOR_NOT_FOUND"] = "\"Атынан жазу\" өрісінде көрсетілген пайдаланушы табылмады";
-$MESS["BIZPROC_WRITE_DATA_ACTIVITY_CREATE_NEW_FIELD"] = "Жаңасын жасау";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_CREATE_NEW_STORAGE"] = "Жаңасын жасау";
-$MESS["BIZPROC_WRITE_DATA_ACTIVITY_EMPTY_STORAGE_ID_OR_CODE"] = "Міндетті «Қойма» өрісін толтырыңыз — онсыз сақтау жұмыс істемейді";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_FIELDS_ADD_FIELD"] = "Өрісті қосу";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_FIELDS_NOT_EXIST"] = "Кем дегенде бір өрісті толтыру керек";
-$MESS["BIZPROC_WRITE_DATA_ACTIVITY_FILTER_FIELDS_COLLAPSED_TEXT"] = "Сүзгі таңдалды, көру үшін Жайып көрсету түймесін басыңыз";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_FILTER_FIELDS_PROPERTY"] = "Өрістер бойынша сүзгі";
+$MESS["BIZPROC_WRITE_DATA_ACTIVITY_FILTER_FIELDS_COLLAPSED_TEXT"] = "Сүзгі таңдалды, көру үшін Жайып көрсету түймесін басыңыз";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_ITEM_NOT_FOUND"] = "Жаңарту үшін қоймада  #ITEM_ID# идентификаторы бар жазба табылмады";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_MERGE_FIELDS"] = "Жазбаны жаңарту (Бар деректерді толықтыру)";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_NEW_ITEM"] = "Жаңа жазба жасаңыз";
@@ -22,7 +20,7 @@ $MESS["BIZPROC_WRITE_DATA_ACTIVITY_STORAGE_CODE"] = "Немесе символд
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_STORAGE_NOT_FOUND"] = "Қойманы табу мүмкін болмады";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_STORAGE_TAB_TITLE"] = "Қоймалар тізімі";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_UNKNOWN_MODE"] = "Белгісіз жазу режимі: \"#MODE#\"";
-$MESS["BIZPROC_WRITE_DATA_ACTIVITY_WRITE_FIELDS_PROPERTY"] = "Қойма өрістері";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_WRONG_FIELD_VALUE"] = "Қоймада жазу үшін деректер дұрыс емес";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_WRONG_ITEM_ID"] = "Қойма жазбасының ID-і оң болуы керек";
 $MESS["BIZPROC_WRITE_DATA_ACTIVITY_WRONG_STORAGE_ID"] = "Қойманың ID-і оң болуы керек";
+$MESS["BIZPROC_WRITE_DATA_ACTIVITY_CREATE_NEW_FIELD"] = "Жаңасын жасау";

@@ -1,6 +1,5 @@
 <?php
 $MESS["TASKS_BP_DOCUMENT_ACCOMPLICES"] = "Mitwirkende";
-$MESS["TASKS_BP_DOCUMENT_ACTIVITY_DATE"] = "Aktiv";
 $MESS["TASKS_BP_DOCUMENT_ADD_IN_REPORT"] = "Zum Bericht hinzugefügt";
 $MESS["TASKS_BP_DOCUMENT_ALLOW_CHANGE_DEADLINE"] = "Friständerung erlauben";
 $MESS["TASKS_BP_DOCUMENT_ALLOW_TIME_TRACKING"] = "Arbeitszeitmanagement aktivieren";

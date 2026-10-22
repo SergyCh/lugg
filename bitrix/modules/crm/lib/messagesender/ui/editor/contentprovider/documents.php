@@ -1,47 +1,26 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Bitrix\Crm\MessageSender\UI\Editor\ContentProvider;
 
 use Bitrix\Crm\Integration\DocumentGeneratorManager;
+use Bitrix\Crm\MessageSender\UI\Editor\ContentProvider;
 
-final class Documents extends BaseContentProvider
+final class Documents extends ContentProvider
 {
-	private ?string $provider = null;
-	private bool $providerResolved = false;
-
-	public function getId(): string
+	public function getKey(): string
 	{
 		return 'documents';
 	}
 
-	public function isShown(): bool
+	public function isEnabled(): bool
 	{
-		return DocumentGeneratorManager::getInstance()->isDocumentButtonAvailable()
-			&& $this->getProvider() !== null;
-	}
-
-	protected function getCustomData(): array
-	{
-		return [
-			'moduleId' => 'crm',
-			'provider' => $this->getProvider(),
-			'value' => $this->getEntityId(),
-		];
+		return DocumentGeneratorManager::getInstance()->isDocumentButtonAvailable() && $this->getProvider();
 	}
 
 	private function getProvider(): ?string
 	{
-		if ($this->providerResolved)
-		{
-			return $this->provider;
-		}
-
-		$this->providerResolved = true;
-
-		$entityTypeId = $this->getEntityTypeId();
-		if (!\CCrmOwnerType::IsDefined($entityTypeId))
+		$entityTypeId = $this->getContext()->getEntityTypeId();
+		if ($entityTypeId === null)
 		{
 			return null;
 		}
@@ -52,8 +31,14 @@ final class Documents extends BaseContentProvider
 			return null;
 		}
 
-		$this->provider = $manager->getCrmOwnerTypeProvider($entityTypeId);
+		return $manager->getCrmOwnerTypeProvider($entityTypeId);
+	}
 
-		return $this->provider;
+	public function jsonSerialize(): array
+	{
+		return [
+			...parent::jsonSerialize(),
+			'provider' => $this->getProvider(),
+		];
 	}
 }

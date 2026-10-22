@@ -1,18 +1,15 @@
-import { Event, Loc, Tag, Type } from 'main.core';
-import { EventEmitter } from 'main.core.events';
-import { AirButtonStyle, Button, ButtonState } from 'ui.buttons';
-
-import { DepartmentControl } from 'intranet.department-control';
-
+import { Event, Loc, Tag } from 'main.core';
 import { Analytics } from '../analytics';
-import { DepartmentControlBlock } from '../elements/department-control-block';
-import { InputRowsContainer } from '../elements/input-rows-container';
+import { DepartmentControl } from 'intranet.department-control';
 import { InputRowFactory } from '../input-row-factory';
-import { InviteEmailPopup } from '../popup/invite-email-popup';
-import { RestoreFiredUsersPopup } from '../popup/restore-fired-users-popup';
-import { Transport } from '../transport';
-import InviteType from '../type/invite-type';
 import { Page } from './page';
+import { AirButtonStyle, Button, ButtonState } from 'ui.buttons';
+import { Transport } from '../transport';
+import { EventEmitter } from 'main.core.events';
+import InviteType from '../type/invite-type';
+import { InviteEmailPopup } from '../popup/invite-email-popup';
+import { InputRowsContainer } from '../elements/input-rows-container';
+import { RestoreFiredUsersPopup } from '../popup/restore-fired-users-popup';
 
 export type InvitePageOptions = {
 	inputsFactory: InputRowFactory;
@@ -29,7 +26,6 @@ export class InvitePage extends Page
 	#container: HTMLElement;
 	#inputsFactory: InputRowFactory;
 	#departmentControl: DepartmentControl;
-	#departmentControlBlock: DepartmentControlBlock;
 	#transport: Transport;
 	#inviteType: InviteType;
 	#inviteEmailPopup: InviteEmailPopup;
@@ -42,10 +38,6 @@ export class InvitePage extends Page
 		super();
 		this.#inputsFactory = options.inputsFactory;
 		this.#departmentControl = options.departmentControl;
-		this.#departmentControlBlock = options.departmentControlBlock instanceof DepartmentControlBlock
-			? options.departmentControlBlock
-			: null
-		;
 		this.#transport = options.transport;
 		this.#inviteType = options.inviteType;
 		this.#showMassInviteButton = options.showMassInviteButton;
@@ -60,26 +52,17 @@ export class InvitePage extends Page
 		}
 
 		this.#container = Tag.render`
-			<div
-				class="intranet-invitation-block"
-				data-testid="invitation-invite-page-root"
-			>
-				${this.#departmentControlBlock?.render()}
-				<div
-					class="intranet-invitation-block__content"
-					data-testid="invitation-invite-page-form"
-				>
-					<h2
-						class="intranet-invitation-status__title ui-headline --sm"
-						tabindex="-1"
-						data-role="page-title"
-						data-testid="invitation-invite-page-title"
-					>${Loc.getMessage('INTRANET_INVITE_DIALOG_SMS_INVITATION_TITLE')}</h2>
+			<div class="intranet-invitation-block">
+				<div class="intranet-invitation-block__department-control">
+					<div class="intranet-invitation-block__department-control-inner">${this.#departmentControl.render()}</div>
+				</div>
+				<div class="intranet-invitation-block__content">
+					<span class="intranet-invitation-status__title ui-headline --sm">${Loc.getMessage('INTRANET_INVITE_DIALOG_SMS_INVITATION_TITLE')}</span>
 					${this.#getInputRowsContainer().render()}
 					<span class="intranet-invitation-actions">
 						${this.#getAddButton().render()}
 						${this.#showMassInviteButton ? Tag.render`
-							<span class="ui-text --sm">
+							<span class="intranet-invitation-description ui-text --sm">
 								${Loc.getMessage('INTRANET_INVITE_DIALOG_OR')}
 							</span>
 							${this.#renderMassInviteButton()}
@@ -93,11 +76,6 @@ export class InvitePage extends Page
 		`;
 
 		return this.#container;
-	}
-
-	restoreErrors(): void
-	{
-		this.#inputsRowsContainer?.restoreErrors();
 	}
 
 	#getInputRowsContainer(): InputRowsContainer
@@ -123,14 +101,9 @@ export class InvitePage extends Page
 	#renderMassInviteButton(): HTMLElement
 	{
 		const button = Tag.render`
-			<button
-				type="button"
-				class="ui-link ui-link-secondary ui-link-dashed ui-text --sm"
-				data-test-id="invite-invite-page-open-invite-popup-button"
-				data-testid="invitation-invite-page-open-invite-popup-button"
-			>
+			<span data-test-id="invite-invite-page-open-invite-popup-button" class="ui-link ui-link-secondary ui-link-dashed ui-text --sm">
 				${Loc.getMessage('INTRANET_INVITE_DIALOG_ADD_MASSIVE')}
-			</button>
+			</span>
 		`;
 		Event.bind(button, 'click', this.#openMassInvitePopup.bind(this));
 
@@ -161,31 +134,23 @@ export class InvitePage extends Page
 			style: AirButtonStyle.FILLED,
 			props: {
 				'data-test-id': 'invite-invite-page-submit-button',
-				'data-testid': 'invitation-invite-page-submit-button',
 			},
 			onclick: () => {
-				if (inviteButton.isWaiting())
+				if (inviteButton.isWaiting() || this.#inputsRowsContainer.hasError())
 				{
-					return;
-				}
-
-				EventEmitter.emit(EventEmitter.GLOBAL_TARGET, 'BX.Intranet.Invitation:clearError');
-				this.#inputsRowsContainer.restoreErrors();
-
-				if (!this.#inputsRowsContainer.validate())
-				{
-					this.#inputsRowsContainer.focusFirstErrorInput();
-
 					return;
 				}
 
 				if (this.#inputsRowsContainer.isInvitationInputRowsEmpty())
 				{
-					this.#inputsRowsContainer.setFirstContactsError(this.#getEmptyError());
-					this.#inputsRowsContainer.focusFirstErrorInput();
+					EventEmitter.emit(EventEmitter.GLOBAL_TARGET, 'BX.Intranet.Invitation:onError', {
+						error: this.#getEmptyError(),
+					});
 
 					return;
 				}
+
+				EventEmitter.emit(EventEmitter.GLOBAL_TARGET, 'BX.Intranet.Invitation:clearError');
 
 				inviteButton.setState(ButtonState.WAITING);
 
@@ -204,14 +169,14 @@ export class InvitePage extends Page
 					},
 					(reject) => {
 						inviteButton.setState(null);
-						let errorsHandled = false;
+						let handled = false;
 
 						if (reject.errors)
 						{
-							errorsHandled = this.#handleErrors(reject.errors);
+							handled = this.#handleErrors(reject.errors);
 						}
 
-						if (!errorsHandled)
+						if (!handled)
 						{
 							this.#transport.onError(reject);
 						}
@@ -252,50 +217,28 @@ export class InvitePage extends Page
 		errors.forEach((error) => {
 			if (error.code === 'EMAIL_EXIST_ERROR')
 			{
-				handled = this.#inputsRowsContainer.highlightErrorInputs(
-					error.customData.emailList,
-					Loc.getMessage('INTRANET_INVITE_DIALOG_INPUT_EMAIL_EXIST_ERROR'),
-				) || handled;
+				this.#inputsRowsContainer.highlightErrorInputs(error.customData.emailList, Loc.getMessage('INTRANET_INVITE_DIALOG_INPUT_EMAIL_EXIST_ERROR'));
+				handled = true;
 			}
 
 			if (error.code === 'PHONE_EXIST_ERROR')
 			{
-				handled = this.#inputsRowsContainer.highlightErrorInputs(
-					error.customData.phoneList,
-					Loc.getMessage('INTRANET_INVITE_DIALOG_INPUT_PHONE_EXIST_ERROR'),
-				) || handled;
+				this.#inputsRowsContainer.highlightErrorInputs(error.customData.phoneList, Loc.getMessage('INTRANET_INVITE_DIALOG_INPUT_PHONE_EXIST_ERROR'));
+				handled = true;
 			}
 
 			if (error.code === 'EMAIL_INVALID_ERROR')
 			{
-				handled = this.#inputsRowsContainer.highlightErrorInputs(
-					error.customData.emailList,
-					Loc.getMessage('INTRANET_INVITE_DIALOG_VALIDATE_ERROR_EMAIL'),
-				) || handled;
+				this.#inputsRowsContainer.highlightErrorInputs(error.customData.emailList, Loc.getMessage('INTRANET_INVITE_DIALOG_VALIDATE_ERROR_EMAIL'));
+				handled = true;
 			}
 
 			if (error.code === 'PHONE_INVALID_ERROR')
 			{
-				handled = this.#inputsRowsContainer.highlightErrorInputs(
-					error.customData.phoneList,
-					Loc.getMessage('INTRANET_INVITE_DIALOG_VALIDATE_ERROR_PHONE'),
-				) || handled;
-			}
-
-			const invitationIndex = error.customData?.invitationIndex;
-			if (Type.isStringFilled(error?.message) && Number.isInteger(invitationIndex))
-			{
-				handled = this.#inputsRowsContainer.setInvitationError(
-					invitationIndex,
-					error.message,
-				) || handled;
+				this.#inputsRowsContainer.highlightErrorInputs(error.customData.phoneList, Loc.getMessage('INTRANET_INVITE_DIALOG_VALIDATE_ERROR_PHONE'));
+				handled = true;
 			}
 		});
-
-		if (handled)
-		{
-			this.#inputsRowsContainer.focusFirstErrorInput();
-		}
 
 		return handled;
 	}
@@ -309,7 +252,6 @@ export class InvitePage extends Page
 			icon: BX.UI.IconSet.Outline.CIRCLE_PLUS,
 			props: {
 				'data-test-id': 'invite-invite-page-add-more-button',
-				'data-testid': 'invitation-invite-page-add-more-button',
 			},
 			onclick: () => {
 				const inputsRow = this.#inputsFactory.createInputsRow();

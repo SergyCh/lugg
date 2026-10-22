@@ -13,6 +13,4 @@ $MESS["DISK_EXT_LINK_B24_ADV_5"] = "Gruppendrive";
 $MESS["DISK_EXT_LINK_B24_ADV_6"] = "Kalender";
 $MESS["DISK_EXT_LINK_B24_ADV_CREATE_LINK_TEXT"] = "Erstellen Sie sofort Ihren eigenen Bitrix24-Account";
 $MESS["DISK_EXT_LINK_B24_ADV_CREATE_LINK_HREF"] = "https://www.bitrix24.de/?utm_source=fileshare_button&utm_medium=referral&utm_campaign=fileshare_button";
-$MESS["DISK_EXT_LINK_DENIED_DESCRIPTION"] = "Ihr Link ist möglicherweise abgelaufen. Bitte wenden Sie sich an die Person, von der Sie ihn erhalten haben.";
-$MESS["DISK_EXT_LINK_DENIED_TITLE"] = "Zugriff verweigert";
 ?>

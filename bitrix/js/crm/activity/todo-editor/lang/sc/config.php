@@ -1,0 +1,2 @@
+<?php
+$MESS["CRM_ACTIVITY_TODO_ADD_PLACEHOLDER"] = "待办事项";

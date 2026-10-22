@@ -12,32 +12,21 @@ class MailTemplate extends Controller
 
 	public function toggleSaveLastUsedTemplateAction(): bool
 	{
-		if (!$this->checkAccess())
+		if(!$this->checkAccess())
 		{
 			return false;
 		}
 
-		return $this->setSaveTemplateOption(!$this->checkSaveTemplateOption());
-	}
-
-	public function setSaveLastUsedTemplateAction(bool $enabled): bool
-	{
-		if (!$this->checkAccess())
+		if(!$this->checkSaveTemplateOption())
 		{
-			return false;
+			\CUserOptions::SetOption('crm', self::SAVE_TEMPLATE_OPTION_NAME, 'Y');
+		}
+		else
+		{
+			\CUserOptions::DeleteOption('crm',self::SAVE_TEMPLATE_OPTION_NAME);
 		}
 
-		return $this->setSaveTemplateOption($enabled);
-	}
-
-	public function getSaveLastUsedTemplateAction(): bool
-	{
-		if (!$this->checkAccess())
-		{
-			return false;
-		}
-
-		return $this->checkSaveTemplateOption();
+		return true;
 	}
 
 	public function getTitleListAction(int $ownerTypeId): array
@@ -69,17 +58,6 @@ class MailTemplate extends Controller
 	{
 		return \CUserOptions::GetOption('crm', self::SAVE_TEMPLATE_OPTION_NAME) === 'Y';
 	}
-
-	private function setSaveTemplateOption(bool $enabled): bool
-	{
-		if ($enabled)
-		{
-			return \CUserOptions::SetOption('crm', self::SAVE_TEMPLATE_OPTION_NAME, 'Y');
-		}
-
-		return \CUserOptions::DeleteOption('crm', self::SAVE_TEMPLATE_OPTION_NAME);
-	}
-
 	private function checkAccess(): bool
 	{
 		$userID = \CCrmPerms::GetCurrentUserID();

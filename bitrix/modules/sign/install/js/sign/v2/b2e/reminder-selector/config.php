@@ -9,9 +9,9 @@ return [
 	'js' => 'dist/reminder-selector.bundle.js',
 	'rel' => [
 		'main.core',
-		'sign.type',
-		'sign.v2.api',
 		'ui.buttons',
+		'sign.v2.api',
+		'sign.type',
 	],
 	'skip_core' => false,
 ];

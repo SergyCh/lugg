@@ -1,8 +1,0 @@
-<?php
-$MESS["DISK_FILE_PICKER_FILE_WITHOUT_NAME"] = "Атауы жоқ файл";
-$MESS["DISK_FILE_PICKER_FOLDER_WITHOUT_NAME"] = "Атауы жоқ бума";
-$MESS["DISK_FILE_PICKER_STORAGE_COLLAB"] = "Коллаб дискісі";
-$MESS["DISK_FILE_PICKER_STORAGE_COMMON"] = "Ортақ диск";
-$MESS["DISK_FILE_PICKER_STORAGE_GROUP"] = "Топ дискісі";
-$MESS["DISK_FILE_PICKER_STORAGE_PROJECT"] = "Жоба дискісі";
-$MESS["DISK_FILE_PICKER_STORAGE_USER"] = "Менің дискім";

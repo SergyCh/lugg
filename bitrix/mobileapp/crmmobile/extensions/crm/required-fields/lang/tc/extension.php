@@ -1,0 +1,4 @@
+<?php
+$MESS["MCRM_REQUIRED_FIELDS_ERROR_ON_SAVE"] = "因為發生錯誤，所以無法儲存。";
+$MESS["MCRM_REQUIRED_FIELDS_ERROR_ON_SAVE_INTERNAL"] = "已經發生內部錯誤。";
+$MESS["MCRM_REQUIRED_FIELDS_ERROR_ON_SAVE_INTERNAL_TEXT"] = "請稍後再試。\n如果問題仍存在，請聯繫您的Bitrix24管理員或CRM負責人。";

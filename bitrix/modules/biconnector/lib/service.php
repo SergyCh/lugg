@@ -12,12 +12,6 @@ abstract class Service
 {
 	protected $manager = null;
 	protected ?array $dataSourceConnectors = null;
-
-	/** Per-request memo of getDataSourceConnector() keyed by table name (event-built path). */
-	protected array $dataSourceConnectorMemo = [];
-
-	/** @var array<string, true> Datasets already looked for and not found during this request. */
-	protected array $missingDataSources = [];
 	protected static $serviceId = '';
 	public static $dateFormats = [];
 	protected $languageMap = null;
@@ -31,7 +25,6 @@ abstract class Service
 	public function __construct(\Bitrix\BIConnector\Manager $manager)
 	{
 		$this->manager = $manager;
-		$this->languageId = \Bitrix\Main\Localization\Loc::getCurrentLang() ?? 'en';
 	}
 
 	/**
@@ -92,10 +85,6 @@ abstract class Service
 		{
 			$this->languageId = $dbLanguage['LID'];
 		}
-
-		// Connectors are built with the current language (localized fields/descriptions),
-		// so a language switch must invalidate the memoized ones.
-		$this->dataSourceConnectorMemo = [];
 	}
 
 	/**
@@ -132,23 +121,9 @@ abstract class Service
 	 */
 	public function getDataSourceConnector(string $name): ?Connector\Base
 	{
-		// The fully-loaded collection is authoritative: once getDataSourceConnectors() ran, its
-		// object wins over the memo so callers never see two connectors for the same table.
 		if (!empty($this->dataSourceConnectors[$name]) && $this->dataSourceConnectors[$name] instanceof Connector\Base)
 		{
 			return $this->dataSourceConnectors[$name];
-		}
-
-		if (isset($this->dataSourceConnectorMemo[$name]))
-		{
-			return $this->dataSourceConnectorMemo[$name];
-		}
-
-		// A dataset that was already looked for and not found stays not found for this request: firing the
-		// event again would cost another round of description building for the same answer.
-		if ($this->isMissingDataSource($name))
-		{
-			return null;
 		}
 
 		$dataSources = [];
@@ -162,8 +137,6 @@ abstract class Service
 
 		if (empty($dataSources[$name]))
 		{
-			$this->rememberMissingDataSource($name);
-
 			return null;
 		}
 
@@ -175,63 +148,7 @@ abstract class Service
 			$fields->add($this->prepareFieldDto($fieldName, $fieldInfo));
 		}
 
-		return $this->rememberDataSourceConnector(new Connector\Sql($name, $fields, $source));
-	}
-
-	/**
-	 * Keeps one description snapshot per dataset for the lifetime of the request.
-	 *
-	 * A dynamic source may answer differently every time it is asked, and one HTTP request touches the
-	 * description several times - to validate the table, to build the SQL, to compute the capabilities
-	 * fingerprint and to execute. Without a single snapshot the body could be built from one description
-	 * while the headers that confirm it came from another, which is exactly what those headers exist to
-	 * rule out.
-	 */
-	protected function rememberDataSourceConnector(Connector\Base $connector): Connector\Base
-	{
-		$this->dataSourceConnectorMemo[$connector->getName()] = $connector;
-		$this->forgetMissingDataSource($connector->getName());
-
-		return $connector;
-	}
-
-	protected function isMissingDataSource(string $name): bool
-	{
-		return isset($this->missingDataSources[$name]);
-	}
-
-	protected function rememberMissingDataSource(string $name): void
-	{
-		$this->missingDataSources[$name] = true;
-	}
-
-	protected function forgetMissingDataSource(string $name): void
-	{
-		unset($this->missingDataSources[$name]);
-	}
-
-	/**
-	 * Drops everything remembered for the duration of one logical request.
-	 *
-	 * The snapshot must not outlive the request it was taken for. In a plain HTTP entry point the service
-	 * is built anew, but the same object is reused in agents, queues and long running workers, and there
-	 * a remembered description, a remembered absence or a prepared statement would answer a later request
-	 * with older data - and the growing map of prepared answers would never be released.
-	 */
-	public function beginRequest(): void
-	{
-		$remembered = array_merge((array)$this->dataSourceConnectors, $this->dataSourceConnectorMemo);
-		foreach ($remembered as $connector)
-		{
-			if ($connector instanceof Connector\Base)
-			{
-				$connector->beginRequest();
-			}
-		}
-
-		$this->dataSourceConnectors = null;
-		$this->dataSourceConnectorMemo = [];
-		$this->missingDataSources = [];
+		return new Connector\Sql($name, $fields, $source);
 	}
 
 	/**
@@ -254,15 +171,6 @@ abstract class Service
 
 		foreach ($dataSources as $datasourceName => $source)
 		{
-			// A dataset asked for by name earlier in the request keeps the description it was answered with,
-			// so the full collection and the single lookup never hand out two descriptions for one dataset.
-			if (isset($this->dataSourceConnectorMemo[$datasourceName]))
-			{
-				$dataSourceConnectors[$datasourceName] = $this->dataSourceConnectorMemo[$datasourceName];
-
-				continue;
-			}
-
 			$fields = new FieldCollection();
 			foreach ($source['FIELDS'] as $fieldName => $fieldInfo)
 			{
@@ -364,46 +272,6 @@ abstract class Service
 			->getFields()
 			->toArray()
 		;
-	}
-
-	/**
-	 * Table description extended with the capabilities block, served by `?desc&caps=1` (design §2.1).
-	 *
-	 * The `columns` array is element-wise identical to the answer of plain `?desc`, which itself
-	 * stays byte-for-byte unchanged, so a plugin that does not ask for capabilities sees no change.
-	 *
-	 * @param string $tableName Data source name.
-	 *
-	 * @return array
-	 */
-	public function describeTable(string $tableName): array
-	{
-		$connector = $this->getDataSourceConnector($tableName);
-		if (!$connector)
-		{
-			return [];
-		}
-
-		return [
-			'version' => 1,
-			'columns' => array_values($connector->getFields()->toArray()),
-			'capabilities' => [
-				'aggregation' => $connector->getAggregationCapabilities()->toArray(),
-			],
-		];
-	}
-
-	/**
-	 * Current capabilities fingerprint of a table, or null when aggregation is not available.
-	 *
-	 * It travels with every aggregated answer so that the plugin can detect that the source or the
-	 * capabilities changed after it planned the query.
-	 */
-	public function getAggregationCapsFingerprint(string $tableName): ?string
-	{
-		$capabilities = $this->getDataSourceConnector($tableName)?->getAggregationCapabilities();
-
-		return $capabilities?->supported ? $capabilities->getFingerprint() : null;
 	}
 
 	/**
@@ -645,13 +513,6 @@ abstract class Service
 		}
 	}
 
-	protected function markErrorStreamed(Result $result): void
-	{
-		$data = $result->getData();
-		$data['errorStreamed'] = true;
-		$result->setData($data);
-	}
-
 	protected function formatLimitValue(int $value): string
 	{
 		$culture = Context::getCurrent()?->getCulture();
@@ -691,11 +552,6 @@ abstract class Service
 	/**
 	 * @param string $tableName
 	 * @param array $parameters
-	 * @param string $requestMethod
-	 * @param string $requestUri
-	 * @param int $limit
-	 * @param LimitManager $limitManager
-	 * @param array|null $queryMetadata Query metadata from Superset/Trino (bx_query_metadata).
 	 *
 	 * @return Result
 	 */
@@ -706,7 +562,6 @@ abstract class Service
 		string $requestUri,
 		int $limit,
 		LimitManager $limitManager,
-		?array $queryMetadata = null,
 	): Result
 	{
 		return new Result();

@@ -7,7 +7,6 @@ $MESS["BPCRU_PD_SKIP_RESERVE"] = "Aplicar para usuários de backup";
 $MESS["BPCRU_PD_SKIP_TIMEMAN"] = "Pular colaboradores desmarcados";
 $MESS["BPCRU_PD_TYPE"] = "Tipo";
 $MESS["BPCRU_PD_TYPE_BOSS"] = "supervisor";
-$MESS["BPCRU_PD_TYPE_LEAD"] = "líder de equipe";
 $MESS["BPCRU_PD_TYPE_ORDER"] = "sequencial";
 $MESS["BPCRU_PD_TYPE_RANDOM"] = "qualquer";
 $MESS["BPCRU_PD_USER2"] = "Usuários de backup";

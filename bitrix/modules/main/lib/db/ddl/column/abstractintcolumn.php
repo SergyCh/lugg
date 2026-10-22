@@ -16,13 +16,13 @@ abstract class AbstractIntColumn extends AbstractColumn
 		$this->size = $size;
 	}
 
-	public function autoincrement(): static
+	public function autoincrement(): self
 	{
 		$this->autoincrement = true;
 		return $this;
 	}
 
-	public function unsigned(): static
+	public function unsigned(): self
 	{
 		$this->unsigned = true;
 		return $this;

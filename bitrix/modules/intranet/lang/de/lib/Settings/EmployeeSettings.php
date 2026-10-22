@@ -1,6 +1,5 @@
 <?php
 $MESS["INTRANET_SETTINGS_FIELD_HINT_COLLABERS_INVITE_ON"] = "Die Mitarbeiter dürfen Gäste in Collabs einladen. Die entsprechenden Zugriffsrechte können für jedes Collab individuell definiert werden.";
-$MESS["INTRANET_SETTINGS_FIELD_HINT_COLLABERS_INVITE_ON_V2"] = "Ist diese Option aktiviert, können die Nutzer von diesem Bitrix24 Gäste (externe Nutzer) in Projekte dieses Bitrix24 einladen. Jedes Projekt hat seine eigenen Einstellungen, wo diese Option bei Bedarf deaktiviert werden kann.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_EXTRANET_ON_MSGVER_1"] = "Aktivieren Sie diese Option, um externe Nutzer in Ihrem Bitrix24 zu erlauben. Diese Nutzer werden in eine spezielle Gruppe mit eingeschränkten Zugriffsrechten hinzugefügt; sie werden keinen Zugriff auf jegliche Unternehmensdaten haben. #MORE_DETAILS#";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_FAST_REQ_ON_MSGVER_1"] = "Neue Nutzer können sich schnell registrieren, indem sie auf einen Link klicken, der von bestehenden Nutzern erstellt wurde. #MORE_DETAILS#";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_SHOW_MESSAGE_NEW_EMPLOYEE_LF_ON"] = "Ein Beitrag über neue Mitarbeiter ist im Feed veröffentlicht und für alle sichtbar.";
@@ -12,10 +11,8 @@ $MESS["INTRANET_SETTINGS_FIELD_HINT_TITLE_NUMBER_FORMAT"] = "Bespiel für Telefo
 $MESS["INTRANET_SETTINGS_FIELD_HINT_USERS_TO_INVITE_ON"] = "Alle Mitarbeiter können neue Nutzer in dieses Bitrix24 einladen. Wenn diese Option deaktiviert ist, können nur die Administratoren neue Nutzer in dieses Bitrix24 einladen.";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_ADDRESS_FORMAT"] = "Standardregion für Adresse:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COLLABERS_INVITE"] = "Gäste (externe Nutzer) können in Collabs eingeladen werden";
-$MESS["INTRANET_SETTINGS_FIELD_LABEL_COLLABERS_INVITE_V2"] = "Einladung der Gäste (externer Nutzer) in Projekte erlauben";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COMPANY_PULSE_DESCRIPTION"] = "Dieses Widget zeigt, in welchem Umfang Bitrix24 in Ihrem Unternehmen genutzt wird: die Anzahl der mobilen Anmeldungen, Aufgaben und Nachrichten von Nutzern.";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COUNTRY_PHONE_NUMBER"] = "Standardland für Telefonnummer";
-$MESS["INTRANET_SETTINGS_FIELD_LABEL_COUNTRY_PHONE_NUMBER_MSGVER_1"] = "Standardland/-region für Telefonnummer:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_EXTRANET"] = "Extranet";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_FAST_REG"] = "Schnellregistrierung erlauben";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_NAME_FORMAT"] = "Namensformat:";

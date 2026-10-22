@@ -7,14 +7,9 @@ export class AdministrationTool extends BaseSecondaryTool
 		return '--o-filter-2-lines';
 	}
 
-	getHref(): string
+	onClick(): void
 	{
-		return this.options.path;
-	}
-
-	getTarget(): string
-	{
-		return '_blank';
+		window.open(this.options.path, '_blank');
 	}
 
 	getId(): string

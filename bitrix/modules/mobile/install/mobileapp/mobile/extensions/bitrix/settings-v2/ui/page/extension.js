@@ -140,7 +140,6 @@ jn.define('settings-v2/ui/page', (require, exports, module) => {
 		{
 			return Box(
 				{
-					testId: this.getTestId('page'),
 					style: {
 						justifyContent: 'center',
 					},

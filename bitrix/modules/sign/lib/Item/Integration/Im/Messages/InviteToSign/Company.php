@@ -3,11 +3,10 @@
 namespace Bitrix\Sign\Item\Integration\Im\Messages\InviteToSign;
 
 use Bitrix\Main\Localization\Loc;
-use Bitrix\Sign\Contract\Chat\Message\HasMemberKey;
 use Bitrix\Sign\Item\Document;
 use Bitrix\Sign\Item\Integration\Im\Message;
 
-class Company extends Message implements HasMemberKey
+class Company extends Message
 {
 	public function __construct(
 		int $fromUser,

@@ -62,13 +62,13 @@ class MeetingEvaluationTask extends AITask
 		$outcome = $this->task->getOutcome() ?? $this->task->fillOutcome();
 		if (!$outcome)
 		{
-			return $result->addError(new CallAIError(CallAIError::EMPTY_PAYLOAD_ERROR));// Empty outcome content
+			return $result->addError(new CallAIError(CallAIError::AI_EMPTY_PAYLOAD_ERROR));// Empty outcome content
 		}
 
 		$call = \Bitrix\Call\Call\Registry::getCallWithId($outcome->getCallId());
 		if (!$call)
 		{
-			return $result->addError(new CallAIError(CallAIError::EMPTY_PAYLOAD_ERROR));// Empty outcome content
+			return $result->addError(new CallAIError(CallAIError::AI_EMPTY_PAYLOAD_ERROR));// Empty outcome content
 		}
 
 		$callId = $outcome->getCallId();
@@ -77,10 +77,10 @@ class MeetingEvaluationTask extends AITask
 		$transcription = $outcomeCollection->getOutcomeByType(SenseType::TRANSCRIBE->value)?->getSenseContent();
 		if (
 			!($transcription instanceof Transcription)
-			|| !$transcription->hasContent()
+			|| $transcription->isEmpty
 		)
 		{
-			return $result->addError(new CallAIError(CallAIError::EMPTY_PAYLOAD_ERROR));// Empty outcome content
+			return $result->addError(new CallAIError(CallAIError::AI_EMPTY_PAYLOAD_ERROR));// Empty outcome content
 		}
 
 		if (

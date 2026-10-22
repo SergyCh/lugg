@@ -4,7 +4,6 @@ namespace Bitrix\Catalog\Access\Filter;
 
 use Bitrix\Catalog\Access\AccessController;
 use Bitrix\Catalog\Access\Permission\PermissionDictionary;
-use Bitrix\Catalog\StoreDocumentElementTable;
 use Bitrix\Catalog\StoreDocumentTable;
 use Bitrix\Catalog\StoreProductTable;
 use Bitrix\Catalog\StoreTable;
@@ -36,12 +35,7 @@ class StoreViewFilter extends AbstractAccessFilter
 
 		$this->validateEntity($entity);
 
-		if ($entity === StoreProductTable::class)
-		{
-			return $this->getProductFilter($action);
-		}
-
-		if ($this->controller->checkCompleteRight($action))
+		if ($this->user->isAdmin())
 		{
 			return [];
 		}
@@ -53,12 +47,12 @@ class StoreViewFilter extends AbstractAccessFilter
 
 		if ($entity === StoreDocumentTable::class)
 		{
-			return $this->getDocumentFilter($action, 'ID');
+			return $this->getDocumentFilter($action);
 		}
 
-		if ($entity === StoreDocumentElementTable::class)
+		if ($entity === StoreProductTable::class)
 		{
-			return $this->getDocumentFilter($action, 'DOC_ID');
+			return $this->getProductFilter($action);
 		}
 
 		if (Loader::includeModule('sale'))
@@ -86,7 +80,6 @@ class StoreViewFilter extends AbstractAccessFilter
 			StoreTable::class,
 			StoreProductTable::class,
 			StoreDocumentTable::class,
-			StoreDocumentElementTable::class,
 			// sale
 			ShipmentTable::class,
 		];
@@ -128,11 +121,10 @@ class StoreViewFilter extends AbstractAccessFilter
 	 * Filter for store documents.
 	 *
 	 * @param string $action
-	 * @param string $documentIdField
 	 *
 	 * @return array
 	 */
-	private function getDocumentFilter(string $action, string $documentIdField): array
+	private function getDocumentFilter(string $action): array
 	{
 		$allowedStores = $this->controller->getPermissionValue($action);
 		if (empty($allowedStores))
@@ -172,7 +164,7 @@ class StoreViewFilter extends AbstractAccessFilter
 		;
 
 		return [
-			'@' . $documentIdField => new SqlExpression($query),
+			'@ID' => new SqlExpression($query),
 		];
 	}
 
@@ -185,11 +177,6 @@ class StoreViewFilter extends AbstractAccessFilter
 	 */
 	private function getProductFilter(string $action): array
 	{
-		if ($this->controller->isLegacyAccessMode() || $this->controller->isAdmin())
-		{
-			return [];
-		}
-
 		$allowedStores = $this->controller->getPermissionValue($action);
 		if (empty($allowedStores))
 		{

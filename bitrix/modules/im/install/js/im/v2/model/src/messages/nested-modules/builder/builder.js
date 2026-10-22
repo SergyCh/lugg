@@ -1,21 +1,24 @@
 import { Type, type JsonObject } from 'main.core';
 import { BuilderModel, type Store, type ActionTree, type GetterTree, type MutationTree } from 'ui.vue3.vuex';
 
-import { MessageBuilderBackgroundPlainToken } from 'im.v2.const';
 import { formatFieldsWithConfig } from 'im.v2.model';
 
 import { builderFieldsConfig, blocksBuilderFieldsConfig } from './field-config';
 
 type RawBuilderMessage = {
 	id: number,
-	block: {
-		config: BlocksBuilderParams,
-		elements: Block[],
+	builder: {
+		blocks: Block[]
 	},
 };
 
 type BlocksBuilderParams = {
-	background: MessageBuilderBackgroundPlainToken | null,
+	// here can be some params for builder, for example, background color, side line color etc.
+};
+
+type RawBlocksBuilder = {
+	messageId: number,
+	blocks: Block,
 };
 
 type Block = {
@@ -29,6 +32,7 @@ type BuilderState = {
 	blockCollection: Map<number, Block[]>,
 };
 
+/* eslint-disable no-param-reassign */
 export class MessageBuilderModel extends BuilderModel
 {
 	getName(): string
@@ -46,9 +50,7 @@ export class MessageBuilderModel extends BuilderModel
 
 	getBuilderElementState(): BlocksBuilderParams
 	{
-		return {
-			background: null,
-		};
+		return {};
 	}
 
 	getBlockElementState(): Block
@@ -71,16 +73,6 @@ export class MessageBuilderModel extends BuilderModel
 			getBlocks: (state: BuilderState) => (messageId: number): Block[] => {
 				return state.blockCollection.get(messageId) ?? [];
 			},
-			/** @function messages/builder/getParams */
-			getParams: (state: BuilderState) => (messageId: number): BlocksBuilderParams => {
-				return state.builderCollection.get(messageId) ?? { background: null };
-			},
-			/** @function messages/builder/forceBackground */
-			forceBackground: (state: BuilderState) => (messageId: number): boolean => {
-				const params = state.builderCollection.get(messageId);
-
-				return params?.background === MessageBuilderBackgroundPlainToken;
-			},
 		};
 	}
 
@@ -90,20 +82,21 @@ export class MessageBuilderModel extends BuilderModel
 			/** @function messages/builder/set */
 			set: (store: Store, rawMessages: RawBuilderMessage | RawBuilderMessage[]) => {
 				const messages = Type.isArray(rawMessages) ? rawMessages : [rawMessages];
-				const builderMessages = messages.filter((message) => message.block);
+				const builderMessages = messages.filter((message) => message.builder);
 
 				builderMessages.forEach((builderMessage) => {
-					const { id: messageId, block } = builderMessage;
-					const preparedBuilder = this.#formatFields(block);
-					const { elements, config } = preparedBuilder;
+					const { id: messageId, builder } = builderMessage;
+					const preparedBuilder = this.#formatFields(builder);
+					const { blocks } = preparedBuilder;
+					delete preparedBuilder.blocks;
 
 					store.commit('addBuilder', {
 						messageId,
-						params: { ...this.getBuilderElementState(), ...config },
+						params: { ...this.getBuilderElementState(), ...preparedBuilder },
 					});
 
-					const preparedBlocks = elements.map((element) => {
-						return { ...this.getBlockElementState(), ...element };
+					const preparedBlocks = blocks.map((block) => {
+						return { ...this.getBlockElementState(), ...block };
 					});
 
 					store.commit('addBlocks', { messageId, blocks: preparedBlocks });
@@ -125,16 +118,6 @@ export class MessageBuilderModel extends BuilderModel
 			deleteBlock: (store: Store, payload: { messageId: number, blockId: Block['id'] }) => {
 				const { messageId, blockId } = payload;
 				store.commit('deleteBlock', { messageId, blockId });
-			},
-			/** @function messages/builder/updateWithId */
-			updateWithId: (store: Store, payload: { oldId: number | string, newId: number | string }) => {
-				const { oldId, newId } = payload;
-				if (!store.state.blockCollection.has(oldId) && !store.state.builderCollection.has(oldId))
-				{
-					return;
-				}
-
-				store.commit('updateWithId', { oldId, newId });
 			},
 		};
 	}
@@ -182,21 +165,6 @@ export class MessageBuilderModel extends BuilderModel
 
 				const filtered = blocks.filter((item) => item.id !== blockId);
 				state.blockCollection.set(messageId, filtered);
-			},
-			updateWithId: (state: BuilderState, payload: { oldId: number | string, newId: number | string }) => {
-				const { oldId, newId } = payload;
-
-				if (state.blockCollection.has(oldId))
-				{
-					state.blockCollection.set(newId, state.blockCollection.get(oldId));
-					state.blockCollection.delete(oldId);
-				}
-
-				if (state.builderCollection.has(oldId))
-				{
-					state.builderCollection.set(newId, state.builderCollection.get(oldId));
-					state.builderCollection.delete(oldId);
-				}
 			},
 		};
 	}

@@ -20,7 +20,9 @@ jn.define('im/messenger/controller/recent/config/src/global/task', (require, exp
 				props: {
 					savePageAction: 'recentModel/setTask',
 					filter: {
-						ignoreParentChatId: true,
+						dialogTypes: [
+							DialogType.tasksTask,
+						],
 						limit: 50,
 					},
 				},
@@ -53,7 +55,6 @@ jn.define('im/messenger/controller/recent/config/src/global/task', (require, exp
 				props: {
 					recentTab: RecentTab.tasksTask,
 					sections: [ChatSearchSelectorSection.recent, ChatSearchSelectorSection.common],
-					parentId: null,
 				},
 			},
 			[RecentServiceName.filter]: {

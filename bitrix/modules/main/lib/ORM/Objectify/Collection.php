@@ -1,9 +1,9 @@
 <?php
 /**
  * Bitrix Framework
- * @package bitrix
+ * @package    bitrix
  * @subpackage main
- * @copyright 2001-2026 Bitrix
+ * @copyright  2001-2018 Bitrix
  */
 
 namespace Bitrix\Main\ORM\Objectify;
@@ -20,11 +20,12 @@ use Bitrix\Main\NotImplementedException;
 use Bitrix\Main\ORM\Fields\FieldTypeMask;
 use Bitrix\Main\SystemException;
 use Bitrix\Main\Text\StringHelper;
+use Bitrix\Main\Web\Json;
 
 /**
  * Collection of entity objects. Used to hold 1:N and N:M object collections.
  *
- * @property-read Entity $entity
+ * @property-read \Bitrix\Main\ORM\Entity $entity
  *
  * @package    bitrix
  * @subpackage main
@@ -56,7 +57,7 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 	protected $_objectsChanges;
 
 	/** @var  EntityObject[] */
-	protected $_objectsRemoved = [];
+	protected $_objectsRemoved;
 
 	/** @var EntityObject[] Used for Iterator interface, allows to delete elements during foreach loop */
 	protected $_iterableObjects;
@@ -70,7 +71,7 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 	/**
 	 * Collection constructor.
 	 *
-	 * @param Entity|null $entity
+	 * @param Entity $entity
 	 *
 	 * @throws ArgumentException
 	 * @throws SystemException
@@ -101,8 +102,8 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 
 	public function __clone()
 	{
-		$this->_objects = \Bitrix\Main\Type\Collection::clone($this->_objects);
-		$this->_objectsRemoved = \Bitrix\Main\Type\Collection::clone($this->_objectsRemoved);
+		$this->_objects = \Bitrix\Main\Type\Collection::clone((array)$this->_objects);
+		$this->_objectsRemoved = \Bitrix\Main\Type\Collection::clone((array)$this->_objectsRemoved);
 		$this->_iterableObjects = null;
 	}
 
@@ -254,7 +255,7 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 
 		if (empty($object))
 		{
-			$object = $this->entity->wakeUpObject($this->sysUnserializePrimaryKey($srPrimary));
+			$object = $this->entity->wakeUpObject($srPrimary);
 		}
 
 		unset($this->_objects[$srPrimary]);
@@ -363,7 +364,7 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 			$result->fetchCollection();
 		}
 
-		// return field value if it was only one
+		// return field value it it was only one
 		if (is_array($fields) && count($fields) == 1 && $this->entity->hasField(current($fields)))
 		{
 			$fieldName = current($fields);
@@ -373,8 +374,6 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 				? $this->sysGetCollection($fieldName)
 				: $this->sysGetList($fieldName);
 		}
-
-		return null;
 	}
 
 	final public function save($ignoreEvents = false)
@@ -562,7 +561,7 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 	 * @param $name
 	 * @param $arguments
 	 *
-	 * @return array|Collection
+	 * @return array
 	 * @throws ArgumentException
 	 * @throws SystemException
 	 */
@@ -650,7 +649,10 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 	/**
 	 * @internal For internal system usage only.
 	 *
-	 * @param EntityObject $object
+	 * @param \Bitrix\Main\ORM\Objectify\EntityObject $object
+	 *
+	 * @throws ArgumentException
+	 * @throws SystemException
 	 */
 	public function sysAddActual(EntityObject $object)
 	{
@@ -784,7 +786,7 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 		$values = [];
 
 		// collect field values
-		foreach ($this->_objects as $object)
+		foreach ($this->_objects as $objectPrimary => $object)
 		{
 			$values[] = $object->sysGetValue($fieldName);
 		}
@@ -808,7 +810,7 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 		$values = $field->getRefEntity()->createCollection();
 
 		// collect field values
-		foreach ($this->_objects as $object)
+		foreach ($this->_objects as $objectPrimary => $object)
 		{
 			$value = $object->sysGetValue($fieldName);
 
@@ -893,10 +895,13 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 	}
 
 	/**
-	 * @internal For internal system usage only
+	 * @internal For internal system usage only.
 	 *
-	 * @param EntityObject $object
-	 * @return false|string
+	 * @param \Bitrix\Main\ORM\Objectify\EntityObject $object
+	 *
+	 * @return false|mixed|string
+	 * @throws ArgumentException
+	 * @throws SystemException
 	 */
 	protected function sysGetPrimaryKey(EntityObject $object)
 	{
@@ -914,27 +919,18 @@ abstract class Collection implements \ArrayAccess, \Iterator, \Countable
 	 * @internal For internal system usage only.
 	 *
 	 * @param $primary
-	 * @return false|string
+	 *
+	 * @return false|mixed|string
+	 * @throws ArgumentException
 	 */
 	protected function sysSerializePrimaryKey($primary)
 	{
 		if ($this->_isSinglePrimary)
 		{
-			return json_encode(current($primary));
+			return current($primary);
 		}
 
-		return json_encode($primary);
-	}
-
-	/**
-	 * @internal For internal system usage only.
-	 *
-	 * @param $primary
-	 * @return mixed
-	 */
-	protected function sysUnserializePrimaryKey($primary)
-	{
-		return json_decode($primary, true);
+		return Json::encode(array_values($primary));
 	}
 
 	/**

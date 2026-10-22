@@ -7,7 +7,7 @@ import {RecentConfigSections} from "./recent";
 import {RawFile, RawMessage, RawPin, RawUser} from "./common";
 import {DialogId} from "../../../../types/common";
 import {OpenlinesSessionModelState} from "../../../../model/dialogues/src/openlines/type";
-import {BlockConfig, BaseBlockElementType} from "../../../../model/messages/src/types/block";
+import {BuilderConfig, BaseBuilderBlockType} from "../../../../model/messages/src/types/builder";
 
 export type MessagesAutoDeleteDelayParams = {
 	delay: number,
@@ -114,9 +114,6 @@ export type ReadMessageParams = {
 	muted: boolean,
 	unread: boolean,
 	viewedMessages: number[],
-	// Exact read (Feed->IM sync): clear indication for EXACTLY viewedMessages, no sweep
-	// up to max(ID) and no cursor rollback by lastId. Old backend omits the flag (field optional).
-	exact?: boolean,
 	type: string,
 	parentChatId: number,
 };
@@ -171,7 +168,7 @@ declare type MessagePullHandlerUpdateParams = {
 	toUserId?: number, // only private chat
 	text: string,
 	textLegacy: string,
-	block?: BlockConfig,
+	builder?: BuilderConfig,
 }
 
 declare type MessagePullHandlerMessageParamsUpdateParams = {
@@ -235,22 +232,20 @@ declare type MessageAddParams = {
 };
 
 
-declare type MessagePullHandlerBlockAppendParams = {
+declare type MessagePullHandlerBuilderBlockAppendParams = {
 	messageId: number,
 	text: string,
-	block: BaseBlockElementType,
-	files?: Array<RawFile>,
+	block: BaseBuilderBlockType,
 }
 
-declare type MessagePullHandlerBlockUpdateParams = {
+declare type MessagePullHandlerBuilderBlockUpdateParams = {
 	messageId: number,
 	text: string,
 	blockId: string,
-	block: BaseBlockElementType,
-	files?: Array<RawFile>,
+	block: BaseBuilderBlockType,
 }
 
-declare type MessagePullHandlerBlockDeleteParams = {
+declare type MessagePullHandlerBuilderBlockDeleteParams = {
 	messageId: number,
 	text: string,
 	blockId: string,

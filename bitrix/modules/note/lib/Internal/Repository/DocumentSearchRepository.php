@@ -6,23 +6,21 @@ namespace Bitrix\Note\Internal\Repository;
 
 use Bitrix\Main\Application;
 use Bitrix\Main\ArgumentException;
-use Bitrix\Main\DB\Ddl\DbType;
 use Bitrix\Main\Entity\EntityInterface;
 use Bitrix\Main\ObjectPropertyException;
 use Bitrix\Main\ORM\Fields\ExpressionField;
 use Bitrix\Main\ORM\Fields\FloatField;
 use Bitrix\Main\ORM\Fields\IntegerField;
 use Bitrix\Main\DB\SqlHelper;
+use Bitrix\Main\ORM\Query\Filter\ConditionTree;
 use Bitrix\Main\ORM\Query\Query;
 use Bitrix\Main\Repository\Exception\PersistenceException;
 use Bitrix\Main\Repository\RepositoryInterface;
 use Bitrix\Main\SystemException;
-use Bitrix\Main\Text\Emoji;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Note\Internal\Access\Service\DocumentAccessService;
 use Bitrix\Note\Internal\Entity\Search\SearchIndexEntry;
 use Bitrix\Note\Internal\Entity\Search\SearchResultCollection;
-use Bitrix\Note\Internal\Model\DocumentTable;
 use Bitrix\Note\Internal\Model\NoteDocumentSearchTable;
 use Bitrix\Note\Internal\Repository\Mapper\SearchIndexEntryMapper;
 use Bitrix\Note\Internal\Repository\Mapper\SearchResultMapper;
@@ -170,32 +168,15 @@ class DocumentSearchRepository implements RepositoryInterface
 			return $collection;
 		}
 
-		// '*' is a collection policy, never a document grant - the listings drop it before building the
-		// predicate, and search must drop it in exactly the same place.
-		$codesPersonal = $hasDocumentGrants
-			? DocumentAccessService::personalCodes($userAccessCodes ?? [])
-			: [];
-
-		// Fail-closed before the query rather than through an unsatisfiable predicate: a caller with
-		// neither collections nor grants gets an empty answer, and the full-text query is not run at all.
-		if (empty($allowedCollectionIds) && empty($codesPersonal))
+		$canUseDocumentGrants = $hasDocumentGrants && !empty($userAccessCodes);
+		if (empty($allowedCollectionIds) && !$canUseDocumentGrants)
 		{
 			return $collection;
 		}
 
-		$connection = Application::getConnection();
-		$sqlHelper = $connection->getSqlHelper();
+		$sqlHelper = Application::getConnection()->getSqlHelper();
 		$escapedQuery = $sqlHelper->forSql($booleanQuery);
-
-		// PG: ts_rank gives a real float rank; MySQL MATCH AGAINST already returns relevance.
-		if (DbType::getByConnectionType($connection->getType()) === DbType::PostgreSql)
-		{
-			$matchExpression = "ts_rank(to_tsvector('english', %s), to_tsquery('english', '{$escapedQuery}'))";
-		}
-		else
-		{
-			$matchExpression = $sqlHelper->getMatchFunction('%s', "'$escapedQuery'");
-		}
+		$matchExpression = $sqlHelper->getMatchFunction('%s', "'$escapedQuery'");
 
 		$withSnippets = $snippetTokens !== [];
 		$select = [
@@ -218,17 +199,16 @@ class DocumentSearchRepository implements RepositoryInterface
 			->addSelect('SCORE')
 			->whereMatch('BODY', $booleanQuery)
 			->where('DOCUMENT.IS_ARCHIVED', 'N')
-			->where('DOCUMENT.IS_MAIN', DocumentTable::IS_MAIN_NO)
 		;
 
-		// The same predicate the listings are built on: search and lists answer one question - what is
-		// visible to this user - and answering it twice is how the two drift apart.
-		$query->where(DocumentAccessService::buildListVisibilityFilter(
-			'DOCUMENT_ID',
-			'DOCUMENT.COLLECTION_ID',
-			$codesPersonal,
-			$allowedCollectionIds,
-		));
+		if ($canUseDocumentGrants)
+		{
+			$query->where($this->buildAclCondition($allowedCollectionIds, $userAccessCodes));
+		}
+		else
+		{
+			$query->whereIn('DOCUMENT.COLLECTION_ID', $allowedCollectionIds);
+		}
 
 		$order = ['SCORE' => 'DESC', 'DOCUMENT_ID' => 'DESC'];
 		if ($titleBoostTokens !== [])
@@ -249,17 +229,13 @@ class DocumentSearchRepository implements RepositoryInterface
 			$snippet = '';
 			if ($withSnippets)
 			{
-				// BODY is stored emoji-encoded (see SearchIndexEntryMapper); decode so
-				// snippets render real emoji instead of :hex: shortcodes.
 				$snippet = $this->snippetExtractor->extract(
-					Emoji::decode((string)($row['BODY'] ?? '')),
+					(string)($row['BODY'] ?? ''),
 					$snippetTokens,
 				);
 			}
 			$documentCollectionId = (int)($row['DOC_COLLECTION_ID'] ?? 0);
-			// A row reachable only through a grant of its own: its collection is not among the ones the
-			// caller may see, so the answer must not name it.
-			$sharedAccess = !empty($codesPersonal)
+			$sharedAccess = $canUseDocumentGrants
 				&& $documentCollectionId > 0
 				&& !in_array($documentCollectionId, $allowedCollectionIds, true);
 			$collection->add(SearchResultMapper::convertFromOrm($row, $snippet, $sharedAccess));
@@ -290,11 +266,9 @@ class DocumentSearchRepository implements RepositoryInterface
 			// extractTokens splits by word characters, so wildcards should not appear, and even
 			// if they did the worst case is a broader match, never an injection.
 			$escaped = $sqlHelper->forSql($token);
-			// getIlikeOperator(): PG → ILIKE (case-insensitive, no LOWER over column);
-			// MySQL → LIKE (case-insensitive via ci collation, original behavior). Dialect-agnostic.
 			// %% is the sprintf-escape for a literal % used by ExpressionField when it inlines
 			// buildFrom field names into the expression template.
-			$likeFragments[] = $sqlHelper->getIlikeOperator('%s', "'%%{$escaped}%%'");
+			$likeFragments[] = "%s LIKE '%%{$escaped}%%'";
 			$buildFrom[] = 'DOCUMENT.TITLE';
 		}
 
@@ -303,13 +277,55 @@ class DocumentSearchRepository implements RepositoryInterface
 			return;
 		}
 
-		// CASE WHEN is cross-dialect; IF() is MySQL-only.
-		$titleMatchSql = 'CASE WHEN (' . implode(' OR ', $likeFragments) . ') THEN 1 ELSE 0 END';
+		$titleMatchSql = 'IF(' . implode(' OR ', $likeFragments) . ', 1, 0)';
 
 		$query->registerRuntimeField(
 			'TITLE_MATCH',
 			(new ExpressionField('TITLE_MATCH', $titleMatchSql, $buildFrom))
 				->configureValueType(IntegerField::class),
 		);
+	}
+
+	/**
+	 * Builds the OR-condition: document is visible if it lives in an accessible collection
+	 * OR the current user has a positive document-level grant without a persona NONE override.
+	 *
+	 * @param int[] $allowedCollectionIds
+	 * @param string[] $accessCodes
+	 */
+	private function buildAclCondition(array $allowedCollectionIds, array $accessCodes): ConditionTree
+	{
+		$sqlHelper = Application::getConnection()->getSqlHelper();
+
+		$codesPersonal = array_values(array_unique(array_filter(
+			$accessCodes,
+			static fn($code) => is_string($code) && $code !== '' && $code !== '*',
+		)));
+
+		$quotedPersonal = implode(', ', array_map(
+			static fn(string $code): string => "'" . $sqlHelper->forSql($code) . "'",
+			$codesPersonal,
+		));
+
+		$grantSql = '(EXISTS (SELECT 1 FROM b_note_document_access da_pos'
+			. ' WHERE da_pos.DOCUMENT_ID = %s'
+			. " AND da_pos.SUBJECT_CODE IN ({$quotedPersonal})"
+			. ' AND da_pos.LEVEL >= ' . DocumentAccessService::LEVEL_VIEW . ')'
+			. ' AND NOT EXISTS (SELECT 1 FROM b_note_document_access da_neg'
+			. ' WHERE da_neg.DOCUMENT_ID = %s'
+			. " AND da_neg.SUBJECT_CODE IN ({$quotedPersonal})"
+			. ' AND da_neg.LEVEL = ' . DocumentAccessService::LEVEL_NONE . '))';
+
+		$tree = new ConditionTree();
+		$tree->logic('or');
+
+		if (!empty($allowedCollectionIds))
+		{
+			$tree->whereIn('DOCUMENT.COLLECTION_ID', $allowedCollectionIds);
+		}
+
+		$tree->whereExpr($grantSql, ['DOCUMENT_ID', 'DOCUMENT_ID']);
+
+		return $tree;
 	}
 }

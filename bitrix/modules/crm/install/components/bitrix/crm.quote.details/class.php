@@ -709,10 +709,8 @@ class CrmQuoteDetailsComponent extends FactoryBased
 		return array_merge(StorageManager::getFileInfo($attachmentFileId), ['STORAGE_TYPE_ID' => $storageTypeId]);
 	}
 
-	public function convertAction(int $entityTypeId, int $entityId, array $ANALYTICS = []): Response\Json
+	public function convertAction(int $entityTypeId, int $entityId): Response\Json
 	{
-		$analytics = $ANALYTICS;
-
 		$this->arParams['ENTITY_TYPE_ID'] = $entityTypeId;
 		$this->arParams['ENTITY_ID'] = $entityId;
 		$this->init();
@@ -753,8 +751,6 @@ class CrmQuoteDetailsComponent extends FactoryBased
 				return $this->returnSyncRequiredJson($configs, $fieldNames);
 			}
 		}
-
-		Container::getInstance()->getContext()->setAnalytics($analytics);
 
 		$operation = $this->factory->getConversionOperation($this->item, $configs);
 		$conversionResult = $operation->launch();
@@ -806,35 +802,10 @@ class CrmQuoteDetailsComponent extends FactoryBased
 	protected function getUserFieldNamesToSync(EntityConversionConfig $config): array
 	{
 		$fieldNamesToSync = [];
-		$userPermissions = Container::getInstance()->getUserPermissions();
 
 		foreach ($config->getActiveItems() as $dstEntityTypeId => $configItem)
 		{
-			$dstFactory = Container::getInstance()->getFactory($dstEntityTypeId);
-			if ($dstFactory && $dstFactory->isCategoriesSupported())
-			{
-				$initData = $configItem->getInitData();
-				if (isset($initData['categoryId']) && $initData['categoryId'] !== '')
-				{
-					$categoryId = (int)$initData['categoryId'];
-					$categoryId = $categoryId >= 0 ? $categoryId : null;
-				}
-				else
-				{
-					$categoryId = $dstFactory->getDefaultCategory()?->getId();
-				}
-
-				$canAddDestination =
-					$categoryId !== null
-					&& $userPermissions->entityType()->canAddItemsInCategory($dstEntityTypeId, $categoryId)
-				;
-			}
-			else
-			{
-				$canAddDestination = $userPermissions->entityType()->canAddItems($dstEntityTypeId);
-			}
-
-			if (!$canAddDestination)
+			if (!\Bitrix\Crm\Security\EntityAuthorization::checkCreatePermission($dstEntityTypeId))
 			{
 				continue;
 			}
@@ -1023,10 +994,7 @@ class CrmQuoteDetailsComponent extends FactoryBased
 
 	public function saveAction(array $data): ?array
 	{
-		Container::getInstance()->getContext()->setAnalytics($data['ANALYTICS'] ?? []);
-
 		$data = $this->calculateDefaultDataValues($data);
-
 		return parent::saveAction($data);
 	}
 

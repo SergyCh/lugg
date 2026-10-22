@@ -3,7 +3,6 @@
 namespace Bitrix\HumanResources\Repository;
 
 use Bitrix\HumanResources\Exception\WrongStructureItemException;
-use Bitrix\HumanResources\Internals\Repository\Query\RealUserFilter;
 use Bitrix\HumanResources\Item\Collection\UserCollection;
 use Bitrix\HumanResources\Item\Node;
 use Bitrix\HumanResources\Model\NodeMemberTable;
@@ -130,18 +129,6 @@ final class UserRepository
 		}
 
 		$users = UserTable::query()
-			->setSelect([
-				'ID',
-				'LOGIN',
-				'NAME',
-				'LAST_NAME',
-				'SECOND_NAME',
-				'PERSONAL_PHOTO',
-				'WORK_POSITION',
-				'PERSONAL_GENDER',
-				'CONFIRM_CODE',
-				'ACTIVE',
-			])
 			->whereIn('ID', $userIds)
 			->fetchAll()
 		;
@@ -197,8 +184,6 @@ final class UserRepository
 			),
 		)->where('ACTIVE', 'Y')
 		;
-
-		RealUserFilter::applyToUserQuery($ormQuery);
 
 		$ormQuery->whereMatch(
 			'USER_INDEX.SEARCH_USER_CONTENT',

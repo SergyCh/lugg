@@ -46,17 +46,20 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		MessageIdType,
 		AttachPickerId,
 		DialogActionType,
-		BBCode,
 		BBCodeEntity,
 		NavigationTabId,
 		CopilotButtonType,
+		Promo,
 		AiTasksStatusType,
 		DialogViewUpdatingBlocksType,
-		UserType,
 	} = require('im/messenger/const');
 
 	const { Promotion } = require('im/messenger/lib/promotion');
-	const { MARKDOWN_TABLE_URL_PREFIX } = require('im/messenger/lib/parser');
+	const {
+		getMarkdownTableData,
+		clearTableData,
+		MARKDOWN_TABLE_URL_PREFIX,
+	} = require('im/messenger/lib/parser');
 	const { MessageUiConverter } = require('im/messenger/lib/converter/ui/message');
 	const { DateFormatter } = require('im/messenger/lib/date-formatter');
 	const { MessengerEmitter } = require('im/messenger/lib/emitter');
@@ -66,7 +69,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		UserHelper,
 		Url,
 		getAudioRecordFormat,
-		isCopilotMentionByGestureAvailable,
 	} = require('im/messenger/lib/helper');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const {
@@ -83,11 +85,10 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		CallMessageHandler,
 		VoteMessageHandler,
 		AiBizprocMessageHandler,
-		BlockMessageHandler,
+		BuilderMessageHandler,
 	} = require('im/messenger/lib/element/dialog');
 
 	const { getLogger } = require('im/messenger/lib/logger');
-
 	const { MessageService } = require('im/messenger/provider/services/message');
 	const { MarkService } = require('im/messenger/provider/services/message/mark');
 	const { ChatService } = require('im/messenger/provider/services/chat');
@@ -115,11 +116,8 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 	const { AttachManager } = require('im/messenger/controller/dialog/lib/attach-manager');
 	const { KeyboardManager } = require('im/messenger/controller/dialog/lib/keyboard-manager');
 	const { MentionManager } = require('im/messenger/controller/dialog/lib/mention');
-	const { AddToChatPopupManager } = require('im/messenger/controller/dialog/lib/add-to-chat-popup');
-	const { SlashCommandManager } = require('im/messenger/controller/dialog/lib/slash-command');
 	const { DraftManager } = require('im/messenger/controller/dialog/lib/draft-manager');
 	const { DialogTextFieldManager } = require('im/messenger/controller/dialog/lib/text-field');
-	const { getSendButtonConfig } = require('im/messenger/controller/dialog/lib/text-field/src/const/send-button');
 	const { TextFormatManager } = require('im/messenger/controller/dialog/lib/text-format');
 	const { ReplyManager } = require('im/messenger/controller/dialog/lib/reply-manager');
 	const { ScrollManager } = require('im/messenger/controller/dialog/lib/scroll-manager');
@@ -159,12 +157,9 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 	const { MessageSender } = require('im/messenger/controller/dialog/lib/message-sender');
 	const { StickerManager } = require('im/messenger/controller/dialog/lib/sticker');
 	const { AssistantButtonManager } = require('im/messenger/controller/dialog/lib/assistant-button-manager');
-	const { AiTaskPanelManager } = require('im/messenger/controller/dialog/lib/ai-task-panel-manager');
-	const { CopilotReasoningManager } = require('im/messenger/controller/dialog/lib/copilot-reasoning-manager');
 	const { InputRecordManager } = require('im/messenger/controller/dialog/lib/input-record');
 	const { ClipboardImageManager } = require('im/messenger/controller/dialog/lib/clipboard-image');
 	const { SuggestsManager } = require('im/messenger/controller/dialog/lib/suggests-manager');
-	const { MessageFooterActionManager } = require('im/messenger/controller/dialog/lib/message-footer-action');
 	const { OptimisticChatManager, TextFieldOptimisticHandler } = require('im/messenger/controller/dialog/lib/optimistic-chat-manager');
 
 	/* endregion lib import */
@@ -312,17 +307,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			 * @type {MentionManager}
 			 */
 			this.mentionManager = null;
-			/**
-			 * @protected
-			 * @type {SlashCommandManager}
-			 */
-			this.slashCommandManager = null;
-			/**
-			 * @desc Whether the slash-command panel is open; drives the "/" input button tint.
-			 * @protected
-			 * @type {boolean}
-			 */
-			this.isSlashCommandPanelOpen = false;
 
 			/**
 			 * @protected
@@ -374,9 +358,9 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 
 			/**
 			 * @protected
-			 * @type {BlockMessageHandler}
+			 * @type {BuilderMessageHandler}
 			 */
-			this.blockMessageHandler = null;
+			this.builderMessageHandler = null;
 
 			/**
 			 * @protected
@@ -573,8 +557,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			/** @private */
 			this.messageAvatarTapHandler = this.messageAvatarTapHandler.bind(this);
 			/** @private */
-			this.messageUserNameTapHandler = this.messageUserNameTapHandler.bind(this);
-			/** @private */
 			this.messageQuoteTapHandler = this.messageQuoteTapHandler.bind(this);
 			/** @private */
 			this.fileDownloadTapHandler = this.fileDownloadTapHandler.bind(this);
@@ -613,7 +595,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			/** @private */
 			this.messageUpdateHandler = this.messageUpdateHandlerRouter.bind(this);
 			/** @private */
-			this.blockUpdateHandler = this.blockUpdateHandler.bind(this);
+			this.builderBlockUpdateHandler = this.builderBlockUpdateHandler.bind(this);
 			this.deleteHandler = this.deleteMessage.bind(this);
 			this.deleteMessagesByChatIdHandler = this.deleteMessagesByChatId.bind(this);
 			/** @private */
@@ -650,6 +632,8 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.copilotFootnoteTapHandler = this.copilotFootnoteTapHandler.bind(this);
 			/** @protected */
 			this.stickerPackDeleteHandler = this.stickerPackDeleteHandler.bind(this);
+			/** @protected */
+			this.messagePlaybackUpdateHandler = this.messagePlaybackUpdateHandler.bind(this);
 			/** @protected */
 			this.stickerPackDeleteStickersHandler = this.stickerPackDeleteStickersHandler.bind(this);
 		}
@@ -713,7 +697,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				.on(EventType.dialog.submitAudio, this.submitAudioHandler)
 				.on(EventType.dialog.mentionTap, this.mentionTapHandler)
 				.on(EventType.dialog.messageAvatarTap, this.messageAvatarTapHandler)
-				.on(EventType.dialog.messageUserNameTap, this.messageUserNameTapHandler)
 				.on(EventType.dialog.messageAvatarLongTap, this.messageAvatarTapHandler)
 				.on(EventType.dialog.messageQuoteTap, this.messageQuoteTapHandler)
 				.on(EventType.dialog.fileDownloadTap, this.fileDownloadTapHandler)
@@ -732,8 +715,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				.on(EventType.dialog.bbcodeImgTap, this.bbcodeImgTapHandler)
 				.on(EventType.dialog.messageButtonTap, this.messageButtonTapHandler)
 				.on(EventType.dialog.copilotFootnoteTap, this.copilotFootnoteTapHandler)
-				.on(EventType.dialog.messageBuilderImageTap, this.mediaTapHandler(FileType.image))
-				.on(EventType.dialog.messageBuilderVideoTap, this.mediaTapHandler(FileType.video))
 			;
 
 			this.view.textField.on(EventType.dialog.textField.quoteTap, this.quoteTapHandler);
@@ -751,7 +732,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.pinManager?.subscribeViewEvents();
 			this.checkInMessageHandler?.subscribeEvents();
 			this.bannerMessageHandler?.subscribeEvents();
-			this.blockMessageHandler?.subscribeEvents();
+			this.builderMessageHandler?.subscribeEvents();
 			this.callMessageHandler?.subscribeEvents();
 			this.videoNoteMessageManager?.subscribeViewEvents();
 			this.voteMessageHandler?.subscribeEvents();
@@ -763,22 +744,18 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.clipboardImageManager?.subscribeViewEvents();
 			this.aiBizprocMessageHandler?.subscribeEvents();
 			this.textField?.subscribeViewEvents();
-			this.aiTaskPanelManager?.subscribeViewEvents();
 			this.suggestsManager?.subscribeViewEvents();
 			this.textFormatManager?.subscribeViewEvents();
-			this.footerActionManager?.subscribeEvents();
 		}
 
 		/** @private */
 		unsubscribeViewEvents()
 		{
 			this.mentionManager?.unsubscribeEvents();
-			this.addToChatPopupManager?.unsubscribeViewEvents();
-			this.slashCommandManager?.unsubscribeEvents();
 			this.videoNoteMessageManager?.unsubscribeEvents();
 			this.checkInMessageHandler?.unsubscribeEvents();
 			this.bannerMessageHandler?.unsubscribeEvents();
-			this.blockMessageHandler?.unsubscribeEvents();
+			this.builderMessageHandler?.unsubscribeEvents();
 			this.callMessageHandler?.unsubscribeEvents();
 			this.voteMessageHandler?.unsubscribeEvents();
 			this.messageMenu?.unsubscribeEvents();
@@ -788,11 +765,9 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.messageSender?.unsubscribeViewEvents();
 			this.inputRecordManager?.unsubscribeViewEvents();
 			this.clipboardImageManager?.unsubscribeViewEvents();
-			this.aiTaskPanelManager?.unsubscribeViewEvents();
 			this.textField?.unsubscribeViewEvents();
 			this.suggestsManager?.unsubscribeViewEvents();
 			this.aiBizprocMessageHandler?.unsubscribeEvents();
-			this.footerActionManager?.unsubscribeEvents();
 
 			this.view.removeAll();
 		}
@@ -804,7 +779,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				.on('messagesModel/setChatCollection', this.setChatCollectionHandler)
 				.on('messagesModel/update', this.messageUpdateHandler)
 				.on('messagesModel/updateWithId', this.messageUpdateHandler)
-				.on('messagesModel/blockModel/update', this.blockUpdateHandler)
+				.on('messagesModel/builderModel/update', this.builderBlockUpdateHandler)
 				.on('messagesModel/delete', this.deleteHandler)
 				.on('messagesModel/deleteByChatId', this.deleteMessagesByChatIdHandler)
 				.on('messagesModel/voteModel/set', this.voteMessageUpdateHandler)
@@ -825,15 +800,11 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				.on('stickerPackModel/deleteStickers', this.stickerPackDeleteStickersHandler)
 			;
 
-			this.footerActionManager?.subscribeStoreEvents();
 			this.assistantButtonManager?.subscribeStoreEvents();
-			this.messageSender?.subscribeStoreEvents();
 			this.pinManager?.subscribeStoreEvents();
 			this.transcriptManager?.subscribeStoreEvents();
 			this.reactionManager?.subscribeStoreEvents();
 			this.messagePlaybackManager?.subscribeStoreEvents();
-			this.suggestsManager?.subscribeStoreEvents();
-			this.copilotReasoningManager?.subscribeStoreEvents();
 		}
 
 		/** @protected */
@@ -843,7 +814,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				.off('messagesModel/setChatCollection', this.setChatCollectionHandler)
 				.off('messagesModel/update', this.messageUpdateHandler)
 				.off('messagesModel/updateWithId', this.messageUpdateHandler)
-				.off('messagesModel/blockModel/update', this.blockUpdateHandler)
+				.off('messagesModel/builderModel/update', this.builderBlockUpdateHandler)
 				.off('messagesModel/delete', this.deleteHandler)
 				.off('messagesModel/deleteByChatId', this.deleteMessagesByChatIdHandler)
 				.off('messagesModel/voteModel/set', this.voteMessageUpdateHandler)
@@ -863,17 +834,13 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				.off('stickerPackModel/deleteStickers', this.stickerPackDeleteStickersHandler)
 			;
 
-			this.footerActionManager?.unsubscribeStoreEvents();
 			this.assistantButtonManager?.unsubscribeStoreEvents();
-			this.messageSender?.unsubscribeStoreEvents();
 			this.pinManager?.unsubscribeStoreEvents();
 			this.floatingButtonsBarManager?.unsubscribeStoreEvents();
 			this.transcriptManager?.unsubscribeStoreEvents();
 			this.reactionManager?.unsubscribeStoreEvents();
 			this.mentionManager?.unsubscribeStoreEvents();
 			this.messagePlaybackManager?.unsubscribeStoreEvents();
-			this.suggestsManager?.unsubscribeStoreEvents();
-			this.copilotReasoningManager?.unsubscribeStoreEvents();
 		}
 
 		/** @private */
@@ -889,7 +856,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			BX.addCustomEvent(EventType.call.viewClosed, this.callViewClosedHandler);
 
 			this.messageSender?.subscribeExternalEvents();
-			this.copilotReasoningManager?.subscribeExternalEvents();
 		}
 
 		/** @private */
@@ -905,7 +871,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			BX.removeCustomEvent(EventType.call.viewClosed, this.callViewClosedHandler);
 
 			this.messageSender?.unsubscribeExternalEvents();
-			this.copilotReasoningManager?.unsubscribeExternalEvents();
 		}
 
 		/** @protected */
@@ -991,7 +956,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			});
 			this.pullWatchManager = new PullWatchManager(this.dialogId);
 			this.initMentionManager();
-			this.initSlashCommandManager();
 
 			this.replyManager.setDraftManager(this.draftManager);
 			if (this.forwardMessageIds?.length > 0)
@@ -1052,44 +1016,12 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			{
 				this.assistantButtonManager = new AssistantButtonManager({
 					dialogLocator: this.locator,
-					dialogType: this.getDialogWidgetType(),
-				});
-			}
-
-			if (Feature.isAiTaskPanelSupported)
-			{
-				/**
-				 * @protected
-				 * @type {AiTaskPanelManager}
-				 */
-				this.aiTaskPanelManager = new AiTaskPanelManager({
-					dialogLocator: this.locator,
 				});
 			}
 
 			if (Feature.isBitrixGptV2Enabled)
 			{
 				this.suggestsManager = new SuggestsManager(this.locator);
-			}
-
-			// Gated the way the server gates sending the plan. No native capability is involved: the
-			// reasoning block comes with the message and is drawn by the ordinary block pipeline.
-			if (Feature.isBitrixGptV2Available)
-			{
-				/**
-				 * @protected
-				 * @type {CopilotReasoningManager}
-				 */
-				this.copilotReasoningManager = new CopilotReasoningManager({
-					dialogLocator: this.locator,
-				});
-			}
-
-			if (Feature.isMessageActionsSupported)
-			{
-				this.footerActionManager = new MessageFooterActionManager({
-					dialogLocator: this.locator,
-				});
 			}
 
 			this.locator
@@ -1105,8 +1037,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				.add('input-action-manager', this.inputActionManager)
 				.add('message-sender', this.messageSender)
 				.add('suggests-manager', this.suggestsManager)
-				.add('ai-task-panel-manager', this.aiTaskPanelManager)
-				.add('copilot-reasoning-manager', this.copilotReasoningManager)
 			;
 
 			this.anchorService = new AnchorService(this.dialogId, this.locator);
@@ -1142,67 +1072,18 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		{
 			/**
 			 * @private
-			 * @type {AddToChatPopupManager}
-			 */
-			this.addToChatPopupManager = new AddToChatPopupManager({
-				dialogId: this.getDialogId(),
-			});
-
-			/**
-			 * @private
 			 * @type {MentionManager}
 			 */
 			this.mentionManager = new MentionManager({
 				view: this.view,
 				dialogId: this.getDialogId(),
-				addToChatPopupManager: this.addToChatPopupManager,
 			});
-
-			this.addToChatPopupManager.setOnClose(() => this.mentionManager?.clearAddToChatCandidate());
 
 			this.replyManager.setDraftManager(this.draftManager);
 
 			this.locator
 				.add('mention-manager', this.mentionManager)
-				.add('add-to-chat-popup-manager', this.addToChatPopupManager)
 			;
-		}
-
-		initSlashCommandManager()
-		{
-			const dialogHelper = DialogHelper.createByDialogId(this.getDialogId());
-			if (!SlashCommandManager.isAvailableForDialog(dialogHelper))
-			{
-				return;
-			}
-
-			this.slashCommandManager = new SlashCommandManager({
-				view: this.view,
-				dialogId: this.getDialogId(),
-				dialogLocator: this.locator,
-				onPanelStateChange: (isOpened) => this.onSlashCommandPanelStateChange(isOpened),
-			});
-
-			this.locator
-				.add('slash-command-manager', this.slashCommandManager)
-			;
-		}
-
-		/**
-		 * @desc Keeps the "/" input button tint in sync with the slash-command panel: rebuilds the
-		 * input-buttons set (via the native updateButtons path) so the icon turns accent while the
-		 * panel is open and reverts once it closes.
-		 * @param {boolean} isOpened
-		 */
-		onSlashCommandPanelStateChange(isOpened)
-		{
-			if (this.isSlashCommandPanelOpen === isOpened)
-			{
-				return;
-			}
-
-			this.isSlashCommandPanelOpen = isOpened;
-			this.textField?.update();
 		}
 
 		initTextFormatManager()
@@ -1229,9 +1110,8 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.callMessageHandler = new CallMessageHandler(serviceLocator, this.locator);
 			this.voteMessageHandler = new VoteMessageHandler(serviceLocator, this.locator);
 			this.commentButton = new CommentButton(this.view, this.getDialogId(), this.locator);
-			this.blockMessageHandler = new BlockMessageHandler(serviceLocator, this.locator);
+			this.builderMessageHandler = new BuilderMessageHandler(serviceLocator, this.locator);
 			this.audioPlayer = this.createAudioPlayer();
-			this.locator.add('audio-player', this.audioPlayer);
 			this.aiBizprocMessageHandler = new AiBizprocMessageHandler(serviceLocator, this.locator);
 		}
 
@@ -1247,15 +1127,10 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 					chatId: this.getChatId(),
 					dialogId: this.getDialogId(),
 					getViewableMessages: this.view.getViewableMessages,
-					// The play button of the native panel does not go through the dialog, so the
-					// panel itself has to mute the video note the same way audioTapHandler does.
-					stopConcurrentMedia: () => this.videoNoteMessageManager?.player?.stop(),
 				});
 			}
 
-			// The locator, not the renderer itself: the renderer joins it later, and this player
-			// redraws the playing voice message to bring a new rate to the native cell.
-			return new AudioMessagePlayer(this.store, this.locator);
+			return new AudioMessagePlayer(this.store);
 		}
 
 		/**
@@ -1280,10 +1155,9 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		/**
 		 * @param {DialogOpenOptions} options
 		 * @param {PageManager} parentWidget
-		 * @param {PerfPoint} [openPerfPoint]
 		 * @return {Promise<void>}
 		 */
-		async open(options, parentWidget = PageManager, openPerfPoint = null)
+		async open(options, parentWidget = PageManager)
 		{
 			const {
 				dialogId,
@@ -1299,19 +1173,16 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				onClose = () => {},
 			} = options;
 
-			this.openPerfPoint = openPerfPoint;
-
 			this.dialogId = dialogId;
 			this.onClose = onClose;
 
-			if (this.getDialogWidgetType() === DialogWidgetType.collab)
+			if (this.getDialogType() === DialogWidgetType.collab)
 			{
 				const isCollabToolEnabled = await CollabAccessService.checkAccess();
 
 				if (!isCollabToolEnabled)
 				{
 					void CollabAccessService.openAccessDeniedBox();
-					this.openPerfPoint?.end();
 
 					return;
 				}
@@ -1345,7 +1216,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			if (isOpenlinesChat)
 			{
 				this.openWebDialog(options);
-				this.openPerfPoint?.end();
 
 				return;
 			}
@@ -1366,7 +1236,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				dialogLocator: this.locator,
 			});
 
-			this.openPerfPoint?.startPoint('load-messages-from-db');
 			const hasDialog = await this.loadDialogFromDb() || this.getChatId();
 			if (hasDialog)
 			{
@@ -1389,13 +1258,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 
 			await this.loadApplicationSettingsFromDb();
 			await this.loadCommentFromDb();
-			this.firstDbPagePromise = this.loadHistoryMessagesFromDb()
-				.then((result) => {
-					this.openPerfPoint?.endPoint('load-messages-from-db');
-
-					return result;
-				})
-			;
+			this.firstDbPagePromise = this.loadHistoryMessagesFromDb();
 
 			let titleParams = null;
 			if (dialogTitleParams)
@@ -1413,12 +1276,10 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				}
 			}
 
-			this.openPerfPoint?.startPoint('create-widget');
 			await this.createWidget(titleParams, parentWidget)
 				.catch((error) => {
 					logger.error(`${this.constructor.name}.createWidget error:`, error);
 				});
-			this.openPerfPoint?.endPoint('create-widget');
 
 			await this.executeAfterOpen(actionsAfterOpen)
 				.catch((error) => {
@@ -1473,13 +1334,14 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.headerTitleControllerClassLoadPromise = this.configurator.getHeaderTitleControllerClass();
 			this.headerButtonsControllerClassLoadPromise = this.configurator.getHeaderButtonsControllerClass();
 
-			this.dialogCode = `im.dialog-optimistic-${this.getDialogWidgetType()}-${Uuid.getV4()}`;
+			this.dialogCode = `im.dialog-optimistic-${this.getDialogType()}-${Uuid.getV4()}`;
 			this.locator.add('dialogCode', this.dialogCode);
 			this.openingContext = OpenDialogContextType.chatCreation;
 
 			const textFieldHandler = new TextFieldOptimisticHandler({
-				chatType: this.getDialogWidgetType(),
+				chatType: this.getDialogType(),
 				dialogLocator: this.locator,
+				assistantButtons: this.getAssistantButtons(),
 			});
 			this.optimisticChatManager = new OptimisticChatManager({
 				loadingPromise,
@@ -1491,8 +1353,8 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 
 			await this.initHeaderButtons();
 			this.inputRecordManager = new InputRecordManager(this.locator);
-			const rightButtons = await this.headerButtons.getButtonsForOptimisticChat(this.getDialogWidgetType());
-			const background = BackgroundManager.getOptimisticConfiguration(this.getDialogWidgetType());
+			const rightButtons = await this.headerButtons.getButtonsForOptimisticChat(this.getDialogType());
+			const background = BackgroundManager.getOptimisticConfiguration(this.getDialogType());
 
 			await this.createOptimisticWidget({
 				titleParams: this.optimisticTitleParams,
@@ -1553,7 +1415,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.textField = new DialogTextFieldManager({
 				dialogId: this.getDialogId(),
 				locator: this.locator,
-				getInputButtons: () => this.buildInputButtons(),
 			});
 
 			await this.saveVisibleDialogInfo();
@@ -1561,7 +1422,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.messageRenderer = new MessageRenderer({
 				chatId: this.getChatId(),
 				dialogLocator: this.locator,
-				validateQuote: this.validateQuote.bind(this),
 			});
 			this.locator.add('message-renderer', this.messageRenderer);
 
@@ -1569,7 +1429,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 
 			await this.initComponents();
 			await this.initManagers();
-			void this.setAssistantButtons();
 
 			this.subscribeStoreEvents();
 			this.subscribeExternalEvents();
@@ -1591,6 +1450,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.view.readDelayedMessageList();
 
 			this.headerTitle?.startRender();
+			this.showPromotion();
 
 			const { pendingText } = this.optimisticChatManager.complete();
 			if (pendingText)
@@ -1883,7 +1743,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			return ReactionAssetsManager.getInstance().getWidgetSettings();
 		}
 
-		getDialogWidgetType()
+		getDialogType()
 		{
 			if (this.getDialog().type === DialogType.collab)
 			{
@@ -1906,26 +1766,11 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		 */
 		visibleAttachItems()
 		{
-			if (UserHelper.isCurrentUserGuest())
-			{
-				return [];
-			}
-
 			return [
-				AttachPickerId.camera,
-				AttachPickerId.disk,
 				AttachPickerId.task,
 				AttachPickerId.meeting,
 				AttachPickerId.vote,
 			];
-		}
-
-		/**
-		 * @return {?AttachPickerRestrictions}
-		 */
-		getAttachPickerRestrictions()
-		{
-			return null;
 		}
 
 		/**
@@ -1988,7 +1833,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.textField = new DialogTextFieldManager({
 				dialogId: this.getDialogId(),
 				locator: this.locator,
-				getInputButtons: () => this.buildInputButtons(),
 			});
 
 			this.inputRecordManager = new InputRecordManager(this.locator);
@@ -2020,14 +1864,12 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			await this.createView(widget);
 			await this.initComponents();
 			await this.initManagers();
-			void this.setAssistantButtons();
 			this.subscribeWidgetEvents(widget);
 			this.subscribeLifecycleEvents();
 			this.subscribeViewEvents();
 			this.subscribeStoreEvents();
 			this.subscribeExternalEvents();
 			this.updateReactionRestriction();
-			this.showGuestIntroductionIfNeeded();
 
 			if ((this.isComment()) && this.getChatId() > 0)
 			{
@@ -2048,20 +1890,12 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				this.view.showMessageListLoader();
 			}
 
-			this.openPerfPoint?.startPoint('load-messages-from-server');
 			this.loadChatWithMessages()
-				.then(() => {
-					this.openPerfPoint?.endPoint('load-messages-from-server');
-					this.handleLoadChatWithMessages();
-				})
-				.catch((error) => {
-					this.openPerfPoint?.endPoint('load-messages-from-server', { error: error?.message });
-					this.handleLoadChatWithMessagesError(error);
-				})
+				.then(() => this.handleLoadChatWithMessages())
+				.catch((error) => this.handleLoadChatWithMessagesError(error))
 				.finally(() => {
 					this.handleMessageNotFoundError();
 					this.view.readDelayedMessageList();
-					this.openPerfPoint?.end();
 				})
 			;
 
@@ -2091,42 +1925,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				},
 			]);
 
-			OptimisticChatManager.restore(this.getDialogWidgetType(), this.locator);
-		}
-
-		/**
-		 * @private
-		 */
-		async showGuestIntroductionIfNeeded()
-		{
-			if (!Feature.isChatWithGuestsAvailable)
-			{
-				return;
-			}
-
-			const needOpenIntroduction = MessengerParams.shouldRequestGuestName();
-			if (needOpenIntroduction)
-			{
-				const { GuestIntroduction } = await requireLazy('im:messenger/controller/guest-introduction');
-				GuestIntroduction.open({
-					dialogId: this.dialogId,
-					parentWidget: this.view.ui,
-				});
-
-				AnalyticsService.getInstance().sendViewJoinPopup(this.dialogId);
-
-				return;
-			}
-
-			// Guest already identified, the introduction sheet won't be shown: emit the event directly.
-			if (UserHelper.isCurrentUserGuest())
-			{
-				BX.postComponentEvent(
-					EventType.callManager.guestIdentified,
-					[{ dialogId: this.dialogId }],
-					'calls',
-				);
-			}
+			OptimisticChatManager.restore(this.getDialogType(), this.locator);
 		}
 
 		/**
@@ -2146,7 +1945,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				onShowScrollToNewMessageButton: this.onShowScrollToNewMessageButton,
 				onHideScrollToNewMessageButton: this.onHideScrollToNewMessageButton,
 				visibleAttachItems: this.visibleAttachItems(),
-				attachPickerRestrictions: this.getAttachPickerRestrictions(),
 			});
 			this.locator.add('view', this.view);
 
@@ -2231,16 +2029,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			{
 				const commentInfo = this.store.getters['commentModel/getCommentInfoByCommentChatId'](this.getChatId());
 
-				if (!Type.isNumber(commentInfo?.messageId) || commentInfo.messageId <= 0)
-				{
-					logger.warn(
-						`${this.constructor.name}.loadChatWithMessages: messageId is missing for comment chat, falling back to dialogId`,
-						{ chatId: this.getChatId(), commentInfo },
-					);
-
-					return this.chatService.loadCommentChatWithMessages(this.dialogId);
-				}
-
 				return this.chatService.loadCommentChatWithMessagesByPostId(commentInfo.messageId);
 			}
 
@@ -2316,7 +2104,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			void this.redrawHeaderButtons();
 			this.drawStatusField();
 			this.messageSender.tryResendMessages();
-			void this.replyManager.refreshQuoteMediaPreviewIfNeeded();
 			this.checkOpeningBotContext();
 			this.audioPlayer.initialPlayerState?.();
 			this.sendAnalyticsOpenDialog();
@@ -2733,7 +2520,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				onShowScrollToNewMessageButton: this.onShowScrollToNewMessageButton,
 				onHideScrollToNewMessageButton: this.onHideScrollToNewMessageButton,
 				visibleAttachItems: this.visibleAttachItems(),
-				attachPickerRestrictions: this.getAttachPickerRestrictions(),
 			});
 			if (this.contextMessageId && !this.isMarkedContext)
 			{
@@ -2749,7 +2535,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.messageRenderer = new MessageRenderer({
 				chatId: this.getChatId(),
 				dialogLocator: this.locator,
-				validateQuote: this.validateQuote.bind(this),
 			});
 
 			this.locator.add('message-renderer', this.messageRenderer);
@@ -2763,7 +2548,9 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			});
 
 			this.textField.setPlaceholder();
+			this.textField.setAssistantButtons(this.getAssistantButtons());
 			this.textField.update();
+			this.showPromotion();
 		}
 
 		async initHeaderTitle()
@@ -2942,6 +2729,8 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				logger.error(`${this.constructor.name}.closeHandler onClose error:`, error);
 			}
 
+			clearTableData(this.dialogCode);
+
 			await this.visibilityManager.removeVisibleDialogInfoByDialogCode(this.dialogCode);
 			const dialogId = this.getDialogId();
 			await SidebarSearchMemoryStorage.forget(dialogId);
@@ -2956,8 +2745,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.headerTitle.stopRender();
 			this.contextManager.destructor();
 			this.voteManager.destructor();
-			this.copilotReasoningManager?.destructor();
-			this.audioPlayer.closeDialog?.();
+			this.audioPlayer.destructor?.();
 			this.pullWatchManager.unsubscribe();
 
 			const chatId = this.getChatId();
@@ -2991,7 +2779,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		async hiddenHandler()
 		{
 			this.isShown = false;
-			this.audioPlayer?.hiddenDialog();
+
 			this.mentionManager?.onDialogHidden();
 			this.videoNoteMessageManager.player?.stop();
 			await this.visibilityManager.removeVisibleDialogInfoByDialogCode(this.dialogCode);
@@ -3026,8 +2814,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		async showHandler()
 		{
 			this.isShown = true;
-			this.audioPlayer?.showDialog();
-			this.audioPlayer?.initialPlayerState?.();
 			this.mentionManager?.onDialogShow();
 
 			if (this.isChatDeleted)
@@ -3175,23 +2961,12 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		async handleInternalUrl(url)
 		{
 			const urlObject = new Url(url);
-
-			// Only treat this as the internal "show markdown table" route when the URL is
-			// local AND the prefix anchors the start of the path. An external link that
-			// merely contains the prefix as a substring
-			// (https://attacker.example/immobile/in-app/message/markdown-table/<payload>)
-			// must NOT be handled as an internal table — that would allow UI-spoofing and
-			// forcing a large payload through the WebView.
-			const markdownTablePrefix = [
-				MARKDOWN_TABLE_URL_PREFIX,
-				`${currentDomain}${MARKDOWN_TABLE_URL_PREFIX}`,
-			].find((prefix) => url.startsWith(prefix));
-			if (urlObject.isLocal && markdownTablePrefix)
+			if (url.includes(MARKDOWN_TABLE_URL_PREFIX))
 			{
-				const payload = url.slice(markdownTablePrefix.length);
-				if (payload)
+				const tableId = url.split(MARKDOWN_TABLE_URL_PREFIX)[1];
+				if (tableId)
 				{
-					this.openMarkdownTable(payload);
+					this.openMarkdownTable(tableId);
 
 					return true;
 				}
@@ -3223,43 +2998,15 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		}
 
 		/**
-		 * @param {string} payload - inert-encoded table JSON from the in-app link
+		 * @param {string} tableId
 		 */
-		openMarkdownTable(payload)
+		openMarkdownTable(tableId)
 		{
-			// Defensive ceiling on the inline payload: the converter already refuses to
-			// emit an over-sized table, so anything far beyond that is hostile — reject it
-			// before JSON.parse to avoid parsing/rendering an unbounded structure.
-			const MAX_TABLE_PAYLOAD_LENGTH = 200000;
-			const MAX_TABLE_ROWS = 200;
-			const MAX_TABLE_COLUMNS = 24;
-
-			if (payload.length > MAX_TABLE_PAYLOAD_LENGTH)
+			const tableData = getMarkdownTableData(this.dialogCode, tableId);
+			if (!tableData)
 			{
 				return;
 			}
-
-			let tableData;
-			try
-			{
-				tableData = JSON.parse(decodeURIComponent(payload));
-			}
-			catch (error)
-			{
-				return;
-			}
-
-			if (!tableData || !Array.isArray(tableData.headers) || !Array.isArray(tableData.rows))
-			{
-				return;
-			}
-
-			// Defensive row/column ceiling (mirrors the parser caps) so a crafted payload
-			// can never materialize an unbounded WebView grid.
-			tableData.headers = tableData.headers.slice(0, MAX_TABLE_COLUMNS);
-			tableData.rows = tableData.rows
-				.slice(0, MAX_TABLE_ROWS)
-				.map((row) => (Array.isArray(row) ? row.slice(0, MAX_TABLE_COLUMNS) : row));
 
 			void new BottomSheet({
 				titleParams: {
@@ -3296,7 +3043,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		 */
 		audioRecordingStartHandler()
 		{
-			this.videoNoteMessageManager.player?.stop();
 			if (this.view.checkIsScrollToNewMessageButtonVisible())
 			{
 				this.view.hideScrollToNewMessagesButton();
@@ -3325,21 +3071,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				this.store.dispatch('messagesModel/interruptTaskAnimationMessages', { chatId: this.getChatId() });
 			}
 
-			// Preserve the reply link for voice, like text/sticker (the link is never gated). Capture the
-			// replyId synchronously, before resetting the reply state, so the plaque leaves and the next
-			// message is not sent as a reply.
-			const sendParams = {};
-			if (this.replyManager.isQuoteInProcess || this.replyManager.isQuoteInBackground)
-			{
-				const replyId = Number(this.replyManager.getQuoteMessage()?.id);
-				if (Number.isInteger(replyId) && replyId > 0)
-				{
-					sendParams.replyId = replyId;
-					this.cancelReplyHandler();
-				}
-			}
-
-			this.sendingService.sendFiles(this.getDialogId(), [file], '', sendParams)
+			this.sendingService.sendFiles(this.getDialogId(), [file])
 				.then(() => {
 					if (Type.isNumber(audioFile?.duration))
 					{
@@ -3576,8 +3308,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			const messageHelper = MessageHelper.createById(messageId);
 			if (messageHelper.isVideoNoteText)
 			{
-				// video note starts playing with a delay, stop the voice synchronously to avoid overlap
-				this.audioPlayer?.stopPlayback();
 				await this.transcriptManager.setReadyStatusStorage(audioId);
 				// it takes longer to render the message before playback
 				setTimeout(() => {
@@ -3603,7 +3333,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			}
 			else
 			{
-				this.videoNoteMessageManager.player?.stop();
 				analyticsService.sendClickToPlayAudioInChat(analyticsOptions);
 				this.audioPlayer.play?.(playingOptions);
 			}
@@ -3987,13 +3716,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				return;
 			}
 
-			if (isCopilotMentionByGestureAvailable(this.getDialog(), user))
-			{
-				this.mentionCopilotBotByGesture(authorId);
-
-				return;
-			}
-
 			if (user.bot)
 			{
 				return;
@@ -4010,50 +3732,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				dialogId: this.getDialogId(),
 			}).open();
 			Haptics.impactMedium();
-		}
-
-		/**
-		 * @private
-		 * @desc Handler of a tap on the message author name (EVENT-01: [messageIndex, message.id]).
-		 * @param {number} index
-		 * @param {number|string} messageId
-		 */
-		messageUserNameTapHandler(index, messageId)
-		{
-			const modelMessage = this.store.getters['messagesModel/getById'](Number(messageId));
-			if (!modelMessage)
-			{
-				return;
-			}
-
-			const authorId = modelMessage.authorId;
-			if (authorId === 0)
-			{
-				return;
-			}
-
-			const user = this.store.getters['usersModel/getById'](authorId);
-			if (!user)
-			{
-				return;
-			}
-
-			if (isCopilotMentionByGestureAvailable(this.getDialog(), user))
-			{
-				this.mentionCopilotBotByGesture(authorId);
-			}
-		}
-
-		/**
-		 * @private
-		 * @param {number} authorId
-		 */
-		mentionCopilotBotByGesture(authorId)
-		{
-			BX.onCustomEvent(
-				EventType.dialog.external.mention,
-				[authorId, BBCode.user, this.getDialogId(), { atCursor: true, dedupe: true }],
-			);
 		}
 
 		/**
@@ -4399,7 +4077,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			shouldSendDeleteAnalytics = true,
 			shouldShowAlert = true,
 			deleteByCurrentUserFromMobile = false,
-			skipViewBack = false,
 		})
 		{
 			if (String(this.getDialogId()) !== String(dialogId))
@@ -4419,13 +4096,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				return;
 			}
 
-			// When navigation will close this screen via popTo (nested navigation),
-			// the emitter sets skipViewBack so we don't race it with our own back().
-			if (!skipViewBack)
-			{
-				this.view.back();
-			}
-
+			this.view.back();
 			if (shouldShowAlert && !this.isChatDeletedByCurrentUserFromMobile)
 			{
 				this.showDeletionToast();
@@ -4464,24 +4135,20 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			}
 
 			AnalyticsService.getInstance().sendToastShownChatDelete({
-				dialogId: this.getDialogId(),
-				parentChatId: this.internalState.parentChatId,
-				chatType: this.internalState.chatType,
+				chatId: this.internalState.chatId,
 				isChatOpened: true,
+				chatType: this.internalState.chatType,
 			});
 		}
 
-		async loadTopPage()
+		loadTopPage()
 		{
 			if (!this.messageService)
 			{
 				return;
 			}
 
-			await this.messageService.loadHistory();
-
-			// The reply original may live outside the first page; rebuild its preview once the top page is in the store.
-			void this.replyManager.refreshQuoteMediaPreviewIfNeeded();
+			this.messageService.loadHistory();
 		}
 
 		loadBottomPage()
@@ -4516,7 +4183,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				currentDialogMessageList.push({
 					...validateQuoteMessage,
 					reactions: this.store.getters['messagesModel/reactionsModel/getByMessageId'](message.id),
-					block: this.store.getters['messagesModel/blockModel/getByMessageId'](message.id),
+					builder: this.store.getters['messagesModel/builderModel/getByMessageId'](message.id),
 				});
 			});
 
@@ -4604,7 +4271,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			return {
 				...validateQuoteMessage,
 				reactions: this.store.getters['messagesModel/reactionsModel/getByMessageId'](message.id),
-				block: this.store.getters['messagesModel/blockModel/getByMessageId'](message.id),
+				builder: this.store.getters['messagesModel/builderModel/getByMessageId'](message.id),
 			};
 		}
 
@@ -4614,40 +4281,19 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		}
 
 		/**
-		 * @desc Check and validate text message quote.
-		 * Does not mutate the passed message: callers may pass a store model.
+		 * @desc Check and validate text message quote
 		 * @param {MessagesModelState} message
 		 * @return {MessagesModelState} validateQuoteMessage
 		 */
 		validateQuote(message)
 		{
-			const validateQuoteMessage = clone(message);
+			const validateQuoteMessage = message;
 			if (this.replyManager.isHasQuote(validateQuoteMessage))
 			{
-				// Transitional gate: media/file replies arrive only from web (mobile send is gated).
-				// Until native reply-with-media support ships (Feature.isReplyWithMediaAvailable),
-				// render such replies as before — without the quote block. Text/sticker replies are not affected.
-				if (Type.isArrayFilled(validateQuoteMessage.files) && !Feature.isReplyWithMediaAvailable)
-				{
-					return validateQuoteMessage;
-				}
-
-				const replyId = Number(message.params?.replyId);
-				const quoteText = this.replyManager.getQuoteText({ id: replyId });
+				const quoteText = this.replyManager.getQuoteText({ id: message.params?.replyId });
 				if (Type.isStringFilled(quoteText))
 				{
-					// Original is in store — render the real quote.
 					validateQuoteMessage.text = `${quoteText}${message.text}`;
-				}
-				else
-				{
-					// Original is absent → inaccessible to the current user. The server bundles every
-					// accessible original together with the reply (additionalEntities/additionalMessages),
-					// so a missing original means no access — show a neutral fallback without revealing content.
-					const unavailableText = Loc.getMessage('IMMOBILE_PARSER_MESSAGE_UNAVAILABLE');
-					const quoteDelimiter = '-'.repeat(54);
-					const unavailableQuote = `${quoteDelimiter}\n${unavailableText}\n${quoteDelimiter}\n`;
-					validateQuoteMessage.text = `${unavailableQuote}${message.text}`;
 				}
 			}
 
@@ -4716,13 +4362,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				this.backgroundManager?.update();
 			}
 
-			if (!Type.isUndefined(mutation.payload.data?.fields?.containsCollaber)
-				&& DialogHelper.createByDialogId(this.getDialogId())?.isCollab
-			)
-			{
-				this.backgroundManager?.update();
-			}
-
 			if (!Type.isUndefined(mutation.payload.data?.fields?.markedId))
 			{
 				const markedId = Number(mutation.payload.data.fields.markedId);
@@ -4757,8 +4396,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				{
 					return this.messageRenderer.pushPlanLimitMessage();
 				}
-				case 'setCopilotGenerationState':
-					break;
 				default:
 					this.redrawHeader(mutation);
 					break;
@@ -5107,6 +4744,19 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.messageRenderer.render(messagesToUpdate);
 		};
 
+		/**
+		 *  @param {MutationPayload<MessagesUpdateData, MessagesUpdateActions>} payload
+		 */
+		messagePlaybackUpdateHandler = ({ payload }) => {
+			const { messageId } = payload.data;
+
+			const playbackState = this.store.getters['messagesModel/playbackModel/getPlayback'](this.dialogId, messageId);
+			const message = this.store.getters['messagesModel/getById'](messageId);
+
+			const messageToUpdate = { ...message, ...playbackState };
+			void this.messageRenderer.render([messageToUpdate]);
+		};
+
 		stickerPackDeleteStickersHandler = ({ payload }) => {
 			const { packId, packType, ids } = payload.data;
 
@@ -5172,7 +4822,7 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				return;
 			}
 
-			if (mutation.payload.actionName === 'updateBlockState')
+			if (mutation.payload.actionName === 'updateBuilderState')
 			{
 				return;
 			}
@@ -5190,9 +4840,9 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 		/**
 		 * @param {Object} mutation
 		 */
-		async blockUpdateHandler(mutation)
+		async builderBlockUpdateHandler(mutation)
 		{
-			const { messageId, elementId } = mutation.payload.data;
+			const { messageId, blockId } = mutation.payload.data;
 			const { actionName } = mutation.payload;
 
 			if (!this.messageRenderer.isMessageRendered(messageId))
@@ -5206,12 +4856,11 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				return;
 			}
 
-			const animated = actionName !== 'updateElement';
+			const animated = actionName !== 'updateBlock';
 
-			// renderMessageBlock is a native API that expects "blockId" parameter
 			await this.messageRenderer.renderMessageBlock(
 				modelMessage,
-				elementId,
+				blockId,
 				{
 					animated,
 				},
@@ -5319,8 +4968,9 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			{
 				return null;
 			}
+			const cloneMessage = clone(message);
 
-			return this.validateQuote(message);
+			return this.validateQuote(cloneMessage);
 		}
 
 		/**
@@ -5665,9 +5315,24 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.floatingButtonsBarManager?.hideScrollToNewMessagesButton();
 		};
 
-		setAssistantButtons()
+		showPromotion()
 		{
-			this.assistantButtonManager?.buildInitialButtons();
+			if (this.checkCanRecordVideo())
+			{
+				const promotion = serviceLocator.get('promotion');
+				promotion.addToPromoQueue({
+					promoId: Promo.videoNote,
+					callback: () => promotion.showVideoNotePromotion(this.getChatId()),
+				});
+			}
+		}
+
+		/**
+		 * @return {Array<AssistantButton>}
+		 */
+		getAssistantButtons()
+		{
+			return [];
 		}
 
 		/**
@@ -5685,90 +5350,8 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 			this.store.dispatch('messagesModel/updateVisualState', payloadParams);
 		}
 
-		/**
-		 * @desc Send button v2 config (native feature 'chat_send_button_v2') is delivered at widget
-		 *       open time only for the one-on-one copilot dialog where the stop state is actually
-		 *       activated (matches MessageSender.isStopStateActive), so the ordinary send button in
-		 *       other chats keeps its native default rendering. The native side registers the state
-		 *       models at open time only, so the optimistic first open of a new copilot chat (when
-		 *       the dialog model is not yet in the store and isCopilotDirect can't be resolved) is
-		 *       detected by widget type instead.
-		 * @return {boolean}
-		 */
-		checkCanConfigureStopSendButton()
-		{
-			if (!Feature.isStopGenerationAvailable)
-			{
-				return false;
-			}
-
-			return Boolean(this.getDialogHelper()?.isCopilotDirect)
-				|| this.isOptimisticCopilotDirectOpen();
-		}
-
-		/**
-		 * @desc Optimistic first open of a newly created one-on-one copilot chat: the widget type
-		 *       is copilot and the chat is being created, so it is always direct (user + bot).
-		 * @return {boolean}
-		 */
-		isOptimisticCopilotDirectOpen()
-		{
-			return this.openingContext === OpenDialogContextType.chatCreation
-				&& this.getDialogWidgetType() === DialogWidgetType.copilot;
-		}
-
-		/**
-		 * @desc Builds the input-buttons model for the native buttons API. Only a 1:1 bot
-		 * chat gets an explicit model - the "/" button plus the built-in set reproduced from the same
-		 * predicates that drive the native defaults (canHaveAttachments, showStickerButton).
-		 * Returns undefined - leaving the native default set untouched (backward compatibility) - for
-		 * every other dialog (human, group, Copilot / AI-assistant). Returning an explicit model there
-		 * would replace the whole native set and drop buttons other features add to those chats.
-		 * @return {{ left: object[], right: object[] } | undefined}
-		 */
-		buildInputButtons()
-		{
-			if (!Feature.isChatBotCommandsButtonAvailable)
-			{
-				return undefined;
-			}
-
-			const dialogHelper = this.getDialogHelper();
-			if (dialogHelper?.isCopilot || dialogHelper?.isAiAssistant || dialogHelper?.isBot !== true)
-			{
-				return undefined;
-			}
-
-			const left = [];
-			if (this.checkCanHaveAttachments())
-			{
-				left.push({ id: 'attach' });
-			}
-
-			if (dialogHelper?.isBot === true)
-			{
-				left.push({
-					id: 'slashCommand',
-					icon: {
-						name: Icon.COMMANDS.getIconName(),
-						tintColor: (this.isSlashCommandPanelOpen ? Color.accentMainPrimaryalt : Color.base4).toHex(),
-					},
-				});
-			}
-
-			const right = [];
-			if (this.checkCanShowStickerButton())
-			{
-				right.push({ id: 'sticker' });
-			}
-
-			return { left, right };
-		}
-
 		getWidgetSettings(props)
 		{
-			const inputButtons = this.buildInputButtons();
-
 			return {
 				dialogId: this.getDialogId(),
 				reactions: this.buildReactionWidgetSettings(),
@@ -5777,10 +5360,9 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				isBitrixGptV1Enabled: Feature.isBitrixGptV2Available,
 				textField: {
 					showStickerButton: this.checkCanShowStickerButton(),
-					...(this.checkCanConfigureStopSendButton() ? { sendButton: getSendButtonConfig() } : {}),
 				},
 				code: this.dialogCode,
-				dialogType: this.getDialogWidgetType(),
+				dialogType: this.getDialogType(),
 				canHaveAttachments: this.checkCanHaveAttachments(),
 				defaultRecordMediaType: this.inputRecordManager.recordMediaType,
 				canRecordAudio: this.checkCanRecordAudio(),
@@ -5790,7 +5372,6 @@ jn.define('im/messenger/controller/dialog/chat/dialog', (require, exports, modul
 				pinPanel: this.pinManager?.getPinPanelParams(),
 				background: this.backgroundManager?.getConfiguration(),
 				isQuoteCompact: true,
-				...(inputButtons ? { inputButtons } : {}),
 				...props,
 			};
 		}

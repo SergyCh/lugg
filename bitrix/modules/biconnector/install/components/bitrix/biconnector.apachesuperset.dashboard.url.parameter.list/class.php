@@ -9,7 +9,6 @@ use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Superset\Dashboard\UrlParameter;
 use Bitrix\BIConnector\Superset\Scope\ScopeService;
-use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseLock;
 use Bitrix\BIConnector\Configuration\Feature;
 use Bitrix\Main;
 use Bitrix\Main\Error;
@@ -115,13 +114,6 @@ class ApacheSupersetDashboardUrlParameterComponent extends CBitrixComponent
 	private function checkAccess(): Main\Result
 	{
 		$result = new Main\Result();
-
-		if (SelfHostedLicenseLock::isDashboardLocked())
-		{
-			$result->addError(new Error(SelfHostedLicenseLock::getRestrictionMessage()));
-
-			return $result;
-		}
 
 		if (!Feature::isBuilderEnabled())
 		{

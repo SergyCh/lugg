@@ -8,18 +8,11 @@ export const BlocksByChatType = {
 		ChatActionGroup.manageUsersDelete,
 		ChatActionGroup.manageMessages,
 	]),
-	[ChatType.videoconf]: new Set([
-		ChatActionGroup.manageUsersAdd,
-		ChatActionGroup.manageUsersDelete,
-		ChatActionGroup.manageUi,
-		ChatActionGroup.manageMessages,
-	]),
 	default: new Set([
 		ChatActionGroup.manageUsersAdd,
 		ChatActionGroup.manageUsersDelete,
 		ChatActionGroup.manageUi,
 		ChatActionGroup.manageMessages,
-		ChatActionGroup.manageGuestInvites,
 	]),
 };
 
@@ -44,8 +37,8 @@ export const OwnerHintByChatType = {
 };
 
 export const ManagerHintByChatType = {
-	[ChatType.channel]: Loc.getMessage('IM_CREATE_CHANNEL_MANAGER_HINT_MSGVER_1'),
-	default: Loc.getMessage('IM_CREATE_CHAT_MANAGER_HINT_MSGVER_1'),
+	[ChatType.channel]: Loc.getMessage('IM_CREATE_CHANNEL_MANAGER_HINT'),
+	default: Loc.getMessage('IM_CREATE_CHAT_MANAGER_HINT'),
 };
 
 export const AddUsersHintByChatType = {

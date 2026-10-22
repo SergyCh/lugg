@@ -9,8 +9,8 @@ return [
 	'js' => 'dist/interval-selector.bundle.js',
 	'rel' => [
 		'main.core',
-		'main.core.events',
 		'main.popup',
+		'main.core.events',
 	],
 	'skip_core' => false,
 ];

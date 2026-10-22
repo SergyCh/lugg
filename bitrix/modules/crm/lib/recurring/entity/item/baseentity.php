@@ -20,19 +20,14 @@ abstract class BaseEntity
 	/** @var array */
 	protected $calculateParameters = [];
 
-	/** @var \CCrmUserType[] user field helper cached per entity id */
-	protected static $ufInstance = [];
+	/** @var \CCrmUserType */
+	protected static $ufInstance = null;
 
 	protected static $controllerInstance = null;
 
 	protected function __construct($id = null)
 	{
 		$this->id = (int)$id;
-	}
-
-	protected function getCurrentDate(): Date
-	{
-		return new Date();
 	}
 
 	abstract protected function getControllerInstance();
@@ -102,7 +97,7 @@ abstract class BaseEntity
 			$startDate = $this->recurringFields['START_DATE'];
 			if (!$startDate instanceof Date)
 			{
-				$startDate = $this->getCurrentDate();
+				$startDate = new Date();
 			}
 			$nextExecution = $this->calculateNextExecutionDate($startDate);
 			$this->setFieldNoDemand('NEXT_EXECUTION', $nextExecution);
@@ -169,13 +164,12 @@ abstract class BaseEntity
 	 */
 	protected function getUserFieldInstance()
 	{
-		$entityId = $this->getUserFieldEntityID();
-		if (!isset(self::$ufInstance[$entityId]))
+		if(self::$ufInstance === null)
 		{
 			global $USER_FIELD_MANAGER;
-			self::$ufInstance[$entityId] = new \CCrmUserType($USER_FIELD_MANAGER, $entityId);
+			self::$ufInstance = new \CCrmUserType($USER_FIELD_MANAGER, $this->getUserFieldEntityID());
 		}
-		return self::$ufInstance[$entityId];
+		return self::$ufInstance;
 	}
 
 	protected function isActive()
@@ -189,7 +183,7 @@ abstract class BaseEntity
 			return false;
 		}
 
-		$today = $this->getCurrentDate();
+		$today = new Date();
 		if ($today->getTimestamp() > $nextTimeStamp)
 		{
 			return false;

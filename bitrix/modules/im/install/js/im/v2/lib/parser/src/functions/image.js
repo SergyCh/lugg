@@ -8,14 +8,6 @@ export const ImageBbCodeSizes = Object.freeze({
 	large: 'large',
 });
 
-const imageBbCodeSizesFragment = Object.values(ImageBbCodeSizes).join('|');
-// Allow extra attributes after size= (e.g. the Markdown `alt=` token) so the preview
-// placeholder also matches `[img size=medium alt=…]…[/img]` instead of leaking raw BB-code.
-const purifyImageTagRegex = new RegExp(
-	`\\[img\\s+size=(${imageBbCodeSizesFragment})(?:\\s+[a-z]+=[^\\]\\s]+)*]([\\s\\S]*?)\\[\\/img]`,
-	'gi',
-);
-
 export const ParserImage = {
 	decodeLink(text: string): string
 	{
@@ -231,7 +223,13 @@ export const ParserImage = {
 
 	purifyImageBbCode(text: string): string
 	{
-		return text.replaceAll(purifyImageTagRegex, () => this.getImagePrefix());
+		const sizesFragment = Object.values(ImageBbCodeSizes).join('|');
+		const imageTagRegex = new RegExp(
+			`\\[img\\s+size=(${sizesFragment})]([\\s\\S]*?)\\[\\/img]`,
+			'gi',
+		);
+
+		return text.replaceAll(imageTagRegex, () => this.getImagePrefix());
 	},
 
 	hideErrorImage(element: HTMLImageElement): void
@@ -252,28 +250,22 @@ export const ParserImage = {
 		}
 
 		return text.replaceAll(
-			/\[img((?:\s+[a-z]+=[^\]\s]+)*)]\s*(?:\[url])?([\S\s]*?)(?:\[\/url])?\s*\[\/img]/gi,
-			(whole, attrs, urlParsed) => {
+			/\[img(?:\s+size=([^\]]+))?]\s*(?:\[url])?([\S\s]*?)(?:\[\/url])?\s*\[\/img]/gi,
+			(whole, size, urlParsed) => {
 				const url = Text.decode(urlParsed);
-				const size = parseImageAttribute(attrs, 'size');
-				const alt = decodeAltToken(parseImageAttribute(attrs, 'alt'));
 
 				const isValidSize = size && Object.values(ImageBbCodeSizes).includes(size.toLowerCase());
-				const isInvalidUrl = ['/docs/pub/', 'logout=yes'].some((part) => url.toLowerCase().includes(part));
+				const isInvalidUrl = ['/docs/pub/', 'logout=yes'].includes(url.toLowerCase());
 				const isSafeUrl = getUtils().text.checkUrl(url);
-				const isImage = getUtils().text.isUrlImageLike(url);
+				const isImage = isImageUrl(url);
 				const hasNestedItems = hasNestedImgBbCodes(url);
 
 				if (!isValidSize || isInvalidUrl || !isSafeUrl || !isImage || hasNestedItems)
 				{
-					return whole
-						.replace(/\[img((?:\s+[a-z]+=[^\]\s]+)*)]/i, (imgTag, imgAttrs) => {
-							return `[img${imgAttrs.replace(/\s+alt=[^\]\s]+/i, '')}]`;
-						})
-						.replaceAll(/\[url]([\S\s]*?)\[\/url]/gi, '$1');
+					return whole.replaceAll(/\[url]([\S\s]*?)\[\/url]/gi, '$1');
 				}
 
-				const classModifier = `--${size.toLowerCase()}`;
+				const classModifier = `--${size}`;
 				const { file } = getUtils();
 				const dialog = getCore().getStore().getters['chats/get'](contextDialogId, true);
 				const viewerGroupBy = dialog.chatId;
@@ -281,11 +273,14 @@ export const ParserImage = {
 
 				const layout = Tag.render`
 					<a class='bx-im-message-image ${classModifier}'>
-						<img class='bx-im-message-image-source' alt='' />
+						<img
+							class='bx-im-message-image-source'
+							src="${url}"
+						/>
 					</a>
 				`;
 
-				Dom.attr(layout.firstChild, { src: url, alt, ...viewerAttributes });
+				Dom.attr(layout.firstChild, viewerAttributes);
 
 				return layout.outerHTML;
 			},
@@ -330,55 +325,12 @@ function canPurifyLink(symbolBeforeUrl: string, url: string): boolean
 		&& !hasLeadingTextBeforeUrl(symbolBeforeUrl);
 }
 
+function isImageUrl(url: string): boolean
+{
+	return /^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(url.trim());
+}
+
 function hasNestedImgBbCodes(url: string): boolean
 {
 	return /\[img/i.test(url.trim());
-}
-
-/**
- * Extract a single `name=value` attribute from the `[img ...]` attribute string.
- * Values are whitespace-delimited (the Markdown converter emits inert tokens),
- * so a value never contains spaces or `]`.
- *
- * @param {string} attrs - raw attribute string captured between `[img` and `]`
- * @param {string} name
- * @return {string} attribute value, or '' when absent
- */
-function parseImageAttribute(attrs: string, name: string): string
-{
-	if (!Type.isStringFilled(attrs))
-	{
-		return '';
-	}
-
-	const match = attrs.match(new RegExp(`(?:^|\\s)${name}=([^\\]\\s]+)`, 'i'));
-
-	return match ? match[1] : '';
-}
-
-/**
- * Decode the inert alt token emitted by the Markdown converter
- * (`toMarkdownInertToken` from markdown/utils/inert-token.js, called in
- * `applyImage`) back to the original alt
- * text. The token alphabet is [A-Za-z0-9.%-], so it reaches here untouched by
- * Text.encode. A malformed token (manual/legacy [img alt=...]) is returned as-is.
- *
- * @param {string} token
- * @return {string}
- */
-function decodeAltToken(token: string): string
-{
-	if (token === '')
-	{
-		return '';
-	}
-
-	try
-	{
-		return decodeURIComponent(token);
-	}
-	catch (error)
-	{
-		return token;
-	}
 }

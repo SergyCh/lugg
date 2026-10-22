@@ -1,9 +1,9 @@
 <?php
 IncludeModuleLangFile(__FILE__);
-/** @var CMain $APPLICATION */
+/** @global CMain $APPLICATION */
 global $APPLICATION;
 
-if (CMain::GetGroupRight('search') != 'D')
+if ($APPLICATION->GetGroupRight('search') != 'D')
 {
 	$aMenu = [
 		'parent_menu' => 'global_menu_settings',

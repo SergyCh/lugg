@@ -39,7 +39,7 @@ class Event
 		{
 			if (!Config::isJsonRpcUsed() && (isset($parameters['user_params']) || isset($parameters['dictionary'])))
 			{
-				$result = self::generateEventsForUsers($recipient, $parameters, $channelType);
+				self::generateEventsForUsers($recipient, $parameters, $channelType);
 			}
 			else
 			{
@@ -175,9 +175,7 @@ class Event
 		{
 			$recipients = [$recipients];
 		}
-
-		$parameters['params'] = is_array($parameters['params'] ?? null) ? $parameters['params'] : [];
-		if (is_array($parameters['dictionary'] ?? null))
+		if (is_array($parameters['dictionary']))
 		{
 			$dictionary = $parameters['dictionary'];
 			unset($parameters['dictionary']);
@@ -185,9 +183,7 @@ class Event
 		}
 
 		$processed = [];
-		$result = true;
-		$hasResults = false;
-		if (is_array($parameters['user_params'] ?? null))
+		if (is_array($parameters['user_params']))
 		{
 			$params = $parameters['params'];
 			$paramsByUser = $parameters['user_params'];
@@ -199,9 +195,7 @@ class Event
 				{
 					$userParams = $parameters;
 					$userParams['params'] = array_merge($params, $paramsByUser[$recipient]);
-					$callResult = self::addEvent($recipient, $userParams, $channelType);
-					$result = $callResult && $result;
-					$hasResults = true;
+					self::addEvent($recipient, $userParams, $channelType);
 
 					$processed[] = $recipient;
 				}
@@ -210,12 +204,8 @@ class Event
 		$left = array_diff($recipients, $processed);
 		if (!empty($left))
 		{
-			$callResult = self::addEvent($left, $parameters, $channelType);
-			$result = $callResult && $result;
-			$hasResults = true;
+			self::addEvent($left, $parameters, $channelType);
 		}
-
-		return $hasResults && $result;
 	}
 
 	private static function addPush($users, $parameters)

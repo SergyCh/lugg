@@ -99,11 +99,6 @@ export class Interface extends BuilderModel
 			deadlineUserOption: (state: InterfaceModelState): DeadlineUserOption => state.deadlineUserOption,
 			/** @function interface/defaultDeadlineTs */
 			defaultDeadlineTs: (state: InterfaceModelState): ?number => {
-				if (state.deadlineUserOption?.defaultDeadlineInSeconds === 0)
-				{
-					return null;
-				}
-
 				if (state.deadlineUserOption && state.deadlineUserOption.isExactDeadlineTime)
 				{
 					const worktimeTs = calendar.clampWorkDateTime(Date.now());
@@ -229,14 +224,9 @@ export class Interface extends BuilderModel
 				};
 			},
 			setDeadlineUserOption: (state: InterfaceModelState, deadlineUserOption: Partial<DeadlineUserOption>) => {
-				const normalizedDeadlineUserOption = deadlineUserOption.defaultDeadlineInSeconds === 0
-					? { ...deadlineUserOption, defaultDeadlineDate: '' }
-					: deadlineUserOption
-				;
-
 				state.deadlineUserOption = {
 					...state.deadlineUserOption,
-					...normalizedDeadlineUserOption,
+					...deadlineUserOption,
 				};
 			},
 			addCheckListItemToDeleting: (state: InterfaceModelState, itemId: number | string) => {
@@ -275,8 +265,7 @@ export class Interface extends BuilderModel
 }
 
 const updateSkeleton = (width: number) => {
-	const widthStyle = width ? `width: ${width}px; ` : '';
-	const style = `style="${widthStyle}min-width: 0; max-width: 100%;"`;
+	const style = width ? `style="width: ${width}px;"` : '';
 
 	localStorage.set('tasks-skeleton-width', style, 315_360_000);
 };

@@ -360,7 +360,7 @@ $APPLICATION->IncludeComponent(
 			exportProcessParams: <?= Json::encode([
 				'excel' => [
 					'id' => 'lists_list_export_' . $arResult['GRID_ID'] . '_excel',
-					'controller' => 'lists.Export',
+					'controller' => 'lists.controller.export',
 					'queue' => [
 						[
 							'action' => 'dispatcher',

@@ -1,11 +1,13 @@
+import './style.css';
+
 import { BIcon } from 'ui.icon-set.api.vue';
 
 import { useLoc } from '../../../../shared/composables';
 
-import { CONSTRUCTION_LABELS, CONSTRUCTION_TYPES } from '../../constants/index';
-import { getGroupConstructionName, isHeadConstructionType } from '../../utils/rules-surface';
+import { CONSTRUCTION_LABELS, GENERAL_CONSTRUCTION_TYPES, CONSTRUCTION_TYPES } from '../../constants/index';
 
-import './style.css';
+// eslint-disable-next-line no-unused-vars
+import type { Construction, GeneralConstructionTypes } from '../../types';
 
 type RuleConstructionSetup = {
 	getMessage: () => string;
@@ -15,6 +17,12 @@ type RuleConstructionSetup = {
 const RULE_CONSTRUCTION_MODES = {
 	standard: 'standard',
 	expert: 'expert',
+};
+
+const ICON_COLORS = {
+	condition: '#b7d7ff',
+	action: '#4de39e',
+	output: '#d5d7db',
 };
 
 // @vue/component
@@ -27,6 +35,11 @@ export const RuleConstruction = {
 		construction:
 		{
 			type: Object,
+			required: true,
+		},
+		position:
+		{
+			type: Number,
 			required: true,
 		},
 		ruleCardId:
@@ -56,34 +69,18 @@ export const RuleConstruction = {
 	},
 	computed:
 	{
-		conditionSet(): Set<string>
-		{
-			return new Set(Object.values(CONSTRUCTION_TYPES.CONDITION));
-		},
 		constructionClassName(): { [key: string]: string; }
 		{
 			return {
-				'--condition': this.conditionSet.has(this.construction.type),
-				'--action': CONSTRUCTION_TYPES.ACTION === this.construction.type,
-				'--filter': CONSTRUCTION_TYPES.FILTER === this.construction.type,
-				'--output': CONSTRUCTION_TYPES.OUTPUT === this.construction.type,
-				'--base-settings': CONSTRUCTION_TYPES.BASE_SETTINGS === this.construction.type,
+				'--condition': GENERAL_CONSTRUCTION_TYPES[this.construction.type] === GENERAL_CONSTRUCTION_TYPES['condition:if'],
+				'--action': GENERAL_CONSTRUCTION_TYPES[this.construction.type] === GENERAL_CONSTRUCTION_TYPES.action,
+				'--first': this.position === 0,
+				'--output': GENERAL_CONSTRUCTION_TYPES[this.construction.type] === GENERAL_CONSTRUCTION_TYPES.output,
 			};
 		},
-		expressionName(): string
+		generalConstructionTypes(): GeneralConstructionTypes
 		{
-			if (this.conditionSet.has(this.construction.type))
-			{
-				return 'condition';
-			}
-
-			// base-settings maps to its own named slot
-			if (this.construction.type === CONSTRUCTION_TYPES.BASE_SETTINGS)
-			{
-				return 'base-settings';
-			}
-
-			return this.construction.type;
+			return GENERAL_CONSTRUCTION_TYPES;
 		},
 		isBooleanType(): boolean
 		{
@@ -92,9 +89,23 @@ export const RuleConstruction = {
 		booleanTypes(): Array<$Values<typeof CONSTRUCTION_TYPES>>
 		{
 			return [
-				CONSTRUCTION_TYPES.CONDITION.AND_CONDITION,
-				CONSTRUCTION_TYPES.CONDITION.OR_CONDITION,
+				CONSTRUCTION_TYPES.AND_CONDITION,
+				CONSTRUCTION_TYPES.OR_CONDITION,
 			];
+		},
+		iconColor(): string
+		{
+			if (GENERAL_CONSTRUCTION_TYPES.action === this.generalConstructionTypes[this.construction.type])
+			{
+				return ICON_COLORS.action;
+			}
+
+			if (GENERAL_CONSTRUCTION_TYPES.output === this.generalConstructionTypes[this.construction.type])
+			{
+				return ICON_COLORS.output;
+			}
+
+			return ICON_COLORS.condition;
 		},
 		isExpertMode(): boolean
 		{
@@ -102,63 +113,10 @@ export const RuleConstruction = {
 		},
 		parsedMessage(): string
 		{
-			if (this.construction.type === CONSTRUCTION_TYPES.action)
-			{
-				return this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_THEN');
-			}
-
-			const labelKey = CONSTRUCTION_LABELS[this.construction.type];
-			if (labelKey)
-			{
-				return this.getMessage(labelKey);
-			}
-
-			return this.construction.type;
-		},
-		/** Id of the label the construction is named by (see groupRole). */
-		labelId(): string
-		{
-			return `editor-chart-node-settings-rule-construction-label-${this.construction.id}`;
-		},
-		/**
-		 * Section the construction belongs to in the canonical order: a head block keeps its own
-		 * type, a group construction takes its group name. The drag directive refuses a drop onto
-		 * another section, because the card would put the block back on the position of its own
-		 * section anyway (sortConstructionsCanonically).
-		 */
-		dragSection(): string
-		{
-			if (isHeadConstructionType(this.construction.type))
-			{
-				return this.construction.type;
-			}
-
-			return getGroupConstructionName(this.construction.type) ?? this.construction.type;
-		},
-		/**
-		 * A construction is exposed as a named group so its label is announced together with
-		 * the controls inside it. Boolean constructions carry a switcher instead of a label,
-		 * so they get no group role rather than an unnamed one.
-		 */
-		groupRole(): ?string
-		{
-			return this.isBooleanType ? null : 'group';
-		},
-		description(): string
-		{
-			if (this.conditionSet.has(this.construction.type))
-			{
-				return this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CONDITION_DESCRIPTION');
-			}
-
-			const descriptions = {
-				[CONSTRUCTION_TYPES.ACTION]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_DESCRIPTION'),
-				[CONSTRUCTION_TYPES.OUTPUT]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_OUTPUT_DESCRIPTION'),
-				[CONSTRUCTION_TYPES.BASE_SETTINGS]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_BASE_SETTINGS_HINT'),
-				[CONSTRUCTION_TYPES.FILTER]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_HINT'),
-			};
-
-			return descriptions[this.construction.type] ?? '';
+			return this.construction.type === GENERAL_CONSTRUCTION_TYPES.action
+				? this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_THEN')
+				: this.getMessage(CONSTRUCTION_LABELS[this.construction.type])
+			;
 		},
 	},
 	template: `
@@ -166,49 +124,45 @@ export const RuleConstruction = {
 			data-name="rule-construction"
 			class="editor-chart-node-settings-rule-construction"
 			:class="constructionClassName"
-			:data-test-id="$testId('complexNodeRuleSettingsRuleConstruction', construction.id)"
 			:data-id="construction.id"
 			:data-rule-card-id="ruleCardId"
-			:data-section="dragSection"
-			:role="groupRole"
-			:aria-labelledby="groupRole ? labelId : null"
 		>
-			<div class="editor-chart-node-settings-rule-construction__top">
-				<BIcon
-					:size="20"
-					color="#a8adb4"
-					class="editor-chart-node-settings-rule-construction__dnd-icon"
-					data-testid="bizprocdesigner-rule-construction-drag-handle"
-					name="drag-m"
-					draggable="true"
-				/>
+			<div class="editor-chart-node-settings-rule-construction__operator">
 				<slot
 					v-if="isBooleanType"
 					name="booleanTypeSwitcher"
 				/>
 				<span
 					v-else
-					:id="labelId"
 					class="editor-chart-node-settings-rule-construction__operator_label"
-					data-testid="bizprocdesigner-rule-construction-label"
 				>
 					{{ parsedMessage }}
 				</span>
-				<span class="editor-chart-node-settings-rule-construction__description">
-					{{ description }}
-				</span>
 				<slot
-					name="deleteConstructionButton"
+					v-if="position > 0"
+					name="addConstructionButton"
 				/>
 			</div>
-			<div
-				class="editor-chart-node-settings-rule-construction__expression-form"
-				data-testid="bizprocdesigner-rule-construction-expression-form"
-			>
-				<slot
-					:name="expressionName"
-					:isExpertMode="isExpertMode"
-				/>
+			<div class="editor-chart-node-settings-rule-construction__content">
+				<div class="editor-chart-node-settings-rule-construction__content_top">
+					<BIcon
+						:size="20"
+						:color="iconColor"
+						class="editor-chart-node-settings-rule-construction__dnd-icon"
+						name="drag-s"
+						draggable="true"
+					/>
+					<slot
+						name="deleteConstructionButton"
+						:iconColor="iconColor"
+					/>
+				</div>
+				<div class="editor-chart-node-settings-rule-construction__expression-form">
+					<slot
+						:name="generalConstructionTypes[construction.type]"
+						:isExpertMode="isExpertMode"
+					/>
+				</div>
 			</div>
 		</div>
 	`,

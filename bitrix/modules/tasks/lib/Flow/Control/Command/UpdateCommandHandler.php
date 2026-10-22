@@ -100,7 +100,7 @@ class UpdateCommandHandler extends CommandHandler
 			catch (Throwable $t)
 			{
 				$this->connection->rollbackTransaction();
-				throw new FlowNotUpdatedException(message: $t->getMessage(), previous: $t);
+				throw new FlowNotUpdatedException($t->getMessage());
 			}
 
 			if (!$result->isSuccess())
@@ -121,7 +121,7 @@ class UpdateCommandHandler extends CommandHandler
 		catch (Throwable $t)
 		{
 			$this->connection->rollbackTransaction();
-			throw new FlowNotUpdatedException(message: $t->getMessage(), previous: $t);
+			throw new FlowNotUpdatedException($t->getMessage());
 		}
 
 		$this->flowRegistry->invalidate($this->command->id);

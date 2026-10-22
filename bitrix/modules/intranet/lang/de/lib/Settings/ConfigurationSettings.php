@@ -1,6 +1,4 @@
 <?php
-$MESS["INTRANET_SETTINGS_CLOSING_DOCUMENTS_DESCRIPTION_ALL"] = "Der Bereich ist für alle Mitarbeiter verfügbar.";
-$MESS["INTRANET_SETTINGS_CLOSING_DOCUMENTS_DESCRIPTION_AUDIENCE"] = "Wählen Sie Mitarbeiter und Abteilungen aus, die Zugriff auf den Bereich haben.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_ALL_USER_INSTALL_APPLICATION_CLICK_ON"] = "Jeder Mitarbeiter kann die Anwendungen vom Market installieren, wenn vom App-Entwickler erlaubt. Wenn diese Option deaktiviert ist, kann nur der Administrator die Anwendungen installieren.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_ALL_USER_INSTALL_APPLICATION_CLICK_ON_MSGVER_1"] = "Jeder Mitarbeiter kann die Anwendungen vom Market installieren, wenn vom App-Entwickler erlaubt. Wenn diese Option deaktiviert ist, kann nur der Administrator die Anwendungen installieren.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALL_CAN_BUY_TARIFF_CLICK_ON"] = "Jeder Mitarbeiter kann für Ihr Bitrix24 Abonnement zahlen. Wenn diese Option deaktiviert ist, können nur die Administratoren für das Bitrix24 Abonnement zahlen.";
@@ -17,18 +15,14 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_ALL_CAN_BUY_TARIFF"] = "Alle Nutzer können
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_BICONNECTOR_DASHBOARD_LANGUAGE"] = "Dashboard-Sprache:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_BICONNECTOR_DASHBOARD_TIMEZONE"] = "Zeitzone:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_CHOOSE_REGION_CRM_MAPS"] = "Map-Anbieter:";
-$MESS["INTRANET_SETTINGS_FIELD_LABEL_CLOSING_DOCUMENTS_ALL_EMPLOYEES"] = "Zugriff für alle Mitarbeiter";
-$MESS["INTRANET_SETTINGS_FIELD_LABEL_CLOSING_DOCUMENTS_AUDIENCE"] = "Wer hat Zugriff auf den Bereich";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COLLECT_GEO_DATA"] = "Geolokationsdaten von mobilen Geräten der Mitarbeiter sammeln";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DATETIME_REGION_FORMAT"] = "Einstellungen nutzen für:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DEFAULT_EMAIL"] = "Standardmäßige Absender-E-Mail:";
-$MESS["INTRANET_SETTINGS_FIELD_LABEL_MAIL_CONNECTION_RESPONSIBLE_ADMIN"] = "Anfragen wegen Verbindung der Mailbox senden an.";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TIME_FORMAT24"] = "24-Stunden-Zählung";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS"] = "Status der ausgehenden E-Mails verfolgen";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS_CLICKS"] = "Klicks auf Links in ausgehenden E-Mails verfolgen";
 $MESS["INTRANET_SETTINGS_FIELD_PLACEHOLDER_NOTIFICATION_EMAIL"] = "example@inbox.mail";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_ADDITIONAL_SETTINGS"] = "Sonstiges";
-$MESS["INTRANET_SETTINGS_SECTION_TITLE_CLOSING_DOCUMENTS"] = "Buchhaltungsunterlagen";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_BICONNECTOR"] = "BI-Builder und Analytik";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_DATETIME"] = "Datums- und Zeitformat";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_MAILS"] = "Mail";

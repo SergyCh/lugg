@@ -1,13 +1,5 @@
-<?php
-if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true)
-{
-	die();
-}
-
-use Bitrix\Socialnetwork\V2\Feature;
-use Bitrix\Socialnetwork\V2\Internal\Entity\Project\Member\MemberEntityType;
-use Bitrix\Socialnetwork\V2\Public\Command\Project\AddProjectCommand;
-use Bitrix\Socialnetwork\V2\Public\Dto\Project\Project;
+<?
+if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED!==true)die();
 
 class CBPCreateWorkGroup
 	extends CBPActivity
@@ -35,33 +27,8 @@ class CBPCreateWorkGroup
 		$rootActivity = $this->GetRootActivity();
 		$documentId = $rootActivity->GetDocumentId();
 
-		$ownerId = (int)CBPHelper::ExtractUsers($this->OwnerId, $documentId, true);
+		$ownerId = CBPHelper::ExtractUsers($this->OwnerId, $documentId, true);
 		$users = array_unique(CBPHelper::ExtractUsers($this->Users, $documentId, false));
-		$groupName = CBPHelper::stringify($this->GroupName);
-		$siteId = ($this->GroupSite ? $this->GroupSite : SITE_ID);
-		if (
-			\Bitrix\Main\Loader::includeModule('extranet')
-			&& ($siteId == \CExtranet::getExtranetSiteID())
-		)
-		{
-			$siteId = [
-				$siteId,
-				\CSite::getDefSite()
-			];
-		}
-
-		$isNewProjectsOn = Feature::isNewProjectsOn();
-		if ($isNewProjectsOn)
-		{
-			$project = Project::mapFromArray([
-				'name' => $groupName,
-				'members' => $this->buildProjectMembers($users, $ownerId),
-			]);
-
-			$this->createProject($ownerId, $project);
-
-			return CBPActivityExecutionStatus::Closed;
-		}
 
 		$dbSubjects = CSocNetGroupSubject::GetList(
 			array("SORT"=>"ASC", "NAME" => "ASC"),
@@ -80,8 +47,10 @@ class CBPCreateWorkGroup
 		$subjectId = $row['ID'];
 		unset($dbSubjects, $row);
 
+		$groupName = CBPHelper::stringify($this->GroupName);
+
 		$options = array(
-			"SITE_ID" => $siteId,
+			"SITE_ID" => ($this->GroupSite ? $this->GroupSite : SITE_ID),
 			"NAME" => $groupName,
 			"VISIBLE" => "Y",
 			"OPENED" => "N",
@@ -90,6 +59,17 @@ class CBPCreateWorkGroup
 			"INITIATE_PERMS" => SONET_ROLES_OWNER,
 			"SPAM_PERMS" => SONET_ROLES_USER,
 		);
+
+		if (
+			\Bitrix\Main\Loader::includeModule('extranet')
+			&& ($options['SITE_ID'] == \CExtranet::getExtranetSiteID())
+		)
+		{
+			$options['SITE_ID'] = [
+				$options['SITE_ID'],
+				\CSite::getDefSite()
+			];
+		}
 
 		$userFieldsList = $USER_FIELD_MANAGER->getUserFields("SONET_GROUP", 0, LANGUAGE_ID);
 		foreach($userFieldsList as $field => $arUserField)
@@ -160,56 +140,15 @@ class CBPCreateWorkGroup
 		return CBPActivityExecutionStatus::Closed;
 	}
 
-	private function buildProjectMembers(array $users, int $ownerId): array
-	{
-		// owner is passed to AddProjectCommand as the project owner, so it is excluded from the members list
-		$members = [];
-		foreach ($users as $userId)
-		{
-			$userId = (int)$userId;
-			if ($userId <= 0 || $userId === $ownerId)
-			{
-				continue;
-			}
-
-			$members[] = [
-				'id' => $userId,
-				'type' => MemberEntityType::User->value,
-			];
-		}
-
-		return $members;
-	}
-
-	private function createProject(int $userId, Project $project): void
-	{
-		$result = (new AddProjectCommand(
-			input: $project,
-			userId: $userId,
-			isCurrentUserModuleAdmin: CSocNetUser::isCurrentUserModuleAdmin(),
-		))->run();
-
-		if (!$result->isSuccess())
-		{
-			$this->WriteToTrackingService(GetMessage('BPCWG_ERROR_CREATE_GROUP_V2'));
-			return;
-		}
-
-		$this->GroupId = (int)($result->getData()['projectId'] ?? 0);
-	}
-
 	public static function ValidateProperties($arTestProperties = array(), CBPWorkflowTemplateUser $user = null)
 	{
-		$isNewProjectsOn = CModule::IncludeModule("socialnetwork") && Feature::isNewProjectsOn();
-		$messageSuffix = ($isNewProjectsOn ? '_V2' : '');
-
 		$arErrors = array();
 		if (!array_key_exists("GroupName", $arTestProperties) || $arTestProperties["GroupName"] == '')
-			$arErrors[] = array("code" => "NotExist", "parameter" => "GroupName", "message" => GetMessage("BPCWG_EMPTY_GROUP_NAME" . $messageSuffix));
+			$arErrors[] = array("code" => "NotExist", "parameter" => "GroupName", "message" => GetMessage("BPCWG_EMPTY_GROUP_NAME"));
 		if (!array_key_exists("OwnerId", $arTestProperties) || count($arTestProperties["OwnerId"]) <= 0)
-			$arErrors[] = array("code" => "NotExist", "parameter" => "OwnerId", "message" => GetMessage("BPCWG_EMPTY_OWNER" . $messageSuffix));
+			$arErrors[] = array("code" => "NotExist", "parameter" => "OwnerId", "message" => GetMessage("BPCWG_EMPTY_OWNER"));
 		if (!array_key_exists("Users", $arTestProperties) || count($arTestProperties["Users"]) <= 0)
-			$arErrors[] = array("code" => "NotExist", "parameter" => "Users", "message" => GetMessage("BPCWG_EMPTY_USERS" . $messageSuffix));
+			$arErrors[] = array("code" => "NotExist", "parameter" => "Users", "message" => GetMessage("BPCWG_EMPTY_USERS"));
 
 		return array_merge($arErrors, parent::ValidateProperties($arTestProperties, $user));
 	}

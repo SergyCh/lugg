@@ -14,7 +14,6 @@ use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Catalog;
 use Bitrix\Crm;
-use Bitrix\Main\Web\Uri;
 
 if (!Loader::includeModule('crm'))
 {
@@ -174,10 +173,13 @@ else
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => GetMessage('CRM_PRODUCT_ADD'),
 			'TITLE' => GetMessage('CRM_PRODUCT_ADD_TITLE'),
-			'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate(
+			'LINK' => CHTTP::urlAddParams(
+				CComponentEngine::MakePathFromTemplate(
 					$arParams['PATH_TO_PRODUCT_EDIT'],
 					array('product_id' => 0)
-				)))->addParams(array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)),
+				),
+				array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)
+			),
 			'ICON' => 'btn-new'
 		);
 	}
@@ -187,10 +189,13 @@ else
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => GetMessage('CRM_PRODUCT_EDIT'),
 			'TITLE' => GetMessage('CRM_PRODUCT_EDIT_TITLE'),
-			'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate(
+			'LINK' => CHTTP::urlAddParams(
+				CComponentEngine::MakePathFromTemplate(
 					$arParams['PATH_TO_PRODUCT_EDIT'],
 					array('product_id' => $productID)
-				)))->addParams(array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)),
+				),
+				array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)
+			),
 			'ICON' => 'btn-edit'
 		);
 	}
@@ -200,10 +205,13 @@ else
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => GetMessage('CRM_PRODUCT_SHOW'),
 			'TITLE' => GetMessage('CRM_PRODUCT_SHOW_TITLE'),
-			'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate(
+			'LINK' => CHTTP::urlAddParams(
+				CComponentEngine::MakePathFromTemplate(
 					$arParams['PATH_TO_PRODUCT_SHOW'],
 					array('product_id' => $productID)
-				)))->addParams(array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)),
+				),
+				array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)
+			),
 			'ICON' => 'btn-view'
 		);
 	}
@@ -213,13 +221,16 @@ else
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => GetMessage('CRM_PRODUCT_COPY'),
 			'TITLE' => GetMessage('CRM_PRODUCT_COPY_TITLE'),
-			'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate(
+			'LINK' => CHTTP::urlAddParams(
+				CComponentEngine::MakePathFromTemplate(
 					$arParams['PATH_TO_PRODUCT_EDIT'],
 					array('product_id' => $productID)
-				)))->addParams(array(
+				),
+				array(
 					'list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0,
 					'copy' => 1
-				)),
+				)
+			),
 			'ICON' => 'btn-copy'
 		);
 	}
@@ -232,17 +243,20 @@ else
 			'LINK' => "javascript:product_delete('".GetMessage('CRM_PRODUCT_DELETE_DLG_TITLE')."', '".
 				GetMessage('CRM_PRODUCT_DELETE_DLG_MESSAGE')."', '".
 				GetMessage('CRM_PRODUCT_DELETE_DLG_BTNTITLE')."', '".
-				(string)(new Uri(CComponentEngine::MakePathFromTemplate(
+				CHTTP::urlAddParams(
+					CComponentEngine::MakePathFromTemplate(
 						$arParams['PATH_TO_PRODUCT_EDIT'],
 						array(
 							'product_id' => $productID
 						)
-					)))->addParams(array(
+					),
+					array(
 						'delete' => '',
 						'list_section_id' =>
 							isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0,
 						'sessid' => bitrix_sessid()
-					))."')",
+					)
+				)."')",
 			'ICON' => 'btn-delete'
 		);
 	}
@@ -277,9 +291,12 @@ else
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => GetMessage('CRM_PRODUCT_IMPORT'),
 			'TITLE' => GetMessage('CRM_PRODUCT_IMPORT_TITLE'),
-			'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_PRODUCT_IMPORT'], array())))->addParams(array(
+			'LINK' => CHTTP::urlAddParams(
+				CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_PRODUCT_IMPORT'], array()),
+				array(
 					'list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0
-				)),
+				)
+			),
 			'ICON' => 'btn-crm-product-import'
 		);
 	}

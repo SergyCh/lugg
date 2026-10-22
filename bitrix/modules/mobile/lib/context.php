@@ -2,7 +2,6 @@
 
 namespace Bitrix\Mobile;
 
-use Bitrix\Intranet\Enum\UserRole;
 use Bitrix\Main\Loader;
 
 class Context
@@ -13,9 +12,6 @@ class Context
 	public $siteDir;
 	public $version;
 	public readonly bool $isCollaber;
-	public readonly bool $isGuest;
-	public bool $requestGuestName = false;
-	public readonly ?string $guestCode;
 
 	private static $defaultContext;
 
@@ -35,12 +31,7 @@ class Context
 		$this->version = $options['version'] ?? '1';
 		$this->isCollaber = isset($options['isCollaber'])
 			? (bool)$options['isCollaber']
-			: self::autodetectCollaber($this->userId);
-		$this->isGuest = isset($options['isGuest']) ? (bool)$options['isGuest'] : false;
-		$this->requestGuestName = (bool)($options['requestGuestName'] ?? false);
-		$this->guestCode = isset($options['guestCode']) && is_string($options['guestCode'])
-			? $options['guestCode']
-			: null;
+			: self::autodetectCollaber();
 	}
 
 	public static function autodetectContext()
@@ -53,9 +44,8 @@ class Context
 			$siteDir = SITE_DIR;
 			$isExtranetUser = false;
 			$isCollaber = self::autodetectCollaber();
-			$isGuest = self::autodetectIsGuest();
 
-			if ($USER->isAuthorized() && !$isGuest)
+			if ($USER->isAuthorized())
 			{
 				$isExtranetModuleInstalled = Loader::includeModule('extranet');
 
@@ -74,7 +64,7 @@ class Context
 					[ 'SELECT' => [ 'UF_DEPARTMENT' ]]
 				);
 				$user = $users->fetch();
-				$isExtranetUser = $isExtranetModuleInstalled && (int)$user['UF_DEPARTMENT'][0] <= 0;
+				$isExtranetUser = ($isExtranetModuleInstalled && (int)$user['UF_DEPARTMENT'][0] <= 0);
 
 				if ($isExtranetUser)
 				{
@@ -104,28 +94,16 @@ class Context
 				'siteDir' => $siteDir,
 				'version' => $moduleVersion,
 				'isCollaber' => $isCollaber,
-				'isGuest' => $isGuest,
 			];
 		}
 
 		return self::$defaultContext;
 	}
 
-	private static function autodetectIsGuest(): bool
+	private static function autodetectCollaber(): bool
 	{
 		global $USER;
-
-		return $USER->IsAuthorized()
-			&& $USER->GetParam('EXTERNAL_AUTH_ID') === UserRole::IM_GUEST->value;
-	}
-
-	private static function autodetectCollaber(?int $userId = null): bool
-	{
-		if ($userId === null)
-		{
-			global $USER;
-			$userId = (int)$USER->GetID();
-		}
+		$userId = (int)$USER->GetID();
 
 		if (!Loader::includeModule('extranet') || $userId <= 0)
 		{

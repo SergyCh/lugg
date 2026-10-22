@@ -24,9 +24,9 @@ class ProjectLimit extends Limit
 		return false;
 	}
 
-	public static function isFeatureEnabledOrTrial(int $groupId = 0): bool
+	public static function isFeatureEnabledOrTrial(): bool
 	{
-		return static::isFeatureEnabled($groupId) || static::canTurnOnTrial();
+		return static::isFeatureEnabled() || static::canTurnOnTrial();
 	}
 
 	public static function canTurnOnTrial(): bool

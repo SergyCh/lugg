@@ -4,24 +4,19 @@ import { Core } from 'booking.core';
 import { Model } from 'booking.const';
 import { resourcesDateCache } from 'booking.lib.resources-date-cache';
 import { ApiClient } from 'booking.lib.api-client';
-import { ResourceMappers, type ResourceDto } from 'booking.provider.service.resources-service';
-import { type ResourceModel } from 'booking.model.resources';
+import { ResourceMappers } from 'booking.provider.service.resources-service';
+import type { ResourceDto } from 'booking.provider.service.resources-service';
 
 import { ResourceDialogDataExtractor } from './resource-dialog-data-extractor';
 import { MainResourcesExtractor } from './main-resources-extractor';
-import { type MainResourcesOptions, type ResourceDialogResponse } from './types';
-
-const MainResourcesCacheKey = Object.freeze({
-	All: 'all',
-	ShortSlotsOnly: 'shortSlotsOnly',
-});
+import type { ResourceDialogResponse } from './types';
 
 class ResourceDialogService
 {
 	#queryCache = [];
 	#loadByIdsPromises = {};
 	#loadBySkuIdsPromises = {};
-	#mainResourcesCache: Map<string, Promise<ResourceDto[]>> = new Map();
+	#mainResourcesCache: Promise | null = null;
 
 	async loadByIds(idsToLoad: number[], dateTs: number): Promise<void>
 	{
@@ -162,65 +157,41 @@ class ResourceDialogService
 		return this.#queryCache.some((it) => query.startsWith(it));
 	}
 
-	async getMainResources(options: MainResourcesOptions = {}): Promise<ResourceModel[]>
+	async getMainResources()
 	{
 		try
 		{
-			const cacheKey = this.#getMainResourcesCacheKey(options);
-			if (!this.#mainResourcesCache.has(cacheKey))
+			if (Type.isNull(this.#mainResourcesCache))
 			{
-				this.#mainResourcesCache.set(cacheKey, this.#requestGetMainResources(options));
+				this.#mainResourcesCache = this.#requestGetMainResources();
 			}
-
-			const mainResourcesPromise = this.#mainResourcesCache.get(cacheKey);
-			if (!mainResourcesPromise)
-			{
-				return [];
-			}
-
-			const data: ResourceDto[] = await mainResourcesPromise;
+			const data: ResourceDto[] = await this.#mainResourcesCache;
 			const extractor = new MainResourcesExtractor(data);
 
-			if (options.shortSlotsOnly !== true)
-			{
-				const ids = extractor.getMainResourceIds();
-				await Core.getStore().dispatch(`${Model.MainResources}/setMainResources`, ids);
-			}
+			const ids = extractor.getMainResourceIds();
+			await Core.getStore().dispatch(`${Model.MainResources}/setMainResources`, ids);
 
 			const resources = data.map(
 				(resourceDto) => ResourceMappers.mapDtoToModel(resourceDto),
 			);
 			await Core.getStore().dispatch(`${Model.Resources}/upsertMany`, resources);
-
-			return resources;
 		}
 		catch (error)
 		{
 			console.error('ResourceDialogGetMainResources: error', error);
-
-			return [];
 		}
 	}
 
-	#getMainResourcesCacheKey(options: MainResourcesOptions): string
-	{
-		return options.shortSlotsOnly === true
-			? MainResourcesCacheKey.ShortSlotsOnly
-			: MainResourcesCacheKey.All;
-	}
-
-	#requestGetMainResources(options: MainResourcesOptions): Promise<ResourceDto[]>
+	#requestGetMainResources(): Promise<ResourceDto[]>
 	{
 		const api = new ApiClient();
 
-		return api.post('ResourceDialog.getMainResources', {
-			shortSlotsOnly: options.shortSlotsOnly === true,
-		});
+		return api.post('ResourceDialog.getMainResources', {});
 	}
 
 	clearMainResourcesCache(): void
 	{
-		this.#mainResourcesCache.clear();
+		this.#mainResourcesCache = null;
 	}
 }
 

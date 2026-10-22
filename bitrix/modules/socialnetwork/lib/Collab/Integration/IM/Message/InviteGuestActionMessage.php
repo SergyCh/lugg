@@ -8,7 +8,6 @@ use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Socialnetwork\Collab\Integration\IM\ActionMessageFactory;
 use Bitrix\Socialnetwork\Collab\Integration\IM\ActionType;
-use Bitrix\Socialnetwork\V2\Feature;
 
 class InviteGuestActionMessage implements ActionMessageInterface
 {
@@ -39,7 +38,7 @@ class InviteGuestActionMessage implements ActionMessageInterface
 
 		if (!$skipChat)
 		{
-			$this->addUsersToChat($this->collabId, $parameters, ...$recipientIds);
+			$this->addUsersToChat($this->collabId, ...$recipientIds);
 		}
 
 		$recipientNames = [];
@@ -50,7 +49,7 @@ class InviteGuestActionMessage implements ActionMessageInterface
 				$factory = ActionMessageFactory::getInstance();
 				$acceptMessage = $factory->getActionMessage(ActionType::AcceptUser, $this->collabId, $this->senderId);
 
-				$acceptMessage->send(parameters: $parameters);
+				$acceptMessage->send();
 
 				continue;
 			}
@@ -78,11 +77,6 @@ class InviteGuestActionMessage implements ActionMessageInterface
 			],
 		);
 
-		return $this->sendMessage(
-			message: $message,
-			senderId: $this->senderId,
-			groupId: $this->collabId,
-			silent: $this->resolveCounterSilent(ActionType::InviteGuest, $this->collabId, Feature::isNewProjectsOn() ? self::SILENT_WITH_RECENT : self::SILENT_OFF),
-		);
+		return $this->sendMessage($message, $this->senderId, $this->collabId);
 	}
 }

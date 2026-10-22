@@ -4,7 +4,6 @@ use Bitrix\HumanResources\Compatibility\Utils\DepartmentBackwardAccessCode;
 use Bitrix\HumanResources\Service\Container;
 use Bitrix\HumanResources\Type\MemberEntityType;
 use Bitrix\HumanResources\Type\MemberSubordinateRelationType;
-use Bitrix\HumanResources\Util\StructureHelper;
 use Bitrix\Main;
 use Bitrix\Bitrix24;
 use Bitrix\Bizproc;
@@ -90,9 +89,24 @@ class CBPHelper
 
 			if ($userId > 0)
 			{
-				$arUser = Bizproc\Internal\Service\User\UserProvider::get($userId);
+				$db = CUser::GetList(
+					"LAST_NAME",
+					"asc",
+					["ID_EQUAL_EXACT" => $userId],
+					[
+						"NAV_PARAMS" => false,
+						'FIELDS'=> [
+							'ID',
+							'LOGIN',
+							'EMAIL',
+							'NAME',
+							'LAST_NAME',
+							'SECOND_NAME',
+						],
+					],
+				);
 
-				if ($arUser)
+				if ($arUser = $db->Fetch())
 				{
 					if ($formatFunction)
 					{
@@ -569,11 +583,6 @@ class CBPHelper
 		{
 			$key = mb_substr($key, 1);
 			$strOperation = "QUERY";
-		}
-		elseif (mb_substr($key, 0, 1) == "=")
-		{
-			$key = mb_substr($key, 1);
-			$strOperation = "=";
 		}
 		else
 		{
@@ -1924,22 +1933,17 @@ class CBPHelper
 	{
 		static $cache = [];
 
-		if (!is_string($code) || !str_starts_with($code, 'group_'))
+		if (isset($cache[$code]))
+		{
+			return $cache[$code];
+		}
+
+		if (!$code || !str_starts_with($code, 'group_'))
 		{
 			return false;
 		}
 
 		$code = mb_strtoupper(mb_substr($code, mb_strlen('group_')));
-		if ($code === '')
-		{
-			return false;
-		}
-
-		if (array_key_exists($code, $cache))
-		{
-			return $cache[$code];
-		}
-
 		$userService = CBPRuntime::getRuntime()->getUserService();
 
 		if (str_starts_with($code, 'G'))
@@ -2206,22 +2210,18 @@ class CBPHelper
 
 	public static function stripUserPrefix($value)
 	{
-		if (is_array($value) && !static::isAssociativeArray($value))
+		if (is_array($value) && !CBPHelper::IsAssociativeArray($value))
 		{
 			foreach ($value as &$v)
 			{
-				if (self::hasStringRepresentation($v) && str_starts_with((string)$v, 'user_'))
-				{
-					$v = mb_substr((string)$v, 5);
-				}
+				if (mb_substr($v, 0, 5) == "user_")
+					$v = mb_substr($v, 5);
 			}
 		}
 		elseif (is_string($value))
 		{
-			if (str_starts_with($value, 'user_'))
-			{
+			if (mb_substr($value, 0, 5) == "user_")
 				$value = mb_substr($value, 5);
-			}
 		}
 
 		return $value;
@@ -2283,15 +2283,6 @@ class CBPHelper
 			if ($node)
 			{
 				return ($node->name ?? '') . ($appendId ? ' [HR' . ($match[1] === 'dr' ? 'R' : '') . $node->id . ']' : '');
-			}
-		}
-
-		if ($group === 'ua' && Loader::includeModule('humanresources'))
-		{
-			$node = StructureHelper::getRootStructureDepartment();
-			if ($node)
-			{
-				return ($node->name ?? '') . ($appendId ? ' [HRR' . $node->id . ']' : '');
 			}
 		}
 

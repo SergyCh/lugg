@@ -8,18 +8,12 @@ use Bitrix\Intranet\Entity\User;
 use Bitrix\Intranet\Internal\Enum\Otp\PromoteMode;
 use Bitrix\Intranet\Internal\Integration\Security\OtpSettings;
 use Bitrix\Intranet\Internal\Integration\Security\PersonalOtp;
-use Bitrix\Intranet\Internal\Integration\Vibecodeconnector\PermissionSource as VibecodePermissionSource;
-use Bitrix\Intranet\Internal\Repository\MandatoryOtpAuditRepository;
-use Bitrix\Intranet\Internal\Service\Otp\MandatoryOtpPolicy;
-use Bitrix\Intranet\Internal\Service\Otp\MandatoryPeriodProvider;
 use Bitrix\Intranet\Internal\Service\Otp\MobilePush;
-use Bitrix\Intranet\Internal\Service\Otp\OtpEmailFromService;
 use Bitrix\Intranet\Repository\UserRepository;
 use Bitrix\Intranet\Service\MobileAppSettings;
 use Bitrix\Intranet\Settings\Controls\Section;
 use Bitrix\Intranet\Settings\Controls\Selector;
 use Bitrix\Intranet\Settings\Controls\Switcher;
-use Bitrix\Intranet\Settings\Controls\Text;
 use Bitrix\Intranet\Settings\Search\SearchEngine;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\DI\ServiceLocator;
@@ -36,8 +30,6 @@ use Bitrix\Intranet\Integration;
 class SecuritySettings extends AbstractSettings
 {
 	public const TYPE = 'security';
-	private const OTP_EMAIL_FROM_FIELD = 'SECURITY_OTP_EMAIL_FROM';
-	private const OTP_EMAIL_FROM_VISIBILITY_OPTION = 'allow_show_change_2fa_email_send';
 
 	private bool $isCloud;
 	private array $deviceHistoryDays;
@@ -46,11 +38,6 @@ class SecuritySettings extends AbstractSettings
 	private ?User $user;
 	private ?PersonalOtp $personalOtp;
 	private Integration\Rest\AccessPolicy $integrationAccessPolicy;
-	private VibecodePermissionSource $vibecodePermissionSource;
-	private MandatoryOtpPolicy $mandatoryOtpPolicy;
-	private MandatoryPeriodProvider $mandatoryPeriodProvider;
-	private MandatoryOtpAuditRepository $mandatoryOtpAuditRepository;
-	private UserRepository $userRepository;
 
 	public function __construct(array $data = [])
 	{
@@ -72,14 +59,9 @@ class SecuritySettings extends AbstractSettings
 		}
 		$this->mobileAppService = ServiceLocator::getInstance()->get('intranet.option.mobile_app');
 		$this->otpSettings = new OtpSettings();
-		$this->userRepository = new UserRepository();
-		$this->user = $this->userRepository->getUserById((int)CurrentUser::get()->getId());
+		$this->user = (new UserRepository())->getUserById((int)CurrentUser::get()->getId());
 		$this->personalOtp = ($this->user && $this->otpSettings->isAvailable()) ? new PersonalOtp($this->user) : null;
 		$this->integrationAccessPolicy = new Integration\Rest\AccessPolicy();
-		$this->vibecodePermissionSource = new VibecodePermissionSource();
-		$this->mandatoryOtpPolicy = new MandatoryOtpPolicy();
-		$this->mandatoryPeriodProvider = new MandatoryPeriodProvider($this->otpSettings);
-		$this->mandatoryOtpAuditRepository = new MandatoryOtpAuditRepository();
 	}
 
 	public function validate(): ErrorCollection
@@ -89,38 +71,6 @@ class SecuritySettings extends AbstractSettings
 		if (!Loader::includeModule('security'))
 		{
 			$errors->setError(new Error(Loc::getMessage('INTRANET_SETTINGS_SECURITY_MODULE_ERROR')));
-		}
-
-		if (
-			array_key_exists('SECURITY_OTP_DAYS', $this->data)
-			&& $this->mandatoryOtpPolicy->isMandatorySettingShownOnPortal()
-			&& !$this->mandatoryPeriodProvider->isAllowedRawPeriod($this->data['SECURITY_OTP_DAYS'])
-		)
-		{
-			$errors->setError(new Error(
-				Loc::getMessage('INTRANET_SETTINGS_SECURITY_WRONG_OTP_DAYS_ERROR'),
-				0,
-				[
-					'page' => $this->getType(),
-					'field' => 'SECURITY_OTP_DAYS',
-				]),
-			);
-		}
-
-		if (
-			$this->isOtpEmailFromSettingAvailable()
-			&& array_key_exists(self::OTP_EMAIL_FROM_FIELD, $this->data)
-			&& !$this->isOtpEmailFromValid($this->data[self::OTP_EMAIL_FROM_FIELD])
-		)
-		{
-			$errors->setError(new Error(
-				Loc::getMessage('INTRANET_SETTINGS_SECURITY_OTP_EMAIL_FROM_ERROR'),
-				0,
-				[
-					'page' => $this->getType(),
-					'field' => self::OTP_EMAIL_FROM_FIELD,
-				],
-			));
 		}
 
 		foreach ($this->data as $inputName => $ipStringList)
@@ -179,35 +129,13 @@ class SecuritySettings extends AbstractSettings
 
 	public function save(): Result
 	{
-		$result = new Result();
-		$ipAccessRightsResult = $this->saveIpAccessRights();
-		if (!$ipAccessRightsResult->isSuccess())
-		{
-			foreach ($ipAccessRightsResult->getErrors() as $error)
-			{
-				$result->addError(new Error(
-					$error->getMessage(),
-					$error->getCode(),
-					[
-						'page' => $this->getType(),
-						'field' => 'SECURITY_IP_ACCESS_1_IP',
-					],
-				));
-			}
-		}
-
-		$this->saveIndependentSettings();
-
-		return $result;
-	}
-
-	protected function saveIndependentSettings(): void
-	{
 		$this->saveOtpSettings();
+		$this->saveIpAccessRights();
 		$this->saveDeviceHistorySettings();
 		$this->saveDataLeakProtectionSettings();
 		$this->saveRestIntegrationSettings();
-		$this->saveVibecodePermissionSource();
+
+		return new Result();
 	}
 
 	public function get(): SettingsInterface
@@ -242,22 +170,25 @@ class SecuritySettings extends AbstractSettings
 			}
 			$data['SECURITY_PUSH_OTP_PROVIDE_HIGH'] = $mobilePushOtp->getPromoteMode() === PromoteMode::High;
 
-			if ($this->mandatoryOtpPolicy->isMandatorySettingShownOnPortal())
+			if (!$data['SECURITY_PUSH_OTP_PROVIDE_HIGH'])
 			{
 				$data['SECURITY_OTP'] = $otpData['SECURITY_OTP'];
-				$data['SECURITY_OTP_DAYS'] = [
-					'CURRENT' => true,
-					'ITEMS' => $this->mandatoryPeriodProvider->getList(),
-				];
+				$data['SECURITY_OTP_DAYS'] = [];
 
-				if (!$data['SECURITY_OTP'])
+				for ($i = 5; $i <= 10; $i++)
 				{
-					$disabledBy = $this->getMandatoryOtpDisabledBy();
+					$current = $i === $otpData['SECURITY_OTP_DAYS'];
 
-					if ($disabledBy !== null)
+					if ($current)
 					{
-						$data['SECURITY_OTP_DISABLED_BY'] = $disabledBy;
+						$data['SECURITY_OTP_DAYS']['CURRENT'] = true;
 					}
+
+					$data['SECURITY_OTP_DAYS']['ITEMS'][] = [
+						'value' => $i,
+						'name' => FormatDate('ddiff', time() - 60 * 60 * 24 * $i),
+						'selected' => $current,
+					];
 				}
 			}
 		}
@@ -268,7 +199,7 @@ class SecuritySettings extends AbstractSettings
 
 		if ($data['IP_ACCESS_RIGHTS_ENABLED'])
 		{
-			$data['IP_ACCESS_RIGHTS'] = $this->getIpAccessRights(Rights::getInstance());
+			$data['IP_ACCESS_RIGHTS'] = $this->getIpAccessRights();
 		}
 
 		$data['DEVICE_HISTORY_SETTINGS'] = $this->getDeviceHistorySettings();
@@ -298,23 +229,6 @@ class SecuritySettings extends AbstractSettings
 				Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_SECURITY_OTP_MSGVER_1'),
 				$otpData['SECURITY_OTP'] ? 'Y' : 'N',
 			);
-
-			$data['fieldAllowSkipDeviceConnect'] = new Switcher(
-				'settings-security-field-allow-skip-device-connect',
-				'ALLOW_SKIP_DEVICE_CONNECT',
-				Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_ALLOW_SKIP_DEVICE_CONNECT'),
-				Option::get('intranet', 'allow_skip_device_connect', 'Y'),
-			);
-
-			if ($this->isOtpEmailFromSettingAvailable())
-			{
-				$data['fieldSecurityOtpEmailFrom'] = new Text(
-					'settings-security-field-otp-email-from',
-					self::OTP_EMAIL_FROM_FIELD,
-					Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_SECURITY_OTP_EMAIL_FROM'),
-					Option::get('intranet', OtpEmailFromService::OPTION_NAME, ''),
-				);
-			}
 		}
 
 
@@ -454,25 +368,17 @@ class SecuritySettings extends AbstractSettings
 			}
 		}
 
-		if ($this->vibecodePermissionSource->isAvailable())
-		{
-			$data['sectionVibecodePermissionSource'] = new Section(
-				'settings-security-section-vibecode-permission-source',
-				Loc::getMessage('INTRANET_SETTINGS_SECTION_TITLE_VIBECODE_PERMISSION_SOURCE'),
-				'ui-icon-set --apps',
-				false,
-			);
-
-			$data['switcherVibecodePermissionSource'] = new Switcher(
-				id: 'settings-security-field-vibecode-permission-source',
-				name: 'vibecode_permission_source',
-				label: Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_VIBECODE_PERMISSION_SOURCE'),
-				value: $this->vibecodePermissionSource->isVibecodeSource() ? 'Y' : 'N',
-				hints: [
-					'on' => Loc::getMessage('INTRANET_SETTINGS_FIELD_HINT_VIBECODE_PERMISSION_SOURCE'),
-				],
-			);
-		}
+		$data['isWaterMarksEnabled'] = new Switcher(
+			id: 'settings-communication-field-isWaterMarksEnabled',
+			name: 'isWaterMarksEnabled',
+			label: Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_WATER_MARKS_ENABLED'),
+			value: 'N',
+			hints: [
+				'on' => Loc::getMessage('INTRANET_SETTINGS_FIELD_HINT_WATER_MARKS_ENABLED'),
+			],
+			isEnable: false,
+			badge: Loc::getMessage('INTRANET_SETTINGS_FIELD_BADGE_WATER_MARKS_SOON'),
+		);
 
 		return new static($data);
 	}
@@ -495,26 +401,6 @@ class SecuritySettings extends AbstractSettings
 		$result['SECURITY_OTP_DEFAULT_TYPE'] = $this->otpSettings->getDefaultType();
 
 		return $result;
-	}
-
-	/**
-	 * @return array{USER_NAME: string, DATE: string}|null
-	 */
-	private function getMandatoryOtpDisabledBy(): ?array
-	{
-		$record = $this->mandatoryOtpAuditRepository->getLastDisabling();
-
-		if ($record === null)
-		{
-			return null;
-		}
-
-		$user = $this->userRepository->getUserById($record['userId']);
-
-		return [
-			'USER_NAME' => $user?->getFormattedName(useLogin: true, useHtmlSpec: false) ?? '',
-			'DATE' => ConvertTimeStamp($record['timestamp'], 'FULL'),
-		];
 	}
 
 	private function getDeviceHistorySettings(): Selector
@@ -547,7 +433,7 @@ class SecuritySettings extends AbstractSettings
 		);
 	}
 
-	protected function saveDeviceHistorySettings(): void
+	private function saveDeviceHistorySettings(): void
 	{
 		global $USER;
 
@@ -565,7 +451,7 @@ class SecuritySettings extends AbstractSettings
 		}
 	}
 
-	protected function saveDataLeakProtectionSettings(): void
+	private function saveDataLeakProtectionSettings(): void
 	{
 		if (isset($this->data['disable_copy_screenshot']))
 		{
@@ -606,56 +492,32 @@ class SecuritySettings extends AbstractSettings
 		}
 	}
 
-	protected function saveOtpSettings(): void
+	private function saveOtpSettings(): void
 	{
-		if (isset($this->data['ALLOW_SKIP_DEVICE_CONNECT']))
-		{
-			Option::set(
-				'intranet',
-				'allow_skip_device_connect',
-				$this->data['ALLOW_SKIP_DEVICE_CONNECT'] === 'Y' ? 'Y' : 'N',
-			);
-		}
-
-		if ($this->isOtpEmailFromSettingAvailable())
-		{
-			$normalizedEmailFrom = $this->normalizeOtpEmailFrom($this->data[self::OTP_EMAIL_FROM_FIELD] ?? null);
-			if (
-				$normalizedEmailFrom !== null
-				&& Option::get('intranet', OtpEmailFromService::OPTION_NAME, '') !== $normalizedEmailFrom
-			)
-			{
-				Option::set('intranet', OtpEmailFromService::OPTION_NAME, $normalizedEmailFrom);
-			}
-		}
-
-		if (!$this->mandatoryOtpPolicy->isMandatorySettingShownOnPortal())
+		if (MobilePush::createByDefault()->getPromoteMode() === PromoteMode::High)
 		{
 			return;
 		}
 
-		if (array_key_exists('SECURITY_OTP', $this->data))
+		$isMandatory = isset($this->data['SECURITY_OTP']) && $this->data['SECURITY_OTP'] === 'Y';
+
+		if ($this->personalOtp->isActivated())
 		{
-			$isMandatory = $this->data['SECURITY_OTP'] === 'Y';
+			$this->otpSettings->setMandatoryUsing($isMandatory);
+		}
 
-			if (!$isMandatory || $this->personalOtp?->isActivated())
-			{
-				$this->otpSettings->setMandatoryUsing($isMandatory);
-			}
-
-			if ($isMandatory && !$this->otpSettings->isDefaultTypePush() && $this->personalOtp?->isPushType())
-			{
-				$this->otpSettings->setDefaultType(Security\Mfa\OtpType::Push);
-			}
+		if ($isMandatory && !$this->otpSettings->isDefaultTypePush() && $this->personalOtp?->isPushType())
+		{
+			$this->otpSettings->setDefaultType(Security\Mfa\OtpType::Push);
 		}
 
 		if (isset($this->data['SECURITY_OTP_DAYS']))
 		{
-			$rawDays = $this->data['SECURITY_OTP_DAYS'];
+			$numDays = (int)$this->data['SECURITY_OTP_DAYS'];
 
-			if ($this->mandatoryPeriodProvider->isAllowedRawPeriod($rawDays))
+			if ($numDays > 0)
 			{
-				$this->otpSettings->setSkipMandatoryDays((int)$rawDays);
+				$this->otpSettings->setSkipMandatoryDays($numDays);
 			}
 		}
 
@@ -669,26 +531,11 @@ class SecuritySettings extends AbstractSettings
 		}
 	}
 
-	private function isOtpEmailFromSettingAvailable(): bool
-	{
-		return Option::get('intranet', self::OTP_EMAIL_FROM_VISIBILITY_OPTION, 'N') === 'Y';
-	}
-
-	private function isOtpEmailFromValid(mixed $otpEmailFrom): bool
-	{
-		return $this->normalizeOtpEmailFrom($otpEmailFrom) !== null;
-	}
-
-	private function normalizeOtpEmailFrom(mixed $value): ?string
-	{
-		return is_string($value) ? OtpEmailFromService::normalize($value) : null;
-	}
-
-	private function getIpAccessRights(Rights $rights): array
+	private function getIpAccessRights(): array
 	{
 		$result = [];
 
-		$ipRights = $rights->getIpAccessRights();
+		$ipRights = Rights::getInstance()->getIpAccessRights();
 
 		if (!empty($ipRights))
 		{
@@ -725,95 +572,83 @@ class SecuritySettings extends AbstractSettings
 		return $result;
 	}
 
-	protected function saveVibecodePermissionSource(): void
-	{
-		if (!isset($this->data['vibecode_permission_source']) || !$this->vibecodePermissionSource->isAvailable())
-		{
-			return;
-		}
-
-		$this->vibecodePermissionSource->setVibecodeSource($this->data['vibecode_permission_source'] === 'Y');
-	}
-
-	protected function saveRestIntegrationSettings(): void
+	private function saveRestIntegrationSettings(): void
 	{
 		if ($this->integrationAccessPolicy->isIncomingWebhookAccessPolicyEnabled())
 		{
 			$this->integrationAccessPolicy->setIncomingWebhookCreatorGroupList(
-				$this->data['rest_incoming_webhook_create_own_rights'] ?? [],
+				$this->data['rest_incoming_webhook_create_own_rights'] ?? []
 			);
 
 			if ($this->integrationAccessPolicy->isLocalAppAccessPolicyEnabled())
 			{
 				$this->integrationAccessPolicy->setLocalAppCreatorGroupList(
-					$this->data['rest_local_app_create_rights'] ?? [],
+					$this->data['rest_local_app_create_rights'] ?? []
 				);
 				$this->integrationAccessPolicy->setPersonalAppCreatorGroupList(
-					$this->data['rest_personal_app_create_rights'] ?? [],
+					$this->data['rest_personal_app_create_rights'] ?? []
 				);
 			}
 		}
 	}
 
-	protected function saveIpAccessRights(): Result
+	private function saveIpAccessRights(): void
 	{
-		if (!$this->isCloud || !Feature::isFeatureEnabled('ip_access_rights'))
+		if ($this->isCloud && Feature::isFeatureEnabled('ip_access_rights'))
 		{
-			return new Result();
-		}
+			$userRightList = [];
+			$ipRightList = [];
 
-		$userRightList = [];
-		$ipRightList = [];
-
-		foreach ($this->data as $key => $value)
-		{
-			if (mb_strpos($key, 'SECURITY_IP_ACCESS_') !== false)
+			foreach ($this->data as $key => $value)
 			{
-				$right = str_replace('SECURITY_IP_ACCESS_', '', $key);
-
-				if (mb_strpos($key, '_USERS') !== false)
+				if (mb_strpos($key, 'SECURITY_IP_ACCESS_') !== false)
 				{
-					$right = str_replace('_USERS', '', $right);
-					$userRightList[$right] = $value;
-				}
-				elseif (mb_strpos($key, '_IP') !== false)
-				{
-					$right = str_replace('_IP', '', $right);
-					$ipRightList[$right] = $value;
-				}
-			}
-		}
+					$right = str_replace('SECURITY_IP_ACCESS_', '', $key);
 
-		$ipSettings = [];
-
-		foreach ($ipRightList as $right => $ipListString)
-		{
-			if (array_key_exists($right, $userRightList) && is_array($userRightList[$right]))
-			{
-				$ipList = array_map('trim', explode(',', $ipListString));
-
-				foreach ($userRightList[$right] as $user)
-				{
-					if (!is_string($user) || empty($user))
+					if (mb_strpos($key, '_USERS') !== false)
 					{
-						continue;
+						$right = str_replace('_USERS', '', $right);
+						$userRightList[$right] = $value;
 					}
-
-					$user = $this->normalizeIpAccessRight($user);
-
-					if (empty($ipSettings[$user]))
+					elseif (mb_strpos($key, '_IP') !== false)
 					{
-						$ipSettings[$user] = $ipList;
-					}
-					else
-					{
-						$ipSettings[$user] = array_unique(array_merge($ipSettings[$user], $ipList));
+						$right = str_replace('_IP', '', $right);
+						$ipRightList[$right] = $value;
 					}
 				}
 			}
-		}
 
-		return Rights::getInstance()->saveIpAccessRights($ipSettings);
+			$ipSettings = [];
+
+			foreach ($ipRightList as $right => $ipListString)
+			{
+				if (array_key_exists($right, $userRightList) && is_array($userRightList[$right]))
+				{
+					$ipList = array_map('trim', explode(',', $ipListString));
+
+					foreach ($userRightList[$right] as $user)
+					{
+						if (!is_string($user) || empty($user))
+						{
+							continue;
+						}
+
+						$user = $this->normalizeIpAccessRight($user);
+
+						if (empty($ipSettings[$user]))
+						{
+							$ipSettings[$user] = $ipList;
+						}
+						else
+						{
+							$ipSettings[$user] = array_unique(array_merge($ipSettings[$user], $ipList));
+						}
+					}
+				}
+			}
+
+			Rights::getInstance()->saveIpAccessRights($ipSettings);
+		}
 	}
 
 	private function normalizeIpAccessRight(string $accessCode): string
@@ -859,12 +694,6 @@ class SecuritySettings extends AbstractSettings
 				$searchIndex['rest_local_app_create_rights'] = Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_REST_LOCAL_APP_CREATE');
 				$searchIndex['rest_personal_app_create_rights'] = Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_REST_PERSONAL_APP_CREATE');
 			}
-		}
-
-		if ($this->vibecodePermissionSource->isAvailable())
-		{
-			$searchIndex['settings-security-section-vibecode-permission-source'] = Loc::getMessage('INTRANET_SETTINGS_SECTION_TITLE_VIBECODE_PERMISSION_SOURCE');
-			$searchIndex['vibecode_permission_source'] = Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_VIBECODE_PERMISSION_SOURCE');
 		}
 
 		$searchEngine = SearchEngine::initWithDefaultFormatter($searchIndex);

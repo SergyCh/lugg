@@ -460,9 +460,9 @@
 				}
 			},
 			{
-				condition: BX.Extension.getSettings('intranet.sidepanel.bindings').get('mcpTokenManagementEnabled', false)
-					? []
-					: [new RegExp("/mcp/")],
+				condition: [
+					new RegExp("/mcp/"),
+				],
 				options: {
 					cacheable: false,
 				}
@@ -1142,31 +1142,6 @@
 				},
 			},
 			{
-				condition: [
-					/\/workgroups\/group\/\d+\/general\/(?:\?|$)/i,
-				],
-				validate: (link) => link.anchor?.dataset.sliderBind === 'Y',
-				options: {
-					cacheable: false,
-					customLeftBoundary: 0,
-				},
-			},
-			{
-				condition: [
-					/\/workgroups\/group\/\d+\/disk\/path\/(?:\?|$)/i,
-				],
-				validate: (link) => !link.anchor || link.anchor.dataset.sliderBind === 'Y',
-				options: (link) => (link?.anchor?.dataset?.sliderBind === 'Y'
-					? {
-						loader: 'intranet:disk',
-						cacheable: false,
-						customLeftBoundary: 0,
-						newWindowLabel: true,
-						copyLinkLabel: true,
-					}
-					: {}),
-			},
-			{
 				condition: ['/configs/userfield_list.php'],
 				options: {
 					cacheable: false,
@@ -1312,19 +1287,19 @@
 				}
 			},
 			{
-				condition: [/^(?:https?:\/\/[^/?#]+)?\/settings\/license_scanner\.php(?:[?#].*)?$/i],
+				condition: [ '/bitrix/components/bitrix/bitrix24.license.scan/' ],
 				options: {
 					cacheable: false,
 					allowChangeHistory: false,
 					width: 1195,
-				},
+				}
 			},
 			{
 				condition: ['/settings/license_all.php'],
 				options: {
 					cacheable: false,
 					allowChangeHistory: false,
-					width: 1800,
+					width: 1250,
 					customRightBoundary: 0,
 				},
 			},
@@ -1335,11 +1310,6 @@
 					allowChangeHistory: false,
 					width: 765,
 					customRightBoundary: 0,
-					events: {
-						onOpen: function(event) {
-							event.getSlider().getFocusTrap().setLooped(true);
-						},
-					},
 				},
 				handler: function(event, link) {
 					if (link.url.indexOf('TARIFF_WIDGET=Y') !== -1)
@@ -1373,15 +1343,6 @@
 				},
 			},
 			{
-				condition: ['/settings/order/make.php'],
-				options: {
-					cacheable: false,
-					allowChangeHistory: true,
-					width: 1586,
-					customRightBoundary: 0,
-				},
-			},
-			{
 				condition: ['/settings/order/'],
 				options: {
 					cacheable: false,
@@ -1402,6 +1363,15 @@
 				options: {
 					cacheable: false,
 					allowChangeHistory: false,
+					customRightBoundary: 0,
+				},
+			},
+			{
+				condition: ['/settings/order/make.php'],
+				options: {
+					cacheable: false,
+					allowChangeHistory: false,
+					width: 1586,
 					customRightBoundary: 0,
 				},
 			},
@@ -1455,6 +1425,14 @@
 
 					event.preventDefault();
 				},
+			},
+			{
+				condition: [ '/bitrix/components/bitrix/bitrix24.license.scan/' ],
+				options: {
+					cacheable: false,
+					allowChangeHistory: false,
+					width: 1195,
+				}
 			},
 			{
 				condition: [ new RegExp("/company/personal/user/[0-9]+/common_security/\\?page=auth") ],

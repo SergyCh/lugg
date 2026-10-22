@@ -26,11 +26,10 @@ class call extends \CModule
 		'im' => [
 			'OnChatUserDelete' => [[EventHandler::class, 'onChatUserLeave']],
 			'OnChatUserAdd' => [[EventHandler::class, 'onChatUserAdd']],
-			'OnAfterChatDelete' => [[EventHandler::class, 'onAfterChatDelete']],
 			'OnCallUserStateChange' => [[EventHandler::class, 'onCallUserStateChange']],
 			'OnChangeUserRoles' => [[EventHandler::class, 'onChangeUserRoles']],
 		],
-		'pull' => [
+		'mobile' => [
 			'onGetMobileCounterTypes' => [[\Bitrix\Call\Counter::class, 'onGetMobileCounterTypes']],
 			'onGetMobileCounter' => [[\Bitrix\Call\Counter::class, 'onGetMobileCounter']],
 		],
@@ -108,10 +107,6 @@ class call extends \CModule
 
 		\Bitrix\Main\ModuleManager::registerModule('call');
 
-		// Value above the last migration step: marks the migration as not needed for a fresh
-		// install and keeps ImCallMigration idle if it ever gets registered.
-		\Bitrix\Main\Config\Option::set('call', 'call_db_migrated', 6);
-
 		if (\Bitrix\Main\ORM\Fields\CryptoField::cryptoAvailable())
 		{
 			\Bitrix\Main\ORM\Data\DataManager::enableCrypto('PASSWORD', 'b_call_conference');
@@ -177,7 +172,7 @@ class call extends \CModule
 				$extranetSiteId = \CExtranet::GetExtranetSiteID();
 				if ($extranetSiteId)
 				{
-					$extranetSite = \Bitrix\Main\SiteTable::getRow(["filter" => ["=LID" => $extranetSiteId]]);
+					$extranetSite = \Bitrix\Main\SiteTable::getRow(["filter" => ["=LID" => $defaultSiteId]]);
 					$extranetDocRoot = $extranetSite["DOC_ROOT"];
 					if (!empty($extranetDocRoot))
 					{
@@ -195,7 +190,7 @@ class call extends \CModule
 								"CONDITION" => "#^/extranet/video/([\\.\\-0-9a-zA-Z]+)(/?)([^/]*)#",
 								"RULE" => "alias=\$1&videoconf",
 								"PATH" => "/conference/videoconf.php",
-								"ID" => "bitrix:conference.extranet",
+								"ID" => "bitrix:conference",
 							]
 						);
 						\Bitrix\Main\UrlRewriter::add(
@@ -204,7 +199,7 @@ class call extends \CModule
 								'CONDITION' => '#^/extranet/call/detail/([0-9]+)#',
 								'RULE' => "callId=\$1",
 								'PATH' => '/extranet/call/index.php',
-								'ID' => 'bitrix:call.extranet',
+								'ID' => 'bitrix:call',
 							]
 						);
 					}
@@ -489,17 +484,6 @@ class call extends \CModule
 			'',
 			'Y',
 			\ConvertTimeStamp(time() + \CTimeZone::GetOffset() + \rand(600, 900), 'FULL')
-		);
-
-		/** @see \Bitrix\Call\Agent\Userlog\CallUserLogCleaner::run */
-		\CAgent::AddAgent(
-			'Bitrix\Call\Agent\Userlog\CallUserLogCleaner::run();',
-			'call',
-			'N',
-			86400,
-			'',
-			'Y',
-			\ConvertTimeStamp(time() + \CTimeZone::GetOffset() + \rand(4320, 86400), 'FULL')
 		);
 	}
 

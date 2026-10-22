@@ -13,40 +13,11 @@ import { calendar } from 'tasks.v2.lib.calendar';
 import { deadlineService } from 'tasks.v2.provider.service.deadline-service';
 import { taskService } from 'tasks.v2.provider.service.task-service';
 import { stateService } from 'tasks.v2.provider.service.state-service';
-import type { DeadlineUserOption } from 'tasks.v2.model.interface';
 import type { TaskModel } from 'tasks.v2.model.tasks';
 
 import { TaskSettings } from './component/task-settings';
 
 import './task-settings-popup.css';
-
-const normalizeDeadlineUserOption = (
-	pendingDeadlineUserOption: Partial<DeadlineUserOption>,
-): Partial<DeadlineUserOption> => {
-	return pendingDeadlineUserOption.defaultDeadlineInSeconds === 0
-		? { ...pendingDeadlineUserOption, defaultDeadlineDate: '' }
-		: pendingDeadlineUserOption
-	;
-};
-
-const mergeSavedDeadlineUserOption = (
-	pendingDeadlineUserOption: Partial<DeadlineUserOption>,
-	savedState: any,
-): Partial<DeadlineUserOption> => {
-	const savedDeadlineUserOption = savedState?.deadlineUserOption ?? savedState;
-	if (
-		Type.isPlainObject(savedDeadlineUserOption)
-		&& savedDeadlineUserOption.defaultDeadlineDate !== undefined
-	)
-	{
-		return {
-			...pendingDeadlineUserOption,
-			defaultDeadlineDate: savedDeadlineUserOption.defaultDeadlineDate,
-		};
-	}
-
-	return pendingDeadlineUserOption;
-};
 
 // @vue/component
 export const TaskSettingsPopup = {
@@ -113,127 +84,89 @@ export const TaskSettingsPopup = {
 		{
 			this.saving = true;
 
-			try
+			const isMaxDeadlineChangesChanged = (
+				this.pendingDeadlineUserOption.maxDeadlineChanges
+				&& this.task.maxDeadlineChanges !== this.pendingDeadlineUserOption.maxDeadlineChanges
+			);
+			if (this.isEdit && isMaxDeadlineChangesChanged)
 			{
-				const isMaxDeadlineChangesChanged = (
-					this.pendingDeadlineUserOption.maxDeadlineChanges
-					&& this.task.maxDeadlineChanges !== this.pendingDeadlineUserOption.maxDeadlineChanges
-				);
+				void deadlineService.cleanChangeLog(this.task.id);
+			}
 
-				if (this.isEdit)
+			if (this.isEdit)
+			{
+				if (!Type.isNil(this.pendingDeadlineUserOption.defaultDeadlineInSeconds))
 				{
-					if (!Type.isNil(this.pendingDeadlineUserOption.defaultDeadlineInSeconds))
-					{
-						let pendingDeadlineUserOption = normalizeDeadlineUserOption(
-							{ defaultDeadlineInSeconds: this.pendingDeadlineUserOption.defaultDeadlineInSeconds },
-						);
-						const nextDeadlineUserOption = {
-							...this.deadlineUserOption,
-							...pendingDeadlineUserOption,
-						};
-
-						if (!this.isTemplate)
-						{
-							const savedState = await stateService.set({
-								defaultDeadline: nextDeadlineUserOption,
-							});
-
-							pendingDeadlineUserOption = mergeSavedDeadlineUserOption(
-								pendingDeadlineUserOption,
-								savedState,
-							);
-						}
-
-						await this.$store.dispatch(
-							`${Model.Interface}/updateDeadlineUserOption`,
-							pendingDeadlineUserOption,
-						);
-					}
-				}
-				else if (this.isTemplate)
-				{
-					const nextTemplateStateFlags = {
-						...this.templateStateFlags,
-						...this.pendingFlagsData,
-					};
-
-					await stateService.setTemplateFlags(nextTemplateStateFlags);
-					await this.$store.dispatch(
-						`${Model.Interface}/updateTemplateStateFlags`,
-						this.pendingFlagsData,
-					);
-				}
-				else
-				{
-					const nextStateFlags = {
-						...this.stateFlags,
-						...this.pendingFlagsData,
-					};
-					const pendingDeadlineUserOption = normalizeDeadlineUserOption(
-						this.pendingDeadlineUserOption,
-					);
-					const nextDeadlineUserOption = {
-						...this.deadlineUserOption,
-						...pendingDeadlineUserOption,
-					};
-
-					const savedState = await stateService.set({
-						needsControl: nextStateFlags.needsControl,
-						matchesWorkTime: nextStateFlags.matchesWorkTime,
-						defaultRequireResult: nextStateFlags.defaultRequireResult,
-						defaultDeadline: nextDeadlineUserOption,
-						allowsTimeTracking: nextStateFlags.allowsTimeTracking,
-					});
-					const nextPendingDeadlineUserOption = mergeSavedDeadlineUserOption(
-						pendingDeadlineUserOption,
-						savedState,
-					);
-					await this.$store.dispatch(
-						`${Model.Interface}/updateStateFlags`,
-						this.pendingFlagsData,
-					);
 					await this.$store.dispatch(
 						`${Model.Interface}/updateDeadlineUserOption`,
-						nextPendingDeadlineUserOption,
+						{ defaultDeadlineInSeconds: this.pendingDeadlineUserOption.defaultDeadlineInSeconds },
 					);
+
+					if (!this.isTemplate)
+					{
+						void stateService.set({
+							defaultDeadline: this.deadlineUserOption,
+						});
+					}
 				}
-
-				const updateFields = {
-					...this.pendingFlagsData,
-					...this.pendingDeadlineUserOption,
-				};
-
-				const isMatchesWorkTimeChanged = (
-					!Type.isNil(this.pendingFlagsData.matchesWorkTime)
-					&& this.task.matchesWorkTime !== this.pendingFlagsData.matchesWorkTime
+			}
+			else if (this.isTemplate)
+			{
+				await this.$store.dispatch(
+					`${Model.Interface}/updateTemplateStateFlags`,
+					this.pendingFlagsData,
 				);
 
-				if (
-					this.isTemplate
-					&& this.task.deadlineAfter
-					&& isMatchesWorkTimeChanged
-				)
-				{
-					updateFields.deadlineAfter = calendar.recalculateDurationByMatchWorkTime(
-						this.task.deadlineAfter,
-						this.task.matchesWorkTime,
-						this.pendingFlagsData.matchesWorkTime,
-					);
-				}
-
-				const updatePromise = taskService.update(this.taskId, updateFields);
-				this.$emit('close');
-				await updatePromise;
-
-				if (this.isEdit && isMaxDeadlineChangesChanged)
-				{
-					void deadlineService.cleanChangeLog(this.task.id);
-				}
+				void stateService.setTemplateFlags(this.templateStateFlags);
 			}
-			finally
+			else
 			{
-				this.saving = false;
+				await this.$store.dispatch(
+					`${Model.Interface}/updateStateFlags`,
+					this.pendingFlagsData,
+				);
+				await this.$store.dispatch(
+					`${Model.Interface}/updateDeadlineUserOption`,
+					this.pendingDeadlineUserOption,
+				);
+
+				void stateService.set({
+					needsControl: this.stateFlags.needsControl,
+					matchesWorkTime: this.stateFlags.matchesWorkTime,
+					defaultRequireResult: this.stateFlags.defaultRequireResult,
+					defaultDeadline: this.deadlineUserOption,
+					allowsTimeTracking: this.stateFlags.allowsTimeTracking,
+				});
 			}
+
+			const updateFields = {
+				...this.pendingFlagsData,
+				...this.pendingDeadlineUserOption,
+			};
+
+			const isMatchesWorkTimeChanged = (
+				!Type.isNil(this.pendingFlagsData.matchesWorkTime)
+				&& this.task.matchesWorkTime !== this.pendingFlagsData.matchesWorkTime
+			);
+
+			if (
+				this.isTemplate
+				&& this.task.deadlineAfter
+				&& isMatchesWorkTimeChanged
+			)
+			{
+				updateFields.deadlineAfter = calendar.recalculateDurationByMatchWorkTime(
+					this.task.deadlineAfter,
+					this.task.matchesWorkTime,
+					this.pendingFlagsData.matchesWorkTime,
+				);
+			}
+
+			this.$emit('close');
+
+			await taskService.update(this.taskId, updateFields);
+
+			this.saving = false;
 		},
 		handleFlagsUpdate(updatedData: Object): void
 		{

@@ -5,7 +5,6 @@ if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
-use Bitrix\Tasks\Integration\BizProc\NodeFilter\TargetDocumentResolverTrait;
 use Bitrix\Bizproc\Activity\PropertiesDialog;
 use Bitrix\Bizproc\FieldType;
 use Bitrix\Bizproc\Integration\AiAssistant\ActivityAiPropertyConverter;
@@ -14,13 +13,9 @@ use Bitrix\Bizproc\Result\ResultDto;
 use Bitrix\Crm\Activity\Provider\Tasks\Task;
 use Bitrix\Crm\Integration\Analytics\Dictionary;
 
-use Bitrix\Disk\Driver;
-use Bitrix\Disk\File;
-use Bitrix\Main\Engine\UrlManager;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Text\Emoji;
-use Bitrix\Main\Web\Uri;
 
 use Bitrix\Tasks;
 use Bitrix\Tasks\Flow\Provider\FlowProvider;
@@ -28,19 +23,14 @@ use Bitrix\Tasks\Flow\Provider\Query\ExpandedFlowQuery;
 use Bitrix\Tasks\V2\Internal\Entity\Analytics;
 use Bitrix\Tasks\V2\Internal\Entity\Analytics\AnalyticsData;
 
-\Bitrix\Main\Loader::includeModule('tasks');
-
 class CBPTask2Activity extends CBPActivity implements
 	IBPEventActivity,
 	IBPActivityExternalEventListener,
 	IBPEventDrivenActivity
 {
-	use TargetDocumentResolverTrait;
-
 	private $isInEventActivityMode = false;
 	private static $cycleCounter = [];
 	const CYCLE_LIMIT = 3;
-	private const SECURE_FILE_URL_SCHEMES = ['http', 'https', 'ftp', 'ftps'];
 
 	private static array $arAllowedTasksFieldNames = [
 		'TITLE',
@@ -115,8 +105,8 @@ class CBPTask2Activity extends CBPActivity implements
 
 	public function Execute()
 	{
-		$documentId = $this->resolveTargetDocumentId();
-		$documentType = $this->resolveTargetDocumentType($documentId);
+		$documentType = $this->getDocumentType();
+		$documentId = $this->getDocumentId();
 		$moduleId = $documentId[0] ?? null;
 
 		$this->HoldToClose = CBPHelper::getBool($this->HoldToClose);
@@ -165,8 +155,8 @@ class CBPTask2Activity extends CBPActivity implements
 			return false;
 		}
 
-		$documentId = $this->resolveTargetDocumentId();
-		$documentType = $this->resolveTargetDocumentType($documentId);
+		$documentId = $this->GetDocumentId();
+		$documentType = $this->GetDocumentType();
 
 		$logMap = static::getPropertiesMap($this->getDocumentType());
 
@@ -277,53 +267,35 @@ class CBPTask2Activity extends CBPActivity implements
 				{
 					$canUseDisk = \Bitrix\Disk\Configuration::isSuccessfullyConverted();
 
-					$templateUserId = (int)$this->getTemplateUserId();
-
 					if ($canUseDisk && $this->canUploadFilesToDisk($rawFields[$fieldName]))
 					{
-						$fields[$fieldName] = $this->uploadFilesToDisk($fields[$fieldName], $templateUserId);
+						$fields[$fieldName] = $this->uploadFilesToDisk($fields[$fieldName], $fields['CREATED_BY']);
 					}
 					elseif (is_array($fields[$fieldName]))
 					{
-						$storage = Driver::getInstance()->getStorageByUserId($templateUserId);
-
-						if ($storage === null)
+						$filesToUpload = [];
+						foreach ($fields[$fieldName] as $key => $fileId)
 						{
-							$fields[$fieldName] = [];
-						}
-						else
-						{
-							$securityContext = $storage->getSecurityContext($templateUserId);
-
-							$filesToUpload = [];
-							foreach ($fields[$fieldName] as $key => $fileId)
+							if ($canUseDisk && !empty($fileId))
 							{
-								if ($canUseDisk && !empty($fileId))
+								$diskFile = \Bitrix\Disk\File::load(['XML_ID' => (string)$fileId]);
+
+								if ((!is_string($fileId) || mb_substr($fileId, 0, 1) !== 'n') && is_null($diskFile))
 								{
-									$diskFile = File::load(['STORAGE_ID' => $storage->getId(), 'XML_ID' => (string)$fileId]);
-
-									if ($diskFile !== null && !$diskFile->canRead($securityContext))
-									{
-										continue;
-									}
-
-									if ((!is_string($fileId) || mb_substr($fileId, 0, 1) !== 'n') && is_null($diskFile))
-									{
-										$filesToUpload[] = $fileId;
-										unset($fields[$fieldName][$key]);
-									}
-									elseif (is_string($fileId) && mb_substr($fileId, 0, 1) !== 'n')
-									{
-										$fields[$fieldName][$key] = 'n' . $diskFile->getId();
-									}
+									$filesToUpload[] = $fileId;
+									unset($fields[$fieldName][$key]);
+								}
+								elseif (is_string($fileId) && mb_substr($fileId, 0, 1) !== 'n')
+								{
+									$fields[$fieldName][$key] = 'n' . $diskFile->getId();
 								}
 							}
-
-							$fields[$fieldName] = array_merge(
-								$fields[$fieldName],
-								$this->uploadFilesToDisk($filesToUpload, $templateUserId),
-							);
 						}
+
+						$fields[$fieldName] = array_merge(
+							$fields[$fieldName],
+							$this->uploadFilesToDisk($filesToUpload, $fields['CREATED_BY'])
+						);
 					}
 				}
 
@@ -579,100 +551,28 @@ class CBPTask2Activity extends CBPActivity implements
 		return is_string($value) && CBPActivity::isExpression($value);
 	}
 
-	protected function uploadFilesToDisk($files, $userId) : array
+	protected function uploadFilesToDisk($fileIds, $userId) : array
 	{
-		if ($userId <= 0)
+		if(is_null($fileIds))
 		{
 			return [];
 		}
-
-		if (is_null($files))
+		if(!is_array($fileIds))
 		{
-			return [];
-		}
-
-		if (!is_array($files))
-		{
-			$files = [$files];
+			$fileIds = [$fileIds];
 		}
 
 		$diskFilesIds = [];
-		foreach ($files as $file)
+		foreach ($fileIds as $id)
 		{
-			$fileArray = $this->resolveFile($file);
-
-			if ($fileArray === null)
+			$file = CFile::MakeFileArray($id);
+			if(is_array($file))
 			{
-				continue;
-			}
-
-			$uploadedFile = \Bitrix\Tasks\Integration\Disk\UserField::uploadFile($fileArray, $userId);
-
-			if ($uploadedFile->isSuccess())
-			{
+				$uploadedFile = \Bitrix\Tasks\Integration\Disk\UserField::uploadFile($file, $userId);
 				$diskFilesIds[] = $uploadedFile->getData()['ATTACHMENT_ID'];
 			}
 		}
-
 		return $diskFilesIds;
-	}
-
-	private function resolveFile(mixed $file): ?array
-	{
-		if (is_numeric($file))
-		{
-			$fileArray = CFile::MakeFileArray($file);
-		}
-		elseif (is_string($file))
-		{
-			$fileUrl = self::getSecureFileUrl($file);
-			if ($fileUrl === null)
-			{
-				return null;
-			}
-
-			$fileArray = CFile::MakeFileArray($fileUrl);
-		}
-		else
-		{
-			return null;
-		}
-
-		// A failed download still returns an array, but without the file itself.
-		return (is_array($fileArray) && !empty($fileArray['tmp_name'])) ? $fileArray : null;
-	}
-
-	private static function getSecureFileUrl(string $file): ?string
-	{
-		$file = trim($file);
-		if ($file === '')
-		{
-			return null;
-		}
-
-		$uri = new Uri($file);
-		$scheme = mb_strtolower($uri->getScheme());
-		if ($scheme !== '' && !in_array($scheme, self::SECURE_FILE_URL_SCHEMES, true))
-		{
-			return null;
-		}
-
-		if ($uri->getHost() === '')
-		{
-			// The activity runs in agents too, so the portal host comes from the settings, not from the request.
-			$uri = new Uri(UrlManager::getInstance()->getHostUrl() . '/' . ltrim($file, '/'));
-		}
-
-		if (
-			$uri->getHost() === ''
-			|| $uri->isPathTraversal()
-			|| !in_array(mb_strtolower($uri->getScheme()), self::SECURE_FILE_URL_SCHEMES, true)
-		)
-		{
-			return null;
-		}
-
-		return $uri->getUri();
 	}
 
 	protected function assertDateField($dateField, $dateFieldValue)
@@ -955,8 +855,6 @@ class CBPTask2Activity extends CBPActivity implements
 		{
 			return;
 		}
-
-		$this->resolveTargetDocumentId();
 
 		if ($this->executionStatus != CBPActivityExecutionStatus::Closed)
 		{

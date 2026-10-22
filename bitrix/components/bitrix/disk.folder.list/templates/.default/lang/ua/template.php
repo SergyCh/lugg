@@ -1,6 +1,5 @@
 <?php
 $MESS["DISK_FOLDER_BTN_CREATE_FOLDER"] = "Створити";
-$MESS["DISK_FOLDER_ERROR_EMPTY_NAME_CREATE_FOLDER"] = "Введіть назву папки.";
 $MESS["DISK_FOLDER_LABEL_NAME_CREATE_FOLDER"] = "Назва";
 $MESS["DISK_FOLDER_LIST_BIZPROC_LABEL"] = "Активувати Бізнес-процеси";
 $MESS["DISK_FOLDER_LIST_BIZPROC_TITLE_MODAL"] = "Налаштування Бізнес-процесів";
@@ -55,9 +54,6 @@ $MESS["DISK_FOLDER_LIST_PAGE_TITLE_NETWORK_DRIVE"] = "Мережевий дис�
 $MESS["DISK_FOLDER_LIST_PAGE_TITLE_NETWORK_DRIVE_DESCR_MODAL"] = "Використовуйте наступну адресу для підключення";
 $MESS["DISK_FOLDER_LIST_PAGE_TITLE_SEARCH_LABEL"] = "Пошук";
 $MESS["DISK_FOLDER_LIST_PAGE_TITLE_SETTINGS_DOCS"] = "Налаштування роботи з документами";
-$MESS["DISK_FOLDER_LIST_RIGHTS_ANNOUNCE_ADDED"] = "Додано до списку прав доступу: #NAME#";
-$MESS["DISK_FOLDER_LIST_RIGHTS_ANNOUNCE_REMOVED"] = "Видалено зі списку прав доступу: #NAME#";
-$MESS["DISK_FOLDER_LIST_RIGHTS_SELECTOR_LOAD_ERROR"] = "Не вдалося завантажити список отримувачів прав. Оновіть сторінку й спробуйте ще раз.";
 $MESS["DISK_FOLDER_LIST_RIGHTS_TITLE_MODAL"] = "Налаштування прав доступу";
 $MESS["DISK_FOLDER_LIST_RIGHTS_TITLE_MODAL_WITH_NAME"] = "Налаштування прав доступу: \"#OBJECT#\"";
 $MESS["DISK_FOLDER_LIST_SEARCH_INDEX_NOTICE"] = "Індексація файлів в процесі. Протягом тижня ми завершимо її, і ви зможете повноцінно використовувати новий пошук на диску. Вибачте за тимчасові незручності.";

@@ -16,12 +16,11 @@ class HighPromotePushOtp
 	) {
 	}
 
-	public function startStepper(?int $days = null): bool
+	public function startStepper(): bool
 	{
 		if ($this->canStartStepper())
 		{
-			$delayDays = ($days !== null && $days > 0) ? $days : $this->getSkipDaysMandatory();
-			HighPromotePushOtpSwitcher::bind($delayDays * 86400);
+			HighPromotePushOtpSwitcher::bind($this->getSkipDaysMandatory() * 86400);
 			$this->setStepperStatus(StepperStatus::Scheduled);
 
 			return true;

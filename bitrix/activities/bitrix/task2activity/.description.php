@@ -6,8 +6,6 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 }
 
 use Bitrix\Bizproc\Activity\ActivityDescription;
-use Bitrix\Bizproc\Activity\Enum\ActionArea;
-use Bitrix\Bizproc\Activity\Enum\ActionGroup;
 use Bitrix\Bizproc\Activity\Enum\ActivityType;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
@@ -50,14 +48,6 @@ $arActivityDescription = (
 			'TASK_STATUS' => 1,
 		],
 		'SORT' => 2100,
-	])
-	->setNodeActionSettings([
-		'HANDLES_DOCUMENT' => false,
-		'ACTION_GROUP' => ActionGroup::CREATE->value,
-		'ACTION_AREA' => ActionArea::TASKS->value,
-		'ACTION_OBJECTS' => [
-			['id' => 'task', 'title' => Loc::getMessage('TASKS_ACTIVITY_OBJECT_TASK')],
-		],
 	])
 	->setExcluded(!Loader::includeModule('tasks'))
 ;

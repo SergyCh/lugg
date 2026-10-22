@@ -11,31 +11,16 @@ jn.define('more-menu/block/settings-list', (require, exports, module) => {
 	const { Icon } = require('assets/icons');
 	const { PureComponent } = require('layout/pure-component');
 
-	const SectionId = {
-		MAIN: 'settings',
-		EXTRA: 'additional',
-	};
-
-	const ItemId = {
-		GENERAL: 'settings',
-		PRESETS: 'bottom_menu',
-		SECURITY: 'security',
-		NOTIFICATIONS: 'notifications',
-		CHANGE_PORTAL: 'change_portal',
-		GO_TO_WEB: 'go_to_web',
-		LOGOUT: 'exit',
-	};
-
 	const SETTINGS_SECTIONS = [
 		{
-			id: SectionId.MAIN,
-			code: SectionId.MAIN,
+			id: 'settings',
+			code: 'settings',
 			sort: 800,
 			hidden: false,
 			title: Loc.getMessage('MENU_SETTINGS_SETTINGS_SECTION_TITLE'),
 			items: [
 				{
-					id: ItemId.GENERAL,
+					id: 'settings',
 					imageName: Icon.SETTINGS.getName(),
 					title: Loc.getMessage('MENU_SETTINGS_SECTION_SETTINGS_MSGVER_1'),
 					sort: 100,
@@ -43,30 +28,24 @@ jn.define('more-menu/block/settings-list', (require, exports, module) => {
 					params: {
 						analytics: {
 							tool: 'settings',
-							category: 'general_settings',
-							event: 'start_page',
+							category: 'settings',
+							event: 'switch_account',
 							c_section: 'ava_menu',
 						},
 					},
 				},
 				{
-					id: ItemId.PRESETS,
+					id: 'bottom_menu',
 					imageName: Icon.BOTTOM_MENU.getName(),
 					title: Loc.getMessage('MENU_SETTINGS_SECTION_BOTTOM_MENU'),
 					sort: 200,
 					path: '/settings/tab.presets',
 					params: {
 						counter: 'menu_tab_presets',
-						analytics: {
-							tool: 'settings',
-							category: 'tab_preset_settings',
-							event: 'start_page',
-							c_section: 'ava_menu',
-						},
 					},
 				},
 				{
-					id: ItemId.SECURITY,
+					id: 'security',
 					imageName: Icon.SHIELD.getName(),
 					title: Loc.getMessage('MENU_SETTINGS_SECTION_SECURITY'),
 					sort: 150,
@@ -81,7 +60,7 @@ jn.define('more-menu/block/settings-list', (require, exports, module) => {
 					},
 				},
 				{
-					id: ItemId.NOTIFICATIONS,
+					id: 'notifications',
 					imageName: Icon.NOTIFICATION.getName(),
 					title: Loc.getMessage('MENU_SETTINGS_SECTION_NOTIFICATIONS'),
 					sort: 300,
@@ -98,13 +77,13 @@ jn.define('more-menu/block/settings-list', (require, exports, module) => {
 			],
 		},
 		{
-			id: SectionId.EXTRA,
-			code: SectionId.EXTRA,
+			id: 'additional',
+			code: 'additional',
 			sort: 900,
 			hidden: false,
 			items: [
 				{
-					id: ItemId.CHANGE_PORTAL,
+					id: 'change_portal',
 					imageName: 'change_order',
 					title: Loc.getMessage('MENU_BITRIX24_SECTION_CHANGE_PORTAL'),
 					sort: 100,
@@ -119,7 +98,7 @@ jn.define('more-menu/block/settings-list', (require, exports, module) => {
 					},
 				},
 				{
-					id: ItemId.GO_TO_WEB,
+					id: 'go_to_web',
 					imageName: Icon.GO_TO.getName(),
 					title: Loc.getMessage('MENU_SETTINGS_SECTION_GO_TO_WEB'),
 					sort: 200,
@@ -131,7 +110,7 @@ jn.define('more-menu/block/settings-list', (require, exports, module) => {
 					},
 				},
 				{
-					id: ItemId.LOGOUT,
+					id: 'exit',
 					imageName: 'log_out',
 					title: Loc.getMessage('MENU_BITRIX24_SECTION_EXIT'),
 					sort: 300,
@@ -161,38 +140,28 @@ jn.define('more-menu/block/settings-list', (require, exports, module) => {
 
 			return new List({
 				testId: testId || 'more-menu-settings-list',
-				structure: getUpdateSectionsWithCounters(this.prepareMenuItems(), counters),
+				structure: getUpdateSectionsWithCounters(this.prepareSettingsList(), counters),
 				onItemClick: handleItemClick,
 				shouldShowSectionTitle: false,
 			});
 		}
 
-		/**
-		 * Builds a fresh sections structure with per-instance visibility applied.
-		 * Does not mutate the shared SETTINGS_SECTIONS singleton.
-		 * @return {object[]}
-		 */
-		prepareMenuItems()
+		prepareSettingsList()
 		{
 			const canUseSecuritySettings = this.props.canUseSecuritySettings ?? false;
-			const canUseTabPresetSettings = this.props.canUseTabPresetSettings ?? true;
-			const canUseNotificationSettings = this.props.canUseNotificationSettings ?? true;
-			const canGoToWeb = this.props.canGoToWeb ?? true;
+			const preparedSections = SETTINGS_SECTIONS;
 
-			const hideItems = {
-				[ItemId.SECURITY]: !canUseSecuritySettings,
-				[ItemId.PRESETS]: !canUseTabPresetSettings,
-				[ItemId.NOTIFICATIONS]: !canUseNotificationSettings,
-				[ItemId.GO_TO_WEB]: !canGoToWeb,
-			};
+			if (!canUseSecuritySettings)
+			{
+				const settingsSection = preparedSections.find((section) => section.id === 'settings');
+				const securityItem = settingsSection?.items?.find((item) => item.id === 'security');
+				if (securityItem)
+				{
+					securityItem.hidden = true;
+				}
+			}
 
-			return SETTINGS_SECTIONS.map((section) => ({
-				...section,
-				items: section?.items?.map((item) => ({
-					...item,
-					hidden: Boolean(hideItems[item?.id]),
-				})),
-			}));
+			return preparedSections;
 		}
 	}
 

@@ -73,9 +73,6 @@ export class UserPlannerSelector extends EventEmitter
 				clickAction = () => {
 					if (!this.userSelectorDialog)
 					{
-						// entity-selector auto-loads humanresources.entity-selector for the
-						// `structure-node` entity (registered via humanresources/.settings.php
-						// `ui.entity-selector` extensions), so no manual loadExtension is needed.
 						this.userSelectorDialog = new EntitySelectorDialog({
 							targetNode: this.DOM.changeLink,
 							context: 'CALENDAR',
@@ -169,27 +166,6 @@ export class UserPlannerSelector extends EventEmitter
 			});
 		}
 
-		if (Util.isTeamsAsAttendeeEnabled())
-		{
-			// HR `structure-node` provider; backend maps structure-node <-> SNT<id>.
-			// useMultipleTabs enables the team-fetch branch (flat, no depthLevel), otherwise
-			// teams are queried at depthLevel 1 and the list comes back empty.
-			result.push({
-				id: 'structure-node',
-				options: {
-					includedNodeEntityTypes: ['team'],
-					useMultipleTabs: true,
-					// departmentsOnly gives a single selectable "Select team" item with the simple
-					// (flat) access code SNT<id> and a numeric id — matches calendar's backend
-					// mapping (strict ^SNT[0-9]+$). usersAndDepartments would also add the
-					// recursive "team + subteams" option (SNTR<id>, ignored by calendar backend),
-					// and allowFlatDepartments appends a ':F' postfix that the mapping can't parse.
-					selectMode: 'departmentsOnly',
-					visual: { avatarMode: 'node', tagStyle: 'none' },
-				},
-			});
-		}
-
 		return result;
 	}
 
@@ -250,9 +226,7 @@ export class UserPlannerSelector extends EventEmitter
 			Dom.clean(this.DOM.videocallWrap);
 			Dom.removeClass(this.DOM.videocallWrap, 'calendar-videocall-hidden');
 
-			const calendarContext = Util.getCalendarContext();
-
-			const items = calendarContext?.isCollabUser
+			const items = Util.getCalendarContext().isCollabUser
 				? ['chat', 'videocall', 'task']
 				: ['chat', 'videocall', 'blog_post', 'task']
 			;
@@ -821,7 +795,7 @@ export class UserPlannerSelector extends EventEmitter
 			(response) => {
 				if (top.window.BXIM && response.data && response.data.chatId)
 				{
-					top.window.BXIM.openMessenger(`chat${parseInt(response.data.chatId, 10)}`);
+					top.BXIM.openMessenger(`chat${parseInt(response.data.chatId, 10)}`);
 
 					return null;
 				}
@@ -831,8 +805,6 @@ export class UserPlannerSelector extends EventEmitter
 				return null;
 			},
 			(response) => {
-				console.error(response);
-
 				alert(Loc.getMessage('EC_CONFERENCE_ERROR'));
 
 				return null;

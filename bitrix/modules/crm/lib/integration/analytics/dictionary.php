@@ -19,13 +19,11 @@ final class Dictionary
 	public const CATEGORY_KANBAN_OPERATIONS = 'kanban_operations';
 	public const CATEGORY_SETTINGS_OPERATIONS = 'settings_operations';
 	public const CATEGORY_ACTIVITY_OPERATIONS = 'activity_operations';
-	public const CATEGORY_ROBOT_OPERATIONS = 'robot_operations';
 	public const CATEGORY_COMMUNICATION = 'communication';
 	public const CATEGORY_BANNERS = 'banners';
 	public const CATEGORY_SYSTEM_INFORM = 'system_inform';
 	public const CATEGORY_FUNNELS = 'funnels';
 	public const CATEGORY_IMPORT_OPERATIONS = 'import_operations';
-	public const CATEGORY_USERFIELD_OPERATIONS = 'userfields';
 
 	// region Event const
 	public const EVENT_ENTITY_ADD_OPEN = 'entity_add_open';
@@ -52,12 +50,7 @@ final class Dictionary
 	public const EVENT_EXTRACT_FIELDS = 'extract_fields';
 	public const EVENT_CALL_ACTIVITY_WITH_AUDIO_RECORDING = 'activity_call_with_audio_recording';
 	public const EVENT_CALL_SCORING = 'call_scoring';
-	public const EVENT_CALL_SCORING_V2 = 'call_scoring_v2';
-	public const EVENT_SELECT_CALL_SCORE_SCRIPT = 'select_call_score_script';
 	public const EVENT_EXTRACT_SCORING_CRITERIA = 'extract_scoring_criteria';
-	public const EVENT_GENERATE_CALL_CRITERIA = 'generate_call_criteria';
-	public const EVENT_GENERATE_CALL_SCRIPT_FROM_DIALOG = 'generate_call_script_from_dialog';
-	public const EVENT_GENERATE_CALL_SCRIPT_DESCRIPTION = 'generate_call_script_description';
 	public const EVENT_FILL_REPEAT_SALE_TIPS = 'fill_repeat_sale_tips';
 	public const EVENT_SCREENING_REPEAT_SALE_ITEM = 'screening_repeat_sale_item';
 	public const EVENT_ANALYZE_COMMUNICATION = 'analyze_communication';
@@ -79,8 +72,6 @@ final class Dictionary
 	public const EVENT_IMPORT_EDIT = 'edit';
 	public const EVENT_IMPORT_CREATE = 'create';
 	public const EVENT_IMPORT_CANCEL = 'cancel';
-	public const EVENT_USERFIELD_CREATE = 'userfields_create';
-	public const EVENT_USERFIELD_CONVERT = 'userfields_convert';
 	// endregion
 
 	// region Type const
@@ -99,12 +90,7 @@ final class Dictionary
 	public const TYPE_WA_CONNECT = 'wa_connect';
 	public const TYPE_WA_ACTIVITY_CREATE = 'wa_activity_create';
 	public const TYPE_WA_ACTIVITY_DELETE = 'wa_activity_delete';
-
-	// Important! Type for robot events must be equal to the corresponding activity name
-	public const TYPE_CREATE_DYNAMIC_ACTIVITY = 'CrmCreateDynamicActivity';
-	public const TYPE_COPY_DEAL_ACTIVITY = 'CrmCopyDealActivity';
-	public const TYPE_CONVERT_DOCUMENT_ACTIVITY = 'CrmConvertDocumentActivity';
-	public const TYPE_CREATE_RETURN_LEAD_ACTIVITY = 'CrmCreateReturnLeadActivity';
+	public const TYPE_USERFIELD = 'field';
 
 	// endregion
 
@@ -139,17 +125,10 @@ final class Dictionary
 	public const SECTION_CRM_SETTINGS = 'crm_settings';
 	public const SECTION_WEBFORM = 'webform';
 	public const SECTION_SITE_WIDGET = 'site_widget_section';
-	public const SECTION_TELEPHONY = 'telephony';
-	public const SECTION_MAIL = 'mail';
-	public const SECTION_OPEN_LINES = 'ol';
-	public const SECTION_CRM_FORM = 'crm_form';
 	public const SECTION_REPEAT_SALE = 'rs';
 	public const SECTION_DOCUMENT = 'document_section';
 	public const SIGN_CONTACT_SECTION = 'sign_contact_section';
 	public const SECTION_SALESCENTER_SLIDER = 'sale_center_slider_section';
-	public const SECTION_UNKNOWN = 'unknown';
-	public const SECTION_RECURRING = 'recurring';
-	public const SECTION_IMPORT = 'import'; // todo: Clarify markdown with analytic
 	// endregion
 
 	// region Sub Section const
@@ -169,6 +148,9 @@ final class Dictionary
 	public const SUB_SECTION_GRID_ROW_MENU = 'grid_row_menu';
 	public const SUB_SECTION_REPEAT_SALE_SYSTEM = 'repeat_sale_sys';
 	public const SUB_SECTION_FUNNEL = 'funnel';
+
+	public const SUB_SECTION_USERFIELD_DEFAULT = 'unknown';
+	public const SUB_SECTION_USERFIELD_MCP_TOOL = 'ai';
 	// endregion
 
 	// region Element const
@@ -225,12 +207,7 @@ final class Dictionary
 	public const STATUS_ERROR_PROVIDER = 'error_provider';
 	public const STATUS_ERROR_B24 = 'error_b24';
 	public const STATUS_ERROR_FILLING_FIELDS = 'error_fillingFields';
-
-	public const STATUS_REPEAT_SALE_POSSIBLE = 'possible';
-	public const STATUS_REPEAT_SALE_NOT_POSSIBLE = 'notPossible';
 	// endregion
-
-	public const UNKNOWN = 'unknown';
 
 	private function __construct()
 	{

@@ -1,2 +1,3 @@
-<?php
-$MESS['SEARCH_INSTALL_PUBLIC_TITLE'] = "Search";
+<?
+$MESS ['SEARCH_INSTALL_PUBLIC_TITLE'] = "Search";
+?>

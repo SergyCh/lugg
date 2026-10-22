@@ -6,10 +6,14 @@ class OrderPermissionAttributesMaker
 {
 	public function make(int $userId): array
 	{
-		return \Bitrix\Crm\Service\Container::getInstance()
+		$result = ["U{$userId}"];
+
+		$userAttributes = \Bitrix\Crm\Service\Container::getInstance()
 			->getUserPermissions($userId)
 			->getAttributesProvider()
 			->getEntityAttributes()
 		;
+
+		return array_merge($result, $userAttributes['INTRANET']);
 	}
 }

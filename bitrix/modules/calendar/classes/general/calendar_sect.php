@@ -7,7 +7,6 @@ use Bitrix\Calendar\Core\Event\Tools\Dictionary;
 use Bitrix\Calendar\Core\Section\Section;
 use Bitrix\Calendar\Integration\Pull\PushCommand;
 use Bitrix\Calendar\Integration\SocialNetwork\Collab;
-use Bitrix\Calendar\Internal\Integration\Socialnetwork\CollabService;
 use Bitrix\Calendar\Internals\EventTable;
 use Bitrix\Calendar\Internals\SectionConnectionTable;
 use Bitrix\Calendar\Internals\SectionTable;
@@ -682,14 +681,13 @@ class CCalendarSect
 	{
 		$res = [];
 		$accessCodes = [];
-		$userId = CCalendar::GetUserId();
-		$isCollabUser = Util::isCollabUser((int)$userId);
-		$accessController = new SectionAccessController($userId);
 
 		foreach ($array as $section)
 		{
 			$sectId = $section['ID'];
+			$userId = CCalendar::GetUserId();
 
+			$accessController = new SectionAccessController($userId);
 			$sectionModel = SectionModel::createFromArray($section);
 
 			$request = [
@@ -715,18 +713,7 @@ class CCalendarSect
 					'access' => $result[ActionDictionary::ACTION_SECTION_ACCESS],
 				];
 
-				$canManageAccess = $result[ActionDictionary::ACTION_SECTION_ACCESS];
-				$canForceAccessForLegacy = $getPermissions || $section['CAL_TYPE'] === 'location';
-				if ($isCollabUser)
-				{
-					$canExposeAccess = $canManageAccess;
-				}
-				else
-				{
-					$canExposeAccess = $canManageAccess || $canForceAccessForLegacy;
-				}
-
-				if ($canExposeAccess)
+				if ($getPermissions || $section['PERM']['access'] || $section['CAL_TYPE'] === 'location')
 				{
 					$section['ACCESS'] = [];
 					if (
@@ -748,10 +735,6 @@ class CCalendarSect
 						$section['ACCESS'] = self::$Permissions[$sectId];
 					}
 				}
-				else
-				{
-					unset($section['ACCESS']);
-				}
 
 				CCalendar::PushAccessNames($accessCodes);
 
@@ -766,12 +749,7 @@ class CCalendarSect
 	{
 		if ($id > 0)
 		{
-			$cacheKey = $checkPermissions
-				? $id . '_' . CCalendar::GetUserId()
-				: $id . '_without_permissions'
-			;
-
-			if (!isset(self::$sections[$cacheKey]) || $bRerequest)
+			if (!isset(self::$sections[$id]) || $bRerequest)
 			{
 				$section = self::GetList([
 					'arFilter' => ['ID' => $id],
@@ -781,14 +759,14 @@ class CCalendarSect
 
 				if ($section && is_array($section) && is_array($section[0]))
 				{
-					self::$sections[$cacheKey] = $section[0];
+					self::$sections[$id] = $section[0];
 
-					return self::$sections[$cacheKey];
+					return self::$sections[$id];
 				}
 			}
 			else
 			{
-				return self::$sections[$cacheKey];
+				return self::$sections[$id];
 			}
 		}
 
@@ -1148,9 +1126,10 @@ class CCalendarSect
 
 		CCalendar::ClearCache(['section_list', 'event_list']);
 
-		if ($id > 0)
+		if ($id > 0 && isset(self::$Permissions[$id]))
 		{
-			self::clearOperationCache((int)$id);
+			unset(self::$Permissions[$id]);
+			self::$arOp = [];
 		}
 
 		if ($isNewSection)
@@ -1326,21 +1305,15 @@ class CCalendarSect
 
 		$userId = $params['type'] === 'user' ? $params['ownerId'] : CCalendar::GetCurUserId();
 
-		// Under the new_projects schema all groups carry TYPE='collab'. The
-		// "collab" visual (green color, IS_COLLAB flag) must apply only to
-		// projects that actually have external users; otherwise the section
-		// belongs to a regular project and gets the default group color.
-		$isCollabSection = false;
+		$isCollabSection = $params['type'] === Dictionary::CALENDAR_TYPE['group']
+			&& Collab\Collabs::getInstance()->getCollabIfExists((int)$params['ownerId'])
+		;
 
-		if ($params['type'] === Dictionary::CALENDAR_TYPE['group'])
+		$color = '#9DCF00';
+		if ($isCollabSection)
 		{
-			$isCollabSection = ServiceLocator::getInstance()
-				->get(CollabService::class)
-				->hasCollabers((int)$params['ownerId'])
-			;
+			$color = '#19CC45';
 		}
-
-		$color = $isCollabSection ? '#19CC45' : '#9DCF00';
 
 		if ($userId > 0)
 		{
@@ -1393,12 +1366,6 @@ class CCalendarSect
 
 			if ($arFields['ID'] > 0)
 			{
-				if (Util::isCollabUser((int)CCalendar::GetUserId()))
-				{
-					unset($arFields['ACCESS']);
-					$arFields['PERM']['access'] = false;
-				}
-
 				return $arFields;
 			}
 		}
@@ -1431,21 +1398,6 @@ class CCalendarSect
 				$DB->Query($strSql );
 			}
 		}
-	}
-
-	private static function clearOperationCache(int $sectionId): void
-	{
-		unset(self::$Permissions[$sectionId]);
-
-		foreach (self::$userSectionPermissions as $key => $_)
-		{
-			if (str_ends_with((string)$key, '|' . $sectionId))
-			{
-				unset(self::$userSectionPermissions[$key]);
-			}
-		}
-
-		self::$arOp = [];
 	}
 
 	private static function prepareGroupCode($code)
@@ -1721,6 +1673,11 @@ class CCalendarSect
 			return;
 		}
 
+		if ($userId = $params['userId'] ?? $section->getOwnerId())
+		{
+			SynchronizationFeature::setUserId($userId);
+		}
+
 		if (SynchronizationFeature::isOn())
 		{
 			if (empty($originalFrom))
@@ -1799,6 +1756,11 @@ class CCalendarSect
 		}
 
 		$originalFrom = $params['params']['originalFrom'] ?? null;
+
+		if ($userId = $params['userId'] ?? $section->getOwnerId())
+		{
+			SynchronizationFeature::setUserId($userId);
+		}
 
 		if (SynchronizationFeature::isOn())
 		{
@@ -2191,7 +2153,7 @@ class CCalendarSect
 			self::$authHashiCal[$path] = $hitHash;
 		}
 
-		return self::$authHashiCal[$path] ?? null;
+		return self::$authHashiCal[$path];
 	}
 
 	public static function CheckAuthHash()

@@ -7,16 +7,14 @@ namespace Bitrix\Intranet\Internal\Integration\Security;
 use Bitrix\Intranet\Entity\Type\Phone;
 use Bitrix\Intranet\Entity\User;
 use Bitrix\Intranet\Entity\UserOtp;
+use Bitrix\Intranet\Internal\Enum\Otp\PromoteMode;
 use Bitrix\Intranet\Internal\Integration\Main\OtpSigner;
-use Bitrix\Intranet\Internal\Integration\Main\VerifyEmailService;
 use Bitrix\Intranet\Internal\Integration\Main\VerifyPhoneService;
 use Bitrix\Intranet\Internal\Service\Otp\MobilePush;
-use Bitrix\Intranet\Internal\Service\Otp\RecoverAccessRequestService;
 use Bitrix\Intranet\Internal\Service\Otp\TrustDeviceConfirmation;
 use Bitrix\Main\Analytics\AnalyticsEvent;
 use Bitrix\Main\ArgumentOutOfRangeException;
 use Bitrix\Main\ArgumentTypeException;
-use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
 use Bitrix\Main\LoaderException;
 use Bitrix\Main\SystemException;
@@ -74,32 +72,6 @@ class PersonalOtp
 		$analyticEvent->send();
 	}
 
-	public function setupSkipDeviceConnect(): void
-	{
-		$otp = $this->getOtpByUser()
-			->regenerate(type: OtpType::Push)
-		;
-
-		if ($otp->getType() !== OtpType::Push)
-		{
-			throw new OtpException('Push OTP is not configured as the default type');
-		}
-
-		$isSaved = $otp
-			->setInitParams([
-				'skipDeviceConnect' => true,
-			])
-			->save()
-		;
-
-		if (!$isSaved)
-		{
-			throw new OtpException('Unable to save Push OTP');
-		}
-
-		$this->initOtpInfo();
-	}
-
 	/**
 	 * @throws OtpException
 	 * @throws ArgumentTypeException
@@ -107,7 +79,6 @@ class PersonalOtp
 	public function activate(): void
 	{
 		$this->getOtpByUser()->activate();
-		$this->initOtpInfo();
 	}
 
 	/**
@@ -116,6 +87,14 @@ class PersonalOtp
 	 */
 	public function deactivate($days = 0): void
 	{
+		if (
+			$days === 0
+			&& $this->isPushType()
+			&& MobilePush::createByDefault()->getPromoteMode() === PromoteMode::High
+		) {
+			throw new OtpException('Permanent deactivation is not available');
+		}
+
 		$this->getOtpByUser()->deactivate($days);
 		(new TrustDeviceConfirmation($this))->onDeactivateOtp();
 		(new Analytics\AnalyticsEvent(event: 'turnoff_2fa_employee_temp', tool: 'settings', category: 'security'))->send();
@@ -152,14 +131,6 @@ class PersonalOtp
 		return (bool)$this->getOtpByUser()->canSkipMandatoryByRights();
 	}
 
-	public function isMandatorySkippedIndefinitely(): bool
-	{
-		return !$this->otpInfo->isActive
-			&& $this->otpInfo->isMandatorySkipped === true
-			&& $this->otpInfo->dateDeactivate === null
-		;
-	}
-
 	public function isPushType(): bool
 	{
 		if (!$this->otpInfo->isInitialized)
@@ -170,16 +141,6 @@ class PersonalOtp
 		return $this->otpInfo->type === OtpType::Push;
 	}
 
-	public function hasConnectedPushDevice(): bool
-	{
-		return $this->isPushType() && !$this->isDeviceConnectSkipped();
-	}
-
-	public function isDeviceConnectSkipped(): bool
-	{
-		return ($this->getInitParams()['skipDeviceConnect'] ?? false) === true;
-	}
-
 	public function getDeactivateUntil(): ?DateTime
 	{
 		return $this->otpInfo->dateDeactivate;
@@ -187,31 +148,19 @@ class PersonalOtp
 
 	public function getGracePeriod(): ?DateTime
 	{
-		$personalDate = $this->getDeactivateUntil();
-		if ($personalDate !== null)
-		{
-			return $personalDate;
-		}
-
 		$mobilePush = MobilePush::createByDefault();
+
 		if (!$this->isPushType() && $mobilePush->gracePeriodEnabled())
 		{
 			return DateTime::createFromTimestamp($mobilePush->getGracePeriod());
 		}
 
-		return null;
+		return $this->getDeactivateUntil();
 	}
 
 	public function getOtpConfig(): array
 	{
 		$config = PushOtp::getPullConfig();
-		$config['canSkipDeviceConnect'] = Option::get('intranet', 'allow_skip_device_connect', 'Y') === 'Y'
-			&& !$this->isInitialized()
-			&& \Bitrix\Security\Mfa\Otp::isPushPossible()
-			&& (
-				(new VerifyPhoneService($this->user))->canSendSms()
-				|| (new VerifyEmailService($this->user))->canSendEmail()
-			);
 		$intent = 'pushOtpInit/' . $config['channelTag'];
 		$phoneConfirmed = false;
 
@@ -229,21 +178,12 @@ class PersonalOtp
 
 		return [
 			'pullConfig' =>  $config['pullConfig'] ?? [],
-			'canSkipDeviceConnect' => $config['canSkipDeviceConnect'],
-			'canSendSms' => (new VerifyPhoneService($this->user))->canSendSms(),
-			'canSendEmail' => (new VerifyEmailService($this->user))->canSendEmail(),
 			'ttl' => 600,
 			'intent' => $intent,
-			'email' => $this->getBackupEmail(),
 			'phoneNumber' => $phoneAuthNumber,
 			'isPhoneNumberConfirmed' => $phoneConfirmed,
 			'signedUserId' => (new OtpSigner())->signUserId($this->user->getId()),
 		];
-	}
-
-	public function getBackupEmail(): ?string
-	{
-		return $this->getOtpByUser()->getEmail();
 	}
 
 	public function getDeeplink(string $intent, int $ttl = 600): string
@@ -286,11 +226,14 @@ class PersonalOtp
 
 	public function canSendRequestRecoverAccess(): bool
 	{
-		$service = new RecoverAccessRequestService(
-			otpActiveChecker: fn(User $user): bool => $this->isActivated(),
-		);
+		return !isset(Otp::getDeferredParams()['RECOVER_ACCESS_REQUEST_SENT']);
+	}
 
-		return $service->canSend($this->user);
+	public function markRequestRecoverAccessSent(): void
+	{
+		$params = Otp::getDeferredParams();
+		$params['RECOVER_ACCESS_REQUEST_SENT'] = true;
+		Otp::setDeferredParams($params);
 	}
 
 	/**

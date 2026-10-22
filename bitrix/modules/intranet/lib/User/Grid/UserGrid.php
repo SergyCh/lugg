@@ -2,9 +2,6 @@
 
 namespace Bitrix\Intranet\User\Grid;
 
-use Bitrix\Intranet\Entity;
-use Bitrix\Intranet\Internal\Integration\Humanresources\UserDepartmentProvider;
-use Bitrix\Intranet\Internal\Integration\Humanresources\UserQueryModifier;
 use Bitrix\Intranet\Service\ServiceContainer;
 use Bitrix\Intranet\User\Filter\ExtranetUserSettings;
 use Bitrix\Intranet\User\Filter\IntranetUserSettings;
@@ -62,6 +59,26 @@ final class UserGrid extends Grid
 			];
 		}
 
+		if (key_exists('STRUCTURE_SORT', $params['order']))
+		{
+			$currentUser = new \Bitrix\Intranet\User();
+			$sort = $currentUser->getStructureSort(false);
+
+			if (!empty($sort))
+			{
+				$sqlHelper = \Bitrix\Main\Application::getInstance()->getConnection()->getSqlHelper();
+				$params['select'][]
+					= new \Bitrix\Main\Entity\ExpressionField(
+						'STRUCTURE_SORT',
+						$sqlHelper->getOrderByIntField('%s', $sort, false),
+						'ID');
+			}
+			else
+			{
+				unset($params['order']['STRUCTURE_SORT']);
+			}
+		}
+
 		$params['group'] = ['ID'];
 
 		return $params;
@@ -86,13 +103,6 @@ final class UserGrid extends Grid
 		if (!$this->getSettings()->getFilterFields())
 		{
 			$result = parent::getOrmFilter();
-			$filter = $this->getFilter();
-			if ($filter instanceof UserFilter)
-			{
-				$this->getSettings()->setSelectedDepartmentFilterValue(
-					$filter->getSelectedDepartmentFilterValue(),
-				);
-			}
 
 			$ufCodesList = array_keys($this->getSettings()->getUserFields());
 
@@ -176,17 +186,8 @@ final class UserGrid extends Grid
 	{
 		$query = UserTable::query();
 		$query->setSelect($params['select'])
+			->where('REAL_USER', 'expr', true)
 			->setDistinct(true);
-
-		if ($this->isSystemUserPresetActive($params['filter'] ?? []))
-		{
-			// REAL_USER is not applied here: it would exclude the system user itself
-			$query->where('EXTERNAL_AUTH_ID', Entity\User::EXTERNAL_AUTH_ID_SYSTEM);
-		}
-		else
-		{
-			$query->where('REAL_USER', 'expr', true);
-		}
 
 		if (isset($params['filter']))
 		{
@@ -195,19 +196,7 @@ final class UserGrid extends Grid
 
 		if (isset($params['order']))
 		{
-			$userQueryModifier = new UserQueryModifier();
-			$useStructureSort = array_key_exists('STRUCTURE_SORT', $params['order']);
-
-			if ($useStructureSort)
-			{
-				$userQueryModifier->injectStructureSort($query, $this->getSettings()->getCurrentUserId());
-				unset($params['order']['STRUCTURE_SORT']);
-			}
-
-			foreach ($params['order'] as $field => $direction)
-			{
-				$query->addOrder($field, $direction);
-			}
+			$query->setOrder($params['order']);
 		}
 
 		if (isset($params['limit']))
@@ -233,22 +222,17 @@ final class UserGrid extends Grid
 		return $this->getQuery($params)->fetchAll();
 	}
 
-	private function isSystemUserPresetActive(array $filterValue): bool
-	{
-		return ($filterValue['=EXTERNAL_AUTH_ID'] ?? null) === Entity\User::EXTERNAL_AUTH_ID_SYSTEM;
-	}
-
 	public function setRawRows(iterable $rawValue): void
 	{
 		parent::setRawRows($rawValue);
 
-		$userCollection = ServiceContainer::getInstance()
-			->userRepository()
-			->makeUserCollectionFromModelArray($this->getRawRows());
-		$this->getSettings()->setUserCollection($userCollection);
-		$this->getSettings()->setUserDepartmentsMap(
-			(new UserDepartmentProvider())->getMapByUserIds($userCollection->getIds()),
-		);
+		if (is_array($rawValue))
+		{
+			$userCollection = ServiceContainer::getInstance()
+				->userRepository()
+				->makeUserCollectionFromModelArray($rawValue);
+			$this->getSettings()->setUserCollection($userCollection);
+		}
 	}
 
 	protected function getFilterOptions(): \Bitrix\Main\UI\Filter\Options

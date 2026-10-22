@@ -1,13 +1,12 @@
-import { Loc } from 'main.core';
 import { Outline as OutlineIcons } from 'ui.icon-set.api.core';
-import { type MenuItemOptions, type MenuSectionOptions } from 'ui.system.menu';
-
-import { UserType } from 'im.v2.const';
+import { Loc } from 'main.core';
 import { Core } from 'im.v2.application.core';
 import { MessageMenu } from 'im.v2.lib.menu';
 
-import { Connector } from 'imopenlines.v2.const';
 import { MessageService, QuickReplyService } from 'imopenlines.v2.provider.service';
+import { Connector } from 'imopenlines.v2.const';
+
+import type { MenuItemOptions, MenuSectionOptions } from 'ui.system.menu';
 
 const MenuSectionCode = {
 	main: 'first',
@@ -22,7 +21,6 @@ export class OpenLinesMessageMenu extends MessageMenu
 		const firstGroupItems = [
 			this.getReplyItem(),
 			this.getCopyItem(),
-			this.getCopyFileItem(),
 			this.getMarkItem(),
 			this.getForwardItem(),
 			this.getFavoriteItem(),
@@ -64,7 +62,7 @@ export class OpenLinesMessageMenu extends MessageMenu
 			title: Loc.getMessage('IMOL_DIALOG_CHAT_MENU_SAVE_QUICK_REPLY'),
 			onClick: () => {
 				const quickReplyService = new QuickReplyService();
-				void quickReplyService.saveFromMessage({
+				quickReplyService.saveFromMessage({
 					dialogId: this.context.dialogId,
 					messageId: this.context.id,
 				}).then((reply) => {
@@ -114,11 +112,9 @@ export class OpenLinesMessageMenu extends MessageMenu
 		return currentConnector?.connectorId === Connector.network;
 	}
 
-	#isMessageFromClient(): boolean
+	#isSupport24(dialogId: string): boolean
 	{
-		const author = Core.getStore().getters['users/get'](this.context.authorId);
-
-		return author?.type === UserType.extranet;
+		return Core.getStore().getters['users/bots/isSupport'](dialogId);
 	}
 
 	#canShowMultiDialogMenu(dialogId: string): boolean
@@ -126,6 +122,6 @@ export class OpenLinesMessageMenu extends MessageMenu
 		return !this.isDeletedMessage()
 			&& this.#isMultiDialog(dialogId)
 			&& this.#isNetworkConnector(dialogId)
-			&& this.#isMessageFromClient();
+			&& this.#isSupport24(dialogId);
 	}
 }

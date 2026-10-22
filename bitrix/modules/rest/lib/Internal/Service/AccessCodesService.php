@@ -9,14 +9,10 @@ use Bitrix\Rest\Internal\Entity\Access\EntityType;
 use Bitrix\Rest\Internal\Entity\Access\PermissionType;
 use Bitrix\Rest\Internal\Contract\Repository\AccessPermissionRepositoryInterface;
 use Bitrix\Rest\Internal\Repository\AccessPermissionRepository;
-use Bitrix\Rest\Internal\Service\Security\SecurityAuditLogger;
 
 class AccessCodesService
 {
-	public function __construct(
-		private AccessPermissionRepositoryInterface $repository = new AccessPermissionRepository(),
-		private SecurityAuditLogger $securityAuditLogger = new SecurityAuditLogger(),
-	)
+	public function __construct(private AccessPermissionRepositoryInterface $repository = new AccessPermissionRepository())
 	{
 	}
 
@@ -29,19 +25,12 @@ class AccessCodesService
 		array $accessCodes,
 	): void
 	{
-		$previousAccessCodes = $this->repository->deleteByEntityTypeAndPermission($entityType, $permission);
+		$this->repository->deleteByEntityTypeAndPermission($entityType, $permission);
 
 		foreach ($accessCodes as $accessCode)
 		{
 			$this->repository->save(new AccessPermission($entityType, $accessCode, $permission));
 		}
-
-		$this->securityAuditLogger->logAccessPolicyChanged(
-			$entityType,
-			$permission,
-			$previousAccessCodes,
-			$accessCodes,
-		);
 	}
 
 	/**

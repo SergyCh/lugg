@@ -22,8 +22,6 @@ jn.define('im/messenger/controller/recent/service/database-load/common', (requir
 			this.store = serviceLocator.get('core').getStore();
 			/** @type {RecentRepository} */
 			this.recentRepository = this.core.getRepository().recent;
-			/** @type {DialogRepository} */
-			this.dialogRepository = this.core.getRepository().dialog;
 
 			this.hasMore = true;
 			this.setLastItem(null);
@@ -44,7 +42,7 @@ jn.define('im/messenger/controller/recent/service/database-load/common', (requir
 		{
 			this.logger.log('loadNextPage');
 
-			const page = await this.#loadPage(true);
+			const page = await this.#getPage();
 			await this.#savePageToModel(page);
 
 			this.logger.log('loadNextPage complete');
@@ -59,9 +57,8 @@ jn.define('im/messenger/controller/recent/service/database-load/common', (requir
 		{
 			this.logger.log('loadFirstPage');
 
-			const page = await this.#loadPage();
+			const page = await this.#getFirstPage();
 			await this.#savePageToModel(page, true);
-			await this.#saveFixedParentChatToModel();
 
 			const loadedPageCursor = this.#processLoadedPageData(page);
 
@@ -72,25 +69,11 @@ jn.define('im/messenger/controller/recent/service/database-load/common', (requir
 
 		/**
 		 * @private
-		 * @return {string}
+		 * @return ListByDialogTypeFilter
 		 */
-		get section()
+		get filter()
 		{
-			return this.props.recentSection ?? this.recentLocator.get('recentSection');
-		}
-
-		/**
-		 * @private
-		 * @return {number|null}
-		 */
-		get parentChatId()
-		{
-			if (this.props.filter?.ignoreParentChatId)
-			{
-				return null;
-			}
-
-			return this.recentLocator.get('parentChatId') ?? null;
+			return this.props.filter;
 		}
 
 		/**
@@ -164,35 +147,63 @@ jn.define('im/messenger/controller/recent/service/database-load/common', (requir
 		}
 
 		/**
-		 * @param {boolean} [withCursor] pass true for subsequent pages to include lastActivityDate cursor
 		 * @return {Promise<RecentListResult>}
 		 */
-		async #loadPage(withCursor = false)
+		async #getFirstPage()
 		{
 			if (this.#hasChatIdsFilter())
 			{
-				const page = await this.recentRepository.getByChatIds(this.props.filter.chatIds);
-				page.items = this.#sortPageItems(page.items).slice(0, this.limit);
-				page.hasMore = false;
-
-				this.logger.log('#loadPage folder filter loaded:', page);
-
-				return page;
+				return this.#getChatIdsPage();
 			}
 
 			const filter = {
-				section: this.section,
-				parentChatId: this.parentChatId,
-				limit: this.limit,
-				...(withCursor && { lastActivityDate: this.lastActivityDate }),
+				...this.filter,
 			};
-			this.logger.log('#loadPage filter:', filter);
-			const page = await this.recentRepository.getListBySectionFilter(filter);
-			this.logger.log('#loadPage loaded:', page);
+			this.logger.log('#getFirstPage filter:', filter);
+			const page = await this.recentRepository.getListByDialogTypeFilter(filter);
+			this.logger.log('#getFirstPage loaded:', page);
 
 			return page;
 		}
 
+		/**
+		 * @return {Promise<RecentListResult>}
+		 */
+		async #getPage()
+		{
+			if (this.#hasChatIdsFilter())
+			{
+				return this.#getChatIdsPage();
+			}
+
+			const filter = {
+				...this.filter,
+				lastActivityDate: this.lastActivityDate,
+			};
+			this.logger.log('#getPage filter:', filter);
+			const page = await this.recentRepository.getListByDialogTypeFilter(filter);
+			this.logger.log('#getPage loaded:', page);
+
+			return page;
+		}
+
+		/**
+		 * @return {Promise<RecentListResult>}
+		 */
+		async #getChatIdsPage()
+		{
+			const page = await this.recentRepository.getByChatIds(this.props.filter.chatIds);
+			page.items = this.#sortPageItems(page.items).slice(0, this.limit);
+			page.hasMore = false;
+
+			this.logger.log('#getChatIdsPage loaded:', page);
+
+			return page;
+		}
+
+		/**
+		 * @return {boolean}
+		 */
 		#hasChatIdsFilter()
 		{
 			return Type.isArray(this.props.filter?.chatIds);
@@ -256,82 +267,6 @@ jn.define('im/messenger/controller/recent/service/database-load/common', (requir
 		}
 
 		/**
-		 * Dispatches all related model data from a page (dialogues, users, messages, files, draft, stickers).
-		 * Does NOT dispatch recent items — callers decide how to handle them.
-		 *
-		 * @param {RecentListResult} page
-		 * @return {Promise<void>}
-		 */
-		async #saveRelatedDataToModel(page)
-		{
-			const saveList = [];
-
-			const chatList = page.items.map((item) => item.chat).filter(Boolean);
-			if (Type.isArrayFilled(chatList))
-			{
-				saveList.push(this.store.dispatch('dialoguesModel/setCollectionFromLocalDatabase', chatList));
-			}
-
-			// On cold start the dialoguesModel is empty until server load completes, so collab source-chat
-			// names flash in late. Preload them via dialogRepository (source chats have no own recent-row).
-			const chatListChatIds = new Set(chatList.map((c) => c.chatId).filter(Boolean));
-			const sourceChatIds = [];
-			for (const item of page.items)
-			{
-				const sourceChatId = item.message?.chatId;
-				if (
-					Type.isNumber(sourceChatId)
-					&& sourceChatId > 0
-					&& !chatListChatIds.has(sourceChatId)
-				)
-				{
-					sourceChatIds.push(sourceChatId);
-				}
-			}
-
-			const uniqueSourceChatIds = [...new Set(sourceChatIds)];
-			if (Type.isArrayFilled(uniqueSourceChatIds) && this.dialogRepository)
-			{
-				const sourceDialogs = await this.dialogRepository.getByChatIds(uniqueSourceChatIds);
-				if (Type.isArrayFilled(sourceDialogs))
-				{
-					saveList.push(
-						this.store.dispatch('dialoguesModel/setCollectionFromLocalDatabase', sourceDialogs),
-					);
-				}
-			}
-
-			if (Type.isArrayFilled(page.users))
-			{
-				saveList.push(this.store.dispatch('usersModel/setFromLocalDatabase', page.users));
-			}
-
-			if (Type.isArrayFilled(page.messages))
-			{
-				saveList.push(this.store.dispatch('messagesModel/store', page.messages));
-			}
-
-			if (Type.isArrayFilled(page.files))
-			{
-				saveList.push(this.store.dispatch('filesModel/setFromLocalDatabase', page.files));
-			}
-
-			if (Type.isArrayFilled(page.draft))
-			{
-				saveList.push(this.store.dispatch('draftModel/setFromLocalDatabase', page.draft));
-			}
-
-			if (Type.isArrayFilled(page.stickers))
-			{
-				saveList.push(this.store.dispatch('stickerPackModel/addStickers', {
-					stickers: page.stickers,
-				}));
-			}
-
-			await Promise.all(saveList);
-		}
-
-		/**
 		 * @param {RecentListResult} page
 		 * @param {boolean} firstPage
 		 */
@@ -339,28 +274,50 @@ jn.define('im/messenger/controller/recent/service/database-load/common', (requir
 		{
 			try
 			{
-				await this.#saveRelatedDataToModel(page);
-
-				if (firstPage && !Type.isArrayFilled(page.items) && this.#hasItemsOnScreen())
+				const savePromiseList = [];
+				const chatList = page.items.map((item) => item.chat);
+				if (Type.isArrayFilled(chatList))
 				{
-					this.logger.log('#savePageToModel: empty first page over a non-empty list, skipping dispatch');
-					// The screen keeps what it shows - the snapshot is all the user has until the
-					// server answers - but the snapshot itself no longer has a database behind it,
-					// so it must not survive into the next start.
-					this.recentLocator.get('quick-recent')?.invalidateSnapshot();
-
-					return;
+					savePromiseList.push(this.store.dispatch('dialoguesModel/setCollectionFromLocalDatabase', chatList));
 				}
 
-				if (firstPage || Type.isArrayFilled(page.items))
+				if (Type.isArrayFilled(page.users))
+				{
+					savePromiseList.push(this.store.dispatch('usersModel/setFromLocalDatabase', page.users));
+				}
+
+				if (Type.isArrayFilled(page.messages))
+				{
+					savePromiseList.push(this.store.dispatch('messagesModel/store', page.messages));
+				}
+
+				if (Type.isArrayFilled(page.files))
+				{
+					savePromiseList.push(this.store.dispatch('filesModel/setFromLocalDatabase', page.files));
+				}
+
+				if (Type.isArrayFilled(page.draft))
+				{
+					savePromiseList.push(this.store.dispatch('draftModel/setFromLocalDatabase', page.draft));
+				}
+
+				if (Type.isArrayFilled(page.stickers))
+				{
+					savePromiseList.push(this.store.dispatch('stickerPackModel/addStickers', {
+						stickers: page.stickers,
+					}));
+				}
+
+				await Promise.all(savePromiseList);
+
+				if (Type.isArrayFilled(page.items))
 				{
 					const recentAction = firstPage ? this.saveFirstPageAction : this.savePageAction;
 					const actionName = firstPage ? this.saveFirstPageActionName : this.savePageActionName;
 					const payload = {
-						recentSection: this.section,
-						itemList: page.items ?? [],
+						recentSection: this.recentLocator.get('recentSection'),
+						itemList: page.items,
 						parentChatId: this.recentLocator.get('parentChatId'),
-						tabId: this.recentLocator.get('id'),
 					};
 					if (Type.isStringFilled(actionName))
 					{
@@ -374,26 +331,6 @@ jn.define('im/messenger/controller/recent/service/database-load/common', (requir
 			{
 				this.logger.error('saveFirstPageToModel error:', error);
 			}
-		}
-
-		/**
-		 * @desc An empty local database is not a statement about an empty list: the cache snapshot may
-		 * already be on the screen while the database is reset (reinstall, migration).
-		 * @return {boolean}
-		 */
-		#hasItemsOnScreen()
-		{
-			if (this.renderService?.getItemCollectionSize() > 0)
-			{
-				return true;
-			}
-
-			if (!this.recentLocator.has('quick-recent'))
-			{
-				return false;
-			}
-
-			return this.recentLocator.get('quick-recent').isNotEmptySnapshotRendered();
 		}
 
 		/**
@@ -437,31 +374,6 @@ jn.define('im/messenger/controller/recent/service/database-load/common', (requir
 					lastItem: loadedPageCursor.lastItem,
 				},
 			);
-		}
-
-		/**
-		 * Loads the parent chat into state.collection without adding it to nestedIdCollection.
-		 * Only runs when props.fetchFixedParentChat is true and parentChatId is set.
-		 */
-		async #saveFixedParentChatToModel()
-		{
-			if (!this.props.fetchFixedParentChat || !this.parentChatId)
-			{
-				return;
-			}
-
-			const dialogId = `chat${this.parentChatId}`;
-			const page = await this.recentRepository.getByDialogIds([dialogId]);
-
-			if (!Type.isArrayFilled(page.items))
-			{
-				return;
-			}
-
-			await this.#saveRelatedDataToModel(page);
-
-			// Dispatch to collection only — nestedIdCollection must not include the parent chat
-			await this.store.dispatch('recentModel/set', page.items);
 		}
 
 		subscribeEvents()

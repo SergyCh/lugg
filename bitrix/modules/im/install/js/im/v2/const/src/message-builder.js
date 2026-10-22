@@ -1,5 +1,3 @@
-import { type AirButtonStyle } from 'ui.vue3.components.button';
-
 type BaseBlock = {
 	id: string | number,
 	type: string,
@@ -62,66 +60,9 @@ export type TableBlockType = BaseBlock & {
 	rows: Array<Array<{ text: string }>>,
 };
 
-type BaseButton = {
-	title: string,
-	design: $Keys<typeof AirButtonStyle>,
-};
-
-export type EventButtonBlockType = BaseButton & {
-	type: 'eventButton',
-	actionId: string,
-	actionParams?: { [string]: any },
-};
-
-export type LinkButtonBlockType = BaseButton & {
-	type: 'linkButton',
-	url: string,
-};
-
-export type RequestButtonBlockType = BaseButton & {
-	id: string | number,
-	type: 'requestButton',
-	actionId: string,
-	actionParams?: { [string]: any },
-	disabled: boolean,
-};
-
-export type AnyButtonBlock = EventButtonBlockType | LinkButtonBlockType | RequestButtonBlockType;
-
-export type CardBlockType = BaseBlock & {
-	imageUrl?: string,
-	title: string,
-	text?: string,
-	buttons?: EventButtonBlockType[],
-};
-
 export type AiAssistantSearchBlockType = BaseBlock & {
 	title: string,
 	text: string,
-};
-
-export type GalleryBlockType = BaseBlock & {
-	title: string,
-	fileIds: number[],
-};
-
-export type FormFieldOption = {
-	id: string,
-	label: string,
-};
-
-export type FormFieldBlockType = {
-	id: string,
-	type: $Values<typeof FormFieldType>,
-	label?: string,
-	placeholder?: string,
-	options?: FormFieldOption[],
-	disabled: boolean,
-};
-
-export type FormBlockType = BaseBlock & {
-	elements: FormFieldBlockType[],
-	buttons: RequestButtonBlockType[][],
 };
 
 export type AnyBlockType =
@@ -133,9 +74,6 @@ export type AnyBlockType =
 	| LineDividerBlockType
 	| SpaceDividerBlockType
 	| TableBlockType
-	| CardBlockType
-	| GalleryBlockType
-	| FormBlockType
 	| AiAssistantSearchBlockType;
 
 export const MessageBuilderPlainColorToken = {
@@ -150,17 +88,3 @@ export const MessageBuilderPlainColorToken = {
 export const MessageBuilderGradientColorToken = {
 	'ai-assistant': 'ai-assistant',
 };
-
-export const MessageBuilderBackgroundPlainToken = 'plain';
-
-// Mirrors SendContextualStatus::THINKING_SEARCH_BLOCK_ID. messages/builder/updateBlock silently
-// does nothing on a mismatched id, so the plan player must address the block by the server's id.
-export const AiAssistantThinkingBlockId = 'aiassistant-thinking-search';
-
-export const FormFieldType = Object.freeze({
-	singleLineText: 'singleLineText',
-	multilineText: 'multilineText',
-	select: 'select',
-	radio: 'radio',
-	checkbox: 'checkbox',
-});

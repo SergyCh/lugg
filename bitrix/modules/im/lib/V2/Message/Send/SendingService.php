@@ -179,7 +179,7 @@ class SendingService
 		}
 
 		$botService = (new BotService($this->sendingConfig))->setContext($this->context);
-		$botService->runMessageCommand($message, $compatibleFields);
+		$botService->runMessageCommand($message->getId(), $compatibleFields);
 
 		try
 		{

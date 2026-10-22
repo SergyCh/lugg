@@ -293,12 +293,14 @@ class Session extends BaseController
 	 */
 	public function isSilentModeAction(\Bitrix\Im\V2\Chat $chat): ?array
 	{
-		$currentUser = $this->getCurrentUser();
-		$userId = (int)$currentUser?->getId();
+		$session = \Bitrix\ImOpenLines\V2\Session\Session::getInstanceByChatId($chat->getChatId());
 
-		// Personal mode: return the requesting user's state, not the session owner's.
-		return [
-			'result' => \Bitrix\ImOpenLines\SilentMode\PersonalSilentMode::isEnabled($userId, $chat->getChatId()),
-		];
+		if ($session)
+		{
+			$session->setChat($chat);
+			return ['result' => $session->getSilentMode()];
+		}
+
+		return null;
 	}
 }

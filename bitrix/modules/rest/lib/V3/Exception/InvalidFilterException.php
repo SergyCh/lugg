@@ -2,7 +2,7 @@
 
 namespace Bitrix\Rest\V3\Exception;
 
-class InvalidFilterException extends RestException implements SkipWriteToLogException
+class InvalidFilterException extends RestException
 {
 	public function __construct(
 		protected mixed $filter,

@@ -92,11 +92,7 @@ $menuStructure[] = $favorite;
  * Marketplace apps
  */
 
-if (
-	!$isExtranetUser
-	&& !$isCollaber
-	&& CModule::IncludeModule("rest")
-)
+if (CModule::IncludeModule("rest"))
 {
 	$arMenuApps = [];
 	$arUserGroupCode = $USER->GetAccessCodes();

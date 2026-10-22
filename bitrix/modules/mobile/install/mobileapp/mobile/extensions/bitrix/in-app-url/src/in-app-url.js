@@ -6,14 +6,6 @@ jn.define('in-app-url/src/in-app-url', (require, exports, module) => {
 	const { Route } = require('in-app-url/route');
 	const { getHttpPath } = require('utils/url');
 	const { stringify } = require('utils/string');
-	const { Loc } = require('loc');
-	const { showSafeToast } = require('toast');
-	const { openPortalPage } = require('in-app-url/portal-page');
-
-	const reportOpenFailure = (reason, error) => {
-		console.error(`in-app-url: ${reason}`, error);
-		showSafeToast({ message: Loc.getMessage('IN_APP_URL_OPEN_FAILURE') });
-	};
 
 	/**
 	 * @class InAppUrl
@@ -27,7 +19,7 @@ jn.define('in-app-url/src/in-app-url', (require, exports, module) => {
 		}
 
 		/**
-		 * @deprecated use addRoute
+		 * @public
 		 * @param {string} pattern
 		 * @param {Function} handler
 		 * @return {Route}
@@ -63,17 +55,17 @@ jn.define('in-app-url/src/in-app-url', (require, exports, module) => {
 
 		/**
 		 * @public
-		 * @param {string} rawPath
+		 * @param {string} path
 		 * @param {object} context
 		 * @param {function(Url)|null} fallbackFn
 		 * @return {false|any}
 		 */
-		open(rawPath, context = {}, fallbackFn = null)
+		open(path, context = {}, fallbackFn = null)
 		{
-			const path = stringify(rawPath);
+			path = stringify(path);
 			if (path === '')
 			{
-				reportOpenFailure('unable to open empty path');
+				console.error('in-app-url: unable to open empty path');
 
 				return false;
 			}
@@ -115,26 +107,20 @@ jn.define('in-app-url/src/in-app-url', (require, exports, module) => {
 						return fallbackFn(url);
 					}
 
-					openPortalPage(url.toString(), context);
+					PageManager.openPage({
+						bx24ModernStyle: true,
+						...context,
+						url: url.toString(),
+					});
 
 					return false;
 				}
 
-				const dispatched = route.dispatch(url, context);
-
-				// an async handler rejects after dispatch returns, so try/catch alone leaves it silent
-				if (dispatched instanceof Promise)
-				{
-					return dispatched.catch((e) => reportOpenFailure(`handler failed while opening path ${path}`, e));
-				}
-
-				return dispatched;
+				return route.dispatch(url, context);
 			}
 			catch (e)
 			{
-				reportOpenFailure(`error while opening path ${path}`, e);
-
-				return false;
+				console.error(`in-app-url: error while opening path ${path}`, e);
 			}
 		}
 

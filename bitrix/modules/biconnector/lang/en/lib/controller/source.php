@@ -1,3 +1,0 @@
-<?php
-$MESS["BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_FOUND"] = "Dashboard was not found.";
-$MESS["BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_SAVED"] = "Could not save the changes.";

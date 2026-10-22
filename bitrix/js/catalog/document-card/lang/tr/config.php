@@ -1,0 +1,22 @@
+<?php
+$MESS["CANCEL_CONDUCT_BUTTON"] = "İşlemeyi iptal et";
+$MESS["CONDUCT_BUTTON"] = "İşle";
+$MESS["DOCUMENT_ADD_CONTRACTOR"] = "Satıcı oluştur:";
+$MESS["DOCUMENT_ADD_CONTRACTOR_ERROR"] = "Satıcı oluşturulurken hata oluştu";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL"] = "Ürün başarıyla işlendi";
+$MESS["DOCUMENT_CONDUCT_SUCCESSFUL_VIEW"] = "Görüntüleyin";
+$MESS["DOCUMENT_CONTRACTOR_FIELD_PLACEHOLDER"] = "Yeni bir satıcı bulun veya oluşturun";
+$MESS["DOCUMENT_CONTRACTOR_NOT_FILLED"] = "boş";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TEXT"] = "Şu anda depoda depolanan mallar için yeni bir stok ayarlaması oluşturarak başlayın; ürünleri ve mevcut stoku kaydedin. Yeni bir stok makbuzu oluşturmanız gerekiyorsa işlem türünü buradan değiştirebilirsiniz.";
+$MESS["DOCUMENT_FIRST_TIME_HINT_TITLE"] = "Belge Türü";
+$MESS["DOCUMENT_LINK_COPIED"] = "Envanter nesnesi bağlantısı Panoya kopyalandı";
+$MESS["DOCUMENT_PRODUCTS_ADD_PRODUCT"] = "Ürünler eklendi";
+$MESS["DOCUMENT_PRODUCTS_NOT_SHOWN"] = "#COUNT# tane daha";
+$MESS["DOCUMENT_PRODUCTS_TOTAL"] = "Toplam";
+$MESS["FEEDBACK_BUTTON_TITLE"] = "Geri Bildirim";
+$MESS["SAVE_AND_CONDUCT_BUTTON"] = "Kaydet ve işle";
+$MESS["SLIDER_LABEL_A"] = "Stok makbuzu";
+$MESS["SLIDER_LABEL_D"] = "Yazılan zarar";
+$MESS["SLIDER_LABEL_M"] = "Aktar";
+$MESS["SLIDER_LABEL_S"] = "Stok ayarlama";
+$MESS["SLIDER_LABEL_W"] = "Satış siparişleri";

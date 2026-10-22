@@ -16,9 +16,6 @@ use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
 use Bitrix\Main\Web\Json;
 
-/**
- * @deprecated This class is deprecated.
- */
 final class EditAction extends BaseAction
 {
 
@@ -70,11 +67,6 @@ final class EditAction extends BaseAction
 		}
 
 		$service = \Bitrix\BIConnector\Manager::getInstance()->createService(ApacheSuperset::getServiceId());
-		if ($service === null)
-		{
-			return null;
-		}
-
 		$manager = LimitManager::getInstance()->setService($service);
 		if (!$manager->checkLimit())
 		{

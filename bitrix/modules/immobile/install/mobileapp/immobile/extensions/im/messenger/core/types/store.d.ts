@@ -35,7 +35,7 @@ import {
 	RecentFilteredModelActions,
 	RecentFilteredModelMutation
 } from "../../model/recent/src/filter/types";
-import {BlockMessengerModelActions, BlockMessengerModelMutation} from "../../model/messages/src/block/types";
+import {BuilderMessengerModelActions, BuilderMessengerModelMutation} from "../../model/messages/src/builder/types";
 
 export type MessengerStoreActions =
 	FilesModelActions
@@ -62,7 +62,7 @@ export type MessengerStoreActions =
 	| OpenlinesModelActions
 	| StickerPackActions
 	| RecentFilteredModelActions
-	| BlockMessengerModelActions
+	| BuilderMessengerModelActions
 
 export type MessengerStoreMutation =
 	ApplicationModelMutation
@@ -89,7 +89,7 @@ export type MessengerStoreMutation =
 	| OpenlinesModelMutation
 	| StickerPackMutation
 	| RecentFilteredModelMutation
-	| BlockMessengerModelMutation
+	| BuilderMessengerModelMutation
 
 export type AllActionParams =
 	StickerPackActionParams

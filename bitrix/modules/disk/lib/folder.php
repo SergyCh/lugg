@@ -13,14 +13,11 @@ use Bitrix\Disk\Internals\ObjectTable;
 use Bitrix\Disk\Internals\RightTable;
 use Bitrix\Disk\Internals\SharingTable;
 use Bitrix\Disk\Internals\SimpleRightTable;
-use Bitrix\Disk\Internals\UniqueCode;
 use Bitrix\Disk\Internals\VersionTable;
-use Bitrix\Disk\Internal\Service\Folder\DeletionRestriction;
 use Bitrix\Disk\ProxyType\Group;
 use Bitrix\Disk\Security\SecurityContext;
-use Bitrix\Main\Application;
 use Bitrix\Main\ArgumentException;
-use Bitrix\Main\DB\DuplicateEntryException;
+use Bitrix\Main\DB\SqlQueryException;
 use Bitrix\Main\Entity\ExpressionField;
 use Bitrix\Main\Entity\Query;
 use Bitrix\Main\Event;
@@ -45,12 +42,8 @@ class Folder extends BaseObject
 	const CODE_FOR_SAVED_FILES    = SpecificFolder::CODE_FOR_SAVED_FILES;
 	const CODE_FOR_UPLOADED_FILES = SpecificFolder::CODE_FOR_UPLOADED_FILES;
 
-	/** Operations of \CSQLWhere holding a field to a value or a set of them: "FIELD", "=FIELD", "==FIELD", "@FIELD". */
-	private const NARROWING_OPERATIONS = ['E', 'I', 'SE', 'IN'];
-
 	/** @var bool */
 	protected $hasSubFolders;
-	private static ?DeletionRestriction $deletionRestriction = null;
 
 	/**
 	 * Gets the fully qualified name of table class which belongs to current model.
@@ -83,36 +76,6 @@ class Folder extends BaseObject
 	}
 
 	/**
-	 * Checks rights to delete current folder.
-	 * @param SecurityContext $securityContext Security context.
-	 * @return bool
-	 */
-	public function canDelete(SecurityContext $securityContext)
-	{
-		if ($this->isDeletionRestricted($this->normalizeDeletedBy($securityContext->getUserId())))
-		{
-			return false;
-		}
-
-		return parent::canDelete($securityContext);
-	}
-
-	/**
-	 * Checks rights to mark deleted current folder.
-	 * @param SecurityContext $securityContext Security context.
-	 * @return bool
-	 */
-	public function canMarkDeleted(SecurityContext $securityContext)
-	{
-		if ($this->isDeletionRestricted($this->normalizeDeletedBy($securityContext->getUserId())))
-		{
-			return false;
-		}
-
-		return parent::canMarkDeleted($securityContext);
-	}
-
-	/**
 	 * Pre-loads all operations for children.
 	 * @internal
 	 * @param SecurityContext $securityContext Security context.
@@ -142,11 +105,6 @@ class Folder extends BaseObject
 	 */
 	public static function add(array $data, ErrorCollection $errorCollection)
 	{
-		if (!isset($data['UNIQUE_CODE']))
-		{
-			$data['UNIQUE_CODE'] = (new UniqueCode())->generateForNewFile();
-		}
-
 		/** @var Folder $folder */
 		$folder = parent::add($data, $errorCollection);
 		if($folder && !$folder->isDeleted())
@@ -344,7 +302,7 @@ class Folder extends BaseObject
 		$data['PARENT'] = $this;
 
 		/** @var File $fileModel */
-		$fileModel = $this->processAdd($data, $this->errorCollection, ObjectTable::TYPE_FILE, $generateUniqueName);
+		$fileModel = $this->processAdd($data, $this->errorCollection, $generateUniqueName);
 		if ($fileModel)
 		{
 			Driver::getInstance()->getRightsManager()->setAsNewLeaf($fileModel, $rights);
@@ -368,41 +326,24 @@ class Folder extends BaseObject
 		return $fileModel;
 	}
 
-	private function processAdd(
-		array $data,
-		ErrorCollection $errorCollection,
-		int $type,
-		bool $generateUniqueName = false,
-		int $countStepsToGenerateName = 0
-	): BaseObject|null
+	private function isDuplicateKeyError(SqlQueryException $exception)
 	{
-		$connection = Application::getConnection();
-		// a duplicate swallowed here (by the retry, or by the domain error of addSubFolder()) leaves an outer
-		// pgsql transaction aborted, so such an attempt runs in a transaction of its own
-		$swallowsDuplicateEntry = $generateUniqueName || $type === ObjectTable::TYPE_FOLDER;
-		$shouldUseTransaction = $swallowsDuplicateEntry && $connection->getType() === 'pgsql';
-		if ($shouldUseTransaction)
-		{
-			$connection->startTransaction();
-		}
+		return mb_strpos($exception->getDatabaseMessage(), '(1062)') !== false;
+	}
 
+	private function processAdd(array $data, ErrorCollection $errorCollection, bool $generateUniqueName = false, int $countStepsToGenerateName = 0): File|null
+	{
 		try
 		{
-			$objectModel = match ($type)
+			$fileModel = File::add($data, $errorCollection);
+			if (!$fileModel)
 			{
-				ObjectTable::TYPE_FOLDER => Folder::add($data, $errorCollection),
-				ObjectTable::TYPE_FILE => File::add($data, $errorCollection),
-				default => throw new ArgumentException("Unknown object type {$type}"),
-			};
-		}
-		catch (DuplicateEntryException $exception)
-		{
-			if ($shouldUseTransaction)
-			{
-				$connection->rollbackTransaction();
+				return null;
 			}
-
-			if ($generateUniqueName)
+		}
+		catch (SqlQueryException $exception)
+		{
+			if ($generateUniqueName && $this->isDuplicateKeyError($exception))
 			{
 				$countStepsToGenerateName++;
 				if ($countStepsToGenerateName > 10)
@@ -412,7 +353,7 @@ class Folder extends BaseObject
 					);
 				}
 
-				$nameService = new ObjectNameService($data['NAME'], $this->id, $type);
+				$nameService = new ObjectNameService($data['NAME'], $this->id, ObjectTable::TYPE_FILE);
 				$nameService->requireUniqueName();
 
 				$result = $nameService->prepareName();
@@ -424,7 +365,6 @@ class Folder extends BaseObject
 				return $this->processAdd(
 					$data,
 					$errorCollection,
-					$type,
 					$generateUniqueName,
 					$countStepsToGenerateName
 				);
@@ -432,32 +372,8 @@ class Folder extends BaseObject
 
 			throw $exception;
 		}
-		catch (\Throwable $exception)
-		{
-			if ($shouldUseTransaction)
-			{
-				$connection->rollbackTransaction();
-			}
 
-			throw $exception;
-		}
-
-		if ($shouldUseTransaction)
-		{
-			$connection->commitTransaction();
-		}
-
-		if (!$objectModel)
-		{
-			return null;
-		}
-
-		return $objectModel;
-	}
-
-	private function createNonUniqueNameError(): Error
-	{
-		return new Error(Loc::getMessage('DISK_FOLDER_MODEL_ERROR_NON_UNIQUE_NAME'), self::ERROR_NON_UNIQUE_NAME);
+		return $fileModel;
 	}
 
 	/**
@@ -636,23 +552,7 @@ class Folder extends BaseObject
 		$data['PARENT_ID'] = $this->id;
 		$data['STORAGE_ID'] = $this->storageId;
 
-		try
-		{
-			/** @var Folder $folderModel */
-			$folderModel = $this->processAdd(
-				$data,
-				$this->errorCollection,
-				ObjectTable::TYPE_FOLDER,
-				$generateUniqueName
-			);
-		}
-		catch (DuplicateEntryException)
-		{
-			$this->errorCollection[] = $this->createNonUniqueNameError();
-
-			return null;
-		}
-
+		$folderModel = Folder::add($data, $this->errorCollection);
 		if(!$folderModel)
 		{
 			return null;
@@ -756,7 +656,7 @@ class Folder extends BaseObject
 			$data['NAME'] = Ui\Text::appendTrashCanSuffix($data['NAME']);
 			if (!static::isUniqueName($data['NAME'], $this->id))
 			{
-				$this->errorCollection[] = $this->createNonUniqueNameError();
+				$this->errorCollection[] = new Error(Loc::getMessage('DISK_FOLDER_MODEL_ERROR_NON_UNIQUE_NAME'), self::ERROR_NON_UNIQUE_NAME);
 
 				return null;
 			}
@@ -861,10 +761,7 @@ class Folder extends BaseObject
 	/**
 	 * Gets all descendants objects by the folder.
 	 * @param SecurityContext $securityContext Security context.
-	 * @param array           $parameters Parameters. Key "subtree_check" selects how membership in the
-	 *                        subtree is checked, see ObjectTable::SUBTREE_CHECK_*. With
-	 *                        ObjectTable::SUBTREE_CHECK_EXISTS objects come without DEPTH_LEVEL and
-	 *                        are not ordered by it.
+	 * @param array           $parameters Parameters.
 	 * @param int             $orderDepthLevel Order for depth level (default asc).
 	 * @throws \Bitrix\Main\ArgumentOutOfRangeException
 	 * @return BaseObject[]
@@ -893,35 +790,11 @@ class Folder extends BaseObject
 		{
 			$parameters['filter']['DELETED_TYPE'] = ObjectTable::DELETED_TYPE_NONE;
 		}
-
-		$useSubtreeCheckByExists = $this->useSubtreeCheckByExists($parameters);
-		$parameters['subtree_check'] = $useSubtreeCheckByExists
-			? ObjectTable::SUBTREE_CHECK_EXISTS
-			: ObjectTable::SUBTREE_CHECK_JOIN
-		;
-
-		if ($useSubtreeCheckByExists)
-		{
-			// storage of a descendant always matches the storage of its container, so the condition
-			// narrows candidates by an index on the object table before the subtree is checked
-			if (!static::hasNarrowingConditionOnField($parameters['filter'], 'STORAGE_ID'))
-			{
-				$parameters['filter']['=STORAGE_ID'] = $this->storageId;
-			}
-
-			// the cheap subtree condition is written ahead of the expensive rights check below: the
-			// database promises no order of evaluation, but the plans seen here keep the one written
-			$parameters = ObjectTable::addSubtreeCheckByExists($parameters, (int)$this->id);
-		}
-		else
-		{
-			$parameters['select']['DEPTH_LEVEL'] = 'PATH_CHILD.DEPTH_LEVEL';
-		}
-
+		$parameters['select']['DEPTH_LEVEL'] = 'PATH_CHILD.DEPTH_LEVEL';
 		$parameters = Driver::getInstance()->getRightsManager()->addRightsCheck($securityContext, $parameters, array('ID', 'CREATED_BY'));
 
 		$data = FolderTable::getDescendants($this->id, static::prepareGetListParameters($parameters))->fetchAll();
-		if(!$useSubtreeCheckByExists && $orderDepthLevel !== null)
+		if($orderDepthLevel !== null)
 		{
 			Collection::sortByColumn($data, array('DEPTH_LEVEL' => $orderDepthLevel));
 		}
@@ -934,52 +807,6 @@ class Folder extends BaseObject
 		unset($item);
 
 		return $modelData;
-	}
-
-	/**
-	 * The mode is requested by the caller and may be switched off portal wide: it relies on an object
-	 * keeping the storage of its container, and the option is the way back to the join if it does not.
-	 */
-	private function useSubtreeCheckByExists(array $parameters): bool
-	{
-		return
-			($parameters['subtree_check'] ?? null) === ObjectTable::SUBTREE_CHECK_EXISTS
-			&& Configuration::isEnabledSubtreeCheckByExists()
-		;
-	}
-
-	/**
-	 * Tells whether the filter already holds the field to a value or a set of them.
-	 *
-	 * Such a condition of the caller is left alone: a second one beside it either says the same thing twice
-	 * or contradicts it. An operation holding the field to nothing ("!=", ">", "%=") is not that condition
-	 * and gets a condition of the mode next to it, so the index the mode counts on stays in the plan.
-	 *
-	 * The key is read by the parser the ORM itself reads it with, so the set of operations understood here
-	 * is the one understood there. Keys of the top level are the whole question: a condition of a nested
-	 * block belongs to a key of its own and is never the one overwritten by an assignment to the top level.
-	 */
-	private static function hasNarrowingConditionOnField(array $filter, string $field): bool
-	{
-		$sqlWhere = new \CSQLWhere();
-		foreach (array_keys($filter) as $key)
-		{
-			if (!is_string($key))
-			{
-				continue;
-			}
-
-			$condition = $sqlWhere->makeOperation($key);
-			if (
-				$condition['FIELD'] === $field
-				&& in_array($condition['OPERATION'], self::NARROWING_OPERATIONS, true)
-			)
-			{
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	/**
@@ -1130,14 +957,6 @@ class Folder extends BaseObject
 
 		$this->errorCollection->clear();
 
-		$restrictedFolder = $this->findDeletionRestrictedFolderInTree($this->normalizeDeletedBy($deletedBy));
-		if ($restrictedFolder !== null)
-		{
-			$this->addDeletionRestrictedError($restrictedFolder);
-
-			return false;
-		}
-
 		$driver = Driver::getInstance();
 		$driver->getSubscriberManager()->preloadSharingsForSubtree($this);
 
@@ -1182,16 +1001,6 @@ class Folder extends BaseObject
 			{
 				$success = $object->markDeletedInternal($deletedBy, ObjectTable::DELETED_TYPE_CHILD);
 			}
-
-			if (!$success)
-			{
-				if ($object !== $this)
-				{
-					$this->errorCollection->add($object->getErrors());
-				}
-
-				break;
-			}
 		}
 
 		$driver->getDeletedLogManager()->finalize();
@@ -1202,13 +1011,6 @@ class Folder extends BaseObject
 
 	protected function markDeletedNonRecursiveInternal($deletedBy, $deletedType = ObjectTable::DELETED_TYPE_ROOT)
 	{
-		if ($this->isDeletionRestricted($this->normalizeDeletedBy($deletedBy)))
-		{
-			$this->addDeletionRestrictedError($this);
-
-			return false;
-		}
-
 		$alreadyDeleted = $this->isDeleted();
 		$success = parent::markDeletedInternal($deletedBy, $deletedType);
 		if ($success && !$alreadyDeleted)
@@ -1290,25 +1092,13 @@ class Folder extends BaseObject
 	/**
 	 * Deletes folder and all descendants objects.
 	 * @param int $deletedBy Id of user (or SystemUser::SYSTEM_USER_ID).
-	 * @param bool $bypassDeletionRestriction Skip deletion restriction check (e.g. on owner teardown). $deletedBy is kept intact in events.
 	 * @throws \Bitrix\Main\ArgumentException
 	 * @throws \Bitrix\Main\ArgumentNullException
 	 * @return bool
 	 */
-	public function deleteTree($deletedBy, bool $bypassDeletionRestriction = false)
+	public function deleteTree($deletedBy)
 	{
 		$this->errorCollection->clear();
-
-		if (!$bypassDeletionRestriction)
-		{
-			$restrictedFolder = $this->findDeletionRestrictedFolderInTree($this->normalizeDeletedBy($deletedBy));
-			if ($restrictedFolder !== null)
-			{
-				$this->addDeletionRestrictedError($restrictedFolder);
-
-				return false;
-			}
-		}
 
 		$parameters = array(
 			'select' => array(
@@ -1339,37 +1129,20 @@ class Folder extends BaseObject
 			if($object instanceof Folder)
 			{
 				/** @see \Bitrix\Disk\Folder::deleteNonRecursive */
-				$success = $object->deleteNonRecursive($deletedBy, $bypassDeletionRestriction);
+				$success = $object->deleteNonRecursive($deletedBy);
 			}
 			elseif($object instanceof File)
 			{
 				/** @see \Bitrix\Disk\File::delete */
 				$success = $object->delete($deletedBy);
 			}
-
-			if (!$success)
-			{
-				if ($object !== $this)
-				{
-					$this->errorCollection->add($object->getErrors());
-				}
-
-				break;
-			}
 		}
 
 		return $success;
 	}
 
-	protected function deleteNonRecursive($deletedBy, bool $bypassDeletionRestriction = false)
+	protected function deleteNonRecursive($deletedBy)
 	{
-		if (!$bypassDeletionRestriction && $this->isDeletionRestricted($this->normalizeDeletedBy($deletedBy)))
-		{
-			$this->addDeletionRestrictedError($this);
-
-			return false;
-		}
-
 		foreach($this->getSharingsAsReal() as $sharing)
 		{
 			$sharing->delete($deletedBy);
@@ -1409,7 +1182,7 @@ class Folder extends BaseObject
 			//todo potential - very hard operation.
 			foreach(Folder::getModelList(array('filter' => array('REAL_OBJECT_ID' => $this->id))) as $link)
 			{
-				$link->deleteTree($deletedBy, $bypassDeletionRestriction);
+				$link->deleteTree($deletedBy);
 			}
 		}
 
@@ -1417,83 +1190,6 @@ class Folder extends BaseObject
 		$event->send();
 
 		return true;
-	}
-
-	private function findDeletionRestrictedFolderInTree(?int $deletedBy): ?self
-	{
-		$restrictionFilters = self::getDeletionRestriction()->getRestrictedFolderFilters($deletedBy);
-
-		if (empty($restrictionFilters))
-		{
-			return null;
-		}
-
-		$filter = [
-			'PATH_CHILD.PARENT_ID' => $this->id,
-		];
-		if (count($restrictionFilters) === 1)
-		{
-			$filter = array_merge($filter, $restrictionFilters[0]);
-		}
-		else
-		{
-			$filter[] = array_merge(
-				['LOGIC' => 'OR'],
-				$restrictionFilters,
-			);
-		}
-
-		$parameters = [
-			'select' => [
-				'*',
-				'DEPTH_LEVEL' => 'PATH_CHILD.DEPTH_LEVEL',
-			],
-			'filter' => $filter,
-			'order' => ['DEPTH_LEVEL' => 'DESC'],
-			'limit' => 1,
-		];
-
-		$objectRow = FolderTable::getList(static::prepareGetListParameters($parameters))->fetch();
-
-		return $objectRow ? self::buildFromArray($objectRow) : null;
-	}
-
-	private function isDeletionRestricted(?int $deletedBy): bool
-	{
-		return self::getDeletionRestriction()->isRestricted($this, $deletedBy);
-	}
-
-	private function normalizeDeletedBy($deletedBy): ?int
-	{
-		if (!is_numeric($deletedBy))
-		{
-			return null;
-		}
-
-		return (int)$deletedBy;
-	}
-
-	private function addDeletionRestrictedError(self $folder): void
-	{
-		$this->errorCollection[] = new Error(
-			Loc::getMessage(
-				'DISK_FOLDER_MODEL_ERROR_COULD_NOT_DELETE_WITH_CODE',
-				[
-					'#CODE#' => $folder->getCode(),
-				],
-			),
-			self::ERROR_COULD_NOT_DELETE_WITH_CODE,
-		);
-	}
-
-	private static function getDeletionRestriction(): DeletionRestriction
-	{
-		if (self::$deletionRestriction === null)
-		{
-			self::$deletionRestriction = new DeletionRestriction();
-		}
-
-		return self::$deletionRestriction;
 	}
 
 	/**
@@ -1565,7 +1261,6 @@ final class SpecificFolder
 	const CODE_FOR_IMPORT_GDRIVE   = 'FOR_GDRIVE_FILES';
 	const CODE_FOR_IMPORT_BOX      = 'FOR_BOX_FILES';
 	const CODE_FOR_IMPORT_YANDEX   = 'FOR_YANDEXDISK_FILES';
-	const CODE_FOR_MAIL_ATTACHMENTS   = 'FOR_MAIL_ATTACHMENTS';
 
 	/**
 	 * Gets name for specific folder by code. If code is invalid, then return null.
@@ -1580,23 +1275,6 @@ final class SpecificFolder
 			return null;
 		}
 		return Loc::getMessage("DISK_FOLDER_SPECIFIC_{$code}_NAME");
-	}
-
-	public static function isSpecificFolder(Folder $folder, ?array $codes = null): bool
-	{
-		return self::isSpecificFolderCode($folder->getCode(), $codes);
-	}
-
-	public static function isSpecificFolderCode($code, ?array $codes = null): bool
-	{
-		if (!is_string($code))
-		{
-			return false;
-		}
-
-		$codes ??= self::getCodes();
-
-		return isset($codes[$code]) || in_array($code, $codes, true);
 	}
 
 	/**
@@ -1667,7 +1345,7 @@ final class SpecificFolder
 			static::CODE_FOR_IMPORT_GDRIVE === $code;
 	}
 
-	protected static function getCodes(): array
+	protected static function getCodes()
 	{
 		static $codes = null;
 		if($codes !== null)

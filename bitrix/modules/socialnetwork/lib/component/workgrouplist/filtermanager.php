@@ -631,12 +631,15 @@ class FilterManager
 	{
 		$result = [];
 
-		$value = \Bitrix\Socialnetwork\Item\Workgroup::prepareSearchIndexQuery($value);
+		$value = trim($value);
 
-		if (
-			$value !== ''
-			&& Search\Content::canUseFulltextSearch($value, Search\Content::TYPE_MIXED)
-		)
+		$value = (
+			Search\Content::isIntegerToken($value)
+				? Search\Content::prepareIntegerToken($value)
+				: Search\Content::prepareStringToken($value)
+		);
+
+		if (Search\Content::canUseFulltextSearch($value, Search\Content::TYPE_MIXED))
 		{
 			$result['*SEARCH_INDEX'] = $value;
 		}

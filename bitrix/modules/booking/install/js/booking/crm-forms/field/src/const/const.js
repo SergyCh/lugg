@@ -1,7 +1,9 @@
-import { type Resource } from '../types';
+import type { Resource } from '../types';
+
+export const ALL_RESOURCES_ID = -1;
 
 export const AllResource: Resource = {
-	id: -1,
+	id: ALL_RESOURCES_ID,
 	name: '',
 	typeName: '',
 	slotRanges: [],

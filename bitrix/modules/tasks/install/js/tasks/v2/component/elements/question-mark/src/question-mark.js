@@ -1,4 +1,3 @@
-import { defineComponent } from 'ui.vue3';
 import { hint, type HintParams } from 'ui.vue3.directives.hint';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.outline';
@@ -7,7 +6,8 @@ import { tooltip } from 'tasks.v2.component.elements.hint';
 
 import './question-mark.css';
 
-export const QuestionMark = defineComponent({
+// @vue/component
+export const QuestionMark = {
 	name: 'UiQuestionMark',
 	components: {
 		BIcon,
@@ -52,13 +52,6 @@ export const QuestionMark = defineComponent({
 		},
 	},
 	template: `
-		<BIcon
-			v-hint="tooltip"
-			class="b24-question-mark"
-			:name="Outline.QUESTION"
-			:size
-			:role="hintText ? 'img' : null"
-			:aria-label="hintText || null"
-		/>
+		<BIcon v-hint="tooltip" class="b24-question-mark" :name="Outline.QUESTION" :size/>
 	`,
-});
+};

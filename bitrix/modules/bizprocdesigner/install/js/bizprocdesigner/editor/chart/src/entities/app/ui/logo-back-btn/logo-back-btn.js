@@ -1,7 +1,7 @@
 import { Button as UiButton, AirButtonStyle } from 'ui.vue3.components.button';
 import { Outline } from 'ui.icon-set.api.core';
 
-import { TEMPLATE_LIST_URL } from '../../../../shared/utils/url';
+const DEFAULT_BACK_URL = '/bizproc/templateprocesses/';
 
 // @vue/component
 export const LogoBackBtn = {
@@ -12,7 +12,7 @@ export const LogoBackBtn = {
 	props: {
 		backUrl: {
 			type: String,
-			default: TEMPLATE_LIST_URL,
+			default: DEFAULT_BACK_URL,
 		},
 	},
 	setup(): Object

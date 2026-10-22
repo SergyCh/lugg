@@ -21,7 +21,6 @@ use Bitrix\Crm\Integrity\DuplicateIndexMismatch;
 use Bitrix\Crm\Integrity\DuplicateManager;
 use Bitrix\Crm\Integrity\DuplicateRequisiteCriterion;
 use Bitrix\Crm\Item;
-use Bitrix\Crm\Model\FieldRepository;
 use Bitrix\Crm\Model\LastCommunicationTable;
 use Bitrix\Crm\Security\QueryBuilder\OptionsBuilder;
 use Bitrix\Crm\Service\Container;
@@ -69,13 +68,20 @@ class CAllCrmCompany
 
 	/**
 	 * Returns true if this class should invoke Service\Operation instead old API.
+	 * For a start it will return false by default. Please use this period to test your customization on compatibility with new API.
+	 * Later it will return true by default.
+	 * In several months this class will be declared as deprecated and old code will be deleted completely.
 	 *
-	 * @deprecated New API is always used; kept as a compatibility shim for portal customizations.
 	 * @return bool
 	 */
 	public function isUseOperation(): bool
 	{
-		return true;
+		return static::isFactoryEnabled();
+	}
+
+	private static function isFactoryEnabled(): bool
+	{
+		return Crm\Settings\CompanySettings::getCurrent()->isFactoryEnabled();
 	}
 
 	private function getCompatibilityAdapter(): Crm\Entity\Compatibility\Adapter
@@ -588,8 +594,7 @@ class CAllCrmCompany
 			array('CCrmCompany', 'BuildPermSql'),
 			array('CCrmCompany', '__AfterPrepareSql')
 		);
-
-		return self::applyQueryResultDecorator($lb->Prepare($arOrder, $arFilter, $arGroupBy, $arNavStartParams, $arSelectFields, $arOptions));
+		return $lb->Prepare($arOrder, $arFilter, $arGroupBy, $arNavStartParams, $arSelectFields, $arOptions);
 	}
 
 	public static function CreateListBuilder(array $arFieldOptions = null)
@@ -1118,8 +1123,7 @@ class CAllCrmCompany
 
 		$obRes = $DB->Query($sSql);
 		$obRes->SetUserFields($USER_FIELD_MANAGER->GetUserFields(self::$sUFEntityID));
-
-		return self::applyQueryResultDecorator($obRes);
+		return $obRes;
 	}
 
 	public static function GetByID($ID, $bCheckPerms = true)
@@ -1274,7 +1278,7 @@ class CAllCrmCompany
 			$arFields['IS_MY_COMPANY'] = 'N';
 		}
 
-		if ($arFields['IS_MY_COMPANY'] !== 'Y')
+		if ($this->isUseOperation() && ($arFields['IS_MY_COMPANY'] !== 'Y'))
 		{
 			return $this->getCompatibilityAdapter()->performAdd($arFields, $options);
 		}
@@ -1728,15 +1732,10 @@ class CAllCrmCompany
 		];
 	}
 
-	/**
-	 * @deprecated
-	 *
-	 * Method will be removed soon
-	 */
 	static public function BuildEntityAttr($userID, $arAttr = array())
 	{
 		$userID = (int)$userID;
-		$arResult = [];
+		$arResult = array("U{$userID}");
 		if(isset($arAttr['OPENED']) && $arAttr['OPENED'] == 'Y')
 		{
 			$arResult[] = 'O';
@@ -1747,13 +1746,13 @@ class CAllCrmCompany
 			$arResult[] = CCrmPerms::ATTR_READ_ALL;
 		}
 
-		$userBasedEntityAttributes = Bitrix\Crm\Service\Container::getInstance()
+		$arUserAttr = Bitrix\Crm\Service\Container::getInstance()
 			->getUserPermissions($userID)
 			->getAttributesProvider()
 			->getEntityAttributes()
 		;
 
-		return array_merge($arResult, $userBasedEntityAttributes);
+		return array_merge($arResult, $arUserAttr['INTRANET']);
 	}
 
 	public function Update($ID, array &$arFields, $bCompare = true, $bUpdateSearch = true, $arOptions = array())
@@ -1803,7 +1802,7 @@ class CAllCrmCompany
 			$isMyCompany = false;
 		}
 
-		if (!$isMyCompany)
+		if ($this->isUseOperation() && !$isMyCompany)
 		{
 			return $this->getCompatibilityAdapter()->performUpdate($ID, $arFields, $arOptions);
 		}
@@ -2542,7 +2541,7 @@ class CAllCrmCompany
 		}
 
 		$isMyCompanyFlag = $arFields['IS_MY_COMPANY'] ?? 'N';
-		if ($isMyCompanyFlag !== 'Y')
+		if ($this->isUseOperation() && ($isMyCompanyFlag !== 'Y'))
 		{
 			return $this->getCompatibilityAdapter()->performDelete($ID, $arOptions);
 		}
@@ -3631,39 +3630,5 @@ class CAllCrmCompany
 	public function getLastError(): string
 	{
 		return (string)$this->LAST_ERROR;
-	}
-
-	private static function applyQueryResultDecorator(mixed $result)
-	{
-		if (!$result instanceof \CDBResult)
-		{
-			return $result;
-		}
-
-		return new class($result) extends \CDBResult
-		{
-			protected function AfterFetch(&$res)
-			{
-				parent::AfterFetch($res);
-
-				$moneyFields = [
-					'REVENUE' => 'CURRENCY_ID',
-				];
-
-				foreach ($moneyFields as $fieldName => $currencyFieldName)
-				{
-					if (!isset($res[$fieldName]) || $res[$fieldName] === '')
-					{
-						continue;
-					}
-
-					$res[$fieldName] = FieldRepository::getMoneyFieldScaleFetchModifier(
-						$res[$fieldName],
-						$res,
-						$currencyFieldName
-					);
-				}
-			}
-		};
 	}
 }

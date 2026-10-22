@@ -1,25 +1,13 @@
 import { FeaturePromoter } from 'ui.info-helper';
 import { EventEmitter } from 'main.core.events';
 
-import {
-	Layout,
-	SliderCode,
-	NavigationMenuItem,
-	Path,
-	GetParameter,
-	EventType,
-	type LayoutType,
-	type NavigationMenuItemType,
-} from 'im.v2.const';
+import { Layout, SliderCode, NavigationMenuItem, Path, GetParameter, EventType } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
-import { FolderManager } from 'im.v2.lib.folder';
 import { LayoutManager } from 'im.v2.lib.layout';
 import { PhoneManager } from 'im.v2.lib.phone';
 import { Utils } from 'im.v2.lib.utils';
 import { MarketManager } from 'im.v2.lib.market';
-
-import { getNavigationItemId } from './functions/navigation-item';
 
 export type NavigationMenuItemParams = {
 	id: string,
@@ -34,7 +22,6 @@ type LayoutParams = {
 };
 
 const customClickHandler = {
-	[NavigationMenuItem.messenger]: onMessengerClick,
 	[NavigationMenuItem.copilot]: onCopilotClick,
 	[NavigationMenuItem.call]: onCallClick,
 	[NavigationMenuItem.timemanager]: onTimeManagerClick,
@@ -67,23 +54,7 @@ export const NavigationManager = {
 
 		return isMarketMenuItem && Boolean(entityId);
 	},
-	getNavigationItemId(layoutName: LayoutType): NavigationMenuItemType | ''
-	{
-		return getNavigationItemId(layoutName);
-	},
 };
-
-function onMessengerClick(): void
-{
-	// The item has no screen of its own: it opens the same folder the messenger starts with.
-	const initialLayout = FolderManager.getInitialLayout() ?? { name: Layout.chat };
-
-	// changeLayout() is bypassed on purpose: it forwards entityId only and would drop the
-	// starting folder kept in params.
-	EventEmitter.emit(EventType.recent.closeNestedList);
-
-	void LayoutManager.getInstance().setLayout(initialLayout);
-}
 
 function onCopilotClick(payload: NavigationMenuItemParams)
 {
@@ -233,7 +204,7 @@ function changeLayout({ layoutName, layoutEntityId }: LayoutParams)
 		entityId = lastOpenedElement;
 	}
 
-	EventEmitter.emit(EventType.recent.closeNestedList);
+	EventEmitter.emit(EventType.recent.closeListSlider);
 
 	void layoutManager.setLayout({ name: layoutName, entityId });
 }

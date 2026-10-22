@@ -121,9 +121,14 @@ class UserDataProvider extends EntityDataProvider
 
 		if ($result === null)
 		{
-			$result = !ModuleManager::isModuleInstalled('extranet')
-				|| Option::get('extranet', 'extranet_site', '') === ''
-				|| !self::extranetSite();
+			$result = (
+				$USER->canDoOperation('edit_all_users')
+				&& (
+					!ModuleManager::isModuleInstalled('extranet')
+					|| Option::get("extranet", "extranet_site", "") === ""
+					|| !self::extranetSite()
+				)
+			);
 		}
 
 		return $result;

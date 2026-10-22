@@ -2,23 +2,26 @@
 
 return [
 	'components' => [
-		'tasks:tasks.dashboard', // @keep
-		'tasks:tasks.task.view-new', // @keep
+		'tasks:tasks.dashboard',
+		'tasks:tasks.task.view-new',
 	],
 	'extensions' => [
 		'layout/ui/info-helper',
 		'loc',
-		'notify',
+		'notify-manager',
 		'require-lazy',
 		'rest/run-action-executor',
 		'settings/disabled-tools',
 		'statemanager/redux/store',
 		'tariff-plan-restriction',
+		'tasks:enum',
 		'toast',
 		'tokens',
 		'type',
-		'utils/guid',
-		'tasks:enum',
+		'ui-system/blocks/icon',
+
+		'tasks:layout/action-menu/actions',
 		'tasks:statemanager/redux/slices/tasks',
+		'notify',
 	],
 ];

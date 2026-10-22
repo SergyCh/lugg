@@ -1,5 +1,5 @@
 import { Loc, Text, Validation } from 'main.core';
-import 'ui.notification';
+import { UI } from 'ui.notification';
 import { mapState, mapActions } from 'ui.vue3.pinia';
 import { Dialog, type Item } from 'ui.entity-selector';
 import { Set as IconSet, Outline, BIcon } from 'ui.icon-set.api.vue';
@@ -8,22 +8,16 @@ import { BMenu, type MenuOptions } from 'ui.vue3.components.menu';
 import { SaveButton, CancelButton } from 'ui.buttons';
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
 import { sendData as analyticsSendData } from 'ui.analytics';
-
 import { Api } from '../../../../api';
 import { useWizardStore } from '../../../../store/wizard.js';
 import { LocalizationMixin } from '../../../../mixins/localization-mixin';
 import { EmployeeListTable } from './employee-list-table';
-import { type Employee } from '../../../../store/type';
+import type { Employee } from '../../../../store/type';
 import './select-employees.css';
 
 const LIMIT_BLOCKED_USERS = 3;
 const MAX_USERS_PER_LIMIT_REQUEST = 500;
 const LIMIT_CHECK_NOTIFICATION_ID = 'mail_massconnect__limit_check_progress';
-
-function getNotificationCenter()
-{
-	return globalThis.BX?.UI?.Notification?.Center ?? null;
-}
 
 // @vue/component
 export const SelectEmployees = {
@@ -241,29 +235,7 @@ export const SelectEmployees = {
 				context: 'MAIL_MASSCONNECT_EMPLOYEES',
 				entities: [
 					{
-						id: 'user',
-						dynamicLoad: true,
-						dynamicSearch: true,
-						substituteEntityId: 'mail-massconnect-user',
-						options: {
-							activeUsers: true,
-							intranetUsersOnly: true,
-							extranetUsersOnly: false,
-							emailUsers: false,
-							emailUsersOnly: false,
-							myEmailUsers: false,
-							networkUsers: false,
-							networkUsersOnly: false,
-							collabers: false,
-							showInvitationFooter: false,
-							inviteEmployeeLink: false,
-							inviteExtranetLink: false,
-							inviteGuestLink: false,
-						},
-					},
-					{
 						id: 'structure-node',
-						dynamicSearch: true,
 						options: {
 							selectMode: 'usersAndDepartments',
 							forSearch: true,
@@ -347,7 +319,7 @@ export const SelectEmployees = {
 			}
 			catch
 			{
-				getNotificationCenter()?.notify({
+				UI.Notification.Center.notify({
 					content: this.loc('MAIL_MASSCONNECT_FORM_SELECT_EMPLOYEE_CARD_SELECTOR_ADD_ERROR'),
 				});
 
@@ -487,7 +459,7 @@ export const SelectEmployees = {
 		},
 		showLimitCheckProgress(processedCount: number, totalCount: number, isFinal: boolean = false): void
 		{
-			getNotificationCenter()?.notify({
+			UI.Notification.Center.notify({
 				id: LIMIT_CHECK_NOTIFICATION_ID,
 				content: this.loc('MAIL_MASSCONNECT_FORM_LIMIT_CHECK_PROGRESS', {
 					'#PROCESSED#': String(processedCount),
@@ -501,7 +473,7 @@ export const SelectEmployees = {
 		},
 		hideLimitCheckProgress(): void
 		{
-			const balloon = getNotificationCenter()?.getBalloonById(LIMIT_CHECK_NOTIFICATION_ID);
+			const balloon = UI.Notification.Center.getBalloonById(LIMIT_CHECK_NOTIFICATION_ID);
 			if (balloon)
 			{
 				balloon.close();

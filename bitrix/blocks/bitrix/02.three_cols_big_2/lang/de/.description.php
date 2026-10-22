@@ -1,5 +1,5 @@
 <?php
-$MESS["LANDING_BLOCK_2_THREE_COLS_2_CARDS_LANDINGBLOCKCARD_LEFT"] = "Linke Spalte: Seite";
+$MESS["LANDING_BLOCK_2_THREE_COLS_2_CARDS_LANDINGBLOCKCARD_LEFT"] = "Zentralspalte: Seite";
 $MESS["LANDING_BLOCK_2_THREE_COLS_2_CARDS_LANDINGBLOCKCARD_RIGHT"] = "Rechte Spalte: Seite";
 $MESS["LANDING_BLOCK_2_THREE_COLS_2_DESCRIPTION"] = "Drei Spalten; Karussells links und rechts; Text mit einer Überschrift zentriert.";
 $MESS["LANDING_BLOCK_2_THREE_COLS_2_NAME"] = "Drei Spalten: wendende Bilder mit Text auf beiden Seiten; Text auf einem Farbhintergrund zentriert.";

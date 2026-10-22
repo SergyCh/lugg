@@ -34,5 +34,5 @@ $MESS["TASKS_FILTER_RESPONSIBLE_F"] = "Ол жауапты";
 $MESS["TASKS_FILTER_RESPONSIBLE_M"] = "Ол жауапты";
 $MESS["TASKS_MODULE_NOT_FOUND"] = "Міндеттерді басқару модулі орнатылмаған.";
 $MESS["TASKS_SONET_MODULE_NOT_FOUND"] = "\"Әлеуметтік желі\"\ модулі орнатылмаған.";
-$MESS["TASKS_TITLE_MY_TEMPLATES"] = "Менің үлгілерім";
-$MESS["TASKS_TITLE_TEMPLATES"] = "Үлгілер";
+$MESS["TASKS_TITLE_MY_TEMPLATES"] = "Менің қалыптарым";
+$MESS["TASKS_TITLE_TEMPLATES"] = "Қалыптар";

@@ -6,10 +6,13 @@ import { RestMethod } from 'imopenlines.v2.const';
 
 export class MessageService
 {
-	addSession(dialogId: string, messageId: string | number): Promise
+	addSession(dialogId: string, messageId: string | number): Promise<void>
 	{
 		const queryParams = {
-			data: { dialogId, messageId },
+			data: {
+				dialogId,
+				messageId,
+			},
 		};
 
 		return runAction(RestMethod.linesV2MessageAddSession, queryParams)

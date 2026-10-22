@@ -21,13 +21,6 @@ return [
 				],
 			],
 			[
-				'id' => 'bizproc-start-workflow-template',
-				'options' => [
-					'dynamicLoad' => true,
-					'dynamicSearch' => true,
-				],
-			],
-			[
 				'id' => 'bizproc-script-template',
 				'options' => [
 					'dynamicLoad' => true,
@@ -66,8 +59,7 @@ return [
 				'id' => 'bizproc-storage',
 				'options' => [
 					'dynamicLoad' => true,
-					'dynamicSearch' => true,
-					'dynamicSearchMatchMode' => 'all',
+					'dynamicSearch' => false,
 				],
 			],
 		],

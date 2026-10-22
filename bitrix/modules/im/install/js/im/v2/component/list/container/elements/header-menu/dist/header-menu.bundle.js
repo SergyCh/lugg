@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, ui_iconSet_api_vue, im_v2_lib_menu, im_v2_const, im_v2_lib_unreadMode, im_v2_provider_service_chat, im_v2_application_core, im_v2_lib_analytics, main_core, ui_iconSet_api_core) {
+(function (exports, ui_iconSet_api_vue, im_v2_lib_menu, im_v2_const, im_v2_lib_unreadMode, im_v2_provider_service_chat, im_v2_application_core, im_v2_lib_analytics, main_core, ui_iconSet_api_core, im_v2_lib_feature) {
 	'use strict';
 
 	const MenuSectionCode = {
@@ -25,6 +25,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			};
 		}
 		getMenuItems() {
+			const isUnreadRecentModeAvailable = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.unreadRecentModeAvailable);
+			if (!isUnreadRecentModeAvailable) {
+				return [this.getReadAllItem()];
+			}
 			const firstGroupItems = [this.getDefaultModeItem(), this.getUnreadModeItem()];
 			const secondGroupItems = [this.getReadAllItem()];
 			return [...this.groupItems(firstGroupItems, MenuSectionCode.first), ...this.groupItems(secondGroupItems, MenuSectionCode.second)];
@@ -68,10 +72,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				onClick: () => this.onReadAllClick()
 			};
 		}
-		onSelectUnreadMode() {
-			this.emit(BaseRecentHeaderMenu.events.onToggleUnreadMode);
-		}
 		onReadAllClick() {
+			// you should implement this method for child class
+		}
+		onSelectUnreadMode() {
 			// you should implement this method for child class
 		}
 		getUnreadCounter() {
@@ -86,7 +90,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		}
 		onReadAllClick() {
 			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onReadAllChats();
-			im_v2_lib_unreadMode.UnreadModeManager.removeClosedChats(im_v2_const.RecentType.default);
+			im_v2_lib_unreadMode.UnreadModeManager.clearClosedChats(im_v2_const.RecentType.default);
 			new im_v2_provider_service_chat.ChatService().readAll();
 		}
 		getUnreadCounter() {
@@ -101,104 +105,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		}
 		onReadAllClick() {
 			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onReadAllTaskChats();
-			if (this.context.parentChatId > 0) {
-				new im_v2_provider_service_chat.ChatService().readAllByRecentType(im_v2_const.RecentType.taskComments, this.context.parentChatId);
-				return;
-			}
-			new im_v2_provider_service_chat.ChatService().readAllByRecentType(im_v2_const.RecentType.taskComments, im_v2_const.ParentChatScope.all);
+			im_v2_lib_unreadMode.UnreadModeManager.clearClosedChats(im_v2_const.RecentType.taskComments);
+			new im_v2_provider_service_chat.ChatService().readAllByType(im_v2_const.ChatType.taskComments);
 		}
 		getUnreadCounter() {
-			const parentChatId = this.context.parentChatId;
-			if (parentChatId > 0) {
-				return im_v2_application_core.Core.getStore().getters['counters/getChildrenTotalCounter'](parentChatId, im_v2_const.RecentType.taskComments);
-			}
 			return im_v2_application_core.Core.getStore().getters['counters/getTotalTaskCounter'];
-		}
-	}
-
-	class CollabHeaderMenu extends BaseRecentHeaderMenu {
-		onSelectUnreadMode() {
-			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onOpenProjectTabUnreadMode();
-			this.emit(BaseRecentHeaderMenu.events.onToggleUnreadMode);
-		}
-		onReadAllClick() {
-			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onReadAllProjectTabChats();
-			new im_v2_provider_service_chat.ChatService().readAllByRecentType(im_v2_const.RecentType.collab, im_v2_const.ParentChatScope.topLevel);
-		}
-		getUnreadCounter() {
-			return im_v2_application_core.Core.getStore().getters['counters/getTotalCollabCounter'];
-		}
-	}
-
-	class CollabDefaultHeaderMenu extends BaseRecentHeaderMenu {
-		onSelectUnreadMode() {
-			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onOpenProjectUnreadMode();
-			this.emit(BaseRecentHeaderMenu.events.onToggleUnreadMode);
-		}
-		onReadAllClick() {
-			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onReadAllProjectChats();
-			new im_v2_provider_service_chat.ChatService().readAllByRecentType(im_v2_const.RecentType.collabDefault, this.context.parentChatId);
-			this.#readParentChat();
-		}
-		getUnreadCounter() {
-			const childrenCounter = im_v2_application_core.Core.getStore().getters['counters/getChildrenTotalCounter'](this.context.parentChatId, im_v2_const.RecentType.collabDefault);
-			const parentCounter = im_v2_application_core.Core.getStore().getters['counters/getTotalCounterByIds']([this.context.parentChatId]);
-			return parentCounter + childrenCounter;
-		}
-		#readParentChat() {
-			const {
-				dialogId
-			} = im_v2_application_core.Core.getStore().getters['chats/getByChatId'](this.context.parentChatId);
-			new im_v2_provider_service_chat.ChatService().readDialog(dialogId);
-		}
-	}
-
-	class CollabChatHeaderMenu extends BaseRecentHeaderMenu {
-		onSelectUnreadMode() {
-			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onOpenProjectUnreadMode();
-			this.emit(BaseRecentHeaderMenu.events.onToggleUnreadMode);
-		}
-		onReadAllClick() {
-			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onReadAllProjectChats();
-			new im_v2_provider_service_chat.ChatService().readAllByRecentType(im_v2_const.RecentType.collabChat, this.context.parentChatId);
-		}
-		getUnreadCounter() {
-			return im_v2_application_core.Core.getStore().getters['counters/getChildrenTotalCounter'](this.context.parentChatId, im_v2_const.RecentType.collabChat);
-		}
-	}
-
-	class CollabCalendarHeaderMenu extends BaseRecentHeaderMenu {
-		onSelectUnreadMode() {
-			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onOpenProjectUnreadMode();
-			this.emit(BaseRecentHeaderMenu.events.onToggleUnreadMode);
-		}
-		onReadAllClick() {
-			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onReadAllProjectChats();
-			new im_v2_provider_service_chat.ChatService().readAllByRecentType(im_v2_const.RecentType.calendar, this.context.parentChatId);
-		}
-		getUnreadCounter() {
-			return im_v2_application_core.Core.getStore().getters['counters/getChildrenTotalCounter'](this.context.parentChatId, im_v2_const.RecentType.calendar);
-		}
-	}
-
-	class CollabCopilotHeaderMenu extends BaseRecentHeaderMenu {
-		onSelectUnreadMode() {
-			im_v2_lib_analytics.Analytics.getInstance().recentHeaderMenu.onOpenProjectUnreadMode();
-			this.emit(BaseRecentHeaderMenu.events.onToggleUnreadMode);
-		}
-		getUnreadCounter() {
-			return im_v2_application_core.Core.getStore().getters['counters/getChildrenTotalCounter'](this.context.parentChatId, im_v2_const.RecentType.copilot);
 		}
 	}
 
 	const MenuClass = {
 		[im_v2_const.RecentType.taskComments]: TaskHeaderMenu,
-		[im_v2_const.RecentType.collab]: CollabHeaderMenu,
-		[im_v2_const.RecentType.default]: RecentHeaderMenu,
-		[im_v2_const.RecentType.collabDefault]: CollabDefaultHeaderMenu,
-		[im_v2_const.RecentType.collabChat]: CollabChatHeaderMenu,
-		[im_v2_const.RecentType.calendar]: CollabCalendarHeaderMenu,
-		[im_v2_const.RecentType.copilot]: CollabCopilotHeaderMenu
+		[im_v2_const.RecentType.default]: RecentHeaderMenu
 	};
 
 	// @vue/component
@@ -215,10 +132,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			recentSection: {
 				type: String,
 				required: true
-			},
-			parentChatId: {
-				type: Number,
-				default: 0
 			}
 		},
 		emits: ['toggleUnreadMode'],
@@ -239,18 +152,13 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			this.contextMenuManager.destroy();
 		},
 		methods: {
-			loc(phraseCode) {
-				return this.$Bitrix.Loc.getMessage(phraseCode);
-			},
 			onToggleUnreadMode() {
 				this.$emit('toggleUnreadMode');
 			},
 			openMenu(event) {
-				const context = {
-					unreadMode: this.unreadMode,
-					parentChatId: this.parentChatId
-				};
-				this.contextMenuManager.openMenu(context, event.currentTarget);
+				this.contextMenuManager.openMenu({
+					unreadMode: this.unreadMode
+				}, event.currentTarget);
 				this.showMenu = true;
 			},
 			closeMenu() {
@@ -272,7 +180,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		<button
 			class="bx-im-list-container-header-menu__container"
 			:class="{'--active': unreadMode, '--menu-opened': showMenu }" 
-			:aria-label="loc('IM_LIST_CONTAINER_HEADER_MENU_FILTER_ARIA')"
 			:aria-pressed="unreadMode"
 			@click="onClick"
 		>
@@ -287,5 +194,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 
 	exports.HeaderMenu = HeaderMenu;
 
-})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.UI.IconSet, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX, BX.UI.IconSet);
+})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.UI.IconSet, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX, BX.UI.IconSet, BX.Messenger.v2.Lib);
 //# sourceMappingURL=header-menu.bundle.js.map

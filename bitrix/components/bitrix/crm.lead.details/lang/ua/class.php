@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["CRM_LEAD_COPY_PAGE_TITLE"] = "Копіювання ліда";
 $MESS["CRM_LEAD_CREATE_ON_BASIS"] = "Створити на підставі";
 $MESS["CRM_LEAD_CREATION_PAGE_TITLE"] = "Створення ліда";
@@ -19,6 +19,8 @@ $MESS["CRM_LEAD_FIELD_DATE_MODIFY"] = "Дата зміни";
 $MESS["CRM_LEAD_FIELD_HONORIFIC"] = "Звернення";
 $MESS["CRM_LEAD_FIELD_ID"] = "ID";
 $MESS["CRM_LEAD_FIELD_LAST_NAME"] = "Прізвище";
+$MESS["CRM_LEAD_FIELD_MOVED_BY_ID"] = "Хто змінив стадію";
+$MESS["CRM_LEAD_FIELD_MOVED_TIME"] = "Дата зміни етапу";
 $MESS["CRM_LEAD_FIELD_NAME"] = "Ім'я";
 $MESS["CRM_LEAD_FIELD_OBSERVERS"] = "Спостерігачі";
 $MESS["CRM_LEAD_FIELD_OPENED"] = "Доступний для всіх";
@@ -28,22 +30,18 @@ $MESS["CRM_LEAD_FIELD_PRODUCTS"] = "Товари";
 $MESS["CRM_LEAD_FIELD_SECOND_NAME"] = "По батькові";
 $MESS["CRM_LEAD_FIELD_SOURCE_DESCRIPTION"] = "Додатково про джерело";
 $MESS["CRM_LEAD_FIELD_SOURCE_ID"] = "Джерело";
-$MESS["CRM_LEAD_FIELD_STATUS_DESCRIPTION"] = "Додатково про статус";
-$MESS["CRM_LEAD_FIELD_STATUS_ID"] = "Статус";
+$MESS["CRM_LEAD_FIELD_STATUS_DESCRIPTION_MSGVER_1"] = "Додатково про стадію";
+$MESS["CRM_LEAD_FIELD_STATUS_ID_MSGVER_1"] = "Стадія";
 $MESS["CRM_LEAD_FIELD_TITLE"] = "Назва ліда";
 $MESS["CRM_LEAD_FIELD_UTM"] = "UTM-мітки";
 $MESS["CRM_LEAD_HONORIFIC_NOT_SELECTED"] = "Не обрано";
 $MESS["CRM_LEAD_NOT_FOUND"] = "Лід не знайдено.";
 $MESS["CRM_LEAD_RETURNING"] = "Повторний лід";
-$MESS["CRM_LEAD_SECTION_ADDITIONAL"] = "Додатково";
-$MESS["CRM_LEAD_SECTION_MAIN"] = "Про лід";
-$MESS["CRM_LEAD_SECTION_PRODUCTS"] = "Товари";
 $MESS["CRM_LEAD_TAB_AUTOMATION"] = "Роботи";
 $MESS["CRM_LEAD_TAB_BIZPROC"] = "Бізнес процеси";
 $MESS["CRM_LEAD_TAB_EVENT"] = "Історія";
 $MESS["CRM_LEAD_TAB_PRODUCTS"] = "Товари";
-$MESS["CRM_LEAD_TAB_QUOTE"] = "Пропозиції";
+$MESS["CRM_LEAD_TAB_QUOTE_MSGVER_1"] = "Пропозиції";
 $MESS["CRM_LEAD_TAB_TREE"] = "Зв'язки";
 $MESS["CRM_MODULE_NOT_INSTALLED"] = "Модуль CRM не встановлено.";
 $MESS["CRM_PERMISSION_DENIED"] = "Доступ заборонено";
-?>

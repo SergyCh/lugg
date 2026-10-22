@@ -2,9 +2,7 @@
 
 namespace Bitrix\BIConnector\Superset\Cache;
 
-use Bitrix\BIConnector\Dictionary;
-use Bitrix\BIConnector\DictionaryManager;
-use Bitrix\BIConnector\Integration\Superset\Integrator\IntegratorFactory;
+use Bitrix\BIConnector\Integration\Superset\Integrator\ProxyIntegrator;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Result;
 
@@ -33,12 +31,7 @@ final class CacheManager
 	{
 		$result = new Result();
 
-		DictionaryManager::invalidateCache(Dictionary::USER_DEPARTMENT);
-		DictionaryManager::invalidateCache(Dictionary::USER_DEPARTMENT_HEAD);
-		DictionaryManager::invalidateCache(Dictionary::USER_STRUCTURE_DEPARTMENT);
-		DictionaryManager::invalidateCache(Dictionary::DEPARTMENT_PARENT_AGGREGATION);
-
-		$integrator = IntegratorFactory::getInstance();
+		$integrator = ProxyIntegrator::getInstance();
 		$response = $integrator->clearCache();
 		if ($response->hasErrors())
 		{

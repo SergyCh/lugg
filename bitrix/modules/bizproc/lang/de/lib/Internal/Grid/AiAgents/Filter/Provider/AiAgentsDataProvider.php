@@ -1,3 +1,0 @@
-<?php
-$MESS["BIZPROC_AI_AGENTS_FILTER_AGENT_TEMPLATE"] = "Agent (Vorlage)";
-$MESS["BIZPROC_AI_AGENTS_FILTER_IS_ACTIVE"] = "Aktiver Agent";

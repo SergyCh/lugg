@@ -129,12 +129,10 @@ jn.define('layout/ui/search-bar/search-layout', (require, exports, module) => {
 		}
 
 		getSearchButton = () => {
-			const { badgeCode } = this.props;
-
 			return {
 				type: 'search',
 				id: 'search',
-				badgeCode,
+				badgeCode: 'tasks_search',
 				testId: 'search',
 				callback: this.show,
 				accent: this.hasChanges(),

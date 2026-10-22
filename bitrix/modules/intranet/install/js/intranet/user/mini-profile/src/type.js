@@ -1,12 +1,7 @@
 export type UserMiniProfileOptions = {
 	userId: number,
 	bindElement: HTMLElement,
-	direction?: ?string,
 };
-
-export const MiniProfileDirection = Object.freeze({
-	Viewport: 'viewport',
-});
 
 export type UserRoleCodeType =
 	'firstAdmin'
@@ -40,10 +35,9 @@ export type UserMiniProfileData = {
 	},
 	baseInfo: UserData & {
 		time: string,
-		status: UserStatusType | null,
-		utcOffset: number | null,
+		status: UserStatusType,
+		utcOffset: number,
 		role: UserRoleCodeType | null,
-		isSystemUser: boolean,
 		access: {
 			canChat: boolean,
 		},

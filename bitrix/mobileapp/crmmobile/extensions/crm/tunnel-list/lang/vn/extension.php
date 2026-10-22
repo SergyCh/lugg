@@ -1,0 +1,3 @@
+<?php
+$MESS["TUNNEL_LIST_ADD_BUTTON_TEXT"] = "Thêm ống";
+$MESS["TUNNEL_LIST_TITLE"] = "Ống";

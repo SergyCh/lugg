@@ -252,23 +252,12 @@ class tasks extends CModule
 			toMethod: 'handle',
 		);
 
-		// disk
-		$eventManager->registerEventHandler(
-			fromModuleId: 'disk',
-			eventType: 'onAfterDeleteAttachedObject',
-			toModuleId: 'tasks',
-			toClass: \Bitrix\Tasks\V2\Internal\EventDispatcher\EventDispatcher::class,
-			toMethod: 'dispatch',
-		);
-
 		$this->registerChatEvents();
 
 		$this->InstallTasks();
 		$this->registerImIntegration();
 
 		CModule::includeModule('tasks');
-
-		\Bitrix\Tasks\Internals\DataBase\CrmItemIndex::ensure();
 
 		(new \Bitrix\Tasks\Access\Install\AccessInstaller($DB))->install();
 		(new \Bitrix\Tasks\Access\Install\Migration($DB))->migrateTemplateRights();
@@ -580,10 +569,6 @@ class tasks extends CModule
 				'nextExec' => \Bitrix\Main\Type\DateTime::createFromTimestamp(time() + (86400 - (time() % 86400)))->toString(),  // without daylight saving time, leap years, etc.
 				'period' => 'Y',
 			],
-			[
-				'name' => '\Bitrix\Tasks\V2\Infrastructure\Agent\ClearOldViewedAbsence::execute();',
-				'interval' => 604800,
-			],
 		];
 		foreach ($agents as $agent)
 		{
@@ -831,29 +816,22 @@ class tasks extends CModule
 			'tasks',
 			'OnTaskAdd',
 			'tasks',
-			'\Bitrix\Tasks\Flow\Internal\Event\FlowEventListener',
-			'OnTaskAdd'
+			'\Bitrix\Tasks\Flow\Internal\FlowTaskTable',
+			'onTaskAdd'
 		);
 		$eventManager->unRegisterEventHandler(
 			'tasks',
 			'OnTaskUpdate',
 			'tasks',
-			'\Bitrix\Tasks\Flow\Internal\Event\FlowEventListener',
+			'\Bitrix\Tasks\Flow\Internal\FlowTaskTable',
 			'onTaskUpdate'
 		);
 		$eventManager->unRegisterEventHandler(
 			'tasks',
 			'OnTaskDelete',
 			'tasks',
-			'\Bitrix\Tasks\Flow\Internal\Event\FlowEventListener',
+			'\Bitrix\Tasks\Flow\Internal\FlowTaskTable',
 			'onTaskDelete'
-		);
-		$eventManager->unRegisterEventHandler(
-			'socialnetwork',
-			'OnBeforeSocNetGroupDelete',
-			'tasks',
-			'\Bitrix\Tasks\Flow\Internal\Event\FlowEventListener',
-			'OnBeforeSocNetGroupDelete'
 		);
 		$eventManager->unRegisterEventHandler(
 			'main',
@@ -916,15 +894,6 @@ class tasks extends CModule
 			toModuleId: 'tasks',
 			toClass: '\Bitrix\Tasks\V2\Internal\Integration\Intranet\EventHandler\OnInitSummaryProviders\CreateProvider',
 			toMethod: 'handle',
-		);
-
-		// disk
-		$eventManager->unRegisterEventHandler(
-			fromModuleId: 'disk',
-			eventType: 'onAfterDeleteAttachedObject',
-			toModuleId: 'tasks',
-			toClass: \Bitrix\Tasks\V2\Internal\EventDispatcher\EventDispatcher::class,
-			toMethod: 'dispatch',
 		);
 
 		$this->unRegisterChatEvents();
@@ -1403,10 +1372,10 @@ class tasks extends CModule
 			toMethod: 'dispatch',
 		);
 
-		/** @see Bitrix\Im\V2\Message\Event\AfterReadChatsByTypeBatchEvent */
+		/** @see Bitrix\Im\V2\Message\Event\AfterReadAllChatsByTypeEvent */
 		$eventManager->registerEventHandler(
 			fromModuleId: 'im',
-			eventType: 'OnAfterReadChatsByTypeBatchTasksTask',
+			eventType: 'OnAfterReadAllChatsByTypeTasksTask',
 			toModuleId: 'tasks',
 			toClass: \Bitrix\Tasks\V2\Internal\EventDispatcher\EventDispatcher::class,
 			toMethod: 'dispatch',
@@ -1480,10 +1449,10 @@ class tasks extends CModule
 			toMethod: 'dispatch',
 		);
 
-		/** @see Bitrix\Im\V2\Message\Event\AfterReadChatsByTypeBatchEvent */
+		/** @see Bitrix\Im\V2\Message\Event\AfterReadAllChatsByTypeEvent */
 		$eventManager->unRegisterEventHandler(
 			fromModuleId: 'im',
-			eventType: 'OnAfterReadChatsByTypeBatchTasksTask',
+			eventType: 'OnAfterReadAllChatsByTypeTasksTask',
 			toModuleId: 'tasks',
 			toClass: 'Bitrix\Tasks\V2\Internal\EventDispatcher\EventDispatcher',
 			toMethod: 'dispatch',

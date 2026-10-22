@@ -8,20 +8,17 @@ export const bookingStatesMixin = {
 	computed: {
 		...mapGetters({
 			isBookingCreatedFromEmbed: `${Model.Interface}/isBookingCreatedFromEmbed`,
-			selectedDateTs: `${Model.Interface}/selectedDateTs`,
-			fromHour: `${Model.Interface}/fromHour`,
-			toHour: `${Model.Interface}/toHour`,
 			editingBookingId: `${Model.Interface}/editingBookingId`,
 			isEditingBookingMode: `${Model.Interface}/isEditingBookingMode`,
+			offHoursExpanded: `${Model.Interface}/offHoursExpanded`,
+			fromHour: `${Model.Interface}/fromHour`,
+			toHour: `${Model.Interface}/toHour`,
+			selectedDateTs: `${Model.Interface}/selectedDateTs`,
 			getResourceById: `${Model.Resources}/getById`,
 			isDeletingResourceFilterMode: `${Model.Filter}/isDeletingResourceFilterMode`,
 			deletingResource: `${Model.Filter}/deletingResource`,
 			isMenuOpenedForBooking: `${Model.Interface}/isMenuOpenedForBooking`,
 		}),
-		offHoursExpanded(): boolean
-		{
-			return this.gridContext?.offHoursExpanded ?? this.$store.getters[`${Model.Interface}/offHoursExpanded`];
-		},
 		isReal(): boolean
 		{
 			return isRealId(this.bookingId);

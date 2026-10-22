@@ -2,9 +2,8 @@ import { type EventEmitter } from 'main.core.events';
 
 import { Messenger } from 'im.public';
 import { Core } from 'im.v2.application.core';
-import { HotkeyCombination, RecentType } from 'im.v2.const';
+import { RecentType } from 'im.v2.const';
 import 'im.v2.css.tokens';
-import 'im.v2.css.classes';
 import { RecentMenu } from 'im.v2.lib.menu';
 import { RecentManager } from 'im.v2.lib.recent';
 import { Utils } from 'im.v2.lib.utils';
@@ -67,7 +66,7 @@ export const RecentList = {
 		},
 		onRightClick(item, event)
 		{
-			if (Utils.key.isCombination(event, HotkeyCombination.list.skipContextMenu))
+			if (Utils.key.isCombination(event, 'Alt+Shift'))
 			{
 				return;
 			}

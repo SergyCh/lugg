@@ -172,7 +172,7 @@ class CSocNetGroup extends CAllSocNetGroup
 
 	public static function Update($ID, $arFields, $bAutoSubscribe = true, $bClearCommonTag = true, $bSync = true)
 	{
-		global $DB, $APPLICATION, $USER_FIELD_MANAGER;
+		global $DB, $APPLICATION, $CACHE_MANAGER, $USER_FIELD_MANAGER;
 
 		if (!CSocNetGroup::__ValidateID($ID))
 		{
@@ -188,19 +188,7 @@ class CSocNetGroup extends CAllSocNetGroup
 			return false;
 		}
 
-		$isTypeAffected =
-			isset($arFields['TYPE'])
-			|| isset($arFields['PROJECT'])
-			|| isset($arFields['SCRUM_MASTER_ID'])
-		;
-
-		$persistedFields = static::refreshPersistedTypeFields($ID);
-		$persistedType = (string)($persistedFields['TYPE'] ?? '');
-
-		if ($isTypeAffected)
-		{
-			$arFields['TYPE'] ??= static::getGroupTypeByFields($arFields, $persistedType)->value;
-		}
+		$arFields['TYPE'] ??= static::getGroupTypeByFields($arFields, $arGroupOld)->value;
 
 		$arFields1 = Util::getEqualityFields($arFields);
 
@@ -208,12 +196,6 @@ class CSocNetGroup extends CAllSocNetGroup
 		{
 			return false;
 		}
-
-		// Subscribers have never been handed an empty TYPE, so it is restored here from the stored row
-		// rather than from the cached snapshot, which may predate a concurrent conversion. The column is
-		// left out of the written set below, so the restored value cannot roll the stored type back
-		$restoredType = static::resolvePersistedType($persistedFields)->value;
-		$arFields['TYPE'] ??= $restoredType;
 
 		$arSiteID = [];
 
@@ -264,23 +246,10 @@ class CSocNetGroup extends CAllSocNetGroup
 
 		CFile::SaveForDB($arFields, "IMAGE_ID", "socialnetwork");
 
-		// The column is dropped only while it still carries the value restored above, so an
-		// OnBeforeSocNetGroupUpdate handler which put a different type there still gets its write
-		$fieldsToWrite = $arFields;
-		if (
-			!$isTypeAffected
-			&& ($fieldsToWrite['TYPE'] ?? null) === $restoredType
-		)
-		{
-			unset($fieldsToWrite['TYPE']);
-		}
-
-		$strUpdate = $DB->PrepareUpdate("b_sonet_group", $fieldsToWrite);
+		$strUpdate = $DB->PrepareUpdate("b_sonet_group", $arFields);
 		Util::processEqualityFieldsToUpdate($arFields1, $strUpdate);
 
-		$isRowUpdated = ($strUpdate <> '');
-
-		if ($isRowUpdated)
+		if ($strUpdate <> '')
 		{
 			$strSql =
 				"UPDATE b_sonet_group SET ".
@@ -290,18 +259,14 @@ class CSocNetGroup extends CAllSocNetGroup
 
 			if(!empty($arSiteID))
 			{
-				$connection = \Bitrix\Main\Application::getConnection();
-
 				$strSql = "DELETE FROM b_sonet_group_site WHERE GROUP_ID=".$ID;
 				$DB->Query($strSql);
 
-				$strSql = $connection->getSqlHelper()->getInsertIgnore(
-					"b_sonet_group_site",
-					"(GROUP_ID, SITE_ID)",
+				$strSql =
+					"INSERT INTO b_sonet_group_site(GROUP_ID, SITE_ID) ".
 					"SELECT ".$ID.", LID ".
 					"FROM b_lang ".
-					"WHERE LID IN (".$str_SiteID.") "
-				);
+					"WHERE LID IN (".$str_SiteID.") ";
 				$DB->Query($strSql);
 
 				$arLogID = array();
@@ -318,13 +283,12 @@ class CSocNetGroup extends CAllSocNetGroup
 				{
 					$DB->Query("DELETE FROM b_sonet_log_site WHERE LOG_ID = ".$arResult["ID"]."");
 
-					$DB->Query($connection->getSqlHelper()->getInsertIgnore(
-						"b_sonet_log_site",
-						"(LOG_ID, SITE_ID)",
-						"SELECT ".$arResult["ID"].", LID ".
-						"FROM b_lang ".
-						"WHERE LID IN (".$str_SiteID.")"
-					));
+					$DB->Query("
+						INSERT INTO b_sonet_log_site(LOG_ID, SITE_ID)
+						SELECT ".$arResult["ID"].", LID
+						FROM b_lang
+						WHERE LID IN (".$str_SiteID.")
+					");
 
 					$arLogID[] = $arResult["ID"];
 				}
@@ -381,176 +345,168 @@ class CSocNetGroup extends CAllSocNetGroup
 					));
 				}
 			}
-		}
 
-		// A row may hold no type at all, and it then drops out of every negative type filter that goes
-		// through ORM. The column is kept out of the written set above, so healing it takes a statement of
-		// its own, and the TYPE IS NULL condition is what keeps that safe: it cannot roll back a type
-		// stored meanwhile
-		$isTypeMaterialized = false;
+			$sonetGroupCache = self::getStaticCache();
+			unset($sonetGroupCache[$ID]);
+			self::setStaticCache($sonetGroupCache);
 
-		if ($persistedType === '')
-		{
-			$materializationResult = $DB->Query(
-				"UPDATE b_sonet_group SET TYPE = '".$DB->ForSql($restoredType)."' ".
-				"WHERE ID = ".$ID." AND TYPE IS NULL"
-			);
-
-			$isTypeMaterialized = ($materializationResult->AffectedRowsCount() > 0);
-		}
-
-		if ($isRowUpdated || $isTypeMaterialized)
-		{
-			self::clearGroupCache($ID, $bClearCommonTag);
-		}
-
-		$isUserFieldUpdated = (bool)$USER_FIELD_MANAGER->Update("SONET_GROUP", $ID, $arFields);
-
-		if (
-			!$isUserFieldUpdated
-			&& !$isRowUpdated
-			&& !$isTypeMaterialized
-		)
-		{
-			return false;
-		}
-
-		if (
-			!$isRowUpdated
-			&& !$isTypeMaterialized
-		)
-		{
-			// Nothing reached the group row, so dropping the caches only after the user fields have landed
-			// keeps a concurrent read from refilling the year-long getById() cache with the values being
-			// replaced
-			self::clearGroupCache($ID, $bClearCommonTag);
-		}
-
-		$events = GetModuleEvents("socialnetwork", "OnSocNetGroupUpdate");
-		while ($arEvent = $events->Fetch())
-		{
-			ExecuteModuleEventEx($arEvent, array($ID, &$arFields));
-		}
-
-		EventService\Service::addEvent(EventService\EventDictionary::EVENT_WORKGROUP_UPDATE, [
-			'GROUP_ID' => $ID,
-		]);
-
-		CSocNetGroup::SearchIndex($ID, false, $arGroupOld);
-
-		if (isset($arFields['KEYWORDS']))
-		{
-			$tagsList = explode(',', $arFields["KEYWORDS"]);
-			if (
-				!empty($tagsList)
-				&& is_array($tagsList)
-			)
+			if(defined("BX_COMP_MANAGED_CACHE"))
 			{
-				$tagsList = array_map(function($a) { return trim($a, ' '); }, $tagsList);
-				$tagsList = array_filter($tagsList, function($a) { return ($a <> ''); });
+				if ($bClearCommonTag)
+				{
+					$CACHE_MANAGER->ClearByTag("sonet_group");
+				}
+				$CACHE_MANAGER->ClearByTag("sonet_group_".$ID);
+				$CACHE_MANAGER->ClearByTag("sonet_user2group_G".$ID);
+				$CACHE_MANAGER->ClearByTag("sonet_user2group");
 			}
 
-			WorkgroupTagTable::set([
-				'groupId' => $ID,
-				'tags' => $tagsList
+			$USER_FIELD_MANAGER->Update("SONET_GROUP", $ID, $arFields);
+
+			$events = GetModuleEvents("socialnetwork", "OnSocNetGroupUpdate");
+			while ($arEvent = $events->Fetch())
+			{
+				ExecuteModuleEventEx($arEvent, array($ID, &$arFields));
+			}
+
+			EventService\Service::addEvent(EventService\EventDictionary::EVENT_WORKGROUP_UPDATE, [
+				'GROUP_ID' => $ID,
 			]);
-		}
 
-		Workgroup::setIndex(array(
-			'fields' => array_merge($arFields, array('ID' => $ID))
-		));
+			CSocNetGroup::SearchIndex($ID, false, $arGroupOld);
 
-		$arGroupNew = CSocNetGroup::GetByID($ID);
-		if (
-			$arGroupNew['OPENED'] === 'Y'
-			&& $arGroupOld['OPENED'] === 'N'
-		)
-		{
-			CSocNetGroup::ConfirmAllRequests($ID, $bAutoSubscribe, $arFields['INITIATED_BY_USER_ID'] ?? 0);
-		}
-
-		$isCollab = $arGroupNew['TYPE'] === Workgroup\Type::Collab->value;
-
-		if ($isCollab)
-		{
-			$chatData = Integration\Im\Chat\Workgroup::getChatData(['group_id' => $ID]);
-
-			$chatId = $chatData[$ID] ?? null;
-
-			if ($chatId > 0)
+			if (isset($arFields['KEYWORDS']))
 			{
-				$fields = [];
-				if (array_key_exists('NAME', $arFields))
+				$tagsList = explode(',', $arFields["KEYWORDS"]);
+				if (
+					!empty($tagsList)
+					&& is_array($tagsList)
+				)
 				{
-					$fields['TITLE'] = $arFields['NAME'];
-				}
-				if (array_key_exists('DESCRIPTION', $arFields))
-				{
-					$fields['DESCRIPTION'] = $arFields['DESCRIPTION'];
-				}
-				if (array_key_exists('IMAGE_ID', $arFields))
-				{
-					$fields['AVATAR'] = (int)$arFields['IMAGE_ID'];
-				}
-				if (array_key_exists('OWNER_ID', $arFields))
-				{
-					$fields['OWNER_ID'] = $arFields['OWNER_ID'];
+					$tagsList = array_map(function($a) { return trim($a, ' '); }, $tagsList);
+					$tagsList = array_filter($tagsList, function($a) { return ($a <> ''); });
 				}
 
-				if (!empty($fields))
-				{
-					\Bitrix\Socialnetwork\Collab\Integration\IM\Messenger::synchronizeCollabChat($chatId, $fields);
-				}
+				WorkgroupTagTable::set([
+					'groupId' => $ID,
+					'tags' => $tagsList
+				]);
 			}
-		}
-		elseif (
-			!empty($arFields["NAME"])
-			|| !empty($arFields["IMAGE_ID"])
-			|| !empty($arFields["OWNER_ID"])
-			|| !empty($arFields["DESCRIPTION"])
-		)
-		{
-			$chatData = Integration\Im\Chat\Workgroup::getChatData(array(
-				'group_id' => $ID
+
+			Workgroup::setIndex(array(
+				'fields' => array_merge($arFields, array('ID' => $ID))
 			));
 
+			$arGroupNew = CSocNetGroup::GetByID($ID);
 			if (
-				!empty($chatData)
-				&& !empty($chatData[$ID])
-				&& intval($chatData[$ID]) > 0
+				$arGroupNew['OPENED'] === 'Y'
+				&& $arGroupOld['OPENED'] === 'N'
 			)
 			{
-				$chatId = $chatData[$ID];
+				CSocNetGroup::ConfirmAllRequests($ID, $bAutoSubscribe, $arFields['INITIATED_BY_USER_ID'] ?? 0);
+			}
 
-				$chat = new CIMChat(0);
+			$isCollab = $arGroupNew['TYPE'] === Workgroup\Type::Collab->value;
 
-				if(!empty($arFields["NAME"]))
+			if ($isCollab)
+			{
+				$chatData = Integration\Im\Chat\Workgroup::getChatData(['group_id' => $ID]);
+
+				$chatId = $chatData[$ID] ?? null;
+
+				if ($chatId > 0)
 				{
-					$chat->rename(
-						$chatId,
-						Integration\Im\Chat\Workgroup::buildChatName($arFields["NAME"], [
-							'project' => $arGroupNew["PROJECT"] === 'Y',
-							'type' => $arGroupNew['TYPE'] ?? ''
-						]),
-						false,
-						false
-					);
-				}
+					$fields = [];
+					if (array_key_exists('NAME', $arFields))
+					{
+						$fields['TITLE'] = $arFields['NAME'];
+					}
+					if (array_key_exists('DESCRIPTION', $arFields))
+					{
+						$fields['DESCRIPTION'] = $arFields['DESCRIPTION'];
+					}
+					if (array_key_exists('IMAGE_ID', $arFields))
+					{
+						$fields['AVATAR'] = (int)$arFields['IMAGE_ID'];
+					}
+					if (array_key_exists('OWNER_ID', $arFields))
+					{
+						$fields['OWNER_ID'] = $arFields['OWNER_ID'];
+					}
 
-				if(!empty($arFields["IMAGE_ID"]))
-				{
-					$chat->setAvatarId($chatId, $arFields['IMAGE_ID']);
+					if (!empty($fields))
+					{
+						\Bitrix\Socialnetwork\Collab\Integration\IM\Messenger::synchronizeCollabChat($chatId, $fields);
+					}
 				}
+			}
+			elseif (
+				!empty($arFields["NAME"])
+				|| !empty($arFields["IMAGE_ID"])
+				|| !empty($arFields["OWNER_ID"])
+				|| !empty($arFields["DESCRIPTION"])
+			)
+			{
+				$chatData = Integration\Im\Chat\Workgroup::getChatData(array(
+					'group_id' => $ID
+				));
 
-				if(!empty($arFields["OWNER_ID"]))
+				if (
+					!empty($chatData)
+					&& !empty($chatData[$ID])
+					&& intval($chatData[$ID]) > 0
+				)
 				{
-					$chat->setOwner($chatId, $arFields["OWNER_ID"], false);
-				}
+					$chatId = $chatData[$ID];
 
-				if (!empty($arFields["DESCRIPTION"]))
-				{
-					$chat->SetDescription($chatId, $arFields["DESCRIPTION"]);
+					$chat = new CIMChat(0);
+
+					if(!empty($arFields["NAME"]))
+					{
+						$chat->rename(
+							$chatId,
+							Integration\Im\Chat\Workgroup::buildChatName($arFields["NAME"], [
+								'project' => $arGroupNew["PROJECT"] === 'Y',
+								'type' => $arGroupNew['TYPE'] ?? ''
+							]),
+							false,
+							false
+						);
+					}
+
+					if(!empty($arFields["IMAGE_ID"]))
+					{
+						$chat->setAvatarId($chatId, $arFields['IMAGE_ID']);
+					}
+
+					if(!empty($arFields["OWNER_ID"]))
+					{
+						$chat->setOwner($chatId, $arFields["OWNER_ID"], false);
+					}
+
+					if (!empty($arFields["DESCRIPTION"]))
+					{
+						$chat->SetDescription($chatId, $arFields["DESCRIPTION"]);
+					}
 				}
+			}
+		}
+		else
+		{
+			if($USER_FIELD_MANAGER->Update("SONET_GROUP", $ID, $arFields))
+			{
+				if(defined("BX_COMP_MANAGED_CACHE"))
+				{
+					if ($bClearCommonTag)
+					{
+						$CACHE_MANAGER->ClearByTag("sonet_group");
+					}
+					$CACHE_MANAGER->ClearByTag("sonet_group_".$ID);
+				}
+			}
+			else
+			{
+				$ID = False;
 			}
 		}
 
@@ -822,10 +778,9 @@ class CSocNetGroup extends CAllSocNetGroup
 		return $dbRes;
 	}
 
-	// The stored type has the last word: a cached group snapshot may be older than the current row
-	private static function getGroupTypeByFields(array $fields, string $persistedType): Type
+	private static function getGroupTypeByFields(array $fields, array $oldFields): Type
 	{
-		if ($persistedType === Type::Collab->value)
+		if (($oldFields['TYPE'] ?? null) === Type::Collab->value)
 		{
 			return Type::Collab;
 		}
@@ -840,52 +795,6 @@ class CSocNetGroup extends CAllSocNetGroup
 			return $fields['PROJECT'] === 'Y' ? Type::Project : Type::Group;
 		}
 
-		return Type::tryFrom($persistedType) ?? Type::getDefault();
-	}
-
-	// A row that holds no type is classified by the legacy markers the rest of the module reads, the way
-	// GroupProvider::getTypeByFields() reads such a row. The scrum master counts only while it is positive:
-	// that is what puts the row into the scrum grid (ScrumRepository::applyTypeFilter()), and a
-	// materialized type must not contradict it
-	private static function resolvePersistedType(array $persistedFields): Type
-	{
-		$storedType = Type::tryFrom((string)($persistedFields['TYPE'] ?? ''));
-		if ($storedType !== null)
-		{
-			return $storedType;
-		}
-
-		if ((int)($persistedFields['SCRUM_MASTER_ID'] ?? 0) > 0)
-		{
-			return Type::Scrum;
-		}
-
-		if (($persistedFields['PROJECT'] ?? 'N') === 'Y')
-		{
-			return Type::Project;
-		}
-
-		return Type::getDefault();
-	}
-
-	private static function clearGroupCache(int $groupId, bool $clearCommonTag): void
-	{
-		global $CACHE_MANAGER;
-
-		$sonetGroupCache = self::getStaticCache();
-		unset($sonetGroupCache[$groupId]);
-		self::setStaticCache($sonetGroupCache);
-		self::clearPersistedTypeFieldsCache($groupId);
-
-		if (defined("BX_COMP_MANAGED_CACHE"))
-		{
-			if ($clearCommonTag)
-			{
-				$CACHE_MANAGER->ClearByTag("sonet_group");
-			}
-			$CACHE_MANAGER->ClearByTag("sonet_group_".$groupId);
-			$CACHE_MANAGER->ClearByTag("sonet_user2group_G".$groupId);
-			$CACHE_MANAGER->ClearByTag("sonet_user2group");
-		}
+		return Type::tryFrom($oldFields['TYPE']) ?? Type::getDefault();
 	}
 }

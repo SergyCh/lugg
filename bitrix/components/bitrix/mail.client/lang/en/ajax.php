@@ -8,6 +8,4 @@ $MESS["MAIL_MESSAGE_BAD_SENDER"] = "Invalid sender";
 $MESS["MAIL_MESSAGE_EMPTY_RCPT"] = "Specify recipients";
 $MESS["MAIL_MESSAGE_EMPTY_SENDER"] = "Specify sender";
 $MESS["MAIL_MESSAGE_SEND_ERROR"] = "Cannot send message";
-$MESS['MAIL_MESSAGE_SEND_INVALID_AUTHOR'] = 'Could not identify the message author. Refresh the page and try again.';
-$MESS['MAIL_MESSAGE_SEND_INVALID_HEADER'] = 'The subject, address or file name contains invalid characters. Remove them and try again.';
-$MESS["MAIL_MESSAGE_TO_MANY_RECIPIENTS"] = 'You cannot add more than #COUNT# recipients';
+$MESS["MAIL_MESSAGE_TO_MANY_RECIPIENTS"] = "You cannot add more than 10 recipients";

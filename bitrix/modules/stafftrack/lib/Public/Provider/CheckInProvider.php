@@ -5,30 +5,61 @@ namespace Bitrix\StaffTrack\Public\Provider;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Main;
 use Bitrix\Main\Engine\CurrentUser;
+use Bitrix\StaffTrack\Dictionary\Option;
 use Bitrix\StaffTrack\Feature;
 use Bitrix\StaffTrack\Internal\Integration\Disk\FileResolver;
+use Bitrix\StaffTrack\Provider\OptionProvider;
 use Bitrix\StaffTrack\Internal\Integration\Pull;
 use Bitrix\StaffTrack\Internal\Integration\Timeman\WorkDayService;
-use Bitrix\StaffTrack\Internal\Model\CheckInDailyStatsTable;
+use Bitrix\StaffTrack\Internal\Entity\CheckInType;
 use Bitrix\StaffTrack\Internal\Repository\CheckInRepository;
-use Bitrix\StaffTrack\Public\Services\CheckInMarkerAggregator;
 use Bitrix\StaffTrack\Public\Services\DailyStatsUpdater;
-use Bitrix\StaffTrack\Public\Services\FirstManualCheckInCache;
 use Bitrix\StaffTrack\Public\Services\MapDataCache;
+use Bitrix\Mobile\Provider\UserRepository;
 
 class CheckInProvider
 {
 	private const DAY_END_OFFSET = 86399;
 	private const MAX_TIMEZONE_OFFSET = 50400;
-	private const GAP_THRESHOLD_SEC = 300;
-	private const GAP_DISTANCE_METERS = 150;
-	private const EARTH_RADIUS_METERS = 6371000;
 
+	private static ?self $instance = null;
 	private CheckInRepository $repository;
 
 	public function __construct()
 	{
 		$this->repository = new CheckInRepository();
+	}
+
+	/**
+	 * @return self
+	 */
+	public static function getInstance(): self
+	{
+		if (self::$instance === null)
+		{
+			self::$instance = new self();
+		}
+
+		return self::$instance;
+	}
+
+	/**
+	 * @param int $userId
+	 * @return array
+	 */
+	public function getSettings(int $userId): array
+	{
+		$value =
+			OptionProvider::getInstance()
+				->getOption($userId, Option::TIMEMAN_INTEGRATION_ENABLED)
+				?->getValue()
+		;
+
+		return [
+			'isEnabledBySettings' => Feature::isCheckInEnabledBySettings(),
+			'isTimemanAvailable' => WorkDayService::isAvailable(),
+			'isTimemanIntegrationEnabled' => ($value ?? 'Y') === 'Y',
+		];
 	}
 
 	private function subscribeToPush(int $userId): void
@@ -37,14 +68,16 @@ class CheckInProvider
 	}
 
 	/**
-	 * @return array{checkIns: array<int, array>, stats: array<int, int>, manualStats: array<int, int>, checkInRolloutEnabled: array<int, bool>}
+	 * @param int $timezoneOffset
+	 * @param int $timestamp
+	 * @return array
 	 */
 	public function getLatestUsersCheckInByDepartment(int $timezoneOffset = 0, int $timestamp = 0): array
 	{
 		$currentUserId = (int)CurrentUser::get()->getId();
 		if ($currentUserId <= 0)
 		{
-			return ['checkIns' => [], 'stats' => [], 'manualStats' => [], 'checkInRolloutEnabled' => []];
+			return [];
 		}
 
 		$this->subscribeToPush($currentUserId);
@@ -67,20 +100,51 @@ class CheckInProvider
 			$cached = MapDataCache::get($currentUserId, $requestedDate, $userIds);
 			if ($cached !== null)
 			{
-				return $cached;
+				return self::attachUsers($cached);
 			}
 
-			$result = $this->collectLatestCheckInsWithStats($userIds, $timezoneOffset, $timestamp);
-			$result['checkInRolloutEnabled'] = Feature::filterCheckInRolloutEnabled($userIds);
+			$result = $this->getLatestUsersCheckIn($userIds, $timezoneOffset, $timestamp);
 			MapDataCache::set($currentUserId, $requestedDate, $userIds, $result);
 
-			return $result;
+			return self::attachUsers($result);
 		}
 
-		$result = $this->collectLatestCheckInsWithStats($userIds, $timezoneOffset, $timestamp);
-		$result['checkInRolloutEnabled'] = Feature::filterCheckInRolloutEnabled($userIds);
+		return self::attachUsers(
+			$this->getLatestUsersCheckIn($userIds, $timezoneOffset, $timestamp),
+		);
+	}
 
-		return $result;
+	private static function attachUsers(array $checkIns): array
+	{
+		$userIds = [];
+		foreach ($checkIns as $checkIn)
+		{
+			$userId = (int)($checkIn['userId'] ?? 0);
+			if ($userId > 0)
+			{
+				$userIds[$userId] = true;
+			}
+		}
+
+		if (empty($userIds))
+		{
+			return $checkIns;
+		}
+
+		$usersById = [];
+		foreach (UserRepository::getByIds(array_keys($userIds)) as $userDto)
+		{
+			$usersById[$userDto->id] = $userDto;
+		}
+
+		foreach ($checkIns as &$checkIn)
+		{
+			$userId = (int)($checkIn['userId'] ?? 0);
+			$checkIn['user'] = isset($usersById[$userId]) ? [$usersById[$userId]] : [];
+		}
+		unset($checkIn);
+
+		return $checkIns;
 	}
 
 	private function isPastLocalDate(string $requestedDate, int $timezoneOffset): bool
@@ -94,7 +158,7 @@ class CheckInProvider
 	 * @param int $userId
 	 * @param int $timestamp
 	 * @param int $timezoneOffset
-	 * @return array{route: array<int, array>, track: array<int, array{id: int, lat: float, lon: float, time: int, gapBefore: bool, address: string}>, markers: array<int, array>, isDayClosed: bool, stats?: array<int, int>, checkInRolloutEnabled: bool}
+	 * @return array
 	 */
 	public function getEmployeeRoute(int $userId, int $timestamp, int $timezoneOffset): array
 	{
@@ -103,10 +167,7 @@ class CheckInProvider
 		{
 			return [
 				'route' => [],
-				'track' => [],
-				'markers' => [],
 				'isDayClosed' => false,
-				'checkInRolloutEnabled' => false,
 			];
 		}
 
@@ -116,31 +177,12 @@ class CheckInProvider
 
 		$checkInCollection = $this->repository->getUserRouteByPeriod($userId, $dateStart, $dateEnd);
 		$aggregatedCheckIns = $this->repository->getAggregatedPointsByPeriod($userId, $dateStart, $dateEnd);
-		$dayRows = $this->collectDayRows($checkInCollection, $aggregatedCheckIns, $requestedDate);
 
-		$dayCloseTimestamp = WorkDayService::getDayCloseTimestamp($userId, $timestamp, $timezoneOffset);
-		$dayResult = $this->buildDayResult($dayRows, $timezoneOffset, $currentUserId, $dayCloseTimestamp);
-
-		$statsByUser = $this->getDailyStatsByUsers([$userId], $timezoneOffset, $timestamp);
-		$stats = [];
-		foreach ($statsByUser as $statRow)
-		{
-			$rowUserId = (int)$statRow['USER_ID'];
-			$stats[$rowUserId] = (int)$statRow['CNT'] + (int)$statRow['HAS_OPEN_ENTER'];
-		}
+		$result = $this->filterAndNormalizeCheckIns($checkInCollection, $aggregatedCheckIns, $requestedDate, $timezoneOffset, $currentUserId);
 
 		return [
-			'track' => $dayResult['track'],
-			'markers' => $dayResult['markers'],
-			'isDayClosed' => $dayCloseTimestamp !== null,
-			'stats' => $stats,
-			'checkInRolloutEnabled' => Feature::isCheckInRolloutEnabled($userId),
-			// the flat list is read by the v2 client and is served unconditionally: the client
-			// generation is decided by the bundle on the device, which can lag behind the rollout
-			// flag of its viewer, and a missing key draws an empty day with no error
-			'route' => self::dropCheckInsWithoutGeo(
-				$this->normalizeCheckIns($dayRows, $timezoneOffset, $currentUserId),
-			),
+			'route' => $result,
+			'isDayClosed' => WorkDayService::isDayClosed($userId, $timestamp, $timezoneOffset),
 		];
 	}
 
@@ -148,14 +190,14 @@ class CheckInProvider
 	 * @param int $userId
 	 * @param int $timestamp
 	 * @param int $timezoneOffset
-	 * @return array{checkIns?: array<int, array>, track?: array<int, array{id: int, lat: float, lon: float, time: int, gapBefore: bool, address: string}>, markers?: array<int, array>, isDayClosed?: bool, dayCloseTimestamp?: ?int, checkInRolloutEnabled: bool}
+	 * @return array
 	 */
 	public function getUserCheckInByDate(int $userId, int $timestamp, int $timezoneOffset = 0): array
 	{
 		$currentUserId = (int)CurrentUser::get()->getId();
 		if ($currentUserId <= 0)
 		{
-			return ['checkInRolloutEnabled' => false];
+			return [];
 		}
 
 		$this->subscribeToPush($currentUserId);
@@ -164,23 +206,12 @@ class CheckInProvider
 
 		$checkInCollection = $this->repository->getUserCheckInByPeriod($userId, $dateStart, $dateEnd);
 		$aggregatedCheckIns = $this->repository->getAggregatedPointsByPeriod($userId, $dateStart, $dateEnd);
-		$dayRows = $this->collectDayRows($checkInCollection, $aggregatedCheckIns, $requestedDate);
 
-		$dayCloseTimestamp = WorkDayService::getDayCloseTimestamp($userId, $timestamp, $timezoneOffset);
-		$dayResult = $this->buildDayResult($dayRows, $timezoneOffset, $currentUserId, $dayCloseTimestamp);
+		$result = $this->filterAndNormalizeCheckIns($checkInCollection, $aggregatedCheckIns, $requestedDate, $timezoneOffset, $currentUserId);
 
 		return [
-			'track' => $dayResult['track'],
-			'markers' => $dayResult['markers'],
-			'isDayClosed' => $dayCloseTimestamp !== null,
-			'dayCloseTimestamp' => $dayCloseTimestamp,
-			'checkInRolloutEnabled' => Feature::isCheckInRolloutEnabled($userId),
-			// the flat list is read by the v2 client and is served unconditionally: the client
-			// generation is decided by the bundle on the device, which can lag behind the rollout
-			// flag of its viewer, and a missing key draws an empty day with no error
-			'checkIns' => self::dropCheckInsWithoutGeo(
-				$this->normalizeCheckIns($dayRows, $timezoneOffset, $currentUserId),
-			),
+			'checkIns' => $result,
+			'isDayClosed' => WorkDayService::isDayClosed($userId, $timestamp, $timezoneOffset),
 		];
 	}
 
@@ -197,12 +228,15 @@ class CheckInProvider
 		$requestedDate = $this->getRequestedDate($timestamp, $timezoneOffset);
 		[$dateStart, $dateEnd] = $this->getWideDayBoundaries($requestedDate);
 
-		$rows = $this->repository->getUserManualCheckInDatesByPeriod($userId, $dateStart, $dateEnd);
+		$rows = $this->repository->getCheckInRowsForAggregation($userId, $dateStart, $dateEnd);
 
 		$count = 0;
 		foreach ($rows as $row)
 		{
-			if ($this->isCheckInOnLocalDate($row, $requestedDate))
+			if (
+				(int)($row['ENTITY_TYPE'] ?? 0) === CheckInType::MANUAL->value
+				&& $this->isCheckInOnLocalDate($row, $requestedDate)
+			)
 			{
 				$count++;
 			}
@@ -211,113 +245,30 @@ class CheckInProvider
 		return $count;
 	}
 
-	public function isFirstManualCheckInToday(int $userId, ?int $timezoneOffset = null): bool
-	{
-		$timezoneOffset ??= \CTimeZone::GetOffset();
-		$localDate = $this->getRequestedDate(time(), $timezoneOffset);
-
-		$cached = FirstManualCheckInCache::get($userId, $localDate);
-		if ($cached !== null)
-		{
-			return $cached;
-		}
-
-		$isFirst = $this->getManualCheckInCountByDate($userId, time(), $timezoneOffset) === 0;
-		FirstManualCheckInCache::set($userId, $localDate, $isFirst);
-
-		return $isFirst;
-	}
-
 	/**
-	 * @param int $userId
+	 * @param array $userIds
+	 * @param int $timezoneOffset
 	 * @param int $timestamp
-	 * @param int|null $timezoneOffset
-	 * @return array<int, array>
+	 * @return array
 	 */
-	public function getCurrentUserManualCheckInsByDate(int $userId, int $timestamp, ?int $timezoneOffset = null): array
-	{
-		$timezoneOffset ??= \CTimeZone::GetOffset();
-
-		$requestedDate = $this->getRequestedDate($timestamp, $timezoneOffset);
-		[$dateStart, $dateEnd] = $this->getWideDayBoundaries($requestedDate);
-
-		$checkInCollection = $this->repository->getUserManualCheckInByPeriod($userId, $dateStart, $dateEnd);
-		$aggregatedCheckIns = $this->repository->getUserAggregatedManualPointsByPeriod($userId, $dateStart, $dateEnd);
-		$dayRows = $this->collectDayRows($checkInCollection, $aggregatedCheckIns, $requestedDate);
-
-		return $this->normalizeCheckIns($dayRows, $timezoneOffset, $userId);
-	}
-
-	/**
-	 * @param int[] $userIds
-	 * @return array{checkIns: array<int, array>, stats: array<int, int>, manualStats: array<int, int>}
-	 */
-	private function collectLatestCheckInsWithStats(array $userIds, int $timezoneOffset, int $timestamp): array
+	private function getLatestUsersCheckIn(array $userIds, int $timezoneOffset = 0, int $timestamp = 0): array
 	{
 		$userIds = array_values(array_unique(array_map('intval', $userIds)));
-		if (empty($userIds))
-		{
-			return ['checkIns' => [], 'stats' => [], 'manualStats' => []];
-		}
-
-		$statsByUser = $this->getDailyStatsByUsers($userIds, $timezoneOffset, $timestamp);
-		if (empty($statsByUser))
-		{
-			return ['checkIns' => [], 'stats' => [], 'manualStats' => []];
-		}
-
-		$lastCheckInIds = $this->extractLastCheckInIds($statsByUser);
-		$checkInsById = $this->resolveLastCheckIns($lastCheckInIds, $userIds, $timezoneOffset, $timestamp);
-
-		$checkIns = [];
-		$stats = [];
-		foreach ($statsByUser as $statRow)
-		{
-			$userId = (int)$statRow['USER_ID'];
-
-			$checkIn = $checkInsById[(int)$statRow['LAST_CHECK_IN_ID']] ?? null;
-			if ($checkIn === null || !CheckInNormalizer::hasGeo($checkIn))
-			{
-				continue;
-			}
-
-			$stats[$userId] = (int)$statRow['CNT'] + (int)$statRow['HAS_OPEN_ENTER'];
-			$checkIns[] = CheckInNormalizer::normalize($checkIn, $timezoneOffset);
-		}
-
-		$requestedDate = $this->getRequestedDate($timestamp > 0 ? $timestamp : null, $timezoneOffset);
-		$manualStats = $this->getManualStatsByUsers(array_keys($stats), $requestedDate);
-
-		return ['checkIns' => $checkIns, 'stats' => $stats, 'manualStats' => $manualStats];
-	}
-
-	/**
-	 * @param int[] $userIds
-	 * @return array<int, int>
-	 */
-	private function getManualStatsByUsers(array $userIds, string $requestedDate): array
-	{
 		if (empty($userIds))
 		{
 			return [];
 		}
 
-		[$dateStart, $dateEnd] = $this->getWideDayBoundaries($requestedDate);
-		$rows = $this->repository->getAllUsersManualCheckInByPeriod($userIds, $dateStart, $dateEnd);
-
-		$manualStats = [];
-		foreach ($rows as $row)
+		$statsByUser = $this->getDailyStatsByUsers($userIds, $timezoneOffset, $timestamp);
+		if (empty($statsByUser))
 		{
-			if (!$this->isCheckInOnLocalDate($row, $requestedDate))
-			{
-				continue;
-			}
-
-			$userId = (int)$row['USER_ID'];
-			$manualStats[$userId] = ($manualStats[$userId] ?? 0) + 1;
+			return [];
 		}
 
-		return $manualStats;
+		$lastCheckInIds = $this->extractLastCheckInIds($statsByUser);
+		$checkInsById = $this->resolveLastCheckIns($lastCheckInIds, $userIds, $timezoneOffset, $timestamp);
+
+		return $this->buildLatestCheckInResult($statsByUser, $checkInsById, $timezoneOffset);
 	}
 
 	/**
@@ -395,6 +346,34 @@ class CheckInProvider
 	}
 
 	/**
+	 * @param array<int, array> $statsByUser
+	 * @param array<int, array> $checkInsById
+	 * @return array<int, array>
+	 */
+	private function buildLatestCheckInResult(array $statsByUser, array $checkInsById, int $timezoneOffset): array
+	{
+		$result = [];
+		foreach ($statsByUser as $stats)
+		{
+			$checkIn = $checkInsById[$stats['LAST_CHECK_IN_ID']] ?? null;
+			if ($checkIn === null)
+			{
+				continue;
+			}
+
+			$normalized = CheckInNormalizer::normalize($checkIn, $timezoneOffset, false);
+			unset($normalized['description']);
+			$normalized['totalCountByDay'] = (int)$stats['CNT']
+				+ (int)$stats['HAS_OPEN_ENTER']
+			;
+
+			$result[] = $normalized;
+		}
+
+		return $result;
+	}
+
+	/**
 	 * @param array $userIds
 	 * @param int $timezoneOffset
 	 * @param int $timestamp
@@ -455,31 +434,7 @@ class CheckInProvider
 		return date('Y-m-d', $timestamp + $requesterTimezoneOffset);
 	}
 
-	/**
-	 * @param array<int, array> $dayRows
-	 * @return array<int, array>
-	 */
-	private function normalizeCheckIns(array $dayRows, int $timezoneOffset, int $currentUserId): array
-	{
-		$filesMap = (new FileResolver())->resolveMany(
-			self::collectCheckInFiles($dayRows),
-			$currentUserId,
-		);
-
-		$result = [];
-		foreach ($dayRows as $item)
-		{
-			$checkInId = (int)($item['ID'] ?? 0);
-			$result[] = CheckInNormalizer::normalize($item, $timezoneOffset, $filesMap[$checkInId] ?? []);
-		}
-
-		return $result;
-	}
-
-	/**
-	 * @return array<int, array>
-	 */
-	private function collectDayRows(iterable $checkInCollection, array $aggregatedCheckIns, string $requestedDate): array
+	private function filterAndNormalizeCheckIns(iterable $checkInCollection, array $aggregatedCheckIns, string $requestedDate, int $timezoneOffset, int $currentUserId): array
 	{
 		$filteredData = [];
 		foreach ($checkInCollection as $item)
@@ -499,171 +454,26 @@ class CheckInProvider
 			}
 		}
 
-		usort($filteredData, static function ($a, $b)
-		{
+		usort($filteredData, static function ($a, $b) {
 			$tsA = $a['DATE_CREATE'] instanceof DateTime ? $a['DATE_CREATE']->getTimestamp() : (int)$a['DATE_CREATE'];
 			$tsB = $b['DATE_CREATE'] instanceof DateTime ? $b['DATE_CREATE']->getTimestamp() : (int)$b['DATE_CREATE'];
 
 			return $tsA <=> $tsB ?: ((int)($a['ID'] ?? 0) <=> (int)($b['ID'] ?? 0));
 		});
 
-		return $filteredData;
-	}
-
-	/**
-	 * @return array{track: array<int, array{lat: float, lon: float, time: int, gapBefore: bool}>, markers: array<int, array>}
-	 */
-	private function buildDayResult(
-		array $dayRows,
-		int $timezoneOffset,
-		int $currentUserId,
-		?int $dayCloseTimestamp
-	): array
-	{
-		$rawRowsById = [];
-		foreach ($dayRows as $row)
-		{
-			$rawRowsById[(int)($row['ID'] ?? 0)] = $row;
-		}
-
-		$events = self::buildAggregatorEvents($dayRows);
-		$markers = (new CheckInMarkerAggregator())->buildMarkers($events, $dayCloseTimestamp);
-
-		$leadingRows = [];
-		foreach ($markers as $marker)
-		{
-			if ($marker['kind'] === CheckInMarkerAggregator::KIND_STAY)
-			{
-				continue;
-			}
-
-			$leadingId = (int)($marker['event']['id'] ?? 0);
-			if (isset($rawRowsById[$leadingId]))
-			{
-				$leadingRows[] = $rawRowsById[$leadingId];
-			}
-		}
-
 		$filesMap = (new FileResolver())->resolveMany(
-			self::collectCheckInFiles($leadingRows),
+			self::collectCheckInFiles($filteredData),
 			$currentUserId,
 		);
 
-		$normalizedMarkers = [];
-		foreach ($markers as $marker)
+		$result = [];
+		foreach ($filteredData as $item)
 		{
-			$leadingId = (int)($marker['event']['id'] ?? 0);
-			$normalizedMarkers[] = CheckInMarkerNormalizer::normalize(
-				$marker,
-				$rawRowsById,
-				$filesMap[$leadingId] ?? [],
-				$timezoneOffset,
-			);
+			$checkInId = (int)($item['ID'] ?? 0);
+			$result[] = CheckInNormalizer::normalize($item, $timezoneOffset, false, $filesMap[$checkInId] ?? []);
 		}
 
-		return [
-			'track' => self::buildTrack($dayRows),
-			'markers' => $normalizedMarkers,
-		];
-	}
-
-	/**
-	 * Every point carries the id and the address of the check-in it stands on: the ends of the route are
-	 * technical moving points absent from `markers`, so this is the only path by which the address queue
-	 * reaches them and by which the resolved address (pull patch, keyed by check-in id) gets back.
-	 *
-	 * @param array<int, array> $rows
-	 * @return array<int, array{id: int, lat: float, lon: float, time: int, gapBefore: bool, address: string}>
-	 */
-	private static function buildTrack(array $rows): array
-	{
-		$track = [];
-		$prev = null;
-		foreach ($rows as $row)
-		{
-			$latitude = $row['LATITUDE'] ?? null;
-			$longitude = $row['LONGITUDE'] ?? null;
-			if ($latitude === null || $longitude === null)
-			{
-				continue;
-			}
-
-			$dateCreate = $row['DATE_CREATE'] ?? null;
-			$timestamp = $dateCreate instanceof DateTime ? $dateCreate->getTimestamp() : (int)$dateCreate;
-			$lat = (float)$latitude;
-			$lon = (float)$longitude;
-
-			$gapBefore = false;
-			if ($prev !== null)
-			{
-				$deltaSec = $timestamp - $prev['time'];
-				$movedMeters = self::haversineMeters($prev['lat'], $prev['lon'], $lat, $lon);
-				$gapBefore = $deltaSec > self::GAP_THRESHOLD_SEC && $movedMeters > self::GAP_DISTANCE_METERS;
-			}
-
-			$point = [
-				'id' => (int)($row['ID'] ?? 0),
-				'lat' => $lat,
-				'lon' => $lon,
-				'time' => $timestamp,
-				'gapBefore' => $gapBefore,
-				'address' => (string)($row['ADDRESS'] ?? ''),
-			];
-			$track[] = $point;
-			$prev = $point;
-		}
-
-		return $track;
-	}
-
-	private static function haversineMeters(float $lat1, float $lon1, float $lat2, float $lon2): float
-	{
-		$dLat = deg2rad($lat2 - $lat1);
-		$dLon = deg2rad($lon2 - $lon1);
-		$a = (sin($dLat / 2) ** 2)
-			+ (cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * (sin($dLon / 2) ** 2));
-
-		return 2 * self::EARTH_RADIUS_METERS * asin(min(1.0, sqrt($a)));
-	}
-
-	/**
-	 * @param array<int, array> $rows
-	 * @return array<int, array{id: int, entityType: int, description: string, latitude: ?float, longitude: ?float, address: string, timestamp: int, userTimezone: int}>
-	 */
-	private static function buildAggregatorEvents(array $rows): array
-	{
-		$events = [];
-		foreach ($rows as $row)
-		{
-			$dateCreate = $row['DATE_CREATE'] ?? null;
-			$events[] = [
-				'id' => (int)($row['ID'] ?? 0),
-				'entityType' => (int)($row['ENTITY_TYPE'] ?? 0),
-				'description' => (string)($row['DESCRIPTION'] ?? ''),
-				'latitude' => ($row['LATITUDE'] ?? null) !== null ? (float)$row['LATITUDE'] : null,
-				'longitude' => ($row['LONGITUDE'] ?? null) !== null ? (float)$row['LONGITUDE'] : null,
-				'address' => (string)($row['ADDRESS'] ?? ''),
-				'timestamp' => $dateCreate instanceof DateTime ? $dateCreate->getTimestamp() : (int)$dateCreate,
-				'userTimezone' => (int)($row['USER_TIMEZONE'] ?? 0),
-			];
-		}
-
-		return $events;
-	}
-
-	/**
-	 * Excludes check-ins without geodata (coordinates reset by the cleanup agent) from the map output.
-	 * So that a cleaned check-in is not displayed as a point (0, 0).
-	 *
-	 * @param array<int, array> $checkIns
-	 * @return array<int, array>
-	 */
-	private static function dropCheckInsWithoutGeo(array $checkIns): array
-	{
-		return array_values(array_filter(
-			$checkIns,
-			static fn(array $checkIn): bool => ($checkIn['latitude'] ?? null) !== null && ($checkIn['longitude'] ?? null) !== null,
-		));
+		return $result;
 	}
 
 	/**
@@ -713,12 +523,11 @@ class CheckInProvider
 				continue;
 			}
 
-			usort($allCheckIns, static function ($a, $b)
-			{
-				$tsA = ($a['DATE_CREATE'] instanceof DateTime ? $a['DATE_CREATE']->getTimestamp() : (int)$a['DATE_CREATE']) + (int)($a['USER_TIMEZONE'] ?? 0);
-				$tsB = ($b['DATE_CREATE'] instanceof DateTime ? $b['DATE_CREATE']->getTimestamp() : (int)$b['DATE_CREATE']) + (int)($b['USER_TIMEZONE'] ?? 0);
+			usort($allCheckIns, static function ($a, $b) {
+				$tsA = $a['DATE_CREATE'] instanceof DateTime ? $a['DATE_CREATE']->getTimestamp() : (int)$a['DATE_CREATE'];
+				$tsB = $b['DATE_CREATE'] instanceof DateTime ? $b['DATE_CREATE']->getTimestamp() : (int)$b['DATE_CREATE'];
 
-				return $tsA <=> $tsB ?: ((int)($a['ID'] ?? 0) <=> (int)($b['ID'] ?? 0));
+				return $tsA <=> $tsB;
 			});
 
 			$statsUpdater->backFillForUser($userId, $allCheckIns, $localDate);

@@ -24,7 +24,6 @@ $MESS["SIGN_DOCUMENT_SETUP_TITLE_HINT"] = "Құжаттың атауын бар�
 $MESS["SIGN_DOCUMENT_SETUP_TITLE_TEMPLATE_HEAD_LABEL"] = "Үлгі атауы";
 $MESS["SIGN_DOCUMENT_SETUP_TYPE"] = "Құжат коды";
 $MESS["SIGN_DOCUMENT_SETUP_TYPE_HINT"] = "Кадрлық құжаттарды сақтау үшін қажет құжат коды. РФ Еңбек мин. №578н бұйрығына сүйеніп оны көрсетіңіз";
-$MESS['SIGN_V2_B2E_DOCUMENT_SETUP_BATCH_COMMIT_ERROR'] = 'Құжаттар қосылмады. Қайталап көріңіз';
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_BLOCK_EDITOR_UNAVAILABLE_HINT"] = "Өріс блоктары бар редакторды ашу үшін келесі қадамдарда провайдерді және басқа қол қою параметрлерін таңдаңыз";
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_COMPONENTS_POPUP_CANCEL"] = "Болдырмау";
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_COMPONENTS_POPUP_CONFIRM"] = "Ауыстыру";

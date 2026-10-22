@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, main_popup, main_core_events, ui_lottie, ui_buttons, ui_avatar, ui_confetti, intranet_user_departmentPopup) {
+(function (exports, main_core, main_popup, main_core_events, ui_lottie, ui_buttons, ui_avatar, ui_confetti, intranet_departmentControl) {
 	'use strict';
 
 	var fr$1 = 60;
@@ -6678,20 +6678,15 @@ this.BX = this.BX || {};
 		}
 		send() {
 			const start = Date.now();
-			const request = this.#options.runActionName ? BX.ajax.runAction(this.#options.runActionName, {
-				data: {
-					userId: this.#options.userId,
-					departmentIds: this.#options.showDepartmentControl === false ? [] : this.#departmentIds
-				}
-			}) : BX.ajax.runComponentAction(this.#options.componentName, this.#options.actionName ?? 'moveToIntranet', {
+			const data = {
+				departmentId: this.#departmentIds,
+				isEmail: 'N'
+			};
+			BX.ajax.runComponentAction(this.#options.componentName, 'moveToIntranet', {
 				signedParameters: this.#options.signedParameters,
 				mode: 'ajax',
-				data: this.#options.showDepartmentControl === false ? {} : {
-					departmentIds: this.#departmentIds,
-					isEmail: 'N'
-				}
-			});
-			request.then(response => {
+				data
+			}).then(response => {
 				const time = Date.now() - start;
 				let delay = 0;
 				if (time <= 2500) {
@@ -6832,8 +6827,10 @@ this.BX = this.BX || {};
 			}
 		}
 		#renderBlock() {
-			const title = this.#getTitle();
-			const description = this.#getDescription();
+			const title = this.#isSuccess ? main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_RESULT_TITLE') : main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_RESULT_TITLE_ERROR');
+			const description = this.#isSuccess ? main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_RESULT_DESCRIPTION', {
+				'[USER_NAME]': `<b>${this.#options.userName}</b>`
+			}) : main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_RESULT_DESCRIPTION_ERROR');
 			return main_core.Tag.render`
 			<div class="transfer-result">
 				${this.#getImageBlock()}
@@ -6900,29 +6897,128 @@ this.BX = this.BX || {};
 				}
 			}).render();
 		}
-		#getTitle() {
-			return this.#isSuccess ? main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_RESULT_TITLE') : main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_RESULT_TITLE_ERROR');
-		}
-		#getDescription() {
-			return this.#isSuccess ? main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_RESULT_DESCRIPTION', {
-				'[USER_NAME]': `<b>${this.#options.userName}</b>`
-			}) : main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_RESULT_DESCRIPTION_ERROR');
-		}
 	}
 
-	class StartStep extends intranet_user_departmentPopup.UserDepartmentPopup {
+	class StartStep {
+		#options;
+		#content;
+		#department;
+		#parent;
+		#sendButton;
 		constructor(options, parent) {
-			super({
-				...options,
-				sendButtonCallback: departmentIds => {
-					parent.emit('changestate', {
-						departmentValues: main_core.Type.isArray(departmentIds) ? departmentIds : []
+			this.#options = options;
+			this.#parent = parent;
+		}
+		render() {
+			if (!this.#content) {
+				this.#content = this.#renderBlock();
+			}
+			return this.#content;
+		}
+		#renderBlock() {
+			const isCollaber = this.#options.userType === 'collaber';
+			const modificator = isCollaber ? 'collaber' : 'extranet';
+			const title = isCollaber ? main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_COLLABA_TITLE') : main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_TITLE');
+			const position = isCollaber ? main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_POSITION_COLLABER') : main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_POSITION_EXTRANET');
+			return main_core.Tag.render`
+			<div class="transfer-start">
+				<div class="transfer-start__title">
+					${title}
+				</div>
+				<div class="transfer-start__account">
+					<div class="transfer-account transfer-account_${modificator}">
+						<div class="transfer-account-avatar">
+							${this.#getAvatar().getContainer()}
+						</div>
+						<div class="transfer-account-data">
+							<div class="account-data__name">
+								${this.#options.userName}
+							</div>
+							<div class="account-data__position account-data__position_${modificator}">
+								${position}
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="transfer-start__department">
+					${this.#getDepartmentControl().render()}
+				</div>
+				<div class="transfer-start__action">
+					${this.#getSendButton().render()}
+					${this.#getCancelButton().render()}
+				</div>
+			</div>
+		`;
+		}
+		#getAvatar() {
+			const options = {
+				size: 40,
+				userpicPath: this.#options.userPhoto
+			};
+			let avatar = null;
+			switch (this.#options.userType) {
+				case 'extranet':
+					avatar = new ui_avatar.AvatarRoundExtranet(options);
+					break;
+				case 'collaber':
+					avatar = new ui_avatar.AvatarRoundGuest(options);
+					break;
+				default:
+					avatar = new ui_avatar.AvatarRound(options);
+					break;
+			}
+			return avatar;
+		}
+		#getDepartmentControl() {
+			if (!this.#department) {
+				const rootDepartment = this.#options.rootDepartment;
+				this.#department = new intranet_departmentControl.DepartmentControl({
+					rootDepartment: main_core.Type.isObject(rootDepartment) ? rootDepartment : null,
+					description: main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_DEPARTMENT_DESCRIPTION')
+				});
+				this.#department.subscribe('onChange', this.#onChangeDepartments.bind(this));
+			}
+			return this.#department;
+		}
+		#getSendButton() {
+			this.#sendButton ??= new ui_buttons.Button({
+				className: 'transfer-start__action-send',
+				text: main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_TRANSFER'),
+				size: ui_buttons.Button.Size.LARGE,
+				style: '--style-filled',
+				useAirDesign: true,
+				noCaps: true,
+				isDependOnTheme: true,
+				state: this.#getDepartmentControl().getValues().length > 0 ? null : ui_buttons.Button.State.DISABLED,
+				onclick: () => {
+					if (this.#sendButton.getState() === ui_buttons.Button.State.DISABLED) {
+						return;
+					}
+					this.#parent.emit('changestate', {
+						departmentValues: this.#department.getValues()
 					});
-				},
-				closeButtonCallback: () => {
-					parent.emit('closepopup');
 				}
 			});
+			return this.#sendButton;
+		}
+		#getCancelButton() {
+			return new ui_buttons.Button({
+				useAirDesign: true,
+				text: main_core.Loc.getMessage('INTRANET_EXTRANET_TO_INTRANET_POPUP_CANCEL'),
+				size: ui_buttons.Button.Size.LARGE,
+				style: ui_buttons.AirButtonStyle.OUTLINE,
+				onclick: () => {
+					this.#parent.emit('closepopup');
+				},
+				noCaps: true
+			});
+		}
+		#onChangeDepartments(event) {
+			const {
+				tags
+			} = event.data;
+			const state = tags?.length > 0 ? null : ui_buttons.Button.State.DISABLED;
+			this.#getSendButton().setState(state);
 		}
 	}
 
@@ -7075,5 +7171,5 @@ this.BX = this.BX || {};
 	exports.PopupState = PopupState;
 	exports.TransferToIntranetPopup = TransferToIntranetPopup;
 
-})(this.BX.Intranet = this.BX.Intranet || {}, BX, BX.Main, BX.Event, BX.UI, BX.UI, BX.UI, BX.UI, BX.Intranet.User);
+})(this.BX.Intranet = this.BX.Intranet || {}, BX, BX.Main, BX.Event, BX.UI, BX.UI, BX.UI, BX.UI, BX.Intranet);
 //# sourceMappingURL=transfer-to-intranet.bundle.js.map

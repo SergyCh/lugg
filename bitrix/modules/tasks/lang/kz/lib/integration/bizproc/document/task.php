@@ -1,6 +1,5 @@
 <?php
 $MESS["TASKS_BP_DOCUMENT_ACCOMPLICES"] = "Бірлесіп орындаушылар";
-$MESS["TASKS_BP_DOCUMENT_ACTIVITY_DATE"] = "Белсенділік";
 $MESS["TASKS_BP_DOCUMENT_ADD_IN_REPORT"] = "Есепке қосылды";
 $MESS["TASKS_BP_DOCUMENT_ALLOW_CHANGE_DEADLINE"] = "Ақырғы мерзімді өзгертуге рұқсат етілген";
 $MESS["TASKS_BP_DOCUMENT_ALLOW_TIME_TRACKING"] = "Уақытты есепке алуға рұқсат етілген";

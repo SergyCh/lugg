@@ -6,12 +6,13 @@ jn.define('im/messenger/provider/services/analytics/chat-open', (require, export
 	const {
 		Analytics,
 		UserRole,
+		ComponentCode,
 		OpenDialogContextType,
 		DialogType,
 	} = require('im/messenger/const');
 
 	const { DialogHelper } = require('im/messenger/lib/helper');
-	const { Feature } = require('im/messenger/lib/feature');
+	const { MessengerParams } = require('im/messenger/lib/params');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { AnalyticsHelper } = require('im/messenger/provider/services/analytics/helper');
 	const { ChatDataProvider } = require('im/messenger/provider/data');
@@ -49,14 +50,12 @@ jn.define('im/messenger/provider/services/analytics/chat-open', (require, export
 
 				const chatHelper = DialogHelper.createByModel(chatData);
 
-				const category = AnalyticsHelper.getCategoryByChat(chatData);
+				const category = chatHelper?.isChannel
+					? Analytics.Category.channel
+					: (Analytics.Category[chatData.type] || Analytics.Category.chat)
+				;
 
 				let type = Analytics.Type.Dialog[chatData?.type] || Analytics.Type.custom;
-				if (chatData?.type === DialogType.collab)
-				{
-					type = Analytics.Type.Dialog.project;
-				}
-
 				const isNotes = chatHelper?.isNotes;
 				const isAiAssistant = chatHelper?.isAiAssistant;
 				if (isNotes)
@@ -86,13 +85,9 @@ jn.define('im/messenger/provider/services/analytics/chat-open', (require, export
 					analytics.setP5(AnalyticsHelper.getFormattedChatId(chatData.chatId));
 				}
 
-				if (category === Analytics.Category.project)
+				if (chatHelper.isCollab)
 				{
-					const projectId = AnalyticsHelper.getFormattedProjectId(chatData);
-					if (projectId)
-					{
-						analytics.setP4(projectId);
-					}
+					analytics.setP4(AnalyticsHelper.getFormattedCollabIdByDialogId(chatData.dialogId));
 				}
 
 				if (chatHelper.isComment)
@@ -109,7 +104,7 @@ jn.define('im/messenger/provider/services/analytics/chat-open', (require, export
 					analytics.setP4(AnalyticsHelper.getFormattedParentChatId(chatData.parentChatId));
 				}
 
-				if (chatHelper.isCopilot && !Feature.isBitrixGptV2Enabled && category !== Analytics.Category.project)
+				if (chatHelper.isCopilot)
 				{
 					const copilotMainRole = this.store.getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](dialogId);
 					if (copilotMainRole)
@@ -117,7 +112,7 @@ jn.define('im/messenger/provider/services/analytics/chat-open', (require, export
 						analytics.setP4(AnalyticsHelper.getCopilotRole(copilotMainRole.code));
 					}
 				}
-				else if (!chatHelper.isCopilot)
+				else
 				{
 					const p3 = (chatData.role === UserRole.guest || chatData.role === UserRole.none)
 						? Analytics.P3.isMemberN
@@ -137,36 +132,45 @@ jn.define('im/messenger/provider/services/analytics/chat-open', (require, export
 
 		/**
 		 * @param {DialogId} dialogId
-		 * @param {string} [context]
-		 * @param {ModesState} [modesState]
+		 * @param {string} context
 		 */
-		sendOpenCopilotDialog({ dialogId, context, modesState })
+		sendOpenCopilotDialog({ dialogId, context })
 		{
-			const dialogHelper = DialogHelper.createByDialogId(dialogId);
-			if (!dialogHelper?.isCopilot)
+			try
 			{
-				return;
+				const dialog = this.store.getters['dialoguesModel/getById'](dialogId);
+				if (!dialog)
+				{
+					return;
+				}
+
+				const userCounter = dialog.userCounter;
+				const p3type = userCounter > 2 ? Analytics.CopilotChatType.multiuser : Analytics.CopilotChatType.private;
+
+				const element = context === OpenDialogContextType.push ? Analytics.Element.push : null;
+
+				const analytics = new AnalyticsEvent()
+					.setTool(Analytics.Tool.ai)
+					.setCategory(Analytics.Category.chatOperations)
+					.setEvent(Analytics.Event.openChat)
+					.setType(Analytics.Type.ai)
+					.setSection(Analytics.Section.copilotTab)
+					.setElement(element)
+					.setP3(p3type)
+					.setP5(`chatId_${dialog.chatId}`);
+
+				const copilotMainRole = this.store.getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](dialogId);
+				if (copilotMainRole)
+				{
+					analytics.setP4(AnalyticsHelper.getCopilotRole(copilotMainRole.code));
+				}
+
+				analytics.send();
 			}
-
-			const p3type = dialogHelper.dialogModel.userCounter > 2
-				? Analytics.CopilotChatType.multiuser
-				: Analytics.CopilotChatType.private
-			;
-
-			const element = context === OpenDialogContextType.push ? Analytics.Element.push : null;
-
-			new AnalyticsEvent()
-				.setTool(Analytics.Tool.ai)
-				.setCategory(Analytics.Category.chatOperations)
-				.setEvent(Analytics.Event.openChat)
-				.setType(Analytics.Type.ai)
-				.setSection(Analytics.Section.copilotTab)
-				.setElement(element)
-				.setP3(p3type)
-				.setP4(AnalyticsHelper.buildAssistantSettingsP4({ dialogHelper, modesState }))
-				.setP5(AnalyticsHelper.getFormattedChatId(dialogHelper.chatId))
-				.send()
-			;
+			catch (e)
+			{
+				console.error(`${this.constructor.name}.sendOpenCopilotDialog.catch:`, e);
+			}
 		}
 
 		/**

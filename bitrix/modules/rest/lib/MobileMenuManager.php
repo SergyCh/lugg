@@ -11,11 +11,8 @@ class MobileMenuManager
 			return $menu;
 		}
 
-		if ($context->extranet === false && $context->isCollaber === false)
-		{
-			$marketItems = self::prepareMarketItems();
-			$menu = self::addMenuItems($menu, 'marketplace', $marketItems);
-		}
+		$marketItems = self::prepareMarketItems();
+		$menu = self::addMenuItems($menu, 'marketplace', $marketItems);
 
 		return $menu;
 	}

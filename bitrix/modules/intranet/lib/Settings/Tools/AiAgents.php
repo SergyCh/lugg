@@ -20,7 +20,7 @@ final class AiAgents extends Tool
 	public function isAvailable(): bool
 	{
 		return ModuleManager::isModuleInstalled('bizproc')
-			&& \Bitrix\Main\Config\Feature::isEnabled(\Bitrix\Bizproc\Public\Feature\AiAgent\AiAgentSectionFlag::class);
+			&& \Bitrix\Main\Config\Option::get('bizproc', 'feature_ai_agents', 'N') === 'Y';
 	}
 
 	public function getSubgroupsIds(): array

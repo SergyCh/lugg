@@ -1,0 +1,3 @@
+<?php
+$MESS["IMMOBILE_DIALOG_LIST_ITEMS_LOADING"] = "載入中...";
+$MESS["IMMOBILE_INVITE_RESEND_DONE"] = "已成功傳送邀請。";

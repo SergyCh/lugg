@@ -1,0 +1,4 @@
+<?php
+$MESS["COLOR_MENU_DETAIL_TITLE"] = "Seçili renk";
+$MESS["COLOR_MENU_NAVIGATION_BUTTON"] = "Sonraki";
+$MESS["COLOR_MENU_NAVIGATION_TITLE"] = "Renk seç";

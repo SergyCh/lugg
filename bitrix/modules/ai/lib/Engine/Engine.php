@@ -10,7 +10,6 @@ use Bitrix\AI\Facade\Analytics;
 use Bitrix\AI\Facade\Bitrix24;
 use Bitrix\AI\Facade\User;
 use Bitrix\AI\History;
-use Bitrix\AI\Image\ImageReference;
 use Bitrix\AI\Payload\IPayload;
 use Bitrix\AI\Payload\Prompt;
 use Bitrix\AI\Quality;
@@ -19,7 +18,6 @@ use Bitrix\AI\Result;
 use Bitrix\AI\Role\RoleManager;
 use Bitrix\AI\Service\BasicAuthToken;
 use Bitrix\AI\Services\ImageService;
-use Bitrix\Main\ArgumentException;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Error;
 use Bitrix\Main\Localization\Loc;
@@ -38,7 +36,6 @@ abstract class Engine
 	protected const SHARD_PREFIX = '';
 	protected const REQUIRES_PERSONAL_DATA_OBFUSCATION = true;
 
-	private const MAX_IMAGES_PER_REQUEST = 8;
 	protected const PARAM_CONSUMPTION_ID = 'consumptionId';
 	protected const PARAM_QUALITY = 'qualityParam';
 
@@ -46,14 +43,9 @@ abstract class Engine
 	protected const URL_COMPLETIONS_QUEUE_PATH = '/api/v1/proxy/send';
 	protected const HTTP_STATUS_OK = 200;
 
-	// Wire contract with aiproxy: must match Bitrix\AiProxy\Controller\Query::ERROR_CODE_COULD_NOT_LOCK.
-	public const ERROR_CODE_COULD_NOT_LOCK = 'could_not_lock';
-
 	protected ImageService $imageService;
 	protected int $modelContextLimit = 0;
 	protected array $params = [];
-	/** @var ImageReference[] */
-	protected array $images = [];
 	protected bool $historyState = false;
 	protected bool $cache = false;
 	protected bool $isModeResponseJson = false;
@@ -64,7 +56,6 @@ abstract class Engine
 	protected $onSuccessCallback;
 	protected $onErrorCallback;
 	protected QueueJob|null $queueJob = null;
-	protected int $queueJobTtl = QueueJob::DEFAULT_TTL;
 	private ?array $contextMessages = null;
 	private array $analyticData = [
 		'category' => '',
@@ -80,25 +71,6 @@ abstract class Engine
 		protected Context $context,
 		mixed $data = null
 	){
-	}
-
-	public function setQueueJobTtl(int $ttl): static
-	{
-		if ($ttl <= 0 || $ttl > QueueJob::MAX_TTL)
-		{
-			throw new \InvalidArgumentException(
-				sprintf('Queue job TTL must be between 1 and %d seconds', QueueJob::MAX_TTL)
-			);
-		}
-
-		$this->queueJobTtl = $ttl;
-
-		return $this;
-	}
-
-	public function getQueueJobTtl(): int
-	{
-		return $this->queueJobTtl;
 	}
 
 	/**
@@ -286,48 +258,6 @@ abstract class Engine
 			$this->getSystemParameters(),
 			$this->params,
 			\Bitrix\AI\Engine::getConfigParameters($this->getCode())
-		);
-	}
-
-	/**
-	 * Sets images for vision engine requests.
-	 * Images are stored separately from parameters to avoid queue payload bloat.
-	 */
-	public function setImages(array $images): static
-	{
-		if (count($images) > self::MAX_IMAGES_PER_REQUEST)
-		{
-			throw new ArgumentException(
-				sprintf('Too many images: %d provided, max %d allowed', count($images), self::MAX_IMAGES_PER_REQUEST)
-			);
-		}
-
-		foreach ($images as $image)
-		{
-			if (!$image instanceof ImageReference)
-			{
-				throw new ArgumentException('Expected ImageReference instances');
-			}
-		}
-		$this->images = $images;
-
-		return $this;
-	}
-
-	public function getImages(): array
-	{
-		return $this->images;
-	}
-
-	/**
-	 * Returns compact image metadata for diagnostic storage (b_ai_history).
-	 * Does not include image data — only type, URL, or size.
-	 */
-	public function getImageDiagnostics(): array
-	{
-		return array_map(
-			fn(ImageReference $image) => $image->toDiagnostic(),
-			$this->images,
 		);
 	}
 
@@ -635,9 +565,8 @@ abstract class Engine
 
 		if (is_callable($this->onErrorCallback))
 		{
-			$rawErrorCode = $error->getCode();
-			$errorCode = (int)$rawErrorCode;
-			if ($errorCode == 100 || $errorCode >= 500 || $rawErrorCode === self::ERROR_CODE_COULD_NOT_LOCK)
+			$errorCode = (int)$error->getCode();
+			if ($errorCode == 100 || $errorCode >= 500)
 			{
 				$errorForUser = new Error(Loc::getMessage('AI_ENGINE_ERROR_PROVIDER'), 'AI_ENGINE_ERROR_PROVIDER');
 			}
@@ -707,7 +636,7 @@ abstract class Engine
 			$this->setCache(true);
 		}
 		$params = $this->makeRequestParams();
-		$this->queueJob = QueueJob::createWithinFromEngine($this, $this->queueJobTtl)->register();
+		$this->queueJob = QueueJob::createWithinFromEngine($this)->register();
 
 		$url = $this->getCompletionsQueueUrl() . $this->getCompletionsQueueUrlPath();
 

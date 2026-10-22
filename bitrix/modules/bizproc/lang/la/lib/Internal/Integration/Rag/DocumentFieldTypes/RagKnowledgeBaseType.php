@@ -1,2 +1,0 @@
-<?php
-$MESS["BIZPROC_INTERNAL_INTEGRATION_RAG_KNOWLEDGE_BASE_NAME"] = "Base de conocimientos RAG";

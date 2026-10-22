@@ -58,9 +58,6 @@ class StoreDocument extends Dataset
 
 	protected function getFields(): array
 	{
-		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
-		$helper = $this->getSqlHelper();
-
 		$responsibleJoin = $this->createJoin(
 			"CATSDOC_RESPONSIBLE",
 			"INNER JOIN b_user CATSDOC_RESPONSIBLE ON CATSDOC_RESPONSIBLE.ID = {$this->getAliasFieldName('RESPONSIBLE_ID')}",
@@ -109,26 +106,30 @@ class StoreDocument extends Dataset
 			(new IntegerField('RESPONSIBLE_ID')),
 			(new StringField('RESPONSIBLE_NAME'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('RESPONSIBLE_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('RESPONSIBLE_ID')} > 0,
 						concat_ws(
-							' ',
-							nullif({$responsibleJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							nullif({$responsibleJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$responsibleJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END",
+						),
+						NULL
+					)",
 				)
 				->setJoin($responsibleJoin)
 			,
 			(new StringField('RESPONSIBLE'))
 				->setName("
-					CASE WHEN {$this->getAliasFieldName('RESPONSIBLE_ID')} > 0 THEN
+					if(
+						{$this->getAliasFieldName('RESPONSIBLE_ID')} > 0,
 						concat_ws(
-							' ',
-							{$helper->getConcatFunction("'['", $this->getAliasFieldName('RESPONSIBLE_ID'), "']'")},
-							nullif({$responsibleJoin->getJoinFieldName('NAME')}, ''),
+							' ', 
+							concat('[', {$this->getAliasFieldName('RESPONSIBLE_ID')}, ']'), 
+							nullif({$responsibleJoin->getJoinFieldName('NAME')}, ''), 
 							nullif({$responsibleJoin->getJoinFieldName('LAST_NAME')}, '')
-						)
-					ELSE NULL END",
+						),
+						NULL
+					)",
 				)
 				->setJoin($responsibleJoin)
 			,

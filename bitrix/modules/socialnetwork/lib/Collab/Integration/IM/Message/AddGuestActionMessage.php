@@ -38,7 +38,7 @@ class AddGuestActionMessage implements ActionMessageInterface
 
 		if (!$skipChat)
 		{
-			$this->addUsersToChat($this->collabId, $parameters, ...$recipientIds);
+			$this->addUsersToChat($this->collabId, ...$recipientIds);
 		}
 
 		$recipientNames = [];
@@ -49,7 +49,7 @@ class AddGuestActionMessage implements ActionMessageInterface
 				$factory = ActionMessageFactory::getInstance();
 				$acceptMessage = $factory->getActionMessage(ActionType::AcceptUser, $this->collabId, $this->senderId);
 
-				$acceptMessage->send(parameters: $parameters);
+				$acceptMessage->send();
 
 				continue;
 			}
@@ -77,11 +77,6 @@ class AddGuestActionMessage implements ActionMessageInterface
 			],
 		);
 
-		return $this->sendMessage(
-			message: $message,
-			senderId: $this->senderId,
-			groupId: $this->collabId,
-			silent: $this->resolveCounterSilent(ActionType::AddGuest, $this->collabId, self::SILENT_OFF),
-		);
+		return $this->sendMessage($message, $this->senderId, $this->collabId);
 	}
 }

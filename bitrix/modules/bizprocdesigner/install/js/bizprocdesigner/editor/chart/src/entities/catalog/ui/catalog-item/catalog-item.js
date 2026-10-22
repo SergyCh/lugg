@@ -1,16 +1,15 @@
-import { Type } from 'main.core';
-import { DragBlock, useContextMenu, type DragData } from 'ui.block-diagram';
-import { BIcon, Outline } from 'ui.icon-set.api.vue';
-import { computed, ref, useTemplateRef, toValue } from 'ui.vue3';
-import { hint } from 'ui.vue3.directives.hint';
-
-import { BLOCK_TYPES } from '../../../../entities/blocks';
-import { type Block } from '../../../../shared/types';
-import { createUniqueId, getBackgroundImage } from '../../../../shared/utils';
-import { type CatalogMenuItem } from '../../types';
-import { getDragItemSlotName, type GetDragItemSlotName } from '../../utils';
-
 import './catalog-item.css';
+import { computed, ref, useTemplateRef, toValue } from 'ui.vue3';
+import { BIcon, Outline } from 'ui.icon-set.api.vue';
+import { DragBlock, useContextMenu } from 'ui.block-diagram';
+import { Type } from 'main.core';
+import type { DragData } from 'ui.block-diagram';
+import { createUniqueId } from '../../../../shared/utils';
+import type { Block } from '../../../../shared/types';
+import { getDragItemSlotName } from '../../utils';
+import type { GetDragItemSlotName } from '../../utils';
+import type { CatalogMenuItem } from '../../types';
+import { BLOCK_TYPES } from '../../../../entities/blocks';
 
 type CatalogItemSetup = {
 	preparedBlock: Block,
@@ -20,6 +19,7 @@ type CatalogItemSetup = {
 	getIconName: (name: ?string) => string,
 	getIconColor: (colorIndex: ?Number) => ?string;
 	isUrl: (value: string) => boolean,
+	getSafeUrl: (url: string) => string | null,
 	getBackgroundImage: (value: string) => Object,
 	onDragStart: (event: DragEvent) => void,
 	onDragEnd: (event: DragEvent) => void,
@@ -66,7 +66,6 @@ export const CatalogItem = {
 	},
 	directives: {
 		DragBlock,
-		hint,
 	},
 	props: {
 		/** @type CatalogMenuItem */
@@ -148,23 +147,32 @@ export const CatalogItem = {
 			return null;
 		}
 
+		function getBackgroundImage(url: string): Object
+		{
+			const safeUrl = getSafeUrl(url);
+			if (!safeUrl)
+			{
+				return {};
+			}
+
+			return {
+				'background-image': `url('${safeUrl}')`,
+			};
+		}
+
 		function getPreparedNewBlock(item: CatalogMenuItem): Block
 		{
 			const id = createUniqueId();
 			const {
 				id: itemId,
 				type,
-				servedByUnifiedPanel = false,
 				presetId,
 				title,
 				properties = {},
 				returnProperties = [],
 				colorIndex,
-				contentBlockColor = null,
 				icon = DEFAULT_ICON_NAME,
 				hasAuxPorts = false,
-				relationsAvailable = null,
-				contentBlock = null,
 				defaultSettings: {
 					width,
 					height,
@@ -172,8 +180,6 @@ export const CatalogItem = {
 					frameColorName = null,
 					frameTextAlign = null,
 					frameSeparatorPosition = null,
-					frameContent = null,
-					frameContentFiles = null,
 				},
 			} = toValue(item);
 
@@ -190,11 +196,10 @@ export const CatalogItem = {
 					},
 					ReturnProperties: returnProperties || [],
 					Activated: 'Y',
-					...(contentBlock ? { ContentBlock: contentBlock } : {}),
 				},
 				dimensions: {
-					width: type === 'frame' ? 417 : width,
-					height: type === 'frame' ? 417 : height,
+					width,
+					height,
 				},
 				position: {
 					x: 0,
@@ -206,17 +211,10 @@ export const CatalogItem = {
 					icon,
 					title,
 					type,
-					// Kept in step with the same marker TemplateToNodes writes for a saved block, so a node
-					// dropped from the palette opens the very panel it reopens after the template reload.
-					servedByUnifiedPanel: servedByUnifiedPanel === true,
 					shouldShowAuxPorts: hasAuxPorts === true,
-					...(relationsAvailable !== null ? { relationsAvailable } : {}),
-					...(contentBlockColor !== null ? { contentBlockColor } : {}),
 					...(frameColorName !== null ? { frameColorName } : {}),
 					...(frameTextAlign !== null ? { frameTextAlign } : {}),
-					...(frameSeparatorPosition !== null ? { frameSeparatorPosition: 380 } : {}),
-					...(frameContent !== null ? { frameContent: '' } : {}),
-					...(frameContentFiles !== null ? { frameContentFiles: [] } : {}),
+					...(frameSeparatorPosition !== null ? { frameSeparatorPosition } : {}),
 				},
 			};
 		}
@@ -237,6 +235,26 @@ export const CatalogItem = {
 			}
 
 			return value.startsWith('https://');
+		}
+
+		function getSafeUrl(url: string): string | null
+		{
+			if (!url || !Type.isString(url))
+			{
+				return null;
+			}
+
+			const trimmedUrl = url.trim();
+
+			const allowedProtocols = ['https://'];
+			const isSafeProtocol = allowedProtocols.some((protocol) => trimmedUrl.startsWith(protocol));
+
+			if (!isSafeProtocol)
+			{
+				return null;
+			}
+
+			return trimmedUrl;
 		}
 
 		function onDragStart(): void

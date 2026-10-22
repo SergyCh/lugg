@@ -1,9 +1,6 @@
 <?php
 
 return [
-	'extensions' => [
-		'entity-ready',
-		'navigator/base',
-		'tasks:navigator/meta',
-	],
+	'navigator/base',
+	'tasks:navigator/meta',
 ];

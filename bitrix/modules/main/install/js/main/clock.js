@@ -440,14 +440,10 @@ JCClock.prototype = {
 		if (h >= 12)
 			h -= 12;
 		var cn = 'bxc-arrows-cont';
-		var displayMin = Math.round(m / 5) * 5;
-		displayMin %= 60;
-		if (displayMin < 0)
-			displayMin += 60;
-		if (h * 5 == displayMin)
+		if (h * 5 == m)
 			cn += ' hideh hm' + h;
 		else
-			cn += ' h' + h + ' m' + displayMin;
+			cn += ' h' + h + ' m' + m;
 		this.arrowsContDiv.className = cn;
 	},
 

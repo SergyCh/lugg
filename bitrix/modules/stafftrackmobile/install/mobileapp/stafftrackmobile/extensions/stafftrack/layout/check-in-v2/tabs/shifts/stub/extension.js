@@ -6,10 +6,8 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/stub', (require, exports, m
 	const { Indent, Component } = require('tokens');
 	const { makeLibraryImagePath } = require('asset-manager');
 
-	const IMAGE_URI = makeLibraryImagePath('map-shimmer-background.gif', 'graphic', 'stafftrack');
+	const IMAGE_URI = makeLibraryImagePath('map-shimmer-background.png', 'graphic', 'stafftrack');
 	// Mirrors the layout of buttons rendered by layout/ui/map and content/extension
-	const PILL_SHIMMER_WIDTH = 103;
-	const PILL_SHIMMER_HEIGHT = 38;
 	const CHIP_BUTTON_SIZE = 38; // ChipButtonSize.L height
 	const FIT_BUTTON_BOTTOM = 100;
 	const ADD_BUTTON_HEIGHT = 58;
@@ -36,27 +34,9 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/stub', (require, exports, m
 					},
 					uri: IMAGE_URI,
 					resizeMode: 'cover',
-					autoPlayAnimation: true,
 				}),
 				this.#renderControlButtons(),
-				this.#renderWorktimePill(),
 				this.#renderAddCheckInButton(),
-			);
-		}
-
-		#renderWorktimePill()
-		{
-			return View(
-				{
-					style: {
-						position: 'absolute',
-						top: Indent.XL3.toNumber(),
-						right: Indent.XL3.toNumber(),
-						zIndex: 2,
-						alignItems: 'flex-start',
-					},
-				},
-				Line(PILL_SHIMMER_WIDTH, PILL_SHIMMER_HEIGHT, 0, 0, Component.elementAccentCorner.toNumber()),
 			);
 		}
 

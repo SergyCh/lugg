@@ -4,57 +4,30 @@ declare(strict_types=1);
 
 namespace Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\Dto\Trait;
 
+use Bitrix\Main\ObjectException;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Tasks\V2\Internal\Entity\Trait\MapTypeTrait;
-use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Provider\Mapper\Util\DateFormatter;
-use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Provider\Mapper\Util\UserTimeZoneResolver;
-use DateTimeImmutable;
-use Throwable;
+use Bitrix\Tasks\V2\Internal\Integration\AiAssistant\Service\SchemaBuilder\BaseSchemaBuilder;
 
 trait MapDateTimeTrait
 {
 	use MapTypeTrait;
 
-	private static function mapFormattedDateTime(array $props, string $key, ?int $userId = null): ?DateTime
+	private static function mapFormattedDateTime(array $props, string $key): ?DateTime
 	{
 		$formattedDate = static::mapString($props, $key);
-		if ($formattedDate === null)
-		{
-			return null;
-		}
-
-		$formattedDate = trim($formattedDate);
-		if ($formattedDate === '' || !DateFormatter::isSupportedDateTime($formattedDate))
-		{
-			return null;
-		}
 
 		try
 		{
-			$parsedDate = new DateTimeImmutable($formattedDate);
-
-			if ($userId !== null && !DateFormatter::hasExplicitTimeZone($formattedDate))
-			{
-				$userTimeZone = UserTimeZoneResolver::resolve(
-					$userId,
-					DateTime::createFromTimestamp($parsedDate->getTimestamp()),
-				);
-
-				$parsedDate = new DateTimeImmutable($formattedDate, $userTimeZone);
-			}
+			return
+				$formattedDate !== null
+					? new DateTime($formattedDate, BaseSchemaBuilder::DATE_FORMAT)
+					: null
+			;
 		}
-		catch (Throwable)
+		catch (ObjectException)
 		{
 			return null;
 		}
-
-		$dateTime = DateTime::createFromTimestamp($parsedDate->getTimestamp());
-
-		if ($userId !== null)
-		{
-			$dateTime->setTimeZone(UserTimeZoneResolver::resolve($userId, $dateTime));
-		}
-
-		return $dateTime;
 	}
 }

@@ -1,4 +1,4 @@
-import { Text, Event } from 'main.core';
+import { Text, Event, Type } from 'main.core';
 import { type BaseEvent } from 'main.core.events';
 
 import { mapGetters } from 'ui.vue3.vuex';
@@ -8,11 +8,14 @@ import { Outline } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.outline';
 
 import { Core } from 'tasks.v2.core';
-import { Model, EventName } from 'tasks.v2.const';
+import { Model, EventName, Analytics } from 'tasks.v2.const';
+import { analytics } from 'tasks.v2.lib.analytics';
 import { showLimit } from 'tasks.v2.lib.show-limit';
 import { fieldHighlighter } from 'tasks.v2.lib.field-highlighter';
+import { resultService } from 'tasks.v2.provider.service.result-service';
 import { taskService } from 'tasks.v2.provider.service.task-service';
 import { stateService } from 'tasks.v2.provider.service.state-service';
+import { UserMappers, type UserDto } from 'tasks.v2.provider.service.user-service';
 import { type UserModel } from 'tasks.v2.model.users';
 import { type TaskModel } from 'tasks.v2.model.tasks';
 
@@ -30,6 +33,8 @@ export const ResultsChip = {
 		task: {},
 		taskId: {},
 		isEdit: {},
+		analytics: {},
+		cardType: {},
 		isTemplate: {},
 		embedded: {},
 	},
@@ -122,10 +127,14 @@ export const ResultsChip = {
 	},
 	mounted(): void
 	{
+		Event.EventEmitter.subscribe(EventName.AddResultFromChat, this.handleAddResultFromChat);
+		Event.EventEmitter.subscribe(EventName.DeleteResultFromChat, this.handleDeleteResultFromChat);
 		Event.EventEmitter.subscribe(EventName.OpenPrefilledResultForm, this.handleOpenPrefilledResultForm);
 	},
 	beforeUnmount(): void
 	{
+		Event.EventEmitter.unsubscribe(EventName.AddResultFromChat, this.handleAddResultFromChat);
+		Event.EventEmitter.unsubscribe(EventName.DeleteResultFromChat, this.handleDeleteResultFromChat);
 		Event.EventEmitter.unsubscribe(EventName.OpenPrefilledResultForm, this.handleOpenPrefilledResultForm);
 	},
 	methods: {
@@ -153,6 +162,62 @@ export const ResultsChip = {
 			{
 				this.openAddResultSheet();
 			}
+		},
+		async handleAddResultFromChat(event: BaseEvent): void
+		{
+			const { taskId, messageId, text, authorId } = event.data;
+
+			if (taskId !== this.taskId || event.isDefaultPrevented())
+			{
+				return;
+			}
+
+			event.preventDefault();
+
+			const payload = {
+				text: Type.isStringFilled(text) ? text : this.loc('TASKS_V2_RESULT_DEFAULT_TITLE_FROM_MESSAGE'),
+				author: this.getUserDto(authorId),
+				id: Text.getRandom(),
+				taskId: this.taskId,
+				createdAtTs: Date.now() / 1000,
+				updatedAtTs: Date.now() / 1000,
+				rights: {
+					edit: true,
+					remove: true,
+				},
+			};
+
+			const isSuccess = await resultService.addResultFromMessage(taskId, messageId, payload);
+
+			this.sendAnalyticsResultFromMessageAdd(isSuccess);
+
+			if (isSuccess)
+			{
+				Event.EventEmitter.emit(EventName.ResultFromMessageAdded, { taskId });
+			}
+		},
+		sendAnalyticsResultFromMessageAdd(isSuccess: boolean): void
+		{
+			analytics.sendStatusSummaryAdd(this.analytics, {
+				isSuccess,
+				cardType: this.cardType,
+				taskId: Type.isNumber(this.taskId) ? this.taskId : 0,
+				element: Analytics.Element.ChatContextMenu,
+				subSection: Analytics.SubSection.Chat,
+			});
+		},
+		handleDeleteResultFromChat(event: BaseEvent): void
+		{
+			const { taskId, resultId } = event.data;
+
+			if (taskId !== this.taskId || event.isDefaultPrevented())
+			{
+				return;
+			}
+
+			event.preventDefault();
+
+			void resultService.delete(resultId);
 		},
 		openAddResultSheet(text = null): void
 		{
@@ -212,6 +277,10 @@ export const ResultsChip = {
 		getUser(userId): UserModel | null
 		{
 			return this.$store.getters[`${Model.Users}/getById`](userId);
+		},
+		getUserDto(userId): UserDto | null
+		{
+			return UserMappers.mapModelToDto(this.getUser(userId));
 		},
 		setSheetShown(isShown: boolean): void
 		{

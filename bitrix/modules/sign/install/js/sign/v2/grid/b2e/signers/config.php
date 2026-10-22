@@ -8,13 +8,11 @@ return [
 	'css' => 'dist/signers.bundle.css',
 	'js' => 'dist/signers.bundle.js',
 	'rel' => [
-		'main.core',
-		'main.popup',
 		'sign.v2.api',
-		'ui.avatar',
-		'ui.buttons',
 		'ui.dialogs.messagebox',
-		'ui.notification',
+		'main.core',
+		'ui.buttons',
+		'main.popup',
 	],
 	'skip_core' => false,
 ];

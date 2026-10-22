@@ -218,14 +218,14 @@ final class UserBasedField
 		$departmentQueries = HumanResources\DepartmentQueries::getInstance();
 		foreach ($shallowDepartmentIds as $departmentId)
 		{
-			$departmentMembers = $departmentQueries->getUserIdsByHrDepartmentId($departmentId, false, false);
+			$departmentMembers = $departmentQueries->getUsersByDepartmentId($departmentId, false);
 
 			$userIds = array_merge($userIds, $departmentMembers);
 		}
 
 		foreach ($deepDepartmentIds as $departmentId)
 		{
-			$departmentMembers = $departmentQueries->getUserIdsByHrDepartmentId($departmentId, false, true);
+			$departmentMembers = $departmentQueries->getUsersByDepartmentId($departmentId, true);
 
 			$userIds = array_merge($userIds, $departmentMembers);
 		}

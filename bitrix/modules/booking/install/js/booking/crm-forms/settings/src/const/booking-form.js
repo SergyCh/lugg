@@ -1,6 +1,5 @@
 import { Loc } from 'main.core';
-
-import { type BookingAutoSelectionForm, type BookingDefaultForm } from '../types';
+import type { BookingAutoSelectionForm, BookingDefaultForm } from '../types';
 
 const defaultBookingForm = {
 	resourceIds: [],

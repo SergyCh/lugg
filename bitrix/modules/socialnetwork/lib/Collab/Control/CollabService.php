@@ -22,13 +22,11 @@ use Bitrix\Socialnetwork\Collab\Control\Handler\Add\AddModeratorsHandler;
 use Bitrix\Socialnetwork\Collab\Control\Handler\Add\AddOptionsHandler;
 use Bitrix\Socialnetwork\Collab\Control\Handler\Add\AddThemeHandler;
 use Bitrix\Socialnetwork\Collab\Control\Handler\Delete\DeleteChatHandler;
-use Bitrix\Socialnetwork\Collab\Control\Handler\Delete\DeleteNoteCollectionHandler;
 use Bitrix\Socialnetwork\Collab\Control\Handler\Delete\DeleteOptionsHandler;
 use Bitrix\Socialnetwork\Collab\Control\Handler\Update\UpdateInviteHandler;
 use Bitrix\Socialnetwork\Collab\Control\Handler\Update\UpdateLogEntryHandler;
 use Bitrix\Socialnetwork\Collab\Control\Handler\Update\UpdateMemberHandler;
 use Bitrix\Socialnetwork\Collab\Control\Handler\Update\UpdateModeratorsHandler;
-use Bitrix\Socialnetwork\Collab\Control\Handler\Update\UpdateNotePermissionsHandler;
 use Bitrix\Socialnetwork\Collab\Control\Handler\Update\UpdateOptionsHandler;
 use Bitrix\Socialnetwork\Collab\Control\Handler\Update\UpdateOwnerHandler;
 use Bitrix\Socialnetwork\Collab\Integration\IM\ActionMessageBuffer;
@@ -42,8 +40,6 @@ use Bitrix\Socialnetwork\Control\Command\UpdateCommand;
 use Bitrix\Socialnetwork\Control\GroupResult;
 use Bitrix\Socialnetwork\Control\Handler\Add\AddFeatureHandler;
 use Bitrix\Socialnetwork\Control\Handler\Update\UpdatePermissionsHandler;
-use Bitrix\Socialnetwork\Control\Operation\AddOperation;
-use Bitrix\Socialnetwork\Control\Operation\UpdateOperation;
 use Bitrix\Socialnetwork\Item\Workgroup;
 use Bitrix\SocialNetwork\Validation\Validator\NotContainsUrlValidator;
 
@@ -73,14 +69,12 @@ class CollabService extends AbstractGroupService
 			new UpdateMemberHandler(),
 			new UpdateModeratorsHandler(),
 			new UpdateLogEntryHandler(),
-			new UpdateNotePermissionsHandler(),
 		];
 	}
 
 	protected function getDeleteHandlers(): array
 	{
 		return [
-			new DeleteNoteCollectionHandler(),
 			new DeleteOptionsHandler(),
 			new DeleteChatHandler(),
 		];
@@ -189,16 +183,6 @@ class CollabService extends AbstractGroupService
 		$event = new CollabDeleteEvent($command, $entityBefore);
 
 		$event->send();
-	}
-
-	protected function createAddOperation(AddCommand $command): AddOperation
-	{
-		return new Operation\AddOperation($command);
-	}
-
-	protected function createUpdateOperation(UpdateCommand $command): UpdateOperation
-	{
-		return new Operation\UpdateOperation($command);
 	}
 
 	private function setCollabToResult(GroupResult $result): CollabResult

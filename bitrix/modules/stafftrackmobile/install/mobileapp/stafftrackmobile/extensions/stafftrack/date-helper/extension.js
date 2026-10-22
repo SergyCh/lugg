@@ -124,15 +124,6 @@ jn.define('stafftrack/date-helper', (require, exports, module) => {
 
 			return `${d.getFullYear()}-${this.addZero(d.getMonth() + 1)}-${this.addZero(d.getDate())}`;
 		}
-
-		/**
-		 * @param {string} dateCreate
-		 * @return {Date}
-		 */
-		static parseCheckInDate(dateCreate)
-		{
-			return new Date(String(dateCreate).replace(' ', 'T'));
-		}
 	}
 
 	module.exports = { DateHelper };

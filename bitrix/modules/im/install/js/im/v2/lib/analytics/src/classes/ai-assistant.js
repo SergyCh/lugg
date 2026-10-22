@@ -1,21 +1,20 @@
 import { sendData } from 'ui.analytics';
 
 import { Core } from 'im.v2.application.core';
-import { type ImModelChat } from 'im.v2.model';
 
+import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
+import { getChatType } from '../helpers/get-chat-type';
+import { isAiAssistant } from '../helpers/is-ai-assistant';
+import { getUserType } from '../helpers/get-user-type';
 import {
 	AI_ASSISTANT_CHAT_TYPE,
 	AnalyticsCategory,
 	AnalyticsEvent,
 	AnalyticsTool,
 	AnalyticsSection,
-	AnalyticsType,
 } from '../const';
-import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
-import { getChatType } from '../helpers/get-chat-type';
-import { getLayoutName } from '../helpers/get-layout-name';
-import { getUserType } from '../helpers/get-user-type';
-import { isAiAssistant } from '../helpers/is-ai-assistant';
+
+import type { ImModelChat } from 'im.v2.model';
 
 export class AiAssistant
 {
@@ -34,30 +33,9 @@ export class AiAssistant
 		});
 	}
 
-	onOpenMiniChat()
-	{
-		sendData({
-			tool: AnalyticsTool.im,
-			category: AnalyticsCategory.copilot,
-			event: AnalyticsEvent.openMiniChat,
-		});
-	}
-
-	onChatCreateClick()
-	{
-		sendData({
-			tool: AnalyticsTool.im,
-			category: AnalyticsCategory.copilot,
-			event: AnalyticsEvent.clickCreateNew,
-			type: AnalyticsType.copilot,
-			c_section: AnalyticsSection.miniChat,
-			p2: getUserType(),
-		});
-	}
-
 	onOpenChatAI(dialog: ImModelChat, fromWidget: boolean = false): void
 	{
-		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
+		const currentLayout = Core.getStore().getters['application/getLayout'].name;
 
 		sendData({
 			tool: AnalyticsTool.ai,
@@ -74,7 +52,7 @@ export class AiAssistant
 	onUseAudioInput(dialogId: string): void
 	{
 		const dialog = Core.getStore().getters['chats/get'](dialogId);
-		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
+		const currentLayout = Core.getStore().getters['application/getLayout'].name;
 		if (!isAiAssistant(dialog.dialogId))
 		{
 			return;

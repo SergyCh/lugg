@@ -1,4 +1,4 @@
-import { Extension, Type } from 'main.core';
+import { Extension } from 'main.core';
 
 export class DocumentEditSessionLimit
 {
@@ -39,8 +39,6 @@ export class DocumentEditSessionLimit
 
 	isExceeded(): boolean
 	{
-		return Type.isNumber(this.#availableDocumentSessionCount)
-			&& this.#availableDocumentSessionCount <= 0
-		;
+		return this.#availableDocumentSessionCount <= 0;
 	}
 }

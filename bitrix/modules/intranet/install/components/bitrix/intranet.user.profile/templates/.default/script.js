@@ -22,7 +22,6 @@
 			this.userId = params.userId || '';
 			this.userStatus = params.userStatus || '';
 			this.isCollaber = params.isCollaber === 'Y';
-			this.isVisitor = params.isVisitor === 'Y';
 			this.userFullName = params.userFullName || '';
 			this.userPhoto = params.userPhoto || '';
 			this.isIntegratorUser = params.isIntegratorUser === 'Y';
@@ -41,7 +40,7 @@
 			this.isCurrentUserIntegrator = params.isCurrentUserIntegrator === 'Y';
 			this.personalMobile = params.personalMobile;
 			this.personalPhoto = params.personalPhoto;
-			this.isCurrentUserAdmin = params.isCurrentUserAdmin === 'Y';
+			this.isCurrentUserAdmin = params.isCurrentUserAdmin;
 			this.avatarUri = BX.type.isNotEmptyString(params.photo) ? params.photo : null;
 			this.userpicUploadAttribute = params.userpicUploadAttribute ?? '';
 			this.actionsAvailability = params.actionsAvailability;
@@ -114,7 +113,7 @@
 					bottomContainer.appendChild(cardButtonLink);
 				}
 
-				BX.addCustomEvent('BX.UI.EntityEditorAjax:onSubmit', BX.proxy((fields) => {
+				BX.addCustomEvent("BX.UI.EntityEditorAjax:onSubmit", BX.proxy((fields) => {
 					this.userFullName = fields.FULL_NAME;
 				}, this));
 			});
@@ -231,14 +230,11 @@
 						return editor;
 					}.bind(this);
 
-					BX.bind(BX('intranet-user-profile-photo-camera'), 'click', () => {
-						getEditor().show('camera');
+					BX.bind(BX('intranet-user-profile-photo-camera'), 'click', () => { getEditor().show('camera');
 					});
-					BX.bind(BX('intranet-user-profile-photo-file'), 'click', () => {
-						getEditor().show('file');
+					BX.bind(BX('intranet-user-profile-photo-file'), 'click', () => { getEditor().show('file');
 					});
-					BX.bind(BX('intranet-user-profile-photo-mask'), 'click', () => {
-						getEditor().show('mask');
+					BX.bind(BX('intranet-user-profile-photo-mask'), 'click', () => { getEditor().show('mask');
 					});
 				}
 				else
@@ -344,7 +340,15 @@
 							const loader = this.showLoader({ node: BX('intranet-user-profile-wrap'), loader: null, size: 100 });
 							BX.Intranet.FireWizardConfigProvider.fetch(this.userId).then((response) => {
 								this.hideLoader({ loader });
-								this.showFireWizard(response.data);
+								const wizard = new BX.Intranet.FireEmployeeWizard({
+									...response.data,
+									onConfirm: (data) => {
+										BX.Intranet.MoveWebhookRequest.send(this.userId, data)
+											.then(this.prepareFire.bind(this))
+											.catch((error) => console.warn(error));
+									},
+								});
+								wizard.show();
 							}).catch(() => {
 								this.hideLoader({ loader });
 							});
@@ -360,21 +364,7 @@
 					className: 'menu-popup-no-icon',
 					onclick: BX.proxy(function() {
 						BX.proxy_context.popupWindow.close();
-						if (this.isVisitor)
-						{
-							const restoreDpPopup = new BX.Intranet.User.UserDepartmentPopup({
-								userType: 'visitor',
-								userName: this.userFullName,
-								userPhoto: this.userPhoto,
-								rootDepartment: this.rootDepartment,
-								sendButtonCallback: this.hireUser.bind(this),
-							});
-							restoreDpPopup.show();
-						}
-						else
-						{
-							this.showConfirmPopup(BX.message('INTRANET_USER_PROFILE_HIRE_CONFIRM'), this.hireUser.bind(this));
-						}
+						this.showConfirmPopup(BX.message('INTRANET_USER_PROFILE_HIRE_CONFIRM'), this.hireUser.bind(this));
 					}, this),
 				});
 			}
@@ -434,41 +424,21 @@
 					className: 'menu-popup-no-icon',
 					onclick: BX.proxy(function() {
 						BX.proxy_context.popupWindow.close();
-						this.showTransferToIntranetPopup({
+						if (this.transferToIntranet)
+						{
+							this.transferToIntranet.destroy();
+							this.transferToIntranet = null;
+						}
+						const data = {
 							userType: this.isCollaber ? 'collaber' : 'extranet',
 							userName: this.userFullName,
 							userPhoto: this.userPhoto,
 							componentName: this.componentName,
 							signedParameters: this.signedParameters,
 							rootDepartment: this.rootDepartment,
-						});
-					}, this),
-				});
-			}
-
-			if (
-				this.isCloud
-				&& this.canEditProfile
-				&& this.isCurrentUserAdmin
-				&& !this.isOwnProfile
-				&& this.userStatus === 'integrator'
-			)
-			{
-				menuItems.push({
-					text: BX.message('INTRANET_USER_PROFILE_MOVE_TO_INTRANET_MSGVER_1'),
-					className: 'menu-popup-no-icon',
-					onclick: BX.proxy(function() {
-						BX.proxy_context.popupWindow.close();
-						this.showTransferToIntranetPopup({
-							userType: 'integrator',
-							userId: this.userId,
-							userName: this.userFullName,
-							userPhoto: this.userPhoto,
-							componentName: this.componentName,
-							signedParameters: this.signedParameters,
-							runActionName: 'intranet.v2.User.removeIntegratorRights',
-							rootDepartment: this.rootDepartment,
-						});
+						};
+						this.transferToIntranet = new BX.Intranet.TransferToIntranetPopup(data);
+						this.transferToIntranet.show();
 					}, this),
 				});
 			}
@@ -504,15 +474,11 @@
 				menuItems.push(menuItem.getProfileItem());
 			}
 
-			if (this.otp?.canEdit && this.otp?.canSetLegacyOtpAllowed)
+			if (!this.isOwnProfile && this.otp?.canEdit && this.otp?.canSetLegacyOtpAllowed)
 			{
 				menuItems.push({
-					id: 'legacy-otp-allow',
 					text: BX.message('INTRANET_USER_PROFILE_LEGACY_OTP_ALLOW'),
 					className: 'menu-popup-no-icon',
-					attrs: {
-						'data-testid': 'intranet-user-profile-legacy-otp-allow',
-					},
 					onclick: () => {
 						BX.PopupMenu.getMenuById('user-profile-action-popup').destroy();
 						BX.ajax.runAction('intranet.v2.Otp.setLegacyOtpAllowed', {
@@ -528,15 +494,11 @@
 				});
 			}
 
-			if (this.otp?.canEdit && this.otp?.isLegacyOtpAllowed)
+			if (!this.isOwnProfile && this.otp?.canEdit && this.otp?.isLegacyOtpAllowed)
 			{
 				menuItems.push({
-					id: 'legacy-otp-disallow',
 					text: BX.message('INTRANET_USER_PROFILE_LEGACY_OTP_DISALLOW'),
 					className: 'menu-popup-no-icon',
-					attrs: {
-						'data-testid': 'intranet-user-profile-legacy-otp-disallow',
-					},
 					onclick: () => {
 						BX.PopupMenu.getMenuById('user-profile-action-popup').destroy();
 						BX.ajax.runAction('intranet.v2.Otp.setLegacyOtpAllowed', {
@@ -571,18 +533,6 @@
 					},
 				);
 			}
-		},
-
-		showTransferToIntranetPopup(data)
-		{
-			if (this.transferToIntranet)
-			{
-				this.transferToIntranet.destroy();
-				this.transferToIntranet = null;
-			}
-
-			this.transferToIntranet = new BX.Intranet.TransferToIntranetPopup(data);
-			this.transferToIntranet.show();
 		},
 
 		showConfirmPopup(text, confirmCallback, confirmText = null, declineText = null, action = null, title = null)
@@ -1051,26 +1001,7 @@
 			);
 		},
 
-		showFireWizard(config)
-		{
-			BX.Intranet.FireSystemUserWizard.showForConfig(config, {
-				onConfirm: () => {
-					this.prepareFire(true);
-				},
-				onFallback: () => {
-					new BX.Intranet.FireEmployeeWizard({
-						...config,
-						onConfirm: (data) => {
-							BX.Intranet.MoveWebhookRequest.send(this.userId, data)
-								.then(() => this.prepareFire())
-								.catch((error) => console.warn(error));
-						},
-					}).show();
-				},
-			});
-		},
-
-		prepareFire(disableIntegrations = false) {
+		prepareFire() {
 			return this.handleFirstAdminAction(
 				'bitrix24.v2.FirstAdmin.FirstAdminRightsController.sendFireRequest',
 				'INTRANET_USER_PROFILE_FIRST_ADMIN_REQUEST_SENT',
@@ -1078,7 +1009,7 @@
 					userId: Number(this.currentUserId),
 					toUser: Number(this.userId),
 				}),
-				() => this.fireUser(disableIntegrations),
+				() => this.fireUser(),
 			);
 		},
 
@@ -1104,14 +1035,13 @@
 			});
 		},
 
-		fireUser(disableIntegrations = false)
+		fireUser()
 		{
 			const loader = this.showLoader({ node: BX('intranet-user-profile-wrap'), loader: null, size: 100 });
 
 			BX.ajax.runAction('intranet.v2.User.fire', {
 				data: {
 					userId: this.userId,
-					disableIntegrations: disableIntegrations === true,
 				},
 			}).then((response) => {
 				if (response.data === true)
@@ -1132,21 +1062,14 @@
 			});
 		},
 
-		hireUser(departmentIds)
+		hireUser()
 		{
 			const loader = this.showLoader({ node: BX('intranet-user-profile-wrap'), loader: null, size: 100 });
 
-			const data = {
-				userId: this.userId,
-			};
-
-			if (Array.isArray(departmentIds))
-			{
-				data.departmentIds = departmentIds;
-			}
-
 			BX.ajax.runAction('intranet.v2.User.restore', {
-				data,
+				data: {
+					userId: this.userId,
+				},
 			}).then((response) => {
 				if (response.data === true)
 				{

@@ -55,7 +55,7 @@ class CheckListService
 
 		$newCheckLists = [$checkList, ...$children];
 
-		$this->checkListService->add($newCheckLists, $dto->taskId, $userId, fromAi: true);
+		$this->checkListService->add($newCheckLists, $dto->taskId, $userId);
 	}
 
 	/**
@@ -70,19 +70,18 @@ class CheckListService
 			throw new InvalidIdentifierException();
 		}
 
-		$item = new CheckListItem(
-			id: $dto->getId(),
-			title: $dto->title,
-			isComplete: $dto->isComplete,
-			sortIndex: $dto->sortIndex,
-		);
-
-		if (!$this->accessService->canSave($userId, $item))
+		if (!$this->accessService->canUpdate($userId, $dto->getId()))
 		{
 			throw new AccessDeniedException();
 		}
 
-		$this->checkListService->updateItem($item, $userId, fromAi: true);
+		$item = new CheckListItem(
+			id: $dto->getId(),
+			title: $dto->title,
+			sortIndex: $dto->sortIndex,
+		);
+
+		$this->checkListService->updateItem($item, $userId);
 	}
 
 	/**
@@ -101,7 +100,7 @@ class CheckListService
 			throw new AccessDeniedException();
 		}
 
-		$this->checkListService->delete($dto->getId(), $userId, fromAi: true);
+		$this->checkListService->delete($dto->getId(), $userId);
 	}
 
 	/**
@@ -127,7 +126,7 @@ class CheckListService
 			parentId: $dto->checkListId,
 		);
 
-		$this->checkListService->addItem($item, $userId, fromAi: true);
+		$this->checkListService->addItem($item, $userId);
 	}
 
 	protected function prepareChildren(array $childrenTitles, array $parent): array

@@ -26,7 +26,6 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 	const { Worker } = require('im/messenger/lib/helper');
 
 	const { MessageQueueRequestManager } = require('im/messenger/application/lib/message-queue-request-manager');
-	const { ReadyState } = require('im/messenger/application/lib/refresher/ready-state');
 
 	const REFRESH_AFTER_ERROR_INTERVAL = 10000;
 
@@ -36,7 +35,6 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 	class Refresher
 	{
 		static #instance;
-		#initPerfPoint;
 
 		/**
 		 * @return {Refresher}
@@ -55,19 +53,15 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 		{
 			this.logger = getLoggerWithContext('messenger--refresher', this);
 
-			/** @type {ReadyState} */
-			this.readyState = new ReadyState({
-				onRuntimeReady: () => this.#publishRuntimeReady(),
-				onStartupComplete: () => this.#completeStartup(),
-			});
+			this.isReady = false;
+			this.isFirstLoad = true;
 
 			this.core = serviceLocator.get('core');
 
 			this.refreshAfterErrorInterval = REFRESH_AFTER_ERROR_INTERVAL;
 			this.initAfterRefreshErrorWorker();
 
-			// the subscription lives until the end of the context, so it stays out of ReadyState
-			EntityReady.addCondition(WaitingEntity.chat, () => this.readyState.isRuntimeReady);
+			EntityReady.addCondition(WaitingEntity.chat, () => this.isReady);
 
 			/** @type {JSSharedStorage} */
 			this.departmentColleaguesStore = Application.sharedStorage('immobileDepartmentColleagues');
@@ -259,8 +253,6 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 				mode,
 			} = params;
 
-			this.#initPerfPoint = serviceLocator.get('messenger-init-perf-point');
-
 			this.syncService?.stopBackgroundSync();
 			await this.core.setAppStatus(AppStatus.connection, true);
 			this.smileManager = SmileManager.getInstance();
@@ -278,21 +270,10 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 			const methods = this.getInitRestMethods(shortMode, mode, activeRecent);
 			const options = this.#prepareActionOptions(activeRecent, mode);
 
-			this.#initPerfPoint?.startPoint('connection');
-
 			return this.#messengerInitService.runAction(methods, options)
-				.then(() => {
-					this.#initPerfPoint?.endPoint('connection');
-
-					return this.#afterRefresh(mode);
-				})
-				.catch((response) => {
-					this.#initPerfPoint?.endPoint('connection', { error: 'refresh error' });
-
-					return this.#afterRefreshError(response);
-				})
+				.then(() => this.#afterRefresh())
+				.catch((response) => this.#afterRefreshError(response))
 				.finally(() => {
-					this.#initPerfPoint?.end();
 					MessengerEmitter.emit(EventType.dialog.external.scrollToFirstUnread);
 				});
 		}
@@ -319,22 +300,8 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 			return options;
 		}
 
-		/**
-		 * @param {RefreshModeType} [mode]
-		 */
-		async #afterRefresh(mode)
+		async #afterRefresh()
 		{
-			// Only on startup, and strictly before both status changes: pull interception holds on
-			// "synchronization is running OR the status equals connection", and the synchronization
-			// status does not participate in that condition. Any waiting inserted after the
-			// connection status is dropped would open a window where pull events apply directly.
-			if (mode === RefreshMode.startUp)
-			{
-				this.#initPerfPoint?.startPoint('init-handlers-wait');
-				await this.#messengerInitService.waitOnceInitHandlers();
-				this.#initPerfPoint?.endPoint('init-handlers-wait');
-			}
-
 			if (Feature.isLocalStorageEnabled)
 			{
 				// We're setting the state here to prevent a break between the "connection" and "sync" header text,
@@ -342,10 +309,6 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 				await this.core.setAppStatus(AppStatus.sync, true);
 			}
 			await this.core.setAppStatus(AppStatus.connection, false);
-
-			// a single point for both local storage branches: the bootstrap response is already
-			// laid out here, and the synchronization has not started yet
-			this.readyState.markRuntimeReady();
 
 			this.refreshErrorNoticeFlag = false;
 			this.refreshErrorWorker.stop();
@@ -358,21 +321,14 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 
 			if (!Feature.isLocalStorageEnabled)
 			{
-				return this.readyState.markStartupComplete();
+				return this.#ready();
 			}
 
-			this.#initPerfPoint?.startPoint('sync');
-
 			return this.syncService?.startSync()
-				.then(() => {
-					this.#initPerfPoint?.endPoint('sync');
-
-					return this.prewarmFavoriteReactionsCache();
-				})
-				.then(() => this.readyState.markStartupComplete())
+				.then(() => this.prewarmFavoriteReactionsCache())
+				.then(() => this.#ready())
 				.then(() => this.syncService?.startBackgroundSync())
 				.catch((error) => {
-					this.#initPerfPoint?.endPoint('sync', { error: error?.message });
 					this.logger.error('#afterRefresh error', error);
 					throw error;
 				})
@@ -408,21 +364,22 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 			}, this.refreshAfterErrorInterval);
 		}
 
-		#publishRuntimeReady()
+		async #ready()
 		{
-			this.logger.warn('runtime ready');
-			EntityReady.ready(WaitingEntity.chat);
-			this.#initPerfPoint?.endPoint('ready');
-		}
+			this.isReady = true;
 
-		async #completeStartup()
-		{
+			if (this.isFirstLoad)
+			{
+				this.logger.warn('ready');
+				EntityReady.ready(WaitingEntity.chat);
+			}
+
+			this.isFirstLoad = false;
 			serviceLocator.get('counters-update-system').enableReadingQueue();
 			await serviceLocator.get('counters-update-system').startReadingQueue();
 
 			return this.core.setAppStatus(AppStatus.running, true)
 				.then(() => {
-					this.#initPerfPoint?.endPoint('startup-complete');
 					MessengerEmitter.emit(EventType.messenger.afterRefreshSuccess);
 
 					this.logger.warn('refresh complete');

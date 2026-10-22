@@ -32,11 +32,7 @@ class ChatPin extends BaseChatEvent
 	protected function getBasePullParamsInternal(): array
 	{
 		$payload = array_merge(
-			$this->getBaseRecentPreviewParams(
-				$this->chat,
-				$this->chat->getLastMessage(),
-				$this->resolveUserDateLastActivity($this->chat, $this->userId),
-			),
+			$this->getBaseRecentPreviewParams($this->chat),
 			[
 				'active' => $this->active,
 			]

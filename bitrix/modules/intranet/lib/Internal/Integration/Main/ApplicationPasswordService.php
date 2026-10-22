@@ -8,14 +8,11 @@ use Bitrix\Main\Authentication\ApplicationPasswordTable;
 
 class ApplicationPasswordService
 {
-	private const DESKTOP_APPLICATION_ID = 'desktop';
-	private const MOBILE_APPLICATION_ID = 'mobile';
-
 	public function removeAllByUserId(int $userId): void
 	{
 		$this->deleteByFilter([
 			"=USER_ID" => $userId,
-			"=APPLICATION_ID" => [self::DESKTOP_APPLICATION_ID, self::MOBILE_APPLICATION_ID],
+			"=APPLICATION_ID" => ["desktop", "mobile"],
 		]);
 	}
 
@@ -23,17 +20,8 @@ class ApplicationPasswordService
 	{
 		$this->deleteByFilter([
 			"=USER_ID" => $userId,
-			"=APPLICATION_ID" => [self::DESKTOP_APPLICATION_ID, self::MOBILE_APPLICATION_ID],
+			"=APPLICATION_ID" => ["desktop", "mobile"],
 			"!=CODE" => $deviceCode,
-		]);
-	}
-
-	public function removeAllByUserIdExceptPasswordId(int $userId, int $passwordId): void
-	{
-		$this->deleteByFilter([
-			"=USER_ID" => $userId,
-			"=APPLICATION_ID" => [self::DESKTOP_APPLICATION_ID, self::MOBILE_APPLICATION_ID],
-			"!=ID" => $passwordId,
 		]);
 	}
 

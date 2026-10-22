@@ -17,7 +17,6 @@ jn.define('im/messenger/const/recent', (require, exports, module) => {
 		openChannel: 'openChannel',
 		collab: 'collab',
 		tasksTask: 'tasksTask',
-		vibecodeApp: 'vibecodeApp',
 		openlines: 'lines',
 		// nested navigation tabs — values match NavigationTabId strings sent by backend
 		collabDefault: 'collabDefault',
@@ -31,13 +30,9 @@ jn.define('im/messenger/const/recent', (require, exports, module) => {
 		[NavigationTabId.collab]: RecentTab.collab,
 		[NavigationTabId.channel]: RecentTab.openChannel,
 		[NavigationTabId.task]: RecentTab.tasksTask,
-		[NavigationTabId.vibecodeApp]: RecentTab.vibecodeApp,
 		[NavigationTabId.openlines]: RecentTab.openlines,
 		[NavigationTabId.collabDefault]: RecentTab.collabDefault,
 		[NavigationTabId.collabChat]: RecentTab.collabChat,
-		// collabCopilot sends recentSection='copilot' to the server (same as root copilot);
-		// distinction between global and project scope is done by parentId on the server side.
-		[NavigationTabId.collabCopilot]: RecentTab.copilot,
 		[NavigationTabId.calendar]: RecentTab.calendar,
 	});
 
@@ -47,24 +42,22 @@ jn.define('im/messenger/const/recent', (require, exports, module) => {
 		[RecentTab.collab]: NavigationTabId.collab,
 		[RecentTab.openChannel]: NavigationTabId.channel,
 		[RecentTab.tasksTask]: NavigationTabId.task,
-		[RecentTab.vibecodeApp]: NavigationTabId.vibecodeApp,
 		[RecentTab.openlines]: NavigationTabId.openlines,
 		[RecentTab.collabDefault]: NavigationTabId.collabDefault,
 		[RecentTab.collabChat]: NavigationTabId.collabChat,
 		[RecentTab.calendar]: NavigationTabId.calendar,
 	});
 
-	// System folder.code → NavigationTabId. The Open Lines folder rest-code is
-	// 'lines' (backend FolderTable rest-code; domain code is unchanged), which
-	// matches RecentTab.openlines ('lines').
+	// System folder.code → NavigationTabId. Differs from NavigationTabByRecentTab
+	// only for openlines: backend FolderTable.code is 'openlines', while
+	// RecentTab.openlines is 'lines' (recent-section legacy alias).
 	const NavigationTabByFolderCode = Object.freeze({
 		default: NavigationTabId.chats,
 		copilot: NavigationTabId.copilot,
 		collab: NavigationTabId.collab,
 		openChannel: NavigationTabId.channel,
 		tasksTask: NavigationTabId.task,
-		vibecodeApp: NavigationTabId.vibecodeApp,
-		lines: NavigationTabId.openlines,
+		openlines: NavigationTabId.openlines,
 	});
 
 	const MessageStatus = Object.freeze({

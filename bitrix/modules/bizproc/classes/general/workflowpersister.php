@@ -1,6 +1,5 @@
 <?php
 
-use Bitrix\Bizproc;
 use Bitrix\Main;
 
 /**
@@ -131,11 +130,6 @@ class CBPWorkflowPersister
 					$DB->Query(
 						'UPDATE b_bp_workflow_instance SET ' . $sqlUpdate . ' WHERE ID = \''.$DB->ForSql($id).'\' '
 					);
-
-					if ($bUnlocked)
-					{
-						$this->unlock($id, false);
-					}
 				}
 				else
 				{
@@ -198,7 +192,7 @@ class CBPWorkflowPersister
 			return $this->RestoreFromSerializedForm($state, $ro);
 		}
 
-		throw new Bizproc\Exception\EmptyWorkflowInstanceException('WorkflowNotFound');
+		throw new Exception("WorkflowNotFound");
 	}
 
 	protected function restoreFromSerializedForm($buffer, $ro)
@@ -211,7 +205,7 @@ class CBPWorkflowPersister
 
 		if ($buffer == '')
 		{
-			throw new Bizproc\Exception\EmptyWorkflowInstanceException('EmptyWorkflowInstance');
+			throw new Exception("EmptyWorkflowInstance");
 		}
 
 		/** @var CBPCompositeActivity $activity */
@@ -267,24 +261,8 @@ class CBPWorkflowPersister
 		{
 			$buffer = $this->GetSerializedForm($rootActivity);
 		}
-		elseif ($this->isLastValuesCapturable($rootActivity))
-		{
-			// the last point where the runtime tree is still alive: insertWorkflow deletes the instance
-			(new Bizproc\Internal\Service\LastValues\CaptureService())->capture($rootActivity, (int)$workflowStatus);
-		}
 
 		$this->InsertWorkflow($rootActivity->GetWorkflowInstanceId(), $buffer, $workflowStatus, $bUnlocked, $creationData);
-	}
-
-	/**
-	 * Only a run the template really went through to its own end carries the last values of that template.
-	 * An abandoned run is a run of a document being deleted: its status is substituted above to close the
-	 * instance, but nothing has finished. A debug run goes by the same template as the production one and
-	 * would overwrite its values with the ones the developer was stepping through.
-	 */
-	private function isLastValuesCapturable(CBPActivity $rootActivity): bool
-	{
-		return !$rootActivity->workflow->isAbandoned() && !$rootActivity->workflow->isDebug();
 	}
 
 	protected function getSerializedForm(CBPActivity $rootActivity)
@@ -348,14 +326,9 @@ class CBPWorkflowPersister
 		return $this->lockDb($workflowId);
 	}
 
-	private function unlock(string $workflowId, bool $active = true): bool
+	private function unlock(string $workflowId): bool
 	{
 		if (!$this->useDbLock())
-		{
-			return true;
-		}
-
-		if ($active && $this->shouldHoldLock())
 		{
 			return true;
 		}
@@ -369,22 +342,10 @@ class CBPWorkflowPersister
 
 		if ($use === null)
 		{
-			$use = (Main\Config\Option::get('bizproc', 'workflow_dblock', 'Y') === 'Y');
+			$use = (Main\Config\Option::get('bizproc', 'workflow_dblock', 'N') === 'Y');
 		}
 
 		return $use;
-	}
-
-	private function shouldHoldLock()
-	{
-		static $should;
-
-		if ($should === null)
-		{
-			$should = (Main\Config\Option::get('bizproc', 'workflow_dblock_hold', 'N') === 'Y');
-		}
-
-		return $should;
 	}
 
 	private function lockDb(string $workflowId, bool $release = false): bool

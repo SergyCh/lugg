@@ -44,11 +44,6 @@ class GoogleDataStudio extends Service
 	/**
 	 * @param string $tableName
 	 * @param array $parameters
-	 * @param string $requestMethod
-	 * @param string $requestUri
-	 * @param int $limit
-	 * @param LimitManager $limitManager
-	 * @param array|null $queryMetadata Ignored for Google Data Studio.
 	 * @return Result
 	 */
 	public function printQuery(
@@ -57,8 +52,7 @@ class GoogleDataStudio extends Service
 		string $requestMethod,
 		string $requestUri,
 		int $limit,
-		LimitManager $limitManager,
-		?array $queryMetadata = null,
+		LimitManager $limitManager
 	): Result
 	{
 		$result = new Result();
@@ -82,21 +76,14 @@ class GoogleDataStudio extends Service
 		};
 
 		$schema = $data['schema'] ?? [];
-		// A delegated aggregation describes its answer with protocol aliases, so the usage log takes the
-		// field names the query touched; on the raw path the schema names them already.
-		$statFields = $data['usageStatFields'] ?? [];
-		if (!$statFields)
-		{
-			$statFields = array_map($getIdFunction, $schema);
-		}
 
 		$logId = $manager->startQuery(
-			$tableName,
-			implode(', ', $statFields),
-			Json::encode($data['where'], JSON_UNESCAPED_UNICODE),
-			Json::encode($parameters, JSON_UNESCAPED_UNICODE),
-			$requestMethod,
-			preg_replace('/(?:^|\\?|&)token=(.+?)(?:$|&)/', 'token=hide-the-key-from-the-log', $requestUri)
+			$tableName
+			,implode(', ', array_map($getIdFunction, $schema))
+			,Json::encode($data['where'], JSON_UNESCAPED_UNICODE)
+			,Json::encode($parameters, JSON_UNESCAPED_UNICODE)
+			,$requestMethod
+			,preg_replace('/(?:^|\\?|&)token=(.+?)(?:$|&)/', 'token=hide-the-key-from-the-log', $requestUri)
 		);
 
 		foreach ($schema as $i => $tableInfo)
@@ -181,48 +168,39 @@ class GoogleDataStudio extends Service
 		}
 
 		$queryReturnResult = $queryResult->getReturn();
-		$isQueryFailed = $queryReturnResult instanceof Result && !$queryReturnResult->isSuccess();
-		if ($isQueryFailed)
+		if ($queryReturnResult instanceof Result && !$queryReturnResult->isSuccess())
 		{
 			$result->addErrors($queryReturnResult->getErrors());
-
-			if ($firstLinePrinted)
-			{
-				$size += $this->printStreamedError($result, $queryReturnResult);
-			}
 		}
-		else
+		elseif (!$connector->isFulfilledOutput())
 		{
-			if (!$connector->isFulfilledOutput())
+			if (!$firstLinePrinted)
 			{
-				if (!$firstLinePrinted)
-				{
-					$output = '{"schema":' . Json::encode($schema, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . ',"rows":[' . "\n";
-					echo $output;
-					$size += strlen($output);
-				}
-
-				$output = ']' . ($data['filtersApplied'] ? ',"filtersApplied":true' : '');
+				$output = '{"schema":' . Json::encode($schema, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . ',"rows":[' . "\n";
 				echo $output;
 				$size += strlen($output);
 			}
 
-			if ($licenseLimit > 0 && $licenseLimit < $count)
-			{
-				$error = $this->getLimitExceededError($count, $licenseLimit);
-
-				$output = ",\n" . '"error":' . Json::encode($error['error']);
-				$output .= ",\n" . '"error_message":' . Json::encode($error['errorMessage']) . "\n";
-
-				echo $output;
-
-				$isOverLimit = true;
-			}
-
-			$out = '}';
-			echo $out;
-			$size += strlen($out);
+			$output = ']' . ($data['filtersApplied'] ? ',"filtersApplied":true' : '');
+			echo $output;
+			$size += strlen($output);
 		}
+
+		if ($licenseLimit > 0 && $licenseLimit < $count)
+		{
+			$error = $this->getLimitExceededError($count, $licenseLimit);
+
+			$output = ",\n" . '"error":' . Json::encode($error['error']);
+			$output .= ",\n" . '"error_message":' . Json::encode($error['errorMessage']) . "\n";
+
+			echo $output;
+
+			$isOverLimit = true;
+		}
+
+		$out = '}';
+		echo $out;
+		$size += strlen($out);
 
 		$limitManager->fixLimit($count);
 		$manager->endQuery($logId, $count, $size, $isOverLimit);
@@ -230,34 +208,6 @@ class GoogleDataStudio extends Service
 		$databaseConnection->unlock('biconnector_data');
 
 		return $result;
-	}
-
-	private function printStreamedError(Result $result, Result $queryResult): int
-	{
-		$errorsMsg = [];
-		$errorsDescMsg = [];
-		foreach ($queryResult->getErrorCollection() as $error)
-		{
-			$errorsMsg[] = $error->getMessage();
-			if (!empty($error->getCustomData()['description']))
-			{
-				$errorsDescMsg[] = $error->getCustomData()['description'];
-			}
-		}
-
-		$output = ']';
-		$output .= ",\n" . '"error":' . Json::encode(implode('; ', $errorsMsg));
-		if (!empty($errorsDescMsg))
-		{
-			$output .= ",\n" . '"error_message":' . Json::encode(implode('; ', $errorsDescMsg));
-		}
-		$output .= "\n" . '}';
-
-		echo $output;
-
-		$this->markErrorStreamed($result);
-
-		return strlen($output);
 	}
 
 	private function getLimitExceededError(int $count, int $limit): array
@@ -268,8 +218,8 @@ class GoogleDataStudio extends Service
 				'BICONNECTOR_TABLE_OVER_LIMIT_ERROR_MSGVER_1',
 				$count - $limit,
 				[
-					'#LIMIT#' => $this->formatLimitValue($limit),
-					'#OVERLIMIT_COUNT#' => $this->formatLimitValue($count - $limit),
+					'#LIMIT#' => $this->formatLimitValue($count - $limit),
+					'#OVERLIMIT_COUNT#' => $this->formatLimitValue($limit),
 				],
 				$this->getLanguage(),
 			),

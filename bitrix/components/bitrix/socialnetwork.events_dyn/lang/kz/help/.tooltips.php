@@ -1,6 +1,6 @@
 <?php
 $MESS["ID_TIP"] = "Өрісте пайдаланушының идентификаторы берілетін код бар.";
-$MESS["NAME_TEMPLATE_TIP"] = "Рұқсат етілген үлгілер: #NAME# - есім, #LAST_NAME# - тегі, #SECOND_NAME# - әкесінің аты, #SECOND_NAME# - әкесінің аты, #NAME_SHORT#, #LAST_NAME_SHORT#, #SECOND_NAME_SHORT# - бір әріпке дейін қысқартылған есім, тегі және әкесінің аты.";
+$MESS["NAME_TEMPLATE_TIP"] = "Рұқсат етілген қалыптар: #NAME# - есім, #LAST_NAME# - тегі, #SECOND_NAME# - әкесінің аты, #SECOND_NAME# - әкесінің аты, #NAME_SHORT#, #LAST_NAME_SHORT#, #SECOND_NAME_SHORT# - бір әріпке дейін қысқартылған есім, тегі және әкесінің аты.";
 $MESS["PAGE_VAR_TIP"] = "Әлеуметтік желінің парақшасы берілетін айнымалының аты көрсетіледі.";
 $MESS["PATH_TO_USER_EDIT_TIP"] = "Пайдаланушы профилін редакциялау парақшасына жол көрсетіледі. Мысалы: sonet_user_edit.php?page=user&user_id=#user_id#&mode=edit.";
 $MESS["PATH_TO_USER_TIP"] = "Пайдаланушы профилінің парақшасына жол көрсетіледі. Мысалы: sonet_user.php?page=user&user_id=#user_id#.";

@@ -277,7 +277,7 @@ class ItemDetailComponent
 		this.progress = false;
 		const eventId = Text.getRandom();
 		this.eventIds.add(eventId);
-		Ajax.runAction('rpa.Item.update', {
+		Ajax.runAction('rpa.item.update', {
 			analyticsLabel: 'rpaItemDetailUpdateStage',
 			data: {
 				id: this.item.id,
@@ -503,7 +503,7 @@ class ItemDetailComponent
 		this.reloadTasksTimeoutId = setTimeout(() =>
 		{
 			this.startProgress();
-			Ajax.runAction('rpa.Item.getTasks', {
+			Ajax.runAction('rpa.item.getTasks', {
 				analyticsLabel: 'rpaItemTimelineGetTasks',
 				data: {
 					typeId: this.typeId,
@@ -573,7 +573,7 @@ class ItemDetailComponent
 
 			EventEmitter.subscribe('BX.UI.Timeline.CommentEditor:onLoadVisualEditor', (event: BaseEvent) => {
 				return new Promise((resolve, reject) => {
-					Ajax.runAction('rpa.Comment.getVisualEditor', {
+					Ajax.runAction('rpa.comment.getVisualEditor', {
 						analyticsLabel: 'rpaTimelineCommentLoadVisualEditor',
 						data: {
 							name: event.getData().name,
@@ -593,7 +593,7 @@ class ItemDetailComponent
 					const eventId = Text.getRandom();
 					this.eventIds.add(eventId);
 					let analyticsLabel = 'rpaTimelineCommentAdd';
-					let action = 'rpa.Comment.add';
+					let action = 'rpa.comment.add';
 					let data = {
 						typeId: this.typeId,
 						itemId: this.id,
@@ -606,7 +606,7 @@ class ItemDetailComponent
 					const commentId = Text.toInteger(event.getData().commentId);
 					if(commentId > 0)
 					{
-						action = 'rpa.Comment.update';
+						action = 'rpa.comment.update';
 						data.id = commentId;
 						analyticsLabel = 'rpaTimelineCommentUpdate';
 					}
@@ -658,7 +658,7 @@ class ItemDetailComponent
 						reject();
 						return;
 					}
-					Ajax.runAction('rpa.Comment.get', {
+					Ajax.runAction('rpa.comment.get', {
 						analyticsLabel: 'rpaTimelineCommentGetContent',
 						data: {
 							id: commentId,
@@ -692,7 +692,7 @@ class ItemDetailComponent
 						reject();
 						return;
 					}
-					Ajax.runAction('rpa.Comment.getFilesContent', {
+					Ajax.runAction('rpa.comment.getFilesContent', {
 						analyticsLabel: 'rpaTimelineCommentGetFilesContent',
 						data: {
 							id: commentId,
@@ -729,7 +729,7 @@ class ItemDetailComponent
 					}
 					const eventId = Text.getRandom();
 					this.eventIds.add(eventId);
-					Ajax.runAction('rpa.Comment.delete', {
+					Ajax.runAction('rpa.comment.delete', {
 						analyticsLabel: 'rpaTimelineCommentDelete',
 						data: {
 							id: commentId,
@@ -762,7 +762,7 @@ class ItemDetailComponent
 		}
 		this.startProgress();
 		this.stream.currentPage++;
-		Ajax.runAction('rpa.Timeline.listForItem', {
+		Ajax.runAction('rpa.timeline.listForItem', {
 			analyticsLabel: 'rpaItemDetailTimelineLoadOnScroll',
 			data: {
 				typeId: this.typeId,
@@ -809,7 +809,7 @@ class ItemDetailComponent
 		const item = event.getData().item;
 		if(item instanceof Timeline.Item)
 		{
-			Ajax.runAction('rpa.Timeline.updateIsFixed', {
+			Ajax.runAction('rpa.timeline.updateIsFixed', {
 				analyticsLabel: 'rpaTimelinePinClick',
 				data: {
 					id: item.getId(),

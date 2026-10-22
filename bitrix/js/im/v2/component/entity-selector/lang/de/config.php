@@ -1,0 +1,27 @@
+<?php
+$MESS["IM_ENTITY_SELECTOR_ADD_GUEST_COPY_LINK"] = "Link kopieren";
+$MESS["IM_ENTITY_SELECTOR_ADD_GUEST_HELPDESK_LINK"] = "Mehr";
+$MESS["IM_ENTITY_SELECTOR_ADD_GUEST_INVITE_BY_EMAIL"] = "Per E-Mail einladen";
+$MESS["IM_ENTITY_SELECTOR_ADD_GUEST_INVITE_BY_LINK"] = "Per Link einladen";
+$MESS["IM_ENTITY_SELECTOR_ADD_GUEST_INVITE_BY_PHONE_OR_EMAIL"] = "Per Telefon und E-Mail einladen";
+$MESS["IM_ENTITY_SELECTOR_ADD_GUEST_LINK_UPDATE_HINT"] = "Einen neuen Einladungslink erstellen, um den alten ungültig zu machen.";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_ADD_MEMBERS_TITLE_MSGVER_1"] = "Zum Chat hinzufügen";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_ADD_MORE"] = "Hinzufügen";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_ADD_MSGVER_1"] = "Nutzer hinzufügen";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_CANCEL_BUTTON"] = "Abbrechen";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_DESCRIPTION_TEXT_GUEST"] = "Gäste sind Chat-Teilnehmer, die keine Mitarbeiter Ihres Unternehmens sind. Sie können Partner, Kunden und externe Teams einladen. Gäste werden dabei nur auf diesen Chat zugreifen können.";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_DESCRIPTION_TITLE_EMPLOYEE"] = "Gäste zum Chat einladen";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_FORWARD_TITLE"] = "Nachricht weiterleiten";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_FORWARD_TITLE_SEVERAL_MESSAGES"] = "Nachrichten weiterleiten";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_INVITE_BUTTON"] = "Einladen";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_INVITE_INPUT_PLACEHOLDER"] = "E-Mail des Gasts eingeben";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_CHAT_SHOW_HISTORY_MSGVER_1"] = "History anzeigen";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_COLLAB_DEFAULT_LANGUAGE_TITLE"] = "#LANG_NAME# (standardmäßig)";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_COLLAB_DESCRIPTION_TEXT_GUEST"] = "Fügen Sie Nutzer zu Ihrem Collab hinzu, um zusammenzuarbeiten und Senden von Nachrichten an verschiedene Chats und Messenger zu vermeiden.";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_COLLAB_DESCRIPTION_TITLE_GUEST"] = "Andere Nutzer einladen";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_COLLAB_INVITE_LANGUAGE_TITLE"] = "Sprache der Einladung:";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_COLLAB_LANGUAGE_SELECTOR_HINT"] = "So können Sie die Sprache auswählen, die für die Einladung und Benutzeroberfläche des Gasts verwendet wird.";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_COLLAB_TITLE"] = "Zum Collab hinzufügen";
+$MESS["IM_ENTITY_SELECTOR_ADD_TO_TASK_COMMENTS_SHOW_HISTORY"] = "History des Aufgabenchats anzeigen";
+$MESS["IM_ENTITY_SELECTOR_EMPLOYEES_TAB"] = "Mitarbeiter";
+$MESS["IM_ENTITY_SELECTOR_GUESTS_TAB"] = "Gäste";

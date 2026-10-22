@@ -288,10 +288,7 @@ class Crm
 		{
 			$companyTitle = 'Company24';
 		}
-		// block content is executed through eval() in Block::view(), so the title must be escaped (Mantis #253063)
-		// default ENT_COMPAT is enough: the marker lands in a text node, attributes are serialized in double quotes
-		// guarded by CrmRequisiteCompanyTitleEscapeTest
-		$replace['#requisiteCompanyTitle'] = \htmlspecialcharsbx($companyTitle);
+		$replace['#requisiteCompanyTitle'] = $companyTitle;
 
 		return $replace;
 	}

@@ -136,13 +136,9 @@ jn.define('im/messenger/lib/element/recent/item/user', (require, exports, module
 
 			if (hasInputAction && !UserHelper.isCurrentUser(this.id))
 			{
-				const typingAnimationColor = Feature.isChatRecentSubtitleAvatarSupported
-					? Color.accentMainPrimaryalt.toHex()
-					: '#777777';
-
 				subtitleStyle = {
 					animation: {
-						color: typingAnimationColor,
+						color: '#777777',
 						type: 'bubbles',
 					},
 				};
@@ -222,7 +218,7 @@ jn.define('im/messenger/lib/element/recent/item/user', (require, exports, module
 		createActions()
 		{
 			const dialogId = this.getModelItem().id;
-			const canMuted = ChatPermission.canMute(dialogId);
+			const canMuted = ChatPermission.сanMute(dialogId);
 
 			this.actions = [
 				this.getAddToFolderAction(),

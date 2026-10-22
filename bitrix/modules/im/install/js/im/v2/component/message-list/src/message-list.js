@@ -2,8 +2,8 @@ import { type JsonObject } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 
 import { FadeAnimation } from 'im.v2.component.animation';
-import { ChatType, EventType, HotkeyCombination, MessageComponent, ActionByRole } from 'im.v2.const';
-import { TariffManager } from 'im.v2.lib.feature';
+import { ChatType, EventType, MessageComponent, ActionByRole } from 'im.v2.const';
+import { FeatureManager } from 'im.v2.lib.feature';
 import { MessageMenuManager } from 'im.v2.lib.menu';
 import { MessageComponentManager } from 'im.v2.lib.message-component';
 import { PermissionManager } from 'im.v2.lib.permission';
@@ -77,20 +77,7 @@ export const MessageList = {
 			type: [Number, null],
 			default: null,
 		},
-		scrollPinEnabled: {
-			type: Boolean,
-			default: false,
-		},
-		spacerHeight: {
-			type: Number,
-			default: 0,
-		},
-		spacerAnimated: {
-			type: Boolean,
-			default: false,
-		},
 	},
-	emits: ['spacerRiseEnd'],
 	data(): JsonObject
 	{
 		return {
@@ -134,18 +121,10 @@ export const MessageList = {
 		},
 		isHistoryLimitExceeded(): boolean
 		{
-			return !TariffManager.chatHistory.isAvailable() && this.dialog.tariffRestrictions.isHistoryLimitExceeded;
+			return !FeatureManager.chatHistory.isAvailable() && this.dialog.tariffRestrictions.isHistoryLimitExceeded;
 		},
 		showDialogStatus(): boolean
 		{
-			// DialogStatus renders inside the scroll content below the spacer; its height and
-			// late appearance disturb scroll-pin geometry (jerk the pinned question), so it is
-			// hidden in pin chats (ERR-007).
-			if (this.scrollPinEnabled)
-			{
-				return false;
-			}
-
 			return this.messageCollection.some((message) => {
 				return message.id === this.dialog.lastMessageId;
 			});
@@ -230,7 +209,7 @@ export const MessageList = {
 				return;
 			}
 
-			if (Utils.key.isCombination(event, HotkeyCombination.messageMenu.quote))
+			if (Utils.key.isCombination(event, ['Alt+Ctrl']))
 			{
 				this.insertTextQuote(message);
 
@@ -287,20 +266,13 @@ export const MessageList = {
 		{
 			return this.$Bitrix.eventEmitter;
 		},
-		onSpacerTransitionEnd(event: TransitionEvent): void
-		{
-			if (event.propertyName === 'height')
-			{
-				this.$emit('spacerRiseEnd');
-			}
-		},
 	},
 	template: `
 		<slot v-if="!dialogInited" name="loader">
 			<DialogLoader />
 		</slot>
 		<FadeAnimation :duration="200">
-			<div v-if="dialogInited" class="bx-im-message-list__container" data-testid="im-message-list">
+			<div v-if="dialogInited" class="bx-im-message-list__container">
 				<EmptyState v-if="showEmptyState" :dialogId="dialogId" />
 				<slot name="before-messages" :getMessageComponentName="getMessageComponentName"></slot>
 				<HistoryLimitBanner v-if="isHistoryLimitExceeded" :dialogId="dialogId" :noMessages="noMessages" />
@@ -332,15 +304,6 @@ export const MessageList = {
 						</AuthorGroup>
 					</template>
 				</DateGroup>
-				<div
-					v-if="scrollPinEnabled"
-					class="bx-im-dialog-chat__scroll-pin-spacer"
-					:class="{ '--rising': spacerAnimated }"
-					:style="{ height: spacerHeight + 'px' }"
-					data-testid="im-dialog-scroll-pin-spacer"
-					aria-hidden="true"
-					@transitionend="onSpacerTransitionEnd"
-				></div>
 				<DialogStatus v-if="showDialogStatus" :dialogId="dialogId" />
 			</div>
 		</FadeAnimation>

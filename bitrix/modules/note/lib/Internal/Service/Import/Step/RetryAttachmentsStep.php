@@ -9,7 +9,6 @@ use Bitrix\Note\Internal\Service\Document\DocumentService;
 use Bitrix\Note\Internal\Service\Import\ImportFileService;
 use Bitrix\Note\Internal\Service\Import\ImportLogger;
 use Bitrix\Note\Internal\Service\Import\Source\SourceInterface;
-use Bitrix\Note\Internal\Service\Import\Transformer\ImportMdTransformer;
 use Bitrix\Note\Internal\Service\Import\Transformer\MdTransformerFactory;
 
 class RetryAttachmentsStep implements StepInterface
@@ -44,8 +43,7 @@ class RetryAttachmentsStep implements StepInterface
 		$retryCount = count($failed);
 		$successCount = 0;
 
-		$docIds = $this->documentIds($failed);
-		$this->preloadDocuments($docIds);
+		$this->preloadDocuments($failed);
 
 		foreach ($failed as $entry)
 		{
@@ -61,39 +59,6 @@ class RetryAttachmentsStep implements StepInterface
 					$attachmentId,
 					Loc::getMessage('NOTE_IMPORT_ERROR_ATTACHMENT_DOWNLOAD_FAILED'),
 				);
-
-				continue;
-			}
-
-			// A landing-local payload carries the source file id and nothing else: the note-owned copy
-			// is what turns it into a file the document may point at, so the retry repeats the copy the
-			// download step failed at instead of persisting the payload and linking the landing row.
-			// copyFromLanding() links the copy to the document itself - no linkFileToDocument() here.
-			if (!empty($downloadResult->data['inLanding']))
-			{
-				$sourceFileId = (int)($downloadResult->data['fileId'] ?? 0);
-				$newFileId = $this->fileService->copyFromLanding($sourceFileId, $docId, $userId);
-				if ($newFileId === null)
-				{
-					ImportLogger::logError("Retry landing copy failed: sourceFileId={$sourceFileId}, docId={$docId}");
-					ImportLogger::addErrorDetail(
-						$option,
-						(string)$attachmentId,
-						Loc::getMessage('NOTE_IMPORT_ERROR_ATTACHMENT_SAVE_FAILED'),
-					);
-
-					continue;
-				}
-
-				$meta = $this->fileService->describeLocalFile($newFileId);
-				$retrySuccessByDoc[$docId][$attachmentId] = [
-					'fileId' => $newFileId,
-					'name' => $meta['name'],
-					'size' => $meta['size'],
-					'mimeType' => $meta['mimeType'],
-				];
-				$option['doneAttachments'] = ($option['doneAttachments'] ?? 0) + 1;
-				$successCount++;
 
 				continue;
 			}
@@ -126,28 +91,7 @@ class RetryAttachmentsStep implements StepInterface
 			$successCount++;
 		}
 
-		$this->rewriteDocuments($docIds, $retrySuccessByDoc, $mdTransformer);
-
-		ImportLogger::logInfo("retryAttachments: {$successCount}/{$retryCount} recovered");
-		$option['step'] = 'reconcile';
-	}
-
-	/**
-	 * Writes the final markdown of every document this step looked at: what the retry recovered becomes
-	 * an asset token, and whatever is still unresolved loses its internal placeholder. Documents whose
-	 * retry brought nothing back are rewritten too - this is the last step of the attachment chain, so a
-	 * placeholder left in the text now is a placeholder the reader gets.
-	 *
-	 * @param int[] $docIds
-	 * @param array<int, array<string, array{fileId: int, name: string, size: int, mimeType: string}>> $recoveredByDoc
-	 */
-	private function rewriteDocuments(
-		array $docIds,
-		array $recoveredByDoc,
-		ImportMdTransformer $mdTransformer,
-	): void
-	{
-		foreach ($docIds as $docId)
+		foreach ($retrySuccessByDoc as $docId => $attachmentFileMap)
 		{
 			$markdown = $this->docCache[$docId]['markdown'] ?? '';
 			if ($markdown === '')
@@ -155,24 +99,18 @@ class RetryAttachmentsStep implements StepInterface
 				continue;
 			}
 
-			$updated = isset($recoveredByDoc[$docId])
-				? $mdTransformer->transform($markdown, $docId, $recoveredByDoc[$docId])->markdown
-				: $markdown
-			;
-			$updated = $mdTransformer->unwrapUnresolvedAttachments($updated);
-
-			if ($updated !== $markdown)
-			{
-				$this->documentService->setMarkdown($docId, $updated);
-			}
+			$transformResult = $mdTransformer->transform($markdown, $docId, $attachmentFileMap);
+			$this->documentService->setMarkdown($docId, $transformResult->markdown);
 		}
+
+		ImportLogger::logInfo("retryAttachments: {$successCount}/{$retryCount} recovered");
+		$option['step'] = 'reconcile';
 	}
 
 	/**
 	 * @param array<int, array{docId: int|string, attachmentId: mixed}> $failed
-	 * @return int[]
 	 */
-	private function documentIds(array $failed): array
+	private function preloadDocuments(array $failed): void
 	{
 		$docIds = [];
 		foreach ($failed as $entry)
@@ -183,21 +121,12 @@ class RetryAttachmentsStep implements StepInterface
 				$docIds[$id] = true;
 			}
 		}
-
-		return array_keys($docIds);
-	}
-
-	/**
-	 * @param int[] $docIds
-	 */
-	private function preloadDocuments(array $docIds): void
-	{
 		if (empty($docIds))
 		{
 			return;
 		}
 
-		$rows = $this->documentService->findByIds($docIds, ['ID', 'MARKDOWN']);
+		$rows = $this->documentService->findByIds(array_keys($docIds), ['ID', 'MARKDOWN']);
 		foreach ($rows as $id => $row)
 		{
 			$this->docCache[$id] = [

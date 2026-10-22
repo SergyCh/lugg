@@ -1,0 +1,7 @@
+<?php
+$MESS["INTRANET_JS_CONTROL_BUTTON_CHAT"] = "Mở cuộc trò chuyện";
+$MESS["INTRANET_JS_CONTROL_BUTTON_MEETING"] = "Tạo sự kiện";
+$MESS["INTRANET_JS_CONTROL_BUTTON_NAME"] = "Cuộc gọi video HD";
+$MESS["INTRANET_JS_CONTROL_BUTTON_POST"] = "Đăng lên Bản tin";
+$MESS["INTRANET_JS_CONTROL_BUTTON_TASK"] = "Tạo tác vụ";
+$MESS["INTRANET_JS_CONTROL_BUTTON_VIDEOCALL"] = "Bắt đầu cuộc gọi video";

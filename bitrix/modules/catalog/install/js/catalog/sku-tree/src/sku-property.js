@@ -1,17 +1,12 @@
-import {Dom, Event, Tag, Text, Type} from 'main.core';
+import {Dom, Tag, Text, Type} from 'main.core';
 import {EventEmitter} from 'main.core.events';
-import {FocusZone, FocusKeys} from 'ui.a11y';
 import {SkuTree} from 'catalog.sku-tree';
 
 export default class SkuProperty
 {
 	parent: ?SkuTree;
 
-	focusZone: ?FocusZone = null;
-
 	skuSelectHandler = this.handleSkuSelect.bind(this);
-
-	skuKeydownHandler = this.handleSkuKeydown.bind(this);
 
 	constructor(options)
 	{
@@ -74,7 +69,7 @@ export default class SkuProperty
 				: propertyName
 		;
 
-		const node = Tag.render`
+		return Tag.render`
 			<label 	class="ui-ctl ui-ctl-radio-selector"
 					onclick="${this.skuSelectHandler}"
 					title="${titleItem}"
@@ -90,10 +85,6 @@ export default class SkuProperty
 				</span>
 			</label>
 		`;
-
-		this.#applyRadioSemantics(node, propertyValue);
-
-		return node;
 	}
 
 	renderTextSku(propertyValue, uniqueId)
@@ -105,7 +96,7 @@ export default class SkuProperty
 				: propertyName
 		;
 
-		const node = Tag.render`
+		return Tag.render`
 			<label 	class="ui-ctl ui-ctl-radio-selector"
 					onclick="${this.skuSelectHandler}"
 					title="${titleItem}"
@@ -120,35 +111,6 @@ export default class SkuProperty
 				</span>
 			</label>
 		`;
-
-		this.#applyRadioSemantics(node, propertyValue);
-
-		return node;
-	}
-
-	// ui.forms renders the native <input type=radio> as display:none, so it is not
-	// in the accessibility tree. Carry the radio semantics on the visible <label>
-	// instead (APG radiogroup); the hidden input stays only for CSS :checked styling.
-	#applyRadioSemantics(node, propertyValue): void
-	{
-		Dom.attr(node, 'role', 'radio');
-
-		if (this.parent.isSelectable())
-		{
-			// Managed by FocusZone (roving tabindex); presence makes the label focusable.
-			Dom.attr(node, 'tabindex', '-1');
-		}
-		else
-		{
-			// The hidden native input carries `disabled`, but it is not in the a11y tree.
-			// Mirror the disabled state onto the visible label that holds the radio role.
-			Dom.attr(node, 'aria-disabled', 'true');
-		}
-
-		if (Type.isStringFilled(propertyValue.NAME))
-		{
-			Dom.attr(node, 'aria-label', propertyValue.NAME);
-		}
 	}
 
 	layout()
@@ -161,25 +123,10 @@ export default class SkuProperty
 		this.skuList = this.renderProperties();
 		this.toggleSkuPropertyValues();
 
-		Dom.attr(this.skuList, 'role', 'radiogroup');
-
-		const hasName = Type.isStringFilled(this.property.NAME);
-		let title = '';
-		if (!this.parent.isShortView)
-		{
-			const titleId = `sku-radiogroup-title-${this.getId()}-${Text.getRandom()}`;
-			title = Tag.render`<div class="product-item-detail-info-container-title" id="${titleId}">${Text.encode(this.property.NAME)}</div>`;
-			if (hasName)
-			{
-				Dom.attr(this.skuList, 'aria-labelledby', titleId);
-			}
-		}
-		else if (hasName)
-		{
-			Dom.attr(this.skuList, 'aria-label', this.property.NAME);
-		}
-
-		this.#activateFocusZone();
+		const title = !this.parent.isShortView
+			? Tag.render`<div class="product-item-detail-info-container-title">${Text.encode(this.property.NAME)}</div>`
+			: ''
+		;
 
 		return Tag.render`
 			<div class="product-item-detail-info-container">
@@ -189,64 +136,6 @@ export default class SkuProperty
 				</div>
 			</div>
 		`;
-	}
-
-	#activateFocusZone(): void
-	{
-		// Radio semantics live on the labels (native inputs are display:none), so
-		// FocusZone provides the arrow-key roving-tabindex navigation over them.
-		if (!this.parent.isSelectable() || this.focusZone)
-		{
-			return;
-		}
-
-		// Selection is decoupled from focus: arrows only move the roving focus.
-		// A radio is selected by Enter/Space (keydown below) or click (label onclick).
-		Event.bind(this.skuList, 'keydown', this.skuKeydownHandler);
-
-		this.focusZone = new FocusZone(this.skuList, {
-			bindKeys: FocusKeys.ArrowHorizontal | FocusKeys.ArrowVertical | FocusKeys.HomeAndEnd,
-			focusOutBehavior: 'wrap',
-			// Roving tab-stop follows the checked value (APG radiogroup entry point).
-			focusInStrategy: () => this.getTabStopElement(),
-		});
-
-		requestAnimationFrame(() => {
-			if (this.focusZone && !this.focusZone.isActive())
-			{
-				this.focusZone.activate();
-			}
-		});
-	}
-
-	getTabStopElement(): ?HTMLElement
-	{
-		if (!this.skuList)
-		{
-			return null;
-		}
-
-		return this.skuList.querySelector('[role="radio"][aria-checked="true"]')
-			|| this.skuList.querySelector('[role="radio"]');
-	}
-
-	focusTabStop(): void
-	{
-		const element = this.getTabStopElement();
-		if (!element)
-		{
-			return;
-		}
-
-		// The group was just recreated: make sure its FocusZone is live before
-		// moving DOM focus, so the roving tab-stop lands on the checked value.
-		if (this.focusZone && !this.focusZone.isActive())
-		{
-			this.focusZone.activate();
-		}
-
-		this.focusZone?.refreshElements();
-		element.focus();
 	}
 
 	renderProperties()
@@ -284,8 +173,6 @@ export default class SkuProperty
 		const selectedSkuProperty = this.parent.getSelectedSkuProperty(this.getId());
 		const activeSkuProperties = this.parent.getActiveSkuProperties(this.getId());
 
-		const visibleNodes = [];
-
 		this.nodeDescriptions.forEach((item) => {
 			let id = Text.toNumber(item.propertyValueId);
 			let input = item.node.querySelector('input[type="radio"]');
@@ -294,13 +181,11 @@ export default class SkuProperty
 			{
 				input.checked = true;
 				Dom.addClass(item.node, 'selected');
-				Dom.attr(item.node, 'aria-checked', 'true');
 			}
 			else
 			{
 				input.checked = false;
 				Dom.removeClass(item.node, 'selected');
-				Dom.attr(item.node, 'aria-checked', 'false');
 			}
 
 			if (
@@ -313,42 +198,8 @@ export default class SkuProperty
 			else
 			{
 				Dom.style(item.node, {display: null});
-				visibleNodes.push(item.node);
 			}
 		});
-
-		// The browser cannot compute set position (radio semantics live on labels,
-		// not a native group), so expose it explicitly for screen readers.
-		visibleNodes.forEach((node, index) => {
-			Dom.attr(node, 'aria-setsize', visibleNodes.length);
-			Dom.attr(node, 'aria-posinset', index + 1);
-		});
-
-		// Defer to the next frame: SkuTree toggles every group in sequence, so
-		// refreshing here would interleave DOM writes with layout-reading visibility
-		// checks and force a reflow per group.
-		requestAnimationFrame(() => {
-			this.focusZone?.refreshElements();
-		});
-	}
-
-	handleSkuKeydown(event)
-	{
-		if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar')
-		{
-			return;
-		}
-
-		const radio = event.target.closest('[role="radio"][data-property-id]');
-		if (!radio || !this.skuList.contains(radio))
-		{
-			return;
-		}
-
-		// Non-native radio (semantics on the label): the browser does not synthesize
-		// activation from Enter/Space, so do it here. preventDefault stops Space scroll.
-		event.preventDefault();
-		this.handleSkuSelect(event);
 	}
 
 	handleSkuSelect(event)
@@ -361,17 +212,15 @@ export default class SkuProperty
 			return;
 		}
 
-		const fromKeyboard = event.type === 'keydown';
 		const propertyId = Text.toNumber(selectedSkuProperty.getAttribute('data-property-id'));
 		const propertyValue = Text.toNumber(selectedSkuProperty.getAttribute('data-property-value'));
 		this.parent.setSelectedProperty(propertyId, propertyValue);
 
 		this.parent.getSelectedSku().then((selectedSkuData) => {
-			const meta = { fromKeyboard, propertyId };
-			EventEmitter.emit('SkuProperty::onChange', [selectedSkuData, this.property, meta]);
+			EventEmitter.emit('SkuProperty::onChange', [selectedSkuData, this.property]);
 			if (this.parent)
 			{
-				this.parent.emit('SkuProperty::onChange', [selectedSkuData, this.property, meta]);
+				this.parent.emit('SkuProperty::onChange', [selectedSkuData, this.property]);
 			}
 		});
 

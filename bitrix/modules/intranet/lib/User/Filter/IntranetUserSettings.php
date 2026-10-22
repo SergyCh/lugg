@@ -17,8 +17,6 @@ class IntranetUserSettings extends UserSettings
 	public const WAIT_CONFIRMATION_FIELD = 'WAIT_CONFIRMATION';
 	public const INTEGRATOR_FIELD = 'INTEGRATOR';
 	public const VISITOR_FIELD = 'VISITOR';
-	public const OTP_STATUS_FIELD = 'OTP_STATUS';
-	public const SYSTEM_USER_FIELD = 'SYSTEM_USER';
 
 	protected array $filterAvailability;
 
@@ -54,25 +52,28 @@ class IntranetUserSettings extends UserSettings
 		$canEditAllUsers = CurrentUser::get()->canDoOperation('edit_all_users');
 		$user = new User();
 
-		$this->filterAvailability[self::ADMIN_FIELD] = $user->isIntranet();
+		$this->filterAvailability[self::ADMIN_FIELD] =
+			$canEditAllUsers
+			&& (
+				!ModuleManager::isModuleInstalled('extranet')
+				|| Option::get('extranet', 'extranet_site', '') === ''
+				|| !$isExtranetSite
+			);
 
 		$this->filterAvailability[self::FIRED_FIELD] =
 			!$isExtranetSite
 			&& (
 				$canEditAllUsers || Option::get('bitrix24', 'show_fired_employees', 'Y') === 'Y'
-			)
-		;
+			);
 
 		$this->filterAvailability[self::INVITED_FIELD] =
 			!ModuleManager::isModuleInstalled('extranet')
 			|| Option::get('extranet', 'extranet_site') == ''
-			|| !$isExtranetSite
-		;
+			|| !$isExtranetSite;
 
 		$this->filterAvailability[self::WAIT_CONFIRMATION_FIELD] =
 			ModuleManager::isModuleInstalled('bitrix24')
-			&& CurrentUser::get()->IsAdmin()
-		;
+			&& CurrentUser::get()->IsAdmin();
 
 		$this->filterAvailability[self::INTEGRATOR_FIELD] =
 			$canEditAllUsers
@@ -83,15 +84,8 @@ class IntranetUserSettings extends UserSettings
 					Option::get("extranet", "extranet_site") <> ''
 					&& !$isExtranetSite
 				)
-			)
-		;
-
-		$this->filterAvailability[self::SYSTEM_USER_FIELD] = $canEditAllUsers && !$isExtranetSite;
+			);
 
 		$this->filterAvailability[self::VISITOR_FIELD] = $canEditAllUsers;
-
-		$this->filterAvailability[self::OTP_STATUS_FIELD] =
-			$this->isCurrentUserAdmin()
-			&& Loader::includeModule('security');
 	}
 }
