@@ -23,6 +23,13 @@ $format = (string)($arCurrentValues['format'] ?? 'excel');
     </td>
 </tr>
 <tr>
+    <td align="right" width="40%"><span>ID папки на Диске для файла:</span></td>
+    <td width="60%">
+        <?= CBPDocument::ShowParameterField('string', 'disk_folder_id', $arCurrentValues['disk_folder_id'] ?? '', ['size' => 15]) ?>
+        <br><small>Число. Куда сохранить сгенерированный файл. Пусто: берётся папка из настроек модуля luggar.docgen.</small>
+    </td>
+</tr>
+<tr>
     <td align="right" width="40%"><span>Подпись в заголовке (необязательно):</span></td>
     <td width="60%">
         <?= CBPDocument::ShowParameterField('string', 'period_text', $arCurrentValues['period_text'] ?? '', ['size' => 40]) ?>

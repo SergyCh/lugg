@@ -19,6 +19,7 @@ class CBPLuggarRegistry extends CBPActivity
             'JsonData' => '',
             'Format' => 'excel',
             'PeriodText' => '',
+            'DiskFolderId' => '',
             // выходные
             'FileId' => 0,
             'ExcelFileId' => 0,
@@ -29,6 +30,7 @@ class CBPLuggarRegistry extends CBPActivity
         ];
 
         $this->SetPropertiesTypes([
+            'DiskFolderId' => ['Type' => 'string'],
             'FileId' => ['Type' => 'int'],
             'ExcelFileId' => ['Type' => 'int'],
             'WordFileId' => ['Type' => 'int'],
@@ -52,7 +54,8 @@ class CBPLuggarRegistry extends CBPActivity
                 (string)$this->JsonData,
                 (string)$this->Format,
                 (string)$this->PeriodText,
-                $registryElementId
+                $registryElementId,
+                (string)$this->DiskFolderId
             );
         } catch (\Throwable $e) {
             $result = [
@@ -98,6 +101,15 @@ class CBPLuggarRegistry extends CBPActivity
             ];
         }
 
+        $diskFolderId = (string)($arTestProperties['DiskFolderId'] ?? '');
+        if ($diskFolderId !== '' && strpos($diskFolderId, '{=') === false && !ctype_digit($diskFolderId)) {
+            $arErrors[] = [
+                'code' => 'NotValid',
+                'parameter' => 'DiskFolderId',
+                'message' => 'ID папки на Диске должен быть числом.',
+            ];
+        }
+
         return array_merge($arErrors, parent::ValidateProperties($arTestProperties, $user));
     }
 
@@ -116,6 +128,7 @@ class CBPLuggarRegistry extends CBPActivity
             'JsonData' => 'json_data',
             'Format' => 'format',
             'PeriodText' => 'period_text',
+            'DiskFolderId' => 'disk_folder_id',
         ];
 
         if (!is_array($arWorkflowParameters)) {
@@ -161,6 +174,7 @@ class CBPLuggarRegistry extends CBPActivity
             'json_data' => 'JsonData',
             'format' => 'Format',
             'period_text' => 'PeriodText',
+            'disk_folder_id' => 'DiskFolderId',
         ];
 
         $arProperties = [];
