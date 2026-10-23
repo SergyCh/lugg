@@ -176,3 +176,4 @@ yarn-error.log*
 *.php.back*
 *.js.back*
 *.css.back*
+/.gigaide/

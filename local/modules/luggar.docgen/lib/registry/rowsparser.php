@@ -61,7 +61,8 @@ class RowsParser
 
             $id = self::toId($item['id'] ?? null);
             if ($id === 0) {
-                throw new \RuntimeException('У элемента №' . $number . ' нет корректного id.');
+                $id = $number;
+               // throw new \RuntimeException('У элемента №' . $number . ' нет корректного id.');
             }
             if (isset($seen[$id])) {
                 $duplicates[] = $id;
