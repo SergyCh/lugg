@@ -7,6 +7,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) {
  * Активити «Сформировать реестр оплат».
  * Тонкая обёртка над \Luggar\DocGen\Registry\RegistryBuilder::build().
  * Исключения наружу не выбрасываются: результат и текст ошибки идут в выходные свойства.
+ * Подробный ход работы пишется в журнал модуля (путь к нему указан в логе БП).
  */
 class CBPLuggarRegistry extends CBPActivity
 {
@@ -19,6 +20,7 @@ class CBPLuggarRegistry extends CBPActivity
             'JsonData' => '',
             'Format' => 'excel',
             'PeriodText' => '',
+            'DiskFolderId' => '',
             // выходные
             'FileId' => 0,
             'ExcelFileId' => 0,
@@ -40,24 +42,72 @@ class CBPLuggarRegistry extends CBPActivity
 
     public function Execute()
     {
+        $moduleLoaded = false;
+        $logPath = '';
+        $runId = '';
+
         try {
-            if (!\Bitrix\Main\Loader::includeModule('luggar.docgen')) {
-                throw new \RuntimeException('Модуль luggar.docgen не установлен');
+            $moduleLoaded = \Bitrix\Main\Loader::includeModule('luggar.docgen');
+            if (!$moduleLoaded) {
+                // Журнал модуля недоступен, оставляем след в логе БП и в error_log PHP
+                $message = 'Модуль luggar.docgen не установлен или не подключается';
+                $this->WriteToTrackingService($message);
+                @error_log('luggar.docgen activity: ' . $message);
+                throw new \RuntimeException($message);
             }
+
+            $runId = \Luggar\DocGen\Support\Logger::newRunId();
+            \Luggar\DocGen\Support\Logger::setRunId($runId);
+            $logPath = \Luggar\DocGen\Support\Logger::path();
 
             $documentId = $this->GetDocumentId(); // [модуль, сущность, ID элемента]
             $registryElementId = (int)($documentId[2] ?? 0);
 
+            $json = $this->JsonData;
+            $folderRaw = $this->DiskFolderId;
+
+            \Luggar\DocGen\Support\Logger::info([
+                'workflow' => $this->GetWorkflowInstanceId(),
+                'activity' => $this->GetName(),
+                'document' => $documentId,
+                'json_type' => gettype($json),
+                'json_length' => is_string($json) ? strlen($json) : null,
+                'format' => $this->Format,
+                'period_text' => $this->PeriodText,
+                'disk_folder_id' => $folderRaw,
+            ], 'activity start');
+
+            // Поле с несколькими значениями приходит массивом
+            if (is_array($json)) {
+                $values = array_values(array_filter($json, static function ($value) {
+                    return is_scalar($value) && trim((string)$value) !== '';
+                }));
+                if (count($values) !== 1) {
+                    throw new \RuntimeException(
+                        'Поле с JSON содержит несколько значений (' . count($values) . '). Передайте одно текстовое поле.'
+                    );
+                }
+                $json = $values[0];
+            }
+
+            $folderId = (int)trim(is_array($folderRaw) ? (string)reset($folderRaw) : (string)$folderRaw);
+
             $result = \Luggar\DocGen\Registry\RegistryBuilder::build(
-                (string)$this->JsonData,
+                (string)$json,
                 (string)$this->Format,
                 (string)$this->PeriodText,
-                $registryElementId
+                $registryElementId,
+                $folderId,
+                $runId
             );
         } catch (\Throwable $e) {
+            if ($moduleLoaded) {
+                \Luggar\DocGen\Support\Logger::exception($e, 'activity failed');
+            }
             $result = [
                 'FileId' => 0, 'ExcelFileId' => 0, 'WordFileId' => 0,
-                'RowsCount' => 0, 'TotalAmount' => 0, 'ErrorText' => $e->getMessage(),
+                'RowsCount' => 0, 'TotalAmount' => 0,
+                'ErrorText' => $e->getMessage() . ($runId !== '' ? ' [ID запуска: ' . $runId . ']' : ''),
             ];
         }
 
@@ -69,15 +119,16 @@ class CBPLuggarRegistry extends CBPActivity
         $this->ErrorText = (string)$result['ErrorText'];
 
         $this->WriteToTrackingService(
-            $this->ErrorText === ''
+            ($this->ErrorText === ''
                 ? 'Реестр сформирован: файл ' . $this->FileId . ', процессов ' . $this->RowsCount
-                : 'Реестр не сформирован: ' . $this->ErrorText
+                : 'Реестр не сформирован: ' . $this->ErrorText)
+            . ($logPath !== '' ? '. Журнал: ' . $logPath : '')
         );
 
         return CBPActivityExecutionStatus::Closed;
     }
 
-    public static function ValidateProperties($arTestProperties = [], CBPWorkflowTemplateUser $user = null)
+    public static function ValidateProperties($arTestProperties = [], ?CBPWorkflowTemplateUser $user = null)
     {
         $arErrors = [];
 
@@ -95,6 +146,15 @@ class CBPLuggarRegistry extends CBPActivity
                 'code' => 'NotValid',
                 'parameter' => 'Format',
                 'message' => 'Формат: excel, word или both.',
+            ];
+        }
+
+        $folder = trim((string)($arTestProperties['DiskFolderId'] ?? ''));
+        if ($folder !== '' && strpos($folder, '{=') === false && !ctype_digit($folder)) {
+            $arErrors[] = [
+                'code' => 'NotValid',
+                'parameter' => 'DiskFolderId',
+                'message' => 'ID папки на Диске должен быть числом (или оставьте пустым, тогда берётся папка из настроек модуля).',
             ];
         }
 
@@ -116,6 +176,7 @@ class CBPLuggarRegistry extends CBPActivity
             'JsonData' => 'json_data',
             'Format' => 'format',
             'PeriodText' => 'period_text',
+            'DiskFolderId' => 'disk_folder_id',
         ];
 
         if (!is_array($arWorkflowParameters)) {
@@ -161,6 +222,7 @@ class CBPLuggarRegistry extends CBPActivity
             'json_data' => 'JsonData',
             'format' => 'Format',
             'period_text' => 'PeriodText',
+            'disk_folder_id' => 'DiskFolderId',
         ];
 
         $arProperties = [];

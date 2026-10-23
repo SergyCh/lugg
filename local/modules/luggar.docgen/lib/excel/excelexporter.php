@@ -44,7 +44,12 @@ class ExcelExporter
      * @param array<int, array> $rows
      * @return string путь к временному .xlsx
      */
-    public function build(string $title, array $columns, array $rows): string
+    public function build(
+        string $title,
+        string $periodText,
+        string $approveText,
+        array $columns,
+        array $rows): string
     {
         self::ensureAvailable();
 
@@ -55,10 +60,48 @@ class ExcelExporter
         $colCount = count($columns);
         $lastCol = Coordinate::stringFromColumnIndex($colCount);
 
+        // --- Строка 1: дата слева + "УТВЕРЖДАЮ" справа ---
+        //удаляем буквы и пробелы
+        $periodText = preg_replace('/[^0-9.]/', '', $periodText);
+        // 1. Дата в левом верхнем углу
+        $sheet->setCellValueExplicit('A1', $periodText, DataType::TYPE_STRING);
+        $sheet->getStyle('A1')->getAlignment()
+            ->setHorizontal(Alignment::HORIZONTAL_LEFT)
+            ->setVertical(Alignment::VERTICAL_TOP);
+
+        // 2. "УТВЕРЖДАЮ" в правом верхнем углу
+		//    Резервируем под него последние 3 колонки (можно 4 — подберите под ширину)
+		$approveStartCol = Coordinate::stringFromColumnIndex(max(1, $colCount - 2)); // например, "F", если всего 8 колонок
+		$approveRange    = $approveStartCol . '1:' . $lastCol . '1';
+
+		if(strlen($approveText) == 0)$approveText = "УТВЕРЖДАЮ\nГенеральный директор\nА.С.Клоков\n________________________";
+
+		$sheet->setCellValueExplicit($approveStartCol . '1', $approveText, DataType::TYPE_STRING);
+		$sheet->mergeCells($approveRange);
+		$sheet->getStyle($approveStartCol . '1')->getAlignment()
+			->setHorizontal(Alignment::HORIZONTAL_RIGHT)
+			->setVertical(Alignment::VERTICAL_TOP)
+			->setWrapText(true);
+		$sheet->getStyle($approveStartCol . '1')->getFont()->setSize(10);
+
+		// Высота строки 1, чтобы поместился 4-строчный блок
+		$sheet->getRowDimension(1)->setRowHeight(70);
+
+		// --- Строка 2: заголовок по центру объединённой области ---
+		$sheet->setCellValueExplicit('A2', $title, DataType::TYPE_STRING);
+		$sheet->mergeCells('A2:' . $lastCol . '2');
+		$sheet->getStyle('A2')->getFont()->setBold(true)->setSize(14);
+		$sheet->getStyle('A2')->getAlignment()
+			->setHorizontal(Alignment::HORIZONTAL_CENTER)
+			->setVertical(Alignment::VERTICAL_CENTER)
+			->setWrapText(true);
+		$sheet->getRowDimension(2)->setRowHeight(24);
+
+
         // Заголовок документа
-        $sheet->setCellValueExplicit('A1', $title, DataType::TYPE_STRING);
+       /* $sheet->setCellValueExplicit('A1', $title, DataType::TYPE_STRING);
         $sheet->mergeCells('A1:' . $lastCol . '1');
-        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);*/
 
         // Шапка таблицы
         $headerRow = 3;
