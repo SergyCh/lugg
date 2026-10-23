@@ -32,13 +32,13 @@ $format = (string)($arCurrentValues['format'] ?? 'excel');
 <tr>
     <td align="right" width="40%"><span>Текст утверждения документа:</span></td>
     <td width="60%">
-        <?= CBPDocument::ShowParameterField('string', 'approvalText', $arCurrentValues['approval_text'] ?? '', ['size' => 15]) ?>
+        <?= CBPDocument::ShowParameterField('string', 'approval_text', $arCurrentValues['approval_text'] ?? '', ['size' => 15]) ?>
     </td>
 </tr>
 <tr>
     <td align="right" width="40%"><span>Номер документа:</span></td>
     <td width="60%">
-        <?= CBPDocument::ShowParameterField('string', 'docNumber', $arCurrentValues['doc_number'] ?? '', ['size' => 15]) ?>
+        <?= CBPDocument::ShowParameterField('string', 'doc_number', $arCurrentValues['doc_number'] ?? '', ['size' => 15]) ?>
     </td>
 </tr>
 <tr>

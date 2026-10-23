@@ -74,8 +74,12 @@ class ExcelExporter
 		$approveStartCol = Coordinate::stringFromColumnIndex(max(1, $colCount - 2)); // например, "F", если всего 8 колонок
 		$approveRange    = $approveStartCol . '1:' . $lastCol . '1';
 
-		if(strlen($approveText) == 0)$approveText = "УТВЕРЖДАЮ\nГенеральный директор\nА.С.Клоков\n________________________";
-
+		if(strlen($approveText) == 0){
+		    $approveText = "УТВЕРЖДАЮ\nГенеральный директор\nА.С.Клоков\n________________________";
+        }
+        else{
+            $approveText = str_replace('\n', "\n", $approveText);
+        }
 		$sheet->setCellValueExplicit($approveStartCol . '1', $approveText, DataType::TYPE_STRING);
 		$sheet->mergeCells($approveRange);
 		$sheet->getStyle($approveStartCol . '1')->getAlignment()
