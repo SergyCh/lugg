@@ -38,6 +38,7 @@ class RegistryBuilder
         string $format,
         string $periodText,
         string $docNumber = "0",
+        string $docDate = "",
         string $approveText = "",
         int $registryElementId,
         int $diskFolderId = 0,
@@ -96,14 +97,14 @@ class RegistryBuilder
             Logger::info(['rows' => $result['RowsCount'], 'total' => $result['TotalAmount']], 'json parsed');
 
             $periodText = trim($periodText) !== '' ? trim($periodText) : 'на ' . date('d.m.Y');
-            $title = 'Реестр платежей №'.$docNumber.' от ' . $periodText;
+            $title = 'Реестр платежей №'.$docNumber.' от ' . $docDate;
             $stamp = date('Y-m-d H-i');
             $saver = new DiskSaver();
 
             if ($format !== self::FORMAT_WORD) {
                 $t = microtime(true);
                 Logger::info('сборка Excel', 'excel: start');
-                $tmp = (new ExcelExporter())->build($title,$periodText,$approveText,RegistryColumns::definitions(), $rows);
+                $tmp = (new ExcelExporter())->build($title,$docDate,$approveText,RegistryColumns::definitions(), $rows);
                 $tmpFiles[] = $tmp;
                 Logger::info(['tmp' => $tmp, 'size' => is_file($tmp) ? filesize($tmp) : null, 'ms' => self::ms($t)], 'excel: built');
                 $result['ExcelFileId'] = $saver->saveFile($tmp, 'Реестр оплат ' . $stamp . '.xlsx', $diskFolderId);

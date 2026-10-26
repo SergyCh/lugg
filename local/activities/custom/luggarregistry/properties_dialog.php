@@ -42,6 +42,12 @@ $format = (string)($arCurrentValues['format'] ?? 'excel');
     </td>
 </tr>
 <tr>
+    <td align="right" width="40%"><span>Дата документа:</span></td>
+    <td width="60%">
+        <?= CBPDocument::ShowParameterField('string', 'doc_date', $arCurrentValues['doc_date'] ?? '', ['size' => 15]) ?>
+    </td>
+</tr>
+<tr>
     <td align="right" width="40%"><span>Подпись в заголовке (необязательно):</span></td>
     <td width="60%">
         <?= CBPDocument::ShowParameterField('string', 'period_text', $arCurrentValues['period_text'] ?? '', ['size' => 40]) ?>

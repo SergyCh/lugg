@@ -76,13 +76,13 @@ class RowsParser
                 'id' => $id,
                 'iblock' => self::toId($item['iblock'] ?? null),
                 'mestovz' => self::str($item['mestovz'] ?? ''),
-                'dognum' => self::str($item['dognum'] ?? ''),
+                'title' => self::str($item['title'] ?? ''),
                 'paymentdate' => $dateText,
                 'paymentdate_ymd' => $dateYmd,
                 'kontragent' => self::str($item['kontragent'] ?? ''),
                 'sum' => self::toFloat($item['sum'] ?? 0),
-                'payment' => self::str($item['payment'] ?? ''),
-                'rashod' => self::str($item['rashod'] ?? ''),
+                //'payment' => self::str($item['payment'] ?? ''),
+                'payment' => self::str($item['rashod'] ?? ''),
             ];
         }
 
