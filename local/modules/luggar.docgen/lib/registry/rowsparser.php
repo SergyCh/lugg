@@ -78,6 +78,7 @@ class RowsParser
                 'mestovz' => self::str($item['mestovz'] ?? ''),
                 'title' => self::str($item['title'] ?? ''),
                 'paymentdate' => $dateText,
+                'rashod' => "Аренда помещений",
                 'paymentdate_ymd' => $dateYmd,
                 'kontragent' => self::str($item['kontragent'] ?? ''),
                 'sum' => self::toFloat($item['sum'] ?? 0),
