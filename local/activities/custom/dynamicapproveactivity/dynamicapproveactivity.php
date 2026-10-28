@@ -8,7 +8,7 @@
  *
  * Идея: на каждого согласующего создаётся отдельное задание в рамках ОДНОГО процесса.
  * Состав берётся из поля документа. Когда состав в поле меняют, обработчик события элемента
- * (luggar_dynamicapprove_sync.php) шлёт активности внешнее событие SYNC, и активность
+ * (модуль luggar.docgen, класс Luggar\DocGen\DynamicApprove\RouteSync) шлёт активности внешнее событие SYNC, и активность
  * выдаёт задания новым и снимает задания у убранных, остальных не трогая.
  */
 
@@ -535,10 +535,10 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 	private function writeFields(array $fields): void
 	{
 		$documentService = $this->workflow->GetService('DocumentService');
-		$guard = class_exists('LuggarDynamicApproveSync');
+		$guard = \Bitrix\Main\Loader::includeModule('luggar.docgen');
 		if ($guard)
 		{
-			LuggarDynamicApproveSync::$silent = true;
+			\Luggar\DocGen\DynamicApprove\RouteSync::$silent = true;
 		}
 		try
 		{
@@ -548,7 +548,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		{
 			if ($guard)
 			{
-				LuggarDynamicApproveSync::$silent = false;
+				\Luggar\DocGen\DynamicApprove\RouteSync::$silent = false;
 			}
 		}
 	}

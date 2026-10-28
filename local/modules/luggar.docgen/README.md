@@ -1,10 +1,20 @@
 # luggar.docgen — реестр оплат (Excel и Word)
 
-Версия 0.2.0. Источник данных: текстовое поле смарт-процесса с JSON-массивом процессов.
+Версия 0.3.0. Источник данных: текстовое поле смарт-процесса с JSON-массивом процессов.
 Модуль превращает его в файл Excel и/или Word, сохраняет файл на Диск в папку из настроек и при необходимости
 записывает в процессы привязку к файлу.
 
-## Что изменилось по сравнению с 0.1.0
+## Что нового в 0.3.0: согласование с динамическим составом
+
+- Активити «Согласование (динамический состав)» (`install/activities/dynamicapproveactivity`) ставится вместе с модулем.
+- Обработчик событий списка `Luggar\DocGen\DynamicApprove\RouteSync` (`lib/dynamicapprove/routesync.php`) заменяет файл
+  `/local/php_interface/luggar_dynamicapprove_sync.php`. Он регистрируется при установке модуля через EventManager
+  (`OnAfterIBlockElementUpdate`, `OnAfterIBlockElementSetPropertyValuesEx`), в `init.php` ничего подключать не нужно.
+- Настройки модуля: «ID списков» (через запятую) и «код свойства адреса» (то же, что выбрано в активности как служебное поле).
+  Пока ID списков пусты, обработчик ничего не делает.
+- Чтобы события зарегистрировались на уже установленном модуле, его нужно удалить и установить заново (настройки сохраняются).
+
+## Что изменилось в 0.2.0 по сравнению с 0.1.0
 
 - Выборка счетов из инфоблока удалена (`InvoiceSelector`): данные берутся из JSON, который уже содержит все поля.
 - Добавлен Excel (`lib/excel/excelexporter.php`, PhpSpreadsheet). Формат выбирается в активити: excel, word или both.
@@ -28,7 +38,8 @@
 luggar.docgen/
   composer.json                         зависимость phpoffice/phpspreadsheet (только для Excel)
   install/index.php, version.php, step.php, unstep.php
-  install/activities/luggarregistry/    копируется в /local/activities/custom/luggarregistry при установке
+  install/activities/                   luggarregistry и dynamicapproveactivity, копируются в /local/activities/custom/ при установке
+  lib/dynamicapprove/routesync.php      обработчик событий списка для динамического согласования
   lib/settings/settings.php             настройки модуля
   lib/support/logger.php                журнал /local/logs/luggar_docgen.log
   lib/registry/rowsparser.php           разбор JSON

@@ -1,4 +1,5 @@
 <?php
+use Bitrix\Main\EventManager;
 use Bitrix\Main\ModuleManager;
 
 class luggar_docgen extends CModule
@@ -37,6 +38,7 @@ class luggar_docgen extends CModule
         } else {
             $this->InstallFiles();
             ModuleManager::registerModule($this->MODULE_ID);
+            $this->InstallEvents();
         }
 
         $APPLICATION->IncludeAdminFile('Установка модуля ' . $this->MODULE_ID, __DIR__ . '/step.php');
@@ -46,6 +48,7 @@ class luggar_docgen extends CModule
     {
         global $APPLICATION;
 
+        $this->UnInstallEvents();
         $this->UnInstallFiles();
         // Настройки модуля при удалении не стираем, чтобы переустановка их не теряла.
         ModuleManager::unRegisterModule($this->MODULE_ID);
@@ -55,7 +58,7 @@ class luggar_docgen extends CModule
 
     public function InstallFiles()
     {
-        // Активити копируется в /local/activities/custom/luggarregistry
+        // Активити копируются в /local/activities/custom/ (luggarregistry, dynamicapproveactivity)
         CopyDirFiles(__DIR__ . '/activities', $_SERVER['DOCUMENT_ROOT'] . '/local/activities/custom', true, true);
         return true;
     }
@@ -63,6 +66,34 @@ class luggar_docgen extends CModule
     public function UnInstallFiles()
     {
         DeleteDirFilesEx('/local/activities/custom/luggarregistry');
+        DeleteDirFilesEx('/local/activities/custom/dynamicapproveactivity');
+        return true;
+    }
+
+    /** Обработчики событий для «Согласования (динамический состав)». */
+    private function dynamicApproveEvents(): array
+    {
+        return [
+            ['OnAfterIBlockElementUpdate', 'onUpdate'],
+            ['OnAfterIBlockElementSetPropertyValuesEx', 'onSetProperties'],
+        ];
+    }
+
+    public function InstallEvents()
+    {
+        $manager = EventManager::getInstance();
+        foreach ($this->dynamicApproveEvents() as [$event, $method]) {
+            $manager->registerEventHandler('iblock', $event, $this->MODULE_ID, '\\Luggar\\DocGen\\DynamicApprove\\RouteSync', $method);
+        }
+        return true;
+    }
+
+    public function UnInstallEvents()
+    {
+        $manager = EventManager::getInstance();
+        foreach ($this->dynamicApproveEvents() as [$event, $method]) {
+            $manager->unRegisterEventHandler('iblock', $event, $this->MODULE_ID, '\\Luggar\\DocGen\\DynamicApprove\\RouteSync', $method);
+        }
         return true;
     }
 }

@@ -20,6 +20,9 @@ class CBPLuggarRegistry extends CBPActivity
             'JsonData' => '',
             'Format' => 'excel',
             'PeriodText' => '',
+            'docDate' => '',
+            'approvalText' => '',
+            'docNumber' => '',
             'DiskFolderId' => '',
             // выходные
             'FileId' => 0,
@@ -66,6 +69,8 @@ class CBPLuggarRegistry extends CBPActivity
             $json = $this->JsonData;
             $folderRaw = $this->DiskFolderId;
 
+            $this->docDate = substr($this->docDate, 0, 10);
+
             \Luggar\DocGen\Support\Logger::info([
                 'workflow' => $this->GetWorkflowInstanceId(),
                 'activity' => $this->GetName(),
@@ -74,6 +79,7 @@ class CBPLuggarRegistry extends CBPActivity
                 'json_length' => is_string($json) ? strlen($json) : null,
                 'format' => $this->Format,
                 'period_text' => $this->PeriodText,
+                'period_date' => $this->docDate,
                 'disk_folder_id' => $folderRaw,
             ], 'activity start');
 
@@ -96,6 +102,9 @@ class CBPLuggarRegistry extends CBPActivity
                 (string)$json,
                 (string)$this->Format,
                 (string)$this->PeriodText,
+                (string)$this->docNumber,
+                (string)$this->docDate,
+ 				(string)$this->approvalText,
                 $registryElementId,
                 $folderId,
                 $runId
@@ -176,6 +185,9 @@ class CBPLuggarRegistry extends CBPActivity
             'JsonData' => 'json_data',
             'Format' => 'format',
             'PeriodText' => 'period_text',
+            'docNumber' => 'doc_number',
+            'docDate' => 'doc_date',
+            'approvalText' => 'approval_text',
             'DiskFolderId' => 'disk_folder_id',
         ];
 
@@ -222,6 +234,9 @@ class CBPLuggarRegistry extends CBPActivity
             'json_data' => 'JsonData',
             'format' => 'Format',
             'period_text' => 'PeriodText',
+            'doc_number' => 'docNumber',
+            'doc_date' => 'docDate',
+            'approval_text' => 'approvalText',
             'disk_folder_id' => 'DiskFolderId',
         ];
 
