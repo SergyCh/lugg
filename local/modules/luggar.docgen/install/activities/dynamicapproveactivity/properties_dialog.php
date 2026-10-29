@@ -94,3 +94,15 @@ $fieldSelect = function (string $name, array $fields, $current, bool $onlyUsers 
 	<td align="right" width="40%">Служебное поле «адрес» (текст):</td>
 	<td width="60%"><?= $fieldSelect('route_field', $arDocumentFields, $arCurrentValues['route_field'] ?? '', false, true) ?></td>
 </tr>
+<tr>
+	<td align="right" width="40%">Поле «Журнал решений» (текст, JSON):</td>
+	<td width="60%"><?= $fieldSelect('log_field', $arDocumentFields, $arCurrentValues['log_field'] ?? '', false, true) ?></td>
+</tr>
+<tr>
+	<td align="right" width="40%">Поле «Завершить досрочно» (Y):</td>
+	<td width="60%"><?= $fieldSelect('cancel_field', $arDocumentFields, $arCurrentValues['cancel_field'] ?? '', false, true) ?></td>
+</tr>
+<tr>
+	<td align="right" width="40%">Поле «Сбросить голоса при доработке» (Y):</td>
+	<td width="60%"><?= $fieldSelect('reset_field', $arDocumentFields, $arCurrentValues['reset_field'] ?? '', false, true) ?></td>
+</tr>
