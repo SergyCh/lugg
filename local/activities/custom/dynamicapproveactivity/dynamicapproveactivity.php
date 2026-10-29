@@ -8,7 +8,7 @@
  *
  * Идея: на каждого согласующего создаётся отдельное задание в рамках ОДНОГО процесса.
  * Состав берётся из поля документа. Когда состав в поле меняют, обработчик события элемента
- * (luggar_dynamicapprove_sync.php) шлёт активности внешнее событие SYNC, и активность
+ * (модуль luggar.docgen, класс Luggar\DocGen\DynamicApprove\RouteSync) шлёт активности внешнее событие SYNC, и активность
  * выдаёт задания новым и снимает задания у убранных, остальных не трогая.
  */
 
@@ -32,6 +32,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 	private $results = [];
 	private $isInEventActivityMode = false;
 	private $finished = false;
+	private $cancelled = false;
 
 	public function __construct($name)
 	{
@@ -51,6 +52,9 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'DoneField' => '',           // поле «Согласовали»
 			'HistoryField' => '',        // поле «История»
 			'RouteField' => '',          // служебное поле «адрес активности» для обработчика
+			'CancelField' => '',         // поле «Завершить досрочно» (Y)
+			'ResetField' => '',          // поле «Сбросить голоса при доработке» (Y), его ставит чекбокс в задании
+			'LogField' => '',            // поле «Журнал решений» (JSON) для листа согласования
 
 			'Comments' => '',
 			'VotedCount' => 0,
@@ -98,19 +102,46 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		$this->tasks = [];
 		$this->results = [];
 		$this->finished = false;
+		$this->cancelled = false;
 
 		$users = $this->readApprovers();
+
+		// кто уже согласовал в предыдущем круге (до доработки) и ещё в составе — тем задание не выдаём
+		foreach ($this->readDone($users) as $userId)
+		{
+			$this->results[$userId] = true;
+		}
+		$toAsk = [];
 		foreach ($users as $userId)
 		{
-			$this->tasks[$userId] = $this->createUserTask($userId);
+			if (!array_key_exists($userId, $this->results))
+			{
+				$this->tasks[$userId] = $this->createUserTask($userId);
+				$toAsk[] = $userId;
+			}
 		}
 		$this->TotalCount = count($users);
+		$this->VotedCount = count($this->results);
+
+		// журнал решений: оставляем только действующие «согласовано»; прошлые «на доработку» и голоса сброшенных удаляем
+		$journal = $this->readJournal();
+		foreach ($journal as $userId => $entry)
+		{
+			if ($entry['d'] !== 'approved' || empty($this->results[$userId]))
+			{
+				unset($journal[$userId]);
+			}
+		}
+		$this->writeJournal($journal);
 
 		$this->workflow->addEventHandler($this->name, $eventHandler);
 
 		$this->writeRoute(true);
 		$this->refreshFields(
-			$users ? 'Задания выданы: ' . $this->namesOf($users) : null
+			$toAsk
+				? 'Задания выданы: ' . $this->namesOf($toAsk)
+					. ($this->results ? ' (уже согласовали: ' . $this->namesOf(array_keys($this->results)) . ')' : '')
+				: null
 		);
 	}
 
@@ -189,6 +220,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		$realUserId = !empty($arEventParameters['REAL_USER_ID']) ? intval($arEventParameters['REAL_USER_ID']) : $userId;
 		$approve = (bool)$arEventParameters['APPROVE'];
 		$comment = (string)($arEventParameters['COMMENT'] ?? '');
+		$restartAll = !empty($arEventParameters['RESTART_ALL']);
 
 		if (!isset($this->tasks[$userId]))
 		{
@@ -217,6 +249,16 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			. "\n";
 		$this->VotedCount = count($this->results);
 
+		$journal = $this->readJournal();
+		$journal[$userId] = [
+			'u' => $userId,
+			'by' => $realUserId,
+			'd' => $approve ? 'approved' : 'rework',
+			't' => date('d.m.Y H:i'),
+			'c' => $comment,
+		];
+		$this->writeJournal($journal);
+
 		$this->writeToTrackingService(
 			'{=user:user_' . $realUserId . '} '
 			. ($approve ? 'согласовал' : 'отправил на доработку')
@@ -231,6 +273,11 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 
 		if (!$approve)
 		{
+			// чекбокс «перезапустить для всех» → поле, по нему шаблон решит, сбрасывать ли голоса
+			if ((string)$this->ResetField !== '')
+			{
+				$this->writeFields([(string)$this->ResetField => $restartAll ? $this->yesValue((string)$this->ResetField) : '']);
+			}
 			$this->complete(false);
 
 			return;
@@ -248,6 +295,15 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 	 */
 	private function syncApprovers(): void
 	{
+		if ($this->isCancelRequested())
+		{
+			$this->cancelled = true;
+			$this->refreshFields('Согласование завершено досрочно');
+			$this->complete(false);
+
+			return;
+		}
+
 		$new = $this->readApprovers();
 		$this->writeToTrackingService(
 			'Получен сигнал об изменении состава. Состав в поле: [' . implode(', ', $new) . ']'
@@ -363,7 +419,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 	protected function ExecuteOnNonApprove()
 	{
 		$this->outputPortId = 1;
-		$this->writeToTrackingService('Отправлено на доработку');
+		$this->writeToTrackingService($this->cancelled ? 'Завершено досрочно' : 'Отправлено на доработку');
 
 		if (count($this->arActivities) <= 1)
 		{
@@ -390,6 +446,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		$this->tasks = [];
 		$this->results = [];
 		$this->finished = false;
+		$this->cancelled = false;
 		$this->Comments = '';
 		$this->VotedCount = 0;
 		$this->TotalCount = 0;
@@ -422,6 +479,121 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		$users = CBPHelper::extractUsers($value, $documentId, false);
 
 		return array_values(array_unique(array_map('intval', $users)));
+	}
+
+	/** Согласовавшие в прошлом круге, которые всё ещё в составе (поле «Согласовали»). @return int[] */
+	private function readDone(array $currentUsers): array
+	{
+		$field = (string)$this->DoneField;
+		if ($field === '')
+		{
+			return [];
+		}
+
+		$documentId = $this->GetDocumentId();
+		$documentService = $this->workflow->GetService('DocumentService');
+		$document = $documentService->getDocument($documentId, $this->GetDocumentType(), [$field]);
+
+		$value = $document[$field] ?? [];
+		if (!is_array($value))
+		{
+			$value = [$value];
+		}
+		$done = array_map('intval', CBPHelper::extractUsers($value, $documentId, false));
+
+		return array_values(array_intersect($done, $currentUsers));
+	}
+
+	/**
+	 * Журнал решений из поля документа (JSON-массив записей u, by, d, t, c).
+	 * @return array<int,array{u:int,by:int,d:string,t:string,c:string}> userId => запись
+	 */
+	private function readJournal(): array
+	{
+		$field = (string)$this->LogField;
+		if ($field === '')
+		{
+			return [];
+		}
+
+		$documentService = $this->workflow->GetService('DocumentService');
+		$document = $documentService->getDocument($this->GetDocumentId(), $this->GetDocumentType(), [$field]);
+		$value = $document[$field] ?? '';
+		if (is_array($value))
+		{
+			$value = $value['TEXT'] ?? implode('', array_map('strval', $value));
+		}
+		$list = json_decode(trim((string)$value), true);
+		if (!is_array($list))
+		{
+			return [];
+		}
+
+		$journal = [];
+		foreach ($list as $e)
+		{
+			if (is_array($e) && (int)($e['u'] ?? 0) > 0)
+			{
+				$journal[(int)$e['u']] = [
+					'u' => (int)$e['u'],
+					'by' => (int)($e['by'] ?? $e['u']),
+					'd' => (string)($e['d'] ?? ''),
+					't' => (string)($e['t'] ?? ''),
+					'c' => (string)($e['c'] ?? ''),
+				];
+			}
+		}
+
+		return $journal;
+	}
+
+	private function writeJournal(array $journal): void
+	{
+		$field = (string)$this->LogField;
+		if ($field === '')
+		{
+			return;
+		}
+		$this->writeFields([$field => json_encode(array_values($journal), JSON_UNESCAPED_UNICODE)]);
+	}
+
+	/** Выставлено ли в документе «Завершить досрочно» = Y. */
+	private function isCancelRequested(): bool
+	{
+		$field = (string)$this->CancelField;
+		if ($field === '')
+		{
+			return false;
+		}
+
+		$documentService = $this->workflow->GetService('DocumentService');
+		$document = $documentService->getDocument($this->GetDocumentId(), $this->GetDocumentType(), [$field]);
+		$value = $document[$field] ?? '';
+		if (is_array($value))
+		{
+			$value = reset($value);
+		}
+
+		return !in_array(strtoupper(trim((string)$value)), ['', 'N', '0', 'FALSE', 'НЕТ'], true);
+	}
+
+	/** Значение «Да» для поля-флажка (список с одним пунктом): ключ пункта, иначе 'Y'. */
+	private function yesValue(string $field): string
+	{
+		$documentService = $this->workflow->GetService('DocumentService');
+		$fields = $documentService->GetDocumentFields($this->GetDocumentType());
+		$options = $fields[$field]['Options'] ?? null;
+		if (is_array($options) && $options)
+		{
+			if (array_key_exists('Y', $options))
+			{
+				return 'Y';
+			}
+
+			return (string)array_key_first($options);
+		}
+
+		return 'Y';
 	}
 
 	private function createUserTask(int $userId): int
@@ -540,11 +712,10 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 	private function writeFields(array $fields): void
 	{
 		$documentService = $this->workflow->GetService('DocumentService');
-		$guard = \Bitrix\Main\Loader::includeModule('luggar.docgen')
-			&& class_exists(\Luggar\Docgen\Bizproc\DynamicApproveSync::class);
+		$guard = \Bitrix\Main\Loader::includeModule('luggar.docgen');
 		if ($guard)
 		{
-			\Luggar\Docgen\Bizproc\DynamicApproveSync::$silent = true;
+			\Luggar\DocGen\DynamicApprove\RouteSync::$silent = true;
 		}
 		try
 		{
@@ -554,7 +725,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		{
 			if ($guard)
 			{
-				\Luggar\Docgen\Bizproc\DynamicApproveSync::$silent = false;
+				\Luggar\DocGen\DynamicApprove\RouteSync::$silent = false;
 			}
 		}
 	}
@@ -572,6 +743,10 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 				. ':</td><td valign="top" width="60%" class="bizproc-field-value">'
 				. '<textarea rows="3" cols="50" name="task_comment"></textarea></td></tr>';
 		}
+
+		$form .=
+			'<tr><td valign="top" width="40%" align="right" class="bizproc-field-name">Перезапустить согласование для всех (при отправке на доработку):</td>'
+			. '<td valign="top" width="60%" class="bizproc-field-value"><input type="checkbox" name="restart_all" value="Y"/></td></tr>';
 
 		$buttons =
 			'<input type="submit" name="approve" value="' . htmlspecialcharsbx($arTask['PARAMETERS']['TaskButton1Message'] ?: 'Согласовать') . '"/>'
@@ -601,6 +776,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			],
 		];
 
+		$controls['FIELDS'] = [];
 		if (($task['PARAMETERS']['ShowComment'] ?? 'N') !== 'N')
 		{
 			$controls['FIELDS'] = [
@@ -618,6 +794,14 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 				],
 			];
 		}
+
+		$controls['FIELDS'][] = [
+			'Id' => 'restart_all',
+			'Type' => 'bool',
+			'Name' => 'Перезапустить согласование для всех',
+			'Description' => 'Только при отправке на доработку. Не отмечено: после доработки согласуют лишь те, кто ещё не согласовал.',
+			'Required' => false,
+		];
 
 		return $controls;
 	}
@@ -640,6 +824,11 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 				'REAL_USER_ID' => $realUserId,
 				'USER_NAME' => $userName,
 				'COMMENT' => trim($arRequest['fields']['task_comment'] ?? ($arRequest['task_comment'] ?? '')),
+				'RESTART_ALL' => in_array(
+					$arRequest['fields']['restart_all'] ?? ($arRequest['restart_all'] ?? ''),
+					['Y', 'y', '1', 1, true, 'true', 'on'],
+					true
+				),
 			];
 
 			if (
@@ -724,6 +913,9 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'done_field' => 'DoneField',
 			'history_field' => 'HistoryField',
 			'route_field' => 'RouteField',
+			'cancel_field' => 'CancelField',
+			'reset_field' => 'ResetField',
+			'log_field' => 'LogField',
 		];
 	}
 
