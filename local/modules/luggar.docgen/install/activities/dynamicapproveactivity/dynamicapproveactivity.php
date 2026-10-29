@@ -8,7 +8,7 @@
  *
  * Идея: на каждого согласующего создаётся отдельное задание в рамках ОДНОГО процесса.
  * Состав берётся из поля документа. Когда состав в поле меняют, обработчик события элемента
- * (модуль luggar.docgen, класс Luggar\DocGen\DynamicApprove\RouteSync) шлёт активности внешнее событие SYNC, и активность
+ * (luggar_dynamicapprove_sync.php) шлёт активности внешнее событие SYNC, и активность
  * выдаёт задания новым и снимает задания у убранных, остальных не трогая.
  */
 
@@ -249,6 +249,11 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 	private function syncApprovers(): void
 	{
 		$new = $this->readApprovers();
+		$this->writeToTrackingService(
+			'Получен сигнал об изменении состава. Состав в поле: [' . implode(', ', $new) . ']'
+			. '; выданные задания: [' . implode(', ', array_keys($this->tasks)) . ']'
+			. '; уже решили: [' . implode(', ', array_keys($this->results)) . ']'
+		);
 		if (empty($new))
 		{
 			// защита: случайно очистили поле — не считаем это «все согласовали»
@@ -535,10 +540,11 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 	private function writeFields(array $fields): void
 	{
 		$documentService = $this->workflow->GetService('DocumentService');
-		$guard = \Bitrix\Main\Loader::includeModule('luggar.docgen');
+		$guard = \Bitrix\Main\Loader::includeModule('luggar.docgen')
+			&& class_exists(\Luggar\Docgen\Bizproc\DynamicApproveSync::class);
 		if ($guard)
 		{
-			\Luggar\DocGen\DynamicApprove\RouteSync::$silent = true;
+			\Luggar\Docgen\Bizproc\DynamicApproveSync::$silent = true;
 		}
 		try
 		{
@@ -548,7 +554,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		{
 			if ($guard)
 			{
-				\Luggar\DocGen\DynamicApprove\RouteSync::$silent = false;
+				\Luggar\Docgen\Bizproc\DynamicApproveSync::$silent = false;
 			}
 		}
 	}
