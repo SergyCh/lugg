@@ -47,6 +47,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'CommentLabelMessage' => '',
 			'ShowComment' => 'Y',
 			'CommentRequired' => 'N',
+			'SignOnly' => 'N',           // Y: только «Подписать», без кнопки доработки и галочки перезапуска
 			'DelegationType' => 0,
 			'PendingField' => '',        // поле «Ожидает у»
 			'DoneField' => '',           // поле «Согласовали»
@@ -610,6 +611,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'CommentLabelMessage' => $this->text('CommentLabelMessage', 'Комментарий'),
 			'ShowComment' => $showComment,
 			'CommentRequired' => $this->isPropertyExists('CommentRequired') ? $this->CommentRequired : 'N',
+			'SignOnly' => ($this->isPropertyExists('SignOnly') && $this->SignOnly === 'Y') ? 'Y' : 'N',
 			'AccessControl' => 'N',
 			'ApproveType' => 'all',
 		];
@@ -744,13 +746,20 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 				. '<textarea rows="3" cols="50" name="task_comment"></textarea></td></tr>';
 		}
 
-		$form .=
-			'<tr><td valign="top" width="40%" align="right" class="bizproc-field-name">Перезапустить согласование для всех (при отправке на доработку):</td>'
-			. '<td valign="top" width="60%" class="bizproc-field-value"><input type="checkbox" name="restart_all" value="Y"/></td></tr>';
+		$signOnly = ($arTask['PARAMETERS']['SignOnly'] ?? 'N') === 'Y';
+		if (!$signOnly)
+		{
+			$form .=
+				'<tr><td valign="top" width="40%" align="right" class="bizproc-field-name">Перезапустить согласование для всех (при отправке на доработку):</td>'
+				. '<td valign="top" width="60%" class="bizproc-field-value"><input type="checkbox" name="restart_all" value="Y"/></td></tr>';
+		}
 
 		$buttons =
-			'<input type="submit" name="approve" value="' . htmlspecialcharsbx($arTask['PARAMETERS']['TaskButton1Message'] ?: 'Согласовать') . '"/>'
-			. '<input type="submit" name="nonapprove" value="' . htmlspecialcharsbx($arTask['PARAMETERS']['TaskButton2Message'] ?: 'Отправить на доработку') . '"/>';
+			'<input type="submit" name="approve" value="' . htmlspecialcharsbx($arTask['PARAMETERS']['TaskButton1Message'] ?: 'Согласовать') . '"/>';
+		if (!$signOnly)
+		{
+			$buttons .= '<input type="submit" name="nonapprove" value="' . htmlspecialcharsbx($arTask['PARAMETERS']['TaskButton2Message'] ?: 'Отправить на доработку') . '"/>';
+		}
 
 		return [$form, $buttons];
 	}
@@ -766,15 +775,18 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 					'VALUE' => 'Y',
 					'TEXT' => $task['PARAMETERS']['TaskButton1Message'] ?: 'Согласовать',
 				],
-				[
-					'TYPE' => 'submit',
-					'TARGET_USER_STATUS' => CBPTaskUserStatus::No,
-					'NAME' => 'nonapprove',
-					'VALUE' => 'Y',
-					'TEXT' => $task['PARAMETERS']['TaskButton2Message'] ?: 'Отправить на доработку',
-				],
 			],
 		];
+		if (($task['PARAMETERS']['SignOnly'] ?? 'N') !== 'Y')
+		{
+			$controls['BUTTONS'][] = [
+				'TYPE' => 'submit',
+				'TARGET_USER_STATUS' => CBPTaskUserStatus::No,
+				'NAME' => 'nonapprove',
+				'VALUE' => 'Y',
+				'TEXT' => $task['PARAMETERS']['TaskButton2Message'] ?: 'Отправить на доработку',
+			];
+		}
 
 		$controls['FIELDS'] = [];
 		if (($task['PARAMETERS']['ShowComment'] ?? 'N') !== 'N')
@@ -795,13 +807,16 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			];
 		}
 
-		$controls['FIELDS'][] = [
-			'Id' => 'restart_all',
-			'Type' => 'bool',
-			'Name' => 'Перезапустить согласование для всех',
-			'Description' => 'Только при отправке на доработку. Не отмечено: после доработки согласуют лишь те, кто ещё не согласовал.',
-			'Required' => false,
-		];
+		if (($task['PARAMETERS']['SignOnly'] ?? 'N') !== 'Y')
+		{
+			$controls['FIELDS'][] = [
+				'Id' => 'restart_all',
+				'Type' => 'bool',
+				'Name' => 'Перезапустить согласование для всех',
+				'Description' => 'Только при отправке на доработку. Не отмечено: после доработки согласуют лишь те, кто ещё не согласовал.',
+				'Required' => false,
+			];
+		}
 
 		return $controls;
 	}
@@ -908,6 +923,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'comment_label_message' => 'CommentLabelMessage',
 			'show_comment' => 'ShowComment',
 			'comment_required' => 'CommentRequired',
+			'sign_only' => 'SignOnly',
 			'delegation_type' => 'DelegationType',
 			'pending_field' => 'PendingField',
 			'done_field' => 'DoneField',

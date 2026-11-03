@@ -50,8 +50,28 @@ $fieldSelect = function (string $name, array $fields, $current, bool $onlyUsers 
 	<td width="60%"><?= CBPDocument::ShowParameterField('string', 'task_button1_message', $arCurrentValues['task_button1_message'] ?? '', ['size' => 30]) ?></td>
 </tr>
 <tr>
+	<td align="right" width="40%">Режим «только подписать»:</td>
+	<td width="60%">
+		<select name="sign_only">
+			<option value="N"<?= ($arCurrentValues['sign_only'] ?? 'N') !== 'Y' ? ' selected' : '' ?>>Нет — есть кнопка доработки</option>
+			<option value="Y"<?= ($arCurrentValues['sign_only'] ?? '') === 'Y' ? ' selected' : '' ?>>Да — одна кнопка, без доработки</option>
+		</select>
+	</td>
+</tr>
+<tr>
 	<td align="right" width="40%">Кнопка «на доработку»:</td>
 	<td width="60%"><?= CBPDocument::ShowParameterField('string', 'task_button2_message', $arCurrentValues['task_button2_message'] ?? '', ['size' => 30]) ?></td>
+</tr>
+<tr>
+	<td align="right" width="40%">Делегирование задания:</td>
+	<td width="60%">
+		<?php $deleg = (string)($arCurrentValues['delegation_type'] ?? '0'); ?>
+		<select name="delegation_type">
+			<option value="0"<?= ($deleg === '0' || $deleg === '') ? ' selected' : '' ?>>Нельзя (кнопки «Делегировать» нет)</option>
+			<option value="1"<?= $deleg === '1' ? ' selected' : '' ?>>Только подчинённым</option>
+			<option value="2"<?= $deleg === '2' ? ' selected' : '' ?>>Любому сотруднику</option>
+		</select>
+	</td>
 </tr>
 <tr>
 	<td align="right" width="40%">Подпись поля комментария:</td>
