@@ -74,6 +74,7 @@ class RowsParser
 
             $rows[] = [
                 'id' => $id,
+                'procnumber' => self::str($item['procnumber'] ?? ''),
                 'iblock' => self::toId($item['iblock'] ?? null),
                 'mestovz' => self::str($item['mestovz'] ?? ''),
                 'title' => self::str($item['title'] ?? ''),

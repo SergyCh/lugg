@@ -13,7 +13,7 @@ class RegistryColumns
     public static function definitions(): array
     {
         return [
-            ['key' => 'id',          'label' => '№ п/п',    'type' => 'id',     'width' => 13],
+            ['key' => 'procnumber',          'label' => '№ процесса',    'type' => 'text',     'width' => 13],
             ['key' => 'kontragent',  'label' => 'Наименование контрагента',     'type' => 'text',   'width' => 32],
             ['key' => 'rashod',      'label' => 'Статья расхода', 'type' => 'text',   'width' => 20],
             ['key' => 'rest',      'label' => 'Остаток по счету на дату документа', 'type' => 'text',   'width' => 20],

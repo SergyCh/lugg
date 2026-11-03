@@ -42,7 +42,7 @@ class RegistryDocumentCreator
      */
     private const TABLE_FIELDS = [
         'mestovz' => 'Mvz',
-        'id' => 'Id',
+        'procnumber' => 'Id',
         'dognum' => 'DocNum',
         'paymentdate' => 'PayDate',
         'kontragent' => 'Counterparty',
