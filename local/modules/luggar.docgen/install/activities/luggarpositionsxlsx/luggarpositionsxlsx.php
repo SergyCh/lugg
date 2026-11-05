@@ -1,0 +1,141 @@
+<?php
+if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
+{
+	die();
+}
+
+/**
+ * Активити «Позиции из xlsx (СЗ)». Ошибки наружу не выбрасываются: ErrorText заполняется, Count = 0.
+ */
+class CBPLuggarPositionsXlsx extends CBPActivity
+{
+	public function __construct($name)
+	{
+		parent::__construct($name);
+
+		$this->arProperties = [
+			'File' => '',
+			'Count' => 0,
+			'MissingSum' => 0,
+			'Total' => 0,
+			'TotalText' => '',
+			'ItemsJson' => '',
+			'Html' => '',
+			'Bb' => '',
+			'ErrorText' => '',
+		];
+		$this->SetPropertiesTypes([
+			'Count' => ['Type' => 'int'],
+			'MissingSum' => ['Type' => 'int'],
+			'Total' => ['Type' => 'double'],
+			'TotalText' => ['Type' => 'string'],
+			'ItemsJson' => ['Type' => 'text'],
+			'Html' => ['Type' => 'text'],
+			'Bb' => ['Type' => 'text'],
+			'ErrorText' => ['Type' => 'text'],
+		]);
+	}
+
+	public function Execute()
+	{
+		$this->Count = 0;
+		$this->MissingSum = 0;
+		$this->Total = 0;
+		$this->TotalText = $this->ItemsJson = $this->Html = $this->Bb = $this->ErrorText = '';
+		$loaded = false;
+
+		try
+		{
+			$loaded = \Bitrix\Main\Loader::includeModule('luggar.docgen');
+			if (!$loaded)
+			{
+				throw new \RuntimeException('Модуль luggar.docgen не установлен или не подключается');
+			}
+
+			$path = \Luggar\DocGen\Positions\FileResolver::path($this->File);
+			$parsed = \Luggar\DocGen\Positions\PositionsParser::parseFile($path);
+
+			$this->Count = (int)$parsed['count'];
+			$this->MissingSum = (int)$parsed['missing_sum'];
+			$this->Total = (float)$parsed['total'];
+			$this->TotalText = \Luggar\DocGen\Positions\PositionsTable::totalText((float)$parsed['total']);
+			$this->ItemsJson = (string)json_encode($parsed['items'], JSON_UNESCAPED_UNICODE);
+			$this->Html = \Luggar\DocGen\Positions\PositionsTable::html($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum']);
+			$this->Bb = \Luggar\DocGen\Positions\PositionsTable::bb($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum']);
+			if ($parsed['errors'])
+			{
+				$this->ErrorText = implode("\n", $parsed['errors']);
+			}
+		}
+		catch (\Throwable $e)
+		{
+			if ($loaded)
+			{
+				\Luggar\DocGen\Support\Logger::exception($e, 'positions xlsx failed');
+			}
+			$this->ErrorText = $e->getMessage();
+		}
+
+		$this->WriteToTrackingService(
+			$this->ErrorText === ''
+				? 'Позиции прочитаны: ' . $this->Count . ', без суммы ' . $this->MissingSum
+				: 'Позиции: ' . $this->ErrorText
+		);
+
+		return CBPActivityExecutionStatus::Closed;
+	}
+
+	public static function ValidateProperties($arTestProperties = [], ?CBPWorkflowTemplateUser $user = null)
+	{
+		$errors = [];
+		if (trim((string)($arTestProperties['File'] ?? '')) === '')
+		{
+			$errors[] = ['code' => 'NotExist', 'parameter' => 'File', 'message' => 'Укажите файл xlsx (поле документа или параметр).'];
+		}
+
+		return array_merge($errors, parent::ValidateProperties($arTestProperties, $user));
+	}
+
+	public static function GetPropertiesDialog(
+		$documentType,
+		$activityName,
+		$arWorkflowTemplate,
+		$arWorkflowParameters,
+		$arWorkflowVariables,
+		$arCurrentValues = null,
+		$formName = ''
+	) {
+		$runtime = CBPRuntime::GetRuntime();
+		if (!is_array($arCurrentValues))
+		{
+			$arCurrentActivity = &CBPWorkflowTemplateLoader::FindActivityByName($arWorkflowTemplate, $activityName);
+			$arCurrentValues = ['file' => $arCurrentActivity['Properties']['File'] ?? ''];
+		}
+
+		return $runtime->ExecuteResourceFile(__FILE__, 'properties_dialog.php', [
+			'arCurrentValues' => $arCurrentValues,
+			'formName' => $formName,
+		]);
+	}
+
+	public static function GetPropertiesDialogValues(
+		$documentType,
+		$activityName,
+		&$arWorkflowTemplate,
+		&$arWorkflowParameters,
+		&$arWorkflowVariables,
+		$arCurrentValues,
+		&$arErrors
+	) {
+		$properties = ['File' => $arCurrentValues['file'] ?? ''];
+		$arErrors = self::ValidateProperties($properties, new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser));
+		if (count($arErrors) > 0)
+		{
+			return false;
+		}
+		$arCurrentActivity = &CBPWorkflowTemplateLoader::FindActivityByName($arWorkflowTemplate, $activityName);
+		$arCurrentActivity['Properties'] = $properties;
+
+		return true;
+	}
+}

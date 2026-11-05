@@ -5,53 +5,52 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 }
 
 /**
- * Активити «Лист согласования (Word)».
- * Тонкая обёртка над \Luggar\DocGen\ApprovalSheet\SheetBuilder::build().
- * Исключения наружу не выбрасываются: результат и текст ошибки идут в выходные свойства.
- * Состав и решения берутся из полей документа, которые ведёт активити «Согласование (динамический состав)».
+ * Активити «Служебная записка Word (по шаблону)».
+ * Тонкая обёртка над \Luggar\DocGen\Document\SzBuilder::build(). Ошибки наружу не выбрасываются.
+ * Метки задаются строками «Метка=значение» (значение может занимать несколько строк),
+ * позиции берутся из JSON активити «Позиции из xlsx (СЗ)», согласующие и журнал — из полей документа.
  */
-class CBPLuggarApprovalSheet extends CBPActivity
+class CBPLuggarSzNword extends CBPActivity
 {
 	public function __construct($name)
 	{
 		parent::__construct($name);
 
 		$this->arProperties = [
-			// входные
-			'ApproversField' => '',   // поле документа с составом согласующих
-			'LogField' => '',         // поле документа с журналом решений (JSON)
-			'InitiatorField' => '',   // поле документа с инициатором (например, CREATED_BY)
-			'HeaderLines' => '',      // строки шапки «Название: значение», по одной на строку
-			'SheetTitle' => '',       // заголовок, пусто: «Лист согласования № … от …»
-			'DocNumber' => '',
+			'TemplatePath' => '',
+			'LabelsText' => '',
+			'ItemsJson' => '',
+			'ApproversField' => '',
+			'LogField' => '',
+			'InitiatorField' => '',
+			'RolesText' => '',
 			'DocDate' => '',
 			'DiskFolderId' => '',
 			'FileNameText' => '',
-			'TemplatePath' => '',
-			// выходные
 			'ObjectId' => 0,
 			'FileName' => '',
 			'RowsCount' => 0,
+			'Unknown' => '',
 			'ErrorText' => '',
 		];
-
 		$this->SetPropertiesTypes([
 			'ObjectId' => ['Type' => 'int'],
 			'FileName' => ['Type' => 'string'],
 			'RowsCount' => ['Type' => 'int'],
-			'ErrorText' => ['Type' => 'string'],
+			'Unknown' => ['Type' => 'string'],
+			'ErrorText' => ['Type' => 'text'],
 		]);
 	}
 
 	public function Execute()
 	{
-		$result = ['ObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'ErrorText' => ''];
-		$moduleLoaded = false;
+		$result = ['ObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => ''];
+		$loaded = false;
 
 		try
 		{
-			$moduleLoaded = \Bitrix\Main\Loader::includeModule('luggar.docgen');
-			if (!$moduleLoaded)
+			$loaded = \Bitrix\Main\Loader::includeModule('luggar.docgen');
+			if (!$loaded)
 			{
 				throw new \RuntimeException('Модуль luggar.docgen не установлен или не подключается');
 			}
@@ -69,42 +68,44 @@ class CBPLuggarApprovalSheet extends CBPActivity
 			]));
 			$document = $documentService->getDocument($documentId, $documentType, $codes);
 
-			$approvers = $this->users($document, (string)$this->ApproversField, $documentId);
 			$initiator = $this->users($document, (string)$this->InitiatorField ?: 'CREATED_BY', $documentId);
 			$initiatorId = (int)($initiator[0] ?? 0);
 
-			$logJson = $this->scalar($document, (string)$this->LogField);
+			$itemsJson = trim((string)$this->ItemsJson);
+			$items = $itemsJson === '' ? [] : json_decode($itemsJson, true);
+			if (!is_array($items))
+			{
+				throw new \RuntimeException('Позиции (JSON) не разобраны');
+			}
+			$total = 0.0;
+			foreach ($items as $item)
+			{
+				$total += (float)($item['sum'] ?? 0);
+			}
+
 			$folderRaw = $this->DiskFolderId;
 			$folderId = (int)trim(is_array($folderRaw) ? (string)reset($folderRaw) : (string)$folderRaw);
 
-			\Luggar\DocGen\Support\Logger::info([
-				'workflow' => $this->GetWorkflowInstanceId(),
-				'activity' => $this->GetName(),
-				'document' => $documentId,
-				'approvers' => $approvers,
-				'log_length' => strlen($logJson),
-				'folder' => $folderId,
-			], 'approval sheet start');
-
-			$result = \Luggar\DocGen\ApprovalSheet\SheetBuilder::build([
-				'log_json' => $logJson,
-				'approvers' => $approvers,
-				'header_lines' => (string)$this->HeaderLines,
-				'title' => (string)$this->SheetTitle,
-				'doc_number' => (string)$this->DocNumber,
-				'doc_date' => (string)$this->DocDate,
-				'initiator_id' => $initiatorId,
-				'folder_id' => $folderId,
+			$result = \Luggar\DocGen\Document\SzBuilder::build([
 				'template_path' => (string)$this->TemplatePath,
-				'created_by' => $initiatorId,
+				'labels_text' => (string)$this->LabelsText,
+				'items' => $items,
+				'total' => $total,
+				'log_json' => $this->scalar($document, (string)$this->LogField),
+				'approvers' => $this->users($document, (string)$this->ApproversField, $documentId),
+				'roles' => (string)$this->RolesText,
+				'initiator_id' => $initiatorId,
+				'doc_date' => (string)$this->DocDate,
+				'folder_id' => $folderId,
 				'file_name' => (string)$this->FileNameText,
+				'created_by' => $initiatorId,
 			]);
 		}
 		catch (\Throwable $e)
 		{
-			if ($moduleLoaded)
+			if ($loaded)
 			{
-				\Luggar\DocGen\Support\Logger::exception($e, 'approval sheet failed');
+				\Luggar\DocGen\Support\Logger::exception($e, 'sz word failed');
 			}
 			$result['ErrorText'] = $e->getMessage();
 		}
@@ -112,12 +113,13 @@ class CBPLuggarApprovalSheet extends CBPActivity
 		$this->ObjectId = (int)$result['ObjectId'];
 		$this->FileName = (string)$result['FileName'];
 		$this->RowsCount = (int)$result['RowsCount'];
+		$this->Unknown = (string)$result['Unknown'];
 		$this->ErrorText = (string)$result['ErrorText'];
 
 		$this->WriteToTrackingService(
 			$this->ErrorText === ''
-				? 'Лист согласования сформирован: файл ' . $this->ObjectId . ', строк ' . $this->RowsCount
-				: 'Лист согласования не сформирован: ' . $this->ErrorText
+				? 'Служебная записка сформирована: файл ' . $this->ObjectId . ', позиций ' . $this->RowsCount
+				: 'Служебная записка не сформирована: ' . $this->ErrorText
 		);
 
 		return CBPActivityExecutionStatus::Closed;
@@ -157,14 +159,12 @@ class CBPLuggarApprovalSheet extends CBPActivity
 	public static function ValidateProperties($arTestProperties = [], ?CBPWorkflowTemplateUser $user = null)
 	{
 		$errors = [];
-
-		if (empty($arTestProperties['LogField']))
+		foreach (['LogField' => 'журналом решений', 'ApproversField' => 'составом согласующих'] as $key => $title)
 		{
-			$errors[] = ['code' => 'NotExist', 'parameter' => 'LogField', 'message' => 'Выберите поле с журналом решений.'];
-		}
-		if (empty($arTestProperties['ApproversField']))
-		{
-			$errors[] = ['code' => 'NotExist', 'parameter' => 'ApproversField', 'message' => 'Выберите поле с составом согласующих.'];
+			if (empty($arTestProperties[$key]))
+			{
+				$errors[] = ['code' => 'NotExist', 'parameter' => $key, 'message' => 'Выберите поле с ' . $title . '.'];
+			}
 		}
 		$folder = trim((string)($arTestProperties['DiskFolderId'] ?? ''));
 		if ($folder === '')
@@ -182,16 +182,16 @@ class CBPLuggarApprovalSheet extends CBPActivity
 	private static function propertyMap(): array
 	{
 		return [
+			'template_path' => 'TemplatePath',
+			'labels_text' => 'LabelsText',
+			'items_json' => 'ItemsJson',
 			'approvers_field' => 'ApproversField',
 			'log_field' => 'LogField',
 			'initiator_field' => 'InitiatorField',
-			'header_lines' => 'HeaderLines',
-			'sheet_title' => 'SheetTitle',
-			'doc_number' => 'DocNumber',
+			'roles_text' => 'RolesText',
 			'doc_date' => 'DocDate',
 			'disk_folder_id' => 'DiskFolderId',
 			'file_name_text' => 'FileNameText',
-			'template_path' => 'TemplatePath',
 		];
 	}
 
@@ -218,15 +218,11 @@ class CBPLuggarApprovalSheet extends CBPActivity
 
 		$documentService = $runtime->GetService('DocumentService');
 
-		return $runtime->ExecuteResourceFile(
-			__FILE__,
-			'properties_dialog.php',
-			[
-				'arCurrentValues' => $arCurrentValues,
-				'arDocumentFields' => $documentService->GetDocumentFields($documentType),
-				'formName' => $formName,
-			]
-		);
+		return $runtime->ExecuteResourceFile(__FILE__, 'properties_dialog.php', [
+			'arCurrentValues' => $arCurrentValues,
+			'arDocumentFields' => $documentService->GetDocumentFields($documentType),
+			'formName' => $formName,
+		]);
 	}
 
 	public static function GetPropertiesDialogValues(
@@ -245,10 +241,7 @@ class CBPLuggarApprovalSheet extends CBPActivity
 			$properties[$property] = $arCurrentValues[$key] ?? '';
 		}
 
-		$arErrors = self::ValidateProperties(
-			$properties,
-			new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser)
-		);
+		$arErrors = self::ValidateProperties($properties, new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser));
 		if (count($arErrors) > 0)
 		{
 			return false;

@@ -50,8 +50,45 @@ $fieldSelect = function (string $name, array $fields, $current, bool $onlyUsers 
 	<td width="60%"><?= CBPDocument::ShowParameterField('string', 'task_button1_message', $arCurrentValues['task_button1_message'] ?? '', ['size' => 30]) ?></td>
 </tr>
 <tr>
+	<td align="right" width="40%">Режим «только подписать»:</td>
+	<td width="60%">
+		<select name="sign_only">
+			<option value="N"<?= ($arCurrentValues['sign_only'] ?? 'N') !== 'Y' ? ' selected' : '' ?>>Нет — есть кнопка доработки</option>
+			<option value="Y"<?= ($arCurrentValues['sign_only'] ?? '') === 'Y' ? ' selected' : '' ?>>Да — одна кнопка, без доработки</option>
+		</select>
+	</td>
+</tr>
+<tr>
 	<td align="right" width="40%">Кнопка «на доработку»:</td>
 	<td width="60%"><?= CBPDocument::ShowParameterField('string', 'task_button2_message', $arCurrentValues['task_button2_message'] ?? '', ['size' => 30]) ?></td>
+</tr>
+<tr>
+	<td align="right" width="40%">Порядок согласования:</td>
+	<td width="60%">
+		<?php $seq = $arCurrentValues['sequential'] ?? 'N'; ?>
+		<select name="sequential">
+			<option value="N"<?= $seq !== 'Y' ? ' selected' : '' ?>>Параллельно (задания всем сразу)</option>
+			<option value="Y"<?= $seq === 'Y' ? ' selected' : '' ?>>Последовательно (по очереди, в порядке поля состава)</option>
+		</select>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%">Напоминание через N рабочих дней:</td>
+	<td width="60%">
+		<?= CBPDocument::ShowParameterField('string', 'reminder_days', $arCurrentValues['reminder_days'] ?? '', ['size' => 5]) ?>
+		<small>0 или пусто: без напоминаний. Отправляется одно напоминание, если задание не выполнено.</small>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%">Делегирование задания:</td>
+	<td width="60%">
+		<?php $deleg = (string)($arCurrentValues['delegation_type'] ?? '0'); ?>
+		<select name="delegation_type">
+			<option value="0"<?= ($deleg === '0' || $deleg === '') ? ' selected' : '' ?>>Нельзя (кнопки «Делегировать» нет)</option>
+			<option value="1"<?= $deleg === '1' ? ' selected' : '' ?>>Только подчинённым</option>
+			<option value="2"<?= $deleg === '2' ? ' selected' : '' ?>>Любому сотруднику</option>
+		</select>
+	</td>
 </tr>
 <tr>
 	<td align="right" width="40%">Подпись поля комментария:</td>

@@ -50,25 +50,28 @@ $fieldSelect = function (string $name, array $fields, $current, string $mode = '
 	<td width="60%"><?= $fieldSelect('initiator_field', $arDocumentFields, $arCurrentValues['initiator_field'] ?? '', 'initiator') ?></td>
 </tr>
 <tr>
-	<td align="right" width="40%" valign="top">Строки шапки:</td>
+	<td align="right" width="40%" valign="top">Роли согласующих:</td>
 	<td width="60%">
-		<?= CBPDocument::ShowParameterField('text', 'header_lines', $arCurrentValues['header_lines'] ?? '', ['rows' => 5, 'cols' => 40]) ?>
-		<small>По одной строке «Название: значение», например «Контрагент: {=Document:PROPERTY_KONTRAGENT}». Название выделяется жирным.</small>
+		<?= CBPDocument::ShowParameterField('text', 'roles_text', $arCurrentValues['roles_text'] ?? '', ['rows' => 4, 'cols' => 40]) ?>
+		<small>По одной роли на строку, в порядке согласующих (например, «Руководитель инициатора»). В листе выводится «Роль: должность»; если роль уже есть в должности, повтора нет. Инициатор подписывается «Инициатор».</small>
 	</td>
 </tr>
 <tr>
-	<td align="right" width="40%">Заголовок:</td>
+	<td align="right" width="40%" valign="top">Значения меток:</td>
 	<td width="60%">
-		<?= CBPDocument::ShowParameterField('string', 'sheet_title', $arCurrentValues['sheet_title'] ?? '', ['size' => 40]) ?>
-		<small>Пусто: «Лист согласования № номер от дата».</small>
+		<?= CBPDocument::ShowParameterField('text', 'labels_text', $arCurrentValues['labels_text'] ?? '', ['rows' => 10, 'cols' => 50]) ?>
+		<small>Строки «Метка=значение»: ГД_ФИО, Тема, Текст, МВЗ, Проект, Направление_расходов, Срок_поставки. Значение может быть в несколько строк. «Итого» считается само.</small>
 	</td>
 </tr>
 <tr>
-	<td align="right" width="40%">Номер документа:</td>
-	<td width="60%"><?= CBPDocument::ShowParameterField('string', 'doc_number', $arCurrentValues['doc_number'] ?? '', ['size' => 20]) ?></td>
+	<td align="right" width="40%" valign="top">Позиции (JSON):</td>
+	<td width="60%">
+		<?= CBPDocument::ShowParameterField('text', 'items_json', $arCurrentValues['items_json'] ?? '', ['rows' => 2, 'cols' => 50]) ?>
+		<small>Результат «Позиции (JSON)» активити «Позиции из xlsx (СЗ)».</small>
+	</td>
 </tr>
 <tr>
-	<td align="right" width="40%">Дата документа:</td>
+	<td align="right" width="40%">Дата для строки инициатора:</td>
 	<td width="60%">
 		<?= CBPDocument::ShowParameterField('string', 'doc_date', $arCurrentValues['doc_date'] ?? '', ['size' => 20]) ?>
 		<small>Пусто: сегодня.</small>
@@ -82,13 +85,13 @@ $fieldSelect = function (string $name, array $fields, $current, string $mode = '
 	<td align="right" width="40%">Имя файла (без .docx):</td>
 	<td width="60%">
 		<?= CBPDocument::ShowParameterField('string', 'file_name_text', $arCurrentValues['file_name_text'] ?? '', ['size' => 40]) ?>
-		<small>Пусто: «Лист согласования номер».</small>
+		<small>Пусто: «Служебная записка».</small>
 	</td>
 </tr>
 <tr>
 	<td align="right" width="40%">Путь к шаблону .docx:</td>
 	<td width="60%">
 		<?= CBPDocument::ShowParameterField('string', 'template_path', $arCurrentValues['template_path'] ?? '', ['size' => 50]) ?>
-		<small>Пусто: templates/approval_sheet.docx в каталоге модуля luggar.docgen.</small>
+		<small>Пусто: templates/sz_niokr.docx в каталоге модуля luggar.docgen.</small>
 	</td>
 </tr>

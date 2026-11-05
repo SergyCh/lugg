@@ -263,7 +263,7 @@ final class SheetBuilder
 		return $out;
 	}
 
-	private static function fileName(string $name, string $number): string
+	public static function fileName(string $name, string $number): string
 	{
 		$name = trim($name);
 		if ($name === '')
@@ -279,7 +279,7 @@ final class SheetBuilder
 		return $name . '.docx';
 	}
 
-	private static function upload(string $path, string $name, int $folderId, int $userId): int
+	public static function upload(string $path, string $name, int $folderId, int $userId): int
 	{
 		$folder = \Bitrix\Disk\Folder::loadById($folderId);
 		if (!$folder)

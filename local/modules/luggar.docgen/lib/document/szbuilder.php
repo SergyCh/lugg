@@ -1,0 +1,208 @@
+<?php
+
+namespace Luggar\DocGen\Document;
+
+use Luggar\DocGen\ApprovalSheet\SheetBuilder;
+use Luggar\DocGen\Positions\PositionsTable;
+
+/**
+ * Служебная записка НИОКР в Word: шаблон templates/sz_niokr.docx + позиции + строки согласования.
+ * prepare() не зависит от Диска и портала (проверяется отдельно), build() дополнительно заполняет файл и грузит его на Диск.
+ */
+final class SzBuilder
+{
+	public const DEFAULT_TEMPLATE = 'templates/sz_niokr.docx';
+
+	/**
+	 * @param array{
+	 *   template_path?:string, labels_text?:string, items?:array, total?:float, missing_sum?:int,
+	 *   log_json?:string, approvers?:int[], roles?:string, initiator_id?:int, doc_date?:string,
+	 *   folder_id?:int, file_name?:string, created_by?:int
+	 * } $in
+	 * @return array{ObjectId:int,FileName:string,RowsCount:int,Unknown:string,ErrorText:string}
+	 */
+	public static function build(array $in): array
+	{
+		$result = ['ObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => ''];
+		$tmp = '';
+
+		try
+		{
+			if (!\Bitrix\Main\Loader::includeModule('disk'))
+			{
+				throw new \RuntimeException('Не подключается модуль disk');
+			}
+			$folderId = (int)($in['folder_id'] ?? 0);
+			if ($folderId <= 0)
+			{
+				throw new \RuntimeException('Не указан ID папки на Диске');
+			}
+
+			$template = self::templatePath((string)($in['template_path'] ?? ''));
+			$data = self::prepare($in, $template);
+
+			$tmp = tempnam(sys_get_temp_dir(), 'lsz');
+			if ($tmp === false)
+			{
+				throw new \RuntimeException('Не удалось создать временный файл');
+			}
+			$fill = TemplateFiller::fill($template, $tmp, $data['labels'], $data['tables']);
+
+			$name = SheetBuilder::fileName((string)($in['file_name'] ?? '') ?: 'Служебная записка', '');
+			$result['ObjectId'] = SheetBuilder::upload($tmp, $name, $folderId, (int)($in['created_by'] ?? 0));
+			$result['FileName'] = $name;
+			$result['RowsCount'] = count($data['tables'][0]['rows']);
+			$result['Unknown'] = implode(', ', $fill['unknown']);
+		}
+		catch (\Throwable $e)
+		{
+			$result['ErrorText'] = $e->getMessage();
+		}
+		finally
+		{
+			if ($tmp !== '' && is_file($tmp))
+			{
+				@unlink($tmp);
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * @param array<int,array{name:string,position:string}>|null $users справочник пользователей (null: из базы)
+	 * @return array{labels:array<string,string>,tables:array}
+	 */
+	public static function prepare(array $in, string $template, ?array $users = null): array
+	{
+		$known = TemplateFiller::listLabels($template);
+		$labels = self::parseLabels((string)($in['labels_text'] ?? ''), $known);
+
+		$items = (array)($in['items'] ?? []);
+		$total = (float)($in['total'] ?? 0);
+		$labels['Итого'] = PositionsTable::totalText($total);
+
+		$sheet = SheetBuilder::prepare([
+			'log_json' => (string)($in['log_json'] ?? ''),
+			'approvers' => (array)($in['approvers'] ?? []),
+			'initiator_id' => (int)($in['initiator_id'] ?? 0),
+			'doc_date' => (string)($in['doc_date'] ?? ''),
+		], $users);
+
+		$roles = array_values(array_map('trim', preg_split('/\R/u', (string)($in['roles'] ?? '')) ?: []));
+		$rows = [];
+
+		$iniId = (int)($in['initiator_id'] ?? 0);
+		if ($iniId > 0)
+		{
+			$rows[] = ['cells' => [
+				'Должность' => self::withRole('Инициатор', $sheet['scalars']['initiator_position']),
+				'ФИО' => self::shortName($sheet['scalars']['initiator']),
+				'Статус' => 'Согласовано ' . $sheet['scalars']['doc_date'],
+			]];
+		}
+		foreach ($sheet['rows'] as $i => $r)
+		{
+			$status = $r['status'];
+			if ($r['date'] !== '')
+			{
+				$parts = explode("\n", $status, 2);
+				$parts[0] .= ' ' . $r['date'];
+				$status = implode("\n", $parts);
+			}
+			$rows[] = ['cells' => [
+				'Должность' => self::withRole($roles[$i] ?? '', $r['position']),
+				'ФИО' => self::shortName($r['fio']),
+				'Статус' => $status,
+			]];
+		}
+
+		return [
+			'labels' => $labels,
+			'tables' => [
+				['anchor' => '№', 'rows' => PositionsTable::wordRows($items)],
+				['anchor' => 'Должность', 'rows' => $rows],
+			],
+		];
+	}
+
+	/**
+	 * Строки «Метка=значение». Продолжением значения считаются следующие строки, не начинающиеся с «известная_метка=».
+	 * Метки, которых нет в шаблоне, не принимаются, поэтому «a=b» внутри текста СЗ значение не рвёт.
+	 *
+	 * @param string[] $known
+	 * @return array<string,string>
+	 */
+	public static function parseLabels(string $text, array $known): array
+	{
+		$set = array_flip($known);
+		$out = [];
+		$current = null;
+		foreach (preg_split('/\R/u', $text) ?: [] as $line)
+		{
+			$p = mb_strpos($line, '=');
+			$name = $p !== false ? trim(mb_substr($line, 0, $p)) : '';
+			if ($name !== '' && isset($set[$name]) && !isset($out[$name]))
+			{
+				$current = $name;
+				$out[$name] = ltrim(mb_substr($line, $p + 1));
+			}
+			elseif ($current !== null)
+			{
+				$out[$current] .= "\n" . $line;
+			}
+		}
+
+		return array_map(static fn ($v) => rtrim($v), $out);
+	}
+
+	/** «Руководитель: Директор» или просто должность, если роль уже в ней упомянута. */
+	public static function withRole(string $role, string $position): string
+	{
+		$role = trim($role);
+		$position = trim($position);
+		if ($role === '')
+		{
+			return $position;
+		}
+		if ($position === '')
+		{
+			return $role;
+		}
+
+		return mb_stripos($position, $role) !== false ? $position : $role . ': ' . $position;
+	}
+
+	/** «Иванов Алексей Борисович» -> «А.Б. Иванов» (как в листе согласования заказчика). */
+	public static function shortName(string $full): string
+	{
+		$parts = preg_split('/\s+/u', trim($full)) ?: [];
+		if (count($parts) < 2)
+		{
+			return trim($full);
+		}
+		$last = array_shift($parts);
+		$initials = '';
+		foreach ($parts as $p)
+		{
+			$initials .= mb_strtoupper(mb_substr($p, 0, 1)) . '.';
+		}
+
+		return $initials . ' ' . $last;
+	}
+
+	private static function templatePath(string $path): string
+	{
+		$path = trim($path);
+		if ($path === '')
+		{
+			$path = dirname(__DIR__, 2) . '/' . self::DEFAULT_TEMPLATE;
+		}
+		if (!is_file($path))
+		{
+			throw new \RuntimeException('Шаблон не найден: ' . $path);
+		}
+
+		return $path;
+	}
+}

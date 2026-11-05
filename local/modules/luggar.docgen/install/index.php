@@ -58,7 +58,7 @@ class luggar_docgen extends CModule
 
     public function InstallFiles()
     {
-        // Активити копируются в /local/activities/custom/ (luggarregistry, dynamicapproveactivity)
+        // Активити копируются в /local/activities/custom/ (все каталоги из install/activities)
         CopyDirFiles(__DIR__ . '/activities', $_SERVER['DOCUMENT_ROOT'] . '/local/activities/custom', true, true);
         return true;
     }
@@ -67,6 +67,11 @@ class luggar_docgen extends CModule
     {
         DeleteDirFilesEx('/local/activities/custom/luggarregistry');
         DeleteDirFilesEx('/local/activities/custom/dynamicapproveactivity');
+        DeleteDirFilesEx('/local/activities/custom/luggarapprovalsheet');
+        DeleteDirFilesEx('/local/activities/custom/luggargetelementsbydate');
+        DeleteDirFilesEx('/local/activities/custom/luggartaskmanagerauditoractivity');
+        DeleteDirFilesEx('/local/activities/custom/luggarpositionsxlsx');
+        DeleteDirFilesEx('/local/activities/custom/luggarsznword');
         return true;
     }
 
@@ -94,6 +99,8 @@ class luggar_docgen extends CModule
         foreach ($this->dynamicApproveEvents() as [$event, $method]) {
             $manager->unRegisterEventHandler('iblock', $event, $this->MODULE_ID, '\\Luggar\\DocGen\\DynamicApprove\\RouteSync', $method);
         }
+        // Агент напоминаний создаётся самим модулем при первом напоминании
+        CAgent::RemoveAgent('\\Luggar\\DocGen\\DynamicApprove\\Reminder::agent();', $this->MODULE_ID);
         return true;
     }
 }
