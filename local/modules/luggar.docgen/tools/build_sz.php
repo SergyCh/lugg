@@ -1,0 +1,537 @@
+<?php
+/**
+ * Генератор шаблона БП «СЗ НИОКР», часть 1: проверки, позиции из xlsx, последовательное согласование,
+ * доработка, итоговый Word. Формат .bpt: обычный serialize() (как в «Согласование v6.bpt»).
+ *
+ * Запуск (без портала):
+ *   DISK_FOLDER=72785 FD_VAR=Financial_Director GD_VAR=General_Director php tools/build_sz.php [выход.bpt]
+ *
+ * Настройки через переменные окружения:
+ *   DISK_FOLDER  ID папки Диска для итогового Word (обязательно)
+ *   FD_VAR, GD_VAR  коды глобальных переменных «Финансовый директор» и «Генеральный директор» (тип «Пользователь»)
+ *   TEMPLATE_PATH  необязательно: путь к другому шаблону .docx
+ *
+ * Что проверить после импорта в сохранённый пустой шаблон списка «Служебные записки НИОКР» — см. README, раздел «Шаблон БП».
+ */
+
+// ---------------------------------------------------------------- параметры
+
+$cfg = [
+	'folder' => (string)(getenv('DISK_FOLDER') ?: ''),
+	'fd' => (string)(getenv('FD_VAR') ?: 'Financial_Director'),
+	'gd' => (string)(getenv('GD_VAR') ?: 'General_Director'),
+	'template' => (string)(getenv('TEMPLATE_PATH') ?: ''),
+];
+$out = $argv[1] ?? 'sz_niokr_part1.bpt';
+if ($cfg['folder'] === '' || !ctype_digit($cfg['folder']))
+{
+	fwrite(STDERR, "Не задан DISK_FOLDER (ID папки Диска для итогового Word)\n");
+	exit(1);
+}
+
+// ---------------------------------------------------------------- построитель
+
+$counter = 0;
+function nm(): string
+{
+	global $counter;
+	$counter++;
+
+	return sprintf('A%d_%d_%d_%d', 10000 + $counter * 37, ($counter * 7919) % 99991, ($counter * 104729) % 99991, ($counter * 1299709) % 9973);
+}
+
+function act(string $type, string $title, array $props = [], array $children = [], ?string &$name = null): array
+{
+	$name = nm();
+	$props = $props + ['Title' => $title, 'EditorComment' => ''];
+
+	return [
+		'Type' => $type, 'Name' => $name, 'Activated' => 'Y', 'Node' => null,
+		'Properties' => $props, 'Children' => $children,
+	];
+}
+
+function seq(string $title, array $children): array
+{
+	return act('SequenceActivity', $title, [], $children);
+}
+
+function setField(string $title, array $values): array
+{
+	return act('SetFieldActivity', $title, ['FieldValue' => $values, 'MergeMultipleFields' => 'N']);
+}
+
+function setVar(string $title, array $values): array
+{
+	return act('SetVariableActivity', $title, ['VariableValue' => $values]);
+}
+
+/** @param array<int,array> $branches из branch() */
+function ifElse(string $title, array $branches): array
+{
+	return act('IfElseActivity', $title, ['_DesMinimized' => 'N'], $branches);
+}
+
+function branchField(string $title, string $field, string $op, array $children): array
+{
+	return act('IfElseBranchActivity', $title, ['fieldcondition' => [[$field, $op, '', '0']]], $children);
+}
+
+function branchMixed(string $title, string $object, string $field, string $op, string $value, array $children): array
+{
+	return act('IfElseBranchActivity', $title, ['mixedcondition' => [[
+		'object' => $object, 'field' => $field, 'operator' => $op, 'value' => $value, 'joiner' => '0',
+	]]], $children);
+}
+
+function branchElse(string $title, array $children = []): array
+{
+	return act('IfElseBranchActivity', $title, ['truecondition' => '1'], $children);
+}
+
+function terminate(string $state): array
+{
+	return act('TerminateActivity', 'Прерывание', ['StateTitle' => $state, 'KillWorkflow' => 'N', 'TerminateType' => 'current']);
+}
+
+$NOW = '{=System:NowLocal}';
+$HIST = '{=Document:PROPERTY_ISTORIYA}';
+
+// ---------------------------------------------------------------- проверки при старте
+
+$required = [
+	['NAME', 'Тема'],
+	['PROPERTY_TEKST', 'Текст СЗ'],
+	['PROPERTY_POZICII_FAYL', 'Файл позиций (xlsx)'],
+	['PROPERTY_MVZ', 'МВЗ'],
+	['PROPERTY_NAPRAVLENIE_RASHODOV', 'Направление расходов'],
+	['PROPERTY_SROK_POSTAVKI', 'Срок поставки'],
+];
+$checks = [];
+foreach ($required as [$code, $label])
+{
+	$checks[] = ifElse('Заполнено: ' . $label . '?', [
+		branchField('Не заполнено', $code, 'empty', [
+			setField('Статус «Черновик»', ['PROPERTY_STATUS' => 'Черновик']),
+			terminate('ОШИБКА: не заполнено поле «' . $label . '»'),
+		]),
+		branchElse('Заполнено'),
+	]);
+}
+
+$start = setField('Старт: статус, номер, очистка служебных полей', [
+	'PROPERTY_STATUS' => 'На согласовании',
+	'PROPERTY_NOMER' => 'СЗ-{=Document:ID}',
+	'PROPERTY_SOGLASOVALI' => '',
+	'PROPERTY_OZHIDAET' => '',
+	'PROPERTY_PROGRESS' => '',
+	'PROPERTY_MARSHRUT_BP' => '',
+	'PROPERTY_ZHURNAL' => '',
+	'PROPERTY_OTMENA' => '',
+	'PROPERTY_SBROS' => '',
+	'PROPERTY_PRICHINA_OTKAZA' => '',
+	'PROPERTY_ISTORIYA' => $NOW . ' — процесс запущен, инициатор: {=Document:CREATED_BY > user,friendly}',
+]);
+
+// ---------------------------------------------------------------- цикл согласования
+
+// 1. позиции из xlsx
+$posName = null;
+$positions = act('LuggarPositionsXlsx', 'Прочитать позиции из xlsx', ['File' => '{=Document:PROPERTY_POZICII_FAYL}'], [], $posName);
+
+$savePositions = setField('Позиции: записать в карточку', [
+	'PROPERTY_POZICII_JSON' => '{=' . $posName . ':ItemsJson}',
+	'PROPERTY_POZICII_KOL' => '{=' . $posName . ':Count}',
+	'PROPERTY_POZICII_ITOGO' => '{=' . $posName . ':Total}',
+	'PROPERTY_POZICII_BEZ_SUMMY' => '{=' . $posName . ':MissingSum}',
+	'PROPERTY_TABLICA_POZICIY' => '{=' . $posName . ':Html}',
+	'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — позиции прочитаны: {=' . $posName . ':Count}, без суммы: {=' . $posName . ':MissingSum}',
+]);
+
+// 2. состав согласующих (один раз; правки инициатора при доработке сохраняются)
+$bossName = null;
+$boss = act('GetUserActivity', 'Руководитель инициатора', [
+	'UserParameter' => '{=Document:CREATED_BY}',
+	'ReserveUserParameter' => '',
+	'UserType' => 'boss',
+	'MaxLevel' => '1',
+	'SkipAbsent' => 'N',
+	'SkipTimeman' => 'N',
+], [], $bossName);
+
+$setApprovers = ifElse('Состав согласующих задан?', [
+	branchField('Нет — определить автоматически', 'PROPERTY_SOGLASUYUSHCHIE', 'empty', [
+		$boss,
+		setField('Состав: руководитель → ФД → ГД', [
+			'PROPERTY_SOGLASUYUSHCHIE' => [
+				'{=' . $bossName . ':GetUser}',
+				'{=GlobalVar:' . $cfg['fd'] . '}',
+				'{=GlobalVar:' . $cfg['gd'] . '}',
+			],
+		]),
+	]),
+	branchElse('Да — оставить как есть'),
+]);
+
+// 3. согласование
+$apprName = null;
+
+$reworkRequest = act('RequestInformationOptionalActivity', 'Доработка инициатором', [
+	'Users' => ['{=Document:CREATED_BY}'],
+	'Name' => 'Согласование возвращено на доработку',
+	'Description' => "[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nПричина: {=Document:PROPERTY_PRICHINA_OTKAZA}\nХод согласования:\n{=Document:PROPERTY_ISTORIYA}\n\nОтредактируйте запись и файл позиций и нажмите «Отправить повторно».\n\nЕсли согласовавшие тоже должны согласовать заново, отметьте в записи «Сбросить голоса при доработке».",
+	'TaskButtonMessage' => 'Отправить повторно',
+	'ShowComment' => 'N',
+	'CommentRequired' => 'N',
+	'CommentLabelMessage' => 'Комментарий',
+	'SetStatusMessage' => 'Y',
+	'StatusMessage' => 'Доработка инициатором',
+	'TimeoutDuration' => '',
+	'TimeoutDurationType' => 's',
+	'AccessControl' => 'N',
+	'DelegationType' => '2',
+	'RequestedInformation' => [[
+		'Title' => 'Комментарий инициатора', 'Name' => 'InitComment', 'Description' => '',
+		'Type' => 'string', 'Required' => '0', 'Multiple' => '0',
+	]],
+	'OverdueDate' => '',
+	'CancelType' => 'any',
+	'TaskButtonCancelMessage' => 'Отменить процесс',
+	'SaveVariables' => 'N',
+], [
+	seq('Отправлено повторно', [
+		ifElse('Сбросить голоса всех?', [
+			branchField('Да — согласовывают заново все', 'PROPERTY_SBROS', '!empty', [
+				setField('Сброс голосов', [
+					'PROPERTY_SOGLASOVALI' => '',
+					'PROPERTY_SBROS' => '',
+					'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — при доработке сброшены голоса всех согласующих',
+				]),
+			]),
+			branchElse('Нет — сохраняем тех, кто согласовал', [
+				setField('Сохраняем согласовавших', [
+					'PROPERTY_SBROS' => '',
+					'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — доработка: голоса согласовавших сохранены',
+				]),
+			]),
+		]),
+		setField('Новый круг', [
+			'PROPERTY_STATUS' => 'На согласовании',
+			'PROPERTY_OZHIDAET' => '',
+			'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — инициатор отправил повторно, новый круг для не согласовавших',
+		]),
+	]),
+	seq('Отменено инициатором', [
+		setField('Статус «Завершена досрочно»', [
+			'PROPERTY_STATUS' => 'Завершена досрочно',
+			'PROPERTY_OZHIDAET' => '',
+			'PROPERTY_DATA_ZAVERSHENIYA' => $NOW,
+			'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — инициатор отменил процесс',
+		]),
+		setVar('Выход из цикла', ['Finish' => 'Y', 'CancelFlag' => 'Y']),
+	]),
+]);
+
+$approvalOnApproved = seq('Согласовано', [
+	setField('Статус «Согласовано»', [
+		'PROPERTY_STATUS' => 'Согласовано',
+		'PROPERTY_OZHIDAET' => '',
+		'PROPERTY_PROGRESS' => 'Все согласовали',
+		'PROPERTY_DATA_ZAVERSHENIYA' => $NOW,
+		'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — согласование завершено',
+	]),
+	setVar('Выход из цикла', ['Finish' => 'Y']),
+]);
+
+$approvalOnRework = seq('Отправлено на доработку', [
+	ifElse('Завершить досрочно?', [
+		branchField('Да — отмечено «Завершить досрочно»', 'PROPERTY_OTMENA', '!empty', [
+			setField('Статус «Завершена досрочно»', [
+				'PROPERTY_STATUS' => 'Завершена досрочно',
+				'PROPERTY_OZHIDAET' => '',
+				'PROPERTY_DATA_ZAVERSHENIYA' => $NOW,
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — согласование завершено досрочно',
+			]),
+			setVar('Выход из цикла', ['Finish' => 'Y', 'CancelFlag' => 'Y']),
+		]),
+		branchElse('Нет — обычная доработка', [
+			setField('Статус «На доработке»', [
+				'PROPERTY_STATUS' => 'На доработке',
+				'PROPERTY_OZHIDAET' => '',
+				'PROPERTY_PRICHINA_OTKAZA' => '{=__APPR__:LastApproverComment}', // имя активности подставляется ниже
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — возвращено на доработку',
+			]),
+			$reworkRequest,
+		]),
+	]),
+]);
+
+$approval = act('DynamicApproveActivity', 'Согласование (динамический состав)', [
+	'ApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
+	'Name' => 'Согласуйте служебную записку {=Document:PROPERTY_NOMER}: {=Document:NAME}',
+	'Description' => "[b]Согласование {=Document:PROPERTY_NOMER}[/b]\n[b]{=Document:NAME}[/b]\nИнициатор: {=Document:CREATED_BY > user,friendly}\nМВЗ: {=Document:PROPERTY_MVZ}; направление расходов: {=Document:PROPERTY_NAPRAVLENIE_RASHODOV}\nПозиций: {=Document:PROPERTY_POZICII_KOL}, итого: {=Document:PROPERTY_POZICII_ITOGO}, без суммы: {=Document:PROPERTY_POZICII_BEZ_SUMMY}\n\n{=Document:PROPERTY_TEKST}\n\nОткройте запись, посмотрите таблицу позиций и примите решение. Отказ без комментария невозможен.",
+	'TaskButton1Message' => 'Согласовать',
+	'TaskButton2Message' => 'Отправить на доработку',
+	'CommentLabelMessage' => 'Комментарий',
+	'ShowComment' => 'Y',
+	'CommentRequired' => 'YR',
+	'Sequential' => 'Y',
+	'ReminderDays' => '3',
+	'DelegationType' => '1',
+	'PendingField' => 'PROPERTY_OZHIDAET',
+	'DoneField' => 'PROPERTY_SOGLASOVALI',
+	'HistoryField' => 'PROPERTY_ISTORIYA',
+	'RouteField' => 'PROPERTY_MARSHRUT_BP',
+	'CancelField' => 'PROPERTY_OTMENA',
+	'ResetField' => 'PROPERTY_SBROS',
+	'LogField' => 'PROPERTY_ZHURNAL',
+], [$approvalOnApproved, $approvalOnRework], $apprName);
+
+// ошибка в файле позиций: исправить и отправить повторно (тот же цикл)
+$positionsError = fn () => act('RequestInformationOptionalActivity', 'Исправить файл позиций', [
+	'Users' => ['{=Document:CREATED_BY}'],
+	'Name' => 'Файл позиций не принят',
+	'Description' => "[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nПроблемы файла:\n{=" . $posName . ":ErrorText}\n\nЗамените файл позиций в записи и нажмите «Отправить повторно».",
+	'TaskButtonMessage' => 'Отправить повторно',
+	'ShowComment' => 'N',
+	'CommentRequired' => 'N',
+	'CommentLabelMessage' => 'Комментарий',
+	'SetStatusMessage' => 'Y',
+	'StatusMessage' => 'Исправление файла позиций',
+	'TimeoutDuration' => '',
+	'TimeoutDurationType' => 's',
+	'AccessControl' => 'N',
+	'DelegationType' => '2',
+	'RequestedInformation' => [[
+		'Title' => 'Комментарий инициатора', 'Name' => 'InitComment', 'Description' => '',
+		'Type' => 'string', 'Required' => '0', 'Multiple' => '0',
+	]],
+	'OverdueDate' => '',
+	'CancelType' => 'any',
+	'TaskButtonCancelMessage' => 'Отменить процесс',
+	'SaveVariables' => 'N',
+], [
+	seq('Отправлено повторно', []),
+	seq('Отменено инициатором', [
+		setField('Статус «Завершена досрочно»', [
+			'PROPERTY_STATUS' => 'Завершена досрочно',
+			'PROPERTY_DATA_ZAVERSHENIYA' => $NOW,
+			'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — инициатор отменил процесс при ошибке файла позиций',
+		]),
+		setVar('Выход из цикла', ['Finish' => 'Y', 'CancelFlag' => 'Y']),
+	]),
+]);
+
+$loopBody = [
+	$positions,
+	ifElse('Файл позиций принят?', [
+		branchMixed('Да', $posName, 'Count', '>', '0', [
+			ifElse('Есть замечания к файлу?', [
+				branchMixed('Нет замечаний', $posName, 'ErrorText', 'empty', '', [
+					$savePositions,
+					$setApprovers,
+					$approval,
+				]),
+				branchElse('Есть замечания (строки без названия или количества)', [
+					setField('Статус «Исправление файла»', [
+						'PROPERTY_STATUS' => 'Исправление файла позиций',
+						'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — файл позиций с ошибками, возвращён инициатору',
+					]),
+					$positionsError(),
+				]),
+			]),
+		]),
+		branchElse('Нет — позиций не найдено', [
+			setField('Статус «Исправление файла»', [
+				'PROPERTY_STATUS' => 'Исправление файла позиций',
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — позиции в файле не найдены',
+			]),
+			$positionsError(),
+		]),
+	]),
+];
+
+$loop = act('WhileActivity', 'Согласование (пока не завершено)', [
+	'propertyvariablecondition' => [['Finish', '=', 'N', '0']],
+	'_DesMinimized' => 'N',
+], [seq('Последовательность действий', $loopBody)]);
+
+// ---------------------------------------------------------------- итог: Word
+
+$wordName = null;
+$labels = implode("\n", [
+	'ГД_ФИО={=GlobalVar:' . $cfg['gd'] . '}',
+	'Тема={=Document:NAME}',
+	'Текст={=Document:PROPERTY_TEKST}',
+	'МВЗ={=Document:PROPERTY_MVZ}',
+	'Проект={=Document:PROPERTY_PROEKT}',
+	'Направление_расходов={=Document:PROPERTY_NAPRAVLENIE_RASHODOV}',
+	'Срок_поставки={=Document:PROPERTY_SROK_POSTAVKI}',
+]);
+$word = act('LuggarSzNword', 'Сформировать служебную записку (Word)', [
+	'TemplatePath' => $cfg['template'],
+	'LabelsText' => $labels,
+	'ItemsJson' => '{=Document:PROPERTY_POZICII_JSON}',
+	'ApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
+	'LogField' => 'PROPERTY_ZHURNAL',
+	'InitiatorField' => '',
+	'RolesText' => "Руководитель инициатора\nФинансовый директор\nГенеральный директор",
+	'DocDate' => '{=Document:DATE_CREATE}',
+	'DiskFolderId' => $cfg['folder'],
+	'FileNameText' => 'Служебная записка {=Document:PROPERTY_NOMER}',
+], [], $wordName);
+
+$detailName = null;
+$detail = act('DiskDetailActivity', 'Файл Диска: информация', ['SourceId' => '{=' . $wordName . ':ObjectId}'], [], $detailName);
+
+$closeTask = act('ReviewActivity', 'Закрытие этапа инициатором', [
+	'ApproveType' => 'all',
+	'OverdueDate' => '',
+	'Name' => 'Служебная записка согласована',
+	'Description' => "Служебная записка {=Document:PROPERTY_NOMER} согласована всеми.\n{=" . $wordName . ":ErrorText}\n\nИтоговый документ: {=" . $detailName . ":Name} [url={=" . $detailName . ":DownloadUrl}] Скачать [/url]\n\nДальше передача в логистику (следующий этап процесса).",
+	'Parameters' => '',
+	'StatusMessage' => 'Завершение этапа инициатором',
+	'SetStatusMessage' => 'Y',
+	'TaskButtonMessage' => 'Готово',
+	'CommentLabelMessage' => 'Комментарий',
+	'ShowComment' => 'N',
+	'CommentRequired' => 'N',
+	'TimeoutDuration' => '',
+	'TimeoutDurationType' => 's',
+	'AccessControl' => 'N',
+	'DelegationType' => '2',
+	'Users' => ['{=Document:CREATED_BY}'],
+]);
+
+$finish = ifElse('Итог', [
+	branchMixed('Согласовано (не отмена)', 'Variable', 'CancelFlag', '=', 'N', [
+		$word,
+		ifElse('Word создан?', [
+			branchMixed('Да', $wordName, 'ObjectId', '>', '0', [
+				setField('Итоговый документ: записать', [
+					'PROPERTY_ITOGOVY_DOKUMENT' => ['{=' . $wordName . ':ObjectId}'],
+					'PROPERTY_PROGRESS' => 'Согласовано, ожидает передачи логисту',
+				]),
+				$detail,
+				$closeTask,
+			]),
+			branchElse('Нет — причина в задании и журнале', [
+				setField('Статус «Ошибка Word»', [
+					'PROPERTY_STATUS' => 'Ошибка формирования Word',
+					'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — Word не сформирован: {=' . $wordName . ':ErrorText}',
+				]),
+			]),
+		]),
+	]),
+	branchMixed('Отменено', 'Variable', 'CancelFlag', '=', 'Y', []),
+]);
+
+// ---------------------------------------------------------------- шаблон
+
+$root = [
+	'Type' => 'SequentialWorkflowActivity', 'Name' => 'Template', 'Activated' => 'Y', 'Node' => null,
+	'Properties' => [
+		'Title' => 'Последовательный бизнес-процесс',
+		'Permission' => ['D' => [], 'E' => [], 'R' => ['{{Кем создан}}'], 'S' => [], 'T' => [], 'U' => [], 'W' => [], 'X' => []],
+	],
+	'Children' => array_merge($checks, [$start, $loop, $finish]),
+];
+
+$var = static fn (string $name, string $default = '') => [
+	'Name' => $name, 'Description' => '', 'Type' => 'string', 'Required' => '0', 'Multiple' => '0', 'Options' => '', 'Default' => $default,
+];
+$variables = [
+	'Finish' => $var('Завершено', 'N'),
+	'CancelFlag' => $var('Отмена', 'N'),
+	'InitComment' => $var('Комментарий инициатора'),
+];
+
+// поля списка (создаются при импорте, если их нет; проверить на портале)
+$f = static fn (string $name, string $type, array $extra = []) => $extra + [
+	'Name' => $name, 'Type' => $type, 'Filterable' => false, 'Editable' => true, 'Required' => false, 'Multiple' => false,
+];
+$fields = [
+	'PROPERTY_NOMER' => $f('Номер', 'string'),
+	'PROPERTY_TEKST' => $f('Текст СЗ', 'text'),
+	'PROPERTY_POZICII_FAYL' => $f('Файл позиций (xlsx)', 'file'),
+	'PROPERTY_MVZ' => $f('МВЗ', 'string'),
+	'PROPERTY_NAPRAVLENIE_RASHODOV' => $f('Направление расходов', 'string'),
+	'PROPERTY_PROEKT' => $f('Проект', 'string'),
+	'PROPERTY_SROK_POSTAVKI' => $f('Срок поставки не позднее', 'date'),
+	'PROPERTY_FAYLY' => $f('Вложения', 'file', ['Multiple' => true]),
+	'PROPERTY_POZICII_JSON' => $f('Позиции (служебное, JSON)', 'text'),
+	'PROPERTY_POZICII_KOL' => $f('Количество позиций', 'int'),
+	'PROPERTY_POZICII_ITOGO' => $f('Итого сумма', 'double'),
+	'PROPERTY_POZICII_BEZ_SUMMY' => $f('Позиций без суммы', 'int'),
+	'PROPERTY_TABLICA_POZICIY' => $f('Таблица позиций', 'text'),
+	'PROPERTY_PRICHINA_OTKAZA' => $f('Причина отказа (последняя)', 'string'),
+	'PROPERTY_ITOGOVY_DOKUMENT' => $f('Итоговый документ', 'S:DiskFile', ['Multiple' => true]),
+	'PROPERTY_SOGLASUYUSHCHIE' => $f('Согласующие', 'user', ['Multiple' => true]),
+	'PROPERTY_STATUS' => $f('Статус', 'string'),
+	'PROPERTY_SOGLASOVALI' => $f('Согласовали', 'user', ['Multiple' => true]),
+	'PROPERTY_OZHIDAET' => $f('Ожидает согласования у', 'user', ['Multiple' => true]),
+	'PROPERTY_PROGRESS' => $f('Прогресс', 'string'),
+	'PROPERTY_ISTORIYA' => $f('История', 'text'),
+	'PROPERTY_DATA_ZAVERSHENIYA' => $f('Дата завершения', 'datetime'),
+	'PROPERTY_MARSHRUT_BP' => $f('Адрес активности (служебное)', 'string'),
+	'PROPERTY_OTMENA' => $f('Завершить досрочно', 'select', ['Options' => ['Y' => 'Да']]),
+	'PROPERTY_SBROS' => $f('Сбросить голоса при доработке', 'select', ['Options' => ['Y' => 'Да']]),
+	'PROPERTY_ZHURNAL' => $f('Журнал решений (служебное, JSON)', 'text'),
+];
+
+$bpt = [
+	'VERSION' => 2,
+	'TEMPLATE' => [$root],
+	'PARAMETERS' => [],
+	'VARIABLES' => $variables,
+	'CONSTANTS' => [],
+	'DOCUMENT_FIELDS' => $fields,
+];
+
+// ---------------------------------------------------------------- самопроверка
+
+// причина отказа берётся из комментария последнего согласующего: имя активности известно только после её создания
+$replaceDeep = function ($v) use (&$replaceDeep, $apprName)
+{
+	if (is_array($v))
+	{
+		return array_map($replaceDeep, $v);
+	}
+
+	return is_string($v) ? str_replace('__APPR__', $apprName, $v) : $v;
+};
+$bpt['TEMPLATE'] = $replaceDeep($bpt['TEMPLATE']);
+$root = $bpt['TEMPLATE'][0];
+
+$names = [];
+$types = [];
+$walk = function (array $a) use (&$walk, &$names, &$types): void
+{
+	$names[] = $a['Name'];
+	$types[$a['Type']] = ($types[$a['Type']] ?? 0) + 1;
+	foreach ($a['Children'] as $c)
+	{
+		$walk($c);
+	}
+};
+$walk($root);
+if (count($names) !== count(array_unique($names)))
+{
+	fwrite(STDERR, "Имена активностей не уникальны\n");
+	exit(2);
+}
+
+$data = serialize($bpt);
+if (unserialize($data) !== $bpt)
+{
+	fwrite(STDERR, "Сериализация не обратима\n");
+	exit(3);
+}
+file_put_contents($out, $data);
+
+ksort($types);
+fwrite(STDOUT, 'Активностей: ' . count($names) . ', файл: ' . $out . ' (' . strlen($data) . " байт)\n");
+foreach ($types as $t => $n)
+{
+	fwrite(STDOUT, sprintf("  %-36s %d\n", $t, $n));
+}

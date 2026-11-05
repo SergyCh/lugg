@@ -78,6 +78,8 @@ final class SzBuilder
 		$known = TemplateFiller::listLabels($template);
 		$labels = self::parseLabels((string)($in['labels_text'] ?? ''), $known);
 
+		$labels = self::normalizeLabels($labels, $users);
+
 		$items = (array)($in['items'] ?? []);
 		$total = (float)($in['total'] ?? 0);
 		$labels['Итого'] = PositionsTable::totalText($total);
@@ -154,6 +156,74 @@ final class SzBuilder
 		}
 
 		return array_map(static fn ($v) => rtrim($v), $out);
+	}
+
+	/**
+	 * Правила для отдельных меток: «Проект» пустой -> «------»; «Срок_поставки» без времени;
+	 * «ГД_ФИО» вида user_12 (так отдаёт БП значение пользователя) -> «Петров П.П.».
+	 *
+	 * @param array<string,string> $labels
+	 * @param array<int,array{name:string,position:string}>|null $users
+	 * @return array<string,string>
+	 */
+	public static function normalizeLabels(array $labels, ?array $users = null): array
+	{
+		if (array_key_exists('Проект', $labels) && trim($labels['Проект']) === '')
+		{
+			$labels['Проект'] = '------';
+		}
+		if (isset($labels['Срок_поставки']) && preg_match('/^\s*(\d{2}\.\d{2}\.\d{4})/', $labels['Срок_поставки'], $m))
+		{
+			$labels['Срок_поставки'] = $m[1];
+		}
+		if (isset($labels['ГД_ФИО']) && preg_match('/^\s*(?:user_)?(\d+)\s*$/', $labels['ГД_ФИО'], $m))
+		{
+			$id = (int)$m[1];
+			$users ??= self::loadUsers([$id]);
+			if (isset($users[$id]))
+			{
+				$labels['ГД_ФИО'] = self::lastFirst($users[$id]['name']);
+			}
+		}
+
+		return $labels;
+	}
+
+	/** «Петров Пётр Петрович» -> «Петров П.П.». */
+	public static function lastFirst(string $full): string
+	{
+		$parts = preg_split('/\s+/u', trim($full)) ?: [];
+		if (count($parts) < 2)
+		{
+			return trim($full);
+		}
+		$last = array_shift($parts);
+		$initials = '';
+		foreach ($parts as $p)
+		{
+			$initials .= mb_strtoupper(mb_substr($p, 0, 1)) . '.';
+		}
+
+		return $last . ' ' . $initials;
+	}
+
+	/** @param int[] $ids @return array<int,array{name:string,position:string}> */
+	private static function loadUsers(array $ids): array
+	{
+		$out = [];
+		$res = \Bitrix\Main\UserTable::getList([
+			'select' => ['ID', 'NAME', 'LAST_NAME', 'SECOND_NAME', 'WORK_POSITION'],
+			'filter' => ['@ID' => $ids],
+		]);
+		while ($u = $res->fetch())
+		{
+			$out[(int)$u['ID']] = [
+				'name' => trim(implode(' ', array_filter([$u['LAST_NAME'], $u['NAME'], $u['SECOND_NAME']]))),
+				'position' => (string)$u['WORK_POSITION'],
+			];
+		}
+
+		return $out;
 	}
 
 	/** «Руководитель: Директор» или просто должность, если роль уже в ней упомянута. */
