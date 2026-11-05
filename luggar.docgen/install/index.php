@@ -1,0 +1,99 @@
+<?php
+use Bitrix\Main\EventManager;
+use Bitrix\Main\ModuleManager;
+
+class luggar_docgen extends CModule
+{
+    public $MODULE_ID = 'luggar.docgen';
+    public $MODULE_VERSION;
+    public $MODULE_VERSION_DATE;
+    public $MODULE_NAME;
+    public $MODULE_DESCRIPTION;
+    public $PARTNER_NAME = 'luggar';
+    public $PARTNER_URI = '';
+
+    public function __construct()
+    {
+        $arModuleVersion = [];
+        include __DIR__ . '/version.php';
+        $this->MODULE_VERSION = $arModuleVersion['VERSION'];
+        $this->MODULE_VERSION_DATE = $arModuleVersion['VERSION_DATE'];
+        $this->MODULE_NAME = 'Генерация документов (luggar.docgen)';
+        $this->MODULE_DESCRIPTION = 'Реестр оплат: отбор счетов, документ Word через генератор документов, сохранение на Диск и привязка к счетам.';
+    }
+
+    public function DoInstall()
+    {
+        global $APPLICATION;
+
+        $missing = [];
+        foreach (['bizproc', 'documentgenerator', 'disk', 'iblock'] as $dependency) {
+            if (!ModuleManager::isModuleInstalled($dependency)) {
+                $missing[] = $dependency;
+            }
+        }
+
+        if ($missing) {
+            $APPLICATION->ThrowException('Не установлены модули: ' . implode(', ', $missing));
+        } else {
+            $this->InstallFiles();
+            ModuleManager::registerModule($this->MODULE_ID);
+            $this->InstallEvents();
+        }
+
+        $APPLICATION->IncludeAdminFile('Установка модуля ' . $this->MODULE_ID, __DIR__ . '/step.php');
+    }
+
+    public function DoUninstall()
+    {
+        global $APPLICATION;
+
+        $this->UnInstallEvents();
+        $this->UnInstallFiles();
+        // Настройки модуля при удалении не стираем, чтобы переустановка их не теряла.
+        ModuleManager::unRegisterModule($this->MODULE_ID);
+
+        $APPLICATION->IncludeAdminFile('Удаление модуля ' . $this->MODULE_ID, __DIR__ . '/unstep.php');
+    }
+
+    public function InstallFiles()
+    {
+        // Активити копируются в /local/activities/custom/ (luggarregistry, dynamicapproveactivity)
+        CopyDirFiles(__DIR__ . '/activities', $_SERVER['DOCUMENT_ROOT'] . '/local/activities/custom', true, true);
+        return true;
+    }
+
+    public function UnInstallFiles()
+    {
+        DeleteDirFilesEx('/local/activities/custom/luggarregistry');
+        DeleteDirFilesEx('/local/activities/custom/dynamicapproveactivity');
+        return true;
+    }
+
+    /** Обработчики событий для «Согласования (динамический состав)». */
+    private function dynamicApproveEvents(): array
+    {
+        return [
+            ['OnAfterIBlockElementUpdate', 'onUpdate'],
+            ['OnAfterIBlockElementSetPropertyValuesEx', 'onSetProperties'],
+        ];
+    }
+
+    public function InstallEvents()
+    {
+        $manager = EventManager::getInstance();
+        foreach ($this->dynamicApproveEvents() as [$event, $method]) {
+            $manager->registerEventHandler('iblock', $event, $this->MODULE_ID, '\\Luggar\\DocGen\\DynamicApprove\\RouteSync', $method);
+        }
+        return true;
+    }
+
+    public function UnInstallEvents()
+    {
+        $manager = EventManager::getInstance();
+        foreach ($this->dynamicApproveEvents() as [$event, $method]) {
+            $manager->unRegisterEventHandler('iblock', $event, $this->MODULE_ID, '\\Luggar\\DocGen\\DynamicApprove\\RouteSync', $method);
+        }
+        return true;
+    }
+}

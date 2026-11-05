@@ -1,0 +1,9 @@
+{
+    "name": "luggar/docgen",
+    "description": "Генерация Excel и Word для реестра оплат (Битрикс24)",
+    "type": "library",
+    "require": {
+        "php": ">=8.1",
+        "phpoffice/phpspreadsheet": "^1.29"
+    }
+}
