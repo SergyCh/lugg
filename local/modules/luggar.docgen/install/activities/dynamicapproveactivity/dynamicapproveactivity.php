@@ -421,6 +421,10 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		}
 		try
 		{
+			if (!$this->reminderAvailable())
+			{
+				throw new \RuntimeException('класс Reminder не найден: обновите модуль luggar.docgen до 0.4.1 (каталог lib/dynamicapprove)');
+			}
 			\Luggar\DocGen\DynamicApprove\Reminder::register((string)$this->getWorkflowInstanceId(), $taskId, $userId, $days);
 		}
 		catch (\Throwable $e)
@@ -433,8 +437,25 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 	{
 		if ($taskId > 0 && $this->isPropertyExists('ReminderDays') && (int)$this->ReminderDays > 0)
 		{
-			\Luggar\DocGen\DynamicApprove\Reminder::cancel($taskId);
+			try
+			{
+				if ($this->reminderAvailable())
+				{
+					\Luggar\DocGen\DynamicApprove\Reminder::cancel($taskId);
+				}
+			}
+			catch (\Throwable $e)
+			{
+				$this->writeToTrackingService('Напоминание не снято: ' . $e->getMessage());
+			}
 		}
+	}
+
+	private function reminderAvailable(): bool
+	{
+		\Bitrix\Main\Loader::includeModule('luggar.docgen');
+
+		return class_exists(\Luggar\DocGen\DynamicApprove\Reminder::class);
 	}
 
 	private function complete(bool $approve): void

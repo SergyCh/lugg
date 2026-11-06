@@ -10,6 +10,7 @@
  *   DISK_FOLDER  ID папки Диска для итогового Word (обязательно)
  *   FD_VAR, GD_VAR  коды глобальных переменных «Финансовый директор» и «Генеральный директор» (тип «Пользователь»)
  *   TEMPLATE_PATH  необязательно: путь к другому шаблону .docx
+ *   RESERVE_USER  кто согласует вместо руководителя инициатора, если у него нет руководителя (user_12 или {=GlobalVar:Код}); по умолчанию ФД
  *
  * Что проверить после импорта в сохранённый пустой шаблон списка «Служебные записки НИОКР» — см. README, раздел «Шаблон БП».
  */
@@ -21,7 +22,14 @@ $cfg = [
 	'fd' => (string)(getenv('FD_VAR') ?: 'Financial_Director'),
 	'gd' => (string)(getenv('GD_VAR') ?: 'General_Director'),
 	'template' => (string)(getenv('TEMPLATE_PATH') ?: ''),
+	'reserve' => (string)(getenv('RESERVE_USER') ?: ''),
+	'group' => (string)(getenv('MANAGER_GROUP') ?: '26'),
 ];
+// резерв для «руководитель инициатора», если руководителя нет: по умолчанию финансовый директор
+if ($cfg['reserve'] === '')
+{
+	$cfg['reserve'] = '{=GlobalVar:' . $cfg['fd'] . '}';
+}
 $out = $argv[1] ?? 'sz_niokr_part1.bpt';
 if ($cfg['folder'] === '' || !ctype_digit($cfg['folder']))
 {
@@ -53,7 +61,10 @@ function act(string $type, string $title, array $props = [], array $children = [
 
 function seq(string $title, array $children): array
 {
-	return act('SequenceActivity', $title, [], $children);
+	$a = act('SequenceActivity', $title, [], $children);
+	unset($a['Properties']['EditorComment']); // как в экспорте портала
+
+	return $a;
 }
 
 function setField(string $title, array $values): array
@@ -149,25 +160,37 @@ $savePositions = setField('Позиции: записать в карточку'
 ]);
 
 // 2. состав согласующих (один раз; правки инициатора при доработке сохраняются)
+// Руководитель инициатора: поднимаемся по цепочке руководителей до первого из группы
+// «БП:Руководители 1 уровня» (MANAGER_GROUP, по умолчанию 26)
 $bossName = null;
-$boss = act('GetUserActivity', 'Руководитель инициатора', [
-	'UserParameter' => '{=Document:CREATED_BY}',
-	'ReserveUserParameter' => '',
-	'UserType' => 'boss',
-	'MaxLevel' => '1',
-	'SkipAbsent' => 'N',
-	'SkipTimeman' => 'N',
+$boss = act('LuggarFindManager', 'Найти руководителя инициатора из группы', [
+	'User' => '{=Document:CREATED_BY}',
+	'GroupId' => $cfg['group'],
+	'MaxLevels' => 10,
 ], [], $bossName);
 
 $setApprovers = ifElse('Состав согласующих задан?', [
 	branchField('Нет — определить автоматически', 'PROPERTY_SOGLASUYUSHCHIE', 'empty', [
 		$boss,
-		setField('Состав: руководитель → ФД → ГД', [
-			'PROPERTY_SOGLASUYUSHCHIE' => [
-				'{=' . $bossName . ':GetUser}',
-				'{=GlobalVar:' . $cfg['fd'] . '}',
-				'{=GlobalVar:' . $cfg['gd'] . '}',
-			],
+		ifElse('Руководитель из группы найден?', [
+			branchMixed('Нет — резервный пользователь', $bossName, 'Found', '!=', 'Y', [
+				setField('Состав: резерв → ФД → ГД', [
+					'PROPERTY_SOGLASUYUSHCHIE' => [
+						$cfg['reserve'],
+						'{=GlobalVar:' . $cfg['fd'] . '}',
+						'{=GlobalVar:' . $cfg['gd'] . '}',
+					],
+				]),
+			]),
+			branchElse('Да', [
+				setField('Состав: руководитель → ФД → ГД', [
+					'PROPERTY_SOGLASUYUSHCHIE' => [
+						'{=' . $bossName . ':ManagerId}',
+						'{=GlobalVar:' . $cfg['fd'] . '}',
+						'{=GlobalVar:' . $cfg['gd'] . '}',
+					],
+				]),
+			]),
 		]),
 	]),
 	branchElse('Да — оставить как есть'),
@@ -487,6 +510,51 @@ $bpt = [
 	'CONSTANTS' => [],
 	'DOCUMENT_FIELDS' => $fields,
 ];
+
+// ---------------------------------------------------------------- диагностика импорта
+
+// STRIP=positions,word,custom,userinfo,approve,reqinfo,review убирает активности из шаблона (для поиска той, на которой портал отказывает при импорте)
+$stripTypes = [];
+foreach (array_filter(explode(',', (string)getenv('STRIP'))) as $group)
+{
+	$stripTypes = array_merge($stripTypes, [
+		'custom' => ['LuggarPositionsXlsx', 'LuggarSzNword'],
+		'positions' => ['LuggarPositionsXlsx'],
+		'word' => ['LuggarSzNword'],
+		'userinfo' => ['GetUserInfoActivity'],
+		'approve' => ['DynamicApproveActivity'],
+		'reqinfo' => ['RequestInformationOptionalActivity'],
+		'review' => ['ReviewActivity', 'DiskDetailActivity'],
+	][trim($group)] ?? []);
+}
+if ($stripTypes)
+{
+	$strip = function (array $a) use (&$strip, $stripTypes): array
+	{
+		$kids = [];
+		foreach ($a['Children'] as $c)
+		{
+			if (!in_array($c['Type'], $stripTypes, true))
+			{
+				$kids[] = $strip($c);
+			}
+		}
+		$a['Children'] = $kids;
+
+		return $a;
+	};
+	$bpt['TEMPLATE'] = [$strip($bpt['TEMPLATE'][0])];
+}
+
+// FIELDS=none: без блока DOCUMENT_FIELDS (поля списка должны быть созданы заранее); ONLY=min: один шаг старта
+if ((string)getenv('FIELDS') === 'none')
+{
+	$bpt['DOCUMENT_FIELDS'] = [];
+}
+if ((string)getenv('ONLY') === 'min')
+{
+	$bpt['TEMPLATE'][0]['Children'] = [setField('Статус', ['PROPERTY_STATUS' => 'Тест'])];
+}
 
 // ---------------------------------------------------------------- самопроверка
 
