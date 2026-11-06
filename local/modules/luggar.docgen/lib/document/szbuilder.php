@@ -176,13 +176,15 @@ final class SzBuilder
 		{
 			$labels['Срок_поставки'] = $m[1];
 		}
-		if (isset($labels['ГД_ФИО']) && preg_match('/^\s*(?:user_)?(\d+)\s*$/', $labels['ГД_ФИО'], $m))
+		// «user_12» -> «Петров П.П.»; «user_12:дат» -> «Петрову П.П.» (падежи: род, дат, вин, тв, пр)
+		if (isset($labels['ГД_ФИО']) && preg_match('/^\s*(?:user_)?(\d+)\s*(?::\s*(им|род|дат|вин|тв|пр))?\s*$/u', $labels['ГД_ФИО'], $m))
 		{
 			$id = (int)$m[1];
+			$case = $m[2] ?? '';
 			$users ??= self::loadUsers([$id]);
 			if (isset($users[$id]))
 			{
-				$labels['ГД_ФИО'] = self::lastFirst($users[$id]['name']);
+				$labels['ГД_ФИО'] = self::lastFirst($users[$id]['name'], $case);
 			}
 		}
 
@@ -190,7 +192,7 @@ final class SzBuilder
 	}
 
 	/** «Петров Пётр Петрович» -> «Петров П.П.». */
-	public static function lastFirst(string $full): string
+	public static function lastFirst(string $full, string $case = ''): string
 	{
 		$parts = preg_split('/\s+/u', trim($full)) ?: [];
 		if (count($parts) < 2)
@@ -198,6 +200,10 @@ final class SzBuilder
 			return trim($full);
 		}
 		$last = array_shift($parts);
+		if ($case !== '' && $case !== 'им')
+		{
+			$last = Declension::surname($last, $case, Declension::gender($last, $parts[0] ?? '', $parts[1] ?? ''));
+		}
 		$initials = '';
 		foreach ($parts as $p)
 		{

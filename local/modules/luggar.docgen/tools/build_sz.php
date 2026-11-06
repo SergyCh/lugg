@@ -6,7 +6,7 @@
  * Запуск (без портала):
  *   DISK_FOLDER=72785 FD_VAR=Financial_Director GD_VAR=General_Director php tools/build_sz.php [выход.bpt]
  *
- * Настройки через перЙеменные окружения:
+ * Настройки через переменные окружения:
  *   DISK_FOLDER  ID папки Диска для итогового Word (обязательно)
  *   FD_VAR, GD_VAR  коды глобальных переменных «Финансовый директор» и «Генеральный директор» (тип «Пользователь»)
  *   TEMPLATE_PATH  необязательно: путь к другому шаблону .docx
@@ -24,6 +24,7 @@ $cfg = [
 	'template' => (string)(getenv('TEMPLATE_PATH') ?: ''),
 	'reserve' => (string)(getenv('RESERVE_USER') ?: ''),
 	'group' => (string)(getenv('MANAGER_GROUP') ?: '26'),
+	'gdcase' => (string)(getenv('GD_CASE') ?: 'дат'), // падеж ФИО генерального директора в шапке (им, род, дат, вин, тв, пр)
 ];
 // резерв для «руководитель инициатора», если руководителя нет: по умолчанию финансовый директор
 if ($cfg['reserve'] === '')
@@ -383,7 +384,7 @@ $loop = act('WhileActivity', 'Согласование (пока не завер
 
 $wordName = null;
 $labels = implode("\n", [
-	'ГД_ФИО={=GlobalVar:' . $cfg['gd'] . '}',
+	'ГД_ФИО={=GlobalVar:' . $cfg['gd'] . '}' . ($cfg['gdcase'] !== 'им' ? ':' . $cfg['gdcase'] : ''),
 	'Текст={=Document:PROPERTY_TEKST}',
 	'МВЗ={=Document:PROPERTY_MVZ}',
 	'Проект={=Document:PROPERTY_PROEKT}',
