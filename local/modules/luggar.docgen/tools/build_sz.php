@@ -106,6 +106,28 @@ function terminate(string $state): array
 	return act('TerminateActivity', 'Прерывание', ['StateTitle' => $state, 'KillWorkflow' => 'N', 'TerminateType' => 'current']);
 }
 
+
+/** Проверка состава согласующих после автоопределения: пустой состав — остановка с понятной причиной и записью в историю. */
+function branchGuard(): array
+{
+	global $HIST, $NOW;
+
+	return ifElse('Согласующие определены?', [
+		branchField('Нет — состав пуст', 'PROPERTY_SOGLASUYUSHCHIE', 'empty', [
+			setField('Ошибка: нет согласующих', [
+				'PROPERTY_STATUS' => 'Ошибка: не определены согласующие',
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — ОШИБКА: не удалось определить согласующих (руководитель инициатора, финансовый директор, генеральный директор). Укажите их вручную в поле «Согласующие» и запустите процесс заново.',
+			]),
+			terminate('ОШИБКА: не определены согласующие'),
+		]),
+		branchElse('Да — записать состав в историю', [
+			setField('Состав согласующих в историю', [
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — состав согласующих: {=Document:PROPERTY_SOGLASUYUSHCHIE > user,friendly}',
+			]),
+		]),
+	]);
+}
+
 $NOW = '{=System:NowLocal}';
 $HIST = '{=Document:PROPERTY_ISTORIYA}';
 
@@ -119,16 +141,10 @@ $required = [
 	['PROPERTY_NAPRAVLENIE_RASHODOV', 'Направление расходов'],
 	['PROPERTY_SROK_POSTAVKI', 'Срок поставки'],
 ];
-$checks = [];
+$emptyConditions = [];
 foreach ($required as [$code, $label])
 {
-	$checks[] = ifElse('Заполнено: ' . $label . '?', [
-		branchField('Не заполнено', $code, 'empty', [
-			setField('Статус «Черновик»', ['PROPERTY_STATUS' => 'Черновик']),
-			terminate('ОШИБКА: не заполнено поле «' . $label . '»'),
-		]),
-		branchElse('Заполнено'),
-	]);
+	$emptyConditions[] = [$code, 'empty', '', '1'];
 }
 
 $start = setField('Старт: статус, номер, очистка служебных полей', [
@@ -170,12 +186,13 @@ $boss = act('LuggarFindManager', 'Найти руководителя иници
 	'MaxLevels' => 10,
 ], [], $bossName);
 
-$setApprovers = ifElse('Состав согласующих задан?', [
+$setApproversStep = ifElse('Состав согласующих задан?', [
 	branchField('Нет — определить автоматически', 'PROPERTY_SOGLASUYUSHCHIE', 'empty', [
 		$boss,
 		ifElse('Руководитель из группы найден?', [
 			branchMixed('Нет — резервный пользователь', $bossName, 'Found', '!=', 'Y', [
 				setField('Состав: резерв → ФД → ГД', [
+					'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — руководитель из группы не найден (' . '{=' . $bossName . ':ErrorText}' . ' {=' . $bossName . ':Path}), подставлен резервный пользователь',
 					'PROPERTY_SOGLASUYUSHCHIE' => [
 						$cfg['reserve'],
 						'{=GlobalVar:' . $cfg['fd'] . '}',
@@ -185,6 +202,7 @@ $setApprovers = ifElse('Состав согласующих задан?', [
 			]),
 			branchElse('Да', [
 				setField('Состав: руководитель → ФД → ГД', [
+					'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — руководитель инициатора найден (уровень {=' . $bossName . ':Level}): {=' . $bossName . ':ManagerId > user,friendly}',
 					'PROPERTY_SOGLASUYUSHCHIE' => [
 						'{=' . $bossName . ':ManagerId}',
 						'{=GlobalVar:' . $cfg['fd'] . '}',
@@ -195,6 +213,11 @@ $setApprovers = ifElse('Состав согласующих задан?', [
 		]),
 	]),
 	branchElse('Да — оставить как есть'),
+]);
+
+$setApprovers = seq('Состав согласующих', [
+	$setApproversStep,
+	branchGuard(),
 ]);
 
 // 3. согласование
@@ -312,16 +335,16 @@ $approval = act('DynamicApproveActivity', 'Согласование (динам�
 ], [$approvalOnApproved, $approvalOnRework], $apprName);
 
 // ошибка в файле позиций: исправить и отправить повторно (тот же цикл)
-$positionsError = fn () => act('RequestInformationOptionalActivity', 'Исправить файл позиций', [
+$fixRequest = fn (string $title, string $name, string $description, string $status) => act('RequestInformationOptionalActivity', $title, [
 	'Users' => ['{=Document:CREATED_BY}'],
-	'Name' => 'Файл позиций не принят',
-	'Description' => "[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nПроблемы файла:\n{=" . $posName . ":ErrorText}\n\nЗамените файл позиций в записи и нажмите «Отправить повторно».",
+	'Name' => $name,
+	'Description' => $description,
 	'TaskButtonMessage' => 'Отправить повторно',
 	'ShowComment' => 'N',
 	'CommentRequired' => 'N',
 	'CommentLabelMessage' => 'Комментарий',
 	'SetStatusMessage' => 'Y',
-	'StatusMessage' => 'Исправление файла позиций',
+	'StatusMessage' => $status,
 	'TimeoutDuration' => '',
 	'TimeoutDurationType' => 's',
 	'AccessControl' => 'N',
@@ -340,13 +363,47 @@ $positionsError = fn () => act('RequestInformationOptionalActivity', 'Испра
 		setField('Статус «Завершена досрочно»', [
 			'PROPERTY_STATUS' => 'Завершена досрочно',
 			'PROPERTY_DATA_ZAVERSHENIYA' => $NOW,
-			'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — инициатор отменил процесс при ошибке файла позиций',
+			'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — инициатор отменил процесс при исправлении данных',
 		]),
 		setVar('Выход из цикла', ['Finish' => 'Y', 'CancelFlag' => 'Y']),
 	]),
 ]);
 
+$positionsError = fn () => $fixRequest(
+	'Исправить файл позиций',
+	'Файл позиций не принят',
+	"[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nПроблемы файла:\n{=" . $posName . ":ErrorText}\n\nЗамените файл позиций в записи и нажмите «Отправить повторно». Пока в файле есть замечания или позиции без суммы, на согласование он не уйдёт.",
+	'Исправление файла позиций'
+);
+
+$fieldsError = fn () => $fixRequest(
+	'Заполнить обязательные поля',
+	'Не заполнены обязательные поля',
+	"[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nДля отправки на согласование заполните в записи: Текст СЗ, Файл позиций (xlsx), МВЗ, Направление расходов, Срок поставки. Затем нажмите «Отправить повторно».",
+	'Заполнение обязательных полей'
+);
+
 $loopBody = [
+	setVar('Счётчик итераций', ['Iter' => '{=Variable:Iter}1']),
+	ifElse('Защита от зацикливания', [
+		branchMixed('Слишком много итераций', 'Variable', 'Iter', 'contain', str_repeat('1', 30), [
+			setField('Ошибка: зацикливание', [
+				'PROPERTY_STATUS' => 'Ошибка: превышено число итераций процесса',
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — ОШИБКА: цикл согласования превысил 30 итераций, процесс остановлен',
+			]),
+			terminate('ОШИБКА: превышено число итераций цикла'),
+		]),
+		branchElse('Нормально'),
+	]),
+	ifElse('Обязательные поля заполнены?', [
+		act('IfElseBranchActivity', 'Нет — есть незаполненные', ['fieldcondition' => $emptyConditions], [
+			setField('Статус «Черновик»', [
+				'PROPERTY_STATUS' => 'Черновик: не заполнены обязательные поля',
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — не заполнены обязательные поля, возвращено инициатору',
+			]),
+			$fieldsError(),
+		]),
+		branchElse('Да', [
 	$positions,
 	ifElse('Файл позиций принят?', [
 		branchMixed('Да', $posName, 'Count', '>', '0', [
@@ -356,10 +413,10 @@ $loopBody = [
 					$setApprovers,
 					$approval,
 				]),
-				branchElse('Есть замечания (строки без названия или количества)', [
+				branchElse('Есть замечания (нет названия, количества или суммы)', [
 					setField('Статус «Исправление файла»', [
 						'PROPERTY_STATUS' => 'Исправление файла позиций',
-						'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — файл позиций с ошибками, возвращён инициатору',
+						'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — файл позиций с ошибками или позициями без суммы, возвращён инициатору',
 					]),
 					$positionsError(),
 				]),
@@ -371,6 +428,8 @@ $loopBody = [
 				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — позиции в файле не найдены',
 			]),
 			$positionsError(),
+		]),
+	]),
 		]),
 	]),
 ];
@@ -457,7 +516,7 @@ $root = [
 		'Title' => 'Последовательный бизнес-процесс',
 		'Permission' => ['D' => [], 'E' => [], 'R' => ['{{Кем создан}}'], 'S' => [], 'T' => [], 'U' => [], 'W' => [], 'X' => []],
 	],
-	'Children' => array_merge($checks, [$start, $loop, $finish]),
+	'Children' => [$start, $loop, $finish],
 ];
 
 $var = static fn (string $name, string $default = '') => [
@@ -466,6 +525,7 @@ $var = static fn (string $name, string $default = '') => [
 $variables = [
 	'Finish' => $var('Завершено', 'N'),
 	'CancelFlag' => $var('Отмена', 'N'),
+	'Iter' => $var('Счётчик итераций', ''),
 	'InitComment' => $var('Комментарий инициатора'),
 ];
 

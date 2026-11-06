@@ -92,8 +92,11 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		if (!$this->finished && empty($this->tasks))
 		{
 			// никого нет в составе — считаем согласованным, чтобы процесс не завис
-			$this->writeToTrackingService('Состав согласующих пуст — согласование пропущено');
-			$this->complete(true);
+			// не согласовываем «молча»: без согласующих документ не может считаться согласованным
+			$this->writeToTrackingService('Состав согласующих пуст — согласование невозможно');
+			$this->LastApproverComment = 'Не определены согласующие';
+			$this->refreshFields('ОШИБКА: состав согласующих пуст, согласование не выдано');
+			$this->complete(false);
 		}
 
 		return CBPActivityExecutionStatus::Executing;

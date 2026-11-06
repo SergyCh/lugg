@@ -62,9 +62,20 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			$this->ItemsJson = (string)json_encode($parsed['items'], JSON_UNESCAPED_UNICODE);
 			$this->Html = \Luggar\DocGen\Positions\PositionsTable::html($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum']);
 			$this->Bb = \Luggar\DocGen\Positions\PositionsTable::bb($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum']);
-			if ($parsed['errors'])
+			$errors = $parsed['errors'];
+			// позиции без суммы не пропускаем: предупреждение со списком строк, на согласование такой файл не уходит
+			$noSum = array_values(array_filter($parsed['items'], static fn ($i) => $i['sum'] === null));
+			foreach (array_slice($noSum, 0, 15) as $i)
 			{
-				$this->ErrorText = implode("\n", $parsed['errors']);
+				$errors[] = 'Строка ' . $i['row'] . ' («' . mb_substr((string)$i['name'], 0, 40) . '»): не указана сумма.';
+			}
+			if (count($noSum) > 15)
+			{
+				$errors[] = 'И ещё позиций без суммы: ' . (count($noSum) - 15) . '.';
+			}
+			if ($errors)
+			{
+				$this->ErrorText = implode("\n", $errors);
 			}
 		}
 		catch (\Throwable $e)
