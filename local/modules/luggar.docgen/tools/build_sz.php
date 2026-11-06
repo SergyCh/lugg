@@ -6,7 +6,7 @@
  * Запуск (без портала):
  *   DISK_FOLDER=72785 FD_VAR=Financial_Director GD_VAR=General_Director php tools/build_sz.php [выход.bpt]
  *
- * Настройки через переменные окружения:
+ * Настройки через перЙеменные окружения:
  *   DISK_FOLDER  ID папки Диска для итогового Word (обязательно)
  *   FD_VAR, GD_VAR  коды глобальных переменных «Финансовый директор» и «Генеральный директор» (тип «Пользователь»)
  *   TEMPLATE_PATH  необязательно: путь к другому шаблону .docx
@@ -292,7 +292,7 @@ $approvalOnRework = seq('Отправлено на доработку', [
 $approval = act('DynamicApproveActivity', 'Согласование (динамический состав)', [
 	'ApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
 	'Name' => 'Согласуйте служебную записку {=Document:PROPERTY_NOMER}: {=Document:NAME}',
-	'Description' => "[b]Согласование {=Document:PROPERTY_NOMER}[/b]\n[b]{=Document:NAME}[/b]\nИнициатор: {=Document:CREATED_BY > user,friendly}\nМВЗ: {=Document:PROPERTY_MVZ}; направление расходов: {=Document:PROPERTY_NAPRAVLENIE_RASHODOV}\nПозиций: {=Document:PROPERTY_POZICII_KOL}, итого: {=Document:PROPERTY_POZICII_ITOGO}, без суммы: {=Document:PROPERTY_POZICII_BEZ_SUMMY}\n\n{=Document:PROPERTY_TEKST}\n\nОткройте запись, посмотрите таблицу позиций и примите решение. Отказ без комментария невозможен.",
+	'Description' => "[b]Согласование {=Document:PROPERTY_NOMER}[/b]\n[b]{=Document:NAME}[/b]\nИнициатор: {=Document:CREATED_BY > user,friendly}\nМВЗ: {=Document:PROPERTY_MVZ}; направление расходов: {=Document:PROPERTY_NAPRAVLENIE_RASHODOV}\nПозиций: {=Document:PROPERTY_POZICII_KOL}, итого: {=Document:PROPERTY_POZICII_ITOGO}, без суммы: {=Document:PROPERTY_POZICII_BEZ_SUMMY}\n\n{=Document:PROPERTY_TEKST}\n\n[b]Позиции:[/b]\n{=' . $posName . ':Bb}\n\nОткройте запись, если нужен файл или вложения. Отказ без комментария невозможен.",
 	'TaskButton1Message' => 'Согласовать',
 	'TaskButton2Message' => 'Отправить на доработку',
 	'CommentLabelMessage' => 'Комментарий',

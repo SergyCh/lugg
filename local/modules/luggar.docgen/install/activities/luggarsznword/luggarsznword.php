@@ -88,7 +88,7 @@ class CBPLuggarSzNword extends CBPActivity
 
 			$result = \Luggar\DocGen\Document\SzBuilder::build([
 				'template_path' => (string)$this->TemplatePath,
-				'labels_text' => (string)$this->LabelsText,
+				'labels_text' => $this->resolveProject((string)$this->LabelsText, $documentType),
 				'items' => $items,
 				'total' => $total,
 				'log_json' => $this->scalar($document, (string)$this->LogField),
@@ -123,6 +123,39 @@ class CBPLuggarSzNword extends CBPActivity
 		);
 
 		return CBPActivityExecutionStatus::Closed;
+	}
+
+	/**
+	 * Поле «Проект» — свойство-справочник (HL-блок): в документе хранится ID, в Word нужно название.
+	 * Строку «Проект=<число>» заменяем на название из справочника; прочие значения не трогаем.
+	 */
+	private function resolveProject(string $labelsText, $documentType): string
+	{
+		return preg_replace_callback('/^(Проект=)\s*(\d+)\s*$/mu', function ($m) use ($documentType) {
+			try
+			{
+				$iblockId = (int)preg_replace('/\D+/', '', (string)($documentType[2] ?? ''));
+				if ($iblockId <= 0 || !\Bitrix\Main\Loader::includeModule('iblock'))
+				{
+					return $m[0];
+				}
+				$prop = \CIBlockProperty::GetList([], ['IBLOCK_ID' => $iblockId, 'CODE' => 'PROEKT'])->Fetch();
+				if (!$prop || ($prop['USER_TYPE'] ?? '') !== \Luggar\DocGen\Property\HlReference::USER_TYPE)
+				{
+					return $m[0];
+				}
+				$prop['USER_TYPE_SETTINGS'] = is_array($prop['USER_TYPE_SETTINGS'] ?? null)
+					? $prop['USER_TYPE_SETTINGS']
+					: (array)@unserialize((string)($prop['USER_TYPE_SETTINGS'] ?? ''), ['allowed_classes' => false]);
+				$names = \Luggar\DocGen\Property\HlReference::getNames($prop, [$m[2]]);
+
+				return $m[1] . ($names[0] ?? $m[2]);
+			}
+			catch (\Throwable $e)
+			{
+				return $m[0];
+			}
+		}, $labelsText) ?? $labelsText;
 	}
 
 	/** @return int[] */
