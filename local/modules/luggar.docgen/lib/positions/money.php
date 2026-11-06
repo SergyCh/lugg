@@ -20,7 +20,7 @@ final class Money
 
 	public static function rubles(float $value, string $style = self::STYLE_PLAIN): string
 	{
-		return self::number($value, $style) . ' рублей';
+		return self::number($value, $style) . ' руб.';
 	}
 
 	/** Количество: 5 -> «5», 2.5 -> «2,5». */

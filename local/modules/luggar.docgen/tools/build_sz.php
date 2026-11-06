@@ -384,7 +384,6 @@ $loop = act('WhileActivity', 'Согласование (пока не завер
 $wordName = null;
 $labels = implode("\n", [
 	'ГД_ФИО={=GlobalVar:' . $cfg['gd'] . '}',
-	'Тема={=Document:NAME}',
 	'Текст={=Document:PROPERTY_TEKST}',
 	'МВЗ={=Document:PROPERTY_MVZ}',
 	'Проект={=Document:PROPERTY_PROEKT}',

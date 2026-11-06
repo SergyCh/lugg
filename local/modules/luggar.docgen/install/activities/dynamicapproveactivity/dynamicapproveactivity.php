@@ -263,7 +263,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'u' => $userId,
 			'by' => $realUserId,
 			'd' => $approve ? 'approved' : 'rework',
-			't' => date('d.m.Y H:i'),
+			't' => $this->nowLocal(),
 			'c' => $comment,
 		];
 		$this->writeJournal($journal);
@@ -448,6 +448,19 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			{
 				$this->writeToTrackingService('Напоминание не снято: ' . $e->getMessage());
 			}
+		}
+	}
+
+	/** Текущее время в часовом поясе пользователя (а не сервера), формат дд.мм.гггг чч:мм. */
+	private function nowLocal(): string
+	{
+		try
+		{
+			return \Bitrix\Main\Type\DateTime::createFromTimestamp(time())->toUserTime()->format('d.m.Y H:i');
+		}
+		catch (\Throwable $e)
+		{
+			return date('d.m.Y H:i');
 		}
 	}
 
@@ -796,7 +809,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			{
 				$current = implode("\n", $current);
 			}
-			$fields[$field] = trim($current . "\n" . date('d.m.Y H:i') . ' — ' . $historyLine);
+			$fields[$field] = trim($current . "\n" . $this->nowLocal() . ' — ' . $historyLine);
 		}
 
 		if ($fields)
