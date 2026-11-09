@@ -73,6 +73,13 @@ $fieldSelect = function (string $name, array $fields, $current, bool $onlyUsers 
 	</td>
 </tr>
 <tr>
+	<td align="right" width="40%">Всегда в конце очереди:</td>
+	<td width="60%">
+		<?= CBPDocument::ShowParameterField('text', 'tail_users', $arCurrentValues['tail_users'] ?? '', ['rows' => 2, 'cols' => 40]) ?>
+		<small>Пользователи (по одному в строке, например {=GlobalVar:...}), которые идут последними в заданном порядке, если они есть в составе.</small>
+	</td>
+</tr>
+<tr>
 	<td align="right" width="40%">Напоминание через N рабочих дней:</td>
 	<td width="60%">
 		<?= CBPDocument::ShowParameterField('string', 'reminder_days', $arCurrentValues['reminder_days'] ?? '', ['size' => 5]) ?>

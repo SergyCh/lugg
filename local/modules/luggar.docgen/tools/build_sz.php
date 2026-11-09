@@ -323,6 +323,7 @@ $approval = act('DynamicApproveActivity', 'Согласование (динам�
 	'ShowComment' => 'Y',
 	'CommentRequired' => 'YR',
 	'Sequential' => 'Y',
+	'TailUsers' => '{=GlobalVar:' . $cfg['fd'] . "}\n{=GlobalVar:" . $cfg['gd'] . '}', // финдир, затем гендир всегда в конце очереди
 	'ReminderDays' => '3',
 	'DelegationType' => '1',
 	'PendingField' => 'PROPERTY_OZHIDAET',

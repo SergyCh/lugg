@@ -49,6 +49,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'CommentRequired' => 'N',
 			'SignOnly' => 'N',           // Y: только «Подписать», без кнопки доработки и галочки перезапуска
 			'Sequential' => 'N',         // Y: задания выдаются по очереди в порядке поля, следующему после решения предыдущего
+			'TailUsers' => '',           // «хвост» очереди: эти пользователи (если они в составе) идут в конце в заданном порядке
 			'ReminderDays' => 0,         // >0: одно напоминание согласующему через N рабочих дней после выдачи задания
 			'DelegationType' => 0,
 			'PendingField' => '',        // поле «Ожидает у»
@@ -585,8 +586,32 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			$value = [$value];
 		}
 		$users = CBPHelper::extractUsers($value, $documentId, false);
+		$users = array_values(array_unique(array_map('intval', $users)));
 
-		return array_values(array_unique(array_map('intval', $users)));
+		return $this->applyTail($users);
+	}
+
+	/**
+	 * Порядок очереди не зависит от того, как поле хранит значения: пользователи из TailUsers
+	 * (например, финансовый и генеральный директор) переносятся в конец в заданном порядке.
+	 * @param int[] $users
+	 * @return int[]
+	 */
+	private function applyTail(array $users): array
+	{
+		$raw = $this->isPropertyExists('TailUsers') ? $this->TailUsers : '';
+		$raw = is_array($raw) ? implode(' ', array_map('strval', $raw)) : (string)$raw;
+		if (trim($raw) === '' || !preg_match_all('/(?:user_)?(\d+)/', $raw, $m))
+		{
+			return $users;
+		}
+		$tail = array_values(array_intersect(array_unique(array_map('intval', $m[1])), $users));
+		if (!$tail)
+		{
+			return $users;
+		}
+
+		return array_values(array_merge(array_diff($users, $tail), $tail));
 	}
 
 	/** Согласовавшие в прошлом круге, которые всё ещё в составе (поле «Согласовали»). @return int[] */
@@ -1035,6 +1060,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'comment_required' => 'CommentRequired',
 			'sign_only' => 'SignOnly',
 			'sequential' => 'Sequential',
+			'tail_users' => 'TailUsers',
 			'reminder_days' => 'ReminderDays',
 			'delegation_type' => 'DelegationType',
 			'pending_field' => 'PendingField',
