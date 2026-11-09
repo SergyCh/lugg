@@ -103,19 +103,32 @@ final class SzBuilder
 				'Статус' => 'Согласовано ' . $sheet['scalars']['doc_date'],
 			]];
 		}
+		// дополнительные согласующие (до руководителя): сразу после инициатора
+		$extra = (array)($in['extra_approvers'] ?? []);
+		if ($extra)
+		{
+			$extraSheet = SheetBuilder::prepare([
+				'log_json' => (string)($in['extra_log_json'] ?? ''),
+				'approvers' => $extra,
+				'initiator_id' => $iniId,
+				'doc_date' => (string)($in['doc_date'] ?? ''),
+			], $users);
+			foreach ($extraSheet['rows'] as $r)
+			{
+				$rows[] = ['cells' => [
+					'Должность' => self::withRole('', $r['position']),
+					'ФИО' => self::shortName($r['fio']),
+					'Статус' => self::statusWithDate($r['status'], $r['date']),
+				]];
+			}
+		}
+
 		foreach ($sheet['rows'] as $i => $r)
 		{
-			$status = $r['status'];
-			if ($r['date'] !== '')
-			{
-				$parts = explode("\n", $status, 2);
-				$parts[0] .= ' ' . $r['date'];
-				$status = implode("\n", $parts);
-			}
 			$rows[] = ['cells' => [
 				'Должность' => self::withRole($roles[$i] ?? '', $r['position']),
 				'ФИО' => self::shortName($r['fio']),
-				'Статус' => $status,
+				'Статус' => self::statusWithDate($r['status'], $r['date']),
 			]];
 		}
 
@@ -233,6 +246,19 @@ final class SzBuilder
 	}
 
 	/** «Руководитель: Директор» или просто должность, если роль уже в ней упомянута. */
+	/** «Согласовано» + дату в первую строку статуса, комментарий остаётся ниже. */
+	private static function statusWithDate(string $status, string $date): string
+	{
+		if ($date === '')
+		{
+			return $status;
+		}
+		$parts = explode("\n", $status, 2);
+		$parts[0] .= ' ' . $date;
+
+		return implode("\n", $parts);
+	}
+
 	public static function withRole(string $role, string $position): string
 	{
 		$role = trim($role);

@@ -141,10 +141,16 @@ $required = [
 	['PROPERTY_NAPRAVLENIE_RASHODOV', 'Направление расходов'],
 	['PROPERTY_SROK_POSTAVKI', 'Срок поставки'],
 ];
-$emptyConditions = [];
+// по одному простому условию на поле: названия незаполненных копятся в переменной Missing
+$fieldChecks = [setVar('Сброс списка незаполненных', ['Missing' => ''])];
 foreach ($required as [$code, $label])
 {
-	$emptyConditions[] = [$code, 'empty', '', '1'];
+	$fieldChecks[] = ifElse('Заполнено: ' . $label . '?', [
+		branchField('Не заполнено', $code, 'empty', [
+			setVar('Запомнить: ' . $label, ['Missing' => '{=Variable:Missing}' . $label . '; ']),
+		]),
+		branchElse('Заполнено'),
+	]);
 }
 
 $start = setField('Старт: статус, номер, очистка служебных полей', [
@@ -155,6 +161,9 @@ $start = setField('Старт: статус, номер, очистка служ
 	'PROPERTY_PROGRESS' => '',
 	'PROPERTY_MARSHRUT_BP' => '',
 	'PROPERTY_ZHURNAL' => '',
+	'PROPERTY_DOP_SOGLASOVALI' => '',
+	'PROPERTY_DOP_OZHIDAET' => '',
+	'PROPERTY_DOP_ZHURNAL' => '',
 	'PROPERTY_OTMENA' => '',
 	'PROPERTY_SBROS' => '',
 	'PROPERTY_PRICHINA_OTKAZA' => '',
@@ -223,7 +232,7 @@ $setApprovers = seq('Состав согласующих', [
 // 3. согласование
 $apprName = null;
 
-$reworkRequest = act('RequestInformationOptionalActivity', 'Доработка инициатором', [
+$reworkRequestFn = fn () => act('RequestInformationOptionalActivity', 'Доработка инициатором', [
 	'Users' => ['{=Document:CREATED_BY}'],
 	'Name' => 'Согласование возвращено на доработку',
 	'Description' => "[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nПричина: {=Document:PROPERTY_PRICHINA_OTKAZA}\nХод согласования:\n{=Document:PROPERTY_ISTORIYA}\n\nОтредактируйте запись и файл позиций и нажмите «Отправить повторно».\n\nЕсли согласовавшие тоже должны согласовать заново, отметьте в записи «Сбросить голоса при доработке».",
@@ -247,10 +256,12 @@ $reworkRequest = act('RequestInformationOptionalActivity', 'Доработка �
 	'SaveVariables' => 'N',
 ], [
 	seq('Отправлено повторно', [
+		setVar('Сброс файла из задания', ['NewFile' => '']),
 		ifElse('Сбросить голоса всех?', [
 			branchField('Да — согласовывают заново все', 'PROPERTY_SBROS', '!empty', [
 				setField('Сброс голосов', [
 					'PROPERTY_SOGLASOVALI' => '',
+					'PROPERTY_DOP_SOGLASOVALI' => '',
 					'PROPERTY_SBROS' => '',
 					'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — при доработке сброшены голоса всех согласующих',
 				]),
@@ -265,6 +276,7 @@ $reworkRequest = act('RequestInformationOptionalActivity', 'Доработка �
 		setField('Новый круг', [
 			'PROPERTY_STATUS' => 'На согласовании',
 			'PROPERTY_OZHIDAET' => '',
+			'PROPERTY_DOP_OZHIDAET' => '',
 			'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — инициатор отправил повторно, новый круг для не согласовавших',
 		]),
 	]),
@@ -308,7 +320,7 @@ $approvalOnRework = seq('Отправлено на доработку', [
 				'PROPERTY_PRICHINA_OTKAZA' => '{=__APPR__:LastApproverComment}', // имя активности подставляется ниже
 				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — возвращено на доработку',
 			]),
-			$reworkRequest,
+			$reworkRequestFn(),
 		]),
 	]),
 ]);
@@ -334,9 +346,110 @@ $approval = act('DynamicApproveActivity', 'Согласование (динам�
 	'ResetField' => 'PROPERTY_SBROS',
 	'LogField' => 'PROPERTY_ZHURNAL',
 ], [$approvalOnApproved, $approvalOnRework], $apprName);
+if ((string)getenv('APPROVE_OFF') === '1')
+{
+	$approval['Activated'] = 'N'; // (доп. этап тоже)
+	$approvalDop['Activated'] = 'N'; // тест без рассылки заданий согласующим
+}
+
+// ---------------------------------------------------------------- дополнительные согласующие (параллельно, до руководителя)
+
+$apprDopName = null;
+$approvalDopOnApproved = seq('Дополнительные согласующие согласовали', [
+	setField('Доп. согласующие: итог', [
+		'PROPERTY_DOP_OZHIDAET' => '',
+		'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — дополнительные согласующие согласовали, далее руководитель, финдиректор, генеральный директор',
+	]),
+	setVar('Доп. этап пройден', ['DopOk' => 'Y']),
+]);
+
+$approvalDopOnRework = seq('Дополнительные согласующие: на доработку', [
+	ifElse('Завершить досрочно?', [
+		branchField('Да — отмечено «Завершить досрочно»', 'PROPERTY_OTMENA', '!empty', [
+			setField('Статус «Завершена досрочно»', [
+				'PROPERTY_STATUS' => 'Завершена досрочно',
+				'PROPERTY_DOP_OZHIDAET' => '',
+				'PROPERTY_DATA_ZAVERSHENIYA' => $NOW,
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — согласование завершено досрочно',
+			]),
+			setVar('Выход из цикла', ['Finish' => 'Y', 'CancelFlag' => 'Y']),
+		]),
+		branchElse('Нет — обычная доработка', [
+			setField('Статус «На доработке»', [
+				'PROPERTY_STATUS' => 'На доработке',
+				'PROPERTY_DOP_OZHIDAET' => '',
+			]),
+			setField('Причина отказа доп. согласующего', [
+				'PROPERTY_PRICHINA_OTKAZA' => '{=__APPRDOP__:LastApproverComment}',
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — возвращено на доработку дополнительным согласующим',
+			]),
+			$reworkRequestFn(),
+		]),
+	]),
+]);
+
+$approvalDop = act('DynamicApproveActivity', 'Согласование дополнительными согласующими (параллельно)', [
+	'ApproversField' => 'PROPERTY_DOP_SOGLASUYUSHCHIE',
+	'Name' => 'Согласуйте служебную записку {=Document:PROPERTY_NOMER}: {=Document:NAME}',
+	'Description' => $approval['Properties']['Description'],
+	'TaskButton1Message' => 'Согласовать',
+	'TaskButton2Message' => 'Отправить на доработку',
+	'CommentLabelMessage' => 'Комментарий',
+	'ShowComment' => 'Y',
+	'CommentRequired' => 'YR',
+	'Sequential' => 'N',
+	'ReminderDays' => '3',
+	'DelegationType' => '1',
+	'PendingField' => 'PROPERTY_DOP_OZHIDAET',
+	'DoneField' => 'PROPERTY_DOP_SOGLASOVALI',
+	'HistoryField' => 'PROPERTY_ISTORIYA',
+	'RouteField' => 'PROPERTY_MARSHRUT_BP',
+	'CancelField' => 'PROPERTY_OTMENA',
+	'ResetField' => 'PROPERTY_SBROS',
+	'LogField' => 'PROPERTY_DOP_ZHURNAL',
+], [$approvalDopOnApproved, $approvalDopOnRework], $apprDopName);
+
+// дополнительные согласующие (если указаны), затем основная цепочка, если доп. этап пройден
+$approvalStage = seq('Согласование: доп. согласующие, затем руководитель → ФД → ГД', [
+	setVar('Доп. этап по умолчанию пройден', ['DopOk' => 'Y']),
+	ifElse('Есть дополнительные согласующие?', [
+		branchField('Да', 'PROPERTY_DOP_SOGLASUYUSHCHIE', '!empty', [
+			setVar('Доп. этап не пройден', ['DopOk' => 'N']),
+			setField('Доп. согласующие: старт', [
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — дополнительные согласующие (параллельно): {=Document:PROPERTY_DOP_SOGLASUYUSHCHIE > user,friendly}',
+			]),
+			$approvalDop,
+		]),
+		branchElse('Нет'),
+	]),
+	ifElse('Доп. этап пройден?', [
+		branchMixed('Да — согласует руководитель, ФД, ГД', 'Variable', 'DopOk', '=', 'Y', [$approval]),
+		branchElse('Нет — доработка или отмена, новый круг'),
+	]),
+]);
+
+
+// подстановка реального имени активности запроса вместо __REQ__ (ссылки на её поля внутри её же веток)
+$replaceReq = function ($v, string $name) use (&$replaceReq)
+{
+	if (is_array($v))
+	{
+		return array_map(fn ($x) => $replaceReq($x, $name), $v);
+	}
+
+	return is_string($v) ? str_replace('__REQ__', $name, $v) : $v;
+};
 
 // ошибка в файле позиций: исправить и отправить повторно (тот же цикл)
-$fixRequest = fn (string $title, string $name, string $description, string $status) => act('RequestInformationOptionalActivity', $title, [
+$fixRequest = function (string $title, string $name, string $description, string $status, bool $withFile = false) use (&$replaceReq, $HIST, $NOW): array
+{
+	$reqName = null;
+	$extra = $withFile ? [[
+		'Title' => 'Исправленный файл позиций (xlsx)', 'Name' => 'NewFile', 'Description' => 'Если загрузить файл здесь, он заменит файл позиций в записи',
+		'Type' => 'file', 'Required' => '0', 'Multiple' => '0',
+	]] : [];
+
+	$act = act('RequestInformationOptionalActivity', $title, [
 	'Users' => ['{=Document:CREATED_BY}'],
 	'Name' => $name,
 	'Description' => $description,
@@ -350,16 +463,32 @@ $fixRequest = fn (string $title, string $name, string $description, string $stat
 	'TimeoutDurationType' => 's',
 	'AccessControl' => 'N',
 	'DelegationType' => '2',
-	'RequestedInformation' => [[
+	'RequestedInformation' => array_merge([[
 		'Title' => 'Комментарий инициатора', 'Name' => 'InitComment', 'Description' => '',
 		'Type' => 'string', 'Required' => '0', 'Multiple' => '0',
-	]],
+	]], $extra),
 	'OverdueDate' => '',
 	'CancelType' => 'any',
 	'TaskButtonCancelMessage' => 'Отменить процесс',
 	'SaveVariables' => 'N',
 ], [
-	seq('Отправлено повторно', []),
+	seq('Отправлено повторно', $withFile ? [
+		// поле запроса NewFile совпадает по имени с переменной шаблона NewFile (тип «Файл»): значение сохраняется в переменную
+		ifElse('Загружен новый файл?', [
+			branchMixed('Да — заменить файл позиций', 'Variable', 'NewFile', '!empty', '', [
+				setField('Файл позиций из задания', [
+					'PROPERTY_POZICII_FAYL' => '{=Variable:NewFile}',
+					'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — инициатор загрузил исправленный файл позиций',
+				]),
+				setVar('Сброс файла из задания', ['NewFile' => '']),
+			]),
+			branchElse('Нет — файл не менялся через задание', [
+				setField('История: файл не менялся', [
+					'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — файл не менялся',
+				]),
+			]),
+		]),
+	] : []),
 	seq('Отменено инициатором', [
 		setField('Статус «Завершена досрочно»', [
 			'PROPERTY_STATUS' => 'Завершена досрочно',
@@ -370,17 +499,21 @@ $fixRequest = fn (string $title, string $name, string $description, string $stat
 	]),
 ]);
 
+	return $replaceReq($act, $act['Name']);
+};
+
 $positionsError = fn () => $fixRequest(
 	'Исправить файл позиций',
 	'Файл позиций не принят',
-	"[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nПроблемы файла:\n{=" . $posName . ":ErrorText}\n\nЗамените файл позиций в записи и нажмите «Отправить повторно». Пока в файле есть замечания или позиции без суммы, на согласование он не уйдёт.",
-	'Исправление файла позиций'
+	"[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nПроблемы файла:\n{=" . $posName . ":ErrorText}\n\nЗагрузите исправленный файл в поле ниже (или замените его в записи) и нажмите «Отправить повторно». Пока в файле есть замечания или позиции без суммы, на согласование он не уйдёт.",
+	'Исправление файла позиций',
+	true
 );
 
 $fieldsError = fn () => $fixRequest(
 	'Заполнить обязательные поля',
 	'Не заполнены обязательные поля',
-	"[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nДля отправки на согласование заполните в записи: Текст СЗ, Файл позиций (xlsx), МВЗ, Направление расходов, Срок поставки. Затем нажмите «Отправить повторно».",
+	"[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nДля отправки на согласование заполните в записи: {=Variable:Missing}\nЗатем нажмите «Отправить повторно».",
 	'Заполнение обязательных полей'
 );
 
@@ -396,11 +529,12 @@ $loopBody = [
 		]),
 		branchElse('Нормально'),
 	]),
+	...$fieldChecks,
 	ifElse('Обязательные поля заполнены?', [
-		act('IfElseBranchActivity', 'Нет — есть незаполненные', ['fieldcondition' => $emptyConditions], [
+		branchMixed('Нет — есть незаполненные', 'Variable', 'Missing', '!empty', '', [
 			setField('Статус «Черновик»', [
 				'PROPERTY_STATUS' => 'Черновик: не заполнены обязательные поля',
-				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — не заполнены обязательные поля, возвращено инициатору',
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — не заполнены обязательные поля: {=Variable:Missing}возвращено инициатору',
 			]),
 			$fieldsError(),
 		]),
@@ -412,7 +546,7 @@ $loopBody = [
 				branchMixed('Нет замечаний', $posName, 'ErrorText', 'empty', '', [
 					$savePositions,
 					$setApprovers,
-					$approval,
+					$approvalStage,
 				]),
 				branchElse('Есть замечания (нет названия, количества или суммы)', [
 					setField('Статус «Исправление файла»', [
@@ -457,6 +591,8 @@ $word = act('LuggarSzNword', 'Сформировать служебную зап
 	'ItemsJson' => '{=Document:PROPERTY_POZICII_JSON}',
 	'ApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
 	'LogField' => 'PROPERTY_ZHURNAL',
+	'ExtraApproversField' => 'PROPERTY_DOP_SOGLASUYUSHCHIE',
+	'ExtraLogField' => 'PROPERTY_DOP_ZHURNAL',
 	'InitiatorField' => '',
 	'RolesText' => "Руководитель инициатора\nФинансовый директор\nГенеральный директор",
 	'DocDate' => '{=Document:DATE_CREATE}',
@@ -527,6 +663,9 @@ $variables = [
 	'Finish' => $var('Завершено', 'N'),
 	'CancelFlag' => $var('Отмена', 'N'),
 	'Iter' => $var('Счётчик итераций', ''),
+	'Missing' => $var('Незаполненные поля', ''),
+	'DopOk' => $var('Доп. этап пройден', 'Y'),
+	'NewFile' => ['Name' => 'Исправленный файл позиций (xlsx)', 'Description' => '', 'Type' => 'file', 'Required' => '0', 'Multiple' => '0', 'Options' => '', 'Default' => ''],
 	'InitComment' => $var('Комментарий инициатора'),
 ];
 
@@ -552,6 +691,10 @@ $fields = [
 	'PROPERTY_ITOGOVY_DOKUMENT' => $f('Итоговый документ', 'S:DiskFile', ['Multiple' => true]),
 	'PROPERTY_SOGLASUYUSHCHIE' => $f('Согласующие', 'user', ['Multiple' => true]),
 	'PROPERTY_STATUS' => $f('Статус', 'string'),
+	'PROPERTY_DOP_SOGLASUYUSHCHIE' => $f('Дополнительные согласующие (до руководителя)', 'user', ['Multiple' => true]),
+	'PROPERTY_DOP_OZHIDAET' => $f('Доп. согласующие: ожидает', 'user', ['Multiple' => true]),
+	'PROPERTY_DOP_SOGLASOVALI' => $f('Доп. согласующие: согласовали', 'user', ['Multiple' => true]),
+	'PROPERTY_DOP_ZHURNAL' => $f('Доп. согласующие: журнал (служебное, JSON)', 'text'),
 	'PROPERTY_SOGLASOVALI' => $f('Согласовали', 'user', ['Multiple' => true]),
 	'PROPERTY_OZHIDAET' => $f('Ожидает согласования у', 'user', ['Multiple' => true]),
 	'PROPERTY_PROGRESS' => $f('Прогресс', 'string'),
@@ -620,14 +763,14 @@ if ((string)getenv('ONLY') === 'min')
 // ---------------------------------------------------------------- самопроверка
 
 // причина отказа берётся из комментария последнего согласующего: имя активности известно только после её создания
-$replaceDeep = function ($v) use (&$replaceDeep, $apprName)
+$replaceDeep = function ($v) use (&$replaceDeep, $apprName, $apprDopName)
 {
 	if (is_array($v))
 	{
 		return array_map($replaceDeep, $v);
 	}
 
-	return is_string($v) ? str_replace('__APPR__', $apprName, $v) : $v;
+	return is_string($v) ? str_replace(['__APPR__', '__APPRDOP__'], [$apprName, $apprDopName], $v) : $v;
 };
 $bpt['TEMPLATE'] = $replaceDeep($bpt['TEMPLATE']);
 $root = $bpt['TEMPLATE'][0];
