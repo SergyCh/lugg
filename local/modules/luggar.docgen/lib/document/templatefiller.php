@@ -155,6 +155,13 @@ final class TemplateFiller
 			throw new \RuntimeException('В шаблоне не найдена строка таблицы с меткой ' . $anchor);
 		}
 
+		if (!empty($table['remove']))
+		{
+			$this->removeTableWithHeading($xp, $proto, (string)($table['heading'] ?? ''));
+
+			return;
+		}
+
 		foreach ($table['rows'] as $row)
 		{
 			$clone = $proto->cloneNode(true);
@@ -177,6 +184,49 @@ final class TemplateFiller
 			$proto->parentNode->insertBefore($clone, $proto);
 		}
 		$proto->parentNode->removeChild($proto);
+	}
+
+	/** Убрать всю таблицу и заголовок над ней (абзацы выше таблицы, пока не встретится $heading). */
+	private function removeTableWithHeading(\DOMXPath $xp, \DOMElement $tr, string $heading): void
+	{
+		$tbl = $tr;
+		while ($tbl !== null && $tbl->nodeName !== 'w:tbl')
+		{
+			$tbl = $tbl->parentNode;
+		}
+		if ($tbl === null)
+		{
+			return;
+		}
+		if ($heading !== '')
+		{
+			$prev = $tbl->previousSibling;
+			$steps = 0;
+			$found = false;
+			$candidates = [];
+			while ($prev !== null && $steps < 6)
+			{
+				if ($prev->nodeType === XML_ELEMENT_NODE)
+				{
+					$candidates[] = $prev;
+					if ($prev->nodeName === 'w:p' && mb_stripos(self::paragraphText($xp, $prev), $heading) !== false)
+					{
+						$found = true;
+						break;
+					}
+					$steps++;
+				}
+				$prev = $prev->previousSibling;
+			}
+			if ($found)
+			{
+				foreach ($candidates as $node)
+				{
+					$node->parentNode->removeChild($node);
+				}
+			}
+		}
+		$tbl->parentNode->removeChild($tbl);
 	}
 
 	private function shadeCell(\DOMDocument $dom, \DOMXPath $xp, \DOMElement $tc): void

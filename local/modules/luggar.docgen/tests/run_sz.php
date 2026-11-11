@@ -38,7 +38,7 @@ $in = [
 		['u' => 6, 'by' => 6, 'd' => 'approved', 't' => '2026-11-03 16:30:00', 'c' => 'нет возражений'],
 	]),
 	'approvers' => [2, 3, 4], 'roles' => "Руководитель инициатора\nФинансовый директор\nГенеральный директор",
-	'initiator_id' => 1, 'doc_date' => '2026-11-03',
+	'initiator_id' => 1, 'doc_date' => '2026-11-03', 'no_sheet' => (bool)getenv('NO_SHEET'),
 ];
 $d = SzBuilder::prepare($in, $tpl, $users);
 echo 'labels: ' . implode(', ', array_keys($d['labels'])) . "\n";

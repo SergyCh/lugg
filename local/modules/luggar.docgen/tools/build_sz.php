@@ -229,6 +229,52 @@ $setApprovers = seq('Состав согласующих', [
 	branchGuard(),
 ]);
 
+$labels = implode("\n", [
+	'ГД_ФИО={=GlobalVar:' . $cfg['gd'] . '}' . ($cfg['gdcase'] !== 'им' ? ':' . $cfg['gdcase'] : ''),
+	'Текст={=Document:PROPERTY_TEKST}',
+	'МВЗ={=Document:PROPERTY_MVZ}',
+	'Проект={=Document:PROPERTY_PROEKT}',
+	'Направление_расходов={=Document:PROPERTY_NAPRAVLENIE_RASHODOV}',
+	'Срок_поставки={=Document:PROPERTY_SROK_POSTAVKI}',
+]);
+
+// документ на согласование: Word без листа согласования, формируется до выдачи заданий
+$draftName = null;
+$draft = act('LuggarSzNword', 'Документ на согласование (Word без листа согласования)', [
+	'TemplatePath' => $cfg['template'],
+	'LabelsText' => $labels,
+	'ItemsJson' => '{=Document:PROPERTY_POZICII_JSON}',
+	'ApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
+	'LogField' => 'PROPERTY_ZHURNAL',
+	'ExtraApproversField' => 'PROPERTY_DOP_SOGLASUYUSHCHIE',
+	'ExtraLogField' => 'PROPERTY_DOP_ZHURNAL',
+	'InitiatorField' => '',
+	'RolesText' => '',
+	'DocDate' => '{=Document:DATE_CREATE}',
+	'DiskFolderId' => $cfg['folder'],
+	'FileNameText' => 'Служебная записка {=Document:PROPERTY_NOMER} (на согласование)',
+	'NoSheet' => 'Y',
+], [], $draftName);
+$draftDetailName = null;
+$draftDetail = act('DiskDetailActivity', 'Документ на согласование: информация', ['SourceId' => '{=' . $draftName . ':ObjectId}'], [], $draftDetailName);
+$draftStep = seq('Документ на согласование', [
+	$draft,
+	ifElse('Документ на согласование создан?', [
+		branchMixed('Да', $draftName, 'ObjectId', '>', '0', [
+			setField('Документ на согласование: записать', [
+				'PROPERTY_DOKUMENT_NA_SOGLASOVANIE' => ['{=' . $draftName . ':ObjectId}'],
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — сформирован документ на согласование (без листа согласования)',
+			]),
+			$draftDetail,
+		]),
+		branchElse('Нет — не удалось сформировать', [
+			setField('Документ на согласование: ошибка', [
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — ВНИМАНИЕ: документ на согласование не сформирован: {=' . $draftName . ':ErrorText}',
+			]),
+		]),
+	]),
+]);
+
 // 3. согласование
 $apprName = null;
 
@@ -328,7 +374,7 @@ $approvalOnRework = seq('Отправлено на доработку', [
 $approval = act('DynamicApproveActivity', 'Согласование (динамический состав)', [
 	'ApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
 	'Name' => 'Согласуйте служебную записку {=Document:PROPERTY_NOMER}: {=Document:NAME}',
-	'Description' => "[b]Согласование {=Document:PROPERTY_NOMER}[/b]\n[b]{=Document:NAME}[/b]\nИнициатор: {=Document:CREATED_BY > user,friendly}\nМВЗ: {=Document:PROPERTY_MVZ}; направление расходов: {=Document:PROPERTY_NAPRAVLENIE_RASHODOV}\nПозиций: {=Document:PROPERTY_POZICII_KOL}, итого: {=Document:PROPERTY_POZICII_ITOGO}, без суммы: {=Document:PROPERTY_POZICII_BEZ_SUMMY}\n\n{=Document:PROPERTY_TEKST}\n\n[b]Позиции:[/b]\n{=' . $posName . ':Bb}\n\nОткройте запись, если нужен файл или вложения. Отказ без комментария невозможен.",
+	'Description' => "[b]Согласование {=Document:PROPERTY_NOMER}[/b]\n[b]{=Document:NAME}[/b]\nИнициатор: {=Document:CREATED_BY > user,friendly}\nМВЗ: {=Document:PROPERTY_MVZ}; направление расходов: {=Document:PROPERTY_NAPRAVLENIE_RASHODOV}\nПозиций: {=Document:PROPERTY_POZICII_KOL}, итого: {=Document:PROPERTY_POZICII_ITOGO}, без суммы: {=Document:PROPERTY_POZICII_BEZ_SUMMY}\n\n{=Document:PROPERTY_TEKST}\n\n[b]Позиции:[/b]\n{=' . $posName . ':Bb}\n\n[b]Документ на согласование:[/b] {=' . $draftDetailName . ':Name} [url={=' . $draftDetailName . ':DownloadUrl}]Скачать[/url]\n\nОткройте запись, если нужен файл или вложения. Отказ без комментария невозможен.",
 	'TaskButton1Message' => 'Согласовать',
 	'TaskButton2Message' => 'Отправить на доработку',
 	'CommentLabelMessage' => 'Комментарий',
@@ -546,6 +592,7 @@ $loopBody = [
 				branchMixed('Нет замечаний', $posName, 'ErrorText', 'empty', '', [
 					$savePositions,
 					$setApprovers,
+					$draftStep,
 					$approvalStage,
 				]),
 				branchElse('Есть замечания (нет названия, количества или суммы)', [
@@ -577,14 +624,6 @@ $loop = act('WhileActivity', 'Согласование (пока не завер
 // ---------------------------------------------------------------- итог: Word
 
 $wordName = null;
-$labels = implode("\n", [
-	'ГД_ФИО={=GlobalVar:' . $cfg['gd'] . '}' . ($cfg['gdcase'] !== 'им' ? ':' . $cfg['gdcase'] : ''),
-	'Текст={=Document:PROPERTY_TEKST}',
-	'МВЗ={=Document:PROPERTY_MVZ}',
-	'Проект={=Document:PROPERTY_PROEKT}',
-	'Направление_расходов={=Document:PROPERTY_NAPRAVLENIE_RASHODOV}',
-	'Срок_поставки={=Document:PROPERTY_SROK_POSTAVKI}',
-]);
 $word = act('LuggarSzNword', 'Сформировать служебную записку (Word)', [
 	'TemplatePath' => $cfg['template'],
 	'LabelsText' => $labels,
@@ -688,6 +727,7 @@ $fields = [
 	'PROPERTY_POZICII_BEZ_SUMMY' => $f('Позиций без суммы', 'int'),
 	'PROPERTY_TABLICA_POZICIY' => $f('Таблица позиций', 'text'),
 	'PROPERTY_PRICHINA_OTKAZA' => $f('Причина отказа (последняя)', 'string'),
+	'PROPERTY_DOKUMENT_NA_SOGLASOVANIE' => $f('Документ на согласование', 'S:DiskFile', ['Multiple' => true]),
 	'PROPERTY_ITOGOVY_DOKUMENT' => $f('Итоговый документ', 'S:DiskFile', ['Multiple' => true]),
 	'PROPERTY_SOGLASUYUSHCHIE' => $f('Согласующие', 'user', ['Multiple' => true]),
 	'PROPERTY_STATUS' => $f('Статус', 'string'),

@@ -22,11 +22,14 @@ class CBPLuggarSzNword extends CBPActivity
 			'ItemsJson' => '',
 			'ApproversField' => '',
 			'LogField' => '',
+			'ExtraApproversField' => '', // дополнительные согласующие (до руководителя), необязательно
+			'ExtraLogField' => '',
 			'InitiatorField' => '',
 			'RolesText' => '',
 			'DocDate' => '',
 			'DiskFolderId' => '',
 			'FileNameText' => '',
+			'NoSheet' => 'N',     // Y: без листа согласования (черновик на согласование)
 			'ObjectId' => 0,
 			'FileName' => '',
 			'RowsCount' => 0,
@@ -63,6 +66,8 @@ class CBPLuggarSzNword extends CBPActivity
 			$codes = array_values(array_filter([
 				(string)$this->ApproversField,
 				(string)$this->LogField,
+				(string)$this->ExtraApproversField,
+				(string)$this->ExtraLogField,
 				(string)$this->InitiatorField,
 				'CREATED_BY',
 			]));
@@ -93,11 +98,14 @@ class CBPLuggarSzNword extends CBPActivity
 				'total' => $total,
 				'log_json' => $this->scalar($document, (string)$this->LogField),
 				'approvers' => $this->users($document, (string)$this->ApproversField, $documentId),
+				'extra_log_json' => $this->scalar($document, (string)$this->ExtraLogField),
+				'extra_approvers' => $this->users($document, (string)$this->ExtraApproversField, $documentId),
 				'roles' => (string)$this->RolesText,
 				'initiator_id' => $initiatorId,
 				'doc_date' => (string)$this->DocDate,
 				'folder_id' => $folderId,
 				'file_name' => (string)$this->FileNameText,
+				'no_sheet' => $this->NoSheet === 'Y',
 				'created_by' => $initiatorId,
 			]);
 		}
@@ -220,11 +228,14 @@ class CBPLuggarSzNword extends CBPActivity
 			'items_json' => 'ItemsJson',
 			'approvers_field' => 'ApproversField',
 			'log_field' => 'LogField',
+			'extra_approvers_field' => 'ExtraApproversField',
+			'extra_log_field' => 'ExtraLogField',
 			'initiator_field' => 'InitiatorField',
 			'roles_text' => 'RolesText',
 			'doc_date' => 'DocDate',
 			'disk_folder_id' => 'DiskFolderId',
 			'file_name_text' => 'FileNameText',
+			'no_sheet' => 'NoSheet',
 		];
 	}
 

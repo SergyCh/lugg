@@ -4,29 +4,23 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
-use Bitrix\Bizproc\Activity\BaseActivity;
-use Bitrix\Bizproc\Activity\PropertiesDialog;
-use Bitrix\Bizproc\FieldType;
-use Bitrix\Main\Error;
-use Bitrix\Main\ErrorCollection;
+use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 
 Loc::loadMessages(__FILE__);
 
 /**
- * Робот «Руководитель в наблюдатели / постановщики» для задач.
+ * Робот «Руководитель в наблюдатели» для задач.
  * Находит непосредственного руководителя ответственного (или постановщика)
- * и добавляет его в наблюдатели либо назначает постановщиком задачи.
+ * по оргструктуре и добавляет его в наблюдатели задачи.
  */
-class CBPLuggarTaskManagerAuditorActivity extends BaseActivity
+class CBPLuggarTaskManagerAuditorActivity extends CBPActivity
 {
 	public const WHOSE_RESPONSIBLE = 'responsible';
 	public const WHOSE_CREATOR = 'creator';
 
 	public const ACTION_AUDITOR = 'auditor';
 	public const ACTION_CREATOR = 'creator';
-
-	protected static $requiredModules = ['tasks', 'intranet'];
 
 	public function __construct($name)
 	{
@@ -39,47 +33,36 @@ class CBPLuggarTaskManagerAuditorActivity extends BaseActivity
 			'KeepOldCreator' => 'Y',
 			'Recursive' => 'Y',
 		];
-
-		$this->SetPropertiesTypes([
-			'Title' => ['Type' => FieldType::STRING],
-			'WhoseManager' => ['Type' => FieldType::SELECT],
-			'Action' => ['Type' => FieldType::SELECT],
-			'KeepOldCreator' => ['Type' => FieldType::BOOL],
-			'Recursive' => ['Type' => FieldType::BOOL],
-		]);
 	}
 
-	protected function internalExecute(): ErrorCollection
+	public function Execute()
 	{
-		$errors = parent::internalExecute();
+		if (!Loader::includeModule('tasks') || !Loader::includeModule('intranet'))
+		{
+			$this->WriteToTrackingService('Modules tasks/intranet are not installed', 0, CBPTrackingType::Error);
 
-		$documentId = $this->getDocumentId(); // [module, entity, id]
+			return CBPActivityExecutionStatus::Closed;
+		}
+
+		$documentId = $this->GetDocumentId(); // [module, entity, id]
 		$taskId = (int)preg_replace('/\D/', '', (string)($documentId[2] ?? ''));
 		if ($taskId <= 0)
 		{
-			$errors->setError(new Error('Task id not found'));
+			$this->WriteToTrackingService('Task id not found', 0, CBPTrackingType::Error);
 
-			return $errors;
+			return CBPActivityExecutionStatus::Closed;
 		}
 
 		try
 		{
-			$task = new CTaskItem($taskId, 1); // администратор нужен только, чтобы прочитать данные задачи
+			$task = new CTaskItem($taskId, 1); // действуем от имени администратора
 			$data = $task->getData(false);
 		}
 		catch (\Throwable $e)
 		{
-			$errors->setError(new Error('Cannot load task: ' . $e->getMessage()));
+			$this->WriteToTrackingService('Cannot load task: ' . $e->getMessage(), 0, CBPTrackingType::Error);
 
-			return $errors;
-		}
-
-		// Изменения вносим от имени автора задачи (в истории задачи будет он).
-		// Если постановщик не определён, используем администратора.
-		$actorId = (int)$data['CREATED_BY'] > 0 ? (int)$data['CREATED_BY'] : 1;
-		if ($actorId !== 1)
-		{
-			$task = new CTaskItem($taskId, $actorId);
+			return CBPActivityExecutionStatus::Closed;
 		}
 
 		$subjectId = ($this->WhoseManager === self::WHOSE_CREATOR)
@@ -88,38 +71,38 @@ class CBPLuggarTaskManagerAuditorActivity extends BaseActivity
 
 		if ($subjectId <= 0)
 		{
-			return $errors;
+			return CBPActivityExecutionStatus::Closed;
 		}
 
 		$departments = CIntranetUtils::GetUserDepartments($subjectId);
 		if (empty($departments))
 		{
-			$this->WriteToTrackingService('User ' . $subjectId . ' has no department');
+			$this->WriteToTrackingService('User ' . $subjectId . ' has no department', 0, CBPTrackingType::Report);
 
-			return $errors;
+			return CBPActivityExecutionStatus::Closed;
 		}
 
 		$managers = CIntranetUtils::GetDepartmentManager(
 			$departments,
 			$subjectId,
-			\CBPHelper::getBool($this->Recursive)
+			$this->Recursive === 'Y'
 		);
 
 		if (empty($managers))
 		{
-			$this->WriteToTrackingService('Manager not found for user ' . $subjectId);
+			$this->WriteToTrackingService('Manager not found for user ' . $subjectId, 0, CBPTrackingType::Report);
 
-			return $errors;
+			return CBPActivityExecutionStatus::Closed;
 		}
 
 		$managerId = (int)array_key_first($managers);
-		if ($managerId <= 0)
-		{
-			return $errors;
-		}
-
 		$auditors = array_map('intval', (array)($data['AUDITORS'] ?? []));
 		$creatorId = (int)$data['CREATED_BY'];
+
+		if ($managerId <= 0)
+		{
+			return CBPActivityExecutionStatus::Closed;
+		}
 
 		try
 		{
@@ -128,49 +111,60 @@ class CBPLuggarTaskManagerAuditorActivity extends BaseActivity
 				// Заменить постановщика на руководителя
 				if ($managerId === $creatorId)
 				{
-					return $errors;
+					return CBPActivityExecutionStatus::Closed;
 				}
 
 				$fields = ['CREATED_BY' => $managerId];
 
 				// Прежнего постановщика оставляем наблюдателем, чтобы он не потерял задачу
-				if (
-					\CBPHelper::getBool($this->KeepOldCreator)
-					&& $creatorId > 0
-					&& !in_array($creatorId, $auditors, true)
-				)
+				if ($this->KeepOldCreator === 'Y' && $creatorId > 0 && !in_array($creatorId, $auditors, true))
 				{
 					$auditors[] = $creatorId;
 					$fields['AUDITORS'] = array_values(array_unique($auditors));
 				}
 
 				$task->update($fields);
-				$this->WriteToTrackingService('Creator changed: ' . $creatorId . ' -> ' . $managerId);
+				$this->WriteToTrackingService('Creator changed: ' . $creatorId . ' -> ' . $managerId, 0, CBPTrackingType::Report);
 			}
 			elseif (!in_array($managerId, $auditors, true))
 			{
 				// Добавить руководителя в наблюдатели
 				$auditors[] = $managerId;
 				$task->update(['AUDITORS' => array_values(array_unique($auditors))]);
-				$this->WriteToTrackingService('Auditor added: ' . $managerId);
+				$this->WriteToTrackingService('Auditor added: ' . $managerId, 0, CBPTrackingType::Report);
 			}
 		}
 		catch (\Throwable $e)
 		{
-			$errors->setError(new Error('Cannot update task: ' . $e->getMessage()));
+			$this->WriteToTrackingService('Cannot update task: ' . $e->getMessage(), 0, CBPTrackingType::Error);
 		}
 
-		return $errors;
+		return CBPActivityExecutionStatus::Closed;
 	}
 
-	public static function getPropertiesDialogMap(?PropertiesDialog $dialog = null): array
+	public static function ValidateProperties($testProperties = [], CBPWorkflowTemplateUser $user = null)
 	{
-		return static::getPropertiesMap([]);
-	}
+		$errors = [];
 
-	protected static function getFileName(): string
-	{
-		return __FILE__;
+		if (!in_array($testProperties['WhoseManager'] ?? '', [self::WHOSE_RESPONSIBLE, self::WHOSE_CREATOR], true))
+		{
+			$errors[] = [
+				'code' => 'NotExist',
+				'parameter' => 'WhoseManager',
+				'message' => Loc::getMessage('LUGGAR_TMA_ERR_WHOSE'),
+			];
+		}
+
+		if (!in_array($testProperties['Action'] ?? '', [self::ACTION_AUDITOR, self::ACTION_CREATOR], true))
+		{
+			$errors[] = [
+				'code' => 'NotExist',
+				'parameter' => 'Action',
+				'message' => Loc::getMessage('LUGGAR_TMA_ERR_ACTION'),
+			];
+		}
+
+		return array_merge($errors, parent::ValidateProperties($testProperties, $user));
 	}
 
 	public static function getPropertiesMap(array $documentType, array $context = []): array
@@ -179,7 +173,7 @@ class CBPLuggarTaskManagerAuditorActivity extends BaseActivity
 			'WhoseManager' => [
 				'Name' => Loc::getMessage('LUGGAR_TMA_WHOSE'),
 				'FieldName' => 'whose_manager',
-				'Type' => FieldType::SELECT,
+				'Type' => 'select',
 				'Required' => true,
 				'Options' => [
 					self::WHOSE_RESPONSIBLE => Loc::getMessage('LUGGAR_TMA_WHOSE_RESPONSIBLE'),
@@ -189,8 +183,8 @@ class CBPLuggarTaskManagerAuditorActivity extends BaseActivity
 			],
 			'Action' => [
 				'Name' => Loc::getMessage('LUGGAR_TMA_ACTION'),
-				'FieldName' => 'luggar_action',
-				'Type' => FieldType::SELECT,
+				'FieldName' => 'action',
+				'Type' => 'select',
 				'Required' => true,
 				'Options' => [
 					self::ACTION_AUDITOR => Loc::getMessage('LUGGAR_TMA_ACTION_AUDITOR'),
@@ -201,15 +195,76 @@ class CBPLuggarTaskManagerAuditorActivity extends BaseActivity
 			'KeepOldCreator' => [
 				'Name' => Loc::getMessage('LUGGAR_TMA_KEEP_OLD_CREATOR'),
 				'FieldName' => 'keep_old_creator',
-				'Type' => FieldType::BOOL,
+				'Type' => 'bool',
 				'Default' => 'Y',
 			],
 			'Recursive' => [
 				'Name' => Loc::getMessage('LUGGAR_TMA_RECURSIVE'),
 				'FieldName' => 'recursive',
-				'Type' => FieldType::BOOL,
+				'Type' => 'bool',
 				'Default' => 'Y',
 			],
 		];
+	}
+
+	public static function GetPropertiesDialog(
+		$documentType,
+		$activityName,
+		$workflowTemplate,
+		$workflowParameters,
+		$workflowVariables,
+		$currentValues = null,
+		$formName = ''
+	)
+	{
+		$dialog = new \Bitrix\Bizproc\Activity\PropertiesDialog(__FILE__, [
+			'documentType' => $documentType,
+			'activityName' => $activityName,
+			'workflowTemplate' => $workflowTemplate,
+			'workflowParameters' => $workflowParameters,
+			'workflowVariables' => $workflowVariables,
+			'currentValues' => $currentValues,
+			'formName' => $formName,
+		]);
+
+		$dialog->setMap(static::getPropertiesMap($documentType));
+
+		return $dialog;
+	}
+
+	public static function GetPropertiesDialogValues(
+		$documentType,
+		$activityName,
+		&$workflowTemplate,
+		&$workflowParameters,
+		&$workflowVariables,
+		$currentValues,
+		&$errors
+	)
+	{
+		$errors = [];
+		$properties = [];
+
+		foreach (static::getPropertiesMap($documentType) as $propertyKey => $field)
+		{
+			$value = $currentValues[$field['FieldName']] ?? $field['Default'];
+			$properties[$propertyKey] = ($field['Type'] === 'bool')
+				? (\CBPHelper::getBool($value) ? 'Y' : 'N')
+				: $value;
+		}
+
+		$errors = self::ValidateProperties(
+			$properties,
+			new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser)
+		);
+		if ($errors)
+		{
+			return false;
+		}
+
+		$activity = &CBPWorkflowTemplateLoader::FindActivityByName($workflowTemplate, $activityName);
+		$activity['Properties'] = $properties;
+
+		return true;
 	}
 }

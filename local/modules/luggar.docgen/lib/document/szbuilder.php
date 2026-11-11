@@ -136,7 +136,9 @@ final class SzBuilder
 			'labels' => $labels,
 			'tables' => [
 				['anchor' => '№', 'rows' => PositionsTable::wordRows($items)],
-				['anchor' => 'Должность', 'rows' => $rows],
+				!empty($in['no_sheet'])
+					? ['anchor' => 'Должность', 'rows' => [], 'remove' => true, 'heading' => 'Лист согласования']
+					: ['anchor' => 'Должность', 'rows' => $rows],
 			],
 		];
 	}
