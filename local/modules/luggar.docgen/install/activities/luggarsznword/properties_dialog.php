@@ -112,6 +112,18 @@ $fieldSelect = function (string $name, array $fields, $current, string $mode = '
 	</td>
 </tr>
 <tr>
+	<td align="right" width="40%">Формат файла:</td>
+	<td width="60%">
+		<?php $fmt = (string)($arCurrentValues['output_format'] ?? 'docx'); ?>
+		<select name="output_format">
+			<option value="docx"<?= ($fmt !== 'pdf' && $fmt !== 'both') ? ' selected' : '' ?>>Word (docx)</option>
+			<option value="pdf"<?= $fmt === 'pdf' ? ' selected' : '' ?>>PDF</option>
+			<option value="both"<?= $fmt === 'both' ? ' selected' : '' ?>>PDF и Word (в результат — PDF)</option>
+		</select>
+		<small>PDF формируется через LibreOffice на сервере. Если его нет или конвертация не удалась, сохраняется Word и заполняется «Предупреждение».</small>
+	</td>
+</tr>
+<tr>
 	<td align="right" width="40%">Без листа согласования:</td>
 	<td width="60%">
 		<?php $noSheet = ($arCurrentValues['no_sheet'] ?? 'N') === 'Y'; ?>

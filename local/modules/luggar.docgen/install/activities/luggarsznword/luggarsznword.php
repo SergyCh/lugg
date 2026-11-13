@@ -30,7 +30,11 @@ class CBPLuggarSzNword extends CBPActivity
 			'DocDate' => '',
 			'DiskFolderId' => '',
 			'FileNameText' => '',
-			'NoSheet' => 'N',     // Y: без листа согласования (черновик на согласование)
+			'NoSheet' => 'N',
+			'OutputFormat' => 'docx', // docx | pdf | both (PDF через LibreOffice на сервере; при ошибке сохраняется Word)
+			'PdfObjectId' => 0,
+			'DocxObjectId' => 0,
+			'Warning' => '',     // Y: без листа согласования (черновик на согласование)
 			'ObjectId' => 0,
 			'FileName' => '',
 			'RowsCount' => 0,
@@ -39,6 +43,9 @@ class CBPLuggarSzNword extends CBPActivity
 		];
 		$this->SetPropertiesTypes([
 			'ObjectId' => ['Type' => 'int'],
+			'PdfObjectId' => ['Type' => 'int'],
+			'DocxObjectId' => ['Type' => 'int'],
+			'Warning' => ['Type' => 'text'],
 			'FileName' => ['Type' => 'string'],
 			'RowsCount' => ['Type' => 'int'],
 			'Unknown' => ['Type' => 'string'],
@@ -48,7 +55,7 @@ class CBPLuggarSzNword extends CBPActivity
 
 	public function Execute()
 	{
-		$result = ['ObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => ''];
+		$result = ['ObjectId' => 0, 'PdfObjectId' => 0, 'DocxObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => '', 'Warning' => ''];
 		$loaded = false;
 
 		try
@@ -107,6 +114,7 @@ class CBPLuggarSzNword extends CBPActivity
 				'folder_id' => $folderId,
 				'file_name' => (string)$this->FileNameText,
 				'no_sheet' => $this->NoSheet === 'Y',
+				'format' => in_array((string)$this->OutputFormat, ['pdf', 'both'], true) ? (string)$this->OutputFormat : 'docx',
 				'created_by' => $initiatorId,
 			]);
 		}
@@ -120,6 +128,9 @@ class CBPLuggarSzNword extends CBPActivity
 		}
 
 		$this->ObjectId = (int)$result['ObjectId'];
+		$this->PdfObjectId = (int)($result['PdfObjectId'] ?? 0);
+		$this->DocxObjectId = (int)($result['DocxObjectId'] ?? 0);
+		$this->Warning = (string)($result['Warning'] ?? '');
 		$this->FileName = (string)$result['FileName'];
 		$this->RowsCount = (int)$result['RowsCount'];
 		$this->Unknown = (string)$result['Unknown'];
@@ -134,37 +145,87 @@ class CBPLuggarSzNword extends CBPActivity
 		return CBPActivityExecutionStatus::Closed;
 	}
 
+	/** Метки, значения которых берутся из свойств-справочников (HL-блок): в документе хранится ID/XML_ID, в Word нужно название. */
+	private const REF_LABELS = [
+		'Проект' => 'PROEKT',
+		'МВЗ' => 'MVZ_LIST',
+		'Направление_расходов' => 'NAPRAVLENIE_RASKHODOV_LIST',
+	];
+
 	/**
-	 * Поле «Проект» — свойство-справочник (HL-блок): в документе хранится ID, в Word нужно название.
-	 * Строку «Проект=<число>» заменяем на название из справочника; прочие значения не трогаем.
+	 * Строки «Метка=значение» для меток из REF_LABELS: значение заменяется названием из справочника.
+	 * Поддерживаются свойство модуля «Справочник (HL-блок)» (luggar_hl_reference, хранит ID)
+	 * и штатное свойство «Справочник» (directory, хранит UF_XML_ID). Не нашли: значение остаётся как есть.
 	 */
 	private function resolveProject(string $labelsText, $documentType): string
 	{
-		return preg_replace_callback('/^(Проект=)\s*(\d+)\s*$/mu', function ($m) use ($documentType) {
+		$iblockId = (int)preg_replace('/\D+/', '', (string)($documentType[2] ?? ''));
+		if ($iblockId <= 0)
+		{
+			return $labelsText;
+		}
+		$labels = implode('|', array_map(fn ($l) => preg_quote($l, '/'), array_keys(self::REF_LABELS)));
+
+		return preg_replace_callback('/^(' . $labels . ')=([^\r\n]*)$/mu', function ($m) use ($iblockId) {
+			$raw = trim($m[2]);
+			if ($raw === '')
+			{
+				return $m[0];
+			}
 			try
 			{
-				$iblockId = (int)preg_replace('/\D+/', '', (string)($documentType[2] ?? ''));
-				if ($iblockId <= 0 || !\Bitrix\Main\Loader::includeModule('iblock'))
-				{
-					return $m[0];
-				}
-				$prop = \CIBlockProperty::GetList([], ['IBLOCK_ID' => $iblockId, 'CODE' => 'PROEKT'])->Fetch();
-				if (!$prop || ($prop['USER_TYPE'] ?? '') !== \Luggar\DocGen\Property\HlReference::USER_TYPE)
-				{
-					return $m[0];
-				}
-				$prop['USER_TYPE_SETTINGS'] = is_array($prop['USER_TYPE_SETTINGS'] ?? null)
-					? $prop['USER_TYPE_SETTINGS']
-					: (array)@unserialize((string)($prop['USER_TYPE_SETTINGS'] ?? ''), ['allowed_classes' => false]);
-				$names = \Luggar\DocGen\Property\HlReference::getNames($prop, [$m[2]]);
+				$values = array_values(array_filter(array_map('trim', preg_split('/\s*,\s*/u', $raw) ?: []), 'strlen'));
+				$names = self::refNames($iblockId, self::REF_LABELS[$m[1]], $values);
 
-				return $m[1] . ($names[0] ?? $m[2]);
+				return $names ? $m[1] . '=' . implode(', ', $names) : $m[0];
 			}
 			catch (\Throwable $e)
 			{
 				return $m[0];
 			}
 		}, $labelsText) ?? $labelsText;
+	}
+
+	/** @param string[] $values @return string[] */
+	private static function refNames(int $iblockId, string $code, array $values): array
+	{
+		if (!$values || !\Bitrix\Main\Loader::includeModule('iblock'))
+		{
+			return [];
+		}
+		$prop = \CIBlockProperty::GetList([], ['IBLOCK_ID' => $iblockId, 'CODE' => $code])->Fetch();
+		if (!$prop)
+		{
+			return [];
+		}
+		$settings = is_array($prop['USER_TYPE_SETTINGS'] ?? null)
+			? $prop['USER_TYPE_SETTINGS']
+			: (array)@unserialize((string)($prop['USER_TYPE_SETTINGS'] ?? ''), ['allowed_classes' => false]);
+		$prop['USER_TYPE_SETTINGS'] = $settings;
+		$type = (string)($prop['USER_TYPE'] ?? '');
+
+		if ($type === \Luggar\DocGen\Property\HlReference::USER_TYPE)
+		{
+			return \Luggar\DocGen\Property\HlReference::getNames($prop, $values);
+		}
+		if ($type === 'directory' && !empty($settings['TABLE_NAME']) && \Bitrix\Main\Loader::includeModule('highloadblock'))
+		{
+			$hl = \Bitrix\Highloadblock\HighloadBlockTable::getList(['filter' => ['=TABLE_NAME' => $settings['TABLE_NAME']]])->fetch();
+			if (!$hl)
+			{
+				return [];
+			}
+			$class = \Bitrix\Highloadblock\HighloadBlockTable::compileEntity($hl)->getDataClass();
+			$map = [];
+			foreach ($class::getList(['select' => ['UF_XML_ID', 'UF_NAME'], 'filter' => ['@UF_XML_ID' => $values]])->fetchAll() as $row)
+			{
+				$map[(string)$row['UF_XML_ID']] = (string)$row['UF_NAME'];
+			}
+
+			return array_map(fn ($v) => $map[$v] ?? $v, $values);
+		}
+
+		return [];
 	}
 
 	/** @return int[] */
@@ -252,6 +313,7 @@ class CBPLuggarSzNword extends CBPActivity
 			'disk_folder_id' => 'DiskFolderId',
 			'file_name_text' => 'FileNameText',
 			'no_sheet' => 'NoSheet',
+			'output_format' => 'OutputFormat',
 		];
 	}
 

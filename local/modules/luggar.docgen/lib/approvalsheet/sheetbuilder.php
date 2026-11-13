@@ -279,7 +279,7 @@ final class SheetBuilder
 		return $name . '.docx';
 	}
 
-	public static function upload(string $path, string $name, int $folderId, int $userId): int
+	public static function upload(string $path, string $name, int $folderId, int $userId, string $mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'): int
 	{
 		$folder = \Bitrix\Disk\Folder::loadById($folderId);
 		if (!$folder)
@@ -291,7 +291,7 @@ final class SheetBuilder
 			[
 				'name' => $name,
 				'tmp_name' => $path,
-				'type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+				'type' => $mime,
 				'size' => filesize($path),
 			],
 			['CREATED_BY' => $userId > 0 ? $userId : 1],

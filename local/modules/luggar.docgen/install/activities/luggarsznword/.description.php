@@ -14,7 +14,10 @@ $arActivityDescription = [
 		'ID' => 'document',
 	],
 	'RETURN' => [
-		'ObjectId' => ['NAME' => 'ID файла на Диске', 'TYPE' => 'int'],
+		'ObjectId' => ['NAME' => 'ID файла на Диске (PDF, если сформирован, иначе Word)', 'TYPE' => 'int'],
+		'PdfObjectId' => ['NAME' => 'ID PDF на Диске', 'TYPE' => 'int'],
+		'DocxObjectId' => ['NAME' => 'ID Word на Диске', 'TYPE' => 'int'],
+		'Warning' => ['NAME' => 'Предупреждение (например, PDF не сформирован)', 'TYPE' => 'text'],
 		'FileName' => ['NAME' => 'Имя файла', 'TYPE' => 'string'],
 		'RowsCount' => ['NAME' => 'Позиций в таблице', 'TYPE' => 'int'],
 		'Unknown' => ['NAME' => 'Метки шаблона без значения', 'TYPE' => 'string'],

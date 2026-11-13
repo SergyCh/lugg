@@ -23,7 +23,7 @@ final class SzBuilder
 	 */
 	public static function build(array $in): array
 	{
-		$result = ['ObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => ''];
+		$result = ['ObjectId' => 0, 'PdfObjectId' => 0, 'DocxObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => '', 'Warning' => ''];
 		$tmp = '';
 
 		try
@@ -49,8 +49,45 @@ final class SzBuilder
 			$fill = TemplateFiller::fill($template, $tmp, $data['labels'], $data['tables']);
 
 			$name = SheetBuilder::fileName((string)($in['file_name'] ?? '') ?: 'Служебная записка', '');
-			$result['ObjectId'] = SheetBuilder::upload($tmp, $name, $folderId, (int)($in['created_by'] ?? 0));
-			$result['FileName'] = $name;
+			$userId = (int)($in['created_by'] ?? 0);
+			$format = in_array($in['format'] ?? 'docx', ['docx', 'pdf', 'both'], true) ? $in['format'] : 'docx';
+
+			$pdfId = 0;
+			if ($format !== 'docx')
+			{
+				$pdf = '';
+				try
+				{
+					$pdf = PdfConverter::convert($tmp);
+					$pdfName = preg_replace('/\.docx$/u', '', $name) . '.pdf';
+					$pdfId = SheetBuilder::upload($pdf, $pdfName, $folderId, $userId, 'application/pdf');
+					$result['PdfObjectId'] = $pdfId;
+					$result['ObjectId'] = $pdfId;
+					$result['FileName'] = $pdfName;
+				}
+				catch (\Throwable $e)
+				{
+					// PDF не получился: сохраняем Word, чтобы процесс не остановился
+					$result['Warning'] = 'PDF не сформирован, сохранён Word: ' . $e->getMessage();
+				}
+				finally
+				{
+					if ($pdf !== '')
+					{
+						PdfConverter::cleanup($pdf);
+					}
+				}
+			}
+			if ($format !== 'pdf' || $pdfId === 0)
+			{
+				$docxId = SheetBuilder::upload($tmp, $name, $folderId, $userId);
+				$result['DocxObjectId'] = $docxId;
+				if ($pdfId === 0)
+				{
+					$result['ObjectId'] = $docxId;
+					$result['FileName'] = $name;
+				}
+			}
 			$result['RowsCount'] = count($data['tables'][0]['rows']);
 			$result['Unknown'] = implode(', ', $fill['unknown']);
 		}
