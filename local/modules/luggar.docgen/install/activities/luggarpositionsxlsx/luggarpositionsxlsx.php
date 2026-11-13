@@ -15,6 +15,8 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 
 		$this->arProperties = [
 			'File' => '',
+			'AltFile' => '',      // файл из задания «исправить файл»: если указан, читается он, а не File
+			'FileField' => '',     // поле документа с файлом, в которое записать исправленный файл (необязательно)
 			'Count' => 0,
 			'MissingSum' => 0,
 			'Total' => 0,
@@ -52,7 +54,15 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 				throw new \RuntimeException('Модуль luggar.docgen не установлен или не подключается');
 			}
 
-			$path = \Luggar\DocGen\Positions\FileResolver::path($this->File);
+			$alt = $this->AltFile;
+			$alt = is_array($alt) ? reset($alt) : $alt;
+			$useAlt = trim((string)$alt) !== '';
+			$path = \Luggar\DocGen\Positions\FileResolver::path($useAlt ? $alt : $this->File);
+			if ($useAlt)
+			{
+				$this->WriteToTrackingService('Позиции читаются из исправленного файла, загруженного в задании: ' . $alt);
+				$this->storeToDocument((string)$alt);
+			}
 			$parsed = \Luggar\DocGen\Positions\PositionsParser::parseFile($path);
 
 			$this->Count = (int)$parsed['count'];
@@ -96,6 +106,32 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 		return CBPActivityExecutionStatus::Closed;
 	}
 
+	/** Положить исправленный файл в поле документа, чтобы он был виден в карточке (не критично, ошибки не выбрасываются). */
+	private function storeToDocument(string $value): void
+	{
+		$field = trim((string)$this->FileField);
+		$id = (int)ltrim(trim($value), 'nN');
+		if ($field === '' || $id <= 0)
+		{
+			return;
+		}
+		try
+		{
+			$fileArray = \CFile::MakeFileArray($id);
+			if (!is_array($fileArray) || empty($fileArray['tmp_name']))
+			{
+				return;
+			}
+			$documentService = $this->workflow->GetService('DocumentService');
+			$documentService->UpdateDocument($this->GetDocumentId(), [$field => [$fileArray]]);
+			$this->WriteToTrackingService('Исправленный файл записан в поле документа ' . $field);
+		}
+		catch (\Throwable $e)
+		{
+			$this->WriteToTrackingService('Исправленный файл не записан в поле документа: ' . $e->getMessage());
+		}
+	}
+
 	public static function ValidateProperties($arTestProperties = [], ?CBPWorkflowTemplateUser $user = null)
 	{
 		$errors = [];
@@ -120,7 +156,11 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 		if (!is_array($arCurrentValues))
 		{
 			$arCurrentActivity = &CBPWorkflowTemplateLoader::FindActivityByName($arWorkflowTemplate, $activityName);
-			$arCurrentValues = ['file' => $arCurrentActivity['Properties']['File'] ?? ''];
+			$arCurrentValues = [
+				'file' => $arCurrentActivity['Properties']['File'] ?? '',
+				'alt_file' => $arCurrentActivity['Properties']['AltFile'] ?? '',
+				'file_field' => $arCurrentActivity['Properties']['FileField'] ?? '',
+			];
 		}
 
 		return $runtime->ExecuteResourceFile(__FILE__, 'properties_dialog.php', [
@@ -138,7 +178,11 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 		$arCurrentValues,
 		&$arErrors
 	) {
-		$properties = ['File' => $arCurrentValues['file'] ?? ''];
+		$properties = [
+			'File' => $arCurrentValues['file'] ?? '',
+			'AltFile' => $arCurrentValues['alt_file'] ?? '',
+			'FileField' => $arCurrentValues['file_field'] ?? '',
+		];
 		$arErrors = self::ValidateProperties($properties, new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser));
 		if (count($arErrors) > 0)
 		{

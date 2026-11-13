@@ -46,6 +46,15 @@ $fieldSelect = function (string $name, array $fields, $current, string $mode = '
 	<td width="60%"><?= $fieldSelect('log_field', $arDocumentFields, $arCurrentValues['log_field'] ?? '') ?></td>
 </tr>
 <tr>
+	<td align="right" width="40%">Поле с дополнительными согласующими:</td>
+	<td width="60%"><?= $fieldSelect('extra_approvers_field', $arDocumentFields, $arCurrentValues['extra_approvers_field'] ?? '', 'users') ?>
+		<small>Необязательно. Выводятся в листе после инициатора, до основных согласующих.</small></td>
+</tr>
+<tr>
+	<td align="right" width="40%">Журнал решений дополнительных согласующих:</td>
+	<td width="60%"><?= $fieldSelect('extra_log_field', $arDocumentFields, $arCurrentValues['extra_log_field'] ?? '') ?></td>
+</tr>
+<tr>
 	<td align="right" width="40%">Поле с инициатором:</td>
 	<td width="60%"><?= $fieldSelect('initiator_field', $arDocumentFields, $arCurrentValues['initiator_field'] ?? '', 'initiator') ?></td>
 </tr>
@@ -53,7 +62,14 @@ $fieldSelect = function (string $name, array $fields, $current, string $mode = '
 	<td align="right" width="40%" valign="top">Роли согласующих:</td>
 	<td width="60%">
 		<?= CBPDocument::ShowParameterField('text', 'roles_text', $arCurrentValues['roles_text'] ?? '', ['rows' => 4, 'cols' => 40]) ?>
-		<small>По одной роли на строку, в порядке согласующих (например, «Руководитель инициатора»). В листе выводится «Роль: должность»; если роль уже есть в должности, повтора нет. Инициатор подписывается «Инициатор».</small>
+		<small>По одной роли на строку, в порядке согласующих (например, «Руководитель инициатора»). В листе выводится «Роль: должность»; если роль уже есть в должности, повтора нет.</small>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%" valign="top">Всегда в конце листа:</td>
+	<td width="60%">
+		<?= CBPDocument::ShowParameterField('text', 'tail_users', $arCurrentValues['tail_users'] ?? '', ['rows' => 2, 'cols' => 40]) ?>
+		<small>Пользователи (по одному в строке, например {=GlobalVar:...}), которые стоят в конце листа согласования в заданном порядке, независимо от порядка в поле.</small>
 	</td>
 </tr>
 <tr>
@@ -93,5 +109,15 @@ $fieldSelect = function (string $name, array $fields, $current, string $mode = '
 	<td width="60%">
 		<?= CBPDocument::ShowParameterField('string', 'template_path', $arCurrentValues['template_path'] ?? '', ['size' => 50]) ?>
 		<small>Пусто: templates/sz_niokr.docx в каталоге модуля luggar.docgen.</small>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%">Без листа согласования:</td>
+	<td width="60%">
+		<?php $noSheet = ($arCurrentValues['no_sheet'] ?? 'N') === 'Y'; ?>
+		<select name="no_sheet">
+			<option value="N"<?= !$noSheet ? ' selected' : '' ?>>Нет, с листом согласования (итоговый документ)</option>
+			<option value="Y"<?= $noSheet ? ' selected' : '' ?>>Да (документ на согласование)</option>
+		</select>
 	</td>
 </tr>

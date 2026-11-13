@@ -98,7 +98,7 @@ final class SzBuilder
 		if ($iniId > 0)
 		{
 			$rows[] = ['cells' => [
-				'Должность' => self::withRole('Инициатор', $sheet['scalars']['initiator_position']),
+				'Должность' => self::withRole('', $sheet['scalars']['initiator_position']),
 				'ФИО' => self::shortName($sheet['scalars']['initiator']),
 				'Статус' => 'Согласовано ' . $sheet['scalars']['doc_date'],
 			]];
@@ -136,7 +136,9 @@ final class SzBuilder
 			'labels' => $labels,
 			'tables' => [
 				['anchor' => '№', 'rows' => PositionsTable::wordRows($items)],
-				['anchor' => 'Должность', 'rows' => $rows],
+				!empty($in['no_sheet'])
+					? ['anchor' => 'Должность', 'rows' => [], 'remove' => true, 'heading' => 'Лист согласования']
+					: ['anchor' => 'Должность', 'rows' => $rows],
 			],
 		];
 	}

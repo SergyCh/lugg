@@ -90,7 +90,13 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		$this->Subscribe($this);
 		$this->isInEventActivityMode = false;
 
-		if (!$this->finished && empty($this->tasks))
+		if (!$this->finished && empty($this->tasks) && !empty($this->results))
+		{
+			// все из состава уже согласовали в прошлом круге (до доработки): повторно не спрашиваем
+			$this->writeToTrackingService('Все из состава уже согласовали ранее');
+			$this->complete(true);
+		}
+		elseif (!$this->finished && empty($this->tasks))
 		{
 			// никого нет в составе — считаем согласованным, чтобы процесс не завис
 			// не согласовываем «молча»: без согласующих документ не может считаться согласованным

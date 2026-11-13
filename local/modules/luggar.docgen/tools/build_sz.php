@@ -113,16 +113,16 @@ function branchGuard(): array
 	global $HIST, $NOW;
 
 	return ifElse('Согласующие определены?', [
-		branchField('Нет — состав пуст', 'PROPERTY_SOGLASUYUSHCHIE', 'empty', [
+		branchField('Нет — состав пуст', 'PROPERTY_OSNOVNYE_SOGLASUYUSHCHIE', 'empty', [
 			setField('Ошибка: нет согласующих', [
 				'PROPERTY_STATUS' => 'Ошибка: не определены согласующие',
-				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — ОШИБКА: не удалось определить согласующих (руководитель инициатора, финансовый директор, генеральный директор). Укажите их вручную в поле «Согласующие» и запустите процесс заново.',
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — ОШИБКА: не удалось определить согласующих (руководитель инициатора, финансовый директор, генеральный директор). Проверьте группу руководителей и глобальные переменные финансового и генерального директора.',
 			]),
 			terminate('ОШИБКА: не определены согласующие'),
 		]),
 		branchElse('Да — записать состав в историю', [
 			setField('Состав согласующих в историю', [
-				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — состав согласующих: {=Document:PROPERTY_SOGLASUYUSHCHIE > user,friendly}',
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — состав согласующих: {=Document:PROPERTY_OSNOVNYE_SOGLASUYUSHCHIE > user,friendly}',
 			]),
 		]),
 	]);
@@ -195,14 +195,13 @@ $boss = act('LuggarFindManager', 'Найти руководителя иници
 	'MaxLevels' => 10,
 ], [], $bossName);
 
-$setApproversStep = ifElse('Состав согласующих задан?', [
-	branchField('Нет — определить автоматически', 'PROPERTY_SOGLASUYUSHCHIE', 'empty', [
+$setApproversStep = seq('Основные согласующие: руководитель → ФД → ГД', [
 		$boss,
 		ifElse('Руководитель из группы найден?', [
 			branchMixed('Нет — резервный пользователь', $bossName, 'Found', '!=', 'Y', [
 				setField('Состав: резерв → ФД → ГД', [
 					'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — руководитель из группы не найден (' . '{=' . $bossName . ':ErrorText}' . ' {=' . $bossName . ':Path}), подставлен резервный пользователь',
-					'PROPERTY_SOGLASUYUSHCHIE' => [
+					'PROPERTY_OSNOVNYE_SOGLASUYUSHCHIE' => [
 						$cfg['reserve'],
 						'{=GlobalVar:' . $cfg['fd'] . '}',
 						'{=GlobalVar:' . $cfg['gd'] . '}',
@@ -212,7 +211,7 @@ $setApproversStep = ifElse('Состав согласующих задан?', [
 			branchElse('Да', [
 				setField('Состав: руководитель → ФД → ГД', [
 					'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — руководитель инициатора найден (уровень {=' . $bossName . ':Level}): {=' . $bossName . ':ManagerId > user,friendly}',
-					'PROPERTY_SOGLASUYUSHCHIE' => [
+					'PROPERTY_OSNOVNYE_SOGLASUYUSHCHIE' => [
 						'{=' . $bossName . ':ManagerId}',
 						'{=GlobalVar:' . $cfg['fd'] . '}',
 						'{=GlobalVar:' . $cfg['gd'] . '}',
@@ -220,13 +219,58 @@ $setApproversStep = ifElse('Состав согласующих задан?', [
 				]),
 			]),
 		]),
-	]),
-	branchElse('Да — оставить как есть'),
 ]);
 
 $setApprovers = seq('Состав согласующих', [
 	$setApproversStep,
 	branchGuard(),
+]);
+
+$labels = implode("\n", [
+	'ГД_ФИО={=GlobalVar:' . $cfg['gd'] . '}' . ($cfg['gdcase'] !== 'им' ? ':' . $cfg['gdcase'] : ''),
+	'Номер={=Document:PROPERTY_NOMER}',
+	'Текст={=Document:PROPERTY_TEKST}',
+	'МВЗ={=Document:PROPERTY_MVZ}',
+	'Проект={=Document:PROPERTY_PROEKT}',
+	'Направление_расходов={=Document:PROPERTY_NAPRAVLENIE_RASHODOV}',
+	'Срок_поставки={=Document:PROPERTY_SROK_POSTAVKI}',
+]);
+
+// документ на согласование: Word без листа согласования, формируется до выдачи заданий
+$draftName = null;
+$draft = act('LuggarSzNword', 'Документ на согласование (Word без листа согласования)', [
+	'TemplatePath' => $cfg['template'],
+	'LabelsText' => $labels,
+	'ItemsJson' => '{=Document:PROPERTY_POZICII_JSON}',
+	'ApproversField' => 'PROPERTY_OSNOVNYE_SOGLASUYUSHCHIE',
+	'LogField' => 'PROPERTY_ZHURNAL',
+	'ExtraApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
+	'ExtraLogField' => 'PROPERTY_DOP_ZHURNAL',
+	'InitiatorField' => '',
+	'RolesText' => '',
+	'DocDate' => '{=Variable:SubmitDate}',
+	'DiskFolderId' => $cfg['folder'],
+	'FileNameText' => 'Служебная записка {=Document:PROPERTY_NOMER} (на согласование)',
+	'NoSheet' => 'Y',
+], [], $draftName);
+$draftDetailName = null;
+$draftDetail = act('DiskDetailActivity', 'Документ на согласование: информация', ['SourceId' => '{=' . $draftName . ':ObjectId}'], [], $draftDetailName);
+$draftStep = seq('Документ на согласование', [
+	$draft,
+	ifElse('Документ на согласование создан?', [
+		branchMixed('Да', $draftName, 'ObjectId', '>', '0', [
+			setField('Документ на согласование: записать', [
+				'PROPERTY_DOKUMENT_NA_SOGLASOVANIE' => ['{=' . $draftName . ':ObjectId}'],
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — сформирован документ на согласование (без листа согласования)',
+			]),
+			$draftDetail,
+		]),
+		branchElse('Нет — не удалось сформировать', [
+			setField('Документ на согласование: ошибка', [
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — ВНИМАНИЕ: документ на согласование не сформирован: {=' . $draftName . ':ErrorText}',
+			]),
+		]),
+	]),
 ]);
 
 // 3. согласование
@@ -326,9 +370,9 @@ $approvalOnRework = seq('Отправлено на доработку', [
 ]);
 
 $approval = act('DynamicApproveActivity', 'Согласование (динамический состав)', [
-	'ApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
+	'ApproversField' => 'PROPERTY_OSNOVNYE_SOGLASUYUSHCHIE',
 	'Name' => 'Согласуйте служебную записку {=Document:PROPERTY_NOMER}: {=Document:NAME}',
-	'Description' => "[b]Согласование {=Document:PROPERTY_NOMER}[/b]\n[b]{=Document:NAME}[/b]\nИнициатор: {=Document:CREATED_BY > user,friendly}\nМВЗ: {=Document:PROPERTY_MVZ}; направление расходов: {=Document:PROPERTY_NAPRAVLENIE_RASHODOV}\nПозиций: {=Document:PROPERTY_POZICII_KOL}, итого: {=Document:PROPERTY_POZICII_ITOGO}, без суммы: {=Document:PROPERTY_POZICII_BEZ_SUMMY}\n\n{=Document:PROPERTY_TEKST}\n\n[b]Позиции:[/b]\n{=' . $posName . ':Bb}\n\nОткройте запись, если нужен файл или вложения. Отказ без комментария невозможен.",
+	'Description' => "[b]Согласование {=Document:PROPERTY_NOMER}[/b]\n[b]{=Document:NAME}[/b]\nИнициатор: {=Document:CREATED_BY > user,friendly}\nМВЗ: {=Document:PROPERTY_MVZ}; направление расходов: {=Document:PROPERTY_NAPRAVLENIE_RASHODOV}\nПозиций: {=Document:PROPERTY_POZICII_KOL}, итого: {=Document:PROPERTY_POZICII_ITOGO}, без суммы: {=Document:PROPERTY_POZICII_BEZ_SUMMY}\n\n{=Document:PROPERTY_TEKST}\n\n[b]Позиции:[/b]\n{=' . $posName . ':Bb}\n\n[b]Документ на согласование:[/b] {=' . $draftDetailName . ':Name} [url={=' . $draftDetailName . ':DownloadUrl}]Скачать[/url]\n\nОткройте запись, если нужен файл или вложения. Отказ без комментария невозможен.",
 	'TaskButton1Message' => 'Согласовать',
 	'TaskButton2Message' => 'Отправить на доработку',
 	'CommentLabelMessage' => 'Комментарий',
@@ -337,7 +381,7 @@ $approval = act('DynamicApproveActivity', 'Согласование (динам�
 	'Sequential' => 'Y',
 	'TailUsers' => '{=GlobalVar:' . $cfg['fd'] . "}\n{=GlobalVar:" . $cfg['gd'] . '}', // финдир, затем гендир всегда в конце очереди
 	'ReminderDays' => '3',
-	'DelegationType' => '1',
+	'DelegationType' => '0',
 	'PendingField' => 'PROPERTY_OZHIDAET',
 	'DoneField' => 'PROPERTY_SOGLASOVALI',
 	'HistoryField' => 'PROPERTY_ISTORIYA',
@@ -389,7 +433,7 @@ $approvalDopOnRework = seq('Дополнительные согласующие:
 ]);
 
 $approvalDop = act('DynamicApproveActivity', 'Согласование дополнительными согласующими (параллельно)', [
-	'ApproversField' => 'PROPERTY_DOP_SOGLASUYUSHCHIE',
+	'ApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
 	'Name' => 'Согласуйте служебную записку {=Document:PROPERTY_NOMER}: {=Document:NAME}',
 	'Description' => $approval['Properties']['Description'],
 	'TaskButton1Message' => 'Согласовать',
@@ -399,7 +443,7 @@ $approvalDop = act('DynamicApproveActivity', 'Согласование допо�
 	'CommentRequired' => 'YR',
 	'Sequential' => 'N',
 	'ReminderDays' => '3',
-	'DelegationType' => '1',
+	'DelegationType' => '0',
 	'PendingField' => 'PROPERTY_DOP_OZHIDAET',
 	'DoneField' => 'PROPERTY_DOP_SOGLASOVALI',
 	'HistoryField' => 'PROPERTY_ISTORIYA',
@@ -413,10 +457,10 @@ $approvalDop = act('DynamicApproveActivity', 'Согласование допо�
 $approvalStage = seq('Согласование: доп. согласующие, затем руководитель → ФД → ГД', [
 	setVar('Доп. этап по умолчанию пройден', ['DopOk' => 'Y']),
 	ifElse('Есть дополнительные согласующие?', [
-		branchField('Да', 'PROPERTY_DOP_SOGLASUYUSHCHIE', '!empty', [
+		branchField('Да', 'PROPERTY_SOGLASUYUSHCHIE', '!empty', [
 			setVar('Доп. этап не пройден', ['DopOk' => 'N']),
 			setField('Доп. согласующие: старт', [
-				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — дополнительные согласующие (параллельно): {=Document:PROPERTY_DOP_SOGLASUYUSHCHIE > user,friendly}',
+				'PROPERTY_ISTORIYA' => $HIST . "\n" . $NOW . ' — дополнительные согласующие (параллельно): {=Document:PROPERTY_SOGLASUYUSHCHIE > user,friendly}',
 			]),
 			$approvalDop,
 		]),
@@ -505,7 +549,7 @@ $fixRequest = function (string $title, string $name, string $description, string
 $positionsError = fn () => $fixRequest(
 	'Исправить файл позиций',
 	'Файл позиций не принят',
-	"[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nПроблемы файла:\n{=" . $posName . ":ErrorText}\n\nЗагрузите исправленный файл в поле ниже (или замените его в записи) и нажмите «Отправить повторно». Пока в файле есть замечания или позиции без суммы, на согласование он не уйдёт.",
+	"[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nПроблемы файла:\n{=" . $posName . ":ErrorText}\n\nЗагрузите исправленный файл в поле ниже (или замените его в записи) и нажмите «Отправить повторно». Пока в файле есть замечания или позиции без суммы, на согласование он не уйдёт.\n\n[url={=Constant:XlsxTemplateUrl}]Скачать шаблон файла позиций (xlsx)[/url]",
 	'Исправление файла позиций',
 	true
 );
@@ -513,7 +557,7 @@ $positionsError = fn () => $fixRequest(
 $fieldsError = fn () => $fixRequest(
 	'Заполнить обязательные поля',
 	'Не заполнены обязательные поля',
-	"[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nДля отправки на согласование заполните в записи: {=Variable:Missing}\nЗатем нажмите «Отправить повторно».",
+	"[B]{=Document:PROPERTY_NOMER}[/B] {=Document:NAME}\nДля отправки на согласование заполните в записи: {=Variable:Missing}\nЗатем нажмите «Отправить повторно».\n\n[url={=Constant:XlsxTemplateUrl}]Скачать шаблон файла позиций (xlsx)[/url]",
 	'Заполнение обязательных полей'
 );
 
@@ -546,6 +590,8 @@ $loopBody = [
 				branchMixed('Нет замечаний', $posName, 'ErrorText', 'empty', '', [
 					$savePositions,
 					$setApprovers,
+					setVar('Дата отправки на согласование', ['SubmitDate' => '{=System:NowLocal}']),
+					$draftStep,
 					$approvalStage,
 				]),
 				branchElse('Есть замечания (нет названия, количества или суммы)', [
@@ -577,25 +623,18 @@ $loop = act('WhileActivity', 'Согласование (пока не завер
 // ---------------------------------------------------------------- итог: Word
 
 $wordName = null;
-$labels = implode("\n", [
-	'ГД_ФИО={=GlobalVar:' . $cfg['gd'] . '}' . ($cfg['gdcase'] !== 'им' ? ':' . $cfg['gdcase'] : ''),
-	'Текст={=Document:PROPERTY_TEKST}',
-	'МВЗ={=Document:PROPERTY_MVZ}',
-	'Проект={=Document:PROPERTY_PROEKT}',
-	'Направление_расходов={=Document:PROPERTY_NAPRAVLENIE_RASHODOV}',
-	'Срок_поставки={=Document:PROPERTY_SROK_POSTAVKI}',
-]);
 $word = act('LuggarSzNword', 'Сформировать служебную записку (Word)', [
 	'TemplatePath' => $cfg['template'],
 	'LabelsText' => $labels,
 	'ItemsJson' => '{=Document:PROPERTY_POZICII_JSON}',
-	'ApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
+	'ApproversField' => 'PROPERTY_OSNOVNYE_SOGLASUYUSHCHIE',
 	'LogField' => 'PROPERTY_ZHURNAL',
-	'ExtraApproversField' => 'PROPERTY_DOP_SOGLASUYUSHCHIE',
+	'ExtraApproversField' => 'PROPERTY_SOGLASUYUSHCHIE',
 	'ExtraLogField' => 'PROPERTY_DOP_ZHURNAL',
 	'InitiatorField' => '',
-	'RolesText' => "Руководитель инициатора\nФинансовый директор\nГенеральный директор",
-	'DocDate' => '{=Document:DATE_CREATE}',
+	'RolesText' => '',
+	'TailUsers' => '{=GlobalVar:' . $cfg['fd'] . "}\n{=GlobalVar:" . $cfg['gd'] . '}',
+	'DocDate' => '{=Variable:SubmitDate}',
 	'DiskFolderId' => $cfg['folder'],
 	'FileNameText' => 'Служебная записка {=Document:PROPERTY_NOMER}',
 ], [], $wordName);
@@ -665,6 +704,7 @@ $variables = [
 	'Iter' => $var('Счётчик итераций', ''),
 	'Missing' => $var('Незаполненные поля', ''),
 	'DopOk' => $var('Доп. этап пройден', 'Y'),
+	'SubmitDate' => $var('Дата отправки на согласование', ''),
 	'NewFile' => ['Name' => 'Исправленный файл позиций (xlsx)', 'Description' => '', 'Type' => 'file', 'Required' => '0', 'Multiple' => '0', 'Options' => '', 'Default' => ''],
 	'InitComment' => $var('Комментарий инициатора'),
 ];
@@ -688,10 +728,11 @@ $fields = [
 	'PROPERTY_POZICII_BEZ_SUMMY' => $f('Позиций без суммы', 'int'),
 	'PROPERTY_TABLICA_POZICIY' => $f('Таблица позиций', 'text'),
 	'PROPERTY_PRICHINA_OTKAZA' => $f('Причина отказа (последняя)', 'string'),
+	'PROPERTY_DOKUMENT_NA_SOGLASOVANIE' => $f('Документ на согласование', 'S:DiskFile', ['Multiple' => true]),
 	'PROPERTY_ITOGOVY_DOKUMENT' => $f('Итоговый документ', 'S:DiskFile', ['Multiple' => true]),
-	'PROPERTY_SOGLASUYUSHCHIE' => $f('Согласующие', 'user', ['Multiple' => true]),
+	'PROPERTY_SOGLASUYUSHCHIE' => $f('Дополнительные согласующие (до руководителя)', 'user', ['Multiple' => true]),
+	'PROPERTY_OSNOVNYE_SOGLASUYUSHCHIE' => $f('Основные согласующие (руководитель, ФД, ГД — автоматически)', 'user', ['Multiple' => true]),
 	'PROPERTY_STATUS' => $f('Статус', 'string'),
-	'PROPERTY_DOP_SOGLASUYUSHCHIE' => $f('Дополнительные согласующие (до руководителя)', 'user', ['Multiple' => true]),
 	'PROPERTY_DOP_OZHIDAET' => $f('Доп. согласующие: ожидает', 'user', ['Multiple' => true]),
 	'PROPERTY_DOP_SOGLASOVALI' => $f('Доп. согласующие: согласовали', 'user', ['Multiple' => true]),
 	'PROPERTY_DOP_ZHURNAL' => $f('Доп. согласующие: журнал (служебное, JSON)', 'text'),
@@ -711,7 +752,14 @@ $bpt = [
 	'TEMPLATE' => [$root],
 	'PARAMETERS' => [],
 	'VARIABLES' => $variables,
-	'CONSTANTS' => [],
+	'CONSTANTS' => [
+		'XlsxTemplateUrl' => [
+			'Name' => 'Ссылка на шаблон Excel (позиции)',
+			'Description' => 'Ссылка на файл-шаблон позиций; выводится в заданиях исправления',
+			'Type' => 'string', 'Required' => '0', 'Multiple' => '0', 'Options' => null,
+			'Default' => (getenv('XLSX_URL') ?: '/'),
+		],
+	],
 	'DOCUMENT_FIELDS' => $fields,
 ];
 

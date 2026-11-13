@@ -22,11 +22,15 @@ class CBPLuggarSzNword extends CBPActivity
 			'ItemsJson' => '',
 			'ApproversField' => '',
 			'LogField' => '',
+			'ExtraApproversField' => '', // дополнительные согласующие (до руководителя), необязательно
+			'ExtraLogField' => '',
 			'InitiatorField' => '',
 			'RolesText' => '',
+			'TailUsers' => '',    // пользователи, которые в листе согласования идут в конце в заданном порядке (ФД, ГД)
 			'DocDate' => '',
 			'DiskFolderId' => '',
 			'FileNameText' => '',
+			'NoSheet' => 'N',     // Y: без листа согласования (черновик на согласование)
 			'ObjectId' => 0,
 			'FileName' => '',
 			'RowsCount' => 0,
@@ -63,6 +67,8 @@ class CBPLuggarSzNword extends CBPActivity
 			$codes = array_values(array_filter([
 				(string)$this->ApproversField,
 				(string)$this->LogField,
+				(string)$this->ExtraApproversField,
+				(string)$this->ExtraLogField,
 				(string)$this->InitiatorField,
 				'CREATED_BY',
 			]));
@@ -92,12 +98,15 @@ class CBPLuggarSzNword extends CBPActivity
 				'items' => $items,
 				'total' => $total,
 				'log_json' => $this->scalar($document, (string)$this->LogField),
-				'approvers' => $this->users($document, (string)$this->ApproversField, $documentId),
+				'approvers' => $this->applyTail($this->users($document, (string)$this->ApproversField, $documentId)),
+				'extra_log_json' => $this->scalar($document, (string)$this->ExtraLogField),
+				'extra_approvers' => $this->users($document, (string)$this->ExtraApproversField, $documentId),
 				'roles' => (string)$this->RolesText,
 				'initiator_id' => $initiatorId,
 				'doc_date' => (string)$this->DocDate,
 				'folder_id' => $folderId,
 				'file_name' => (string)$this->FileNameText,
+				'no_sheet' => $this->NoSheet === 'Y',
 				'created_by' => $initiatorId,
 			]);
 		}
@@ -159,6 +168,20 @@ class CBPLuggarSzNword extends CBPActivity
 	}
 
 	/** @return int[] */
+	/** Порядок строк листа не зависит от порядка значений в поле: пользователи из TailUsers идут в конце в заданном порядке. @param int[] $users @return int[] */
+	private function applyTail(array $users): array
+	{
+		$raw = $this->isPropertyExists('TailUsers') ? $this->TailUsers : '';
+		$raw = is_array($raw) ? implode(' ', array_map('strval', $raw)) : (string)$raw;
+		if (trim($raw) === '' || !preg_match_all('/(?:user_)?(\d+)/', $raw, $m))
+		{
+			return $users;
+		}
+		$tail = array_values(array_intersect(array_unique(array_map('intval', $m[1])), $users));
+
+		return $tail ? array_values(array_merge(array_diff($users, $tail), $tail)) : $users;
+	}
+
 	private function users(array $document, string $field, $documentId): array
 	{
 		if ($field === '')
@@ -220,11 +243,15 @@ class CBPLuggarSzNword extends CBPActivity
 			'items_json' => 'ItemsJson',
 			'approvers_field' => 'ApproversField',
 			'log_field' => 'LogField',
+			'extra_approvers_field' => 'ExtraApproversField',
+			'extra_log_field' => 'ExtraLogField',
 			'initiator_field' => 'InitiatorField',
 			'roles_text' => 'RolesText',
+			'tail_users' => 'TailUsers',
 			'doc_date' => 'DocDate',
 			'disk_folder_id' => 'DiskFolderId',
 			'file_name_text' => 'FileNameText',
+			'no_sheet' => 'NoSheet',
 		];
 	}
 
