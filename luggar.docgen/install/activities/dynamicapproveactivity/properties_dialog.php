@@ -63,6 +63,30 @@ $fieldSelect = function (string $name, array $fields, $current, bool $onlyUsers 
 	<td width="60%"><?= CBPDocument::ShowParameterField('string', 'task_button2_message', $arCurrentValues['task_button2_message'] ?? '', ['size' => 30]) ?></td>
 </tr>
 <tr>
+	<td align="right" width="40%">Порядок согласования:</td>
+	<td width="60%">
+		<?php $seq = $arCurrentValues['sequential'] ?? 'N'; ?>
+		<select name="sequential">
+			<option value="N"<?= $seq !== 'Y' ? ' selected' : '' ?>>Параллельно (задания всем сразу)</option>
+			<option value="Y"<?= $seq === 'Y' ? ' selected' : '' ?>>Последовательно (по очереди, в порядке поля состава)</option>
+		</select>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%">Всегда в конце очереди:</td>
+	<td width="60%">
+		<?= CBPDocument::ShowParameterField('text', 'tail_users', $arCurrentValues['tail_users'] ?? '', ['rows' => 2, 'cols' => 40]) ?>
+		<small>Пользователи (по одному в строке, например {=GlobalVar:...}), которые идут последними в заданном порядке, если они есть в составе.</small>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%">Напоминание через N рабочих дней:</td>
+	<td width="60%">
+		<?= CBPDocument::ShowParameterField('string', 'reminder_days', $arCurrentValues['reminder_days'] ?? '', ['size' => 5]) ?>
+		<small>0 или пусто: без напоминаний. Отправляется одно напоминание, если задание не выполнено.</small>
+	</td>
+</tr>
+<tr>
 	<td align="right" width="40%">Делегирование задания:</td>
 	<td width="60%">
 		<?php $deleg = (string)($arCurrentValues['delegation_type'] ?? '0'); ?>

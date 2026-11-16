@@ -48,6 +48,9 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'ShowComment' => 'Y',
 			'CommentRequired' => 'N',
 			'SignOnly' => 'N',           // Y: только «Подписать», без кнопки доработки и галочки перезапуска
+			'Sequential' => 'N',         // Y: задания выдаются по очереди в порядке поля, следующему после решения предыдущего
+			'TailUsers' => '',           // «хвост» очереди: эти пользователи (если они в составе) идут в конце в заданном порядке
+			'ReminderDays' => 0,         // >0: одно напоминание согласующему через N рабочих дней после выдачи задания
 			'DelegationType' => 0,
 			'PendingField' => '',        // поле «Ожидает у»
 			'DoneField' => '',           // поле «Согласовали»
@@ -87,11 +90,20 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		$this->Subscribe($this);
 		$this->isInEventActivityMode = false;
 
-		if (!$this->finished && empty($this->tasks))
+		if (!$this->finished && empty($this->tasks) && !empty($this->results))
+		{
+			// все из состава уже согласовали в прошлом круге (до доработки): повторно не спрашиваем
+			$this->writeToTrackingService('Все из состава уже согласовали ранее');
+			$this->complete(true);
+		}
+		elseif (!$this->finished && empty($this->tasks))
 		{
 			// никого нет в составе — считаем согласованным, чтобы процесс не завис
-			$this->writeToTrackingService('Состав согласующих пуст — согласование пропущено');
-			$this->complete(true);
+			// не согласовываем «молча»: без согласующих документ не может считаться согласованным
+			$this->writeToTrackingService('Состав согласующих пуст — согласование невозможно');
+			$this->LastApproverComment = 'Не определены согласующие';
+			$this->refreshFields('ОШИБКА: состав согласующих пуст, согласование не выдано');
+			$this->complete(false);
 		}
 
 		return CBPActivityExecutionStatus::Executing;
@@ -119,6 +131,10 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			{
 				$this->tasks[$userId] = $this->createUserTask($userId);
 				$toAsk[] = $userId;
+				if ($this->isSequential())
+				{
+					break;
+				}
 			}
 		}
 		$this->TotalCount = count($users);
@@ -152,6 +168,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		foreach ($this->tasks as $taskId)
 		{
 			$taskService->DeleteTask($taskId);
+			$this->unremind((int)$taskId);
 		}
 		$this->tasks = [];
 
@@ -240,6 +257,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			['STATUS' => $approve ? CBPTaskStatus::CompleteYes : CBPTaskStatus::CompleteNo]
 		);
 		unset($this->tasks[$userId]);
+		$this->unremind((int)$taskId);
 
 		$this->results[$userId] = $approve;
 		$this->LastApprover = 'user_' . $realUserId;
@@ -255,7 +273,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'u' => $userId,
 			'by' => $realUserId,
 			'd' => $approve ? 'approved' : 'rework',
-			't' => date('d.m.Y H:i'),
+			't' => $this->nowLocal(),
 			'c' => $comment,
 		];
 		$this->writeJournal($journal);
@@ -284,7 +302,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			return;
 		}
 
-		if (empty($this->tasks))
+		if (empty($this->tasks) && !$this->advance())
 		{
 			$this->complete(true);
 		}
@@ -327,6 +345,12 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		{
 			if (!isset($this->tasks[$userId]) && !array_key_exists($userId, $this->results))
 			{
+				if ($this->isSequential())
+				{
+					// последовательный режим: новый встанет в очередь, задание получит в свой черёд
+					$added[] = $userId;
+					continue;
+				}
 				$this->tasks[$userId] = $this->createUserTask($userId);
 				$added[] = $userId;
 			}
@@ -336,6 +360,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			if (!in_array($userId, $new, true))
 			{
 				$taskService->DeleteTask($this->tasks[$userId]);
+				$this->unremind((int)$this->tasks[$userId]);
 				unset($this->tasks[$userId]);
 				$removed[] = $userId;
 			}
@@ -361,10 +386,99 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		$this->writeToTrackingService($line);
 		$this->refreshFields($line);
 
-		if (empty($this->tasks))
+		if (empty($this->tasks) && !$this->advance())
 		{
 			$this->complete(true);
 		}
+	}
+
+	private function isSequential(): bool
+	{
+		return $this->isPropertyExists('Sequential') && $this->Sequential === 'Y';
+	}
+
+	/**
+	 * Последовательный режим: если активных заданий нет, выдаёт задание первому в порядке поля, кто ещё не решил.
+	 * @return bool true, если задание выдано (согласование продолжается)
+	 */
+	private function advance(): bool
+	{
+		if (!$this->isSequential() || !empty($this->tasks))
+		{
+			return false;
+		}
+		foreach ($this->readApprovers() as $userId)
+		{
+			if (!array_key_exists($userId, $this->results))
+			{
+				$this->tasks[$userId] = $this->createUserTask($userId);
+				$this->TotalCount = count(array_unique(array_merge($this->readApprovers(), array_keys($this->results))));
+				$this->refreshFields('Задание выдано следующему: ' . $this->userName($userId));
+
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function remind(int $taskId, int $userId): void
+	{
+		$days = $this->isPropertyExists('ReminderDays') ? (int)$this->ReminderDays : 0;
+		if ($days <= 0)
+		{
+			return;
+		}
+		try
+		{
+			if (!$this->reminderAvailable())
+			{
+				throw new \RuntimeException('класс Reminder не найден: обновите модуль luggar.docgen до 0.4.1 (каталог lib/dynamicapprove)');
+			}
+			\Luggar\DocGen\DynamicApprove\Reminder::register((string)$this->getWorkflowInstanceId(), $taskId, $userId, $days);
+		}
+		catch (\Throwable $e)
+		{
+			$this->writeToTrackingService('Напоминание не поставлено: ' . $e->getMessage());
+		}
+	}
+
+	private function unremind(int $taskId): void
+	{
+		if ($taskId > 0 && $this->isPropertyExists('ReminderDays') && (int)$this->ReminderDays > 0)
+		{
+			try
+			{
+				if ($this->reminderAvailable())
+				{
+					\Luggar\DocGen\DynamicApprove\Reminder::cancel($taskId);
+				}
+			}
+			catch (\Throwable $e)
+			{
+				$this->writeToTrackingService('Напоминание не снято: ' . $e->getMessage());
+			}
+		}
+	}
+
+	/** Текущее время в часовом поясе пользователя (а не сервера), формат дд.мм.гггг чч:мм. */
+	private function nowLocal(): string
+	{
+		try
+		{
+			return \Bitrix\Main\Type\DateTime::createFromTimestamp(time())->toUserTime()->format('d.m.Y H:i');
+		}
+		catch (\Throwable $e)
+		{
+			return date('d.m.Y H:i');
+		}
+	}
+
+	private function reminderAvailable(): bool
+	{
+		\Bitrix\Main\Loader::includeModule('luggar.docgen');
+
+		return class_exists(\Luggar\DocGen\DynamicApprove\Reminder::class);
 	}
 
 	private function complete(bool $approve): void
@@ -478,8 +592,32 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			$value = [$value];
 		}
 		$users = CBPHelper::extractUsers($value, $documentId, false);
+		$users = array_values(array_unique(array_map('intval', $users)));
 
-		return array_values(array_unique(array_map('intval', $users)));
+		return $this->applyTail($users);
+	}
+
+	/**
+	 * Порядок очереди не зависит от того, как поле хранит значения: пользователи из TailUsers
+	 * (например, финансовый и генеральный директор) переносятся в конец в заданном порядке.
+	 * @param int[] $users
+	 * @return int[]
+	 */
+	private function applyTail(array $users): array
+	{
+		$raw = $this->isPropertyExists('TailUsers') ? $this->TailUsers : '';
+		$raw = is_array($raw) ? implode(' ', array_map('strval', $raw)) : (string)$raw;
+		if (trim($raw) === '' || !preg_match_all('/(?:user_)?(\d+)/', $raw, $m))
+		{
+			return $users;
+		}
+		$tail = array_values(array_intersect(array_unique(array_map('intval', $m[1])), $users));
+		if (!$tail)
+		{
+			return $users;
+		}
+
+		return array_values(array_merge(array_diff($users, $tail), $tail));
 	}
 
 	/** Согласовавшие в прошлом круге, которые всё ещё в составе (поле «Согласовали»). @return int[] */
@@ -619,7 +757,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		/** @var CBPTaskService $taskService */
 		$taskService = $this->workflow->GetService('TaskService');
 
-		return (int)$taskService->createTask([
+		$taskId = (int)$taskService->createTask([
 			'USERS' => [$userId],
 			'WORKFLOW_ID' => $this->getWorkflowInstanceId(),
 			'ACTIVITY' => 'DynamicApproveActivity',
@@ -632,6 +770,9 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'DELEGATION_TYPE' => (int)$this->DelegationType,
 			'DOCUMENT_NAME' => $documentService->getDocumentName($documentId),
 		]);
+		$this->remind($taskId, $userId);
+
+		return $taskId;
 	}
 
 	private function text(string $property, string $default): string
@@ -702,7 +843,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			{
 				$current = implode("\n", $current);
 			}
-			$fields[$field] = trim($current . "\n" . date('d.m.Y H:i') . ' — ' . $historyLine);
+			$fields[$field] = trim($current . "\n" . $this->nowLocal() . ' — ' . $historyLine);
 		}
 
 		if ($fields)
@@ -924,6 +1065,9 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'show_comment' => 'ShowComment',
 			'comment_required' => 'CommentRequired',
 			'sign_only' => 'SignOnly',
+			'sequential' => 'Sequential',
+			'tail_users' => 'TailUsers',
+			'reminder_days' => 'ReminderDays',
 			'delegation_type' => 'DelegationType',
 			'pending_field' => 'PendingField',
 			'done_field' => 'DoneField',
