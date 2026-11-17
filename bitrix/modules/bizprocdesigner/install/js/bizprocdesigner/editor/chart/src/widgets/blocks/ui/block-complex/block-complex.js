@@ -19,6 +19,7 @@ import {
 	normalyzeInputOutputConnection,
 	validationAuxRule,
 	normalyzeAuxConnection,
+	shouldAnimateBlock,
 } from '../../../../entities/blocks';
 import {
 	DeleteBlockIconBtn,
@@ -33,7 +34,7 @@ import { PORT_TYPES } from '../../../../shared/constants';
 import type { Block, BlockId } from '../../../../shared/types';
 
 const MAX_AUX_COUNT = 5;
-const DEFAULT_BLOCK_WIDTH = 200;
+const DEFAULT_BLOCK_WIDTH = 260;
 const SWITCH_NODE_ACTIVITY = 'SwitchNode';
 const SWITCH_NODE_WIDTH = 180;
 const SWITCH_NODE_MIN_RULES = 3;
@@ -88,6 +89,7 @@ export const BlockComplex = {
 			validationAuxRule,
 			normalyzeAuxConnection,
 			getMessage,
+			shouldAnimateBlock,
 		};
 	},
 	computed:
@@ -193,6 +195,8 @@ export const BlockComplex = {
 											:iconName="block.node.icon"
 											:iconColorIndex="block.node.colorIndex"
 											:deactivated="!isBlockActivated"
+											:blockId="block.id"
+											:animate="shouldAnimateBlock(block)"
 										/>
 									</template>
 								</BlockHeader>

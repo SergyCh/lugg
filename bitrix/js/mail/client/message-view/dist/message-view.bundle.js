@@ -5,6 +5,458 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 (function (exports, main_core, ui_vue3) {
 	'use strict';
 
+	const CONTROLLER = 'mail.api.senderavatar';
+	class SenderAvatarApiError extends Error {
+		errors;
+		cause;
+		constructor(errors, cause) {
+			super(errors[0]?.message ?? 'Request failed');
+			this.name = 'SenderAvatarApiError';
+			this.errors = errors;
+			this.cause = cause;
+		}
+	}
+	const defaultRunner$1 = (action, options) => {
+		return main_core.ajax.runAction(action, options);
+	};
+	function createSenderAvatarApi(runner = defaultRunner$1) {
+		async function run(action, data) {
+			try {
+				const response = await runner(`${CONTROLLER}.${action}`, {
+					method: 'POST',
+					data
+				});
+				if (response.status !== 'success' || response.errors?.length) {
+					throw new SenderAvatarApiError(normalizeErrors(response.errors));
+				}
+				return response.data;
+			} catch (error) {
+				if (error instanceof SenderAvatarApiError) {
+					throw error;
+				}
+				throw new SenderAvatarApiError(normalizeErrors(getErrors(error), error), error);
+			}
+		}
+		return {
+			get(messageId, accessToken) {
+				return run('get', createIdentity(messageId, accessToken));
+			},
+			save(messageId, change, accessToken) {
+				return run('save', {
+					...createIdentity(messageId, accessToken),
+					change: {
+						...change
+					}
+				});
+			}
+		};
+	}
+	const senderAvatarApi = createSenderAvatarApi();
+	function createIdentity(messageId, accessToken) {
+		return accessToken ? {
+			messageId,
+			messageAccessToken: accessToken
+		} : {
+			messageId
+		};
+	}
+	function getErrors(error) {
+		if (main_core.Type.isObject(error) && 'errors' in error) {
+			return error.errors;
+		}
+		return error;
+	}
+	function normalizeErrors(errors, cause) {
+		if (Array.isArray(errors)) {
+			const normalized = errors.map(error => normalizeError(error)).filter(error => error !== null);
+			if (normalized.length > 0) {
+				return normalized;
+			}
+		}
+		const normalized = normalizeError(errors) ?? normalizeError(cause);
+		return normalized ? [normalized] : [{
+			message: 'Request failed'
+		}];
+	}
+	function normalizeError(error) {
+		if (error instanceof Error && error.message) {
+			return {
+				message: error.message
+			};
+		}
+		if (main_core.Type.isStringFilled(error)) {
+			return {
+				message: error
+			};
+		}
+		if (!main_core.Type.isObject(error) || !('message' in error) || !main_core.Type.isStringFilled(error.message)) {
+			return null;
+		}
+		const normalized = {
+			message: error.message
+		};
+		if ('code' in error && (main_core.Type.isString(error.code) || main_core.Type.isNumber(error.code))) {
+			normalized.code = error.code;
+		}
+		if ('customData' in error) {
+			normalized.customData = error.customData;
+		}
+		return normalized;
+	}
+
+	function createMessageViewState(bootstrap) {
+		return ui_vue3.reactive(createMessageViewStateData(bootstrap));
+	}
+	function createMessageViewStateData(bootstrap) {
+		const currentMessage = cloneCurrentMessage(bootstrap.currentMessage);
+		return {
+			screen: cloneScreen(bootstrap.screen),
+			currentMessage,
+			thread: cloneThread(bootstrap.thread),
+			capabilities: {
+				...bootstrap.capabilities
+			},
+			hosts: cloneHosts(bootstrap.hosts),
+			domContracts: cloneDomContracts(bootstrap.domContracts),
+			senderAvatar: createSenderAvatarState(currentMessage.id, currentMessage.sender.avatar.management ?? null),
+			body: {
+				status: bootstrap.hosts.messageBody.useAjax ? 'loading' : 'ready',
+				error: null
+			},
+			attachments: {
+				status: getInitialAttachmentStatus(bootstrap.hosts.attachments),
+				error: null
+			}
+		};
+	}
+	function cloneScreen(screen) {
+		return {
+			...screen,
+			paths: {
+				...screen.paths
+			},
+			analytics: screen.analytics ? {
+				...screen.analytics
+			} : null
+		};
+	}
+	function cloneCurrentMessage(message) {
+		return {
+			...message,
+			sender: cloneAddress(message.sender),
+			recipients: cloneRecipients(message.recipients),
+			labels: {
+				...message.labels
+			},
+			date: {
+				...message.date
+			},
+			flags: {
+				...message.flags
+			},
+			mailbox: message.mailbox ? {
+				...message.mailbox
+			} : null
+		};
+	}
+	function cloneAddress(address) {
+		return {
+			...address,
+			avatar: {
+				...address.avatar,
+				management: address.avatar.management ? normalizeSenderAvatarData(address.avatar.management) : address.avatar.management
+			}
+		};
+	}
+	function cloneRecipients(recipients) {
+		return {
+			to: recipients.to.map(address => cloneAddress(address)),
+			cc: recipients.cc.map(address => cloneAddress(address)),
+			bcc: recipients.bcc.map(address => cloneAddress(address)),
+			replyTo: recipients.replyTo.map(address => cloneAddress(address))
+		};
+	}
+	function cloneThread(thread) {
+		return {
+			...thread,
+			before: {
+				...thread.before
+			},
+			after: {
+				...thread.after
+			}
+		};
+	}
+	function cloneHosts(hosts) {
+		return {
+			messageBody: {
+				...hosts.messageBody
+			},
+			attachments: {
+				...hosts.attachments
+			},
+			actions: {
+				...hosts.actions
+			},
+			labels: {
+				...hosts.labels
+			},
+			compose: {
+				...hosts.compose
+			},
+			pageSwapper: {
+				...hosts.pageSwapper
+			},
+			iCal: {
+				...hosts.iCal
+			}
+		};
+	}
+	function cloneDomContracts(domContracts) {
+		return {
+			messageUidKey: domContracts.messageUidKey,
+			ids: {
+				...domContracts.ids
+			},
+			testIds: {
+				...domContracts.testIds
+			}
+		};
+	}
+	function getInitialAttachmentStatus(host) {
+		if (!host.enabled) {
+			return 'idle';
+		}
+		return host.hasDeferredContent ? 'loading' : 'ready';
+	}
+	function createSenderAvatarState(messageId, confirmed = null) {
+		const normalizedMessageId = normalizeSenderAvatarInteger(messageId) ?? 0;
+		const normalizedConfirmed = confirmed ? normalizeSenderAvatarData(confirmed) : null;
+		return {
+			messageId: normalizedMessageId,
+			confirmed: normalizedConfirmed?.messageId === normalizedMessageId ? normalizedConfirmed : null,
+			intent: null,
+			selection: null,
+			status: 'idle',
+			failure: null,
+			error: '',
+			requestId: 0
+		};
+	}
+	function resetSenderAvatarForMessage(state, messageId, confirmed = null) {
+		const normalizedMessageId = normalizeSenderAvatarInteger(messageId) ?? 0;
+		const normalizedConfirmed = confirmed ? normalizeSenderAvatarData(confirmed) : null;
+		Object.assign(state, {
+			messageId: normalizedMessageId,
+			confirmed: normalizedConfirmed?.messageId === normalizedMessageId ? normalizedConfirmed : null,
+			intent: null,
+			selection: null,
+			status: 'idle',
+			failure: null,
+			error: '',
+			requestId: state.requestId + 1
+		});
+	}
+	function beginSenderAvatarRead(state, refresh = false) {
+		const requestId = state.requestId + 1;
+		Object.assign(state, {
+			requestId,
+			status: refresh ? 'refreshing' : 'loading',
+			failure: null,
+			error: ''
+		});
+		return requestId;
+	}
+	function acceptSenderAvatarRead(state, requestId, data) {
+		if (state.requestId !== requestId || data.messageId !== state.messageId || state.confirmed && data.revision < state.confirmed.revision) {
+			return false;
+		}
+		Object.assign(state, {
+			confirmed: cloneSenderAvatarData(data),
+			status: state.intent ? 'editing' : 'idle',
+			failure: null,
+			error: ''
+		});
+		return true;
+	}
+	function rejectSenderAvatarRead(state, requestId, message, failure = null) {
+		if (state.requestId !== requestId) {
+			return false;
+		}
+		Object.assign(state, {
+			status: 'failed',
+			failure,
+			error: message
+		});
+		return true;
+	}
+	function openSenderAvatarEditor(state) {
+		if (!state.confirmed?.canManage || !state.confirmed.uploader || state.confirmed.messageId !== state.messageId || state.status === 'loading' || state.status === 'saving' || state.status === 'refreshing') {
+			return false;
+		}
+		Object.assign(state, {
+			status: 'editing',
+			failure: null,
+			error: ''
+		});
+		return true;
+	}
+	function setSenderAvatarSelection(state, selection) {
+		const confirmed = state.confirmed;
+		if (!confirmed?.canManage || state.status !== 'editing') {
+			return false;
+		}
+		const expectedRevision = state.intent?.expectedRevision ?? confirmed.revision;
+		Object.assign(state, {
+			selection: {
+				...selection
+			},
+			intent: {
+				operation: 'replace',
+				expectedRevision,
+				uploadToken: selection.status === 'complete' ? selection.uploadToken : null
+			},
+			failure: null,
+			error: ''
+		});
+		return true;
+	}
+	function deleteSenderAvatar(state) {
+		const confirmed = state.confirmed;
+		if (!confirmed?.canManage || !confirmed.hasAvatar || state.status !== 'editing') {
+			return false;
+		}
+		Object.assign(state, {
+			selection: null,
+			intent: {
+				operation: 'delete',
+				expectedRevision: state.intent?.expectedRevision ?? confirmed.revision
+			},
+			failure: null,
+			error: ''
+		});
+		return true;
+	}
+	function resetSenderAvatarIntent(state) {
+		Object.assign(state, {
+			intent: null,
+			selection: null,
+			status: 'idle',
+			failure: null,
+			error: ''
+		});
+	}
+	function beginSenderAvatarSave(state) {
+		const intent = state.intent;
+		if (!intent || !state.confirmed?.canManage || state.status !== 'editing' || intent.operation === 'replace' && !intent.uploadToken) {
+			return null;
+		}
+		const requestId = state.requestId + 1;
+		const change = intent.operation === 'delete' ? {
+			operation: 'delete',
+			expectedRevision: intent.expectedRevision
+		} : {
+			operation: 'replace',
+			expectedRevision: intent.expectedRevision,
+			uploadToken: intent.uploadToken
+		};
+		Object.assign(state, {
+			requestId,
+			status: 'saving',
+			failure: null,
+			error: ''
+		});
+		return {
+			messageId: state.messageId,
+			requestId,
+			selectionId: state.selection?.id ?? null,
+			change
+		};
+	}
+	function acceptSenderAvatarSave(state, snapshot, data) {
+		if (!isSenderAvatarSaveCurrent(state, snapshot) || data.messageId !== snapshot.messageId || !Number.isInteger(data.revision) || data.revision <= snapshot.change.expectedRevision || state.confirmed && data.revision <= state.confirmed.revision) {
+			return false;
+		}
+		const intentIsCurrent = matchesSenderAvatarIntent(state, snapshot);
+		Object.assign(state, {
+			confirmed: cloneSenderAvatarData(data),
+			intent: intentIsCurrent ? null : state.intent,
+			selection: intentIsCurrent ? null : state.selection,
+			status: intentIsCurrent ? 'idle' : 'editing',
+			failure: null,
+			error: ''
+		});
+		return true;
+	}
+	function rejectSenderAvatarSave(state, snapshot, message) {
+		if (!isSenderAvatarSaveCurrent(state, snapshot) || !matchesSenderAvatarIntent(state, snapshot)) {
+			return false;
+		}
+		Object.assign(state, {
+			status: 'failed',
+			failure: 'save',
+			error: message
+		});
+		return true;
+	}
+	function requireSenderAvatarRefresh(state, snapshot) {
+		if (!isSenderAvatarSaveCurrent(state, snapshot)) {
+			return false;
+		}
+		Object.assign(state, {
+			intent: null,
+			status: 'refreshing',
+			failure: null,
+			error: '',
+			requestId: state.requestId + 1
+		});
+		return true;
+	}
+	function isSenderAvatarSaveCurrent(state, snapshot) {
+		return state.messageId === snapshot.messageId && state.requestId === snapshot.requestId;
+	}
+	function matchesSenderAvatarIntent(state, snapshot) {
+		const intent = state.intent;
+		const change = snapshot.change;
+		return (state.selection?.id ?? null) === snapshot.selectionId && intent?.operation === change.operation && intent.expectedRevision === change.expectedRevision && (change.operation === 'delete' || intent.operation === 'replace' && intent.uploadToken === change.uploadToken);
+	}
+	function cloneSenderAvatarData(data) {
+		return {
+			...data,
+			errorMessages: data.errorMessages ? {
+				...data.errorMessages
+			} : data.errorMessages,
+			uploader: data.uploader ? {
+				...data.uploader,
+				controllerOptions: {
+					...data.uploader.controllerOptions
+				}
+			} : null
+		};
+	}
+	function normalizeSenderAvatarData(data) {
+		const messageId = normalizeSenderAvatarInteger(data.messageId);
+		const revision = normalizeSenderAvatarInteger(data.revision);
+		if (messageId === null || messageId === 0 || revision === null) {
+			return null;
+		}
+		return cloneSenderAvatarData({
+			...data,
+			messageId,
+			revision
+		});
+	}
+	function normalizeSenderAvatarInteger(value) {
+		if (main_core.Type.isNumber(value)) {
+			return Number.isSafeInteger(value) && value >= 0 ? value : null;
+		}
+		if (!main_core.Type.isString(value) || !/^(?:0|[1-9]\d*)$/.test(value)) {
+			return null;
+		}
+		const normalized = Number(value);
+		return Number.isSafeInteger(normalized) ? normalized : null;
+	}
+
 	const PrimaryActionNames = ['reply', 'replyAll', 'forward'];
 	const MoreActionNames = ['assignLabels', 'discussInChat', 'unbind', 'markSpam', 'delete', 'crm', 'task', 'chat', 'calendar', 'feed', 'pull', 'iCal'];
 	const RetryableActionNames = new Set(['markSpam', 'delete']);
@@ -789,6 +1241,65 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 	`
 	};
 
+	const SEND_ERROR_ALERT_EXTENSION = 'ui.system.alert';
+	async function loadSendErrorAlert() {
+		try {
+			const {
+				AlertDesign,
+				Vue
+			} = await main_core.Runtime.loadExtension(SEND_ERROR_ALERT_EXTENSION);
+			const alert = Vue?.Alert;
+			const design = AlertDesign?.tintedAlert;
+			if (!main_core.Type.isObject(alert) || !main_core.Type.isStringFilled(design)) {
+				return null;
+			}
+			return {
+				component: ui_vue3.markRaw(alert),
+				design
+			};
+		} catch {
+			return null;
+		}
+	}
+	const SendErrorComponent = {
+		name: 'MailMessageViewSendError',
+		props: {
+			text: {
+				type: String,
+				required: true
+			}
+		},
+		data() {
+			return {
+				status: 'loading',
+				alert: null
+			};
+		},
+		created() {
+			void this.loadAlert();
+		},
+		methods: {
+			async loadAlert() {
+				const alert = await loadSendErrorAlert();
+				this.alert = alert;
+				this.status = alert ? 'ready' : 'fallback';
+			}
+		},
+		template: `
+		<component
+			v-if="status === 'ready'"
+			:is="alert.component"
+			:design="alert.design"
+		>{{ text }}</component>
+		<div
+			v-else-if="status === 'fallback'"
+			class="ui-alert ui-alert-danger"
+		>
+			<span class="ui-alert-message">{{ text }}</span>
+		</div>
+	`
+	};
+
 	const LegacyHostAttribute$2 = 'data-mail-message-view-host';
 	const TestId = {
 		thread: 'mail-message-view-thread',
@@ -1055,7 +1566,94 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 
 	const LegacyHostAttribute$1 = 'data-mail-message-view-host';
 	const DarkThemeClass = 'bitrix24-dark-theme';
+	const SenderAvatarVersionConflict = 'MAIL_SENDER_AVATAR_VERSION_CONFLICT';
+	const SenderAvatarEditorExtension = 'mail.client.message-view.sender-avatar-editor';
 	const surfaceContextObservers = new WeakMap();
+	function loadSenderAvatarEditor() {
+		return main_core.Runtime.loadExtension(SenderAvatarEditorExtension).then(exports => {
+			return exports.SenderAvatarEditor;
+		});
+	}
+	function prepareSenderAvatarRetry(state) {
+		Object.assign(state.senderAvatar, {
+			status: 'editing',
+			failure: null,
+			error: ''
+		});
+	}
+	function applyConfirmedSenderAvatar(state, data) {
+		Object.assign(state.currentMessage.sender.avatar, {
+			image: data.url,
+			management: {
+				...data,
+				uploader: data.uploader ? {
+					...data.uploader,
+					controllerOptions: {
+						...data.uploader.controllerOptions
+					}
+				} : null
+			}
+		});
+	}
+	function getSenderAvatarMessageAccessToken(state) {
+		const accessToken = state.currentMessage.sender.avatar.management?.uploader?.controllerOptions.messageAccessToken;
+		return main_core.Type.isStringFilled(accessToken) ? accessToken : undefined;
+	}
+	function isSenderAvatarVersionConflict(error) {
+		return error instanceof SenderAvatarApiError && error.errors.some(({
+			code
+		}) => code === SenderAvatarVersionConflict);
+	}
+	function getSenderAvatarErrorMessage(state, error) {
+		if (error instanceof SenderAvatarApiError) {
+			const errorMessages = state.senderAvatar.confirmed?.errorMessages ?? {};
+			for (const item of error.errors) {
+				const code = String(item.code ?? '');
+				if (code && main_core.Type.isStringFilled(errorMessages[code])) {
+					return errorMessages[code];
+				}
+				if (main_core.Type.isStringFilled(item.message)) {
+					return item.message;
+				}
+			}
+		}
+		return error instanceof Error ? error.message : '';
+	}
+	function revokeSenderAvatarPreview(state, nextPreviewUrl = '') {
+		const previewUrl = state.senderAvatar.selection?.previewUrl ?? '';
+		if (previewUrl !== nextPreviewUrl && previewUrl.startsWith('blob:')) {
+			URL.revokeObjectURL(previewUrl);
+		}
+	}
+	function rearmSenderAvatarSelection(state) {
+		const selection = state.senderAvatar.selection;
+		if (selection && !state.senderAvatar.intent) {
+			setSenderAvatarSelection(state.senderAvatar, selection);
+		}
+	}
+	async function readCurrentSenderAvatar(state, messageId, requestId, message) {
+		try {
+			const data = await senderAvatarApi.get(messageId, getSenderAvatarMessageAccessToken(state));
+			if (acceptSenderAvatarRead(state.senderAvatar, requestId, data)) {
+				applyConfirmedSenderAvatar(state, data);
+				Object.assign(state.senderAvatar, {
+					status: 'editing'
+				});
+				rearmSenderAvatarSelection(state);
+				Object.assign(state.senderAvatar, {
+					error: message
+				});
+			}
+		} catch (error) {
+			rejectSenderAvatarRead(state.senderAvatar, requestId, getSenderAvatarErrorMessage(state, error), 'refresh');
+		}
+	}
+	async function refreshSenderAvatarAfterConflict(state, snapshot, message) {
+		if (!requireSenderAvatarRefresh(state.senderAvatar, snapshot)) {
+			return;
+		}
+		await readCurrentSenderAvatar(state, snapshot.messageId, state.senderAvatar.requestId, message);
+	}
 	function getSurfaceContextClass() {
 		return main_core.Dom.hasClass(document.documentElement, DarkThemeClass) || main_core.Dom.hasClass(document.body, DarkThemeClass) ? '--ui-context-content-dark' : '--ui-context-content-light';
 	}
@@ -1083,6 +1681,7 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 		components: {
 			ActionBarComponent,
 			AttachmentsComponent,
+			SendErrorComponent,
 			ThreadComponent
 		},
 		props: {
@@ -1117,6 +1716,10 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 			attachmentLabels: {
 				type: Object,
 				default: null
+			},
+			senderAvatarEditorLoader: {
+				type: Function,
+				default: loadSenderAvatarEditor
 			}
 		},
 		emits: {
@@ -1138,7 +1741,11 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 		data() {
 			return {
 				surfaceContextClass: getSurfaceContextClass(),
-				expandedRecipientGroups: {}
+				expandedRecipientGroups: {},
+				failedAvatarUrls: new Set(),
+				senderAvatarEditor: null,
+				senderAvatarEditorState: 'idle',
+				disposed: false
 			};
 		},
 		computed: {
@@ -1174,6 +1781,28 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 			shouldShowSenderEmail() {
 				return this.shouldShowAddressEmail(this.state.currentMessage.sender);
 			},
+			senderAvatarLabels() {
+				return this.state.currentMessage.labels.senderAvatar ?? null;
+			},
+			canManageSenderAvatar() {
+				const management = this.state.currentMessage.sender.avatar.management;
+				return this.state.currentMessage.direction === 'incoming' && !this.state.currentMessage.sender.isCurrentUser && management?.canManage === true && management.messageId === this.state.senderAvatar.messageId && Boolean(management.uploader) && Boolean(this.senderAvatarLabels);
+			},
+			senderAvatarEditorProps() {
+				const labels = this.senderAvatarLabels;
+				if (!this.canManageSenderAvatar || !labels) {
+					return null;
+				}
+				return {
+					avatar: this.state.senderAvatar,
+					labels,
+					disabled: this.state.senderAvatar.status === 'loading' || this.state.senderAvatar.status === 'refreshing',
+					beginEditing: this.beginSenderAvatarEditing
+				};
+			},
+			hasSenderAvatarEditorFailure() {
+				return this.senderAvatarEditorState === 'failed' && this.senderAvatarEditorProps !== null;
+			},
 			hasAttachmentsHost() {
 				return this.state.hosts.attachments.enabled;
 			},
@@ -1181,12 +1810,19 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 				return this.state.hosts.compose.enabled && this.state.capabilities.quickReply;
 			}
 		},
+		watch: {
+			canManageSenderAvatar() {
+				void this.ensureSenderAvatarEditor();
+			}
+		},
 		mounted() {
 			observeSurfaceContext(this, contextClass => {
 				this.surfaceContextClass = contextClass;
 			});
+			void this.ensureSenderAvatarEditor();
 		},
 		beforeUnmount() {
+			this.disposed = true;
 			disconnectSurfaceContext(this);
 		},
 		methods: {
@@ -1207,7 +1843,22 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 				return initials.toUpperCase();
 			},
 			getAvatarImageUrl(address) {
-				return address.avatar.image ? this.getSafeExternalUrl(address.avatar.image) : null;
+				for (const candidate of [address.avatar.image, address.avatar.fallbackImage]) {
+					const imageUrl = candidate ? this.getSafeExternalUrl(candidate) : null;
+					if (imageUrl && !this.failedAvatarUrls.has(imageUrl)) {
+						return imageUrl;
+					}
+				}
+				return null;
+			},
+			handleAvatarImageError(address) {
+				this.markAvatarImageFailed(this.getAvatarImageUrl(address));
+			},
+			markAvatarImageFailed(url) {
+				const imageUrl = url ? this.getSafeExternalUrl(url) : null;
+				if (imageUrl) {
+					this.failedAvatarUrls.add(imageUrl);
+				}
 			},
 			getAvatarStyle(address) {
 				const color = address.avatar.color;
@@ -1277,6 +1928,80 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 			},
 			handleAttachmentsIntent(payload) {
 				this.$emit('attachments-intent', payload);
+			},
+			async ensureSenderAvatarEditor() {
+				if (!this.canManageSenderAvatar || this.senderAvatarEditorState !== 'idle') {
+					return;
+				}
+				this.senderAvatarEditorState = 'loading';
+				const component = await this.senderAvatarEditorLoader().catch(() => null);
+				if (this.disposed) {
+					return;
+				}
+				if (!component) {
+					this.senderAvatarEditorState = 'failed';
+					return;
+				}
+				this.senderAvatarEditor = ui_vue3.markRaw(component);
+				this.senderAvatarEditorState = 'ready';
+			},
+			beginSenderAvatarEditing() {
+				return openSenderAvatarEditor(this.state.senderAvatar);
+			},
+			handleSenderAvatarSelect(selection) {
+				const previousPreviewUrl = this.state.senderAvatar.selection?.previewUrl ?? '';
+				if (setSenderAvatarSelection(this.state.senderAvatar, selection) && previousPreviewUrl !== selection.previewUrl && previousPreviewUrl.startsWith('blob:')) {
+					URL.revokeObjectURL(previousPreviewUrl);
+				}
+			},
+			handleSenderAvatarDelete() {
+				const previewUrl = this.state.senderAvatar.selection?.previewUrl ?? '';
+				if (deleteSenderAvatar(this.state.senderAvatar) && previewUrl.startsWith('blob:')) {
+					URL.revokeObjectURL(previewUrl);
+				}
+			},
+			handleSenderAvatarCancel() {
+				revokeSenderAvatarPreview(this.state);
+				resetSenderAvatarIntent(this.state.senderAvatar);
+			},
+			async handleSenderAvatarConfirm() {
+				const snapshot = beginSenderAvatarSave(this.state.senderAvatar);
+				if (!snapshot) {
+					return;
+				}
+				try {
+					const data = await senderAvatarApi.save(snapshot.messageId, snapshot.change, getSenderAvatarMessageAccessToken(this.state));
+					const previewUrl = this.state.senderAvatar.selection?.previewUrl ?? '';
+					if (acceptSenderAvatarSave(this.state.senderAvatar, snapshot, data)) {
+						if (previewUrl.startsWith('blob:')) {
+							URL.revokeObjectURL(previewUrl);
+						}
+						applyConfirmedSenderAvatar(this.state, data);
+					}
+				} catch (error) {
+					if (isSenderAvatarVersionConflict(error)) {
+						await refreshSenderAvatarAfterConflict(this.state, snapshot, getSenderAvatarErrorMessage(this.state, error));
+						return;
+					}
+					const message = getSenderAvatarErrorMessage(this.state, error) || this.senderAvatarLabels?.uploaderError || '';
+					rejectSenderAvatarSave(this.state.senderAvatar, snapshot, message);
+				}
+			},
+			async handleSenderAvatarRetry() {
+				if (this.state.senderAvatar.status !== 'failed') {
+					return;
+				}
+				if (this.state.senderAvatar.failure === 'refresh') {
+					const messageId = this.state.senderAvatar.messageId;
+					const requestId = beginSenderAvatarRead(this.state.senderAvatar, true);
+					await readCurrentSenderAvatar(this.state, messageId, requestId, '');
+					return;
+				}
+				if (this.state.senderAvatar.failure !== 'save') {
+					return;
+				}
+				prepareSenderAvatarRetry(this.state);
+				await this.handleSenderAvatarConfirm();
 			}
 		},
 		template: `
@@ -1322,11 +2047,11 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 				>
 					<div
 						v-if="state.currentMessage.sendError"
-						class="ui-alert ui-alert-warning mail-message-view-send-error"
+						class="mail-message-view-send-error"
 						role="alert"
 						data-testid="mail-message-view-send-error"
 					>
-						<span class="ui-alert-message">{{ state.currentMessage.sendError }}</span>
+						<SendErrorComponent :text="state.currentMessage.sendError" />
 					</div>
 					<ThreadComponent
 						v-if="hasThread"
@@ -1343,9 +2068,38 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 					>
 						<div class="mail-msg-view-border-bottom">
 							<div class="mail-msg-view-header mail-message-view-current-card">
+								<component
+									:is="senderAvatarEditor"
+									v-if="senderAvatarEditor && senderAvatarEditorProps"
+									v-bind="senderAvatarEditorProps"
+									@select="handleSenderAvatarSelect"
+									@confirm="handleSenderAvatarConfirm"
+									@delete="handleSenderAvatarDelete"
+									@cancel="handleSenderAvatarCancel"
+									@retry="handleSenderAvatarRetry"
+									@image-error="markAvatarImageFailed"
+								>
+									<span
+										class="mail-msg-view-header-userpic mail-message-view-avatar"
+										:style="getAvatarStyle(state.currentMessage.sender)"
+										data-testid="mail-message-view-sender-avatar"
+										aria-hidden="true"
+									>
+										<img
+											v-if="getAvatarImageUrl(state.currentMessage.sender)"
+											class="mail-message-view-avatar-image"
+											:src="getAvatarImageUrl(state.currentMessage.sender)"
+											alt=""
+											@error="handleAvatarImageError(state.currentMessage.sender)"
+										>
+										<template v-else>{{ getAvatarText(state.currentMessage.sender) }}</template>
+									</span>
+								</component>
 								<span
+									v-else
 									class="mail-msg-view-header-userpic mail-message-view-avatar"
 									:style="getAvatarStyle(state.currentMessage.sender)"
+									data-testid="mail-message-view-sender-avatar"
 									aria-hidden="true"
 								>
 									<img
@@ -1353,6 +2107,7 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 										class="mail-message-view-avatar-image"
 										:src="getAvatarImageUrl(state.currentMessage.sender)"
 										alt=""
+										@error="handleAvatarImageError(state.currentMessage.sender)"
 									>
 									<template v-else>{{ getAvatarText(state.currentMessage.sender) }}</template>
 								</span>
@@ -1412,6 +2167,7 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 														class="mail-message-view-avatar-image"
 														:src="getAvatarImageUrl(recipient)"
 														alt=""
+														@error="handleAvatarImageError(recipient)"
 													>
 													<template v-else>{{ getAvatarText(recipient) }}</template>
 												</span>
@@ -1457,6 +2213,7 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 															class="mail-message-view-avatar-image"
 															:src="getAvatarImageUrl(recipient)"
 															alt=""
+															@error="handleAvatarImageError(recipient)"
 														>
 														<template v-else>{{ getAvatarText(recipient) }}</template>
 													</span>
@@ -1481,6 +2238,14 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 										v-bind="getHostAttribute(state.hosts.labels.id)"
 									></div>
 								</span>
+							</div>
+							<div
+								v-if="hasSenderAvatarEditorFailure"
+								class="ui-alert ui-alert-warning mail-message-view-sender-avatar-error"
+								role="alert"
+								data-testid="mail-sender-avatar-error"
+							>
+								<span class="ui-alert-message">{{ senderAvatarLabels.uploaderError }}</span>
 							</div>
 							<ActionBarComponent
 								v-if="state.hosts.actions.enabled && actionsState && actionLabels"
@@ -2712,129 +3477,6 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 		}
 	}
 
-	function createMessageViewState(bootstrap) {
-		return ui_vue3.reactive(createMessageViewStateData(bootstrap));
-	}
-	function createMessageViewStateData(bootstrap) {
-		return {
-			screen: cloneScreen(bootstrap.screen),
-			currentMessage: cloneCurrentMessage(bootstrap.currentMessage),
-			thread: cloneThread(bootstrap.thread),
-			capabilities: {
-				...bootstrap.capabilities
-			},
-			hosts: cloneHosts(bootstrap.hosts),
-			domContracts: cloneDomContracts(bootstrap.domContracts),
-			body: {
-				status: bootstrap.hosts.messageBody.useAjax ? 'loading' : 'ready',
-				error: null
-			},
-			attachments: {
-				status: getInitialAttachmentStatus(bootstrap.hosts.attachments),
-				error: null
-			}
-		};
-	}
-	function cloneScreen(screen) {
-		return {
-			...screen,
-			paths: {
-				...screen.paths
-			},
-			analytics: screen.analytics ? {
-				...screen.analytics
-			} : null
-		};
-	}
-	function cloneCurrentMessage(message) {
-		return {
-			...message,
-			sender: cloneAddress(message.sender),
-			recipients: cloneRecipients(message.recipients),
-			labels: {
-				...message.labels
-			},
-			date: {
-				...message.date
-			},
-			flags: {
-				...message.flags
-			},
-			mailbox: message.mailbox ? {
-				...message.mailbox
-			} : null
-		};
-	}
-	function cloneAddress(address) {
-		return {
-			...address,
-			avatar: {
-				...address.avatar
-			}
-		};
-	}
-	function cloneRecipients(recipients) {
-		return {
-			to: recipients.to.map(address => cloneAddress(address)),
-			cc: recipients.cc.map(address => cloneAddress(address)),
-			bcc: recipients.bcc.map(address => cloneAddress(address)),
-			replyTo: recipients.replyTo.map(address => cloneAddress(address))
-		};
-	}
-	function cloneThread(thread) {
-		return {
-			...thread,
-			before: {
-				...thread.before
-			},
-			after: {
-				...thread.after
-			}
-		};
-	}
-	function cloneHosts(hosts) {
-		return {
-			messageBody: {
-				...hosts.messageBody
-			},
-			attachments: {
-				...hosts.attachments
-			},
-			actions: {
-				...hosts.actions
-			},
-			labels: {
-				...hosts.labels
-			},
-			compose: {
-				...hosts.compose
-			},
-			pageSwapper: {
-				...hosts.pageSwapper
-			},
-			iCal: {
-				...hosts.iCal
-			}
-		};
-	}
-	function cloneDomContracts(domContracts) {
-		return {
-			messageUidKey: domContracts.messageUidKey,
-			ids: {
-				...domContracts.ids
-			},
-			testIds: {
-				...domContracts.testIds
-			}
-		};
-	}
-	function getInitialAttachmentStatus(host) {
-		if (!host.enabled) {
-			return 'idle';
-		}
-		return host.hasDeferredContent ? 'loading' : 'ready';
-	}
-
 	const LegacySeedAttribute = 'data-mail-message-view-seed';
 	const LegacyHostAttribute = 'data-mail-message-view-host';
 	const LegacyActionAttributeNames = ['data-role', 'data-uid-key', 'data-label-ids', 'aria-haspopup', 'aria-expanded'];
@@ -3114,9 +3756,11 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 		#integrations = null;
 		#nestedLegacyViews = null;
 		#state = null;
+		#stateLifecycle;
 		#connectedLegacyViews = new WeakSet();
-		constructor(options) {
+		constructor(options, stateLifecycle = null) {
 			this.#options = options;
+			this.#stateLifecycle = stateLifecycle;
 		}
 		bindScreen(screen) {
 			this.#screen = screen;
@@ -3133,6 +3777,10 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 			this.#container = container;
 			const state = createMessageViewState(this.#options.bootstrap);
 			this.#state = state;
+			if (this.#stateLifecycle && !this.#stateLifecycle.bind(state)) {
+				throw new TypeError('Message view lifecycle rejected an unrelated state');
+			}
+			this.#registerSenderAvatarImageFailure(screen, container);
 			const legacySeeds = collectLegacySeeds(container);
 			const actionLabels = createActionBarLabels(legacySeeds, this.#options.bootstrap);
 			const actionLegacyAttributes = createActionBarLegacyAttributes(legacySeeds, this.#options.bootstrap);
@@ -3295,6 +3943,7 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 		destroy() {
 			this.#nestedLegacyViews?.destroy();
 			this.#app?.unmount();
+			this.#stateLifecycle?.dispose();
 			this.#app = null;
 			this.#thread = null;
 			this.#threadView = null;
@@ -3308,6 +3957,25 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 			this.#nestedLegacyViews = null;
 			this.#state = null;
 			this.#container = null;
+		}
+		#registerSenderAvatarImageFailure(screen, container) {
+			const lifecycle = this.#stateLifecycle;
+			if (!lifecycle) {
+				return;
+			}
+			const handleImageFailure = event => {
+				const image = event.target;
+				if (!(image instanceof HTMLImageElement)) {
+					return;
+				}
+				const isSenderImage = main_core.Dom.hasClass(image, 'mail-sender-avatar-editor__confirmed-image') || Boolean(image.closest('.mail-msg-view-header-userpic'));
+				const url = image.getAttribute('src') ?? '';
+				if (isSenderImage && url) {
+					lifecycle.handleImageFailure(url);
+				}
+			};
+			main_core.Event.bind(container, 'error', handleImageFailure, true);
+			screen.registerCleanup(() => main_core.Event.unbind(container, 'error', handleImageFailure, true));
 		}
 		#createActionDelegates() {
 			return {
@@ -3778,6 +4446,55 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 		}
 	}
 
+	function createSenderAvatarScreenLifecycle(messageId) {
+		const senderAvatarMessageId = normalizeSenderAvatarInteger(messageId) ?? 0;
+		let state = null;
+		const failedImageUrls = new Set();
+		let disposed = false;
+		return {
+			bind(candidate) {
+				if (disposed || candidate.currentMessage.id !== messageId || candidate.senderAvatar.messageId !== senderAvatarMessageId) {
+					return false;
+				}
+				state = candidate;
+				return true;
+			},
+			handleImageFailure(url) {
+				if (!state || failedImageUrls.has(url)) {
+					return false;
+				}
+				const confirmed = state.senderAvatar.confirmed;
+				if (state.currentMessage.sender.avatar.image !== url && confirmed?.url !== url) {
+					return false;
+				}
+				failedImageUrls.add(url);
+				state.currentMessage.sender.avatar.image = null;
+				if (confirmed?.url === url) {
+					state.senderAvatar.confirmed = {
+						...confirmed,
+						url: null
+					};
+				}
+				return true;
+			},
+			dispose() {
+				if (disposed) {
+					return;
+				}
+				disposed = true;
+				const currentState = state;
+				state = null;
+				if (!currentState) {
+					return;
+				}
+				const previewUrl = currentState.senderAvatar.selection?.previewUrl ?? '';
+				resetSenderAvatarForMessage(currentState.senderAvatar, senderAvatarMessageId, currentState.senderAvatar.confirmed);
+				if (previewUrl.startsWith('blob:')) {
+					URL.revokeObjectURL(previewUrl);
+				}
+			}
+		};
+	}
 	class MessageView {
 		#options;
 		#screen = null;
@@ -3792,7 +4509,8 @@ this.BX.Mail.Client = this.BX.Mail.Client || {};
 				return;
 			}
 			messageViewFacade.current()?.destroy();
-			const application = new MessageViewScreenApplication(this.#options);
+			const senderAvatarLifecycle = createSenderAvatarScreenLifecycle(this.#options.bootstrap.currentMessage.id);
+			const application = new MessageViewScreenApplication(this.#options, senderAvatarLifecycle);
 			const screen = new Screen({
 				messageId: this.#options.bootstrap.currentMessage.id,
 				mailboxId: this.#options.bootstrap.currentMessage.mailboxId,

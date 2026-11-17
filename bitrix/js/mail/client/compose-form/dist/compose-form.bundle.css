@@ -870,14 +870,6 @@ html[data-input-modality="keyboard"] .mail-compose-generate-subject-button .ui-b
 	transform: translateY(-50%);
 	pointer-events: none;
 
-	/*
-	 * WCAG 1.4.3 asks 4.5:1 of ordinary text and 3:1 of large scale, which is 14pt bold and up. The gradient
-	 * below reaches 3:1 and no more, so the phrase is drawn at large scale: the 19px come from `Text2Xl` and
-	 * the bold weight from here, since no component of the typography carries one. The weight is written
-	 * into the knob of that very component: a rule of our own would lose to `.ui-text.--2xl` on specificity.
-	 */
-	--ui-text-2xl-font-weight: var(--ui-font-weight-bold);
-
 	/* the five stops and the angle of the mobile row, taken from the tokens of the BitrixGPT design */
 	background-image: linear-gradient(
 		90deg,

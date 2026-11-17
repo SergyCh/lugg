@@ -4,10 +4,10 @@ IncludeModuleLangFile(__FILE__);
 require_once $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/search/prolog.php';
 /** @var CMain $APPLICATION */
 global $APPLICATION;
-/** @var CAdminMessage $message */
+/** @var CAdminMessage|null $message */
 require_once $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/main/classes/general/backup.php';
 
-/* @var $request \Bitrix\Main\HttpRequest */
+/** @var \Bitrix\Main\HttpRequest $request */
 $request = \Bitrix\Main\Context::getCurrent()->getRequest();
 
 $openSearchAnalyzers = CSearchOpenSearch::getLanguageAnalyzers();
@@ -140,6 +140,8 @@ index bitrix
 				'sphinx',
 			],
 			'mysql_note' => ['', ['note', GetMessage('SEARCH_OPTIONS_MYSQL_NOTE')], 'mysql'],
+			'full_text_delay_index' => [GetMessage('SEARCH_OPTIONS_FULL_TEXT_DELAY_INDEX'), ['checkbox', 'N'], 'opensearch'],
+			'delay_index_note' => ['', ['note', GetMessage('SEARCH_OPTIONS_DELAY_INDEX_NOTE')], 'opensearch'],
 			'opensearch_connection' => [GetMessage('SEARCH_OPTIONS_OPENSEARCH_CONNECTION'), ['text', 45], 'opensearch'],
 			'opensearch_user' => [GetMessage('SEARCH_OPTIONS_OPENSEARCH_USER'), ['text', 45], 'opensearch'],
 			'opensearch_password' => [GetMessage('SEARCH_OPTIONS_OPENSEARCH_PASSWORD'), ['password', 45], 'opensearch'],
@@ -221,8 +223,11 @@ if (
 	{
 		if ($_POST['full_text_engine'] === 'sphinx')
 		{
-			$search = new CSearchSphinx();
-			if (!$search->connect($_POST['sphinx_connection'], $_POST['sphinx_index_name'], true))
+			$search = new CSearchSphinx([
+				'connection' => $_POST['sphinx_connection'],
+				'index_name' => $_POST['sphinx_index_name'],
+			]);
+			if (!$search->connect(true))
 			{
 				$e = $APPLICATION->GetException();
 				if (is_object($e))
@@ -242,9 +247,14 @@ if (
 					$siteAnalyzerMap[explode('_', $key, 3)[2]] = $value;
 				}
 			}
-			$search = new CSearchOpenSearch();
-			$opensearch_password = $_POST['opensearch_password'] ?: CPasswordStorage::Get('search@opensearch_password');
-			if (!$search->connect($_POST['opensearch_connection'], $_POST['opensearch_user'], $opensearch_password, $_POST['opensearch_index'], true, $siteAnalyzerMap))
+			$search = new CSearchOpenSearch([
+				'connection' => $_POST['opensearch_connection'],
+				'user' => $_POST['opensearch_user'],
+				'password' => $_POST['opensearch_password'] ?: CPasswordStorage::Get('search@opensearch_password'),
+				'index_name' => $_POST['opensearch_index'],
+				'analyzers' => $siteAnalyzerMap,
+			]);
+			if (!$search->connect(true))
 			{
 				$e = $APPLICATION->GetException();
 				if (is_object($e))
@@ -257,7 +267,7 @@ if (
 		elseif ($_POST['full_text_engine'] === 'mysql')
 		{
 			$search = new CSearchMysql();
-			if (!$search->connect())
+			if (!$search->connect(true))
 			{
 				$e = $APPLICATION->GetException();
 				if (is_object($e))
@@ -270,7 +280,7 @@ if (
 		elseif ($_POST['full_text_engine'] === 'pgsql')
 		{
 			$search = new CSearchPgsql();
-			if (!$search->connect())
+			if (!$search->connect(true))
 			{
 				$e = $APPLICATION->GetException();
 				if (is_object($e))

@@ -1,6 +1,6 @@
 <?php
 $MESS["MAIL_CLIENT_ARCHIVE_ALIAS"] = "Мұрағат";
-$MESS["MAIL_CLIENT_DRAFT_ALIAS"] = "Бастапқы үлгілер";
+$MESS["MAIL_CLIENT_DRAFT_ALIAS"] = "Шимайлар";
 $MESS["MAIL_CLIENT_GAMES_ALIAS"] = "Ойындар";
 $MESS["MAIL_CLIENT_INBOX_ALIAS"] = "Кіріс";
 $MESS["MAIL_CLIENT_NEWSLETTERS_ALIAS"] = "Жіберілімдер";

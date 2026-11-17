@@ -1,10 +1,10 @@
 import { defineStore } from 'ui.vue3.pinia';
+import { useNodeDataInspectorStore } from '../../../shared/stores/node-data-inspector-store';
 
 type AppState = {
 	isShowRightPanel: boolean;
 	isShownPreviewPanel: boolean;
 	isShownDebugBar: boolean;
-	isRulesPanelShown: boolean;
 	isDataInspectorPanelShown: boolean;
 };
 
@@ -13,8 +13,7 @@ export const useAppStore = defineStore('bizprocdesigner-app-store', {
 		isShownRightPanel: false,
 		isShownPreviewPanel: false,
 		isShownDebugBar: false,
-		isRulesPanelShown: false,
-		isDataInspectorPanelShown: false,
+		isDataInspectorPanelShown: true,
 	}),
 	actions:
 	{
@@ -24,10 +23,10 @@ export const useAppStore = defineStore('bizprocdesigner-app-store', {
 		},
 		hideRightPanel(): void
 		{
-			this.isRulesPanelShown = false;
 			this.isDataInspectorPanelShown = false;
 			this.isShownRightPanel = false;
 			this.isShownPreviewPanel = false;
+			useNodeDataInspectorStore().resetDataInspector();
 		},
 		setShowPreviewPanel(isShow: boolean): void
 		{
@@ -48,10 +47,6 @@ export const useAppStore = defineStore('bizprocdesigner-app-store', {
 		toggleDebugBar(): void
 		{
 			this.isShownDebugBar = !this.isShownDebugBar;
-		},
-		toggleSettingsRulesPanel(isShown: boolean): void
-		{
-			this.isRulesPanelShown = isShown;
 		},
 		toggleDataInspectorPanel(): void
 		{

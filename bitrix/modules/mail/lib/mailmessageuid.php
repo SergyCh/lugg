@@ -2,10 +2,17 @@
 
 namespace Bitrix\Mail;
 
+use Bitrix\Mail\Helper\Config\Feature;
 use Bitrix\Mail\Helper\Message\MessageInternalDateHandler;
 use Bitrix\Mail\Helper\MessageEventManager;
+use Bitrix\Mail\Internal\Service\Label\LabelCountersService;
+use Bitrix\Mail\Internal\Service\Message\ClassifyPendingService;
+use Bitrix\Mail\Internal\Service\Message\Conversation\ConversationBackfill;
+use Bitrix\Mail\Internal\Service\SourceGeneration\GenerationScope;
+use Bitrix\Mail\Internals\MailMessageMarkTable;
 use Bitrix\Mail\Internals\MessageUploadQueueTable;
 use Bitrix\Main\DB\Connection;
+use Bitrix\Main\DB\SqlExpression;
 use Bitrix\Main\Entity;
 use Bitrix\Main\EventManager;
 use Bitrix\Main\Localization;
@@ -52,6 +59,18 @@ class MailMessageUidTable extends Entity\DataManager
 		self::REMOTE,
 	];
 
+	private const REMAINING_MESSAGES_PORTION = 1000;
+	private const ACTIVITY_REFRESH_LIMIT = 500;
+	private const UNSIGNED_INT_FIELDS = ['DIR_UIDV', 'MSG_UID'];
+	private const ACTIVITY_FIELDS = [
+		'DIR_MD5',
+		'INTERNALDATE',
+		'IS_OLD',
+		'DELETE_TIME',
+		'MESSAGE_ID',
+		'GENERATION_ID',
+	];
+
 	public static function getFilePath()
 	{
 		return __FILE__;
@@ -62,11 +81,70 @@ class MailMessageUidTable extends Entity\DataManager
 		return 'b_mail_message_uid';
 	}
 
+	public static function add(array $data)
+	{
+		$activityMutation = self::beginActivityMutation(self::withActivityMutationValues([], $data));
+		$mutationCompleted = false;
+		try
+		{
+			$result = parent::add(self::keepUnsignedIntValues($data));
+			$mutationCompleted = true;
+
+			return $result;
+		}
+		finally
+		{
+			self::finishActivityMutation($activityMutation, $mutationCompleted);
+		}
+	}
+
+	public static function update($primary, array $data)
+	{
+		$activityMutation = self::activityFieldsChanged($data)
+			? self::beginActivityMutation(self::withActivityMutationValues(
+				self::selectActivityMutationRows((array)$primary),
+				$data,
+			))
+			: null;
+		$mutationCompleted = false;
+		try
+		{
+			$result = parent::update($primary, self::keepUnsignedIntValues($data));
+			$mutationCompleted = true;
+
+			return $result;
+		}
+		finally
+		{
+			self::finishActivityMutation($activityMutation, $mutationCompleted);
+		}
+	}
+
+	public static function delete($primary)
+	{
+		$activityMutation = self::beginActivityMutation(
+			self::selectActivityMutationRows((array)$primary),
+		);
+		$mutationCompleted = false;
+		try
+		{
+			$result = parent::delete($primary);
+			$mutationCompleted = true;
+
+			return $result;
+		}
+		finally
+		{
+			self::finishActivityMutation($activityMutation, $mutationCompleted);
+		}
+	}
+
 	/**
 	 * @param array $filter
 	 * @param array $fields
 	 * @param  array $eventData - optional, for compatibility reasons, should have the following structure:
 	 * [ ['HEADER_MD5' => .., 'MESSAGE_ID' => .., 'MAILBOX_USER_ID' => ..], [..]]
+	 * @param bool $sendEvent Whether to register and dispatch the modification event.
 	 * @return \Bitrix\Main\DB\Result
 	 * @throws \Bitrix\Main\ArgumentException
 	 * @throws \Bitrix\Main\Db\SqlQueryException
@@ -76,34 +154,52 @@ class MailMessageUidTable extends Entity\DataManager
 	 */
 	public static function updateList(array $filter, array $fields, array $eventData = [], bool $sendEvent = true)
 	{
-		$entity = static::getEntity();
-		$connection = $entity->getConnection();
-
-		$result = $connection->query(sprintf(
-			"UPDATE %s SET %s WHERE %s",
-			$connection->getSqlHelper()->quote($entity->getDbTableName()),
-			$connection->getSqlHelper()->prepareUpdate($entity->getDbTableName(), $fields)[0],
-			Entity\Query::buildFilterSql($entity, $filter)
-		));
-		$eventManager = EventManager::getInstance();
-		$eventKey = $eventManager->addEventHandler(
-			'mail',
-			'onMailMessageModified',
-			array(MessageEventManager::class, 'onMailMessageModified')
-		);
-
-		if ($sendEvent)
+		$activityMutation = self::activityFieldsChanged($fields)
+			? self::beginActivityMutation(self::withActivityMutationValues(
+				self::selectActivityMutationRows($filter),
+				$fields,
+			))
+			: null;
+		$mutationCompleted = false;
+		try
 		{
-			$event = new \Bitrix\Main\Event('mail', 'onMailMessageModified', array(
-				'MAIL_FIELDS_DATA' => $eventData,
-				'UPDATED_FIELDS_VALUES' => $fields,
-				'UPDATED_BY_FILTER' => $filter,
-			));
-			$event->send();
-			EventManager::getInstance()->removeEventHandler('mail', 'onMailMessageModified', $eventKey);
-		}
+			$entity = static::getEntity();
+			$connection = $entity->getConnection();
 
-		return $result;
+			$result = $connection->query(sprintf(
+				"UPDATE %s SET %s WHERE %s",
+				$connection->getSqlHelper()->quote($entity->getDbTableName()),
+				$connection->getSqlHelper()->prepareUpdate(
+					$entity->getDbTableName(),
+					self::keepUnsignedIntValues($fields),
+				)[0],
+				Entity\Query::buildFilterSql($entity, $filter)
+			));
+			if ($sendEvent)
+			{
+				$eventManager = EventManager::getInstance();
+				$eventKey = $eventManager->addEventHandler(
+					'mail',
+					'onMailMessageModified',
+					array(MessageEventManager::class, 'onMailMessageModified')
+				);
+
+				$event = new \Bitrix\Main\Event('mail', 'onMailMessageModified', array(
+					'MAIL_FIELDS_DATA' => $eventData,
+					'UPDATED_FIELDS_VALUES' => $fields,
+					'UPDATED_BY_FILTER' => $filter,
+				));
+				$event->send();
+				EventManager::getInstance()->removeEventHandler('mail', 'onMailMessageModified', $eventKey);
+			}
+			$mutationCompleted = true;
+
+			return $result;
+		}
+		finally
+		{
+			self::finishActivityMutation($activityMutation, $mutationCompleted);
+		}
 	}
 
 	/**
@@ -131,89 +227,210 @@ class MailMessageUidTable extends Entity\DataManager
 		{
 			return false;
 		}
-
-		$entity = static::getEntity();
-		$connection = $entity->getConnection();
-
-		$portionLimit = 200;
-
-		$messagesCount = count($messages);
-
-		for ($i = 0; $i < $messagesCount; $i=$i+$portionLimit)
+		$activityMutation = self::beginActivityMutation($messages);
+		$mutationCompleted = false;
+		try
 		{
-			$portion = array_slice($messages, $i, $portionLimit);
+			$entity = static::getEntity();
+			$connection = $entity->getConnection();
 
-			$query = sprintf(
-				' FROM %s WHERE ID IN (\'' . join("','", array_column($portion, 'ID')) . '\')',
-				$connection->getSqlHelper()->quote($entity->getDbTableName()),
-			);
+			$portionLimit = 200;
 
-			self::insertIntoDeleteMessagesQueue($connection, $query);
+			$messagesCount = count($messages);
 
-			$connection->query(sprintf('DELETE %s', $query));
-		}
-
-		$remains=[];
-
-		if($limit === false)
-		{
-			$remains = array_column(
-				static::selectMessagesToBeDeleted(
-					MessageEventManager::getRequiredFieldNamesForEvent($eventName),
-					$filter,
-					$messages
-				),
-				'MESSAGE_ID'
-			);
-		}
-		else
-		{
-			if ($messagesIds = array_column($messages, 'MESSAGE_ID') )
+			for ($i = 0; $i < $messagesCount; $i=$i+$portionLimit)
 			{
-				$remains = array_column(
-					static::getList(
-						[
-							'select' => [
-								'MESSAGE_ID',
-							],
-							'filter' => [
-								'@MESSAGE_ID' => $messagesIds,
-							],
-						]
-					)->fetchAll(),
-					'MESSAGE_ID'
+				$portion = array_slice($messages, $i, $portionLimit);
+
+				$query = sprintf(
+					' FROM %s WHERE ID IN (\'' . join("','", array_column($portion, 'ID')) . '\')',
+					$connection->getSqlHelper()->quote($entity->getDbTableName()),
 				);
+
+				self::insertIntoDeleteMessagesQueue($connection, $query);
+
+				$connection->query(sprintf('DELETE %s', $query));
+			}
+
+			$remainingRows = static::selectRemainingUidRows($messages);
+
+			static::removeMessageMarksAndPendingFlags($messages, $filter, $remainingRows);
+
+			static::cleanupDeletedMessageLabels($messages, $filter, $remainingRows);
+
+			/*
+				A message has left the mailbox only when no uid row of it survives: the same letter
+				may sit in another folder or in a retained source generation. Repeating the filter
+				cannot answer that - it names the rows just deleted, not the message.
+			*/
+			$remains = array_column($remainingRows, 'MESSAGE_ID');
+
+			if ($sendEvent)
+			{
+				//Checking that the values were actually deleted:
+				$deletedMessages = array_filter(
+					$messages,
+					function ($item) use ($remains) {
+						return !in_array($item['MESSAGE_ID'], $remains);
+					}
+				);
+
+				$eventManager = EventManager::getInstance();
+				$eventKey = $eventManager->addEventHandler(
+					'mail',
+					'onMailMessageDeleted',
+					array(MessageEventManager::class, 'onMailMessageDeleted')
+				);
+				$event = new \Bitrix\Main\Event('mail', 'onMailMessageDeleted', array(
+					'MAIL_FIELDS_DATA' => $deletedMessages,
+					'DELETED_BY_FILTER' => $filter,
+				));
+				$event->send();
+				EventManager::getInstance()->removeEventHandler('mail', 'onMailMessageDeleted', $eventKey);
+			}
+			$mutationCompleted = true;
+
+			return true;
+		}
+		finally
+		{
+			self::finishActivityMutation($activityMutation, $mutationCompleted);
+		}
+	}
+
+	/**
+	 * A binding goes away with the last uid row of the message in that mailbox, as marks do.
+	 */
+	private static function cleanupDeletedMessageLabels(array $messages, array $filter, array $remainingRows): void
+	{
+		$deletedMessages = static::groupDeletedMessageIdsByMailbox(
+			$messages,
+			$remainingRows,
+			$filter
+		);
+
+		$countersService = new LabelCountersService();
+
+		foreach ($deletedMessages as $mailboxId => $messageIds)
+		{
+			$countersService->handleMessagesDeleted($mailboxId, $messageIds);
+		}
+	}
+
+	/**
+	 * Lives here and not in an onMailMessageDeleted handler: the deletion may be asked to keep silent,
+	 * and the marks have to go anyway. The classify pending flag goes with the marks: process state of a
+	 * letter that no longer exists. Best effort: a broken cleanup must not break the deletion itself.
+	 */
+	private static function removeMessageMarksAndPendingFlags(array $messages, array $filter, array $remainingRows): void
+	{
+		try
+		{
+			$deletedMessages = static::groupDeletedMessageIdsByMailbox(
+				$messages,
+				$remainingRows,
+				$filter
+			);
+
+			$pendingService = new ClassifyPendingService();
+
+			foreach ($deletedMessages as $mailboxId => $messageIds)
+			{
+				MailMessageMarkTable::deleteByMessages($mailboxId, $messageIds);
+				$pendingService->clearMany($mailboxId, $messageIds);
+			}
+		}
+		catch (\Throwable)
+		{
+		}
+	}
+
+	/**
+	 * A message keeps its marks while any of its uid rows in the same mailbox survives - the same letter may
+	 * sit in another folder. Mailbox id is not taken for granted in the deleted rows: a caller reaching this
+	 * helper on its own may describe the letters without them, and then the filter is the source.
+	 *
+	 * @return array<int, int[]> Mailbox id => ids of messages that are gone.
+	 */
+	protected static function groupDeletedMessageIdsByMailbox(array $messages, array $remainingRows, array $filter): array
+	{
+		// A non-scalar filter value would cast to 1 and point the cleanup at a foreign mailbox
+		$rawFilterMailboxId = $filter['=MAILBOX_ID'] ?? $filter['MAILBOX_ID'] ?? 0;
+		$filterMailboxId = is_numeric($rawFilterMailboxId) ? (int)$rawFilterMailboxId : 0;
+		$remaining = [];
+
+		foreach ($remainingRows as $remainingRow)
+		{
+			if (is_array($remainingRow))
+			{
+				$remaining[(int)($remainingRow['MAILBOX_ID'] ?? 0)][(int)($remainingRow['MESSAGE_ID'] ?? 0)] = true;
 			}
 		}
 
-		if ($sendEvent)
-		{
-			//Checking that the values were actually deleted:
-			$deletedMessages = array_filter(
-				$messages,
-				function ($item) use ($remains) {
-					return !in_array($item['MESSAGE_ID'], $remains);
-				}
-			);
+		$grouped = [];
 
-			$eventManager = EventManager::getInstance();
-			$eventKey = $eventManager->addEventHandler(
-				'mail',
-				'onMailMessageDeleted',
-				array(MessageEventManager::class, 'onMailMessageDeleted')
-			);
-			$event = new \Bitrix\Main\Event('mail', 'onMailMessageDeleted', array(
-				'MAIL_FIELDS_DATA' => $deletedMessages,
-				'DELETED_BY_FILTER' => $filter,
-			));
-			$event->send();
-			EventManager::getInstance()->removeEventHandler('mail', 'onMailMessageDeleted', $eventKey);
+		foreach ($messages as $message)
+		{
+			if (!is_array($message))
+			{
+				continue;
+			}
+
+			$mailboxId = (int)($message['MAILBOX_ID'] ?? $filterMailboxId);
+			$messageId = (int)($message['MESSAGE_ID'] ?? 0);
+
+			if ($mailboxId <= 0 || $messageId <= 0 || isset($remaining[$mailboxId][$messageId]))
+			{
+				continue;
+			}
+
+			$grouped[$mailboxId][$messageId] = $messageId;
 		}
 
-		return true;
+		return array_map('array_values', $grouped);
 	}
 
-	public static function getLocalUID(int $mailboxId, string $dirPath, string $dirUIDv, string $order): int
+	/**
+	 * @return array Uid rows that survived the deletion: MESSAGE_ID and MAILBOX_ID of each.
+	 * @throws \Bitrix\Main\ArgumentException
+	 * @throws \Bitrix\Main\ObjectPropertyException
+	 * @throws \Bitrix\Main\SystemException
+	 */
+	private static function selectRemainingUidRows(array $messages): array
+	{
+		$messageIds = [];
+
+		foreach ($messages as $message)
+		{
+			$messageId = is_array($message) ? (int)($message['MESSAGE_ID'] ?? 0) : 0;
+
+			if ($messageId > 0)
+			{
+				$messageIds[$messageId] = $messageId;
+			}
+		}
+
+		$remaining = [];
+
+		foreach (array_chunk($messageIds, self::REMAINING_MESSAGES_PORTION) as $portion)
+		{
+			$rows = static::getList([
+				'select' => [
+					'MESSAGE_ID',
+					'MAILBOX_ID',
+				],
+				'filter' => [
+					'@MESSAGE_ID' => $portion,
+				],
+			])->fetchAll();
+
+			$remaining = array_merge($remaining, $rows);
+		}
+
+		return $remaining;
+	}
+
+	public static function getLocalUID(int $mailboxId, string $dirPath, string $dirUIDv, string $order, ?GenerationScope $scope = null): int
 	{
 		$additionalFilter = [];
 
@@ -224,20 +441,28 @@ class MailMessageUidTable extends Entity\DataManager
 			];
 		}
 
+		$filter = array_merge([
+			'=MAILBOX_ID' => $mailboxId,
+			'=DIR_MD5' => md5($dirPath),
+			'=DIR_UIDV' => $dirUIDv,
+			'>MSG_UID' => 0,
+			'=IS_OLD' => 'N',
+			'!=MESSAGE_ID' => 0,
+			'==DELETE_TIME' => 0,
+		], $additionalFilter);
+
+		// The same physical coordinates may exist in several generations
+		if ($scope !== null)
+		{
+			$filter = $scope->apply($filter);
+		}
+
 		$row = self::getRow(
 			[
 				'select' => [
 					'MSG_UID'
 				],
-				'filter' => array_merge([
-					'=MAILBOX_ID' => $mailboxId,
-					'=DIR_MD5' => md5($dirPath),
-					'=DIR_UIDV' => $dirUIDv,
-					'>MSG_UID' => 0,
-					'=IS_OLD' => 'N',
-					'!=MESSAGE_ID' => 0,
-					'==DELETE_TIME' => 0,
-				], $additionalFilter),
+				'filter' => $filter,
 				'order' => [
 					'MSG_UID' => $order,
 				],
@@ -252,14 +477,14 @@ class MailMessageUidTable extends Entity\DataManager
 		return (int)$row['MSG_UID'];
 	}
 
-	public static function getLastLocalUID(int $mailboxId, string $dirPath, string $dirUIDv): int
+	public static function getLastLocalUID(int $mailboxId, string $dirPath, string $dirUIDv, ?GenerationScope $scope = null): int
 	{
-		return self::getLocalUID($mailboxId, $dirPath, $dirUIDv, 'DESC');
+		return self::getLocalUID($mailboxId, $dirPath, $dirUIDv, 'DESC', $scope);
 	}
 
-	public static function getFirstLocalUID(int $mailboxId, string $dirPath, string $dirUIDv): int
+	public static function getFirstLocalUID(int $mailboxId, string $dirPath, string $dirUIDv, ?GenerationScope $scope = null): int
 	{
-		return self::getLocalUID($mailboxId, $dirPath, $dirUIDv, 'ASC');
+		return self::getLocalUID($mailboxId, $dirPath, $dirUIDv, 'ASC', $scope);
 	}
 
 	public static function getMessage(
@@ -291,7 +516,9 @@ class MailMessageUidTable extends Entity\DataManager
 		return self::getRow(
 			[
 				'select' => $select,
-				'filter' => $filter,
+				// The placement a message is read through is one of the generation serving the
+				// mailbox now: a retained one names the coordinates of a source it has left
+				'filter' => GenerationScope::forMailbox($mailboxId)->apply($filter),
 			]
 		);
 	}
@@ -309,8 +536,9 @@ class MailMessageUidTable extends Entity\DataManager
 	{
 		$sqlHelper = $connection->getSqlHelper();
 		$messageDeleteTableName = $sqlHelper->quote(Internals\MessageDeleteQueueTable::getTableName());
-		$insertFields = ' (ID, MAILBOX_ID, MESSAGE_ID) ';
-		$fromSelect = sprintf('(SELECT ID, MAILBOX_ID, MESSAGE_ID %s)', $query);
+		// The queue row inherits the generation of the uid row it replaces
+		$insertFields = ' (ID, MAILBOX_ID, MESSAGE_ID, GENERATION_ID) ';
+		$fromSelect = sprintf('(SELECT ID, MAILBOX_ID, MESSAGE_ID, GENERATION_ID %s)', $query);
 		$insertQuery = $sqlHelper->getInsertIgnore($messageDeleteTableName, $insertFields, $fromSelect);
 		$connection->query($insertQuery);
 	}
@@ -334,33 +562,42 @@ class MailMessageUidTable extends Entity\DataManager
 		$entity = static::getEntity();
 		$connection = $entity->getConnection();
 		$filter = array_merge($filter , static::getPresetRemoveFilters());
+		$activityMutation = self::beginActivityMutation(self::selectActivityMutationRows($filter));
+		$mutationCompleted = false;
+		try
+		{
+			//mark selected messages for deletion if there are no messages in the download queue
+			$query = sprintf(
+				'UPDATE %s SET %s WHERE %s AND NOT EXISTS (SELECT 1 FROM %s WHERE %s)',
+				$connection->getSqlHelper()->quote($entity->getDbTableName()),
+				$connection->getSqlHelper()->prepareUpdate($entity->getDbTableName(), [
+					'DELETE_TIME' => time(),
+				])[0],
+				Entity\Query::buildFilterSql(
+					$entity,
+					$filter
+				),
+				$connection->getSqlHelper()->quote(Internals\MessageUploadQueueTable::getTableName()),
+				Entity\Query::buildFilterSql(
+					$entity,
+					[
+						'=ID' => new \Bitrix\Main\DB\SqlExpression('?#', 'ID'),
+						'=MAILBOX_ID' => new \Bitrix\Main\DB\SqlExpression('?#', 'MAILBOX_ID'),
+					]
+				)
+			);
 
-		//mark selected messages for deletion if there are no messages in the download queue
-		$query = sprintf(
-			'UPDATE %s SET %s WHERE %s AND NOT EXISTS (SELECT 1 FROM %s WHERE %s)',
-			$connection->getSqlHelper()->quote($entity->getDbTableName()),
-			$connection->getSqlHelper()->prepareUpdate($entity->getDbTableName(), [
-				'DELETE_TIME' => time(),
-			])[0],
-			Entity\Query::buildFilterSql(
-				$entity,
-				$filter
-			),
-			$connection->getSqlHelper()->quote(Internals\MessageUploadQueueTable::getTableName()),
-			Entity\Query::buildFilterSql(
-				$entity,
-				[
-					'=ID' => new \Bitrix\Main\DB\SqlExpression('?#', 'ID'),
-					'=MAILBOX_ID' => new \Bitrix\Main\DB\SqlExpression('?#', 'MAILBOX_ID'),
-				]
-			)
-		);
+			$result = $connection->query($query);
+			$count = $connection->getAffectedRowsCount();
+			$result->setCount($count > 0 ? $count : 0);
+			$mutationCompleted = true;
 
-		$result = $connection->query($query);
-		$count = $connection->getAffectedRowsCount();
-		$result->setCount($count > 0 ? $count : 0);
-
-		return $result;
+			return $result;
+		}
+		finally
+		{
+			self::finishActivityMutation($activityMutation, $mutationCompleted);
+		}
 	}
 
 	/**@
@@ -385,6 +622,16 @@ class MailMessageUidTable extends Entity\DataManager
 		{
 			$select = $fields;
 		}
+		elseif (array_diff($primary, array_intersect($primary, ...array_map('array_keys', $eventData))))
+		{
+			/*
+				The caller knows the letters but not the rows that hold them: the primary key
+				has to be read from the table. Checked before the event fields are complete -
+				otherwise ready event data would be returned as the rows to delete, and a
+				deletion by an empty list of ids would report success without deleting anything.
+			*/
+			$select = $fields;
+		}
 		else
 		{
 			$select = array_diff($fields, array_intersect($fields, ...array_map('array_keys', $eventData)));
@@ -394,17 +641,10 @@ class MailMessageUidTable extends Entity\DataManager
 				return $eventData;
 			}
 
-			if (array_diff($primary, array_intersect($primary, ...array_map('array_keys', $eventData))))
+			foreach ($eventData as $item)
 			{
-				$select = $fields;
-			}
-			else
-			{
-				foreach ($eventData as $item)
-				{
-					$key = sprintf('%u:%s', $item['MAILBOX_ID'], $item['ID']);
-					$result[$key] = $item;
-				}
+				$key = sprintf('%u:%s', $item['MAILBOX_ID'], $item['ID']);
+				$result[$key] = $item;
 			}
 		}
 
@@ -460,17 +700,169 @@ class MailMessageUidTable extends Entity\DataManager
 	 */
 	public static function mergeData(array $insert, array $update)
 	{
-		$entity = static::getEntity();
-		$connection = $entity->getConnection();
-		$helper = $connection->getSqlHelper();
-
-		$sql = $helper->prepareMerge($entity->getDBTableName(), $entity->getPrimaryArray(), $insert, $update);
-
-		$sql = current($sql);
-		if($sql <> '')
+		$primaryFilter = [];
+		foreach (static::getEntity()->getPrimaryArray() as $primaryField)
 		{
-			$connection->queryExecute($sql);
-			$entity->cleanCache();
+			if (array_key_exists($primaryField, $insert))
+			{
+				$primaryFilter['=' . $primaryField] = $insert[$primaryField];
+			}
+		}
+		$activityMutation = self::activityFieldsChanged($insert + $update)
+			? self::beginActivityMutation(self::withActivityMutationValues(
+				self::selectActivityMutationRows($primaryFilter),
+				$insert + $update,
+			))
+			: null;
+		$mutationCompleted = false;
+		try
+		{
+			$entity = static::getEntity();
+			$connection = $entity->getConnection();
+			$helper = $connection->getSqlHelper();
+
+			$sql = $helper->prepareMerge(
+				$entity->getDBTableName(),
+				$entity->getPrimaryArray(),
+				self::keepUnsignedIntValues($insert),
+				self::keepUnsignedIntValues($update),
+			);
+
+			$sql = current($sql);
+			if($sql <> '')
+			{
+				$connection->queryExecute($sql);
+				$entity->cleanCache();
+			}
+			$mutationCompleted = true;
+		}
+		finally
+		{
+			self::finishActivityMutation($activityMutation, $mutationCompleted);
+		}
+	}
+
+	/**
+	 * The SQL helpers take the column types from the table description, where an unsigned int is a 4-byte
+	 * integer, and clamp a value above 2147483647 to it - the raw writes and the ORM add and update alike.
+	 * An expression is passed as it is.
+	 */
+	private static function keepUnsignedIntValues(array $fields): array
+	{
+		foreach (self::UNSIGNED_INT_FIELDS as $fieldName)
+		{
+			if (isset($fields[$fieldName]) && is_numeric($fields[$fieldName]))
+			{
+				$fields[$fieldName] = new SqlExpression('?i', $fields[$fieldName]);
+			}
+		}
+
+		return $fields;
+	}
+
+	private static function activityFieldsChanged(array $fields): bool
+	{
+		return array_intersect(self::ACTIVITY_FIELDS, array_keys($fields)) !== [];
+	}
+
+	/** @return array<int, array{MAILBOX_ID: int, MESSAGE_ID: int}> */
+	private static function selectActivityMutationRows(array $filter): array
+	{
+		if (!Feature::isMessageConversationGridAvailable() || $filter === [])
+		{
+			return [];
+		}
+
+		return static::getList([
+			'select' => ['MAILBOX_ID', 'MESSAGE_ID'],
+			'filter' => $filter,
+			'limit' => self::ACTIVITY_REFRESH_LIMIT + 1,
+		])->fetchAll();
+	}
+
+	/**
+	 * @param array<int, array<string, mixed>> $rows
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function withActivityMutationValues(array $rows, array $fields): array
+	{
+		if ($rows === [] && isset($fields['MAILBOX_ID'], $fields['MESSAGE_ID']))
+		{
+			$rows[] = [];
+		}
+
+		foreach ($rows as &$row)
+		{
+			foreach (['MAILBOX_ID', 'MESSAGE_ID'] as $field)
+			{
+				if (array_key_exists($field, $fields))
+				{
+					$row[$field] = $fields[$field];
+				}
+			}
+		}
+		unset($row);
+
+		return $rows;
+	}
+
+	/**
+	 * @param array<int, array<string, mixed>> $rows
+	 * @return array{backfill: ConversationBackfill, claims: array<int, string|null>, messages: array<int, int[]>,
+	 *     complete: bool}|null
+	 */
+	private static function beginActivityMutation(array $rows): ?array
+	{
+		if (!Feature::isMessageConversationGridAvailable() || $rows === [])
+		{
+			return null;
+		}
+
+		$messages = [];
+		foreach ($rows as $row)
+		{
+			$mailboxId = (int)($row['MAILBOX_ID'] ?? 0);
+			$messageId = (int)($row['MESSAGE_ID'] ?? 0);
+			if ($mailboxId > 0 && $messageId > 0)
+			{
+				$messages[$mailboxId][$messageId] = $messageId;
+			}
+		}
+		if ($messages === [])
+		{
+			return null;
+		}
+
+		$backfill = new ConversationBackfill();
+		$claims = [];
+		foreach (array_keys($messages) as $mailboxId)
+		{
+			$claims[$mailboxId] = $backfill->beginPlacementMutation($mailboxId);
+		}
+
+		return [
+			'backfill' => $backfill,
+			'claims' => $claims,
+			'messages' => array_map('array_values', $messages),
+			'complete' => count($rows) <= self::ACTIVITY_REFRESH_LIMIT,
+		];
+	}
+
+	private static function finishActivityMutation(?array $context, bool $mutationCompleted = true): void
+	{
+		if ($context === null)
+		{
+			return;
+		}
+
+		foreach ($context['messages'] as $mailboxId => $messageIds)
+		{
+			$context['backfill']->finishPlacementMutation(
+				(int)$mailboxId,
+				$messageIds,
+				$context['claims'][$mailboxId] ?? null,
+				$context['complete'] && $mutationCompleted,
+			);
 		}
 	}
 
@@ -544,6 +936,10 @@ class MailMessageUidTable extends Entity\DataManager
 				'data_type' => 'integer',
 				'default' => 0,
 			),
+			'GENERATION_ID' => array(
+				'data_type' => 'integer',
+				'default_value' => 0,
+			),
 			new Reference(
 				'MESSAGE_TABLE',
 				MailMessageTable::class,
@@ -560,38 +956,85 @@ class MailMessageUidTable extends Entity\DataManager
 	{
 		$result = new Entity\EventResult;
 		$parameters = $event->getParameters();
-		if ($parameters['primary'] && is_set($parameters['fields']['IS_OLD']))
+
+		if (!$parameters['primary'] || !is_set($parameters['fields']['IS_OLD']))
 		{
-			$message = self::getByPrimary($parameters['primary'], [
-				'select' => [
-					'MAILBOX_ID',
-					'DIR_MD5',
-					'INTERNALDATE'
-				],
-			])->fetch();
+			return $result;
+		}
 
-			if (!$message)
+		$message = self::getByPrimary($parameters['primary'], [
+			'select' => [
+				'MAILBOX_ID',
+				'DIR_MD5',
+				'INTERNALDATE',
+				'IS_OLD',
+				'DELETE_TIME',
+				'MESSAGE_ID',
+			],
+		])->fetch();
+
+		if (!$message)
+		{
+			return $result;
+		}
+
+		if (self::shouldInvalidateStartDateCacheOnUpdate($message))
+		{
+			$updateResult = MessageInternalDateHandler::clearStartInternalDate(
+				(int)$message['MAILBOX_ID'],
+				$message['DIR_MD5'],
+			);
+			if (!$updateResult->isSuccess())
 			{
-				return $result;
-			}
-
-			$internalDate = $message['INTERNALDATE'];
-			$mailboxId = (int)$message['MAILBOX_ID'];
-			$dirMd5 = $message['DIR_MD5'];
-
-			$startInternalDate = MessageInternalDateHandler::getStartInternalDateForDir($mailboxId, dirMd5: $dirMd5);
-
-			if (!is_null($startInternalDate) && $internalDate <= $startInternalDate)
-			{
-				$updateResult = MessageInternalDateHandler::clearStartInternalDate($mailboxId, $dirMd5);
-				if (!$updateResult->isSuccess())
-				{
-					$result->setErrors($updateResult->getErrors());
-				}
+				$result->setErrors($updateResult->getErrors());
 			}
 		}
 
 		return $result;
+	}
+
+	/**
+	 * The write-path invalidation once the read path took over recalculation. The cache is read without a
+	 * side effect - this handler never recalculates. A counted letter strictly below the stored minimum, a
+	 * folder cached empty, or a letter no later than the minimum leaving the counted set makes the cache wrong.
+	 * The comparison for a counted letter is strict because equality does not change the minimum. Reverse of the
+	 * move path
+	 * ({@see MessageEventManager::checkForNeedClearCache}), where the letter leaves the folder and equality
+	 * does move the minimum.
+	 *
+	 * @param array<string, mixed> $message
+	 */
+	private static function shouldInvalidateStartDateCacheOnUpdate(array $message): bool
+	{
+		if (
+			!isset($message['DELETE_TIME']) || (int)$message['DELETE_TIME'] !== 0
+			|| !isset($message['MESSAGE_ID']) || (int)$message['MESSAGE_ID'] <= 0
+			|| !isset($message['INTERNALDATE']) || $message['INTERNALDATE'] === null
+			|| !isset($message['IS_OLD'])
+		)
+		{
+			return false;
+		}
+
+		$cache = MessageInternalDateHandler::getCachedStartInternalDateForDir(
+			(int)$message['MAILBOX_ID'],
+			(string)$message['DIR_MD5'],
+		);
+
+		if ($cache === null)
+		{
+			return false;
+		}
+
+		if (MessageInternalDateHandler::isCountableMessageRow($message))
+		{
+			return $cache->value === null || $message['INTERNALDATE'] < $cache->value;
+		}
+
+		return in_array($message['IS_OLD'], self::EXCLUDED_COUNTER_STATUSES, true)
+			&& $cache->value !== null
+			&& $message['INTERNALDATE'] <= $cache->value
+		;
 	}
 
 }

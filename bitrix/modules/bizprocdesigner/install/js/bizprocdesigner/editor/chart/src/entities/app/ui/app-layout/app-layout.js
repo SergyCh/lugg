@@ -1,13 +1,10 @@
-import './app-layout.css';
 import { useFeature } from '../../../../shared/composables';
+
+import './app-layout.css';
 
 const SETTINGS_PANEL_CLASSNAMES = {
 	base: 'editor-chart-app-layout__settings',
 	withPreviewPanel: '--with-preview-panel',
-};
-
-const SETTINGS_RULES_PANEL_CLASSNAMES = {
-	base: 'editor-chart-app-layout__settings-rules',
 };
 
 const SETTINGS_DATA_INSPECTOR_PANEL_CLASSNAMES = {
@@ -36,10 +33,6 @@ export const AppLayout = {
 	name: 'AppLayout',
 	props: {
 		showSettings: {
-			type: Boolean,
-			default: false,
-		},
-		isRulesPanelShown: {
 			type: Boolean,
 			default: false,
 		},
@@ -90,17 +83,10 @@ export const AppLayout = {
 				[SETTINGS_PANEL_CLASSNAMES.withPreviewPanel]: this.showPreviewPanel,
 			};
 		},
-		settingsRulesClassNames(): { [string]: boolean }
-		{
-			return {
-				[SETTINGS_RULES_PANEL_CLASSNAMES.base]: true,
-			};
-		},
 		settingsDataInspectorClassNames(): { [string]: boolean }
 		{
 			return {
 				[SETTINGS_DATA_INSPECTOR_PANEL_CLASSNAMES.base]: true,
-				[SETTINGS_DATA_INSPECTOR_PANEL_CLASSNAMES.shifted]: this.isRulesPanelShown,
 			};
 		},
 		debugBarStyle(): { [string]: string }
@@ -128,6 +114,10 @@ export const AppLayout = {
 	},
 	template: `
 		<div class="editor-chart-app-layout">
+			<transition name="fade-skeleton">
+				<slot name="skeleton" />
+			</transition>
+
 			<section class="editor-chart-app-layout__header">
 				<slot name="header"/>
 			</section>
@@ -167,23 +157,8 @@ export const AppLayout = {
 					</section>
 				</transition>
 
-				<transition-group name="slide-rules-panel">
-					<template v-if="isRulesPanelShown">
-						<section
-							:class="settingsRulesClassNames"
-							key="rules-section"
-						>
-							<slot name="settings-rules"/>
-						</section>
-						<div
-							class="editor-chart-app-layout__settings-rules-overlay"
-							key="rules-overlay"
-						></div>
-					</template>
-				</transition-group>
-
 				<transition-group name="fade-inspector-panel">
-					<template v-if="isDataInspectorPanelShown">
+					<template v-if="showSettings && isDataInspectorPanelShown">
 						<section
 							:class="settingsDataInspectorClassNames"
 							key="data-inspector-section"

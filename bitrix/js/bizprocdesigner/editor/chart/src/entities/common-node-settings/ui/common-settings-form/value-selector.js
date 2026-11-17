@@ -12,17 +12,20 @@ export class ValueSelector
 	store: diagramStore;
 	currentBlock: Block;
 	currentPortId: PortId | null = null;
+	connectedBlocks: Array<Block> | null = null;
 	selectedItem: Item | null = null;
 
 	constructor(
 		store: diagramStore,
 		currentBlock: Block,
 		currentPortId: PortId | null = null,
+		connectedBlocks: Array<Block> | null = null,
 	)
 	{
 		this.store = store;
 		this.currentBlock = currentBlock;
 		this.currentPortId = currentPortId;
+		this.connectedBlocks = connectedBlocks;
 	}
 
 	show(targetElement: Element, options: ShowOptions = {}): Promise
@@ -184,12 +187,18 @@ export class ValueSelector
 
 	getReturnItems(): ItemOptions[]
 	{
-		const blocks = this.store.getAllBlockAncestors(
+		const blocks = this.connectedBlocks ?? this.store.getAllBlockAncestors(
 			this.currentBlock,
 			this.currentPortId,
 		);
 
-		return blocks.reduce((acc, { block }: Block) => {
+		return blocks.reduce((acc, currentBlock: Block) => {
+			const block = Type.isPlainObject(currentBlock?.block) ? currentBlock.block : currentBlock;
+			if (!Type.isPlainObject(block?.activity))
+			{
+				return acc;
+			}
+
 			if (Type.isArrayFilled(block.activity.Children))
 			{
 				const properties = this.#processChildrenProperties(block);

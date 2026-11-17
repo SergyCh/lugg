@@ -46,9 +46,18 @@ export const FilterGridView = {
 			return this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PLACEHOLDER');
 		},
 	},
-	created(): void
+	watch:
 	{
-		this.dialogItems = this.getDialogItems(this.templateData.groups);
+		templateData:
+		{
+			handler(): void
+			{
+				this.resetGridView();
+				this.dialogItemId = 0;
+				this.dialogItems = this.getDialogItems(this.templateData.groups);
+			},
+			immediate: true,
+		},
 	},
 	methods:
 	{

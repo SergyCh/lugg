@@ -9,6 +9,7 @@ return [
 	'css' => 'dist/chart.bundle.css',
 	'js' => 'dist/chart.bundle.js',
 	'rel' => [
+		'bizproc.automation',
 		'bizprocdesigner.feature',
 		'main.core',
 		'main.core.events',
@@ -29,6 +30,7 @@ return [
 		'ui.system.dialog',
 		'ui.system.input',
 		'ui.system.menu.vue',
+		'ui.system.skeleton.vue',
 		'ui.system.typography.vue',
 		'ui.vue3',
 		'ui.vue3.components.button',

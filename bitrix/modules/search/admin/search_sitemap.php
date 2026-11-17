@@ -4,7 +4,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/search/prolog.php';
 IncludeModuleLangFile(__FILE__);
 /** @var CMain $APPLICATION */
 global $APPLICATION;
-/** @var CAdminMessage $message */
+/** @var CAdminMessage|null $message */
 $searchDB = CDatabase::GetModuleConnection('search');
 
 $POST_RIGHT = CMain::GetGroupRight('search');

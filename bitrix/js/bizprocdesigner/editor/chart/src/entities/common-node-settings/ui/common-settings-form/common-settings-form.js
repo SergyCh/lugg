@@ -7,11 +7,9 @@ import { MessageBox } from 'ui.dialogs.messagebox';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 
 import { editorAPI } from '../../../../shared/api';
-import { IconButton } from '../../../../shared/ui';
-import { BLOCK_TYPES, ACTIVATION_STATUS } from '../../../../shared/constants';
 import { handleResponseError } from '../../../../shared/utils';
 import { usePropertyDialog } from '../../../../shared/composables';
-import { diagramStore, BlockHeader, BlockIcon } from '../../../../entities/blocks';
+import { diagramStore } from '../../../../entities/blocks';
 import { ValueSelector } from './value-selector';
 
 import { type Block, type SettingsControls } from '../../../../shared/types';
@@ -31,9 +29,6 @@ export const CommonNodeSettingsForm = {
 	name: 'CommonNodeSettingsForm',
 	components: {
 		BIcon,
-		BlockHeader,
-		BlockIcon,
-		IconButton,
 	},
 	props:
 	{
@@ -52,30 +47,24 @@ export const CommonNodeSettingsForm = {
 			type: Boolean,
 			default: false,
 		},
-		/** @type HTMLElement */
-		ruleForm:
-		{
-			type: [Object, null],
-			required: true,
-		},
-		isRulesPanelShown:
-		{
-			type: Boolean,
-			required: true,
-		},
-		isRuleSaving:
-		{
-			type: Boolean,
-			required: true,
-		},
 		isSetupTemplateActivity:
 		{
 			type: Boolean,
 			required: true,
 		},
+		selectedTabId:
+		{
+			type: String,
+			required: true,
+		},
+		defaultTitle:
+		{
+			type: String,
+			default: '',
+		},
 	},
-	emits: ['showPreview', 'render', 'close', 'submit'],
-	setup(): Object
+	emits: ['showPreview', 'close'],
+	setup(): { iconSet: typeof Outline, store: diagramStore }
 	{
 		const store: diagramStore = diagramStore();
 
@@ -136,33 +125,9 @@ export const CommonNodeSettingsForm = {
 	},
 	computed:
 	{
-		icon(): string
+		isRuleHidden(): boolean
 		{
-			if (this.block.node?.type === BLOCK_TYPES.TOOL)
-			{
-				const mcpLettersKey = 'MCP_LETTERS';
-
-				return Outline[this.block.node.icon] === Outline.DATABASE
-					? this.block.node.icon
-					: mcpLettersKey;
-			}
-
-			return this.block.node?.icon;
-		},
-		colorIndex(): number
-		{
-			return this.block.node?.type === BLOCK_TYPES.TOOL ? 0 : this.block.node?.colorIndex;
-		},
-		isSubIcon(): boolean
-		{
-			return this.block.node?.type === BLOCK_TYPES.TOOL
-			&& this.block.node?.icon && Outline[this.block.node.icon] !== Outline.DATABASE;
-		},
-		activationIcon(): string
-		{
-			return this.block.activity.Activated === ACTIVATION_STATUS.ACTIVE
-				? this.iconSet.PAUSE_L
-				: this.iconSet.PLAY_L;
+			return this.selectedTabId === 'basic';
 		},
 	},
 	watch: {
@@ -185,28 +150,25 @@ export const CommonNodeSettingsForm = {
 				this.blurActiveElementIfNeeded();
 			});
 		},
-		isRulesPanelShown(isShown: boolean): void
+		isRuleHidden(isHidden: boolean): void
 		{
-			if (isShown && !this.ruleForm)
-			{
-				this.renderRule();
-			}
-		},
-		async isRuleSaving(isSaving: boolean): Promise<void>
-		{
-			if (!isSaving)
-			{
-				return;
-			}
+			this.$nextTick(() => {
+				if (!this.$refs.ruleContainer)
+				{
+					return;
+				}
 
-			const formData = this.extractFormData();
-			const isSubmitted = await this.submitForm(formData);
-			if (isSubmitted)
-			{
-				this.ruleFormData = ajax.prepareForm(this.ruleForm).data;
-			}
+				const ruleSection = this.$refs.ruleContainer.parentElement;
+				if (Dom.hasClass(ruleSection, '--empty'))
+				{
+					Dom.removeClass(ruleSection, '--empty');
+				}
 
-			this.$emit('submit', isSubmitted);
+				if (!isHidden && this.$refs.ruleContainer.offsetHeight === 0)
+				{
+					Dom.addClass(ruleSection, '--empty');
+				}
+			});
 		},
 	},
 	async mounted()
@@ -287,24 +249,18 @@ export const CommonNodeSettingsForm = {
 		},
 		extractFormData(): { [key: string]: any }
 		{
-			let settingsFormData = null;
-			let ruleFormData = null;
-			if (this.isRuleSaving)
-			{
-				settingsFormData = this.settingsFormData;
-				ruleFormData = ajax.prepareForm(this.ruleForm).data;
-			}
-			else
-			{
-				settingsFormData = ajax.prepareForm(this.settingsForm).data;
-				ruleFormData = this.ruleFormData;
-			}
-
+			const settingsFormData = ajax.prepareForm(this.settingsForm).data;
+			const ruleFormData = this.ruleSettingsForm
+				? ajax.prepareForm(this.ruleSettingsForm).data
+				: {};
+			const title = Type.isStringFilled(settingsFormData.title)
+				? settingsFormData.title
+				: (this.defaultTitle || this.currentBlock?.activity?.Properties?.Title || '');
 			const formData = this.isSetupTemplateActivity
-				? settingsFormData
+				? { ...settingsFormData, title }
 				: {
 					...ruleFormData,
-					title: settingsFormData.title ?? '',
+					title,
 					activity_editor_comment: settingsFormData.activity_editor_comment ?? '',
 				};
 
@@ -352,11 +308,7 @@ export const CommonNodeSettingsForm = {
 					}
 
 					await this.store.publicDraft();
-
-					if (!this.isRuleSaving)
-					{
-						this.handleFormCancel();
-					}
+					this.handleFormCancel();
 
 					return true;
 				}
@@ -379,12 +331,7 @@ export const CommonNodeSettingsForm = {
 		},
 		handleFormSave(): void
 		{
-			if (this.isSubmitting)
-			{
-				return;
-			}
-
-			if (!this.settingsForm)
+			if (this.isSubmitting || !this.settingsForm)
 			{
 				return;
 			}
@@ -599,39 +546,36 @@ export const CommonNodeSettingsForm = {
 				},
 			});
 		},
-		async renderRule(): Promise<void>
+		clearDefaultTitleInput(form: ?HTMLElement): void
 		{
-			const requestId = ++this.lastRenderRequestId;
-			if (this.nodeControls.length === 0)
+			if (!form || !Type.isStringFilled(this.defaultTitle))
 			{
-				const form = await this.renderPropertyDialog(requestId);
-				if (form)
-				{
-					form.id = RULE_FORM_ID;
-					this.$emit('render', form);
-				}
-
 				return;
 			}
-
-			const settingControls = await this.getNodeSettingsControls(requestId);
-			if (!settingControls)
+			const titleInput = form.querySelector('[name="title"]');
+			if (titleInput && titleInput.value === this.defaultTitle)
+			{
+				titleInput.value = '';
+			}
+		},
+		applyFieldPlaceholders(form: ?HTMLElement): void
+		{
+			if (!form)
 			{
 				return;
 			}
 
-			const ruleControls = settingControls.controls.filter((control) => {
-				return control.property.FieldName !== 'title'
-					&& control.property.FieldName !== 'activity_editor_comment';
-			});
-			this.ruleSettingsForm.innerHTML = '';
-			this.$refs.ruleContainer.innerHTML = '';
-			Dom.append(this.ruleSettingsForm, this.$refs.ruleContainer);
-			await this.renderNodeControls({
-				...this.settingControls,
-				controls: ruleControls,
-			}, requestId);
-			this.$emit('render', this.ruleSettingsForm);
+			const titleInput = form.querySelector('[name="title"]');
+			if (titleInput)
+			{
+				titleInput.placeholder = this.loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_NODE_NAME_PLACEHOLDER_MSGVER_1');
+			}
+
+			const commentInput = form.querySelector('[name="activity_editor_comment"]');
+			if (commentInput)
+			{
+				commentInput.placeholder = this.loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_NODE_DESCRIPTION_PLACEHOLDER_MSGVER_1');
+			}
 		},
 		async renderControls(): Promise<void>
 		{
@@ -654,7 +598,7 @@ export const CommonNodeSettingsForm = {
 			this.useDocumentContext = Boolean(settingControls?.useDocumentContext);
 			if (settingControls && Type.isArray(settingControls.controls))
 			{
-				this.settingsForm = Tag.render`<form id="form-settings"></form>`;
+				this.settingsForm = Tag.render`<form id="form-settings" class="node-settings-form__general-form"></form>`;
 				Dom.append(this.settingsForm, this.$refs.contentContainer);
 				this.ruleSettingsForm = Tag.render`<form></form>`;
 				Dom.append(this.ruleSettingsForm, this.$refs.ruleContainer);
@@ -679,9 +623,8 @@ export const CommonNodeSettingsForm = {
 
 			this.settingsFormData = ajax.prepareForm(this.settingsForm).data;
 			this.settingsFormTitle = this.settingsFormData.title ?? '';
-			this.ruleFormData = ajax.prepareForm(this.ruleSettingsForm).data;
 			this.ruleSettingsForm.id = RULE_FORM_ID;
-			this.$emit('render', this.ruleSettingsForm);
+			Dom.addClass(this.ruleSettingsForm, RULE_FORM_ID);
 		},
 		// eslint-disable-next-line max-lines-per-function
 		renderNodeControls(settingControls: SettingsControls, requestId: number): Promise<void>
@@ -845,6 +788,8 @@ export const CommonNodeSettingsForm = {
 							blocks: this.store.blocks,
 						});
 
+						this.applyFieldPlaceholders(this.settingsForm);
+						this.clearDefaultTitleInput(this.settingsForm);
 						this.hasSettings = true;
 					}
 					catch (error)
@@ -929,23 +874,29 @@ export const CommonNodeSettingsForm = {
 				return null;
 			}
 
+			this.applyFieldPlaceholders(form);
+
 			if (this.isSetupTemplateActivity)
 			{
+				this.clearDefaultTitleInput(form);
+
 				return form;
 			}
 
 			const settingsContainer = form.querySelector('.adm-detail-content-table > tbody:has(#bpastitle)');
 			const notRuleNodes = settingsContainer.querySelectorAll('#id_activity_comment, :scope > tr:has(#bpastitle)');
 			notRuleNodes.forEach((node) => Dom.remove(node));
-			if (this.settingsForm)
-			{
-				return form;
-			}
-
 			this.ruleSettingsForm = form;
 
 			const settingsForm = this.createSettingsForm(form, notRuleNodes);
 			settingsForm.name = `${settingsForm.name}_settings`;
+			const brokenLinksAlert = this.ruleSettingsForm.querySelector('#bp_act_set_broken_link');
+			if (brokenLinksAlert)
+			{
+				Dom.remove(brokenLinksAlert);
+			}
+
+			this.clearDefaultTitleInput(settingsForm);
 
 			return settingsForm;
 		},
@@ -1020,75 +971,6 @@ export const CommonNodeSettingsForm = {
 			if (this.hasErrors)
 			{
 				Dom.removeClass(event.target, 'has-error');
-			}
-		},
-
-		isUrl(value: string): boolean
-		{
-			if (!value || !Type.isString(value))
-			{
-				return false;
-			}
-
-			try
-			{
-				const u = new URL(value);
-
-				return u.protocol === 'https:';
-			}
-			catch
-			{
-				return false;
-			}
-		},
-
-		getSafeUrl(url: string): string
-		{
-			if (!url || !Type.isString(url))
-			{
-				return '';
-			}
-
-			try
-			{
-				const u = new URL(url.trim());
-				if (u.protocol !== 'https:')
-				{
-					return '';
-				}
-
-				return u.href;
-			}
-			catch
-			{
-				return '';
-			}
-		},
-
-		getBackgroundImage(url: string): Object
-		{
-			const safeUrl = this.getSafeUrl(url);
-			if (!safeUrl)
-			{
-				return {};
-			}
-
-			return {
-				'background-image': `url('${safeUrl}')`,
-			};
-		},
-
-		toggleActivation(event: MouseEvent): void
-		{
-			this.store.toggleBlockActivation(this.currentBlock.id, true);
-		},
-
-		syncActivatedField(): void
-		{
-			const activatedInput = document.getElementsByName('activated')[0];
-			if (activatedInput)
-			{
-				activatedInput.value = activatedInput.value === 'Y' ? 'N' : 'Y';
 			}
 		},
 		handleScroll(): void
@@ -1262,8 +1144,7 @@ export const CommonNodeSettingsForm = {
 
 			if (onSelect && value)
 			{
-				onSelect.call(
-					null,
+				onSelect(
 					value,
 					selector.selectedItem?.getCustomData().get('property'),
 				);
@@ -1275,42 +1156,20 @@ export const CommonNodeSettingsForm = {
 			<div
 				v-if="isVisible"
 				class="node-settings-panel --common"
-				:class="{ '--loading': isLoading }"
+				:class="{ '--loading': isLoading, '--setup-template-activity': isSetupTemplateActivity }"
 				ref="settingsPanel"
 			>
 				<div class="node-settings-header">
-					<h3 class="node-settings-title">{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_TITLE')}}</h3>
+					<h3 class="node-settings-title">
+						{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_TITLE')}}
+					</h3>
 					<span class="node-settings-title-close-icon" @click="handleFormCancel"></span>
 				</div>
-				<div class="node-settings-form__node-brief">
-					<BlockHeader :block="block" :subIconExternal="isUrl(block.node?.icon)">
-						<template #icon>
-							<BlockIcon
-								:iconName="icon"
-								:iconColorIndex="colorIndex"
-							/>
-						</template>
-						<template #subIcon
-								  v-if="isSubIcon">
-							<div
-								v-if="isUrl(block.node.icon)"
-								:style="getBackgroundImage(block.node.icon)"
-								class="ui-selector-item-avatar"
-							/>
-							<BlockIcon
-								v-else
-								:iconName="block.node.icon"
-								:iconColorIndex="7"
-								:iconSize="24"
-							/>
-						</template>
-					</BlockHeader>
-					<IconButton
-						:icon-name="activationIcon"
-						@click="toggleActivation"
-					/>
+				<slot name="header"/>
+				<div class="node-settings-form__controls">
+					<slot name="tabs" />
+					<slot name="data-inspector-toggle" />
 				</div>
-				<div class="node-settings-form__section-delimeter"></div>
 				<Transition
 					:css="shouldShowWithTransition"
 					name="node-settings-transition"
@@ -1320,23 +1179,56 @@ export const CommonNodeSettingsForm = {
 							<div class="node-settings-content_empty-block"></div>
 							<p>{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_TEXT')}}</p>
 						</div>
-						<div ref="contentContainer"></div>
-						<div ref="ruleContainer" hidden></div>
-						<slot name="data-inspector-toggle" />
 						<div
-							v-if="!isSetupTemplateActivity"
-							class="node-settings-content_rules"
+							class="node-settings-form__section"
+							:hidden="!isRuleHidden"
 						>
-							<p class="node-settings-content_rules-title">
-								{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_TITLE') }}
-							</p>
-							<span class="node-settings-content_rules-description">
-								{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_DESCRIPTION') }}
-							</span>
+							<div class="node-settings-form__section-header">
+								<div class="node-settings-form__section-header-main">
+									<BIcon :name="iconSet.EDIT_M" :size="30"/>
+									<span class="node-settings-form__section-title">
+										{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GENERAL_SECTION_TITLE') }}
+									</span>
+								</div>
+								<span class="node-settings-form__section-description">
+									{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GENERAL_SECTION_DESCRIPTION') }}
+								</span>
+							</div>
+							<div ref="contentContainer"></div>
+						</div>
+						<div
+							v-if="isRuleHidden"
+							class="node-settings-form__section --rules"
+						>
+							<div class="node-settings-form__section-header">
+								<div class="node-settings-form__section-header-main">
+									<BIcon :name="iconSet.DATA_READING" :size="28"/>
+									<span class="node-settings-form__section-title">
+										{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_TITLE') }}
+									</span>
+								</div>
+								<span class="node-settings-form__section-description">
+									{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_DESCRIPTION_MSGVER_1') }}
+								</span>
+							</div>
 							<slot
 								name="common-node-settings-preview"
 								:title="settingsFormTitle"
 							/>
+						</div>
+						<div
+							class="node-settings-content__rule"
+							:hidden="isRuleHidden"
+						>
+							<div class="node-settings-content__rule_top">
+								<span class="node-settings-content__rule_top-operator">
+									{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION') }}
+								</span>
+								<span class="node-settings-content__rule_top-description">
+									{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_DESCRIPTION') }}
+								</span>
+							</div>
+							<div ref="ruleContainer"></div>
 						</div>
 					</div>
 				</Transition>
@@ -1353,7 +1245,7 @@ export const CommonNodeSettingsForm = {
 							{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_SAVE')}}
 						</button>
 						<button
-							class="ui-btn --air ui-btn-lg --style-outline ui-btn-no-caps"
+							class="ui-btn ui-btn-lg ui-btn-link ui-btn-no-caps"
 							@click="handleFormCancel"
 						>
 							{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CANCEL')}}

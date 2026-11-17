@@ -2,6 +2,63 @@ export type MessageDirection = 'incoming' | 'outgoing';
 export type ThreadSideCode = 'before' | 'after';
 export type ExternalHostStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
+export type SenderAvatarData = {
+	readonly messageId: number,
+	readonly revision: number,
+	readonly hasAvatar: boolean,
+	readonly url: string | null,
+	readonly canManage: boolean,
+	readonly uploader: Readonly<{
+		controller: string,
+		controllerOptions: Readonly<Record<string, unknown>>,
+	}> | null,
+	readonly errorMessages?: Readonly<Record<string, string>>,
+};
+
+export type SenderAvatarChange = Readonly<{
+	operation: 'replace',
+	expectedRevision: number,
+	uploadToken: string,
+}> | Readonly<{
+	operation: 'delete',
+	expectedRevision: number,
+}>;
+
+export type SenderAvatarSelection = {
+	id: string,
+	status: 'loading' | 'complete' | 'error',
+	previewUrl: string,
+	uploadToken: string | null,
+	error: string,
+};
+
+export type SenderAvatarIntent = SenderAvatarChange | {
+	operation: 'replace',
+	expectedRevision: number,
+	uploadToken: null,
+};
+
+export type SenderAvatarStatus = 'idle' | 'loading' | 'editing' | 'saving' | 'refreshing' | 'failed';
+export type SenderAvatarFailure = 'save' | 'refresh' | null;
+
+export type SenderAvatarSaveSnapshot = {
+	messageId: number,
+	requestId: number,
+	selectionId: string | null,
+	change: SenderAvatarChange,
+};
+
+export type SenderAvatarState = {
+	messageId: number,
+	confirmed: SenderAvatarData | null,
+	intent: SenderAvatarIntent | null,
+	selection: SenderAvatarSelection | null,
+	status: SenderAvatarStatus,
+	failure: SenderAvatarFailure,
+	error: string,
+	requestId: number,
+};
+
 export type ScreenViewModel = {
 	readonly id: string,
 	readonly title: string,
@@ -26,8 +83,11 @@ export type MailAddressViewModel = {
 	readonly isCurrentUser: boolean,
 	readonly avatar: Readonly<{
 		image: string | null,
+		// The level of the server chain that `image` covers: shown when the image above it is gone or broken.
+		fallbackImage?: string | null,
 		initials: string,
 		color: string | null,
+		management?: Readonly<SenderAvatarData> | null,
 	}>,
 };
 
@@ -185,6 +245,7 @@ type Mutable<T> = T extends readonly (infer Item)[]
 		: T;
 
 export type MessageViewState = Mutable<BootstrapViewModel> & {
+	senderAvatar: SenderAvatarState,
 	body: {
 		status: ExternalHostStatus,
 		error: string | null,

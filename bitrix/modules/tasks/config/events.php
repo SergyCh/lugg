@@ -3,6 +3,7 @@
 use Bitrix\Tasks\V2\Internal\Integration\Im;
 use Bitrix\Tasks\V2\Internal\Integration\Rest;
 use Bitrix\Tasks\V2\Internal\Integration\Bizproc;
+use Bitrix\Tasks\V2\Internal\Integration\Disk;
 
 return [
 	'value' => [
@@ -40,6 +41,9 @@ return [
 		],
 		\Bitrix\Bizproc\Public\Event\Document\OnGetDocumentTypeEvent\OnGetDocumentTypeEvent::class => [
 			Bizproc\EventHandler\OnGetDocumentTypeEvent\GetDocumentTypes::class,
+		],
+		\Bitrix\Disk\Public\Event\OnAfterDeleteAttachedObjectEvent::class => [
+			Disk\EventHandler\OnAfterDeleteAttachedObject\DetachFile::class,
 		],
 	],
 ];

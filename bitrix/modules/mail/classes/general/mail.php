@@ -2,6 +2,7 @@
 
 use Bitrix\Mail\Helper\AttachmentHelper;
 use Bitrix\Mail\Helper\MailContact;
+use Bitrix\Mail\Internal\Service\Message\ClassifyPendingService;
 use Bitrix\Mail\Internals\MailEntityOptionsTable;
 use Bitrix\Mail\MailMessageTable;
 use Bitrix\Main\Application;
@@ -125,11 +126,22 @@ class CMail
 
 	public static function onUserDelete($id)
 	{
+		$connection = \Bitrix\Main\Application::getConnection();
+		if ($connection->isTableExists(\Bitrix\Mail\Internals\DraftTable::getTableName()))
+		{
+			(new \Bitrix\Mail\Internal\Service\Draft\DraftService())->deleteByUser((int)$id);
+		}
+
 		$selectResult = CMailbox::getList(array(), array('USER_ID' => intval($id)));
 		while ($mailbox = $selectResult->fetch())
 		{
-			CMailbox::delete($mailbox['ID']);
+			(new \Bitrix\Mail\Internal\Service\Mailbox\MailboxDeletionRequestService())->request(
+				(int)$mailbox['ID'],
+			);
 		}
+
+		(new \Bitrix\Mail\Internal\Service\Label\LabelService())->deleteByUser((int)$id);
+		\Bitrix\Mail\Internals\MailMessageMarkTable::deleteByFilter(['=USER_ID' => (int)$id]);
 
 		\Bitrix\Mail\Helper\Mailbox\MailboxConnectionRequestService::resetResponsibleAdminIfNeeded(
 			(int)$id,
@@ -593,6 +605,16 @@ class CAllMailBox
 			return false;
 
 		$ID = \Bitrix\Mail\MailboxTable::add($arFields)->getId();
+		if ($ID > 0 && in_array($arFields['SERVER_TYPE'], array('imap', 'controller', 'domain', 'crdomain'), true))
+		{
+			\Bitrix\Mail\Internals\MailEntityOptionsTable::insertIgnore(
+				(int)$ID,
+				(int)$ID,
+				\Bitrix\Mail\Internals\MailEntityOptionsTable::MAILBOX_TYPE_NAME,
+				\Bitrix\Mail\Internals\MailEntityOptionsTable::DELIVERY_BOUNDARY_ENABLED_PROPERTY_NAME,
+				'Y',
+			);
+		}
 		if ($arFields['ACTIVE'] == 'Y' && $arFields['USER_ID'] != 0)
 		{
 			CUserCounter::Clear($arFields['USER_ID'], 'mail_unseen', $arFields['LID']);
@@ -603,6 +625,9 @@ class CAllMailBox
 		{
 			\CAgent::addAgent(sprintf('Bitrix\Mail\Helper::syncMailboxAgent(%u);', $ID), 'mail', 'N', (int) $arFields['PERIOD_CHECK'] * 60);
 			\CAgent::addAgent(sprintf('Bitrix\Mail\Helper::cleanupMailboxAgent(%u);', $ID), 'mail', 'N', 3600 * 24);
+
+			// A new mailbox creates its first source generation right away
+			\Bitrix\Mail\Internal\Service\SourceGeneration\BackfillService::onMailboxAdded((int)$ID);
 		}
 
 		if ($arFields['SERVER_TYPE'] == 'pop3' && (int) $arFields['PERIOD_CHECK'] > 0)
@@ -642,6 +667,8 @@ class CAllMailBox
 
 		$serverType  = is_set($arFields, 'SERVER_TYPE') ? $arFields['SERVER_TYPE'] : $mbox['SERVER_TYPE'];
 		$periodCheck = is_set($arFields, 'PERIOD_CHECK') ? $arFields['PERIOD_CHECK'] : $mbox['PERIOD_CHECK'];
+
+		$userChanged = false;
 
 		if (!empty($mbox))
 		{
@@ -688,11 +715,24 @@ class CAllMailBox
 			}
 		}
 
+		$writeMailbox = static function () use ($ID, $arFields): bool {
+			return \Bitrix\Mail\MailboxTable::update($ID, $arFields)->isSuccess();
+		};
+		$updated = array_key_exists('OPTIONS', $arFields)
+			? (new \Bitrix\Mail\Internal\Service\Mailbox\LegacyCrmImapGateWriteCoordinator())->updateMailbox(
+				$ID,
+				$arFields,
+				$writeMailbox,
+			)
+			: $writeMailbox();
+		if (!$updated)
+		{
+			return false;
+		}
+
 		\CAgent::removeAgent(sprintf('CMailbox::CheckMailAgent(%u);', $ID), 'mail');
 		\CAgent::removeAgent(sprintf('Bitrix\Mail\Helper::syncMailboxAgent(%u);', $ID), 'mail');
 		\CAgent::removeAgent(sprintf('Bitrix\Mail\Helper::cleanupMailboxAgent(%u);', $ID), 'mail');
-
-		\Bitrix\Mail\MailboxTable::update($ID, $arFields);
 
 		if (in_array($serverType, array('imap', 'controller', 'domain', 'crdomain')))
 		{
@@ -703,8 +743,86 @@ class CAllMailBox
 		if ($serverType == 'pop3' && (int) $periodCheck > 0)
 			CAgent::addAgent(sprintf('CMailbox::CheckMailAgent(%u);', $ID), 'mail', 'N', (int) $periodCheck*60);
 
+		// After the fields and not before: the handover gives the mailbox its check interval back, and the
+		// write above would put PERIOD_CHECK of the previous owner over it
+		if ($userChanged)
+		{
+			self::handOverVacationAutoReply($ID, (int)$arFields['USER_ID']);
+		}
+
+		// PERIOD_CHECK has more owners than the vacation period - a mailbox made public to CRM is given ten
+		// minutes here - and a period that shortened the mailbox holds the value it found to put it back.
+		// This is the seam every other owner writes through, while the period writes through the ORM, so a
+		// write seen here is always somebody else's
+		if (is_set($arFields, 'PERIOD_CHECK'))
+		{
+			self::rebaseVacationAutoReplyInterval($ID, (int)$arFields['PERIOD_CHECK']);
+		}
+
 		CMailbox::SMTPReload();
 		return true;
+	}
+
+	/**
+	 * The interval the period has to give back is kept in step with the owner who has just written one.
+	 *
+	 * Not behind the switch of the feature, for the same reason as the handover below: the bookkeeping has
+	 * to stay true whenever the tables are there, and a switch turned off after the feature was used would
+	 * leave a stale interval waiting to be put over the one this write chose.
+	 */
+	private static function rebaseVacationAutoReplyInterval(int $mailboxId, int $ownInterval): void
+	{
+		try
+		{
+			(new \Bitrix\Mail\Service\VacationAutoReply\VacationAutoReplyService())
+				->rebaseRememberedInterval($mailboxId, $ownInterval)
+			;
+		}
+		catch (\Throwable $exception)
+		{
+			(new \Bitrix\Main\Diag\LoggerFactory())->createById('mail.VacationAutoReply')?->error(
+				'Vacation auto-reply did not learn the new check interval of the mailbox.',
+				[
+					'mailboxId' => $mailboxId,
+					'ownInterval' => $ownInterval,
+					'error' => $exception->getMessage(),
+				],
+			);
+		}
+	}
+
+	/**
+	 * The auto-reply of the previous owner is switched off and the setting handed over with the mailbox.
+	 *
+	 * Here and not at the callers because a mailbox changes hands by more than one path - the admin form
+	 * writes USER_ID through a plain Update() of its own - and every path left out keeps an active setting
+	 * of the previous owner: his text, sent in his name, from his user context. This is where Delete()
+	 * keeps the other half of the same lifecycle, so the two read together.
+	 *
+	 * Not behind the switch of the feature on purpose, for the reason the cleanup in Delete() gives: the
+	 * setting has to be handed over whenever the tables are there, and a switch turned off after the
+	 * feature was used would leave the active row behind. What the catch is for is a portal that got the
+	 * code without the tables - the mailbox is updated all the same.
+	 */
+	private static function handOverVacationAutoReply(int $mailboxId, int $newOwnerId): void
+	{
+		try
+		{
+			(new \Bitrix\Mail\Service\VacationAutoReply\VacationAutoReplyService())
+				->handOverMailbox($mailboxId, $newOwnerId)
+			;
+		}
+		catch (\Throwable $exception)
+		{
+			(new \Bitrix\Main\Diag\LoggerFactory())->createById('mail.VacationAutoReply')?->error(
+				'Vacation auto-reply was not handed to the new mailbox owner.',
+				[
+					'mailboxId' => $mailboxId,
+					'newOwnerId' => $newOwnerId,
+					'error' => $exception->getMessage(),
+				],
+			);
+		}
 	}
 
 	/**
@@ -720,21 +838,90 @@ class CAllMailBox
 		$ID = intval($ID);
 
 		Bitrix\Main\Loader::includeModule('mail');
+
+		/*
+			The agents go before any data: the walk over the letters below takes minutes on a large
+			mailbox, and a synchronization started meanwhile would write placements that nothing
+			sweeps afterwards - the mass deletion of them has already happened by then.
+		*/
+		\CAgent::removeAgent(sprintf('CMailbox::CheckMailAgent(%u);', $ID), 'mail');
+		\CAgent::removeAgent(sprintf('Bitrix\Mail\Helper::syncMailboxAgent(%u);', $ID), 'mail');
+		\CAgent::removeAgent(sprintf('Bitrix\Mail\Helper::cleanupMailboxAgent(%u);', $ID), 'mail');
+
+		/*
+			The same lock the synchronization takes, so an entry of another request keeps away from
+			the mailbox being deleted. Best effort and without asking whether it was free: the
+			deletion is not a job to abandon because someone else holds the lease, and the lease it
+			takes over expires on its own.
+		*/
+		$DB->query(sprintf('UPDATE b_mail_mailbox SET SYNC_LOCK = %u WHERE ID = %u', time(), $ID));
+
+		/*
+			A migration or a backfill of this mailbox holds a lock of its own, and the sync lock above
+			says nothing to it: it writes placements, logical letters and generation rows of its own,
+			and one already running would write them after the cleanup below. So the mailbox is taken
+			away from it - the operation is asked to stop and given a while to notice - and the
+			deletion goes on regardless of the answer, because a mailbox the user asked to delete may
+			not stay half deleted. The cleanups after the walk over the letters cover that case.
+		*/
+		$holdsOperationLock = \Bitrix\Mail\Internal\Service\SourceGeneration\MailboxDeletion::takeMailboxOver($ID, 30);
+
+		if (!$holdsOperationLock)
+		{
+			AddMessage2Log(
+				sprintf('Mailbox %u is being deleted while a source generation operation holds it', $ID),
+				'mail',
+				2,
+				false,
+			);
+		}
+
+		// Every way out of the deletion goes through it: the lock outlives the request otherwise
+		$release = static function ($answer) use ($ID, $holdsOperationLock)
+		{
+			if ($holdsOperationLock)
+			{
+				\Bitrix\Mail\Internal\Service\SourceGeneration\OperationLock::release($ID);
+			}
+
+			return $answer;
+		};
+
+		/*
+			The physical data of the mailbox goes first and as a whole: the placements of every
+			generation, the queues that address them and the matching data of the generations.
+			It has to happen before the walk over the letters, not after it, so that the walk
+			neither repeats this work per letter nor leaves a placement of a deleted letter
+			behind when it is interrupted - a letter without a placement is a state the module
+			expects and collects, a placement without a letter is not.
+		*/
+		if (!self::deletePhysicalData($ID))
+			return $release(false);
+
 		$db_msg = Bitrix\Mail\MailMessageTable::getList(array(
 			'select' => array('ID'),
 			'filter' => array('MAILBOX_ID' => $ID)
 		));
 		while($msg = $db_msg->Fetch())
 		{
-			if(!CMailMessage::Delete($msg["ID"]))
-				return false;
+			if(!CMailMessage::Delete($msg["ID"], entityOptionsClearedByCaller: true, withPlacements: false))
+				return $release(false);
 		}
+
+		/*
+			Once more, and for the same reason the agents were dropped first: whatever reached the
+			mailbox while the walk was running left placements of letters that are gone. The
+			statements are cheap and address the mailbox as a whole, so repeating them costs a
+			handful of queries. The window is not closed yet - see the last cleanup below.
+		*/
+		if (!self::deletePhysicalData($ID))
+			return $release(false);
 
 		$db_flt = CMailFilter::GetList(Array(), Array("MAILBOX_ID"=>$ID));
 		while($flt = $db_flt->Fetch())
 		{
 			if(!CMailFilter::Delete($flt["ID"]))
-				return false;
+				return $release(false);
 		}
 
 		$db_mbox = \CMailbox::getList(array('ID' => $ID, 'ACTIVE' => 'Y'));
@@ -748,37 +935,115 @@ class CAllMailBox
 			}
 		}
 
-		\CAgent::removeAgent(sprintf('CMailbox::CheckMailAgent(%u);', $ID), 'mail');
-		\CAgent::removeAgent(sprintf('Bitrix\Mail\Helper::syncMailboxAgent(%u);', $ID), 'mail');
-		\CAgent::removeAgent(sprintf('Bitrix\Mail\Helper::cleanupMailboxAgent(%u);', $ID), 'mail');
+		// The agents of the mailbox are already gone: they were dropped before the first deletion
 
 		$strSql = "DELETE FROM b_mail_log WHERE MAILBOX_ID=".$ID;
 		if(!$DB->Query($strSql, true))
-			return false;
-
-		$strSql = "DELETE FROM b_mail_message_uid WHERE MAILBOX_ID=".$ID;
-		if(!$DB->Query($strSql, true))
-			return false;
+			return $release(false);
 
 		// @TODO: make a log optional
 		//AddMessage2Log("The mailbox $ID was deleted");
 
 		$strSql = "DELETE FROM b_mail_blacklist WHERE MAILBOX_ID=".$ID;
 		if(!$DB->Query($strSql, true))
-			return false;
+			return $release(false);
 
 		\Bitrix\Mail\Internals\MailboxAccessTable::deleteByFilter(['=MAILBOX_ID' => $ID,]);
+		(new \Bitrix\Mail\Internal\Service\Label\LabelService())->deleteByMailbox($ID);
+		\Bitrix\Mail\Internals\MailMessageMarkTable::deleteByFilter(['=MAILBOX_ID' => $ID]);
 		\Bitrix\Mail\Internals\MailEntityDataTable::deleteList(['=MAILBOX_ID' => $ID]);
 		$DB->query(sprintf('DELETE FROM b_mail_mailbox_dir WHERE MAILBOX_ID = %u', $ID));
 		$DB->query(sprintf('DELETE FROM b_mail_counter WHERE MAILBOX_ID = %u', $ID));
 		MailEntityOptionsTable::deleteList(['=MAILBOX_ID' => (int)$ID]);
 		$DB->query(sprintf('DELETE FROM b_mail_mailbox_list_search_index WHERE MAILBOX_ID = %u', $ID));
+		/*
+			The avatar resources are handed over to the cleanup queue instead of being deleted here: the
+			file behind a resource outlives its row and only MailboxAvatarCleanupAgent drops both, in that
+			order. Left attached they would be found by the reconciliation walk alone, days later. The ones
+			already being deleted keep their state - the agent is holding them. Same catch and the same
+			reason as the auto-reply below: a portal that got the code without the table loses no mailbox.
+		*/
+		try
+		{
+			\Bitrix\Main\Application::getConnection()->queryExecute((new \Bitrix\Main\DB\SqlExpression(
+				'UPDATE ?# SET STATE = ?s WHERE MAILBOX_ID = ?i AND STATE <> ?s',
+				\Bitrix\Mail\Internals\MailboxAvatarResourceTable::getTableName(),
+				\Bitrix\Mail\Internals\MailboxAvatarResourceTable::STATE_ORPHANED,
+				$ID,
+				\Bitrix\Mail\Internals\MailboxAvatarResourceTable::STATE_DELETING,
+			))->compile());
+		}
+		catch (\Throwable $exception)
+		{
+			(new \Bitrix\Main\Diag\LoggerFactory())->createById('mail.MailboxAvatar')?->error(
+				'Avatar resources of a deleted mailbox were not queued for cleanup.',
+				[
+					'mailboxId' => $ID,
+					'error' => $exception->getMessage(),
+				],
+			);
+		}
+		// Not behind the switch of the feature on purpose: the rows have to go whenever the tables are
+		// there, and a switch turned off after the feature was used would leave them behind. What the
+		// catch is for is a portal that got the code without the tables - the mailbox goes all the same.
+		try
+		{
+			\Bitrix\Mail\Internals\VacationAutoReplyLogTable::deleteByFilter(['=MAILBOX_ID' => $ID]);
+			\Bitrix\Mail\Internals\VacationAutoReplyTable::deleteByFilter(['=MAILBOX_ID' => $ID]);
+		}
+		catch (\Throwable $exception)
+		{
+			(new \Bitrix\Main\Diag\LoggerFactory())->createById('mail.VacationAutoReply')?->error(
+				'Vacation auto-reply rows of a deleted mailbox were not dropped.',
+				[
+					'mailboxId' => $ID,
+					'error' => $exception->getMessage(),
+				],
+			);
+		}
 
 		CMailbox::SMTPReload();
 
-		\Bitrix\Mail\MailboxTable::delete($ID);
+		try
+		{
+			$mailboxDeleteResult = \Bitrix\Mail\MailboxTable::delete($ID);
+		}
+		catch (\Throwable $exception)
+		{
+			return $release(CMailError::SetError('MAIL_MAILBOX_DELETE_ERROR', $exception->getMessage()));
+		}
 
-		return new CDBResult();
+		if (!$mailboxDeleteResult->isSuccess())
+		{
+			return $release(CMailError::SetError(
+				'MAIL_MAILBOX_DELETE_ERROR',
+				implode('; ', $mailboxDeleteResult->getErrorMessages()),
+			));
+		}
+
+		/*
+			The third and last cleanup, and the only one nothing races: the first two run while the
+			mailbox row is still there, so a pass of a source generation operation that was asked to
+			stop but had not noticed yet could write a placement and a letter after either of them.
+			Without the row nothing starts writing again, and this one waits for the pass that was
+			still writing - see MailboxDeletion::sweepAfterTheMailboxRow().
+		*/
+		\Bitrix\Mail\Internal\Service\SourceGeneration\MailboxDeletion::sweepAfterTheMailboxRow(
+			$ID,
+			$holdsOperationLock,
+			30,
+		);
+
+		return $release(new CDBResult());
+	}
+
+	/**
+	 * The physical data of the mailbox as a whole. Idempotent and repeated by the deletion three
+	 * times - before the walk over the letters, after it, and once the mailbox row itself is gone.
+	 */
+	private static function deletePhysicalData(int $ID): bool
+	{
+		return \Bitrix\Mail\Internal\Service\SourceGeneration\MailboxDeletion::deletePhysicalData($ID);
 	}
 
 	public static function SMTPReload()
@@ -1402,7 +1667,28 @@ class CAllMailMessage
 					$arSqlSearch[] = GetFilterQuery("MS.FIELD_FROM", $val, "Y", array("@","_",".","-"));
 					break;
 				case "RECIPIENT":
-					$arSqlSearch[] = GetFilterQuery("MS.FIELD_TO, MS.FIELD_CC, MS.FIELD_BCC", $val, "Y", array("@","_",".","-"));
+					$recipientSearch = GetFilterQuery(
+						"MS.FIELD_TO, MS.FIELD_CC, MS.FIELD_BCC",
+						$val,
+						"Y",
+						array("@","_",".","-")
+					);
+					$originalRecipientSearch = (new CSQLWhere())->match(
+						"SEARCH_CONTENT",
+						\Bitrix\Mail\Helper\Message::prepareOriginalRecipientsSearchString($val),
+						true
+					);
+					if ($originalRecipientSearch !== '')
+					{
+						$originalRecipientSearch = sprintf(
+							'MS.ID IN (SELECT ID FROM %s WHERE %s)',
+							MailMessageTable::getTableName(),
+							$originalRecipientSearch,
+						);
+					}
+					$arSqlSearch[] = $originalRecipientSearch === ''
+						? $recipientSearch
+						: "(".$recipientSearch." OR ".$originalRecipientSearch.")";
 					break;
 				case "SPAM_RATING":
 					CMailFilter::RecalcSpamRating();
@@ -1762,7 +2048,7 @@ class CAllMailMessage
 			"FIELD_REPLY_TO" => $obHeader->GetHeader("REPLY-TO"),
 			"FIELD_TO" => $obHeader->GetHeader("TO"),
 			"FIELD_CC" => $obHeader->GetHeader("CC"),
-			"FIELD_BCC" => ($obHeader->GetHeader('X-Original-Rcpt-to')!=''?$obHeader->GetHeader('X-Original-Rcpt-to').($obHeader->GetHeader("BCC")!=''?', ':''):'').$obHeader->GetHeader("BCC"),
+			"FIELD_BCC" => \Bitrix\Mail\Helper\Message::getBccFromParsedHeader($obHeader),
 			"MSG_ID" => trim($obHeader->GetHeader("MESSAGE-ID"), " <>"),
 			"FIELD_PRIORITY" => intval($obHeader->GetHeader("X-PRIORITY")),
 			"MESSAGE_SIZE" => $params['size']?: mb_strlen($message),
@@ -1775,6 +2061,11 @@ class CAllMailMessage
 			),
 			MailMessageTable::FIELD_SANITIZE_ON_VIEW => (int)($params[MailMessageTable::FIELD_SANITIZE_ON_VIEW] ?? 0)
 		);
+		$originalRecipients = \Bitrix\Mail\Helper\Message::getOriginalRecipientsFromParsedHeader($obHeader);
+		if (array_key_exists('external_id', $params))
+		{
+			$arFields['EXTERNAL_ID'] = $params['external_id'];
+		}
 
 		if (
 			($arFields['OPTIONS']['attachments'] <= 0)
@@ -1816,7 +2107,10 @@ class CAllMailMessage
 
 		// @TODO: MAX_ALLOWED_PACKET
 		$arFields['INDEX_VERSION'] = \Bitrix\Mail\Helper\MessageIndexStepper::INDEX_VERSION;
-		$arFields['SEARCH_CONTENT'] = \Bitrix\Mail\Helper\Message::prepareSearchContent($arFields);
+		$arFields['SEARCH_CONTENT'] = \Bitrix\Mail\Helper\Message::prepareSearchContent(
+			$arFields,
+			$originalRecipients,
+		);
 
 		if (isset($params['replaces']) && $params['replaces'] > 0)
 		{
@@ -1827,6 +2121,11 @@ class CAllMailMessage
 			if (isset($params['trackable']) && $params['trackable'])
 			{
 				$arFields['OPTIONS']['trackable'] = \Bitrix\Main\Config\Option::get('main', 'track_outgoing_emails_read', 'Y') == 'Y';
+			}
+
+			if (!empty($params['outgoing_author_id']))
+			{
+				$arFields['OPTIONS']['outgoingAuthorId'] = (int)$params['outgoing_author_id'];
 			}
 
 			$message_id = \CMailMessage::add($arFields, $mailboxId);
@@ -1862,9 +2161,31 @@ class CAllMailMessage
 				 * If the id of the parent (IN_REPLY_TO) matches the id of the message itself(MSG_ID),
 				 * skip the chain creation step.
 				 * */
-				if (isset($arFields['IN_REPLY_TO']) && isset($arFields['MSG_ID']) && (string)isset($arFields['IN_REPLY_TO']) !== $arFields['MSG_ID'])
+				if (
+					!empty($arFields['IN_REPLY_TO'])
+					&& (string)$arFields['IN_REPLY_TO'] !== (string)($arFields['MSG_ID'] ?? '')
+				)
 				{
 					self::makeMessageClosureChain($message_id, $mailboxId, (string)$arFields['IN_REPLY_TO']);
+				}
+
+				/*
+					The chain is written forward - a letter takes the ancestors it can see at its own save -
+					so the letters that already answer this one are linked to it here. Synchronization does
+					not bring a thread in order: a parent saved after its answers would otherwise stay a
+					stranger to its own children forever. A failure here must not lose the saved letter,
+					so it is only logged.
+				*/
+				if (!empty($arFields['MSG_ID']))
+				{
+					try
+					{
+						self::makeMessageClosureChainOfDescendants($message_id, $mailboxId, (string)$arFields['MSG_ID']);
+					}
+					catch (\Bitrix\Main\DB\SqlQueryException $e)
+					{
+						Application::getInstance()->getExceptionHandler()->writeToLog($e);
+					}
 				}
 
 				static $cachedMailboxes = [];
@@ -1907,7 +2228,14 @@ class CAllMailMessage
 					$arMessageParts[$i]['ATTACHMENT-ID'] = \CMailMessage::addAttachment($attachFields);
 					if (!$arMessageParts[$i]['ATTACHMENT-ID'])
 					{
-						\CMailMessage::delete($message_id);
+						\CMailMessage::delete($message_id, $mailboxId);
+						/*
+							A resynchronization reuses the letter it replaces, so the one deleted here
+							may already be a member of a conversation.
+						*/
+						(new \Bitrix\Mail\Internal\Service\Message\Conversation\ConversationBackfill())
+							->removeMessages((int)$mailboxId, [(int)$message_id]);
+
 						return false;
 					}
 
@@ -1947,7 +2275,7 @@ class CAllMailMessage
 
 					$arFields['BODY_BB'] = \Bitrix\Mail\Message::parseMessage($msg);
 
-					$arFields['BODY_HTML'] = \Bitrix\Mail\Helper\Message::sanitizeHtml($message_body_html, true);
+					$arFields['BODY_HTML'] = \Bitrix\Mail\Helper\Message::sanitizeHtmlForMessageView($message_body_html);
 				}
 
 				foreach ($arMessageParts as $part)
@@ -1971,7 +2299,12 @@ class CAllMailMessage
 				self::addDefferedDownload($mailboxId, $message_id);
 			}
 
-			if (!(isset($params['replaces']) && $params['replaces'] > 0))
+			/*
+				A migration import copies a letter the mailbox already received through
+				another physical source, so it is not a delivery: filters, integrations
+				and notifications must not run a second time.
+			*/
+			if (!(isset($params['replaces']) && $params['replaces'] > 0) && empty($params['migration_import']))
 			{
 				$arFields['IS_OUTCOME'] = !empty($params['outcome']);
 				$arFields['IS_DRAFT'] = !empty($params['draft']);
@@ -1999,6 +2332,11 @@ class CAllMailMessage
 				);
 
 				$arFieldsForFilter = $arFields;
+				$arFieldsForFilter['FIELD_RCPT'] = $originalRecipients;
+				$arFieldsForFilter[\Bitrix\Mail\Helper\Mailbox\DeliveryContext::ORIGIN_FIELD] =
+					(string)($params['delivery_origin'] ?? \Bitrix\Mail\Helper\Mailbox\DeliveryOrigin::UNKNOWN);
+				$arFieldsForFilter[\Bitrix\Mail\Helper\Mailbox\DeliveryContext::SUPPRESS_BUILTIN_NOTIFICATIONS_FIELD] =
+					!empty($params['suppress_builtin_notifications']);
 
 				foreach (['BODY','BODY_BB','BODY_HTML','SUBJECT'] as $key)
 				{
@@ -2017,7 +2355,10 @@ class CAllMailMessage
 					'message' => $arFields,
 					'attachments' => $arMessageParts,
 					'userId' => isset($mailbox['USER_ID']) ? $mailbox['USER_ID'] : null,
-					'icalAccess' => $icalAccess
+					'icalAccess' => $icalAccess,
+					'isFreshArrival' => !empty($params['fresh_arrival']),
+					'deliveryOrigin' => (string)($params['delivery_origin'] ?? \Bitrix\Mail\Helper\Mailbox\DeliveryOrigin::UNKNOWN),
+					'suppressBuiltInNotifications' => !empty($params['suppress_builtin_notifications']),
 				]);
 				$event->send();
 
@@ -2047,10 +2388,80 @@ class CAllMailMessage
 	 *
 	 * @return void
 	 */
-	private static function makeMessageClosureChain(int $messageId, int $mailboxId, string $inReply): void
+	/**
+	 * Links every letter that answers this one - and every letter answering those - to this letter
+	 * and to its own ancestors. The counterpart of {@see makeMessageClosureChain()}, which walks the
+	 * other way.
+	 *
+	 * A child is a descendant of itself and this letter is an ancestor of itself: both hold the self
+	 * pair every saved letter receives, so one statement covers the whole subtree. The condition
+	 * rests on the index of the mailbox over IN_REPLY_TO.
+	 */
+	private static function makeMessageClosureChainOfDescendants(int $messageId, int $mailboxId, string $msgId): void
+	{
+		if ($msgId === '')
+		{
+			return;
+		}
+
+		$helper = \Bitrix\Main\Application::getConnection()->getSqlHelper();
+		MessageClosureTable::insertIgnoreFromSelect(sprintf("SELECT DISTINCT D.MESSAGE_ID, A.PARENT_ID
+			FROM b_mail_message CH
+			INNER JOIN b_mail_message_closure D ON D.PARENT_ID = CH.ID
+			INNER JOIN b_mail_message_closure A ON A.MESSAGE_ID = %1\$u
+			WHERE CH.MAILBOX_ID = %2\$u AND CH.IN_REPLY_TO = '%3\$s' AND CH.ID <> %1\$u
+				AND (CH.MSG_ID IS NULL OR CH.MSG_ID <> CH.IN_REPLY_TO)
+				AND NOT EXISTS (
+					SELECT 1 FROM b_mail_message_closure X WHERE X.MESSAGE_ID = %1\$u AND X.PARENT_ID = CH.ID
+				)",
+			$messageId,
+			$mailboxId,
+			$helper->forSql($msgId)));
+	}
+
+	/**
+	 * Completes the chain of a letter the portal already had, from the headers another physical
+	 * source reports for it. A letter matched by a migration is not saved again, so nothing else
+	 * would read those headers - and the parent it names may have arrived only now, with the
+	 * history the migration brought.
+	 */
+	public static function completeClosureChain(int $messageId, int $mailboxId, string $inReplyTo): void
+	{
+		if ($messageId <= 0 || $mailboxId <= 0 || trim($inReplyTo) === '')
+		{
+			return;
+		}
+
+		$addedAncestors = self::makeMessageClosureChain($messageId, $mailboxId, trim($inReplyTo, " \t\r\n<>"));
+
+		/*
+			The answers to this letter may already be in the mailbox: a migration takes the folders
+			in its own order, so the folder of an answer often comes before the folder of the letter.
+			They copied the chain of this letter as it was then, without the parent named only now.
+			A letter whose chain gained nothing has nothing new to pass down, and the walk over its
+			subtree is too costly in a long conversation to run for every matched letter.
+		*/
+		if ($addedAncestors <= 0)
+		{
+			return;
+		}
+
+		$message = MailMessageTable::getRow([
+			'select' => ['MSG_ID'],
+			'filter' => ['=ID' => $messageId],
+		]);
+
+		self::makeMessageClosureChainOfDescendants($messageId, $mailboxId, (string)($message['MSG_ID'] ?? ''));
+	}
+
+	/**
+	 * @return int The number of links written.
+	 */
+	private static function makeMessageClosureChain(int $messageId, int $mailboxId, string $inReply): int
 	{
 		$helper = \Bitrix\Main\Application::getConnection()->getSqlHelper();
-		MessageClosureTable::insertIgnoreFromSelect(sprintf("SELECT DISTINCT %u, C.PARENT_ID
+
+		return MessageClosureTable::insertIgnoreFromSelect(sprintf("SELECT DISTINCT %u, C.PARENT_ID
 			FROM b_mail_message M 
 			INNER JOIN b_mail_message_closure C ON M.ID = C.MESSAGE_ID
 			WHERE M.MAILBOX_ID = %u AND M.MSG_ID = '%s'",
@@ -2251,7 +2662,22 @@ class CAllMailMessage
 		return $fields;
 	}
 
-	public static function Delete($id)
+	/**
+	 * @param int|null $mailboxId Spares the lookup of the mailbox the classify pending flag is keyed by.
+	 * @param bool $entityOptionsClearedByCaller The caller has already wiped b_mail_entity_options of the
+	 * whole mailbox; wins over $mailboxId.
+	 * @param bool $withPlacements Pass false only when the caller removes the physical rows of
+	 *                             the whole mailbox by itself: the per-letter cleanup would
+	 *                             then repeat those statements for every letter of it. Last of the
+	 *                             parameters on purpose: every positional call of this method passes
+	 *                             the mailbox as the second argument.
+	 */
+	public static function Delete(
+		$id,
+		?int $mailboxId = null,
+		bool $entityOptionsClearedByCaller = false,
+		bool $withPlacements = true,
+	)
 	{
 		global $DB;
 		$id = intval($id);
@@ -2273,10 +2699,69 @@ class CAllMailMessage
 
 		$DB->query(sprintf('DELETE FROM b_mail_message_closure WHERE MESSAGE_ID = %1$u OR PARENT_ID = %1$u', $id));
 
+		\Bitrix\Mail\Internals\MailMessageMarkTable::deleteByFilter(['=MESSAGE_ID' => $id]);
+
+		/*
+			The letter is gone as a whole, so its physical placements go with it - in every
+			source generation, because the retention policy and the permanent deletion address
+			the logical message and not one of its physical sources.
+		*/
+		if ($withPlacements)
+		{
+			// The owning mailbox is read here and not above: the mass deletion never asks for it
+			$message = $DB->query('SELECT MAILBOX_ID FROM b_mail_message WHERE ID = '.$id)->fetch();
+
+			\Bitrix\Mail\Helper::deleteMessagePlacements($id, (int)($message['MAILBOX_ID'] ?? 0));
+		}
+
+		if (!$entityOptionsClearedByCaller)
+		{
+			self::clearClassifyPending($id, $mailboxId);
+		}
+
 		$strSql = "DELETE FROM b_mail_message WHERE ID=".$id;
 		$DB->Query($strSql);
 
 		return true;
+	}
+
+	/**
+	 * Dropped next to the marks and without asking whether the feature is on: process state of a letter that
+	 * no longer exists. Best effort: a broken cleanup must not break the deletion itself.
+	 */
+	private static function clearClassifyPending(int $messageId, ?int $mailboxId = null): void
+	{
+		try
+		{
+			if ($mailboxId === null)
+			{
+				$message = MailMessageTable::getList([
+					'select' => ['MAILBOX_ID'],
+					'filter' => ['=ID' => $messageId],
+					'limit' => 1,
+				])->fetch();
+
+				$mailboxId = (int)($message['MAILBOX_ID'] ?? 0);
+			}
+
+			if ($mailboxId > 0)
+			{
+				(new ClassifyPendingService())->clear($mailboxId, $messageId);
+			}
+		}
+		catch (\Throwable $exception)
+		{
+			AddMessage2Log(
+				sprintf(
+					'clearClassifyPending failed: messageId=%d, error=%s',
+					$messageId,
+					$exception->getMessage()
+				),
+				'mail',
+				2,
+				false
+			);
+		}
 	}
 
 	public static function MarkAsSpam($ID, $bIsSPAM = true, $arRow = false)
@@ -2340,23 +2825,19 @@ class CAllMailMessage
 	{
 		global $DB;
 
-		$arFields['FILE_NAME'] = trim($arFields['FILE_NAME']);
-
 		$strSql = "SELECT ID, MAILBOX_ID, ATTACHMENTS FROM b_mail_message WHERE ID=".intval($arFields["MESSAGE_ID"]);
 		$dbr = $DB->Query($strSql);
 		if(!($dbr_arr = $dbr->Fetch()))
 			return false;
 
 		$n = intval($dbr_arr["ATTACHMENTS"])+1;
-		if (empty($arFields['FILE_NAME']))
-		{
-			$arFields['FILE_NAME'] = AttachmentHelper::generateFileName(
-				$dbr_arr['MAILBOX_ID'],
-				$dbr_arr['ID'],
-				$n,
-				$arFields['CONTENT_TYPE'],
-			);
-		}
+		$arFields['FILE_NAME'] = \Bitrix\Mail\Internal\Service\Attachment\FileNameNormalizer::normalize(
+			(string)$arFields['FILE_NAME'],
+			(int)$dbr_arr['MAILBOX_ID'],
+			(int)$dbr_arr['ID'],
+			$n,
+			(string)($arFields['CONTENT_TYPE'] ?? ''),
+		);
 
 		if(is_set($arFields, "CONTENT_TYPE"))
 			$arFields["CONTENT_TYPE"] = mb_strtolower($arFields["CONTENT_TYPE"]);
@@ -3426,10 +3907,30 @@ class CMailFilter
 		if(!CMailFilter::CheckFields($arFields))
 			return false;
 
-		$ID = $DB->Add("b_mail_filter", $arFields, Array("PHP_CONDITION", "ACTION_PHP"));
+		$writeFilter = static function () use ($DB, $arFields): int|false {
+			$filterId = $DB->Add('b_mail_filter', $arFields, ['PHP_CONDITION', 'ACTION_PHP']);
+			if (!$filterId)
+			{
+				return false;
+			}
+			if (is_set($arFields, 'CONDITIONS'))
+			{
+				CMailFilterCondition::SetConditions($filterId, $arFields['CONDITIONS']);
+			}
 
-		if(is_set($arFields, "CONDITIONS"))
-			CMailFilterCondition::SetConditions($ID, $arFields["CONDITIONS"]);
+			return (int)$filterId;
+		};
+		$ID = ($arFields['ACTION_TYPE'] ?? '') === 'crm_imap'
+			? (new \Bitrix\Mail\Internal\Service\Mailbox\LegacyCrmImapGateWriteCoordinator())->addFilter(
+				(int)$arFields['MAILBOX_ID'],
+				(string)$arFields['ACTION_TYPE'],
+				$writeFilter,
+			)
+			: $writeFilter();
+		if (!$ID)
+		{
+			return false;
+		}
 
 		CMailbox::SMTPReload();
 
@@ -3465,22 +3966,33 @@ class CMailFilter
 		if(!CMailFilter::CheckFields($arFields, $ID))
 			return false;
 
-		$arUpdateBinds = array();
-		$strUpdate = $DB->PrepareUpdateBind("b_mail_filter", $arFields,"", false, $arUpdateBinds);
+		$updated = (new \Bitrix\Mail\Internal\Service\Mailbox\LegacyCrmImapGateWriteCoordinator())->updateFilter(
+			$ID,
+			$arFields,
+			static function () use ($DB, $ID, $arFields): bool {
+				$arUpdateBinds = [];
+				$strUpdate = $DB->PrepareUpdateBind('b_mail_filter', $arFields, '', false, $arUpdateBinds);
+				$strSql = 'UPDATE b_mail_filter SET ' . $strUpdate . ' WHERE ID=' . $ID;
 
-		$strSql =
-			"UPDATE b_mail_filter SET ".
-				$strUpdate." ".
-			"WHERE ID=".$ID;
+				$arBinds = [];
+				foreach ($arUpdateBinds as $fieldId)
+				{
+					$arBinds[$fieldId] = $arFields[$fieldId];
+				}
 
-		$arBinds = array();
-		foreach($arUpdateBinds as $field_id)
-			$arBinds[$field_id] = $arFields[$field_id];
+				$DB->QueryBind($strSql, $arBinds);
+				if (is_set($arFields, 'CONDITIONS'))
+				{
+					CMailFilterCondition::SetConditions($ID, $arFields['CONDITIONS']);
+				}
 
-		$DB->QueryBind($strSql, $arBinds);
-
-		if(is_set($arFields, "CONDITIONS"))
-			CMailFilterCondition::SetConditions($ID, $arFields["CONDITIONS"]);
+				return true;
+			},
+		);
+		if (!$updated)
+		{
+			return false;
+		}
 
 		CMailbox::SMTPReload();
 
@@ -3491,16 +4003,27 @@ class CMailFilter
 	{
 		global $DB;
 		$ID = intval($ID);
-		$dbr = CMailFilterCondition::GetList(Array(), Array("FILTER_ID"=>$ID));
-		while($r = $dbr->Fetch())
+		$result = (new \Bitrix\Mail\Internal\Service\Mailbox\LegacyCrmImapGateWriteCoordinator())->deleteFilter(
+			$ID,
+			static function () use ($DB, $ID) {
+				$dbr = CMailFilterCondition::GetList([], ['FILTER_ID' => $ID]);
+				while ($condition = $dbr->Fetch())
+				{
+					if (!CMailFilterCondition::Delete($condition['ID']))
+					{
+						return false;
+					}
+				}
+
+				return $DB->Query('DELETE FROM b_mail_filter WHERE ID=' . $ID, true);
+			},
+		);
+		if ($result !== false)
 		{
-			if(!CMailFilterCondition::Delete($r["ID"]))
-				return false;
+			CMailbox::SMTPReload();
 		}
 
-		$strSql = "DELETE FROM b_mail_filter WHERE ID=".$ID;
-		CMailbox::SMTPReload();
-		return $DB->Query($strSql, true);
+		return $result;
 	}
 
 	public static function Filter($arFields, $event, $FILTER_ID=false, $PARENT_FILTER_ID = false)
@@ -3575,7 +4098,12 @@ class CMailFilter
 					if($type=="ALL")
 						$arFields[$type] = $arFields["HEADER"]."\r\n".$arFields["BODY"];
 					elseif($type=="RECIPIENT")
-						$arFields[$type] = $arFields["FIELD_CC"]."\r\n".$arFields["FIELD_TO"]."\r\n".$arFields["FIELD_BCC"];
+						$arFields[$type] =
+							$arFields["FIELD_CC"]."\r\n"
+							.$arFields["FIELD_TO"]."\r\n"
+							.$arFields["FIELD_BCC"]."\r\n"
+							.($arFields['FIELD_RCPT'] ?? '')
+						;
 					else
 						$arFields[$type] = $arFields["FIELD_FROM"]."\r\n".$arFields["FIELD_REPLY_TO"];
 				case "HEADER": case "FIELD_FROM": case "FIELD_REPLY_TO": case "FIELD_TO": case "FIELD_CC": case "SUBJECT": case "BODY":
@@ -3825,7 +4353,10 @@ class CMailFilter
 						"MESSAGE"=>""
 						)
 					);
-				CMailMessage::Delete($MESSAGE_ID);
+				CMailMessage::Delete($MESSAGE_ID, $MAILBOX_ID);
+				// The letter is gone for good, so the conversation projection may not keep it either
+				(new \Bitrix\Mail\Internal\Service\Message\Conversation\ConversationBackfill())
+					->removeMessages((int)$MAILBOX_ID, [(int)$MESSAGE_ID]);
 			}
 
 			if($arFilterParams["ACTION_STOP_EXEC"]=="Y")
@@ -3852,7 +4383,16 @@ class CMailFilter
 	{
 		$res = CMailMessage::GetByID($message_id);
 		if($arFields = $res->Fetch())
+		{
+			if (empty($arFields['FIELD_RCPT']))
+			{
+				$arFields['FIELD_RCPT'] = \Bitrix\Mail\Helper\Message::getOriginalRecipientsFromHeader(
+					(string)($arFields['HEADER'] ?? '')
+				);
+			}
+
 			return CMailFilter::Filter($arFields, $event, $FILTER_ID);
+		}
 
 		return false;
 	}

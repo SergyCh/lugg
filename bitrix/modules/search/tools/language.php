@@ -32,30 +32,31 @@ class CSearchLanguage
 				{
 					$obLanguage = @include $strFileName;
 				}
+			}
 
-				if (!is_object($obLanguage))
+			if (!is_object($obLanguage))
+			{
+				if (!class_exists($class_name))
 				{
-					if (!class_exists($class_name))
+					//Then module class
+					$strDirName = $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/search/tools/' . $sLang;
+					$strFileName = $strDirName . '/language.php';
+					if (file_exists($strFileName))
 					{
-						//Then module class
-						$strDirName = $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/search/tools/' . $sLang;
-						$strFileName = $strDirName . '/language.php';
-						if (file_exists($strFileName))
+						if (\Bitrix\Main\Localization\Translation::allowConvertEncoding())
 						{
-							if (\Bitrix\Main\Localization\Translation::allowConvertEncoding())
-							{
-								\Bitrix\Main\Localization\StreamConverter::include($strFileName, $sLang);
-							}
-							else
-							{
-								@include $strFileName;
-							}
+							\Bitrix\Main\Localization\StreamConverter::include($strFileName, $sLang);
 						}
-						if (!class_exists($class_name))
+						else
 						{
-							$class_name = 'CSearchLanguage';
+							@include $strFileName;
 						}
 					}
+				}
+
+				if (!class_exists($class_name))
+				{
+					$class_name = 'CSearchLanguage';
 				}
 			}
 
@@ -63,6 +64,7 @@ class CSearchLanguage
 			{
 				$obLanguage = new $class_name($sLang);
 			}
+
 			$obLanguage->LoadTrigrams($strDirName);
 			$arStemInfo = stemming_init($sLang);
 			if (is_array($arStemInfo))

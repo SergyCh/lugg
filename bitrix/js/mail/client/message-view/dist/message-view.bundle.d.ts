@@ -78,9 +78,24 @@ type MailAddressViewModel = {
 	readonly isCurrentUser: boolean;
 	readonly avatar: Readonly<{
 		image: string | null;
+		fallbackImage?: string | null;
 		initials: string;
 		color: string | null;
+		management?: Readonly<SenderAvatarData> | null;
 	}>;
+};
+
+type SenderAvatarData = {
+	readonly messageId: number;
+	readonly revision: number;
+	readonly hasAvatar: boolean;
+	readonly url: string | null;
+	readonly canManage: boolean;
+	readonly uploader: Readonly<{
+		controller: string;
+		controllerOptions: Readonly<Record<string, unknown>>;
+	}> | null;
+	readonly errorMessages?: Readonly<Record<string, string>>;
 };
 
 type RecipientListViewModel = {

@@ -1,5 +1,10 @@
 import { BaseEvent, EventEmitter } from "main.core.events";
 
+export function getCountersContextKey(name, selectedDirectory, activeSection)
+{
+	return `${name}:${selectedDirectory ?? ''}:${activeSection ?? ''}`;
+}
+
 export class Counters
 {
 	cachedCounters = [];
@@ -8,6 +13,9 @@ export class Counters
 	shortcuts = [];
 	#name;
 	selectedDirectory;
+	// a cross-folder section keeps its own number, named by the section it belongs to
+	sectionCounters = {};
+	activeSection = null;
 
 	constructor(name,selectedDirectory)
 	{
@@ -57,9 +65,33 @@ export class Counters
 			this.selectedDirectory = name;
 		}
 
-		let resultCounters = {};
-		resultCounters[this.selectedDirectory] = this.getCounter(this.selectedDirectory);
-		this.sendCounterUpdateEvent(resultCounters);
+		this.#sendCountersUpdate();
+	}
+
+	setSectionCounter(section, count)
+	{
+		this.sectionCounters[section] = Number(count);
+		this.#sendCountersUpdate();
+	}
+
+	setActiveSection(section)
+	{
+		this.activeSection = section ?? null;
+		this.#sendCountersUpdate();
+	}
+
+	// the number of a section and the section itself are one state for the panel, so they are
+	// set together and the screen redraws once
+	setSectionState(section, count, active)
+	{
+		this.sectionCounters[section] = Number(count);
+		this.activeSection = active ? section : null;
+		this.#sendCountersUpdate();
+	}
+
+	#sendCountersUpdate()
+	{
+		this.sendCounterUpdateEvent({ ...this.counters });
 	}
 
 	setShortcut(shortcutName,name)
@@ -72,6 +104,11 @@ export class Counters
 	getName()
 	{
 		return this.#name;
+	}
+
+	getContextKey()
+	{
+		return getCountersContextKey(this.getName(), this.selectedDirectory, this.activeSection);
 	}
 
 	setHiddenCountersForTotalCounter(counterNames)
@@ -122,7 +159,7 @@ export class Counters
 		return this.counters[name];
 	}
 
-	addCounters(counters)
+	addCounters(counters, options = {})
 	{
 		this.cacheCounters();
 
@@ -148,13 +185,13 @@ export class Counters
 
 		}
 
-		this.sendCounterUpdateEvent(resultCounters);
+		this.sendCounterUpdateEvent(resultCounters, options);
 	}
 
 	/*Set counters as when adding. Old counters with different names are retained*/
-	setCounters(counters)
+	setCounters(counters, options = {})
 	{
-		this.addCounters(counters);
+		this.addCounters(counters, options);
 	}
 
 	isExists(name)
@@ -265,7 +302,7 @@ export class Counters
 		this.sendCounterUpdateEvent(resultCounters);
 	}
 
-	sendCounterUpdateEvent(counters)
+	sendCounterUpdateEvent(counters, options = {})
 	{
 		if(counters === undefined)
 		{
@@ -284,6 +321,11 @@ export class Counters
 				selectedDirectory: this.selectedDirectory,
 				name: this.getName(),
 				total: this.getTotalCounter(),
+				// read here rather than at the call, so every update carries the current section state
+				sections: this.sectionCounters,
+				activeSection: this.activeSection,
+				source: options.source,
+				contextKey: this.getContextKey(),
 			}
 		});
 

@@ -10,7 +10,6 @@ $MESS['SEARCH_REINDEX_NEXT_STEP'] = "Келесі қадам";
 $MESS['SEARCH_REINDEX_REINDEX_BUTTON'] = "Қайта индекстеу";
 $MESS['SEARCH_REINDEX_REINDEX_CHANGED'] = "Тек өзгертілгендерді қайта индекстеу:";
 $MESS['SEARCH_REINDEX_SITE'] = "Сайт:";
-$MESS['SEARCH_REINDEX_SOCNET_MESSAGE'] = "Назар аударыңыз! Қайта индекстеуді орындағаннан кейін <b>әлеуметтік желі модулі</b> жария бөлімнен бөлек қайта индекстелуі керек. Әзірлеу режиміне әлеуметтік желі бөлімдеріне өтіңіз (мұнда <i>socialnetwork, socialnetwork_group, socialnetwork_user</i> компоненттері орнатылған) және құралдар панеліндегі \"Индекстеу\" батырмасын басыңыз. <br><br><img src=\"/bitrix/images/search/socnet_reindex_ru.png\">";
 $MESS['SEARCH_REINDEX_SOCNET_WARNING'] = "Әлеуметтік желінің модулі орнатылды.";
 $MESS['SEARCH_REINDEX_SOCNET_WARN_DETAILS'] = "Іздеу модулімен индекстелгеннен кейін жария бөлімде орналастырылған компоненттен әлеуметтік желіні қайта индекстеу қажет.";
 $MESS['SEARCH_REINDEX_STEP'] = "Қадам:";

@@ -1,11 +1,11 @@
-import './navigate-grid-view.css';
-
-import { mapActions, mapState } from 'ui.vue3.pinia';
-import { BMenu, type MenuOptions } from 'ui.system.menu.vue';
 import 'ui.system.input';
+import { BMenu, type MenuOptions } from 'ui.system.menu.vue';
+import { mapActions, mapState } from 'ui.vue3.pinia';
 
 import { useLoc } from '../../../../shared/composables';
 import { useNodeDataInspectorStore } from '../../../../shared/stores/node-data-inspector-store';
+
+import './navigate-grid-view.css';
 
 const ROWS_COUNT_LIST = [10, 20];
 
@@ -54,7 +54,15 @@ export const NavigateGridView = {
 		},
 		lastPageNumber(): number
 		{
-			return Math.ceil(this.totalRowsCount / this.countRowsOnPage);
+			return Math.ceil(this.totalRowsCount / this.countRowsOnPage) || 1;
+		},
+		isFirstPage(): boolean
+		{
+			return this.currentPageNumber === 1;
+		},
+		isLastPage(): boolean
+		{
+			return this.currentPageNumber === this.lastPageNumber;
 		},
 	},
 	methods:
@@ -62,17 +70,24 @@ export const NavigateGridView = {
 		...mapActions(useNodeDataInspectorStore, ['setCountRowsOnPage', 'setCurrentPageNumber']),
 		onMovePrevPage(): void
 		{
-			const pageNumber = Math.max(this.currentPageNumber - 1, 1);
-			this.setCurrentPageNumber(pageNumber);
+			if (!this.isFirstPage)
+			{
+				this.setCurrentPageNumber(this.currentPageNumber - 1);
+			}
 		},
 		onMoveNextPage(): void
 		{
-			const pageNumber = Math.min(this.currentPageNumber + 1, this.lastPageNumber);
-			this.setCurrentPageNumber(pageNumber);
+			if (!this.isLastPage)
+			{
+				this.setCurrentPageNumber(this.currentPageNumber + 1);
+			}
 		},
 		onMoveLastPage(): void
 		{
-			this.setCurrentPageNumber(this.lastPageNumber);
+			if (!this.isLastPage)
+			{
+				this.setCurrentPageNumber(this.lastPageNumber);
+			}
 		},
 	},
 	template: `
@@ -87,6 +102,7 @@ export const NavigateGridView = {
 				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
 				<span
 					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
+					:class="{ '--inactive': isFirstPage }"
 					@click="onMovePrevPage"
 				>
 					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_PREV_PAGE') }}
@@ -94,6 +110,7 @@ export const NavigateGridView = {
 				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
 				<span
 					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
+					:class="{ '--inactive': isLastPage }"
 					@click="onMoveNextPage"
 				>
 					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_NEXT_PAGE') }}
@@ -101,6 +118,7 @@ export const NavigateGridView = {
 				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
 				<span
 					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
+					:class="{ '--inactive': isLastPage }"
 					@click="onMoveLastPage"
 				>
 					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_LAST_PAGE') }}

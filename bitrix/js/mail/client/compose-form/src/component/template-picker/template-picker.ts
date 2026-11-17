@@ -33,6 +33,7 @@ import {
 	type TemplateListItem,
 	type TemplateReference,
 } from '../../model/compose/types';
+import { TemplateAll } from '../template-all/template-all';
 import { TemplateApplyDialog } from '../template-apply-dialog/template-apply-dialog';
 import { TemplatePreview } from '../template-preview/template-preview';
 
@@ -44,6 +45,7 @@ const TestId = Object.freeze({
 	newLabel: 'mail-template-picker-new-label',
 	retry: 'mail-template-picker-load-retry',
 	applyRetry: 'mail-template-picker-apply-retry',
+	allControl: 'mail-template-picker-all',
 	createControl: 'mail-template-picker-create',
 	configureControl: 'mail-template-picker-configure',
 });
@@ -88,6 +90,7 @@ export const TemplatePicker = defineComponent({
 
 	components: {
 		BMenu,
+		TemplateAll,
 		TemplateApplyDialog,
 		TemplatePreview,
 		UiButton,
@@ -119,6 +122,7 @@ export const TemplatePicker = defineComponent({
 	},
 
 	data(): {
+		isAllShown: boolean,
 		isMenuShown: boolean,
 		isPreviewShown: boolean,
 		previewTemplate: PreparedTemplate | null,
@@ -126,12 +130,14 @@ export const TemplatePicker = defineComponent({
 		isPreviewPending: boolean,
 		previewController: TemplatePreviewController | null,
 		isApplyShown: boolean,
+		applicationTemplate: PreparedTemplate | null,
 		selectionError: boolean,
 		isSelectionPending: boolean,
 		selectionController: TemplatePreparationController | null,
 		}
 	{
 		return {
+			isAllShown: false,
 			isMenuShown: false,
 			isPreviewShown: false,
 			previewTemplate: null,
@@ -139,6 +145,7 @@ export const TemplatePicker = defineComponent({
 			isPreviewPending: false,
 			previewController: null,
 			isApplyShown: false,
+			applicationTemplate: null,
 			selectionError: false,
 			isSelectionPending: false,
 			selectionController: null,
@@ -279,7 +286,21 @@ export const TemplatePicker = defineComponent({
 				});
 			}
 
-			return [...items, ...this.manageItems];
+			return [...items, {
+				sectionCode: MenuSection.Actions,
+				uiButtonOptions: {
+					useAirDesign: true,
+					text: loc(Phrase.TemplatesAllButton),
+					style: AirVanillaButtonStyle.OUTLINE,
+					size: VanillaButtonSize.SMALL,
+					dataset: { testid: TestId.allControl },
+					onclick: (): {} => {
+						this.handleAllClick();
+
+						return {};
+					},
+				},
+			}, ...this.manageItems];
 		},
 
 		menuOptions(): TemplateMenuOptions
@@ -349,6 +370,11 @@ export const TemplatePicker = defineComponent({
 
 		handleControlClick(): void
 		{
+			if (this.isSelectionPending || this.isApplyShown)
+			{
+				return;
+			}
+
 			this.isMenuShown = true;
 			this.markMenuItems();
 			this.fitMenuToWindow();
@@ -381,8 +407,36 @@ export const TemplatePicker = defineComponent({
 
 		handleTemplateClick(reference: TemplateReference): void
 		{
+			if (this.isSelectionPending || this.isApplyShown)
+			{
+				return;
+			}
+
 			this.selectionError = false;
 			this.getSelectionController().select(reference);
+		},
+
+		handleAllClick(): void
+		{
+			if (this.isSelectionPending || this.isApplyShown)
+			{
+				return;
+			}
+
+			PopupManager.getPopupById(this.menuId)?.destroy();
+			this.isMenuShown = false;
+			this.isAllShown = true;
+		},
+
+		handleAllClose(): void
+		{
+			if (!this.isSelectionPending)
+			{
+				this.isAllShown = false;
+				void nextTick((): void => {
+					FocusNavigator.restoreFocus(this.getControlNode(), { preventScroll: true });
+				});
+			}
 		},
 
 		handleRetry(): void
@@ -400,6 +454,7 @@ export const TemplatePicker = defineComponent({
 				openTemplateManager({
 					state: this.state,
 					path: this.managePath,
+					createPath: this.state.paths.templatesCreate,
 					create: true,
 					onRefresh: this.handleCreateClosed,
 				});
@@ -459,6 +514,8 @@ export const TemplatePicker = defineComponent({
 			}
 
 			this.isMenuShown = false;
+			this.isAllShown = false;
+			this.applicationTemplate = template;
 			this.isApplyShown = true;
 			this.$emit('decision-required', template);
 		},
@@ -468,6 +525,7 @@ export const TemplatePicker = defineComponent({
 			this.isMenuShown = false;
 			this.isPreviewShown = false;
 			this.isApplyShown = false;
+			this.applicationTemplate = null;
 		},
 
 		getPreviewController(): TemplatePreviewController
@@ -551,6 +609,8 @@ export const TemplatePicker = defineComponent({
 					this.isSelectionPending = isPending;
 					if (isPending)
 					{
+						this.isMenuShown = false;
+						this.isAllShown = false;
 						this.selectionError = false;
 					}
 				},
@@ -562,6 +622,7 @@ export const TemplatePicker = defineComponent({
 					}
 					else if (result.status === 'applied')
 					{
+						this.isAllShown = false;
 						this.isMenuShown = false;
 					}
 				},
@@ -594,6 +655,8 @@ export const TemplatePicker = defineComponent({
 				:style="controlStyle"
 				:size="controlSize"
 				:leftIcon="controlIcon"
+				:loading="isSelectionPending"
+				:disabled="isApplyShown"
 				:dataset="{ testid: testId.control }"
 				@click="handleControlClick"
 			/>
@@ -609,6 +672,12 @@ export const TemplatePicker = defineComponent({
 				:options="menuOptions"
 				@close="isMenuShown = false"
 			/>
+			<TemplateAll
+				v-if="isAllShown"
+				:popupId="menuId + '-all'"
+				@select="handleTemplateClick"
+				@close="handleAllClose"
+			/>
 			<TemplatePreview
 				v-if="isPreviewShown"
 				:template="previewTemplate"
@@ -618,9 +687,10 @@ export const TemplatePicker = defineComponent({
 				@close="handlePreviewClose"
 			/>
 			<TemplateApplyDialog
-				v-if="isApplyShown && state.templates.prepared"
+				v-if="isApplyShown && applicationTemplate"
+				:popupId="menuId + '-apply'"
 				:formId="getFormId()"
-				:template="state.templates.prepared"
+				:template="applicationTemplate"
 				@close="handleApplicationClose"
 			/>
 		</div>

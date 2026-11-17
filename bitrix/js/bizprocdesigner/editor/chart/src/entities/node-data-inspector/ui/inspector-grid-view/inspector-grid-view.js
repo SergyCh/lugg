@@ -28,11 +28,6 @@ export const InspectorGridView = {
 			type: [null, Object],
 			required: true,
 		},
-		searchValue:
-		{
-			type: String,
-			required: true,
-		},
 	},
 	setup(): { getMessage: () => string; }
 	{
@@ -59,15 +54,8 @@ export const InspectorGridView = {
 			}
 
 			const { values } = this.selectedGridViewGroup;
-			const normalizedSearchValue = this.searchValue?.trim().toLowerCase();
-			const searchedValues = normalizedSearchValue
-				? values.filter(({ text }) => {
-					return text.toLowerCase().includes(normalizedSearchValue);
-				})
-				: values
-			;
 
-			return new Map(searchedValues.map(({ text, dataType }, i) => {
+			return new Map(values.map(({ text, dataType }, i) => {
 				return [
 					`rowId_${i}`,
 					{

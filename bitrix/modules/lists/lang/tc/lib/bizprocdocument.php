@@ -1,6 +1,0 @@
-<?
-$MESS["LISTS_BIZPROC_ENTITY_NAME"] = "工作流程";
-$MESS["LISTS_BIZPROC_INVALID_DATE"] = "欄位值不是有效的日期。";
-$MESS["LISTS_BIZPROC_INVALID_INT"] = "欄位值不是整數。";
-$MESS["LISTS_BIZPROC_INVALID_SELECT"] = "清單項目值無效。";
-?>

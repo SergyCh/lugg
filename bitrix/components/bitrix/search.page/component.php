@@ -203,7 +203,7 @@ if ($obCache->StartDataCache($arParams['CACHE_TIME'], $this->getCacheID(), '/' .
 	foreach ($arParams['arrWHERE'] as $code)
 	{
 		$parts = explode('_', $code, 2);
-		$module_id = $parts[0] ?? '';
+		$module_id = $parts[0];
 		$part_id = $parts[1] ?? '';
 
 		if (!empty($module_id))

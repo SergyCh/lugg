@@ -128,12 +128,13 @@ function isOwnSender(ownSlider: Slider | null, sender: Slider | null): boolean
 export function openTemplateManager(params: {
 	state: ComposeState,
 	path: string,
+	createPath?: string,
 	create?: boolean,
 	onRefresh?: () => void,
 }): void
 {
-	const { state, onRefresh, path: managePath, create } = params;
-	const path = create ? `${managePath.replace(/\/$/, '')}/add/` : managePath;
+	const { state, onRefresh, path: managePath, createPath, create } = params;
+	const path = create ? createPath || `${managePath.replace(/\/$/, '')}/add/` : managePath;
 	const initialReferences = new Set(
 		state.templates.recent.map(({ reference }): string => `${reference.source}:${reference.id}`),
 	);

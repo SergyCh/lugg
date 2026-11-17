@@ -47,3 +47,5 @@ $MESS['SEARCH_OPTIONS_FULL_TEXT_ENGINE_PGSQL'] = "Полнотекстовый �
 $MESS['SEARCH_OPTIONS_PGSQL_ERROR'] = "Ошибка включения полнотекстового поиска:";
 $MESS['SEARCH_OPTIONS_OPENSEARCH_ERROR'] = "Ошибка подключения к серверу OpenSearch.";
 $MESS['SEARCH_OPTIONS_FULL_REINDEX'] = "Изменился способ полнотекстового поиска. Требуется выполнить полную <a href=\"#LINK#\">переиндексацию</a> модулем поиска.";
+$MESS['SEARCH_OPTIONS_FULL_TEXT_DELAY_INDEX'] = "Отложенная индексация через очередь:";
+$MESS['SEARCH_OPTIONS_DELAY_INDEX_NOTE'] = "Отложенную индексацию рекомендуется включать только на время недоступновсти сервера с индексом.";

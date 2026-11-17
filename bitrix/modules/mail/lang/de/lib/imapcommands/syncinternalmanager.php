@@ -8,3 +8,4 @@ $MESS["MAIL_CLIENT_SPAM_FOLDER_NOT_SELECTED_ERROR"] = "Zielordner für Spam wurd
 $MESS["MAIL_CLIENT_SYNC_ERROR"] = "Fehler der Datensynchronisierung";
 $MESS["MAIL_CLIENT_TRASH_FOLDER_NOT_SELECTED_ERROR"] = "Zielordner für gelöschte Nachrichten wurde nicht ausgewählt";
 $MESS["MAIL_CLIENT_WRONG_PARAMETERS"] = "Ungültige Parameter";
+$MESS['MAIL_MESSAGE_DELETE_ACCESS_DENIED'] = 'Unzureichende Berechtigungen zum Löschen von E-Mails';

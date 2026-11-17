@@ -13,58 +13,18 @@ class CSearchOpenSearch extends CSearchFullText
 	public $password = '';
 	public $indexName = '';
 	public $siteAnalyzerMap = [];
+	protected $connected = false;
 
-	public function connect($connectionString = '', $user = '', $password = '', $indexName = '', $ignoreErrors = false, $siteAnalyzerMap = '')
+	public function __construct($config = [])
 	{
-		global $APPLICATION;
+		parent::__construct($config);
 
-		if (!preg_match('/^[a-zA-Z0-9_-]+$/', $indexName))
-		{
-			if ($ignoreErrors)
-			{
-				$APPLICATION->ThrowException(GetMessage('SEARCH_OPENSEARCH_CONN_ERROR_INDEX_NAME'));
-			}
-			else
-			{
-				throw new \Bitrix\Main\DB\ConnectionException('OpenSearch connect error', GetMessage('SEARCH_OPENSEARCH_CONN_ERROR_INDEX_NAME'));
-			}
-			return false;
-		}
+		$this->connectionString = $this->config['connection'];
+		$this->user = $this->config['user'];
+		$this->password = $this->config['password'];
+		$this->indexName = $this->config['index_name'];
+		$this->siteAnalyzerMap = $this->config['analyzers'] ?? [];
 
-		$error = '';
-		$server = new Bitrix\Main\Web\HttpClient([
-			'disableSslVerification' => true,
-		]);
-
-		$server->setAuthorization($user, $password);
-		$strJson = $server->get($connectionString);
-		if ($server->getStatus() !== 200 || !is_array(json_decode($strJson, true)))
-		{
-			if ($server->getStatus())
-			{
-				$error = $strJson;
-			}
-			else
-			{
-				$error = implode('<br.', $server->getError());
-			}
-
-			if ($ignoreErrors)
-			{
-				$APPLICATION->ThrowException(GetMessage('SEARCH_OPENSEARCH_CONN_ERROR', ['#ERRSTR#' => $error]));
-			}
-			else
-			{
-				throw new \Bitrix\Main\DB\ConnectionException('OpenSearch connect error', $error);
-			}
-			return false;
-		}
-
-		$this->connectionString = $connectionString;
-		$this->user = $user;
-		$this->password = $password;
-
-		$this->siteAnalyzerMap = $siteAnalyzerMap ?: [];
 		if (!$this->siteAnalyzerMap)
 		{
 			$langs = CLang::GetList();
@@ -78,20 +38,66 @@ class CSearchOpenSearch extends CSearchFullText
 				$this->siteAnalyzerMap[$site['ID']] = $analyzer;
 			}
 		}
+	}
+
+	public function connect($ignoreErrors = false)
+	{
+		global $APPLICATION;
+
+		if ($this->connected)
+		{
+			return true;
+		}
+
+		if (!preg_match('/^[a-zA-Z0-9_-]+$/', $this->indexName))
+		{
+			if ($ignoreErrors)
+			{
+				$APPLICATION->ThrowException(GetMessage('SEARCH_OPENSEARCH_CONN_ERROR_INDEX_NAME'));
+			}
+			else
+			{
+				throw new \Bitrix\Main\DB\ConnectionException('OpenSearch connect error', GetMessage('SEARCH_OPENSEARCH_CONN_ERROR_INDEX_NAME'));
+			}
+
+			return false;
+		}
 
 		if ($ignoreErrors)
 		{
+			$error = '';
+			$server = new Bitrix\Main\Web\HttpClient([
+				'disableSslVerification' => true,
+			]);
+
+			$server->setAuthorization($this->user, $this->password);
+			$strJson = $server->get($this->connectionString);
+			if ($server->getStatus() !== 200 || !is_array(json_decode($strJson, true)))
+			{
+				if ($server->getStatus())
+				{
+					$error = $strJson;
+				}
+				else
+				{
+					$error = implode('<br.', $server->getError());
+				}
+
+				$APPLICATION->ThrowException(GetMessage('SEARCH_OPENSEARCH_CONN_ERROR', ['#ERRSTR#' => $error]));
+
+				return false;
+			}
+
 			foreach ($this->siteAnalyzerMap as $siteId => $analyzer)
 			{
-				if (!$this->checkIndexTemplate($indexName, $siteId, $analyzer))
+				if (!$this->checkIndexTemplate($this->indexName, $siteId, $analyzer))
 				{
 					$APPLICATION->ThrowException(GetMessage('SEARCH_OPENSEARCH_CONN_ERROR', ['#ERRSTR#' => $this->getError()]));
+
 					return false;
 				}
 			}
 		}
-
-		$this->indexName = $indexName;
 
 		return true;
 	}
@@ -143,8 +149,17 @@ class CSearchOpenSearch extends CSearchFullText
 	{
 		$templateName = $indexName . '-' . $siteId . '-template';
 		$pipelineName = $indexName . '-pipeline'; // TODO $indexName . '-' . $siteId. '-pipeline'
-		$result = $this->query('GET', '/_index_template/' . $templateName);
-		if (!$result && $this->errorNumber !== 404)
+
+		$result = false;
+		try
+		{
+			$result = $this->query('GET', '/_index_template/' . $templateName);
+		}
+		catch (\Bitrix\Main\DB\ConnectionException $e)
+		{
+		}
+
+		if (!$result && !in_array($this->errorNumber, [400, 404]))
 		{
 			return false;
 		}
@@ -215,7 +230,14 @@ class CSearchOpenSearch extends CSearchFullText
 
 		if ($updateNeeded)
 		{
-			$result = $this->query('DELETE', '/_index_template/' . $templateName);
+			try
+			{
+				$result = $this->query('DELETE', '/_index_template/' . $templateName);
+			}
+			catch (\Bitrix\Main\DB\ConnectionException $e)
+			{
+				// Suppress error when no template was there yet.
+			}
 		}
 
 		if ($this->errorNumber === 404 || $updateNeeded)
@@ -361,12 +383,18 @@ class CSearchOpenSearch extends CSearchFullText
 			return;
 		}
 
+		// a site with no analyzer has no template to check, but a failed check must not be cached as a success
+		$templateChecked = true;
 		if (isset($this->siteAnalyzerMap[$siteId]))
 		{
-			$this->checkIndexTemplate($this->indexName, $siteId, $this->siteAnalyzerMap[$siteId], false);
+			$analyzer = $this->siteAnalyzerMap[$siteId];
+			$templateChecked = (bool)$this->checkIndexTemplate($this->indexName, $siteId, $analyzer, false);
 		}
 
-		$CACHE_MANAGER->Set($cacheId, true);
+		if ($templateChecked)
+		{
+			$CACHE_MANAGER->Set($cacheId, true);
+		}
 	}
 
 	public function truncate()
@@ -376,10 +404,17 @@ class CSearchOpenSearch extends CSearchFullText
 
 	public function deleteById($ID)
 	{
+		$deleteBatch = '';
 		foreach ($this->siteAnalyzerMap as $siteId => $_)
 		{
-			$this->query('DELETE', '/' . $this->indexName . '-' . $siteId . '/_doc/' . intval($ID));
+			$deleteBatch .= json_encode([
+				'delete' => [
+					'_index' => $this->indexName . '-' . $siteId,
+					'_id' => intval($ID),
+				],
+			]) . "\n";
 		}
+		$this->query('POST', '/_bulk', $deleteBatch);
 	}
 
 	public function replace($ID, $arFields)
@@ -408,6 +443,7 @@ class CSearchOpenSearch extends CSearchFullText
 			. (isset($arFields['TAGS']) && $arFields['TAGS'] ? "\n" . $arFields['TAGS'] : '')
 		;
 
+		$deleteBatch = '';
 		$sites = $this->sites($arFields['SITE_ID']);
 		foreach ($this->siteAnalyzerMap as $siteId => $_)
 		{
@@ -450,8 +486,18 @@ class CSearchOpenSearch extends CSearchFullText
 			}
 			elseif (!defined('BX_SEARCH_FULL_REINDEXING'))
 			{
-				$result = $this->query('DELETE', '/' . $this->indexName . '-' . $siteId . '/_doc/' . intval($ID));
+				$deleteBatch .= json_encode([
+					'delete' => [
+						'_index' => $this->indexName . '-' . $siteId,
+						'_id' => intval($ID),
+					],
+				]) . "\n";
 			}
+		}
+
+		if ($deleteBatch)
+		{
+			$this->query('POST', '/_bulk', $deleteBatch);
 		}
 	}
 
@@ -539,25 +585,65 @@ class CSearchOpenSearch extends CSearchFullText
 			}
 		}
 
+		$isDocumentMissing = false;
 		if (!empty($arUpdate) && !$bReplace)
 		{
+			$deleteBatch = '';
 			foreach ($this->siteAnalyzerMap as $siteId => $_)
 			{
 				if (in_array($siteId, $sites))
 				{
-					$result = $this->query('POST', '/' . $this->indexName . '-' . $siteId . '/_update/' . intval($ID), [
-						'doc' => $arUpdate,
-					]);
+					try
+					{
+						$result = $this->query('POST', '/' . $this->indexName . '-' . $siteId . '/_update/' . intval($ID), [
+							'doc' => $arUpdate,
+						]);
+					}
+					catch (\Bitrix\Main\DB\ConnectionException $e)
+					{
+						// a missing document or index answers 404, and 400 on servers that never answer 404
+						if (!in_array($this->errorNumber, [400, 404], true))
+						{
+							throw $e;
+						}
+
+						$isDocumentMissing = true;
+						break;
+					}
 				}
 				else
 				{
-					$result = $this->query('DELETE', '/' . $this->indexName . '-' . $siteId . '/_doc/' . intval($ID));
+					$deleteBatch .= json_encode([
+						'delete' => [
+							'_index' => $this->indexName . '-' . $siteId,
+							'_id' => intval($ID),
+						],
+					]) . "\n";
 				}
 			}
+
+			if ($deleteBatch)
+			{
+				$this->query('POST', '/_bulk', $deleteBatch);
+			}
+
+			if (!$isDocumentMissing)
+			{
+				return;
+			}
 		}
-		elseif ($bReplace)
+
+		if ($bReplace || $isDocumentMissing)
 		{
-			$dbItem = $DB->Query('SELECT * FROM b_search_content WHERE ID = ' . $ID);
+			$dbItem = $DB->Query('
+				SELECT
+					*
+					, ' . $DB->DateToCharFunction('DATE_CHANGE') . ' as LAST_MODIFIED
+					, ' . $DB->DateToCharFunction('DATE_FROM') . ' as DATE_FROM
+					, ' . $DB->DateToCharFunction('DATE_TO') . ' as DATE_TO
+				FROM b_search_content
+				WHERE ID = ' . $ID
+			);
 			$searchItem = $dbItem->Fetch();
 			if ($searchItem)
 			{
@@ -599,6 +685,14 @@ class CSearchOpenSearch extends CSearchFullText
 	{
 		$message = new \Bitrix\Search\SyncPermissionMessage($permission, $arFilter);
 		$message->send('search_sync_perm');
+	}
+
+	public function syncContent($id)
+	{
+		$message = new \Bitrix\Search\SyncIndexItemMessage($id);
+		$message->send('search_sync_content');
+
+		return true;
 	}
 
 	public function tags($arLID, $sContent)
@@ -1325,7 +1419,6 @@ class CSearchOpenSearch extends CSearchFullText
 			$aSort = [$aSort => 'ASC'];
 		}
 
-		$this->flagsUseRatingSort = 0;
 		foreach ($aSort as $key => $ord)
 		{
 			$ord = mb_strtoupper($ord) !== 'ASC' ? 'desc' : 'asc';
@@ -1381,9 +1474,14 @@ class CSearchOpenSearch extends CSearchFullText
 
 	protected ?COpenSearchServer $server = null;
 
-	public function query($verb, $url, $params = [])
+	public function query($verb, $url, $params = '')
 	{
 		global $DB;
+
+		if (!$this->connected)
+		{
+			$this->connect();
+		}
 
 		$this->errorText = '';
 		$this->errorNumber = 0;
@@ -1392,11 +1490,10 @@ class CSearchOpenSearch extends CSearchFullText
 
 		if ($this->server === null)
 		{
-			$useCurl = (($_ENV['BX_OPENSEARCH_CURL'] ?? '') === 'Y');
-			$this->server = $useCurl ? new COpenSearchServerCurl($this) : new COpenSearchServerHttpClient($this);
+			$this->server = extension_loaded('curl') ? new COpenSearchServerCurl($this) : new COpenSearchServerHttpClient($this);
 		}
 
-		$this->server->prepareRequest($verb, $url, $params);
+		$this->server->prepareRequest($verb, $url, is_array($params) ? json_encode($params) : $params);
 
 		$stime = 0;
 		if ($DB->ShowSqlStat)
@@ -1436,7 +1533,7 @@ class CSearchOpenSearch extends CSearchFullText
 						$errorText = static::collectError($error['error']);
 					}
 				}
-				catch (\Throwble $_)
+				catch (\Throwable $_)
 				{
 				}
 				$this->errorText = $errorText;
@@ -1451,6 +1548,11 @@ class CSearchOpenSearch extends CSearchFullText
 		{
 			$this->errorText = $result['error'];
 			$this->errorNumber = $result['status'];
+		}
+
+		if ($this->errorText)
+		{
+			throw new \Bitrix\Main\DB\ConnectionException('OpenSearch query error', $this->errorText);
 		}
 
 		return $result;
@@ -1570,7 +1672,7 @@ abstract class COpenSearchServer
 	{
 	}
 
-	abstract public function prepareRequest($verb, $url, $params = []);
+	abstract public function prepareRequest($verb, $url, $params = '');
 
 	abstract public function sendRequest();
 }
@@ -1588,7 +1690,7 @@ class COpenSearchServerHttpClient extends COpenSearchServer
 		]);
 	}
 
-	public function prepareRequest($verb, $url, $params = [])
+	public function prepareRequest($verb, $url, $params = '')
 	{
 		$headers = [];
 		if ($this->openSearch->user)
@@ -1596,13 +1698,10 @@ class COpenSearchServerHttpClient extends COpenSearchServer
 			$headers['Authorization'] = 'Basic ' . base64_encode($this->openSearch->user . ':' . $this->openSearch->password);
 		}
 
-		if ($params)
-		{
-			$headers['Content-Type'] = 'application/json';
-		}
+		$headers['Content-Type'] = 'application/json';
 
 		$body = new \Bitrix\Main\Web\Http\Stream('php://temp', 'r+');
-		$body->write($params ? json_encode($params) : '');
+		$body->write($params);
 
 		$this->request = new \Bitrix\Main\Web\Http\Request(
 			$verb,
@@ -1636,7 +1735,7 @@ class COpenSearchServerCurl extends COpenSearchServer
 		$this->server = curl_init();
 	}
 
-	public function prepareRequest($verb, $url, $params = [])
+	public function prepareRequest($verb, $url, $params = '')
 	{
 		curl_setopt($this->server, CURLOPT_URL, $this->openSearch->connectionString . $url);
 		curl_setopt($this->server, CURLOPT_RETURNTRANSFER, true);
@@ -1652,12 +1751,11 @@ class COpenSearchServerCurl extends COpenSearchServer
 			$headers[] = 'Authorization: Basic ' . $credentials;
 		}
 
+		$headers[] = 'Content-Type: application/json';
 		if ($params)
 		{
-			$payload = json_encode($params);
-			curl_setopt($this->server, CURLOPT_POSTFIELDS, $payload);
-			$headers[] = 'Content-Type: application/json';
-			$headers[] = 'Content-Length: ' . strlen($payload);
+			curl_setopt($this->server, CURLOPT_POSTFIELDS, $params);
+			$headers[] = 'Content-Length: ' . strlen($params);
 		}
 
 		curl_setopt($this->server, CURLOPT_HTTPHEADER, $headers);

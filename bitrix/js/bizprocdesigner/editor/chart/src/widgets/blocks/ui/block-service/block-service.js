@@ -1,6 +1,7 @@
 import { MoveableBlock, PORT_POSITION } from 'ui.block-diagram';
 import { Outline } from 'ui.icon-set.api.vue';
-import type { MenuItemOptions } from 'ui.vue3.components.menu';
+import { type MenuItemOptions } from 'ui.vue3.components.menu';
+
 import { IconDivider, IconButton } from '../../../../shared/ui';
 import { PORT_TYPES } from '../../../../shared/constants';
 import {
@@ -12,6 +13,7 @@ import {
 	BlockContent,
 	BLOCK_LAYOUT_SLOT_NAMES,
 	parseItemsFromBlocksJson,
+	shouldAnimateBlock,
 } from '../../../../entities/blocks';
 import {
 	DeleteBlockIconBtn,
@@ -21,7 +23,7 @@ import {
 import { BlockLayoutWidget } from '../block-layout/block-layout';
 import { BlockTopTitleWidget } from '../block-top-title/block-top-title';
 import { useLoc } from '../../../../shared/composables';
-import type { Block } from '../../../../shared/types';
+import { type Block } from '../../../../shared/types';
 
 import { BlockMediator } from '../../lib';
 
@@ -76,6 +78,7 @@ export const BlockService = {
 			blockMediator: new BlockMediator(),
 			blockLayoutSlotNames: BLOCK_LAYOUT_SLOT_NAMES,
 			getMessage,
+			shouldAnimateBlock,
 		};
 	},
 	computed: {
@@ -181,6 +184,8 @@ export const BlockService = {
 													:iconName="block.node.icon"
 													:iconColorIndex="block.node.colorIndex"
 													:deactivated="!isBlockActivated"
+													:blockId="block.id"
+													:animate="shouldAnimateBlock(block)"
 												/>
 											</template>
 										</BlockHeader>

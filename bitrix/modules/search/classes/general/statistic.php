@@ -338,7 +338,7 @@ class CSearchStatistic
 
 	public static function GetCurrentURL()
 	{
-		/* @var \Bitrix\Main\HttpRequest $request */
+		/** @var \Bitrix\Main\HttpRequest $request */
 		$request = \Bitrix\Main\Context::getCurrent()->getRequest();
 		$res = ($request->isHttps() ? 'https' : 'http') . '://';
 

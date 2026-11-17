@@ -2,12 +2,17 @@
 namespace Bitrix\Mail\ImapCommands;
 
 use Bitrix\Mail;
+use Bitrix\Mail\Internal\Service\Label\LabelCountersService;
+use Bitrix\Mail\Internal\Service\Message\Conversation\ConversationBackfill;
+use Bitrix\Mail\Internal\Service\SourceGeneration\GenerationScope;
 use Bitrix\Main;
 use Bitrix\Main\Entity\ReferenceField;
 use \Bitrix\Mail\Helper\MessageFolder;
 
 class Repository
 {
+	private const NAMED_PLACEMENTS_CHUNK_SIZE = 500;
+
 	private $mailboxId;
 	private $messagesIds;
 
@@ -15,6 +20,24 @@ class Repository
 	{
 		$this->mailboxId = $mailboxId;
 		$this->messagesIds = $messagesIds;
+	}
+
+	/**
+	 * The generation of the physical rows a user command may touch: the active source of
+	 * the mailbox. A prepared generation is filled by the migration import only and stays
+	 * invisible here.
+	 */
+	private function getGenerationScope(): GenerationScope
+	{
+		return GenerationScope::forMailbox((int)$this->mailboxId);
+	}
+
+	private function applyGenerationScope(Main\ORM\Query\Query $query): void
+	{
+		foreach ($this->getGenerationScope()->apply([]) as $condition => $value)
+		{
+			$query->addFilter($condition, $value);
+		}
 	}
 
 	public function getMailbox($mailboxUserId = null)
@@ -25,12 +48,18 @@ class Repository
 	public function deleteOldMessages($folderCurrentName)
 	{
 		$connection = Main\Application::getInstance()->getConnection();
-		$sqlHelper = $connection->getSqlHelper();
-		$sql = 'DELETE from ' . Mail\MailMessageUidTable::getTableName() .
-			' WHERE MAILBOX_ID = ' . intval($this->mailboxId) .
-			" AND DIR_MD5 = '" . $sqlHelper->forSql(md5($folderCurrentName)) . "'" .
-			' AND MSG_UID = 0;';
-		$connection->query($sql);
+		$entity = Mail\MailMessageUidTable::getEntity();
+
+		$connection->query(sprintf(
+			'DELETE FROM %s WHERE %s',
+			$connection->getSqlHelper()->quote($entity->getDbTableName()),
+			Main\Entity\Query::buildFilterSql($entity, $this->getGenerationScope()->apply([
+				'=MAILBOX_ID' => (int)$this->mailboxId,
+				'=DIR_MD5' => md5($folderCurrentName),
+				'=MSG_UID' => 0,
+			]))
+		));
+
 		return $connection->getAffectedRowsCount();
 	}
 
@@ -72,10 +101,10 @@ class Repository
 		$mailboxId = intval($this->mailboxId);
 
 		Mail\MailMessageUidTable::updateList(
-			[
+			$this->getGenerationScope()->apply([
 				'=MAILBOX_ID' => $mailboxId,
 				'@ID' => $messagesIds,
-			],
+			]),
 			[
 				'IS_SEEN' => $isSeen,
 			],
@@ -94,6 +123,9 @@ class Repository
 		}
 
 		\Bitrix\Mail\Helper::updateMailboxUnseenCounter($mailboxId);
+
+		(new \Bitrix\Mail\Internal\Service\Label\LabelCountersService())
+			->recalculateForUidRows($mailboxId, $messagesIds);
 	}
 
 	public function updateMessageFieldsAfterMove($messages, $folderNewName, $mailbox)
@@ -117,14 +149,16 @@ class Repository
 				'OLD_DIR_MD5' => $messageData['DIR_MD5'],
 				'INTERNALDATE' => $messageData['INTERNALDATE'],
 				'IS_OLD' => $messageData['IS_OLD'],
+				'DELETE_TIME' => $messageData['DELETE_TIME'],
+				'MESSAGE_ID' => $messageData['MESSAGE_ID'],
 			];
 		}
 
 		Mail\MailMessageUidTable::updateList(
-			[
+			$this->getGenerationScope()->apply([
 				'=MAILBOX_ID' => intval($this->mailboxId),
 				'@ID' => $messagesIds,
-			],
+			]),
 			[
 				'MSG_UID' => 0,
 				'DIR_MD5' => md5($folderNewName),
@@ -143,10 +177,10 @@ class Repository
 	/**
 	 * Used to delete small sample of messages from the database ( at the user's request ).
 	 *
-	 * @param array $messagesToDelete Each message in the array must be represented by an associative array containing the "MESSAGE_ID" field.
+	 * @param array $messagesToDelete Each message must contain the "MESSAGE_ID" field.
 	 * @param $mailboxUserId
 	 *
-	 * @return ?int (affected rows count)
+	 * @return ?int Number of deleted logical messages or null for an empty input.
 	 */
 	public function deleteMailsCompletely(array $messagesToDelete, $mailboxUserId): ?int
 	{
@@ -158,30 +192,44 @@ class Repository
 		];
 		AddMessage2Log($messageToLog);*/
 
-		$ids = array_map(
-			function ($mail)
-			{
-				return intval($mail['MESSAGE_ID']);
-			},
-			$messagesToDelete
-		);
-
-		if (empty($ids))
+		if (empty($messagesToDelete))
 		{
 			return null;
 		}
 
+		$messagesById = [];
+
+		foreach ($messagesToDelete as $message)
+		{
+			$messageId = (int)($message['MESSAGE_ID'] ?? 0);
+			if ($messageId > 0 && !isset($messagesById[$messageId]))
+			{
+				$messagesById[$messageId] = $message;
+			}
+		}
+
+		$ids = array_keys($messagesById);
+		if (empty($ids))
+		{
+			return 0;
+		}
+
 		$mailFieldsForEvent = [];
 
-		foreach ($messagesToDelete as $item)
+		foreach ($messagesById as $messageId => $item)
 		{
 			$mailFieldsForEvent[] = [
-				'HEADER_MD5' => $item['HEADER_MD5'],
-				'MESSAGE_ID' => $item['MESSAGE_ID'],
+				'HEADER_MD5' => $item['HEADER_MD5'] ?? '',
+				'MESSAGE_ID' => $messageId,
 				'MAILBOX_USER_ID' => $mailboxUserId,
 			];
 		}
 
+		/*
+			The only deliberately generation-wide deletion: the user removes the logical letter,
+			not one of its physical positions, so every generation loses its placement of it.
+			The command that got here was still admitted through the active generation alone.
+		*/
 		Mail\MailMessageUidTable::deleteList(
 			[
 				'=MAILBOX_ID' => $this->mailboxId,
@@ -191,27 +239,101 @@ class Repository
 			$mailFieldsForEvent
 		);
 
-		return $this->deleteMailMessageRows($ids);
+		Mail\Internals\MailMessageMarkTable::deleteByMessages((int)$this->mailboxId, $ids);
+
+		// The uid rows are gone from the server, not from deleteList above: it gets event data without ID.
+		(new LabelCountersService())->handleMessagesDeleted((int)$this->mailboxId, $ids);
+
+		$affectedRows = $this->deleteMailMessageRows($ids);
+
+		/*
+			After the message rows themselves are gone, and not before: while a message is stored it
+			still connects the closure, and the rest of its conversation would be read back as one
+			component. Each removal checks what is left of the conversation and splits it into the
+			components it really consists of.
+		*/
+		(new ConversationBackfill())->removeMessages((int)$this->mailboxId, $ids);
+
+		return $affectedRows;
 	}
 
+	/**
+	 * @return int Logical messages that have been deleted.
+	 */
 	private function deleteMailMessageRows(array $ids): int
 	{
-		$ids = array_filter(array_map('intval', $ids));
+		$ids = array_values(array_unique(array_filter(
+			array_map('intval', $ids),
+			static fn(int $id): bool => $id > 0,
+		)));
 
 		if (empty($ids))
 		{
 			return 0;
 		}
 
-		$connection = Main\Application::getInstance()->getConnection();
-		$tableName = Mail\MailMessageTable::getTableName();
+		$existingIds = [];
+		$messages = Mail\MailMessageTable::query()
+			->setSelect(['ID'])
+			->whereIn('ID', $ids)
+			->exec()
+		;
+		while ($message = $messages->fetch())
+		{
+			$existingIds[] = (int)$message['ID'];
+		}
 
-		$inList = implode(',', $ids);
+		/*
+			Through the shared deletion of a logical message, so the letter takes its attachments,
+			bindings and thread closure with it. The background cleanup cannot do it later: it
+			works from the placements, and they are already gone.
+		*/
+		foreach ($existingIds as $id)
+		{
+			\CMailMessage::delete($id, (int)$this->mailboxId);
+		}
 
-		$sql = 'DELETE FROM ' . $tableName . ' WHERE ID IN (' . $inList . ');';
-		$connection->query($sql);
+		return count($existingIds);
+	}
 
-		return $connection->getAffectedRowsCount();
+	/**
+	 * The rows the command names, with what tells whether they still address their letters: the folder
+	 * they lie in and the version of it their number was written under.
+	 */
+	public function getNamedPlacements(): iterable
+	{
+		if (empty($this->messagesIds))
+		{
+			return;
+		}
+
+		$count = count($this->messagesIds);
+		for ($offset = 0; $offset < $count; $offset += self::NAMED_PLACEMENTS_CHUNK_SIZE)
+		{
+			$query = Mail\MailMessageUidTable::query()
+				->addSelect('ID')
+				->addSelect('MESSAGE_ID')
+				->addSelect('DIR_MD5')
+				->addSelect('DIR_UIDV')
+				->addSelect('DATE_INSERT')
+				->addSelect('DELETE_TIME')
+				->addSelect('GENERATION_ID')
+				->where('MAILBOX_ID', $this->mailboxId)
+				->whereIn(
+					'ID',
+					array_slice($this->messagesIds, $offset, self::NAMED_PLACEMENTS_CHUNK_SIZE),
+				)
+				->where('MESSAGE_ID', '>', 0)
+				->addFilter('==DELETE_TIME', 0)
+			;
+			$this->applyGenerationScope($query);
+
+			$rows = $query->exec();
+			while ($row = $rows->fetch())
+			{
+				yield $row;
+			}
+		}
 	}
 
 	public function getMessages()
@@ -221,15 +343,19 @@ class Repository
 			return [];
 		}
 		$messages = [];
-		$messagesSelected = Mail\MailMessageUidTable::query()
+
+		// The command names uid rows of the active generation only, in any order
+		$selectedQuery = Mail\MailMessageUidTable::query()
 			->addSelect('MESSAGE_ID')
 			->where('MAILBOX_ID', $this->mailboxId)
 			->whereIn('ID', $this->messagesIds)
 			->whereNot('MSG_UID', 0)
 			->where('MESSAGE_ID', '>', 0)
 			->addFilter('==DELETE_TIME', 0)
-			->exec()
-			->fetchAll();
+		;
+		$this->applyGenerationScope($selectedQuery);
+
+		$messagesSelected = $selectedQuery->exec()->fetchAll();
 		if ($messagesSelected)
 		{
 			$messagesSelectedIds = array_map(
@@ -243,7 +369,11 @@ class Repository
 			{
 				return [];
 			}
-			$messages = Mail\MailMessageUidTable::query()
+			/*
+				The sibling placements of the same logical message: the active generation
+				only, so a copy left by a previous physical source is never commanded.
+			*/
+			$placementsQuery = Mail\MailMessageUidTable::query()
 				->registerRuntimeField(
 					'',
 					new ReferenceField(
@@ -256,6 +386,8 @@ class Repository
 				->addSelect('MAILBOX_ID')
 				->addSelect('DIR_MD5')
 				->addSelect('DIR_UIDV')
+				// what tells which version of a folder is in force, without asking the server
+				->addSelect('DATE_INSERT')
 				->addSelect('MSG_UID')
 				->addSelect('HEADER_MD5')
 				->addSelect('IS_SEEN')
@@ -263,12 +395,15 @@ class Repository
 				->addSelect('MESSAGE_ID')
 				->addSelect('INTERNALDATE')
 				->addSelect('IS_OLD')
+				->addSelect('DELETE_TIME')
 				->addSelect('ref.FIELD_FROM', 'FIELD_FROM')
 				->whereIn('MESSAGE_ID', $messagesSelectedIds)
 				->where('MAILBOX_ID', $this->mailboxId)
 				->whereNot('MSG_UID', 0)
-				->exec()
-				->fetchAll();
+			;
+			$this->applyGenerationScope($placementsQuery);
+
+			$messages = PlacementFolderVersionFilter::dropPreviousVersions($placementsQuery->exec()->fetchAll());
 		}
 
 		return $messages;

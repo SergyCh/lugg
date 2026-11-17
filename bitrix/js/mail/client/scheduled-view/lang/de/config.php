@@ -1,5 +1,5 @@
 <?php
-$MESS['MAIL_SCHEDULED_VIEW_BODY'] = 'Text der geplanten Nachricht';
+$MESS['MAIL_SCHEDULED_VIEW_BODY'] = 'Nachrichtentext';
 $MESS['MAIL_SCHEDULED_VIEW_CANCEL'] = 'Versand abbrechen';
 $MESS['MAIL_SCHEDULED_VIEW_CANCEL_ERROR'] = 'Der Versand konnte nicht abgebrochen werden. Aktualisieren Sie die Seite und versuchen Sie es erneut.';
 $MESS['MAIL_SCHEDULED_VIEW_CANCEL_ERROR_ACCESS_DENIED'] = 'Sie haben nicht genügend Rechte, um den Versand dieser Nachricht abzubrechen.';
@@ -15,7 +15,7 @@ $MESS['MAIL_SCHEDULED_VIEW_EDIT'] = 'Nachricht bearbeiten';
 $MESS['MAIL_SCHEDULED_VIEW_FROM'] = 'Von';
 $MESS['MAIL_SCHEDULED_VIEW_LOAD_ERROR'] = 'Die geplante Nachricht konnte nicht geöffnet werden.';
 $MESS['MAIL_SCHEDULED_VIEW_READ_ONLY'] = 'Nur Ansicht';
-$MESS['MAIL_SCHEDULED_VIEW_SCHEDULED_AT'] = 'Versand geplant: #DATE#';
+$MESS['MAIL_SCHEDULED_VIEW_SCHEDULED_AT'] = 'Versand geplant für #DATE#';
 $MESS['MAIL_SCHEDULED_VIEW_SUBJECT'] = 'Betreff';
 $MESS['MAIL_SCHEDULED_VIEW_TITLE'] = 'Geplante Nachricht';
 $MESS['MAIL_SCHEDULED_VIEW_TO'] = 'An';

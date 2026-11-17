@@ -82,11 +82,19 @@
 	border-bottom: var(--ui-border-width-thin) solid var(--ui-color-divider-default);
 }
 
+.mail-message-view-send-error {
+	padding-block-start: var(--ui-space-inset-md);
+}
+
 .mail-message-view-current-card {
 	display: flex;
 	align-items: flex-start;
 	gap: var(--ui-space-inline-sm);
 	padding-block: var(--ui-space-inset-md);
+}
+
+.mail-message-view-current-card > .mail-sender-avatar-editor {
+	align-self: flex-start;
 }
 
 .mail-message-view-shell .mail-msg-view-header-userpic,

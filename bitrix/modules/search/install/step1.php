@@ -40,7 +40,10 @@
 	ChangeInstallPublic(false);
 	</script>
 	<br>
-	<?php $connection = \Bitrix\Main\Application::getConnection(); ?>
+	<?php
+		/** @var \Bitrix\Main\DB\Connection $connection */
+		$connection = \Bitrix\Main\Application::getConnection();
+	?>
 	<?php if (CModule::IncludeModule('cluster') && $connection->getType() === 'mysql'):?>
 	<p><?php echo GetMessage('SEARCH_INSTALL_DATABASE')?><select name="DATABASE">
 		<option value=""><?php echo GetMessage('SEARCH_MAIN_DATABASE')?></option><?php

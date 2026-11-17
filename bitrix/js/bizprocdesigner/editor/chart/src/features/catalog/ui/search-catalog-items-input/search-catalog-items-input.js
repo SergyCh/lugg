@@ -18,6 +18,12 @@ export const SearchCatalogItemsInput = {
 		TextInput,
 		BIcon,
 	},
+	props: {
+		focusable: {
+			type: Boolean,
+			default: false,
+		},
+	},
 	data() {
 		return {
 			isFocused: false,
@@ -87,6 +93,7 @@ export const SearchCatalogItemsInput = {
 		/>
 		<TextInput
 			:modelValue="searchText"
+			:focusable="isFocused && focusable"
 			@update:modelValue="onInputSearchText"
 			@focus="onFocus"
 			@blur="onBlur"

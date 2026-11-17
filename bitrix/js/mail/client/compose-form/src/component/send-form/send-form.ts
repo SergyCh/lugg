@@ -10,7 +10,12 @@ import { sendMessage } from '../../feature/send-message/send-message';
 import { scheduleMessage } from '../../feature/schedule-message/schedule-message';
 import { useComposeEditor } from '../../infrastructure/adapter/editor/editor';
 import { useLargeAttachmentGate } from '../../infrastructure/adapter/large-attachment/large-attachment';
-import { getReplySendFields, type RecipientFieldKind, useComposeState } from '../../model/compose/compose';
+import {
+	getReplySendFields,
+	getSelectedSenderIdentity,
+	type RecipientFieldKind,
+	useComposeState,
+} from '../../model/compose/compose';
 import { type ComposeState, type RecipientItemDto } from '../../model/compose/types';
 
 const FieldsTestId = 'mail-compose-send-fields';
@@ -18,6 +23,8 @@ const FieldsTestId = 'mail-compose-send-fields';
 /** Hidden field names the send action reads: plain form-names, the request is a serialised `<form>`. */
 const Field = Object.freeze({
 	From: 'data[from]',
+	SenderId: 'data[SENDER_ID]',
+	SenderMailboxId: 'data[SENDER_MAILBOX_ID]',
 	Subject: 'data[subject]',
 	Message: 'data[message]',
 	InReplyTo: 'data[IN_REPLY_TO]',
@@ -76,8 +83,24 @@ function getReplyFields(state: ComposeState): MessageField[]
 	];
 }
 
+function getSenderIdentityFields(state: ComposeState): MessageField[]
+{
+	const identity = getSelectedSenderIdentity(state);
+	if (identity.mailboxId !== null)
+	{
+		return [{ name: Field.SenderMailboxId, value: String(identity.mailboxId) }];
+	}
+
+	if (identity.senderId !== null)
+	{
+		return [{ name: Field.SenderId, value: String(identity.senderId) }];
+	}
+
+	return [];
+}
+
 /**
- * The sender is the RFC address of the selected mailbox, exactly as the sender list carries it. Subject and
+ * The sender is the RFC address of the selected identity, exactly as the sender list carries it. Subject and
  * body are sent even when empty: the server answers for an empty message. The importance flag is not sent,
  * matching the previous screen.
  */
@@ -85,6 +108,7 @@ function getMessageFields(state: ComposeState, body: string): MessageField[]
 {
 	const fields = [
 		{ name: Field.From, value: state.selectedSender ?? '' },
+		...getSenderIdentityFields(state),
 		...getRecipientFields(state),
 		{ name: Field.Subject, value: state.subject },
 		{ name: Field.Message, value: body },

@@ -1,8 +1,12 @@
 <?php
+$MESS["TASKS_GET_INFO_FIELD_CONDITION"] = "Міндет өрістері";
+$MESS["TASKS_GET_INFO_FIELD_CONDITION_COLLAPSED"] = "Шарт таңдалды, көру үшін Ашу батырмасын басыңыз";
 $MESS["TASKS_GET_INFO_FIELD_ERROR_INVALID_VALUE"] = "\"#PROPERTY_NAME#\" сипатының дұрыс емес мәні";
 $MESS["TASKS_GET_INFO_FIELD_ERROR_INVALID_VALUE_IN_RANGE"] = "\"#PROPERTY_NAME#\" сипатының мәні #MIN_VALUE# бастап #MAX_VALUE# дейін болуы керек";
 $MESS["TASKS_GET_INFO_FIELD_ERROR_REQUIRED_ONE_OF"] = "Қызметкерді немесе жобаны көрсету керек";
 $MESS["TASKS_GET_INFO_FIELD_ERROR_REQUIRED_USER_ROLE"] = "Міндеттегі қызметкердің рөлін көрсету қажет";
+$MESS["TASKS_GET_INFO_FIELD_EXCLUDE_RESPONSIBLE_ROLE"] = "Қызметкер жауапты болатын міндеттерді алып тастау";
+$MESS["TASKS_GET_INFO_FIELD_EXCLUDE_RESPONSIBLE_ROLE_NAME"] = "Қызметкер жауапты болатын міндеттерді алып тастау";
 $MESS["TASKS_GET_INFO_FIELD_MESSAGE_COUNT_LIMIT"] = "Чаттағы хабарламалардың максималды саны";
 $MESS["TASKS_GET_INFO_FIELD_MESSAGE_COUNT_LIMIT_NAME"] = "Чаттағы хабарламалардың максималды саны";
 $MESS["TASKS_GET_INFO_FIELD_MESSAGE_DAYS"] = "Міндет чатында қанша күнгі хабарламаны жинау керек";

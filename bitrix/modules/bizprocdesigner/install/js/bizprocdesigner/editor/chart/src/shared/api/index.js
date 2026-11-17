@@ -42,6 +42,15 @@ const editorAPI: {...} = {
 	getNodeSettingsControls: (data: GetNodeSettingsControlsData): Promise<?Object> => {
 		return post('Activity.getSettingsControls', data);
 	},
+	getNodeFilterMetadata: (
+		data: {
+			activityType: string,
+			documentType: Array<string>,
+			onlyDynamicEntities: boolean,
+		},
+	): Promise<?Object> => {
+		return post('Activity.getNodeFilterMetadata', data);
+	},
 	saveNodeSettings: (data: Object): Promise<?Object> => {
 		return post('Activity.SaveSettings', data);
 	},

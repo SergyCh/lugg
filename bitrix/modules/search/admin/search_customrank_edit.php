@@ -4,7 +4,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/search/prolog.php';
 IncludeModuleLangFile(__FILE__);
 /** @var CMain $APPLICATION */
 global $APPLICATION;
-/** @var CAdminMessage $message */
+/** @var CAdminMessage|null $message */
 /** @var \Bitrix\Main\HttpRequest $request */
 $request = \Bitrix\Main\Context::getCurrent()->getRequest();
 
@@ -191,12 +191,14 @@ if (
 
 //Edit/Add part
 ClearVars();
-$str_MODULE_ID = 'main';
-$str_RANK = 0;
-$str_SITE_ID = '';
-$str_PARAM1 = '';
-$str_PARAM2 = '';
-$str_ITEM_ID = '';
+$customRankData = [
+	'MODULE_ID' => 'main',
+	'RANK' => 0,
+	'SITE_ID' => '',
+	'PARAM1' => '',
+	'PARAM2' => '',
+	'ITEM_ID' => '',
+];
 
 if ($ID > 0)
 {
@@ -210,11 +212,22 @@ if ($ID > 0)
 		list($site, $url) = explode('|', $customrank['ITEM_ID'], 2);
 		$customrank['ITEM_ID'] = $url;
 	}
+
+	if ($customrank)
+	{
+		$customRankData = $customrank;
+	}
 }
 
 if ($bVarsFromForm)
 {
-	$searchDB->InitTableVarsForEdit('b_search_custom_rank', '', 'str_');
+	foreach ($customRankData as $key => $value)
+	{
+		if (isset($_POST[$key]))
+		{
+			$customRankData[$key] = $_POST[$key];
+		}
+	}
 }
 
 $APPLICATION->SetTitle(($ID > 0 ? GetMessage('customrank_edit_edit_rule') . $ID : GetMessage('customrank_edit_add_rule')));
@@ -357,15 +370,15 @@ $tabControl->BeginNextTab();
 ?>
 	<tr>
 		<td width="40%"><?=GetMessage('customrank_edit_site')?></td>
-		<td width="60%"><?php echo CLang::SelectBox('SITE_ID', $str_SITE_ID, '', "BoxUpdateNew('param1')", ' id="SITE_ID"');?></td>
+		<td width="60%"><?php echo CLang::SelectBox('SITE_ID', $customRankData['SITE_ID'], '', "BoxUpdateNew('param1')", ' id="SITE_ID"');?></td>
 	</tr>
 	<tr>
 		<td><?=GetMessage('customrank_edit_module')?></td>
 		<td>
 		<select name="MODULE_ID" id="MODULE_ID" OnChange="BoxUpdateNew('param1')">
-		<option value="main"<?=$str_MODULE_ID === 'main' ? ' selected' : ''?>><?=GetMessage('customrank_edit_files')?></option>
+		<option value="main"<?=$customRankData['MODULE_ID'] === 'main' ? ' selected' : ''?>><?=GetMessage('customrank_edit_files')?></option>
 		<?php foreach (CSearchParameters::GetModulesList() as $module_id => $module_name):?>
-			<option value="<?php echo $module_id?>"<?=$str_MODULE_ID == $module_id ? ' selected' : ''?>><?php echo htmlspecialcharsbx($module_name)?></option>
+			<option value="<?php echo $module_id?>"<?=$customRankData['MODULE_ID'] == $module_id ? ' selected' : ''?>><?php echo htmlspecialcharsbx($module_name)?></option>
 		<?php endforeach;?>
 		</select>
 		</td>
@@ -374,7 +387,7 @@ $tabControl->BeginNextTab();
 		<td><span id="param1_label"><?=GetMessage('customrank_edit_param1')?></span></td>
 		<td>
 		<div id="param1_result_div">
-		<?php if ($str_MODULE_ID === 'iblock' && CModule::IncludeModule('iblock')):?>
+		<?php if ($customRankData['MODULE_ID'] === 'iblock' && CModule::IncludeModule('iblock')):?>
 			<select name="PARAM1" id="PARAM1" OnChange="BoxUpdateNew('param1')">
 			<option value=""><?=GetMessage('customrank_edit_no')?></option>
 			<?php
@@ -382,21 +395,21 @@ $tabControl->BeginNextTab();
 			while ($arr = $rsType->GetNext())
 			{
 				if ($ar = CIBlockType::GetByIDLang($arr['ID'], LANGUAGE_ID)):?>
-				<option value="<?php echo $arr['ID']?>"<?=$arr['ID'] == $str_PARAM1 ? ' selected' : ''?>><?php echo '[' . $arr['ID'] . '] ' . $ar['NAME']?></option>
+				<option value="<?php echo $arr['ID']?>"<?=$arr['ID'] == $customRankData['PARAM1'] ? ' selected' : ''?>><?php echo '[' . $arr['ID'] . '] ' . $ar['NAME']?></option>
 				<?php endif;
 			}
 		?>
 			</select>
-		<?php elseif ($str_MODULE_ID === 'forum' && CModule::IncludeModule('forum')):?>
+		<?php elseif ($customRankData['MODULE_ID'] === 'forum' && CModule::IncludeModule('forum')):?>
 			<select name="PARAM1" id="PARAM1" OnChange="BoxUpdateNew('param1')">
 			<option value=""><?=GetMessage('customrank_edit_no')?></option>
 		<?php
-			$rsForum = CForumNew::GetList(['sort' => 'asc'], ['LID' => $str_SITE_ID]);
+			$rsForum = CForumNew::GetList(['sort' => 'asc'], ['LID' => $customRankData['SITE_ID']]);
 			while ($arForum = $rsForum->Fetch())
 			{
 				$arForum['ID'] = intval($arForum['ID']);
 			?>
-				<option value="<?=$arForum['ID']?>"<?=$arForum['ID'] == $str_PARAM1 ? ' selected' : ''?>><?='[' . $arForum['ID'] . '] ' . htmlspecialcharsbx($arForum['NAME'])?></option>
+				<option value="<?=$arForum['ID']?>"<?=$arForum['ID'] == $customRankData['PARAM1'] ? ' selected' : ''?>><?='[' . $arForum['ID'] . '] ' . htmlspecialcharsbx($arForum['NAME'])?></option>
 			<?php }
 		?>
 			</select>
@@ -410,21 +423,21 @@ $tabControl->BeginNextTab();
 		<td><span id="param2_label"><?=GetMessage('customrank_edit_param2')?></span></font></td>
 		<td>
 		<div id="param2_result_div">
-		<?php if ($str_MODULE_ID === 'iblock' && $str_PARAM1 !== '' && CModule::IncludeModule('iblock')):?>
+		<?php if ($customRankData['MODULE_ID'] === 'iblock' && $customRankData['PARAM1'] !== '' && CModule::IncludeModule('iblock')):?>
 			<select name="PARAM2" id="PARAM2" OnChange="BoxUpdateNew('param1')">
 			<option value=""><?=GetMessage('customrank_edit_no')?></option>
 			<?php
-			$rsIBlock = CIBlock::GetList(['SORT' => 'ASC'],['TYPE' => $str_PARAM1,'LID' => $str_SITE_ID]);
+			$rsIBlock = CIBlock::GetList(['SORT' => 'ASC'],['TYPE' => $customRankData['PARAM1'],'LID' => $customRankData['SITE_ID']]);
 			while ($arIBlock = $rsIBlock->Fetch())
 			{
 				$arIBlock['ID'] = intval($arIBlock['ID']);
 			?>
-				<option value="<?=$arIBlock['ID']?>"<?=$arIBlock['ID'] == $str_PARAM2 ? ' selected' : ''?>><?='[' . $arIBlock['ID'] . '] ' . htmlspecialcharsbx($arIBlock['NAME'])?></option>
+				<option value="<?=$arIBlock['ID']?>"<?=$arIBlock['ID'] == $customRankData['PARAM2'] ? ' selected' : ''?>><?='[' . $arIBlock['ID'] . '] ' . htmlspecialcharsbx($arIBlock['NAME'])?></option>
 			<?php }
 			?>
 			</select>
-		<?php elseif ($str_MODULE_ID === 'forum' && CModule::IncludeModule('forum')):?>
-			<input name="PARAM2" id="PARAM2" value="<?=$str_PARAM2?>" size="15" type="text">
+		<?php elseif ($customRankData['MODULE_ID'] === 'forum' && CModule::IncludeModule('forum')):?>
+			<input name="PARAM2" id="PARAM2" value="<?=htmlspecialcharsbx($customRankData['PARAM2'])?>" size="15" type="text">
 		<?php else:?>
 			&nbsp;<input type="hidden" name="PARAM2" id="PARAM2" value="">
 		<?php endif;?>
@@ -435,23 +448,23 @@ $tabControl->BeginNextTab();
 	<tr>
 		<td><span id="item_id_label"><?=GetMessage('customrank_edit_param3')?></span></td>
 		<td>
-		<div id="iblock_item_id" style="display:<?=$str_MODULE_ID === 'iblock' ? 'block' : 'none'?>">
-		<input name="ITEM_ID[KEY]" id="ITEM_ID[KEY]" value="<?=$str_ITEM_ID?>" size="10" type="text">
+		<div id="iblock_item_id" style="display:<?=$customRankData['MODULE_ID'] === 'iblock' ? 'block' : 'none'?>">
+		<input name="ITEM_ID[KEY]" id="ITEM_ID[KEY]" value="<?=htmlspecialcharsbx($customRankData['ITEM_ID'])?>" size="10" type="text">
 		<input type="button" value="..." id="ITEM_ID_CHOOSE" onClick="jsUtils.OpenWindow('iblock_element_search.php?lang=<?=LANGUAGE_ID?>&amp;IBLOCK_ID='+document.getElementById('PARAM2').value+'&amp;n=ITEM_ID&amp;k=KEY', 600, 500);">
 		&nbsp;<span id="sp_<?=md5('ITEM_ID')?>_<?='KEY'?>" class="tablebodytext">
 		<?php
-		if ($str_MODULE_ID === 'iblock' && $str_PARAM1 !== '' && $str_PARAM2 !== '' && $str_ITEM_ID !== '')
+		if ($customRankData['MODULE_ID'] === 'iblock' && $customRankData['PARAM1'] !== '' && $customRankData['PARAM2'] !== '' && $customRankData['ITEM_ID'] !== '')
 		{
-			echo CSearchCustomRank::__GetParam(LANGUAGE_ID, $str_SITE_ID, $str_MODULE_ID, $str_PARAM1, $str_PARAM2, $str_ITEM_ID);
+			echo CSearchCustomRank::__GetParam(LANGUAGE_ID, $customRankData['SITE_ID'], $customRankData['MODULE_ID'], $customRankData['PARAM1'], $customRankData['PARAM2'], $customRankData['ITEM_ID']);
 		}
 		?>
 		</span>
 		</div>
-		<div id="main_item_id" style="display:<?=$str_MODULE_ID === 'main' ? 'block' : 'none'?>">
-		<input name="ITEM_ID[MAIN]" id="ITEM_ID[MAIN]" value="<?=$str_ITEM_ID?>" size="40" type="text">
+		<div id="main_item_id" style="display:<?=$customRankData['MODULE_ID'] === 'main' ? 'block' : 'none'?>">
+		<input name="ITEM_ID[MAIN]" id="ITEM_ID[MAIN]" value="<?=htmlspecialcharsbx($customRankData['ITEM_ID'])?>" size="40" type="text">
 		</div>
-		<div id="forum_item_id" style="display:<?=$str_MODULE_ID === 'forum' ? 'block' : 'none'?>">
-		<input name="ITEM_ID[FORUM]" id="ITEM_ID[FORUM]" value="<?=$str_ITEM_ID?>" size="15" type="text">
+		<div id="forum_item_id" style="display:<?=$customRankData['MODULE_ID'] === 'forum' ? 'block' : 'none'?>">
+		<input name="ITEM_ID[FORUM]" id="ITEM_ID[FORUM]" value="<?=htmlspecialcharsbx($customRankData['ITEM_ID'])?>" size="15" type="text">
 		</div>
 		</td>
 
@@ -459,7 +472,7 @@ $tabControl->BeginNextTab();
 	<tr>
 		<td><?=GetMessage('customrank_edit_sort')?></td>
 		<td>
-		<input name="RANK" id="RANK" value="<?=$str_RANK?>" size="10" type="text">
+		<input name="RANK" id="RANK" value="<?=htmlspecialcharsbx($customRankData['RANK'])?>" size="10" type="text">
 		</td>
 
 	</tr>

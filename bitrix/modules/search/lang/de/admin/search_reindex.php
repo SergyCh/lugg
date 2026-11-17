@@ -18,5 +18,5 @@ $MESS['SEARCH_REINDEX_IN_PROGRESS'] = "Neuindexierung...";
 $MESS['SEARCH_REINDEX_NEXT_STEP'] = "Nächster Schritt";
 $MESS['SEARCH_REINDEX_SOCNET_WARNING'] = "Das Modul Soziales Netzwerk ist installiert.";
 $MESS['SEARCH_REINDEX_SOCNET_WARN_DETAILS'] = "Nach der ersten Indexierung durch das Suchmodul müssen die Daten des Sozialen Netzwerks mittels der Komponente Soziales-Netzwerk im Seiten-Modus neu indexiert werden.";
-$MESS['SEARCH_REINDEX_SOCNET_MESSAGE'] = "Achtung! Wenn die Neuindexierung abgeschlossen ist, muss das <b>Soziales-Netzwerk-Modul</b> einzeln indexiert werden. Öffnen Sie dazu einen beliebigen Bereich des sozialen Netzwerks im Seiten-Modus und klicken Sie in der Toolbar auf \"Indexierung\". <br><br><img src=\"/bitrix/images/search/socnet_reindex_de.png\">";
+$MESS['SEARCH_REINDEX_SOCNET_NOTE'] = "Achtung! Wenn die Neuindexierung abgeschlossen ist, muss das <b>Soziales-Netzwerk-Modul</b> einzeln indexiert werden. Öffnen Sie dazu einen beliebigen Bereich des sozialen Netzwerks im Seiten-Modus und klicken Sie in der Toolbar auf \"Indexierung\".";
 $MESS['SEARCH_REINDEX_CLEAR_SUGGEST'] = "Suchvorschläge löschen:";

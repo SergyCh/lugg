@@ -469,16 +469,6 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 				}
 			}
 		},
-		updateNodeTitle(blockId: BlockId, title: string): void
-		{
-			const block = this.blocks.find((b) => b.id === blockId);
-			if (!block)
-			{
-				return;
-			}
-
-			block.node.title = title;
-		},
 		updateTemplateConstants(event): void
 		{
 			const { constantsToUpdate, deletedConstantIds } = event.getData();

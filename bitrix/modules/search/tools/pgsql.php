@@ -6,18 +6,21 @@ class CSearchPgsql extends CSearchFullText
 	protected $error = '';
 	protected $errorno = 0;
 
-	public function connect($connectionString = '')
+	public function connect($ignoreErrors = false)
 	{
 		global $APPLICATION;
 		$DB = CDatabase::GetModuleConnection('search');
 
-		if (!$DB->IndexExists('b_search_content_text', ['SEARCHABLE_CONTENT']))
+		if ($ignoreErrors)
 		{
-			$r = $DB->Query('CREATE INDEX tx_b_search_content_text_searchable_content ON b_search_content_text USING GIN (to_tsvector(\'english\', searchable_content))', true);
-			if (!$r)
+			if (!$DB->IndexExists('b_search_content_text', ['SEARCHABLE_CONTENT']))
 			{
-				$APPLICATION->ThrowException(GetMessage('SEARCH_PGSQL_INDEX_CREATE_ERROR', ['#ERRSTR#' => $DB->db_Error]));
-				return false;
+				$r = $DB->Query('CREATE INDEX tx_b_search_content_text_searchable_content ON b_search_content_text USING GIN (to_tsvector(\'english\', searchable_content))', true);
+				if (!$r)
+				{
+					$APPLICATION->ThrowException(GetMessage('SEARCH_PGSQL_INDEX_CREATE_ERROR', ['#ERRSTR#' => $DB->db_Error]));
+					return false;
+				}
 			}
 		}
 
@@ -79,7 +82,7 @@ class CSearchPgsql extends CSearchFullText
 		}
 
 		$strQuery = $this->PrepareQuery($queryObject, $queryObject->m_parsed_query);
-		if ($strQuery === '(())' || $queryObject->m_parsed_query === '')
+		if ($strQuery === '(())')
 		{
 			$this->error = GetMessage('SEARCH_ERROR3');
 			$this->errorno = 3;
@@ -89,14 +92,20 @@ class CSearchPgsql extends CSearchFullText
 		$strTags = '';
 		if (array_key_exists('TAGS', $arParams))
 		{
-			$this->strTagsText = $arParams['TAGS'];
 			$arTags = explode(',', $arParams['TAGS']);
 			foreach ($arTags as $i => $strTag)
 			{
 				$strTag = str_replace(['"', "'"], ' ', $strTag);
 				$strTag = trim($strTag);
-				$strTag = "('" . preg_replace('/\s+/', "' <-> '", $strTag) . "')";
-				$arTags[$i] = $strTag;
+				if ($strTag)
+				{
+					$strTag = "('" . preg_replace('/\s+/', "' <-> '", $strTag) . "')";
+					$arTags[$i] = $strTag;
+				}
+				else
+				{
+					unset($arTags[$i]);
+				}
 			}
 
 			if ($arTags)
@@ -218,6 +227,8 @@ class CSearchPgsql extends CSearchFullText
 	{
 		return new CSearchPgSqlFormatter();
 	}
+
+	protected int $flagsUseRatingSort = 0;
 
 	public function __PrepareSort($aSort = [], $strSearchContentAlias = 'sc.', $bTagsCloud = false)
 	{

@@ -19,6 +19,7 @@ class search extends CModule
 
 		include __DIR__ . '/version.php';
 
+		// @phpstan-ignore-next-line
 		if (is_array($arModuleVersion) && array_key_exists('VERSION', $arModuleVersion))
 		{
 			$this->MODULE_VERSION = $arModuleVersion['VERSION'];
@@ -32,6 +33,7 @@ class search extends CModule
 	public function InstallDB($arParams = [])
 	{
 		global $APPLICATION;
+		/** @var \Bitrix\Main\DB\Connection $connection */
 		$connection = \Bitrix\Main\Application::getConnection();
 		$this->errors = false;
 
@@ -102,6 +104,7 @@ class search extends CModule
 	public function UnInstallDB($arParams = [])
 	{
 		global $APPLICATION;
+		/** @var \Bitrix\Main\DB\Connection $connection */
 		$connection = \Bitrix\Main\Application::getConnection();
 		$this->errors = false;
 		$DB = CDatabase::GetModuleConnection('search', true);
@@ -261,6 +264,7 @@ class search extends CModule
 			'TABLES' => [
 				'b_search_content' => 'ID',
 				'b_search_content_right' => 'SEARCH_CONTENT_ID',
+				'b_search_content_right_sync' => 'SEARCH_CONTENT_ID',
 				'b_search_content_site' => 'SEARCH_CONTENT_ID',
 				'b_search_content_stem' => 'SEARCH_CONTENT_ID',
 				'b_search_content_title' => 'SEARCH_CONTENT_ID',

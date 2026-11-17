@@ -1,6 +1,6 @@
 import { ajax } from 'main.core';
 
-import type { InitialOauthUser } from './types';
+import type { AvatarChange, GeneralSettingsPatch, InitialOauthUser, MailboxAvatarData } from './types';
 
 const CONTROLLER = 'mail.api.mailboxconnecting';
 
@@ -65,7 +65,6 @@ export type ImapData = {
 	ssl: YesNoFlag;
 	isOAuth: boolean;
 	oauthUid: string | null;
-	oauthUser?: InitialOauthUser | null;
 };
 
 export type SmtpData = {
@@ -87,6 +86,7 @@ export type MailboxServiceData = {
 	smtpServer?: string;
 	smtpLoginAsImap?: boolean;
 	smtpPasswordAsImap?: boolean;
+	externalCredentials?: boolean;
 };
 
 export type MailboxData = {
@@ -116,6 +116,8 @@ export type MailboxData = {
 		isSuccess: boolean;
 	};
 	providerRestriction?: string | null;
+	migrationActive?: boolean;
+	sourceGenerationId?: number | null;
 };
 
 export type CrmOptionsPayload = {
@@ -139,6 +141,9 @@ export type ServiceConfigPayload = {
 
 export type BaseMailboxPayload = {
 	email: string;
+	// Absent means the form states nothing about it and the stored value keeps applying. An empty
+	// string is a statement: this mailbox has no user principal name.
+	userPrincipalName?: string;
 	login: string;
 	server: string;
 	port: string;
@@ -170,14 +175,46 @@ export type CreateMailboxPayload = BaseMailboxPayload & {
 	serviceConfig: ServiceConfigPayload;
 };
 
-export type UpdateMailboxPayload = BaseMailboxPayload & {
+type ConnectionPayloadKey =
+	| 'email'
+	| 'userPrincipalName'
+	| 'login'
+	| 'server'
+	| 'port'
+	| 'ssl'
+	| 'serviceId'
+	| 'storageOauthUid'
+	| 'useSmtp'
+	| 'serverSmtp'
+	| 'portSmtp'
+	| 'sslSmtp'
+	| 'loginSmtp';
+
+export type UpdateMailboxPayload = Omit<BaseMailboxPayload, ConnectionPayloadKey | keyof GeneralSettingsPatch>
+	& Partial<Pick<BaseMailboxPayload, ConnectionPayloadKey>>
+	& GeneralSettingsPatch
+	& {
 	password?: string;
 	passwordSMTP?: string;
 	userIdToConnect?: number;
+	expectedSourceGenerationId?: number | null;
+	avatar?: AvatarChange;
+};
+
+export type UpdateGeneralSettingsParams = {
+	mailboxId: number;
+	patch: GeneralSettingsPatch;
+	avatar?: AvatarChange;
+};
+
+export type UpdateGeneralSettingsResult = {
+	id: number;
+	avatar?: MailboxAvatarData;
 };
 
 export type ConnectMailboxResult = {
 	id: number;
+	avatar?: MailboxAvatarData;
 	senderName?: string | null;
 	email?: string | null;
 	[extra: string]: unknown;
@@ -204,6 +241,21 @@ export const Api = {
 		return runAction<MailboxData>('getMailbox', { mailboxId });
 	},
 
+	getMailboxAvatar(mailboxId: number): Promise<AjaxResponse<MailboxAvatarData>>
+	{
+		return ajax.runAction('mail.api.mailboxavatar.get', {
+			method: 'POST',
+			data: { mailboxId },
+		}) as Promise<AjaxResponse<MailboxAvatarData>>;
+	},
+
+	// Goes to the OAuth provider, so it is a request of its own: the payload of the settings screen
+	// must not wait for it.
+	getOauthUser(mailboxId: number): Promise<AjaxResponse<InitialOauthUser | null>>
+	{
+		return runAction<InitialOauthUser | null>('getOauthUser', { mailboxId });
+	},
+
 	getOauthUrl(serviceName: string, type: OauthUrlType = 'web'): Promise<AjaxResponse<string>>
 	{
 		return runAction<string>('getUrlOauth', { serviceName, type });
@@ -227,7 +279,18 @@ export const Api = {
 
 	updateMailbox(mailboxId: number, data: UpdateMailboxPayload): Promise<AjaxResponse<ConnectMailboxResult>>
 	{
-		return runAction<ConnectMailboxResult>('updateMailbox', { mailboxId, ...data });
+		return ajax.runAction(`${CONTROLLER}.updateMailbox`, {
+			method: 'POST',
+			json: { mailboxId, ...data },
+		}) as Promise<AjaxResponse<ConnectMailboxResult>>;
+	},
+
+	updateGeneralSettings(params: UpdateGeneralSettingsParams): Promise<AjaxResponse<UpdateGeneralSettingsResult>>
+	{
+		return ajax.runAction(`${CONTROLLER}.updateGeneralSettings`, {
+			method: 'POST',
+			json: params,
+		}) as Promise<AjaxResponse<UpdateGeneralSettingsResult>>;
 	},
 
 	deleteMailbox(mailboxId: number): Promise<AjaxResponse<Record<string, unknown>>>

@@ -252,6 +252,15 @@ class tasks extends CModule
 			toMethod: 'handle',
 		);
 
+		// disk
+		$eventManager->registerEventHandler(
+			fromModuleId: 'disk',
+			eventType: 'onAfterDeleteAttachedObject',
+			toModuleId: 'tasks',
+			toClass: \Bitrix\Tasks\V2\Internal\EventDispatcher\EventDispatcher::class,
+			toMethod: 'dispatch',
+		);
+
 		$this->registerChatEvents();
 
 		$this->InstallTasks();
@@ -894,6 +903,15 @@ class tasks extends CModule
 			toModuleId: 'tasks',
 			toClass: '\Bitrix\Tasks\V2\Internal\Integration\Intranet\EventHandler\OnInitSummaryProviders\CreateProvider',
 			toMethod: 'handle',
+		);
+
+		// disk
+		$eventManager->unRegisterEventHandler(
+			fromModuleId: 'disk',
+			eventType: 'onAfterDeleteAttachedObject',
+			toModuleId: 'tasks',
+			toClass: \Bitrix\Tasks\V2\Internal\EventDispatcher\EventDispatcher::class,
+			toMethod: 'dispatch',
 		);
 
 		$this->unRegisterChatEvents();

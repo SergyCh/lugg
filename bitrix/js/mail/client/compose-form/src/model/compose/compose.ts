@@ -26,6 +26,7 @@ import {
 	type SendState,
 	type SignatureItem,
 	type SignatureItemDto,
+	type SenderIdentityState,
 	type SignaturesDto,
 	type SignaturesState,
 } from './types';
@@ -57,7 +58,96 @@ export function useComposeState(): ComposeState
 /** `null` when the sender list came empty or the payload preselected nothing. */
 export function getSelectedSender(state: ComposeState): SenderDto | null
 {
-	return state.senders.find((sender) => sender.formated === state.selectedSender) ?? null;
+	const selectedByIdentity = findSenderByIdentity(state.senders, state.selectedSenderIdentity);
+	if (selectedByIdentity?.formated === state.selectedSender)
+	{
+		return selectedByIdentity;
+	}
+
+	const unlisted = state.unlistedSender;
+	if (
+		unlisted
+		&& unlisted.formated === state.selectedSender
+		&& isSameIdentity(buildSenderIdentity(unlisted), state.selectedSenderIdentity)
+	)
+	{
+		return unlisted;
+	}
+
+	const selectedByFormatted = state.senders.find((sender) => sender.formated === state.selectedSender);
+	if (selectedByFormatted && toPositiveIdOrNull(selectedByFormatted.mailboxId) === null)
+	{
+		return selectedByFormatted;
+	}
+
+	const mailboxId = state.mailbox?.id ?? null;
+	if (mailboxId !== null)
+	{
+		const selectedByMailbox = state.senders.find((sender) => {
+			return toPositiveIdOrNull(sender.mailboxId) === mailboxId;
+		});
+		if (selectedByMailbox)
+		{
+			return selectedByMailbox;
+		}
+	}
+
+	return selectedByFormatted ?? null;
+}
+
+export function getSelectedSenderIdentity(state: ComposeState): SenderIdentityState
+{
+	return buildSenderIdentity(getSelectedSender(state));
+}
+
+export function selectSender(state: ComposeState, sender: SenderDto): void
+{
+	const identity = buildSenderIdentity(sender);
+	Object.assign(state, {
+		selectedSender: sender.formated,
+		selectedSenderIdentity: identity,
+		unlistedSender: null,
+	});
+
+	if (identity.mailboxId !== null)
+	{
+		Object.assign(state.mailbox, { id: identity.mailboxId });
+	}
+}
+
+/**
+ * The list of the form may lack a sender of the user or know it under an old name, while the sender of the letter
+ * is the one the user has picked: it stays so until another one is chosen or a refreshed list carries its identity,
+ * and the server answers for it when the letter is sent.
+ */
+export function selectUnlistedSender(state: ComposeState, sender: SenderDto): void
+{
+	selectSender(state, sender);
+	Object.assign(state, { unlistedSender: sender });
+}
+
+/**
+ * The current sender is looked up anew by its identity, so a renamed one stays the choice of the form with its
+ * fresh name and avatar. One gone from the list, removed or disabled meanwhile, stays the sender of the letter
+ * until another one is chosen: the server answers for it when the letter is sent.
+ */
+export function replaceSenders(state: ComposeState, senders: SenderDto[]): void
+{
+	const previous = getSelectedSender(state);
+	Object.assign(state, { senders });
+
+	const current = findSenderByIdentity(senders, state.selectedSenderIdentity);
+	if (current)
+	{
+		selectSender(state, current);
+
+		return;
+	}
+
+	if (previous && findSenderByIdentity(senders, buildSenderIdentity(previous)) === null)
+	{
+		selectUnlistedSender(state, previous);
+	}
 }
 
 /**
@@ -160,38 +250,87 @@ function toPositiveIdOrNull(value: number | string | null | undefined): number |
 	return id > 0 ? id : null;
 }
 
-function findSender(senders: SenderDto[], selectedSender: string, mailboxEmail: string): SenderDto
+function isSameIdentity(left: SenderIdentityState, right: SenderIdentityState | undefined): boolean
 {
-	if (selectedSender !== '')
-	{
-		const requested = senders.find((sender) => sender.formated === selectedSender);
-		if (requested)
-		{
-			return requested;
-		}
-	}
-
-	return senders.find((sender) => normalizeAddress(sender.email) === mailboxEmail) ?? senders[0];
+	return left.senderId === right?.senderId && left.mailboxId === right?.mailboxId;
 }
 
-/**
- * Returns a `formated` value that always points at an element of the list: the picker marks the selected
- * item by it, and a value outside the list would leave the form on a sender nobody can see.
- */
+function buildSenderIdentity(sender: SenderDto | null): SenderIdentityState
+{
+	const mailboxId = toPositiveIdOrNull(sender?.mailboxId);
+	if (mailboxId !== null)
+	{
+		return { senderId: null, mailboxId };
+	}
+
+	const senderId = sender?.type === 'mailbox' ? null : toPositiveIdOrNull(sender?.id);
+
+	return { senderId, mailboxId: null };
+}
+
+/** An alias is looked for among the senders with no mailbox: a mailbox may share its id with one. */
+export function findSenderByIdentity(senders: SenderDto[], identity: SenderIdentityState | undefined): SenderDto | null
+{
+	if (!identity)
+	{
+		return null;
+	}
+
+	if (identity.mailboxId !== null)
+	{
+		return senders.find((sender) => toPositiveIdOrNull(sender.mailboxId) === identity.mailboxId) ?? null;
+	}
+
+	if (identity.senderId !== null)
+	{
+		return senders.find((sender) => (
+			toPositiveIdOrNull(sender.mailboxId) === null
+			&& toPositiveIdOrNull(sender.id) === identity.senderId
+		)) ?? null;
+	}
+
+	return null;
+}
+
+/** The name is compared without the edge spaces, the address regardless of its case. */
+export function findSenderByAddress(senders: SenderDto[], name: string, email: string): SenderDto | null
+{
+	const trimmedName = name.trim();
+	const address = normalizeAddress(email);
+
+	return senders.find((sender) => (
+		sender.name.trim() === trimmedName
+		&& normalizeAddress(sender.email) === address
+	)) ?? null;
+}
+
 function resolveSelectedSender(
 	senders: SenderDto[],
 	selectedSender: string | null | undefined,
 	mailboxEmail: string,
-): string | null
+	mailboxId: number | null,
+): SenderDto | null
 {
 	if (senders.length === 0)
 	{
 		return null;
 	}
 
-	const matched = findSender(senders, (selectedSender ?? '').trim(), mailboxEmail);
+	const selected = (selectedSender ?? '').trim();
+	let matched = selected === '' ? undefined : senders.find((sender) => sender.formated === selected);
 
-	return matched.formated === '' ? null : matched.formated;
+	matched ??= senders.find((sender) => normalizeAddress(sender.email) === mailboxEmail) ?? senders[0];
+	if (toPositiveIdOrNull(matched.mailboxId) === null)
+	{
+		return matched;
+	}
+
+	if (mailboxId !== null)
+	{
+		return senders.find((sender) => toPositiveIdOrNull(sender.mailboxId) === mailboxId) ?? matched;
+	}
+
+	return matched;
 }
 
 function normalizeSignature(item: SignatureItemDto): SignatureItem
@@ -313,6 +452,7 @@ function buildPaths(initialData: ComposeInitialData): PathsState
 		messageList: toValueOrNull(initialData.paths?.messageList),
 		home: initialData.paths?.home ?? '',
 		templatesManage: initialData.paths?.templatesManage ?? '',
+		templatesCreate: initialData.paths?.templatesCreate ?? '',
 	};
 }
 
@@ -325,6 +465,8 @@ export function createComposeState(initialData: ComposeInitialData = {}): Compos
 {
 	const senders = initialData.senders ?? [];
 	const mailboxEmail = normalizeAddress(initialData.mailbox?.email);
+	const mailboxId = toPositiveIdOrNull(initialData.mailbox?.id);
+	const selectedSender = resolveSelectedSender(senders, initialData.selectedSender, mailboxEmail, mailboxId);
 	const recipients = buildRecipients(initialData);
 
 	return reactive<ComposeState>({
@@ -334,11 +476,13 @@ export function createComposeState(initialData: ComposeInitialData = {}): Compos
 		parentMessageId: toPositiveIdOrNull(initialData.parentMessageId),
 
 		mailbox: {
-			id: toPositiveIdOrNull(initialData.mailbox?.id),
+			id: mailboxId,
 			email: mailboxEmail,
 		},
 		senders,
-		selectedSender: resolveSelectedSender(senders, initialData.selectedSender, mailboxEmail),
+		selectedSender: selectedSender?.formated || null,
+		selectedSenderIdentity: buildSenderIdentity(selectedSender),
+		unlistedSender: null,
 
 		recipients,
 		// A row that already carries an address starts expanded.
@@ -369,6 +513,7 @@ export function createComposeState(initialData: ComposeInitialData = {}): Compos
 			undoSend: isEnabled(initialData.features?.undoSend),
 			templates: isEnabled(initialData.features?.templates),
 			saveTemplate: isEnabled(initialData.features?.saveTemplate),
+			smtpSender: isEnabled(initialData.features?.smtpSender),
 		},
 		// A payload carrying no flag means the generation is unavailable; the client never derives it.
 		subjectGeneration: {

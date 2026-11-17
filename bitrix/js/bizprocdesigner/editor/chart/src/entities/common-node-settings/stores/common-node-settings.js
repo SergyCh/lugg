@@ -1,18 +1,17 @@
 import { defineStore } from 'ui.vue3.pinia';
 
+import { NODE_SETTINGS_TABS } from '../../../shared/constants';
+import { type Block } from '../../../shared/types';
+
 type SettingsState = {
-	isLoading: boolean;
 	block: Block;
-	ruleForm: HTMLElement;
-	isRuleSaving: boolean;
+	selectedTabId: string;
 };
 
 export const useCommonNodeSettingsStore = defineStore('bizprocdesigner-common-node-settings-store', {
 	state: (): SettingsState => ({
-		isLoading: false,
 		block: null,
-		ruleForm: null,
-		isRuleSaving: false,
+		selectedTabId: NODE_SETTINGS_TABS.basic,
 	}),
 	getters:
 	{
@@ -22,19 +21,19 @@ export const useCommonNodeSettingsStore = defineStore('bizprocdesigner-common-no
 	},
 	actions:
 	{
-		isCurrentBlock(blockId): boolean
+		isCurrentBlock(blockId: string): boolean
 		{
 			return this.block?.id === blockId;
 		},
-		showSettings(block): void
+		showSettings(block: Block): void
 		{
 			this.block = block;
+			this.selectedTabId = NODE_SETTINGS_TABS.basic;
 		},
 		hideSettings(): void
 		{
 			this.block = null;
-			this.ruleForm = null;
-			this.isRuleSaving = false;
+			this.selectedTabId = NODE_SETTINGS_TABS.basic;
 		},
 		setRuleForm(form: HTMLElement): void
 		{

@@ -2,6 +2,7 @@
 
 $MESS["MAIL_CLIENT_CONFIG_TITLE"] = 'Подключение почтового ящика';
 $MESS["MAIL_CLIENT_CONFIG_EDIT_TITLE"] = 'Управление почтовым ящиком';
+$MESS["MAIL_CLIENT_CRM_MASS_TITLE"] = 'Настройки CRM для ящиков';
 
 $MESS["MAIL_CLIENT_CONFIG_PROMPT"] = 'Работайте с почтой внутри Битрикс24';
 
@@ -149,6 +150,7 @@ $MESS['MAIL_MAILBOX_SERVICE_NAME_OFFICE365'] = 'Office 365';
 $MESS['MAIL_MAILBOX_SERVICE_NAME_ICLOUD'] = 'iCloud';
 $MESS['MAIL_MAILBOX_SERVICE_NAME_YAHOO'] = 'Yahoo!';
 $MESS['MAIL_MAILBOX_SERVICE_NAME_AOL'] = 'Aol';
+$MESS['MAIL_MAILBOX_SERVICE_NAME_MAILHOST'] = 'Почта Битрикс24';
 
 $MESS["MAIL_CONFIG_OAUTH_ERROR_TOUR_TITLE"] = "Авторизуйтесь повторно";
 $MESS["MAIL_CONFIG_OAUTH_ERROR_TOUR_TEXT"] = "При последней синхронизации мы не смогли получить доступ к вашему ящику. Авторизуйтесь повторно, чтобы продолжить работу с почтой";

@@ -185,6 +185,8 @@ class CSearch extends CAllSearch
 
 		$bWordPos = COption::GetOptionString('search', 'use_word_distance') == 'Y';
 
+		$strSql = '';
+
 		if ($bIncSites && $bStem)
 		{
 			$arSelect['SITE_URL'] = 'scsite.URL';
@@ -279,7 +281,8 @@ class CSearch extends CAllSearch
 				';
 			}
 		}
-		elseif ($bIncSites && !$bStem)
+
+		if ($bIncSites && !$bStem)
 		{
 			$bDistinct = true;
 
@@ -325,7 +328,8 @@ class CSearch extends CAllSearch
 				';
 			}
 		}
-		elseif (!$bIncSites && $bStem)
+
+		if (!$bIncSites && $bStem)
 		{
 			$arGroupBy = array_values($arSelect);
 
@@ -372,7 +376,8 @@ class CSearch extends CAllSearch
 				(' . $query . ') ' : '') . '
 			';
 		}
-		else //if(!$bIncSites && !$bStem)
+
+		if (!$bIncSites && !$bStem)
 		{
 			$bDistinct = true;
 			$arSelect[$helper->quote('RANK')] = '1';
@@ -392,7 +397,8 @@ class CSearch extends CAllSearch
 			HAVING
 				(' . $query . ')' :
 					' WHERE
-				(' . $query . ')
+				' . CSearch::CheckPermissions('sc.ID') . '
+				AND (' . $query . ')
 				' . $strSqlWhere . '
 			') . '
 			';
@@ -512,6 +518,8 @@ class CSearch extends CAllSearch
 			$strStemList = implode(', ', $this->Query->m_stemmed_words_id);
 		}
 
+		$strSql = '';
+
 		if ($bIncSites && $bStem)
 		{
 			$strSql = '
@@ -552,7 +560,8 @@ class CSearch extends CAllSearch
 				' . $strSort . '
 			';
 		}
-		elseif ($bIncSites && !$bStem)
+
+		if ($bIncSites && !$bStem)
 		{
 			//Copy first exists into inner join in hopeless try to defeat MySQL optimizer
 			$strSqlJoin2 = '';
@@ -621,7 +630,8 @@ class CSearch extends CAllSearch
 				';
 			}
 		}
-		elseif (!$bIncSites && $bStem)
+
+		if (!$bIncSites && $bStem)
 		{
 			$strSql = '
 				SELECT
@@ -660,7 +670,8 @@ class CSearch extends CAllSearch
 				' . $strSort . '
 			';
 		}
-		else // if(!$bIncSites && !$bStem)
+
+		if (!$bIncSites && !$bStem)
 		{
 			$strSql = '
 				SELECT

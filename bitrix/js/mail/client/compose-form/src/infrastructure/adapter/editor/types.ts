@@ -81,6 +81,9 @@ export interface ComposeEditorAdapter
 	showCopilot(): boolean;
 	toggleCreateDocument(): boolean;
 	parseQuote(html: string): string | null;
+	/** Parses markup for the document of the editor; `null` means there is no editor to parse it. */
+	parseForBody(html: string): string | null;
+	syncBodyFromDocument(): boolean;
 	updateCopilotContext(parameters: Record<string, unknown>): boolean;
 	subscribeReady(handler: () => void): EditorUnsubscribe;
 	subscribeVisibilityChange(handler: (isShown: boolean) => void): EditorUnsubscribe;

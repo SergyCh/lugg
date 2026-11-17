@@ -10,7 +10,7 @@ $MESS["LISTS_NOTIFY_MESSAGE_DEFAULT"] = "#AUTHOR# бизнес-процесс ү
 $MESS["LISTS_NOTIFY_MESSAGE_INFO"] = "Константты орнатыңыз немесе оны басқа қызметкерге тапсырыңыз";
 $MESS["LISTS_NOTIFY_MESSAGE_SIMPLE"] = "Бизнес-процесс үшін константты орнатуды сұрайды";
 $MESS["LISTS_NOTIFY_SUCCESS"] = "Мәлімдеме жіберілді";
-$MESS["LISTS_NOT_BIZPROC_TEMPLATE_NEW"] = "Бизнес-процесті бастау мүмкін емес. Бизнес-процес қалпының бар-жоқтығын және 
+$MESS["LISTS_NOT_BIZPROC_TEMPLATE_NEW"] = "Бизнес-процесті бастау мүмкін емес. Бизнес-процес үлгісінің бар-жоқғын және 
 ол үшін автоматты түрде іске қосу орнатылғанын тексеріңіз!";
 $MESS["LISTS_STATUS_ACTION_ERROR"] = "Қате орын алды";
 $MESS["LISTS_STATUS_ACTION_SUCCESS"] = "Сәтті";

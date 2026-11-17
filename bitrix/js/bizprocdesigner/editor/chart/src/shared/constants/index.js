@@ -1,4 +1,4 @@
-import type { PortTypes } from '../types';
+import { type PortTypes } from '../types';
 
 export const BLOCK_TYPES: { [string]: string } = Object.freeze({
 
@@ -57,4 +57,9 @@ export const TEMPLATE_DEFAULT_DATA_TYPE = 'string';
 export const COMPUTE_VALUE_PREFIXES: Record<string, string> = Object.freeze({
 	CONSTANT: 'Constant',
 	VARIABLE: 'Variable',
+});
+
+export const NODE_SETTINGS_TABS = Object.freeze({
+	basic: 'basic',
+	rules: 'rules',
 });

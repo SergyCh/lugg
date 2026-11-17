@@ -3,10 +3,6 @@ IncludeModuleLangFile(__FILE__);
 
 class CSearchStemTable extends CSearchFullText
 {
-	public function connect($connectionIndex = '', $indexName = '')
-	{
-	}
-
 	public function truncate()
 	{
 		$DB = CDatabase::GetModuleConnection('search');

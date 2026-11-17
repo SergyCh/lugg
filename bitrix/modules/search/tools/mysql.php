@@ -6,24 +6,27 @@ class CSearchMysql extends CSearchFullText
 	protected $error = '';
 	protected $errorno = 0;
 
-	public function connect($connectionString = '')
+	public function connect($ignoreErrors = false)
 	{
 		global $APPLICATION;
 		$DB = CDatabase::GetModuleConnection('search');
 
-		if (!$DB->TableExists('b_search_content_text'))
+		if ($ignoreErrors)
 		{
-			$APPLICATION->ThrowException(GetMessage('SEARCH_MYSQL_OLD_SCHEMA'));
-			return false;
-		}
-
-		if (!$DB->IndexExists('b_search_content_text', ['SEARCHABLE_CONTENT']))
-		{
-			$r = $DB->Query('create fulltext index fti on b_search_content_text(SEARCHABLE_CONTENT)', true);
-			if (!$r)
+			if (!$DB->TableExists('b_search_content_text'))
 			{
-				$APPLICATION->ThrowException(GetMessage('SEARCH_MYSQL_INDEX_CREATE_ERROR', ['#ERRSTR#' => $DB->db_Error]));
+				$APPLICATION->ThrowException(GetMessage('SEARCH_MYSQL_OLD_SCHEMA'));
 				return false;
+			}
+
+			if (!$DB->IndexExists('b_search_content_text', ['SEARCHABLE_CONTENT']))
+			{
+				$r = $DB->Query('create fulltext index fti on b_search_content_text(SEARCHABLE_CONTENT)', true);
+				if (!$r)
+				{
+					$APPLICATION->ThrowException(GetMessage('SEARCH_MYSQL_INDEX_CREATE_ERROR', ['#ERRSTR#' => $DB->db_Error]));
+					return false;
+				}
 			}
 		}
 
@@ -81,7 +84,7 @@ class CSearchMysql extends CSearchFullText
 		}
 
 		$strQuery = $this->PrepareQuery($queryObject, $queryObject->m_parsed_query);
-		if ($strQuery === '(())' || $queryObject->m_parsed_query === '')
+		if ($strQuery === '(())')
 		{
 			$this->error = GetMessage('SEARCH_ERROR3');
 			$this->errorno = 3;
@@ -91,11 +94,18 @@ class CSearchMysql extends CSearchFullText
 		$strTags = '';
 		if (array_key_exists('TAGS', $arParams))
 		{
-			$this->strTagsText = $arParams['TAGS'];
 			$arTags = explode(',', $arParams['TAGS']);
 			foreach ($arTags as $i => $strTag)
 			{
-				$arTags[$i] = trim($strTag, '"');
+				$strTag = trim($strTag, '"');
+				if ($strTag)
+				{
+					$arTags[$i] = $strTag;
+				}
+				else
+				{
+					unset($arTags[$i]);
+				}
 			}
 
 			if ($arTags)
@@ -217,6 +227,8 @@ class CSearchMysql extends CSearchFullText
 	{
 		return new CSearchMySqlFormatter();
 	}
+
+	protected int $flagsUseRatingSort = 0;
 
 	public function __PrepareSort($aSort = [], $strSearchContentAlias = 'sc.', $bTagsCloud = false)
 	{

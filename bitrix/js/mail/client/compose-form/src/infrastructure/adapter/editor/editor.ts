@@ -717,6 +717,31 @@ export class EditorAdapter implements ComposeEditorAdapter
 	}
 
 	/**
+	 * Markup written into the body by hand goes in through the parser of the editor: a `<style>` block of its
+	 * own would otherwise rule the document the user writes in.
+	 */
+	parseForBody(html: string): string | null
+	{
+		const parsed = this.#resolveEditor()?.Parse(html);
+
+		return Type.isString(parsed) ? parsed : null;
+	}
+
+	/** A node written into the document directly stays unknown to the editor until the body is synced. */
+	syncBodyFromDocument(): boolean
+	{
+		const editor = this.#resolveEditor();
+		if (!editor)
+		{
+			return false;
+		}
+
+		editor.synchro.FullSyncFromIframe();
+
+		return true;
+	}
+
+	/**
 	 * CoPilot of the body is built with the editor and only when the portal has it enabled, so a body without
 	 * one is a normal `false` rather than an error.
 	 */

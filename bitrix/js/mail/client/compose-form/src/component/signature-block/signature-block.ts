@@ -38,6 +38,9 @@ const KindColor = Object.freeze({
 /** The control of the picker: the signature action of the form footer. */
 const FooterControlTestId = 'mail-compose-signature-action';
 
+/** The editor puts this in place of a `<style>` block; in the signature of the user it is noise. */
+const SurrogateClass = 'bxhtmled-surrogate';
+
 /** Signatures have no name of their own, so their first line stands in for one and is cut to this length. */
 const NameMaxLength = 40;
 
@@ -244,7 +247,11 @@ function applySignatureLayout(node: HTMLElement, nodeId: string): void
 	const style = editorDocument.createElement('style');
 	style.dataset.mailComposeSignatureLayout = '';
 	// The structural tokens are there: the editor loads `ui.design-tokens` into the document of the letter.
-	style.textContent = `#${nodeId} { margin-top: var(--ui-space-stack-xl); }`;
+	style.textContent = [
+		`#${nodeId} { margin-top: var(--ui-space-stack-xl); }`,
+		// The editor shows every surrogate with `display: inline-block !important`, so hiding it takes the same weight.
+		`#${nodeId} .${SurrogateClass} { display: none !important; }`,
+	].join('\n');
 	Dom.append(style, editorDocument.head);
 }
 
@@ -283,6 +290,7 @@ export const SignatureBlock = defineComponent({
 	{
 		return {
 			isMenuShown: false,
+			isSignatureSyncScheduled: false,
 		};
 	},
 
@@ -292,10 +300,16 @@ export const SignatureBlock = defineComponent({
 			return getSelectedSender(this.state);
 		},
 
-		/** Watch trigger for a changed sender. */
+		/**
+		 * Watch trigger for a changed sender. Two connections of one address share the formatted string,
+		 * so the identifier of the chosen one takes part in the key.
+		 */
 		senderKey(): string
 		{
-			return this.state.selectedSender ?? '';
+			const sender = this.sender;
+			const identity = sender ? `${sender.mailboxId ?? ''}:${sender.id ?? ''}` : '';
+
+			return `${this.state.selectedSender ?? ''}|${identity}`;
 		},
 
 		/** Signatures of the selected sender, in the order the server sent them. */
@@ -374,12 +388,12 @@ export const SignatureBlock = defineComponent({
 		{
 			// Another sender has signatures of its own, so the default is resolved anew.
 			this.applyDefaultSignature();
-			this.syncSignatureNode();
+			this.scheduleSignatureSync();
 		},
 
 		selectedSignatureId(): void
 		{
-			this.syncSignatureNode();
+			this.scheduleSignatureSync();
 		},
 	},
 
@@ -396,6 +410,7 @@ export const SignatureBlock = defineComponent({
 
 	beforeUnmount(): void
 	{
+		this.isSignatureSyncScheduled = false;
 		this.subscriptions.forEach((unsubscribe: EditorUnsubscribe): void => {
 			unsubscribe();
 		});
@@ -527,11 +542,33 @@ export const SignatureBlock = defineComponent({
 		},
 
 		/**
+		 * A sender switch resolves the default anew, so both watchers ask for a write of the same node; every
+		 * write syncs the whole body with the editor, and that costs the size of the message with its quote.
+		 * The node is written once a tick, and a sender switch that kept the same signature still gets it.
+		 */
+		scheduleSignatureSync(): void
+		{
+			if (this.isSignatureSyncScheduled)
+			{
+				return;
+			}
+
+			this.isSignatureSyncScheduled = true;
+			void nextTick((): void => {
+				if (this.isSignatureSyncScheduled)
+				{
+					this.syncSignatureNode();
+				}
+			});
+		},
+
+		/**
 		 * A repeated write touches the signature node alone: the text around it belongs to the user. The body
 		 * of a signature is rich HTML built by the module, so it goes in as markup rather than as text.
 		 */
 		syncSignatureNode(): void
 		{
+			this.isSignatureSyncScheduled = false;
 			const node = this.editor.getBodyNode(this.editor.bodyNodes.signature);
 
 			if (!this.selectedSignature)
@@ -541,11 +578,17 @@ export const SignatureBlock = defineComponent({
 				return;
 			}
 
-			const html = SignatureMark + this.selectedSignature.full;
+			const markup = SignatureMark + this.selectedSignature.full;
+			// A `<style>` block of the signature would rule the document the user writes in, so the markup
+			// goes in through the parser of the editor. With no editor there is nothing to write into
+			// anyway, and writing the signature as it came is better than losing it.
+			const html = this.editor.parseForBody(markup) ?? markup;
 			if (node)
 			{
 				node.innerHTML = html;
 				applySignatureLayout(node, this.editor.bodyNodes.signature);
+				// The node is written into the document directly, so the editor learns of the new body here.
+				this.editor.syncBodyFromDocument();
 
 				return;
 			}

@@ -45,12 +45,26 @@ class CSearchSphinx extends CSearchFullText
 	public $SITE_ID = '';
 	public $connectionIndex = '';
 	public $indexName = '';
+	protected $connected = false;
 
-	public function connect($connectionIndex = '', $indexName = '', $ignoreErrors = false)
+	public function __construct($config = [])
+	{
+		parent::__construct($config);
+
+		$this->connectionIndex = $this->config['connection'];
+		$this->indexName = $this->config['index_name'];
+	}
+
+	public function connect($ignoreErrors = false)
 	{
 		global $APPLICATION;
 
-		if (!preg_match('/^[a-zA-Z0-9_]+$/', $indexName))
+		if ($this->connected)
+		{
+			return true;
+		}
+
+		if (!preg_match('/^[a-zA-Z0-9_]+$/', $this->indexName))
 		{
 			if ($ignoreErrors)
 			{
@@ -77,7 +91,7 @@ class CSearchSphinx extends CSearchFullText
 		}
 
 		$error = '';
-		$this->db = $this->internalConnect($connectionIndex, $error);
+		$this->db = $this->internalConnect($this->connectionIndex, $error);
 		if (!$this->db)
 		{
 			if ($ignoreErrors)
@@ -100,7 +114,7 @@ class CSearchSphinx extends CSearchFullText
 				return false;
 			}
 
-			if ($indexName === '')
+			if ($this->indexName === '')
 			{
 				$APPLICATION->ThrowException(GetMessage('SEARCH_SPHINX_CONN_NO_INDEX'));
 				return false;
@@ -109,7 +123,7 @@ class CSearchSphinx extends CSearchFullText
 			$indexType = '';
 			while ($res = $this->fetch($result))
 			{
-				if ($indexName === $res['Index'])
+				if ($this->indexName === $res['Index'])
 				{
 					$indexType = $res['Type'];
 				}
@@ -128,7 +142,7 @@ class CSearchSphinx extends CSearchFullText
 			}
 
 			$indexColumns = [];
-			$result = $this->query('DESCRIBE `' . $indexName . '`');
+			$result = $this->query('DESCRIBE `' . $this->indexName . '`');
 			if (!$result)
 			{
 				$APPLICATION->ThrowException(GetMessage('SEARCH_SPHINX_DESCR_ERROR', ['#ERRSTR#' => $this->getError()]));
@@ -156,8 +170,7 @@ class CSearchSphinx extends CSearchFullText
 			}
 		}
 
-		$this->indexName = $indexName;
-		$this->connectionIndex = $connectionIndex;
+		$this->connected = true;
 
 		return true;
 	}
@@ -165,7 +178,6 @@ class CSearchSphinx extends CSearchFullText
 	public function truncate()
 	{
 		$this->query('truncate rtindex ' . $this->indexName);
-		$this->connect($this->connectionIndex, $this->indexName);
 	}
 
 	public function deleteById($ID)
@@ -1092,6 +1104,8 @@ class CSearchSphinx extends CSearchFullText
 		return $this->rights($arResult);
 	}
 
+	protected int $flagsUseRatingSort = 0;
+
 	public function __PrepareSort($aSort = [])
 	{
 		$arOrder = [];
@@ -1254,6 +1268,11 @@ class CSearchSphinx extends CSearchFullText
 
 	public function query($query)
 	{
+		if (!$this->connected)
+		{
+			$this->connect();
+		}
+
 		if (is_object($this->db))
 		{
 			$result = $this->db->query($query);
@@ -1262,6 +1281,7 @@ class CSearchSphinx extends CSearchFullText
 		{
 			$result = false;
 		}
+
 		return $result;
 	}
 

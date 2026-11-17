@@ -214,13 +214,6 @@ export type DiagramStore = DiagramData & {
 	getInputConnections: (block: Block) => Array<Connection>;
 };
 
-export type TemplateDataItemSource = {
-	kind: $Values<typeof TEMPLATE_DATA_SOURCE_KIND>;
-	propertyId: string;
-	nodeId?: BlockId;
-	targetPortId?: PortId;
-};
-
 export type TemplateDataItem = {
 	id: string;
 	name: string;
@@ -240,4 +233,4 @@ export type TemplateDataNodeGroup = TemplateDataGeneralGroup & {
 
 export type TemplateDataTemplateGroup = TemplateDataGeneralGroup & {
 	type: $Values<typeof TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE>;
-}
+};

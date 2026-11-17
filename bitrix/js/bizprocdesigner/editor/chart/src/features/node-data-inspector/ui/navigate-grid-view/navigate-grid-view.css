@@ -34,6 +34,11 @@
 	cursor: pointer;
 }
 
+.editor-chart-inspector-grid-view-pagination__navigation_move-btn.--inactive {
+	cursor: not-allowed;
+	color: var(--ui-color-gray-50);
+}
+
 .editor-chart-inspector-grid-view-pagination__rows-count {
 	display: flex;
 	align-items: center;

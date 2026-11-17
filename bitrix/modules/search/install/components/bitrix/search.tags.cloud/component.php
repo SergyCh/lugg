@@ -2,6 +2,11 @@
 {
 	die();
 }
+
+/** @var CCacheManager $CACHE_MANAGER */
+global $CACHE_MANAGER;
+
+
 /** @var CMain $APPLICATION */
 /** @var CUser $USER */
 /** @var CDatabase $DB */
@@ -14,9 +19,6 @@
 /** @var string $parentComponentName */
 /** @var string $parentComponentPath */
 /** @var string $parentComponentTemplate */
-
-/** @var CCacheManager $CACHE_MANAGER */
-global $CACHE_MANAGER;
 
 if (!isset($arParams['CACHE_TIME']))
 {

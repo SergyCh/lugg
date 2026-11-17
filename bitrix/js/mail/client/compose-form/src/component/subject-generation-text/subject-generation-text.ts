@@ -1,4 +1,4 @@
-import { Text2Xl } from 'ui.system.typography.vue';
+import { TextMd } from 'ui.system.typography.vue';
 import { defineComponent } from 'ui.vue3';
 
 import { Phrase } from '../../const';
@@ -17,17 +17,15 @@ import './subject-generation-text.css';
  * the wait itself. The phrase is a look and nothing else, so a screen reader hears the start of the
  * generation from the announcement of the scenario and not from this node.
  *
- * The gradient fills the glyphs with colours meant for a background, so the phrase reaches 3:1 against the
- * white of the field and no more. `Text2Xl` carries the 19px of the smallest typography over the 18.66px
- * WCAG 1.4.3 calls large scale, and the CSS adds the bold weight the same rule asks for, which puts the
- * phrase under the 3:1 threshold instead of the 4.5:1 one.
+ * `TextMd` keeps the status compact and gives it the regular text weight, so it fits into the subject row
+ * without looking heavier than the subject typed next to it.
  */
 // @vue/component
 export const SubjectGenerationText = defineComponent({
 	name: 'MailComposeSubjectGenerationText',
 
 	components: {
-		Text2Xl,
+		TextMd,
 	},
 
 	computed: {
@@ -38,10 +36,10 @@ export const SubjectGenerationText = defineComponent({
 	},
 
 	template: `
-		<Text2Xl
+		<TextMd
 			class-name="mail-compose-subject-generation-text"
 			wrap="truncate"
 			data-testid="mail-compose-subject-generation-text"
-		>{{ text }}</Text2Xl>
+		>{{ text }}</TextMd>
 	`,
 });

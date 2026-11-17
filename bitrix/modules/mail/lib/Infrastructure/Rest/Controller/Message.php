@@ -10,6 +10,7 @@ use Bitrix\Mail\Infrastructure\Rest\Dto\MessageDto;
 use Bitrix\Mail\Infrastructure\Rest\RequestParams;
 use Bitrix\Mail\Helper\Message\MessageSearch;
 use Bitrix\Mail\Helper\RecipientHelper;
+use Bitrix\Mail\Helper\Message\MailboxMigrationActionException;
 use Bitrix\Mail\Helper\Message\MessageSender;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Error;
@@ -18,6 +19,7 @@ use Bitrix\Main\SystemException;
 use Bitrix\Rest\V3\Attribute\DtoType;
 use Bitrix\Rest\V3\Controller\RestController;
 use Bitrix\Rest\V3\Dto\DtoCollection;
+use Bitrix\Rest\V3\Exception\AccessDeniedException;
 use Bitrix\Rest\V3\Exception\EntityNotFoundException;
 use Bitrix\Rest\V3\Exception\Validation\RequestValidationException;
 use Bitrix\Rest\V3\Interaction\Request\GetRequest;
@@ -35,6 +37,9 @@ use Bitrix\Rest\V3\Interaction\Response\ListResponse;
 class Message extends RestController
 {
 	private const MAX_LIMIT = 200;
+
+	/** Error code of the delete permission refusal carried by the result of MessageActions. */
+	private const DELETE_ACCESS_DENIED_ERROR = 'MAIL_MESSAGE_DELETE_ACCESS_DENIED';
 
 	/**
 	 * Endpoint: mail.message.get
@@ -116,6 +121,12 @@ class Message extends RestController
 			$provider = new MessageSearch();
 			$messages = $provider->search($dto, $userId);
 		}
+		catch (MailboxMigrationActionException $e)
+		{
+			throw new RequestValidationException([
+				new Error($e->getMessage(), $e->errorCode),
+			]);
+		}
 		catch (SystemException $e)
 		{
 			throw new RequestValidationException([
@@ -147,6 +158,8 @@ class Message extends RestController
 	 * - string   body*     Email body content (plain text or basic HTML)
 	 * - string[] cc        CC recipients (optional)
 	 * - string[] bcc       BCC recipients (optional)
+	 * - int      senderId  Exact sender record identifier (optional)
+	 * - int      mailboxId Exact mailbox identifier; takes priority over senderId (optional)
 	 *
 	 * @return ArrayResponse {success: bool, to: string[]}
 	 */
@@ -158,6 +171,8 @@ class Message extends RestController
 		$from = $params->requireString('from');
 		$subject = $params->requireString('subject');
 		$body = $params->requireString('body');
+		$senderId = $params->getInt('senderId');
+		$mailboxId = $params->getInt('mailboxId');
 
 		[$recipients, $cc, $bcc] = $this->resolveAddressLists(
 			to: $params->requireArray('to'),
@@ -166,9 +181,8 @@ class Message extends RestController
 			userId: $userId,
 		);
 
-		try
-		{
-			$result = (new MessageSender())->send(
+		$result = $this->executeSendingAction(
+			static fn (): array => (new MessageSender())->send(
 				from: $from,
 				recipients: $recipients,
 				subject: $subject,
@@ -176,14 +190,11 @@ class Message extends RestController
 				userId: $userId,
 				cc: $cc,
 				bcc: $bcc,
-			);
-		}
-		catch (SystemException $e)
-		{
-			throw new RequestValidationException([
-				new Error($e->getMessage(), 'MESSAGE_SEND_FAILED'),
-			]);
-		}
+				senderId: $senderId,
+				mailboxId: $mailboxId,
+			),
+			'MESSAGE_SEND_FAILED',
+		);
 
 		return new ArrayResponse($result);
 	}
@@ -204,6 +215,8 @@ class Message extends RestController
 	 * - string   body*              Email body content (plain text or basic HTML)
 	 * - string[] cc                 CC recipients (optional)
 	 * - string[] bcc                BCC recipients (optional)
+	 * - int      senderId           Exact sender record identifier (optional)
+	 * - int      mailboxId          Exact mailbox identifier; takes priority over senderId (optional)
 	 *
 	 * @return ArrayResponse {success: bool, to: string[]}
 	 */
@@ -216,6 +229,8 @@ class Message extends RestController
 		$from = $params->requireString('from');
 		$subject = $params->requireString('subject');
 		$body = $params->requireString('body');
+		$senderId = $params->getInt('senderId');
+		$mailboxId = $params->getInt('mailboxId');
 
 		[$recipients, $cc, $bcc] = $this->resolveAddressLists(
 			to: $params->requireArray('to'),
@@ -224,9 +239,8 @@ class Message extends RestController
 			userId: $userId,
 		);
 
-		try
-		{
-			$result = (new MessageSender())->reply(
+		$result = $this->executeSendingAction(
+			static fn (): array => (new MessageSender())->reply(
 				messageId: $messageId,
 				from: $from,
 				recipients: $recipients,
@@ -235,14 +249,11 @@ class Message extends RestController
 				userId: $userId,
 				cc: $cc,
 				bcc: $bcc,
-			);
-		}
-		catch (SystemException $e)
-		{
-			throw new RequestValidationException([
-				new Error($e->getMessage(), 'MESSAGE_REPLY_FAILED'),
-			]);
-		}
+				senderId: $senderId,
+				mailboxId: $mailboxId,
+			),
+			'MESSAGE_REPLY_FAILED',
+		);
 
 		return new ArrayResponse($result);
 	}
@@ -263,6 +274,8 @@ class Message extends RestController
 	 * - string   body*              Email body content (plain text or basic HTML)
 	 * - string[] cc                 CC recipients (optional)
 	 * - string[] bcc                BCC recipients (optional)
+	 * - int      senderId           Exact sender record identifier (optional)
+	 * - int      mailboxId          Exact mailbox identifier; takes priority over senderId (optional)
 	 *
 	 * @return ArrayResponse {success: bool, to: string[]}
 	 */
@@ -275,6 +288,8 @@ class Message extends RestController
 		$from = $params->requireString('from');
 		$subject = $params->requireString('subject');
 		$body = $params->requireString('body');
+		$senderId = $params->getInt('senderId');
+		$mailboxId = $params->getInt('mailboxId');
 
 		[$recipients, $cc, $bcc] = $this->resolveAddressLists(
 			to: $params->requireArray('to'),
@@ -283,9 +298,8 @@ class Message extends RestController
 			userId: $userId,
 		);
 
-		try
-		{
-			$result = (new MessageSender())->forward(
+		$result = $this->executeSendingAction(
+			static fn (): array => (new MessageSender())->forward(
 				messageId: $messageId,
 				from: $from,
 				recipients: $recipients,
@@ -294,16 +308,33 @@ class Message extends RestController
 				userId: $userId,
 				cc: $cc,
 				bcc: $bcc,
-			);
-		}
-		catch (SystemException $e)
-		{
-			throw new RequestValidationException([
-				new Error($e->getMessage(), 'MESSAGE_FORWARD_FAILED'),
-			]);
-		}
+				senderId: $senderId,
+				mailboxId: $mailboxId,
+			),
+			'MESSAGE_FORWARD_FAILED',
+		);
 
 		return new ArrayResponse($result);
+	}
+
+	private function executeSendingAction(callable $action, string $fallbackCode): array
+	{
+		try
+		{
+			return $action();
+		}
+		catch (MailboxMigrationActionException $exception)
+		{
+			throw new RequestValidationException([
+				new Error($exception->getMessage(), $exception->errorCode),
+			]);
+		}
+		catch (SystemException $exception)
+		{
+			throw new RequestValidationException([
+				new Error($exception->getMessage(), $fallbackCode),
+			]);
+		}
 	}
 
 	/**
@@ -408,42 +439,54 @@ class Message extends RestController
 	}
 
 	/**
-	 * Get the email thread (conversation chain) for a message.
+	 * Get a page of the conversation branch a message belongs to, paged from the newest end.
+	 * Parallel branches (other replies to the same message) are not included.
 	 *
 	 * @restMethod mail.message.thread
 	 * Request params:
-	 * - int id*    Message identifier (any message in the thread)
-	 * - int limit  Max messages to return (default 20, max 50)
+	 * - int  id*         Message identifier the branch is assembled around
+	 * - int  limit       Messages per page (default 20; max 50 with bodies, 100 in headers mode)
+	 * - int  offset      Messages to skip, counted from the newest (default 0)
+	 * - bool withBodies  Include message bodies in response (default true)
+	 *
+	 * @return ArrayResponse {result: MessageData[] in chronological order, total: int, hasMore: bool}
 	 */
 	public function threadAction(GetRequest $request): ArrayResponse
 	{
 		$userId = (int)CurrentUser::get()->getId();
 		$messageId = (int)$request->id;
 		$params = new RequestParams($this->getRequest()->getJsonList());
-		$limit = $params->getInt('limit', 20);
 
-		if ($limit <= 0)
-		{
-			$limit = 20;
-		}
-
-		if ($limit > 50)
-		{
-			$limit = 50;
-		}
+		// limit and offset are clamped by the service
+		$limit = (int)$params->getInt('limit', MessageSearch::THREAD_PAGE_SIZE_DEFAULT);
+		$offset = (int)$params->getInt('offset', 0);
+		$withBodies = $params->getBool('withBodies', true);
 
 		$provider = new MessageSearch();
 
 		try
 		{
-			$result = $provider->getMessageThread($messageId, $userId, $limit);
+			$result = $provider->getMessageThread($messageId, $userId, $limit, $offset, $withBodies);
 		}
 		catch (SystemException)
 		{
 			throw new EntityNotFoundException($messageId);
 		}
 
-		return new ArrayResponse($result['messages'] ?? []);
+		return self::buildThreadEnvelope($result);
+	}
+
+	/**
+	 * Raw data keeps total and hasMore beside the message list: without the flag
+	 * RestApiServer::processResponse would wrap the whole envelope into 'result' again.
+	 */
+	protected static function buildThreadEnvelope(array $threadResult): ArrayResponse
+	{
+		return (new ArrayResponse([
+			'result' => $threadResult['messages'] ?? [],
+			'total' => (int)($threadResult['total'] ?? 0),
+			'hasMore' => (bool)($threadResult['hasMore'] ?? false),
+		]))->setShowRawData(true);
 	}
 
 	/**
@@ -483,6 +526,15 @@ class Message extends RestController
 
 		if (!$result->isSuccess())
 		{
+			foreach ($result->getErrors() as $error)
+			{
+				// A refusal by rights is not a malformed request: it answers 403, other errors stay 400
+				if ($error->getCode() === self::DELETE_ACCESS_DENIED_ERROR)
+				{
+					throw new AccessDeniedException();
+				}
+			}
+
 			throw new RequestValidationException($result->getErrors());
 		}
 

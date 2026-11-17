@@ -1,4 +1,5 @@
 import { EventEmitter } from 'main.core.events';
+import { nextTick } from 'ui.vue3';
 
 import { ComposeFormEvent, type ComposeFormChangedPayload } from '../../const/event';
 import { type ComposeEditorAdapter } from '../../infrastructure/adapter/editor/types';
@@ -147,6 +148,8 @@ async function applyPrepared(
 	 * write, so the scenario does not hold the menu open for a round trip of it.
 	 */
 	void api.recordUsage(template.reference).catch((): void => {});
+
+	await nextTick();
 
 	return { status: 'applied' };
 }

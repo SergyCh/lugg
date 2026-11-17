@@ -1,3 +1,0 @@
-<?
-$MESS["MAIL_SIGNATURE_UPDATE_SUCCESS"] = "簽章已更新";
-?>

@@ -1,14 +1,11 @@
-import './style.css';
-
 import { BIcon } from 'ui.icon-set.api.vue';
 
 import { useLoc } from '../../../../shared/composables';
 import { PORT_TYPES } from '../../../../shared/constants';
-
 import { DragRuleEntity } from '../../directives/drag-rule-entity';
+import { type TRuleCard, type OrderPayload } from '../../types';
 
-// eslint-disable-next-line no-unused-vars
-import type { TRuleCard, NodeSettings, OrderPayload } from '../../types';
+import './style.css';
 
 // @vue/component
 export const NodeSettingsRulesLayout = {
@@ -35,7 +32,7 @@ export const NodeSettingsRulesLayout = {
 			required: true,
 		},
 	},
-	emits: ['close', 'drop', 'scroll-layout'],
+	emits: ['drop', 'scroll-layout'],
 	setup(): { getMessage: () => string; }
 	{
 		const { getMessage } = useLoc();
@@ -65,44 +62,34 @@ export const NodeSettingsRulesLayout = {
 		<div
 			class="editor-chart-node-settings-rules-layout"
 			:class="{ '--saving': isSaving }"
+			@scroll="$emit('scroll-layout')"
 		>
-			<div class="editor-chart-node-settings-rules-layout__header">
-				<BIcon
-					:size="20"
-					:data-test-id="$testId('complexNodeRuleSettingsClose')"
-					name="arrow-left-l"
-					color="#828b95"
-					class="editor-chart-node-settings-rules-layout__header_back"
-					@click="$emit('close')"
-				/>
-				<span class="editor-chart-node-settings-rules-layout__header_label">
-					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULES_LAYOUT_TITLE') }}
-				</span>
-				<slot name="rules-dropdown" />
-				<div v-if="$slots['header-right']"
-					class="editor-chart-node-settings-rules-layout__header-right"
+			<template v-if="currentRule">
+				<slot name="addConstructionToolbar" />
+				<div
+					class="editor-chart-node-settings-rules-layout__content"
+					v-drag-construction="onDrop"
 				>
-					<slot name="header-right" />
+					<slot
+						v-for="ruleCard in ruleCards"
+						:key="ruleCard.id"
+						:ruleCard="ruleCard"
+						name="ruleCard"
+					/>
+					<template
+						v-if="ruleCards.length === 0"
+					>
+						<div class="editor-chart-node-settings-rules-layout__empty">
+							<h3 class="editor-chart-node-settings-rules-layout__empty_head">
+								{{ getMessage('BIZPROCDESIGNER_EDITOR_COMPLEX_NODE_SETTINGS_EMPTY_STATE_HEAD') }}
+							</h3>
+							<p class="editor-chart-node-settings-rules-layout__empty_text">
+								{{ getMessage('BIZPROCDESIGNER_EDITOR_COMPLEX_NODE_SETTINGS_EMPTY_STATE_TEXT') }}
+							</p>
+						</div>
+					</template>
 				</div>
-			</div>
-			<div
-				class="editor-chart-node-settings-rules-layout__content"
-				v-drag-construction="onDrop"
-				@scroll="$emit('scroll-layout')"
-			>
-				<slot
-					v-for="ruleCard in ruleCards"
-					:key="ruleCard.id"
-					:ruleCard="ruleCard"
-					name="ruleCard"
-				/>
-				<slot v-if="ruleCards.length === 0"
-					name="addRuleCardButton"
-				/>
-			</div>
-			<div class="editor-chart-node-settings-rules-layout__footer">
-				<slot name="actions" />
-			</div>
+			</template>
 		</div>
 	`,
 };

@@ -16,7 +16,6 @@ export const AppLayout = {
 			'isShownRightPanel',
 			'isShownPreviewPanel',
 			'isShownDebugBar',
-			'isRulesPanelShown',
 			'isDataInspectorPanelShown',
 		]),
 		...mapState(useCatalogStore, [
@@ -29,9 +28,12 @@ export const AppLayout = {
 			:showPreviewPanel="isShownPreviewPanel"
 			:showDebugBar="isShownDebugBar"
 			:catalogExpanded="isExpandedCatalog"
-			:isRulesPanelShown="isRulesPanelShown"
 			:isDataInspectorPanelShown="isDataInspectorPanelShown"
 		>
+			<template #skeleton>
+				<slot name="skeleton" />
+			</template>
+
 			<template #header>
 				<slot name="header"/>
 			</template>
@@ -62,10 +64,6 @@ export const AppLayout = {
 
 			<template #settings>
 				<slot name="settings"/>
-			</template>
-
-			<template #settings-rules>
-				<slot name="settings-rules"/>
 			</template>
 
 			<template #settings-data-inspector>

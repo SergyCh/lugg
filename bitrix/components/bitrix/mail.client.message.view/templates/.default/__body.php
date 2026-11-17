@@ -1,5 +1,6 @@
 <?php
 
+use Bitrix\Mail\Helper\Config\Feature;
 use Bitrix\Mail\Message;
 use Bitrix\Main\Engine\UrlManager;
 use Bitrix\Main\Localization\Loc;
@@ -32,6 +33,24 @@ if (IsModuleInstalled('disk'))
 /** @var string $componentPath */
 /** @var \CMailClientMessageViewComponent $component */
 /** @var array $message */
+/** @var bool $hasAccessToMessageDelete */
+
+$mailboxAvatar = (array)($arResult['MAILBOX_AVATAR'] ?? []);
+$mailboxAvatarUrl = (
+	(int)($mailboxAvatar['mailboxId'] ?? 0) === (int)($message['MAILBOX_ID'] ?? 0)
+	&& is_string($mailboxAvatar['url'] ?? null)
+	&& $mailboxAvatar['url'] !== ''
+)
+	? $mailboxAvatar['url']
+	: null
+;
+
+// An outgoing letter sent through a personal identity carries an address of its own, and the avatar of
+// the mailbox belongs to the mailbox address alone.
+$senderRepresentsMailbox = !empty($message['__is_outcome'])
+	&& (string)($message['SENDER_EMAIL'] ?? '') !== ''
+	&& strcasecmp((string)$message['SENDER_EMAIL'], (string)($message['__email'] ?? '')) === 0
+;
 
 $replyTo = array_merge($message['__to'], $message['__reply_to']);
 $replyTo = array_filter($replyTo, function($item) use ($message) {
@@ -68,20 +87,33 @@ $warningWaitElementId = "mail-msg-warning-top-wait-$messageId";
 $warningFailElementId = "mail-msg-warning-top-fail-$messageId";
 $bodyLoaderMaxTime = ini_get('max_execution_time') ?: 60;
 $fileRefreshButtonId = "mail_msg_{$messageId}_refresh_files_button";
+$senderAvatarParams = array_merge(
+	!empty($arResult['avatarParams'][$message['SENDER_EMAIL']])
+		? $arResult['avatarParams'][$message['SENDER_EMAIL']]
+		: [],
+	[
+		'avatarSize' => 40,
+		'imageUrl' => $senderRepresentsMailbox ? $mailboxAvatarUrl : null,
+	],
+);
+$senderAvatar = Feature::isSenderAvatarAvailable()
+	? (array)($senderAvatarParams['senderAvatarByMessageId'][$messageId] ?? [])
+	: []
+;
+if (empty($senderAvatarParams['imageUrl']) && !empty($senderAvatar['IMAGE_URL']))
+{
+	$senderAvatarParams['imageUrl'] = (string)$senderAvatar['IMAGE_URL'];
+}
+$senderAvatarParams['testId'] = 'mail-message-view-sender-avatar';
 
 ?>
 <div class="mail-msg-view-border-bottom">
 	<div class="mail-msg-view-header <? if ($arParams['LOADED_FROM_LOG'] == 'Y'): ?> mail-msg-view-header-clickable mail-msg-view-item-open<? endif ?>">
-		<span class="mail-msg-view-header-userpic">
+		<span class="mail-msg-view-header-userpic" aria-hidden="true">
 			<? $APPLICATION->includeComponent(
 				'bitrix:mail.contact.avatar',
 				'',
-				array_merge(
-					!empty($arResult['avatarParams'][$message['SENDER_EMAIL']]) ? $arResult['avatarParams'][$message['SENDER_EMAIL']] : array(),
-					array(
-						'avatarSize' => 40,
-					)
-				),
+				$senderAvatarParams,
 				null,
 				array(
 					'HIDE_ICONS' => 'Y',
@@ -127,19 +159,43 @@ $fileRefreshButtonId = "mail_msg_{$messageId}_refresh_files_button";
 			<div class="mail-msg-view-rcpt-wrapper">
 				<?
 
-				$prepareRcpt = function($field) use (&$message, &$arResult)
+				$prepareRcpt = function($field) use (&$message, &$arResult, $mailboxAvatarUrl)
 				{
 					$result = array();
 
 					foreach (\Bitrix\Mail\Helper\Message::parseAddressList($field) as $item)
 					{
 						$address = new \Bitrix\Main\Mail\Address($item);
-						$avatarParams = $address->validate() && !empty($arResult['avatarParams'][trim($address->getEmail())]) ? $arResult['avatarParams'][trim($address->getEmail())] : ['avatarSize' => 23];
+						$isAddressValid = $address->validate();
+						$email = $isAddressValid ? trim($address->getEmail()) : null;
+						$avatarParams =
+							$isAddressValid && !empty($arResult['avatarParams'][$email])
+								? $arResult['avatarParams'][$email]
+								: ['avatarSize' => 23]
+						;
+						$title = $item;
+						if ($isAddressValid)
+						{
+							$name = \Bitrix\Mail\Message::stripQuotes($address->getName());
+							if ($name === '' || strcasecmp($name, $email) === 0)
+							{
+								$name = !empty($avatarParams['name']) ? $avatarParams['name'] : $email;
+							}
+							$title = $name;
+							$representsMailbox = !$message['__is_outcome']
+								&& $email !== ''
+								&& strcasecmp($email, (string)($message['__email'] ?? '')) === 0
+							;
+							if ($representsMailbox && $mailboxAvatarUrl !== null)
+							{
+								$avatarParams['imageUrl'] = $mailboxAvatarUrl;
+							}
+						}
 						$result[] = array(
-							'URL' => $address->validate() ? sprintf('mailto:%s', $address->getEmail()) : null,
-							'TITLE' => $address->validate() ? $avatarParams['mailContact']['NAME'] : $item,
+							'URL' => $isAddressValid ? sprintf('mailto:%s', $email) : null,
+							'TITLE' => $title,
 							'AVATAR_PARAMS' => $avatarParams,
-							'HREF_TITLE' => $address->validate() ? $address->getEmail() : $item,
+							'HREF_TITLE' => $isAddressValid ? $email : $item,
 							'IMAGE' => $address->getEmail() == $message['__email'] ? $arResult['USER_IMAGE'] : '',
 						);
 					}
@@ -217,14 +273,25 @@ $fileRefreshButtonId = "mail_msg_{$messageId}_refresh_files_button";
 				<button type="button" class="mail-msg-view-control mail-msg-view-control-forward js-msg-view-control-forward"><?=Loc::getMessage('MAIL_MESSAGE_BTN_FWD') ?></button>
 				<button type="button" class="mail-msg-view-control mail-msg-view-control-discuss js-msg-view-control-discuss js-mail-discuss-in-chat"
 					 data-message-id="<?= (int)$message['ID'] ?>"><?=Loc::getMessage('MAIL_MESSAGE_DISCUSS_IN_CHAT_BTN') ?></button>
+				<? if (!empty($renderLabelControl)): ?>
+					<button type="button" class="mail-msg-view-control mail-msg-view-control-label"
+						 data-role="mail-label-assign"
+						 data-testid="mail_label-view__assign"
+						 aria-haspopup="dialog"
+						 aria-expanded="false"
+						 data-uid-key="<?= htmlspecialcharsbx($arResult['MESSAGE_UID_KEY']) ?>"
+						 data-label-ids="<?= htmlspecialcharsbx(\Bitrix\Main\Web\Json::encode($arResult['MESSAGE_LABEL_IDS'] ?? [])) ?>"><?=Loc::getMessage('MAIL_MESSAGE_BTN_LABELS') ?></button>
+				<? endif ?>
 				<? if ($message['__access_level'] == 'full'): ?>
 					<button type="button" class="mail-msg-view-control mail-msg-view-control-skip js-msg-view-control-skip"
 						<? if (!preg_grep('/CRM_ACTIVITY-\d+/', $message['BIND']) || !$isCrmEnabled): ?> style="display: none; "<? endif ?>><?=Loc::getMessage('MAIL_MESSAGE_BTN_SKIP') ?></button>
 					<? if (!$message['__is_outcome'] && !$message['isSpam']): ?>
 						<button type="button" class="mail-msg-view-control mail-msg-view-control-spam js-msg-view-control-spam"><?=Loc::getMessage('MAIL_MESSAGE_BTN_SPAM') ?></button>
 					<? endif ?>
+					<? if ($hasAccessToMessageDelete): ?>
 					<button type="button" class="mail-msg-view-control mail-msg-view-control-delete js-msg-view-control-delete"
 						<? if ($message['isTrash']): ?> data-is-trash="true" <? endif; ?>><?=Loc::getMessage('MAIL_MESSAGE_BTN_DEL') ?></button>
+					<? endif ?>
 				<? endif ?>
 			</div>
 		</div>
@@ -379,6 +446,9 @@ $actionUrl = '/bitrix/services/main/ajax.php?c=bitrix%3Amail.client&action=sendM
 			'FIELDS' => array(
 				array(
 					'name'     => 'data[from]',
+					'senderIdName' => 'data[SENDER_ID]',
+					'mailboxIdName' => 'data[SENDER_MAILBOX_ID]',
+					'mailboxId' => (int)$message['MAILBOX_ID'],
 					'title'    => Loc::getMessage('MAIL_MESSAGE_NEW_FROM'),
 					'type'     => 'from',
 					'value'    => $message['__email'],
@@ -448,20 +518,30 @@ $actionUrl = '/bitrix/services/main/ajax.php?c=bitrix%3Amail.client&action=sendM
 
 <script>
 
-var mailto = function ()
+var mailto = function (event)
 {
+	var pathNew = '<?=\CUtil::jsEscape($arParams['PATH_TO_MAIL_MSG_NEW']) ?>'
+		|| BXMailMessageController.options.pathNew;
 	top.BX.SidePanel.Instance.open(
 		BX.util.add_url_param(
-			'<?=\CUtil::jsEscape($arParams['PATH_TO_MAIL_MSG_NEW']) ?>',
+			pathNew,
 			{
 				id: <?=intval($message['MAILBOX_ID']) ?>,
 				email: this.email
 			}
 		),
 		{
-			width: 960,
+<?php
+// The width is passed explicitly: intranet binds a rule of its own to this very address and wins as
+// the earlier one, so a rule of ours would never be reached.
+?>
+			width: <?=\Bitrix\Mail\Helper\Config\Feature::isComposeRedesignAvailable() ? 820 : 960 ?>,
 			cacheable: false,
+<?php if (\Bitrix\Mail\Helper\Config\Feature::isComposeRedesignAvailable()): ?>
+			skeleton: '/bitrix/js/mail/client/compose-form/src/skeleton.html?v=4'
+<?php else: ?>
 			loader: 'create-mail-loader'
+<?php endif ?>
 		}
 	);
 
@@ -494,6 +574,7 @@ BX.ready(function()
 {
 	var message = new BXMailMessage({
 		messageId: <?=intval($message['ID']) ?>,
+		mailboxId: <?= (int)($message['MAILBOX_ID'] ?? 0) ?>,
 		formId: '<?=\CUtil::jsEscape($formId) ?>',
 		rcptSelected: <?=\Bitrix\Main\Web\Json::encode($rcptSelected) ?>,
 		rcptAllSelected: <?=\Bitrix\Main\Web\Json::encode($rcptAllSelected) ?>,

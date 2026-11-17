@@ -12,6 +12,19 @@
 	place-items: center;
 }
 
+.editor-chart-block-icon__icon,
+.editor-chart-block-icon__lottie {
+	grid-area: 1 / 1;
+}
+
+.editor-chart-block-icon__lottie {
+	pointer-events: none;
+}
+
+.editor-chart-block-icon.--lottie-playing .editor-chart-block-icon__icon {
+	visibility: hidden;
+}
+
 .editor-chart-block-icon.--deactivated {
 	background-color: var(--designer-bp-grey-bg);
 }

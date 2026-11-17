@@ -9,3 +9,4 @@ $MESS["MAIL_PASSWORDLESS_ERROR_INVALID_HOST"] = "Die Adresse des E-Mail-Servers 
 $MESS["MAIL_PASSWORDLESS_ERROR_LIMIT"] = "Maximale Anzahl der Mailboxen pro Nutzer überschritten.";
 $MESS["MAIL_PASSWORDLESS_ERROR_NOT_FOUND"] = "Die Nutzeranfrage wegen der Mailbox-Verbindung wurde nicht gefunden.";
 $MESS["MAIL_PASSWORDLESS_ERROR_SMTP_UNAVAILABLE"] = "Der SMTP-Server ist nicht verfügbar oder antwortet nicht.";
+$MESS["MAIL_PASSWORDLESS_ERROR_REQUEST_ALREADY_SENT"] = "Eine Anfrage wegen der Mailbox-Verbindung wurde an diesen Nutzer bereits gesendet.";

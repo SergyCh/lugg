@@ -109,8 +109,7 @@ export const NodeDataInspector = {
 		ViewMode: (): typeof ViewMode => ViewMode,
 		isGridVisible(): boolean
 		{
-			return this.viewMode === ViewMode.GRID
-				&& this.templateData.groups.length > 0;
+			return this.viewMode === ViewMode.GRID;
 		},
 	},
 	watch: {
@@ -290,7 +289,6 @@ export const NodeDataInspector = {
 					v-else-if="isGridVisible"
 					:countRowsOnPage="countRowsOnPage"
 					:currentPageNumber="currentPageNumber"
-					:searchValue="searchValue"
 					:selectedGridViewGroup="selectedGridViewGroup"
 				>
 					<template #navigate-grid-view="{ totalRowsCount }">

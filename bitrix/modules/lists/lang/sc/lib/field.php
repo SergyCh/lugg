@@ -1,6 +1,0 @@
-<?
-$MESS["LISTS_FIELD_ADD_BUTTON"] = "添加";
-$MESS["LISTS_FIELD_FILE_DOWNLOAD"] = "下载";
-$MESS["LISTS_FIELD_NOT_DATA"] = "没有数据。";
-$MESS["LISTS_FIELD_NO_VALUE"] = "（未设置）";
-?>

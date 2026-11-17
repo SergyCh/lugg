@@ -1,4 +1,4 @@
-import { Dom, Type } from 'main.core';
+import { Dom, Event as MainEvent, Type } from 'main.core';
 import { BitrixVue, defineComponent, nextTick, reactive, type PropType } from 'ui.vue3';
 
 import { type MailtoIntent, MessageViewComponent } from '../component/message-view/message-view';
@@ -59,6 +59,12 @@ export type MessageViewOptions = {
 	bootstrap: Readonly<BootstrapViewModel>,
 	threadLabels?: ThreadComponentLabels,
 	mailUfMessageToken?: string,
+};
+
+export type MessageViewStateLifecycle = {
+	bind(state: MessageViewState): boolean,
+	handleImageFailure(url: string): boolean,
+	dispose(): void,
 };
 
 type VueApplication = {
@@ -500,11 +506,13 @@ export class MessageViewScreenApplication implements ScreenApplication
 	#integrations: PlatformIntegrationRegistry | null = null;
 	#nestedLegacyViews: LegacyViewRegistry | null = null;
 	#state: MessageViewState | null = null;
+	#stateLifecycle: MessageViewStateLifecycle | null;
 	#connectedLegacyViews = new WeakSet<LegacyView>();
 
-	constructor(options: MessageViewOptions)
+	constructor(options: MessageViewOptions, stateLifecycle: MessageViewStateLifecycle | null = null)
 	{
 		this.#options = options;
+		this.#stateLifecycle = stateLifecycle;
 	}
 
 	bindScreen(screen: Screen): void
@@ -529,6 +537,11 @@ export class MessageViewScreenApplication implements ScreenApplication
 		this.#container = container;
 		const state = createMessageViewState(this.#options.bootstrap);
 		this.#state = state;
+		if (this.#stateLifecycle && !this.#stateLifecycle.bind(state))
+		{
+			throw new TypeError('Message view lifecycle rejected an unrelated state');
+		}
+		this.#registerSenderAvatarImageFailure(screen, container);
 		const legacySeeds = collectLegacySeeds(container);
 		const actionLabels = createActionBarLabels(legacySeeds, this.#options.bootstrap);
 		const actionLegacyAttributes = createActionBarLegacyAttributes(
@@ -731,6 +744,7 @@ export class MessageViewScreenApplication implements ScreenApplication
 	{
 		this.#nestedLegacyViews?.destroy();
 		this.#app?.unmount();
+		this.#stateLifecycle?.dispose();
 		this.#app = null;
 		this.#thread = null;
 		this.#threadView = null;
@@ -744,6 +758,35 @@ export class MessageViewScreenApplication implements ScreenApplication
 		this.#nestedLegacyViews = null;
 		this.#state = null;
 		this.#container = null;
+	}
+
+	#registerSenderAvatarImageFailure(screen: Screen, container: HTMLElement): void
+	{
+		const lifecycle = this.#stateLifecycle;
+		if (!lifecycle)
+		{
+			return;
+		}
+
+		const handleImageFailure = (event: Event): void => {
+			const image = event.target;
+			if (!(image instanceof HTMLImageElement))
+			{
+				return;
+			}
+
+			const isSenderImage = Dom.hasClass(image, 'mail-sender-avatar-editor__confirmed-image')
+				|| Boolean(image.closest('.mail-msg-view-header-userpic'))
+			;
+			const url = image.getAttribute('src') ?? '';
+			if (isSenderImage && url)
+			{
+				lifecycle.handleImageFailure(url);
+			}
+		};
+
+		MainEvent.bind(container, 'error', handleImageFailure, true);
+		screen.registerCleanup(() => MainEvent.unbind(container, 'error', handleImageFailure, true));
 	}
 
 	#createActionDelegates(): ActionDelegates

@@ -2,7 +2,7 @@ import { Loc, Tag } from 'main.core';
 import { MessageBox } from 'ui.dialogs.messagebox';
 import { Button, AirButtonStyle } from 'ui.buttons';
 
-export function showProviderRestrictionPopup(providerName: string): void
+export function showProviderRestrictionPopup(providerName: string, onConfirm?: () => void): void
 {
 	const replace = { '#PROVIDER#': providerName };
 	const message = (key: string): string => Loc.getMessage(key, replace) ?? '';
@@ -30,6 +30,7 @@ export function showProviderRestrictionPopup(providerName: string): void
 		style: AirButtonStyle.FILLED,
 		onclick: () => {
 			box.close();
+			onConfirm?.();
 
 			return {};
 		},

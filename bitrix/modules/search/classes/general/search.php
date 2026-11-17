@@ -26,7 +26,7 @@ class CAllSearch extends CDBResult
 	public $limit = false;
 	public $bUseRatingSort = false;
 	public $flagsUseRatingSort = 0;
-	/** @var CSearchFormatter */
+	/** @var CSearchFormatter|null */
 	public $formatter = null;
 
 	public function __construct($strQuery = false, $SITE_ID = false, $MODULE_ID = false, $ITEM_ID = false, $PARAM1 = false, $PARAM2 = false, $aSort = [], $aParamsEx = [], $bTagsCloud = false)
@@ -212,17 +212,15 @@ class CAllSearch extends CDBResult
 			$bIncSites = false;
 
 			$arSqlWhere = [];
-			if (is_array($aParamsEx) && !empty($aParamsEx))
+			foreach ($aParamsEx as $aParamEx)
 			{
-				foreach ($aParamsEx as $aParamEx)
+				$strSqlWhere = CSearch::__PrepareFilter($aParamEx, $bIncSites);
+				if ($strSqlWhere !== '')
 				{
-					$strSqlWhere = CSearch::__PrepareFilter($aParamEx, $bIncSites);
-					if ($strSqlWhere !== '')
-					{
-						$arSqlWhere[] = $strSqlWhere;
-					}
+					$arSqlWhere[] = $strSqlWhere;
 				}
 			}
+
 			if (!empty($arSqlWhere))
 			{
 				$arSqlWhere = [
@@ -245,7 +243,7 @@ class CAllSearch extends CDBResult
 
 			$bStem = !$bTagsSearch && count($this->Query->m_stemmed_words) > 0;
 			//calculate freq of the word on the whole site_id
-			if ($bStem && count($this->Query->m_stemmed_words))
+			if ($bStem)
 			{
 				$arStat = $this->GetFreqStatistics($this->Query->m_lang, $this->Query->m_stemmed_words, $arParams['SITE_ID']);
 				$this->tf_hwm_site_id = ($arParams['SITE_ID'] <> '' ? $arParams['SITE_ID'] : '');
@@ -296,6 +294,16 @@ class CAllSearch extends CDBResult
 			$r = $DB->Query($strSql);
 		}
 		parent::__construct($r);
+	}
+
+	public function tagsMakeSQL($query, $strSqlWhere, $strSort, $bIncSites, $bStem, $limit = 100)
+	{
+		throw new \Bitrix\Main\NotImplementedException;
+	}
+
+	public function MakeSQL($query, $strSqlWhere, $strSort, $bIncSites, $bStem)
+	{
+		throw new \Bitrix\Main\NotImplementedException;
 	}
 
 	public function SetOptions($arOptions)
@@ -615,7 +623,8 @@ class CAllSearch extends CDBResult
 
 				if (isset($search))
 				{
-					$p = $oneCase[0][1];
+					// Slice the string up to the byte offset, then count actual UTF-8 characters
+					$p = mb_strlen(substr($strUpp, 0, $oneCase[0][1]));
 					if (!isset($arPos[$search]))
 					{
 						$arPos[$search] = $p;
@@ -1268,6 +1277,7 @@ class CAllSearch extends CDBResult
 	public static function Index($MODULE_ID, $ITEM_ID, $arFields, $bOverWrite = false, $SEARCH_SESS_ID = '')
 	{
 		$DB = CDatabase::GetModuleConnection('search');
+		$fullTextDelay = (CPageOption::GetOptionString('search', 'full_text_delay_index', null) ?? COption::GetOptionString('search', 'full_text_delay_index')) === 'Y';
 
 		$arFields['MODULE_ID'] = $MODULE_ID;
 		$arFields['ITEM_ID'] = $ITEM_ID;
@@ -1423,8 +1433,11 @@ class CAllSearch extends CDBResult
 				$DB->Query('DELETE FROM b_search_content_site WHERE SEARCH_CONTENT_ID = ' . $ID);
 				$DB->Query('DELETE FROM b_search_content_title WHERE SEARCH_CONTENT_ID = ' . $ID);
 				$DB->Query('DELETE FROM b_search_tags WHERE SEARCH_CONTENT_ID = ' . $ID);
-				CSearchFullText::getInstance()->deleteById($ID);
 				$DB->Query('DELETE FROM b_search_content WHERE ID = ' . $ID);
+				if (!$fullTextDelay || !CSearchFullText::getInstance()->syncContent($ID))
+				{
+					CSearchFullText::getInstance()->deleteById($ID);
+				}
 
 				return 0;
 			}
@@ -1606,12 +1619,6 @@ class CAllSearch extends CDBResult
 					return $ID;
 				}
 			}
-			CSearchFullText::getInstance()->replace($ID, $arFields);
-
-			foreach (GetModuleEvents('search', 'OnAfterIndexAdd', true) as $arEvent)
-			{
-				ExecuteModuleEventEx($arEvent, [$ID, $arFields]);
-			}
 
 			if (is_set($arFields, 'PARAMS'))
 			{
@@ -1621,6 +1628,16 @@ class CAllSearch extends CDBResult
 			CSearch::SetContentItemGroups($ID, $arGroups, false, true);
 
 			CSearch::UpdateSite($ID, $arFields['SITE_ID'], true);
+
+			foreach (GetModuleEvents('search', 'OnAfterIndexAdd', true) as $arEvent)
+			{
+				ExecuteModuleEventEx($arEvent, [$ID, $arFields]);
+			}
+
+			if (!$fullTextDelay || !CSearchFullText::getInstance()->syncContent($ID))
+			{
+				CSearchFullText::getInstance()->replace($ID, $arFields);
+			}
 
 			if (
 				isset($arFields['TITLE'])
@@ -1873,7 +1890,7 @@ class CAllSearch extends CDBResult
 		return $ID;
 	}
 
-	public static function RecurseIndex($path = [], $max_execution_time = 0, &$NS)
+	public static function RecurseIndex($path, $max_execution_time, &$NS)
 	{
 		if (!is_array($path))
 		{
@@ -2834,7 +2851,7 @@ class CAllSearch extends CDBResult
 		');
 		while ($ar = $rs->Fetch())
 		{
-			if (!isset($ar['PARAM_NAME'], $arResult))
+			if (!isset($arResult[$ar['PARAM_NAME']]))
 			{
 				$arResult[$ar['PARAM_NAME']] = [];
 			}
@@ -2915,8 +2932,8 @@ class CAllSearch extends CDBResult
 			$DB->Query('DELETE FROM b_search_content_site WHERE SEARCH_CONTENT_ID = ' . $ar['ID']);
 			$DB->Query('DELETE FROM b_search_content_title WHERE SEARCH_CONTENT_ID = ' . $ar['ID']);
 			$DB->Query('DELETE FROM b_search_tags WHERE SEARCH_CONTENT_ID = ' . $ar['ID']);
-			CSearchFullText::getInstance()->deleteById($ar['ID']);
 			$DB->Query('DELETE FROM b_search_content WHERE ID = ' . $ar['ID']);
+			CSearchFullText::getInstance()->deleteById($ar['ID']);
 		}
 
 		CSearchTags::CleanCache();
@@ -2944,8 +2961,8 @@ class CAllSearch extends CDBResult
 			$DB->Query('DELETE FROM b_search_content_site WHERE SEARCH_CONTENT_ID = ' . $ar['ID']);
 			$DB->Query('DELETE FROM b_search_content_title WHERE SEARCH_CONTENT_ID = ' . $ar['ID']);
 			$DB->Query('DELETE FROM b_search_tags WHERE SEARCH_CONTENT_ID = ' . $ar['ID']);
-			CSearchFullText::getInstance()->deleteById($ar['ID']);
 			$DB->Query('DELETE FROM b_search_content WHERE ID = ' . $ar['ID']);
+			CSearchFullText::getInstance()->deleteById($ar['ID']);
 		}
 
 		CSearchTags::CleanCache();
@@ -2954,6 +2971,7 @@ class CAllSearch extends CDBResult
 	public static function DeleteIndex($MODULE_ID, $ITEM_ID = false, $PARAM1 = false, $PARAM2 = false, $SITE_ID = false)
 	{
 		$DB = CDatabase::GetModuleConnection('search');
+		$fullTextDelay = (CPageOption::GetOptionString('search', 'full_text_delay_index', null) ?? COption::GetOptionString('search', 'full_text_delay_index')) === 'Y';
 		$bIncSites = false;
 
 		if (is_array($ITEM_ID))
@@ -3012,8 +3030,11 @@ class CAllSearch extends CDBResult
 			$DB->Query('DELETE FROM b_search_content_site WHERE SEARCH_CONTENT_ID = ' . $ar['ID']);
 			$DB->Query('DELETE FROM b_search_content_title WHERE SEARCH_CONTENT_ID = ' . $ar['ID']);
 			$DB->Query('DELETE FROM b_search_tags WHERE SEARCH_CONTENT_ID = ' . $ar['ID']);
-			CSearchFullText::getInstance()->deleteById($ar['ID']);
 			$DB->Query('DELETE FROM b_search_content WHERE ID = ' . $ar['ID']);
+			if (!$fullTextDelay || !CSearchFullText::getInstance()->syncContent($ar['ID']))
+			{
+				CSearchFullText::getInstance()->deleteById($ar['ID']);
+			}
 		}
 
 		CSearchTags::CleanCache();
@@ -3022,6 +3043,7 @@ class CAllSearch extends CDBResult
 	public static function Update($ID, $arFields)
 	{
 		$DB = CDatabase::GetModuleConnection('search');
+		$fullTextDelay = (CPageOption::GetOptionString('search', 'full_text_delay_index', null) ?? COption::GetOptionString('search', 'full_text_delay_index')) === 'Y';
 		$bUpdate = false;
 
 		if (array_key_exists('~DATE_CHANGE', $arFields))
@@ -3078,7 +3100,10 @@ class CAllSearch extends CDBResult
 
 		if ($bUpdate)
 		{
-			CSearchFullText::getInstance()->update($ID, $arFields);
+			if (!$fullTextDelay || !CSearchFullText::getInstance()->syncContent($ID))
+			{
+				CSearchFullText::getInstance()->update($ID, $arFields);
+			}
 		}
 	}
 
@@ -3335,6 +3360,7 @@ class CAllSearchQuery
 	public $rus_bool_lang;
 	public $no_bool_lang;
 	public $m_casematch;
+	public $m_lang;
 	public $error = '';
 	public $errorno = 0;
 	public $bTagsSearch = false;
@@ -3588,10 +3614,20 @@ class CAllSearchQuery
 		}
 	}
 
+	/**
+	 * @param string $q
+	 * @param string $lang
+	 * @phpstan-impure
+	 */
 	public function StemQuery($q, $lang = 'en')
 	{
 		$arStemInfo = stemming_init($lang);
 		return preg_replace_callback('/([' . $arStemInfo['pcre_letters'] . ']+)/u', [$this, 'StemWord'], $q);
+	}
+
+	public function BuildWhereClause($word)
+	{
+		throw new \Bitrix\Main\NotImplementedException;
 	}
 
 	public function PrepareQuery($q)

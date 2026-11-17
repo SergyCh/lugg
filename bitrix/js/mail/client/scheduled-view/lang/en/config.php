@@ -1,5 +1,5 @@
 <?php
-$MESS['MAIL_SCHEDULED_VIEW_BODY'] = 'Scheduled message text';
+$MESS['MAIL_SCHEDULED_VIEW_BODY'] = 'Message text';
 $MESS['MAIL_SCHEDULED_VIEW_CANCEL'] = 'Cancel sending';
 $MESS['MAIL_SCHEDULED_VIEW_CANCEL_ERROR'] = 'Could not cancel sending. Refresh the page and try again.';
 $MESS['MAIL_SCHEDULED_VIEW_CANCEL_ERROR_ACCESS_DENIED'] = 'Insufficient permissions to cancel sending for this message.';
@@ -15,7 +15,7 @@ $MESS['MAIL_SCHEDULED_VIEW_EDIT'] = 'Edit message';
 $MESS['MAIL_SCHEDULED_VIEW_FROM'] = 'From';
 $MESS['MAIL_SCHEDULED_VIEW_LOAD_ERROR'] = 'Could not open the scheduled message.';
 $MESS['MAIL_SCHEDULED_VIEW_READ_ONLY'] = 'View only';
-$MESS['MAIL_SCHEDULED_VIEW_SCHEDULED_AT'] = 'Scheduled to send: #DATE#';
+$MESS['MAIL_SCHEDULED_VIEW_SCHEDULED_AT'] = 'Scheduled to send on #DATE#';
 $MESS['MAIL_SCHEDULED_VIEW_SUBJECT'] = 'Subject';
 $MESS['MAIL_SCHEDULED_VIEW_TITLE'] = 'Scheduled message';
 $MESS['MAIL_SCHEDULED_VIEW_TO'] = 'To';

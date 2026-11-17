@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Mail = this.BX.Mail || {};
-(function (exports, main_core, ui_avatar, ui_cnt, main_date, ui_notification, ui_system_chip, main_popup, ui_icons_b24, ui_icon, ui_analytics, ui_buttons) {
+(function (exports, main_core, ui_avatar, ui_cnt, main_date, mail_migrationState, ui_system_chip, ui_notification, ui_dialogs_messagebox, main_popup, ui_icons_b24, ui_icon, ui_analytics, ui_buttons) {
 	'use strict';
 
 	class BaseField {
@@ -187,6 +187,8 @@ this.BX.Mail = this.BX.Mail || {};
 					return 'exchange';
 				case 'yandex':
 					return 'yandex';
+				case 'mailhost':
+					return 'mailhost';
 				case 'ukr.net':
 					return 'ukrnet';
 				case 'other':
@@ -391,7 +393,477 @@ this.BX.Mail = this.BX.Mail || {};
 		}
 	}
 
-	const actionMap = new Map([[SyncAction.getActionId(), SyncAction], [OpenSettingsAction.getActionId(), OpenSettingsAction], [RejectMailboxConnectionRequestAction.getActionId(), RejectMailboxConnectionRequestAction], [ConnectMailboxConnectionRequestAction.getActionId(), ConnectMailboxConnectionRequestAction]]);
+	function showActionReport(data, phrases) {
+		const applied = data.applied ?? [];
+		const skipped = data.skipped ?? [];
+		const failed = data.failed ?? [];
+		if (skipped.length === 0 && failed.length === 0) {
+			BX.UI.Notification.Center.notify({
+				content: main_core.Loc.getMessage(phrases.success),
+				position: 'top-right',
+				autoHideDelay: 5000
+			});
+			return;
+		}
+		const lines = [];
+		if (applied.length > 0) {
+			lines.push(main_core.Loc.getMessagePlural(phrases.applied, applied.length, {
+				'#COUNT#': applied.length
+			}));
+		}
+		if (skipped.length > 0 && phrases.skipped) {
+			lines.push(main_core.Loc.getMessagePlural(phrases.skipped, skipped.length, {
+				'#COUNT#': skipped.length
+			}));
+		}
+		if (failed.length > 0) {
+			lines.push(main_core.Loc.getMessagePlural(phrases.failed, failed.length, {
+				'#COUNT#': failed.length
+			}));
+		}
+		const container = document.createElement('span');
+		container.dataset.testid = 'mail-mailbox-bulk-report';
+		container.innerHTML = lines.join('<br>');
+		BX.UI.Notification.Center.notify({
+			content: container,
+			position: 'top-right',
+			autoHideDelay: 5000
+		});
+	}
+
+	class MassDisconnectAction extends BaseAction {
+		#mailboxIds = [];
+		#executing = false;
+		static getActionId() {
+			return 'disconnectMailbox';
+		}
+		getActionConfig() {
+			return {
+				type: 'controller',
+				name: 'mail.mailboxconnecting.massDisconnectMailboxes'
+			};
+		}
+		getActionData() {
+			return {
+				mailboxIds: this.#mailboxIds
+			};
+		}
+		setActionParams(params) {
+			if (!this.#executing) {
+				this.#mailboxIds = [...(params.mailboxIds ?? [])];
+			}
+		}
+		async execute() {
+			if (this.#executing || this.#mailboxIds.length === 0) {
+				return;
+			}
+			this.#executing = true;
+			const unsubscribers = [];
+			try {
+				const states = this.#mailboxIds.map(mailboxId => {
+					const state = mail_migrationState.getMigrationState(mailboxId);
+					return {
+						state,
+						active: state.isActive()
+					};
+				});
+				const confirmed = await this.#confirm(states, unsubscribers);
+				if (!confirmed || states.some(({
+					state,
+					active
+				}) => !state.isInitialized() || active || state.isActive())) {
+					return;
+				}
+				this.onBeforeActionRequest();
+				await this.sendActionRequest();
+			} finally {
+				unsubscribers.forEach(unsubscribe => unsubscribe());
+				this.#executing = false;
+			}
+		}
+		#confirm(states, unsubscribers) {
+			const count = this.#mailboxIds.length;
+			const confirmationMessage = main_core.Loc.getMessagePlural('MAIL_MAILBOX_PANEL_DISCONNECT_CONFIRM_TEXT', count, {
+				'#COUNT#': count
+			});
+			return new Promise(resolve => {
+				let closed = false;
+				const finish = confirmed => {
+					if (!closed) {
+						closed = true;
+						resolve(confirmed);
+					}
+				};
+				const isAvailable = () => states.every(({
+					state,
+					active
+				}) => state.isInitialized() && !active);
+				const messageBox = ui_dialogs_messagebox.MessageBox.create({
+					message: confirmationMessage,
+					title: main_core.Loc.getMessage('MAIL_MAILBOX_PANEL_DISCONNECT_CONFIRM_TITLE'),
+					okCaption: main_core.Loc.getMessage('MAIL_MAILBOX_PANEL_DISCONNECT_CONFIRM_OK'),
+					cancelCaption: main_core.Loc.getMessage('MAIL_MAILBOX_PANEL_DISCONNECT_CONFIRM_CANCEL'),
+					buttons: ui_dialogs_messagebox.MessageBoxButtons.OK_CANCEL,
+					popupOptions: {
+						closeByEsc: true,
+						events: {
+							onClose: () => finish(false),
+							onDestroy: () => finish(false)
+						}
+					},
+					onOk: () => {
+						if (closed || !isAvailable() || states.some(({
+							state
+						}) => state.isActive())) {
+							return;
+						}
+						finish(true);
+						messageBox.close();
+					},
+					onCancel: () => {
+						finish(false);
+						messageBox.close();
+					}
+				});
+				const updateAvailability = () => {
+					if (closed) {
+						return;
+					}
+					messageBox.getOkButton().setDisabled(!isAvailable());
+					messageBox.setMessage(states.some(({
+						active
+					}) => active) ? main_core.Loc.getMessage('MAIL_MIGRATION_ACTION_UNAVAILABLE') : confirmationMessage);
+				};
+				states.forEach(entry => {
+					unsubscribers.push(entry.state.subscribe(change => {
+						Object.assign(entry, {
+							active: change.active
+						});
+						updateAvailability();
+					}));
+					void entry.state.initialize().then(updateAvailability);
+				});
+				updateAvailability();
+				messageBox.show();
+				const popup = messageBox.getPopupWindow();
+				if (popup) {
+					const container = popup.getPopupContainer();
+					if (container) {
+						container.dataset.testid = 'mail-mailbox-bulk-confirm-dialog';
+					}
+				}
+			});
+		}
+		onBeforeActionRequest() {
+			this.grid.tableFade();
+		}
+		handleSuccess(result) {
+			this.grid.reload(() => {
+				this.grid.tableUnfade();
+			});
+			showActionReport(result?.data ?? {}, {
+				success: 'MAIL_MAILBOX_PANEL_DISCONNECT_SUCCESS',
+				applied: 'MAIL_MAILBOX_PANEL_DISCONNECT_REPORT_APPLIED',
+				skipped: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_SKIPPED',
+				failed: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_FAILED'
+			});
+		}
+		handleError(result) {
+			const errors = result?.errors ?? [];
+			const message = errors[0]?.message ?? main_core.Loc.getMessage('MAIL_MAILBOX_PANEL_ACTION_ERROR');
+			this.grid.tableUnfade();
+			BX.UI.Notification.Center.notify({
+				content: message,
+				position: 'top-right',
+				autoHideDelay: 5000
+			});
+		}
+	}
+
+	class MassCrmEnableAction extends BaseAction {
+		#mailboxIds = [];
+		static getActionId() {
+			return 'enableCrm';
+		}
+		getActionConfig() {
+			return {
+				type: 'controller',
+				name: 'mail.mailboxconnecting.massSetCrmIntegration'
+			};
+		}
+		getActionData() {
+			return {
+				mailboxIds: this.#mailboxIds,
+				enabled: 'Y'
+			};
+		}
+		setActionParams(params) {
+			this.#mailboxIds = params.mailboxIds ?? [];
+		}
+		onBeforeActionRequest() {
+			this.grid.tableFade();
+		}
+		handleSuccess(result) {
+			this.grid.reload(() => {
+				this.grid.tableUnfade();
+			});
+			showActionReport(result?.data ?? {}, {
+				success: 'MAIL_MAILBOX_PANEL_CRM_ENABLE_SUCCESS',
+				applied: 'MAIL_MAILBOX_PANEL_CRM_ENABLE_REPORT_APPLIED',
+				skipped: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_SKIPPED',
+				failed: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_FAILED'
+			});
+		}
+		handleError(result) {
+			const errors = result?.errors ?? [];
+			const message = errors[0]?.message ?? main_core.Loc.getMessage('MAIL_MAILBOX_PANEL_ACTION_ERROR');
+			this.grid.tableUnfade();
+			BX.UI.Notification.Center.notify({
+				content: message,
+				position: 'top-right',
+				autoHideDelay: 5000
+			});
+		}
+	}
+	class MassCrmDisableAction extends BaseAction {
+		#mailboxIds = [];
+		static getActionId() {
+			return 'disableCrm';
+		}
+		getActionConfig() {
+			return {
+				type: 'controller',
+				name: 'mail.mailboxconnecting.massSetCrmIntegration'
+			};
+		}
+		getActionData() {
+			return {
+				mailboxIds: this.#mailboxIds,
+				enabled: 'N'
+			};
+		}
+		setActionParams(params) {
+			this.#mailboxIds = params.mailboxIds ?? [];
+		}
+		onBeforeActionRequest() {
+			this.grid.tableFade();
+		}
+		handleSuccess(result) {
+			this.grid.reload(() => {
+				this.grid.tableUnfade();
+			});
+			showActionReport(result?.data ?? {}, {
+				success: 'MAIL_MAILBOX_PANEL_CRM_DISABLE_SUCCESS',
+				applied: 'MAIL_MAILBOX_PANEL_CRM_DISABLE_REPORT_APPLIED',
+				skipped: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_SKIPPED',
+				failed: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_FAILED'
+			});
+		}
+		handleError(result) {
+			const errors = result?.errors ?? [];
+			const message = errors[0]?.message ?? main_core.Loc.getMessage('MAIL_MAILBOX_PANEL_ACTION_ERROR');
+			this.grid.tableUnfade();
+			BX.UI.Notification.Center.notify({
+				content: message,
+				position: 'top-right',
+				autoHideDelay: 5000
+			});
+		}
+	}
+
+	class MassCalendarEnableAction extends BaseAction {
+		#mailboxIds = [];
+		static getActionId() {
+			return 'enableCalendar';
+		}
+		getActionConfig() {
+			return {
+				type: 'controller',
+				name: 'mail.mailboxconnecting.massSetCalendarIntegration'
+			};
+		}
+		getActionData() {
+			return {
+				mailboxIds: this.#mailboxIds,
+				enabled: 'Y'
+			};
+		}
+		setActionParams(params) {
+			this.#mailboxIds = params.mailboxIds ?? [];
+		}
+		onBeforeActionRequest() {
+			this.grid.tableFade();
+		}
+		handleSuccess(result) {
+			this.grid.reload(() => {
+				this.grid.tableUnfade();
+			});
+			showActionReport(result?.data ?? {}, {
+				success: 'MAIL_MAILBOX_PANEL_CALENDAR_ENABLE_SUCCESS',
+				applied: 'MAIL_MAILBOX_PANEL_CALENDAR_ENABLE_REPORT_APPLIED',
+				skipped: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_SKIPPED',
+				failed: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_FAILED'
+			});
+		}
+		handleError(result) {
+			const errors = result?.errors ?? [];
+			const message = errors[0]?.message ?? main_core.Loc.getMessage('MAIL_MAILBOX_PANEL_ACTION_ERROR');
+			this.grid.tableUnfade();
+			BX.UI.Notification.Center.notify({
+				content: message,
+				position: 'top-right',
+				autoHideDelay: 5000
+			});
+		}
+	}
+	class MassCalendarDisableAction extends BaseAction {
+		#mailboxIds = [];
+		static getActionId() {
+			return 'disableCalendar';
+		}
+		getActionConfig() {
+			return {
+				type: 'controller',
+				name: 'mail.mailboxconnecting.massSetCalendarIntegration'
+			};
+		}
+		getActionData() {
+			return {
+				mailboxIds: this.#mailboxIds,
+				enabled: 'N'
+			};
+		}
+		setActionParams(params) {
+			this.#mailboxIds = params.mailboxIds ?? [];
+		}
+		onBeforeActionRequest() {
+			this.grid.tableFade();
+		}
+		handleSuccess(result) {
+			this.grid.reload(() => {
+				this.grid.tableUnfade();
+			});
+			showActionReport(result?.data ?? {}, {
+				success: 'MAIL_MAILBOX_PANEL_CALENDAR_DISABLE_SUCCESS',
+				applied: 'MAIL_MAILBOX_PANEL_CALENDAR_DISABLE_REPORT_APPLIED',
+				skipped: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_SKIPPED',
+				failed: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_FAILED'
+			});
+		}
+		handleError(result) {
+			const errors = result?.errors ?? [];
+			const message = errors[0]?.message ?? main_core.Loc.getMessage('MAIL_MAILBOX_PANEL_ACTION_ERROR');
+			this.grid.tableUnfade();
+			BX.UI.Notification.Center.notify({
+				content: message,
+				position: 'top-right',
+				autoHideDelay: 5000
+			});
+		}
+	}
+
+	class MassCrmConfigureAction extends BaseAction {
+		#mailboxIds = [];
+		#onSliderMessage = null;
+		#onSliderCloseComplete = null;
+		static getActionId() {
+			return 'configureCrm';
+		}
+		setActionParams(params) {
+			this.#mailboxIds = params.mailboxIds ?? [];
+		}
+		#getTopBX() {
+			return (window.top ?? window).BX ?? BX;
+		}
+		async execute() {
+			if (!this.#mailboxIds || this.#mailboxIds.length === 0) {
+				return;
+			}
+			const idsParam = this.#mailboxIds.join(',');
+			const url = `/mail/config/crm-mass?ids=${encodeURIComponent(idsParam)}`;
+			this.#subscribeToSliderMessage();
+			BX.SidePanel.Instance.open(url, {
+				width: 600,
+				cacheable: false,
+				allowChangeHistory: false
+			});
+		}
+		#subscribeToSliderMessage() {
+			this.#unsubscribeFromSliderMessage();
+			const topBX = this.#getTopBX();
+			const messageHandler = event => {
+				if (!event || typeof event.getEventId !== 'function') {
+					return;
+				}
+				if (event.getEventId() !== 'mail-mass-crm-config-apply') {
+					return;
+				}
+				const data = event.data ?? null;
+				const mailboxIds = data && Array.isArray(data.mailboxIds) ? data.mailboxIds : this.#mailboxIds;
+				const crmOptions = data && data.crmOptions ? data.crmOptions : null;
+				this.#unsubscribeFromSliderMessage();
+				this.#sendCrmRequest(mailboxIds, crmOptions);
+			};
+			const closeCompleteHandler = event => {
+				const slider = event?.getSlider?.();
+				if (slider && slider.getUrl && slider.getUrl().includes('/mail/config/crm-mass')) {
+					this.#unsubscribeFromSliderMessage();
+				}
+			};
+			this.#onSliderMessage = messageHandler;
+			this.#onSliderCloseComplete = closeCompleteHandler;
+			topBX.addCustomEvent('SidePanel.Slider:onMessage', messageHandler);
+			topBX.addCustomEvent('SidePanel.Slider:onCloseComplete', closeCompleteHandler);
+		}
+		#unsubscribeFromSliderMessage() {
+			const topBX = this.#getTopBX();
+			if (this.#onSliderMessage) {
+				topBX.removeCustomEvent('SidePanel.Slider:onMessage', this.#onSliderMessage);
+				this.#onSliderMessage = null;
+			}
+			if (this.#onSliderCloseComplete) {
+				topBX.removeCustomEvent('SidePanel.Slider:onCloseComplete', this.#onSliderCloseComplete);
+				this.#onSliderCloseComplete = null;
+			}
+		}
+		#sendCrmRequest(mailboxIds, crmOptions) {
+			this.grid.tableFade();
+			BX.ajax.runAction('mail.mailboxconnecting.massSetCrmIntegration', {
+				data: {
+					mailboxIds,
+					enabled: 'Y',
+					crmOptions
+				}
+			}).then(result => {
+				this.handleSuccess(result);
+			}).catch(result => {
+				this.handleError(result);
+			});
+		}
+		handleSuccess(result) {
+			this.grid.reload(() => {
+				this.grid.tableUnfade();
+			});
+			showActionReport(result?.data ?? {}, {
+				success: 'MAIL_MAILBOX_PANEL_CRM_CONFIGURE_SUCCESS',
+				applied: 'MAIL_MAILBOX_PANEL_CRM_CONFIGURE_REPORT_APPLIED',
+				skipped: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_SKIPPED',
+				failed: 'MAIL_MAILBOX_PANEL_ACTION_REPORT_FAILED'
+			});
+		}
+		handleError(result) {
+			const errors = result?.errors ?? [];
+			const message = errors[0]?.message ?? main_core.Loc.getMessage('MAIL_MAILBOX_PANEL_ACTION_ERROR');
+			this.grid.tableUnfade();
+			BX.UI.Notification.Center.notify({
+				content: message,
+				position: 'top-right',
+				autoHideDelay: 5000
+			});
+		}
+	}
+
+	const actionMap = new Map([[SyncAction.getActionId(), SyncAction], [OpenSettingsAction.getActionId(), OpenSettingsAction], [RejectMailboxConnectionRequestAction.getActionId(), RejectMailboxConnectionRequestAction], [ConnectMailboxConnectionRequestAction.getActionId(), ConnectMailboxConnectionRequestAction], [MassDisconnectAction.getActionId(), MassDisconnectAction], [MassCrmEnableAction.getActionId(), MassCrmEnableAction], [MassCrmDisableAction.getActionId(), MassCrmDisableAction], [MassCalendarEnableAction.getActionId(), MassCalendarEnableAction], [MassCalendarDisableAction.getActionId(), MassCalendarDisableAction], [MassCrmConfigureAction.getActionId(), MassCrmConfigureAction]]);
 	class ActionFactory {
 		static create(actionId, options) {
 			const ActionClass = actionMap.get(actionId);
@@ -402,11 +874,403 @@ this.BX.Mail = this.BX.Mail || {};
 		}
 	}
 
+	const ExtensionName = 'mail.grid.migration-progress-panel';
+	const AnchorSelector = '[data-role="mailbox-migration-progress-anchor"]';
+	const HoverDelay = 200;
+	const defaultExtensionLoader = () => main_core.Runtime.loadExtension(ExtensionName);
+	class MigrationProgressPanelLoader {
+		static #instances = new Map();
+		#gridId;
+		#grid;
+		#panel = null;
+		#extensionLoader;
+		#extensionPromise = null;
+		#pendingAnchor = null;
+		#pendingInteractive = false;
+		#hoverTimer = null;
+		#epoch = 0;
+		#destroyed = false;
+		#listeners = [];
+		constructor(gridId, extensionLoader = defaultExtensionLoader) {
+			this.#gridId = gridId;
+			this.#extensionLoader = extensionLoader;
+			this.#grid = document.getElementById(gridId);
+			if (this.#grid) {
+				const grid = this.#grid;
+				['mouseover', 'mouseout', 'focusin', 'focusout', 'click', 'keydown'].forEach(name => {
+					const listener = event => this.#handleTrigger(event);
+					main_core.Event.bind(grid, name, listener);
+					this.#listeners.push(() => main_core.Event.unbind(grid, name, listener));
+				});
+			}
+		}
+		static getInstance(gridId) {
+			if (!this.#instances.has(gridId)) {
+				this.#instances.set(gridId, new MigrationProgressPanelLoader(gridId));
+			}
+			return this.#instances.get(gridId);
+		}
+		static destroyInstance(gridId) {
+			this.#instances.get(gridId)?.destroy();
+		}
+		bindAnchor(anchor, mailboxId) {
+			main_core.Dom.attr(anchor, {
+				'data-role': 'mailbox-migration-progress-anchor',
+				'data-mailbox-id': String(mailboxId),
+				'data-testid': 'mail-migration-progress-chip',
+				role: 'button',
+				tabindex: '0',
+				'aria-expanded': 'false',
+				'aria-controls': `mail-migration-progress-content-${this.#gridId}`
+			});
+		}
+		unbindAnchor(anchor) {
+			this.#cancelPendingOpen(anchor);
+			this.#panel?.unbindAnchor(anchor);
+			['data-role', 'data-mailbox-id', 'data-testid', 'role', 'tabindex', 'aria-expanded', 'aria-controls'].forEach(name => anchor.removeAttribute(name));
+		}
+		destroy() {
+			this.#destroyed = true;
+			this.#epoch++;
+			this.#clearHoverTimer();
+			this.#pendingAnchor = null;
+			this.#listeners.splice(0).forEach(unsubscribe => unsubscribe());
+			this.#panel?.destroy();
+			this.#panel = null;
+			this.#grid = null;
+			MigrationProgressPanelLoader.#instances.delete(this.#gridId);
+		}
+		#handleTrigger(event) {
+			const target = event.target instanceof Element ? event.target : null;
+			const anchor = target?.closest(AnchorSelector);
+			if (!anchor) {
+				return;
+			}
+			switch (event.type) {
+				case 'mouseover':
+					if (!anchor.contains(event.relatedTarget)) {
+						this.#clearHoverTimer();
+						this.#hoverTimer = setTimeout(() => {
+							this.#hoverTimer = null;
+							this.#requestOpen(anchor, false);
+						}, HoverDelay);
+					}
+					break;
+				case 'mouseout':
+					if (!anchor.contains(event.relatedTarget) && !anchor.contains(document.activeElement)) {
+						this.#cancelPendingOpen(anchor);
+					}
+					break;
+				case 'focusout':
+					if (!anchor.contains(event.relatedTarget)) {
+						this.#cancelPendingOpen(anchor);
+					}
+					break;
+				case 'click':
+				case 'focusin':
+					this.#requestOpen(anchor, true);
+					break;
+				case 'keydown':
+					if (event.key === 'Enter' || event.key === ' ') {
+						event.preventDefault();
+						this.#requestOpen(anchor, true);
+					}
+					break;
+			}
+		}
+		#requestOpen(anchor, interactive) {
+			this.#clearHoverTimer();
+			if (this.#destroyed || !anchor.isConnected) {
+				return;
+			}
+			if (this.#pendingAnchor !== anchor) {
+				this.#pendingInteractive = interactive;
+			} else {
+				this.#pendingInteractive ||= interactive;
+			}
+			this.#pendingAnchor = anchor;
+			const epoch = ++this.#epoch;
+			this.#extensionPromise ??= this.#extensionLoader();
+			const loading = this.#extensionPromise;
+			void loading.then(extension => {
+				if (this.#destroyed) {
+					return;
+				}
+				if (epoch !== this.#epoch || this.#pendingAnchor !== anchor || !anchor.isConnected) {
+					return;
+				}
+				this.#panel ??= extension.MigrationProgressPanel.getInstance(this.#gridId);
+				this.#clearHoverTimer();
+				this.#listeners.splice(0).forEach(unsubscribe => unsubscribe());
+				this.#panel.bindAnchor(anchor, Number(anchor.dataset.mailboxId));
+				this.#panel.open(anchor, this.#pendingInteractive);
+				this.#pendingAnchor = null;
+				this.#pendingInteractive = false;
+			}).catch(() => {
+				if (this.#extensionPromise === loading) {
+					this.#extensionPromise = null;
+				}
+				if (epoch === this.#epoch) {
+					this.#pendingAnchor = null;
+					this.#pendingInteractive = false;
+				}
+			});
+		}
+		#cancelPendingOpen(anchor) {
+			this.#clearHoverTimer();
+			if (this.#pendingAnchor === anchor) {
+				this.#epoch++;
+				this.#pendingAnchor = null;
+				this.#pendingInteractive = false;
+			}
+		}
+		#clearHoverTimer() {
+			if (this.#hoverTimer !== null) {
+				clearTimeout(this.#hoverTimer);
+				this.#hoverTimer = null;
+			}
+		}
+	}
+
+	const createdActionPanels = new Map();
+	const migrationRestrictedActions = new Set(['disconnectMailbox']);
+	const migrationStatusMessages = {
+		waiting: 'MAIL_MIGRATION_PROGRESS_STATUS_WAITING',
+		manual_waiting: 'MAIL_MIGRATION_PROGRESS_STATUS_MANUAL_WAITING',
+		blocked: 'MAIL_MIGRATION_PROGRESS_STATUS_BLOCKED',
+		cancelling: 'MAIL_MIGRATION_PROGRESS_STATUS_CANCELLING',
+		switching: 'MAIL_MIGRATION_PROGRESS_STATUS_SWITCHING'
+	};
+	function isMigrationRestrictedAction(actionId) {
+		return migrationRestrictedActions.has(actionId);
+	}
+	BX.addCustomEvent('BX.UI.ActionPanel:created', panel => {
+		const gridId = panel?.params?.gridId;
+		if (gridId) {
+			createdActionPanels.set(gridId, panel);
+		}
+	});
 	class GridManager {
 		static instances = [];
-		#grid;
-		constructor(gridId) {
-			this.#grid = BX.Main.gridManager.getById(gridId)?.instance;
+		#gridId;
+		#migrationStateFactory;
+		#migrationStateSubscriptions = new Map();
+		#actionPanel = null;
+		#panelObserver = null;
+		#migrationDisconnectState = new WeakMap();
+		#handleSelectedRows;
+		#handleGridUpdated;
+		#handleActionPanelCreated;
+		#handlePageHide;
+		constructor(gridId, migrationStateFactory = mail_migrationState.getMigrationState) {
+			this.#gridId = gridId;
+			this.#migrationStateFactory = migrationStateFactory;
+			this.#handleSelectedRows = () => this.#syncMigrationRestrictions();
+			this.#handleGridUpdated = grid => {
+				if (grid && grid !== this.getGrid()) {
+					return;
+				}
+				this.#syncMigrationStateSubscriptions();
+				this.#syncMigrationRestrictions();
+			};
+			this.#handleActionPanelCreated = panel => {
+				if (panel?.params?.gridId === this.#gridId) {
+					this.#setupActionPanel(panel);
+				}
+			};
+			this.#handlePageHide = () => this.destroy();
+			BX.addCustomEvent('Grid::thereSelectedRows', this.#handleSelectedRows);
+			BX.addCustomEvent('Grid::allRowsSelected', this.#handleSelectedRows);
+			BX.addCustomEvent('Grid::allRowsUnselected', this.#handleSelectedRows);
+			BX.addCustomEvent('Grid::updated', this.#handleGridUpdated);
+			BX.addCustomEvent('BX.UI.ActionPanel:created', this.#handleActionPanelCreated);
+			main_core.Event.bind(window, 'pagehide', this.#handlePageHide, {
+				once: true
+			});
+			this.#syncMigrationStateSubscriptions();
+			const existingPanel = createdActionPanels.get(gridId);
+			if (existingPanel) {
+				this.#setupActionPanel(existingPanel);
+			}
+		}
+		destroy() {
+			MigrationProgressPanelLoader.destroyInstance(this.#gridId);
+			this.#migrationStateSubscriptions.forEach(({
+				unsubscribe
+			}) => unsubscribe());
+			this.#migrationStateSubscriptions.clear();
+			this.#panelObserver?.disconnect();
+			this.#panelObserver = null;
+			if (createdActionPanels.get(this.#gridId) === this.#actionPanel) {
+				createdActionPanels.delete(this.#gridId);
+			}
+			this.#actionPanel = null;
+			BX.removeCustomEvent('Grid::thereSelectedRows', this.#handleSelectedRows);
+			BX.removeCustomEvent('Grid::allRowsSelected', this.#handleSelectedRows);
+			BX.removeCustomEvent('Grid::allRowsUnselected', this.#handleSelectedRows);
+			BX.removeCustomEvent('Grid::updated', this.#handleGridUpdated);
+			BX.removeCustomEvent('BX.UI.ActionPanel:created', this.#handleActionPanelCreated);
+			main_core.Event.unbind(window, 'pagehide', this.#handlePageHide);
+			delete GridManager.instances[this.#gridId];
+		}
+		#syncMigrationStateSubscriptions() {
+			const mailboxIds = new Set((this.getGrid()?.getRows().getBodyChild() ?? []).map(row => Number(row.getId())).filter(mailboxId => Number.isInteger(mailboxId) && mailboxId > 0));
+			this.#migrationStateSubscriptions.forEach(({
+				unsubscribe
+			}, mailboxId) => {
+				if (!mailboxIds.has(mailboxId)) {
+					unsubscribe();
+					this.#migrationStateSubscriptions.delete(mailboxId);
+				}
+			});
+			mailboxIds.forEach(mailboxId => {
+				const subscription = this.#migrationStateSubscriptions.get(mailboxId);
+				if (subscription) {
+					if (subscription.state.isInitialized()) {
+						this.#applyMailboxMigrationState(mailboxId, subscription.state.isActive(), subscription.state.getStatus());
+					}
+					return;
+				}
+				const state = this.#migrationStateFactory(mailboxId);
+				const unsubscribe = state.subscribe(({
+					active,
+					status
+				}) => {
+					if (this.#migrationStateSubscriptions.get(mailboxId)?.state === state) {
+						this.#applyMailboxMigrationState(mailboxId, active, status);
+					}
+				});
+				this.#migrationStateSubscriptions.set(mailboxId, {
+					state,
+					unsubscribe
+				});
+				void state.initialize().then(() => {
+					if (this.#migrationStateSubscriptions.get(mailboxId)?.state === state && state.isInitialized()) {
+						this.#applyMailboxMigrationState(mailboxId, state.isActive(), state.getStatus());
+					}
+				});
+			});
+		}
+		#applyMailboxMigrationState(mailboxId, active, status) {
+			const rowNode = this.getGrid()?.getRows().getById(mailboxId)?.getNode?.();
+			if (rowNode) {
+				rowNode.dataset.mailboxMigrationActive = active ? 'Y' : 'N';
+				const migrationStatus = rowNode.querySelector('[data-role="mailbox-grid-migration-status"]');
+				const regularStatus = rowNode.querySelector('[data-role="mailbox-grid-regular-sync-status"]');
+				if (migrationStatus && regularStatus) {
+					const showMigration = this.#updateMigrationStatus(migrationStatus, mailboxId, active, status);
+					migrationStatus.hidden = !showMigration;
+					regularStatus.hidden = showMigration;
+				}
+			}
+			this.#syncMigrationRestrictions();
+		}
+		#updateMigrationStatus(migrationStatus, mailboxId, active, status) {
+			if (status.visibility === 'terminal') {
+				migrationStatus.dataset.mailboxAdminProgress = 'N';
+			}
+			const hasAdminProgress = migrationStatus.dataset.mailboxAdminProgress === 'Y';
+			const canOpenAdminProgress = migrationStatus.dataset.mailboxAdminProgressAllowed === 'Y';
+			const canShowHiddenAdminProgress = migrationStatus.dataset.mailboxAdminProgressEarlyVisible === 'Y';
+			const chip = migrationStatus.querySelector('.ui-chip');
+			if (chip && active) {
+				const messageKey = Object.hasOwn(migrationStatusMessages, status.status) ? migrationStatusMessages[status.status] : 'MAIL_MIGRATION_STATUS';
+				ui_system_chip.Chip.getByNode(chip)?.setText(main_core.Loc.getMessage(messageKey) ?? '');
+				if (canOpenAdminProgress) {
+					MigrationProgressPanelLoader.getInstance(this.#gridId).bindAnchor(chip, mailboxId);
+				} else {
+					MigrationProgressPanelLoader.getInstance(this.#gridId).unbindAnchor(chip);
+				}
+			} else if (chip && status.visibility === 'hidden') {
+				if (hasAdminProgress && canShowHiddenAdminProgress && canOpenAdminProgress) {
+					ui_system_chip.Chip.getByNode(chip)?.setText(migrationStatus.dataset.mailboxAdminProgressText ?? '');
+					MigrationProgressPanelLoader.getInstance(this.#gridId).bindAnchor(chip, mailboxId);
+				} else {
+					migrationStatus.dataset.mailboxAdminProgress = 'N';
+					MigrationProgressPanelLoader.getInstance(this.#gridId).unbindAnchor(chip);
+				}
+			}
+			const hasOpenProgress = migrationStatus.querySelector('[aria-expanded="true"]') !== null;
+			return active || hasAdminProgress && canShowHiddenAdminProgress || hasOpenProgress;
+		}
+		#setupActionPanel(panel) {
+			if (this.#actionPanel === panel) {
+				return;
+			}
+			this.#panelObserver?.disconnect();
+			this.#actionPanel = panel;
+
+			// On single-row selection ActionPanel rebuilds from that row's actions,
+			// which are UPPERCASE (not understood by ActionPanel.Item) and carry no
+			// mass actions; this grid must always show the group (mass) actions.
+			panel.buildPanelByItem = () => panel.buildPanelByGroup();
+
+			// A click outside the panel and grid must not reset the selection,
+			// same as the message list panel.
+			panel.handleOuterClick = () => {};
+			const container = panel.getPanelContainer();
+			container.dataset.testid = 'mail-mailbox-grid-bulk-panel';
+			this.#panelObserver = new MutationObserver(() => {
+				this.#applyPanelTestIds();
+				this.#syncMigrationRestrictions();
+			});
+			this.#panelObserver.observe(container, {
+				childList: true,
+				subtree: true
+			});
+			this.#applyPanelTestIds();
+			this.#syncMigrationRestrictions();
+		}
+		#syncMigrationRestrictions() {
+			const item = this.#actionPanel?.getItemById?.('disconnectMailbox');
+			if (!item) {
+				return;
+			}
+			if (this.#hasSelectedActiveMigration()) {
+				if (!this.#migrationDisconnectState.has(item)) {
+					this.#migrationDisconnectState.set(item, {
+						disabled: item.isDisabled(),
+						title: item.layout?.container?.getAttribute('title') ?? null
+					});
+				}
+				item.disable();
+				item.layout?.container?.setAttribute('title', main_core.Loc.getMessage('MAIL_MIGRATION_ACTION_UNAVAILABLE') ?? '');
+				return;
+			}
+			const previousState = this.#migrationDisconnectState.get(item);
+			if (previousState) {
+				if (previousState.disabled) {
+					item.disable();
+				} else {
+					item.enable();
+				}
+				this.#migrationDisconnectState.delete(item);
+				if (previousState.title === null) {
+					item.layout?.container?.removeAttribute('title');
+				} else {
+					item.layout?.container?.setAttribute('title', previousState.title);
+				}
+			}
+		}
+		#hasSelectedActiveMigration() {
+			const grid = this.getGrid();
+			const selectedIds = grid?.getRows().getSelectedIds() ?? [];
+			return selectedIds.some(id => this.#isMailboxMigrationActive(id));
+		}
+		#isMailboxMigrationActive(mailboxId) {
+			const row = this.getGrid()?.getRows().getById(mailboxId);
+			return row?.getNode?.()?.dataset?.mailboxMigrationActive === 'Y';
+		}
+		#applyPanelTestIds() {
+			if (!this.#actionPanel) {
+				return;
+			}
+			const items = this.#actionPanel.getPanelContainer().querySelectorAll('[data-role="action-panel-item"]');
+			items.forEach(item => {
+				if (item.id) {
+					item.dataset.testid = `mail-mailbox-grid-bulk-action-${item.id}`;
+				}
+			});
 		}
 		static getInstance(gridId) {
 			if (!this.instances[gridId]) {
@@ -414,13 +1278,44 @@ this.BX.Mail = this.BX.Mail || {};
 			}
 			return this.instances[gridId];
 		}
+		static executePanelAction(params) {
+			const {
+				actionId,
+				gridId
+			} = params;
+			const manager = GridManager.getInstance(gridId);
+			const grid = manager.getGrid();
+			if (!grid) {
+				return;
+			}
+			const selectedIds = grid.getRows().getSelectedIds();
+			if (!selectedIds || selectedIds.length === 0) {
+				return;
+			}
+			const mailboxIds = selectedIds.map(Number);
+			if (isMigrationRestrictedAction(actionId) && mailboxIds.some(mailboxId => manager.#isMailboxMigrationActive(mailboxId))) {
+				return;
+			}
+			const action = ActionFactory.create(actionId, {
+				grid
+			});
+			if (action) {
+				action.setActionParams({
+					mailboxIds
+				});
+				action.execute();
+			}
+		}
 		getGrid() {
-			return this.#grid;
+			return BX.Main.gridManager.getById(this.#gridId)?.instance;
 		}
 		runAction(config) {
 			const actionId = config.actionId;
+			if (actionId === 'syncAction' && this.#isMailboxMigrationActive(config.params.mailboxId)) {
+				return;
+			}
 			const options = config.options;
-			options.grid = this.#grid;
+			options.grid = this.getGrid();
 			const action = ActionFactory.create(actionId, options);
 			if (action) {
 				const params = config.params;
@@ -435,19 +1330,59 @@ this.BX.Mail = this.BX.Mail || {};
 			const lastSyncContainer = main_core.Tag.render`
 			<div class="mailbox-grid_last-sync-container mailbox-grid_single-line_field"></div>
 		`;
+			const migrationStatusContainer = main_core.Tag.render`
+			<div class="mailbox-grid_last-sync-status-container" data-role="mailbox-grid-migration-status"></div>
+		`;
+			const regularStatusContainer = main_core.Tag.render`
+			<div class="mailbox-grid_last-sync-status-container" data-role="mailbox-grid-regular-sync-status"></div>
+		`;
+			const hasAdminProgress = params.migrationAdminProgressAvailable === true;
+			main_core.Dom.attr(migrationStatusContainer, 'data-mailbox-admin-progress', hasAdminProgress ? 'Y' : 'N');
+			main_core.Dom.attr(migrationStatusContainer, 'data-mailbox-admin-progress-allowed', params.migrationAdminProgressAllowed === true ? 'Y' : 'N');
+			main_core.Dom.attr(migrationStatusContainer, 'data-mailbox-admin-progress-early-visible', params.migrationAdminProgressEarlyVisible === true ? 'Y' : 'N');
+			const migrationStatus = this.#getMigrationStatus(params);
+			if (hasAdminProgress) {
+				main_core.Dom.attr(migrationStatusContainer, 'data-mailbox-admin-progress-text', migrationStatus.textContent ?? '');
+			}
+			main_core.Dom.append(migrationStatus, migrationStatusContainer);
 			if (params.hasError) {
-				main_core.Dom.append(this.#getErrorMessage(), lastSyncContainer);
+				main_core.Dom.append(this.#getErrorMessage(), regularStatusContainer);
 			} else {
 				if (params.lastSync) {
-					main_core.Dom.append(this.#getLastSyncContainer(params.lastSync), lastSyncContainer);
+					main_core.Dom.append(this.#getLastSyncContainer(params.lastSync), regularStatusContainer);
 				} else {
-					main_core.Dom.append(this.#getLastSyncRightNowContainer(), lastSyncContainer);
+					main_core.Dom.append(this.#getLastSyncRightNowContainer(), regularStatusContainer);
 				}
 				if (params.mailboxId && params.canEdit) {
-					main_core.Dom.append(this.#getLastSyncButton(params.mailboxId), lastSyncContainer);
+					main_core.Dom.append(this.#getLastSyncButton(params.mailboxId), regularStatusContainer);
 				}
 			}
+			migrationStatusContainer.hidden = params.migrationActive !== true && !hasAdminProgress;
+			regularStatusContainer.hidden = params.migrationActive === true || hasAdminProgress;
+			main_core.Dom.append(migrationStatusContainer, lastSyncContainer);
+			main_core.Dom.append(regularStatusContainer, lastSyncContainer);
 			this.appendToFieldNode(lastSyncContainer);
+		}
+		#getMigrationStatus(params) {
+			const adminStatusKeys = {
+				waiting: 'MAIL_MIGRATION_PROGRESS_STATUS_WAITING',
+				manual_waiting: 'MAIL_MIGRATION_PROGRESS_STATUS_MANUAL_WAITING',
+				blocked: 'MAIL_MIGRATION_PROGRESS_STATUS_BLOCKED',
+				cancelling: 'MAIL_MIGRATION_PROGRESS_STATUS_CANCELLING',
+				switching: 'MAIL_MIGRATION_PROGRESS_STATUS_SWITCHING'
+			};
+			const status = params.migrationAdminProgressAvailable === true ? params.migrationAdminStatus : params.migrationStatus;
+			const key = (params.migrationAdminProgressAvailable === true || params.migrationActive === true) && Object.hasOwn(adminStatusKeys, status) ? adminStatusKeys[status] : 'MAIL_MIGRATION_STATUS';
+			const chip = new ui_system_chip.Chip({
+				size: ui_system_chip.ChipSize.Sm,
+				rounded: true,
+				text: main_core.Text.encode(main_core.Loc.getMessage(key) ?? ''),
+				design: ui_system_chip.ChipDesign.OutlineWarning
+			}).render();
+			if (params.migrationAdminProgressAllowed === true && (params.migrationAdminProgressAvailable === true || params.migrationActive === true) && params.mailboxId && this.getGridId()) {
+				MigrationProgressPanelLoader.getInstance(this.getGridId()).bindAnchor(chip, Number(params.mailboxId));
+			}
+			return chip;
 		}
 		#getLastSyncContainer(lastSync) {
 			let formattedTime = lastSync;
@@ -466,7 +1401,7 @@ this.BX.Mail = this.BX.Mail || {};
 		}
 		#getLastSyncButton(mailboxId) {
 			const button = main_core.Tag.render`
-			<div class="mailbox-grid_last-sync-button ui-icon-set --o-refresh" data-test-id="mailbox-grid_refresh-button"></div>
+				<div class="mailbox-grid_last-sync-button ui-icon-set --o-refresh" data-testid="mailbox-grid_refresh-button"></div>
 		`;
 			main_core.Event.bind(button, 'click', () => {
 				GridManager.getInstance(this.getGrid().containerId).runAction({
@@ -1032,5 +1967,5 @@ this.BX.Mail = this.BX.Mail || {};
 	exports.MonthlySentCountField = MonthlySentCountField;
 	exports.SenderNameField = SenderNameField;
 
-})(this.BX.Mail.MailboxList = this.BX.Mail.MailboxList || {}, BX, BX.UI, BX.UI, BX.Main, BX, BX.UI.System.Chip, BX.Main, BX, BX, BX.UI.Analytics, BX.UI);
+})(this.BX.Mail.MailboxList = this.BX.Mail.MailboxList || {}, BX, BX.UI, BX.UI, BX.Main, BX.Mail, BX.UI.System.Chip, BX.UI.Notification, BX.UI.Dialogs, BX.Main, BX, BX, BX.UI.Analytics, BX.UI);
 //# sourceMappingURL=grid.bundle.js.map

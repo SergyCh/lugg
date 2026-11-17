@@ -74,17 +74,16 @@ class CSearchSuggest
 				if ($arQueryStat['DAYS'] <= 0)
 				{
 					$rate = $arQueryStat['RATE'];
-					$bUpdate = $bUpdate || false;
 				}
 				elseif ($arQueryStat['DAYS'] >= $suggest_save_days)
 				{
 					$rate = 1.0;
-					$bUpdate = $bUpdate || true;
+					$bUpdate = true;
 				}
 				else
 				{
 					$rate = doubleval($arQueryStat['RATE']) + ($suggest_save_days - $arQueryStat['DAYS']) / $suggest_save_days;
-					$bUpdate = $bUpdate || true;
+					$bUpdate = true;
 				}
 
 				if ($bUpdate)

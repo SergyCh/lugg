@@ -34,9 +34,16 @@ export function createTemplatePreparationController(
 ): TemplatePreparationController
 {
 	let sequence = 0;
+	let isPending = false;
 	let lastReference: TemplateReference | null = null;
 
 	const select = (reference: TemplateReference): void => {
+		if (isPending)
+		{
+			return;
+		}
+
+		isPending = true;
 		lastReference = reference;
 		const requestSequence = ++sequence;
 		params.onPendingChange(true);
@@ -80,6 +87,7 @@ export function createTemplatePreparationController(
 		).finally((): void => {
 			if (sequence === requestSequence)
 			{
+				isPending = false;
 				params.onPendingChange(false);
 			}
 		});

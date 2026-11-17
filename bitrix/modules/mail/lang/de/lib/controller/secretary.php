@@ -1,6 +1,9 @@
 <?php
 $MESS["MAIL_SECRETARY_ACCESS_DENIED"] = "Diese Aktion ist nur für Mailboxbesitzer verfügbar";
 $MESS["MAIL_SECRETARY_ACCESS_DENIED_CALENDAR"] = "Diese Aktion ist nur für Ersteller des Termins verfügbar";
+$MESS["MAIL_SECRETARY_BIND_FEED_POST_NO_ACCESS"] = "Zugriff auf die E-Mail-Nachricht wurde verweigert.";
+$MESS["MAIL_SECRETARY_BIND_FEED_POST_NO_EDIT_RIGHTS"] = "Sie haben nicht genügend Rechte, um die Nachricht im Feed zu bearbeiten.";
+$MESS["MAIL_SECRETARY_BIND_FEED_POST_UPDATE_FAILED"] = "Die E-Mail-Nachricht konnte zur Nachricht im Feed nicht hinzugefügt werden.";
 $MESS["MAIL_SECRETARY_CALENDAR_EVENT_DESC"] = "
 Absender: [url=#LINK_FROM#]#FROM#[/url]
 

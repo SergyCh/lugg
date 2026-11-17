@@ -1,13 +1,35 @@
-import { Dom } from 'main.core';
-import { type ComponentOptions, type PropType } from 'ui.vue3';
+import { Dom, Runtime, Type } from 'main.core';
+import { markRaw, type Component, type ComponentOptions, type PropType } from 'ui.vue3';
+
+import {
+	type SenderAvatarEditorLabels,
+	type SenderAvatarEditorProps,
+	type SenderAvatarEditorSelection,
+} from 'mail.client.message-view.sender-avatar-editor';
 
 import { type ThreadState } from '../../feature/thread/thread';
 import { type ActionMenuIntent, type ActionsState } from '../../feature/actions/actions';
+import { senderAvatarApi, SenderAvatarApiError } from '../../feature/sender-avatar/api';
 import {
 	type ExternalHostStatus,
 	type MailAddressViewModel,
 	type MessageViewState,
+	type SenderAvatarData,
+	type SenderAvatarSaveSnapshot,
 } from '../../model/types';
+import {
+	acceptSenderAvatarRead,
+	acceptSenderAvatarSave,
+	beginSenderAvatarRead,
+	beginSenderAvatarSave,
+	deleteSenderAvatar,
+	openSenderAvatarEditor,
+	rejectSenderAvatarRead,
+	rejectSenderAvatarSave,
+	requireSenderAvatarRefresh,
+	resetSenderAvatarIntent,
+	setSenderAvatarSelection,
+} from '../../model/state';
 import {
 	ActionBarComponent,
 	type ActionBarActionIntent,
@@ -21,6 +43,7 @@ import {
 	type AttachmentsRefreshIntent,
 	type AttachmentsState,
 } from '../attachments/attachments';
+import { SendErrorComponent } from '../send-error/send-error';
 import {
 	ThreadComponent,
 	type ThreadComponentLabels,
@@ -28,6 +51,19 @@ import {
 	type ThreadRetryItemIntent,
 	type ThreadToggleItemIntent,
 } from '../thread/thread';
+
+type SenderAvatarEditorExports = typeof import('mail.client.message-view.sender-avatar-editor');
+
+type SenderAvatarEditorLoadState = 'idle' | 'loading' | 'ready' | 'failed';
+
+type MessageViewComponentData = {
+	surfaceContextClass: string,
+	expandedRecipientGroups: Record<string, boolean>,
+	failedAvatarUrls: Set<string>,
+	senderAvatarEditor: Component | null,
+	senderAvatarEditorState: SenderAvatarEditorLoadState,
+	disposed: boolean,
+};
 
 type RecipientGroup = {
 	code: string,
@@ -45,7 +81,142 @@ export type MailtoIntent = {
 
 const LegacyHostAttribute = 'data-mail-message-view-host';
 const DarkThemeClass = 'bitrix24-dark-theme';
+const SenderAvatarVersionConflict = 'MAIL_SENDER_AVATAR_VERSION_CONFLICT';
+const SenderAvatarEditorExtension = 'mail.client.message-view.sender-avatar-editor';
 const surfaceContextObservers = new WeakMap<object, MutationObserver>();
+
+function loadSenderAvatarEditor(): Promise<Component>
+{
+	return Runtime.loadExtension(SenderAvatarEditorExtension).then((exports) => {
+		return (exports as unknown as SenderAvatarEditorExports).SenderAvatarEditor;
+	});
+}
+
+function prepareSenderAvatarRetry(state: MessageViewState): void
+{
+	Object.assign(state.senderAvatar, { status: 'editing', failure: null, error: '' });
+}
+
+function applyConfirmedSenderAvatar(state: MessageViewState, data: Readonly<SenderAvatarData>): void
+{
+	Object.assign(state.currentMessage.sender.avatar, {
+		image: data.url,
+		management: {
+			...data,
+			uploader: data.uploader
+				? { ...data.uploader, controllerOptions: { ...data.uploader.controllerOptions } }
+				: null,
+		},
+	});
+}
+
+function getSenderAvatarMessageAccessToken(state: MessageViewState): string | undefined
+{
+	const accessToken = state.currentMessage.sender.avatar.management
+		?.uploader
+		?.controllerOptions
+		.messageAccessToken
+	;
+
+	return Type.isStringFilled(accessToken) ? accessToken : undefined;
+}
+
+function isSenderAvatarVersionConflict(error: unknown): boolean
+{
+	return error instanceof SenderAvatarApiError
+		&& error.errors.some(({ code }) => code === SenderAvatarVersionConflict)
+	;
+}
+
+function getSenderAvatarErrorMessage(state: MessageViewState, error: unknown): string
+{
+	if (error instanceof SenderAvatarApiError)
+	{
+		const errorMessages = state.senderAvatar.confirmed?.errorMessages ?? {};
+		for (const item of error.errors)
+		{
+			const code = String(item.code ?? '');
+			if (code && Type.isStringFilled(errorMessages[code]))
+			{
+				return errorMessages[code];
+			}
+
+			if (Type.isStringFilled(item.message))
+			{
+				return item.message;
+			}
+		}
+	}
+
+	return error instanceof Error ? error.message : '';
+}
+
+function revokeSenderAvatarPreview(state: MessageViewState, nextPreviewUrl = ''): void
+{
+	const previewUrl = state.senderAvatar.selection?.previewUrl ?? '';
+	if (previewUrl !== nextPreviewUrl && previewUrl.startsWith('blob:'))
+	{
+		URL.revokeObjectURL(previewUrl);
+	}
+}
+
+// A selection kept through a refresh points at the revision that was just read, so the same prepared
+// upload can be confirmed again instead of being chosen anew.
+function rearmSenderAvatarSelection(state: MessageViewState): void
+{
+	const selection = state.senderAvatar.selection;
+	if (selection && !state.senderAvatar.intent)
+	{
+		setSenderAvatarSelection(state.senderAvatar, selection);
+	}
+}
+
+async function readCurrentSenderAvatar(
+	state: MessageViewState,
+	messageId: number,
+	requestId: number,
+	message: string,
+): Promise<void>
+{
+	try
+	{
+		const data = await senderAvatarApi.get(
+			messageId,
+			getSenderAvatarMessageAccessToken(state),
+		);
+		if (acceptSenderAvatarRead(state.senderAvatar, requestId, data))
+		{
+			applyConfirmedSenderAvatar(state, data);
+			Object.assign(state.senderAvatar, { status: 'editing' });
+			// Rearming clears the error of the previous attempt, so the conflict message goes last.
+			rearmSenderAvatarSelection(state);
+			Object.assign(state.senderAvatar, { error: message });
+		}
+	}
+	catch (error)
+	{
+		rejectSenderAvatarRead(
+			state.senderAvatar,
+			requestId,
+			getSenderAvatarErrorMessage(state, error),
+			'refresh',
+		);
+	}
+}
+
+async function refreshSenderAvatarAfterConflict(
+	state: MessageViewState,
+	snapshot: SenderAvatarSaveSnapshot,
+	message: string,
+): Promise<void>
+{
+	if (!requireSenderAvatarRefresh(state.senderAvatar, snapshot))
+	{
+		return;
+	}
+
+	await readCurrentSenderAvatar(state, snapshot.messageId, state.senderAvatar.requestId, message);
+}
 
 export function getSurfaceContextClass(): string
 {
@@ -79,6 +250,7 @@ export const MessageViewComponent = {
 	components: {
 		ActionBarComponent,
 		AttachmentsComponent,
+		SendErrorComponent,
 		ThreadComponent,
 	},
 	props: {
@@ -114,6 +286,10 @@ export const MessageViewComponent = {
 			type: Object as PropType<AttachmentsComponentLabels | null>,
 			default: null,
 		},
+		senderAvatarEditorLoader: {
+			type: Function as PropType<() => Promise<Component>>,
+			default: loadSenderAvatarEditor,
+		},
 	},
 	emits: {
 		action: (payload?: ActionBarActionIntent): boolean => Boolean(payload),
@@ -142,11 +318,15 @@ export const MessageViewComponent = {
 			);
 		},
 	},
-	data(): { surfaceContextClass: string, expandedRecipientGroups: Record<string, boolean> }
+	data(): MessageViewComponentData
 	{
 		return {
 			surfaceContextClass: getSurfaceContextClass(),
 			expandedRecipientGroups: {},
+			failedAvatarUrls: new Set(),
+			senderAvatarEditor: null,
+			senderAvatarEditorState: 'idle',
+			disposed: false,
 		};
 	},
 	computed: {
@@ -193,6 +373,44 @@ export const MessageViewComponent = {
 		{
 			return this.shouldShowAddressEmail(this.state.currentMessage.sender);
 		},
+		senderAvatarLabels(): SenderAvatarEditorLabels | null
+		{
+			return (this.state.currentMessage.labels as unknown as {
+				senderAvatar?: SenderAvatarEditorLabels,
+			}).senderAvatar ?? null;
+		},
+		canManageSenderAvatar(): boolean
+		{
+			const management = this.state.currentMessage.sender.avatar.management;
+
+			return this.state.currentMessage.direction === 'incoming'
+				&& !this.state.currentMessage.sender.isCurrentUser
+				&& management?.canManage === true
+				&& management.messageId === this.state.senderAvatar.messageId
+				&& Boolean(management.uploader)
+				&& Boolean(this.senderAvatarLabels)
+			;
+		},
+		senderAvatarEditorProps(): SenderAvatarEditorProps | null
+		{
+			const labels = this.senderAvatarLabels;
+			if (!this.canManageSenderAvatar || !labels)
+			{
+				return null;
+			}
+
+			return {
+				avatar: this.state.senderAvatar,
+				labels,
+				disabled: this.state.senderAvatar.status === 'loading'
+					|| this.state.senderAvatar.status === 'refreshing',
+				beginEditing: this.beginSenderAvatarEditing,
+			};
+		},
+		hasSenderAvatarEditorFailure(): boolean
+		{
+			return this.senderAvatarEditorState === 'failed' && this.senderAvatarEditorProps !== null;
+		},
 		hasAttachmentsHost(): boolean
 		{
 			return this.state.hosts.attachments.enabled;
@@ -202,14 +420,22 @@ export const MessageViewComponent = {
 			return this.state.hosts.compose.enabled && this.state.capabilities.quickReply;
 		},
 	},
+	watch: {
+		canManageSenderAvatar(): void
+		{
+			void this.ensureSenderAvatarEditor();
+		},
+	},
 	mounted(): void
 	{
 		observeSurfaceContext(this, (contextClass) => {
 			this.surfaceContextClass = contextClass;
 		});
+		void this.ensureSenderAvatarEditor();
 	},
 	beforeUnmount(): void
 	{
+		this.disposed = true;
 		disconnectSurfaceContext(this);
 	},
 	methods: {
@@ -238,7 +464,30 @@ export const MessageViewComponent = {
 		},
 		getAvatarImageUrl(address: MailAddressViewModel): string | null
 		{
-			return address.avatar.image ? this.getSafeExternalUrl(address.avatar.image) : null;
+			// The model carries the level the shown image covers, so a removed or broken image leaves
+			// the one below it instead of dropping the whole chain to the initials.
+			for (const candidate of [address.avatar.image, address.avatar.fallbackImage])
+			{
+				const imageUrl = candidate ? this.getSafeExternalUrl(candidate) : null;
+				if (imageUrl && !this.failedAvatarUrls.has(imageUrl))
+				{
+					return imageUrl;
+				}
+			}
+
+			return null;
+		},
+		handleAvatarImageError(address: MailAddressViewModel): void
+		{
+			this.markAvatarImageFailed(this.getAvatarImageUrl(address));
+		},
+		markAvatarImageFailed(url: string | null): void
+		{
+			const imageUrl = url ? this.getSafeExternalUrl(url) : null;
+			if (imageUrl)
+			{
+				this.failedAvatarUrls.add(imageUrl);
+			}
 		},
 		getAvatarStyle(address: MailAddressViewModel): Record<string, string>
 		{
@@ -333,6 +582,126 @@ export const MessageViewComponent = {
 		{
 			this.$emit('attachments-intent', payload);
 		},
+		async ensureSenderAvatarEditor(): Promise<void>
+		{
+			if (!this.canManageSenderAvatar || this.senderAvatarEditorState !== 'idle')
+			{
+				return;
+			}
+
+			this.senderAvatarEditorState = 'loading';
+			const component = await this.senderAvatarEditorLoader().catch((): null => null);
+			if (this.disposed)
+			{
+				return;
+			}
+
+			if (!component)
+			{
+				this.senderAvatarEditorState = 'failed';
+
+				return;
+			}
+
+			this.senderAvatarEditor = markRaw(component);
+			this.senderAvatarEditorState = 'ready';
+		},
+		beginSenderAvatarEditing(): boolean
+		{
+			return openSenderAvatarEditor(this.state.senderAvatar);
+		},
+		handleSenderAvatarSelect(selection: SenderAvatarEditorSelection): void
+		{
+			const previousPreviewUrl = this.state.senderAvatar.selection?.previewUrl ?? '';
+			if (setSenderAvatarSelection(this.state.senderAvatar, selection)
+				&& previousPreviewUrl !== selection.previewUrl
+				&& previousPreviewUrl.startsWith('blob:'))
+			{
+				URL.revokeObjectURL(previousPreviewUrl);
+			}
+		},
+		handleSenderAvatarDelete(): void
+		{
+			const previewUrl = this.state.senderAvatar.selection?.previewUrl ?? '';
+			if (deleteSenderAvatar(this.state.senderAvatar) && previewUrl.startsWith('blob:'))
+			{
+				URL.revokeObjectURL(previewUrl);
+			}
+		},
+		handleSenderAvatarCancel(): void
+		{
+			revokeSenderAvatarPreview(this.state);
+			resetSenderAvatarIntent(this.state.senderAvatar);
+		},
+		async handleSenderAvatarConfirm(): Promise<void>
+		{
+			const snapshot = beginSenderAvatarSave(this.state.senderAvatar);
+			if (!snapshot)
+			{
+				return;
+			}
+
+			try
+			{
+				const data = await senderAvatarApi.save(
+					snapshot.messageId,
+					snapshot.change,
+					getSenderAvatarMessageAccessToken(this.state),
+				);
+				const previewUrl = this.state.senderAvatar.selection?.previewUrl ?? '';
+				if (acceptSenderAvatarSave(this.state.senderAvatar, snapshot, data))
+				{
+					if (previewUrl.startsWith('blob:'))
+					{
+						URL.revokeObjectURL(previewUrl);
+					}
+					applyConfirmedSenderAvatar(this.state, data);
+				}
+			}
+			catch (error)
+			{
+				if (isSenderAvatarVersionConflict(error))
+				{
+					await refreshSenderAvatarAfterConflict(
+						this.state,
+						snapshot,
+						getSenderAvatarErrorMessage(this.state, error),
+					);
+
+					return;
+				}
+
+				const message = getSenderAvatarErrorMessage(this.state, error)
+					|| this.senderAvatarLabels?.uploaderError
+					|| ''
+				;
+				rejectSenderAvatarSave(this.state.senderAvatar, snapshot, message);
+			}
+		},
+		async handleSenderAvatarRetry(): Promise<void>
+		{
+			if (this.state.senderAvatar.status !== 'failed')
+			{
+				return;
+			}
+
+			if (this.state.senderAvatar.failure === 'refresh')
+			{
+				const messageId = this.state.senderAvatar.messageId;
+				const requestId = beginSenderAvatarRead(this.state.senderAvatar, true);
+				await readCurrentSenderAvatar(this.state, messageId, requestId, '');
+
+				return;
+			}
+
+			if (this.state.senderAvatar.failure !== 'save')
+			{
+				return;
+			}
+
+			prepareSenderAvatarRetry(this.state);
+			await this.handleSenderAvatarConfirm();
+		},
 	},
 	template: `
 		<div
@@ -377,11 +746,11 @@ export const MessageViewComponent = {
 				>
 					<div
 						v-if="state.currentMessage.sendError"
-						class="ui-alert ui-alert-warning mail-message-view-send-error"
+						class="mail-message-view-send-error"
 						role="alert"
 						data-testid="mail-message-view-send-error"
 					>
-						<span class="ui-alert-message">{{ state.currentMessage.sendError }}</span>
+						<SendErrorComponent :text="state.currentMessage.sendError" />
 					</div>
 					<ThreadComponent
 						v-if="hasThread"
@@ -398,9 +767,38 @@ export const MessageViewComponent = {
 					>
 						<div class="mail-msg-view-border-bottom">
 							<div class="mail-msg-view-header mail-message-view-current-card">
+								<component
+									:is="senderAvatarEditor"
+									v-if="senderAvatarEditor && senderAvatarEditorProps"
+									v-bind="senderAvatarEditorProps"
+									@select="handleSenderAvatarSelect"
+									@confirm="handleSenderAvatarConfirm"
+									@delete="handleSenderAvatarDelete"
+									@cancel="handleSenderAvatarCancel"
+									@retry="handleSenderAvatarRetry"
+									@image-error="markAvatarImageFailed"
+								>
+									<span
+										class="mail-msg-view-header-userpic mail-message-view-avatar"
+										:style="getAvatarStyle(state.currentMessage.sender)"
+										data-testid="mail-message-view-sender-avatar"
+										aria-hidden="true"
+									>
+										<img
+											v-if="getAvatarImageUrl(state.currentMessage.sender)"
+											class="mail-message-view-avatar-image"
+											:src="getAvatarImageUrl(state.currentMessage.sender)"
+											alt=""
+											@error="handleAvatarImageError(state.currentMessage.sender)"
+										>
+										<template v-else>{{ getAvatarText(state.currentMessage.sender) }}</template>
+									</span>
+								</component>
 								<span
+									v-else
 									class="mail-msg-view-header-userpic mail-message-view-avatar"
 									:style="getAvatarStyle(state.currentMessage.sender)"
+									data-testid="mail-message-view-sender-avatar"
 									aria-hidden="true"
 								>
 									<img
@@ -408,6 +806,7 @@ export const MessageViewComponent = {
 										class="mail-message-view-avatar-image"
 										:src="getAvatarImageUrl(state.currentMessage.sender)"
 										alt=""
+										@error="handleAvatarImageError(state.currentMessage.sender)"
 									>
 									<template v-else>{{ getAvatarText(state.currentMessage.sender) }}</template>
 								</span>
@@ -467,6 +866,7 @@ export const MessageViewComponent = {
 														class="mail-message-view-avatar-image"
 														:src="getAvatarImageUrl(recipient)"
 														alt=""
+														@error="handleAvatarImageError(recipient)"
 													>
 													<template v-else>{{ getAvatarText(recipient) }}</template>
 												</span>
@@ -512,6 +912,7 @@ export const MessageViewComponent = {
 															class="mail-message-view-avatar-image"
 															:src="getAvatarImageUrl(recipient)"
 															alt=""
+															@error="handleAvatarImageError(recipient)"
 														>
 														<template v-else>{{ getAvatarText(recipient) }}</template>
 													</span>
@@ -536,6 +937,14 @@ export const MessageViewComponent = {
 										v-bind="getHostAttribute(state.hosts.labels.id)"
 									></div>
 								</span>
+							</div>
+							<div
+								v-if="hasSenderAvatarEditorFailure"
+								class="ui-alert ui-alert-warning mail-message-view-sender-avatar-error"
+								role="alert"
+								data-testid="mail-sender-avatar-error"
+							>
+								<span class="ui-alert-message">{{ senderAvatarLabels.uploaderError }}</span>
 							</div>
 							<ActionBarComponent
 								v-if="state.hosts.actions.enabled && actionsState && actionLabels"
