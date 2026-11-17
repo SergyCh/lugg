@@ -87,6 +87,41 @@ jn.define('timeman/statemanager/redux/slices/worktime/selector', (require, expor
 		),
 	);
 
+	const selectWorkdayState = (() => {
+		const { WorkdayState } = require('timeman/const');
+
+		return createDraftSafeSelector(
+			selectIsExpired,
+			selectIsOpened,
+			selectIsPaused,
+			selectIsClosed,
+			selectActions,
+			(isExpired, isOpened, isPaused, isClosed, actions) => {
+				if (isExpired)
+				{
+					return WorkdayState.EXPIRED;
+				}
+
+				if (isOpened)
+				{
+					return WorkdayState.OPENED;
+				}
+
+				if (isPaused)
+				{
+					return actions.canContinue ? WorkdayState.PAUSED : WorkdayState.EXPIRED;
+				}
+
+				if (isClosed)
+				{
+					return (actions.canStart && !actions.canReopen) ? WorkdayState.NOT_STARTED : WorkdayState.CLOSED;
+				}
+
+				return WorkdayState.NOT_STARTED;
+			},
+		);
+	})();
+
 	module.exports = {
 		selectRecord,
 		selectRecordId,
@@ -103,5 +138,6 @@ jn.define('timeman/statemanager/redux/slices/worktime/selector', (require, expor
 		selectDuration,
 		selectBreakLength,
 		selectIsExpired,
+		selectWorkdayState,
 	};
 });

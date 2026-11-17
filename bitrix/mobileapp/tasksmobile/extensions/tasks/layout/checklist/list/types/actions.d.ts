@@ -1,9 +1,9 @@
 import { LayoutWidget } from '../../../../../../../../../../mobile/dev/janative/api';
-import { ChecklistMemberType } from '../../../../checklist/types';
+import { CheckListFlatTreeItem, ChecklistMemberType } from '../../../../checklist/types/common';
 import { ChecklistChangeAttachmentsParams } from './list';
 
 export type ItemMembersProps = {
-	item: ChecklistItemView,
+	item: CheckListFlatTreeItem,
 	testId: string,
 	onClick: (itemId: number | string, memberType: ChecklistMemberType) => void,
 };
@@ -13,7 +13,7 @@ export type ItemAttachmentsDiskConfig = {
 };
 
 export type ItemAttachmentsProps = {
-	item: ChecklistItemView,
+	item: CheckListFlatTreeItem,
 	testId?: string,
 	parentWidget?: LayoutWidget,
 	diskConfig?: ItemAttachmentsDiskConfig,

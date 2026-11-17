@@ -58,3 +58,5 @@ $MESS["LANDING_TPL_TITLE_STORE"] = "Дүкендер";
 $MESS["LANDING_TPL_TTL_DELETE"] = "Түпкілікті жойылғанға дейін";
 $MESS["LANDING_TPL_TTL_DELETE_D"] = "к.";
 $MESS["LANDING_TPL_UNPUBLIC"] = "Жарияланбаған";
+// Temporary translation (BRIEF-landing-a11y-site-pages-list-2026-07-24); translators may replace
+$MESS["LANDING_TPL_ACTIONS_ARIA_SITE"] = "«#TITLE#» сайтымен әрекеттер";

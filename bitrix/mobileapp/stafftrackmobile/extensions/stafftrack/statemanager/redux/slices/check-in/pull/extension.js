@@ -4,7 +4,7 @@
 jn.define('stafftrack/statemanager/redux/slices/check-in/pull', (require, exports, module) => {
 	const store = require('statemanager/redux/store');
 	const { dispatch } = store;
-	const { PullCommand } = require('stafftrack/check-in-v3/enums');
+	const { PullCommand } = require('stafftrack/check-in-v2/enums');
 	const { usersUpserted } = require('statemanager/redux/slices/users');
 	const { batchActions } = require('statemanager/redux/batched-actions');
 	const { DateHelper } = require('stafftrack/date-helper');
@@ -45,46 +45,6 @@ jn.define('stafftrack/statemanager/redux/slices/check-in/pull', (require, export
 				userId: checkIn.userId,
 				date: DateHelper.getCheckInLocalDate(checkIn),
 			}));
-
-			dispatch(batchActions(actions));
-		},
-		[PullCommand.CHECK_IN_BATCH_ADD.getValue()]: (params) => {
-			const checkIns = params?.checkIns;
-			if (!Array.isArray(checkIns) || checkIns.length === 0)
-			{
-				return;
-			}
-
-			const {
-				upsertCheckIn,
-				incrementStatByUser,
-			} = require('stafftrack/statemanager/redux/slices/check-in');
-			const checkInActions = [];
-
-			for (const checkIn of checkIns)
-			{
-				if (!checkIn || Number(checkIn.userId) === Number(env.userId))
-				{
-					continue;
-				}
-
-				checkInActions.push(upsertCheckIn(checkIn), incrementStatByUser({
-					userId: checkIn.userId,
-					date: DateHelper.getCheckInLocalDate(checkIn),
-				}));
-			}
-
-			if (checkInActions.length === 0)
-			{
-				return;
-			}
-
-			const actions = [];
-			if (params?.user?.id)
-			{
-				actions.push(usersUpserted([mapPushUserToSliceShape(params.user)]));
-			}
-			actions.push(...checkInActions);
 
 			dispatch(batchActions(actions));
 		},

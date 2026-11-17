@@ -1,29 +1,28 @@
 import { LayoutWidget } from '../../../../../../../../../../mobile/dev/janative/api';
-import { ChecklistConditions, ChecklistDiskConfig } from '../../../../checklist/types';
+import { CheckListFlatTreeItem, ChecklistConditions, ChecklistDiskConfig } from '../../../../checklist/types/common';
 import { ChecklistOnBlurParams, ChecklistChangeAttachmentsParams } from './list';
 
 export type ChecklistItemSelectedOptions = ChecklistConditions;
 
 export type BaseChecklistItemProps = {
-	item: ChecklistItemView,
+	item: CheckListFlatTreeItem,
 	isFocused?: boolean,
 	parentWidget?: LayoutWidget,
 	showToastNoRights?: () => void,
 	onChange?: (shouldSave: boolean) => void,
 	onBlur?: (params: ChecklistOnBlurParams) => void,
-	onSubmit?: (item: ChecklistItemView) => void,
-	onFocus?: (item: ChecklistItemView) => void,
+	onSubmit?: (item: CheckListFlatTreeItem) => void,
+	onFocus?: (item: CheckListFlatTreeItem) => void,
 	onRemove?: (params: ChecklistOnBlurParams) => void,
-	onSelectionStylesChange?: (styles: string[]) => void,
 };
 
 export type MainChecklistItemProps = BaseChecklistItemProps & {
 	diskConfig?: ChecklistDiskConfig,
 	selectedOptions?: ChecklistItemSelectedOptions,
-	onToggleComplete?: (item: ChecklistItemView) => void,
+	onToggleComplete?: (item: CheckListFlatTreeItem) => void,
 	onChangeAttachments?: (params: ChecklistChangeAttachmentsParams) => void,
-	updateMenu?: (item: ChecklistItemView) => void,
-	updateRowByKey?: (item: ChecklistItemView, shouldRender?: boolean) => Object,
+	updateMenu?: (item: CheckListFlatTreeItem) => void,
+	updateRowByKey?: (item: CheckListFlatTreeItem, shouldRender?: boolean) => Object,
 	openUserSelectionManager?: (itemId: number | string, memberType: string) => void,
 	openTariffRestrictionWidget?: (memberType: string) => void,
 };

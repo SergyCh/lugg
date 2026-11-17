@@ -73,7 +73,6 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 						dialogId: options?.dialogId,
 						dialogName: options?.dialogName,
 						onCheckInAdded: options?.onCheckInAdded,
-						shouldShowSuccessToast: options?.shouldShowSuccessToast,
 					});
 				},
 			})
@@ -103,12 +102,12 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 				isUnavailable: false,
 				snapshotUrl: null,
 				address: null,
+				description: '',
 				files: [],
 				dialogId: null,
 				dialogName: null,
 			};
 
-			this.latestDescription = '';
 			this.latitude = null;
 			this.longitude = null;
 			this.locationExternalId = null;
@@ -117,7 +116,6 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 			this.isWorkDayExpired = false;
 			this.isWorkDayOpened = false;
 			this.isNotWorkingDay = false;
-			this.isFirstManualCheckIn = false;
 			this.confirmStartWorkDayResult = null;
 
 			this.currentBaseHeight = BACKDROP_BASE_HEIGHT;
@@ -261,7 +259,6 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 				users,
 				dialogName,
 				dialogId,
-				isFirstManualCheckIn,
 			} = result;
 
 			this.latitude = latitude;
@@ -272,7 +269,6 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 			this.isWorkDayExpired = computeIsExpiredFromRecord(workDaySettings?.record);
 			this.isWorkDayOpened = computeIsOpenedFromRecord(workDaySettings?.record);
 			this.isNotWorkingDay = workDaySettings?.isNotWorkingDay ?? false;
-			this.isFirstManualCheckIn = isFirstManualCheckIn ?? false;
 
 			if (Type.isArrayFilled(users))
 			{
@@ -370,8 +366,7 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 
 		#showConfirmOnFormClosing()
 		{
-			const { files } = this.state;
-			const description = this.latestDescription;
+			const { description, files } = this.state;
 
 			const hasDescription = Boolean(description && String(description).trim().length > 0);
 			const hasFiles = Type.isArrayFilled(files);
@@ -469,20 +464,15 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 
 		get #hasInputError()
 		{
-			return this.latestDescription.length > MAX_DESCRIPTION_LENGTH;
+			return this.state.description.length >= MAX_DESCRIPTION_LENGTH;
 		}
 
 		get #remainderCharacters()
 		{
-			return MAX_DESCRIPTION_LENGTH - this.latestDescription.length;
+			return MAX_DESCRIPTION_LENGTH - this.state.description.length;
 		}
 
-		#refreshDescription = debounce(() => this.setState({}), 300);
-
-		#onChangeDescription = (description) => {
-			this.latestDescription = description;
-			this.#refreshDescription();
-		};
+		#onChangeDescription = debounce((description) => this.setState({ description }), 300);
 
 		get #canUploadFiles()
 		{
@@ -572,7 +562,7 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 		}
 
 		#sendCheckIn = async () => {
-			if (this.#hasUploadingFiles() || this.#hasInputError)
+			if (this.#hasUploadingFiles())
 			{
 				return;
 			}
@@ -602,8 +592,7 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 
 			this.setState({ isSubmitting: true });
 
-			const { snapshotUrl, address, dialogId, files } = this.state;
-			const description = this.latestDescription;
+			const { description, snapshotUrl, address, dialogId, files } = this.state;
 			const { uploadedFiles, fileIds } = this.#prepareFilesForSubmit();
 
 			const result = await dispatch(createCheckIn({
@@ -643,16 +632,8 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 			}
 
 			const finalCoords = { latitude: this.latitude, longitude: this.longitude };
-			const isFirstToday = this.isFirstManualCheckIn === true;
-			const { shouldShowSuccessToast = true } = this.props;
 			this.#layoutWidget.close(() => {
-				if (shouldShowSuccessToast)
-				{
-					const message = isFirstToday
-						? Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_SUCCESS_TOAST')
-						: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_SENT_TOAST');
-					showToast({ message });
-				}
+				showToast({ message: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_SUCCESS_TOAST') });
 				this.props.onCheckInAdded?.(finalCoords);
 			});
 		};
@@ -711,7 +692,6 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 		title: null,
 		onCheckInSent: null,
 		onCheckInAdded: null,
-		shouldShowSuccessToast: true,
 	};
 
 	CheckInForm.propTypes = {
@@ -722,7 +702,6 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 		title: PropTypes.string,
 		onCheckInSent: PropTypes.func,
 		onCheckInAdded: PropTypes.func,
-		shouldShowSuccessToast: PropTypes.bool,
 	};
 
 	module.exports = { CheckInForm };

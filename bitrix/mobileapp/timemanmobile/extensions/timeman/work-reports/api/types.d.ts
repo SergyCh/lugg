@@ -1,4 +1,4 @@
-import { ReportTypeEnum } from '../enum/src/report-type';
+import type { ReportTypeEnum } from '../enum/src/report-type';
 
 type DateFilter = {
 	from?: string | Date;
@@ -8,11 +8,13 @@ type DateFilter = {
 type GetDailyReportOptions = {
 	dateFilter?: DateFilter | null;
 	userId?: number;
+	recordId?: number | null;
 };
 
 type GetUserReportsOptions = {
 	userId?: number;
 	dateFilter?: DateFilter;
+	recordId?: number | null;
 };
 
 type SaveDailyReportOptions = {
@@ -20,52 +22,88 @@ type SaveDailyReportOptions = {
 	reportText: string;
 };
 
-type DailyReport = {
+type RecordReportTypeValue = 'REPORT' | 'AI_REPORT' | 'ROBOT_REPORT';
+
+type RecordReportPresentationFlags = {
+	hasGpt: boolean;
+	hasAutoReport: boolean;
+};
+
+type ReportSettings = {
+	isReportsSettingTurnedOn: boolean;
+	isReportGenerationAvailable: boolean;
+	hasAiReportAccess: boolean;
+};
+
+type RawReportPayload = {
+	reportExtended?: string;
+	reportPlain?: string;
+	report?: string;
+	reportType?: string | number;
+	type?: RecordReportTypeValue | string;
+	[key: string]: any;
+};
+
+type NormalizedReport = RecordReportPresentationFlags & {
+	report: string;
+	gptReport?: string;
+	reportType?: ReportTypeEnum;
+	type?: RecordReportTypeValue | string;
+	[key: string]: any;
+};
+
+type DailyReport = RecordReportPresentationFlags & {
 	id: number;
 	recordId: number;
 	report: string;
 	gptReport: string;
-	hasGpt: boolean;
 	timestamp: number;
-	type: string;
+	type: RecordReportTypeValue | string;
 	userId: number;
 	dateReport: Date;
+	settings: ReportSettings;
 };
 
 type ReportUser = {
 	id: number;
-	name: string;
-	photo: string;
+	name?: string | null;
+	photo?: string | null;
 };
 
-type FullReportToSend = {
+type FullReportToSend = RecordReportPresentationFlags & {
 	id: number;
 	userId: number;
-	active: boolean;
-	approve: string | null;
+	active?: boolean | null;
+	approve?: string | null;
 	reportType?: ReportTypeEnum;
-	dateFrom: number;
-	dateTo: number;
-	reportDate: number;
-	report: string;
-	gptReport: string;
-	hasGpt: boolean;
-	plans: string;
-	mark: string | null;
-	isReadyForSubmit: boolean;
-	files: object | null;
-	events: object[];
-	tasks: object[];
-	fromUser: ReportUser;
-	toUsers: ReportUser[];
+	type?: RecordReportTypeValue | string;
+	settings: ReportSettings;
+	dateFrom?: number | null;
+	dateTo?: number | null;
+	reportDate?: number | null;
+	report?: string;
+	gptReport?: string;
+	plans?: string | null;
+	mark?: string | null;
+	isReadyForSubmit?: boolean | null;
+	files?: object | null;
+	events?: object[] | null;
+	tasks?: object[] | null;
+	fromUser?: ReportUser | null;
+	toUsers?: ReportUser[] | null;
 };
 
 export {
 	DateFilter,
-	ReportUser,
-	FullReportToSend,
-	DailyReport,
 	GetDailyReportOptions,
 	GetUserReportsOptions,
 	SaveDailyReportOptions,
+	RawReportPayload,
+	NormalizedReport,
+	DailyReport,
+	ReportUser,
+	FullReportToSend,
+	RecordReportTypeValue,
+	RecordReportPresentationFlags,
+	ReportSettings,
 };

@@ -9,7 +9,7 @@ jn.define('timeman/layout/status-box', (require, exports, module) => {
 	const { Component, Indent } = require('tokens');
 	const { PropTypes } = require('utils/validation');
 	const { createTestIdGenerator } = require('utils/test');
-	const { GptBanner } = require('ui-system/blocks/banners/gpt-banner');
+	const { ReportBanner } = require('timeman/ui/report-banner');
 	const { makeLibraryImagePath } = require('asset-manager');
 
 	const BOX_BASE_HEIGHT = 380;
@@ -18,10 +18,10 @@ jn.define('timeman/layout/status-box', (require, exports, module) => {
 
 	class StatusBox extends PureComponent
 	{
-		static getContentHeight({ hasGpt, hasTitle })
+		static getContentHeight({ hasAutoReport, hasGpt, hasTitle })
 		{
 			let height = StatusBox.getBaseContentHeight();
-			if (hasGpt)
+			if (hasAutoReport || hasGpt)
 			{
 				height += StatusBox.getBannerHeight();
 			}
@@ -54,11 +54,17 @@ jn.define('timeman/layout/status-box', (require, exports, module) => {
 			});
 		}
 
+		fadeIn()
+		{
+			this.boxRef?.animate({ opacity: 1, duration: 300 });
+		}
+
 		render()
 		{
-			const { buttons } = this.props;
+			const { buttons, style = {} } = this.props;
 
 			const boxProps = {
+				style,
 				testId: this.getTestId('container'),
 				ref: (ref) => {
 					this.boxRef = ref;
@@ -119,6 +125,15 @@ jn.define('timeman/layout/status-box', (require, exports, module) => {
 		{
 			const { header } = this.props;
 
+			if (!header)
+			{
+				return View({
+					style: {
+						height: 59,
+					},
+				});
+			}
+
 			return H3({
 				style: {
 					height: 59,
@@ -170,6 +185,8 @@ jn.define('timeman/layout/status-box', (require, exports, module) => {
 			const bannerProps = {
 				testId: this.getTestId('banner'),
 				text: banner.text,
+				hasAutoReport: banner.hasAutoReport,
+				hasGpt: banner.hasGpt,
 				style: {
 					marginTop: Indent.XL3.toNumber(),
 				},
@@ -180,7 +197,7 @@ jn.define('timeman/layout/status-box', (require, exports, module) => {
 				bannerProps.imageUri = banner.imageUri;
 			}
 
-			return GptBanner(bannerProps);
+			return ReportBanner(bannerProps);
 		}
 	}
 
@@ -190,14 +207,17 @@ jn.define('timeman/layout/status-box', (require, exports, module) => {
 
 	StatusBox.propTypes = {
 		testId: PropTypes.string.isRequired,
-		header: PropTypes.string.isRequired,
+		header: PropTypes.string,
 		title: PropTypes.string.isRequired,
 		imageUri: PropTypes.string.isRequired,
 		showConfetti: PropTypes.bool,
+		style: PropTypes.object,
 		buttons: PropTypes.array,
 		banner: PropTypes.shape({
 			text: PropTypes.string.isRequired,
 			imageUri: PropTypes.string,
+			hasAutoReport: PropTypes.bool,
+			hasGpt: PropTypes.bool,
 		}),
 	};
 

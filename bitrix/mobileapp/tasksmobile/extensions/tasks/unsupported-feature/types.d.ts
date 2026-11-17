@@ -1,4 +1,4 @@
-type TasksUnavailableFeatureImage = {
+type UnsupportedFeatureImage = {
 	name: string,
 	folder: string,
 	moduleId?: string,
@@ -6,70 +6,58 @@ type TasksUnavailableFeatureImage = {
 	height: number,
 };
 
-type UnsupportedFeatureImage = TasksUnavailableFeatureImage;
-
-type TasksUnavailableFeatureItem = {
+type UnsupportedFeatureItem = {
 	icon: object,
 	text: string,
 };
 
-type UnsupportedFeatureItem = TasksUnavailableFeatureItem;
-
-type TasksUnavailableFeaturePresetValue = {
+type UnsupportedFeaturePresetValue = {
 	testIdPrefix: string,
 	title: string,
+	subtitle?: string,
 	description?: string,
 	footnote?: string,
-	image: TasksUnavailableFeatureImage,
-	items?: TasksUnavailableFeatureItem[],
+	image: UnsupportedFeatureImage,
+	items?: UnsupportedFeatureItem[],
 	redirectUrl?: string,
 	qrTitle?: string,
 	buttonText?: string,
 };
 
-type UnsupportedFeaturePresetValue = TasksUnavailableFeaturePresetValue;
-
-type TasksUnavailableFeatureProps = {
+type UnsupportedFeatureProps = {
 	layout: object,
-	type: TasksUnavailableFeaturePreset,
+	type: UnsupportedFeaturePreset,
 };
 
-type UnsupportedFeatureProps = TasksUnavailableFeatureProps;
-
-declare class TasksUnavailableFeaturePreset
+declare class UnsupportedFeaturePreset
 {
-	static readonly FLOWS: TasksUnavailableFeaturePreset;
-	static readonly ANALYTICS: TasksUnavailableFeaturePreset;
-	static readonly SCRUM: TasksUnavailableFeaturePreset;
-	static readonly PROJECT_RESTRICTION: TasksUnavailableFeaturePreset;
+	static readonly FLOWS: UnsupportedFeaturePreset;
+	static readonly ANALYTICS: UnsupportedFeaturePreset;
+	static readonly SCRUM: UnsupportedFeaturePreset;
+	static readonly PROJECT_RESTRICTION: UnsupportedFeaturePreset;
 
-	constructor(name: string, value: TasksUnavailableFeaturePresetValue);
+	constructor(name: string, value: UnsupportedFeaturePresetValue);
 
-	static has(preset: unknown): boolean;
+	static has(preset: any): boolean;
 
 	getTitle(): string;
 	getQrTitle(): string | undefined;
 	getButtonText(): string;
+	getSubtitle(): string | undefined;
 	getDescription(): string | undefined;
 	getFootnote(): string | undefined;
 	getImageWidth(): number;
 	getImageHeight(): number;
 	getImageUri(): string;
-	getItems(): TasksUnavailableFeatureItem[] | undefined;
+	getItems(): UnsupportedFeatureItem[] | undefined;
 	getRedirectUrl(): string | undefined;
 	hasRedirectUrl(): boolean;
 	hasFootnote(): boolean;
 	getTestIdPrefix(): string;
 }
 
-type UnsupportedFeaturePreset = TasksUnavailableFeaturePreset;
-declare const UnsupportedFeaturePreset: typeof TasksUnavailableFeaturePreset;
-
-declare class TasksUnavailableFeature
+declare class UnsupportedFeature
 {
-	constructor(props: TasksUnavailableFeatureProps);
+	constructor(props: UnsupportedFeatureProps);
 	render(): object;
 }
-
-type UnsupportedFeature = TasksUnavailableFeature;
-declare const UnsupportedFeature: typeof TasksUnavailableFeature;

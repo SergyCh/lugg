@@ -4,7 +4,7 @@
 jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 	const { PureComponent } = require('layout/pure-component');
 	const { BottomSheet } = require('bottom-sheet');
-	const { Color } = require('tokens');
+	const { Color, Indent } = require('tokens');
 	const { showToast } = require('toast');
 	const { confirmDestructiveAction } = require('alert');
 	const { Haptics } = require('haptics');
@@ -14,18 +14,25 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 	const { LoadingScreenComponent } = require('layout/ui/loading-screen');
 	const { Area } = require('ui-system/layout/area');
 	const { Card } = require('ui-system/layout/card');
+	const { Link4 } = require('ui-system/blocks/link');
+	const { AhaMoment } = require('ui-system/popups/aha-moment');
 	const { SettingSelector, SettingMode } = require('ui-system/blocks/setting-selector');
 	const {
 		loadSettings,
 		changeTimemanIntegration,
+		enableAutoCheckIn,
+		disableAutoCheckIn,
+		enableDayStartCheckIn,
+		disableDayStartCheckIn,
 		enableCheckIn,
 		disableCheckIn,
 	} = require('stafftrack/check-in-v2/settings/src/api');
-	const { settingUpserted } = require('stafftrack/statemanager/redux/slices/settings');
-	const { dispatch } = require('statemanager/redux/store');
 
-	const BACKDROP_HEIGHT = 350;
+	const BACKDROP_HEIGHT = 700;
 
+	/**
+	 * @extends {PureComponent<CheckInSettingsProps, CheckInSettingsState>}
+	 */
 	class CheckInSettings extends PureComponent
 	{
 		static open({ parentWidget = PageManager } = {})
@@ -44,6 +51,9 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 			;
 		}
 
+		/**
+		 * @param {CheckInSettingsProps} props
+		 */
 		constructor(props)
 		{
 			super(props);
@@ -60,9 +70,19 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 				isTimemanAvailable: false,
 				isTimemanIntegrationEnabled: false,
 				isCheckInEnabled: false,
+				isAutoCheckInEnabledInSettings: false,
+				canChangeAutoCheckIn: false,
+				isDayStartCheckInEnabledInSettings: false,
+				canChangeDayStartCheckIn: false,
 			};
 
 			this.onTimemanSyncSwitcherClick = this.#onTimemanSyncSwitcherClick.bind(this);
+			this.onAutoCheckInSwitcherClick = this.#onAutoCheckInSwitcherClick.bind(this);
+			this.onAutoCheckInHelpLinkClick = this.#onAutoCheckInHelpLinkClick.bind(this);
+			this.onAutoCheckInHelpLinkRef = this.#onAutoCheckInHelpLinkRef.bind(this);
+			this.onDayStartCheckInSwitcherClick = this.#onDayStartCheckInSwitcherClick.bind(this);
+			this.onDayStartCheckInHelpLinkClick = this.#onDayStartCheckInHelpLinkClick.bind(this);
+			this.onDayStartCheckInHelpLinkRef = this.#onDayStartCheckInHelpLinkRef.bind(this);
 			this.onCheckInEnableClick = this.#onCheckInEnableClick.bind(this);
 			this.onCheckInDisableClick = this.#onCheckInDisableClick.bind(this);
 			this.onPreventDismiss = this.#onPreventDismiss.bind(this);
@@ -74,16 +94,28 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 
 			if (data)
 			{
-				const { isEnabledBySettings, isTimemanAvailable, isTimemanIntegrationEnabled } = data;
-
-				this.setState({
+				const {
+					isCheckInEnabled,
 					isTimemanAvailable,
 					isTimemanIntegrationEnabled,
+					isAutoCheckInEnabledInSettings,
+					canChangeAutoCheckIn,
+					isDayStartCheckInEnabledInSettings,
+					canChangeDayStartCheckIn,
+				} = data;
+
+				this.setState({
+					isCheckInEnabled,
+					isTimemanAvailable,
+					isTimemanIntegrationEnabled,
+					isAutoCheckInEnabledInSettings,
+					canChangeAutoCheckIn,
+					isDayStartCheckInEnabledInSettings,
+					canChangeDayStartCheckIn,
 					isLoading: false,
-					isCheckInEnabled: isEnabledBySettings,
 				});
 
-				this.isCheckInInitiallyEnabled = isEnabledBySettings;
+				this.isCheckInInitiallyEnabled = isCheckInEnabled;
 				this.#layoutWidget.on('preventDismiss', this.onPreventDismiss);
 			}
 			else
@@ -110,14 +142,6 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 			this.#layoutWidget.close();
 		}
 
-		#dispatchCheckInToolEnabled(value)
-		{
-			dispatch(settingUpserted({
-				id: 'check_in_tool_enabled',
-				value,
-			}));
-		}
-
 		render()
 		{
 			if (this.state.isLoading)
@@ -128,13 +152,14 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 			return View(
 				{},
 				this.#renderPersonalSection(),
+				this.#renderDepartmentsSection(),
 				this.#renderAdminSection(),
 			);
 		}
 
 		#renderPersonalSection()
 		{
-			const { isTimemanAvailable, isTimemanIntegrationEnabled } = this.state;
+			const { isTimemanAvailable, isTimemanIntegrationEnabled, isCheckInEnabled } = this.state;
 
 			if (!isTimemanAvailable)
 			{
@@ -155,8 +180,84 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 						testId: this.getTestId('timeman-sync'),
 						title: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_TITLE'),
 						subtitle: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_DESCRIPTION'),
+						locked: !isCheckInEnabled,
 						checked: isTimemanIntegrationEnabled,
 						onClick: this.onTimemanSyncSwitcherClick,
+					}),
+				),
+			);
+		}
+
+		#renderDepartmentsSection()
+		{
+			const {
+				isTimemanAvailable,
+				isCheckInEnabled,
+				isAutoCheckInEnabledInSettings,
+				canChangeAutoCheckIn,
+				isDayStartCheckInEnabledInSettings,
+				canChangeDayStartCheckIn,
+			} = this.state;
+
+			if (!isTimemanAvailable)
+			{
+				return null;
+			}
+
+			return Area(
+				{
+					title: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_DEPARTMENTS_SECTION_TITLE'),
+					isFirst: true,
+				},
+				Card(
+					{
+						border: true,
+						testId: this.getTestId('auto-check-in-container'),
+					},
+					SettingSelector({
+						testId: this.getTestId('auto-check-in'),
+						title: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_TITLE'),
+						subtitle: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DESCRIPTION'),
+						locked: !isCheckInEnabled || !canChangeAutoCheckIn,
+						checked: isAutoCheckInEnabledInSettings,
+						onClick: this.onAutoCheckInSwitcherClick,
+						additionalContent: Link4({
+							testId: this.getTestId('auto-check-in-help-link'),
+							style: {
+								alignSelf: 'flex-start',
+								paddingVertical: Indent.XS2.toNumber(),
+							},
+							text: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HELP_LINK'),
+							forwardRef: this.onAutoCheckInHelpLinkRef,
+							onClick: this.onAutoCheckInHelpLinkClick,
+						}),
+					}),
+				),
+				Card(
+					{
+						style: {
+							marginTop: Indent.L.toNumber(),
+						},
+						border: true,
+						testId: this.getTestId('day-start-check-in-container'),
+					},
+					SettingSelector({
+						testId: this.getTestId('day-start-check-in'),
+						title: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_DAY_START_CHECK_IN_TITLE'),
+						subtitle: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_DAY_START_CHECK_IN_DESCRIPTION'),
+						locked: !isCheckInEnabled || !canChangeDayStartCheckIn,
+						checked: isDayStartCheckInEnabledInSettings,
+						onClick: this.onDayStartCheckInSwitcherClick,
+						additionalContent: Link4({
+							testId: this.getTestId('day-start-check-in-help-link'),
+							style: {
+								alignSelf: 'flex-start',
+								paddingVertical: Indent.XS2.toNumber(),
+							},
+							text: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_DAY_START_CHECK_IN_HELP_LINK'),
+							forwardRef: this.onDayStartCheckInHelpLinkRef,
+							onClick: this.onDayStartCheckInHelpLinkClick,
+						}),
 					}),
 				),
 			);
@@ -165,7 +266,6 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 		#renderAdminSection()
 		{
 			const { isCheckInEnabled } = this.state;
-			const locked = !env.isAdmin;
 
 			return Area(
 				{
@@ -174,14 +274,10 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 				},
 				Card(
 					{
-						style: {
-							opacity: locked ? 0.5 : 1,
-						},
 						border: true,
 						testId: this.getTestId('check-in-container'),
 					},
 					SettingSelector({
-						locked,
 						testId: this.getTestId('check-in'),
 						title: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_TITLE'),
 						mode: SettingMode.PARAMETER,
@@ -194,6 +290,7 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 							textColor: isCheckInEnabled ? Color.accentMainAlert : Color.base1,
 							chevron: false,
 						},
+						locked: !env.isAdmin,
 						onClick: isCheckInEnabled ? this.onCheckInDisableClick : this.onCheckInEnableClick,
 					}),
 				),
@@ -202,6 +299,13 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 
 		async #onTimemanSyncSwitcherClick(checked)
 		{
+			if (!this.state.isCheckInEnabled)
+			{
+				this.#showInfoToast('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_GLOBALLY_DISABLED');
+
+				return;
+			}
+
 			this.#showInfoToast(
 				checked
 					? 'STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_ENABLED'
@@ -214,6 +318,104 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 				this.#showErrorToast();
 				this.setState({ isTimemanIntegrationEnabled: !checked });
 			}
+		}
+
+		async #onAutoCheckInSwitcherClick(checked)
+		{
+			const { isCheckInEnabled, canChangeAutoCheckIn } = this.state;
+
+			if (!isCheckInEnabled)
+			{
+				this.#showInfoToast('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_GLOBALLY_DISABLED');
+
+				return;
+			}
+
+			if (!canChangeAutoCheckIn)
+			{
+				this.#showInfoToast('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HEAD_ONLY');
+
+				return;
+			}
+
+			this.#showInfoToast(
+				checked
+					? 'STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_ENABLED'
+					: 'STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DISABLED',
+			);
+			this.setState({ isAutoCheckInEnabledInSettings: checked });
+
+			const isSuccess = checked ? await enableAutoCheckIn() : await disableAutoCheckIn();
+			if (!isSuccess)
+			{
+				this.#showErrorToast();
+				this.setState({ isAutoCheckInEnabledInSettings: !checked });
+			}
+		}
+
+		#onAutoCheckInHelpLinkRef(ref)
+		{
+			this.autoCheckInHelpLinkRef = ref;
+		}
+
+		#onAutoCheckInHelpLinkClick()
+		{
+			AhaMoment.show({
+				testId: this.getTestId('auto-check-in-help'),
+				targetRef: this.autoCheckInHelpLinkRef,
+				description: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HELP_DESCRIPTION'),
+				closeButton: false,
+				disableHideByOutsideClick: false,
+			});
+		}
+
+		async #onDayStartCheckInSwitcherClick(checked)
+		{
+			const { isCheckInEnabled, canChangeDayStartCheckIn } = this.state;
+
+			if (!isCheckInEnabled)
+			{
+				this.#showInfoToast('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_GLOBALLY_DISABLED');
+
+				return;
+			}
+
+			if (!canChangeDayStartCheckIn)
+			{
+				this.#showInfoToast('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_DAY_START_CHECK_IN_HEAD_ONLY');
+
+				return;
+			}
+
+			this.#showInfoToast(
+				checked
+					? 'STAFFTRACKMOBILE_CHECK_IN_SETTINGS_DAY_START_CHECK_IN_ENABLED'
+					: 'STAFFTRACKMOBILE_CHECK_IN_SETTINGS_DAY_START_CHECK_IN_DISABLED',
+			);
+			this.setState({ isDayStartCheckInEnabledInSettings: checked });
+
+			const isSuccess = checked ? await enableDayStartCheckIn() : await disableDayStartCheckIn();
+			if (!isSuccess)
+			{
+				this.#showErrorToast();
+				this.setState({ isDayStartCheckInEnabledInSettings: !checked });
+			}
+		}
+
+		#onDayStartCheckInHelpLinkRef(ref)
+		{
+			this.dayStartCheckInHelpLinkRef = ref;
+		}
+
+		#onDayStartCheckInHelpLinkClick()
+		{
+			AhaMoment.show({
+				testId: this.getTestId('day-start-check-in-help'),
+				targetRef: this.dayStartCheckInHelpLinkRef,
+				description: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_DAY_START_CHECK_IN_HELP_DESCRIPTION'),
+				closeButton: false,
+				disableHideByOutsideClick: false,
+			});
 		}
 
 		async #onCheckInEnableClick()
@@ -251,13 +453,11 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 				onDestruct: async () => {
 					this.#showInfoToast('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLED');
 					this.setState({ isCheckInEnabled: false });
-					this.#dispatchCheckInToolEnabled(false);
 
 					if (!await disableCheckIn())
 					{
 						this.#showErrorToast();
 						this.setState({ isCheckInEnabled: true });
-						this.#dispatchCheckInToolEnabled(true);
 					}
 				},
 			});

@@ -15,8 +15,6 @@ return [
 		'ui-system/layout/dialog-footer',
 		'utils/test',
 		'utils/validation',
-		'statemanager/redux/store',
-		'stafftrack:statemanager/redux/slices/settings',
 	],
 	'bundle' => [
 		'./src/api',

@@ -156,11 +156,11 @@ export const ProjectsTrialBanner = defineComponent({
 		},
 		bgSrc(): string
 		{
-			return `${ASSETS_BASE_URL}/images/bg.webp`;
+			return `${ASSETS_BASE_URL}/images/bg.png`;
 		},
 		characterSrc(): string
 		{
-			return `${ASSETS_BASE_URL}/images/zephyr.webp`;
+			return `${ASSETS_BASE_URL}/images/zephyr.png`;
 		},
 		videoSrc(): string
 		{

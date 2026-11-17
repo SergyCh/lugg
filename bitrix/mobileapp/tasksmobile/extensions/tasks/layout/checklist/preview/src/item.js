@@ -9,14 +9,8 @@ jn.define('tasks/layout/checklist/preview/src/item', (require, exports, module) 
 	const { Line } = require('utils/skeleton');
 
 	/**
-	 * @param {string} testId
-	 * @param {number} completedCount
-	 * @param {number} totalCount
-	 * @param {string} title
-	 * @param {boolean} showBorder
-	 * @param {boolean} isComplete
-	 * @param {boolean} isLoading
-	 * @param {function} onClick
+	 * @param {ItemParams} params
+	 * @return {Object}
 	 */
 	const Item = ({
 		testId,
@@ -114,6 +108,10 @@ jn.define('tasks/layout/checklist/preview/src/item', (require, exports, module) 
 		),
 	);
 
+	/**
+	 * @param {ItemStubParams} [params]
+	 * @return {Object}
+	 */
 	const ItemStub = ({ testId, title, showBorder = true } = {}) => Item({
 		testId,
 		title,

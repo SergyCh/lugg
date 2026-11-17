@@ -5,9 +5,6 @@ jn.define('timeman/work-days/ui/calendar', (require, exports, module) => {
 	const { PureComponent } = require('layout/pure-component');
 	const { Color } = require('tokens');
 	const { Moment } = require('utils/date');
-	const { transparent } = require('utils/color');
-
-	const FADE_OPACITY = 0.5;
 
 	const isAndroid = Application.getPlatform() === 'android';
 
@@ -127,11 +124,6 @@ jn.define('timeman/work-days/ui/calendar', (require, exports, module) => {
 			let todaySlotColor = null;
 			let todaySlotTextColor = null;
 
-			const currentMonthDate = new Moment(props.timestamp).startOfMonth.date;
-			const currentMonth = currentMonthDate.getMonth();
-			const currentYear = currentMonthDate.getFullYear();
-			const currentMonthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
-
 			const { dayMap } = props;
 			const slotDates = [];
 
@@ -148,24 +140,20 @@ jn.define('timeman/work-days/ui/calendar', (require, exports, module) => {
 					return;
 				}
 
-				const isCurrentMonth = dateKey.slice(0, 7) === currentMonthPrefix;
-				const slotColor = isCurrentMonth ? dayType.color : transparent(dayType.color, FADE_OPACITY);
-				const slotTextColor = isCurrentMonth ? dayType.textColor : transparent(dayType.textColor, FADE_OPACITY);
-
-				if (currentSlot && currentSlot.color === slotColor)
+				if (currentSlot && currentSlot.color === dayType.color)
 				{
 					currentSlot.endTimestamp = ts;
 				}
 				else
 				{
-					currentSlot = { timestamp: ts, color: slotColor, textColor: slotTextColor };
+					currentSlot = { timestamp: ts, color: dayType.color, textColor: dayType.textColor };
 					slotDates.push(currentSlot);
 				}
 
 				if (date.toDateString() === todayKey)
 				{
-					todaySlotColor = slotColor;
-					todaySlotTextColor = slotTextColor;
+					todaySlotColor = dayType.color;
+					todaySlotTextColor = dayType.textColor;
 				}
 			});
 

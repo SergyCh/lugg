@@ -2,6 +2,7 @@
 
 namespace Bitrix\Intranet\Infrastructure\Controller;
 
+use Bitrix\Intranet\ActionFilter\AdminUser;
 use Bitrix\Intranet\ActionFilter\IntranetUser;
 use Bitrix\Intranet\Entity\Collection\DepartmentCollection;
 use Bitrix\Intranet\Entity\Collection\UserCollection;
@@ -73,6 +74,11 @@ class UserList extends Controller
 					new InviteIntranetAccessControl(),
 					new PortalCreatorEmailConfirmationControl(),
 					new InviteLimitControl(),
+				],
+			],
+			'changeDepartment' => [
+				'+prefilters' => [
+					new AdminUser(),
 				],
 			],
 		];
@@ -260,9 +266,6 @@ class UserList extends Controller
 				if ($user->getActive())
 				{
 					$skippedActiveUsers[$user->getId()] = $user->getFormattedName();
-				{
-					$this->addError(new Error('Could not decline invitation for user ID '.$user['ID']));
-				}
 				}
 				else
 				{
@@ -342,6 +345,15 @@ class UserList extends Controller
 			{
 				$this->addError(new Error($exception->getMessage()));
 			}
+
+			if ($this->hasErrors())
+			{
+				return AjaxJson::createError($this->errorCollection, [
+					'skippedActiveUsers' => $skippedActiveUsers,
+					'skippedFiredUsers' => $skippedFiredUsers,
+					'skippedWaitingUsers' => $skippedWaitingUsers,
+				]);
+			}
 		}
 
 		return AjaxJson::createSuccess([
@@ -394,6 +406,13 @@ class UserList extends Controller
 	 */
 	public function changeDepartmentAction(UserCollection $userCollection, DepartmentCollection $departmentCollection): Response
 	{
+		if ($departmentCollection->empty())
+		{
+			$this->addError(new Error('No available departments'));
+
+			return AjaxJson::createError($this->errorCollection);
+		}
+
 		$intranetUserCollection = new UserCollection();
 		$extranetUserCollection = new UserCollection();
 

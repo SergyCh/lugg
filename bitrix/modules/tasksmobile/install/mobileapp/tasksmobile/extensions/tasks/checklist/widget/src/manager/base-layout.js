@@ -1,21 +1,14 @@
-/**
- * @module tasks/checklist/widget/src/manager/base-layout
- */
+/** @module tasks/checklist/widget/src/manager/base-layout */
 jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, module) => {
 	const { Loc } = require('loc');
 	const { Color } = require('tokens');
 	const { outline } = require('assets/icons');
 	const { PropTypes } = require('utils/validation');
 
-	/**
-	 * @class ChecklistBottomSheet
-	 * @abstract
-	 */
+	/** @abstract */
 	class ChecklistBaseLayout
 	{
-		/**
-		 * @param {ChecklistBottomSheetProps} props
-		 */
+		/** @param {ChecklistBottomSheetProps} props */
 		constructor(props)
 		{
 			this.props = props;
@@ -27,6 +20,7 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			this.handleOnComplete = this.handleOnComplete.bind(this);
 		}
 
+		/** @param {ChecklistLayoutUpdateParams} params */
 		update(params)
 		{
 			const { highlightMoreButton } = params;
@@ -34,15 +28,11 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			this.showMoreButton({ highlightMoreButton });
 		}
 
-		/**
-		 * @public
-		 * @abstract
-		 */
+		/** @abstract */
 		close()
 		{}
 
 		/**
-		 * @public
 		 * @abstract
 		 * @return {Promise}
 		 */
@@ -58,10 +48,7 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			return Loc.getMessage('TASKSMOBILE_LAYOUT_CHECKLIST_WIDGET_TITLE');
 		}
 
-		/**
-		 * @public
-		 * @return {PageManager}
-		 */
+		/** @return {PageManager} */
 		getParentWidget()
 		{
 			const { parentWidget } = this.props;
@@ -76,10 +63,7 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			return parentWidget;
 		}
 
-		/**
-		 * @public
-		 * @return {Checklist}
-		 */
+		/** @return {Checklist} */
 		getComponent()
 		{
 			const { component } = this.props;
@@ -87,11 +71,16 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			return component;
 		}
 
+		/**
+		 * @protected
+		 * @param {Object} layoutWidget
+		 */
 		setLayoutWidget(layoutWidget)
 		{
 			this.layoutWidget = layoutWidget;
 		}
 
+		/** @return {Object} */
 		getLayoutWidget()
 		{
 			return this.layoutWidget;
@@ -114,9 +103,7 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			}
 		}
 
-		/**
-		 * @protected
-		 */
+		/** @protected */
 		showMoreButton({ highlightMoreButton } = {})
 		{
 			const { onShowMoreMenu } = this.props;
@@ -165,6 +152,7 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 
 		/**
 		 * @protected
+		 * @param {ChecklistLayoutChangeParams} [options]
 		 */
 		onChange({ alert } = {})
 		{
@@ -173,9 +161,7 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			this.showPreventDismiss(true);
 		}
 
-		/**
-		 * @protected
-		 */
+		/** @private */
 		handleOnComplete()
 		{
 			this.showSaveButton(false);
@@ -183,6 +169,7 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			this.handleOnSave();
 		}
 
+		/** @protected */
 		handleOnClose()
 		{
 			const { onClose } = this.props;
@@ -195,6 +182,7 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			this.close();
 		}
 
+		/** @protected */
 		handleOnSave()
 		{
 			const { onSave } = this.props;
@@ -207,10 +195,7 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			this.close();
 		}
 
-		/**
-		 * @public
-		 * @param {boolean} show
-		 */
+		/** @param {boolean} show */
 		showPreventDismiss(show)
 		{
 			this.onPreventDismiss = show;

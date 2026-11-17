@@ -27,6 +27,7 @@ declare type CheckInFormState = {
 	isUnavailable: boolean,
 	snapshotUrl: string | null,
 	address: string | null,
+	description: string,
 	files: CheckInFormFile[],
 	dialogId: string | null,
 	dialogName: string | null,

@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Mail = this.BX.Mail || {};
 this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
-(function (exports, main_core, ui_vue3, main_core_events, ui_dialogs_messagebox, ui_system_typography_vue, ui_iconSet_api_vue, ui_vue3_components_button, mail_connecting_crmIntegration, mail_connecting_calendarIntegration, mail_connecting_mailSyncSettings, mail_migrationState, ui_system_input, ui_system_input_vue, mail_connecting_settingsConfig, ui_vue3_components_switcher, ui_switcher, ui_vue3_directives_hint, ui_entitySelector, mail_lib_entitySelector, ui_tour, ui_buttons) {
+(function (exports, main_core, ui_vue3, main_core_events, ui_dialogs_messagebox, ui_system_typography_vue, ui_iconSet_api_vue, mail_connecting_crmIntegration, mail_connecting_calendarIntegration, mail_connecting_mailSyncSettings, ui_system_input, ui_system_input_vue, mail_connecting_settingsConfig, ui_vue3_components_button, ui_vue3_components_switcher, ui_switcher, ui_vue3_directives_hint, ui_entitySelector, ui_tour, ui_buttons) {
 	'use strict';
 
 	const formStateKey = Symbol('mailbox-config-form-state');
@@ -34,7 +34,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			canEditCrm: rawPermissions?.canEditCrm ?? false,
 			canEditAccess: rawPermissions?.canEditAccess ?? false,
 			canChangeOwner: rawPermissions?.canChangeOwner ?? false,
-			canViewMailboxList: rawPermissions?.canViewMailboxList ?? false,
 			isSmtpAvailable: rawPermissions?.isSmtpAvailable ?? false,
 			isCrmAvailable: rawPermissions?.isCrmAvailable ?? mapped.crmAvailable,
 			isCalendarAvailable: rawPermissions?.isCalendarAvailable ?? false,
@@ -43,126 +42,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			sharedMailboxLimitReached: rawPermissions?.sharedMailboxLimitReached ?? false,
 			sharedMailboxesCount: rawPermissions?.sharedMailboxesCount ?? null
 		};
-	}
-	function setSourceGeneration(state, data) {
-		const generationId = data.sourceGenerationId;
-		const hasSourceGenerationId = Object.prototype.hasOwnProperty.call(data, 'sourceGenerationId') && (main_core.Type.isNull(generationId) || main_core.Type.isInteger(generationId) && generationId >= 0);
-		Object.assign(state, {
-			hasSourceGenerationId,
-			sourceGenerationId: hasSourceGenerationId ? generationId ?? null : null
-		});
-	}
-	function getSourceGenerationPrecondition(state) {
-		return state.hasSourceGenerationId ? {
-			expectedSourceGenerationId: state.sourceGenerationId
-		} : {};
-	}
-	function createGeneralSettingsSnapshot(state) {
-		const crm = state.crmSettings;
-		return {
-			mailboxName: state.mailbox.name,
-			link: state.mailbox.link,
-			senderName: state.mailbox.senderName,
-			useSenderName: state.mailbox.useSenderName,
-			iCalAccess: state.calendarSettings.enabled && state.calendarSettings.autoAddEvents,
-			shareAccess: [...new Set(state.access.sharedWith)].sort(),
-			crmOptions: {
-				enabled: crm.enabled,
-				config: {
-					crm_sync_days: crm.sync.enabled ? Number.parseInt(crm.sync.periodValue, 10) || 0 : null,
-					crm_new_entity_in: crm.incoming.enabled ? crm.incoming.createAction : '',
-					crm_new_entity_out: crm.outgoing.enabled ? crm.outgoing.createAction : '',
-					crm_lead_source: crm.source,
-					crm_lead_resp: crm.responsibleQueue.map(item => Number(item.id)),
-					crm_new_lead_for: crm.leadCreationAddresses.split(/[\n,]/).map(item => item.trim()).filter(Boolean),
-					crm_public: crm.assignKnownClientEmails,
-					crm_vcf: crm.vcf
-				}
-			}
-		};
-	}
-	function setGeneralSettingsBaseline(state, snapshot = createGeneralSettingsSnapshot(state)) {
-		const generalSettingsBaseline = {
-			...snapshot,
-			shareAccess: [...snapshot.shareAccess],
-			crmOptions: {
-				...snapshot.crmOptions,
-				config: {
-					...snapshot.crmOptions.config,
-					crm_lead_resp: [...snapshot.crmOptions.config.crm_lead_resp],
-					crm_new_lead_for: [...snapshot.crmOptions.config.crm_new_lead_for]
-				}
-			}
-		};
-		Object.assign(state, {
-			generalSettingsBaseline
-		});
-	}
-	function getChangedFields(current, baseline) {
-		const patch = {};
-		for (const key of Object.keys(current)) {
-			const value = current[key];
-			const previousValue = baseline[key];
-			const unchanged = main_core.Type.isArray(value) && main_core.Type.isArray(previousValue) ? value.length === previousValue.length && value.every((item, index) => item === previousValue[index]) : value === previousValue;
-			if (!unchanged) {
-				patch[key] = value;
-			}
-		}
-		return patch;
-	}
-	function buildGeneralSettingsPatch(state, snapshot = createGeneralSettingsSnapshot(state)) {
-		const baseline = state.generalSettingsBaseline;
-		if (!baseline) {
-			throw new Error('Saved mailbox settings are required to build a patch.');
-		}
-		const {
-			crmOptions,
-			...generalSettings
-		} = snapshot;
-		const {
-			crmOptions: savedCrmOptions,
-			...savedGeneralSettings
-		} = baseline;
-		const patch = getChangedFields(generalSettings, savedGeneralSettings);
-		if (!state.permissions.canEditAccess) {
-			delete patch.shareAccess;
-		}
-		if (!state.permissions.isCalendarAvailable) {
-			delete patch.iCalAccess;
-		}
-		if (state.permissions.canEditCrm && state.permissions.isCrmAvailable) {
-			const config = getChangedFields(crmOptions.config, savedCrmOptions.config);
-			if (crmOptions.enabled !== savedCrmOptions.enabled) {
-				patch.crmOptions = {
-					enabled: crmOptions.enabled
-				};
-			}
-			if (Object.keys(config).length > 0) {
-				patch.crmOptions = {
-					...patch.crmOptions,
-					config
-				};
-			}
-		}
-		return patch;
-	}
-	function acceptGeneralSettingsPatch(state, patch) {
-		const baseline = state.generalSettingsBaseline;
-		if (!baseline) {
-			throw new Error('Saved mailbox settings are required to accept a patch.');
-		}
-		setGeneralSettingsBaseline(state, {
-			...baseline,
-			...patch,
-			crmOptions: {
-				...baseline.crmOptions,
-				...patch.crmOptions,
-				config: {
-					...baseline.crmOptions.config,
-					...patch.crmOptions?.config
-				}
-			}
-		});
 	}
 	function createFormState(initialData = {}) {
 		const rawConfig = initialData.settingsConfig ?? {};
@@ -194,14 +73,14 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				isOAuth: Boolean(service?.oauth),
 				oauthUid: null,
 				oauthUser: null,
-				userPrincipalName: null,
+				userPrincipalName: '',
 				oauthEmailNeedsConfirmation: false,
 				oauthEmailCheckStatus: 'idle'
 			},
 			smtp: {
 				enabled: true,
 				server: service?.smtp?.server ?? '',
-				port: service?.smtp?.port !== undefined && service?.smtp?.port !== null ? Number(service.smtp.port) || null : null,
+				port: service?.smtp?.port !== undefined && service?.smtp?.port !== null ? Number(service.smtp.port) || 587 : 587,
 				ssl: true,
 				login: '',
 				password: '',
@@ -251,10 +130,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				configDirs: initialData.paths?.configDirs ?? '/mail/config/dirs'
 			},
 			changedDirs: false,
-			migrationActive: false,
-			sourceGenerationId: null,
-			hasSourceGenerationId: false,
-			generalSettingsBaseline: null,
 			permissions: createPermissions(initialData, mapped),
 			loading: false,
 			isDataReady: initialData.mode !== 'edit',
@@ -291,10 +166,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			passwordPlaceholder: {
 				type: String,
 				default: ''
-			},
-			connectionSettingsLocked: {
-				type: Boolean,
-				default: false
 			}
 		},
 		emits: ['oauth-email-blur'],
@@ -306,9 +177,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 		computed: {
 			isEditMode() {
 				return this.state.mode === 'edit';
-			},
-			credentialsReadOnly() {
-				return this.connectionSettingsLocked || this.state.migrationActive;
 			},
 			isOAuthService() {
 				return Boolean(this.state.service?.oauth) || Boolean(this.state.connection.isOAuth);
@@ -361,17 +229,8 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			showSenderNameHere() {
 				return !this.state.permissions.isSmtpAvailable;
 			},
-			credentialsAreExternal() {
-				return Boolean(this.state.service?.externalCredentials);
-			},
 			hasCustomImapServer() {
 				return !this.state.service?.server;
-			},
-			showServerFields() {
-				return !this.credentialsAreExternal && this.hasCustomImapServer;
-			},
-			showCredentialFields() {
-				return !this.credentialsAreExternal && !this.isOAuthService;
 			}
 		},
 		watch: {
@@ -407,9 +266,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				this.state.fieldSyncFlags.nameManual = true;
 			},
 			openDirsSlider() {
-				if (this.credentialsReadOnly) {
-					return;
-				}
 				const url = main_core.Uri.addParam('/mail/config/dirs', {
 					mailboxId: this.state.mailboxId
 				});
@@ -428,103 +284,100 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 		},
 		template: `
 		<div class="mail-config-form__input-content" data-test-id="mail_config-form__connection-settings">
-			<template v-if="!credentialsReadOnly">
-				<div
-					v-if="showEmailField"
-					class="mail-config-form__email-field"
-					:class="oauthEmailStatusModifier"
-					data-test-id="mail_config-form__connection-email-group"
-				>
-					<BInput
-						:label="loc('MAIL_CONFIG_FORM_EMAIL_LABEL')"
-						:size="InputSize.Md"
-						v-model="state.connection.email"
-						:design="InputDesign.DEFAULT"
-						:error="state.errors.email"
-						:placeholder="loc('MAIL_CONFIG_FORM_EMAIL_LABEL_PLACEHOLDER')"
-						data-test-id="mail_config-form__connection-email_field"
-						@blur="onEmailBlur"
-					/>
-					<div
-						v-if="state.connection.oauthEmailNeedsConfirmation"
-						class="mail-config-form__email-hint"
-						:class="oauthEmailStatusModifier"
-						data-test-id="mail_config-form__connection-email-hint"
-					>{{ oauthEmailStatusHint }}</div>
-				</div>
-				<div
-					class="mail-config-form__input-group_checkbox"
-					v-if="showServerFields"
-					data-test-id="mail_config-form__connection-server-group"
-				>
-					<div class="mail-config-form__input-group">
-						<BInput
-							class="mail-config-form__input-group_main"
-							:label="loc('MAIL_CONFIG_FORM_SERVER_LABEL')"
-							:size="InputSize.Md"
-							:design="InputDesign.DEFAULT"
-							v-model="state.connection.server"
-							:placeholder="loc('MAIL_CONFIG_FORM_SERVER_LABEL_PLACEHOLDER')"
-							data-test-id="mail_config-form__connection-server_field"
-						/>
-						<BInput
-							class="mail-config-form__input-group_port"
-							:label="loc('MAIL_CONFIG_FORM_PORT_LABEL')"
-							type="number"
-							:size="InputSize.Md"
-							:design="InputDesign.DEFAULT"
-							v-model="portModel"
-							:placeholder="loc('MAIL_CONFIG_FORM_PORT_PLACEHOLDER')"
-							data-test-id="mail_config-form__connection-port_field"
-						/>
-					</div>
-					<div class="mail-config-form__checkbox-row">
-						<input
-							type="checkbox"
-							id="mail-config-imap-ssl"
-							class="mail-config-form__checkbox"
-							v-model="state.connection.ssl"
-							data-test-id="mail_config-form__connection-ssl_checkbox"
-						/>
-						<label class="mail-config-form__checkbox-label --connection-settings" for="mail-config-imap-ssl">
-							{{ loc('MAIL_CONFIG_FORM_USE_SSL_LABEL') }}
-						</label>
-					</div>
-				</div>
+			<div
+				v-if="showEmailField"
+				class="mail-config-form__email-field"
+				:class="oauthEmailStatusModifier"
+				data-test-id="mail_config-form__connection-email-group"
+			>
 				<BInput
-					v-if="showCredentialFields"
-					:label="loc('MAIL_CONFIG_FORM_LOGIN_LABEL')"
+					:label="loc('MAIL_CONFIG_FORM_EMAIL_LABEL')"
 					:size="InputSize.Md"
-					:design="isEditMode ? InputDesign.Disabled : InputDesign.DEFAULT"
-					:model-value="state.connection.login"
-					:error="state.errors.login"
-					data-test-id="mail_config-form__connection-login_field"
-					@update:model-value="onLoginChange"
+					v-model="state.connection.email"
+					:error="state.errors.email"
+					:placeholder="loc('MAIL_CONFIG_FORM_EMAIL_LABEL_PLACEHOLDER')"
+					data-test-id="mail_config-form__connection-email_field"
+					@blur="onEmailBlur"
 				/>
 				<div
-					v-if="showCredentialFields"
-					class="mail-config-form__password-field"
-					data-id="mail-config-form-password-field"
-					data-test-id="mail_config-form__connection-password_field"
-				>
+					v-if="state.connection.oauthEmailNeedsConfirmation"
+					class="mail-config-form__email-hint"
+					:class="oauthEmailStatusModifier"
+					data-test-id="mail_config-form__connection-email-hint"
+				>{{ oauthEmailStatusHint }}</div>
+			</div>
+			<div
+				class="mail-config-form__input-group_checkbox"
+				v-if="hasCustomImapServer"
+				data-test-id="mail_config-form__connection-server-group"
+			>
+				<div class="mail-config-form__input-group">
 					<BInput
-						:label="loc('MAIL_CONFIG_FORM_PASSWORD_LABEL')"
-						type="password"
+						class="mail-config-form__input-group_main"
+						:label="loc('MAIL_CONFIG_FORM_SERVER_LABEL')"
 						:size="InputSize.Md"
 						:design="InputDesign.DEFAULT"
-						v-model="state.connection.password"
-						:placeholder="isEditMode ? passwordPlaceholder : ''"
-						:error="state.errors.password"
-						data-test-id="mail_config-form__connection-password_field"
+						v-model="state.connection.server"
+						:placeholder="loc('MAIL_CONFIG_FORM_SERVER_LABEL_PLACEHOLDER')"
+						data-test-id="mail_config-form__connection-server_field"
+					/>
+					<BInput
+						class="mail-config-form__input-group_port"
+						:label="loc('MAIL_CONFIG_FORM_PORT_LABEL')"
+						type="number"
+						:size="InputSize.Md"
+						:design="InputDesign.DEFAULT"
+						v-model="portModel"
+						:placeholder="loc('MAIL_CONFIG_FORM_PORT_PLACEHOLDER')"
+						data-test-id="mail_config-form__connection-port_field"
 					/>
 				</div>
-				<a v-if="isEditMode && state.mailboxId"
-					class="mail-config-form__dirs-link"
-					href="#"
-					@click.prevent="openDirsSlider"
-					data-test-id="mail_config-form__dirs_link"
-				>{{ loc('MAIL_CONFIG_FORM_DIRS_LINK') }}</a>
-			</template>
+				<div class="mail-config-form__checkbox-row">
+					<input
+						type="checkbox"
+						id="mail-config-imap-ssl"
+						class="mail-config-form__checkbox"
+						v-model="state.connection.ssl"
+						data-test-id="mail_config-form__connection-ssl_checkbox"
+					/>
+					<label class="mail-config-form__checkbox-label --connection-settings" for="mail-config-imap-ssl">
+						{{ loc('MAIL_CONFIG_FORM_USE_SSL_LABEL') }}
+					</label>
+				</div>
+			</div>
+			<BInput
+				v-if="!isOAuthService"
+				:label="loc('MAIL_CONFIG_FORM_LOGIN_LABEL')"
+				:size="InputSize.Md"
+				:design="isEditMode ? InputDesign.Disabled : InputDesign.DEFAULT"
+				:model-value="state.connection.login"
+				:disabled="isEditMode"
+				:error="state.errors.login"
+				data-test-id="mail_config-form__connection-login_field"
+				@update:model-value="onLoginChange"
+			/>
+			<div
+				v-if="!isOAuthService"
+				class="mail-config-form__password-field"
+				data-id="mail-config-form-password-field"
+				data-test-id="mail_config-form__connection-password_field"
+			>
+				<BInput
+					:label="loc('MAIL_CONFIG_FORM_PASSWORD_LABEL')"
+					type="password"
+					:size="InputSize.Md"
+					:design="InputDesign.DEFAULT"
+					v-model="state.connection.password"
+					:placeholder="isEditMode ? passwordPlaceholder : ''"
+					:error="state.errors.password"
+				/>
+			</div>
+			<a v-if="isEditMode && state.mailboxId"
+				class="mail-config-form__dirs-link"
+				href="#"
+				@click.prevent="openDirsSlider"
+				data-test-id="mail_config-form__dirs_link"
+			>{{ loc('MAIL_CONFIG_FORM_DIRS_LINK') }}</a>
 			<slot name="after-fields"></slot>
 			<a class="mail-config-form__extra-params-link"
 				href="#"
@@ -598,24 +451,13 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				loc
 			};
 		},
-		computed: {
-			userPrincipalName: {
-				get() {
-					return this.state.connection.userPrincipalName ?? '';
-				},
-				set(value) {
-					this.state.connection.userPrincipalName = value;
-				}
-			}
-		},
 		template: `
 		<div v-if="state.connection.isOAuth" data-test-id="mail_config-form__microsoft-connection">
 			<BInput
 				:label="loc('MAIL_CONFIG_FORM_UPN_LABEL')"
 				:size="InputSize.Lg"
 				:design="InputDesign.DEFAULT"
-				v-model="userPrincipalName"
-				:disabled="state.migrationActive"
+				v-model="state.connection.userPrincipalName"
 				data-test-id="mail_config-form__microsoft-upn_field"
 			/>
 			<div
@@ -657,17 +499,9 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			buttonDisabled: {
 				type: Boolean,
 				default: false
-			},
-			secondaryButtonText: {
-				type: String,
-				default: ''
-			},
-			secondaryButtonDisabled: {
-				type: Boolean,
-				default: false
 			}
 		},
-		emits: ['button-click', 'secondary-button-click'],
+		emits: ['button-click'],
 		setup() {
 			return {
 				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
@@ -684,9 +518,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 		methods: {
 			onButtonClick() {
 				this.$emit('button-click');
-			},
-			onSecondaryButtonClick() {
-				this.$emit('secondary-button-click');
 			}
 		},
 		template: `
@@ -724,26 +555,12 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				</TextSm>
 			</div>
 			<div
-				v-if="buttonText || secondaryButtonText"
+				v-if="buttonText"
 				class="mail-config-form__provider-action"
 				data-id="mail-config-form-provider-action"
 				data-test-id="mail_config-form__provider-action"
 			>
-				<span
-					v-if="secondaryButtonText"
-					data-id="mail-config-form-provider-reauthorization"
-					data-test-id="mail_config-form__provider-reauthorization"
-				>
-					<UiButton
-						:text="secondaryButtonText"
-						:style="AirButtonStyle.PLAIN_NO_ACCENT"
-						:disabled="secondaryButtonDisabled"
-						:dataset="{ testId: 'mail_config-form__provider-reauthorization_button' }"
-						@click="onSecondaryButtonClick"
-					/>
-				</span>
 				<UiButton
-					v-if="buttonText"
 					:text="buttonText"
 					:style="AirButtonStyle.PLAIN_NO_ACCENT"
 					:disabled="buttonDisabled"
@@ -778,18 +595,11 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			passwordPlaceholder: {
 				type: String,
 				default: ''
-			},
-			connectionSettingsLocked: {
-				type: Boolean,
-				default: false
 			}
 		},
 		computed: {
 			isEditMode() {
 				return this.state.mode === 'edit';
-			},
-			credentialsReadOnly() {
-				return this.connectionSettingsLocked || this.state.migrationActive;
 			},
 			isOAuthService() {
 				return Boolean(this.state.service?.oauth) || Boolean(this.state.connection.isOAuth);
@@ -804,17 +614,14 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 					useAirDesign: true
 				};
 			},
-			credentialsAreExternal() {
-				return Boolean(this.state.service?.externalCredentials);
-			},
 			showServerFields() {
-				return !this.credentialsAreExternal && !this.state.service?.smtp?.server;
+				return !this.state.service?.smtp?.server;
 			},
 			showLoginField() {
-				return !this.credentialsAreExternal && !this.isOAuthService && !this.state.service?.smtp?.login;
+				return !this.isOAuthService && !this.state.service?.smtp?.login;
 			},
 			showPasswordField() {
-				return !this.credentialsAreExternal && !this.isOAuthService && !this.state.service?.smtp?.password;
+				return !this.isOAuthService && !this.state.service?.smtp?.password;
 			},
 			smtpPortModel: {
 				get() {
@@ -836,11 +643,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			}
 		},
 		methods: {
-			toggleSmtp() {
-				if (!this.credentialsReadOnly) {
-					this.state.smtp.enabled = !this.state.smtp.enabled;
-				}
-			},
 			onSmtpLoginChange(value) {
 				this.state.smtp.login = value;
 				this.state.fieldSyncFlags.smtpLoginManual = true;
@@ -853,6 +655,7 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 		template: `
 		<div
 			class="mail-config-form__section"
+			:class="{ '--disabled': !state.smtp.enabled }"
 			data-test-id="mail_config-form__smtp-section"
 		>
 			<div class="mail-config-form__section-header" data-test-id="mail_config-form__smtp-header">
@@ -862,10 +665,10 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				</div>
 				<div class="mail-config-form__switcher-container">
 					<Switcher
-						v-if="!credentialsReadOnly && (isEditMode || !isOAuthService)"
+						v-if="isEditMode || !isOAuthService"
 						:isChecked="state.smtp.enabled"
 						:options="switcherOptions"
-						@click="toggleSmtp"
+						@click="state.smtp.enabled = !state.smtp.enabled"
 						data-test-id="mail_config-form__smtp-switcher"
 					/>
 				</div>
@@ -873,6 +676,7 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			<transition name="mail-config-form__collapse">
 				<div
 					class="mail-config-form__section-content"
+					v-if="state.smtp.enabled"
 					data-test-id="mail_config-form__smtp-content"
 				>
 					<div class="mail-config-form__checkbox-row">
@@ -899,122 +703,160 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 							/>
 						</div>
 					</transition>
-					<template v-if="!credentialsReadOnly && state.smtp.enabled">
-						<div class="mail-config-form__checkbox-row">
-							<input
-								type="checkbox"
-								id="mail-config-smtp-use-limit"
-								class="mail-config-form__checkbox"
-								v-model="state.smtp.useLimit"
-								data-test-id="mail_config-form__smtp-use-limit_checkbox"
-							/>
-							<label class="mail-config-form__checkbox-label --smtp-settings" for="mail-config-smtp-use-limit">
-								{{ loc('MAIL_CONFIG_FORM_SMTP_LIMIT_LABEL') }}
-							</label>
-						</div>
-						<transition name="mail-config-form__collapse">
-							<div v-if="state.smtp.useLimit" class="mail-config-form__collapse-field">
-								<BInput
-									type="number"
-									:size="InputSize.Md"
-									:design="InputDesign.DEFAULT"
-									v-model="limitModel"
-									:stretched="true"
-									:error="state.errors.smtpLimit"
-									data-test-id="mail_config-form__smtp-limit_field"
-								/>
-							</div>
-						</transition>
-						<div
-							class="mail-config-form__alert-container"
-							v-if="showServerFields"
-							data-test-id="mail_config-form__smtp-warning"
-						>
-							<span class="mail-config-form__alert-message">{{ loc('MAIL_CONFIG_FORM_SMTP_WARNING_ALERT') }}</span>
-						</div>
-						<div
-							class="mail-config-form__input-group"
-							v-if="showServerFields"
-							data-test-id="mail_config-form__smtp-server-group"
-						>
+					<div class="mail-config-form__checkbox-row">
+						<input
+							type="checkbox"
+							id="mail-config-smtp-use-limit"
+							class="mail-config-form__checkbox"
+							v-model="state.smtp.useLimit"
+							data-test-id="mail_config-form__smtp-use-limit_checkbox"
+						/>
+						<label class="mail-config-form__checkbox-label --smtp-settings" for="mail-config-smtp-use-limit">
+							{{ loc('MAIL_CONFIG_FORM_SMTP_LIMIT_LABEL') }}
+						</label>
+					</div>
+					<transition name="mail-config-form__collapse">
+						<div v-if="state.smtp.useLimit" class="mail-config-form__collapse-field">
 							<BInput
-								class="mail-config-form__input-group_main"
-								:label="loc('MAIL_CONFIG_FORM_SMTP_SERVER_LABEL')"
-								:size="InputSize.Md"
-								:design="InputDesign.DEFAULT"
-								v-model="state.smtp.server"
-								data-test-id="mail_config-form__smtp-server_field"
-							/>
-							<BInput
-								class="mail-config-form__input-group_port"
-								:label="loc('MAIL_CONFIG_FORM_SMTP_PORT_LABEL')"
-								:aria-label="loc('MAIL_CONFIG_FORM_SMTP_PORT_LABEL')"
 								type="number"
 								:size="InputSize.Md"
 								:design="InputDesign.DEFAULT"
-								v-model="smtpPortModel"
-								placeholder="587"
-								data-test-id="mail_config-form__smtp-port_field"
+								v-model="limitModel"
+								:stretched="true"
+								:error="state.errors.smtpLimit"
+								data-test-id="mail_config-form__smtp-limit_field"
 							/>
 						</div>
-						<div class="mail-config-form__checkbox-row" v-if="showServerFields">
-							<input
-								type="checkbox"
-								id="mail-config-smtp-ssl"
-								class="mail-config-form__checkbox"
-								v-model="state.smtp.ssl"
-								data-test-id="mail_config-form__smtp-ssl_checkbox"
-							/>
-							<label class="mail-config-form__checkbox-label --smtp-settings" for="mail-config-smtp-ssl">
-								{{ loc('MAIL_CONFIG_FORM_USE_SSL_LABEL') }}
-							</label>
-						</div>
+					</transition>
+					<div
+						class="mail-config-form__alert-container"
+						v-if="showServerFields"
+						data-test-id="mail_config-form__smtp-warning"
+					>
+						<span class="mail-config-form__alert-message">{{ loc('MAIL_CONFIG_FORM_SMTP_WARNING_ALERT') }}</span>
+					</div>
+					<div
+						class="mail-config-form__input-group"
+						v-if="showServerFields"
+						data-test-id="mail_config-form__smtp-server-group"
+					>
 						<BInput
-							v-if="showLoginField"
-							:label="loc('MAIL_CONFIG_FORM_SMTP_LOGIN_LABEL')"
+							class="mail-config-form__input-group_main"
+							:label="loc('MAIL_CONFIG_FORM_SMTP_SERVER_LABEL')"
 							:size="InputSize.Md"
 							:design="InputDesign.DEFAULT"
-							:model-value="state.smtp.login"
-							data-test-id="mail_config-form__smtp-login_field"
-							@update:model-value="onSmtpLoginChange"
+							v-model="state.smtp.server"
+							data-test-id="mail_config-form__smtp-server_field"
 						/>
 						<BInput
-							v-if="showPasswordField"
-							:label="loc('MAIL_CONFIG_FORM_SMTP_PASSWORD_LABEL')"
-							type="password"
+							class="mail-config-form__input-group_port"
+							:label="loc('MAIL_CONFIG_FORM_SMTP_PORT_LABEL')"
+							type="number"
 							:size="InputSize.Md"
 							:design="InputDesign.DEFAULT"
-							:model-value="state.smtp.password"
-							:placeholder="isEditMode ? passwordPlaceholder : ''"
-							data-test-id="mail_config-form__smtp-password_field"
-							@update:model-value="onSmtpPasswordChange"
-							:error="state.errors.smtpPassword"
+							v-model="smtpPortModel"
+							data-test-id="mail_config-form__smtp-port_field"
 						/>
-						<div class="mail-config-form__checkbox-row" v-if="!isOAuthService">
-							<input
-								type="checkbox"
-								id="mail-config-smtp-upload-outgoing"
-								class="mail-config-form__checkbox"
-								v-model="state.smtp.uploadOutgoing"
-								data-test-id="mail_config-form__smtp-upload-outgoing_checkbox"
-							/>
-							<label class="mail-config-form__checkbox-label --smtp-settings" for="mail-config-smtp-upload-outgoing">
-								{{ loc('MAIL_CONFIG_FORM_SMTP_UPLOAD_OUTGOING_LABEL') }}
-							</label>
-							<BIcon
-								class="mail-config-form__checkbox-hint-icon"
-								:name="outline.ALERT"
-								:size="16"
-								color="var(--ui-color-base-5)"
-								v-hint="loc('MAIL_CONFIG_FORM_SMTP_UPLOAD_OUTGOING_HINT')"
-							/>
-						</div>
-					</template>
+					</div>
+					<div class="mail-config-form__checkbox-row" v-if="showServerFields">
+						<input
+							type="checkbox"
+							id="mail-config-smtp-ssl"
+							class="mail-config-form__checkbox"
+							v-model="state.smtp.ssl"
+							data-test-id="mail_config-form__smtp-ssl_checkbox"
+						/>
+						<label class="mail-config-form__checkbox-label --smtp-settings" for="mail-config-smtp-ssl">
+							{{ loc('MAIL_CONFIG_FORM_USE_SSL_LABEL') }}
+						</label>
+					</div>
+					<BInput
+						v-if="showLoginField"
+						:label="loc('MAIL_CONFIG_FORM_SMTP_LOGIN_LABEL')"
+						:size="InputSize.Md"
+						:design="InputDesign.DEFAULT"
+						:model-value="state.smtp.login"
+						data-test-id="mail_config-form__smtp-login_field"
+						@update:model-value="onSmtpLoginChange"
+					/>
+					<BInput
+						v-if="showPasswordField"
+						:label="loc('MAIL_CONFIG_FORM_SMTP_PASSWORD_LABEL')"
+						type="password"
+						:size="InputSize.Md"
+						:design="InputDesign.DEFAULT"
+						:model-value="state.smtp.password"
+						:placeholder="isEditMode ? passwordPlaceholder : ''"
+						data-test-id="mail_config-form__smtp-password_field"
+						@update:model-value="onSmtpPasswordChange"
+						:error="state.errors.smtpPassword"
+					/>
+					<div class="mail-config-form__checkbox-row" v-if="!isOAuthService">
+						<input
+							type="checkbox"
+							id="mail-config-smtp-upload-outgoing"
+							class="mail-config-form__checkbox"
+							v-model="state.smtp.uploadOutgoing"
+							data-test-id="mail_config-form__smtp-upload-outgoing_checkbox"
+						/>
+						<label class="mail-config-form__checkbox-label --smtp-settings" for="mail-config-smtp-upload-outgoing">
+							{{ loc('MAIL_CONFIG_FORM_SMTP_UPLOAD_OUTGOING_LABEL') }}
+						</label>
+						<BIcon
+							class="mail-config-form__checkbox-hint-icon"
+							:name="outline.ALERT"
+							:size="16"
+							color="var(--ui-color-base-5)"
+							v-hint="loc('MAIL_CONFIG_FORM_SMTP_UPLOAD_OUTGOING_HINT')"
+						/>
+					</div>
 				</div>
 			</transition>
 		</div>
 	`
 	});
+
+	function getAccessUserOptions() {
+		return {
+			intranetUsersOnly: true,
+			emailUsers: false,
+			inviteEmployeeLink: false,
+			inviteGuestLink: false
+		};
+	}
+	function getSelectorItemByAccessCode(code) {
+		const userMatch = code.match(/^U(\d+)$/);
+		if (userMatch) {
+			return ['user', userMatch[1]];
+		}
+		const recursiveDepartmentMatch = code.match(/^DR(\d+)$/);
+		if (recursiveDepartmentMatch) {
+			return ['department', recursiveDepartmentMatch[1]];
+		}
+		const flatDepartmentMatch = code.match(/^D(\d+)$/);
+		if (flatDepartmentMatch) {
+			return ['department', `${flatDepartmentMatch[1]}:F`];
+		}
+		return null;
+	}
+	function getAccessCodeBySelectorTag(tag) {
+		const entityId = tag.getEntityId();
+		const itemId = String(tag.getId());
+		if (entityId === 'user') {
+			return `U${itemId}`;
+		}
+		if (entityId === 'department') {
+			const flatDepartmentMatch = itemId.match(/^(\d+):F$/);
+			if (flatDepartmentMatch) {
+				return `D${flatDepartmentMatch[1]}`;
+			}
+			const recursiveDepartmentMatch = itemId.match(/^\d+$/);
+			if (recursiveDepartmentMatch) {
+				return `DR${itemId}`;
+			}
+		}
+		return null;
+	}
 
 	function resolvePopupTargetContainer$2(element) {
 		return element?.closest('.side-panel-content-container, .ui-slider-content-box') ?? document.body;
@@ -1073,7 +915,7 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			const selectorContainer = this.$refs.selectorContainer;
 			const ownerId = this.state.access.ownerId;
 			const undeselectedItems = ownerId ? [['user', ownerId]] : [];
-			const userOptions = mail_lib_entitySelector.getIntranetUserSelectorOptions();
+			const userOptions = getAccessUserOptions();
 			this.selectorInstance = ui_vue3.markRaw(new ui_entitySelector.TagSelector({
 				multiple: true,
 				dialogOptions: {
@@ -1082,7 +924,7 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 						targetContainer: resolvePopupTargetContainer$2(selectorContainer)
 					},
 					context: 'MAIL_SHARE_ACCESS',
-					preselectedItems: this.state.access.sharedWith.map(code => mail_lib_entitySelector.getSelectorItemByAccessCode(code)).filter(item => item !== null),
+					preselectedItems: this.state.access.sharedWith.map(code => getSelectorItemByAccessCode(code)).filter(item => item !== null),
 					undeselectedItems,
 					entities: [{
 						id: 'user',
@@ -1127,7 +969,7 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				if (!this.selectorInstance) {
 					return;
 				}
-				this.state.access.sharedWith = this.selectorInstance.getTags().map(tag => mail_lib_entitySelector.getAccessCodeBySelectorTag(tag)).filter(code => code !== null);
+				this.state.access.sharedWith = this.selectorInstance.getTags().map(tag => getAccessCodeBySelectorTag(tag)).filter(code => code !== null);
 			},
 			applyLockState() {
 				if (!this.selectorInstance) {
@@ -1344,18 +1186,11 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			isEditMode: {
 				type: Boolean,
 				default: false
-			},
-			saveDisabled: {
-				type: Boolean,
-				default: false
 			}
 		},
 		emits: ['save', 'cancel'],
 		methods: {
 			onSave() {
-				if (this.saveDisabled || this.state.loading || !this.state.isDataReady) {
-					return;
-				}
 				this.$emit('save');
 			},
 			onCancel() {
@@ -1368,13 +1203,14 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				:text="isEditMode ? loc('MAIL_CONFIG_FORM_SAVE_BUTTON') : loc('MAIL_CONFIG_FORM_CONNECT_BUTTON')"
 				:style="AirButtonStyle.FILLED"
 				:loading="state.loading"
-				:disabled="state.loading || !state.isDataReady || saveDisabled"
+				:disabled="state.loading"
 				:dataset="{ testId: 'mail_config-form__save_button' }"
 				@click="onSave"
 			/>
 			<UiButton
 				:text="loc('MAIL_CONFIG_FORM_CANCEL_BUTTON')"
 				:style="AirButtonStyle.PLAIN_NO_ACCENT"
+				:disabled="state.loading"
 				:dataset="{ testId: 'mail_config-form__cancel_button' }"
 				@click="onCancel"
 			/>
@@ -1397,11 +1233,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				mailboxId
 			});
 		},
-		getOauthUser(mailboxId) {
-			return runAction('getOauthUser', {
-				mailboxId
-			});
-		},
 		getOauthUrl(serviceName, type = 'web') {
 			return runAction('getUrlOauth', {
 				serviceName,
@@ -1418,18 +1249,9 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			});
 		},
 		updateMailbox(mailboxId, data) {
-			return main_core.ajax.runAction(`${CONTROLLER}.updateMailbox`, {
-				method: 'POST',
-				json: {
-					mailboxId,
-					...data
-				}
-			});
-		},
-		updateGeneralSettings(params) {
-			return main_core.ajax.runAction(`${CONTROLLER}.updateGeneralSettings`, {
-				method: 'POST',
-				json: params
+			return runAction('updateMailbox', {
+				mailboxId,
+				...data
 			});
 		},
 		deleteMailbox(mailboxId) {
@@ -1615,26 +1437,8 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 		guide.start();
 		return guide;
 	}
-	function showOauthDeniedGuide(options) {
-		if (!findTargetElement(options.targetSelector)) {
-			return null;
-		}
-		const guide = new ui_tour.Guide({
-			id: 'mail-config-form-oauth-denied-tour',
-			simpleMode: true,
-			steps: [{
-				target: options.targetSelector,
-				title: options.title,
-				text: options.text,
-				position: 'bottom',
-				article: HELPDESK_ARTICLE_ID
-			}]
-		});
-		guide.start();
-		return guide;
-	}
 
-	function showProviderRestrictionPopup(providerName, onConfirm) {
+	function showProviderRestrictionPopup(providerName) {
 		const replace = {
 			'#PROVIDER#': providerName
 		};
@@ -1660,7 +1464,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			style: ui_buttons.AirButtonStyle.FILLED,
 			onclick: () => {
 				box.close();
-				onConfirm?.();
 				return {};
 			}
 		});
@@ -1676,59 +1479,10 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 		box.show();
 	}
 
-	const PROVIDER_ACTION_GUIDE_TARGET = '[data-id="mail-config-form-provider-action"]';
-	const PROVIDER_REAUTHORIZATION_GUIDE_TARGET = '[data-id="mail-config-form-provider-reauthorization"]';
 	const SYNC_FAILURE_GUIDE_TARGETS = {
-		oauth: PROVIDER_REAUTHORIZATION_GUIDE_TARGET,
+		oauth: '[data-id="mail-config-form-provider-action"]',
 		password: '[data-id="mail-config-form-password-field"]'
 	};
-	const OAUTH_DENIED_ADMIN_CONSENT_SCENARIO = 'admin_consent';
-	async function notifyFallback(text) {
-		const topBX = getTopBX();
-		let center = topBX?.UI?.Notification?.Center ?? getRootBX().UI?.Notification?.Center ?? null;
-		if (!center) {
-			const loader = topBX?.Runtime ?? getRootBX().Runtime;
-			if (loader) {
-				await loader.loadExtension('ui.notification');
-			} else {
-				await main_core.Runtime.loadExtension('ui.notification');
-			}
-			center = getTopBX()?.UI?.Notification?.Center ?? getRootBX().UI?.Notification?.Center ?? null;
-		}
-		center?.notify({
-			content: text
-		});
-	}
-	function toSpokenLines(title, text) {
-		const plainText = text.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '');
-		return [title, ...plainText.split('\n')].flatMap(block => block.replace(/([.!?])\s+/g, '$1\n').split('\n')).map(line => line.trim()).filter(Boolean).map(line => /[.!?:;]$/.test(line) ? line : `${line}.`);
-	}
-	async function announceRefusal(title, text) {
-		const lines = toSpokenLines(title, text);
-		if (lines.length === 0) {
-			return;
-		}
-		const topBX = getTopBX();
-		let announcer = topBX?.UI?.Accessibility?.LiveAnnouncer ?? getRootBX().UI?.Accessibility?.LiveAnnouncer ?? null;
-		if (!announcer) {
-			const loader = topBX?.Runtime ?? getRootBX().Runtime;
-			if (loader) {
-				await loader.loadExtension('ui.a11y');
-			} else {
-				await main_core.Runtime.loadExtension('ui.a11y');
-			}
-			announcer = getTopBX()?.UI?.Accessibility?.LiveAnnouncer ?? getRootBX().UI?.Accessibility?.LiveAnnouncer ?? null;
-		}
-		const [reason, ...rest] = lines;
-		announcer?.announce(reason, 'assertive');
-		rest.forEach(line => announcer?.announce(line, 'polite'));
-	}
-	function sanitizeAnalyticsValue(value) {
-		return value.replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 50);
-	}
-	const PORTAL_EMAIL_CONFLICT_ERROR_CODE = 'EXISTS_ON_PORTAL_ERROR';
-	const MAILBOX_LIST_PATH = '/mail/mailbox-list';
-	const OAUTH_USER_PROFILE_WAIT_TIMEOUT = 3000;
 	const providerDisplayNameMap = {
 		gmail: 'Gmail',
 		yandex: 'Яндекс',
@@ -1775,25 +1529,12 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 		}
 		return value;
 	}
-	function createGeneralErrorItem(message, customData = null, occupiedEmail = '') {
+	function createGeneralErrorItem(message, customData = null) {
 		return {
 			message,
 			customData: normalizeCustomData(customData),
-			expanded: false,
-			occupiedEmail
+			expanded: false
 		};
-	}
-	function extractOccupiedEmail(error) {
-		if (error.code !== PORTAL_EMAIL_CONFLICT_ERROR_CODE) {
-			return '';
-		}
-		const email = error.customData?.email;
-		return main_core.Type.isStringFilled(email) ? email : '';
-	}
-	function createServerErrorItem(error) {
-		const occupiedEmail = extractOccupiedEmail(error);
-		return createGeneralErrorItem(error.message || main_core.Loc.getMessage('MAIL_CONFIG_FORM_ERROR_GENERAL') || '',
-		occupiedEmail === '' ? error.customData : null, occupiedEmail);
 	}
 	function mapOauthUser(user) {
 		if (!user) {
@@ -1819,29 +1560,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 	function isConnectionRequestResult(result) {
 		return 'connectionRequestCompleted' in result;
 	}
-	function createConnectionSettingsSnapshot(state) {
-		return {
-			email: state.connection.email,
-			login: state.connection.login,
-			server: state.connection.server,
-			port: state.connection.port,
-			ssl: state.connection.ssl,
-			serviceId: state.service?.id ?? null,
-			oauthUid: state.connection.oauthUid,
-			userPrincipalName: state.connection.userPrincipalName,
-			password: state.connection.password,
-			smtpEnabled: state.smtp.enabled,
-			smtpServer: state.smtp.server,
-			smtpPort: state.smtp.port,
-			smtpSsl: state.smtp.ssl,
-			smtpLogin: state.smtp.login,
-			smtpPassword: state.smtp.password,
-			smtpUseLimit: state.smtp.useLimit,
-			smtpLimit: state.smtp.limit,
-			uploadOutgoing: state.smtp.uploadOutgoing,
-			ownerId: state.permissions.canChangeOwner ? state.access.ownerId : null
-		};
-	}
 	const App = ui_vue3.defineComponent({
 		name: 'mailbox-config-app',
 		components: {
@@ -1857,21 +1575,17 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			ConnectionRequestOwner,
 			FormActions,
 			HeadlineSm: ui_system_typography_vue.HeadlineSm,
-			BIcon: ui_iconSet_api_vue.BIcon,
-			UiButton: ui_vue3_components_button.Button
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		setup() {
 			return {
 				state: useFormState(),
-				loc,
-				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
-				ButtonSize: ui_vue3_components_button.ButtonSize
+				loc
 			};
 		},
 		data() {
 			return {
 				passwordPlaceholder: '••••••••••••',
-				oauthUserProfileWaitTimeout: OAUTH_USER_PROFILE_WAIT_TIMEOUT,
 				oauthPending: false,
 				warningIconName: ui_iconSet_api_vue.Set.WARNING,
 				boundSlider: null,
@@ -1880,35 +1594,13 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				syncFailureGuide: null,
 				lastMailSyncPeriodValue: '7',
 				verifyEmailRequestSeq: 0,
-				formDisposed: false,
-				migrationStatusReady: false,
-				connectionSettingsReady: false,
-				migrationStatusRevision: -1,
-				mailboxLoadSeq: 0,
-				mailboxLoadRetryTimer: null,
-				mailboxLoadRetryAttempts: 0,
-				mailboxLoadFailed: false,
-				mailboxDataVersion: 0,
-				connectionSettingsBaseline: null,
-				migrationStateHolder: ui_vue3.markRaw({
-					current: null
-				}),
-				migrationStateUnsubscribe: null,
-				oauthPopupHolder: ui_vue3.markRaw({
-					current: null
-				}),
-				oauthPopupWatcher: null,
-				oauthUserProfileRequest: ui_vue3.markRaw({
-					current: null
-				})
+				oauthPopup: null,
+				oauthPopupWatcher: null
 			};
 		},
 		computed: {
 			isEditMode() {
 				return this.state.mode === 'edit';
-			},
-			connectionSettingsLocked() {
-				return this.isEditMode && (!this.migrationStatusReady || !this.connectionSettingsReady || this.state.migrationActive);
 			},
 			isMicrosoftService() {
 				const serviceName = this.state.service?.name;
@@ -1931,7 +1623,9 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				if (!date) {
 					return main_core.Loc.getMessage('MAIL_CONFIG_FORM_LAST_CHECK_NO_DATA') ?? '';
 				}
-				return this.formatLastCheck(Number(date));
+				return main_core.Loc.getMessage('MAIL_CONFIG_FORM_LAST_CHECK_TITLE', {
+					'#TIME_AGO#': this.formatTimeAgo(Number(date))
+				}) ?? '';
 			},
 			mailSyncModel: {
 				get() {
@@ -1993,9 +1687,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				if (!name || name === 'other' || name === 'imap') {
 					return main_core.Loc.getMessage('MAIL_CONFIG_FORM_PROVIDER_TITLE_IMAP') ?? '';
 				}
-				if (name === 'mailhost') {
-					return main_core.Loc.getMessage('MAIL_CONFIG_FORM_PROVIDER_TITLE_MAILHOST') ?? '';
-				}
 				const displayName = providerDisplayNameMap[name] ?? `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 				return main_core.Loc.getMessage('MAIL_CONFIG_FORM_PROVIDER_TITLE_PREFIXED', {
 					'#NAME#': displayName
@@ -2017,23 +1708,11 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				const items = this.state.errors.generalItems;
 				return Array.isArray(items) ? items : [];
 			},
-			canViewMailboxList() {
-				return this.state.permissions.canViewMailboxList;
-			},
 			providerButtonText() {
-				if (this.connectionSettingsLocked) {
-					return '';
-				}
 				if (this.isEditMode || this.isOAuthConnected) {
 					return main_core.Loc.getMessage('MAIL_CONFIG_FORM_OAUTH_DISCONNECT') ?? '';
 				}
 				if (!this.isOAuthService) {
-					return '';
-				}
-				return main_core.Loc.getMessage('MAIL_CONFIG_FORM_OAUTH_CONNECT') ?? '';
-			},
-			providerReauthorizationButtonText() {
-				if (!this.isEditMode || !this.isOAuthService) {
 					return '';
 				}
 				return main_core.Loc.getMessage('MAIL_CONFIG_FORM_OAUTH_CONNECT') ?? '';
@@ -2042,226 +1721,58 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 		mounted() {
 			this.state.calendarSettings.enabled = true;
 			if (this.isEditMode && this.state.mailboxId) {
-				this.bindMigrationState();
+				void this.loadMailboxData();
 			}
-			window.addEventListener('online', this.recoverMailboxData);
-			window.addEventListener('focus', this.recoverMailboxData);
 			this.bindSidePanelListeners();
 		},
 		beforeUnmount() {
-			this.disposeForm();
 			main_core_events.EventEmitter.unsubscribe('OnMailOAuthBCompleted', this.onOAuthCompleted);
-			main_core_events.EventEmitter.unsubscribe('OnMailOAuthBError', this.onOAuthDenied);
 			this.stopOauthPopupWatcher();
-			this.oauthPopupHolder.current = null;
+			this.oauthPopup = null;
 			this.unbindSidePanelListeners();
 			this.closeSyncFailureGuide();
 		},
 		methods: {
-			getMailboxMigrationState(mailboxId) {
-				return mail_migrationState.getMigrationState(mailboxId);
-			},
-			bindMigrationState() {
-				const mailboxId = Number(this.state.mailboxId);
-				if (!Number.isInteger(mailboxId) || mailboxId <= 0) {
-					return;
-				}
-				this.unbindMigrationState();
-				const migrationState = this.getMailboxMigrationState(mailboxId);
-				this.migrationStateHolder.current = migrationState;
-				this.migrationStateUnsubscribe = migrationState.subscribe(({
-					active
-				}) => {
-					this.applyMigrationStatus(migrationState, active);
-				});
-				void this.initializeMigrationState();
-			},
-			async initializeMigrationState() {
-				const migrationState = this.migrationStateHolder.current;
-				if (!migrationState || this.formDisposed) {
-					return;
-				}
-				this.state.loading = true;
-				await migrationState.initialize();
-				if (this.formDisposed || this.migrationStateHolder.current !== migrationState) {
-					return;
-				}
-				if (!migrationState.isInitialized()) {
-					this.state.loading = false;
-					this.mailboxLoadFailed = true;
-					return;
-				}
-				this.applyMigrationStatus(migrationState, migrationState.isActive());
-			},
-			applyMigrationStatus(migrationState, active) {
-				if (this.formDisposed || this.migrationStateHolder.current !== migrationState || !migrationState.isInitialized() || this.migrationStatusRevision === migrationState.getRevision()) {
-					return;
-				}
-				this.clearMailboxLoadRetry();
-				this.mailboxLoadRetryAttempts = 0;
-				this.mailboxLoadFailed = false;
-				this.migrationStatusRevision = migrationState.getRevision();
-				this.migrationStatusReady = true;
-				this.state.migrationActive = active;
-				this.connectionSettingsReady = false;
-				this.mailboxLoadSeq++;
-				this.closeSyncFailureGuide();
-				if (active) {
-					this.handleOauthAborted();
-					if (this.state.isDataReady) {
-						return;
-					}
-				}
-				void this.loadMailboxData();
-			},
-			unbindMigrationState() {
-				this.migrationStateUnsubscribe?.();
-				this.migrationStateUnsubscribe = null;
-				this.migrationStateHolder.current = null;
-			},
-			disposeForm() {
-				this.formDisposed = true;
-				this.clearMailboxLoadRetry();
-				window.removeEventListener('online', this.recoverMailboxData);
-				window.removeEventListener('focus', this.recoverMailboxData);
-				this.mailboxLoadSeq++;
-				this.unbindMigrationState();
-			},
-			formatLastCheck(timestamp) {
+			formatTimeAgo(timestamp) {
 				const diffSeconds = Math.max(0, Math.floor(Date.now() / 1000 - timestamp));
 				if (diffSeconds < 60) {
 					return main_core.Loc.getMessagePlural('MAIL_CONFIG_FORM_TIME_AGO_SECONDS', diffSeconds, {
 						'#COUNT#': String(diffSeconds)
-					}) ?? '';
+					}) ?? `${diffSeconds} сек назад`;
 				}
 				if (diffSeconds < 3600) {
 					const minutes = Math.floor(diffSeconds / 60);
 					return main_core.Loc.getMessagePlural('MAIL_CONFIG_FORM_TIME_AGO_MINUTES', minutes, {
 						'#COUNT#': String(minutes)
-					}) ?? '';
+					}) ?? `${minutes} мин назад`;
 				}
 				if (diffSeconds < 86400) {
 					const hours = Math.floor(diffSeconds / 3600);
 					return main_core.Loc.getMessagePlural('MAIL_CONFIG_FORM_TIME_AGO_HOURS', hours, {
 						'#COUNT#': String(hours)
-					}) ?? '';
+					}) ?? `${hours} ч назад`;
 				}
 				const days = Math.floor(diffSeconds / 86400);
 				return main_core.Loc.getMessagePlural('MAIL_CONFIG_FORM_TIME_AGO_DAYS', days, {
 					'#COUNT#': String(days)
-				}) ?? '';
-			},
-			clearMailboxLoadRetry() {
-				if (this.mailboxLoadRetryTimer !== null) {
-					clearTimeout(this.mailboxLoadRetryTimer);
-					this.mailboxLoadRetryTimer = null;
-				}
-			},
-			recoverMailboxData() {
-				if (this.formDisposed || !this.mailboxLoadFailed || this.state.loading || this.state.isDataReady) {
-					return;
-				}
-				if (!this.migrationStateHolder.current?.isInitialized()) {
-					void this.initializeMigrationState();
-					return;
-				}
-				this.mailboxLoadRetryAttempts = 0;
-				void this.loadMailboxData();
+				}) ?? `${days} дн назад`;
 			},
 			async loadMailboxData() {
 				const mailboxId = this.state.mailboxId;
-				const migrationState = this.migrationStateHolder.current;
-				if (!mailboxId || !migrationState?.isInitialized() || this.formDisposed) {
+				if (!mailboxId) {
 					return;
 				}
-				this.clearMailboxLoadRetry();
-				this.mailboxLoadFailed = false;
-				const requestSeq = ++this.mailboxLoadSeq;
-				const revision = migrationState.getRevision();
-				const isCurrent = () => !this.formDisposed && this.mailboxLoadSeq === requestSeq && this.migrationStateHolder.current === migrationState && migrationState.getRevision() === revision;
 				this.state.loading = true;
-				this.state.isDataReady = false;
-				this.connectionSettingsReady = false;
 				try {
 					const response = await Api.getMailbox(mailboxId);
-					if (!isCurrent()) {
-						return;
-					}
-					if (response.status !== 'success') {
-						throw response;
-					}
-					this.mailboxLoadRetryAttempts = 0;
-					this.state.errors = createEmptyErrors();
-					this.state.migrationActive = this.state.migrationActive || response.data.migrationActive === true;
 					this.mapMailboxData(response.data);
-					this.mailboxDataVersion++;
-					setSourceGeneration(this.state, response.data);
-					setGeneralSettingsBaseline(this.state);
-					this.connectionSettingsBaseline = createConnectionSettingsSnapshot(this.state);
-					this.connectionSettingsReady = !this.state.migrationActive;
-					if (this.connectionSettingsReady) {
-						this.oauthUserProfileRequest.current = this.loadOauthUserProfile();
-					}
 				} catch (error) {
-					if (isCurrent()) {
-						this.mailboxLoadFailed = true;
-						this.migrationStatusRevision = -1;
-						this.onSaveError(error);
-						if (this.mailboxLoadRetryAttempts < 3) {
-							this.mailboxLoadRetryAttempts++;
-							this.mailboxLoadRetryTimer = setTimeout(() => {
-								this.mailboxLoadRetryTimer = null;
-								if (isCurrent() && this.mailboxLoadFailed && !this.state.isDataReady) {
-									void this.loadMailboxData();
-								}
-							}, 5000 * this.mailboxLoadRetryAttempts);
-						}
-					}
+					console.error('Failed to load mailbox data:', error);
 				} finally {
-					if (isCurrent()) {
-						this.state.loading = false;
-					}
-				}
-			},
-			async loadOauthUserProfile() {
-				const mailboxId = this.state.mailboxId;
-				const oauthUid = this.state.connection.oauthUid;
-				if (!mailboxId || !this.state.connection.isOAuth || !oauthUid) {
-					return;
-				}
-				const requestSeq = this.mailboxLoadSeq;
-				const principalNameBeforeRequest = this.state.connection.userPrincipalName;
-				try {
-					const response = await Api.getOauthUser(mailboxId);
-					if (this.formDisposed || requestSeq !== this.mailboxLoadSeq || this.connectionSettingsLocked) {
-						return;
-					}
-					this.applyOauthUserProfile(response.data, {
-						oauthUid,
-						principalName: principalNameBeforeRequest
-					});
-				} catch (error) {
-					console.error('Failed to load OAuth user profile:', error);
-				}
-			},
-			applyOauthUserProfile(profile, requested) {
-				if (this.state.connection.oauthUid !== requested.oauthUid) {
-					return;
-				}
-				if (profile === null) {
-					return;
-				}
-				this.state.connection.oauthUser = mapOauthUser(profile);
-				if (this.state.connection.userPrincipalName === requested.principalName) {
-					this.state.connection.userPrincipalName = profile.userPrincipalName ?? '';
-					if (this.connectionSettingsBaseline?.userPrincipalName === requested.principalName) {
-						this.connectionSettingsBaseline.userPrincipalName = this.state.connection.userPrincipalName;
-					}
+					this.state.loading = false;
 				}
 			},
 			mapMailboxData(data) {
-				this.state.connection.password = '';
-				this.state.smtp.password = '';
 				this.state.connection.email = data.imap.email || '';
 				this.state.connection.login = data.imap.login || '';
 				this.state.connection.server = data.imap.server || '';
@@ -2269,8 +1780,7 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				this.state.connection.ssl = data.imap.ssl === 'Y';
 				this.state.connection.isOAuth = Boolean(data.imap.isOAuth);
 				this.state.connection.oauthUid = data.imap.oauthUid || null;
-				this.state.connection.oauthUser = null;
-				this.state.connection.userPrincipalName = null;
+				this.state.connection.oauthUser = mapOauthUser(data.imap.oauthUser);
 				this.state.smtp.enabled = data.smtp.enabled === 'Y';
 				this.state.smtp.server = data.smtp.server || '';
 				this.state.smtp.port = Number(data.smtp.port) || 587;
@@ -2280,12 +1790,9 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				this.state.smtp.limit = data.smtp.limit || 250;
 				this.state.service = {
 					...(this.state.service ?? {}),
-					id: data.imap.serviceId,
-					oauth: data.imap.isOAuth,
 					name: data.service.name,
 					type: data.service.type,
 					link: data.service.link,
-					externalCredentials: Boolean(data.service.externalCredentials),
 					smtp: {
 						server: data.service.smtpServer ?? this.state.service?.smtp?.server ?? '',
 						port: this.state.service?.smtp?.port ?? '',
@@ -2319,9 +1826,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				});
 			},
 			triggerSyncFailureGuide() {
-				if (this.formDisposed || this.connectionSettingsLocked) {
-					return;
-				}
 				const lastCheck = this.state.lastMailCheck;
 				if (!lastCheck || lastCheck.date === null || lastCheck.isSuccess !== false) {
 					return;
@@ -2332,10 +1836,7 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				const providerCode = this.state.providerRestriction;
 				if (providerCode) {
 					const providerName = main_core.Loc.getMessage(`MAIL_CONFIG_FORM_PROVIDER_NAME_${providerCode.toUpperCase()}`) ?? providerCode;
-					this.sendProviderRestrictionAnalytics(providerCode, 'popup_view');
-					showProviderRestrictionPopup(providerName, () => {
-						this.sendProviderRestrictionAnalytics(providerCode, 'popup_ok_button');
-					});
+					showProviderRestrictionPopup(providerName);
 					return;
 				}
 				const mode = this.state.connection.isOAuth ? 'oauth' : 'password';
@@ -2398,9 +1899,9 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 					config
 				};
 			},
-			buildConnectionPayload() {
+			buildBasePayload() {
 				const state = this.state;
-				const payload = {
+				return {
 					email: state.connection.email,
 					login: state.connection.login || state.connection.email,
 					server: state.connection.server,
@@ -2415,22 +1916,12 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 					loginSmtp: state.smtp.login || state.connection.login || state.connection.email,
 					useLimitSmtp: state.smtp.useLimit,
 					limitSmtp: state.smtp.limit,
-					uploadOutgoing: state.smtp.uploadOutgoing
-				};
-				if (state.connection.userPrincipalName !== null) {
-					payload.userPrincipalName = state.connection.userPrincipalName;
-				}
-				return payload;
-			},
-			buildBasePayload() {
-				const state = this.state;
-				return {
-					...this.buildConnectionPayload(),
 					mailboxName: state.mailbox.name || state.connection.email,
 					senderName: state.mailbox.senderName,
 					useSenderName: state.mailbox.useSenderName,
 					iCalAccess: state.calendarSettings.enabled && state.calendarSettings.autoAddEvents,
 					crmOptions: this.buildCrmOptions(),
+					uploadOutgoing: state.smtp.uploadOutgoing,
 					link: state.mailbox.link,
 					shareAccess: state.access.sharedWith
 				};
@@ -2451,62 +1942,26 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 			},
 			buildUpdatePayload() {
 				const state = this.state;
-				const payload = {
-					...this.buildConnectionPayload(),
-					...buildGeneralSettingsPatch(state)
-				};
-				if (this.connectionSettingsLocked || this.formDisposed) {
-					throw new Error(loc('MAIL_MIGRATION_CREDENTIALS_LOCKED'));
+				const payload = this.buildBasePayload();
+				if (state.connection.password && state.connection.password !== this.passwordPlaceholder) {
+					payload.password = state.connection.password;
 				}
-				if (state.service?.externalCredentials) {
-					['email', 'userPrincipalName', 'login', 'server', 'port', 'ssl', 'serviceId', 'storageOauthUid', 'serverSmtp', 'portSmtp', 'sslSmtp', 'loginSmtp'].forEach(field => {
-						delete payload[field];
-					});
-				} else {
-					if (state.connection.password && state.connection.password !== this.passwordPlaceholder) {
-						payload.password = state.connection.password;
-					}
-					if (state.smtp.password && state.smtp.password !== this.passwordPlaceholder) {
-						payload.passwordSMTP = state.smtp.password;
-					}
+				if (state.smtp.password && state.smtp.password !== this.passwordPlaceholder) {
+					payload.passwordSMTP = state.smtp.password;
 				}
-				if (state.permissions.canChangeOwner && state.access.ownerId) {
+				if (state.access.ownerId) {
 					payload.userIdToConnect = state.access.ownerId;
 				}
-				return {
-					...payload,
-					...getSourceGenerationPrecondition(state)
-				};
+				return payload;
 			},
-			async submitSave(onSubmit) {
-				if (this.isMicrosoftService && this.oauthUserProfileRequest.current) {
-					let timeoutId = null;
-					try {
-						await Promise.race([this.oauthUserProfileRequest.current, new Promise(resolve => {
-							timeoutId = setTimeout(resolve, this.oauthUserProfileWaitTimeout);
-						})]);
-					} finally {
-						if (timeoutId !== null) {
-							clearTimeout(timeoutId);
-						}
-					}
-				}
-				if (this.formDisposed) {
-					return null;
-				}
+			async submitSave() {
 				if (this.state.mode === 'edit') {
 					const mailboxId = this.state.mailboxId;
 					if (!mailboxId) {
 						throw new Error('Mailbox id is required in edit mode.');
 					}
-					if (onSubmit && !onSubmit()) {
-						return null;
-					}
 					const payload = this.buildUpdatePayload();
 					const response = await Api.updateMailbox(mailboxId, payload);
-					if (response.status !== 'success') {
-						throw response;
-					}
 					return response.data;
 				}
 				const payload = this.buildCreatePayload();
@@ -2517,72 +1972,8 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				const response = await Api.connectMailbox(payload);
 				return response.data;
 			},
-			hasConnectionSettingsChanges() {
-				if (this.connectionSettingsLocked || !this.connectionSettingsBaseline) {
-					return false;
-				}
-				const baseline = this.connectionSettingsBaseline;
-				const current = createConnectionSettingsSnapshot(this.state);
-				return Object.keys(current).some(key => current[key] !== baseline[key]);
-			},
-			async submitEditSave() {
-				const mailboxId = this.state.mailboxId;
-				if (!mailboxId || !this.migrationStatusReady || !this.state.isDataReady || this.formDisposed) {
-					return null;
-				}
-				let sentPatch = buildGeneralSettingsPatch(this.state);
-				const hasConnectionChanges = this.hasConnectionSettingsChanges();
-				if (!hasConnectionChanges && Object.keys(sentPatch).length === 0) {
-					return null;
-				}
-				const requestSeq = this.mailboxLoadSeq;
-				const dataVersion = this.mailboxDataVersion;
-				let sentConnectionSettings = null;
-				let result = null;
-				if (hasConnectionChanges) {
-					result = await this.submitSave(() => {
-						if (this.formDisposed || this.connectionSettingsLocked || requestSeq !== this.mailboxLoadSeq) {
-							return false;
-						}
-						sentPatch = buildGeneralSettingsPatch(this.state);
-						sentConnectionSettings = createConnectionSettingsSnapshot(this.state);
-						return true;
-					});
-				} else {
-					const response = await Api.updateGeneralSettings({
-						mailboxId,
-						patch: sentPatch
-					});
-					if (response.status !== 'success') {
-						throw response;
-					}
-					result = response.data;
-				}
-				if (!result || this.formDisposed) {
-					return null;
-				}
-				if (dataVersion !== this.mailboxDataVersion) {
-					await this.loadMailboxData();
-					return null;
-				}
-				acceptGeneralSettingsPatch(this.state, sentPatch);
-				if (sentConnectionSettings) {
-					this.connectionSettingsBaseline = sentConnectionSettings;
-				}
-				return result;
-			},
 			async onSave() {
-				if (this.formDisposed || this.oauthPending || this.state.loading || !this.state.isDataReady || this.isEditMode && !this.migrationStatusReady) {
-					return;
-				}
-				const independentOnly = this.isEditMode && !this.hasConnectionSettingsChanges();
-				const generalPatch = this.isEditMode ? buildGeneralSettingsPatch(this.state) : {};
-				if (independentOnly && Object.keys(generalPatch).length === 0) {
-					return;
-				}
-				const errors = independentOnly ? generalPatch.link && !validateLink(generalPatch.link) ? {
-					link: loc('MAIL_CONFIG_FORM_ERROR_INVALID_LINK')
-				} : {} : validateForm(this.state);
+				const errors = validateForm(this.state);
 				if (Object.keys(errors).length > 0) {
 					this.state.errors = {
 						...createEmptyErrors(),
@@ -2593,53 +1984,13 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				this.state.loading = true;
 				this.state.errors = createEmptyErrors();
 				try {
-					const result = this.isEditMode ? await this.submitEditSave() : await this.submitSave();
-					if (!result || this.formDisposed) {
-						return;
-					}
-					if (this.isEditMode && (Object.keys(buildGeneralSettingsPatch(this.state)).length > 0 || this.hasConnectionSettingsChanges())) {
-						return;
-					}
+					const result = await this.submitSave();
 					this.onSaveSuccess(result);
 				} catch (error) {
-					if (!this.formDisposed) {
-						this.onSaveError(error);
-					}
+					this.onSaveError(error);
 				} finally {
-					if (!this.formDisposed) {
-						this.state.loading = false;
-					}
+					this.state.loading = false;
 				}
-			},
-			sendOauthDeniedAnalytics(errorCode) {
-				const analytics = getRootBX().UI?.Analytics;
-				if (!analytics?.sendData) {
-					return;
-				}
-				analytics.sendData({
-					tool: 'mail',
-					event: this.isEditMode ? 'mailbox_edit' : 'mailbox_connect',
-					type: this.state.service?.name ?? '',
-					category: 'mail_general_ops',
-					c_section: 'menu',
-					status: 'error',
-					p1: `oauthDenied_${OAUTH_DENIED_ADMIN_CONSENT_SCENARIO}`,
-					p2: `errorCode_${sanitizeAnalyticsValue(errorCode)}`
-				});
-			},
-			sendProviderRestrictionAnalytics(providerCode, element) {
-				const analytics = getRootBX().UI?.Analytics;
-				if (!analytics?.sendData) {
-					return;
-				}
-				analytics.sendData({
-					tool: 'mail',
-					event: 'provider_restriction_notice',
-					type: providerCode,
-					category: 'mail_general_ops',
-					c_section: 'mailbox_edit',
-					c_element: element
-				});
 			},
 			sendAnalytics(status) {
 				const analytics = getRootBX().UI?.Analytics;
@@ -2695,7 +2046,9 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				this.sendAnalytics('error');
 				const serverErrors = extractAjaxErrors(error);
 				if (serverErrors.length > 0) {
-					this.state.errors.generalItems = [createServerErrorItem(serverErrors[0])];
+					this.state.errors.generalItems = serverErrors.map(item => {
+						return createGeneralErrorItem(item.message || main_core.Loc.getMessage('MAIL_CONFIG_FORM_ERROR_GENERAL') || '', item.customData || null);
+					});
 				} else {
 					this.state.errors.generalItems = [createGeneralErrorItem(main_core.Loc.getMessage('MAIL_CONFIG_FORM_ERROR_AJAX') ?? '')];
 				}
@@ -2724,9 +2077,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				return true;
 			},
 			async onDelete() {
-				if (this.connectionSettingsLocked || this.formDisposed) {
-					return;
-				}
 				const mailboxId = this.state.mailboxId;
 				if (!mailboxId) {
 					return;
@@ -2735,34 +2085,15 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				this.state.errors.generalItems = [];
 				try {
 					await Api.deleteMailbox(mailboxId);
-					if (this.formDisposed) {
-						return;
-					}
 					this.postSliderMessage('mail-mailbox-config-delete', {
 						id: mailboxId
 					});
 					this.closeForm(0);
 				} catch (error) {
-					if (!this.formDisposed) {
-						this.onSaveError(error);
-					}
+					this.onSaveError(error);
 				} finally {
-					if (!this.formDisposed) {
-						this.state.loading = false;
-					}
+					this.state.loading = false;
 				}
-			},
-			openMailboxListWithFilter(email) {
-				const params = new URLSearchParams({
-					EMAIL: email,
-					apply_filter: 'Y'
-				});
-				getCurrentSidePanel()?.open(`${MAILBOX_LIST_PATH}?${params.toString()}`, {
-					cacheable: false,
-					data: {
-						resetFilterOnClose: true
-					}
-				});
 			},
 			openDirsSlider(mailboxId) {
 				const url = getRootBX().util.add_url_param(this.state.paths.configDirs || '/mail/config/dirs', {
@@ -2785,7 +2116,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				});
 			},
 			closeForm(id) {
-				this.disposeForm();
 				const slider = getTopSidePanel()?.getSliderByWindow?.(window) || getCurrentSidePanel()?.getTopSlider?.();
 				if (slider) {
 					slider.setCacheable(false);
@@ -2815,7 +2145,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				if (slider) {
 					this.boundSlider = slider;
 					const onSliderClose = () => {
-						this.disposeForm();
 						this.postSliderMessage('mail-mailbox-config-close', {
 							changed: this.state.changedDirs
 						});
@@ -2839,9 +2168,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				this.closeForm(0);
 			},
 			onProviderButtonClick() {
-				if (this.state.loading || this.connectionSettingsLocked || this.formDisposed) {
-					return;
-				}
 				if (this.isEditMode) {
 					this.confirmDelete();
 					return;
@@ -2854,12 +2180,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 					void this.startOAuth();
 				}
 			},
-			onProviderReauthorizationButtonClick() {
-				if (this.state.loading || this.connectionSettingsLocked || this.formDisposed || !this.isEditMode || !this.isOAuthService) {
-					return;
-				}
-				void this.startOAuth();
-			},
 			confirmDelete() {
 				ui_dialogs_messagebox.MessageBox.confirm(main_core.Loc.getMessage('MAIL_CONFIG_FORM_DELETE_CONFIRM_TITLE') ?? '', null, messageBox => {
 					messageBox.close();
@@ -2867,48 +2187,30 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				}, main_core.Loc.getMessage('MAIL_CONFIG_FORM_DELETE_CONFIRM_OK') ?? '', null, null, true);
 			},
 			async startOAuth() {
-				if (this.oauthPending || this.state.loading || this.formDisposed || this.connectionSettingsLocked) {
-					return;
-				}
-				const requestSeq = this.mailboxLoadSeq;
 				const serviceName = this.state.service?.name;
 				if (!serviceName) {
 					return;
 				}
-				this.oauthPending = true;
 				try {
 					const response = await Api.getOauthUrl(serviceName);
-					if (this.formDisposed || this.connectionSettingsLocked || requestSeq !== this.mailboxLoadSeq) {
-						this.handleOauthAborted();
-						return;
-					}
 					const url = response.data;
-					if (!url) {
-						this.handleOauthAborted();
-						return;
+					if (url) {
+						const popup = getRootBX().util.popup(url, 800, 600);
+						this.oauthPending = true;
+						this.oauthPopup = popup;
+						main_core_events.EventEmitter.subscribe('OnMailOAuthBCompleted', this.onOAuthCompleted, {
+							compatMode: true
+						});
+						this.startOauthPopupWatcher();
 					}
-					const popup = getRootBX().util.popup(url, 800, 600);
-					if (!popup) {
-						this.handleOauthAborted();
-						return;
-					}
-					this.oauthPopupHolder.current = popup;
-					main_core_events.EventEmitter.subscribe('OnMailOAuthBCompleted', this.onOAuthCompleted, {
-						compatMode: true
-					});
-					main_core_events.EventEmitter.subscribe('OnMailOAuthBError', this.onOAuthDenied, {
-						compatMode: true
-					});
-					this.startOauthPopupWatcher();
 				} catch (error) {
-					this.handleOauthAborted();
 					console.error('OAuth URL error:', error);
 				}
 			},
 			startOauthPopupWatcher() {
 				this.stopOauthPopupWatcher();
 				this.oauthPopupWatcher = setInterval(() => {
-					const popup = this.oauthPopupHolder.current;
+					const popup = this.oauthPopup;
 					if (!popup || popup.closed) {
 						this.handleOauthAborted();
 					}
@@ -2925,64 +2227,24 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 					return;
 				}
 				main_core_events.EventEmitter.unsubscribe('OnMailOAuthBCompleted', this.onOAuthCompleted);
-				main_core_events.EventEmitter.unsubscribe('OnMailOAuthBError', this.onOAuthDenied);
 				this.oauthPending = false;
-				this.oauthPopupHolder.current = null;
+				this.oauthPopup = null;
 				this.stopOauthPopupWatcher();
-			},
-			onOAuthDenied(_uid, scenario, title, text, errorCode) {
-				main_core_events.EventEmitter.unsubscribe('OnMailOAuthBCompleted', this.onOAuthCompleted);
-				main_core_events.EventEmitter.unsubscribe('OnMailOAuthBError', this.onOAuthDenied);
-				this.stopOauthPopupWatcher();
-				this.oauthPopupHolder.current = null;
-				this.oauthPending = false;
-				if (this.formDisposed || this.connectionSettingsLocked) {
-					return;
-				}
-				if (scenario === OAUTH_DENIED_ADMIN_CONSENT_SCENARIO) {
-					this.sendOauthDeniedAnalytics(errorCode ?? '');
-				}
-				if (!text) {
-					return;
-				}
-				this.closeSyncFailureGuide();
-				announceRefusal(title ?? '', text).catch(error => {
-					console.error('Mail: cannot announce the OAuth refusal', error);
-				});
-				const guide = showOauthDeniedGuide({
-					targetSelector: this.isEditMode ? PROVIDER_REAUTHORIZATION_GUIDE_TARGET : PROVIDER_ACTION_GUIDE_TARGET,
-					title: title ?? '',
-					text
-				});
-				if (guide) {
-					this.syncFailureGuide = ui_vue3.markRaw(guide);
-					return;
-				}
-				notifyFallback(text).catch(error => {
-					console.error('Mail: cannot show the OAuth refusal notification', error);
-				});
 			},
 			onOAuthCompleted(uid, _url, user) {
 				main_core_events.EventEmitter.unsubscribe('OnMailOAuthBCompleted', this.onOAuthCompleted);
-				main_core_events.EventEmitter.unsubscribe('OnMailOAuthBError', this.onOAuthDenied);
 				this.stopOauthPopupWatcher();
-				this.oauthPopupHolder.current = null;
+				this.oauthPopup = null;
 				this.oauthPending = false;
-				if (this.formDisposed || this.connectionSettingsLocked || !uid) {
+				if (!uid || !user) {
 					return;
 				}
 				this.state.connection.oauthUid = uid;
 				this.state.connection.isOAuth = true;
-				if (!user) {
-					return;
-				}
 				this.state.connection.oauthUser = mapOauthUser(user);
 				this.state.connection.userPrincipalName = user.userPrincipalName || '';
 				this.state.connection.oauthEmailNeedsConfirmation = false;
 				this.state.connection.oauthEmailCheckStatus = 'idle';
-				if (this.isEditMode) {
-					return;
-				}
 				if (user.email) {
 					this.state.connection.email = user.email;
 				}
@@ -3045,7 +2307,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				this.state.connection.oauthUid = null;
 				this.state.connection.isOAuth = false;
 				this.state.connection.oauthUser = null;
-				this.state.connection.userPrincipalName = '';
 				this.state.connection.oauthEmailNeedsConfirmation = false;
 				this.state.connection.oauthEmailCheckStatus = 'idle';
 			}
@@ -3053,22 +2314,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 		template: `
 		<template v-if="state.isDataReady">
 			<div class="mail-config-form" data-test-id="mail_config-form__root">
-				<div
-					v-if="state.migrationActive"
-					class="mail-config-form__alert-container --warning"
-					data-test-id="mail_config-form__migration-warning"
-					role="status"
-					aria-atomic="true"
-				>
-					<BIcon
-						class="mail-config-form__alert-icon"
-						:name="warningIconName"
-						:size="24"
-					/>
-					<span class="mail-config-form__alert-message">
-						{{ loc('MAIL_MIGRATION_CREDENTIALS_LOCKED') }}
-					</span>
-				</div>
 				<div
 					class="mail-config-form__section"
 					data-test-id="mail_config-form__connection-section"
@@ -3095,17 +2340,13 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 							:email="providerEmail"
 							:avatar="providerAvatar"
 							:button-text="providerButtonText"
-							:button-disabled="oauthPending || state.loading || connectionSettingsLocked"
-							:secondary-button-text="providerReauthorizationButtonText"
-							:secondary-button-disabled="oauthPending || state.loading || connectionSettingsLocked"
+							:button-disabled="oauthPending"
 							@button-click="onProviderButtonClick"
-							@secondary-button-click="onProviderReauthorizationButtonClick"
 						/>
 						<ConnectionRequestOwner v-if="isConnectionRequestMode" />
 						<ConnectionSettings
 							v-if="isEditMode || !isOAuthService || isOAuthConnected"
 							:password-placeholder="passwordPlaceholder"
-							:connection-settings-locked="connectionSettingsLocked"
 							@oauth-email-blur="onOauthEmailBlur"
 						>
 							<template #after-fields>
@@ -3117,15 +2358,14 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 								/>
 							</template>
 						</ConnectionSettings>
-						<MicrosoftConnection v-if="isMicrosoftService && !connectionSettingsLocked" />
+						<MicrosoftConnection v-if="isMicrosoftService" />
 					</div>
 				</div>
 
-				<MailboxOwnership v-if="isEditMode && state.permissions.canChangeOwner && !connectionSettingsLocked" />
+				<MailboxOwnership v-if="isEditMode && state.permissions.canChangeOwner" />
 
 				<SmtpSettings
 					v-if="state.permissions.isSmtpAvailable"
-					:connection-settings-locked="connectionSettingsLocked"
 					:password-placeholder="passwordPlaceholder"
 				/>
 
@@ -3167,15 +2407,6 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 							:data-test-id="'mail_config-form__error-item_' + index"
 						>
 							<span>{{ item.message }}</span>
-							<UiButton
-								v-if="item.occupiedEmail && canViewMailboxList"
-								class="mail-config-form__alert-action"
-								:text="loc('MAIL_CONFIG_FORM_ERROR_FIND_MAILBOX')"
-								:style="AirButtonStyle.PLAIN_ACCENT"
-								:size="ButtonSize.EXTRA_SMALL"
-								:dataset="{ testId: 'mail_config-form__error-find-mailbox_' + index }"
-								@click="openMailboxListWithFilter(item.occupiedEmail)"
-							/>
 							<template v-if="item.customData">
 								<button
 									v-if="!item.expanded"
@@ -3193,6 +2424,12 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 						</div>
 					</div>
 				</div>
+
+				<FormActions
+					:is-edit-mode="isEditMode"
+					@save="onSave"
+					@cancel="onCancel"
+				/>
 			</div>
 		</template>
 			<div
@@ -3201,11 +2438,7 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 				data-test-id="mail_config-form__loader"
 			>
 				<div class="mail-config-form__loader"></div>
-				<div v-if="generalErrorItems.length" class="mail-config-form__alert-message">
-					{{ generalErrorItems[0].message }}
-				</div>
 			</div>
-			<FormActions :is-edit-mode="isEditMode" :save-disabled="oauthPending" @save="onSave" @cancel="onCancel" />
 		`
 	});
 
@@ -3265,5 +2498,5 @@ this.BX.Mail.Connecting = this.BX.Mail.Connecting || {};
 
 	exports.MailboxConfigForm = MailboxConfigForm;
 
-})(this.BX.Mail.Connecting.ConfigForm = this.BX.Mail.Connecting.ConfigForm || {}, BX, BX.Vue3, BX.Event, BX.UI.Dialogs, BX.UI.System.Typography.Vue, BX.UI.IconSet, BX.Vue3.Components, BX.Mail.Connecting.CrmIntegration, BX.Mail.Connecting.CalendarIntegration, BX.Mail.Connecting.MailSyncSettings, BX.Mail, BX.UI.System.Input, BX.UI.System.Input.Vue, BX.Mail.Connecting.SettingsConfig, BX.UI.Vue3.Components, BX.UI, BX.Vue3.Directives, BX.UI.EntitySelector, BX.Mail.Lib.EntitySelector, BX.UI.Tour, BX.UI);
+})(this.BX.Mail.Connecting.ConfigForm = this.BX.Mail.Connecting.ConfigForm || {}, BX, BX.Vue3, BX.Event, BX.UI.Dialogs, BX.UI.System.Typography.Vue, BX.UI.IconSet, BX.Mail.Connecting.CrmIntegration, BX.Mail.Connecting.CalendarIntegration, BX.Mail.Connecting.MailSyncSettings, BX.UI.System.Input, BX.UI.System.Input.Vue, BX.Mail.Connecting.SettingsConfig, BX.Vue3.Components, BX.UI.Vue3.Components, BX.UI, BX.Vue3.Directives, BX.UI.EntitySelector, BX.UI.Tour, BX.UI);
 //# sourceMappingURL=config-form.bundle.js.map

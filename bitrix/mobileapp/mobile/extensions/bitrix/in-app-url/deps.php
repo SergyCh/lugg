@@ -25,6 +25,7 @@ return [
 		'in-app-url/routes/timeman',
 		'in-app-url/routes/settings',
 		'in-app-url/routes/bitrix24',
+		'in-app-url/routes/note',
 		'in-app-url/routes/stafftrack',
 
 		'sign:in-app-url/routes',

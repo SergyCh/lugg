@@ -16,7 +16,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 	const { TimelineBottomSheet } = require('stafftrack/check-in-v2/timeline');
 	const { AutoCheckInAggregator, AutoCheckInType } = require('stafftrack/check-in-v2/auto-check-in/aggregator');
 	const { ClusterEmployeesBox } = require('stafftrack/check-in-v2/cluster-employees');
-	const { CheckInBox } = require('stafftrack/layout/check-in-v2/box');
+	const { CheckInForm } = require('stafftrack/layout/check-in-v2/form');
 	const { DisabledCheckInView } = require('stafftrack/layout/check-in-v2/disabled-view');
 	const { DisabledGeoView } = require('stafftrack/layout/check-in-v2/disabled-geo-view');
 	const { UnsupportedMapView } = require('stafftrack/layout/check-in-v2/unsupported-map-view');
@@ -26,15 +26,48 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 	const { stubImageUri } = require('stafftrack/layout/check-in-v2/tabs/shifts/stub');
 	const { Type } = require('type');
 	const { withCurrentDomain } = require('utils/url');
-	const { PullHandler } = require('stafftrack/layout/check-in-v2/tabs/shifts/content/src/pull');
+	const { CheckInMapRenderer } = require('stafftrack/layout/check-in-v2/tabs/shifts/content/src/map-renderer');
 	const { showErrorToast } = require('toast');
 	const { DialogOpener } = require('im/messenger/api/dialog-opener');
-	const { formatTime } = require('stafftrack/layout/check-in-v2/tabs/shifts/content/src/utils');
+	const { DateHelper } = require('stafftrack/date-helper');
 	const { Search } = require('stafftrack/layout/check-in-v2/tabs/shifts/content/src/search');
 	const { SearchEmptyState } = require('stafftrack/layout/check-in-v2/tabs/shifts/content/src/search-empty-state');
 	const { DateFilter } = require('stafftrack/layout/check-in-v2/tabs/shifts/content/src/date-filter');
 	const { getMapData, getEmployeeRoute } = require('stafftrack/layout/check-in-v2/tabs/shifts/content/src/api');
 	const { Notify } = require('notify');
+	const store = require('statemanager/redux/store');
+	const { dispatch } = store;
+	const {
+		upsertCheckIns,
+		setStatsByUser,
+	} = require('stafftrack/statemanager/redux/slices/check-in');
+	const {
+		selectCheckInsByUser,
+		selectCheckInCountByUser,
+	} = require('stafftrack/statemanager/redux/slices/check-in/selector');
+	const {
+		observeCheckInListChange,
+	} = require('stafftrack/statemanager/redux/slices/check-in/observers/list-observer');
+	const {
+		subscribeToCheckInPullEvents,
+		unsubscribeFromCheckInPullEvents,
+	} = require('stafftrack/statemanager/redux/slices/check-in/pull');
+	const { usersUpserted, usersSelector } = require('statemanager/redux/slices/users');
+	const { batchActions } = require('statemanager/redux/batched-actions');
+	let WorkDayPill = null;
+	let subscribeToWorkDayState = null;
+	let WorkdayState = null;
+	try
+	{
+		const workdayPill = require('timeman/workday-pill');
+		WorkDayPill = workdayPill.WorkDayPill;
+		subscribeToWorkDayState = workdayPill.subscribeToWorkDayState;
+		WorkdayState = workdayPill.WorkdayState;
+	}
+	catch (error)
+	{
+		console.error(error);
+	}
 
 	const VIEW_MODE = {
 		EMPLOYEE_LIST: 'employeeList',
@@ -60,6 +93,10 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 
 	class Content extends LayoutComponent
 	{
+		#worktimeUnsubscribe = null;
+		#workdayState = null;
+		#initialFocusApplied = false;
+
 		constructor(props)
 		{
 			super(props);
@@ -73,7 +110,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			this.geoPosition = null;
 
 			this.state = {
-				isDisabled: this.props.preloadData.isEnabledBySettings !== true,
+				isDisabled: this.props.preloadData.isEnabled !== true,
 				isGeoDisabled: false,
 				isLoading: true,
 				isSearchResultEmpty: false,
@@ -96,7 +133,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			this.hasSubordinates = false;
 			this.isWesternPortal = true;
 			this.aggregator = new AutoCheckInAggregator();
-			this.pullHandler = new PullHandler(this);
+			this.mapRenderer = new CheckInMapRenderer(this);
 
 			this.routeConfig = {
 				backgroundLayer: {
@@ -114,8 +151,8 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 
 			this.isBottomTabActive = true;
 			this.isTopTabActive = true;
+			this.pendingCheckInEnabled = false;
 
-			this.subscribeToPullEvent = this.#subscribeToPullEvent.bind(this);
 			this.requestGeo = this.#requestGeo.bind(this);
 		}
 
@@ -128,21 +165,50 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			BX.addCustomEvent('onTabsSelected', this.#onBottomTabSelected);
 			BX.addCustomEvent('stafftrack.check-in-v2.tabs:onTabSelected', this.#onTopTabSelected);
 
+			this.#subscribeToWorktime();
+
 			if (Feature.isCheckinMapSupported() && !this.state.isDisabled)
 			{
 				void this.#requestGeo();
 			}
 		}
 
+		#subscribeToWorktime()
+		{
+			if (!subscribeToWorkDayState)
+			{
+				return;
+			}
+
+			this.#worktimeUnsubscribe = subscribeToWorkDayState((widgetState) => {
+				this.#workdayState = widgetState;
+				this.#updateMapGrayscale(widgetState);
+			});
+		}
+
+		#updateMapGrayscale(widgetState)
+		{
+			const grayscaleStates = new Set([
+				WorkdayState?.NOT_STARTED,
+				WorkdayState?.PAUSED,
+				WorkdayState?.CLOSED,
+			]);
+			this.mapRef?.setGrayscale(grayscaleStates.has(widgetState));
+		}
+
 		componentWillUnmount()
 		{
 			this.#unsubscribeFromEvents();
+			this.#worktimeUnsubscribe?.();
 		}
 
 		#unsubscribeFromEvents()
 		{
-			BX.removeCustomEvent('onPullEvent-stafftrack', this.subscribeToPullEvent);
+			this.checkInListObserver?.unsubscribe();
+			this.checkInListObserver = null;
 			BX.removeCustomEvent('onAppActive', this.requestGeo);
+			BX.removeCustomEvent('check-in-settings:disabled', this.#onCheckInDisabled);
+			unsubscribeFromCheckInPullEvents();
 		}
 
 		#setRightButtons()
@@ -167,21 +233,59 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 
 		#onBottomTabSelected = (tabId) => {
 			this.isBottomTabActive = tabId === 'check-in';
+			this.#tryFlushPendingCheckInEnabled();
 		};
 
 		#onTopTabSelected = ({ tabId, changed }) => {
 			if (changed)
 			{
 				this.isTopTabActive = tabId === 'shifts';
+				this.#tryFlushPendingCheckInEnabled();
 			}
 		};
 
 		#onCheckInEnabled = () => {
+			if (!this.state.isDisabled)
+			{
+				return;
+			}
+
+			if (!this.isBottomTabActive || !this.isTopTabActive)
+			{
+				this.pendingCheckInEnabled = true;
+
+				return;
+			}
+
 			this.geoStatus = null;
 			void this.#requestGeo();
 		};
 
+		#tryFlushPendingCheckInEnabled()
+		{
+			if (!this.pendingCheckInEnabled || !this.isBottomTabActive || !this.isTopTabActive)
+			{
+				return;
+			}
+
+			this.pendingCheckInEnabled = false;
+
+			if (!this.state.isDisabled)
+			{
+				return;
+			}
+
+			this.geoStatus = null;
+			void this.#requestGeo();
+		}
+
 		#onCheckInDisabled = () => {
+			if (this.state.isDisabled)
+			{
+				return;
+			}
+
+			this.pendingCheckInEnabled = false;
 			this.#unsubscribeFromEvents();
 			this.setState({ isDisabled: true }, () => this.#setRightButtons());
 		};
@@ -241,7 +345,8 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 				});
 			}
 
-			BX.addCustomEvent('onPullEvent-stafftrack', this.subscribeToPullEvent);
+			subscribeToCheckInPullEvents();
+			this.checkInListObserver = observeCheckInListChange(store, this.#onCheckInListChange);
 
 			this.setState(
 				{
@@ -320,9 +425,293 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			});
 		}
 
-		#subscribeToPullEvent(command, params)
+		#onCheckInListChange = ({ addedCheckIns, hasRemoved, state }) => {
+			const selfId = Number(env.userId);
+			const selfChanged = this.#processAddedCheckIns(addedCheckIns, state, selfId) || hasRemoved;
+
+			if (selfChanged)
+			{
+				this.#refreshSelfRender();
+			}
+		};
+
+		#onManualCheckInAdded = ({ latitude, longitude } = {}) => {
+			if (!this.#canPanMapToPoint(latitude, longitude))
+			{
+				return;
+			}
+
+			if (!this.#isViewingToday())
+			{
+				return;
+			}
+
+			if (this.#isSearchResultsViewActive())
+			{
+				return;
+			}
+
+			if (this.#isViewingOtherEmployeeRoute())
+			{
+				this.showEmployeeList(false);
+			}
+
+			this.mapRef?.fitBounds([[latitude, longitude]], { animate: true, duration: 0.5 });
+		};
+
+		#isViewingOtherEmployeeRoute()
 		{
-			this.pullHandler.handle(command, params);
+			return this.state.viewMode === VIEW_MODE.EMPLOYEE_ROUTE
+				&& this.state.selectedEmployeeId !== Number(env.userId);
+		}
+
+		#canPanMapToPoint(latitude, longitude)
+		{
+			return this.state.isMapReady && Boolean(latitude) && Boolean(longitude);
+		}
+
+		#isViewingToday()
+		{
+			return !this.dateFilter || this.dateFilter.isTodaySelected();
+		}
+
+		#isSearchResultsViewActive()
+		{
+			return this.state.viewMode === VIEW_MODE.EMPLOYEE_LIST && Boolean(this.search?.isActive());
+		}
+
+		#processAddedCheckIns(addedCheckIns, state, selfId)
+		{
+			let selfChanged = false;
+
+			for (const checkIn of addedCheckIns)
+			{
+				if (!checkIn?.latitude || !checkIn?.longitude)
+				{
+					continue;
+				}
+
+				const checkInId = String(checkIn.id);
+				if (checkInId.startsWith('temp_') || Number(checkIn.userId) === selfId)
+				{
+					selfChanged = true;
+					continue;
+				}
+
+				const user = usersSelector.selectById(state, checkIn.userId);
+				this.mapRenderer.applyCheckInAdded({
+					checkIn,
+					user: user
+						? {
+							name: user.fullName,
+							avatar: user.avatarSize100,
+						}
+						: undefined,
+				});
+			}
+
+			return selfChanged;
+		}
+
+		#refreshSelfRender()
+		{
+			if (!this.state.isMapReady)
+			{
+				return;
+			}
+
+			if (this.dateFilter && !this.dateFilter.isTodaySelected())
+			{
+				return;
+			}
+
+			const selfId = Number(env.userId);
+			const timestamp = this.dateFilter
+				? this.dateFilter.getSelectedTimestamp()
+				: Math.floor(Date.now() / 1000);
+
+			const state = store.getState();
+			const selfCheckIns = selectCheckInsByUser(state, selfId, timestamp);
+
+			const aggregated = this.aggregator.aggregate(selfCheckIns);
+			if (aggregated.length === 0)
+			{
+				this.#clearSelfFromMap(selfId);
+
+				return;
+			}
+
+			const lastAgg = aggregated[aggregated.length - 1];
+			const employee = this.#ensureSelfEmployee(selfId, lastAgg, state);
+
+			employee.lastCheckIn = {
+				coords: [lastAgg.latitude, lastAgg.longitude],
+				time: DateHelper.formatTime(DateHelper.parseCheckInDate(lastAgg.dateCreate)),
+				type: this.#getMarkerType(lastAgg),
+			};
+			employee.checkInsCount = selectCheckInCountByUser(state, selfId, timestamp);
+
+			this.#updateSelfMarker(employee, aggregated, selfId);
+
+			this.setState({});
+		}
+
+		#ensureSelfEmployee(selfId, lastAgg, state)
+		{
+			const existing = this.getEmployeeById(selfId);
+			if (existing)
+			{
+				return existing;
+			}
+
+			const user = usersSelector.selectById(state, selfId) || {};
+			const employee = {
+				id: selfId,
+				checkInId: lastAgg.id,
+				name: user.fullName || '',
+				firstName: user.name || '',
+				lastName: user.lastName || '',
+				secondName: user.secondName || '',
+				position: user.workPosition || '',
+				avatar: user.avatarSize100 ? withCurrentDomain(user.avatarSize100) : '',
+				lastCheckIn: { coords: [0, 0], time: '', type: MarkerType.CHECK_IN },
+				checkIns: [],
+				checkInsCount: 0,
+			};
+			this.employees.push(employee);
+
+			return employee;
+		}
+
+		#updateSelfMarker(employee, aggregated, selfId)
+		{
+			if (this.state.viewMode === VIEW_MODE.EMPLOYEE_LIST && !this.search?.isActive())
+			{
+				this.mapRef?.addMarkers([this.#createEmployeeListMarker(employee)]);
+
+				return;
+			}
+
+			if (
+				this.state.viewMode === VIEW_MODE.EMPLOYEE_ROUTE
+				&& this.state.selectedEmployeeId === selfId
+				&& this.state.routeStatus === ROUTE_STATUS.READY
+			)
+			{
+				this.#renderSelfRoute(employee, aggregated);
+			}
+		}
+
+		#clearSelfFromMap(selfId)
+		{
+			const existing = this.getEmployeeById(selfId);
+			if (!existing)
+			{
+				return;
+			}
+
+			if (this.state.viewMode === VIEW_MODE.EMPLOYEE_LIST && !this.search?.isActive())
+			{
+				this.mapRef?.removeMarkers([this.getEmployeeMarkerId(selfId)]);
+			}
+			else if (
+				this.state.viewMode === VIEW_MODE.EMPLOYEE_ROUTE
+				&& this.state.selectedEmployeeId === selfId
+				&& this.state.routeStatus === ROUTE_STATUS.READY
+			)
+			{
+				this.mapRef?.clearLayers();
+				this.mapRef?.clearMarkers();
+			}
+
+			this.employees = this.employees.filter((employee) => employee.id !== selfId);
+		}
+
+		#renderSelfRoute(employee, aggregated)
+		{
+			const checkIns = aggregated.map((aggCheckIn) => ({
+				id: aggCheckIn.id,
+				coords: [aggCheckIn.latitude, aggCheckIn.longitude],
+				time: DateHelper.formatTime(DateHelper.parseCheckInDate(aggCheckIn.dateCreate)),
+				type: this.#getMarkerType(aggCheckIn),
+			}));
+
+			this.mapRef?.disableClustering();
+			this.mapRef?.clearLayers();
+			this.mapRef?.clearMarkers();
+
+			const {
+				routeLayers,
+				checkInMarkers,
+				routeMarkerIds,
+			} = this.#buildRouteAssets(employee, checkIns);
+
+			this.mapRef?.addLayers(routeLayers);
+			this.mapRef?.enableClustering({
+				animated: true,
+				mode: 'route',
+				routeMarkerIds,
+				routeLayerIds: ['route-background', 'route-main'],
+				maxClusterRadius: 45,
+			});
+			this.mapRef?.addMarkers(checkInMarkers);
+		}
+
+		#buildRouteAssets(employee, checkIns, { isDayClosed = false } = {})
+		{
+			const routePoints = checkIns.map((checkIn) => checkIn.coords);
+			const checkInCount = checkIns.length;
+			const checkInMarkers = [];
+			const routeMarkerIds = [];
+
+			checkIns.forEach((checkIn, index) => {
+				const isAuto = this.#isAutoMarkerType(checkIn.type);
+				const isLast = index === checkInCount - 1;
+				const markerId = this.getCheckInMarkerId(employee.id, checkIn.id, isAuto);
+				const iconConfig = {
+					type: this.getCheckInType(checkIn, index, checkInCount),
+					data: { time: checkIn.time },
+				};
+
+				if (isLast)
+				{
+					iconConfig.data.avatarUrl = employee.avatar;
+					iconConfig.data.name = employee.name;
+					iconConfig.data.id = employee.id;
+					iconConfig.data.isDayClosed = isDayClosed;
+				}
+
+				routeMarkerIds.push(markerId);
+				checkInMarkers.push({
+					id: markerId,
+					config: {
+						coords: checkIn.coords,
+						markerIcon: iconConfig,
+						zIndex: index,
+					},
+				});
+			});
+
+			const routeLayers = [
+				{
+					id: 'route-background',
+					config: {
+						type: 'polyline',
+						points: routePoints,
+						options: this.routeConfig.backgroundLayer,
+					},
+				},
+				{
+					id: 'route-main',
+					config: {
+						type: 'polyline',
+						points: routePoints,
+						options: this.routeConfig.mainLayer,
+					},
+				},
+			];
+
+			return { routePoints, routeLayers, checkInMarkers, routeMarkerIds };
 		}
 
 		#createEmployeeListMarker(employee)
@@ -349,13 +738,41 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 
 		async loadMapData(timestamp = 0)
 		{
-			const { checkIns, hasSubordinates, isWesternPortal } = await getMapData(timestamp);
+			const { checkIns, stats, users, hasSubordinates, isWesternPortal } = await getMapData(timestamp);
+
+			const isToday = timestamp === 0;
+			const actions = [];
+			if (isToday)
+			{
+				const localDate = DateHelper.getLocalDateFromTimestamp(Math.floor(Date.now() / 1000));
+				actions.push(upsertCheckIns(checkIns), setStatsByUser({ date: localDate, stats: stats || {} }));
+			}
+
+			if (Array.isArray(users) && users.length > 0)
+			{
+				actions.push(usersUpserted(users));
+			}
+
+			if (actions.length > 0)
+			{
+				this.checkInListObserver?.pause();
+				try
+				{
+					dispatch(batchActions(actions));
+				}
+				finally
+				{
+					this.checkInListObserver?.resume();
+				}
+			}
+
+			const state = store.getState();
 
 			this.employees = checkIns.map((checkIn) => {
 				const date = new Date(checkIn.dateCreate);
-				const time = formatTime(date);
+				const time = DateHelper.formatTime(date);
 				const type = checkIn.entityType === ENTITY_TYPE_MANUAL ? MarkerType.CHECK_IN : MarkerType.AUTO_CHECK_IN;
-				const user = checkIn.user[0] || {};
+				const user = usersSelector.selectById(state, checkIn.userId) || {};
 
 				return {
 					id: user.id,
@@ -371,9 +788,10 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 						address: checkIn.address || '',
 						time,
 						type,
+						dateCreateTs: date.getTime(),
 					},
 					checkIns: [],
-					checkInsCount: checkIn.totalCountByDay,
+					checkInsCount: stats?.[checkIn.userId] ?? 0,
 				};
 			});
 			this.hasSubordinates = hasSubordinates;
@@ -414,7 +832,8 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 					loadingOverlayImageUri: stubImageUri,
 					onReceiveEvent: this.onReceiveEvent,
 				}),
-				...this.renderBottomButtons(),
+				this.renderWorktimePill(),
+				this.renderBottomButtons(),
 				this.shouldShowSearchEmptyState() && SearchEmptyState(),
 			);
 		}
@@ -452,6 +871,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			}
 
 			this.mapRef?.initMap(mapProps);
+			this.#updateMapGrayscale(this.#workdayState);
 			this.setState({ isMapReady: true }, () => this.showEmployeeList());
 		}
 
@@ -486,9 +906,9 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 				this.mapRef?.addMarkers(employeeMarkers);
 			}
 			this.mapRef?.enableClustering({ animated: true });
-			if (toFitBounds && employeeCoords.length > 0)
+			if (toFitBounds)
 			{
-				this.mapRef?.fitBounds(employeeCoords);
+				this.#applyEmployeeListFitBounds(employeeCoords);
 			}
 
 			this.setState({
@@ -496,6 +916,37 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 				selectedEmployeeId: null,
 				isMapReady: true,
 			});
+		}
+
+		#applyEmployeeListFitBounds(employeeCoords)
+		{
+			const isInitial = !this.#initialFocusApplied;
+			this.#initialFocusApplied = true;
+
+			if (isInitial)
+			{
+				const selfCoords = this.#findSelfLastCheckInCoords();
+				if (selfCoords)
+				{
+					this.mapRef?.fitBounds([selfCoords]);
+
+					return;
+				}
+			}
+
+			if (employeeCoords.length > 0)
+			{
+				this.mapRef?.fitBounds(employeeCoords);
+			}
+		}
+
+		#findSelfLastCheckInCoords()
+		{
+			const selfId = Number(env.userId);
+			const selfEmployee = this.getEmployeeById(selfId);
+			const coords = selfEmployee?.lastCheckIn?.coords;
+
+			return Array.isArray(coords) && coords.length === 2 ? coords : null;
 		}
 
 		showEmployeeRoute(employeeId, { clusterMarkerIds } = {})
@@ -552,72 +1003,18 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			}
 
 			const routeData = await this.loadEmployeeRoute(employee.id);
-			// eslint-disable-next-line no-param-reassign
-			employee.checkIns = routeData.checkIns;
-			// eslint-disable-next-line no-param-reassign
-			employee.checkInsCount = employee.checkIns.length;
-			// eslint-disable-next-line no-param-reassign
-			employee.isDayClosed = routeData.isDayClosed;
 
 			this.mapRef?.disableClustering();
-
 			this.mapRef?.clearMarkers();
 
-			const routePoints = employee.checkIns.map((checkIn) => checkIn.coords);
+			const {
+				routePoints,
+				routeLayers,
+				checkInMarkers,
+				routeMarkerIds,
+			} = this.#buildRouteAssets(employee, routeData.checkIns, { isDayClosed: routeData.isDayClosed });
 
-			this.mapRef?.addLayers([
-				{
-					id: 'route-background',
-					config: {
-						type: 'polyline',
-						points: routePoints,
-						options: this.routeConfig.backgroundLayer,
-					},
-				},
-				{
-					id: 'route-main',
-					config: {
-						type: 'polyline',
-						points: routePoints,
-						options: this.routeConfig.mainLayer,
-					},
-				},
-			]);
-
-			const checkInMarkers = [];
-			const routeMarkerIds = [];
-			const checkInCount = employee.checkIns.length;
-
-			employee.checkIns.forEach((checkIn, index) => {
-				const isAutoCheckIn = this.#isAutoMarkerType(checkIn.type);
-				const isLastCheckIn = index === checkInCount - 1;
-				const markerId = this.getCheckInMarkerId(employee.id, checkIn.id, isAutoCheckIn);
-				const iconConfig = {
-					type: this.getCheckInType(checkIn, index, checkInCount),
-					data: {
-						time: checkIn.time,
-					},
-				};
-
-				if (isLastCheckIn)
-				{
-					iconConfig.data.avatarUrl = employee.avatar;
-					iconConfig.data.name = employee.name;
-					iconConfig.data.id = employee.id;
-					iconConfig.data.isDayClosed = employee.isDayClosed;
-				}
-
-				routeMarkerIds.push(markerId);
-				checkInMarkers.push({
-					id: markerId,
-					config: {
-						coords: checkIn.coords,
-						markerIcon: iconConfig,
-						zIndex: index,
-					},
-				});
-			});
-
+			this.mapRef?.addLayers(routeLayers);
 			this.mapRef?.enableClustering({
 				animated: true,
 				mode: 'route',
@@ -634,7 +1031,9 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 
 		async loadEmployeeRoute(employeeId)
 		{
-			const response = await getEmployeeRoute(employeeId, this.dateFilter.getSelectedTimestamp());
+			const timestamp = this.dateFilter.getSelectedTimestamp();
+			const isToday = this.dateFilter.isTodaySelected();
+			const response = await getEmployeeRoute(employeeId, timestamp);
 			if (!response)
 			{
 				showErrorToast(
@@ -645,12 +1044,41 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 				return { checkIns: [], isDayClosed: false };
 			}
 
-			const aggregated = this.aggregator.aggregate(response.route);
+			const actions = [];
+			if (isToday && Type.isArrayFilled(response.route))
+			{
+				actions.push(upsertCheckIns(response.route));
+			}
+
+			if (response.stats)
+			{
+				const localDate = DateHelper.getLocalDateFromTimestamp(timestamp);
+				actions.push(setStatsByUser({ date: localDate, stats: response.stats }));
+			}
+
+			if (actions.length > 0)
+			{
+				this.checkInListObserver?.pause();
+				try
+				{
+					dispatch(batchActions(actions));
+				}
+				finally
+				{
+					this.checkInListObserver?.resume();
+				}
+			}
+
+			const rawCheckIns = isToday
+				? selectCheckInsByUser(store.getState(), Number(employeeId), timestamp)
+				: response.route || [];
+			const aggregated = this.aggregator.aggregate(rawCheckIns);
+
 			const isDayClosed = response.isDayClosed === true;
 
 			const checkIns = aggregated.map((checkIn) => {
 				const date = new Date(checkIn.dateCreate);
-				const time = formatTime(date);
+				const time = DateHelper.formatTime(date);
 				const type = this.#getMarkerType(checkIn);
 
 				return {
@@ -750,6 +1178,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			TimelineBottomSheet.open({
 				userId: employeeId,
 				timestamp: this.dateFilter.getSelectedTimestamp(),
+				isToday: this.dateFilter.isTodaySelected(),
 				widget: parentWidget,
 				selectedItemId,
 				onChatClick: this.#handleChatClick,
@@ -801,31 +1230,76 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			return parseInt(parts[parts.length - 2], 10);
 		}
 
+		renderWorktimePill()
+		{
+			if (!WorkDayPill)
+			{
+				return null;
+			}
+
+			return View(
+				{
+					style: {
+						position: 'absolute',
+						top: Indent.XL3.toNumber(),
+						right: Indent.XL3.toNumber(),
+						zIndex: 2,
+						alignItems: 'flex-start',
+					},
+				},
+				WorkDayPill({}),
+			);
+		}
+
 		renderBottomButtons()
 		{
 			const { viewMode, selectedEmployeeId, routeStatus } = this.state;
 			const isRouteView = viewMode === VIEW_MODE.EMPLOYEE_ROUTE;
-			const buttons = [];
 
+			let leftButton = null;
 			if (isRouteView && selectedEmployeeId && routeStatus === ROUTE_STATUS.READY)
 			{
-				const checkInsButton = this.renderCheckInsButton(selectedEmployeeId);
-				if (checkInsButton)
-				{
-					buttons.push(checkInsButton);
-				}
+				leftButton = this.renderCheckInsButton(selectedEmployeeId);
 			}
 
 			const rightBottomButton = !this.dateFilter || this.dateFilter.isTodaySelected()
 				? this.renderAddCheckInButton()
 				: this.renderDateButton();
 
-			if (rightBottomButton)
+			if (!leftButton && !rightBottomButton)
 			{
-				buttons.push(rightBottomButton);
+				return null;
 			}
 
-			return buttons;
+			const children = [];
+			if (leftButton && rightBottomButton)
+			{
+				children.push(leftButton, rightBottomButton);
+			}
+			else if (rightBottomButton)
+			{
+				children.push(View({ style: { flex: 1 } }), rightBottomButton);
+			}
+			else if (leftButton)
+			{
+				children.push(leftButton);
+			}
+
+			return View(
+				{
+					style: {
+						position: 'absolute',
+						left: Indent.XL3.toNumber(),
+						right: Indent.XL3.toNumber(),
+						bottom: Indent.XL3.toNumber(),
+						flexDirection: 'row',
+						justifyContent: 'space-between',
+						alignItems: 'flex-end',
+						zIndex: 2,
+					},
+				},
+				...children,
+			);
 		}
 
 		renderCheckInsButton(selectedEmployeeId)
@@ -836,19 +1310,18 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 				return null;
 			}
 
-			const { avatar, name, lastCheckIn, checkInsCount } = selectedEmployee;
+			const { avatar, name, lastCheckIn } = selectedEmployee;
+			const timestamp = this.dateFilter.getSelectedTimestamp();
+			const checkInsCount = selectCheckInCountByUser(store.getState(), selectedEmployeeId, timestamp);
 
 			return View(
 				{
 					testId: this.getTestId('check-ins-button'),
 					style: {
-						position: 'absolute',
-						left: Indent.XL3.toNumber(),
-						bottom: Indent.XL3.toNumber(),
 						overflow: 'visible',
 						paddingTop: 4,
 						paddingRight: 3,
-						zIndex: 2,
+						flexShrink: 0,
 					},
 				},
 				View(
@@ -956,6 +1429,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			TimelineBottomSheet.open({
 				userId: employeeId,
 				timestamp: this.dateFilter.getSelectedTimestamp(),
+				isToday: this.dateFilter.isTodaySelected(),
 				widget: parentWidget,
 				selectedItemId,
 				onChatClick: this.#handleChatClick,
@@ -988,12 +1462,11 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			return View(
 				{
 					style: {
-						position: 'absolute',
-						right: Indent.XL3.toNumber(),
-						bottom: Indent.XL3.toNumber(),
 						overflow: 'visible',
 						paddingTop: 4,
 						paddingRight: 3,
+						flexShrink: 1,
+						marginLeft: Indent.XL.toNumber(),
 					},
 				},
 				View(
@@ -1010,7 +1483,9 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 							borderWidth: 1,
 							borderColor: Color.base7.toHex(),
 							backgroundColor: Color.bgContentPrimary.toHex(),
+							flexShrink: 1,
 						},
+						onClick: () => this.dateFilter?.openPicker(),
 					},
 					IconView({
 						icon: Icon.CALENDAR_WITH_SLOTS,
@@ -1025,6 +1500,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 						ellipsize: 'end',
 						style: {
 							marginLeft: Indent.M.toNumber(),
+							flexShrink: 1,
 						},
 					}),
 				),
@@ -1057,9 +1533,8 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			return View(
 				{
 					style: {
-						position: 'absolute',
-						right: Indent.XL3.toNumber(),
-						bottom: Indent.XL3.toNumber(),
+						flexShrink: 1,
+						marginLeft: Indent.XL.toNumber(),
 					},
 				},
 				View(
@@ -1074,8 +1549,12 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 							paddingRight: Indent.XL3.toNumber(),
 							borderRadius: Component.popupCorner.toNumber(),
 							backgroundColor: Color.accentMainPrimary.toHex(),
+							flexShrink: 1,
 						},
-						onClick: this.onAddCheckInButtonClick,
+						onClick: () => CheckInForm.openInBottomSheet({
+							parentWidget: this.props.parentWidget,
+							onCheckInAdded: this.#onManualCheckInAdded,
+						}),
 					},
 					IconView({
 						icon: Icon.LOCATION_PLUS,
@@ -1090,19 +1569,12 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 						ellipsize: 'end',
 						style: {
 							marginLeft: Indent.M.toNumber(),
+							flexShrink: 1,
 						},
 					}),
 				),
 			);
 		}
-
-		onAddCheckInButtonClick = () => {
-			const { parentWidget } = this.props;
-
-			CheckInBox.open({
-				parentWidget,
-			});
-		};
 
 		getEmployeeById(employeeId)
 		{

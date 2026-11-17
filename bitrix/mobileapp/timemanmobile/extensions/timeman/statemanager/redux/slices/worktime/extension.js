@@ -141,6 +141,38 @@ jn.define('timeman/statemanager/redux/slices/worktime', (require, exports, modul
 
 	ReducerRegistry.register(sliceName, reducer);
 
+	const { subscribe, getState } = require('statemanager/redux/store');
+
+	/**
+	 * Subscribe to workday state changes.
+	 * Fires callback synchronously with current state, then on every relevant store change.
+	 *
+	 * @param {Function} callback - receives WorkdayState value
+	 * @return {Function} unsubscribe
+	 */
+	function subscribeToWorkDayState(callback)
+	{
+		let prevWorkdayState = null;
+		let prevRecord = null;
+
+		const check = () => {
+			const state = getState();
+			const workdayState = selectors.selectWorkdayState(state);
+			const record = selectors.selectRecord(state);
+
+			if (workdayState !== prevWorkdayState || record !== prevRecord)
+			{
+				prevWorkdayState = workdayState;
+				prevRecord = record;
+				callback(workdayState);
+			}
+		};
+
+		check();
+
+		return subscribe(check);
+	}
+
 	module.exports = {
 		worktimeReducer: reducer,
 		...selectors,
@@ -151,6 +183,7 @@ jn.define('timeman/statemanager/redux/slices/worktime', (require, exports, modul
 		pauseWorkday,
 		continueWorkday,
 		stopWorkday,
+		subscribeToWorkDayState,
 		RecordStatus,
 		FetchStatus,
 	};

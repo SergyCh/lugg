@@ -1,5 +1,0 @@
-<?php
-$MESS["LANDING_COPILOT_CHAT_BOT_TITLE_MSGVER_2"] = "Concepteur Web #COPILOT_NAME#";
-$MESS["LANDING_COPILOT_CHAT_INPUT_PLACEHOLDER"] = "Saisissez votre suggestion";
-$MESS["LANDING_COPILOT_CHAT_SUBTITLE"] = "Créez votre site en quelques minutes";
-$MESS["LANDING_COPILOT_CHAT_TITLE_MSGVER_2"] = "Concepteur Web #COPILOT_NAME#";

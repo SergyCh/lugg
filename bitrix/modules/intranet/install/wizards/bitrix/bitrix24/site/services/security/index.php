@@ -21,6 +21,7 @@ $bitrix24Options = [
 	'otp_enabled' => 'Y',
 	'otp_allow_remember' => 'Y',
 	"otp_allow_recovery_codes" => "Y",
+	'otp_allow_email' => 'Y',
 ];
 
 foreach ($bitrix24Options as $key => $value)

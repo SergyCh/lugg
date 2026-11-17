@@ -26,29 +26,36 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 
 	/**
 	 * @class ChecklistActionsMenu
+	 * @extends PureComponent
+	 * @param {ChecklistActionsMenuProps} props
 	 */
 	class ChecklistActionsMenu extends PureComponent
 	{
+		/** @param {ChecklistActionsMenuProps} props */
 		constructor(props)
 		{
 			super(props);
 
+			/** @type {boolean} */
 			this.isShown = false;
+			/** @type {Map<string, Object>} */
 			this.targetRefMap = new Map();
 
 			/** @type {CheckListFlatTreeItem} */
 			this.item = null;
-			/** @type {ChecklistActionsMenu} */
+			/** @type {Object} */
 			this.menuRef = null;
 
 			this.initialItem(props);
 		}
 
+		/** @param {ChecklistActionsMenuProps} props */
 		componentWillReceiveProps(props)
 		{
 			this.initialItem(props);
 		}
 
+		/** @param {ChecklistActionsMenuProps} props */
 		initialItem(props)
 		{
 			let itemId = null;
@@ -71,6 +78,7 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 			});
 		};
 
+		/** @param {CheckListFlatTreeItem} item */
 		setItem(item)
 		{
 			this.item = item;
@@ -79,6 +87,11 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 			this.setState(this.getStateParams(itemId));
 		}
 
+		/**
+		 * @private
+		 * @param {number | string | null} itemId
+		 * @return {Object}
+		 */
 		getStateParams(itemId)
 		{
 			const params = {
@@ -96,6 +109,7 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 			return params;
 		}
 
+		/** @return {Promise<void>} */
 		show()
 		{
 			if (!this.isShown)
@@ -106,6 +120,7 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 			return Promise.resolve();
 		}
 
+		/** @return {Promise<void>} */
 		hide()
 		{
 			if (this.isShown)
@@ -116,14 +131,15 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 			return Promise.resolve();
 		}
 
+		/** @return {boolean} */
 		isShownMenu()
 		{
 			return this.isShown;
 		}
 
 		/**
-		 * @public
-		 * @param {boolean} show
+		 * @param {ChecklistActionsMenuToggleParams} param0
+		 * @return {Promise<void>}
 		 */
 		animateToggleMenu({ show })
 		{
@@ -137,8 +153,8 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 
 		/**
 		 * @private
-		 * @param {BUTTON_TYPES} type
-		 * @return boolean
+		 * @param {string} type
+		 * @return {boolean}
 		 */
 		isActiveIconByType(type)
 		{
@@ -147,8 +163,8 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 
 		/**
 		 * @private
-		 * @param {BUTTON_TYPES} type
-		 * @return Color
+		 * @param {string | null} [type]
+		 * @return {Object}
 		 */
 		getIconColor(type = null)
 		{
@@ -305,6 +321,11 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 			);
 		}
 
+		/**
+		 * @private
+		 * @param {ChecklistIconViewProps} iconProps
+		 * @return {Object}
+		 */
 		renderIconView(iconProps)
 		{
 			const { useRef, onClick, id, disabled, ...restProps } = iconProps;
@@ -335,6 +356,10 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 			onMoveToCheckList?.(this.item.getMoveIds(this.item.getId()), targetRef);
 		};
 
+		/**
+		 * @private
+		 * @param {string} memberType
+		 */
 		onMemberIconClick(memberType)
 		{
 			const { openTariffRestrictionWidget, openUserSelectionManager } = this.props;
@@ -349,6 +374,10 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 			openUserSelectionManager(this.item.getId(), memberType);
 		}
 
+		/**
+		 * @private
+		 * @param {string} direction
+		 */
 		onTabMove(direction)
 		{
 			const { onTabMove } = this.props;
@@ -360,6 +389,10 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 			}
 		}
 
+		/**
+		 * @private
+		 * @return {ChecklistPermissions}
+		 */
 		getPermissions()
 		{
 			return {
@@ -398,6 +431,11 @@ jn.define('tasks/layout/checklist/list/src/menu/actions-menu', (require, exports
 			);
 		}
 
+		/**
+		 * @private
+		 * @param {string} [suffix]
+		 * @return {string}
+		 */
 		getTestId(suffix)
 		{
 			const prefix = 'checklist_toolbar';

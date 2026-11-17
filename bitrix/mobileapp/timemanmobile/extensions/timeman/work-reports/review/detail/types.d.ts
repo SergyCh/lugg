@@ -1,4 +1,4 @@
-import { FullReportToSend } from '../../api/types';
+import type { FullReportToSend } from '../../api/types';
 
 type WorkReportApproveChange = (reportId: number, isApproved: boolean) => void;
 

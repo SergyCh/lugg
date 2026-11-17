@@ -1,5 +1,5 @@
 <?php
-$MESS["COPY_PUBLIC_FILES"] = "Сайтқа арналған жария файлдар мен қалыпты көшіру";
+$MESS["COPY_PUBLIC_FILES"] = "Сайтқа арналған жария файлдар мен үлгіні көшіру";
 $MESS["TASKS_CONVERT_AND_USE_NEW"] = "Міндеттерді түрлендіру және 2.0 міндеттерін пайдалануға ауысу";
 $MESS["TASKS_INSTALL_BACK"] = "Модульдерді басқаруға оралу";
 $MESS["TASKS_INSTALL_COMPLETE_ERROR"] = "Орнату қателермен аяқталды";

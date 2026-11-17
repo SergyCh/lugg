@@ -28,7 +28,9 @@ jn.define('timeman/work-reports/submit/daily/src/status-view', (require, exports
 		render()
 		{
 			return new StatusBox({
-				title: Loc.getMessage('M_TIMEMAN_DAILY_REPORT_SCREEN_TITLE'),
+				title: Loc.getMessage('M_TIMEMAN_DAILY_REPORT_SCREEN_TITLE', {
+					'#DATE#': this.props.date,
+				}),
 				imageUri: makeLibraryImagePath(
 					'sit-indicate-shaking.png',
 					'marshmallow',
@@ -60,26 +62,33 @@ jn.define('timeman/work-reports/submit/daily/src/status-view', (require, exports
 		}
 
 		/**
-		 * @returns {{text: string}|null}
+		 * @returns {StatusViewBannerProps|null}
 		 */
 		#getBannerProps()
 		{
-			const { date, hasGpt } = this.props;
+			const { date, hasAutoReport, hasGpt } = this.props;
+			const hasAnyReport = hasAutoReport || hasGpt;
 
-			if (!hasGpt || !date)
+			if (!hasAnyReport || !date)
 			{
 				return null;
 			}
 
 			return {
-				text: Loc.getMessage(
-					'M_TIMEMAN_DAILY_REPORT_SCREEN_COPILOT_TEXT',
-					{
-						'#BBCODE_START#': `[COLOR=${Color.copilotAccentLess2.toHex()}][B]`,
-						'#BBCODE_END#': '[/B][/COLOR]',
+				text: hasGpt
+					? Loc.getMessage(
+						'M_TIMEMAN_DAILY_REPORT_SCREEN_COPILOT_TEXT',
+						{
+							'#BBCODE_START#': `[COLOR=${Color.copilotAccentLess2.toHex()}][B]`,
+							'#BBCODE_END#': '[/B][/COLOR]',
+							'#DATE#': date,
+						},
+					)
+					: Loc.getMessage('M_TIMEMAN_DAILY_REPORT_SCREEN_ROBOT_TEXT', {
 						'#DATE#': date,
-					},
-				),
+					}),
+				hasAutoReport,
+				hasGpt,
 			};
 		}
 

@@ -5,6 +5,5 @@ return [
 		'layout/pure-component',
 		'tokens',
 		'utils/date',
-		'utils/color',
 	],
 ];

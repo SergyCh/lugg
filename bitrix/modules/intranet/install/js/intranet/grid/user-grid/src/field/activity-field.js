@@ -60,8 +60,10 @@ export class ActivityField extends BaseField
 
 	#updateData(data): void
 	{
-		if (!Type.isStringFilled(data.get('newEmail')) && !Type.isBoolean(data.get('newPhone'))) {
+		if (!Type.isStringFilled(data.get('newEmail')) && !Type.isStringFilled(data.get('newPhone')))
+		{
 			top.console.error('Empty new email or phone');
+
 			return;
 		}
 
@@ -69,6 +71,8 @@ export class ActivityField extends BaseField
 		row?.stateLoad();
 		GridManager.reinviteCloudAction(data).then((response) => {
 			row?.update();
+			row?.stateUnload();
+		}).catch(() => {
 			row?.stateUnload();
 		});
 	}
@@ -134,6 +138,8 @@ export class ActivityField extends BaseField
 		{
 			button.setWaiting(true);
 			GridManager.reinviteAction(params.userId, params.isExtranet).then(() => {
+				button.setWaiting(false);
+			}).catch(() => {
 				button.setWaiting(false);
 			});
 		}

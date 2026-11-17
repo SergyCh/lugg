@@ -27,21 +27,31 @@ export const TasksOpenerFullCard = {
 			return TaskCard.getUrl(this.taskId);
 		},
 	},
+	methods: {
+		openTaskInNewTab(): void
+		{
+			const newWindowUrl = this.urlTaskCard;
+			Object.assign(document.createElement('a'), {
+				target: '_blank',
+				href: newWindowUrl,
+			}).click();
+		},
+		handleClickOpener(): void
+		{
+			this.openTaskInNewTab();
+		},
+	},
 	template: `
-		<a
+		<button
 			class="tasks-opener-full-card"
-			:href="urlTaskCard"
-			target="_blank"
-			rel="noopener"
-			data-slider-ignore-autobinding="true"
+			@click="handleClickOpener"
 		>
 			<BIcon
 				:name="Outline.GO_TO_L"
 				class="tasks-opener-full-card__icon"
-				aria-hidden="true"
 				hoverable
 			/>
 			<span class="tasks-opener-full-card__text">{{ loc('TASKS_V2_TASK_FULL_CARD_OPEN_TASK_NEW_TAB') }}</span>
-		</a>
+		</button>
 	`,
 };

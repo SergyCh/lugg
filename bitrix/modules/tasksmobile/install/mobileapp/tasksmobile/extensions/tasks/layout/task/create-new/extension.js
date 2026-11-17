@@ -744,6 +744,7 @@ jn.define('tasks/layout/task/create-new', (require, exports, module) => {
 					this.updateSheetHeight();
 				},
 				onChange: this.#onChangeDescription,
+				onClose: () => this.focusTitle(),
 			});
 		}
 
@@ -1375,7 +1376,6 @@ jn.define('tasks/layout/task/create-new', (require, exports, module) => {
 			}
 
 			this.task.description = description;
-			this.focusTitle();
 			this.handlePreventBottomSheetDismiss();
 		};
 

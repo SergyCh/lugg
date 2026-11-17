@@ -10,15 +10,16 @@ return [
 		'loc',
 		'rest', // @keep
 		'rest/run-action-executor',
+		'statemanager/redux/store',
 		'toast',
 		'tokens',
+		'ui-system/blocks/link',
 		'ui-system/blocks/setting-selector',
 		'ui-system/layout/area',
 		'ui-system/layout/card',
-		'statemanager/redux/store',
+		'ui-system/popups/aha-moment',
 		'utils/test',
 		'utils/validation',
-		'stafftrack:statemanager/redux/slices/settings',
 	],
 	'bundle' => [
 		'./src/api',

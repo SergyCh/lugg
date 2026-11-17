@@ -11,6 +11,7 @@ $MESS["MAIL_MAILBOX_CONNECTOR_CLIENT_THERE_ARE_NO_MAIL_SERVICES"] = "Der E-Mail-
 $MESS["MAIL_MAILBOX_CONNECTOR_EMAIL_EXISTS_NEW_OWNER"] = "Diese Mailbox ist für diesen Nutzer bereits verbunden. Versuchen Sie, einen anderen Nutzer auszuwählen, oder deaktivieren Sie diese Mailbox.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_DENIED"] = "Sie haben nicht genügend Rechte, um die Verbindung mit dieser Mailbox zu trennen. Bitte wenden Sie sich an Ihren Bitrix24 Administrator.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_NO_MAILBOX"] = "Die Verbindung mit dieser Mailbox wurde bereits getrennt.";
+$MESS["MAIL_MAILBOX_CONNECTOR_SHARED_LIMIT_EXCEEDED"] = "Sie haben die maximale Anzahl der Mailboxen mit dem gemeinsamen Zugriff erreicht, die in Ihrem Tarif erlaubt sind. Versuchen Sie, den gemeinsamen Zugriff für eine der Mailboxen zu deaktivieren, dann versuchen Sie es erneut.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PASS_BAD_SYMBOLS"] = "SMTP-Passwort enthält ungültige Zeichen. Bitte wenden Sie sich an Ihren Bitrix24 Administrator.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PORT_BAD"] = "Der Port des SMTP-Servers ist nicht gültig.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_SERVER_BAD"] = "Die Adresse des SMTP-Servers ist nicht gültig.";

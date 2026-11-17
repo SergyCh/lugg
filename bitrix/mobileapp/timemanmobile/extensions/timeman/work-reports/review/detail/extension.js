@@ -13,8 +13,8 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 	const { createTestIdGenerator } = require('utils/test');
 	const { openDiscussChat } = require('timeman/work-reports/actions');
 	const { WorkReportsApi } = require('timeman/work-reports/api');
-	const { formatPeriod } = require('timeman/work-reports/utils');
-	const { GptReportTitleEnum } = require('timeman/work-reports/enum');
+	const { formatPeriod, derivePeriod, openReportLink } = require('timeman/work-reports/utils');
+	const { AutoReportTitleEnum } = require('timeman/work-reports/enum');
 	const { Loc } = require('timeman/work-reports/loc');
 	const { ApproveButton } = require('timeman/work-reports/ui/approve-button');
 	const { AvatarPair } = require('timeman/work-reports/ui/avatar-pair');
@@ -150,10 +150,12 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 
 		#renderApproveButton()
 		{
+			const { isApproved } = this.state;
+
 			return ApproveButton({
-				testId: this.getTestId('approve-icon'),
+				isApproved,
+				testId: this.getTestId('approve-button'),
 				userId: this.reportItem.userId,
-				isApproved: this.state.isApproved,
 				onClick: this.#handleApproveClick,
 			});
 		}
@@ -186,13 +188,16 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 
 		#renderGptReport()
 		{
-			const { reportType: period, gptReport } = this.reportItem;
+			const { dateFrom, dateTo, reportType, gptReport, hasGpt, hasAutoReport } = this.reportItem;
+			const period = derivePeriod({ dateFrom, dateTo, reportType })?.type;
 
 			return new GptReportCard({
 				testId: this.getTestId('report-gpt'),
 				report: gptReport,
 				period,
-				title: GptReportTitleEnum.fromReportType(period).getText(),
+				title: AutoReportTitleEnum.fromReportType(period).getText({ isRobot: !hasGpt }),
+				hasAutoReport,
+				hasGpt,
 			});
 		}
 
@@ -224,6 +229,7 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 					testId: this.getTestId('report-text'),
 					text: report,
 					size: 4,
+					onLinkClick: openReportLink,
 				}),
 			);
 		}

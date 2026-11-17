@@ -1,7 +1,7 @@
 (() => {
 	const require = (ext) => jn.require(ext);
 
-	const { CheckInBox } = require('stafftrack/layout/check-in-v2/box');
+	const { CheckInForm } = require('stafftrack/layout/check-in-v2/form');
 
 	BX.onViewLoaded(() => {
 		const dialogId = BX.componentParameters.get('DIALOG_ID', null);
@@ -9,7 +9,7 @@
 
 		layout.preventBottomSheetDismiss(true);
 		layout.showComponent(
-			new CheckInBox({
+			new CheckInForm({
 				layoutWidget: layout,
 				dialogId,
 				dialogName,

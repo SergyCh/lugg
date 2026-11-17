@@ -13,4 +13,5 @@ $MESS["MENU_LIVE_FEED"] = "Жанды лента ";
 $MESS["MENU_LIVE_FEED2"] = "Жаңалықтар";
 $MESS["MENU_LIVE_FEED3"] = "Лента";
 $MESS["MENU_PROJECTS"] = "Жобалар";
+$MESS["MENU_SYNC"] = "Синк";
 $MESS["MENU_TASKS"] = "Міндеттер";

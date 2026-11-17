@@ -5,7 +5,7 @@ return [
 		'asset-manager',
 		'layout/pure-component',
 		'tokens',
-		'ui-system/blocks/banners/gpt-banner',
+		'timeman:ui/report-banner',
 		'ui-system/layout/box',
 		'ui-system/layout/dialog-footer',
 		'ui-system/typography/heading',

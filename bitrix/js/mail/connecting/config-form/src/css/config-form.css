@@ -322,11 +322,6 @@
 	color: var(--ui-color-primary-alt, #1a578f);
 }
 
-.mail-config-form__alert-action {
-	margin-left: 4px;
-	vertical-align: middle;
-}
-
 .mail-config-form__alert-details {
 	margin-top: 4px;
 	color: var(--ui-color-base-3, #828B95);
@@ -612,14 +607,6 @@
 	height: 22px;
 	width: 22px;
 }
-/* Taken by its path, unlike the icons above: the same file is shipped as the icon of the service
-   and is read from there by getIconSrc(), so a copy inlined here would be a second place to keep. */
-.mail-provider-mailhost-img {
-	background-image: url('/bitrix/images/mail/mailservice-icon/post-mailhost-icon.svg');
-	background-size: contain;
-	height: 30px;
-	width: 38px;
-}
 
 .mail-provider-restriction-popup .popup-window-content {
 	padding: 32px 36px 24px;
@@ -631,15 +618,7 @@
 	width: 90px;
 	height: 90px;
 	margin: 4px auto 24px;
-	background-image: url("../../images/provider-restriction.webp");
-	background-image: -webkit-image-set(
-		url("../../images/provider-restriction.webp") 1x,
-		url("../../images/provider-restriction-2x.webp") 2x
-	);
-	background-image: image-set(
-		url("../../images/provider-restriction.webp") 1x,
-		url("../../images/provider-restriction-2x.webp") 2x
-	);
+	background-image: url("../../images/provider-restriction.png");
 	background-repeat: no-repeat;
 	background-position: center;
 	background-size: contain;

@@ -24,6 +24,7 @@ $MESS["TAB_NAME_NEWS_SHORT2"] = "Лента";
 $MESS["TAB_NAME_PROJECTS"] = "Жобалар";
 $MESS["TAB_NAME_PROJECTS_SHORT"] = "Жобалар";
 $MESS["TAB_NAME_STREAM"] = "Жанды лента";
+$MESS["TAB_NAME_SYNC"] = "Синк";
 $MESS["TAB_NAME_TASKS_LIST"] = "Міндеттер мен Жобалар";
 $MESS["TAB_NAME_TASKS_LIST_SHORT"] = "Міндеттер";
 $MESS["TAB_NAME_TERMINAL"] = "Терминал";

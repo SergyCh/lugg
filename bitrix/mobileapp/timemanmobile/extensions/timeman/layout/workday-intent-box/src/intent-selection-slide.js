@@ -48,7 +48,7 @@ jn.define('timeman/layout/workday-intent-box/src/intent-selection-slide', (requi
 			});
 
 			this.state = {
-				intentId: props.preselectedIntentId,
+				intentId: WorkdayIntentId.WORKDAY,
 			};
 		}
 
@@ -209,7 +209,6 @@ jn.define('timeman/layout/workday-intent-box/src/intent-selection-slide', (requi
 	IntentSelectionSlide.defaultProps = {
 		isSending: false,
 		parentWidget: PageManager,
-		preselectedIntentId: WorkdayIntentId.WORKDAY,
 	};
 
 	IntentSelectionSlide.propTypes = {
@@ -223,7 +222,6 @@ jn.define('timeman/layout/workday-intent-box/src/intent-selection-slide', (requi
 		onIntentSent: PropTypes.func.isRequired,
 		testId: PropTypes.string.isRequired,
 		parentWidget: PropTypes.object,
-		preselectedIntentId: PropTypes.string,
 	};
 
 	module.exports = { IntentSelectionSlide };

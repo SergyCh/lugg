@@ -8,18 +8,19 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 	const { BoxFooter } = require('ui-system/layout/dialog-footer');
 	const { Button, ButtonDesign, ButtonSize } = require('ui-system/form/buttons/button');
 	const { ChipButton, ChipButtonDesign, ChipButtonMode } = require('ui-system/blocks/chips/chip-button');
+	const { Text4 } = require('ui-system/typography/text');
 	const { Icon } = require('assets/icons');
-	const { Indent, Color } = require('tokens');
+	const { Indent, Color, Corner } = require('tokens');
+	const { H3 } = require('ui-system/typography/heading');
 	const { Loc } = require('timeman/work-reports/loc');
-	const { GptReportCard } = require('timeman/work-reports/ui/gpt-report-card');
+	const { GptReportCard, GPT_CARD_HEIGHT, ROBOT_CARD_HEIGHT } = require('timeman/work-reports/ui/gpt-report-card');
 	const { MapCard, MAP_HEIGHT } = require('timeman/work-reports/ui/map-card');
 	const { PureComponent } = require('layout/pure-component');
 	const { TextAreaInput, InputSize, InputDesign } = require('ui-system/form/inputs/textarea');
 	const { createTestIdGenerator } = require('utils/test');
 	const { debounce } = require('utils/function');
 
-	const AI_CONTENT_HEIGHT = 392;
-	const TEXT_AREA_HEIGHT = 78;
+	const TEXT_AREA_HEIGHT = 182;
 
 	class WorkReportForm extends PureComponent
 	{
@@ -27,20 +28,23 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 		 * @param {ContentHeightOptions} [options]
 		 * @returns {number}
 		 */
-		static getContentHeight({ hasGpt = false, hasMap = false } = {})
+		static getContentHeight({ hasAutoReport = false, hasGpt = false, hasMap = false } = {})
 		{
-			const dialogTitle = 59;
+			const elementSpacing = Indent.XL3.toNumber();
+			const formTitle = 44 + elementSpacing;
 			const boxFooter = 66;
-			let height = TEXT_AREA_HEIGHT + boxFooter + dialogTitle;
 
-			if (hasGpt)
+			let height = TEXT_AREA_HEIGHT + elementSpacing + boxFooter + formTitle;
+
+			if (hasAutoReport || hasGpt)
 			{
-				height += AI_CONTENT_HEIGHT;
+				const autoReportHeight = hasGpt ? GPT_CARD_HEIGHT : ROBOT_CARD_HEIGHT;
+				height += autoReportHeight + elementSpacing;
 			}
 
 			if (hasMap)
 			{
-				height += MAP_HEIGHT;
+				height += MAP_HEIGHT + elementSpacing;
 			}
 
 			return height;
@@ -68,6 +72,8 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 			const { onClick } = this.props;
 			const { report } = this.state;
 
+			this.inputRef?.blur();
+
 			this.setState({ saving: true }, async () => {
 				try
 				{
@@ -81,6 +87,8 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 		};
 
 		#onChangeReport = (report) => {
+			this.props.onReportChange?.(report);
+
 			const hasText = Boolean(report?.length);
 			if (hasText !== this.state.hasText)
 			{
@@ -95,6 +103,8 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 		}, 300);
 
 		#onEraseReport = () => {
+			this.props.onReportChange?.(null);
+
 			this.inputRef.clear();
 			this.setState({ report: null, hasText: false });
 		};
@@ -109,43 +119,17 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 
 		render()
 		{
-			const { buttonText } = this.props;
-			const { saving } = this.state;
-
-			const submitButtonBase = {
-				text: buttonText ?? Loc.getMessage('M_TIMEMAN_DAILY_REPORT_SAVE_BUTTON'),
-				loading: saving,
-				onClick: this.#onClickButton,
-			};
-
-			const footer = BoxFooter(
-				{
-					testId: this.getTestId('footer'),
-					style: {
-						backgroundColor: Color.bgPrimary.toHex(),
-					},
-					keyboardButton: {
-						...submitButtonBase,
-					},
-				},
-				Button({
-					testId: this.getTestId('submit-button'),
-					design: ButtonDesign.FILLED,
-					size: ButtonSize.L,
-					stretched: true,
-					...submitButtonBase,
-				}),
-			);
+			const { readOnly, hasAutoReport, hasGpt } = this.props;
 
 			return Box(
 				{
 					testId: this.getTestId('box'),
 					resizableByKeyboard: true,
-					withScroll: true,
+					withScroll: hasAutoReport || hasGpt || readOnly,
 					withPaddingHorizontal: true,
-					footer,
+					footer: readOnly ? null : this.#renderFooter(),
 					safeArea: {
-						bottom: true,
+						bottom: !readOnly,
 					},
 					scrollProps: {
 						ref: (ref) => {
@@ -153,7 +137,7 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 						},
 					},
 					onClick: () => {
-						this.inputRef.blur();
+						this.inputRef?.blur();
 					},
 				},
 				AreaList(
@@ -168,6 +152,7 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 						{
 							isFirst: true,
 						},
+						this.#renderFormTitle(),
 						this.#renderGptReport(),
 						this.#renderMapCard(),
 						this.#renderReportTextArea(),
@@ -175,6 +160,55 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 					),
 				),
 			);
+		}
+
+		#renderFooter = () => {
+			const { buttonText } = this.props;
+			const { saving } = this.state;
+			const submitButtonBase = {
+				text: buttonText ?? Loc.getMessage('M_TIMEMAN_DAILY_REPORT_SAVE_BUTTON'),
+				loading: saving,
+				onClick: this.#onClickButton,
+			};
+
+			return BoxFooter(
+				{
+					testId: this.getTestId('footer'),
+					style: {
+						backgroundColor: Color.bgPrimary.toHex(),
+					},
+					keyboardButton: {
+						...submitButtonBase,
+					},
+				},
+				Button({
+					testId: this.getTestId('submit-button'),
+					design: ButtonDesign.OUTLINE_ACCENT_1,
+					size: ButtonSize.L,
+					stretched: true,
+					...submitButtonBase,
+				}),
+			);
+		};
+
+		#renderFormTitle()
+		{
+			const { formTitle } = this.props;
+
+			if (!formTitle)
+			{
+				return null;
+			}
+
+			return H3({
+				testId: this.getTestId('form-title'),
+				text: formTitle,
+				style: {
+					minHeight: 44,
+					textAlign: 'center',
+					marginBottom: Indent.XL3.toNumber(),
+				},
+			});
 		}
 
 		#renderMapCard()
@@ -186,13 +220,20 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 				return null;
 			}
 
-			return new MapCard({ timeReport: dateReport, checkInCount, snapshotUrl, testId: this.getTestId });
+			return View(
+				{
+					style: {
+						marginBottom: Indent.XL3.toNumber(),
+					},
+				},
+				new MapCard({ timeReport: dateReport, checkInCount, snapshotUrl, testId: this.getTestId }),
+			);
 		}
 
 		#renderGptReport()
 		{
-			const { gptReport, hasGpt, period, gptReportTitle } = this.props;
-			if (!hasGpt)
+			const { gptReport, hasGpt, hasAutoReport, period, reportTitle, dateReport } = this.props;
+			if (!hasAutoReport && !hasGpt)
 			{
 				return null;
 			}
@@ -201,7 +242,10 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 				testId: this.getTestId('gpt-report'),
 				report: gptReport,
 				period,
-				title: gptReportTitle,
+				title: reportTitle,
+				hasAutoReport,
+				hasGpt,
+				dateReport,
 				style: {
 					marginBottom: Indent.XL3.toNumber(),
 				},
@@ -211,10 +255,28 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 		#renderReportTextArea()
 		{
 			const { report, hasText } = this.state;
+			const { readOnly } = this.props;
+
+			if (readOnly)
+			{
+				return hasText && View(
+					{
+						style: {
+							backgroundColor: Color.base7.toHex(),
+							borderRadius: Corner.M.toNumber(),
+							padding: Indent.XL.toNumber(),
+						},
+					},
+					Text4({
+						text: report,
+						color: Color.base1,
+					}),
+				);
+			}
 
 			return TextAreaInput({
 				testId: this.getTestId('report'),
-				forwardRef: this.#bindInputRef,
+				ref: this.#bindInputRef,
 				height: TEXT_AREA_HEIGHT,
 				showCharacterCount: false,
 				size: InputSize.L,

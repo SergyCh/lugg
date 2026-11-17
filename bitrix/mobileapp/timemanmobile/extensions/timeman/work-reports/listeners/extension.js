@@ -32,10 +32,16 @@ jn.define('timeman/work-reports/listeners', (require, exports, module) => {
 						widgetParams: {
 							modal: true,
 							backdrop: {
-								hideNavigationBar: true,
-								onlyMediumPosition: true,
+								adoptHeightByKeyboard: true,
+								bounceEnable: true,
 								forceDismissOnSwipeDown: true,
+								hideNavigationBar: true,
 								horizontalSwipeAllowed: false,
+								onlyMediumPosition: false,
+								shouldResizeContent: true,
+								showOnTop: false,
+								swipeAllowed: false,
+								swipeContentAllowed: false,
 							},
 						},
 					});

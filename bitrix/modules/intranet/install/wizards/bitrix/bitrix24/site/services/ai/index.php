@@ -38,4 +38,6 @@ if (\Bitrix\Main\Loader::includeModule('ai') && \Bitrix\AI\Facade\Bitrix24::shou
 		interval: 3600,
 		next_exec: ConvertTimeStamp(time() + CTimeZone::GetOffset() + 600, 'FULL'),
 	);
-} 
+
+	\Bitrix\Intranet\Integration\Ai\Wizard::applyNewPortalDefaults();
+}

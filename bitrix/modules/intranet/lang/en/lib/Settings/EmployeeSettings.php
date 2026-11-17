@@ -15,6 +15,7 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_COLLABERS_INVITE"] = "Guests (external user
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COLLABERS_INVITE_V2"] = "Allow inviting guests (external users) to projects";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COMPANY_PULSE_DESCRIPTION"] = "This widget shows to what extent Bitrix24 is utilized inside your company: the number of sign-ons from mobile devices, tasks and messages by users.";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COUNTRY_PHONE_NUMBER"] = "Default phone number country:";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_COUNTRY_PHONE_NUMBER_MSGVER_1"] = "Default phone number country/region:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_EXTRANET"] = "Extranet";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_FAST_REG"] = "Allow quick registration";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_NAME_FORMAT"] = "Name format:";

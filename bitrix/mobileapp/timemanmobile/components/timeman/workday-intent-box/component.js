@@ -14,6 +14,7 @@
 				intentList: BX.componentParameters.get('intentList', {}),
 				shifts: BX.componentParameters.get('shifts', []),
 				chatIdWithAiAdvice: BX.componentParameters.get('chatIdWithAiAdvice', 0),
+				isDayStartCheckInEnabled: BX.componentParameters.get('isDayStartCheckInEnabled', false),
 				parentWidget: layout,
 			}),
 		);

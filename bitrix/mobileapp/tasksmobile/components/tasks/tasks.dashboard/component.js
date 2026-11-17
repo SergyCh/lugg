@@ -193,6 +193,7 @@
 				cacheId: `my_tasks_${env.userId}`,
 				presetId: this.props.defaultPresetId,
 				searchDataAction: 'tasksmobile.Filter.getSearchBarPresets',
+				badgeCode: 'tasks_search',
 				searchDataActionParams: {
 					groupId: projectId,
 				},

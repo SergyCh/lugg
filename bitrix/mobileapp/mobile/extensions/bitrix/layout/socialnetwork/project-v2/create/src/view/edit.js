@@ -83,6 +83,7 @@ jn.define('layout/socialnetwork/project-v2/create/src/view/edit', (require, expo
 						testId: this.getTestId('area-list'),
 						resizableByKeyboard: true,
 						showsVerticalScrollIndicator: true,
+						onScrollBeginDrag: this.#hideKeyboard,
 						viewProps: {
 							style: {
 								paddingBottom: FOOTER_CONTENT_OFFSET,
@@ -571,18 +572,37 @@ jn.define('layout/socialnetwork/project-v2/create/src/view/edit', (require, expo
 					testId: this.getTestId('footer'),
 					safeArea: true,
 					backgroundColor: Color.bgContentPrimary,
+					keyboardButton: this.#getKeyboardButtonProps(),
 				},
 				Button({
 					testId: this.getTestId('create-btn'),
 					size: ButtonSize.L,
 					loading: this.state.pending,
-					disabled: this.state.name.trim().length === 0,
+					disabled: this.#isSubmitButtonDisabled(),
 					stretched: true,
 					backgroundColor: Color.accentMainPrimary,
-					text: this.props.submitButtonText ?? Loc.getMessage('MOBILE_LAYOUT_PROJECT_V2_CREATE_CREATE_BUTTON'),
+					text: this.#getSubmitButtonText(),
 					onClick: this.#onSubmitButtonClick,
 				}),
 			);
+		}
+
+		#getKeyboardButtonProps = () => ({
+			testId: this.getTestId('create-btn-keyboard'),
+			loading: this.state.pending,
+			disabled: this.#isSubmitButtonDisabled(),
+			backgroundColor: Color.accentMainPrimary,
+			text: this.#getSubmitButtonText(),
+			onClick: this.#onSubmitButtonClick,
+		});
+
+		#getSubmitButtonText = () => {
+			return this.props.submitButtonText ?? Loc.getMessage('MOBILE_LAYOUT_PROJECT_V2_CREATE_CREATE_BUTTON');
+		};
+
+		#isSubmitButtonDisabled()
+		{
+			return this.state.name.trim().length === 0;
 		}
 
 		#onSubmitButtonClick = () => {

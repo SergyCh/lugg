@@ -20,11 +20,9 @@ export const ProviderBadge = defineComponent({
 		avatar: { type: String, default: '' },
 		buttonText: { type: String, default: '' },
 		buttonDisabled: { type: Boolean, default: false },
-		secondaryButtonText: { type: String, default: '' },
-		secondaryButtonDisabled: { type: Boolean, default: false },
 	},
 
-	emits: ['button-click', 'secondary-button-click'],
+	emits: ['button-click'],
 
 	setup()
 	{
@@ -45,11 +43,6 @@ export const ProviderBadge = defineComponent({
 		onButtonClick(): void
 		{
 			this.$emit('button-click');
-		},
-
-		onSecondaryButtonClick(): void
-		{
-			this.$emit('secondary-button-click');
 		},
 	},
 
@@ -89,26 +82,12 @@ export const ProviderBadge = defineComponent({
 				</TextSm>
 			</div>
 			<div
-				v-if="buttonText || secondaryButtonText"
+				v-if="buttonText"
 				class="mail-config-form__provider-action"
 				data-id="mail-config-form-provider-action"
 				data-test-id="mail_config-form__provider-action"
 			>
-				<span
-					v-if="secondaryButtonText"
-					data-id="mail-config-form-provider-reauthorization"
-					data-test-id="mail_config-form__provider-reauthorization"
-				>
-					<UiButton
-						:text="secondaryButtonText"
-						:style="AirButtonStyle.PLAIN_NO_ACCENT"
-						:disabled="secondaryButtonDisabled"
-						:dataset="{ testId: 'mail_config-form__provider-reauthorization_button' }"
-						@click="onSecondaryButtonClick"
-					/>
-				</span>
 				<UiButton
-					v-if="buttonText"
 					:text="buttonText"
 					:style="AirButtonStyle.PLAIN_NO_ACCENT"
 					:disabled="buttonDisabled"

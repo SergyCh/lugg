@@ -2,6 +2,6 @@
 
 return [
 	'extensions' => [
-		'stafftrack:layout/check-in-v2/box',
+		'stafftrack:layout/check-in-v2/form',
 	],
 ];

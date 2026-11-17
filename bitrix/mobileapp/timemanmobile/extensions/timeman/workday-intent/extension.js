@@ -153,6 +153,7 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 						intentList: data.intentList,
 						shifts: data.shifts,
 						chatIdWithAiAdvice: data.chatIdWithAiAdvice,
+						isDayStartCheckInEnabled: data.isDayStartCheckInEnabled,
 					},
 					widgetParams: WorkdayIntentBox.getWidgetParams(),
 				},

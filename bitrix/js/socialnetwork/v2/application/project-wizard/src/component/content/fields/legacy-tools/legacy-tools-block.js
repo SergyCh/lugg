@@ -1,10 +1,10 @@
 import { mapState, mapActions } from 'ui.vue3.pinia';
 import { Solid } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.solid';
+import { Switcher as UiSwitcher } from 'ui.vue3.components.switcher';
 import { SwitcherSize, type SwitcherOptions } from 'ui.switcher';
 import { TextMd, TextSm } from 'ui.system.typography.vue';
 
-import { AccessibleSwitcher } from 'socialnetwork.v2.components.elements.accessible-switcher';
 import { UiAccordion, UiAccordionItem } from 'socialnetwork.v2.components.elements.ui-accordion';
 import { useProjectStore } from 'socialnetwork.v2.model.project';
 
@@ -34,7 +34,7 @@ export const LegacyToolsBlock = {
 		TextSm,
 		UiAccordion,
 		UiAccordionItem,
-		AccessibleSwitcher,
+		UiSwitcher,
 	},
 	setup(): Object
 	{
@@ -93,12 +93,11 @@ export const LegacyToolsBlock = {
 							:key="item.id"
 							class="sonet--project-wizard--legacy-tools-item"
 						>
-							<AccessibleSwitcher
-								:modelValue="Boolean(features[item.id])"
-								:ariaLabel="item.label"
-								:data-testid="'project-legacy-tools-toggle-' + item.id"
+							<UiSwitcher
+								:isChecked="Boolean(features[item.id])"
 								:options="switcherOptions"
-								@update:modelValue="updateFeature(item.id, $event)"
+								@check="updateFeature(item.id, true)"
+								@uncheck="updateFeature(item.id, false)"
 							/>
 							<TextMd>
 								{{ item.label }}

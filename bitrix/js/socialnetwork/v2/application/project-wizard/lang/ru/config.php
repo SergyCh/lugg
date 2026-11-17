@@ -1,8 +1,5 @@
 <?php
 
-$MESS['SONET_EXT_PROJECT_WIZARD_SLIDER_TITLE_CREATE'] = 'Создание проекта';
-$MESS['SONET_EXT_PROJECT_WIZARD_SLIDER_TITLE_UPDATE'] = 'Настройки проекта';
-$MESS['SONET_EXT_PROJECT_WIZARD_SLIDER_TITLE_COPY'] = 'Копирование проекта';
 $MESS['SONET_EXT_PROJECT_WIZARD_TITLE_PLACEHOLDER'] = 'Название проекта';
 $MESS['SONET_EXT_PROJECT_WIZARD_TITLE_REQUIRED_ERROR_MSG'] = 'Укажите название проекта';
 $MESS['SONET_EXT_PROJECT_WIZARD_TITLE_UNIQ_ERROR_MSG'] = 'Проект с таким названием уже существует. Придумайте другое название';

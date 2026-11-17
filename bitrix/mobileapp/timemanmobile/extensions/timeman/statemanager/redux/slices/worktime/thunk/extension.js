@@ -11,6 +11,7 @@ jn.define('timeman/statemanager/redux/slices/worktime/thunk', (require, exports,
 		(new RunActionExecutor(action, options))
 			.enableJson()
 			.setHandler(resolve)
+			.setSkipDuplicateRequests()
 			.call(false);
 	});
 
@@ -74,6 +75,7 @@ jn.define('timeman/statemanager/redux/slices/worktime/thunk', (require, exports,
 			{
 				options.reason = reason;
 			}
+
 			if (stopTimestamp)
 			{
 				options.stopTimestamp = stopTimestamp;

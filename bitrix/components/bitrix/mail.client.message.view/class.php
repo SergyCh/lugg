@@ -71,7 +71,7 @@ class CMailClientMessageViewComponent extends CBitrixComponent implements Contro
 	{
 		global $USER, $APPLICATION;
 
-		$APPLICATION->setTitle(Loc::getMessage('MAIL_CLIENT_HOME_TITLE'));
+		$APPLICATION->setTitle(Loc::getMessage('MAIL_CLIENT_HOME_TITLE_MSGVER_1'));
 
 		if (!is_object($USER) || !$USER->isAuthorized())
 		{
@@ -671,7 +671,6 @@ class CMailClientMessageViewComponent extends CBitrixComponent implements Contro
 							'post_id' => $item['ID'],
 						]
 					),
-					'onclick' => 'top.BX.SidePanel.Instance.open(this.href, {loader: \'socialnetwork:userblogpost\'}); return false; ',
 				);
 			}
 		}

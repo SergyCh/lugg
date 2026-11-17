@@ -11,16 +11,6 @@ jn.define('stafftrack/check-in-v2/location-permission-popup/api', (require, expo
 	 */
 	function getLocationPermissionPopupState()
 	{
-		const domain = globalThis.currentDomain;
-		const userId = globalThis.env?.userId;
-		if (!domain || userId === null || userId === undefined)
-		{
-			return Promise.resolve({
-				isAutoCheckInEnabledInSettings: false,
-				isCheckInRequiredOnWorkDayStart: false,
-			});
-		}
-
 		return new Promise((resolve) => {
 			const handle = (response) => {
 				const data = response?.status === 'success' && response.data ? response.data : {};
@@ -31,14 +21,12 @@ jn.define('stafftrack/check-in-v2/location-permission-popup/api', (require, expo
 			};
 
 			void new RunActionExecutor('stafftrackmobile.v2.CheckIn.Settings.getLocationPermissionPopupState')
-				.setCacheId(`stafftrack.locationPermissionPopupState_${domain}_${userId}`)
 				.setCacheTtl(CACHE_TTL)
 				.setSkipRequestIfCacheExists()
 				.setSkipDuplicateRequests()
 				.setCacheHandler(handle)
 				.setHandler(handle)
-				.call(true)
-				.catch(console.error);
+				.call(true);
 		});
 	}
 

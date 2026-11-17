@@ -7,5 +7,5 @@ $MESS["MAIL_PASSWORDLESS_ERROR_IMAP_UNAVAILABLE"] = "Der IMAP-Server ist nicht v
 $MESS["MAIL_PASSWORDLESS_ERROR_INVALID_EMAIL"] = "Die E-Mail-Adresse ist nicht korrekt.";
 $MESS["MAIL_PASSWORDLESS_ERROR_INVALID_HOST"] = "Die Adresse des E-Mail-Servers ist nicht korrekt.";
 $MESS["MAIL_PASSWORDLESS_ERROR_LIMIT"] = "Maximale Anzahl der Mailboxen pro Nutzer überschritten.";
-$MESS["MAIL_PASSWORDLESS_ERROR_NOT_FOUND"] = "Die Anfrage zur Verbindung wurde nicht gefunden.";
+$MESS["MAIL_PASSWORDLESS_ERROR_NOT_FOUND"] = "Die Nutzeranfrage wegen der Mailbox-Verbindung wurde nicht gefunden.";
 $MESS["MAIL_PASSWORDLESS_ERROR_SMTP_UNAVAILABLE"] = "Der SMTP-Server ist nicht verfügbar oder antwortet nicht.";

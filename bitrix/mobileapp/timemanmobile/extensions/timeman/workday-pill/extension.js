@@ -129,6 +129,8 @@ jn.define('timeman/workday-pill', (require, exports, module) => {
 
 		componentDidMount()
 		{
+			BX.addCustomEvent('onPullEvent-timeman', this.#handlePullEvent);
+
 			checkFeatureFlag(FeatureFlagType.WORK_REPORTS)
 				.then((enabled) => {
 					this.#enabledDailyReportBox = DailyReportBox && enabled;
@@ -143,7 +145,13 @@ jn.define('timeman/workday-pill', (require, exports, module) => {
 				clearInterval(this.#liveTimer);
 				this.#liveTimer = null;
 			}
+
+			BX.removeCustomEvent('onPullEvent-timeman', this.#handlePullEvent);
 		}
+
+		#handlePullEvent = () => {
+			this.props.dispatch(fetchCurrentRecord());
+		};
 
 		#pillRef = null;
 

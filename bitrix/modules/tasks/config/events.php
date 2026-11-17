@@ -31,9 +31,9 @@ return [
 			Im\EventHandler\OnAfterReadAllChats\UpdateCounters::class,
 			Im\EventHandler\OnAfterReadAllChats\SendPushNotification::class,
 		],
-		\Bitrix\Im\V2\Message\Event\AfterReadAllChatsByTypeEvent::class => [
-			Im\EventHandler\OnAfterReadAllChatsByTypeTasksTask\UpdateCounters::class,
-			Im\EventHandler\OnAfterReadAllChatsByTypeTasksTask\SendPushNotification::class,
+		\Bitrix\Im\V2\Message\Event\AfterReadChatsByTypeBatchEvent::class => [
+			Im\EventHandler\OnAfterReadChatsByTypeBatchTasksTask\UpdateCounters::class,
+			Im\EventHandler\OnAfterReadChatsByTypeBatchTasksTask\SendPushNotification::class,
 		],
 		\Bitrix\Im\V2\Chat\ExternalChat\Event\AfterUsersAddEvent::class => [
 			Im\EventHandler\OnAfterUsersAdded\AddUsersToAuditors::class,

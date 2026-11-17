@@ -13,9 +13,12 @@ class PublicApplication extends \Bitrix\Main\Authentication\Application
 	protected $validUrls = array(
 		"/desktop_app/",
 		"/online/",
-		"/guest/",
 		"/video/",
 		"/docs/pub/",
+		"/doc/",
+		"/sheet/",
+		"/pres/",
+		"/board/",
 		"/pub/",
 		"/rest/",
 		"/bitrix/services/main/ajax.php",
@@ -55,5 +58,10 @@ class PublicApplication extends \Bitrix\Main\Authentication\Application
 				}
 			}
 		}
+	}
+
+	protected function isCheckRequestUri(): bool
+	{
+		return true;
 	}
 }

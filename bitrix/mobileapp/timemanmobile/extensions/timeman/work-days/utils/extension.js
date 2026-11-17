@@ -20,33 +20,26 @@ jn.define('timeman/work-days/utils', (require, exports, module) => {
 	 * @param {Array} records
 	 * @param {Array} absences
 	 * @param {Array} [reports]
-	 * @param {Date|null} [startBoundDate]
 	 * @returns {DayMap}
 	 */
-	function buildDayMap(startDate, endDate, records, absences, reports = [], startBoundDate = null)
+	function buildDayMap(startDate, endDate, records, absences, reports = [])
 	{
-		const recordsByDate = buildRecordsMap(records);
-		const absencesByDate = buildAbsencesMap(absences, startDate, endDate);
-		const reportsByDate = buildReportsMap(reports, records);
-
-		const startKey = toDateKey(startDate);
-		const endKey = toDateKey(endDate);
-		const inRange = (dateKey) => dateKey >= startKey && dateKey <= endKey;
-		const hasDataInRange = (
-			absencesByDate.size > 0
-			|| [...recordsByDate.keys()].some(inRange)
-			|| [...reportsByDate.keys()].some(inRange)
-		);
-
-		if (!hasDataInRange)
+		if (
+			!Type.isArrayFilled(records)
+			&& !Type.isArrayFilled(absences)
+			&& !Type.isArrayFilled(reports)
+		)
 		{
 			return new Map();
 		}
 
+		const recordsByDate = buildRecordsMap(records);
+		const absencesByDate = buildAbsencesMap(absences, startDate, endDate);
+		const reportsByDate = buildReportsMap(reports, records);
+
 		const dayMap = new Map();
 		let current = new Date(startDate);
 		const todayKey = toDateKey(new Date());
-		const startBoundKey = startBoundDate ? toDateKey(startBoundDate) : null;
 
 		while (current <= endDate)
 		{
@@ -64,7 +57,7 @@ jn.define('timeman/work-days/utils', (require, exports, module) => {
 			{
 				dayType = absenceType;
 			}
-			else if (dateKey < todayKey && (!startBoundKey || dateKey >= startBoundKey))
+			else if (dateKey < todayKey)
 			{
 				dayType = DAY_TYPES.DAY_OFF;
 			}
@@ -199,29 +192,5 @@ jn.define('timeman/work-days/utils', (require, exports, module) => {
 		return Number.isNaN(date.getTime()) ? null : date;
 	}
 
-	/**
-	 * Returns the 42-day (6x7) calendar grid window for the given month start date.
-	 * The grid starts on the Monday of the week containing the 1st of the month
-	 * (firstWeekday=2, i.e. week starts on Monday).
-	 *
-	 * @param {Date} monthStartDate - Local midnight of the 1st day of the month
-	 * @returns {{ start: Date, end: Date }}
-	 */
-	function getCalendarGridRange(monthStartDate)
-	{
-		const dayOfWeek = monthStartDate.getDay();
-		const mondayOffset = (dayOfWeek + 6) % 7;
-
-		const start = new Date(monthStartDate);
-		start.setDate(start.getDate() - mondayOffset);
-		start.setHours(0, 0, 0, 0);
-
-		const end = new Date(start);
-		end.setDate(end.getDate() + 41);
-		end.setHours(23, 59, 59, 999);
-
-		return { start, end };
-	}
-
-	module.exports = { buildDayMap, getCalendarGridRange };
+	module.exports = { buildDayMap };
 });

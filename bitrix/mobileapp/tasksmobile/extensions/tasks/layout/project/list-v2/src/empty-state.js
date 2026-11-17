@@ -4,7 +4,7 @@
 jn.define('tasks/layout/project/list-v2/src/empty-state', (require, exports, module) => {
 	const { Icon } = require('assets/icons');
 	const { makeLibraryImagePath } = require('asset-manager');
-	const { AiLoc, Loc } = require('loc');
+	const { Loc } = require('loc');
 	const { StatusBlock } = require('ui-system/blocks/status-block');
 
 	const EMPTY_STATE_IMAGE = 'project-list.png';
@@ -64,7 +64,7 @@ jn.define('tasks/layout/project/list-v2/src/empty-state', (require, exports, mod
 						},
 						{
 							icon: Icon.THREE_PERSONS,
-							text: AiLoc.getMessage('TASKSMOBILE_PROJECT_LIST_EMPTY_PORTAL_LIST_ITEM_GPT'),
+							text: Loc.getMessage('TASKSMOBILE_PROJECT_LIST_EMPTY_PORTAL_LIST_ITEM_GPT'),
 						},
 					],
 				};

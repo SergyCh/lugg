@@ -1,7 +1,7 @@
 <?php
 $MESS["TASKS_FLOW_EDIT_FORM_ABOUT_FLOW"] = "Ағын туралы";
-$MESS["TASKS_FLOW_EDIT_FORM_ACCEPT_TASKS_BY_TEMPLATE_SUBTITLE"] = "Ағынға арналған міндеттер таңдалған қалып бойынша құрылады";
-$MESS["TASKS_FLOW_EDIT_FORM_ACCEPT_TASKS_BY_TEMPLATE_TITLE"] = "Міндеттерді тек қалып бойынша құру";
+$MESS["TASKS_FLOW_EDIT_FORM_ACCEPT_TASKS_BY_TEMPLATE_SUBTITLE"] = "Ағынға арналған міндеттер таңдалған үлгі бойынша құрылады";
+$MESS["TASKS_FLOW_EDIT_FORM_ACCEPT_TASKS_BY_TEMPLATE_TITLE"] = "Міндеттерді тек үлгі бойынша құру";
 $MESS["TASKS_FLOW_EDIT_FORM_ANALYTICS_PERMISSIONS"] = "Аналитикаға қолжетімділікке рұқсат ету";
 $MESS["TASKS_FLOW_EDIT_FORM_ANALYTICS_STUB_BUTTON"] = "Жақында";
 $MESS["TASKS_FLOW_EDIT_FORM_ANALYTICS_STUB_LABEL"] = "BI-аналитикаға қолжетімділік";
@@ -66,8 +66,8 @@ $MESS["TASKS_FLOW_EDIT_FORM_TASKS_CREATORS_ERROR"] = "Ағынға міндет�
 $MESS["TASKS_FLOW_EDIT_FORM_TASKS_MODERATOR_ERROR"] = "Модераторды таңдаңыз";
 $MESS["TASKS_FLOW_EDIT_FORM_TASKS_RESPONSIBLES_ERROR"] = "Міндет орындаушыларын тағайындаңыз";
 $MESS["TASKS_FLOW_EDIT_FORM_TASK_CONTROL"] = "Қоюшыға тексеру үшін жіберу";
-$MESS["TASKS_FLOW_EDIT_FORM_TEMPLATE_FOR_TASKS"] = "Ағындағы міндеттерге арналған қалып";
-$MESS["TASKS_FLOW_EDIT_FORM_TEMPLATE_FOR_TASKS_ERROR"] = "Қалыпты көрсетіңіз";
+$MESS["TASKS_FLOW_EDIT_FORM_TEMPLATE_FOR_TASKS"] = "Ағындағы міндеттерге арналған үлгі";
+$MESS["TASKS_FLOW_EDIT_FORM_TEMPLATE_FOR_TASKS_ERROR"] = "Үлгіні көрсетіңіз";
 $MESS["TASKS_FLOW_EDIT_FORM_THIS_IS_BIG_DEPARTMENT_HINT"] = "Бұл бөлімде көптеген қызметкерлер бар, олардың әрқайсысы міндеттері туралы мәлімдемелер алады";
 $MESS["TASKS_FLOW_EDIT_FORM_THIS_IS_EMPTY_DEPARTMENT_HINT"] = "Бұл бөлімде қызметкерлер жоқ";
 $MESS["TASKS_FLOW_EDIT_FORM_VALUE_ERROR"] = "Дұрыс мәнді көрсетіңіз";

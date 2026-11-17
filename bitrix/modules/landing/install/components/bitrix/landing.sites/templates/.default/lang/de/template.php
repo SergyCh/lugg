@@ -1,5 +1,6 @@
 <?php
 $MESS["LANDING_TPL_ACTIONS"] = "Aktionen";
+$MESS["LANDING_TPL_ACTIONS_ARIA_SITE"] = "Aktionen für die Website \"#TITLE#\"";
 $MESS["LANDING_TPL_ACTION_ADD"] = "Neue Website";
 $MESS["LANDING_TPL_ACTION_ADDPAGE"] = "Seite erstellen";
 $MESS["LANDING_TPL_ACTION_ADDPAGE2"] = "Eine Seite hinzufügen";

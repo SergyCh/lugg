@@ -5,6 +5,7 @@ jn.define('timeman/work-reports/ui/approve-button', (require, exports, module) =
 	const { Icon } = require('assets/icons');
 	const { Color } = require('tokens');
 	const { IconView } = require('ui-system/blocks/icon');
+	const { createTestIdGenerator } = require('utils/test');
 
 	/**
 	 * @param {ApproveButtonProps} props
@@ -15,8 +16,10 @@ jn.define('timeman/work-reports/ui/approve-button', (require, exports, module) =
 			return null;
 		}
 
+		const getTestId = createTestIdGenerator({ prefix: testId });
+
 		return IconView({
-			testId,
+			testId: getTestId(isApproved ? 'approved' : 'unapproved'),
 			icon: isApproved
 				? Icon.SOLID_LIKE
 				: Icon.LIKE,

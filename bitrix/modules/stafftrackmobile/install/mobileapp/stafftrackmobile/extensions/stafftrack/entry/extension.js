@@ -142,6 +142,26 @@ jn.define('stafftrack/entry', (require, exports, module) => {
 				},
 			});
 		}
+
+		static async revealCheckInEntry()
+		{
+			const navigator = PageManager.getNavigator();
+			const tabs = await navigator.getTabs();
+			const checkInTab = tabs.find((item) => item?.tab?.id === 'check-in');
+
+			if (checkInTab)
+			{
+				navigator.makeTabActive('check-in');
+
+				return;
+			}
+
+			BX.postComponentEvent('MoreMenu::ScrollToMenuItem', [{
+				menuItemId: 'check-in',
+				highlightItem: true,
+				openOnHighlight: true,
+			}]);
+		}
 	}
 
 	if (typeof jnComponent?.preload === 'function')

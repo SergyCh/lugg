@@ -1,6 +1,8 @@
 <?php
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_AUTO_CONNECT_DISK_ON_MSGVER_1"] = "Топқа кіргеннен кейін топтың дискісі қызметкердің жеке дискісіне қосылады. #MORE_DETAILS#";
+$MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_AUTO_CONNECT_DISK_ON_V2"] = "Қызметкер жобаға қосылғаннан кейін жоба дискісі оның жеке дискісінде пайда болады";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_BLOCK_DOC_ON_MSGVER_1"] = "Бұғаттау бірнеше қызметкердің бір уақытта құжатты редакциялауға жол бермейді. #MORE_DETAILS#";
+$MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_CHAT_WITH_GUESTS_ON"] = "Қызметкерлер қонақтарды чаттарға шақыра алатындай етіп баптауды қосыңыз. Қажет болса, әр чат ішінде шақыру құқығын шектеуге болады. Егер құқықтар ескі сілтеме арқылы өзгертілсе, чатқа кіру мүмкін болмайды.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_EDIT_DOC_ON"] = "Құжатпен хабарламаға қол жеткізе алатын қызметкерлер оны редакциялай алады. Әр хабарламада редакциялауды қолмен өшіруге болады";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_POST_GEN_CHANNEL"] = "Таңдалған жазылмандар Компания жаңалықтары арнасына жарияланымдарды қоса алады. #MORE_DETAILS#";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_POST_GEN_CHAT_ON_MSGVER_1"] = "Таңдалған қатысушылар компанияның жалпы чатына хабарлама жібере алады. #MORE_DETAILS#";
@@ -11,7 +13,9 @@ $MESS["INTRANET_SETTINGS_FIELD_HINT_PUBLISH_TO_ALL_DEFAULT_ON"] = "Алушыл�
 $MESS["INTRANET_SETTINGS_FIELD_HINT_URL_PREVIEW_ON"] = "Сілтеме сайттың суреті мен қысқаша сипаттамасын көрсетеді";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_ALLOW_ADMIN_MESSAGE"] = "\"Ортақ чатқа\" әкімші тағайындау немесе өзгерту туралы автоматты хабарлама жіберу";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_ALLOW_AUTO_CONNECT_DISK"] = "Қызметкер топқа кірген кезде топ дискісін автоматты түрде қосу";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_ALLOW_AUTO_CONNECT_DISK_V2"] = "Жоба дискісін әр қатысушының дискісіне қосу";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_ALLOW_BLOCK_DOC"] = "Редакциялау кезінде құжатты бұғаттауға рұқсат ету";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_ALLOW_CHAT_WITH_GUESTS"] = "Сыртқы пайдаланушыларды чаттарға шақыруға рұқсат ету";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_ALLOW_EDIT_DOC"] = "Жаңалықтар лентасында, міндеттерде, чаттарда немесе түсініктемелерде құжаттарды өңдеуге рұқсат ету";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_ALLOW_LEAVE_MESSAGE"] = "Қызметкерді жұмыстан босату туралы автоматты хабарламаны \"Ортақ чатқа\" жіберу";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_ALLOW_POST_GEN_CHANNEL"] = "Компания жаңалықтары арнасына жарияланымдар қосуға рұқсат беру";

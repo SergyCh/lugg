@@ -24,6 +24,7 @@ $MESS["TAB_NAME_NEWS_SHORT2"] = "Feed";
 $MESS["TAB_NAME_PROJECTS"] = "Projects";
 $MESS["TAB_NAME_PROJECTS_SHORT"] = "Projects";
 $MESS["TAB_NAME_STREAM"] = "Activity Stream";
+$MESS["TAB_NAME_SYNC"] = "Calls";
 $MESS["TAB_NAME_TASKS_LIST"] = "Tasks and Projects";
 $MESS["TAB_NAME_TASKS_LIST_SHORT"] = "Tasks";
 $MESS["TAB_NAME_TERMINAL"] = "Terminal";

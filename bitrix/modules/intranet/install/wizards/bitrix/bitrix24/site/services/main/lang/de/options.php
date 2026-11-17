@@ -20,6 +20,7 @@ $MESS["main_opt_user_comp"] = "Unternehmen";
 $MESS["main_opt_user_comp_logo"] = "Firmenlogo";
 $MESS["main_opt_user_comp_name"] = "Firmenname";
 $MESS["main_opt_user_country"] = "Land";
+$MESS["main_opt_user_country_msgver_1"] = "Land/Region";
 $MESS["main_opt_user_dep"] = "Abteilungen";
 $MESS["main_opt_user_distr"] = "Region";
 $MESS["main_opt_user_fax"] = "Fax";

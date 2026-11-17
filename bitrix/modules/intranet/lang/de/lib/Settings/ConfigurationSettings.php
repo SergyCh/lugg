@@ -18,6 +18,7 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_CHOOSE_REGION_CRM_MAPS"] = "Map-Anbieter:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COLLECT_GEO_DATA"] = "Geolokationsdaten von mobilen Geräten der Mitarbeiter sammeln";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DATETIME_REGION_FORMAT"] = "Einstellungen nutzen für:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DEFAULT_EMAIL"] = "Standardmäßige Absender-E-Mail:";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_MAIL_CONNECTION_RESPONSIBLE_ADMIN"] = "Anfragen wegen Verbindung der Mailbox senden an.";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TIME_FORMAT24"] = "24-Stunden-Zählung";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS"] = "Status der ausgehenden E-Mails verfolgen";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS_CLICKS"] = "Klicks auf Links in ausgehenden E-Mails verfolgen";

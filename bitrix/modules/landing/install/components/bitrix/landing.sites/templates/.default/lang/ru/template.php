@@ -33,6 +33,7 @@ $MESS['LANDING_TPL_ACTION_GOTO'] = 'Перейти на сайт';
 $MESS['LANDING_TPL_ACTION_GOTO_KNOWLEDGE'] = 'Перейти в базу знаний';
 $MESS['LANDING_TPL_ACTION_COPY'] = 'Копировать сайт';
 $MESS['LANDING_TPL_ACTIONS'] = 'действия';
+$MESS['LANDING_TPL_ACTIONS_ARIA_SITE'] = 'Действия с сайтом «#TITLE#»';
 $MESS['LANDING_TPL_UNPUBLIC'] = 'Не опубликован';
 $MESS['LANDING_TPL_DELETED'] = 'Удален';
 $MESS['LANDING_TPL_ACTION_PUBLIC'] = 'Опубликовать';

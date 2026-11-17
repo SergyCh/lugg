@@ -1,7 +1,8 @@
 import { LayoutWidget } from '../../../../../../../../../../mobile/dev/janative/api';
+import { CheckListFlatTreeItem } from '../../../../checklist/types/common';
 
 export type ItemTextFieldProps = {
-	item: ChecklistItemView,
+	item: CheckListFlatTreeItem,
 	isFocused?: boolean,
 	parentWidget?: LayoutWidget,
 	enable?: boolean,
@@ -13,8 +14,7 @@ export type ItemTextFieldProps = {
 	onBlur?: () => void,
 	onFocus?: () => void,
 	onSubmit?: () => void,
-	onChangeText?: (text: string, isFocused: boolean, shouldSave?: boolean) => void,
-	onSelectionStylesChange?: (styles: string[]) => void,
+	onChangeText?: (text: string, isFocused: boolean) => void,
 };
 
 export type ItemTextFieldState = {

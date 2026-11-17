@@ -81,9 +81,6 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 					},
 					autoHideHandler: this.handleHide.bind(this),
 					closeIcon: true,
-					focusTrap: {
-						initialFocus: false
-					},
 					bindOptions: {
 						forceBindPosition: true,
 						forceTop: true,

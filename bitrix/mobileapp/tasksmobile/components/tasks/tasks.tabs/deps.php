@@ -13,5 +13,6 @@ return [
 		'utils/logger/error-logger',
 		'tasks:navigator',
 		'tasks:navigator/meta',
+		'utils/guid',
 	],
 ];

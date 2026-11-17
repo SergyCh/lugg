@@ -1,9 +1,9 @@
 <?php
 $MESS["TASKS_PRESET_ACTIVE_REGULAR"] = "Тұрақты";
 $MESS["TASKS_PRESET_NEW_USER"] = "Жаңа пайдаланушылар үшін";
-$MESS["TASKS_TEMPLATES_LIST_BATCH_DELETE_ERROR_MESSAGE"] = "Келесі қалыптарды жою үшін құқықтар жеткіліксіз:";
+$MESS["TASKS_TEMPLATES_LIST_BATCH_DELETE_ERROR_MESSAGE"] = "Келесі үлгілерді жою үшін құқықтар жеткіліксіз:";
 $MESS["TASKS_TEMPLATES_LIST_CLOSE"] = "Жабу";
-$MESS["TASKS_TEMPLATES_LIST_GROUP_ACTION_ERROR_MESSAGE"] = "\"#MESSAGE#\" келесі қалыптарда: #TEMPLATE_IDS#";
+$MESS["TASKS_TEMPLATES_LIST_GROUP_ACTION_ERROR_MESSAGE"] = "\"#MESSAGE#\" келесі үлгілерде: #TEMPLATE_IDS#";
 $MESS["TASKS_TEMPLATES_LIST_TITLE_ERROR"] = "Қате";
 $MESS["TASKS_TEMPLATES_NO"] = "Жоқ";
 $MESS["TASKS_TEMPLATES_YES"] = "Иә";

@@ -1,67 +1,85 @@
-declare type WorkReportsListProps = {
-	userId?: number,
-	selectedUserIds?: number[],
-	parentWidget?: object,
-	draftReport?: WorkReportListReport | null,
-};
+import type { FullReportToSend, ReportSettings, ReportUser } from '../../api/types';
 
-declare type FilterBarSelectedUser = {
-	id: number,
-	name?: string,
-	photo?: string,
-};
+declare global
+{
+	type WorkReportsListProps = {
+		userId?: number,
+		selectedUserIds?: number[],
+		parentWidget?: object,
+		draftReport?: FullReportToSend | null,
+		settings?: ReportSettings,
+	};
 
-declare type FilterBarProps = {
-	parentWidget: object,
-	selectedUserIds?: number[],
-	timestamp?: number,
-	onUsersSelected?: (users: FilterBarSelectedUser[]) => void,
-	onMonthSelected?: (timestamp: number) => void,
-};
+	type FilterBarSelectedUser = {
+		id: number,
+		name?: string,
+		photo?: string,
+	};
 
-declare type WorkReportListUser = {
-	id: number,
-	name?: string,
-	photo?: string,
-};
+	type FilterBarProps = {
+		parentWidget: object,
+		selectedUserIds?: number[],
+		timestamp?: number,
+		onUsersSelected?: (users: FilterBarSelectedUser[]) => void,
+		onMonthSelected?: (timestamp: number) => void,
+	};
 
-declare type WorkReportListReport = {
-	id: number,
-	userId: number,
-	dateFrom?: number | null,
-	dateTo?: number | null,
-	approve?: string | null,
-	gptReport?: string | null,
-	fromUser?: WorkReportListUser | null,
-	toUsers?: WorkReportListUser[],
-};
-
-declare type ReportItemProps = {
-	item: {
-		id: string,
-		itemType: 'WorkReportRow',
-		userId: number,
-		report: WorkReportListReport,
-		showBorder?: boolean,
-		onApproveChange?: (rowId: string) => void,
-	},
-};
-
-declare type UserItemProps = {
-	item: {
+	type WorkReportUserItem = {
 		id: string,
 		itemType: 'WorkReportUser',
 		userId: number,
-		user: WorkReportListUser,
-	},
-};
+		user: ReportUser,
+		showBorder?: boolean,
+	};
 
-declare type WorkReportsListActionParams = {
-	loadItems: {
-		filter: {
-			userIds?: number[],
-			dateFrom: number,
-			dateTo: number,
+	type WorkReportRowItem = {
+		id: string,
+		itemType: 'WorkReportRow',
+		userId: number,
+		report: FullReportToSend,
+		showBorder?: boolean,
+		onApproveChange?: (rowId: string) => void,
+	};
+
+	type WorkReportListItem = WorkReportUserItem | WorkReportRowItem;
+
+	type ReportItemProps = {
+		item: WorkReportRowItem,
+	};
+
+	type UserItemProps = {
+		item: WorkReportUserItem,
+	};
+
+	type WorkReportsListResponseData = {
+		items: WorkReportListItem[],
+		hasMore?: boolean,
+		nextOffset?: number | null,
+		settings?: ReportSettings,
+	};
+
+	type WorkReportsListLoadConfig = {
+		navigation?: {
+			page?: number,
+			size?: number,
 		},
-	},
-};
+	};
+
+	type WorkReportsListNavigationRequest = {
+		blockPage: number,
+		itemsLoadLimit: number,
+		defaultNavigation: object,
+	};
+
+	type WorkReportsListActionParams = {
+		loadItems: {
+			filter: {
+				userIds?: number[],
+				dateFrom: number,
+				dateTo: number,
+			},
+		},
+	};
+}
+
+export {};

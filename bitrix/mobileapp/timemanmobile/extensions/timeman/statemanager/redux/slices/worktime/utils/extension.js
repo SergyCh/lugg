@@ -14,7 +14,7 @@ jn.define('timeman/statemanager/redux/slices/worktime/utils', (require, exports,
 
 	const DEBOUNCE_DELAY = 500;
 
-	const WORKTIME_COMMANDS = [
+	const WORKTIME_COMMANDS = new Set([
 		'start',
 		'pause',
 		'continue',
@@ -22,7 +22,7 @@ jn.define('timeman/statemanager/redux/slices/worktime/utils', (require, exports,
 		'relaunch',
 		'edit',
 		'approve',
-	];
+	]);
 
 	const STATE_MAP = {
 		OPENED: RecordStatus.OPENED,
@@ -108,7 +108,7 @@ jn.define('timeman/statemanager/redux/slices/worktime/utils', (require, exports,
 	 * @param {object} data.params
 	 */
 	const subscribeToPullEvent = (data) => {
-		if (WORKTIME_COMMANDS.includes(data.command))
+		if (WORKTIME_COMMANDS.has(data.command))
 		{
 			applyPullDataDebounced(data.params);
 		}

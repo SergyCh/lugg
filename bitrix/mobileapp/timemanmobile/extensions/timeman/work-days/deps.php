@@ -4,7 +4,6 @@ return [
 	'extensions' => [
 		'layout/ui/user/user-name',
 		'loc',
-		'timeman:work-days/ui/skeleton/legend',
 		'timeman:work-days/ui/skeleton/list',
 		'tokens',
 		'ui-system/blocks/avatar',

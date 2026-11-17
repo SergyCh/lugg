@@ -6,8 +6,6 @@ export type GeneralErrorItem = {
 	message: string;
 	customData: unknown | null;
 	expanded: boolean;
-	// Address reported as already connected on the portal; empty for every other error.
-	occupiedEmail: string;
 };
 
 export type FormErrors = {
@@ -75,9 +73,7 @@ export type ConnectionState = {
 	isOAuth: boolean;
 	oauthUid: string | null;
 	oauthUser: OauthUser | null;
-	// Null while the profile of the OAuth account is unresolved: the form knows no value and must
-	// not state one. A string, empty included, is what the provider or the user said.
-	userPrincipalName: string | null;
+	userPrincipalName: string;
 	oauthEmailNeedsConfirmation: boolean;
 	oauthEmailCheckStatus: OauthEmailCheckStatus;
 };
@@ -139,37 +135,6 @@ export type AccessState = {
 	ownerId: number | null;
 };
 
-export type GeneralSettingsCrmConfig = {
-	crm_sync_days?: number | null;
-	crm_new_entity_in?: string;
-	crm_new_entity_out?: string;
-	crm_lead_source?: string;
-	crm_lead_resp?: number[];
-	crm_new_lead_for?: string[];
-	crm_public?: boolean;
-	crm_vcf?: boolean;
-};
-
-export type GeneralSettingsPatch = {
-	mailboxName?: string;
-	link?: string;
-	senderName?: string;
-	useSenderName?: boolean;
-	iCalAccess?: boolean;
-	shareAccess?: string[];
-	crmOptions?: {
-		enabled?: boolean;
-		config?: GeneralSettingsCrmConfig;
-	};
-};
-
-export type GeneralSettingsSnapshot = Required<Omit<GeneralSettingsPatch, 'crmOptions'>> & {
-	crmOptions: {
-		enabled: boolean;
-		config: Required<GeneralSettingsCrmConfig>;
-	};
-};
-
 export type ServiceSmtpSettings = {
 	server: string;
 	port: string | number;
@@ -191,8 +156,6 @@ export type ServiceState = {
 	upload_outgoing?: boolean | number | null;
 	oauth?: boolean;
 	oauth_smtp_enabled?: boolean;
-	// The service is handed its credentials from outside the portal, so the form shows none of them.
-	externalCredentials?: boolean;
 	smtp?: ServiceSmtpSettings;
 };
 
@@ -206,7 +169,6 @@ export type PermissionsInput = {
 	canEditCrm: boolean;
 	canEditAccess: boolean;
 	canChangeOwner: boolean;
-	canViewMailboxList: boolean;
 	isSmtpAvailable: boolean;
 	isCrmAvailable: boolean;
 	isCalendarAvailable: boolean;
@@ -254,10 +216,6 @@ export type FormState = {
 	service: ServiceState | null;
 	paths: InitialDataPaths;
 	changedDirs: boolean;
-	migrationActive: boolean;
-	sourceGenerationId: number | null;
-	hasSourceGenerationId: boolean;
-	generalSettingsBaseline: GeneralSettingsSnapshot | null;
 	permissions: PermissionsState;
 	loading: boolean;
 	isDataReady: boolean;

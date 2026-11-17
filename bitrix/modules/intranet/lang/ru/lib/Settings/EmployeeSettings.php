@@ -1,7 +1,7 @@
 <?php
 $MESS["SETTINGS_FORMAT_NAME_ERROR"] = "Неверно введен формат имени. Необходимо использовать только данные макросы: #TITLE#, #NAME#, #LAST_NAME#, #SECOND_NAME#, #NAME_SHORT#, #LAST_NAME_SHORT#, #SECOND_NAME_SHORT#, #EMAIL#";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_SHOW_BIRTH_YEAR"] = 'Показывать год рождения в профиле';
-$MESS["INTRANET_SETTINGS_FIELD_LABEL_COUNTRY_PHONE_NUMBER"] = 'Страна по умолчанию для номера телефона';
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_COUNTRY_PHONE_NUMBER_MSGVER_1"] = 'Регион по умолчанию для номера телефона';
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_EXTRANET"] = 'Экстранет';
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_NAME_FORMAT"] = 'Формат имени';
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_ADDRESS_FORMAT"] = 'Регион по умолчанию для адреса';

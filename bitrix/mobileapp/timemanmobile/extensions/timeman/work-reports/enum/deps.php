@@ -8,6 +8,9 @@ return [
 	'bundle' => [
 		'./src/approve-status',
 		'./src/report-type',
-		'./src/gpt-report-title',
+		'./src/record-report-type',
+		'./src/auto-report/base',
+		'./src/auto-report/title',
+		'./src/auto-report/in-progress-text',
 	],
 ];

@@ -1,2 +1,2 @@
 <?php
-$MESS["LNDNGBLCK_66_90_NAME"] = "Standardformat";
+$MESS["LNDNGBLCK_66_90_NAME"] = "Standardformular";

@@ -34,6 +34,9 @@ use Bitrix\Socialnetwork\WorkgroupTable;
 use Bitrix\Socialnetwork\UserToGroupTable;
 use Bitrix\Socialnetwork\Item;
 use Bitrix\Socialnetwork\Helper;
+use Bitrix\Socialnetwork\V2\Feature;
+use Bitrix\Socialnetwork\V2\Internal\DI\Container;
+use Bitrix\Socialnetwork\V2\Public\Provider\ProjectProvider;
 
 class Workgroup
 {
@@ -599,13 +602,13 @@ class Workgroup
 	public static function isGroupCopyFeatureEnabled(): bool
 	{
 		$isB24Installed = ModuleManager::isModuleInstalled('bitrix24') && Loader::includeModule('bitrix24');
-		
+
 		if (!$isB24Installed)
 		{
 			return true;
 		}
-		
-		return Feature::isFeatureEnabled(Feature::PROJECTS_COPY);
+
+		return Helper\Feature::isFeatureEnabled(Helper\Feature::PROJECTS_COPY);
 	}
 
 	public static function isProjectAccessFeatureEnabled(): bool
@@ -617,7 +620,7 @@ class Workgroup
 			return true;
 		}
 
-		return Feature::isFeatureEnabled(Feature::PROJECTS_ACCESS_PERMISSIONS);
+		return Helper\Feature::isFeatureEnabled(Helper\Feature::PROJECTS_ACCESS_PERMISSIONS);
 	}
 
 	public static function setArchive(array $fields = []): bool
@@ -662,7 +665,18 @@ class Workgroup
 			throw new AccessDeniedException(Loc::getMessage('SOCIALNETWORK_HELPER_WORKGROUP_ERROR_OPERATION_NO_PERMS'));
 		}
 
-		if (!\CSocNetGroup::update($groupId, [ 'CLOSED' => ($archive ? 'Y' : 'N') ], false, true, false))
+		if (
+			!\CSocNetGroup::update(
+				$groupId,
+				[
+					'CLOSED' => ($archive ? 'Y' : 'N'),
+					'NAME' => $groupFields['NAME'],
+				],
+				false,
+				true,
+				false
+			)
+		)
 		{
 			if ($ex = $APPLICATION->getException())
 			{
@@ -676,6 +690,11 @@ class Workgroup
 			}
 
 			throw new SystemException($errorMessage, $errorCode);
+		}
+
+		if ($archive && Feature::isNewProjectsOn())
+		{
+			Container::getInstance()->getProjectChatHider()->hide($groupId);
 		}
 
 		return true;
@@ -1191,6 +1210,7 @@ class Workgroup
 	{
 		$groupId = (int)($fields['groupId'] ?? 0);
 		$userId = (int)($fields['userId'] ?? 0);
+		$currentUserId = ($fields['currentUserId'] ?? null) !== null ? (int)$fields['currentUserId'] : null;
 
 		if ($groupId <= 0)
 		{
@@ -1214,10 +1234,17 @@ class Workgroup
 			throw new \Exception($e->getMessage(), $e->getCode());
 		}
 
-		if (!Helper\Workgroup\Access::canDeleteOutgoingRequest([
+		$accessParams = [
 			'userId' => $userId,
 			'groupId' => $groupId,
-		]))
+		];
+
+		if ($currentUserId > 0)
+		{
+			$accessParams['fromUserId'] = $currentUserId;
+		}
+
+		if (!Helper\Workgroup\Access::canDeleteOutgoingRequest($accessParams))
 		{
 			throw new AccessDeniedException(Loc::getMessage('SOCIALNETWORK_HELPER_WORKGROUP_ERROR_OPERATION_NO_PERMS'));
 		}
@@ -2461,6 +2488,14 @@ class Workgroup
 				)
 			: []
 		);
+		$shouldSelectHasCollabers = (
+			($params['shouldSelectHasCollabers'] ?? false) === true
+			|| ($params['shouldSelectHasCollabers'] ?? null) === 'Y'
+		);
+		$shouldEnsureHasCollabers = (
+			($params['shouldEnsureHasCollabers'] ?? false) === true
+			|| ($params['shouldEnsureHasCollabers'] ?? null) === 'Y'
+		);
 		$currentUserId = (int)($params['currentUserId'] ?? $USER->getId());
 		if (empty($ids))
 		{
@@ -2487,6 +2522,17 @@ class Workgroup
 				'INITIATED_BY_TYPE' => $relationFields['INITIATED_BY_TYPE'],
 			];
 		}
+
+		$hasCollabersMap = $shouldSelectHasCollabers
+			? (
+				$shouldEnsureHasCollabers
+					? (new ProjectProvider())->ensureHasCollabersMap($ids)
+					: Container::getInstance()
+						->getProjectRepository()
+						->getHasCollabersBatch($ids)
+			)
+			: []
+		;
 
 		foreach ($features as $feature)
 		{
@@ -2560,6 +2606,10 @@ class Workgroup
 		{
 			$result[$id]['ROLE'] = ($userRoles[$id]['ROLE'] ?? '');
 			$result[$id]['INITIATED_BY_TYPE'] = ($userRoles[$id]['INITIATED_BY_TYPE'] ?? '');
+			if ($shouldSelectHasCollabers)
+			{
+				$result[$id]['HAS_COLLABERS'] = ($hasCollabersMap[$id] ?? false) === true;
+			}
 		}
 
 		return $result;

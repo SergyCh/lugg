@@ -1,5 +1,5 @@
 <?php
-$MESS["LANDING_BLOCK_0.MENU_1_NAME"] = "Ein durchsichtiges Menü aus der Vorlage \"Kurse\" mit einem Logo links und den Menüpunkte rechts.";
+$MESS["LANDING_BLOCK_0.MENU_1_NAME"] = "Ein durchsichtiges Menü aus der Vorlage \"Kurse\" mit einem Logo links und den Menüpunkten in der Mitte.";
 $MESS["LANDING_BLOCK_0.MENU_1_NODES_LANDINGBLOCKNODEMENULIST"] = "Menü";
 $MESS["LANDING_BLOCK_0.MENU_1_NODES_LANDINGBLOCKNODEMENULISTITEMLINK"] = "Menüpunkt";
 $MESS["LANDING_BLOCK_0.MENU_1_NODES_LANDINGBLOCKNODEMENULIST_SOCIAL_ITEM"] = "Schaltflächen der sozialen Netzwerke";

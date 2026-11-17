@@ -27,12 +27,7 @@ jn.define('project/widget', (require, exports, module) => {
 
 			const tabsWidget = await PageManager.openWidget('tabs', {
 				objectName: 'tabs',
-				titleParams: {
-					text: item.title,
-					detailText: subtitle,
-					imageUrl: item.params.avatar,
-					userLargeTitleMode: true,
-				},
+				titleParams: WorkgroupUtil.getProjectTitleParams(item, subtitle),
 				grabTitle: false,
 				tabs: {
 					items: tabs,

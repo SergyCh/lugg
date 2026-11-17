@@ -18,9 +18,11 @@ use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\CreateTaskFromEmail
 use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\ForwardEmailTool;
 use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\GetEmailContentTool;
 use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\GetEmailThreadTool;
+use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\GetMailStatisticsTool;
 use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\MoveEmailsToFolderTool;
 use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\RemoveCrmEmailActivityTool;
 use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\ReplyToEmailTool;
+use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\SearchEmailsByTasksTool;
 use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\SearchEmailsTool;
 use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\SearchEmployeeEmailsTool;
 use Bitrix\Mail\Integration\AiAssistant\Service\Tool\Message\ListMailRecipientsTool;
@@ -30,8 +32,10 @@ class MailboxToolSet extends BaseToolSet
 {
 	public const TOOLS = [
 		SearchEmailsTool::class,
+		SearchEmailsByTasksTool::class,
 		GetEmailContentTool::class,
 		GetEmailThreadTool::class,
+		GetMailStatisticsTool::class,
 		ListMailboxesTool::class,
 		ListMailSendersTool::class,
 		ListMailRecipientsTool::class,

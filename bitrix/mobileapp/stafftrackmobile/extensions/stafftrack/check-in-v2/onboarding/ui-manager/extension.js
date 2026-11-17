@@ -70,9 +70,10 @@ jn.define('stafftrack/check-in-v2/onboarding/ui-manager', (require, exports, mod
 				return;
 			}
 
-			// a server "no" is not remembered: the marker is written by the tour component on an actual show
 			if (!shouldShow)
 			{
+				void Tourist.remember(ONBOARDING_TOURIST_EVENT);
+
 				return;
 			}
 

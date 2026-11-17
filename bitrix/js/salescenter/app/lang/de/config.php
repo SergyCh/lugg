@@ -164,6 +164,7 @@ $MESS["SALESCENTER_SMS_MESSAGE_HINT"] = "Die vollständige Linkadresse wird ange
 $MESS["SALESCENTER_SUBMENU_CLOSE"] = "Minimieren";
 $MESS["SALESCENTER_SUBMENU_OPEN"] = "Maximieren";
 $MESS["SALESCENTER_TEMPLATE_BASED_MESSAGE_WILL_BE_SENT"] = "Vorlagenbasierte Nachricht";
+$MESS["SALESCENTER_TEMPLATE_PLACEHOLDER_LINK"] = "Zahlungslink";
 $MESS["SALESCENTER_TERMINAL_CASHBOX_SETUP_HINT"] = "Verbinden Sie einen Online-Kassenapparat, um Belege zu erstellen und zu senden. Nachdem das Zahlungssystem die Zahlung verarbeitet, wird der Online-Kassenapparat einen Beleg erstellen und ihn an den Kunden senden.";
 $MESS["SALESCENTER_TERMINAL_MOBILE_POPUP_ADD_PHONE"] = "Telefonnummer hinzufügen";
 $MESS["SALESCENTER_TERMINAL_MOBILE_POPUP_BTN_LINK"] = "Link kopieren";

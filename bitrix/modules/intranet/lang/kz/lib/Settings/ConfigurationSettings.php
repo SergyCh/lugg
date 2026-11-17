@@ -18,6 +18,7 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_CHOOSE_REGION_CRM_MAPS"] = "Карта пр
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COLLECT_GEO_DATA"] = "Қызметкерлердің электрондық құрылғыларының геолокациялық деректерін жинау";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DATETIME_REGION_FORMAT"] = "Аймақ";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DEFAULT_EMAIL"] = "Әдепкі бойынша жіберушінің E-mail";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_MAIL_CONNECTION_RESPONSIBLE_ADMIN"] = "Қосылуға сұраулар кімге келеді.";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TIME_FORMAT24"] = "24 сағаттық уақыт пішімі";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS"] = "Шығыс хаттардың күйін қадағалау";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS_CLICKS"] = "Шығыс хаттардағы сілтемелер бойынша өтуді қадағалау";

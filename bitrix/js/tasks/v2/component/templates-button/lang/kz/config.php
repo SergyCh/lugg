@@ -1,2 +1,2 @@
 <?php
-$MESS["TASKS_V2_TEMPLATES"] = "Қалыптар";
+$MESS["TASKS_V2_TEMPLATES"] = "Үлгілер";

@@ -6,22 +6,30 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 	const { Box, BoxFooter } = require('ui-system/layout/box');
 	const { Button, ButtonDesign, ButtonSize } = require('ui-system/form/buttons/button');
 	const { Indent } = require('tokens');
-	const { isEmpty } = require('utils/object');
 	const { Loc } = require('loc');
 	const { Color } = require('tokens');
 	const { createTestIdGenerator } = require('utils/test');
+	const { debounce } = require('utils/function');
 	const { NavigationBar } = require('stafftrack/check-in-v2/timeline/src/ui/navigation-bar');
 	const { TimelineContent } = require('stafftrack/check-in-v2/timeline/src/ui/timeline-content');
 	const { Shimmer } = require('stafftrack/check-in-v2/timeline/src/ui/shimmer');
 	const { PullCommand } = require('stafftrack/check-in-v2/enums');
-	const { AutoCheckInAggregator, PushAction } = require('stafftrack/check-in-v2/auto-check-in/aggregator');
+	const { AutoCheckInAggregator } = require('stafftrack/check-in-v2/auto-check-in/aggregator');
 	const { confirmDefaultAction } = require('alert');
 	const { Type } = require('type');
 	const { showErrorToast } = require('toast');
-	const { DateHelper } = require('stafftrack/date-helper');
 	const { withCurrentDomain } = require('utils/url');
+	const store = require('statemanager/redux/store');
+	const { dispatch } = store;
+	const { usersUpserted, usersSelector } = require('statemanager/redux/slices/users');
+	const { upsertCheckIns } = require('stafftrack/statemanager/redux/slices/check-in');
+	const { selectCheckInsByUser } = require('stafftrack/statemanager/redux/slices/check-in/selector');
+	const {
+		observeCheckInListChange,
+	} = require('stafftrack/statemanager/redux/slices/check-in/observers/list-observer');
 
 	const BOTTOM_SHEET_HEIGHT = 480;
+	const ADDRESS_RERENDER_DELAY = 300;
 
 	class TimelineBottomSheet extends LayoutComponent
 	{
@@ -36,108 +44,51 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 			this.state = {
 				loading: true,
 			};
-			this.items = [];
-			this.user = {};
 			this.isDayClosed = false;
+			this.dayCloseTimestamp = null;
 			this.aggregator = new AutoCheckInAggregator();
+			this.localCheckIns = [];
 
 			this.handlePullEvent = this.#onPullEvent.bind(this);
+			this.checkInListObserver = null;
+			this.mounted = false;
+
+			this.rerenderAfterAddress = debounce(this.#rerenderAfterAddress, ADDRESS_RERENDER_DELAY, this);
 		}
 
 		async componentDidMount()
 		{
+			this.mounted = true;
 			await this.#getTimelineData();
 			BX.addCustomEvent('onPullEvent-stafftrack', this.handlePullEvent);
+			if (this.props.isToday)
+			{
+				this.checkInListObserver = observeCheckInListChange(store, () => this.setState({}));
+			}
 		}
 
 		componentWillUnmount()
 		{
+			this.mounted = false;
 			BX.removeCustomEvent('onPullEvent-stafftrack', this.handlePullEvent);
+			this.checkInListObserver?.unsubscribe();
+			this.checkInListObserver = null;
+		}
+
+		#rerenderAfterAddress()
+		{
+			if (this.mounted)
+			{
+				this.setState({});
+			}
 		}
 
 		#onPullEvent(command, params)
 		{
-			if (command === PullCommand?.CHECK_IN_ADD.getValue())
-			{
-				this.#handleCheckInAdd(params);
-
-				return;
-			}
-
 			if (command === PullCommand?.CHECK_IN_ADDRESS_RESOLVED.getValue())
 			{
 				this.#handleAddressResolved(params);
 			}
-		}
-
-		#handleCheckInAdd(params)
-		{
-			const checkIn = params?.checkIn;
-			if (!checkIn)
-			{
-				return;
-			}
-
-			const { userId, timestamp } = this.props;
-			if (checkIn.userId !== userId)
-			{
-				return;
-			}
-
-			if (
-				timestamp
-				&& DateHelper.getCheckInLocalDate(checkIn) !== DateHelper.getLocalDateFromTimestamp(timestamp)
-			)
-			{
-				return;
-			}
-
-			const actions = this.aggregator.push(checkIn);
-			for (const action of actions)
-			{
-				this.#applyPushAction(action);
-			}
-			this.setState({});
-		}
-
-		#applyPushAction(action)
-		{
-			if (action.type === PushAction.NONE || !action.item)
-			{
-				return;
-			}
-
-			const mapped = this.#mapCheckIn(action.item);
-
-			if (action.type === PushAction.REPLACE)
-			{
-				const index = this.items.findIndex((item) => item.id === action.replaceId);
-				if (index !== -1)
-				{
-					this.items[index] = mapped;
-
-					return;
-				}
-			}
-
-			this.#insertSorted(mapped);
-		}
-
-		#insertSorted(mapped)
-		{
-			const time = new Date(mapped.dateCreate).getTime();
-
-			let insertIndex = this.items.length;
-			for (let i = this.items.length - 1; i >= 0; i--)
-			{
-				if (new Date(this.items[i].dateCreate).getTime() <= time)
-				{
-					break;
-				}
-				insertIndex = i;
-			}
-
-			this.items.splice(insertIndex, 0, mapped);
 		}
 
 		#handleAddressResolved(params)
@@ -147,7 +98,11 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 				return;
 			}
 
-			let updated = false;
+			const sourceCheckIns = this.props.isToday
+				? selectCheckInsByUser(store.getState(), Number(this.props.userId), this.props.timestamp)
+				: this.localCheckIns;
+
+			const updates = [];
 			for (const [checkInId, address] of Object.entries(params))
 			{
 				if (!Type.isStringFilled(address))
@@ -155,18 +110,29 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 					continue;
 				}
 
-				const item = this.items.find((i) => i.id === Number(checkInId));
-				if (item)
+				const entity = sourceCheckIns.find((c) => Number(c.id) === Number(checkInId));
+				if (entity)
 				{
-					item.address = address;
-					updated = true;
+					updates.push({ ...entity, address });
 				}
 			}
 
-			if (updated)
+			if (updates.length === 0)
 			{
-				this.setState({});
+				return;
 			}
+
+			if (this.props.isToday)
+			{
+				dispatch(upsertCheckIns(updates));
+			}
+			else
+			{
+				const byId = new Map(updates.map((u) => [Number(u.id), u]));
+				this.localCheckIns = this.localCheckIns.map((c) => byId.get(Number(c.id)) || c);
+			}
+
+			this.rerenderAfterAddress();
 		}
 
 		async #getTimelineData()
@@ -185,20 +151,49 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 
 		#prepareData(timelineData)
 		{
-			const rawUser = timelineData.users?.[0] || {};
-
-			this.user = {
-				id: rawUser.id,
-				name: rawUser.fullName,
-				position: rawUser.workPosition,
-				avatarUri: rawUser.avatarSize100 ? withCurrentDomain(rawUser.avatarSize100) : null,
-				withRedux: true,
-			};
-
+			const rawUsers = timelineData.users;
 			const rawCheckIns = timelineData.checkIns || [];
-			this.items = this.aggregator.aggregate(rawCheckIns).map((checkIn) => this.#mapCheckIn(checkIn));
+
+			if (Type.isArrayFilled(rawUsers))
+			{
+				dispatch(usersUpserted(rawUsers));
+			}
+
+			if (Type.isArrayFilled(rawCheckIns))
+			{
+				if (this.props.isToday)
+				{
+					dispatch(upsertCheckIns(rawCheckIns));
+				}
+				else
+				{
+					this.localCheckIns = rawCheckIns;
+				}
+			}
 
 			this.isDayClosed = timelineData.isDayClosed === true;
+			this.dayCloseTimestamp = Number.isFinite(timelineData.dayCloseTimestamp)
+				? timelineData.dayCloseTimestamp
+				: null;
+		}
+
+		#getItems()
+		{
+			const { userId, timestamp, isToday } = this.props;
+			const checkIns = isToday
+				? selectCheckInsByUser(store.getState(), Number(userId), timestamp)
+				: this.localCheckIns;
+
+			return this.aggregator
+				.aggregate(checkIns, { dayCloseTimestamp: this.dayCloseTimestamp })
+				.map((checkIn) => this.#mapCheckIn(checkIn));
+		}
+
+		#getUser()
+		{
+			const userId = Number(this.props.userId);
+
+			return usersSelector.selectById(store.getState(), userId) || null;
 		}
 
 		#mapCheckIn(checkIn)
@@ -243,12 +238,13 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 			return [];
 		};
 
-		static open({ userId, timestamp, selectedItemId, widget, onChatClick })
+		static open({ userId, timestamp, isToday = true, selectedItemId, widget, onChatClick })
 		{
 			const bottomSheet = new BottomSheet({
 				component: (layoutWidget) => new TimelineBottomSheet({
 					userId,
 					timestamp,
+					isToday,
 					selectedItemId,
 					layoutWidget,
 					onChatClick,
@@ -270,6 +266,7 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 		{
 			const { loading } = this.state;
 			const showFooter = !this.#isCurrentUser();
+			const items = loading ? [] : this.#getItems();
 
 			return Box(
 				{
@@ -278,7 +275,7 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 					backgroundColor: Color.bgPrimary,
 				},
 				!loading && this.#renderNavigationBar(),
-				!loading && this.#renderTimeline(showFooter),
+				!loading && this.#renderTimeline(items, showFooter),
 				loading && Shimmer(),
 			);
 		}
@@ -358,6 +355,7 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 		#startVideoCall()
 		{
 			const { userId } = this.props;
+			const user = this.#getUser();
 
 			BX.postComponentEvent(
 				'onCallInvite',
@@ -368,12 +366,15 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 						chatData: {
 							dialogId: String(userId),
 							chatId: String(userId),
+							name: user?.fullName,
+							avatar: user?.avatarSize100 ? withCurrentDomain(user.avatarSize100) : null,
 						},
 						userData: {
 							[userId]:
 								{
-									avatar: this.user.avatarUri,
-									name: this.user.name,
+									id: userId,
+									avatar: user?.avatarSize100 ? withCurrentDomain(user.avatarSize100) : null,
+									name: user?.fullName,
 								},
 						},
 					},
@@ -383,26 +384,34 @@ jn.define('stafftrack/check-in-v2/timeline/src/bottom-sheet', (require, exports,
 
 		#renderNavigationBar()
 		{
-			if (isEmpty(this.user))
+			const user = this.#getUser();
+			if (!user)
 			{
 				return null;
 			}
 
-			return NavigationBar({ ...this.user, testId: this.getTestId('navbar') });
+			return NavigationBar({
+				testId: this.getTestId('navbar'),
+				id: user.id,
+				name: user.fullName,
+				position: user.workPosition,
+				avatarUri: user.avatarSize100 ? withCurrentDomain(user.avatarSize100) : null,
+				withRedux: true,
+			});
 		}
 
-		#renderTimeline(withFooterStub)
+		#renderTimeline(items, withFooterStub)
 		{
 			const { timestamp, selectedItemId } = this.props;
 			const date = new Date(timestamp * 1000);
 
-			if (this.items.length === 0)
+			if (items.length === 0)
 			{
 				return null;
 			}
 
 			return new TimelineContent({
-				items: this.items,
+				items,
 				date,
 				withFooterStub,
 				selectedItemId,

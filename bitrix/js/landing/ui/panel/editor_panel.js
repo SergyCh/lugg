@@ -56,7 +56,6 @@
 		return BX.Landing.UI.Panel.EditorPanel.instance;
 	};
 
-	var scrollHandler = null;
 	var target = null;
 
 	/**
@@ -579,17 +578,19 @@
 			this.adjustButtonsContextDocument();
 		},
 
+		// onScroll is bound to the instance in the constructor, so it is both a
+		// stable reference for removeEventListener and the handler of the panel
+		// that is actually shown (EditorPanel or its CompactEditorPanel subclass).
 		onShow: function(node)
 		{
 			target = node;
-			scrollHandler = scrollHandler || this.onScroll.bind(null, node);
 			this.contextDocument.addEventListener("keydown", this.onKeydown);
-			this.contextWindow.addEventListener("resize", scrollHandler);
+			this.contextWindow.addEventListener("resize", this.onScroll);
 
 			try {
-				this.contextDocument.addEventListener("scroll", scrollHandler, {passive: true});
+				this.contextDocument.addEventListener("scroll", this.onScroll, {passive: true});
 			} catch (err) {
-				this.contextDocument.addEventListener("scroll", scrollHandler);
+				this.contextDocument.addEventListener("scroll", this.onScroll);
 			}
 		},
 
@@ -616,12 +617,12 @@
 		onHide: function()
 		{
 			this.contextDocument.removeEventListener("keydown", this.onKeydown);
-			this.contextWindow.removeEventListener("resize", scrollHandler);
+			this.contextWindow.removeEventListener("resize", this.onScroll);
 
 			try {
-				this.contextDocument.removeEventListener("scroll", scrollHandler, {passive: true});
+				this.contextDocument.removeEventListener("scroll", this.onScroll, {passive: true});
 			} catch (err) {
-				this.contextDocument.removeEventListener("scroll", scrollHandler);
+				this.contextDocument.removeEventListener("scroll", this.onScroll);
 			}
 		},
 
@@ -633,6 +634,13 @@
 				&& event.target.nodeName !== "LI"
 			)
 			{
+				// Only list/blockquote indent hijacks Tab; otherwise let Tab move focus
+				// so keyboard users aren't trapped inside the editable region.
+				if (!this.isSelectionInListContext())
+				{
+					return;
+				}
+
 				event.preventDefault();
 
 				if (!event.shiftKey)
@@ -676,8 +684,8 @@
 			}
 
 			setTimeout(function() {
-				BX.Landing.UI.Panel.EditorPanel.getInstance().adjustPosition(target);
-			}, 10);
+				this.adjustPosition(target);
+			}.bind(this), 10);
 		},
 
 		onTabDown: function()
@@ -742,9 +750,32 @@
 			}
 		},
 
+		isSelectionInListContext: function()
+		{
+			var selection = this.contextWindow.getSelection();
+			if (!selection || selection.rangeCount === 0 || !selection.focusNode)
+			{
+				return false;
+			}
+
+			var listTags = ['UL', 'OL', 'LI', 'BLOCKQUOTE'];
+			var node = selection.focusNode;
+			var body = this.contextDocument.body;
+			while (node && node !== body)
+			{
+				if (node.nodeType === 1 && listTags.indexOf(node.tagName) !== -1)
+				{
+					return true;
+				}
+				node = node.parentNode;
+			}
+
+			return false;
+		},
+
 		onScroll: function()
 		{
-			BX.Landing.UI.Panel.EditorPanel.getInstance().adjustPosition(target);
+			this.adjustPosition(target);
 		},
 
 		enableSimpleScrollMode: function()

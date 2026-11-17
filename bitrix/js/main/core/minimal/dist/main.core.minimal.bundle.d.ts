@@ -425,7 +425,7 @@ declare namespace BX {
 		 * @param context
 		 * @return {HTMLElement|HTMLBodyElement}
 		 */
-		static create(tag: string | CreateOptions, data?: AdjustData, context?: Document): HTMLElement | null;
+		static create(tag: string | CreateOptions, data?: AdjustData, context?: Document): HTMLElement;
 		/**
 		 * Shows element
 		 * @param element

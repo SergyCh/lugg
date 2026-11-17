@@ -27,6 +27,7 @@ jn.define('in-app-url', (require, exports, module) => {
 		'in-app-url/routes/stafftrack',
 		'in-app-url/routes/settings',
 		'in-app-url/routes/bitrix24',
+		'in-app-url/routes/note',
 		'intranet/in-app-url/routes',
 		'call/in-app-url/routes',
 	];

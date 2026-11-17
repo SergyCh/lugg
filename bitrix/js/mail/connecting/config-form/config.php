@@ -12,8 +12,6 @@ return [
 		'mail.connecting.crm-integration',
 		'mail.connecting.mail-sync-settings',
 		'mail.connecting.settings-config',
-		'mail.lib.entity-selector',
-		'mail.migration-state',
 		'main.core',
 		'main.core.events',
 		'ui.buttons',

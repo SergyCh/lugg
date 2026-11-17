@@ -5,5 +5,6 @@ return [
 		'assets/icons',
 		'tokens',
 		'ui-system/blocks/icon',
+		'utils/test',
 	],
 ];

@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Socialnetwork = this.BX.Socialnetwork || {};
 this.BX.Socialnetwork.V2 = this.BX.Socialnetwork.V2 || {};
-(function (exports, main_core, ui_vue3, ui_vue3_mixins_locMixin, socialnetwork_v2_core, socialnetwork_v2_const, socialnetwork_v2_model_interface, ui_vue3_pinia, ui_notificationManager, socialnetwork_v2_model_project, socialnetwork_v2_features_project_getProjectFeature, socialnetwork_v2_provider_services_projectService, socialnetwork_v2_components_elements_uiLoader, socialnetwork_v2_components_elements_uiAvatarProject, ui_a11y, socialnetwork_v2_components_elements_uiGrowingTextArea, socialnetwork_v2_components_elements_uiHint, socialnetwork_v2_components_banners_newProjectBanner, ui_system_menu_vue, ui_system_typography_vue, socialnetwork_v2_components_elements_uiCheckbox, socialnetwork_v2_components_elements_uiField, socialnetwork_v2_components_elements_uiTextarea, socialnetwork_v2_components_selectors_usersSelector, ui_system_radiobutton, ui_iconSet_api_core, ui_system_input_vue, ui_iconSet_api_vue, ui_iconSet_solid, ui_switcher, socialnetwork_v2_components_elements_accessibleSwitcher, socialnetwork_v2_components_elements_uiAccordion, ui_vue3_components_button, ui_infoHelper, ui_iconSet_outline, socialnetwork_v2_components_elements_uiSelect, socialnetwork_v2_components_elements_uiDivider, ui_datePicker, socialnetwork_v2_lib_calendar, socialnetwork_v2_lib_timezone, socialnetwork_v2_components_selectors_tagsSelector, socialnetwork_v2_components_elements_uiSwitcherField, socialnetwork_v2_components_popup_autoDeletePopup, socialnetwork_v2_features_project_createProjectFeature, socialnetwork_v2_features_project_updateProjectFeature, socialnetwork_v2_features_project_copyProjectFeature) {
+(function (exports, main_core, ui_vue3, ui_vue3_mixins_locMixin, socialnetwork_v2_core, socialnetwork_v2_const, socialnetwork_v2_model_interface, ui_vue3_pinia, ui_notificationManager, socialnetwork_v2_model_project, socialnetwork_v2_features_project_getProjectFeature, socialnetwork_v2_provider_services_projectService, socialnetwork_v2_components_elements_uiLoader, socialnetwork_v2_components_elements_uiAvatarProject, ui_a11y, socialnetwork_v2_components_elements_uiGrowingTextArea, socialnetwork_v2_components_elements_uiHint, socialnetwork_v2_components_banners_newProjectBanner, ui_system_menu_vue, ui_system_typography_vue, socialnetwork_v2_components_elements_uiCheckbox, socialnetwork_v2_components_elements_uiField, socialnetwork_v2_components_elements_uiTextarea, socialnetwork_v2_components_selectors_usersSelector, ui_system_radiobutton, ui_iconSet_api_core, ui_system_input_vue, ui_iconSet_api_vue, ui_iconSet_solid, ui_vue3_components_switcher, ui_switcher, socialnetwork_v2_components_elements_uiAccordion, ui_vue3_components_button, ui_infoHelper, ui_iconSet_outline, socialnetwork_v2_components_elements_uiSelect, socialnetwork_v2_components_elements_uiDivider, ui_datePicker, socialnetwork_v2_lib_calendar, socialnetwork_v2_lib_timezone, socialnetwork_v2_components_selectors_tagsSelector, socialnetwork_v2_components_elements_uiSwitcherField, socialnetwork_v2_components_popup_autoDeletePopup, socialnetwork_v2_features_project_createProjectFeature, socialnetwork_v2_features_project_updateProjectFeature, socialnetwork_v2_features_project_copyProjectFeature) {
 	'use strict';
 
 	class GetDefaultData {
@@ -1047,7 +1047,7 @@ this.BX.Socialnetwork.V2 = this.BX.Socialnetwork.V2 || {};
 			TextSm: ui_system_typography_vue.TextSm,
 			UiAccordion: socialnetwork_v2_components_elements_uiAccordion.UiAccordion,
 			UiAccordionItem: socialnetwork_v2_components_elements_uiAccordion.UiAccordionItem,
-			AccessibleSwitcher: socialnetwork_v2_components_elements_accessibleSwitcher.AccessibleSwitcher
+			UiSwitcher: ui_vue3_components_switcher.Switcher
 		},
 		setup() {
 			return {
@@ -1099,12 +1099,11 @@ this.BX.Socialnetwork.V2 = this.BX.Socialnetwork.V2 || {};
 							:key="item.id"
 							class="sonet--project-wizard--legacy-tools-item"
 						>
-							<AccessibleSwitcher
-								:modelValue="Boolean(features[item.id])"
-								:ariaLabel="item.label"
-								:data-testid="'project-legacy-tools-toggle-' + item.id"
+							<UiSwitcher
+								:isChecked="Boolean(features[item.id])"
 								:options="switcherOptions"
-								@update:modelValue="updateFeature(item.id, $event)"
+								@check="updateFeature(item.id, true)"
+								@uncheck="updateFeature(item.id, false)"
 							/>
 							<TextMd>
 								{{ item.label }}
@@ -1850,7 +1849,6 @@ this.BX.Socialnetwork.V2 = this.BX.Socialnetwork.V2 || {};
 			<AutoDeleteMessagePopup
 				v-if="shownPopup"
 				:delay="messagesAutoDeleteDelay"
-				:targetContainer
 				@change="onAutoDeleteDelayChange"
 				@close="closeAutoDeleteMessageDelayPopup"
 			/>
@@ -2213,14 +2211,10 @@ this.BX.Socialnetwork.V2 = this.BX.Socialnetwork.V2 || {};
 
 	let pendingStartupToolScroll = false;
 	let projectsTrialBannerProposed = false;
-	let activeMountContainer = null;
 	class ProjectWizard {
 		#params;
-		#application = null;
-		#slider = null;
-		#container = null;
-		#generation = 0;
-		#mountingPromise = null;
+		#application;
+		#slider;
 		#boundSave = null;
 		#boundClose = null;
 		constructor(params) {
@@ -2233,136 +2227,63 @@ this.BX.Socialnetwork.V2 = this.BX.Socialnetwork.V2 || {};
 			return Object.fromEntries(Object.entries(params).filter(([, value]) => !main_core.Type.isUndefined(value)));
 		}
 		show(options = {}) {
-			let generation = null;
-			let slider = null;
-			let container = null;
 			BX.SidePanel.Instance.open('socialnetwork-project-wizard-panel', {
-				title: this.#getSliderTitle(),
-				...options,
-				cacheable: false,
-				contentCallback: async currentSlider => {
-					const mountingPromise = this.mount(currentSlider);
-					if (this.#slider === currentSlider) {
-						generation = this.#generation;
-						slider = this.#slider;
-						container = this.#container;
-					}
-					return mountingPromise;
+				contentCallback: async slider => {
+					return this.mount(slider);
 				},
+				cacheable: false,
 				events: {
-					...options.events,
-					onClose: event => {
-						this.#unmount(generation, slider, container);
-						if (main_core.Type.isFunction(options.events?.onClose)) {
-							options.events.onClose(event);
-						}
-					}
-				}
+					onClose: () => this.unmount()
+				},
+				...options
 			});
 		}
-		#getSliderTitle() {
-			if (socialnetwork_v2_model_interface.isCreateProjectWizardAction(this.#params.action)) {
-				return main_core.Loc.getMessage('SONET_EXT_PROJECT_WIZARD_SLIDER_TITLE_CREATE');
-			}
-			if (this.#params.action === socialnetwork_v2_model_interface.TYPES_PROJECT_WIZARD_ACTION.COPY) {
-				return main_core.Loc.getMessage('SONET_EXT_PROJECT_WIZARD_SLIDER_TITLE_COPY');
-			}
-			return main_core.Loc.getMessage('SONET_EXT_PROJECT_WIZARD_SLIDER_TITLE_UPDATE');
-		}
 		async mount(slider) {
-			const currentSlider = slider ?? null;
-			const container = slider ? slider.getContentContainer() : this.#params.container;
-			if (!main_core.Type.isDomNode(container)) {
-				throw new Error('The container for mounting the program is not set.');
-			}
-			if (this.#owns(this.#generation, currentSlider, container)) {
-				// Slider.reload() cleans the cached content container, so the mounted application is
-				// already gone from the DOM while the ownership key still matches.
-				if (this.#application && container.firstChild !== null) {
-					return Promise.resolve();
-				}
-				if (this.#mountingPromise) {
-					return this.#mountingPromise;
-				}
-			}
-
-			// The request must survive the early returns above: it is consumed by the mount that
-			// actually creates the application and reads the params.
 			if (pendingStartupToolScroll) {
 				pendingStartupToolScroll = false;
 				this.#params.scrollToStartupTool = true;
 			}
-			this.unmount();
-			const generation = ++this.#generation;
-			this.#slider = currentSlider;
-			this.#container = container;
-			const mountingPromise = Promise.resolve().then(async () => {
-				if (!this.#owns(generation, currentSlider, container)) {
+			if (slider) {
+				if (slider.isOpen()) {
 					return;
 				}
-				try {
-					const application = await this.#mountApplication(container);
-					if (!this.#owns(generation, currentSlider, container)) {
-						application.unmount();
-						return;
-					}
-					this.#application = application;
-					this.#subscribe(generation, currentSlider, container);
-				} catch (error) {
-					this.#unmount(generation, currentSlider, container);
-					throw error;
-				} finally {
-					if (this.#generation === generation && this.#mountingPromise === mountingPromise) {
-						this.#mountingPromise = null;
-					}
-				}
-			});
-			this.#mountingPromise = mountingPromise;
-			return mountingPromise;
+				this.#slider = slider;
+				this.#params.container = slider.getContentContainer();
+			}
+			if (!main_core.Type.isDomNode(this.#params.container)) {
+				throw new Error('The container for mounting the program is not set.');
+			}
+			this.#application = await this.#mountApplication(this.#params.container);
+			this.#subscribe();
 		}
 		unmount() {
-			this.#unmount(this.#generation, this.#slider, this.#container);
+			this.#unmountApplication();
+			this.#unsubscribe();
 		}
-		#owns(generation, slider, container) {
-			return this.#generation === generation && this.#slider === slider && this.#container === container;
-		}
-
-		// Save and Close events are global and carry no mount identity, so only the latest live
-		// mount in the window may react to them.
-		#isEventTarget(generation, slider, container) {
-			return activeMountContainer === container && this.#owns(generation, slider, container);
-		}
-		#subscribe(generation, slider, container) {
-			activeMountContainer = container;
-			this.#boundClose = () => this.#close(generation, slider, container);
-			this.#boundSave = event => this.#save(event, generation, slider, container);
+		#subscribe() {
+			this.#boundClose = this.#close.bind(this);
+			this.#boundSave = this.#save.bind(this);
 			main_core.Event.EventEmitter.subscribe(socialnetwork_v2_const.EventName.CloseProjectWizard, this.#boundClose);
 			main_core.Event.EventEmitter.subscribe(socialnetwork_v2_const.EventName.SaveProjectWizard, this.#boundSave);
 		}
 		#unsubscribe() {
-			if (this.#boundClose !== null) {
+			if (main_core.Type.isFunction(this.#boundClose)) {
 				main_core.Event.EventEmitter.unsubscribe(socialnetwork_v2_const.EventName.CloseProjectWizard, this.#boundClose);
-				this.#boundClose = null;
 			}
-			if (this.#boundSave !== null) {
+			if (main_core.Type.isFunction(this.#boundSave)) {
 				main_core.Event.EventEmitter.unsubscribe(socialnetwork_v2_const.EventName.SaveProjectWizard, this.#boundSave);
-				this.#boundSave = null;
 			}
+			this.#boundClose = null;
+			this.#boundSave = null;
 		}
-		#close(generation, slider, container) {
-			if (!this.#isEventTarget(generation, slider, container)) {
-				return;
-			}
+		#close() {
 			if (main_core.Type.isFunction(this.#params.onCancel)) {
 				this.#params.onCancel();
 			}
-			slider?.close();
-			this.#unmount(generation, slider, container);
+			this.#slider?.close();
+			this.unmount();
 		}
-		#save(event, generation, slider, container) {
-			if (!this.#isEventTarget(generation, slider, container)) {
-				return;
-			}
+		#save(event) {
 			if (main_core.Type.isFunction(this.#params.onSave)) {
 				this.#params.onSave({
 					id: event.data.id,
@@ -2370,8 +2291,8 @@ this.BX.Socialnetwork.V2 = this.BX.Socialnetwork.V2 || {};
 					chatId: event.data.chatId
 				});
 			}
-			slider?.close();
-			this.#unmount(generation, slider, container);
+			this.#slider?.close();
+			this.unmount();
 			this.#proposeProjectsTrial();
 		}
 		#proposeProjectsTrial() {
@@ -2391,33 +2312,16 @@ this.BX.Socialnetwork.V2 = this.BX.Socialnetwork.V2 || {};
 			// @chef-ignore
 			application.use(socialnetwork_v2_core.Core.createStore());
 			socialnetwork_v2_core.Core.initStores(this.#params);
-			try {
-				application.mount(container);
-			} catch (error) {
-				application.unmount();
-				throw error;
-			}
+			application.mount(container);
 			return application;
 		}
-		#unmount(generation, slider, container) {
-			if (generation === null || !this.#owns(generation, slider, container)) {
-				return;
-			}
-			const application = this.#application;
-			this.#generation++;
+		#unmountApplication() {
+			this.#application?.unmount();
 			this.#application = null;
-			this.#mountingPromise = null;
-			this.#slider = null;
-			this.#container = null;
-			if (activeMountContainer === container) {
-				activeMountContainer = null;
-			}
-			this.#unsubscribe();
-			application?.unmount();
 		}
 	}
 
 	exports.ProjectWizard = ProjectWizard;
 
-})(this.BX.Socialnetwork.V2.Application = this.BX.Socialnetwork.V2.Application || {}, BX, BX.Vue3, BX.Vue3.Mixins, BX.Socialnetwork.V2, BX.Socialnetwork.V2, BX.Socialnetwork.V2.Model, BX.Vue3.Pinia, BX.UI.NotificationManager, BX.Socialnetwork.V2.Model, BX.Socialnetwork.V2.Features.Project, BX.Socialnetwork.V2.Provider.Services, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.UI.Accessibility, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Banners, BX.UI.System.Menu, BX.UI.System.Typography.Vue, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Selectors, BX.UI.System.RadioButton, BX.UI.IconSet, BX.UI.System.Input.Vue, BX.UI.IconSet, window, BX.UI, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.Vue3.Components, BX.UI, window, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.UI.DatePicker, BX.Socialnetwork.V2.Lib, BX.Socialnetwork.V2.Lib, BX.Socialnetwork.V2.Components.Selectors, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Popup, BX.Socialnetwork.V2.Features.Project, BX.Socialnetwork.V2.Features.Project, BX.Socialnetwork.V2.Features.Project);
+})(this.BX.Socialnetwork.V2.Application = this.BX.Socialnetwork.V2.Application || {}, BX, BX.Vue3, BX.Vue3.Mixins, BX.Socialnetwork.V2, BX.Socialnetwork.V2, BX.Socialnetwork.V2.Model, BX.Vue3.Pinia, BX.UI.NotificationManager, BX.Socialnetwork.V2.Model, BX.Socialnetwork.V2.Features.Project, BX.Socialnetwork.V2.Provider.Services, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.UI.Accessibility, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Banners, BX.UI.System.Menu, BX.UI.System.Typography.Vue, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Selectors, BX.UI.System.RadioButton, BX.UI.IconSet, BX.UI.System.Input.Vue, BX.UI.IconSet, window, BX.UI.Vue3.Components, BX.UI, BX.Socialnetwork.V2.Components.Elements, BX.Vue3.Components, BX.UI, window, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Elements, BX.UI.DatePicker, BX.Socialnetwork.V2.Lib, BX.Socialnetwork.V2.Lib, BX.Socialnetwork.V2.Components.Selectors, BX.Socialnetwork.V2.Components.Elements, BX.Socialnetwork.V2.Components.Popup, BX.Socialnetwork.V2.Features.Project, BX.Socialnetwork.V2.Features.Project, BX.Socialnetwork.V2.Features.Project);
 //# sourceMappingURL=project-wizard.bundle.js.map

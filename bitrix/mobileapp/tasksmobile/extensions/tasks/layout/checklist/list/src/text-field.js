@@ -7,29 +7,34 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 	const { TextInput } = require('ui-system/typography/text-input');
 	const { PlainTextFormatter } = require('bbcode/formatter/plain-text-formatter');
 
-	/**
-	 * @class ItemTextField
-	 */
 	class ItemTextField extends LayoutComponent
 	{
 		#itemText = '';
 
+		/** @param {ItemTextFieldProps} props */
 		constructor(props)
 		{
 			super(props);
 
+			/** @type {Object | null} */
 			this.textInputRef = null;
+			/** @type {number} */
 			this.cursorPosition = 0;
 			this.#itemText = this.getValue();
 
 			this.#initState(props);
 		}
 
+		/** @param {ItemTextFieldProps} props */
 		componentWillReceiveProps(props)
 		{
 			this.#initState(props);
 		}
 
+		/**
+		 * @private
+		 * @param {ItemTextFieldProps} props
+		 */
 		#initState(props)
 		{
 			this.state = {
@@ -37,6 +42,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			};
 		}
 
+		/** @return {Object} */
 		render()
 		{
 			return View(
@@ -52,6 +58,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			);
 		}
 
+		/** @return {void} */
 		handleOnClickView = () => {
 			const { enable, showToastNoRights } = this.props;
 			if (!enable)
@@ -60,6 +67,10 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			}
 		};
 
+		/**
+		 * @param {string} text
+		 * @return {void}
+		 */
 		handleOnChange = (text) => {
 			const { onChangeText } = this.props;
 			this.#itemText = text;
@@ -67,16 +78,22 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			onChangeText?.(text, this.isFocused());
 		};
 
+		/** @return {void} */
 		handleOnSubmit = () => {
 			const { onSubmit } = this.props;
 
 			onSubmit?.();
 		};
 
+		/**
+		 * @param {ChecklistLinkClickParams} params
+		 * @return {void}
+		 */
 		handleOnLinkClick = ({ url }) => {
 			inAppUrl.open(url);
 		};
 
+		/** @return {void} */
 		handleOnFocus = () => {
 			const { onFocus, item, enable } = this.props;
 			const title = item.getTitle();
@@ -89,6 +106,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			}
 		};
 
+		/** @return {void} */
 		handleOnBlur = () => {
 			const { onBlur } = this.props;
 			const value = this.getTextValue();
@@ -103,6 +121,10 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			}
 		};
 
+		/**
+		 * @param {Object | null} ref
+		 * @return {void}
+		 */
 		handleOnRef = (ref) => {
 			if (!ref)
 			{
@@ -128,6 +150,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			}
 		};
 
+		/** @return {void} */
 		focus()
 		{
 			const { enable } = this.props;
@@ -138,6 +161,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			}
 		}
 
+		/** @return {void} */
 		blur()
 		{
 			if (this.textInputRef)
@@ -150,6 +174,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 
 		/**
 		 * @private
+		 * @return {boolean}
 		 */
 		isFocused()
 		{
@@ -161,9 +186,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			return false;
 		}
 
-		/**
-		 * @public
-		 */
+		/** @return {void} */
 		clear()
 		{
 			if (this.textInputRef)
@@ -172,6 +195,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			}
 		}
 
+		/** @return {void} */
 		toggleCompleted()
 		{
 			const { item } = this.props;
@@ -181,6 +205,10 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			});
 		}
 
+		/**
+		 * @private
+		 * @return {Object}
+		 */
 		#renderTextField()
 		{
 			const { placeholder, header, textSize, enable = true } = this.props;
@@ -208,6 +236,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			});
 		}
 
+		/** @return {string | null} */
 		getReturnKeyType()
 		{
 			const { item } = this.props;
@@ -215,6 +244,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			return item.isRoot() ? 'done' : null;
 		}
 
+		/** @return {string} */
 		getValue()
 		{
 			const { item } = this.props;
@@ -222,6 +252,10 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			return this.parseTextValue(item.getTitle());
 		}
 
+		/**
+		 * @param {string} value
+		 * @return {string}
+		 */
 		parseTextValue(value)
 		{
 			const plainTextFormatter = new PlainTextFormatter({
@@ -240,6 +274,7 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			return plainAst.toString({ encode: false });
 		}
 
+		/** @return {Object} */
 		getStyle()
 		{
 			const { item, style = {} } = this.props;
@@ -252,16 +287,19 @@ jn.define('tasks/layout/checklist/list/src/text-field', (require, exports, modul
 			};
 		}
 
+		/** @return {number} */
 		getCursorPosition()
 		{
 			return this.cursorPosition;
 		}
 
+		/** @return {string} */
 		getTextValue()
 		{
 			return this.#itemText;
 		}
 
+		/** @return {void} */
 		setSelection()
 		{
 			const titleLength = this.getValue().length;

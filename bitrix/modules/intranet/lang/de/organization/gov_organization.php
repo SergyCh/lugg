@@ -255,6 +255,7 @@ $MESS["INTR_PROP_EMP_TITLE"] = "Link zum Nutzer";
 $MESS["ISL_TPL_NOTE_NULL"] = "Ihre Suche ergab keine Treffer";
 $MESS["ISL_WORK_CITY"] = "Ort";
 $MESS["ISL_WORK_COUNTRY"] = "Land";
+$MESS["ISL_WORK_COUNTRY_MSGVER_1"] = "Land/Region";
 $MESS["ISL_WORK_LOGO"] = "Organisationslogo";
 $MESS["ISV_B24_INVITE"] = "Nutzer einladen";
 $MESS["ISV_EMPLOYEES"] = "MITARBEITER";

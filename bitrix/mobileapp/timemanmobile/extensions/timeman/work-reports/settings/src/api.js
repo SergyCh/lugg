@@ -13,7 +13,6 @@ jn.define('timeman/work-reports/settings/src/api', (require, exports, module) =>
 			void new RunActionExecutor(actionName)
 				.setHandler((response) => resolve(response?.status === 'success'))
 				.call()
-				.catch(console.error)
 			;
 		});
 	}
@@ -27,7 +26,6 @@ jn.define('timeman/work-reports/settings/src/api', (require, exports, module) =>
 			void new RunActionExecutor('timemanmobile.WorkReport.getSettings')
 				.setHandler((response) => resolve(response?.status === 'success' ? response.data : null))
 				.call()
-				.catch(console.error)
 			;
 		});
 	}

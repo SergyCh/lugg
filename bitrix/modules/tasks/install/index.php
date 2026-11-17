@@ -1372,10 +1372,10 @@ class tasks extends CModule
 			toMethod: 'dispatch',
 		);
 
-		/** @see Bitrix\Im\V2\Message\Event\AfterReadAllChatsByTypeEvent */
+		/** @see Bitrix\Im\V2\Message\Event\AfterReadChatsByTypeBatchEvent */
 		$eventManager->registerEventHandler(
 			fromModuleId: 'im',
-			eventType: 'OnAfterReadAllChatsByTypeTasksTask',
+			eventType: 'OnAfterReadChatsByTypeBatchTasksTask',
 			toModuleId: 'tasks',
 			toClass: \Bitrix\Tasks\V2\Internal\EventDispatcher\EventDispatcher::class,
 			toMethod: 'dispatch',
@@ -1449,10 +1449,10 @@ class tasks extends CModule
 			toMethod: 'dispatch',
 		);
 
-		/** @see Bitrix\Im\V2\Message\Event\AfterReadAllChatsByTypeEvent */
+		/** @see Bitrix\Im\V2\Message\Event\AfterReadChatsByTypeBatchEvent */
 		$eventManager->unRegisterEventHandler(
 			fromModuleId: 'im',
-			eventType: 'OnAfterReadAllChatsByTypeTasksTask',
+			eventType: 'OnAfterReadChatsByTypeBatchTasksTask',
 			toModuleId: 'tasks',
 			toClass: 'Bitrix\Tasks\V2\Internal\EventDispatcher\EventDispatcher',
 			toMethod: 'dispatch',

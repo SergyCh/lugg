@@ -2,19 +2,18 @@
  * @module stafftrack/check-in-v2/auto-check-in
  */
 jn.define('stafftrack/check-in-v2/auto-check-in', (require, exports, module) => {
-	const extensionData = jnExtensionData.get('stafftrack:check-in-v2/auto-check-in');
-	const isAutoCheckInFeatureEnabled = extensionData?.isAutoCheckInFeatureEnabled;
-
-	if (!isAutoCheckInFeatureEnabled)
-	{
-		module.exports = { AutoCheckIn: null };
-
-		return;
-	}
-
+	const { Feature } = require('feature');
+	const { Tourist } = require('tourist');
 	const { CheckInSender } = require('stafftrack/check-in-v2/auto-check-in/check-in-sender');
 	const { GeoStateMachine, GeoEvent, GeoState } = require('stafftrack/check-in-v2/auto-check-in/geo-state-machine');
 	const { SHARED_STORAGE_KEY } = require('stafftrack/check-in-v2/auto-check-in/const');
+	const {
+		LOCATION_PERMISSION_GRANTED_EVENT,
+		LOCATION_PERMISSION_GRANTED_REMEMBERED,
+	} = require('stafftrack/check-in-v2/location-permission-popup/const');
+	const {
+		getLocationPermissionPopupState,
+	} = require('stafftrack/check-in-v2/location-permission-popup/api');
 	const { CheckInTypeEnum } = require('stafftrack/check-in-v2/enums');
 	const { Geo, GeoStatus } = require('utils/geo');
 	const store = require('statemanager/redux/store');
@@ -94,6 +93,7 @@ jn.define('stafftrack/check-in-v2/auto-check-in', (require, exports, module) => 
 			BX.addCustomEvent('stafftrack_add_check-in', () => {
 				this.handleManualCheckIn();
 			});
+			BX.addCustomEvent(LOCATION_PERMISSION_GRANTED_EVENT, this.startTracking);
 
 			this.subscribeToWorkTimeStore();
 		}
@@ -190,12 +190,14 @@ jn.define('stafftrack/check-in-v2/auto-check-in', (require, exports, module) => 
 
 			try
 			{
+				if (!await this.passesTrackingPreconditions())
+				{
+					return;
+				}
+
 				await store.dispatch(fetchWorkTimeStatus());
 
-				const isWorkTimeOpened = selectIsWorkTimeOpened(store.getState());
-				const isWorkTimeExpired = selectIsExpired(store.getState());
-
-				if (!isWorkTimeOpened || isWorkTimeExpired)
+				if (!this.isWorkdayValidForTracking())
 				{
 					return;
 				}
@@ -215,13 +217,71 @@ jn.define('stafftrack/check-in-v2/auto-check-in', (require, exports, module) => 
 				return;
 			}
 
-			const isWorkTimeOpened = selectIsWorkTimeOpened(store.getState());
-			if (!isWorkTimeOpened)
+			if (!await this.passesTrackingPreconditions())
+			{
+				return;
+			}
+
+			if (!this.isWorkdayValidForTracking())
 			{
 				return;
 			}
 
 			await this.beginTracking();
+		}
+
+		async passesTrackingPreconditions()
+		{
+			if (!await this.isAutoCheckInEnabledInSettings())
+			{
+				return false;
+			}
+
+			if (!await this.isLocationPermissionGrantedRemembered())
+			{
+				return false;
+			}
+
+			if (!await this.hasLocationPermission())
+			{
+				return false;
+			}
+
+			return true;
+		}
+
+		isWorkdayValidForTracking()
+		{
+			const isWorkTimeOpened = selectIsWorkTimeOpened(store.getState());
+			const isWorkTimeExpired = selectIsExpired(store.getState());
+
+			return isWorkTimeOpened && !isWorkTimeExpired;
+		}
+
+		async isAutoCheckInEnabledInSettings()
+		{
+			const { isAutoCheckInEnabledInSettings } = await getLocationPermissionPopupState();
+
+			return isAutoCheckInEnabledInSettings;
+		}
+
+		async hasLocationPermission()
+		{
+			if (!Feature.isLocationStatusSupported())
+			{
+				return false;
+			}
+
+			const status = await Geo.getLocationStatus();
+
+			return Geo.isLocationPermissionGranted(status);
+		}
+
+		async isLocationPermissionGrantedRemembered()
+		{
+			await Tourist.ready();
+
+			return !Tourist.firstTime(LOCATION_PERMISSION_GRANTED_REMEMBERED);
 		}
 
 		async beginTracking()
@@ -338,6 +398,11 @@ jn.define('stafftrack/check-in-v2/auto-check-in', (require, exports, module) => 
 		async processPoint()
 		{
 			if (this.isProcessing)
+			{
+				return;
+			}
+
+			if (!this.isWorkdayValidForTracking())
 			{
 				return;
 			}

@@ -1,9 +1,11 @@
 import { LayoutWidget } from '../../../../../../../../../../mobile/dev/janative/api';
 import {
+	CheckListFlatTree,
+	CheckListFlatTreeItem,
 	ChecklistConditions,
-	ChecklistDiskConfig,
 	ChecklistMemberType,
-} from '../../../../checklist/types';
+	ChecklistDiskConfig,
+} from '../../../../checklist/types/common';
 
 export type ChecklistReloadParams = ChecklistConditions;
 
@@ -14,14 +16,14 @@ export type ChecklistMoveToChecklistRequest = {
 };
 
 export type ChecklistProps = {
-	checklist: ChecklistView,
+	checklist: CheckListFlatTree,
 	parentWidget?: LayoutWidget,
 	focusedItemId?: number | string,
 	onlyMine?: boolean,
 	hideCompleted?: boolean,
 	diskConfig?: ChecklistDiskConfig,
 	groupId?: number | string,
-	checklists?: ChecklistView[],
+	checklists?: CheckListFlatTree[],
 	onChange?: () => void,
 	onSave?: () => void,
 	onMoveToCheckList?: (params: ChecklistMoveToChecklistRequest) => Promise<Object>,
@@ -35,22 +37,22 @@ export type ChecklistUpdateRowsParams = {
 };
 
 export type ChecklistOnBlurParams = {
-	item: ChecklistItemView,
+	item: CheckListFlatTreeItem,
 	forceDelete?: boolean,
 };
 
 export type ChecklistRemoveItemParams = {
-	item: ChecklistItemView,
+	item: CheckListFlatTreeItem,
 };
 
 export type ChecklistChangeMembersParams = {
 	members: Object[],
-	item: ChecklistItemView,
+	item: CheckListFlatTreeItem,
 	memberType: ChecklistMemberType,
 };
 
 export type ChecklistChangeAttachmentsParams = {
-	item: ChecklistItemView,
+	item: CheckListFlatTreeItem,
 	shouldRender?: boolean,
 };
 
@@ -60,6 +62,6 @@ export type ChecklistMoveItemParams = {
 };
 
 export type ChecklistChangeUsersParams = {
-	item: ChecklistItemView,
+	item: CheckListFlatTreeItem,
 	memberType: ChecklistMemberType,
 };

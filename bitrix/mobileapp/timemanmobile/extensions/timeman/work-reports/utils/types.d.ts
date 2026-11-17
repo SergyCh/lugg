@@ -1,4 +1,5 @@
 import { PageManager } from '../../../../../../../../mobile/dev/janative/api';
+import type { ReportTypeEnum } from '../enum/src/report-type';
 
 type DialogSheetOptions = {
 	title: string,
@@ -7,4 +8,10 @@ type DialogSheetOptions = {
 	parentWidget: PageManager
 };
 
-export { DialogSheetOptions };
+type DerivePeriodOptions = {
+	dateFrom?: number,
+	dateTo?: number,
+	reportType?: ReportTypeEnum,
+};
+
+export { DialogSheetOptions, DerivePeriodOptions };

@@ -24,6 +24,7 @@ jn.define('tab-presets/src/utils', (require, exports, module) => {
 		sign: Icon.SIGN,
 		file: Icon.FILE,
 		call_list: Icon.PHONE_UP,
+		sync: Icon.PHONE_UP,
 		mail: Icon.MAIL,
 		check_in: Icon.LOCATION,
 	};

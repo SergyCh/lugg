@@ -4,9 +4,9 @@
 jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 	const { Loc } = require('timeman/work-reports/loc');
 	const { WorkReportsApi } = require('timeman/work-reports/api');
-	const { GptReportTitleEnum } = require('timeman/work-reports/enum');
+	const { AutoReportTitleEnum } = require('timeman/work-reports/enum');
 	const { WorkReportForm } = require('timeman/work-reports/ui/form');
-	const { createDialogSheet, formatDate, formatPeriod } = require('timeman/work-reports/utils');
+	const { openDialogSheet, formatDate, derivePeriod } = require('timeman/work-reports/utils');
 	const { showToast, showErrorToast } = require('toast');
 
 	class FullReportBox
@@ -46,7 +46,7 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 		{
 			const reportToSend = await this.#fetch({ prepareRequest });
 
-			if (!reportToSend?.id)
+			if (!reportToSend)
 			{
 				return false;
 			}
@@ -74,10 +74,13 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 				report,
 				gptReport,
 				hasGpt,
-				reportType: period,
+				hasAutoReport,
+				reportType,
 			} = reportToSend;
 
-			let periodLabel = formatPeriod(dateFrom, dateTo);
+			const derived = derivePeriod({ dateFrom, dateTo, reportType });
+
+			let periodLabel = derived?.label ?? '';
 			if (!periodLabel && reportDate > 0)
 			{
 				periodLabel = formatDate(new Date(reportDate * 1000));
@@ -87,20 +90,23 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 			{
 				periodLabel = formatDate(dateReport);
 			}
+
+			const period = derived?.type;
 			const title = Loc.getMessage('M_TIMEMAN_FULL_REPORT_TITLE', { '#PERIOD#': periodLabel });
 			const buttonText = Loc.getMessage('M_TIMEMAN_FULL_REPORT_SEND_BUTTON');
 
 			this.#openSheet({
 				title,
-				height: WorkReportForm.getContentHeight({ hasGpt }),
+				height: WorkReportForm.getContentHeight({ hasAutoReport, hasGpt }),
 				component: (layoutWidget) => new WorkReportForm({
 					layoutWidget,
 					buttonText,
 					report,
 					gptReport,
 					hasGpt,
+					hasAutoReport,
 					period,
-					gptReportTitle: GptReportTitleEnum.fromReportType(period).getText(),
+					reportTitle: AutoReportTitleEnum.fromReportType(period).getText({ isRobot: !hasGpt }),
 					onClick: this.#onSendReport({ layoutWidget, onSent, reportId }),
 				}),
 			});
@@ -134,16 +140,12 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 		 */
 		#openSheet({ title, component, height })
 		{
-			createDialogSheet({
+			openDialogSheet({
 				title,
 				parentWidget: this.#parentWidget,
 				component,
 				height,
 			})
-				.enableAdoptHeightByKeyboard()
-				.enableResizeContent()
-				.disableOnlyMediumPosition()
-				.open()
 				.catch(console.error);
 		}
 

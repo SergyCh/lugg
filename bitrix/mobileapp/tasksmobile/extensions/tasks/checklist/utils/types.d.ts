@@ -1,11 +1,11 @@
 import { LayoutWidget } from '../../../../../../../../mobile/dev/janative/api';
-import { ChecklistItemData } from '../types';
+import { ChecklistItemData } from '../types/common';
 
 export type ChecklistOpenPreparedParams = {
 	taskId: number,
 	userId: number,
 	checklistTree: ChecklistItemData,
-	checklistServerId: number,
+	checklistId: number,
 	parentWidget?: LayoutWidget,
 	inLayout?: boolean,
 	hideCompleted?: boolean,
